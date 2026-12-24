@@ -920,6 +920,10 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // d'accords monte (même prix que proposé) ou repart de zéro (changé) ; 12 d'affilée ⇒ « Ne plus te demander ? » UNE fois.
   // « Publier tout seul » en attente de ce oui ⇒ l'annonce part (la file existante, les plafonds de l'extension inchangés).
   // La décision « Publier tout seul » (après l'analyse, et de nouveau sur SON « Oui » au prix : rien n'est figé).
+  // Une question du plan (catégorie, étiquette…) est réglée quand IL a lui-même rempli ce(s) champ(s) depuis : elle ne bloque plus.
+  const questionOuverte = (plan) => { const q = plan && plan.question; if (!q) return null;
+    const ch = Array.isArray(q.champs) && q.champs.length ? q.champs : q.champ ? [q.champ] : [];
+    return ch.length && ch.every((k) => refRb.current.touches.has(k) && String(refV.current[k] || '').trim()) ? null : q; };
   const deciderSeul = (id) => {
     const plan = refPlanSeul.current;
     try {
@@ -935,7 +939,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         const manque = manquesDepot(ficheS, refPhotos.current.filter((p) => p.img).length, 'publier', null).manque;
         // (23 déc., article-pilote) Rien ne part sans SON « Oui » sur CE prix — sauf « Valider le prix » éteint par LUI, prix sûr, au-dessus de SON plancher.
         const prixSeul = !refRb.current.touches.has('prix') && prixPoseSeulPermis({ validerPrix: R.validerPrix, prix: pd, plancher: plancherIci(refV.current) });
-        const d = decisionPublierSeul({ offre: publierSeulDansOffre((() => { try { return abonnementPublie(); } catch (_) { return null; } })()), allume: true, manque, doute: plan ? plan.question : null, prix: pd,
+        const d = decisionPublierSeul({ offre: publierSeulDansOffre((() => { try { return abonnementPublie(); } catch (_) { return null; } })()), allume: true, manque, doute: questionOuverte(plan), prix: pd,
           prixOui: refPrixOui.current, prixActuel: vv.prix, prixSeul });
         if (d.geste !== 'rien' && (id == null || id === refAn.current)) {
           refSeul.current = { ...d, ou: o2, prixSource: pd ? pd.source : null };

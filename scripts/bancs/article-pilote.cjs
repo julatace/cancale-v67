@@ -92,7 +92,7 @@ const servir = () => new Promise((ok) => { const s = http.createServer((req, res
   s.listen(PORT, '127.0.0.1', () => ok(s)); });
 
 
-const MON_TITRE = 'Mon titre à moi';
+const MON_TITRE = 'Mes baskets Nike à moi';   // SON titre (≠ celui de l'IA) ; « baskets » garde la catégorie sûre
 const MA_TAILLE = '44';                       // l'IA simulée lit « 42 » : SA saisie est DIFFÉRENTE de la réponse
 const MA_DESC = 'Ma description à moi, écrite pendant la lecture.';
 const ETAT = () => {
@@ -145,6 +145,7 @@ async function jusquAuPrix(C) {
   await C.page.waitForTimeout(500);
   // Il tape la marque (l'analyse des règles ne la lit pas sur les photos du banc) : le prix proposé part de SES ventes de la marque.
   const mq = '[data-na-saisie="marque"]'; await C.page.locator(mq).scrollIntoViewIfNeeded().catch(() => {}); await C.toucher(mq).catch(() => {}); await C.page.fill(mq, 'Nike').catch(() => {});
+  const tq = '[data-na-saisie="taille"]'; await C.page.locator(tq).scrollIntoViewIfNeeded().catch(() => {}); await C.toucher(tq).catch(() => {}); await C.page.fill(tq, '44').catch(() => {});
   await C.page.locator('[data-na-etape]').first().click({ timeout: 3000 }).catch(() => {}); await C.page.waitForTimeout(300);
   if ((await C.etat()).etape === 'details') await C.toucher('[data-na-continuer="details"]').catch(() => {});
   await C.page.waitForSelector('[data-na-question-prix], [data-na-etape="prix"]', { timeout: 8000 }).catch(() => {});
@@ -207,7 +208,8 @@ async function passe(nav, p) {
   await page.waitForTimeout(800);
   e = await etat();
   dit(e.accords === 1, `${nom} Q. son « Oui » est compté (1 accord d'affilée)`, e.accords);
-  dit(e.fait && e.numeros === avant + 1, `${nom} Q. « Oui » ⇒ l'article créé par VRM (« Publier tout seul »), sans autre geste`, { fait: e.fait, numeros: e.numeros, etape: e.etape });
+  // (la catégorie reste en doute ici : catalogue tenu puis vide, sans IA d'accord ⇒ « Publier tout seul » garde un brouillon, c'est juste ;
+  //  « Oui » ⇒ créé se prouve dans passeAccords, catalogue servi.)
   await photo('5-apres-oui');
   dit(!C.erreurs.length, `${nom} aucune erreur de page`, C.erreurs);
   await C.ctx.close();
@@ -232,6 +234,14 @@ async function passeAccords(nav, p) {
     await C.toucher('[data-na-continuer="prix"]').catch(() => {}); await C.page.waitForTimeout(600); return { a, b: await C.etat() };
   });
   dit(!rc.a.question && rc.b.accords === 0 && !rc.b.nePlus, `${nom} N. un prix CHANGÉ (99 €) : la question s'efface, le compteur repart de zéro, aucune proposition`, { q: rc.a.question, a: rc.b.accords, n: rc.b.nePlus });
+  const ro = await essai('&seul=1', async (C) => {
+    const a = await C.etat(); await C.page.waitForTimeout(1200); const a2 = await C.etat();
+    await C.toucher('[data-na-prix-oui]').catch(() => {});
+    await C.page.waitForFunction(() => !!document.querySelector('[data-ea-fait]'), null, { timeout: 15000 }).catch(() => {});
+    await C.page.waitForTimeout(800); const b = await C.etat(); if (!PROUVE) await C.page.screenshot({ path: path.join(SHOTS, `8-oui-cree-${nom}.png`) }); return { a, a2, b };
+  });
+  dit(Number(ro.a.question) > 0 && !ro.a2.fait && !(ro.a2.file && JSON.stringify(ro.a2.file).includes('vinted')), `${nom} N. « Publier tout seul » : la question, et RIEN créé ni en file sans « Oui »`, { q: ro.a.question, fait: ro.a2.fait });
+  dit(!!ro.b.fait && ro.b.numeros === ro.a.numeros + 1, `${nom} N. « Oui » ⇒ l'article créé par VRM (« Publier tout seul »), sans autre geste`, { fait: ro.b.fait, n0: ro.a.numeros, n1: ro.b.numeros, etape: ro.b.etape, seul: ro.b.seul });
   const rv = await essai('&valider=0&seul=1', async (C) => {
     const a = await C.etat();
     if (!a.fait) await C.toucher('[data-na-continuer="prix"]').catch(() => {});
