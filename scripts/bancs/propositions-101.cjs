@@ -124,6 +124,8 @@ function laBase() {
         return { n: (document.querySelector('[data-pav]') || {}).getAttribute ? document.querySelector('[data-pav]').getAttribute('data-pav') : null, raisons: l ? l.getAttribute('data-pav-raisons') : null, avant: r ? r.getAttribute('data-pav-avant') : null, h: r ? r.getBoundingClientRect().height : 0 }; }, String(P.id));
       dit(pav.raisons === 'mini,frappe', `${W} : C l'annonce passée de 190 € à 19 € est « à vérifier » (sous le mini, ×10)`, JSON.stringify(pav));
       dit(pav.avant === '19000', `${W} : C « Remettre 190 € » propose l'ancien prix`, JSON.stringify(pav));
+      // Au téléphone, les alertes d'Annonces vivent sous « À faire · N » (src/ui/AFaire.jsx) : la ligne ouvre la feuille.
+      if (W < 600) { await pg.click('[data-ui-afaire]').catch(() => {}); await pg.waitForTimeout(700); }
       const pavEl = await pg.$('[data-pav]');
       if (pavEl) await pavEl.scrollIntoViewIfNeeded().catch(() => {});
       await pg.screenshot({ path: path.join(SHOTS, `p101-annonces-${W}.png`) });
