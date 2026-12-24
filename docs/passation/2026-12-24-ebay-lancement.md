@@ -222,8 +222,9 @@ Julien, par écrit le 24 déc. : « Oui, ouvre eBay ». Autre décision du même
 - **Aide** : article public « Premiers pas sur eBay » (`/aide/ebay`, `scripts/aide-contenu.cjs` → `aide-generer.cjs`) :
   relier (page d’eBay, aucun mot de passe, pas d’extension), importer (« complète », SKU `VRM-N°`), publier (brouillon,
   « Avant de publier », Programmer), étiquettes prépayées d’eBay (l’acheteur paie le port ; VRM n’achète jamais ; jamais
-  « livraison gratuite »), offres (seuil d’eBay lui-même ; automatismes éteints ; jamais sous le plancher). Fiche du « ? »
-  `ebay-premiers-pas`, titre traduit en 4 langues. « L’abonnement » : 9,99 € = 10 annonces IA offertes (plus « sans
+  « livraison gratuite »), offres (seuil d’eBay lui-même ; automatismes éteints ; jamais sous le plancher). Titre traduit en 4
+  langues (`ARTICLES_AIDE`). Pas de fiche du « ? » : les fiches sont en français seul et `audit-traduction-restes`
+  plafonne `src/aideFiches.js` à 211 textes (une fiche de plus = rouge) ; l’article se trouve par la recherche de l’aide. « L’abonnement » : 9,99 € = 10 annonces IA offertes (plus « sans
   IA »). « Combien coûte VRM ? » : Vinted et eBay ensemble à 24,99 € (plus « bientôt »). Sitemap : `/aide/ebay`.
 - **« Programmer la sélection »** était écrit en dur (Ebay.jsx, bouton et titre de la feuille) : `tr('ebl.br.programmerSel')`, 5 langues.
 - Quoi de neuf : `ebay-ouvert-tous` (« eBay est ouvert : relie ton compte »), 5 langues.
