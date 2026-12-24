@@ -1569,6 +1569,11 @@ function vrmVerifVisible(sel) {
   [data-offres-vtools].of8 .of8-plc p { margin: 0 0 8px; }
   [data-offres-vtools].of8 .of8-plc .outils { display: flex; flex-wrap: wrap; gap: 8px; }
   [data-offres-vtools].of8 .of8-plc .vu-btn { min-height: 44px; }
+  /* 5.800.0 (abonnementpanneau) : Mon abonnement, mes factures, mes comptes — les mêmes tuiles que les places. */
+  [data-offres-vtools].of8 .of8-plr .outils { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  [data-offres-vtools].of8 .of8-pl8 .vu-lien { display: inline-flex; align-items: center; min-height: 44px; }
+  [data-offres-vtools].of8 .of8-pl8 > .of8-plc, [data-offres-vtools].of8 .of8-pll > .of8-plc { margin-top: 8px; }
+  [data-offres-vtools].of8 .of8-ab8 .of8-plr > span:first-child, [data-offres-vtools].of8 .of8-cp8 .of8-plr > span:first-child { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
   [data-offres-vtools].of8 button:focus-visible, [data-offres-vtools].of8 input:focus-visible, [data-offres-vtools].of8 summary:focus-visible { outline: 2px solid var(--vf-vert); outline-offset: 2px; }
   .of6-carte .of6-voir { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; padding: 0; background: none; border: 0; color: var(--n-encre); font: 600 14px/1.2 -apple-system, Inter, system-ui, sans-serif; cursor: pointer; }
   @keyframes vt6-voile { from { opacity: 0; } }
@@ -9428,7 +9433,7 @@ function vrmVerifVisible(sel) {
     try { chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action: 'offresCompte', quoi: 'lire' }, (r) => { void chrome.runtime.lastError; of8 = r && r.ok ? r : { ok: false }; poserFeuilleOffres8(); }); } catch (_) { of8 = { ok: false }; }
   }
   function ouvrirOffres8(choix) {
-    of8Ouverte = true; of8Choix = OFFRES_PAYABLES8.includes(choix) ? choix : null; of8Etat = null; of8Essai = false; of8Cases = { cgv: false, acces: false };
+    of8Ouverte = true; of8Choix = OFFRES_PAYABLES8.includes(choix) ? choix : null; of8Etat = null; of8Essai = false; of8Cases = { cgv: false, acces: false }; of8Res = false; of8Delier = false; of8Cpt = undefined; of8FxOuvert = false; of8Fx = undefined;
     upsellOuvert6 = null; try { carte.querySelectorAll(':scope > .vt6-voile').forEach((x) => x.remove()); } catch (_) {}
     of8Lire(); poserFeuilleOffres8();
   }
@@ -9485,7 +9490,7 @@ function vrmVerifVisible(sel) {
     const ferme = !o.paiementOuvert && !o.actif ? `<p class="of8-dit" data-of8-paiement-ferme>${esc(TU('of8_paiement_ferme'))}</p>` : '';
     const etat = of8Etat ? `<p class="of8-r" role="status" data-of8-etat="${of8Etat.ok ? 'ok' : 'ko'}">${esc(of8Etat.texte)}</p>` : '';
     const parrain = !o.actif && o.paiementOuvert ? `<details class="of8-parrain" data-of8-parrain><summary>${esc(TU('of8_parrain'))}</summary><div class="of8-pl"><input type="text" maxlength="40" autocomplete="off" spellcheck="false" aria-label="${esc(TU('of8_parrain'))}" data-of8-code><button type="button" class="vu-btn of8-b" data-of8-code-ok>${esc(TU('of8_valider'))}</button></div></details>` : '';
-    return tete + retourHtml8(o) + etat + fin + bascule + lanc + ferme + `<ul class="of8-l">${ORDRE8.map((id) => carteOffre8(o, id)).join('')}</ul>` + gerer + placesHtml8(o) + parrain;
+    return tete + retourHtml8(o) + etat + fin + abonnementHtml8(o) + bascule + lanc + ferme + `<ul class="of8-l">${ORDRE8.map((id) => carteOffre8(o, id)).join('')}</ul>` + gerer + placesHtml8(o) + comptesHtml8(o) + parrain;
   }
   // (23 déc., ext-autonome, <places-panneau-regle> du fond) LES COMPTES QUI ONT UNE PLACE : chaque compte Vinted qui tient une
   //    place de SON offre, « Libérer » (SA confirmation, ce qui s'arrête pour ce compte), et chaque place gelée avec le jour où
@@ -9502,6 +9507,94 @@ function vrmVerifVisible(sel) {
     };
     const gelee = (g) => `<li class="of8-plr of8-plg" data-place-gelee="${Number(g.rang)}"><span class="of8-pln"><b>${esc(TU('pl_gelee'))}</b></span><small>${esc(TU('pl_gelee_le', { date: dateRepart(String(g.jusqua).slice(0, 10)) }))}</small></li>`;
     return `<section class="of8-pl8" data-places="lu" data-places-n="${l.places.length}" data-places-gelees="${l.gelees.length}"><h3>${esc(TU('pl_groupe'))}</h3><ul class="of8-pll">${l.places.map(ligne).join('')}${l.gelees.map(gelee).join('')}</ul><p class="of8-dit" data-places-regle>${esc(TU('pl_regle'))}</p></section>`;
+  }
+  // ══ 5.800.0 (`abonnementpanneau`, 24 déc. — Julien : « payer, résilier son abonnement, changer son abonnement… tout doit
+  //    être indépendant ») — SON ABONNEMENT ET SES COMPTES, DANS LA FEUILLE <abonnement-panneau-dessin> ═══════════════════════
+  //  Les mêmes gestes et les mêmes règles que l'app (Réglages → Abonnement), par le fond (`offresCompte`, <abonnement-panneau-regle>) :
+  //   · « Résilier » ouvre SA confirmation : effet à la fin de la période payée (date du serveur, sinon « la fin de la période
+  //     payée »), aucun remboursement, aucun autre prélèvement, ses données restent ; avant, l'offre du dessous (si elle est
+  //     ouverte : le portail Stripe, changement d'offre) et le mode vacances (« juste une pause » : l'abonnement continue) ;
+  //   · résilié ⇒ « Reprendre mon abonnement » jusqu'à la date ;
+  //   · « Mes factures » : lues à la demande ; pas lues ⇒ « — », jamais « aucune facture » ; liens Stripe seulement ;
+  //     SA carte et « Changer de carte » (le portail Stripe).
+  //  SES COMPTES : chaque compte Vinted relié (et Vestiaire, Leboncoin), celui de l'onglet en tête ; son état DANS L'OFFRE lu
+  //  du serveur (une place, sans place ⇒ l'extension n'y agit pas, « — » si pas su) ; relier = se connecter à ce compte sur
+  //  vinted.fr dans ce Chrome (VRM demande de confirmer) ; ne plus capter le compte de l'onglet (SA confirmation, `choixCompte`) ;
+  //  ses achats (l'onglet Achats) ; la cadence et la prudence du compte de l'onglet (Paramètres → Cadence). Aucun autre site.
+  // </abonnement-panneau-dessin>
+  let of8Res = false, of8Fx, of8FxOuvert = false, of8Cpt, of8Delier = false;
+  const PLANS_DESSOUS8 = ['pro', 'illimite', 'solo'];
+  function montant8(n, devise) {
+    if (!Number.isFinite(Number(n))) return '—';
+    try { return Number(n).toLocaleString(LANGUE_P(), { style: 'currency', currency: String(devise || 'eur').toUpperCase() }); } catch (_) { return Number(n).toFixed(2) + ' €'; }
+  }
+  function abonnementHtml8(o) {
+    if (!o.peutGerer || o.proprietaire) return '';
+    const fin = o.finPeriode ? dateRepart(String(o.finPeriode).slice(0, 10)) : '';
+    const essai = o.statut === 'trialing';
+    let geste = '';
+    if (o.actif && o.annuleFinPeriode) geste = `<button type="button" class="vu-btn vu-plein of8-b" data-of8-reprendre${of8EnVol ? ' disabled' : ''}>${esc(TU('ab8_reprendre'))}</button>`;
+    else if (o.actif && !of8Res) geste = `<button type="button" class="vu-btn of8-b" data-of8-resilier aria-expanded="false"${of8EnVol ? ' disabled' : ''}>${esc(TU('ab8_resilier'))}</button>`;
+    else if (o.actif) {
+      const ext = o.grille && o.grille.extension;
+      const dessous = PLANS_DESSOUS8.includes(o.plan) && ext && ext.ouvert && ext.texte ? `<div class="of8-plr" data-of8-dessous-bloc><span class="of8-pln"><b>${esc(TU('ab8_dessous', { nom: TU('of_extension'), prix: ext.texte }))}</b></span><button type="button" class="vu-btn of8-b" data-of8-dessous>${esc(TU('of8_changer'))}</button></div>` : '';
+      const pause = LISTES ? '' : `<div class="of8-plr" data-of8-pause-bloc><span class="of8-pln"><b>${esc(TU('ab8_pause'))}</b><small>${esc(TU('ab8_pause_note'))}</small></span><button type="button" class="vu-btn of8-b" data-of8-vacances>${esc(TU('ab8_pause_b'))}</button></div>`;
+      geste = `<div class="of8-plc of8-res" role="alertdialog" aria-label="${esc(TU(essai ? 'ab8_res_titre_essai' : 'ab8_res_titre'))}" data-of8-res-confirme>
+        <p><b>${esc(TU(essai ? 'ab8_res_titre_essai' : 'ab8_res_titre'))}</b></p>
+        <p data-of8-res-desc>${esc(fin ? TU('ab8_res_desc', { d: fin }) : TU('ab8_res_desc_sans'))}</p>
+        ${dessous}${pause}
+        <div class="outils"><button type="button" class="vu-btn" data-of8-res-non>${esc(TU('ab8_garder'))}</button><button type="button" class="vu-btn vu-plein" data-of8-res-oui${of8EnVol ? ' disabled' : ''}>${esc(TU('ab8_resilier'))}</button></div></div>`;
+    }
+    const etatL = o.actif && o.annuleFinPeriode ? '' : o.actif && fin ? `<p class="of8-dit" data-of8-prochain>${esc(TU(essai ? 'ab8_fin_essai' : 'ab8_prochain', { d: fin }))}</p>` : '';
+    return `<section class="of8-pl8 of8-ab8" data-of8-abonnement="${o.actif ? (o.annuleFinPeriode ? 'resilie' : 'actif') : 'fini'}"><h3>${esc(TU('ab8_titre'))}</h3>${etatL}${geste}${facturesHtml8()}</section>`;
+  }
+  function facturesHtml8() {
+    const bouton = `<button type="button" class="vu-lien of8-fx-b" data-of8-factures aria-expanded="${of8FxOuvert}">${esc(TU('ab8_factures'))}</button>`;
+    if (!of8FxOuvert) return bouton;
+    if (of8Fx === undefined) return bouton + `<p class="of8-dit" role="status" data-of8-fx="charge">${esc(TU('of8_charge'))}</p>`;
+    if (!of8Fx || !of8Fx.ok || of8Fx.factures === null) return bouton + `<p class="of8-dit" data-of8-fx="pas-su">— ${esc(TU('ab8_fx_passu'))}</p><button type="button" class="vu-btn of8-b" data-of8-fx-relire>${esc(TU('of8_relire'))}</button>`;
+    const c = of8Fx.carte;
+    const carteL = `<div class="of8-plr" data-of8-carte="${c ? 'lu' : 'aucune'}"><span class="of8-pln"><b>${esc(c ? TU('ab8_carte', { marque: c.marque || '', fin: c.fin }) : TU('ab8_carte_aucune'))}</b>${c && c.mois && c.annee ? `<small>${esc(String(c.mois).padStart(2, '0') + '/' + String(c.annee).slice(-2))}</small>` : ''}</span><button type="button" class="vu-btn of8-b" data-of8-carte-changer>${esc(TU('ab8_carte_changer'))}</button></div>`;
+    const ligne = (f) => `<li class="of8-plr" data-of8-facture="${esc(f.statut)}"><span class="of8-pln"><b>${esc(f.date ? dateRepart(f.date.slice(0, 10)) : '—')} · ${esc(montant8(f.montant, f.devise))}</b><small>${esc(TU('ab8_fx_' + f.statut))}${f.numero ? ' · ' + esc(f.numero) : ''}</small></span><span class="outils">${f.page ? `<a class="vu-lien" href="${esc(f.page)}" target="_blank" rel="noopener" data-of8-fx-page>${esc(TU('ab8_fx_voir'))}</a>` : ''}${f.pdf ? `<a class="vu-lien" href="${esc(f.pdf)}" target="_blank" rel="noopener" data-of8-fx-pdf>PDF</a>` : ''}</span></li>`;
+    const liste = of8Fx.factures.length ? `<ul class="of8-pll" data-of8-fx="${of8Fx.factures.length}">${of8Fx.factures.map(ligne).join('')}</ul>` : `<p class="of8-dit" data-of8-fx="0">${esc(TU('ab8_fx_aucune'))}</p>`;
+    return bouton + carteL + liste;
+  }
+  function lireFactures8() {
+    of8Fx = undefined; poserFeuilleOffres8();
+    try { chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action: 'offresCompte', quoi: 'factures' }, (r) => { void chrome.runtime.lastError; of8Fx = r && typeof r === 'object' ? r : { ok: false }; poserFeuilleOffres8(); }); } catch (_) { of8Fx = { ok: false }; }
+  }
+  function lireComptes8() {
+    if (of8Cpt !== undefined) return; of8Cpt = null;
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'comptesPanneau' }, (r) => { void chrome.runtime.lastError; of8Cpt = r && r.ok && Array.isArray(r.comptes) ? r.comptes : false; poserFeuilleOffres8(); }); } catch (_) { of8Cpt = false; }
+  }
+  // L'état d'un compte Vinted DANS SON OFFRE, lu du serveur (`places`, la règle `decisionCompte`) : jamais deviné.
+  function etatCompte8(o, id) {
+    const l = o.places;
+    if (l === undefined) return { k: 'offre', t: TU('cp8_dans_offre') };
+    if (l === null) return { k: 'passu', t: '— ' + TU('cp8_passu') };
+    const p = l.places.find((x) => String(x.compte) === String(id));
+    return p ? { k: 'place', t: TU('cp8_place', { n: p.rang, max: l.plafond }) } : { k: 'sans-place', t: TU('cp8_sans_place') };
+  }
+  function comptesHtml8(o) {
+    if (o.connecte === false) return '';
+    lireComptes8();
+    const tete = `<h3>${esc(TU('cp8_titre'))}</h3>`;
+    if (of8Cpt === null) return `<section class="of8-pl8 of8-cp8" data-of8-comptes="charge">${tete}<p class="of8-dit" role="status">${esc(TU('of8_charge'))}</p></section>`;
+    if (of8Cpt === false) return `<section class="of8-pl8 of8-cp8" data-of8-comptes="pas-su">${tete}<p class="of8-dit">— ${esc(TU('cp8_liste_passu'))}</p></section>`;
+    const ici = listes && listes.compte && listes.compte.id ? String(listes.compte.id) : '';
+    const vinted = of8Cpt.filter((c) => c && c.site === 'vinted').sort((a, b) => (String(b.id) === ici) - (String(a.id) === ici));
+    const autres = of8Cpt.filter((c) => c && (c.site === 'vestiaire' || c.site === 'leboncoin'));
+    const ligneV = (c) => {
+      const estIci = String(c.id) === ici, e8 = etatCompte8(o, c.id);
+      const outils = estIci && !LISTES ? `<span class="outils"><button type="button" class="vu-lien" data-of8-cadence>${esc(TU('cp8_cadence'))}</button><button type="button" class="vu-lien" data-of8-delier aria-expanded="${of8Delier}">${esc(TU('cp8_delier'))}</button></span>` : '';
+      const conf = estIci && of8Delier ? `<div class="of8-plc" role="alertdialog" aria-label="${esc(TU('cp8_delier_titre', { compte: c.nom || c.id }))}" data-of8-delier-confirme><p><b>${esc(TU('cp8_delier_titre', { compte: c.nom || c.id }))}</b></p><p>${esc(TU('cp8_delier_desc'))}</p><div class="outils"><button type="button" class="vu-btn" data-of8-delier-non>${esc(TU('pl_conf_non'))}</button><button type="button" class="vu-btn vu-plein" data-of8-delier-oui="${esc(c.id)}"${of8EnVol ? ' disabled' : ''}>${esc(TU('cp8_delier_ok'))}</button></div></div>` : '';
+      return `<li class="of8-plr" data-of8-compte="${esc(c.id)}" data-of8-compte-etat="${e8.k}" data-ici="${estIci ? 'oui' : 'non'}"><span class="of8-pln"><b>${esc(c.nom || c.id)}${estIci ? ' · ' + esc(TU('cp8_ici')) : ''}</b><small>${esc(e8.t)}</small></span>${outils}</li>${conf}`;
+    };
+    const ligneA = (c) => `<li class="of8-plr" data-of8-compte-site="${esc(c.site)}"><span class="of8-pln"><b>${esc(c.nom || c.id)}</b><small>${esc(NOM_SITE[c.site] || '')}</small></span></li>`;
+    const listeV = vinted.length ? `<ul class="of8-pll" data-of8-vinted="${vinted.length}">${vinted.map(ligneV).join('')}</ul>` : `<p class="of8-dit" data-of8-vinted="0">${esc(TU('cp8_aucun'))}</p>`;
+    const listeA = autres.length ? `<ul class="of8-pll" data-of8-autres="${autres.length}">${autres.map(ligneA).join('')}</ul>` : '';
+    const achats = LISTES ? '' : `<button type="button" class="vu-lien" data-of8-achats>${esc(TU('cp8_achats'))}</button>`;
+    return `<section class="of8-pl8 of8-cp8" data-of8-comptes="lu">${tete}${listeV}${listeA}<p class="of8-dit" data-of8-relier>${esc(TU('cp8_relier'))}</p>${achats}</section>`;
   }
   function poserFeuilleOffres8() {
     try {
@@ -9557,6 +9650,32 @@ function vrmVerifVisible(sel) {
         of8Etat = r && r.issue === 'ok' ? { ok: true, texte: TU('pl_ok', { date: r.libreLe ? dateRepart(String(r.libreLe).slice(0, 10)) : '—' }) } : { ok: false, texte: TU(r && r.issue === 'aucune' ? 'pl_aucune' : 'pl_ko') };
         if (r && r.issue && r.issue !== 'ko') { of8Lire(); lireOffreApres8(); }
       });
+    });
+    // 5.800.0 (`abonnementpanneau`) : résilier (SA confirmation), reprendre, factures, carte, comptes.
+    sur('[data-of8-resilier]', () => { of8Res = true; of8Etat = null; poserFeuilleOffres8(); });
+    sur('[data-of8-res-non]', () => { of8Res = false; poserFeuilleOffres8(); });
+    sur('[data-of8-res-oui]', () => envoiOffres8({ quoi: 'resilier', confirme: true }, (r) => {
+      of8Res = false;
+      of8Etat = r.ok ? { ok: true, texte: r.finPeriode ? TU('ab8_res_ok', { d: dateRepart(String(r.finPeriode).slice(0, 10)) }) : TU('ab8_res_ok_sans') } : { ok: false, texte: raisonOffre8(r) };
+      if (r.ok) { of8Lire(); lireOffreApres8(); }
+    }));
+    sur('[data-of8-reprendre]', () => envoiOffres8({ quoi: 'reprendre' }, (r) => {
+      of8Etat = r.ok ? { ok: true, texte: TU('ab8_repris') } : { ok: false, texte: raisonOffre8(r) };
+      if (r.ok) { of8Lire(); lireOffreApres8(); }
+    }));
+    sur('[data-of8-dessous]', () => envoiOffres8({ quoi: 'gerer', flux: 'formule' }, (r) => { of8Res = false; of8Etat = r.ok ? { ok: true, texte: TU('of8_onglet_gerer') } : { ok: false, texte: raisonOffre8(r) }; }));
+    sur('[data-of8-vacances]', () => { of8Res = false; fermerOffres8(); ongletListe = 'parametres'; parSous = 'vacances'; ranger({ vrmCarteOnglet: ongletListe }); rendre(); });
+    sur('[data-of8-factures]', () => { of8FxOuvert = !of8FxOuvert; if (of8FxOuvert && (of8Fx === undefined || !of8Fx || !of8Fx.ok || of8Fx.factures === null)) lireFactures8(); else poserFeuilleOffres8(); });
+    sur('[data-of8-fx-relire]', () => lireFactures8());
+    sur('[data-of8-carte-changer]', () => envoiOffres8({ quoi: 'gerer' }, (r) => { of8Etat = r.ok ? { ok: true, texte: TU('of8_onglet_gerer') } : { ok: false, texte: raisonOffre8(r) }; }));
+    sur('[data-of8-cadence]', () => { fermerOffres8(); ongletListe = 'parametres'; parSous = 'cadence'; ranger({ vrmCarteOnglet: ongletListe }); rendre(); });
+    sur('[data-of8-achats]', () => { fermerOffres8(); ongletListe = 'achats'; ranger({ vrmCarteOnglet: ongletListe }); rendre(); });
+    sur('[data-of8-delier]', () => { of8Delier = !of8Delier; poserFeuilleOffres8(); });
+    sur('[data-of8-delier-non]', () => { of8Delier = false; poserFeuilleOffres8(); });
+    sur('[data-of8-delier-oui]', (b) => {
+      const uid = b.getAttribute('data-of8-delier-oui');
+      of8EnVol = true; poserFeuilleOffres8();
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'choixCompte', uid, choix: 'non' }, (r) => { void chrome.runtime.lastError; of8EnVol = false; of8Delier = false; of8Cpt = undefined; of8Etat = r && r.ok ? { ok: true, texte: TU('cp8_delier_fait') } : { ok: false, texte: TU('cp8_delier_ko') }; poserFeuilleOffres8(); }); } catch (_) { of8EnVol = false; }
     });
     sur('[data-of8-code-ok]', () => {
       const code = String((v.querySelector('[data-of8-code]') || {}).value || '').trim();

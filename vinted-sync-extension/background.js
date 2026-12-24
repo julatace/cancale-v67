@@ -78827,7 +78827,49 @@ async function offresCompteCarte(msg) {
     if (!r.ok || !(r.j && r.j.ok)) return { ok: false, code: (r.j && (r.j.raison || r.j.erreur)) || r.code || 'serveur', message: typeof (r.j && r.j.message) === 'string' ? r.j.message.slice(0, 300) : '' };
     return { ok: true };
   }
+  if (quoi === 'resilier' || quoi === 'reprendre' || quoi === 'factures') return compteAbonnementExt(quoi, msg);
   return { ok: false, code: 'quoi' };
+}
+// ══ 5.800.0 (`abonnementpanneau`, 24 déc. — Julien : « est-ce qu'on peut tout faire depuis l'extension : payer, résilier,
+//    changer son abonnement ? les deux doivent être indépendants ») — RÉSILIER, REPRENDRE, SES FACTURES, DANS LE PANNEAU
+//    <abonnement-panneau-regle> ═══════════════════════════════════════════════════════════════════════════════════════
+//  Les MÊMES routes et les MÊMES règles que l'app (src/ecrans/Reglages.jsx `choisirResiliation`, `lireFactures`) :
+//   · résilier : POST ?mode=resilier, SEULEMENT sur SA confirmation (`confirme`) ; effet à la FIN de la période payée
+//     (`cancel_at_period_end`), aucun remboursement, aucun autre prélèvement, ses données restent ; la date rendue par le
+//     serveur est dite telle quelle (absente ⇒ « la fin de la période payée », jamais une date inventée) ;
+//   · reprendre : POST ?mode=reprendre (annule la résiliation tant que la période court) ;
+//   · factures : GET ?mode=factures — SES factures et SA carte ; un lien ne s'ouvre que s'il est chez Stripe (pay, invoice,
+//     files, invoicedata) ; une lecture ratée = « pas su » (`null`), JAMAIS « aucune facture » ;
+//   · changer de carte, monter, descendre : le portail Stripe (`gerer`), inchangé.
+//  Rien n'est écrit ici sur l'abonnement : le SERVEUR lit SA session et SA ligne (jamais un identifiant du navigateur).
+// </abonnement-panneau-regle>
+const RE_LIEN_FACTURE = /^https:\/\/(pay|invoice|files|invoicedata)\.stripe\.com\/[A-Za-z0-9_\-/#%?=&.]*$/;
+const STATUTS_FACTURE = ['paid', 'open', 'void', 'uncollectible'];
+function factureExt(f) {
+  if (!f || typeof f !== 'object') return null;
+  const lien = (u) => (typeof u === 'string' && RE_LIEN_FACTURE.test(u) ? u : null);
+  return { numero: typeof f.numero === 'string' ? f.numero.slice(0, 40) : null, date: typeof f.date === 'string' && Number.isFinite(Date.parse(f.date)) ? f.date : null,
+    montant: Number.isFinite(f.montant) ? f.montant : null, devise: typeof f.devise === 'string' && /^[a-z]{3}$/i.test(f.devise) ? f.devise.toLowerCase() : 'eur',
+    statut: STATUTS_FACTURE.includes(f.statut) ? f.statut : 'autre', page: lien(f.page), pdf: lien(f.pdf) };
+}
+async function compteAbonnementExt(quoi, msg) {
+  const message = (r) => (typeof (r.j && r.j.message) === 'string' ? r.j.message.slice(0, 300) : '');
+  if (quoi === 'factures') {
+    const r = await routeCompteVrm('factures', 'GET', null);
+    if (r.code === 'pas-connecte') return { ok: false, code: 'pas-connecte' };
+    if (!r.ok || !r.j || r.j.ok !== true || !Array.isArray(r.j.factures)) return { ok: true, factures: null, carte: null };   // pas su ≠ aucune
+    const c = r.j.carte && typeof r.j.carte === 'object' ? r.j.carte : null;
+    return { ok: true, factures: r.j.factures.slice(0, 24).map(factureExt).filter(Boolean),
+      carte: c && /^\d{4}$/.test(String(c.fin || '')) ? { marque: String(c.marque || '').slice(0, 20), fin: String(c.fin), mois: Number.isInteger(c.mois) ? c.mois : null, annee: Number.isInteger(c.annee) ? c.annee : null } : null };
+  }
+  // SA confirmation d'abord : sans elle, rien ne part (le panneau la demande, avec la date et « aucun remboursement »).
+  if (quoi === 'resilier' && msg.confirme !== true) return { ok: false, code: 'confirme' };
+  const r = await routeCompteVrm(quoi, 'POST', {});
+  if (r.code === 'pas-connecte') return { ok: false, code: 'pas-connecte' };
+  if (!r.ok || !r.j || r.j.ok !== true) return { ok: false, code: (r.j && r.j.erreur) || r.code || 'serveur', message: message(r) };
+  await oublierOffrePanneau(); _tiersOffreMemo = null;
+  await offrePanneau({ frais: true }).catch(() => null);
+  return { ok: true, annuleFinPeriode: r.j.annuleFinPeriode === true, finPeriode: typeof r.j.finPeriode === 'string' ? r.j.finPeriode : null };
 }
 // LE RETOUR DE STRIPE : la page de VRM `abonnement=merci` (ou `annule`) dans un onglet, un paiement en cours de CE compte ⇒
 // les droits sont relus (le webhook de Stripe peut arriver quelques secondes après) jusqu'à voir le plan payé, 6 fois au plus.
