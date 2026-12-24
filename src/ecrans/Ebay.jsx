@@ -1457,7 +1457,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     setEnregistre(false);
     if (r.ok && parti) { setBrouillonMsg(parti === 'programmee' ? 'Ce brouillon a été programmé sur eBay entre-temps — rien n\'a été modifié. Pour le changer, annule d\'abord sa programmation (« Programmées sur eBay »).' : 'Ce brouillon a été publié sur eBay entre-temps — rien n\'a été modifié.'); if (onBrouillon) onBrouillon(r.items); return; }
     if (r.ok) { setBrouillonId(id); setBrouillonMsg('✓ Brouillon enregistré — rien n\'est parti chez eBay.'); if (onBrouillon) onBrouillon(r.items); }
-    else setBrouillonMsg(r.raison === 'lecture' ? 'Je n\'ai pas pu relire tes brouillons — rien n\'a été enregistré (tes brouillons sont intacts). Réessaie dans un instant.' : 'L\'enregistrement a échoué — réessaie dans un instant.');
+    else setBrouillonMsg(r.raison === 'lecture' ? tr('ebl.br.lecture') : tr('ebl.br.ecriture'));
   };
   // ── ROUVRIR UN BROUILLON ───────────────────────────────────────────────────
   React.useEffect(() => {
@@ -3764,7 +3764,7 @@ function EbayPlanificateur({ brouillons = [], annoncesEbay, programmees, ventes,
         const neuf = uuidEnvoiEbay();
         let dejaRange = '';
         const w = await modifierBrouillonsEbay((items) => { const cur = items[l.d.id]; if (cur && cur.uuid) { dejaRange = String(cur.uuid); return false; } if (cur) items[l.d.id] = { ...cur, uuid: neuf }; return items; });
-        if (!w.ok) { bilan.refusees.push({ d: l.d, err: 'Je n\'ai pas pu préparer son envoi (la base n\'a pas répondu) — rien n\'est parti.' }); continue; }
+        if (!w.ok) { bilan.refusees.push({ d: l.d, err: tr('ebl.br.preparer') }); continue; }
         uuid = dejaRange || neuf;
         if (onBrouillons) onBrouillons(w.items);
       }

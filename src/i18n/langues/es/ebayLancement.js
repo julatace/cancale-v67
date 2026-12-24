@@ -21,5 +21,12 @@ export default {
   "ebl.imp.remettre": "Volver a publicar el artículo",
   "ebl.imp.appliquer": "Aplicar en eBay",
   "ebl.imp.conf": "Es el ajuste de eBay: eBay cancelará el impago y, si lo eliges, volverá a publicar el artículo.",
-  "ebl.imp.pourquoi": "El ajuste «asistente de impagos» de eBay, leído en eBay y releído tras cada cambio. eBay acepta de 4 a 30 días. VRM no cancela nada por sí mismo: lo hace eBay."
+  "ebl.imp.pourquoi": "El ajuste «asistente de impagos» de eBay, leído en eBay y releído tras cada cambio. eBay acepta de 4 a 30 días. VRM no cancela nada por sí mismo: lo hace eBay.",
+  "ebl.relais": "Punto de recogida elegido por el comprador · {service}",
+  "ebl.lien.releves": "Extractos y facturas de eBay",
+  "ebl.lien.brouillons": "Borradores guardados en eBay",
+  "ebl.lien.surEbay": "eBay solo los muestra en su web",
+  "ebl.br.lecture": "No he podido releer tus borradores: no se ha guardado nada, están intactos. Vuelve a intentarlo en un momento.",
+  "ebl.br.ecriture": "No se ha podido guardar: vuelve a intentarlo en un momento.",
+  "ebl.br.preparer": "No he podido preparar su envío (la base no respondió): no se ha enviado nada."
 };

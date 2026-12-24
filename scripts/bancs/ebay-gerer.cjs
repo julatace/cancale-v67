@@ -26,7 +26,14 @@ const ANNONCES = [
   { itemId: '110000000003', titre: 'Lampe de bureau', type: 'FixedPriceItem', prixC: 2500, devise: 'EUR', quantite: 1, encheres: null, fin: '2027-02-01T10:00:00.000Z' },
 ];
 const ENVOIS = [];
+const { ebayOuvertBanc } = require('./_ebay-ouvert.cjs');
+// La base inventée : un compte eBay relié (registre), rien d'autre — l'écran Gérer lit tout par la route.
+const rows = () => [
+  { id: 'main', data: {} },
+  { id: 'ebay_comptes', data: { comptes: [{ principal: true, cle: 'aaaaaaaaaaaaaaaa', pseudo: 'vendeur_test', type: 'particulier', site: 'FR' }] } },
+];
 const REP = {
+  status: () => ({ ok: true, connected: true, comptes: [{ cle: 'aaaaaaaaaaaaaaaa', pseudo: 'vendeur_test', principal: true, relie: true, type: 'particulier', site: 'FR', siteLu: true, marche: { nom: 'eBay.fr', devise: 'EUR', domaine: 'www.ebay.fr', pays: 'FR' }, jeton: null }] }),
   gererannonces: () => ({ ok: true, annonces: ANNONCES, complet: true, encheresFin: [{ itemId: '110000000002', titre: ANNONCES[1].titre, minutes: 30, encheres: 3 }] }),
   gererreglages: () => ({ ok: true, reglages: { suivi: true, encheres: true, retour: { actif: false, motifs: [], montantMaxC: null } } }),
   gererpolitiques: () => ({ ok: true, politiques: { expedition: [{ id: '11', nom: 'Colissimo 48 h', defaut: true }], paiement: [{ id: '13', nom: 'Paiement géré', defaut: true }], retour: [{ id: '12', nom: 'Retour 30 jours', defaut: true }] }, services: [{ code: 'FR_ColiposteColissimo', nom: 'Colissimo', international: false }, { code: 'FR_LaPosteInternational', nom: 'La Poste International', international: true }] }),
@@ -41,6 +48,9 @@ const REP = {
   gereroffreshist: () => ({ ok: true, historique: { offres: [{ id: '5001', etat: 'refusee', prixC: 7000, devise: 'EUR', quand: MAINTENANT - 86400e3 }, { id: '5002', etat: 'acceptee', prixC: 8200, devise: 'EUR', quand: MAINTENANT }], total: 2, acceptees: 1, refusees: 1, expirees: 0, attente: 0, meilleureC: 8200, autresDevises: 0 } }),
   gerercourbe: () => ({ ok: true, courbe: { jours: [{ jour: '2026-12-21', vues: 14, affichages: 120, ventes: 0 }, { jour: '2026-12-22', vues: 9, affichages: 90, ventes: 1 }], vues: { n: 23, partiel: false }, affichages: { n: 210, partiel: false }, ventes: { n: 1, partiel: false } } }),
   gererrefusmini: (b) => { ENVOIS.push(b); return { ok: true, refuseC: 7500, de: 'mini', valeur: 'null' }; },
+  // (24 déc., ebay-lancement) les automatismes du lancement et les impayés d'eBay
+  impayeslire: () => ({ ok: true, impayes: { actif: false, delai: 7, remettre: false } }),
+  gererregler: (b) => { ENVOIS.push({ action: 'gererregler', ...b }); return { ok: true, reglages: { suivi: true, encheres: true, retour: { actif: true, motifs: [], montantMaxC: null }, ...(b.reglages || {}) } }; },
 };
 let ko = 0, okc = 0;
 const dit = (c, m, d) => { if (c) okc++; else ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d ? ' — ' + String(d).slice(0, 300) : '')); };
@@ -97,6 +107,7 @@ async function ouvrir(b, vp, sombre) {
     return j([]);
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  await ebayOuvertBanc(pg);
   await pg.route('**/api/ebay**', (route) => {
     const q = route.request(); let b = {}; try { b = JSON.parse(q.postData() || '{}'); } catch (_) {}
     appels.push(b.action || '');
@@ -175,6 +186,26 @@ const mesures = (pg) => pg.evaluate(() => {
         dit(!!(await pg.$('[data-ebg-motif="WRONG_SIZE"]')), 'R2. allumé ⇒ les motifs à cocher');
         await capt(pg, nom + '-automatismes');
         dit(!appels.some((a) => /^(gererregler)$/.test(a)), 'R3. rien n’est enregistré sans « Enregistrer »');
+        // ── L : les automatismes du lancement (24 déc.) ──
+        const etat = (sel) => pg.$eval(sel, (x) => x.getAttribute('aria-checked') || String(x.checked)).catch(() => null);
+        dit(await etat('[data-ebg-reglage="annulation"]') === 'false' && await etat('[data-ebg-reglage="enchereFixe"]') === 'false', 'L1. annulation auto et enchère ⇒ prix fixe : ÉTEINTES par défaut');
+        await pg.waitForSelector('[data-ebg-impayes="lu"]', { timeout: 8000 }).catch(() => null);
+        dit(!!(await pg.$('[data-ebg-impayes="lu"]')) && await etat('[data-ebg-reglage="impayes"]') === 'false', 'L2. impayés : le réglage d’eBay LU (éteint chez eBay)');
+        await pg.click('[data-ebg-reglage="enchereFixe"]');
+        await pg.waitForSelector('[data-ebg-enchere-prix="reserve"]', { timeout: 5000 }).catch(() => null);
+        dit(!!(await pg.$('[data-ebg-enchere-prix="reserve"]')), 'L3. allumée ⇒ le prix remis (réserve par défaut)');
+        await pg.$eval('[data-ebg-reglage="annulation"]', (x) => x.scrollIntoView({ block: 'center' })).catch(() => null);
+        await capt(pg, nom + '-lancement');
+        const n0 = ENVOIS.length;
+        await pg.click('[data-ebg-feuille="reglages"] [data-n-action="enregistrer"]');
+        const non = await pg.waitForSelector('[data-confirm-cancel], [data-confirmer-non], .vrm-confirm button:not(.is-ok)', { timeout: 5000 }).catch(() => null);
+        if (non) { await non.click(); await pg.waitForTimeout(300); }
+        dit(non && ENVOIS.length === n0, 'L4. allumer demande SA confirmation ; « Annuler » ⇒ rien n’est enregistré');
+        await pg.click('[data-ebg-feuille="reglages"] [data-n-action="enregistrer"]');
+        const oui2 = await pg.waitForSelector('[data-confirm-ok], [data-confirmer-oui], .vrm-confirm .is-ok', { timeout: 5000 }).catch(() => null);
+        if (oui2) { await oui2.click(); await pg.waitForTimeout(600); }
+        const env = ENVOIS.filter((e) => e.action === 'gererregler').pop();
+        dit(env && env.confirme === true && env.reglages && env.reglages.enchereFixe && env.reglages.enchereFixe.actif === true && env.reglages.annulation.actif === false, 'L5. confirmé ⇒ enregistré avec `confirme: true` (enchère allumée, annulation éteinte)', JSON.stringify(env));
         dit(!errs.length, `M4. ${nom} : aucune erreur de page`, errs.join(' | '));
       });
       await ctx.close();

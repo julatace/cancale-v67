@@ -334,6 +334,9 @@ export default function GererEbay({ compte = 'principal', headers, confirm, calc
         {pro.lignes.filter((l) => l.etat !== 'ok').map((l) => <Rangee key={l.cle} titre={tr('ebg.pro.' + l.cle)} valeur={l.etat === 'manque' ? tr('ebg.manque') : TIRET} attrs={{ 'data-ebg-pro-ligne': l.cle, 'data-ebg-pro-etat': l.etat }}/>)}
         <Lecture etat={copies}>{(c) => c.map((x) => <Rangee key={x.itemId} titre={x.titre || x.itemId} sousTitre={tr('ebg.copie')} valeur={montant(x.prixC)} fin="chevron"
           onClick={() => geste('gererremettre', { itemId: x.itemId }, { title: tr('ebg.remettre'), desc: tr('ebg.remettre.conf'), ok: tr('ebg.oui'), cancel: tr('ebg.non') })} attrs={{ 'data-ebg-copie': x.itemId }}/>)}</Lecture>
+        {/* (24 déc., ebay-lancement) Ce qu'eBay ne donne à aucun outil : la page exacte, d'un toucher. */}
+        <Rangee titre={tr('ebl.lien.releves')} sousTitre={tr('ebl.lien.surEbay')} href={`https://${domaine}/sh/fin`} fin="chevron" attrs={{ 'data-ebg-lien': 'releves' }}/>
+        <Rangee titre={tr('ebl.lien.brouillons')} sousTitre={tr('ebl.lien.surEbay')} href={`https://${domaine}/sh/lst/drafts`} fin="chevron" attrs={{ 'data-ebg-lien': 'brouillons' }}/>
         <Pourquoi>{tr('ebg.compte.pourquoi')}</Pourquoi>
       </Groupe>
 
