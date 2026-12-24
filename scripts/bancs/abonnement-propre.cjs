@@ -192,6 +192,9 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
           pleins: pleins.length, plein: pleins[0] ? pleins[0].closest('[data-offre]')?.getAttribute('data-offre') : null,
           essai: (z.querySelector('[data-essai-sans-carte]') || {}).innerText || '', ferme: vus('[data-forfait-ferme]'),
           reco: (z.querySelector('[data-recommandee]') || {}).dataset?.offre || null, fond: getComputedStyle(z).backgroundColor,
+          // (24 déc., nouveau-client D5) Les pastilles « Choisis ton site » (`.vs-t` : « 9,99 € · Vinted ») visibles dont le prix est
+          // ROGNÉ (ellipsis) — c'est ce qui donnait « 9,… » au téléphone (deux colonnes trop étroites).
+          prixCoupe: [...z.querySelectorAll('.vs-t')].filter((t) => t.getClientRects().length && t.scrollWidth > t.clientWidth + 1).map((t) => t.textContent.trim()),
           texte: z.innerText, deborde: document.documentElement.scrollWidth - window.innerWidth };
       });
       for (const sombre of [false, true]) {
@@ -225,6 +228,8 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
           const nom = `390 ${cle}${sombre ? ' sombre' : ''}`;
           dit(o && o.choisie === cle && vue && vue.x >= 0 && vue.x + vue.w <= 390 && o.deborde <= 0, `${nom} : la tuile touchée amène SA carte (entière à l’écran)`, JSON.stringify(o && { c: o.choisie, v: vue }));
           dit(o && o.pleins === (cle === 'gratuit' ? 0 : 1) && (cle === 'gratuit' || o.plein === cle), `${nom} : au plus un bouton plein, sur la carte choisie`, JSON.stringify(o && { p: o.pleins, pl: o.plein }));
+          // (24 déc., nouveau-client D5) Les offres payantes à UN site (9,99 € / 19,99 €) montrent le PRIX ENTIER de chaque version.
+          if (cle === 'extension' || cle === 'pro') dit(o && (o.prixCoupe || []).length === 0, `${nom} : le prix des versions de site est entier (pas « 9,… »)`, JSON.stringify(o && o.prixCoupe));
           await pg.locator('[data-offres-vtools]').scrollIntoViewIfNeeded().catch(() => {});
           await capture(pg, `forfait-390-${cle}-${sombre ? 'sombre' : 'clair'}`);
           await ctx.close();
