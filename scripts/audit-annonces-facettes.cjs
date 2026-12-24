@@ -34,6 +34,8 @@ const MUTATIONS = {
   // sans prix rangé comme 0
   prixnull: ['fac', "const v = (a) => (a && typeof a.prix === 'number' && Number.isFinite(a.prix) ? a.prix : null);", "const v = (a) => (a && typeof a.prix === 'number' && Number.isFinite(a.prix) ? a.prix : 0);"],
   // la marque en objet lue telle quelle (String(objet))
+  // (18 déc.) une section qui n'a que « Non renseignée » reste montrée
+  utile: ['fac', "arr(liste).some((o) => o && !o.non) ||", "arr(liste).length > 0 ||"],
   objet: ['src', "export const marqueLue = (it) => (it ? texteChamp(it.brand_title, it.brand, it.brand_dto, it.marque) : '');", "export const marqueLue = (it) => (it ? String(it.brand_title || it.brand || '') : '');"],
 };
 const arg = (n) => { const a = process.argv.find((x) => x.startsWith('--' + n)); return a ? (a.split('=')[1] || true) : null; };
@@ -126,6 +128,17 @@ async function principal(mutation) {
   const G = []; for (let i = 0; i < 2000; i++) G.push(art('g' + i, { marque: i % 13 === 0 ? '' : 'Marque très longue numéro ' + (i % 150), taille: String(36 + (i % 12)), couleurs: i % 7 ? ['Noir'] : [], prix: i % 9 ? 20 + (i % 100) : null }));
   const t0 = Date.now(); const iG = X.indexer(G); const oG = X.optionsFacettes(G, { taille: ['40'] }, iG); X.filtrerFacettes(G, { marque: ['marque très longue numéro 7'], taille: ['40', '41'] }, iG); const ms = Date.now() - t0;
   dit(oG.marque.filter((x) => !x.non).length <= 150 && X.indexer(G).libelles.marque.size === 150 && ms < 400, `V1 2 000 articles, 150 marques : ${ms} ms`, { ms, n: iG.libelles.marque.size });
+  // ── U : une section sans aucune valeur connue est cachée (18 déc., « Couleur · Non renseignée 262 » seule) ──
+  const oU = X.optionsFacettes([art('u1', { marque: 'Nike', taille: '42' }), art('u2', { marque: 'Asics', taille: '43' })], {});
+  dit(typeof X.facetteUtile === 'function' && !X.facetteUtile(oU.couleur, 0) && X.facetteUtile(oU.marque, 0) && X.facetteUtile(oU.taille, 0),
+    'U1 Couleur seulement « Non renseignée » ⇒ section cachée ; Marque et Taille connues ⇒ montrées', oU.couleur);
+  dit(typeof X.facetteUtile === 'function' && X.facetteUtile(oU.couleur, 1) && !X.facetteUtile([], 0), 'U2 une valeur cochée garde la section (pour la décocher) ; vide ⇒ cachée');
+  // ── B : la base inventée des captures (« comme Julien », _base-demo-v4) donne la marque ENTIÈRE, comme Vinted ──
+  let B = null; try { B = require(path.join(RACINE, 'scripts', 'bancs', '_base-demo-v4.cjs')); } catch (_) {}
+  const mq = B && typeof B.marqueDuModele === 'function' ? ['New balance 327', 'New Balance XT-6', 'Onitsuka Tiger Mexico 66', 'Nike Dunk Low'].map(B.marqueDuModele) : null;
+  dit(!!mq && mq.join('|') === 'New Balance|New Balance|Onitsuka Tiger|Nike', 'B1 la base du banc : « New balance 327 » ⇒ New Balance (marques de plusieurs mots d\'abord), jamais « New »', mq);
+  let marquesDemo = null; try { const d = B.fabriquerDemo(); const it = []; for (const r of d.rows || []) { const l = r && r.data && r.data.payload && r.data.payload.items; if (Array.isArray(l)) it.push(...l); } marquesDemo = [...new Set(it.map((x) => x.brand_title).filter(Boolean))]; } catch (_) {}
+  dit(!!marquesDemo && marquesDemo.length > 0 && !marquesDemo.includes('New'), 'B2 le dressing inventé n\'a aucune marque « New » coupée', marquesDemo);
   console.log(`\n${rouges ? '❌' : '✅'} audit-annonces-facettes${mutation ? ' (mutation ' + mutation + ')' : ''} : ${verts} vert(s), ${rouges} rouge(s)`);
   return rouges;
 }

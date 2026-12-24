@@ -145,4 +145,4 @@ function fabriquerDemo() {
   return { accounts, rows, main };
 }
 
-module.exports = { fabriquerDemo };
+module.exports = { fabriquerDemo, marqueDuModele: require('./_marque-banc.cjs') };   // (24 déc., #2214) la marque entière du banc, lue par audit-annonces-facettes B1

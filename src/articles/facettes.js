@@ -122,6 +122,10 @@ export function optionsFacettes(articles, choix, index) {
   return out;
 }
 
+// (18 déc., coordinateur, capture 390 : « Couleur · Non renseignée 262 » seule) Une section ne se montre que si au moins UN article
+// porte une valeur connue — une puce « Non renseignée » seule ne filtre rien (du bruit) ; une valeur cochée la garde (pour la décocher).
+export const facetteUtile = (liste, choisies = 0) => arr(liste).some((o) => o && !o.non) || (Number(choisies) || 0) > 0;
+
 // Le libellé d'une valeur cochée (pour la puce « Nike × »), même si plus aucun article ne la porte.
 export const libelleChoix = (index, s, k) => (k === NON ? '' : (index && index.libelles[s] && index.libelles[s].get(k)) || k);
 
