@@ -64,15 +64,16 @@ const tmp = path.join(ICI, 'src', `.audit-treso-${process.pid}.mjs`);
 fs.writeFileSync(tmp, src);
 
 // La règle des charges de l'APP (src/App.jsx), exécutée telle quelle : de `ymCompta` à la fin de `comptaChargesMois`.
-function reglesCharges(extra = {}) {
+// (24 déc.) Depuis compta-juste-2, `chargeAbonnement` appelle `chargeDesEcheances` / `echeancesDe`, importés par App.jsx de
+// src/tarifsAbonnements.js : on les lui donne depuis le VRAI module (`deps`), jamais une copie.
+function reglesCharges(deps = {}) {
   const app = lire('src/App.jsx') || '';
   const i = app.indexOf('const ymCompta = ');
   const j0 = app.indexOf('const comptaChargesMois = ', i);
   const j = app.indexOf('\n};\n', j0);
   if (i < 0 || j0 < 0 || j < 0) return null;
   const code = app.slice(i, j + 3) + '\nmodule.exports = { comptaChargesMois, comptaChargesAnnee, chargeAbonnement };';
-  // (24 déc., train app 7) compta-juste-2 : chaque échéance à SON tarif — `chargeDesEcheances` vient de src/tarifsAbonnements.js.
-  const ctx = { module: { exports: {} }, Date, Number, String, Math, Array, Object, ...extra };
+  const ctx = { ...deps, module: { exports: {} }, Date, Number, String, Math, Array, Object };
   vm.runInNewContext(code, ctx);
   return ctx.module.exports;
 }
@@ -80,8 +81,8 @@ function reglesCharges(extra = {}) {
 (async () => {
   try {
     const M = await import(tmp);
-    const TA = await import('file://' + path.join(ICI, 'src', 'tarifsAbonnements.js'));   // (24 déc., compta-restes) + `echeancesDe`, déplacée là
-    const RC = reglesCharges({ chargeDesEcheances: TA.chargeDesEcheances, echeancesDe: TA.echeancesDe });
+    const TA = await import(require('url').pathToFileURL(path.join(ICI, 'src', 'tarifsAbonnements.js')).href);
+    const RC = reglesCharges(TA);
     dit(!!RC, 'la règle des charges de l\'app se lit dans src/App.jsx');
     const chargeAbo = (a, ym) => RC.chargeAbonnement(a, (x) => x === ym, ym);
 
