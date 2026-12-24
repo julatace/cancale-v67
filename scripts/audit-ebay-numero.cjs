@@ -27,6 +27,8 @@ const MUTATIONS = {
   sansAttente: [NE, "      if (maintenant - depuis < fen) return", "      if (false) return"],
   attentePasSue: [NE, "      const fen = extLit === 'ok' ? ATTENTE_MARQUE_MS : ATTENTE_MARQUE_PAS_SU_MS;", "      const fen = ATTENTE_MARQUE_MS;"],
   neufAvantDecision: [NE, "  if (depuis != null && depuis >= DEPUIS_AUTO_EBAY) return { sorte: 'neuf' };", "  return { sorte: 'neuf' };"],
+  coupureDeplacee: [NE, "export const DEPUIS_AUTO_EBAY = Date.parse('2026-12-24T00:00:00+01:00');", "export const DEPUIS_AUTO_EBAY = Date.parse('2026-12-01T00:00:00+01:00');"],
+  coupureIncluseAvant: [NE, "  if (depuis != null && depuis >= DEPUIS_AUTO_EBAY) return { sorte: 'neuf' };", "  if (depuis != null && depuis >= DEPUIS_AUTO_EBAY - 86400e3) return { sorte: 'neuf' };"],
   planIgnore: [NE, "  if (filigrane === true) {", "  if (true) {"],
   sourcesSuivi: [NE, "    const fa = objet(fichesVinted[String(anc)]);\n    if (fa) poser(id, fa.numero);\n", ''],
   marqueEcraseLien: [NE, "  if (deja != null && (typeof deja !== 'object' ? str(deja) : (deja.pairId || str(deja.numero)))) return { refus: 'deja' };\n", ''],
@@ -96,6 +98,12 @@ const essai = (f) => { try { return f(); } catch (e) { return { erreur: e.messag
   const d5 = E.decisionNumeroEbay({ ...base, annonce: { id: '1100000005', depuis: AVANT }, code: '', marquePossibleIci: false, parMarque: pm, maintenant: APRES });
   const d5b = E.decisionNumeroEbay({ ...base, aVinted: false, annonce: { id: '1100000005', depuis: AVANT }, code: '', marquePossibleIci: false, parMarque: pm, maintenant: APRES });
   dit(d5.sorte === 'rien' && d5.raison === 'a-relier' && d5b.sorte === 'neuf', 'E6 une annonce d’AVANT la décision, vendeur avec Vinted ⇒ « à relier » (règle du 19 nov.) ; sans Vinted ⇒ N° neuf', [d5, d5b]);
+  // (23 déc., finitions-ebay) La coupure validée par Julien : le 24 déc. 2026 à 0 h, heure de Paris — une annonce mise en ligne
+  // à 23 h 59 le 23 reste « à relier » (vendeur avec Vinted), celle de minuit pile reçoit son N°.
+  const bord = (depuis) => E.decisionNumeroEbay({ ...base, annonce: { id: '1100000009', depuis }, code: '', marquePossibleIci: false, parMarque: pm, maintenant: Date.UTC(2026, 11, 30) });
+  const b0 = bord(Date.UTC(2026, 11, 23, 22, 59)), b1 = bord(Date.UTC(2026, 11, 23, 23, 0));
+  dit(E.DEPUIS_AUTO_EBAY === Date.UTC(2026, 11, 23, 23, 0) && b0.sorte === 'rien' && b0.raison === 'a-relier' && b1.sorte === 'neuf',
+    'E6b la coupure est le 24 déc. 2026 à 0 h (Paris) : 23 h 59 la veille ⇒ « à relier », minuit pile ⇒ N° neuf', [new Date(E.DEPUIS_AUTO_EBAY).toISOString(), b0, b1]);
   const d6 = E.decisionNumeroEbay({ ...base, filigrane: false, annonce: { id: '1100000006', depuis: APRES }, code: 'k9', parMarque: pm, maintenant: APRES + H });
   dit(d6.sorte === 'neuf', 'E7 offre sans filigrane : le code n’est pas lu et rien n’attend (la numérotation elle-même est fermée à 9,99 €, P)', d6);
   dit(E.marquePossible({ depuisMs: APRES, fichesStudio: {}, suivis: {} }) === false && E.marquePossible({ depuisMs: APRES, fichesStudio: null, suivis: {} }) === true

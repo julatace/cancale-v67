@@ -110,7 +110,7 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href + '?t=' +
   dit(/const cible = 'espace_' \+ id;/.test(g) && /onChoisir: \(\) => \{ revenirSurOnglet\(\); setTab\(cible\); \}/.test(g), 'B le toucher ouvre l’écran du site (PlateformeBientot), jamais un bouton mort');
   dit(/'aria-label': nom \+ ' · ' \+ tr\('pf\.bientot'\)/.test(g), 'B chaque bouton porte « Arrive bientôt » (nom accessible, bulle de la colonne)');
   dit(/return t\.length \? \[\{ titre: tr\('pf\.bientot'\), cle: 'bientot', tuiles: t \}\] : \[\];/.test(g), 'B le groupe s’intitule « Arrive bientôt »');
-  dit(/return \[\.\.\.groupePlus\(deja\), \.\.\.groupeSites, \.\.\.v4, \.\.\.groupeBientot\]/.test(app), 'B le Menu du téléphone porte le groupe');
+  dit(/return \[(?:\.\.\.groupeProprio, )?\.\.\.groupePlus\(deja\), \.\.\.groupeSites, \.\.\.v4, \.\.\.groupeBientot\]/.test(app), 'B le Menu du téléphone porte le groupe');
   dit(/return \[\.\.\.tete, \.\.\.groupeSites, \.\.\.groupes, \.\.\.groupeBientot\]/.test(app), 'B la colonne de l’ordinateur porte le groupe');
   // (24 déc., audit qualité train 7 I7) la rangée de logos SANS nom (le « V » nu) est remplacée par des entrées nommées, logo + nom.
   dit(/const groupes = groupesMenu\(\{[^\n]*rangee: false, entrees/.test(app) && !/rangee: g\.cle === 'sites'/.test(app), 'B à l’ordinateur, chaque site est une entrée NOMMÉE (logo + nom), jamais un logo seul');

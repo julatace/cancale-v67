@@ -12,8 +12,7 @@ import { ajouterSourceApp } from '../../src/i18n/index.js';
 import fr from '../../src/i18n/langues/fr.js';
 import { poserIcone } from '../../src/natif/index.js';
 import '../../src/design/studio.css';
-import { DrapeauPrudence, ChoixMeilleurMoment, CouvertureProposee, BrouillonLitige, PublierGroupe } from '../../src/iaConseils/IaConseils.jsx';
-import { meilleuresHeures } from '../../src/iaConseils/meilleuresHeures.js';
+import { DrapeauPrudence, CouvertureProposee, BrouillonLitige, PublierGroupe } from '../../src/iaConseils/IaConseils.jsx';
 
 ajouterSourceApp(fr);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
@@ -23,12 +22,7 @@ const P = new URLSearchParams(location.search);
 document.documentElement.setAttribute('data-theme', P.get('theme') === 'dark' ? 'dark' : 'light');
 window.__choisi = []; window.__ordre = []; window.__lance = []; window.__reponse = [];
 
-const J = 86400000;
-const dim19 = new Date(2026, 9, 4, 19, 0).getTime();
-const ventes = [];
-for (let i = 0; i < 10; i++) ventes.push({ item: 'a' + i, enLigne: dim19 + i * 7 * J, ts: dim19 + i * 7 * J + 5 * J });
-for (let i = 0; i < 15; i++) { const pub = new Date(2026, 9, 6 + (i % 5), 9, 0).getTime() + Math.floor(i / 5) * 7 * J; ventes.push({ item: 'b' + i, enLigne: pub, ts: pub + 12 * J }); }
-const MM = meilleuresHeures(ventes);
+// (23 déc.) « Au meilleur moment » RETIRÉ (décision de Julien) : plus de créneaux dans ce banc.
 
 function photo(net) {
   const cv = document.createElement('canvas'); cv.width = 120; cv.height = 150; const c = cv.getContext('2d');
@@ -59,15 +53,13 @@ function Page() {
       <section data-banc-conv="normal"><DrapeauPrudence cle="c3" messages={[{ t: 'Elle taille grand ?', deMoi: false }]}/></section>
       <section data-banc-litige=""><BrouillonLitige conversation={LITIGE} faits={FAITS} ton="vous" onUtiliser={(t) => window.__reponse.push(t)}/></section>
       <h2 style={H2}>Republier plus tard</h2>
-      <section data-banc-mm="ok"><ChoixMeilleurMoment r={MM} onChoisir={(t) => window.__choisi.push(t)}/></section>
-      <section data-banc-mm="peu"><ChoixMeilleurMoment r={meilleuresHeures(ventes.slice(0, 12))} onChoisir={() => {}}/></section>
       <h2 style={H2}>Photos</h2>
       <section data-banc-photos={ordre.join(',')} style={{ display: 'flex', gap: 8, padding: '0 12px' }}>
         {ordre.map((k) => <img key={k} src={liste.find((x) => x.k === k).u} width="72" height="90" alt="" data-banc-photo={k}/>)}
       </section>
       <CouvertureProposee liste={liste} ordre={ordre} charger={chargerU} onOrdre={(k) => { window.__ordre.push(k); setOrdre((o) => [k, ...o.filter((x) => x !== k)]); }}/>
       <h2 style={H2}>Prêt à publier</h2>
-      <PublierGroupe compte="111" articles={ARTICLES} creneaux={MM} onLancer={(plan, R) => window.__lance.push({ n: plan.plan.length, mode: R.mode })}/>
+      <PublierGroupe compte="111" articles={ARTICLES} onLancer={(plan, R) => window.__lance.push({ n: plan.plan.length, mode: R.mode })}/>
     </main>
   );
 }

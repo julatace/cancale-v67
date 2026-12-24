@@ -10,9 +10,7 @@
 //             « N°99 » signalé ; « Créer la fiche » rend taille / titre / description ; aucun
 //             N° montré avant ; même taille ⇒ refus dit ;
 //   bloque  : « Je numérote moi-même » ⇒ la raison dite, champ et bouton éteints, rien créé ;
-//   heure   : « le dimanche, entre 18 h et 21 h », « sur 412 ventes datées à l'heure », « 12 sans
-//             heure » ; le lien met un dimanche 18 h dans le champ, rien ne part ; sous le seuil ⇒
-//             « pas assez » ; partiel ⇒ « lecture incomplète » dite ;
+//   (heure / partiel : « la meilleure heure » RETIRÉE le 23 déc., décision de Julien)
 //   partout : rien ne déborde, aucun violet, aucun rouge, cibles ≥ 44 px, aucune clé i18n brute
 //             à l'écran ; captures dans SHOTS (à regarder).
 // ════════════════════════════════════════════════════════════════════════════
@@ -144,22 +142,7 @@ const MESURE = () => {
       propre(await p.evaluate(MESURE), 'bloque'); dit(!erreurs.length, `${tag} bloque : aucune erreur`, erreurs);
       await cap(p, 'bloque'); await p.close(); }
 
-    // ── meilleure heure ─────────────────────────────────────────────────────
-    { const { p, erreurs } = await ouvrir('heure');
-      const r = await p.evaluate(() => ({ t: document.body.innerText, ok: !!document.querySelector('[data-meilleure-heure="ok"][data-mh-jour="6"][data-mh-debut="18"]'), couv: (document.querySelector('[data-mh-couverture]') || {}).dataset, peu: !!document.querySelector('[data-meilleure-heure="peu"]') }));
-      dit(r.ok && /le dimanche, entre 18 h et 21 h/.test(r.t) && /sur 412 ventes datées à l’heure/.test(r.t) && /12 sans heure, pas comptées/.test(r.t) && r.peu && /pas assez de ventes datées à l’heure \(il en faut 30\)/.test(r.t),
-        `${tag} heure : dimanche 18–21 h, la couverture, les ventes sans heure ; sous le seuil « pas assez »`, r.t.slice(0, 400));
-      await p.click('[data-mh-choisir]');
-      const v = await p.$eval('[data-rp-heure]', (e) => e.value);
-      const d = v ? new Date(v) : null;
-      dit(!!d && d.getDay() === 0 && d.getHours() === 18 && d.getTime() > new Date(2026, 10, 14, 12).getTime(), `${tag} heure : le lien met dimanche 18 h dans le champ (rien ne part)`, v);
-      propre(await p.evaluate(MESURE), 'heure'); dit(!erreurs.length, `${tag} heure : aucune erreur`, erreurs);
-      await cap(p, 'heure'); await p.close(); }
-    // ── lecture partielle ───────────────────────────────────────────────────
-    { const { p, erreurs } = await ouvrir('partiel');
-      const r = await p.evaluate(() => ({ inc: !!document.querySelector('[data-mh-incomplet]'), t: document.body.innerText }));
-      dit(r.inc && /Lecture de tes ventes incomplète/.test(r.t), `${tag} partiel : une lecture de ventes manquante est DITE`, r.t.slice(0, 300));
-      dit(!erreurs.length, `${tag} partiel : aucune erreur`, erreurs); await p.close(); }
+    // (23 déc.) « La meilleure heure » RETIRÉE (décision de Julien ; scripts/audit-sans-meilleure-heure.cjs).
     await ctx.close();
   }
   await nav.close(); srv.close();

@@ -2857,7 +2857,20 @@ const RA = {};
       const blocD = dD >= 0 && finD > dD ? t.slice(dD, finD) : '';
       const okD = !!blocD && blocD.indexOf("b.confirme !== true") >= 0 && blocD.indexOf("b.confirme !== true") < blocD.indexOf('trading(') && /jugerRelance\(/.test(blocD)
         && blocD.indexOf("'en-cours'") < blocD.indexOf("'EndFixedPriceItem'") && blocD.indexOf("'EndFixedPriceItem'") < blocD.indexOf("'RelistFixedPriceItem'") && /xmlRelance\(id\)/.test(blocD);
-      while ((m = APPEL.exec(t))) if (!(d >= 0 && m.index > d && m.index < fin) && !(okA && m.index > dA && m.index < finA) && !(okD && m.index > dD && m.index < finD) && !(dP >= 0 && m[0] === "'AddItem'" && m.index > dP && m.index < finP) && !(okV && m[0] === "'AddItem'" && m.index > dV && m.index < finV)) fautifs.push(`${path.basename(f)}:${t.slice(0, m.index).split('\n').length} ${m[0]}`);
+      // (24 déc., ebay-audits) Deux VÉRIFICATIONS À BLANC (rien terminé ni créé) : `recreerFrais` d'ebay-dormantes.js lit les
+      // frais d'une recréation — `VerifyRelistFixedPriceItem` seul, aucun vrai Relist dans le bloc ; et la remise en vente d'un
+      // RETOUR (ebay-retour-revente.js) : `verifier` à blanc seulement, `revendre` sur SON clic (`confirme !== true` refusé AVANT
+      // eBay), frais vérifiés à blanc, « en cours » noté, puis seulement le vrai Relist.
+      const blocDe = (nom) => { const i = t.indexOf(nom); const j = i < 0 ? -1 : t.indexOf('\n  }\n', i); return i >= 0 && j > i ? { i, j, b: t.slice(i, j) } : null; };
+      const fF = path.basename(f) === 'ebay-dormantes.js' ? blocDe('async function recreerFrais(') : null;
+      const okF = !!fF && fF.b.indexOf("'VerifyRelistFixedPriceItem'") >= 0 && fF.b.indexOf("'RelistFixedPriceItem'") < 0;
+      const rV = path.basename(f) === 'ebay-retour-revente.js' ? blocDe('async function verifier(') : null;
+      const okRV = !!rV && rV.b.indexOf("'VerifyRelistFixedPriceItem'") >= 0 && rV.b.indexOf("'RelistFixedPriceItem'") < 0;
+      const rR = path.basename(f) === 'ebay-retour-revente.js' ? blocDe('async function revendre(') : null;
+      const okRR = !!rR && rR.b.indexOf('b.confirme !== true') >= 0 && rR.b.indexOf('b.confirme !== true') < rR.b.indexOf('tradingCall(')
+        && rR.b.indexOf("'VerifyRelistFixedPriceItem'") < rR.b.indexOf("etat: 'en-cours'") && rR.b.indexOf("etat: 'en-cours'") < rR.b.indexOf("'RelistFixedPriceItem'");
+      const dansBloc = (ok, x) => ok && x && m.index > x.i && m.index < x.j;
+      while ((m = APPEL.exec(t))) if (!(d >= 0 && m.index > d && m.index < fin) && !(okA && m.index > dA && m.index < finA) && !(okD && m.index > dD && m.index < finD) && !(dP >= 0 && m[0] === "'AddItem'" && m.index > dP && m.index < finP) && !(okV && m[0] === "'AddItem'" && m.index > dV && m.index < finV) && !dansBloc(okF, fF) && !dansBloc(okRV, rV) && !dansBloc(okRR, rR)) fautifs.push(`${path.basename(f)}:${t.slice(0, m.index).split('\n').length} ${m[0]}`);
     }
     try {
       const { appelTrading } = await import(require('url').pathToFileURL(path.join(RACINE, 'api', '_lib', 'ebay-parametres.js')).href);

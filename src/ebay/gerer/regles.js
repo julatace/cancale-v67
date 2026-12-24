@@ -255,10 +255,11 @@ export function rayonsDe(cats, profondeur = 0) {
   });
 }
 const xmlEsc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+export const RAYON_MAX = 35;   // eBay : 35 caractères pour le nom d'un rayon de boutique (la feuille de saisie le dit)
 export function xmlRayon({ action, id = null, nom = '' } = {}) {
   const n = String(nom || '').trim();
-  if (action === 'ajouter' && n && n.length <= 35) return `<Action>Add</Action><StoreCategories><CustomCategory><Name>${xmlEsc(n)}</Name></CustomCategory></StoreCategories>`;
-  if (action === 'renommer' && /^\d{1,19}$/.test(String(id || '')) && n && n.length <= 35) return `<Action>Rename</Action><StoreCategories><CustomCategory><CategoryID>${id}</CategoryID><Name>${xmlEsc(n)}</Name></CustomCategory></StoreCategories>`;
+  if (action === 'ajouter' && n && n.length <= RAYON_MAX) return `<Action>Add</Action><StoreCategories><CustomCategory><Name>${xmlEsc(n)}</Name></CustomCategory></StoreCategories>`;
+  if (action === 'renommer' && /^\d{1,19}$/.test(String(id || '')) && n && n.length <= RAYON_MAX) return `<Action>Rename</Action><StoreCategories><CustomCategory><CategoryID>${id}</CategoryID><Name>${xmlEsc(n)}</Name></CustomCategory></StoreCategories>`;
   return null;
 }
 

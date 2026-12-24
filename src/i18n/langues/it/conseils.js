@@ -1,13 +1,5 @@
-// it · (23 dic., ext-conseils) orari migliori per account, «Arrivare da un altro strumento», l'aiuto dell'estensione.
+// it · (23 dic., ext-conseils) «Arrivare da un altro strumento», l'aiuto dell'estensione.
 export default {
-  "mhc.phrase": "Vendite soprattutto il {jour}, {debut}–{fin}",
-  "mhc.couv": {"one": "su {n} vendita di questo account con orario", "other": "su {n} vendite di questo account con orario"},
-  "mhc.couvPeu": {"one": "{n} vendita con orario; ne servono {seuil}", "other": "{n} vendite con orario; ne servono {seuil}"},
-  "mhc.peu": "Vendite insufficienti per concludere",
-  "mhc.plat": "Nessun momento spicca",
-  "mhc.passu": "Orari migliori: — (vendite non lette)",
-  "mhc.aucune": "Orari migliori: nessuna vendita letta su questo account",
-  "mhc.pourquoi": "Calcolato sulle tue vendite provate di questo account degli ultimi 12 mesi, in ora di Parigi, nel giorno della vendita (mai quello in cui arriva il denaro). Servono almeno 30 vendite con orario. È un suggerimento: nel laboratorio del pannello, «Programma alle…» propone questo momento, scegli tu.",
 
   "vdi.lib": "Arrivare da un altro strumento",
   "vdi.desc": "Messaggi tipo, prezzi minimi, ritmo",

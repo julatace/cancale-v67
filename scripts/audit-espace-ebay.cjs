@@ -146,7 +146,7 @@ async function juger(racine) {
     && /rendre\('tableau'/.test(vAcc) && /<CaseEbay /.test(fnAcc) && /data-ebe-partie-choix=\{c\.partie/.test(fnCase) && /cle: 'ventes'[^\n]*r\.aExpedier/.test(fnAcc) && /cle: 'offres'[^\n]*of\.n/.test(fnAcc) && /cle: 'messages'[^\n]*ms\.n/.test(fnAcc)
     && (fnAcc.match(/valeur=\{/g) || []).length === 1 && /data-ebe-geste/.test(fnAcc) && !/rendre\('tableau'/.test(vPart) && /data-ebe-accueil-retour/.test(vPart),
     'V3c l’accueil par défaut : le geste du moment, la grille des parties (chaque nombre dans SA case), UN plein « Publier » dans la tête ; une partie seule avec « ‹ eBay »', { acc: vAcc.length, fn: fnAcc.length, part: vPart.length });
-  dit(/\{!opts\.aller && \['tableau'[^\n]*<TeteSite /.test(app) && /opts\.aller\?null:<GuidesEbay ids=\{\['offre'\]\}\/>/.test(app), 'V4 dans l’onglet : ni logo ni phrase d’en-tête (TeteSite, guides), un seul titre');
+  dit(/\{!opts\.aller && (?:!\(lireEspacePage\(\)[^\n]*?\) && )?\['tableau'[^\n]*<TeteSite /.test(app) && /opts\.aller\?null:<GuidesEbay ids=\{\['offre'\]\}\/>/.test(app), 'V4 dans l’onglet : ni logo ni phrase d’en-tête (TeteSite, guides), un seul titre');
 
   // (11 déc., choix de Julien) Le geste du haut de l'accueil eBay est « Imprimer le bordereau » : eBay fournit l'étiquette
   // PRÉPAYÉE (§2.8), VRM n'achète rien. Jugé sur la clé et sa valeur dans les 5 langues, et l'icône d'imprimante.

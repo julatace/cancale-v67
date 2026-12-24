@@ -210,7 +210,9 @@ async function juger() {
   // ── B : le branchement ──
   const api = L('api/ebay.js') || '', ship = L('api/ship-reminders.js') || '';
   dit(/impayeslire: \(ctx\) => reglagesVente\.impayesLire\(b, ctx\)/.test(api) && /'impayesregler',/.test(api) && A.COMMERCIALES_GERER.includes('gererencherefixe') && A.CREENT_ANNONCE_GERER.includes('gererencherefixe'), 'B1 la route : impayés lus/posés (écriture journalisée), enchère ⇒ prix fixe confirmée et gardée comme une création d’annonce');
-  dit(/passageGererEbay\(\{[\s\S]{0,1200}lireReglageVendeur: lireReglageEbay, notifierGestes: typeof notifierGestesEbay === 'function' \? \(o, journal\) => contexteVendeur\.run\(\{ owner: o \}, \(\) => notifierGestesEbay\(journal\)\)/.test(ship), 'B2 le cron horaire donne au passage le plancher, et le registre « fait seul » dès que sa route est là (train ext 18)');
+  // (24 déc., ebay-audits) Le registre « fait seul » (`notifierGestesEbay`) n'existe pas encore sur ce train : le cron ne lit
+  // aucun nom absent (audit-portee-modules) ; il se branchera par `notifierGestes` avec la route du train ext 18.
+  dit(/passageGererEbay\(\{[\s\S]{0,1200}lireReglageVendeur: lireReglageEbay,/.test(ship) && (/\bnotifierGestesEbay\b/.test(ship) ? /(?:function|const|let|import)[^\n]*\bnotifierGestesEbay\b/.test(ship) : true), 'B2 le cron horaire donne au passage le plancher ; le registre « fait seul » seulement par un nom déclaré (train ext 18)');
   const ecran = L('src/ebay/gerer/GererEbay.jsx') || '';
   dit(/data-ebg-reglage="?'?annulation/.test(ecran.replace(/'annulation'/g, '"annulation"')) || /'data-ebg-reglage': 'annulation'/.test(ecran), 'B3 l’écran Gérer → Réglages montre l’annulation automatique');
   dit(/'data-ebg-reglage': 'enchereFixe'/.test(ecran) && /'data-ebg-reglage': 'impayes'/.test(ecran), 'B4 … l’enchère à prix fixe et les impayés d’eBay');
