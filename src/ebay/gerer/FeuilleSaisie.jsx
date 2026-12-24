@@ -36,7 +36,7 @@ export default function FeuilleSaisie({ titre, libelle, depart = '', max = 80, m
         <p id={id + '-aide'} className="efin-saisie-aide" data-efin-saisie-raison={t && raison ? '1' : '0'} aria-live="polite">
           {t && raison ? raison : tr('efin.saisie.restant', { n: Math.max(0, max - t.length) })}
         </p>
-        <Actions elements={[
+        <Actions className="n-actions-cible" elements={[
           { cle: 'ok', icone: <Glyphe nom={icone}/>, libelle: libelleOk, plein: true, onClick: valider, indisponible: !ok, raison: raison || (pareil ? tr('efin.saisie.pareil') : ''), attrs: { 'data-efin-saisie-ok': ok ? '1' : '0' } },
           { cle: 'annuler', icone: <Glyphe nom="close"/>, libelle: tr('efin.annuler'), onClick: onFermer, attrs: { 'data-efin-saisie-annuler': '' } },
         ]}/>
