@@ -462,6 +462,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **24 déc. · Tout faire : matrice gestes × surfaces × offres ; parrainage et support à 9,99 €, « Tout arrêter » du téléphone (tout-faire-24dec)** · `2026-12-24-tout-faire.md` · audit `audit-tout-faire` · geste : trancher le pilotage Vinted du téléphone à 9,99 €.
 - **24 déc. · 9,99 € Vinted = l'extension seule ; 9,99 € eBay = app restreinte (essentiel-extension-24dec)** : Julien « on va partir là-dessus », « eBay garde l'app », « on met rien » ; onglet fermé ⇒ l'île « Passer à 19,99 € », écran non monté (`porteeApp`, plan-regle.js) ; remplace l'Essentiel allégé du 23 déc. `2026-12-24-essentiel-extension.md`. Geste : CGV à réécrire avant d'ouvrir le paiement.
 - **24 déc. · eBay prêt pour le lancement : automatismes après la vente (éteints, plancher), Gérer, brouillons, feuille d'essai en 9 étapes ; ouverture à tous sur `claude/ebay-ouverture-24dec`** · `2026-12-24-ebay-lancement.md` · geste : suivre la feuille d'essai.
 - **23 déc. · « Nouveau » entre appareils : le nombre du menu recalculé sur le registre du nuage (vu au téléphone ⇒ éteint à l'ordinateur, capté pendant l'absence ⇒ allumé par le journal, nuage illisible ⇒ rien) ; offres et favoris envoyés marqués ; la feuille « Depuis ta dernière visite » reste retirée** · `2026-12-23-nouveau-partout.md` · banc `nouveau-deux-appareils` · geste : aucun.
