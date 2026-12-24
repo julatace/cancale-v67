@@ -19,15 +19,16 @@ Relie tes comptes Vinted et eBay à VRM : annonces, ventes, colis et bordereaux,
 
 **Description** (à coller telle quelle) :
 <!-- description -->
-VRM est l'outil de gestion des revendeurs de seconde main (https://vrm.center). Cette extension relie l'app VRM à tes propres comptes Vinted, Leboncoin et Vestiaire Collective, depuis ton navigateur : tu n'as plus rien à recopier.
+VRM est l'outil de gestion des revendeurs de seconde main (https://vrm.center). Cette extension relie l'app VRM à tes propres comptes Vinted, et à tes comptes eBay si tu l'autorises, depuis ton navigateur : tu n'as plus rien à recopier.
 
-Pour qui : les vendeurs de seconde main qui tiennent un ou plusieurs comptes Vinted et veulent leurs ventes, leurs colis et leurs chiffres au même endroit.
+Pour qui : les vendeurs de seconde main qui tiennent un ou plusieurs comptes Vinted ou eBay et veulent leurs ventes, leurs colis et leurs chiffres au même endroit.
 
 Ce qu'elle fait pour toi
-• Elle range dans ton espace VRM ce que Vinted affiche déjà sur ta propre activité quand tu les ouvres : annonces, ventes, achats, messages, offres, soldes, bordereaux.
+• Elle range dans ton espace VRM ce que Vinted affiche déjà sur ta propre activité quand tu l'ouvres : annonces, ventes, achats, messages, offres, soldes, bordereaux.
 • Elle récupère les bordereaux d'expédition de tes ventes, prêts à imprimer avec le numéro de rangement de l'article.
 • Elle relève les codes de retrait de tes colis et leur statut chez le transporteur.
-• Sur ton clic dans VRM : remplir ou publier une annonce sur Leboncoin ou Vestiaire Collective, republier ou modifier une annonce Vinted, baisser ou remettre un prix, masquer ou afficher une annonce, poser le mode vacances, répondre à un message, accepter, refuser ou faire une offre, générer un bordereau.
+• Sur ton clic dans VRM : republier ou modifier une annonce Vinted, baisser ou remettre un prix, masquer ou afficher une annonce, poser le mode vacances, répondre à un message, accepter, refuser ou faire une offre, générer un bordereau.
+• eBay (accès facultatif, demandé seulement quand tu touches « Autoriser ») : préparer une annonce depuis VRM et récupérer l'étiquette d'expédition d'une vente, déjà payée par l'acheteur.
 • Seulement si tu les allumes dans VRM (éteintes par défaut) : accepter les offres Vinted au-dessus du prix minimum que tu as fixé, répondre aux offres par paliers sans jamais descendre sous ton plancher, baisser un prix selon TA règle après quelques jours sans vente, masquer sur Vinted une annonce dont la vente est prouvée sur un autre site, envoyer ton message aux personnes qui mettent ton annonce en favori.
 • Pour certains gestes (republier, remplir le formulaire d'une annonce), elle clique elle-même dans la page du site, à ta demande et sous tes yeux. Pendant qu'elle agit pour toi sur le site, un écran l'indique, avec « Tout arrêter ».
 
@@ -37,9 +38,9 @@ Ses garde-fous
 • Elle ne lit jamais le mot de passe de tes comptes de revente ni ton historique de navigation.
 • Ce qu'elle lit part uniquement dans TON compte VRM. Rien n'est vendu, rien ne sert à la publicité.
 
-Il faut un compte VRM (vrm.center). Une offre gratuite permet d'utiliser l'extension sur un compte Vinted ; les offres payantes, ce qu'elles ouvrent et leurs prix sont sur https://vrm.center/tarifs. Vinted et eBay sont ouverts à tous ; Leboncoin et Vestiaire Collective arrivent bientôt. Détail de ce que l'extension lit et envoie : https://vrm.center/legal/extension.html
+Il faut un compte VRM (vrm.center). Une offre gratuite permet d'utiliser l'extension sur un compte Vinted ; les offres payantes, ce qu'elles ouvrent et leurs prix sont sur https://vrm.center/tarifs. Leboncoin et Vestiaire Collective ne sont pas encore ouverts : sans un accès que tu accordes toi-même, l'extension n'y lit et n'y fait rien. Détail de ce que l'extension lit et envoie : https://vrm.center/legal/extension.html
 
-VRM est un outil indépendant, ni affilié ni approuvé par Vinted, Leboncoin ou Vestiaire Collective.
+VRM est un outil indépendant, ni affilié ni approuvé par Vinted, eBay, Leboncoin ou Vestiaire Collective.
 <!-- /description -->
 
 **Catégorie** : « Productivité » → **« Outils »** (*Tools*). Si elle n'est pas proposée : « Flux de travail et
@@ -65,14 +66,14 @@ planification » (*Workflow & Planning*). Jamais « Shopping » : l'extension ne
 
 ### Objectif unique
 <!-- objectif -->
-Relier les propres comptes de revente de l'utilisateur (Vinted et eBay ; Leboncoin et Vestiaire Collective seulement sur son autorisation facultative) à son espace VRM : ranger dans VRM son activité de vente lue sur ces sites, et exécuter sur ces comptes les actions de vente qu'il commande depuis VRM.
+Relier les propres comptes de revente de l'utilisateur (Vinted ; eBay seulement sur son autorisation facultative) à son espace VRM : ranger dans VRM son activité de vente lue sur ces sites, et exécuter sur ces comptes les actions de vente qu'il commande depuis VRM.
 <!-- /objectif -->
 
 ### Justification des autorisations (une case par autorisation)
 
 | autorisation | justification à coller |
 |---|---|
-| `cookies` | Lire les cookies de session de Vinted (access_token_web, refresh_token_web, anon_id) pour savoir quel compte Vinted est connecté et n'agir qu'au nom de celui-là ; ces jetons sont rangés dans l'espace VRM de l'utilisateur pour exécuter les actions qu'il commande. Aucun autre cookie n'est lu. |
+| `cookies` | Lire les cookies de session de Vinted (access_token_web, refresh_token_web, anon_id) pour savoir quel compte Vinted est connecté et n'agir qu'au nom de celui-là ; ces jetons ne sont rangés dans l'espace VRM de l'utilisateur, pour exécuter les actions qu'il commande, qu'après son accord explicite (écran « Accepter / Refuser » de l'extension ; refus ⇒ rien ne part et les jetons déjà rangés sont effacés). Aucun autre cookie n'est lu. |
 | `storage` | Garder l'état de l'extension entre deux réveils du service worker : session VRM, compteurs du plafond d'actions par heure, commandes en attente, dates des tâches. |
 | `unlimitedStorage` | Ne jamais perdre cet état parce que le stockage local de 10 Mo serait plein : une écriture refusée ferait oublier une pause ou un plafond de sécurité. Rien n'est envoyé ailleurs pour autant. |
 | `alarms` | Relancer les tâches périodiques : relève des comptes (toutes les 10 à 20 minutes), photos en attente, renouvellement de la session VRM. |
@@ -82,7 +83,7 @@ Relier les propres comptes de revente de l'utilisateur (Vinted et eBay ; Lebonco
 | `downloads` | Reconnaître le PDF d'un bordereau d'expédition que l'utilisateur télécharge depuis Vinted, pour le ranger avec la vente, et enregistrer les fichiers qu'il demande lui-même (bordereaux PDF, sauvegarde de ses réglages) ; tout autre téléchargement est ignoré. |
 | `contextMenus` | Ajouter au clic droit sur l'icône de l'extension les entrées « Connexion à VRM » et « État de l'extension ». Aucun autre menu, aucune lecture de page. |
 | `power` | Garder l'ordinateur éveillé (l'écran peut s'éteindre) seulement tant qu'une automatisation que l'utilisateur a lui-même allumée est en marche et que son réglage « Garde l'ordinateur éveillé » est allumé ; relâché sinon. |
-| `notifications` | Prévenir l'utilisateur sur son ordinateur d'un évènement sur SES comptes (par exemple Vestiaire Collective qui valide ou refuse une de ses annonces, un compte mis en pause par sécurité) ; un clic ouvre VRM. Aucune publicité. |
+| `notifications` | Prévenir l'utilisateur sur son ordinateur d'un évènement sur SES comptes ou SES automatismes : une automatisation qu'il a allumée s'arrête (avec la raison), un geste bloqué par sa garde de prix, une réponse à un acheteur prête à relire, un accès facultatif à accorder pour un outil qu'il utilise ; un clic ouvre VRM ou le panneau de l'extension. Aucune publicité, aucun autre usage. |
 
 ### Autorisations d'hôte (une seule case : coller ce tableau en texte, une ligne par site)
 
@@ -119,7 +120,7 @@ ni `new Function`, ni `import()`, ni `importScripts`, ni minuterie à chaîne, n
 | Communications personnelles | ✅ | messages des conversations de vente |
 | Position | ❌ | — (l'adresse d'un point relais est celle d'un commerce, rangée avec la commande) |
 | Historique Web | ❌ | l'adresse des onglets est lue sur l'appareil pour retrouver un onglet, jamais gardée ni envoyée |
-| Activité de l'utilisateur | ✅ | l'extension lit les réponses réseau que Vinted, Leboncoin et Vestiaire Collective envoient à la page ; ni frappes, ni clics enregistrés |
+| Activité de l'utilisateur | ✅ | l'extension lit les réponses réseau que Vinted (et les sites facultatifs que l'utilisateur a autorisés) envoie à la page ; ni frappes, ni clics enregistrés |
 | Contenu du site Web | ✅ | annonces, commandes, photos, bordereaux |
 
 ### Certifications (cocher les trois)

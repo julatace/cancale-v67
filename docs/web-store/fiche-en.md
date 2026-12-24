@@ -20,15 +20,16 @@ Connect your Vinted and eBay accounts to VRM: listings, sales, parcels and label
 
 **Description**:
 <!-- description -->
-VRM is the management tool for second-hand resellers (https://vrm.center). This extension connects the VRM app to your own Vinted, Leboncoin and Vestiaire Collective accounts, from your browser: nothing left to copy by hand.
+VRM is the management tool for second-hand resellers (https://vrm.center). This extension connects the VRM app to your own Vinted accounts, and to your eBay accounts if you allow it, from your browser: nothing left to copy by hand.
 
-Who it is for: second-hand sellers who run one or more Vinted accounts and want their sales, parcels and figures in one place.
+Who it is for: second-hand sellers who run one or more Vinted or eBay accounts and want their sales, parcels and figures in one place.
 
 What it does for you
-• It files in your VRM space what Vinted already shows about your own activity when you open them: listings, sales, purchases, messages, offers, balances, shipping labels.
+• It files in your VRM space what Vinted already shows about your own activity when you open it: listings, sales, purchases, messages, offers, balances, shipping labels.
 • It fetches the shipping labels of your sales, ready to print with the item's storage number.
 • It reads the pickup codes of your parcels and their carrier status.
-• On your click in VRM: fill in or publish a listing on Leboncoin or Vestiaire Collective, repost or edit a Vinted listing, lower or restore a price, hide or show a listing, set holiday mode, reply to a message, accept, decline or make an offer, generate a shipping label.
+• On your click in VRM: repost or edit a Vinted listing, lower or restore a price, hide or show a listing, set holiday mode, reply to a message, accept, decline or make an offer, generate a shipping label.
+• eBay (optional access, requested only when you tap "Allow"): prepare a listing from VRM and fetch the shipping label of a sale, already paid for by the buyer.
 • Only if you switch them on in VRM (off by default): accept Vinted offers above the minimum price you set, answer offers step by step without ever going below your floor, lower a price by YOUR rule after a few days without a sale, hide on Vinted a listing whose sale is proven on another site, send your message to people who favourite your listing.
 • For some actions (reposting, filling in a listing form), it clicks in the site's page itself, on your request and in front of you. While it acts for you on the site, a screen says so, with "Stop everything".
 
@@ -38,9 +39,9 @@ Its safeguards
 • It never reads the password of your reseller accounts nor your browsing history.
 • What it reads goes only to YOUR VRM account. Nothing is sold, nothing is used for advertising.
 
-Vinted and eBay are open to everyone; Leboncoin and Vestiaire Collective are coming soon. A VRM account is required (vrm.center); the VRM app is in French for now. What the extension reads and sends: https://vrm.center/legal/extension.html
+A VRM account is required (vrm.center); the VRM app is in French for now. Plans and prices: https://vrm.center/tarifs. Leboncoin and Vestiaire Collective are not open yet: without an access you grant yourself, the extension reads and does nothing there. What the extension reads and sends: https://vrm.center/legal/extension.html
 
-VRM is an independent tool, not affiliated with nor endorsed by Vinted, Leboncoin or Vestiaire Collective.
+VRM is an independent tool, not affiliated with nor endorsed by Vinted, eBay, Leboncoin or Vestiaire Collective.
 <!-- /description -->
 
 **Category**: Productivity → **Tools** (or *Workflow & Planning*). Never "Shopping".
@@ -53,14 +54,14 @@ VRM is an independent tool, not affiliated with nor endorsed by Vinted, Leboncoi
 
 ### Single purpose
 <!-- objectif -->
-Connect the user's own reseller accounts (Vinted and eBay; Leboncoin and Vestiaire Collective only with their optional permission) to their VRM space: file in VRM their selling activity read on these sites, and carry out on these accounts the selling actions they order from VRM.
+Connect the user's own reseller accounts (Vinted; eBay only with their optional permission) to their VRM space: file in VRM their selling activity read on these sites, and carry out on these accounts the selling actions they order from VRM.
 <!-- /objectif -->
 
 ### Permission justifications
 
 | permission | justification |
 |---|---|
-| `cookies` | Read Vinted session cookies (access_token_web, refresh_token_web, anon_id) to know which Vinted account is signed in and act only on its behalf; these tokens are stored in the user's VRM space to carry out the actions they order. No other cookie is read. |
+| `cookies` | Read Vinted session cookies (access_token_web, refresh_token_web, anon_id) to know which Vinted account is signed in and act only on its behalf; these tokens are stored in the user's VRM space, to carry out the actions they order, only after the user's explicit consent (the extension's "Accept / Decline" screen; decline ⇒ nothing is sent and tokens already stored are erased). No other cookie is read. |
 | `storage` | Keep the extension state between two service-worker wake-ups: VRM session, hourly action-cap counters, pending commands, task dates. |
 | `unlimitedStorage` | Never lose that state because the 10 MB local storage is full: a refused write would forget a safety pause or cap. Nothing is sent anywhere because of it. |
 | `alarms` | Restart periodic tasks: account reading (every 10 to 20 minutes), pending photos, VRM session renewal. |
@@ -70,7 +71,7 @@ Connect the user's own reseller accounts (Vinted and eBay; Leboncoin and Vestiai
 | `downloads` | Recognise the PDF of a shipping label the user downloads from Vinted, to file it with the sale, and save the files the user asks for (PDF labels, settings backup); every other download is ignored. |
 | `contextMenus` | Add "Connect to VRM" and "Extension status" to the right-click menu of the extension icon. No other menu, no page reading. |
 | `power` | Keep the computer awake (the screen may turn off) only while an automation the user switched on is running and their "Keep the computer awake" setting is on; released otherwise. |
-| `notifications` | Tell the user on their computer about an event on THEIR accounts (for example Vestiaire Collective approving or rejecting one of their listings, an account paused for safety); a click opens VRM. No advertising. |
+| `notifications` | Tell the user on their computer about an event on THEIR accounts or THEIR automations: an automation they switched on stops (with the reason), an action blocked by their price guard, a buyer reply ready to review, an optional access to grant for a tool they use; a click opens VRM or the extension panel. No advertising, no other use. |
 
 ### Host permissions (one box: paste this table as text)
 
@@ -106,7 +107,7 @@ executed.
 | Personal communications | ✅ | messages of sale conversations |
 | Location | ❌ | — (a pickup point address is a shop's, stored with the order) |
 | Web history | ❌ | tab addresses are read on the device to find a tab, never kept nor sent |
-| User activity | ✅ | the extension reads the network responses Vinted, Leboncoin and Vestiaire Collective send to the page; no keystrokes, no clicks recorded |
+| User activity | ✅ | the extension reads the network responses Vinted (and the optional sites the user has allowed) sends to the page; no keystrokes, no clicks recorded |
 | Website content | ✅ | listings, orders, photos, labels |
 
 ### Certifications (tick all three) · Privacy policy URL

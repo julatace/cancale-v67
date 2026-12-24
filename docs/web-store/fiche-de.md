@@ -19,15 +19,16 @@ Verbinde deine Vinted- und eBay-Konten mit VRM: Anzeigen, Verkäufe, Pakete und 
 
 **Beschreibung**:
 <!-- description -->
-VRM ist das Verwaltungswerkzeug für Second-Hand-Wiederverkäufer (https://vrm.center). Diese Erweiterung verbindet die VRM-App mit deinen eigenen Konten bei Vinted, Leboncoin und Vestiaire Collective, direkt im Browser: nichts mehr von Hand abschreiben.
+VRM ist das Verwaltungswerkzeug für Second-Hand-Wiederverkäufer (https://vrm.center). Diese Erweiterung verbindet die VRM-App mit deinen eigenen Vinted-Konten und, wenn du es erlaubst, mit deinen eBay-Konten, direkt im Browser: nichts mehr von Hand abschreiben.
 
-Für wen: Second-Hand-Verkäufer, die ein oder mehrere Konten auf diesen Seiten führen und ihre Verkäufe, Pakete und Zahlen an einem Ort haben wollen.
+Für wen: Second-Hand-Verkäufer, die ein oder mehrere Vinted- oder eBay-Konten führen und ihre Verkäufe, Pakete und Zahlen an einem Ort haben wollen.
 
 Was sie für dich tut
-• Sie legt in deinem VRM-Bereich ab, was diese Seiten über deine eigene Aktivität ohnehin anzeigen, wenn du sie öffnest: Anzeigen, Verkäufe, Käufe, Nachrichten, Angebote, Guthaben, Versandetiketten.
+• Sie legt in deinem VRM-Bereich ab, was Vinted über deine eigene Aktivität ohnehin anzeigt, wenn du es öffnest: Anzeigen, Verkäufe, Käufe, Nachrichten, Angebote, Guthaben, Versandetiketten.
 • Sie holt die Versandetiketten deiner Verkäufe, druckfertig mit der Lagernummer des Artikels.
 • Sie liest die Abholcodes deiner Pakete und ihren Status beim Versanddienst.
-• Auf deinen Klick in VRM: eine Anzeige auf Leboncoin oder Vestiaire Collective ausfüllen oder veröffentlichen, eine Vinted-Anzeige neu einstellen oder bearbeiten, einen Preis senken oder zurücksetzen, eine Anzeige ausblenden oder zeigen, den Urlaubsmodus setzen, auf eine Nachricht antworten, ein Angebot annehmen, ablehnen oder machen, ein Versandetikett erstellen.
+• Auf deinen Klick in VRM: eine Vinted-Anzeige neu einstellen oder bearbeiten, einen Preis senken oder zurücksetzen, eine Anzeige ausblenden oder zeigen, den Urlaubsmodus setzen, auf eine Nachricht antworten, ein Angebot annehmen, ablehnen oder machen, ein Versandetikett erstellen.
+• eBay (optionaler Zugriff, nur angefragt, wenn du « Erlauben » antippst): eine Anzeige aus VRM vorbereiten und das Versandetikett eines Verkaufs holen, das der Käufer bereits bezahlt hat.
 • Nur wenn du sie in VRM einschaltest (standardmäßig aus): Vinted-Angebote über deinem Mindestpreis annehmen, Angebote in Stufen beantworten, ohne je unter deine Untergrenze zu gehen, einen Preis nach DEINER Regel nach einigen Tagen ohne Verkauf senken, auf Vinted eine Anzeige ausblenden, deren Verkauf auf einer anderen Seite belegt ist, deine Nachricht an Leute senden, die deine Anzeige favorisieren.
 • Für manche Aktionen (neu einstellen, das Formular einer Anzeige ausfüllen) klickt sie selbst in der Seite der Website, auf deinen Wunsch und vor deinen Augen. Während sie auf der Seite für dich handelt, zeigt ein Bildschirm das an, mit « Alles stoppen ».
 
@@ -37,9 +38,9 @@ Ihre Schutzmechanismen
 • Sie liest nie das Passwort deiner Verkäuferkonten und nie deinen Browserverlauf.
 • Was sie liest, geht nur in DEIN VRM-Konto. Nichts wird verkauft, nichts dient der Werbung.
 
-Vinted und eBay sind für alle offen; Leboncoin und Vestiaire Collective kommen bald. Ein VRM-Konto ist erforderlich (vrm.center); die VRM-App ist vorerst auf Französisch. Was die Erweiterung liest und sendet: https://vrm.center/legal/extension.html
+Ein VRM-Konto ist erforderlich (vrm.center); die VRM-App ist vorerst auf Französisch. Tarife und Preise: https://vrm.center/tarifs. Leboncoin und Vestiaire Collective sind noch nicht geöffnet: ohne einen Zugriff, den du selbst erteilst, liest und tut die Erweiterung dort nichts. Was die Erweiterung liest und sendet: https://vrm.center/legal/extension.html
 
-VRM ist ein unabhängiges Werkzeug, weder verbunden mit noch unterstützt von Vinted, Leboncoin oder Vestiaire Collective.
+VRM ist ein unabhängiges Werkzeug, weder verbunden mit noch unterstützt von Vinted, eBay, Leboncoin oder Vestiaire Collective.
 <!-- /description -->
 
 **Kategorie**: Produktivität → **Tools** (oder *Workflow & Planung*). Nie « Shopping ».
@@ -55,7 +56,7 @@ VRM ist ein unabhängiges Werkzeug, weder verbunden mit noch unterstützt von Vi
 
 ### Einziger Zweck
 <!-- objectif -->
-Die eigenen Verkäuferkonten des Nutzers (Vinted und eBay; Leboncoin und Vestiaire Collective nur mit seiner optionalen Berechtigung) mit seinem VRM-Bereich verbinden: seine auf diesen Seiten gelesene Verkaufsaktivität in VRM ablegen und auf diesen Konten die Verkaufsaktionen ausführen, die er in VRM anstößt.
+Die eigenen Verkäuferkonten des Nutzers (Vinted; eBay nur mit seiner optionalen Berechtigung) mit seinem VRM-Bereich verbinden: seine auf diesen Seiten gelesene Verkaufsaktivität in VRM ablegen und auf diesen Konten die Verkaufsaktionen ausführen, die er in VRM anstößt.
 <!-- /objectif -->
 
 ### Begründung der Berechtigungen

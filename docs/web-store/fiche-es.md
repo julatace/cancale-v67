@@ -19,15 +19,16 @@ Conecta tus cuentas de Vinted y eBay a VRM: anuncios, ventas, paquetes y etiquet
 
 **Descripción**:
 <!-- description -->
-VRM es la herramienta de gestión para revendedores de segunda mano (https://vrm.center). Esta extensión conecta la app VRM con tus propias cuentas de Vinted, Leboncoin y Vestiaire Collective, desde tu navegador: ya no tienes que copiar nada a mano.
+VRM es la herramienta de gestión para revendedores de segunda mano (https://vrm.center). Esta extensión conecta la app VRM con tus propias cuentas de Vinted, y con tus cuentas de eBay si lo autorizas, desde tu navegador: ya no tienes que copiar nada a mano.
 
-Para quién: vendedores de segunda mano que llevan una o varias cuentas en estos sitios y quieren sus ventas, sus paquetes y sus cifras en un mismo lugar.
+Para quién: vendedores de segunda mano que llevan una o varias cuentas de Vinted o eBay y quieren sus ventas, sus paquetes y sus cifras en un mismo lugar.
 
 Lo que hace por ti
-• Guarda en tu espacio VRM lo que estos sitios ya muestran sobre tu propia actividad cuando los abres: anuncios, ventas, compras, mensajes, ofertas, saldos, etiquetas de envío.
+• Guarda en tu espacio VRM lo que Vinted ya muestra sobre tu propia actividad cuando lo abres: anuncios, ventas, compras, mensajes, ofertas, saldos, etiquetas de envío.
 • Recupera las etiquetas de envío de tus ventas, listas para imprimir con el número de almacenamiento del artículo.
 • Lee los códigos de recogida de tus paquetes y su estado en el transportista.
-• Con tu clic en VRM: rellenar o publicar un anuncio en Leboncoin o Vestiaire Collective, volver a publicar o editar un anuncio de Vinted, bajar o restablecer un precio, ocultar o mostrar un anuncio, activar el modo vacaciones, responder a un mensaje, aceptar, rechazar o hacer una oferta, generar una etiqueta de envío.
+• Con tu clic en VRM: volver a publicar o editar un anuncio de Vinted, bajar o restablecer un precio, ocultar o mostrar un anuncio, activar el modo vacaciones, responder a un mensaje, aceptar, rechazar o hacer una oferta, generar una etiqueta de envío.
+• eBay (acceso opcional, solicitado solo cuando tocas « Autorizar »): preparar un anuncio desde VRM y recuperar la etiqueta de envío de una venta, ya pagada por el comprador.
 • Solo si las activas en VRM (desactivadas por defecto): aceptar ofertas de Vinted por encima del precio mínimo que fijaste, responder a las ofertas por tramos sin bajar nunca de tu suelo, bajar un precio según TU regla tras unos días sin venta, ocultar en Vinted un anuncio cuya venta está probada en otro sitio, enviar tu mensaje a quienes marcan tu anuncio como favorito.
 • Para algunas acciones (volver a publicar, rellenar el formulario de un anuncio), hace clic ella misma en la página del sitio, a petición tuya y ante tus ojos. Mientras actúa por ti en el sitio, una pantalla lo indica, con « Detener todo ».
 
@@ -37,9 +38,9 @@ Sus salvaguardas
 • Nunca lee la contraseña de tus cuentas de reventa ni tu historial de navegación.
 • Lo que lee va únicamente a TU cuenta VRM. Nada se vende, nada se usa para publicidad.
 
-Vinted y eBay están abiertos a todos; Leboncoin y Vestiaire Collective llegarán pronto. Se necesita una cuenta VRM (vrm.center); por ahora la app VRM está en francés. Lo que la extensión lee y envía: https://vrm.center/legal/extension.html
+Se necesita una cuenta VRM (vrm.center); por ahora la app VRM está en francés. Planes y precios: https://vrm.center/tarifs. Leboncoin y Vestiaire Collective aún no están abiertos: sin un acceso que concedas tú mismo, la extensión no lee ni hace nada allí. Lo que la extensión lee y envía: https://vrm.center/legal/extension.html
 
-VRM es una herramienta independiente, ni afiliada ni respaldada por Vinted, Leboncoin o Vestiaire Collective.
+VRM es una herramienta independiente, ni afiliada ni respaldada por Vinted, eBay, Leboncoin o Vestiaire Collective.
 <!-- /description -->
 
 **Categoría**: Productividad → **Herramientas** (o *Flujo de trabajo y planificación*). Nunca « Compras ».
@@ -55,7 +56,7 @@ traducción sirve para leerla.)
 
 ### Finalidad única
 <!-- objectif -->
-Conectar las propias cuentas de reventa del usuario (Vinted y eBay; Leboncoin y Vestiaire Collective solo con su permiso opcional) con su espacio VRM: guardar en VRM su actividad de venta leída en estos sitios y ejecutar en esas cuentas las acciones de venta que pide desde VRM.
+Conectar las propias cuentas de reventa del usuario (Vinted; eBay solo con su permiso opcional) con su espacio VRM: guardar en VRM su actividad de venta leída en estos sitios y ejecutar en esas cuentas las acciones de venta que pide desde VRM.
 <!-- /objectif -->
 
 ### Justificación de los permisos
