@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ebay-dans-ta-langue': {
+    en: ['eBay fully in your language', 'eBay screens and messages translated, all over Europe.'],
+    es: ['eBay totalmente en tu idioma', 'Pantallas y mensajes de eBay traducidos, en toda Europa.'],
+    it: ['eBay interamente nella tua lingua', 'Schermate e messaggi eBay tradotti, in tutta Europa.'],
+    de: ['eBay komplett in deiner Sprache', 'eBay-Bildschirme und -Meldungen übersetzt, in ganz Europa.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],
