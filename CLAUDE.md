@@ -479,7 +479,7 @@ d'historique du thème (cherche le titre ou la date).
 **Extension servie : 5.799.0** (24 déc., train app 7 ; versions d'avant : `historique-divers.md`). **À lire en premier : `docs/passation/2026-12-23-nuit-en-cours.md`** (23 déc. nuit : trains, branches, migrations, gestes) puis `2026-12-23-demandes-julien.md` (ses demandes des 21–23 déc. et leur état) ; les plus anciennes : `historique-divers.md`, « À lire en premier ». **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 
-- **24 déc. · « Publier en masse » (publier-masse-24dec)** : 150 photos ⇒ articles PROPOSÉS ⇒ annonces (SES modèles d'annonce d'abord, prix de l'IA confirmé), En ligne / Brouillon / Plus tard, Vinted / eBay (brouillon eBay) ; journal `vrm_masse_v1` (identité d'article, fiche écrite AVANT la file : jamais deux fois), détourage + 13 fonds dans la feuille. `2026-12-24-publier-masse.md`. Geste : aucun (photos dans le seau dès l'extension `studiostockage`).
+- **24 déc. · Publier en masse** : 150 photos ⇒ articles proposés ⇒ annonces (SES modèles, prix IA confirmé) ; journal `vrm_masse_v1`, jamais deux fois · `2026-12-24-publier-masse.md`.
 
 ### Gestes encore attendus de Julien
 - (24 déc., train app 7) Relancer le **banc qualité de l'IA** (Administration) ; poser `VRM_COFFRE_CLE` et `EBAY_JETON_CLE` sur Vercel ; l'URL des CGV dans Stripe → Checkout (sinon paiement refusé) ; Supabase « Secure email change » ; appliquer 075, 077, 079, 080 quand il le décide.
