@@ -1131,19 +1131,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     lot: (ls) => { const cles = ls.filter((l) => l && l.prop && l.prop.niveau === 'sur').map((l) => `${l.site}:${l.id}`); if (cles.length) ouvrirLiaison({ vue: 'lot', cles }); },
     Photo: (src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>,
   };
-  const editerNumero = async (a) => {
-        if (!offreNumerosOuverte()) {
-          const voir = await askConfirm({ title: tr('edp.num.offre'), ok: tr('edp.num.voirOffres') });
-          if (voir) ouvrirOffres('pro');
-          return;
-        }
-        const v = await askText({ title: tr('edp.num.titre'), desc: a.titre || '', value: a.numero || '', placeholder: tr('edp.num.champ'), data: 'numero-manuel', max: 12, ok: tr('edp.num.poser') });
-        if (v == null || String(v).trim() === '') return;
-        const r = await poserNumeroManuel(a, v);
-        if (r.ok) toast(tr('edp.num.fait', { n: r.numero }));
-        else if (r.refus !== 'meme') toast(tr('edp.refus.' + r.refus, { l: 'B' }));
-      };
-  // (24 déc., train ext 19) Le lien de la tuile du panneau (`?annonce=<id>&numero=modifier`, src/lienAnnonce.js) : l'éditeur du N°
+  // (24 déc., train ext 19) Le lien de la tuile du panneau (`?annonce=<id>&numero=modifier`, src/lienAnnonce.js) : la saisie du N°
   // de CETTE annonce (son identifiant Vinted, jamais un titre), une fois, dès qu'elle est dans la liste lue.
   React.useEffect(() => {
     let id = ''; try { id = sessionStorage.getItem(CLE_LIEN_NUMERO) || ''; } catch (_) { id = ''; }
@@ -1151,7 +1139,10 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     const a = liste.find((x) => x && annonceVintedDe(x) === id);
     if (!a) return;
     try { sessionStorage.removeItem(CLE_LIEN_NUMERO); } catch (_) {}
-    editerNumero(a);
+    // (24 déc., etiquetage-design) plus de feuille : la rangée de CETTE annonce passe en saisie EN PLACE (AnnoncesCartes) ;
+    // offre sans numérotation ⇒ l'écran des offres, comme au toucher.
+    if (!actionNumero.permis) { actionNumero.offre(); return; }
+    setTimeout(() => { try { window.dispatchEvent(new CustomEvent('vrm:numero-en-place', { detail: { vinted: id } })); } catch (_) { /* rien */ } }, 0);
   }, [liste]);   // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>

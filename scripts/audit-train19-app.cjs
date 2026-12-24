@@ -19,7 +19,10 @@ const sansCom = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[
   const app = sansCom(lire('src/App.jsx'));
   dit(/const la=lireLienAnnonce\(p\); if\(la&&la\.modifier\)\{ try\{ sessionStorage\.setItem\(CLE_LIEN_NUMERO, la\.id\); \}catch\(_\)\{\} \} const rqA=la&&!la\.modifier\?rechercheDuLien\(la,/.test(app) && /const rq=rqA\?rqA\.q:lireRechercheLien\(p\)/.test(app), 'L5 branché dans la lecture des liens : « modifier » ⇒ l’éditeur du N°, sinon la loupe sur la fiche');
   const ae = sansCom(lire('src/ecrans/AnnoncesEgalite.jsx'));
-  dit(/onNumero=\{editerNumero\}/.test(ae) && /sessionStorage\.getItem\(CLE_LIEN_NUMERO\)/.test(ae) && /liste\.find\(\(x\) => x && annonceVintedDe\(x\) === id\)/.test(ae) && /sessionStorage\.removeItem\(CLE_LIEN_NUMERO\)/.test(ae), 'L6 Annonces ouvre l’éditeur du N° de CETTE annonce (par son identifiant), une fois');
+  // (24 déc., etiquetage-design — « directement cliquer dessus et modifier ») plus de feuille : le lien met la rangée de CETTE
+  // annonce EN SAISIE en place (événement `vrm:numero-en-place`, identité Vinted relue par la rangée).
+  const cartes = lire('src/natif/ecrans/AnnoncesCartes.jsx');
+  dit(/onNumero=\{actionNumero\}/.test(ae) && /vrm:numero-en-place', \{ detail: \{ vinted: id \} \}/.test(ae) && /annonceVintedDe\(a\) !== id \|\| !onNumero\.permis\) return;\s*setSaisieN\(true\)/.test(cartes) && /sessionStorage\.getItem\(CLE_LIEN_NUMERO\)/.test(ae) && /liste\.find\(\(x\) => x && annonceVintedDe\(x\) === id\)/.test(ae) && /sessionStorage\.removeItem\(CLE_LIEN_NUMERO\)/.test(ae), 'L6 Annonces ouvre l’éditeur du N° de CETTE annonce (par son identifiant), une fois');
   const A = await import('file://' + path.join(R, 'src/messages/archiveBoite.js'));
   const urls = [];
   const lireOk = async (u) => { urls.push(u); return [{ c: [{ id: 1 }, { id: 2 }, { id: null }] }]; };

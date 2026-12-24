@@ -6,7 +6,8 @@
 // Une VUE : aucune lecture, aucune règle. Les articles viennent de src/articles/modele.js ; le conseil « dort » est calculé par
 // l'écran avec la règle du segment « Dorment » (`dortDe`) — jamais un conseil inventé : pas de donnée ⇒ pas d'étiquette.
 // Aucun geste de plateforme ici : le « ⋯ » ouvre la feuille des gestes EXISTANTS de l'écran (les mêmes que « Actions »).
-import NumeroEnPlace from '../../etiquetage/NumeroEnPlace.jsx';   // (24 déc., etiquetage-design) le N° se tape en place
+import NumeroEnPlace from '../../etiquetage/NumeroEnPlace.jsx';
+import { annonceVintedDe } from '../../etiquetage/numeroManuelApp.js';   // (24 déc.) l'identité du lien de la tuile   // (24 déc., etiquetage-design) le N° se tape en place
 import React from 'react';
 import { VignetteV4, titreSansTaille } from '../v4.jsx';   // (9 déc.) « Modèle · taille »
 import { tr, localeCourante } from '../../i18n/index.js';
@@ -203,6 +204,19 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
   // même classe, même place ; elle redevient un bouton à la fin de la saisie.
   const [saisieN, setSaisieN] = React.useState(false);
   const Corps = saisieN ? 'div' : 'button';
+  // (24 déc., train ext 19 `numtuile` × etiquetage-design) Le lien de la tuile du panneau (`?annonce=<id>&numero=modifier`) : la
+  // rangée de CETTE annonce (son identifiant Vinted, jamais un titre) passe EN SAISIE, sans feuille ; l'offre relue au moment.
+  React.useEffect(() => {
+    if (!onNumero || typeof onNumero !== 'object' || selection) return undefined;
+    const f = (e) => {
+      const id = e && e.detail ? String(e.detail.vinted || '') : '';
+      if (!id || annonceVintedDe(a) !== id || !onNumero.permis) return;
+      setSaisieN(true);
+      try { if (corpsRef.current && corpsRef.current.scrollIntoView) corpsRef.current.scrollIntoView({ block: 'center' }); } catch (_) { /* rien */ }
+    };
+    window.addEventListener('vrm:numero-en-place', f);
+    return () => window.removeEventListener('vrm:numero-en-place', f);
+  }, [a, onNumero, selection]);
   React.useEffect(() => {
     if (!ouvert) return undefined;
     const fermer = (e) => { if (corpsRef.current && corpsRef.current.parentElement && !corpsRef.current.parentElement.contains(e.target)) setOuvert(false); };
