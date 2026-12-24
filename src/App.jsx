@@ -1141,8 +1141,6 @@ const EmailsSetting = aLaDemande(() => import('./ecrans/Reglages.jsx').then((m) 
 const LeboncoinScreen = aLaDemande(() => import('./ecrans/Leboncoin.jsx').then((m) => ({ default: m.LeboncoinScreen })));
 const LeboncoinColis = aLaDemande(() => import('./ecrans/Leboncoin.jsx').then((m) => ({ default: m.LeboncoinColis })));
 // (9 déc., onglets-au-choix) « Modifier » la barre, et l'onglet « eBay » (l'espace eBay s'il existe, sinon Ventes · eBay).
-const EspaceEbayChoix = aLaDemande(() => import('./onglets/EspaceEbayChoix.jsx'));
-const EspaceSite = aLaDemande(() => import('./ecrans/EspaceSite.jsx'));
 // (17 déc., onglet-vinted-carre) Ce que la coque sait déjà pour les cases de l'espace Vinted : en ligne, non lues (undefined · null · n).
 // (19 déc., onglets-sites) « en ligne » et « à confirmer » ne passent plus par ici : l'onglet lit ce que l'écran Annonces publie
 // (src/annoncesEnLignePub.js) — `ls.online` était une seconde addition, la cause du « 2 annonces en ligne ».
@@ -34092,7 +34090,12 @@ function AppCoeur() {
   useGlisserBord(!ordi && !!espace, retourNiveau1);
   // L'écran d'un site d'avant (`espace_<site>` : un lien, une notification, le groupe « Sites ») ouvre l'ESPACE de ce site sur son onglet
   // d'entrée — jamais une page de plus. Un site non prouvé garde l'écran d'avant (rien n'est promis sans preuve).
-  React.useEffect(() => { const m = /^espace_(vinted|ebay|leboncoin|vestiaire)$/.exec(tab); if (m && sitesNiveau1(sitesN1).includes(m[1])) NAV_ESPACE.aller(m[1], ''); }, [tab, (sitesN1 || []).join(',')]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // ⚠️⚠️ (24 déc., Julien, après essai : « quand je clique sur l'onglet Vinted, ça me met, sur le même onglet, les 11 articles, Vinted,
+  // compte, extension, machin. Ça, tu dégages ») AUCUNE PAGE INTERMÉDIAIRE : `espace_<site>` (un lien, une notification, un ancien
+  // geste) part TOUJOURS sur l'onglet d'entrée de l'espace (le dernier ouvert, sinon le premier de SA barre : Annonces) — prouvé ou
+  // non ; seul un site FERMÉ à ce compte garde l'écran « Arrive bientôt ». Le compte et l'extension du site sont dans le « ⋯ » de
+  // l'espace (Comptes, Réglages <site>).
+  React.useEffect(() => { const m = /^espace_(vinted|ebay|leboncoin|vestiaire)$/.exec(tab); if (m && !estBientotIci(m[1])) NAV_ESPACE.aller(m[1], ''); }, [tab]);   // eslint-disable-line react-hooks/exhaustive-deps
   const histoRef=React.useRef({ tab, sub:platSub, depuisRetour:false, minuteur:0, init:false });
   const retourScanRef=React.useRef(null);   // (4 déc., A4) l'écran d'où le scanner a été ouvert, quand il a passé la coque à Ventes
   histoRef.current.tab=tab; histoRef.current.sub=platSub; _histoOnglet.tab=tab; _histoOnglet.sub=platSub;
@@ -39269,8 +39272,9 @@ function AppCoeur() {
         {tab==='stockvinted'&&stockCoque==='oui'&&<GardeEcran nom="stockvinted"><StockVinted stockVinted={stockVinted} setStockVinted={setStockVinted} garageGrid={garageGrid} invoices={invoices}/></GardeEcran>}
         {/* (9 déc., onglets-au-choix) L'onglet « eBay » de la barre au choix : l'espace eBay s'il existe (branche claude/espace-ebay),
             sinon il retombe sur Ventes · eBay (l'ancien chemin plat_ebay) — jamais un écran blanc (src/onglets/EspaceEbayChoix.jsx). */}
-        {/^espace_(vinted|leboncoin|vestiaire)$/.test(tab)&&<GardeEcran nom={tab}><Suspense fallback={<Squelette ecran="ventes"/>}><SiteARelier site={tab.slice(7)} comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts}><EspaceSite site={tab.slice(7)} vivants={vivantsEspace(liveStats, msgNonLus, accountsLoaded && (baseKO || (Array.isArray(vintedAccounts) && !vintedAccounts.length)), accountsLoaded && !baseKO && Array.isArray(vintedAccounts) ? vintedAccounts.filter((a) => a && a.vinted_user_id != null && !compteEcarte(a.vinted_user_id, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})) : undefined)} onAller={(ou)=>{ annoncerSiteEnCours(tab.slice(7)); if(ou.site){ setVueSite(null); setAnnoncesAncien(null); setPlatSub(null); } if(ou.vue) setTab(ou.vue); else allerSection('plat_'+tab.slice(7), ou.section); }}/></SiteARelier></Suspense></GardeEcran>}
-        {tab==='espace_ebay'&&<GardeEcran nom="espace_ebay"><Suspense fallback={<Squelette ecran="ventes"/>}><SiteARelier site="ebay" comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts}><EspaceEbayChoix repli={repliEspaceEbay} attente={<Squelette ecran="ventes"/>} setTab={setTab} onNav={setTab} headers={enTeteSession} ordi={ordi}/></SiteARelier></Suspense></GardeEcran>}
+        {/* (24 déc., Julien : « ça, tu dégages ») Plus de page intermédiaire d'un site : `espace_<site>` repart aussitôt sur l'onglet
+            d'entrée de son espace (effet ci-dessus) ; la place est tenue par le squelette le temps d'un rendu. */}
+        {/^espace_(vinted|ebay|leboncoin|vestiaire)$/.test(tab)&&<Squelette ecran="annonces"/>}
         {tab==='communaute'&&<div data-espace="autres" style={{display:'contents'}}><GardeEcran nom="communaute"><Suspense fallback={<Squelette ecran="communaute"/>}><Communaute sombre={C===THEMES.dark} headers={enTeteSession} prenom={String(load('vrm_prenom','')||'').trim()} FermeAuRetour={FermeAuRetour} aide={ordi?null:<PhraseEcran cle="communaute"/>}/></Suspense></GardeEcran></div>}
         {/* (5 nov.) E-mails : les liens « Voir dans VRM » passent par `vrm:aller` (un chemin `?tab=…&cible=…`, src/cibleNotif.js). */}
         {/* (5 nov., chantier G, revue 2.24) UN seul écran « E-mails » : son onglet « Relier ma boîte » porte

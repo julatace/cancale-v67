@@ -11,6 +11,7 @@ require('./_porte-banc.cjs');
 //    O3  (390) toucher eBay flouté ⇒ la feuille « Offre supérieure » (24,99 €, « Changer plutôt de site ») ; rien du site monté ;
 //    O4  (390) 24,99 € : barre = Ma journée · Vinted · eBay · Stock · Argent ; le Stock porte « Tous · Vinted · eBay » ;
 //    O5  (390) propriétaire : la règle d'avant (sites prouvés), aucun site flouté hors « bientôt » ;
+//    O7  (390) toucher Vinted (ou `?tab=espace_vinted`) ⇒ la barre de Vinted sur Annonces, AUCUNE page intermédiaire (24 déc.) ;
 //    O6  (390) pastilles rouges et visite : l’onglet Vinted porte la pastille ROUGE des nouveautés ; entrer dans Annonces ⇒ sa pastille
 //        s’efface, les lignes brillent (et tiennent plus d’1 s) ; aller sur Ventes puis revenir ⇒ la liste est là, plus rien ne brille ;
 //    Z   aucune erreur de page.
@@ -63,6 +64,16 @@ const CLIENT = (plan, pf) => ({ ok: true, proprietaire: false, acces: true, plan
       const b1 = await barre(pg);
       dit(b1 && b1.ids.join(',') === 'journee,vinted,garage,compta', `O1 ${th} : la barre = Ma journée · Vinted · Stock · Argent (eBay hors offre)`, b1);
       await pg.screenshot({ path: path.join(SHOTS, `390-${th}-1-vinted-seul.png`) });
+      // O7 (24 déc., Julien : « ça, tu dégages ») toucher Vinted : aucune page intermédiaire (articles, compte, extension) — la barre
+      // devient celle de Vinted, sur son onglet d'entrée ; « ‹ » revient.
+      await pg.click('[data-n-onglets] [data-n-onglet="vinted"]').catch(() => {}); await pg.waitForTimeout(2500);
+      const e7 = await pg.evaluate(() => ({ esp: (document.querySelector('[data-n-onglets]') || { getAttribute: () => '' }).getAttribute('data-barre-espace'), ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'),
+        intermediaire: document.querySelectorAll('[data-espace-site-rubrique], [data-esc-etat]').length, retour: !!document.querySelector('[data-esp-retour]') }));
+      dit(e7.esp === 'vinted' && e7.ecran === 'annonces' && !e7.intermediaire && e7.retour, `O7 ${th} : toucher Vinted ⇒ la barre de Vinted sur Annonces, aucune page intermédiaire, « ‹ » en haut`, e7);
+      await pg.goto(pg.url().replace(/\?.*$/, '') + '?tab=espace_vinted').catch(() => {}); await pret(pg);
+      const e8 = await pg.evaluate(() => ({ ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), intermediaire: document.querySelectorAll('[data-espace-site-rubrique], [data-esc-etat]').length }));
+      dit(e8.ecran === 'annonces' && !e8.intermediaire, `O7 ${th} : un lien \`?tab=espace_vinted\` ⇒ Annonces de Vinted, jamais la page d'avant`, e8);
+      await pg.click('[data-esp-retour]').catch(() => {}); await pg.waitForTimeout(1500);
       await versMenu(pg);
       const m = await menu(pg);
       dit(m.offre.join(',') === 'ebay' && m.bientot.includes('leboncoin') && m.bientot.includes('vestiaire') && m.floute >= 3 && !m.sites.includes('ebay') && !m.normales.includes('ebay'),

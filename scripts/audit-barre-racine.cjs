@@ -101,6 +101,9 @@ function jugerCoque(app) {
     'R4 barre du bas : la pastille de chaque onglet (racine et espace) = les nouveautés (le registre unique), aucun nombre « à faire »');
   dit(/<DiodeEspace site=\{t\.site\} place="lat"\/>/.test(lat) && /place="lat"\/>, pastille: undefined,/.test(lat) && /<DiodeEspace site=\{espSite\} onglet=\{o\.id\} place="lat"\/>/.test(lat), 'R4 colonne de l’ordinateur : la même pastille de nouveautés au bout de chaque entrée');
   dit(/poserVisiteOnglet\(cleVisite, genresOnglet\(/.test(app), 'R4 la coque pose la visite de l’onglet montré à chaque changement d’onglet');
+  // (24 déc., Julien après essai : « quand je clique sur l'onglet Vinted, ça me met les 11 articles, Vinted, compte, extension… Ça, tu dégages »)
+  dit(!/<EspaceSite\b/.test(app) && !/<EspaceEbayChoix\b/.test(app) && /\{\/\^espace_\(vinted\|ebay\|leboncoin\|vestiaire\)\$\/\.test\(tab\)&&<Squelette ecran="annonces"\/>\}/.test(app)
+    && /if \(m && !estBientotIci\(m\[1\]\)\) NAV_ESPACE\.aller\(m\[1\], ''\);/.test(app), 'R4 aucune page intermédiaire d’un site : `espace_<site>` part sur l’onglet d’entrée de l’espace (prouvé ou non), seul un site fermé garde « Bientôt »');
   return r;
 }
 
@@ -174,6 +177,7 @@ const MUTATIONS = [
   ['R2 la barre rangée gardée telle quelle', F_ESP, "if (cat.includes(id) && !l.includes(id)) l.push(id);", "if (!l.includes(id)) l.push(id);"],
   ['R4 Messages ajouté à la colonne', F_APP, "    const tete = idsNiv.map(entreeTete).filter(Boolean);", "    const tete = [...idsNiv, ...(idsNiv.includes('messages') ? [] : ['messages'])].map(entreeTete).filter(Boolean);"],
   ['R4 l’onglet porte le « à faire » au lieu des nouveautés', F_APP, "const n=0;   /*", "const n=nb(t.id);   /*"],
+  ['R4 la page intermédiaire revient pour un site non prouvé', F_APP, "if (m && !estBientotIci(m[1])) NAV_ESPACE.aller(m[1], '');", "if (m && sitesNiveau1(sitesN1).includes(m[1])) NAV_ESPACE.aller(m[1], '');"],
   ['R4 la visite n’est plus posée', F_APP, "poserVisiteOnglet(cleVisite, genresOnglet(", "void(cleVisite, genresOnglet("],
   ['R4 Messages perdu à l’ordinateur', F_APP, "cle: 'gestion', tuiles: [tuile('messages'), ", "cle: 'gestion', tuiles: ["],
   ['R4 Messages remis en tête de la colonne', F_APP, "tuiles: idsN1.filter((id) => id !== 'messages').map(tuileOnglet).filter(Boolean) }] : [];", "tuiles: [...idsN1.filter((id) => id !== 'messages').map(tuileOnglet), tuile('messages')].filter(Boolean) }] : [];"],
