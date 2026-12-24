@@ -29,7 +29,7 @@ const capt = (pg, nom) => pg.screenshot({ path: path.join(SHOTS, nom + '.png'), 
 const mesurerRangees = (pg) => pg.evaluate(() => {
   const vis = (e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && !e.closest('[hidden]'); };
   const rangs = [...document.querySelectorAll('[data-parametres] [data-reglage-id], [data-parametres] [data-categorie-ouvrir]')].filter(vis);
-  const petites = rangs.filter((e) => e.getBoundingClientRect().height < 43.5).map((e) => e.getAttribute('data-reglage-id') || e.getAttribute('data-categorie-ouvrir'));
+  const petites = rangs.filter((e) => e.getBoundingClientRect().height < 43.5).map((e) => (e.getAttribute('data-reglage-id') || e.getAttribute('data-categorie-ouvrir')) + ':' + Math.round(e.getBoundingClientRect().height) + ':' + e.className.slice(0, 40));
   const pleins = [...document.querySelectorAll('.sb-btn-plein, [data-variante="plein"], .n-bouton-plein')].filter(vis).length;
   const deborde = document.documentElement.scrollWidth > window.innerWidth + 1;
   return { n: rangs.length, petites, pleins, deborde };

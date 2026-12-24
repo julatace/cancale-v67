@@ -209,6 +209,8 @@ export function EcranAutomatismes({ load, save = null, owner = '', entetes = nul
               const vivant = fo.ferme ? tr('calculs.inclusCourt', { offre: tr(cleNomOffre(fo.cible || 'pro')) })
                 : Number(nJour) > 0 ? tr('acc.faitJour', { n: Number(nJour), nb: nombre(Number(nJour)) })
                 : (t && t.ligne) || effetTexte(a, e);
+              const geste = fo.ferme ? tr('acc.voirOffre') : a.sorte === 'lien' ? tr('acc.ouvrir') : tr('acc.regler');
+              const vivantRepete = vivant === tr('ac.a.' + a.cle + '.court');
               const valeurEtat = a.sorte === 'fixe' ? tr('ac.v.toujours') : a.sorte === 'serveur' && e.actif === null ? '—' : a.sorte === 'suit' ? (e.actif === true ? tr('auto.e.on') : e.actif === false ? tr('auto.e.off') : '—') : null;
               return (
                 <Groupe key={a.cle} className="n-auto-carte" attrs={{ 'data-auto-carte': a.cle, 'data-auto-ferme': fo.ferme ? (fo.cible || 'pro') : undefined }}>
@@ -222,7 +224,8 @@ export function EcranAutomatismes({ load, save = null, owner = '', entetes = nul
                       'data-auto-trace': t ? t.cle : undefined,
                       'data-auto-dernier': !t ? undefined : t.r.dernier === undefined ? 'lecture' : t.r.dernier === null ? 'passu' : t.r.dernier === false ? 'rien' : String(t.r.dernier.at || ''),
                       'data-auto-arret': t && t.r.arret ? (t.r.arret.raison || 'autre') : undefined }}/>
-                  <Rangee titre={vivant} lignes={2} valeur={fo.ferme ? tr('acc.voirOffre') : a.sorte === 'lien' ? tr('acc.ouvrir') : tr('acc.regler')} fin="chevron"
+                  {/* Rien de vivant à dire (l'effet = la phrase de la carte) : la rangée dit seulement son geste, sans répéter la phrase. */}
+                  <Rangee titre={vivantRepete ? geste : vivant} lignes={2} valeur={vivantRepete ? null : geste} fin="chevron"
                     icone={Icon ? <Icon name={fo.ferme ? 'lock' : t && t.r.arret ? 'sleep' : 'curseurs'} size={18}/> : null}
                     onClick={fo.ferme ? () => ouvrirOffres(fo.cible || 'pro') : ouvrir}
                     className="n-auto-vivant" attrs={{ 'data-auto-regler-cle': a.cle, 'data-auto-jour-n': nJour != null ? String(nJour) : undefined }}/>
