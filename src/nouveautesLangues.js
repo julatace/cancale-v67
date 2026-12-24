@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['A 9,99 €, controlla dal telefono', 'Rispondi, decidi un’offerta, ripubblica, metti in pausa.'],
     de: ['Für 9,99 € vom Handy aus steuern', 'Antworten, Angebot entscheiden, neu einstellen, pausieren.'],
   },
+  'achats-un-choix-compte': {
+    en: ['Purchases: one account picker', 'Accounts, at the top, like in Sales.'],
+    es: ['Compras: una sola elección de cuenta', 'Cuentas, arriba, como en Ventas.'],
+    it: ['Acquisti: una sola scelta di account', 'Account, in alto, come in Vendite.'],
+    de: ['Einkäufe: eine einzige Kontowahl', 'Konten, oben, wie bei Verkäufe.'],
+  },
   'previens-ouverture-sites': {
     en: ['Told the day Leboncoin opens', 'My sites → Let me know: one email, on the day.'],
     es: ['Avisado el día que abra Leboncoin', 'Mis sitios → Avísame: un solo e-mail, ese día.'],

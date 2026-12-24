@@ -1068,7 +1068,10 @@ html:root:root:root:root:root:root:root:root body .stc-b .stc-defile > .n-fsc-fu
    ligne N° · limite et celle du transport gardent 66 px à droite (la touche : 62 px fixes, voir dessous) :
    aucun texte ne passe dessous (banc imprimer-ligne T2b, T2c). */
 @layer vrm-v3 {
-  :root:root:root:root body .n-vt-rang-il.n-v3-ligne[data-vn-rang] > .n-vn-il-bloc { position: absolute !important; right: 0 !important; bottom: 8px !important; z-index: 1 !important; }
+  /* (24 déc. soir, design-restes — revue des captures : « Imprimer mord le contour de sa carte ») `right: 12px` = la marge intérieure de la
+     rangée (padding-right 12 px, le bord droit du prix) : avant, `right: 0` posait la touche SUR le contour de la carte (310→374 = le bord).
+     Le texte des deux lignes s'arrête toujours 4 px avant elle (corps jusqu'à 362, moins 66 px ⇒ 296 ; touche de 300 à 362). */
+  :root:root:root:root body .n-vt-rang-il.n-v3-ligne[data-vn-rang] > .n-vn-il-bloc { position: absolute !important; right: 12px !important; bottom: 10px !important; z-index: 1 !important; }
   /* (21 déc., train 4 — CI) La touche a une LARGEUR FIXE (62 px, libellé 11 px serré de 2 %) : sa place ne dépend plus de la police
      (66–68 px en CI sans Inter, 57–59 ici), et les deux lignes gardent 66 px — la touche ne couvre aucun texte (imprimer-ligne T2c)
      ET « 12 · demain » tient sur sa ligne (onglets-v3 V8/V11 : rangées de 108 px ; mesuré sans Inter : 138 px demandés, 140 laissés). */

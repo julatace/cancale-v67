@@ -19731,7 +19731,9 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   })() : null;
   const retourEsp = espSite ? (
     <div data-esp-lat={espSite}>
-      <button type="button" className="vrm-esp-lat-retour" onClick={retourNiveau1} aria-label={tr('esp.retour')} data-esp-retour="" data-bulle={tr('esp.retour')}>
+      {/* (24 déc. soir, design-restes — banc accessibilite 1512, axe « label-content-name-mismatch ») Le nom accessible COMMENCE par le mot
+          affiché (« Vinted — Retour à Ma journée », WCAG 2.5.3) : avant, « Retour à Ma journée » seul, sans « Vinted » qu'on voit. */}
+      <button type="button" className="vrm-esp-lat-retour" onClick={retourNiveau1} aria-label={tr('onglets.site.' + espSite) + ' — ' + tr('esp.retour')} data-esp-retour="" data-bulle={tr('esp.retour')}>
         <span className="vrm-esp-lat-f" aria-hidden="true">‹</span><PointSite site={espSite}/><span>{tr('onglets.site.' + espSite)}</span>
       </button>
       <div className="vrm-esp-lat-filet" aria-hidden="true" style={{ '--vrm-esp-couleur': `var(--vrm-site-${espSite})` }}/>
@@ -38117,7 +38119,7 @@ function AppCoeur() {
             /* (21 nov., captures iPhone de Julien : « trop vibe codé ») Plus de trois ronds (+, loupe, cube) ni de menu « Vinted
                vendeurx_j ⌄ » ni de « ? » : UN rond « ⋯ » ouvre une feuille avec les MÊMES gestes (Ajouter un achat, Retrouver un
                colis, Arrivée d'un colis), le choix du compte et l'aide — rien de perdu, deux touchers au plus. */
-            ? (() => { const nCptA = site === 'vinted' ? (comptesChoisissables || []).length : 0;
+            ? (() => { 
                 const gesteA = (cle, icone, titre, faire, attrs) => <Natif.Rangee key={cle} icone={<Icon name={icone} size={22}/>} titre={titre} onClick={faire} fin={vitrineAchatsCoque && !ordi ? 'chevron' : null} attrs={{ 'data-ach-geste': cle, ...attrs }}/>;
                 // (21 déc., Julien : « enlève calculette ») La calculette n'est plus proposée dans Achats.
                 const calcA = null;
@@ -38158,7 +38160,8 @@ function AppCoeur() {
                       {vitrineAchatsCoque && !ordi ? <Natif.Groupe attrs={{ 'data-av4-groupe-outils': '' }}>
                         {calcA}
                         {relierA}
-                        {site==='vinted' && nCptA > 1 ? <div data-ach-compte=""><SelecteurCompte accounts={comptesChoisissables} sel={compteSel} setSel={setCompteSel} connecte={compteConnecte}/></div> : null}
+                        {/* ⚠️ (24 déc. soir, design-restes — revue : « deux choix de compte ») Plus de second choix « Tous les comptes » ici : il pilotait
+                            le compte Vinted des AUTRES écrans (Achats ne le lit pas) ; LE choix d'Achats est la rangée « Comptes » ci-dessus. */}
                       </Natif.Groupe> : null}
                       {/* (8 déc. soir, maquette v3) Au téléphone, ce qu'Achats avait sous la liste s'ouvre d'ici, en feuille (src/ecrans/Comptabilite.jsx `secV3`). */}
                       {vitrineAchatsCoque && !ordi ? <Natif.Groupe>
@@ -38173,7 +38176,7 @@ function AppCoeur() {
                       {/* (17 déc., achats-comptes) « À jour » et, s'il y en a plusieurs, les sites : SOUS les groupes. Ils arrivent avec la lecture ;
                           posés entre deux groupes, ils y creusaient un trou vide (et l'agrandissaient en arrivant). Ici, rien ne bouge au-dessus. */}
                       {vitrineAchatsCoque && !ordi ? <div data-av4-filtre-feuille=""><PucesAchats/></div> : null}
-                      {site==='vinted' && nCptA > 1 && !(vitrineAchatsCoque && !ordi) ? <div data-ach-compte=""><SelecteurCompte accounts={comptesChoisissables} sel={compteSel} setSel={setCompteSel} connecte={compteConnecte}/></div> : null}
+                      {/* (24 déc. soir, design-restes) l'ancien « Tous les comptes » de cette feuille : retiré (un seul choix, la rangée Plateformes · Comptes). */}
                       <div className="v2-aide" data-ach-aide=""><PhraseEcran cle={t}/></div>
                     </div>
                   </MenuPlateformeV2></div>; })()
