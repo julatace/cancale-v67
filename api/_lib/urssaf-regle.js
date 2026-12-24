@@ -100,12 +100,15 @@ export const montantPeriodeUrssaf = (due, ligne, taux) => {
   // su » (§7) ⇒ aucun montant (« se calcule dans Ventes »).
   const porte = ligne.mois.some((m) => m && yms.includes(m.ym));
   if (atPub < debutPeriode || (!porte && partiel)) return { ca: null, apayer: null, partiel: false };
-  return { ca, apayer: aPayerUrssaf(ca, taux), partiel };
+  // (24 déc., compta-juste, 153) `taux` peut être la RÈGLE du taux daté (mois ⇒ taux) : la période prend le taux de SON
+  // premier mois (l'ACRE finit toujours un dernier jour de trimestre : une période n'est jamais coupée en deux).
+  const t = typeof taux === 'function' ? taux(yms[0]) : taux;
+  return { ca, apayer: aPayerUrssaf(ca, t), partiel, taux: t };
 };
 
 export const moisDeclare = (reg, ym) => !!(reg && typeof reg === 'object' && reg[ym] && Array.isArray(reg[ym].ids));
 
-export const rappelUrssaf = ({ freq, now = new Date(), declare = null, ligne = null, taux = tauxUrssaf(), precompte = null } = {}) => {
+export const rappelUrssaf = ({ freq, now = new Date(), declare = null, ligne = null, taux = tauxUrssaf, precompte = null } = {}) => {
   const due = nextUrssafDeadline(freq, now);
   if (!due) return null;
   if (_startOfDay(now) <= _startOfDay(due.periodEnd)) return null; // période pas finie : rien à déclarer encore
@@ -114,12 +117,13 @@ export const rappelUrssaf = ({ freq, now = new Date(), declare = null, ligne = n
   const proche = due.daysLeft <= 7;
   if (!(now.getDate() <= 3 || proche)) return null;
   let { ca, apayer, partiel } = montantPeriodeUrssaf(due, ligne, taux);
+  const tauxP = typeof taux === 'function' ? taux(yms[0]) : taux;   // (24 déc.) le taux de la PÉRIODE
   // (22 déc.) LE PRÉCOMPTE eBAY (src/urssafPrecompte.js, `precomptePour`) : le CA déjà déclaré par eBay pour un compte PRO
   // ne se redéclare pas ⇒ le montant devient le RESTE ; en lecture ou incohérent ⇒ pas de montant (jamais un total faux).
   const pc = typeof precompte === 'function' ? precompte(yms.filter((ym) => !moisDeclare(declare, ym))) : null;
   const pcIci = pc && pc.concerne && ca != null ? pc : null;
   if (pcIci && (pcIci.etat === 'encours' || pcIci.etat === 'incoherent')) { ca = null; apayer = null; partiel = false; }
-  else if (pcIci) { ca = Math.max(0, Math.round(ca * 100) - pcIci.couvertC - pcIci.aVerifierC) / 100; apayer = aPayerUrssaf(ca, taux); partiel = partiel || pcIci.aVerifierC > 0; }
+  else if (pcIci) { ca = Math.max(0, Math.round(ca * 100) - pcIci.couvertC - pcIci.aVerifierC) / 100; apayer = aPayerUrssaf(ca, tauxP); partiel = partiel || pcIci.aVerifierC > 0; }
   const date = due.dueDate.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });   /* format-fr : règle recopiée côté serveur (api/_lib/urssaf-regle.js, notification) */
   const quand = due.daysLeft <= 0 ? "aujourd'hui" : due.daysLeft === 1 ? 'demain' : `dans ${due.daysLeft} jours`;
   const text = proche

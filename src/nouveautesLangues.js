@@ -156,6 +156,30 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['eBay è aperto: collega il tuo account', 'Annunci, vendite ed etichette prepagate, accanto a Vinted.'],
     de: ['eBay ist offen: verbinde dein Konto', 'Angebote, Verkäufe und Prepaid-Etiketten, neben Vinted.'],
   },
+  'compta-article': {
+    en: ['Remove without sale, customs, price history', 'In the item sheet: named loss, full cost, go back to the old price.'],
+    es: ['Sacar sin venta, aduana, historial del precio', 'En la ficha: pérdida nombrada, coste total, volver al precio anterior.'],
+    it: ['Uscita senza vendita, dogana, cronologia prezzo', 'Nella scheda: perdita indicata, costo pieno, torna al prezzo precedente.'],
+    de: ['Ohne Verkauf entnehmen, Zoll, Preisverlauf', 'Im Artikelblatt: benannter Verlust, Gesamtkosten, alter Preis zurück.'],
+  },
+  'compta-juste-2': {
+    en: ['Costs vs the 71%, returns in euros', 'Dated prices, personal sales out of turnover, wallet off statement.'],
+    es: ['Gastos frente al 71 %, devoluciones en euros', 'Tarifas fechadas, ventas personales fuera, monedero fuera del extracto.'],
+    it: ['Spese rispetto al 71 %, resi in euro', 'Tariffe datate, vendite personali fuori, portafoglio fuori estratto.'],
+    de: ['Kosten gegenüber 71 %, Rücksendungen in Euro', 'Datierte Preise, private Verkäufe draußen, Guthaben nicht auf Auszug.'],
+  },
+  'acre-datee': {
+    en: ['ACRE: dated end, rate rises on its own', 'Your start date decides; past months keep their rate.'],
+    es: ['ACRE: fin fechada, el tipo sube solo', 'Decide tu fecha de inicio; los meses pasados guardan su tipo.'],
+    it: ['ACRE: fine datata, l’aliquota risale da sola', 'Decide la data di inizio; i mesi passati tengono la loro aliquota.'],
+    de: ['ACRE: festes Ende, Satz steigt von selbst', 'Dein Startdatum zählt; vergangene Monate behalten ihren Satz.'],
+  },
+  'seuils-premiere-annee-ue': {
+    en: ['First-year thresholds and EU sales', 'Prorated ceiling, VAT scaled to the year, €10,000 threshold.'],
+    es: ['Umbrales del primer año y ventas UE', 'Límite prorrateado, IVA llevado al año, umbral de 10 000 €.'],
+    it: ['Soglie del primo anno e vendite UE', 'Tetto in proporzione, IVA riportata all’anno, soglia 10 000 €.'],
+    de: ['Schwellen im ersten Jahr und EU-Verkäufe', 'Anteilige Grenze, MwSt. aufs Jahr, Schwelle 10 000 €.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],

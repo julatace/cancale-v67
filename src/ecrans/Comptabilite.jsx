@@ -1,6 +1,22 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import { lectureCompleteDe } from '../premiereLecture.js';   // (24 déc., arrivee-client — 54)
+import { coutRetoursMois } from '../coutRetours.js';   // (24 déc., compta-juste-2, 162)
+import { CoutRetoursCarte } from '../comptaJuste/ComptaJuste.jsx';
+import { date as dateLangueCR } from '../i18n/index.js';
+const ymCourantRetours = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+const moisCourantLibelle = () => { try { return dateLangueCR(new Date(), { month: 'long', year: 'numeric' }); } catch (_) { return ymCourantRetours(); } };
+import { CLE_SORTIES_SANS_VENTE, sortiSansVente } from '../sortieSansVente.js';   // (24 déc., compta-juste-2, 151) sortis sans vente : hors de l'inventaire
+// (24 déc., 151) Un article sorti du stock SANS vente (perdu, volé, gardé, donné, jeté — SON toucher, par SON N°) n'est plus dans
+// l'inventaire au 31 décembre ni dans sa valeur ; carte pas lue ⇒ rien n'est retiré (« pas su » ne retire jamais).
+const annoncesPresentesHorsSorties = (presentes, numeros) => {
+  let carte = null; try { carte = load(CLE_SORTIES_SANS_VENTE, null); } catch (_) { carte = null; }
+  if (!carte || typeof carte !== 'object' || !Array.isArray(presentes)) return presentes;
+  return presentes.filter((it) => !(it && sortiSansVente(carte, ((numeros || {})[it.id] || {}).numero, cleNum)));
+};
+import { avecDouane } from '../douaneAchat.js';   // (24 déc., compta-juste-2, 164) douane et TVA d'import saisies ⇒ coût de revient
+import { CLE_VENTES_PERSO, estPersoDe } from '../ventePersonnelle.js';   // (24 déc., compta-juste-2, 165) les ventes « affaire personnelle », hors CA
+const ventesPersoLues = () => { try { return estPersoDe(load(CLE_VENTES_PERSO, null)); } catch (_) { return null; } };
 import { ouvrirPreparerPhotos } from '../enAttente/preparer.js';   // (23 déc., créer-une-annonce)
 import { LigneEnvoiEbay } from '../ebay/EnvoiHorsUE.jsx';   // (23 déc., ebay-innov) l'envoi à l'étranger expliqué
 import { filigraneIci } from '../abonnement/filigraneOffre.js';   // (21 déc.) le filigrane de VRM : Tout VRM seul
@@ -11482,9 +11498,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (`fusionEntreeVente` → `beneficePaire`, src/coutVente.js). Cet écran en est le seul
   // propriétaire : il PUBLIE `vrm_valeur_stock` ; le Stock et Statistiques la lisent.
   // Annonces pas lues (ou lecture en erreur) ⇒ rien publié (pas su ≠ 0).
+  const sortiesSig = (() => { try { return JSON.stringify(load(CLE_SORTIES_SANS_VENTE, null)); } catch (_) { return ''; } })();   // (24 déc., 151)
   const valeurDuStock = useMemo(() => (Array.isArray(listings.items) && !listings.error)
-    ? valeurStock(annoncesPresentes, (it) => fusionEntreeVente(numeros[it.id] || {}, null, buyByNum)) : null,
-  [annoncesPresentes, listings.items, listings.error, numeros, buyByNum]);
+    ? valeurStock(annoncesPresentesHorsSorties(annoncesPresentes, numeros), (it) => fusionEntreeVente(numeros[it.id] || {}, null, buyByNum)) : null,   // (24 déc., 151) sans les sortis sans vente
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [annoncesPresentes, listings.items, listings.error, numeros, buyByNum, sortiesSig]);
   useEffect(() => {
     if (!valeurDuStock || !AUTH.user?.id) return;
     publierValeurStock(valeurDuStock, { owner: AUTH.user.id, partiel: !!listings.incomplet });
@@ -11507,7 +11525,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const owner = AUTH.user.id, partiel = !!listings.incomplet;
     import('../inventaireAnnuel.js').then(({ listeInventaire, publierInventaireAnnuel }) => {
       if (!AUTH.user || AUTH.user.id !== owner) return;
-      publierInventaireAnnuel(listeInventaire(annoncesPresentes, { ficheDe: (it) => fusionEntreeVente(numeros[it.id] || {}, null, buyByNum), numeroDe: (it) => (numeros[it.id] || {}).numero, compteDe: (it) => (it._acc && (it._acc.login || it._acc.username)) || '', cle: cleNum }), { owner, partiel });
+      publierInventaireAnnuel(listeInventaire(annoncesPresentesHorsSorties(annoncesPresentes, numeros), { ficheDe: (it) => fusionEntreeVente(numeros[it.id] || {}, null, buyByNum), numeroDe: (it) => (numeros[it.id] || {}).numero, compteDe: (it) => (it._acc && (it._acc.login || it._acc.username)) || '', cle: cleNum }), { owner, partiel });
     }).catch(() => {});
   }, [valeurDuStock, listings.incomplet]); // eslint-disable-line react-hooks/exhaustive-deps
   // (6 nov., vague 3) LA MÊME PAIRE EN LIGNE DEUX FOIS SUR VINTED (src/enLigneDeuxFois.js) :
@@ -12063,7 +12081,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (lbcLu === undefined || ebayCmd === undefined || versements === undefined || ventesVc === undefined) return undefined;
     if (versements === null) return null;
     try {
-      return ventesDeclarables({ vinted: ventesComptees, lbc: lbcLu ? avecDatesLbc(lbcVentes.ventes, datesLbc) : [], ebay: ebayCmd || [], vestiaire: ventesVc || [], masquee: (o) => hiddenSales.has(String(o.transaction_id)), exclu: venteOffDeclareOf, excluAutre, versements, declare: declUrssaf, importees: ventesImp, main: ventesAilleursDe(ventesComptees, { lbc: lbcLu ? lbcVentes.ventes : [], ebay: ebayCmd, vestiaire: ventesVc }) });
+      return ventesDeclarables({ vinted: ventesComptees, lbc: lbcLu ? avecDatesLbc(lbcVentes.ventes, datesLbc) : [], ebay: ebayCmd || [], vestiaire: ventesVc || [], masquee: (o) => hiddenSales.has(String(o.transaction_id)), exclu: venteOffDeclareOf, excluAutre, versements, declare: declUrssaf, importees: ventesImp, main: ventesAilleursDe(ventesComptees, { lbc: lbcLu ? lbcVentes.ventes : [], ebay: ebayCmd, vestiaire: ventesVc }), perso: ventesPersoLues() });
     } catch (_) { return null; }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ventesComptees, hiddenSales, hiddenAccts, panelAcctOff, lbcLu, lbcVentes, ebayCmd, versements, datesLbc, ventesVc, excluAutre, ventesImp, declUrssaf, decAilleurs, txnVer, comptesPersoS]);
@@ -12086,7 +12104,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (declarables) return { lignes: declarables.lignes, aDater: declarables.aDater, vinted: 'lu' };
     if (lbcLu === undefined || ebayCmd === undefined) return { lignes: [], aDater: [], vinted: 'encours' };
     try {
-      const r = ventesDeclarables({ lbc: lbcLu ? avecDatesLbc(lbcVentes.ventes, datesLbc) : [], ebay: ebayCmd || [], vestiaire: ventesVc || [], excluAutre, declare: declUrssaf, importees: ventesImp, main: ventesAilleursDe(null, { lbc: lbcLu ? lbcVentes.ventes : [], ebay: ebayCmd, vestiaire: ventesVc }) });
+      const r = ventesDeclarables({ lbc: lbcLu ? avecDatesLbc(lbcVentes.ventes, datesLbc) : [], ebay: ebayCmd || [], vestiaire: ventesVc || [], excluAutre, declare: declUrssaf, importees: ventesImp, main: ventesAilleursDe(null, { lbc: lbcLu ? lbcVentes.ventes : [], ebay: ebayCmd, vestiaire: ventesVc }), perso: ventesPersoLues() });
       return { lignes: r.lignes, aDater: r.aDater, vinted: 'passu' };
     } catch (_) { return { lignes: [], aDater: [], vinted: 'passu' }; }
   }, [declarables, lbcLu, lbcVentes, ebayCmd, datesLbc, declUrssaf, ventesVc, excluAutre, ventesImp, decAilleurs, txnVer]);
@@ -12548,7 +12566,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (21 nov., lot rentabilite) Le forfait d'emballage posé (centimes | '') : ses changements recalculent le bénéfice.
   const [forfaitSig] = useLigneSynchro(CLE_FORFAIT_EMBALLAGE, () => String(forfaitEmballagePose() ?? ''));
   // (21 nov., lot relier-retires) Un prix posé DEPUIS LE REÇU d'un achat remboursé ne coûte que ce qui reste (src/coutAchatNet.js).
-  const achatDe = (e) => { const b = e && e.buyPrice!=null && String(e.buyPrice).trim()!=='' ? (centimes(e.buyPrice)==null?null:centimes(e.buyPrice)/100) : null; return (b!=null && !isNaN(b)) ? coutFicheNet(e, b) : null; };
+  const achatDe = (e) => { const b = e && e.buyPrice!=null && String(e.buyPrice).trim()!=='' ? (centimes(e.buyPrice)==null?null:centimes(e.buyPrice)/100) : null; return (b!=null && !isNaN(b)) ? avecDouane(e, coutFicheNet(e, b)) : null; };   // (24 déc., 164) + la douane SAISIE sur la fiche (src/douaneAchat.js)
   const buyOf = (o) => achatDe(effEntry(o));
   // Vente finalisée SANS prix d'achat renseigné → fausse le bénéfice (comptée
   // comme 100 % de marge tant que le coût n'est pas saisi).
@@ -21044,7 +21062,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // ⚠️ Dates de versement ILLISIBLES : ses ventes Vinted ne sont pas « sans
     //    date » (on n'a pas pu les lire) — seules Leboncoin et eBay comptent ici.
     const tousADater = versements === null ? (declRapport.aDater || [])
-      : ventesDeclarables({ vinted: ventesComptees || [], lbc: lbcLu ? avecDatesLbc(lbcVentes.ventes, datesLbc) : [], ebay: ebayCmd || [], vestiaire: ventesVc || [], exclu: venteOffDeclareOf, excluAutre, versements: versements || {}, declare: declUrssaf, importees: ventesImp, main: ventesAilleursDe(ventesComptees, { lbc: lbcLu ? lbcVentes.ventes : [], ebay: ebayCmd, vestiaire: ventesVc }) }).aDater;
+      : ventesDeclarables({ vinted: ventesComptees || [], lbc: lbcLu ? avecDatesLbc(lbcVentes.ventes, datesLbc) : [], ebay: ebayCmd || [], vestiaire: ventesVc || [], exclu: venteOffDeclareOf, excluAutre, versements: versements || {}, declare: declUrssaf, importees: ventesImp, main: ventesAilleursDe(ventesComptees, { lbc: lbcLu ? lbcVentes.ventes : [], ebay: ebayCmd, vestiaire: ventesVc }), perso: ventesPersoLues() }).aDater;
     const aDater = { n: tousADater.length, ca: tousADater.reduce((t, l) => t + caLigne(l), 0) };
     // Les comptes dont les ventes n'ont pas pu être lues — sauf ceux qu'il a
     // EXCLUS (leurs ventes ne comptent jamais : leur absence ne manque à rien).
@@ -21876,6 +21894,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     retours: retoursPourSite(retoursSuivis, siteLitiges || null), aReceptionner: retourAReceptionner })),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [curSub, litigesVentesEcran, retoursSuivis, siteLitiges]);
+  // (24 déc., compta-juste-2, proposition 162) Ce que les retours du mois ont coûté, EN EUROS (src/coutRetours.js) : les mêmes lignes
+  // que les cas (`retoursSuivis`), le prix d'achat SAISI par SON N° (jamais deviné), le prix de vente LU ; frais de retour : aucun lu.
+  const coutRetoursDuMois = useMemo(() => (curSub !== 'litiges' ? undefined : coutRetoursMois(retoursPourSite(retoursSuivis, siteLitiges || null), {
+    ym: ymCourantRetours(), prixAchatDe: (n) => achatDuNumeroLu(n),
+    montantVente: (l) => { if (!l || l.plateforme !== 'vinted' || !l.vente) return null; const e = montantCommandeLu(l.vente); return e == null ? null : Math.round(e * 100); },
+    fraisRetour: () => null })),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [curSub, retoursSuivis, siteLitiges]);
   const retoursModeles = useMemo(() => {
     if (curSub !== 'litiges') return null;
     const ventes = sales.items === null || !txnPret ? undefined : (sales.error ? null : (sales.items || []).filter((o) => !acctOffOf(o)));
@@ -28154,7 +28180,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       {/* (23 nov., lot litiges-retours) « Litiges et retours » : TOUS les sites, ventes ET retours d'achat (src/litigesTousSites.js). */}
       {/* (9 déc., lot espace-ebay) Venu de l'onglet eBay : filtré sur eBay (`litigesDuSite`) ; les retours d'ACHAT (Vinted) ne
           s'y montrent pas ; « Tout voir » retire le filtre. */}
-      {curSub==='litiges' && <LitigesEnCours r={siteLitiges ? litigesDuSite(litigesVentesEcran, siteLitiges) : litigesVentesEcran} bi={sansAchatsVinted ? null : retoursModeles} ra={siteLitiges ? null : litigesTousSites} Photo={PhotoVinted} onDossier={fabriquerDossierLitige} onPasAPas={(c) => setPapCle(c.cle)} cas={casLitiges ? <CasRetours res={casLitiges} Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async"/>} onStock={remettreEnStock} onRecu={(l) => (retourAReceptionner(l) ? remettreDepuisCarte(l) : basculerRetourRecu(l.cle))} onPasAPas={(c) => setPapCle(c.cle)}/> : null} entete={<><ScreenHead icon="alert" title={tr('lit2.titre')}/>{siteLitiges ? <div className="vrm-lit-filtre" data-litiges-filtre={siteLitiges} style={{ padding: '0 16px 8px' }}><Natif.Bouton variante="texte" onClick={() => onSiteLitiges && onSiteLitiges(null)} attrs={{ 'data-litiges-tout-voir': '' }}>{tr('ebe.litiges.filtre', { site: NOM_SITE_LITIGE[siteLitiges] || siteLitiges })}</Natif.Bouton></div> : null}</>} v4={telV4Msg}/>}
+      {curSub==='litiges' && <LitigesEnCours r={siteLitiges ? litigesDuSite(litigesVentesEcran, siteLitiges) : litigesVentesEcran} bi={sansAchatsVinted ? null : retoursModeles} ra={siteLitiges ? null : litigesTousSites} Photo={PhotoVinted} onDossier={fabriquerDossierLitige} onPasAPas={(c) => setPapCle(c.cle)} cas={casLitiges ? <><CoutRetoursCarte R={coutRetoursDuMois} mois={moisCourantLibelle()}/><CasRetours res={casLitiges} Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async"/>} onStock={remettreEnStock} onRecu={(l) => (retourAReceptionner(l) ? remettreDepuisCarte(l) : basculerRetourRecu(l.cle))} onPasAPas={(c) => setPapCle(c.cle)}/></> : null} entete={<><ScreenHead icon="alert" title={tr('lit2.titre')}/>{siteLitiges ? <div className="vrm-lit-filtre" data-litiges-filtre={siteLitiges} style={{ padding: '0 16px 8px' }}><Natif.Bouton variante="texte" onClick={() => onSiteLitiges && onSiteLitiges(null)} attrs={{ 'data-litiges-tout-voir': '' }}>{tr('ebe.litiges.filtre', { site: NOM_SITE_LITIGE[siteLitiges] || siteLitiges })}</Natif.Bouton></div> : null}</>} v4={telV4Msg}/>}
       {/* (11 nov., lot retours-litiges) La feuille « Pas à pas » d'une carte (src/retourPasAPas.js) : recalculée à
           chaque rendu — « Paire revenue » passe par `remettreDepuisCarte` (SON N°, conflit DEMANDÉ). */}
       {curSub==='litiges' && papCle && (() => {

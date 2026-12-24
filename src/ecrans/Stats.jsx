@@ -2767,7 +2767,8 @@ function RepartitionsArgentBranche({ liveStats, ebayCommandes, periode }) {
   React.useEffect(() => { let mort = false; lireExtrasRepartition().then((x) => { if (!mort) setExtras(x || null); }).catch(() => { if (!mort) setExtras(null); }); return () => { mort = true; }; }, []);
   const [releve] = useLigneSynchro('vrm_stats_ventes', lireReleveFrais);
   const b = React.useMemo(() => bornesPeriode(periode, Date.now()), [periode]);
-  return <RepartitionsArgent lignes={lignes} extras={extras} releve={releve ? releve.l : null} ebay={Array.isArray(ebayCommandes) ? ebayCommandes : null} b={b} periode={periode} owner={(AUTH.user && AUTH.user.id) || ''}/>;
+  const regime = useRegimeFiscal();   // (24 déc., 158) le seuil des ventes dans l'UE : statut CHOISI seulement
+  return <RepartitionsArgent regime={regime} lignes={lignes} extras={extras} releve={releve ? releve.l : null} ebay={Array.isArray(ebayCommandes) ? ebayCommandes : null} b={b} periode={periode} owner={(AUTH.user && AUTH.user.id) || ''}/>;
 }
 // ⟦← App.jsx #18⟧
 

@@ -18,12 +18,12 @@ import './argent-plus-2.css';
 import { Carte, Rangee, Bouton } from './natif/index.js';
 import './natif/ecrans/argent.css';
 
-export function AlertesSeuils({ ligne, regime, activite = 'vente', vues, onCompris, now = null }) {
+export function AlertesSeuils({ ligne, regime, activite = 'vente', vues, onCompris, now = null, debut = null }) {   // (24 déc.) debut : SA date de début (prorata, 155)
   // Tant que le registre n'est pas lu, on ne montre rien (une alerte déjà comprise ne doit pas clignoter).
   const liste = React.useMemo(() => {
     if (vues === undefined || regime === undefined) return [];
-    return alertesADire(alertesSeuils({ ligne, now: now || new Date(), regime, activite }), vues || {});
-  }, [ligne, regime, activite, vues, now]);
+    return alertesADire(alertesSeuils({ ligne, now: now || new Date(), regime, activite, debut }), vues || {});
+  }, [ligne, regime, activite, vues, now, debut]);
   if (!liste.length) return null;
   const l = langueCourante();
   // (20 nov., lot argent-natif) Au style natif §2 bis : UNE carte à filet, une rangée par seuil (le nom, où il en est en une

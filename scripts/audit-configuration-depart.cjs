@@ -216,7 +216,7 @@ const dit = (bon, quoi, det) => { if (!bon) ko++; console.log(`${bon ? 'OK  ' : 
   dit(/visite && !bienvenue && (?:!pnOuvert && )?!configOuverte/.test(app) && /silence=\{!!\(bienvenue \|\| (?:pnOuvert \|\| )?visite \|\| configOuverte( \|\| parcoursOuvert)?\)\}/.test(app), 'F8 la visite et la feuille « compte relié » attendent la configuration');
   dit(/CLE_CONFIGURATION, CLE_SOCIETE_TVA,/.test(app) && /'vrm_numero_ecrit',/.test(app), 'F8 les clés sont synchronisées (SYNC_KEYS), la méthode d’étiquetage est `vrm_numero_ecrit`');
   dit(/rappelDac7Journee\(profilFiscalLu\(\), dac7ParPlateforme\(/.test(app), 'F8 Ma journée : le rappel DAC7 lit la règle de Comptabilité');
-  dit(/jaugeSeuils\(\{ ligne, now, activite \}\)/.test(compta) && /exportDevant/.test(compta) && /<AideStatutNeutre \/>/.test(compta), 'F8 Comptabilité : jauge de SON activité, export devant en société, aide neutre');
+  dit(/jaugeSeuils\(\{ ligne, now, activite(?:, debut: debutBrut)? \}\)/.test(compta) && /exportDevant/.test(compta) && /<AideStatutNeutre \/>/.test(compta), 'F8 Comptabilité : jauge de SON activité, export devant en société, aide neutre');
   const reglages = fs.readFileSync(path.join(RACINE, 'src', 'ecrans', 'Reglages.jsx'), 'utf8');
   dit(/id:'configuration', type:'action'[^\n]*vrm:configuration/.test(reglages), 'F8 Réglages → « Ma configuration » rouvre la configuration');
 

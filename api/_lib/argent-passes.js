@@ -25,7 +25,8 @@
 import { CLE_PAYS_MAIN, mainHorsFrance } from './pays-regle.js';
 import { calculerBilanMois, moisPasse } from './bilan-mois.js';
 import { dormentDe, dateParis } from './bilan-semaine.js';
-import { montantPeriodeUrssaf, tauxDe } from './urssaf-regle.js';
+import { montantPeriodeUrssaf } from './urssaf-regle.js';
+import { tauxDuMois } from '../../src/acre.js';   // (24 déc., compta-juste) le taux daté (ACRE)
 import { DESTINATIONS } from './lien-notif.js';
 import { rediger } from './notif-redaction.js';
 import { urssafDuBilan, donneesNotifBilan, notifBilanAEnvoyer } from '../../src/bilanFinMois.js';
@@ -36,7 +37,7 @@ export const ID_SEUILS = 'seuils_alertes_dedup';
 export const JOUR_MAX_PUSH = 7;
 export const SEUILS_PAR_PASSAGE = 3;
 // Les seules clés de `main` lues (§4.4 : `main` est lourde).
-export const MAIN_ARGENT = ['vinted_regime', 'vinted_urssaf_taux', 'vinted_urssaf_mois', 'vrm_paires_dorment', 'vrm_micro_options', CLE_PAYS_MAIN];   // (22 déc.) + le pays
+export const MAIN_ARGENT = ['vinted_regime', 'vinted_urssaf_taux', 'vinted_urssaf_mois', 'vrm_paires_dorment', 'vrm_micro_options', CLE_PAYS_MAIN, 'vrm_debut_activite'];   // (24 déc.) + la date de début (taux daté, src/acre.js)   // (22 déc.) + le pays
 const REGIMES = ['particulier', 'micro', 'societe', 'marge'];
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 // `main` : objet · null (aucune ligne) · undefined (pas su). Le régime : choisi, null, ou pas su.
@@ -49,7 +50,7 @@ export function notifBilanDuMois({ d, pub = null, main, mois, maintenant = Date.
   const b = calculerBilanMois({ d, pub, mois, maintenant });
   const regime = regimeDe(main);
   const [y, m] = mois.ym.split('-').map(Number);
-  const montant = regime === 'micro' ? montantPeriodeUrssaf({ periodStart: new Date(y, m - 1, 1), periodEnd: new Date(y, m, 0) }, ligneDe(main), tauxDe(objet(main).vinted_urssaf_taux)) : null;
+  const montant = regime === 'micro' ? montantPeriodeUrssaf({ periodStart: new Date(y, m - 1, 1), periodEnd: new Date(y, m, 0) }, ligneDe(main), tauxDuMois({ tauxBrut: objet(main).vinted_urssaf_taux, options: objet(main).vrm_micro_options || null, debut: objet(main).vrm_debut_activite || null }, mois.ym)) : null;   // (24 déc., 153) le taux de CE mois
   const urssaf = urssafDuBilan({ regime, montant });
   const dorment = dormentDe(main ? objet(main).vrm_paires_dorment : null, maintenant);
   const redaction = donneesNotifBilan(b, { urssaf, dorment });
@@ -80,7 +81,7 @@ export function seuilsAPrevenir({ main, dedup, maintenant = Date.now() }) {
   if (main === undefined) return { etat: 'passu', aDire: [] };
   const mm = objet(main);
   const activite = objet(mm.vrm_micro_options).activite === 'services' ? 'services' : 'vente';
-  const alertes = alertesSeuils({ ligne: ligneDe(main), now: nowParis(maintenant), regime: regimeDe(main), activite });
+  const alertes = alertesSeuils({ ligne: ligneDe(main), now: nowParis(maintenant), regime: regimeDe(main), activite, debut: objet(main).vrm_debut_activite || null });
   return { etat: 'lu', alertes, aDire: alertesADire(alertes, objet(dedup).vues) };
 }
 export async function passeSeuilsPush({ maintenant = Date.now(), actif, lireDedup, reserver, lireMain, pousser }) {

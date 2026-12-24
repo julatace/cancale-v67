@@ -177,7 +177,7 @@ export const ventesAuVersement = (ventes, versements) => {
   return change ? out : ventes;
 };
 
-export const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, masquee, exclu, excluAutre, versements, declare, importees, main } = {}) => {
+export const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, masquee, exclu, excluAutre, versements, declare, importees, main, perso } = {}) => {
   // (11 déc.) Une vente dont l'argent est VERSÉ est finalisée, quoi que dise une liste plus ancienne (`ventesAuVersement`).
   const vinted = ventesAuVersement(vintedListe, versements);
   const lignes = [], aDater = [], ecartees = [], vus = new Set();
@@ -360,7 +360,15 @@ export const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, m
     const l = { id, plateforme: 'Ailleurs', ts: t, ym: ymDeTs(t), eur, titre: m.titre || '', masquee: false };
     if (garde(l)) lignes.push(place(l));
   }
-  return { lignes, aDater, ecartees, exclues, declare: idx ? 'lu' : 'pasSu' };
+  // (24 déc., compta-juste-2, proposition 165) Une vente « affaire personnelle », sur SON choix (`perso(id)`, src/ventePersonnelle.js,
+  // par SON identité) : hors du CA déclaré, des registres et des exports — rendue à part (`personnelles`) pour être DITE.
+  const personnelles = [];
+  if (typeof perso === 'function') {
+    const horsPerso = (l) => { if (l && perso(l.id)) { personnelles.push(l); return false; } return true; };
+    const gardees = lignes.filter(horsPerso), aDaterGardees = aDater.filter(horsPerso);
+    lignes.length = 0; lignes.push(...gardees); aDater.length = 0; aDater.push(...aDaterGardees);
+  }
+  return { lignes, aDater, ecartees, exclues, declare: idx ? 'lu' : 'pasSu', personnelles };
 };
 
 export const ventesFaites = ({ vinted: vintedListe, lbc, ebay, vestiaire, cachee, excluAutre, importees, main, versements } = {}) => {

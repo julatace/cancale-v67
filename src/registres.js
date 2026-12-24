@@ -48,7 +48,12 @@
 // « encaissé » (§5).
 // ─────────────────────────────────────────────────────────────────────────────
 import { motsVendeur } from './profilVendeur.js';
-import { montantAchat } from './prixAchatPropose.js';   // (12 déc., chiffres-alignes) le coût d'un achat, celui de « Dépensé »
+import { montantAchat } from './prixAchatPropose.js';
+// Le règlement d'un achat Vinted selon SON reçu (le texte du registre, tel qu'il est exporté) ; pas lu ⇒ « Paiement Vinted ».
+const REGLEMENT_VINTED = { porteMonnaie: 'Porte-monnaie Vinted', carte: 'Carte (paiement Vinted)', mixte: 'Porte-monnaie Vinted et carte', autre: 'Autre moyen (paiement Vinted)' };
+// Le type du règlement (la règle de `reglementDe`, src/moyenPaiementAchat.js — gardée ici sans import : les audits du registre
+// chargent ce module seul ; audit-compta-juste-2 vérifie que les deux disent la même chose).
+const reglementMoyen = (m) => { if (!m || !m.juste) return ''; const t = new Set((m.moyens || []).filter((x) => x.centimes > 0).map((x) => x.type)); return t.size > 1 ? 'mixte' : ([...t][0] || ''); };   // (12 déc., chiffres-alignes) le coût d'un achat, celui de « Dépensé »
 import { modePaiementLu, libellePaiement } from './modePaiement.js';
 import { jourParis, moisParis } from './dateParis.js';
 
@@ -166,7 +171,7 @@ const lienGros = (e) => (e && e.buyGros && typeof e.buyGros === 'object' && Stri
 //                Chacun a SA ligne : jamais deux fois (identité), jamais rapproché d'un achat Vinted par le titre (§5).
 // autresManque : les sites dont les achats n'ont pas pu être lus (['Leboncoin'], …)
 // excluAutre(site, brut) : un compte Leboncoin / Vestiaire écarté par SON choix (api/_lib/comptes-exclus.js)
-export function registreDesAchats({ achats = null, hors = [], fiches = null, ventilationDe = () => null, exclu = null, periode, manque = [], montantHors = null, sourceHors = null, gros = null, cleNum = cleNumDefaut, autres = [], autresManque = [], excluAutre = null } = {}) {
+export function registreDesAchats({ achats = null, hors = [], fiches = null, ventilationDe = () => null, moyenDe = null, exclu = null, periode, manque = [], montantHors = null, sourceHors = null, gros = null, cleNum = cleNumDefaut, autres = [], autresManque = [], excluAutre = null } = {}) {
   if (!PERIODE_OK.test(String(periode || ''))) return null;
   // Les fiches reliées à un achat PAR SON CLIC : n° de transaction → fiches ;
   // id d'achat en gros → fiches (`buyGros`).
@@ -202,6 +207,9 @@ export function registreDesAchats({ achats = null, hors = [], fiches = null, ven
     // prix SAISIS des fiches reliées par SON clic (`buyFromId`, jamais un prix d'achat en gros), sinon l'article seul. La même
     // règle que « Dépensé » de l'écran Achats. `ventilationDe(tx, achat)` : l'appelant rend aussi le reçu d'un achat IMPORTÉ.
     const vent = ventilationDe(tx, o);
+    // (24 déc., compta-juste-2, proposition 163) Le moyen de paiement LU sur SON reçu (src/moyenPaiementAchat.js) : le règlement du
+    // registre et du livre de police le dit ; la part payée par carte seule peut apparaître sur un relevé (rapprochement).
+    const moyenV = typeof moyenDe === 'function' && tx ? moyenDe(tx, vent) : null;
     let { montant, source, raison, saisi } = montantAchat(o, { ventilation: vent, liees });
     // (21 nov., lot relier-retires) Un remboursement PARTIEL lu (src/coutAchatNet.js, `_rembPartiel`, par SON n°) : seul le
     // RESTE est un achat ; le remboursé est dit sur la ligne (`rembourse`). Jamais sous 0.
@@ -209,7 +217,7 @@ export function registreDesAchats({ achats = null, hors = [], fiches = null, ven
     if (o._rembPartiel && montant != null && Number.isFinite(Number(o._rembPartiel.montant))) { rembourse = Math.min(montant, Number(o._rembPartiel.montant)); montant = Math.round((montant - rembourse) * 100) / 100; }
     const ts = Date.parse(o.date || '');
     const l = { id, ts: Number.isFinite(ts) ? ts : null, date: jourFr(ts), plateforme: 'Vinted', fournisseur: 'Vinted', montant, source, raison, saisi, rembourse, rembAttente: o._rembAttente || '',
-      reglement: 'Paiement Vinted', reference: tx, num: nums.join(' + '), compte: String(o.compte || ''), titre: String(o.title || ''), uid: String(o._uid || '') };
+      reglement: REGLEMENT_VINTED[reglementMoyen(moyenV)] || 'Paiement Vinted', ...(moyenV && moyenV.juste ? { moyen: { porteMonnaie: moyenV.porteMonnaie, banque: moyenV.banque, autre: moyenV.autre } } : {}), reference: tx, num: nums.join(' + '), compte: String(o.compte || ''), titre: String(o.title || ''), uid: String(o._uid || '') };
     if (l.ts == null) { sansDate.push(l); continue; }
     if (dansPeriode(ymLocal(l.ts), periode)) lignes.push(l);
   }

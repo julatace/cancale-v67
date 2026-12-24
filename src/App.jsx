@@ -23,6 +23,7 @@ const SANS_REGLER_VITRINE = ['retrait-a-verifier', 'retrait-en-verification'];
 const ConfigurationDepart = aLaDemandeFeuille(() => import('./ConfigurationDepart.jsx'));
 import { CLE_CONFIGURATION, lireConfiguration, configurationAOuvrir, questionVendsAOuvrir, ecritureVendsVu } from './configurationDepart.js';
 import { CLE_SOCIETE_TVA, cotisationsUrssaf, profilFiscal, rappelDac7Journee } from './profilFiscal.js';
+import { tauxEnVigueur } from './acre.js';   // (24 déc., compta-juste) le taux d'un JOUR : ACRE datée, remontée seule
 import { CLE_PAYS, paysLu, paysEffectif, horsFrance, valeurPays, paysDevine, urssafPour as urssafPourPays } from './pays.js';   // (22 déc., international-22dec) le pays du vendeur
 import { recuEbayEn, RAISON as RAISON_DEVISE } from './ebay/argentDevise.js';   // (23 déc., international-ebay) l'argent eBay dans la devise du compte
 import { dac7ParPlateforme } from './seuilsAnnee.js';
@@ -2143,6 +2144,9 @@ import { clePhotoEmpreinte, SEUIL_PHOTO } from "./photoEmpreinte.js";
 import './en-ligne-deux-fois.css'; // (8 nov.) style de ./EnLigneDeuxFois.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-deux-comptes.css'; // (8 nov.) style de ./DeuxComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import { CLE_JOURNAL_NUMEROS, evenementsNumeroFiches, ajouterAuJournal, historiqueNumero } from "./historiqueNumero.js";
+import { ComptaArticle, VentePerso } from "./comptaJuste/ComptaJuste.jsx";   // (24 déc., compta-juste-2) fiche : sortie sans vente, douane, journal du prix, affaire personnelle
+import { CLE_JOURNAL_PRIX, CLES_PRIX_JOURNAL, evenementsPrixAchat, ajouterAuJournalPrix, appareilDe } from "./journalPrixAchat.js";   // (24 déc., compta-juste-2, 160)
+import { chargeDesEcheances } from "./tarifsAbonnements.js";   // (24 déc., compta-juste-2, 154) tarifs datés
 // ⟦→ ecrans/Comptabilite.jsx #97⟧
 import { CLE_MODELES, lireModeles } from "./modelesDescription.js";
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : { MesModeles, InsererModele } (était importé en statique)
@@ -5160,6 +5164,9 @@ const SYNC_KEYS = [
   // changement de N° d'une fiche, écrite au moment du changement (`noterJournalNumeros`) ;
   // lu par la fiche d'une paire (« L'histoire du N° »). Ne change jamais un N°.
   'vrm_numeros_journal',
+  // (24 déc., compta-juste-2) Le journal du prix d'achat (160, append-only, src/journalPrixAchat.js), les sorties de stock sans
+  // vente (151, src/sortieSansVente.js), les ventes « affaire personnelle » (165, src/ventePersonnelle.js) : posés sur SON toucher.
+  'vrm_prix_achat_journal', 'vrm_sorties_sans_vente', 'vrm_ventes_perso',
   // (11 nov.) Paramètres → Importer (src/importStock.js) : le stock et les ventes passées
   // importés d'un autre outil, et le journal des imports (« Annuler » retire ce qu'un import a créé).
   'vrm_stock_importe','vrm_ventes_importees','vrm_imports',
@@ -6952,6 +6959,19 @@ const _rendreQuand = (k, ok, raison) => { const l = _saveQuand[k]; delete _saveQ
 // Append-only : rien n'y est jamais retiré, aucun N° n'y est changé. Une sauvegarde du journal
 // déjà en attente est prolongée (sinon sa ligne se perdrait sous la suivante).
 let _journalNumAttente = null;
+// (24 déc., compta-juste-2, proposition 160) LE JOURNAL DU PRIX D'ACHAT (src/journalPrixAchat.js) : APPEND-ONLY, une ligne par
+// prix d'achat qui change dans une écriture des fiches, des ventes ou de la table par N° — notée au moment de l'écriture, comme
+// le journal des N°. Rien n'est jamais écrasé sans trace ; « Revenir à l'ancien » est SON toucher (la fiche de l'article).
+let _journalPrixAttente = null;
+function noterJournalPrixAchat(k, avant, apres) {
+  try {
+    const lignes = evenementsPrixAchat(k, avant, apres, { appareil: typeof navigator !== 'undefined' ? appareilDe(navigator.userAgent) : '' });
+    if (!lignes.length) return;
+    const base = (_saveTimers[CLE_JOURNAL_PRIX] && Array.isArray(_journalPrixAttente)) ? _journalPrixAttente : (load(CLE_JOURNAL_PRIX, []) || []);
+    _journalPrixAttente = ajouterAuJournalPrix(base, lignes);
+    save(CLE_JOURNAL_PRIX, _journalPrixAttente);
+  } catch (_) {}
+}
 function noterJournalNumeros(avant, apres) {
   try {
     const lignes = evenementsNumeroFiches(avant, apres, { cle: cleNum });
@@ -7027,6 +7047,7 @@ const save = (k,v,quand) => {
     delete _saveTimers[k];
     _rendreQuand(k, true);
     if (k === 'vinted_annonce_numeros' && !r.conflit) noterJournalNumeros(_lireJson(avantTxt), r.v);
+    if (CLES_PRIX_JOURNAL.includes(k) && !r.conflit) noterJournalPrixAchat(k, _lireJson(avantTxt), r.v);
     // (20 nov., 5.410) Un réglage d'automatisation rangé par l'app est recopié dans SA ligne dédiée (la source lue par l'extension).
     if (owner && REGLAGES_AUTO_CLES.includes(k) && !r.conflit) pousserReglageAuto(owner, k, r.v);
     // (21 déc.) Gratuit et Extension : un réglage d'automatisme part AUSSI par le serveur (la base n'écrit rien pour eux).
@@ -11123,7 +11144,15 @@ const tauxDe = (brut) => {
   const v = parseFloat(String(brut == null ? TAUX_URSSAF_DEFAUT : brut).replace(',', '.'));
   return (isFinite(v) && v >= 0 && v <= 50) ? v : TAUX_URSSAF_DEFAUT;
 };
-const tauxUrssaf = () => tauxDe(load('vinted_urssaf_taux', TAUX_URSSAF_DEFAUT));
+// (24 déc., compta-juste, 153/156) Le taux d'un JOUR (Date, ms, 'AAAA-MM-JJ' ou un mois 'AAAA-MM' ; absent = aujourd'hui) :
+// src/acre.js (`tauxEnVigueur`) — l'ACRE dite et datée par SA date de début (`vrm_debut_activite`) réduit le taux jusqu'à
+// la fin du 3e trimestre civil suivant, puis il remonte SEUL (aucune écriture) ; un mois passé garde le taux de son époque ;
+// un taux posé à la main n'est jamais remplacé. `typeof` : un audit qui exécute ce bloc seul (vm) garde la règle d'avant.
+const tauxUrssaf = (jour) => {
+  const brut = load('vinted_urssaf_taux', TAUX_URSSAF_DEFAUT);
+  if (typeof tauxEnVigueur !== 'function') return tauxDe(brut);
+  return tauxEnVigueur({ tauxBrut: brut, options: load('vrm_micro_options', null), debut: load('vrm_debut_activite', null), jour: jour == null ? new Date() : jour }).taux;
+};
 // ── LE STATUT FISCAL (27 octobre) ────────────────────────────────────────────
 // Julien : « tous les statuts sont différents : des gens sont en société, des
 // gens ne sont pas revendeurs ; ils n'ont pas besoin du taux URSSAF ; ça doit
@@ -11250,9 +11279,12 @@ const montantPeriodeUrssaf = (due, ligne, taux) => {
   // su » (§7) ⇒ aucun montant (« se calcule dans Ventes »).
   const porte = ligne.mois.some((m) => m && yms.includes(m.ym));
   if (atPub < debutPeriode || (!porte && partiel)) return { ca: null, apayer: null, partiel: false };
-  return { ca, apayer: aPayerUrssaf(ca, taux), partiel };
+  // (24 déc., compta-juste, 153) `taux` peut être la RÈGLE du taux daté (mois ⇒ taux) : la période prend le taux de SON
+  // premier mois (l'ACRE finit toujours un dernier jour de trimestre : une période n'est jamais coupée en deux).
+  const t = typeof taux === 'function' ? taux(yms[0]) : taux;
+  return { ca, apayer: aPayerUrssaf(ca, t), partiel, taux: t };
 };
-const rappelUrssaf = ({ freq, now = new Date(), declare = null, ligne = null, taux = tauxUrssaf(), precompte = null } = {}) => {
+const rappelUrssaf = ({ freq, now = new Date(), declare = null, ligne = null, taux = tauxUrssaf, precompte = null } = {}) => {
   const due = nextUrssafDeadline(freq, now);
   if (!due) return null;
   if (_startOfDay(now) <= _startOfDay(due.periodEnd)) return null; // période pas finie : rien à déclarer encore
@@ -11261,12 +11293,13 @@ const rappelUrssaf = ({ freq, now = new Date(), declare = null, ligne = null, ta
   const proche = due.daysLeft <= 7;
   if (!(now.getDate() <= 3 || proche)) return null;
   let { ca, apayer, partiel } = montantPeriodeUrssaf(due, ligne, taux);
+  const tauxP = typeof taux === 'function' ? taux(yms[0]) : taux;   // (24 déc.) le taux de la PÉRIODE
   // (22 déc.) LE PRÉCOMPTE eBAY (src/urssafPrecompte.js, `precomptePour`) : le CA déjà déclaré par eBay pour un compte PRO
   // ne se redéclare pas ⇒ le montant devient le RESTE ; en lecture ou incohérent ⇒ pas de montant (jamais un total faux).
   const pc = typeof precompte === 'function' ? precompte(yms.filter((ym) => !moisDeclare(declare, ym))) : null;
   const pcIci = pc && pc.concerne && ca != null ? pc : null;
   if (pcIci && (pcIci.etat === 'encours' || pcIci.etat === 'incoherent')) { ca = null; apayer = null; partiel = false; }
-  else if (pcIci) { ca = Math.max(0, Math.round(ca * 100) - pcIci.couvertC - pcIci.aVerifierC) / 100; apayer = aPayerUrssaf(ca, taux); partiel = partiel || pcIci.aVerifierC > 0; }
+  else if (pcIci) { ca = Math.max(0, Math.round(ca * 100) - pcIci.couvertC - pcIci.aVerifierC) / 100; apayer = aPayerUrssaf(ca, tauxP); partiel = partiel || pcIci.aVerifierC > 0; }
   const date = due.dueDate.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });   /* format-fr : règle recopiée côté serveur (api/_lib/urssaf-regle.js, notification) */
   const quand = due.daysLeft <= 0 ? "aujourd'hui" : due.daysLeft === 1 ? 'demain' : `dans ${due.daysLeft} jours`;
   const text = proche
@@ -11583,7 +11616,7 @@ const ventesAuVersement = (ventes, versements) => {
   return change ? out : ventes;
 };
 // </finalisee-versement-regle>
-const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, masquee, exclu, excluAutre, versements, declare, importees, main } = {}) => {
+const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, masquee, exclu, excluAutre, versements, declare, importees, main, perso } = {}) => {
   // (11 déc.) Une vente dont l'argent est VERSÉ est finalisée, quoi que dise une liste plus ancienne (`ventesAuVersement`).
   const vinted = ventesAuVersement(vintedListe, versements);
   const lignes = [], aDater = [], ecartees = [], vus = new Set();
@@ -11766,7 +11799,15 @@ const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, masquee,
     const l = { id, plateforme: 'Ailleurs', ts: t, ym: ymDeTs(t), eur, titre: m.titre || '', masquee: false };
     if (garde(l)) lignes.push(place(l));
   }
-  return { lignes, aDater, ecartees, exclues, declare: idx ? 'lu' : 'pasSu' };
+  // (24 déc., compta-juste-2, proposition 165) Une vente « affaire personnelle », sur SON choix (`perso(id)`, src/ventePersonnelle.js,
+  // par SON identité) : hors du CA déclaré, des registres et des exports — rendue à part (`personnelles`) pour être DITE.
+  const personnelles = [];
+  if (typeof perso === 'function') {
+    const horsPerso = (l) => { if (l && perso(l.id)) { personnelles.push(l); return false; } return true; };
+    const gardees = lignes.filter(horsPerso), aDaterGardees = aDater.filter(horsPerso);
+    lignes.length = 0; lignes.push(...gardees); aDater.length = 0; aDater.push(...aDaterGardees);
+  }
+  return { lignes, aDater, ecartees, exclues, declare: idx ? 'lu' : 'pasSu', personnelles };
 };
 // ⟦→ ecrans/Comptabilite.jsx #160⟧
 // ══════════════════════════════════════════════════════════════════════════════
@@ -24495,6 +24536,14 @@ const achatDuNumeroLu = (num) => {
   const f = ficheUniqueDuNumero(load('vinted_annonce_numeros', {}) || {}, k);
   return prixAchatDe(f || { numero: String(num).trim() }, load('vinted_buyprice_by_num', {}) || {});
 };
+// (24 déc., compta-juste-2) Ce que la fiche d'un article donne aux blocs « Compta de l'article » et « Affaire personnelle »
+// (src/comptaJuste/ComptaJuste.jsx) : les lectures, le geste annulable, et « vendu » par la preuve publiée (`vrm_stock_vendus` ;
+// pas encore publiée ⇒ null, « pas su » : rien ne sort).
+const DEPS_COMPTA_ART = {
+  load: (k, d) => load(k, d), geste: (...a) => gesteVrm(...a), askChoix: (o) => askChoix(o), askConfirm: (o) => askConfirm(o), askText: (o) => askText(o),
+  toast: (m, t) => toast(m, t), cleNum: (n) => cleNum(n), prixAchat: (n) => achatDuNumeroLu(n),
+  vendu: (n) => { const v = load('vrm_stock_vendus', null); if (!v || !Array.isArray(v.nums)) return null; const k = cleNum(n); return v.nums.some((x) => cleNum(x) === k); },
+};
 // ⟦→ ecrans/Ebay.jsx #20⟧
 
 
@@ -29385,7 +29434,9 @@ const echeancesAbonnement = (a, jusqua) => {
   return out;
 };
 // Charge d'un abonnement sur les mois retenus par `filtre` : montant × échéances.
-const chargeAbonnement = (a, filtre, jusqua) => echeancesAbonnement(a, jusqua).filter(filtre).length * (Number(a && a.montant) || 0);
+// (24 déc., compta-juste-2, proposition 154) Chaque échéance à SON tarif (`tarifs` datés, src/tarifsAbonnements.js) ; sans tarifs
+// posés, le tarif actuel (l'historique n'est pas connu, c'est dit).
+const chargeAbonnement = (a, filtre, jusqua) => chargeDesEcheances(a, echeancesAbonnement(a, jusqua).filter(filtre));
 // Charges d'entreprise d'une ANNÉE, UNE seule règle (§11) : l'onglet Comptabilité
 // ET le rapport annuel la consomment. `data` = ligne `vrm_compta`. Les coûts
 // fixes (l'ancienne forme, sans date de début) sont au tarif ACTUEL × nombre de
@@ -29404,8 +29455,8 @@ const comptaChargesAnnee = (data, annee, maintenant = Date.now()) => {
   const depTotal = sum(depenses.filter(x => estAnnee(x.date)), x => x.montant);
   const packTotal = sum(packs.filter(x => estAnnee(x.date)), x => x.montant);
   const fixesTotal = fixesParMois * mois;
-  const aboLignes = abonnements.map(a => ({ a, n: echeancesAbonnement(a, jusqua).filter(estAnnee).length }))
-    .map(x => ({ ...x, total: x.n * (Number(x.a.montant) || 0) })).filter(x => x.n > 0);
+  const aboLignes = abonnements.map(a => { const ech = echeancesAbonnement(a, jusqua).filter(estAnnee); return { a, n: ech.length, total: chargeDesEcheances(a, ech) }; })
+    .filter(x => x.n > 0);
   const aboTotal = sum(aboLignes, x => x.total);
   // (24 déc., n° 70) les frais eBay liés à aucune vente, mois par mois (la règle de `comptaChargesMois`)
   const ebay = typeof fraisEbayDesMois === 'function' ? fraisEbayDesMois(Array.from({ length: mois }, (_, i) => `${annee}-${String(i + 1).padStart(2, '0')}`)) : { etat: 'aucun', euros: null, couvert: false };
@@ -29538,7 +29589,7 @@ const joursAuVersement = (pub) => (pub && pub.versees && typeof pub.versees === 
 const beneficeDuMoisPub = ({ pub: pubBrut, compta, ligneUrssaf, regime }, ym, jusqua = null) => {
   const pub = joursAuVersement(pubBrut);
   if (!pub || !moisCouvertParPublication(ym)) return null;
-  return beneficePeriode({ jours: pub.jours, comptes: pub.comptes || null, compta, ligneUrssaf, taux: tauxUrssaf(), periode: 'mois', maintenant: Math.min(finDuMois(ym), Date.now()), toutes: Number(pub.v) >= 2, urssaf: regime === undefined || urssafConcerne(regime), jusqua });
+  return beneficePeriode({ jours: pub.jours, comptes: pub.comptes || null, compta, ligneUrssaf, taux: tauxUrssaf(ym), periode: 'mois', maintenant: Math.min(finDuMois(ym), Date.now()), toutes: Number(pub.v) >= 2, urssaf: regime === undefined || urssafConcerne(regime), jusqua });
 };
 // ⟦→ ecrans/Compta.jsx #32⟧
 
@@ -30412,7 +30463,7 @@ const urssafAPayerCarte = (ligne, maintenant = Date.now()) => {
   if (!ligne) return null;
   const due = nextUrssafDeadline(load('vinted_urssaf_freq', 'trimestriel'), new Date(maintenant));
   if (!due) return null;
-  const { ca, apayer, partiel } = montantPeriodeUrssaf(due, ligne, tauxUrssaf());
+  const { ca, apayer, partiel } = montantPeriodeUrssaf(due, ligne, tauxUrssaf);   // (24 déc.) le taux de la période (src/acre.js)
   return { ca, apayer, partiel, label: due.label };
 };
 const REGLES_CARTE = { bilanLignes, rythmeVendu, chiffreBenefice, chiffreBrut, chiffreApresFrais, beneficeDesJours, debutPeriode, decalerPeriode, fmt, progressionObjectif, urssafAPayer: urssafAPayerCarte };
@@ -38506,7 +38557,9 @@ function AppCoeur() {
           const coutF = depuis && depuis.contexte === 'vente' && depuis.site === 'vinted' && depuis.tx && NET_VENTES.detail ? NET_VENTES.detail(depuis.tx) : null;
           // (29 nov., lot factures-acheteur) La facture de CETTE vente Vinted (par SON n° de transaction), dans sa fiche.
           const factureF = depuis && depuis.contexte === 'vente' && depuis.site === 'vinted' && /^\d{4,20}$/.test(String(depuis.tx || '')) ? <CelluleFactureVente ligne={{ site: 'vinted', id: String(depuis.tx) }} deps={DEPS_FACTURE} forme="fiche"/> : null;
-          if (!numF) return <FichePaire facture={factureF} coutVente={coutF} forfait={forfaitF} owner={AUTH.user?.id||''} p={null} num={''} lecture={!!ligneRes && ligneRes.etat==='lecture'} ligne={depuis} ligneRes={ligneRes} onChoisirNum={choisir} onFermer={fermerF} onRetour={fermerF} Photo={(src)=><PhotoVinted src={src} alt="" loading="lazy"/>} Icon={Icon} Retour={FermeAuRetour}/>;
+          // (24 déc., compta-juste-2, 165) « Affaire personnelle » sur la fiche ouverte depuis CETTE vente (par SON identité).
+          const factureEtPerso = <>{factureF}<VentePerso depuis={depuis} d={DEPS_COMPTA_ART}/></>;
+          if (!numF) return <FichePaire facture={factureEtPerso} coutVente={coutF} forfait={forfaitF} owner={AUTH.user?.id||''} p={null} num={''} lecture={!!ligneRes && ligneRes.etat==='lecture'} ligne={depuis} ligneRes={ligneRes} onChoisirNum={choisir} onFermer={fermerF} onRetour={fermerF} Photo={(src)=><PhotoVinted src={src} alt="" loading="lazy"/>} Icon={Icon} Retour={FermeAuRetour}/>;
           const { rn, numeros, nomCompte, ex, p, etat, neuve } = histoirePaire(numF);
           // (9 nov., lot AF) L'HISTOIRE DU N° (src/historiqueNumero.js) : lecture seule, depuis les
           // traces qui existent (fiches, ventes, marqueur 013, Stock, journal des N°) — jamais devinée.
@@ -38527,7 +38580,7 @@ function AppCoeur() {
             noteLue: <NotePaireCoque numero={p.num} variante="ligne"/>,
             // (15 nov., lot securite-ventes ; rangé dans la fiche D le 16 nov.) « Où vendre cet article ? » avec les infos : une paire
             // déjà VENDUE (une vente lue sous ce N°, jamais réattribué) n'a plus à choisir où se vendre.
-            infos: <><InfosPaireCoque numero={p.num}/>{!(rn.ventes && [rn.ventes.vinted, rn.ventes.lbc, rn.ventes.ebay].some((l) => Array.isArray(l) && l.length)) ? <OuVendreCoque annonces={rn.annonces || []} prixC={p.resume && p.resume.siVendue ? p.resume.siVendue.prix : null} stats={numData && numData.stats ? numData.stats : null} comptes={vintedAccounts} ebay={ebayCommandes} vc={ventesVcCoque}/> : null}</>,
+            infos: <><InfosPaireCoque numero={p.num}/><ComptaArticle numero={p.num} idFiche={p.idFiche || ''} d={DEPS_COMPTA_ART}/>{!(rn.ventes && [rn.ventes.vinted, rn.ventes.lbc, rn.ventes.ebay].some((l) => Array.isArray(l) && l.length)) ? <OuVendreCoque annonces={rn.annonces || []} prixC={p.resume && p.resume.siVendue ? p.resume.siVendue.prix : null} stats={numData && numData.stats ? numData.stats : null} comptes={vintedAccounts} ebay={ebayCommandes} vc={ventesVcCoque}/> : null}</>,
             atelier: <AtelierPaireCoque num={p.num} idFiche={p.idFiche || ''} itemId={(rn.annonces || []).length === 1 ? String(rn.annonces[0].id || '') : ''}/>,
             repub: <BlocHistoriqueRepub ids={(rn.annonces || []).map((x) => String(x.id))} d={{ numeros, stats: Object.fromEntries((rn.annonces || []).map((x) => [String(x.id), { favoris: Number.isFinite(x.favourites) ? x.favourites : null, vues: Number.isFinite(x.views) ? x.views : null }])) }}/>,
             rappel: <BoutonRappel cible={{ sorte: 'article', num: p.num, item: (rn.annonces || []).length === 1 ? String(rn.annonces[0].id || '') : '' }} libelle={`N°${p.num}`}/>,
@@ -38682,7 +38735,7 @@ function AppCoeur() {
           const offresAutoFiche = { actif: load('vinted_offres_auto', false) === true, onChange: async (v) => {
             if (v === true && !(await askConfirm({ title: tr('oas.confirm.titre', { site: tr('oas.site.vinted') }), desc: tr('oas.confirm.desc'), ok: tr('oas.confirm.ok'), cancel: tr('oas.confirm.non') }))) return;
             ecrireCopieLocale('vinted_offres_auto', v === true); save('vinted_offres_auto', v === true); setFicheTick((t) => t + 1); } };
-          return <FichePaire offresAuto={offresAutoFiche} partout={partoutFiche} facture={factureF} owner={AUTH.user?.id||''} p={p} etat={etat} histoNum={histoNum} num={numF} lecture={!numData} plus={plusFiche} forfait={forfaitF} sites={sitesFiche} sitesManques={sitesManquesFiche} sitesAutres={sitesAutresFiche} sitesPasLus={sitesPasLusFiche} sitesMontres={sitesMontresFiche}
+          return <FichePaire offresAuto={offresAutoFiche} partout={partoutFiche} facture={factureEtPerso} owner={AUTH.user?.id||''} p={p} etat={etat} histoNum={histoNum} num={numF} lecture={!numData} plus={plusFiche} forfait={forfaitF} sites={sitesFiche} sitesManques={sitesManquesFiche} sitesAutres={sitesAutresFiche} sitesPasLus={sitesPasLusFiche} sitesMontres={sitesMontresFiche}
             onPublierSur={(n, site)=>setPubAil({ num: String(n), site: ['leboncoin','vestiaire','ebay'].includes(site) ? site : null, fermerFiche: fermer })} taille={tailleFiche} photos={photosFiche} edits={editsFiche} calculMini={calculMiniFiche} achatParNum={achatParNumFiche}
             retraits={p && p.num ? <RetraitsFiche num={String(p.num)} lire={lireItemsLigne} charger={chargerCleRetraits}/> : null}
             onRelierAchat={relierAnnonceF}

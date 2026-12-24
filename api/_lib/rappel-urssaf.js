@@ -18,13 +18,17 @@
 import { CLE_PAYS_MAIN, mainHorsFrance, paysDuMain } from './pays-regle.js';
 import { rappelUrssaf, tauxDe, aPayerUrssaf, nextUrssafDeadline, moisPeriodeUrssaf, moisDeclare, montantPeriodeUrssaf, _startOfDay } from './urssaf-regle.js';
 import { DESTINATIONS } from './lien-notif.js';
+// (24 déc., compta-juste, 153/156) LE TAUX DATÉ : la règle de l'app (src/acre.js), importée TELLE QUELLE — ACRE dite et datée ⇒
+// le taux de la PÉRIODE (réduit jusqu'à la fin de l'ACRE, plein ensuite), jamais celui d'aujourd'hui appliqué au passé.
+import { tauxDuMois } from '../../src/acre.js';
+const tauxDate = (mm) => (ym) => tauxDuMois({ tauxBrut: mm.vinted_urssaf_taux, options: mm.vrm_micro_options || null, debut: mm.vrm_debut_activite || null }, ym);
 import { previsionUrssaf, RYTHMES } from '../../src/previsionUrssaf.js';
 // (22 déc.) LE PRÉCOMPTE eBAY : la règle de l'app, importée TELLE QUELLE (module pur, comme previsionUrssaf).
 import { precomptePour, typesEbayDuRegistre, lireReleve, CLE_RELEVE_PRECOMPTE } from '../../src/urssafPrecompte.js';
 import { typesVintedDesProfils } from '../../src/comptePro.js';   // (22 déc.) Vinted comme eBay : le type LU du profil
 
 // Les seules clés de `main` qu'elle lit (§4.4 : `main` pèse ~200 Ko).
-export const MAIN_URSSAF = ['vinted_regime', 'vinted_urssaf_freq', 'vinted_urssaf_taux', 'vrm_urssaf_declare', 'vinted_urssaf_mois', CLE_RELEVE_PRECOMPTE, CLE_PAYS_MAIN];   // (22 déc.) + le relevé du précompte, + le pays
+export const MAIN_URSSAF = ['vinted_regime', 'vinted_urssaf_freq', 'vinted_urssaf_taux', 'vrm_urssaf_declare', 'vinted_urssaf_mois', CLE_RELEVE_PRECOMPTE, CLE_PAYS_MAIN, 'vrm_micro_options', 'vrm_debut_activite'];   // (24 déc.) + l'ACRE et la date de début (taux daté)   // (22 déc.) + le relevé du précompte, + le pays
 // `comptesEbay` : la ligne `ebay_comptes` (registre : `type` LU par compte) ; non passée ⇒ types pas sus ⇒ un mois concerné
 // par le précompte eBay part SANS montant (jamais un total qui recompterait ce qu'eBay a déjà déclaré).
 // `profilsVinted` : les profils projetés (src/lectureProfils.js SELECT_PROFILS) ; non passés ⇒ types pas sus ⇒ « à vérifier ».
@@ -57,7 +61,7 @@ export function notificationUrssaf({ today, main, comptesEbay, profilsVinted }) 
   const freq = mm.vinted_urssaf_freq || 'trimestriel';          // le défaut de l'app (`load('vinted_urssaf_freq','trimestriel')`)
   const declare = objet(mm.vrm_urssaf_declare);                   // lue, absente : rien n'a été noté
   const ligne = mm.vinted_urssaf_mois && Array.isArray(mm.vinted_urssaf_mois.mois) ? mm.vinted_urssaf_mois : null;
-  const r = rappelUrssaf({ freq, now, declare, ligne, taux: tauxDe(mm.vinted_urssaf_taux), precompte: precompteDe(mm, ligne, comptesEbay, profilsVinted) });
+  const r = rappelUrssaf({ freq, now, declare, ligne, taux: tauxDate(mm), precompte: precompteDe(mm, ligne, comptesEbay, profilsVinted) });
   if (!r) {
     const due = nextUrssafDeadline(freq, now);
     const finie = due && _startOfDay(now) > _startOfDay(due.periodEnd);
@@ -113,7 +117,7 @@ export function rappelVeilleUrssaf({ today, main, comptesEbay, profilsVinted }) 
   if (!y || !m || !d) return { envoyer: false, raison: 'date illisible' };
   const now = new Date(y, m - 1, d, 12);
   const ligne = mm.vinted_urssaf_mois && Array.isArray(mm.vinted_urssaf_mois.mois) ? mm.vinted_urssaf_mois : null;
-  const P = previsionUrssaf({ regime: 'micro', rythme, now, ligne, declare: objet(mm.vrm_urssaf_declare), taux: tauxDe(mm.vinted_urssaf_taux),
+  const P = previsionUrssaf({ regime: 'micro', rythme, now, ligne, declare: objet(mm.vrm_urssaf_declare), taux: tauxDate(mm),
     regle: { nextUrssafDeadline, moisPeriodeUrssaf, montantPeriodeUrssaf, moisDeclare, aPayerUrssaf }, precompte: precompteDe(mm, ligne, comptesEbay, profilsVinted) });
   if (P.etat !== 'lu' && P.etat !== 'passu') return { envoyer: false, raison: 'aucune échéance à rappeler (' + P.etat + ')' };
   if (P.enCours) return { envoyer: false, raison: 'période pas finie' };
