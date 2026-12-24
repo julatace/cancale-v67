@@ -93,7 +93,11 @@ async function lancer(B) {
   dit(N.choisirMoteur({ etatChrome: 'absente', enLigne: null }) === 'regles', 'A « pas su » n’est jamais du crédit');
   const tel = await MI.moteurIA({ w: faux('unavailable'), lireEnLigne: async () => credit });
   dit(tel.moteur === 'en-ligne' && !!tel.api, 'A un abonné sur TÉLÉPHONE a l’IA en ligne (aucune exclusion avant la porte)', tel.moteur);
-  const dl = await MI.moteurIA({ w: faux('downloadable'), lireEnLigne: async () => pasAbonne });
+  // (24 déc., ia-offertes-chrome) `moteurIA` charge la porte des annonces offertes, qui importe src/abonnement/porteIa.js : celui-ci
+  // repose la porte du plan (pas su ⇒ fermée). Le banc la rouvre ici (la porte du plan est jugée par audit-ia-offre-app).
+  if (typeof N.poserPorteIA === 'function') N.poserPorteIA(() => true);
+  // (24 déc., ia-chrome-qualite) Chrome n'existe qu'à l'ordinateur (`chromePermisIci`) : le cas « à télécharger » est joué sur un ordinateur.
+  const dl = await MI.moteurIA({ w: { ...faux('downloadable'), navigator: { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36' } }, lireEnLigne: async () => pasAbonne });
   dit(dl.moteur === 'telecharger' && dl.telecharger === true, 'A Chrome à télécharger sans abonnement ⇒ téléchargement PROPOSÉ', dl.moteur);
   dit(MI.phraseSansIA({ moteur: 'regles', abonne: true }) === null, 'A abonné : jamais « marche sur Chrome pour ordinateur »');
   dit(MI.phraseSansIA({ moteur: 'regles', abonne: false, memo: null }) === 'dire' && MI.phraseSansIA({ moteur: 'regles', abonne: false, memo: MI.noterPhraseDite(null) }) === 'pourquoi', 'A les autres : dite UNE fois, puis sous « Pourquoi ? »');
