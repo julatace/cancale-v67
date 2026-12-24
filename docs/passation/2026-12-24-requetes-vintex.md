@@ -121,6 +121,8 @@ vrai : `Authorization` au jeton expiré ⇒ 401, `my_orders` ⇒ 404, liste des 
   La page de Vinted lit `core.vinted.fr` (relevé du 8 déc.) ; pas changé sans relevé de la réponse (forme jamais vue).
 - **Session expirée** : VRM attend que la page la renouvelle (il touche l'onglet). Si l'onglet reste derrière des heures,
   rien n'est lu pendant ce temps — c'est dit, au lieu d'un 401.
+- La date d'expiration du jeton est comparée à l'HORLOGE de l'ordinateur (marge 30 s) : une horloge très en avance
+  ferait croire la session expirée (rien ne partirait, c'est dit). Non mesuré chez lui.
 - Sans onglet vinted.fr du compte, plus aucune lecture de fond (comme Vintex). Les comptes qui ne sont pas dans l'onglet ne
   sont plus lus par leur jeton rangé (c'était la source des 401).
 
