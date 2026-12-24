@@ -6699,7 +6699,6 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     if (msg && msg.from === 'vrm-badge' && msg.action === 'depotArreter') { depotArreter().then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'atelierLancer') { atelierLancer(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'atelierProgrammer') { atelierProgrammer(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.422
-    if (msg && msg.from === 'vrm-badge' && msg.action === 'heuresVente') { heuresVenteCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.777 (`heuresvente`)
     if (msg && msg.from === 'vrm-badge' && msg.action === 'atelierProgAnnuler') { atelierProgAnnuler(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'atelierProgDecaler') { atelierProgDecaler(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 23 déc. (`repub30j`)
     if (msg && msg.from === 'vrm-badge' && msg.action === 'pauseTout') { poserPauseTout(msg.on === true, 'panneau').then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 23 déc. (`pausetout`)
@@ -35919,32 +35918,6 @@ async function atelierProgrammer(msg, sender) {
     logActivity(`⏰ Republication programmée : ${s.ids.length} ${motsExt().nom}(s) à ${new Date(at).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.`);
     return { ok: true, prog: copieProg(s) };
   });
-}
-// 5.777 (`heuresvente`, 23 déc., idée 2 de « Les 8 ») LES MEILLEURES HEURES DE CE COMPTE, au moment de « Programmer à … » :
-// la ligne `vrm_heures_vente` que l'APP publie (src/meilleureHeure/meilleureHeure.js `resumeHeures` : ses ventes PROUVÉES, datées
-// au jour de la vente, par compte, heure de Paris, 30 ventes datées à l'heure au moins). Le fond ne calcule RIEN : il lit la ligne
-// (UNE lecture de SA base, jamais Vinted), gardée 30 min, et rend le résultat du compte de L'ONGLET. Pas lue ⇒ `null` (« pas su »),
-// jamais « pas assez de ventes ». Une SUGGESTION : le panneau la propose, c'est SON « Confirmer » qui programme.
-const HEURES_VENTE_CACHE = 'vrmHeuresVente';
-const HEURES_VENTE_TTL_MS = 30 * 60000;
-async function heuresVenteCarte(msg, sender) {
-  const o = ongletCarte(sender);
-  if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet' };
-  const uid = await compteConnecte('www.vinted.fr');
-  if (!/^\d{1,20}$/.test(String(uid || ''))) return { ok: false, code: 'compte' };
-  const now = Date.now();
-  let c = null; try { c = (await chrome.storage.local.get(HEURES_VENTE_CACHE))[HEURES_VENTE_CACHE] || null; } catch (_) { c = null; }
-  if (!(c && c.v === 1 && now - Number(c.lu) < HEURES_VENTE_TTL_MS)) {
-    const rows = await sbGet('app_data?id=eq.vrm_heures_vente&select=data');
-    if (!Array.isArray(rows)) return { ok: true, uid: String(uid), r: null, lu: false };
-    const d = rows[0] && rows[0].data && typeof rows[0].data === 'object' ? rows[0].data : null;
-    c = { v: 1, lu: now, d: d && d.v === 1 && d.comptes && typeof d.comptes === 'object' ? { at: Number(d.at) || 0, seuil: Number(d.seuil) || 30, comptes: d.comptes } : null };
-    try { await chrome.storage.local.set({ [HEURES_VENTE_CACHE]: c }); } catch (_) {}
-  }
-  const r = c.d && c.d.comptes[String(uid)];
-  const ok = (x) => x && typeof x === 'object' && ['peu', 'plat', 'ok'].includes(x.etat) && Number.isInteger(x.n) && x.n >= 0
-    && (x.etat !== 'ok' || (Number.isInteger(x.jour) && x.jour >= 0 && x.jour <= 6 && Number.isInteger(x.debut) && x.debut >= 0 && x.debut < 24 && Number.isInteger(x.fin) && x.fin > x.debut && x.fin <= 24));
-  return { ok: true, uid: String(uid), lu: !!c.d, seuil: c.d ? c.d.seuil : 30, at: c.d ? c.d.at : 0, r: ok(r) ? { etat: r.etat, n: r.n, sansHeure: Number(r.sansHeure) || 0, jour: r.jour, debut: r.debut, fin: r.fin, part: Number(r.part) || 0 } : null };
 }
 // « Décaler » (SON toucher, une nouvelle heure confirmée) : un créneau en attente, ou « pas parti », reprend place à SA nouvelle heure.
 async function atelierProgDecaler(msg, sender) {

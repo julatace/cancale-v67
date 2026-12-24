@@ -5,8 +5,8 @@
 //      H1 deux comptes, deux réponses (dimanche 18–21 h / mardi 9–12 h) ; H2 seuil honnête 30 (29 ⇒ « peu », couverture dite) ;
 //      H3 l'heure de Paris même si la machine est à Auckland, hiver ET été ; H4 la date de vente, jamais du versement ;
 //      H5 une vente sans heure n'entre pas dans la grille (dite) ; H6 pas su ⇒ null, en cours ⇒ undefined ;
-//      H7 le panneau (vrm-badge.js `prochainParis6`) donne le MÊME instant que l'app (`prochainMomentParis`), passage d'heure compris ;
-//      H8 le panneau ne lit que la ligne publiée (aucune requête Vinted dans `heuresVenteCarte`) et ne programme rien seul.
+//      H7 (24 déc.) l’extension ne propose plus aucune « meilleure heure » (règle, message, texte, bouton) ;
+//      H8 « Programmer » garde le champ « Date et heure » (SON choix).
 //   P  « Republier » : aucune case cochée d'avance (src/natif/ecrans/RepublierPriorite.jsx `selectionParDefaut`).
 //   I  « Venir de Vintex ou Bleam » (src/venirDe/venirDe.js) : I1 un prix mini ne vise QUE l'identifiant d'annonce du fichier —
 //      un titre identique à une annonce ne relie jamais ; I2 rien de posé n'est écrasé sans SON choix ; I3 annonces pas lues ⇒
@@ -58,7 +58,8 @@ const MUTATIONS = {
   'seuil-bas': ['src/meilleureHeure/meilleureHeure.js', "export const SEUIL_VENTES = 30;", "export const SEUIL_VENTES = 10;"],
   'sans-heure-comptee': ['src/meilleureHeure/meilleureHeure.js', "{ sansHeure += 1; continue; }", "{ sansHeure += 1; }"],
   'passu-vide': ['src/meilleureHeure/meilleureHeure.js', "if (!Array.isArray(lignes)) return lignes === undefined ? undefined : null;", "if (!Array.isArray(lignes)) return {};"],
-  'panneau-local': ['vinted-sync-extension/vrm-badge.js', "timeZone: 'Europe/Paris'", "timeZone: undefined"],
+  'heure-revient': ['vinted-sync-extension/vrm-badge.js', "  const PROG_AVANCE_MIN = ", "  function mhLigne6(g) { return ''; }\n  const PROG_AVANCE_MIN = "],   // (24 déc.) la « meilleure heure » remise dans le panneau
+  'heure-texte': ['vinted-sync-extension/vrm-ui.js', "    g6_prog_heure: {", "    mh6_choisir: { fr: 'Choisir {q}' },\n    g6_prog_heure: {"],
   'coche-tout': ['src/natif/ecrans/RepublierPriorite.jsx', "export const selectionParDefaut = () => new Set();", "export const selectionParDefaut = (l) => new Set((l || []).map((x) => x.cle));"],
   'titre-relie': ['src/venirDe/venirDe.js', "const a = ctx.annonces.get(String(p.item));", "const a = ctx.annonces.get(String(p.item)) || [...ctx.annonces.values()].find((v) => v.titre && v.titre === p.titre);"],
   'titre-identifiant': ['src/venirDe/venirDe.js', "if (!item) { out.pasRelies.push({ ligne, raison: 'sans-identifiant', titre }); return; }", "if (!item) { out.prix.push({ ligne, item: titre, min, titre }); return; }"],
@@ -130,24 +131,16 @@ async function controler(racine, ecrire = (m) => console.log(m)) {
       const res = MH.resumeHeures(p, maintenant);
       ok('H6 la ligne publiée porte le compte, l’état et la couverture', res && res.comptes[A] && res.comptes[A].n === 46 && res.comptes[A].jour === 6 && res.seuil === 30);
     }
-    // H7 le panneau et l'app : le même instant
-    const badge = lit('vinted-sync-extension/vrm-badge.js');
-    const mP = /function parisParts6\([\s\S]*?\n  \}\n/.exec(badge), mN = /function prochainParis6\([\s\S]*?\n  \}\n/.exec(badge);
-    if (!mP || !mN || !has(MH, 'prochainMomentParis')) ok('H7 panneau = app pour « Choisir »', false, 'fonction absente');
-    else {
-      // eslint-disable-next-line no-new-func
-      const f = new Function(mP[0] + mN[0] + 'return prochainParis6;')();
-      const cas = [[6, 18, Date.UTC(2026, 11, 23, 12)], [6, 18, Date.UTC(2026, 2, 26, 12)], [6, 3, Date.UTC(2026, 2, 28, 12)], [0, 9, Date.UTC(2026, 9, 24, 20)], [2, 0, Date.UTC(2026, 9, 25, 23, 55)], [6, 21, Date.UTC(2026, 11, 27, 19, 55)]];
-      const ecarts = cas.filter(([j, h, m]) => f(j, h, m) !== MH.prochainMomentParis(j, h, m));
-      ok('H7 « Choisir » du panneau = l’instant de l’app (6 cas, passages d’heure compris)', !ecarts.length, JSON.stringify(ecarts));
-      const pr = MH.prochainMomentParis(6, 18, Date.UTC(2026, 11, 23, 12));
-      ok('H7 dimanche 18 h à Paris = 17 h UTC en hiver', pr === Date.UTC(2026, 11, 27, 17));
-    }
-    const fond = lit('vinted-sync-extension/background.js');
-    const hv = /async function heuresVenteCarte\([\s\S]*?\n\}\n/.exec(fond);
-    ok('H8 le fond lit la ligne publiée, aucune requête Vinted, rien programmé', hv && /sbGet\('app_data\?id=eq\.vrm_heures_vente/.test(hv[0]) && !/requeteVinted|avecVinted|vintedPage|fetch\(/.test(hv[0]) && !/atelierProgrammer|vrmAtelierProg/.test(hv[0]));
-    const clic = /data-atelier-mh-choisir[\s\S]{0,40}addEventListener\('click'[\s\S]{0,400}/.exec(badge) || /\[data-atelier-mh-choisir\][\s\S]{0,600}/.exec(badge);
-    ok('H8 « Choisir » remplit l’heure seulement (ni départ ni confirmation)', clic && /geste6\.at = valeurLocale6/.test(clic[0]) && !/atelierProgrammer|sendMessage/.test(clic[0].split('rendre()')[0]));
+    // H7 (24 déc., train ext 18 — décision de Julien du 23 déc., « oui fais tout » : plus de « meilleure heure » sur Vinted)
+    //    L'extension ne propose plus d'heure sous « Programmer » : ni règle, ni message au fond, ni texte, ni bouton « Choisir ».
+    //    Le champ « Date et heure » reste (SON choix). Jugé sur le code SANS ses commentaires.
+    const sansComExt = (x) => String(x || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
+    const fond = lit('vinted-sync-extension/background.js');   // brut : A5 y lit les constantes
+    const badge = sansComExt(lit('vinted-sync-extension/vrm-badge.js')), fondSc = sansComExt(fond), ui = sansComExt(lit('vinted-sync-extension/vrm-ui.js'));
+    const MOTS_MH = /\b(heuresVenteCarte|HEURES_VENTE_CACHE|vrmHeuresVente|vrm_heures_vente|mhCharger6|mhLigne6|prochainParis6|parisParts6)\b|data-atelier-mh-choisir|action: 'heuresVente'|msg\.action === 'heuresVente'|\bmh6_/;
+    const restesMh = [['vrm-badge.js', badge], ['background.js', fondSc], ['vrm-ui.js', ui]].map(([f, x]) => { const m = x.match(MOTS_MH); return m ? `${f} (${m[0]})` : null; }).filter(Boolean);
+    ok('H7 l’extension ne propose plus de « meilleure heure » (règle, message, texte, bouton « Choisir »)', badge.length > 0 && fondSc.length > 0 && !restesMh.length, restesMh.join(', '));
+    ok('H8 « Programmer » garde le champ « Date et heure » (SON choix)', /data-atelier-at\b/.test(badge) && /type="datetime-local"/.test(badge));
     // ── P : aucune case cochée d'avance ──
     const vue = lit('src/natif/ecrans/RepublierPriorite.jsx');
     const sd = /export const selectionParDefaut = ([^\n;]+);/.exec(vue);
