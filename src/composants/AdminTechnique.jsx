@@ -283,7 +283,7 @@ export default function AdminTechnique({ entetes = () => ({}), proprio = false }
           const f = d.fiabilite;
           // (24 déc.) Les cassures où le VENDEUR n'a rien à faire (« On corrige ») : plus poussées chez lui, montrées ici.
           const P = Array.isArray(d.pannesSite) ? d.pannesSite : null;
-          const pannes = <>
+          const pannes = d.pannesSite === undefined ? null : <>
             <Lab>{tr('tec.f.pannes')}</Lab>
             {P == null ? <PasSu raison={R.pannesSite}/> : P.length ? <ListeChiffres attrs={{ 'data-tec-pannes': P.length }} lignes={P.map((x) => ({ cle: x.cle, libelle: `${x.site} · ${x.flux.join(', ') || '—'}`, valeur: tr('tec.f.pannes.ligne', { n: nombre(x.vendeurs), jour: jourCourt(jourParis(Date.parse(x.depuis))) }) }))}/> : <p className="n-tec-note" data-tec-pannes="0">{tr('tec.f.pannes.vide')}</p>}
           </>;
