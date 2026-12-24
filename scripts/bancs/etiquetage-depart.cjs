@@ -71,12 +71,32 @@ const shot = async (pg, nom) => { if (process.env.SHOT) await pg.screenshot({ pa
 const fiches = (pg) => pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vinted_annonce_numeros') || '{}'); } catch (_) { return {}; } });
 const toucher = async (pg, tel, sel) => { const el = pg.locator(sel).locator('visible=true').first(); await el.waitFor({ state: 'visible', timeout: 15000 }); await el.evaluate((e) => e.scrollIntoView({ block: 'center' })); await pg.waitForTimeout(300); if (tel) await el.tap(); else await el.click(); await pg.waitForTimeout(400); };   // au centre : jamais sous la barre du bas
 
+// R : la recherche « Tout sur le N° » (écran des ventes, comme le banc recherche-en-place).
+async function blocR(b, port, nom, tel) {
+  // R : « Tout sur le N° » trouve un N° à préfixe (A7, Y26-001), par identité (jamais A70).
+  const r = await rendre(b, port, { tel, url: '?tab=journee', ls: { vrm_etiquetage_depart: { choix: 'oui', at: new Date(AUJ).toISOString(), arrivee: new Date(AUJ).toISOString() },
+    vinted_annonce_numeros: { 8100003: { numero: 'A7', auto: true }, 8100004: { numero: 'A70', auto: true }, 8100005: { numero: 'Y26-001', auto: true } }, vinted_used_numeros: ['A7', 'A70', 'Y26001'] } });
+  await r.pg.waitForSelector('[data-vrm-onglet], .vrm-main', { timeout: 60000 }).catch(() => {}); await r.pg.waitForTimeout(3000);
+  for (const [q, k] of [['a7', 'A7'], ['y26001', 'Y26001']]) {
+    try {
+      const champ = await r.pg.$('[data-recherche-champ]');
+      if (!champ || !(await champ.isVisible())) { await r.pg.evaluate(() => window.dispatchEvent(new Event('vrm:recherche-ouvrir'))); await r.pg.waitForSelector('[data-recherche-champ]', { state: 'visible', timeout: 15000 }); }   // la recherche du menu (« Rechercher »)
+      await r.pg.fill('[data-recherche-champ]', q);
+      await r.pg.waitForSelector(`[data-tout-num="${k}"][data-tout-etat="trouve"]`, { timeout: 15000 });
+      dit(true, `${nom} : R — « Tout sur le N° » : « ${q} » trouve ${k}`);
+    } catch (e) { dit(false, `${nom} : R — « Tout sur le N° » : « ${q} » trouve ${k}`, String(e.message || e).slice(0, 160)); }
+  }
+  await shot(r.pg, nom + '-recherche-a7');
+  await r.ctx.close();
+}
+
 (async () => {
   const s = await serveur(); const port = s.address().port;
   const b = await chromium.launch({ executablePath: fs.existsSync(CHROMIUM) ? CHROMIUM : undefined, args: ['--use-angle=swiftshader', '--no-sandbox'] });
   try {
     for (const w of LARGEURS) {
       const tel = w < 800, nom = String(w);
+      if (process.env.SEUL === 'R') { await blocR(b, port, nom, tel); continue; }
       // D1–D3 : la question, rien de donné avant, « Plus tard ».
       let r = await rendre(b, port, { tel, url: '?tab=journee' });
       await r.pg.waitForSelector('[data-depart-etiquetage]', { timeout: 60000 }).catch(() => {});
@@ -185,21 +205,7 @@ const toucher = async (pg, tel, sel) => { const el = pg.locator(sel).locator('vi
       const g = await r.pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth }));
       dit(g.sw <= g.iw + 1 && !r.errs.length, `${nom} : Q — Annonces : pas de défilement de côté, aucune erreur`, JSON.stringify({ ...g, errs: r.errs.slice(0, 2) }));
       await r.ctx.close();
-      // R : « Tout sur le N° » trouve un N° à préfixe (A7, Y26-001), par identité (jamais A70).
-      r = await rendre(b, port, { tel, url: '?tab=journee', ls: { vrm_etiquetage_depart: { choix: 'oui', at: new Date(AUJ).toISOString(), arrivee: new Date(AUJ).toISOString() },
-        vinted_annonce_numeros: { 8100003: { numero: 'A7', auto: true }, 8100004: { numero: 'A70', auto: true }, 8100005: { numero: 'Y26-001', auto: true } }, vinted_used_numeros: ['A7', 'A70', 'Y26001'] } });
-      await r.pg.waitForSelector('button[data-recherche-loupe], [data-recherche-champ]', { timeout: 60000 }).catch(() => {});
-      for (const [q, k] of [['a7', 'A7'], ['y26001', 'Y26001']]) {
-        try {
-          const champ = await r.pg.$('[data-recherche-champ]');
-          if (!champ || !(await champ.isVisible())) { await r.pg.locator('button[data-recherche-loupe]').first().click(); await r.pg.waitForSelector('[data-recherche-champ]', { timeout: 8000 }); }
-          await r.pg.fill('[data-recherche-champ]', q);
-          await r.pg.waitForSelector(`[data-tout-num="${k}"][data-tout-etat="trouve"]`, { timeout: 15000 });
-          dit(true, `${nom} : R — « Tout sur le N° » : « ${q} » trouve ${k}`);
-        } catch (e) { dit(false, `${nom} : R — « Tout sur le N° » : « ${q} » trouve ${k}`, String(e.message || e).slice(0, 160)); }
-      }
-      await shot(r.pg, nom + '-recherche-a7');
-      await r.ctx.close();
+      await blocR(b, port, nom, tel);
     }
   } finally { await b.close(); s.close(); }
   console.log(`\n${ko ? '❌' : '✅'} etiquetage-depart : ${ko} rouge(s)`);
