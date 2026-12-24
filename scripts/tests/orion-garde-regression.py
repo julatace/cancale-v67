@@ -9,6 +9,7 @@ def essai(modifier=None):
         for nom in ['VRM-Orion.xpi','VRM-Orion-reference-5.319.0.xpi']: shutil.copy2(root/'public'/nom,d/'public'/nom)
         shutil.copy2(root/'scripts/extension-orion/orion-main.js',d/'scripts/extension-orion/orion-main.js')
         shutil.copy2(root/'scripts/tests/orion-base-validee.py',d/'scripts/tests/orion-base-validee.py')
+        shutil.copy2(root/'scripts/_sites-facultatifs.cjs',d/'scripts/_sites-facultatifs.cjs')   # (24 déc.) le juge relit le manifeste complet (`lbcvcoptionnel`)
         if modifier:
             z=d/'public/VRM-Orion.xpi'
             with zipfile.ZipFile(z) as f: fichiers={n:f.read(n) for n in f.namelist()}
