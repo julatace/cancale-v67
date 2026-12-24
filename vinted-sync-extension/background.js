@@ -6594,10 +6594,13 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
           e.site.lundi = await lundiPourCarte(String(e.site.id)).catch(() => null);
           e.bravo = await bravoPourCarte(String(e.site.id), o).catch(() => null);
         }
-        return e && typeof e === 'object' ? Object.assign({}, e, { offre: o }) : e;
+        // 5.800 (`voircommeext`) : la vue « Voir comme » en cours (le panneau dit la bande et « Revenir à mon compte »).
+        const vc = await voirCommeExt().catch(() => null);
+        return e && typeof e === 'object' ? Object.assign({}, e, { offre: o, voirComme: vc ? { vue: vc.vue, jusqua: vc.jusqua, applique: !!(o && o.etat === 'lu' && o.voirComme === vc.vue) } : null }) : e;
       }).then(sendResponse, () => sendResponse({ ok: false }));
       return true;
     }
+    if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'voirComme') { voirCommeMessage(msg).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     // 5.791 (`bilanplus`, `bravovente`) : « OK » sous la carte du lundi, la bulle vue, SA réponse à une proposition, le réglage.
     if (msg && msg.from === 'vrm-badge' && msg.action === 'lundiLu') { lundiLu(String(msg.uid || ''), Number(msg.de)).then(sendResponse, () => sendResponse({ ok: false })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'bravoVu') { bravoVu(String(msg.tx || '')).then(sendResponse, () => sendResponse({ ok: false })); return true; }
@@ -49473,6 +49476,72 @@ async function accesBaseExt(s) {
     return { obligatoire: j.obligatoire, proprietaire: j.proprietaire === true };
   } catch (_) { return null; }
 }
+// ══ 5.800.0 (24 déc., train ext 18, `voircommeext`) « VOIR COMME » DANS LE PANNEAU <voir-comme-ext-regle> ══════════════════
+// Julien (23 déc.) : « dans l'extension ou dans mon application, mettre un mode gratuit, 9,99, 19,99 et 24,99 […] pour voir
+// s'il y a pas de bug » — « on est que sur mon compte administrateur ». La MÊME vue que l'app (src/abonnement/voirComme.js) :
+// l'en-tête `x-vrm-voir-comme` part vers les routes de VRM (offre du panneau, permis de chaque geste, offres et paiement) et
+// c'est le SERVEUR qui décide (api/_lib/voir-comme.js) : il ne l'accepte que si `vrm_acces`, lu AU NOM de la session, dit
+// propriétaire ; tout autre compte ⇒ 403 `voir-comme` et la vue est effacée ici. Pendant la vue, le serveur répond comme pour
+// un client de CE plan (aucune écriture, quotas simulés) ; le repli « propriétaire de la base » ne s'applique plus (sinon tout
+// s'ouvrirait en coulisse) ; rien ne se paie. La vue est liée au compte VRM connecté et s'arrête seule après 2 h. Le
+// sélecteur n'est montré que si le serveur a dit propriétaire (ou pour revenir, pendant la vue). Un serveur qui ne renvoie
+// pas `voirComme` égal à la vue demandée ne l'applique pas : le panneau le dit (« pas su » ne vaut pas « oui »).
+// </voir-comme-ext-regle>
+const VOIR_COMME_CLE = 'vrm_voir_comme';
+const VUES_VOIR_COMME_EXT = ['gratuit', 'extension', 'pro', 'illimite'];
+const DUREE_VOIR_COMME_EXT_MS = 2 * 3600 * 1000;
+// La vue en cours pour CE compte VRM : `{ vue, owner, jusqua }`, sinon null (autre compte, expirée, illisible ⇒ effacée).
+async function voirCommeExt(ownerConnu) {
+  let v = null;
+  try { v = (await chrome.storage.local.get(VOIR_COMME_CLE))[VOIR_COMME_CLE] || null; } catch (_) { return null; }
+  if (!v) return null;
+  const owner = ownerConnu != null ? String(ownerConnu) : String((await loadSession().catch(() => null))?.user_id || '');
+  const bon = v && typeof v === 'object' && VUES_VOIR_COMME_EXT.includes(v.vue) && owner && v.owner === owner && Number(v.jusqua) > Date.now() && Number(v.jusqua) - Date.now() <= DUREE_VOIR_COMME_EXT_MS;
+  if (!bon) { await effacerVoirCommeExt(); return null; }
+  return { vue: v.vue, owner: v.owner, jusqua: Number(v.jusqua) };
+}
+// L'en-tête à joindre à une route de VRM (vide hors de la vue).
+async function enteteVoirComme(ownerConnu) {
+  const v = await voirCommeExt(ownerConnu);
+  return v ? { 'x-vrm-voir-comme': v.vue } : {};
+}
+// Changer de vue (ou l'arrêter) oublie tout ce qui a été lu sous l'autre : offre du panneau, permis gardés.
+async function effacerVoirCommeExt() {
+  try { await chrome.storage.local.remove([VOIR_COMME_CLE, OFFRE_CLE, PERMIS_CLE]); } catch (_) {}
+}
+// Le serveur a refusé la vue (403 `voir-comme` : ce compte n'est pas le propriétaire) ⇒ effacée, jamais insistée.
+async function refusVoirCommeVu(status, j) {
+  if (status === 403 && j && typeof j === 'object' && (j.raison === 'voir-comme' || j.code === 'voir-comme' || j.error === 'voir-comme')) { await effacerVoirCommeExt(); return true; }
+  return false;
+}
+// Le message du panneau : lire, poser une vue, arrêter. Poser exige que le SERVEUR dise propriétaire (lecture sans l'en-tête).
+async function voirCommeMessage(msg) {
+  const quoi = String((msg && msg.quoi) || 'lire');
+  const s = await loadSession().catch(() => null);
+  const owner = String((s && s.user_id) || '');
+  if (!owner || !s.access_token) return { ok: false, code: 'pas-connecte' };
+  if (quoi === 'arreter') { await effacerVoirCommeExt(); return { ok: true, vue: null }; }
+  if (quoi === 'poser') {
+    const vue = String((msg && msg.vue) || '');
+    if (!VUES_VOIR_COMME_EXT.includes(vue)) return { ok: false, code: 'vue-inconnue' };
+    let j = null;
+    try {
+      const r = await fetch(ABONNEMENT_API, { headers: { Authorization: `Bearer ${s.access_token}` }, cache: 'no-store', signal: signalDelai(SB_DELAI_LECTURE_MS) });
+      j = r && r.ok ? await r.json().catch(() => null) : null;
+    } catch (_) { j = null; }
+    if (!j || typeof j.proprietaire !== 'boolean') return { ok: false, code: 'pas-su' };
+    if (j.proprietaire !== true) { await effacerVoirCommeExt(); return { ok: false, code: 'reserve' }; }
+    if (String((await loadSession().catch(() => null))?.user_id || '') !== owner) return { ok: false, code: 'compte-change' };
+    await effacerVoirCommeExt();
+    try { await chrome.storage.local.set({ [VOIR_COMME_CLE]: { vue, owner, jusqua: Date.now() + DUREE_VOIR_COMME_EXT_MS } }); } catch (_) { return { ok: false, code: 'stockage' }; }
+  }
+  const v = await voirCommeExt(owner);
+  if (!v) return { ok: true, vue: null };
+  const o = await offrePanneau({ frais: quoi === 'poser' }).catch(() => null);
+  const enCours = await voirCommeExt(owner);   // un 403 du serveur l'a peut-être effacée
+  if (!enCours) return { ok: false, code: 'reserve', vue: null };
+  return { ok: true, vue: enCours.vue, jusqua: enCours.jusqua, applique: !!(o && o.etat === 'lu' && o.voirComme === enCours.vue) };
+}
 // ══ 5.742.0 (20 déc., offres 10/15/20) : LE SERVEUR DÉCIDE CHAQUE GESTE (`permisGeste`) ═══════════════════════════════
 // Julien : « le gratuit c'est bien (quotas) ; 10 € juste l'extension ; 15 € une plateforme ; 20 € toutes » et « les portes
 // doivent être impossibles à contourner ». Avant CHAQUE geste chez un site, l'extension demande au serveur
@@ -49502,6 +49571,8 @@ const PHRASES_PERMIS = {
   // (décision 3 de Julien, 20 déc.) chaque refus « pas su » dit POURQUOI et QUOI FAIRE, en une ligne.
   'pas-connecte': 'L’extension n’est connectée à aucun compte VRM : rien n’est parti. Ouvre le panneau VRM et connecte-toi.',
   'compte-change': 'Le compte VRM a changé pendant la demande : rien n’est parti. Relance le geste.',
+  // 5.800 (`voircommeext`) : le serveur a refusé la vue « Voir comme » (ce compte n'est pas le propriétaire) ⇒ vue arrêtée.
+  'voir-comme': '« Voir comme » est réservé au propriétaire de VRM : la vue est arrêtée, rien n’est parti. Relance le geste.',
 };
 async function permisGeste(sorte, site, opts = {}) {
   const s = await authToken().catch(() => null);
@@ -49511,31 +49582,35 @@ async function permisGeste(sorte, site, opts = {}) {
   // (21 déc., offres finales) Le COMPTE Vinted du geste : le serveur tient les places de l'offre (Gratuit 1, Extension 5,
   // Tout VRM sans limite). Seul un identifiant Vinted (chiffres) part ; un compte Leboncoin / Vestiaire n'en a pas besoin.
   const compte = pf === 'vinted' && /^[1-9]\d{0,19}$/.test(String(opts.compte || '')) ? String(opts.compte) : '';
-  const k = `${owner}|${sorte}|${pf}|${compte}`;
+  const vcEnt = await enteteVoirComme(owner);   // 5.800 (`voircommeext`) : la vue du propriétaire, décidée par le serveur
+  const vcVue = vcEnt['x-vrm-voir-comme'] || '';
+  const k = `${owner}|${sorte}|${pf}|${compte}${vcVue ? '|vue:' + vcVue : ''}`;
   let memo = {};
   try { memo = (await chrome.storage.local.get(PERMIS_CLE))[PERMIS_CLE] || {}; } catch (_) { memo = {}; }
   const vu = memo[k];
   if (opts.verifier && vu && Date.now() - Number(vu.at || 0) < PERMIS_VERIF_TTL_MS) return vu.r;
   let r = null, code = 0;
   try {
-    const rep = await fetch('https://vrm.center/api/compte?mode=permis', { method: 'POST', headers: { Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' },
+    const rep = await fetch('https://vrm.center/api/compte?mode=permis', { method: 'POST', headers: Object.assign({ Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' }, vcEnt),
       body: JSON.stringify({ sorte, site: pf, ...(compte ? { compte } : {}), ...(opts.cle ? { cle: String(opts.cle).slice(0, 120) } : {}), ...(opts.verifier ? { verifier: true } : {}) }), signal: signalDelai(SB_DELAI_LECTURE_MS) });
     code = rep ? rep.status : 0;
     r = rep ? await rep.json().catch(() => null) : null;
   } catch (_) { r = null; }
+  if (vcVue && await refusVoirCommeVu(code, r)) return { ok: false, raison: 'pas-su', error: PHRASES_PERMIS['voir-comme'] };
   const net = r && typeof r === 'object' && typeof r.ok === 'boolean' && (code === 200 || code === 403 || code === 429);
   if (!net) {
     // Serveur muet : la dernière réponse pour CETTE plateforme (oui ou non) ; seul un oui PAYANT récent laisse passer.
-    const der = Object.values(memo).filter((x) => x && x.owner === owner && x.pf === pf && String(x.compte || '') === compte && x.r).sort((a, b) => Number(b.at) - Number(a.at))[0];
+    const der = Object.values(memo).filter((x) => x && x.owner === owner && x.pf === pf && String(x.compte || '') === compte && String(x.vue || '') === vcVue && x.r).sort((a, b) => Number(b.at) - Number(a.at))[0];
     if (der && der.r.ok === true && der.r.plan !== 'gratuit' && Date.now() - Number(der.at || 0) < PERMIS_REPLI_MS) return { ok: true, plan: der.r.plan || null, repli: true };
     // Sinon la base (autre hôte) : abonnement pas encore exigé, ou propriétaire de l'installation ⇒ rien n'est limité.
-    const base = await accesBaseExt(s);
+    // Pendant « Voir comme », jamais ce repli : il ouvrirait tout au propriétaire en coulisse (la vue dit un client).
+    const base = vcVue ? null : await accesBaseExt(s);
     if (base && (base.obligatoire === false || base.proprietaire === true)) return { ok: true, plan: null, repli: 'base' };
     return { ok: false, raison: 'pas-su', error: (r && r.message) || PHRASES_PERMIS['pas-su'] };
   }
   const out = r.ok ? { ok: true, plan: r.plan || null, quota: r.quota || null } : { ok: false, plan: r.plan || null, raison: r.raison || 'plan', quota: r.quota || null, error: r.message || PHRASES_PERMIS[r.raison] || PHRASES_PERMIS.plan };
   if (String((await loadSession())?.user_id || '') !== owner) return { ok: false, raison: 'pas-su', error: PHRASES_PERMIS['compte-change'] };   // le compte VRM a changé pendant la demande
-  memo[k] = { owner, pf, compte, at: Date.now(), r: out };
+  memo[k] = { owner, pf, compte, vue: vcVue, at: Date.now(), r: out };
   if (!opts.verifier && out.quota) await oublierOffrePanneau();   // 5.746 (`offresplan`) : un geste compté ⇒ le panneau relit ce qui reste
   for (const [kk, v] of Object.entries(memo)) if (!v || Date.now() - Number(v.at || 0) > PERMIS_REPLI_MS) delete memo[kk];
   try { await chrome.storage.local.set({ [PERMIS_CLE]: memo }); } catch (_) {}
@@ -49604,7 +49679,9 @@ function offreDeReponse(j, at) {
   // (24 déc., train ext 18, `arrivebientot`) les plateformes OUVERTES à ce compte, telles que le serveur les dit
   //    (api/_lib/plateformes-ouvertes.js) ; absentes ⇒ null (« pas su », jamais « fermé »).
   const ouvertes = Array.isArray(j.ouvertes) ? j.ouvertes.map(String).filter((x) => ['vinted', 'leboncoin', 'vestiaire', 'ebay'].includes(x)) : null;
-  return { etat: 'lu', plan, quotas, comptes, droits, prix, at, proprietaire: j.proprietaire === true, ouvertes };
+  // 5.800 (`voircommeext`) : la vue que le SERVEUR a appliquée (absente ⇒ null : il ne l'a pas appliquée).
+  const voirComme = typeof j.voirComme === 'string' && VUES_VOIR_COMME_EXT.includes(j.voirComme) ? j.voirComme : null;
+  return { etat: 'lu', plan, quotas, comptes, droits, prix, at, proprietaire: j.proprietaire === true, ouvertes, voirComme };
 }
 // (24 déc., train ext 18, `arrivebientot` — Julien : « si on la connecte à Vestiaire Collective ou Le Bon Coin, le robot met
 //    "J'arrive bientôt", qu'on puisse quand même se connecter ») Un site FERMÉ à ce compte : seulement si le serveur l'a DIT
@@ -49628,7 +49705,9 @@ async function offrePanneau(opts = {}) {
   if (!opts.frais && memo && memo.o && age >= 0 && age < OFFRE_TTL_MS) return memo.o;
   if (!_offreEnVol) _offreEnVol = (async () => {
     try {
-      const r = await fetch(ABONNEMENT_API, { headers: { Authorization: `Bearer ${s.access_token}` }, cache: 'no-store', signal: signalDelai(SB_DELAI_LECTURE_MS) });
+      const vcEnt = await enteteVoirComme(owner);   // 5.800 (`voircommeext`)
+      const r = await fetch(ABONNEMENT_API, { headers: Object.assign({ Authorization: `Bearer ${s.access_token}` }, vcEnt), cache: 'no-store', signal: signalDelai(SB_DELAI_LECTURE_MS) });
+      if (r && !r.ok && vcEnt['x-vrm-voir-comme']) { const jr = await r.json().catch(() => null); if (await refusVoirCommeVu(r.status, jr)) return null; }
       const j = r && r.ok ? await r.json().catch(() => null) : null;
       return offreDeReponse(j, Date.now());
     } catch (_) { return null; }
@@ -78710,13 +78789,17 @@ const RE_PORTAIL_STRIPE = /^https:\/\/billing\.stripe\.com\/[A-Za-z0-9_\-/#%?=&.
 async function routeCompteVrm(mode, methode, corps) {
   const s = await loadSession().catch(() => null);
   if (!s || !s.user_id || !s.access_token) return { ok: false, code: 'pas-connecte' };
+  // 5.800 (`voircommeext`) : pendant « Voir comme », on regarde, rien ne se paie ni ne se rattache (le serveur décide le reste).
+  const vcEnt = await enteteVoirComme(String(s.user_id));
+  if (vcEnt['x-vrm-voir-comme'] && methode !== 'GET') return { ok: false, code: 'voir-comme', status: 0, j: {}, owner: String(s.user_id) };
   let r = null, j = null;
   try {
     r = await fetch(`https://vrm.center/api/compte?mode=${encodeURIComponent(mode)}`, { method: methode, cache: 'no-store',
-      headers: Object.assign({ Authorization: `Bearer ${s.access_token}` }, corps ? { 'Content-Type': 'application/json' } : {}),
+      headers: Object.assign({ Authorization: `Bearer ${s.access_token}` }, corps ? { 'Content-Type': 'application/json' } : {}, vcEnt),
       body: corps ? JSON.stringify(corps) : undefined, signal: signalDelai(20000) });
     j = await r.json().catch(() => null);
   } catch (_) { return { ok: false, code: 'reseau' }; }
+  if (vcEnt['x-vrm-voir-comme']) await refusVoirCommeVu(r ? r.status : 0, j);
   return { ok: !!(r && r.ok), status: r ? r.status : 0, j: j && typeof j === 'object' ? j : {}, owner: String(s.user_id) };
 }
 // La grille, ce que le panneau dessine : chaque offre, ouverte ou « Bientôt », son prix TEL QUE le serveur l'écrit.

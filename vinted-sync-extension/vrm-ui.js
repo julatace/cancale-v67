@@ -3416,6 +3416,17 @@
     of_extension: { fr: "Essentiel", en: "Essential", es: "Esencial", it: "Essenziale", de: "Basis" },
     of_pro: { fr: "Tout VRM", en: "All of VRM", es: "Todo VRM", it: "Tutto VRM", de: "VRM komplett" },
     of_illimite: { fr: "Illimité", en: "Unlimited", es: "Ilimitado", it: "Illimitato", de: "Unbegrenzt" },
+    // 5.800 (`voircommeext`) : « Voir comme » dans le panneau, propriétaire seul (le serveur décide).
+    vc8_titre: { fr: "Voir comme un client", en: "View as a customer", es: "Ver como un cliente", it: "Vedi come un cliente", de: "Als Kunde ansehen" },
+    vc8_note: { fr: "Ce que voit un client, sans rien changer.", en: "What a customer sees, nothing changed.", es: "Lo que ve un cliente, sin cambiar nada.", it: "Ciò che vede un cliente, senza cambiare nulla.", de: "Was ein Kunde sieht, ohne Änderung." },
+    vc8_moi: { fr: "Mon compte", en: "My account", es: "Mi cuenta", it: "Il mio account", de: "Mein Konto" },
+    vc8_applique: { fr: "Vue appliquée par le serveur.", en: "View applied by the server.", es: "Vista aplicada por el servidor.", it: "Vista applicata dal server.", de: "Ansicht vom Server angewendet." },
+    vc8_pas_applique: { fr: "Le serveur n’applique pas encore cette vue.", en: "The server does not apply this view yet.", es: "El servidor aún no aplica esta vista.", it: "Il server non applica ancora questa vista.", de: "Der Server wendet diese Ansicht noch nicht an." },
+    vc8_bande: { fr: "Vue : client {nom}", en: "View: {nom} customer", es: "Vista: cliente {nom}", it: "Vista: cliente {nom}", de: "Ansicht: Kunde {nom}" },
+    vc8_revenir: { fr: "Revenir à mon compte", en: "Back to my account", es: "Volver a mi cuenta", it: "Torna al mio account", de: "Zurück zu meinem Konto" },
+    vc8_reserve: { fr: "Réservé au propriétaire de VRM.", en: "Reserved for the VRM owner.", es: "Reservado al propietario de VRM.", it: "Riservato al proprietario di VRM.", de: "Nur für den VRM-Inhaber." },
+    vc8_pas_su: { fr: "VRM n’a pas répondu. Réessaie dans une minute.", en: "VRM did not answer. Try again in a minute.", es: "VRM no respondió. Inténtalo en un minuto.", it: "VRM non ha risposto. Riprova tra un minuto.", de: "VRM hat nicht geantwortet. Versuche es in einer Minute erneut." },
+    vc8_pourquoi: { fr: "Le serveur traite ton compte comme un client de cette offre : mêmes portes, mêmes limites, rien n’est payé ni écrit. La vue s’arrête seule après 2 h.", en: "The server treats your account as a customer of this plan: same gates, same limits, nothing is paid or written. The view stops by itself after 2 h.", es: "El servidor trata tu cuenta como un cliente de esta oferta: mismas puertas, mismos límites, nada se paga ni se escribe. La vista se detiene sola tras 2 h.", it: "Il server tratta il tuo account come un cliente di questa offerta: stesse porte, stessi limiti, nulla viene pagato o scritto. La vista si ferma da sola dopo 2 h.", de: "Der Server behandelt dein Konto wie einen Kunden dieses Angebots: gleiche Sperren, gleiche Grenzen, nichts wird bezahlt oder geschrieben. Die Ansicht endet nach 2 Std. von selbst." },
     // (23 déc.) Les offres et le paiement dans le panneau (vrm-badge.js <offres-feuille-dessin>).
     // (23 déc., ext-autonome) Les places des comptes Vinted dans la feuille des offres — textes REPRIS de l’app (src/i18n/langues/*/premierLancement.js, pl.places.*).
     pl_groupe: { fr: "Comptes qui ont une place", en: "Accounts holding a place", es: "Cuentas con plaza", it: "Account con un posto", de: "Konten mit Platz" },
