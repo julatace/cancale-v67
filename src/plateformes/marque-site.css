@@ -4,6 +4,8 @@
   .vrm-marque-site { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; vertical-align: middle;
     color: var(--n-encre-2); line-height: 0; box-sizing: border-box; padding: 0; margin: 0; background: none; border: 0; }
   .vrm-marque-site[data-ms-ton="encre"] { color: var(--n-encre); }
+  /* (17 déc.) Une icône de navigation : l'encre de ses voisines (le bouton, la tuile, l'onglet). */
+  .vrm-marque-site[data-ms-ton="herite"] { color: inherit; }
   .vrm-marque-site .vrm-ms-dessin { display: block; flex: 0 0 auto; overflow: visible; }
   /* Une marque dans un texte : centrée sur la ligne (la hauteur de capitale). */
   :where(p, span, b, small, li, dd, h1, h2, h3, button) > .vrm-marque-site[data-ms-forme="seule"] { vertical-align: -0.2em; }

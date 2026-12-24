@@ -20,6 +20,12 @@
 //    S4 · une fois quelque chose montré sous le titre (attente, copie ou contenu), l'écran ne redevient jamais vide plus de 100 ms.
 //    S5 · (10 déc.) la ligne d'état ne naît pas dans le flux au-dessus d'un écran déjà montré (plus de 100 ms après) : arrivée
 //         tard, elle flotte au-dessus de la barre d'onglets (`data-etat-lecture-flottante`).
+//    S6 · (17 déc., places-fixes — Julien : « ça bouge encore dans le chargement. Je veux des places fixes pour chaque bouton ») chaque
+//         bouton de la tête, chaque rangée de pilules (et chaque pilule), chaque bouton plein garde SA boîte exacte (x, y, largeur,
+//         hauteur à 1 px près) de sa première image à la fin du chargement, sans geste ; jugé par élément (sa clé : groupe, attributs
+//         data-* hors nombres, rang), copie d'écran comprise (une copie qui ne pose pas les boutons où l'écran vrai les pose saute).
+//    S7 · (17 déc.) les marques des sites (`[data-marque-site]`) ne peignent jamais un fond plein (le rectangle noir de la vidéo de
+//         Julien) et leur dessin garde ses proportions (écart ≤ 6 %).
 //  Et les temps (rapportés, pas jugés) : fin de l'écran de démarrage, premier contenu, écran prêt, premier écran sans brique d'attente.
 //
 //    node scripts/bancs/chargement-stable.cjs   (BANC_DIST=<dist> · ONGLETS=journee,… · PROFILS=neuf,retour · CPU=4 · BANC_LENT=150)
@@ -36,7 +42,7 @@ const { fabriquerDemo } = require('./_base-demo-v4.cjs');
 const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 // `compta:sansargent` : Argent sur la même base SANS la lecture du porte-monnaie (`harvest_*_billing`) ⇒ la ligne
 // « Porte-monnaie en cours de lecture » naît pendant le chargement (10 déc. : elle poussait l'écran de ~70 px).
-const ONGLETS = String(process.env.ONGLETS || 'journee,annonces,ventes,achats,compta,compta:sansargent,plat_ebay').split(',').filter(Boolean);
+const ONGLETS = String(process.env.ONGLETS || 'journee,annonces,ventes,achats,compta,compta:sansargent,plat_ebay,menu,ventes:sites,annonces:sites').split(',').filter(Boolean);
 const PROFILS = String(process.env.PROFILS || 'neuf,retour').split(',').filter(Boolean);
 const CPU = Number(process.env.CPU || 4);
 const DUREE = Number(process.env.BANC_DUREE || 14000);
@@ -44,7 +50,7 @@ const IPHONE = (pw.devices && pw.devices['iPhone 13']) || {};
 
 function sonde() {
   const t0 = performance.now();
-  const S = window.__cs = { cls: 0, shifts: [], actif: null, changes: [], voileMax: 0, vide: [], videDebut: null, montre: null, demarrage: null, pret: null, utile: null, geste: false };
+  const S = window.__cs = { cls: 0, shifts: [], actif: null, changes: [], voileMax: 0, vide: [], videDebut: null, montre: null, demarrage: null, pret: null, utile: null, geste: false, boites: {}, bouge: [], nBouge: 0, nPlaces: 0, marques: [] };
   for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, () => { S.geste = true; }, true);
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { if (e.hadRecentInput) continue; S.cls += e.value;
     if (S.shifts.length < 6) S.shifts.push(Math.round(e.startTime) + 'ms ' + (e.sources || []).slice(0, 2).map((s) => { const n = s.node; return (n && n.nodeType === 1 ? n.tagName.toLowerCase() + '.' + String(n.className || '').split(' ')[0] : '#texte') + ` y${Math.round(s.previousRect.y)}→${Math.round(s.currentRect.y)}`; }).join(' ; ')); } }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
@@ -77,6 +83,32 @@ function sonde() {
         }
         if (quelque) { if (S.montre == null) S.montre = t; if (S.videDebut != null) { if (t - S.videDebut > 100) S.vide.push(`${S.videDebut}→${t} ms`); S.videDebut = null; } }
         else if (S.montre != null && S.videDebut == null) S.videDebut = t;
+        // S6 · les places fixes : chaque bouton de la tête, chaque rangée de pilules, chaque pilule, chaque bouton plein
+        if (!S.geste) {
+          const GROUPES = [['tete', '.n-barre-titre :is(button, a[href], [role="button"])'], ['puces', '.n-fsc, .n-fsc :is(.n-v3-pilule, .n-ad-puce, .n-fsc-b), .n-ad-puces, .n-ad-puces > :is(.n-ad-puce, .n-v3-pilule), .n-segmente, .n-v3-pilules, [data-vq-case], [data-colis-onglet-choix]'], ['plein', '.n-v4-plein, .sb-btn-plein']];
+          const rang = {};
+          for (const [g, sel] of GROUPES) for (const e of main.parentElement.querySelectorAll(sel)) {
+            if (!vu(e, true) || e.closest('.n-feuille, [role="dialog"]')) continue;
+            const r = e.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue;
+            const base = g + '|' + [...e.attributes].filter((a) => a.name.startsWith('data-') && !/-n$|-n-|valeur|compte|vu|entree|choix|montant|attente|chiffres|principal|prets|lot|pret|occupe|geste|qr|fsc-deborde|fsc-serre|affiche/.test(a.name)).map((a) => a.name).sort().join(',') + '|' + String(e.className && e.className.baseVal == null ? e.className : '').split(' ').filter((c) => c && !/^is-|actif|eteint|attente|os/.test(c)).sort().join('.');
+            const k = base + '#' + (rang[base] = (rang[base] || 0) + 1);
+            const b = [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)];
+            const avant = S.boites[k];
+            if (!avant) { S.boites[k] = { b, t }; S.nPlaces++; continue; }
+            const d = Math.max(...b.map((v, i) => Math.abs(v - avant.b[i])));
+            if (d > 1) { S.nBouge++; if (S.bouge.length < 6) S.bouge.push(`${t} ms ${k.split('|')[0]}:${k.split('|')[2] || k.split('|')[1]} [${avant.b}]→[${b}] (vue à ${avant.t} ms)`); avant.b = b; avant.t = t; }
+          }
+        }
+        // S7 · une marque de site ne peint jamais un fond plein ; son dessin garde ses proportions
+        if (S.marques.length < 4) for (const m of main.parentElement.querySelectorAll('[data-marque-site]')) {
+          if (!vu(m, true)) continue;
+          const cs = getComputedStyle(m); const f = cs.backgroundColor;
+          const plein = f && !/rgba\(0, 0, 0, 0\)|transparent/.test(f) && m.getAttribute('data-ms-forme') !== 'tuile';
+          const svg = m.querySelector('svg'); let ecart = 0;
+          if (svg) { const vb = (svg.getAttribute('viewBox') || '').split(/\s+/).map(Number); const r = svg.getBoundingClientRect(); if (vb.length === 4 && r.height > 0 && vb[3] > 0) ecart = Math.abs((r.width / r.height) / (vb[2] / vb[3]) - 1); }
+          if (plein || ecart > 0.06) { const k = m.getAttribute('data-marque-site') + (plein ? ' fond ' + f : '') + (ecart > 0.06 ? ' déformée ' + Math.round(ecart * 100) + ' %' : '') + ' dans ' + (m.parentElement && String(m.parentElement.className).split(' ')[0]);
+            if (!S.marques.includes(k)) S.marques.push(k); }
+        }
         // S2 · la case pleine
         const actives = [...main.querySelectorAll(CASES)].filter((e) => (e.getAttribute('aria-pressed') === 'true' || e.getAttribute('aria-checked') === 'true' || e.getAttribute('aria-selected') === 'true' || e.classList.contains('is-actif')) && vu(e)).map(cleCase).sort().join(' | ');
         if (actives) { const avant = S.actif ? S.actif.split(' | ') : [], maint = actives.split(' | '); if (S.actif && avant.some((k) => !maint.includes(k)) && !S.geste && S.changes.length < 5) S.changes.push(`${t} ms : « ${S.actif} » → « ${actives} »`); S.actif = actives; }
@@ -108,7 +140,9 @@ function sonde() {
       const base = fabriquerDemo();
       if (variante === 'sansargent') base.rows = base.rows.filter((r) => !/_billing$/.test(String(r.id)));
       const o = await P.ouvrir(nav, { W: 390, sombre: true, b: base, url: '/manifest.webmanifest', api: B.apiVolume, dsf: 2, contexte: { userAgent: IPHONE.userAgent },
-        ls: { vrm_design_v2: '1', vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) } });
+        // `ventes:sites` / `annonces:sites` (17 déc.) : deux sites CHOISIS dans la rangée des pilules (la pilule choisie peignait
+        // un rectangle noir à la place du logo : vidéo de Julien) — S7 juge leurs marques.
+        ls: { vrm_design_v2: '1', vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }), ...(variante === 'sites' ? { vrm_filtre_plateformes: JSON.stringify({ ventes: 'vinted,leboncoin', annonces: 'vinted,leboncoin' }) } : {}) } });
       try {
         const s = await o.ctx.newCDPSession(o.pg);
         await s.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, bottom: 34, left: 0, right: 0 } }).catch(() => {});
@@ -129,6 +163,9 @@ function sonde() {
         dire(!m.changes.length, `${T} · S2 la case pleine ne change pas seule${m.changes.length ? ' — ' + m.changes.join(' ; ') : ''}`);
         dire(m.voileMax <= 0.5, `${T} · S3 aucun voile opaque sur l'écran peint${m.voileMax > 0.5 ? ` — voile à ${m.voileMax.toFixed(2)}` : ''}`);
         dire(!m.lignePousse, `${T} · S5 la ligne d'état ne pousse pas un écran déjà montré${m.lignePousse ? ' — ' + m.lignePousse : ''}`);
+        console.log(`   📐 ${T} : ${m.nPlaces} places suivies, ${m.nBouge} déplacement(s)`);
+        dire(!m.nBouge, `${T} · S6 chaque bouton, rangée de pilules et plein garde sa place${m.nBouge ? ' — ' + m.bouge.join(' ; ') : ''}`);
+        dire(!m.marques.length, `${T} · S7 les marques des sites sans fond plein, sans déformation${m.marques.length ? ' — ' + m.marques.join(' ; ') : ''}`);
         dire(!m.vide.length, `${T} · S4 jamais vide après avoir montré quelque chose${m.vide.length ? ' — vide ' + m.vide.join(', ') : ''}`);
         if (m.montre == null) dire(false, `${T} · rien montré sous le titre en ${DUREE} ms (écran pas chargé ?)`);
         if (o.erreurs.length) dire(false, `${T} · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`);
