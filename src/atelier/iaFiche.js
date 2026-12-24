@@ -16,6 +16,7 @@ import { ETATS_DEPOT } from '../depot/regles.js';
 import { MATIERES_FICHE } from '../enAttente/remplirFiche.js';
 import { DETAILS_VUS } from '../publier/annonceVinted.js';
 import { TYPES_NETS, defautsProposes } from '../publier/defauts.js';
+import { neutraliserExemple } from '../publier/exemplesVendus.js';
 
 // (21 déc., publier-refonte) + la CATÉGORIE (un chemin de Vinted, rapporté ensuite à un VRAI nœud de l'arbre lu —
 // src/publier/categorieIA.js : sinon rejetée) et la MATIÈRE (dans la liste de la fiche, sinon vide).
@@ -83,8 +84,9 @@ const CONSIGNE = 'You fill in the sale listing of a second-hand item for Vinted 
 export const LANGUES_FICHE = Object.freeze({ texte: [{ type: 'text', languages: ['en'] }], sortie: [{ type: 'text', languages: ['en'] }] });
 // SON style : quelques descriptions de SES annonces (jamais celles d'un autre), pour écrire comme lui.
 const consigneAvec = (exemples) => {
-  const l = (Array.isArray(exemples) ? exemples : []).map((x) => court(x, 280)).filter((x) => x.length > 20).slice(0, 3);
-  return l.length ? CONSIGNE + ' Write the description in the style of these descriptions by the seller: ' + l.map((x) => '"' + x + '"').join('; ') + '.' : CONSIGNE;
+  // (24 déc., ia-chrome-qualite) chaque exemple NEUTRALISÉ (faits, nombres, prix, défauts masqués ou retirés) : seulement le style.
+  const l = (Array.isArray(exemples) ? exemples : []).map((x) => neutraliserExemple(x)).filter((x) => x.length > 20).slice(0, 3);
+  return l.length ? CONSIGNE + ' Write the description in the style of these descriptions by the seller (their facts are hidden in brackets: copy none of them, never write brackets): ' + l.map((x) => '"' + x + '"').join('; ') + '.' : CONSIGNE;
 };
 
 const court = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);

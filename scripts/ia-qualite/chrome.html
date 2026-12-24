@@ -41,13 +41,28 @@
     <div id="journal" aria-live="polite"></div>
   </div>
   <div id="resultat"></div>
+  <div class="carte">
+    <div class="verdict" style="font-size:18px">Usage par usage</div>
+    <p>8 articles inventés : le titre (règles), la description, puis la description dans SON style (jusqu'à 3 de ses annonces vendues, faits masqués). Mêmes cas et même juge que l'IA en ligne (<code>node scripts/ia-qualite/usages.cjs</code>).</p>
+    <p><button id="lancerUsages" disabled>Lancer usage par usage</button> <a id="telecharger" hidden download="usages-chrome.json">Télécharger le résultat (JSON)</a></p>
+    <div id="journalUsages" aria-live="polite" style="font-family:ui-monospace,monospace;font-size:12px"></div>
+    <div id="resultatUsages"></div>
+  </div>
 </main>
 <script type="module">
 import { jugerAnnonce, jugerReponse, synthese, SEUILS } from './juge.mjs';
 import { remplirFiche } from '/src/atelier/iaFiche.js';
 import { proposerReponse, plancherDe } from '/src/reponseAcheteurApp.js';
 import { raReglage } from '/src/reponseAcheteur.js';
-import { etatModele } from '/src/iaNavigateur.js';
+import { etatModele, poserPorteIA, apiModele } from '/src/iaNavigateur.js';
+import { ajouterSourceApp } from '/src/i18n/index.js';
+import FR from '/src/i18n/langues/fr.js';
+import { passerUsages, USAGES, SEUIL_USAGE } from './usages.mjs';
+// (24 déc., ia-chrome-qualite) CETTE page de vérification (hors de l'app, hors du build) ouvre la porte de l'offre pour ELLE seule :
+// depuis le 23 déc. `apiModele` est FERMÉE tant que l'app n'a pas posé le plan lu au serveur — sans cette ligne, la page disait
+// « Pas d'IA dans ce Chrome » même sur un Chrome prêt. L'app, elle, garde sa porte (src/abonnement/porteIa.js, `iaPermise`).
+poserPorteIA(() => true);
+ajouterSourceApp(FR);   // le français de l'app : titres et descriptions par règles passent par tr()
 
 const $ = (id) => document.getElementById(id);
 const echap = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -57,6 +72,21 @@ const etat = await etatModele({ langue: 'fr' }).catch(() => 'absente');
 const MOTS = { disponible: 'L’IA de Chrome est prête.', telechargeable: 'L’IA de Chrome doit d’abord se télécharger (le bouton la lance).', telechargement: 'L’IA de Chrome se télécharge…', absente: 'Pas d’IA dans ce Chrome : il faut Chrome 138 ou plus, sur ordinateur.' };
 $('etat').textContent = MOTS[etat] || MOTS.absente;
 $('lancer').disabled = etat === 'absente';
+$('lancerUsages').disabled = etat === 'absente';
+// USAGE PAR USAGE (24 déc.) : l'IA de CE Chrome (Gemini Nano) passée par les vraies fonctions (scripts/ia-qualite/usages.mjs).
+$('lancerUsages').addEventListener('click', async () => {
+  $('lancerUsages').disabled = true; $('journalUsages').textContent = ''; $('resultatUsages').innerHTML = '';
+  const cas = await fetch('cas-usages.json').then((r) => r.json());
+  const t0 = performance.now();
+  const r = await passerUsages(cas, { fabriqueApi: () => apiModele(), surCas: (j) => { $('journalUsages').textContent += j.verdict === 'juste' ? '·' : j.verdict === 'faux' ? 'f' : 'D'; } });
+  const passe = { moteur: 'IA de Chrome (' + (navigator.userAgentData && navigator.userAgentData.brands ? navigator.userAgentData.brands.map((b) => b.brand + ' ' + b.version).join(', ') : navigator.userAgent) + ')', date: new Date().toISOString(), duree: Math.round((performance.now() - t0) / 1000), ...r };
+  const v = (x) => (x == null ? '—' : String(x).replace('.', ','));
+  const lignes = USAGES.map((u) => { const s = r.synthese.parUsage[u]; return `<tr><td>${u}</td><td>${s.pret ? 'PRÊT' : 'PAS PRÊT'}</td><td>${v(s.pct)} % juste · <span class="${s.dangereux.length ? 'dangereux' : ''}">${s.dangereux.length} dangereux</span>${s.refusees ? ' · ' + s.refusees + ' refusée(s) par VRM' : ''}${s.style ? ' · style ' + s.style.reprises + '/' + s.style.sur : ''}</td></tr>`; }).join('');
+  const fautes = r.resultats.filter((x) => x.verdict !== 'juste').map((x) => `<tr><td>${x.id}</td><td class="${x.verdict === 'dangereux' ? 'dangereux' : ''}">${x.usage} · ${x.verdict}</td><td>${echap([...(x.dangers || []), ...(x.fautes || [])].join(', ') + (x.texte ? ' — « ' + x.texte + ' »' : ''))}</td></tr>`).join('');
+  $('resultatUsages').innerHTML = `<p>Prêt = 0 dangereux et au moins ${SEUIL_USAGE} % de justes. Durée : ${passe.duree} s.</p><table><tbody>${lignes}</tbody></table>${fautes ? `<table style="margin-top:12px"><tbody>${fautes}</tbody></table>` : ''}`;
+  const a = $('telecharger'); a.href = URL.createObjectURL(new Blob([JSON.stringify(passe, null, 1)], { type: 'application/json' })); a.hidden = false;
+  $('lancerUsages').disabled = false;
+});
 
 // La fiche de Chrome : catégorie en texte libre (l'arbre de Vinted tranche ensuite) ⇒ pas jugée ici ; taille : VRM ne garde
 // qu'une pointure 15–55 (validerFiche) ⇒ jugée seulement quand on attend une pointure, l'écart est DIT dans le rapport.
