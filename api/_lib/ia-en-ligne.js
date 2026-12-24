@@ -214,6 +214,82 @@ export function lireDemande(corps) {
   return { sorte: compte, consigne: sorte, article, generation, systeme, texte, schema, images, caracteres, sortieMax };
 }
 
+// ═══════════════════════════════════════════════════════════════════════════
+// (24 déc. 2026, lot ia-jetons) MOINS CHER PAR APPEL, LE MÊME RÉSULTAT — Julien (23 déc., 21 h 03) : « VRM va bien écouter
+// l'IA… pas trop coûteux ». Mesure avant/après : scripts/mesure-ia-jetons.cjs. Récit : docs/passation/2026-12-24-ia-jetons.md.
+// Aucune règle métier, aucun plafond, aucun crédit ne change : chaque demande passe TOUTES les gardes et use SON crédit comme
+// avant ; seul le coût chez le fournisseur baisse. Les CONSIGNES ne changent pas (leur empreinte ouvre l'IA aux clients :
+// une consigne changée la refermerait jusqu'au prochain banc, pour quelques jetons).
+//   1. LE PLUS PETIT MODÈLE SUFFISANT pour une QUESTION À CHOIX (catégorie cran par cran, marque, taille, état : le schéma
+//      n'a qu'une propriété `choix`, une valeur d'une liste fermée) : `MODELE_SIMPLE`, et SEULEMENT si le banc l'a dit PRÊT
+//      (réel, complet, consignes du jour : `iaOuverteDe`) — le banc mesure ces mêmes choix dans ses fiches. Pas su, pas prêt,
+//      ou le modèle en service est déjà le plus petit ⇒ le modèle en service, comme avant.
+//   2. LA SORTIE PLAFONNÉE AU BESOIN RÉEL (`maxOutputTokens`) : la borne haute de ce que le SCHÉMA permet (longueurs, listes,
+//      énumérations ; 2 caractères par jeton, large), plus une marge (réflexion minimale des Gemini 3), jamais au-dessus de
+//      l'ancien plafond. Un schéma non borné garde l'ancien plafond.
+//   3. LES RÉPONSES IDENTIQUES EN MÉMOIRE : même vendeur (cloisonné : son identifiant est DANS la clé), même article, même
+//      consigne, même modèle, même sortie maximale, mêmes données, mêmes photos ⇒ la réponse déjà rendue, sans rappeler le
+//      fournisseur, pendant 30 min. EN MÉMOIRE de l'instance seulement : rien n'est écrit en base ni dans un journal
+//      (confidentialité inchangée) ; seulement ce que le fournisseur a rendu OK ; `nouvelle: true` ⇒ jamais lue. Le crédit est
+//      pris comme avant (même règle) ; la dépense réservée est rendue (coût réel 0, `vrm_ia_regler`).
+//   4. LE CACHE DU FOURNISSEUR : Gemini 2.5 met SEUL en cache un début de demande commun (« implicit caching », aucun code, à
+//      partir de 1 024 jetons) ; le cache explicite (CachedContent) exige 1 024 jetons STABLES et se paie à l'heure : nos
+//      consignes (≈ 100 à 250 jetons) n'y arrivent pas — aucun gain, rien de branché.
+// ═══════════════════════════════════════════════════════════════════════════
+export const MODELE_SIMPLE = 'gemini-2.5-flash-lite';
+export function questionSimple(schema) {
+  const p = schema && typeof schema === 'object' ? schema.properties : null;
+  if (!p || typeof p !== 'object' || Object.keys(p).length !== 1 || !p.choix) return false;
+  const e = p.choix.type === 'array' ? p.choix.items : p.choix;
+  return !!(e && e.type === 'string' && Array.isArray(e.enum) && e.enum.length > 0);
+}
+// La borne haute, en jetons, de ce qu'un schéma permet d'écrire (null = non borné). 2 caractères par jeton : large (le
+// français fait ≈ 4 caractères par jeton chez Gemini).
+const JETONS_CLE = (k) => Math.ceil((String(k).length + 4) / 2);
+export function sortieBornee(s, prof = 0) {
+  if (!s || typeof s !== 'object' || prof > 6) return null;
+  if (Array.isArray(s.enum) && s.enum.length) return Math.ceil(Math.max(...s.enum.map((x) => String(x).length)) / 2) + 2;
+  if (s.type === 'string') return Number.isFinite(s.maxLength) ? Math.ceil(s.maxLength / 2) + 2 : null;
+  if (s.type === 'number' || s.type === 'integer') return 8;
+  if (s.type === 'boolean') return 2;
+  if (s.type === 'array') { const u = sortieBornee(s.items, prof + 1); return Number.isFinite(s.maxItems) && u != null ? s.maxItems * (u + 1) + 2 : null; }
+  if (s.type === 'object') {
+    let n = 2;
+    for (const [k, v] of Object.entries(s.properties || {})) { const u = sortieBornee(v, prof + 1); if (u == null) return null; n += JETONS_CLE(k) + u + 1; }
+    return n;
+  }
+  return null;
+}
+export function sortieAuBesoin(schema, plafond, modele) {
+  const b = schema ? sortieBornee(schema) : null;
+  if (b == null) return plafond;
+  const marge = versionGemini(modele) >= 3 ? 1024 : 256;   // espaces du JSON ; réflexion minimale des Gemini 3
+  return Math.max(64, Math.min(plafond, b + marge));
+}
+export function creerCacheIa({ max = 300, ttlMs = 30 * 60000 } = {}) {
+  const m = new Map();
+  return {
+    lire(k, maintenant = Date.now()) {
+      const e = m.get(k);
+      if (!e) return null;
+      if (maintenant - e.t > ttlMs || maintenant < e.t) { m.delete(k); return null; }
+      return e.texte;
+    },
+    ecrire(k, texte, maintenant = Date.now()) {
+      if (typeof texte !== 'string' || !texte || texte.length > 20000) return;
+      m.delete(k); m.set(k, { t: maintenant, texte });
+      while (m.size > max) m.delete(m.keys().next().value);
+    },
+    get taille() { return m.size; },
+  };
+}
+export const CACHE_IA = creerCacheIa();
+const empreinte = (x) => createHash('sha256').update(x).digest('hex');
+export function cleCacheIa({ owner, modele, d }) {
+  return empreinte(JSON.stringify([String(owner), d.consigne, d.article, modele, EMPREINTE_CONSIGNES, d.sortieMax, d.texte, d.schema || null,
+    d.images.map((i) => i.mime + ':' + empreinte(i.data))]));
+}
+
 // L'état du mois tel que l'app l'affiche. Illimité : AUCUN nombre (ni compteur, ni plafond caché).
 function etatPublic(droits, compteurs, branche) {
   const base = { ok: true, branche, plan: droits.plan, actif: droits.annonces > 0, generationsParCredit: droits.generationsParCredit || IA_GENERATIONS_PAR_CREDIT, offertes: droits.offertes === true };
@@ -271,6 +347,7 @@ export async function routeIaEnLigne(req, res, corps, deps) {
 
   if (!branche) return repondre(res, 503, { ok: false, raison: 'pas-branche', message: 'L’IA en ligne n’est pas encore branchée.' });
   // (22 déc., lot ia-banc-prod) LA PORTE DU BANC, avant tout le reste : un client n'a l'IA en ligne qu'après un « PRÊT ».
+  let verdicts;   // (24 déc., ia-jetons) gardés pour le choix du plus petit modèle suffisant
   {
     const proprio = deps.proprietaire ? await deps.proprietaire() : null;
     if (!(proprio && proprio === u.id)) {
@@ -278,10 +355,19 @@ export async function routeIaEnLigne(req, res, corps, deps) {
       const v = typeof deps.verdictsBanc === 'function' ? await deps.verdictsBanc() : null;
       if (v === undefined) return repondre(res, 503, PAS_SU);
       if (!iaOuverteDe(v, deps.modele || MODELE_DEFAUT)) return repondre(res, 503, PAS_PRETE);
+      verdicts = v;
     }
   }
   const d = lireDemande(corps);
   if (d.erreur) return repondre(res, 400, { ok: false, raison: 'demande', detail: d.erreur });
+  // (24 déc., ia-jetons) Le modèle de CET appel et sa sortie au besoin réel (voir plus haut, 1 et 2).
+  const modeleService = deps.modele || MODELE_DEFAUT;
+  let modele = modeleService;
+  if (questionSimple(d.schema) && modeleService !== MODELE_SIMPLE) {
+    if (verdicts === undefined && typeof deps.verdictsBanc === 'function') { try { verdicts = await deps.verdictsBanc(); } catch (_) { verdicts = undefined; } }
+    if (verdicts && iaOuverteDe(verdicts, MODELE_SIMPLE)) modele = MODELE_SIMPLE;
+  }
+  d.sortieMax = sortieAuBesoin(d.schema, d.sortieMax, modele);
   { const f = prendreDebit('ia-en-ligne', u.id); if (!f.ok) return repondre(res, 429, { ok: false, raison: 'trop-vite', reessayerS: f.reessayerS }); }
   const ab = await deps.lireAbonnement(u.id);
   if (ab === undefined) return repondre(res, 503, PAS_SU);
@@ -319,17 +405,26 @@ export async function routeIaEnLigne(req, res, corps, deps) {
     if (r === 'budget' || (r === 'quota' && droits.illimiteAffiche)) { console.warn('[ia-en-ligne] usage inhabituel (plafond de sécurité)'); return repondre(res, 403, { ok: false, raison: 'usage-inhabituel', message: INHABITUEL }); }
     return repondre(res, 403, { ok: false, raison: r, utilise: pris.data.utilise ?? null, total });
   }
-  const ctl = new AbortController();
-  const minuteur = setTimeout(() => { try { ctl.abort(); } catch (_) {} }, IA_BORNES.delaiMs);
-  let sortie = null;
-  try {
-    sortie = await deps.fournisseur({ cle: deps.cle, modele: deps.modele || MODELE_DEFAUT, systeme: d.systeme, texte: d.texte, images: d.images, schema: d.schema, sortieMax: d.sortieMax, signal: ctl.signal });
-  } catch (_) { sortie = null; } finally { clearTimeout(minuteur); }
-  if (!sortie || sortie.ok !== true || typeof sortie.texte !== 'string') {
-    if (pris.data.credit === true) await Promise.resolve(deps.rpc('vrm_ia_rendre', { p_owner: u.id, p_periode: periode, p_generation: generation })).catch(() => null);
-    return repondre(res, 502, { ok: false, raison: 'fournisseur', message: 'L’IA n’a pas répondu. Ton crédit n’est pas perdu : réessaie.' });
+  // (24 déc., ia-jetons) LA MÊME DEMANDE DÉJÀ RENDUE (même vendeur, même article, mêmes données) : pas de nouvel appel ; la
+  // dépense réservée est rendue (coût réel 0). Le crédit, lui, a été pris comme avant.
+  const cache = deps.cache && typeof deps.cache.lire === 'function' && !(corps && corps.nouvelle === true) ? deps.cache : null;
+  const cleC = cache ? cleCacheIa({ owner: u.id, modele, d }) : '';
+  let sortie = null, reel = null;
+  const deja = cache ? cache.lire(cleC, maintenant) : null;
+  if (deja) { sortie = { ok: true, texte: deja, usage: null }; reel = 0; }
+  else {
+    const ctl = new AbortController();
+    const minuteur = setTimeout(() => { try { ctl.abort(); } catch (_) {} }, IA_BORNES.delaiMs);
+    try {
+      sortie = await deps.fournisseur({ cle: deps.cle, modele, systeme: d.systeme, texte: d.texte, images: d.images, schema: d.schema, sortieMax: d.sortieMax, signal: ctl.signal });
+    } catch (_) { sortie = null; } finally { clearTimeout(minuteur); }
+    if (!sortie || sortie.ok !== true || typeof sortie.texte !== 'string') {
+      if (pris.data.credit === true) await Promise.resolve(deps.rpc('vrm_ia_rendre', { p_owner: u.id, p_periode: periode, p_generation: generation })).catch(() => null);
+      return repondre(res, 502, { ok: false, raison: 'fournisseur', message: 'L’IA n’a pas répondu. Ton crédit n’est pas perdu : réessaie.' });
+    }
+    if (cache) cache.ecrire(cleC, sortie.texte.slice(0, 20000), maintenant);
+    reel = coutReelMicro(sortie.usage);
   }
-  const reel = coutReelMicro(sortie.usage);
   if (reel != null && reel < reserve) await Promise.resolve(deps.rpc('vrm_ia_regler', { p_owner: u.id, p_periode: periode, p_reserve: reserve, p_reel: reel })).catch(() => null);
   const r = { ok: true, texte: sortie.texte.slice(0, 20000), credit: pris.data.credit === true };
   if (!droits.illimiteAffiche) { r.utilise = pris.data.utilise ?? null; r.total = total; }
