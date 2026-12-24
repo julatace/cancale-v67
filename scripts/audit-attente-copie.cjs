@@ -52,12 +52,14 @@ async function executer(attenteSrc) {
     .replace(/from '\.\/Squelette\.jsx'/, "from './stub-squelette.jsx'")
     .replace(/from '\.\/drapeauxRacine\.js'/, "from './stub-drapeaux.js'")
     .replace(/from '\.\/copieEcran\.js'/, "from './stub-copie.js'")
-    .replace(/from '\.\/lecturesEcran\.js'/, "from './stub-lectures-ecran.js'");   // (10 déc., chargement-rapide)
+    .replace(/from '\.\/lecturesEcran\.js'/, "from './stub-lectures-ecran.js'")   // (10 déc., chargement-rapide)
+    .replace(/from '\.\/baseJoignable\.js'/, "from './stub-base.js'");   // (17 déc., etats-erreur) la base répond, ici
   fs.writeFileSync(path.join(d, 'AttenteEcran.jsx'), src);
   fs.writeFileSync(path.join(d, 'stub-squelette.jsx'), "import React from 'react'; export function Squelette(p) { return <div className=\"squelette-banc\" data-demarrage-attente=\"\"><span className=\"vrm-sq-barre\" style={{display:'block',height:10,width:100}}/></div>; }");
   fs.writeFileSync(path.join(d, 'stub-drapeaux.js'), 'export function rafraichirDrapeaux() {}');
   fs.writeFileSync(path.join(d, 'stub-copie.js'), "export const MUTATION_COPIE = '';");
   fs.writeFileSync(path.join(d, 'stub-lectures-ecran.js'), 'export function noterEcranPret() {}');
+  fs.writeFileSync(path.join(d, 'stub-base.js'), 'export const useBaseKO = () => false;');
   fs.writeFileSync(path.join(d, 'entree.jsx'), `
 import React from 'react'; import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom';
 import * as A from './AttenteEcran.jsx';

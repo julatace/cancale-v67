@@ -67,7 +67,9 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   }
   dit(cs.messageMaj('meme', false).texte === 'maj.ecran.texteMeme', 'messageMaj(meme) dit que VRM est à jour');
   dit(cs.messageMaj('nouvelle', false).texte === 'maj.texte', 'messageMaj(nouvelle) garde « une nouvelle version est en ligne »');
-  dit(cs.messageMaj('nouvelle', true).texte === 'maj.texteHorsLigne' && cs.messageMaj('horsligne', false).texte === 'maj.texteHorsLigne', 'hors ligne ⇒ la phrase du hors-ligne');
+  // (17 déc., etats-erreur) Hors ligne : une phrase courte visible, la phrase longue sous « Pourquoi ? » (§7), jamais « Mettre à jour VRM ».
+  { const h1 = cs.messageMaj('nouvelle', true), h2 = cs.messageMaj('horsligne', false);
+    dit([h1, h2].every((h) => h.texte === 'maj.horsLigne.court' && h.pourquoi === 'maj.texteHorsLigne' && h.titre !== 'maj.titre'), 'hors ligne ⇒ « Pas de connexion », une phrase, le détail sous « Pourquoi ? »', JSON.stringify([h1, h2])); }
   { const maj = sansCommentaires(fs.readFileSync(path.join(R, 'src', 'composants', 'MettreAJourVRM.jsx'), 'utf8'));
     dit(/messageMaj\(/.test(maj) && !/tr\('maj\.texte'\)/.test(maj) && /err\.vrmVersion/.test(maj), 'MettreAJourVRM prend son texte de messageMaj et de l’erreur (aucun « maj.texte » écrit en dur)'); }
   { let fini = false; cs.chargerSur(rate, { relance: 1, verifier: toujoursVrai }).then(() => { fini = true; }, () => { fini = true; }); await new Promise((r) => setTimeout(r, 60)); dit(!fini, 'raté deux fois, nouvelle version en ligne : la promesse RESTE en attente (l\'écran garde son attente, la page se recharge)'); }

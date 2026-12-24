@@ -109,7 +109,7 @@ async function scenario(b, scen, largeur, sombre) {
     return { n: L.length, etat: e ? e.getAttribute('data-fraicheur-unique') : null, source: e ? e.getAttribute('data-fraicheur-source') : null, nRet: e ? Number(e.getAttribute('data-fraicheur-n')) : null,
       passu: e ? e.getAttribute('data-fraicheur-passu') : null, texte: e ? e.innerText.replace(/\s+/g, ' ').trim() : '', h: e ? Math.round(e.getBoundingClientRect().height) : 0,
       ton: e ? getComputedStyle(e.querySelector('.vrm-fraicheur-point')).backgroundColor : '',
-      toutAJour: /Tout est à jour/.test(document.body.innerText), panne: !!document.querySelector('[data-panne-vendeur]') || /Je n'arrive pas à joindre tes données/.test(document.body.innerText),
+      toutAJour: /Tout est à jour/.test(document.body.innerText), panne: !!document.querySelector('[data-panne-vendeur], [data-base-injoignable]') || /Je n'arrive pas à joindre tes données/.test(document.body.innerText),
       horsLigne: !!document.querySelector('[data-hors-ligne], [data-hors-ligne-ligne], [data-hors-ligne-froid]'),
       puce: document.querySelectorAll('[data-comptes-a-relire]').length, ventesAJour: document.querySelectorAll('[data-fraicheur-ventes]').length, achats: document.querySelectorAll('[data-fraicheur-achats]').length };
   });

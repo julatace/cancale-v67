@@ -16,6 +16,7 @@ import ArriveeBordereau from '../../colis/ArriveeBordereau.jsx';   // (21 déc.,
 import { AnneauDelai } from '../AnneauDelai.jsx';   // (17 déc.) le délai d'envoi en anneau
 import { DELAI_EXPEDITION_J } from '../../../api/_lib/limite-envoi.js';
 import { montant } from '../../format.js';
+import { useBaseKO } from '../../baseJoignable.js';   // (17 déc., etats-erreur) base injoignable ⇒ « — », jamais un squelette sans fin
 import { tr, localeCourante, date as dateLangue } from '../../i18n/index.js';
 import { allerOnglet } from '../../guides/premiereFois.js';   // (22 déc.) un écran vide mène au geste
 import { nomFormatImpression } from '../../impression/nomFormat.js';   // (9 déc., lot thermique-imprimante) le VRAI papier
@@ -726,6 +727,11 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const nvBords = useNouveautes('expedier', React.useMemo(() => bordsE.map((r) => ({ id: r.cle, t: r.bordLe })), [bordsE]));
   const arrivees = m.onglet === 'envoyer' ? bordsE.filter((r) => nvBords.estNouveau(r.cle)).map((r) => ({ id: r.cle, t: r.bordLe, titre: r.titre, num: r.num, transporteur: r.transporteur,
     photo: r.photo, suivi: r.bordSuivi, limite: r.echeance && r.echeance.code === 'date' ? echeanceCourte(r.echeance) : '' })) : [];
+  // (17 déc., etats-erreur — audit F2) Base injoignable : rien n'arrivera. Plus aucun squelette (« ça arrive ») : « — » et la
+  // raison, sans redire la panne (le bloc de la coque la dit UNE fois, §5). Une lecture RATÉE (base joignable) passe AVANT
+  // l'attente : la branche « Réessayer » était inatteignable (`!E.lu` testé d'abord, une lecture ratée laisse `lu` faux).
+  const baseKO = useBaseKO();
+  const pasLuBase = <p className="n-vt-pas-su" data-vn-pas-su="base"><b aria-hidden="true">—</b>{' '}{tr('ee.ventes.pasLu')}</p>;
   const fg = (f) => () => { setFeuilleGestes(false); if (f) f(); };
   const surEnvoyer = m.onglet === 'envoyer', surRoute = m.onglet === 'envoyes';
   // (22 déc., saisie-serie-prix — CLAUDE.md §5 « le chiffre faux est la porte pour le corriger ») « Coût d'achat · N/M renseignés »
@@ -988,7 +994,11 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
       {/* (8 déc.) Tant que les nombres ne sont pas tous sus, la forme d'attente : l'entrée « Commandes annulées » et les nombres du
           segmenté arrivaient APRÈS le tableau et le poussaient de 76 px. */}
       {/* (10 déc.) Le tableau arrive avec son morceau (./VentesBureau.jsx) : la même forme d'attente pendant ce temps (rien ne saute). */}
-      {!comptesPrets ? attenteBureau
+      {/* (17 déc., etats-erreur — audit F2) Base injoignable ou lecture ratée : « — » et la raison, jamais l'attente sans fin. */}
+      {!comptesPrets && !E.rangs.length && baseKO ? <>{segment ? <div className="n-vt-segment">{segment}</div> : null}{pasLuBase}</>
+      : !comptesPrets && !E.rangs.length && E.erreur ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}
+          action={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}/>
+      : !comptesPrets ? attenteBureau
       : <React.Suspense fallback={attenteBureau}><VentesBureau m={m} g={g} Icon={Icon} Logo={Logo} Photo={Photo} Generer={Generer} segment={<div className="n-vt-segment">{segment}</div>} avant={notePrixAchat || blocQr || avantA ? <>{notePrixAchat}{blocQr}{avantA}</> : null} avantRoute={avantRoute} apresListe={apresListe} emailSites={emailSites}
         filtre={filtre} onOutils={() => setFeuilleGestes(true)} fp={fp}/>
         {/* (11 déc.) « Autres en cours » DANS le même chargement que le tableau : posé avant lui (forme d'attente plus courte), le groupe
@@ -1075,7 +1085,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
               et à l'ordinateur (elle n'était que dans « ⋯ ») : elle filtre la liste, les nombres et le plein. */}
           {barre && !fusionSites ? <div className="n-fsc-colle" style={{ paddingLeft: 6, paddingRight: 6 }} data-fsc-haut="" data-vn-v3-barre="">{barre}</div> : null}
           {momentVente}
-          <div className="vq-cases-tel" data-vn-colle="" aria-busy={comptesPrets ? undefined : 'true'}>{segTel}</div>
+          <div className="vq-cases-tel" data-vn-colle="" aria-busy={comptesPrets || baseKO ? undefined : 'true'}>{segTel}</div>
           {/* (24 déc., onglets-v3 V1) « Coût d'achat · N/M renseignés » arrive APRÈS le bouton (il attend les prix) : posé au-dessus, il
               poussait « Imprimer N bordereaux » de 86 px sous le doigt. Il vient SOUS le geste du jour (rien de ce qui est déjà là ne bouge). */}
           <NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/><NoteAnnuleesParToi lieu="ventes"/>{surEnvoyer && boutonImprimerVu ? null : notePrixAchat}
@@ -1098,9 +1108,10 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
           {surEnvoyer && nEmailSites ? emailSites.noeud : null}
           {surEnvoyer && E.rangs.length ? <div className="n-v4-col scc-lab-scan" data-vn-v4-section="envoyer" data-vq-envoyer-n={nEnvP != null ? String(nEnvP) : ''}><Lab>{tr('vq.aEnvoyer', { n: nEnvP != null ? nEnvP.toLocaleString(localeCourante()) : '—' })}{aVerifierEnTete ? <><span className="n-lu-seul">{' · '}</span><span className="n-vn-a-verifier-n" data-vn-a-verifier-n={String(nAVerifierTel)}>{tr('vt.limitesAVerifier', { n: nAVerifierTel })}</span></> : null}</Lab><BoutonScannerColis depuis="envoyer"/></div> : null}
           {surEnvoyer ? <>
-            {!E.lu && !E.rangs.length ? <Attente forme="rangees" n={5} vignette={50} titre/>
+            {baseKO && !E.rangs.length ? pasLuBase
               : E.erreur && !E.rangs.length ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}
                   action={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}/>
+              : !E.lu && !E.rangs.length ? <Attente forme="rangees" n={5} vignette={50} titre/>
               : !E.rangs.length ? (nEmailSites ? null : <Vide icone={<Icon name="box" size={40}/>} phrase={tr('v2v.vide.envoyer')} action={<Bouton variante="teinte" onClick={() => allerOnglet('annonces')} attrs={{ 'data-vide-geste': 'annonces' }}>{tr('gpf.vide.annonces')}</Bouton>}/>)
               : <>
                 {/* (9 déc., envois sans impression) « À présenter au dépôt · QR » : arrive AVEC la liste (même lecture), au-dessus d'elle ;
@@ -1140,7 +1151,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
           </> : null}
           {surRoute ? <>
             {avantRoute}
-            {!R || !R.lu ? (R && R.erreur ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}/> : <Attente forme="rangees" n={5} vignette={50} titre/>)
+            {!R || !R.lu ? (baseKO ? pasLuBase : R && R.erreur ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}/> : <Attente forme="rangees" n={5} vignette={50} titre/>)
               : !R.rangs.length ? <Vide icone={<Icon name="truck" size={40}/>} phrase={tr('v2v.vide.route')} action={<Bouton variante="teinte" onClick={() => allerOnglet('annonces')} attrs={{ 'data-vide-geste': 'annonces' }}>{tr('gpf.vide.annonces')}</Bouton>}/>
               : <ListeGroupee attrs={{ 'data-vn-liste': 'route', 'data-vn-n': String(rRangsP ? rRangsP.length : R.rangs.length), 'data-fp-filtre': filtreP ? effP : undefined }}>
                   <ParPaquets items={rangs} rendre={(r) => <RangeeV3Vente key={r.cle} r={r} Photo={Photo} onOuvrir={setChoisie} route plusieursComptes={plusieursComptes}/>}/>
@@ -1228,9 +1239,10 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
             <div className="n-vn-acces-corps" data-vn-acces-corps="">{avantA}</div>
           </Feuille> : null}
         {surEnvoyer ? <>
-          {!E.lu && !E.rangs.length ? <Attente forme="rangees" n={5} vignette={56} titre/>
+          {baseKO && !E.rangs.length ? pasLuBase
             : E.erreur && !E.rangs.length ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}
                 action={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}/>
+            : !E.lu && !E.rangs.length ? <Attente forme="rangees" n={5} vignette={56} titre/>
             : !E.rangs.length ? <Vide icone={<Icon name="box" size={40}/>} phrase={tr('v2v.vide.envoyer')} action={<Bouton variante="teinte" onClick={() => allerOnglet('annonces')} attrs={{ 'data-vide-geste': 'annonces' }}>{tr('gpf.vide.annonces')}</Bouton>}/>
             : <>
               {blocQr}
@@ -1248,7 +1260,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
         </> : null}
         {surRoute ? <>
           {avantRoute}
-          {!R || !R.lu ? (R && R.erreur ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}/> : <Attente forme="rangees" n={5} vignette={56} titre/>)
+          {!R || !R.lu ? (baseKO ? pasLuBase : R && R.erreur ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}/> : <Attente forme="rangees" n={5} vignette={56} titre/>)
             : !R.rangs.length ? <Vide icone={<Icon name="truck" size={40}/>} phrase={tr('v2v.vide.route')} action={<Bouton variante="teinte" onClick={() => allerOnglet('annonces')} attrs={{ 'data-vide-geste': 'annonces' }}>{tr('gpf.vide.annonces')}</Bouton>}/>
             : <Groupe titre={joint(tr('vv.seg.route'), phraseP)} action={actionPlateforme} attrs={{ 'data-vn-liste': 'route', 'data-vn-n': String(rRangsP ? rRangsP.length : R.rangs.length), 'data-fp-filtre': filtreP ? effP : undefined }}>
                 <ParPaquets items={rangs} rendre={(r) => <RangeeRoute key={r.cle} r={r} Icon={Icon} Photo={Photo} choisie={!!ouverte && ouverte.cle === r.cle} onOuvrir={setChoisie}/>}/>

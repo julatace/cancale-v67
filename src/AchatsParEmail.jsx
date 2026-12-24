@@ -10,6 +10,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useEffect, useState } from 'react';
 import { tr, monnaie } from './i18n/index.js';
+import { useBaseKO } from './baseJoignable.js';   // (17 déc., etats-erreur) base injoignable : la coque le dit, une fois
 import { LogoSite } from './SelecteurSites.jsx';
 import { lignesAchatsEmail, fusionAchatsAuto, entreeDepuisEmail, nomSiteAchat, SELECT_ACHATS_EMAIL } from './achatsAuto.js';
 
@@ -25,7 +26,10 @@ export default function AchatsParEmail({ lireTout, offBuys = [], onAjouter, onMo
     })();
     return () => { vivant = false; };
   }, [lireTout]);
+  const baseKO = useBaseKO();
   if (lu === undefined) return null;
+  // (17 déc., etats-erreur — audit F4) Base injoignable : le bloc de la coque dit la panne UNE fois ; cette carte se tait.
+  if (lu === null && baseKO) return null;
   const carte = { marginBottom: 14, border: `1px solid ${C.border}`, borderRadius: 12, background: C.card, padding: '12px 14px' };
   if (lu === null) return <div data-achats-email="pas-su" style={{ ...carte, fontSize: 13, color: C.muted }}>{tr('achatsEmail.titre')} · — {tr('achatsEmail.pasSu')}</div>;
   if (!lu.achats.length && !lu.aVerifier.length) return null;      // rien reçu : rien à dire (aucun e-mail d'achat encore)

@@ -19,6 +19,7 @@
 import { AnneauDelai } from '../AnneauDelai.jsx';   // (21 déc.) le délai d'envoi : l'anneau qui se remplit, comme Ventes
 import { DELAI_EXPEDITION_J } from '../../../api/_lib/limite-envoi.js';
 import React from 'react';
+import { useBaseKO } from '../../baseJoignable.js';
 import { PlaceRobot } from '../../robot/ici.jsx';   // (11 déc., robot-conseiller) la ligne du robot sous le titre
 import { Anneau, TuilePaire, CaseInventaire, useArrive } from '../Jeu.jsx';   // (24 nov., visuel-jeu) l'anneau des colis prêts, les ventes en tuiles
 import { LogoSite } from '../LogoSite.jsx';   // (20 nov. soir) le logo du site de chaque colis
@@ -104,6 +105,8 @@ export function nomsManque(m) {
 }
 export const auMoinsCourt = (texte) => <><span aria-hidden="true">{'≥ '}</span><span className="n-lu-seul">{tr('journee.moins') + ' '}</span>{texte}</>;
 // « il y a 3 h » dans la langue (Intl) ; pas de date ⇒ rien.
+
+
 export function ilYaCourt(ts, maintenant = Date.now()) {
   if (!Number.isFinite(Number(ts))) return '';
   const min = Math.max(0, Math.round((maintenant - Number(ts)) / 60000));
@@ -466,6 +469,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
   const [defait, setDefait] = React.useState(null);   // le choix d'avant « Remettre par défaut » (annulable 10 s)
   const [pChoisi, setP] = React.useState(null);
   const [fen, setFen] = React.useState(7);   // (22 nov., style-clarte) la fenêtre du graphique : 7 ou 30 jours
+  const baseKOJ = useBaseKO();   // (17 déc., etats-erreur) base injoignable : « Vendu cette semaine » dit « — », jamais un squelette sans fin
   const [jourPil, setJourPil] = React.useState(null);
   const aPilotage = !!(courbe && Array.isArray(courbe.jours));
   const [jour, setJour] = React.useState(null);
@@ -523,7 +527,8 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
   const proprio = (() => { try { return localStorage.getItem('vrm_local_owner') || ''; } catch (_) { return ''; } })();
   if (lignesVLues.length) LIGNES_V_VUES = { proprio, lignes: lignesVLues };
   const lignesV = lignesVLues.length ? lignesVLues : tenirPlace && LIGNES_V_VUES && LIGNES_V_VUES.proprio === proprio ? LIGNES_V_VUES.lignes : [];
-  const ventesAttente = tenirPlace && !lignesV.length && (!ventes || ventes.etat === 'encours' || ventes.etat === undefined);
+  // (17 déc., etats-erreur) Base injoignable : les dernières ventes ne viendront pas — pas de quatre cases d'attente pour toujours.
+  const ventesAttente = !baseKOJ && tenirPlace && !lignesV.length && (!ventes || ventes.etat === 'encours' || ventes.etat === undefined);
   const ventesArrivent = useArrive(lignesV.length > 0, 'journee-ventes');   // (24 nov., « sans latence ») déjà connues au montage ⇒ là d'un coup
   // « Argent à venir » : seulement s'il est lu ET qu'il y en a (« 0 € à venir » n'apprend rien).
   const aVenirLu = !!aVenir && aVenir.valeur != null && aVenir.valeur > 0;
@@ -904,7 +909,6 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
     return (
       <Page titre={titre} attrs={{ 'data-v2-ecran': 'aujourdhui', 'data-espace': 'journee', 'data-v3-journee': '', 'data-v4-journee': '', 'data-v4-sans-compte': '' }}>
         <div className="n-v4-journee">
-          {haut || null}
           {/* (12 déc., premier-contact — revue) Avec « Bien démarrer » au-dessus, le titre et la ligne de l'état vide redisaient
               « Relie ton premier compte » : il ne reste que LE plein. Sans la liste (fermée par sa croix), l'état vide entier.
               (17 déc., banc bugs-iphone-10dec B9) `haut` est un fragment toujours posé (retraits, reprise, Bien démarrer), même
@@ -948,7 +952,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
     const S = lu ? chiffres.stats.semaine : null;
     const V = S ? S.vendu : null;
     const [nV, uV] = V && V.valeur != null ? coupe(montant(V.valeur)) : [null, ''];
-    const valeurV = chiffres && chiffres.etat === 'encours' && !lu ? undefined : nV;
+    const valeurV = baseKOJ && !lu ? null : chiffres && chiffres.etat === 'encours' && !lu ? undefined : nV;
     const nbV = S && S.ventes && S.ventes.valeur != null ? S.ventes.valeur : null;
     // (17 déc., finitions — Julien : « fais pas le inférieur ou égal ») Un vendu partiel : la somme CONNUE en grand, le libellé
     // inchangé, et ce qui manque NOMMÉ dessous (« 3 ventes sans montant », « second_compte pas lu ») — plus « pas tout lu » (§5).
@@ -1008,7 +1012,8 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
           {/* (17 déc., lot-annule) « Peut-être faux » sous le vendu de la semaine : le chiffre ne change pas, la ligne le dit. */}
           <AvertAnnulation debut={debutSemaineLocale()} lieu="journee"/>
           {manqueV && nomsManque(V.manque).length ? <Pourquoi attrs={{ 'data-v4-manque-pourquoi': nomsManque(V.manque).length }}><span className="vrm-sensible">{tr('v4.manque.pourquoi', { noms: nomsManque(V.manque).join(', ') })}</span></Pourquoi> : null}
-          <CourbeSept jours={joursC} libelle={tr('v4.courbe')}/>
+          {/* (17 déc., etats-erreur #2176) Base injoignable et rien de lu : pas de graphique vide (un grand trou noir sous « — »). */}
+          {baseKOJ && !lu ? null : <CourbeSept jours={joursC} libelle={tr('v4.courbe')}/>}
           <div className="n-v4-espace-geste" aria-hidden="true"/>
           {qrSeul ? <BoutonBlanc icone={<Icon name="qr" size={19}/>} onClick={() => setDepotQr({ depart: envoisQr[0].cle })}
             attrs={{ 'data-v2-geste-jour': 'qr', 'data-v2-qr': String(envoisQr.length), 'data-v2-qr-ouvrir': '', 'data-v2-qr-rien': '1', 'aria-label': tr('envoiQr.montrer') + ' · ' + tr('envoiQr.rien', { n: envoisQr.length }) }}>
@@ -1030,14 +1035,14 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
             { cle: 'attente', valeur: valPm(pm ? pm.attente : null), libelle: libPm('pm.attente'), sous: sousPm, onClick: versPorteMonnaie || undefined, attrs: { 'data-pm-case': 'attente', 'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': versPorteMonnaie ? 'compta-porte-monnaie' : undefined } },
             { cle: 'dispo', valeur: valPm(pm ? pm.dispo : null), libelle: libPm('pm.dispo'), sous: sousPm, onClick: versPorteMonnaie || undefined, attrs: { 'data-pm-case': 'dispo', 'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': versPorteMonnaie ? 'compta-porte-monnaie' : undefined } },
           ]}/>}
-          <Lab>{tr('v2.dv.titre')}</Lab>
+          {baseKOJ && !v4.length ? null : <><Lab>{tr('v2.dv.titre')}</Lab>
           <PhotosQuatre attente={ventesAttente} pied={v4.map((l) => l.prix || '')} attrs={{ 'data-v2-bloc': 'ventes', 'data-v2-dernieres': String(v4.length), 'data-v3-photos': '' }}>
             {v4.map((l, k) => (
               <CaseInventaire key={l.cle} i={k} arrive={false} onClick={l.ouvrir || onVentes || undefined} attrs={{ className: 'n-inventaire-case n-v4-ph', 'data-v2-vente': l.cle, 'data-n-vente-tx': l.tx || undefined,
                 'aria-label': [l.titre || tr('v2.dv.vente', { site: l.site }), l.num ? 'N°' + l.num : '', l.prix, ilYaCourt(l.ts)].filter(Boolean).join(' · ') }}>
                 <VignetteVenteV4 l={l} Photo={Photo}/>
               </CaseInventaire>))}
-          </PhotosQuatre>
+          </PhotosQuatre></>}
           </div>
           {ventes && Array.isArray(ventes.pasRelues) && ventes.pasRelues.length ? <React.Suspense fallback={null}><NoteVentesPasRelues liste={ventes.pasRelues} lieu="journee"/></React.Suspense> : null}
           {/* (11 déc., lot ebay-apres-vente) Au téléphone « Ce matin » n'est plus sur Aujourd'hui (maquette v3) : ses deux lignes eBay

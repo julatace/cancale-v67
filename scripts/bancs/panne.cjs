@@ -87,7 +87,7 @@ const MENSONGES=[
   [/clé de service manquante/i,   '« Routes serveur · clé de service manquante » — jamais mesuré'],
   [/Sécurité des données\s+(partagées|cloisonnées)/i, 'le badge du panneau de sécurité tranche sans avoir mesuré'],
 ];
-const AVEU=/Je n'arrive pas à joindre tes données|Je n'ai pas pu lire tes données/i;
+const AVEU=/Je n'arrive pas à joindre tes données|Je n'ai pas pu lire tes données|Données injoignables/i;   // (17 déc.) le titre court du bloc
 
 (async()=>{
   const b=await chromium.launch({executablePath:'/opt/pw-browsers/chromium',args:['--use-angle=swiftshader','--no-sandbox','--no-proxy-server']});
@@ -169,14 +169,14 @@ const AVEU=/Je n'arrive pas à joindre tes données|Je n'ai pas pu lire tes donn
       AVEU.test(txt)?'':'un écran muet est pire : il ressemble à « rien à faire »');
     // ⚠️ Dire la panne ne suffit pas : il faut dire ce que ce n'est PAS et quoi
     //    faire (§2.7 — une alerte sans geste ne sert à rien).
-    if(AVEU.test(txt)) dit(/Rien n'est perdu/i.test(txt) && /Recharger|recharge la page/i.test(txt),
+    if(AVEU.test(txt)) dit(/Rien n['’]est perdu/i.test(txt) && /Recharger|recharge la page/i.test(txt),
       `${t} : elle rassure sur ses données et propose le geste`,
       "« rien n'est perdu » + un bouton");
     // ⚠️ §7 — LA MÊME PHRASE RÉPÉTÉE EST UNE PHRASE. Une fois le bloc posé sur
     //    la coque, Ma journée disait la panne TROIS FOIS : le bloc, la ligne
     //    sous « Bonjour Julien », puis la ligne de la liste vide. Le bloc se
     //    dit UNE fois, et au plus une ligne dit de quoi telle liste est vide.
-    const nBloc=(txt.match(/Je n'arrive pas à joindre tes données/g)||[]).length;
+    const nBloc=(txt.match(/Je n'arrive pas à joindre tes données|Données injoignables/g)||[]).length;
     const nLigne=(txt.match(/Je n'ai pas pu lire/g)||[]).length;
     dit(nBloc===1 && nLigne<=1, `${t} : elle le dit une fois, pas trois`,
       `bloc ×${nBloc}, ligne ×${nLigne}`);
