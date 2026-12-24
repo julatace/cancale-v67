@@ -587,7 +587,7 @@ export default {
   "na.cp.changer": "Preis ändern",
   "na.cp.fourchette": "Spanne: {min}–{max} €",
   "na.cp.faible": "Geringe Sicherheit: Preis prüfen.",
-  "na.cp.ventes": {"one": "Nach deinem ähnlichen Verkauf ({min}–{max} €)", "other": "Nach deinen {n} ähnlichen Verkäufen ({min}–{max} €)"},
+  "na.cp.ventes": {"one": "Nach {n} ähnlichen Verkauf ({min}–{max} €)", "other": "Nach deinen {n} ähnlichen Verkäufen ({min}–{max} €)"},
   "na.cp.jours": "im Schnitt in {j} Tagen verkauft",
   "na.cp.sansComparable": "Nicht genug vergleichbare Verkäufe.",
   "na.cp.pourquoi": "VRM schlägt diesen Preis nach dem Artikel, deinen ähnlichen Verkäufen und dem Gebrauchtmarkt vor. Nichts geht ohne dein OK raus.",

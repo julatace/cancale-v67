@@ -587,7 +587,7 @@ export default {
   "na.cp.changer": "Change the price",
   "na.cp.fourchette": "Range: €{min}–{max}",
   "na.cp.faible": "Low confidence: check this price.",
-  "na.cp.ventes": {"one": "Based on your similar sale (€{min}–{max})", "other": "Based on your {n} similar sales (€{min}–{max})"},
+  "na.cp.ventes": {"one": "Based on {n} similar sale (€{min}–{max})", "other": "Based on your {n} similar sales (€{min}–{max})"},
   "na.cp.jours": "sold in {j} days on average",
   "na.cp.sansComparable": "Not enough comparable sales.",
   "na.cp.pourquoi": "VRM suggests this price from the listing, your similar sales and the second-hand market. Nothing goes out without your OK.",

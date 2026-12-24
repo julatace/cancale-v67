@@ -587,7 +587,7 @@ export default {
   "na.cp.changer": "Cambia il prezzo",
   "na.cp.fourchette": "Forbice: {min}–{max} €",
   "na.cp.faible": "Fiducia bassa: controlla questo prezzo.",
-  "na.cp.ventes": {"one": "In base alla tua vendita simile ({min}–{max} €)", "other": "In base alle tue {n} vendite simili ({min}–{max} €)"},
+  "na.cp.ventes": {"one": "In base a {n} vendita simile ({min}–{max} €)", "other": "In base alle tue {n} vendite simili ({min}–{max} €)"},
   "na.cp.jours": "vendute in {j} giorni in media",
   "na.cp.sansComparable": "Non ci sono abbastanza vendite simili.",
   "na.cp.pourquoi": "VRM propone questo prezzo in base alla scheda, alle tue vendite simili e al mercato dell’usato. Niente parte senza il tuo ok.",

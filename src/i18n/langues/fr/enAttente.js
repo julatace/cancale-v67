@@ -587,7 +587,7 @@ export default {
   "na.cp.changer": "Changer le prix",
   "na.cp.fourchette": "Fourchette : {min}–{max} €",
   "na.cp.faible": "Confiance faible : vérifie ce prix.",
-  "na.cp.ventes": {"one": "D’après ta vente proche ({min}–{max} €)", "other": "D’après tes {n} ventes proches ({min}–{max} €)"},
+  "na.cp.ventes": {"one": "D’après {n} vente proche ({min}–{max} €)", "other": "D’après tes {n} ventes proches ({min}–{max} €)"},
   "na.cp.jours": "vendues en {j} jours en moyenne",
   "na.cp.sansComparable": "Pas assez de ventes comparables.",
   "na.cp.pourquoi": "VRM propose ce prix d’après la fiche, tes ventes proches et le marché de l’occasion. Rien ne part sans ton accord.",

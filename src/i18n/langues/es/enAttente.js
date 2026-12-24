@@ -587,7 +587,7 @@ export default {
   "na.cp.changer": "Cambiar el precio",
   "na.cp.fourchette": "Horquilla: {min}–{max} €",
   "na.cp.faible": "Confianza baja: revisa este precio.",
-  "na.cp.ventes": {"one": "Según tu venta parecida ({min}–{max} €)", "other": "Según tus {n} ventas parecidas ({min}–{max} €)"},
+  "na.cp.ventes": {"one": "Según {n} venta parecida ({min}–{max} €)", "other": "Según tus {n} ventas parecidas ({min}–{max} €)"},
   "na.cp.jours": "vendidas en {j} días de media",
   "na.cp.sansComparable": "No hay suficientes ventas comparables.",
   "na.cp.pourquoi": "VRM propone este precio según la ficha, tus ventas parecidas y el mercado de segunda mano. Nada sale sin tu visto bueno.",
