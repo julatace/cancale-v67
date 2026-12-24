@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'aujourdhui-courbe-semaine': {
+    en: ['The curve follows the week, Monday to Sunday', 'The same days as “Sold this week”.'],
+    es: ['La curva sigue la semana, de lunes a domingo', 'Los mismos días que «Vendido esta semana».'],
+    it: ['La curva segue la settimana, da lunedì a domenica', 'Gli stessi giorni di «Venduto questa settimana».'],
+    de: ['Die Kurve folgt der Woche, Montag bis Sonntag', 'Dieselben Tage wie „Diese Woche verkauft“.'],
+  },
   'aujourdhui-chiffres-clairs': {
     en: ['Today: every figure says its source', 'Change vs last week, the day’s value on the curve.'],
     es: ['Hoy: cada cifra dice su origen', 'Cambio vs semana pasada, valor del día en la curva.'],
