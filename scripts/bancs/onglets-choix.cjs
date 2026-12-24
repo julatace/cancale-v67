@@ -46,7 +46,10 @@ const fermerMenu = async (pg) => { if (await pg.locator('[data-n-menu-fermer]').
 const pret = async (pg) => { await pg.waitForSelector('.vrm-main', { timeout: 40000 }).catch(() => {}); await pg.waitForTimeout(2600); };
 const SITES_IDS = ['vinted', 'ebay', 'leboncoin', 'vestiaire'];
 const DEFAUT = ['journee', 'vinted', 'ebay', 'leboncoin', 'compta'];    // base de ce banc : quatre sites prouvés, Vestiaire au Menu
-const VOULU = ['journee', 'garage', 'vinted', 'compta'];
+// (24 déc., Julien : « tout ce qui est mélangé, à part Argent, tu ne le mets pas dans la barre ») Stock n'est plus proposable : le choix
+// voulu se fait avec les SITES (eBay retiré puis remis, glissé en 2e).
+const VOULU = ['journee', 'ebay', 'vinted', 'compta'];
+const MELANGES = ['annonces', 'paires', 'ventes', 'achats', 'messages', 'garage', 'colis', 'cat_bord', 'favoris', 'stock'];
 const ecranVu = (pg) => pg.evaluate(() => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran'); });
 const attendreEcran = (pg, id) => pg.waitForFunction((x) => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran') === x; }, id, { timeout: 20000 }).catch(() => {});
 const barre = (pg) => pg.evaluate(() => {
@@ -85,8 +88,8 @@ async function telephone(nav, b, sombre, erreursTout) {
   if (entrees.length) await toucher(pg, `[data-onglets-modifier-ouvrir="${entrees[0]}"]`).catch(() => {});
   await pg.waitForSelector('[data-esp-modifier-feuille]', { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(700);
   const k2 = await feuille(pg);
-  dit(k2 && k2.dans.join(',') === DEFAUT.join(',') && k2.hors.includes('garage') && k2.hors.includes('messages') && !k2.hors.some((x) => SITES_IDS.includes(x) && x !== 'vestiaire'),
-    `K2 ${t} : « Modifier la barre » : Dans la barre = la barre ; À ajouter : Stock, Messages, aucun site non prouvé`, k2);
+  dit(k2 && k2.dans.join(',') === DEFAUT.join(',') && !k2.hors.some((x) => MELANGES.includes(x)) && !k2.hors.some((x) => SITES_IDS.includes(x) && x !== 'vestiaire'),
+    `K2 ${t} : « Modifier la barre » : Dans la barre = la barre ; À ajouter : aucun écran mélangé (Stock, Messages…), aucun site non prouvé`, k2);
   await pg.screenshot({ path: path.join(SHOTS, `390-${th}-2-modifier.png`) });
   // K3
   await geste(pg, '[data-esp-modifier-feuille] [data-mb-dans="leboncoin"] .n-ordre-rond');
@@ -95,10 +98,10 @@ async function telephone(nav, b, sombre, erreursTout) {
   dit(plancher && plancher.dans.length === 3 && plancher.moinsEteints === 3, `K3 ${t} : à 3 places, chaque « − » est éteint (jamais moins de 3)`, plancher);
   // le « − » éteint ne retire rien (à 3 places)
   await geste(pg, '[data-esp-modifier-feuille] [data-mb-dans="vinted"] .n-ordre-rond');
-  await geste(pg, '[data-esp-modifier-feuille] [data-mb-hors="garage"] .n-ordre-rond');
+  await geste(pg, '[data-esp-modifier-feuille] [data-mb-hors="ebay"] .n-ordre-rond');
   // Stock glissé en 2e place par SA poignée (au doigt), comme l'écran « Modifier » d'avant
   try {
-    const poignee = pg.locator('[data-esp-modifier-feuille] [data-mb-dans="garage"] .n-ordre-poignee').first();
+    const poignee = pg.locator('[data-esp-modifier-feuille] [data-mb-dans="ebay"] .n-ordre-poignee').first();
     const cible = pg.locator('[data-esp-modifier-feuille] [data-mb-dans="vinted"]').first();
     const a = await poignee.boundingBox(), c = await cible.boundingBox();
     if (a && c) {
@@ -108,7 +111,7 @@ async function telephone(nav, b, sombre, erreursTout) {
     }
   } catch (e) { dit(false, `K3 ${t} : glisser la poignée`, String(e.message || e)); }
   const k3 = await feuille(pg);
-  dit(k3 && k3.dans.join(',') === VOULU.join(',') && k3.apercu === VOULU.join(','), `K3 ${t} : − Leboncoin, − eBay, + Stock glissé en 2e (l’aperçu suit) : ${k3 && k3.dans.join(' · ')}`, k3);
+  dit(k3 && k3.dans.join(',') === VOULU.join(',') && k3.apercu === VOULU.join(','), `K3 ${t} : − Leboncoin, − eBay, + eBay glissé en 2e (l’aperçu suit) : ${k3 && k3.dans.join(' · ')}`, k3);
   await pg.screenshot({ path: path.join(SHOTS, `390-${th}-3-modifie.png`) });
   await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(500);
   await pg.locator('[data-esp-modifier-feuille] .n-feuille-terminer, [data-esp-modifier-feuille] [data-n-feuille-fermer], [data-esp-modifier-feuille] [aria-label]').first().isVisible().then(async (v) => { if (v) await pg.locator('[data-esp-modifier-feuille] [data-n-feuille-fermer], [data-esp-modifier-feuille] .n-feuille-fermer').first().tap({ timeout: 3000 }).catch(() => {}); }).catch(() => {});
@@ -120,10 +123,10 @@ async function telephone(nav, b, sombre, erreursTout) {
   dit(k4 && k4.ordre.join(',') === VOULU.join(','), `K4 ${t} : la barre = ${VOULU.join(' · ')}`, k4 && k4.ordre);
   dit(k4 && Math.max(...k4.larg) - Math.min(...k4.larg) <= 1 && Math.min(...k4.haut) >= 44 && k4.libelles.every((l) => l && l.px >= 10 && l.entier), `K4 ${t} : places égales (${k4 && k4.larg.join('/')}), ≥ 44, libellés ≥ 10 px entiers`, k4);
   // K5
-  await toucher(pg, '[data-n-onglet="garage"]').catch(() => {}); await attendreEcran(pg, 'garage'); await pg.waitForTimeout(900);
+  await toucher(pg, '[data-n-onglet="compta"]').catch(() => {}); await attendreEcran(pg, 'compta'); await pg.waitForTimeout(900);
   const k5 = { ecran: await ecranVu(pg), actif: (await barre(pg) || {}).actif, retour: await pg.locator('[data-n-tete] [data-n-retour-menu]').count(),
     titres: await pg.evaluate(() => [...document.querySelectorAll('h1, h2, [class*="titre"]')].filter((x) => x.getClientRects().length && x.getBoundingClientRect().top < 400 && !x.querySelector('h1, h2, [class*="titre"]') && x.textContent.trim() === 'Stock').length) };
-  dit(k5.ecran === 'garage' && k5.actif === 'garage' && k5.retour === 0 && k5.titres === 1, `K5 ${t} : Stock s’ouvre depuis la barre, s’allume, sans « ‹ Menu », UN titre « Stock »`, k5);
+  dit(k5.ecran === 'compta' && k5.actif === 'compta' && k5.retour === 0, `K5 ${t} : Argent s’ouvre depuis la barre, s’allume, sans « ‹ Menu »`, k5);
   await pg.screenshot({ path: path.join(SHOTS, `390-${th}-4-stock.png`) });
   // K6 — deux touchers : le rond du Menu, puis le site dans « Sites »
   for (const site of ['leboncoin', 'ebay']) {
@@ -245,13 +248,13 @@ async function ordinateur(nav, b, sombre, erreursTout) {
   { const { ctx, pg, erreurs } = await ouvrir(nav, { W: 1512, sombre, b, url: '/?tab=journee', dsf: DSF });
     await pret(pg);
     const r = await tete(pg);
-    dit(r.tete && r.tete.join(',') === [...DEFAUT, 'messages'].join(','), `K9 ${t} : rien posé ⇒ la tête de la colonne = la barre du niveau 1 (+ Messages)`, r);
+    dit(r.tete && r.tete.join(',') === DEFAUT.join(','), `K9 ${t} : rien posé ⇒ la tête de la colonne = la barre du niveau 1 (sans Messages, 24 déc.)`, r);
     erreursTout.push(...erreurs); await ctx.close(); }
   const bt = barresTel(VOULU);
   const { ctx, pg, erreurs } = await ouvrir(nav, { W: 1512, sombre, b: avecBarres(b, bt), url: '/?tab=journee', dsf: DSF, ls: { vrm_barres: JSON.stringify(bt) } });
   await pret(pg);
   const r = await tete(pg);
-  dit(r.tete && r.tete.join(',') === [...DEFAUT, 'messages'].join(',') && r.garage <= 1, `K9 ${t} : un choix posé au TÉLÉPHONE ne change pas la colonne de l’ordinateur ; Stock une fois au plus`, r);
+  dit(r.tete && r.tete.join(',') === DEFAUT.join(',') && r.garage <= 1, `K9 ${t} : un choix posé au TÉLÉPHONE ne change pas la colonne de l’ordinateur ; Stock une fois au plus`, r);
   await pg.screenshot({ path: path.join(SHOTS, `1512-${sombre ? 'sombre' : 'clair'}-colonne.png`) });
   erreursTout.push(...erreurs); await ctx.close();
 }

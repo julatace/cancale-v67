@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // ── scripts/audit-espaces.cjs — LES RÈGLES DES ESPACES DE SITE (23 déc. 2026, navigation « comme Boursorama ») ─────────────────────
 // Exécute src/navigation/espaces.js (module pur) et juge chaque règle de la décision de Julien :
-//   A1 niveau 1 = Ma journée · sites PROUVÉS · Stock · Argent ; aucun site ⇒ Ma journée · Stock · Argent ; 3 sites ⇒ Stock cède ;
+//   A1 niveau 1 = Ma journée · sites PROUVÉS · Argent (24 déc. : rien de mélangé) ; aucun site ⇒ Ma journée · Argent ; 4 sites ⇒ 5 places ;
 //   A2 un espace par site prouvé seulement ; « pas su » ⇒ aucun espace ; « Toutes » avec un seul site ⇒ CE site ;
 //   A3 Vinted : Annonces · Ventes · Achats · Messages · Favoris et offres ; eBay : Annonces · Commandes · Messages · Offres · Retours ;
 //   A4 eBay · Ventes : chaque section allume SON onglet ; Messages · zone favoris ⇒ Vinted · Favoris et offres ;
@@ -22,10 +22,12 @@ async function juger(fichier) {
   const r = [];
   const dit = (c, m, d) => r.push({ c: !!c, m, d });
   const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  dit(eq(E.barreN1Defaut(['vinted', 'ebay']), ['journee', 'vinted', 'ebay', 'garage', 'compta']), 'A1 Vinted + eBay : Ma journée · Vinted · eBay · Stock · Argent');
-  dit(eq(E.barreN1Defaut([]), ['journee', 'garage', 'compta']), 'A1 aucun site : Ma journée · Stock · Argent');
-  dit(eq(E.barreN1Defaut(['ebay']), ['journee', 'ebay', 'garage', 'compta']), 'A1 eBay seul : Ma journée · eBay · Stock · Argent');
-  dit(eq(E.barreN1Defaut(['vinted', 'ebay', 'leboncoin']), ['journee', 'vinted', 'ebay', 'leboncoin', 'compta']), 'A1 trois sites : Stock cède, Argent reste');
+  // (24 déc., Julien : « tout ce qui est mélangé, à part Argent, tu ne le mets pas dans la barre en bas ») Ma journée · sites · Argent.
+  dit(eq(E.barreN1Defaut(['vinted', 'ebay']), ['journee', 'vinted', 'ebay', 'compta']), 'A1 Vinted + eBay : Ma journée · Vinted · eBay · Argent');
+  dit(eq(E.barreN1Defaut([]), ['journee', 'compta']), 'A1 aucun site (ou pas su) : Ma journée · Argent');
+  dit(eq(E.barreN1Defaut(['vinted']), ['journee', 'vinted', 'compta']), 'A1 Vinted seul : Ma journée · Vinted · Argent (même structure)');
+  dit(eq(E.barreN1Defaut(['ebay']), ['journee', 'ebay', 'compta']), 'A1 eBay seul : Ma journée · eBay · Argent');
+  dit(eq(E.barreN1Defaut(['vinted', 'ebay', 'leboncoin', 'vestiaire']), ['journee', 'vinted', 'ebay', 'leboncoin', 'compta']), 'A1 quatre sites : 5 places, Argent reste, le 4e site au Menu');
   dit(E.espaceCourant({ tab: 'ventes', sub: 'ebay.offres', sites: ['vinted'] }) === null, 'A2 eBay non prouvé : aucun espace eBay');
   dit(E.espaceCourant({ tab: 'annonces', sub: 'vinted', sites: null }) === null, 'A2 « pas su » : aucun espace');
   dit(eq(E.espaceCourant({ tab: 'ventes', sub: 'toutes', sites: ['vinted'] }), { site: 'vinted', onglet: 'ventes' }), 'A2 Toutes les ventes, Vinted seul : l’espace Vinted');
@@ -69,7 +71,7 @@ async function juger(fichier) {
   const telAdmin = { v: 1, tel: { n1: { ids: ['journee', 'vinted', 'administration'], connus: ['vinted'] } } };
   E.poserProprietaireBarre(true);
   const col = E.barreColonne(telAdmin, ['vinted']);
-  dit(col.includes('administration') && eq(col.slice(0, 4), E.barreN1Defaut(['vinted'])), 'A10 propriétaire : « Admin » posé au téléphone ⇒ dans la colonne de l’ordinateur (après SA barre)', col);
+  dit(col.includes('administration') && eq(col.slice(0, E.barreN1Defaut(['vinted']).length), E.barreN1Defaut(['vinted'])), 'A10 propriétaire : « Admin » posé au téléphone ⇒ dans la colonne de l’ordinateur (après SA barre)', col);
   dit(eq(E.barreColonne(null, ['vinted']), E.barreN1Defaut(['vinted'])), 'A10 propriétaire sans « Admin » posé : la colonne = SA barre, rien d’ajouté', E.barreColonne(null, ['vinted']));
   E.poserProprietaireBarre(false);
   dit(!E.barreColonne(telAdmin, ['vinted']).includes('administration'), 'A10 autre compte : jamais « Admin » dans la colonne, même rangé au téléphone', E.barreColonne(telAdmin, ['vinted']));

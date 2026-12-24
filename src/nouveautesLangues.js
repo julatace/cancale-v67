@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'barre-par-site': {
+    en: ['One tab per site at the bottom', 'Tap Vinted: its own tabs. ‹ to go back.'],
+    es: ['Una pestaña por sitio abajo', 'Toca Vinted: sus propias pestañas. ‹ para volver.'],
+    it: ['Una scheda per sito in basso', 'Tocca Vinted: le sue schede. ‹ per tornare.'],
+    de: ['Ein Tab pro Seite unten', 'Tippe auf Vinted: seine eigenen Tabs. ‹ zurück.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],

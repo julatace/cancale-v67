@@ -94,7 +94,7 @@ async function parcours(nav, { W, sombre }) {
   dit(!m.vinted.length, `${T} P1 accueil d'un compte neuf : le mot « Vinted » n'est pas imposé`, m.vinted.join(' ¦ '));
   dit(!m.ext.length, `${T} P1 accueil : aucun « installe l'extension »`, m.ext.join(' ¦ '));
   // (24 déc.) §3, 23 déc. « comme Boursorama » : aucun site prouvé ⇒ Ma journée · Stock · Argent.
-  if (tel) { const b = await barreN(pg); dit(b && !b.espace && b.ids.join(',') === 'journee,garage,compta', `${T} P1 sans eBay relié : niveau 1 sans site (Ma journée · Stock · Argent)`, b); }
+  if (tel) { const b = await barreN(pg); dit(b && !b.espace && b.ids.join(',') === 'journee,compta', `${T} P1 sans eBay relié : niveau 1 sans site (Ma journée · Argent)`, b); }
   await capt(pg, W, sombre, 'p1-accueil-neuf');
   await aller(pg, 'ebay'); await passerBulles(pg);
   dit(!!(await pg.$('[data-ebe-relie="0"] [data-ebe-relier]')), `${T} P1 l'onglet eBay guide : « Relier mon compte eBay »`);
@@ -109,7 +109,7 @@ async function parcours(nav, { W, sombre }) {
     // Stock · Argent ; eBay relié = prouvé ⇒ eBay au niveau 1 (jamais Vinted, aucun compte Vinted) ; le toucher REMPLACE la
     // barre par celle de l'espace eBay, avec « ‹ » pour revenir.
     const n1 = await barreN(pg);
-    dit(n1 && !n1.espace && n1.ids.join(',') === 'journee,ebay,garage,compta', `${T} P2 eBay relié : niveau 1 = Ma journée · eBay · Stock · Argent`, n1);
+    dit(n1 && !n1.espace && n1.ids.join(',') === 'journee,ebay,compta', `${T} P2 eBay relié : niveau 1 = Ma journée · eBay · Argent`, n1);
     await passerBulles(pg);   // la feuille « relié à VRM » d'abord (elle mangerait le toucher)
     await pg.click('[data-n-onglets] [data-n-onglet="ebay"]').catch(() => {}); await pg.waitForTimeout(1800); await passerBulles(pg);
     const e1 = await barreN(pg);
