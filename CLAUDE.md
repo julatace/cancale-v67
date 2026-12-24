@@ -476,6 +476,7 @@ sans la fonction.
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
+- **24 déc. · Fraîcheur : compte freiné (403) ou ventes lues par leur détail ⇒ jamais « Vinted a changé » ; « On corrige » non poussé, à l'Administration** · `2026-12-24-fraicheur-403.md`
 **Extension servie : 5.799.0** (24 déc., train app 7 ; versions d'avant : `historique-divers.md`). **À lire en premier : `docs/passation/2026-12-23-nuit-en-cours.md`** (23 déc. nuit : trains, branches, migrations, gestes) puis `2026-12-23-demandes-julien.md` (ses demandes des 21–23 déc. et leur état) ; les plus anciennes : `historique-divers.md`, « À lire en premier ». **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 

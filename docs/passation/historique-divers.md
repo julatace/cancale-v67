@@ -4722,3 +4722,8 @@ Une ligne par chantier.
 - **20 déc. · Ventes plus vite : la racine (thème, zoom, île, clavier, barre du bas) posée AVANT le grand rendu** (plus 4-5 recalculs de style de tout l'écran), banc `ouverture` 13 (vagues de lecture, rouge si en série) ; 3 s pas atteintes, où part le temps · `2026-12-20-ventes-3s.md` · geste : aucun.
 - **19 déc. · Le Stock ne propose plus les vendus** : preuve lue par le Stock (plus `vrm_stock_vendus` de l'appareil) ; « À expédier » avec SA case, expédié ⇒ sorti seul (animé, un toast), « Depuis ta dernière visite » en une ligne · `historique-interface-stock.md` (fin) · geste : aucun.
 - (ligne §9 d'origine, train app 7) **24 déc. · « Publier en masse » (publier-masse-24dec)** : 150 photos ⇒ articles PROPOSÉS ⇒ annonces (SES modèles d'annonce d'abord, prix de l'IA confirmé), En ligne / Brouillon / Plus tard, Vinted / eBay (brouillon eBay) ; journal `vrm_masse_v1` (identité d'article, fiche écrite AVANT la file : jamais deux fois), détourage + 13 fonds dans la feuille. `2026-12-24-publier-masse.md`. Geste : aucun (photos dans le seau dès l'extension `studiostockage`).
+
+
+### À lire en premier — 24 déc. (déplacé tel quel de CLAUDE.md §9, taille)
+
+**À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin).

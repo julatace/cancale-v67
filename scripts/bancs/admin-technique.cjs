@@ -172,7 +172,10 @@ const BRUT = () => {
   const NOTIONS = [['ventes', 0.92], ['benefice', 0.55], ['colis', 0.8], ['urssaf', 0.7], ['achats', 0.6]];
   const RAISONS = { benefice: 'prix_achat_manquant', colis: 'lecture_ancienne', urssaf: 'versement_sans_date', achats: 'recu_absent', ventes: 'session_expiree' };
   const fiabilite = comptes.filter((_, k) => k % 6 !== 5).map((c) => ({ owner: c.id, jours: Object.fromEntries(Array.from({ length: 30 }, (_, n) => [jp(29 - n), Object.fromEntries(NOTIONS.map(([k, p]) => { const x = hasard(); const e = x < p + n * 0.003 ? 'sur' : x < p + 0.15 ? 'partiel' : x < p + 0.22 ? 'perime' : 'pas_su'; return [k, e === 'sur' ? { e } : { e, r: RAISONS[k] }]; }))])) }));
-  return { comptes, base, emails, supabase, vercel, plantages, argent, fiabilite };
+  // (24 déc.) Les cassures sans geste pour le vendeur (`vrm_fraicheur`, inventées) : deux vendeurs « ventes », un « messages ».
+  const casse = (flux, j) => ({ cle: `casse:vinted:${flux}`, type: 'casse', site: 'vinted', flux: [flux], cause: 'site', depuis: Date.now() - j * 864e5, comptes: 2, geste: false });
+  const fraicheur = [{ owner: comptes[0].id, incidents: { 'casse:vinted:ventes': casse('ventes', 2), 'casse:vinted:messages': casse('messages', 1) } }, { owner: comptes[1].id, incidents: { 'casse:vinted:ventes': casse('ventes', 1), 'casse:vinted:avis': { ...casse('avis', 9), cause: 'compte' } } }];
+  return { comptes, base, emails, supabase, vercel, plantages, argent, fiabilite, fraicheur };
 };
 const TECHNIQUE = (variante) => {
   const b = BRUT();
@@ -180,7 +183,7 @@ const TECHNIQUE = (variante) => {
   const boutons = [['action:imprimer', 1840], ['geste:republier', 912], ['plus:favoris-ext', 455]].map(([geste, n]) => ({ geste, n }));
   const lu = variante === 'sans-069'
     ? { base: null, raisonBase: 'migration-069', comptes: b.comptes, emails: b.emails, ecrans, boutons, supabase: null, raisonSupabase: 'pat-absent', vercel: null, raisonVercel: 'jeton-absent', plantages: b.plantages, desinscrits: { total: 3, j30: 1, mois: [] }, argent: b.argent, fonctions: 12, fiabilite: [], raisons: { supabase: 'pat-absent', vercel: 'jeton-absent' } }
-    : { base: b.base, comptes: b.comptes, emails: b.emails, ecrans, boutons, supabase: b.supabase, vercel: b.vercel, plantages: b.plantages, desinscrits: { total: 3, j30: 1, mois: [] }, argent: b.argent, fonctions: 12, fiabilite: b.fiabilite, raisons: {} };
+    : { base: b.base, comptes: b.comptes, emails: b.emails, ecrans, boutons, supabase: b.supabase, vercel: b.vercel, plantages: b.plantages, desinscrits: { total: 3, j30: 1, mois: [] }, argent: b.argent, fonctions: 12, fiabilite: b.fiabilite, fraicheur: b.fraicheur, raisons: {} };
   return { ok: true, at: iso(0), ...assemblerTechnique(lu) };
 };
 
@@ -242,7 +245,10 @@ async function proprietaire(nav, W, theme) {
       const f = await o.pg.evaluate(() => ({ heros: (document.querySelector('[data-tec-fiab-heros]') || { getAttribute: () => '' }).getAttribute('data-tec-fiab-heros'), notions: Number((document.querySelector('[data-tec-fiab-notions]') || { getAttribute: () => 0 }).getAttribute('data-tec-fiab-notions')), raisons: Number((document.querySelector('[data-tec-fiab-raisons]') || { getAttribute: () => 0 }).getAttribute('data-tec-fiab-raisons')), tendance: Number((document.querySelector('[data-tec-fiab-tendance]') || { getAttribute: () => 0 }).getAttribute('data-tec-fiab-tendance')), comptes: Number((document.querySelector('[data-tec-fiab-comptes]') || { getAttribute: () => 0 }).getAttribute('data-tec-fiab-comptes')) }));
       const att = TECHNIQUE('plein').fiabilite; const auj = att.tendance.filter((x) => x.partSur != null).pop();
       dit(f.heros === String(auj.partSur) && f.notions === 5 && f.raisons === att.raisons.length && att.raisons.length >= 3 && f.tendance === 30 && f.comptes === 8, `${T} T1 fiabilité : chiffre du jour (${auj.partSur} %), 5 notions, ${att.raisons.length} raisons, 30 jours, 8 comptes les moins fiables`, JSON.stringify(f));
-      dit(q && !q.deborde && !q.cles && !(await deborde(o.pg)), `${T} T1 (fiabilité) rien ne déborde, aucune clé brute`); }
+      dit(q && !q.deborde && !q.cles && !(await deborde(o.pg)), `${T} T1 (fiabilité) rien ne déborde, aucune clé brute`);
+      // (24 déc.) Les cassures « On corrige » (plus poussées chez le vendeur) : 2 clés (la cause « compte » n'y est pas).
+      const np = await o.pg.evaluate(() => (document.querySelector('[data-tec-pannes]') || { getAttribute: () => null }).getAttribute('data-tec-pannes'));
+      dit(np === '2', `${T} T1 fiabilité : les cassures sans geste du vendeur (2 : ventes, messages ; un « compte » écarté)`, np); }
     await capture(o.pg, `technique-${W}-${theme}-fiabilite`, true);
     await onglet(o, 'base');
     { const q = await lireTec(o.pg);
