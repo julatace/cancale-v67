@@ -1,13 +1,19 @@
-// ── LE CHOIX DU MODÈLE DE NUMÉROS (24 déc. 2026, lot etiquetage-depart) ─────────────────────────────────────────────
-// Julien : « on propose juste une énorme panoplie d'étiquetages différents ». Chaque modèle montre SON aperçu, calculé par la
-// MÊME règle que les N° neufs (src/etiquetage/modeles.js `exempleModele`) — jamais un texte écrit à la main qui pourrait mentir.
-// Ici aucune écriture : `onChange(choix)` rend le choix (id + lettre/mot) ; l'appelant écrit par `ecrituresModele`.
-// Props : valeur (le modèle lu, `lireModele`) · onChange(choix) · archive (la lettre des anciens N°, refusée) · comptes ([{ uid, nom }]).
+// ── LE CHOIX DU MODÈLE DE NUMÉROS (24 déc. 2026, lot etiquetage-depart ; refait le 24 déc., lot etiquetage-design) ────
+// Julien : « on propose juste une énorme panoplie d'étiquetages différents » ; puis « c'est pas exceptionnel pour les numéros, c'est
+// pas très compréhensible ». Chaque modèle est une GRANDE CARTE qui montre trois VRAIS N° qui se suivent (« A1 · A2 · A3 »,
+// « S1 · V1 · AC1 » avec la catégorie dessous), calculés par la MÊME règle que les N° neufs (src/etiquetage/modeles.js
+// `exempleModele`) — jamais un texte écrit à la main qui pourrait mentir. Le modèle conseillé est pré-choisi et marqué.
+// Deux colonnes au téléphone, trois à l'ordinateur. Ici aucune écriture : `onChange(choix)` rend le choix (id + lettre/mot) ;
+// l'appelant écrit par `ecrituresModele`.
+// Props : valeur (le modèle lu, `lireModele`) · onChange(choix) · archive (la lettre des anciens N°, refusée) · comptes ([{ uid, nom }])
+//         · titre (false = sans titre de groupe, la question de départ le porte déjà).
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { Groupe, Rangee } from '../natif/index.js';
+import { Glyphe } from '../natif/index.js';
 import { MODELES, exempleModele, lireModele, lettresDe, prefixeRefus, PREFIXES_FAMILLES } from './modeles.js';
 import './etiquetage.css';
+
+export const MODELE_CONSEILLE = 'simple';
 
 // Les préfixes proposés pour « par compte » : CA, CC, CD… (jamais la lettre de l'archive, jamais deux fois le même).
 export function prefixesComptes(comptes, archive = 'B') {
@@ -16,7 +22,9 @@ export function prefixesComptes(comptes, archive = 'B') {
   return out;
 }
 
-export default function ChoixModele({ valeur, onChange, archive = 'B', comptes: comptesDonnes = [], compact = false }) {
+const FAMILLES_APERCU = ['chaussures', 'vetements', 'accessoires'];
+
+export default function ChoixModele({ valeur, onChange, archive = 'B', comptes: comptesDonnes = [], compact = false, titre = true }) {
   // Sans comptes donnés (Paramètres) : ceux rangés sur l'appareil (`vinted_accounts`) — un compte inconnu garde les chiffres.
   const comptes = Array.isArray(comptesDonnes) && comptesDonnes.length ? comptesDonnes : (() => { try { const l = JSON.parse(localStorage.getItem('vinted_accounts') || '[]'); return Array.isArray(l) ? l.map((c) => ({ uid: String((c && c.vinted_user_id) || ''), nom: (c && c.login) || '' })) : []; } catch (_) { return []; } })();
   const m = valeur && valeur.id ? valeur : lireModele(null);
@@ -30,44 +38,70 @@ export default function ChoixModele({ valeur, onChange, archive = 'B', comptes: 
     if (id === 'compte') return { id, comptes: { ...prefixesComptes(comptes, arch), ...(m.comptes || {}) } };
     return { id };
   };
-  const premier = comptes && comptes[0] ? String(comptes[0].uid || '') : '';
+  // L'APERÇU : trois N° (et, catégorie / compte, ce que chacun désigne dessous). `texte` : la même chose en une ligne (lecteur d'écran, banc).
   const apercu = (id) => {
     const c = lireModele({ ...choixDe(id) });
-    const art = id === 'categorie' ? { famille: 'chaussures' } : id === 'compte' ? { uid: premier } : {};
-    const e = exempleModele(c, { archive: arch, article: art });
-    if (e.refus) return { texte: tr('edp.refus.' + e.refus, { l: arch }), refus: e.refus };
-    let ex = e.exemples.join(', ') + '…';
-    if (id === 'categorie') { const v = exempleModele(c, { archive: arch, article: { famille: 'vetements' }, n: 1 }); if (!v.refus) ex = `${e.exemples[0]}, ${v.exemples[0]}…`; }
-    return { texte: tr('edp.ex', { ex }), refus: null };
+    if (id === 'categorie') {
+      const l = FAMILLES_APERCU.map((f) => ({ n: (exempleModele(c, { archive: arch, article: { famille: f }, n: 1 }).exemples || [])[0] || '', sous: tr('edp.fam.' + f) }));
+      if (l.some((x) => !x.n)) return { refus: 'forme', n: [], texte: '' };
+      return { n: l, texte: tr('edp.ex', { ex: l.map((x) => x.n).join(', ') + '…' }), refus: null };
+    }
+    if (id === 'compte') {
+      const cs = comptes.length ? comptes.slice(0, 3) : [{ uid: '1' }, { uid: '2' }, { uid: '3' }];
+      const pre = { ...prefixesComptes(cs, arch), ...(comptes.length ? (c.comptes || {}) : {}) };
+      const mc = lireModele({ id: 'compte', comptes: pre });
+      const l = cs.map((x, i) => ({ n: (exempleModele(mc, { archive: arch, article: { uid: x.uid }, n: 1 }).exemples || [])[0] || '', sous: x.nom || tr('edp.compteN', { n: i + 1 }) }));
+      return { n: l, texte: tr('edp.ex', { ex: l.map((x) => x.n).join(', ') + '…' }), refus: null };
+    }
+    const e = exempleModele(c, { archive: arch, article: {} });
+    if (e.refus) return { refus: e.refus, n: [], texte: tr('edp.refus.' + e.refus, { l: arch }) };
+    return { n: e.exemples.map((x) => ({ n: x })), texte: tr('edp.ex', { ex: e.exemples.join(', ') + '…' }), refus: null };
   };
   const refusLettre = prefixeRefus(lettre, arch), refusMot = prefixeRefus(mot, arch);
+  const editeLettre = !compact && (m.id === 'lettre' || m.id === 'lettreZeros');
+  const editeMot = !compact && m.id === 'bac';
   return (
-    <Groupe titre={tr('edp.modele.titre')} pied={tr('edp.modele.pied')} attrs={{ 'data-choix-modele': m.id }}>
-      {MODELES.map((d) => {
-        const a = apercu(d.id);
-        const choisi = m.id === d.id;
-        return (
-          <React.Fragment key={d.id}>
-            <Rangee titre={tr('edp.m.' + d.id)} sousTitre={a.texte} fin={choisi ? 'coche' : null} indisponible={!!a.refus && !(d.id === 'lettre' || d.id === 'lettreZeros' || d.id === 'bac')}
-              onClick={() => { if (!a.refus) onChange(choixDe(d.id)); }}
-              attrs={{ 'data-modele': d.id, 'data-modele-exemple': a.refus ? '' : a.texte, 'aria-pressed': choisi ? 'true' : 'false' }}/>
-            {choisi && (d.id === 'lettre' || d.id === 'lettreZeros') && !compact ? (
-              <label className="etq-champ" data-modele-lettre="">
-                <span className="etq-champ-nom">{tr('edp.laLettre')}</span>
-                <input className="etq-entree" value={lettre} maxLength={3} autoCapitalize="characters" autoComplete="off" aria-label={tr('edp.laLettre')}
-                  onChange={(e) => setLettre(lettresDe(e.target.value))} onBlur={() => { if (!refusLettre) onChange({ id: d.id, lettre }); }} data-modele-lettre-champ=""/>
-                {refusLettre ? <span className="etq-refus" role="alert" data-modele-refus={refusLettre}>{tr('edp.refus.' + refusLettre, { l: arch })}</span> : null}
-              </label>) : null}
-            {choisi && d.id === 'bac' && !compact ? (
-              <label className="etq-champ" data-modele-mot="">
-                <span className="etq-champ-nom">{tr('edp.leMot')}</span>
-                <input className="etq-entree" value={mot} maxLength={3} autoCapitalize="characters" autoComplete="off" aria-label={tr('edp.leMot')}
-                  onChange={(e) => setMot(lettresDe(e.target.value))} onBlur={() => { if (!refusMot) onChange({ id: 'bac', mot }); }} data-modele-mot-champ=""/>
-                {refusMot ? <span className="etq-refus" role="alert" data-modele-refus={refusMot}>{tr('edp.refus.' + refusMot, { l: arch })}</span> : null}
-              </label>) : null}
-          </React.Fragment>
-        );
-      })}
-    </Groupe>
+    <div className="etq-modeles" data-choix-modele={m.id} role="group" aria-label={tr('edp.modele.titre')}>
+      {titre ? <p className="etq-modeles-titre">{tr('edp.modele.titre')}</p> : null}
+      <div className="etq-grille">
+        {MODELES.map((d) => {
+          const a = apercu(d.id);
+          const choisi = m.id === d.id;
+          const conseille = d.id === MODELE_CONSEILLE;
+          const fermee = !!a.refus && !(d.id === 'lettre' || d.id === 'lettreZeros' || d.id === 'bac');
+          return (
+            <button key={d.id} type="button" className="etq-carte" data-modele={d.id} data-modele-exemple={a.refus ? '' : a.texte} aria-pressed={choisi ? 'true' : 'false'}
+              aria-disabled={fermee ? 'true' : undefined} aria-label={tr('edp.m.' + d.id) + (conseille ? ' · ' + tr('edp.conseille') : '') + ' · ' + a.texte}
+              onClick={() => { if (!a.refus) onChange(choixDe(d.id)); }}>
+              <span className="etq-carte-ex" aria-hidden="true" data-avec-sous={a.n.some((x) => x.sous) ? '1' : undefined}>
+                {a.n.length ? a.n.map((x, i) => (
+                  <span key={i} className="etq-carte-n"><span className="etq-pl">{x.n}</span>{x.sous ? <span className="etq-pl-sous">{x.sous}</span> : null}</span>))
+                  : <span className="etq-carte-refus">{a.texte}</span>}
+              </span>
+              <span className="etq-carte-pied">
+                <span className="etq-carte-nom">{tr('edp.m.' + d.id)}</span>
+                {conseille ? <span className="etq-carte-conseil" data-modele-conseille="">{tr('edp.conseille')}</span> : null}
+              </span>
+              {choisi ? <span className="etq-carte-coche" aria-hidden="true"><Glyphe nom="check" taille={14}/></span> : null}
+            </button>
+          );
+        })}
+      </div>
+      {editeLettre ? (
+        <label className="etq-champ" data-modele-lettre="">
+          <span className="etq-champ-nom">{tr('edp.laLettre')}</span>
+          <input className="etq-entree" value={lettre} maxLength={3} autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="done" aria-label={tr('edp.laLettre')}
+            onChange={(e) => setLettre(lettresDe(e.target.value))} onBlur={() => { if (!refusLettre) onChange({ id: m.id, lettre }); }} data-modele-lettre-champ=""/>
+          {refusLettre ? <span className="etq-refus" role="alert" data-modele-refus={refusLettre}>{tr('edp.refus.' + refusLettre, { l: arch })}</span> : null}
+        </label>) : null}
+      {editeMot ? (
+        <label className="etq-champ" data-modele-mot="">
+          <span className="etq-champ-nom">{tr('edp.leMot')}</span>
+          <input className="etq-entree" value={mot} maxLength={3} autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="done" aria-label={tr('edp.leMot')}
+            onChange={(e) => setMot(lettresDe(e.target.value))} onBlur={() => { if (!refusMot) onChange({ id: 'bac', mot }); }} data-modele-mot-champ=""/>
+          {refusMot ? <span className="etq-refus" role="alert" data-modele-refus={refusMot}>{tr('edp.refus.' + refusMot, { l: arch })}</span> : null}
+        </label>) : null}
+      <p className="etq-modeles-pied">{tr('edp.modele.pied')}</p>
+    </div>
   );
 }

@@ -3,10 +3,10 @@
   .etq { display: flex; flex-direction: column; gap: 16px; }
   .etq-champ { display: flex; align-items: center; gap: 12px; padding: 0 16px; min-height: 50px; border-top: 1px solid var(--n-trait); }
   .etq-champ-nom { flex: 1; font: var(--n-t-corps); color: var(--n-encre); }
-  .etq-entree { width: 88px; min-height: var(--n-cible); border: 0; border-radius: var(--n-r-plaque); background: var(--n-carte-2); color: var(--n-encre);
+  .etq-entree { font-size: max(16px, 1em); width: 88px; min-height: var(--n-cible); border: 0; border-radius: var(--n-r-plaque); background: var(--n-carte-2); color: var(--n-encre);
     font: var(--n-t-corps-fort); text-align: center; text-transform: none; outline: none; }
   .etq-entree:focus-visible { box-shadow: 0 0 0 3px var(--n-teinte); }
-  .etq-refus { margin: 0; font: var(--n-t-second); color: var(--n-ambre); }
+  .etq-refus { margin: 0; font: var(--n-t-second-fort); color: var(--n-encre); }   /* (24 déc.) plus d'ambre : un refus se dit à l'encre, en gras */
   /* (22 déc., lot extension-etiquetage) L'écran Étiquetage : le plein « Imprimer », les choix d'une question, le doublon de SON N°
      (le rouge, permis : deux annonces présentes sous un N° — pour lui le même risque que deux paires sous un N° de VRM). */
   .etqv-plein { display: grid; gap: 8px; margin: 0 16px 20px; }
@@ -15,3 +15,70 @@
   .etqv-doublon { color: var(--n-doublon); font-weight: 700; }
   .etqv-phrase { margin: 0 0 12px; font: var(--n-t-corps); color: var(--n-encre); }
 }
+
+/* ── (24 déc., lot etiquetage-design) LES MODÈLES EN GRANDES CARTES ─────────────────────────────────────────────────────
+   Julien : « c'est pas exceptionnel pour les numéros, c'est pas très compréhensible ». Chaque carte montre trois VRAIS N°
+   (plaques), son nom, « Conseillé » sur le modèle pré-choisi ; la carte choisie est cerclée d'encre et cochée (aucune couleur
+   de plus : l'encre et le voile de l'accent, rare). Deux colonnes au téléphone (les modèles larges — catégorie, compte,
+   année — prennent la ligne), trois à l'ordinateur. Cibles ≥ 44 px. */
+@layer vrm-natif {
+  .etq-modeles { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .etq-modeles-titre { margin: 0 2px; font: var(--n-t-second-fort); color: var(--n-encre-2); }
+  .etq-modeles-pied { margin: 0 2px; font: var(--n-t-legende); color: var(--n-encre-2); }
+  .etq-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .etq-carte { position: relative; display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 12px; min-height: 92px; min-width: 0;
+    margin: 0; padding: 14px 12px 12px; border: 1px solid var(--n-bord); border-radius: 16px; background: var(--n-carte-2); color: var(--n-encre);
+    text-align: left; font: inherit; cursor: pointer; box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    transition: border-color var(--n-duree, .2s) var(--n-courbe, ease), background-color var(--n-duree, .2s) var(--n-courbe, ease), transform .12s ease; }
+  .etq-carte[data-modele="categorie"], .etq-carte[data-modele="compte"], .etq-carte[data-modele="annee"] { grid-column: 1 / -1; }
+  .etq-carte:active { transform: scale(.98); }
+  .etq-carte[aria-pressed="true"] { border-color: var(--n-encre); box-shadow: inset 0 0 0 1px var(--n-encre); background: var(--n-carte); }
+  .etq-carte[aria-disabled="true"] { opacity: .5; cursor: default; }
+  .etq-carte:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+  .etq-carte-ex { display: flex; align-items: flex-start; gap: 6px; min-width: 0; padding-right: 26px; }
+  .etq-carte-ex[data-avec-sous] { gap: 14px; }
+  .etq-carte-n { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+  .etq-pl { display: block; padding: 5px 7px; border-radius: var(--n-r-plaque, 6px); background: var(--n-carte); box-shadow: inset 0 0 0 1px var(--n-bord);
+    color: var(--n-encre); font: 600 14px/16px ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; letter-spacing: 0; white-space: nowrap; }
+  .etq-carte[aria-pressed="true"] .etq-pl { background: var(--n-carte-2); }
+  .etq-pl-sous { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--n-t-legende); color: var(--n-encre-2); }
+  .etq-carte-refus { font: var(--n-t-legende); color: var(--n-encre-2); }
+  .etq-carte-pied { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .etq-carte-nom { font: var(--n-t-corps-fort); color: var(--n-encre); }
+  .etq-carte-conseil { padding: 2px 8px; border-radius: 999px; background: var(--n-teinte); color: var(--n-sur-teinte); font: var(--n-t-legende-fort); }
+  .etq-carte-coche { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--n-plein); color: var(--n-sur-plein); }
+  .etq-modeles .etq-champ { border-top: 0; padding: 0 4px; }
+  @media (min-width: 800px) {
+    .etq-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .etq-carte[data-modele="categorie"], .etq-carte[data-modele="compte"], .etq-carte[data-modele="annee"] { grid-column: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) { .etq-carte { transition: none; } .etq-carte:active { transform: none; } }
+
+  /* La question de départ (AccueilReste.jsx `CarteDepart`) : une phrase, les cartes, UN bouton plein, « Plus tard » en lien. */
+  .etq-depart { display: flex; flex-direction: column; gap: 16px; }
+  .etq-depart-phrase { margin: 0; font: var(--n-t-corps); color: var(--n-encre-2); }
+  .etq-depart-gestes { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+  .etq-depart-gestes > * { min-height: 48px; }
+  @media (min-width: 800px) { .etq-depart-gestes { flex-direction: row; align-items: center; } .etq-depart-gestes > :first-child { min-width: 280px; } }
+}
+
+/* ── (24 déc., lot etiquetage-design) LE N° TAPÉ EN PLACE (src/etiquetage/NumeroEnPlace.jsx) ────────────────────────────
+   Hors couche et en `:root:root body` : les règles des listes (v3/v4, !important) ne doivent pas l'habiller. 16 px au moins —
+   sous 16 px, Safari iOS zoome la page (skill mobile-native ; natif.css le garantit aussi au doigt). La plaque garde sa place :
+   même ligne, même départ ; le refus flotte JUSTE SOUS le champ, en pastille d'encre inversée (aucune couleur de plus). */
+:root:root body .n-nep[data-nep-saisie] { position: relative; display: inline-block; flex: none; vertical-align: middle; line-height: 0; }
+:root:root body .n-nep-champ { -webkit-appearance: none; appearance: none; box-sizing: border-box; height: 28px; max-width: 11em; margin: 0; padding: 0 7px; border: 0; border-radius: 6px;
+  background: var(--n-carte, #fff); color: var(--n-encre, #16181D); caret-color: var(--n-encre, #16181D); box-shadow: inset 0 0 0 1.5px var(--n-encre, #16181D);
+  font: 600 16px/28px ui-monospace, "SF Mono", Menlo, monospace; font-size: max(16px, 1em); letter-spacing: 0; text-transform: uppercase; outline: none; touch-action: manipulation; }
+:root:root body .n-nep-champ:focus-visible { box-shadow: inset 0 0 0 2px var(--n-encre, #16181D), 0 0 0 3px var(--n-teinte, rgb(0 0 0 / .1)); }
+:root:root body .n-nep-champ[aria-busy="true"] { opacity: .6; }
+:root:root body .n-nep-refus { position: absolute; top: calc(100% + 4px); left: 0; z-index: 4; padding: 4px 9px; border-radius: 8px; background: var(--n-inverse, #16181D); color: var(--n-sur-inverse, #fff);
+  font: 600 13px/18px var(--n-police, system-ui); white-space: nowrap; box-shadow: var(--n-ombre, 0 4px 12px rgb(0 0 0 / .18)); pointer-events: none; }
+:root:root body .n-nep[data-nep-variante="fait"] .n-nep-champ { height: 34px; font-size: 17px; }
+:root:root body .n-nep[role="button"] { cursor: pointer; border-radius: 6px; }
+:root:root body .n-nep[role="button"]:focus-visible { outline: 2px solid var(--n-encre, currentColor); outline-offset: 2px; }
+:root:root body .n-nep-vide { opacity: .6; }
+/* La rangée en saisie : la ligne garde sa hauteur ; le refus peut déborder sous elle (rien ne le coupe). */
+:root:root body [data-ad-saisie], :root:root body [data-ad-saisie] .n-ar-glisse, :root:root body [data-ad-saisie] .n-ar-corps,
+:root:root body [data-ad-saisie] .n-ar-texte, :root:root body [data-ad-saisie] .n-ar-meta { overflow: visible !important; }
+:root:root body [data-ad-saisie] { position: relative; z-index: 5; }

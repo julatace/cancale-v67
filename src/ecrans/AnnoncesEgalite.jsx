@@ -38,9 +38,8 @@ import { poserArticlesSneakers, poserPreselectionSneakers } from '../sneakers/st
 import VueAnnonces, { FeuilleFait } from '../natif/ecrans/Annonces.jsx';
 // (24 déc., etiquetage-depart) L'emplacement N° de chaque article : le toucher modifie le N° (src/etiquetage/numeroManuelApp.js) ;
 // offre sans numérotation (Gratuit, 9,99 €) ⇒ la feuille propose l'offre à 19,99 € (l'écran des offres, jamais un paiement direct).
-import { poserNumeroManuel, offreNumerosOuverte } from '../etiquetage/numeroManuelApp.js';
+import { poserNumeroManuel, offreNumerosOuverte, clavierNumeroManuel } from '../etiquetage/numeroManuelApp.js';
 import { ouvrirOffres } from '../abonnement/ouvrirOffres.js';
-import { askText } from '../App.jsx';
 import { BrouillonsAValider } from '../agir/BrouillonsAValider.jsx';   // (15 déc., republier-modes) « Brouillon prêt · à valider »
 // (29 nov., lot en-attente) le dossier « En attente de publication » : chargé à la demande, en tête de la liste.
 import { ouvrirPreparerPhotos } from '../enAttente/preparer.js';   // (1er déc., lot debutant-1) « Publier un article » = un nouvel article
@@ -328,6 +327,15 @@ poserSourcePhotosComptes({ lire: (q) => lireTout(q), qui: () => (AUTH.user && AU
 // fiche numérotée, `numeroDeLigne`, src/ficheLigne.js), sinon le N° que la carte de son site a trouvé par identité. La fiche
 // relit le N° au moment du toucher ; une annonce sans fiche ouvre SA carte (titre, photo) qui dit « pas de paire reliée » —
 // jamais une autre paire, jamais une fiche vide. Banc : scripts/bancs/numero-partout.cjs.
+// (24 déc., etiquetage-design) L'ACTION du N° en place, une seule (identité stable : les rangées mémorisées ne se redessinent pas) ;
+// `permis` relu à chaque toucher (la porte de l'offre `numerosVrm`).
+const actionNumero = {
+  get permis() { return offreNumerosOuverte(); },
+  clavier: (a) => clavierNumeroManuel(a),
+  poser: (a, texte) => poserNumeroManuel(a, texte),
+  offre: async () => { const voir = await askConfirm({ title: tr('edp.num.offre'), ok: tr('edp.num.voirOffres') }); if (voir) ouvrirOffres('pro'); },
+  fait: (r) => { try { toast(tr('edp.num.fait', { n: r.numero })); } catch (_) {} },
+};
 export function ouvrirFicheArticle(a) {
   if (!a) return;
   const ann = Array.isArray(a.annonces) ? a.annonces : [];
@@ -1103,18 +1111,10 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       onPublier={ouvrirPreparerPhotos} slotTete={ordiAE && montreAE ? slotTeteAE : null}
       // (19 nov., fiche directe) Un toucher sur un article numéroté ouvre SA fiche complète (par son N°, l'identité de l'article).
       onFiche={ouvrirFicheArticle}
-      onNumero={async (a) => {
-        if (!offreNumerosOuverte()) {
-          const voir = await askConfirm({ title: tr('edp.num.offre'), ok: tr('edp.num.voirOffres') });
-          if (voir) ouvrirOffres('pro');
-          return;
-        }
-        const v = await askText({ title: tr('edp.num.titre'), desc: a.titre || '', value: a.numero || '', placeholder: tr('edp.num.champ'), data: 'numero-manuel', max: 12, ok: tr('edp.num.poser') });
-        if (v == null || String(v).trim() === '') return;
-        const r = await poserNumeroManuel(a, v);
-        if (r.ok) toast(tr('edp.num.fait', { n: r.numero }));
-        else if (r.refus !== 'meme') toast(tr('edp.refus.' + r.refus, { l: 'B' }));
-      }}
+      // (24 déc., etiquetage-design — « directement cliquer dessus et modifier ») Le N° se tape EN PLACE (src/etiquetage/NumeroEnPlace.jsx) :
+      // plus de feuille ; un refus se dit sous le champ, rien n'est écrit tant que ce n'est pas valide (`poserNumeroManuel`, règle inchangée).
+      // Offre sans numérotation (Gratuit, 9,99 €) ⇒ « inclus à 19,99 € » (l'écran des offres, jamais un paiement direct).
+      onNumero={actionNumero}
       // (9 déc., maquette v4 02-04) Au téléphone, les baisses proposées passent dans « ⋯ » (leur feuille) ; Filtres lit les sites et comptes.
       // (15 déc., republier-modes) « Brouillon prêt · à valider » : les brouillons « En ligne → brouillon » qui attendent SON « Valider ».
       // (17 déc., ci-vrai-design D3) « À régler » publié par Aujourd'hui pour Annonces (« Publiée sans filigrane : un N° ? », …) : l'écran

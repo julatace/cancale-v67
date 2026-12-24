@@ -17,12 +17,13 @@
 //   actions       [{ cle, libelle, phrase, pour(article) → bool, juger(selection) → { ok, raison } }] — le bouton « Actions »
 //   onAction(cle, [article])       lance le chemin EXISTANT de l'action sur la sélection
 //   onFait(article, champs) → Promise<{ ok } | { refus }>   écrit un fait (acheté, prix mini) sur SA saisie
-//   onNumero(article) / onPlace(article) / onPrix(article) / onRelier(article) / onFiche(article)
+//   onNumero { permis, clavier, poser(a, texte), offre(a), fait(r) } (le N° en place) / onPlace(article) / onPrix(article) / onRelier(article) / onFiche(article)
 //   limites       [phrase] — ce qu'un site ne permet pas, dit UNE fois en pied
 //   euros(n) → « 45 € » · depuisTexte(ms) → « 12 j » · nomSite(site) · Icon · manque (phrase : une lecture qui a raté)
 // Téléphone : rangées de 72 (vignette, titre, « N° · taille · site · compte », prix ; dessous « mini · acheté »).
 // Ordinateur : un TABLEAU (Article · N° · Sites · Prix · Prix mini · Acheté · Bénéfice · En ligne depuis) ; une cellule
 // « — » se touche et ouvre SA saisie sur place. AUCUN bouton par rangée ; « à relier » est un état discret.
+import NumeroEnPlace from '../../etiquetage/NumeroEnPlace.jsx';   // (24 déc., etiquetage-design) le N° se tape en place
 import { ChoixCompte } from '../ChoixCompte.jsx';   // (4 déc., lot selecteur-comptes)
 import { StatutsChoix, formeStatuts } from '../StatutsChoix.jsx';   // (18 déc.) maquettes « statuts » à choisir
 import React from 'react';
@@ -195,7 +196,10 @@ function FicheArticle({ a, ouverte, onRetour, euros, depuisTexte, nomSite, onSai
             <Fait libelle={tr('egalite.col.prixMini')} valeur={a.prixMini != null ? euros(a.prixMini) : null} onModifier={() => onSaisir(a, 'min')}/>
             <Fait libelle={tr('egalite.col.achat')} valeur={a.achat != null ? euros(a.achat) : null} detail={a.achatRelie ? tr('egalite.achatRelie') : ''} onModifier={() => onSaisir(a, 'buyPrice')}/>
             <Fait libelle={tr('egalite.col.benefice')} valeur={a.benefice != null ? euros(a.benefice) : null}/>
-            <Fait libelle={tr('egalite.col.numero')} valeur={a.numero || null} onModifier={onNumero ? () => onNumero(a) : undefined}/>   {/* (24 déc.) le N° se modifie toujours au toucher */}
+            {/* (24 déc., etiquetage-design) le N° se tape EN PLACE (src/etiquetage/NumeroEnPlace.jsx) : plus de feuille. */}
+            {onNumero ? <div role="listitem" className="n-fait-case n-fait" data-fait-numero=""><span className="n-fait-libelle">{tr('egalite.col.numero')}</span>
+              <NumeroEnPlace a={a} action={onNumero} variante="fait" repos={<span className="n-fait-valeur" data-n-vide={a.numero ? undefined : '1'}>{a.numero ? <Plaque numero={a.numero} doublon={a.doublon}/> : '—'}</span>}/></div>
+              : <Fait libelle={tr('egalite.col.numero')} valeur={a.numero || null}/>}
             <Fait libelle={tr('egalite.col.place')} valeur={a.place ? (a.place.nom || tr('egalite.placeCase', { i: Number(a.place.i) + 1 })) : null} onModifier={a.numero && onPlace ? () => onPlace(a) : undefined}/>
             <Fait libelle={tr('egalite.col.depuis')} valeur={a.depuis != null ? depuisTexte(a.depuis) : null}/>
             <Fait libelle={tr('egalite.col.favoris')} valeur={a.favoris != null ? String(a.favoris) : null} detail={a.vues != null ? tr('egalite.vues', { n: a.vues }) : ''}/>
@@ -507,7 +511,9 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
                 {A ? <td className="n-eg-td n-eg-td-case"><input type="checkbox" className="n-eg-coche" checked={sel.has(a.cle)} disabled={!!grise} aria-label={a.titre} onChange={() => basculer(a)} onClick={(e) => e.stopPropagation()}/></td> : null}
                 <td className="n-eg-td n-eg-td-article" data-eg-col="article"><Vignette src={a.photo || ''} alt="" taille={44}/><span className="n-eg-article"><span className="n-eg-article-titre">{a.titre || tr('egalite.sansTitre')}</span>
                   <span className="n-eg-article-sous">{[a.taille ? tr('egalite.taille', { t: a.taille }) : '', a.condition, a.etat !== 'enligne' ? etatMot(a.etat, a) : ''].filter(Boolean).join(' · ') || ' '}</span></span></td>
-                <td className="n-eg-td" data-eg-col="numero">{a.numero && !(onNumero && !A) ? <Plaque numero={a.numero} doublon={a.doublon}/> : a.numero ? <button type="button" data-n-famille="lien" className="n-eg-cellule" data-eg-modifier="numero" aria-label={tr('edp.num.titre') + ' · ' + a.numero} onClick={(e) => { e.stopPropagation(); onNumero(a); }}><Plaque numero={a.numero} doublon={a.doublon}/></button> : (onNumero && !A ? <button type="button" data-n-famille="lien" className="n-eg-cellule" data-eg-modifier="numero" aria-label={'— · ' + tr('egalite.modifier', { quoi: tr('egalite.col.numero'), article: a.titre })} onClick={(e) => { e.stopPropagation(); onNumero(a); }}>—</button> : <span className="n-eg-valeur">—</span>)}</td>
+                <td className="n-eg-td" data-eg-col="numero">{onNumero && !A ? <NumeroEnPlace a={a} action={onNumero} variante="cellule" attrs={{ 'data-eg-modifier': 'numero' }}
+                  repos={a.numero ? <Plaque numero={a.numero} doublon={a.doublon}/> : <span className="n-eg-valeur n-nep-vide">{tr('natif.plaque.prefixe')} —</span>}/>
+                  : a.numero ? <Plaque numero={a.numero} doublon={a.doublon}/> : <span className="n-eg-valeur">—</span>}</td>
                 <td className="n-eg-td" data-eg-col="sites"><span className="n-eg-sites">{a.sites.map((s) => nomSite(s)).join(' · ')}</span>
                   {a.aRelier ? <span className="n-eg-arelier" data-eg-arelier="">{tr('egalite.aRelier')}</span> : (a.annonces.length === 1 && a.annonces[0].pseudo ? <span className="n-eg-article-sous">{a.annonces[0].pseudo}</span> : null)}</td>
                 {cellule(a, 'prix', a.prix != null ? euros(a.prix) : null, onPrix ? () => onPrix(a) : null)}
