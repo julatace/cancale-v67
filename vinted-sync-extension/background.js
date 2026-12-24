@@ -32807,7 +32807,7 @@ const fiaCache = {
 };
 // LE TEXTE DE L'IA À LA PLACE DU MODÈLE, ou null (⇒ le modèle part). `r` : le choix de `choisirMessageFavori` (ok).
 async function texteFavoriIa({ body, fav, op, r, perso, lotPermis, lotTexte, sur, refusee }) {
-  if (!(body && body.messageIa === true) || !r || !r.ok || !r.version) return null;
+  if (!r || !r.ok || !r.version) return null;   // la porte (`messageIa === true`) : l'appelant, puis `messageFavoriFinal` (la règle)
   if (r.version.lot || r.version.defautSansOffre) { noterDiag('favori_ia_lot_modele'); return null; }   // un lot : SON modèle
   if (r.version.cle === 'envoi') return null;   // le texte qu'IL a tapé pour cet envoi part mot pour mot, jamais réécrit
   const offre = op && op.prix ? { prix: Number(op.prix) } : null;
