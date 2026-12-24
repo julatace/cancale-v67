@@ -6852,6 +6852,11 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       accueilEtat().then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
     }
+    // 5.793 (`lbcvcoptionnel`) : « Autoriser » de l'Accueil (fenêtre, panneau) — la carte de l'extension, rien d'autre.
+    if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup' || msg.from === 'vrm-accueil') && msg.action === 'autoriserSites') {
+      ouvrirAutorisationSites(String(msg.site || '')).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
+      return true;
+    }
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'accueilVu') {
       accueilVisite(true).then((v) => sendResponse({ ok: !!v }), () => sendResponse({ ok: false }));
       return true;
@@ -19173,6 +19178,7 @@ function afficherRappelLbc(version){
   bloc.append(titre,texte,actions);(document.body||document.documentElement)?.appendChild(bloc);
 }
 async function rappelerMiseAJourLbc(){
+  if((await siteAutorise('leboncoin'))!==true)return;   // 5.793 : rien sur Leboncoin sans SON accès
   try{const tabs=await chrome.tabs.query({url:['https://*.leboncoin.fr/*']});for(const t of tabs||[])try{await chrome.scripting.executeScript({target:{tabId:t.id},func:afficherRappelLbc,args:[CODE_VERSION]});}catch(_){}}catch(_){}
 }
 chrome.runtime.onInstalled.addListener((details) => { fullSync(); if (raisonReinjecte(details)){reinjecterPont();rappelerMiseAJourLbc();} });
@@ -19224,7 +19230,8 @@ function sansRejet(p, nom) {
   return p;
 }
 function surAlarme(a) {
-  const lance = (nom, fn) => { try { sansRejet(fn(), nom); } catch (_) { try { noterDiag('promesse_' + nom); } catch (__) {} } };
+  // 5.793 (`lbcvcoptionnel`) : une tâche d'UN site (Leboncoin, Vestiaire) se tait sans SON accès (`tacheDeSite`).
+  const lance = (nom, fn) => { try { sansRejet(tacheDeSite(nom, fn)(), nom); } catch (_) { try { noterDiag('promesse_' + nom); } catch (__) {} } };
   if (a.name === 'cancale-sync') lance('reglages_ext', () => synchroReglagesExt('alarme'));   // 5.775 (`reglagesext`)
   if (a.name === 'cancale-sync') lance('sync', () => captureAllAccounts());
   else if (a.name === 'cancale-active') lance('active', () => moissonParAlarme());   // 5.764 (<declencheurs>) : le filet, tant que la veille de la boîte répond
@@ -20284,8 +20291,8 @@ try {
     chrome.permissions.onAdded.addListener(() => {
       transpTick('permission', true).catch(() => {});
       try { if (typeof tiersAccorder === 'function') tiersAccorder().catch(() => {}); } catch (_) {}
-      // (23 déc., 5.783 `ebayoptionnel`) l'autorisation eBay accordée par sa page : notée au diagnostic (rien d'autre à ranger).
-      try { if (typeof noterDiag === 'function') noterDiag('autorisation_ebay_accordee'); } catch (_) {}
+      try { if (typeof sitesAccorder === 'function') sitesAccorder('ajout').catch(() => {}); } catch (_) {}   // 5.793 (`lbcvcoptionnel`) : Leboncoin, Vestiaire
+      try { if (typeof ebayAutorise === 'function') ebayAutorise().then((v) => { if (v === true) noterDiag('autorisation_ebay_accordee'); }).catch(() => {}); } catch (_) {}   // 5.783 eBay
     });
   }
 } catch (_) {}
@@ -43682,7 +43689,7 @@ async function etatPourApp() {
   //    présence comme `pause` et `vivant`).
   // 29 oct. : `lbcSupprime` — elle sait aussi SUPPRIMER une annonce Leboncoin
   //    sur commande confirmée (même règle : le bouton n'apparaît qu'à elle).
-  return Object.assign({ ok: true, version, code: CODE_VERSION, ext, vrm, vinted: uid && !vintedPasSu ? { uid: String(uid), login: login || '' } : null, cmds: cmdsVus, autorisations: { ebay: await ebayAutorise() }, lbcPause: true, lbcSupprime: true, vcRepondre: true, lbcRepondre: true, vcOffre: true, vcOffreAimes: true, lbcPrix: true, vcPrix: true },
+  return Object.assign({ ok: true, version, code: CODE_VERSION, ext, vrm, vinted: uid && !vintedPasSu ? { uid: String(uid), login: login || '' } : null, cmds: cmdsVus, autorisations: Object.assign({ ebay: await ebayAutorise() }, await autorisationsSites()), lbcPause: true, lbcSupprime: true, vcRepondre: true, lbcRepondre: true, vcOffre: true, vcOffreAimes: true, lbcPrix: true, vcPrix: true },
     vintedPasSu ? { vintedPasSu: true } : {},
     pause && pause !== PAUSE_PAS_SUE ? { pause: { jusqua: Number(pause.jusqua) || 0 } } : {},
     nav ? { nav } : {},
@@ -43808,6 +43815,8 @@ async function accueilEtat() {
     { site: 'leboncoin', onglets: ong ? ong.leboncoin : null, compte: lbc },
     { site: 'vestiaire', onglets: ong ? ong.vestiaire : null, compte: vc },
   ];
+  // 5.793 (`lbcvcoptionnel`) : Leboncoin et Vestiaire sont des accès FACULTATIFS — `autorise` false ⇒ « Pas autorisé » + « Autoriser ».
+  { const acc = await autorisationsSites(); for (const x of sites) if (x.site in acc) x.autorise = acc[x.site]; }
   // Ce qui reste à capter (seulement avec une session : sans elle, rien ne part de toute façon).
   let reste = null;
   if (cx && cx.etat === 'connecte') {
@@ -45383,6 +45392,8 @@ async function publierDepuisAppSuite(msg, cmd, id, lbc, interne = null) {
   return { accepte: true, jobId, etape: 'depot' };
 }
 async function executerCommande(msg) {
+  // 5.793 (`lbcvcoptionnel`) : un geste sur Leboncoin ou Vestiaire sans SON accès ⇒ rien ne part, la raison est dite.
+  { const site = siteDeCommande(msg); if (site && (await siteAutorise(site)) !== true) return refusSite(site); }
   // « Relis mes ventes » : l'app vient d'ouvrir Ventes / Colis / Ma journée.
   // UNE lecture (my_orders) du compte connecté dans Chrome — jamais d'un autre —
   // bornée par le même délai que la visite (90 s) : ouvrir l'app dix fois ne
@@ -45452,6 +45463,7 @@ async function executerCommande(msg) {
   // 5.538 (`etiquetteebay`) : l'étiquette eBay DÉJÀ PAYÉE par l'acheteur, sur SON clic « Bordereau » (§2.8 : rien d'acheté).
   if (msg && msg.cmd === 'etiquetteEbay') return etiquetteEbayCommande(msg);
   if (msg && msg.cmd === 'autoriserEbay') return ouvrirAutorisationEbay();
+  if (msg && msg.cmd === 'autoriserSites') return ouvrirAutorisationSites(String(msg.site || ''));   // 5.793 (`lbcvcoptionnel`)
   if (msg && msg.cmd === 'rapportExtension') { const r = await envoyerRapport(); return r.ok ? { accepte: true, etape: 'fait', at: r.at } : { accepte: false, code: r.code, raison: r.raison }; }
   if (msg && msg.cmd === 'fileReseauAnnuler') { const r = await annulerFileReseau(String(msg.id || '')); return r.ok ? { accepte: true, etape: 'fait' } : { accepte: false, code: r.code || 'inconnu', raison: 'ce geste n’est plus en attente' }; }
   // 11 nov. (5.366) : « Tout arrêter » / « Relancer » depuis VRM — tout de suite dans CE navigateur
@@ -52460,6 +52472,7 @@ async function ordreVeilleVc(tabId, compte, quoi, url) {
   try { return await avecDelai(chrome.tabs.sendMessage(tabId, { from: 'vrm-fond', action: 'vcVeillePage', quoi, url, compte }, { frameId: 0 }), 30000, null); } catch (_) { return null; }
 }
 async function veilleVentesVcUn(tabId, compte, { maintenant = Date.now() } = {}) {
+  if ((await siteAutorise('vestiaire')) !== true) { noterDiag('sans_autorisation_vestiaire'); return 'autorisation'; }   // 5.793
   if (tabId == null || !/^[\w-]{1,40}$/.test(compte)) return 'invalide';
   if (await sansSessionPourEcrire()) return 'session';
   if (await pauseVc()) return 'pause';
@@ -70837,6 +70850,7 @@ const LBC_RELECTURE_ATTENTE_MS = 30000;
 let RELECTURE_LBC_EN_VOL = false;
 async function relireLbcEnFond(maintenant = Date.now(), force = false) {   // (5.363) `force` : sur une commande de l'app (relire après une série), sans attendre 6 h
   if (RELECTURE_LBC_EN_VOL || PAUSE_LBC_EN_VOL) return { fait: false, raison: 'en-cours' };
+  if ((await siteAutorise('leboncoin')) !== true) { noterDiag('sans_autorisation_leboncoin'); return { fait: false, raison: 'autorisation' }; }   // 5.793 : aucun onglet ouvert sans SON accès
   RELECTURE_LBC_EN_VOL = true;
   let ouvert = null;
   try {
@@ -74173,6 +74187,7 @@ function pariteUneLecture(fn) { const run = _pariteLectChaine.then(fn, fn); _par
 // Leboncoin : `quoi` 'profil' (uuid) | 'conversations'. `plafond` : la part du budget de lecture permise.
 function lbcLecture(compte, quoi, uuid, plafond) { return pariteUneLecture(() => lbcLectureUn(compte, quoi, uuid, plafond)); }
 async function lbcLectureUn(compte, quoi, uuid, plafond) {
+  if ((await siteAutorise('leboncoin')) !== true) return { ok: false, code: SITES_FACULTATIFS.leboncoin.code };   // 5.793 : sans SON accès, rien n'est lu
   if (!/^[0-9a-f-]{8,64}$/i.test(String(compte || ''))) return { ok: false, code: 'compte' };
   if (!(await relaisSessionOwner())) return { ok: false, code: 'session' };
   if (await pauseLbcMsg()) return { ok: false, code: 'lbc-pause' };
@@ -74194,6 +74209,7 @@ async function lbcLectureUn(compte, quoi, uuid, plafond) {
 // Vestiaire : `quoi` 'messages' | 'moi'.
 function vcLecture(compte, quoi, plafond, extra) { return pariteUneLecture(() => vcLectureUn(compte, quoi, plafond, extra)); }
 async function vcLectureUn(compte, quoi, plafond, extra) {
+  if ((await siteAutorise('vestiaire')) !== true) return { ok: false, code: SITES_FACULTATIFS.vestiaire.code };   // 5.793 : sans SON accès, rien n'est lu
   if (!/^\d{3,15}$/.test(String(compte || ''))) return { ok: false, code: 'compte' };
   if (!(await relaisSessionOwner())) return { ok: false, code: 'session' };
   if (await pauseVc()) return { ok: false, code: 'vc-pause' };
@@ -74214,6 +74230,7 @@ async function vcLectureUn(compte, quoi, plafond, extra) {
 }
 // Le compte Leboncoin d'un onglet ouvert (le plus récent), et celui de Vestiaire — '' si aucun.
 async function compteLbcOuvert() {
+  if ((await siteAutorise('leboncoin')) !== true) return '';   // 5.793 : sans SON accès, aucun compte « ouvert » (rien ne s'y lit)
   let cartes = {}; try { cartes = (await chrome.storage.local.get('vrmLbcTransport')).vrmLbcTransport || {}; } catch (_) { return ''; }
   for (const [tid, c] of Object.entries(cartes).sort((a, b) => ((b[1] && b[1].at) || 0) - ((a[1] && a[1].at) || 0))) {
     if (!c || c.source !== 'prive' || c.ambigue || !c.compte) continue;
@@ -74223,6 +74240,7 @@ async function compteLbcOuvert() {
   return '';
 }
 async function compteVcOuvert() {
+  if ((await siteAutorise('vestiaire')) !== true) return '';   // 5.793 : sans SON accès, aucun compte « ouvert » (rien ne s'y lit)
   let m = {}; try { m = (await chrome.storage.local.get(VC_ONGLETS))[VC_ONGLETS] || {}; } catch (_) { return ''; }
   for (const [tid, e] of Object.entries(m)) {
     if (!e || !/^\d{3,15}$/.test(String(e.compte || ''))) continue;
@@ -74620,6 +74638,7 @@ async function lbcLirePageTx(tabId, url, compte) {
 }
 function lbcLectureTx(compte, url) { return pariteUneLecture(() => lbcLectureTxUn(compte, url)); }
 async function lbcLectureTxUn(compte, url) {
+  if ((await siteAutorise('leboncoin')) !== true) return { ok: false, code: SITES_FACULTATIFS.leboncoin.code };   // 5.793 : sans SON accès, rien n'est lu
   if (!/^[0-9a-z_-]{1,64}$/i.test(String(compte || ''))) return { ok: false, code: 'compte' };
   if (!(await relaisSessionOwner())) return { ok: false, code: 'session' };
   if (await pauseLbcMsg()) return { ok: false, code: 'lbc-pause' };
@@ -78402,5 +78421,144 @@ async function injecterEbay(tabId, url) {
 }
 try { chrome.tabs.onUpdated.addListener((tabId, info, tab) => { if (info && info.status === 'complete') sansRejet(injecterEbay(tabId, tab && tab.url), 'injecter_ebay'); }); } catch (_) {}
 // La page d'autorisation dit à l'app (par l'état) que c'est fait : rien d'autre à ranger.
-// Le droit ACCORDÉ est noté par l'écouteur UNIQUE de `permissions.onAdded` (bloc des transporteurs, audit-transp-ext).
+// (23 déc., 5.793) La trace « autorisation eBay accordée » : notée par l'écouteur UNIQUE de `permissions.onAdded` (bloc des transporteurs, audit-transp-ext).
 // </autorisation-ebay-regle>
+
+// ══ (23 déc., train ext 18, 5.793 `lbcvcoptionnel`) — LEBONCOIN ET VESTIAIRE, AUTORISATIONS FACULTATIVES
+//    <sites-facultatifs-regle> ═══════════════════════════════════════════════════════════════════════════════════════
+//  Coordinateur : à l'installation, l'extension ne demande que Vinted, ses hôtes techniques et vrm.center (Leboncoin et
+//  Vestiaire sont « Bientôt » pour les clients). Leboncoin et Vestiaire passent en `optional_host_permissions` ; leurs
+//  scripts de page ne sont plus déclarés au manifeste : `SCRIPTS_SITES` ci-dessous (la MÊME liste que les blocs d'avant,
+//  champ pour champ) est enregistrée par `chrome.scripting.registerContentScripts` pour chaque site ACCORDÉ, et remise
+//  d'accord à chaque réveil du service worker, à l'installation, au démarrage, au droit donné ou retiré.
+//  Sans l'accès : aucun script n'est enregistré, aucun onglet n'est ouvert, aucune lecture ni aucun geste ne part sur le
+//  site ; chaque commande de l'app répond `autorisation-leboncoin` / `autorisation-vestiaire` (« rien n'est parti »), les
+//  veilles de fond se taisent et le notent (`sans_autorisation_<site>`), l'Accueil (fenêtre, panneau) dit « Pas autorisé »
+//  et propose « Autoriser » (autoriser.html, SON toucher — Chrome n'accepte la demande que dans une page de l'extension).
+//  ⚠️ JULIEN NE PERD RIEN À LA MISE À JOUR : Chrome garde un hôte déjà accordé quand il passe d'obligatoire à facultatif
+//  (extensions/browser/permissions_manager.cc `GetBoundedExtensionDesiredPermissions` : les droits voulus rangés ∩
+//  (obligatoires ∪ facultatifs) — l'hôte est facultatif, il reste) ; `sitesAccorder` réenregistre donc ses scripts dès
+//  le premier réveil. Si un navigateur l'avait perdu malgré tout (extension réinstallée), la carte « Autoriser Leboncoin
+//  et Vestiaire » s'ouvre UNE fois après la mise à jour, seulement s'il s'en servait (`vrmSitesCarteMaj`).
+//  Orion, Firefox, Safari : leur manifeste garde ces blocs déclarés (scripts/_sites-facultatifs.cjs) ⇒ rien n'est
+//  enregistré ici (`sitesDeclares`), le manifeste décide seul.
+const SITES_FACULTATIFS = {
+  leboncoin: { origines: ['https://*.leboncoin.fr/*'], code: 'autorisation-leboncoin', nom: 'Leboncoin' },
+  vestiaire: { origines: ['https://*.vestiairecollective.com/*'], code: 'autorisation-vestiaire', nom: 'Vestiaire' },
+};
+// Les blocs, au format du manifeste (JSON strict : relu tel quel par scripts/_sites-facultatifs.cjs pour Orion, Firefox,
+// Safari et les audits). Un bloc mêlé (le panneau) est découpé par site : la partie Vinted reste au manifeste.
+const SCRIPTS_SITES = [   // <scripts-sites>  (JSON strict ; marqueurs en commentaire de ligne : une fin de commentaire bloc ici fermerait celui que les audits ouvrent sur les adresses)
+  { "id": "vrm-lbc-inject", "site": "leboncoin", "matches": ["https://*.leboncoin.fr/*"], "js": ["lbc-inject.js"], "run_at": "document_start", "world": "MAIN", "all_frames": true },
+  { "id": "vrm-lbc-relay", "site": "leboncoin", "matches": ["https://*.leboncoin.fr/*"], "js": ["lbc-relay.js"], "run_at": "document_start", "all_frames": true },
+  { "id": "vrm-lbc-ecrire", "site": "leboncoin", "matches": ["https://*.leboncoin.fr/*"], "js": ["lbc-ecrire.js", "vrm-depot-aussi.js"], "run_at": "document_idle", "all_frames": false },
+  { "id": "vrm-lbc-page", "site": "leboncoin", "matches": ["https://*.leboncoin.fr/*"], "js": ["vrm-ui.js", "vrm-mots.js", "lbc.js", "vrm-offre-site.js"], "run_at": "document_idle", "all_frames": true },
+  { "id": "vrm-vc-inject", "site": "vestiaire", "matches": ["https://*.vestiairecollective.com/*"], "js": ["vc-inject.js"], "run_at": "document_start", "world": "MAIN", "all_frames": false },
+  { "id": "vrm-vc-relais", "site": "vestiaire", "matches": ["https://*.vestiairecollective.com/*"], "js": ["vc.js"], "run_at": "document_start", "all_frames": false },
+  { "id": "vrm-vc-page", "site": "vestiaire", "matches": ["https://*.vestiairecollective.com/*"], "js": ["vrm-ui.js", "vrm-mots.js", "vrm-action.js", "vc-depot.js", "vc-ecrire.js", "vrm-appris.js", "vc-offre-ui.js", "vc-suppr-ui.js", "vrm-depot-aussi.js", "vc-favoris-panneau.js", "vc-infos.js", "vrm-offre-site.js"], "run_at": "document_idle", "all_frames": false },
+  { "id": "vrm-lbc-panneau", "site": "leboncoin", "matches": ["https://*.leboncoin.fr/*"], "js": ["vrm-ui.js", "vrm-mots.js", "vrm-depot.js", "vrm-publier.js", "vrm-accueil.js", "vrm-capte.js", "vrm-badge.js", "vrm-offre-site.js"], "run_at": "document_idle", "all_frames": false },
+  { "id": "vrm-vc-panneau", "site": "vestiaire", "matches": ["https://*.vestiairecollective.com/*"], "js": ["vrm-ui.js", "vrm-mots.js", "vrm-depot.js", "vrm-publier.js", "vrm-accueil.js", "vrm-capte.js", "vrm-badge.js", "vrm-offre-site.js"], "run_at": "document_idle", "all_frames": false }
+];   // </scripts-sites>
+const SITES_CARTE_MAJ = 'vrmSitesCarteMaj';
+// Le manifeste de CE paquet déclare-t-il déjà les scripts de ces sites (Orion, Firefox, Safari) ? Alors rien à enregistrer.
+function sitesDeclares() {
+  try { const m = chrome.runtime.getManifest(); return (m.content_scripts || []).some((c) => (c.js || []).includes('lbc.js') || (c.js || []).includes('vc.js')); } catch (_) { return false; }
+}
+const sitesSaitEnregistrer = () => { try { return !!(chrome.permissions && typeof chrome.permissions.contains === 'function' && chrome.scripting && typeof chrome.scripting.registerContentScripts === 'function'); } catch (_) { return false; } };
+// Trois états : true (accordé, ou navigateur sans API `permissions` : le manifeste décide) · false (Chrome le DIT) · null (pas su).
+async function siteAutorise(site) {
+  const s = SITES_FACULTATIFS[site]; if (!s) return null;
+  try { if (!chrome.permissions || typeof chrome.permissions.contains !== 'function') return true; } catch (_) { return true; }
+  try { const v = await avecDelai(chrome.permissions.contains({ origins: s.origines }), 3000, null); return v === true ? true : v === false ? false : null; } catch (_) { return null; }
+}
+async function autorisationsSites() { return { leboncoin: await siteAutorise('leboncoin'), vestiaire: await siteAutorise('vestiaire') }; }
+// Le refus d'un geste faute d'accès : rien n'est parti, le geste à faire est dit.
+function refusSite(site) {
+  const s = SITES_FACULTATIFS[site];
+  return { accepte: false, ok: false, rienParti: true, code: s.code, site, raison: 'Autorise ' + s.nom + ' dans l’extension d’abord (touche « Autoriser ») : rien n’est parti.' };
+}
+// Le site que vise une commande de l'app (null : aucun des deux).
+function siteDeCommande(msg) {
+  const c = String((msg && msg.cmd) || '');
+  if (/^lbc[A-Z]/.test(c)) return 'leboncoin';
+  if (/^vc[A-Z]/.test(c)) return 'vestiaire';
+  if (c === 'importSiteTout' || c === 'publierFiche') { const s = String((msg && msg.site) || ''); return s === 'leboncoin' || s === 'vestiaire' ? s : null; }
+  return null;
+}
+// Les tâches de fond d'UN site (réveils) : sans l'accès, elles se taisent et le notent.
+const SITE_DE_TACHE = { lbc: 'leboncoin', notelbc: 'leboncoin', vacanceslbc: 'leboncoin', apresventelbc: 'leboncoin', boitelbc: 'leboncoin', txlbc: 'leboncoin', reglebaisselbc: 'leboncoin', lbcinteresses: 'leboncoin', reglebaissevc: 'vestiaire', vcaimes: 'vestiaire' };
+function tacheDeSite(nom, fn) {
+  const site = SITE_DE_TACHE[nom];
+  if (!site) return fn;
+  return async () => { if ((await siteAutorise(site)) !== true) { noterDiag('sans_autorisation_' + site); return { saute: 'autorisation', site }; } return fn(); };
+}
+// La forme attendue par `registerContentScripts` (et relue par `getRegisteredContentScripts`).
+function enregistrementDe(b) {
+  const o = { id: b.id, matches: b.matches.slice(), js: b.js.slice(), runAt: b.run_at, allFrames: !!b.all_frames, persistAcrossSessions: true };
+  if (b.world) o.world = b.world;
+  return o;
+}
+const signatureScript = (s) => JSON.stringify([s.id, [...(s.matches || [])].sort(), s.js || [], s.runAt || 'document_idle', !!s.allFrames, s.world || 'ISOLATED']);
+let _sitesFil = Promise.resolve();
+// Remet d'accord les scripts enregistrés avec les accès donnés. Rend { enregistres: [ids], retires: [ids], sites } ou null.
+function sitesAccorder(source) {
+  const p = _sitesFil.then(() => sitesAccorderUn(source));
+  _sitesFil = p.catch(() => {});
+  return p;
+}
+async function sitesAccorderUn(source) {
+  if (sitesDeclares() || !sitesSaitEnregistrer()) return { declares: true };
+  const acc = await autorisationsSites();
+  // « pas su » ne retire rien et n'ajoute rien (jamais un retrait sur un doute).
+  const voulus = SCRIPTS_SITES.filter((b) => acc[b.site] === true).map(enregistrementDe);
+  const pasSu = Object.keys(acc).filter((s) => acc[s] === null);
+  const ids = SCRIPTS_SITES.map((b) => b.id);
+  let ici = [];
+  try { ici = (await chrome.scripting.getRegisteredContentScripts({ ids })) || []; } catch (_) { return null; }
+  const voulu = new Map(voulus.map((s) => [s.id, signatureScript(s)]));
+  const aRetirer = ici.filter((s) => { const b = SCRIPTS_SITES.find((x) => x.id === s.id); if (b && pasSu.includes(b.site)) return false; return voulu.get(s.id) !== signatureScript(s); }).map((s) => s.id);
+  const presents = new Set(ici.filter((s) => !aRetirer.includes(s.id)).map((s) => s.id));
+  const aPoser = voulus.filter((s) => !presents.has(s.id));
+  if (aRetirer.length) { try { await chrome.scripting.unregisterContentScripts({ ids: aRetirer }); } catch (_) { return null; } }
+  if (aPoser.length) { try { await chrome.scripting.registerContentScripts(aPoser); } catch (_) { noterDiag('sites_enregistrement_refuse'); return null; } }
+  if (aPoser.length || aRetirer.length) noterDiag('sites_scripts_' + String(source || 'reveil').slice(0, 20));
+  return { enregistres: aPoser.map((s) => s.id), retires: aRetirer, sites: acc };
+}
+// La carte « Autoriser Leboncoin et Vestiaire » : ouverte par l'app (`autoriserSites`), l'Accueil (« Autoriser »), et UNE fois
+// après une mise à jour qui aurait perdu l'accès d'un site dont il se servait.
+async function ouvrirAutorisationSites(site) {
+  const lequel = site === 'leboncoin' || site === 'vestiaire' ? site : 'sites';
+  const acc = await autorisationsSites();
+  if (lequel === 'sites' ? (acc.leboncoin === true && acc.vestiaire === true) : acc[lequel] === true) { sitesAccorder('deja').catch(() => {}); return { accepte: true, ok: true, etape: 'deja' }; }
+  const url = chrome.runtime.getURL('autoriser.html?site=' + lequel);
+  try { await chrome.windows.create({ url, type: 'popup', width: 440, height: 600, focused: true }); return { accepte: true, ok: true, etape: 'ouvert' }; } catch (_) {}
+  try { await chrome.tabs.create({ url, active: true }); return { accepte: true, ok: true, etape: 'ouvert' }; } catch (_) {}
+  return { accepte: false, ok: false, code: 'onglet', raison: 'La fenêtre d’autorisation n’a pas pu s’ouvrir.' };
+}
+// Il s'en servait ? (un compte Leboncoin vu, une capture Vestiaire) — la seule raison d'ouvrir la carte sans qu'il le demande.
+async function sitesUtilisesIci() {
+  let l = {}; try { l = await chrome.storage.local.get(['vrmLbcCompte', 'vrmLbcTransport', 'vrmVcCapte', 'vrmVcConnu', VC_ONGLETS]); } catch (_) { return null; }
+  const plein = (o) => !!(o && typeof o === 'object' && Object.keys(o).length);
+  return { leboncoin: !!(l.vrmLbcCompte && l.vrmLbcCompte.id) || plein(l.vrmLbcTransport), vestiaire: plein(l.vrmVcCapte) || plein(l.vrmVcConnu) || plein(l[VC_ONGLETS]) };
+}
+async function carteSitesApresMaj() {
+  if (sitesDeclares() || !sitesSaitEnregistrer()) return { saute: 'declares' };
+  let deja = null; try { deja = (await chrome.storage.local.get(SITES_CARTE_MAJ))[SITES_CARTE_MAJ]; } catch (_) { return { saute: 'stockage' }; }
+  if (deja) return { saute: 'deja' };
+  const acc = await autorisationsSites();
+  const util = await sitesUtilisesIci(); if (!util) return { saute: 'stockage' };
+  const manque = Object.keys(SITES_FACULTATIFS).filter((s) => util[s] && acc[s] === false);
+  if (!manque.length) return { saute: 'rien' };
+  try { await chrome.storage.local.set({ [SITES_CARTE_MAJ]: { at: Date.now(), sites: manque } }); } catch (_) { return { saute: 'stockage' }; }   // noté AVANT : un worker redémarré ne la rouvre pas
+  noterDiag('sites_carte_maj');
+  const r = await ouvrirAutorisationSites(manque.length === 1 ? manque[0] : 'sites');
+  return { ouvert: r.etape === 'ouvert', sites: manque };
+}
+try { chrome.runtime.onInstalled.addListener((d) => { sansRejet(sitesAccorder('installe').then(() => (d && d.reason === 'update' ? carteSitesApresMaj() : null)), 'sites_installe'); }); } catch (_) {}
+try { chrome.runtime.onStartup.addListener(() => { sansRejet(sitesAccorder('demarrage'), 'sites_demarrage'); }); } catch (_) {}
+try { if (chrome.permissions && chrome.permissions.onRemoved) chrome.permissions.onRemoved.addListener(() => { sansRejet(sitesAccorder('retire'), 'sites_retire'); }); } catch (_) {}
+// Le droit ACCORDÉ : l'écouteur unique de `permissions.onAdded` (bloc des transporteurs) appelle aussi `sitesAccorder`.
+// Chaque réveil du service worker : les scripts enregistrés suivent les accès (Chrome efface les scripts dynamiques d'une
+// version à l'autre ; un accès retiré pendant que le worker dormait).
+sansRejet(sitesAccorder('reveil'), 'sites_reveil');
+// </sites-facultatifs-regle>

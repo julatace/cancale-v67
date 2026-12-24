@@ -146,6 +146,10 @@ const extId = (dir) => crypto.createHash('sha256').update(path.resolve(dir)).dig
   seed();
   const regles = () => HOTES.map((h) => `MAP ${h} 127.0.0.1:${PORT}`).concat(['MAP * ~NOTFOUND']).join(', ');
   const EXT = path.join(TMP, 'ext'); fs.cpSync(EXT0, EXT, { recursive: true });
+  // (23 déc., 5.793 `lbcvcoptionnel`) Leboncoin et Vestiaire sont des accès FACULTATIFS (scripts enregistrés à la demande) : ce banc
+  // juge la CAPTURE, pas l'autorisation — la copie porte le manifeste « accès donné » (déclaré + `SCRIPTS_SITES`, la même liste,
+  // audit-lbcvc-optionnel A5). L'autorisation et la mise à jour dans un vrai Chromium : bancs lbcvc-mise-a-jour, extension-leboncoin-installee.
+  fs.writeFileSync(path.join(EXT, 'manifest.json'), JSON.stringify(require('../_sites-facultatifs.cjs').manifesteComplet(EXT0), null, 2));
   // P1 : la racine du panneau OUVERTE dans la copie du banc seulement (Playwright y touche par de vrais clics) — rien d'autre ne change.
   { const fb = path.join(EXT, 'vrm-badge.js'); const tb = fs.readFileSync(fb, 'utf8'); if (tb.includes("attachShadow({ mode: 'closed' })")) fs.writeFileSync(fb, tb.replace("attachShadow({ mode: 'closed' })", "attachShadow({ mode: 'open' })")); }
   // `--mutation nom` : UNE règle réaffaiblie dans la copie de l'extension ; la simulation doit rougir.

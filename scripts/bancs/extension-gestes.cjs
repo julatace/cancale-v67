@@ -273,6 +273,10 @@ const publierMaintenant = (ctx) => dansSW(ctx, async () => {
   M.st.tables.app_data.push({ id: 'main', owner: U.id, data: { capturedAt: new Date().toISOString(), vinted_annonce_numeros: numeros, vinted_offres_garde: { v: 1, at: Date.now(), complet: true, items: [String(BASE + 14)] } } });
   try { await M.ecouter(); } catch (e) { console.log(`❌ le port ${PORT} est pris`); process.exit(1); }
   const EXT = path.join(TMP, 'ext'); fs.cpSync(EXT0, EXT, { recursive: true });
+  // (23 déc., 5.793 `lbcvcoptionnel`) Leboncoin et Vestiaire sont des accès FACULTATIFS (scripts enregistrés à la demande) : ce banc
+  // juge la CAPTURE, pas l'autorisation — la copie porte le manifeste « accès donné » (déclaré + `SCRIPTS_SITES`, la même liste,
+  // audit-lbcvc-optionnel A5). L'autorisation et la mise à jour dans un vrai Chromium : bancs lbcvc-mise-a-jour, extension-leboncoin-installee.
+  fs.writeFileSync(path.join(EXT, 'manifest.json'), JSON.stringify(require('../_sites-facultatifs.cjs').manifesteComplet(EXT0), null, 2));
   ID = extId(EXT);
   console.log(`extension ${JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8')).version} · ${EXT0}`);
   const ctxs = [];

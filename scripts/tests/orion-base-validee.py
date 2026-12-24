@@ -108,7 +108,7 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
     ]
     membres_attendus = set(ancien.namelist()) | {'oauth-retour.js'} | {n for b in AJOUTS_COMMUNS for n in b} | {'vrm-mots.js'} | {'vrm-ui.js', 'vrm-action.js'} | {'vrm-dressing.js', 'vrm-formulaire.js'} | {'pdf-lib.min.js', 'pdf-lib.LICENSE.txt', 'vrm-pdf.js'} | {'vc-ecrire.js', 'vrm-depot.js', 'vrm-appris.js', 'vrm-trouver.js'} | {'inter-vrm.woff2', 'LICENCE-Inter-OFL.txt'} | {'vc-favoris-panneau.js'} | {'vc-offre-ui.js'} | {'ebay-etiquette.js'} | {'vc-suppr-ui.js'} | {'vrm-restriction.js'} | {'tiers.html', 'tiers.js', 'tiers-forme.js', 'tiers-relais.js'} | {'tiers-parcours.js'} | {'vrm-bilan.js'} | {'vrm-accueil.js', 'vrm-capte.js'} | {'vc-infos.js'} | {'vrm-publier.js'} | {'vrm-visite.js'} | {'vrm-offre-site.js'} | {'ia-hors-ecran.html', 'ia-hors-ecran.js'}
     membres_attendus |= {'pratique-popup.js'}  # 5.775 (ext-pratique), voir la liste ci-dessus
-    membres_attendus |= {'autoriser.html', 'autoriser.js'}  # 5.783 (ext-accueil) : la page « Autoriser eBay » (autorisation facultative)
+    membres_attendus |= {'autoriser.html', 'autoriser.js'}  # 5.783 (eBay facultatif) puis 5.793 (Leboncoin, Vestiaire) : la carte « Autoriser », page de l'extension, absente du manifeste ; sans effet sur Orion (aucun droit facultatif)
     assert membres_attendus == noms, f'Membres ajoutés ou retirés : {sorted(membres_attendus ^ noms)}'
     version = json.loads(nouveau.read('manifest.json'))['version']
     attendue = json.loads((ext/'manifest.json').read_text('utf8'))['version']
@@ -125,7 +125,11 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
     assert nouveau.read('orion-main.js').decode('utf8') == _attendu, 'orion-main.js ne vient pas du dépôt (ou ses sources en ligne ne sont pas inject.js + vc-inject.js du paquet)'
     m_ancien = json.loads(ancien.read('manifest.json')); m_nouveau = json.loads(nouveau.read('manifest.json'))
     m_ancien.pop('version'); m_nouveau.pop('version')
-    commun = json.loads((ext/'manifest.json').read_text('utf8'))
+    # (23 déc., 5.793 `lbcvcoptionnel`) Le manifeste commun de Chrome ne DÉCLARE plus Leboncoin ni Vestiaire (accès facultatifs,
+    # scripts enregistrés à la demande par background.js `SCRIPTS_SITES`) ; Orion les garde déclarés : la base commune jugée
+    # ici est le manifeste COMPLET (scripts/_sites-facultatifs.cjs, la même liste relue, jamais recopiée).
+    import subprocess
+    commun = json.loads(subprocess.run(['node', str(root/'scripts'/'_sites-facultatifs.cjs'), '--manifeste-complet'], check=True, capture_output=True, text=True).stdout)
     # (23 déc., Web Store en 5 langues) nom et résumé communs par `__MSG_…__` : Orion les reçoit en clair (langue fr),
     # sans `_locales` ni `default_locale` (scripts/zip-extension.cjs `manifesteOrion`).
     _fr = json.loads((ext/'_locales'/'fr'/'messages.json').read_text('utf8')) if (ext/'_locales'/'fr'/'messages.json').exists() else {}

@@ -22,7 +22,9 @@
 // ════════════════════════════════════════════════════════════════════════════
 const fs = require('fs'), path = require('path');
 const EXT = path.join(__dirname, '..', 'vinted-sync-extension');
-const M = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8'));
+// (23 déc., 5.793 `lbcvcoptionnel`) Leboncoin et Vestiaire : scripts enregistrés à la demande (background.js `SCRIPTS_SITES`) —
+// le manifeste jugé est celui qui s'applique une fois l'accès donné (déclaré + `SCRIPTS_SITES`, la même liste relue).
+const M = require('./_sites-facultatifs.cjs').manifesteComplet(EXT);
 let ko = 0;
 const dit = (bon, quoi, det) => { if (!bon) ko++; console.log((bon ? '✅ ' : '❌ ') + quoi + (!bon && det ? ' — ' + det : '')); };
 const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, '')).split('\n').map((l) => l.replace(/^\s*\/\/.*$/, '')).join('\n');

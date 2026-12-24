@@ -466,6 +466,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **23 déc. · Ext. 5.793 : Leboncoin et Vestiaire en accès FACULTATIFS** (`lbcvcoptionnel`, accès gardé à la mise à jour) · `2026-12-23-lbcvc-optionnel.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

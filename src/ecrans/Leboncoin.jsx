@@ -60,6 +60,7 @@ import { accompagner } from '../accompagnement.js';   // (14 nov.) pendant, apr�
 const texteCroitVendue = () => `Ton extension le croit encore vendu (elle ne sait pas qu'une vente remboursée fait revenir l'article) et refuserait de le publier : mets-la à jour (${EXT_ATTENDUE}).`;
 import { MarqueNouveau } from '../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : une vente Leboncoin captée pas encore vue
 import { BoutonBase } from '../composants/Bouton.jsx';
+import { BoutonAutoriserSite, CODES_AUTORISATION_SITE } from '../autorisationSites.jsx';   // (23 déc., 5.793) Leboncoin : accès facultatif de l'extension
 import { CODE_AUTORISATION_EBAY, demanderAutorisationEbay } from '../autorisationEbay.js';   // (23 déc.) eBay : autorisation facultative de l'extension   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
 // ⚠️⚠️ 11 octobre — « QUAND JE VAIS POSTER DES PAIRES SUR LE BON COIN, JE NE
 //    PEUX PAS ». Reproduit 2 sur 2 : après un dépôt qui n'aboutissait pas
@@ -146,6 +147,10 @@ function BoutonPublier({ place, id, croitVendue, photos = null, total = null, on
   const etat = glob ? 'grise' : fait ? 'fait' : enCours ? 'encours' : abandonne ? 'abandonne' : 'pret';
   // (20 nov., décision de Julien) Leboncoin : la publication se fait dans le panneau de l'extension, sur leboncoin.fr,
   // depuis CETTE annonce Vinted (son identifiant). L'app ne remplit plus le dépôt. eBay reste ici.
+  // (23 déc., 5.793 `lbcvcoptionnel`) l'accès Leboncoin de l'extension n'est pas donné : rien ne part, « Autoriser Leboncoin ».
+  if (lbc && !fait && glob && glob.code === CODES_AUTORISATION_SITE.leboncoin) return <span data-bouton-publier="autorisation" data-id={id} style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3 }}>
+    <span data-refus-publier="" style={{ fontSize: 11, color: C.warn, lineHeight: 1.35, whiteSpace: 'normal' }}>{glob.texte}</span>
+    <BoutonAutoriserSite site="leboncoin" vmrCmd={vmrCmd} couleur={C.accent} /></span>;
   if (lbc) return <span data-bouton-publier={fait ? 'fait' : 'panneau'} data-id={id}>{fait ? <span style={{ fontSize: 13, color: C.muted }}>{tr('actionsExt.dejaPubliee')}</span>
     : <BoutonPublierLbc className="vrm-ao-second" sansRaison={sansRaison} attrs={{ 'data-agir-publier-lbc': id }} onClick={() => publierLbcDepuisVrm(String(id), { panneau: () => ouvrirPanneau({ site: 'leboncoin', page: 'publier', ids: [String(id)], action: 'publier' }) })}>{tr('agir.lbc.publier')}</BoutonPublierLbc>}</span>;   // (24 nov., lot agir-tout) depuis VRM, sinon le panneau gardé
   return (
