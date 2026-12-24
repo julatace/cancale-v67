@@ -23701,7 +23701,13 @@ const eurEbay = (n) => (Math.round(n * 100) / 100).toFixed(2).replace('.', ',') 
 // Un appel à la route eBay, qui ne lève jamais : `{ code, j }` — `code` 0 =
 // réseau coupé (la requête a pu arriver), `j` null = réponse illisible (une
 // page d'erreur de Vercel n'est pas du JSON).
-async function appelEbay(corps) {
+// (24 déc., ebay-ecran) `{ methode: 'GET' }` : la sonde publique de la route (`ready`, `canConsent`), sans corps — le même
+// chemin, la même forme `{ code, j }`, pour que l'écran eBay n'ait plus aucun `fetch('/api/ebay')` à lui.
+async function appelEbay(corps, { methode = 'POST' } = {}) {
+  if (methode === 'GET') {
+    try { const r = await fetch('/api/ebay'); let j = null; try { j = await r.json(); } catch (_) {} return { code: r.status, j }; }
+    catch (_) { return { code: 0, j: null }; }
+  }
   // (24 déc., lot ebay-europe-24dec, n° 69) la sécurité des produits (GPSR) retenue pour la MARQUE de l'article (src/ebay/gpsr.js)
   try { corps = avecGpsrEbay(corps); } catch (_) { /* rien : l'article part comme avant */ }
   try {
@@ -38139,7 +38145,9 @@ function AppCoeur() {
           {opts.sansSelecteur ? null : <EbayLectureSeule compte={ebayVueEff || 'principal'} onReconnecter={allerComptesEbay}/>}
           {/* (15 nov., eBay complet 2) LE TABLEAU eBAY et ses sections (lecture seule) : à expédier (la règle `colisEbay`,
               par compte), offres, messages, versé ce mois, « À faire », argent, trafic, santé — chacun mène à sa section. */}
-          {(sec==='tableau'||sec==='argent'||sec==='sante'||sec==='trafic')&&(baseKO?<div style={{padding:16}}><LignePanne>{tr('v4.panneLecture')}</LignePanne></div>:<EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=>{
+          {/* (24 déc., propositions 27 et 29) La bande de l'onglet eBay dans une partie : tous les comptes vus et plusieurs comptes ⇒ rien
+              (la partie choisit son compte) — jamais l'invite « Choisis le compte » au-dessus de chaque partie. */}
+          {(sec==='tableau'||sec==='argent'||sec==='sante'||sec==='trafic')&&!(opts.bande&&ebayVueEff==='*'&&Array.isArray(comptesEbay)&&comptesEbay.length>1)&&(baseKO?<div style={{padding:16}}><LignePanne>{tr('v4.panneLecture')}</LignePanne></div>:<EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=>{
             const c=(comptesEbay||[]).find((x)=>x.ref===ref);
             const domaine=(c&&c.marche&&c.marche.domaine)||'www.ebay.fr';
             const ill=ebayCmdTous&&Array.isArray(ebayCmdTous.illisibles)&&ebayCmdTous.illisibles.some((x)=>x.ref===ref);

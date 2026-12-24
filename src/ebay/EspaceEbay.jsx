@@ -127,7 +127,7 @@ export function TableauEbay({ compte, headers, aExpedier = null, colis = null, c
   const pret = t && t.ok !== false;
   // (11 déc. nuit) Tableau illisible : la panne dite, et l'accueil de l'onglet reste (Publier, rangées), ses nombres « pas su ».
   if (t && t.ok === false) return <div className="ebt" data-ebt="tableau" data-ebt-etat="ko"><Groupe titre={tr('ebt.tableau.titre')} large><Panne ko={t.ko} onReconnecter={onReconnecter} onReessayer={relire}/></Groupe>
-    {espace && typeof espace.accueil === 'function' ? espace.accueil({ aExpedier, colis: Array.isArray(colis) ? colis : null, delai: '', enLigne: enLigne === undefined ? undefined : enLigne, offres: null, messages: null, cases: null, reussir: null }) : null}</div>;
+    {espace && typeof espace.accueil === 'function' ? espace.accueil({ aExpedier, colis: Array.isArray(colis) ? colis : null, delai: '', enLigne: enLigne === undefined ? undefined : enLigne, offres: null, messages: null, cases: null, reussir: null, commandes: Array.isArray(commandes) ? commandes : null, garder: espace.garder || null }) : null}</div>;
   const vm = pret && t.argent && !t.argent.ko ? verseMois(t.argent.versements, maintenant) : null;
   const dv = pret && t.argent && !t.argent.ko ? derniersVersements(t.argent.versements) : null;
   const solde = pret && t.argent ? t.argent.solde : null;

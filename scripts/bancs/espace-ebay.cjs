@@ -217,15 +217,28 @@ async function parcours(b, vp, sombre, nom) {
     // (20 déc., refonte — Julien : « c'est mal foutu ») Chaque nombre UNE fois, dans SA case de la grille (comme les autres sites) :
     // 1 à envoyer (la case du geste) · 2 offres · 3 messages · observateurs (case Annonces) · à venir 85,40 € lu (case Chiffres) ;
     // « 3 en ligne » est dans le bloc d'identité ; plus aucun nombre au bout d'une rangée. Le geste du moment ouvre CETTE vente.
-    await attendre(pg, '[data-ebe-case="offres"][data-esc-etat="lu"]');
+    // (24 déc., propositions 27 et 29) La BANDE en haut porte En ligne · À envoyer · Offres · Ventes ce mois ; les cases ne les redisent plus.
+    await attendre(pg, '[data-ebe-bande-case="offres"]:not([data-n="en-cours"])');
     await attendre(pg, '[data-ebe-case="annonces"]:not([data-esc-etat="lecture"])');
     const ch = await pg.$$eval('[data-ebt-chiffre]', (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-ebt-chiffre'), x.getAttribute('data-n')])));
     dit(Object.keys(ch).join(',') === 'observateurs,avenir' && ch.avenir === '85.4' && !Object.values(ch).includes('pas-su'), `J1 ${nom} : les chiffres lus vont dans LEUR case : Observateurs (Annonces) · À venir 85,40 € (Chiffres) ; aucune case « — »`, JSON.stringify(ch));
     const val = await pg.$$eval('.vrm-ebe-grille [data-ebe-case]', (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-ebe-case'), x.getAttribute('data-esc-n') || ''])));
     const forte = await pg.$$eval('.vrm-ebe-grille [data-esc-action]', (l) => l.map((x) => x.getAttribute('data-ebe-case')));
     const bouts = await pg.$$eval('[data-ebe-accueil] .n-v3-ligne-valeur, [data-ebe-outils] .n-v3-ligne-valeur', (l) => l.length);
-    const enLigne = await pg.$eval('[data-espace-ebay] .vrm-ids [data-ids-chiffre]', (x) => x.textContent).catch(() => '');
-    dit(val.ventes === '1' && val.offres === '2' && val.messages === '3' && forte.join() === 'ventes' && bouts === 0 && /\b3\b/.test(enLigne), `J2 ${nom} : dans les cases : 1 à envoyer (la case du geste) · 2 offres · 3 messages ; 3 en ligne dans l'identité ; rien au bout d'une rangée`, JSON.stringify({ val, forte, bouts }));
+    const bande = await pg.$$eval('[data-ebe-bande] [data-ebe-bande-case]', (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-ebe-bande-case'), x.getAttribute('data-n')])));
+    const idsN = await pg.$$eval('[data-espace-ebay] .vrm-ids [data-ids-chiffre]', (l) => l.length);
+    dit(JSON.stringify(bande) === JSON.stringify({ enligne: '3', expedier: '1', offres: '2', mois: bande.mois }) && /^\d+$/.test(bande.mois || '') && val.ventes === '' && val.offres === '' && val.messages === '3' && forte.join() === 'ventes' && bouts === 0 && idsN === 0,
+      `J2 ${nom} : la bande : 3 en ligne · 1 à envoyer · 2 offres · ventes ce mois ; les cases ne les redisent pas (3 messages reste dans SA case), l'enseigne non plus ; rien au bout d'une rangée`, JSON.stringify({ bande, val, forte, bouts, idsN }));
+    // B : chaque case de la bande ouvre SA partie ; dans une partie, la MÊME bande est en haut (avant la navigation), rien d'autre de l'accueil.
+    for (const [cle, p] of [['enligne', 'annonces'], ['expedier', 'ventes'], ['offres', 'echanges'], ['mois', 'chiffres']]) {
+      await pg.click(`[data-ebe-bande] [data-ebe-bande-case="${cle}"]`);
+      const ok = await pg.waitForSelector(`[data-ebe-partie="${p}"]`, { timeout: 15000 }).then(() => true, () => false);
+      const haut = await pg.evaluate(() => { const b = document.querySelector('[data-ebe-bande]'), n = document.querySelector('.vrm-ebe-nav'); return { bande: !!b, avant: !!(b && n && (b.compareDocumentPosition(n) & 4)), grille: !!document.querySelector('.vrm-ebe-grille'), enseigne: !!document.querySelector('[data-espace-ebay] .vrm-ids'), nb: document.querySelectorAll('[data-ebe-bande]').length }; });
+      const n2 = await pg.$$eval('[data-ebe-bande] [data-ebe-bande-case]', (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-ebe-bande-case'), x.getAttribute('data-n')]))).catch(() => ({}));
+      dit(ok && haut.bande && haut.nb === 1 && haut.avant && !haut.grille && !haut.enseigne && n2.enligne === '3' && n2.offres === '2', `B1 ${nom} : « ${cle} » ouvre ${p} ; la même bande en haut (avant la navigation), ni grille ni enseigne au-dessus de la partie`, JSON.stringify({ ok, haut, n2 }));
+      if (cle === 'expedier') await capt(pg, nom + '-bande-partie');
+      await accueil(pg);
+    }
     const gst = await pg.$$eval('[data-ebe-envoyer]', (l) => l.map((x) => x.getAttribute('data-ebe-envoyer')));
     dit(gst.join() === '07-11111-22222', `J9 ${nom} : le geste du moment : « Imprimer le bordereau » (la vente à envoyer), avant la grille`, gst.join());
     const tr0 = await pg.$$eval('.vrm-ebe-grille [data-v4-trace]', (l) => l.length);

@@ -430,7 +430,7 @@ const MK = { version: 2, coupure: T, appliqueLe: '2026-10-10T08:00:00.000Z', arc
     // c'est la distinction « ne se redonne pas / numéro NEUF » vs « retape-le ».
     dit(/estArchive: \(n\) => !numeroReprenable\(n\)/.test(A) && /desc: r\.archive \? `(?:Il|Elle) portait l['’]ancien N°\$\{r\.num\} : un ancien numéro ne se redonne pas/.test(A) && /: `(?:Il|Elle) garde son N°\$\{r\.num\} : retape-le/.test(A), '« retape son numéro » seulement pour un numéro qui se redonne (remise en stock)');
     dit(/if \(num && !numeroReprenable\(num\) && republiee\(o\)\) continue;/.test(A), 'une paire revenue à l\'ancien N° sort de la liste quand elle est republiée (identité ou photo), pas par le numéro');
-    { const ae = corps('async function appelEbay(corps) {', '\n}\n');
+    { const ae = corps('async function appelEbay(corps', '\n}\n');   // (24 déc.) la signature porte aussi `{ methode }` (la sonde GET)
       // (5 nov.) 1a81a91c a ajouté `relancer` (remise en vente confirmée, elle aussi refusée sous un N° d'avant la coupure) : publier et programmer doivent TOUJOURS y être.
       dit(/const avecVersion = corps && \(corps\.action === 'publish' \|\| corps\.action === 'programmer'(?: \|\| corps\.action === '\w+')*\);/.test(ae) && /avecVersion \? \{ \.\.\.corps, numerotation: versionNumerotation\(\) \}/.test(ae),
         'publier / programmer sur eBay disent au serveur la version de numérotation lue par CET écran (il refuse un écran d\'avant la remise à zéro)'); }

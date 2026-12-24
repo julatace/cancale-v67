@@ -180,6 +180,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['eBay: offerte più chiare', 'Prezzo dell’annuncio, scarto, controfferta in un tocco.'],
     de: ['eBay: klarere Angebote', 'Angebotspreis, Abstand, Gegenangebot mit einem Tipp.'],
   },
+  'ebay-bande-chiffres': {
+    en: ['eBay: your numbers in one strip', 'Live, to ship, offers, sales this month.'],
+    es: ['eBay: tus cifras en una banda', 'En línea, por enviar, ofertas, ventas del mes.'],
+    it: ['eBay: i tuoi numeri in una banda', 'Online, da spedire, offerte, vendite del mese.'],
+    de: ['eBay: deine Zahlen in einem Streifen', 'Online, zu versenden, Angebote, Verkäufe im Monat.'],
+  },
   'ebay-demarrage-3-etapes': {
     en: ['eBay: get started in 3 steps', 'All your listings imported, even beyond 1,000.'],
     es: ['eBay: empieza en 3 pasos', 'Todos tus anuncios importados, incluso más de 1000.'],

@@ -92,6 +92,8 @@ export const NOUVEAUTES = Object.freeze([
   // direct » proposé à la connexion ; transporteur ajouté et pays exclus dans « Livraison ».
   { id: 'ebay-litiges-dans-vrm', date: '2026-12-24', titre: 'eBay : retours et litiges réglés dans VRM', phrase: 'Accepter, rembourser, contester, sans ouvrir eBay.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'ebay-livraison-pays', date: '2026-12-24', titre: 'eBay : ajoute un transporteur, exclus des pays', phrase: 'Réglages de vente → Livraison, l’acheteur paie le port.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (24 déc., propositions 27 et 29) L'onglet eBay : UNE bande de chiffres en haut, la même dans chaque partie (src/ebay/BandeEbay.jsx).
+  { id: 'ebay-bande-chiffres', date: '2026-12-24', titre: 'eBay : tes chiffres en une bande', phrase: 'En ligne, à envoyer, offres, ventes du mois.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-ebe-bande]' },
   // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
   { id: 'vitrine-cinq-langues', date: '2026-12-24', titre: 'VRM présenté en cinq langues', phrase: 'vrm.center/en, /es, /it, /de ; CGV et confidentialité traduites.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'combien-je-touche', date: '2026-12-24', titre: 'Combien je touche vraiment ? Une page', phrase: 'Frais officiels cités, sans compte : vrm.center/combien-je-touche.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },

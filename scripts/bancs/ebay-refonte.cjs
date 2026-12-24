@@ -215,7 +215,7 @@ async function parcours(b, vp, sombre, nom) {
   await essaie(nom + ' accueil', async () => {
     await aller(pg, 'tab=ebay');
     await attendre(pg, '[data-espace-ebay="jour"] .vrm-ebe-grille');
-    await attendre(pg, '[data-ebe-case="offres"][data-esc-etat="lu"]');
+    await attendre(pg, '[data-ebe-bande-case="offres"]:not([data-n="en-cours"])');   // (24 déc.) les offres sont dans la bande
     await attendre(pg, '[data-ebe-case="chiffres"]:not([data-esc-etat="lecture"])');
     await pg.waitForTimeout(900);
     const blocs = await pg.evaluate(() => ({
@@ -230,8 +230,10 @@ async function parcours(b, vp, sombre, nom) {
       `R2 ${nom} : tête (marque eBay), identité, geste du moment, grille des six parties, dernières ventes, outils`, JSON.stringify(blocs));
     const n = await pg.$$eval('.vrm-ebe-grille [data-ebe-case]', (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-ebe-case'), (x.querySelector('[data-esc-chiffre]') || {}).textContent.trim()])));
     const pied = await pg.$$eval('[data-ebe-dernieres] .n-v4-photos-pied span', (l) => l.map((x) => x.textContent.trim()).filter(Boolean));
-    dit(n.ventes === '1' && n.offres === '2' && n.messages === '3' && n.annonces === '8' && /^85,40\s?€$/.test(n.chiffres) && pied.some((p) => /^85,40\s?€$/.test(p)) && pied.every((p) => /^85,40\s?€$/.test(p) || p === '—'),
-      `R3 ${nom} : 1 à envoyer · 2 offres · 3 messages · 8 observateurs · 85,40 € à venir ; dernières ventes = reçu (98 − 12,60), la commande en GBP « — »`, JSON.stringify({ n, pied }));
+    const bd = await pg.$$eval('[data-ebe-bande] [data-ebe-bande-case]', (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-ebe-bande-case'), x.getAttribute('data-n')])));
+    const etc = await pg.$$eval('.vrm-ebe-grille [data-ebe-case]', (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-ebe-case'), x.getAttribute('data-esc-etat')])));
+    dit(bd.expedier === '1' && bd.offres === '2' && etc.ventes === 'sans' && etc.offres === 'sans' && n.messages === '3' && n.annonces === '8' && /^85,40\s?€$/.test(n.chiffres) && pied.some((p) => /^85,40\s?€$/.test(p)) && pied.every((p) => /^85,40\s?€$/.test(p) || p === '—'),
+      `R3 ${nom} : la bande : 1 à envoyer · 2 offres ; les cases : 3 messages · 8 observateurs · 85,40 € à venir (à envoyer et offres pas redits) ; dernières ventes = reçu (98 − 12,60), la commande en GBP « — »`, JSON.stringify({ bd, n, pied }));
     // (20 déc., coordinateur) la case des observateurs se titre « Observateurs · sur tes annonces » (pas « 8 Annonces » à côté de
     // « 3 en ligne ») ; une lecture partielle (2 annonces sur 3 disent leur nombre) le DIT en clair, jamais un « + » muet.
     const ob = await pg.$eval('[data-ebe-case="annonces"]', (x) => ({ lib: x.querySelector('.vrm-esc-libelle').textContent.trim(), unite: x.querySelector('.vrm-esc-unite').textContent.trim(), info: x.querySelector('.vrm-esc-info').textContent.trim(), partiel: x.getAttribute('data-partiel'), coupees: [...x.querySelectorAll('.vrm-esc-pied > span')].filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1).map((e) => e.textContent.trim()).concat(x.scrollHeight > x.clientHeight + 1 ? ['case rognée ' + x.scrollHeight + '>' + x.clientHeight] : []) }));
