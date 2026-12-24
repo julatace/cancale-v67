@@ -12,6 +12,10 @@ require('./_reglages-compat.cjs');   // (15 nov.) Paramètres en catégories : l
 //      compteur du serveur à chaque ouverture) ;
 //   3. même avec un ancien réglage `vrm_detourage = toutes` resté dans le
 //      navigateur, rien ne réapparaît.
+// (24 déc., publier-masse) Julien : « Est-ce que tu mets en place le détourage photo pour les articles que je mets en
+// vrac ? Je veux que tu proposes le détourage et plein de fonds différents. » Le détourage LOCAL et gratuit (U²-Net dans le
+// navigateur) est proposé DANS la feuille « Publier en masse » (galerie des fonds, src/masse/Masse.jsx) — jamais dans les
+// Paramètres, jamais une clé Photoroom : ce banc garde exactement ce qu'il protégeait.
 // L'autre sens (Réglages se rend, avec ses autres groupes) est vérifié : un
 // écran mort passerait tous les contrôles d'absence.
 // (29 oct., revue) La carte « Ta clé Photoroom » vit sur l'écran Vestiaire

@@ -105,6 +105,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   const [garde, setGarde] = React.useState({ ou: 'appareil', ecriture: '' });
   const [feuillePrix, setFeuillePrix] = React.useState(null);
   const [modeles, setModeles] = React.useState(false);
+  const [fondOuvert, setFondOuvert] = React.useState(false);
   const [retraite, setRetraite] = React.useState(null);   // { fait, total } pendant un changement de fond
   const refJournal = React.useRef({ id: '', creeAt: 0 });
   const refRefs = React.useRef({});         // { [clé photo]: 'stockage:studio/…' } — les photos déjà dans VRM (seau `studio`)
@@ -598,7 +599,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       </div>) : null}
 
       {vue === 'grille' ? (<div className="se-corps">
-        {prog ? <div className="se-prog" data-se-prog={prog.fait + '/' + prog.total} data-se-prog-fini={prog.fini ? '1' : '0'}>
+        {prog ? <div className={'se-prog' + (prog.fini && articles.length ? ' ms-cache' : '')} data-se-prog={prog.fait + '/' + prog.total} data-se-prog-fini={prog.fini ? '1' : '0'}>
           <p className="se-prog-txt"><b>{prog.fini ? tr('se.progFini', { n: prog.total }) : tr('se.progEnCours', { fait: prog.fait, total: prog.total })}</b>
             {prog.fini ? null : <span>{tr('se.etats', { pret: c.pret, verifier: c.verifier, envoye: c.envoye })}</span>}</p>
           <div className="se-prog-barre" role="progressbar" aria-valuemin={0} aria-valuemax={prog.total} aria-valuenow={prog.fait} aria-label={tr('se.progLib')}><span style={{ width: (prog.total ? (100 * prog.fait) / prog.total : 0) + '%' }}/></div>
@@ -610,9 +611,12 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
           <Destination valeur={tous} onChange={(k) => setTous(k)}/>
           {sitesOuverts.length > 1 ? <ChoixSites valeur={sitesTous} deux={deuxOuverts} onChange={setSitesTous}/> : null}
         </div>
-        <section className="ms-studio" data-ms-studio="tous" aria-label={tr('pmasse.studio.titre')}>
-          <div className="ms-studio-tete"><span><b>{tr('pmasse.studio.titre')}</b><small>{retraite ? tr('pmasse.studio.encours', { fait: retraite.fait, total: retraite.total }) : tr('pmasse.studio.sous')}</small></span></div>
-          <GalerieFonds fonds={fondsGalerie} valeur={reglage.fondPropre ? reglage.fond : 'origine'} onChange={(k) => { if (!retraite && !enCours) changerFond('tous', k); }} attrs={{ 'data-ms-fonds': 'tous' }}/>
+        <section className={'ms-studio' + (fondOuvert ? ' is-ouvert' : ' is-plie')} data-ms-studio="tous" aria-label={tr('pmasse.studio.titre')}>
+          <button type="button" className="ms-studio-tete ms-studio-bascule" aria-expanded={fondOuvert} onClick={() => setFondOuvert((x) => !x)} data-ms-studio-ouvrir="">
+            <span className="ms-studio-pastille" aria-hidden="true">{reglage.fondPropre ? <img src={apercuFond(reglage.fond, 0.04)} alt=""/> : <Glyphe nom="image" taille={16}/>}</span>
+            <span><b>{tr('pmasse.studio.titre')}</b><small>{retraite ? tr('pmasse.studio.encours', { fait: retraite.fait, total: retraite.total }) : tr('pmasse.fond.' + (reglage.fondPropre ? reglage.fond : 'origine')) + ' · ' + tr('pmasse.studio.sous')}</small></span>
+            <Glyphe nom={fondOuvert ? 'chevronHaut' : 'chevronBas'} taille={14}/></button>
+          {fondOuvert ? <GalerieFonds fonds={fondsGalerie} valeur={reglage.fondPropre ? reglage.fond : 'origine'} onChange={(k) => { if (!retraite && !enCours) changerFond('tous', k); }} attrs={{ 'data-ms-fonds': 'tous' }}/> : null}
         </section>
         {comptes && comptes.length > 1 ? <div className="se-comptes" role="radiogroup" aria-label={tr('se.compteVinted')}>
           {comptes.map((x) => <button key={x.uid} type="button" role="radio" aria-checked={compte === x.uid} className={'se-compte-choix' + (compte === x.uid ? ' is-choisi' : '')} onClick={() => setCompte(x.uid)} data-se-compte-choix={x.uid}>{x.login || x.uid}</button>)}

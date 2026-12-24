@@ -83,7 +83,7 @@ export const REGLAGES = {
   vinted_offre_refus_msg: 'Message de refus des offres', vinted_offre_refus_variantes: 'Autres versions du message de refus', vrm_republier_reglages: 'Réglages de Republier',
   vrm_photo_presets: 'Réglages photo', vrm_ebay_rythme: 'Rythme eBay', vinted_invoice_settings: 'Ma facture',
   vrm_comptes_exclus: 'Comptes exclus des totaux', vinted_account_labels: 'Noms des comptes',
-  vinted_quick_replies: 'Réponses rapides', vrm_modeles_desc: 'Modèles de description', vrm_emballages: 'Emballages',
+  vinted_quick_replies: 'Réponses rapides', vrm_modeles_desc: 'Modèles de description', vrm_modeles_annonce: 'Modèles d’annonce', vrm_emballages: 'Emballages',
   vrm_stream_regles: 'Ce que le stream cache',
 };
 export const CLE_FICHES = 'vinted_annonce_numeros';

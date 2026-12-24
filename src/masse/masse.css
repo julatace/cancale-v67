@@ -136,3 +136,16 @@ textarea.ms-mod-champ { min-height: 132px; }
 @layer vrm-natif {
 .ms-haut { padding: 2px 0 6px; }
 }
+
+@layer vrm-natif {
+.se-prog.ms-cache { display: none; }
+.ms-studio.is-plie { padding: 6px 12px; gap: 0; }
+.ms-studio-bascule { width: 100%; min-height: 48px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: var(--n-texte); font: inherit; text-align: left; cursor: pointer; }
+.ms-studio-bascule:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; border-radius: 10px; }
+.ms-studio-bascule .n-glyphe { color: var(--n-encre-2); }
+.ms-studio-pastille { width: 36px; height: 36px; border-radius: 10px; overflow: hidden; display: grid; place-items: center; background: var(--n-gris-fond); color: var(--n-encre-2); box-shadow: inset 0 0 0 1px var(--n-bord); }
+.ms-studio-pastille img { width: 100%; height: 100%; object-fit: cover; }
+.ms-studio-bascule small { display: block; font-size: 12px; color: var(--n-encre-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 900px) { .ms-studio.is-ouvert { display: flex; } }
+.ms-garde .n-pourquoi > summary { min-height: 28px; padding-left: 0; }
+}

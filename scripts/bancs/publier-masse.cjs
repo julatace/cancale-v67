@@ -194,6 +194,7 @@ async function parcours(browser, { nom, largeur, tactile, sombre, complet }) {
     await toucher(page, tactile, '[data-se-retour]'); await page.waitForSelector('[data-se-vue="grille"]');
     if (complet || nom === '390-sombre') {
       const avant = await page.evaluate(() => window.__masques || 0);
+      if (!(await page.$('[data-ms-fonds="tous"]'))) await toucher(page, tactile, '[data-ms-studio-ouvrir]');
       await toucher(page, tactile, '[data-ms-fonds="tous"] [data-ms-fond="studio"]');
       await page.waitForTimeout(800);
       await att(page, () => !/Détourage \d/.test((document.querySelector('[data-ms-studio="tous"]') || {}).textContent || ''), null, 900000).catch(() => {});

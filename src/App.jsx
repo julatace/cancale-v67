@@ -5122,7 +5122,8 @@ const SYNC_KEYS = [
   'vrm_gestes_faits',
   // (3 nov.) Le cycle d'un article (src/cycleArticle.js) : SA réponse à « N°x
   // supprimé de Vinted » (son clic seul) et la dernière lecture qui l'a vu en ligne.
-  'vrm_cycle_decisions','vrm_vus_en_ligne','vrm_fiches_neuves','vrm_prix_journal','vrm_modeles_desc',
+  'vrm_cycle_decisions','vrm_vus_en_ligne','vrm_fiches_neuves','vrm_prix_journal','vrm_modeles_desc','vrm_modeles_annonce',   // (24 déc., publier-masse) + SES modèles d'annonce par catégorie
+  
   // (15 déc., publier-prepare-robot) SES réglages de mise en ligne : description type, sites par défaut, brouillon d'abord
   // (src/publier/reglagesPublier.js) — écrits sur SON toucher, lus aussi par l'extension.
   'vrm_publier_reglages',

@@ -495,6 +495,8 @@ d'historique du thème (cherche le titre ou la date).
 **Extension servie : 5.799.0** (24 déc., train app 7 ; 5.790 = train ext 17 ; 5.780 = train ext 16 ; 5.772–5.779, 5.781–5.789, 5.791–5.798 jamais servies ; 5.771 et avant : `historique-divers.md`, « Extension servie — 5.771 »). **À lire en premier : `docs/passation/2026-12-23-nuit-en-cours.md`** (23 déc. nuit : trains, branches, migrations, gestes) puis `2026-12-23-demandes-julien.md` (ses demandes des 21–23 déc. et leur état) ; les plus anciennes : `historique-divers.md`, « À lire en premier ». **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 
+- **24 déc. · « Publier en masse » (publier-masse-24dec)** : 150 photos ⇒ articles PROPOSÉS ⇒ annonces (SES modèles d'annonce d'abord, prix de l'IA confirmé), En ligne / Brouillon / Plus tard, Vinted / eBay (brouillon eBay) ; journal `vrm_masse_v1` (identité d'article, fiche écrite AVANT la file : jamais deux fois), détourage + 13 fonds dans la feuille. `2026-12-24-publier-masse.md`. Geste : aucun (photos dans le seau dès l'extension `studiostockage`).
+
 ### Gestes encore attendus de Julien
 - Affiliation : appliquer la 072, poser `AFFILIATION_IBAN_CLE` sur Vercel (`2026-12-23-affiliation.md`).
 - Appliquer la migration 066 (`066-droits-restants.sql`), puis le Security Advisor (`2026-12-22-securite-rls.md`).
