@@ -404,6 +404,8 @@ import { CLE_FOURNISSEURS, lireRegistre, avecFournisseur, sansFournisseur, avecA
 // ⟦→ ecrans/Stats.jsx #3⟧
 import { CLE_WIDGETS_JOURNEE, WIDGETS_JOURNEE, NOM_TAILLE, DISPO_JOURNEE_DEFAUT, normaliserDispoJournee, deplacerWidget, retirerWidget, widgetFixe, tailleSuivante, tailleDefautWidget, caseVisible, widgetsAjoutables, dispoAEnregistrer } from "../journeeWidgets.js";
 import { modeleSur, releveVentes } from "../ceQuiRapporte.js";
+import { stockConstats, deCoteDuNumero, CLE_DE_COTE, CLE_STOCK_CONSTATS } from '../argent/constatsDecisions.js';   // (24 déc., lot constats-decisions)
+import { pointureLue } from '../idees29/tailles.js';
 // ⟦← App.jsx #33⟧
 import { articlesQuiDorment, seuilValide } from "../quiDorment.js";
 import { quoiRepublier, lireReglage as lireReglageQR, CLE_REGLAGE as CLE_REGLAGE_QR, ligneJourneeRepublier } from "../quoiRepublier.js";
@@ -14627,15 +14629,20 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // AFFICHÉE et le coût d'achat CONNU (avec sa couverture) par la règle pure
   // `stockQuiDort` (src/statsVentes.js). Publié sur CET appareil seulement
   // (`vrm_stats_stock`), et seulement COMPLET (mêmes gardes que ci-dessus).
+  // (24 déc., lot constats-decisions) LES ARTICLES MIS DE CÔTÉ (`vrm_de_cote` : { [N°]: { motif, at } }, posé par LUI sur la fiche,
+  // src/argent/BlocDeCote.jsx) : présents, pas à vendre — hors de « dorment » et des taux de vente (src/argent/constatsDecisions.js).
+  const [deCoteReg, setDeCoteReg] = useState(() => load(CLE_DE_COTE, {}) || {});
+  useEffect(() => { const f = (e) => { if (e && e.detail && e.detail.k === CLE_DE_COTE) setDeCoteReg(load(CLE_DE_COTE, {}) || {}); }; window.addEventListener('vrm:save', f); const off = onCloudReady(() => setDeCoteReg(load(CLE_DE_COTE, {}) || {})); return () => { window.removeEventListener('vrm:save', f); if (typeof off === 'function') off(); }; }, []);
+  const deCoteDe = (it) => { const f = it && numeros[it.id]; return f && f.numero != null ? deCoteDuNumero(deCoteReg, f.numero, cleNum) : ''; };
   const stockDort = useMemo(() => {
     try {
-      return stockQuiDort(annBase.map((it) => {
+      return stockQuiDort(annBase.filter((it) => !deCoteDe(it)).map((it) => {
         const f = numeros[it.id];
         return { age: listedAgeDays(it), prix: it.price != null && isFinite(Number(it.price)) ? Number(it.price) : null, achat: f ? achatDe(withBuyByNum(f)) : null };
       }));
     } catch (_) { return null; }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [annBase, numeros, listingDates, buyByNum]);
+  }, [annBase, numeros, listingDates, buyByNum, deCoteReg]);
   useEffect(() => {
     if (!stockDort || !Array.isArray(listings.items) || listings.loading || listings.incomplet !== false || listingDatesLu !== true) return;
     try {
@@ -17832,6 +17839,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const titreDe = {};
       for (const v of ((lbcVentes && lbcVentes.ventes) || [])) if (v && v.txId) titreDe['lbc:' + v.txId] = v.title || '';
       for (const c of (ebayCmd || [])) if (c && c.orderId) titreDe['ebay:' + c.orderId] = (Array.isArray(c.lineItems) && c.lineItems[0] && c.lineItems[0].title) || '';
+      const dateAchatTx = new Map();
+      for (const b of (buys.items || [])) { const t0 = b && b.date ? Date.parse(b.date) : NaN; if (b && b.transaction_id != null && Number.isFinite(t0)) dateAchatTx.set(String(b.transaction_id), t0); }
       const releve = releveVentes({ vinted: sales.items, estMasquee: horsTotauxOf, estFinalisee: (o) => classifyOrderStatus(o.status) === 'completed', an0,
         montant: montantCommandeLu, achat: (o) => achatDe(entreeVenteLot(o, effEntry(o))), frais: (o) => chargesVente(effEntry(o)),
         fraisDetail: (o) => detailFraisFiche(effEntry(o)),   // (11 nov.) [11] : boost, port, commission (src/coutPlateformes.js)
@@ -17840,7 +17849,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         articles: (o) => { const l = lotDeVente(o); return l && l.lu ? l.articles.map((a) => [a.titre, a.num || '', a.part, a.achat, a.item || '']) : null; },
         compte: (o) => (o._acc && (o._acc.login || o._acc.vinted_user_id)) || '', autres: autresBenefice, titreDe,
         numero: (o) => { const e = effEntry(o); return (e && e.numero) || ''; },
-        versement: (o) => (versements && o.transaction_id != null ? (versements[String(o.transaction_id)] || '') : '') });
+        versement: (o) => (versements && o.transaction_id != null ? (versements[String(o.transaction_id)] || '') : ''),
+        // (24 déc., lot constats-decisions) [13] la date de l'ACHAT relié à la fiche par SON n° de transaction (`buyFromId`) — un
+        // lot de plusieurs articles n'a pas UNE date d'achat : rien. Jamais devinée (src/argent/constatsDecisions.js).
+        achatTs: (o) => { const l = lotDeVente(o); if (l && l.lu && Array.isArray(l.articles) && l.articles.length > 1) return null; const e = effEntry(o); const k = e && e.buyFromId != null ? String(e.buyFromId).trim() : ''; return k ? (dateAchatTx.get(k) ?? null) : null; } });
       // (13 nov., source unique) Les dates de versement EN COURS de lecture (`undefined`) : rien n'est publié, la
       // publication d'avant reste (src/versementsConnus.js). Pas sues (`null`) : « » — sauf une date déjà publiée
       // pour la même vente, gardée. Comparé à la publication EN ATTENTE s'il y en a une (`chargerPublie`).
@@ -17855,7 +17867,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (!(r0 && JSON.stringify(r0.l) === JSON.stringify(releveSur) && (r0.ebayHorsEuro ?? null) === ebayHorsEuro)) save('vrm_stats_ventes', { v: 1, l: releveSur, ebayHorsEuro, at: Date.now() });
     } catch (_) {}
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sales.items, sales.failedUids, numeros, saleOv, buyByNum, hiddenSales, hiddenAccts, autresBenefice, autresEnCoursBenefice, comptesPersoS, ventesVc, versements, excluAutre, lotsTx, lotLiens, forfaitSig, ebayCmd]);
+  }, [sales.items, sales.failedUids, numeros, saleOv, buyByNum, hiddenSales, hiddenAccts, autresBenefice, autresEnCoursBenefice, comptesPersoS, ventesVc, versements, excluAutre, lotsTx, lotLiens, forfaitSig, ebayCmd, buys.items]);
 
   // ── Achats HORS VINTED (brocante, fournisseur, particulier…) ──────────
   // Paires/objets achetés ailleurs que sur Vinted. Saisie manuelle : désignation,
@@ -18981,6 +18993,35 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return () => { stop = true; };
   }, [besoinInfosRelier, pickerFor, purchasesPick, infosRelier]);
   const infosReception = useMemo(() => ({ ...(infosRelier || {}), ...(infosTxAchats || {}) }), [infosRelier, infosTxAchats]);
+  // (24 déc., lot constats-decisions) LE STOCK DES CONSTATS (`vrm_stock_constats`, CET appareil) — Argent › Constats le lit :
+  // par modèle et pointure (catalogue fermé `modeleSur`, pointure LUE), par compte au prix d'achat CONNU, jours entre la réception
+  // LUE de l'achat RELIÉ (SON n° de transaction) et la mise en ligne, les mis de côté à part. Seulement sur une lecture COMPLÈTE
+  // des annonces (mêmes gardes que `vrm_stats_stock`) ; la règle : `stockConstats` (src/argent/constatsDecisions.js).
+  const stockConstatsPub = useMemo(() => {
+    try {
+      if (!Array.isArray(listings.items) || listings.loading || listings.incomplet !== false || listingDatesLu !== true) return null;
+      const parTx = new Map((buys.items || []).filter((b) => b && b.transaction_id != null).map((b) => [String(b.transaction_id), b]));
+      return stockConstats(annBase.map((it) => {
+        const f = numeros[it.id];
+        const k = f && f.buyFromId != null ? String(f.buyFromId).trim() : '';
+        const achatLie = k ? parTx.get(k) : null;
+        const r = achatLie ? dateReception(achatLie, { infosTx: infosReception, recuClic: pickupDone }) : null;
+        return { id: it.id, modele: modeleSur(it.brand || '', it.title || ''), pointure: pointureLue(it.size), compte: 'Vinted|' + ((it._acc && (it._acc.login || it._acc.vinted_user_id)) || ''),
+          achat: f ? achatDe(withBuyByNum(f)) : null, enLigne: dateMiseEnLigneMs(it, listingDates), reception: r ? r.ms : null, deCote: deCoteDe(it) };
+      }));
+    } catch (_) { return null; }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [annBase, numeros, listingDates, listingDatesLu, buyByNum, buys.items, infosReception, pickupDone, deCoteReg, listings]);
+  useEffect(() => {
+    if (!stockConstatsPub) return;
+    try {
+      const { garder, ...pub } = stockConstatsPub;   // eslint-disable-line no-unused-vars
+      const v = { v: 1, ...pub, at: Date.now() };
+      const avant = load(CLE_STOCK_CONSTATS, null);
+      if (avant && JSON.stringify({ ...avant, at: 0 }) === JSON.stringify({ ...v, at: 0 }) && Date.now() - (Number(avant.at) || 0) < 6 * 3600000) return;
+      save(CLE_STOCK_CONSTATS, v);
+    } catch (_) {}
+  }, [stockConstatsPub]);
   const receptionAchatMs = React.useCallback((a) => { const r = dateReception(a, { infosTx: infosReception, recuClic: pickupDone }); return r ? r.ms : null; }, [infosReception, pickupDone]);
   // « lecture » tant que les transactions des achats de la feuille ne sont pas lues.
   const receptionsRelierEtat = infosRelier === undefined ? 'lecture' : infosRelier === null ? 'pas-su' : 'lu';

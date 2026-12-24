@@ -4817,6 +4817,10 @@ const ENTREPRISE_VIDE = {
 // Compta, Vendu, Colis, widget, rappels). UNE règle pour tous les lecteurs (§11).
 const VENTES_MASQUEES_AUCUNE = () => [];
 const SYNC_KEYS = [
+  // (24 déc., lot constats-decisions) SON budget d'achat du mois ({ eur, at }) et SES articles mis de côté ({ [N°]: { motif, at } }) —
+  // posés par SON toucher (Argent › Constats, fiche d'un N°), les mêmes sur tous ses appareils.
+  'vrm_budget_achat',
+  'vrm_de_cote',
   // (23 déc., ebay-publier-ia) SES modèles de description eBay (général, par catégorie) : l'IA écrit DEDANS, sur tous ses appareils.
   'vrm_ebay_modeles_desc',
   // (22 déc., robot-ia) Le conseil du jour du robot (src/robot/conseils/jour.js) : le conseil choisi aujourd'hui, SES réponses
