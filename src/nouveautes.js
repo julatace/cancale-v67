@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (24 déc., propositions 27 et 29) L'onglet eBay : UNE bande de chiffres en haut, la même dans chaque partie (src/ebay/BandeEbay.jsx).
+  { id: 'ebay-bande-chiffres', date: '2026-12-24', titre: 'eBay : tes chiffres en une bande', phrase: 'En ligne, à envoyer, offres, ventes du mois.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-ebe-bande]' },
   // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
   { id: 'etiquetage-vendeur', date: '2026-12-23', titre: 'Ton propre N° reconnu et imprimé', phrase: 'Titre, description ou photo, dès l’Extension.', tab: 'etiquetage', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-etq-imprimer-n]' },
   { id: 'ebay-demarrage-3-etapes', date: '2026-12-23', titre: 'eBay : bien démarrer en 3 étapes', phrase: 'Toutes tes annonces importées, même au-delà de 1 000.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
