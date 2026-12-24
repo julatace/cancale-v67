@@ -7330,6 +7330,7 @@ function vrmVerifVisible(sel) {
       // 5.409 : répondre ICI, sur SON toucher — le même chemin que la réponse depuis l'app (garde stricte, 50/h, réserve,
       // pause, compte de l'onglet ; `repondreCarte` dans le fond). Le fil complet reste sur Vinted (« Ouvrir »).
       // 5.421 : SES réponses rapides, reconnues dans la question de l'acheteur (mots-clés, sans IA), remplies par identité.
+      + (vc ? '' : reserverHtml(x))   // 5.805 (`reserverpour`) : « Réserver pour {pseudo} », SON toucher, relu
       + (vc ? '' : offreAcheteurHtml(x))   // 5.474 (`offreacheteur`) : « Faire une offre » (Vinted, aucune offre reçue en attente)
       + (vc ? '' : rartHtml(x))   // 5.783 (`reponsesarticle`) : SES réponses de CET article
       + rrHtml(x)
@@ -8621,6 +8622,161 @@ function vrmVerifVisible(sel) {
       srvEnVol = true; rendre();
       try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'serveur', quoi }, (r) => { void chrome.runtime.lastError; srvEnVol = false; if (r && r.ok) srvVue = r; srvLu = Date.now(); rendre(); }); } catch (_) { srvEnVol = false; rendre(); }
     }));
+  }
+  // ══ 5.805 (24 déc., « Litiges et réservation », « Copier les réglages ») ═══════════════════════════════════════════
+  //  · LITIGES EN COURS (onglets Ventes et Achats) : une carte par litige LU (`litigesCarte`), adaptée au sens et au cas ;
+  //    le délai n'est que celui lu chez Vinted (« — » sinon) ; « Dossier PDF » (vente) : la règle de l'app, fabriquée dans
+  //    cet onglet (vrm-litige.js), téléchargée — rien n'est envoyé ; la réponse reste SON geste sur Vinted.
+  //  · RÉSERVER POUR {pseudo} dans la conversation (`reserverCarte`) : SON toucher, « réservé » seulement relu.
+  //  · COPIER CES RÉGLAGES VERS… (Paramètres) : aperçu compte par compte, puis SA confirmation.
+  let lpV, lpEnVol = false, lpLu = 0;
+  const lpEtat = {};
+  function chargerLitiges(forcer) {
+    if (lpEnVol || (!forcer && lpV !== undefined && Date.now() - lpLu < 60000)) return;
+    lpEnVol = true; lpLu = Date.now();
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'litiges' }, (r) => { void chrome.runtime.lastError; lpEnVol = false; lpV = r && r.ok ? r : null; rendre(); }); } catch (_) { lpEnVol = false; lpV = null; }
+  }
+  const lpJour = (t) => { const n = typeof t === 'number' ? t : Date.parse(String(t || '')); return Number.isFinite(n) ? jourCourt5(n) : ''; };
+  const lpEuros = (m) => (typeof m === 'number' && Number.isFinite(m) ? (Math.round(m * 100) % 100 ? m.toFixed(2).replace('.', ',') : String(Math.round(m))) + ' €' : '');
+  function lpCarteHtml(c, ici) {
+    const sens = c.sens === 'vente' ? 'lp_vente' : c.sens === 'achat' ? 'lp_achat' : 'lp_sens_passu';
+    const cas = c.cas === 'retour' ? TU('lp_retour') : TU('lp_reclamation');
+    const lim = c.limite ? `<p class="note5" data-litige-limite="lue"><b>${esc(TU('lp_limite', { d: lpJour(c.limite) }))}</b></p>` : `<p class="note5" data-litige-limite="passu">${esc(TU('lp_limite_passu'))}</p>${pq7(`<p>${esc(TU('lp_limite_pq'))}</p>`, ' data-litige-limite-pq')}`;
+    const auto = c.annulationAuto ? `<p class="note5" data-litige-annul-auto>${esc(TU('lp_annul_auto', { d: lpJour(c.annulationAuto) }))}</p>` : '';
+    const sv = c.suivi;
+    const li = (k, t) => `<li data-lp-preuve="${k}">${esc(t)}</li>`;
+    const suiviTxt = sv ? TU('lp_p_suivi', { n: sv.n }) : TU('lp_p_suivi_passu');
+    const conv = /^\d{1,20}$/.test(String(c.conv || '')) ? `<a class="vu-btn vu-sec" href="${esc(ici + '/inbox/' + c.conv)}" target="_top" data-litige-repondre>${esc(TU('lp_repondre'))}</a>` : '';
+    let corps = '';
+    if (c.sens === 'vente') {
+      const P = c.preuves || {};
+      corps = `<p class="note5"><b>${esc(TU('lp_preuves'))}</b></p><ul class="lp-preuves" data-lp-preuves>`
+        + li('photo', P.photo === 'ok' ? TU('lp_p_photo') : TU('lp_p_photo_non'))
+        + li('depot', sv && sv.depot ? TU('lp_p_depot', { d: lpJour(sv.depot) }) : TU('lp_p_depot_passu'))
+        + li('suivi', suiviTxt)
+        + li('messages', c.messages != null ? TU('lp_p_msgs', { n: c.messages }) : TU('lp_p_msgs_passu'))
+        + li('bordereau', c.bordereau ? TU('lp_p_bord') : TU('lp_p_bord_non')) + '</ul>';
+      const e = lpEtat[c.id];
+      corps += (e ? `<p class="${e.ok ? 'val' : 'err'}" role="status" data-litige-pdf-etat="${e.ok ? 'ok' : e.enCours ? 'encours' : 'ko'}">${esc(e.texte)}</p>` : '')
+        + `<div class="ge5">${c.dossier ? `<button type="button" class="vu-btn vu-plein" data-litige-pdf="${esc(c.id)}"${e && e.enCours ? ' disabled' : ''}>${esc(TU('lp_pdf'))}</button>` : ''}${conv}</div>` + (c.dossier ? pq7(`<p>${esc(TU('lp_pdf_pq'))}</p>`, ' data-litige-pdf-pq') : '');
+    } else if (c.sens === 'achat') {
+      const ph = Array.isArray(c.photos) ? c.photos : [];
+      corps = (ph.length ? `<p class="note5"><b>${esc(TU('lp_tes_photos'))}</b></p><div class="lp-photos" data-lp-photos="${ph.length}">${ph.map((u) => vignette(u)).join('')}</div>` : '')
+        + `<ul class="lp-preuves" data-lp-achat>`
+        + li('bordretour', c.retourBordereau ? TU('lp_bord_retour') : TU('lp_bord_retour_non'))
+        + li('suivi', suiviTxt)
+        + li('montant', c.montant != null ? TU('lp_montant', { m: lpEuros(c.montant) }) : TU('lp_montant_passu')) + '</ul>'
+        + `<div class="ge5">${conv}</div>`;
+    } else corps = `<div class="ge5">${conv}</div>`;
+    return `<li class="lp-carte" data-litige="${esc(c.id)}" data-litige-sens="${esc(c.sens)}" data-litige-cas="${esc(c.cas)}" data-litige-dossier="${c.dossier ? 'oui' : 'non'}"><div class="rang">${vignette(c.vignette)}<span class="mil"><span class="ti">${esc(c.titre || '—')}</span><span class="me">${esc(TU(sens) + ' · ' + cas)}</span></span></div>${c.raison ? `<p class="note5" data-litige-raison>${esc(c.raison)}</p>` : ''}${lim}${auto}${corps}</li>`;
+  }
+  function litigesHtml(sens) {
+    chargerLitiges(false);
+    const v = lpV;
+    if (!v) return v === null ? `<p class="note5" data-litiges="passu">${esc(TU('lp_passu'))}</p>` : '';
+    const ici = ORIGINE_ICI && !LISTES ? ORIGINE_ICI : 'https://www.vinted.fr';
+    const cartes = (Array.isArray(v.cartes) ? v.cartes : []).filter((c) => (sens === 'achat' ? c.sens === 'achat' : c.sens !== 'achat'));
+    const rap = sens === 'vente' && Array.isArray(v.rappels) ? v.rappels : [];
+    let h = '';
+    if (v.passu) h += `<p class="note5" data-litiges="passu">${esc(TU('lp_passu'))}</p>`;
+    if (cartes.length) h += `<section class="grp5 lp-grp" data-litiges="${cartes.length}" data-litiges-sens="${sens}"><h3>${esc(TU('lp_titre'))}</h3><ul class="rangs">${cartes.map((c) => lpCarteHtml(c, ici)).join('')}</ul>${sens === 'vente' && v.clos ? `<p class="note5" data-litiges-clos="${v.clos}">${esc(TU('lp_clos', { n: v.clos }))}</p>` : ''}</section>`;
+    if (rap.length) h += `<section class="grp5" data-resa-rappels="${rap.length}"><h3>${esc(TU('lp_rappel_titre'))}</h3><ul class="rangs">${rap.map((x) => `<li class="rang" data-resa-rappel="${esc(x.tx)}"><span class="mil"><span class="me">${esc(TU('lp_rappel', { t: x.depuis ? depuis(x.depuis) : '—', p: x.pour || '—' }))}</span></span></li>`).join('')}</ul></section>`;
+    return h;
+  }
+  function brancherLitiges(R) {
+    R.querySelectorAll('[data-litige-pdf]').forEach((b) => b.addEventListener('click', () => {
+      const id = b.getAttribute('data-litige-pdf');
+      if (!/^\d{1,20}$/.test(String(id || '')) || (lpEtat[id] && lpEtat[id].enCours)) return;
+      lpEtat[id] = { enCours: true, ok: true, texte: TU('lp_pdf_en_cours') }; rendre();
+      const ko = () => { lpEtat[id] = { ok: false, texte: TU('lp_pdf_ko') }; rendre(); };
+      try {
+        chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'litigeDossier', id }, async (r) => {
+          void chrome.runtime.lastError;
+          if (!(r && r.ok && r.charge && typeof globalThis.__vrmDossierLitige === 'function')) { lpEtat[id] = { ok: false, texte: (r && r.raison) || TU('lp_pdf_ko') }; rendre(); return; }
+          let p = null; try { p = await globalThis.__vrmDossierLitige(r.data); } catch (_) { p = null; }
+          if (!(p && p.ok && p.octets)) { ko(); return; }
+          telechargerParExtension(new Blob([p.octets], { type: 'application/pdf' }), p.nom || 'dossier-litige.pdf', (ok) => { lpEtat[id] = ok ? { ok: true, texte: TU('lp_pdf_ok') } : { ok: false, texte: TU('lp_pdf_ko') }; rendre(); });
+        });
+      } catch (_) { ko(); }
+    }));
+  }
+  const rsV = {}, rsMsg = {};
+  let rsEnVol = false;
+  function chargerResa(conv, forcer) {
+    const e = rsV[conv];
+    if (!forcer && e && (e.charge || Date.now() - e.t < 60000)) return;
+    rsV[conv] = Object.assign({}, e || {}, { charge: true, t: Date.now() });
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reserver', quoi: 'etat', conv }, (r) => { void chrome.runtime.lastError; rsV[conv] = { t: Date.now(), data: r && r.ok ? r : null }; rendre(); }); } catch (_) { rsV[conv] = { t: Date.now(), data: null }; }
+  }
+  function reserverHtml(x) {
+    if (!x || !/^\d{1,20}$/.test(String(x.conv || ''))) return '';
+    chargerResa(String(x.conv), false);
+    const d = rsV[x.conv] && rsV[x.conv].data;
+    if (!d || !d.possible) return '';
+    const p = d.pour || x.qui || '—', m = rsMsg[x.conv];
+    const etat = m ? `<p class="${m.ok ? 'val' : 'err'}" role="status" data-resa-etat="${m.ok ? 'ok' : 'ko'}">${esc(m.texte)}</p>` : '';
+    if (d.reservee) {
+      const pasAppris = !d.formes || !d.formes.annuler;
+      return `<div class="rs6" data-resa="reservee"${d.rappel ? ' data-resa-rappel' : ''}><p class="note5"><b>${esc(TU('rs_reservee', { p }))}</b>${d.depuis ? ' · ' + esc(depuis(d.depuis)) : ''}</p>${d.rappel ? `<p class="note5" data-resa-48>${esc(TU('rs_rappel'))}</p>` : ''}${etat}<div class="ge5"><button type="button" class="vu-btn" data-resa-annuler="${esc(x.conv)}"${pasAppris || rsEnVol ? ' disabled' : ''}>${esc(rsEnVol ? TU('rs_en_cours') : TU('rs_annuler'))}</button></div>${pasAppris ? `<p class="note5" data-resa-pas-appris="annuler">${esc(TU('rs_pas_appris_annuler'))}</p>` : ''}${pq7(`<p>${esc(TU('rs_pq'))}</p>`, ' data-resa-pq')}</div>`;
+    }
+    if (!d.peutReserver) return etat;
+    const pasAppris = !d.formes || !d.formes.reserver;
+    return `<div class="rs6" data-resa="libre">${etat}<div class="ge5"><button type="button" class="vu-btn" data-resa-reserver="${esc(x.conv)}"${pasAppris || rsEnVol ? ' disabled' : ''}>${esc(rsEnVol ? TU('rs_en_cours') : TU('rs_reserver', { p }))}</button></div>${pasAppris ? `<p class="note5" data-resa-pas-appris="reserver">${esc(TU('rs_pas_appris'))}</p>` : ''}${pq7(`<p>${esc(TU('rs_pq'))}</p>`, ' data-resa-pq')}</div>`;
+  }
+  function brancherReserver(R) {
+    const agir = (conv, quoi) => {
+      if (rsEnVol || !/^\d{1,20}$/.test(String(conv || ''))) return;
+      rsEnVol = true; delete rsMsg[conv]; rendre();
+      try {
+        chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reserver', quoi, conv }, (r) => {
+          void chrome.runtime.lastError; rsEnVol = false;
+          rsMsg[conv] = r && r.ok ? { ok: true, texte: TU(r.reservee === false ? 'rs_ok_annule' : 'rs_ok') } : { ok: false, texte: (r && r.raison) || TU('ra_ko') };
+          chargerResa(conv, true); lpLu = 0; rendre();
+        });
+      } catch (_) { rsEnVol = false; rsMsg[conv] = { ok: false, texte: TU('ra_ko') }; rendre(); }
+    };
+    R.querySelectorAll('[data-resa-reserver]').forEach((b) => b.addEventListener('click', () => agir(b.getAttribute('data-resa-reserver'), 'reserver')));
+    R.querySelectorAll('[data-resa-annuler]').forEach((b) => b.addEventListener('click', () => agir(b.getAttribute('data-resa-annuler'), 'annuler')));
+  }
+  let cpComptes, cpCoches = {}, cpAp = null, cpEtat = null, cpEnVol = false;
+  function copieHtml() {
+    if (cpComptes === undefined) { cpComptes = null; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'copieReglages', quoi: 'comptes' }, (r) => { void chrome.runtime.lastError; cpComptes = r && r.ok ? r : false; rendre(); }); } catch (_) { cpComptes = false; } }
+    const v = cpComptes;
+    if (v === null) return '';
+    const l = v && Array.isArray(v.comptes) ? v.comptes : [];
+    const a = cpAp, lignes = a && Array.isArray(a.changements) ? a.changements : [];
+    const nomDe = (id) => { const c = l.find((x) => x.id === String(id)); return c && c.nom ? c.nom : String(id); };
+    const apercu = a ? `<div class="conf5 sr6" role="alertdialog" data-cp-apercu="${lignes.length}">${lignes.length ? `<p><b>${esc(TU('cp_q', { n: lignes.length }))}</b></p>` : `<p class="note5">${esc(TU('cp_rien'))}</p>`}
+        ${(a.cibles || []).map((u) => { const ls = lignes.filter((c) => String(c.compte) === String(u)); return ls.length ? `<p class="note5" data-cp-compte="${esc(u)}"><b>${esc(nomDe(u))}</b></p><ul class="rangs">${ls.slice(0, 40).map((c) => `<li class="rg6" data-cp-ligne="${esc(c.cle + (c.section ? ':' + c.section : '') + '@' + c.compte)}"${c.allume ? ' data-cp-allume' : ''}><span><b>${esc(srLibelle(c))}</b><small>${esc(srValeur(c.avant))} → ${esc(srValeur(c.apres))}</small></span></li>`).join('')}</ul>` : ''; }).join('')}
+        ${(a.refus || []).length ? `<p class="note5" data-cp-refus="${a.refus.length}">${esc(TU('sr_refuses', { n: a.refus.length }))}</p>` : ''}
+        <div class="outils"><button type="button" class="vu-btn" data-cp-non>${esc(TU(lignes.length ? 'cp_annuler' : 'c_fermer'))}</button>${lignes.length ? `<button type="button" class="vu-btn vu-plein" data-cp-oui${cpEnVol ? ' disabled' : ''}>${esc(TU('cp_copier'))}</button>` : ''}</div></div>` : '';
+    const coches = l.map((c) => `<label class="rg6" data-cp-cible="${esc(c.id)}"><span><b>${esc(c.nom || c.id)}</b></span><span class="v6"><input type="checkbox" class="sr-case" data-cp-case="${esc(c.id)}"${cpCoches[c.id] ? ' checked' : ''}></span></label>`).join('');
+    const n = Object.keys(cpCoches).filter((k) => cpCoches[k]).length;
+    return `<section class="grp5" data-copie-reglages><h3>${esc(TU('cp_titre'))}</h3><p class="note5">${esc(TU('cp_note'))}</p>${pq7(`<p>${esc(TU('cp_exclus'))}</p>`, ' data-cp-pq')}
+      ${cpEtat ? `<p class="note5" role="status" data-cp-etat="${cpEtat.ok ? 'ok' : 'ko'}">${esc(cpEtat.texte)}</p>` : ''}
+      ${!l.length ? `<p class="note5" data-cp-aucun>${esc(v === false ? '— ' + TU('ra_ko') : TU('cp_aucun'))}</p>` : a ? apercu : `${coches}<div class="outils"><button type="button" class="vu-btn" data-cp-apercu-b${!n || cpEnVol ? ' disabled' : ''}>${esc(TU('cp_apercu'))}</button></div>`}
+    </section>`;
+  }
+  function brancherCopie(R) {
+    R.querySelectorAll('[data-cp-case]').forEach((c) => c.addEventListener('change', () => { cpCoches[c.getAttribute('data-cp-case')] = c.checked === true; rendre(); }));
+    const ap = R.querySelector('[data-cp-apercu-b]'); if (ap) ap.addEventListener('click', () => {
+      const cibles = Object.keys(cpCoches).filter((k) => cpCoches[k]);
+      if (!cibles.length || cpEnVol) return;
+      cpEnVol = true; cpEtat = null; rendre();
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'copieReglages', quoi: 'apercu', cibles }, (r) => { void chrome.runtime.lastError; cpEnVol = false; if (r && r.ok) cpAp = r; else cpEtat = { ok: false, texte: (r && r.raison) || TU('ra_ko') }; rendre(); }); } catch (_) { cpEnVol = false; rendre(); }
+    });
+    const no = R.querySelector('[data-cp-non]'); if (no) no.addEventListener('click', () => {
+      cpAp = null; cpEtat = { ok: true, texte: TU('sr_rien_change') };
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'copieReglages', quoi: 'annuler' }, () => { void chrome.runtime.lastError; }); } catch (_) {}
+      rendre();
+    });
+    const oui = R.querySelector('[data-cp-oui]'); if (oui) oui.addEventListener('click', () => {
+      if (!cpAp || cpEnVol) return;
+      cpEnVol = true; rendre();
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'copieReglages', quoi: 'copier', confirme: true, jeton: cpAp.jeton }, (r) => { void chrome.runtime.lastError; cpEnVol = false; cpAp = null; cpCoches = {};
+        cpEtat = r && r.ok ? { ok: !(r.refus || []).length, texte: TU('cp_fait', { n: Number(r.faits) || 0 }) + ((r.refus || []).length ? ' ' + TU('sr_refuses', { n: r.refus.length }) : '') } : { ok: false, texte: (r && r.raison) || TU('ra_ko') };
+        rendre(); }); } catch (_) { cpEnVol = false; rendre(); }
+    });
   }
   function sauvegardeHtml() {
     const a = srAp;
@@ -10036,6 +10192,8 @@ function vrmVerifVisible(sel) {
     else if (ongletListe === 'automatisations') panneau = !vinted ? `<div class="val gris">${esc(TU('m_site', { site: nomSite }))}</div>` : (fileVue6(e), automatisationsHtml());
     else if (ongletListe === 'messages') panneau = !vinted && !(carte.hasAttribute('data-grand') && listes && listes.plateforme === e.plateforme && listes.messages) ? `<div class="val gris" data-liste-site="${esc(e.plateforme)}">${esc(TU('m_site', { site: nomSite }))}</div>` : messagesHtml();
     else panneau = ongletListe === 'annonces' ? annoncesHtml(e) : ventesHtml(e);
+    // 5.805 (`litigepanneau`) : les litiges LUS, en tête de Ventes (vente) et d'Achats (il conteste) ; rien lu ⇒ rien d'inventé.
+    if (vinted && !LISTES && (ongletListe === 'ventes' || ongletListe === 'achats')) panneau = litigesHtml(ongletListe === 'achats' ? 'achat' : 'vente') + panneau;
     // 5.746 (`offresplan`) : ce qui reste à l'offre Gratuit, en tête de la page où ça compte ; « N° suivi » verrouillé sous les annonces.
     if (vinted && !LISTES && carte.hasAttribute('data-grand')) { const qa = ongletListe === 'automatisations' ? { favoris: 'favori', offres: 'offre', baisse: 'republication' }[autoGroupe] : { favoris: 'favori', annonces: 'republication' }[ongletListe]; const tq = qa ? quotaOffreHtml(qa) : ''; if (tq) panneau = `<div class="of6-tete">${tq}</div>` + panneau; const vf = ongletListe === 'annonces' ? verrouOffreHtml('filigrane') : ''; if (vf) panneau += `<div class="of6-tete of6-bas">${vf}</div>`; }
     const tab = (k, t) => `<button role="tab" data-onglet-b="${k}" aria-selected="${ongletListe === k ? 'true' : 'false'}"${ongletListe === k ? ' data-actif' : ''}>${t}${badge8(k)}</button>`;
@@ -10131,6 +10289,7 @@ function vrmVerifVisible(sel) {
     };
     const cadE = racine.querySelector('[data-cad-enregistrer]'); if (cadE) cadE.addEventListener('click', () => cadEnvoyer(false));
     brancherSauvegarde(racine);
+    brancherLitiges(racine); brancherReserver(racine); brancherCopie(racine);   // 5.805
     brancherServeur(racine);
     brancherTiers(racine);
     // 5.432 : le seuil de la garde du prix (desserrer au-delà de 40 % ⇒ SA confirmation).
@@ -10956,7 +11115,7 @@ function vrmVerifVisible(sel) {
     const parDetails6 = detailsHtml.replace('<div class="outils">' + outils + '</div>', '<div class="outils">' + [v && v.connecte && !changerCompte ? '<button class="lien" data-changer-vrm>Changer de compte VRM</button>' : '', v && v.connecte ? '<button class="lien" data-rapport>Envoyer un rapport</button>' : ''].join('') + '</div>');
     const parametres5 = grand5 ? parametresHtml6(e, [
       ['compte', [parSec6('pausetout', pauseToutParamHtml()), parSec6('vacances', vacancesVrmHtml(e) + vacancesHtml(e), TU('va_titre')), parSec6('cadence', cadenceHtml()), parSec6('exclus', e && e.plateforme === 'vinted' ? membresExclusHtml6() : '', TU('ex_titre')), parSec6('precieux', `${precieuxHtml()}`), parSec6('gardeprix', gardePrixHtml())]],
-      ['extension', [parSec6('voircomme', voirCommeHtml8(e), TU('vc8_titre')), parSec6('aide', aideHtml6()), parSec6('methode', commeBleamHtml()), parSec6('appris', apprisHtml()), parSec6('sauvegarde', sauvegardeHtml()), parSec6('serveur', serveurHtml()), parSec6('tiers', tiersHtml()), parSec6('affichage', parAffichage6, TU('par6_affichage')), parSec6('details', parDetails6, TU('c_details')), parSec6('premierspas', `<section class="grp5"><h3>${esc(TU('pp_titre'))}</h3><div class="outils"><button type="button" class="vu-btn" data-pp-rejouer>${esc(TU('pp_revoir'))}</button></div></section>`)]],
+      ['extension', [parSec6('voircomme', voirCommeHtml8(e), TU('vc8_titre')), parSec6('aide', aideHtml6()), parSec6('methode', commeBleamHtml()), parSec6('appris', apprisHtml()), parSec6('sauvegarde', sauvegardeHtml()), parSec6('copie', copieHtml()), parSec6('serveur', serveurHtml()), parSec6('tiers', tiersHtml()), parSec6('affichage', parAffichage6, TU('par6_affichage')), parSec6('details', parDetails6, TU('c_details')), parSec6('premierspas', `<section class="grp5"><h3>${esc(TU('pp_titre'))}</h3><div class="outils"><button type="button" class="vu-btn" data-pp-rejouer>${esc(TU('pp_revoir'))}</button></div></section>`)]],
     ], connecte && e.toutArrete ? '<div class="outils"><button class="lien" data-tout-reprendre>Reprendre les gestes automatiques</button></div>' : '') : '';
     if (grand5) carte.setAttribute('data-grand', ''); else carte.removeAttribute('data-grand');
     const principal = connecte && e.plateforme === 'vinted' ? favorisFileHtml(e) : '';
