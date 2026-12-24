@@ -126,6 +126,7 @@ export function litigesDesVentes({ res, preuves = null, retourDe = null, sites =
       // L'étape du retour (src/retoursStock.js), seulement quand elle AJOUTE quelque chose (« Retour initié » redirait « Retour »).
       etape: etape && etape.etape && etape.etape !== 'initie' ? LIBELLE_ETAPE[etape.etape] || '' : '',
       geste: l.geste, depuis: l.recuLe || null,
+      captureLe: l.captureLe || null,   // (22 déc., nouveau-fin) l'heure où le litige est apparu dans une donnée lue (src/litiges.js) — « Nouveau »
       // (11 nov., lot retours-litiges) D'où vient la preuve (transaction, e-mail, les deux, eBay) : la feuille « Pas à pas » la nomme.
       source: str(l.source || ''),
       preuves: (typeof preuves === 'function' ? preuves(l) : null) || preuvesVente({}),

@@ -37,3 +37,14 @@ html body [data-vrm-nouveau="fort"] { background-color: var(--vrm-nouveau-teinte
   [data-vrm-nouveau], .vrm-nouveau { transition: none !important; }
   .vrm-nouveau.is-fort .vrm-nouveau-diode { animation: none !important; }
 }
+
+/* ── UN SEUL POINT DANS TOUTE L'APP (22 déc., nouveau-fin) ────────────────────────────────────────────────────────────────
+   Le point (6 px, accent) = « Nouveau » : capté, pas encore vu dans VRM. « Non lu » n'est plus un point : le nom et l'aperçu
+   en gras. Les rangées de conversation des sites (LigneConv : Leboncoin, Vestiaire, eBay, Vinted de l'ancienne liste) : */
+html body .vrm-inbox-row.is-nonlu .vrm-msg-name { font-weight: 700 !important; color: var(--n-encre, inherit) !important; }
+html body .vrm-inbox-row.is-nonlu .vrm-msg-extrait { color: var(--n-encre, inherit) !important; font-weight: 500 !important; }
+html body .vrm-inbox-row.is-nonlu .vrm-msg-time { font-weight: 600 !important; }
+/* Le menu, la colonne, la barre : un écran neuf (`vrm-nav-nouveau-point`) ou une nouveauté (`vrm-nav-badge-point`) portent LE même
+   point que « Nouveau » — 6 px, l'accent (plus un point ambre de 8–9 px à côté d'un point noir de 8 px). La place de chacun reste. */
+:root:root:root body .vrm-app-shell .vrm-nav-badge-point, :root:root:root body .vrm-nav-nouveau-point, :root:root:root body .vrm-fs .vrm-profil-ecrans .vrm-nav-badge-point {
+  width: 6px !important; height: 6px !important; min-width: 6px !important; border-radius: 50% !important; background: var(--n-accent, #3D4B5B) !important; }

@@ -8,6 +8,10 @@
 //   E. élagage : au plus N par genre, une ligne élaguée ne se rallume jamais ;
 //   F. deux appareils : la fusion du nuage (src/fusionNuage.js `fusion3`) garde les vus des deux ;
 //   G. branchement : la clé est dans SYNC_KEYS, la coque branche le registre, chaque écran porte sa marque.
+//   H. (22 déc., nouveau-fin) UN SEUL POINT (« Nouveau ») : non lu n'est plus un point (Messages, conversations des sites, e-mails) ;
+//      Achats a la même mémoire du « déjà vu » que Ventes ; retours/litiges et bordereaux gardent l'heure de capture LUE (jamais la
+//      date de la vente ni l'heure de relecture) ; le menu compte les nouveautés DISTINCTES par écran, recalculées sur le registre.
+// `--mutation` couvre aussi les sources (FilsTous, LigneConv, e-mails, Achats, litiges, retours, bordereaux).
 // `--mutation` : réaffaiblit chaque règle dans une copie du module et exige que l'audit devienne ROUGE.
 'use strict';
 const fs = require('fs');
@@ -18,8 +22,10 @@ const { pathToFileURL } = require('url');
 const RACINE = path.resolve(__dirname, '..');
 const SRC = path.join(RACINE, 'src/vu/nouveaute.js');
 
-async function verifier(cheminModule, { silencieux = false } = {}) {
+const LIRE = (f) => fs.readFileSync(path.join(RACINE, f), 'utf8');
+async function verifier(cheminModule, { silencieux = false, lire = LIRE, modules = {} } = {}) {
   const M = await import(pathToFileURL(cheminModule).href + '?v=' + Math.random());
+  const mod = (f) => import(pathToFileURL(modules[f] || path.join(RACINE, f)).href + '?v=' + Math.random());
   const { fusion3 } = await import(pathToFileURL(path.join(RACINE, 'src/fusionNuage.js')).href);
   const echecs = [];
   const ok = (cond, msg) => { if (!cond) echecs.push(msg); };
@@ -87,7 +93,7 @@ async function verifier(cheminModule, { silencieux = false } = {}) {
   ok(f && !M.estNouveau(f, 'ventes', 'A', H + min) && !M.estNouveau(f, 'ventes', 'B', H + min), 'F1 vu sur l’iPhone ET sur l’ordinateur : les deux éteints après fusion');
 
   // G. branchement (le code réel)
-  const app = fs.readFileSync(path.join(RACINE, 'src/App.jsx'), 'utf8');
+  const app = lire('src/App.jsx');
   const sync = app.slice(app.indexOf('const SYNC_KEYS = ['), app.indexOf('];', app.indexOf('const SYNC_KEYS = [')));
   ok(/\bCLE_CAPTES_VUS\b/.test(sync), 'G1 la clé du registre est dans SYNC_KEYS (vu sur un appareil, éteint partout)');
   ok(/brancherNouveautes\(\{\s*load,\s*save,\s*onCloudReady\b/.test(app), 'G2 la coque branche le registre après la lecture du nuage');
@@ -98,7 +104,7 @@ async function verifier(cheminModule, { silencieux = false } = {}) {
     'src/ecrans/FilsTous.jsx': 'genre="messages"', 'src/natif/ecrans/AchatsV3.jsx': 'genre="retraits"',
     'src/natif/ecrans/OffresSansReponse.jsx': 'genre="offres"', 'src/messages/FavorisMessages.jsx': 'genre="favenvois"',
   };
-  for (const [f2, m] of Object.entries(marques)) ok(fs.readFileSync(path.join(RACINE, f2), 'utf8').includes(m), `G3 ${f2} porte la marque ${m}`);
+  for (const [f2, m] of Object.entries(marques)) ok(lire(f2).includes(m), `G3 ${f2} porte la marque ${m}`);
   ok(M.GENRES_FORTS.includes('emails') && M.GENRES_FORTS.includes('retraits'), 'G4 e-mails et retraits ont la variante forte (Julien : « mets l’accent sur ça »)');
 
   // H. (23 déc.) le nombre du menu se calcule sur le registre du NUAGE (jamais un nombre gardé par l'appareil)
@@ -149,6 +155,41 @@ async function verifier(cheminModule, { silencieux = false } = {}) {
     const NJ = fs.readFileSync(path.join(RACINE, 'src/vu/Nouveaute.jsx'), 'utf8').replace(/\/\/.*$/gm, '');
     ok(!/localStorage\.(get|set)Item\(\s*['"]vrm_captes_n['"]/.test(NJ) && /comptesGenres\(/.test(NJ), 'H14 le menu ne lit plus un nombre gardé par l’appareil (vrm_captes_n) : il recalcule sur le registre');
   }
+  // I. (22 déc., nouveau-fin ; fusionné le 24 déc. — le nombre du menu, Achats et le bordereau capté sont ceux du train :
+  //    H ci-dessus, AchatsVitrine, « moment 8 » genre `expedier` ; restent ici le point unique et l'heure de capture des retours et litiges)
+  const sansCom = (t) => t.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  // I1 un seul point : aucune rangée ne dessine plus de point « non lu »
+  const fils = sansCom(lire('src/ecrans/FilsTous.jsx'));
+  ok(!/data-fil-nl|vrm-kr-nl/.test(fils), 'I1 Messages : plus de point « non lu » sur une conversation (le gras le dit)');
+  ok(!/vrm-nouveau-sans-diode/.test(fils) && /<MarqueNouveau genre="messages" id=\{f\.cle\} t=\{f\.at\}\/>/.test(fils), 'I2 Messages : le point de la rangée est TOUJOURS « Nouveau » (jamais tu sur une non lue)');
+  ok(/is-nonlu/.test(fils) && /tr\('messages\.nonLu'\)/.test(fils), 'I3 Messages : « non lu » reste dit (gras + lecteur d’écran)');
+  const lc = sansCom(app.slice(app.indexOf('function LigneConv('), app.indexOf('function CadreFil(')));
+  ok(lc.length > 100 && !/vrm-msg-dot/.test(lc) && /is-nonlu/.test(lc), 'I4 conversations des sites (LigneConv) : non lu = gras, plus de point');
+  const boite = sansCom(lire('src/BoiteEmails.jsx'));
+  ok(!/data-boite-point=/.test(boite) && /data-pas-lu=/.test(boite), 'I5 e-mails : non lu = sujet en gras, plus de point');
+  const css = lire('src/messages/messages-21dec.css');
+  ok(!/vrm-nouveau-sans-diode/.test(css), 'I6 la règle « la diode Nouveau se tait sur une non lue » est retirée');
+  ok(M.SENS_DU_POINT === 'nouveau', 'I7 le point a UN sens : « Nouveau »');
+  const ncss = lire('src/vu/nouveaute.css');
+  ok(/\.vrm-nav-badge-point[\s\S]{0,200}\.vrm-nav-nouveau-point[\s\S]{0,200}width: 6px !important/.test(ncss), 'I8 menu : les points du menu sont LE point « Nouveau » (6 px, accent)');
+  // I18-I21 l'heure de capture des retours, litiges, bordereaux
+  const Lt = await mod('src/litiges.js'); const St = await mod('src/retoursStock.js'); const Cas = await mod('src/retoursLitigesCas.js');
+  const v = [{ transaction_id: 11, title: 'X', status: 'Retour en cours', date: '2026-12-01T10:00:00Z' }, { transaction_id: 12, title: 'Y', status: 'Vendu', date: '2026-12-01T10:00:00Z' }];
+  const etats = (tx) => (tx === '12' ? { s: 430, su: '2026-12-21T09:00:00Z', cap: '2026-12-22T09:00:00Z' } : tx === '11' ? { s: 0, su: '2026-12-20T08:00:00Z', cap: '2026-12-22T09:30:00Z' } : null);
+  const lit = Lt.litigesEnCours({ ventes: v, achats: [], emails: [], etats, maintenant: H + 86400e3 });
+  const l12 = lit.lignes.find((x) => x.cle === 'v:12');
+  ok(l12 && l12.captureLe === '2026-12-21T09:00:00Z', 'I18 litige : l’heure de capture = la date que Vinted pose sur l’état (su), jamais la relecture (cap) ni la vente', l12 && l12.captureLe);
+  const ret = St.retoursEnCours({ ventes: v, etats, maintenant: H + 86400e3 });
+  const r11 = ret.lignes.find((x) => x.cle === '11');
+  ok(r11 && r11.captureLe === '2026-12-20T08:00:00Z', 'I19 retour : l’heure de capture = la date du retour lue', r11 && r11.captureLe);
+  const res = Cas.casRetoursLitiges({ litiges: { etat: 'lu', cartes: [{ cle: 'v:11', tx: '11', plateforme: 'vinted', genre: 'retour', captureLe: '2026-12-19T08:00:00Z' }, { cle: 'v:13', tx: '13', plateforme: 'vinted', genre: 'probleme' }], anciennes: [], plateformes: [], manques: [] },
+    retours: { etat: 'lu', lignes: [{ cle: '11', tx: '11', plateforme: 'vinted', etape: 'initie', captureLe: '2026-12-20T08:00:00Z' }] } });
+  const tous = Cas.GROUPES_RLC.flatMap((g) => res.groupes[g]);
+  const c11 = tous.find((c) => c.identite === 'vinted:11'), c13 = tous.find((c) => c.identite === 'vinted:13');
+  ok(c11 && c11.capteLe === Date.parse('2026-12-20T08:00:00Z'), 'I20 un cas : l’événement le plus RÉCENT (carte ou retour) le date', c11 && String(c11.capteLe));
+  ok(c13 && c13.capteLe === null, 'I21 un cas sans heure lue ⇒ null (pas de « Nouveau »)');
+  const cr = sansCom(lire('src/natif/ecrans/CasRetours.jsx'));
+  ok(/<MarqueNouveau genre="litiges" id=\{c\.identite\} t=\{c\.capteLe\}\/>/.test(cr) && /useNouveautes\('litiges'/.test(cr), 'I25 Retours et litiges : chaque cas à SON identité porte « Nouveau »');
 
   if (!silencieux) {
     if (echecs.length) { console.log('✗ audit-nouveautes-captees : ' + echecs.length + ' échec(s)'); for (const e of echecs) console.log('  · ' + e); }
@@ -156,6 +197,17 @@ async function verifier(cheminModule, { silencieux = false } = {}) {
   }
   return echecs;
 }
+
+// Les sources (fichier, de, vers) : réaffaiblies une à une dans une copie lue par l'audit.
+const MUTATIONS_SOURCES = [
+  ['le point « non lu » revient dans Messages', 'src/ecrans/FilsTous.jsx', "{f.nonLu === true ? <span className=\"vrm-sr-seul\" data-fil-nonlu-dit=\"\">", "{f.nonLu === true ? <i className=\"vrm-kr-nl\" data-fil-nl=\"\"/> : null}{f.nonLu === true ? <span className=\"vrm-sr-seul\" data-fil-nonlu-dit=\"\">"],
+  ['la diode « Nouveau » se tait sur une non lue', 'src/ecrans/FilsTous.jsx', '<MarqueNouveau genre="messages" id={f.cle} t={f.at}/>', "<MarqueNouveau genre=\"messages\" id={f.cle} t={f.at} className={f.nonLu === true ? 'vrm-nouveau-sans-diode' : ''}/>"],
+  ['LigneConv redessine le point', 'src/App.jsx', "{point ? <span className=\"vrm-sr-seul\" data-conv-nonlu-dit=\"\">", "{point && <span className=\"vrm-msg-dot\"/>}{point ? <span className=\"vrm-sr-seul\" data-conv-nonlu-dit=\"\">"],
+  ['e-mails : le point revient', 'src/BoiteEmails.jsx', '<span className="n-mail-point" aria-hidden="true"/>{/*', "<span className=\"n-mail-point\" aria-hidden=\"true\" data-boite-point={pasLu ? '1' : '0'}/>{/*"],
+  ['litige daté par la relecture (cap)', 'src/litiges.js', 'return e && Number.isFinite(Date.parse(str(e.su))) ? str(e.su) : null;', 'return e && Number.isFinite(Date.parse(str(e.cap || e.su))) ? str(e.cap || e.su) : null;'],
+  ['retour sans heure de capture', 'src/retoursStock.js', 'retourLe: su, captureLe: su };', 'retourLe: su };'],
+  ['cas : la carte seule', 'src/retoursLitigesCas.js', 'cas.capteLe = plusTard(cas.capteLe, msDe(l.captureLe));', ''],
+];
 
 const MUTATIONS = [
   ['amorce ignorée (tout ce qui existe s’allume)', 'if (t <= depuis) return false;', ''],
@@ -191,6 +243,23 @@ const MUTATIONS = [
       const e = await verifier(f, { silencieux: true });
       if (e.length) console.log(`✓ mutation « ${nom} » ⇒ rouge (${e.length} échec(s), ex. ${e[0]})`);
       else { console.log(`✗ mutation « ${nom} » n’a rien fait rougir`); rouge = true; }
+    }
+    const JS_MODULES = new Set(['src/litiges.js', 'src/retoursStock.js', 'src/retoursLitigesCas.js', 'src/ventes/modeleVentes.js']);
+    for (const [nom, fichier, de, vers] of MUTATIONS_SOURCES) {
+      const orig = LIRE(fichier);
+      if (!orig.includes(de)) { console.log('✗ mutation introuvable : ' + nom); rouge = true; continue; }
+      const mute = orig.replace(de, vers);
+      const opts = { silencieux: true, lire: (f) => (f === fichier ? mute : LIRE(f)), modules: {} };
+      let copie = null;
+      if (JS_MODULES.has(fichier)) {   // un module exécuté : la copie mutée est posée À CÔTÉ (ses imports relatifs restent justes), puis retirée
+        copie = path.join(RACINE, path.dirname(fichier), '.mut-' + Math.random().toString(36).slice(2) + '.mjs');
+        fs.writeFileSync(copie, mute); opts.modules[fichier] = copie;
+      }
+      try {
+        const e = await verifier(SRC, opts);
+        if (e.length) console.log(`✓ mutation « ${nom} » ⇒ rouge (${e.length} échec(s), ex. ${e[0]})`);
+        else { console.log(`✗ mutation « ${nom} » n’a rien fait rougir`); rouge = true; }
+      } finally { if (copie) fs.rmSync(copie, { force: true }); }
     }
     fs.rmSync(dir, { recursive: true, force: true });
   }

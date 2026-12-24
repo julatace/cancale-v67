@@ -158,7 +158,8 @@ function lireRangees() {
         article: art && art.getAttribute('data-fil-article'), plaque: (b.querySelector('[data-fil-plaque]') || { getAttribute: () => null }).getAttribute('data-fil-plaque'),
         artImg: !!(art && art.querySelector('img')), logo: !!(av && av.querySelector('[data-logo-site]')),
         compte: compte ? compte.innerText.trim() : null, compteBx: bx(compte), quand: quand ? quand.textContent.trim() : null, quandBx: bx(quand), nomBx: bx(nom),
-        point: !!b.querySelector('[data-fil-nl]'), lignes: [b.querySelector('.vrm-kr-1'), b.querySelector('.vrm-kr-2'), b.querySelector('.vrm-kr-3')].every(uneLigne),
+        // (22 déc., nouveau-fin) « non lu » = le nom en GRAS ; aucun point dessiné pour lui (le seul point de l'app est « Nouveau »)
+        point: !!b.querySelector('[data-fil-nl], .vrm-kr-nl'), gras: nom ? Number(getComputedStyle(nom).fontWeight) : 0, lignes: [b.querySelector('.vrm-kr-1'), b.querySelector('.vrm-kr-2'), b.querySelector('.vrm-kr-3')].every(uneLigne),
         nomTxt: nom ? nom.textContent.trim() : '',
         // (18 déc., suite) Le badge de l'offre se lit EN ENTIER (au téléphone, il était rogné par l'étiquette du compte : « Offre de 70,0 »).
         offreCoupee: (() => { const o = b.querySelector('[data-fil-badge-offre]'); if (!o) return null; const r = o.getBoundingClientRect(), z = o.parentElement.getBoundingClientRect(); return r.right > z.right + 1 || r.left < z.left - 1 || o.scrollWidth > o.clientWidth + 1; })() };
@@ -210,7 +211,7 @@ function lireRangees() {
         `${nom} : pseudo · heure en haut (pseudo lisible), le compte sous l'aperçu`, JSON.stringify([r1, rb].map((r) => [r.nomBx, r.compteBx, r.quandBx])));
       dit(/^il y a 4\s?min/.test(r1.quand || '') && /^il y a 2\s?min/.test(rb.quand || '') && /^il y a 5\s?h/.test(r3.quand || '') && /^il y a 50\s?min/.test(r2.quand || ''),
         `${nom} : l'heure dite « il y a … » depuis l'horodatage (4 min, 2 min, 50 min, 5 h)`, JSON.stringify([r1.quand, rb.quand, r2.quand, r3.quand]));
-      dit(r1.point && rb.point && !r2.point && !r3.point, `${nom} : le point « non lu » sur les seules non lues`, JSON.stringify([r1.point, rb.point, r2.point, r3.point]));
+      dit(![r1, rb, r2, r3].some((r) => r.point) && r1.gras >= 700 && rb.gras >= 700 && r2.gras < 700 && r3.gras < 700, `${nom} : « non lu » = le nom en gras sur les seules non lues, aucun point (le seul point est « Nouveau »)`, JSON.stringify([r1, rb, r2, r3].map((r) => [r.point, r.gras])));
       const gA = L.groupes.find((g) => g.g === `vinted:${A}`), iA = L.groupes.findIndex((g) => g.g === `vinted:${A}`), iB = L.groupes.findIndex((g) => g.g === `vinted:${B}`);
       dit(gA && iA === 0 && iB > iA && gA.fils.join() === [C1, C2, C3].map((c) => `vinted:${A}:${c}`).join(), `${nom} : comptes séparés — boutique_a (onglet) d'abord malgré la plus récente d'atelier_b, puis du plus récent au plus ancien`, JSON.stringify(L.groupes));
       dit(L.rows.every((r) => r.lignes), `${nom} : rien ne passe à la ligne dans une rangée`, JSON.stringify(L.rows.filter((r) => !r.lignes).map((r) => r.fil)));
