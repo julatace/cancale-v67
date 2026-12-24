@@ -41,6 +41,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (24 déc., publier-masse) Julien : « je mets mes 150 photos… l'IA fait toutes mes annonces… tout est gardé dans VRM ».
+  { id: 'publier-masse', date: '2026-12-24', titre: 'Publier en masse, tout est gardé', phrase: 'Photos, articles, annonces, en ligne : reprends où tu étais.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-n-plus]' },
+  { id: 'modeles-annonce', date: '2026-12-24', titre: 'Mes modèles d’annonce pour l’IA', phrase: 'Ton titre, ta description, tes mentions : l’IA les suit.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-n-plus]' },
   // (24 déc., arrivee-client) 78 « Préviens-moi quand Leboncoin / Vestiaire ouvre », 97 la lettre des nouveautés (opt-in), 77 la photo dans la notification de vente.
   { id: 'previens-ouverture-sites', date: '2026-12-24', titre: 'Prévenu le jour où Leboncoin ouvre', phrase: 'Mes sites → Préviens-moi : un seul e-mail, le jour J.', tab: 'messites', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-previens-court]' },
   { id: 'lettre-nouveautes-mois', date: '2026-12-24', titre: 'La lettre des nouveautés, si tu veux', phrase: 'Une fois par mois, à allumer dans Réglages.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-lettre-mois]' },

@@ -138,6 +138,7 @@ import ecran_pauseVacances from './it/pauseVacances.js';   // (22 déc.) « Tout
 import ecran_finitions22 from './it/finitions22.js';   // (22 déc.) finitions : question à une semaine, glisser, notifications
 import ecran_publierGuide from './it/publierGuide.js';   // (21 déc., lot publier-refonte)
 import ecran_serie from './it/serie.js';
+import ecran_masse from './it/masse.js';   // (24 déc., lot publier-masse)
 import ecran_annonce_vinted from './it/annonceVinted.js';   // (22 déc., lot annonce-complete)   // (21 déc., lot publier-serie)
 import ecran_qualite_annonces from './it/qualiteAnnonces.js';   // (23 déc., ext-qualite) photos avant de publier, annonces qui ne plaisent pas, publiée deux fois
 import ecran_republier_stagnantes from './it/republierStagnantes.js';   // (24 déc., republier-stagnantes) « Ces N annonces stagnent »
@@ -2689,6 +2690,7 @@ export default {
   ...ecran_atelierVente,
   ...ecran_publierGuide,
   ...ecran_serie,
+  ...ecran_masse,
   ...ecran_annonce_vinted,
   ...ecran_notifSites,
   ...ecran_notifChoix,

@@ -17,7 +17,7 @@ import SuggestionChrome from '../publier/SuggestionChrome.jsx';
 import { CLE_SUGGESTION_CHROME, noterIA } from '../publier/suggestionChrome.js';
 import { tr } from '../i18n/index.js';
 import { iaHorsOffre, BoutonIaHorsOffre } from '../abonnement/IaHorsOffre.jsx';   // (23 déc.) l'IA hors offre : visible, éteinte, la raison
-import { articlesDepuisPhotos, basculerLien, lierAPrecedente, etatArticle, compter, lotPublication } from './serie.js';
+import { articlesDepuisPhotos, basculerLien, lierAPrecedente, etatArticle, compter, reglageSerie } from './serie.js';
 import { traiterPhoto, vignette, lireFichier } from './traitement.js';
 import { FondPropre, lireReglageSerie } from './FondPropre.jsx';
 import { analyserArticle, moteurAnalyse } from './analyse.js';
@@ -32,8 +32,19 @@ import './serie.css';
 // (23 déc., photos-en-vrac) « Photos en vrac » : l'analyse qui range les photos par article, sa validation, le brouillon de l'appareil.
 import Vrac from './vrac/Vrac.jsx';
 import { reprendre as reprendreBrouillon, garderEtat as garderBrouillon, garderPhoto as garderPhotoBrouillon, effacerBrouillon, lireEtat as lireBrouillon } from './vrac/brouillon.js';
+// (24 déc., publier-masse) « Publier en masse » : la frise des 4 étapes, la garde dans VRM, En ligne / Brouillon / Plus tard, « Publier à
+// ces prix ? », la galerie des fonds, « Mes modèles d'annonce » ; le journal (identité d'article, jamais deux fois) : src/masse/journal.js.
+import { Frise, Garde, Destination, ChoixSites, PrixAConfirmer, GalerieFonds } from '../masse/Masse.jsx';
+import { nouvelId, statutMasse, statutEbay, bilanMasse, envoyables, accorderPrix, suivreFile, destinationDe, sitesDe, ouEstGarde } from '../masse/journal.js';
+import { siteFermeIci, sourcesFermeesIci } from '../abonnement/plateformeOffre.js';
+import { ORDRE_FONDS } from './serie.js';
+import { apercuFond } from './traitement.js';
+const ModelesAnnonce = React.lazy(() => import('../masse/ModelesAnnonce.jsx'));
 
 const rendre = () => new Promise((ok) => setTimeout(ok, 0));
+// (24 déc., publier-masse) Un article dont le robot a une QUESTION (étiquette, défaut, catégorie : src/publier/autonomie.js) n'est
+// pas « prêt » tant qu'il ne l'a pas regardé — la grille, le bilan et le bouton disent la même chose.
+const etatSerie = (x) => { const e = etatArticle(x); return e === 'pret' && x && x.question && !x.envoye && !x.ficheId ? 'verifier' : e; };
 
 // ── L'AVANT / APRÈS : la photo d'origine sous la photo traitée, un curseur entre les deux ──
 function AvantApres({ avant, apres, fond }) {
@@ -84,6 +95,21 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   const [piedVrac, setPiedVrac] = React.useState(null);
   const [choixNouvelles, setChoixNouvelles] = React.useState(null);
   const refVrac = React.useRef(false);
+  // (24 déc., publier-masse) `tous` : En ligne / Brouillon / Plus tard pour tous ; `garde` : où c'est gardé (dit sans arrondir) ;
+  // `feuillePrix` : la feuille « Publier à ces prix ? » ; `modeles` : l'écran « Mes modèles d'annonce » ; `fondTous` : le fond choisi pour tous.
+  const [tous, setTous] = React.useState('ligne');
+  // (24 déc., Julien : « côté eBay ») les SITES pour tous : Vinted, eBay ou les deux — seulement ceux que l'offre lue ouvre.
+  const sitesOuverts = ['vinted', 'ebay'].filter((x) => !siteFermeIci(x));
+  const deuxOuverts = sitesOuverts.length === 2 && !sourcesFermeesIci();
+  const [sitesTous, setSitesTous] = React.useState(() => (siteFermeIci('vinted') && !siteFermeIci('ebay') ? ['ebay'] : ['vinted']));
+  const [garde, setGarde] = React.useState({ ou: 'appareil', ecriture: '' });
+  const [feuillePrix, setFeuillePrix] = React.useState(null);
+  const [modeles, setModeles] = React.useState(false);
+  const [fondOuvert, setFondOuvert] = React.useState(false);
+  const [retraite, setRetraite] = React.useState(null);   // { fait, total } pendant un changement de fond
+  const refJournal = React.useRef({ id: '', creeAt: 0 });
+  const refRefs = React.useRef({});         // { [clé photo]: 'stockage:studio/…' } — les photos déjà dans VRM (seau `studio`)
+  const [nuage, setNuage] = React.useState(undefined);   // le journal lu dans VRM quand cet appareil n'a rien (autre appareil)
   const refPhotos = React.useRef([]); refPhotos.current = photos;
   const refArts = React.useRef([]); refArts.current = articles;
   const refStop = React.useRef(false);
@@ -119,14 +145,40 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   // (22 déc.) LA FILE PROGRAMMÉE, relue : à l'ouverture, sur sa vue (toutes les 30 s), au retour sur l'onglet, au signal de l'extension.
   const relireFile = React.useCallback(async () => { try { const { lireFileAussi } = await import('../enAttente/fileAussiApp.js'); const t = await lireFileAussi(M); setFileT(t); } catch (_) { setFileT(null); } setHorloge(Date.now()); }, [M]);
   React.useEffect(() => {
-    if (!A || (vue !== 'photos' && vue !== 'file')) return undefined;
+    if (!A || (vue !== 'photos' && vue !== 'file' && vue !== 'grille')) return undefined;   // (24 déc.) la grille suit la file (publié = prouvé)
     relireFile();
     const v = () => { if (document.visibilityState === 'visible') relireFile(); };
     const e = (ev) => { const x = ev && ev.detail; if (x && x.quoi === 'aussifile') relireFile(); };
-    const t = vue === 'file' ? setInterval(relireFile, 30000) : null;
+    const t = vue === 'file' || vue === 'grille' ? setInterval(relireFile, 30000) : null;
     document.addEventListener('visibilitychange', v); window.addEventListener('vrm:ext', e);
     return () => { if (t) clearInterval(t); document.removeEventListener('visibilitychange', v); window.removeEventListener('vrm:ext', e); };
   }, [A, vue, relireFile]);
+  // (24 déc., publier-masse) La file relue ⇒ chaque article garde ce qu'elle PROUVE (en ligne : l'identifiant rendu par Vinted).
+  React.useEffect(() => {
+    if (!fileT || !refArts.current.length) return;
+    const n = suivreFile(refArts.current, fileT, cleNum);
+    if (n.some((x, k) => x !== refArts.current[k] && JSON.stringify([x.itemId, x.brouillonId, x.suivi]) !== JSON.stringify([refArts.current[k].itemId, refArts.current[k].brouillonId, refArts.current[k].suivi]))) { refArts.current = n; setArticles(n); }
+  }, [fileT]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (24 déc., publier-masse) LE FOND (détourage local, gratuit) pour un article ou pour tous : ses photos retraitées une à une (la main
+  // rendue entre deux), l'ORIGINAL toujours gardé ; un détourage pas net garde la photo d'origine et le dit (`avert`).
+  const changerFond = async (cible, fond) => {
+    const r0 = { ...reglage, fondPropre: fond !== 'origine', fond: fond !== 'origine' ? fond : reglage.fond };
+    if (cible === 'tous') { setReglage(reglageSerie(r0)); try { localStorage.setItem('vrm_serie_reglage', JSON.stringify(reglageSerie(r0))); } catch (_) {} }
+    const ids = cible === 'tous' ? refArts.current.map((x, k) => k).filter((k) => !refArts.current[k].ficheId) : [cible];
+    const ips = ids.flatMap((k) => refArts.current[k].photos);
+    let fait = 0; setRetraite({ fait, total: ips.length });
+    for (const k of ids) changerArt(k, { fond, maj: Date.now() });
+    for (const ip of ips) {
+      let p = refPhotos.current[ip]; if (!p) continue;
+      if (!p.src && p.fichier) { const src = await lireFichier(p.fichier); if (src) { changerPhoto(ip, { src }); p = { ...p, src }; } }
+      changerPhoto(ip, { etat: 'traitement' });
+      let r = null; try { r = p.src ? await traiterPhoto(p.src, reglageSerie(r0)) : null; } catch (_) { r = null; }
+      if (r && r.ok) { const vigImg = await vignette(r.img); changerPhoto(ip, { etat: 'fait', img: r.img, vigImg, fond: r.fond, avert: r.avertissement || '' }); } else changerPhoto(ip, { etat: 'fait' });
+      fait++; setRetraite({ fait, total: ips.length }); await rendre();
+    }
+    setRetraite(null);
+  };
+  const fondsGalerie = React.useMemo(() => ORDRE_FONDS.map((k) => ({ cle: k, apercu: apercuFond(k, 0.04) })), []);
   const geste = async (quoi, cles) => {
     if (occupe) return; setOccupe(quoi); setDit('');
     try {
@@ -160,6 +212,8 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       if (!vivant) return;
       const b = e && Array.isArray(e.cles) && e.cles.length ? { n: e.cles.length, phase: e.phase } : null;
       setBrouillon(b);
+      // (24 déc., publier-masse) Rien sur cet appareil : la série gardée dans VRM (un autre appareil, un navigateur vidé) est proposée.
+      if (!b) { try { const G = await import('../masse/garde.js'); const j = await G.lireJournalVrm(M); if (vivant) setNuage(j && j.articles.length ? j : null); } catch (_) { if (vivant) setNuage(null); } }
       if (fichiers && fichiers.length) { if (b) setChoixNouvelles(fichiers); else { setVrac({ fichiers }); setVue('vrac'); } }
     })();
     return () => { vivant = false; };
@@ -174,27 +228,96 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       const ph = r.photos.map((p) => ({ cle: p.cle, fichier: p.fichier, vig: p.vignette ? URL.createObjectURL(p.vignette) : '', etat: 'attente' }));
       const li = r.photos.map((p) => r.etat.liens[r.etat.cles.indexOf(p.cle)] === true); if (li.length) li[0] = false;
       refVrac.current = true; refPhotos.current = ph; setPhotos(ph); setLiens(li);
+      if (r.etat.journal && r.etat.journal.id) refJournal.current = { id: r.etat.journal.id, creeAt: r.etat.journal.creeAt || 0 };
+      if (['ligne', 'brouillon', 'plusTard'].includes(r.etat.tous)) setTous(r.etat.tous);
       lancer(articlesDepuisPhotos(ph.length, li), Array.isArray(r.etat.articles) && r.photos.length === r.etat.cles.length ? r.etat.articles : null);
       return;
     }
     setVrac({ reprise: r }); setVue('vrac'); setPiedVrac(null);
   };
+  // (24 déc., publier-masse) REPRENDRE depuis VRM : les photos relues dans le seau (leurs références), les groupes, les textes, les
+  // fiches déjà créées (jamais recréées). Une photo qui ne se relit pas ⇒ son article attend (« photos sur l'autre appareil »), dit.
+  const reprendreNuage = async () => {
+    const j = nuage; if (!j) return;
+    setDit(tr('pmasse.garde.enCours'));
+    let S = null; try { S = await import('../studioStockage.js'); } catch (_) { S = null; }
+    const base = { url: M.SUPABASE_URL, auth: (x) => M.sbAuth(x), owner: () => (M.AUTH && M.AUTH.user && M.AUTH.user.id) || '' };
+    const cles = [], li = [], arts = [], ph = []; let manque = 0;
+    for (const a0 of j.articles) {
+      const photosA = [];
+      for (const c of a0.photos) {
+        const ref = j.photos && j.photos[c] && j.photos[c].ref;
+        let url = null; if (ref && S) { try { url = await S.telecharger(base, ref); } catch (_) { url = null; } }
+        if (!url) { manque++; continue; }
+        let f = null; try { const bl = await (await fetch(url)).blob(); f = new File([bl], c + '.jpg', { type: bl.type || 'image/jpeg' }); } catch (_) { f = null; }
+        if (!f) { manque++; continue; }
+        refRefs.current[c] = ref; photosA.push(c); ph.push({ cle: c, fichier: f, vig: url, etat: 'attente' });
+      }
+      if (!photosA.length) continue;
+      photosA.forEach((c, k) => { cles.push(c); li.push(k > 0); });
+      arts.push(a0);
+    }
+    if (!ph.length) { setDit(tr('pmasse.garde.pourquoi.textes')); return; }
+    if (manque) setDit(tr('se.vrac.manque', { n: manque })); else setDit('');
+    if (li.length) li[0] = false;
+    refJournal.current = { id: j.id || nouvelId(), creeAt: j.creeAt || Date.now() };
+    if (['ligne', 'brouillon', 'plusTard'].includes(j.tous)) setTous(j.tous);
+    refVrac.current = true; refPhotos.current = ph; setPhotos(ph); setLiens(li); setNuage(null);
+    lancer(articlesDepuisPhotos(ph.length, li), arts);
+  };
   // La validation : les groupes deviennent la série (l'ordre, la principale en tête, « même article »), puis le parcours de chaque article.
   const depuisVrac = ({ photos: ph0, liens: li }) => {
     const ph = ph0.map((p) => ({ cle: p.cle, fichier: p.fichier, vig: p.vig, etat: 'attente' }));
     refVrac.current = true; refPhotos.current = ph; setPhotos(ph); setLiens(li); setVrac(null); setPiedVrac(null);
-    garderBrouillon({ phase: 'serie', cles: ph.map((p) => p.cle), liens: li, articles: null });
+    refJournal.current = { id: nouvelId(), creeAt: Date.now() };   // (24 déc.) la série porte une identité (le journal dans VRM)
+    garderBrouillon({ phase: 'serie', cles: ph.map((p) => p.cle), liens: li, tous, journal: refJournal.current, articles: null });
     lancer(articlesDepuisPhotos(ph.length, li));
   };
   // Ses saisies (prix, titres, envois) suivent dans le brouillon ; tout envoyé ⇒ le brouillon s'efface.
+  // (24 déc., publier-masse) …et le JOURNAL dans VRM (src/masse/garde.js) : identité, fiche, N°, destination, accord du prix, suivi de
+  // la file. « Tout est gardé » n'est dit qu'APRÈS la réponse de l'écriture ; tout EN LIGNE (prouvé) ⇒ effacé.
+  const articleGarde = (x) => ({ id: x.id, champs: x.champs, marques: x.marques, edite: x.edite, envoye: !!x.envoye, numero: x.numero || '', ficheId: x.ficheId || '', itemId: x.itemId || '', brouillonId: x.brouillonId || '', lien: x.lien || '',
+    destination: x.destination || '', sites: Array.isArray(x.sites) ? x.sites : null, ebayBrouillonId: x.ebayBrouillonId || '', ebayItemId: x.ebayItemId || '', prixPar: x.prixPar || '', prixAccord: x.prixAccord || null, prixRaison: x.prixRaison || '', suivi: x.suivi || null, fond: x.fond || '', descPar: x.descPar || '', mode: x.mode || '', marqueAC: x.marqueAC || '', question: x.question || null, maj: x.maj || 0 });
+  const journalCourant = () => ({ id: refJournal.current.id, creeAt: refJournal.current.creeAt, maj: Date.now(), compte, tous, sitesTous, groupesValides: true,
+    photos: Object.fromEntries(refPhotos.current.map((p) => [p.cle, refRefs.current[p.cle] ? { ref: refRefs.current[p.cle] } : {}])),
+    articles: refArts.current.map((x) => ({ ...articleGarde(x), photos: x.photos.map((ip) => refPhotos.current[ip] && refPhotos.current[ip].cle).filter(Boolean) })) });
   React.useEffect(() => {
     if (!refVrac.current || !articles.length) return undefined;
+    const fini = articles.every((x) => x.itemId || x.brouillonId);
     const t = setTimeout(() => {
-      if (articles.every((x) => x.envoye)) { effacerBrouillon(); return; }
-      garderBrouillon({ phase: 'serie', cles: refPhotos.current.map((p) => p.cle), liens, articles: articles.map((x) => (x.phase ? null : { champs: x.champs, marques: x.marques, edite: x.edite, envoye: !!x.envoye, numero: x.numero || '', descPar: x.descPar || '', mode: x.mode || '', marqueAC: x.marqueAC || '' })) });
+      if (fini) { effacerBrouillon(); import('../masse/garde.js').then((G) => G.viderJournalVrm(M)).catch(() => {}); return; }
+      garderBrouillon({ phase: 'serie', cles: refPhotos.current.map((p) => p.cle), liens, tous, journal: { id: refJournal.current.id, creeAt: refJournal.current.creeAt }, articles: articles.map((x) => (x.phase ? (x.id ? { id: x.id } : null) : articleGarde(x))) });
     }, 400);
-    return () => clearTimeout(t);
-  }, [articles]); // eslint-disable-line react-hooks/exhaustive-deps
+    const t2 = fini ? null : setTimeout(async () => {
+      setGarde((g) => ({ ...g, ecriture: 'en-cours' }));
+      let ok = null; try { const G = await import('../masse/garde.js'); ok = await G.ecrireJournalVrm(M, journalCourant()); } catch (_) { ok = null; }
+      const sansFiche = refArts.current.filter((x) => !x.ficheId).length;
+      const photosVrm = refPhotos.current.filter((p) => refRefs.current[p.cle]).length;
+      setGarde({ ou: ouEstGarde({ local: true, nuage: ok === true, photosVrm, photosTotal: refPhotos.current.length, articlesSansFiche: sansFiche }), ecriture: '' });
+    }, 1500);
+    return () => { clearTimeout(t); if (t2) clearTimeout(t2); };
+  }, [articles, tous]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (24 déc., publier-masse) LES PHOTOS DANS VRM, en tâche de fond : compressées (≤ 1600 px) puis rangées dans le seau privé `studio`
+  // — SEULEMENT si l'extension de ce navigateur sait les relire (src/masse/garde.js `photosDansVrmPermis`) ; sinon elles restent ici
+  // et la garde le dit (« Annonces gardées dans VRM », jamais « tout »). Une à la fois ; une refusée reste ici, rien n'est perdu.
+  const refEnvoiPhotos = React.useRef(false);
+  React.useEffect(() => {
+    if (!refVrac.current || !articles.length || refEnvoiPhotos.current) return undefined;
+    refEnvoiPhotos.current = true; let vivant = true;
+    (async () => {
+      let G = null; try { G = await import('../masse/garde.js'); if (!(await G.photosDansVrmPermis(M))) return; } catch (_) { return; }
+      for (let k = 0; k < refPhotos.current.length && vivant && !refStop.current; k++) {
+        const p = refPhotos.current[k]; if (!p || refRefs.current[p.cle]) continue;
+        let src = p.src; if (!src && p.fichier) { try { src = await lireFichier(p.fichier); } catch (_) { src = null; } }
+        if (!src) continue;
+        const ref = await G.photoVersVrm(M, p.cle.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) || 'p' + k, src);
+        if (ref) refRefs.current[p.cle] = ref;
+        await rendre();
+      }
+      if (vivant) setArticles((l) => l.slice());   // le journal (et la garde) se réécrivent avec les références
+    })();
+    return () => { vivant = false; };
+  }, [articles.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const retirer = (i) => { setPhotos((l) => l.filter((_, k) => k !== i)); setLiens((l) => { const n = l.slice(); n.splice(i, 1); if (n.length) n[0] = false; return n; }); };
   const groupes = articlesDepuisPhotos(photos.length, liens);
 
@@ -204,7 +327,8 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   const lancer = async (gs = null, reprise = null) => {
     refStop.current = false;
     const groupesL = Array.isArray(gs) ? gs : groupes;
-    const arts = groupesL.map((g, i) => ({ cle: 'a' + i, photos: g.photos, phase: 'attente', champs: {}, marques: {}, mode: '', edite: {} }));
+    // (24 déc., publier-masse) chaque article porte SON identité (gardée à la reprise) : c'est elle qui le désigne, jamais son titre.
+    const arts = groupesL.map((g, i) => ({ cle: 'a' + i, id: (reprise && reprise[i] && reprise[i].id) || nouvelId(Date.now() + i), photos: g.photos, phase: 'attente', champs: {}, marques: {}, mode: '', edite: {} }));
     setArticles(arts); refArts.current = arts; setVue('grille'); setDit('');
     const total = arts.reduce((n, x) => n + x.photos.length, 0); let fait = 0; setProg({ fait, total });
     // (22 déc., revue) LA porte unique : Chrome PRÊT, sinon l'IA en ligne de SON abonnement (téléphone compris), sinon les règles.
@@ -220,7 +344,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     for (let ia = 0; ia < arts.length; ia++) {
       if (refStop.current) return;
       const sv = reprise && reprise[ia] && typeof reprise[ia] === 'object' ? reprise[ia] : null;
-      if (sv && sv.envoye) { changerArt(ia, { ...sv, phase: undefined }); fait += arts[ia].photos.length; setProg({ fait, total }); continue; }
+      if (sv && (sv.envoye || sv.ficheId || sv.itemId)) { changerArt(ia, { ...sv, phase: undefined }); fait += arts[ia].photos.length; setProg({ fait, total }); continue; }   // (24 déc.) une fiche déjà créée n'est jamais retraitée ni recréée
       changerArt(ia, { phase: 'traitement' });
       for (const ip of arts[ia].photos) {
         if (refStop.current) return;
@@ -238,7 +362,23 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       const couv = refPhotos.current[arts[ia].photos[0]];
       let an = null; try { an = await analyserArticle({ couverture: couv && couv.src, photos: arts[ia].photos.map((ip) => refPhotos.current[ip] && refPhotos.current[ip].src).filter(Boolean), mode, fiches, feuilles, M }); } catch (_) { an = null; }
       plans.push({ id: ia, plan: an && an.plan ? an.plan : null });
-      changerArt(ia, (a) => ({ ...a, phase: undefined, mode: an ? an.mode : 'regles', champs: { ...((an && an.champs) || {}) }, marques: { ...((an && an.marques) || {}) }, descPar: an && an.descPar ? an.descPar : '', marqueAC: an && an.marqueAConfirmer ? an.marqueAConfirmer : '' }));
+      // (24 déc., publier-masse) SES MODÈLES D'ANNONCE en premier (src/masse/modelesAnnonce.js) : le titre et la description suivent le
+      // modèle de la catégorie — l'IA de Chrome le suit (même contrôle, rien d'inventé), sinon les règles le remplissent. Puis le PRIX
+      // proposé par l'IA en ligne (offre comprise, src/publier/prixIALecture.js), jamais posé sans SON « oui » (« Publier à ces prix ? »).
+      const ch = { ...((an && an.champs) || {}) }, mq = { ...((an && an.marques) || {}) };
+      let descPar = an && an.descPar ? an.descPar : '', prixPar = ch.prix ? 'regle' : '', prixRaison = '';
+      try { const MA = await import('../masse/modelesAnnonce.js'); const mods = M.load ? M.load(MA.CLE_MODELES_ANNONCE, null) : null;
+        if (MA.modelePour(mods, ch.categorie)) {
+          const iaM = mo.api && mo.moteur !== 'en-ligne' ? async ({ modele }) => { const AV = await import('../publier/annonceVinted.js'); const r = await AV.ecrireDescriptionIA({ api: mo.api, v: ch, modele }); return r && r.texte; } : null;
+          const r = await MA.annonceDuModele({ fiche: ch, modeles: mods, ia: iaM });
+          if (r.titre) { ch.titre = r.titre; mq.titre = 'verifier'; }
+          if (r.description) { ch.description = r.description; mq.description = 'verifier'; descPar = r.descPar === 'ia' ? 'ia' : 'modele'; }
+        } } catch (_) {}
+      try { if (!refStop.current && M.prixIA !== false) { const PI = await import('../publier/prixIALecture.js');
+        const e = typeof M.prixIA === 'function' ? await M.prixIA(ch) : await PI.prixIAIci({ M, article: { marque: ch.marque, modele: ch.modele, taille: ch.taille, etat: ch.etat, categorie: ch.categorie, defauts: ch.defauts }, brouillon: arts[ia].id });
+        const est = e && e.estimation;
+        if (est && Number(est.prix) > 0) { ch.prix = String(est.prix); mq.prix = 'verifier'; prixPar = 'ia'; prixRaison = String(est.raison || '').slice(0, 120); } } } catch (_) {}
+      changerArt(ia, (a) => ({ ...a, phase: undefined, mode: an ? an.mode : 'regles', champs: ch, marques: mq, descPar, prixPar, prixRaison, marqueAC: an && an.marqueAConfirmer ? an.marqueAConfirmer : '' }));
       await rendre();
     }
     try { const { bilanSerie } = await import('../publier/autonomie.js'); const b = bilanSerie(plans);
@@ -259,21 +399,21 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     if (!c.motsCles || mm.motsCles) { const l = ligneMotsCles(motsCles({ fiche: c, details: c.details, marqueSure: !!c.marque && mm.marque !== 'verifier' })); if (l && l !== c.motsCles) { c.motsCles = l; mm.motsCles = 'verifier'; } }
     return { ...o, champs: c, marques: mm };
   };
-  const poser = (k, x) => changerArt(ici, (o) => { const m = { ...o.marques }; delete m[k]; const champs = { ...o.champs, [k]: x }; return k === 'titre' || k === 'description' ? { ...o, champs, marques: m } : suivre(o, champs, m); });
+  const poser = (k, x) => changerArt(ici, (o0) => { const o = { ...o0, maj: Date.now(), ...(k === 'prix' ? { prixPar: 'saisi' } : {}) }; const m = { ...o.marques }; delete m[k]; const champs = { ...o.champs, [k]: x }; return k === 'titre' || k === 'description' ? { ...o, champs, marques: m } : suivre(o, champs, m); });
   const poserPlusieurs = (obj) => changerArt(ici, (o) => { const m = { ...o.marques }; for (const k of Object.keys(obj)) delete m[k]; return suivre(o, { ...o.champs, ...obj }, m); });
   const accepterDesc = () => changerArt(ici, (o) => ({ ...o, marques: { ...o.marques, description: 'sur' } }));
   const enCouverture = (ip) => changerArt(ici, (o) => ({ ...o, photos: [ip, ...o.photos.filter((x) => x !== ip)] }));
   const vu = (k) => changerArt(ici, (o) => (o.marques[k] === 'verifier' ? { ...o, marques: { ...o.marques, [k]: 'sur' } } : o));
   const accepterTitre = () => changerArt(ici, (o) => ({ ...o, marques: { ...o.marques, titre: 'sur' } }));
-  const valider = () => { changerArt(ici, (o) => ({ ...o, marques: Object.fromEntries(Object.keys(o.marques).map((k) => [k, 'sur'])) })); setIci(-1); setVue('grille'); };
+  const valider = () => { setDit(''); changerArt(ici, (o) => ({ ...o, question: null, maj: Date.now(), marques: Object.fromEntries(Object.keys(o.marques).map((k) => [k, 'sur'])) })); setIci(-1); setVue('grille'); };
 
   // ── 4. « TOUT PUBLIER » : les prêts, dans la place de la file ; un N° chacun ; maintenant ou plus tard ──
   const c = compter(articles);
   // `pl` (22 déc.) : SON plan de programmation (src/serie/programme.js `planifier`) — chaque article part à SON heure, sans
   // attendre le robot (SON « Programmer » vaut son accord), au nom du compte choisi ; sans `pl` : maintenant (ou « plus tard »).
-  const toutPublier = async (pl = null) => {
+  const toutPublier = async (pl = null, accord = null) => {
     if (envoi) return;
-    if (!compte) { setDit(tr('se.pasDeCompte')); return; }
+    if (!compte && sitesTous.includes('vinted')) { setDit(tr('se.pasDeCompte')); return; }
     // (22 déc.) Resté longtemps sur l'aperçu : une heure déjà (presque) passée n'est plus SON heure ⇒ rien n'est écrit, c'est dit.
     if (pl && !(Number(pl.heures && pl.heures[0]) >= Date.now() + 30000)) { setDit(tr('se.prog.raison.trop-tot')); setHorloge(Date.now()); return; }
     setEnvoi(true); setDit('');
@@ -282,37 +422,81 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       const { FA_MAX } = await import('../enAttente/fileAussi.js');
       const { demandesFile, modeCompte } = await import('../atelier/publier.js');
       const jobs = await lireFileAussi(M);
-      const lot = lotPublication(refArts.current, jobs, FA_MAX);
-      if (!lot.envoyer.length) { setDit(tr(lot.raison === 'file-pas-lue' ? 'se.filePasLue' : lot.raison === 'file-pleine' ? 'se.filePleine' : 'se.rienPret')); return; }
+      // (24 déc., publier-masse) LE JOURNAL décide (src/masse/journal.js `envoyables`) : les prêts au prix ACCORDÉ, jamais un
+      // article déjà créé (il est seulement REMIS en file, la même fiche, le même N°), jamais un article en ligne.
+      let arts = refArts.current;
+      if (accord && accord.length) { arts = accorderPrix(arts, accord); refArts.current = arts; setArticles(arts); }
+      const ev = envoyables(arts, jobs, { etatDe: etatSerie, tous, cleNum: cleNum, sitesTous });
+      if (ev.raison === 'file-pas-lue') { setDit(tr('se.filePasLue')); return; }
+      if (ev.prixAttente.length) { setFeuillePrix({ ids: ev.prixAttente.map((x) => x.id), pl }); return; }   // « Publier à ces prix ? » d'abord
+      const place = Math.max(0, FA_MAX - Object.keys(jobs || {}).length);
+      const remettre = ev.remettre.slice(0, place);
+      const creer = ev.creer.slice(0, Math.max(0, place - remettre.length));
+      const restent = ev.creer.length - creer.length;
+      if (!creer.length && !remettre.length && !ev.ebay.length) { setDit(tr(restent ? 'se.filePleine' : 'se.rienPret')); return; }
       let verdict = null;
       try { if (typeof M.verdictSerie === 'function') verdict = M.verdictSerie(compte); else { const { agirMaintenant } = await import('../agir/porte.js'); verdict = agirMaintenant('vinted', compte, 'publierfile', ''); } } catch (_) { verdict = null; }
       const mode = modeCompte('vinted', verdict);
-      if (!mode) { setDit(tr('se.porte')); return; }
+      const besoinVinted = [...creer, ...remettre].some((x) => sitesDe(x, sitesTous).includes('vinted'));
+      if (!mode && besoinVinted) { setDit(tr('se.porte')); return; }
       let marquer = true; try { marquer = filigraneIci().ok && (M.load ? M.load('vrm_marquer_photos', true) !== false : true); } catch (_) { marquer = false; }
       const cle = M.cleNum || ((v) => String(v == null ? '' : v).trim().toUpperCase());
       const demandes = []; const poses = [];
-      for (const art of lot.envoyer) {
-        const i = refArts.current.indexOf(art);
+      const demandeDe = (fiche, art, k) => {
+        if (!sitesDe(art, sitesTous).includes('vinted')) return [];   // eBay seul : aucune tâche Vinted
+        const dem = demandesFile({ fiche, choix: { vinted: compte }, taches: jobs || {}, avant: {}, cle, attendre: mode === 'plustard' && !pl ? { vinted: true } : {} });
+        for (const d of dem) { if (destinationDe(art, tous) === 'brouillon') d.mode = 'brouillon'; if (pl) d.prog = progDemande(pl.heures[k], pl.ecarts[k], pl.fin, pl.id); }
+        return dem;
+      };
+      // 1. REMETTRE en file ce qui a déjà sa fiche (coupure entre la création et la file) : rien n'est recréé.
+      const fichesVrm = (M.load && M.load('vrm_fiches_neuves', {})) || {};
+      for (const art of remettre) {
+        const fiche = fichesVrm[art.ficheId] || { id: art.ficheId, numero: art.numero };
+        demandes.push(...demandeDe(fiche, art, poses.length)); poses.push({ id: art.id, numero: art.numero, ficheId: art.ficheId });
+      }
+      // 2. CRÉER les nouveaux : la fiche et SON N° sont ÉCRITS dans le journal (appareil + VRM) AVANT la file.
+      for (const art of creer) {
+        const i = refArts.current.findIndex((x) => x.id === art.id);
         const imgs = art.photos.map((ip) => refPhotos.current[ip]).filter((p) => p && p.img).map((p) => p.img);
         const v = art.champs;
-        const r = await M.creerArticleEnAttente({ titre: v.titre, marque: v.marque, description: texteAPublier(v.description, motsDeLigne(v.motsCles)), prix: v.prix, site: 'vinted', compte, photos: imgs, marquer, photosDe: marquer ? async () => null : null });
+        const siteP = sitesDe(art, sitesTous).includes('vinted') ? 'vinted' : 'ebay';
+        const r = await M.creerArticleEnAttente({ titre: v.titre, marque: v.marque, description: texteAPublier(v.description, motsDeLigne(v.motsCles)), prix: v.prix, site: siteP, compte, photos: imgs, marquer, photosDe: marquer ? async () => null : null });
         if (!r || !r.ok) { setDit(tr('ea.refus.' + ((r && r.raison) || 'numeros'))); break; }
         const ch = { modele: v.modele || '', marque: v.marque || '', taille: v.taille || '', etat: v.etat || '', couleurs: [v.couleur, v.couleur2].filter(Boolean), matieres: v.matiere ? [v.matiere] : [], categorie: v.categorie || '', catalogId: v.catalogId || '', ...(v.defauts ? { defauts: v.defauts } : {}), ...(v.mesures ? { mesures: v.mesures } : {}), ...(v.motsCles ? { motsCles: v.motsCles } : {}), ...(['petit', 'moyen', 'grand'].includes(v.colis) ? { colis: v.colis } : {}), serie: { fond: reglage.fondPropre ? reglage.fond : '', preset: reglage.fondPropre ? reglage.preset : '' } , ...(v.choixVinted && typeof v.choixVinted === 'object' ? { choixVinted: v.choixVinted } : {}) };
         let fiche = r.fiche; try { if (fiche && fiche.id && typeof M.modifierArticleEnAttente === 'function' && M.modifierArticleEnAttente(fiche.id, ch)) fiche = { ...fiche, ...ch }; } catch (_) {}
+        // La PREUVE de création d'abord : une coupure après cette ligne ne recrée jamais la fiche (elle sera remise en file).
+        changerArt(i, { ficheId: String((fiche && fiche.id) || ''), numero: String(r.numero), maj: Date.now() });
+        try { await garderBrouillon({ phase: 'serie', cles: refPhotos.current.map((p) => p.cle), liens, tous, journal: refJournal.current, articles: refArts.current.map((x) => (x.phase ? (x.id ? { id: x.id } : null) : articleGarde(x))) }); } catch (_) {}
         // Les ORIGINAUX gardés dans le dossier de l'article (jamais publiés : hors de `depot.photos`).
         try { const orig = art.photos.map((ip, k) => ({ id: fiche.id + '-orig-' + k, img: refPhotos.current[ip].src, at: fiche.creeAt })); if (typeof M.garderOriginaux === 'function') await M.garderOriginaux(r.numero, orig); else if (M.STUDIO_BASE) { const { ajouterPhotosDossier } = await import('../studioPhoto.js'); await ajouterPhotosDossier(M.STUDIO_BASE, cle(r.numero), r.numero, orig); } } catch (_) {}
-        const dem = demandesFile({ fiche, choix: { vinted: compte }, taches: jobs || {}, avant: {}, cle, attendre: mode === 'plustard' && !pl ? { vinted: true } : {} });
-        if (pl) { const k = poses.length; for (const d of dem) d.prog = progDemande(pl.heures[k], pl.ecarts[k], pl.fin, pl.id); }
-        demandes.push(...dem);
-        poses.push({ i, numero: r.numero });
+        demandes.push(...demandeDe(fiche, art, poses.length));
+        poses.push({ id: art.id, numero: r.numero, ficheId: String((fiche && fiche.id) || '') });
       }
+      try { const G = await import('../masse/garde.js'); await G.ecrireJournalVrm(M, journalCourant()); } catch (_) {}
       if (demandes.length) {
         const w = await mettreEnFileAussi(M, demandes);
-        if (!w || !w.ok) { setDit(tr('se.fileRatee')); return; }
+        // Refus (dont « deja » : la file a déjà une tâche pour un de ces N°) ⇒ RIEN n'est écrit ; la file relue dira ce qui y est.
+        if (!w || !w.ok) { setDit(tr('se.fileRatee')); relireFile(); return; }
       }
-      for (const p of poses) changerArt(p.i, { envoye: true, numero: p.numero, ...(pl ? { prog: true } : {}) });
-      if (pl && poses.length) { setProgId(pl.id); setVue('file'); setDit(tr('se.prog.fait', { n: poses.length }) + (lot.restent ? ' ' + tr('se.restent', { n: lot.restent }) : '')); return; }
-      setDit(tr(mode === 'ok' ? 'se.envoyes' : 'se.enregistres', { n: poses.length }) + (lot.restent ? ' ' + tr('se.restent', { n: lot.restent }) : ''));
+      for (const p of poses) { const i = refArts.current.findIndex((x) => x.id === p.id); if (i >= 0) changerArt(i, { envoye: true, numero: String(p.numero), ficheId: p.ficheId, maj: Date.now(), ...(pl ? { prog: true } : {}) }); }
+      // 3. eBay : un BROUILLON eBay par article (photos de SA fiche envoyées chez eBay, SKU VRM-{N°}, livraison gérée par eBay — §2.8 :
+      // jamais d'étiquette achetée, jamais « livraison gratuite »), au prix ACCORDÉ ; la mise en ligne reste SA confirmation dans ses
+      // brouillons eBay (frais annoncés). Un N° qui a déjà son brouillon n'en reçoit jamais un second (la route le refuse aussi).
+      let nEbay = 0, ebayRefus = '';
+      if (typeof M.appelEbay === 'function' || typeof M.preparerBrouillonEbay === 'function') {
+        const { preparerEbayEnAttente } = await import('../enAttente/sites.js');
+        const fichesNow = (M.load && M.load('vrm_fiches_neuves', {})) || {};
+        const aFaire = envoyables(refArts.current, jobs, { etatDe: etatSerie, tous, cleNum, sitesTous }).ebay;
+        for (const art of aFaire) {
+          const f = fichesNow[art.ficheId] || { id: art.ficheId, numero: art.numero, titre: art.champs.titre, marque: art.champs.marque, description: art.champs.description, prix: art.champs.prix };
+          let r = null; try { r = await preparerEbayEnAttente(M, { ...f, prix: art.prixAccord || art.champs.prix }, { titre: String(art.champs.titre || '').slice(0, 80), prix: art.prixAccord || art.champs.prix }); } catch (_) { r = null; }
+          const i = refArts.current.findIndex((x) => x.id === art.id);
+          if (r && r.ok && r.brouillonId) { nEbay++; if (i >= 0) changerArt(i, { ebayBrouillonId: String(r.brouillonId), maj: Date.now() }); } else ebayRefus = (r && r.raison) || 'ebayRefus';
+        }
+      }
+      if (pl && poses.length) { setProgId(pl.id); setVue('file'); setDit(tr('se.prog.fait', { n: poses.length }) + (restent ? ' ' + tr('se.restent', { n: restent }) : '')); return; }
+      setDit((remettre.length ? tr('pmasse.remis', { n: remettre.length }) + ' ' : '') + (poses.length ? tr(mode === 'ok' ? 'se.envoyes' : 'se.enregistres', { n: poses.length }) : '') + (nEbay ? ' ' + tr('pmasse.ebay.brouillons', { n: nEbay }) : '') + (ebayRefus ? ' ' + tr('pmasse.ebay.refus') : '') + (restent ? ' ' + tr('se.restent', { n: restent }) : ''));
+      relireFile();
     } finally { setEnvoi(false); }
   };
 
@@ -329,6 +513,14 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   const nProg = fileT ? tachesProgrammees(fileT, horloge).filter((x) => ['programmee', 'attend', 'plage'].includes(x.etat)).length : 0;
   const nomCompte = ((comptes || []).find((x) => x.uid === compte) || {}).login || compte;
   const titreTache = (j) => { const x = articles.find((y) => y.numero && cleNum(y.numero) === cleNum(j.numero)); return ((x && x.champs && x.champs.titre) || tr('se.prog.numero', { n: j.numero })) + (x ? ' · N° ' + j.numero : ''); };
+  // (24 déc., publier-masse) La frise, le bilan, ce qui partira au toucher du plein (destination comprise, jamais deux fois).
+  const etatDe = etatSerie;
+  const bilan = bilanMasse(articles, etatDe, tous, sitesTous);
+  const aEnvoyer = articles.filter((x) => !x.ficheId && !x.itemId && etatDe(x) === 'pret' && destinationDe(x, tous) !== 'plusTard').length
+    + articles.filter((x) => x.ficheId && sitesDe(x, sitesTous).includes('ebay') && !x.ebayBrouillonId && !x.ebayItemId && destinationDe(x, tous) !== 'plusTard').length;
+  const aRemettre = articles.filter((x) => x.ficheId && !x.envoye && !x.itemId && !x.brouillonId && destinationDe(x, tous) !== 'plusTard').length;
+  const etapeIci = vue === 'photos' ? (nPhotos ? 'photos' : 'photos') : vue === 'vrac' ? 'articles' : vue === 'file' || (articles.length && bilan.publies + bilan.brouillons + bilan.enFile + bilan.crees === articles.length) ? 'ligne' : 'annonces';
+  const nFrise = { photos: nPhotos ? String(nPhotos) : undefined, articles: articles.length ? String(articles.length) : undefined, annonces: articles.length ? String(bilan.prets + bilan.plusTard + bilan.publies + bilan.enFile + bilan.crees + bilan.brouillons) + '/' + articles.length : undefined, ligne: articles.length ? String(bilan.publies + bilan.brouillons) + '/' + articles.length : undefined };
   let pied = null;
   // (23 déc., photos-en-vrac) Le geste principal est « Ranger par article » (l'analyse) ; « Une photo = un article » reste à côté.
   const avecFichiers = nPhotos >= 2 && photos.every((p) => p.fichier);
@@ -337,11 +529,15 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     {avecFichiers || !nPhotos ? <Bouton variante="plein" large indisponible={!avecFichiers || lecture > 0} raison={tr(lecture ? 'se.lecture' : 'se.choisirAvant')} icone={<Glyphe nom="grid" taille={18}/>} onClick={() => commencerVrac(photos.map((p) => p.fichier))} attrs={{ 'data-se-vrac': String(nPhotos) }}>{tr('se.vrac.regrouper')}</Bouton> : null}
   </div>;
   else if (vue === 'vrac') pied = piedVrac;
+  // (24 déc., publier-masse) Tout est parti (en file, en ligne, en brouillon) : plus rien à toucher — la phrase rassure, le bouton ferme.
+  else if (vue === 'grille' && articles.length && !enCours && etapeIci === 'ligne' && !(aEnvoyer + aRemettre)) pied = <>
+    <p className="se-dit" role="status" data-ms-ligne-sous="">{dit || tr('pmasse.ligne.sous')}</p>
+    <Bouton variante="teinte" large icone={<Glyphe nom="check" taille={18}/>} onClick={onFermer} attrs={{ 'data-ms-fermer-fini': '' }}>{tr('pmasse.fermer')}</Bouton></>;
   else if (vue === 'grille') pied = <>
     {dit ? <p className="se-dit" role="status" data-se-dit="">{dit}</p> : null}
     <div className="se-pied-duo">
       {c.pret && !enCours ? <Bouton variante="teinte" className="se-programmer" indisponible={envoi} raison={tr('se.attendre')} icone={<Glyphe nom="calendar" taille={18}/>} onClick={() => { setPlan(null); setDit(''); setHorloge(Date.now()); setVue('programmer'); }} attrs={{ 'data-se-ouvrir-prog': String(c.pret) }}>{tr('se.prog.ouvrir')}</Bouton> : null}
-      <Bouton variante="plein" large className="se-publier" chargement={envoi} indisponible={!c.pret || enCours} raison={tr(enCours ? 'se.attendre' : 'se.aucunPret')} icone={<Glyphe nom="send" taille={18}/>} onClick={() => toutPublier()} attrs={{ 'data-se-publier': String(c.pret) }}>{tr('se.toutPublier', { n: c.pret })}</Bouton>
+      <Bouton variante="plein" large className="se-publier" chargement={envoi} indisponible={!(aEnvoyer + aRemettre) || enCours} raison={tr(enCours ? 'se.attendre' : tous === 'plusTard' ? 'pmasse.dest.plusTard' : 'se.aucunPret')} icone={<Glyphe nom="send" taille={18}/>} onClick={() => toutPublier()} attrs={{ 'data-se-publier': String(aEnvoyer + aRemettre) }}>{tr(tous === 'brouillon' ? 'pmasse.publier.brouillon' : 'pmasse.publier.ligne', { n: aEnvoyer + aRemettre })}</Bouton>
     </div></>;
   else if (vue === 'programmer') pied = <>
     {dit ? <p className="se-dit" role="status" data-se-dit="">{dit}</p> : null}
@@ -353,9 +549,11 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   else if (vue === 'article' && a) pied = <Bouton variante="plein" large icone={<Glyphe nom="check" taille={18}/>} onClick={valider} attrs={{ 'data-se-valider': '' }}>{tr('se.valider')}</Bouton>;
 
   return (
-    <Feuille ouverte={ouverte} onFermer={onFermer} titre={vue === 'article' && a ? tr('se.articleN', { n: ici + 1 }) : vue === 'programmer' ? tr('se.prog.titre') : vue === 'file' ? tr('se.prog.fileTitre') : tr('se.titre')} detente="pleine" pied={pied}
+    <>
+    <Feuille ouverte={ouverte} onFermer={onFermer} titre={vue === 'article' && a ? tr('se.articleN', { n: ici + 1 }) : vue === 'programmer' ? tr('se.prog.titre') : vue === 'file' ? tr('se.prog.fileTitre') : tr('pmasse.titre')} detente="pleine" pied={pied}
       attrs={{ 'data-se': '', 'data-se-vue': vue, 'data-se-calme': calme ? '1' : undefined }}>
       <span ref={refHaut} className="se-haut" aria-hidden="true"/>
+      {vue === 'photos' || vue === 'vrac' || vue === 'grille' || vue === 'file' ? <div className="ms-haut"><Frise ici={etapeIci} n={nFrise}/></div> : null}
       {vue === 'vrac' && vrac ? <Vrac key={vrac.reprise ? 'reprise' : 'neuf'} fichiers={vrac.fichiers || null} reprise={vrac.reprise || null} onValider={depuisVrac} onPied={setPiedVrac}
         juge={async () => { if (typeof M.jugeVrac === 'function') return M.jugeVrac(); const J = await import('./vrac/verifierIA.js'); return (await J.iaImagesIci()) ? J.ouvrirJuge() : null; }}/> : null}
       {vue === 'photos' && choixNouvelles ? (<div className="se-corps" data-se-choix-brouillon="">
@@ -367,6 +565,9 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
           <span className="se-choisir-txt"><b>{tr('se.vrac.nouvelles', { n: choixNouvelles.length })}</b></span></button>
       </div>) : null}
       {vue === 'photos' && !choixNouvelles ? (<div className="se-corps">
+        {!brouillon && nuage && !nPhotos ? <button type="button" className="se-choisir is-petit" onClick={reprendreNuage} data-ms-reprendre-vrm={String(nuage.articles.length)}>
+          <span className="se-choisir-ic" aria-hidden="true"><Glyphe nom="cloud" taille={18}/></span>
+          <span className="se-choisir-txt"><b>{tr('pmasse.reprise.titre')}</b><small>{tr('pmasse.garde.textes')} · {tr('pmasse.bilan.enAttente', { n: nuage.articles.length })}</small></span><Glyphe nom="chevron" taille={14}/></button> : null}
         {brouillon && !nPhotos ? <button type="button" className="se-choisir is-petit" onClick={reprendreSerie} data-se-reprendre="">
           <span className="se-choisir-ic" aria-hidden="true"><Glyphe nom="restore" taille={18}/></span>
           <span className="se-choisir-txt"><b>{tr('se.vrac.reprise')}</b><small>{tr('se.vrac.repriseSous', { n: brouillon.n })}</small></span><Glyphe nom="chevron" taille={14}/></button> : null}
@@ -402,11 +603,25 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       </div>) : null}
 
       {vue === 'grille' ? (<div className="se-corps">
-        {prog ? <div className="se-prog" data-se-prog={prog.fait + '/' + prog.total} data-se-prog-fini={prog.fini ? '1' : '0'}>
+        {prog ? <div className={'se-prog' + (prog.fini && articles.length ? ' ms-cache' : '')} data-se-prog={prog.fait + '/' + prog.total} data-se-prog-fini={prog.fini ? '1' : '0'}>
           <p className="se-prog-txt"><b>{prog.fini ? tr('se.progFini', { n: prog.total }) : tr('se.progEnCours', { fait: prog.fait, total: prog.total })}</b>
-            <span>{tr('se.etats', { pret: c.pret, verifier: c.verifier, envoye: c.envoye })}</span></p>
+            {prog.fini ? null : <span>{tr('se.etats', { pret: c.pret, verifier: c.verifier, envoye: c.envoye })}</span>}</p>
           <div className="se-prog-barre" role="progressbar" aria-valuemin={0} aria-valuemax={prog.total} aria-valuenow={prog.fait} aria-label={tr('se.progLib')}><span style={{ width: (prog.total ? (100 * prog.fait) / prog.total : 0) + '%' }}/></div>
         </div> : null}
+        {articles.length ? <Garde ou={garde.ou} bilan={bilan} ecriture={garde.ecriture}/> : null}
+        <div className="ms-pourtous" data-ms-pourtous={tous}>
+          <div className="ms-pourtous-tete"><span><b>{tr('pmasse.pourTous')}</b><small>{tr('pmasse.pourTousSous')}</small></span>
+            <button type="button" className="ms-lien" onClick={() => setModeles(true)} data-ms-ouvrir-modeles=""><Glyphe nom="gabarit" taille={16}/><span>{tr('pmasse.mod.ouvrir')}</span><Glyphe nom="chevron" taille={12}/></button></div>
+          <Destination valeur={tous} onChange={(k) => setTous(k)}/>
+          {sitesOuverts.length > 1 ? <ChoixSites valeur={sitesTous} deux={deuxOuverts} onChange={setSitesTous}/> : null}
+        </div>
+        <section className={'ms-studio' + (fondOuvert ? ' is-ouvert' : ' is-plie')} data-ms-studio="tous" aria-label={tr('pmasse.studio.titre')}>
+          <button type="button" className="ms-studio-tete ms-studio-bascule" aria-expanded={fondOuvert} onClick={() => setFondOuvert((x) => !x)} data-ms-studio-ouvrir="">
+            <span className="ms-studio-pastille" aria-hidden="true">{reglage.fondPropre ? <img src={apercuFond(reglage.fond, 0.04)} alt=""/> : <Glyphe nom="image" taille={16}/>}</span>
+            <span><b>{tr('pmasse.studio.titre')}</b><small>{retraite ? tr('pmasse.studio.encours', { fait: retraite.fait, total: retraite.total }) : tr('pmasse.fond.' + (reglage.fondPropre ? reglage.fond : 'origine')) + ' · ' + tr('pmasse.studio.sous')}</small></span>
+            <Glyphe nom={fondOuvert ? 'chevronHaut' : 'chevronBas'} taille={14}/></button>
+          {fondOuvert ? <GalerieFonds fonds={fondsGalerie} valeur={reglage.fondPropre ? reglage.fond : 'origine'} onChange={(k) => { if (!retraite && !enCours) changerFond('tous', k); }} attrs={{ 'data-ms-fonds': 'tous' }}/> : null}
+        </section>
         {comptes && comptes.length > 1 ? <div className="se-comptes" role="radiogroup" aria-label={tr('se.compteVinted')}>
           {comptes.map((x) => <button key={x.uid} type="button" role="radio" aria-checked={compte === x.uid} className={'se-compte-choix' + (compte === x.uid ? ' is-choisi' : '')} onClick={() => setCompte(x.uid)} data-se-compte-choix={x.uid}>{x.login || x.uid}</button>)}
         </div> : null}
@@ -414,22 +629,25 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         {prog && prog.fini ? <SuggestionChrome M={M} attrs={{ 'data-se-sc': '' }}/> : null}
         <ol className="se-grille" data-se-grille={String(articles.length)}>
           {articles.map((x, i) => {
-            const e = etatArticle(x);
+            const e = etatSerie(x);
+            const st = statutMasse(x, e, tous, sitesTous);
+            const se = statutEbay(x, sitesTous);   // (24 déc.) en ligne (prouvé) · en file · brouillon · plus tard · prêt · à vérifier…
             const p0 = photos[x.photos[0]] || {};
             const img = p0.vigImg || p0.vig;
             const titre = (x.champs && x.champs.titre) || tr('se.articleN', { n: i + 1 });
-            const ouvrable = !x.phase && !x.envoye;
+            const ouvrable = !x.phase && !x.envoye && !x.ficheId;
             const corps = <>
               <span className="se-art-photo">{img ? <img src={img} alt="" loading="lazy" decoding="async"/> : null}{x.phase ? <span className="se-art-rond" aria-hidden="true"/> : null}{x.photos.length > 1 ? <span className="se-art-n">{x.photos.length}</span> : null}</span>
               <span className="se-art-txt"><b>{titre}</b>
-                <span className={'se-etat is-' + e} data-se-etat-txt={e}>{tr('se.etat.' + e)}{x.envoye && x.numero ? ' · N° ' + x.numero : ''}</span>
+                <span className={'se-etat is-' + e + ' is-m-' + st} data-se-etat-txt={e} data-ms-statut={st}>{['traitement', 'analyse'].includes(e) ? tr('se.etat.' + e) : tr('pmasse.etat.' + st)}{x.numero ? ' · N° ' + x.numero : ''}</span>
+                {se && sitesDe(x, sitesTous).includes('vinted') ? <span className={'se-etat is-m-' + se} data-ms-ebay={se}>{tr('pmasse.ebay.etat.' + se)}</span> : null}
                 {x.question && !x.envoye ? <span className="se-question" data-se-question={x.question.type}>{x.question.type === 'etiquette' ? tr('na.pret.etiquette') : x.question.type === 'defaut' ? tr('na.pret.defaut') : tr('na.pret.categorie')}</span> : null}</span></>;
             return (
               <li key={x.cle} className={'se-art is-' + e} data-se-art={i} data-se-etat={e} style={calme ? undefined : { '--i': Math.min(i, 8) }}>
                 {ouvrable ? <button type="button" className="se-art-btn" onClick={() => { setIci(i); setVue('article'); }} data-se-ouvrir={i}>{corps}</button> : <div className="se-art-btn is-fixe">{corps}</div>}
                 {/* (23 déc., photos-en-vrac) LE PRIX, saisi dans la grille (le plus vite) : SA saisie, jamais devinée. */}
                 {ouvrable ? <label className="se-art-prix"><input type="text" inputMode="decimal" autoComplete="off" value={(x.champs && x.champs.prix) || ''} placeholder="0"
-                  onChange={(ev) => { const v = ev.target.value.replace(/[^\d.,]/g, ''); changerArt(i, (o) => { const m = { ...o.marques }; delete m.prix; return { ...o, champs: { ...o.champs, prix: v }, marques: m }; }); }}
+                  onChange={(ev) => { const v = ev.target.value.replace(/[^\d.,]/g, ''); changerArt(i, (o0) => { const m = { ...o0.marques }; delete m.prix; const o = { ...o0, prixPar: 'saisi', maj: Date.now() }; return { ...o, champs: { ...o.champs, prix: v }, marques: m }; }); }}
                   aria-label={tr('se.prixGrille', { n: i + 1 })} data-se-prix-grille={i}/><span aria-hidden="true">€</span></label> : null}
               </li>);
           })}
@@ -461,7 +679,28 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         </div>
         <ChampsDetails M={M} v={a.champs} poser={poser} poserPlusieurs={poserPlusieurs} marques={a.marques} vu={vu} actif={ouverte} marqueAConfirmer={a.marqueAC || ''}/>
         <ChampsPrix v={a.champs} poser={poser} marques={a.marques} vu={vu}/>
+        {a.prixPar === 'ia' && a.prixRaison ? <p className="se-note" data-ms-prix-raison=""><Glyphe nom="spark" taille={12}/> {a.prixRaison}</p> : null}
+        <div className="ms-pourtous" data-ms-dest-article={destinationDe(a, tous)}>
+          <div className="ms-pourtous-tete"><b>{tr('pmasse.dest.libelleUn')}</b></div>
+          <Destination valeur={destinationDe(a, tous)} onChange={(k) => changerArt(ici, { destination: k, maj: Date.now() })}/>
+          {sitesOuverts.length > 1 ? <ChoixSites valeur={sitesDe(a, sitesTous)} deux={deuxOuverts} onChange={(l) => changerArt(ici, { sites: l, maj: Date.now() })}/> : null}
+        </div>
+        <section className="ms-studio" data-ms-studio="article" aria-label={tr('pmasse.studio.titre')}>
+          <div className="ms-studio-tete"><span><b>{tr('pmasse.studio.titre')}</b><small>{retraite ? tr('pmasse.studio.encours', { fait: retraite.fait, total: retraite.total }) : tr('pmasse.studio.sous')}</small></span></div>
+          {(() => { const p = photos[a.photos[0]] || {}; return p.src || p.img ? <div className="ms-studio-avap">
+            <figure><img src={p.src || p.vig} alt="" loading="lazy"/><figcaption>{tr('pmasse.studio.avant')}</figcaption></figure>
+            <figure><img src={p.vigImg || p.img || p.vig} alt="" loading="lazy"/><figcaption>{tr('pmasse.studio.apres')}</figcaption></figure></div> : null; })()}
+          {photos[a.photos[0]] && photos[a.photos[0]].avert === 'detourage' ? <p className="ms-studio-avert" data-ms-studio-rate=""><Glyphe nom="info" taille={14}/>{tr('pmasse.studio.rate')}</p> : null}
+          <GalerieFonds fonds={fondsGalerie} valeur={a.fond || (reglage.fondPropre ? reglage.fond : 'origine')} onChange={(k) => { if (!retraite) changerFond(ici, k); }} attrs={{ 'data-ms-fonds': 'article' }}/>
+        </section>
       </div>) : null}
     </Feuille>
+    {feuillePrix ? <PrixAConfirmer ouverte={!!feuillePrix} verbe={tous}
+      lignes={articles.filter((x) => feuillePrix.ids.includes(x.id)).map((x) => { const p0 = photos[x.photos[0]] || {}; return { id: x.id, titre: (x.champs && x.champs.titre) || tr('se.articleN', { n: articles.indexOf(x) + 1 }), img: p0.vigImg || p0.vig, prix: (x.champs && x.champs.prix) || '', par: x.prixPar === 'ia' ? 'ia' : 'regle', raison: x.prixRaison || '' }; })}
+      onPrix={(id, v) => { const i = refArts.current.findIndex((x) => x.id === id); if (i >= 0) changerArt(i, (o) => ({ ...o, champs: { ...o.champs, prix: v }, maj: Date.now() })); }}
+      onOui={(ids) => { const pl = feuillePrix.pl; setFeuillePrix(null); setTimeout(() => toutPublier(pl, ids), 0); }}
+      onFermer={() => setFeuillePrix(null)}/> : null}
+    {modeles ? <React.Suspense fallback={null}><ModelesAnnonce M={M} ouverte={modeles} onFermer={() => setModeles(false)}/></React.Suspense> : null}
+    </>
   );
 }

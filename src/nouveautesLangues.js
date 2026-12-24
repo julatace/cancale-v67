@@ -1092,6 +1092,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Souk e V-Tools letti come Kops', 'Account, acquisti e messaggi, con l’offerta da 20 €.'],
     de: ['Souk und V-Tools wie Kops gelesen', 'Konten, Käufe und Nachrichten, mit dem 20-€-Angebot.'],
   },
+  'publier-masse': {
+    en: ['Bulk listing, everything saved', 'Photos, items, listings, online: pick up where you were.'],
+    es: ['Publicar en masa, todo guardado', 'Fotos, artículos, anuncios, en línea: sigue donde estabas.'],
+    it: ['Pubblica in massa, tutto salvato', 'Foto, articoli, annunci, online: riprendi da dove eri.'],
+    de: ['Massenweise einstellen, alles gespeichert', 'Fotos, Artikel, Anzeigen, online: weiter, wo du warst.'],
+  },
+  'modeles-annonce': {
+    en: ['My listing templates for the AI', 'Your title, description and notes: the AI follows them.'],
+    es: ['Mis plantillas de anuncio para la IA', 'Tu título, tu descripción, tus menciones: la IA los sigue.'],
+    it: ['I miei modelli di annuncio per l’IA', 'Il tuo titolo, la descrizione, le note: l’IA li segue.'],
+    de: ['Meine Anzeigenvorlagen für die KI', 'Dein Titel, deine Beschreibung, deine Hinweise: die KI folgt ihnen.'],
+  },
   'photos-en-vrac': {
     en: ['Bulk photos: VRM sorts by item', 'A hundred photos at once, you confirm, all goes out.'],
     es: ['Fotos a granel: VRM ordena por artículo', 'Cien fotos de golpe, validas, todo sale.'],
