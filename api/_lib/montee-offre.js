@@ -33,12 +33,21 @@ export async function lireProlongation(owner, fetcher = fetchDefaut) {
   if (!x || !x.l) return undefined;
   return x.l.length > 0;
 }
-// L'extension a-t-elle déjà lu QUELQUE CHOSE pour ce compte ? (une ligne `harvest_*`) — true / false / undefined.
+// L'extension a-t-elle déjà lu QUELQUE CHOSE pour ce compte ? — true / false / undefined.
+// ⚠️ (24 déc., revue sécurité) Une ligne `harvest_*` ne suffit pas comme preuve d'absence : le client peut effacer SES lignes
+// (RLS). La preuve est la table SERVEUR `extension_vue` (migration 077 : un déclencheur y pose l'owner à la 1re ligne
+// `harvest_*` / `ext_appareil_*`, rattrapage compris ; aucun rôle client ne peut la lire ni l'effacer). L'une OU l'autre ⇒ lu.
+// Table absente ou lecture ratée ⇒ undefined (« pas su » : jamais de prolongation).
 export async function extensionALu(owner, fetcher = fetchDefaut) {
   if (!UUID.test(String(owner || ''))) return undefined;
-  const x = await lireJson(`${SUPABASE_URL}/rest/v1/app_data?owner=eq.${encodeURIComponent(owner)}&id=like.harvest_*&select=id&limit=1`, fetcher);
-  if (!x || !x.l) return undefined;
-  return x.l.length > 0;
+  const o = encodeURIComponent(owner);
+  const [vue, h] = await Promise.all([
+    lireJson(`${SUPABASE_URL}/rest/v1/extension_vue?owner=eq.${o}&select=owner&limit=1`, fetcher),
+    lireJson(`${SUPABASE_URL}/rest/v1/app_data?owner=eq.${o}&id=like.harvest_*&select=id&limit=1`, fetcher),
+  ]);
+  if ((vue && vue.l && vue.l.length) || (h && h.l && h.l.length)) return true;
+  if (!vue || !vue.l || !h || !h.l) return undefined;
+  return false;
 }
 
 // ── ROUTES ─────────────────────────────────────────────────────────────────────────────────────────────────────
