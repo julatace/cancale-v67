@@ -204,5 +204,7 @@ export default {
   "vieux.sv.stockVide": "Räum deine Artikel ins Lager: Abweichungen erscheinen hier.",
   "vieux.sv.aucun": "Noch keine Nr.",
   "vieux.sv.n": {"one": "{n} Online-Nr.", "other": "{n} Online-Nr."},
-  "vieux.sv.retirer": "Nr. {n} entfernen"
+  "vieux.sv.retirer": "Nr. {n} entfernen",
+  "lat.comptesTous": {"one": "{n} Konto", "other": "{n} Konten"},
+  "lat.sites": {"one": "{n} Seite", "other": "{n} Seiten"}
 };

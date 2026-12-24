@@ -35,7 +35,9 @@ import { SuiviOutil } from '../kops/SuiviOutil.jsx';   // (7 déc., ext. 5.578 `
 import { OUTILS } from '../outilSuivi.js';
 import { NOTE_SELECT, notesDesLignes, phraseNote } from '../noteCompteLue.js';
 import { MIROIR_N, selectAnnoncesVinted, annoncesVintedDe, selectVentesVinted, ventesVintedDe, annoncesLbcDe, annoncesVcDe, filsLbcDe, filsVcDe, filAutreDe, prixVoulu } from './miroir.js';
-import { nomCompteLie } from '../comptesLies.js';
+import { nomCompteLie, aPseudoLu } from '../comptesLies.js';
+import { rangsSansPseudo } from './comptesParSite.js';   // (17 déc., sites-suite #2180) « Compte Leboncoin 1 », jamais un identifiant
+import { nomMarqueSite } from '../plateformes/MarqueSite.jsx';
 import { usePeutAgir } from '../agir/porte.js';
 import { PasConnectee, attrsPorte } from '../agir/Agir.jsx';
 // (1er déc., agir-connecte-partout — Julien : « je peux agir que si l'extension est connectée dessus ») Chaque geste d'ici passe la
@@ -633,7 +635,9 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   }).length);
   // Publié seulement quand TOUTES les sources sont lues (pas su ⇒ rien de publié, jamais un total partiel).
   const toutLu = Array.isArray(comptesVinted) && autres !== undefined && autres != null && ['leboncoin', 'vestiaire', 'ebay'].every((k) => Array.isArray(autres[k])) && Array.isArray(ajoutes) && Array.isArray(comptesTiers);
-  React.useEffect(() => { if (toutLu && AUTH.user) publierNombreComptes(AUTH.user.id, nListe); }, [toutLu, nListe]);
+  // (17 déc., sites-suite #2180) + le nombre de SITES qui portent ces comptes (la barre latérale : « 5 comptes · 3 sites »).
+  const nSitesListe = new Set(toutes.map((r) => r.site).filter((x) => ['vinted', 'leboncoin', 'ebay', 'vestiaire'].includes(x))).size;
+  React.useEffect(() => { if (toutLu && AUTH.user) publierNombreComptes(AUTH.user.id, nListe, undefined, nSitesListe); }, [toutLu, nListe, nSitesListe]);
   // (13 déc., constat 35) Un compte demandé par un autre écran (le chevron d'un compte du Mode ordinateur allumé) : sa page
   // s'ouvre dès que la liste Vinted est lue ; absent de la liste ⇒ rien, l'écran reste sur sa liste.
   React.useEffect(() => { const c = servirDemandeCompte(comptes, Array.isArray(comptesVinted)); if (c) setOuvert(c); }, [comptesVinted]);
@@ -773,9 +777,14 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
 
   // (9 déc., maquette v4 30) Les comptes en deux listes : Vinted (dans les totaux) et les autres sites. Le rond (taille fixe,
   // `data-compte-rond`) porte la photo de profil de la pièce commune (AvatarCompte, src/natif/CompteV4.jsx ; sans photo : l'initiale).
+  const nomBrutListe = (r) => ((comptes.find((k) => k.site === r.site && k.id === r.id) || {}).nom) || r.nom || '';
+  const rangsNoms = rangsSansPseudo(toutes.map((r) => ({ site: r.site, id: r.id, nom: nomBrutListe(r) })), aPseudoLu);
   const ligneCompteV4 = (r) => {
     const c = r.statut !== 'attente' ? comptes.find((k) => k.site === r.site && k.id === r.id) : null;
-    const nom = (c && (c.nom || c.id)) || r.nom || r.id || '—';
+    // (17 déc., sites-suite #2180 — relecture) Le nom À L'ÉCRAN : le pseudo lu, sinon « Compte Leboncoin 1, 2… » (rang stable par
+    // identifiant, src/aDistance/comptesParSite.js) — jamais un identifiant brut (« n° 8442aaaa »).
+    const brut = (c && c.nom) || r.nom || '';
+    const nom = aPseudoLu(brut) ? String(brut).trim() : rangsNoms.has(r.site + ':' + r.id) ? tr('mc.compteSite', { site: nomMarqueSite(r.site), n: rangsNoms.get(r.site + ':' + r.id) }) : (brut || r.id || '—');
     const achats = r.site === 'vinted' && roleCompte(load(CLE_ROLES_COMPTES, {}), r.id) === 'achats';
     const sous = r.statut !== 'connecte' ? null : achats ? tr('v4.comptes.achats') : r.site === 'vinted' ? (c && c.luSu && c.lu ? tr('adist.miroir.lu', { age: ilYa(c.lu, maintenant) }) : '') : (NOMS_SITES[r.site] || 'eBay');
     const rond = <span className="n-v4-compte-rond" data-compte-rond="" data-site={r.site}><AvatarCompte compte={{ uid: r.id, login: nom, site: r.site }} taille={28}/></span>;

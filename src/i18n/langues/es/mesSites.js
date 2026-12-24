@@ -63,5 +63,6 @@ export default {
     "other": "Aún sin vincular"
   },
   "ms.vide.phrase": "{site} no está vinculado",
-  "ms.vide.tous": "Vinted, Leboncoin, Vestiaire, eBay"
+  "ms.vide.tous": "Vinted, Leboncoin, Vestiaire, eBay",
+  "mc.compteSite": "Cuenta {site} {n}"
 };

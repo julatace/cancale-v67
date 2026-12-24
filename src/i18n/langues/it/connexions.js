@@ -69,4 +69,10 @@ export default {
   "cnx.pourquoi.sante": "L'ultimo arresto e lo stato di ogni sito sono indicati solo dall'estensione {v}. Prima, VRM non lo sa: non mostra nulla invece di «ok».",
   "cl.ouvrir": "Apri",
   "ops.description": "In squadra: attività, articoli messi da parte, acquisti in blocco, imballaggi.",
+  "cnx.version.aMettre": "Da aggiornare",
+  "cnx.version.ancienneMot": "Vecchia",
+  "cnx.ici.titre": "Questo browser",
+  "cnx.ici.bientot": "L’estensione c’è. Apparirà in VRM tra qualche minuto.",
+  "cnx.ici.relier": "L’estensione c’è. Collegala al tuo account VRM.",
+  "cnx.lecture.pourquoi": "Un lucchetto: VRM legge questo account senza agire per lui. Per agire, apri questo account sul sito, in un browser con l’estensione aggiornata e collegata a VRM."
 };

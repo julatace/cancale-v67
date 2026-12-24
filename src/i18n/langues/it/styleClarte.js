@@ -204,5 +204,7 @@ export default {
   "vieux.sv.stockVide": "Sistema i tuoi articoli nello Stock: le differenze appariranno qui.",
   "vieux.sv.aucun": "Nessun N° per ora.",
   "vieux.sv.n": {"one": "{n} N° online", "other": "{n} N° online"},
-  "vieux.sv.retirer": "Togli il N° {n}"
+  "vieux.sv.retirer": "Togli il N° {n}",
+  "lat.comptesTous": {"one": "{n} account", "other": "{n} account"},
+  "lat.sites": {"one": "{n} sito", "other": "{n} siti"}
 };

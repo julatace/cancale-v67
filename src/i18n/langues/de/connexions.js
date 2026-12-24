@@ -69,4 +69,10 @@ export default {
   "cnx.pourquoi.sante": "Der letzte Stopp und der Zustand jeder Seite werden erst ab Erweiterung {v} gemeldet. Davor weiß VRM es nicht: es zeigt nichts statt „ok“.",
   "cl.ouvrir": "Öffnen",
   "ops.description": "Im Team: Aufgaben, zurückgelegte Artikel, Sammelkäufe, Verpackung.",
+  "cnx.version.aMettre": "Update nötig",
+  "cnx.version.ancienneMot": "Alt",
+  "cnx.ici.titre": "Dieser Browser",
+  "cnx.ici.bientot": "Die Erweiterung ist da. Sie erscheint in VRM in wenigen Minuten.",
+  "cnx.ici.relier": "Die Erweiterung ist da. Verbinde sie mit deinem VRM-Konto.",
+  "cnx.lecture.pourquoi": "Ein Schloss: VRM liest dieses Konto, ohne dafür zu handeln. Zum Handeln öffne das Konto auf der Seite, in einem Browser mit aktueller, mit VRM verbundener Erweiterung."
 };

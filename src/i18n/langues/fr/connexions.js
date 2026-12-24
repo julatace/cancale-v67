@@ -69,4 +69,10 @@ export default {
   "cnx.pourquoi.sante": "Le dernier arrêt et la santé de chaque site ne sont dits qu’à partir de l’extension {v}. Avant, VRM ne le sait pas : il n’affiche rien plutôt que « ok ».",
   "cl.ouvrir": "Ouvrir",
   "ops.description": "À plusieurs : tâches, articles mis de côté, achats en lot, emballages.",
+  "cnx.version.aMettre": "À mettre à jour",
+  "cnx.version.ancienneMot": "Ancienne",
+  "cnx.ici.titre": "Ce navigateur",
+  "cnx.ici.bientot": "L’extension est là. Elle se montre à VRM d’ici quelques minutes.",
+  "cnx.ici.relier": "L’extension est là. Relie-la à ton compte VRM.",
+  "cnx.lecture.pourquoi": "Un cadenas : VRM lit ce compte, sans agir pour lui. Pour agir, ouvre ce compte sur le site, dans un navigateur où l’extension est à jour et reliée à VRM."
 };
