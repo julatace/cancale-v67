@@ -3,13 +3,13 @@ require('./_porte-banc.cjs');
 // ════════════════════════════════════════════════════════════════════════════
 //  PROPOSITIONS 101, 102, 103, 113 À L'ÉCRAN (24 déc. 2026, claude/propositions-101-24dec)
 //  La base INVENTÉE de la vraie forme (`design-passe`, `formeReelle`, `ventesNumerotees`), plus :
-//   · une JUMELLE en ligne de la première vente à envoyer (même titre, même taille, autre N° : 777) ;
+//   · une JUMELLE en ligne de la première vente à envoyer (même titre, même taille, autre N°) ;
 //   · le MÊME ACHETEUR sur les deux premières ventes à envoyer (deux transactions) ;
 //   · une annonce dont le prix LU est passé de 190 € à 19 € (journal `vrm_prix_lus`), prix mini 60 €.
 //  Juge (data-*, jamais un libellé) :
-//   A. Ventes « À envoyer » : la vente porte la jumelle 777 (`data-envoi-jumelles`) et « même acheteur » sur 2 ventes ;
+//   A. Ventes « À envoyer » : la vente porte la jumelle (`data-envoi-jumelles`) et « même acheteur » sur 2 ventes ;
 //      SON N° n'a pas changé (rien n'est relié) ;
-//   B. le scanner, « Vérifier le colis » : N° de la vente puis son bordereau ⇒ OUI ; 777 puis le même bordereau ⇒ STOP ;
+//   B. le scanner, « Vérifier le colis » : N° de la vente puis son bordereau ⇒ OUI ; la jumelle puis le même bordereau ⇒ STOP ;
 //   C. Annonces : « Prix à vérifier » montre l'annonce (`data-pav-ligne`, raisons mini + frappe), « Remettre 190 € » ;
 //      « C'est voulu » la range ;
 //   D. aucune erreur ; rien ne déborde. 390 tactile et 1512, sombre. Captures : $SHOTS/p101-*.png (à REGARDER).
@@ -45,11 +45,13 @@ function laBase() {
   const L = b.rows.find((r) => /_listings$/.test(r.id)).data;
   const uid = String(b.rows.find((r) => /_listings$/.test(r.id)).id.split('_')[1]);
   const taille = '40';
-  const jumelle = { id: 7999999001, title: o1.title, brand_title: 'Nike', size_title: taille, status: 'Très bon état',
-    price: { amount: '60.0', currency_code: 'EUR' }, is_closed: false, is_hidden: false, is_draft: false, favourite_count: 0, view_count: 3, created_at_ts: '2026-12-20T12:00:00.000Z', photo: { url: 'https://images1.vinted.net/t/7999999001/f800/p.jpeg?s=abc' } };
-  L.payload.items.push(jumelle);
-  fiches['7999999001'] = { numero: '777', numberedAt: '2026-12-20T12:00:00.000Z', title: jumelle.title, size: taille, accountId: uid };
-  m.vinted_used_numeros = (m.vinted_used_numeros || []).concat(['777']);
+  // La jumelle : une annonce EN LIGNE déjà servie par la base (sa page lue, son N°), devenue le même modèle, la même taille.
+  // (Une annonce AJOUTÉE à la page ne compte pas : la base dit 83 annonces lues en plusieurs pages.)
+  const J0 = L.payload.items[5];
+  J0.title = o1.title; J0.brand_title = 'Nike'; J0.size_title = taille;
+  const fJ = fiches[String(J0.id)] || (fiches[String(J0.id)] = { accountId: uid });
+  fJ.title = J0.title; fJ.size = taille; if (!fJ.numero) fJ.numero = '777';
+  const numJumelle = String(fJ.numero);
   // 113 : une annonce passée de 190 € à 19 € (lue), prix mini 60 €.
   const P = L.payload.items[2];
   P.price = { amount: '19.0', currency_code: 'EUR' };
@@ -57,8 +59,7 @@ function laBase() {
   fP.min = '60';
   const J = 86400000, now = Date.now();
   m.vrm_prix_lus = { v: 1, debut: '2026-12-01', a: { [String(P.id)]: [[now - 3 * J, 19000], [now - J, 1900]] } };
-  L.nItems = L.payload.items.length;
-  return { b, o1, o2, num1, suivi1, P, numP: String(fP.numero || '') };
+  return { b, o1, o2, num1, suivi1, P, numP: String(fP.numero || ''), numJumelle };
 }
 
 (async () => {
@@ -66,7 +67,7 @@ function laBase() {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
   try {
     for (const W of LARGEURS) {
-      const { b, o1, o2, num1, suivi1, P } = laBase();
+      const { b, o1, o2, num1, suivi1, P, numJumelle } = laBase();
       dit(!!num1 && !!suivi1, `${W} : la base a une vente numérotée avec son bordereau (N°${num1}, ${suivi1})`);
       // ── A. Ventes ──
       let o = await ouvrir(nav, { W, sombre: true, b, url: '/?tab=ventes' });
@@ -76,7 +77,7 @@ function laBase() {
       const lu = await pg.evaluate(() => ({ jum: [...document.querySelectorAll('[data-envoi-jumelles]')].map((e) => e.getAttribute('data-envoi-jumelles')),
         meme: document.querySelectorAll('[data-envoi-meme-acheteur="2"]').length,
         rang: [...document.querySelectorAll('[data-vn-rang]')].map((e) => [e.getAttribute('data-vn-rang'), e.getAttribute('data-vn-num')]) }));
-      dit(lu.jum.some((j) => j.split(',').includes('777')), `${W} : A la vente porte la jumelle N°777`, JSON.stringify(lu));
+      dit(lu.jum.some((j) => j.split(',').includes(numJumelle)), `${W} : A la vente porte la jumelle N°${numJumelle}`, JSON.stringify(lu));
       dit(lu.meme >= 2, `${W} : A « même acheteur » sur les deux ventes`, JSON.stringify(lu));
       const r1 = lu.rang.find(([c]) => c === 'v:' + o1.transaction_id);
       dit(!r1 || r1[1] === num1, `${W} : A la vente garde SON N° (${num1}) — rien n'est relié`, JSON.stringify(r1));
@@ -108,11 +109,11 @@ function laBase() {
         await pg.screenshot({ path: path.join(SHOTS, `p101-scan-oui-${W}.png`) });
         await pg.click('[data-bon-colis-suivant]').catch(() => {});
         await pg.waitForTimeout(300);
-        await taper('777');
+        await taper(numJumelle);
         await taper(suivi1);
         await pg.waitForSelector('[data-bon-colis]', { timeout: 12000 }).catch(() => {});
         v = await pg.getAttribute('[data-bon-colis]', 'data-bon-colis').catch(() => null);
-        dit(v === 'stop', `${W} : B N°777 (la jumelle) + le bordereau de N°${num1} ⇒ STOP`, String(v));
+        dit(v === 'stop', `${W} : B N°${numJumelle} (la jumelle) + le bordereau de N°${num1} ⇒ STOP`, String(v));
         await pg.screenshot({ path: path.join(SHOTS, `p101-scan-stop-${W}.png`) });
       }
       const debV = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

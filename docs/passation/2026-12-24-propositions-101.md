@@ -98,7 +98,7 @@ Audit : `node scripts/audit-propositions-101.cjs` (les règles EXÉCUTÉES), `--
   tombe sous le prix mini, OU dix fois plus bas (×10, la borne `frappe` de la garde du prix), OU sous le prix d'achat.
   ⚠️ Le prix d'achat n'y est qu'une INFORMATION (« à perte ») : il ne sert jamais de plancher (décision du 23 déc.) et rien
   d'automatique ne part.
-- Écran : Annonces (l'écran natif, `src/ecrans/AnnoncesEgalite.jsx`), en tête de la liste avec les baisses proposées : « Prix à vérifier · N », une rangée par article (N°, « 19 € au lieu de
+- Écran : Annonces (l'écran natif, `src/ecrans/AnnoncesEgalite.jsx`), en tête de la liste (créneau `aReglerV2`, posé au téléphone comme à l'ordinateur, quel que soit le filtre) : « Prix à vérifier · N », une rangée par article (N°, « 19 € au lieu de
   190 € », la raison). « Remettre 190 € » : SON toucher, confirmé (le chiffre en grand), par la porte (commande `modifier`,
   `confirmeC` = ce prix — la hausse ne part jamais par la file `prix`, §3) ; extension pas connectée ⇒ éteint avec la
   raison. « C'est voulu » : rangé (`vrm_prix_a_verifier_vus`, synchronisé), la même baisse ne se redit plus.

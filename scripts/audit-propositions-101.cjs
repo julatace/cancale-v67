@@ -183,7 +183,7 @@ async function verifier(mut = null, muet = false) {
     dit(!P.prixAVerifier({ ...base, vus: P.marquerVu({}, '1', now - J, now), annonces: [ann('1', 1900)] }).length, 'G8 « C’est voulu » range CETTE baisse');
   });
   const egal = sansCom(lire('src/ecrans/AnnoncesEgalite.jsx'));
-  dit(/prixAVerifier\(\{ annonces, journal: load\(CLE_PRIX_LUS/.test(egal) && /enAttente=\{<>\{cartePrixAVerifier\}/.test(egal), 'G9 Annonces (l’écran natif) calcule et rend « Prix à vérifier » en tête de la liste');
+  dit(/prixAVerifier\(\{ annonces, journal: load\(CLE_PRIX_LUS/.test(egal) && /aReglerV2=\{<>\{cartePrixAVerifier\}/.test(egal), 'G9 Annonces (l’écran natif) calcule et rend « Prix à vérifier » en tête (téléphone et ordinateur)');
   dit(/geste: 'modifier'/.test(sansCom(lire('src/PrixAVerifier.jsx'))) && /confirmeC: x\.avantC/.test(sansCom(lire('src/PrixAVerifier.jsx'))), 'G10 « Remettre » : commande modifier, SON chiffre confirmé');
   dit(/'vrm_prix_a_verifier_vus'/.test(lire('src/App.jsx')), 'G11 « C’est voulu » suit sur tous ses appareils (SYNC_KEYS)');
   return ko;
