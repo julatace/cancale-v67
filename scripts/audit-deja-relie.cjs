@@ -72,7 +72,7 @@ async function juger(cheminRegle, bavard = true) {
   // ── 2. la règle ──
   if (bavard) console.log('— 2. la règle de l’app');
   const R = await import(pathToFileURL(cheminRegle).href + '?v=' + Math.random());
-  dit(!/select=data\b|select=\*/.test(R.REQUETE_LITIGES) && /select=id,vid:data->>vinted_user_id,at:data->>at$/.test(R.REQUETE_LITIGES), 'lecture projetée (identifiant, compte, date)', R.REQUETE_LITIGES);
+  dit(!/select=data\b|select=\*/.test(R.REQUETE_LITIGES) && /select=id,vid:data->>vinted_user_id,at:data->>at(,ps:data->>pseudo)?$/.test(R.REQUETE_LITIGES), 'lecture projetée (identifiant, compte, date ; pseudo de l’outil tiers, 24 déc.)', R.REQUETE_LITIGES);
   dit(R.litigesDeLignes(null) === null && R.litigesDeLignes(undefined) === null, 'lecture ratée ⇒ null (pas su)');
   const L = R.litigesDeLignes([
     { id: 'vrm_vinted_litige_777', vid: '777', at: '2026-11-09T10:00:00Z' },

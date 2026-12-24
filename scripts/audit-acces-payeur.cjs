@@ -80,6 +80,7 @@ const MODES = {
   // (21 déc., train 7 de main) Gratuit et Extension : la décision du serveur lit l'accès (`deps.accesDe`) et l'offre (`deps.planDe`).
   automatismes: ['porte', 'api/_lib/automatismes.js', 'réglages des automatismes (accès + offre lus)'], 'lignes-geste': ['porte', 'api/_lib/lignes-geste.js', 'lignes de travail d’un geste (accès + offre lus)'],
   'commande-etat': ['porte', 'api/_lib/lignes-geste.js', 'prise et issue d’une commande à distance, comparer-et-échanger (accès + offre lus, 23 déc.)'],
+  'lignes-tiers': ['porte', 'api/_lib/tiers-comptes.js', 'lignes lues chez Kops / V-Tools / Souk : la porte des gestes pour chaque compte Vinted (accès + offre lus, 24 déc.)'],
   'lecture-ponctuelle': ['porte', 'api/_lib/lecture-ponctuelle.js', 'fenêtre de lecture du Gratuit (accès + offre lus, 22 déc.)'],
   'bilan-mois': ['porte', 'api/_lib/bilan-mois.js', 'e-mail du bilan'], 'bilan-semaine-mail': ['porte', 'api/_lib/bilan-semaine-mail.js', 'e-mail de la semaine'],
   // base : au nom du vendeur (RLS) ou fonction SQL qui vérifie vrm_acces_pour

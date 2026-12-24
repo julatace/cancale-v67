@@ -322,6 +322,25 @@ export async function proprietaireVinted(compte) {
     return j[0] && j[0].owner ? String(j[0].owner) : null;
   } catch (_) { return undefined; }
 }
+// (24 déc., compte-unique-tiers) LA RÈGLE, UNE SEULE FOIS : `chez` (ce que rend `proprietaireVinted`) ⇒ 'autre' (relié à UN
+// AUTRE compte VRM) · 'libre' (personne, ou ce compte VRM) · `undefined` (pas su). La porte des gestes (`decisionServeur`) et
+// les captures de Kops / V-Tools / Souk (api/_lib/tiers-comptes.js, par `decisionServeur` elle aussi) n'en ont pas d'autre.
+export const verdictCompteVinted = (owner, chez) => (chez === undefined ? undefined : (chez && chez !== String(owner) ? 'autre' : 'libre'));
+// (24 déc.) Un compte que l'outil tiers ne nomme que par son PSEUDO : les identifiants Vinted du registre qui portent
+// EXACTEMENT ce login (`eq.`, jamais `ilike` : un « _ » y serait un joker). [] = aucun ; `undefined` = pas su.
+// Une identité Vinted (unique chez Vinted à un instant), jamais une ressemblance ; elle sert à REFUSER, jamais à attribuer.
+export async function idsVintedDeLogin(login) {
+  const S = service();
+  const l = String(login || '');
+  if (!S || !/^[\p{L}\p{N}._-]{2,40}$/u.test(l)) return undefined;
+  try {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/vinted_accounts?login=eq.${encodeURIComponent(l)}&select=vinted_user_id&limit=10`, { headers: sbCle(S) });
+    if (!r.ok) return undefined;
+    const j = await r.json();
+    if (!Array.isArray(j)) return undefined;
+    return [...new Set(j.map((x) => String((x && x.vinted_user_id) || '')).filter((v) => uidValide(v)))];
+  } catch (_) { return undefined; }
+}
 // L'essai de ce compte Vinted a-t-il déjà été pris par UN AUTRE compte VRM ? true · false · `undefined` (pas su).
 export async function essaiVintedAilleurs(compte, owner) {
   const S = service();
@@ -366,7 +385,7 @@ export async function decisionServeur(owner, acc, sorte, site, { cle = null, ver
     const chez = await proprietaireVinted(compte);
     // Un bordereau (obligation d'envoi, l'acheteur a payé) ne s'arrête jamais sur un « pas su ».
     if (chez === undefined && acc.obligatoire === true && sorte !== 'bordereau') return { ok: false, status: 503, plan: p.plan, raison: 'pas-su', message: PHRASES.pasSu };
-    if (chez && chez !== String(owner)) return { ok: false, status: 403, plan: p.plan, raison: 'compte-autre', message: PHRASES.compteAutre };
+    if (verdictCompteVinted(owner, chez) === 'autre') return { ok: false, status: 403, plan: p.plan, raison: 'compte-autre', message: PHRASES.compteAutre };
     if (p.essai && essaiEnCours(p.essai, maintenant)) {
       const horsEssai = planEffectif({ proprietaire: false, obligatoire: !!acc.obligatoire, statut: p.ligne === undefined ? undefined : (p.ligne ? String(p.ligne.statut || '') : ''), planAbonnement: p.ligne && planValide(p.ligne.plan) ? p.ligne.plan : null, essai: null, impayeDepuis: p.ligne ? p.ligne.impaye_depuis || null : null, maintenant });
       if (horsEssai !== p.plan) {

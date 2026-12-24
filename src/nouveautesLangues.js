@@ -192,6 +192,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Account bloccato: ripubblica su un altro', 'Stessi N., stesse foto, sul tuo altro account Vinted.'],
     de: ['Konto gesperrt: auf anderem Konto neu einstellen', 'Gleiche Nr., gleiche Fotos, auf deinem anderen Konto.'],
   },
+  'kops-compte-unique': {
+    en: ['Kops: one Vinted account, one VRM account', 'An account linked elsewhere is flagged, never stored here.'],
+    es: ['Kops: una cuenta de Vinted, una de VRM', 'Una cuenta vinculada en otro sitio se avisa, nunca se guarda.'],
+    it: ['Kops: un account Vinted, un account VRM', 'Un account collegato altrove viene segnalato, mai salvato qui.'],
+    de: ['Kops: ein Vinted-Konto, ein VRM-Konto', 'Ein anderswo verknüpftes Konto wird gemeldet, nie gespeichert.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],

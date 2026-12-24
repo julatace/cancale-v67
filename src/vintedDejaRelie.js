@@ -21,7 +21,9 @@ export const PREFIXE_LITIGE = 'vrm_vinted_litige_';
 const ID_LITIGE = /^vrm_vinted_litige_(\d{1,20})$/;
 const ID_VINTED = /^\d{1,20}$/;
 // Projeté (§4.4) : l'identifiant, le compte Vinted et la date — rien d'autre.
-export const REQUETE_LITIGES = 'id=like.vrm_vinted_litige_*&select=id,vid:data->>vinted_user_id,at:data->>at';
+// (24 déc., compte-unique-tiers) + `ps` : le pseudo que l'outil tiers (Kops, V-Tools, Souk) a donné quand le serveur a refusé
+// ce compte dans SES captures (api/_lib/tiers-comptes.js) — sa ligne, jamais l'autre propriétaire.
+export const REQUETE_LITIGES = 'id=like.vrm_vinted_litige_*&select=id,vid:data->>vinted_user_id,at:data->>at,ps:data->>pseudo';
 export const requetePseudos = (vids) => {
   const ids = (vids || []).filter((v) => ID_VINTED.test(String(v))).map((v) => `harvest_${v}_profile`);
   return ids.length ? `id=in.(${ids.join(',')})&select=id,login:data->payload->user->>login` : '';
@@ -36,7 +38,8 @@ export function litigesDeLignes(rows) {
     // La ligne et son contenu disent le MÊME compte (sinon on ne devine pas).
     if (r.vid != null && String(r.vid) !== m[1]) continue;
     const t = Date.parse(r.at || '');
-    out.push({ vid: m[1], at: Number.isFinite(t) ? new Date(t).toISOString() : '' });
+    const ps = typeof (r && r.ps) === 'string' && /^[\p{L}\p{N}._-]{2,40}$/u.test(r.ps) ? r.ps : '';
+    out.push({ vid: m[1], at: Number.isFinite(t) ? new Date(t).toISOString() : '', ...(ps ? { pseudo: ps } : {}) });
   }
   return out.sort((a, b) => (b.at || '').localeCompare(a.at || ''));
 }
