@@ -2,6 +2,7 @@
 // du banc (bases inventées, session) est DÉCALÉ jusqu'à cet instant avant tout require ; la page l'est par `clock.install`.
 if (process.env.BANC_F7_INSTANT) {
   const V = Date, dec = V.parse(process.env.BANC_F7_INSTANT) - V.now();
+  global.__DateVraie = V;
   global.Date = class extends V { constructor(...a) { if (a.length) super(...a); else super(V.now() + dec); } static now() { return V.now() + dec; } };
 }
 process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
@@ -105,7 +106,8 @@ async function f7(nav) {
   for (const [Ws, T] of combos) {
     const W = Number(Ws), v = `${nom} ${W} ${T}`;
     const o = await P.ouvrir(nav, { W, sombre: T === 'sombre', dsf: 2, b: fabriquerDemo(), url: '/manifest.webmanifest', api: B.apiVolume, ls: J.ls(), vignette: J.vignette, contexte: J.contexte(W) });
-    await o.pg.clock.install({ time: new Date(Date.now()) });
+    // L'horloge de Playwright journalise `Date.now()` du banc et rejoue l'écart dans la page : elle s'installe avec la VRAIE horloge.
+    { const D = global.Date, cible = D.now(); global.Date = global.__DateVraie; try { await o.pg.clock.install({ time: cible }); } finally { global.Date = D; } }
     await o.pg.goto(`${URL()}/?tab=journee`, { waitUntil: 'domcontentloaded' }).catch(() => {});
     await P.pret(o.pg);
     await o.pg.waitForFunction(() => { const g = document.querySelector('[data-v4-journee] [data-v2-bloc="chiffres"]'); const f = document.querySelector('[data-v4-journee] .n-v4-graphe'); return g && g.getAttribute('data-v2-chiffres') === 'lu' && f && /\d/.test(f.getAttribute('data-v4-courbe') || ''); }, null, { timeout: 20000 }).catch(() => {});
