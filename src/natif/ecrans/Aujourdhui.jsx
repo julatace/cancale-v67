@@ -1038,7 +1038,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
             {peutImprimer ? texteImprimer(plein) : panneBords ? tr('v4.imprimerPanne') : rienSu ? tr('v4.rienImprimer') : tr('v4.imprimer')}
           </BoutonBlanc>}
           {/* (23 déc., créer-une-annonce) Au téléphone aussi : une rangée sous le geste du jour, jamais une carte de reproche. */}
-          <Groupe><Rangee icone={<Icon name="camera" size={22}/>} titre={tr('v2.creerAnnonce')} fin="chevron" onClick={() => ouvrirPreparerPhotos()} attrs={{ 'data-na-creer': 'aujourdhui' }}/></Groupe>
+          <Groupe className="n-v4-creer"><Rangee icone={<Icon name="camera" size={22}/>} titre={tr('v2.creerAnnonce')} fin="chevron" onClick={() => ouvrirPreparerPhotos()} attrs={{ 'data-na-creer': 'aujourdhui' }}/></Groupe>
           </div>
           <div className="n-v4-j-droite">
           {sansPm ? null : <DuoCases attrs={{ 'data-v2-bloc': pm || pret ? 'portemonnaie' : undefined, 'data-v2-bloc-attente': !pm && !pret ? 'portemonnaie' : undefined, 'data-pm-attente': pm && pm.attente != null ? cents(pm.attente) : '', 'data-pm-dispo': pm && pm.dispo != null ? cents(pm.dispo) : '' }} cases={[

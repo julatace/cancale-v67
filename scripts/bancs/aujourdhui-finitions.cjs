@@ -23,7 +23,7 @@ const B = require('./_base-messages-stock.cjs');
 const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const LARGEURS = String(process.env.LARGEURS || '390,1512').split(',').map(Number).filter(Boolean);
 const THEMES = String(process.env.THEMES || 'sombre,clair').split(',').filter(Boolean);
-const URL = () => `http://localhost:${P.PORT}`;
+const URL = () => process.env.BANC_URL || `http://localhost:${P.PORT}`;
 let ko = 0;
 const dire = (ok, l) => { if (!ok) ko++; console.log(`${ok ? '✅' : '❌'} ${l}`); };
 const cap = async (o, nom) => { if (process.env.SHOTS) await o.pg.screenshot({ path: path.join(process.env.SHOTS, nom + '.png') }).catch(() => {}); };
@@ -50,7 +50,9 @@ const lire = (o) => o.pg.evaluate(() => {
     return { cle: c.getAttribute('data-pm-case'), v: v ? v.textContent.replace(/\s+/g, ' ').trim() : '', s: s ? s.textContent.replace(/\u00a0/g, ' ').trim() : null, h: Math.round(r.height) }; });
   const fig = R.querySelector('.n-v4-graphe');
   const d = fig ? fig.querySelector('[data-v4-val-defaut]') : null;
-  const fr = fig ? fig.getBoundingClientRect() : null, dr = d ? (d.querySelector('b') || d).getBoundingClientRect() : null;
+  // le bord droit du TEXTE (l'emplacement lui-même est pleine largeur)
+  const fr = fig ? fig.getBoundingClientRect() : null; let dr = null;
+  if (d) { const rg = document.createRange(); rg.selectNodeContents(d); dr = rg.getBoundingClientRect(); }
   return {
     ecart: g ? g.getAttribute('data-v4-ecart') : null, sous: g ? (g.querySelector('.n-v4-sous') || {}).textContent : '',
     suite: suite ? suite.textContent.replace(/\s+/g, ' ').trim() : '',
@@ -75,7 +77,7 @@ const lire = (o) => o.pg.evaluate(() => {
       if (!e) { dire(false, `${v} · l'écran Aujourd'hui v4 n'est pas monté`); await cap(o, `${W}-${T}-aujourdhui-ko`); await o.ctx.close(); continue; }
       // F1
       if (e.ecart) dire(!!e.suite && /\p{L}/u.test(e.suite), `${v} · F1 l'écart (${e.ecart} %) dit à quoi il se compare (« ${String(e.sous || '').trim()} »)`);
-      else dire(false, `${v} · F1 aucun écart dans la base du banc (data-v4-ecart vide) : rien à juger (« ${String(e.sous || '').trim()} »)`);
+      else console.log(`ℹ️  ${v} · F1 pas d'écart ici (un total partiel n'en a pas : « ${String(e.sous || '').trim()} ») — jugé sur « un compte »`);
       // F2
       const dec = e.cases.map((c) => /\d[,.]\d{2}\s*€/.test(c.v));
       dire(e.cases.length === 2 && e.cases.every((c) => /\d/.test(c.v)) && dec[0] === dec[1], `${v} · F2 En attente · Disponible dans le même format (${JSON.stringify(e.cases.map((c) => c.v))})`);
@@ -98,6 +100,20 @@ const lire = (o) => o.pg.evaluate(() => {
         else dire(m.heure !== m.maintenant || !m.txt.includes(m.heure), `${v} · F5 copie de la minute même : pas « Vu à ${m.maintenant} » (${JSON.stringify(m)})`);
       }
       if (o.erreurs.length) dire(false, `${v} · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`);
+      await o.ctx.close().catch(() => {});
+    }
+    // F1 sur UN compte (la base v4 seule, tout lu : aucun « il manque », l'écart à la semaine passée existe).
+    {
+      const { fabriquerDemo } = require('./_base-demo-v4.cjs');
+      const o = await P.ouvrir(nav, { W: 390, sombre: true, dsf: 2, b: fabriquerDemo(), url: '/manifest.webmanifest', api: B.apiVolume, ls: J.ls(), vignette: J.vignette, contexte: J.contexte(390) });
+      await o.pg.goto(`${URL()}/?tab=journee`, { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await P.pret(o.pg);
+      await o.pg.waitForFunction(() => { const g = document.querySelector('[data-v4-journee] [data-v2-bloc="chiffres"]'); return g && g.getAttribute('data-v2-chiffres') === 'lu'; }, null, { timeout: 20000 }).catch(() => {});
+      await o.pg.waitForTimeout(1500);
+      const e = await lire(o);
+      if (e && e.ecart) dire(!!e.suite && /\p{L}/u.test(e.suite), `390 sombre, un compte · F1 l'écart (${e.ecart} %) dit à quoi il se compare (« ${String(e.sous || '').trim()} »)`);
+      else dire(false, `390 sombre, un compte · F1 aucun écart rendu (« ${e ? String(e.sous || '').trim() : 'écran absent'} »)`);
+      await cap(o, '390-sombre-un-compte');
       await o.ctx.close().catch(() => {});
     }
   } finally {

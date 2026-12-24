@@ -878,3 +878,8 @@ html body .n-segmente[data-n-seg-aucun] .n-segmente-curseur { display: none !imp
 :root:root body .n-v4-pastille ~ .n-v4-pastille, :root:root body .vrm-maj ~ .n-v4-pastille[data-secours] { bottom: calc(156px + env(safe-area-inset-bottom, 0px)) !important; }
 @media (min-width: 1024px) { :root:root body .n-v4-pastille ~ .n-v4-pastille, :root:root body .vrm-maj ~ .n-v4-pastille[data-secours] { bottom: 88px !important; } }
 .n-af-creer { padding: 4px var(--n-marge, 16px) 8px; }
+
+/* (24 déc., aujourdhui-finitions) « Créer une nouvelle annonce » sous LE bouton : la même largeur que lui (au téléphone elle était
+   rentrée de 22 px de chaque côté ; à l'ordinateur elle débordait le bouton, borné à 380 px). */
+html:root:root:root body .n-v4-journee .n-groupe.n-v4-creer { margin-left: 0 !important; margin-right: 0 !important; }
+@media (min-width: 1024px) { html:root:root:root body .n-v4-journee .n-groupe.n-v4-creer { max-width: 380px !important; } }
