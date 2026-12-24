@@ -121,9 +121,11 @@ const BOUTONS = [
   ['Mode vacances partout : relance des favoris au retour', 'vacances/VacancesPartout.jsx', ".filter((u) => !_relanceEnVol.has(u) && agirMaintenant('vinted', u, 'favoris', 'file').ok)", '.filter((u) => !_relanceEnVol.has(u))'],
   // (11 déc., echecs-rassurants) La bulle du robot après un geste raté : « Reprendre » / « Réessayer » rouvre le panneau de
   // l'extension SEULEMENT si la porte (par le panneau) dit oui ; sinon bouton éteint et la ligne courte (« Connecter » excepté).
-  ['Bulle du robot : Reprendre / Réessayer', 'retourAction/RetoursAction.jsx', "onClick={libre ? () => onGeste(x) : undefined}", 'onClick={() => onGeste(x)}'],
-  ['Bulle du robot : la porte', 'retourAction/RetoursAction.jsx', "const libre = r.geste === 'connecter' || v.ok;", 'const libre = true;'],
-  ['Bulle du robot : la ligne courte', 'retourAction/RetoursAction.jsx', "{libre ? null : <PasConnectee verdict={v}/>}", '{null}'],
+  // (24 déc., ile-en-haut) Le retour passe par l'ÎLE (`ileDesRetours`) : le geste est `eteint` (aucun départ) tant que la porte dit non,
+  // sa raison courte à côté ; la porte est lue par retour (`VerdictRetour`).
+  ['Île du retour : Reprendre / Réessayer', 'retourAction/RetoursAction.jsx', "eteint: !libre, raison: libre ? '' : (verdict && verdict.court) || ''", "eteint: false, raison: ''"],
+  ['Île du retour : la porte', 'retourAction/RetoursAction.jsx', "const libre = x.r.geste === 'connecter' || !!(verdict && verdict.ok);", 'const libre = true;'],
+  ['Île du retour : la porte lue par retour', 'retourAction/RetoursAction.jsx', "const ok = r.geste === 'connecter' || !!(v && v.ok);", 'const ok = true;'],
   // (22 déc., cloud-annonces) « Remettre en vente » du Cloud : envoyé seulement si la porte de CE compte dit oui.
   ['Cloud : « Remettre en vente »', 'cloud/FeuilleCloud.jsx', 'const ok = j.ok && !envoi;', 'const ok = !envoi;'],
 ];
