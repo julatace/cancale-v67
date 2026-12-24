@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ebay-ouvert-tous': {
+    en: ['eBay is open: link your account', 'Listings, sales and prepaid labels, next to Vinted.'],
+    es: ['eBay está abierto: vincula tu cuenta', 'Anuncios, ventas y etiquetas prepagadas, junto a Vinted.'],
+    it: ['eBay è aperto: collega il tuo account', 'Annunci, vendite ed etichette prepagate, accanto a Vinted.'],
+    de: ['eBay ist offen: verbinde dein Konto', 'Angebote, Verkäufe und Prepaid-Etiketten, neben Vinted.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],

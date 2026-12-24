@@ -179,9 +179,9 @@ const ARTICLES = [
   },
   {
     slug: 'abonnement', titre: 'L’abonnement',
-    resume: 'Gratuit ; 9,99 € une plateforme sans IA ; 19,99 € une plateforme, tout VRM ; 24,99 € Vinted et eBay ; 3 jours d’essai sans carte.',
+    resume: 'Gratuit ; 9,99 € une plateforme, 10 annonces IA offertes ; 19,99 € une plateforme, tout VRM ; 24,99 € Vinted et eBay ; 3 jours d’essai sans carte.',
     mots: 'abonnement prix payer carte stripe essai gratuit résilier facture sans engagement remboursement extension plateforme solo pro flou extrait quota lancement remise',
-    chapo: '**Gratuit** : l’extension sur 1 compte Vinted (5 republications et 10 messages aux favoris par mois, 2 offres acceptées seules par jour), tes annonces actuelles lues quand tu ouvres VRM, l’écran Automatisations et un aperçu de VRM. **9,99 € par mois** (99,99 € par an) : une plateforme au choix (Vinted, ou eBay quand il ouvre), jusqu’à 5 comptes, l’extension sans limite, tes ventes, annonces et bordereaux, sans IA. **19,99 € par mois** (199,99 € par an) : une plateforme au choix, tout VRM, IA, CRM, Kops et compta compris. **24,99 € par mois** (249,99 € par an) : Vinted et eBay ensemble, tout VRM. **3 jours d’essai gratuit, sans carte**, sur chaque offre payante, un seul essai par compte. **Lancement** : −30 % à vie pour les 20 premiers abonnés payants, −10 % à vie du 21e au 100e. Sans engagement.',
+    chapo: '**Gratuit** : l’extension sur 1 compte Vinted (5 republications et 10 messages aux favoris par mois, 2 offres acceptées seules par jour), tes annonces actuelles lues quand tu ouvres VRM, l’écran Automatisations et un aperçu de VRM. **9,99 € par mois** (99,99 € par an) : une plateforme au choix (Vinted ou eBay), jusqu’à 5 comptes, l’extension sans limite, tes ventes, annonces et bordereaux, 10 annonces rédigées par l’IA offertes par mois. **19,99 € par mois** (199,99 € par an) : une plateforme au choix, tout VRM, IA, CRM, Kops et compta compris. **24,99 € par mois** (249,99 € par an) : Vinted et eBay ensemble, tout VRM. **3 jours d’essai gratuit, sans carte**, sur chaque offre payante, un seul essai par compte. **Lancement** : −30 % à vie pour les 20 premiers abonnés payants, −10 % à vie du 21e au 100e. Sans engagement.',
     blocs: [
       'Tant que VRM est offert sur ton installation, l’écran **Paramètres → Mon compte → Mon abonnement** le dit : rien à payer.',
       { liste: [
@@ -240,6 +240,54 @@ const ARTICLES = [
       { note: 'Tu veux d’abord voir ? **Essayer avec des exemples** ouvre la vraie app sur des données inventées, marquées « Exemple ». Rien n’est écrit dans ton compte.', titreNote: 'À savoir.' },
     ],
     voir: ['extension', 'compte-vinted', 'abonnement'],
+  },
+  {
+    // (24 déc., ebay-ouvert) eBay ouvert à tous (décision de Julien « Oui, ouvre eBay ») : relier, importer, publier, les
+    // étiquettes prépayées d'eBay (CLAUDE.md §2.8 : l'acheteur paie le port, VRM n'achète jamais d'étiquette, jamais
+    // « livraison gratuite »), les offres (le seuil d'eBay lui-même, sur ton clic ; VRM n'accepte jamais seul). Chaque
+    // libellé entre guillemets est copié de l'écran (fr : ecx.connecter, ebl.br.enregistrer, epubl.recap.titre, ebp23.bord.*).
+    slug: 'ebay', titre: 'Premiers pas sur eBay',
+    resume: 'Relier ton compte, importer tes annonces, publier, les étiquettes prépayées, les offres.',
+    mots: 'ebay relier connecter compte importer annonces publier brouillon programmer étiquette bordereau prépayée livraison gérée port acheteur offre directe seuil contre-offre observateurs seller hub sku',
+    chapo: 'VRM se relie à eBay par **l’API officielle d’eBay**, sur **la page de connexion d’eBay** : aucun mot de passe donné à VRM, et pas besoin de l’extension. Tes annonces, tes ventes et tes colis eBay arrivent à côté de ceux de Vinted.',
+    blocs: [
+      { titre: '1. Relier ton compte', id: 'relier' },
+      { etapes: [
+        'Ouvre **Paramètres → Connexions**, puis la rangée **eBay** de « Sites de vente ». (Dans l’onglet eBay, **Relier mon compte eBay** fait la même chose.)',
+        'La page d’eBay s’ouvre : connecte-toi, puis touche **J’accepte**.',
+        'De retour dans VRM, tu vois ton pseudo eBay et son site (eBay.fr, en euros). Plusieurs comptes eBay ? Relie-les un par un.',
+      ] },
+      { titre: '2. Importer tes annonces', id: 'importer' },
+      'Ouvre **eBay → Annonces** : VRM lit tes annonces chez eBay. Quand la lecture est finie, il écrit le nombre lu avec le mot **complète** — le même total que **Annonces → Actives** dans ton Seller Hub. Une lecture coupée n’est jamais présentée comme complète.',
+      'Le numéro de rangement d’un article voyage dans son **SKU** (`VRM-` puis le N°) : c’est lui qui relie l’annonce eBay à l’article, jamais le titre.',
+      { titre: '3. Publier', id: 'publier' },
+      { etapes: [
+        '**eBay → Annonces → Brouillons → Vendre sur eBay** : choisis l’article, ajoute ses photos.',
+        'Écris ton prix, puis **Enregistrer en brouillon** : rien ne part chez eBay.',
+        '**Publier sur eBay** ouvre **Avant de publier** : ce qui manque est listé, une ligne t’amène au champ. Puis **Publier**.',
+      ] },
+      { liste: [
+        '**Remplir** rédige l’annonce avec l’IA : comprise dans Tout VRM (19,99 €), 10 annonces offertes par mois avec Essentiel (9,99 €).',
+        '**Programmer la sélection** met tes brouillons en ligne à l’heure choisie ; ils apparaissent dans **Programmées sur eBay**.',
+        'La livraison est **celle de ta politique eBay** : l’acheteur paie le port. VRM ne pose jamais « livraison gratuite ».',
+      ] },
+      { titre: '4. Les étiquettes prépayées d’eBay', id: 'etiquettes' },
+      'Sur eBay, **c’est l’acheteur qui paie le port**. Avec la livraison gérée par eBay, eBay fournit l’étiquette **prépayée** : VRM n’achète jamais d’étiquette avec ton argent, et le port n’entre ni dans tes recettes ni dans tes charges.',
+      { liste: [
+        'L’étiquette arrive par e-mail d’eBay ? VRM la range : elle part dans **Imprimer**, avec tes bordereaux Vinted, en un seul PDF.',
+        'Sinon, **Ventes → À envoyer** : le bouton ouvre l’étiquette chez eBay (**Ouvrir la suivante**, une par une), ou **Toutes sur eBay** (la liste « à expédier » de Seller Hub).',
+        'Le point relais choisi par l’acheteur s’écrit sur la ligne du colis quand eBay le dit ; sinon, rien n’est deviné.',
+      ] },
+      { titre: '5. Les offres', id: 'offres' },
+      'À la publication, **Offre directe** pose le seuil **d’eBay lui-même** : « vendu seul dès une offre de… », « refusée sous… ». C’est eBay qui accepte, sur ton réglage ; VRM n’accepte jamais une offre à ta place. Une offre acceptée vend l’article.',
+      { liste: [
+        'Les offres reçues se tranchent dans **eBay → Tous les outils eBay → Gérer → Prix et offres**.',
+        'Dans **Automatisations eBay**, tout est **éteint par défaut** : offre aux observateurs, contre-offre par paliers, baisse par règle, remise en vente des invendus. Chacun s’allume par ton toucher, avec une confirmation.',
+        'Aucun automatisme ne descend sous ton **plancher** : ton prix mini, sinon ta règle générale. Plancher inconnu : rien n’est fait.',
+      ] },
+      { note: 'Une vente eBay prouvée retire l’article de tes autres sites, selon tes réglages — voir [Vendue ? La retirer des autres sites](/aide/retirer-ailleurs).', titreNote: 'Vendu sur eBay.' },
+    ],
+    voir: ['premiers-pas', 'bordereau', 'retirer-ailleurs', 'abonnement'],
   },
   {
     slug: 'compte-vinted', titre: 'Est-ce risqué pour mon compte Vinted ?',
