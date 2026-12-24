@@ -94,8 +94,6 @@ export default {
   "aidext.republier.r": "For each item: VRM saves it (photos, description), creates a draft, removes the old listing, then puts the draft online after your delay (15 min by default). Favourites and views don’t follow. You choose the items, the order and the spacing. If Vinted refuses to remove the listing, nothing else is done. Keep the vinted.fr tab open.",
   "aidext.programmer.q": "My scheduled relist didn’t start",
   "aidext.programmer.r": "At the set time, this browser must be open, the extension connected and the vinted.fr tab on the same account. Otherwise nothing leaves: the panel says “Didn’t start” with the reason, and offers “Restart now” or “Clear”.",
-  "aidext.heures.q": "The best times to relist",
-  "aidext.heures.r": "Computed from your proven sales on this account (last 12 months, Paris time, sale day). At least 30 sales with a time are needed, otherwise “not enough sales to tell”. It is a suggestion: “Pick” fills in the time, you schedule.",
   "aidext.favoris.q": "Messages to favourites",
   "aidext.favoris.r": "They leave on your click, from the vinted.fr tab, one by one, with a random pause of 20 to 60 s and at most 15 per hour. The attached offer is a real Vinted offer. “Sent” is only said once the message is read back. Leboncoin doesn’t say who favourited: nobody gets a message there.",
   "aidext.offres.q": "Accept offers automatically",

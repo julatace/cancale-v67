@@ -94,8 +94,6 @@ export default {
   "aidext.republier.r": "Für jeden Artikel: VRM sichert ihn (Fotos, Beschreibung), legt einen Entwurf an, entfernt die alte Anzeige und stellt den Entwurf nach deiner Wartezeit online (standardmäßig 15 Min.). Favoriten und Aufrufe gehen nicht mit. Du wählst Artikel, Reihenfolge und Abstand. Lehnt Vinted das Entfernen ab, passiert nichts weiter. Lass den vinted.fr-Tab offen.",
   "aidext.programmer.q": "Mein geplantes Neueinstellen ist nicht gestartet",
   "aidext.programmer.r": "Zur geplanten Zeit müssen dieser Browser offen, die Erweiterung verbunden und der vinted.fr-Tab desselben Kontos da sein. Sonst geht nichts raus: das Panel sagt „Nicht gestartet“ mit dem Grund und bietet „Jetzt neu starten“ oder „Löschen“ an.",
-  "aidext.heures.q": "Die besten Zeiten zum Neueinstellen",
-  "aidext.heures.r": "Berechnet aus deinen belegten Verkäufen dieses Kontos (letzte 12 Monate, Pariser Zeit, Verkaufstag). Mindestens 30 Verkäufe mit Uhrzeit sind nötig, sonst „zu wenige Verkäufe für eine Aussage“. Es ist ein Vorschlag: „Wählen“ setzt die Uhrzeit ein, du planst.",
   "aidext.favoris.q": "Nachrichten an Favoriten",
   "aidext.favoris.r": "Sie gehen auf deinen Klick raus, aus dem vinted.fr-Tab, einzeln, mit einer zufälligen Pause von 20 bis 60 s und höchstens 15 pro Stunde. Das beigefügte Angebot ist ein echtes Vinted-Angebot. „Gesendet“ heißt es erst, wenn die Nachricht zurückgelesen ist. Leboncoin sagt nicht, wer favorisiert hat: dort bekommt niemand eine Nachricht.",
   "aidext.offres.q": "Angebote automatisch annehmen",
