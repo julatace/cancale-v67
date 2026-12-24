@@ -482,4 +482,7 @@ export default {
   "accueil.faq.finEssai.r1": "Nach {n} Tagen wechselt VRM zu Gratis: nichts wird abgebucht, nichts gelöscht.",
   "accueil.faq.finEssai.r2": "Wähle ein Angebot, wann du willst, in der App oder der Erweiterung.",
   "accueil.offres.comparer": "Angebote im Detail vergleichen",
+  // (24 déc., proposition 65) la mention à côté de chaque prix d'offre (api/_lib/mention-tva.js, src/abonnement/MentionTva.jsx)
+  "tva.mention.ttc": "inkl. MwSt.",
+  "tva.mention.franchise": "MwSt. nicht anwendbar, Art. 293 B des frz. CGI",
 };

@@ -482,4 +482,7 @@ export default {
   "accueil.faq.finEssai.r1": "Dopo {n} giorni, VRM passa a Gratis: nulla viene addebitato, nulla viene cancellato.",
   "accueil.faq.finEssai.r2": "Scegli un’offerta quando vuoi, dall’app o dall’estensione.",
   "accueil.offres.comparer": "Confronta le offerte nel dettaglio",
+  // (24 déc., proposition 65) la mention à côté de chaque prix d'offre (api/_lib/mention-tva.js, src/abonnement/MentionTva.jsx)
+  "tva.mention.ttc": "IVA incl.",
+  "tva.mention.franchise": "IVA non applicabile, art. 293 B del CGI francese",
 };

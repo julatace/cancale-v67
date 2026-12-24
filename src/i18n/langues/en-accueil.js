@@ -482,4 +482,7 @@ export default {
   "accueil.faq.finEssai.r1": "After {n} days, VRM switches to Free: nothing is charged, nothing is deleted.",
   "accueil.faq.finEssai.r2": "Pick a plan whenever you like, from the app or the extension.",
   "accueil.offres.comparer": "Compare plans in detail",
+  // (24 déc., proposition 65) la mention à côté de chaque prix d'offre (api/_lib/mention-tva.js, src/abonnement/MentionTva.jsx)
+  "tva.mention.ttc": "incl. VAT",
+  "tva.mention.franchise": "VAT not applicable, art. 293 B of the French CGI",
 };
