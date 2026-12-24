@@ -31,11 +31,16 @@ const PLANCHER_MS = Date.UTC(2015, 0, 1);
 // Les genres « forts » (Julien : « vraiment mets l'accent sur ça ») : la variante visible (arrivée animée, compteur au menu).
 export const GENRES_FORTS = Object.freeze(['emails', 'retraits']);
 // Le genre → l'entrée de navigation qui porte le compteur (une diode avec le nombre).
+// (23 déc.) `offres` (une offre reçue sans réponse, Messages → Favoris & offres) et `favenvois` (un message aux favoris
+// ENVOYÉ — relu, état `envoye` de la file — dont l'heure d'envoi est après son dernier regard) rejoignent Messages.
 export const ECRAN_DU_GENRE = Object.freeze({
   ventes: 'ventes', expedier: 'ventes', annonces: 'annonces', achats: 'achats', retraits: 'achats',
-  messages: 'messages', favoris: 'messages', emails: 'emails', leboncoin: 'leboncoin', vestiaire: 'vestiaire',
+  messages: 'messages', favoris: 'messages', offres: 'messages', favenvois: 'messages', emails: 'emails', leboncoin: 'leboncoin', vestiaire: 'vestiaire',
   ebay: 'ebay', litiges: 'litiges',
 });
+// (23 déc.) L'identifiant d'une entrée de navigation qui n'est pas celui de l'écran : l'onglet « Annonces » de la barre du bas
+// garde l'identifiant « paires » (App.jsx `ONGLET_PAIRES`) — sa diode restait muette (aucun genre n'y menait).
+export const ALIAS_ECRAN = Object.freeze({ paires: 'annonces', retraits: 'achats', colis: 'ventes' });
 
 // ── Le temps de capture d'une donnée ─────────────────────────────────────────
 // Un nombre (secondes ou millisecondes) ou une date lisible ⇒ ms ; sinon `null` (« pas su »).
@@ -137,10 +142,108 @@ export function marquerVus(brut, genre, items, maintenant = Date.now(), max = MA
   return elaguer({ ...r, vus: { ...r.vus, [genre]: m } }, genre, max);
 }
 
-// Le compteur d'une entrée de navigation à partir des comptes publiés par genre ({ genre: n }).
+// Le compteur d'une entrée de navigation à partir des comptes par genre ({ genre: n }).
 export function compteEcran(comptes, ecran) {
+  const cible = ALIAS_ECRAN[ecran] || ecran;
   let n = 0, connu = false;
-  for (const [g, e] of Object.entries(ECRAN_DU_GENRE)) if (e === ecran && comptes && Number.isFinite(comptes[g])) { n += comptes[g]; connu = true; }
+  for (const [g, e] of Object.entries(ECRAN_DU_GENRE)) if (e === cible && comptes && Number.isFinite(comptes[g])) { n += comptes[g]; connu = true; }
   return connu ? n : null;
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  (23 déc.) LE NOMBRE DU MENU SE CALCULE SUR LE REGISTRE DU NUAGE — jamais un nombre gardé par l'appareil
+// ══════════════════════════════════════════════════════════════════════════════
+// Julien : « je suis sur mon téléphone, je l'éteins, je rallume sur mon ordi 1 h après : toutes les nouvelles choses doivent être
+// mises en avant ». MESURÉ (banc nouveau-deux-appareils) : le menu lisait un NOMBRE rangé dans CET appareil (`vrm_captes_n`) au
+// dernier passage sur l'écran — vu sur le téléphone, la diode de l'ordinateur restait allumée ; arrivé pendant l'absence, elle
+// restait éteinte tant qu'il n'ouvrait pas l'écran ; nuage illisible, elle montrait le nombre d'hier.
+// Désormais :
+//   · l'appareil garde la LISTE (identité + temps) de ce qui pouvait être nouveau au dernier calcul de l'écran (`listeACacher`),
+//     et le nombre se recalcule à chaque changement du registre synchronisé : vu ailleurs ⇒ éteint ici ;
+//   · ce que l'extension a rangé APRÈS ce calcul (le journal `capte_journal_*`, une ligne par Chrome, lu à l'ouverture et à
+//     chaque signal de la veille) compte aussi (`journalVersGenres`), tant qu'il n'est pas plus ancien que le dernier regard
+//     posé sur ce genre (sur n'importe quel appareil) — la règle préfère se taire qu'allumer sur un doute ;
+//   · registre pas lu (nuage illisible) ⇒ `null` : aucune diode.
+export const LISTE_MAX = 300;
+// La liste gardée d'un genre : seulement ce qui peut encore être nouveau (après l'amorce), les plus récents, bornée.
+export function listeACacher(brut, genre, items, at, max = LISTE_MAX) {
+  const r = lireRegistre(brut); if (!r || !Array.isArray(items)) return null;
+  const depuis = Number(r.depuis[genre]) || 0;
+  const l = [];
+  for (const x of items) { const t = Number(x && x.t); if (x && x.id != null && x.id !== '' && Number.isFinite(t) && t > depuis) l.push([String(x.id), t]); }
+  l.sort((a, b) => b[1] - a[1]);
+  return { at: Number(at) || 0, items: l.slice(0, max) };
+}
+// Le dernier regard posé sur un genre (le plus récent « vu », tous appareils) : 0 si aucun.
+export function dernierVu(brut, genre) {
+  const r = lireRegistre(brut); const m = r && r.vus[genre]; let v = 0;
+  if (m) for (const x of Object.values(m)) if (x > v) v = x;
+  return v;
+}
+// Le journal de l'extension (src/capteNotif/arrivee.js `fusionner` : { p, c, s, id, t }) ⇒ [{ genre, id, t }]. Une identité
+// par élément (une conversation = une ligne, même si trois messages y sont arrivés) ; une sorte sans écran « Nouveau » est
+// laissée (refus, numéros, versements).
+export function genreDuJournal(e) {
+  if (!e || typeof e !== 'object') return null;
+  if (e.s === 'ventes') return e.p === 'leboncoin' ? 'leboncoin' : e.p === 'vestiaire' ? 'vestiaire' : 'ventes';
+  return ({ codes: 'retraits', bordereaux: 'expedier', achats: 'achats', messages: 'messages', offres: 'messages', annonces: 'annonces' })[e.s] || null;
+}
+export function journalVersGenres(entrees) {
+  if (!Array.isArray(entrees)) return null;
+  const m = new Map();
+  for (const e of entrees) {
+    const g = genreDuJournal(e); const t = Number(e && e.t);
+    if (!g || !Number.isFinite(t) || t <= 0) continue;
+    const id = String(e.id == null ? '' : e.id); if (!id) continue;
+    // Une offre et un message d'une MÊME conversation = la même ligne (une conversation : 1 « nouveau », jamais 2).
+    const ident = e.s === 'codes' ? id.split(':')[0] : (e.s === 'messages' || e.s === 'offres') ? id.split(/[@:]/)[0] : id;
+    const k = g + '|' + e.p + '|' + e.c + '|' + ident;
+    const a = m.get(k); if (!a || t > a.t) m.set(k, { genre: g, id: k, ident, c: String(e.c == null ? '' : e.c), t });
+  }
+  return [...m.values()];
+}
+// Les morceaux d'une identité d'écran (« v:3150000000:8800000001 » ⇒ 3150000000, 8800000001) : une entrée du journal dont l'identité
+// est l'un d'eux désigne la MÊME ligne (jamais par ressemblance : égalité exacte d'un identifiant, 4 caractères au moins).
+const morceaux = (id) => String(id).split(/[^A-Za-z0-9_-]+/).filter((x) => x.length >= 4);
+// LE nombre d'un genre : `liste` = { at, items: [[id, t]] } (gardée par l'appareil) ou null ; `journal` = journalVersGenres(…)
+// ou null (pas lu). `soeurs` = les listes des autres genres du MÊME écran (une offre listée dans « offres » et rangée par le journal
+// en « messages » ne compte qu'une fois). Registre pas lu ⇒ null. Ni liste ni journal ⇒ null (pas su).
+// L'UNION par identité : un élément listé ET rangé de nouveau par le journal (un nouveau message dans une conversation déjà listée)
+// compte UNE fois.
+export function compteGenre(brut, genre, liste, journal, soeurs = []) {
+  const r = lireRegistre(brut); if (!r || !Number.isFinite(r.depuis[genre])) return null;
+  const aListe = !!(liste && Array.isArray(liste.items));
+  if (!aListe && !Array.isArray(journal)) return null;
+  const comptes = new Set();   // identités d'écran déjà comptées
+  if (aListe) for (const [id, t] of liste.items) if (estNouveau(r, genre, id, t)) comptes.add(genre + '#' + id);
+  let n = comptes.size;
+  if (Array.isArray(journal)) {
+    const plancher = Math.max(Number(r.depuis[genre]) || 0, aListe ? Number(liste.at) || 0 : 0, dernierVu(r, genre));
+    // Index : morceau d'identité ⇒ lignes listées (ce genre et ses sœurs), avec « déjà nouvelle là-bas ».
+    const index = new Map();
+    const indexer = (g, l) => { if (!l || !Array.isArray(l.items)) return; for (const [id, t] of l.items) { const cle = g + '#' + id; const neuf = g === genre ? comptes.has(cle) : estNouveau(r, g, id, t); for (const x of morceaux(id)) { if (!index.has(x)) index.set(x, []); index.get(x).push({ cle, neuf }); } } };
+    indexer(genre, liste);
+    for (const [g, l] of soeurs) indexer(g, l);
+    // Un morceau porté par PLUSIEURS lignes n'est pas une identité (le n° d'un compte, ici ou d'un autre compte) : il ne relie rien.
+    for (const [x, l] of [...index]) if (new Set(l.map((y) => y.cle)).size > 1) index.delete(x);
+    for (const e of journal) {
+      if (e.genre !== genre || !(e.t > plancher)) continue;
+      // Jamais le n° du COMPTE (commun à toutes ses lignes) : seule l'identité de l'élément relie.
+      const lignes = e.ident && String(e.ident).length >= 4 && String(e.ident) !== String(e.c) ? index.get(String(e.ident)) : null;
+      if (lignes && lignes.length) {
+        if (lignes.some((x) => x.neuf || comptes.has(x.cle))) continue;   // déjà comptée (ici ou dans une sœur)
+        comptes.add(lignes[0].cle); for (const x of lignes) x.neuf = true; n++;
+      } else n++;
+    }
+  }
+  return n;
+}
+export function comptesGenres(brut, listes, journal) {
+  const out = {};
+  for (const g of Object.keys(ECRAN_DU_GENRE)) {
+    const soeurs = Object.keys(ECRAN_DU_GENRE).filter((h) => h !== g && ECRAN_DU_GENRE[h] === ECRAN_DU_GENRE[g]).map((h) => [h, listes ? listes[h] : null]);
+    const n = compteGenre(brut, g, listes ? listes[g] : null, journal, soeurs); if (n != null) out[g] = n;
+  }
+  return out;
 }
 export const estFort = (genre) => GENRES_FORTS.includes(genre);

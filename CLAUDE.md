@@ -461,6 +461,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **23 déc. · « Nouveau » entre appareils : le nombre du menu recalculé sur le registre du nuage (vu au téléphone ⇒ éteint à l'ordinateur, capté pendant l'absence ⇒ allumé par le journal, nuage illisible ⇒ rien) ; offres et favoris envoyés marqués ; la feuille « Depuis ta dernière visite » reste retirée** · `2026-12-23-nouveau-partout.md` · banc `nouveau-deux-appareils` · geste : aucun.
 
 - **23 déc. · « achat + 10 % » RETIRÉ partout** (décision de Julien) : prix mini, sinon SA règle générale, sinon aucun geste auto + avertissement · `src/plancherPrix.js`, ext. 5.797.0 · geste : choisir « Comment protéger tes prix ? ».
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier

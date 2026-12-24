@@ -13,7 +13,7 @@ import { Bouton } from '../natif/Bouton.jsx';
 import { Vignette } from '../natif/Rangee.jsx';
 import { Feuille } from '../natif/Feuille.jsx';
 import { QuandRelatif } from './QuandRelatif.jsx';
-import { MarqueNouveau } from '../vu/Nouveaute.jsx';   // (21 déc., nouveautes-21dec) un favori capté pas encore vu : teinte + diode
+import { MarqueNouveau, useNouveautes } from '../vu/Nouveaute.jsx';   // (21 déc., nouveautes-21dec) un favori capté pas encore vu : teinte + diode
 import { sectionsFavoris, PROGRAMME_MAX } from './favorisMessages.js';
 import './favoris-messages.css';
 
@@ -60,7 +60,7 @@ function Rangee({ x, coche, onBasculer, porteOk, programme, reserve = false }) {
   const corps = <>
     <Vignette src={x.photo} taille={48} alt=""/>
     <span className="vmf-texte">
-      <span className="vmf-l1">{x.etat === 'choisir' ? <MarqueNouveau genre="favoris" id={x.cle} t={x.recu}/> : null}<b className="vmf-pseudo vrm-sensible" data-stream-type="acheteur">{x.pseudo || tr('mf.quelquun')}</b>{x.recu ? <span className="vmf-quand"><QuandRelatif at={x.recu}/></span> : null}</span>
+      <span className="vmf-l1">{x.etat === 'choisir' ? <MarqueNouveau genre="favoris" id={x.cle} t={x.recu} hote="[data-vmf-rangee]"/> : x.etat === 'envoye' && x.heure ? <MarqueNouveau genre="favenvois" id={x.cle} t={x.heure} hote="[data-vmf-rangee]"/> : null}<b className="vmf-pseudo vrm-sensible" data-stream-type="acheteur">{x.pseudo || tr('mf.quelquun')}</b>{x.recu ? <span className="vmf-quand"><QuandRelatif at={x.recu}/></span> : null}</span>
       <span className="vmf-l2"><span className="vmf-titre">{x.titre || '—'}</span>{x.prix != null ? <span className="vmf-prix">{euros(x.prix)}</span> : null}{x.num ? <span className="vmf-num">N°{x.num}</span> : null}</span>
     </span>
     {tag ? <span className={'vmf-tag vmf-ton-' + ton} data-vmf-tag={etatTag}>{tag}</span> : null}
@@ -76,6 +76,11 @@ function Rangee({ x, coche, onBasculer, porteOk, programme, reserve = false }) {
 export default function FavorisMessages({ comptes = [], uid = '', setUid, personnes = [], lecture = false, pasSu = false, porte = '', choix, poserChoix,
   onEcrire, envoi = null, programme = null, onProgrammer, onAnnulerProgramme, issue = null, onToutVoir, Icon }) {
   const S = React.useMemo(() => sectionsFavoris(personnes), [personnes]);
+  // (23 déc.) Le nombre « Nouveau » du menu (src/vu/Nouveaute.jsx) : les favoris à choisir, et les messages aux favoris ENVOYÉS
+  // (relus, `envoye`, avec leur heure) — « 10 messages partis » se voit en surbrillance sur l'autre appareil. Lecture ⇒ pas su.
+  const pers = Array.isArray(personnes) && !lecture && !pasSu ? personnes : null;
+  useNouveautes('favoris', React.useMemo(() => (pers ? pers.filter((x) => x && x.etat === 'choisir').map((x) => ({ id: x.cle, t: x.recu })) : null), [pers]));
+  useNouveautes('favenvois', React.useMemo(() => (pers ? pers.filter((x) => x && x.etat === 'envoye' && x.heure).map((x) => ({ id: x.cle, t: x.heure })) : null), [pers]));
   const programmes = new Set(programme && Array.isArray(programme.cibles) ? programme.cibles.map((c) => c.id) : []);
   const choisis = S.nouveaux.filter((x) => x.cochable && choix && choix.has(x.cle) && !programmes.has(x.id));
   const n = choisis.length;

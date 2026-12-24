@@ -126,6 +126,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pubblica su Vinted ed eBay insieme', 'Due colonne; ogni sito parte da sé.'],
     de: ['Auf Vinted und eBay zugleich veröffentlichen', 'Zwei Spalten; jede Seite läuft für sich.'],
   },
+  'nouveau-tous-appareils': {
+    en: ['What’s new highlighted on all your devices', 'Seen on your phone, cleared on your computer.'],
+    es: ['Lo nuevo resaltado en todos tus dispositivos', 'Visto en el móvil, apagado en el ordenador.'],
+    it: ['Le novità evidenziate su tutti i dispositivi', 'Visto sul telefono, spento sul computer.'],
+    de: ['Neues auf all deinen Geräten hervorgehoben', 'Auf dem Handy gesehen, am Computer erloschen.'],
+  },
   'changer-offre-soi-meme': {
     en: ['Change your plan yourself', 'Upgrade right away; downgrade at period end.'],
     es: ['Cambia de plan tú mismo', 'Subir al instante; bajar al final del periodo.'],

@@ -77,6 +77,9 @@ export const NOUVEAUTES = Object.freeze([
   // (23 déc., sans-achat-10) « achat + 10 % » retiré : prix mini, sinon SA règle générale.
   { id: 'proteger-prix', date: '2026-12-23', titre: 'Protège tes prix à ta façon', phrase: 'Une règle générale, ou un prix mini.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-id="proteger-prix"]' },
   { id: 'publier-deux-sites', date: '2026-12-23', titre: 'Publier sur Vinted et eBay ensemble', phrase: 'Deux colonnes ; chaque site part de son côté.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (23 déc., nouveau-partout) Julien : « téléphone éteint, ordi 1 h après : toutes les nouvelles choses mises en avant ». Le nombre
+  // « Nouveau » du menu suit le nuage (vu sur un appareil ⇒ éteint partout ; capté pendant l'absence ⇒ allumé) ; offres et favoris envoyés aussi.
+  { id: 'nouveau-tous-appareils', date: '2026-12-23', titre: 'Le nouveau surligné, sur tous tes appareils', phrase: 'Vu sur le téléphone, éteint sur l’ordinateur.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-nav-nouveaux]' },
   // (23 déc., lancement) Julien : « gérer son abonnement, upgrader, descendre » ; la montée tout de suite, la descente à la fin de la période payée.
   { id: 'changer-offre-soi-meme', date: '2026-12-23', titre: 'Changer d’offre toi-même', phrase: 'Monter tout de suite ; descendre à la fin du mois.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-abonnement]' },
   // (23 déc., lancement) « Aide » sur chaque écran : « Écrire à VRM » avec une capture, sur ton accord (case visible).
