@@ -37,9 +37,15 @@ page (même couche) puis par le serveur de développement (`BANC_URL`, vrai code
 - Samsung C1 vues de Messages 34 px : la tuile dessinée fait 34 px, sa cible 44 px par `::after` (messages-clair.css, 23 déc.) ; le banc ne compte pas `::after` (revue-design-4 le compte).
 - Samsung D3 « 30 colis à envoyer » : `.vrm-lu-seulement` (lecteur d’écran seul).
 - Samsung R1 avec la barre du bas (suite défilée) : la barre fixe passe au-dessus de la liste, voulu.
-- Ventes au téléphone : « Imprimer » posé sur le bord droit de la carte (boutons-parfaits B1, recouvrement 50×44 avec le corps de la rangée) — voulu (le geste dans la rangée), mais il mord le contour : à reprendre.
-- Achats : deux choix de compte (« Comptes Tous » en haut, « Tous les comptes » sous « Tous ») et un segment « Tous » seul : refonte, pas touché.
-- Ordinateur : la barre « appareil photo » vide en tête de colonne (« Créer une nouvelle annonce », texte caché, banc revue-4 D) : décision du train 7 (« sur sa ligne dans la colonne »), à revoir avec Julien.
+
+## Repris le 24 déc. au soir (branche `claude/design-restes-24dec`)
+
+| défaut admis | cause | correction |
+|---|---|---|
+| Achats : deux choix de compte + un segment seul | la feuille « ⋯ » portait un 2e « Tous les comptes » (`SelecteurCompte`, le compte Vinted des AUTRES écrans : Achats ne le lisait pas), le tableau un filtre « Compte » à lui, la rangée une pilule « V 53 » qui ne choisissait rien | UN choix : la rangée Plateformes · Comptes (`FiltreAchats`, la forme de Ventes), « Tous les comptes » dedans ; pilule d'un seul site tue (`seulCache`) ; dans l'espace d'un site, seuls SES comptes (Vinted : + Kops, V-Tools) |
+| Ventes au téléphone : « Imprimer » sur le contour | `right: 0` = le bord de la carte (touche 310→374) | `right: 12px` = la marge de la rangée (bord du prix) ; le texte s'arrête toujours 4 px avant (`src/natif/v3.css`) |
+| Colonne : barre « appareil photo » vide | deux règles du même jour : `natif.css` (sous 961 px de haut : carré 44, texte caché) et `ordi-sobre.css` (sa ligne à 100 %, `!important`) ⇒ 216 px vides | la règle qui cachait est retirée : « Créer une nouvelle annonce » dit son nom sur sa ligne (13 px, une ligne) ; fonction gardée (Julien, 23 déc. : « je vois pas où est l'endroit pour publier ») |
+| (en passant) « ‹ Vinted » de la colonne : nom accessible sans « Vinted » (axe 2.5.3) | `aria-label` « Retour à Ma journée » | « Vinted — Retour à Ma journée » |
 
 ## Bancs lancés
 

@@ -19656,7 +19656,9 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   })() : null;
   const retourEsp = espSite ? (
     <div data-esp-lat={espSite}>
-      <button type="button" className="vrm-esp-lat-retour" onClick={retourNiveau1} aria-label={tr('esp.retour')} data-esp-retour="" data-bulle={tr('esp.retour')}>
+      {/* (24 déc. soir, design-restes — banc accessibilite 1512, axe « label-content-name-mismatch ») Le nom accessible COMMENCE par le mot
+          affiché (« Vinted — Retour à Ma journée », WCAG 2.5.3) : avant, « Retour à Ma journée » seul, sans « Vinted » qu'on voit. */}
+      <button type="button" className="vrm-esp-lat-retour" onClick={retourNiveau1} aria-label={tr('onglets.site.' + espSite) + ' — ' + tr('esp.retour')} data-esp-retour="" data-bulle={tr('esp.retour')}>
         <span className="vrm-esp-lat-f" aria-hidden="true">‹</span><PointSite site={espSite}/><span>{tr('onglets.site.' + espSite)}</span>
       </button>
       <div className="vrm-esp-lat-filet" aria-hidden="true" style={{ '--vrm-esp-couleur': `var(--vrm-site-${espSite})` }}/>
