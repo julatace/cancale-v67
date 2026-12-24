@@ -58,6 +58,8 @@ export default {
   "fpm.ouvrir": "Nachrichten",
   "fpm.compteur": {"one": "{n} Nachricht", "other": "{n} Nachrichten"},
   "fpm.hasard": "Zufällig",
+  "fpm.ia": "Von der KI für jeden Favoriten geschrieben",
+  "fpm.iaPourquoi": "Tout VRM: Die KI schreibt jede Nachricht für diesen Favoriten im Ton deiner Vorlagen. Antwortet sie nicht, geht deine Vorlage raus.",
   "fpm.inserer": "Variable einfügen",
   "fpm.v.pseudo": "Nutzername",
   "fpm.v.article": "Artikel",

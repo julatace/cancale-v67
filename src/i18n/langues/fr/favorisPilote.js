@@ -58,6 +58,8 @@ export default {
   "fpm.ouvrir": "Messages",
   "fpm.compteur": {"one": "{n} message", "other": "{n} messages"},
   "fpm.hasard": "Au hasard",
+  "fpm.ia": "Écrit par l’IA pour chaque favori",
+  "fpm.iaPourquoi": "Tout VRM : l’IA écrit chaque message pour ce favori, dans le ton de tes modèles. Si elle ne répond pas, ton modèle part.",
   "fpm.inserer": "Insérer une variable",
   "fpm.v.pseudo": "Pseudo",
   "fpm.v.article": "Article",

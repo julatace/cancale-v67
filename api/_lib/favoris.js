@@ -3,7 +3,8 @@ import {vendeurExige,lireCommeVendeur} from './session.js';
 import {exclusDuSite} from './ebay-crm-regle.js';   // (28 nov., lot ebay-crm) la liste d'exclusion, toutes plateformes
 import {modifierNeutre} from './neutre-cas.js';
 // (20 déc.) La porte d'abonnement (`accesVendeur`) est remplacée par `decisionServeur` (offres 10/15/20) plus bas.
-import {decisionServeur,accesDeRequete} from './offres-serveur.js';   // (20 déc.) la porte des gestes : Gratuit sous quotas, plateformes de l'offre
+import {decisionServeur,accesDeRequete} from './offres-serveur.js';
+import {iaPermise} from './plan-regle.js';   // (24 déc., favoris-ia) 19,99 € et plus : le message est écrit par l'IA (src/favorisIa.js)   // (20 déc.) la porte des gestes : Gratuit sous quotas, plateformes de l'offre
 import {resoudreCiblesFavoris,raisonSansPreuveFavori} from './favoris-cibles.js';
 import {defautsFavorisUniques} from '../../src/favorisDefauts.js';
 import {MESSAGE_PAR_DEFAUT} from '../../src/reglagesFavoris.js';
@@ -277,11 +278,13 @@ export async function routeFavoris(req,res){
   // est celle de tous les gestes (api/_lib/offres-serveur.js `decisionServeur`) : chaque message CONSOMMÉ (l'autorisation à
   // usage unique que l'extension demande juste avant d'écrire chez Vinted) décompte une place, sa clé = le jeton (un
   // message ne se compte qu'une fois) ; les autres actions vérifient sans décompter. Refus ⇒ rien ne part, la raison dite.
+  let planGeste=null;   // (24 déc., favoris-ia) le plan lu par la porte, pour `messageIa` du travail
   if(req.method==='POST'&&!permisSansAbonnement(req.body)){
     const consommer=req.body&&req.body.action==='consommer';
     // (21 déc.) Le compte Vinted de la file (`uid` de la demande) : dans les places de l'offre (Gratuit 1, Extension 5).
     const g=await decisionServeur(u.id,await accesDeRequete(req),'favori','vinted',{verifier:!consommer,cle:consommer&&typeof req.body.jeton==='string'?'fav:'+req.body.jeton:null,compte:String(req.query?.uid||'')});
     if(!g.ok)return res.status(g.raison==='pas-su'?503:402).json({ok:false,reason:g.raison==='quota'?'quota':g.raison==='pas-su'?'pas-su':g.raison==='comptes'?'comptes':'abonnement',quota:g.quota||null,message:g.message});
+    planGeste=g.plan||null;
   }
   try{
     const uid=String(req.query?.uid||'');
@@ -405,6 +408,10 @@ export async function routeFavoris(req,res){
     if(req.method==='POST'&&req.body?.action==='terminer'&&r.valeur?.nouvelleDemande)await notifierDemandeAuto(owner,r.valeur.nouvelleDemande).catch(()=>{});
     // (5.376) La carte du logo demande le suivi en NOMBRES (`carte`), calculé ici par la règle de l'app.
     const pourCarte=req.method==='GET'?String(req.query?.carte||'')==='1':req.body?.carte===true;
+    // (24 déc., favoris-ia — Julien : « à 19,99 l'IA booste ces messages favoris ; à 9,99 c'est une template ») Le travail dit
+    // à l'extension si CE message est écrit par l'IA : `iaPermise` du plan lu par la porte (9,99 €, Gratuit, pas su ⇒ faux : le
+    // modèle). Rien d'autre ne change : la file, les plafonds, le rythme, l'offre et les gardes sont ceux d'avant.
+    if(req.body?.action==='suivant'&&r.valeur?.travail&&typeof r.valeur.travail==='object')r.valeur.travail.messageIa=iaPermise(planGeste);
     const vueR=['suivant','consommer','verifier'].includes(req.body?.action)?r.valeur?.vue:r.valeur;
     return res.status(200).json({ok:true,uid,...(['suivant','consommer','verifier'].includes(req.body?.action)?r.valeur:{vue:r.valeur}),...(pourCarte&&vueR?{carte:resumeFileCarte(vueR,maintenant)}:{}),serveur:maintenant});
   }catch(e){return res.status(e instanceof RefusFavoris?e.status:503).json({message:e instanceof RefusFavoris?e.message:'La file n’a pas pu être confirmée. Actualise avant toute nouvelle action.',...(e instanceof RefusFavoris&&['favoris_preuve_absente','favoris_identite_non_unique'].includes(e.code)?{code:e.code,diagnostic:e.diagnostic}:{})});}
