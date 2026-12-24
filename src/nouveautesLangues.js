@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'fin-essai-ventes': {
+    en: ['Your sales during the trial, before it ends', 'The day before or the last day, once.'],
+    es: ['Tus ventas durante la prueba, antes del final', 'La víspera o el último día, una vez.'],
+    it: ['Le tue vendite durante la prova, prima della fine', 'Il giorno prima o l’ultimo giorno, una volta.'],
+    de: ['Deine Verkäufe in der Testphase, vor dem Ende', 'Am Vortag oder am letzten Tag, einmal.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],

@@ -1520,7 +1520,7 @@ import { attributionPermise, noterLectureNumero } from "./abonnement/numerosOffr
 // (21 déc. nuit) LA proposition d'offre de l'app. (22 déc., train ext 11) chargée À LA DEMANDE : elle ne sert qu'à l'aperçu flouté
 // (sans abonnement) et tirait sa feuille (choixForfait.css) dans l'ouverture de CHAQUE écran (banc budget-vitesse : Achats + 16 Ko).
 const ProposerOffre = lazySur(() => import("./abonnement/ProposerOffre.jsx").then((m) => ({ default: m.ProposerOffre })));
-import { poserOffreDemandee } from "./abonnement/ouvrirOffres.js";   // (21 déc. nuit) l'offre demandée
+import { poserOffreDemandee, LIEN_OFFRES } from "./abonnement/ouvrirOffres.js";   // (21 déc. nuit) l'offre demandée
 import { venteHorsPlan, venteAutreHorsPlan } from "../api/_lib/plan-regle.js";
 import { VentesHorsPlan, VentesAutresHorsPlan, BandeauCompteVendeur } from "./abonnement/PlansSoloPro.jsx";
 import { lectureSeuleActive, EXPORT_FERME } from "./abonnement/etatAbonnement.js";
@@ -2150,6 +2150,7 @@ import { EtatSite as EtatSiteSoigne, TeteSite } from "./sites/SiteSoigne.jsx";  
 import { PopEvenements } from "./natif/PopEvenements.jsx";
 import { Ile } from "./natif/Ile.jsx";   // (3 déc., popups-beaux) l'île dynamique : le seul pop-up de l'app
 import { montrerIle, dureeIle } from "./natif/ile.js";
+import { decisionFinEssai, marquerFinEssai, montantFinEssai, CLE_ILE_FIN_ESSAI } from "./abonnement/finEssaiIle.js";   // (24 déc.) l'île de fin d'essai
 import OuEstLaPaireHote from "./OuEstLaPaireHote.jsx";
 import { doublonsAvecCle as doublonsOuEst } from "./ouEstDemande.js";   // (1er déc., lot ou-est-la-paire) « Où est-elle ? » en très grand
 // (27 nov., budget-vitesse) GaleriePops : chargée au premier « vrm:galerie-pops » (GaleriePopsCoque, plus bas).
@@ -22212,6 +22213,7 @@ async function changerCompteVrm() {
 // (9 déc., lot ebay-import-reussite) La carte « Ta première vente eBay ! » : décidée UNE fois par la coque (marqueur
 // synchronisé posé à la décision), gardée ici pour la session, montrée en tête d'Aujourd'hui (src/ecrans/Comptabilite.jsx, avant les alertes) jusqu'à « Plus tard ».
 let feteEbayDecidee = false, _feteEbay = null;
+let ileFinEssaiDecidee = false;   // (24 déc.) l'île de fin d'essai : décidée une fois par visite (le marqueur, une fois par essai)
 const _feteEbayEcoutes = new Set();
 function poserFeteEbay(v) { _feteEbay = v; for (const f of _feteEbayEcoutes) { try { f(v); } catch (_) {} } }
 function CarteFeteEbay({ onNav }) {
@@ -36548,6 +36550,27 @@ function AppCoeur() {
     if (r.montrer) poserFeteEbay({ montant: r.montant });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveStatsVus, nuagePret, ebayCommandes]);
+  // (24 déc., fin-essai — Julien : « l'argent gagné, c'est plus intéressant ») LA VEILLE OU LE JOUR DE LA FIN DE L'ESSAI, une île
+  // dit SES ventes faites pendant l'essai (`venduLignes`, la règle `ventesFaites`, date de vente, toutes plateformes) : une fois
+  // par essai (marqueur synchronisé), refermable, un toucher ouvre le choix de l'offre. Pas su, ou rien vendu ⇒ rien, jamais
+  // « 0 € » ; jamais « grâce à VRM » (src/abonnement/finEssaiIle.js, scripts/audit-fin-essai-ile.cjs).
+  const [aboFinEssai, setAboFinEssai] = useState(() => abonnementPublie());
+  useEffect(() => suivreAbonnement(setAboFinEssai), []);
+  useEffect(() => {
+    if (ileFinEssaiDecidee || !nuagePret || !liveStatsVus || !isCloudReady()) return;
+    const d = decisionFinEssai({ abo: aboFinEssai, vendu: liveStatsVus, marqueur: load(CLE_ILE_FIN_ESSAI, null), exemple: exempleActif() });
+    if (!d) return;
+    ileFinEssaiDecidee = true;
+    save(CLE_ILE_FIN_ESSAI, marquerFinEssai(load(CLE_ILE_FIN_ESSAI, null), d.fin));
+    const versOffres = () => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: LIEN_OFFRES })); } catch (_) {} };
+    montrerIle({ cle: 'fin-essai', icone: 'cash', garder: true, attendre: true,
+      t0: tr(d.moment === 'jour' ? 'finessai.ile.jour' : 'finessai.ile.veille'),
+      t1: tr('finessai.ile.ventes', { montant: montantFinEssai(d.eur, localeCourante()) }),
+      ouvrir: versOffres,
+      actions: [{ libelle: tr('finessai.ile.offres'), faire: versOffres }, { libelle: tr('finessai.ile.fermer'), faire: () => {} }],
+      attrs: { 'data-ile-fin-essai': d.moment, 'data-fin-essai-centimes': String(Math.round(d.eur * 100)), 'data-fin-essai-n': String(d.n) } });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveStatsVus, nuagePret, aboFinEssai]);
   // (9 nov., lot AC) « À trancher » : les lignes et leur somme (badge de la navigation, écran).
   const aTrancherBrut = useATrancher(liveStatsVus);
   // (17 déc., accueil-perso) Les ventes de « Vendu » (la même population, comptes sélectionnés) : l'ordre des sites d'Aujourd'hui
