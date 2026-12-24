@@ -346,7 +346,7 @@ const categorie = (r) => (r.code === 200 && r.corps.ok === true ? (r.corps.quota
       const vendues = PO.OFFRES_VENDUES || Object.keys(PO.OFFRES || {});
       grille(JSON.stringify(vendues) === JSON.stringify(['gratuit', 'extension', 'pro', 'illimite']), '(22 déc.) quatre offres vendues : Gratuit, 10 €, 20 €, 25 € (plus d’offre à 15 €)', 'lu ' + JSON.stringify(vendues) + (PO.PRIX_SOLO_CENTIMES ? `, PRIX_SOLO_CENTIMES = ${PO.PRIX_SOLO_CENTIMES}` : ''));
       grille(PO.PRIX_EXTENSION_CENTIMES === 999 && PO.PRIX_PRO_CENTIMES === 1999, 'prix : 9,99 € et 19,99 € par mois (22 déc., Julien : « tous les prix un centime de moins »)', JSON.stringify([PO.PRIX_EXTENSION_CENTIMES, PO.PRIX_PRO_CENTIMES]));
-      grille(JSON.stringify(PR.PLANS_ESSAI) === JSON.stringify(['extension', 'pro']), '(23 déc., Julien) essai de 3 jours sans carte sur 9,99 € et 19,99 € seulement', 'lu ' + JSON.stringify(PR.PLANS_ESSAI));
+      grille(JSON.stringify(PR.PLANS_ESSAI) === JSON.stringify(['extension', 'pro', 'illimite']), '(24 déc., Julien : « Toutes les offres ») essai de 3 jours sans carte sur 9,99, 19,99 et 24,99 €', 'lu ' + JSON.stringify(PR.PLANS_ESSAI));
       const g = SITUATIONS.gratuit, x = SITUATIONS.extension;
       const c1 = await permis(g, { sorte: 'republier', site: 'vinted', cle: 'repub:61' }, { compte: '70001' });
       const c2 = await permis(g, { sorte: 'republier', site: 'vinted', cle: 'repub:62' }, { compte: '70002' });

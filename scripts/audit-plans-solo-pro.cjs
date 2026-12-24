@@ -140,8 +140,8 @@ async function controlesRegle(R, dire) {
   dire(pe({ obligatoire: true, statut: 'active', planAbonnement: 'extension' }) === 'extension' && pe({ obligatoire: true, statut: 'canceled', planAbonnement: 'pro' }) === 'gratuit' && pe({ obligatoire: true, statut: 'active', planAbonnement: null }) === null,
     'abonnement vivant ⇒ son plan ; résilié ⇒ Gratuit à l’instant ; plan illisible d’un abonné ⇒ pas su (rien bridé)');
   // (22 déc., 17 h 53, décision de Julien) L'essai couvre TOUTES les offres payantes (10, 20, 25 €) ; jamais le Gratuit ni l'ancien Solo.
-  dire(pe({ obligatoire: true, statut: '', essai: es }) === 'pro' && pe({ obligatoire: true, statut: '', essai: { ...es, fin: '2026-12-20T11:59:00Z' } }) === 'gratuit' && pe({ obligatoire: true, statut: '', essai: { ...es, plan: 'extension' } }) === 'extension' && pe({ obligatoire: true, statut: '', essai: { ...es, plan: 'illimite' } }) === 'gratuit' /* (23 déc.) 24,99 € n'a pas d'essai */ && pe({ obligatoire: true, statut: '', essai: { ...es, plan: 'solo' } }) === 'gratuit',
-    'essai sans carte : 3 jours sur 9,99 ou 19,99 € ; jamais 24,99 € ; fini ⇒ Gratuit ; jamais sur l’ancien Solo');
+  dire(pe({ obligatoire: true, statut: '', essai: es }) === 'pro' && pe({ obligatoire: true, statut: '', essai: { ...es, fin: '2026-12-20T11:59:00Z' } }) === 'gratuit' && pe({ obligatoire: true, statut: '', essai: { ...es, plan: 'extension' } }) === 'extension' && pe({ obligatoire: true, statut: '', essai: { ...es, plan: 'illimite' } }) === 'illimite' /* (24 déc., Julien : « Toutes les offres ») 24,99 € a son essai */ && pe({ obligatoire: true, statut: '', essai: { ...es, plan: 'solo' } }) === 'gratuit',
+    'essai sans carte : 3 jours sur 9,99, 19,99 ou 24,99 € (24 déc.) ; fini ⇒ Gratuit ; jamais sur l’ancien Solo');
   dire(R.apresCoupure(Date.parse('2026-12-01'), '2026-12-10T00:00:00Z') === false && R.apresCoupure(Date.parse('2026-12-15'), '2026-12-10T00:00:00Z') === true && R.apresCoupure(null, '2026-12-10T00:00:00Z') === true && R.apresCoupure(Date.parse('2026-12-15'), null) === null,
     'résilié : avant la fin ⇒ net ; après ⇒ flouté ; date pas sue ⇒ floutée ; fin illisible ⇒ la règle ordinaire');
 
@@ -169,7 +169,8 @@ const MUTATIONS = [
   ['Extension d’avant bridée', (s) => s.replace("  if (plan === PLAN_EXTENSION && !(String(m.cgv_version || '') >= CGV_EXTENSION_DEPUIS)) { plan = null; raison = 'cgv-anterieures'; }\n", '')],
   ['sans abonnement ⇒ Gratuit même pas obligatoire', (s) => s.replace("  return obligatoire === true ? PLAN_GRATUIT : null;", "  return PLAN_GRATUIT;")],
   ['date inconnue montrée nette', (s) => s.replace("  if (!Number.isFinite(t) || t <= 0) return true;", "  if (!Number.isFinite(t) || t <= 0) return false;")],
-  ['essai retiré de l’Extension', (s) => s.replace('export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO]);', 'export const PLANS_ESSAI = Object.freeze([PLAN_PRO]);')],
+  ['essai retiré de l’Extension', (s) => s.replace('export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO, PLAN_ILLIMITE]);', 'export const PLANS_ESSAI = Object.freeze([PLAN_PRO, PLAN_ILLIMITE]);')],
+  ['essai retiré de 24,99 €', (s) => s.replace('export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO, PLAN_ILLIMITE]);', 'export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO]);')],
   ['30 jours oubliés', (s) => s.replace('return fin > maintenant ? new Date(fin).toISOString() : null;', 'return null;')],
 ];
 

@@ -48,6 +48,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Risparmio dati rispettato', 'Foto più leggere, niente caricato prima.'],
     de: ['Datensparmodus beachtet', 'Leichtere Fotos, nichts vorab geladen.'],
   },
+  'essai-toutes-offres': {
+    en: ['3 free days on every plan', 'No card, once per account.'],
+    es: ['3 días gratis en cada oferta', 'Sin tarjeta, una vez por cuenta.'],
+    it: ['3 giorni gratis su ogni offerta', 'Senza carta, una volta per account.'],
+    de: ['3 Tage gratis bei jedem Angebot', 'Ohne Karte, einmal pro Konto.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],

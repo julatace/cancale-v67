@@ -30,7 +30,7 @@ export default {
   "tarifs.essai.titre": "{n}-day free trial",
   "tarifs.essai.j1": "Day 1",
   "tarifs.essai.debut.titre": "You start",
-  "tarifs.essai.debut.texte": "All of VRM, paying nothing.",
+  "tarifs.essai.debut.texte": "Your chosen plan, paying nothing.",
   "tarifs.essai.pendant": "Days 1 to {n}",
   "tarifs.essai.milieu.titre": "No charge",
   "tarifs.essai.milieu.texte": "You can cancel at any time before it ends, without being charged.",

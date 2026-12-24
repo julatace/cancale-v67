@@ -398,7 +398,7 @@ export default {
   "accueil.faq.quoi.r1@ebayOuvert": "VRM is the management tool for Vinted and eBay resellers: sales, parcels, labels, storage numbers and tax bookkeeping, in one place. Leboncoin and Vestiaire Collective are coming soon.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.faq.quoi.r2": "It opens in the browser, on computer and phone. An extension links your accounts from your computer.",
   "accueil.faq.prix.r1": "Four plans: {nomGratuit} (€0), {nomExt} ({ext} a month or {extAn} a year), {nomPro} ({pro} a month or {proAn} a year) and {nomIll} ({ill} a month).",
-  "accueil.faq.prix.r2": { one: "{n} free day on {nomPro} to start. No monthly commitment, cancel from the app.", other: "{n} free days on {nomPro} to start. No monthly commitment, cancel from the app." },
+  "accueil.faq.prix.r2": { one: "{n} free day on every paid plan to start. No monthly commitment, cancel from the app.", other: "{n} free days on every paid plan to start. No monthly commitment, cancel from the app." },
   "accueil.faq.gratuit.q": "What does the Free plan include?",
   "accueil.faq.gratuit.r1": "On {comptes} Vinted account: {repub} relistings and {fav} messages to favourites a month, {offres} offers accepted automatically a day.",
   "accueil.faq.gratuit.r2": "VRM stays as a blurred preview, and your new Vinted sales keep being recorded.",

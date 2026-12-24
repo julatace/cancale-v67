@@ -48,6 +48,7 @@ Règle : **quand deux demandes se contredisent, la plus récente gagne.** Les co
 **Contradiction sur l'essai** : le 22 déc. « essai 3 j sur toutes les offres » ; le 23 déc. 19 h 34 il répond « Non, c'est
 gratuit 3 jours » ; la branche essentiel-leger a posé l'essai sur 9,99 € et 19,99 € seulement (`PLANS_ESSAI`). **À lui faire
 confirmer en une phrase** ; en attendant, ne rien changer au code.
+**Tranché le 24 déc. (Julien : « Toutes les offres »)** : essai sur 9,99, 19,99 et 24,99 € — `2026-12-24-essai-toutes-offres.md`.
 
 ### Autour de l'abonnement
 | date | sa phrase | décision | état |

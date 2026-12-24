@@ -54,6 +54,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'changer-email-connexion', date: '2026-12-24', titre: 'Change ton e-mail de connexion', phrase: 'Confirmé par un lien à la nouvelle adresse.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-id="email"]' },
   { id: 'prevenu-des-pannes', date: '2026-12-24', titre: 'Sois prévenu des pannes', phrase: 'Un e-mail au début et à la fin.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-statut-abo]' },
   { id: 'economiseur-donnees', date: '2026-12-24', titre: 'L’économiseur de données respecté', phrase: 'Photos plus légères, rien de chargé d’avance.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (24 déc., Julien : « Toutes les offres ») l'essai de 3 jours sans carte vaut pour 9,99, 19,99 et 24,99 € (`PLANS_ESSAI`).
+  { id: 'essai-toutes-offres', date: '2026-12-24', titre: '3 jours gratuits sur chaque offre', phrase: 'Sans carte, une fois par compte.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-abonnement]' },
   // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
   { id: 'etiquetage-vendeur', date: '2026-12-23', titre: 'Ton propre N° reconnu et imprimé', phrase: 'Titre, description ou photo, dès l’Extension.', tab: 'etiquetage', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-etq-imprimer-n]' },
   { id: 'ebay-demarrage-3-etapes', date: '2026-12-23', titre: 'eBay : bien démarrer en 3 étapes', phrase: 'Toutes tes annonces importées, même au-delà de 1 000.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
