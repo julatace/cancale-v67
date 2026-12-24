@@ -18,6 +18,7 @@ export default {
   "pn.court.abonnement": "Subscription",
   "pn.court.etiquetage": "Labelling",
   "pn.court.pret": "All set",
+  "pn.court.ecran": "Home screen",
   "pn.etat.fait": "Done",
   "pn.etat.afaire": "To do",
   "pn.etat.encours": "Checking…",

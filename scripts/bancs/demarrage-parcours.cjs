@@ -191,6 +191,9 @@ const MESURE = (pg) => pg.evaluate(() => {
   return { pleins, deborde, petits, cles: /\b(dm|pn|tvb|ext|etq)\.[a-z][a-zA-Z.]+/.test(txt) || /undefined|NaN|\[object/.test(txt), texte: txt.slice(0, 200) };
 });
 const etape = (pg) => pg.getAttribute('[data-parcours-nouveau]', 'data-pn-etape').catch(() => null);
+// (24 déc., accueil-installation) Sur un appareil tactile, « VRM sur ton écran d'accueil » (une page, jamais comptée) vient avant
+// « Tout est prêt », une fois : on la traverse par son plein (banc accueil-installation.cjs la juge).
+const versPret = async (pg) => { const e = await etape(pg); if (e === 'ecran') { await pg.click('[data-pn-plein]').catch(() => {}); return 'ecran'; } return e; };
 const attendre = async (pg, fn, ms = 20000, pas = 250) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (await fn()) return true; } catch (_) {} await pg.waitForTimeout(pas); } return false; };
 async function juger(pg, etq, nom, tel) {
   await pg.waitForTimeout(450);
@@ -279,7 +282,7 @@ async function partieParcours(nav, W) {
   dit(await pg.locator('[data-prr-attend]').count() === 1 && await pg.locator('[data-prr-chiffre]').count() === 0, `${etq} rien de lu ⇒ le résultat attend, aucun chiffre`);
   await juger(pg, etq, 'resultat (attend)', tel); await shot(pg, `p-${W}-07b-resultat`);
   await pg.click('[data-pn-plein]');
-  dit(await attendre(pg, async () => (await etape(pg)) === 'pret', 6000), `${etq} puis « Tout est prêt » (l'offre reste au sommaire)`, await etape(pg));
+  dit(await attendre(pg, async () => (await versPret(pg)) === 'pret', 6000), `${etq} puis « Tout est prêt » (l'offre reste au sommaire)`, await etape(pg));
   await pg.click('[data-dm-reste="etiquetage"]');
   dit(await attendre(pg, async () => (await etape(pg)) === 'etiquetage', 6000), `${etq} l'étiquetage s'ouvre depuis « Tout est prêt »`);
 

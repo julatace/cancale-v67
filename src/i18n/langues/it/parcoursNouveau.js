@@ -18,6 +18,7 @@ export default {
   "pn.court.abonnement": "Abbonamento",
   "pn.court.etiquetage": "Etichettatura",
   "pn.court.pret": "Tutto pronto",
+  "pn.court.ecran": "Schermata Home",
   "pn.etat.fait": "Fatto",
   "pn.etat.afaire": "Da fare",
   "pn.etat.encours": "Controllo…",

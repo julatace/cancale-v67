@@ -210,6 +210,9 @@ const MESURE = (pg, sel = '[data-parcours-nouveau]') => pg.evaluate((sel) => {
   return { pleins, deborde, petits, cles: /\b(dm|pn|pres|pl|pps)\.[a-z][a-zA-Z.]+/.test(txt) || /undefined|NaN|\[object/.test(txt), texte: txt.slice(0, 240) };
 }, sel);
 const etape = (pg) => pg.getAttribute('[data-parcours-nouveau]', 'data-pn-etape').catch(() => null);
+// (24 déc., accueil-installation) Sur un appareil tactile, « VRM sur ton écran d'accueil » (une page, jamais comptée) vient avant
+// « Tout est prêt », une fois : on la traverse par son plein (banc accueil-installation.cjs la juge).
+const versPret = async (pg) => { const e = await etape(pg); if (e === 'ecran') { await pg.click('[data-pn-plein]').catch(() => {}); return 'ecran'; } return e; };
 const attendre = async (pg, fn, ms = 20000, pas = 250) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (await fn()) return true; } catch (_) {} await pg.waitForTimeout(pas); } return false; };
 async function juger(pg, etq, nom, tel) {
   await pg.waitForTimeout(450);
@@ -385,9 +388,9 @@ async function partieAvant(nav, W, sombre) {
   dit(!!(await pg.$('[data-prr-attend="attend"]')) && (await pg.$$('[data-prr-chiffre]')).length === 0, `${etq} rien de lu ⇒ « J'attends ta première lecture », aucun chiffre`);
   await juger(pg, etq, 'résultat en attente', tel);
   await shot(pg, `a-${tagT(W, sombre)}-attend`);
-  dit(await pg.getAttribute('[data-pn-plein]', 'data-prr-suite') === 'pret', `${etq} « Continuer » ⇒ « Tout est prêt » (l'offre reste au sommaire)`);
+  dit(['pret', 'ecran'].includes(await pg.getAttribute('[data-pn-plein]', 'data-prr-suite')), `${etq} « Continuer » ⇒ « Tout est prêt » (ou d'abord l'écran d'accueil, non compté ; l'offre reste au sommaire)`);
   await pg.click('[data-pn-plein]');
-  dit(await attendre(pg, async () => (await etape(pg)) === 'pret', 8000), `${etq} « Tout est prêt », sans offre poussée`, await etape(pg));
+  dit(await attendre(pg, async () => (await versPret(pg)) === 'pret', 8000), `${etq} « Tout est prêt », sans offre poussée`, await etape(pg));
   // Le sommaire : « Reprendre » ne mène pas à l'offre non plus.
   await pg.click('[data-dm-retour]').catch(() => {});
   await pg.waitForTimeout(500);

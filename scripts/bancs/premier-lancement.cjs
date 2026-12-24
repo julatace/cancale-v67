@@ -180,6 +180,9 @@ const MESURE = (pg) => pg.evaluate(() => {
   return { plein, pleins, deborde, petits, cles: /\b(dm|pn|tvb|ext|etq)\.[a-z][a-zA-Z.]+/.test(txt) || /undefined|NaN|\[object/.test(txt), texte: txt.slice(0, 200) };
 });
 const etape = (pg) => pg.getAttribute('[data-parcours-nouveau]', 'data-pn-etape').catch(() => null);
+// (24 déc., accueil-installation) Sur un appareil tactile, « VRM sur ton écran d'accueil » (une page, jamais comptée) vient avant
+// « Tout est prêt », une fois : on la traverse par son plein (banc accueil-installation.cjs la juge).
+const versPret = async (pg) => { const e = await etape(pg); if (e === 'ecran') { await pg.click('[data-pn-plein]').catch(() => {}); return 'ecran'; } return e; };
 const attendre = async (pg, fn, ms = 20000, pas = 250) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (await fn()) return true; } catch (_) {} await pg.waitForTimeout(pas); } return false; };
 async function juger(pg, etq, nom, tel) {
   await pg.waitForTimeout(450);
@@ -242,7 +245,7 @@ async function partieOffre(nav, W, sombre) {
   await shot(pg, `o-${W}${sombre ? '-sombre' : ''}-3-offre-faite`);
   await pg.click('[data-pn-plein]');
   // (22 déc., premier résultat) L'offre est la dernière étape : « Continuer » ⇒ « Tout est prêt ».
-  dit(await attendre(pg, async () => (await etape(pg)) === 'pret', 6000), `${etq} « Continuer » ⇒ « Tout est prêt » (l'offre est la dernière étape)`, await etape(pg));
+  dit(await attendre(pg, async () => (await versPret(pg)) === 'pret', 6000), `${etq} « Continuer » ⇒ « Tout est prêt » (l'offre est la dernière étape)`, await etape(pg));
   // L'étape Vinted : ses données arrivent EN DIRECT.
   await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:parcours-nouveau', { detail: 'comptes' })));
   await pg.waitForSelector('[data-parcours-nouveau][data-pn-etape="comptes"]', { timeout: 8000 }).catch(() => {});

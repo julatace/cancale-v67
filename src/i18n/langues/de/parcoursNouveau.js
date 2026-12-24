@@ -18,6 +18,7 @@ export default {
   "pn.court.abonnement": "Abo",
   "pn.court.etiquetage": "Etiketten",
   "pn.court.pret": "Alles bereit",
+  "pn.court.ecran": "Home-Bildschirm",
   "pn.etat.fait": "Erledigt",
   "pn.etat.afaire": "Zu tun",
   "pn.etat.encours": "Wird geprüft…",

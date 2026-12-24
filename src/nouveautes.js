@@ -120,6 +120,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'compte-bloque-republier-ailleurs', date: '2026-12-24', titre: 'Compte bloqué : republier sur un autre compte', phrase: 'Mêmes N°, mêmes photos, sur ton autre compte Vinted.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (24 déc., compte-unique-tiers) Julien : « un compte Vinted par compte VRM » — aussi pour ce que Kops / V-Tools / Souk donnent à lire.
   { id: 'kops-compte-unique', date: '2026-12-24', titre: 'Kops : un compte Vinted, un compte VRM', phrase: 'Un compte relié ailleurs est dit, jamais rangé ici.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-deja-relie]' },
+  // (24 déc., accueil-installation) Bien démarrer : VRM sur l'écran d'accueil, le geste de CET appareil (src/parcoursNouveau/ecranAccueil.js).
+  { id: 'ecran-accueil-installer', date: '2026-12-24', titre: 'VRM sur ton écran d’accueil', phrase: 'iPhone, Android ou ordinateur : le bon geste, dessiné.', tab: 'premierspas', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
   { id: 'vitrine-cinq-langues', date: '2026-12-24', titre: 'VRM présenté en cinq langues', phrase: 'vrm.center/en, /es, /it, /de ; CGV et confidentialité traduites.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'combien-je-touche', date: '2026-12-24', titre: 'Combien je touche vraiment ? Une page', phrase: 'Frais officiels cités, sans compte : vrm.center/combien-je-touche.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },

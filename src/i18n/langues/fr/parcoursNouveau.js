@@ -18,6 +18,7 @@ export default {
   "pn.court.abonnement": "Abonnement",
   "pn.court.etiquetage": "Étiquetage",
   "pn.court.pret": "Tout est prêt",
+  "pn.court.ecran": "Écran d’accueil",
   "pn.etat.fait": "Fait",
   "pn.etat.afaire": "À faire",
   "pn.etat.encours": "On regarde…",
