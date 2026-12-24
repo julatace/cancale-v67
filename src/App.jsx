@@ -23676,7 +23676,13 @@ const eurEbay = (n) => (Math.round(n * 100) / 100).toFixed(2).replace('.', ',') 
 // Un appel à la route eBay, qui ne lève jamais : `{ code, j }` — `code` 0 =
 // réseau coupé (la requête a pu arriver), `j` null = réponse illisible (une
 // page d'erreur de Vercel n'est pas du JSON).
-async function appelEbay(corps) {
+// (24 déc., ebay-ecran) `{ methode: 'GET' }` : la sonde publique de la route (`ready`, `canConsent`), sans corps — le même
+// chemin, la même forme `{ code, j }`, pour que l'écran eBay n'ait plus aucun `fetch('/api/ebay')` à lui.
+async function appelEbay(corps, { methode = 'POST' } = {}) {
+  if (methode === 'GET') {
+    try { const r = await fetch('/api/ebay'); let j = null; try { j = await r.json(); } catch (_) {} return { code: r.status, j }; }
+    catch (_) { return { code: 0, j: null }; }
+  }
   try {
     // La version de numérotation qu'a lue CET écran (migration 013) : le serveur
     // refuse de publier ou programmer sous un numéro d'avant la remise à zéro.

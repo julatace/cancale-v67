@@ -1335,8 +1335,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     try {
       const body = { action: 'pubinfo', title: titre, ...corpsCompteEbay(comptePub) };
       if (categoryId) body.categoryId = categoryId;   // choisir une autre catégorie → ses caractéristiques
-      const r = await fetch('/api/ebay', { method: 'POST', headers: { 'content-type': 'application/json', ...enTeteSession() }, body: JSON.stringify(body) });
-      const j = await r.json();
+      const { j } = await appelEbay(body); if (!j) throw new Error('reseau');   // (24 déc.) le chemin commun : jamais levé, illisible ⇒ « réseau » comme avant
       let genre = ''; try { genre = await (genreRef.current || Promise.resolve('')); } catch (_) { genre = ''; }
       appliquerPubinfo(j, nomForce, !!categoryId, genre);
     } catch (_) { setRes({ err: 'Analyse impossible (réseau).' }); }
@@ -1395,8 +1394,8 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   // un champ qu'il a touché (`aides.toucher` dans chaque onChange), les feuilles « Plusieurs d'un coup » et « Mon modèle ».
   const lirePubinfo = async (categoryId, title) => {
     try {
-      const r = await fetch('/api/ebay', { method: 'POST', headers: { 'content-type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ action: 'pubinfo', title: title || titre || 'article', categoryId, ...corpsCompteEbay(comptePub) }) });
-      return await r.json();
+      const { j } = await appelEbay({ action: 'pubinfo', title: title || titre || 'article', categoryId, ...corpsCompteEbay(comptePub) });
+      return j;
     } catch (_) { return null; }
   };
   const enregistrerBrouillonObjet = async (b) => {
@@ -1507,8 +1506,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     const b = buildItem(); if (b.err) { setRes({ err: b.err }); setCheck(null); return; }
     setVerif(true); setRes(null); setCheck(null);
     try {
-      const r = await fetch('/api/ebay', { method: 'POST', headers: { 'content-type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ action: 'pubverify', item: b.item, ...corpsCompteEbay(comptePub) }) });
-      const j = await r.json();
+      const { j } = await appelEbay({ action: 'pubverify', item: b.item, ...corpsCompteEbay(comptePub) }); if (!j) throw new Error('reseau');
       // Les frais LUS PAR NOM (le total est `ListingFee`, jamais une somme).
       // (9 octobre) Les avertissements d'eBay se VOIENT (la route les rendait,
       // l'écran les jetait) — une catégorie qui n'accepte pas les offres le dit ici.
@@ -2289,11 +2287,10 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
     } catch (_) {}
   }, []);
   const lireStatut = React.useCallback(() => {
-    return fetch('/api/ebay', { method: 'POST', headers: { 'content-type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ action: 'status' }) })
-      .then(r => r.json()).then(j => {
+    return appelEbay({ action: 'status' }).then(({ j }) => {
         setConnected(j && j.ok ? !!j.connected : null);
         setComptesStatut(j && j.ok ? (Array.isArray(j.comptes) ? j.comptes : null) : null);
-      }).catch(() => { setConnected(null); setComptesStatut(null); });
+      });
   }, []);
   React.useEffect(() => {
     let stop = false;
@@ -2301,7 +2298,7 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
     // réponse illisible) n'est PAS « eBay pas configuré ». Avant, tout échec
     // affichait « Ajoute tes clés eBay dans Vercel » — le mauvais geste, sur un
     // simple hoquet. Seul un `ready` booléen rendu par la route décide.
-    fetch('/api/ebay').then(r => r.ok ? r.json() : null).then(j => { if (stop) return; setSt(j && typeof j.ready === 'boolean' ? { ready: j.ready, canConsent: !!j.canConsent } : { passu: true }); }).catch(() => { if (!stop) setSt({ passu: true }); });
+    appelEbay(null, { methode: 'GET' }).then(({ code, j: j0 }) => { const j = code >= 200 && code < 300 ? j0 : null; if (stop) return; setSt(j && typeof j.ready === 'boolean' ? { ready: j.ready, canConsent: !!j.canConsent } : { passu: true }); });
     lireStatut();
     return () => { stop = true; };
   }, [lireStatut]);
@@ -2310,8 +2307,7 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
   const connecter = async (ajout) => {
     setBusy(true);
     try {
-      const r = await fetch('/api/ebay', { method: 'POST', headers: { 'content-type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ action: 'authurl', state: 'vrm', ...(ajout === true ? { ajout: true } : {}) }) });
-      const j = await r.json();
+      const { j } = await appelEbay({ action: 'authurl', state: 'vrm', ...(ajout === true ? { ajout: true } : {}) });
       if (j && j.ok && j.url) { window.location.href = j.url; return; }
       // (10 déc. soir, connexion « parfaite ») Un refus de la route : la feuille de retour, son code traduit et son geste.
       if (j && j.error) { setBusy(false); setRetourCx({ statut: 'erreur', raison: String(j.error), compte: '', nouveau: ajout === true }); return; }
@@ -2367,8 +2363,8 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
     const liste = comptesVue.length ? comptesVue : [{ ref: 'principal', principal: true, pseudo: '' }];
     const out = await Promise.all(liste.map(async (c) => {
       try {
-        const r = await fetch('/api/ebay', { method: 'POST', headers: { 'content-type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ action: 'finances', ...corpsCompteEbay(c.ref) }) });
-        return { compte: c, solde: await r.json() };
+        const { j } = await appelEbay({ action: 'finances', ...corpsCompteEbay(c.ref) });
+        return { compte: c, solde: j };
       } catch (_) { return { compte: c, solde: null }; }
     }));
     setSoldes(out);
@@ -2389,8 +2385,8 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
     if(syncLock.current)return;
     syncLock.current=true;setSyncing(true);setCommandesSuite(prev=>({...prev,[ref]:{etat:'lecture'}}));
     try{
-      const r=await fetch('/api/ebay',{method:'POST',headers:{'content-type':'application/json',...enTeteSession()},body:JSON.stringify({action:'commandessuite',...corpsCompteEbay(ref)})});
-      const j=await r.json();if(!r.ok || !j.ok)throw new Error(j.error || 'La page suivante n’a pas pu être lue.');
+      const {code,j}=await appelEbay({action:'commandessuite',...corpsCompteEbay(ref)});
+      if(!(code>=200&&code<300) || !j || !j.ok)throw new Error((j && j.error) || 'La page suivante n’a pas pu être lue.');
       setCommandesSuite(prev=>({...prev,[ref]:{etat:'ok',lues:Number(j.lues)||0,total:j.total!=null?Number(j.total):null,complete:!!j.complete}}));
       signalerComptesEbay();await lireData();
     }catch(e){setCommandesSuite(prev=>({...prev,[ref]:{etat:'erreur'}}));}
@@ -2408,8 +2404,8 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
         const id=c.principal?'principal':c.cle;
         setSyncResult(prev=>({...prev,[id]:{etat:'lecture'}}));
         try{
-          const r=await fetch('/api/ebay',{method:'POST',headers:{'content-type':'application/json',...enTeteSession()},body:JSON.stringify({action:'sync',...(c.principal?{}:corpsCompteEbay(c.cle))})});
-          const j=await r.json();const ok=r.ok && j.ok===true;
+          const {code,j:j0}=await appelEbay({action:'sync',...(c.principal?{}:corpsCompteEbay(c.cle))});if(!j0)throw new Error('reseau');
+          const j=j0;const ok=code>=200&&code<300 && j.ok===true;
           const manque=ok?['annonces','commandes'].filter(k=>j.lu?.[k]!==true):[];
           const incompletes=ok?['annonces','commandes'].filter(k=>j.lu?.[k]===true && j.complet?.[k]!==true):[];
           if(!ok)erreurs++;else if(manque.length || incompletes.length)partielles++;
@@ -2850,8 +2846,8 @@ function EbayAnnonceCard({ v4 = false, it, first, onSaved, numero = '', surVinte
     if (!ok) return;
     setGeste('relier');
     try {
-      const r = await fetch('/api/ebay', { method: 'POST', headers: { 'content-type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ action: 'sku', itemId: it.itemId, numero: n, ...corpsCompteEbay(it._compte) }) });
-      const j = await r.json().catch(() => ({}));
+      const { code, j: j0 } = await appelEbay({ action: 'sku', itemId: it.itemId, numero: n, ...corpsCompteEbay(it._compte) }); if (code === 0) throw new Error('reseau');
+      const j = j0 || {};
       if (j && j.ok) { try { const fs = fichesPourEbay(); const ids = Object.keys(fs).filter((k) => fs[k] && cleNum(fs[k].numero) === cleNum(n)); if (ids.length === 1) noterLienEbay(it.itemId, ids[0], n, 'main'); } catch (_) {} dire(`✓ Reliée à l'article N°${n} (${j.sku}).`); setRelierOuvert(false); setNumSaisi(''); if (onSku) onSku(it.itemId, j.sku); }
       else dire(messageServeurEbay(j, { langue: langueCourante(), traduire: (k) => (aCleTr(k) ? tr(k) : null), repli: 'eBay a refusé la référence — rien n\'a changé.' }));
     } catch (_) { dire('Liaison impossible (réseau) — rien n\'a changé.'); }
@@ -2873,8 +2869,8 @@ function EbayAnnonceCard({ v4 = false, it, first, onSaved, numero = '', surVinte
       // (23 nov.) Le prix VU part avec l'offre : la route relit celui d'eBay et refuse s'il a changé (§2.8).
       const corps = { action: 'offre', listingId: String(it.itemId), remise: remiseN, confirme: true, prixVu: prixBase > 0 ? prixBase.toFixed(2) : '', ...corpsCompteEbay(it._compte) };
       if (mot.trim()) corps.message = mot.trim();
-      const r = await fetch('/api/ebay', { method: 'POST', headers: { 'content-type': 'application/json', ...enTeteSession() }, body: JSON.stringify(corps) });
-      const j = await r.json().catch(() => ({}));
+      const { code, j: j0 } = await appelEbay(corps); if (code === 0) throw new Error('reseau');
+      const j = j0 || {};
       if (j && j.ok) {
         const n = Number(j.envoyees) || 0;
         const aPrix = Number.isFinite(Number(j.prixOffre)) && Number(j.prixOffre) > 0 ? ` à ${eurE(Number(j.prixOffre))}` : '';
@@ -3101,8 +3097,8 @@ function EbayAnnonceCard({ v4 = false, it, first, onSaved, numero = '', surVinte
     if(!await askConfirm({title:'Modifier le texte de cette annonce eBay ?',desc:`${it.title || it.itemId}\n${'price' in changes?`Prix : ${it.price} → ${price} ${it.currency || ''}\n`:''}${'quantity' in changes?`Stock disponible : ${it.qty ?? '—'} → ${qty}\n`:''}${'title' in changes?`Titre : ${titreEdite}\n`:''}${'description' in changes?'La description sera remplacée par le texte saisi.':''}`,ok:'Modifier sur eBay',cancel:'Annuler'}))return;
     setSaving(true);setMsg('');
     try{
-      const r=await fetch('/api/ebay',{method:'POST',headers:{'content-type':'application/json',...enTeteSession()},body:JSON.stringify({action:'modifierannonce',itemId:it.itemId,...corpsCompteEbay(it._compte),...changes,expectedPrice:it.price,expectedQuantity:it.qty,expectedTitle:it.title,confirme:true})});
-      const j=await r.json();if(r.ok && j?.ok){setMsg('Modifications acceptées par eBay.');setEdit(false);if(onSaved)onSaved();}else setMsg(messageServeurEbay(j, { langue: langueCourante(), traduire: (k) => (aCleTr(k) ? tr(k) : null), repli: 'eBay a refusé la modification.' }));
+      const {code,j}=await appelEbay({action:'modifierannonce',itemId:it.itemId,...corpsCompteEbay(it._compte),...changes,expectedPrice:it.price,expectedQuantity:it.qty,expectedTitle:it.title,confirme:true});if(!j)throw new Error('incertain');
+      if(code>=200&&code<300 && j?.ok){setMsg('Modifications acceptées par eBay.');setEdit(false);if(onSaved)onSaved();}else setMsg(messageServeurEbay(j, { langue: langueCourante(), traduire: (k) => (aCleTr(k) ? tr(k) : null), repli: 'eBay a refusé la modification.' }));
     }catch(_){setMsg('État incertain : actualise l’annonce avant de recommencer.');}
     finally{setSaving(false);}
   };
@@ -3130,7 +3126,7 @@ function EbayAnnonceCard({ v4 = false, it, first, onSaved, numero = '', surVinte
   };
   const terminer=async()=>{
     if(!await askConfirm({title:'Supprimer cette annonce d’eBay ?',desc:`${it.title || it.itemId}${nomCompteConfirm?` · ${nomCompteConfirm}`:''}\nElle est terminée tout de suite sur eBay et n’est plus proposée à la vente. C’est sans retour côté eBay : il faudrait la republier.`,ok:'Oui, supprimer d’eBay',cancel:'Annuler',danger:true,irreversible:true}))return;
-    setSaving(true);setMsg('');try{const r=await fetch('/api/ebay',{method:'POST',headers:{'content-type':'application/json',...enTeteSession()},body:JSON.stringify({action:'terminerannonce',itemId:it.itemId,...corpsCompteEbay(it._compte),confirme:true})});const j=await r.json();if(r.ok && j?.ok){noterAnnonceEbayRetiree(it.itemId);setMsg('');setSupprimee(true);setEdit(false);setPhotosOuvert(false);setVideoOuvert(false);setOffreOuverte(false);setRegleOuverte(false);if(onSaved)onSaved();}else setMsg(j?.error || 'eBay a refusé cette action.');}catch(_){setMsg('État incertain : actualise l’annonce avant de recommencer.');}finally{setSaving(false);}
+    setSaving(true);setMsg('');try{const {code,j}=await appelEbay({action:'terminerannonce',itemId:it.itemId,...corpsCompteEbay(it._compte),confirme:true});if(!j)throw new Error('incertain');if(code>=200&&code<300 && j?.ok){noterAnnonceEbayRetiree(it.itemId);setMsg('');setSupprimee(true);setEdit(false);setPhotosOuvert(false);setVideoOuvert(false);setOffreOuverte(false);setRegleOuverte(false);if(onSaved)onSaved();}else setMsg(j?.error || 'eBay a refusé cette action.');}catch(_){setMsg('État incertain : actualise l’annonce avant de recommencer.');}finally{setSaving(false);}
   };
   const inpE = { width: 92, boxSizing: 'border-box', border: `1px solid ${E.border}`, background: E.bg || E.card, color: E.text, borderRadius: 12, padding: '9px 10px', fontSize: 17, fontFamily: 'inherit' };
   const euro=p=>{if(p==null || String(p).trim()==='')return '—';const n=Number(p),c=it.currency || it.detail?.currency;return Number.isFinite(n)?prixEbayTexte(n,c):'';};
@@ -5000,13 +4996,12 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
   // relié — on l'affiche alors seulement quand c'est le cas, sinon on renvoie
   // vers l'onglet « Compte eBay » (jamais un formulaire mort).
   React.useEffect(() => { let stop = false;
-    fetch('/api/ebay', { method: 'POST', headers: { 'content-type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ action: 'status' }) })
-      .then(r => r.json()).then(j => {
+    appelEbay({ action: 'status' }).then(({ j }) => {
         if (stop) return;
         setConnected(j && j.ok ? !!j.connected : null);
         // Une route d'avant (sans `comptes`) : le principal seul, relié si `connected`.
         setComptesStatut(j && j.ok ? (Array.isArray(j.comptes) ? j.comptes : [{ cle: '', pseudo: '', principal: true, relie: !!j.connected }]) : null);
-      }).catch(() => { if (!stop) { setConnected(null); setComptesStatut(null); } });
+      });
     return () => { stop = true; }; }, [comptesEbay]);
   // Quelles annonces eBay accepte-t-il d'offrir aux observateurs ? Compte par
   // compte relié (un identifiant d'annonce est unique chez eBay). Trois états :
@@ -5016,8 +5011,8 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
     const liste = comptesRelies.length ? comptesRelies : [{ ref: 'principal' }];
     const reps = await Promise.all(liste.map(async (c) => {
       try {
-        const r = await fetch('/api/ebay', { method: 'POST', headers: { 'content-type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ action: 'offreinfo', ...corpsCompteEbay(c.ref) }) });
-        return await r.json().catch(() => null);
+        const { j } = await appelEbay({ action: 'offreinfo', ...corpsCompteEbay(c.ref) });
+        return j;
       } catch (_) { return null; }
     }));
     const lus = reps.filter((j) => j && j.ok && Array.isArray(j.eligibles));
@@ -5087,7 +5082,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
   // celui qu'on vient de toucher (`ref`).
   const resync=React.useCallback(async(ref)=>{
    const liste=typeof ref==='string' && ref?[{ref}]:(comptesRelies.length?comptesRelies:[{ref:'principal'}]);let ok=true;
-   for(const c of liste){try{const r=await fetch('/api/ebay',{method:'POST',headers:{'content-type':'application/json',...enTeteSession()},body:JSON.stringify({action:'sync',...corpsCompteEbay(c.ref)})});const j=await r.json();if(!r.ok || !j.ok || (j.lu && (!j.lu.commandes || !j.lu.annonces)))ok=false;}catch(_){ok=false;}}
+   for(const c of liste){try{const {code,j}=await appelEbay({action:'sync',...corpsCompteEbay(c.ref)});if(!(code>=200&&code<300) || !j || !j.ok || (j.lu && (!j.lu.commandes || !j.lu.annonces)))ok=false;}catch(_){ok=false;}}
    await charger();return {ok};
   },[charger,comptesRelies]);
   // ── (9 octobre) eBAY VEND SANS ATTENDRE VRM ──────────────────────────────
