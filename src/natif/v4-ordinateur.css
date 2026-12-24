@@ -26,7 +26,7 @@
     --n-gris-fond: #202024; --n-gris-bord: #26262B; --n-ic-tuile: #202024; --n-heros: #17171A; --n-heros-2: #17171A; --n-graphe-barre: #2A2A30;
     --n-encre: #F1F4F2; --n-texte: #E9EDEA; --n-encre-2: #8E8E95; --n-encre-3: #8E8E95; --n-ic-encre: #F1F4F2; --n-sur-heros: #F5F5F7;   /* (14 déc., ordi-sobre) encre, texte, icône = les valeurs du téléphone (jetons.css) */
     --n-accent: #F5F5F7; --n-plein: #F5F5F7; --n-sur-plein: #0B0B0D; --n-pilule-actif: #F5F5F7; --n-sur-pilule-actif: #0B0B0D;
-    --n-teinte: rgb(245 245 247 / .10); --n-inverse: #F5F5F7; --n-sur-inverse: #0B0B0D; --n-bord-controle: #5C5C63; --n-bord-choix: #5C5C63;
+    --n-teinte: rgb(245 245 247 / .10); --n-inverse: #F5F5F7; --n-sur-inverse: #0B0B0D; --n-bord-controle: #6E6E76; --n-bord-choix: #6E6E76;   /* (17 déc., A-1/A-4) limite d’un contrôle ≥ 3:1 sur #17171A (3,54:1 ; #5C5C63 = 2,7:1) */
     --n-ombre-carte: none;
     --ap-fond: #0B0B0D; --ap-carte: #17171A; --ap-carte-2: #202024; --ap-sur-plein: #0B0B0D; --d-fond: #0B0B0D; --d-fond-atelier: #0B0B0D; --vrm-bg: #0B0B0D;
     --fu-fond: #0B0B0D; --w-fond: #0B0B0D; --bx-sol: #0B0B0D; --sb-haut: #0B0B0D; --d-carte: #17171A; --fu-carte: #17171A; --fu-case: #202024; --w-carte: #17171A;

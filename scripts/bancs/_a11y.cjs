@@ -70,6 +70,9 @@ const ECRANS = [
   // (lot 2) les écrans qui n'étaient pas couverts
   ['dashboard', 'Statistiques'], ['communaute', 'Communauté'], ['leboncoin', 'Leboncoin'], ['ebay_annonces', 'eBay'],
   ['vestiaire', 'Vestiaire', '?tab=annonces&site=vestiaire'], ['organisation', 'Organisation'],
+  // (17 déc., accessibilite-17dec A-6) la page Extension (« Brancher ») : aucun banc ne l'ouvrait — l'état « Branché » d'un compte
+  // (aria-label sur un <span> sans rôle) et le nom des étapes (≠ texte affiché, WCAG 2.5.3) n'étaient pas mesurés.
+  ['extension', 'Extension'],
 ];
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/json', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
 let ko = 0, ok = 0;

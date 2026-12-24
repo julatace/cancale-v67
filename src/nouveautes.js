@@ -543,6 +543,8 @@ export const NOUVEAUTES = Object.freeze([
   // (18 déc., identite-sites) src/ecrans/IdentiteSite.jsx : chaque espace de site a son bloc d'identité (proposition, Julien choisit).
   // (18 déc. soir) « cases-photos » retirée le 19 déc. : l'onglet d'un site refait n'a plus de cases à photos (onglets-sites).
   { id: 'identite-sites', date: '2026-12-18', titre: 'Chaque site a son visage', phrase: 'Vinted, Leboncoin, eBay, Vestiaire : on sait où on est.', tab: 'espace_vinted', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'ebay', 'vestiaire'], cible: '[data-identite]' },
+  // (17 déc., accessibilite-17dec) docs/passation/2026-12-17-accessibilite.md : champs visibles en sombre, annonces au clavier, gris lisibles.
+  { id: 'accessibilite-17dec', date: '2026-12-17', titre: 'Plus lisible en sombre, tout au clavier', phrase: 'Champs bien délimités, textes gris lisibles, annonces ouvertes au clavier.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., etats-erreur) docs/audits/2026-12-17-erreurs.md : une panne dite une fois, avec la bonne cause et l'heure de reprise.
   { id: 'etats-erreur', date: '2026-12-17', titre: 'Une panne dite une fois, avec sa cause', phrase: 'Trop de demandes : l’heure où ça reprend. Sinon, « — ».', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., favoris-marchent, ext. 5.690) Vestiaire : la conversation s'ouvre comme la page l'ouvre ; Vinted reprend seul après une attente.

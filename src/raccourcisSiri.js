@@ -61,6 +61,8 @@ export const poserDemandeAchat = (b) => {
   DEMANDE.brouillon = b || null; DEMANDE.at = Date.now();
   try { window.dispatchEvent(new Event(EVT_ACHAT_LIEN)); } catch (_) {}
 };
+// (17 déc.) Une demande attend-elle (sans la consommer) ? Au téléphone, le formulaire vit dans une feuille fermée : l'écran l'ouvre.
+export const demandeAchatEnAttente = () => !!DEMANDE.brouillon && Date.now() - DEMANDE.at < 120000;
 export const prendreDemandeAchat = () => {
   const b = DEMANDE.brouillon; DEMANDE.brouillon = null;
   return b && Date.now() - DEMANDE.at < 120000 ? b : null;
