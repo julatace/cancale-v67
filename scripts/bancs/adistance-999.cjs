@@ -41,8 +41,21 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
   // Un ordinateur allumé, inventé : l'extension à jour, le 1er compte Vinted de la base dans son onglet.
   const avecOrdinateur = (b) => {
     const a = b.accounts[0];
-    b.rows.push({ id: 'presence_banc0adist01', data: { atMs: Date.now() - 15000, ver: '5.799.0', appareil: { nav: 'chrome', systeme: 'mac', paquet: 'chromium' }, comptes: [{ site: 'vinted', id: String(a.vinted_user_id), nom: String(a.login || '') }], pt: { on: false } } });
-    return String(a.vinted_user_id);
+    b.rows.push({ id: 'presence_0a1b2c3d4e5f6a7b', data: { atMs: Date.now() - 15000, ver: '5.799.0', appareil: { nav: 'chrome', systeme: 'mac', paquet: 'chromium' }, comptes: [{ site: 'vinted', id: String(a.vinted_user_id), nom: String(a.login || '') }], pt: { on: false } } });
+    // Le fil de la 1re conversation de sa boîte, inventé, à la forme réelle (messages, offre en attente), s'il manque.
+    const u = String(a.vinted_user_id);
+    const boite = b.rows.find((r) => r.id === `harvest_${u}_inbox`);
+    const cv = boite && boite.data && boite.data.payload && Array.isArray(boite.data.payload.conversations) ? boite.data.payload.conversations[0] : null;
+    if (cv && !b.rows.some((r) => r.id === `harvest_${u}_conv_${cv.id}`)) {
+      const t = Math.floor(Date.now() / 1000) - 600;
+      b.rows.push({ id: `harvest_${u}_conv_${cv.id}`, data: { capturedAt: new Date(Date.now() - 60000).toISOString(), payload: { conversation: { id: cv.id, allow_reply: true,
+        opposite_user: { id: 900001, login: (cv.opposite_user && cv.opposite_user.login) || 'acheteur_exemple' }, transaction: { id: 4400001, item_id: 7700001 },
+        messages: [
+          { entity_type: 'message', created_at_ts: t, entity: { id: 1, body: 'Bonjour, elle est toujours disponible ?', user_id: 900001 } },
+          { entity_type: 'offer_request_message', created_at_ts: t + 60, entity: { offer_request_id: 3300001, transaction_id: 4400001, price: { amount: '40.0', currency_code: 'EUR' }, status: 10, current: true, user_id: 900001 } },
+        ] } } } });
+    }
+    return u;
   };
   try {
     for (const W of LARGEURS) for (const theme of THEMES) {
@@ -103,8 +116,11 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
         dit(saisie && directes.length >= 1 && !!cmd && cmd.data && cmd.data.geste === 'repondre' && cmd.data.site === 'vinted' && String(cmd.data.compte) === uid && cmd.data.etat === 'attente',
           `A4 ${suf} répondre, UN toucher : la base refuse l'écriture directe (403), la commande « repondre » part par la route des lignes de geste`, JSON.stringify({ saisie, directes: directes.length, cmd: cmd ? { id: cmd.id, geste: cmd.data && cmd.data.geste, compte: cmd.data && cmd.data.compte } : null }));
         if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `fil-envoye-${suf}.png`) });
+        // L'île « Envoyé à ton ordinateur · Annuler » (6 s) passe d'abord : la file des îles est unique (src/natif/ile.js).
+        await pg.waitForFunction(() => ![...document.querySelectorAll('.n-ile')].some((x) => /ordinateur/i.test(x.innerText || '')), null, { timeout: 12000 }).catch(() => {});
+        await attendre(800);
         for (const t of ['ventes', 'vintedaccounts']) await aller(pg, `?tab=${t}`);
-        const ile = await pg.waitForSelector('[data-ile-offre-app]', { timeout: 8000 }).then(() => true).catch(() => false);
+        const ile = await pg.waitForSelector('[data-ile-offre-app]', { timeout: 12000 }).then(() => true).catch(() => false);
         await attendre(700);
         const a5 = await pg.evaluate(() => ({ iles: document.querySelectorAll('[data-ile-offre-app]').length, texte: (document.querySelector('[data-ile-offre-app]') || {}).innerText || '', distance: !!document.querySelector('[data-ecran-adistance][data-ecran-comptes="distance"]'), liste: !!document.querySelector('[data-ecran-comptes="liste"]') }));
         dit(ile && a5.iles === 1 && /19,99/.test(a5.texte) && a5.distance && !a5.liste, `A5 ${suf} Ventes puis « Mes comptes » demandés : aucun ne s'ouvre, UNE île « Passer à 19,99 € »`, JSON.stringify(a5));
