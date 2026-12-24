@@ -16,7 +16,9 @@ export function prefixesComptes(comptes, archive = 'B') {
   return out;
 }
 
-export default function ChoixModele({ valeur, onChange, archive = 'B', comptes = [], compact = false }) {
+export default function ChoixModele({ valeur, onChange, archive = 'B', comptes: comptesDonnes = [], compact = false }) {
+  // Sans comptes donnés (Paramètres) : ceux rangés sur l'appareil (`vinted_accounts`) — un compte inconnu garde les chiffres.
+  const comptes = Array.isArray(comptesDonnes) && comptesDonnes.length ? comptesDonnes : (() => { try { const l = JSON.parse(localStorage.getItem('vinted_accounts') || '[]'); return Array.isArray(l) ? l.map((c) => ({ uid: String((c && c.vinted_user_id) || ''), nom: (c && c.login) || '' })) : []; } catch (_) { return []; } })();
   const m = valeur && valeur.id ? valeur : lireModele(null);
   const [lettre, setLettre] = React.useState(m.lettre && m.id !== 'annee' ? m.lettre : 'A');
   const [mot, setMot] = React.useState(m.mot || 'BAC');
