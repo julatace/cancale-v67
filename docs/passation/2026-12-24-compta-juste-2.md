@@ -1,7 +1,7 @@
 # 24 déc. 2026 · Compta juste (2) — propositions 151, 154, 157, 160, 162, 163, 164, 165 (166 préparé)
 
 Branche `claude/compta-juste-2-24dec` (depuis `claude/compta-juste-24dec`, tête bcbc9d454). Audit :
-`node scripts/audit-compta-juste-2.cjs --prouve` — 94 contrôles EXÉCUTÉS, 18 mutations rouges (chacune pour la bonne raison,
+`node scripts/audit-compta-juste-2.cjs --prouve` — 95 contrôles EXÉCUTÉS, 18 mutations rouges (chacune pour la bonne raison,
 le premier ❌ est imprimé), 35 rouges sur l'arbre d'avant (bcbc9d454).
 
 ## Fait
@@ -64,7 +64,7 @@ le premier ❌ est imprimé), 35 rouges sur l'arbre d'avant (bcbc9d454).
 - Monter la version de l'extension, zip un seul dossier, audits `audit-extension-zip`, `audit-coherence`.
 
 ## Vérifications
-- Lancés (un à la fois), tous verts : `audit-compta-juste-2 --prouve` (94 ✓, 18/18 mutations), `audit-bilan-semaine` (62 ✓,
+- Lancés (un à la fois), tous verts : `audit-compta-juste-2 --prouve` (95 ✓, 18/18 mutations), `audit-bilan-semaine` (62 ✓,
   après `--recopie`), `audit-compta-juste` (68 ✓), `audit-quoi-de-neuf`, `audit-registres` (64), `audit-achats-export` (58),
   `audit-dac7-comptes` (43), `audit-livre-police`, `audit-livre-registre`, `audit-inventaire-annuel`, `audit-banque`,
   `audit-urssaf`, `audit-urssaf-precompte`, `audit-compta-donnees`, `audit-compta-estimation`, `audit-vrai-benefice`,
