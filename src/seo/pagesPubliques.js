@@ -25,6 +25,7 @@ import frTarifs from '../i18n/langues/fr/tarifs.js';
 import frDeclare from '../i18n/langues/fr/declare.js';
 import {
   PRIX_EXTENSION_MOIS, PRIX_PRO_MOIS, PRIX_EXTENSION_AN, PRIX_PRO_AN, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES,
+  PRIX_ILLIMITE_MOIS, PRIX_ILLIMITE_AN,
   MOIS_PAYES_ANNUEL, ESSAI_JOURS, ACCUEIL_MIS_A_JOUR, montantCourt,
 } from '../accueil-reglages.js';
 import { FAQ_IDS, reponsesFaq } from '../accueil/faq.js';
@@ -72,8 +73,9 @@ export function tetes() {
 export function donneesStructurees() {
   const t0 = tetes()['/'];
   const offre = (cle) => {
-    const mois = cle === 'pro' ? PRIX_PRO_MOIS : cle === 'extension' ? PRIX_EXTENSION_MOIS : '0,00';
-    const an = cle === 'pro' ? PRIX_PRO_AN : cle === 'extension' ? PRIX_EXTENSION_AN : null;
+    // (24 déc.) L'offre à 24,99 € à SON prix (avant : « 0,00 », faux) ; l'année écrite de la source.
+    const mois = cle === 'pro' ? PRIX_PRO_MOIS : cle === 'extension' ? PRIX_EXTENSION_MOIS : cle === 'illimite' ? PRIX_ILLIMITE_MOIS : '0,00';
+    const an = cle === 'pro' ? PRIX_PRO_AN : cle === 'extension' ? PRIX_EXTENSION_AN : cle === 'illimite' ? PRIX_ILLIMITE_AN : null;
     const o = {
       '@type': 'Offer',
       name: t('offres.nom.' + cle),
@@ -198,8 +200,8 @@ export function dateVisible(html) {
 export function llmsTxt() {
   const T = tetes();
   const ligneOffre = (cle) => {
-    const mois = cle === 'pro' ? PRIX_PRO_MOIS : cle === 'extension' ? PRIX_EXTENSION_MOIS : null;
-    const an = cle === 'pro' ? PRIX_PRO_AN : cle === 'extension' ? PRIX_EXTENSION_AN : null;
+    const mois = cle === 'pro' ? PRIX_PRO_MOIS : cle === 'extension' ? PRIX_EXTENSION_MOIS : cle === 'illimite' ? PRIX_ILLIMITE_MOIS : null;
+    const an = cle === 'pro' ? PRIX_PRO_AN : cle === 'extension' ? PRIX_EXTENSION_AN : cle === 'illimite' ? PRIX_ILLIMITE_AN : null;
     const montant = mois ? `${prix(mois)} par mois ou ${prix(an)} par an` : '0 €';
     return `- **${t('offres.nom.' + cle)}** (${montant}) : ${inclusDe(cle).map(([k, p]) => t(k, p)).join(' ; ')}.`;
   };
@@ -214,7 +216,7 @@ export function llmsTxt() {
     '',
     ...OFFRES_VENDUES.map(ligneOffre),
     '',
-    `L'année = ${MOIS_PAYES_ANNUEL} mois payés. ${reponsesFaq('prix', t, prix)[1]}`,
+    `L'année : environ ${12 - MOIS_PAYES_ANNUEL} mois offerts, aux montants écrits ci-dessus. ${reponsesFaq('prix', t, prix)[1]}`,
     '',
     '## Questions fréquentes',
     '',

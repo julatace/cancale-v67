@@ -33,7 +33,7 @@ export const VESTIAIRE_BRANCHE = true;
 // (api/_lib/plan-offres.js `PRIX_*_CENTIMES`), mis en forme « 10,00 » (CGV, serveur, page d'accueil — audit-offres-finales).
 // `PRIX_MOIS` = le prix de RÉFÉRENCE (celui que suit l'essai de 3 jours) = Tout VRM. (Avant : 10/15/20 le 20 déc., 20 € /
 // 25 € le 19 déc., 16,99 € / 19,99 € le 10 nov.)
-import { PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, PRIX_ILLIMITE_CENTIMES } from '../api/_lib/plan-offres.js';
+import { PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, PRIX_ILLIMITE_CENTIMES, PRIX_ANNUEL_CENTIMES } from '../api/_lib/plan-offres.js';
 const enVirgule = (c) => `${Math.floor(c / 100)},${String(c % 100).padStart(2, '0')}`;
 export const PRIX_EXTENSION_MOIS = enVirgule(PRIX_EXTENSION_CENTIMES);
 export const PRIX_PRO_MOIS = enVirgule(PRIX_PRO_CENTIMES);
@@ -44,8 +44,11 @@ export const PRIX_MOIS = PRIX_PRO_MOIS;
 //     la page ne dit jamais un prix par jour plus bas que le vrai (20,00 € ⇒ 0,66 €, car 0,6575 → 0,66).
 import { MOIS_PAYES_ANNUEL } from '../api/_lib/plan-regle.js';
 export { MOIS_PAYES_ANNUEL };
-export const PRIX_EXTENSION_AN = enVirgule(PRIX_EXTENSION_CENTIMES * MOIS_PAYES_ANNUEL);
-export const PRIX_PRO_AN = enVirgule(PRIX_PRO_CENTIMES * MOIS_PAYES_ANNUEL);
+// ⚠️ (24 déc., ebay-ouvert) L'ANNÉE est le montant ÉCRIT de la source (PRIX_ANNUEL_CENTIMES : 99,99 / 199,99 / 249,99 €,
+// celui de Stripe et des CGV) — plus « 10 × le mois » (99,90 / 199,90 €, faux depuis le 22 déc., 19 h 45).
+export const PRIX_EXTENSION_AN = enVirgule(PRIX_ANNUEL_CENTIMES.extension);
+export const PRIX_PRO_AN = enVirgule(PRIX_ANNUEL_CENTIMES.pro);
+export const PRIX_ILLIMITE_AN = enVirgule(PRIX_ANNUEL_CENTIMES.illimite);
 export const MOIS_OFFERTS_AN = 12 - MOIS_PAYES_ANNUEL;
 export const PRIX_PRO_JOUR = enVirgule(Math.ceil((PRIX_PRO_CENTIMES * 12) / 365));
 export { PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES };
