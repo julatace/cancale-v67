@@ -739,4 +739,11 @@ export default {
   "compta.r.chargesVide": "Cartons, abonnements, frais : rien de noté",
   "compta.r.packs": "Facultatif : ce que tu paies aux plateformes",
   "compta.r.bilan": "Vendu, reçu, dépensé, bénéfice, meilleur compte — en PDF",
+  // ── (24 déc., revue-design-2) pluriels { one, other } et textes du Stock passés par tr()
+  "compta.factureN": { one: "facture", other: "factures" },
+  "compta.venteN": { one: "vente", other: "ventes" },
+  "compta.vendueN": { one: "vendue", other: "vendues" },
+  "compta.encoreDateeN": { one: "pas encore datée", other: "pas encore datées" },
+  "compta.noteeN": { one: "pas notée", other: "pas notées" },
+  "compta.dejaNoteN": { one: "déjà noté", other: "déjà notés" },
 };

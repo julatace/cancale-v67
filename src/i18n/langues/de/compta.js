@@ -739,4 +739,11 @@ export default {
   "compta.r.chargesVide": "Kartons, Abos, Kosten: nichts notiert",
   "compta.r.packs": "Optional: was du den Plattformen zahlst",
   "compta.r.bilan": "Verkauft, erhalten, ausgegeben, Gewinn, bestes Konto — als PDF",
+  // ── (24 déc., revue-design-2) pluriels { one, other } et textes du Stock passés par tr()
+  "compta.factureN": { one: "Rechnung", other: "Rechnungen" },
+  "compta.venteN": { one: "Verkauf", other: "Verkäufe" },
+  "compta.vendueN": { one: "verkauft", other: "verkauft" },
+  "compta.encoreDateeN": { one: "noch nicht datiert", other: "noch nicht datiert" },
+  "compta.noteeN": { one: "notiert", other: "notiert" },
+  "compta.dejaNoteN": { one: "schon notiert", other: "schon notiert" },
 };
