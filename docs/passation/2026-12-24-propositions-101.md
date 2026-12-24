@@ -6,6 +6,10 @@ qu'on lui a confiées, les autres attendent son choix. Aucune écriture en base,
 
 Audit : `node scripts/audit-propositions-101.cjs` (les règles EXÉCUTÉES), `--prouve` (19 mutations, toutes rouges),
 `RACINE_AUDIT=<arbre d'avant>` (18 rouges sur `d4755cac0` : rien n'existait).
+Banc : `node scripts/bancs/propositions-101.cjs` (base inventée de la vraie forme, 390 tactile et 1512, sombre) — 30 contrôles
+verts : jumelle et même acheteur sur la ligne d'envoi, N° inchangé, scanner OUI puis STOP, « Prix à vérifier » et « C'est
+voulu ». Captures regardées. Pas au banc (audit seulement) : 104 (le chemin d'impression), 108 et 109 (il faudrait des fils
+d'offres Vinted / Vestiaire et une enchère eBay servis). Le banc n'a pas été rejoué sur un build d'avant (file de builds).
 
 ## 101 — Le bon colis en deux scans
 - Règle : `src/bonColis.js` (`roleScan`, `verdictBonColis`). Deux lectures du scanner universel : un CARTON (un N° :
