@@ -134,7 +134,8 @@ const lireNpt = (pg) => pg.evaluate(() => {
         for (let i = 0; i < 20; i++) { await pg.waitForTimeout(250); g2 = await lireNpt(pg); if (g2 && g2.etat === 'on') break; }
         const conf0 = await pg.$('[data-confirmation]');
         // L'écriture : la valeur rangée sur l'appareil (la synchronisation vers la base part ensuite, regroupée).
-        const ec = (await pg.evaluate(() => localStorage.getItem('vrm_ne_pas_toucher') || '')) + ' ' + ecrits.slice(n0).join(' ');
+        let ec = '';
+        for (let i = 0; i < 40; i++) { ec = (await pg.evaluate(() => localStorage.getItem('vrm_ne_pas_toucher') || '')) + ' ' + ecrits.slice(n0).join(' '); if (/vinted:6118/.test(ec)) break; await pg.waitForTimeout(250); }
         dit(!conf0 && !!g2 && g2.etat === 'on', `B ${T} protéger ne demande rien : allumé`, g2 && g2.etat);
         dit(/"118"\s*:/.test(ec) && /vinted:6118/.test(ec), `B ${T} écrit le N° 118 et l'annonce vinted:6118 (identités, jamais le titre)`, ec.slice(0, 200));
         await pg.screenshot({ path: path.join(SHOTS, `ne-pas-toucher-${vp.width}-on.png`) });
