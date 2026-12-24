@@ -194,6 +194,9 @@ export default {
   "tec.f.raisons": "Por qué no es fiable",
   "tec.f.tendance": "Cifras fiables por día",
   "tec.f.faibles": "Las cuentas menos fiables",
+  "tec.f.pannes": "Fallos por corregir (el vendedor no recibe aviso)",
+  "tec.f.pannes.ligne": "{n} vendedores · desde el {jour}",
+  "tec.f.pannes.vide": "Ningún fallo en curso.",
   "tec.c.t.fiabilite": "Fiabilidad",
   "tec.raison.fiabilite-absente": "Aún no medida"
 };

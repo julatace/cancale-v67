@@ -9,21 +9,29 @@
 //     une fausse base PostgREST qui sert les VRAIES formes de lignes (owner/id/data/
 //     meta/updated_at, projections `x:data->>y` / `meta->>`, filtres like/in/gte/is.null,
 //     pagination `Range`), téléphones interceptés (web-push) :
-//       S1 frères frais, ventes et achats arrêtés le 23 nov. ⇒ UNE notification
-//          « Ventes et Achats en retard » / « Vinted a changé … depuis le 23 nov. » ;
+//       S1 frères frais, ventes et achats arrêtés le 23 nov. ⇒ les incidents écrits
+//          (cause « site », `geste:false`) et montés à l'Administration, AUCUNE notification
+//          (24 déc., §2.7 : « On corrige » n'est pas un geste pour le vendeur) ;
 //       S2 rejoué ⇒ rien (une fois par incident) ;
 //       S3 les ventes et achats relus ⇒ l'incident s'efface, rien envoyé ;
-//       S4 revenu plus tard ⇒ un NOUVEL incident, une notification ;
+//       S4 revenu plus tard ⇒ un NOUVEL incident (toujours rien poussé) ;
 //       S5 tout s'arrête parce que l'extension est fermée ⇒ « Extension VRM pas
 //          ouverte depuis 4 jours », jamais « Vinted a changé » ;
 //       S6 un seul compte ⇒ « Ventes de … en retard » (pas « Vinted a changé ») ;
-//          avec des 404 comptés par l'extension ⇒ « Vinted a changé » ;
+//          avec des 404 comptés par un navigateur qui a VU ce compte ⇒ « site », rien poussé ;
+//          les 404 d'un navigateur ouvert sur un AUTRE compte, ou la route morte quand la
+//          nouvelle liste a lu ⇒ pas un indice (« Ventes de … en retard ») ;
 //       S7 un compte pas visité (tout vieux) pendant qu'un autre est frais ⇒ rien ;
 //          compte masqué ⇒ rien ; flux jamais lu ⇒ rien ;
 //       S8 lecture ratée ⇒ rien écrit ni envoyé ; ligne pas écrite ⇒ rien envoyé ;
 //          famille coupée ⇒ ligne écrite, rien envoyé ;
 //       S9 eBay, e-mails reçus, suivi transporteur, Vestiaire ;
 //       S10 jamais `select=data` sur une moisson ;
+//       S12 LE 24 DÉC. (la vraie forme mesurée, comptes inventés) : un compte que Vinted
+//          freine (403, prudence, pause) ⇒ rien ; ses ventes lues par le DÉTAIL des
+//          transactions ⇒ rien ; une VRAIE cassure (404 de la route actuelle sur tous les
+//          comptes, rien rangé) ⇒ incident « site » + Administration, rien poussé ; les avis
+//          jamais poussés ;
 //  W  le câblage : matin ET soir, la ligne avant l'envoi, catégorie « capture » ;
 //  A  l'app : la ligne de « Tout va bien ? » et « données du … » (src/fraicheurIncidents.js) ;
 //  M  `--prouve` : chaque règle réaffaiblie ⇒ ROUGE.
@@ -62,6 +70,18 @@ if (process.argv.includes('--prouve')) {
     ['en ligne figé jamais dit', LIB, 'if (Number.isFinite(t) && maintenant - t > ENLIGNE_INCIDENT_MS) out.push(', 'if (false) out.push('],
     ['app : incident sans clé montré', APP, "if (!inc || typeof inc !== 'object' || !inc.cle) continue;", "if (!inc || typeof inc !== 'object') continue;"],
     ['app : date « données du » sur le mauvais écran', APP, 'if (!fluxDe(i).some((f) => voulus.has(f))) continue;', ''],
+    // (24 déc.) Le compte freiné, la route morte, les navigateurs d'un autre compte, le détail des transactions, le push sans geste.
+    ['compte freiné jugé', LIB, '      if (freines[c.id]) continue;', ''],
+    ['route morte comptée', LIB, "if (morte && Number(N[`lecture_commandes_nouvelle_lue_${morte[1]}`]) > 0) continue;", ''],
+    ['404 d’un autre compte attribué', LIB, 'if (uid != null && !(a.vus && a.vus[uid])) continue;', ''],
+    ['route actuelle des commandes ignorée', LIB, "['nouvelle_ratee_sold', 'ventes'], ", ''],
+    ['détail des transactions ignoré', LIB, 'const t = Math.max(l[F.fam], preuves[F.flux] || 0);', 'const t = l[F.fam];'],
+    ['achat pris pour une vente', LIB, "r.cote === 'seller' ? 'ventes'", "r.cote ? 'ventes'"],
+    ['navigateur à plusieurs comptes attribué', LIB, 'if (ids.length === 1 && a.refus > 0) out[ids[0]] = true;', 'if (a.refus > 0) for (const x of ids) out[x] = true;'],
+    ['prudence ancienne comptée', LIB, 'if (fin && fin > maintenant - REFUS_RECENT_MS && ', 'if (fin && '],
+    ['cassure sans geste poussée', LIB, "export const avecGeste = (i) => !!i && !(", 'export const avecGeste = (i) => !!i || !('],
+    ['freins illisibles pris pour aucun', LIB, "\n    || !Array.isArray(actions) || !Array.isArray(txn)) {", ') {'],
+    ['admin : cassures sans geste oubliées', path.join(R, 'api', '_lib', 'admin-technique.js'), "if (!(i.cause === 'site' || i.site === 'suivi')) continue;", 'continue;'],
   ];
   const origines = new Map();
   const remettre = () => { for (const [f, t] of origines) fs.writeFileSync(f, t); };
@@ -238,15 +258,21 @@ function scene23nov() {
     const r = await lancer();
     const p = pushes[0] || {};
     console.log(`     téléphone : « ${p.title} » / « ${p.body} »`);
-    dit(pushes.length === 1, 'S1 frères frais, ventes et achats arrêtés le 23 nov. ⇒ UNE notification', JSON.stringify({ n: pushes.length, r }));
-    dit(/^Ventes et Achats en retard$/.test(p.title || ''), 'S1b le titre dit ce qui est touché : « Ventes et Achats en retard »', p.title);
-    dit(/^Vinted a changé ses pages : VRM ne les lit plus depuis le 23 nov\. On corrige\.$/.test(p.body || ''), 'S1c le texte : « Vinted a changé ses pages : VRM ne les lit plus depuis le 23 nov. On corrige. »', p.body);
-    dit(!/404|my_orders|harvest|api|flux/i.test((p.title || '') + (p.body || '')), 'S1d aucun jargon (404, api, harvest, flux)', p.body);
+    // (24 déc.) Règle §2.7 de Julien : « On corrige » n'est pas un geste pour LUI ⇒ plus de notification ; l'incident est écrit
+    // (« Tout va bien ? », discret) et monte à l'Administration (S1i).
+    dit(pushes.length === 0 && r && r.fait === true, 'S1 frères frais, ventes et achats arrêtés le 23 nov. ⇒ AUCUNE notification (rien à faire pour le vendeur)', JSON.stringify({ n: pushes.length, r, p }));
+    const L = await import('file://' + LIB);
+    const tx = L.texteIncidents(Object.values((ligne() || {}).incidents || {}), T) || {};
+    dit(tx.title === 'Ventes et Achats en retard' && /^Vinted a changé ses pages : VRM ne les lit plus depuis le 23 nov\. On corrige\.$/.test(tx.body || '') && !/404|my_orders|harvest|api|flux/i.test(tx.title + tx.body), 'S1b le texte reste juste et sans jargon (« Ventes et Achats en retard » / « Vinted a changé ses pages… »)', JSON.stringify(tx));
     dit(cles() === 'casse:vinted:achats,casse:vinted:ventes', 'S1e la ligne `vrm_fraicheur` garde les deux incidents en cours', cles());
     const inc = (ligne() || {}).incidents || {};
     dit(inc['casse:vinted:ventes'] && inc['casse:vinted:ventes'].depuis === LE_23 && inc['casse:vinted:ventes'].cause === 'site' && inc['casse:vinted:ventes'].comptes === 2, 'S1f l’incident : depuis le 23 nov., cause « site », 2 comptes', JSON.stringify(inc['casse:vinted:ventes']));
     dit(!JSON.stringify(ligne()).includes('autre_vendeur') && !JSON.stringify(ligne()).includes('79999'), 'S1g rien d’un autre vendeur (lectures cloisonnées)');
-    dit(p.url && /toutvabien/.test(p.url), 'S1h le toucher ouvre « Tout va bien ? »', p.url);
+    dit(Object.values(inc).every((i) => i.geste === false && i.notifieLe === null), 'S1h incidents marqués `geste:false`, jamais notifiés', JSON.stringify(inc));
+    const A = await import('file://' + path.join(R, 'api', '_lib', 'admin-technique.js'));
+    const pan = A.assemblerPannesSite([{ owner: OWNER, incidents: inc }, { owner: AUTRE, incidents: { 'casse:vinted:ventes': { ...inc['casse:vinted:ventes'], depuis: LE_23 + J } } }]) || [];
+    const pv = pan.find((x) => x.cle === 'casse:vinted:ventes');
+    dit(pan.length === 2 && pv && pv.vendeurs === 2 && pv.depuis === iso(LE_23) && !JSON.stringify(pan).includes(UID_A), 'S1i l’Administration les voit : clé, flux, 2 vendeurs, depuis le 23 nov., aucun n° de compte', JSON.stringify(pan));
   });
 
   await essaie('S2', async () => {
@@ -265,7 +291,8 @@ function scene23nov() {
     for (const uid of [UID_A, UID_B]) { ['listings', 'inbox', 'profile'].forEach((f) => moisson(uid, f, t - H)); }
     appareil(AP1, t - H);
     const r = await lancer(t);
-    dit(pushes.length === 1 && /^Ventes et Achats en retard$/.test(pushes[0].title), 'S4 la même cassure revenue plus tard ⇒ un NOUVEL incident, une notification', JSON.stringify({ n: pushes.length, r, t: pushes[0] && pushes[0].title }));
+    const o = ((ligne() || {}).incidents || {})['casse:vinted:ventes'] || {};
+    dit(pushes.length === 0 && o.ouvertLe === iso(t) && cles() === 'casse:vinted:achats,casse:vinted:ventes', 'S4 la même cassure revenue plus tard ⇒ un NOUVEL incident (rouvert), rien poussé', JSON.stringify({ n: pushes.length, r, o }));
   });
 
   await essaie('S5', async () => {
@@ -291,10 +318,24 @@ function scene23nov() {
     dit(pushes.length === 1 && p.title === 'Ventes de boutique_a en retard' && /^VRM ne les lit plus depuis le 23 nov\. Ouvre Vinted sur ce compte\.$/.test(p.body || '') && !/a changé/.test(p.body || ''), 'S6 un seul compte ⇒ « Ventes de boutique_a en retard », le geste sur ce compte', `${p.title} / ${p.body}`);
     prepare();
     compteFrais(UID_A); compteFrais(UID_B); moisson(UID_A, 'orders_sold', LE_23);
-    appareil(AP1, T - H, { diag: { lecture_orders_sold_404: 12 } });
+    appareil(AP1, T - H, { vus: { [UID_A]: T - H }, diag: { lecture_orders_sold_404: 12 } });
     await lancer();
-    const q = pushes[0] || {};
-    dit(pushes.length === 1 && q.title === 'Ventes en retard' && /Vinted a changé sa page des ventes/.test(q.body || ''), 'S6b un compte + 404 comptés par l’extension ⇒ « Vinted a changé sa page des ventes »', `${q.title} / ${q.body}`);
+    const q = ((ligne() || {}).incidents || {})['casse:vinted:ventes'] || {};
+    dit(pushes.length === 0 && q.cause === 'site' && q.geste === false, 'S6b un compte + 404 comptés par un navigateur qui l’a VU ⇒ « site », écrit, rien poussé', JSON.stringify({ n: pushes.length, q }));
+    // (24 déc.) Les 404 d'un navigateur qui n'a vu qu'un AUTRE compte ne disent rien de celui-ci.
+    prepare();
+    compteFrais(UID_A); compteFrais(UID_B); moisson(UID_A, 'orders_sold', LE_23);
+    appareil(AP1, T - H, { vus: { [UID_B]: T - H }, diag: { lecture_orders_sold_404: 14 } });
+    await lancer();
+    const q2 = pushes[0] || {};
+    dit(pushes.length === 1 && q2.title === 'Ventes de boutique_a en retard', 'S6c les 404 d’un navigateur ouvert sur un AUTRE compte ⇒ pas un indice (« Ventes de boutique_a en retard »)', `${q2.title} / ${q2.body}`);
+    // (24 déc.) La route morte essayée puis la nouvelle liste lue le même jour ⇒ pas un indice.
+    prepare();
+    compteFrais(UID_A); compteFrais(UID_B); moisson(UID_A, 'orders_sold', LE_23);
+    appareil(AP1, T - H, { vus: { [UID_A]: T - H }, diag: { lecture_orders_sold_404: 14, lecture_commandes_nouvelle_lue_sold: 6 } });
+    await lancer();
+    const q3 = pushes[0] || {};
+    dit(pushes.length === 1 && q3.title === 'Ventes de boutique_a en retard', 'S6d route morte `my_orders` en 404 + nouvelle liste lue ⇒ pas un indice', `${q3.title} / ${q3.body}`);
   });
 
   await essaie('S7', async () => {
@@ -336,14 +377,18 @@ function scene23nov() {
     scene23nov(); panne.add('vrm_fraicheur');
     const r3 = await lancer();
     dit(pushes.length === 0 && ecritures.length === 0, 'S8c ligne `vrm_fraicheur` illisible ⇒ rien écrit, rien envoyé', JSON.stringify(r3));
-    scene23nov(); ecritKO = true;
+    // (24 déc.) Un incident AVEC geste (un compte), puisque la cassure « site » ne part plus en notification.
+    const sceneCompte = () => { prepare(); compteFrais(UID_A); compteFrais(UID_B); moisson(UID_A, 'orders_sold', LE_23); appareil(AP1, T - H); };
+    sceneCompte(); await lancer();
+    dit(pushes.length === 1, 'S8d0 témoin : un compte en retard ⇒ une notification', pushes.length);
+    sceneCompte(); ecritKO = true;
     const r4 = await lancer();
     dit(pushes.length === 0 && ecritures.length === 1, 'S8d ligne pas écrite ⇒ rien envoyé', JSON.stringify(r4));
     // (11 déc., train des oubliés — #1851) La catégorie `capture` a sa propre famille « Pannes et arrêts »
     // (api/_lib/notif-textes.js) : c'est elle qui, coupée, fait taire l'alerte ; couper « Rappels » ne la coupe plus.
-    scene23nov(); poser('push_prefs', { familles: { pannes: false } });
+    sceneCompte(); poser('push_prefs', { familles: { pannes: false } });
     const r5 = await lancer();
-    dit(pushes.length === 0 && cles() === 'casse:vinted:achats,casse:vinted:ventes', 'S8e famille « Pannes et arrêts » coupée ⇒ ligne écrite (l’app le dit), rien envoyé', JSON.stringify(r5));
+    dit(pushes.length === 0 && cles() === 'casse:vinted:ventes', 'S8e famille « Pannes et arrêts » coupée ⇒ ligne écrite (l’app le dit), rien envoyé', JSON.stringify(r5));
   });
 
   await essaie('S9', async () => {
@@ -368,7 +413,7 @@ function scene23nov() {
     poser('transp_mondialrelay_12345678', { horaires: null }, { meta: { suivi: '12345678', carrier: 'mondialrelay', etat: 'disponible', lu: iso(T - 2 * J), essai: iso(T - 2 * J), fini: null } });
     poser('transp_chronopost_XW1', { horaires: null }, { meta: { suivi: 'XW1', carrier: 'chronopost', etat: 'en_route', lu: iso(T - 9 * J), fini: 'true' } });
     await lancer();
-    dit(pushes.length === 1 && pushes[0].title === 'Suivi des colis en retard' && cles() === 'casse:suivi:colis', 'S9d un colis au point relais pas relu depuis 2 jours ⇒ « Suivi des colis en retard » (le colis fini ne compte pas)', JSON.stringify(pushes[0]));
+    dit(pushes.length === 0 && cles() === 'casse:suivi:colis', 'S9d un colis au point relais pas relu depuis 2 jours ⇒ incident écrit (le colis fini ne compte pas), rien poussé (« On corrige »)', JSON.stringify({ n: pushes.length, cles: cles() }));
     prepare(); compteFrais(UID_A); compteFrais(UID_B); appareil(AP1, T - H);
     poser('transp_chronopost_XW1', { horaires: null }, { meta: { suivi: 'XW1', carrier: 'chronopost', etat: 'en_route', lu: iso(T - 9 * J), fini: 'true' } });
     await lancer();
@@ -383,12 +428,14 @@ function scene23nov() {
     prepare(); compteFrais(UID_A); compteFrais(UID_B); appareil(AP1, T - H);
     poser('vc_listings', { capturedAt: iso(T - 2 * H), items: [] }); poser('vc_messages', { capturedAt: iso(T - 2 * H) }); poser('vc_ventes', { capturedAt: iso(LE_23), ventes: [] });
     await lancer();
-    dit(pushes.length === 1 && /Vestiaire/.test(pushes[0].title) && cles() === 'casse:vestiaire:ventes', 'S9e Vestiaire : ventes arrêtées, annonces fraîches ⇒ un incident', JSON.stringify(pushes[0]));
-    // Plusieurs incidents d'un coup ⇒ UNE notification qui les compte.
+    dit(pushes.length === 0 && cles() === 'casse:vestiaire:ventes', 'S9e Vestiaire : ventes arrêtées, annonces fraîches ⇒ un incident, rien poussé (« On corrige »)', JSON.stringify({ n: pushes.length, cles: cles() }));
+    // Plusieurs incidents d'un coup : seuls ceux qui ont un geste partent, en UNE notification qui les compte.
     prepare(); for (const uid of [UID_A, UID_B]) { compteFrais(uid); moisson(uid, 'orders_sold', LE_23); } appareil(AP1, T - H);
-    poser('vc_listings', { capturedAt: iso(T - 2 * H) }); poser('vc_messages', { capturedAt: iso(T - 2 * H) }); poser('vc_ventes', { capturedAt: iso(LE_23) });
+    poser('ebay_comptes', { comptes: [{ cle: '0123456789abcdef', pseudo: 'vendeur_ebay', principal: false, ajouteLe: T - 60 * J }] });
+    poser('ebay_orders_0123456789abcdef', { orders: [], capturedAt: T - 3 * J });
+    for (let i = 0; i < 12; i++) poser(`email_reception_ab12cd34${i}`, { de: 'x' }, { updated_at: iso(T - 4 * J - i * 20 * H) });
     await lancer();
-    dit(pushes.length === 1 && /^2 données en retard/.test(pushes[0].title), 'S9f deux incidents neufs ⇒ UNE notification qui les compte', JSON.stringify(pushes[0]));
+    dit(pushes.length === 1 && /^2 données en retard/.test(pushes[0].title) && !/^Ventes/.test(pushes[0].body) && /Commandes eBay/.test(pushes[0].body) && cles() === 'casse:ebay:commandes,casse:emails:reception,casse:vinted:ventes', 'S9f trois incidents neufs (eBay, e-mails, Vinted « site ») ⇒ UNE notification des DEUX qui ont un geste', JSON.stringify({ p: pushes[0], cles: cles() }));
   });
 
   await essaie('S11', async () => {
@@ -424,12 +471,103 @@ function scene23nov() {
     dit(/\.\.\.enLigneWidget\(snap\)/.test(wsrc) && !/online: snap && snap\.online != null \? snap\.online : null/.test(wsrc), 'S11h la route du widget sert le nombre par cette règle');
   });
 
+  await essaie('S12', async () => {
+    // LE 24 DÉC. — la forme mesurée en base (lecture seule), comptes inventés : le compte A est freiné par Vinted (403,
+    // prudence, pause) ; ses annonces et son profil relus aujourd'hui ; sa liste des ventes arrêtée la veille ; un AUTRE
+    // navigateur, ouvert sur le compte B, essaie la route morte (404) puis lit la nouvelle liste.
+    const T24 = Date.parse('2026-12-24T17:07:00Z'), VEILLE = Date.parse('2026-12-23T14:27:41Z');
+    const NAV_A = '0a1b2c3d4e5f6071', NAV_B = '1a1b2c3d4e5f6072';
+    // `vieux` : la liste arrêtée depuis 3 jours (au-delà des 48 h admises, sans aucun indice) ; `inboxVieux` : la messagerie du
+    // compte A arrêtée au 19 déc. (comme mesuré ; ailleurs fraîche, pour ne juger que les commandes).
+    const scene = ({ freins = true, refus = true, txnVente = false, txnAchat = false, vieux = false, inboxVieux = true } = {}) => {
+      prepare();
+      compteFrais(UID_A, T24 - 50 * 60e3); compteFrais(UID_B, T24 - 7 * H);
+      const tc = vieux ? VEILLE - 2 * J : VEILLE;
+      moisson(UID_A, 'orders_sold', tc); moisson(UID_A, 'orders_purchased', tc + 20e3); moisson(UID_A, 'billing', VEILLE);
+      if (inboxVieux) moisson(UID_A, 'inbox', T24 - 5 * J); moisson(UID_A, 'feedbacks', Date.parse('2026-11-06T10:22:08Z'));
+      poser(`ext_appareil_${NAV_A}`, { v: 1, atMs: T24 - 2 * H, at: iso(T24 - 2 * H), vus: { vinted: { [UID_A]: T24 - 2 * H } },
+        diag: { auj: { jour: '2026-12-24', n: refus ? { import_refus_prudence: 3, lecture_orders_sold_404: 1, lecture_prudence_argent: 6, lecture_prudence_import: 3, suivi_refus_colis_prudence: 2, 'suivi_refus_colis_vinted-pause': 1, lecture_commandes_essai_sold_403: 3, lecture_commandes_nouvelle_ratee_sold_403: 3, lecture_commandes_forme_vue: 2 } : { lecture_orders_sold_404: 1 } }, hier: null } });
+      poser(`ext_appareil_${NAV_B}`, { v: 1, atMs: T24 - 3 * H, at: iso(T24 - 3 * H), vus: { vinted: { [UID_B]: T24 - 3 * H } },
+        diag: { auj: { jour: '2026-12-24', n: { import_refuse_404: 5, lecture_orders_sold_404: 5, lecture_commandes_essai_sold_200: 4, lecture_commandes_nouvelle_lue_sold: 4, lecture_commandes_essai_sold_401: 17 } },
+          hier: { jour: '2026-12-23', n: { import_refuse_404: 13, lecture_orders_sold_404: 14, lecture_orders_purchased_404: 1, lecture_commandes_nouvelle_lue_sold: 6, lecture_commandes_nouvelle_lue_purchased: 6 } } } });
+      if (freins) {
+        poser(`actions_compte_${UID_A}_20f34778545ab22f`, { uid: UID_A, nav: '20f34778545ab22f', ts: [], at: iso(T24 - 2 * H), max: 50, prudence: T24 + 22 * H, maxPrudence: 20 });
+        poser(`actions_compte_${UID_A}_6b0df439b6869f74`, { uid: UID_A, nav: '6b0df439b6869f74', ts: [], at: iso(T24 - 50 * 60e3), prudence: T24 + 23 * H, frein: { d: T24 - 3 * H, h: T24 - 2 * H, n: 3 } });
+      }
+      poser(`actions_compte_${UID_B}_a1a2a3a4a5a6a7a8`, { uid: UID_B, nav: 'a1a2a3a4a5a6a7a8', ts: [], at: iso(T24 - 3 * H), captcha: T24 - 4 * H });
+      const txn = (n, cote, t) => poser(`harvest_${UID_A}_txn_${n}`, { type: 'transaction', uid: UID_A, capturedAt: iso(t), payload: { transaction: { id: n, user_side: cote, status: 230, status_title: 'Le paiement a été validé' } } },
+        { meta: { id: n, uid: UID_A, type: 'transaction', status: 230, status_title: 'Le paiement a été validé' } });
+      if (txnVente) { txn(25000000001, 'seller', T24 - 108 * 60e3); txn(25000000002, 'seller', T24 - 107 * 60e3); }
+      if (txnAchat) txn(25000000003, 'buyer', T24 - 100 * 60e3);
+      txn(24000000009, 'seller', T24 - 9 * J);                       // une vieille : hors de la fenêtre lue
+    };
+    const lancer24 = () => lancer(T24);
+    const inc = () => (ligne() || {}).incidents || {};
+
+    scene();
+    const r0 = await lancer24();
+    dit(pushes.length === 0 && !Object.keys(inc()).some((k) => /vinted:(ventes|achats|messages|avis)/.test(k)), 'S12 le cas réel : compte freiné par Vinted (403, prudence, pause) ⇒ aucune notification, aucun incident sur ses flux', JSON.stringify({ n: pushes.length, p: pushes[0], cles: cles(), r0 }));
+    dit(!pushes.some((p) => /a changé/.test(p.body || '')), 'S12b jamais « Vinted a changé sa page » pour un compte que Vinted freine');
+
+    scene({ freins: false, refus: false, txnVente: true, vieux: true, inboxVieux: false });
+    await lancer24();
+    dit(!inc()['casse:vinted:ventes'] && pushes.every((p) => !/^Ventes/.test(p.title || '')), 'S12c ventes lues par le DÉTAIL des transactions (côté vendeur) ⇒ le flux arrive : pas d’incident « ventes »', JSON.stringify({ cles: cles(), p: pushes[0] }));
+    dit(!!inc()['casse:vinted:achats'] && inc()['casse:vinted:achats'].cause === 'compte', 'S12d …mais les achats, eux, restent jugés (aucun détail côté acheteur) ⇒ « Achats de boutique_a en retard »', JSON.stringify(inc()['casse:vinted:achats']));
+
+    scene({ freins: false, refus: false, txnAchat: true, vieux: true, inboxVieux: false });
+    await lancer24();
+    dit(!!inc()['casse:vinted:ventes'] && !inc()['casse:vinted:achats'], 'S12e un détail côté ACHETEUR rafraîchit les achats, jamais les ventes', cles());
+
+    scene({ freins: true, refus: false, vieux: true });
+    await lancer24();
+    dit(!Object.keys(inc()).some((k) => /vinted:(ventes|achats)/.test(k)) && pushes.length === 0, 'S12f la prudence PAR COMPTE (`actions_compte_*`) suffit ⇒ rien', JSON.stringify({ cles: cles(), n: pushes.length }));
+
+    scene({ freins: false, refus: true, vieux: true });
+    await lancer24();
+    dit(!Object.keys(inc()).some((k) => /vinted:(ventes|achats)/.test(k)) && pushes.length === 0, 'S12g les refus (403 / prudence / vinted-pause) d’un navigateur à CE seul compte suffisent ⇒ rien', JSON.stringify({ cles: cles(), n: pushes.length }));
+
+    // Une prudence finie depuis plus de 24 h ne protège plus ; un navigateur à DEUX comptes ne dit pas lequel est freiné.
+    scene({ freins: false, refus: false, vieux: true, inboxVieux: false });
+    poser(`actions_compte_${UID_A}_20f34778545ab22f`, { uid: UID_A, nav: '20f34778545ab22f', ts: [], at: iso(T24 - 3 * J), prudence: T24 - 2 * J });
+    poser(`ext_appareil_${NAV_A}`, { v: 1, atMs: T24 - 2 * H, at: iso(T24 - 2 * H), vus: { vinted: { [UID_A]: T24 - 2 * H, [UID_B]: T24 - 2 * H } }, diag: { auj: { jour: '2026-12-24', n: { lecture_commandes_nouvelle_ratee_sold_403: 3 } }, hier: null } });
+    await lancer24();
+    const p7 = pushes[0] || {};
+    dit(pushes.length === 1 && /^Ventes et Achats de boutique_a en retard$/.test(p7.title || '') && /Ouvre Vinted sur ce compte/.test(p7.body || ''), 'S12h prudence finie depuis 2 jours, refus d’un navigateur à deux comptes ⇒ jugé : « Ventes et Achats de boutique_a en retard », le geste', `${p7.title} / ${p7.body}`);
+    dit(!pushes.some((p) => /Avis/.test(p.title || '')) && inc()['casse:vinted:avis'] && inc()['casse:vinted:avis'].geste === false, 'S12i les avis en retard : écrits, jamais poussés', JSON.stringify(inc()['casse:vinted:avis']));
+
+    // LA VRAIE CASSURE (signature du 23 nov., sur la route ACTUELLE) : les deux comptes visités, la nouvelle liste en 404 dans
+    // chaque navigateur, rien rangé nulle part ⇒ incident « site » (2 comptes), monté à l'Administration, rien poussé.
+    prepare();
+    for (const [uid, nav] of [[UID_A, NAV_A], [UID_B, NAV_B]]) {
+      compteFrais(uid, T24 - H); moisson(uid, 'orders_sold', VEILLE - 2 * J);
+      poser(`ext_appareil_${nav}`, { v: 1, atMs: T24 - H, at: iso(T24 - H), vus: { vinted: { [uid]: T24 - H } }, diag: { auj: { jour: '2026-12-24', n: { lecture_orders_sold_404: 4, lecture_commandes_nouvelle_ratee_sold_404: 4 } }, hier: null } });
+    }
+    await lancer24();
+    const v = inc()['casse:vinted:ventes'] || {};
+    dit(v.cause === 'site' && v.comptes === 2 && v.geste === false && pushes.length === 0, 'S12j vraie cassure (404 de la route actuelle sur les 2 comptes, rien rangé) ⇒ incident « site », 2 comptes, rien poussé', JSON.stringify({ v, n: pushes.length }));
+    const A = await import('file://' + path.join(R, 'api', '_lib', 'admin-technique.js'));
+    const pan = A.assemblerPannesSite([{ owner: OWNER, incidents: inc() }]) || [];
+    dit(pan.length === 1 && pan[0].cle === 'casse:vinted:ventes' && pan[0].vendeurs === 1, 'S12k …et l’Administration la montre', JSON.stringify(pan));
+    // Un seul compte, la route ACTUELLE en 404 dans SON navigateur ⇒ « site » aussi (l'extension la dit illisible).
+    prepare();
+    compteFrais(UID_A, T24 - H); compteFrais(UID_B, T24 - H); moisson(UID_A, 'orders_sold', VEILLE - 2 * J);
+    poser(`ext_appareil_${NAV_A}`, { v: 1, atMs: T24 - H, at: iso(T24 - H), vus: { vinted: { [UID_A]: T24 - H } }, diag: { auj: { jour: '2026-12-24', n: { lecture_commandes_nouvelle_ratee_sold_404: 4 } }, hier: null } });
+    await lancer24();
+    dit((inc()['casse:vinted:ventes'] || {}).cause === 'site' && pushes.length === 0, 'S12l un compte, la route actuelle en 404 dans SON navigateur ⇒ « site », rien poussé', JSON.stringify(inc()['casse:vinted:ventes']));
+    // La lecture des freins ratée ⇒ rien écrit ni envoyé.
+    scene(); panne.add('actions_compte_*');
+    const r9 = await lancer24();
+    dit(r9.fait === false && pushes.length === 0 && ecritures.length === 0, 'S12m lecture des freins ratée ⇒ rien écrit, rien envoyé', JSON.stringify(r9));
+  });
+
   await essaie('S10', async () => {
     scene23nov(); await lancer();
     const lourdes = requetes.filter((x) => /id=like\.harvest_|ext_appareil|email_reception|transp_/.test(x) && /select=([^&]*,)?data(,|&|$)/.test(x));
     dit(lourdes.length === 0, 'S10 jamais `select=data` sur une moisson, un appareil, un e-mail ou un colis (§4.4)', lourdes.join(' | '));
     const toutes = requetes.filter((x) => /id=like\.harvest_%(&|$)/.test(x));
     dit(toutes.length === 0 && requetes.some((x) => /id=like\.harvest_%_orders_sold&/.test(x)), 'S10b seulement les familles utiles (jamais toutes les moissons : poids du soir)', toutes.join(' | '));
+    const tx = requetes.filter((x) => /id=like\.harvest_%_txn_%/.test(x));
+    dit(tx.length === 1 && /meta->>capturedAt=gte\./.test(tx[0]) && /select=id,cap:meta->>capturedAt,cote:data->payload->transaction->>user_side(&|$)/.test(tx[0]), 'S10c le détail des transactions : UNE lecture, récente seulement, deux scalaires projetés', tx.join(' | '));
   });
 
   // ── W : le câblage ──────────────────────────────────────────────────────────

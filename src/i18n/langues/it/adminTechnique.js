@@ -194,6 +194,9 @@ export default {
   "tec.f.raisons": "Perché non è affidabile",
   "tec.f.tendance": "Cifre affidabili al giorno",
   "tec.f.faibles": "Gli account meno affidabili",
+  "tec.f.pannes": "Guasti da correggere (il venditore non è avvisato)",
+  "tec.f.pannes.ligne": "{n} venditori · dal {jour}",
+  "tec.f.pannes.vide": "Nessun guasto in corso.",
   "tec.c.t.fiabilite": "Affidabilità",
   "tec.raison.fiabilite-absente": "Non ancora misurata"
 };

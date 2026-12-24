@@ -19,6 +19,11 @@
 //     sans identité : ses compteurs `diag` du jour et de la veille, ou une ligne
 //     `harvest_{uid}_forme_inconnue`) et qui n'a rien rangé depuis 24 h ;
 //   · un flux que le SERVEUR lit lui-même (eBay, e-mails, suivi) qui s'est arrêté.
+// (24 déc.) Ce qui ne crie PLUS : un compte que Vinted freine (403, prudence, pause : `actions_compte_*`, refus d'un
+// navigateur à ce seul compte) — décision de Julien du 17 déc. ; un 404 de la route morte `my_orders` quand la nouvelle liste
+// a lu ; les 404 d'un navigateur ouvert sur un AUTRE compte ; un flux dont le DÉTAIL des transactions arrive
+// (`harvest_{uid}_txn_*`, côté vendeur ou acheteur). Et une cassure sans geste pour le vendeur (« On corrige ») est
+// écrite et montée à l'Administration, jamais poussée (`avecGeste`). docs/passation/2026-12-24-fraicheur-403.md.
 // Tout s'arrête parce que l'extension n'est plus ouverte ⇒ UN incident plus doux,
 // « l'extension n'est pas ouverte depuis X », jamais « Vinted a changé ».
 //
@@ -87,10 +92,22 @@ export const FLUX_VESTIAIRE = Object.freeze([
   { flux: 'annonces', ligne: 'vc_listings', max: 48 * H },
   { flux: 'messages', ligne: 'vc_messages', max: 48 * H },
 ]);
-// Une famille nommée dans un compteur de l'extension ⇒ son flux.
-const FAM_DE_DIAG = [['orders_sold', 'ventes'], ['orders_purchased', 'achats'], ['listings', 'annonces'], ['inbox', 'messages'], ['conversation', 'messages'], ['feedbacks', 'avis']];
+// Une famille nommée dans un compteur de l'extension ⇒ son flux. (24 déc.) `nouvelle_ratee_sold` : la route ACTUELLE
+// des commandes (`lecture_commandes_nouvelle_ratee_{sold,purchased}_{code}`, ext. 5.510+) — jusque-là jamais rattachée.
+const FAM_DE_DIAG = [['orders_sold', 'ventes'], ['orders_purchased', 'achats'], ['nouvelle_ratee_sold', 'ventes'], ['nouvelle_ratee_purchased', 'achats'],
+  ['listings', 'annonces'], ['inbox', 'messages'], ['conversation', 'messages'], ['feedbacks', 'avis']];
 // Les compteurs qui disent « la page ne se lit plus » (jamais un refus de VRM lui-même).
 export const RE_DIAG_CASSE = /(?:^|_)(?:404|410)$|^forme_(?:inconnue|bloquee)_|^ignore_commandes_sans_identite_/;
+// (24 déc.) LA ROUTE MORTE ESSAYÉE PUIS ABANDONNÉE : `lecture_orders_{sold,purchased}_{404,410}` est l'ancienne
+// `/api/v2/my_orders` (morte depuis le 23 nov.). L'extension l'essaie encore, puis lit la nouvelle liste : un jour où
+// `lecture_commandes_nouvelle_lue_{même famille}` > 0 dans CE navigateur, ce 404 ne dit rien d'une cassure.
+const RE_ROUTE_MORTE = /^lecture_orders_(sold|purchased)_(?:404|410)$/;
+// (24 déc.) LES REFUS DE VINTED POUR UN COMPTE (403, prudence, pause posée par l'extension) — Vinted freine CE compte,
+// il n'a pas changé sa page. Décision de Julien du 17 déc. (« Arrête la modération ça me soule », `ALERTE_MODERATION=false`) :
+// aucune alerte « compte freiné » ; un flux en retard d'un compte freiné n'est donc PAS jugé (ni « Vinted a changé »,
+// ni « ouvre Vinted sur ce compte »). Le 401 (session expirée) n'en est pas un.
+export const RE_DIAG_REFUS = /(?:^|_)403$|(?:^|_)prudence(?:_|$)|vinted-pause/;
+export const REFUS_RECENT_MS = 24 * H;          // une prudence / un frein finis depuis moins de 24 h comptent encore
 
 // ── LES REQUÊTES (projections seules, jamais `select=data`, §4.4) ────────────
 export const REQ = Object.freeze({
@@ -99,6 +116,12 @@ export const REQ = Object.freeze({
   captures: (fam) => `app_data?id=like.harvest_%25_${fam}&meta->>supprime=is.null&select=${SELECT_CAPTURES}`,
   formes: 'app_data?id=like.harvest_%25_forme_inconnue&select=id,f:data->formes',
   appareils: 'app_data?id=like.ext_appareil_%25&select=id,at:data->>atMs,vus:data->vus,diag:data->diag',
+  // (24 déc.) La prudence / le frein de Vinted, PAR COMPTE (`actions_compte_{uid}_{navigateur}`, écrite par l'extension,
+  // `publierActions`) : des heures seulement.
+  actions: 'app_data?id=like.actions_compte_%25&select=id,pr:data->>prudence,fr:data->frein->>h',
+  // (24 déc.) Le DÉTAIL des transactions (`harvest_{uid}_txn_{n}`), récents seulement (projection, jamais `data`) : une
+  // vente (ou un achat) lue par cette voie prouve que le flux arrive, même quand la liste `orders_*` est arrêtée.
+  txn: (depuisIso) => `app_data?id=like.harvest_%25_txn_%25&meta->>capturedAt=gte.${encodeURIComponent(depuisIso)}&select=id,cap:meta->>capturedAt,cote:data->payload->transaction->>user_side`,
   vc: 'app_data?id=in.(vc_ventes,vc_listings,vc_messages)&select=id,cap:meta->>capturedAt,updated_at',
   ebay: 'app_data?id=like.ebay_orders%25&select=id,cap:data->>capturedAt',
   widget: ['widget_stats', ['onlineAt', 'onlineRaison']],
@@ -128,27 +151,79 @@ export function lireAppareilsFraicheur(rows) {
     const vus = {};
     for (const [id, t] of Object.entries(objet(objet(r.vus).vinted))) { const x = ms(t); if (x && /^\d{1,20}$/.test(id)) vus[id] = x; }
     const diag = {};
-    for (const jour of ['auj', 'hier']) for (const [k, n] of Object.entries(objet(objet(objet(r.diag)[jour]).n))) {
-      if (RE_DIAG_CASSE.test(k) && Number(n) > 0) diag[k] = Math.max(diag[k] || 0, Number(n));
+    let refus = 0;
+    for (const jour of ['auj', 'hier']) {
+      const N = objet(objet(objet(r.diag)[jour]).n);
+      for (const [k, n] of Object.entries(N)) {
+        if (!(Number(n) > 0)) continue;
+        if (RE_DIAG_REFUS.test(k)) refus += Number(n);
+        if (!RE_DIAG_CASSE.test(k)) continue;
+        const morte = RE_ROUTE_MORTE.exec(k);
+        if (morte && Number(N[`lecture_commandes_nouvelle_lue_${morte[1]}`]) > 0) continue;   // la bonne route a lu ce jour-là
+        diag[k] = Math.max(diag[k] || 0, Number(n));
+      }
     }
-    out.push({ at, vus, diag });
+    out.push({ at, vus, diag, refus });
   }
   return out;
 }
 // Les flux que l'extension dit illisibles : { ventes: n, … } (le plus haut compteur).
-export function indicesCasse(appareils, formes) {
+// (24 déc.) `uid` donné ⇒ seulement les navigateurs qui ont VU ce compte (`vus`) et SA ligne de formes inconnues : les
+// 404 d'un navigateur ouvert sur un AUTRE compte ne disent rien de celui-ci (le 24 déc., les 404 de la route morte d'un
+// compte voisin ont fait dire « Vinted a changé sa page des ventes » d'un compte freiné).
+export function indicesCasse(appareils, formes, uid) {
   const out = {};
   const noter = (cle, n) => { for (const [fam, flux] of FAM_DE_DIAG) if (cle.includes(fam)) out[flux] = Math.max(out[flux] || 0, n); };
-  for (const a of appareils || []) for (const [k, n] of Object.entries(a.diag)) noter(k, n);
-  for (const f of formes || []) for (const type of Object.keys(objet(f && f.f))) noter(type, INDICE_MIN);
+  for (const a of appareils || []) { if (uid != null && !(a.vus && a.vus[uid])) continue; for (const [k, n] of Object.entries(a.diag)) noter(k, n); }
+  for (const f of formes || []) {
+    if (uid != null) { const m = /^harvest_(\d+)_forme_inconnue$/.exec(String((f && f.id) || '')); if (!m || m[1] !== String(uid)) continue; }
+    for (const type of Object.keys(objet(f && f.f))) noter(type, INDICE_MIN);
+  }
   return out;
 }
+// (24 déc.) Les comptes que Vinted FREINE (403, prudence, pause) : uid → vrai. Deux preuves, chacune PAR COMPTE :
+//   · `actions_compte_{uid}_*` : une prudence (`pr`) ou un frein (`fr`) en cours ou finis depuis moins de 24 h ;
+//   · un navigateur qui n'a vu QUE ce compte (`vus`) et compte des refus (403 / prudence / vinted-pause) aujourd'hui ou hier
+//     (un navigateur à plusieurs comptes ne dit pas lequel : rien n'est attribué).
+export function comptesFreines(appareils, actions, maintenant = Date.now()) {
+  const out = {};
+  for (const r of actions || []) {
+    const m = /^actions_compte_(\d{1,20})_[0-9a-f]{16}$/.exec(String((r && r.id) || '')); if (!m) continue;
+    const fin = Math.max(ms(r.pr) || 0, ms(r.fr) || 0);
+    if (fin && fin > maintenant - REFUS_RECENT_MS && fin <= maintenant + 8 * J) out[m[1]] = true;
+  }
+  for (const a of appareils || []) {
+    const ids = Object.keys(a.vus || {});
+    if (ids.length === 1 && a.refus > 0) out[ids[0]] = true;
+  }
+  return out;
+}
+// (24 déc.) La dernière preuve de chaque flux arrivée par le DÉTAIL d'une transaction : uid → { ventes, achats } (ms).
+export function preuvesTransactions(txn) {
+  const out = {};
+  for (const r of txn || []) {
+    const m = /^harvest_(\d+)_txn_\d+$/.exec(String((r && r.id) || '')); if (!m) continue;
+    const flux = r.cote === 'seller' ? 'ventes' : r.cote === 'buyer' ? 'achats' : null; if (!flux) continue;
+    const t = ms(r.cap); if (!t) continue;
+    const u = (out[m[1]] = out[m[1]] || {});
+    if (!u[flux] || t > u[flux]) u[flux] = t;
+  }
+  return out;
+}
+// (24 déc.) Le vendeur a-t-il un GESTE à faire ? Règle de Julien (§2.7, « une alerte qui ne dit pas quoi faire ne sert à
+// rien ») : une cassure où LUI n'a rien à faire (« On corrige » : Vinted ou Vestiaire qui a changé une page, le suivi
+// transporteur) ne part plus en notification ; elle reste dans `vrm_fraicheur` (« Tout va bien ? », discret) et monte à
+// l'Administration du propriétaire (api/_lib/admin-technique.js, `pannesSite`). Restent poussés : l'extension pas
+// ouverte, un compte à ouvrir, eBay à reconnecter, le transfert des e-mails, « en ligne » figé. Les AVIS (lus une fois la
+// semaine, aucun chiffre n'en dépend) ne sont jamais poussés : le 23 déc., « Avis de … en retard » est parti pour un compte
+// que Vinted freinait.
+export const avecGeste = (i) => !!i && !(i.cause === 'site' || i.site === 'suivi' || (Array.isArray(i.flux) && i.flux.length > 0 && i.flux.every((f) => f === 'avis')));
 
 // ── LES INCIDENTS ────────────────────────────────────────────────────────────
 // Entrées LUES (tableaux / objets ; l'appelant a déjà rendu `null` si une lecture a raté).
 // Rend [{ cle, type:'casse'|'extension', site, flux, cause:'site'|'compte'|'serveur'|'extension',
 //         depuis (ms), comptes (n), nom (un compte seul) }].
-export function incidentsFraicheur({ comptes = [], captures = [], appareils = [], formes = [], vc = [], ebay = null, transp = [], emails = null, widget = null, maintenant = Date.now() } = {}) {
+export function incidentsFraicheur({ comptes = [], captures = [], appareils = [], formes = [], actions = [], txn = [], vc = [], ebay = null, transp = [], emails = null, widget = null, maintenant = Date.now() } = {}) {
   const out = [];
   // Les lignes de chaque compte Vinted : uid → { fam → ms }.
   const parUid = {};
@@ -161,7 +236,8 @@ export function incidentsFraicheur({ comptes = [], captures = [], appareils = []
   }
   const dernierSigne = appareils.reduce((x, a) => Math.max(x, a.at), 0);
   const vuDe = (uid) => appareils.reduce((x, a) => Math.max(x, a.vus[uid] || 0), 0);
-  const indices = indicesCasse(appareils, formes);
+  const freines = comptesFreines(appareils, actions, maintenant);
+  const parTxn = preuvesTransactions(txn);
 
   // 1. L'extension n'est plus ouverte : TOUT s'arrête, et c'est la seule chose à dire pour Vinted.
   const actifs = comptes.filter((c) => !c.ecarte);
@@ -177,9 +253,13 @@ export function incidentsFraicheur({ comptes = [], captures = [], appareils = []
     const casses = {};   // flux → [{ uid, nom, t, indice }]
     for (const c of actifs) {
       const l = parUid[c.id]; if (!l) continue;
+      if (freines[c.id]) continue;                                // Vinted freine CE compte : rien à dire (17 déc.)
       const vu = vuDe(c.id);
+      const indices = indicesCasse(appareils, formes, c.id);
+      const preuves = parTxn[c.id] || {};
       for (const F of FLUX_VINTED) {
-        const t = l[F.fam]; if (!t) continue;                     // jamais lu : pas su, rien dit
+        if (!l[F.fam]) continue;                                  // jamais lu : pas su, rien dit
+        const t = Math.max(l[F.fam], preuves[F.flux] || 0);       // une vente lue par son détail : le flux arrive
         const age = maintenant - t;
         const freres = POULS_VINTED.filter((f) => f !== F.fam).reduce((x, f) => Math.max(x, l[f] || 0), 0);
         const pouls = Math.max(freres, maintenant - vu <= VU_ACTIF_MS ? vu : 0);
@@ -191,7 +271,8 @@ export function incidentsFraicheur({ comptes = [], captures = [], appareils = []
     }
     for (const F of FLUX_VINTED) {
       const l = casses[F.flux]; if (!l) continue;
-      // Plusieurs comptes à la fois, ou l'extension qui dit la page illisible : c'est Vinted qui a changé.
+      // Plusieurs comptes visités à la fois, ou l'extension qui dit la route ACTUELLE illisible pour ce compte : c'est
+      // Vinted qui a changé. Un seul compte en retard, sans preuve : jamais « Vinted a changé » (24 déc.).
       const site = l.length >= 2 || l.some((x) => x.indice);
       out.push({ cle: `casse:vinted:${F.flux}`, type: 'casse', site: 'vinted', flux: [F.flux], cause: site ? 'site' : 'compte',
         depuis: l.reduce((x, y) => Math.max(x, y.t), 0), comptes: l.length, ...(site ? {} : { nom: String(l[0].nom || '') || `n° ${l[0].uid}` }) });
@@ -252,14 +333,17 @@ export function decisionFraicheur({ liste, memo, maintenant = Date.now() }) {
   const incidents = {}, neufs = [];
   for (const i of liste) {
     const deja = avant[i.cle];
-    if (deja) incidents[i.cle] = { ...i, ouvertLe: deja.ouvertLe || at, notifieLe: deja.notifieLe || null };
-    else { incidents[i.cle] = { ...i, ouvertLe: at, notifieLe: at }; neufs.push(incidents[i.cle]); }
+    // (24 déc.) `geste` : faux ⇒ l'incident est écrit (discret, « Tout va bien ? », Administration) mais jamais poussé.
+    const geste = avecGeste(i);
+    if (deja) incidents[i.cle] = { ...i, geste, ouvertLe: deja.ouvertLe || at, notifieLe: deja.notifieLe || null };
+    else { incidents[i.cle] = { ...i, geste, ouvertLe: at, notifieLe: geste ? at : null }; neufs.push(incidents[i.cle]); }
   }
+  const aPousser = neufs.filter((i) => i.geste);
   const finis = Object.keys(avant).filter((k) => !incidents[k]);
   const change = neufs.length > 0 || finis.length > 0 || Object.keys(avant).length !== Object.keys(incidents).length
     || liste.some((i) => avant[i.cle] && (avant[i.cle].depuis !== i.depuis || avant[i.cle].comptes !== i.comptes));
-  return { ecrire: change || !memo, envoyer: neufs.length > 0, raison: neufs.length ? 'incident neuf' : finis.length ? 'incident fini' : liste.length ? 'déjà prévenu' : 'tout est frais',
-    neufs, finis, ligne: { incidents, at } };
+  return { ecrire: change || !memo, envoyer: aPousser.length > 0, raison: aPousser.length ? 'incident neuf' : neufs.length ? 'incident neuf sans geste — Administration, rien poussé' : finis.length ? 'incident fini' : liste.length ? 'déjà prévenu' : 'tout est frais',
+    neufs, aPousser, finis, ligne: { incidents, at } };
 }
 
 // ── LE TEXTE (une notification, sans jargon) ─────────────────────────────────
@@ -311,16 +395,18 @@ export function texteIncidents(neufs, maintenant = Date.now()) {
 //   ecrireMemo(data) → vrai si la base a confirmé ; envoyer(notif) (famille et heures calmes : `sendPushToAll`).
 export async function passageFraicheur({ lireToutes, lireLigne, lireDonnee, ecrireMemo, envoyer, normaliserRegistre, comptesActifs, maintenant = Date.now() }) {
   const depuisEmails = new Date(maintenant - EMAILS_FENETRE_MS).toISOString();
-  const [comptesL, m, panneau, etats, noirs, captures, formes, appRows, vc, ebayRows, reg, transp, emails, wst] = await Promise.all([
+  const depuisTxn = new Date(maintenant - 7 * J).toISOString();
+  const [comptesL, m, panneau, etats, noirs, captures, formes, appRows, vc, ebayRows, reg, transp, emails, wst, actions, txn] = await Promise.all([
     lireToutes(REQ.comptes), lireLigne('main', ['vinted_accounts_hidden']), lireDonnee('panel_accounts_off'),
     lireLigne('panel_comptes_etat', ['comptes']), lireLigne('vrm_blocked_accounts', ['uids']),
     Promise.all(FAMILLES_LUES.map((f) => lireToutes(REQ.captures(f)))).then((l) => (l.every(Array.isArray) ? l.flat() : null)), lireToutes(REQ.formes), lireToutes(REQ.appareils), lireToutes(REQ.vc),
     lireToutes(REQ.ebay), lireLigne('ebay_comptes', ['comptes']), lireToutes(REQ.transp), lireToutes(REQ.emails(depuisEmails)),
-    lireLigne(...REQ.widget),
+    lireLigne(...REQ.widget), lireToutes(REQ.actions), lireToutes(REQ.txn(depuisTxn)),
   ]);
   const appareils = lireAppareilsFraicheur(appRows);
   if (!Array.isArray(comptesL) || m === undefined || panneau === undefined || etats === undefined || noirs === undefined || !Array.isArray(captures)
-    || !Array.isArray(formes) || !appareils || !Array.isArray(vc) || !Array.isArray(ebayRows) || reg === undefined || !Array.isArray(transp) || !Array.isArray(emails) || wst === undefined) {
+    || !Array.isArray(formes) || !appareils || !Array.isArray(vc) || !Array.isArray(ebayRows) || reg === undefined || !Array.isArray(transp) || !Array.isArray(emails) || wst === undefined
+    || !Array.isArray(actions) || !Array.isArray(txn)) {
     return { fait: false, raison: 'lecture ratée — rien écrit ni envoyé' };
   }
   const masques = ensemble(m && m.vinted_accounts_hidden), supprimes = ensemble(noirs && noirs.uids), et_ = objet(etats && etats.comptes);
@@ -340,14 +426,15 @@ export async function passageFraicheur({ lireToutes, lireLigne, lireDonnee, ecri
       if (caps.has(id)) ebay.push({ id, t: caps.get(id) });
     }
   }
-  const liste = incidentsFraicheur({ comptes, captures, appareils, formes, vc, ebay, transp, emails, widget: wst ? { oa: wst.onlineAt, r: wst.onlineRaison } : null, maintenant });
+  const liste = incidentsFraicheur({ comptes, captures, appareils, formes, actions, txn, vc, ebay, transp, emails, widget: wst ? { oa: wst.onlineAt, r: wst.onlineRaison } : null, maintenant });
   const memo = await lireDonnee(LIGNE_FRAICHEUR);
   const d = decisionFraicheur({ liste, memo, maintenant });
   if (!d.ecrire) return { fait: true, raison: d.raison, n: liste.length, neufs: 0, finis: 0 };
   if (!(await ecrireMemo(d.ligne))) return { fait: false, raison: 'ligne non écrite — rien envoyé', n: liste.length };
   if (!d.envoyer) return { fait: true, raison: d.raison, n: liste.length, neufs: 0, finis: d.finis.length };
-  const tx = texteIncidents(d.neufs, maintenant);
+  // (24 déc.) Seuls les incidents où le vendeur a un geste à faire sont poussés (les autres : `vrm_fraicheur` + Administration).
+  const tx = texteIncidents(d.aPousser, maintenant);
   // `cle` : un incident revenu plus tard (nouvelle ouverture) n'est pas pris pour un doublon du jour.
-  const envoi = await envoyer({ ...tx, tag: 'fraicheur-' + d.neufs.map((i) => i.cle).join('|').slice(0, 60), cle: 'fraicheur:' + d.neufs.map((i) => `${i.cle}@${i.ouvertLe}`).join('|') });
+  const envoi = await envoyer({ ...tx, tag: 'fraicheur-' + d.aPousser.map((i) => i.cle).join('|').slice(0, 60), cle: 'fraicheur:' + d.aPousser.map((i) => `${i.cle}@${i.ouvertLe}`).join('|') });
   return { fait: true, raison: 'envoyé', n: liste.length, neufs: d.neufs.length, finis: d.finis.length, envoi: envoi && (envoi.coupe || envoi.erreur || envoi.sent) };
 }

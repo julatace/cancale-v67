@@ -194,6 +194,9 @@ export default {
   "tec.f.raisons": "Warum es nicht verlässlich ist",
   "tec.f.tendance": "Verlässliche Zahlen pro Tag",
   "tec.f.faibles": "Die am wenigsten verlässlichen Konten",
+  "tec.f.pannes": "Zu behebende Ausfälle (der Verkäufer wird nicht benachrichtigt)",
+  "tec.f.pannes.ligne": "{n} Verkäufer · seit {jour}",
+  "tec.f.pannes.vide": "Gerade kein Ausfall.",
   "tec.c.t.fiabilite": "Verlässlichkeit",
   "tec.raison.fiabilite-absente": "Noch nicht gemessen"
 };

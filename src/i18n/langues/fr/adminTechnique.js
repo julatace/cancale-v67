@@ -194,6 +194,9 @@ export default {
   "tec.f.raisons": "Pourquoi ce n’est pas sûr",
   "tec.f.tendance": "Chiffres sûrs par jour",
   "tec.f.faibles": "Les comptes les moins fiables",
+  "tec.f.pannes": "Cassures à corriger (le vendeur n’est pas prévenu)",
+  "tec.f.pannes.ligne": "{n} vendeurs · depuis le {jour}",
+  "tec.f.pannes.vide": "Aucune cassure en cours.",
   "tec.c.t.fiabilite": "Fiabilité",
   "tec.raison.fiabilite-absente": "Pas encore mesurée"
 };
