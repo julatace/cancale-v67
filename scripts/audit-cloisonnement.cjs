@@ -433,8 +433,8 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; if (!c || DETAIL) console.log
         // la requête de B : la route travaille DANS le compte de A — même si
         // rien ne sort, c'est la porte d'un trou. Chez O : seulement ce qui
         // sert à le PRÉVENIR (ses abonnements de notification).
-        // (22 déc., securite-rls-22dec) + le compte des signalements DU JOUR de B (10 par jour) : seulement les ids qui portent
-        // l'uid de B lui-même (`signalement_AAAAMMJJ*_<uid de B>_*`), jamais ceux d'un autre vendeur.
+        // (22 déc., securite-rls-22dec ; 21 déc., emails-signaler) + le compte des signalements DU JOUR de B (10 par jour) :
+        // seulement les ids qui portent l'uid de B lui-même (`signalement_AAAAMMJJ*_<uid de B>_*`), jamais ceux d'un autre vendeur.
         const sigJourB = new RegExp('^like\\.signalement_\\d{8}\\*_' + B.replace(/-/g, '').slice(0, 12) + '_\\*$');
         // (23 déc., intégration IA) + chez O SEULEMENT : `vrm_ia_banc`, le verdict « PRÊT » du banc qualité que le propriétaire a
         // lancé (api/_lib/ia-ouverture.js `lireVerdictsBanc`, projection `verdicts:data->verdicts` seule) : une porte de service,

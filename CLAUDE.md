@@ -467,6 +467,7 @@ sans la fonction.
 - **23 déc. · Navigation « comme Boursorama » : niveau 1 Ma journée · sites · Stock · Argent, un espace par site (sa barre, ‹), réglages par site** · `2026-12-23-navigation-sites.md` · geste : aucun.
 - **24 déc. · Pop-ups en île au téléphone (sous le titre depuis le 14 déc.) ; retour d'action dans l'île** · `2026-12-24-ile-en-haut.md` · geste : aucun.
 - **23 déc. · Créer : question du prix (aucun envoi sans oui), 12 oui ⇒ « Ne plus demander ? », saisie intouchable, détourage** · `2026-12-23-article-pilote.md`
+- **21 déc. · E-mails d’abonnement (offre changée, bienvenue payée, sans doublon) ; « Signaler » : capture réelle sur case DÉCOCHÉE par défaut (8 nov.), copie chez soi, e-mail, 10/jour ; pseudos entiers dans Messages** · `2026-12-21-emails-signaler.md` · geste : `RELANCES_SMTP_*`.
 
 - **24 déc. · Compte neuf : « rien lu » n'est ni 0 ni raté** (Aujourd'hui, Annonces, Argent : un état + LE geste ; Premiers pas sans ✓ non prouvé) · `2026-12-24-nouvel-utilisateur.md` · banc `compte-neuf` · geste : aucun.
 - **23 déc. · « achat + 10 % » RETIRÉ partout** (décision de Julien) : prix mini, sinon SA règle générale, sinon aucun geste auto + avertissement · `src/plancherPrix.js`, ext. 5.797.0 · geste : choisir « Comment protéger tes prix ? ».

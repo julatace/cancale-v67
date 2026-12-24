@@ -816,6 +816,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti: i nuovi in evidenza', 'Segnati «Nuovo» finché non li hai visti.'],
     de: ['Käufe: neue hervorgehoben', 'Als „Neu“ markiert, bis du sie gesehen hast.'],
   },
+  'signaler-capture': {
+    en: ['Report: a screenshot of your screen', 'You see it, you can remove it.'],
+    es: ['Informar: la captura de tu pantalla', 'La ves y puedes quitarla.'],
+    it: ['Segnala: lo screenshot del tuo schermo', 'Lo vedi e puoi toglierlo.'],
+    de: ['Melden: ein Bildschirmfoto deines Bildschirms', 'Du siehst es und kannst es entfernen.'],
+  },
+  'messages-pseudo-entier': {
+    en: ['Messages: the full username', 'The time moves under the username.'],
+    es: ['Mensajes: el usuario completo', 'La hora pasa debajo del usuario.'],
+    it: ['Messaggi: il nome utente intero', 'L’ora passa sotto il nome utente.'],
+    de: ['Nachrichten: der ganze Nutzername', 'Die Uhrzeit rückt unter den Nutzernamen.'],
+  },
   'offres-mieux': {
     en: ['Plans, clearer and livelier', 'Compare, questions, and one offer per screen.'],
     es: ['Los planes, más claros y vivos', 'Comparar, preguntas y una sola oferta por pantalla.'],

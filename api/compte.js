@@ -119,6 +119,7 @@ import { contactEmail } from '../src/contact.js';
 import { envoyerSignalement, listerSignalements, marquerTraite, repondreSignalement, suiviSignalements, notifReponse, changerEtatSignalement, notifCorrige, proprietaireInstallation as proprioAlertes } from './_lib/signalement.js';
 import { routeParcoursComptes } from './_lib/parcours-comptes.js';   // (15 nov.) Réglages → Nouveaux comptes : où les inscrits s'arrêtent (anonyme)
 // (13 nov., lot 55) « Écrire au support » : la question, cinq faits techniques, rangée chez LUI (api/_lib/demande-aide.js).
+import { mailerSignalement } from './_lib/signalement-mail.js';   // (21 déc., emails-signaler)
 import { envoyerDemandeAide, listerDemandesAide, marquerDemandeTraitee, configAide, lireCaptureAide, mailerSmtp } from './_lib/demande-aide.js';
 import { normaliserAvis, aDemander, debutPaye, lireAvis, ecrireAvis, lirePublies, ecrirePublies, tousLesAvis, avisPublics } from './_lib/avis-clients.js';   // (1er déc., lot avis-clients)
 import { recevoirRapportExt, listerRapportsExt } from './_lib/rapport-extension.js';   // (12 nov., ext. 5.371) « Envoyer un rapport »
@@ -986,7 +987,7 @@ async function webhook(req, res) {
       await mailCycleBorne(() => envoyerBienvenue({ owner, fin: sub.trial_end ? new Date(sub.trial_end * 1000).toISOString() : null, livemode: !!ev.livemode }));
     }
     if (type === 'customer.subscription.updated' || type === 'customer.subscription.deleted') {
-      await mailCycleBorne(() => mailDuWebhook({ type, obj: sub, prev: (ev.data && ev.data.previous_attributes) || null, owner, livemode: !!ev.livemode }));
+      await mailCycleBorne(() => mailDuWebhook({ type, obj: sub, prev: (ev.data && ev.data.previous_attributes) || null, owner, livemode: !!ev.livemode, evId: String(ev.id || '') }));
     }
     // (22 déc., Julien : « il doit aussi suivre l'évolution, si les personnes prennent un abonnement au-dessus ») Un
     // FILLEUL : son offre notée chez son parrain ; une offre plus chère ⇒ une notification (une par changement).
@@ -2816,7 +2817,8 @@ async function signalement(req, res) {
     if (r.code === 200 && r.de) { try { const p = await contexteVendeur.run({ owner: r.de }, () => sendPushToAll(notifReponse({ reponse: r.reponse }))); r.corps.notifie = !!(p && p.sent > 0); } catch (_) { r.corps.notifie = false; } }
     return repondre(res, r.code, r.corps);
   }
-  const r = await envoyerSignalement({ utilisateur, corps, pousser: (notif, proprio) => contexteVendeur.run({ owner: proprio }, () => sendPushToAll(notif)) });
+  // (21 déc., emails-signaler) + l'e-mail à l'éditeur (capture jointe), une fois par id rangé ; SMTP pas configuré ⇒ rien ne part.
+  const r = await envoyerSignalement({ utilisateur, corps, pousser: (notif, proprio) => contexteVendeur.run({ owner: proprio }, () => sendPushToAll(notif)), mailer: mailerSignalement() });
   return repondre(res, r.code, r.corps);
 }
 

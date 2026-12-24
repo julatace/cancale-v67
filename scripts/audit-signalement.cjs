@@ -106,7 +106,7 @@ const corpsRiche = () => ({
   main: { vinted_account_labels: { 1: SECRETS.pseudo } },
 });
 // (8 nov.) + l'appareil, la connexion, l'état de l'écran, les lectures et la capture schématique (audit-aide-signalement).
-const CHAMPS = ['texte', 'ecran', 'ecranAvant', 'version', 'extension', 'navigateur', 'ecranTaille', 'plantages', 'appareil', 'systeme', 'enLigne', 'theme', 'etatEcran', 'lectures', 'plan'];
+const CHAMPS = ['texte', 'ecran', 'ecranAvant', 'version', 'extension', 'navigateur', 'ecranTaille', 'plantages', 'appareil', 'systeme', 'enLigne', 'theme', 'etatEcran', 'lectures', 'plan', 'offre', 'extEtat', 'capture']   // (21 déc., emails-signaler) + l'offre, l'état de l'extension (mots fermés), la capture (image bornée);
 
 // ── La fausse base (forme PostgREST) ─────────────────────────────────────────
 let rows, reglages, journal, pannes;
