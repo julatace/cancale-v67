@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'acre-datee': {
+    en: ['ACRE: dated end, rate rises on its own', 'Your start date decides; past months keep their rate.'],
+    es: ['ACRE: fin fechada, el tipo sube solo', 'Decide tu fecha de inicio; los meses pasados guardan su tipo.'],
+    it: ['ACRE: fine datata, l’aliquota risale da sola', 'Decide la data di inizio; i mesi passati tengono la loro aliquota.'],
+    de: ['ACRE: festes Ende, Satz steigt von selbst', 'Dein Startdatum zählt; vergangene Monate behalten ihren Satz.'],
+  },
+  'seuils-premiere-annee-ue': {
+    en: ['First-year thresholds and EU sales', 'Prorated ceiling, VAT scaled to the year, €10,000 threshold.'],
+    es: ['Umbrales del primer año y ventas UE', 'Límite prorrateado, IVA llevado al año, umbral de 10 000 €.'],
+    it: ['Soglie del primo anno e vendite UE', 'Tetto in proporzione, IVA riportata all’anno, soglia 10 000 €.'],
+    de: ['Schwellen im ersten Jahr und EU-Verkäufe', 'Anteilige Grenze, MwSt. aufs Jahr, Schwelle 10 000 €.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],

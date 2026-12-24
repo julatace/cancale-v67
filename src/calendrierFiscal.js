@@ -39,7 +39,7 @@ export const DATES_IMPOT = Object.freeze({
 export const JOUR_CFE = '12-15';
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const RE_YM = /^\d{4}-(0[1-9]|1[0-2])$/;
+const RE_YM = /^\d{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?$/;   // (24 déc., 152) + le jour : 'AAAA-MM-JJ' (src/acre.js)
 
 // Toutes les échéances URSSAF dont la LIMITE tombe dans l'année `annee`, par la règle de l'app.
 function urssafDeLAnnee(freq, annee) {

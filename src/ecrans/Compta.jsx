@@ -108,6 +108,7 @@ import ARegler from '../designV2/ARegler.jsx';   // (19 nov.) « À régler » :
 import { BoutonV2, BoutonIconeV2, SegmentV2 } from '../designV2/BoutonV2.jsx';
 import { ChampRecherche } from '../composants/ChampRecherche.jsx';
 import { tauxMicro, detailTaux, AIDE_NEUTRE, SOURCES_OFFICIELLES, TAUX_ACTIVITE } from '../profilFiscal.js';
+import { CLE_DEBUT, lireDebut, etatAcre, tauxEnVigueur, varianteAcre } from '../acre.js';   // (24 déc., compta-juste) 152 · 156
 // (10 nov., lot T) La jauge et l'alerte du seuil de TVA, à côté des factures (src/seuilTvaFacture.js).
 const SeuilTvaFactures = aLaDemande(() => import('../SeuilTvaFactures.jsx'));
 // (11 nov., lot tva-marge) La déclaration de TVA sur marge — rendue seulement en régime « marge ».
@@ -2967,7 +2968,7 @@ function StatutFiscal({ liveStats, onNav, partie = 'declarer' }) {
   const regime = useRegimeFiscal();
   const [changer, setChanger] = useState(false);
   const [taux, setTaux] = useState(() => tauxUrssaf());
-  useEffect(() => { const f = (e) => { if (e && e.detail && e.detail.k === 'vinted_urssaf_taux') setTaux(tauxUrssaf()); }; window.addEventListener('vrm:save', f); return () => window.removeEventListener('vrm:save', f); }, []);
+  useEffect(() => { const f = (e) => { if (e && e.detail && (e.detail.k === 'vinted_urssaf_taux' || e.detail.k === 'vrm_debut_activite' || e.detail.k === 'vrm_micro_options')) setTaux(tauxUrssaf()); }; window.addEventListener('vrm:save', f); return () => window.removeEventListener('vrm:save', f); }, []);   // (24 déc.) + la date de début et l'ACRE : le taux du jour en dépend
   useEffect(() => onCloudReady(() => setTaux(tauxUrssaf())), []);
   const pf = useProfilFiscal();
   if (regime === undefined) return partie === 'declarer' ? <div className="vrm-compta-carte"><p className="vrm-compta-phrase" style={{ margin: 0 }}>{tr('compta.jeLisStatut')}</p></div> : null;
@@ -3215,12 +3216,27 @@ function MicroEntreprise({ taux, poserTaux, officiel, vlTaux, acreTaux, activite
   const freq = useFreqUrssaf();
   const [opts, optsPret] = useLigneSynchro('vrm_micro_options', lireOptionsMicro);
   const ligne = useLigneUrssaf();
+  const [debutBrut] = useLigneSynchro(CLE_DEBUT, () => load(CLE_DEBUT, null));
   const [regLu, regPret] = useLigneSynchro('vrm_urssaf_declare', lireDeclarations);
   const now = new Date();
-  const jauge = React.useMemo(() => jaugeSeuils({ ligne, now, activite }), [ligne, activite]); // eslint-disable-line react-hooks/exhaustive-deps
+  const jauge = React.useMemo(() => jaugeSeuils({ ligne, now, activite, debut: debutBrut }), [ligne, activite, debutBrut]); // eslint-disable-line react-hooks/exhaustive-deps   (24 déc., 155) le prorata de l'année de création
   const cal = React.useMemo(() => calendrierUrssaf(freq, now, 3), [freq]); // eslint-disable-line react-hooks/exhaustive-deps
   const vl = opts.liberatoire;                     // 'oui' · 'non' · null (pas répondu)
   const acre = opts.acre || (opts.at === 0 && acreTaux) || false;   // false · 'avant' · 'apres'
+  // (24 déc., compta-juste, 152 · 156) SA date de début d'activité, demandée une fois (`vrm_debut_activite`, 'AAAA-MM-JJ' ;
+  // l'ancienne forme 'AAAA-MM' reste lue). Écrite SEULEMENT par son geste dans le champ ci-dessous. L'ACRE (src/acre.js) :
+  // dite par lui, datée par cette date — fin = dernier jour du 3e trimestre civil suivant, le taux remonte SEUL (aucune écriture).
+  const debutLu = lireDebut(debutBrut);
+  const eAcre = etatAcre({ options: acre ? { ...opts, acre } : opts, debut: debutBrut, jour: now });
+  const tVig = tauxEnVigueur({ tauxBrut: load('vinted_urssaf_taux', null), options: acre ? { ...opts, acre } : opts, debut: debutBrut, jour: now });
+  const dateLongue = (isoJ) => new Date(isoJ + 'T12:00:00').toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long', year: 'numeric' });
+  const poserDebut = (v) => { const d = lireDebut(v); save(CLE_DEBUT, d && d.jour != null ? d.iso : null); };
+  const auj = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const phraseAcre = !eAcre.dite ? null
+    : !eAcre.debut ? <span data-acre-fin="passu">{tr('compta.acreSansDebut')}</span>
+      : auj <= eAcre.fin ? <span data-acre-fin={eAcre.fin} data-acre-etat="encours">{tr('compta.acreJusqua', { date: dateLongue(eAcre.fin) })}</span>
+        : <span data-acre-fin={eAcre.fin} data-acre-etat="finie">{tr('compta.acreFinie', { date: dateLongue(eAcre.fin), taux: pctFr(tVig.taux) })}</span>;
+  const varianteDate = eAcre.dite && eAcre.debut ? varianteAcre(eAcre.debut) : null;
   const s = seuilsDe(now.getFullYear(), activite);
   const [microOuvert, setMicroOuvert] = React.useState(false);
   const besoin = (optsPret && opts.liberatoire == null) || !!(jauge && ((jauge.tva && jauge.tva.etat && jauge.tva.etat !== 'ok') || (jauge.plafond && jauge.plafond.etat && jauge.plafond.etat !== 'ok')));
@@ -3258,7 +3274,17 @@ function MicroEntreprise({ taux, poserTaux, officiel, vlTaux, acreTaux, activite
           <Segmente label={tr('compta.versementLiberatoire')} value={vl} onChange={(v) => poserOptions({ liberatoire: v })}
             options={[{ v: 'oui', l: 'Oui', data: { 'data-taux-option': 'liberatoire' } }, { v: 'non', l: 'Non', data: { 'data-micro-vl-choix': 'non' } }]} />
         </LigneProfil>
-        <LigneProfil titre={tr('compta.acrePremiereAnnee')} attr={{ 'data-micro-acre': acre === 'apres' ? 'apres' : acre ? 'oui' : 'non' }} aide="L'aide à la création réduit tes cotisations la première année. Elle dépend de ta date de début d'activité : moitié moins avant le 1er juillet 2026, un quart de moins ensuite.">
+        <LigneProfil titre={tr('compta.debutActivite')} attr={{ 'data-micro-debut': debutLu ? debutLu.iso : 'passu' }}
+          aide={debutLu && debutLu.jour == null ? <span data-micro-debut-jour="">{tr('compta.debutJourManque')}</span> : !debutLu ? <span>{tr('compta.debutPourquoi')}</span> : null}>
+          <input type="date" value={debutLu && debutLu.jour != null ? debutLu.iso : ''} max={auj} onChange={(e) => poserDebut(e.target.value)} data-micro-debut-champ=""
+            aria-label={tr('compta.debutActivite')} style={{ border: `1px solid ${C.border}`, background: C.bg, color: C.text, borderRadius: 12, padding: '9px 11px', fontSize: 15, fontFamily: 'inherit', minHeight: 44, boxSizing: 'border-box' }} />
+        </LigneProfil>
+        <LigneProfil titre={tr('compta.acrePremiereAnnee')} attr={{ 'data-micro-acre': acre === 'apres' ? 'apres' : acre ? 'oui' : 'non', 'data-acre-source': tVig.source }}
+          aide={<>
+            {phraseAcre}
+            {varianteDate && varianteDate !== (acre === 'apres' ? 'apres' : 'avant') ? <div data-acre-variante={varianteDate}>{tr(varianteDate === 'apres' ? 'compta.acreDateApres' : 'compta.acreDateAvant')}</div> : null}
+            <Pourquoi titre={tr('compta.acrePremiereAnnee')}>{tr('compta.acreAide')}</Pourquoi>
+          </>}>
           <Segmente label={tr('compta.acre')} value={acre === 'apres' ? 'apres' : acre ? 'oui' : 'non'} onChange={(v) => poserOptions({ acre: v === 'apres' ? 'apres' : v === 'oui' })}
             options={[{ v: 'non', l: 'Non' }, { v: 'oui', l: 'Avant juil. 2026', data: { 'data-taux-option': 'acre' } }, { v: 'apres', l: 'Depuis juil. 2026', data: { 'data-taux-option': 'acre2026' } }]} />
         </LigneProfil>
@@ -3320,6 +3346,8 @@ function MicroEntreprise({ taux, poserTaux, officiel, vlTaux, acreTaux, activite
       base_depasse: <>{tr('compta.seuil')} {eurRond(j.seuils.tvaBase)} {tr('compta.depasseRestesSans')} {j.annee + 1}{tr('compta.attentionDela')} {eurRond(j.seuils.tvaMajore)} {tr('compta.encore2')} {eurMicro(j.tva.resteMajore)}{tr('compta.seraitDueTout')}</>,
       proche: <>{tr('compta.plus')} {eurMicro(j.tva.reste)} {tr('compta.avantSeuil')} {eurRond(j.seuils.tvaBase)}.</>,
       ok: <>{tr('messages.encore')} {am ? tr('compta.plus2') : ''}{eurMicro(j.tva.reste)} {tr('compta.avant')} {eurRond(j.seuils.tvaBase)}{tr('compta.delaFacturesTva')}</>,
+      // (24 déc., 155) L'année de création : le CA (un minimum) ramené à 365 jours dépasse déjà le seuil de base (293 B, BOFiP).
+      ramene_depasse: <>{trj('compta.tvaRamene', { ramene: eurRond(j.tva.ramene || 0), jours: j.tva.rameneJours || 0, seuil: eurRond(j.seuils.tvaBase), annee: j.annee + 1 })}</>,
     }[j.tva.etat];
     const plafTxt = {
       sortie: <>{tr('compta.plafondDepasseDeux')} {j.annee + 1}{tr('compta.parlesComptable')}</>,
@@ -3348,14 +3376,17 @@ function MicroEntreprise({ taux, poserTaux, officiel, vlTaux, acreTaux, activite
             </div>
             <div style={{ fontSize: 12, color: C.muted }}>{tr('compta.traitSeuil')}{' '}<Pourquoi titre={tr('compta.franchiseTva')}>{trj('compta.traitMarqueSeuil', { eurRond: eurRond(j.seuils.tvaMajore) })}</Pourquoi></div>
             <div data-micro-tva-texte="" style={{ fontSize: 13, color: j.tva.etat === 'ok' ? C.muted : C.text, marginTop: 6, lineHeight: 1.5 }}>{tvaTxt}</div>
+            {j.tva.ramene != null && j.tva.etat !== 'ramene_depasse' ? <div data-micro-tva-ramene={String(j.tva.ramene)} style={{ fontSize: 13, color: C.muted, marginTop: 4 }}>{trj('compta.tvaRameneInfo', { ramene: eurRond(j.tva.ramene), jours: j.tva.rameneJours, seuil: eurRond(j.seuils.tvaBase), annee: j.annee + 1 })} <Pourquoi titre={tr('compta.franchiseTva')}>{tr('compta.prorataSourceTva')}</Pourquoi></div> : null}
           </div>
           <div style={{ marginTop: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13, marginBottom: 6 }}>
               <span style={{ fontWeight: 600, color: C.text }}>{tr('compta.plafondMicroEntreprise')}</span>
-              <span style={{ color: j.plafond.etat === 'ok' ? C.muted : C.warn, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{trj('compta.texte4', { pctFr: pctFr(Math.round(j.plafond.pct)), eurRond: eurRond(j.seuils.plafondVente) })}</span>
+              <span style={{ color: j.plafond.etat === 'ok' ? C.muted : C.warn, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{trj('compta.texte4', { pctFr: pctFr(Math.round(j.plafond.pct)), eurRond: eurRond(j.plafond.seuil) })}</span>
             </div>
             <JaugeBarre attr={{ 'data-micro-jauge': 'plafond' }} pct={j.plafond.pct} etat={j.plafond.etat} />
             <div data-micro-plafond-texte="" style={{ fontSize: 13, color: j.plafond.etat === 'ok' ? C.muted : C.text, marginTop: 6, lineHeight: 1.5 }}>{plafTxt}</div>
+            {j.plafond.prorata ? <div data-micro-plafond-prorata={String(j.plafond.seuil)} style={{ fontSize: 13, color: C.muted, marginTop: 4 }}>{trj('compta.plafondProrata', { seuil: eurRond(j.plafond.seuil), jours: j.plafond.prorata.jours, annuel: eurRond(j.plafond.annuel) })} <Pourquoi titre={tr('compta.plafondMicroEntreprise')}>{tr('compta.prorataSourcePlafond')}</Pourquoi></div>
+              : j.plafond.prorataManque ? <div data-micro-plafond-prorata="jour" style={{ fontSize: 13, color: C.muted, marginTop: 4 }}>{tr('compta.plafondProrataJour')}</div> : null}
           </div>
           {/* (3 nov.) « Vers quel mois » : projection LINÉAIRE sur les mois finis
               (`moisAtteinte`, src/seuilsAnnee.js) — seulement si le total est complet
@@ -3859,11 +3890,11 @@ function RecapComptableMensuel({ liveStats, compta: comptaEcran, panelOff, accou
   const moisRecap = !urssafMois ? [] : urssafMois.map((m) => {
     const [y, mo] = String(m.ym || '').split('-');
     return { ym: m.ym, label: `${moisNoms[Number(mo) - 1] || mo} ${y}`, ca: Number(m.ca) || 0, profit: beneficeDuMois(m.ym), count: m.n,
-             urssaf: aPayerUrssaf(m.ca, TAUX_URSSAF * 100), net: netApresUrssafDe(m.ca, TAUX_URSSAF * 100) };
+             urssaf: aPayerUrssaf(m.ca, tauxUrssaf(m.ym)), net: netApresUrssafDe(m.ca, tauxUrssaf(m.ym)), taux: tauxUrssaf(m.ym) };   // (24 déc., 153) le taux de CE mois
   });
   const exportCompta = () => {
     try {
-      const rows = [['Mois','Ventes','CA finalise','Benefice',`Cotisations+impot ${String(tauxUrssaf()).replace('.',',')}%`,'CA apres URSSAF']];
+      const rows = [['Mois','Ventes','CA finalise','Benefice',(moisRecap.some((m) => m.taux !== tauxUrssaf()) ? 'Cotisations+impot (taux du mois)' : `Cotisations+impot ${String(tauxUrssaf()).replace('.',',')}%`),'CA apres URSSAF']];
       moisRecap.forEach((m) => rows.push([m.label, m.count, m.ca.toFixed(2), m.profit == null ? '' : m.profit.toFixed(2), m.urssaf.toFixed(2), m.net.toFixed(2)]));
       const csv = rows.map((r) => r.join(';')).join('\n');
       telechargerFichier(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }), `vrm-comptabilite-${jourParis()}.csv`, 'text/csv;charset=utf-8');
@@ -3883,7 +3914,7 @@ function RecapComptableMensuel({ liveStats, compta: comptaEcran, panelOff, accou
     const rel = lireReleveVentes();
     let ent = null; try { ent = await lireReglage('vrm_pro_facture'); } catch (_) { ent = null; }
     return donneesRecapMois({ ym, releve: rel ? rel.l : null, benefice: chiffreBenefice(B, B ? 'lu' : 'passu'), B, caDeclare: m ? { ca: m.ca, n: m.count } : (urssafMois ? { ca: 0, n: 0 } : null),
-      urssaf: m ? m.urssaf : (urssafMois ? 0 : null), taux: tauxUrssaf(), charges: lignesChargesMois(comptaB, ym), entreprise: ent });
+      urssaf: m ? m.urssaf : (urssafMois ? 0 : null), taux: tauxUrssaf(ym), charges: lignesChargesMois(comptaB, ym), entreprise: ent });
   };
   const exporterRecap = async (forme) => {
     if (recapEnCours) return;
@@ -3910,7 +3941,7 @@ function RecapComptableMensuel({ liveStats, compta: comptaEcran, panelOff, accou
     setRecapEnCours('imprimer');
     try {
       const d = await assembleRapportMois({ ym: ymRecap, liveStats, compta: comptaEcran || comptaB, pub: pubB, ligneUrssaf: v, regime: regimeB, panelOff, accounts, complet: false });
-      ouvrirDocumentImprimable(pageRecapImprimable(d, { periode: regimeB === 'micro' ? periodeUrssafDuMois(ymRecap, v, declareB, tauxUrssaf()) : null }), w);
+      ouvrirDocumentImprimable(pageRecapImprimable(d, { periode: regimeB === 'micro' ? periodeUrssafDuMois(ymRecap, v, declareB, tauxUrssaf(ymRecap)) : null }), w);
     } catch (err) { try { w.close(); } catch (_) {} toast(tr('td.recapPasCree', { msg: (err && err.message) || err })); }
     setRecapEnCours('');
   };
@@ -3948,7 +3979,7 @@ function RecapComptableMensuel({ liveStats, compta: comptaEcran, panelOff, accou
             <table style={{width:'100%',borderCollapse:'collapse',fontSize:13}}>
               <thead>
                 <tr style={{borderBottom:`1px solid ${C.border}`}}>
-                  {['Mois','Ventes','CA finalisé',NOM_BENEFICE,`Cotis.+impôt ${String(tauxUrssaf()).replace('.',',')}\u00a0%`,'CA après URSSAF'].map(h=>(
+                  {['Mois','Ventes','CA finalisé',NOM_BENEFICE,(moisRecap.some((m) => m.taux !== tauxUrssaf()) ? tr('compta.cotisTauxMois') : `Cotis.+impôt ${String(tauxUrssaf()).replace('.',',')}\u00a0%`),'CA après URSSAF'].map(h=>(
                     <th key={h} style={{textAlign:h==='Mois'?'left':'right',padding:'8px 10px',color:C.muted,fontWeight:600,fontSize:11,textTransform:'none',whiteSpace:'nowrap'}}>{h}</th>
                   ))}
                 </tr>
@@ -4489,7 +4520,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
   const regime = useRegimeFiscal();
   const [activite] = useLigneSynchro('vrm_micro_options', lireActiviteMicro);
   const now = new Date();
-  const jauge = React.useMemo(() => (S.ligneUrssaf ? jaugeSeuils({ ligne: S.ligneUrssaf, now, activite: activite || 'vente' }) : null), [S.ligneUrssaf, activite]); // eslint-disable-line react-hooks/exhaustive-deps
+  const jauge = React.useMemo(() => (S.ligneUrssaf ? jaugeSeuils({ ligne: S.ligneUrssaf, now, activite: activite || 'vente', debut: load('vrm_debut_activite', null) }) : null), [S.ligneUrssaf, activite]); // eslint-disable-line react-hooks/exhaustive-deps
   const seuils = regime === 'micro' && seuilsDe(now.getFullYear(), activite || 'vente')
     ? <JaugesSeuils J={jauge} annee={now.getFullYear()} montant={somme} etat={S.ligneUrssaf === undefined ? 'encours' : 'lu'}/> : null;
   // L'ARGENT À VENIR : la règle de la coque (`liveStats.aVenir`), une carte par étape ; toucher ouvre son écran.
@@ -4712,7 +4743,7 @@ function DeclarerV4Compta({ onNav, ouvrirDetail, montant }) {
   const { P, ligne, regLu, regPret } = usePrevisionUrssaf();
   const regime = useRegimeFiscal();
   const [activite] = useLigneSynchro('vrm_micro_options', lireActiviteMicro);
-  const J = React.useMemo(() => (ligne ? jaugeSeuils({ ligne, now: new Date(), activite: activite || 'vente' }) : null), [ligne, activite]);
+  const J = React.useMemo(() => (ligne ? jaugeSeuils({ ligne, now: new Date(), activite: activite || 'vente', debut: load('vrm_debut_activite', null) }) : null), [ligne, activite]);
   const loc = localeCourante();
   const nomMois = (ym, maj = false) => { try { const [y, m] = String(ym).split('-').map(Number); const t = new Date(y, m - 1, 1).toLocaleDateString(loc, { month: 'long' }); return maj ? t.charAt(0).toLocaleUpperCase(loc) + t.slice(1) : t; } catch (_) { return String(ym || ''); } };
   const mois = Array.isArray(P.mois) ? P.mois : [];
@@ -5098,7 +5129,7 @@ function AlertesSeuilsArgent() {
   const regime = useRegimeFiscal();
   const [activite] = useLigneSynchro('vrm_micro_options', lireActiviteMicro);
   const [vues, vuesPretes] = useLigneSynchro(CLE_SEUILS_VUS, lireSeuilsVus);
-  return <AlertesSeuils ligne={ligne} regime={regime} activite={activite || 'vente'} vues={vuesPretes ? vues : undefined} onCompris={(cles) => save(CLE_SEUILS_VUS, vuesAvec(lireSeuilsVus(), cles))} />;
+  return <AlertesSeuils ligne={ligne} regime={regime} activite={activite || 'vente'} debut={load('vrm_debut_activite', null)} vues={vuesPretes ? vues : undefined} onCompris={(cles) => save(CLE_SEUILS_VUS, vuesAvec(lireSeuilsVus(), cles))} />;
 }
 const lireDormentBilan = () => { try { const v = load('vrm_paires_dorment', null); return v && typeof v === 'object' ? v : null; } catch (_) { return null; } };
 const assembleBilanMois = ({ ym, enCours, liveStats, compta, pub, ligneUrssaf, regime, maintenant = Date.now(), dorment = undefined }) => {
@@ -5119,7 +5150,7 @@ const assembleBilanMois = ({ ym, enCours, liveStats, compta, pub, ligneUrssaf, r
   const CB = Bm ? chiffreBenefice(Bm, 'lu') : { valeur: null, raison: pub ? tr('stats.moisCouvert') : 'publication' };
   const nomGroupe = (l) => (l.plateforme === 'Vinted' ? (l.compte || 'Vinted') : (l.compte ? `${l.compte} (${l.plateforme})` : l.plateforme));
   const meilleur = V ? meilleurCompte(V.filter((l) => l.ts >= de && l.ts < a), nomGroupe) : null;
-  const urssaf = urssafDuBilan({ regime, montant: regime === 'micro' ? montantPeriodeUrssaf(bornesPeriodeExport(ym), ligneUrssaf, tauxUrssaf()) : null });
+  const urssaf = urssafDuBilan({ regime, montant: regime === 'micro' ? montantPeriodeUrssaf(bornesPeriodeExport(ym), ligneUrssaf, tauxUrssaf) : null });
   const enPlus = lignesFinMois({ urssaf, dorment: dorment === undefined ? null : dormentDe(dorment, maintenant) }, tr);
   const D = bilanDuMois({ ym, vendu, recu, depense: charges, benefice: CB, B: Bm, meilleur, maintenant, enCours, enPlus });
   return { D, vendu, recu, Bm, CB, V, de, a, nomGroupe, urssaf };

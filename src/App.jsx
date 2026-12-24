@@ -20,6 +20,7 @@ const SANS_REGLER_VITRINE = ['retrait-a-verifier', 'retrait-en-verification'];
 const ConfigurationDepart = aLaDemandeFeuille(() => import('./ConfigurationDepart.jsx'));
 import { CLE_CONFIGURATION, lireConfiguration, configurationAOuvrir, questionVendsAOuvrir, ecritureVendsVu } from './configurationDepart.js';
 import { CLE_SOCIETE_TVA, cotisationsUrssaf, profilFiscal, rappelDac7Journee } from './profilFiscal.js';
+import { tauxEnVigueur } from './acre.js';   // (24 déc., compta-juste) le taux d'un JOUR : ACRE datée, remontée seule
 import { CLE_PAYS, paysLu, paysEffectif, horsFrance, valeurPays, paysDevine, urssafPour as urssafPourPays } from './pays.js';   // (22 déc., international-22dec) le pays du vendeur
 import { recuEbayEn, RAISON as RAISON_DEVISE } from './ebay/argentDevise.js';   // (23 déc., international-ebay) l'argent eBay dans la devise du compte
 import { dac7ParPlateforme } from './seuilsAnnee.js';
@@ -11070,7 +11071,15 @@ const tauxDe = (brut) => {
   const v = parseFloat(String(brut == null ? TAUX_URSSAF_DEFAUT : brut).replace(',', '.'));
   return (isFinite(v) && v >= 0 && v <= 50) ? v : TAUX_URSSAF_DEFAUT;
 };
-const tauxUrssaf = () => tauxDe(load('vinted_urssaf_taux', TAUX_URSSAF_DEFAUT));
+// (24 déc., compta-juste, 153/156) Le taux d'un JOUR (Date, ms, 'AAAA-MM-JJ' ou un mois 'AAAA-MM' ; absent = aujourd'hui) :
+// src/acre.js (`tauxEnVigueur`) — l'ACRE dite et datée par SA date de début (`vrm_debut_activite`) réduit le taux jusqu'à
+// la fin du 3e trimestre civil suivant, puis il remonte SEUL (aucune écriture) ; un mois passé garde le taux de son époque ;
+// un taux posé à la main n'est jamais remplacé. `typeof` : un audit qui exécute ce bloc seul (vm) garde la règle d'avant.
+const tauxUrssaf = (jour) => {
+  const brut = load('vinted_urssaf_taux', TAUX_URSSAF_DEFAUT);
+  if (typeof tauxEnVigueur !== 'function') return tauxDe(brut);
+  return tauxEnVigueur({ tauxBrut: brut, options: load('vrm_micro_options', null), debut: load('vrm_debut_activite', null), jour: jour == null ? new Date() : jour }).taux;
+};
 // ── LE STATUT FISCAL (27 octobre) ────────────────────────────────────────────
 // Julien : « tous les statuts sont différents : des gens sont en société, des
 // gens ne sont pas revendeurs ; ils n'ont pas besoin du taux URSSAF ; ça doit
@@ -11197,9 +11206,12 @@ const montantPeriodeUrssaf = (due, ligne, taux) => {
   // su » (§7) ⇒ aucun montant (« se calcule dans Ventes »).
   const porte = ligne.mois.some((m) => m && yms.includes(m.ym));
   if (atPub < debutPeriode || (!porte && partiel)) return { ca: null, apayer: null, partiel: false };
-  return { ca, apayer: aPayerUrssaf(ca, taux), partiel };
+  // (24 déc., compta-juste, 153) `taux` peut être la RÈGLE du taux daté (mois ⇒ taux) : la période prend le taux de SON
+  // premier mois (l'ACRE finit toujours un dernier jour de trimestre : une période n'est jamais coupée en deux).
+  const t = typeof taux === 'function' ? taux(yms[0]) : taux;
+  return { ca, apayer: aPayerUrssaf(ca, t), partiel, taux: t };
 };
-const rappelUrssaf = ({ freq, now = new Date(), declare = null, ligne = null, taux = tauxUrssaf(), precompte = null } = {}) => {
+const rappelUrssaf = ({ freq, now = new Date(), declare = null, ligne = null, taux = tauxUrssaf, precompte = null } = {}) => {
   const due = nextUrssafDeadline(freq, now);
   if (!due) return null;
   if (_startOfDay(now) <= _startOfDay(due.periodEnd)) return null; // période pas finie : rien à déclarer encore
@@ -11208,12 +11220,13 @@ const rappelUrssaf = ({ freq, now = new Date(), declare = null, ligne = null, ta
   const proche = due.daysLeft <= 7;
   if (!(now.getDate() <= 3 || proche)) return null;
   let { ca, apayer, partiel } = montantPeriodeUrssaf(due, ligne, taux);
+  const tauxP = typeof taux === 'function' ? taux(yms[0]) : taux;   // (24 déc.) le taux de la PÉRIODE
   // (22 déc.) LE PRÉCOMPTE eBAY (src/urssafPrecompte.js, `precomptePour`) : le CA déjà déclaré par eBay pour un compte PRO
   // ne se redéclare pas ⇒ le montant devient le RESTE ; en lecture ou incohérent ⇒ pas de montant (jamais un total faux).
   const pc = typeof precompte === 'function' ? precompte(yms.filter((ym) => !moisDeclare(declare, ym))) : null;
   const pcIci = pc && pc.concerne && ca != null ? pc : null;
   if (pcIci && (pcIci.etat === 'encours' || pcIci.etat === 'incoherent')) { ca = null; apayer = null; partiel = false; }
-  else if (pcIci) { ca = Math.max(0, Math.round(ca * 100) - pcIci.couvertC - pcIci.aVerifierC) / 100; apayer = aPayerUrssaf(ca, taux); partiel = partiel || pcIci.aVerifierC > 0; }
+  else if (pcIci) { ca = Math.max(0, Math.round(ca * 100) - pcIci.couvertC - pcIci.aVerifierC) / 100; apayer = aPayerUrssaf(ca, tauxP); partiel = partiel || pcIci.aVerifierC > 0; }
   const date = due.dueDate.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });   /* format-fr : règle recopiée côté serveur (api/_lib/urssaf-regle.js, notification) */
   const quand = due.daysLeft <= 0 ? "aujourd'hui" : due.daysLeft === 1 ? 'demain' : `dans ${due.daysLeft} jours`;
   const text = proche
@@ -29454,7 +29467,7 @@ const joursAuVersement = (pub) => (pub && pub.versees && typeof pub.versees === 
 const beneficeDuMoisPub = ({ pub: pubBrut, compta, ligneUrssaf, regime }, ym, jusqua = null) => {
   const pub = joursAuVersement(pubBrut);
   if (!pub || !moisCouvertParPublication(ym)) return null;
-  return beneficePeriode({ jours: pub.jours, comptes: pub.comptes || null, compta, ligneUrssaf, taux: tauxUrssaf(), periode: 'mois', maintenant: Math.min(finDuMois(ym), Date.now()), toutes: Number(pub.v) >= 2, urssaf: regime === undefined || urssafConcerne(regime), jusqua });
+  return beneficePeriode({ jours: pub.jours, comptes: pub.comptes || null, compta, ligneUrssaf, taux: tauxUrssaf(ym), periode: 'mois', maintenant: Math.min(finDuMois(ym), Date.now()), toutes: Number(pub.v) >= 2, urssaf: regime === undefined || urssafConcerne(regime), jusqua });
 };
 // ⟦→ ecrans/Compta.jsx #32⟧
 
@@ -30328,7 +30341,7 @@ const urssafAPayerCarte = (ligne, maintenant = Date.now()) => {
   if (!ligne) return null;
   const due = nextUrssafDeadline(load('vinted_urssaf_freq', 'trimestriel'), new Date(maintenant));
   if (!due) return null;
-  const { ca, apayer, partiel } = montantPeriodeUrssaf(due, ligne, tauxUrssaf());
+  const { ca, apayer, partiel } = montantPeriodeUrssaf(due, ligne, tauxUrssaf);   // (24 déc.) le taux de la période (src/acre.js)
   return { ca, apayer, partiel, label: due.label };
 };
 const REGLES_CARTE = { bilanLignes, rythmeVendu, chiffreBenefice, chiffreBrut, chiffreApresFrais, beneficeDesJours, debutPeriode, decalerPeriode, fmt, progressionObjectif, urssafAPayer: urssafAPayerCarte };

@@ -14,6 +14,8 @@ import { SegmenteBase } from './composants/Bouton.jsx';
 import { repartitionMarques, CLE_AUTRES, CLE_INCONNUE } from './argentRepartitions.js';
 import { numerosDuReleve, idReleve } from './lieuxVentes.js';
 import { outilsAchats } from './achats/outilsJournee.js';
+import { ventesDistanceUE } from './ventesDistanceUE.js';   // (24 déc., compta-juste, 158) le seuil de 10 000 € des ventes dans l'UE
+import { Pourquoi } from './natif/index.js';
 import { tr, monnaie, date as dateLoc } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import './frais-carte.css';
@@ -95,6 +97,28 @@ function ParMarque({ lignes, extras, releve, b }) {
   );
 }
 
+// (24 déc., compta-juste, 158) LES VENTES DANS LES AUTRES PAYS DE L'UE face au seuil de 10 000 € (src/ventesDistanceUE.js) :
+// l'année civile, quelle que soit la période choisie (le seuil est annuel). Un statut professionnel CHOISI seulement ; aucune
+// vente dans un autre pays de l'UE ⇒ rien. Le manque (pays inconnu) est dit : « au moins », jamais « sous le seuil ».
+function VentesUE({ lignes, paysVinted, ebay, regime }) {
+  const R = React.useMemo(() => ventesDistanceUE({ lignes, paysVinted, ebay, regime }), [lignes, paysVinted, ebay, regime]);
+  if (R.etat !== 'lu' || (R.cur.n === 0 && R.prec.n === 0)) return null;
+  const c = R.cur, am = c.partiel ? tr('vad.auMoins') + ' ' : '';
+  const phrase = R.marge ? tr('vad.marge')
+    : c.verdict === 'depasse' ? tr('vad.depasse')
+      : R.prec.verdict === 'depasse' ? tr('vad.depassePrec', { annee: R.annee - 1 })
+        : c.verdict === 'proche' ? tr('vad.proche', { reste: eurC(R.seuilC - c.c) })
+          : c.verdict === 'sous' ? tr('vad.sous') : tr('vad.inconnus', { n: c.inconnus.n + c.nonComptees });
+  return (
+    <section className="vrm-cv vrm-rep" data-vad="lu" data-vad-c={String(c.c)} data-vad-verdict={c.verdict || 'auMoins'} data-vad-prec={R.prec.verdict || 'auMoins'} data-vad-marge={R.marge ? '1' : ''}>
+      <div className="vrm-fc-tete"><h2 className="vrm-fc-titre" data-titre-section="">{tr('vad.titre', { annee: R.annee })}</h2></div>
+      <p className="vrm-cv-resume" data-vad-montant="">{am}{eurC(c.c)} / {eurC(R.seuilC)} · {tr('fc.nVentes', { n: c.n })}</p>
+      <p className="vrm-cv-resume" data-vad-phrase="">{phrase}</p>
+      <Pourquoi attrs={{ 'data-vad-aide': '' }}>{tr('vad.aide')}</Pourquoi>
+    </section>
+  );
+}
+
 // La section des statistiques d'achat : le composant de Ma journée, tel quel, sur la période la plus proche (jour · semaine · mois).
 function AchatsArgent({ owner, periode }) {
   const outils = outilsAchats();
@@ -114,13 +138,14 @@ function AchatsArgent({ owner, periode }) {
 }
 
 // liveStats : la coque (vendu) ; extras : `lireExtrasRepartition` (une lecture partagée) ; releve : `vrm_stats_ventes`.
-export default function RepartitionsArgent({ lignes, extras, releve, ebay, b, periode, owner }) {
+export default function RepartitionsArgent({ lignes, extras, releve, ebay, b, periode, owner, regime }) {
   useLangue();
   const bornesCarte = React.useMemo(() => ({ de: b.de, a: b.a }), [b.de, b.a]);
   return (
     <div className="vrm-rep-pile" data-rep-pile="">
       <ParMarque lignes={lignes} extras={extras} releve={releve} b={b}/>
       <CarteVentes lignes={lignes} paysVinted={extras === undefined ? undefined : extras && extras.txn ? extras.txn : null} ebay={ebay} releve={releve} bornes={bornesCarte} avecPays/>
+      <VentesUE lignes={lignes} paysVinted={extras === undefined ? undefined : extras && extras.txn ? extras.txn : null} ebay={ebay} regime={regime}/>
       <AchatsArgent owner={owner} periode={periode}/>
     </div>
   );
