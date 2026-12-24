@@ -72,7 +72,7 @@ export const CATEGORIES = [
     { id: 'compta', items: ['pays', 'regime', 'objectif-mois', 'prixachat', 'masques'] },
   ] },
   { id: 'notifications', ic: 'bell2', groupes: [
-    { id: 'notifications', items: ['choix-notifs', 'push', 'decisions', 'alertes', 'centre-notifs', 'rappels', 'agenda'] },
+    { id: 'notifications', items: ['choix-notifs', 'push', 'decisions', 'alertes', 'centre-notifs', 'rappels', 'agenda', 'statut-abo'] },
   ] },
   { id: 'apparence', ic: 'palette', groupes: [
     { id: 'langue', items: ['langue', 'apparence', 'sombre', 'taille-texte', 'zoom', 'onglets-par-site'] },
@@ -90,7 +90,7 @@ export const CATEGORIES = [
   ] },
   { id: 'aide', ic: 'help', groupes: [
     { id: 'etat', titre: 'parametres.g.etat', items: ['toutvabien', 'verifier', 'connexions', 'sante', 'statut'] },
-    { id: 'aide', titre: 'reglages.groupe.aide', items: ['aide-extension', 'depannage', 'telephone-ordinateur', 'ordinateur-allume', 'centre-aide', 'robot-guide', 'support', 'signaler', 'mes-signalements'] },
+    { id: 'aide', titre: 'reglages.groupe.aide', items: ['aide-extension', 'depannage', 'telephone-ordinateur', 'ordinateur-allume', 'centre-aide', 'robot-guide', 'support', 'mes-demandes', 'boite-idees', 'signaler', 'mes-signalements'] },
     { id: 'nouveautes', titre: 'parametres.g.nouveautes', items: ['quoi-de-neuf', 'mon-avis', 'version', 'canal-testeur'] },
     { id: 'revoir', titre: 'parametres.g.revoir', items: ['configuration', 'bien-demarrer', 'premiers-pas-anim', 'demos', 'visite', 'bilan-minute', 'guides-revoir', 'premier-colis', 'aides-accueil', 'conseils', 'conseils-revoir'] },
     { id: 'proprietaire', titre: 'parametres.g.proprietaire', items: ['pilotage', 'canal-en-test', 'pilotage-usage', 'admin-technique', 'admin-stats', 'nouveaux-comptes', 'paiements', 'annonce-incident', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'voir-comme', 'galerie-pops', 'demo'] },

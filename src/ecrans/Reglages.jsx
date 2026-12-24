@@ -3102,7 +3102,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (10 nov., lot H) Les échéances LUES dans le calendrier du téléphone (lien .ics secret).
       AUTH.user && { id:'agenda', type:'panneau', ic:'target', lib:tr('reglages.agenda.lib'), desc:tr('reglages.agenda.desc'), data:{ 'data-reglage-agenda':'' }, el:<AgendaEcheances enTete={enTeteSession} toast={toast} confirmer={askConfirm}/> },
       // (24 déc., lot comptes-confiance) Être prévenu des pannes de vrm.center/statut, par e-mail (opt-in, désinscription en un clic).
-      AUTH.user && { id:'statut-abo', type:'switch', ic:'bell2', lib:tr('cc.statut.lib'),
+      AUTH.user && { id:'statut-abo', type:'switch', ic:'clocheSonne', lib:tr('cc.statut.lib'),
         desc: aboStatut.abo === null ? tr('cc.statut.pasSu') : tr('cc.statut.desc'),
         on: aboStatut.abo === true, onClick: aboStatut.basculer,
         data:{ 'data-reglage-statut-abo': aboStatut.abo === true ? 'on' : aboStatut.abo === false ? 'off' : aboStatut.abo === null ? 'pas-su' : 'lecture' } },
@@ -3306,9 +3306,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (9 nov.) Le tableau de bord du PROPRIÉTAIRE (src/composants/TableauProprietaire.jsx) : lui seul
       // voit l'entrée, et la route refuse tout autre compte (403).
       // (22 déc., canal test) Administration → « En test » : nouveautés en test, testeurs, « Valider pour tous », « Retirer » — la route refuse tout autre compte (403).
-      proprioInst && { id:'canal-en-test', type:'panneau', nu:true, ic:'ampoule', lib:tr('canal.adm.lib'), desc:tr('canal.adm.desc'), data:{ 'data-reglage-canal-en-test':'' }, el:<div style={{padding:'8px 16px 12px'}}><EnTestAdmin entetes={enTeteSession} Bouton={Bouton} confirmer={askConfirm}/></div> },
+      proprioInst && { id:'canal-en-test', type:'panneau', nu:true, ic:'fiole', lib:tr('canal.adm.lib'), desc:tr('canal.adm.desc'), data:{ 'data-reglage-canal-en-test':'' }, el:<div style={{padding:'8px 16px 12px'}}><EnTestAdmin entetes={enTeteSession} Bouton={Bouton} confirmer={askConfirm}/></div> },
       // (22 déc., canal test) « Canal test » : aux TESTEURS seuls (le serveur l'a dit pour cette session) — le paquet de l'extension en test.
-      estTesteur && { id:'canal-testeur', type:'panneau', nu:true, ic:'spark', lib:tr('canal.t.lib'), desc:tr('canal.t.desc'), data:{ 'data-reglage-canal-testeur':'' }, el:<CanalTesteur entetes={enTeteSession} versionPublique={EXT_ATTENDUE} versionInstallee={vmrExtVersion() || ''}/> },
+      estTesteur && { id:'canal-testeur', type:'panneau', nu:true, ic:'eprouvette', lib:tr('canal.t.lib'), desc:tr('canal.t.desc'), data:{ 'data-reglage-canal-testeur':'' }, el:<CanalTesteur entetes={enTeteSession} versionPublique={EXT_ATTENDUE} versionInstallee={vmrExtVersion() || ''}/> },
       proprioInst && { id:'pilotage', type:'panneau', nu:true, ic:'euro', lib:tr('reglages.pilotage.lib'), desc:tr('reglages.pilotage.desc'), data:{ 'data-reglage-pilotage':'' }, el:<TableauProprietaire entetes={enTeteSession} PanneEl={EtatPanne} ouvrirReglage={(id)=>{ DEMANDE_REGLAGE_SOUS.id=id; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }}/> },
       // (18 déc.) « Pilotage » : comment VRM est utilisé (src/composants/PilotageUsage.jsx) — la route refuse tout autre compte (403).
       proprioInst && { id:'pilotage-usage', type:'panneau', nu:true, ic:'usage', lib:tr('reglages.pilotageUsage.lib'), desc:tr('reglages.pilotageUsage.desc'), data:{ 'data-reglage-pilotage-usage':'' }, el:<React.Suspense fallback={null}><VueEnsemble entetes={enTeteSession}/><PilotageUsage entetes={enTeteSession}/></React.Suspense> },
@@ -3327,9 +3327,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       proprioInst && { id:'avis-clients', type:'panneau', nu:true, ic:'avisListe', lib:tr('avis.proprio.lib'), desc:tr('avis.proprio.desc'), data:{ 'data-reglage-avis-clients':'' }, el:<AvisProprioApp/> },
       proprioInst && { id:'demandes-aide', type:'panneau', nu:true, ic:'more', lib:tr('reglages.demandesAide.lib'), desc:tr('reglages.demandesAide.desc'), data:{ 'data-reglage-demandes-aide':'' }, el:<><ConfigDiscordAide entetes={enTeteSession}/><DemandesAideRecues entetes={enTeteSession} Bouton={Bouton} PanneEl={EtatPanne}/></> },
       // (24 déc., 55 · 56 · 75) SES demandes, les réponses de VRM, et l'accès du support en lecture seule (30 min, journal, révocable).
-      AUTH.user && !proprioInst && { id:'mes-demandes', type:'panneau', nu:true, ic:'chat', lib:tr('sup.mes.lib'), desc:tr('sup.mes.desc'), data:{ 'data-reglage-mes-demandes':'' }, el:<MesDemandesAide entetes={enTeteSession} Bouton={Bouton}/> },
+      AUTH.user && !proprioInst && { id:'mes-demandes', type:'panneau', nu:true, ic:'bulleQuestion', lib:tr('sup.mes.lib'), desc:tr('sup.mes.desc'), data:{ 'data-reglage-mes-demandes':'' }, el:<MesDemandesAide entetes={enTeteSession} Bouton={Bouton}/> },
       // (24 déc., 100) La boîte à idées : chacun propose et vote ; le propriétaire pose un statut.
-      AUTH.user && { id:'boite-idees', type:'panneau', nu:true, ic:'ampoule', lib:tr('sup.id.lib'), desc:tr('sup.id.desc'), data:{ 'data-reglage-boite-idees':'' }, el:<BoiteIdees entetes={enTeteSession} Bouton={Bouton}/> },
+      AUTH.user && { id:'boite-idees', type:'panneau', nu:true, ic:'vote', lib:tr('sup.id.lib'), desc:tr('sup.id.desc'), data:{ 'data-reglage-boite-idees':'' }, el:<BoiteIdees entetes={enTeteSession} Bouton={Bouton}/> },
       // (11 nov., agent2-cloisonnement) Le parcours d'un nouveau vendeur joué sur des comptes FICTIFS (src/simulationCompte.js) : propriétaire seul.
       // (15 nov.) « Ce que voit un nouveau » : l'aperçu en bac à sable et où s'arrêtent les vrais inscrits (403 à tout autre compte).
       proprioInst && { id:'nouveaux-comptes', type:'panneau', nu:true, ic:'nouveauCompte', lib:tr('nc.lib'), desc:tr('nc.desc'), data:{ 'data-reglage-nouveaux-comptes':'' }, el:<NouveauxComptes entetes={enTeteSession}/> },
