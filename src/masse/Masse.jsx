@@ -37,7 +37,8 @@ export function Garde({ ou = 'appareil', bilan = null, ecriture = '' }) {
   if (b.prets) morceaux.push(tr('pmasse.bilan.prets', { n: nombre(b.prets) }));
   if (b.publies) morceaux.push(tr('pmasse.bilan.publies', { n: nombre(b.publies) }));
   if (b.brouillons) morceaux.push(tr('pmasse.bilan.brouillons', { n: nombre(b.brouillons) }));
-  if (b.enFile + b.crees) morceaux.push(tr('pmasse.bilan.enFile', { n: nombre(b.enFile + b.crees) }));
+  if (b.enFile) morceaux.push(tr('pmasse.bilan.enFile', { n: nombre(b.enFile) }));
+  if (b.crees) morceaux.push(tr('pmasse.bilan.crees', { n: nombre(b.crees) }));
   if (b.aVerifier) morceaux.push(tr('pmasse.bilan.aVerifier', { n: nombre(b.aVerifier) }));
   if (b.plusTard) morceaux.push(tr('pmasse.bilan.plusTard', { n: nombre(b.plusTard) }));
   if (b.enAttente) morceaux.push(tr('pmasse.bilan.enAttente', { n: nombre(b.enAttente) }));

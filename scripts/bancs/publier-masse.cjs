@@ -226,11 +226,11 @@ async function parcours(browser, { nom, largeur, tactile, sombre, complet }) {
       dit(/en file/.test(b.txt) && b.ou === 'vrm', `${nom} C : rouvert ⇒ « ${b.txt.split('\n').slice(0, 2).join(' · ')} »`, b);
       await enHaut(page);
       await capture(page, `${nom}-7-reprise.png`, { animations: 'disabled' });
-      const nCrees = await page.evaluate(() => window.__crees.length);
+      const nCrees = await page.evaluate(() => window.__nFiches().length);
       await toucher(page, tactile, '[data-se-publier]');
       await att(page, (n) => Object.keys(window.__file().jobs).length >= n, nArt, 60000).catch(() => {});
-      const c2 = await page.evaluate(() => ({ crees: window.__crees.length, file: Object.keys(window.__file().jobs), nums: window.__crees.map((c) => c.numero), prixVu: !!document.querySelector('[data-ms-prix]') }));
-      dit(c2.crees === nCrees && c2.file.length === nArt && new Set(c2.nums).size === nArt && !c2.prixVu, `${nom} C : « Publier » REMET les ${nArt} mêmes fiches en file — 0 fiche de plus, 0 N° de plus, une tâche chacune`, { crees: c2.crees, avant: nCrees, file: c2.file.length });
+      const c2 = await page.evaluate(() => ({ crees: window.__nFiches().length, file: Object.keys(window.__file().jobs), nums: window.__nFiches(), prixVu: !!document.querySelector('[data-ms-prix]') }));
+      dit(c2.crees === nCrees && nCrees === nArt && c2.file.length === nArt && new Set(c2.nums).size === nArt && !c2.prixVu, `${nom} C : « Publier » REMET les ${nArt} mêmes fiches en file — 0 fiche de plus, 0 N° de plus, une tâche chacune`, { crees: c2.crees, avant: nCrees, file: c2.file.length });
       await page.evaluate(() => { const ks = Object.keys(window.__file().jobs); window.__fileMaj((j) => { ks.slice(0, 3).forEach((k, i) => { j[k] = { ...j[k], etat: 'fait', id: String(8100000 + i), lien: 'https://www.vinted.fr/items/' + (8100000 + i) }; }); j[ks[3]] = { ...j[ks[3]], etat: 'en-cours' }; return j; }); window.dispatchEvent(new CustomEvent('vrm:ext', { detail: { quoi: 'aussifile' } })); });
       await att(page, () => document.querySelectorAll('[data-ms-statut="publie"]').length >= 3, null, 20000).catch(() => {});
       const st = await etats(page);
@@ -240,11 +240,13 @@ async function parcours(browser, { nom, largeur, tactile, sombre, complet }) {
       await capture(page, `${nom}-8-en-ligne.png`, { animations: 'disabled' });
       await page.reload(); await page.waitForSelector('[data-se-reprendre]', { timeout: 20000 });
       await toucher(page, tactile, '[data-se-reprendre]'); await ATTENDRE_ANALYSE(page); await page.waitForTimeout(1200);
-      const c3 = await page.evaluate(() => ({ crees: window.__crees.length, file: Object.keys(window.__file().jobs).length, publier: document.querySelector('[data-se-publier]') ? document.querySelector('[data-se-publier]').getAttribute('data-se-publier') : (document.querySelector('[data-ms-fermer-fini]') ? '0' : '?') }));
+      const c3 = await page.evaluate(() => ({ crees: window.__nFiches().length, file: Object.keys(window.__file().jobs).length, publier: document.querySelector('[data-se-publier]') ? document.querySelector('[data-se-publier]').getAttribute('data-se-publier') : (document.querySelector('[data-ms-fermer-fini]') ? '0' : '?') }));
       dit(c3.crees === nArt && c3.file === nArt && c3.publier === '0', `${nom} L : rouvert après publication ⇒ rien à republier (0), ${c3.crees} fiches, ${c3.file} tâches`, c3);
     } else {
       await page.keyboard.press('Escape').catch(() => {});
       await page.waitForTimeout(700);
+      await att(page, () => !document.querySelector('[data-ms-prix]'), null, 8000).catch(() => {});
+      await page.waitForTimeout(600);
       if (await page.$('[data-ms-prix]')) { const f = await page.$('[data-ms-prix] button[aria-label]'); if (f) await f.click().catch(() => {}); await page.waitForTimeout(500); }
       await toucher(page, tactile, '[data-ms-pourtous] [data-ms-dest="brouillon"]');
       await toucher(page, tactile, '[data-se-publier]');

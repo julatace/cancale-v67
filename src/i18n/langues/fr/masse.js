@@ -31,7 +31,7 @@ export default {
   "pmasse.etat.publie": "En ligne",
   "pmasse.etat.brouillon": "Brouillon",
   "pmasse.etat.enFile": "En file",
-  "pmasse.etat.cree": "En file",
+  "pmasse.etat.cree": "À remettre en file",
   "pmasse.etat.plusTard": "Plus tard",
   "pmasse.etat.pret": "Prêt",
   "pmasse.etat.verifier": "À vérifier",
@@ -113,5 +113,6 @@ export default {
   "pmasse.ebay.etat.cree": "eBay : à préparer",
   "pmasse.ebay.etat.attente": "eBay : en attente",
   "pmasse.fermer": "Fermer, ça continue tout seul",
-  "pmasse.dest.libelleUn": "Que faire de cet article"
+  "pmasse.dest.libelleUn": "Que faire de cet article",
+  "pmasse.bilan.crees": "{n} créés, à remettre en file"
 };

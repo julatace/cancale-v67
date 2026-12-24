@@ -130,6 +130,7 @@ const M = {
   prixIA: P.get('prixia') === '1' ? async (ch) => { window.__prixIA = (window.__prixIA || 0) + 1; const base = { Nike: 65, Adidas: 55, 'New Balance': 80, Asics: 70, Converse: 40, Veja: 60 }[ch.marque] || 45; return { estimation: { prix: base, min: base - 10, max: base + 10, confiance: 'moyenne', raison: 'D’après 4 ventes proches, vendues en 9 jours' } }; } : false,
 };
 // (24 déc., publier-masse) eBay INVENTÉ : la route photo rend une adresse, le brouillon est rangé ici (un par N°, jamais deux).
+window.__nFiches = () => Object.values(store.vrm_fiches_neuves || {}).filter((f) => f && !/^h\d$/.test(f.id)).map((f) => f.numero);   // les fiches CRÉÉES (gardées au rechargement avec ?garder=1)
 window.__ebay = [];
 M.appelEbay = async (c) => (c && c.action === 'photo' ? { j: { ok: true, url: 'https://i.ebayimg.com/banc/' + Math.random().toString(36).slice(2, 8) + '.jpg' } } : { j: { ok: false } });
 M.photosDeFiche = async () => ['data:image/jpeg;base64,/9j/4AAQ'];

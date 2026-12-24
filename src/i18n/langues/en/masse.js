@@ -31,7 +31,7 @@ export default {
   "pmasse.etat.publie": "Online",
   "pmasse.etat.brouillon": "Draft",
   "pmasse.etat.enFile": "Queued",
-  "pmasse.etat.cree": "Queued",
+  "pmasse.etat.cree": "To queue again",
   "pmasse.etat.plusTard": "Later",
   "pmasse.etat.pret": "Ready",
   "pmasse.etat.verifier": "To check",
@@ -113,5 +113,6 @@ export default {
   "pmasse.ebay.etat.cree": "eBay: to prepare",
   "pmasse.ebay.etat.attente": "eBay: waiting",
   "pmasse.fermer": "Close, it carries on by itself",
-  "pmasse.dest.libelleUn": "What to do with this item"
+  "pmasse.dest.libelleUn": "What to do with this item",
+  "pmasse.bilan.crees": "{n} created, to queue again"
 };
