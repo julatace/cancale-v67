@@ -132,6 +132,16 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'barre-libelles-11px', date: '2026-12-24', titre: 'Barre du bas plus lisible', phrase: 'Les noms des onglets sont plus grands.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (24 déc., messages-recents) Julien : « toutes les conversations dans les messages ». Chaque compte montre les siennes, « Voir plus ».
   { id: 'messages-tous-comptes', date: '2026-12-24', titre: 'Messages : chaque compte, toutes ses conversations', phrase: 'Les plus récentes d’abord, puis « Voir plus ».', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (17 déc., accompagnement-app #2158, reporté le 24 déc.) le « ? » à côté du grand titre des onglets, au téléphone.
+  { id: 'aide-onglets', date: '2026-12-24', titre: 'Un « ? » à côté du titre', phrase: 'L’aide de l’écran, en un toucher.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-v3-aide]' },
+  // (17 déc., stats-design) la petite courbe sous « Vendu » (src/statsPanorama.js `serieTuile`) et la fenêtre « 12 mois ».
+  { id: 'stats-courbe-12mois', date: '2026-12-24', titre: 'Statistiques : courbe et « 12 mois »', phrase: 'Le vendu pas à pas, sur 12 mois glissants aussi.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (17 déc., stats-tous-sites) docs/passation/2026-12-17-stats-tous-sites.md : en ligne, vues, comptes et marques sur les quatre sites.
+  { id: 'stats-tous-sites', date: '2026-12-24', titre: 'Chiffres de tous tes sites réunis', phrase: 'En ligne, vues, comptes et marques : quatre sites.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] },
+  // (17 déc., urssaf-accompagne) docs/passation/2026-12-17-urssaf-accompagne.md : Argent → Déclarer en cinq étapes, une seule place.
+  { id: 'declarer-guide', date: '2026-12-24', titre: 'Déclarer : un guide pas à pas', phrase: 'Le montant, ce qui manque, les cotisations, où, « J’ai déclaré ».', tab: 'argent_declarer', pour: 'pro', mode: 'tous', sites: ['tous'], cible: '[data-dg]' },
+  // (17 déc., places-fixes) docs/passation/2026-12-17-places-fixes-icones.md : le montant des articles à envoyer, Ventes et Aujourd'hui.
+  { id: 'montant-a-envoyer', date: '2026-12-24', titre: 'Le montant de ce qui reste à envoyer', phrase: 'À envoyer · 18 · 612 € : la somme des articles à expédier.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-vq-montant-texte]' },
   // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
   { id: 'vitrine-cinq-langues', date: '2026-12-24', titre: 'VRM présenté en cinq langues', phrase: 'vrm.center/en, /es, /it, /de ; CGV et confidentialité traduites.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'combien-je-touche', date: '2026-12-24', titre: 'Combien je touche vraiment ? Une page', phrase: 'Frais officiels cités, sans compte : vrm.center/combien-je-touche.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },

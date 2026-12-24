@@ -127,16 +127,32 @@ const remplacer = (src, a, b) => { if (!src.includes(a)) { console.error('ancre 
     const dac = sans(lire('src/dac7Comptes.js'));
     dit(/anneeSureDeVente\(tsV, maintenant\) === annee/.test(dac), 'A6 · DAC7 compte par compte : la même règle');
 
-    // ── B. DÉCLARER EN TROIS ÉTAPES ───────────────────────────────────────────
-    const carte = (() => { const i = app.indexOf('function PrevisionUrssafCarte('); const j = app.indexOf('function ComptaFusion(', i); return i > 0 && j > i ? app.slice(i, j) : ''; })();
-    dit(['1', '2', '3'].every((k) => carte.includes(`data-urssaf-etape="${k}"`)), 'B1 · « Déclarer » en trois étapes : ce qui est sûr · ce qui manque · déclarer');
-    dit(/<SourceChiffre id="ca">/.test(carte) && /<SourceChiffre id="cotis">/.test(carte), 'B2 · chaque chiffre de la déclaration a son « ? »');
-    dit(/ligne\.mois\.filter\(\(m\) => m && \(P\.mois \|\| \[\]\)\.includes\(m\.ym\)\)/.test(carte), 'B2 · la phrase du « ? » vient de la MÊME ligne publiée que le chiffre');
-    // (15 nov., extension 5.390) Plus de « elles ont été vendues de … à … » : une ligne discrète, aucun geste.
-    dit(/<LigneDatesVersement /.test(carte) && !/data-urssaf-adater-periode|data-urssaf-dater/.test(carte), 'B3 · les ventes sans date : la ligne discrète, plus de période ni de geste (5.390)');
-    dit(/data-urssaf-rien-manque/.test(carte), 'B3 · rien ne manque : la carte le DIT (l’étape 2 n’est jamais muette)');
-    dit(!/encaiss/i.test(carte), 'B4 · jamais « encaissé »');
-    dit(/data-urssaf-copier(?:="ca"|': 'ca')/.test(carte) && /data-urssaf-cest-declare(?:=|': )/.test(carte) && /data-urssaf-manque(?:=|': )/.test(carte), 'B4 · « Copier », « J’ai déclaré » et le manque nommé restent (bancs du chantier F)');
+    // ── B. DÉCLARER : LE GUIDE (17 déc., urssaf-accompagne — remplace les trois étapes de `PrevisionUrssafCarte`) ──
+    // Le guide en cinq étapes : `GuideDeclarerCompta` (Compta.jsx) prépare, `DeclarerGuide.jsx` dessine.
+    const carte = (() => { const i = app.indexOf('function GuideDeclarerCompta('); const j = app.indexOf('const NOM_SITE_DG', i); return i > 0 && j > i ? app.slice(i, j) : ''; })();
+    const guide = sans(lire('src/natif/ecrans/DeclarerGuide.jsx'));
+    dit(['montant', 'manque', 'cotis', 'ou', 'declarer'].every((k) => guide.includes(`cle="${k}"`)), 'B1 · « Déclarer » en cinq étapes : montant · ce qui manque · cotisations · où · « J’ai déclaré »');
+    dit(/pourquoi=\{D\.pqMontant\}/.test(guide) && /pourquoi=\{D\.pqCotis\}/.test(guide), 'B2 · chaque chiffre de la déclaration a son « Pourquoi ? »');
+    dit(/const \{ P, ligne, regLu, regPret \} = usePrevisionUrssaf\(\)/.test(carte) && /ca = P\.etat === 'lu' \? P\.ca : null/.test(carte), 'B2 · le montant et sa phrase viennent de la MÊME prévision publiée (aucun calcul à part)');
+    dit(/\{manque\.length \? \(/.test(guide) && !/data-urssaf-rien-manque/.test(guide), 'B3 · rien ne manque : l’étape 2 n’est PAS montée (décision du 17 déc. : « masqué si rien ne manque »)');
+    dit(/data-dg-adater/.test(carte) && /groupesNonComptees\(/.test(carte), 'B3 · ce qui manque nomme les ventes à dater et les non comptées, chacune avec son geste');
+    dit(!/encaiss/i.test(carte + guide), 'B4 · jamais « encaissé »');
+    dit(/data-dg-copier/.test(guide) && /data-urssaf-cest-declare/.test(guide) && /data-urssaf-manque/.test(guide), 'B4 · « Copier », « J’ai déclaré » et le manque nommé restent');
+    dit(/demanderDeclaration\(aNoter\[0\], onNav\)/.test(carte), 'B4 · « J’ai déclaré » ouvre LE formulaire du registre (jamais une copie, jamais écrit sans son clic)');
+
+    // (17 déc., revue du coordinateur — Julien : « fais pas le inférieur ou égal ») Ni « au moins » ni « ≥ » sur Déclarer, dans
+    // AUCUNE des 5 langues : chaque clé tr() du guide (préparation + dessin) est relue dans fr/en/es/it/de ; le manque est NOMMÉ.
+    {
+      const brut = (f) => sans(lire(f) || '');
+      const cRaw = (() => { const t = brut('src/ecrans/Compta.jsx'); const i = t.indexOf('function GuideDeclarerCompta('); const j = t.indexOf('const NOM_SITE_DG', i); return i > 0 && j > i ? t.slice(i, j) : ''; })();
+      const cles = [...new Set([...(cRaw + brut('src/natif/ecrans/DeclarerGuide.jsx')).matchAll(/\btr\(\s*['"]([\w.-]+)['"]/g), ...(cRaw + brut('src/natif/ecrans/DeclarerGuide.jsx')).matchAll(/'(dg\.e1\.(?:uneVente|nVentes|unSite|nSites))'/g)].map((m) => m[1]))];
+      const valeurs = (l) => { const d = path.join(R0, 'src/i18n/langues', l); const v = {}; for (const f of fs.readdirSync(d)) { const t = fs.readFileSync(path.join(d, f), 'utf8'); for (const m of t.matchAll(/"([\w.-]+)":\s*"((?:[^"\\]|\\.)*)"/g)) v[m[1]] = m[2]; } return v; };
+      const INTERDIT = /au moins|at least|al menos|almeno|mindestens|≥/i;
+      const fautes = [];
+      for (const l of ['fr', 'en', 'es', 'it', 'de']) { const v = valeurs(l); for (const k of cles) if (v[k] && INTERDIT.test(v[k])) fautes.push(`${l}:${k}`); }
+      dit(cles.length > 30 && !fautes.length && !INTERDIT.test(carte + guide), `B5 · ni « au moins » ni « ≥ » sur Déclarer, en 5 langues (${cles.length} clés relues)`, fautes.join(', '));
+      dit(/tr\('dg\.e1\.couvManque'/.test(cRaw) && /manque\.reduce\(/.test(cRaw), 'B5 · sous le montant, le manque nommé (« 2 ventes pas encore dedans · voir 2 »), compté sur les rangées de l’étape 2');
+    }
 
     // ── C. PARAMÈTRES PAR INTENTION ───────────────────────────────────────────
     const gi = app.indexOf('const GROUPES_REGLAGES = ['), gj = app.indexOf('const GROUPES_COMPTE', gi);

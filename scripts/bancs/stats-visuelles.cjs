@@ -275,6 +275,40 @@ const captureP=async(pg,nom)=>{
           await pg.waitForFunction(()=>{ const e=document.querySelector('.vrm-pano-evo'); return e && /\d/.test(e.getAttribute('data-pano-brut')||''); },null,{timeout:15000}).catch(()=>{});
           let r=await lirePano(pg);
           dit(r.pano && r.evoEtat==='lu','le panorama est rendu, évolution lue',JSON.stringify({pano:r.pano,etat:r.evoEtat}));
+          // ── (17 déc., 3e revue — « les barres de statistiques de merde ») L'Aperçu : sous 4 mois qui ont un montant, une LISTE de rangées
+          // (mois · montant, le mois en cours dit « en cours ») ; dès 4, des colonnes SANS grille ni graduation, le montant écrit sur la plus
+          // haute et sur le mois en cours seulement. Et aucun filet sur le rail ni les cartes. Jugé sur les attributs et le calculé.
+          // Le nouveau design seul porte l'Aperçu : `BANC_DESIGN_V2=defaut node scripts/bancs/stats-visuelles.cjs` (le panorama, lui, est
+          // jugé dans le design d'avant, sans la variable).
+          if(process.env.BANC_DESIGN_V2){
+          await pg.waitForSelector('[data-sa-ca]',{timeout:15000}).catch(()=>{});
+          const AP=await pg.evaluate(()=>{
+            const vu=(e)=>{ const q=e.getBoundingClientRect(); return q.width>0&&q.height>0; };
+            const serie=(sel)=>{ const g=document.querySelector(sel); if(!g) return null;
+              const mois=[...g.querySelectorAll('[data-sg-mois]')].map((c)=>({ m:c.getAttribute('data-sg-mois'), v:c.getAttribute('data-sg-v'), cour:c.hasAttribute('data-courant'), t:((c.querySelector('[data-sg-val]')||{}).textContent||'').trim(), enc:!!c.querySelector('[data-sg-encours]') }));
+              const reperes=[...g.querySelectorAll('.n-sg-repere')].filter((e)=>!e.hasAttribute('data-zero')).length + [...g.querySelectorAll('.n-sg-repere-v')].filter((e)=>e.textContent.trim()).length;
+              return { forme:g.getAttribute('data-sa-forme'), liste:g.tagName==='UL', mois, reperes }; };
+            const peint=(c)=>c&&c!=='transparent'&&!/rgba\([^)]*,\s*0\)$/.test(c);
+            const filets=(e,pseudo)=>{ const cs=getComputedStyle(e,pseudo); if(pseudo&&(cs.content==='none'||cs.content==='normal')) return []; const o=[];
+              for(const k of ['Top','Right','Bottom','Left']) if(parseFloat(cs['border'+k+'Width'])>0&&cs['border'+k+'Style']!=='none'&&peint(cs['border'+k+'Color'])) o.push('border'+k);
+              if(cs.outlineStyle!=='none'&&parseFloat(cs.outlineWidth)>0) o.push('outline'); if(cs.boxShadow&&cs.boxShadow!=='none') o.push('ombre'); return o; };
+            const contours=[...document.querySelectorAll('[data-ps] .n-carte, [data-ps] .n-carte-corps, .n-ps-barre, .n-ps-barre .n-segmente')].filter(vu)
+              .flatMap((e)=>[null,'::before','::after'].map((ps)=>({ e:String(e.className).split(' ')[0]+(ps||''), b:(e.closest('[data-sa-bloc]')||{getAttribute:()=>''}).getAttribute('data-sa-bloc'), c:filets(e,ps) }))).filter((x)=>x.c.length);
+            return { ca:serie('[data-sa-ca]'), benef:serie('[data-sa-benef]'), contours };
+          });
+          const jugeSerie=(nom,S)=>{ if(!S){ dit(false,`Aperçu · ${nom} : rendu`,''); return; }
+            const avec=S.mois.filter((x)=>x.v!==''&&x.v!=='0');
+            if(avec.length<4){
+              dit(S.forme==='liste'&&S.liste&&S.mois.length>=1&&S.mois.every((x)=>x.v!==''&&/\d/.test(x.t))&&S.mois.filter((x)=>x.cour).every((x)=>x.enc),`Aperçu · ${nom} : ${avec.length} mois au montant ⇒ une liste (mois · montant, « en cours »), pas un graphique`,JSON.stringify(S));
+            } else {
+              const max=avec.reduce((a,x)=>Math.abs(Number(x.v))>Math.abs(Number(a.v))?x:a,avec[0]);
+              const ecrits=S.mois.filter((x)=>x.t).map((x)=>x.m).sort().join(','), attendus=[...new Set([max.m,...S.mois.filter((x)=>x.cour&&x.v!=='').map((x)=>x.m)])].sort().join(',');
+              dit(S.forme==='colonnes'&&!S.liste&&S.reperes===0,`Aperçu · ${nom} : ${avec.length} mois ⇒ des colonnes, sans grille ni graduation`,JSON.stringify({forme:S.forme,reperes:S.reperes}));
+              dit(ecrits===attendus,`Aperçu · ${nom} : le montant écrit sur la plus haute colonne et le mois en cours seulement`,`${ecrits} ⇐ ${attendus}`);
+            } };
+          jugeSerie('chiffre d’affaires',AP.ca); jugeSerie('bénéfice',AP.benef);
+          dit(!AP.contours.length,'Aperçu : aucun filet sur le rail des rubriques ni sur les cartes (bordure, outline, ombre, ::before/::after)',JSON.stringify(AP.contours.slice(0,6)));
+          }
           // ── Le héros : Vendu (mois) et son écart = la tuile
           const v=r.tVendu||{};
           dit(v['data-sv-eur']==='29000' && v['data-sv-n']==='6' && v['data-sv-partiel']==='0','héros Vendu : 290 € (6 ventes, Leboncoin compris), tout lu',JSON.stringify({eur:v['data-sv-eur'],n:v['data-sv-n'],p:v['data-sv-partiel']}));

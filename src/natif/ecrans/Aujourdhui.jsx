@@ -23,6 +23,7 @@ import { useBaseKO } from '../../baseJoignable.js';
 import { PlaceRobot } from '../../robot/ici.jsx';   // (11 déc., robot-conseiller) la ligne du robot sous le titre
 import { Anneau, TuilePaire, CaseInventaire, useArrive } from '../Jeu.jsx';   // (24 nov., visuel-jeu) l'anneau des colis prêts, les ventes en tuiles
 import { LogoSite } from '../LogoSite.jsx';   // (20 nov. soir) le logo du site de chaque colis
+const NOM_SITE_VUES = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
 import { tr, nombre, localeCourante } from '../../i18n/index.js';
 import { Pourquoi, Actions, Glyphe, Page, Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Vide, Segmente, Colonnes, Colonne, Carte, Tuiles, Tuile, TuileUne, Pastille, Faits, Fait, Feuille, Courbe, Progression, Champ, ListeOrdonnee, Editable, Toast, useOrdinateur, GrapheJours, Etincelle, Repartition, Heros, ActionsRondes, CasesChiffres, LienEntete } from '../index.js';
 import { CARTES_AUJOURDHUI, CARTES_DEFAUT, cartesChoisies } from '../../aujourdhui/modele.js';
@@ -53,6 +54,8 @@ const ZoneRobot = lazySur(() => import('../../robot/assistant/ZoneRobot.jsx'), {
 const NoteVentesPasRelues = lazySur(() => import('../../ventes/NoteVentesPasRelues.jsx'));
 const AujourdhuiV4Plus = lazySur(() => import('./AujourdhuiV4Plus.jsx'), { raison: 'fond' });   // (9 déc.) Ce mois, bénéfice, par site, la liste   // (9 déc.) la maquette v4 au téléphone   // (7 déc., telephone-moins-texte) la même échéance UNE fois
 const AchatsJournee = lazySur(() => import('./AchatsJournee.jsx'), { raison: 'fond' });   // (15 déc. soir) la section « Achats » (coefficient, coût moyen, marques)
+import { lireMontantPublie, texteMontant } from '../../ventes/montantAExpedier.js';   // (17 déc.) le chiffre d'affaires à expédier
+import { publicationColisFraiche } from '../../design/carteChiffres.js';
 import { PlaceAchats } from './AchatsJourneePlace.jsx';   // sa place, tenue avant l'arrivée (rien ne saute)
 
 const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
@@ -453,12 +456,44 @@ function ParSite({ courbe, f, montant, nomMois = '' }) {
 // Avec un retour, la forme courte (« Imprimer 4 · dont 1 retour ») : la longue était coupée au téléphone (« … dont 1 ret… »).
 const texteImprimer = (plein) => { const nR = Number(plein && plein.nRetours) || 0; return libelleImprimer(tr, nR > 0 ? 'v2v.imprimerCourt' : 'v2.imprimer', Math.max(0, (Number(plein && plein.n) || 0) - nR), nR); };
 
+// (17 déc., places-fixes — Julien : « quand j'ai des colis à expédier, le montant du chiffre d'affaires que j'ai à expédier ») LA
+// PUBLICATION « à envoyer » (`vrm_colis_aposter`, publiée par l'écran qui a toutes les sources, §11) : son nombre et son MONTANT
+// (src/ventes/montantAExpedier.js). Rien n'est recalculé ici ; une publication de plus de 12 h ne se croit pas (`publicationColisFraiche`).
+const CLE_PUB_ENVOYER = 'vrm_colis_aposter';
+const lirePubEnvoyer = () => { try { const v = JSON.parse(localStorage.getItem(CLE_PUB_ENVOYER) || 'null'); return v && typeof v === 'object' && publicationColisFraiche(v) ? v : null; } catch (_) { return null; } };
+function usePubEnvoyer() {
+  const [v, setV] = React.useState(lirePubEnvoyer);
+  React.useEffect(() => {
+    const f = () => setV(lirePubEnvoyer());
+    window.addEventListener('vrm:colis', f); window.addEventListener('storage', f);
+    return () => { window.removeEventListener('vrm:colis', f); window.removeEventListener('storage', f); };
+  }, []);
+  return v;
+}
+// La ligne « Montant des articles à envoyer · 612 € » sous la courbe, dans la place du geste (28 px, toujours là : rien ne bouge
+// quand elle arrive). Le NOMBRE n'y est pas : la section « À envoyer » plus bas le dit déjà (un nombre ne s'écrit qu'une fois par écran).
+// Rien à envoyer, ou pas su ⇒ la place reste vide (le bouton dit déjà « Aucun bordereau à imprimer »). Un montant inconnu est nommé.
+export function LigneAEnvoyer({ pub }) {
+  const nT = pub && Number.isFinite(pub.total) ? pub.total : null;
+  const m = pub ? lireMontantPublie(pub.montant) : null;
+  const dit = nT != null && nT > 0 && m != null;
+  return (
+    <div className="n-v4-espace-geste n-v4-a-envoyer" data-v4-a-envoyer={dit ? String(nT) : ''} data-v4-montant={dit && m.centimes != null ? String(m.centimes) : ''} data-v4-montant-inconnus={dit ? String(m.inconnus) : ''}
+      aria-hidden={dit ? undefined : 'true'}>
+      {dit ? <p className="n-v4-a-envoyer-l">
+        <span>{tr('vq.montantEnvoyer')}</span><span aria-hidden="true">{' · '}</span><b className="n-v4-a-envoyer-m">{texteMontant(m)}</b>
+        {m.inconnus > 0 ? <><span aria-hidden="true">{' · '}</span><span className="n-v4-a-envoyer-i">{tr('vq.montantsInconnus', { n: m.inconnus })}</span></> : null}
+      </p> : null}
+    </div>
+  );
+}
 export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = null, enDirect = null, pret: pretLu = true, affiche, colis = [], retraits = null, groupes = [], plein = null, Photo = null, Icon, onColis, onRetraits,
   onScanner = null, chiffres = null, alerte = null, ventes = null, aVenir = null, onVentes = null,
   objectif = null, courbe = null, comptes = null, capte = null, vrm = null, cartes = null, onMessages = null, onJournal = null,
   stats2 = null, onDorment = null, onAVenir = null, onNav = null, onSaisirPrix = null, haut = null, premiersPas = null, retrait = null, bas = null, suggestion = null, teteDroite = null, onRelier = null, porteMonnaie = undefined, ligneOrdi = null, ligneLecture = null, aRepublier = null, offresSR = null, photoDouble = null, ceMatin = undefined, semaine = null, pretsSu = undefined, allerBordereaux = null, baseKO = false, envoisQr = null }) {   // (22 nov., choix n° 33 et 35) offresSR : { n, age, ouvrir } · photoDouble : { n, groupes, ouvrir } | null   // (21 nov., prio-recherche) aRepublier : { n, jours, ouvrir } | null   // (21 nov., ux-reglages) haut : « Bien démarrer », en tête
   const ordinateur = useOrdinateur();
   const aucunCpt = useAucunCompte();   // (10 déc., bugs iPhone) true = aucun compte relié sur aucun site (PROUVÉ), sinon rien ne change
+  const pubEnvoyer = usePubEnvoyer();   // (17 déc.) « À envoyer · 18 · 612 € »
   // (11 déc., décision de Julien : « iPad (760–1023) = écrans du téléphone dans la coque ordinateur, UN seuil cohérent ») La coque
   // de l'ordinateur ne pose pas le grand titre du téléphone : sous 1 024 px, dans cette coque, l'écran du téléphone porte la MÊME
   // tête qu'à l'ordinateur (titre + île, la cloche dedans) — plus d'Aujourd'hui sans titre ni cloche sur iPad.
@@ -783,6 +818,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
           {L.length ? L.map((x) => <Rangee key={x.k} titre={x.k} sousTitre={tr('v2.comptes.ventes', { n: x.n })} valeur={montant(x.ca)} valeurForte onClick={onNav ? () => onNav('stats') : null}/>)
             : <Rangee titre={!P ? tr('v2.st.raison.releve') : tr('v2.st.marques.aucune')}/>}
           {Q && Q.sansMarque ? <Rangee titre={tr('v2.st.marques.sans', { n: Q.sansMarque })}/> : null}
+          {Q && Array.isArray(Q.nonFournie) && Q.nonFournie.length ? <div data-v2-marques-non-fournie={Q.nonFournie.join(',')}><Rangee titre={tr('sts.marqueNonFournie', { sites: Q.nonFournie.join(', ') })}/></div> : null}
         </Carte>
       );
     },
@@ -825,6 +861,25 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
             {fait('vues', W && W.vues)}
             {fait('favoris', W && W.favoris)}
           </Faits>
+          {/* (17 déc., lot stats-tous-sites) PAR SITE : les vues de chaque site lu ; un site qui ne les donne pas le dit (« pas
+              fourni par Vestiaire »), un site pas lu dit « pas lu » — jamais 0. Même publication (`parSite`), même somme. */}
+          {W && W.parSite ? (
+            <ul className="n-v2-vues-sites" aria-label={tr('sts.parSite')} data-v2-vues-sites="">
+              {['vinted', 'leboncoin', 'ebay', 'vestiaire'].filter((s) => (W.parSite[s] && W.parSite[s].n > 0) || (W.manqueSites || []).includes(s)).map((s) => {
+                const X = W.parSite[s];
+                const pasLu = !X;
+                const fourni = !pasLu && X.vuesFournies !== false;
+                const v = !pasLu && fourni && X.vues && X.vues.total != null ? X.vues.total : null;
+                return (
+                  <li key={s} data-v2-vues-site={s} data-v2-vues-site-total={v == null ? '' : String(v)}>
+                    <LogoSite site={s} taille={16}/>
+                    <span className="n-v2-vues-site-val">{v != null ? nombre(v) : '—'}</span>
+                    <span className="n-v2-vues-site-dit">{pasLu ? tr('sts.pasLu') : !fourni ? tr('sts.pasFourni', { site: NOM_SITE_VUES[s] }) : v == null ? tr('sts.pasLu') : tr('sts.vues.sur', { n: X.n })}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
         </Carte>
       );
     },
@@ -1014,6 +1069,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
           {manqueV && nomsManque(V.manque).length ? <Pourquoi attrs={{ 'data-v4-manque-pourquoi': nomsManque(V.manque).length }}><span className="vrm-sensible">{tr('v4.manque.pourquoi', { noms: nomsManque(V.manque).join(', ') })}</span></Pourquoi> : null}
           {/* (17 déc., etats-erreur #2176) Base injoignable et rien de lu : pas de graphique vide (un grand trou noir sous « — »). */}
           {baseKOJ && !lu ? null : <CourbeSept jours={joursC} libelle={tr('v4.courbe')}/>}
+          <LigneAEnvoyer pub={pubEnvoyer}/>
           <div className="n-v4-espace-geste" aria-hidden="true"/>
           {qrSeul ? <BoutonBlanc icone={<Icon name="qr" size={19}/>} onClick={() => setDepotQr({ depart: envoisQr[0].cle })}
             attrs={{ 'data-v2-geste-jour': 'qr', 'data-v2-qr': String(envoisQr.length), 'data-v2-qr-ouvrir': '', 'data-v2-qr-rien': '1', 'aria-label': tr('envoiQr.montrer') + ' · ' + tr('envoiQr.rien', { n: envoisQr.length }) }}>

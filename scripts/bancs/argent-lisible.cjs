@@ -12,6 +12,7 @@ require('./_porte-banc.cjs');
 //    T  plus de mur de « — » : aucune carte de Pilotage, de Finances ni de Leboncoin/Vestiaire avec 2 valeurs « — » ou plus ;
 //       le journal pas lu se dit en UNE carte (`data-ps-bloc="journal-vide"`) ;
 //    Z  rien lu : l'Aperçu est UNE phrase et UN geste (`data-sa-vide`), aucun « 0 € » dans ses graphiques ;
+//    N  (17 déc.) aucun contour sur les rubriques, la période ni les barres ; rubriques ≥ 15 px au téléphone ; pas de rangée de couverture ;
 //    X  page sans débord, cibles ≥ 44 au doigt dans l'Aperçu, aucune erreur JS.
 //  Factures (rangées par état, un geste par groupe, sans nom d'acheteur) : banc facture-acheteur-pro-bouton (C1–C5).
 //  `SHOTS=dossier` garde les captures. Un banc ne meurt pas, il rapporte.
@@ -45,6 +46,8 @@ const LIRE_STATS = () => {
       fondCol: transparent(c), plein: cs ? !transparent(b) : null, contour: cs ? cs.boxShadow !== 'none' : null, encours: !!c.querySelector('[data-sg-encours]'),
       couv: (c.querySelector('[data-sa-benef-couv]') || { getAttribute: () => null }).getAttribute('data-sa-benef-couv'), couvTxt: ((c.querySelector('[data-sa-benef-couv]') || {}).textContent || '').trim(), bulle: ((c.querySelector('.n-bt-cible') || { getAttribute: () => '' }).getAttribute('aria-label') || '').trim() }; });
   const ca = colonnes('[data-sa-ca]'), benef = colonnes('[data-sa-benef]');
+  const reperesCa = [...document.querySelectorAll('[data-sa-ca] .n-sg-repere:not([data-zero]), [data-sa-ca] .n-sg-repere-v')].length;
+  const formeCa = at('[data-sa-ca]', 'data-sa-forme'), formeBenef = at('[data-sa-benef]', 'data-sa-forme');
   const barres = ca.length, m6 = ca;
   const rails = [...document.querySelectorAll('[data-sa-bloc="mois"] *, [data-sa-bloc="benefice"] *')].filter((e) => /piste|rail/.test(String(e.className || ''))).length;
   const ry = document.querySelector('[data-sa-rythme]');
@@ -84,7 +87,7 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
   const W = Number(taille) < 600 ? 390 : 1512;
   const { ctx, pg, erreurs } = await P.ouvrir(nav, { W, sombre, b, url: '/?tab=ventes' });
   try {
-    await pg.waitForSelector('.vrm-main', { timeout: 40000 }).catch(() => {}); await attendre(pg, 9000);
+    await pg.waitForSelector('.vrm-main', { timeout: 40000 }).catch(() => {}); await attendre(pg, 9000); await pg.waitForTimeout(3000);   // (17 déc.) les prix d'achat se posent pendant Ventes : 390 tombait parfois avant
     // Argent · Mois · Vendu : les six mois et l'écart.
     await pg.goto(`http://localhost:${P.PORT}/?tab=argent`, { waitUntil: 'domcontentloaded' });
     await pg.waitForSelector('[data-v2-argent-mois]', { timeout: 40000 }).catch(() => {}); await attendre(pg);
@@ -100,6 +103,11 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
     const s = await pg.evaluate(LIRE_STATS);
     await pg.screenshot({ path: path.join(SHOTS, `${nomBase}-${W}-${sombre ? 'sombre' : 'clair'}-apercu.png`) });
     dit(s.seg === 'apercu', `A ${ou} : Statistiques s'ouvre sur « Aperçu »`, s.seg);
+    if (nomBase !== 'nonlu') {
+      dit(s.periode && !s.aContour.length, `N ${ou} : aucun contour — rubriques, rail, période, cartes, barres (bordure peinte, outline, ombre, ::before/::after)`, s.aContour);
+      dit(s.tailleSeg.length === 5 && (W >= 760 || s.tailleSeg.every((t) => t >= 15)), `N ${ou} : les rubriques ${W < 760 ? 'en 15 px au moins (rail qui défile)' : 'toutes rendues'}`, s.tailleSeg);
+      dit(!s.rangeeCouv, `N ${ou} : bénéfice — aucune rangée de couverture sous les mois`, s.rangeeCouv);
+    }
     dit(!s.selMois.length, `P ${ou} : aucun sélecteur de mois dans Statistiques (ni sous-titre du mois, ni objectif, ni « En bref » du mois)`, s.selMois);
     if (nomBase === 'nonlu') {
       dit(s.vide === 1 && !s.blocs.length, `Z ${ou} : rien lu ⇒ UNE phrase et UN geste, aucun graphique vide`, s);
@@ -108,6 +116,12 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
       // G. LES GRAPHIQUES (5 déc., « les graphiques sont pas ouf ») : jugés sur les MESURES, jamais sur un libellé.
       const nAttendu = W < 1024 ? 6 : 12;
       const C0 = s.ca;
+      // (17 déc., 3e revue) Sous 4 mois au montant : une LISTE (mois · montant, le plus récent d'abord, « en cours ») — pas de graphique.
+      const avecMontant = C0.filter((x) => x.vv !== '' && x.vv !== '0');
+      if (avecMontant.length < 4) {
+        dit(s.formeCa === 'liste' && C0.length >= 1 && C0.every((x) => x.vv !== '' && /\d/.test(x.t) && x.h === 0) && C0.filter((x) => x.courant).every((x) => x.encours) && C0.every((x, k) => k === 0 || x.mois < C0[k - 1].mois) && C0.every((x) => x.retrait != null && x.retrait >= 12),
+          `G ${ou} : ${avecMontant.length} mois au montant ⇒ le chiffre d'affaires en LISTE (mois · montant, le plus récent d'abord, « en cours »), aucune colonne, texte en retrait du bord (≥ 12 px)`, { forme: s.formeCa, C0 });
+      } else {
       dit(C0.length >= 1 && C0.length <= nAttendu && C0[0].vv !== '' && C0[C0.length - 1].courant && C0.filter((x) => x.courant).length === 1,
         `G ${ou} : chiffre d'affaires en colonnes, ${nAttendu} mois au plus, la série commence au 1er mois qui a des données, le mois en cours en dernier`, C0.map((x) => x.mois + ':' + x.vv));
       dit(!s.rails && C0.every((x) => x.fondCol), `G ${ou} : aucune colonne sur un rail ni une capsule de fond`, { rails: s.rails });
@@ -124,8 +138,9 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
       dit(ecrits.length >= 1 && ecrits.length <= 2 && ecrits.every((x) => /\d/.test(x.t) && (x.courant || Number(x.vv) === kHaut)) && C0.every((x) => (x.vv === '' ? x.h === 0 && /—/.test(x.bulle) : /\d/.test(x.bulle))),
         `G ${ou} : deux montants écrits au plus (le plus haut, la période en cours) ; chaque colonne a le sien dans sa bulle ; pas su ⇒ « — » et aucune colonne`, C0.map((x) => x.mois + ':' + x.t + ' / ' + x.bulle));
       const cour = C0.find((x) => x.courant);
-      dit(!!cour && cour.encours && (cour.vv === '' || (cour.plein === false && cour.contour)), `G ${ou} : le mois en cours en contour seul, « en cours »`, cour);
+      dit(!!cour && cour.encours && (cour.vv === '' || (cour.plein && !cour.contour && cour.op > 0.3 && cour.op < 0.6)), `G ${ou} : le mois en cours rempli à ~45 %, sans contour, « en cours »`, cour);
       dit(C0.filter((x) => !x.courant && x.vv !== '').every((x) => x.plein), `G ${ou} : les mois finis pleins, d'une seule encre`, C0);
+      }
       // Le rythme du mois : deux séries (ce mois, le mois d'avant aux mêmes jours), la pastille = l'écart d'Argent · Mois.
       const R = s.rythme;
       dit(!!R && R.lCur > 0 && (R.prev ? R.lPrev > 0 : true) && R.legendes === 2, `G ${ou} : « Rythme du mois », la courbe de ce mois et celle du mois d'avant (légende des deux)`, R);

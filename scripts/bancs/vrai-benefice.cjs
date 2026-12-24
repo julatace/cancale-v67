@@ -124,6 +124,12 @@ const aller=async(pg,tab,repere,ms=1500)=>{
     }
   }
   if(repere) await pg.waitForFunction((r)=>document.querySelector(r)||/pas pu s'afficher/.test(document.body.innerText),repere,{timeout:20000}).catch(()=>{});
+  // (17 déc.) Course au téléphone : la feuille « Par compte » s'ouvre parce que le repère n'était pas encore là, puis le repère
+  // arrive dans la page, SOUS la feuille, qui intercepte alors chaque toucher. Le repère n'est pas dans la feuille ⇒ on la ferme.
+  if(tab==='dashboard'&&repere&&await pg.evaluate((r)=>{ const f=document.querySelector('[data-n-portail] .n-feuille-couche'); return !!f&&!f.querySelector(r)&&!!document.querySelector(r); },repere)){
+    await pg.keyboard.press('Escape').catch(()=>{});
+    await pg.waitForFunction(()=>!document.querySelector('[data-n-portail] .n-feuille-couche'),null,{timeout:5000}).catch(()=>{});
+  }
   await pg.waitForTimeout(ms);
 };
 const publier=async(pg)=>{

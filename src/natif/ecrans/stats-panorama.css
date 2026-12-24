@@ -63,8 +63,12 @@
 .vrm-pano .vrm-pano-lu b { color: var(--vrm-ink); font-weight: 700; font-variant-numeric: tabular-nums; }
 .vrm-pano .vrm-pano-lu small { font-size: 12px; }
 .vrm-pano .vrm-pano-cle { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
-.vrm-pano .vrm-pano-cle.is-vendu { background: var(--n-graphe-barre-fort, #555); }
-.vrm-pano .vrm-pano-cle.is-recu { background: var(--n-graphe-barre, #BDBDBD); }
+/* (17 déc., audit du mode clair S2-2) Deux séries lisibles À ≥ 3:1 sur leur carte, dans les deux modes, et distinctes entre elles
+   (vendu foncé, reçu moyen ; la légende les nomme) : les jetons `--n-graphe-barre` des styles clairs (#C1C1C1…, 1,7 à 1,9:1) ne servent plus ici. */
+.vrm-pano { --pano-vendu: #3A3A3C; --pano-recu: #86868B; }                      /* 11,4:1 et 3,6:1 sur #FFF */
+:root[data-theme="dark"] .vrm-pano { --pano-vendu: #E5E5EA; --pano-recu: #7C7C80; }   /* reçu 3,4:1 sur #2A2A2F, 4,3:1 sur #17171A */
+.vrm-pano .vrm-pano-cle.is-vendu { background: var(--pano-vendu); }
+.vrm-pano .vrm-pano-cle.is-recu { background: var(--pano-recu); }
 .vrm-pano .vrm-pano-cle.is-brut { height: 3px; width: 14px; border-radius: 2px; vertical-align: 3px; background: var(--n-graphe-ligne, #17744A); }
 
 .vrm-pano .vrm-pano-cadre { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
@@ -78,10 +82,11 @@
 .vrm-pano .vrm-pano-plot { cursor: crosshair; border-radius: 4px; }
 .vrm-pano .vrm-pano-plot:focus-visible { outline: 2px solid var(--vrm-accent, currentColor); outline-offset: 4px; }
 .vrm-pano .vrm-pano-b { position: absolute; width: 34%; max-width: 14px; border-radius: 3px 3px 0 0; }
-.vrm-pano .vrm-pano-b.is-vendu { right: 50%; margin-right: 1px; background: var(--n-graphe-barre-fort, #555); }
-.vrm-pano .vrm-pano-b.is-recu { left: 50%; margin-left: 1px; background: var(--n-graphe-barre, #BDBDBD); }
-/* Reçu pas su : un filet pointillé, jamais une barre « 0 ». */
-.vrm-pano .vrm-pano-b.is-recu.is-passu { background: none; border: 1px dashed var(--n-graphe-barre, rgb(128 128 128 / .5)); border-bottom: 0; opacity: .7; }
+.vrm-pano .vrm-pano-b.is-vendu { right: 50%; margin-right: 1px; background: var(--pano-vendu); }
+.vrm-pano .vrm-pano-b.is-recu { left: 50%; margin-left: 1px; background: var(--pano-recu); }
+/* Reçu pas su : un TROU, jamais une hauteur (audit du mode clair S2-2 : le cadre pointillé montait jusqu'en haut de l'échelle et se
+   lisait « 2 000 € reçus »). Un court tiret au pied de la colonne (« — »), quelle que soit la hauteur que la règle lui donne. */
+.vrm-pano .vrm-pano-b.is-recu.is-passu { height: 0; background: none; border: 0; border-top: 2px dashed var(--pano-recu); border-radius: 0; opacity: 1; transform: translateY(-4px); }
 .vrm-pano .vrm-pano-evo[data-pano-grain="jour"] .vrm-pano-b { width: 40%; border-radius: 2px 2px 0 0; }
 .vrm-pano .vrm-pano-point { position: absolute; left: 50%; width: 8px; height: 8px; margin: 0 0 -4px -4px; border-radius: 50%; background: var(--n-graphe-ligne, #17744A); box-shadow: 0 0 0 2px var(--n-carte, var(--vrm-bg)); pointer-events: none; z-index: 2; }
 .vrm-pano .vrm-pano-evo[data-pano-grain="jour"] .vrm-pano-point { width: 6px; height: 6px; margin: 0 0 -3px -3px; }

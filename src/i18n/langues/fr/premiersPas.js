@@ -36,6 +36,7 @@ export default {
   "pp.s.compteSans": "{n} sur {total} comptes lus",
   "pp.s.abonnement.essai": "Essai en cours",
   "pp.s.extension.telephone": "Lecture seule sur iPhone (Orion)",
+  "pp.s.extension.maj": "À mettre à jour",
   "pp.s.extension.afaire": "Sur ordinateur, ou Orion sur iPhone",
   "pp.s.brancher.afaire": "Relie l’extension à ce compte",
   "pp.s.abonnement.afaire": "Commence ton essai gratuit",

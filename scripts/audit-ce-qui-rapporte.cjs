@@ -234,7 +234,12 @@ async function audit(src, bavard) {
   // (`lignesDuReleve`, partagé avec eBay → Chiffres) : la règle se lit là, et Statistiques doit l'appeler.
   const lignesReleve = (() => { try { return fs.readFileSync(path.join(R, 'src', 'lignesReleve.js'), 'utf8'); } catch (_) { return ''; } })();
   const RE_MODELE = /modeleSur: modeleSur\(\(it && it\.brand\) \|\| '', titre\)/;
-  dit(RE_MODELE.test(code) || (RE_MODELE.test(lignesReleve) && /lignesDuReleve\(releve, extras, autres,/.test(code)), 'Statistiques lit le modèle sûr avec la marque LUE sur l’annonce reliée par la transaction');
+  // (17 déc., stats-tous-sites) La marque lue passe par UNE règle de tous les sites (src/marqueLue.js `marqueLueReleve` : `brand`
+  // de l'annonce Vinted reliée, sinon le champ du site rangé en [13] ; jamais le titre).
+  const marqueLueSrc = (() => { try { return fs.readFileSync(path.join(R, 'src', 'marqueLue.js'), 'utf8'); } catch (_) { return ''; } })();
+  const RE_MODELE_17 = /const mq = marqueLueReleve\(r, it\);\s*return \{[^\n]*modeleSur: modeleSur\(mq, titre\)/;
+  const regle17 = /const v = String\(\(it && it\.brand\) \|\| ''\)\.trim\(\);\s*if \(v\) return v;\s*return Array\.isArray\(r\) && typeof r\[13\] === 'string'/.test(marqueLueSrc);
+  dit(RE_MODELE.test(code) || ((RE_MODELE.test(lignesReleve) || (RE_MODELE_17.test(lignesReleve) && regle17)) && /lignesDuReleve\(releve, extras, autres,/.test(code)), 'Statistiques lit le modèle sûr avec la marque LUE sur l’annonce reliée par la transaction');
   dit(/<CeQuiRapporte lignes=\{lp\}/.test(code), 'la carte « Ce qui rapporte le plus » reçoit les lignes de la PÉRIODE choisie (`lp`)');
 
   // ── 6. La phrase et les « pas su » ──

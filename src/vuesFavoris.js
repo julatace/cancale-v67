@@ -80,12 +80,23 @@ export function noterVuesLues(journal, annonces, { maintenant = Date.now() } = {
 // `manque` : des sites pas lus ⇒ « au moins ». `journal` : ce qu'elles ont gagné aujourd'hui.
 // Rend { vues, favoris, nAnnonces, manque } où vues/favoris = { total, n (annonces au chiffre lu), gagnes, nGagnes } ;
 // total null = aucun chiffre lu (« — »).
-export function vuesFavorisEnLigne(articles, journal, { maintenant = Date.now(), manque = false } = {}) {
+// (17 déc., lot stats-tous-sites — Julien : « pour les annonces, les vues, tu prends absolument tous les sites ») + `parSite` :
+// { [site]: { n (annonces en ligne), vues, favoris } } pour CHAQUE site lu (les mêmes annonces, la même somme : Σ parSite.n =
+// nAnnonces) et `manqueSites` : les sites PAS LUS, nommés (l'ancien `manque` booléen reste, lu par Aujourd'hui). Un site sans
+// annonce en ligne mais LU a sa ligne à 0 (le nombre est su) ; un site pas lu n'a PAS de ligne (« pas su », jamais 0).
+export const SITES_ANNONCES = ['vinted', 'leboncoin', 'ebay', 'vestiaire'];
+// Ce que chaque site FOURNIT comme vues (la colonne `vues` de `PARITE`, src/articles/modele.js — l'audit stats-tous-sites vérifie
+// qu'elles sont identiques) : Vestiaire ne donne aucune vue ⇒ « pas fourni par Vestiaire », jamais 0.
+export const VUES_FOURNIES = Object.freeze({ vinted: true, leboncoin: true, ebay: true, vestiaire: false });
+export function vuesFavorisEnLigne(articles, journal, { maintenant = Date.now(), manque = false, manqueSites = null } = {}) {
   const J = journalLisible(journal) ? journal.a : {};
   const aujourdhui = jourParis(maintenant);
   const acc = () => ({ total: 0, n: 0, gagnes: 0, nGagnes: 0 });
   const V = acc(), F = acc();
   let nAnnonces = 0;
+  const pasLus = Array.isArray(manqueSites) ? manqueSites.map(String) : [];
+  const PS = {};
+  for (const s of SITES_ANNONCES) if (!pasLus.includes(s)) PS[s] = { n: 0, V: acc(), F: acc() };
   const ajoute = (S, v, serie, champ) => {
     if (v == null) return;
     S.total += v; S.n += 1;
@@ -99,10 +110,13 @@ export function vuesFavorisEnLigne(articles, journal, { maintenant = Date.now(),
       const serie = J[cleAnnonce(an)];
       ajoute(V, nb(an.vues), serie, 1);
       ajoute(F, nb(an.favoris), serie, 2);
+      const ps = PS[an.site] || (pasLus.includes(an.site) || !an.site ? null : (PS[an.site] = { n: 0, V: acc(), F: acc() }));
+      if (ps) { ps.n += 1; ajoute(ps.V, nb(an.vues), serie, 1); ajoute(ps.F, nb(an.favoris), serie, 2); }
     }
   }
   const fin = (S) => ({ total: S.n ? S.total : null, n: S.n, gagnes: S.nGagnes ? S.gagnes : null, nGagnes: S.nGagnes });
-  return { vues: fin(V), favoris: fin(F), nAnnonces, manque: !!manque };
+  const parSite = Object.fromEntries(Object.entries(PS).map(([s, x]) => [s, { n: x.n, vues: VUES_FOURNIES[s] === false ? { total: null, n: 0, gagnes: null, nGagnes: 0 } : fin(x.V), favoris: fin(x.F), vuesFournies: VUES_FOURNIES[s] !== false }]));
+  return { vues: fin(V), favoris: fin(F), nAnnonces, manque: !!manque || pasLus.length > 0, parSite, manqueSites: pasLus };
 }
 
 // UNE LECTURE QUI APPREND QUELQUE CHOSE ? (§4.1 : « une liste vide n'est jamais une réponse »). `lu` : la lecture de

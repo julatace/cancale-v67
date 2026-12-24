@@ -234,6 +234,36 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['L’etichetta arriva con l’aspetto del corriere', 'Mondial Relay, Chronopost, UPS… dati nascosti.'],
     de: ['Das Etikett kommt im Look des Versanddienstes', 'Mondial Relay, Chronopost, UPS… Daten verborgen.'],
   },
+  'aide-onglets': {
+    en: ['A “?” next to the title', 'This screen’s help, in one tap.'],
+    es: ['Un «?» junto al título', 'La ayuda de la pantalla, con un toque.'],
+    it: ['Un «?» accanto al titolo', 'L’aiuto della schermata, con un tocco.'],
+    de: ['Ein „?“ neben dem Titel', 'Die Hilfe zum Bildschirm, mit einem Tipp.'],
+  },
+  'stats-courbe-12mois': {
+    en: ['Statistics: curve and “12 months”', 'Sales step by step, over a rolling 12 months too.'],
+    es: ['Estadísticas: curva y «12 meses»', 'Lo vendido paso a paso, también en 12 meses móviles.'],
+    it: ['Statistiche: curva e «12 mesi»', 'Il venduto passo dopo passo, anche su 12 mesi mobili.'],
+    de: ['Statistik: Kurve und „12 Monate“', 'Der Verkauf Schritt für Schritt, auch über 12 Monate.'],
+  },
+  'stats-tous-sites': {
+    en: ['Figures from all your sites together', 'Live, views, accounts and brands: four sites.'],
+    es: ['Cifras de todos tus sitios juntas', 'En línea, vistas, cuentas y marcas: cuatro sitios.'],
+    it: ['Cifre di tutti i tuoi siti insieme', 'Online, visite, account e marche: quattro siti.'],
+    de: ['Zahlen aller deiner Seiten vereint', 'Online, Aufrufe, Konten und Marken: vier Seiten.'],
+  },
+  'declarer-guide': {
+    en: ['Declare: a step-by-step guide', 'The amount, what’s missing, contributions, where, “I’ve declared”.'],
+    es: ['Declarar: una guía paso a paso', 'El importe, lo que falta, las cotizaciones, dónde, «He declarado».'],
+    it: ['Dichiarare: una guida passo passo', 'L’importo, cosa manca, i contributi, dove, «Ho dichiarato».'],
+    de: ['Melden: Schritt für Schritt', 'Der Betrag, was fehlt, die Beiträge, wo, „Ich habe gemeldet“.'],
+  },
+  'montant-a-envoyer': {
+    en: ['The value of what’s left to send', 'To send · 18 · €612: the total of items to ship.'],
+    es: ['El importe de lo que queda por enviar', 'Por enviar · 18 · 612 €: la suma de los artículos.'],
+    it: ['L’importo di ciò che resta da spedire', 'Da spedire · 18 · 612 €: il totale degli articoli.'],
+    de: ['Der Wert dessen, was noch zu versenden ist', 'Zu versenden · 18 · 612 €: Summe der Artikel.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],

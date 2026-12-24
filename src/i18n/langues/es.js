@@ -400,6 +400,7 @@ import ecran_stockSansVendus from './es/stockSansVendus.js';
 import ecran_parametresV4 from './es/parametresV4.js';   // (9 déc.) Paramètres et Menu au dessin v4
 import ecran_v4Argent from './es/v4Argent.js';
 import ecran_statsQuestions from './es/statsQuestions.js';
+import ecran_declarerGuide from './es/declarerGuide.js';   // (17 déc., urssaf-accompagne) Argent → Déclarer, pas à pas
 import ecran_ongletsChoix from './es/ongletsChoix.js';   // (9 déc.) la barre d'onglets au choix
 import ecran_espaces from './es/espaces.js';   // (23 déc.) les espaces de site (navigation « comme Boursorama »)
 import ecran_ebayConnexion from './es/ebayConnexion.js';
@@ -432,6 +433,7 @@ import ecran_ebayGerer from './es/ebayGerer.js';
 import ecran_ebayLancement from './es/ebayLancement.js';   // (24 déc., ebay-lancement)   // (23 déc., ebay-gestion) eBay → Gérer
 import ecran_support24 from './es/support24.js';   // (24 déc.) le support, suite
 import ecran_ebayFinitions from './es/ebayFinitions.js';   // (23 déc., finitions-ebay) prévues pas publiées, feuilles de Gérer
+import ecran_stats_sites from './es/statsSites.js';   // (17 déc.) statistiques de tous les sites
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -3133,6 +3135,7 @@ export default {
   ...ecran_parametresV4,
   ...ecran_v4Argent,
   ...ecran_statsQuestions,
+  ...ecran_declarerGuide,
   ...ecran_ongletsChoix,
   ...ecran_espaces,
   ...ecran_ebayConnexion,
@@ -3205,6 +3208,7 @@ export default {
   ...ecran_kops_retours,
   ...ecran_sans_bordures,
   ...ecran_parametresPropres,
+  ...ecran_stats_sites,
   ...reponses_ia,
   ...ia_en_ligne,
   ...ebay_publier_ia,

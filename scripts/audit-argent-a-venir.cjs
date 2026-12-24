@@ -276,7 +276,8 @@ const charger = async (texte, nom) => {
       .replace("from '../colisCouverture.js'", `from 'file://${path.join(R, 'src', 'colisCouverture.js')}'`)   // (21 déc.) « à envoyer » : ce qui a été lu
       .replace("from '../formatsDate.js'", `from 'file://${path.join(R, 'src', 'formatsDate.js')}'`)
       .replace("from '../profilVendeur.js'", `from 'file://${path.join(R, 'src', 'profilVendeur.js')}'`)
-      .replace("from '../i18n/index.js'", `from 'file://${path.join(R, 'src', 'i18n', 'index.js')}'`);   // (17 déc.) la langue de l'app (formats)
+      .replace("from '../i18n/index.js'", `from 'file://${path.join(R, 'src', 'i18n', 'index.js')}'`)
+      .replace("from '../enLigneSites.js'", `from 'file://${path.join(R, 'src', 'enLigneSites.js')}'`);   // (17 déc.) en ligne, tous les sites
     let K = null; try { K = (await charger(carteTxt, 'carte')).mod; } catch (e) { K = null; }
     dit(!!K, 'src/design/carteChiffres.js se charge');
     if (K) {

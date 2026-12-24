@@ -48,7 +48,7 @@ export default {
   "avenir.fraisEbay": "frais eBay à déduire",
   "avenir.compteSans": "compte pas nommé",
   "avenir.ouvrir": "Ouvrir l’argent à venir",
-  "avenir.court.envoyer": "{n} à envoyer",
+  "avenir.court.envoyer": "argent de {n} ventes à envoyer",
   "avenir.court.route": "{n} en route",
   "avenir.court.livree": { one: "{n} livrée", other: "{n} livrées" },
   "avenir.court.versement": "{n} en attente",

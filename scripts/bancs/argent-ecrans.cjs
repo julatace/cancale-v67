@@ -31,7 +31,8 @@ async function ouvrirDeclaration(pg, W) {
   await aller(pg, '/?tab=argent_declarer');
   if (W >= 600) return 'body';
   // La rangée « Plafond », sinon (statut pas choisi : les rangées inconnues ne se montrent plus) le geste « Choisir mon statut ».
-  const r = (await pg.$('[data-arg-v4-plafond]')) || (await pg.$('[data-arg-v4-cause-geste="statut"], [data-arg-v4-cause-geste="rythme"]'));
+  // (17 déc., urssaf-accompagne) le guide « Déclarer » : la rangée « Tout le détail » sous les cinq étapes ouvre la feuille.
+  const r = (await pg.$('[data-dg-detail]')) || (await pg.$('[data-arg-v4-plafond]'));
   if (r) { await r.click().catch(() => {}); await pg.waitForTimeout(3000); }
   return (await pg.$('[data-arg-v4-dec-detail]')) ? '[data-arg-v4-dec-detail]' : null;
 }
@@ -105,7 +106,7 @@ async function ouvrirDeclaration(pg, W) {
     }
     if (W < 600) {
       await aller(pg, '/?tab=argent_declarer');
-      const lib = await pg.evaluate(() => { const d = document.querySelector('[data-arg-v4-declarer]'); return d ? d.innerText.split('\n').map((x) => x.trim()).filter(Boolean) : null; });
+      const lib = await pg.evaluate(() => { const d = document.querySelector('[data-dg]'); return d ? d.innerText.split('\n').map((x) => x.trim()).filter(Boolean) : null; });
       dit(!!lib && !lib.includes('Déclarer'), 'C5 390 : le grand chiffre de Déclarer ne s’appelle plus « Déclarer » (« À déclarer … »)', lib && lib.slice(0, 4));
     }
     // ── S · Statistiques ──
@@ -147,11 +148,14 @@ async function ouvrirDeclaration(pg, W) {
     let iles = 0;
     const tel = W < 600;
     await aller(pg, '/?tab=argent_declarer');
-    const d0 = await pg.evaluate(() => { const vu = (x) => !!(x && x.getClientRects().length); const r = document.querySelector('[data-arg-v4-declarer]');
+    // (17 déc., urssaf-accompagne) le guide : sans calcul, l'étape « question » (statut, rythme, ventes) dit pourquoi et porte le geste.
+    const d0 = await pg.evaluate(() => { const vu = (x) => !!(x && x.getClientRects().length); const r = document.querySelector('[data-dg]');
       const gris = [...document.querySelectorAll('.vrm-main button[disabled], .vrm-main .n-v4-plein[aria-disabled="true"]')].filter(vu).filter((b) => b.getBoundingClientRect().width > 250).length;
-      const rangees = [...document.querySelectorAll('.vrm-main [role="tablist"], .vrm-main [data-arg-pilules], .vrm-main [data-v2-argent-seg]')].filter(vu).filter((x) => /Déclarer/.test(x.textContent)).length;
-      return { v4: vu(r), cause: r ? r.getAttribute('data-arg-v4-cause') : null, texte: (r && r.querySelector('[data-arg-v4-cause-texte]') || {}).textContent || '', geste: !!(r && r.querySelector('[data-arg-v4-cause-geste]')),
-        tiretSeul: !!(r && [...r.querySelectorAll('[data-v4-inconnu]')].some(vu)), tirets: r ? [...r.querySelectorAll('[data-arg-v4-dec-lignes] [role="button"], [data-arg-v4-dec-lignes] button, [data-arg-v4-dec-lignes] li')].filter(vu).filter((x) => /—/.test(x.textContent)).length : 0, gris, rangees, ile: window.__ileArgent }; });
+      // une rangée de navigation = UN bouton visible qui dit exactement « Déclarer » (hors du guide), quelle que soit sa forme.
+      const rangees = [...document.querySelectorAll('button, a, [role="tab"]')].filter(vu).filter((b) => !b.closest('[data-dg]') && !!b.closest('[role="tablist"], [data-arg-pilules], [data-v2-argent-seg], [data-argent-nav], [data-v2-argent-nav]') && b.textContent.trim() === 'Déclarer').length;
+      const q = r && r.querySelector('[data-dg-question]');
+      return { v4: vu(r), cause: q ? q.getAttribute('data-dg-question') : null, texte: (q && q.querySelector('[data-dg-phrase]') || {}).textContent || '', geste: !!(q && q.querySelector('[data-dg-question-geste], [data-dg-rythme]')),
+        tiretSeul: !!(r && [...r.querySelectorAll('[data-v4-inconnu]')].some(vu)), tirets: r ? [...r.querySelectorAll('[data-dg-plus-ligne]')].filter(vu).filter((x) => /(^|\n)\s*—\s*(\n|$)/.test(x.innerText)).length : 0, gris, rangees, ile: window.__ileArgent }; });
     iles += d0.ile || 0;
     if (tel) {
       dit(d0.v4 && !!d0.cause && mots(d0.texte) <= 8 && d0.geste && !d0.tiretSeul && !d0.tirets, 'R2 390 : Déclarer sans calcul dit pourquoi en ≤ 8 mots, avec UN geste, sans « — » seul', d0);
@@ -162,7 +166,7 @@ async function ouvrirDeclaration(pg, W) {
     // Ventes une fois, comme Julien : la ligne du mois se publie.
     await aller(pg, '/?tab=ventes'); await pg.waitForTimeout(4000);
     await aller(pg, '/?tab=argent_declarer');
-    const d1 = await pg.evaluate(() => { const r = document.querySelector('[data-arg-v4-declarer]'); return { cause: r ? r.getAttribute('data-arg-v4-cause') : null, ventes: !!localStorage.getItem('vinted_urssaf_mois'), ile: window.__ileArgent }; });
+    const d1 = await pg.evaluate(() => { const q = document.querySelector('[data-dg] [data-dg-question]'); return { cause: q ? q.getAttribute('data-dg-question') : null, ventes: !!localStorage.getItem('vinted_urssaf_mois'), ile: window.__ileArgent }; });
     iles += d1.ile || 0;
     dit(d1.ventes, `R4 ${W} : Ventes ouvert ⇒ la ligne du mois est publiée`, d1);
     if (tel) dit(d1.cause !== 'ventes', 'R4 390 : après Ventes, Déclarer ne dit plus « ouvre Ventes »', d1);
