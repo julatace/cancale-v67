@@ -977,7 +977,7 @@ function vrmVerifVisible(sel) {
   .ap19-b { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 4px; text-decoration: none; }
   .grille5 .case5 { position: absolute; top: 4px; left: 4px; z-index: 1; background: rgb(255 255 255/.85); border-radius: 10px; }
   /* 5.802 (vidéo de Julien) : la tuile choisie = la coche + un anneau fin, la photo TOUJOURS visible ; jamais de voile sur les autres. */
-  .grille5 li[data-coche] > .carte5 { box-shadow: 0 0 0 2px var(--n-encre); }
+  .grille5 li[data-coche]::after { content: ''; position: absolute; inset: 0; border-radius: 12px; box-shadow: inset 0 0 0 2px var(--n-encre, #16181D); pointer-events: none; z-index: 2; }
   .grille5 li[data-coche] > .case5 { background: rgb(255 255 255/.92); }
   .carte5 img { background: var(--n-carte-2); }
   .grille5 .num5 { position: absolute; top: 4px; right: 4px; z-index: 1; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; min-width: 56px; justify-content: center; padding: 0 10px; border-radius: 10px; background: rgb(255 255 255/.92); color: #16181D; font: 700 14px/1 -apple-system, Inter, system-ui, sans-serif; text-decoration: none; }
@@ -6373,7 +6373,7 @@ function vrmVerifVisible(sel) {
   let stagOuvert6 = false;
   function stagnantesHtml6(a) {
     const st = a && a.stagnantes;
-    if (!st || !Array.isArray(st.liste) || !(Number(st.n) > 0)) return '';
+    if (!st || !Array.isArray(st.liste) || !(Number(st.n) > 0) || (!st.liste.length && st.reste !== 0)) return '';   // plafond atteint ⇒ le bloc dit la limite, bouton éteint
     const e = etat || {};
     const ids = st.liste.map((x) => String(x.id));
     const raison = e.toutArrete ? TU('q_st_pause') : st.reste === null || st.reste === undefined ? TU('q_st_passu') : st.reste === 0 ? TU('q_st_quota', { n: Number(st.plafond) || '—' }) : '';
@@ -6384,7 +6384,7 @@ function vrmVerifVisible(sel) {
       + st.liste.slice(0, 3).map(ligne).join('')
       + (Number(st.autres) > 0 || n > 3 ? `<p class="q6n" data-q-stag-reste>${esc(TU('q_st_reste', { n: Math.max(0, n - 3) + (Number(st.autres) || 0) }))}</p>` : '')
       + (raison ? `<p class="q6n" role="status" data-q-stag-raison>${esc(raison)}</p>` : '')
-      + `<div class="outils"><button type="button" class="vu-btn vu-plein" data-q-stag-republier="${esc(ids.join(','))}"${off ? ' disabled' : ''}>${esc(TU(n === 1 ? 'q_st_btn_1' : 'q_st_btn', { n }))}</button></div>`
+      + `<div class="outils"><button type="button" class="vu-btn vu-plein" data-q-stag-republier="${esc(ids.join(','))}"${off ? ' disabled' : ''}>${esc(TU(n === 1 ? 'q_st_btn_1' : 'q_st_btn', { n: n || Number(st.n) }))}</button></div>`
       + `<details class="pq6" data-q-stag-pourquoi><summary><span class="pq6-l">${esc(TU('f6_pourquoi'))}</span></summary><p class="note5">${esc(TU('q_st_pourquoi', { j: st.reglage && st.reglage.jours != null ? st.reglage.jours : 30, v: st.reglage && st.reglage.vues != null ? st.reglage.vues : 25, f: st.reglage && st.reglage.favoris != null ? st.reglage.favoris : 1 }))}</p></details></details>`;
   }
   function qualiteHtml6(a) {
@@ -9914,7 +9914,7 @@ function vrmVerifVisible(sel) {
     return `<section class="sec6 ap19" data-apercu-app="extension"><h3>${esc(t.titre)}</h3>
       <div class="ap19-g" inert aria-hidden="true" data-apercu-app-flou>${tuiles}</div>
       ${t.pourquoi ? `<p class="note5" data-apercu-app-pourquoi>${esc(t.pourquoi)}</p>` : ''}
-      <a class="vu-btn vu-plein ap19-b" href="${esc(a.lien)}" target="_blank" rel="noopener" data-apercu-app-passer>${esc(t.passer)}</a></section>`;
+      <a class="vu-btn ap19-b" href="${esc(a.lien)}" target="_blank" rel="noopener" data-apercu-app-passer>${esc(t.passer)}</a></section>`;
   }
   // L'Accueil : SON offre, ce qui reste (Gratuit), les comptes (Gratuit, Extension), ce que Tout VRM ajoute. `libre` : rien.
   function offreAccueilHtml() {
@@ -9939,7 +9939,7 @@ function vrmVerifVisible(sel) {
       ${o.ancien ? `<p class="of6-dit">${esc(TU('of_pas_relu'))}</p>` : ''}
       ${o.quotas || comptes ? `<div class="of6-ms">${o.quotas ? OFFRE_ACTIONS6.map(quota).join('') : ''}${comptes}</div>` : ''}
       <button type="button" class="vu-lien of6-voir" data-offres-ouvrir="">${esc(TU('of8_voir'))}</button>
-      </section>${apercuAppHtml6(o)}${toutPlan(o.plan) ? '' : (() => {
+      </section>${apercuAppHtml6(o)}${toutPlan(o.plan) || apercuAppHtml6(o) ? '' : (() => {   // 5.802 : l'aperçu EST la proposition (jamais deux)
         // UNE proposition : un quota épuisé ⇒ SA carte (le jour où ça repart) ; sinon la rangée vers l'offre au-dessus.
         const z = o.quotas ? OFFRE_ACTIONS6.find((a) => o.quotas[a] && o.quotas[a].reste === 0) : null;
         if (z) return upsellCarteHtml(z, { titre: TU('of_0_' + z) });   // le jour où ça repart est déjà sous SA jauge
