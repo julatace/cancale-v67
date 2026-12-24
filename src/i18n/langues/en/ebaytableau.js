@@ -42,7 +42,7 @@ export default {
   "ebt.panne.not-connected": "No eBay account linked.",
   "ebt.panne.not-connected.geste": "Link your account in Settings → Connections → eBay accounts.",
   "ebt.panne.reconnecter": "eBay refused this account’s connection.",
-  "ebt.panne.reconnecter.geste": "Reconnect it in Settings → Connections → eBay accounts.",
+  "ebt.panne.reconnecter.geste": "One tap is enough: “Reconnect my eBay account”, just below.",
 
   "ebt.afaire.expedier": { "one": "{n} parcel to ship", "other": "{n} parcels to ship" },
   "ebt.afaire.expedier.geste": "The prepaid label is in eBay (paid by the buyer).",
@@ -51,7 +51,7 @@ export default {
   "ebt.afaire.corriger": { "one": "{n} listing to fix", "other": "{n} listings to fix" },
   "ebt.afaire.corriger.geste": "eBay says what’s missing: add it so the listing shows up better.",
   "ebt.afaire.invisibles": { "one": "{n} listing isn’t being seen", "other": "{n} listings aren’t being seen" },
-  "ebt.afaire.invisibles.geste": "Fewer than 50 impressions in 30 days: review price, photos or title.",
+  "ebt.afaire.invisibles.geste": "Fewer than 100 impressions in 30 days (VRM’s threshold): review price, photos or title.",
   "ebt.afaire.sante": "Your seller level needs attention",
   "ebt.afaire.sante.geste": "See what lowers it in Health.",
   "ebt.afaire.reconnecter": "Reconnect your eBay account",

@@ -22,7 +22,7 @@ export default {
   "eban.pourquoi.aucun": "Nessuna inserzione contata da eBay.",
   "eban.pourquoi.rien": "Niente da rivedere: le inserzioni si vedono.",
   "eban.pourquoi.pied": "L’unico gesto utile, mai un prezzo.",
-  "eban.pourquoi.regle": "Poco mostrata (meno di 100 volte in 30 giorni): mancano caratteristiche, o il titolo non dice marca, modello e taglia. Mostrata ma poco cliccata (meno di 1 clic ogni 100 visualizzazioni, da 200): la foto di copertina non attira. Vista almeno 30 volte senza vendita: rivedi il prezzo — VRM non propone alcun importo. Online da meno di 7 giorni: troppo presto.",
+  "eban.pourquoi.regle": "Poco mostrata (meno di 100 volte in 30 giorni): mancano caratteristiche, o il titolo non dice marca, modello e taglia. Mostrata ma poco cliccata (meno di 1 clic ogni 100 visualizzazioni, da 200): la foto di copertina non attira. Vista almeno 30 volte senza vendita: rivedi il prezzo — VRM non propone alcun importo. Online da meno di 7 giorni: troppo presto. Queste soglie sono di VRM, non una misura di eBay.",
   "eban.pourquoi.source": "Dati eBay dal {debut} al {fin} · {n} inserzioni",
   "eban.pourquoi.absentes": "{n} senza dati su eBay",
   "eban.ent.aria": "Imbuto delle tue inserzioni in 30 giorni",

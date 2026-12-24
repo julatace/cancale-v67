@@ -14,7 +14,7 @@ import { Groupe, Rangee, Feuille, Pourquoi, Actions, Glyphe, Segmente } from '..
 import { EcranCalculsFerme } from '../../abonnement/ChiffreFerme.jsx';
 import { erreurEbayClaire } from '../erreursClaires.js';
 import { cfgFiche, ecouterCfg, oublierCfg, lireCfgPartagee, poserCfg, VIDE, migrerAncienne } from '../../facturePro/fiche.js';
-import { annulable, listePro, MOTIFS_RETOUR, PAYS_MAX, avisARepondre, IMPAYES_DELAIS, RAYON_MAX } from './regles.js';
+import { annulable, listePro, MOTIFS_RETOUR, PAYS_MAX, avisARepondre, IMPAYES_DELAIS, RAYON_MAX, paysNommes } from './regles.js';
 import { LONGUEUR_EVALUATION } from '../../../api/_lib/ebay-crm-regle.js';
 import FeuilleSaisie from './FeuilleSaisie.jsx';   // (23 déc., finitions-ebay) les saisies en feuille VRM, plus de window.prompt
 import { filtrerAnnoncesGerer, PAS_GERER } from '../justesse.js';   // (24 déc., ebay-p0) le vrai nombre, une recherche, la suite
@@ -226,7 +226,7 @@ function FeuillePort({ appel, confirm, onFermer }) {
           </Groupe>
           <Groupe titre={tr('ebg.port.pays')}>
             {pays.map((p, i) => <div key={p.id} className="ebg-ligne-champs">
-              <label className="ebg-champ"><input value={p.code} maxLength={2} onChange={(e) => setPays(pays.map((x, j) => (j === i ? { ...x, code: e.target.value } : x)))} placeholder="DE" aria-label={tr('ebg.port.code')}/></label>
+              <label className="ebg-champ"><select className="ebg-select" value={p.code} onChange={(e) => setPays(pays.map((x, j) => (j === i ? { ...x, code: e.target.value } : x)))} aria-label={tr('ebf2.port.pays')} data-ebg-pays-choix=""><option value="">{tr('ebf2.port.pays')}</option>{paysNommes(localeCourante()).filter((c) => c.code === p.code || !pays.some((x) => x.code === c.code)).map((c) => <option key={c.code} value={c.code}>{c.nom}</option>)}</select></label>
               {choix(inter, p.service, (v) => setPays(pays.map((x, j) => (j === i ? { ...x, service: v } : x))))}
               <label className="ebg-champ"><input inputMode="decimal" value={p.prix} onChange={(e) => setPays(pays.map((x, j) => (j === i ? { ...x, prix: e.target.value } : x)))} placeholder="0,00"/>€</label>
             </div>)}
@@ -326,7 +326,7 @@ export default function GererEbay({ compte = 'principal', headers, confirm, calc
           // ce n'est ni une vente ni un envoi.
           <Rangee key={a.itemId} titre={a.titre || a.itemId} sousTitre={[finEnchere.has(a.itemId) ? tr('ebg.enchereFin', { n: finEnchere.get(a.itemId).minutes }) : '', a.encheres != null ? tr('ebg.encheresN', { n: a.encheres }) : (a.quantite != null ? tr('ebg.quantite', { n: a.quantite }) : '')].filter(Boolean).join(' · ')}
             valeur={montant(a.prixC, a.devise)} fin="chevron" onClick={() => setOuverte(a)} attrs={{ 'data-ebg-annonce': a.itemId, 'data-ebg-enchere': finEnchere.has(a.itemId) ? a.itemId : undefined }}/>
-        )) : <Rangee titre={tr(q ? 'ebp0.gerer.rien' : 'ebg.annonces.vide')}/>}</Lecture>
+        )) : <><Rangee titre={tr(q ? 'ebp0.gerer.rien' : 'ebg.annonces.vide')}/>{q ? null : <Rangee titre={tr('ebf2.publier')} fin="chevron" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=plat_ebay&section=annonces' })); } catch (_) {} }} attrs={{ 'data-ebg-vide-publier': '' }}/>}</>}</Lecture>
         {trouvees.length > liste.length ? <Rangee titre={tr('ebp0.gerer.suite', { n: Math.min(PAS_GERER, trouvees.length - liste.length) })} fin="chevron" onClick={() => setMontrees((m) => m + PAS_GERER)} attrs={{ 'data-ebg-suite': String(trouvees.length - liste.length) }}/> : null}
         {(encheres || []).filter((x) => !liste.some((a) => a.itemId === x.itemId)).map((x) => <Rangee key={x.itemId} titre={x.titre} sousTitre={[tr('ebg.enchereFin', { n: x.minutes }), x.encheres != null ? tr('ebg.encheresN', { n: x.encheres }) : ''].filter(Boolean).join(' · ')} attrs={{ 'data-ebg-enchere': x.itemId }}/>)}
         {annonces && annonces.ok && !annonces.complet ? <p className="ebg-note">{tr('ebg.annonces.partiel')}</p> : null}
@@ -357,7 +357,7 @@ export default function GererEbay({ compte = 'principal', headers, confirm, calc
           <Rangee titre={b.boutique.nom || tr('ebg.boutique')} href={b.boutique.url || ''} fin="chevron" attrs={{ 'data-ebg-boutique': '1' }}/>
           {b.boutique.rayons.map((r) => <Rangee key={r.id} titre={'\u2003'.repeat(r.niveau) + r.nom} fin="chevron" onClick={() => rayon('renommer', r)} attrs={{ 'data-ebg-rayon': r.id }}/>)}
           <Rangee titre={tr('ebg.rayon.ajouter')} fin="chevron" onClick={() => rayon('ajouter')} attrs={{ 'data-ebg-geste': 'rayon-ajouter' }}/>
-        </> : <Rangee titre={tr('ebg.boutique.aucune')} attrs={{ 'data-ebg-boutique': '0' }}/>}</Lecture>
+        </> : <Rangee titre={tr('ebg.boutique.aucune')} sousTitre={tr('ebf2.boutique.pourquoi')} sousLignes={2} attrs={{ 'data-ebg-boutique': '0' }}/>}</Lecture>
         <Rangee titre={tr('ebg.pro')} valeur={pro.manque ? tr('ebg.pro.manque', { n: pro.manque }) : pro.pasSu ? TIRET : tr('ebg.pro.ok')} attrs={{ 'data-ebg-pro': pro.manque }}/>
         {pro.lignes.filter((l) => l.etat !== 'ok').map((l) => <Rangee key={l.cle} titre={tr('ebg.pro.' + l.cle)} valeur={l.etat === 'manque' ? tr('ebg.manque') : TIRET} attrs={{ 'data-ebg-pro-ligne': l.cle, 'data-ebg-pro-etat': l.etat }}/>)}
         <Lecture etat={copies}>{(c) => c.map((x) => <Rangee key={x.itemId} titre={x.titre || x.itemId} sousTitre={tr('ebg.copie')} valeur={montant(x.prixC)} fin="chevron"

@@ -17,7 +17,10 @@ import { mouvementReduit } from '../natif/outils.js';
 import { photoEnJpegBase64, estPhotoAjoutee } from '../photosEbayAjout.js';
 import { traduireErreur, clesErreur } from './parametres.js';
 import { planNumeroPremier, symboleDevise } from './justesse.js';   // (24 déc., ebay-p0) l'annonce naît avec SON N° (SKU `VRM-{n°}`)
-import { ETAPES, TITRE_MAX, PHOTOS_MAX, ETATS_STANDARD, manqueEtape, premiereAFaire, itemAssistant, apercuDe, choixColis, uuidEnvoi, issuePublication, prixLu } from './accompagnement.js';
+import { MARCHES } from '../../api/_lib/ebay-marches-table.js';
+import { ceQueTuRecevras } from './publierIa/recevras.js';   // (24 déc., ebay-finitions2, point 27) ce qu'il recevra, la règle existante
+import { modeleFraisEbay } from './prixMemeNet.js';
+import { ETAPES, TITRE_MAX, PHOTOS_MAX, DEFAUTS_MAX, ETATS_STANDARD, manqueEtape, premiereAFaire, itemAssistant, apercuDe, choixColis, uuidEnvoi, issuePublication, prixLu } from './accompagnement.js';
 import './espace-ebay.css';
 
 // ── LES BULLES D'AIDE ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -128,6 +131,8 @@ function Progres({ etape }) {
   );
 }
 function Astuce({ etape }) {
+  // (24 déc., ebay-finitions2, point 50) « Un prix rond se lit plus vite » n'avait aucune source : retiré, pas remplacé.
+  if (etape === 'prix') return null;
   return (
     <aside key={etape} className="eba-astuce" data-eba-astuce={etape}>
       <span className="eba-astuce-ic" aria-hidden="true"><Glyphe nom="ampoule" taille={18}/></span>
@@ -144,6 +149,15 @@ function Choix({ choisi, onChoisir, titre, sous = '', attrs = null }) {
 
 // `appel(corps)` ⇒ { code, j } (la fonction `appelEbay` de l'app : elle ne lève jamais). `comptes` : [{ ref, nom }] ; `defauts` :
 // SES réglages de publication eBay (Paramètres › eBay) ; `onFini(itemId)` après une publication prouvée.
+// (24 déc., ebay-finitions2, point 27) « Tu recevras » sur la confirmation : la règle `ceQueTuRecevras` (frais lus sur SES ventes,
+// sinon la grille officielle datée du site, par statut et catégorie) ; rien de lu ⇒ « — » et la raison. Le port, payé par
+// l'acheteur (§2.8), n'est ni ajouté ni retiré. La devise est celle du site de l'annonce (`marche` rendu par `pubverify`).
+function Recevras({ item, marche = '', typeCompte = '' }) {
+  const m = Object.values(MARCHES).find((x) => x.marketplace === marche) || null;
+  const r = m ? ceQueTuRecevras({ prix: item && item.price, modele: modeleFraisEbay({ commandes: null, marketplace: m.marketplace, statut: typeCompte, categorieId: item && item.categoryId }) }) : { etat: 'pasLu' };
+  const ok = r.etat === 'ok';
+  return <LigneListe titre={tr('ebf2.eba.recevras')} valeur={ok ? monnaie(r.netC / 100, m.devise) : '—'} sous={ok ? tr('ebf2.eba.recevras.sous') : tr('ebf2.eba.recevras.passu')} attrs={{ 'data-eba-recevras': ok ? String(r.netC) : 'pas-su' }}/>;
+}
 // (24 déc., ebay-p0) `creerArticle(champs)` : l'article créé dans SON stock, N° réservé (`creerArticleEnAttente`) ; `numerosServis()` :
 // les N° déjà servis (Set de `cleNum`, null = pas lus) ; `versionNumerotation()` : la version que le serveur exige avec un SKU ;
 // `deviseDe(ref)` : la devise du site du compte (« GBP » sur eBay.co.uk) ; `cleNum` : l'identité d'un N° (« 007 » = « 7 »).
@@ -221,7 +235,7 @@ export function AssistantPremierArticle({ appel, comptes = [], compte = 'princip
     const { code, j } = await appel(corps({ action: 'pubverify', item }));
     if (!(j && j.ok)) { const t = traduireErreur(j || {}); setConf({ erreur: tr(clesErreur(t).phrase, { nom: t.nom ? ' « ' + t.nom + ' »' : '' }), brut: (j && j.error) || (code === 0 ? tr('eba.photo.reseau') : '') }); return; }
     const fr = j.frais && typeof j.frais.total === 'number' ? j.frais.total : (typeof j.fees === 'number' ? j.fees : null);
-    setConf({ item, frais: fr });
+    setConf({ item, frais: fr, marche: typeof j.marche === 'string' ? j.marche : '' });
   };
   // LE SEUL appel `publish` de l'assistant : sur le toucher « Oui, publier » de la confirmation (jamais au montage, jamais seul).
   // (24 déc., ebay-p0) L'IDENTITÉ D'ABORD : l'annonce part avec SON N° (le serveur en fait le SKU `VRM-{n°}`, §5) — un article
@@ -324,6 +338,7 @@ export function AssistantPremierArticle({ appel, comptes = [], compte = 'princip
             {((info && info.etats) || ETATS_STANDARD.map((id) => ({ id, label: tr('eba.etat.' + id) }))).map((e) => <Choix key={e.id} choisi={b.etat === String(e.id)} onChoisir={() => maj({ etat: String(e.id) })} titre={e.label} attrs={{ 'data-eba-etat': String(e.id) }}/>)}
           </ListeGroupee>
           {info === null ? <p className="eba-note" data-eba-info="pas-su">{tr('eba.info.passu')}</p> : null}
+          {b.etat && b.etat !== '1000' ? <label className="eba-champ" data-eba-champ="defauts"><span className="eba-champ-lib">{tr('ebf2.eba.defauts')}</span><textarea rows={2} maxLength={DEFAUTS_MAX} value={b.defauts || ''} onChange={(e) => maj({ defauts: e.target.value })} placeholder={tr('ebf2.eba.defauts.exemple')}/></label> : null}
           {info && info.attributs.length ? <div className="eba-details" data-eba-details={String(info.attributs.length)}>
             <p className="eba-sous-titre">{tr('eba.champ.details')}</p>
             {info.attributs.map((a) => (
@@ -390,6 +405,7 @@ export function AssistantPremierArticle({ appel, comptes = [], compte = 'princip
             <LigneListe titre={conf.item.title} sous={nomCompte ? tr('eba.conf.compte', { nom: nomCompte }) : null} valeur={monnaie(Number(conf.item.price), devise)}/>
             <LigneListe titre={tr('eba.conf.frais')} valeur={conf.frais == null ? '—' : monnaie(conf.frais, devise)} sous={conf.frais == null ? tr('eba.conf.frais.passu') : null} attrs={{ 'data-eba-frais': conf.frais == null ? 'pas-su' : String(conf.frais) }}/>
             <LigneListe titre={tr('eba.liv.geree')} sous={tr('eba.liv.geree.sous')}/>
+            <Recevras item={conf.item} marche={conf.marche} typeCompte={typeCompte}/>
           </ListeGroupee>
         ) : null}
       </Feuille>

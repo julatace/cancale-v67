@@ -22,7 +22,7 @@ export default {
   "eban.pourquoi.aucun": "Kein Angebot von eBay gezählt.",
   "eban.pourquoi.rien": "Nichts zu tun: deine Angebote werden gesehen.",
   "eban.pourquoi.pied": "Der eine nützliche Schritt, nie ein Preis.",
-  "eban.pourquoi.regle": "Selten angezeigt (unter 100-mal in 30 Tagen): Artikelmerkmale fehlen, oder der Titel nennt Marke, Modell und Größe nicht. Angezeigt, aber selten angeklickt (unter 1 Klick pro 100 Einblendungen, ab 200): das Titelbild zieht nicht. Mindestens 30-mal angesehen ohne Verkauf: prüfe deinen Preis — VRM schlägt keinen Betrag vor. Seit unter 7 Tagen online: zu früh.",
+  "eban.pourquoi.regle": "Selten angezeigt (unter 100-mal in 30 Tagen): Artikelmerkmale fehlen, oder der Titel nennt Marke, Modell und Größe nicht. Angezeigt, aber selten angeklickt (unter 1 Klick pro 100 Einblendungen, ab 200): das Titelbild zieht nicht. Mindestens 30-mal angesehen ohne Verkauf: prüfe deinen Preis — VRM schlägt keinen Betrag vor. Seit unter 7 Tagen online: zu früh. Diese Schwellen sind die von VRM, keine Messung von eBay.",
   "eban.pourquoi.source": "eBay-Zahlen vom {debut} bis {fin} · {n} Angebote",
   "eban.pourquoi.absentes": "{n} ohne Zahlen bei eBay",
   "eban.ent.aria": "Trichter deiner Angebote über 30 Tage",

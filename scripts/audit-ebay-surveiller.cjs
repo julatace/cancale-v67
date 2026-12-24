@@ -139,7 +139,7 @@ const essai = async (p) => { try { return await import(url(p)); } catch (e) { co
   await bloc('F', async () => {
     dit(AG.familleAG('169291') === 'sacs' && AG.familleAG('31387') === 'montres' && AG.familleAG('15709') === 'chaussures', 'F1 sacs, montres, chaussures reconnus');
     dit(AG.propositionAG({ categorieId: '169291', prixC: 90000, devise: 'EUR' }, 'DE') === 'pas-su' && AG.propositionAG({ categorieId: '31387', prixC: 900000 }, 'FR') === 'pas-su', 'F2 sac ou montre sans seuil vérifié ⇒ pas su (jamais « éligible »)');
-    dit(AG.propositionAG({ categorieId: '15709', prixC: 15000, devise: 'EUR' }, 'DE') === 'proposee' && AG.propositionAG({ categorieId: '11450', prixC: 50000 }, 'DE') === 'non', 'F3 la règle d’avant tient (chaussures eBay.de 100 €, hors programme ⇒ non)');
+    dit(AG.propositionAG({ categorieId: '15709', prixC: 15000, devise: 'EUR' }, 'DE') === 'pas-su' && AG.propositionAG({ categorieId: '11450', prixC: 50000 }, 'DE') === 'non', 'F3 chaussures eBay.de : seuil de presse retiré (24 déc., point 41) ⇒ pas su ; hors programme ⇒ non');
     dit(AG.agDitParEbay({ itemId: 'v1|1|0', qualifiedPrograms: ['AUTHENTICITY_GUARANTEE'] }) === true, 'F4 le badge vient de la réponse d’eBay, quelle que soit la catégorie');
   });
 

@@ -79,6 +79,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'favoris-ia', date: '2026-12-24', titre: 'Messages aux favoris écrits par l’IA', phrase: 'Tout VRM : un message pour chaque favori, dans ton ton.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-fpm-ia]' },
   // (24 déc., ebay-p0-24dec) Les 18 finitions P0 d'eBay : N° et SKU au premier article, état exigé, pays et langue du site, devise.
   { id: 'ebay-p0-justesse', date: '2026-12-24', titre: 'eBay : chaque annonce juste', phrase: 'Son N°, son état, ton pays, ta devise.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (24 déc., ebay-finitions2) Julien a validé toutes les finitions eBay : la carte d'offre dit le prix de l'annonce, l'écart, les évaluations ; puces de contre-offre, un mot.
+  { id: 'ebay-offres-claires', date: '2026-12-24', titre: 'eBay : des offres plus claires', phrase: 'Prix de l’annonce, écart, contre-offre en un toucher.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
   { id: 'vitrine-cinq-langues', date: '2026-12-24', titre: 'VRM présenté en cinq langues', phrase: 'vrm.center/en, /es, /it, /de ; CGV et confidentialité traduites.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'combien-je-touche', date: '2026-12-24', titre: 'Combien je touche vraiment ? Une page', phrase: 'Frais officiels cités, sans compte : vrm.center/combien-je-touche.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },

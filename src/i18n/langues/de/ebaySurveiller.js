@@ -31,5 +31,5 @@ export default {
   "ebs.seuil.min": "{valeur}, mindestens {seuil}",
   "ebs.prevu": "Prognose: {niveau}",
   "ebs.pub.fermes": "Beträge in Tout VRM",
-  "ebs.pub.fermes.aide": "Kosten und Ertrag: Tarif 19,99 €."
+  "ebs.pub.fermes.aide": "Kosten und Ertrag: Tarif {prix}."
 };

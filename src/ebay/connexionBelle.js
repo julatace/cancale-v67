@@ -65,26 +65,30 @@ export function compteDuRetour(comptes, pseudo) {
 // Il s'ouvre SEUL une fois (au retour d'une connexion réussie, s'il n'a jamais été ouvert) ; ensuite seulement sur SON
 // toucher (« Reprendre » dans Comptes eBay). Aucune carte qui revient : une fois fini, plus rien.
 export const ETAPES = Object.freeze(['annonces', 'numeros', 'politiques', 'automatismes', 'fini']);
+// (24 déc., ebay-finitions2, point 31) Vinted relié ⇒ une étape de plus, « Importer mes annonces Vinted », juste après la lecture
+// des annonces eBay : pour l'offre complète, c'est le geste qui compte le plus. Pas relié ⇒ les étapes d'avant, inchangées.
+export const ETAPES_AVEC_VINTED = Object.freeze(['annonces', 'vinted', 'numeros', 'politiques', 'automatismes', 'fini']);
+export const etapesDe = (vintedRelie) => (vintedRelie === true ? ETAPES_AVEC_VINTED : ETAPES);
 const ETATS = new Set(['fait', 'passe']);
 
 export function departDepuis(v) {
   const o = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   const e = o.etapes && typeof o.etapes === 'object' ? o.etapes : {};
   const etapes = {};
-  for (const k of ETAPES) if (k !== 'fini' && ETATS.has(e[k])) etapes[k] = e[k];
+  for (const k of ETAPES_AVEC_VINTED) if (k !== 'fini' && ETATS.has(e[k])) etapes[k] = e[k];
   return { etapes, fini: o.fini === true, ouvertLe: Number.isFinite(Number(o.ouvertLe)) && Number(o.ouvertLe) > 0 ? Number(o.ouvertLe) : null };
 }
 export function avecEtape(d, k, etat) {
   const x = departDepuis(d);
   if (k === 'fini') return { ...x, fini: true };
-  if (!ETAPES.includes(k) || !ETATS.has(etat)) return x;
+  if (!ETAPES_AVEC_VINTED.includes(k) || !ETATS.has(etat)) return x;
   return { ...x, etapes: { ...x.etapes, [k]: etat } };
 }
 export const ouvert = (d, quand) => ({ ...departDepuis(d), ouvertLe: departDepuis(d).ouvertLe || quand });
 // La première étape ni faite ni passée ; toutes ⇒ 'fini'.
-export function etapeSuivante(d) {
+export function etapeSuivante(d, etapes = ETAPES) {
   const x = departDepuis(d);
-  return ETAPES.find((k) => k !== 'fini' && !x.etapes[k]) || 'fini';
+  return etapes.find((k) => k !== 'fini' && !x.etapes[k]) || 'fini';
 }
 // Combien d'étapes déjà réglées (faites ou passées), sur 4.
 export const etapesReglees = (d) => ETAPES.filter((k) => k !== 'fini' && departDepuis(d).etapes[k]).length;

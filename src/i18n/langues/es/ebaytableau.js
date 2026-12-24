@@ -42,7 +42,7 @@ export default {
   "ebt.panne.not-connected": "Ninguna cuenta de eBay vinculada.",
   "ebt.panne.not-connected.geste": "Vincula tu cuenta en Ajustes → Conexiones → Cuentas de eBay.",
   "ebt.panne.reconnecter": "eBay ha rechazado la conexión de esta cuenta.",
-  "ebt.panne.reconnecter.geste": "Vuelve a conectarla en Ajustes → Conexiones → Cuentas de eBay.",
+  "ebt.panne.reconnecter.geste": "Basta un toque: «Volver a conectar mi cuenta de eBay», justo debajo.",
 
   "ebt.afaire.expedier": { "one": "{n} paquete por enviar", "other": "{n} paquetes por enviar" },
   "ebt.afaire.expedier.geste": "La etiqueta prepagada está en eBay (la paga el comprador).",
@@ -51,7 +51,7 @@ export default {
   "ebt.afaire.corriger": { "one": "{n} anuncio por corregir", "other": "{n} anuncios por corregir" },
   "ebt.afaire.corriger.geste": "eBay dice qué falta: añádelo para que se vea mejor.",
   "ebt.afaire.invisibles": { "one": "{n} anuncio no se ve", "other": "{n} anuncios no se ven" },
-  "ebt.afaire.invisibles.geste": "Menos de 50 impresiones en 30 días: revisa precio, fotos o título.",
+  "ebt.afaire.invisibles.geste": "Menos de 100 impresiones en 30 días (umbral de VRM): revisa precio, fotos o título.",
   "ebt.afaire.sante": "Tu nivel de vendedor requiere atención",
   "ebt.afaire.sante.geste": "Mira qué lo hace bajar en Salud.",
   "ebt.afaire.reconnecter": "Vuelve a conectar tu cuenta de eBay",

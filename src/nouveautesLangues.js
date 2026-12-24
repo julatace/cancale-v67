@@ -150,6 +150,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Etichette eBay aperte una dopo l’altra', 'Una per tocco, o tutte su eBay.'],
     de: ['eBay-Etiketten nacheinander geöffnet', 'Eins pro Tippen, oder alle bei eBay.'],
   },
+  'ebay-offres-claires': {
+    en: ['eBay: clearer offers', 'Listing price, gap, counteroffer in one tap.'],
+    es: ['eBay: ofertas más claras', 'Precio del anuncio, diferencia, contraoferta en un toque.'],
+    it: ['eBay: offerte più chiare', 'Prezzo dell’annuncio, scarto, controfferta in un tocco.'],
+    de: ['eBay: klarere Angebote', 'Angebotspreis, Abstand, Gegenangebot mit einem Tipp.'],
+  },
   'ebay-demarrage-3-etapes': {
     en: ['eBay: get started in 3 steps', 'All your listings imported, even beyond 1,000.'],
     es: ['eBay: empieza en 3 pasos', 'Todos tus anuncios importados, incluso más de 1000.'],

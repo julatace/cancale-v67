@@ -73,7 +73,9 @@ export const avecMode = (reglages, mode) => ({ ...reglagesLus(reglages), mode: M
 // ── L'ASSISTANT « PREMIER ARTICLE » ─────────────────────────────────────────────────────────────────────────────────────
 export const ETAPES = Object.freeze(['photos', 'titre', 'etat', 'prix', 'livraison', 'apercu']);
 export const TITRE_MAX = 80;
-export const PHOTOS_MAX = 12;
+export const PHOTOS_MAX = 24;   // (24 déc., ebay-finitions2, point 30) la limite d'eBay, la même que la route (api/ebay.js `slice(0, 24)`)
+// (24 déc., point 29) SES défauts (ConditionDescription d'eBay, 1 000 caractères au plus ; jamais pour un article neuf, 1000).
+export const DEFAUTS_MAX = 1000;
 // Les états standards d'eBay (ConditionID) quand la catégorie n'a pas dit les siens : la liste d'eBay, jamais un mot inventé.
 export const ETATS_STANDARD = Object.freeze(['1000', '1500', '1750', '3000']);
 // Les tailles de colis proposées (grammes, cm) : SON choix ; eBay en déduit le port que paie l'acheteur (§2.8).
@@ -142,6 +144,7 @@ export function itemAssistant(b, defautsStockes = null, typeCompte = '') {
   return {
     title: titre, categoryId: String(b.categorie.id), price: px.toFixed(2), quantity: '1', conditionId: String(b.etat),
     description: String(b.description || '').trim() || titre, photos: b.photos.slice(0, PHOTOS_MAX), aspects, ebayGere: true,
+    ...(String(b.defauts || '').trim() && String(b.etat) !== '1000' ? { conditionDescription: String(b.defauts).trim().slice(0, DEFAUTS_MAX) } : {}),
     ...(pa ? { parametres: pa } : {}),
   };
 }

@@ -10,6 +10,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React, { useCallback, useEffect, useState } from 'react';
 import { tr, monnaie } from '../i18n/index.js';
+import { PRIX_PRO_CENTIMES } from '../../api/_lib/plan-offres.js';   // (24 déc., ebay-finitions2, point 42) le prix de l'offre, lu
 import { appelerEbay } from '../ebayRequetes.js';
 import { Groupe, Rangee, Bouton, Pourquoi } from '../natif/index.js';
 import { usePasLu } from './PasLuUneFois.jsx';
@@ -108,7 +109,7 @@ export default function PubEbay({ compte = 'principal', headers, confirm, achatD
         {lu.sansAnnonce && lu.sansAnnonce.n
           ? <Rangee titre={tr('epub.sansannonce', { n: lu.sansAnnonce.n })} valeur={eur(lu.sansAnnonce.total)} attrs={{ 'data-pub-sansannonce': String(lu.sansAnnonce.n) }}/>
           : null}
-        {lu.montantsFermes ? <Rangee titre={tr('ebs.pub.fermes')} sousTitre={tr('ebs.pub.fermes.aide')} sousLignes={2} valeur="—" attrs={{ 'data-pub-fermes': '1' }}/> : null}
+        {lu.montantsFermes ? <Rangee titre={tr('ebs.pub.fermes')} sousTitre={tr('ebs.pub.fermes.aide', { prix: monnaie(PRIX_PRO_CENTIMES / 100, 'EUR') })} sousLignes={2} valeur="—" attrs={{ 'data-pub-fermes': '1' }}/> : null}
         {lu.autreDevise ? <Rangee titre={tr('epub.autredevise', { n: lu.autreDevise })} valeur="—" attrs={{ 'data-pub-autredevise': String(lu.autreDevise) }}/> : null}
       </Groupe>
 

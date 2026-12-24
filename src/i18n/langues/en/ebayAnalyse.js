@@ -22,7 +22,7 @@ export default {
   "eban.pourquoi.aucun": "No listing counted by eBay.",
   "eban.pourquoi.rien": "Nothing to fix: your listings are seen.",
   "eban.pourquoi.pied": "The one useful step, never a price.",
-  "eban.pourquoi.regle": "Rarely shown (under 100 times in 30 days): item specifics are missing, or the title lacks brand, model and size. Shown but rarely clicked (under 1 click per 100 impressions, from 200): the cover photo doesn’t attract. Viewed at least 30 times without a sale: review your price — VRM suggests no amount. Listed for under 7 days: too early to judge.",
+  "eban.pourquoi.regle": "Rarely shown (under 100 times in 30 days): item specifics are missing, or the title lacks brand, model and size. Shown but rarely clicked (under 1 click per 100 impressions, from 200): the cover photo doesn’t attract. Viewed at least 30 times without a sale: review your price — VRM suggests no amount. Listed for under 7 days: too early to judge. These thresholds are VRM’s, not an eBay measure.",
   "eban.pourquoi.source": "eBay figures from {debut} to {fin} · {n} listings",
   "eban.pourquoi.absentes": "{n} without figures at eBay",
   "eban.ent.aria": "Funnel of your listings over 30 days",

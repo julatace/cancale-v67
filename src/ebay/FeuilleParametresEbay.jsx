@@ -15,6 +15,7 @@ import { Interrupteur as InterrupteurVRM } from '../natif/Interrupteur.jsx';
 import { tr, localeCourante } from '../i18n/index.js';
 import { PAYS_OBJET, lieuDepuisEmplacement } from './justesse.js';   // (24 déc., ebay-p0) le pays de l'objet, prérempli par son emplacement eBay
 import { BoutonBase } from '../composants/Bouton.jsx';
+import { cfgFiche } from '../facturePro/fiche.js';   // (24 déc., ebay-finitions2, point 47) le régime de TVA de « Ma facture »
 import { DUREES_ENCHERE, DELAIS_ENVOI, JOURS_RETOUR, SOUS_TITRE_MAX, DEFAUTS_USINE, COLIS_BORNES, coutsOptions, tauxSponsorLu } from './parametres.js';
 
 function Groupe({ id, C, children }) {
@@ -180,6 +181,8 @@ export default function FeuilleParametresEbay({ Feuille, C, mode = 'annonce', va
         {pro ? (
           <Ligne cle="tva" C={C}>
             <input aria-label={tr('ebay.param.tva')} data-ebay-tva inputMode="decimal" value={v.tva || ''} onChange={(e) => set({ tva: e.target.value })} placeholder="%" style={{ ...inp, width: 90 }}/>
+            {/* (24 déc., point 47) En franchise (« Ma facture »), un taux saisi est une erreur : dit, jamais effacé en silence. */}
+            {(cfgFiche() || {}).tva_regime === 'franchise' ? <span data-ebay-tva-franchise={Number(String(v.tva || '').replace(',', '.')) > 0 ? 'erreur' : 'vide'} style={{ fontSize: 13, color: C.muted }}>{tr(Number(String(v.tva || '').replace(',', '.')) > 0 ? 'ebf2.tva.franchise.erreur' : 'ebf2.tva.franchise')}</span> : null}
           </Ligne>
         ) : null}
       </Groupe>

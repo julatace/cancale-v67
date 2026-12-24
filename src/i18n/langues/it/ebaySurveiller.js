@@ -31,5 +31,5 @@ export default {
   "ebs.seuil.min": "{valeur}, almeno {seuil}",
   "ebs.prevu": "Previsto: {niveau}",
   "ebs.pub.fermes": "Importi in Tout VRM",
-  "ebs.pub.fermes.aide": "Costo e resa: piano 19,99 €."
+  "ebs.pub.fermes.aide": "Costo e resa: piano {prix}."
 };

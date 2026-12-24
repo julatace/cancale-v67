@@ -208,7 +208,7 @@ export default {
   "ebst.si.delai": "Zeit bis zum Verkauf",
   "ebst.releveAbsent": "Verkaufsübersicht nicht gelesen.",
   "ebst.commandesPasLues": "eBay-Bestellungen nicht gelesen.",
-  "ebst.offre.titre": "Volle Statistiken ab 20 €",
+  "ebst.offre.titre": "Volle Statistiken ab {prix}",
   "ebst.offre.phrase": "Traffic, Geld, Bestand, Service und Angebote.",
   "ebst.offre.voir": "Tarife ansehen",
   "ebst.pasSu.scope": "eBay verlangt eine neue Freigabe.",

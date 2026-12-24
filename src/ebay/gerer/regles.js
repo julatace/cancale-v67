@@ -164,6 +164,14 @@ export function suivisAEnvoyer({ etiquettes, suivisEbay, transporteurs } = {}) {
 // `national` : { service, prix } ; `pays` : [{ code: 'DE', service, prix }] (5 au plus, eBay n'en prend pas plus par option).
 // Chaque prix > 0 (§2.8 : jamais gratuit) ; codes pays ISO à deux lettres ; services en code eBay (lus chez eBay par l'écran).
 export const PAYS_MAX = 5;
+// (24 déc., ebay-finitions2, point 43) Les pays proposés pour le port par pays (codes ISO, ceux où eBay expédie depuis l'Europe) :
+// une liste à choisir, chaque pays dit par son NOM (Intl.DisplayNames, la langue de l'app) — plus de « DE » à taper.
+export const PAYS_PORT = Object.freeze(['AT', 'BE', 'BG', 'CH', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GB', 'GR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'NO', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK', 'US', 'CA', 'AU']);
+export function paysNommes(locale = 'fr-FR', codes = PAYS_PORT) {
+  let dn = null; try { dn = new Intl.DisplayNames([locale], { type: 'region' }); } catch (_) { dn = null; }
+  return codes.map((code) => { let nom = ''; try { nom = dn ? dn.of(code) : ''; } catch (_) { nom = ''; } return { code, nom: nom && nom !== code ? nom : code }; })
+    .sort((a, b) => a.nom.localeCompare(b.nom, locale));
+}
 export function politiqueParPays({ nom, marketplace, devise = 'EUR', national, pays = [], delaiJours = 3 } = {}) {
   if (!/^EBAY_[A-Z]{2,3}$/.test(String(marketplace || '')) || !/^[A-Z]{3}$/.test(String(devise))) return { ok: false, raison: 'marche' };
   const n = String(nom || '').trim();

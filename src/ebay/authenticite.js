@@ -32,7 +32,9 @@ export const FAMILLES_AG = Object.freeze({
   montres: Object.freeze(['31387']),
 });
 export const SEUILS_AG = Object.freeze({
-  DE: Object.freeze({ chaussures: Object.freeze({ seuilC: 10000, source: 'presse-2021' }), sacs: null, montres: null }),
+  // (24 déc., ebay-finitions2, point 41) Le seuil chaussures d'eBay.de (100 €, presse de 2021, jamais vérifié dans une page d'eBay)
+  // est RETIRÉ : un chiffre qu'on ne peut pas vérifier ne se dit pas (§2.7). Tous les seuils sont « pas su » ; seul eBay dit oui.
+  DE: Object.freeze({ chaussures: null, sacs: null, montres: null }),
   FR: Object.freeze({ chaussures: null, sacs: null, montres: null }),
   IT: Object.freeze({ chaussures: null, sacs: null, montres: null }),
   ES: Object.freeze({ chaussures: null, sacs: null, montres: null }),

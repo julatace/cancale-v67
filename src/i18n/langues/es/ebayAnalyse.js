@@ -22,7 +22,7 @@ export default {
   "eban.pourquoi.aucun": "Ningún anuncio contado por eBay.",
   "eban.pourquoi.rien": "Nada que revisar: tus anuncios se ven.",
   "eban.pourquoi.pied": "El único gesto útil, nunca un precio.",
-  "eban.pourquoi.regle": "Poco mostrado (menos de 100 veces en 30 días): faltan características, o el título no dice marca, modelo y talla. Mostrado pero poco pulsado (menos de 1 clic por 100 impresiones, a partir de 200): la foto de portada no atrae. Visto al menos 30 veces sin venta: revisa tu precio — VRM no propone ningún importe. Publicado hace menos de 7 días: demasiado pronto.",
+  "eban.pourquoi.regle": "Poco mostrado (menos de 100 veces en 30 días): faltan características, o el título no dice marca, modelo y talla. Mostrado pero poco pulsado (menos de 1 clic por 100 impresiones, a partir de 200): la foto de portada no atrae. Visto al menos 30 veces sin venta: revisa tu precio — VRM no propone ningún importe. Publicado hace menos de 7 días: demasiado pronto. Estos umbrales son de VRM, no una medida de eBay.",
   "eban.pourquoi.source": "Cifras de eBay del {debut} al {fin} · {n} anuncios",
   "eban.pourquoi.absentes": "{n} sin cifras en eBay",
   "eban.ent.aria": "Embudo de tus anuncios en 30 días",

@@ -23,6 +23,7 @@
 import { entetesSignes, refusSignature } from './ebay-signature.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { offresEbay } from './ebay-gestion.js';
+import { SEUILS_ENTONNOIR } from '../../src/ebay/analyse.js';   // (24 déc., point 39) le seuil « peu affichée », une seule règle
 import { retenuesEbay, resumePaiements } from './ebay-paiements.js';
 
 const liste = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
@@ -167,7 +168,7 @@ export function traficEbay(d) {
   return { debut: dateIso(d.startDate), fin: dateIso(d.endDate), majLe: dateIso(d.lastUpdatedDate), annonces: lignes };
 }
 // « Annonces qui ne se voient pas » : en ligne depuis au moins 7 jours ET moins de
-// 50 affichages sur la période (ou 0 vue). Une annonce ABSENTE du rapport n'est pas
+// 100 affichages sur la période (SEUILS_ENTONNOIR, seuil de VRM ; ou 0 vue). Une annonce ABSENTE du rapport n'est pas
 // « 0 » (eBay peut ne pas l'avoir encore comptée) : elle est dite « pas de chiffres ».
 // Chaque ligne du rapport reçoit ce que VRM sait de l'annonce rangée (photo d'eBay, SKU
 // `VRM-{n°}`, date de mise en ligne) — par son n° d'annonce, jamais par le titre (§5).
@@ -187,7 +188,8 @@ export function annoncesInvisibles(trafic, enLigne, maintenant = Date.now()) {
     if (Number.isFinite(debut) && maintenant - debut < 7 * 86400000) continue;
     const t = par.get(id);
     if (!t) { sansChiffres.push(id); continue; }
-    if ((t.affichages != null && t.affichages < 50) || t.vues === 0) out.push({ ...t });
+    // (24 déc., ebay-finitions2, point 39) UNE règle pour « ne se voit pas » : le seuil de l'Analyse (`SEUILS_ENTONNOIR`), plus 50 ici et 100 là.
+    if ((t.affichages != null && t.affichages < SEUILS_ENTONNOIR.affichagesPeu) || t.vues === 0) out.push({ ...t });
   }
   out.sort((x, y) => (x.affichages ?? 0) - (y.affichages ?? 0));
   return { invisibles: out, sansChiffres };

@@ -42,7 +42,7 @@ export default {
   "ebt.panne.not-connected": "Nessun account eBay collegato.",
   "ebt.panne.not-connected.geste": "Collega il tuo account in Impostazioni → Connessioni → Account eBay.",
   "ebt.panne.reconnecter": "eBay ha rifiutato la connessione di questo account.",
-  "ebt.panne.reconnecter.geste": "Ricollegalo in Impostazioni → Connessioni → Account eBay.",
+  "ebt.panne.reconnecter.geste": "Basta un tocco: «Ricollega il mio account eBay», qui sotto.",
 
   "ebt.afaire.expedier": { "one": "{n} pacco da spedire", "other": "{n} pacchi da spedire" },
   "ebt.afaire.expedier.geste": "L’etichetta prepagata è su eBay (pagata dall’acquirente).",
@@ -51,7 +51,7 @@ export default {
   "ebt.afaire.corriger": { "one": "{n} inserzione da correggere", "other": "{n} inserzioni da correggere" },
   "ebt.afaire.corriger.geste": "eBay dice cosa manca: aggiungilo perché si veda meglio.",
   "ebt.afaire.invisibles": { "one": "{n} inserzione non si vede", "other": "{n} inserzioni non si vedono" },
-  "ebt.afaire.invisibles.geste": "Meno di 50 visualizzazioni in 30 giorni: rivedi prezzo, foto o titolo.",
+  "ebt.afaire.invisibles.geste": "Meno di 100 visualizzazioni in 30 giorni (soglia di VRM): rivedi prezzo, foto o titolo.",
   "ebt.afaire.sante": "Il tuo livello venditore richiede attenzione",
   "ebt.afaire.sante.geste": "Guarda cosa lo abbassa in Salute.",
   "ebt.afaire.reconnecter": "Ricollega il tuo account eBay",

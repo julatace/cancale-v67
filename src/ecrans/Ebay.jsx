@@ -207,7 +207,10 @@ async function cheminVintedApp(id) {
 // Le TYPE d'article (« Type » eBay) d'après la famille de l'article (§ familleArticle) :
 // seulement une valeur de la liste d'eBay EXACTEMENT égale, et une seule.
 const TYPE_EBAY = { baskets: ['basket', 'baskets', 'sneaker', 'sneakers', 'baskets mode', 'tennis'], bottes: ['botte', 'bottes', 'boots', 'bottine', 'bottines'], sandales: ['sandale', 'sandales'], mocassins: ['mocassin', 'mocassins'], derbies: ['derby', 'derbies', 'richelieu', 'richelieus'], escarpins: ['escarpin', 'escarpins'], ballerines: ['ballerine', 'ballerines'], espadrilles: ['espadrille', 'espadrilles'] };
-const DEPARTEMENT_EBAY = { homme: ['homme', 'hommes', 'men', "men's"], femme: ['femme', 'femmes', 'women', "women's"] };
+const DEPARTEMENT_EBAY = { homme: ['homme', 'hommes', 'men', "men's", 'herren', 'uomo', 'hombre'], femme: ['femme', 'femmes', 'women', "women's", 'damen', 'donna', 'mujer'] };
+// (24 déc., ebay-finitions2, point 46) Les mots d'eBay.de, .it et .es aussi (« Herren », « Damen », « Turnschuhe »…) : toujours une
+// valeur de la liste d'eBay EXACTEMENT égale, et une seule — sur eBay.de, le champ ne restait jamais rempli.
+for (const [k, mots] of Object.entries({ baskets: ['turnschuhe', 'sneaker', 'scarpe da ginnastica', 'zapatillas', 'zapatillas deportivas'], bottes: ['stiefel', 'stiefeletten', 'stivali', 'stivaletti', 'botas', 'botines'], sandales: ['sandalen', 'sandali', 'sandalias'], mocassins: ['mokassins', 'mocassini', 'mocasines'], derbies: ['schnürschuhe', 'stringate', 'zapatos de cordones'], escarpins: ['pumps', 'décolleté', 'zapatos de tacón'], ballerines: ['ballerinas', 'ballerine', 'bailarinas'], espadrilles: ['espadrilles', 'espadrillas', 'alpargatas'] })) if (TYPE_EBAY[k]) TYPE_EBAY[k] = [...new Set([...TYPE_EBAY[k], ...mots])];
 function autoRemplirAttributs(attributs, { titre, marque, taille, faits = {} }) {
   const out = {};
   const hay = ' ' + String(titre || '').toLowerCase() + ' ';
@@ -227,13 +230,13 @@ function autoRemplirAttributs(attributs, { titre, marque, taille, faits = {} }) 
       else if (/pointure|taille|size/.test(nl) && faits.taille) out[a.nom] = String(faits.taille).replace('.', ',');
       continue;
     }
-    if (/d[ée]partement|department|\bgenre\b|gender/.test(nl)) {
+    if (/d[ée]partement|department|\bgenre\b|gender|abteilung|reparto|departamento/.test(nl)) {   // (24 déc., point 46) les noms d'eBay.de, .it, .es
       const voulus = DEPARTEMENT_EBAY[faits.genre] || [];
       const m = voulus.length ? a.valeurs.find((v) => voulus.includes(String(v).trim().toLowerCase())) : null;
       if (m) out[a.nom] = m;
       continue;                                   // le genre ne se devine jamais du titre
     }
-    if (/^(type|style)\b/.test(nl) && faits.type) {
+    if (/^(type|style|produktart|stil|tipo|stile|estilo)\b/.test(nl) && faits.type) {
       const voulus = TYPE_EBAY[faits.type] || [];
       const hits = a.valeurs.filter((v) => voulus.includes(String(v).trim().toLowerCase()));
       if (hits.length === 1) { out[a.nom] = hits[0]; continue; }
@@ -2310,7 +2313,7 @@ function carteDejaSurEbay({ pris, programmees, listeProgrammees, paires }) {
 // Les raisons d'échec de la connexion eBay, dites en clair (la route renvoie
 // un code ; un code inconnu est montré tel quel plutôt que caché).
 // (11 nov.) Les raisons d'un retour de connexion raté sont traduites par `raisonConnexion` (src/ebay/parametres.js).
-function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
+function EbayConnexion({ onAnnonces, vue = '*', comptesEbay, vintedRelie = false }) {
   const C = EBAY_SKIN;   // tout l'espace eBay est au look de l'appli eBay (Julien : « je veux exactement le même visuel que dans eBay »)
   const [st, setSt] = React.useState(null);          // {ready, canConsent} | null = en cours
   const [connected, setConnected] = React.useState(undefined); // true/false/null(pas su)/undefined(en cours)
@@ -2523,7 +2526,7 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
         lirePolitiques={async () => { try { const j = await appelerEbayGuide('parametres', { avecCompte: true, ...corpsCompteEbay(compteDefautEbay(comptesStatut, defautMemo) || 'principal') }, enTeteSession); return j.compte || null; } catch (_) { return null; } }}
         activerPolitiques={async () => { try { return await appelerEbayGuide('politiquesactiver', { confirme: true, ...corpsCompteEbay(compteDefautEbay(comptesStatut, defautMemo) || 'principal') }, enTeteSession, { write: true }); } catch (e) { return { ok: false, error: (e && e.message) || '' }; } }}
         lireAutomatismes={async () => { try { return await appelerEbayGuide('autolire', { ...corpsCompteEbay(compteDefautEbay(comptesStatut, defautMemo) || 'principal') }, enTeteSession); } catch (_) { return null; } }}
-        onAnnonces={onAnnonces}
+        onAnnonces={onAnnonces} vintedRelie={vintedRelie} onImporterVinted={() => { setGuide(false); onAnnonces(); }}
         onAutomatismes={() => { setGuide(false); try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=plat_ebay&section=auto' })); } catch (_) {} }}/>}
       {feuilleDefauts && <FeuilleParametresEbay Feuille={SheetShell} C={C} mode="defauts" valeurs={defautsEbay} onChange={changerDefauts} onClose={() => setFeuilleDefauts(false)} compte={compteParams} typeCompte={Array.isArray(comptesStatut) && comptesStatut.length === 1 ? (comptesStatut[0].type || '') : (Array.isArray(comptesStatut) && comptesStatut.every((c) => c.type === 'pro') && comptesStatut.length ? 'pro' : '')} onUsine={() => changerDefauts(REGLAGES_EBAY_USINE)}/>}
       {/* (28 nov., sites soignés) Chaque état dit comme la page de connexion (tuile du logo, titre, une phrase ou des
@@ -2821,7 +2824,10 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
     {ranges || (parEtat && cible) ? null : <FiabiliteVentes partiel={illisibles.length>0} perimetre="eBay · commandes payées" lignes={visibles.map(o=>{const b=bilanCommandeEbay(o,couts[JSON.stringify([o._compte||'principal',String(o.orderId)])]||{});return {incluse:String(o.orderPaymentStatus||'').toUpperCase()==='PAID',supporte:!!b.entry,achatConnu:b.achat!=null,prixConnu:b.vente!=null,valide:b.valid,fraisConfirmes:b.complet};})}/>}
     {!ranges&&!(parEtat&&cible)&&lu?.lignes&&<details className="vrm-suivi-comptes"><summary>eBay · synchronisation par compte</summary><p>Ventes lues ≠ toutes les annonces ni photos.</p>{lu.lignes.filter(x=>dansVueEbay({_compte:x.compte.ref},vue)).map(x=>{const photos=lectureAnnonces?.lignes?.find(y=>y.compte.ref===x.compte.ref);return <section key={x.compte.ref}><h4>{nomCompteEbay(x.compte)}</h4><p>Ventes : {etatSourceMemoire(x.ligne,'orders')} · Annonces : {etatSourceMemoire(photos?.ligne,'items')}</p></section>;})}</details>}
     {!cible && !ranges && <FiltresVentes plateforme="ebay" value={filtre} onChange={setFiltre} search={recherche} onSearch={setRecherche} count={visibles.length} doneLabel="Expédiées"/>}
-    {!cible && !visibles.length && <div className="vrm-ebay-empty"><b>Aucune commande dans cette sélection</b><p>Essaie un titre, un acheteur, une référence ou un numéro de commande.</p></div>}
+    {/* (24 déc., ebay-finitions2, point 36) Aucune vente et aucun filtre : pas de consigne de recherche, mais où elles arriveront et « Publier ». */}
+    {!cible && !visibles.length && (Array.isArray(orders) && !orders.length && !recherche.trim() && filtre==='all' && !ranges
+      ? <div className="vrm-ebay-empty" data-ebay-ventes-vide="premiere"><b>{tr('ebf2.ventes.vide')}</b><p>{tr('ebf2.ventes.vide.phrase')}</p><button type="button" className="sb-touche" style={{minHeight:44}} data-ebay-ventes-publier="" onClick={()=>{ try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=plat_ebay&section=annonces' })); } catch (_) {} }}>{tr('ebf2.publier')}</button></div>
+      : <div className="vrm-ebay-empty"><b>Aucune commande dans cette sélection</b><p>Essaie un titre, un acheteur, une référence ou un numéro de commande.</p></div>)}
     <div style={{ background: E.card, border: `1px solid ${E.border}`, borderRadius: 14, overflow: 'hidden' }}>
       {visibles.map((o, i) => {
         const li = (o.lineItems && o.lineItems[0]) || {};
@@ -3467,7 +3473,7 @@ function BlocStockEbay({ annonces }) {
 // toutes, on les VÉRIFIE chez eBay (à blanc : rien n'est créé, les frais
 // remontent par nom), puis on les PROGRAMME. Ce qui manque est dit brouillon
 // par brouillon — la MÊME règle que le formulaire (`itemDeBrouillon`, §11).
-function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlanifier, onBrouillons, vue = '*', comptesPub = [], planchers = null, compteDefaut = 'principal', onPublie }) {
+function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlanifier, onBrouillons, vue = '*', comptesPub = [], planchers = null, compteDefaut = 'principal', onPublie, onImporter = null }) {
   const E = EBAY_SKIN;
   const [choix, setChoix] = React.useState(() => new Set());
   const [variantes, setVariantes] = React.useState(false);   // (9 déc.) les brouillons cochés en UNE annonce à variantes
@@ -3585,7 +3591,7 @@ function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlan
   const [menuBr, setMenuBr] = React.useState(null);   // (24 déc.) le « ⋯ » ouvert d'un brouillon (Supprimer)
   const btn = { border: `1px solid ${E.border}`, background: 'transparent', color: E.text, borderRadius: 12, padding: '8px 12px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' };
   // (6 nov., v36-visuel) Une ligne ; le « comment » derrière le « ⓘ ».
-  if (etatListe === 'lu' && !liste.length) return <div data-ebay-brouillons="lu" data-nb="0" className="vrm-note-ligne" style={{ fontSize: 13, color: E.muted, margin: '16px 2px 0', lineHeight: 1.4 }}>{tr('ebx.aucunBrouillon')}{connected === true ? <>{' '}<Pourquoi label={tr('td.preparerBrouillon')} titre={tr('td.t.lesBrouillonsEbay')}>Prépare une annonce avec « Vendre sur eBay » et « Enregistrer en brouillon » : tu pourras la vérifier, puis la programmer.</Pourquoi></> : null}</div>;
+  if (etatListe === 'lu' && !liste.length) return <div data-ebay-brouillons="lu" data-nb="0" className="vrm-note-ligne" style={{ fontSize: 13, color: E.muted, margin: '16px 2px 0', lineHeight: 1.4 }}>{tr('ebx.aucunBrouillon')}{connected === true ? <>{' '}<Pourquoi label={tr('td.preparerBrouillon')} titre={tr('td.t.lesBrouillonsEbay')}>Prépare une annonce avec « Vendre sur eBay » et « Enregistrer en brouillon » : tu pourras la vérifier, puis la programmer.</Pourquoi></> : null}{connected === true && onImporter ? <div style={{ marginTop: 8 }}><button type="button" className="sb-touche" style={{ ...btn, minHeight: 44 }} data-ebay-brouillons-importer="" onClick={onImporter}>{tr('ebf2.ecx.vinted.bouton')}</button></div> : null}</div>;   /* (24 déc., ebay-finitions2, point 37) un geste dans la liste vide */
   return (
     <div data-ebay-brouillons={etatListe} data-nb={liste.length} style={{ background: E.card, border: `1px solid ${E.border}`, borderRadius: 14, padding: '12px 14px', marginTop: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
@@ -5504,7 +5510,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
     {partie === 'terminees' ? null : <>
     <BlocStockEbay annonces={Array.isArray(items) ? items : null} />
     <EbayBrouillons brouillons={brouillons} connected={connected} paires={paires} vue={vueSeule ? vue : '*'} comptesPub={comptesPub}
-      planchers={planchersImport} compteDefaut={compteDefautPub} onPublie={() => resync()}
+      planchers={planchersImport} compteDefaut={compteDefautPub} onPublie={() => resync()} onImporter={() => setImportOuvert(true)}
       onModifier={(d) => setOuvrirBrouillon({ ...d })}
       onPlanifier={(ids) => setPlanif(ids)}
       onBrouillons={(b) => setBrouillons(b)} />
