@@ -1073,7 +1073,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
           {barre && !fusionSites ? <div className="n-fsc-colle" style={{ paddingLeft: 6, paddingRight: 6 }} data-fsc-haut="" data-vn-v3-barre="">{barre}</div> : null}
           {momentVente}
           <div className="vq-cases-tel" data-vn-colle="" aria-busy={comptesPrets ? undefined : 'true'}>{segTel}</div>
-          <NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/><NoteAnnuleesParToi lieu="ventes"/>{notePrixAchat}
+          <NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/><NoteAnnuleesParToi lieu="ventes"/>
           {surEnvoyer && boutonImprimerVu ? <div className="n-v4-col">
             {/* (9 déc.) Le bouton est là dès la 1re image (rien ne saute) ; ses nombres n'existent qu'une fois Ventes lu (« pas su » ≠ 0). */}
             <BoutonBlanc icone={<IconeV3 nom="imprimer"/>} onClick={peutImprimer ? (fp.imprimer || g.imprimer) : null}
@@ -1145,6 +1145,10 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
             <div className="n-vn-acces-corps" data-vn-acces-corps="">{avantA}</div>
           </Feuille> : null}
           {surEnvoyer ? apresListe : null}
+          {/* (24 déc.) « Coût d'achat · N/M » APRÈS la liste : son nombre attend la lecture des ventes ET des achats ; posé au-dessus
+              d'« Imprimer N bordereaux », il le poussait de 78 px vers 12 s (banc onglets-v3 V1, layout-shift 0,0182). Rien ne
+              s'insère au-dessus de ce qui est affiché (commentaire du 9 déc. plus haut). */}
+          {notePrixAchat}
           {relances}
           {children}
         </Page>
@@ -1205,7 +1209,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
         {/* (20 nov.) Le segmenté reste collé sous la barre de titre, sur un fond opaque : jamais caché, rien ne passe dessus. */}
         <div className="n-vn-colle" data-vn-colle="">{segment}</div>
         <DonneesDu flux={['ventes', 'commandes']}/>{momentVente}
-        <NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/><NoteAnnuleesParToi lieu="ventes"/>{notePrixAchat}
+        <NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/><NoteAnnuleesParToi lieu="ventes"/>
         {/* (21 nov., capture iPhone de Julien : « À RÉGLER · 2 », « RETOURS ET LITIGES · 10 », « RETOURS À IMPRIMER » en titres empilés)
             Au téléphone : UNE ligne d'accès discrète, qui ouvre une feuille avec « À régler » et « Retours et litiges » (les mêmes blocs,
             les mêmes gestes, ouverts). Les retours à IMPRIMER rejoignent la liste des colis (ils partent avec le même plein). */}
@@ -1251,6 +1255,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
         {surListe && filtre ? <Groupe nu>{filtre}</Groupe> : null}
         {/* (22 nov.) « À relancer » au téléphone : son groupe à lui (replié), APRÈS la liste — il se lit à part, et posé
             au-dessus il poussait les colis vers le bas en arrivant (banc couches-chargement, décalage 0,17). */}
+        {notePrixAchat}{/* (24 déc.) après la liste : son nombre arrive tard, rien ne s'insère au-dessus */}
         {relances}
         {children}
       </Page>
