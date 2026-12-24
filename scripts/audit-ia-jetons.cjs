@@ -21,7 +21,9 @@ const { pathToFileURL } = require('url');
 const { spawnSync } = require('child_process');
 const R = process.env.AUDIT_RACINE || path.join(__dirname, '..');
 // L'empreinte des consignes au moment de ce lot (24 déc.) : la changer referme l'IA aux clients jusqu'au prochain banc.
-const EMPREINTE_24DEC = '045fb25bf7841d2f';
+// (24 déc., train app 7) Les consignes « prix » (ia-prix-propose) et « favori » (favoris-ia) changent l'empreinte EXPRÈS : l'IA en
+// ligne reste fermée aux clients jusqu'à ce que Julien relance le banc qualité (Administration). Ce lot-ci (jetons) n'y touche pas.
+const EMPREINTE_24DEC = 'c12f4a9701272156';
 
 let verts = 0, rouges = 0;
 const dit = (ok, quoi, detail = '') => { if (ok) verts++; else rouges++; console.log(`  ${ok ? '✓' : '✗'} ${quoi}${!ok && detail ? ' — ' + detail : ''}`); };
