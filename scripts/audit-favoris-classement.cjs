@@ -3,7 +3,7 @@
 //  <favoris-ventes-regle>, src/favorisVentes.js = background.js) et son raccord dans le fond. EXÉCUTE le vrai code :
 //   K1. le bloc est le même dans l'app et l'extension ; `classerFavoris` y est ;
 //   K2. un gagnant net (10 ventes sur 40 contre 1 sur 40) est désigné, rangé 1er, avec la couverture (envoyés, ventes) ;
-//   K3. petits échantillons ⇒ personne : moins de 20 envois par version (« peu_envois »), une seule version (« une_seule »),
+//   K3. petits échantillons ⇒ personne : moins de 30 envois par version (20 jusqu’au 23 déc.) (« peu_envois »), une seule version (« une_seule »),
 //       moins de 3 ventes pour la 1re (« peu_ventes ») ;
 //   K4. égalité ⇒ personne (« egalite »), et un écart trop petit ⇒ personne (« ecart », test de deux proportions) ;
 //   K5. attribution PAR IDENTITÉ : 50 annonces au même titre, des ventes d'annonces non contactées et une vente de
@@ -74,8 +74,10 @@ const ent = (contactes, ventes) => ({ contactes, relues: 0, reponses: 0, offresA
 }
 // K3 petits échantillons
 {
-  const a = C({ u1: ent(19, 10), u2: ent(19, 0) });
-  dit(a.meilleure === null && a.raison === 'peu_envois' && a.lignes.every((l) => l.rang == null), 'K3 19 envois par version ⇒ « pas assez » (peu_envois), aucun rang', JSON.stringify(a));
+  const a = C({ u1: ent(29, 15), u2: ent(29, 0) });
+  dit(a.meilleure === null && a.raison === 'peu_envois' && a.lignes.every((l) => l.rang == null), 'K3 29 envois par version (15 ventes contre 0) ⇒ « pas assez » (peu_envois), aucun rang — le seuil est 30 (23 déc.)', JSON.stringify(a));
+  const a2 = C({ u1: ent(30, 15), u2: ent(30, 0) });
+  dit(a2.meilleure === 'u1', 'K3 30 envois par version, 15 contre 0 ⇒ « u1 » désignée (le seuil, pas plus)', JSON.stringify(a2));
   const b = C({ u1: ent(200, 50) });
   dit(b.meilleure === null && b.raison === 'une_seule', 'K3 une seule version ⇒ rien à comparer (une_seule)', JSON.stringify(b));
   const d = C({ u1: ent(60, 2), u2: ent(60, 0) });

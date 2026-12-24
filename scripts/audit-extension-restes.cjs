@@ -145,7 +145,9 @@ const attendre = (ms = 30) => new Promise((r) => setTimeout(r, ms));
     const app = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
     const coh = fs.readFileSync(path.join(RACINE, 'scripts', 'audit-coherence.cjs'), 'utf8');
     dit(/msg\.type === 'empreinteImage'\) \{ sendResponse\(await empreintesImagesPourApp\(msg\)\)/.test(bg) && /msg\.type === 'ficheAPublier'\) \{ sendResponse\(await annoncerFicheAPublier\(msg\)\)/.test(bg), 'C1 · les deux messages de l’app (origine vérifiée, `onMessageExternal`)');
-    dit((man.host_permissions || []).includes('https://i.ebayimg.com/*'), 'C2 · le manifeste porte l’hôte i.ebayimg.com (et rien de plus large)');
+    // (23 déc., 5.783 `ebayoptionnel`) eBay est un droit FACULTATIF : i.ebayimg.com est dans `optional_host_permissions` (demandé par
+    // « Autoriser eBay »), jamais dans les droits fixes ; rien de plus large (aucun *.ebayimg.com).
+    dit((man.optional_host_permissions || []).includes('https://i.ebayimg.com/*') && !(man.host_permissions || []).some((h) => /ebayimg/.test(h)) && ![...(man.host_permissions || []), ...(man.optional_host_permissions || [])].includes('https://*.ebayimg.com/*'), 'C2 · le manifeste porte l’hôte i.ebayimg.com en droit facultatif (et rien de plus large)');
     dit(/fichepublier: '5\.400\.0'/.test(app) && /empreinteebay: '5\.400\.0'/.test(app) && /fichepublier:'annoncerFicheAPublier'/.test(coh) && /empreinteebay:'empreintesImagesPourApp'/.test(coh), 'C3 · EXT_CAPACITES : fichepublier et empreinteebay à 5.395.0, dans la table de l’audit coherence');
     dit(/extSait\('empreinteebay'\) === 'ok'/.test(app) && /extSait\('fichepublier'\) !== 'ok'/.test(app), 'C4 · l’app ne demande qu’à une extension à jour (« pas su » ≠ « oui »)');
   });

@@ -77,6 +77,8 @@ import { ouvrirPanneau, panneauEnRetard, gesteDuPanneau } from '../ouvrirPanneau
 import { numerotationReglee, abonnerNumerotation } from '../numerotationEtat.js';
 import { photosEnDouble, numerosEnExemplaires, refuserGroupe, CLE_PHOTO_DOUBLE_NON } from '../photoEnDouble.js';
 import PhotoEnDouble from '../natif/ecrans/PhotoEnDouble.jsx';
+import { annoncesFroides } from '../qualite/annonces.js';   // (23 déc., ext-qualite) « Ne plaisent pas » : beaucoup vues, presque pas aimées
+import AnnoncesFroides from '../qualite/AnnoncesFroides.jsx';
 // (21 nov., prio-recherche) « À republier en priorité » : LA règle (src/republierPriorite.js), la vue, et ses exclusions.
 import { republierEnPriorite, lireReglagePrio, publierPriorite, CLE_SEUIL_DORMENT, CLE_PAR_JOUR } from '../republierPriorite.js';
 import RepublierPriorite, { usePrioSelection, PleinRepublier } from '../natif/ecrans/RepublierPriorite.jsx';
@@ -121,7 +123,9 @@ const ACTIONS = [
   // (22 déc., concurrents-vinted) « Supprimer » plusieurs annonces Vinted : SON choix, SA confirmation « Supprimer N annonces ? »
   // (irréversible), puis une à une par l'extension (src/agir/supprimerMasse.js : arrêt au premier signal du compte, 10 au plus).
   // ÉTEINTE tant que Julien n'a pas validé (`SUPPRESSION_SERIE_OUVERTE`, src/agir/supprimerMasse.js) : absente de la liste.
-  ...(SUPPRESSION_SERIE_OUVERTE ? [{ cle: 'supprimer', libelle: 'sm.action', icone: 'trash', etats: ['enligne', 'masquee'] }] : []),
+  // (23 déc., Julien : « supprimer un brouillon ») + ses BROUILLONS Vinted : la même série, chaque brouillon part en « Supprimer le
+  //    brouillon » (`brouillon: true` : l'extension relit son dressing et ne supprime QUE si c'est un brouillon de CE compte).
+  ...(SUPPRESSION_SERIE_OUVERTE ? [{ cle: 'supprimer', libelle: 'sm.action', icone: 'trash', etats: ['enligne', 'masquee', 'brouillon'] }] : []),
   { cle: 'partout', libelle: 'egalite.action.partout', icone: 'plateformes', etats: ['enligne'], tousSites: true, courante: true },
   // (19 nov., publier-agent) « Publier sur… » : l'agent sans IA remplit chaque site depuis la fiche article neutre (src/publier/).
   { cle: 'agent', libelle: 'agent.action', icone: 'automatique', etats: ['enligne'], tousSites: true },
@@ -758,9 +762,32 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modele, tic]);
   const pasDoublon = (g) => { if (!g) return; save(CLE_PHOTO_DOUBLE_NON, refuserGroupe(load(CLE_PHOTO_DOUBLE_NON, {}) || {}, g.cle)); setTic((t) => t + 1); };
+  // (23 déc., ext-qualite, idée 6) « Garder celle-ci » : c'est LUI qui choisit l'annonce qu'il garde ; l'autre (du MÊME compte d'abord)
+  // s'ouvre dans le panneau sur « Supprimer » — le chemin existant, UNE annonce par clic, SA confirmation « sans retour ». Rien
+  // n'est supprimé d'ici ni tout seul (§3).
+  const garderDouble = (g, a) => {
+    if (!g || !a) return;
+    const autres = g.annonces.filter((x) => String(x.id) !== String(a.id));
+    const cible = autres.find((x) => String(x.compte) === String(a.compte)) || autres[0];
+    if (!cible) return;
+    // (23 déc.) LA porte d'abord, comme chaque bouton d'action : extension pas connectée à CE compte ⇒ rien ne part, la raison courte dite.
+    const j = agirMaintenant('vinted', String(cible.compte || ''), 'supprimer', 'panneau');
+    if (!j.ok) { toast(texteCourt(j) || tr('agir.raison.lecture'), 'err'); return; }
+    const ok = ouvrirPanneau({ site: 'vinted', compte: String(cible.compte || ''), page: 'annonces', ids: [String(cible.id)], action: 'supprimer' });
+    if (ok) toast(tr('qual.df.panneau'));   // refusé (porte, extension en retard) : `ouvrirPanneau` l'a déjà dit
+  };
+  // (23 déc., ext-qualite, idée 4) « NE PLAISENT PAS » : les annonces Vinted EN LIGNE (état donné par <enligne-regle>) aux vues et
+  // favoris LUS — la règle <annonces-froides-regle> (src/qualite/annonces.js). Pas su ⇒ rien. Un groupe replié, jamais une carte.
+  const froidesRes = React.useMemo(() => {
+    if (!modele) return null;
+    return annoncesFroides(modele.articles.flatMap((a) => a.annonces.filter((x) => x.site === 'vinted' && x.etat === 'enligne')
+      .map((x) => ({ id: x.id, compte: x.compte, vues: x.vues, favoris: x.favoris, depuis: x.depuis, titre: x.titre || a.titre, photo: x.photo || a.photo, numero: a.numero || '' }))));
+  }, [modele]);
+  const froides = froidesRes && froidesRes.liste.length ? <AnnoncesFroides res={froidesRes}
+    onAnnonce={(x) => { if (x.numero) { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(x.numero) })); } catch (_) {} } else { try { window.open('https://www.vinted.fr/items/' + encodeURIComponent(x.id), '_blank', 'noopener'); } catch (_) {} } }}/> : null;
   const photoDouble = {
     n: photoRes ? photoRes.groupes.length : undefined,
-    contenu: <PhotoEnDouble res={photoRes} euros={(n) => fmt(n)} Icon={Icon} onPasDoublon={pasDoublon}
+    contenu: <PhotoEnDouble res={photoRes} euros={(n) => fmt(n)} Icon={Icon} onPasDoublon={pasDoublon} onGarder={garderDouble}
       onAnnonce={(a) => { if (a.numero) { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(a.numero) })); } catch (_) {} } else if (a.url) { try { window.open(a.url, '_blank', 'noopener'); } catch (_) {} } }}/>,
   };
   // (17 déc., annonces-filtres) Ce que la feuille « Filtrer » propose : chaque valeur avec le nombre d'articles qu'on verrait en la
@@ -831,7 +858,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     // (27 nov., banc annonces-actions S — règle du 5 nov., src/annoncesActions.js `raisonPasSelectionnable`) une annonce que Vinted
     // VÉRIFIE (lu, jamais deviné) ne se coche pour aucune action Vinted, et la raison est dite sur sa rangée.
     pour: (a) => (A.sites ? a.annonces.some((x) => x.etat === 'enligne' && A.sites.includes(x.site) && !x.verif) : A.tousSites ? !!a.numero && a.annonces.some((x) => x.etat === 'enligne') : (() => { const v = vintedDe(a); return !!v && A.etats.includes(v.etat) && !v.verif; })()),
-    raisonLigne: A.tousSites ? null : (a) => { const v = vintedDe(a); return v && v.verif ? tr('egalite.action.verifVinted') : ''; },
+    raisonLigne: A.tousSites ? null : (a) => { const v = vintedDe(a); return v && v.verif ? tr('egalite.action.verifVinted') + ' — ' + tr('egalite.verif.pourquoi') : ''; },
     juger: (sel) => {
       if (!sel.length) return { ok: false, raison: tr('egalite.selection.aucune') };
       // (25 nov., e2e-extension-vert) Un geste du panneau, et l'extension d'ici ne sait pas ouvrir le panneau : fermé, dit.
@@ -901,11 +928,12 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // (22 déc., concurrents-vinted) SUPPRIMER PLUSIEURS ANNONCES VINTED : SA confirmation (irréversible), puis UNE commande à la
   // fois, la suivante seulement après l'issue de la précédente (src/agir/supprimerMasse.js) ; ce que la porte n'ouvre pas est sauté.
   const supprimerPlusieurs = async (choisis) => {
-    const brut = choisis.map((a) => { const v = vintedDe(a); return v && !v.verif ? { compte: v.compte, id: v.id, numero: a.numero || '', titre: a.titre || '' } : null; }).filter(Boolean);
+    const brut = choisis.map((a) => { const v = vintedDe(a); return v && !v.verif ? { compte: v.compte, id: v.id, numero: a.numero || '', titre: a.titre || '', brouillon: v.etat === 'brouillon' } : null; }).filter(Boolean);
+    const brouillonDe = new Set(brut.filter((x) => x.brouillon).map((x) => x.compte + ':' + x.id));
     const { cibles: toutes, enTrop } = ciblesSuppression(brut);
     const cibles = toutes.filter((c) => agirMaintenant('vinted', c.compte, 'supprimer', 'file').ok);
     if (!cibles.length) { toast(tr('sm.aucune')); return; }
-    const oui = await askConfirm({ title: tr('sm.titre', { n: cibles.length }), desc: tr('sm.desc') + (enTrop ? ' ' + tr('sm.enTrop', { n: enTrop, max: SUPPRESSION_MAX }) : '') + (toutes.length > cibles.length ? ' ' + tr('sm.sautees', { n: toutes.length - cibles.length }) : ''),
+    const oui = await askConfirm({ title: tr('sm.titre', { n: cibles.length }), desc: tr('sm.desc') + (cibles.some((c) => brouillonDe.has(c.compte + ':' + c.id)) ? ' ' + tr('sm.brouillons') : '') + (enTrop ? ' ' + tr('sm.enTrop', { n: enTrop, max: SUPPRESSION_MAX }) : '') + (toutes.length > cibles.length ? ' ' + tr('sm.sautees', { n: toutes.length - cibles.length }) : ''),
       ok: tr('sm.ok', { n: cibles.length }), cancel: tr('sm.annuler'), danger: true, irreversible: true });
     if (!oui) return;
     const attendre = (id) => new Promise((res) => {
@@ -914,7 +942,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     });
     dire(tr('sm.enCours', { n: cibles.length }));
     const b = await supprimerEnMasse({ cibles, confirme: true, attendre,
-      envoyer: (c) => envoyerGeste({ site: 'vinted', compte: c.compte, geste: 'supprimer', distGeste: 'supprimer', args: { id: c.id, numero: c.numero, titre: c.titre }, num: c.numero, confirme: true }),
+      envoyer: (c) => envoyerGeste({ site: 'vinted', compte: c.compte, geste: 'supprimer', distGeste: 'supprimer', args: { id: c.id, numero: c.numero, titre: c.titre, ...(brouillonDe.has(c.compte + ':' + c.id) ? { brouillon: true } : {}) }, num: c.numero, confirme: true }),
       surAvance: ({ i, total }) => { if (i + 1 < total) dire(tr('sm.avance', { i: i + 1, n: total })); } });
     dire(b.arret ? tr('sm.arret', { faites: b.faites, reste: b.nonEnvoyees }) : tr('sm.fini', { faites: b.faites, sautees: b.sautees }));
     try { window.dispatchEvent(new CustomEvent(EVT_RELIRE_ANNONCES)); } catch (_) {}
@@ -1045,7 +1073,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   };
   return (
     <>
-    <VueAnnonces dorment={entreeDorment ? { entree: entreeDorment } : null} parMail={modele && Array.isArray(modele.articles) ? modele.articles.filter((a) => a && a.venteMail) : null} ventesMailSeules={seulesMail} priorite={priorite} photoDouble={photoDouble} plusVueDe={plusVueDe} videAction={!accounts.length ? <div className="vrm-vide-plein" data-vide-geste="relier"><BoutonBlanc onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }} attrs={{ 'data-ux-vide-geste': 'relier' }}>{tr('commun.relierCompte')}</BoutonBlanc></div> : null} sansCompte={aucunCpt === true ? <div className="vrm-vide-plein" data-vide-geste="relier"><BoutonBlanc onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }} attrs={{ 'data-ux-vide-geste': 'relier' }}>{tr('commun.relierCompte')}</BoutonBlanc></div> : null} filtreSite={false} Logo={logoDuSite} dortDe={dortDe} Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>}
+    <VueAnnonces froides={froides} dorment={entreeDorment ? { entree: entreeDorment } : null} parMail={modele && Array.isArray(modele.articles) ? modele.articles.filter((a) => a && a.venteMail) : null} ventesMailSeules={seulesMail} priorite={priorite} photoDouble={photoDouble} plusVueDe={plusVueDe} videAction={!accounts.length ? <div className="vrm-vide-plein" data-vide-geste="relier"><BoutonBlanc onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }} attrs={{ 'data-ux-vide-geste': 'relier' }}>{tr('commun.relierCompte')}</BoutonBlanc></div> : null} sansCompte={aucunCpt === true ? <div className="vrm-vide-plein" data-vide-geste="relier"><BoutonBlanc onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }} attrs={{ 'data-ux-vide-geste': 'relier' }}>{tr('commun.relierCompte')}</BoutonBlanc></div> : null} filtreSite={false} Logo={logoDuSite} dortDe={dortDe} Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>}
       onCompleter={(sujet) => { try { window.dispatchEvent(new CustomEvent('vrm:completer', { detail: { sujet, num: '', lot: false, at: Date.now() } })); } catch (_) {} }} liaison={liaison} travail={tableau} articles={liste} jamaisLu={jamaisLu} piedJamais={piedJamais} comptes={comptes} filtre={filtre} onFiltre={setFiltre} barreSites={jamaisLu ? null : barreSC} sites={sites} recherche={q} onRecherche={setQ}
       triTel={triAnnoncesVersTel(triVue)} onTriTel={(t) => setTriVue(triTelVersAnnonces(t))} triTableau={triAnnoncesVersColonne(triVue)} onTriTableau={(t) => setTriVue(triColonneVersAnnonces(t))}
       actions={actions} onAction={onAction} onFait={onFait}

@@ -36,7 +36,9 @@ const RACINE = path.join(__dirname, '..');
 const SOURCE = path.join(RACINE, 'vinted-sync-extension');
 const ZIP_PUBLIC = path.join(RACINE, 'public', 'VRM-extension-webstore.zip');
 const ZIP_DOSSIER = path.join(RACINE, 'public', 'VRM-extension.zip');
-const FICHES = [path.join(RACINE, 'docs', 'web-store', 'fiche-fr.md'), path.join(RACINE, 'docs', 'web-store', 'fiche-en.md')];
+// (23 déc.) Une fiche par langue de la boutique (= chaque dossier de `_locales`) : fr, en, es, it, de.
+const LANGUES_FICHE = ['fr', 'en', 'es', 'it', 'de'];
+const FICHES = LANGUES_FICHE.map((l) => path.join(RACINE, 'docs', 'web-store', 'fiche-' + l + '.md'));
 
 // ── Lecteur de zip (en-têtes locaux ; `zip -X` écrit les tailles dans l'en-tête local) ─────────────────────
 function lireZip(buf) {
@@ -120,6 +122,24 @@ function codeDistantDans(ast) {
   return vus;
 }
 
+// Le nom et le résumé que la boutique affiche, langue par langue : `__MSG_x__` lu dans `_locales/<l>/messages.json` du
+// paquet (`f` : nom → Buffer), sinon le texte du manifeste tel quel (une seule langue).
+function messagesDuPaquet(man, f) {
+  const erreurs = [], langues = {};
+  const lire = (n) => { const b = f instanceof Map ? f.get(n) : f[n]; return b ? JSON.parse(Buffer.from(b).toString('utf8')) : null; };
+  const locs = [...new Set((f instanceof Map ? [...f.keys()] : Object.keys(f)).map((n) => (/^_locales\/([^/]+)\/messages\.json$/.exec(n) || [])[1]).filter(Boolean))];
+  const aMsg = ['name', 'description'].some((k) => /^__MSG_\w+__$/.test(String(man[k] || '')));
+  if (aMsg && !man.default_locale) erreurs.push('`__MSG_` dans le manifeste sans `default_locale`');
+  if (man.default_locale && !locs.includes(man.default_locale)) erreurs.push('`default_locale` ' + man.default_locale + ' sans _locales/' + man.default_locale + '/messages.json');
+  for (const l of (locs.length ? locs : ['(manifeste)'])) {
+    let t = null; try { t = locs.length ? lire('_locales/' + l + '/messages.json') : {}; } catch (_) { erreurs.push('_locales/' + l + ' illisible'); continue; }
+    const v = (k) => { const r = /^__MSG_(\w+)__$/.exec(String(man[k] || '')); if (!r) return man[k]; const m = t && t[r[1]]; if (!m || !m.message) erreurs.push(`message « ${r[1]} » absent de _locales/${l}`); return m && m.message; };
+    langues[l] = { name: v('name'), description: v('description') };
+  }
+  const defaut = langues[man.default_locale] || langues['(manifeste)'] || {};
+  return { erreurs, langues, defaut };
+}
+
 // ── LA VÉRIFICATION — rend { erreurs:[], infos:{} } ; utilisée aussi par audit-web-store.cjs ───────────────
 function verifierPaquet(zipBuf, opts = {}) {
   const source = opts.source || SOURCE;
@@ -128,13 +148,19 @@ function verifierPaquet(zipBuf, opts = {}) {
   const f = lireZip(zipBuf);
   const noms = Object.keys(f).filter((n) => !n.endsWith('/'));
   infos.fichiers = noms.length;
-  if (noms.some((n) => n.includes('/'))) erreurs.push('le zip contient un dossier : manifest.json doit être À LA RACINE (' + noms.filter((n) => n.includes('/')).slice(0, 3).join(', ') + ')');
+  // (23 déc.) Seul dossier permis : `_locales/<langue>/messages.json` (nom et résumé de la fiche dans chaque langue).
+  const LOCALE = /^_locales\/[a-z]{2}(_[A-Z]{2})?\/messages\.json$/;
+  const enDossier = noms.filter((n) => n.includes('/') && !LOCALE.test(n));
+  if (enDossier.length) erreurs.push('le zip contient un dossier : manifest.json doit être À LA RACINE (' + enDossier.slice(0, 3).join(', ') + ')');
+  const locSource = (() => { try { return fs.readdirSync(path.join(source, '_locales')).map((l) => '_locales/' + l + '/messages.json'); } catch (_) { return []; } })();
+  for (const n of locSource) if (!f[n]) erreurs.push('fichier manquant : ' + n); else if (!Buffer.from(f[n]).equals(fs.readFileSync(path.join(source, n)))) erreurs.push('fichier différent de la source (zip périmé) : ' + n);
+  for (const n of noms.filter((x) => LOCALE.test(x))) if (!locSource.includes(n)) erreurs.push('fichier en trop : ' + n);
   let man = null;
   try { man = JSON.parse(f['manifest.json'].toString('utf8')); } catch (_) { erreurs.push('manifest.json absent de la racine du zip (ou illisible)'); }
   const attendus = fs.readdirSync(source).filter((x) => fs.statSync(path.join(source, x)).isFile() && x !== 'README.md');
   const manquants = attendus.filter((x) => !f[x]);
   const differents = attendus.filter((x) => f[x] && !Buffer.from(f[x]).equals(fs.readFileSync(path.join(source, x))));
-  const en_trop = noms.filter((x) => !attendus.includes(x));
+  const en_trop = noms.filter((x) => !attendus.includes(x) && !LOCALE.test(x));
   if (manquants.length) erreurs.push('fichiers manquants : ' + manquants.join(', '));
   if (differents.length) erreurs.push('fichiers différents de la source (zip périmé — node scripts/zip-extension.cjs) : ' + differents.join(', '));
   if (en_trop.length) erreurs.push('fichiers en trop (README, Orion, Firefox… n’y vont pas) : ' + en_trop.join(', '));
@@ -148,9 +174,16 @@ function verifierPaquet(zipBuf, opts = {}) {
   if (!cv || cv[1] !== man.version) erreurs.push(`CODE_VERSION ${cv && cv[1]} ≠ manifeste ${man.version}`);
   if ('key' in man) erreurs.push('« key » présent : la boutique donne l’identifiant elle-même (et l’app ne dépend d’aucun identifiant)');
   if ('update_url' in man) erreurs.push('« update_url » présent : la boutique pose sa propre adresse de mise à jour');
-  if (!man.name || String(man.name).length > 75) erreurs.push('nom absent ou > 75 caractères');
-  if (!man.description || [...String(man.description)].length > 132) erreurs.push(`résumé (description du manifeste) absent ou > 132 caractères (${[...String(man.description || '')].length})`);
-  infos.resume = man.description;
+  // (23 déc.) Nom et résumé par `__MSG_…__` : chaque langue de `_locales` est jugée (nom ≤ 75, résumé ≤ 132), la langue par
+  // défaut doit exister ; un message absent est une erreur (la boutique refuse le paquet).
+  const msgs = messagesDuPaquet(man, f);
+  for (const e of msgs.erreurs) erreurs.push(e);
+  for (const [l, t] of Object.entries(msgs.langues)) {
+    if (!t.name || String(t.name).length > 75) erreurs.push(`nom absent ou > 75 caractères (${l})`);
+    if (!t.description || [...String(t.description)].length > 132) erreurs.push(`résumé (description du manifeste) absent ou > 132 caractères (${l} : ${[...String(t.description || '')].length})`);
+  }
+  infos.resume = msgs.defaut.description;
+  infos.resumes = Object.fromEntries(Object.entries(msgs.langues).map(([l, t]) => [l, t.description]));
   const csp = (man.content_security_policy && man.content_security_policy.extension_pages) || '';
   const scriptSrc = (/script-src([^;]*)/.exec(csp) || [, ''])[1].trim();
   if (csp && (scriptSrc !== "'self'" && scriptSrc !== "'self' 'wasm-unsafe-eval'")) erreurs.push('CSP des pages de l’extension : script-src doit rester \'self\' (lu : ' + scriptSrc + ')');
@@ -195,6 +228,12 @@ function verifierPaquet(zipBuf, opts = {}) {
   // `opts.textesFiches` : { 'fiche-en.md': '…' } remplace la fiche lue sur le disque (mutations de l'audit, rien n'est écrit).
   const fiches = FICHES.map((p) => { const t = opts.textesFiches && opts.textesFiches[path.basename(p)]; if (typeof t === 'string') return t; try { return fs.readFileSync(p, 'utf8'); } catch (_) { return null; } });
   if (opts.fiches !== false) fiches.forEach((t, i) => { if (t === null) erreurs.push('fiche absente : ' + path.relative(RACINE, FICHES[i])); });
+  // Le résumé de chaque fiche est celui que la boutique affichera dans SA langue (`_locales/<l>`), et chaque langue du paquet a sa fiche.
+  if (opts.fiches !== false) {
+    const entre = (t, b) => { const r = new RegExp('<!-- ' + b + ' -->\\n([\\s\\S]*?)\\n<!-- /' + b + ' -->').exec(t || ''); return r ? r[1].trim() : null; };
+    fiches.forEach((t, i) => { const l = LANGUES_FICHE[i]; const attendu = (infos.resumes || {})[l]; if (t !== null && attendu !== undefined && entre(t, 'resume') !== attendu) erreurs.push(`résumé de fiche-${l}.md ≠ _locales/${l} (« ${attendu} »)`); });
+    for (const l of Object.keys(infos.resumes || {})) if (l !== '(manifeste)' && !LANGUES_FICHE.includes(l)) erreurs.push('langue ' + l + ' dans _locales sans fiche docs/web-store/fiche-' + l + '.md');
+  }
   infos.permissions = man.permissions || [];
   for (const p of infos.permissions) {
     if (!USAGES[p]) erreurs.push(`autorisation « ${p} » : aucun usage connu (table USAGES) — la retirer, ou prouver son usage et la justifier`);
@@ -220,7 +259,7 @@ function verifierPaquet(zipBuf, opts = {}) {
   return { erreurs, infos };
 }
 
-module.exports = { verifierPaquet, lireZip, USAGES, ZIP_PUBLIC, ZIP_DOSSIER, sansCommentaires, analyser, codeDistantDans };
+module.exports = { messagesDuPaquet, verifierPaquet, lireZip, USAGES, ZIP_PUBLIC, ZIP_DOSSIER, sansCommentaires, analyser, codeDistantDans };
 
 if (require.main === module) {
   const args = process.argv.slice(2);

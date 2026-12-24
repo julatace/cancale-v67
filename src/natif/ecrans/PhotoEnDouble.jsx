@@ -8,7 +8,7 @@ import { Groupe, Rangee, Vignette, Plaque, Bouton, Vide, Attente, LogoSite } fro
 import { tr } from '../../i18n/index.js';
 import { numsPhotoDouble } from './photoDoubleTexte.js';
 
-export default function PhotoEnDouble({ res, euros = (x) => String(x), onAnnonce = null, onPasDoublon = null, Icon = null }) {
+export default function PhotoEnDouble({ res, euros = (x) => String(x), onAnnonce = null, onPasDoublon = null, onGarder = null, Icon = null }) {
   if (res === undefined) return <Groupe attrs={{ 'data-photo-double': 'lecture', 'aria-busy': 'true' }}><Attente forme="rangees" n={3} vignette={44}/></Groupe>;
   if (!res) return <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu')}/>;
   const pied = [tr('photoDouble.note'), res.ecartes && res.ecartes.exemplaires ? tr('photoDouble.ecartes', { n: res.ecartes.exemplaires }) : ''].filter(Boolean).join(' ');
@@ -25,7 +25,9 @@ export default function PhotoEnDouble({ res, euros = (x) => String(x), onAnnonce
             <Rangee key={a.id} vignette={<Vignette src={a.photo || ''} alt="" taille={44}/>} titre={a.titre || tr('egalite.sansTitre')} lignes={2}
               plaque={<><LogoSite site="vinted" taille={16}/>{a.numero ? <Plaque numero={a.numero}/> : null}</>}
               sousTitre={a.pseudo} valeur={a.prix != null && Number.isFinite(a.prix) ? euros(a.prix) : '—'}
-              fin={onAnnonce ? 'chevron' : null} onClick={onAnnonce ? () => onAnnonce(a) : null} attrs={{ 'data-photo-double-annonce': a.id }}/>
+              fin={onAnnonce ? 'chevron' : null} onClick={onAnnonce ? () => onAnnonce(a) : null} attrs={{ 'data-photo-double-annonce': a.id }}
+              // (23 déc., ext-qualite) « Garder celle-ci » : SON choix ; l'autre s'ouvre dans le panneau sur « Supprimer » (SA confirmation).
+              pied={onGarder ? <Bouton variante="texte" onClick={() => onGarder(g, a)} attrs={{ 'data-photo-double-garder': a.id }}>{tr('qual.df.garder')}</Bouton> : null}/>
           ))}
         </Groupe>
       ))}

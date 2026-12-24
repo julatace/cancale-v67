@@ -11,14 +11,14 @@
   globalThis.__vrmOffreSite = true;
   const MOTS = {
     ligne: { fr: 'Leboncoin et Vestiaire : avec Tout VRM', en: 'Leboncoin and Vestiaire: with All of VRM', es: 'Leboncoin y Vestiaire: con Todo VRM', it: 'Leboncoin e Vestiaire: con Tutto VRM', de: 'Leboncoin und Vestiaire: mit VRM komplett' },
-    ligneEbay: { fr: 'eBay : avec Tout VRM', en: 'eBay: with All of VRM', es: 'eBay: con Todo VRM', it: 'eBay: con Tutto VRM', de: 'eBay: mit VRM komplett' },
     passu: { fr: 'Offre pas lue : rien n’est capté ici pour l’instant.', en: 'Plan not read: nothing is captured here for now.', es: 'Plan no leído: por ahora no se capta nada aquí.', it: 'Piano non letto: per ora qui non si rileva nulla.', de: 'Tarif nicht gelesen: hier wird vorerst nichts erfasst.' },
     voir: { fr: 'Voir les offres', en: 'See plans', es: 'Ver planes', it: 'Vedi i piani', de: 'Tarife ansehen' },
     fermer: { fr: 'Fermer', en: 'Close', es: 'Cerrar', it: 'Chiudi', de: 'Schließen' },
   };
   const L = (() => { const l = String((navigator.language || 'fr')).slice(0, 2).toLowerCase(); return ['fr', 'en', 'es', 'it', 'de'].includes(l) ? l : 'fr'; })();
   const T = (k) => (MOTS[k] && (MOTS[k][L] || MOTS[k].fr)) || '';
-  const ebay = /(^|\.)ebay\./.test(location.hostname);
+  // (23 déc., Julien : « l'extension ne va pas dans eBay ») : rien ne s'affiche sur eBay.
+  if (/(^|\.)ebay\./.test(location.hostname)) return;
   const CLE_DIT = 'vrm_offre_site_dit';
   const montrer = (raison) => {
     if (document.getElementById('vrm-offre-site')) return;
@@ -37,7 +37,7 @@
       button{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;color:#A1A1AA;font-size:18px}
       a:focus-visible,button:focus-visible{outline:2px solid #F4F4F5;outline-offset:2px}`;
     const l = document.createElement('div'); l.className = 'l'; l.setAttribute('role', 'note');
-    const t = document.createElement('span'); t.textContent = raison === 'offre' ? T(ebay ? 'ligneEbay' : 'ligne') : T('passu');
+    const t = document.createElement('span'); t.textContent = raison === 'offre' ? T('ligne') : T('passu');
     l.appendChild(t);
     if (raison === 'offre') { const a = document.createElement('a'); a.href = 'https://vrm.center/?tab=settings&reglage=abonnement'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = T('voir'); a.setAttribute('data-passer-offre', 'pro'); l.appendChild(a); }
     const x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-label', T('fermer')); x.textContent = '×'; x.addEventListener('click', () => hote.remove()); l.appendChild(x);

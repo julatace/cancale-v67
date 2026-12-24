@@ -48,8 +48,8 @@ export const CATEGORIES = [
   ] },
   { id: 'extension', ic: 'spark', groupes: [
     { id: 'extension', titre: 'parametres.g.extension', items: ['connexionsext', 'adistance', 'capte', 'venir-de'] },   // (23 déc.) venir de Vintex ou Bleam
-    { id: 'auto', titre: 'parametres.g.auto', items: ['automatismes-ecran', 'automatisations-ext', 'ebay-automatismes', 'ebay-vente', 'ebay-recherches'] },
-    { id: 'prudence', titre: 'parametres.g.prudence', items: ['securite-comptes', 'discretion', 'vacances', 'santecomptes'] },
+    { id: 'auto', titre: 'parametres.g.auto', items: ['automatismes-ecran', 'automatisations-ext', 'ebay-automatismes', 'ebay-vente', 'offres-auto-sites', 'ebay-recherches'] },
+    { id: 'prudence', titre: 'parametres.g.prudence', items: ['securite-comptes', 'discretion', 'membresexclus', 'vacances', 'santecomptes'] },
   ] },
   // (23 déc., parametres-coherence — Julien : « des cohérences entre les boutons pour les paramètres ») « Prix et offres » : ce qui
   // décide d'un PRIX de vente (« Comment protéger tes prix ? » : prix mini, sinon règle générale ; les offres acceptées seules), rangé
@@ -164,7 +164,7 @@ export const LIENS_PROFONDS = [
   // (23 déc., ext-conseils) « Aide de l'extension » et « Venir de Vintex ou Bleam ».
   'aide-extension', 'venir-de',
   // `DEMANDE_REGLAGE_SOUS` posé ailleurs (cloche, conseils, ligne de fraîcheur, santé, MFA, sections)
-  'sante', 'santecomptes', 'discretion', 'rappels', 'importer', 'demandes-aide', 'fermer', 'signalements', 'ebay', 'securite-comptes', 'historique', 'copieannonces', 'journal-vrm', 'tes-donnees', 'quoi-de-neuf',
+  'sante', 'santecomptes', 'discretion', 'membresexclus', 'rappels', 'importer', 'demandes-aide', 'fermer', 'signalements', 'ebay', 'securite-comptes', 'historique', 'copieannonces', 'journal-vrm', 'tes-donnees', 'quoi-de-neuf',
   // (13 déc., fix-liens-13dec) les « Voir » du contrôle de nuit (src/controleNuit.js) : Sécurité des données, Pilotage.
   'securite', 'pilotage',
 ];

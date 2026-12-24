@@ -73,7 +73,7 @@ export const SOUS_PAGES_V4 = {
   'mon-profil': { cat: 'compte', ic: 'compte', titre: 'v4.pm.l.mon-profil', titrePage: 'v4.pm.t.profil', groupes: [{ items: ['prenom'] }] },
   'connexion-securite': { cat: 'compte', ic: 'lock', titre: 'v4.pm.l.connexion-securite', titrePage: 'v4.pm.t.connexion', groupes: [
     { items: ['email', 'motdepasse', 'google'] }, { items: ['double', 'appareils', 'code-local', 'connexion-qr'] }] },
-  prudence: { cat: 'extension', ic: 'shield', titre: 'v4.pm.l.prudence', groupes: [{ items: ['securite-comptes', 'discretion', 'vacances', 'santecomptes'] }] },
+  prudence: { cat: 'extension', ic: 'shield', titre: 'v4.pm.l.prudence', groupes: [{ items: ['securite-comptes', 'discretion', 'membresexclus', 'vacances', 'santecomptes'] }] },
   'quand-filmes': { cat: 'apparence', ic: 'stream', titre: 'v4.pm.l.quand-filmes', groupes: [{ items: ['fete-ventes', 'presentation', 'stream-on', 'stream'] }] },
   raccourcis: { cat: 'apparence', ic: 'spark', titre: 'v4.pm.l.raccourcis', groupes: [{ items: ['widget', 'raccourcis-siri', 'raccourcis-clavier'] }] },
   // (12 déc., parametres-propres) « Revoir la visite » doublait « Revoir les visites » (dans « Aides des débuts ») et « Revoir les

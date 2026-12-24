@@ -58,6 +58,7 @@ import { notifierModeration } from './_lib/moderation-notif.js';
 import { notifierComptesBloques } from './_lib/compte-bloque-notif.js';
 import { notifierAvisBas } from './_lib/avis-negatif.js';
 import { notifierVerificationVinted } from './_lib/verification-vinted.js';
+import { notifierArretExtension } from './_lib/arret-extension-notif.js';   // (23 déc., ext. 5.779 `arretpush`)
 import { notifierAlertesDuVendeur } from './_lib/veille-chiffres.js';
 import { notifierEssouffleesDuVendeur } from './_lib/essoufflement-notif.js';   // (28 nov.) « N annonces s'essoufflent »
 import { notifierBaissesDuVendeur } from './_lib/baisse-notif.js';   // (1er déc.) « Personne n'a vu cette annonce depuis N jours → baisser à X € ? »
@@ -186,6 +187,14 @@ async function traiter(req, res) {
     // a tout arrêté ; « 🛑 Vinted demande une vérification ». Relu ici, au nom de CE vendeur.
     if (body.action === 'verification') {
       const r = await notifierVerificationVinted(body.uid);
+      res.status(r.status).json(r.status === 200 ? { ok: true, envoye: !!r.envoye, ...(r.raison ? { raison: r.raison } : {}) } : { erreur: r.raison });
+      return;
+    }
+    // (23 déc., ext. 5.779 `arretpush`) L'EXTENSION S'EST ARRÊTÉE et ne repart pas sans lui : frein long de Vinted, page
+    // changée, « Tout arrêter » resté posé. Le corps ne prouve rien : ses lignes relues ici, une fois par arrêt
+    // (api/_lib/arret-extension-notif.js). La vérification et la déconnexion restent sur `verification` (jamais doublées).
+    if (body.action === 'arret') {
+      const r = await notifierArretExtension(body);
       res.status(r.status).json(r.status === 200 ? { ok: true, envoye: !!r.envoye, ...(r.raison ? { raison: r.raison } : {}) } : { erreur: r.raison });
       return;
     }

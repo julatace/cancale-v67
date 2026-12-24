@@ -39,6 +39,8 @@ import { cadenceDe } from '../reglagesAutoLigne.js';
 // pas déjà envoyé de message entre-temps ») La vue « Nouveaux favoris · Message envoyé » de Messages, et la programmation.
 import FavorisMessages from '../messages/FavorisMessages.jsx';
 import { programmer as programmerFavoris, trierProgramme } from '../messages/favorisMessages.js';
+// 5.783 (`lotgroupe`) : les lots à proposer (la liste de l'extension, l'envoi par la file sur SON toucher), à la demande.
+const LotsGroupes = lazySur(() => import('../lotsGroupes/LotsGroupes.jsx'));   // jamais un React.lazy nu (audit-ouverture)
 const CLE_PROGRAMME = 'vrm_favoris_programme';
 // Les conversations de CE compte, au moment de l'envoi programmé : l'identifiant de l'autre personne et l'instant du dernier
 // mouvement, avec l'heure de la lecture (`capturedAt`). Ratée ⇒ null (« pas su » : rien ne part).
@@ -325,6 +327,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
     onEcrire={() => setEcrire(true)} ouvrirSite={ouvrirSite} Icon={Icon} haut={haut}/>;
   const retourVue = vueMessages && toutVoir ? <button type="button" className="sb-lien vmf-retour-vue" data-vmf-retour-vue="" onClick={() => poserToutVoir(false)} style={{ minHeight: 44, padding: '0 16px' }}>{'‹ ' + tr('mf.retourVue')}</button> : null;
   const centre = (haut) => (vueMessages && !toutVoir ? <>{haut}{vueMsg()}</> : <>{retourVue}{centre0(haut)}</>);
+  const lotsNoeud = uid ? <React.Suspense fallback={null}><LotsGroupes uid={uid}/></React.Suspense> : null;
   if (v4 && !ordinateur) {
     // Au téléphone v4 : l'état de l'envoi (s'il y en a un) et le robot au-dessus du centre ; le compte, Pause, Arrêter, Relancer et les
     // modèles restent dans la feuille du « ⋯ » (9 déc.).
@@ -334,6 +337,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
         {refusNoeud}
         <RobotAgent presences={presences} uid={uid} Icon={Icon}/>
         {centre(null)}
+        {lotsNoeud}
         {feuilleEcrire}
         <Feuille ouverte={!!feuilleV4} onFermer={() => fermerFeuilleV4 && fermerFeuilleV4()} titre={tr('menu.favorisCourt')} detente="moitie" detentes={['moitie', 'pleine']} attrs={{ 'data-fp-v4-feuille': '' }}>
           {liste.length > 1 ? (
@@ -367,6 +371,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
     return (
       <section className="vfp vfp-ordi" data-favoris-pilote={uid} data-fp-etat={p.etat} data-fp-porte={p.porte || 'ok'} data-fp-lecture={p.lecture ? 'oui' : 'non'} aria-busy={p.lecture ? 'true' : undefined}>
         {centre(<div className="vfp-sous-tete vfc-tete-envoi">{etatNoeud}{gestesNoeud}{robotNoeud}{refusNoeud}{modelesNoeud}</div>)}
+        {lotsNoeud}
         {feuilleEcrire}
       </section>
     );
@@ -379,6 +384,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
       <div className="vfp-gestes">{gestesNoeud}{refusNoeud}</div>
       {modelesNoeud}
       {centre(null)}
+      {lotsNoeud}
       {feuilleEcrire}
     </section>
   );

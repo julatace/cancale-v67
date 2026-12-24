@@ -4,9 +4,9 @@
 // `node scripts/_recopie-masquees.cjs --recopie` ; `scripts/audit-fiabilite-auto.cjs` exige
 // qu'elle soit identique et l'exécute à côté de l'originale.
 import { cleNum } from './numerotation.js';
-import { supprimeeApres } from './enligne-regle.js';
+import { supprimeeApres, enVerificationLue } from './enligne-regle.js';
 // <copie>
-function masqueeSurVinted(it) { return !!(it && it.is_hidden && !it.is_closed && !it.is_draft); }
+function masqueeSurVinted(it) { return !!(it && (it.is_hidden || enVerificationLue(it) === true) && !it.is_closed && !it.is_draft); }
 function masqueesDuCompte(fermees, suppIds, capDressing) {
   return (Array.isArray(fermees) ? fermees : []).filter((it) => masqueeSurVinted(it) && !supprimeeApres(suppIds, it.id, capDressing));
 }

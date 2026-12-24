@@ -54,6 +54,7 @@ const R = iA >= 0 ? path.resolve(args[iA + 1]) : path.join(__dirname, '..');
 const REGLES = new Set(['src/actionsExtension.js', 'src/prixAttente.js', 'src/prixPartout.js', 'src/soldes.js', 'src/publier/agent.js']);
 // Les commandes de l'extension qui N'AGISSENT PAS sur une plateforme (une raison chacune).
 const NON_GESTES = {
+  autoriserEbay: '« Autoriser eBay » (23 déc., 5.783 `ebayoptionnel`) : ouvre la page de l’extension qui DEMANDE l’autorisation facultative au navigateur — rien ne part chez une plateforme',
   pauseTout: '« Tout mettre en pause » / « Reprendre » (23 déc., `pausetout`) : un état de la file de CE navigateur, rien ne part chez une plateforme',
   pauseToutVu: '« OK » sur la liste de ce qui a été sauté pendant la pause : un état local',
   gestesAnnulables: 'la liste des gestes encore annulables (lecture locale, `vrmAnnulables`)',

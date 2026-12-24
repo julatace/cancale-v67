@@ -38,7 +38,8 @@ const MUTATIONS = {
   // D : la porte d'attente arrête de nouveau AVANT la programmation ; le minuteur ne programme plus ; ni n'espace.
   porteAvant: ["    if (porte0 && !porteAttente) return 0;", "    if (porte0) return 0;"],
   porteAuGeste: ["      if (porteAttente) { noterDiag('offre_auto_porte_' + porteAttente.quoi); break; }", ""],
-  minuteur: ["if (u0) { await agentTick(u0); await programmerOffresSiTemps(u0); } return; }", "if (u0) await agentTick(u0); return; }"],
+  // (23 déc.) recalée sur le code d'aujourd'hui (les relances `raTick` passent au même minuteur) : la programmation retirée.
+  minuteur: ["if (u0) { await agentTick(u0); await raTick(u0); await programmerOffresSiTemps(u0); } return; }", "if (u0) { await agentTick(u0); await raTick(u0); } return; }"],
   minuteurEspace: ["  if (prochain > t && prochain - t < 10 * 60000) return 0;", ""],
   // E : la contre-offre incertaine rend de nouveau son palier.
   incertain: ["        if (rc && rc.incertain) {\n          noterDiag('offre_auto_contre_incertain');", "        if (false) {\n          noterDiag('offre_auto_contre_incertain');"],
@@ -62,7 +63,8 @@ if (mut) {
   const [a, b] = MUTATIONS[mut];
   const s = fs.readFileSync(BG0, 'utf8');
   if (!s.includes(a)) { console.log('mutation introuvable : ' + mut); process.exit(2); }
-  BG = path.join(path.dirname(BG0), `.mut-${mut}-${process.pid}.js`);
+  // (23 déc.) la copie mutée va dans le dossier temporaire, JAMAIS dans vinted-sync-extension/ : en CI (audits en parallèle) elle entrait dans les zips refaits par audit-web-store.
+  BG = path.join(require('os').tmpdir(), `.mut-${mut}-${process.pid}.js`);
   fs.writeFileSync(BG, s.replace(a, b));
   process.on('exit', () => { try { fs.unlinkSync(BG); } catch (_) {} });
 }
@@ -147,7 +149,7 @@ const ecritures = (f) => f.j.vinted.filter((x) => methode(x) !== 'GET');
     }
     // L'Agent VRM : un geste dû refusé par la garde n'est ni « refusé » ni clos.
     const UID = '111';
-    const entree = (geste) => ({ id: 'o:77', at: Date.now() - 20 * 60000, sorte: 'offre', conv: '4242', tx: '8888', oid: '77', item: '5555', offre: 80, geste, raison: 'test', prix: geste === 'contre' ? 95 : null, palier: geste === 'contre' ? 0 : null, essai: false, etat: 'prevu', du: Date.now() - 1000 });
+    const entree = (geste) => ({ id: 'o:77', at: Date.now() - 20 * 60000, sorte: 'offre', conv: '4242', tx: '8888', oid: '77', ach: '9001', item: '5555', offre: 80, geste, raison: 'test', prix: geste === 'contre' ? 95 : null, palier: geste === 'contre' ? 0 : null, essai: false, etat: 'prevu', du: Date.now() - 1000 });
     for (const [geste, code] of [['accepter', 'tour'], ['refuser', 'trop-d-actions'], ['contre', 'tour']]) {
       const F = faireFond({ src: BG, lignes: {}, connecte: UID, store: { vrmAgentJournal: { [UID]: [entree(geste)] } } });
       const c = F.ctx, logs = [];

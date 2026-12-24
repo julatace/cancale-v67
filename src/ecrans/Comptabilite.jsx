@@ -33,6 +33,7 @@ const ChoixRepublierParesseux = lazySur(() => import('../agir/ChoixRepublier.jsx
 const FeuilleCloudParesseuse = lazySur(() => import('../cloud/FeuilleCloud.jsx'));   // (22 déc., cloud-annonces) « Cloud » : les annonces gardées, « Remettre en vente »
 const ChoixRepublier = (props) => <Suspense fallback={null}><ChoixRepublierParesseux {...props}/></Suspense>;
 const ReponseProposeeParesseuse = lazySur(() => import('../messages/ReponseProposee.jsx'));
+const ExclureMembreParesseux = lazySur(() => import('../exclusion/ExclureMembre.jsx').then((m) => ({ default: m.ExclureMembre })));   // (23 déc., ext. 5.779 `exclumembre`) « Exclure ce membre », sur SON toucher
 const ReponseProposee = (props) => <Suspense fallback={null}><ReponseProposeeParesseuse {...props}/></Suspense>;
 import { republierDansApp, envoyerSerie, SuitPorte as SuitPorteC, jugerCibles as jugerCiblesC, usePeutAgir as usePeutAgirC, agirOuPanneau as agirOuPanneauC, agirMaintenant as agirMaintenantC, envoyerGeste as envoyerGesteC } from '../agir/porte.js';
 // (24 nov., lot agir-tout) — (29 nov., aujourdhui-leger) la feuille de baisse en série se charge quand elle s'ouvre.
@@ -24910,7 +24911,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             {/* (21 nov., ext. 5.430) La NOTE de l'acheteur (la conversation la porte : feedback_reputation, review_count) ; à
                 SON seuil ou moins, la phrase dit que VRM n'accepte jamais seul — c'est à lui. */}
             {!openConv.loading && !openConv.error && openConv.conversation?.opposite_user && (()=>{ const regNa = bleamDe(load('vinted_bleam', null), String(openConv.acc?.vinted_user_id||'')).noteAcheteurs;
-              return <div className="vrm-fil-note" data-fil-note=""><NoteAcheteurOuVu u={openConv.conversation.opposite_user} reglage={regNa}/><NoteAcheteurAvis u={openConv.conversation.opposite_user} reglage={regNa}/></div>; })()}
+              return <div className="vrm-fil-note" data-fil-note=""><NoteAcheteurOuVu u={openConv.conversation.opposite_user} reglage={regNa}/><NoteAcheteurAvis u={openConv.conversation.opposite_user} reglage={regNa}/>
+                {/* (23 déc., ext. 5.779 `exclumembre`) « Exclure ce membre » : SON numéro de membre (jamais le pseudo), sur tous ses comptes ou celui-ci. */}
+                <React.Suspense fallback={null}><ExclureMembreParesseux membre={String(openConv.conversation.opposite_user.id||'')} compte={String(openConv.acc?.vinted_user_id||'')} nomCompte={accName(openConv.acc)} headers={enTeteSession}/></React.Suspense></div>; })()}
             {/* (30 nov., lot facture-acheteur-pro-bouton) La FACTURE de la vente de ce fil (compte Pro seulement : la cellule se tait
                 sinon), par SA transaction (identité, §5) — jamais un achat (côté acheteur). Rien ne part sans son toucher dans la feuille. */}
             {!openConv.loading && !openConv.error && (()=>{ const tF=openConv.conversation&&openConv.conversation.transaction; const txF=tF&&tF.id!=null?String(tF.id):''; if(!/^\d{4,20}$/.test(txF)||(tF.current_user_side&&tF.current_user_side!=='seller')) return null;

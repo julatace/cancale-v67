@@ -192,7 +192,7 @@ async function controlesFond(bgSrc, dit) {
     dit(r1 && r1.rienParti === true && r1.gardeAbsente === true && r2 && r2.gardeAbsente === true && puts(f).length === 0, 'V10 `interfaceVinted` appelé sans billet (ou avec un billet fabriqué) ⇒ rien ne part', JSON.stringify([r1, r2]).slice(0, 200)); }
   // Contre-offre automatique (paliers, Agent) sous le plancher ⇒ rien.
   { const f = monter({ src: bgSrc, lu: 60, fiche: { numero: '12', min: 50 } });
-    let r = null; try { const acc = (await f.ctx.getStoredAccounts()).find((a) => String(a.vinted_user_id) === UID); r = await f.ctx.contreOffreAuto({ uid: UID, acc, o: { conv: '123456', tx: '654321', item: ID }, prix: 30, messages: [] }); } catch (e) { r = { erreur: String(e.message) }; }
+    let r = null; try { const acc = (await f.ctx.getStoredAccounts()).find((a) => String(a.vinted_user_id) === UID); r = await f.ctx.contreOffreAuto({ uid: UID, acc, o: { conv: '123456', tx: '654321', item: ID, acheteur: '9001' }, prix: 30, messages: [] }); } catch (e) { r = { erreur: String(e.message) }; }
     dit(r && r.code === 'garde-prix' && f.j.vinted.length === 0, 'V11 contre-offre automatique à 30 € (prix mini 50) ⇒ bloquée, rien ne part', JSON.stringify(r).slice(0, 160)); }
   { const f = monter({ src: bgSrc, lu: 60, fiche: { numero: '12', min: 50 } });
     let r = null; try { r = await f.ctx.repondreOffre({ uid: UID, tx: '654321', oid: '777', item: ID, quoi: 'accept', conv: '123456', prix: 20 }); } catch (e) { r = { erreur: String(e.message) }; }

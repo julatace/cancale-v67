@@ -39,9 +39,9 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
 // ── Les mutations : chacune réaffaiblit UNE règle ; le banc doit devenir rouge ──
 const MUTATIONS = {
   // Le texte d'avant (sans la règle) : « n° <identifiant> est relié à VRM ».
-  'compte-par-identifiant': ['src/compteRelie.js', "  return r ? { title: r.title, body: r.body, redaction } : null;", "  return r ? { title: `n° ${String((comptes[0] && comptes[0].id) || '').slice(0, 8)} est relié à VRM`, body: r.body } : null;"],
-  'sans-scrub-strict': ['api/_lib/notif-redaction.js', "  for (const re of strict ? [...RE_IDS, ...RE_IDS_STRICTS] : RE_IDS) x = x.replace(re, ' ');", "  for (const re of RE_IDS) x = x.replace(re, ' ');"],
-  'paire-oubliee': ['src/prixAchatVente.js', "titre: str(v.titre).slice(0, 80) })) };", "titre: '' })) };"],
+  'compte-par-identifiant': ['src/compteRelieTexte.js', "  return r ? { title: r.title, body: r.body, redaction } : null;", "  return r ? { title: `n° ${String((comptes[0] && comptes[0].id) || '').slice(0, 8)} est relié à VRM`, body: r.body } : null;"],
+  'sans-scrub-strict': ['api/_lib/notif-redaction.js', "  for (const e of strict ? [...RE_IDS, ...RE_IDS_STRICTS] : RE_IDS) {", "  for (const e of RE_IDS) {"],   // (24 déc.) ancre remise à la ligne actuelle (périmée depuis les paires [re, par] : la mutation ne trouvait plus rien)
+  'paire-oubliee': ['src/prixAchatTexte.js', "titre: str(v.titre).slice(0, 80) })) };", "titre: '' })) };"],
   'date-machine': ['api/_lib/notif-redaction.js', "export const avantClair = (v, ctx = {}) => { const d = dateClaire(v, ctx);", "export const avantClair = (v, ctx = {}) => { const d = v ? { texte: String(v).slice(0, 10), relatif: false } : null;"],
   // Le pseudo de l'acheteuse remis dans le corps de l'offre (comme avant).
   'pseudo-acheteur': ['api/email-inbound.js', "        ...texteOffre({ montant, article, juge }),", "        ...texteOffre({ montant, article, juge }), body: `${qui} — expire en 24h.`, redaction: null,"],
@@ -50,7 +50,7 @@ const MUTATIONS = {
   'langue-ignoree': ['api/_lib/push.js', "  const red = redaction ? rediger(redaction, { langue, maintenant: t, relatif: !plusTard }) : null;", "  const red = redaction ? rediger(redaction, { langue: 'fr', maintenant: t, relatif: !plusTard }) : null;"],
   'retour-vers-achats': ['api/email-inbound.js', 'url: DESTINATIONS.retour({ tx: lu.transaction })', 'url: DESTINATIONS.achat({ tx: lu.transaction })'],
   // (16 nov.) L'échéance remise sur toute offre (la régression vue par Julien le 16 nov.).
-  'offre-vinted-expire': ['api/_lib/notif-redaction.js', "const ech = str(d.site).toLowerCase() === 'vestiaire' ? T.expire24 : '';", "const ech = T.expire24;"],
+  'offre-vinted-expire': ['api/_lib/notif-sortes.js', "const ech = str(d.site).toLowerCase() === 'vestiaire' ? T.expire24 : '';", "const ech = T.expire24;"],
   'groupe-dernier': ['api/_lib/notif-belle.js', "  const derniere = n.ligne ? n.ligne : (genre.sansTitre", "  const derniere = (genre.sansTitre"],
 };
 if (process.argv.includes('--mutations')) {

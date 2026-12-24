@@ -49,6 +49,7 @@ import { useArbreSite, FeuilleSite } from '../publier/FicheSites.jsx';
 import { FeuilleArbre, FeuilleValeurs } from '../publier/ChoixArbre.jsx';
 import { choixFeuille, cheminTexte, vintedDepuisChoix } from '../publier/arbres.js';
 import { categorieVersArbre } from '../publier/categorieIA.js';
+import PhotosAvantPublier from '../qualite/PhotosAvantPublier.jsx';   // (23 déc., ext-qualite, idée 5) chaque photo mesurée sans IA : sombre, floue, petite — un conseil
 
 const NOMS = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
 const OUVRIR = { vinted: 'https://www.vinted.fr/', leboncoin: 'https://www.leboncoin.fr/', vestiaire: 'https://fr.vestiairecollective.com/' };
@@ -103,7 +104,7 @@ function Rond({ etat }) {
   return <span className="atvp-rond is-attente" aria-hidden="true"/>;
 }
 
-export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPhotos: nPhotosConnu = 0, ordinateur = false, vue, onVue, onFermer, onGalerie = null, ui }) {
+export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', photos: photosConnues = null, nPhotos: nPhotosConnu = 0, ordinateur = false, vue, onVue, onFermer, onGalerie = null, ui }) {
   const { Tete, Pilule } = ui;
   const [A, setA] = React.useState(() => (M0 && M0.banc ? {} : null));
   React.useEffect(() => { if (A) return undefined; let vivant = true; import('../App.jsx').then((m) => { if (vivant) setA(m); }, () => { if (vivant) setA({}); }); return () => { vivant = false; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -604,6 +605,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
               {etape === 'sites' ? <>{listeChoix}{eteinte}</> : null}
               {etape === 'details' ? blocSites : null}
               {etape === 'prix' ? tuiles : null}
+              {etape === 'verifier' ? <PhotosAvantPublier photos={Array.isArray(photosConnues) && photosConnues.length ? photosConnues : null} numero={numero || fiche.numero} M={M} className="atv-carte"/> : null}
               {etape === 'verifier' ? <>{avantPub}{recap}{eteinte}{onGalerie ? <button type="button" className="atvp-lien" onClick={onGalerie} data-atv-enregistrer="">{tr('atv.enregistrerGalerie')}</button> : null}</> : null}
               {ordinateur ? <div className="atvp-pied-ordi pg-pied-ordi"><PiedGuide ligne={dit || (etape === 'prix' && prix.trim() ? erreurPrix() : '')}>{bouton}</PiedGuide></div> : null}
             </div>

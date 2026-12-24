@@ -138,6 +138,7 @@ import ecran_pauseVacances from './fr/pauseVacances.js';   // (22 déc.) « Tout
 import ecran_publierGuide from './fr/publierGuide.js';   // (21 déc., lot publier-refonte)
 import ecran_serie from './fr/serie.js';
 import ecran_annonce_vinted from './fr/annonceVinted.js';   // (22 déc., lot annonce-complete)   // (21 déc., lot publier-serie)
+import ecran_qualite_annonces from './fr/qualiteAnnonces.js';   // (23 déc., ext-qualite) photos avant de publier, annonces qui ne plaisent pas, publiée deux fois
 import ecran_atelierVente from './fr/atelierVente.js';   // (9 déc., lot atelier-vente)   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
 import ecran_photoPreuve from './fr/photoPreuve.js';   // (9 déc., lot photo-preuve)
 import ecran_parcoursAttente from './fr/parcoursAttente.js';   // (3 déc., lot photos-parcours)
@@ -176,7 +177,8 @@ import ecran_styleClarte from './fr/styleClarte.js';
 import ecran_moinsTexte from './fr/moinsTexte.js';
 import ecran_revueUx from './fr/revueUx.js';   // (23 nov.) revue UX   // (22 nov.) style et clarté : tableau de bord, état de l’extension
 import ecran_lotachat from './fr/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
-import ecran_ext5438 from './fr/ext5438.js';   // (22 nov.) ext. 5.438
+import ecran_ext5438 from './fr/ext5438.js';
+import ecran_ext5779 from './fr/ext5779.js';   // (23 déc.) ext. 5.779 : bilan de la semaine, membres exclus   // (22 nov.) ext. 5.438
 import ecran_visuelAnnonces from './fr/visuelAnnonces.js';   // (24 nov.) l'inventaire Annonces / Stock
 import ecran_stats_vendeur from './fr/statsVendeur.js';
 import ecran_stats_automatismes from './fr/statsAutomatismes.js';   // (22 déc.) « Mes automatismes »   // (19 déc., stats-vendeur) « Mes chiffres »
@@ -396,6 +398,7 @@ import ecran_retrait_lieu_exact from './fr/retraitLieuExact.js';   // (22 déc.,
 import ecran_retraits23 from './fr/retraits23.js';   // (23 déc.) cartes à retirer : où aller, le QR, la date estimée
 import ecran_msgphoto from './fr/msgphoto.js';   // (23 déc.) « + photo » dans une conversation
 import ecran_indicateur_extension from './fr/indicateurExtension.js';   // (20 déc., logo-extension-sites) le voyant de l’extension
+import ecran_ext_accueil from './fr/extAccueil.js';
 import ecran_ebay_plus_22 from './fr/ebayPlus22.js';
 import ecran_publier_deux from './fr/publierDeux.js';   // (23 déc., publier-deux-sites)
 import ecran_fiche_ebay_23 from './fr/ficheEbay23.js';   // (23 déc., fiche eBay)
@@ -2846,6 +2849,7 @@ export default {
   ...ecran_avant_publier,
   ...ecran_enAttente,
   ...ecran_ebayFicheTexte,
+  ...ecran_qualite_annonces,
   ...ecran_atelierVente,
   ...ecran_publierGuide,
   ...ecran_serie,
@@ -2921,6 +2925,7 @@ export default {
   ...ecran_ext5428,
   ...ecran_lotachat,
   ...ecran_ext5438,
+  ...ecran_ext5779,
   ...ecran_moderationCarte,
   ...ecran_visuelJeu,
   ...ecran_visuelAnnonces,
@@ -3157,6 +3162,7 @@ export default {
   ...ecran_ia_cinq,
   ...ecran_retrait_lieu_exact,
   ...ecran_retraits23,
+  ...ecran_ext_accueil,
   ...ecran_ebay_plus_22,
   ...ecran_ebay_fini_22,
   ...ecran_lancement23,

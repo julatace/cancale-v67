@@ -28,6 +28,9 @@ const PERMIS = [
   // (22 déc., train ext 11 — `offresplan`, 5.746) la page des OFFRES pour s'abonner : un paiement ne se fait jamais dans le
   //   panneau (Stripe, sur vrm.center). Ce n'est le lien d'aucun geste de vente ; il n'ouvre que la page publique des tarifs.
   /const OFFRE_TARIFS = 'https:\/\/vrm\.center\/tarifs';/,
+  // (23 déc., train ext 17 — `extpaiement`, 5.784) les CGV, à LIRE avant de cocher la case d'achat dans le panneau (droit
+  //   de la consommation) : la page légale publique, aucun geste de vente.
+  /<a href="https:\/\/vrm\.center\/legal\/cgv\.html" target="_blank" rel="noopener">/,
 ];
 const INTERDITS = [/vue=republier/, /vue=favoris/, /vue=offres/, /section=discretion/, /data-auto-modifier/];
 function verifier(src) {

@@ -25,7 +25,7 @@
 // Le bloc <reponse-acheteur-regle> est recopié TEL QUEL dans vinted-sync-extension/background.js
 // (node scripts/audit-reponse-acheteur.cjs --recopie) ; il appelle rrNormaliser, rrContient, rrLangue, rrQuestions,
 // rrQuestionEnAttente (bloc <reponses-rapides-regle>) et agRisque, agEmpreinte (bloc <agent-vrm-regle>).
-import { rrNormaliser, rrContient, rrLangue, rrQuestions, rrQuestionEnAttente } from './reponsesRapides.js';
+import { rrNormaliser, rrContient, rrLangue, rrQuestions, rrQuestionEnAttente, rrRemerciement, rrHostile, rrCoupe, rrPointureDemandee } from './reponsesRapides.js';
 import { agRisque, agEmpreinte } from './agentVrm.js';
 // (22 déc., train ext 12) Les MOTS et les FORMULATIONS en 5 langues (données de langue, comme src/i18n/) : bloc <reponse-acheteur-langues>,
 // recopié lui aussi tel quel dans background.js, juste avant <reponse-acheteur-regle> (node scripts/audit-reponse-acheteur.cjs --recopie).
@@ -163,8 +163,17 @@ function raType(question) {
   const n = rrNormaliser(q);
   const risque = agRisque(q);
   if (risque && RAC_RISQUES_JULIEN.includes(risque)) return { type: 'risque', risque };
+  // (23 déc., Julien : « les suggestions sont pas ouf ») un message hostile revient au vendeur (jamais une réponse de prix) ;
+  // un remerciement appelle un merci (jamais « l'envoi se fait par Vinted ») ; une demande de PHOTO passe avant la mesure
+  // (« une photo de la semelle ») ; une question de COUPE n'est pas une question de taille ; une POINTURE autre que la sienne.
+  if (rrHostile(q)) return { type: 'risque', risque: 'insulte' };
+  if (rrRemerciement(q)) return { type: 'remercie' };
   const cats = rrQuestions(q).map((x) => x.cat);
   if (cats.includes('lot')) return { type: 'lot' };
+  if (cats.includes('photos') && !cats.includes('prix')) return { type: 'photos' };
+  if (cats.includes('echange')) return { type: 'echange' };
+  if (rrCoupe(q)) return { type: 'coupe' };
+  { const p = rrPointureDemandee(q); if (p) return { type: 'pointure', pointure: p }; }
   if (raQuestionMesure(q, n, cats)) return { type: RAC_MOTS_MESURES.some((w) => rrContient(n, w)) ? 'mesures' : 'taille' };
   const lu = raLireMontant(q);
   if (lu.ambigu || lu.montantC) return { type: 'nego', lu };
@@ -173,6 +182,13 @@ function raType(question) {
   for (const c of ['dispo', 'taille', 'etat', 'envoi', 'authenticite', 'photos', 'echange']) if (cats.includes(c)) return { type: c };
   return { type: 'autre' };
 }
+// (23 déc.) LA COUPE écrite dans la description (« taille normalement », « taille petit, prendre une au-dessus ») : la phrase telle
+// quelle, sinon '' (jamais devinée).
+function raCoupeDe(f) {
+  const d = String((f && f.description) || '');
+  const m = /(?:^|[.;!\n]\s*)([^.;!\n]{0,40}\b(?:taill(?:e|ent)\s+(?:normalement|grand|petit|large|juste)|true to size|runs? (?:small|big|large))[^.;,!\n]{0,40})/i.exec(d);
+  return m ? m[1].trim().replace(/\s+/g, ' ').slice(0, 90) : '';
+}
 // L'information est-elle DANS l'annonce ? (jamais devinée)
 function raSait(type, f, ctx) {
   const c = ctx && typeof ctx === 'object' ? ctx : {};
@@ -180,6 +196,8 @@ function raSait(type, f, ctx) {
   if (type === 'taille') return !!(f && f.taille);
   if (type === 'mesures') return !!(f && f.mesures && f.mesures.length);
   if (type === 'etat') return !!(f && f.etat);
+  if (type === 'coupe') return !!raCoupeDe(f);
+  if (type === 'pointure') return !!(f && f.taille);
   return false;
 }
 // LA DÉCISION sur une conversation.
@@ -208,6 +226,9 @@ function raDecider(ctx) {
   const langue = R0.langueAcheteur && RAC_LANGUES.includes(lgA) ? lgA : langueVendeur;
   const T = raType(question);
   const base = { type: T.type, cle, question, langue, langueVendeur };
+  if (T.pointure) base.pointure = T.pointure;
+  // « Vous l'avez en 42 ? » sur une annonce en 42 : c'est la taille de l'annonce (« c'est une taille 42 »), pas « je n'ai que… ».
+  { const f0 = c.faits || {}; if (T.type === 'pointure' && f0.taille && String(f0.taille).replace(/\s|eu|fr/gi, '').replace('.', ',') === T.pointure) base.type = T.type = 'taille'; }
   const aJulien = (raison) => Object.assign({ geste: 'au_vendeur', raison, sansIA: false }, base);
   if (T.type === 'risque') return aJulien('risque_' + T.risque);
   if (T.type === 'lot') return aJulien('lot');
@@ -226,13 +247,15 @@ function raDecider(ctx) {
   const verif = (sujet) => Object.assign({ geste: 'au_vendeur', raison: 'info_absente', verifier: true, manque: String(sujet || T.type), sansIA: true }, base);
   const manques = (Array.isArray(c.manques) ? c.manques : []).filter((m) => m && m.sujet);
   if (manques.length && T.type !== 'dispo' && T.type !== 'envoi') return verif(manques[0].sujet);
-  if (['dispo', 'taille', 'mesures', 'etat'].includes(T.type)) {
+  if (['dispo', 'taille', 'mesures', 'etat', 'coupe', 'pointure'].includes(T.type)) {
     if (!raSait(T.type, f, c)) return T.type === 'dispo' ? aJulien('dispo_pas_prouvee') : verif(T.type);
     return Object.assign({ geste: 'repondre', sansIA: T.type === 'dispo' || !auto, raison: T.type }, base);
   }
   if (auto) return aJulien('hors_automatique_' + T.type);
   if (T.type === 'envoi') return Object.assign({ geste: 'repondre', sansIA: true, raison: 'envoi' }, base);
-  if (['photos', 'authenticite'].includes(T.type)) return aJulien(T.type);
+  // (23 déc.) une demande de photo : « je t'envoie ça » proposé (il l'envoie d'ici, « + photo ») ; jamais en automatique.
+  if (T.type === 'authenticite') return aJulien(T.type);
+  if (T.type === 'photos' || T.type === 'remercie' || T.type === 'echange') return Object.assign({ geste: 'repondre', sansIA: false, raison: T.type }, base);
   return Object.assign({ geste: 'repondre', sansIA: false, raison: T.type }, base);
 }
 // ── CE QU'ON DEMANDE À L'IA ──
@@ -346,23 +369,26 @@ function raFiltre(texte, { faits, plan, question, pseudo, regles } = {}) {
 // ── LE REPLI SANS IA : des formulations variées (salutation × corps × fin), dans SA langue ──
 const raMaj = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 // Toutes les formulations possibles (déjà remplies), ou [] si une variable manque.
-function raVariantes({ type, action, profil, langue, faits, pseudo } = {}) {
+function raVariantes({ type, action, profil, langue, faits, pseudo, pointure, plan } = {}) {
   const L = RAC_LANGUES.includes(langue) ? langue : 'fr';
   const cle = type === 'nego' && action ? action.geste : type;
   const corps = RAC_CORPS[cle] && RAC_CORPS[cle][L];
   if (!corps) return [];
   const f = faits || {};
-  const V = { t: f.titre || '', taille: f.taille || '', etat: f.etat || '', mesures: f.mesures ? f.mesures.join(', ') : '', m: action && action.prixC ? raEuros(action.prixC) : '' };
+  const V = { t: f.titre || '', taille: f.taille || '', etat: f.etat ? f.etat.charAt(0).toLowerCase() + f.etat.slice(1) : '', mesures: f.mesures ? f.mesures.join(', ') : '', m: action && action.prixC ? raEuros(action.prixC) : '',
+    coupe: raCoupeDe(f) ? raCoupeDe(f).charAt(0).toLowerCase() + raCoupeDe(f).slice(1) : '', p: pointure || (plan && plan.pointure) || '' };
   const P = RAC_PROFILS.includes(profil) ? profil : 'gentil';
-  const ps = String(pseudo || '').replace(/[^\p{L}\p{N}_.-]/gu, '').slice(0, 30);
+  // (23 déc.) un pseudo d'IDENTIFIANT (« lea_92 », « sneak.addict ») ne s'écrit pas : « Bonjour ! » sonne juste, « Bonjour lea_92 » non.
+  const ps0 = String(pseudo || '').replace(/[^\p{L}\p{N}_.-]/gu, '').slice(0, 30);
+  const ps = /[\d_.-]/.test(ps0) ? '' : ps0;
   const sals = P === 'court' ? [''] : RAC_SAL[L].map((s) => s.replace(' {p}', ps ? ' ' + ps : '').replace(', {p}', ps ? ', ' + ps : '').replace('{p}', ps));
   const fins = RAC_FIN[P][L];
   const out = new Set();
   for (const c of corps) {
     let manque = false;
-    const cc = c.replace(/\{(t|taille|etat|mesures|m)\}/g, (x, k) => { if (!V[k]) manque = true; return V[k]; });
+    const cc = c.replace(/\{(t|taille|etat|mesures|m|coupe|p)\}/g, (x, k) => { if (!V[k]) manque = true; return V[k]; });
     if (manque) continue;
-    for (const s of sals) for (const fi of fins) out.add([s ? s + ', ' + cc : raMaj(cc), fi].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim());
+    for (const s of sals) for (const fi of fins) if (!(fi && rrNormaliser(cc).includes(rrNormaliser(fi).trim()))) out.add([s ? s + ', ' + cc : raMaj(cc), fi].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim());
   }
   return [...out];
 }

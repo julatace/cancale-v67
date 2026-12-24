@@ -24,7 +24,8 @@ import { proprietaireCourant } from './owner.js';
 import { sbCle } from './cle.js';
 import { sendPushToAll, pushCategorieActive } from './push.js';
 import { DESTINATIONS } from './lien-notif.js';
-import { LIGNE_COMPTES_RELIES, CAT_COMPTE_RELIE, comptesPresents, fusionnerComptes, aNotifier, marquer, normaliserMemoire, texteCompteRelie, decouperCle } from '../../src/compteRelie.js';
+import { LIGNE_COMPTES_RELIES, CAT_COMPTE_RELIE, comptesPresents, fusionnerComptes, aNotifier, marquer, normaliserMemoire, decouperCle } from '../../src/compteRelie.js';
+import { texteCompteRelie } from '../../src/compteRelieTexte.js';   // (24 déc.) le texte, à part (budget-vitesse)
 import { comptesLbcLies, comptesVcLies, comptesEbayLies } from '../../src/comptesLies.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 

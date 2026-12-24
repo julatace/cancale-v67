@@ -38,6 +38,7 @@ const PERMIS = [
   // (23 déc.) les NOMS d'attributs d'eBay lus tels quels (jamais affichés) : la taille d'un article quand eBay l'appelle ainsi.
   ['src/ebay/versVinted.js', /^'(?:taille de chaussures|us shoe size|eu shoe size)'$/, 'nom d’un attribut d’eBay, lu pour retrouver la taille (aucun texte affiché)'],
   ['src/publier/deuxSites.js', /^'pointure eu'$/, 'nom d’un attribut d’eBay, lu pour retrouver la taille (aucun texte affiché)'],
+  ['src/reponsesArticle.js', /^'semelle interieure'$/, 'RART_MOTS : un mot RECONNU dans la question d’un acheteur (normalisé, sans accent) pour le sujet « mesures » — jamais affiché (23 déc., ext-accueil 5.783)'],
   ['src/simulationCompte.js', /^'Sneakers · Solo · /, 'nom d’un scénario de la simulation de création de compte (propriétaire seul) : le profil « Sneakers » nommé'],
   ['src/App.jsx', /^'\^\(\?:chaussures|^'\(taille\|pointure/, 'expression de lecture d’un titre (aucun texte affiché)'],
   ['src/App.jsx', /^'Chaussures( enfants)?'$/, 'catégorie Leboncoin (le nom du site), choisie seulement pour un article chaussure'],

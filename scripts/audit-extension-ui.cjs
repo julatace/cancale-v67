@@ -33,7 +33,10 @@ const scriptsPour = (url) => M.content_scripts.filter((c) => c.matches.some((m) 
 
 for (const [nom, url] of Object.entries(SITES)) {
   const js = scriptsPour(url);
-  dit(js.includes('vrm-badge.js'), `${nom} : la petite carte VRM est injectée`, js.join(', ') || 'aucun script');
+  // (23 déc., Julien : « l'extension ne va pas dans eBay, c'est l'application qui va dans eBay ») : sur eBay, AUCUNE carte,
+  //    aucune ligne d'offre (ebay.js reste : il ne sert qu'au geste « Préparer sur eBay » lancé depuis l'app).
+  if (nom === 'eBay') dit(!js.includes('vrm-badge.js') && !js.includes('vrm-offre-site.js') && !js.includes('vrm-capte.js'), 'eBay : ni carte VRM, ni ligne d’offre, ni robot (l’app seule va sur eBay)', js.join(', '));
+  else dit(js.includes('vrm-badge.js'), `${nom} : la petite carte VRM est injectée`, js.join(', ') || 'aucun script');
   for (const f of js) {
     const t = sansCommentaires(fs.readFileSync(path.join(EXT, f), 'utf8'));
     dit(!/#D2401E|vrm-fab|vrm-panel|vrm-propo/i.test(t), `${nom} · ${f} : ni l'ancien bouton orange, ni panneau, ni fenêtre récapitulative`);

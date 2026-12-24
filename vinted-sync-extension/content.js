@@ -164,6 +164,19 @@
     });
   } catch (_) {}
 
+  // 5.785 (`botsreperes`, Julien : « tous les bots doivent être tracés et détectés ») : une page d'ARTICLE ou de
+  // TRANSACTION ouverte DEPUIS un autre domaine — seul l'HÔTE de la page d'origine sort (jamais son adresse complète),
+  // avec le n° de l'article ouvert (compté dans l'extension seulement, jamais rangé ailleurs). Le fond décide (botsReferent).
+  try {
+    const ref = String(document.referrer || '');
+    const ch = String(location.pathname || '');
+    const sorte = /\/items\/\d{4,20}/.test(ch) ? 'article' : /\/(?:transactions?|inbox|checkout)(?:\/|$)/.test(ch) ? 'transaction' : '';
+    if (ref && sorte && /^https?:\/\//i.test(ref)) {
+      const h = new URL(ref).hostname.toLowerCase();
+      if (h && !/(^|\.)vinted\.[a-z.]+$/.test(h)) chrome.runtime.sendMessage({ from: 'vrm-bots', action: 'referent', hote: h, sorte, item: sorte === 'article' ? ((ch.match(/\/items\/(\d{4,20})/) || [])[1] || '') : '' }, () => { void (chrome.runtime && chrome.runtime.lastError); });
+    }
+  } catch (_) {}
+
   // 5.294 : l'onglet Vinted redevient visible ⇒ le fond décide s'il relit
   // (`retourSurVinted` : plus de 3 min depuis la dernière lecture complète, au
   // plus une fois par 3 min, tous les garde-fous). 1,5 s d'attente : sur Orion,

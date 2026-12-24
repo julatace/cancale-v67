@@ -25,6 +25,7 @@ import { BoutonExtension } from '../BoutonExtension.jsx';
 import { BlocAvantPublier, reglagesOffres } from '../publier/AvantPublier.jsx';
 import { demandeRelierFiche } from '../relierAttente.js';   // (2 déc., lot relier-attente) « Relier à un achat » ⇒ Relier, CET article, « Pas encore en ligne »
 import { ecritureMini, ficheAvecSaisie } from '../publier/avantPublier.js';
+import PhotosAvantPublier from '../qualite/PhotosAvantPublier.jsx';   // (23 déc., ext-qualite) photos sombres, floues ou petites
 import { patchDelier } from '../relierAutreAchat.js';   // (1er déc.) « Relié » ⇒ délier (confirmé)
 import { useFileAussi } from './fileAussiApp.js';
 import { bleamDe } from '../reglagesAutoLigne.js';
@@ -1298,6 +1299,9 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
           <input ref={refFichier} type="file" accept="image/*" multiple hidden onChange={choisir} data-ea-fichiers=""/>
         </Groupe>
         {detourRangee}
+        {/* (23 déc., ext-qualite, idée 5) Chaque photo mesurée DANS le navigateur, sans IA (sombre, floue, petite) : un conseil nommé par photo,
+            jamais bloquant ; le code de mesure arrive à la demande (src/qualite/PhotosAvantPublier.jsx). */}
+        {total ? <PhotosAvantPublier photos={photos.map((p) => (p && (p.img || p.apercu)) || '').filter((x) => typeof x === 'string' && x)}/> : null}
         {/* L'annonce AVANT l'analyse : il sait ce qui va se passer quand il touche « Continuer ». */}
         {/* Le filigrane : posé seul avec Tout VRM (publier est une fonction de Tout VRM) ; sinon UNE ligne et l'offre. */}
         {filigraneIci().ok ? <Groupe><Rangee titre={tr('ea.marquer')} sousTitre={tr('ea.marquerSous')} interrupteur={{ actif: marquer, onChange: basculerMarque }} attrs={{ 'data-ea-marquer': marquer ? 'oui' : 'non', 'data-na-filigrane': 'auto' }}/></Groupe>

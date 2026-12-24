@@ -999,7 +999,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
       }}/>;
   } else if ((etape === 'fin' || etape === 'publication') && cree && cree.fiche && cree.fiche.id) {
     // (9 déc., atelier-publier) « OÙ VENDRE » puis « PUBLICATION » (maquettes A9, A10, A11, O4) : src/atelier/Publier.jsx.
-    corps = <PublierAtelier M={M} ficheId={cree.fiche.id} numero={cree.numero} photo={cree.finales[0] || ''} nPhotos={cree.finales.length} ordinateur={ordinateur}
+    corps = <PublierAtelier M={M} ficheId={cree.fiche.id} numero={cree.numero} photo={cree.finales[0] || ''} photos={cree.finales} nPhotos={cree.finales.length} ordinateur={ordinateur}
       vue={etape === 'publication' ? 'publication' : 'ou-vendre'} onVue={(v) => setEtape(v === 'publication' ? 'publication' : 'fin')} onFermer={fermer}
       onGalerie={cree.finales.length ? enregistrerGalerie : null} ui={{ Tete, Pilule }}/>;
   } else if (etape === 'tri' || etape === 'paquets') {

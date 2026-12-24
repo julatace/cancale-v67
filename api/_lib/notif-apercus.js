@@ -31,7 +31,7 @@ import { motsArticle, MOT_DE_TOUS } from '../../src/profilVendeur.js';
 const motsVendeur = () => motsArticle(MOT_DE_TOUS);
 import { planVenduRetirer, notifVenduRetirer } from './vendu-retirer.js';   // (18 déc.) la VRAIE fabrique de la notification « Vendu : N° · à retirer sur … »
 import { texteComptesARelire } from './comptes-a-relire.js';
-import { texteCompteRelie } from '../../src/compteRelie.js';
+import { texteCompteRelie } from '../../src/compteRelieTexte.js';
 import { texteNotifModeration } from '../../src/moderationVinted.js';
 import { texteAvisBas } from '../../src/avisNegatif.js';
 import { notifAlertes } from './ebay-alertes-texte.js';

@@ -243,7 +243,7 @@ function branchement(bavard) {
   const iS = E.indexOf('const seriePlan'), iSC = E.indexOf("tr('pdo.serieBaisse.titre'", iS), iSE = E.indexOf("envoyerSerie('baisser', 'prix'", iS);
   dit(iS > 0 && iSC > iS && iSE > iSC && /if \(!oui\) return;/.test(E.slice(iSC, iSE)) && /l\.baisseC >= l\.plancher\.c/.test(E.slice(iS, iSC)), 'P9 série Baisser : UNE confirmation, puis la file `prix` (qui repasse la porte), jamais sous le plancher');
   dit(/onSerie=\{seriePlan\}/.test(E) && !/envoyerSerie|agirMaintenant/.test(V), 'P9 la sélection : la vue appelle `onSerie`, l’écran envoie');
-  dit(/dorment && dorment\.entree/.test(A) && /<VueAnnonces dorment=/.test(E), 'P9 l’entrée est posée sur le segment « Dorment » d’Annonces (téléphone et tableau)');
+  dit(/dorment && dorment\.entree/.test(A) && /<VueAnnonces (?:\w+=\{\w+\} )*dorment=/.test(E), 'P9 l’entrée est posée sur le segment « Dorment » d’Annonces (téléphone et tableau)');
   return ko;
 }
 
