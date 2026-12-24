@@ -157,6 +157,14 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
     // rien de limité » — comme le vrai tant que l'abonnement n'est pas exigé (un faux VRM qui ne connaît pas cette route,
     // `null` ou 404, compte comme sans réponse). Un audit des offres répond lui-même (200, 403, 429, 502…).
     if (entree.mode === 'permis' && (!r || r.status === 404)) r = { status: 200, body: { ok: true, plan: null, quota: null } };
+    // (24 déc., train ext 19, `tierslignes`) Les lignes des outils tiers (`mode=lignes-tiers`) : sans réponse de l'audit, le faux
+    // VRM les range comme le vrai (api/_lib/tiers-comptes.js) : chaque ligne écrite, toutes acceptées. Un audit qui répond lui-même
+    // (refus, 503, 404, 429) garde SA réponse.
+    if (entree.mode === 'lignes-tiers' && !r && entree.methode === 'POST' && corps && Array.isArray(corps.lignes)) {
+      for (const l of corps.lignes) if (l && l.id != null) lignes[l.id] = copie(l.data);
+      j.lignesTiers = (j.lignesTiers || []).concat([corps.lignes.map((l) => l.id)]);
+      r = { status: 200, body: { ok: true, acceptees: corps.lignes.map((l) => l.id), refusees: [], raisons: {}, comptesRefuses: [] } };
+    }
     r = r || { status: 404, body: { error: 'introuvable' } };
     return repH(r.status, r.body, { 'content-type': 'application/json' });
   };

@@ -33,7 +33,8 @@ export const POINTS_VINTED = Object.freeze([
   { p: 'boite', c: '/api/v2/inbox' },
   { p: 'conversation', c: '/api/v2/conversations/:id' },
   { p: 'transaction', c: '/api/v2/transactions/:id' },
-  { p: 'commandes', c: '/api/v2/my_orders' },
+  // (24 déc., train ext 19, bulle-forme) `commandes` (/api/v2/my_orders, 404 connu depuis le 23 nov.) retiré, comme dans l'extension :
+  //   un événement qu'une extension d'avant publie encore pour lui n'est plus compté (fausse alerte).
   { p: 'commandes_escrow', c: '/escrow-orders/api/v2/current-user/escrow-orders' },
   { p: 'annonces', c: '/api/v2/wardrobe/:id/items' },
   { p: 'annonce', c: '/api/v2/items/:id' },
