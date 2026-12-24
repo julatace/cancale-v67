@@ -34,7 +34,7 @@ import { tr, listeDansLaLangue, monnaie } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import ChoixLangue from './i18n/ChoixLangue.jsx';
 import { contactEmail, CONTACT_A_VENIR } from './contact.js';
-import { ACCES_OFFERT, SANS_CARTE_BANCAIRE, PRIX_MOIS, PRIX_PRO_MOIS, PRIX_EXTENSION_MOIS, PRIX_PRO_AN, PRIX_EXTENSION_AN, PRIX_PRO_JOUR, MOIS_OFFERTS_AN, ESSAI_JOURS, PARRAINAGE_PUBLIC, VIDEO_ACCUEIL, SIMULATIONS_ACCUEIL, MOUVEMENT_ACCUEIL, ACCUEIL_MIS_A_JOUR, PRIX_ILLIMITE_MOIS } from './accueil-reglages.js';
+import { ACCES_OFFERT, SANS_CARTE_BANCAIRE, PRIX_MOIS, PRIX_PRO_MOIS, PRIX_EXTENSION_MOIS, PRIX_PRO_AN, PRIX_EXTENSION_AN, PRIX_PRO_JOUR, MOIS_OFFERTS_AN, ESSAI_JOURS, PARRAINAGE_PUBLIC, VIDEO_ACCUEIL, SIMULATIONS_ACCUEIL, MOUVEMENT_ACCUEIL, FILM_ACCUEIL, ACCUEIL_MIS_A_JOUR, PRIX_ILLIMITE_MOIS } from './accueil-reglages.js';
 // (21 déc., landing-seo) Les questions : une liste, la même que les données structurées du build (src/seo/pagesPubliques.js).
 import { FAQ_IDS, reponsesFaq } from './accueil/faq.js';
 // (21 déc., landing-seo) La mesure des parcours (Clarity / PostHog) : préparée, ÉTEINTE, jamais sans consentement.
@@ -62,6 +62,8 @@ const Simulations = lazySur(() => import('./accueil/Simulations.jsx'));
 const Demonstration = lazySur(() => import('./accueil/Demonstration.jsx'));
 // (23 déc.) « Installer l'extension » : la fiche du Chrome Web Store quand elle est posée (src/extensionLien.js), sinon le zip.
 import { lienAjouterExtension, ajoutParBoutique } from './extensionLien.js';
+// (22 déc., lot accueil-iphone) Le film de 30 s : un morceau à part, demandé à l'approche de sa section (rien avant de défiler).
+const FilmVente = lazySur(() => import('./accueil/FilmVente.jsx'));
 // (3 déc.) Pas d'Inter sur la page publique : la police du système (src/accueil/accueil.css, `--police`).
 import { PLATEFORMES_BIENTOT_PUBLIC } from './plateformesOuvertesApp.js';   // (22 déc.) Leboncoin, eBay, Vestiaire « Bientôt »
 import './accueil/accueil.css';               // le style de la page (1er déc. : l'identité en service)
@@ -212,6 +214,18 @@ export default function Accueil({ onEntrer }) {
   // (1er déc.) Les simulations : un morceau à part, demandé quand leur zone approche.
   const zoneSimulations = React.useRef(null);
   const [simulationsPretes, setSimulationsPretes] = React.useState(false);
+  // (22 déc.) Le film : demandé quand sa zone approche (même règle que les simulations).
+  const zoneFilm = React.useRef(null);
+  const [filmPret, setFilmPret] = React.useState(false);
+  React.useEffect(() => {
+    if (!FILM_ACCUEIL) return undefined;
+    let io = null;
+    try {
+      io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setFilmPret(true); io.disconnect(); } }, { rootMargin: '0px 0px 40% 0px' });
+      if (zoneFilm.current) io.observe(zoneFilm.current);
+    } catch (_) { setFilmPret(true); }
+    return () => { try { io && io.disconnect(); } catch (_) {} };
+  }, []);
   React.useEffect(() => {
     const obs = [];
     try {
@@ -390,6 +404,8 @@ export default function Accueil({ onEntrer }) {
 
         {/* 2 · LA VIDÉO (éteinte : VIDEO_ACCUEIL) — ni la section ni son morceau ne sont demandés. */}
         {VIDEO_ACCUEIL && <React.Suspense fallback={<section className="av-video av-video-attente" data-section="video" />}><AccueilVideo /></React.Suspense>}
+        {/* 2 bis · LE FILM DE 30 S (22 déc.) : une vente, le bordereau, le robot qui fête — fausses données, sur SON toucher. */}
+        {FILM_ACCUEIL && <div className="av-film-zone" ref={zoneFilm} data-film-zone="">{filmPret ? <React.Suspense fallback={<div className="av-film-attente" />}><FilmVente /></React.Suspense> : <div className="av-film-attente" />}</div>}
 
         {/* 2 bis · « REGARDE VRM TRAVAILLER » (23 déc., accueil-parcours) : cinq scènes animées, données d'exemple dites. */}
         <section className="av-demo" id="demo" data-section="demo" ref={zoneDemo}>
@@ -500,6 +516,7 @@ export default function Accueil({ onEntrer }) {
 
         {/* 6 · LES OFFRES (10 déc., revue du coordinateur) : le nom, le prix, ce que chacune comprend en UNE ligne. Le détail
             (comptes d'achat, aperçu sans abonnement, paiement) vit sur /tarifs et dans les CGV, à un toucher. */}
+
         <section className="av-prix" id="prix" data-section="prix">
           <div className="av-in">
             <div className="av-tete" data-reveil="">

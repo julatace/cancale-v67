@@ -95,6 +95,7 @@ import ecran_admin_tout from './de/adminTout.js';   // (7 déc.) Administration 
 import ecran_import_autre_outil from './de/importAutreOutil.js';   // (1er déc.) importer ses annonces d'un autre outil
 import ecran_notif_familles from './de/notifFamilles.js';   // (7 déc.) Paramètres → Notifications, les familles
 import ecran_installer from './de/installer.js';   // (1er déc.) installer VRM, puis les notifications en un toucher
+import ecran_accueil_film from './de/accueilFilm.js';   // (22 déc.) le film de 30 s de l’accueil
 import ecran_textes_restes from './de/textesRestes.js';   // (24 nov.) textes restés en dur : appareils connectés, porte, comptes liés
 import ecran_rangement from './de/rangement.js';
 import ecran_factures_acheteur from './de/facturesAcheteur.js';   // (29 nov.) « Envoyer la facture à l'acheteur »
@@ -311,6 +312,7 @@ import ecran_reglagesDonnees from './de/reglagesDonnees.js';   // (7 déc.) lot 
 import ecran_assistant_litige from './de/assistantLitige.js';   // (9 déc.) lot litige-assistant
 import ecran_popupsApp from './de/popupsApp.js';   // (7 déc.) lot fix-popups-app
 import ecran_aideRecto from './de/aideRecto.js';   // (22 déc.) une seule face
+import ecran_canalTest from './de/canalTest.js';   // (22 déc.) le canal test
 import ecran_annonceIncident from './de/annonceIncident.js';   // (18 déc., idée 3) bandeau d'incident
 import ecran_relierSimple from './de/relierSimple.js';   // (12 déc.) lot relier-simple
 import ecran_vestiaireAnnonces from './de/vestiaireAnnonces.js';   // (15 déc., annonces-vc-parfait) Annonces Vestiaire, « Mettre en vente »
@@ -3090,6 +3092,7 @@ export default {
   ...ecran_admin_tout,
   ...ecran_import_autre_outil,
   ...ecran_installer,
+  ...ecran_accueil_film,
   ...ecran_notif_familles,
   ...ecran_gestes_partout,
   ...ecran_repub_lbc_suppr_vc,
@@ -3124,6 +3127,7 @@ export default {
   ...ecran_popupsApp,
   ...ecran_aideRecto,
   ...ecran_annonceIncident,
+  ...ecran_canalTest,
   ...ecran_relierSimple,
   ...ecran_supprimer_compte,
   ...ecran_langues13dec,

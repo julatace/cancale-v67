@@ -100,7 +100,9 @@
 [data-offres-vtools] .vrm-plan-bascule-choix:focus-visible { outline: 2px solid var(--vf-vert) !important; outline-offset: 2px; }
 
 /* ── Les cartes d'offres PUBLIQUES (/tarifs `.vt-offre`, page d'accueil `.av-offre`), même exception, même portée ── */
-[data-offres-vtools].vt-offres, [data-offres-vtools].av-offres { padding: 28px 20px; gap: 16px; align-items: stretch; }
+/* (22 déc., lot accueil-iphone — défaut vu par Julien sur /tarifs : « carte dans une carte ») Sur les pages PUBLIQUES, les cartes se posent
+   directement sur la page : plus de grand panneau noir arrondi autour d'elles (le panneau reste dans l'app, écran des offres). */
+[data-offres-vtools].vt-offres, [data-offres-vtools].av-offres { padding: 0; gap: 16px; align-items: stretch; background: transparent; border-radius: 0; overflow: visible; margin: 0; }
 
 [data-offres-vtools] :is(.vt-offre, .av-offre) { position: relative; background: var(--vf-carte) !important; color: var(--vf-encre) !important; border: 0 !important; box-shadow: inset 0 0 0 1px var(--vf-filet) !important; border-radius: 20px !important; overflow: visible !important; }
 [data-offres-vtools] :is(.vt-offre, .av-offre)::after { content: none !important; }
@@ -111,7 +113,7 @@
 [data-offres-vtools] :is(.vt-montant, .av-montant) span { color: var(--vf-gris) !important; }
 [data-offres-vtools] :is(.vt-inclus, .av-inclus) { border-top: 1px solid var(--vf-filet) !important; padding-top: 16px !important; }
 [data-offres-vtools] :is(.vt-inclus, .av-inclus) li { color: var(--vf-encre) !important; align-items: flex-start !important; }
-[data-offres-vtools] :is(.vt-inclus, .av-inclus) svg { color: var(--vf-vert) !important; flex: 0 0 auto; margin-top: 2px; }
+[data-offres-vtools] :is(.vt-inclus, .av-inclus) svg { color: var(--vf-gris) !important; flex: 0 0 auto; margin-top: 2px; }
 [data-offres-vtools] .vf-reco { top: 22px; right: 20px; }
 [data-offres-vtools] .vf-ic-public { margin-bottom: 14px; }
 /* Téléphone : le nom entier dans sa tuile (« Tout VRM », jamais « Tout V… »). */
@@ -255,8 +257,9 @@
   [data-offres-vtools] .vf-hero { width: 108px; height: 80px; }
   [data-offres-vtools] .vf-table-rangee { grid-template-columns: minmax(0, 1.1fr) repeat(4, minmax(0, 1fr)); padding: 10px; font-size: 12.5px; gap: 6px; }
 }
-/* La page d'accueil et /tarifs : les coches vert d'eau (elles prenaient l'accent de la page, blanc). */
-[data-offres-vtools] :is(.vt-inclus, .av-inclus) svg, [data-offres-vtools] :is(.vt-inclus, .av-inclus) svg path { stroke: #2DD4BF !important; }
+/* (22 déc., lot accueil-iphone — Julien : « coches vertes ⇒ blanc ou gris ») La page d'accueil et /tarifs : les coches en GRIS clair
+   (`--vf-gris`), plus de vert d'eau ; le liseré de Tout VRM garde la couleur des offres. */
+[data-offres-vtools] :is(.vt-inclus, .av-inclus) svg, [data-offres-vtools] :is(.vt-inclus, .av-inclus) svg path { stroke: var(--vf-gris) !important; }
 
 /* (21 déc. nuit) Tuiles : le nom et la diode seulement (le prix est sur la carte), centrées. */
 [data-offres-vtools] .vf-tuile { min-height: 48px; justify-content: center; }

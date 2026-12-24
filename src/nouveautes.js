@@ -110,6 +110,10 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'constats-decisions', date: '2026-12-24', titre: 'Argent : quinze constats pour décider', phrase: 'Achats par mois, budget, point mort, baisses, stock par modèle.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-argcd]' },
   // (24 déc., tresorerie-cas-24dec) src/TresorerieCas.jsx : 30 jours en trois lignes, frais par compte, prix mini franchi, espèces, attestation de CA, CFE, stock.
   { id: 'tresorerie-cas-micro', date: '2026-12-24', titre: 'Trésorerie, espèces, attestation de CA', phrase: 'Les 30 jours en trois lignes, CFE et variation du stock.', tab: 'argent_declarer', pour: 'pro', mode: 'tous', sites: ['tous'], cible: '[data-tc-repli]' },
+  // (22 déc., accueil-iphone) Gestes à une main : sur la fiche d'un article au téléphone, le geste du moment et « ⋯ » descendent en bas.
+  { id: 'fiche-pouce', date: '2026-12-22', titre: 'La fiche se pilote au pouce', phrase: 'Le geste du moment et « ⋯ » en bas.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-fd-pouce]' },
+  // (22 déc., accueil-iphone) VRM sur l'écran d'accueil de l'iPhone : trois étapes, aussi depuis Chrome sur iPhone.
+  { id: 'installer-trois-etapes', date: '2026-12-22', titre: 'VRM sur l’écran d’accueil en 3 étapes', phrase: 'Safari, Partager, Sur l’écran d’accueil.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
   { id: 'vitrine-cinq-langues', date: '2026-12-24', titre: 'VRM présenté en cinq langues', phrase: 'vrm.center/en, /es, /it, /de ; CGV et confidentialité traduites.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'combien-je-touche', date: '2026-12-24', titre: 'Combien je touche vraiment ? Une page', phrase: 'Frais officiels cités, sans compte : vrm.center/combien-je-touche.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },
@@ -336,6 +340,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'emails-ia-secours', date: '2026-12-22', titre: 'Un e-mail mal lu ? L’IA aide', phrase: 'Ce qu’elle relève est marqué « à vérifier ».', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-rp]' },
   // (22 déc., ia-en-ligne) Julien : l'IA en ligne (téléphone, tout navigateur) à 19,99 € (25 annonces, 500 réponses) et 24,99 € (23 déc. : grille du 22 déc.).
   { id: 'ia-en-ligne', date: '2026-12-22', titre: 'L’IA en ligne, aussi sur téléphone', phrase: 'Dès 19,99 € : 25 annonces par mois. À 24,99 € : jusqu’à 2 000.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ia-en-ligne]' },
+  // (22 déc., canal test) Julien : « une version test et une version pour tout le monde ». Le propriétaire seul : Administration → « En test ».
+  { id: 'canal-test', date: '2026-12-22', titre: 'Canal test : essayer avant tout le monde', phrase: 'Tes nouveautés en test, puis « Valider pour tous ».', tab: 'settings', pour: 'proprietaire', mode: 'tous', sites: ['tous'] },
   // (22 déc.) Julien : « pourquoi ça me met achat à confirmer alors que ça fait 3 mois que j'ai reçu les chaussures ».
   // (22 déc., concurrents-vinted) Julien : « regarde ce que les concurrents proposent de plus que nous » — ce qui manquait.
   { id: 'comparer-periode', date: '2026-12-22', titre: 'Comparé à la période d’avant', phrase: 'Vendu et bénéfice : l’écart avec le mois ou l’année précédente.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['vinted','leboncoin','ebay','vestiaire'], cible: '[data-arg-vendu-vs]' },

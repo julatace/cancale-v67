@@ -98,6 +98,8 @@ import { pagePublique } from './_lib/formateur.js';
 import { debutDiscord, retourDiscord, attenteDiscord } from './_lib/discord.js';
 import { routeOperations } from './_lib/operations.js';
 import { routePilotagePublic, routePilotageAdmin, recevoirPannes, routeConfigAvecCoupees } from './_lib/pilotage-extension.js';   // (23 déc.) la configuration distante SIGNÉE (11 déc.) + les coupures, version par étapes, retour, pannes anonymes
+import { routeCanal, canalMemo, etatsExtension } from './_lib/canal-test.js';   // (22 déc.) le canal test : testeurs et nouveautés en test
+import { configAvecCanal } from './_lib/config-extension.js';   // (22 déc., canal test) `&canal=1` : la configuration signée + l'état des nouveautés en test
 import {routeFavoris} from './_lib/favoris.js';
 import { routeCommandes } from './_lib/commandes-leger.js';
 import { routeCommandesLecture } from './_lib/commandes-lecture.js';   // (20 nov., lectures-legeres) ventes et achats lus légers
@@ -129,7 +131,7 @@ import { recevoirRapportExt, listerRapportsExt } from './_lib/rapport-extension.
 import { routeAlertes } from './_lib/alertes-production.js';
 import { routePilotage, lireTout as lireToutPilotage } from './_lib/pilotage.js';
 import { recevoirUsage, routeUsageAdmin, effacerUsage } from './_lib/usage-pilotage.js';   // (18 déc., lot pilotage-admin) la mesure d'usage
-import { routeAdmin } from './_lib/admin-comptes.js';
+import { routeAdmin, lireUtilisateurs } from './_lib/admin-comptes.js';
 import { routeTableauAdmin, FONCTIONS_API } from './_lib/admin-tableau.js';
 import { routeEmailsIaAdmin } from './_lib/admin-emails-ia.js';   // (22 déc., lot emails-ia) « E-mails à mieux lire » : les gabarits de l'IA de secours, propriétaire seul
 import { routeErreursDuJour } from './_lib/erreurs-du-jour.js';   // (24 déc., props 49-50) « Erreurs du jour » : erreurs des clients par cause + e-mails du jour, propriétaire seul
@@ -3305,8 +3307,26 @@ export default async function handler(req, res) {
   // (11 déc., ext. 5.613) public, des données signées ; (23 déc.) + la liste signée des fonctions coupées (`coupees`, ext. 5.774).
   if (mode === 'config-extension') {
     if (m !== 'GET') return repondre(res, 405, { ok: false, erreur: 'GET seulement' });
-    const r = await routeConfigAvecCoupees();
+    // (22 déc., canal test) `&canal=1` (ext. 5.799+) : la MÊME configuration + `canal` (l'état des nouveautés en test) ;
+    // canal pas lu ⇒ 503 (l'extension garde ce qu'elle a). Sans `&canal=1` : la configuration d'avant, octet pour octet.
+    let config;
+    if (req.query && req.query.canal === '1') {
+      const d = await canalMemo().catch(() => undefined);
+      if (d === undefined) { res.setHeader('Cache-Control', 'no-store'); return repondre(res, 503, { ok: false, raison: 'canal_pas_lu' }); }
+      config = configAvecCanal(d, { etats: etatsExtension(d) });
+    }
+    const r = await routeConfigAvecCoupees({ config });
     res.setHeader('Cache-Control', r.code === 200 ? 'public, max-age=0, s-maxage=60' : 'no-store');
+    return repondre(res, r.code, r.corps);
+  }
+  // (22 déc., canal test — docs/passation/2026-12-22-canal-test.md) GET : le statut de testeur de LA session et l'état des
+  // nouveautés en test ; `&quoi=admin` et POST : le propriétaire seul (api/_lib/canal-test.js). La liste des testeurs vit
+  // dans une ligne du propriétaire NEUTRE, écrite ICI avec la clé de service — jamais par un navigateur.
+  if (mode === 'canal') {
+    const r = await routeCanal({ methode: m, quoi: req.query && req.query.quoi, corps: m === 'POST' ? await lireCorpsJson(req).catch(() => null) : null,
+      qui: async () => { const u = await utilisateurDe(req).catch(() => undefined); return u === undefined ? undefined : (u && u.id) || null; },
+      proprio: () => proprioAlertes().catch(() => null), lireUtilisateurs });
+    res.setHeader('Cache-Control', 'no-store');
     return repondre(res, r.code, r.corps);
   }
   if (mode === 'operations') return routeOperations(req, res);

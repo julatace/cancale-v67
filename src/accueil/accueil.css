@@ -69,9 +69,10 @@
 .av-droite .av-btn{min-height:40px;padding:0 18px;font-size:15px;opacity:0;pointer-events:none;transform:translateY(-4px);transition:opacity 200ms ease,transform 200ms var(--courbe)}
 .av-droite .av-btn.la{opacity:1;pointer-events:auto;transform:none}
 
-/* ── Les boutons : UN plein (l'encre ; la nuit, le vert), une touche à contour, un lien.
+/* ── Les boutons : UN plein (l’encre ; la nuit, le blanc), une touche, un lien. (22 déc.) Coins de 12 comme l’app (Julien, 21 déc. :
+      « les boutons arrondis comme ça, j’aime pas trop ») — plus de capsule ni de contour sur la page publique.
       Micro-interactions : survol = soulevé de 1 px + ombre ; appui = 0,97 ; 120–200 ms, jamais de rebond. */
-.av .av-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 26px;border-radius:999px;
+.av .av-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 26px;border-radius:12px;
   background:var(--plein);color:var(--sur-plein);font:inherit;font-size:17px;font-weight:600;letter-spacing:-.01em;text-decoration:none;white-space:nowrap;
   border:1px solid transparent;transition:transform 160ms var(--courbe),box-shadow 200ms ease,background-color 200ms ease}
 .av .av-btn:active{transform:scale(.97);transition-duration:90ms}
@@ -447,7 +448,9 @@
 /* 2. AUCUN MOUVEMENT tant que MOUVEMENT_ACCUEIL est éteint (src/accueil-reglages.js pose data-mouvement="non") :
       ni animation, ni apparition, ni flottement, ni pivot au défilement, ni glissement du curseur, ni entrée du bouton
       de la barre ou du bouton collant. Restent : survol et appui des boutons (≤ 200 ms) et l'ouverture des repliés. */
-.av[data-mouvement="non"] *,.av[data-mouvement="non"] *:before,.av[data-mouvement="non"] *:after{animation:none!important}
+/* (22 déc., accueil-iphone) Sauf le film de 30 s une fois LANCÉ par le visiteur (`data-film-anim`, posé sur son toucher « Lire ») :
+   avant, rien n'y bouge non plus (l'affiche) ; le banc accueil `immobile` le vérifie sans toucher. */
+.av[data-mouvement="non"] *:not([data-film-anim] *),.av[data-mouvement="non"] *:not([data-film-anim] *):before,.av[data-mouvement="non"] *:not([data-film-anim] *):after{animation:none!important}
 .av[data-mouvement="non"] .av-reveil{opacity:1!important;transform:none!important}
 .av[data-mouvement="non"] .av-etapes:before{transform:none!important;transition:none!important}
 .av[data-mouvement="non"] .av-offre,.av[data-mouvement="non"] .av-droite .av-btn,
@@ -669,3 +672,111 @@
   .av-collant.la{transition:transform 300ms var(--m-sortie),visibility 0s}
 }
 @media (prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine){.av .av-offres .av-offre-pro:hover{transform:translateY(-10px)}}
+
+/* ══ Le film de 30 s (22 déc., lot accueil-iphone — src/accueil/FilmVente.jsx) ══════════════════════════════════════
+   Un téléphone dessiné, trois scènes de 10 s sur UNE ligne de temps (`--fl-duree`) ; rien ne bouge avant SON toucher
+   (`data-film-anim="lecture"`), pause = `animation-play-state: paused` ; « Réduire les animations » ⇒ trois planches fixes.
+   Neutre : l'encre, les gris de la page ; le vert seulement pour « prêt / fait » (une coche, quelques confettis). */
+.av-film{padding-top:120px;--fl-duree:30s}
+.fl-scene{margin-top:48px;display:grid;grid-template-columns:auto minmax(0,320px);gap:56px;justify-content:center;align-items:center}
+.fl-cote{display:flex;flex-direction:column;gap:20px;align-items:flex-start}
+.fl-etapes{list-style:none;padding:0;display:grid;gap:6px}
+.fl-etapes li,.fl-etape-nom{display:flex;align-items:center;gap:12px;min-height:44px;font-size:17px;font-weight:600;color:var(--gris);transition:color 200ms ease}
+.fl-etapes li[data-actif]{color:var(--encre)}
+.fl-etape-n{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;border-radius:9px;background:var(--carte2);color:var(--gris);font-size:14px;font-variant-numeric:tabular-nums}
+.fl-etapes li[data-actif] .fl-etape-n{background:var(--encre);color:var(--fond)}
+.av .fl-geste{min-width:180px}
+.fl-geste svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fl-geste svg .fl-plein{fill:currentColor;stroke:none}
+.fl-exemple{font-size:13px;color:var(--gris)}
+.fl-planches{list-style:none;padding:0;margin-top:48px;display:grid;grid-template-columns:repeat(3,auto);gap:32px;justify-content:center}
+.fl-planches li{display:grid;justify-items:center;gap:14px}
+
+/* Le téléphone (dessiné, décor : aria-hidden) */
+.fl-tel{position:relative;width:272px;aspect-ratio:9/19;padding:7px;border-radius:42px;background:var(--cadre);box-shadow:var(--ombre),0 0 0 1px rgb(255 255 255 / .08) inset}
+.fl-ecran{position:relative;height:100%;overflow:hidden;border-radius:35px;background:var(--fond2);padding:12px 12px 0;contain:paint}
+.fl-statut{display:flex;justify-content:space-between;align-items:center;padding:2px 10px 0;height:22px;font-size:12px;font-weight:600;color:var(--encre)}
+.fl-statut i{width:22px;height:10px;border-radius:3px;box-shadow:0 0 0 1px var(--gris) inset;position:relative}
+.fl-titre-app{margin:18px 6px 10px;font-size:26px;font-weight:700;letter-spacing:-.03em;color:var(--encre)}
+.fl-liste{display:grid;gap:2px;border-radius:16px;overflow:hidden}
+.fl-rangee{display:flex;align-items:center;gap:10px;min-height:60px;padding:8px 10px;background:var(--carte2)}
+.fl-photo{flex:none;width:44px;height:44px;border-radius:10px;object-fit:cover;background:var(--filet)}
+.fl-texte{display:grid;gap:3px;min-width:0;flex:1}
+.fl-texte b{font-size:13px;font-weight:600;color:var(--encre);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl-texte>span{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--gris)}
+.fl-n{font-style:normal;font-size:11px;font-weight:700;padding:1px 5px;border-radius:4px;background:var(--encre);color:var(--fond)}
+.fl-prix{font-size:13px;font-weight:600;color:var(--encre)}
+.fl-fantome .fl-texte i{display:block;height:8px;border-radius:4px;background:var(--filet);width:80%}
+.fl-fantome .fl-texte i+i{width:50%}
+.fl-notif{position:absolute;left:8px;right:8px;top:30px;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:18px;
+  background:rgb(44 44 48 / .94);box-shadow:0 12px 30px -12px rgb(0 0 0 / .8);color:var(--encre)}
+.fl-notif>span:last-child{display:grid;gap:1px;min-width:0}
+.fl-notif b{font-size:13px}
+.fl-notif>span:last-child>span{font-size:12px;color:var(--gris);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl-notif-ic{flex:none;width:30px;height:30px;border-radius:8px;background:#F5F5F7;display:grid;place-items:center}
+.fl-notif-ic svg{width:26px;height:26px}
+.fl-bord{position:absolute;left:10px;right:10px;bottom:22px;padding:14px;border-radius:20px;background:var(--carte2);box-shadow:0 -10px 30px -14px rgb(0 0 0 / .8),0 0 0 1px var(--filet) inset;display:grid;gap:12px}
+.fl-etiquette{position:relative;height:150px;border-radius:10px;background:#F5F5F7;padding:12px;display:grid;align-content:space-between}
+.fl-lignes{display:grid;gap:6px}
+.fl-lignes i{display:block;height:7px;border-radius:3px;background:#C7C7CC;width:70%}
+.fl-lignes i+i{width:55%}.fl-lignes i+i+i{width:40%}
+.fl-code{display:flex;gap:2px;height:40px;align-items:stretch}
+.fl-code i{display:block;background:#0B0B0D}
+.fl-tampon{position:absolute;right:12px;top:14px;padding:6px 10px;border:2px solid #0B0B0D;border-radius:8px;font-size:18px;font-weight:800;letter-spacing:-.02em;color:#0B0B0D;transform:rotate(-6deg)}
+.fl-pret{display:flex;align-items:center;justify-content:center;gap:6px;min-height:36px;border-radius:10px;background:var(--vert-fond);color:var(--vert);font-size:13px;font-weight:600}
+.fl-pret svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fl-fete{position:absolute;inset:0;pointer-events:none}
+.fl-robot{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px}
+.fl-robot svg{width:100%;height:100%;display:block;filter:drop-shadow(0 10px 18px rgb(0 0 0 / .6))}
+.fl-conf{position:absolute;left:50%;top:50%;width:7px;height:12px;margin:-6px 0 0 -3px;border-radius:2px;background:var(--encre);transform:translate(var(--dx),var(--dy)) rotate(var(--r))}
+.fl-conf-1{background:var(--gris)}.fl-conf-2{background:var(--vert)}
+.fl-bravo{position:absolute;left:0;right:0;top:calc(50% + 70px);text-align:center;font-size:17px;font-weight:700;color:var(--encre);z-index:2;text-shadow:0 1px 8px var(--carte2)}
+.fl-progres{position:absolute;left:24px;right:24px;bottom:8px;height:3px;border-radius:2px;background:var(--encre);transform-origin:left;transform:scaleX(0);opacity:.0}
+
+/* Les planches (et l'affiche) : chaque scène posée, sans mouvement. */
+.fl-notif,.fl-neuve,.fl-bord,.fl-tampon,.fl-pret,.fl-fete,.fl-bravo{opacity:0}
+[data-planche="1"] :is(.fl-notif,.fl-neuve){opacity:1}
+[data-planche="2"] :is(.fl-neuve,.fl-bord,.fl-tampon,.fl-pret){opacity:1}
+[data-planche="3"] :is(.fl-neuve,.fl-fete,.fl-bravo){opacity:1}
+[data-planche="3"] .fl-liste{opacity:.35}
+
+/* La ligne de temps (30 s). Scène 1 : 0–10 s · scène 2 : 10–20 s · scène 3 : 20–30 s. */
+[data-planche="anime"] :is(.fl-notif,.fl-neuve,.fl-bord,.fl-tampon,.fl-pret,.fl-fete,.fl-bravo,.fl-robot,.fl-conf,.fl-progres,.fl-liste){animation:var(--fl-duree) linear both;animation-play-state:paused}
+[data-film-anim="lecture"] :is(.fl-notif,.fl-neuve,.fl-bord,.fl-tampon,.fl-pret,.fl-fete,.fl-bravo,.fl-robot,.fl-conf,.fl-progres,.fl-liste){animation-play-state:running}
+[data-planche="anime"] .fl-progres{animation-name:fl-progres;opacity:.5}
+[data-planche="anime"] .fl-notif{animation-name:fl-notif}
+[data-planche="anime"] .fl-neuve{animation-name:fl-neuve}
+[data-planche="anime"] .fl-bord{animation-name:fl-bord}
+[data-planche="anime"] .fl-tampon{animation-name:fl-tampon}
+[data-planche="anime"] .fl-pret{animation-name:fl-pret}
+[data-planche="anime"] .fl-liste{animation-name:fl-liste}
+[data-planche="anime"] .fl-fete{animation-name:fl-fete}
+[data-planche="anime"] .fl-robot{animation-name:fl-robot}
+[data-planche="anime"] .fl-conf{animation-name:fl-conf}
+[data-planche="anime"] .fl-bravo{animation-name:fl-bravo}
+@keyframes fl-progres{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes fl-notif{0%,3.3%{opacity:0;transform:translateY(-120%)}6.7%,26.7%{opacity:1;transform:none}30%,100%{opacity:0;transform:translateY(-120%)}}
+@keyframes fl-neuve{0%,10%{opacity:0;transform:translateY(-12px)}13.3%,100%{opacity:1;transform:none}}
+@keyframes fl-bord{0%,35%{opacity:0;transform:translateY(110%)}38.3%,63.3%{opacity:1;transform:none}66.7%,100%{opacity:0;transform:translateY(110%)}}
+@keyframes fl-tampon{0%,43.3%{opacity:0;transform:rotate(-6deg) scale(1.8)}45.3%,100%{opacity:1;transform:rotate(-6deg) scale(1)}}
+@keyframes fl-pret{0%,50%{opacity:0;transform:translateY(6px)}52%,100%{opacity:1;transform:none}}
+@keyframes fl-liste{0%,66.7%{opacity:1}70%,100%{opacity:.35}}
+@keyframes fl-fete{0%,68.3%{opacity:0}69%,100%{opacity:1}}
+/* Le robot fait le tour de l'écran (comme dans l'app), puis revient au centre et grandit. */
+@keyframes fl-robot{0%,68.3%{transform:translate(0,180px) scale(.6)}70%{transform:translate(0,150px) scale(.8)}
+  74%{transform:translate(70px,150px)}77%{transform:translate(70px,-180px)}80%{transform:translate(-70px,-180px)}83%{transform:translate(-70px,150px)}
+  86.7%{transform:translate(0,0) scale(1)}88.3%{transform:translate(0,0) scale(1.18)}90%,100%{transform:translate(0,0) scale(1)}}
+@keyframes fl-conf{0%,86.7%{opacity:0;transform:translate(0,0) rotate(0)}88%{opacity:1}96.7%,100%{opacity:1;transform:translate(var(--dx),var(--dy)) rotate(var(--r))}}
+@keyframes fl-bravo{0%,88.3%{opacity:0;transform:translateY(8px)}91%,100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){[data-planche="anime"] *{animation:none!important}}
+
+@media (max-width:860px){
+  .av-film{padding-top:96px}
+  .fl-scene{grid-template-columns:1fr;gap:28px;justify-items:center}
+  .fl-cote{align-items:center;width:100%}
+  .fl-etapes{width:100%;max-width:320px}
+  .av .fl-geste{width:100%;max-width:320px}
+  .fl-planches{grid-template-columns:1fr;gap:40px}
+}
+@media (max-width:360px){.fl-tel{width:244px}}
+.av-film-attente{min-height:720px}

@@ -89,8 +89,10 @@
 /* Sur le bleu : le plein est BLANC à l'encre ; « Découvrir » est du verre à l'encre. */
 :root:root .vt .vt-btn, :root:root[data-theme="dark"] .vt .vt-btn { background: #FFFFFF; color: #1C1C20; box-shadow: inset 0 -.5px 0 rgb(54 54 60 / .12), 0 1px 2px rgb(0 0 0 / .25), 0 14px 26px -12px rgb(17 17 19 / .7); }
 @media (prefers-color-scheme: dark) { :root:root:not([data-theme="light"]) .vt .vt-btn { background: #FFFFFF; color: #1C1C20; } }
-:root:root .vt .vt-btn.vt-btn-neutre, :root:root[data-theme="dark"] .vt .vt-btn.vt-btn-neutre { background: rgb(23 23 25 / .34); color: #FFFFFF; border: 1px solid rgb(255 255 255 / .34); box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), 0 10px 22px -14px rgb(0 0 0 / .6); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); }
-@media (prefers-color-scheme: dark) { :root:root:not([data-theme="light"]) .vt .vt-btn.vt-btn-neutre { background: rgb(23 23 25 / .34); color: #FFFFFF; } }
+/* (22 déc., lot accueil-iphone — Julien : « Essayer gratuitement » en pilule à contour ⇒ le bouton de l'app) La touche neutre : un aplat
+   calme, coins de 12, SANS contour ni verre — la forme `.sb-touche` de l'app ; le plein reste blanc. */
+:root:root .vt .vt-btn.vt-btn-neutre, :root:root[data-theme="dark"] .vt .vt-btn.vt-btn-neutre { background: rgb(255 255 255 / .12); color: #FFFFFF; border: 0; border-radius: 12px; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (prefers-color-scheme: dark) { :root:root:not([data-theme="light"]) .vt .vt-btn.vt-btn-neutre { background: rgb(255 255 255 / .12); color: #FFFFFF; } }
 :root:root .vt .vt-offre:not(.vt-offre-pro) .vt-inclus svg { color: #16181D; }
 :root:root[data-theme="dark"] .vt .vt-offre:not(.vt-offre-pro) .vt-inclus svg { color: #F4F4F5; }
 @media (prefers-color-scheme: dark) { :root:root:not([data-theme="light"]) .vt .vt-offre:not(.vt-offre-pro) .vt-inclus svg { color: #F4F4F5; } }
