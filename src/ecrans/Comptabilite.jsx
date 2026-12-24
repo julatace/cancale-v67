@@ -1,5 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { lectureCompleteDe } from '../premiereLecture.js';   // (24 déc., arrivee-client — 54)
 import { ouvrirPreparerPhotos } from '../enAttente/preparer.js';   // (23 déc., créer-une-annonce)
 import { LigneEnvoiEbay } from '../ebay/EnvoiHorsUE.jsx';   // (23 déc., ebay-innov) l'envoi à l'étranger expliqué
 import { filigraneIci } from '../abonnement/filigraneOffre.js';   // (21 déc.) le filigrane de VRM : Tout VRM seul
@@ -27656,7 +27657,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               retrait={!baseKO ? <CarteRetraits/> : null}
               premiersPas={!baseKO ? <><CartePremiersPasApp comptes={accounts} comptesLus={!!accountsReady}/><CarteMesSitesApp comptes={accounts} comptesLus={!!accountsReady}/></> : null}
               haut={!baseKO ? <><CarteRetraits marge/><RepriseAppareil titreDe={(id) => { const f = ficheUniqueDuNumero(numeros, cleNum(id)); if (!f) return ''; const t = String(f.title || '').trim(), z = String(f.size || '').trim(); return t && z && !t.includes(z) ? tr('af.rep.taille', { titre: t, taille: z }) : t; }}
-                onOuvrir={(id) => { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(id) })); } catch (_) {} }}/><BienDemarrerApp comptes={accounts} comptesLus={!!accountsReady} onNav={onNav}
+                onOuvrir={(id) => { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(id) })); } catch (_) {} }}/><BienDemarrerApp comptes={accounts} comptesLus={!!accountsReady} onNav={onNav} lectureComplete={lectureCompleteDe(listings)}
                 lecture={(Array.isArray(listings.items) && listings.items.length > 0) || (Array.isArray(sales.items) && sales.items.length > 0) ? true : null}/></> : null}
               pret={baseKO || [xE, xR, xM, ...(sansAchatsVinted ? [] : [xP])].every((x) => !!x && !x.pasSu)}
               affiche={{ n: nE, pasSu: nE == null, sous: ecart, ambre: colisJournee.some((c) => c.e && c.e.ambre), prets: nE == null || !em ? null : { n: nPrets, exact: em.exact !== false } }}

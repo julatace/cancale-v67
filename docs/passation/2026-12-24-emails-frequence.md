@@ -63,6 +63,9 @@ Max/semaine = par personne, au plus. « NV » = non vital (file, budget, 1/jour,
 | `bvn-j0` bienvenue « branchez l'extension » | `bienvenue-mails.js` (passage du matin) | jour 0–1, sans extension reliée | matin, direct |
 | `bvn-j2` / `bvn-j2r` veille de fin d'essai sans carte | `bienvenue-mails.js` | la veille (périmé à la fin de l'essai) | matin, direct |
 | `bvn-j7` « ce que VRM a fait » | `bienvenue-mails.js` | jour 7–9, chiffres sûrs | matin, direct |
+| `bvn-j0e` / `bvn-j0d` bienvenue selon le site choisi (eBay / les deux) — train app 7 | `bienvenue-mails.js` | jour 0–1 (clé commune `bvn-j0:`) | — (arrivee-client) |
+| `ouvert-site` « {site} est ouvert » (« préviens-moi », opt-in) | `arrivee-mails.js` (passage du matin) | le jour où le site s'ouvre | — (arrivee-client) |
+| `lettre-mois` lettre des nouveautés (OPT-IN) | `arrivee-mails.js` | une fois par mois | — (arrivee-client) |
 | Bienvenue de l'essai (`j1` de `relances_essai`) | `relances-essai.js` `envoyerBienvenue` (webhook Stripe) | **à la souscription** | **immédiat au webhook** |
 | `j1`, `j3`, `j6` de l'essai | `relances-essai.js` `passageRelances` | jours 1–5, veille (j6 périmé à la fin) | matin, direct |
 | `ins-j1`, `ins-j3`, `ins-j7`, `ins-j14`, `ins-j30` (inscrit sans abonnement) | `inscrits-mails.js` | jours 1, 3, 7, 14, 30 | matin, direct |

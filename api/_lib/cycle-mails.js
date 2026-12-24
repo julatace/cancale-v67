@@ -50,6 +50,7 @@ import { fetchAvecDelai } from './fetch-delai.js';
 import { lignesSemaine, chiffresSurs } from './bilan-semaine-mail.js';
 import { enfilerMail } from './mails-file.js';   // (24 déc., mails-lissage) les e-mails non vitaux partent par la file
 import { ordreDuJour } from './cron-lots.js';   // (14 déc., défaut 68) l'ordre tourne chaque jour
+import { lireLigneLettre, optinActif, lienDesinscriptionLettre } from './lettre-choix.js';   // (24 déc.) lettre et « préviens-moi »
 
 export const ID_REGISTRE = 'cycle_mails';
 export const JOURS_APERCU = 14;                 // la base ferme l'accès 14 jours après le 1er échec (api/compte.js)
@@ -197,7 +198,16 @@ export const MODELES = {
   'ins-j30': { k: 'n30', bouton: 'c.offres', action: 'abonnement', p2: 'n30.p2', pied: 'inscrit', desinscription: true , visuel: 'accueil' },
   // (23 déc., lancement) LA BIENVENUE (api/_lib/bienvenue-mails.js) : J+0 brancher l'extension, la veille de la fin de l'essai,
   // J+7 « ce que VRM a fait pour vous » (chiffres sûrs ; sans montant sous 19,99 € : `vars.sansMontants`). Toutes facultatives.
-  'bvn-j0': { k: 'b0', bouton: 'c.brancher', action: 'extension', p2: 'b0.p2', pied: 'inscrit', desinscription: true , visuel: 'extension', chap: ['ventes', 'colis'] },
+  // (24 déc., arrivee-client — Julien : 66 « des e-mails de bienvenue adaptés au site choisi » ; à 9,99 € il n'a QUE l'extension :
+  // 3 astuces pour bien démarrer DANS l'extension, aucune image lourde) : la bienvenue suit le site choisi (« Où vends-tu ? ») —
+  // Vinted (l'extension), eBay (relier eBay, la 1re annonce) ou les deux. UNE seule part (clé commune `bvn-j0:`).
+  'bvn-j0': { k: 'b0', bouton: 'c.brancher', action: 'extension', p2: 'b0.p2', liste: ['b0.l1', 'b0.l2', 'b0.l3'], pied: 'inscrit', desinscription: true , visuel: 'extension', chap: ['ventes', 'colis'] },
+  'bvn-j0e': { k: 'b0e', bouton: 'c.relierEbay', action: 'ebay', p2: 'b0e.p2', liste: ['b0e.l1', 'b0e.l2', 'b0e.l3'], pied: 'inscrit', desinscription: true , visuel: 'accueil' },
+  'bvn-j0d': { k: 'b0d', bouton: 'c.brancher', action: 'extension', p2: 'b0d.p2', liste: ['b0d.l1', 'b0d.l2', 'b0d.l3'], pied: 'inscrit', desinscription: true , visuel: 'extension' },
+  // (24 déc., arrivee-client) DEMANDÉS par lui (opt-in, `optin`) : « {site} est ouvert » (78, un seul, le jour J) et la lettre
+  // mensuelle des nouveautés (97, case décochée par défaut). Leur « ne plus recevoir » coupe ces nouvelles-là (`lienDesinsc`).
+  'ouvert-site': { k: 'ov', bouton: 'c.mesSites', action: 'sites', p2: 'ov.p2', pied: 'nouvelles', desinscription: true, optin: 'attente', lienDesinsc: 'lettre', visuel: 'accueil' },
+  'lettre-mois': { k: 'lm', bouton: 'c.nouveautes', action: 'nouveautes', p2: 'lm.p2', pied: 'nouvelles', desinscription: true, optin: 'lettre', lienDesinsc: 'lettre', listeVars: true, visuel: 'accueil' },
   'bvn-j2': { k: 'b2', bouton: 'c.offres', action: 'abonnement', p2: 'b2.p2', pied: 'inscrit', desinscription: true , visuel: 'abonnement' },
   // (23 déc.) Un abonné 9,99 € en essai de 19,99 € : jamais « choisissez une offre » — « demain, vous revenez à 9,99 € ».
   'bvn-j2r': { k: 'b2r', bouton: 'c.offres', action: 'abonnement', p2: 'b2r.p2', pied: 'inscrit', desinscription: true , visuel: 'abonnement' },
@@ -213,17 +223,23 @@ export const intervallePrix = (sub) => {
   const i = (it && it.price && it.price.recurring && it.price.recurring.interval) || (sub && sub.plan && sub.plan.interval) || '';
   return i === 'month' || i === 'year' ? i : null;
 };
-export function mailCycle(type, { langue = 'fr', date = null, montant = null, offre = 'VRM', mois = null, chiffres = null, semaine = null, essai = false, carte = null, lien = '', desinscription = '', intervalle = null, sansMontants = false } = {}) {
+export function mailCycle(type, { langue = 'fr', date = null, montant = null, offre = 'VRM', mois = null, chiffres = null, semaine = null, essai = false, carte = null, lien = '', desinscription = '', intervalle = null, sansMontants = false, site = '', liste = null } = {}) {
   const M = MODELES[type];
   if (!M) return null;
   const L = langueMail(langue), T = (k, v) => tm(L, k, v);
   const urlBouton = /^https:\/\//.test(String(lien || '')) ? lien : '';
   if (!urlBouton) return null;                                     // jamais un e-mail sans son geste
   // (v4) Une date (« 10 décembre ») ne se coupe jamais en fin de ligne : espaces insécables.
-  const montantTxt = Number.isSafeInteger(montant) && montant > 0 ? eurosMail(montant / 100, L) : '';
-  const vars = { date: Number.isFinite(date) ? dateMail(date, L).replace(/ /g, '\u00A0') : '', montant: montantTxt, offre, mois: Number.isFinite(mois) ? dateMail(mois, L, { month: 'long', year: 'numeric' }) : '' };
-  // Un trou sans valeur ne s'écrit jamais : la phrase sans montant, sinon rien.
   const brut = (k) => String(TEXTES_MAIL.fr[k] || '');                // la phrase AVANT remplissage (ses trous)
+  const montantTxt = Number.isSafeInteger(montant) && montant > 0 ? eurosMail(montant / 100, L) : '';
+  const vars = { date: Number.isFinite(date) ? dateMail(date, L).replace(/ /g, '\u00A0') : '', montant: montantTxt, offre, mois: Number.isFinite(mois) ? dateMail(mois, L, { month: 'long', year: 'numeric' }) : '', site: NOMS_SITES[site] || '' };
+  // (24 déc.) Un trou {site} ou {mois} sans valeur : pas d'e-mail (jamais « est ouvert dans VRM » sans nom).
+  if (/\{site\}/.test(brut(`${M.k}.sujet`) + brut(`${M.k}.p1`)) && !vars.site) return null;
+  if (/\{mois\}/.test(brut(`${M.k}.sujet`)) && !vars.mois) return null;
+  // La liste : des clés fixes (les 3 astuces) ou, pour la lettre, les lignes déjà traduites (`liste`) — vide ⇒ pas d'e-mail.
+  const lignesListe = M.listeVars ? (Array.isArray(liste) ? liste.map((x) => String(x || '').trim()).filter(Boolean).slice(0, 8) : []) : (M.liste || []).map((k) => T(k, vars));
+  if (M.listeVars && !lignesListe.length) return null;
+  // Un trou sans valeur ne s'écrit jamais : la phrase sans montant, sinon rien.
   if (/\{montant\}/.test(brut(`${M.k}.p1`)) && !montantTxt && !M.sansMontant) return null;
   if (/\{date\}/.test(brut(`${M.k}.p1`) + brut(`${M.k}.sujet`)) && !vars.date) return null;
   const cleP1 = M.parIntervalle ? (M.parIntervalle[intervalle] || M.parIntervalle.autre) : `${M.k}.p1`;
@@ -233,7 +249,7 @@ export function mailCycle(type, { langue = 'fr', date = null, montant = null, of
   const lignes = M.semaine ? lignesSemaine(semaine, L, { sansMontants: sansMontants === true }) : M.chiffres ? lignesChiffres(chiffres, L) : [];
   const p2 = M.p2 ? T(M.p2, vars) : '';
   if (M.p2 && /\{date\}/.test(brut(M.p2)) && !vars.date) return null;
-  const piedTexte = M.pied === 'abo' ? T('c.piedAbo') : M.pied === 'essai' ? T('c.piedEssai') : M.pied === 'inscrit' ? T('c.piedInscrit') : T('c.piedRelance');
+  const piedTexte = M.pied === 'abo' ? T('c.piedAbo') : M.pied === 'essai' ? T('c.piedEssai') : M.pied === 'inscrit' ? T('c.piedInscrit') : M.pied === 'nouvelles' ? T('c.piedNouvelles') : T('c.piedRelance');
   const pied = { texte: piedTexte, ...(M.desinscription && desinscription ? { lien: desinscription, motLien: T('c.desinscrire') } : {}) };
   if (M.desinscription && !desinscription) return null;            // une relance sans « ne plus recevoir » ne part pas
   const { texte, html } = gabaritMail({
@@ -242,14 +258,16 @@ export function mailCycle(type, { langue = 'fr', date = null, montant = null, of
     paras: [p1],
     // (11 déc. nuit) La carte refusée d'un impayé est LE geste à faire : un bloc ambre sobre (même phrase, même place).
     afaire: /^impaye-/.test(type) && carte && /^\d{4}$/.test(String(carte.fin || '')) ? T('c.carteRefusee', { marque: carte.marque || '', fin: carte.fin }).replace(/\s{2,}/g, ' ') : '',
-    surtitre: /^(ins|bvn)-/.test(type) ? T('g.st.bienvenue') : /^(essai-inactif|parti-|essai-fini)/.test(type) ? T('g.st.compte') : /^essai-/.test(type) ? T('g.st.essai') : '',
+    surtitre: /^(ins|bvn)-/.test(type) ? T('g.st.bienvenue') : /^(ouvert|lettre)-/.test(type) ? T('g.st.nouvelles') : /^(essai-inactif|parti-|essai-fini)/.test(type) ? T('g.st.compte') : /^essai-/.test(type) ? T('g.st.essai') : '',
     chiffres: lignes,
+    liste: lignesListe,
     suite: p2 ? [p2] : [],
     bouton: { mot: T(M.bouton), url: urlBouton },
     pied, facultatif: !!M.desinscription, langue: L, visuel: M.visuel || 'accueil', chapitres: M.chap || [], titreEcran: lignes.length && !M.semaine ? T('c.chIntro') : '',
   });
   return { sujet: T(`${M.k}.sujet`, vars), texte, html, bouton: T(M.bouton), lien: urlBouton };
 }
+const NOMS_SITES = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay' };
 
 // ── LES DÉCISIONS (pures) ───────────────────────────────────────────────────
 const fait = (envois, cle) => { const x = envois && envois[cle]; return !!(x && ['envoye', 'incertain', 'en-cours'].includes(x.issue)); };
@@ -387,15 +405,32 @@ export async function envoyerCycle({ owner, type, cle, vars = {}, maintenant = D
   const M = MODELES[type];
   if (!M || !UUID.test(String(owner || '')) || !cle) return 'invalide';
   if (!deps.cfg.pret) return 'envoi non configuré';
-  if (M.desinscription) {
+  if (M.optin) {
+    // (24 déc., arrivee-client) Un e-mail DEMANDÉ (lettre, « préviens-moi ») : relu au moment d'envoyer — pas inscrit ⇒ rien.
+    const c = await (deps.lireLettre || lireLigneLettre)(owner);
+    if (c === undefined || c === null) return 'choix pas su';
+    if (!optinActif(c, M.optin, vars)) return 'pas inscrit';
+  } else if (M.desinscription) {
     const choix = await deps.lireChoix(owner);
     if (!choix) return 'choix pas su';
     if (choix.desinscrit === true) return 'désinscrit';
   }
+  // ⚠️ (24 déc.) L'ACCROCHE DE LA LIMITE PAR PERSONNE (lot mails-lissage : au plus 1 e-mail non vital par jour, 3 par semaine,
+  // regroupés). Un e-mail non vital = un modèle `desinscription: true` (facultatif). La RÈGLE vit chez ce lot, pas ici :
+  // quand il pose `deps.lissage`, chaque e-mail facultatif lui est soumis AVANT la réservation ; il rend `true` (part
+  // aujourd'hui) ou une raison (« plus tard ») — rien ne part, la clé reste libre, le passage suivant le refera.
+  // (24 déc., train app 7) À la fusion des deux lots : la règle par personne de mails-lissage, c'est LA FILE (`deps.enfiler`,
+  // api/_lib/mails-file.js, plus bas) — chaque modèle `desinscription: true` est non transactionnel, donc mis en file et servi
+  // sous 1/jour, 3/semaine, REGROUPÉS. `deps.lissage` n'est donc pas posé en production : un refus avant la file empêcherait le
+  // regroupement et compterait deux fois. L'accroche reste pour un filtre en plus (bancs : audit-arrivee-client A5).
+  if (M.desinscription && typeof deps.lissage === 'function') {
+    const ok = await deps.lissage({ owner, type, cle, maintenant });
+    if (ok !== true) return typeof ok === 'string' && ok ? ok : 'lissé';
+  }
   const adr = await deps.adresse(owner);
   if (!adr || adr.etat !== 'ok') return `adresse ${adr ? adr.etat : 'pas su'}`;
-  const lien = M.action === 'app' ? `${SITE}/` : M.action === 'extension' ? `${SITE}/?tab=extension` : M.action === 'abonnement' ? LIEN_ABONNEMENT : M.action === 'facture' && vars.ref ? lienStripe(owner, 'facture', { ref: vars.ref, maintenant, service: deps.service }) : lienStripe(owner, M.action === 'facture' ? 'portail' : M.action, { maintenant, service: deps.service });
-  const desinscription = M.desinscription ? lienDesinscription(owner, deps.service) : '';
+  const lien = M.action === 'app' ? `${SITE}/` : M.action === 'extension' ? `${SITE}/?tab=extension` : M.action === 'ebay' ? `${SITE}/?tab=ebay` : M.action === 'sites' ? `${SITE}/?tab=messites` : M.action === 'nouveautes' ? `${SITE}/nouveautes` : M.action === 'abonnement' ? LIEN_ABONNEMENT : M.action === 'facture' && vars.ref ? lienStripe(owner, 'facture', { ref: vars.ref, maintenant, service: deps.service }) : lienStripe(owner, M.action === 'facture' ? 'portail' : M.action, { maintenant, service: deps.service });
+  const desinscription = !M.desinscription ? '' : M.lienDesinsc === 'lettre' ? lienDesinscriptionLettre(owner, deps.service) : lienDesinscription(owner, deps.service);
   const m = mailCycle(type, { ...vars, langue: adr.langue, lien, desinscription });
   if (!m) return 'texte impossible (donnée manquante)';
   // (24 déc., mails-lissage) NON VITAL ⇒ LA FILE, jamais l'envoi immédiat (budget du jour, 1 par jour et par personne,

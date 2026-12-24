@@ -19,6 +19,7 @@
 // Module PUR (deux imports, données seules : les MOTS du cycle d'abonnement, api/_lib/mail-textes-cycle.js — 1er déc. ; ceux du gabarit, api/_lib/mail-textes-gabarit.js — 24 déc.) :
 // session.js et les e-mails le lisent sans détour.
 import { TEXTES_CYCLE } from './mail-textes-cycle.js';
+import { TEXTES_ARRIVEE } from './mail-textes-arrivee.js';   // (24 déc.) bienvenue par site, « {site} est ouvert », lettre des nouveautés
 import { TEXTES_AFFILIATION } from './affiliation-mails.js';   // (23 déc.) les virements des créateurs
 // (24 déc.) Les mots du GABARIT (préentête, signature, « via », « Lien », « Gérer mes e-mails ») et la langue sûre vivent dans
 // api/_lib/mail-textes-gabarit.js : le gabarit (mail-gabarit.js) ne lit qu'eux. Avant, l'aperçu d'une facture dans l'app
@@ -1111,6 +1112,7 @@ for (const l of LANGUES_MAIL) Object.assign(TEXTES_MAIL[l], TEXTES_CYCLE[l]);
 for (const l of LANGUES_MAIL) Object.assign(TEXTES_MAIL[l], TEXTES_AFFILIATION[l]);
 // (24 déc.) Les mots du gabarit, mêmes clés dans les cinq langues (api/_lib/mail-textes-gabarit.js).
 for (const l of LANGUES_MAIL) Object.assign(TEXTES_MAIL[l], TEXTES_GABARIT[l]);
+for (const l of LANGUES_MAIL) Object.assign(TEXTES_MAIL[l], TEXTES_ARRIVEE[l]);
 
 // La phrase d'une clé dans la langue (repli : le français, jamais une clé brute).
 export function tm(langue, cle, vars = {}) {

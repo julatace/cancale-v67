@@ -95,6 +95,7 @@ import { passageCycle } from './_lib/cycle-mails.js';
 import { passageInscrits } from './_lib/inscrits-mails.js';
 import { passageFile, enfilerMail } from './_lib/mails-file.js';   // (24 déc., mails-lissage) la file des non vitaux, au passage `groupe`
 import { passageBienvenue } from './_lib/bienvenue-mails.js';   // (23 déc., lancement) J+0, veille de fin d'essai, J+7
+import { passageNouvelles } from './_lib/arrivee-mails.js';   // (24 déc., arrivee-client) « {site} est ouvert », lettre des nouveautés (opt-in)
 import { semaineVendeur, calculerSemaine, ID_CHOIX as ID_CHOIX_SEMAINE_MAIL, ID_ENVOIS as ID_ENVOIS_SEMAINE_MAIL } from './_lib/bilan-semaine-mail.js';   // (16 nov.) abonnement sans surprise : 3 jours avant chaque prélèvement
 import { passageClientsPartis } from './_lib/clients-partis.js';
 import { passageSuppressionsPrevues } from './_lib/suppression-differee.js';   // (13 nov., lot 51) « Supprimer mon compte » : 30 jours de grâce
@@ -2607,12 +2608,14 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // veille de la fin de l'essai, J+7 ce que VRM a fait (chiffres sûrs). Allumée ; `BIENVENUE_MAILS=0` l'éteint.
     let bienvenueMails = null;
     if (globales && !soir && !reveil) { try { bienvenueMails = await passageBienvenue({ jusqua: debutCron + RELANCES_JUSQUA_MS + 75000, semaineDe: semaineEssai }); } catch (e) { bienvenueMails = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    let nouvellesMails = null;
+    if (globales && !soir && !reveil) { try { nouvellesMails = await passageNouvelles({ jusqua: debutCron + RELANCES_JUSQUA_MS + 80000 }); } catch (e) { nouvellesMails = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     if (globales && !soir && !reveil && process.env.RELANCES_INSCRITS === '1') { try { inscritsMails = await passageInscrits({ jusqua: debutCron + RELANCES_JUSQUA_MS + 90000, semaineDe: semaineEssai }); } catch (e) { inscritsMails = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (8 nov.) La part du plafond d'e-mails laissée au bilan du mois : 300 par jour
     // pour tout VRM (Brevo gratuit, `VRM_EMAILS_PAR_JOUR`), moins les e-mails de
     // l'essai déjà partis, 150 au plus (api/_lib/bilan-mois.js `partBilan`).
     // (14 déc., défaut 66) …TENUE EN BASE pour la journée (`prendrePartBilan`) : une relance ne repart plus à 150.
-    const partPrise = !soir && !reveil ? await partDuPassage({ maintenant: debutCron, autres: ((relances && relances.envoyes) || 0) + ((cycleMails && cycleMails.envoyes) || 0) + ((inscritsMails && inscritsMails.envoyes) || 0) + ((bienvenueMails && bienvenueMails.envoyes) || 0) }) : { jour: null, part: 0 };
+    const partPrise = !soir && !reveil ? await partDuPassage({ maintenant: debutCron, autres: ((relances && relances.envoyes) || 0) + ((cycleMails && cycleMails.envoyes) || 0) + ((inscritsMails && inscritsMails.envoyes) || 0) + ((bienvenueMails && bienvenueMails.envoyes) || 0) + ((nouvellesMails && nouvellesMails.envoyes) || 0) }) : { jour: null, part: 0 };
     const compteurBilan = { reste: partPrise.part };
     // (8 nov.) L'identité de l'éditeur au pied du bilan (public/legal/editeur.js), lue une fois.
     if (compteurBilan.reste > 0) { try { await lireMentions(); } catch (_) {} }
@@ -2742,7 +2745,7 @@ async function passageDuCron(req, res, moment, bailEtat) {
     if (partPrise.part > 0 && compteurBilan.reste > 0) { try { await rendrePartDuPassage(partPrise, compteurBilan.reste); } catch (_) {} }
     res.status(echecs ? 500 : 200).json({ ok: !echecs, ...(bailEtat === 'pas-su' ? { bail: 'pas-su' } : {}), ...(soir ? { moment: 'soir', ...(horaire ? { passage: 'heure' } : {}) } : reveil ? { moment: 'reveil' } : {}), vendeurs: owners.length, echecs,
       lot: { traites: lot.traites, dejaFaits: lot.dejaFaits, restants: lot.restants, prioritaires: lot.prioritaires, budgetAtteint: lot.budgetAtteint, reportes: lot.reportes, curseur: lot.curseur },
-      bilans, ...(sondes ? { sondes } : {}), ...(sondeCaptures ? { sondeCaptures: { fait: !!sondeCaptures.fait, problemes: sondeCaptures.problemes || 0, envoye: !!sondeCaptures.envoye, ...(sondeCaptures.raison ? { raison: sondeCaptures.raison } : {}) } } : {}), ...(sauvegarde ? { sauvegarde } : {}), ...(relances ? { relances } : {}), ...(pauses ? { pauses } : {}), ...(bienvenueMails ? { bienvenueMails } : {}), ...(rappelsPrelevement ? { rappelsPrelevement } : {}), ...(parrainsDisponibles ? { parrainsDisponibles } : {}), ...(cycleMails ? { cycleMails } : {}), ...(inscritsMails ? { inscritsMails } : {}), ...(veille ? { veille } : {}), ...(alertesPlantages ? { alertesPlantages } : {}), ...(purgeErreurs ? { purgeErreurs } : {}), ...(pilotage ? { pilotage } : {}), ...(purgeHtml ? { purgeHtml } : {}), ...(lenteurs ? { lenteurs } : {}), ...(purgeMesures ? { purgeMesures } : {}), ...(clientsPartis ? { clientsPartis } : {}), ...(suppressionsPrevues ? { suppressionsPrevues } : {}), ...(effacementGratuits ? { effacementGratuits } : {}), ...(partenairesPassage ? { partenairesPassage } : {}), ...(controleInst ? { controleInstallation: controleInst } : {}) });
+      bilans, ...(sondes ? { sondes } : {}), ...(sondeCaptures ? { sondeCaptures: { fait: !!sondeCaptures.fait, problemes: sondeCaptures.problemes || 0, envoye: !!sondeCaptures.envoye, ...(sondeCaptures.raison ? { raison: sondeCaptures.raison } : {}) } } : {}), ...(sauvegarde ? { sauvegarde } : {}), ...(relances ? { relances } : {}), ...(pauses ? { pauses } : {}), ...(bienvenueMails ? { bienvenueMails } : {}), ...(nouvellesMails ? { nouvellesMails } : {}), ...(rappelsPrelevement ? { rappelsPrelevement } : {}), ...(parrainsDisponibles ? { parrainsDisponibles } : {}), ...(cycleMails ? { cycleMails } : {}), ...(inscritsMails ? { inscritsMails } : {}), ...(veille ? { veille } : {}), ...(alertesPlantages ? { alertesPlantages } : {}), ...(purgeErreurs ? { purgeErreurs } : {}), ...(pilotage ? { pilotage } : {}), ...(purgeHtml ? { purgeHtml } : {}), ...(lenteurs ? { lenteurs } : {}), ...(purgeMesures ? { purgeMesures } : {}), ...(clientsPartis ? { clientsPartis } : {}), ...(suppressionsPrevues ? { suppressionsPrevues } : {}), ...(effacementGratuits ? { effacementGratuits } : {}), ...(partenairesPassage ? { partenairesPassage } : {}), ...(controleInst ? { controleInstallation: controleInst } : {}) });
   } catch (e) {
     // Une tâche planifiée qui répond 200 sur une panne n'apparaît nulle part :
     // le tableau de bord la compte réussie, et les rappels d'expédition

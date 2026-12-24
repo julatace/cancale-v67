@@ -41,6 +41,10 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (24 déc., arrivee-client) 78 « Préviens-moi quand Leboncoin / Vestiaire ouvre », 97 la lettre des nouveautés (opt-in), 77 la photo dans la notification de vente.
+  { id: 'previens-ouverture-sites', date: '2026-12-24', titre: 'Prévenu le jour où Leboncoin ouvre', phrase: 'Mes sites → Préviens-moi : un seul e-mail, le jour J.', tab: 'messites', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-previens-court]' },
+  { id: 'lettre-nouveautes-mois', date: '2026-12-24', titre: 'La lettre des nouveautés, si tu veux', phrase: 'Une fois par mois, à allumer dans Réglages.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-lettre-mois]' },
+  { id: 'vente-notif-photo', date: '2026-12-24', titre: 'La photo de l’article dans la notification', phrase: 'Tu vois d’un coup d’œil quel article est parti.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
   { id: 'etiquetage-vendeur', date: '2026-12-23', titre: 'Ton propre N° reconnu et imprimé', phrase: 'Titre, description ou photo, dès l’Extension.', tab: 'etiquetage', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-etq-imprimer-n]' },
   { id: 'ebay-demarrage-3-etapes', date: '2026-12-23', titre: 'eBay : bien démarrer en 3 étapes', phrase: 'Toutes tes annonces importées, même au-delà de 1 000.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },

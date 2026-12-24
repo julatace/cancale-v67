@@ -25,6 +25,8 @@ import { envoyerCycle, depsReelles, ecartJours } from './cycle-mails.js';
 import { chiffresSurs } from './bilan-semaine-mail.js';
 import { proprietaires as proprietairesReels } from './relances-essai.js';
 import { comptesCrees } from './inscrits-mails.js';
+import { sitesRelies } from './sites-relies.js';
+import { plateformesOuvertes } from './plateformes-ouvertes.js';
 
 export const SERIE_BIENVENUE = [
   { type: 'bvn-j0', de: 0, a: 1 },
@@ -63,8 +65,22 @@ export function etapeVeilleEssai({ owner, essai, maintenant = Date.now(), envois
 // Sans montant sauf si l'offre LUE comprend les totaux d'argent (pas su ⇒ sans montant : jamais un total montré à tort).
 export const sansMontants = (plan) => !OFFRES_AVEC_MONTANTS.has(String(plan || ''));
 // faits : { extension: true|false|null, abonne: true|false|null, semaine }
+// (24 déc., arrivee-client — 66) LA BIENVENUE SUIT LE SITE CHOISI (« Où vends-tu ? », `vrm_plateformes_affichees`) :
+//   Vinted (ou rien choisi, ou pas su) ⇒ `bvn-j0` (l'extension, 3 astuces) si AUCUNE extension n'est reliée (lu `false`) ;
+//   eBay ⇒ `bvn-j0e` (relier eBay, importer, 1re annonce) si eBay n'est PAS relié (lu `false`) ;
+//   les deux, chacun à faire ⇒ `bvn-j0d`. Un site qu'un client ne peut pas encore utiliser (`plateformesOuvertes`) ne compte pas.
+//   « Pas su » ne vaut jamais « à faire » : rien pour ce site-là. Rend le type, ou null (rien à dire).
+export function varianteBienvenue({ sites = null, extension = null, ebay = null, ouvertes = plateformesOuvertes({ proprietaire: false }) } = {}) {
+  const choisis = Array.isArray(sites) ? sites.filter((x) => ouvertes.includes(x)) : null;
+  const veutEbay = !!(choisis && choisis.includes('ebay'));
+  const veutVinted = !choisis || !choisis.length || choisis.includes('vinted') || !veutEbay;
+  const v = veutVinted && extension === false, e = veutEbay && ebay === false;
+  return v && e ? 'bvn-j0d' : e ? 'bvn-j0e' : v ? 'bvn-j0' : null;
+}
 export function conditionBienvenue(type, faits = {}) {
   if (type === 'bvn-j0') return faits.extension === false;
+  if (type === 'bvn-j0e') return faits.ebay === false;
+  if (type === 'bvn-j0d') return faits.extension === false && faits.ebay === false;
   if (type === 'bvn-j2') return faits.abonne === false;
   if (type === 'bvn-j2r') return faits.abonne === true && faits.plan === 'extension' && ['pro', 'illimite', 'solo'].includes(faits.essai);
   if (type === 'bvn-j7') return chiffresSurs(faits.semaine);
@@ -86,6 +102,15 @@ async function extensionReliee(owner) {
   const r = await lire(`app_data?owner=eq.${encodeURIComponent(owner)}&id=like.ext_appareil_*&select=id&limit=1`);
   return r ? r.length > 0 : null;
 }
+// Les sites choisis (« Où vends-tu ? », SYNC_KEYS ⇒ ligne `main`) : UNE projection, jamais `select=data` sur `main` (§4.4).
+// Rend un tableau, null (rien choisi) ou undefined (pas su).
+async function sitesChoisis(owner) {
+  const r = await lire(`app_data?owner=eq.${encodeURIComponent(owner)}&id=eq.main&select=s:data->vrm_plateformes_affichees->sites&limit=1`);
+  if (!r) return undefined;
+  const s = r[0] && r[0].s;
+  return Array.isArray(s) ? s.map(String) : null;
+}
+const ebayRelie = async (owner) => { try { return (await sitesRelies(owner)).ebay; } catch (_) { return null; } };
 // Son abonnement (la ligne rangée par le webhook) : { abonne, plan } ; null = pas su.
 async function abonnementDe(owner) {
   const r = await lire(`abonnements?owner=eq.${encodeURIComponent(owner)}&select=statut,plan&limit=1`);
@@ -102,6 +127,7 @@ async function essaisQuiFinissent(maintenant) {
 // ── LE PASSAGE DU MATIN (api/ship-reminders.js) ─────────────────────────────
 export async function passageBienvenue({ maintenant = Date.now(), env = process.env, deps = depsReelles(env), proprio,
   crees = comptesCrees, extension = extensionReliee, abonnement = abonnementDe, essais = essaisQuiFinissent,
+  choisis = sitesChoisis, ebay = ebayRelie, ouvertes = plateformesOuvertes({ proprietaire: false }),
   semaineDe = async () => null, jusqua = Infinity, horloge = Date.now } = {}) {
   if (!bienvenueAllume(env)) return { allume: false, envoyes: 0 };
   if (!deps.cfg.pret) return { pret: false, manque: deps.cfg.manque, envoyes: 0 };
@@ -128,7 +154,15 @@ export async function passageBienvenue({ maintenant = Date.now(), env = process.
     const etape = etapeVeilleEssai({ owner, essai, maintenant, envois }) || etapeAge({ owner, creeLe: c.creeLe, maintenant, envois });
     if (!etape) { ign('déjà envoyé'); continue; }
     const faits = {}; const vars = {};
-    if (etape.type === 'bvn-j0') faits.extension = await extension(owner);
+    if (etape.type === 'bvn-j0') {
+      // (24 déc.) Le site choisi décide de la variante (même clé `bvn-j0:` : une seule part). Sites pas sus ⇒ Vinted, comme avant.
+      const sites = await choisis(owner);
+      const veutEbay = Array.isArray(sites) && sites.includes('ebay') && ouvertes.includes('ebay');
+      faits.extension = await extension(owner);
+      if (veutEbay) faits.ebay = await ebay(owner);
+      const t = varianteBienvenue({ sites: sites === undefined ? null : sites, extension: faits.extension, ebay: veutEbay ? faits.ebay : null, ouvertes });
+      if (t) etape.type = t;
+    }
     if (etape.type === 'bvn-j2') {
       const a = await abonnement(owner); faits.abonne = a ? a.abonne : null;
       // (23 déc.) Déjà abonné : la variante « vous revenez à 9,99 € » (même clé : une seule part), jamais « choisissez une offre ».

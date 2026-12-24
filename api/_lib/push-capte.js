@@ -38,6 +38,7 @@ import { DESTINATIONS, lienNotif } from './lien-notif.js';
 import { decisionNotif, capteActif, CAPTE_TYPES } from './notif-textes.js';
 import { decisionSite } from './notif-sites.js';
 import { venteHorsPlanServeur } from './plan-vendeur.js';
+import { RE_PHOTO_SURE } from './notif-belle.js';
 import { lbcAnnulee } from './ventes-regle.js';
 import { vcVenteAnnulee, dateVenteVc } from './vestiaire-regle.js';
 import { texteOffreSimple, texteMessageSimple, texteVenteSimple } from './notif-simple.js';   // (3 déc.) « comme Vinted, des choses simples »
@@ -46,6 +47,19 @@ const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.s
 const SUPABASE_KEY = () => process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY || '';
 
 export const CAPTE_SORTES = ['vente', 'offre', 'message'];
+// (24 déc., arrivee-client — 77, Julien : « la notification de vente avec la photo de l'article ») La photo d'une commande
+// Vinted LUE dans SA liste de ventes (l'objet de la commande elle-même : jamais par titre) ; seulement une adresse d'image
+// de Vinted (`RE_PHOTO_SURE`, la même que le service worker accepte). Sinon null : la notification part sans photo.
+export function photoCommandeVinted(o) {
+  if (!o || typeof o !== 'object') return null;
+  const p = o.photo && typeof o.photo === 'object' ? o.photo : null;
+  const th = p && Array.isArray(p.thumbnails) ? p.thumbnails : [];
+  const moyenne = th.find((x) => x && /310x430|medium/i.test(String(x.type || x.url || ''))) || null;
+  for (const u of [moyenne && moyenne.url, p && p.url, p && p.full_size_url, typeof o.photo === 'string' ? o.photo : null, o.photo_url]) {
+    if (typeof u === 'string' && RE_PHOTO_SURE.test(u)) return u;
+  }
+  return null;
+}
 export const CAPTE_SITES = ['vinted', 'leboncoin', 'vestiaire'];
 export const CAPTE_MAX = 20;                 // événements par appel
 export const VENTES_RELUES = 40;             // les 40 premières ventes de la liste (la plus récente en tête)
@@ -176,7 +190,8 @@ async function relireCapteVinted(e, une) {
       const o = Object.keys(r0).map((k) => r0[k]).find((x) => x && typeof x === 'object' && str(x.transaction_id) === e.tx);
       if (!o) return { rien: 'pas-dans-ses-ventes' };
       if (PAS_UNE_VENTE.test(str(o.status))) return { rien: 'pas-une-vente' };
-      return { d: { titre: propre(o.title, 70), taille: tailleDe(o), prix: prixDe(o.price) }, quand: quandVente(o.date, o.status) };
+      // (24 déc., arrivee-client — 77) La photo de l'article : celle de CETTE commande (même transaction, même compte), servie par Vinted.
+      return { d: { titre: propre(o.title, 70), taille: tailleDe(o), prix: prixDe(o.price), photo: photoCommandeVinted(o) }, quand: quandVente(o.date, o.status) };
     }
     if (e.s === 'offre') {
       const rows = await une('conv:' + e.c + ':' + e.conv, `app_data?id=eq.harvest_${e.c}_conv_${e.conv}&select=cid:data->payload->conversation->>id,opp:data->payload->conversation->opposite_user->>id,login:data->payload->conversation->opposite_user->>login,ti:data->payload->conversation->transaction->>item_title,msgs:data->payload->conversation->messages`);
@@ -351,7 +366,8 @@ export async function notifierCapte(body) {
   let envoi = null, envoyes = 0;
   for (const { e, d } of neufs) {
     const t = texteCapte(e, d, langue);
-    const r = await sendPushToAll({ cat: CAT_DE[e.s], ...(EVT_DE[e.s] ? { evt: EVT_DE[e.s], site: e.p } : {}), title: t.title, body: t.body, tag: 'vrm-capte-' + cleCapte(e), cle: cleCapte(e), url: urlCapte(e) });
+    const r = await sendPushToAll({ cat: CAT_DE[e.s], ...(EVT_DE[e.s] ? { evt: EVT_DE[e.s], site: e.p } : {}), title: t.title, body: t.body, tag: 'vrm-capte-' + cleCapte(e), cle: cleCapte(e), url: urlCapte(e),
+      ...(e.s === 'vente' && d && d.photo ? { photo: { url: d.photo, preuve: 'meme-commande' } } : {}) });
     if (r && (r.sent > 0 || r.calme || r.attente)) envoyes++;
     if (!envoi || (r && r.sent > 0)) envoi = r;
   }

@@ -33,6 +33,7 @@ import './natif/clavierMenus.js';   // (12 déc., lot accessibilite) les menus s
 import './natif/fondInerte.js';   // (13 déc., cibles-entete) sous une feuille ou une page modale, la coque est inert + aria-hidden
 import { garderCodePartenaire, envoyerClicPartenaire } from './partenaires/lien.js';
 import { resoudreLienUniversel, garderUtm, codeUniverselDe } from './affiliation/lienUniversel.js';   // (23 déc.) `?p=CODE` et les sources
+import NavigateurIntegre from './NavigateurIntegre.jsx';   // (24 déc., arrivee-client) TikTok, Instagram, Facebook, Messenger : « ouvre dans Safari / Chrome »
 import BandeauCodePartenaire from './partenaires/BandeauCode.jsx';   // (22 déc.) l'accord avant de garder un code
 // (8 nov.) Les 30 dernières requêtes de la page (famille, code, durée — jamais une
 // adresse ni un contenu), pour « Signaler un problème » (src/lecturesRecentes.js).
@@ -383,7 +384,7 @@ function Racine() {
   if (pageTarifs()) return <React.Suspense fallback={<FondApp />}><Tarifs /></React.Suspense>;
   if (pageDeclare()) return <React.Suspense fallback={<FondApp />}><CombienDeclare /></React.Suspense>;
   if (vue === 'accueil') {
-    return <><BandeauCodePartenaire /><Accueil onEntrer={(mode) => {
+    return <><NavigateurIntegre /><BandeauCodePartenaire /><Accueil onEntrer={(mode) => {
       // (15 nov., lot site-public) La suite de l'adresse (code d'un partenaire, utm…) passe intacte
       // jusqu'au formulaire (src/accueil/lienEntree.js) : on ne la lit pas ici.
       try { window.history.pushState({}, '', lienEntree(mode === 'up' ? 'inscription' : 'connexion')); } catch (_) {}
@@ -392,6 +393,7 @@ function Racine() {
     }} /></>;
   }
   return <>
+    <NavigateurIntegre />
     <BandeauCodePartenaire />
     <BandeVoirComme />
     <React.Suspense fallback={<FondApp />}><App /></React.Suspense>
