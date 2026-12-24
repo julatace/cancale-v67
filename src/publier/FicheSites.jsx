@@ -86,7 +86,7 @@ export function SectionSites({ M, article = null, sites, onSites, vinted, onVint
   const commun = phrases.filter(Boolean).length >= 2 && phrases.filter((x) => x && x === phrases.find(Boolean)).length >= 2 ? phrases.find(Boolean) : '';
   return (
     <>
-      <h3 className="fs-titre" id="fs-titre">{tr('fs.surChaqueSite')}{commun ? <span className="fs-titre-commun" data-fs-commun=""> · {commun}</span> : null}</h3>
+      <h3 className="fs-titre" id="fs-titre">{tr('fs.surChaqueSite')}{commun ? <span className="fs-titre-commun" data-fs-commun=""> · {tr('fs.ailleurs', { phrase: commun.charAt(0).toLowerCase() + commun.slice(1) })}</span> : null}</h3>
       <div className="atv-liste fs-sites" role="group" aria-labelledby="fs-titre" data-fs-sites="">
         <button type="button" className="atv-ligne atv-ligne-bouton fs-site" onClick={onVinted} data-fs-site="vinted" data-fs-pret={vinted && vinted.pret ? '1' : '0'} data-fs-manque={vinted && !vinted.pret ? vinted.manque.join(',') : ''}>
           <span className="atv-ligne-txt"><b>Vinted</b></span>

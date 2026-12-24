@@ -512,7 +512,7 @@ export default {
   "na.prix.plancherSeul": "Mai sotto {prix} € (il tuo minimo)",
   "na.seul.publie": "Pubblicato da solo · in coda",
   "na.seul.brouillon": "Bozza tenuta · manca: {champ}",
-  "na.seul.brouillonDoute": "Bozza tenuta · da confermare: {champ}",
+  "na.seul.brouillonDoute": "Non pubblicato da solo: conferma {champ}",
   "na.seul.annuler": "Annulla",
   "na.seul.annule": "Annullato: non parte nulla",
   "na.seul.modifier": "Modifica",

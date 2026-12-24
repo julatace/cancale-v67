@@ -444,6 +444,7 @@ export default {
   "fs.surChaqueSite": "En cada sitio",
   "fs.prete": "Lista",
   "fs.aCompleter": "Por completar",
+  "fs.ailleurs": "en otros sitios, {phrase}",
   "fs.laCategorie": "la categoría",
   "fs.lesChamps": "los campos",
   "fs.ilManque": "Falta: {champ}",

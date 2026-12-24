@@ -512,7 +512,7 @@ export default {
   "na.prix.plancherSeul": "Nie unter {prix} € (deine Untergrenze)",
   "na.seul.publie": "Selbst veröffentlicht · in der Warteschlange",
   "na.seul.brouillon": "Entwurf behalten · es fehlt: {champ}",
-  "na.seul.brouillonDoute": "Entwurf behalten · zu bestätigen: {champ}",
+  "na.seul.brouillonDoute": "Nicht selbst veröffentlicht: bestätige {champ}",
   "na.seul.annuler": "Abbrechen",
   "na.seul.annule": "Abgebrochen: nichts wird gesendet",
   "na.seul.modifier": "Bearbeiten",

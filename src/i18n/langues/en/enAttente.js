@@ -512,7 +512,7 @@ export default {
   "na.prix.plancherSeul": "Never below €{prix} (your floor)",
   "na.seul.publie": "Published on its own · queued",
   "na.seul.brouillon": "Draft kept · still missing: {champ}",
-  "na.seul.brouillonDoute": "Draft kept · to confirm: {champ}",
+  "na.seul.brouillonDoute": "Not posted on its own: confirm {champ}",
   "na.seul.annuler": "Cancel",
   "na.seul.annule": "Cancelled: nothing is sent",
   "na.seul.modifier": "Edit",

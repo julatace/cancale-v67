@@ -512,7 +512,7 @@ export default {
   "na.prix.plancherSeul": "Jamais sous {prix} € (ton plancher)",
   "na.seul.publie": "Publié tout seul · en file",
   "na.seul.brouillon": "Brouillon gardé · il reste : {champ}",
-  "na.seul.brouillonDoute": "Brouillon gardé · à confirmer : {champ}",
+  "na.seul.brouillonDoute": "Pas publié seul : confirme {champ}",
   "na.seul.annuler": "Annuler",
   "na.seul.annule": "Annulé : rien ne part",
   "na.seul.modifier": "Modifier",
