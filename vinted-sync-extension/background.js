@@ -4295,12 +4295,14 @@ function verifFormeObjet(type, parsed, id) {
 //    les cases sont traduites ici), lire une propriété héritée.
 //  Refusée (signature fausse, clé inconnue, forme fausse, version plus ancienne que celle rangée, périmée) ou absente
 //  (vrm.center injoignable, clé pas posée ⇒ 503) ⇒ les VALEURS INTÉGRÉES, rien de cassé ; étiquettes `config_*` au diagnostic.
-const CONFIG_URL = 'https://vrm.center/api/compte?mode=config-extension';
+// 5.799 (22 déc., canal test, fusionné le 24 déc.) `&canal=1` : la même configuration, plus l'état des nouveautés en test (`canal`). Le serveur ne
+// l'ajoute qu'à qui le demande : une extension plus ancienne reçoit toujours la configuration d'avant.
+const CONFIG_URL = 'https://vrm.center/api/compte?mode=config-extension&canal=1';
 const CONFIG_STOCK = 'vrmConfigDistante';
 const CONFIG_PAGE = 'vrmConfigPage';   // le seul morceau remis aux pages Vinted : les chemins où apprendre
 const CONFIG_MS = 6 * 3600000, CONFIG_ESSAI_MS = 15 * 60000;
 const CONFIG_CLES_PUBLIQUES = Object.freeze({ c1: 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEEr4qSNwfQJsJTzxgo+CdnIXWt6WhgCNriuuBz11dK8vrbosUU44OLp1cI6VM1qXYk+VTkRNF6iCrciNHyLlK7A==' });
-const CONFIG_CLES = Object.freeze(['format', 'nom', 'version', 'emise', 'expire', 'apprendre', 'champs', 'statuts', 'versionsMin']);
+const CONFIG_CLES = Object.freeze(['format', 'nom', 'version', 'emise', 'expire', 'apprendre', 'champs', 'statuts', 'versionsMin', 'canal']);
 // Les champs d'une commande que lisent les règles du code (`commandeDeLaNouvelleListe`, `coteEscrow`) : rien d'autre.
 const CONFIG_CHAMPS_COMMANDE = Object.freeze(['transaction_id', 'status', 'title', 'date', 'transaction_user_status', 'conversation_id', 'price', 'photo_url', 'current_user_side', 'user_side']);
 // Un segment de chemin : un mot, `{n}` (un nombre) ou `v{n}` (une version d'API). Jamais « .. », « ? », « // », ni hôte libre.
@@ -4344,7 +4346,7 @@ function formeConfig(o) {
     if (!CONFIG_DATE.test(String(o.expire)) || o.expire < o.emise) return { raison: 'expire' };
     if ((Date.parse(o.expire) - Date.parse(o.emise)) > 200 * 86400000) return { raison: 'expire' };   // une configuration ne vit pas plus de 200 jours
   }
-  const config = { version: o.version, emise: o.emise, expire: o.expire || null, apprendre: { commandes: [] }, champs: { commande: {}, listeCommandes: [] }, statuts: [], versionsMin: {} };
+  const config = { version: o.version, emise: o.emise, expire: o.expire || null, apprendre: { commandes: [] }, champs: { commande: {}, listeCommandes: [] }, statuts: [], versionsMin: {}, canal: {} };
   const ap = o.apprendre === undefined ? {} : o.apprendre;
   if (!estObjetSimple(ap)) return { raison: 'apprendre' };
   for (const k of Object.keys(ap)) if (k !== 'commandes') return { raison: 'apprendre_inconnu' };
@@ -4384,7 +4386,34 @@ function formeConfig(o) {
       config.versionsMin[k] = String(v);
     }
   }
+  // 5.799 (22 déc., canal test, fusionné le 24 déc.) `canal` : { id: 'test'|'tous'|'retire' } — l'état des nouveautés EN TEST de l'extension.
+  // Ne peut qu'ALLUMER ou ÉTEINDRE un morceau de code déjà livré derrière `enTestExt(id)` : jamais une écriture, un hôte,
+  // une garde ou un plafond. Un identifiant ou un état hors forme ⇒ configuration refusée entière.
+  if (o.canal !== undefined) {
+    if (!estObjetSimple(o.canal) || Object.keys(o.canal).length > 40) return { raison: 'canal' };
+    for (const [k, v] of Object.entries(o.canal)) {
+      if (!/^[a-z][a-z0-9-]{2,39}$/.test(k) || CONFIG_INTERDIT.test(k) || (v !== 'test' && v !== 'tous' && v !== 'retire')) return { raison: 'canal' };
+      config.canal[k] = v;
+    }
+  }
   return { config };
+}
+// ══ 5.799 (22 déc., canal test — docs/passation/2026-12-22-canal-test.md) ══════════════════════════════════════════════
+//  DEUX PAQUETS, UN SEUL CODE : public/VRM-extension.zip (canal PUBLIC, version X.Y.Z) et public/VRM-extension-test.zip
+//  (canal TEST, version X.Y.(900+Z), fabriquée par scripts/zip-extension.cjs à partir de la même source : seuls les numéros
+//  et le nom changent). Le canal se lit dans le numéro du code : un dernier chiffre de 900 ou plus ⇒ TEST.
+//  `enTestExt(id)` : LA porte des nouveautés en test de l'extension, lue dans la configuration distante SIGNÉE —
+//    · 'tous'   ⇒ allumée dans les deux paquets (« Valider pour tous » dans Administration, sans nouveau paquet) ;
+//    · 'test'   ⇒ allumée dans le paquet TEST seul ;
+//    · 'retire' ⇒ éteinte partout ;
+//    · pas de configuration, ou id inconnu (« pas su ») ⇒ ÉTEINTE (le comportement public d'avant).
+const CANAL_EXT = Number(String(CODE_VERSION).split('.')[2]) >= 900 ? 'test' : 'public';
+function enTestExt(id, c = _config) {
+  if (!c || !c.canal || !Object.prototype.hasOwnProperty.call(c.canal, id)) return false;
+  const e = c.canal[id];
+  if (e === 'tous') return true;
+  if (e === 'test') return CANAL_EXT === 'test';
+  return false;
 }
 // LA SIGNATURE puis LA FORME : rien n'est lu d'une charge dont la signature est fausse.
 async function verifierConfig(env) {
@@ -39708,7 +39737,8 @@ async function versionServieConnue({ attendre = false } = {}) {
         const r = await avecDelai(fetch(URL_VERSION_SERVIE, { cache: 'no-store', credentials: 'omit' }), 5000, null);
         if (!r || !r.ok) { noterDiag('version_servie_pas_lue'); return null; }
         let j = null; try { j = await r.json(); } catch (_) { j = null; }
-        const v = j && typeof j.version === 'string' ? j.version : '';
+        // 5.799 (canal test) : le paquet TEST compare au numéro du paquet test servi (`test`), le public à `version`.
+        const v = CANAL_EXT === 'test' && j && typeof j.test === 'string' && VERSION_RE.test(j.test) ? j.test : (j && typeof j.version === 'string' ? j.version : '');
         if (!VERSION_RE.test(v)) { noterDiag('version_servie_forme'); return null; }
         try { await chrome.storage.local.set({ vrmVersionServie: { v, at: Date.now() } }); } catch (_) {}
         return v;

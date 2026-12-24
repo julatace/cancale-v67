@@ -107,11 +107,15 @@ export function coupeesSignees(etat, { cle = clePriveeConfig(), maintenant = Dat
 // configuration sans `coupees`, que l'extension lirait « plus rien de coupé ».
 let _memoConfig = null;
 export function oublierConfigCoupees() { _memoConfig = null; }
-export async function routeConfigAvecCoupees({ env = process.env, fetcher = fetchAvecDelai, maintenant = Date.now(), cle } = {}) {
+// (24 déc., fusion du canal test du 22 déc.) `config` : la configuration à signer quand l'extension demande `&canal=1`
+// (api/_lib/config-extension.js `configAvecCanal`) ; absente ⇒ celle d'avant. Le mémo de 60 s ne garde que celle d'avant
+// (la version « canal » a son propre mémo de 30 s, `canalMemo`) : jamais l'une servie à la place de l'autre.
+export async function routeConfigAvecCoupees({ env = process.env, fetcher = fetchAvecDelai, maintenant = Date.now(), cle, config } = {}) {
   const k = cle === undefined ? clePriveeConfig(env) : cle;
-  const base = enveloppeConfig(undefined, k);
+  const base = enveloppeConfig(config, k);
   if (!base) return { code: 503, corps: { ok: false, raison: 'cle_absente' } };
-  if (_memoConfig && maintenant - _memoConfig.at < CACHE_PUBLIC_MS) return { code: 200, corps: _memoConfig.corps };
+  const memoOk = config === undefined;
+  if (memoOk && _memoConfig && maintenant - _memoConfig.at < CACHE_PUBLIC_MS) return { code: 200, corps: _memoConfig.corps };
   const { service } = cfg(env);
   if (!service) return { code: 200, corps: base };
   const proprio = await proprietaireInstallation({ env, fetcher });
@@ -120,7 +124,7 @@ export async function routeConfigAvecCoupees({ env = process.env, fetcher = fetc
   if (ligne === undefined) return { code: 503, corps: { ok: false, raison: 'base' } };
   const coupees = coupeesSignees(ligne && ligne.data, { cle: k, maintenant });
   const corps = coupees ? { ...base, coupees } : base;
-  _memoConfig = { at: maintenant, corps };
+  if (memoOk) _memoConfig = { at: maintenant, corps };
   return { code: 200, corps };
 }
 

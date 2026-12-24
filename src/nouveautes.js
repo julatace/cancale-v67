@@ -260,6 +260,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'emails-ia-secours', date: '2026-12-22', titre: 'Un e-mail mal lu ? L’IA aide', phrase: 'Ce qu’elle relève est marqué « à vérifier ».', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-rp]' },
   // (22 déc., ia-en-ligne) Julien : l'IA en ligne (téléphone, tout navigateur) à 19,99 € (25 annonces, 500 réponses) et 24,99 € (23 déc. : grille du 22 déc.).
   { id: 'ia-en-ligne', date: '2026-12-22', titre: 'L’IA en ligne, aussi sur téléphone', phrase: 'Dès 19,99 € : 25 annonces par mois. À 24,99 € : jusqu’à 2 000.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ia-en-ligne]' },
+  // (22 déc., canal test) Julien : « une version test et une version pour tout le monde ». Le propriétaire seul : Administration → « En test ».
+  { id: 'canal-test', date: '2026-12-22', titre: 'Canal test : essayer avant tout le monde', phrase: 'Tes nouveautés en test, puis « Valider pour tous ».', tab: 'settings', pour: 'proprietaire', mode: 'tous', sites: ['tous'] },
   // (22 déc.) Julien : « pourquoi ça me met achat à confirmer alors que ça fait 3 mois que j'ai reçu les chaussures ».
   // (22 déc., concurrents-vinted) Julien : « regarde ce que les concurrents proposent de plus que nous » — ce qui manquait.
   { id: 'comparer-periode', date: '2026-12-22', titre: 'Comparé à la période d’avant', phrase: 'Vendu et bénéfice : l’écart avec le mois ou l’année précédente.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['vinted','leboncoin','ebay','vestiaire'], cible: '[data-arg-vendu-vs]' },

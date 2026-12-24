@@ -38,7 +38,8 @@ const base = (o = {}) => Object.assign({ format: 1, nom: 'vrm-config-extension',
   champs: { commande: { transaction_id: ['transactionId'], status: ['state_text'] }, listeCommandes: ['orders'] },
   statuts: [{ contient: 'wrapped up nicely', fr: "Commande finalisée - l'acheteur a validé la commande" }],
   versionsMin: { commandes: '5.583.0', futur: '9.0.0' } }, o);
-const URL_CONFIG = 'https://vrm.center/api/compte?mode=config-extension';
+// (22 déc., canal test, ext. 5.748) le fond demande la configuration AVEC l'état du canal test (`&canal=1`).
+const URL_CONFIG = 'https://vrm.center/api/compte?mode=config-extension&canal=1';
 
 function avecCleBanc(src) {
   const s = fs.readFileSync(src, 'utf8');
