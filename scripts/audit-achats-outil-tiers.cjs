@@ -88,8 +88,11 @@ async function juger(dir) {
   ok(!(man.host_permissions || []).some((m) => /getkops|v-tools|kops\.gg/i.test(m)), 'A · droit d’hôte FIXE sur un outil tiers (accordé sans SON toucher)');
   // (23 déc., 5.783 `ebayoptionnel`) eBay est AUSSI un droit facultatif (le sien, demandé par « Autoriser eBay ») : ses 3 hôtes exacts
   // s'ajoutent, nommés ; les outils d'achat gardent leurs 8 motifs, rien d'autre.
-  const EBAY_FACULTATIF = ['https://*.ebay.fr/*', 'https://*.ebay.com/*', 'https://i.ebayimg.com/*'];
-  ok(JSON.stringify((man.optional_host_permissions || []).slice().sort()) === JSON.stringify(MOTIFS.concat(EBAY_FACULTATIF).sort()), 'A · droit facultatif ≠ les 8 motifs exacts (+ les 3 hôtes eBay) : ' + JSON.stringify(man.optional_host_permissions));
+  // (24 déc., 5.800 `ebaypays`) + eBay.de, .it, .es (l'étiquette déjà payée d'une vente sur ces sites), demandés par la même carte.
+  // (23 déc., 5.793 `lbcvcoptionnel`) Leboncoin et Vestiaire sont aussi facultatifs (leur carte « Autoriser »).
+  const SITES_FACULTATIFS = ['https://*.leboncoin.fr/*', 'https://*.vestiairecollective.com/*'];
+  const EBAY_FACULTATIF = ['https://*.ebay.fr/*', 'https://*.ebay.com/*', 'https://*.ebay.de/*', 'https://*.ebay.it/*', 'https://*.ebay.es/*', 'https://i.ebayimg.com/*'];
+  ok(JSON.stringify((man.optional_host_permissions || []).slice().sort()) === JSON.stringify(MOTIFS.concat(EBAY_FACULTATIF, SITES_FACULTATIFS).sort()), 'A · droit facultatif ≠ les 8 motifs exacts (+ les 6 hôtes eBay, Leboncoin, Vestiaire) : ' + JSON.stringify(man.optional_host_permissions));
   ok(!(man.web_accessible_resources || []).some((w) => (w.resources || []).some((r) => /^tiers-/.test(r))), 'A · un script tiers exposé aux pages');
 
   let accorde = false;
