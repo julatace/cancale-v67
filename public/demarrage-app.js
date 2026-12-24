@@ -64,5 +64,12 @@ try {
       var i = bloc.indexOf('=');
       if (i > 0 && bloc.slice(0, i) === ecran) bloc.slice(i + 1).split(',').forEach(function (u) { plusTard(function () { poser('modulepreload', u, null, true); }); });
     });
+  } else if (s && !film && !/^\/(tarifs|combien-je-declare)\/?$/.test(location.pathname || '') && !/[?&](demo-video|comptable|espace-partenaire|aidant)=/.test(q)) {
+    // (24 déc., vitesse) Un visiteur (pas de session) : la page d'accueil, morceau à part depuis le 24 déc. (src/main.jsx),
+    // demandée dès maintenant — comme avant, quand elle était dans le fichier d'entrée.
+    (s.getAttribute('data-js-accueil') || '').split(',').forEach(function (u) {
+      if (!u) return;
+      var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = u; l.crossOrigin = ''; document.head.appendChild(l);
+    });
   }
 } catch (e) { /* rien : main.jsx demandera le morceau comme avant */ }

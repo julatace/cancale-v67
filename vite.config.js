@@ -348,7 +348,11 @@ const prechargerApp = () => ({
       const cssPoses = css.filter((f) => !deja.has(f));
       // (17 déc.) Toutes les autres feuilles du build, la feuille d'entrée (`<link>` d'index.html, dans `deja`) comprise.
       const cssNoms = Object.keys(bundle).filter((f) => /^assets\/[\w.-]+\.css$/.test(f) && !cssPoses.includes(f)).sort().map((f) => f.slice(7, -4));
-      const attrs = { src: '/demarrage-app.js', 'data-js': js.map(base).join(','), 'data-css': cssPoses.map(base).join(','), 'data-js-ensuite': ensuite.map(base).join(','), 'data-js-ouverture': ouverture, 'data-css-noms': cssNoms.join(',') };
+      // (24 déc., vitesse) La page d'accueil publique (src/Accueil.jsx) est un morceau à part (main.jsx) : un visiteur sans session
+      // la reçoit dès index.html (public/demarrage-app.js), sans attendre que main.jsx la demande.
+      const accueil = Object.values(bundle).find((c) => c.type === 'chunk' && !c.isEntry && (c.moduleIds || Object.keys(c.modules || {})).some((m) => /[\\/]src[\\/]Accueil\.jsx$/.test(m)));
+      const jsAccueil = accueil ? [accueil.fileName, ...(accueil.imports || [])].filter((f) => !deja.has(f)) : [];
+      const attrs = { src: '/demarrage-app.js', 'data-js': js.map(base).join(','), 'data-css': cssPoses.map(base).join(','), 'data-js-ensuite': ensuite.map(base).join(','), 'data-js-ouverture': ouverture, 'data-css-noms': cssNoms.join(','), 'data-js-accueil': jsAccueil.map(base).join(',') };
       // ⚠️ (8 nov., CI verte) JAMAIS avant `<meta name="referrer">` : posée en
       // `head-prepend`, cette balise (et les préchargements qu'elle pose) partait
       // avant que la page ait lu sa politique de référent — avec l'en-tête de Vercel

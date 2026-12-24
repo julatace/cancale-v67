@@ -42,7 +42,11 @@ import { installerLecturesAvance } from './lecturesAvance.js';   // (19 déc., v
 import { cleVapid, abonnementAJour } from './vapid.js';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import Accueil from './Accueil.jsx';
+// (24 déc., vitesse) La page d'accueil publique est un morceau à part : l'app (une session) ne la télécharge plus à chaque
+// ouverture. Ses deux feuilles restent importées ICI, à sa place d'avant : la feuille d'entrée (index.css) ne bouge pas, octet
+// pour octet (la cascade est la même). Un visiteur la reçoit dès index.html (public/demarrage-app.js, `data-js-accueil`).
+import './accueil/accueil.css';
+import './abonnement/choixForfait.css';
 import { lienEntree } from './accueil/lienEntree.js';
 // (11 nov., lot traduction) La langue est prête AVANT le premier rendu (src/i18n/index.js) ;
 // la racine se redessine quand elle change (Paramètres → Langue, ou relue du nuage).
@@ -211,6 +215,7 @@ const App = lazySur(() => Promise.all([import('./App.jsx'), completerLangueCoura
 // Le film de la page d'accueil (`?film`, export MP4) est un morceau à part : un
 // visiteur de la page ne le télécharge jamais, et `?film` ne charge pas l'app.
 const Film = lazySur(() => import('./AccueilFilm.jsx'));
+const Accueil = lazySur(() => import('./Accueil.jsx'));
 // (20 déc., demos-anim) `?demo-video=<id>` : le film d'une démo seul (src/demos/DemoVideo.jsx), ce que scripts/demos-video.cjs
 // enregistre — un morceau à part, sans l'app ni session, comme `?film`.
 const DemoVideo = lazySur(() => import('./demos/videoSeule.js').then((m) => m.chargerDemoVideo()));
@@ -383,13 +388,13 @@ function Racine() {
   if (pageTarifs()) return <React.Suspense fallback={<FondApp />}><Tarifs /></React.Suspense>;
   if (pageDeclare()) return <React.Suspense fallback={<FondApp />}><CombienDeclare /></React.Suspense>;
   if (vue === 'accueil') {
-    return <><BandeauCodePartenaire /><Accueil onEntrer={(mode) => {
+    return <><BandeauCodePartenaire /><React.Suspense fallback={<FondApp />}><Accueil onEntrer={(mode) => {
       // (15 nov., lot site-public) La suite de l'adresse (code d'un partenaire, utm…) passe intacte
       // jusqu'au formulaire (src/accueil/lienEntree.js) : on ne la lit pas ici.
       try { window.history.pushState({}, '', lienEntree(mode === 'up' ? 'inscription' : 'connexion')); } catch (_) {}
       window.scrollTo(0, 0);
       setVue('app');
-    }} /></>;
+    }} /></React.Suspense></>;
   }
   return <>
     <BandeauCodePartenaire />
