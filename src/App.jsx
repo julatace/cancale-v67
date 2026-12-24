@@ -518,6 +518,8 @@ const AnnoncesEgaliteLazy = aLaDemande(() => import('./ecrans/AnnoncesEgalite.js
 const FeuilleCentreNotifs = aLaDemandeFeuille(() => import('./CentreNotifs.jsx').then((m) => ({ default: m.FeuilleCentreNotifs })));
 const BoutonCentreNotifs = aLaDemandeDiscret(() => import('./CentreNotifs.jsx').then((m) => ({ default: m.BoutonCentreNotifs })));
 import { nombreNonLues, nombreNonLuesCloche, marquerLues, fusionnerLus } from "./journalNotifs.js";
+import { fermerNotifsReglees } from "./notifsAFermer.js";   // (24 déc., proposition 264) l'écran verrouillé sans ce qui est réglé
+import { demanderPersistance } from "./stockagePersistant.js";   // (24 déc., proposition 268) garder la copie de VRM sur cet appareil
 import { masqueesParCompte } from "./annoncesMasquees.js";
 import { rythmeVendu, ecartPct, quandTuVends, margesPar, delaisPar, tranchePrix, TRANCHES_PRIX, stockQuiDort, SEUILS_DORT, rotationStock, tauxVenteMois, tauxAnnulation, PERIODES, bornesPeriode, dansBornes, venduPeriode, barresPeriode, ventesPar, plusRapides } from "./statsVentes.js";
 import "./stats-vitrine.css";
@@ -32071,7 +32073,7 @@ function CentreNotifsCoque({ onReglages, enTete = null, sansBouton = false }) {
   const [ouvert, setOuvert] = useState(false);
   useEffect(() => {
     let vivant = true;
-    const compter = () => { if (document.visibilityState === 'hidden') return; compterNonLuesNotifs().then((v) => { if (vivant) { setNonLues(v); publierNotifsNonLues(v); } }); };
+    const compter = () => { if (document.visibilityState === 'hidden') return; compterNonLuesNotifs().then((v) => { if (vivant) { setNonLues(v); publierNotifsNonLues(v); } }); fermerNotifsReglees(lireLuNotifs); };
     compter();
     // (6 nov., charge) La pastille se recompte toutes les 5 min (au lieu de 2),
     // au rythme commun ; une notification arrive d'abord sur le téléphone, et
@@ -33707,6 +33709,8 @@ function AppCoeur() {
   // (5 nov.) Groupes d'accompagnement : si le vendeur partage ses chiffres dans un
   // groupe, ses agrégats repartent quand ils changent (src/communaute/accompagnement.js).
   React.useEffect(()=>ecouterPartage(enTeteSession),[]);
+  // (24 déc., proposition 268) Après la connexion : demander au navigateur de GARDER la copie de VRM (une fois par appareil).
+  React.useEffect(()=>{ if(authState&&authState.user) demanderPersistance(); },[authState&&authState.user&&authState.user.id]);
   // (1er déc.) Groupes « pro » (051) : bénéfice, délai, marques — seulement ce que le membre partage.
   // Chargé à part (import()) : les règles des groupes pro ne pèsent pas sur le démarrage (budget-vitesse).
   React.useEffect(()=>{ let fin=null, mort=false;

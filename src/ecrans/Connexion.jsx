@@ -27,6 +27,7 @@ import './connexion-encre.css';   // (18 déc. soir) la direction « Encre » de
 const CodeEmail = lazySur(() => import('../codeEmail/CodeEmail.jsx'));
 import { useVerrouCode } from '../auth/useVerrouCode.js';   // (20 déc., codes-anti-robot) 5 codes faux ⇒ le champ se verrouille (confort)
 import { minutesSecondes } from '../codeEmail/regle.js';
+import { suggestionEmail } from '../suggestionEmail.js';   // (24 déc., proposition 271) « gmial.com → gmail.com ? », SON toucher corrige
 
 // ⟦← App.jsx #2⟧   // (15 nov.) programme partenaire
 const codeParrainGarde = () => { try { const c = String(localStorage.getItem(CLE_PARRAIN) || ''); return CODE_PARRAIN_RE.test(c) ? c : ''; } catch (_) { return ''; } };
@@ -448,6 +449,10 @@ function AuthScreen() {
     : /[?&]mot-de-passe-oublie(=|&|$)/.test(window.location.search || '') ? 'reset' : 'in')); // in · up · reset · newpw
   // (18 déc.) Arrivé par un lien de confirmation ouvert dans un autre navigateur : l'adresse du compte, déjà tapée.
   const [email, setEmail] = React.useState(() => (AUTH_REDIRECT && typeof AUTH_REDIRECT.email === 'string' && AUTH_REDIRECT.email) || '');
+  // (24 déc., proposition 271) L'adresse mal tapée : une PROPOSITION sous le champ (après qu'il l'a quitté), jamais corrigée seule,
+  // jamais bloquante ; « Non » la range pour CETTE saisie (src/suggestionEmail.js).
+  const [emailQuitte, setEmailQuitte] = React.useState(false);
+  const [suggestionRefusee, setSuggestionRefusee] = React.useState('');
   // Le prénom demandé à l'inscription : il sert au bonjour de l'accueil, rien
   // d'autre. Rangé dans le même réglage synchronisé que le champ de Réglages
   // (§11) — un seul propriétaire, `vrm_prenom`.
@@ -920,9 +925,22 @@ function AuthScreen() {
             <label className="vrm-cx-champ"><span>{tr('auth.champ.email')}</span>
               <input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder={tr('auth.champ.emailPlaceholder')} required
                 aria-invalid={err ? 'true' : undefined} aria-describedby={err ? 'vrm-cx-erreur' : undefined}
+                onBlur={()=>setEmailQuitte(true)}
                 disabled={busy} value={email} onChange={e=>{setEmail(e.target.value);setNeedConfirm(false);setConfirmLink('');setInfo('');setErr('');setFinAttente(0);setResetEnvoye('');}} style={field}/>
             </label>
           )}
+          {(() => {
+            if ((mode !== 'up' && mode !== 'reset') || !emailQuitte) return null;
+            const sug = suggestionEmail(email);
+            if (!sug || sug === suggestionRefusee) return null;
+            return (
+              <div className="vrm-cx-suggestion" role="status" aria-live="polite" data-cx-suggestion-email={sug} style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:'4px 10px',margin:'-4px 0 10px',fontSize:13,color:C.text,lineHeight:1.4}}>
+                <span style={{overflowWrap:'anywhere'}}>{tr('p251.email.tuVoulais')} <b>{sug}</b>{tr('p251.email.fin')}</span>
+                <button type="button" data-cx-suggestion-oui="" disabled={busy} onClick={()=>{setEmail(sug);setSuggestionRefusee('');setErr('');}} style={{minHeight:44,padding:'0 4px',border:0,background:'transparent',color:C.accentTexte,font:'inherit',fontWeight:600,cursor:'pointer'}}>{tr('p251.email.corriger')}</button>
+                <button type="button" data-cx-suggestion-non="" disabled={busy} onClick={()=>setSuggestionRefusee(sug)} style={{minHeight:44,padding:'0 4px',border:0,background:'transparent',color:C.muted,font:'inherit',cursor:'pointer'}}>{tr('p251.email.non')}</button>
+              </div>
+            );
+          })()}
           {mode!=='reset' && (
             <div className="vrm-cx-champ"><div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,marginBottom:6}}>
                 <label htmlFor="vrm-cx-password">{mode==='newpw'?tr('auth.titre.newpw'):tr('auth.champ.mdp')}</label>

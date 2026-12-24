@@ -151,6 +151,7 @@ function Tableau({ entetes, fetcher }) {
         </>
       ) : null}
       <Demarrage d={x.demarrage}/>
+      <PremierResultatDelai d={x.premierResultat}/>
       {manques.map((m) => <p key={m} className="nc-note" data-nc-manque="">{tr('nc.manque', { quoi: m })}</p>)}
     </div>
   );
@@ -179,6 +180,37 @@ function Demarrage({ d }) {
           </ul>
           {d.perte ? <p className="nc-note" data-nc-demarrage-perte={d.perte.apres}>{tr('satisf.demarrage.perte', { etape: tr('pn.court.' + d.perte.apres), n: d.perte.perdus })}</p> : null}
         </>}
+    </section>
+  );
+}
+
+// (24 déc., proposition 255) DE L'INSCRIPTION AU PREMIER CHIFFRE (src/premierResultat/delai.js, regroupé côté serveur) :
+// par étape, combien l'ont atteinte, le temps médian depuis l'inscription, la répartition ; puis où ils s'arrêtent.
+// Rien sous 5 comptes ; « — » quand une étape n'a pas 5 comptes. Aucun compte, aucune date.
+const minutes = (m) => (m == null ? '—' : m < 60 ? tr('p251.pr.min', { m }) : m < 1440 ? tr('p251.pr.h', { h: Math.floor(m / 60), m: String(m % 60).padStart(2, '0') }) : tr('p251.pr.j', { j: Math.round(m / 1440) }));
+function PremierResultatDelai({ d }) {
+  if (!d) return null;
+  return (
+    <section data-nc-premier-resultat={d.ok === false ? 'pas-su' : d.assez ? String(d.n) : 'trop-peu'}>
+      <h4 className="nc-sous">{tr('p251.pr.titre')}</h4>
+      {d.ok === false ? <p className="nc-note">{tr('nc.pasSu', { raison: raisonTexte('base') })}</p>
+        : !d.assez ? <p className="nc-note">{tr('satisf.demarrage.tropPeu', { n: d.seuil })}</p>
+        : <>
+          <p className="nc-note">{tr('p251.pr.sur', { n: d.n })}</p>
+          <ul className="nc-liste" data-nc-pr-etapes="">
+            {d.etapes.map((e) => (
+              <li key={e.etape} data-nc-pr-etape={e.etape} data-atteinte={e.atteinte} data-mediane={e.mediane == null ? '' : String(e.mediane)}>
+                <span>{tr('p251.pr.e.' + e.etape)}</span>
+                <b>{tr('p251.pr.ligne', { n: e.atteinte, t: minutes(e.mediane) })}</b>
+              </li>
+            ))}
+          </ul>
+          <h4 className="nc-sous">{tr('p251.pr.arrets')}</h4>
+          <ul className="nc-liste" data-nc-pr-arrets="">
+            {Object.entries(d.arrets || {}).filter(([, v]) => v > 0).map(([k, v]) => <li key={k} data-nc-pr-arret={k}><span>{tr('p251.pr.a.' + k)}</span><b>{v}</b></li>)}
+          </ul>
+        </>}
+      {d.ok !== false && d.avant ? <p className="nc-note" data-nc-pr-avant={d.avant}>{tr('p251.pr.avant', { n: d.avant })}</p> : null}
     </section>
   );
 }

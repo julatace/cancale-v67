@@ -39,6 +39,8 @@ import { tr } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import { Groupe, Rangee } from './natif/index.js';
 import { pointsEcran, gestePoint } from './toutVaBienPoints.js';   // (20 nov.) les points, dans l'ordre d'importance
+import { etatStockage, suivreStockage, pointStockage, demanderPersistance } from './stockagePersistant.js';   // (24 déc., proposition 268)
+import { estInstallee } from './guideIphone.js';
 import { etatNavigateur } from './extension/peutFaire.js';
 import { CONTROLES } from './controleNuit.js';
 import { installerExtensionIci } from './navigateurExtension.js';
@@ -148,6 +150,7 @@ function textesPoint(pt) {
   }
   if (pt.type === 'donnees') return { titre: tr('tvb.p.donnees', { n: pt.n }), sous: tr('tvb.p.donnees.sous'), geste: tr('tvb.g.voir') };
   if (pt.type === 'passu') return { titre: tr('tvb.p.passu'), sous: tr('tvb.p.passu.sous', { quoi: pt.quoi.join(', ') }), geste: tr('tvb.g.relire') };
+  if (pt.type === 'stockage') return { titre: tr('p251.stockage.titre'), sous: tr(pt.geste === 'installer' ? 'p251.stockage.sousInstaller' : 'p251.stockage.sous'), geste: tr('p251.stockage.redemander') };
   return { titre: tr('tvb.p.forme'), sous: tr('tvb.p.forme.sous'), geste: '' };
 }
 export function ToutVaBien({ onComptes }) {
@@ -162,6 +165,9 @@ export function ToutVaBien({ onComptes }) {
   const [details, setDetails] = React.useState(false);
   const lectures = useLecturesSondes(etat && etat.comptesPrets ? etat : null);
   const groupesFraicheur = useGroupesFraicheur();
+  // (24 déc., proposition 268) Le stockage de CET appareil gardé par le navigateur ? (src/stockagePersistant.js)
+  const [stockage, setStockage] = React.useState(() => etatStockage());
+  React.useEffect(() => suivreStockage(setStockage), []);
   if (etat === undefined || !etat.comptesPrets) return <div className="vrm-tvb" data-tout-va-bien="lecture"><Groupe><Rangee titre={tr('tvb.verif')} attrs={{ 'data-tvb-resume': '' }}/></Groupe></div>;
   const { appareils, pannes, lignes, passu, maintenant } = etat;
   const av = aVoirCapture(etat, { etatVersion, attendue: EXT_ATTENDUE });
@@ -172,6 +178,7 @@ export function ToutVaBien({ onComptes }) {
     ancienInconnu: !!av.ancienInconnu, controle: (fiab && fiab.points ? fiab.points : []).filter((x) => x.source === 'controle'),
     donnees: sante && Number.isFinite(sante.nAFaire) ? sante.nAFaire : null, passu, formes: formes ? formes.length : 0,
     fraicheur: groupesFraicheur,
+    stockage: pointStockage(stockage, { installee: (() => { try { return estInstallee(); } catch (_) { return false; } })() }),
   });
   const inst = installerExtensionIci();
   const faire = (g) => {
@@ -181,6 +188,7 @@ export function ToutVaBien({ onComptes }) {
     if (g.code === 'aller') { allerTvb(g.aller); return; }
     if (g.code === 'sante') { DEMANDE_REGLAGE_SOUS.id = 'sante'; try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} return; }
     if (g.code === 'relire') { relire(); return; }
+    if (g.code === 'stockage') { demanderPersistance({ forcer: true }); return; }
     if (g.lien) { try { if (g.telecharger) { const a = document.createElement('a'); a.href = g.lien; a.download = ''; document.body.appendChild(a); a.click(); a.remove(); } else window.open(g.lien, '_blank', 'noopener'); } catch (_) {} }
   };
   // (27 nov.) Ce qui tourne : une rangée par morceau (src/toutVaBienSondes.js). L'extension d'ici et les comptes y portent

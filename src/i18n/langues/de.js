@@ -408,6 +408,7 @@ import ecran_lancement23 from './de/lancement23.js';   // (23 déc., lancement)
 import ecran_ebayErreurs from './de/ebayErreurs.js';   // (23 déc., ebay-gestion) erreurs eBay en clair
 import ecran_ebayGerer from './de/ebayGerer.js';
 import ecran_ebayLancement from './de/ebayLancement.js';   // (24 déc., ebay-lancement)   // (23 déc., ebay-gestion) eBay → Gérer
+import ecran_propositions251 from './de/propositions251.js';   // (24 déc., propositions 251-271)
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -3170,4 +3171,5 @@ export default {
   ...ecran_ebayLancement,
   ...ecran_argent_analyses,
   ...ecran_proteger_prix,
+  ...ecran_propositions251,
 };

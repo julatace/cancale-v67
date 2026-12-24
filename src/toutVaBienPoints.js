@@ -20,7 +20,7 @@
 // JS pur : scripts/audit-demarrage.cjs l'exécute (mutations comprises).
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const RANGS = Object.freeze({ doublon: 0, extension: 1, panne: 2, fraicheur: 2, compte: 3, appareil: 4, controle: 5, donnees: 6, passu: 7, forme: 8 });
+export const RANGS = Object.freeze({ doublon: 0, extension: 1, panne: 2, fraicheur: 2, compte: 3, appareil: 4, controle: 5, donnees: 6, passu: 7, forme: 8, stockage: 9 });
 // Les contrôles de nuit qui disent un doublon de N° (src/controleNuit.js) : le rang 0.
 const CONTROLES_DOUBLON = new Set(['numeros-double']);
 
@@ -35,6 +35,7 @@ const CONTROLES_DOUBLON = new Set(['numeros-double']);
 //   passu      [noms] de ce qui n'a pas pu être lu
 //   formes     nombre de pages de Vinted lues d'une forme inconnue
 //   fraicheur  groupesIncidents(…) (src/fraicheurIncidents.js) : [{ cle, type, site, cause, flux[], depuis, nom }]
+//   stockage   pointStockage(…) (src/stockagePersistant.js) : la copie de VRM peut être effacée par ce navigateur, ou null
 // Rend { etat: 'ok' | 'points' | 'passu', n (points à régler), points: [{ cle, type, rang, … }] }.
 export function pointsEcran(p = {}) {
   const out = [];
@@ -74,8 +75,11 @@ export function pointsEcran(p = {}) {
   const passu = Array.isArray(p.passu) ? p.passu.filter(Boolean) : [];
   if (passu.length) out.push({ cle: 'passu', type: 'passu', rang: RANGS.passu, quoi: passu, ton: 'passu' });
   if (Number.isFinite(p.formes) && p.formes > 0) out.push({ cle: 'forme', type: 'forme', rang: RANGS.forme, n: p.formes, ton: 'neutre' });
+  // (24 déc., proposition 268) Le navigateur PEUT effacer la copie de VRM sur cet appareil (src/stockagePersistant.js,
+  // `pointStockage`) : une rangée À SAVOIR (neutre, jamais comptée « à régler » : pas de reproche), avec le geste qui aide.
+  if (p.stockage && p.stockage.type === 'stockage') out.push({ ...p.stockage, rang: RANGS.stockage, ton: 'neutre' });
   out.sort((a, b) => a.rang - b.rang);
-  const aRegler = out.filter((x) => x.type !== 'forme' && x.type !== 'passu' && !(x.type === 'fraicheur' && x.ton === 'neutre')).length;
+  const aRegler = out.filter((x) => x.type !== 'forme' && x.type !== 'passu' && x.type !== 'stockage' && !(x.type === 'fraicheur' && x.ton === 'neutre')).length;
   const aSavoir = out.some((x) => x.type === 'fraicheur');
   return { etat: aRegler ? 'points' : passu.length ? 'passu' : aSavoir ? 'savoir' : 'ok', n: aRegler, points: out };
 }
@@ -109,5 +113,6 @@ export function gestePoint(pt, { inst = null, liensSite = {}, lienPaquet = null,
   if (pt.type === 'appareil') { const l = lienPaquet ? lienPaquet(pt) : ''; return l ? { code: 'installer', lien: l, telecharger: true } : null; }
   if (pt.type === 'donnees') return { code: 'sante' };
   if (pt.type === 'passu') return { code: 'relire' };
+  if (pt.type === 'stockage') return { code: 'stockage' };
   return null;
 }

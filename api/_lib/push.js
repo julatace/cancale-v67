@@ -21,7 +21,8 @@ import { sbCle } from './cle.js';
 import { accesVendeur } from './abonnement.js';
 import { decisionNotif, CATEGORIES_RETIREES, dansHeuresCalmes, regrouper, familleDe } from './notif-textes.js';
 import { rangerNotifGroupe, vidangerAttente, corrigerEtat, lireLu, nonLuesDeGenre } from './journal-notifs.js';
-import { fenetreGroupe, estUrgent, cleDuJour, resumeDeGroupe } from './notif-groupe.js';
+import { fenetreGroupe, estUrgent, cleDuJour, resumeDeGroupe, plafondJour } from './notif-groupe.js';
+import { discretesActives, discretiser } from './notif-discrete.js';   // (24 déc., proposition 259) l'écran verrouillé sans chiffres
 import { embellir, genreDe, etiquette, etiquetteGroupe, texteGroupe, imageSure, actionDe, ICONE_NOTIF, BADGE_NOTIF } from './notif-belle.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 // (15 nov.) La règle de rédaction (titre ≤ 40, corps ≤ 90, dates en clair, sans identifiant
@@ -456,13 +457,15 @@ export async function sendPushToAll(payload) {
   const fenetre = !duVendeur ? 0 : (fenBanc !== undefined && fenBanc !== '' && Number.isFinite(Number(fenBanc)) ? Math.min(Number(fenBanc), fenetreGroupe(prefs)) : fenetreGroupe(prefs));
   const urgent = urgentBrut === true || estUrgent({ cat, echeance }, t);
   const attendre = !!genre && !maj && !urgent;
+  // (24 déc., proposition 252) Le plafond de sonneries du jour (api/_lib/notif-groupe.js) : l'urgent passe toujours.
+  const plafondDuJour = duVendeur ? plafondJour(prefs || {}) : 0;
   const ranger = async (etat) => {
     if (!cat || !owner) return null;
     try {
       // (7 déc.) `ech` : l'échéance de l'objet (ms) — le réveil ne refait pas sonner un rappel déjà échu.
       const ech = echeance == null ? NaN : (typeof echeance === 'number' ? echeance : Date.parse(String(echeance)));
       return await rangerNotifGroupe({ cat, titre: notif.title, texte: notif.body, url: notif.url, etat, genre: genre ? genre.id : null, cle: cleIdem, ...(Number.isFinite(ech) ? { ech } : {}) },
-        { fenetre, attendre: etat === 'envoyee' && attendre, maintenant: t });
+        { fenetre, attendre: etat === 'envoyee' && attendre, plafond: plafondDuJour, peutPlafond: etat === 'envoyee' && !urgent && !maj && duVendeur && cat !== 'test', maintenant: t });
     } catch (_) { return null; }
   };
   if (discret) {
@@ -505,7 +508,8 @@ export async function sendPushToAll(payload) {
     const ici = (rangee.entrees || []).find((x) => x && x.seq === rangee.seq);
     const r = resumeDeGroupe([...rangee.groupe, ...(ici ? [ici] : [])], langue);
     if (r) {
-      const out = await pousserAuxAppareils(subs, aEnvoyerResume(r, rangee.seq));
+      const resume = aEnvoyerResume(r, rangee.seq);
+      const out = await pousserAuxAppareils(subs, discretesActives(prefs || (await prefsDuVendeur().catch(() => null))) ? discretiser(resume, { langue, nombre: r.n || 2 }) : resume);
       if (out.sent === 0) { try { await corrigerEtat(rangee.seq, 'echec'); } catch (_) {} }
       return { ...out, seq: rangee.seq, resume: r.n };
     }
@@ -523,11 +527,15 @@ export async function sendPushToAll(payload) {
   // Le numéro de l'entrée du centre voyage À CÔTÉ de l'adresse (le service
   // worker l'ajoute au toucher, public/sw.js) : l'adresse reste celle de l'objet.
   if (rangee) aEnvoyer.notif = rangee.seq;
+  // (24 déc., proposition 264) L'échéance de l'objet (ms) voyage avec : passée, l'app ouverte retire la notification de l'écran verrouillé.
+  { const ech = echeance == null ? NaN : (typeof echeance === 'number' ? echeance : Date.parse(String(echeance))); if (Number.isSafeInteger(ech) && ech > 0) aEnvoyer.ech = ech; }
+  let nGroupe = 1;
   if (regroupe && genre) {
     // Une notification par genre : la nouvelle remplace l'ancienne et dit
     // combien attendent (non lues du centre). Pas su ⇒ elle reste seule.
     const lu = rangee ? await lireLu().catch(() => null) : null;
     const k = rangee && lu ? nonLuesDeGenre(rangee.entrees, genre.id, lu, t) : 1;   // (20 nov., chasse-bugs) la MÊME horloge que l’entrée rangée (`at`)
+    nGroupe = k;
     aEnvoyer.genre = genre.id;
     if (k > 1) {
       Object.assign(aEnvoyer, texteGroupe({ ...aEnvoyer, ligne }, genre, k, langue));
@@ -538,7 +546,9 @@ export async function sendPushToAll(payload) {
   const act = actionDe(cat, brut.tag);
   // (7 déc., lot notifs-serveur) Le bouton parle la langue de la notification (`lang`), jamais « Voir la vente » sous « Sold ».
   if (act) aEnvoyer.actions = [{ action: act.action, title: libelleAction(act.title, langue), url: aEnvoyer.url || '/' }];
-  const out = await pousserAuxAppareils(subs, aEnvoyer);
+  // (24 déc., proposition 259) « Notifications discrètes » : l'écran verrouillé ne dit que la sorte (ni montant, ni pseudo,
+  // ni titre, ni photo) ; la cloche garde le texte entier (rangé plus haut).
+  const out = await pousserAuxAppareils(subs, discretesActives(prefs || (await prefsDuVendeur().catch(() => null))) ? discretiser(aEnvoyer, { famille: cat === 'test' ? 'test' : familleDe(cat), langue, nombre: nGroupe }) : aEnvoyer);
   const { sent, perimes } = out;
   // Aucun appareil ne l'a acceptée : le centre ne dit pas « envoyée ».
   if (rangee && sent === 0) { try { await corrigerEtat(rangee.seq, 'echec'); } catch (_) {} }
@@ -612,12 +622,13 @@ export async function vidangerResume() {
   const subs = await loadSubs();
   if (subs === null) return { vidange: 'pas-su' };
   const muet = !PUSH_PRET ? 'serveur' : !subs.length ? 'sans-appareil' : null;
-  const v = await vidangerAttente({ maintenant: t, etatPour: (x) => (dansHeuresCalmes(prefs, x.cat, t) ? 'calme' : muet || 'groupee') });
+  const v = await vidangerAttente({ maintenant: t, plafond: plafondJour(prefs), etatPour: (x) => (dansHeuresCalmes(prefs, x.cat, t) ? 'calme' : muet || 'groupee') });
   if (!v) return { vidange: 'pas-su' };
   if (v.rien) return { vidange: 'rien' };
   if (!v.groupe.length) return { vidange: muet || 'calme' };
   const r = resumeDeGroupe(v.groupe, await langueDuVendeur());
   const seq = v.groupe.reduce((m, x) => Math.max(m, x.seq || 0), 0) || null;
-  const out = await pousserAuxAppareils(subs, aEnvoyerResume(r, seq));
+  const resume = aEnvoyerResume(r, seq);
+  const out = await pousserAuxAppareils(subs, discretesActives(prefs) ? discretiser(resume, { langue: await langueDuVendeur(), nombre: r.n || 2 }) : resume);
   return { vidange: 'envoye', n: r.n, sent: out.sent };
 }

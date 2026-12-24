@@ -27,7 +27,7 @@
 //    total d'écran qu'il ne connaît pas.
 // Pur : aucune lecture, aucune écriture — l'app (Paramètres) l'importe aussi.
 // ────────────────────────────────────────────────────────────────────────────
-import { regrouper } from './notif-textes.js';
+import { regrouper, minutesParis } from './notif-textes.js';
 import { GENRES, genreDe, couper, sansEmoji, TITRE_MAX, CORPS_MAX } from './notif-belle.js';
 import { phraseResume, corpsGroupe, langueNotif, libelleAction } from './notif-redaction.js';
 
@@ -64,6 +64,48 @@ export function jourDeParis(t = Date.now()) {
     return `${v('year')}-${v('month')}-${v('day')}`;
   } catch (_) { return null; }
 }
+// ── (24 déc., proposition 252) LE PLAFOND DU JOUR ──────────────────────────
+// Un vendeur qui fait 20 ventes par jour finit par couper TOUTES les notifications, urgentes comprises. Au-delà de
+// N sonneries dans la journée (Paris), une notification qui peut attendre (rien d'urgent : ni échéance < 24 h, ni double
+// vente, ni mise à jour) ne sonne plus : elle va dans la cloche (« Dans le prochain résumé ») et part dans le résumé du
+// lendemain matin (8 h, ou au réveil des heures calmes). L'urgent passe toujours. Réglage : `push_prefs.plafondJour`
+// (5 · 8 · 12 ; `0` = sans plafond) ; défaut 8. Une SONNERIE = une notification partie (`envoyee`) ou un résumé (les
+// entrées `groupee` d'un même instant `dans`) : un résumé de six choses compte pour une.
+export const PLAFONDS_JOUR = [5, 8, 12];
+export const PLAFOND_JOUR_DEFAUT = 8;
+export const HEURE_MATIN_PLAFOND = 8 * 60;
+export function plafondJour(prefs) {
+  const v = prefs && typeof prefs === 'object' ? prefs.plafondJour : undefined;
+  if (v === 0 || v === '0') return 0;
+  const n = Number(v);
+  return PLAFONDS_JOUR.includes(n) ? n : PLAFOND_JOUR_DEFAUT;
+}
+// Les sonneries déjà faites aujourd'hui (Paris), lues sur les entrées de la cloche.
+export function sonsDuJour(entrees, t = Date.now()) {
+  const jour = jourDeParis(t);
+  if (!jour) return 0;
+  const vus = new Set();
+  for (const x of Array.isArray(entrees) ? entrees : []) {
+    if (!x || typeof x !== 'object') continue;
+    const at = x.etat === 'envoyee' ? x.at : x.etat === 'groupee' ? x.dans : null;
+    const ms = Date.parse(String(at || ''));
+    if (!Number.isFinite(ms) || ms > t || jourDeParis(ms) !== jour) continue;
+    vus.add(new Date(ms).toISOString());
+  }
+  return vus.size;
+}
+// Le prochain matin (8 h, Paris) après `t` : l'heure où le résumé du plafond part.
+export function prochainMatin(t = Date.now()) {
+  const jour = jourDeParis(t);
+  const pas = 15 * 60e3;
+  const depart = Math.floor(t / pas) * pas;
+  for (let k = 1; k <= 4 * 40; k++) {
+    const x = depart + k * pas;
+    if (jourDeParis(x) !== jour && minutesParis(x) === HEURE_MATIN_PLAFOND) return x;
+  }
+  return t + 24 * 3600e3;
+}
+
 const norm = (s) => sansEmoji(s).toLowerCase().replace(/\d+(?:[.,]\d+)?\s*€/g, '€').slice(0, 60);
 // La clé d'idempotence : objet + jour. Sans objet nommé (ni `cle`, ni `tag`) ⇒
 // `null` : rien à comparer, la notification n'est pas dédoublonnée ici.

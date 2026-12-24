@@ -31,6 +31,7 @@ import crypto from 'node:crypto';
 import { sbCle } from './cle.js';
 import { proprietaireCourant } from './owner.js';
 import { familleDe } from './notif-textes.js';
+import { sonsDuJour, prochainMatin } from './notif-groupe.js';   // (24 déc., proposition 252) le plafond du jour
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 
 export const ID_JOURNAL = 'push_journal';
@@ -106,7 +107,9 @@ export function indexJournal(entrees) {
 //   { journal, seq, entree, etat, groupe } sinon ; `groupe` = les entrées en
 //   attente qui partent AVEC celle-ci (fenêtre libre), marquées `groupee`.
 const ETATS_DOUBLON = new Set(['envoyee', 'calme', 'discret', 'attente', 'groupee', 'sans-appareil', 'serveur']);
-export function deciderEntree(journal, e, { fenetre = 0, attendre = false, maintenant = Date.now() } = {}) {
+// (24 déc., proposition 252) `plafond` : les sonneries permises aujourd'hui (0 = sans plafond) ; `peutPlafond` : cette
+// notification peut attendre (rien d'urgent). Plafond atteint ⇒ `attente` jusqu'au prochain matin (api/_lib/notif-groupe.js).
+export function deciderEntree(journal, e, { fenetre = 0, attendre = false, plafond = 0, peutPlafond = false, maintenant = Date.now() } = {}) {
   const j = journal && typeof journal === 'object' ? journal : {};
   const avant = Array.isArray(j.entrees) ? j.entrees : [];
   if (e.cle && avant.some((x) => x && x.cle === e.cle && ETATS_DOUBLON.has(x.etat))) return { doublon: true };
@@ -114,10 +117,16 @@ export function deciderEntree(journal, e, { fenetre = 0, attendre = false, maint
   const occupee = fenetre > 0 && Number.isFinite(son) && maintenant - son < fenetre * 60e3 && maintenant >= son;
   let etat = e.etat;
   if (etat === 'envoyee' && attendre && occupee) etat = 'attente';
+  const auPlafond = etat === 'envoyee' && peutPlafond && plafond > 0 && sonsDuJour(avant, maintenant) >= plafond;
+  if (auPlafond) etat = 'attente';
   const r = ajouterEntree(j, { ...e, etat }, maintenant);
   const jr = r.journal;
   let groupe = [];
-  if (etat === 'attente') {
+  if (auPlafond) {
+    // Le résumé part au prochain matin ; une fenêtre déjà ouverte plus tôt garde son heure (la vidange respecte le plafond).
+    const fin = new Date(prochainMatin(maintenant)).toISOString();
+    if (!(typeof jr.attenteJusqua === 'string' && jr.attenteJusqua <= fin)) jr.attenteJusqua = fin;
+  } else if (etat === 'attente') {
     // La fenêtre se ferme à `dernierSon + fenetre` : le résumé part alors (jamais repoussé).
     const fin = new Date(son + fenetre * 60e3).toISOString();
     if (!(typeof jr.attenteJusqua === 'string' && jr.attenteJusqua <= fin)) jr.attenteJusqua = fin;
@@ -142,21 +151,27 @@ export function deciderEntree(journal, e, { fenetre = 0, attendre = false, maint
 // récapitulatif du réveil la dira) ; 'sans-appareil' / 'serveur' (rien ne peut
 // sonner). Défaut : 'groupee'. Rend `null` (rien d'échu) ou `{ journal, groupe }`
 // — `groupe` : les entrées qui partent dans le résumé.
-export function vidangerEntrees(journal, { maintenant = Date.now(), etatPour = null } = {}) {
+// (24 déc., proposition 252) `plafond` : le plafond du jour déjà atteint ⇒ ce qui devait partir RESTE en attente et le
+// résumé est reporté au prochain matin (jamais une sonnerie de plus ce jour-là).
+export function vidangerEntrees(journal, { maintenant = Date.now(), etatPour = null, plafond = 0 } = {}) {
   const j = journal && typeof journal === 'object' ? journal : null;
   if (!j || !Array.isArray(j.entrees)) return null;
   const fin = Date.parse(j.attenteJusqua || '');
   if (!Number.isFinite(fin) || fin > maintenant) return null;
   const at = new Date(maintenant).toISOString();
+  const plein = plafond > 0 && sonsDuJour(j.entrees, maintenant) >= plafond;
   const groupe = [];
+  let gardees = 0;
   const entrees = j.entrees.map((x) => {
     if (!x || x.etat !== 'attente') return x;
     const e = typeof etatPour === 'function' ? etatPour(x) : 'groupee';
+    if (e === 'groupee' && plein) { gardees++; return x; }
     if (e === 'groupee') { groupe.push(x); return { ...x, etat: 'groupee', dans: at }; }
     return { ...x, etat: ETATS.includes(e) ? e : 'groupee' };
   });
   const { attenteJusqua: _a, rev: _r, ...reste } = j;
   const out = { ...reste, entrees };
+  if (gardees) out.attenteJusqua = new Date(prochainMatin(maintenant)).toISOString();
   if (groupe.length) out.dernierSon = at;
   return { journal: out, groupe };
 }
@@ -252,9 +267,9 @@ export async function rangerNotifGroupe(e, opts = {}) {
   return r ? { seq: r.seq, entrees: r.journal.entrees, etat: r.etat, groupe: r.groupe || [] } : null;
 }
 // (11 nov.) Vide la fenêtre échue (rien d'échu ⇒ `{ groupe: [] }` ; `null` pas su).
-export async function vidangerAttente({ maintenant = Date.now(), etatPour = null } = {}) {
+export async function vidangerAttente({ maintenant = Date.now(), etatPour = null, plafond = 0 } = {}) {
   let rien = false;
-  const r = await modifierJournal((d) => { const x = vidangerEntrees(d, { maintenant, etatPour }); if (!x) { rien = true; return undefined; } return x; });
+  const r = await modifierJournal((d) => { const x = vidangerEntrees(d, { maintenant, etatPour, plafond }); if (!x) { rien = true; return undefined; } return x; });
   if (rien) return { groupe: [], rien: true };
   return r ? { groupe: r.groupe, entrees: r.journal.entrees } : null;
 }

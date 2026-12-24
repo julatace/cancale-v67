@@ -32,7 +32,10 @@ import { lireComptes, lireTout } from './pilotage.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 // (16 nov., satisfaction-clients, point 4) Les 10 premières minutes : LA règle de l'app (étape atteinte + temps,
 // regroupés par étape, rien sous 5 vendeurs, coupable), importée telle quelle.
-import { agregerDemarrage, CLE_MESURE_DEMARRAGE, CLE_MESURE_COUPEE } from '../../src/mesureDemarrage.js';
+import { agregerDemarrage, CLE_MESURE_DEMARRAGE, CLE_MESURE_COUPEE, mesureCoupee } from '../../src/mesureDemarrage.js';
+// (24 déc., proposition 255) De l'inscription au premier chiffre : les dates rangées par le serveur (`vrm_parcours.faits`),
+// regroupées par étape, rien sous 5 comptes (src/premierResultat/delai.js).
+import { delaisPremierResultat } from '../../src/premierResultat/delai.js';
 
 const NEUTRE = '00000000-0000-0000-0000-000000000000';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -49,6 +52,7 @@ export const REQUETES = Object.freeze({
   extension: 'app_data?or=(id.like.ext_appareil_*,id.in.(lbc_accounts,vc_session))&select=owner',
   lecture: 'app_data?or=(id.like.harvest_*_listings,id.like.harvest_*_orders_*,id.in.(lbc_listings,lbc_ventes,vc_listings,vc_ventes))&select=owner',
   abonnements: 'abonnements?select=owner,statut,mode_test',
+  parcoursFaits: 'app_data?id=eq.vrm_parcours&select=owner,f:data->faits',
 });
 
 // Le lundi (UTC) de la semaine d'une date, « AAAA-MM-JJ » ; `null` si illisible.
@@ -121,16 +125,20 @@ export async function routeParcoursComptes({ utilisateur, env = process.env, fet
   if (!proprio) return { code: 503, corps: { ok: false, raison: 'proprietaire-inconnu' } };
   if (String(utilisateur.id).toLowerCase() !== proprio) return { code: 403, corps: { ok: false, raison: 'proprietaire' } };
   // La garde est passée : seulement maintenant, la clé de service lit.
-  const [comptes, mains, vinted, extension, lecture, abonnements] = await Promise.all([
+  const [comptes, mains, vinted, extension, lecture, abonnements, parcoursFaits] = await Promise.all([
     lireComptes(env, fetcher),
     lireTout(env, fetcher, REQUETES.mains),
     lireTout(env, fetcher, REQUETES.vinted),
     lireTout(env, fetcher, REQUETES.extension),
     lireTout(env, fetcher, REQUETES.lecture),
     lireTout(env, fetcher, REQUETES.abonnements),
+    lireTout(env, fetcher, REQUETES.parcoursFaits),
   ]);
   const corps = calculerParcours({ proprio, lu: { comptes, mains, vinted, extension, lecture, abonnements } });
   // Regroupé PAR ÉTAPE, jamais par compte : seulement des nombres, et rien sous le seuil d'anonymat.
   corps.demarrage = agregerDemarrage(mains, { proprio });
+  // (24 déc., proposition 255) Le temps jusqu'au premier chiffre, par étape ; la mesure coupée (Paramètres → Données) écarte le compte.
+  const coupes = Array.isArray(mains) ? new Set(mains.filter((r) => r && mesureCoupee(r.off)).map((r) => String(r.owner || '').toLowerCase())) : null;
+  corps.premierResultat = coupes ? delaisPremierResultat({ comptes, parcours: parcoursFaits, coupes, proprio }) : { ok: false, raison: 'base' };
   return { code: 200, corps };
 }

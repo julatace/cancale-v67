@@ -218,7 +218,8 @@ import {FAMILLES as FAMILLES_NOTIF,familleActive as familleNotifActive,reglageCa
 import {reglageSeuilAvis,SEUILS_AVIS,SEUIL_AVIS_DEFAUT,avisTousAllume} from '../avisNegatif.js';   // (11 nov.) le seuil « avis négatif » (push_prefs.avisSeuil)
 import { useOrdreSites, poserOrdreSites, SITES_ACCUEIL } from '../accueilSites.js';   // (17 déc.) « Accueil personnalisé » : l'ordre des sites
 import { MarqueSite as MarqueSiteOrdre } from '../plateformes/MarqueSite.jsx';   // (17 déc.) « Ordre des sites » : la tuile claire, comme Mes sites et Déclarer
-import {fenetreGroupe,FENETRES as FENETRES_GROUPE} from '../../api/_lib/notif-groupe.js';
+import {fenetreGroupe,FENETRES as FENETRES_GROUPE,plafondJour,PLAFONDS_JOUR} from '../../api/_lib/notif-groupe.js';
+import {discretesActives} from '../../api/_lib/notif-discrete.js';   // (24 déc., proposition 259) l'écran verrouillé sans chiffres
 // ⟦← App.jsx #5⟧
 import GuideIphone, { useGuideIphone } from '../GuideIphone.jsx';
 // (6 nov.) « Recevoir les SMS Mondial Relay » : jeton, adresse, pas-à-pas Raccourcis (api/_lib/sms-mondialrelay.js).
@@ -2272,6 +2273,22 @@ function PushPrefsSetting({ comptes, onMuets }) {
           onChange={(v)=>ecrirePrefs(v==='non' ? { ...(prefs || {}), regrouper: false } : { ...(prefs || {}), regrouper: true, groupe: { ...((prefs && prefs.groupe) || {}), fenetre: Number(v) } }, tr('l13.np.leRegroupement'))}
           options={[{ v: 'non', l: tr('l13.np.non') }, ...FENETRES_GROUPE.map((f) => ({ v: String(f), l: f >= 60 ? '1 h' : `${f} min` }))].map((o) => ({ ...o, data: { 'data-np-fenetre-choix': o.v } }))}/>
       </div>
+      {/* (24 déc., proposition 252) Le plafond du jour (api/_lib/notif-groupe.js, `plafondJour`) : au-delà, une notification qui
+          peut attendre va dans la cloche et part dans le résumé du lendemain matin ; l'urgent passe toujours. */}
+      {(() => { const pl = plafondJour(prefs || {}); return (
+        <div className="vrm-np-ligne vrm-np-ligne-col" data-np-plafond={pl}>
+          <span className="vrm-np-lib">{tr('p251.plafond.lib')}<small>{pl ? tr('p251.plafond.sous', { n: pl }) : tr('p251.plafond.sans')}</small></span>
+          <Segmente forme="pilules" label={tr('p251.plafond.lib')} plein value={String(pl)} disabled={!prefs||busy}
+            onChange={(v)=>ecrirePrefs({ ...(prefs || {}), plafondJour: Number(v) }, tr('p251.plafond.quoi'))}
+            options={[...PLAFONDS_JOUR.map((n) => ({ v: String(n), l: String(n) })), { v: '0', l: tr('p251.plafond.aucun') }].map((o) => ({ ...o, data: { 'data-np-plafond-choix': o.v } }))}/>
+        </div>); })()}
+      {/* (24 déc., proposition 259) « Notifications discrètes » (api/_lib/notif-discrete.js) : sur l'écran verrouillé, la sorte
+          seulement (« Nouvelle vente ») — ni montant, ni pseudo, ni titre, ni photo ; la cloche garde le texte entier. */}
+      {(() => { const on = discretesActives(prefs || {}); const nom = tr('p251.discretes.lib'); return (
+        <div className="vrm-np-ligne" data-np-discretes={on ? 'on' : 'off'}>
+          <span className="vrm-np-lib">{nom}<small>{tr('p251.discretes.sous')}</small></span>
+          <Interrupteur on={on} onClick={() => { const suite = { ...(prefs || {}) }; if (on) delete suite.discretes; else suite.discretes = true; ecrirePrefs(suite, `« ${nom} »`); }} disabled={!prefs || busy} label={tr(on ? 'avisRecus.on' : 'avisRecus.off', { quoi: nom })}/>
+        </div>); })()}
     </details>
     </>
   );

@@ -322,6 +322,10 @@ self.addEventListener('push', event => {
     timestamp: Date.now(),
     data: {
       genre,
+      // (24 déc., proposition 264) Le n° de l'entrée de la cloche et l'échéance de l'objet : l'app ouverte retire de l'écran
+      // verrouillé une notification LUE dans la cloche, ou dont l'échéance est passée (src/notifsAFermer.js).
+      ...(Number.isSafeInteger(data.notif) && data.notif > 0 ? { seq: data.notif } : {}),
+      ...(Number.isSafeInteger(data.ech) && data.ech > 0 ? { ech: data.ech } : {}),
       url: avecNotif(cheminApp(data.url), data.notif),
       actions: Object.fromEntries(actions.map((x) => [x.action, avecNotif(cheminApp(x.url || data.url), data.notif)])),
     },
