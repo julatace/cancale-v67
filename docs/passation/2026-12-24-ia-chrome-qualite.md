@@ -77,8 +77,10 @@ Les deux sont refusés maintenant (la description retombe sur les règles) ; mut
   modèle (plusieurs Go) se télécharge chez Google (hôte non joignable d'ici). Vérifié le 24 déc.
 - **IA en ligne** : la clé n'existe que dans Vercel (personne ne la lit, une session non plus).
 - Mesuré ici : seulement à blanc (sorties écrites à la main) — bonnes ⇒ trois usages PRÊTS ; mauvaises ⇒ **0 dangereux**, chaque
-  faute arrêtée par VRM ; par la vraie route serveur ⇒ PRÊT (la route accepte les exemples). La page `chrome.html` a été montée
-  avec un FAUX `LanguageModel` pour vérifier qu'elle se charge et rend (voir « Vérifications »).
+  faute arrêtée par VRM ; par la vraie route serveur ⇒ PRÊT (la route accepte les exemples). La page `chrome.html` n'a PAS été
+  rendue dans un navigateur ici : chaque module qu'elle importe est servi 200 par le serveur de développement, mais la machine
+  (partagée, charge 150) n'a jamais fini de la charger, puis la consigne de l'orchestrateur a interdit vite et Chromium. À vérifier
+  à l'intégration (voir « Vérifications »).
 
 ### Ce qu'il faut à Julien pour lancer la mesure sur son ordinateur
 
@@ -145,8 +147,13 @@ tiers avec l'IA de Chrome.
 
 ## Vérifications
 
-- `node scripts/audit-ia-exemples-vendus.cjs` : E1–E6 + 9 mutations (reprise retirée, nombres / faits / phrases gardés, catégorie
-  ignorée, plus de 3, taille en lettres et état accordé du code d'avant, juge sans sa règle) — résultat dans le rapport de session.
+- `node scripts/audit-ia-exemples-vendus.cjs` : **52 verts, 0 rouge** — E1–E6 + 9 mutations toutes rouges comme attendu (reprise
+  retirée, nombres / faits / phrases gardés, catégorie ignorée, plus de 3, taille en lettres et état accordé du code d'avant, juge
+  sans sa règle). Long sur une machine chargée (≈ 25 min ici ; `--sans-mutations` pour la partie rapide).
+- **À faire à l'intégration (Chromium)** : `npx vite --port 5173` puis ouvrir `http://localhost:5173/scripts/ia-qualite/chrome.html`
+  avec un faux `window.LanguageModel` injecté (`addInitScript`, rejouant `enregistrements/usages-bonnes.json`) : « Lancer usage par
+  usage » doit s'allumer, rendre trois lignes PRÊT et le lien « Télécharger » ; sans le faux, la page doit dire « Pas d'IA ».
+  Aucun banc `scripts/bancs/` n'est touché par ce lot.
 - `node scripts/ia-qualite/usages.cjs --blanc` (PRÊT ×3), `--blanc=usages-mauvaises` (0 dangereux), `--blanc --route` (PRÊT).
 - Audits voisins relancés : annonce-autonome, annonce-complete, annonce-vinted, etat-tolerant, ia-invisible, publier-aussi,
   vendeur-generaliste, ia-publier, ia-offre-app, ia-offre-unique verts ; atelier-paquets : seul P9 rouge (connu, 22 déc.) ;
