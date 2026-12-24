@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (24 déc., tresorerie-cas-24dec) src/TresorerieCas.jsx : 30 jours en trois lignes, frais par compte, prix mini franchi, espèces, attestation de CA, CFE, stock.
+  { id: 'tresorerie-cas-micro', date: '2026-12-24', titre: 'Trésorerie, espèces, attestation de CA', phrase: 'Les 30 jours en trois lignes, CFE et variation du stock.', tab: 'argent_declarer', pour: 'pro', mode: 'tous', sites: ['tous'], cible: '[data-tc-repli]' },
   // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
   { id: 'etiquetage-vendeur', date: '2026-12-23', titre: 'Ton propre N° reconnu et imprimé', phrase: 'Titre, description ou photo, dès l’Extension.', tab: 'etiquetage', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-etq-imprimer-n]' },
   { id: 'ebay-demarrage-3-etapes', date: '2026-12-23', titre: 'eBay : bien démarrer en 3 étapes', phrase: 'Toutes tes annonces importées, même au-delà de 1 000.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
