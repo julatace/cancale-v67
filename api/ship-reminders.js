@@ -2647,9 +2647,8 @@ async function passageDuCron(req, res, moment, bailEtat) {
         lireComptes: lireComptesEbay, comptesActifs, lireProjection: lireProjectionEbay, acces: accesVendeur, budgetMs: tempsGerer,
         // (24 déc., ebay-lancement) le plancher des enchères remises à prix fixe, et « fait seul » (registre vrm_auto_dit) pour
         // les retours, annulations et enchères traités par SES règles.
-        // (24 déc.) la notification « fait seul » (registre `vrm_auto_dit`) arrive avec le train ext 18 (claude/ext-bravo-bilan-23dec) :
-        // elle se branchera ici (`notifierGestes`) avec sa route ; d'ici là le passage tourne sans notifier.
-        lireReglageVendeur: lireReglageEbay,
+        // (24 déc.) le train ext 18 est fusionné (gestes-auto-notif.js) : la notification « fait seul » est branchée.
+        lireReglageVendeur: lireReglageEbay, notifierGestes: (o, journal) => contexteVendeur.run({ owner: o }, () => notifierGestesEbay(journal)),
         pousser: (o, n) => contexteVendeur.run({ owner: o }, () => sendPushToAll(n)) });
     } catch (e) { gerer = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
     await verserQuotaBorne();

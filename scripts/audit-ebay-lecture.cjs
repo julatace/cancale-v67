@@ -223,7 +223,8 @@ async function sectionFGH() {
   const comm = (/const commerciales=new Set\(\[([^\]]*)\]/.exec(route) || [])[1] || '';
   dit(/favoris:\(ctx\)=>apresVenteEbay\.favoris/.test(route) && !/'favoris'/.test(comm), 'G3 la route `favoris` existe et ne fait que lire (hors des gestes qui engagent)');
   const sr = sansCommentaires(fs.readFileSync(path.join(RACINE, 'api/ship-reminders.js'), 'utf8'));
-  dit(/moment === 'ebayauto'[\s\S]{0,1500}passageVeilleEbay\(\)/.test(sr) && /veilleEbayVendeur\(o,/.test(sr), 'H1 la veille tourne chaque heure, app fermée (le passage `ebayauto` du workflow GitHub)');
+  // (24 déc.) le passage `ebayauto` a grandi (gestes notifiés, quota, Growth Check) : la veille reste DANS ce bloc, avant sa réponse.
+  dit(/moment === 'ebayauto'(?:(?!\n  if \(moment === )[\s\S]){0,6000}passageVeilleEbay\(\)/.test(sr) && /veilleEbayVendeur\(o,/.test(sr), 'H1 la veille tourne chaque heure, app fermée (le passage `ebayauto` du workflow GitHub)');
   const app = sansCommentaires(fs.readFileSync(path.join(RACINE, 'src/App.jsx'), 'utf8'));
   // (9 déc., v4) le bloc d'Aujourd'hui s'écrit `{(tab==='journee'||(tab==='messages'&&…))&&…` (alertes en tête de Messages v4) : même bloc.
   const montees = ['journee', 'ventes', 'messages'].filter((t) => new RegExp(`tab==='${t}'(?:\\|\\|\\(tab==='[a-z_]+'[^)\\n]*\\)\\))?&&[^\\n]*<CarteConnexionEbay `).test(app));

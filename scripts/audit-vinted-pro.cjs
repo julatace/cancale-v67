@@ -108,7 +108,7 @@ async function controler(racine) {
 
   // ── B ── branchements (code sans commentaires)
   const sans = (f) => fs.readFileSync(path.join(racine, f), 'utf8').replace(/\/\/.*$/gm, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
-  const reg = sans('src/ecrans/Reglages.jsx'), app = sans('src/App.jsx'), fp = sans('src/FacturePro.jsx');
+  const reg = sans('src/ecrans/Reglages.jsx'), app = sans('src/App.jsx'), fp = sans('src/FacturePro.jsx') + '\n' + sans('src/facturePro/donnees.js');   // (24 déc.) les données de la facture vivent dans src/facturePro/donnees.js
   ok('B1 Comptes liés : statut par statutProVinted + e-mails Pro par compte', /statutProVinted\(\{\s*profil:/.test(reg) && /email_sale_\*&data->>pro=eq\.true&select=uid/.test(reg) && /<PhraseComptePro/.test(reg) && /<ArgentComptePro/.test(reg));
   ok('B2 facture : comptesProFacture', /comptesPro:\s*comptesProFacture\(/.test(fp));
   ok('B3 ventes : _prixPro posé au chargement des ventes', /type === 'sold' \? await appliquerPrixProCompte/.test(app));
