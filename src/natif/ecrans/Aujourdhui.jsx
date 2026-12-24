@@ -1046,7 +1046,9 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
     // se compare : la semaine passée coupée au MÊME MOMENT (`statsPeriodes`, `precedente`) — « vs sem. passée » à l'œil, la phrase
     // entière au lecteur d'écran. Un chiffre qu'on ne peut pas vérifier est invendable (CLAUDE.md §2.7).
     const ecart = S && S.ecart != null ? { texte: signe(S.ecart), bon: S.ecart > 0, suite: <>{tr('v4.ecart.vsSem')}<span className="n-lu-seul">{' ' + tr('v4.ecart.memeMoment')}</span></> } : null;
-    const joursC = courbe && Array.isArray(courbe.jours) ? courbe.jours.slice(-7) : null;
+    // (24 déc., semaine-alignee) La courbe suit la semaine DU CHIFFRE (lundi → dimanche, `courbe.semaine`, src/aujourdhui/modele.js
+    // `joursSemaine`) : avant, les 7 derniers jours (V S D L M M J) sous « Vendu cette semaine », qui compte depuis lundi.
+    const joursC = courbe && Array.isArray(courbe.semaine) ? courbe.semaine : null;
     const pm = porteMonnaie || null;
     const pmPartiel = !!pm && pm.m != null && pm.n < pm.m;
     // (10 déc., bugs iPhone) Jamais « ≥ » devant un montant : la couverture est NOMMÉE dans le libellé (« En attente · 2/3 comptes »).
@@ -1114,7 +1116,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
           <AvertAnnulation debut={debutSemaineLocale()} lieu="journee"/>
           {manqueV && nomsManque(V.manque).length ? <Pourquoi attrs={{ 'data-v4-manque-pourquoi': nomsManque(V.manque).length }}><span className="vrm-sensible">{tr('v4.manque.pourquoi', { noms: nomsManque(V.manque).join(', ') })}</span></Pourquoi> : null}
           {/* (17 déc., etats-erreur #2176) Base injoignable et rien de lu : pas de graphique vide (un grand trou noir sous « — »). */}
-          {baseKOJ && !lu ? null : <CourbeSept jours={joursC} libelle={tr('v4.courbe')} valeurDefaut/>}
+          {baseKOJ && !lu ? null : <CourbeSept jours={joursC} libelle={tr('v4.courbe.semaine')} valeurDefaut semaine/>}
           <LigneAEnvoyer pub={pubEnvoyer}/>
           <div className="n-v4-espace-geste" aria-hidden="true"/>
           {qrSeul ? <BoutonBlanc icone={<Icon name="qr" size={19}/>} onClick={() => setDepotQr({ depart: envoisQr[0].cle })}

@@ -1,3 +1,10 @@
+// (24 déc., semaine-alignee) F7 se joue à une HEURE SIMULÉE (`BANC_F7_INSTANT`, posé par ce banc pour son sous-processus) : le temps
+// du banc (bases inventées, session) est DÉCALÉ jusqu'à cet instant avant tout require ; la page l'est par `clock.install`.
+if (process.env.BANC_F7_INSTANT) {
+  const V = Date, dec = V.parse(process.env.BANC_F7_INSTANT) - V.now();
+  global.__DateVraie = V;
+  global.Date = class extends V { constructor(...a) { if (a.length) super(...a); else super(V.now() + dec); } static now() { return V.now() + dec; } };
+}
 process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
 require(require('path').join(__dirname, '..', '_horloge-notif.cjs'));
 require('./_porte-banc.cjs');
@@ -15,6 +22,10 @@ require('./_porte-banc.cjs');
 //    F4 la courbe dit au repos la valeur du dernier jour connu (`[data-v4-val-defaut]` : un montant en €, à droite) ;
 //    F5 une copie de l'écran prise dans la MINUTE même ne dit pas « Vu à <l'heure du téléphone> » (« Mise à jour… ») ;
 //    F6 « Créer une nouvelle annonce » (sous LE bouton) a la largeur du bouton.
+//    F7 (24 déc., semaine-alignee) la courbe sous « Vendu cette semaine » est la SEMAINE DU CALENDRIER : ses 7 jours = lundi → dimanche de
+//       la semaine en cours, aujourd'hui à sa place (lettre allumée), aucun point ni morceau de trait après aujourd'hui, et la somme des
+//       jours passés = « Vendu cette semaine » (une seule source). Horloge simulée un JEUDI 15 h et un LUNDI 10 h (heure de Paris),
+//       base v4 tout lue (_base-demo-v4.cjs, inventée). Le lundi : un seul point, sa valeur dite au repos.
 //  F1 se juge sur UN compte tout lu : un total partiel (« il manque 2 comptes ») n'a pas d'écart, par règle.
 //  `BANC_DIST=…` (avant/après), `LARGEURS=390,1512`, `THEMES=sombre,clair`, `SHOTS=<dossier>`.
 // ════════════════════════════════════════════════════════════════════════════
@@ -55,16 +66,82 @@ const lire = (o) => o.pg.evaluate(() => {
   // le bord droit du TEXTE (l'emplacement lui-même est pleine largeur)
   const fr = fig ? fig.getBoundingClientRect() : null; let dr = null;
   if (d) { const rg = document.createRange(); rg.selectNodeContents(d); dr = rg.getBoundingClientRect(); }
+  // (24 déc., semaine-alignee) le point d'encre du dernier jour connu : la valeur au repos se pose AU-DESSUS de lui (milieu de semaine
+  // compris), plus forcément au bord droit.
+  const pd = fig ? fig.querySelector('.n-v4-point-dernier') : null; const px = pd ? pd.getBoundingClientRect().left : null;
   return {
     ecart: g ? g.getAttribute('data-v4-ecart') : null, sous: g ? (g.querySelector('.n-v4-sous') || {}).textContent : '',
     suite: suite ? suite.textContent.replace(/\s+/g, ' ').trim() : '',
     cases,
     creer: (() => { const c = R.querySelector('[data-na-creer]'), b = R.querySelector('.n-v4-plein'); if (!c || !b) return null; const g = c.closest('.n-groupe') || c; const x = g.getBoundingClientRect(), y = b.getBoundingClientRect(); return { g: [Math.round(x.left), Math.round(x.right)], b: [Math.round(y.left), Math.round(y.right)] }; })(),
-    defaut: d ? { txt: d.textContent.replace(/\s+/g, ' ').trim(), aDroite: !!(fr && dr && fr.right - dr.right < 60) } : null,
+    defaut: d ? { txt: d.textContent.replace(/\s+/g, ' ').trim(), auPoint: !!(dr && px != null && px >= dr.left - 30 && px <= dr.right + 30), px: px == null ? null : Math.round(px), texte: dr ? [Math.round(dr.left), Math.round(dr.right)] : null } : null,
   };
 });
 
-(async () => {
+// ── F7 ── la courbe de la semaine du calendrier, lue dans la page (data-* et nombres rendus, jamais un libellé)
+const lireSemaine = (o) => o.pg.evaluate(() => {
+  const R = document.querySelector('[data-v4-journee]'); if (!R) return null;
+  const g = R.querySelector('[data-v2-bloc="chiffres"]'), f = R.querySelector('.n-v4-graphe'); if (!f) return { sansCourbe: true };
+  const W = f.getBoundingClientRect();
+  const ligne = f.querySelector('svg path[stroke-width="2"]');
+  const xs = ligne ? [...String(ligne.getAttribute('d') || '').matchAll(/[ML]\s*(-?[\d.]+),/g)].map((m) => Number(m[1])) : [];
+  const fr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const dow = new Date().getDay();
+  const d = f.querySelector('[data-v4-val-defaut]');
+  return {
+    jours: (f.getAttribute('data-v4-courbe-jours') || '').split(',').filter(Boolean), valeurs: (f.getAttribute('data-v4-courbe') || '').split(','),
+    avenir: (f.getAttribute('data-v4-courbe-avenir') || '').split(','), auj: f.getAttribute('data-v4-courbe-auj'),
+    lettreOn: [...f.querySelectorAll('[data-v4-jour]')].findIndex((e) => e.classList.contains('on')), nLettres: f.querySelectorAll('[data-v4-jour]').length,
+    points: [...f.querySelectorAll('[data-v4-point]')].map((e) => Number(e.getAttribute('data-v4-point'))),
+    dernier: [...f.querySelectorAll('[data-v4-dernier]')].map((e) => Number(e.getAttribute('data-v4-dernier'))),
+    xMax: xs.length ? Math.max(...xs) : null, nX: xs.length, largeurSvg: 346,
+    vendu: g ? g.getAttribute('data-v4-vendu') : null, chiffres: g ? g.getAttribute('data-v2-chiffres') : null, manque: g ? g.getAttribute('data-v4-manque') : null,
+    jourParis: fr, dow, defaut: d ? d.textContent.replace(/\s+/g, ' ').trim() : '', large: Math.round(W.width),
+  };
+});
+async function f7(nav) {
+  const { fabriquerDemo } = require('./_base-demo-v4.cjs');
+  const nom = process.env.BANC_F7_NOM || 'jour';
+  const combos = String(process.env.BANC_F7_VUES || '390:sombre').split(',').map((x) => x.split(':'));
+  for (const [Ws, T] of combos) {
+    const W = Number(Ws), v = `${nom} ${W} ${T}`;
+    const o = await P.ouvrir(nav, { W, sombre: T === 'sombre', dsf: 2, b: fabriquerDemo(), url: '/manifest.webmanifest', api: B.apiVolume, ls: J.ls(), vignette: J.vignette, contexte: J.contexte(W) });
+    // L'horloge de Playwright journalise `Date.now()` du banc et rejoue l'écart dans la page : elle s'installe avec la VRAIE horloge.
+    { const D = global.Date, cible = D.now(); global.Date = global.__DateVraie; try { await o.pg.clock.install({ time: cible }); } finally { global.Date = D; } }
+    await o.pg.goto(`${URL()}/?tab=journee`, { waitUntil: 'domcontentloaded' }).catch(() => {});
+    await P.pret(o.pg);
+    await o.pg.waitForFunction(() => { const g = document.querySelector('[data-v4-journee] [data-v2-bloc="chiffres"]'); const f = document.querySelector('[data-v4-journee] .n-v4-graphe'); return g && g.getAttribute('data-v2-chiffres') === 'lu' && f && /\d/.test(f.getAttribute('data-v4-courbe') || ''); }, null, { timeout: 20000 }).catch(() => {});
+    await o.pg.waitForTimeout(1500);
+    const e = await lireSemaine(o);
+    if (!e || e.sansCourbe) { dire(false, `${v} · F7 l'écran ou la courbe n'est pas monté (${JSON.stringify(e)})`); await cap(o, `f7-${nom}-${W}-${T}-ko`); await o.ctx.close(); continue; }
+    const iAuj = (e.dow + 6) % 7;
+    const lundi = (c) => new Date(c + 'T12:00:00Z').getUTCDay() === 1;
+    const suite = e.jours.length === 7 && e.jours.every((c, i) => i === 0 || Date.parse(c + 'T12:00:00Z') - Date.parse(e.jours[i - 1] + 'T12:00:00Z') === 86400000);
+    dire(e.jours.length === 7 && lundi(e.jours[0]) && suite && e.jours[iAuj] === e.jourParis,
+      `${v} · F7a les 7 jours de la courbe = lundi → dimanche de la semaine en cours, aujourd'hui (${e.jourParis}) en position ${iAuj} (${e.jours.join(' ')})`);
+    dire(String(e.auj) === String(iAuj) && e.lettreOn === iAuj && e.nLettres === 7, `${v} · F7b la lettre allumée est aujourd'hui (allumée ${e.lettreOn}, attendue ${iAuj}, ${e.nLettres} lettres)`);
+    const apres = e.valeurs.slice(iAuj + 1);
+    const xAuj = (iAuj * e.largeurSvg) / 6;
+    dire(e.avenir.length === 7 && e.avenir.every((a, i) => a === (i > iAuj ? '1' : '0')) && apres.every((x) => x === '') && e.points.every((i) => i <= iAuj) && e.dernier.every((i) => i <= iAuj) && (e.xMax == null || e.xMax <= xAuj + 0.5),
+      `${v} · F7c aucun point ni trait après aujourd'hui (avenir ${e.avenir.join('')}, valeurs après ${JSON.stringify(apres)}, points ${e.points.join(',')}, trait jusqu'à x=${e.xMax} ≤ ${xAuj.toFixed(1)})`);
+    const passes = e.valeurs.slice(0, iAuj + 1);
+    if (passes.some((x) => x === '')) dire(!!e.manque, `${v} · F7d un jour passé pas su : le chiffre le dit (manque « ${e.manque || ''} »)`);
+    else { const somme = passes.reduce((s, x) => s + Number(x), 0); dire(e.vendu !== '' && e.vendu != null && somme === Number(e.vendu), `${v} · F7d somme des jours passés de la courbe (${somme} cts) = « Vendu cette semaine » (${e.vendu} cts)`); }
+    dire(/\d/.test(e.defaut) && /€/.test(e.defaut), `${v} · F7e la valeur au repos est dite (« ${e.defaut} »)`);
+    if (iAuj === 0) dire(e.points.filter((i) => i === 0).length === 1 && e.dernier.length === 1 && e.dernier[0] === 0 && e.nX <= 1, `${v} · F7f le lundi : un seul point (le point d'encre), aucun trait (points ${e.points.join(',')}, d avec ${e.nX} sommet(s))`);
+    await o.pg.evaluate(() => window.scrollTo(0, 0)); await o.pg.waitForTimeout(300); await cap(o, `f7-${nom}-${W}-${T}`);
+    if (o.erreurs.length) dire(false, `${v} · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`);
+    await o.ctx.close().catch(() => {});
+  }
+}
+if (process.env.BANC_F7_INSTANT) {
+  (async () => {
+    await new Promise((r) => P.srv.listen(P.PORT, r));
+    const nav = await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
+    try { await f7(nav); } finally { await nav.close().catch(() => {}); P.srv.close(); }
+    process.exit(ko ? 1 : 0);
+  })();
+} else (async () => {
   await new Promise((r) => P.srv.listen(P.PORT, r));
   const nav = await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
   try {
@@ -88,7 +165,7 @@ const lire = (o) => o.pg.evaluate(() => {
       const dispo = e.cases.find((c) => c.cle === 'dispo'), att = e.cases.find((c) => c.cle === 'attente');
       dire(!!dispo && !!dispo.s && /\p{L}/u.test(dispo.s) && !!att && att.h === dispo.h, `${v} · F3 le disponible à 0 dit d'où il vient, cases à la même hauteur (${JSON.stringify(e.cases)})`);
       // F4
-      dire(!!e.defaut && /\d/.test(e.defaut.txt) && /€/.test(e.defaut.txt) && e.defaut.aDroite, `${v} · F4 la courbe dit au repos la valeur du dernier jour connu, à droite (${JSON.stringify(e.defaut)})`);
+      dire(!!e.defaut && /\d/.test(e.defaut.txt) && /€/.test(e.defaut.txt) && e.defaut.auPoint, `${v} · F4 la courbe dit au repos la valeur du dernier jour connu, au-dessus de son point (${JSON.stringify(e.defaut)})`);
       // F6
       dire(!!e.creer && Math.abs(e.creer.g[0] - e.creer.b[0]) <= 1 && Math.abs(e.creer.g[1] - e.creer.b[1]) <= 1, `${v} · F6 « Créer une nouvelle annonce » à la largeur du bouton (${JSON.stringify(e.creer)})`);
       await o.pg.evaluate(() => window.scrollTo(0, 0)); await o.pg.waitForTimeout(300); await cap(o, `${W}-${T}-aujourdhui`);
@@ -124,6 +201,15 @@ const lire = (o) => o.pg.evaluate(() => {
   } finally {
     await nav.close().catch(() => {});
     P.srv.close();
+  }
+  // F7 : un sous-processus par heure simulée (le temps du banc décalé avant tout require). Jeudi 17 déc. 15 h et lundi 21 déc. 10 h,
+  // heure de Paris — dans le passé : la session inventée n'est jamais expirée. Les bases restent relatives à l'heure simulée.
+  if (!process.env.SANS_F7) {
+    const vues = LARGEURS.flatMap((w) => THEMES.map((t) => `${w}:${t}`)).join(',');
+    for (const [nom, instant, vu] of [['jeudi', '2026-12-17T14:00:00Z', vues], ['lundi', '2026-12-21T09:00:00Z', vues]]) {
+      const r = require('child_process').spawnSync(process.execPath, [__filename], { stdio: 'inherit', env: { ...process.env, BANC_F7_INSTANT: instant, BANC_F7_NOM: nom, BANC_F7_VUES: vu } });
+      if (r.status !== 0) { ko++; console.log(`❌ F7 ${nom} : rouge (sous-processus ${r.status})`); }
+    }
   }
   console.log(ko ? `\n❌ aujourdhui-finitions : ${ko} rouge(s)` : '\n✅ aujourdhui-finitions : tout est vert');
   process.exit(ko ? 1 : 0);

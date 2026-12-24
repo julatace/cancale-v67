@@ -336,6 +336,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Prezzo abbassato per errore? Ripristinalo', 'Sotto il minimo, ÷10 o in perdita: un tocco.'],
     de: ['Preis versehentlich gesenkt? Zurücksetzen', 'Unter Mindestpreis, ÷10 oder mit Verlust: ein Tipp.'],
   },
+  'aujourdhui-courbe-semaine': {
+    en: ['The curve follows the week, Monday to Sunday', 'The same days as “Sold this week”.'],
+    es: ['La curva sigue la semana, de lunes a domingo', 'Los mismos días que «Vendido esta semana».'],
+    it: ['La curva segue la settimana, da lunedì a domenica', 'Gli stessi giorni di «Venduto questa settimana».'],
+    de: ['Die Kurve folgt der Woche, Montag bis Sonntag', 'Dieselben Tage wie „Diese Woche verkauft“.'],
+  },
   'aujourdhui-chiffres-clairs': {
     en: ['Today: every figure says its source', 'Change vs last week, the day’s value on the curve.'],
     es: ['Hoy: cada cifra dice su origen', 'Cambio vs semana pasada, valor del día en la curva.'],

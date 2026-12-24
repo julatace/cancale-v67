@@ -88,8 +88,8 @@ export function useToucheGraphe(n, colonnes = false) {
   };
   return { i, attrs };
 }
-export function EmplacementValeur({ valeur = '', date = '', defaut = false }) {
-  return <span className={cx('n-v4-touche-val', defaut && 'is-defaut')} aria-hidden="true" data-v4-val-defaut={defaut && valeur ? '' : undefined}>{valeur ? <><b>{valeur}</b>{date ? <span>{date}</span> : null}</> : null}</span>;
+export function EmplacementValeur({ valeur = '', date = '', defaut = false, ancre = null }) {
+  return <span className={cx('n-v4-touche-val', defaut && 'is-defaut', ancre && 'is-ancre', ancre && ancre['--v4-val-d'] === '0px' && 'is-ancre-g')} style={ancre || undefined} aria-hidden="true" data-v4-val-defaut={defaut && valeur ? '' : undefined}>{valeur ? <><b>{valeur}</b>{date ? <span>{date}</span> : null}</> : null}</span>;
 }
 
 // LA COURBE DES 7 JOURS : une ligne blanche de 2 px, un dégradé à 14 % dessous ; un jour pas su (v null) coupe la ligne.
@@ -97,40 +97,60 @@ export function EmplacementValeur({ valeur = '', date = '', defaut = false }) {
 // (24 déc., aujourdhui-finitions — capture de Julien : « V S D L M M J » et une ligne, aucune valeur lisible sans toucher) `valeurDefaut` :
 // au repos, l'emplacement de la valeur (déjà réservé au-dessus du graphique : rien ne bouge) dit le DERNIER JOUR CONNU, à droite,
 // au-dessus de son point (« 30 € aujourd’hui ») ; un toucher le remplace par le jour touché. Aucun jour connu ⇒ rien.
-export function CourbeSept({ jours = null, libelle = '', attrs = null, valeurDefaut = false }) {
+// (24 déc., semaine-alignee) `semaine` : les 7 jours sont ceux de la SEMAINE DU CALENDRIER (lundi → dimanche, `joursSemaine`,
+// src/aujourdhui/modele.js), comme « Vendu cette semaine » au-dessus. Un jour À VENIR (`avenir`) a SA lettre mais ni point, ni trait
+// « pas su », ni morceau de ligne (un 0 dessiné y dirait « aucune vente ») ; la lettre allumée est AUJOURD'HUI ; le toucher s'arrête à
+// aujourd'hui ; la valeur au repos se pose au-dessus du point du jour (pas au bord droit). `va` (le même jour de la semaine passée) :
+// un trait pointillé discret, seulement s'il a au moins deux jours lus. Le lundi matin, un seul point : voulu (le point d'encre).
+export function CourbeSept({ jours = null, libelle = '', attrs = null, valeurDefaut = false, semaine = false }) {
   const L = Array.isArray(jours) ? jours.slice(-7) : [];
   const W = 346, H = 90, haut = 8, bas = 58;
-  const vals = L.map((j) => (j && j.v != null && Number.isFinite(Number(j.v)) ? Number(j.v) : null));
-  const max = Math.max(0, ...vals.filter((v) => v != null));
+  const avenir = L.map((j) => !!(semaine && j && j.avenir));
+  const vals = L.map((j, i) => (!avenir[i] && j && j.v != null && Number.isFinite(Number(j.v)) ? Number(j.v) : null));
+  const valsA = semaine ? L.map((j) => (j && j.va != null && Number.isFinite(Number(j.va)) ? Number(j.va) : null)) : [];
+  const avecAvant = valsA.filter((v) => v != null).length >= 2;
+  const iAuj = semaine ? (() => { const k = L.findIndex((j) => j && j.auj); if (k >= 0) return k; let d = -1; avenir.forEach((a, i) => { if (!a) d = i; }); return d; })() : L.length - 1;
+  const max = Math.max(0, ...vals.filter((v) => v != null), ...(avecAvant ? valsA.filter((v) => v != null) : []));
   const x = (i) => (L.length > 1 ? (i * W) / (L.length - 1) : 0);
   const y = (v) => (max > 0 ? bas - ((bas - haut) * v) / max : bas);
   const morceaux = []; let cour = [];
   vals.forEach((v, i) => { if (v == null) { if (cour.length) morceaux.push(cour); cour = []; } else cour.push([x(i), y(v)]); });
   if (cour.length) morceaux.push(cour);
   const ligne = morceaux.map((m) => m.map(([a, b], k) => (k ? 'L' : 'M') + a.toFixed(1) + ',' + b.toFixed(1)).join(' ')).join(' ');
+  const ligneAvant = avecAvant ? (() => { const M = []; let c = []; valsA.forEach((v, i) => { if (v == null) { if (c.length) M.push(c); c = []; } else c.push([x(i), y(v)]); }); if (c.length) M.push(c);
+    return M.filter((m) => m.length > 1).map((m) => m.map(([a, b], k) => (k ? 'L' : 'M') + a.toFixed(1) + ',' + b.toFixed(1)).join(' ')).join(' '); })() : '';
   const aire = morceaux.filter((m) => m.length > 1).map((m) => m.map(([a, b], k) => (k ? 'L' : 'M') + a.toFixed(1) + ',' + b.toFixed(1)).join(' ') + ` L${m[m.length - 1][0].toFixed(1)},${H} L${m[0][0].toFixed(1)},${H} Z`).join(' ');
   const jourLettre = (j) => { try { return new Date(j.de).toLocaleDateString(localeCourante(), { weekday: 'narrow' }).toLocaleUpperCase(localeCourante()); } catch (_) { return ''; } };
   const id = React.useId ? React.useId().replace(/:/g, '') : 'v4c';
-  const { i: ti, attrs: tAttrs } = useToucheGraphe(L.length);
+  const { i: ti0, attrs: tAttrs } = useToucheGraphe(L.length);
+  const ti = ti0 != null && semaine ? (iAuj >= 0 ? Math.min(ti0, iAuj) : null) : ti0;
   const tj = ti != null ? L[ti] : null;
   const tVal = tj ? valeurTexte(vals[ti]) : '';
   const tDate = tj ? dateLoc(tj.de, { weekday: 'long', day: 'numeric', month: 'long' }) : '';
   const iDer = (() => { for (let k = vals.length - 1; k >= 0; k--) if (vals[k] != null) return k; return -1; })();
   const dJ = valeurDefaut && !tj && iDer >= 0 ? L[iDer] : null;
   const dDate = dJ ? (new Date(dJ.de).toDateString() === new Date().toDateString() ? tr('v4.courbe.auj') : dateLoc(dJ.de, { weekday: 'long' })) : '';
+  // (24 déc., semaine-alignee) la valeur au repos, au-dessus de SON point : partant du point vers la droite sur la première moitié,
+  // finissant au point sur la seconde (jamais coupée par un bord).
+  const pctDer = dJ && semaine && L.length > 1 ? (x(iDer) / W) * 100 : null;
+  const ancre = pctDer == null ? null : pctDer <= 50 ? { '--v4-val-g': pctDer + '%', '--v4-val-d': '0px' } : { '--v4-val-g': '0px', '--v4-val-d': (100 - pctDer) + '%' };
+  const libAvant = avecAvant ? ' · ' + tr('v4.courbe.avant') : '';
   return (
-    <figure className={cx('n-v4-graphe', tj && 'is-touche')} role="img" aria-label={tj ? libelle + ' · ' + tVal + ' · ' + tDate : dJ ? libelle + ' · ' + valeurTexte(vals[iDer]) + ' · ' + dDate : libelle} {...tAttrs} data-v4-courbe={vals.map((v) => (v == null ? '' : String(Math.round(v * 100)))).join(',')} {...(attrs || {})}>
+    <figure className={cx('n-v4-graphe', tj && 'is-touche')} role="img" aria-label={(tj ? libelle + ' · ' + tVal + ' · ' + tDate : dJ ? libelle + ' · ' + valeurTexte(vals[iDer]) + ' · ' + dDate : libelle) + libAvant} {...tAttrs} data-v4-courbe={vals.map((v) => (v == null ? '' : String(Math.round(v * 100)))).join(',')}
+      data-v4-courbe-jours={semaine ? L.map((j) => (j ? j.cle : '')).join(',') : undefined} data-v4-courbe-avenir={semaine ? avenir.map((a) => (a ? '1' : '0')).join(',') : undefined}
+      data-v4-courbe-auj={semaine ? String(iAuj) : undefined} data-v4-courbe-avant={avecAvant ? valsA.map((v) => (v == null ? '' : String(Math.round(v * 100)))).join(',') : undefined} {...(attrs || {})}>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
         <defs><linearGradient id={'g' + id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity=".14"/><stop offset="1" stopColor="currentColor" stopOpacity="0"/></linearGradient></defs>
+        {ligneAvant ? <path className="n-v4-courbe-avant" d={ligneAvant} fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="2 4" strokeLinecap="round" strokeOpacity=".32" vectorEffect="non-scaling-stroke" data-v4-avant=""/> : null}
         {aire ? <path d={aire} fill={`url(#g${id})`}/> : null}
         {ligne ? <path d={ligne} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke"/> : null}
       </svg>
-      {dJ ? <EmplacementValeur valeur={valeurTexte(vals[iDer])} date={dDate} defaut/> : <EmplacementValeur valeur={tVal} date={tDate}/>}
+      {dJ ? <EmplacementValeur valeur={valeurTexte(vals[iDer])} date={dDate} defaut ancre={ancre}/> : <EmplacementValeur valeur={tVal} date={tDate}/>}
       {tj ? <span className="n-v4-touche-trait" aria-hidden="true" style={{ left: (x(ti) / W) * 100 + '%' }}>{vals[ti] != null ? <i style={{ top: y(vals[ti]) + 'px' }}/> : null}</span> : null}
       {/* (17 déc., revue) Chaque jour a SA place, sous SON point : un repère par jour à x(i) ; un jour pas su (`null`, p. ex.
           aujourd'hui quand des comptes manquent) n'est jamais tracé à 0 (§5) — un petit trait sur la ligne de base dit « pas su »,
           sous sa lettre, au lieu d'une lettre seule au bout de la courbe. */}
-      {L.map((j, i) => <span key={'p' + (j ? j.de : i)} className={cx('n-v4-point', vals[i] == null && 'is-passu')} aria-hidden="true" data-v4-point={i} data-v4-point-etat={vals[i] == null ? 'passu' : 'lu'} data-v4-point-dernier={vals[i] != null && vals.slice(i + 1).every((w) => w == null) ? '' : undefined}
+      {L.map((j, i) => avenir[i] ? null : <span key={'p' + (j ? j.de : i)} className={cx('n-v4-point', vals[i] == null && 'is-passu')} aria-hidden="true" data-v4-point={i} data-v4-point-etat={vals[i] == null ? 'passu' : 'lu'} data-v4-point-dernier={vals[i] != null && vals.slice(i + 1).every((w) => w == null) ? '' : undefined}
         style={{ left: (L.length > 1 ? (x(i) / W) * 100 : 0) + '%', top: ((vals[i] == null ? bas : y(vals[i])) / H) * 90 + 'px' }}/>)}
       {/* (22 déc., train app 4) Le point d'encre du dernier jour connu (niveau Revolut) est SON élément, à la clé de SON jour : quand la
           valeur d'aujourd'hui arrive, le trait « pas su » s'efface et un point naît à sa place — rien de visible ne se déplace
@@ -140,7 +160,7 @@ export function CourbeSept({ jours = null, libelle = '', attrs = null, valeurDef
             style={{ left: (L.length > 1 ? (x(i) / W) * 100 : 0) + '%', top: (y(vals[i]) / H) * 90 + 'px' }}/>
         : null))}
       <div className="n-v4-jours" aria-hidden="true">
-        {(L.length ? L : Array.from({ length: 7 }, () => null)).map((j, i, T) => <span key={j ? 'j' + j.de : 'case' + i} className={i === T.length - 1 ? 'on' : undefined} data-v4-jour={i}
+        {(L.length ? L : Array.from({ length: 7 }, () => null)).map((j, i, T) => <span key={j ? 'j' + j.de : 'case' + i} className={(semaine && L.length ? i === iAuj : i === T.length - 1) ? 'on' : avenir[i] ? 'is-avenir' : undefined} data-v4-jour={i} data-v4-jour-avenir={avenir[i] ? '' : undefined}
           style={{ left: (T.length > 1 ? (i / (T.length - 1)) * 100 : 0) + '%' }}>{j ? jourLettre(j) : ' '}</span>)}
       </div>
     </figure>
