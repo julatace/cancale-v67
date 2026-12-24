@@ -49,6 +49,7 @@ const EVTS = ['FixedPriceTransaction', 'AuctionCheckoutComplete', 'BestOffer', '
 // ── LE FAUX eBAY ─────────────────────────────────────────────────────────────
 let prefs = {};              // jeton → 'Enable' | 'Disable'
 let sets = [];               // { token, actif, app }
+let setsPlus = [];           // (23 déc.) { token, actif } — le second appel, les événements en plus
 let refuserSet = new Set();  // jetons dont SetNotificationPreferences est refusé
 let offresServies = {};      // jeton → [{id, titre, eur}]
 const xmlRep = (s) => new Response(s, { status: 200, headers: { 'content-type': 'text/xml' } });
@@ -63,6 +64,8 @@ function fauxEbay(u, o) {
     if (appel === 'GetUser') return xmlRep(`<GetUserResponse><Ack>Success</Ack><User><UserID>pseudo_${n}</UserID><EIASToken>${EIAS(n)}</EIASToken><Site>France</Site></User></GetUserResponse>`);
     if (appel === 'SetNotificationPreferences') {
       const corps = String(o.body || ''); const actif = /<EventEnable>Enable<\/EventEnable>/.test(corps);
+      // (23 déc.) Le SECOND appel (les événements en plus, lot idees-dix) est compté à part : `sets` reste celui des quatre d'origine.
+      if (/MyMessagesM2MMessage/.test(corps) && !/FixedPriceTransaction/.test(corps)) { setsPlus.push({ token: tok, actif }); return xmlRep('<SetNotificationPreferencesResponse><Ack>Success</Ack></SetNotificationPreferencesResponse>'); }
       sets.push({ token: tok, actif, app: /ApplicationDeliveryPreferences/.test(corps) });
       if (refuserSet.has(tok)) return xmlRep('<SetNotificationPreferencesResponse><Ack>Failure</Ack><Errors><SeverityCode>Error</SeverityCode><LongMessage>Refus de banc</LongMessage></Errors></SetNotificationPreferencesResponse>');
       prefs[tok] = actif ? 'Enable' : 'Disable';

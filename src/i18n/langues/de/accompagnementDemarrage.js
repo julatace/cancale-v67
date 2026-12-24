@@ -5,7 +5,7 @@ export default {
   "acc.commencer": "Führ mich Schritt für Schritt",
   "acc.duree": "Drei Schritte, einer nach dem anderen",
   "acc.suivante": "Nächster Schritt",
-  "acc.fermer": "Für jetzt reicht’s",
+  "acc.fermerDemarrage": "Für jetzt reicht’s",
   "acc.passer": "Animation überspringen",
   "acc.revoir": "Nochmal ansehen",
   "acc.tonNavigateur": "deinem Browser",

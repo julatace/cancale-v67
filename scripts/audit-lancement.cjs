@@ -44,7 +44,12 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
       // (7 déc., fix-premiere-connexion) la langue des e-mails de compte = celle affichée (src/ecrans/Connexion.jsx).
       'langueInscription'];
     const appels = [];
-    const ctx = vm.createContext({ paysLu: () => null /* (22 déc.) aucun pays confirmé ici */, AbortController, setTimeout, clearTimeout,
+    // (23 déc., train 7 — international-ebay) langueInscription passe par LA règle `langueDesMails` (src/langueCompte.js) :
+    // la VRAIE fonction, choix de langue fermé comme en production (CHOIX_LANGUE_OUVERT = false), navigateur français.
+    const LC = await import('file://' + path.join(R, 'src', 'langueCompte.js'));
+    const I18 = lire('src/i18n/index.js') || '';
+    const choixOuvert = /CHOIX_LANGUE_OUVERT\s*=\s*true/.test(I18);
+    const ctx = vm.createContext({ langueDesMails: (o) => LC.langueDesMails({ ...o, nav: 'fr-FR' }), langueChoisie: () => null, choixLangueOuvert: () => choixOuvert, paysLu: () => null /* (22 déc.) aucun pays confirmé ici */, AbortController, setTimeout, clearTimeout,
       SUPABASE_URL: 'https://base.test', SUPABASE_KEY: 'cle-publique', AUTH: { session: { access_token: 'a.b.c' } },
       writeSession: () => {}, sessionFrom: (x) => x, encodeURIComponent, JSON, String, Promise,
       // src/captcha.js tel qu'il est livré (clé de site vide : rien ne change)
@@ -172,11 +177,12 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
     // (22 déc., grille 10 / 20 / 25 €) TROIS offres payantes, chacune UN prix, écrit dans l'encadré ET dans son article :
     //    10 € (`extension`, PRIX_EXTENSION_CGV) · 20 € (`pro`, PRIX_PRO_CGV = PRIX_CGV, la référence) · 25 € (`illimite`, PRIX_ILLIMITE_CGV).
     const enEuros = (c) => (c / 100).toFixed(2).replace('.', ',');
-    const art = (motif) => [...cgv.matchAll(new RegExp('Offre à (\\d+,\\d{2}) € par mois : ' + motif, 'g'))].map((m) => m[1]);
-    const extCgv = art('une plateforme, sans intelligence artificielle'), proCgv = art('une plateforme, tout VRM'), illCgv = art('toutes les plateformes, tout VRM');
-    const tousOffre = [...cgv.matchAll(/offre à (\d+,\d{2}) € par mois/gi)].map((m) => m[1]);
+    // (23 déc., essentiel-leger, Julien) les articles portent les noms « Essentiel » (9,99 €) et « Tout VRM » (19,99 €) : « Offre Essentiel à 9,99 € par mois : Vinted ou eBay… ».
+    const art = (motif) => [...cgv.matchAll(new RegExp('Offre (?:Essentiel |Tout VRM )?à (\\d+,\\d{2}) € par mois : ' + motif, 'g'))].map((m) => m[1]);
+    const extCgv = art('(?:une plateforme, sans intelligence artificielle|Vinted ou eBay, au choix, 10 annonces)'), proCgv = art('(?:une plateforme|Vinted ou eBay, au choix), tout VRM'), illCgv = art('toutes les plateformes, tout VRM');
+    const tousOffre = [...cgv.matchAll(/offre (?:Essentiel |Tout VRM )?à (\d+,\d{2}) € par mois/gi)].map((m) => m[1]);
     const compte = (x) => tousOffre.filter((y) => y === x).length;
-    const ancienne = /[Oo]ffre (Une plateforme|Toutes les plateformes|Extension|Tout VRM)\s*(?::|à)\s*\d/.test(cgv);
+    const ancienne = /[Oo]ffre (Une plateforme|Toutes les plateformes|Extension)\s*(?::|à)\s*\d/.test(cgv);   // « Tout VRM » est redevenu un nom d'offre (23 déc., essentiel-leger)
     const [uE, uP, uI] = [extCgv[0], proCgv[0], illCgv[0]];
     const uniques = uP ? [uP] : [], uniquesPro = uniques, uniquesExt = uE ? [uE] : [];
     dit(!ancienne && extCgv.length === 1 && proCgv.length === 1 && illCgv.length === 1 && new Set([uE, uP, uI]).size === 3 && [uE, uP, uI].every((x) => compte(x) >= 2)

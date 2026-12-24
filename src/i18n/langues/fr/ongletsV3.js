@@ -45,7 +45,6 @@ export default {
   "v3.ach.relier": "Relier",
   "av3.pointsVoir": "Voir les colis de ce point",
   "av3.rv.voir": "Voir l’argent à revenir",
-  "av3.sources": "Sources",
   "av3.rv.unReparti": "Reparti chez le vendeur",
   "av3.anciens.titre": "Retours terminés",
   "av3.ar.titre": "Annulés et retours",

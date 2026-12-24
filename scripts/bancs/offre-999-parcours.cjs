@@ -48,7 +48,7 @@ if (process.argv.includes('--prouve')) {
     // L'essai : un seul par compte.
     // Les places (CGV, décision « Ceux qui les avaient ») : le texte suit la règle.
     'gel des places changé sans les CGV': [['api/_lib/plan-offres.js', 'export const GEL_PLACE_JOURS = 7;', 'export const GEL_PLACE_JOURS = 14;']],
-    'CGV montées sans le serveur': [['api/compte.js', "const CGV_VERSION = '2026-12-23.7';", "const CGV_VERSION = '2026-12-23.5';"]],
+    'CGV montées sans le serveur': [['api/compte.js', "const CGV_VERSION = '2026-12-23.9';", "const CGV_VERSION = '2026-12-23.5';"]],
     // L'IA hors offre : visible et éteinte (coordinateur, 23 déc.).
     'IA hors offre cachée (règle)': [['src/abonnement/IaHorsOffre.jsx', '    return !iaOuverte();', '    return false;']],
     'Réponses : bouton IA retiré': [['src/automatisations/ReglagesReponses.jsx', '<BoutonIaHorsOffre ecran="reponses">', '<BoutonIaHorsOffre ecran="autre">']],

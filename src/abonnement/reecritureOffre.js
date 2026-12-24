@@ -8,19 +8,19 @@
 //  Règle (la même forme que `filigraneDansOffre`) :
 //    · réponse du serveur pas encore lue / illisible ⇒ { ok: false, raison: 'pas-su' } ;
 //    · abonnement pas encore obligatoire (plan null, lu) ⇒ ok, comme avant ; obligatoire et plan null ⇒ 'pas-su' ;
-//    · plan lu ⇒ `toutes`, `illimite` ou `pro` ; tout autre plan (Gratuit, Extension, l'ancien Solo) ⇒ 'offre'.
+//    · plan lu ⇒ `iaPermise` (pro, illimite, l'ancien solo) ; Gratuit et 9,99 € ⇒ 'offre'.
 //  Pur, sauf `reecriturePermise()`.
 // ════════════════════════════════════════════════════════════════════════════
-import { PLAN_PRO } from '../../api/_lib/plan-regle.js';
+import { iaPermise } from '../../api/_lib/plan-regle.js';
 
-// Les offres où l'IA est comprise (les noms des plans de la grille du 22 déc. ; `pro` = le propriétaire, l'ancien Tout VRM).
-export const PLANS_IA = Object.freeze(['toutes', 'illimite', PLAN_PRO]);
+// (23 déc., arbitrage n° 7) La liste testait un plan 'toutes' qui n'existe pas : la porte est maintenant `iaPermise`
+// (plan-regle.js, la même que le serveur et l'extension) — 19,99 € (`pro`), 24,99 € (`illimite`), l'ancien `solo` (jamais bridé).
 import { abonnementPublie } from './etatAbonnement.js';
 
 export function reecritureDansOffre(abo) {
   if (!abo || typeof abo !== 'object' || abo.ok === false) return Object.freeze({ ok: false, raison: 'pas-su' });
   const plan = abo.plan == null || abo.plan === '' ? null : String(abo.plan);
   if (plan == null) return abo.obligatoire === true ? Object.freeze({ ok: false, raison: 'pas-su' }) : Object.freeze({ ok: true, raison: null });
-  return PLANS_IA.includes(plan) ? Object.freeze({ ok: true, raison: null }) : Object.freeze({ ok: false, raison: 'offre' });
+  return iaPermise(plan) ? Object.freeze({ ok: true, raison: null }) : Object.freeze({ ok: false, raison: 'offre' });
 }
 export const reecritureIci = () => { try { return reecritureDansOffre(abonnementPublie()); } catch (_) { return reecritureDansOffre(null); } };

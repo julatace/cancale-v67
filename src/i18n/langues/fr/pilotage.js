@@ -130,6 +130,8 @@ export default {
   "adm.retour": "Administration",
   "adm.s.pilotage": "Comptes et abonnés",
   "adm.s.pilotage.sous": "Qui s’inscrit, qui paie, qui utilise",
+  "adm.s.demandes": "Demandes reçues",
+  "adm.s.demandes.sous": "Écrire à VRM : messages des vendeurs",
   "adm.s.paiements": "Paiements",
   "adm.s.paiements.sous": "Ouvrir les paiements : ce qui reste à faire",
   "adm.s.stats": "Statistiques",

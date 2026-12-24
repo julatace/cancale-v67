@@ -32,6 +32,8 @@ import { retourAControler } from './ebay/retourControle.js';   // (9 déc., lot 
 import { lazySur } from './chargementSur.js';
 // (11 déc., lot ebay-tout-dans-vrm) « rien à faire sur eBay » : objet non reçu, retour reçu, annulation par le vendeur.
 import { ReclamationsEbay, RetourRecuEbay, AnnulerCommandeEbay, etatRetourMots, retourARecevoir } from './ebay/GestesApresVenteEbay.jsx';
+import EtiquetteRetourEbay from './ebay/EtiquetteRetourEbay.jsx';   // (22 déc., ebay-plus-22dec) SON étiquette de retour (transporteur + suivi), jamais achetée
+import { limiteRetourTexte } from './ebay/retoursLimite.js';
 const ControleRetourEbay=lazySur(()=>import('./ebay/ControleRetourEbay.jsx'));
 import { publierAchatsSite } from './achats/nombresAchatsSites.js';
 import { publierTuilesSite } from './achats/tuilesAchatsSites.js';
@@ -45,6 +47,10 @@ import ModelesReponse from './crm/ModelesReponse.jsx';
 import { tr } from './i18n/index.js';
 // (9 déc., ebay-fiche-texte) Les réponses remplies avec les infos certaines de CETTE paire ; un toucher remplit, rien ne part seul.
 const ReponsesQuestion = lazySur(() => import('./ebay/ReponsesQuestion.jsx'));
+const QuestionGestes = lazySur(() => import('./ebay/gerer/QuestionGestes.jsx'));   // (23 déc., lot ebay-gestion) points 27, 29, 18
+// (22 déc., ebay-plus-22dec) Les réponses rapides de Vinted (mesures, envoi groupé…), la MÊME règle et les MÊMES modèles
+// (`vrm_reponses_rapides`, src/ReponsesRapidesApp.jsx), comme Leboncoin et Vestiaire : les mêmes gestes sur chaque site.
+const ReponsesRapidesEbay = lazySur(() => import('./ebay/ReponsesRapidesEbay.jsx'));
 
 // (6 nov., vitesse 2) Le portail des conversations vit dans ChatPortal.jsx : Messages
 // (Vinted) s'en sert sans charger les écrans eBay (chargés à la demande). Ré-exporté.
@@ -211,10 +217,13 @@ export function EbayMessages({compte='principal',owner,cible,onClearCible,header
     {selected.itemId && estQuestion(selected) ? <div className="vrm-chat-foot" style={{borderTop:`1px solid ${C.border}`,background:C.card}}>
      <Erreur message={message}/>{body && <small style={{display:'block',color:C.muted,marginBottom:6}}>{draftOK?'Brouillon conservé dans cet onglet.':'Brouillon non sauvegardé : garde cet échange ouvert.'}</small>}
      <React.Suspense fallback={null}><ReponsesQuestion paire={paireSel} question={corpsLisible(selected.body || '')} onChoisir={modifierBody}/></React.Suspense>
+     <React.Suspense fallback={null}><ReponsesRapidesEbay question={corpsLisible(selected.body || '')} reponses={(selected.responses || []).map(corpsLisible)} acheteur={selected.sender || ''} article={selected.titre || ''} onChoisir={modifierBody}/></React.Suspense>
      <ModelesReponse headers={headers} compte={compte} vars={{acheteur:selected.sender || '',article:selected.titre || '',suivi:null}} onChoisir={modifierBody}/>
      <RapidesConv liste={rapides()} onChoisir={modifierBody} desactive={busy}/>
      <ComposeConv site="ebay" valeur={body} onChange={v=>modifierBody(String(v).slice(0,2000))} onEnvoyer={envoyer} etiquette="Réponse au message eBay" libelleEnvoyer="Envoyer la réponse" placeholder={tr('td.ecrisReponse')}
       envoiBloque={busy || resultatIncertain.value || !body.trim() || !selected.itemId || !estQuestion(selected)} enCours={busy} attrsChamp={{maxLength:2000}}/>
+     {/* (23 déc., lot ebay-gestion) Traduire SA réponse (sur l'appareil), répondre en public, proposer un prix : src/ebay/gerer/QuestionGestes.jsx. */}
+     <React.Suspense fallback={null}><QuestionGestes compte={compte} headers={headers} confirm={confirm} itemId={selected.itemId} messageId={selected.id} question={corpsLisible(selected.body || '')} reponse={body} onReponse={modifierBody} onEnvoye={(texte)=>{effacerBrouillonSiIdentique(owner,compte,selected.id,texte);setRows(p=>p?.map(x=>x.id===selected.id?{...x,responses:[...(x.responses || []),texte]}:x));setSelected(p=>p?.id===selected.id?{...p,responses:[...(p.responses || []),texte]}:p);setBody('');}}/></React.Suspense>
      {resultatIncertain.value && <div style={{fontSize:12,color:C.muted}}><p>Dernier envoi pas confirmé : relis l’échange avant de répondre.</p><button type="button" style={S.button} disabled={busy || !selected.itemId} onClick={relireEchange}>Relire l’échange</button></div>}
     </div> : selected.itemId ? <PiedSansEnvoi attrs={{'data-ebay-pas-question':selected.type || 'inconnu'}} lien={`https://www.ebay.fr/itm/${encodeURIComponent(selected.itemId)}`} texteLien="Ouvrir sur eBay ↗" raison="Pas une question d’acheteur : la réponse se fait sur eBay."><Erreur message={message}/>{selected.sender && !String(selected.sender).includes('*') && <button type="button" data-crm-ecrire-message="" style={{...S.button,minHeight:44}} onClick={()=>ouvrirFicheAcheteur({acheteur:selected.sender,compte,ecrire:{itemId:selected.itemId,article:selected.titre || ''}})}>{trEbt('crm.fiche.ecrire',{acheteur:selected.sender})}</button>}</PiedSansEnvoi>
     : <PiedSansEnvoi lien="https://www.ebay.fr/" texteLien="Ouvrir eBay ↗" raison="Cet échange n’a pas d’annonce identifiée : VRM ne peut pas y répondre d’ici. Le contact des acheteurs d’une commande reste disponible dans Ventes."><Erreur message={message}/></PiedSansEnvoi>}
@@ -389,7 +398,7 @@ export function EbayRetours({compte='principal',headers,confirm,theme:C,onComman
   </Groupe>}
   {(ouverts||[]).length>0 && <Groupe titre={trEbt('ss.ret.retours')} action={(aDecider||[]).length?null:actualiser} attrs={{'data-ss-retours-liste':String(ouverts.length)}}>
    {ouverts.map(r=>{const k='r:'+r.returnId,f=faits[k],attend=String(r.etat).toUpperCase()==='RETURN_REQUESTED';return <Rangee key={k} titre={trEbt('ss.ret.retour.titre',{titre:r.titre || trEbt('ss.ret.retour.annonce',{id:String(r.itemId)})})} lignes={2}
-    sousTitre={[r.rembourse?'':etatRetourMots(r.etat),r.acheteur?trEbt('ss.ret.acheteur',{nom:r.acheteur}):'',r.motif?(MOTIFS_RETOUR[r.motif] || r.motif):'',r.remboursementPrevu?trEbt('ss.ret.aRembourser',{montant:euros(r.remboursementPrevu)}):''].filter(Boolean).join(' · ')} sousLignes={2}
+    sousTitre={[r.rembourse?'':etatRetourMots(r.etat),r.acheteur?trEbt('ss.ret.acheteur',{nom:r.acheteur}):'',r.motif?(MOTIFS_RETOUR[r.motif] || r.motif):'',r.remboursementPrevu?trEbt('ss.ret.aRembourser',{montant:euros(r.remboursementPrevu)}):'',limiteRetourTexte(r)].filter(Boolean).join(' · ')} sousLignes={2}
     note={r.commentaire?`« ${r.commentaire} »`:''}
     attrs={{'data-ebay-retour':r.returnId}}
     pied={issueTexte(f,C) || <>{(attend ? <span className="ss-ret-gestes ss-ret-gestes-motif">
@@ -402,6 +411,7 @@ export function EbayRetours({compte='principal',headers,confirm,theme:C,onComman
      <Bouton variante="teinte" indisponible={busy} attrs={{'data-geste':'retour-rembourser'}} onClick={()=>agir(k,'rembourserretour',{returnId:r.returnId,montantVu:r.remboursementPrevu.value,devise:r.remboursementPrevu.currency},{title:`Rembourser ${euros(r.remboursementPrevu)} ?`,desc:`${r.titre || r.itemId}${r.acheteur?' · '+r.acheteur:''}\n\n${euros(r.remboursementPrevu)} partent vers l’acheteur. Un remboursement ne se reprend pas.`,ok:`Rembourser ${euros(r.remboursementPrevu)}`,cancel:'Annuler'})}>{trEbt('ss.ret.rembourser',{montant:euros(r.remboursementPrevu)})}</Bouton>
      <RetourRecuEbay compte={compte} retour={r} headers={headers} confirm={confirm}/>
     </span> : <span className="ss-ret-gestes">{r.rembourse?<span className="ss-ret-etat">{trEbt('ss.ret.rembourse',{montant:euros(r.rembourse)})}</span>:null}<RetourRecuEbay compte={compte} retour={r} headers={headers} confirm={confirm}/></span>)}
+    <EtiquetteRetourEbay compte={compte} retour={r} headers={headers} confirm={confirm}/>
     {/* (11 déc., lot ebay-tout-dans-vrm) UN geste principal par retour : quand « Article reçu » est proposé, « Contrôler à
         l'arrivée » est un lien, après lui. */}
     {controle && retourAControler(r) && <span className="ss-ret-gestes">

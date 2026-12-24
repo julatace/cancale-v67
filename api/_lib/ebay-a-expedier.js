@@ -24,6 +24,8 @@
 // le garde ; sans date limite, il est à poster sans date.
 // ─────────────────────────────────────────────────────────────────────────────
 import { etatCommandeEbay } from './ebay-etat-commande.js';
+// (23 déc., ebay-innov chantier 12) l'envoi hors Union européenne expliqué : étapes, papiers, sources (règle pure).
+import { envoiHorsUE } from '../../src/ebay/horsUE.js';
 
 const JOUR = 86400000;
 const PARIS = 'Europe/Paris';
@@ -63,10 +65,10 @@ export function delaiEnvoiEbay(limite, maintenant = Date.now()) {
 // Le texte du délai (clés `ebd.*`, src/i18n/langues/*/ebayHeureDelai.js) : `tr` est donné par l'écran.
 export function texteDelaiEbay(d, tr) {
   if (!d) return '—';
-  if (d.passe) return tr('ebd.passe');
-  if (d.j >= 1) return tr('ebd.reste.j', { j: d.j, h: d.h });
-  if (d.h >= 1) return tr('ebd.reste.h', { h: d.h, m: d.m });
-  return tr('ebd.reste.m', { m: Math.max(1, d.m) });
+  if (d.passe) return tr('ehd.passe');
+  if (d.j >= 1) return tr('ehd.reste.j', { j: d.j, h: d.h });
+  if (d.h >= 1) return tr('ehd.reste.h', { h: d.h, m: d.m });
+  return tr('ehd.reste.m', { m: Math.max(1, d.m) });
 }
 
 // ── OÙ PART CE COLIS (26 octobre) ──────────────────────────────────────────
@@ -134,6 +136,7 @@ export function colisEbay(orders, maintenant = Date.now()) {
       limite, jours: joursAvant(limite, maintenant),
       authentification: li.some((l) => !!(l && l.program && l.program.authenticityVerification)),
       destination: destinationEbay(o),
+      envoi: envoiHorsUE(destinationEbay(o), o),
       ordre: o,                                       // la commande rangée (l'app y lit le N° par le SKU)
     };
     const cancel = String((o.cancelStatus && o.cancelStatus.cancelState) || '').toUpperCase();

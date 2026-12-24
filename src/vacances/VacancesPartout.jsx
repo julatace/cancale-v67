@@ -104,7 +104,7 @@ export default function VacancesPartout({ comptes = [], auto = false }) {
   const vinted = (Array.isArray(comptes) ? comptes : []).filter((a) => a && /^\d{1,20}$/.test(String(a.vinted_user_id || ''))).map((a) => ({ id: String(a.vinted_user_id), nom: a.label || a.login || String(a.vinted_user_id) }));
   const lbc = (autres && Array.isArray(autres.leboncoin) ? autres.leboncoin : []).filter((c) => /^[0-9a-f-]{8,64}$/i.test(String(c.id))).map((c) => ({ id: String(c.id), nom: nomCompteLie(c) }));
   const vc = (autres && Array.isArray(autres.vestiaire) ? autres.vestiaire : []).filter((c) => !c.nonIdentifie && /^[\w-]{1,40}$/.test(String(c.id))).map((c) => ({ id: String(c.id), nom: nomCompteLie(c) || tr('vacp.site.vestiaire') }));
-  const ebay = (autres && Array.isArray(autres.ebay) ? autres.ebay : []).map((c) => ({ id: String(c.ref || c.id), nom: nomCompteLie(c) }));
+  const ebay = (autres && Array.isArray(autres.ebay) ? autres.ebay : []).map((c) => ({ id: String(c.ref || c.id), nom: nomCompteLie(c), domaine: /^www\.ebay\.[a-z.]{2,6}$/.test(String(c.domaine || '')) ? String(c.domaine) : 'www.ebay.fr' }));
   const tous = { vinted, leboncoin: lbc, ebay, vestiaire: vc };
   const ebayLus = P === 'brouillon' ? [] : sejour.sites.ebay;
   const L = useLectures(ebayLus, tour);
@@ -284,6 +284,7 @@ export default function VacancesPartout({ comptes = [], auto = false }) {
     if (s.sites.vinted.length) l.push({ cle: 'vinted', t: tr('vacp.conf.vinted', { n: s.sites.vinted.length }) });
     if (s.sites.leboncoin.length) l.push({ cle: 'leboncoin', t: tr('vacp.conf.lbc', { n: s.sites.leboncoin.length }) });
     if (s.sites.ebay.length) l.push({ cle: 'ebay', t: tr('vacp.conf.ebay', { au: B.au ? dateLongue(B.au) : '—' }) });
+    if (s.sites.ebay.length) l.push({ cle: 'ebay-absence', t: tr('ebp23.vac.confAbsence') });   // (23 déc.) Seller Hub : SON « C'est fait »
     if (s.sites.vestiaire.length) l.push({ cle: 'vestiaire', t: tr('vacp.conf.vc') });
     l.push({ cle: 'pause', t: tr('vacp.conf.pause') });
     if (B.repondre !== false && s.sites.vinted.length) l.push({ cle: 'absence', t: tr('vacp.conf.absence') });
@@ -369,6 +370,12 @@ export default function VacancesPartout({ comptes = [], auto = false }) {
             const pied = l.site === 'vestiaire' && l.etat !== 'fait'
               ? <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><a className="sb-lien" style={{ minHeight: 44, display: 'flex', alignItems: 'center' }} href={LIENS_MAIN.vestiaire} target="_blank" rel="noreferrer" data-vacp-lien="vestiaire">{tr('vacp.vc.ouvrir')}</a>
                 <Bouton onClick={() => direFait('vestiaire', l.id)} attrs={{ 'data-vacp-dit': 'vestiaire:' + l.id }}>{tr('vacp.cestfait')}</Bouton></span>
+              // (23 déc., ebay-parite) L'ABSENCE eBAY (« Time away » de Seller Hub) : eBay a retiré son appel le 30 sept. 2022 ⇒
+              // le lien et SON « C'est fait » (gardé par sens, comme Vestiaire). Le délai d'envoi, lui, part par l'API (ci-dessus).
+              : l.site === 'ebay' ? (sejour.mains[cleMain('ebay', l.id, sens)]
+                ? <span className="n-rangee-sous" data-vacp-ebay-absence-dit={l.id}>{tr(voulu ? 'ebp23.vac.absenceDite' : 'ebp23.vac.absenceCoupeeDite')}</span>
+                : <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><a className="sb-lien" style={{ minHeight: 44, display: 'flex', alignItems: 'center' }} href={`https://${((tous.ebay || []).find((c) => c.id === l.id) || {}).domaine || 'www.ebay.fr'}/sh/settings/time-away`} target="_blank" rel="noreferrer" data-vacp-lien={'ebay:' + l.id}>{tr(voulu ? 'ebp23.vac.absence' : 'ebp23.vac.absenceCouper')}</a>
+                  <Bouton onClick={() => direFait('ebay', l.id)} attrs={{ 'data-vacp-dit': 'ebay:' + l.id }}>{tr('vacp.cestfait')}</Bouton></span>)
               : l.site === 'leboncoin' && l.relancer ? <Bouton onClick={() => relancerLbc(l.id)} attrs={{ 'data-vacp-lbc': l.id }}>{tr(voulu ? 'vacp.lbc.pause' : 'vacp.lbc.reprise')}</Bouton> : null;
             return <Rangee key={l.site + l.id} titre={titre} sousTitre={sous} sousLignes={2} pastille={<PastilleEtat etat={l.etat}/>} pied={pied}
               attrs={{ 'data-vacp-ligne': l.site + ':' + l.id, 'data-vacp-ligne-etat': l.etat }}/>;

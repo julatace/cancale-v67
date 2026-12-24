@@ -23,12 +23,14 @@ const MUTATIONS = {
   'reglage-defaut-allume': ['src/publier/reglagesPublier.js', "  const seul = [...new Set((Array.isArray(o.seul) ? o.seul : [])", "  const seul = [...new Set((Array.isArray(o.seul) ? o.seul : ['vinted:1'])"],
   'publier-a-10': ['src/publier/publierSeul.js', '  return iaPermise(plan) ? Object.freeze({ ok: true, raison: null })', "  return plan !== 'gratuit' ? Object.freeze({ ok: true, raison: null })"],
   'champ-manquant': ['src/publier/publierSeul.js', "  if (premier) return { geste: 'brouillon', champ: premier, raison: 'champ' };", ''],
-  'estimation-seule': ['src/publier/publierSeul.js', "  if (!prix || prix.prix == null || !SOURCES_AUTONOMES.includes(prix.source) || prix.aVerifier === true)", '  if (!prix || prix.prix == null)'],
+  'estimation-seule': ['src/publier/publierSeul.js', "  if (prixSeul === true && prix && SOURCES_AUTONOMES.includes(prix.source) && ouiVautPour(prix.prix, actuel))", '  if (prixSeul === true && prix && ouiVautPour(prix.prix, actuel))'],
+  'sans-oui': ['src/publier/publierSeul.js', "  return { geste: 'prix', champ: 'prix', raison:", "  return { geste: 'publier', champ: 'prix', raison:"],
+  'oui-perime': ['src/publier/publierSeul.js', '  if (ouiVautPour(prixOui, actuel)) return', '  if (prixOui != null) return'],
   'sous-plancher': ['src/publier/prixDepart.js', '  const auPlancher = (p) => (plancher != null && p < plancher ? arrondiHaut(plancher) : p);', '  const auPlancher = (p) => p;'],
   'plancher-sans-mini': ['src/publier/prixDepart.js', '  const pm = num(prixMini); if (pm != null && pm > 0) return Math.round(pm * 100) / 100;', ''],
   'doute-tranche': ['src/publier/publierSeul.js', "  if (doute) return { geste: 'brouillon',", "  if (false) return { geste: 'brouillon',"],
   'journal-moteur': ['src/publier/publierSeul.js', "export const PROVENANCES = Object.freeze(['lu', 'saisi', 'regles', 'ventes', 'marge']);", "export const PROVENANCES = Object.freeze(['lu', 'saisi', 'regles', 'ventes', 'marge', 'chrome', 'en-ligne']);"],
-  'creer-sans-decision': ['src/enAttente/EnAttente.jsx', "          if (d.geste === 'publier') { allerA('ou'); setSeulGo(true); }", "          { allerA('ou'); setSeulGo(true); }"],
+  'creer-sans-decision': ['src/enAttente/EnAttente.jsx', "          if (d.geste === 'publier') { refPrixSeul.current = d.raison === 'prix-seul'; allerA('ou'); setSeulGo(true); }", "          { refPrixSeul.current = d.raison === 'prix-seul'; allerA('ou'); setSeulGo(true); }"],
 };
 
 let MUT = null;
@@ -70,11 +72,19 @@ async function passe(mutation) {
   const pm = PD.prixDepart({ marque: 'Nike' }, [], { prixAchat: 30 });
   const pe = PD.prixDepart({ marque: 'Nike' }, [], { estimationIA: 60 });
   const D = (x) => PS.decisionPublierSeul({ offre: OK, allume: true, manque: [], doute: null, prix: pv, ...x });
-  dit(D({}).geste === 'publier' && D({ prix: pm }).geste === 'publier', 'S3 tout rempli + prix de SES ventes ou de SA marge ⇒ publier', { v: D({}), m: D({ prix: pm }) });
+  // (23 déc., article-pilote) Rien ne part sans SON « Oui » sur CE prix : tout prêt sans oui ⇒ LA question ; un oui sur un autre
+  // prix (il l'a changé depuis) ⇒ la question revient ; « Valider le prix » éteint + prix sûr ⇒ publié (raison « prix-seul »).
+  dit(D({}).geste === 'prix' && D({ prix: pm }).geste === 'prix' && D({ prixOui: pv.prix }).geste === 'publier' && D({ prix: pm, prixOui: pm.prix }).geste === 'publier',
+    'S3 tout rempli, prix de SES ventes ou de SA marge : sans « Oui » ⇒ la question ; avec SON « Oui » sur ce prix ⇒ publier', { v: D({}), oui: D({ prixOui: pv.prix }) });
+  dit(D({ prixOui: pv.prix, prixActuel: pv.prix + 5 }).geste === 'prix' && D({ prixOui: pv.prix + 5, prixActuel: pv.prix + 5 }).geste === 'publier',
+    'S3 un « Oui » vaut pour CE prix seulement : changé après ⇒ redemandé', D({ prixOui: pv.prix, prixActuel: pv.prix + 5 }));
+  dit(D({ prixSeul: true }).geste === 'publier' && D({ prixSeul: true }).raison === 'prix-seul' && D({ prixSeul: true, prixActuel: pv.prix + 3 }).geste === 'prix',
+    'S3 « Valider le prix » éteint par lui : le prix proposé sûr part seul (jamais un prix qu’il n’a pas vu changer)', D({ prixSeul: true }));
   const dm = D({ manque: ['prix', 'taille', 'colis'] });
   dit(dm.geste === 'brouillon' && dm.champ === 'taille', 'S3 un champ obligatoire manque ⇒ brouillon, UN seul champ demandé (le premier : la taille)', dm);
   const de = D({ prix: pe });
-  dit(pe.source === 'ia' && de.geste === 'brouillon' && de.champ === 'prix' && de.raison === 'prix-estime', 'S3 une estimation de l’IA SEULE ⇒ jamais publier : brouillon « prix »', de);
+  dit(pe.source === 'ia' && de.geste === 'prix' && de.raison === 'prix-estime' && D({ prix: pe, prixSeul: true }).geste === 'prix' && D({ prix: pe, prixOui: pe.prix }).geste === 'publier',
+    'S3 une estimation de l’IA SEULE ⇒ jamais publier sans SON « Oui » (même « Valider le prix » éteint) ; avec son oui ⇒ publier', de);
   dit(D({ doute: { type: 'etiquette', champ: 'marque' } }).geste === 'brouillon' && D({ prix: { prix: null, source: null } }).geste === 'brouillon', 'S3 un doute ou aucun prix ⇒ brouillon (jamais tranché seul)');
   dit(D({ allume: false }).geste === 'rien' && D({ offre: o('extension') }).geste === 'rien' && D({ offre: o('extension') }).raison === 'offre', 'S3 éteint ou à 10 € ⇒ rien ne change (aucune publication, aucun brouillon imposé)');
 
@@ -84,7 +94,7 @@ async function passe(mutation) {
   const a2 = PD.prixDepart({ marque: 'Nike', titre: 'Nike Air Max 90' }, v5, { prixMini: 50, prixAchat: 40 });
   const a3 = PD.prixDepart({ marque: 'Nike' }, [], { prixAchat: 40, marge: 1.1, prixMini: 60 });
   const a4 = PD.prixDepart({ marque: 'Nike' }, [], { estimationIA: 10, prixMini: 25 });
-  dit(a1.prix >= 44 && a2.prix >= 50 && a3.prix >= 60 && a4.prix >= 25, 'S4 jamais sous le plancher : achat + 10 % (44), prix mini (50, 60, 25), pour chaque règle', [a1.prix, a2.prix, a3.prix, a4.prix]);
+  dit(a1.prix < 44 && a2.prix >= 50 && a3.prix >= 60 && a4.prix >= 25, 'S4 jamais sous le plancher : prix mini (50, 60, 25), pour chaque règle ; (23 déc.) le prix d’achat seul n’en est plus un', [a1.prix, a2.prix, a3.prix, a4.prix]);
 
   // S5 le journal
   const prov = PS.provenances({ champs: { marque: 'Nike', taille: '42', prix: '45', titre: 'X' }, marques: { marque: 'sur', taille: 'verifier' }, saisis: new Set(['titre']), prixSource: 'ventes' });
@@ -95,7 +105,7 @@ async function passe(mutation) {
   // S6 le branchement (lecture du code, commentaires retirés)
   const net = (p) => lire(p).replace(/\/\/[^\n]*/g, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
   const EA = net('src/enAttente/EnAttente.jsx'), FP = net('src/publier/FinPublication.jsx'), RG = net('src/publier/ReglagesPublier.jsx');
-  dit(/decisionPublierSeul\(\{ offre: publierSeulDansOffre\(/.test(EA) && /if \(d\.geste === 'publier'\) \{ allerA\('ou'\); setSeulGo\(true\); \}/.test(EA)
+  dit(/decisionPublierSeul\(\{ offre: publierSeulDansOffre\(/.test(EA) && /if \(d\.geste === 'publier'\) \{ refPrixSeul\.current = d\.raison === 'prix-seul'; allerA\('ou'\); setSeulGo\(true\); \}/.test(EA) && /if \(d\.geste === 'prix'\) allerA\('prix'\);/.test(EA)
     && /if \(!seulGo \|\| etape !== 'ou' \|\| phase !== 'photos'\) return; setSeulGo\(false\); reserver\(\);/.test(EA), 'S6 « Créer » lancé par VRM seulement sur « publier », une fois, au rendu suivant');
   dit(/auto=\{!!\(seul && seul\.geste === 'publier'\)\}/.test(EA) && /if \(job\) \{ refAuto\.current = true; return; \}/.test(FP) && /annulerFileAussi\(M, \['vinted:' \+ cle\(fiche\.numero\)\]\)/.test(FP) && /demandesFile\(/.test(FP),
     'S6 la file EXISTANTE (jamais deux tâches), « Annuler » en un toucher');

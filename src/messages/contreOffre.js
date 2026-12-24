@@ -1,5 +1,5 @@
 // ── src/messages/contreOffre.js — « Autre prix » d'une contre-offre Vinted, jugé AVANT tout envoi (28 nov., messages-parfaits) ──
-// Julien (28 nov.) : faire une contre-offre depuis l'app, « prix jamais sous le plancher (prix mini, sinon achat + 10 %) sauf
+// Julien (28 nov.) : faire une contre-offre depuis l'app, « prix jamais sous le plancher (prix mini, sinon ta règle générale) sauf
 // si je le force explicitement ». Règle PURE, sans langue : un montant saisi ⇒ un code (la phrase : `mparf.contre.{code}`).
 //   saisi     : ce qu'il a tapé (« 62 », « 62,50 », « 62.5 € ») ;
 //   offre     : l'offre reçue (euros) — une contre-offre à ou sous l'offre n'a pas de sens (« accepte-la ») ;

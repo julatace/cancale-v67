@@ -196,27 +196,23 @@ export function modeleValide(m) {
 }
 
 // ── PUBLICATION PARFAITE (23 déc., ext-publication — Julien : « je veux que la publication soit parfaite ») ─────────────
-// LE PLANCHER À LA PUBLICATION : une fiche ne part JAMAIS en ligne sous son plancher (le prix mini posé, sinon l'achat + 10 %,
-//   la règle de `gardePlancher` / `plancherBaisse`) sans SA confirmation : `prixSousPlancherOk` = le prix (en centimes) qu'il a
-//   confirmé dans « Publier » (« Touche encore pour confirmer »). Un autre prix ⇒ la confirmation ne vaut plus. Sans plancher
-//   connu ⇒ rien à juger (« pas de plancher » n'est pas « sous le plancher »). Le dépôt de l'extension EXÉCUTE cette règle
-//   (recopiée dans GARDES_APP) juste avant le premier envoi ; l'app la montre dans « Avant de publier ».
-export const PLANCHER_MARGE_ACHAT = 110;
+// LE PLANCHER À LA PUBLICATION : une fiche ne part JAMAIS en ligne sous son PRIX MINIMUM posé sans SA confirmation :
+//   `prixSousPlancherOk` = le prix (en centimes) qu'il a confirmé dans « Publier » (« Touche encore pour confirmer »). Un autre
+//   prix ⇒ la confirmation ne vaut plus. Sans prix minimum ⇒ rien à juger (« pas de plancher » n'est pas « sous le plancher ») :
+//   (23 déc., Julien) l'achat + 10 % est RETIRÉ, et la règle générale (un % du prix affiché) ne juge pas le prix qu'il pose
+//   lui-même. Le dépôt de l'extension EXÉCUTE cette règle (recopiée dans GARDES_APP) juste avant le premier envoi ; l'app la
+//   montre dans « Avant de publier ».
 const centimesDe = (v) => { const n = Number(String(v == null ? '' : (typeof v === 'object' ? v.amount : v)).replace(',', '.')); return Number.isFinite(n) && n > 0 && n < 1e6 ? Math.round(n * 100) : null; };
-export function plancherPublication(fiche, achatParNum = null) {
-  const f = fiche || {};
-  const mini = centimesDe(f.min);
-  if (mini != null) return { c: mini, de: 'mini' };
-  const num = str(f.numero);
-  const brut = str(f.buyPrice) ? f.buyPrice : (num && achatParNum && typeof achatParNum === 'object' ? achatParNum[num] : null);
-  const achat = centimesDe(brut);
-  return achat != null ? { c: Math.ceil(achat * PLANCHER_MARGE_ACHAT / 100), de: 'achat' } : null;
+// Le second argument (l'ancienne table des achats par N°) est IGNORÉ depuis le 23 déc.
+export function plancherPublication(fiche) {
+  const mini = centimesDe((fiche || {}).min);
+  return mini != null ? { c: mini, de: 'mini' } : null;
 }
 // { ok, prixC, plancherC, de, confirme } — ok : au plancher ou au-dessus, aucun plancher connu, ou SA confirmation de CE prix.
-export function prixPublicationOk(fiche, achatParNum = null) {
+export function prixPublicationOk(fiche) {
   const f = fiche || {};
   const prixC = centimesDe(f.prix);
-  const pl = plancherPublication(f, achatParNum);
+  const pl = plancherPublication(f);
   if (prixC == null) return { ok: false, prixC: null, plancherC: pl ? pl.c : null, de: pl ? pl.de : '', confirme: false };
   if (!pl || prixC >= pl.c) return { ok: true, prixC, plancherC: pl ? pl.c : null, de: pl ? pl.de : '', confirme: false };
   const confirme = Number.isInteger(Number(f.prixSousPlancherOk)) && Number(f.prixSousPlancherOk) === prixC;
@@ -239,7 +235,7 @@ export function verifierAvantPublier(fiche, { nPhotos = null, grille = null, ach
   const points = [];
   points.push({ cle: 'numero', ok: !!str(f.numero), bloquant: true, champ: 'details' });
   for (const k of CHAMPS_DEPOT) if (k !== 'photos' || su) points.push({ cle: k, ok: !mq.manque.includes(k), bloquant: true, champ: ETAPE_CHAMP[k] });
-  const px = prixPublicationOk(f, achatParNum);
+  const px = prixPublicationOk(f);
   if (px.prixC != null && px.plancherC != null) points.push({ cle: 'plancher', ok: px.ok, bloquant: true, champ: 'prix', confirme: px.confirme, plancherC: px.plancherC, de: px.de });
   if (su && n > 0) points.push({ cle: 'photosConseil', ok: n >= PHOTOS_CONSEIL, bloquant: false, champ: 'photos', n });
   const t = str(f.titre).replace(/\s+/g, ' ');

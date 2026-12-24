@@ -178,7 +178,11 @@ const faireRes = () => { const x = { code: null, corps: null, entetes: {} }; x.s
     const r2 = await app(JWT_J, criteres);
     dit(r2.code === 200 && (compteur(J) || {}).n === 1, 'D. un nouveau jour (Paris) ⇒ le compteur repart à 1', 'code ' + r2.code + ' ' + JSON.stringify(compteur(J)));
     lignes = [{ owner: J, id: CPT, data: { jour: auj, n: 200, rev: 3 } }];
+    // (22 déc., lancement Vinted seul) eBay n'est ouvert qu'au propriétaire de l'installation : B est servi comme tel le temps
+    // de cet appel (VRM_OWNER_UID), le sujet restant « chaque vendeur SON compteur » (celui de J ne bouge pas).
+    process.env.VRM_OWNER_UID = B;
     const r3 = await app(JWT_B, criteres);
+    process.env.VRM_OWNER_UID = J;
     dit(r3.code === 200 && (compteur(B) || {}).n === 1 && (compteur(J) || {}).n === 200, 'D. chaque vendeur son compteur (B n\'est pas bloqué par J)');
   });
 

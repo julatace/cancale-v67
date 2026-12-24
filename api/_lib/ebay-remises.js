@@ -24,7 +24,7 @@
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 import { trierRemise } from '../../src/ebay/marketing.js';   // (9 déc., lot ebay-marketing) LE PLANCHER, jamais franchi par une remise
 // (9 déc., lot ebay-europe — « Soldes eBay ») LE PLANCHER : une remise ne fait JAMAIS passer une annonce sous son prix
-// mini (sinon achat + 10 %) ; ni l'un ni l'autre ⇒ l'annonce est exclue et dite. La règle : src/ebay/soldes.js.
+// mini (sinon ta règle générale) ; ni l'un ni l'autre ⇒ l'annonce est exclue et dite. La règle : src/ebay/soldes.js.
 import { ligneSolde, pctSoldes } from '../../src/ebay/soldes.js';
 const ID = /^\d{6,19}$/;
 const ID_PROMO = /^[0-9A-Za-z_-]{1,40}$/;
@@ -125,7 +125,7 @@ export function creerRemisesEbay({ accessToken, apiOrigin, marketplace, lireAnno
     const l = await lister(ctx, a.token); if (l.ko) return l.ko;
     return succes({ remises: l.liste.filter((p) => p.type === 'periode' || p.type === 'quantite') });
   }
-  // (9 déc., lot ebay-marketing) La demande relue PUIS triée contre SON plancher (prix mini, sinon achat + 10 %, la
+  // (9 déc., lot ebay-marketing) La demande relue PUIS triée contre SON plancher (prix mini, sinon ta règle générale, la
   // garde de src/gardePrix.js) : un article qui passerait dessous est ÉCARTÉ et dit, les autres partent. `lireAnnonces`
   // rend ses annonces rangées avec { itemId, prixC, devise, num, plancher } (plancher undefined = pas su).
   async function trier(b, ctx) {

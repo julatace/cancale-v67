@@ -246,7 +246,7 @@ export default {
   "auto.baisse.pct": "Senkung",
   "auto.baisse.pctPhrase": "Jedes Mal auf den aktuellen Preis.",
   "auto.baisse.plancher": "Untergrenze",
-  "auto.baisse.plancherPhrase": "Der Mindestpreis, sonst Einkauf + 10 %; ohne beides keine Senkung.",
+  "auto.baisse.plancherPhrase": "Der Mindestpreis, sonst deine allgemeine Regel; ohne beides keine Senkung.",
   "auto.baisse.jours": "Ohne Verkauf seit",
   "auto.baisse.joursPhrase": "Die Zeit zwischen zwei Senkungen derselben Anzeige.",
   "auto.masquer.titre": "Anderswo verkauft ⇒ ausgeblendet",

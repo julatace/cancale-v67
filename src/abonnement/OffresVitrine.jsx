@@ -50,7 +50,8 @@ export function OffresSoloPro({ x, choix, onChoix, onChanger, occupe, formule = 
     const props = choisir && payante && ok
       ? { role: 'radio', 'aria-checked': choisie, tabIndex: 0, onClick: () => onChoix(cle), onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onChoix(cle); } }, 'aria-label': tr('plans20.choisirOffre', { nom: tr(cleNomOffre(cle)) }) }
       : {};
-    const passer = plan && payante && !actuelle && ok && typeof onChanger === 'function'
+    const prevue = !!(x && x.prochainChangementOffre && x.prochainChangementOffre.plan === cle);   // (23 déc.) déjà prévue : « Changement prévu » le dit
+    const passer = plan && payante && !actuelle && !prevue && ok && typeof onChanger === 'function'
       ? <BoutonBase variante="secondaire" disabled={!!occupe} onClick={() => onChanger(cle)} data-passer-offre={cle}>{occupe === cle ? tr('plans20.unInstant') : tr('offres.passer', { nom: tr(cleNomOffre(cle)) })}</BoutonBase>
       : null;
     return (

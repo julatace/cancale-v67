@@ -82,7 +82,7 @@ export default function Accompagnement({ ouverte, etapes, cle, setCle, nav = '',
     <div className="acc-pied">
       {!p.fait ? <Bouton variante="plein" icone={Icon ? <Icon name={ICONES_GESTE[cle] || 'check'} size={18}/> : null} onClick={() => onGeste && onGeste(cle)} attrs={{ 'data-acc-geste': cle }}>{tr(p.geste.cle, { nav: p.geste.nom })}</Bouton> : null}
       {suivante ? <Bouton variante="teinte" icone={<Glyphe nom="chevron" taille={16}/>} onClick={() => setCle(suivante)} attrs={{ 'data-acc-suivante': suivante }}>{tr('acc.suivante')}</Bouton>
-        : <Bouton variante="teinte" icone={<Glyphe nom="check" taille={16}/>} onClick={onFermer} attrs={{ 'data-acc-fin': '' }}>{tr('acc.fermer')}</Bouton>}
+        : <Bouton variante="teinte" icone={<Glyphe nom="check" taille={16}/>} onClick={onFermer} attrs={{ 'data-acc-fin': '' }}>{tr('acc.fermerDemarrage')}</Bouton>}
     </div>
   );
   return (

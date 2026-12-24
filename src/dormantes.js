@@ -13,7 +13,7 @@
 //     « — », la raison nommée — jamais 0 (§2.5 : il le saisit, jamais deviné) ;
 //   · « qui dort » = `articlesQuiDorment` (src/quiDorment.js), appelé par l'écran ;
 //   · la baisse proposée = `conseilBaisse` (src/conseilPrix.js : ≥ 30 j, ≤ −10 %,
-//     ≥ 14 j entre deux, jamais sous achat + 10 %, rien si achat inconnu), fourni ;
+//     ≥ 14 j entre deux, jamais sous ta règle générale, rien si achat inconnu), fourni ;
 //   · les gestes = `gestesDormeuse` (src/vendrePlus.js) : ceux qui EXISTENT, chacun
 //     ouvre l'écran existant sur SON clic. Ici on n'en CHOISIT qu'un à montrer.
 // Rien n'est lu ni écrit ici, rien ne part tout seul. Exécuté par

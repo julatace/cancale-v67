@@ -34,6 +34,7 @@ import { messageEbayNonLu, resumeMessagesEbay } from './ebay-messages-nonlus.js'
 import { fetchAvecDelai } from './fetch-delai.js';
 import { texteMessage, texteOffre } from './notif-apercus.js';
 import { lienNotif } from './lien-notif.js';
+import { alertesDelaiEnvoi, notifDelai } from './ebay-surveiller.js';   // (23 déc., ebay-huit) la date limite d'envoi qui approche
 
 export const LIGNE_VEILLE = 'ebay_veille';
 export const FRAICHEUR_VEILLE_MS = 72 * 3600 * 1000;
@@ -42,6 +43,32 @@ export const MESSAGES_JOURS = 7;
 const VUS_MAX = 3000;
 // Une lecture des commandes qui dit « le jeton ne passe plus » : rien d'autre n'est tenté sur ce compte.
 const RAISONS_ARRET = new Set(['reconnecter', 'refuse-ebay', 'not-connected', 'refresh-failed', 'store-unreachable', 'jeton']);
+// (22 déc., lot ebay-poli) Le jeton d'eBay refusé (expiré, révoqué) : UNE notification « Reconnecte eBay » avec le geste,
+// une fois par panne (le mémo `reconnecterAt` est effacé dès qu'eBay répond de nouveau), jamais à chaque passage.
+// (22 déc., Julien : « une personne doit quand même se reconnecter, c'est pas ce que je t'ai demandé ») SEULS les refus qui
+// exigent vraiment une nouvelle autorisation : `invalid_grant` (jeton de renouvellement expiré, accès retiré, mot de passe
+// changé) et un 401 d'eBay sur un jeton tout juste renouvelé. Jamais `refresh-failed` (eBay ou le réseau en panne, clé de
+// l'application mal posée : rien à faire pour le vendeur, la veille d'après réessaie seule) ni un 403 (un droit manquant
+// sur UNE partie : cette partie le dit, le reste marche).
+export const RAISONS_RECONNECTER = new Set(['reconnecter', 'refuse-ebay']);
+export const doitReconnecter = (cmd) => !!(cmd && !cmd.ok && (cmd.reason === 'reconnecter' || (cmd.reason === 'refuse-ebay' && Number(cmd.status) === 401)));
+export const PREVENIR_FIN_JETON_JOURS = 14;
+export function finJetonProche(ej, maintenant = Date.now()) {
+  const t = Number(ej && ej.savedAt), j = Number(ej && ej.jours);
+  if (!(t > 0) || !(j > 0)) return null;
+  const expireLe = t + j * 86400000, reste = Math.floor((expireLe - maintenant) / 86400000);
+  return expireLe > maintenant && reste <= PREVENIR_FIN_JETON_JOURS ? { expireLe, joursRestants: reste } : null;
+}
+export function notifFinJeton(compte, jours) {
+  const nom = txt(compte && (compte.pseudo || compte.nom)).slice(0, 40);
+  return { title: 'eBay : accès à renouveler', body: (nom ? nom + ' : ' : '') + 'l’accès donné à VRM finit dans ' + Math.max(0, jours) + ' j. Touche pour le renouveler.', cat: 'capture',
+    tag: 'ebay-fin-jeton-' + (txt(compte && compte.suffixe) || 'principal'), cle: 'ebay-fin-jeton-' + (txt(compte && compte.suffixe) || 'principal'), url: lienNotif('ventes', { site: 'ebay' }) };
+}
+export function notifReconnecter(compte) {
+  const nom = txt(compte && (compte.pseudo || compte.nom)).slice(0, 40);
+  return { title: 'Reconnecte eBay', body: (nom ? nom + ' : ' : '') + 'eBay a fermé l’accès. Touche pour reconnecter ; VRM n’agit plus sur eBay en attendant.', cat: 'capture', tag: 'ebay-reconnecter-' + (txt(compte && compte.suffixe) || 'principal'),
+    cle: 'ebay-reconnecter-' + (txt(compte && compte.suffixe) || 'principal'), url: lienNotif('ventes', { site: 'ebay' }) };
+}
 const CLE = { messages: 'm', offres: 'o', retours: 'r' };
 const txt = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
 const t = (v) => { const n = Date.parse(String(v || '')); return Number.isFinite(n) ? n : null; };
@@ -106,9 +133,13 @@ export function notifVeille(x, compte = '') {
     url: lienNotif('ventes', { site: 'ebay', section: 'agent' }), ...(x.limite ? { echeance: x.limite } : {}) };
 }
 
+// (23 déc., ebay-huit) Ce que le mémo des nouveautés ne porte pas et qui doit SURVIVRE à sa réécriture : la fin de jeton déjà
+// dite (sinon redite à chaque heure) et les dates limites d'envoi déjà sonnées.
+export const gardes = (d) => { const x = d && typeof d === 'object' ? d : {}; return { ...(x.finJetonDite != null ? { finJetonDite: x.finJetonDite } : {}), ...(x.delais && typeof x.delais === 'object' ? { delais: x.delais } : {}) }; };
+
 // ── LA FABRIQUE (dépendances injectées : le banc sert un faux eBay et une fausse base) ─────────────────
 export function creerVeilleEbay({ accessToken, relireCommandes, lireDonnee, modifierDonnee, storeData, pousser, avecMarche = (m, fn) => fn(), marcheDe = () => null,
-  tradingCall = appelTrading, fetcher = (...a) => fetchAvecDelai(...a), apiOrigin = 'https://api.ebay.com', maintenant = () => Date.now() }) {
+  lireEtatJeton = null, lireAPoster = null, tradingCall = appelTrading, fetcher = (...a) => fetchAvecDelai(...a), apiOrigin = 'https://api.ebay.com', maintenant = () => Date.now() }) {
   async function lireTrading(token, appel, inner) {
     const r = await tradingCall(token, appel, inner);
     if (!r || !r.ok) return null;
@@ -132,6 +163,36 @@ export function creerVeilleEbay({ accessToken, relireCommandes, lireDonnee, modi
     const suffixe = (compte && compte.suffixe) || '';
     const cmd = await relireCommandes({ owner, compte });
     const bilan = { commandes: cmd && cmd.ok === true, raison: cmd && cmd.ok ? null : (cmd && cmd.reason) || 'erreur', messages: null, offres: null, retours: null, poussees: 0 };
+    if (doitReconnecter(cmd) && typeof pousser === 'function') {
+      // Le mémo écrit AVANT l'envoi (pas écrit ⇒ rien ne part) ; déjà dit pour cette panne ⇒ rien.
+      let dire = false;
+      const w = await modifierDonnee(LIGNE_VEILLE + suffixe, owner, (d) => { const x = d && typeof d === 'object' ? d : {}; if (Number(x.reconnecterAt) > 0) return undefined; dire = true; return { ...x, reconnecterAt: maintenant() }; });
+      if (w === true && dire) { try { await pousser(notifReconnecter(compte)); bilan.poussees++; } catch (_) { /* la veille d'après ne redit rien : le mémo est posé */ } }
+    }
+    // (22 déc.) La SEULE reconnexion prévisible : la fin du jeton de renouvellement (durée donnée par eBay à la connexion,
+    // `refresh_expires_days`). UNE notification 14 jours avant, mémo écrit avant l'envoi ; une nouvelle autorisation
+    // (nouvelle date) la ré-arme. Pas de date rangée ⇒ rien (pas su).
+    if (typeof lireEtatJeton === 'function' && typeof pousser === 'function') {
+      let ej; try { ej = await lireEtatJeton(owner, suffixe); } catch (_) { ej = undefined; }
+      const fin = finJetonProche(ej, maintenant());
+      if (fin) {
+        let dire = false;
+        const w = await modifierDonnee(LIGNE_VEILLE + suffixe, owner, (d) => { const x = d && typeof d === 'object' ? d : {}; if (Number(x.finJetonDite) === fin.expireLe) return undefined; dire = true; return { ...x, finJetonDite: fin.expireLe }; });
+        if (w === true && dire) { try { await pousser(notifFinJeton(compte, fin.joursRestants)); bilan.poussees++; } catch (_) {} }
+      }
+    }
+    // (23 déc., ebay-huit) LA DATE LIMITE D'ENVOI QUI APPROCHE : après une relecture RÉUSSIE seulement (une commande postée
+    // entre-temps ne doit pas sonner), les commandes à poster rangées (`data.aPoster`, projection légère) ; une notification à
+    // 24 h et une à 4 h de la date d'eBay, UNE fois par commande (mémo `delais` écrit AVANT l'envoi : pas écrit ⇒ rien ne part).
+    if (cmd && cmd.ok === true && typeof lireAPoster === 'function' && typeof pousser === 'function') {
+      let ap; try { ap = await lireAPoster(owner, suffixe); } catch (_) { ap = undefined; }
+      if (Array.isArray(ap)) {
+        let choix = null;
+        const w = await modifierDonnee(LIGNE_VEILLE + suffixe, owner, (d) => { const x = d && typeof d === 'object' ? d : {}; choix = alertesDelaiEnvoi(ap, x.delais || null, maintenant()); if (!choix || !choix.aPousser.length) return undefined; return { ...x, delais: choix.memoApres }; });
+        bilan.delais = choix ? choix.aPousser.length : null;
+        if (w === true && choix) for (const x of choix.aPousser) { try { await pousser(notifDelai(x, compte && compte.pseudo ? String(compte.pseudo).slice(0, 24) : '')); bilan.poussees++; } catch (_) {} }
+      }
+    }
     if (cmd && !cmd.ok && RAISONS_ARRET.has(cmd.reason)) return bilan;
     const at = await accessToken(owner, suffixe);
     if (!at || !at.ok || !at.token) { bilan.raison = bilan.raison || 'jeton'; return bilan; }
@@ -155,7 +216,7 @@ export function creerVeilleEbay({ accessToken, relireCommandes, lireDonnee, modi
     if (lus.messages == null && lus.offres == null && lus.retours == null) return bilan;
     // Le mémo : lu en trois états (illisible ⇒ rien), puis écrit AVANT l'envoi (pas écrit ⇒ rien ne part).
     let choix = null;
-    const w = await modifierDonnee(LIGNE_VEILLE + suffixe, owner, (d) => { choix = nouveautesEbay(d, lus, now); return choix.memoApres; });
+    const w = await modifierDonnee(LIGNE_VEILLE + suffixe, owner, (d) => { choix = nouveautesEbay(d, lus, now); const m = { ...choix.memoApres, ...gardes(d) }; if (d && typeof d === 'object' && Number(d.reconnecterAt) > 0) { const { reconnecterAt, ...r } = (m || d); void reconnecterAt; return r; } return m; });   // (22 déc.) eBay répond : la panne d'accès est finie, le prochain refus sera redit
     if (w !== true || !choix) { bilan.raison = 'memo'; return bilan; }
     for (const x of choix.aPousser) {
       try { await pousser(notifVeille(x, compte && compte.pseudo ? String(compte.pseudo).slice(0, 24) : '')); bilan.poussees++; } catch (_) {}
@@ -212,8 +273,12 @@ export async function veilleEbayVendeur(owner, { pousser, budgetMs = 40000, rapi
   if (!E.keysReady()) return { fait: false, raison: 'no-key' };
   let reg; try { reg = await E.lireComptes(owner); } catch (_) { reg = undefined; }
   if (reg === undefined) return { fait: false, raison: 'registre' };
-  const v = creerVeilleEbay({ accessToken: E.accessToken, relireCommandes: relireCommandesCompte, lireDonnee: E.lireDonnee, modifierDonnee: E.modifierDonnee, storeData: E.storeData,
-    pousser, avecMarche, marcheDe: (c) => marcheDuCompte(c) || MARCHE_DEFAUT });
+  // (22 déc., ebay-poli) La veille ne relit plus tout : les commandes modifiées depuis la dernière lecture, une lecture complète
+  // toutes les 12 h (api/_lib/ebay-relecture.js `depuisIncrement`).
+  const v = creerVeilleEbay({ accessToken: E.accessToken, relireCommandes: (x) => relireCommandesCompte({ ...x, increment: true }), lireDonnee: E.lireDonnee, modifierDonnee: E.modifierDonnee, storeData: E.storeData,
+    lireEtatJeton: E.lireEtatJeton, pousser,
+    // (23 déc., ebay-huit) les commandes à poster, PROJETÉES (`data.aPoster` de la même version que la ligne, jamais `select=data`).
+    lireAPoster: async (o, suffixe) => { const rows = await E.lireProjection(o, `app_data?id=eq.ebay_orders${suffixe}&select=rev:data->>rev,ap:data->aPoster`); if (!Array.isArray(rows)) return undefined; const r = rows[0]; if (!r) return []; return r.ap && Array.isArray(r.ap.orders) && String(r.ap.rev) === String(r.rev) ? r.ap.orders : undefined; }, avecMarche, marcheDe: (c) => marcheDuCompte(c) || MARCHE_DEFAUT });
   let direct = null;
   if (rapide) { try { direct = await E.lireDonnee('ebay_direct', owner); } catch (_) { direct = undefined; } }
   let directAllume = null;

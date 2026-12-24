@@ -13,6 +13,7 @@
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
+import { Interrupteur } from '../natif/Interrupteur.jsx';   // (23 déc.) l'interrupteur de VRM, un seul (audit-interrupteur-unique)
 import { FONCTIONS_EXT, TYPES_PANNE, versionOk, cmpVersion } from '../extension/pilotageRegle.js';
 
 const ROUTE = '/api/compte?mode=pilotage&quoi=extension';
@@ -145,7 +146,7 @@ export function BlocExtension({ entetes, fetcher = (typeof fetch === 'function' 
             <span style={{ ...S.nom, display: 'block', fontWeight: 500 }}>{tr('ep.auto')}</span>
             <span style={{ ...S.muet, display: 'block' }}>{dp.auto && d.pannesNouvelle === null && nouvelleEnAttente ? tr('ep.autoPasSu') : tr('ep.autoSous')}</span>
           </span>
-          <input type="checkbox" role="switch" checked={dp.auto} disabled={envoi} onChange={(ev) => geste({ quoi: 'auto', on: ev.target.checked })} data-ep-auto="" style={{ width: 44, height: 28, marginLeft: 'auto', accentColor: 'var(--vrm-accent)' }}/>
+          <Interrupteur actif={!!dp.auto} disabled={envoi} onChange={(on) => geste({ quoi: 'auto', on })} libelle={tr('ep.auto')} data-ep-auto="" style={{ marginLeft: 'auto' }}/>
         </label>
         <div style={{ ...S.rangee, borderBottom: 0 }}>
           {dp.retour ? (
@@ -190,7 +191,7 @@ export function BlocExtension({ entetes, fetcher = (typeof fetch === 'function' 
           <summary style={{ ...S.muet, cursor: 'pointer', minHeight: 44, display: 'flex', alignItems: 'center' }}>{tr('ep.journal', { n: e.journal.length })}</summary>
           <ul style={{ ...S.muet, margin: 0, padding: '0 0 0 18px' }}>
             {[...e.journal].reverse().map((x, i) => (
-              <li key={i}>{quand(x.at)} · {QUOI_JOURNAL.includes(x.quoi) ? tr('ep.j.' + x.quoi, { f: nomF(x.f), v: court(x.v) }) : x.quoi}{x.raison ? ` · ${x.raison}` : ''}</li>
+              <li key={`${x.at}-${x.quoi}-${x.f || ''}-${x.v || ''}`}>{quand(x.at)} · {QUOI_JOURNAL.includes(x.quoi) ? tr('ep.j.' + x.quoi, { f: nomF(x.f), v: court(x.v) }) : x.quoi}{x.raison ? ` · ${x.raison}` : ''}</li>
             ))}
           </ul>
         </details>

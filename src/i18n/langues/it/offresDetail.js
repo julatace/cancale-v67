@@ -66,6 +66,8 @@ export default {
   "od.d.fond": "I tuoi account vengono riletti in background, non solo all’apertura.",
   "od.l.numeros": "Un numero di magazzino per articolo",
   "od.d.numeros": "Il numero si mette da solo e compare sulle etichette.",
+  "od.l.stockEcran": "Aprire il magazzino e la sistemazione",
+  "od.d.stockEcran": "Dov’è ogni articolo, scatola per scatola, e cosa resta fermo.",
   "od.l.relier": "Collegare ogni vendita al suo acquisto",
   "od.d.relier": "Per identità, mai per somiglianza: sempre l’articolo giusto.",
   "od.l.botsLecture": "Leggere gli acquisti dai tuoi bot",

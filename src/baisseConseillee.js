@@ -8,7 +8,7 @@
 //
 // UNE règle par notion (§5) : ce module ne remplace pas les bornes du conseil mesuré
 // (src/conseilPrix.js, 12 nov. : ≥ 30 j en ligne, −10 % au plus, une proposition par
-// paire tous les 14 j, jamais sous l'achat + 10 %, achat inconnu ⇒ rien). Il les
+// paire tous les 14 j, jamais sous SON prix mini / SA règle générale, ni l'un ni l'autre ⇒ rien — 23 déc.). Il les
 // PREND (`conseil` = le résultat de `conseilBaisse`) et ajoute ce qui manquait :
 //   · ses propres VENTES comparables (même modèle sûr, sinon même marque LUE, sinon
 //     même tranche de prix — SES ventes, jamais l'annonce d'un autre) : une paire
@@ -123,7 +123,7 @@ export function comparablesDe(annonce, index, min = SEUIL_COMPARABLES) {
 //        comparables, nouveau, phrase } — `decision` :
 //   'baisser'  une baisse PROPOSÉE (sugg en euros entiers, < prix, ≥ plancher) ;
 //   'garder'   ne pas baisser maintenant, la raison dit pourquoi (et `geste` le geste d'abord) ;
-//   'achat'    prix d'achat pas saisi : rien n'est proposé (§2.5, il le saisit) ;
+//   'mini'     ni prix minimum ni règle générale : rien n'est proposé (23 déc. : l'achat + 10 % est retiré) ;
 //   null       rien à dire (prix pas lu, en ligne depuis moins de 30 j, vendue).
 // `raisons` : [{ cle, v }] — des clés de traduction (src/i18n, préfixe `bc.r.`) et leurs valeurs.
 export function baisseConseillee({ conseil = null, prix, ageJours, vues = null, favoris = null, offres = null, plancher = null, comparables = null } = {}) {
@@ -146,7 +146,7 @@ export function baisseConseillee({ conseil = null, prix, ageJours, vues = null, 
   const base = { prix: prixE, comparables: cmp, plancher: plE, plancherPartiel: plPartiel };
   const garder = (cle, v, geste = null) => ({ ...base, decision: 'garder', sugg: null, pct: null, auPlancher: false, raisons: [...R, { cle, v }], geste, nouveau: false, phrase: '' });
 
-  if (c.pourquoi === 'achat' || (plancher && plancher.etat === 'achat')) return { ...base, decision: 'achat', sugg: null, pct: null, raisons: [...R, { cle: 'bc.r.achat', v: {} }], geste: 'achat', nouveau: false, phrase: '' };
+  if (c.pourquoi === 'sans-plancher') return { ...base, decision: 'mini', sugg: null, pct: null, raisons: [...R, { cle: 'bc.r.mini', v: {} }], geste: 'mini', nouveau: false, phrase: '' };
   if (c.pourquoi === 'baisse-recente') return garder('bc.r.recente', { n: ECART_J });
   if (c.pourquoi === 'proposee-recemment') return garder('bc.r.proposee', { n: ECART_J });
   const auPlancherDit = () => { const p = Math.max(Number(c.plancher) || 0, plE || 0); return p > 0 ? garder('bc.r.plancher', { p }) : garder('bc.r.plancherSans', {}); };
@@ -173,7 +173,7 @@ export function baisseConseillee({ conseil = null, prix, ageJours, vues = null, 
     const douce = Math.ceil(pC * (100 - BAISSE_DOUCE_PCT) / 10000);
     sugg = douce * 100 < pC ? Math.max(douce, Math.round(Number(c.sugg))) : Math.round(Number(c.sugg));
   }
-  // Jamais plus de −10 % (la borne), jamais sous le plancher du conseil (achat + 10 %).
+  // Jamais plus de −10 % (la borne), jamais sous le plancher du conseil (prix mini / règle générale).
   const mini = prixMiniPalier(prixE);
   if (mini != null && sugg < mini) sugg = mini;
   if (Number.isFinite(Number(c.plancher)) && sugg < Number(c.plancher)) sugg = Number(c.plancher);
@@ -184,7 +184,7 @@ export function baisseConseillee({ conseil = null, prix, ageJours, vues = null, 
   const pct = Math.round((pC - sugg * 100) / pC * 100);
   const plAff = Math.max(plE || 0, Number(c.plancher) || 0) || null;
   // Le plancher DIT est le plus haut des deux, nommé par ce qu'il est : achat + frais connus (la perte),
-  // ou achat + 10 % (la marge que le conseil garde toujours) quand celui-là est plus haut.
+  // ou SON prix mini / SA règle générale quand celui-là est plus haut (23 déc. : plus d'achat + 10 %).
   const parMarge = Number(c.plancher) > (plE || 0);
   R.push({ cle: parMarge ? 'bc.r.plancherMarge' : plPartiel ? 'bc.r.plancherAuMoins' : 'bc.r.plancherOk', v: { p: plAff } });
   return { ...base, decision: 'baisser', sugg, pct, plancher: plAff, auPlancher, raisons: R, geste: 'baisser', nouveau: c.nouveau !== false, phrase: `Baisser à ${sugg} € ?` };
@@ -202,7 +202,7 @@ export function commeConseil(d, t) {
 
 // Le RANG dans la liste : les baisses d'abord (la plus grosse somme débloquée), puis les
 // « garder » qui ont un geste, puis le reste ; à égalité le plus ancien, puis l'identifiant.
-const RANG_DECISION = { baisser: 0, garder: 1, achat: 2 };
+const RANG_DECISION = { baisser: 0, garder: 1, mini: 2 };
 export function classerConseils(lignes) {
   if (!Array.isArray(lignes)) return null;
   return lignes.filter((l) => l && l.d && l.d.decision).slice().sort((a, b) => {
@@ -213,9 +213,9 @@ export function classerConseils(lignes) {
     return (Number(b.age) || 0) - (Number(a.age) || 0) || (String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0);
   });
 }
-// Le résumé de tête : { baisser, garder, achat }.
+// Le résumé de tête : { baisser, garder, mini }.
 export function resumeConseils(lignes) {
-  const r = { baisser: 0, garder: 0, achat: 0 };
+  const r = { baisser: 0, garder: 0, mini: 0 };
   for (const l of lignes || []) if (l && l.d && r[l.d.decision] != null) r[l.d.decision] += 1;
   return r;
 }

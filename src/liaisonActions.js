@@ -38,7 +38,9 @@ export function creerLiaison(deps) {
   // (pas su) — `opsRelier` refuse alors, rien n'est écrit.
   // `faits` : les N° que l'écran Annonces a donnés seul (src/articles/numerosSites.js) — le N° d'une annonce À ELLE, pas un lien.
   const CLE_FAITS = 'vrm_articles_sites';   // = CLE_ARTICLES (src/articles/modele.js)
-  const cartes = () => (pret() ? { lbc: lireCarte(CLES_LIENS.Leboncoin), ebay: lireCarte(CLES_LIENS.eBay), vc: lireCarte(CLES_LIENS.Vestiaire), journal: lireCarte(CLE_LIAISON), faits: lireCarte(CLE_FAITS) } : { lbc: undefined, ebay: undefined, vc: undefined, journal: undefined, faits: undefined });
+  // (23 déc.) `fiches` : les fiches Vinted (`vinted_annonce_numeros`) — le N° d'une annonce qui a l'ACHAT relié peut rester, la fiche
+  // Vinted le prend (src/liaisonSites.js `opsRelier`) ; pas lue ⇒ rien.
+  const cartes = () => (pret() ? { lbc: lireCarte(CLES_LIENS.Leboncoin), ebay: lireCarte(CLES_LIENS.eBay), vc: lireCarte(CLES_LIENS.Vestiaire), journal: lireCarte(CLE_LIAISON), faits: lireCarte(CLE_FAITS), fiches: lireCarte('vinted_annonce_numeros') } : { lbc: undefined, ebay: undefined, vc: undefined, journal: undefined, faits: undefined, fiches: undefined });
   const lus = () => { const e = lire(); return (e && e.autres) || []; };
   const sur = (f, defaut) => { try { return f(); } catch (_) { return defaut; } };
 

@@ -88,6 +88,8 @@ import { ACTIONS_EXTENSION, PANNEAU_DE_SELECTION } from '../actionsExtension.js'
 import { plusVue, joursPlusVue, CLE_PLUS_VUE_JOURS } from '../plusVue.js';   // (22 nov., choix 27) « Plus vue depuis N j »
 import { lireRelevesEnLigne } from '../plusVueLecture.js';
 import { propositionsBaisse, noterProposees, avecJamais, CLE_BAISSE_JAMAIS, CLE_BAISSE_PROPOSEES } from '../baisseProposee.js';   // (1er déc., lot baisse-notif)
+import { regleGeneraleApp, PRIX_REF_LIGNE } from '../plancherPrix.js';   // (23 déc.) règle générale, prix de référence
+import { lireLigneVeille } from '../veilleLigne.js';
 import { REGLE_CLE as CLE_REGLE_BAISSE } from '../reglesAuto.js';
 import { BaissesProposees } from '../natif/ecrans/BaissesProposees.jsx';
 import { courbesParCompte, jourParis } from '../essoufflement.js';   // (28 nov.) « S'essouffle » : LA règle (courbes plates, gain estimé)
@@ -106,7 +108,7 @@ const ACTIONS = [
   { cle: 'versBrouillon', libelle: 'egalite.action.versBrouillon', icone: 'archive', etats: ['enligne'], robot: true },
   { cle: 'enLigne', libelle: 'egalite.action.enLigne', icone: 'play', etats: ['brouillon'], robot: true },
   // (17 déc., actions-groupees) « Baisser » : la feuille des actions groupées (src/agir/ActionsGroupees.jsx) — −x % ou −x €, sur
-  // Vinted, Leboncoin et Vestiaire (la file `prix`), le PLANCHER jamais franchi (prix mini, sinon achat + 10 % ; sans ⇒ sauté, dit).
+  // Vinted, Leboncoin et Vestiaire (la file `prix`), le PLANCHER jamais franchi (prix mini, sinon ta règle générale ; sans ⇒ sauté, dit).
   { cle: 'baisser', libelle: 'egalite.action.baisser', icone: 'tag', etats: ['enligne'], courante: true, tousSites: true, sites: ['vinted', 'leboncoin', 'vestiaire'] },
   // (17 déc., actions-groupees) « Masquer / Démasquer » (Vinted, la file `masquer` / `afficher`), réversible.
   { cle: 'masquer', libelle: 'ag.action.masquer', icone: 'eyeOff', etats: ['enligne', 'masquee'], groupe: true },
@@ -682,13 +684,17 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // ALLUMÉE sur un compte ⇒ rien ici, l'extension baisse déjà). Les NEUVES ouvrent leur période (`vrm_baisse_proposees`,
   // tous ses appareils) et sont données au serveur qui sonne une fois (api/_lib/baisse-notif.js). « Baisser » : SA confirmation
   // avant | après puis LA porte (l'extension, ses plafonds, le prix relu) — sinon le panneau ; « Ne plus proposer » : par identité.
+  // (23 déc.) la base de SA règle générale : le prix de référence de chaque annonce (ligne synchronisée `vrm_prix_ref`, la même
+  //    que l'extension et le serveur eBay). Pas lue ⇒ seul le prix affiché compte (l'extension revérifie au geste).
+  const [prixRefs, setPrixRefs] = React.useState(null);
+  React.useEffect(() => { let vivant = true; lireLigneVeille(PRIX_REF_LIGNE).then((d) => { if (vivant && d && d.refs) setPrixRefs(d.refs); }).catch(() => {}); return () => { vivant = false; }; }, []);
   const baisses = React.useMemo(() => {
     if (!modele || !releves) return [];
     const roles = load(CLE_ROLES_COMPTES, {}) || {};
     return propositionsBaisse(modele.articles, { joursDe: plusVueAnnonce, regles: load(CLE_REGLE_BAISSE, null), jamais: load(CLE_BAISSE_JAMAIS, {}) || {},
-      proposees: load(CLE_BAISSE_PROPOSEES, {}) || {}, comptesExclus: new Set(Object.keys(roles).filter((u) => roles[u] === 'achats')) });
+      proposees: load(CLE_BAISSE_PROPOSEES, {}) || {}, comptesExclus: new Set(Object.keys(roles).filter((u) => roles[u] === 'achats')), regleGenerale: regleGeneraleApp(), prixRefs });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modele, releves, joursPV, tic]);
+  }, [modele, releves, joursPV, tic, prixRefs]);
   React.useEffect(() => {
     const neuves = baisses.filter((p) => !p.deja);
     if (!neuves.length || !lectureUtile(lu) || !AUTH.user?.id) return;
@@ -857,7 +863,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const perduesEb = (() => { try { return load('vinted_pairs_lost', {}); } catch (_) { return null; } })();
   if (_EB) actions.push(..._EB.actionsEbay({ tr, perdues: perduesEb }));
   // (28 nov., lot sneakers-cote) « Modifier en masse » : la sélection (tous sites) ouvre la feuille Sneakers · En masse, déjà cochée ;
-  // là : −x % / prix / marque / pointure ⇒ récapitulatif (plancher prix mini / achat + 10 %) ⇒ SON « Appliquer » (src/sneakers/masse.js).
+  // là : −x % / prix / marque / pointure ⇒ récapitulatif (plancher prix mini / ta règle générale) ⇒ SON « Appliquer » (src/sneakers/masse.js).
   // (28 nov., main-vert) Sneakers seulement (Julien, 11 nov. : « arrête de faire allusion à des chaussures ») : référence, pointure, cote.
   if (vendReel() === 'sneakers') actions.push({ cle: 'masse', libelle: tr('snk.action.masse'), icone: 'grid', phrase: tr('snk.action.massePhrase'),
     pour: (a) => a.annonces.some((x) => x.etat === 'enligne'),
@@ -951,7 +957,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     const arts = modeleSC.articles;   // (5 déc.) les annonces des sites et comptes cochés (la rangée du haut) ; (17 déc.) pas les filtres Marque · Taille · Couleur
     return { arts, exclus: new Set(Object.keys(roles).filter((u) => roles[u] === 'achats')) };
   }, [modeleSC]);
-  const plan = React.useMemo(() => (planBase ? planPairesDorment(planBase.arts, { comptesExclus: planBase.exclus, courbes: courbesPlan || undefined }) : planBase), [planBase, courbesPlan]);
+  const plan = React.useMemo(() => (planBase ? planPairesDorment(planBase.arts, { comptesExclus: planBase.exclus, courbes: courbesPlan || undefined, regleGenerale: regleGeneraleApp(), prixRefs }) : planBase), [planBase, courbesPlan, prixRefs]);
   const sigCourbes = plan ? plan.lignes.filter((l) => l.site === 'vinted').map((l) => l.id).join(',') : '';
   React.useEffect(() => {
     // Les courbes ne se lisent qu'à l'OUVERTURE du plan (une requête projetée, jamais la ligne entière).

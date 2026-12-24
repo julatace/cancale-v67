@@ -123,11 +123,11 @@
     },
     {
       "source": "/tarifs",
-      "destination": "/index.html"
+      "destination": "/tarifs.html"
     },
     {
       "source": "/combien-je-declare",
-      "destination": "/index.html"
+      "destination": "/combien-je-declare.html"
     },
     {
       "source": "/apercu-nouveau",

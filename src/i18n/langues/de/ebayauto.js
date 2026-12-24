@@ -14,7 +14,7 @@ export default {
   "eauto.periode": "1-mal / {n} T",
   "eauto.parJour": "{n} / Tag",
   "eauto.plancher.titre": "Die Untergrenze",
-  "eauto.plancher.pied": "Nie darunter: dein Mindestpreis, sonst dein Einkaufspreis + 10 % (+ der angepasste eBay-Preis). Ohne Untergrenze wird ein Angebot nie von selbst angefasst.",
+  "eauto.plancher.pied": "Nie darunter: dein Mindestpreis, sonst deine allgemeine Regel (+ der angepasste eBay-Preis). Ohne Untergrenze wird ein Angebot nie von selbst angefasst.",
   "eauto.plancher.ok": {"one": "Untergrenze bekannt für {n} Nummer", "other": "Untergrenze bekannt für {n} Nummern"},
   "eauto.plancher.absent": "Untergrenze noch nicht gesendet — tippen zum Senden",
   "eauto.plancher.perime": "Untergrenze zu alt — tippen zum erneuten Senden",

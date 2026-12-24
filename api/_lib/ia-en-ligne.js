@@ -127,10 +127,15 @@ const ETIQUETTE_DONNEES = { annonce: 'Données de l’article', categorie: 'Donn
 // « num:B125 » (N° VRM, clé `cleNum` : majuscules, sans espace, « 007 » = « 7 », « B007 » = « B7 »), « annonce:123456 »
 // (annonce Vinted), « conv:987654 » (conversation). Rend { type, valeur } ou null (= inconnu).
 export const cleNumIa = (v) => { let x = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(x)) x = String(parseInt(x, 10)); else x = x.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return x; };
-const TYPES_PERMIS = { annonce: ['num', 'annonce'], categorie: ['num', 'annonce'], reponse: ['conv'] };
+// (23 déc., essentiel-leger) `brouillon:<id>` : l'article EN COURS de création (pas encore de N° ni d'annonce — à 9,99 € la
+// numérotation VRM est fermée). Le serveur ne peut pas le vérifier ⇒ il regroupe au plus `IA_GENERATIONS_BROUILLON` générations
+// par crédit (relancer, refaire un champ, reprendre après une pause : le même article, sans recompter), jamais plus.
+export const IA_GENERATIONS_BROUILLON = 5;
+const TYPES_PERMIS = { annonce: ['num', 'annonce', 'brouillon'], categorie: ['num', 'annonce', 'brouillon'], reponse: ['conv'] };
 export function lireIdentite(article, sorte) {
-  const m = /^(num|annonce|conv):(.{1,40})$/.exec(String(article == null ? '' : article));
+  const m = /^(num|annonce|conv|brouillon):(.{1,40})$/.exec(String(article == null ? '' : article));
   if (!m || !(TYPES_PERMIS[sorte] || []).includes(m[1])) return null;
+  if (m[1] === 'brouillon') return /^[a-z0-9_-]{8,40}$/i.test(m[2]) ? { type: 'brouillon', valeur: m[2] } : null;
   if (m[1] === 'num') { const v = cleNumIa(m[2]); return /^[A-Z]{0,3}\d{1,7}$/.test(v) ? { type: 'num', valeur: v } : null; }
   return /^\d{1,15}$/.test(m[2]) ? { type: m[1], valeur: m[2] } : null;
 }
@@ -211,7 +216,7 @@ export function lireDemande(corps) {
 
 // L'état du mois tel que l'app l'affiche. Illimité : AUCUN nombre (ni compteur, ni plafond caché).
 function etatPublic(droits, compteurs, branche) {
-  const base = { ok: true, branche, plan: droits.plan, actif: droits.annonces > 0, generationsParCredit: IA_GENERATIONS_PAR_CREDIT };
+  const base = { ok: true, branche, plan: droits.plan, actif: droits.annonces > 0, generationsParCredit: droits.generationsParCredit || IA_GENERATIONS_PAR_CREDIT, offertes: droits.offertes === true };
   if (droits.illimiteAffiche) return { ...base, illimite: true };
   return { ...base, illimite: false,
     annonces: { utilise: Math.max(0, Number(compteurs && compteurs.annonce) || 0), total: droits.annonces },
@@ -282,12 +287,15 @@ export async function routeIaEnLigne(req, res, corps, deps) {
   if (ab === undefined) return repondre(res, 503, PAS_SU);
   const droits = droitsIa({ abonnement: ab, maintenant, proprietaire: await proprietaireDe(deps, u.id) });
   const total = d.sorte === 'annonce' ? droits.annonces : droits.reponses;
+  // (23 déc., essentiel-leger) 9,99 € : des annonces offertes, AUCUNE réponse IA (les messages aux favoris restent des modèles).
+  if (total < 1 && droits.offertes && d.sorte !== 'annonce') return repondre(res, 403, { ok: false, raison: 'reponses-hors-offre', message: 'Les réponses écrites par l’IA sont dans Tout VRM (19,99 €). À 9,99 €, 10 annonces IA offertes par mois.' });
   if (total < 1) return repondre(res, 403, { ok: false, raison: 'non-abonne', message: 'L’IA en ligne est comprise dans les offres à 19,99 € et 24,99 € (abonnement payé).' });
   // L'IDENTITÉ VÉRIFIÉE chez CE vendeur : seul un article connu regroupe ses demandes (3 générations par crédit, une
   // génération = plusieurs demandes). Inconnu ⇒ un article et une génération tirés au hasard : 1 crédit par demande.
   const idt = lireIdentite(d.article, d.consigne);
   let connu = false;
-  if (idt && typeof deps.articleConnu === 'function') {
+  if (idt && idt.type === 'brouillon') connu = true;   // regroupé, mais borné (IA_GENERATIONS_BROUILLON)
+  else if (idt && typeof deps.articleConnu === 'function') {
     const v = await deps.articleConnu(u.id, idt);
     if (v === undefined) return repondre(res, 503, PAS_SU);
     connu = v === true;
@@ -297,7 +305,7 @@ export async function routeIaEnLigne(req, res, corps, deps) {
   const reserve = coutReserveMicro({ images: d.images.length, caracteres: d.caracteres, sortieMax: d.sortieMax });
   const pris = await deps.rpc('vrm_ia_prendre', {
     p_owner: u.id, p_sorte: d.sorte, p_periode: periode, p_article: article, p_generation: generation,
-    p_total: total, p_budget_micro: droits.budgetCentimes * 10000, p_gen_par_credit: IA_GENERATIONS_PAR_CREDIT,
+    p_total: total, p_budget_micro: droits.budgetCentimes * 10000, p_gen_par_credit: connu && idt.type === 'brouillon' ? Math.min(droits.generationsParCredit || IA_GENERATIONS_PAR_CREDIT, IA_GENERATIONS_BROUILLON) : (droits.generationsParCredit || IA_GENERATIONS_PAR_CREDIT),
     p_demandes_max: IA_DEMANDES_PAR_GENERATION[d.consigne] || IA_DEMANDES_PAR_GENERATION[d.sorte], p_debit_minute: IA_DEMANDES_PAR_MINUTE,
     p_minute: new Date(maintenant).toISOString().slice(0, 16), p_cout_micro: reserve,
     p_plafond_global_micro: IA_PLAFOND_GLOBAL_CENTIMES * 10000,

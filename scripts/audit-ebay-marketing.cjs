@@ -89,7 +89,7 @@ const projette = (r, sel) => {
 };
 // Les planchers PUBLIÉS par l'app : N° → [prix mini, achat] en centimes. 41 : mini 80 € ; 43 : mini 80 € et achat 50 € ;
 // 44 : achat seul 50 € (plancher 55 €).
-const planchers = (plus = {}) => ({ v: 1, at: T0 - 3600000, parNum: { 41: [8000, 5000], 43: [8000, 5000], 44: [null, 5000] }, presents: null, ...plus });
+const planchers = (plus = {}) => ({ v: 1, at: T0 - 3600000, parNum: { 41: [8000, 5000], 43: [8000, 5000], 44: [5500, 5000] }, presents: null, ...plus });   // (23 déc.) E : son prix mini 55 € (l'achat seul ne fait plus de plancher)
 const remettre = (main = {}) => {
   baseMarketingKO = false;
   lignes = [
@@ -239,7 +239,7 @@ const ecrituresMarketing = (j) => j.filter((x) => x.m === 'POST' && x.u.includes
     const corps = { type: 'periode', listingIds: [A, B, C, D, E], debut: new Date(T0 + 120000).toISOString(), fin: new Date(T0 + 7 * 864e5).toISOString(), remise: 10 };
     const ap = await app({ action: 'remiseapercu', ...corps });
     const raisonDe = (id) => ((ap.j.ecartes || []).find((x) => x.itemId === id) || {}).raison;
-    dit(ap.code === 200 && JSON.stringify(ap.j.retenus) === JSON.stringify([A, E]), 'D1 aperçu −10 % : A (90 ≥ 80) et E (57,60 ≥ achat 50 + 10 % = 55) retenus', JSON.stringify(ap.j));
+    dit(ap.code === 200 && JSON.stringify(ap.j.retenus) === JSON.stringify([A, E]), 'D1 aperçu −10 % : A (90 ≥ 80) et E (57,60 ≥ son prix mini 55) retenus', JSON.stringify(ap.j));
     dit(raisonDe(B) === 'plancher' && raisonDe(C) === 'sans-numero' && raisonDe(D) === 'sans-plancher', 'D2 B (76,50 < 80) écarté « plancher » ; C sans SKU, D sans plancher : écartés et NOMMÉS', JSON.stringify(ap.j.ecartes));
     dit(!ecrituresMarketing(ap.journal).length, 'D3 l’aperçu n’envoie RIEN chez eBay', JSON.stringify(ap.journal.map((x) => x.u)));
     const r0 = await app({ action: 'poserremise', ...corps });

@@ -70,7 +70,7 @@ export default {
   "ecx.politiques.inactives": "Règles de vente pas activées chez eBay.",
   "ecx.etape.automatismes.titre": "Tes automatismes",
   "ecx.etape.automatismes.phrase": "Tous éteints. Tu choisis lesquels allumer.",
-  "ecx.etape.automatismes.pourquoi": "Chaque automatisme est éteint par défaut et ne passe jamais sous ton plancher (prix mini, sinon achat + 10 %). Allumer demande ta confirmation.",
+  "ecx.etape.automatismes.pourquoi": "Chaque automatisme est éteint par défaut et ne passe jamais sous ton plancher (prix mini, sinon ta règle générale). Allumer demande ta confirmation.",
   "ecx.auto.allume": "Allumé",
   "ecx.auto.eteint": "Éteint",
   "ecx.auto.choisir": "Choisir mes automatismes",
@@ -130,4 +130,11 @@ export default {
   "ecx.sync.aucun": "Aucun compte relié ici",
   "ecx.sync.echec": "Une lecture a échoué · rien n'est perdu",
   "ecx.sync.partiel": "Lu en partie · le reste est gardé",
+  // (23 déc., ebay-complet) les ventes eBay par pays : un constat, jamais un conseil
+  "ecx.pays.titre": "Ventes par pays",
+  "ecx.pays.une": "1 vente · {part} %",
+  "ecx.pays.n": "{n} ventes · {part} %",
+  "ecx.pays.pasSu": "Pays pas su",
+  "ecx.pays.sur": "Argent connu pour {n} sur {total}",
+  "ecx.pays.pied": "Pays de livraison lu sur chaque vente payée.",
 };

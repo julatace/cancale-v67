@@ -111,4 +111,13 @@ export default {
   "ebayVideo.fait": "Video hinzugefügt, bei eBay geprüft.",
   "ebayVideo.incertain": "eBay hat nicht geantwortet: sieh dir das Angebot an, bevor du es erneut versuchst.",
   "ebayVideo.refus": "eBay hat das Video abgelehnt.",
+  // (23 déc., lot idees-dix) La vidéo faite avec les photos (src/ebay/videoDepuisPhotos.js).
+  "ebayVideo.fab.aria": "Video wird erstellt",
+  "ebayVideo.fab.encours": "Video wird hier erstellt… {pct} %",
+  "ebayVideo.fab.annonce": "Aus den Fotos machen",
+  "ebayVideo.fab.choisir": "Aus meinen Fotos machen",
+  "ebayVideo.fab.r.navigateur": "Dieser Browser kann kein .mp4 erstellen. Versuche Chrome oder Safari.",
+  "ebayVideo.fab.r.trop-peu": "Mindestens 2 Fotos nötig.",
+  "ebayVideo.fab.r.photos-illisibles": "Angebotsfotos hier nicht lesbar: wähle sie aus.",
+  "ebayVideo.fab.r.echec": "Das Video konnte nicht erstellt werden. Versuche es erneut.",
 };

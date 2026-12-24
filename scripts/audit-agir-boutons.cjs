@@ -91,7 +91,8 @@ const BOUTONS = [
   ['Messages eBay : Envoyer', 'ecrans/FilsTous.jsx', '<BoutonAgir site="ebay"', '<BoutonNatif site="ebay"'],
   ['eBay : Modifier l\'annonce', 'ecrans/Ebay.jsx', "disabled={supprimee || !vE.ok}", 'disabled={supprimee}'],
   ['eBay : Faire une offre', 'ecrans/Ebay.jsx', "data-offre-ouvrir={it.itemId} disabled={!vE.ok}", 'data-offre-ouvrir={it.itemId} disabled={false}'],
-  ['eBay : Supprimer d\'eBay', 'ecrans/Ebay.jsx', "disabled={saving || supprimee || !vE.ok}", 'disabled={saving || supprimee}'],
+  // (23 déc., vinted-ebay-archi) « Supprimer d'eBay » n'est plus rendu sur une annonce supprimée (fiche à un état) : sa porte est `!vE.ok`.
+  ['eBay : Supprimer d\'eBay', 'ecrans/Ebay.jsx', "data-ebay-supprimer={it.itemId} disabled={saving || !vE.ok}", 'data-ebay-supprimer={it.itemId} disabled={saving}'],
   ['À distance : Accepter', 'aDistance/EcranADistance.jsx', "{...pDist(vAcc)}", ''],
   ['À distance : Refuser', 'aDistance/EcranADistance.jsx', "{...pDist(vRef)}", ''],
   ['À distance : Contre-offre', 'aDistance/EcranADistance.jsx', "{...pDist(vCon)}", ''],

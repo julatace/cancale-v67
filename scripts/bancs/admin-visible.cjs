@@ -79,7 +79,7 @@ async function scenario(nav, W, sc) {
       const onglets = await pg.evaluate(() => [...document.querySelectorAll('[data-admin-onglet]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.getAttribute('data-admin-onglet')));
       // (23 déc., parametres-coherence) Des SECTIONS nommées (rangées à chevron) au lieu de six onglets : au téléphone la liste puis la
       // section, à l'ordinateur la liste à gauche et la section à droite. `data-admin-onglet` garde la clé d'hier.
-      dit(onglets.join(',') === 'pilotage,paiements,stats,affiliation,usage,technique', `${nom} : ses six sections, dans l'ordre (Comptes et abonnés d'abord)`, onglets.join(','));
+      dit(onglets.join(',') === 'pilotage,demandes,paiements,stats,affiliation,usage,technique', `${nom} : ses sept sections, dans l'ordre (Comptes et abonnés d'abord)`, onglets.join(','));
       const petites = await pg.evaluate(() => [...document.querySelectorAll('[data-admin-onglet], [data-admin-autres-ouvrir]')].filter((e) => e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().height < 44).map((e) => e.getAttribute('data-admin-onglet') || 'autres'));
       dit(!petites.length, `${nom} : chaque section est une rangée entière d'au moins 44 px`, petites.join(','));
       const ouvrirSection = async (k) => {

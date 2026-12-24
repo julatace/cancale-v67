@@ -1,7 +1,9 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import { ouvrirPreparerPhotos } from '../enAttente/preparer.js';   // (23 déc., créer-une-annonce)
+import { LigneEnvoiEbay } from '../ebay/EnvoiHorsUE.jsx';   // (23 déc., ebay-innov) l'envoi à l'étranger expliqué
 import { filigraneIci } from '../abonnement/filigraneOffre.js';   // (21 déc.) le filigrane de VRM : Tout VRM seul
+import { numeroVendeurDe } from '../etiquetage/numeroVendeurApp.js';   // (22 déc., lot extension-etiquetage) SON N° tamponné
 import { achatHorsComptes, achatsRetenus, coutAchatRetenu, montantAchat } from '../achatsRetenus.js';   // (12 déc., lot chiffres-alignes) les achats qui comptent, leur coût
 import { PlaceRetenue } from '../PlaceRetenue.jsx';
 import { usePrecompte } from '../UrssafPrecompte.jsx';   // (22 déc.) précompte eBay (comptes pro)
@@ -557,6 +559,7 @@ import { cascadeVente, valeurStock, publierValeurStock } from "../coutVente.js";
 import { lignesArgentDort, publierArgentDort } from "../argentDort.js";   // (16 nov., lot aide-decision) l’argent qui dort, par meuble
 // ⟦← App.jsx #83⟧
 import { conseilBaisse, derniereBaisseLue, baisseProportion, noterConseils, fusionConseils, CLE_CONSEIL_PRIX } from "../conseilPrix.js";
+import { regleGeneraleApp } from "../plancherPrix.js";
 // (15 nov., vendre plus) La baisse intelligente (règle pure), sa feuille, la relance des favoris au bon moment.
 import { baisseConseillee, indexComparables, comparablesDe, ventesComparablesDuReleve, commeConseil, classerConseils } from "../baisseConseillee.js";
 import { AnnoncesCacheesCtx } from '../annoncesCachees.js';
@@ -817,7 +820,12 @@ const CasRetours = aLaDemande(() => import('../natif/ecrans/CasRetours.jsx'));
 // (11 déc., lot ebay-tout-dans-vrm) « Annuler la commande » d'une vente eBay à envoyer, dans SA fiche (Ventes v4) : vérifiée chez eBay,
 // motif du vendeur, confirmée, relue (api/_lib/ebay-tout.js). L'écran eBay d'avant le porte aussi (src/ebayGestion.jsx).
 const AnnulerCommandeEbayLazy = aLaDemandeDiscret(() => import('../ebay/GestesApresVenteEbay.jsx').then((m) => ({ default: m.AnnulerCommandeEbay })));
-const ebayGestesDeRang = (r) => (r && r.ebayCommande && r.ebayCommande.orderId ? <AnnulerCommandeEbayLazy compte={r.ebayCommande.compte || 'principal'} orderId={r.ebayCommande.orderId} headers={enTeteSession} confirm={askConfirm}/> : null);
+// (22 déc. soir, lot ebay-fini) + « Étiquette eBay » (achat sur SON réglage, src/ebay/EtiquettesEbay.jsx), seulement sans étiquette rangée.
+const RangeeEtiquetteEbayLazy = aLaDemandeDiscret(() => import('../ebay/EtiquettesEbay.jsx').then((m) => ({ default: m.RangeeEtiquetteEbay })));
+const ebayGestesDeRang = (r) => (r && r.ebayCommande && r.ebayCommande.orderId ? <>
+  <RangeeEtiquetteEbayLazy compte={r.ebayCommande.compte || 'principal'} orderId={r.ebayCommande.orderId} headers={enTeteSession} confirm={askConfirm} aDeja={!!r.pdf} domaine={(marcheEbayDeRef(r.ebayCommande.compte) || {}).domaine || 'www.ebay.fr'}/>
+  <AnnulerCommandeEbayLazy compte={r.ebayCommande.compte || 'principal'} orderId={r.ebayCommande.orderId} headers={enTeteSession} confirm={askConfirm}/>
+</> : null);
 const DiviserAchat = aLaDemande(() => import('../natif/ecrans/DiviserAchat.jsx'));   // (22 nov., lot achats-lot)
 const LotAchete = aLaDemande(() => import('../natif/ecrans/LotAchete.jsx'));   // (17 déc., lot lots-achetes) « Suivi du lot », chargée à son ouverture
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : QuiDorment (était importé en statique)
@@ -911,6 +919,9 @@ import { couvertureVentesVinted, avecCouverture, aposterPartiel, nomsManqueVinte
 // (22 déc., train ext 12 — budget de vitesse) « Réponse proposée » chargée quand une conversation s'ouvre (pas au démarrage d'Annonces).
 import { suggestionsAllumees, SUGG_CLE } from '../messages/suggestionsSites.js';   // (23 déc.) les suggestions, par site
 import { plancherDe } from '../reponseAcheteurApp.js';   // (22 déc., ia-reponses-22dec) « Réponse proposée » au-dessus du champ   // (21 déc., aposter-pas-su) « à envoyer » : ce qui a été lu
+import { argentVenteEbayLigne } from '../ebayPariteVentes.js';   // (22 déc., ebay-niveau) le montant d'une vente eBay à envoyer / en route = celui de « Toutes »   // (21 déc., aposter-pas-su) « à envoyer » : ce qui a été lu
+import { attributionPermise } from '../abonnement/numerosOffre.js';
+import { reglePlanCourante } from '../abonnement/planVentes.js';   // (22 déc. soir, regard revendeur) N° attendu seulement si VRM en donne
 // (14 déc., reprise-apres-rechargement) la feuille ouverte revient après un rechargement. (16 déc.) Chargé à la demande : les
 // phrases du conseiller (« Pourquoi ? » des reçus) quittent la part du démarrage (audit-francais-differe, 86 Ko).
 const MentorRecuFicheParesseux = lazySur(() => import('../mentor/RecuAchat.jsx').then((m) => ({ default: m.MentorRecuFiche })));
@@ -2642,7 +2653,9 @@ const ficheEcrite = (cur, it, pk, dec) => ({ ...(cur || {}), numero: dec.numero,
 // La lecture du N° écrit dans une annonce VINTED : la fin de sa description (lue sur
 // la page, `numEcritDesc`, posée par la liste d'annonces) puis son titre. Vinted ne
 // donne aucun champ de référence chez lui (comptes particuliers, mesuré) : rien d'autre.
-const lectureEcriteVinted = (it) => lireNumeroEcrit({ titre: it && it.title, descriptionLue: it && it.numEcritDesc });
+// (23 déc., essentiel-leger) + SA règle (`motif`) sur le titre, lue du réglage `vrm_numero_ecrit` (l'extension l'applique à la description).
+const motifNumeroReglage = () => { try { const o = load(CLE_NUMERO_ECRIT, null); return o && typeof o === 'object' && o.actif === true ? (o.motif || null) : null; } catch (_) { return null; } };
+const lectureEcriteVinted = (it) => lireNumeroEcrit({ titre: it && it.title, descriptionLue: it && it.numEcritDesc, motif: motifNumeroReglage() });
 // ⟦← App.jsx #171⟧
 // (5 nov.) L'étiquette du N° dans le texte d'une annonce Vinted, si un endroit
 // est choisi (Réglages → Numéros, src/etiquetteNumero.js) ; null = « nulle part ».
@@ -5385,29 +5398,14 @@ function ArticlesLotVente({ lot, devise = 'EUR', tx, onRelier }) {
 // douane), international en direct (hors UE : déclaration en douane à joindre),
 // ou pays illisible alors que le programme d'eBay est en jeu. Un envoi en
 // France ne dit rien (§7). Le nom du pays vient du navigateur (Intl).
-function nomPaysEbay(c) {
-  try { return new Intl.DisplayNames(['fr'], { type: 'region' }).of(c) || c; } catch (_) { return c; }
-}
-function LigneDestinationEbay({ d }) {
-  if (!d || d.programme === 'authentification') return null;
-  let txt = null, cle = '';
-  if (d.programme === 'international') {
-    cle = 'programme';
-    txt = d.pays
-      ? `International — ${nomPaysEbay(d.pays)}, par la livraison internationale d'eBay. Poste à l'adresse indiquée sur l'étiquette d'eBay (un centre en France) : eBay s'occupe du transport à l'étranger et de la douane, l'acheteur a déjà payé les droits et taxes.`
-      : `Envoi par la livraison internationale d'eBay : poste à l'adresse indiquée sur l'étiquette d'eBay, eBay s'occupe de la suite et de la douane.`;
-  } else if (d.international === true) {
-    cle = d.douane ? 'douane' : 'ue';
-    txt = d.douane
-      ? `International — ${nomPaysEbay(d.pays)} (hors Union européenne) : joins une déclaration en douane (CN22, ou CN23 au-delà de 425\u00a0€) avec le contenu et la valeur. Les droits d'importation sont à la charge de l'acheteur.`
-      : `International — ${nomPaysEbay(d.pays)} (Union européenne) : pas de douane, l'étiquette d'eBay suffit.`;
-  }
-  if (!txt) return null;
-  return <div data-colis-ebay-dest={cle} data-pays={d.pays || ''} style={{fontSize:12,color:C.text,marginTop:4,lineHeight:1.45}}>{txt}</div>;
-}
+// (23 déc., ebay-innov chantier 12) La ligne d'avant (texte en dur, sans source) est remplacée par `LigneEnvoiEbay`
+// (src/ebay/EnvoiHorsUE.jsx) : une ligne courte + « Que faire ? » (étapes, papiers, numéro de taxe d'eBay, sources).
 // ⟦← App.jsx #222⟧
 const lienCommandeEbay = (orderId, ref) => lienCommandeMarche(marcheEbayDeRef(ref), orderId);
 // (28 nov., ebay-livraison) La page « expédier » de CETTE commande chez eBay (l'étiquette prépayée par l'acheteur s'y imprime).
+// (22 déc. soir, regard revendeur) Une vente Leboncoin, Vestiaire ou eBay sans N° ne dit « N° à poser » que si VRM donne des N° à ce
+// vendeur (offre avec les numéros de VRM, ou « je numérote moi-même ») — src/abonnement/numerosOffre.js. Sinon : rien (décision du 11 déc.).
+const numeroAttenduAutreSite = () => { try { return attributionPermise((reglePlanCourante() || {}).plan, { moi: numeroEcritActif() }); } catch (_) { return true; } };
 const lienEtiquetteEbay = (orderId, ref) => lienEtiquetteMarche(marcheEbayDeRef(ref), orderId);
 // ⟦← App.jsx #223⟧
 // (9 nov., retraits frais) La dernière lecture RÉUSSIE chez un transporteur (ms) parmi les lignes `transp_`
@@ -14761,8 +14759,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // ── Assistant de repricing : quoi baisser, de combien, pourquoi ────────────
   // (12 nov., Julien : « on le garde, mais ça ne doit pas être abusif ») UNE règle,
   // `conseilBaisse` (src/conseilPrix.js) : en ligne depuis 30 j au moins (âge LU),
-  // −10 % au plus, une proposition par paire tous les 14 j, jamais sous l'achat
-  // + 10 %, prix d'achat inconnu ⇒ rien. La fiche et cette liste lisent la MÊME
+  // −10 % au plus, une proposition par paire tous les 14 j, jamais sous SON prix
+  // mini / SA règle générale, ni l'un ni l'autre ⇒ rien (23 déc. : l'achat + 10 % est retiré). La fiche et cette liste lisent la MÊME
   // carte. L'action reste un lien vers l'annonce — aucune écriture côté Vinted.
   const [conseilMemo, setConseilMemo] = useStateCle(CLE_CONSEIL_PRIX, () => load(CLE_CONSEIL_PRIX, null));
   useEffect(() => onCloudReady(() => setConseilMemo((local) => fusionConseils(load(CLE_CONSEIL_PRIX, null), local))), []);
@@ -14770,7 +14768,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // proposition passe par `baisseConseillee` (src/baisseConseillee.js) — SES ventes comparables (délai
   // habituel du même modèle, de la même marque lue, de la même tranche de prix), les vues, favoris et
   // offres LUS, et le plancher complet (`plancherVente` : achat + frais connus). Elle garde les bornes de
-  // `conseilBaisse` (≤ −10 %, 14 j, achat + 10 %) ; « garder » ⇒ aucune proposition dans la carte, la
+  // `conseilBaisse` (≤ −10 %, 14 j, prix mini / règle générale) ; « garder » ⇒ aucune proposition dans la carte, la
   // feuille « Baisses conseillées » dit pourquoi. Ses ventes passées : la lecture PARTAGÉE de Statistiques
   // (`lireExtrasRepartition`, 10 min de cache), seulement sur Annonces ; pas lues ⇒ sans comparables.
   const [extrasBc, setExtrasBc] = useState(undefined);
@@ -14784,7 +14782,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const memoA = conseilMemo && conseilMemo.v === 1 && conseilMemo.a ? conseilMemo.a : {};
     for (const it of annBase) {
       const id = String(it.id);
-      const c = conseilBaisse({ prix: it.price, ageJours: listedAgeDays(it), achat: prixAchatDe(numeros[it.id], buyByNum),
+      const c = conseilBaisse({ prix: it.price, ageJours: listedAgeDays(it), mini: (numeros[it.id] || {}).min ?? null, regle: regleGeneraleApp(),
         favoris: it.favourites ?? null, derniereBaisse: derniereBaisseLue(id, journal, histo), memo: memoA[id] || null });
       const d = baisseConseillee({ conseil: c, prix: it.price, ageJours: listedAgeDays(it), vues: Number.isFinite(it.views) ? it.views : null, favoris: Number.isFinite(it.favourites) ? it.favourites : null,
         offres: null, plancher: plancherVente(numeros[id] || null), comparables: indexBc ? comparablesDe({ marque: it.brand, titre: it.title, prix: it.price }, indexBc) : null });
@@ -14938,7 +14936,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return () => { stop = true; };
   }, [tipsOpen, showReprice, repriceList.length, ebayVivantes]);
   // Le prix conseillé sur eBay : la MÊME baisse (en proportion) que celle
-  // conseillée sur Vinted, appliquée au prix eBay, jamais sous l'achat + 10 %.
+  // conseillée sur Vinted, appliquée au prix eBay, jamais sous SON prix mini / SA règle générale (23 déc.).
   const baisseEbayDe = (r) => {
     const num = numeros[r.it.id]?.numero; if (!num || !(ebayVivantes instanceof Map)) return null;
     const cle = cleNum(num);
@@ -14960,8 +14958,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const prixConnu = memoEbay != null && !(Number.isFinite(capL) && Number.isFinite(Number(memo.at)) && capL > Number(memo.at)) ? memoEbay : e.prix;
     const fait = ebayBaisse[e.itemId] || (memoValable ? { etat: 'ok', prix: prixConnu, memo: true } : undefined);
     const prixActuel = fait && fait.etat === 'ok' && !fait.memo ? fait.prix : prixConnu;
-    // (12 nov.) La même règle mesurée (src/conseilPrix.js) : −10 % au plus, jamais sous l'achat + 10 %.
-    const sugg = baisseProportion(prixActuel, r.conseil, prixAchatDe(numeros[r.it.id], buyByNum)) ?? prixActuel;
+    // (12 nov.) La même règle mesurée (src/conseilPrix.js) : −10 % au plus, jamais sous SON prix mini / SA règle générale.
+    const sugg = baisseProportion(prixActuel, r.conseil, { mini: (numeros[r.it.id] || {}).min ?? null, regle: regleGeneraleApp() }) ?? prixActuel;
     // (9 octobre) La règle d'offre de l'annonce eBay : la MÊME garde que la
     // carte (`prixCompatibleRegle`, §11) — un prix à ou sous le seuil connu
     // n'est pas proposé (eBay le refuserait).
@@ -18580,9 +18578,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // Ni acheteur, ni adresse, ni n° de suivi : le titre court, le N°, le jour.
       try {
         v.liste = toShip.slice(0, 100).map((t) => { const o = t.o || {}; const l = lotDeVente(o); const e = effEntry(o) || {};
+          // (22 déc., lot extension-etiquetage) + `item` : l'IDENTITÉ de l'annonce (jamais le titre) — l'écran Étiquetage y lit SON N°.
+          let item = null; try { const idf = identiteAnnonce(o); item = idf && /^\d{1,15}$/.test(String(idf)) ? String(idf) : null; } catch (_) { item = null; }
           return { nom: String(o.title || '').slice(0, 60), num: tamponVente(o), jour: t.jour || '', heure: t.heure || '', estimee: t.limite === 'estimee', retard: !!t.retard,
             // (21 déc., le bordereau tout seul) son compte (identité de la vente) et « bordereau reçu ? » — l'écran Automatismes les lit.
-            uid: String(((o._acc || {}).vinted_user_id) || ''), bord: t.aBord === true }; });
+            uid: String(((o._acc || {}).vinted_user_id) || ''), bord: t.aBord === true, ...(item ? { item } : {}) }; });
       } catch (_) { v.liste = null; }
       v.sigListe = Array.isArray(v.liste) ? v.liste.map((x) => `${x.num}|${x.jour}|${x.heure}|${x.nom}|${x.bord ? 1 : 0}`).join(';') : '';
       // (22 nov., à distance) Combien par compte Vinted (par IDENTITÉ : le compte de la vente) — « Mes comptes » le montre.
@@ -19757,6 +19757,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const t = await askText({ title: "Prix d'achat", desc: `${e.numero ? `N°${e.numero} · ` : ''}${it.title || ''}`, decimal: true, value: '', ok: VERBES.enregistrer, cancel: VERBES.annuler });
     if (t == null) return;
     ecrirePrixTape(it, t);   // la même écriture que la saisie en série et le numérotage
+  };
+  // (23 déc., sans-achat-10) « Poser » SON prix minimum d'une annonce (la même écriture que la colonne « mini » : `min` + `minAt`).
+  const saisirMiniAnnonce = async (it) => {
+    const e = numeros[it.id] || {};
+    const t = await askText({ title: tr('protp.mini.titre'), desc: `${e.numero ? `N°${e.numero} · ` : ''}${it.title || ''}`, decimal: true, value: e.min != null ? String(e.min) : '', ok: VERBES.enregistrer, cancel: VERBES.annuler });
+    if (t == null) return;
+    updatePair(it, { min: montantSeuil(t), minAt: new Date().toISOString() });
   };
   // Le prix PROPOSÉ d'une suggestion (reçu juste, sinon l'article seul ; jamais pour un lot).
   const propositionSuggestion = (a) => (a ? propositionPrixAchat({ identite: { achat: a, par: 'suggestion' }, ventilationDe: ventilationDeTx, estLot: estLotPropose }) : null);
@@ -23131,7 +23138,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     for (const [i, l] of lignes.entries()) {
       const o = lues[i];
       if (!o.buf) { raisons[l.cle] = o.raison; continue; }
-      items.push({ numero: l.num || '', title: l.titre || '', ...(typeof descriptions[l.cle] === 'string' ? { description: descriptions[l.cle] } : {}), pdfBuf: o.buf, invBytes: o.invBytes, cle: l.cle, site: l.site, ligne: l, retour: estRetour(l), tampon: !estRetour(l) && TAMPONS_IMPR.includes((tampons || {})[l.cle]) ? tampons[l.cle] : null, places: places && places[l.cle] ? places[l.cle] : null });
+      // (22 déc., lot extension-etiquetage) SON N° à lui, par l'IDENTITÉ de l'annonce vendue (jamais le titre) : `vrm_numeros_vendeur`.
+      let numeroVendeur = ''; try { if (l.site === 'vinted' && l.e && l.e.o) numeroVendeur = numeroVendeurDe('vinted', identiteAnnonce(l.e.o)); } catch (_) { numeroVendeur = ''; }
+      items.push({ numero: l.num || '', title: l.titre || '', ...(numeroVendeur ? { numeroVendeur } : {}), ...(typeof descriptions[l.cle] === 'string' ? { description: descriptions[l.cle] } : {}), pdfBuf: o.buf, invBytes: o.invBytes, cle: l.cle, site: l.site, ligne: l, retour: estRetour(l), tampon: !estRetour(l) && TAMPONS_IMPR.includes((tampons || {})[l.cle]) ? tampons[l.cle] : null, places: places && places[l.cle] ? places[l.cle] : null });
     }
     if (!items.length) return { vide: true, raisons, lignes };
     const r = await composerBordereaux(items, (w, h) => posForFormat(w, h, false), { imprimante: format, apercu, etape: (e) => dire({ type: 'pose', ...e }) });
@@ -24040,10 +24049,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (28 nov., ebay-livraison) Le détail d'une commande eBay : le port PAYÉ PAR L'ACHETEUR, POUR INFO (§2.8 : ni recette ni
   // charge — `montantRecuEbay` ne le lit pas, la compta non plus) et l'argent que tu reçois (la règle de la compta).
   // Le prix de vente d'une commande eBay (les articles, `pricingSummary.priceSubtotal`, sans le port) — en euros seulement.
-  const prixVenteEbay = (o) => { const v = o && o.pricingSummary && o.pricingSummary.priceSubtotal; const n = v && v.currency === 'EUR' ? Number(v.value) : NaN; return Number.isFinite(n) ? montant(n) : ''; };
-  const detailEbayNatif = (o) => { if (!o) return null; let port = null, recu = null; try { port = portAcheteurEbay(o); } catch (_) { port = null; } try { recu = montantRecuEbay(o); } catch (_) { recu = null; }
-    const pv = port && port.devise === 'EUR' ? montant(port.montant) : ''; const rv = recu && Number.isFinite(recu.eur) ? montant(recu.eur) : '';
-    return { vendu: rv, pourToi: rv, portAcheteur: pv, etapes: null }; };
+  // (22 déc., ebay-niveau) LA RANGÉE dit ce que la vente RAPPORTE (`montantRecuEbay`, la règle de « Toutes », de la compta et
+  // du bénéfice) — avant, « À envoyer » et « En route » disaient le prix BRUT des articles (150 €) quand « Toutes » disait
+  // 130,50 € pour la MÊME vente. Frais pas lus / autre devise ⇒ '' (« — » / « Montant pas encore lu »), jamais le brut.
+  // La fiche : « Vendu » = le prix des articles (en euros seulement), « Pour toi » = le reçu (avant : le reçu deux fois).
+  const argentEbayColis = (o) => { const a = o ? argentVenteEbayLigne(o, { recu: montantRecuEbay }) : null;
+    return { recu: a && a.prix != null ? montant(a.prix) : '', vendu: a && a.vendu != null && String(a.deviseVendu || 'EUR').toUpperCase() === 'EUR' ? montant(a.vendu) : '' }; };
+  const prixVenteEbay = (o) => argentEbayColis(o).recu;
+  const detailEbayNatif = (o) => { if (!o) return null; let port = null; try { port = portAcheteurEbay(o); } catch (_) { port = null; }
+    const pv = port && port.devise === 'EUR' ? montant(port.montant) : ''; const m = argentEbayColis(o);
+    return { vendu: m.vendu, pourToi: m.recu, portAcheteur: pv, etapes: null }; };
   // (28 nov., ebay-livraison) Imprimer L'ÉTIQUETTE eBAY reçue par e-mail (`email_bordebay_{n° de commande}`), tamponnée de SON N° —
   // la voie des bordereaux Vinted (`processBordereau`). Le PDF est lu au toucher seulement (§4.4).
   const imprimerEtiquetteEbay = async (orderId, num, titre, idLigne) => {
@@ -24104,7 +24119,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             // (11 déc., revue de la fiche) le n° de suivi lu sur SA vente (frise), et son lien chez le transporteur.
             ...(v.suivi ? { suivi: String(v.suivi), lienSuivi: trackUrl((e.tr && e.tr.cle) || '', String(v.suivi)) || '' } : {}),
           } : {}),
-          aVerifier: e.__autre === 'vc' && limiteDepasseeSc(v.limite, Date.now()), num, titre, photo, parEmail: parEmailA, notes: [...(parEmailA ? [{ cle: 'par-email', texte: tr('vem.geste', { sites: 'Vestiaire' }) }] : []), ...(e.__autre === 'vc' && v.geste === 'confirmer' ? [{ cle: 'vc-confirmer', texte: tr('vcventes.geste.confirmer') }] : [])], transporteur: e.tr && e.tr.nom, transporteurCle: e.tr && e.tr.cle,
+          aVerifier: e.__autre === 'vc' && limiteDepasseeSc(v.limite, Date.now()), num, numAttendu: numeroAttenduAutreSite(), titre, photo, parEmail: parEmailA, notes: [...(parEmailA ? [{ cle: 'par-email', texte: tr('vem.geste', { sites: 'Vestiaire' }) }] : []), ...(e.__autre === 'vc' && v.geste === 'confirmer' ? [{ cle: 'vc-confirmer', texte: tr('vcventes.geste.confirmer') }] : [])], transporteur: e.tr && e.tr.nom, transporteurCle: e.tr && e.tr.cle,
           marque: extractBrand(String(titre || '')) || '', achat: achatAutreSiteDe({ site, ordre: e.__autre === 'eb' ? (x.ordre || null) : null, num, annonce: annonceA, titre }),
           t: [v.date, v.soldAt, v.dateVente, x.date, x.creationDate, x.ordre && x.ordre.creationDate, o.date, o.createdAt, ...(e.__autre === 'lbc' ? [o.dateVente, x.txId != null && datesLbc ? datesLbc[String(x.txId)] : null] : [])], compte: e.__autre === 'eb' ? (x.pseudo || x.compte || '') : '',
           // (5 déc.) l'identité du compte (filtre Comptes) : celle de SA lecture, la même que la liste « Toutes » (`identiteCompteVente`).
@@ -24343,7 +24358,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       annonce: x.site === 'vinted' ? (o ? annonceVenteDe(o) : (x.num ? 'reliee' : 'attente')) : '',   // (2 déc.) l'annonce reliée seule, ou en attente
       marque: (o && (o.brand_title || o.brand)) || extractBrand(String(x.titre || '')) || '', acheteur: pseudoAcheteur(o), conv: x.site === 'vinted' && o && o.conversation_id != null ? String(o.conversation_id) : '', num: x.num || '', titre: x.titre || '',
       taille: o && typeof o.size_title === 'string' ? o.size_title : '', photo: (() => { const ph = x.photo || (x.site === 'vinted' && o ? photoVenteNatif(o) : null); return ph && !imgMortes.has(ph) ? ph : null; })(),
-      prix, pourToi: x.site === 'vinted', lues: x.lues || {}, etat: so.t, etatAmbre: so.ambre, transporteur: x.tr && x.tr.nom, transporteurCle: x.tr && x.tr.cle,
+      prix, pourToi: x.site === 'vinted' || (x.site === 'ebay' && !!prix), lues: x.lues || {}, etat: so.t, etatAmbre: so.ambre, transporteur: x.tr && x.tr.nom, transporteurCle: x.tr && x.tr.cle,
       vendueLe: o && o.date, t: [o && o.date, x.v && x.v.date, x.lo && x.lo.date, x.t], suivi: su,
       lienSuivi: su ? trackUrl((x.tr && x.tr.cle) || '', su) : '',
       fiche: attrsFicheLigne({ contexte: 'colis', site: x.site, cle: 'c' + (tx || cle), nums: x.num ? [x.num] : [], tx, photo: typeof x.photo === 'string' ? x.photo : '', titre: x.titre || '' }),
@@ -24842,7 +24857,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       <div className="vrm-chat-offre-traiter vrm-mp-offre-fil" data-conv-offre-carte="" data-cible="offre" data-offre="attente" data-offre-au-dessus-mini={auDessusMini?String(Math.round(mini)):undefined} data-offre-mini={mini!=null?String(mini):undefined} data-offre-contre={contreMini!=null?String(contreMini):undefined}>
         <CarteOffre qui={openConv.header?.login||''} offre={off.prix} affiche={afficheCompare} mini={mini} fmt={fmtE} quand={evt&&evt.ts||null}
           plancher={<LignePlancher plancher={plancherDeItem(itemF,pc?.devise)} puce offre={off.prix} mini={mini} ambre={C.warn} onSaisir={annonceParId.get(String(itemF))?()=>saisirPrixAnnonce(annonceParId.get(String(itemF))):null}/>}
-          gestes={<div className="vrm-chat-offre-actions" data-offre-app={String(openConv.convId||'')}><GestesOffreVinted compte={String(openConv.acc?.vinted_user_id||'')} tx={off.tx} oid={off.oid} conv={openConv.convId} prix={off.prix} contre={contreMini!=null&&contreMini>=1?contreMini:null} decrit={decrit} plancher={itemF!=null&&(pc?.devise||'EUR')==='EUR'?plancherGardeApp(numeros[String(itemF)]||null):null} affiche={afficheCompare!=null?afficheCompare:(pc&&pc.prix!=null&&(pc.devise||'EUR')==='EUR'?pc.prix:null)} item={itemF!=null?String(itemF):null} avisNote={openConv.conversation?.opposite_user?<NoteAcheteurAvis u={openConv.conversation.opposite_user} reglage={bleamDe(load('vinted_bleam', null), uid).noteAcheteurs}/>:null}/></div>}/>
+          gestes={<div className="vrm-chat-offre-actions" data-offre-app={String(openConv.convId||'')}><GestesOffreVinted compte={String(openConv.acc?.vinted_user_id||'')} tx={off.tx} oid={off.oid} conv={openConv.convId} prix={off.prix} contre={contreMini!=null&&contreMini>=1?contreMini:null} decrit={decrit} plancher={itemF!=null&&(pc?.devise||'EUR')==='EUR'?plancherGardeApp(numeros[String(itemF)]||null,undefined,{prixC:pc&&Number(pc.prix)>0?Math.round(Number(pc.prix)*100):null,cle:'vinted:'+String(itemF)}):null} affiche={afficheCompare!=null?afficheCompare:(pc&&pc.prix!=null&&(pc.devise||'EUR')==='EUR'?pc.prix:null)} item={itemF!=null?String(itemF):null} avisNote={openConv.conversation?.opposite_user?<NoteAcheteurAvis u={openConv.conversation.opposite_user} reglage={bleamDe(load('vinted_bleam', null), uid).noteAcheteurs}/>:null}/></div>}/>
         {offreMsg && (offreMsg.err ? <AccEchec geste="offre.vinted" erreur={offreMsg.err}/> : <AccApres geste="offre.vinted" texte={offreMsg.ok} ensuite={null}/>)}
       </div>) };
   };
@@ -25076,7 +25091,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 {/* (22 déc., ia-reponses-22dec) La réponse proposée (IA de Chrome sinon modèle, filtrée ; l'envoi reste le champ ci-dessous). */}
                 {openConv.conversation?.allow_reply===false ? null : (()=>{ const itP = openConv.conversation?.transaction?.item_id; const annP = itP!=null ? annonceParId.get(String(itP)) : null;
                   const pP = annP && annP.price!=null && annP.price!=='' ? Number(annP.price && typeof annP.price==='object' ? annP.price.amount : annP.price) : null;
-                  // (revue du 22 déc.) UN plancher, celui de la garde : prix mini, sinon achat + 10 % (plancherDe) ; les offres DÉJÀ faites
+                  // (revue du 22 déc.) UN plancher, celui de la garde : prix mini, sinon ta règle générale (plancherDe) ; les offres DÉJÀ faites
                   // au fil (les siennes, officielles) : jamais une offre plus haute ; le drapeau lot de la transaction.
                   const plP = itP!=null ? plancherDe(numeros[String(itP)]||{}, buyByNum) : null;
                   const dejaP = (openConv.messages||[]).filter((m)=>m && m.kind==='offer' && m.offre && m.offre.sens==='envoyee' && Number(m.offre.montant) > 0).map((m)=>Math.round(Number(m.offre.montant)*100));
@@ -31396,7 +31411,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             const marge = (it.price!=null && achat!=null && !isNaN(achat)) ? Math.round(Number(it.price) - achat - boost) : null;
             const ailleurs = lbcAussi.has(String(it.id));
             // (12 nov., Julien : « pas abusif ») Le conseil MESURÉ (src/conseilPrix.js, la même carte que
-            // le repricing) : 30 j en ligne, −10 % au plus, 14 j entre deux, jamais sous l'achat + 10 %.
+            // le repricing) : 30 j en ligne, −10 % au plus, 14 j entre deux, jamais sous ta règle générale.
             const conseil = soldBord ? null : conseilsPrix.get(String(it.id)) || null;
             const sugg = conseil ? conseil.sugg : null;
             // (29 oct., Julien : « augmente la taille des photos ; l'état plus
@@ -34129,7 +34144,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     return <CarteColisSite ident={e.key} site="ebay" photo={x.ordre ? photoCommande(x.ordre) : null} titre={x.titre || `Commande ${x.orderId}`} num={num}
                       sous={`eBay · ${urgTxt}${plusieurs ? ` · ${x.pseudo || x.compte}` : ''}`} sousAmbre={dl != null && dl <= 1} transporteur={e.tr} frise={friseColisFusion({}, { geste: dl != null && dl <= 1 })}
                       attrs={{ 'data-colis-ebay-cmd': x.orderId, 'data-numero': num, 'data-jours': dl == null ? '' : String(dl), 'data-compte': x.compte }}
-                      detail={<><LigneDestinationEbay d={x.destination}/>{x.authentification ? <div data-colis-ebay-auth="" style={{fontSize:12,color:C.text,marginTop:4,lineHeight:1.45}}>Part vers l'authentificateur d'eBay, pas chez l'acheteur.</div> : null}</>}
+                      detail={<><LigneEnvoiEbay d={x.destination} envoi={x.envoi} commande={x.ordre || null}/>{x.authentification ? <div data-colis-ebay-auth="" style={{fontSize:12,color:C.text,marginTop:4,lineHeight:1.45}}>Part vers l'authentificateur d'eBay, pas chez l'acheteur.</div> : null}</>}
                       primaire={<a data-lien-etiquette-ebay="" href={lienCommandeEbay(x.orderId, x.compte)} target="_blank" rel="noreferrer" className="vrm-colis-primaire" title={tr('td.etiquetteSePrendEbay')} style={primaireBleu}><Icon name="printer" size={16}/><span className="vrm-lib-long">Étiquette sur eBay</span><span className="vrm-lib-court">Étiquette</span></a>}
                       gestes={<button type="button" data-gerer-ebay={x.orderId} className="vrm-colis-sec" onClick={()=>{ DEMANDE_EBAY_CIBLE.compte = x.compte; DEMANDE_EBAY_CIBLE.id = x.orderId; DEMANDE_EBAY_CIBLE.at = Date.now(); onNav && onNav('ebay_ventes'); }}
                         style={{...sec,border:`1px solid ${C.border}`,background:'transparent',color:C.text}}>Suivi et message à l'acheteur</button>}/>;
@@ -36334,7 +36349,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           onFermer={()=>setBcOuvert(false)}
           onAppliquer={(ls)=>{ const l2 = (ls||[]).filter((l)=>l && l.it && l.d && l.d.sugg > 0); if (!l2.length) return; setBcOuvert(false); setBaisseSelInit(null); setBaisseSel(l2.map((l)=>({ ...annonceBaisse(l.it), cible: l.d.sugg }))); }}
           onGeste={(l, k)=>{ setBcOuvert(false);
-            if (k === 'achat') { saisirPrixAnnonce(l.it); return; }
+            if (k === 'mini') { saisirMiniAnnonce(l.it); return; }
             if (k === 'offres') { demanderVue('offres'); onNav && onNav('cat_msg'); return; }
             const go = allerDormante({ it: l.it, geste: null }).aller[k === 'favoris' ? 'favoris' : 'republier']; if (go) go(); }}/>
       )}

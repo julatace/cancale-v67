@@ -61,7 +61,8 @@ import { sbCle } from './_lib/cle.js';
 import { ordreStable, finALaFrontiere } from './_lib/ordre-stable.js';
 import { repondreSansCleService } from './_lib/cle-service.js';
 import { lireProjection as lireProjectionEbay, comptesActifs, normaliserRegistre, lireDonnee as lireDonneeEbay, modifierDonnee as modifierDonneeEbay, jetonApplication, oublierJetonApplication, lireComptes as lireComptesEbay, lireReglageVendeur as lireReglageEbay, accessToken as jetonEbayVendeur } from './_lib/ebay.js';
-import { passageAutomatismesEbay } from './_lib/ebay-automatismes.js';   // (28 nov., lot ebay-automatismes)
+import { passageAutomatismesEbay } from './_lib/ebay-automatismes.js';
+import { passageGererEbay } from './_lib/ebay-gerer.js';   // (23 déc., lot ebay-gestion) retour auto, suivis, enchères dans l'heure   // (28 nov., lot ebay-automatismes)
 import { passageEncoreEbay } from './_lib/ebay-encore-serveur.js';   // (11 déc., ebay-vendue-ailleurs-serveur) vendu ailleurs, encore sur eBay
 import { passageAlertesEbay, notifAlertes } from './_lib/ebay-alertes.js';
 import { colisEbay, resumeColisEbay, lireCommandesEbayServeur } from './_lib/ebay-a-expedier.js';
@@ -74,7 +75,8 @@ import { ventesPartiesParPreuve, lirePreuvesDepart } from './_lib/depart-vente.j
 import { colisVentesEmailServeur, reqVentesEmail, txsDeCommandes } from './_lib/colis-ventes-email.js';
 import { relireCommandesVendeur } from './_lib/ebay-relecture.js';
 import { passerCrmVendeur } from './_lib/ebay-crm.js';
-import { veilleEbayVendeur, vendeursAvecEbay, RAPIDE_COMPTES_MAX } from './_lib/ebay-veille.js';   // (30 nov., lot ebay-complet-lecture) la veille eBay de chaque heure   // (28 nov., lot ebay-crm) les automatismes du CRM eBay, app fermée
+import { veilleEbayVendeur, vendeursAvecEbay, RAPIDE_COMPTES_MAX } from './_lib/ebay-veille.js';
+import { avecAppelsEbay, bilanAppels } from './_lib/ebay-appels.js';   // (22 déc., ebay-poli) les appels eBay comptés PAR VENDEUR, plafonnés   // (30 nov., lot ebay-complet-lecture) la veille eBay de chaque heure   // (28 nov., lot ebay-crm) les automatismes du CRM eBay, app fermée
 import { avecSuiviDuSujet, relireLigneMeta } from './_lib/suivi-colis.js';
 import { rappelsRetraitDuJour, texteRappelRetrait, nomTransporteurSuivi, lieuCourt, SELECT_SUIVI_META, txDuColis, liensDesLignes, finDesTransactions, txAchatsEnRetour, SELECT_TRANSP_META, ligneTranspDeMeta } from './_lib/suivi-colis.js';
 import { commandeDuColisRegle, achatsDesLignes, indexDesLiens, txParCodeDe, titreDuColis } from './_lib/commande-colis.js';   // (13 nov.) le nom de la paire
@@ -91,6 +93,7 @@ import { passageDisponibles as passageParrainsDisponibles } from './_lib/parrain
 // (1er déc., lot mails-cycle) Le cycle des e-mails d'abonnement (essai J-3/J-1, essai fini, impayé, carte) et « Ta semaine ».
 import { passageCycle } from './_lib/cycle-mails.js';
 import { passageInscrits } from './_lib/inscrits-mails.js';
+import { passageBienvenue } from './_lib/bienvenue-mails.js';   // (23 déc., lancement) J+0, veille de fin d'essai, J+7
 import { semaineVendeur, calculerSemaine, ID_CHOIX as ID_CHOIX_SEMAINE_MAIL, ID_ENVOIS as ID_ENVOIS_SEMAINE_MAIL } from './_lib/bilan-semaine-mail.js';   // (16 nov.) abonnement sans surprise : 3 jours avant chaque prélèvement
 import { passageClientsPartis } from './_lib/clients-partis.js';
 import { passageSuppressionsPrevues } from './_lib/suppression-differee.js';   // (13 nov., lot 51) « Supprimer mon compte » : 30 jours de grâce
@@ -1956,23 +1959,25 @@ async function passageVeilleEbay({ rapide = false } = {}) {
   const lignes = await fetchPaginated('app_data?or=(id.eq.ebay_tokens,id.eq.ebay_comptes)&select=owner,id');
   const owners = vendeursAvecEbay(lignes, [PROPRIETAIRE_NEUTRE]);
   if (!owners) return { fait: false, raison: 'pas su' };
-  let comptes = 0, lus = 0, aReconnecter = 0, poussees = 0, echecs = 0, budgetAtteint = false, enDirect = 0, enAttente = 0;
+  let comptes = 0, lus = 0, aReconnecter = 0, poussees = 0, echecs = 0, budgetAtteint = false, enDirect = 0, enAttente = 0, appels = 0, plafonnes = 0;
   const direct = { allumes: 0, echecs: 0, choisis: 0 };   // (18 déc., ebay-direct-defaut) « eBay en direct » allumé par défaut : des NOMBRES
   const tour = await passerTour({ owners, cle: 'ebay|' + (rapide ? 'r' : 'p') + '|' + creneauPassage(), budgetMs: 80000, parallele: VENDEURS_EN_PARALLELE, debut,
     surErreur: () => ({ fait: false, raison: 'erreur' }),
-    traiter: (o) => contexteVendeur.run({ owner: o }, async () => {
+    traiter: (o) => avecAppelsEbay(o, () => contexteVendeur.run({ owner: o }, async () => {
       if ((await accesVendeur(o)) === false) return { fait: false, raison: 'abonnement' };
-      return veilleEbayVendeur(o, { pousser: (n) => sendPushToAll(n), budgetMs: 40000, rapide, quota });
-    }) });
+      const r = await veilleEbayVendeur(o, { pousser: (n) => sendPushToAll(n), budgetMs: 40000, rapide, quota });
+      return r && typeof r === 'object' ? { ...r, appels: bilanAppels() } : r;
+    })) });
   budgetAtteint = tour.budgetAtteint;
   {
     for (const r of tour.resultats) {
+      if (r && r.appels) { appels += r.appels.appels || 0; if (r.appels.refus) plafonnes++; }
       if (!r || !r.fait) { if (r && r.raison !== 'abonnement') echecs++; continue; }
       if (r.directAllume) { direct.allumes += r.directAllume.allumes || 0; direct.echecs += r.directAllume.echecs || 0; direct.choisis += r.directAllume.choisis || 0; }
       for (const c of r.comptes || []) { if (c && c.saute) { if (c.raison === 'direct') enDirect++; else enAttente++; continue; } comptes++; if (c.commandes) lus++; if (['reconnecter', 'refuse-ebay', 'refresh-failed'].includes(c.raison)) aReconnecter++; poussees += c.poussees || 0; }
     }
   }
-  return { fait: true, vendeurs: owners.length, comptes, lus, aReconnecter, poussees, echecs, budgetAtteint, ...(rapide ? { rapide: true, enDirect, enAttente } : { direct }) };
+  return { fait: true, vendeurs: owners.length, comptes, lus, aReconnecter, poussees, echecs, budgetAtteint, appels, plafonnes, ...(rapide ? { rapide: true, enDirect, enAttente } : { direct }) };
 }
 async function passageVentesSites(maintenant = Date.now(), { jusqua = Infinity } = {}) {
   const debut = Date.now();
@@ -2490,8 +2495,18 @@ async function passageDuCron(req, res, moment, bailEtat) {
         lireComptes: lireComptesEbay, comptesActifs, lireProjection: lireProjectionEbay, acces: accesVendeur, exclus: [PROPRIETAIRE_NEUTRE], maintenant: Date.now(), budgetMs: tempsEncore,
         pousser: (o, n) => contexteVendeur.run({ owner: o }, () => sendPushToAll(n)) });
     } catch (e) { encore = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
+    // (23 déc., lot ebay-gestion) eBay → Gérer, app fermée (api/_lib/ebay-gerer.js) : retour accepté selon SA règle (éteinte par
+    // défaut), suivis connus envoyés par identité, enchères qui finissent dans l'heure. Sa panne se lit dans `gerer`, sans changer le code.
+    let gerer = null;
+    const tempsGerer = Math.min(30000, 270000 - (Date.now() - t0EbayAuto));
+    if (tempsGerer < 5000) gerer = { fait: false, raison: 'temps' };
+    else try {
+      gerer = await passageGererEbay({ lire: fetchPaginated, lireDonnee: lireDonneeEbay, modifierDonnee: modifierDonneeEbay, accessToken: jetonEbayVendeur,
+        lireComptes: lireComptesEbay, comptesActifs, lireProjection: lireProjectionEbay, acces: accesVendeur, budgetMs: tempsGerer,
+        pousser: (o, n) => contexteVendeur.run({ owner: o }, () => sendPushToAll(n)) });
+    } catch (e) { gerer = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
     const { fait, ...nombres } = r || {};
-    res.status(fait ? (r.echecs ? 500 : 200) : 503).json({ ok: !!fait && !r.echecs, moment: 'ebayauto', ...nombres, veille, encore });
+    res.status(fait ? (r.echecs ? 500 : 200) : 503).json({ ok: !!fait && !r.echecs, moment: 'ebayauto', ...nombres, veille, encore, gerer });
     return;
   }
   const soir = moment === 'soir';
@@ -2560,12 +2575,16 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // (1er déc., lot mails-neuf) « Inscrit sans abonnement » (api/_lib/inscrits-mails.js) : un compte créé qui n'a
     // jamais démarré d'essai. ÉTEINT tant que RELANCES_INSCRITS=1 n'est pas posé (choix de Julien).
     let inscritsMails = null;
+    // (23 déc., lancement) LA BIENVENUE (api/_lib/bienvenue-mails.js) AVANT « inscrit sans abonnement » : J+0 l'extension, la
+    // veille de la fin de l'essai, J+7 ce que VRM a fait (chiffres sûrs). Allumée ; `BIENVENUE_MAILS=0` l'éteint.
+    let bienvenueMails = null;
+    if (globales && !soir && !reveil) { try { bienvenueMails = await passageBienvenue({ jusqua: debutCron + RELANCES_JUSQUA_MS + 75000, semaineDe: semaineEssai }); } catch (e) { bienvenueMails = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     if (globales && !soir && !reveil && process.env.RELANCES_INSCRITS === '1') { try { inscritsMails = await passageInscrits({ jusqua: debutCron + RELANCES_JUSQUA_MS + 90000, semaineDe: semaineEssai }); } catch (e) { inscritsMails = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (8 nov.) La part du plafond d'e-mails laissée au bilan du mois : 300 par jour
     // pour tout VRM (Brevo gratuit, `VRM_EMAILS_PAR_JOUR`), moins les e-mails de
     // l'essai déjà partis, 150 au plus (api/_lib/bilan-mois.js `partBilan`).
     // (14 déc., défaut 66) …TENUE EN BASE pour la journée (`prendrePartBilan`) : une relance ne repart plus à 150.
-    const partPrise = !soir && !reveil ? await partDuPassage({ maintenant: debutCron, autres: ((relances && relances.envoyes) || 0) + ((cycleMails && cycleMails.envoyes) || 0) + ((inscritsMails && inscritsMails.envoyes) || 0) }) : { jour: null, part: 0 };
+    const partPrise = !soir && !reveil ? await partDuPassage({ maintenant: debutCron, autres: ((relances && relances.envoyes) || 0) + ((cycleMails && cycleMails.envoyes) || 0) + ((inscritsMails && inscritsMails.envoyes) || 0) + ((bienvenueMails && bienvenueMails.envoyes) || 0) }) : { jour: null, part: 0 };
     const compteurBilan = { reste: partPrise.part };
     // (8 nov.) L'identité de l'éditeur au pied du bilan (public/legal/editeur.js), lue une fois.
     if (compteurBilan.reste > 0) { try { await lireMentions(); } catch (_) {} }
@@ -2695,7 +2714,7 @@ async function passageDuCron(req, res, moment, bailEtat) {
     if (partPrise.part > 0 && compteurBilan.reste > 0) { try { await rendrePartDuPassage(partPrise, compteurBilan.reste); } catch (_) {} }
     res.status(echecs ? 500 : 200).json({ ok: !echecs, ...(bailEtat === 'pas-su' ? { bail: 'pas-su' } : {}), ...(soir ? { moment: 'soir', ...(horaire ? { passage: 'heure' } : {}) } : reveil ? { moment: 'reveil' } : {}), vendeurs: owners.length, echecs,
       lot: { traites: lot.traites, dejaFaits: lot.dejaFaits, restants: lot.restants, prioritaires: lot.prioritaires, budgetAtteint: lot.budgetAtteint, reportes: lot.reportes, curseur: lot.curseur },
-      bilans, ...(sondes ? { sondes } : {}), ...(sondeCaptures ? { sondeCaptures: { fait: !!sondeCaptures.fait, problemes: sondeCaptures.problemes || 0, envoye: !!sondeCaptures.envoye, ...(sondeCaptures.raison ? { raison: sondeCaptures.raison } : {}) } } : {}), ...(sauvegarde ? { sauvegarde } : {}), ...(relances ? { relances } : {}), ...(pauses ? { pauses } : {}), ...(rappelsPrelevement ? { rappelsPrelevement } : {}), ...(parrainsDisponibles ? { parrainsDisponibles } : {}), ...(cycleMails ? { cycleMails } : {}), ...(inscritsMails ? { inscritsMails } : {}), ...(veille ? { veille } : {}), ...(alertesPlantages ? { alertesPlantages } : {}), ...(purgeErreurs ? { purgeErreurs } : {}), ...(pilotage ? { pilotage } : {}), ...(purgeHtml ? { purgeHtml } : {}), ...(lenteurs ? { lenteurs } : {}), ...(purgeMesures ? { purgeMesures } : {}), ...(clientsPartis ? { clientsPartis } : {}), ...(suppressionsPrevues ? { suppressionsPrevues } : {}), ...(effacementGratuits ? { effacementGratuits } : {}), ...(partenairesPassage ? { partenairesPassage } : {}), ...(controleInst ? { controleInstallation: controleInst } : {}) });
+      bilans, ...(sondes ? { sondes } : {}), ...(sondeCaptures ? { sondeCaptures: { fait: !!sondeCaptures.fait, problemes: sondeCaptures.problemes || 0, envoye: !!sondeCaptures.envoye, ...(sondeCaptures.raison ? { raison: sondeCaptures.raison } : {}) } } : {}), ...(sauvegarde ? { sauvegarde } : {}), ...(relances ? { relances } : {}), ...(pauses ? { pauses } : {}), ...(bienvenueMails ? { bienvenueMails } : {}), ...(rappelsPrelevement ? { rappelsPrelevement } : {}), ...(parrainsDisponibles ? { parrainsDisponibles } : {}), ...(cycleMails ? { cycleMails } : {}), ...(inscritsMails ? { inscritsMails } : {}), ...(veille ? { veille } : {}), ...(alertesPlantages ? { alertesPlantages } : {}), ...(purgeErreurs ? { purgeErreurs } : {}), ...(pilotage ? { pilotage } : {}), ...(purgeHtml ? { purgeHtml } : {}), ...(lenteurs ? { lenteurs } : {}), ...(purgeMesures ? { purgeMesures } : {}), ...(clientsPartis ? { clientsPartis } : {}), ...(suppressionsPrevues ? { suppressionsPrevues } : {}), ...(effacementGratuits ? { effacementGratuits } : {}), ...(partenairesPassage ? { partenairesPassage } : {}), ...(controleInst ? { controleInstallation: controleInst } : {}) });
   } catch (e) {
     // Une tâche planifiée qui répond 200 sur une panne n'apparaît nulle part :
     // le tableau de bord la compte réussie, et les rappels d'expédition

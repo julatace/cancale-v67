@@ -41,7 +41,7 @@ export const CATEGORIES = [
     { id: 'supprimer', items: ['fermer'] },
   ] },
   { id: 'plateformes', ic: 'grid', groupes: [
-    { id: 'comptes', items: ['messites', 'liens', 'mes-plateformes', 'ebay', 'historique'] },   // (17 déc.) « Mes sites » en tête
+    { id: 'comptes', items: ['messites', 'liens', 'mes-plateformes', 'ebay', 'ebay-compte-ebay', 'historique'] },   // (17 déc.) « Mes sites » en tête
     { id: 'lectures', titre: 'parametres.g.lectures', items: ['adresse-vrm', 'ventes-email', 'adresses', 'sms-colis', 'import'] },
   ] },
   { id: 'extension', ic: 'spark', groupes: [
@@ -59,7 +59,7 @@ export const CATEGORIES = [
   // mélangeait l'imprimante, les numéros et la mise en ligne : DEUX catégories, « Colis et bordereaux » (id `ventes` gardé : liens,
   // bancs) et « Stock et numéros » (`rangement`). Les mêmes rangées, les mêmes panneaux — rien n'est retiré.
   { id: 'ventes', ic: 'truck', groupes: [
-    { id: 'colis', titre: 'parametres.g.colis', items: ['imprimante', 'format-colis', 'carte-merci'] },
+    { id: 'colis', titre: 'parametres.g.colis', items: ['imprimante', 'format-colis', 'carte-merci', 'ebay-etiquettes'] },
   ] },
   { id: 'rangement', ic: 'box', groupes: [
     // « Stock et rangement » : le titre d'avant, et le lien « Organisation » dessous (CLAUDE.md §3).

@@ -18,12 +18,13 @@
 //   · `avecVrm` : montre la 3e tuile (défaut : oui).
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { lazySur } from '../chargementSur.js';   // (23 déc.) un morceau qui rate : relancé (audit-ouverture)
 import { tr } from '../i18n/index.js';
 import { Glyphe } from '../natif/icones.jsx';
 import './remplissage.css';
 
-const ViseurStudio = React.lazy(() => import('../atelier/Studio.jsx').then((m) => ({ default: m.Viseur })));
-const EnPreparationStudio = React.lazy(() => import('../atelier/EnPreparation.jsx'));
+const ViseurStudio = lazySur(() => import('../atelier/Studio.jsx').then((m) => ({ default: m.Viseur })));
+const EnPreparationStudio = lazySur(() => import('../atelier/EnPreparation.jsx'));
 
 // Les photos du dossier d'UN article (par SON N°), en Blobs ; [] si rien (jamais une autre photo).
 export async function photosDeLArticle(M, fiche) {

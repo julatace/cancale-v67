@@ -192,7 +192,8 @@ const ecrire = (texte, dossier, nom, remplace = {}) => {
   const CR = sansCommentaires(lire('api/ship-reminders.js'));
   dit(/url: DESTINATIONS\.semaine\(\{ lundi: sem\.lundi \}\)/.test(CR) && !/'\/\?tab=journee'/.test(CR), 'le bilan de la semaine (cron) porte le lien de « Ma semaine »');
   dit(/const ONGLETS_LIENS=\[[^\]]*'semaine'/.test(A0), '`?tab=semaine` est dans la liste blanche des liens');
-  dit(/\{tab==='semaine'&&<GardeEcran nom="semaine"><EcranMaSemaine /.test(A0), 'l’écran est monté (`tab===\'semaine\'`)');
+  // (23 déc., trains 6 et 7) Le garde de l'offre (`calculsCoque`) et la porte de l'Argent (`PorteArgent`) peuvent l'entourer.
+  dit(/\{tab==='semaine'&&(?:calculsCoque&&)?(?:<PorteArgent tab=\{tab\}>)?<GardeEcran nom="semaine"><EcranMaSemaine /.test(A0), 'l’écran est monté (`tab===\'semaine\'`)');
   dit(/if\(t==='semaine'\)\{ const l=p\.get\('lundi'\)/.test(A0), 'le lien lit le lundi demandé');
   dit(/onSemaine=\{onNav \? \(\) => onNav\('semaine'\)/.test(A0) && /data-ouvre-ma-semaine/.test(A0), 'Ma journée mène à « Ma semaine »');
   dit(/onGo\('semaine'\)/.test(sansCommentaires(lire('src/ecrans/Stats.jsx'))), 'Statistiques mène à « Ma semaine »');

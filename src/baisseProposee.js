@@ -13,7 +13,7 @@
 //   · aucune proposition pour elle dans la PÉRIODE (les jours de SA règle de compte : 7 · 14 · 30, défaut 14) ; une
 //     proposition déjà faite reste montrée tant que la période court et que le prix n'est pas descendu au prix proposé.
 // X (le prix proposé) = LA règle de baisse existante (src/reglesAuto.js `baisseDue`) avec le % de SA règle de compte
-// (5 · 10 · 15 %, défaut 5 %) : arrondi à l'euro inférieur, remonté au PLANCHER (prix mini, sinon achat + 10 % —
+// (5 · 10 · 15 %, défaut 5 %) : arrondi à l'euro inférieur, remonté au PLANCHER (prix mini, sinon ta règle générale —
 // `gardePlancher`, la même règle que `plancherBaisse`) ; ni l'un ni l'autre ⇒ AUCUNE proposition ; déjà au plancher ⇒
 // aucune. Puis LA garde du prix (src/gardePrix.js, mode `auto`) : un prix qu'elle bloquerait n'est jamais proposé.
 // L'EXÉCUTION n'est pas ici : « Baisser » passe par LA porte (`envoyerGeste`, src/agir/porte.js : le compte de l'onglet,
@@ -22,6 +22,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { baisseDue, regleBaisseDe, regleDuCompte, REGLE_JOURS } from './reglesAuto.js';
 import { gardePlancher, gardePrixRegle } from './gardePrix.js';
+import { prixReferenceDe } from './plancherPrix.js';   // (23 déc.) la base de SA règle générale : le prix de référence
 
 export const CLE_BAISSE_JAMAIS = 'vrm_baisse_jamais';         // { [cle]: at } — « Ne plus proposer » (SON toucher, SYNC_KEYS)
 export const CLE_BAISSE_PROPOSEES = 'vrm_baisse_proposees';   // { [cle]: { at, prixC, vouluC } } — la période (SYNC_KEYS)
@@ -40,7 +41,9 @@ export const periodeJours = (regles, compte) => { const j = regleDuCompte(regles
 
 // LA proposition pour UNE annonce. `jours` : les jours sans vue MESURÉS (src/plusVue.js) ou null. Rend
 // { cle, compte, id, prixC, vouluC, plancher, jours, pct, periode } · { non: raison }.
-export function propositionDe({ article, annonce, jours, regles = null, jamais = null, proposees = null, seuilGarde = undefined, maintenant = Date.now() } = {}) {
+// (23 déc.) `regleGenerale` : SA règle générale (`vrm_regle_prix`) ; `prixRefs` : la ligne synchronisée `vrm_prix_ref` (refs) —
+//    le plancher sans prix mini se calcule sur le PRIX DE RÉFÉRENCE (le plus haut vu), jamais sur le prix du moment.
+export function propositionDe({ article, annonce, jours, regles = null, jamais = null, proposees = null, seuilGarde = undefined, regleGenerale = null, prixRefs = null, maintenant = Date.now() } = {}) {
   const x = objet(annonce), a = objet(article);
   if (x.site !== 'vinted' || x.etat !== 'enligne') return { non: 'pas-en-ligne' };
   const cle = cleBaisse(x.compte, x.id);
@@ -56,7 +59,7 @@ export function propositionDe({ article, annonce, jours, regles = null, jamais =
   const dansPeriode = Number.isFinite(dejaAt) && dejaAt > 0 && maintenant - dejaAt < periode * JOUR;
   // Dans la période : la proposition déjà faite reste (même prix d'avant) ; le prix a bougé (baissé, remonté) ⇒ plus rien.
   if (dansPeriode && !(Number.isInteger(deja.prixC) && deja.prixC === prixC)) return { non: 'periode' };
-  const plancher = gardePlancher(centimes(a.prixMini), centimes(a.achat));
+  const plancher = gardePlancher(centimes(a.prixMini), { prixC: prixReferenceDe(prixRefs, 'vinted:' + str(x.id), prixC), regle: regleGenerale });
   if (!plancher) return { non: 'sans-plancher' };
   const pct = regleDuCompte(regles, x.compte).pct;
   const due = baisseDue({ prixC, depuis: 1, regle: { pct, jours: REGLE_JOURS[0] }, plancher, maintenant });
@@ -68,14 +71,14 @@ export function propositionDe({ article, annonce, jours, regles = null, jamais =
 
 // Les propositions de tous les articles. `joursDe(annonce)` → jours mesurés (src/plusVue.js) ou null.
 // `comptesExclus` : les comptes qui ne vendent pas (rôle « achats »). Rend les propositions, les plus longues sans vue d'abord.
-export function propositionsBaisse(articles, { joursDe, regles = null, jamais = null, proposees = null, seuilGarde, comptesExclus = null, maintenant = Date.now() } = {}) {
+export function propositionsBaisse(articles, { joursDe, regles = null, jamais = null, proposees = null, seuilGarde, comptesExclus = null, regleGenerale = null, prixRefs = null, maintenant = Date.now() } = {}) {
   if (!Array.isArray(articles) || typeof joursDe !== 'function') return [];
   const out = [], vus = new Set();
   for (const a of articles) {
     if (!a || !Array.isArray(a.annonces)) continue;
     for (const x of a.annonces) {
       if (!x || x.site !== 'vinted' || (comptesExclus && comptesExclus.has(str(x.compte)))) continue;
-      const p = propositionDe({ article: a, annonce: x, jours: joursDe(x), regles, jamais, proposees, seuilGarde, maintenant });
+      const p = propositionDe({ article: a, annonce: x, jours: joursDe(x), regles, jamais, proposees, seuilGarde, regleGenerale, prixRefs, maintenant });
       if (p.non || vus.has(p.cle)) continue;
       vus.add(p.cle);
       out.push({ ...p, titre: str(a.titre).slice(0, 80) });

@@ -45,7 +45,7 @@ const imp = async (f) => { try { return await import('file://' + path.join(RACIN
   const BG = path.join(RACINE, 'vinted-sync-extension', 'background.js');
   const UID = '111';
   const fond = (lignes = {}) => faireFond({ src: BG, lignes, store: {}, connecte: UID, comptes: [{ vinted_user_id: UID, login: 'compte_un', domain: 'www.vinted.fr', access_token: 'j1' }], onglets: [] });
-  let f = null; try { f = fond({ main: { vinted_annonce_numeros: { 20017: { numero: '216', min: '30' }, 20018: { numero: '217' } }, vinted_buyprice_by_num: { 217: '40' } } }); } catch (e) { dit(false, 'E0 · le vrai background.js démarre dans le vm', String(e && e.message || e)); }
+  let f = null; try { f = fond({ main: { vinted_annonce_numeros: { 20017: { numero: '216', min: '30' }, 20018: { numero: '217', price: '50' }, 20019: { numero: '218', price: '50' } }, vinted_buyprice_by_num: { 217: '40', 218: '40' }, vrm_regle_prix: { v: 1, pct: 88 } } });   /* (23 déc.) SA règle générale */ } catch (e) { dit(false, 'E0 · le vrai background.js démarre dans le vm', String(e && e.message || e)); }
   const g = (n) => { try { return vm.runInContext(`typeof ${n} === 'function' ? ${n} : null`, f.ctx); } catch (_) { return null; } };
   const titreAtelier = f && g('titreAtelier'), commandeRepubMode = f && g('commandeRepubMode'), optionsRepubDist = f && g('optionsRepubDist');
   dit(!!(titreAtelier && commandeRepubMode && optionsRepubDist), 'E0 · l’extension a la commande d’une republication avec SES réglages (`optionsRepubDist`)');
@@ -87,7 +87,10 @@ const imp = async (f) => { try { return await import('file://' + path.join(RACIN
     dit(!('titreOp' in e0) && !('prixOp' in e0) && !('delaiPublication' in e0) && !('photos' in e0), 'E3 · sans réglage, la commande d’avant, à l’identique');
     const b1 = await optionsRepubDist(UID, { id: '20017', options: { prix: { pct: -10 } } });
     const b2 = await optionsRepubDist(UID, { id: '20018', options: { prix: { pct: -20 } } });
-    dit(b1.cmd && b1.cmd.plancher === 30 && b2.cmd && b2.cmd.plancher === 44, 'E4 · une BAISSE porte SON plancher : prix mini (30 €), sinon achat + 10 % (44 €)', { b1: b1.cmd && b1.cmd.plancher, b2: b2.cmd && b2.cmd.plancher });
+    dit(b1.cmd && b1.cmd.plancher === 30 && b2.cmd && b2.cmd.plancher === 44, 'E4 · une BAISSE porte SON plancher : prix mini (30 €), sinon SA règle générale (88 % de 50 € ⇒ 44 €, jamais l’achat)', { b1: b1.cmd && b1.cmd.plancher, b2: b2.cmd && b2.cmd.plancher });
+    let f2 = null; try { f2 = fond({ main: { vinted_annonce_numeros: { 20018: { numero: '217', price: '50' } }, vinted_buyprice_by_num: { 217: '40' } } }); } catch (_) {}
+    const b3 = f2 ? await f2.ctx.optionsRepubDist(UID, { id: '20018', options: { prix: { pct: -20 } } }) : null;
+    dit(b3 && b3.cmd && b3.cmd.plancher == null, 'E4b · (23 déc.) achat seul, ni prix mini ni règle ⇒ AUCUN plancher « achat + 10 % »', b3 && b3.cmd);
     const h = await optionsRepubDist(UID, { id: '20017', options: { prix: { pct: 10 } } });
     dit(h.cmd && h.cmd.plancher === undefined, 'E5 · une hausse ne lit aucun plancher (la garde du prix de l’extension la juge)');
     const lireMain0 = f.ctx.lireMain; f.ctx.lireMain = async () => null;

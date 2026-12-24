@@ -330,6 +330,13 @@ const CLE_GESTE = /^[\w:.-]{1,120}$/;
 // LA DÉCISION, utilisable par toute route serveur (permis, file des favoris…). `acc` : { proprietaire, obligatoire } lu
 // de la base (`vrm_acces`, au nom du vendeur). Rend { ok, status, plan, raison, message, action, quota }.
 export async function decisionServeur(owner, acc, sorte, site, { cle = null, verifier = false, compte = null, maintenant = Date.now(), rangCompteDe = null, placeLueDe = null } = {}) {
+  // (22 déc., Julien : lancement VINTED SEUL) La plateforme est-elle OUVERTE à ce compte ? (api/_lib/plateformes-ouvertes.js)
+  // Le propriétaire de l'installation : les quatre ; tout autre compte, et « pas su » : Vinted seul. Fermée ⇒ rien ne part,
+  // quel que soit le geste (capter une page compris : la sorte 'plateforme' de l'extension).
+  const proprio = estProprietaireInstallation({ uid: owner, acces: acc });
+  if (plateformePO(site) && !plateformeOuverte({ proprietaire: proprio }, site)) return { ok: false, status: 403, plan: null, raison: 'bientot', message: PHRASE_BIENTOT };
+  // Le propriétaire prouvé par VRM_OWNER_UID quand la base n'a pas répondu : il garde tout (jamais enfermé dehors).
+  if ((!acc || typeof acc !== 'object') && proprio === true) acc = { proprietaire: true, obligatoire: false };
   // (21 déc.) L'accès pas lu (`acc` absent) : pas su ⇒ rien ne part (avant, il valait « libre »).
   if (!acc || typeof acc !== 'object') return { ok: false, status: 503, plan: null, raison: 'pas-su', message: PHRASES.pasSu };
   if (acc.refusVoirComme) return { ok: false, status: 403, plan: null, raison: 'voir-comme', message: '« Voir comme » est réservé au propriétaire de VRM.' };
@@ -428,6 +435,9 @@ export async function routePermis(req, res, corps, deps) {
   if (porte) { const { status: st, ...corpsP } = porte; return repondre(res, st, corpsP); }
   const d = await decisionServeur(u.id, acc, sorte, site, { cle: corps && corps.cle != null ? String(corps.cle) : null, verifier: !!(corps && corps.verifier === true), compte: corps && corps.compte != null ? String(corps.compte) : null });
   const { status, ...corpsR } = d;
+  // (22 déc.) Un oui sur Leboncoin, Vestiaire ou eBay le DIT (`ouverte`) : seul un tel oui récent sert de repli à
+  // l'extension quand le serveur se tait (un oui d'avant le lancement Vinted seul ne rouvre rien).
+  if (d.ok && plateformePO(site) && plateformePO(site) !== 'vinted') corpsR.ouverte = true;
   return repondre(res, status, corpsR);
 }
 
@@ -442,7 +452,7 @@ export async function routeEssaiSansCarte(req, res, corps, deps) {
   if (u === undefined) return repondre(res, 503, { ok: false, raison: 'pas-su', message: 'Je n’ai pas pu lire ton compte. Réessaie dans un instant.' });
   if (!u) return repondre(res, 401, { ok: false, raison: 'session' });
   const plan = String((corps && corps.plan) || '');
-  if (!PLANS_ESSAI.includes(plan)) return repondre(res, 400, { ok: false, raison: 'plan', message: 'L’essai gratuit existe pour les offres à 9,99, 19,99 et 24,99 €.' });
+  if (!PLANS_ESSAI.includes(plan)) return repondre(res, 400, { ok: false, raison: 'plan', message: 'L’essai gratuit existe pour les offres à 9,99 € et 19,99 €.' });
   // (23 déc., train 6) 24,99 (Vinted ET eBay) : pas d'essai tant qu'eBay est « Bientôt » (la même liste, plan-regle).
   if (plan === PLAN_ILLIMITE && !illimiteOuvertAuxClients()) return repondre(res, 409, { ok: false, raison: 'bientot', message: 'L’offre à 24,99 € (Vinted et eBay) arrive avec eBay, bientôt.' });
   // (22 déc., grille) 10 € et 20 € : UNE plateforme choisie parmi celles ouvertes aux clients (`PLATEFORMES_EXTENSION`).

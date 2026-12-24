@@ -226,8 +226,6 @@ export default {
   "v2.style.lib": "Stil",
   "v2.style.apple": "Apple",
   "v2.style.apple.desc": "Hellgrauer Hintergrund, weiße Karten, Schrift und Schalter wie auf dem iPhone.",
-  "v2.style.studio": "Studio Blau",
-  "v2.style.studio.desc": "Der bisherige blaue Hintergrund mit Glas.",
   // (19 nov.) « Aujourd’hui » refait (les chiffres, les dernières ventes) et « À régler » dans chaque onglet.
   "v2.jour.pasSu": "Verkäufe noch nicht gelesen",
   "v2.envoyer.titre": "Zu versenden",

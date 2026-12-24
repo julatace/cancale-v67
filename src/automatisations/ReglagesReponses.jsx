@@ -4,7 +4,7 @@
 // l'heure ». Dans la feuille de l'automatisme, PAR COMPTE Vinted :
 //   · Essai / Réel : l'essai (par défaut) fait tout le travail et N'ENVOIE RIEN (le journal de l'extension dit « J'aurais envoyé ») ;
 //     passer en réel = SA confirmation (la règle refuse sans elle) ;
-//   · le profil (cinq), avec trois exemples ; la négociation (style, tours, plancher = achat + %) et l'exemple des marches ;
+//   · le profil (cinq), avec trois exemples ; la négociation (style, tours ; plancher = prix mini, sinon SA règle générale) et l'exemple des marches ;
 //   · « Essayer sur un message » : il colle un message, choisit un article, voit la réponse et la marche — RIEN n'est envoyé ;
 //   · l'IA de Chrome (prête, à télécharger sur SON toucher, indisponible + quoi faire), sous « Pourquoi ? ».
 // Une écriture = UNE section d'UN compte par `reglageAutoNormalise` (la même règle que le panneau). Allumer reste la feuille guidée.
@@ -16,6 +16,7 @@ import { bleamDe, reglageAutoNormalise } from '../reglagesAutoLigne.js';
 import { RAC_PROFILS, RAC_STYLES, raReglage, raMarches, raModele, raFaits, raEuros } from '../reponseAcheteur.js';
 import { etatModele, ouvrirSession, fermerSession } from '../iaNavigateur.js';
 import { proposerReponse, iaEnLigneDe, plancherDe } from '../reponseAcheteurApp.js';
+import { regleGeneraleApp } from '../plancherPrix.js';
 import { iamTon, iamTonPhrase, IAM_CLE, iamNormalise, iamApprendre, iamRegle, iamConfirmer, iamOublier, iamEffacer, iamDeduire } from '../iaMemoire.js';
 
 // SA mémoire, lue et écrite par la même règle (cloisonnée : `owner` ; illisible ⇒ rien n'est écrit).
@@ -67,9 +68,8 @@ export function EssaiReponse({ load, save = null, owner = '', R, ia = null, onAp
   const essayer = async () => {
     if (!msg.trim() || vol) return;
     setVol(true); setRes(null);
-    let achats = {}; try { achats = load('vinted_buyprice_by_num', {}) || {}; } catch (_) {}
     const article = fiche ? { titre: fiche.title, taille: fiche.size || fiche.taille || '', etat: fiche.status || '', prix: prix || fiche.price || '' } : { titre: EX.titre, taille: EX.taille, etat: EX.etat, prix: prix || EX.prix };
-    const plancherC = fiche ? plancherDe(fiche, achats) : Math.round(Number(article.prix) * 75);
+    const plancherC = fiche ? plancherDe(fiche, regleGeneraleApp(), article.prix) : Math.round(Number(article.prix) * 75);
     const iaEnLigne = entetes ? await iaEnLigneDe(entetes) : null;
     const r = await proposerReponse({ iaEnLigne, mode: 'manuel', conv: 'essai', messages: [{ deMoi: false, texte: msg }], article, pseudo: '', enLigne: true, plancherC, reglage: R, langueUi: langueCourante(), ia, memoire: lireMem(load, owner), owner });
     setRes(r); setMaVersion(r.texte || ''); setAppris(''); setVol(false);

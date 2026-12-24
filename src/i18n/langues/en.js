@@ -55,6 +55,8 @@ import ecran_automatismes_clairs from './en/automatismesClairs.js';   // (13 dé
 import ecran_robot_ia from './en/robotIA.js';   // (22 déc., robot-ia) le robot, visage de l'IA
 import ecran_ext_pratique from './en/extPratique.js';   // (23 déc., ext. 5.775) l’extension pratique
 import reponses_ia from './en/reponsesIA.js';   // (22 déc.) répondre aux acheteurs   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
+import ia_en_ligne from './en/iaEnLigne.js';   // (23 déc.) libellés de l'IA en ligne, hors des textes de résultats
+import ebay_publier_ia from './en/ebayPublierIa.js';   // (23 déc., ebay-publier-ia) l'IA aide à publier sur eBay
 import ecran_fete_vente from './en/feteVente.js';   // (21 déc., fête du robot)
 import ecran_sans_bordures from './en/sansBordures.js';   // (17 déc., sans-bordures-feuilles) le bloc des numéros périmés
 import ecran_une_verite from './en/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
@@ -120,6 +122,7 @@ import ecran_modelesFiche from './en/modelesFiche.js';
 import ecran_avant_publier from './en/avantPublier.js';   // (28 nov.) avant de publier ; (30 nov.) « Publier aussi » en file depuis « En attente »
 import ecran_enAttente from './en/enAttente.js';
 import ecran_ebayRetourVideo from './en/ebayRetourVideo.js';   // (9 déc., lot ebay-retour-video)
+import ecran_ebayFaq from './en/ebayFaq.js';   // (23 déc., lot idees-dix)
 import ecran_espaceEbay from './en/espaceEbay.js';   // (9 déc., lot espace-ebay)
 import ecran_ebayAccompagnement from './en/ebayAccompagnement.js';   // (9 déc., lot ebay-accompagnement)
 import ecran_ebayFicheTexte from './en/ebayFicheTexte.js';   // (9 déc., lot ebay-fiche-texte)
@@ -146,6 +149,7 @@ import ecran_sneakers from './en/sneakers.js';   // (28 nov.) « Sneakers » : r
 import ecran_transp_depenses from './en/transpDepenses.js';   // (21 nov.) Transporteurs sur tous les sites, + Dépense
 import ecran_file_actions from './en/fileActions.js';   // (21 nov., ext. 5.433) la file d’actions en direct   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
 import ecran_a_distance from './en/aDistance.js';
+import ecran_etiquetage_vendeur from './en/etiquetageVendeur.js';   // (22 déc.) l'écran Étiquetage
 import ecran_serveur from './en/serveur.js';
 import ecran_etat_comptes from './en/etatComptes.js';   // (5 déc., sante-comptes) « État des comptes »
 import ecran_premiersPas from './en/premiersPas.js';   // (15 déc.) « Premiers pas » : le premier jour guidé
@@ -210,8 +214,10 @@ import ecran_ebayPublication from './en/ebayPublication.js';   // (30 nov.) eBay
 import ecran_ebayImport from './en/ebayImport.js';   // (9 déc.) eBay : importer de Vinted, première vente, Ma semaine
 import ecran_ebaytableau from './en/ebaytableau.js';   // (15 nov., eBay complet 2) Tableau, Argent, Trafic, Santé
 import ecran_chiffres_ebay from './en/chiffresEbay.js';   // (9 déc., lot ebay-chiffres) eBay → Chiffres
+import ecran_ebay_bases from './en/ebayBases.js';   // (23 déc., lot ebay-bases) eBay → bien démarrer, « eBay à jour »
 import ecran_ebayParite from './en/ebayParite.js';   // (1er déc., ebay-parite) eBay comme Vinted
 import ecran_ebayAnalyse from './en/ebayAnalyse.js';   // (9 déc., ebay-analyse) entonnoir, niveau vendeur, caractéristiques
+import ecran_ebaystats from './en/ebaystats.js';   // (22 déc., ebay-stats) eBay › Statistiques
 import ecran_ebaylecture from './en/ebayLecture.js';   // (30 nov., lot ebay-complet-lecture) connexion eBay, favoris eBay
 import ecran_offres_auto_sites from './en/offresAutoSites.js';   // (4 déc., chantier F1) Offres acceptées seules
 import ecran_messageVenteSource from './en/messageVenteSource.js';   // (9 déc., lot message-vente-source)
@@ -329,9 +335,11 @@ import ecran_menu_onglets from './en/menu.js';   // (21 nov., onglets-menu)
 import ecran_offres_photos from './en/offresPhotos.js';   // (22 nov.) offres sans réponse, photo en double, résumé du mois
 import ecran_actions_ext from './en/actionsExt.js';
 import ecran_ebay_variations from './en/ebayVariations.js';   // (9 déc.) eBay : variantes et stock
+import ecran_ebay_parite23 from './en/ebayParite23.js';   // (23 déc., ebay-parite) eBay au niveau de Vinted, suite
 import ecran_ebay_series from './en/ebaySeries.js';   // (23 nov.) eBay en série   // (20 nov.) « … dans l’extension »
 import ecran_ebay_photos_sante from './en/ebayPhotosSante.js';   // (9 déc.) eBay : ordre des photos, santé des annonces
 import ecran_ebay_europe from './en/ebayEurope.js';   // (9 déc.) eBay : Europe, soldes, authenticité
+import ecran_ebay_surveiller from './en/ebaySurveiller.js';   // (23 déc., ebay-huit) eBay : que faire pour ton compte
 import ecran_parrainage20 from './en/parrainage.js';   // (25 nov.) le parrainage à 20 %
 import ecran_une_question from './en/uneQuestion.js';   // (1er déc.) « Une question ? »
 import ecran_avis_clients from './en/avisClients.js';   // (1er déc.) avis de vrais clients
@@ -382,10 +390,19 @@ import ecran_retrait_lieu_exact from './en/retraitLieuExact.js';   // (22 déc.,
 import ecran_retraits23 from './en/retraits23.js';   // (23 déc.) cartes à retirer : où aller, le QR, la date estimée
 import ecran_msgphoto from './en/msgphoto.js';   // (23 déc.) « + photo » dans une conversation
 import ecran_indicateur_extension from './en/indicateurExtension.js';   // (20 déc., logo-extension-sites) le voyant de l’extension
+import ecran_ebay_plus_22 from './en/ebayPlus22.js';
+import ecran_publier_deux from './en/publierDeux.js';   // (23 déc., publier-deux-sites)
+import ecran_fiche_ebay_23 from './en/ficheEbay23.js';   // (23 déc., fiche eBay)
+import ecran_ebay_fini_22 from './en/ebayFini22.js';   // (22 déc., ebay-fini)   // (22 déc., ebay-plus-22dec)
 import ecran_conseils from './en/conseils.js';   // (23 déc., ext-conseils) meilleures heures, venir de Vintex/Bleam, aide de l'extension
+import ecran_argent_analyses from './en/argentAnalyses.js';   // (23 déc., lot argent-analyses) Argent › Analyses
 import ecran_gestes_23dec from './en/gestes23dec.js';   // (23 déc., ext. 5.778) « Tout mettre en pause », le plafond des actions groupées
+import ecran_proteger_prix from './en/protegerPrix.js';   // (23 déc., sans-achat-10) « Comment protéger tes prix ? »
 import ecran_retraits22 from './en/retraits22.js';
 import ecran_ia_cinq from './en/iaCinq.js';   // (22 déc., ia-cinq-idees) format de colis, relancer, vérifier, publié deux fois, lot
+import ecran_lancement23 from './en/lancement23.js';   // (23 déc., lancement)
+import ecran_ebayErreurs from './en/ebayErreurs.js';   // (23 déc., ebay-gestion) erreurs eBay en clair
+import ecran_ebayGerer from './en/ebayGerer.js';   // (23 déc., ebay-gestion) eBay → Gérer
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -1336,9 +1353,9 @@ export default {
   "favoris.sansVente.remise": "Discount",
   "favoris.sansVente.remiseAria": "Discount in % for {titre}",
   "favoris.sansVente.offre": "Offer at {apres} (−{pct} %)",
-  "favoris.sansVente.offreLimitee": "Offer at {apres} (−{pct} %): never below your cost + 10 % ({plancher})",
+  "favoris.sansVente.offreLimitee": "Offer at {apres} (−{pct} %): never below your general rule ({plancher})",
   "favoris.sansVente.achatInconnu": "Purchase price not entered: VRM suggests nothing, type your discount.",
-  "favoris.sansVente.auPlancher": "No discount possible: never below your cost + 10 % ({plancher}).",
+  "favoris.sansVente.auPlancher": "No discount possible: never below your general rule ({plancher}).",
   "favoris.sansVente.remiseInvalide": "Discount: a whole number from 1 to 99.",
   "favoris.sansVente.proposer": { one: "Offer {n} favourite a deal", other: "Offer the {n} favourites a deal" },
   "favoris.sansVente.personne": "Nobody to write to",
@@ -1354,7 +1371,7 @@ export default {
   "favoris.sansVente.pasLu": "Listings not read: open vinted.fr on this account.",
   "favoris.sansVente.vide": "No listing online for {j} days with at least {n} favourites.",
   "favoris.sansVente.prepare": { one: "Offer prepared for {titre}: {n} favourite ticked. Check the message, then “Send”.", other: "Offer prepared for {titre}: {n} favourites ticked. Check the message, then “Send”." },
-  "favoris.sansVente.refusPlancher": "An offer falls below your cost + 10 % ({plancher}): raise it before sending.",
+  "favoris.sansVente.refusPlancher": "An offer falls below your general rule ({plancher}): raise it before sending.",
   "favoris.qui.titre": "Who",
   "favoris.qui.resume": "{a} listings · {n} people",
   "favoris.qui.aide": "Tap a listing to write to the people who like it. VRM never shows who.",
@@ -2831,6 +2848,7 @@ export default {
   ...ecran_bilanPartage,
   ...ecran_pauseVacances,
   ...ecran_ebayRetourVideo,
+  ...ecran_ebayFaq,
   ...ecran_photoPreuve,
   ...ecran_espaceEbay,
   ...ecran_ebayAccompagnement,
@@ -2864,8 +2882,10 @@ export default {
   ...ecran_vendre,
   ...ecran_ebaytableau,
   ...ecran_chiffres_ebay,
+  ...ecran_ebay_bases,
   ...ecran_ebayParite,
   ...ecran_ebayAnalyse,
+  ...ecran_ebaystats,
   ...ecran_ebayPublication,
   ...ecran_ebaylecture,
   ...ecran_ebayauto,
@@ -2905,6 +2925,7 @@ export default {
   ...ecran_argent_simple,
   ...ecran_observation,
   ...ecran_a_distance,
+  ...ecran_etiquetage_vendeur,
   ...ecran_serveur,
   ...ecran_brancher,
   ...ecran_premiersPas,
@@ -2954,9 +2975,11 @@ export default {
   ...ecran_extension,
   ...ecran_actions_ext,
   ...ecran_ebay_series,
+  ...ecran_ebay_parite23,
   ...ecran_ebay_photos_sante,
   ...ecran_ebay_variations,
   ...ecran_ebay_europe,
+  ...ecran_ebay_surveiller,
   ...ecran_offres_photos,
   ...ecran_satisfaction,
   ...ecran_parrainage20,
@@ -3052,6 +3075,8 @@ export default {
   ...ecran_lots_achetes,
   ...ecran_automatismes_clairs,
   ...reponses_ia,
+  ...ia_en_ligne,
+  ...ebay_publier_ia,
   ...ecran_stats_achats,
   ...ecran_compta_estimation,
   ...ecran_comptes_mails,
@@ -3102,6 +3127,8 @@ export default {
   ...ecran_parametresPropres,
   ...ecran_automatismes_clairs,
   ...reponses_ia,
+  ...ia_en_ligne,
+  ...ebay_publier_ia,
   ...ecran_vueEnsemble,
   ...ecran_adminStats,
   ...ecran_affiliation,
@@ -3116,12 +3143,21 @@ export default {
   ...ecran_fete_vente,
   ...ecran_robot_ia,
   ...ecran_indicateur_extension,
+  ...ecran_fiche_ebay_23,
+  ...ecran_publier_deux,
   ...ecran_ia_trois_idees,
   ...ecran_ia_cinq,
   ...ecran_retrait_lieu_exact,
   ...ecran_retraits23,
+  ...ecran_ebay_plus_22,
+  ...ecran_ebay_fini_22,
+  ...ecran_lancement23,
   ...ecran_conseils,
   ...ecran_concurrents,
   ...ecran_gestes_23dec,
   ...ecran_msgphoto,
+  ...ecran_ebayErreurs,
+  ...ecran_ebayGerer,
+  ...ecran_argent_analyses,
+  ...ecran_proteger_prix,
 };

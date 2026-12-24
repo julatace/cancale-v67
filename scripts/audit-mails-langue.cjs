@@ -26,7 +26,7 @@ const INVENTAIRE = {
   'api/_lib/appareil-nouveau.js': 'compte', 'api/_lib/bilan-semaine-mail.js': 'compte', 'api/_lib/clients-partis.js': 'compte',
   'api/_lib/cycle-mails.js': 'compte', 'api/_lib/effacement-gratuits.js': 'compte', 'api/_lib/facture-pro.js': 'destination',
   'api/_lib/mail-essai.js': 'compte', 'api/_lib/rappel-prelevement.js': 'compte', 'api/_lib/relances-essai.js': 'compte',
-  'api/_lib/sonde-captures.js': 'proprietaire', 'api/_lib/suppression-compte.js': 'compte', 'api/_lib/suppression-differee.js': 'compte',
+  'api/_lib/sonde-captures.js': 'proprietaire', 'api/_lib/demande-aide.js': 'proprietaire', 'api/_lib/suppression-compte.js': 'compte', 'api/_lib/suppression-differee.js': 'compte',
   'api/compte.js': 'compte', 'api/ship-reminders.js': 'compte',
 };
 const MUTATIONS = {

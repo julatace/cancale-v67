@@ -130,6 +130,8 @@ export default {
   "adm.retour": "Verwaltung",
   "adm.s.pilotage": "Konten und Abonnenten",
   "adm.s.pilotage.sous": "Wer sich anmeldet, zahlt, nutzt",
+  "adm.s.demandes": "Eingegangene Anfragen",
+  "adm.s.demandes.sous": "An VRM schreiben: Nachrichten der Verkäufer",
   "adm.s.paiements": "Zahlungen",
   "adm.s.paiements.sous": "Zahlungen öffnen: was noch fehlt",
   "adm.s.stats": "Statistiken",

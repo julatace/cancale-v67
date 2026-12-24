@@ -27,6 +27,8 @@ export default {
   "eba.aide.auto": "Alles bleibt aus, bis du es einschaltest.",
   "eba.aide.messages": "Deine eBay-Nachrichten; antworte von hier.",
   "eba.aide.sante": "Dein Verkäuferstatus und was zu korrigieren ist.",
+  "eba.aide.stats": "Deine eBay-Zahlen über 30 Tage auf einen Blick.",
+  "eba.aide.gerer": "Tippe ein Angebot an, um Preisvorschläge einzustellen.",
   "eba.aide.trafic": "Wer deine Angebote sieht, über 30 Tage.",
   "eba.aide.promo": "Rabatte und Werbung, auf deinen Tipp.",
   "eba.aide.analyse": "Was deine Verkäufe bremst, Anzeige für Anzeige.",

@@ -105,13 +105,17 @@ export const prochainePause = (derniereSec) => (derniereSec ? new Date(derniereS
 
 // PEUT-IL FAIRE UNE PAUSE ? `{ ok, raison, prochaine }`. Raisons fermées :
 //   'statut' (pas un abonnement actif) · 'essai' · 'impaye' · 'annuel' · 'deja' (une pause prévue ou en cours) ·
-//   'six-mois' (la précédente a commencé il y a moins de 183 jours ; `prochaine` dit quand) · 'pas-su'.
+//   'six-mois' (la précédente a commencé il y a moins de 183 jours ; `prochaine` dit quand) · 'prevu' (un changement
+//   d'offre prévu en fin de période) · 'pas-su'.
 export function pausePossible(sub, { client = null, maintenant = Date.now() } = {}) {
   if (!sub || typeof sub !== 'object') return Object.freeze({ ok: false, raison: 'pas-su', prochaine: null });
   if (sub.status === 'trialing') return Object.freeze({ ok: false, raison: 'essai', prochaine: null });
   if (sub.status === 'past_due' || sub.status === 'unpaid') return Object.freeze({ ok: false, raison: 'impaye', prochaine: null });
   if (sub.status !== 'active') return Object.freeze({ ok: false, raison: 'statut', prochaine: null });
   if (sub.pause_collection) return Object.freeze({ ok: false, raison: 'deja', prochaine: null });
+  // (23 déc., lancement) Un changement d'offre PRÉVU (calendrier Stripe d'une descente, api/_lib/changement-offre.js) bascule
+  // à la fin de la période, là même où une pause commencerait : pas de pause tant qu'il est prévu (« Garder mon offre » d'abord).
+  if (sub.schedule) return Object.freeze({ ok: false, raison: 'prevu', prochaine: null });
   const r = rythmeDe(sub);
   if (!r) return Object.freeze({ ok: false, raison: 'pas-su', prochaine: null });
   if (r.intervalle !== 'month' || r.n !== 1) return Object.freeze({ ok: false, raison: 'annuel', prochaine: null });

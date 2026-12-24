@@ -21,7 +21,6 @@ export default {
   "ebt.luA": "Read from eBay at {h}",
   "ebt.actualiser": "Refresh",
   "ebt.lecture": "Reading…",
-  "ebt.reconnecter": "Reconnect eBay",
   "ebt.reessayer": "Try again",
 
   "ebt.panne.quota": "eBay is limiting requests.",

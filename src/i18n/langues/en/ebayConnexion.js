@@ -70,7 +70,7 @@ export default {
   "ecx.politiques.inactives": "Selling rules not turned on at eBay.",
   "ecx.etape.automatismes.titre": "Your automations",
   "ecx.etape.automatismes.phrase": "All off. You choose which to turn on.",
-  "ecx.etape.automatismes.pourquoi": "Each automation is off by default and never goes below your floor (minimum price, otherwise cost + 10%). Turning one on asks for your confirmation.",
+  "ecx.etape.automatismes.pourquoi": "Each automation is off by default and never goes below your floor (minimum price, otherwise your general rule). Turning one on asks for your confirmation.",
   "ecx.auto.allume": "On",
   "ecx.auto.eteint": "Off",
   "ecx.auto.choisir": "Choose my automations",
@@ -130,4 +130,11 @@ export default {
   "ecx.sync.aucun": "No account linked here",
   "ecx.sync.echec": "A read failed · nothing is lost",
   "ecx.sync.partiel": "Partly read · the rest is kept",
+  // (23 déc., ebay-complet) les ventes eBay par pays : un constat, jamais un conseil
+  "ecx.pays.titre": "Sales by country",
+  "ecx.pays.une": "1 sale · {part}%",
+  "ecx.pays.n": "{n} sales · {part}%",
+  "ecx.pays.pasSu": "Country unknown",
+  "ecx.pays.sur": "Money known for {n} of {total}",
+  "ecx.pays.pied": "Delivery country read from each paid sale.",
 };

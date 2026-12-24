@@ -10,7 +10,7 @@
 //       « remise en vente des invendus » (E4) ne couvre que les annonces DÉJÀ terminées, pas celles en ligne.
 //   2 · MODIFIER PLUSIEURS annonces : prix (un montant ou un %), quantité, délai d'envoi, un texte ajouté en fin
 //       de description ; aperçu avant/après par annonce, puis une par une, résultat ligne par ligne.
-//       Le prix passe TOUJOURS par la garde (src/gardePrix.js) : sous le plancher (prix mini, sinon achat + 10 %)
+//       Le prix passe TOUJOURS par la garde (src/gardePrix.js) : sous le plancher (prix mini, sinon ta règle générale)
 //       ⇒ refusé, même confirmé ; une chute ou un ×10 ⇒ à confirmer au centime près.
 // Ce module ne fait AUCUN appel : l'écran (src/ebay/DormantesGroupeEbay.jsx) et le serveur
 // (api/_lib/ebay-dormantes.js) l'importent ; scripts/audit-ebay-dormantes-groupe.cjs l'exécute.

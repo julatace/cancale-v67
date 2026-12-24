@@ -42,7 +42,8 @@ export const RJ_LUS = ['ventes', 'achats', 'bordereaux', 'codes', 'versements', 
   'profil', 'transactions', 'colis', 'avis', 'favoris', 'lectures'];
 // 17 déc. : pourquoi un envoi à VRM n'est pas passé (chacun a SON geste, ≤ 8 mots, dans le texte) ; une lecture sautée et sa raison.
 export const RJ_ECHECS = ['reseau', 'session', 'jeton', 'refus', 'base', 'autre'];
-export const RJ_SAUTS = ['budget', 'pause', 'captcha', 'compte', 'prudence', 'stockage'];
+// (23 déc., essentiel-leger) 'offre' : un flux de compta ou de santé détaillée que l'offre (Gratuit, 9,99 €) ne lit pas — pas envoyé.
+export const RJ_SAUTS = ['budget', 'pause', 'captcha', 'compte', 'prudence', 'stockage', 'offre'];
 export const RJ_ISSUES = ['faite', 'refusee', 'pas-partie', 'incertaine', 'retiree', 'erreur'];
 // Les raisons d'un refus que la règle sait dire (le `code` posé par la porte) ; une autre ⇒ « raison pas sue ».
 export const RJ_RAISONS = ['plafond', 'plafond-jour', 'plafond-bordereaux', 'prudence', 'tour', 'file-pause', 'retiree', 'verification', 'tout-arrete',

@@ -161,6 +161,7 @@ export default {
   "rj.e_saute_compte": "Lesen übersprungen · {l} · nicht das Konto des Tabs · richtiges Konto öffnen",
   "rj.e_saute_prudence": "Lesen übersprungen · {l} · 24 h Vorsicht · geht von selbst weiter",
   "rj.e_saute_stockage": "Lesen übersprungen · {l} · Speicher unlesbar · Browser neu starten",
+  "rj.e_saute_offre": "Senden übersprungen · {l} · Buchhaltung gibt es mit Ganz VRM · nichts zu tun",
   "rj.e_rien": "Gelesen · {l} · nichts Neues",
   "rj.e_forme": "Nicht gelesen · {l} · Seite geändert · nichts geschrieben",
   "rj.e_nouveau_ventes_1": "1 neuer Leboncoin-Verkauf · {e} €",

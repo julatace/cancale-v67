@@ -60,6 +60,9 @@ export function rangeesSitesFiche(entrees, o = {}) {
   }
   const vendueQuelquePart = [...parSite.values()].some((l) => l.some((e) => e.etat === 'vendue'));
   const peutPublier = !!o.publier && !o.double && !vendueQuelquePart;
+  // (23 déc., capture de Julien) Un site FERMÉ à ce compte (« Bientôt », src/plateformesOuvertesApp.js) : jamais « Publier sur… », la
+  // rangée dit « Bientôt » (`bientot`) — seulement quand rien n'y est (une annonce déjà là reste dite telle quelle).
+  const fermes = new Set((Array.isArray(o.fermes) ? o.fermes : []).map(cleSiteFiche).filter(Boolean));
   const out = [];
   for (const site of SITES_FICHE) {
     const l = parSite.get(site).slice().sort((a, b) => (RANG[a.etat] - RANG[b.etat]) || ((num(b.date) || 0) - (num(a.date) || 0)));
@@ -83,7 +86,8 @@ export function rangeesSitesFiche(entrees, o = {}) {
       const ret = l.find((e) => e.etat === 'retiree') || null;
       const r = su && ret ? rangee(ret) : { site, etat: su ? 'pas-publiee' : 'pas-su', raison: su ? '' : lecture ? 'lecture' : 'pas-lu', compte: '', prix: null, vues: null, favoris: null,
         date: null, dateSorte: null, jours: null, lien: '', id: '', publier: false };
-      r.publier = su && peutPublier && SITES_PUBLIABLES.includes(site);
+      r.publier = su && peutPublier && SITES_PUBLIABLES.includes(site) && !fermes.has(site);
+      if (su && r.etat === 'pas-publiee' && fermes.has(site)) r.bientot = true;
       ici = [r];
     }
     ici.forEach((r, i) => { r.premiere = i === 0; r.n = ici.length; out.push(r); });

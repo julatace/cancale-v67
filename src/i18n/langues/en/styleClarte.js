@@ -2,7 +2,7 @@
 export default {
   "pil.titre": "Your sales · {n} days",
   "pil.fenetre": "Chart period",
-  "pil.jours": "{n} d",
+  "pil.joursCourt": "{n} d",
   "pil.graphe": "Sold per day, last {n} days",
   "pil.moyenne": "The dotted line is the daily average.",
   "pil.ecart": "{s} vs the {n} days before",
@@ -12,7 +12,7 @@ export default {
   "pil.cle.benefice": "Gross",
   "pil.cle.moyenne": "Average",
   "pil.voirVentes": "See sales",
-  "pil.sites": "By site · {n} days",
+  "pil.sitesJours": "By site · {n} days",
   "v2.ben.prixManquentGeste": "Enter purchase prices",
   "v2.ben.seCalculeGeste": "Not calculated yet · open Sales",
   "pil.h.titre": "Gross profit · {mois}",

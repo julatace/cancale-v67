@@ -3,7 +3,7 @@
 //  AUDIT — « PERSONNE N'A VU CETTE ANNONCE DEPUIS N JOURS → BAISSER À X € ? » (1er déc. 2026, lot baisse-notif)
 // ════════════════════════════════════════════════════════════════════════════
 //  R  la RÈGLE (src/baisseProposee.js), exécutée : jours MESURÉS seulement ; X = la règle de baisse existante (`baisseDue`,
-//     % de SA règle de compte) ; jamais sous le plancher (prix mini, sinon achat + 10 %) ; ni l'un ni l'autre ⇒ rien ;
+//     % de SA règle de compte) ; jamais sous le plancher (prix mini, sinon SA règle générale sur le prix de référence — 23 déc.) ; ni l'un ni l'autre ⇒ rien ;
 //     règle allumée ⇒ rien (l'extension baisse déjà) ; « Ne plus proposer » par identité ; une par annonce et par période ;
 //     la garde du prix ; 50 annonces au même titre ⇒ chacune SA proposition (§5) ; la liste envoyée au serveur sans titre ;
 //  S  le SERVEUR (api/_lib/baisse-notif.js + api/push.js action `baisse`), exécuté avec une fausse base : allumée par défaut,
@@ -28,16 +28,20 @@ function batterieRegle(M, noter) {
   const v = (c, l, d) => { if (!c) e++; if (noter) dit(c, l, d); };
   const art = (o = {}) => ({ numero: '41', titre: 'Baskets de banc', prixMini: null, achat: 30, annonces: [{ site: 'vinted', compte: '111', id: '50001', prix: 60, etat: 'enligne' }], ...o });
   const x = (a) => a.annonces[0];
-  const P = (a, o = {}) => M.propositionDe({ article: a, annonce: x(a), jours: 6, maintenant: T0, ...o });
+  // (23 déc.) le plancher sans prix mini est SA règle générale (55 % par défaut ici, ⇒ 33 € sur 60 €) — plus l'achat + 10 %.
+  const RG = (pct) => ({ v: 1, pct });
+  const P = (a, o = {}) => M.propositionDe({ article: a, annonce: x(a), jours: 6, maintenant: T0, regleGenerale: RG(55), ...o });
   let p = P(art());
   v(!p.non && p.prixC === 6000 && p.vouluC === 5700 && p.cle === 'vinted:111:50001' && p.deja === false, 'R1 6 j sans vue, 60 €, règle par défaut (−5 %) ⇒ « baisser à 57 € »', JSON.stringify(p));
   v(P(art(), { jours: null }).non === 'vue' && P(art(), { jours: 0 }).non === 'vue', 'R2 jours pas mesurés (« pas su ») ⇒ aucune proposition');
-  p = P(art({ achat: 52 }));
-  v(!p.non && p.vouluC === 5720 && p.plancher.de === 'achat', 'R3 jamais sous l’achat + 10 % : 57 € remonté au plancher 57,20 €', JSON.stringify(p));
-  v(P(art({ achat: 56 })).non === 'au-plancher', 'R4 déjà au plancher (achat + 10 % ≥ prix) ⇒ rien', JSON.stringify(P(art({ achat: 56 }))));
+  p = P(art({ achat: 52 }), { regleGenerale: RG(96) });
+  v(!p.non && p.vouluC === 5800 && p.plancher.de === 'regle', 'R3 jamais sous SA règle générale : 57 € remonté au plancher 58 € (96 % de 60 €)', JSON.stringify(p));
+  v(P(art({ achat: 56 }), { regleGenerale: RG(100) }).non === 'au-plancher', 'R4 déjà au plancher (règle 100 % ≥ prix) ⇒ rien', JSON.stringify(P(art({ achat: 56 }), { regleGenerale: RG(100) })));
   p = P(art({ prixMini: 58, achat: 10 }));
   v(!p.non && p.vouluC === 5800 && p.plancher.de === 'mini', 'R5 le prix mini passe avant l’achat : 57 € remonté à 58 €', JSON.stringify(p));
-  v(P(art({ prixMini: null, achat: null })).non === 'sans-plancher', 'R6 ni prix mini ni achat ⇒ AUCUNE proposition');
+  v(P(art({ prixMini: null, achat: 30 }), { regleGenerale: null }).non === 'sans-plancher', 'R6 ni prix mini ni règle générale (même avec un prix d’achat) ⇒ AUCUNE proposition');
+  v(P(art(), { regleGenerale: RG(90), prixRefs: { 'vinted:50001': 10000 } }).non === 'au-plancher' && !P(art(), { regleGenerale: RG(90) }).non,
+    'R6b le PRIX DE RÉFÉRENCE (100 €, vu avant une baisse) : règle 90 % ⇒ plancher 90 € ≥ 60 € ⇒ rien (témoin sans référence : proposée)');
   const regles = { v: 1, comptes: { 111: { actif: false, pct: 15, jours: 30 } } };
   p = P(art({ achat: 10 }), { regles });
   v(!p.non && p.vouluC === 5100 && p.periode === 30, 'R7 le % et la période de SA règle de compte (15 %, 30 j) : 51 €', JSON.stringify(p));
@@ -55,9 +59,9 @@ function batterieRegle(M, noter) {
   v(P(a3).non === 'pas-en-ligne', 'R14 pas « en ligne » (à confirmer) ⇒ rien');
   // 50 articles au même titre : chacune sa proposition, à SON prix (§5).
   const arts = Array.from({ length: 50 }, (_, i) => ({ numero: String(i + 1), titre: 'Même titre', achat: 10, prixMini: null, annonces: [{ site: 'vinted', compte: '111', id: String(60000 + i), prix: 40 + i, etat: 'enligne' }] }));
-  const l = M.propositionsBaisse(arts, { joursDe: (y) => (Number(y.id) % 2 ? 7 : null), maintenant: T0 });
+  const l = M.propositionsBaisse(arts, { joursDe: (y) => (Number(y.id) % 2 ? 7 : null), maintenant: T0, regleGenerale: RG(55) });
   v(l.length === 25 && l.every((q) => { const a = arts.find((z) => z.annonces[0].id === q.id); return q.prixC === Math.round(a.annonces[0].prix * 100) && q.num === a.numero; }), 'R15 50 annonces au même titre : seules les mesurées, chacune SON prix et SON N° (jamais par le titre)', String(l.length));
-  v(M.propositionsBaisse(arts, { joursDe: () => 7, comptesExclus: new Set(['111']), maintenant: T0 }).length === 0, 'R16 un compte d’achats (rôle) n’a aucune proposition');
+  v(M.propositionsBaisse(arts, { joursDe: () => 7, comptesExclus: new Set(['111']), maintenant: T0, regleGenerale: RG(55) }).length === 0, 'R16 un compte d’achats (rôle) n’a aucune proposition');
   const n = M.noterProposees({ vieux: { at: T0 - 70 * JOUR } }, [{ cle: 'vinted:1:1234', prixC: 10, vouluC: 9, deja: false }, { cle: 'vinted:1:5678', deja: true }], T0);
   v(n.neuves === 1 && n.proposees['vinted:1:1234'].at === T0 && !n.proposees['vinted:1:5678'] && !n.proposees.vieux, 'R17 la période s’ouvre pour les NEUVES seulement ; les vieilles (> 60 j) partent');
   const pp = M.propositionsPropres([{ cle: 'vinted:111:50001', prixC: 6000, vouluC: 5700, jours: 6, num: '41', titre: 'Secret', periode: 99 }, { cle: 'x', prixC: 1, vouluC: 2, jours: 1 }, { cle: 'vinted:1:1234', prixC: 5000, vouluC: 5000, jours: 3 }]);
@@ -139,6 +143,7 @@ async function batterieServeur(cheminLib, noter) {
       ['jours non mesurés acceptés', "if (!(Number.isInteger(jours) && jours > 0)) return { non: 'vue' };", ''],
       ['règle allumée ignorée', "if (regleBaisseDe(regles, x.compte)) return { non: 'regle' };", ''],
       ['« Ne plus proposer » ignoré', "if (objet(jamais)[cle]) return { non: 'jamais' };", ''],
+      ['prix du moment au lieu du prix de référence', "prixC: prixReferenceDe(prixRefs, 'vinted:' + str(x.id), prixC)", 'prixC: prixC'],
       ['sans plancher : proposé quand même', "if (!plancher) return { non: 'sans-plancher' };", "if (!plancher) return { cle, compte: str(x.compte), id: str(x.id), prixC, vouluC: prixC - 100, jours, deja: false };"],
       ['période ignorée', "if (dansPeriode && !(Number.isInteger(deja.prixC) && deja.prixC === prixC)) return { non: 'periode' };", ''],
       ['garde du prix ignorée', "if (!g.ok) return { non: 'garde' };", ''],

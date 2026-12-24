@@ -128,6 +128,7 @@ export default {
   "vn.g.saisieSerie": "Todos los precios de compra por completar",
   "vn.prixAchat.titre": "Coste de compra · {n}/{m} indicados",
   "vn.g.masquer": "Ocultar este paquete",
+  "vn.ebayEtiquettesN": "Etiquetas en eBay · {n}",
   "vn.g.lien.etiquette-ebay": "Etiqueta de eBay",
   "vn.g.lien.generer-lbc": "Generar en Leboncoin",
   "ebayLiv.port": "Envío pagado por el comprador",

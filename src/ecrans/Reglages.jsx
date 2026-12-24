@@ -86,6 +86,10 @@ import { SignalerProblemeFeuille as SignalerProblemeFeuilleBase, SignalementsRec
 import { AnnonceProprietaire } from '../composants/AnnonceProprietaire.jsx';   // (18 déc., idée 3) le bandeau d'incident, propriétaire seul
 import NouveauxComptes from '../parcoursNouveau/NouveauxComptes.jsx';
 import { CLE_PARCOURS_NOUVEAU, ouJenSuis } from '../parcoursNouveau/regle.js';
+// (23 déc., audit prix-avant-paiement A2) Le prix de l'offre PRÉVUE, tel que Stripe le facturera (`montant` du prix de la phase
+// à venir, rendu par /api/compte?mode=abonnement), au MOIS seulement ; sinon null et la phrase se dit sans prix — jamais une table.
+const montantPrevu = (pc, plan) => (pc && pc.plan === plan && pc.intervalle === 'month' && Number.isInteger(pc.montant) && pc.montant > 0
+  ? (pc.montant / 100).toFixed(2).replace('.', ',') : null);
 // (11 déc., accueil-vendeurs — Julien : « l'état où j'en suis visible dans Réglages ») La sous-ligne de « Bien démarrer » dit
 // où en est le parcours, lu sur SA position rangée (`vrm_parcours_nouveau`) : pas commencé · à reprendre à X · écarté à X · fini.
 // Un état, jamais remplacé par la phrase courte de `nomme6` (ce n'est pas une chaîne).
@@ -115,7 +119,7 @@ import EtiquetageReglage from '../etiquetage/EtiquetageReglage.jsx';   // (19 no
 import { CLE_ETIQUETAGE, CLE_PREFIXE, CLE_QUI, CLES_METHODE, methodeDe } from '../etiquetage/methode.js';
 import { appareilSansExtension } from '../appareilExtension.js';   // (13 déc., constat 29)
 import { lireNombreComptes, EVT_COMPTES_TOTAL } from '../aDistance/comptesTotal.js';   // (13 déc., constat 30)
-import { CLE_NUMERO_ECRIT, lireReglageNumeroEcrit, lireNumeroEcrit as lireNumeroEcritRegle, lireNumeroTexte, apercuNumeroEcrit, basculerOu, OU_NUMERO, NOM_OU } from '../numeroEcrit.js';
+import { CLE_NUMERO_ECRIT, lireReglageNumeroEcrit, lireNumeroEcrit as lireNumeroEcritRegle, lireNumeroTexte, apercuNumeroEcrit, basculerOu, OU_NUMERO, NOM_OU, motifValide } from '../numeroEcrit.js';
 // (9 nov.) Les sources cochées (« Où est ton numéro ? ») passent à chaque lecture.
 const lireNumeroEcritReglages = (o) => lireNumeroEcritRegle({ ou: lireReglageNumeroEcrit(load(CLE_NUMERO_ECRIT, null)).ou, ...o });
 import { CLE_AFFICHAGE, CLE_JE_VENDS, motsVendeur, lireReglageAffichage, lireReglageJeVends, SEUIL_VENTES_SIMPLE, JOURS_VENTES_SIMPLE, reglageJeVendsDepuisChoix, nomsCategories } from '../profilVendeur.js';
@@ -131,7 +135,8 @@ import { installerExtensionIci, boutiqueOrion } from '../navigateurExtension.js'
 import { ChoixFormule, annuelDe, choisirPlateforme, plateformeChoisie, montantCourt } from '../abonnement/PlansSoloPro.jsx';
 import { RecapPaiement } from '../abonnement/RecapPaiement.jsx';   // (23 déc.) le prix payé : UN composant pour tous les écrans de paiement
 import { OffresSoloPro, phraseEssai, joursEssai } from '../abonnement/OffresVitrine.jsx';
-import { illimiteOuvertAuxClients } from '../../api/_lib/plan-regle.js';   // (23 déc.) 24,99 « Bientôt » tant qu'eBay l'est
+import { illimiteOuvertAuxClients } from '../../api/_lib/plan-regle.js';
+import { sensChangement } from '../../api/_lib/changement-offre.js';   // (23 déc., lancement) monter tout de suite, descendre en fin de période
 import { ChoixForfait } from '../abonnement/ChoixForfait.jsx';   // (21 déc. soir) « Choisis ton offre »   // (21 déc.) les offres à l'écran, hors du démarrage
 import { lignesQuotas, ligneComptes, offreSuivante } from '../abonnement/offresApp.js';   // (20 déc.) « 3/5 ce mois-ci » du Gratuit ; (21 déc.) comptes Vinted, offre suivante
 import { ProposerOffre } from '../abonnement/ProposerOffre.jsx';   // (21 déc. nuit) LA proposition d'offre de l'app
@@ -2906,6 +2911,10 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       ebayCompte && { id:'ebay-automatismes', type:'nav', ic:'eclair', lib:tr('eauto.titre'), desc:tr('eauto.reglages.desc'), val: ((a) => (a === true ? tr('v4.pm.v.actifs') : a === false ? tr('v4.pm.v.eteints') : null))(load('vrm_ebay_auto_actif', null)), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:ebay-automatismes')); } catch (_) {} }, data:{ 'data-reglage-ebay-automatismes':'' } },
       // (9 déc., lot ebay-reglages-vente) Retours, acheteurs à risque, enchères, vente à l'étranger : src/ebay/ReglagesVenteEbay.jsx.
       ebayCompte && { id:'ebay-vente', type:'nav', ic:'trier', lib:tr('evente.titre'), desc:tr('evente.reglages.desc'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:ebay-vente')); } catch (_) {} }, data:{ 'data-reglage-ebay-vente':'' } },
+      // (22 déc. soir, lot ebay-fini) eBay › Étiquettes (achat sur SON réglage, éteint par défaut : src/ebay/EtiquettesEbay.jsx) et
+      // « Paramètres du compte » : identité, paiements, mot de passe n'ont aucune route officielle — la rangée ouvre LA page d'eBay.
+      ebayCompte && { id:'ebay-etiquettes', type:'nav', ic:'etiquetteColis', lib:tr('efi.etq.titre'), desc:tr('efi.etq.lib'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:ebay-etiquettes')); } catch (_) {} }, data:{ 'data-reglage-ebay-etiquettes':'' } },
+      ebayCompte && { id:'ebay-compte-ebay', type:'nav', ic:'sortir', lib:tr('efi.cpt.lib'), desc:tr('efi.cpt.sous'), onClick:()=>{ try { window.open('https://www.ebay.fr/mye/myebay/settings', '_blank', 'noopener'); } catch (_) {} }, data:{ 'data-reglage-ebay-compte':'' } },
       ebayCompte && { id:'ebay-recherches', type:'nav', ic:'jumelles', lib:tr('ebay.recherches.titre'), desc:'', onClick:()=>{ try { window.dispatchEvent(new Event('vrm:ebay-recherches')); } catch (_) {} }, data:{ 'data-reglage-ebay-recherches':'' } },
     ]},
     { id:'emails-reglages', titre:tr('reglages.groupe.emails-reglages'), items:[
@@ -3041,7 +3050,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     ]},
     { id:'sauvegarde', avance:true, titre:tr('reglages.groupe.sauvegarde'), items:[
       // (23 déc., Julien : « un mode gratuit, 9,99, 19,99 et 24,99 … on est que sur mon compte administrateur ») « Voir comme » : propriétaire seul (le serveur refuse tout autre compte).
-      proprioInst && { id:'voir-comme', type:'panneau', nu:true, ic:'voirComme', lib:tr('vc.titre'), desc:tr('vc.desc'), data:{ 'data-reglage-voir-comme':'' }, el:<ChoixVoirComme ecran="reglages"/> },
+      proprioInst && { id:'voir-comme', type:'panneau', nu:true, ic:'scanEye', lib:tr('vc.titre'), desc:tr('vc.desc'), data:{ 'data-reglage-voir-comme':'' }, el:<ChoixVoirComme ecran="reglages"/> },
       { id:'securite', type:'panneau', ic:'shield', lib:tr('parametres.securiteDonnees.lib'), desc:tr('parametres.securiteDonnees.desc'), data:{ 'data-reglage-securite-donnees':'' }, el:<SecuriteSetting/> },
       { id:'donnees', type:'action', ic:'doc', lib:tr('reglages.donnees.lib'), desc:tr('reglages.donnees.desc'), onClick:exporterMesDonnees, data:{ 'data-exporter-donnees':'' } },
       // (22 déc., concurrents-vinted) « Ouvrir dans Google Sheets » : un CSV par feuille, prêt à importer, à côté de l'export.
@@ -4739,13 +4748,20 @@ function MonAbonnement() {
   // (9 nov.) SOLO ⇄ PRO : le prix change chez Stripe (prorata), CGV cochées avant.
   // (19 déc., offres 20/25) Vers Solo : la plateforme choisie sur la carte part avec le changement.
   // (21 déc., décision finale) Extension ⇄ Tout VRM, seulement.
+  // (23 déc., lancement — Julien : « si j'augmente, toutes les fonctionnalités payées ; si je redescends, je perds ce que j'avais »)
+  // LA MÊME règle que le serveur (api/_lib/changement-offre.js `sensChangement`) dit, AVANT la confirmation, quand ça change :
+  // monter = tout de suite (prorata payé maintenant) ; descendre = à la fin de la période payée (« tu gardes tout jusque-là »).
   const changerOffre = async (plan) => {
     if (!['pro', 'extension', 'illimite'].includes(plan)) return;   // (22 déc.) + 25 €
     if (plan === 'illimite' && !illimiteOuvertAuxClients()) { setMsg(tr('pf.bientot')); return; }   // (23 déc.) eBay « Bientôt »
     if (!cgv) { setMsg("Coche les deux cases (conditions de vente et accès immédiat) avant de changer d'offre."); return; }
-    const oui = await askConfirm(plan !== 'extension'
-      ? { title: tr('plans20.confPro.titre'), desc: tr('plans20.confPro.desc'), ok: tr('offres.passer', { nom: tr('offres.nom.' + plan) }), cancel: tr('plans20.annuler') }
-      : { title: tr('offres.confExtension.titre'), desc: tr('offres.confExtension.desc'), ok: tr('offres.passer', { nom: tr('offres.nom.extension') }), cancel: tr('plans20.annuler') });
+    const nom = tr('offres.nom.' + plan);
+    const iv = e && e.prixAbonnement && e.prixAbonnement.intervalle;
+    const sens = sensChangement({ planActuel: e && e.plan, intervalleActuel: iv, planCible: plan, intervalleCible: iv });
+    const finTxt = e && e.finPeriode ? dateLisible(e.finPeriode) : '';
+    const oui = await askConfirm(sens === 'descend'
+      ? { title: tr('lc.abo.descend.titre', { nom }), desc: finTxt ? tr('lc.abo.descend.desc', { nom, date: finTxt }) : tr('lc.abo.descend.descSans', { nom }), ok: tr('offres.passer', { nom }), cancel: tr('plans20.annuler') }
+      : { title: tr('lc.abo.monte.titre', { nom }), desc: tr('lc.abo.monte.desc', { nom }), ok: tr('offres.passer', { nom }), cancel: tr('plans20.annuler') });
     if (!oui) return;
     setOccupe(plan); setMsg('');
     try {
@@ -4754,7 +4770,9 @@ function MonAbonnement() {
       if (r.ok && j && j.ok) {
         const x = await lireAbonnement({ frais: true });
         if (x) { setE(x); publierAbonnement(x); }
-        toast(tr('offres.change', { nom: tr('offres.nom.' + plan) }));
+        if (j.effet === 'fin-periode') { const pcx = x && x.prochainChangementOffre; const mt = montantPrevu(pcx, plan); toast(j.prochainChangement && j.prochainChangement.le && mt ? tr('lc.abo.prevu', { nom, prix: mt, date: dateLisible(j.prochainChangement.le) }) : tr('lc.abo.prevuSans', { nom })); }
+        else if (j.effet === 'en-attente') { setMsg(tr('lc.abo.enAttente')); if (typeof j.lienPaiement === 'string' && /^https:\/\/invoice\.stripe\.com\//.test(j.lienPaiement)) { try { window.location.assign(j.lienPaiement); } catch (_) {} } }
+        else toast(tr('offres.change', { nom }));
       } else {
         setMsg((j && j.message) || "Ton offre n'a pas changé. Réessaie dans un instant.");
         // (12 déc., lot abonnement) l'écran montre l'offre RELUE (un double toucher a pu la changer quand même).
@@ -4762,6 +4780,19 @@ function MonAbonnement() {
         if (x) { setE(x); publierAbonnement(x); }
       }
     } catch (_) { setMsg('Pas de connexion : je ne sais pas si ton offre a changé. Regarde-la dans un instant.'); }
+    setOccupe('');
+  };
+  // (23 déc., lancement) « Garder mon offre » : annule la descente prévue (rien n'est prélevé, rien ne change d'ici là).
+  const garderOffre = async () => {
+    if (!e || !e.plan) return;
+    setOccupe('garder'); setMsg('');
+    try {
+      const r = await fetch('/api/compte?mode=changer-plan', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ plan: e.plan, garder: true }) });
+      const j = await r.json().catch(() => ({}));
+      const x = await lireAbonnement({ frais: true }).catch(() => null);
+      if (x) { setE(x); publierAbonnement(x); }
+      if (r.ok && j && j.ok) toast(tr('lc.abo.garde', { nom: tr('offres.nom.' + e.plan) })); else setMsg((j && j.message) || tr('lc.abo.pasChange'));
+    } catch (_) { setMsg(tr('lc.abo.pasChange')); }
     setOccupe('');
   };
   // (19 déc.) Changer la plateforme de SON Solo : un toucher sur une pastille, une confirmation (30 jours).
@@ -4883,6 +4914,7 @@ function MonAbonnement() {
       <RangeeIos titre={occupe === 'portail' ? 'Ouverture…' : 'Gérer chez Stripe'} detail="Factures, moyen de paiement, adresse de facturation" onClick={occupe ? undefined : () => agir('portail')} data-rangee-portail=""/>
     </GroupeIos>
   );
+  const pc = e && e.prochainChangementOffre && e.prochainChangementOffre.plan && e.prochainChangementOffre.le ? e.prochainChangementOffre : null;
   if (et.etat === 'essai' || et.etat === 'essai-resilie' || et.etat === 'actif' || et.etat === 'resilie') {
     const annule = !!e.annuleFinPeriode;
     const fin = e.finPeriode ? dateLisible(e.finPeriode) : '';
@@ -4919,6 +4951,12 @@ function MonAbonnement() {
           </div>
         )}
         {!annule && !et.pause ? groupeFormule : null}
+        {pc && !annule && !et.pause ? (
+          <GroupeIos titre={tr('lc.abo.prevuTitre')} data-abo-prevu={pc.plan} data-abo-prevu-le={pc.le}>
+            <RangeeIos titre={montantPrevu(pc, pc.plan) ? tr('lc.abo.prevuLigne', { nom: tr('offres.nom.' + pc.plan), prix: montantPrevu(pc, pc.plan), date: dateLisible(pc.le) }) : tr('lc.abo.prevuLigneSans', { nom: tr('offres.nom.' + pc.plan), date: dateLisible(pc.le) })} detail={tr('lc.abo.prevuDetail')}/>
+            <RangeeIos titre={occupe === 'garder' ? tr('plans20.unInstant') : tr('lc.abo.garder', { nom: tr('offres.nom.' + e.plan) })} onClick={occupe ? undefined : garderOffre} data-abo-garder=""/>
+          </GroupeIos>
+        ) : null}
         {groupePaiement}
         {!annule && (
           <GroupeIos titre={tr('td.t.resiliation')} pied={enEssai
@@ -5443,6 +5481,45 @@ function VerifCoupeesSetting() {
   );
 }
 
+// ── (23 déc., lot essentiel-leger) SA RÈGLE « OÙ EST MON NUMÉRO », AVEC L'APERÇU AVANT DE L'ALLUMER ───────────────────────
+// Julien : « l'acheteur peut prédéfinir une règle : le numéro derrière le titre ; un SKU dans le titre ; dans la description ».
+// Trois choix : les marques (N°, #, Réf — le défaut), après SON préfixe, après le dernier tiret. L'APERÇU relit les titres de
+// SES annonces Vinted avec la règle choisie (rien n'est enregistré) : combien lus, combien à vérifier (deux N°), les doublons
+// (deux annonces sous un N° : rien n'est posé pour elles, `numerosAPoser`), trois exemples. « Utiliser cette règle » enregistre.
+function MotifNumero({ r, vinted, ecrire }) {
+  const actuel = r.motif || null;
+  const [type, setType] = React.useState(actuel ? actuel.type : 'marques');
+  const [prefixe, setPrefixe] = React.useState(actuel && actuel.type === 'prefixe' ? actuel.prefixe : 'SKU');
+  const candidat = type === 'marques' ? null : motifValide(type === 'prefixe' ? { type, prefixe } : { type });
+  const lignes = vinted && Array.isArray(vinted.lignes) ? vinted.lignes : null;
+  const apercu = React.useMemo(() => {
+    if (!lignes) return null;
+    return apercuNumeroEcrit(lignes.map((l) => ({ ...l, lecture: lireNumeroEcritRegle({ titre: l.titre || '', descriptionLue: l.lecture && l.lecture.source === 'description' ? l.lecture : undefined, ou: r.ou, motif: candidat }) })), { reprenable: () => true });
+  }, [lignes, type, prefixe, r.ou.join(',')]);
+  const exemples = apercu ? apercu.lignes.filter((l) => l.lu).slice(0, 3) : [];
+  const lus = apercu ? apercu.lignes.filter((l) => l.lu).length : null;
+  const amb = apercu ? apercu.comptes.ambigu : null;
+  const meme = JSON.stringify(candidat) === JSON.stringify(actuel);
+  const choix = [['marques', tr('mn.marques')], ['prefixe', tr('mn.prefixe')], ['apresTiret', tr('mn.apresTiret')]];
+  return (
+    <fieldset data-motif-numero={actuel ? actuel.type : 'marques'} data-motif-candidat={type} style={{border:'none',margin:'12px 0 0',padding:0}}>
+      <legend style={{fontSize:13,fontWeight:700,color:C.text,padding:0,marginBottom:6}}>{tr('mn.titre')}</legend>
+      <Segmente forme="pilules" label={tr('mn.titre')} plein value={type} onChange={(v) => setType(v)}
+        options={choix.map(([k, t]) => ({ v: k, l: t, data: { 'data-motif-choix': k } }))}/>
+      {type === 'prefixe' && <input type="text" value={prefixe} maxLength={12} onChange={(e) => setPrefixe(e.target.value)} aria-label={tr('mn.prefixe')} data-motif-prefixe=""
+        style={{width:'100%',boxSizing:'border-box',fontSize:16,padding:'10px 12px',borderRadius:10,border:`1px solid ${C.border}`,background:C.bg,color:C.text,margin:'4px 0 8px'}}/>}
+      <div data-motif-apercu={apercu ? 'lu' : 'pas-su'} data-motif-lus={lus == null ? undefined : lus} data-motif-ambigus={amb == null ? undefined : amb} data-motif-doublons={apercu ? apercu.doublons.length : undefined}
+        style={{marginTop:6,padding:'10px 12px',borderRadius:12,background:C.bg,border:`1px solid ${C.border}`,fontSize:13,color:C.text,lineHeight:1.55}}>
+        {!apercu ? <span style={{color:C.muted}}>{tr('mn.apercuPasSu')}</span> : <>
+          <div style={{fontVariantNumeric:'tabular-nums'}}>{tr('mn.apercuLus', { n: lus, total: apercu.total })}{amb > 0 ? ' · ' + tr('mn.apercuAmbigus', { n: amb }) : ''}</div>
+          {apercu.doublons.length > 0 && <div data-num-etat="doublon" style={{color:C.doublon,fontWeight:600}}>{tr('mn.apercuDoublons', { nums: apercu.doublons.map((d) => 'N°' + d.cle).join(', ') })}</div>}
+          {exemples.map((l) => <div key={l.id} data-motif-exemple={l.lu} style={{display:'flex',gap:8,minWidth:0}}><span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',flex:1,color:C.muted}}>{l.titre}</span><b>N°{l.lu}</b></div>)}
+        </>}
+      </div>
+      <div style={{marginTop:8}}><Bouton variante="secondaire" data-motif-utiliser="" disabled={meme || (type === 'prefixe' && !candidat)} onClick={() => ecrire(candidat)}>{tr('mn.utiliser')}</Bouton></div>
+    </fieldset>
+  );
+}
 function NumeroEcritSetting({ onAnnonces, pourquoi = null, plus = null }) {
   const exemples = useExemplesVendeur();
   const lire = () => lireReglageNumeroEcrit(load(CLE_NUMERO_ECRIT, null));
@@ -5603,6 +5680,7 @@ function NumeroEcritSetting({ onAnnonces, pourquoi = null, plus = null }) {
           </label>
         ))}
       </fieldset>}
+      {r.actif && <MotifNumero r={r} vinted={vinted} ecrire={(motif) => { touche.current = true; ecrireNe({ ...r, motif }); toast(tr('mn.toast')); }}/>}
       <div className="vrm-numeros-replis">
         <PourquoiNatif libelle={tr('nd.demo')} attrs={{ 'data-numeros-demo': '' }}>
           <div data-numero-ecrit-exemple="" style={{marginTop:12,padding:'12px 14px',borderRadius:12,background:C.bg,border:`1px solid ${C.border}`,fontSize:13,color:C.text,lineHeight:1.55}}>

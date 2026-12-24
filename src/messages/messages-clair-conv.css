@@ -79,7 +79,8 @@
   background: var(--n-v3-surface, var(--n-carte)) !important; color: var(--n-v3-encre, var(--n-encre)) !important; font: 500 14px/20px var(--n-police) !important; white-space: nowrap !important; }
 
 /* ═══ Téléphone (≤ 759 px) ═══ */
-@media (max-width: 759px) {
+/* (23 déc.) la règle de coque (src/coque.js MQ_TELEPHONE), recopiée mot pour mot */
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   /* Le panneau suit la zone VISIBLE (le clavier de l'iPhone réduit le visualViewport, pas la fenêtre) : `--vrm-vv-h`/`--vrm-vv-y`,
      posés par AvecCssConversationV4 tant qu'une conversation est ouverte ; le champ reste au-dessus du clavier, la tête en haut. */
   :root:root:root:root body .vrm-chat-overlay:has(> .vrm-chat-panel) { top: var(--vrm-vv-y, 0px) !important; bottom: auto !important; height: var(--vrm-vv-h, 100dvh) !important; max-height: var(--vrm-vv-h, 100dvh) !important; }
@@ -105,7 +106,8 @@
 }
 
 /* ═══ Ordinateur (≥ 760 px) : le fil ne s'étale pas au-delà d'une lecture confortable ═══ */
-@media (min-width: 760px) {
+/* (23 déc.) la règle de coque (src/coque.js MQ_ORDINATEUR), recopiée mot pour mot */
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   :root:root:root:root body .vrm-chat-panel .vrm-chat-history { padding: 16px 24px !important; }
   :root:root:root:root body .vrm-chat-panel .vrm-bulle-l { max-width: min(72%, 560px) !important; }
   :root:root:root:root body .vrm-chat-panel .vrm-chat-foot .n-rac-prop { max-width: 820px !important; }

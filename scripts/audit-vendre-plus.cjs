@@ -14,7 +14,7 @@ const fs = require('fs'), path = require('path'), os = require('os');
 const R = path.join(__dirname, '..');
 const SRC = fs.readFileSync(path.join(R, 'src', 'vendrePlus.js'), 'utf8');
 const APP = require('./_source-app.cjs').sourceAppDe(path.join(R, 'src', 'App.jsx'));
-const STATS = fs.readFileSync(path.join(R, 'src', 'ecrans', 'Stats.jsx'), 'utf8');
+const STATS = fs.readFileSync(path.join(R, 'src', 'ecrans', 'Stats.jsx'), 'utf8') + '\n' + fs.readFileSync(path.join(R, 'src', 'argent', 'releveStats.js'), 'utf8');   // (23 déc.) useReleveStats déplacé TEL QUEL
 
 const MUTATIONS = {
   favoris_pas_lu_vaut_zero: (s) => s.replace("if (v == null || v === '' || typeof v === 'boolean') return null;", "if (v === '' || typeof v === 'boolean') return null;"),

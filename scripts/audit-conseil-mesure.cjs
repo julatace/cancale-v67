@@ -6,9 +6,9 @@
 //    A  10 j en ligne ⇒ rien ; âge pas lu ⇒ rien ; vendue ⇒ rien ;
 //    B  45 j ⇒ une proposition, −10 % au plus, à l'euro, sous le prix actuel ;
 //       balayage (prix à centimes 5–600 €, achats variés) : jamais plus de −10 %,
-//       jamais sous l'achat + 10 %, toujours un entier ;
-//    C  prix d'achat absent (null, '', 0, texte) ⇒ rien (jamais deviné, §2.5) ;
-//    D  plancher : achat 85 € sur 100 € ⇒ 94 € (achat + 10 %) ; achat 95 € ⇒ rien ;
+//       jamais sous le prix mini (23 déc. : plus l'achat + 10 %), toujours un entier ;
+//    C  ni prix mini ni règle générale ⇒ rien (le prix d'achat ne compte plus) ; règle générale ⇒ son % ;
+//    D  plancher : prix mini 93,50 € sur 100 € ⇒ 94 € ; 104,50 € ⇒ rien ;
 //    E  14 jours entre deux : baisse LUE il y a 5 j ⇒ rien, 15 j ⇒ oui ; proposition
 //       faite il y a 3 j ⇒ la MÊME (jamais une autre), prix changé ⇒ rien ; 15 j ⇒ une
 //       nouvelle ; un vendeur qui accepte TOUT sur 200 jours : écart ≥ 14 j, −10 % max ;
@@ -37,7 +37,8 @@ async function controles(fichierRegle, APP, CSS, parler) {
   try { M = await import(pathToFileURL(fichierRegle).href + '?v=' + Math.random()); } catch (e) { dit(false, 'src/conseilPrix.js se charge', e.message); }
   if (M) {
   const C = (o) => { try { return M.conseilBaisse({ maintenant: T0, ...o }); } catch (e) { return { sugg: null, pourquoi: 'leve:' + e.message }; } };
-  const base = { prix: 100, ageJours: 45, achat: 40, favoris: 3 };
+  // (23 déc., Julien) le plancher est le PRIX MINI, sinon SA règle générale ; le prix d'achat n'en est plus un (`achat` ignoré).
+  const base = { prix: 100, ageJours: 45, mini: 44, achat: 40, favoris: 3 };
 
   // A
   dit(C({ ...base, ageJours: 10 }).sugg == null, 'A1 10 j en ligne ⇒ rien');
@@ -53,28 +54,30 @@ async function controles(fichierRegle, APP, CSS, parler) {
   const fautes = [];
   let n = 0;
   for (let pc = 500; pc <= 60000; pc += 137) {
-    for (const achatR of [0.1, 0.3, 0.6, 0.8, 0.9, 1.2]) {
-      const prix = pc / 100, achat = Math.round(prix * achatR * 100) / 100;
-      const c = C({ prix, ageJours: 30 + (pc % 300), achat });
+    for (const miniR of [0.11, 0.33, 0.66, 0.88, 0.99, 1.32]) {
+      const prix = pc / 100, mini = Math.round(prix * miniR * 100) / 100;
+      const c = C({ prix, ageJours: 30 + (pc % 300), mini, achat: Math.round(prix * 0.2 * 100) / 100 });
       if (c.sugg == null) continue;
       n++;
       if (!Number.isInteger(c.sugg)) fautes.push(`${prix}: ${c.sugg} pas entier`);
       if (c.sugg * 100 >= pc) fautes.push(`${prix}: ${c.sugg} pas une baisse`);
       if ((pc - c.sugg * 100) > pc * 0.10 + 1e-9) fautes.push(`${prix}: ${c.sugg} plus de −10 %`);
-      if (c.sugg * 100 < Math.round(achat * 100) * 1.10 - 1e-9) fautes.push(`${prix} (achat ${achat}): ${c.sugg} sous achat + 10 %`);
+      if (c.sugg * 100 < Math.round(mini * 100) - 1e-9) fautes.push(`${prix} (mini ${mini}): ${c.sugg} sous le prix mini`);
     }
   }
-  dit(n > 1000 && !fautes.length, `B3 balayage (${n} propositions) : entier, sous le prix, −10 % au plus, jamais sous l'achat + 10 %`, fautes.slice(0, 4).join(' | '));
+  dit(n > 1000 && !fautes.length, `B3 balayage (${n} propositions) : entier, sous le prix, −10 % au plus, jamais sous le prix mini`, fautes.slice(0, 4).join(' | '));
 
   // C
-  const sansAchat = [null, undefined, '', '  ', 0, '0', 'abc'].filter((a) => C({ ...base, achat: a }).sugg != null);
-  dit(!sansAchat.length, 'C1 prix d\'achat absent (null, vide, 0, texte) ⇒ rien, jamais deviné', JSON.stringify(sansAchat));
+  const sansAchat = [null, undefined, '', '  ', 0, '0', 'abc'].filter((a) => C({ ...base, mini: a }).sugg != null || C({ ...base, mini: a, achat: 40 }).sugg != null);
+  dit(!sansAchat.length, 'C1 ni prix mini ni règle générale (même avec un prix d\'achat connu) ⇒ rien, jamais deviné', JSON.stringify(sansAchat));
+  const cr = C({ ...base, mini: null, regle: { v: 1, pct: 95 } });
+  dit(cr.sugg === 95 && C({ ...base, mini: null, regle: { v: 1, pct: 20 } }).sugg == null, 'C2 sans prix mini, SA règle générale (95 % de 100 €) ⇒ 95 € ; une règle hors bornes ne vaut rien', JSON.stringify(cr));
 
   // D
-  const d1 = C({ ...base, achat: 85 });
-  dit(d1.sugg === 94 && d1.auPlancher === true, 'D1 achat 85 € sur 100 € ⇒ 94 € (achat + 10 %, plancher)', JSON.stringify(d1));
-  dit(C({ ...base, achat: 95 }).sugg == null, 'D2 achat 95 € sur 100 € ⇒ rien (le plancher 105 € est au-dessus)');
-  dit(C({ ...base, achat: '90,91' }).sugg == null, 'D3 achat 90,91 € ⇒ plancher 101 € ⇒ rien');
+  const d1 = C({ ...base, mini: 93.5 });
+  dit(d1.sugg === 94 && d1.auPlancher === true, 'D1 prix mini 93,50 € sur 100 € ⇒ 94 € (plancher)', JSON.stringify(d1));
+  dit(C({ ...base, mini: 104.5 }).sugg == null, 'D2 prix mini 104,50 € sur 100 € ⇒ rien (le plancher est au-dessus)');
+  dit(C({ ...base, mini: '100,01' }).sugg == null, 'D3 prix mini 100,01 € ⇒ rien');
 
   // E
   dit(C({ ...base, derniereBaisse: T0 - 5 * J }).sugg == null, 'E1 baisse LUE il y a 5 j ⇒ rien');
@@ -89,7 +92,7 @@ async function controles(fichierRegle, APP, CSS, parler) {
     let prix = 120, memo = null; const histo = []; const props = []; const fautesE = [];
     for (let j = 0; j <= 200; j++) {
       const t = T0 + j * J;
-      const c = M.conseilBaisse({ prix, ageJours: j, achat: 30, derniereBaisse: M.derniereBaisseLue('1', null, histo), memo: memo && memo.a['1'], maintenant: t });
+      const c = M.conseilBaisse({ prix, ageJours: j, mini: 33, derniereBaisse: M.derniereBaisseLue('1', null, histo), memo: memo && memo.a['1'], maintenant: t });
       if (c.sugg == null) continue;
       if (c.nouveau) {
         props.push({ j, de: prix, a: c.sugg });
@@ -112,9 +115,9 @@ async function controles(fichierRegle, APP, CSS, parler) {
   const journal = { v: 1, a: { '7': [[T0 - 40 * J, 10000], [T0 - 20 * J, 9000], [T0 - 10 * J, 9500]] } };
   dit(M.derniereBaisseLue('7', journal, []) === T0 - 20 * J, 'G1 journal des prix lus : la baisse est le point plus bas que le précédent (une hausse n\'en est pas une)');
   dit(M.derniereBaisseLue('7', null, [{ item: '7', avant: 100, apres: 90, at: new Date(T0 - 2 * J).toISOString() }, { item: '8', avant: 100, apres: 50, at: new Date(T0).toISOString() }]) === T0 - 2 * J, 'G2 prix changés par VRM : par l\'identifiant de l\'annonce seulement');
-  const eb = M.baisseProportion(60, { sugg: 45, prix: 49 }, 25);
+  const eb = M.baisseProportion(60, { sugg: 45, prix: 49 }, { mini: 27.5 });
   dit(eb === 55, 'G3 eBay en proportion : 49 → 45 sur Vinted ⇒ 60 → 55 sur eBay', String(eb));
-  dit(M.baisseProportion(60, { sugg: 45, prix: 49 }, null) == null && M.baisseProportion(60, { sugg: 45, prix: 49 }, 56) == null, 'G4 eBay : sans achat ⇒ rien ; plancher au-dessus ⇒ rien');
+  dit(M.baisseProportion(60, { sugg: 45, prix: 49 }, {}) == null && M.baisseProportion(60, { sugg: 45, prix: 49 }, { mini: 61.6 }) == null, 'G4 eBay : ni prix mini ni règle ⇒ rien ; plancher au-dessus ⇒ rien');
   const m0 = { v: 1, a: {} };
   dit(M.noterConseils(m0, new Map([['1', { ...b, nouveau: false }]]), T0) === m0, 'G5 une proposition déjà notée n\'écrit rien');
   const m1 = M.noterConseils(m0, new Map([['1', b]]), T0);
@@ -144,8 +147,8 @@ const MUTATIONS = [
   ['−15 % au lieu de −10 %', 'export const BAISSE_MAX_PCT = 10;', 'export const BAISSE_MAX_PCT = 15;'],
   ['dès 7 jours', 'export const AGE_MIN_J = 30;', 'export const AGE_MIN_J = 7;'],
   ['pas d\'écart de 14 j', 'export const ECART_J = 14;', 'export const ECART_J = 0;'],
-  ['plancher = achat', 'export const MARGE_PLANCHER_PCT = 10;', 'export const MARGE_PLANCHER_PCT = 0;'],
-  ['achat deviné', "if (plancher == null) return { sugg: null, pourquoi: 'achat' };", ''],
+  ['plancher sans protection (achat deviné)', "if (plancher == null) return { sugg: null, pourquoi: 'sans-plancher' };", ''],
+  ['règle générale ignorée', 'sansPrixMini(', '(() => null)('],
   ['âge inconnu = 30 j', "const age = ageJours == null || ageJours === '' ? NaN : Number(ageJours);", "const age = ageJours == null || ageJours === '' ? 30 : Number(ageJours);"],
   ['arrondi au plus proche', 'return Math.ceil(p * (100 - BAISSE_MAX_PCT) / 10000);', 'return Math.round(p * (100 - BAISSE_MAX_PCT) / 10000);'],
   ['mémo ignoré', 'if (memo && Number.isFinite(Number(memo.at))', 'if (false && memo && Number.isFinite(Number(memo.at))'],
@@ -166,7 +169,7 @@ const MUTATIONS = [
     for (const [nom, a, bb] of MUTATIONS) {
       if (!src.includes(a)) { console.log(`KO  mutation « ${nom} » : texte introuvable`); koM++; continue; }
       const f = path.join(dir, `m${MUTATIONS.findIndex((m) => m[0] === nom)}.mjs`);
-      fs.writeFileSync(f, src.replace(a, bb));
+      fs.writeFileSync(f, require('./_plancher-import.cjs').avecPlancherAbsolu(src.replace(a, bb), R));
       const k = await controles(f, APP, CSS, false);
       console.log((k > 0 ? 'OK  ' : 'KO  ') + `mutation « ${nom} » ⇒ ${k} contrôle(s) rouge(s)`);
       if (!k) koM++;

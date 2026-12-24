@@ -146,7 +146,7 @@ async function controles(racine, bavard) {
   dit(/ebayDepuisFiche\(f0, /.test(P) && /preparerEbayEnAttente\(M, f, \{ categorie: cat, \.\.\.\(deFiche && Object\.keys\(deFiche\.aspects\)\.length \? \{ aspects: deFiche\.aspects \}/.test(P) && /const cat = \(deFiche && deFiche\.categorie\) \|\|/.test(P),
     'Publier : eBay prend la catégorie de la fiche et SES caractéristiques');
   const S = sansCommentaires(lireTexte(racine, 'src/enAttente/sites.js'));
-  dit(/aspects = null \} = \{\}\)/.test(S) && /\{ aspects \} : \{\}\) \}\)/.test(S) && (S.match(/return brouillon\(M, f, prix, urls0?, categorie, aspects\);/g) || []).length === 2, 'sites.js : les caractéristiques passent jusqu’au brouillon');
+  dit(/aspects = null(?:, [^}]*)? \} = \{\}\)/.test(S) && /\{ aspects \} : \{\}\)(?:, [^)]*)? \}\)/.test(S) && (S.match(/return brouillon\(M, f, prix, urls0?, categorie, aspects(?:, ov)?\);/g) || []).length === 2, 'sites.js : les caractéristiques passent jusqu’au brouillon');   // (23 déc., publier-deux-sites) + titre, prix, état eBay (`ov`)
   const EB = sansCommentaires(lireTexte(racine, 'src/ecrans/Ebay.jsx'));
   dit(/aspects: aspectsChoisis = null/.test(EB) && /if \(cat && catChoisie && aspectsChoisis[^\n]*\n[^\n]*aspects\[n\] = x/.test(EB), 'Ebay.jsx : SES caractéristiques passent devant celles devinées du titre, pour SA catégorie seulement');
   const AT = sansCommentaires(lireTexte(racine, 'src/atelier/Atelier.jsx'));
@@ -175,7 +175,7 @@ const MUTATIONS = [
   ['src/atelier/Publier.jsx', "    const dem = demandesFile({ fiche: f, choix: ch, taches: taches || {}, avant: {}, cle, reponses: rep, attendre });", '    const dem = demandesFile({ fiche: f, choix: ch, taches: taches || {}, avant: {}, cle, reponses, attendre });'],
   ['src/atelier/Publier.jsx', "const cat = (deFiche && deFiche.categorie) ||", 'const cat ='],
   ['src/atelier/Publier.jsx', "return { ...(d && d.cle ? { categorie: d.cle } : {}), ...reponsesSite(", 'return { ...reponsesSite('],
-  ['src/enAttente/sites.js', "  return brouillon(M, f, prix, urls, categorie, aspects);", '  return brouillon(M, f, prix, urls, categorie);'],
+  ['src/enAttente/sites.js', "  return brouillon(M, f, prix, urls, categorie, aspects, ov);", '  return brouillon(M, f, prix, urls, categorie, null, ov);'],
   ['src/ecrans/Ebay.jsx', 'if (n && x) aspects[n] = x;', 'void n; void x;'],
 ];
 

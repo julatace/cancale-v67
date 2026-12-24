@@ -41,9 +41,52 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
+  { id: 'etiquetage-vendeur', date: '2026-12-23', titre: 'Ton propre N° reconnu et imprimé', phrase: 'Titre, description ou photo, dès l’Extension.', tab: 'etiquetage', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-etq-imprimer-n]' },
+  { id: 'ebay-demarrage-3-etapes', date: '2026-12-23', titre: 'eBay : bien démarrer en 3 étapes', phrase: 'Toutes tes annonces importées, même au-delà de 1 000.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (23 déc., lot idees-dix) eBay : tout ce qu'eBay annonce arrive en secondes (retours, litiges, avis, fin, contre-offres, messages).
+  { id: 'ebay-tout-en-direct', date: '2026-12-23', titre: 'eBay : tout arrive en quelques secondes', phrase: 'Messages, offres, retours, litiges, avis.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (23 déc., lot idees-dix) Vidéo d'annonce eBay faite par VRM à partir des photos, sur l'appareil.
+  { id: 'ebay-video-photos', date: '2026-12-23', titre: 'Une vidéo eBay faite avec tes photos', phrase: 'Annonce eBay → Vidéo → Faire avec les photos.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (23 déc., lot idees-dix) « Questions fréquentes » ajoutées à la description, à partir des questions reçues.
+  { id: 'ebay-questions-frequentes', date: '2026-12-23', titre: 'Questions fréquentes dans l’annonce eBay', phrase: 'Tirées des questions reçues, sur ton toucher.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (23 déc., lot idees-dix) Soldes eBay : « Ce week-end » et « Tout cocher ».
+  { id: 'ebay-soldes-weekend', date: '2026-12-23', titre: 'Soldes eBay ce week-end, sur tout', phrase: 'Ton prix mini n’est jamais franchi.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (23 déc., lot idees-dix) Enchère à départ bas, réserve = SON prix mini.
+  { id: 'ebay-enchere-depart-bas', date: '2026-12-23', titre: 'Enchère à départ bas, réserve au prix mini', phrase: 'Jamais vendu sous ton prix mini.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (23 déc., lot idees-dix) eBay → Vinted en un toucher, même N°.
+  { id: 'ebay-vers-vinted', date: '2026-12-23', titre: 'Une annonce eBay publiée sur Vinted', phrase: 'Même article, même N° : vendu ici, retiré là.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (23 déc., ebay-publier-ia) Julien : « l'IA fait tout » sur eBay, à Tout VRM 19,99 (10 annonces offertes à 9,99). src/ebay/publierIa/
+  { id: 'ebay-publier-ia', date: '2026-12-23', titre: 'eBay : l’IA remplit ton annonce', phrase: 'Catégorie, état, titre, description, caractéristiques ; tu vérifies.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-epia-porte]' },
+  // (23 déc., article-pilote) Julien : « on doit pouvoir intervenir à tout moment », « sauf pour le prix : tu es bien d'accord avec ces prix-là ? ».
+  { id: 'article-pilote-prix', date: '2026-12-23', titre: 'Le prix : VRM te demande ton accord', phrase: 'Oui ou Changer ; ta saisie n’est jamais réécrite.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-na-creer="annonces"]' },
+  // (23 déc., argent-analyses) Julien : « plus d'analyses poussées : paniers moyens, stocks, rotation… bien encadré ». src/argent/AnalysesArgent.jsx
+  { id: 'argent-analyses', date: '2026-12-23', titre: 'Argent : panier moyen, stock et rotation', phrase: 'Une carte par question, avec son graphique.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-argan]' },
+  // (23 déc., publier-deux-sites) Julien : « publier à la fois en même temps sur eBay et sur Vinted ». src/publier/PublierDeuxSites.jsx
+  { id: 'ebay-retour-revendre', date: '2026-12-23', titre: 'Un retour eBay remis en vente', phrase: 'Reçu et vérifié : il repart sous son N°.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  { id: 'ebay-bordereaux-suite', date: '2026-12-23', titre: 'Étiquettes eBay ouvertes à la suite', phrase: 'Une par toucher, ou toutes sur eBay.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-vn-ebay-etiquettes]' },
+  { id: 'ebay-surveiller', date: '2026-12-23', titre: 'eBay : quoi faire pour ton compte', phrase: 'Chaque mesure d’eBay, son état et le geste.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  { id: 'ebay-delai-envoi', date: '2026-12-23', titre: 'eBay : prévenu avant la date d’envoi', phrase: 'Une notification à 24 h, puis à 4 h.', tab: 'colis', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  { id: 'ebay-programmer', date: '2026-12-23', titre: 'Programmer une annonce eBay', phrase: 'Maintenant ou tel jour, telle heure.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  { id: 'ebay-numero-auto', date: '2026-12-23', titre: 'Un N° pour chaque annonce eBay', phrase: 'Repris par le filigrane, sinon un nouveau.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  { id: 'ebay-pays', date: '2026-12-23', titre: 'Tes ventes eBay par pays', phrase: 'Combien de ventes, combien reçu, par pays.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  { id: 'ebay-gerer', date: '2026-12-23', titre: 'eBay : tout gérer au même endroit', phrase: 'Offres, refus au prix mini, suivis, boutique, journal.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (23 déc., ebay-innov) Prix par pays et eBay.co.uk en livres ; note de qualité ; envoi hors UE expliqué.
+  { id: 'ebay-europe-pays', date: '2026-12-23', titre: 'eBay Europe : un prix par pays', phrase: 'Ta règle par pays ; eBay.co.uk en livres.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  { id: 'ebay-hors-ue', date: '2026-12-23', titre: 'Envoi hors Union européenne expliqué', phrase: 'Les papiers, étape par étape, sur la vente.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (23 déc., sans-achat-10) « achat + 10 % » retiré : prix mini, sinon SA règle générale.
+  { id: 'proteger-prix', date: '2026-12-23', titre: 'Protège tes prix à ta façon', phrase: 'Une règle générale, ou un prix mini.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-id="proteger-prix"]' },
+  { id: 'publier-deux-sites', date: '2026-12-23', titre: 'Publier sur Vinted et eBay ensemble', phrase: 'Deux colonnes ; chaque site part de son côté.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (23 déc., lancement) Julien : « gérer son abonnement, upgrader, descendre » ; la montée tout de suite, la descente à la fin de la période payée.
+  { id: 'changer-offre-soi-meme', date: '2026-12-23', titre: 'Changer d’offre toi-même', phrase: 'Monter tout de suite ; descendre à la fin du mois.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-abonnement]' },
+  // (23 déc., lancement) « Aide » sur chaque écran : « Écrire à VRM » avec une capture, sur ton accord (case visible).
+  { id: 'ecrire-vrm-capture', date: '2026-12-23', titre: 'Écrire à VRM, avec une capture', phrase: 'Touche « ? », puis « Écrire à VRM ».', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (23 déc., offres-v3) Annonces au téléphone : petites cartes séparées, favoris en filtre, sélection qui dit ce qu'elle laisse.
   { id: 'annonces-petites-cartes', date: '2026-12-23', titre: 'Tes annonces en petites cartes séparées', phrase: 'Favoris en filtre ; la sélection dit ce qu’elle laisse.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ad-puce="avecfav"]' },
   // (23 déc., nouvel-article-anime) Julien : « le robot qui remplit tout, en continuité », « interrompre et reprendre ».
+  // (23 déc., essentiel-leger) Essentiel 9,99 € : 10 annonces IA offertes ; SA règle « où est mon numéro » ; Stock avec Tout VRM.
+  { id: 'essentiel-ia-offertes', date: '2026-12-23', titre: '10 annonces IA offertes chaque mois', phrase: 'Dans l’offre Essentiel, sur Vinted ou eBay.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'regle-numero', date: '2026-12-23', titre: 'Ta règle pour lire ton numéro', phrase: 'Préfixe ou dernier tiret, avec l’aperçu avant.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'robot-remplit-article', date: '2026-12-23', titre: 'Créer une annonce : le robot remplit tout', phrase: 'Touche un champ pour l’arrêter, il reprend ensuite.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (23 déc., accueil-parcours) Le parcours de démarrage : les premiers gestes de l'essai ajoutés à Premiers pas (src/parcoursEssai/).
   { id: 'parcours-premiers-gestes', date: '2026-12-23', titre: 'Tes premiers gestes, guidés pas à pas', phrase: 'Chaque geste coché seul, et ce que VRM a fait.', tab: 'premierspas', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-pe-gestes]' },
@@ -64,6 +107,8 @@ export const NOUVEAUTES = Object.freeze([
   // (23 déc., messages-design) Julien : « les messages, c'est pas ouf, il faut un écran plus clair ».
   { id: 'messages-plus-clairs', date: '2026-12-23', titre: 'Messages plus clairs', phrase: 'Bulles nettes, offre en carte, site sur chaque conversation.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'], cible: '[data-fil-site-pastille]' },
   { id: 'messages-photo-partout', date: '2026-12-23', titre: 'Envoyer une photo, Messages partout', phrase: 'Le « + » du champ ; Messages en haut de chaque écran.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (23 déc., photos-en-vrac) Julien : « 100 photos… ça divise le lot en 10… et après ça publie tout ». L'analyse se voit, il valide.
+  { id: 'photos-en-vrac', date: '2026-12-23', titre: 'Photos en vrac : VRM range par article', phrase: 'Cent photos d’un coup, tu valides, tout part.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-n-plus]' },
   // (23 déc., achats-retraits-cartes) Julien, capture iPhone : « je sais toujours pas où aller », « QR » en gros, « Date limite pas sue ».
   { id: 'parrainage-iban-code', date: '2026-12-23', titre: 'Parrainage : ton IBAN, ton code', phrase: 'Virement dès 50 €, un lien par réseau.', tab: 'parrainage', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-parrainage-choix]' },
   { id: 'design-partout-23dec', date: '2026-12-23', titre: 'Écrans plus nets : rien de coupé', phrase: 'Argent, Ventes, Statistiques, Aujourd’hui : alignés et lisibles.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
@@ -91,6 +136,22 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ext-solide', date: '2026-12-23', titre: 'Extension : chaque raté expliqué', phrase: 'Ce qui est parti, le geste ; Vinted change, elle s’arrête.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (23 déc., ext-pays-repub) Julien : « 30 par défaut » (republications par jour et par compte).
   { id: 'republier-30-jour', date: '2026-12-23', titre: '30 republications par jour, jusqu’à 50', phrase: 'Réglable dans les Paramètres de l’extension.', tab: 'republier', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (22 déc. soir, ebay-fini) Julien : « tous les articles de ce compte-là, tu les mets sur eBay, et pas les autres ».
+  // (22 déc. soir, ebay-fini) L'écran des étiquettes eBay : réglage éteint, adresse de départ, colis, « Acheter et imprimer ».
+  { id: 'ebay-etiquettes', date: '2026-12-22', titre: 'eBay : tes étiquettes depuis VRM', phrase: 'À allumer toi-même, payées sur ton compte eBay.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  { id: 'ebay-comptes-sources', date: '2026-12-22', titre: 'Choisis les comptes qui vont sur eBay', phrase: 'Un interrupteur par compte Vinted, tout éteint au départ.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (22 déc., ebay-stats) Julien : « des statistiques de ouf sur eBay », « pareil, mais en mieux ». src/ebay/stats/StatsEbay.jsx
+  { id: 'ebay-stats', date: '2026-12-22', titre: 'eBay : toutes tes statistiques', phrase: 'Trafic, ventes, vrai bénéfice, pub, Vinted comparé.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (22 déc., ebay-plus-22dec) Julien : « c'est un choix du vendeur » — même prix, même net, + X %, ou à chaque fois.
+  { id: 'ebay-prix-choix', date: '2026-12-22', titre: 'eBay : choisis ton prix', phrase: 'Même prix, même net que Vinted, ou + X %.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (22 déc., ebay-plus-22dec) Retours eBay : la date limite dite, l'étiquette de retour donnée depuis VRM.
+  { id: 'ebay-retour-etiquette', date: '2026-12-22', titre: 'Retours eBay : étiquette et délai', phrase: 'Donne ton étiquette de retour sans quitter VRM.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (22 déc., ebay-plus-22dec) Marge par plateforme : reçu, achat connu et frais par site.
+  { id: 'marge-site-detail', date: '2026-12-22', titre: 'Chaque site : reçu, achat, frais', phrase: 'Le détail sous la marge par plateforme.', tab: 'stats', pour: 'tous', mode: 'complet', sites: ['tous'], cible: '[data-mp-detail]' },
+  // (22 déc., ebay-niveau) La même vente eBay disait 150 € dans « À envoyer » et 130,50 € dans « Toutes » : un seul montant, le reçu.
+  { id: 'ebay-montant-unique', date: '2026-12-22', titre: 'eBay : un seul montant par vente', phrase: 'Ce que tu reçois, sur chaque onglet de Ventes.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (22 déc., extension-etiquetage ; refait le 23 déc. sur la grille du train app 6) Julien : « on met l'étiquetage de la personne » —
+  // SON N° (titre, description, photo) reconnu, ses bordereaux à la suite tamponnés de ce N° ; dès l'Extension (9,99 €).
   // (22 déc., saisie-serie-prix) CLAUDE.md §5 : le chiffre faux redevient la porte — « Coût d'achat · N/M » ouvre la saisie en série.
   { id: 'saisie-serie-prix-ventes', date: '2026-12-22', titre: 'Coût d’achat : tout compléter d’un toucher', phrase: 'Depuis Ventes, la fiche, Argent ou Paramètres.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (22 déc., ticket-achat) Julien (idée validée) : « photo d'un ticket de caisse ⇒ prix d'achat ». Lu sur l'appareil ; chaque
@@ -215,6 +276,7 @@ export const NOUVEAUTES = Object.freeze([
   // (22 déc.) Julien : « pourquoi ça me met achat à confirmer alors que ça fait 3 mois que j'ai reçu les chaussures ».
   { id: 'arrivees-en-mouvement', date: '2026-12-22', titre: 'Les nouvelles lignes arrivent en douceur', phrase: 'Achats, Annonces, Ventes : ce qui arrive glisse à sa place.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-vrm-nouveau]' },
   { id: 'achats-sans-confirmer-vieux', date: '2026-12-22', titre: 'Achats : plus de vieux « à confirmer »', phrase: 'Reçus il y a longtemps : sûrement finalisés.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-av4-groupe="probables"]' },
+  { id: 'offres-mieux', date: '2026-12-21', titre: 'Les offres, plus claires et vivantes', phrase: 'Comparer, questions, et une seule proposition par écran.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres-n]' },
   // (21 déc., nouvel-article) Julien : « on n'est pas du tout accompagné », « prix d'achat, c'est débile ». Cinq étapes,
   // l'analyse des photos remplit la fiche (champs « à vérifier » soulignés), le prix d'achat vient de l'achat relié.
   { id: 'nouvel-article-pas-a-pas', date: '2026-12-21', titre: 'Créer une nouvelle annonce : guidé pas à pas', phrase: 'Tes photos remplissent la fiche, tu vérifies, tu publies.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-na-creer="annonces"]' },
@@ -239,7 +301,6 @@ export const NOUVEAUTES = Object.freeze([
   // (21 déc., nouvel-article) Julien : « on n'est pas du tout accompagné », « prix d'achat, c'est débile ». Cinq étapes,
   // l'analyse des photos remplit la fiche (champs « à vérifier » soulignés), le prix d'achat vient de l'achat relié.
   // (21 déc., offres-finales) Julien : « l'offre gratuite… 10 € l'extension avec absolument tout… 20 € absolument tout ».
-  { id: 'offres-mieux', date: '2026-12-21', titre: 'Les offres, plus claires et vivantes', phrase: 'Comparer, questions, et une seule proposition par écran.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres-n]' },
   // (21 déc., achats-design) Julien : « tu peux faire beaucoup mieux », l'anneau « comme dans Kops ».
   { id: 'achats-cartes-retrait', date: '2026-12-21', titre: 'Retraits : grande photo, code, anneau', phrase: 'Le temps restant dans l’anneau, à côté du code.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-av-talon]' },
   // (21 déc., kops-retours) captures de Kops : « Retourne la commande avant le 28 déc. », Mondial Relay, « Télécharger ».
@@ -270,6 +331,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'argent-pas-calcule', date: '2026-12-21', titre: 'Argent : « Pas encore calculé » ouvre Ma journée', phrase: 'Plus de « compte pas lu » quand le compte est lu.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (21 déc., vente-achat-kops) Julien : « relier une vente à un achat Kops » — docs/passation/2026-12-21-vente-achat-kops.md
   { id: 'vente-achat-kops', date: '2026-12-21', titre: 'Relier une vente à un achat Kops', phrase: 'Tes achats Kops dans « Relier un achat », marqués Kops.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-fr-kops]' },
+  // (21 déc., offres-finales) Julien : « l'offre gratuite… 10 € l'extension avec absolument tout… 20 € absolument tout ».
   // (21 déc., porte-entete-argent) Julien : « répartition par marque en camembert », « la carte plus haut, un camembert par pays »,
   // « les statistiques d'achat dans Argent » (src/RepartitionsArgent.jsx).
   { id: 'argent-marques-pays', date: '2026-12-21', titre: 'Argent : par marque et par pays', phrase: 'Touche une part pour voir ses ventes.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'], cible: '[data-rep-marques]' },
@@ -909,7 +971,7 @@ export const NOUVEAUTES = Object.freeze([
   // (9 déc., ebay-variations-quantite) Des brouillons cochés en UNE annonce à variantes (un N° chacune) ; le stock relu.
   { id: 'ebay-variations-quantite', date: '2026-12-09', titre: 'eBay : une annonce, plusieurs variantes', phrase: 'Chaque variante garde son N° ; le stock est relu chez eBay.', tab: 'ebay_annonces', pour: 'tous', mode: 'tous' },
   // (9 déc., ebay-heure-delai) Ses heures de vente eBay (faits comptés), « Programmer à la meilleure heure », délai d'envoi en direct.
-  { id: 'ebay-heure-delai', date: '2026-12-09', titre: 'eBay : meilleure heure et délai d’envoi', phrase: 'Tes heures de vente comptées ; le temps qui reste pour poster.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
+  { id: 'ebay-heure-delai', date: '2026-12-09', titre: 'eBay : délai d’envoi en direct', phrase: 'Le temps qui reste pour poster.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
   // (9 déc., lot vinted-vers-ebay) Julien : « dès qu'on passe sur Vinted, ça poste sur eBay ». eBay › Automatismes.
   { id: 'vinted-vers-ebay', date: '2026-12-09', titre: 'Nouvelle annonce Vinted, publiée aussi sur eBay', phrase: 'Éteint par défaut, jamais deux fois, jamais sous ton prix mini.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (9 déc., ebay-impayes-frais) Ventes + eBay → Argent : annuler un impayé sur SON toucher ; frais détaillés par vente, export CSV.

@@ -12,7 +12,7 @@
 //     sous (ou égale à) l'offre de l'acheteur : elle serait pire pour lui que ce qu'il propose — on n'y touche pas.
 // 5.410.4 (« comme Bleam / Vintex ») : tranches de prix (« de X € à Y € : baisse max Z € »), bonus de lot, arrondi
 // 1 € / 0,50 €, « rester flexible » (accepter si l'écart au palier ≤ N €), étape FINALE (= le plancher) dite, et le
-// plancher ABSOLU : le prix mini, sinon l'achat + 10 % — une tranche ou une marge ne descend JAMAIS en dessous.
+// plancher ABSOLU : le prix mini, sinon SA règle générale (23 déc. : l'achat + 10 % est RETIRÉ) — une tranche ou une marge ne descend JAMAIS en dessous.
 // Réglage `vinted_offres_paliers` (synchronisé, l'app en est propriétaire, l'extension le LIT) : éteint par défaut.
 // ⚠️ La MÊME règle vit dans background.js (`palierContreOffre`) : `scripts/audit-negociation-paliers.cjs` exécute
 //    les deux sur la même table de cas et exige des réponses identiques.
@@ -43,10 +43,11 @@ export function reglagesPaliers(v) {
     flexible: typeof o.flexible === 'number' ? (o.flexible > 0 && o.flexible <= 10 ? o.flexible : 0) : Number.isFinite(fx) ? (fx > 0 && fx <= 10 ? fx : 2) : (o.flexible && o.flexible.actif === true ? 2 : 0),   // déjà normalisé : un nombre
   };
 }
+import { sansPrixMini } from './plancherPrix.js';   // (23 déc.) le plancher sans prix minimum : SA règle générale
 // <nego-intelligente-regle> — recopié tel quel dans background.js (scripts/audit-nego-intelligente.cjs --recopie)
 // 5.437 (Julien, 22 nov. : « négociation intelligente à partir du prix mini ») — LA CONTRE-OFFRE INTELLIGENTE, sans IA.
 // Choisie par lui (`intelligente: true` dans SON réglage des paliers, éteinte par défaut comme les paliers). La même règle
-// que les paliers pour le plancher (prix mini, sinon achat + 10 %, jamais dessous) ; ce qui change, c'est la DESCENTE :
+// que les paliers pour le plancher (prix mini, sinon SA règle générale, jamais dessous) ; ce qui change, c'est la DESCENTE :
 //   · l'écart initial (prix − plancher) : petit (≤ 5 € ou ≤ 8 %) ⇒ directement le plancher, en un tour ;
 //   · le nombre d'échanges : 3 tours (le dernier = le plancher) ; demande FORTE (≥ 10 favoris ou ≥ 200 vues) ⇒ 4 tours
 //     et une descente lente au début ; annonce ANCIENNE (≥ 30 j) ou demande FAIBLE (≤ 1 favori et < 50 vues) ⇒ 2 tours,
@@ -102,17 +103,20 @@ function palierIntelligent({ prix, plancher, offre, tour, dernier, jours, favori
 // </nego-intelligente-regle>
 export { palierIntelligent, niArrondi };
 const cents = (x) => Math.round(Number(x) * 100);
-// Le plancher ABSOLU (euros) : le prix mini posé, sinon l'achat + 10 % ; null = ni l'un ni l'autre.
-export function plancherAbsolu(mini, achat) {
+// Le plancher ABSOLU (euros) : le prix mini posé, sinon SA règle générale (`regle` = vrm_regle_prix, sur le prix affiché
+// `prix` : `sansPrixMini`) ; null = ni l'un ni l'autre. (23 déc., Julien) L'achat + 10 % est RETIRÉ.
+export function plancherAbsolu(mini, regle, prix) {
   const m = Number(mini); if (Number.isFinite(m) && m > 0) return m;
-  const a = Number(achat); if (Number.isFinite(a) && a > 0) return Math.ceil(cents(a) * 110 / 100) / 100;
-  return null;
+  const s = regle && typeof regle === 'object' ? sansPrixMini({ prixC: cents(prix), regle }) : null;
+  return s ? s.c / 100 : null;
 }
-// Le plancher (euros) ; `null` = pas de plancher ⇒ rien n'est proposé. `opts` : { achat, nArticles, tranches, bonusLot }.
+// Le plancher (euros) ; `null` = pas de plancher ⇒ rien n'est proposé. `opts` : { regle, nArticles, tranches, bonusLot }.
+// (23 déc.) Ni prix mini ni règle générale ⇒ null : aucune contre-offre (sa remise maximale seule ne suffit plus).
 export function plancherDe(prix, mini, remiseMax, opts = {}) {
   const p = Number(prix);
   if (!(p > 0)) return null;
-  const abs = plancherAbsolu(mini, opts.achat);
+  const abs = plancherAbsolu(mini, opts.regle, p);
+  if (abs == null) return null;
   const lot = Number(opts.nArticles) > 1 && Number(opts.bonusLot) > 0 ? 1 + Number(opts.bonusLot) / 100 : 1;
   const tr = (Array.isArray(opts.tranches) ? opts.tranches : []).find((x) => p >= x.de && p <= x.a);
   let f;
@@ -125,7 +129,7 @@ export function plancherDe(prix, mini, remiseMax, opts = {}) {
     else f = abs;
   }
   if (f == null) return null;
-  if (abs != null && f < abs) f = abs;                                   // JAMAIS sous le prix mini / l'achat + 10 %
+  if (abs != null && f < abs) f = abs;                                   // JAMAIS sous le prix mini / SA règle générale
   return f < p ? f : null;
 }
 // Les prix des paliers, du plus haut au plancher (euros).
@@ -150,10 +154,10 @@ export function apercuPaliers(prix, plancher, reg) {
 // La contre-offre à faire maintenant pour une offre `offre` (euros), sachant les paliers déjà joués sur CETTE
 // négociation (`joues` : indices). Rend { i, prix, plancher, finale } (contre-offre), { i, accepter: true, prix,
 // plancher } (« rester flexible » : l'offre est à ≤ N € du palier, et au-dessus du plancher) ou null.
-export function palierSuivant({ prix, mini, achat, nArticles, offre, joues = [], reglages, ctx = null }) {
+export function palierSuivant({ prix, mini, regle, nArticles, offre, joues = [], reglages, ctx = null }) {
   const R = reglagesPaliers(reglages);
   if (!R.actif) return null;
-  const f = plancherDe(prix, mini, R.remiseMax, { achat, nArticles, tranches: R.tranches, bonusLot: R.bonusLot });
+  const f = plancherDe(prix, mini, R.remiseMax, { regle, nArticles, tranches: R.tranches, bonusLot: R.bonusLot });
   if (f == null) return null;
   if (R.intelligente) {
     const c = ctx && typeof ctx === 'object' ? ctx : {};

@@ -115,8 +115,14 @@ export function AbsenceEbay({ compte = 'principal', headers }) {
   }[etat];
   return (
     <div className="eplus" data-eplus-absence={etat}>
-      <Groupe titre={tr('eplus.absence.titre')} pied={dit}>
-        {etat === 'sans-boutique' ? (
+      <Groupe titre={tr('eplus.absence.titre')} pied={etat === 'seller-hub' ? <Pourquoi attrs={{ 'data-eplus-absence-pourquoi': '' }}>{tr('ebp23.abs.pourquoi')}</Pourquoi> : dit}>
+        {etat === 'seller-hub' ? (<>
+          {/* (23 déc., ebay-parite) eBay a retiré l'appel (30 sept. 2022) : l'absence se règle dans Seller Hub ; VRM, lui, part en
+              vacances partout (délai d'envoi eBay allongé, Vinted, Leboncoin…) depuis Réglages → Mode vacances. */}
+          <Rangee titre={tr('eplus.absence.timeaway')} sousTitre={tr('ebp23.abs.sellerHub')} sousLignes={2} fin="chevron" onClick={() => ouvrir(lu.lien)} attrs={{ 'data-eplus-lien': lu.lien || '' }}/>
+          <Rangee titre={tr('ebp23.abs.vrm')} sousTitre={tr('ebp23.abs.vrmSous')} sousLignes={2} fin="chevron"
+            onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=settings&section=vacances' })); } catch (_) {} }} attrs={{ 'data-eplus-vers-vacances': '' }}/>
+        </>) : etat === 'sans-boutique' ? (
           <Rangee titre={tr('eplus.absence.timeaway')} sousTitre={tr('eplus.absence.sans')} sousLignes={2} onClick={() => ouvrir(lu.lien)} attrs={{ 'data-eplus-lien': lu.lien || '' }}/>
         ) : etat === 'scope' ? <Reconnecte id={id} actif/> : (
           <Rangee titre={tr('eplus.absence.lib')} sousTitre={sous} sousLignes={2}

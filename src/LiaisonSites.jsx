@@ -93,9 +93,11 @@ function Question({ q, annonce, Photo, onReponse, onFermer }) {
   const lignes = [];
   let boutons;
   if (q.sorte === 'demander') {
-    lignes.push(tr('lia.q.deuxNumeros'));
+    // (23 déc.) Le N° de l'annonce qui a l'ACHAT relié est proposé (en premier, mis en avant) ; c'est encore SON toucher qui garde.
+    lignes.push(r.raison === 'achat' && r.propose ? tr('lia.q.achat', { numero: r.propose }) : r.raison === 'les-deux' ? tr('lia.q.deuxAchats') : r.raison === 'aucun' ? tr('lia.q.aucunAchat') : tr('lia.q.deuxNumeros'));
+    if (r.carton) lignes.push(tr('lia.q.carton'));
     boutons = <>
-      {r.numeros.map((x) => <Bouton key={x} large attrs={{ 'data-liaison-garder': x }} onClick={() => onReponse({ garder: x })}>{'N°' + x}</Bouton>)}
+      {r.numeros.map((x) => <Bouton key={x} large variante={r.propose && x === r.propose ? 'plein' : 'teinte'} attrs={{ 'data-liaison-garder': x, 'data-liaison-propose': r.propose && x === r.propose ? 'achat' : '' }} onClick={() => onReponse({ garder: x })}>{'N°' + x}{r.propose && x === r.propose ? ' · ' + tr('lia.q.propose') : ''}</Bouton>)}
       <Bouton variante="texte" large attrs={{ 'data-liaison-question-non': '' }} onClick={onFermer}>{tr('lia.q.jeRegarde')}</Bouton>
     </>;
   } else if (q.sorte === 'confirmer') {

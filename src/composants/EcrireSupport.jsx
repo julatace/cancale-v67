@@ -19,7 +19,7 @@ import { SheetShell as SheetShellBase } from './SheetShell.jsx';
 import { BoutonBase, SegmenteBase } from './Bouton.jsx';
 import { tr, localeCourante } from '../i18n/index.js';
 import { nomEcranLisible } from '../App.jsx';
-import { normaliserDemandeAide, lignesApercuAide, posterDemandeAide, phraseRefusAide, TEXTE_AIDE_MAX, PHRASE_RIEN_DAUTRE, PHRASE_REPONSE, ACCUSE_AIDE } from '../demandeAide.js';
+import { normaliserDemandeAide, lignesApercuAide, posterDemandeAide, phraseRefusAide, estCaptureValable, TEXTE_AIDE_MAX, PHRASE_RIEN_DAUTRE, PHRASE_REPONSE, ACCUSE_AIDE } from '../demandeAide.js';
 
 const S = {
   muet: { color: 'var(--vrm-muted)', fontSize: 13, lineHeight: 1.45 },
@@ -29,22 +29,28 @@ const contexteVide = () => ({ version: '', extension: null, ecran: '', navigateu
 
 // (1er déc., lot aide-question) `titre` : « Écrire à VRM » depuis « Une question ? » ; `relaisDiscord` : le serveur relaie au
 // salon Discord du propriétaire ⇒ UNE case, DÉCOCHÉE par défaut — rien ne part vers Discord sans elle.
-export function EcrireSupportFeuille({ onClose, contexte, entetes, masque, depuis = 'reglages', Feuille = SheetShellBase, Bouton = BoutonBase, envoyer = posterDemandeAide, z = 10500, titre = 'Écrire au support', relaisDiscord = false, libelleDiscord = null }) {
+// (23 déc., lancement) `capturer()` : la capture de l'écran (src/captureEcran.js), faite À L'OUVERTURE (les feuilles vivent hors
+// de l'écran capturé) ; SA case, COCHÉE par défaut et visible, avec l'image en vignette : décochée, rien ne part.
+export function EcrireSupportFeuille({ onClose, contexte, entetes, masque, depuis = 'reglages', Feuille = SheetShellBase, Bouton = BoutonBase, envoyer = posterDemandeAide, z = 10500, titre = 'Écrire au support', relaisDiscord = false, libelleDiscord = null, capturer = null }) {
   // Le contexte de l'appareil, lu À L'OUVERTURE (jamais une donnée du vendeur).
   const ctx = React.useMemo(() => { try { return { ...contexteVide(), ...(contexte ? contexte() : {}) }; } catch (_) { return contexteVide(); } }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const [texte, setTexte] = React.useState('');
   const [etat, setEtat] = React.useState({ phase: 'ecrire' });      // ecrire · envoi · recu · refus
   const [discord, setDiscord] = React.useState(false);
+  const [image, setImage] = React.useState(capturer ? undefined : null);   // undefined en cours · null impossible · data URL
+  const [joindre, setJoindre] = React.useState(true);
+  React.useEffect(() => { if (!capturer) return undefined; let vivant = true; Promise.resolve().then(() => capturer()).then((u) => { if (vivant) setImage(estCaptureValable(u) ? u : null); }).catch(() => { if (vivant) setImage(null); }); return () => { vivant = false; }; }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const avecImage = !!image && joindre;
   const opts = masque ? { masque } : {};
-  const apercu = normaliserDemandeAide({ ...ctx, texte, depuis }, opts);
-  const montre = apercu || normaliserDemandeAide({ ...ctx, texte: 'à écrire', depuis }, opts);
+  const apercu = normaliserDemandeAide({ ...ctx, texte, depuis, capture: avecImage ? 'oui' : '' }, opts);
+  const montre = apercu || normaliserDemandeAide({ ...ctx, texte: 'à écrire', depuis, capture: avecImage ? 'oui' : '' }, opts);
   const vivant = React.useRef(true);
   React.useEffect(() => () => { vivant.current = false; }, []);
   const envoi = async () => {
     if (!apercu || etat.phase === 'envoi') return;
     setEtat({ phase: 'envoi' });
     let r;
-    try { r = await envoyer(apercu, { entetes: entetes ? entetes() : {}, discord: relaisDiscord && discord }); } catch (_) { r = { envoye: false, raison: 'reseau' }; }
+    try { r = await envoyer(apercu, { entetes: entetes ? entetes() : {}, discord: relaisDiscord && discord, capture: avecImage ? image : null }); } catch (_) { r = { envoye: false, raison: 'reseau' }; }
     if (!vivant.current) return;
     if (r && r.envoye === true) setEtat({ phase: 'recu', id: r.id });
     else setEtat({ phase: 'refus', phrase: phraseRefusAide(r) });
@@ -77,6 +83,17 @@ export function EcrireSupportFeuille({ onClose, contexte, entetes, masque, depui
             </dl>
             <p style={{ ...S.muet, margin: '10px 2px 0' }} data-support-rien-dautre="">{PHRASE_RIEN_DAUTRE}</p>
           </section>
+          {capturer ? (
+            <div data-support-capture={image === undefined ? 'en-cours' : image ? (joindre ? 'jointe' : 'non') : 'impossible'} style={{ display: 'flex', gap: 12, alignItems: 'center', marginTop: 12 }}>
+              {image ? (
+                <label style={{ display: 'flex', gap: 10, alignItems: 'center', minHeight: 44, flex: 1, fontSize: 15, color: 'var(--vrm-ink)', cursor: 'pointer' }}>
+                  <input type="checkbox" checked={joindre} onChange={(e) => setJoindre(e.target.checked)} data-support-capture-case="" style={{ width: 20, height: 20, flex: '0 0 auto' }}/>
+                  <span>{tr('lc.aide.capture')}<span style={{ display: 'block', ...S.muet }}>{tr('lc.aide.captureDetail')}</span></span>
+                </label>
+              ) : <p style={{ ...S.muet, margin: 0, flex: 1 }}>{image === undefined ? tr('lc.aide.captureEnCours') : tr('lc.aide.captureImpossible')}</p>}
+              {image ? <img src={image} alt={tr('lc.aide.captureAlt')} data-support-capture-apercu="" style={{ width: 72, height: 'auto', maxHeight: 128, objectFit: 'cover', objectPosition: 'top', borderRadius: 8, border: '1px solid var(--vrm-line)', opacity: joindre ? 1 : 0.35, flex: '0 0 auto' }}/> : null}
+            </div>
+          ) : null}
           {relaisDiscord ? (
             <label data-support-discord={discord ? '1' : '0'} style={{ display: 'flex', gap: 10, alignItems: 'center', minHeight: 44, marginTop: 12, fontSize: 15, color: 'var(--vrm-ink)', cursor: 'pointer' }}>
               <input type="checkbox" checked={discord} onChange={(e) => setDiscord(e.target.checked)} style={{ width: 20, height: 20, flex: '0 0 auto' }}/>
@@ -111,6 +128,26 @@ export function EcrireSupport({ libelle = 'Écrire au support', variante = 'disc
 // ── « DEMANDES D'AIDE » : LA LISTE DU PROPRIÉTAIRE ──────────────────────────
 // Trois états (§5) : undefined en cours · null pas su (avec la raison) · liste.
 const dateCourte = (iso) => { try { return new Date(iso).toLocaleString(localeCourante(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+// (23 déc., lancement) La capture d'une demande : lue SUR SON TOUCHER (propriétaire seul, le serveur refuse tout autre compte).
+function CaptureDemande({ d, entetes, fetcher, Bouton }) {
+  const [c, setC] = React.useState(null);   // null · 'lecture' · { image } · { raison }
+  const lire = async () => {
+    setC('lecture');
+    try {
+      const r = await fetcher('/api/compte?mode=aide&capture=' + encodeURIComponent(d.de + ':' + d.id), { headers: entetes ? entetes() : {}, cache: 'no-store' });
+      const j = await r.json().catch(() => null);
+      setC(r.ok && j && j.ok && estCaptureValable(j.image) ? { image: j.image } : { raison: r.status === 404 ? tr('lc.aide.captureAbsente') : tr('lc.aide.capturePasLue') });
+    } catch (_) { setC({ raison: tr('lc.aide.capturePasLue') }); }
+  };
+  if (c && c.image) return <img src={c.image} alt={tr('lc.aide.captureAlt')} data-demande-capture-image={d.id} style={{ display: 'block', width: '100%', maxWidth: 420, marginTop: 8, borderRadius: 10, border: '1px solid var(--vrm-line)' }}/>;
+  return (
+    <div style={{ marginTop: 8, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+      <Bouton variante="secondaire" taille="petit" occupe={c === 'lecture'} onClick={lire} data-demande-capture={d.id}>{tr('lc.aide.voirCapture')}</Bouton>
+      {c && c.raison ? <span style={S.muet}>{c.raison}</span> : null}
+    </div>
+  );
+}
+
 export function DemandesAideRecues({ entetes, Bouton = BoutonBase, fetcher = (typeof fetch === 'function' ? fetch : null), PanneEl = null }) {
   const [liste, setListe] = React.useState(undefined);
   const [ecartees, setEcartees] = React.useState(0);
@@ -159,7 +196,8 @@ export function DemandesAideRecues({ entetes, Bouton = BoutonBase, fetcher = (ty
                 <span style={{ ...S.muet, flex: '0 0 auto' }}>{dateCourte(d.at)}</span>
               </div>
               <p style={{ margin: '6px 0 8px', fontSize: 15, lineHeight: 1.45, color: 'var(--vrm-ink)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{d.texte}</p>
-              <p style={{ ...S.muet, margin: 0 }}>App {d.version || '—'} · extension {d.extension || 'pas connue'} · {d.navigateur} · compte {d.de.slice(0, 8)}</p>
+              <p style={{ ...S.muet, margin: 0 }}>App {d.version || '—'} · extension {d.extension || 'pas connue'}{d.extEtat ? ` (${d.extEtat})` : ''} · {d.navigateur}{d.langue ? ` · ${d.langue}` : ''}{d.plan ? ` · ${d.plan}` : ''} · compte {d.de.slice(0, 8)}</p>
+              {d.capture === 'oui' ? <CaptureDemande d={d} entetes={entetes} fetcher={fetcher} Bouton={Bouton}/> : null}
               <div style={{ marginTop: 8, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                 {d.repondre
                   ? <a className="vrm-lien-action" href={'mailto:' + d.repondre + '?subject=' + encodeURIComponent('Ta question à VRM')} data-demande-repondre={d.id} style={{ display: 'inline-block', padding: '12px 0' }}>Répondre par e-mail</a>

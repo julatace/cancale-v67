@@ -20,6 +20,14 @@ export function useCalculsOuverts() {
   React.useEffect(() => suivreAbonnement(setX), []);
   return calculsDansOffreApp(x).etat === 'oui';
 }
+// (23 déc., train 7) Trois états pour la COQUE : true ouvert · false fermé (lu) · undefined pas encore su. « Pas su » ne vaut pas
+// « non » (CLAUDE.md §5) : un abonné Tout VRM voyait l'écran fermé (« Inclus dans … ») le temps de lire son abonnement.
+export function useCalculsEtat() {
+  const [x, setX] = React.useState(() => abonnementPublie());
+  React.useEffect(() => suivreAbonnement(setX), []);
+  const e = calculsDansOffreApp(x).etat;
+  return e === 'oui' ? true : e === 'non' ? false : undefined;
+}
 
 const STYLE_GABARIT = { filter: 'blur(6px)', userSelect: 'none', WebkitUserSelect: 'none', pointerEvents: 'none', opacity: 0.7, display: 'inline-block' };
 
@@ -48,11 +56,11 @@ export function EcranCalculsFerme({ ecran = 'compta', titre = '' }) {
     <section className="vrm-calculs-ferme n-page" data-calculs-ferme={ecran} aria-label={titre || undefined} style={{ padding: '20px 16px 28px', maxWidth: 720, margin: '0 auto' }}>
       <p style={{ margin: '0 0 16px', font: '500 15px/21px var(--n-police, inherit)', color: 'var(--n-v3-gris, inherit)' }}>{tr('calculs.ecran.phrase')}</p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, marginBottom: 20 }}>
-        {['eur', 'eur', 'n', 'pct'].map((t, i) => (
-          <div key={i} className="n-groupe" style={{ padding: '14px 16px', borderRadius: 16, background: 'var(--n-v3-surface, var(--n-carte, rgba(127,127,127,.12)))', boxShadow: 'inset 0 0 0 1px var(--n-v3-trait, transparent)' }}>
+        {['eur-1', 'eur-2', 'n', 'pct'].map((cle) => { const t = cle.split('-')[0]; return (
+          <div key={cle} className="n-groupe" style={{ padding: '14px 16px', borderRadius: 16, background: 'var(--n-v3-surface, var(--n-carte, rgba(127,127,127,.12)))', boxShadow: 'inset 0 0 0 1px var(--n-v3-trait, transparent)' }}>
             <ChiffreFerme type={t} etiquette={false}/>
           </div>
-        ))}
+        ); })}
       </div>
       <Bouton variante="plein" large onClick={() => ouvrirOffres(OFFRE_CIBLE_CALCULS)} attrs={{ 'data-calculs-ferme-offre': OFFRE_CIBLE_CALCULS, 'data-calculs-ferme-prix': c != null ? String(c) : '' }}>
         {prix ? tr('calculs.ecran.boutonPrix', { offre: nom, prix }) : tr('calculs.ecran.bouton', { offre: nom })}

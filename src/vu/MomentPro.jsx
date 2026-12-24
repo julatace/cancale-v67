@@ -25,15 +25,23 @@ import './moment-pro.css';
 
 const NOM_SITE = { vinted: 'Vinted', ebay: 'eBay' };
 const DELAI_MS = 5000;   // après la feuille « Bravo » (4 s) : jamais l'une sur l'autre
+// (23 déc., vinted-ebay-archi) Jamais par-dessus un geste en cours : un formulaire de publication ouvert (Vendre sur eBay,
+// Nouvel article…) ou une autre feuille ⇒ le moment attend (on relit toutes les 5 s). Fermé une fois ⇒ plus jamais, ni dans
+// cette session (même si l'écran remonte) ni après un rechargement (`vrm_comptes_pro.vus`, synchronisé).
+const OCCUPE = '[data-publier-brouillon-id], [data-na-saisie], [role="dialog"][aria-modal="true"]';
+const occupe = () => { try { return typeof document !== 'undefined' && !!document.querySelector(OCCUPE); } catch (_) { return false; } };
+let fermeCetteSession = false;
 
 export default function MomentPro({ deps, retenu = false }) {
   const [etat, setEtat] = React.useState(null);   // null · { comptes, nom, connue }
   const [relies, setRelies] = React.useState({});
   const [ferme, setFerme] = React.useState(false);
   React.useEffect(() => {
-    let mort = false;
-    const t = setTimeout(async () => {
+    let mort = false, t = null;
+    const essai = async () => {
       try {
+        if (mort || fermeCetteSession) return;
+        if (occupe()) { t = setTimeout(essai, DELAI_MS); return; }
         if (typeof deps.isCloudReady === 'function' && !deps.isCloudReady()) return;
         const [typesVinted, typesEbay, fiche] = await Promise.all([deps.typesVinted(), deps.typesEbay(), Promise.resolve().then(() => deps.lireFiche()).catch(() => null)]);
         if (mort || !typesVinted && !typesEbay) return;
@@ -50,12 +58,15 @@ export default function MomentPro({ deps, retenu = false }) {
         const montres = connue ? comptes : comptes.filter((c) => c.site === 'ebay');
         if (!montres.length) return;
         const nom = (fiche && typeof fiche.nom === 'string' && fiche.nom.trim()) || '';
+        if (mort || fermeCetteSession) return;
+        if (occupe()) { t = setTimeout(essai, DELAI_MS); return; }   // un formulaire s'est ouvert pendant la lecture
         // (23 déc.) Le pays LU de chaque compte (domaine Vinted ; eBay ⇒ pas su) et l'URSSAF du pays où il déclare (src/pays.js).
         const pays = typeof deps.paysComptes === 'function' ? deps.paysComptes() : {};
         const lignes = lignesMomentPro(montres.map((c) => (pays && pays[c.cle]) || null), typeof deps.urssafIci === 'function' ? deps.urssafIci() === true : false);
         setEtat({ comptes: montres, nom, connue, nuage, lignes, logins: deps.logins ? deps.logins() : {} });
       } catch (_) {}
-    }, DELAI_MS);
+    };
+    t = setTimeout(essai, DELAI_MS);
     return () => { mort = true; clearTimeout(t); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!etat || ferme) return null;
@@ -68,6 +79,7 @@ export default function MomentPro({ deps, retenu = false }) {
   // SA réponse, rangée pour CES comptes : jamais rejouée, quelle qu'elle soit.
   const noterQ = (cs, rep) => { if (typeof deps.noterQuestion === 'function') for (const k of cs) deps.noterQuestion('comptePro:' + k, rep); };
   const fermer = (reponse) => {
+    fermeCetteSession = true;
     noterQ(cles, tousRelies ? 'relier' : reponse);
     deps.save(CLE_COMPTES_PRO, noterReponse(courant(), cles, tousRelies ? 'relier' : reponse));
     setFerme(true);

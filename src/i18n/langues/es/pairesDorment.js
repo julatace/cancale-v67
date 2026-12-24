@@ -52,7 +52,7 @@ export default {
   "pdo.raison.partout-deja": "Ya en todas partes",
   "pdo.raison.site": "No desde VRM",
   "pdo.serieBaisse.titre": {"one": "¿Bajar {n} artículo?", "other": "¿Bajar {n} artículos?"},
-  "pdo.serieBaisse.desc": "Cada uno a su mínimo (precio mínimo, si no compra + 10 %).",
+  "pdo.serieBaisse.desc": "Cada uno a su mínimo (precio mínimo, si no tu regla general).",
   "pdo.serieBaisse.garde": {"one": "{n} bajada grande: revísala.", "other": "{n} bajadas grandes: revísalas."},
   // (17 déc., fiche de l’article : les gestes hors de la liste)
   "pdo.favorisOffre.long": "Oferta a favoritos",

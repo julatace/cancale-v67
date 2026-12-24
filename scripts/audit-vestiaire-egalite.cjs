@@ -271,7 +271,7 @@ const charger = async (rel, nom, transforme, remplacements = {}) => {
     const k = oasDecision({ offreC: 5000, prixC: 10000, plancherC: 8000, plancherDe: 'mini', R: Rk });
     dit(k.quoi === 'contrer' && k.prixC >= 8000, 'D7 la contre-offre automatique ne descend jamais sous le plancher', JSON.stringify(k));
     // Le moteur Vestiaire : plancher par identité, puis la garde du prix en mode AUTO dans le geste.
-    dit(/async function plancherPourGarde\(site, id, num\)[\s\S]{0,2600}if \(site === 'vestiaire'\)[\s\S]{0,900}plancherAnnonceVc\(sid, it, m, liens, parNum\)/.test(BG), 'D8 le plancher Vestiaire = prix mini de L’ANNONCE (`vrm_articles_sites`) ou de la fiche de SON N° — par identité');
+    dit(/async function plancherPourGarde\(site, id, num(?:, prixC = null)?\)[\s\S]{0,2600}if \(site === 'vestiaire'\)[\s\S]{0,900}plancherAnnonceVc\(sid, it, m, liens, parNum(?:, prixC)?\)/.test(BG),   /* (23 déc.) + le prix vu, base de SA règle générale */ 'D8 le plancher Vestiaire = prix mini de L’ANNONCE (`vrm_articles_sites`) ou de la fiche de SON N° — par identité');
     // La contre-offre à la main dans l'app : le plancher passé au geste partagé (SA case + SA confirmation sous le plancher).
     const ov = lire('src/OffresVestiaire.jsx');
     dit(/<GesteContreOffre site="vestiaire"[^>]*plancher=\{plancher\}/.test(ov), 'D9 la contre-offre Vestiaire de l’app reçoit le plancher (le geste partagé avec Vinted : SA case, SA confirmation)');

@@ -1,7 +1,7 @@
 // es · la page publique des tarifs (14 nov., /tarifs)
 // La source : fr/tarifs.js. Mêmes clés, mêmes {variables} (audit-traduction).
 export default {
-  "tarifs.titrePage": "Precios · VRM",
+  "tarifs.titrePage": "Precios de VRM: {nomGratuit}, {nomExt} {ext}, {nomPro} {pro}/mes",
   "tarifs.surtitre": "Precios",
   "tarifs.titre": "Tres ofertas. Sin sorpresas.",
   "tarifs.chapo": "{e} todo VRM sin IA en una plataforma. {p} con IA. {i} todo VRM en Vinted y eBay (pronto).",
@@ -46,6 +46,8 @@ export default {
   "tarifs.offre.commencerNom": "Empezar con {nom}",
   "tarifs.stripe": "Pago con Stripe: VRM nunca ve el número de tu tarjeta.",
   "tarifs.accueil": "Inicio",
+  // (21 déc., landing-seo) Le titre et la description de /tarifs (les montants viennent de la source).
+  "tarifs.meta": "Ofertas de VRM: {nomGratuit} (0 €), {nomExt} a {ext} al mes y {nomPro} a {pro} al mes, o al año. Prueba gratis, sin compromiso mensual.",
   "tarifs.extension.pourQui": "Para republicar y relanzar sin límite, en una sola plataforma.",
   "tarifs.illimite.pourQui": "Para vender en Vinted y eBay (pronto) a la vez.",
   "tarifs.inclus.ext1": "Vinted (eBay pronto), a elegir",
@@ -57,6 +59,8 @@ export default {
   "tarifs.cmp.gestes": "Republicar, ofertas, favoritos",
   "tarifs.cmp.ia": "IA",
   "tarifs.cmp.non": "—",
+  "tarifs.gerer": "Gestionar mi suscripción",
+  "tarifs.offre.changer": "Cambiar a esta oferta",
   "tarifs.prixGele": "Tu precio está congelado mientras sigas suscrito.",
   "tarifs.apres.pause.titre": "Una pausa de 1 a 3 meses",
   "tarifs.apres.pause.texte": "Al cancelar: no se cobra nada, tus datos siguen intactos y se reanuda sola al mismo precio.",

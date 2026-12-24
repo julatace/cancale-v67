@@ -2,7 +2,7 @@
 export default {
   "pil.titre": "Deine Verkäufe · {n} Tage",
   "pil.fenetre": "Zeitraum des Diagramms",
-  "pil.jours": "{n} T",
+  "pil.joursCourt": "{n} T",
   "pil.graphe": "Verkauft pro Tag, letzte {n} Tage",
   "pil.moyenne": "Die gepunktete Linie ist der Tagesdurchschnitt.",
   "pil.ecart": "{s} gegenüber den {n} Tagen davor",
@@ -12,7 +12,7 @@ export default {
   "pil.cle.benefice": "Brutto",
   "pil.cle.moyenne": "Durchschnitt",
   "pil.voirVentes": "Verkäufe ansehen",
-  "pil.sites": "Nach Plattform · {n} Tage",
+  "pil.sitesJours": "Nach Plattform · {n} Tage",
   "v2.ben.prixManquentGeste": "Einkaufspreise eingeben",
   "v2.ben.seCalculeGeste": "Noch nicht berechnet · Verkäufe öffnen",
   "pil.h.titre": "Bruttogewinn · {mois}",

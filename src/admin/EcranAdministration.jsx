@@ -30,14 +30,22 @@ const AdminTechnique = lazySur(() => import('../composants/AdminTechnique.jsx'))
 const OuvrirPaiements = lazySur(() => import('../composants/OuvrirPaiements.jsx').then((m) => ({ default: m.OuvrirPaiements })));
 const Statistiques = lazySur(() => import('./Statistiques.jsx'));
 const TableauAffiliation = lazySur(() => import('../affiliation/TableauAffiliation.jsx'));   // (23 déc.) l'affiliation : parrains, créateurs, virements du mois
+const DemandesAideRecues = lazySur(() => import('../composants/EcrireSupport.jsx').then((m) => ({ default: m.DemandesAideRecues })));
 
 // (23 déc., parametres-coherence — Julien : « un onglet admin en vrai », « que tout soit clair ») Des SECTIONS nommées par ce qu'on
 // vient y voir (comme Réglages d'iPhone) au lieu de six onglets aux noms techniques : l'ordre, le nom et l'icône de chacune. Les
 // panneaux montés sont les mêmes (aucune lecture ajoutée) ; `data-admin-onglet` garde la clé d'hier (liens, bancs).
-export const ONGLETS_ADMIN = Object.freeze(['pilotage', 'paiements', 'stats', 'affiliation', 'usage', 'technique']);
-const ICONE_SECTION = Object.freeze({ pilotage: 'users', paiements: 'euro', stats: 'chart', affiliation: 'cadeau', usage: 'usage', technique: 'pulse' });
+// (23 déc., lancement) + « Demandes » : les demandes « Écrire à VRM » (texte masqué, diagnostic, capture sur SON accord).
+export const ONGLETS_ADMIN = Object.freeze(['pilotage', 'demandes', 'paiements', 'stats', 'affiliation', 'usage', 'technique']);
+const ICONE_SECTION = Object.freeze({ pilotage: 'users', demandes: 'chat', paiements: 'euro', stats: 'chart', affiliation: 'cadeau', usage: 'usage', technique: 'pulse' });
 const CLE_ONGLET = 'vrm_admin_onglet';   // une commodité de CET appareil (l'onglet rouvert), jamais une donnée
-const ongletMemorise = () => { try { const v = localStorage.getItem(CLE_ONGLET); return ONGLETS_ADMIN.includes(v) ? v : 'pilotage'; } catch (_) { return 'pilotage'; } };
+// L'onglet demandé par le lien (l'e-mail d'une demande : `?onglet=demandes`), sinon celui rouvert sur CET appareil.
+const ongletMemorise = () => {
+  try { const u = new URLSearchParams(window.location.search).get('onglet'); if (ONGLETS_ADMIN.includes(u)) return u; } catch (_) {}
+  // L'adresse est nettoyée par l'app avant que l'écran (chargé à la demande) monte : l'onglet du lien y est gardé (App.jsx).
+  try { const l = sessionStorage.getItem('vrm_admin_onglet_lien'); sessionStorage.removeItem('vrm_admin_onglet_lien'); if (ONGLETS_ADMIN.includes(l)) return l; } catch (_) {}
+  try { const v = localStorage.getItem(CLE_ONGLET); return ONGLETS_ADMIN.includes(v) ? v : 'pilotage'; } catch (_) { return 'pilotage'; }
+};
 
 function autresOutils() {
   DEMANDE_REGLAGE_SOUS.id = 'aide-admin';
@@ -77,6 +85,7 @@ export default function EcranAdministration() {
       <h2 className="vrm-admin-section-titre">{tr('adm.s.' + onglet)}</h2>
       <React.Suspense fallback={<Vide phrase={tr('adm.verif')}/>}>
         {onglet === 'pilotage' ? <TableauProprietaire entetes={enTeteSession} PanneEl={EtatPanne} sansTete/> : null}
+        {onglet === 'demandes' ? <DemandesAideRecues entetes={enTeteSession} PanneEl={EtatPanne}/> : null}
         {onglet === 'usage' ? <><VueEnsemble entetes={enTeteSession}/><PilotageUsage entetes={enTeteSession}/></> : null}
         {onglet === 'stats' ? <Statistiques entetes={enTeteSession}/> : null}
         {onglet === 'affiliation' ? <TableauAffiliation entetes={enTeteSession}/> : null}

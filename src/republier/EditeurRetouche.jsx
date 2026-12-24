@@ -235,10 +235,10 @@ export function EditeurRetouche({ titre = '', liste = [], etat = null, depart = 
   const deplacer = (d) => setE((x) => { const o = x.ordre.slice(); const a = o.indexOf(k), b = a + d; if (a < 0 || b < 0 || b >= o.length) return x; o.splice(a, 1); o.splice(b, 0, k); return { ...x, ordre: o }; });
   const basculer = () => setE((x) => { if (x.retirees.includes(k)) return { ...x, retirees: x.retirees.filter((y) => y !== k) }; if (x.ordre.filter((y) => !x.retirees.includes(y)).length <= 1) return x; return { ...x, retirees: [...x.retirees, k] }; });
   const cle = outil === 'ordre' ? '' : reglant[outil];
-  const titreBarre = change ? null : <span className="vrm-rq-titre">{titre || tr('rt.titre')}</span>;
+  const titreBarre = change ? null : <span className="vrm-rq-titre">{titre || tr('rt.titreRetouche')}</span>;
   if (typeof document === 'undefined') return null;
   return createPortal(
-    <div ref={ref} className="vrm-rq" role="dialog" aria-modal="true" aria-label={tr('rt.titre')} data-rt="" data-rt-outil={outil} data-rt-photo={k} data-rt-change={change ? '1' : '0'} data-rt-rendu={rendu} style={{ zIndex: Z_EDITEUR_RETOUCHE }}>
+    <div ref={ref} className="vrm-rq" role="dialog" aria-modal="true" aria-label={tr('rt.titreRetouche')} data-rt="" data-rt-outil={outil} data-rt-photo={k} data-rt-change={change ? '1' : '0'} data-rt-rendu={rendu} style={{ zIndex: Z_EDITEUR_RETOUCHE }}>
       <FermeAuRetourUi fermer={onAnnuler}/>
       <div className="vrm-rq-barre">
         <Bouton variante="texte" onClick={onAnnuler} attrs={{ 'data-rt-annuler': '' }}>{tr('rt.annuler')}</Bouton>
@@ -299,7 +299,7 @@ export function EditeurRetouche({ titre = '', liste = [], etat = null, depart = 
               })}
             </ol>
             <div className="vrm-rq-gestes">
-              <button type="button" className="vrm-rq-geste" onClick={() => deplacer(-1)} disabled={i <= 0} data-rt-avant=""><Ic nom="prec" taille={20}/><span>{tr('rt.avant')}</span></button>
+              <button type="button" className="vrm-rq-geste" onClick={() => deplacer(-1)} disabled={i <= 0} data-rt-avant=""><Ic nom="prec" taille={20}/><span>{tr('rt.avantRetouche')}</span></button>
               <button type="button" className="vrm-rq-geste" onClick={basculer} disabled={!retiree && gardees.length <= 1} data-rt-retirer={retiree ? 'remettre' : 'retirer'}><Ic nom={retiree ? 'remettre' : 'retirer'} taille={20}/><span>{tr(retiree ? 'rt.remettre' : 'rt.retirer')}</span></button>
               <button type="button" className="vrm-rq-geste" onClick={() => deplacer(1)} disabled={i >= n - 1} data-rt-apres=""><span>{tr('rt.apres')}</span><Ic nom="suiv" taille={20}/></button>
             </div>

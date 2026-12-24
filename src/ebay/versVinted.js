@@ -1,0 +1,88 @@
+// ═════════════════════════════════════════════════════════════════════════════
+//  eBay → VINTED EN UN TOUCHER (23 déc. 2026, lot idees-dix, chantier 9)
+// ═════════════════════════════════════════════════════════════════════════════
+// Le chemin « Publier ailleurs » à l'envers : une annonce eBay EN LIGNE, reliée à un article par son N° (SKU `VRM-{n°}`,
+// §5 — une identité, jamais un titre), devient la fiche que « Créer sur Vinted » envoie déjà (brouillon Vinted par
+// l'extension, sur SON toucher, compte choisi). Ce qui part est RECOPIÉ de l'annonce eBay relue : titre, prix, photos
+// (https seulement), description en texte, marque / taille / état si eBay les porte. Rien n'est inventé : un champ
+// absent reste absent (Vinted le demandera). Le N° voyage avec la fiche : la même annonce désigne le même article
+// partout, donc « vendue sur un site ⇒ retirée des autres » marche aussi dans ce sens.
+// Refus DITS (rien ne part) : pas de N° (eBay vendrait un article que VRM ne saurait pas retirer de Vinted), pas de
+// photo https, pas de prix lisible, annonce pas en ligne.
+// Module PUR : src/ecrans/Ebay.jsx et scripts/audit-ebay-vers-vinted.cjs exécutent CES fonctions.
+
+const s = (v) => (v == null ? '' : String(v)).trim();
+export const TITRE_VINTED_MAX = 100;
+export const PHOTOS_VINTED_MAX = 20;
+
+// La description eBay (HTML) en texte simple : balises retirées, entités courantes, lignes gardées, le bloc
+// « Questions fréquentes » posé par VRM retiré (il parle des envois eBay).
+export function texteDepuisHtml(html) {
+  let t = s(html);
+  if (!t) return '';
+  t = t.replace(/<div[^>]*data-vrm-faq[^>]*>[\s\S]*?<\/div>\s*(<!--\s*\/vrm-faq\s*-->)?/gi, '');
+  t = t.replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, ' ');
+  t = t.replace(/<\s*br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h[1-6]|tr)>/gi, '\n').replace(/<li[^>]*>/gi, '• ');
+  t = t.replace(/<[^>]+>/g, ' ');
+  t = t.replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&');
+  return t.split('\n').map((l) => l.replace(/[ \t]+/g, ' ').trim()).filter((l, i, a) => l || (i > 0 && a[i - 1])).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+const CLES_MARQUE = ['marque', 'brand', 'marca', 'marke'];
+const CLES_TAILLE = ['taille', 'size', 'talla', 'taglia', 'größe', 'grosse', 'pointure', 'taille de chaussures', 'us shoe size', 'eu shoe size'];
+function specifique(specs, cles) {
+  if (!specs || typeof specs !== 'object') return '';
+  for (const [k, v] of Object.entries(specs)) {
+    const kk = s(k).toLowerCase();
+    if (cles.includes(kk)) { const x = Array.isArray(v) ? v[0] : v; if (s(x)) return s(x); }
+  }
+  return '';
+}
+const photosHttps = (it) => {
+  const d = it && it.detail && typeof it.detail === 'object' ? it.detail : {};
+  const l = [].concat(Array.isArray(d.photos) ? d.photos : [], it && it.photo ? [it.photo] : []);
+  const vus = new Set(); const out = [];
+  for (const p of l) { const u = s(typeof p === 'string' ? p : p && (p.url || p.src)); if (/^https:\/\//i.test(u) && u.length <= 600 && !vus.has(u)) { vus.add(u); out.push(u); } }
+  return out.slice(0, PHOTOS_VINTED_MAX);
+};
+
+// La fiche « Créer sur Vinted » d'une annonce eBay : { fiche } ou { manque } (code fermé).
+export function ficheVintedDepuisEbay(it, numero) {
+  if (!it || typeof it !== 'object' || !s(it.itemId)) return { manque: 'annonce' };
+  const num = s(numero);
+  if (!num) return { manque: 'numero' };
+  if (it.supprimee || (it.statut && !/^active$/i.test(s(it.statut)))) return { manque: 'pas-en-ligne' };
+  const photos = photosHttps(it);
+  if (!photos.length) return { manque: 'photos' };
+  const prix = Number(String(it.price == null ? '' : it.price).replace(',', '.'));
+  if (!Number.isFinite(prix) || prix < 1) return { manque: 'prix' };
+  const d = it.detail && typeof it.detail === 'object' ? it.detail : {};
+  const fiche = {
+    id: 'ebay-' + s(it.itemId), numero: num, origine: 'ebay', ebayItemId: s(it.itemId),
+    titre: s(it.title || d.titre).slice(0, TITRE_VINTED_MAX),
+    prix: Math.round(prix * 100) / 100,
+    photos,
+  };
+  const desc = texteDepuisHtml(d.description);
+  if (desc) fiche.description = desc.slice(0, 3000);
+  const marque = specifique(d.specifics, CLES_MARQUE); if (marque) fiche.marque = marque;
+  const taille = specifique(d.specifics, CLES_TAILLE); if (taille) fiche.taille = taille;
+  if (it.currency && s(it.currency).toUpperCase() !== 'EUR') return { manque: 'devise' };
+  return { fiche };
+}
+
+// Ce N° est-il DÉJÀ en ligne sur Vinted ? 'oui' · 'non' · null (pas su : dressings pas lus). Par identité seulement :
+// la fiche d'une annonce Vinted (`vinted_annonce_numeros`, id d'annonce → N°) ET cette annonce vue en ligne.
+// « oui » ⇒ le bouton dit « Déjà sur Vinted » (jamais deux fois le même article) ; null ⇒ il demande d'abord.
+export function surVintedDuNumero({ enLigne, fiches, numero, cleNum = (x) => s(x).toUpperCase() }) {
+  const k = cleNum(s(numero));
+  if (!k) return null;
+  if (!enLigne || typeof enLigne.has !== 'function') return null;
+  const f = fiches && typeof fiches === 'object' ? fiches : null;
+  if (!f) return null;
+  for (const id of Object.keys(f)) {
+    const n = f[id] && f[id].numero != null ? s(f[id].numero) : '';
+    if (n && cleNum(n) === k && enLigne.has(String(id))) return 'oui';
+  }
+  return 'non';
+}

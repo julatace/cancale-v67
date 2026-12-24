@@ -149,7 +149,8 @@ const catEbay = { id: '15709', ids: ['11450', '15709'], noms: ['Vêtements', 'Ba
       const pl = ctx.plancherBaisse({ min: fP.min, buyPrice: fP.buyPrice, numero: fP.numero }, {});
       dit(pl && pl.c === 7000, 'D6 le plancher de la file = le prix mini de la fiche (70 €)', pl);
       const pl2 = ctx.plancherBaisse({ min: null, buyPrice: 40, numero: '127' }, {});
-      dit(pl2 && pl2.c === 4400, 'D7 sans prix mini : achat + 10 % (44 €), jamais dessous', pl2);
+      const pl3 = ctx.plancherBaisse({ min: null, buyPrice: 40, numero: '127' }, { prixC: 5000, regle: { v: 1, pct: 88 } });
+      dit(pl2 === null && pl3 && pl3.c === 4400 && pl3.de === 'regle', 'D7 (23 déc.) sans prix mini : SA règle générale (88 % de 50 € ⇒ 44 €) ; l’achat seul ⇒ aucun plancher', [pl2, pl3]);
     }
   } catch (e) { dit(false, 'D le vrai background.js s\'exécute dans le vm', String(e && e.stack || e).slice(0, 300)); }
   // La fonction est d'abord DÉCOUPÉE dans le texte brut (un « /* » dans une chaîne plus haut avalerait tout), puis ses commentaires retirés.
@@ -160,7 +161,7 @@ const catEbay = { id: '15709', ids: ['11450', '15709'], noms: ['Vêtements', 'Ba
   const vue = sansCommentaires(fs.existsSync(F('src/vendrePartout/VendrePartout.jsx')) ? fs.readFileSync(F('src/vendrePartout/VendrePartout.jsx'), 'utf8') : '');
   dit(/preparerEbayEnAttente\(M, fiche/.test(vue) && !/freeShipping|livraisonGratuite|achatEtiquette|acheterEtiquette/i.test(vue), 'E1 eBay : le brouillon `VRM-{N°}` existant (`preparerEbayEnAttente`), jamais livraison gratuite ni étiquette achetée');
   const sites = fs.readFileSync(F('src/enAttente/sites.js'), 'utf8');
-  dit(/brouillon\(M, f, prix, urls0, categorie, aspects\)/.test(sites) && /preparerBrouillonPartout/.test(sites), 'E2 une fiche aux photos d\'origine passe par le chemin eBay de « Publier partout » (SKU = identité)');
+  dit(/brouillon\(M, f, prix, urls0, categorie, aspects(?:, ov)?\)/.test(sites) && /preparerBrouillonPartout/.test(sites), 'E2 une fiche aux photos d\'origine passe par le chemin eBay de « Publier partout » (SKU = identité)');
   const R2 = R.ebayVendre(fP, champsEbay);
   dit(R2 && R2.categorie.id === '15709' && R2.aspects.Marque === 'Marque A', 'E3 eBay reçoit SA catégorie et SES caractéristiques', R2);
   // ── F. LE BRANCHEMENT ────────────────────────────────────────────────────────────────────────────────────────────

@@ -4,7 +4,7 @@ export default {
     "one": "{n} baisse proposée",
     "other": "{n} baisses proposées"
   },
-  "baisseProp.pied": "Jamais sous ton plancher (prix mini, sinon achat + 10 %). Rien ne part sans ton « Oui ».",
+  "baisseProp.pied": "Jamais sous ton plancher (prix mini, sinon ta règle générale). Rien ne part sans ton « Oui ».",
   "baisseProp.autres": {
     "one": "Et {n} autre. Jamais sous ton plancher ; rien ne part sans ton « Oui ».",
     "other": "Et {n} autres. Jamais sous ton plancher ; rien ne part sans ton « Oui »."

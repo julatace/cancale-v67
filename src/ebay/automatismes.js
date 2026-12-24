@@ -17,7 +17,7 @@
 //        clic — le chemin `revise` / `terminerannonce` d'api/ebay.js, ligne par ligne.
 // Chacun est ÉTEINT par défaut, réglé par compte eBay (page eBay › Automatismes), plafonné, journalisé.
 //
-// LE PLANCHER (jamais franchi) : le prix mini posé à côté du N°, sinon l'achat + 10 % ; ni l'un ni l'autre ⇒ AUCUN
+// LE PLANCHER (jamais franchi) : le prix mini posé à côté du N°, sinon ta règle générale ; ni l'un ni l'autre ⇒ AUCUN
 // geste automatique sur cette annonce. Il est PUBLIÉ par l'app (`vrm_planchers_ebay`, synchronisé, §11 : un
 // propriétaire, des lecteurs) par N° (cleNum) — le serveur ne le recalcule jamais. L'annonce eBay désigne son N°
 // par son SKU `VRM-{n°}` lu chez eBay (traduit par la numérotation 013) : jamais un titre (§5).
@@ -27,6 +27,7 @@
 // (api/_lib/ebay-automatismes.js) l'importent. `scripts/audit-ebay-automatismes.cjs` l'exécute.
 // ════════════════════════════════════════════════════════════════════════════
 import { plancherBaisse } from '../reglesAuto.js';
+import { regleGeneralePct } from '../plancherPrix.js';
 
 // ── LES CHOIX (un toucher chacun, jamais une saisie libre) ──────────────────
 export const BAISSE_PCT = Object.freeze([5, 10, 15]);
@@ -44,7 +45,10 @@ export const MAJORATION_CLE = 'vrm_ebay_majoration';
 export const PLANCHERS_CLE = 'vrm_planchers_ebay';
 // (9 déc., lot vinted-vers-ebay) E8 · `vinted` : chaque NOUVELLE annonce Vinted publiée aussi sur eBay (src/ebay/vintedVersEbay.js).
 export const VINTED_PCT = Object.freeze([0, 5, 10, 15, 20]);
-export const MOTEURS = Object.freeze(['baisse', 'offres', 'paliers', 'relance', 'seuil', 'vinted']);
+export const MOTEURS = Object.freeze(['baisse', 'offres', 'paliers', 'relance', 'seuil', 'vinted', 'ia']);
+// (22 déc., lot ebay-poli) `ia` : les réponses aux questions des acheteurs, le message des offres aux observateurs et la
+// phrase des contre-offres (src/ebay/iaEbay.js) — ÉTEINT par défaut, un ton par compte.
+export const IA_PROFILS = Object.freeze(['cordial', 'bref', 'chaleureux']);
 
 export const DEFAUT = Object.freeze({
   baisse: Object.freeze({ actif: false, pct: 5, jours: 14 }),
@@ -54,7 +58,12 @@ export const DEFAUT = Object.freeze({
   seuil: Object.freeze({ actif: false }),
   // `depuis` : l'heure de l'allumage, posée par le SERVEUR seulement (jamais lue d'un navigateur) ; seules les annonces
   // Vinted mises en ligne après comptent.
-  vinted: Object.freeze({ actif: false, pct: 0, gratuitSeul: true, depuis: null }),
+  // (22 déc. soir, Julien : « tous les articles de ce compte-là, particulièrement Vinted, tu les mets tous sur eBay, et pas les
+  // autres ») `sources` : LES COMPTES SOURCES, { [uidVinted]: true } — TOUS ÉTEINTS par défaut ; un compte absent n'envoie
+  // jamais rien. `sourcesDepuis` / `stock` : posés par le SERVEUR seulement (l'heure où il a allumé ce compte ; l'heure où il
+  // a CONFIRMÉ « mettre aussi les articles déjà en ligne »).
+  vinted: Object.freeze({ actif: false, pct: 0, gratuitSeul: true, depuis: null, sources: Object.freeze({}), sourcesDepuis: Object.freeze({}), stock: Object.freeze({}) }),
+  ia: Object.freeze({ actif: false, profil: 'cordial' }),
 });
 
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
@@ -63,7 +72,7 @@ const dans = (liste, v, d) => (liste.includes(Number(v)) ? Number(v) : d);
 // Les réglages d'UN compte, toujours complets (éteints par défaut ; une valeur hors des choix ⇒ le défaut).
 export function reglagesCompte(brut) {
   const b = obj(brut) || {};
-  const ba = obj(b.baisse) || {}, of = obj(b.offres) || {}, pa = obj(b.paliers) || {}, re = obj(b.relance) || {}, se = obj(b.seuil) || {}, vi = obj(b.vinted) || {};
+  const ba = obj(b.baisse) || {}, of = obj(b.offres) || {}, pa = obj(b.paliers) || {}, re = obj(b.relance) || {}, se = obj(b.seuil) || {}, vi = obj(b.vinted) || {}, ia = obj(b.ia) || {};
   return {
     baisse: { actif: ba.actif === true, pct: dans(BAISSE_PCT, ba.pct, DEFAUT.baisse.pct), jours: dans(BAISSE_JOURS, ba.jours, DEFAUT.baisse.jours) },
     offres: { actif: of.actif === true, pct: dans(OFFRE_PCT, of.pct, DEFAUT.offres.pct), heures: dans(OFFRE_HEURES, of.heures, DEFAUT.offres.heures), periode: dans(OFFRE_PERIODE_JOURS, of.periode, DEFAUT.offres.periode) },
@@ -71,7 +80,9 @@ export function reglagesCompte(brut) {
     relance: { actif: re.actif === true, parJour: dans(RELANCE_PAR_JOUR, re.parJour, DEFAUT.relance.parJour), gratuitSeul: re.gratuitSeul !== false },
     seuil: { actif: se.actif === true },
     vinted: { actif: vi.actif === true, pct: dans(VINTED_PCT, vi.pct, DEFAUT.vinted.pct), gratuitSeul: vi.gratuitSeul !== false,
-      depuis: vi.actif === true && Number.isFinite(Number(vi.depuis)) && Number(vi.depuis) > 0 ? Number(vi.depuis) : null },
+      depuis: vi.actif === true && Number.isFinite(Number(vi.depuis)) && Number(vi.depuis) > 0 ? Number(vi.depuis) : null,
+      sources: sourcesPropres(vi.sources), sourcesDepuis: heuresPropres(vi.sourcesDepuis, vi.sources), stock: heuresPropres(vi.stock, vi.sources) },
+    ia: { actif: ia.actif === true, profil: IA_PROFILS.includes(ia.profil) ? ia.profil : DEFAUT.ia.profil },
   };
 }
 // Les réglages après SON geste (`maj` : { moteur: { champ: valeur } }) : seules les clés connues passent.
@@ -83,8 +94,26 @@ export function avecReglages(avant, maj) {
   // (9 déc.) L'heure de l'allumage ne vient JAMAIS de son geste (ni du navigateur) : celle d'avant, que le serveur
   // remplace quand il allume (`regler`, api/_lib/ebay-automatismes.js).
   out.vinted.depuis = r.vinted.depuis;
+  // (22 déc. soir) Les heures d'allumage d'un compte source et la confirmation du stock ne viennent JAMAIS du navigateur.
+  out.vinted.sourcesDepuis = r.vinted.sourcesDepuis;
+  out.vinted.stock = r.vinted.stock;
+  if (obj(m.vinted) && obj(m.vinted.sources)) out.vinted.sources = { ...r.vinted.sources, ...m.vinted.sources };
   return reglagesCompte(out);
 }
+// ── (22 déc. soir) LES COMPTES SOURCES ──
+const UID_SOURCE = /^\d{1,15}$/;
+export function sourcesPropres(v) {
+  const o = {};
+  for (const [u, on] of Object.entries(obj(v) || {})) if (UID_SOURCE.test(u) && on === true) o[u] = true;
+  return o;
+}
+function heuresPropres(v, sources) {
+  const s = sourcesPropres(sources), o = {};
+  for (const [u, t] of Object.entries(obj(v) || {})) if (s[u] && Number.isFinite(Number(t)) && Number(t) > 0) o[u] = Number(t);
+  return o;
+}
+// Les comptes sources que SON geste ALLUME (le serveur exige sa confirmation et pose leur heure).
+export const sourcesAllumees = (avant, apres) => Object.keys(reglagesCompte(apres).vinted.sources).filter((u) => !reglagesCompte(avant).vinted.sources[u]);
 // Un moteur que SON geste ALLUME (éteint ⇒ allumé) : le serveur exige sa confirmation.
 export const allumes = (avant, apres) => MOTEURS.filter((k) => !reglagesCompte(avant)[k].actif && reglagesCompte(apres)[k].actif);
 export const unAllume = (r) => MOTEURS.some((k) => reglagesCompte(r)[k].actif);
@@ -98,12 +127,17 @@ export const reglagesPaliersPour = (r) => { const p = reglagesCompte(r).paliers;
 // `vrm_ebay_majoration` = { v: 1, comptes: { [ref]: pct } } (ref : 'principal' ou la clé du compte).
 export function majorationDe(v, ref) {
   const c = obj(obj(v) && v.comptes);
+  // (22 déc., lot ebay-plus-22dec) SON choix de prix (src/ebay/prixMemeNet.js `choixPrixEbay`) : un autre choix que
+  // « Prix Vinted + X % » ⇒ aucune majoration (le + x % rangé reste, pour le jour où il y revient).
+  const m = obj(obj(v) && v.modes);
+  if (m && typeof m[String(ref || 'principal')] === 'string' && m[String(ref || 'principal')] !== 'pct') return 0;
   return c ? dans(MAJORATION_PCT, c[String(ref || 'principal')], 0) : 0;
 }
 export function avecMajoration(v, ref, pct) {
   const c = { ...((obj(obj(v) && v.comptes)) || {}) };
   c[String(ref || 'principal')] = dans(MAJORATION_PCT, pct, 0);
-  return { v: 1, comptes: c };
+  // (22 déc.) Les autres champs (son choix de prix `modes`, les frais publiés `frais`) sont gardés.
+  return { ...(obj(v) || {}), v: 1, comptes: c };
 }
 // Le prix proposé pour eBay : le prix + x %, à l'euro SUPÉRIEUR (le prix ne descend jamais sous celui qu'il a choisi).
 // Rend des euros, ou null (prix illisible).
@@ -119,7 +153,7 @@ export function prixMajore(prix, pct) {
 // « Publier sur… ») : SEULEMENT pour eBay (les autres sites gardent leur prix), sur SON réglage par compte. Rend
 // { prix, base, pct } (euros) — `pct` 0 ⇒ le prix tel quel — ou null (prix illisible). Le prix ajusté n'est jamais
 // SOUS la base (arrondi à l'euro supérieur) : un plancher que la base respecte reste respecté ; la règle du plancher
-// (`plancherBaisse` : prix mini, sinon achat + 10 %) n'est pas touchée.
+// (`plancherBaisse` : prix mini, sinon ta règle générale) n'est pas touchée.
 export function prixEbayAjuste(base, pct) {
   const b = Number(String(base == null ? '' : base).replace(',', '.'));
   if (!(Number.isFinite(b) && b > 0 && b < 100000)) return null;
@@ -137,7 +171,8 @@ const centimes = (v) => { if (v == null || typeof v === 'object' || typeof v ===
 // LA PUBLICATION (côté app). `fiches` : `vinted_annonce_numeros` ; `achatParNum` : `vinted_buyprice_by_num` ;
 // `physiques` : `vinted_nums_physiques` (les paires présentes, la liste de l'écran Annonces). Deux fiches au même N° ⇒ le
 // plancher le PLUS HAUT (jamais le plus bas : un N° porté deux fois ne fait jamais baisser plus bas que l'une d'elles).
-export function planchersAPublier(fiches, achatParNum, physiques, maintenant = Date.now()) {
+// (23 déc., Julien) `regle` : SA règle générale (`vrm_regle_prix`), publiée telle quelle ; l'achat reste un REPÈRE affiché, jamais un plancher.
+export function planchersAPublier(fiches, achatParNum, physiques, maintenant = Date.now(), regle = null) {
   const parNum = {};
   const haut = (a, b) => (a == null ? b : b == null ? a : Math.max(a, b));
   for (const f of Object.values(obj(fiches) || {})) {
@@ -163,10 +198,11 @@ export function planchersAPublier(fiches, achatParNum, physiques, maintenant = D
   // `enVente` (publié avec la liste par l'écran Annonces) ; absent ⇒ null (pas su : aucune remise en vente auto).
   const ev = p && Array.isArray(p.enVente) ? p.enVente : null;
   const presents = ev ? [...new Set(ev.map(cleNum).filter((k) => k && NUM_OK.test(k)))].sort() : null;
-  return { v: 1, at: maintenant, parNum, presents, presentsAt: ev && Number(p.at) > 0 ? Number(p.at) : null };
+  const rg = regleGeneralePct(regle) != null ? { v: 1, pct: regleGeneralePct(regle) } : null;
+  return { v: 1, at: maintenant, parNum, presents, presentsAt: ev && Number(p.at) > 0 ? Number(p.at) : null, regle: rg };
 }
 // Deux publications disent-elles la même chose (sans l'heure) ? L'app ne republie que si quelque chose change, ou après 12 h.
-export const memesPlanchers = (a, b) => !!(obj(a) && obj(b)) && JSON.stringify([a.parNum, a.presents]) === JSON.stringify([b.parNum, b.presents]);
+export const memesPlanchers = (a, b) => !!(obj(a) && obj(b)) && JSON.stringify([a.parNum, a.presents, a.regle || null]) === JSON.stringify([b.parNum, b.presents, b.regle || null]);
 // LA LECTURE (côté serveur) : null si la publication peut servir, sinon pourquoi (rien ne bouge).
 export function planchersDit(pub, maintenant = Date.now()) {
   const p = obj(pub);
@@ -175,16 +211,18 @@ export function planchersDit(pub, maintenant = Date.now()) {
   if (!Number.isFinite(at) || maintenant - at > PLANCHERS_AGE_MAX_MS || at > maintenant + 120000) return 'perime';
   return null;
 }
-// Le plancher eBay d'un N° (centimes) : la règle `plancherBaisse` (prix mini, sinon achat + 10 %, src/reglesAuto.js),
-// remonté de la majoration eBay (arrondi au centime SUPÉRIEUR). null = aucun plancher ⇒ aucun geste automatique.
-export function plancherEbay(pub, num, majPct = 0) {
+// Le plancher eBay d'un N° (centimes) : la règle `plancherBaisse` (prix mini, remonté de la majoration eBay, arrondi au
+// centime SUPÉRIEUR ; sinon SA règle générale sur le prix eBay affiché `prixC` — 23 déc. : l'achat + 10 % est RETIRÉ).
+// null = aucun plancher ⇒ aucun geste automatique.
+export function plancherEbay(pub, num, majPct = 0, prixC = null) {
   const p = obj(pub);
   const e = p && obj(p.parNum) ? p.parNum[cleNum(num)] : null;
-  if (!Array.isArray(e)) return null;
-  const pl = plancherBaisse({ min: e[0] != null ? e[0] / 100 : null, buyPrice: e[1] != null ? e[1] / 100 : null }, null);
-  if (!pl || !Number.isInteger(pl.c) || pl.c <= 0) return null;
   const k = dans(MAJORATION_PCT, majPct, 0);
-  return { c: k ? Math.ceil(pl.c * (100 + k) / 100) : pl.c, de: pl.de, majoration: k };
+  const mini = Array.isArray(e) && e[0] != null ? plancherBaisse({ min: e[0] / 100 }, null) : null;
+  if (mini && Number.isInteger(mini.c) && mini.c > 0) return { c: k ? Math.ceil(mini.c * (100 + k) / 100) : mini.c, de: mini.de, majoration: k };
+  if (!p || !p.regle || !Number.isInteger(prixC) || prixC <= 0) return null;
+  const r = plancherBaisse({}, { prixC, regle: p.regle });
+  return r && Number.isInteger(r.c) && r.c > 0 ? { c: r.c, de: r.de, majoration: 0 } : null;
 }
 // La paire est-elle prouvée chez lui (en vente ailleurs) ? true · false · null (pas su).
 export function presente(pub, num, maintenant = Date.now()) {
@@ -218,7 +256,7 @@ export const ETATS_JOURNAL = Object.freeze(['fait', 'incertain', 'refuse', 'saut
 // ── E7 (4 déc., chantier F1 « offres acceptées seules ») : LE SEUIL NATIF D'eBAY = SON PRIX MINI ──────────────────
 // Allumé (Réglages → Offres acceptées seules, SA confirmation « une offre acceptée vend la paire »), le passage pose
 // `BestOfferAutoAcceptPrice` = le prix mini du N° (SKU `VRM-{n°}`), remonté de la majoration eBay comme le plancher :
-// c'est eBAY qui accepte (§3), VRM n'appelle aucune route d'acceptation. PAS DE PRIX MINI ⇒ RIEN (l'achat + 10 % ne
+// c'est eBAY qui accepte (§3), VRM n'appelle aucune route d'acceptation. PAS DE PRIX MINI ⇒ RIEN (ta règle générale ne
 // fait jamais accepter). Une règle posée par SON clic (autre montant, pas posée par VRM) n'est JAMAIS remplacée.
 // Éteint (ou le prix mini retiré) : la règle que VRM a posée est RETIRÉE, seulement si eBay montre encore SON montant.
 // Le seuil voulu d'un N° (centimes) : null sans prix mini.

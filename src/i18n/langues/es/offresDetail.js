@@ -66,6 +66,8 @@ export default {
   "od.d.fond": "Tus cuentas se releen en segundo plano, no solo al abrir.",
   "od.l.numeros": "Un número de almacén por artículo",
   "od.d.numeros": "El número se pone solo y aparece en tus etiquetas.",
+  "od.l.stockEcran": "Abrir tu stock y tu almacén",
+  "od.d.stockEcran": "Dónde está cada artículo, caja por caja, y lo que está parado.",
   "od.l.relier": "Unir cada venta a su compra",
   "od.d.relier": "Por identidad, nunca por parecido: siempre el artículo correcto.",
   "od.l.botsLecture": "Leer tus compras desde tus bots",

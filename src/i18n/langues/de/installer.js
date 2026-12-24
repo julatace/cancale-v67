@@ -11,6 +11,7 @@ export default {
   "installer.iphone.partager": "Teilen",
   "installer.iphone.puis": "Dann",
   "installer.iphone.ecranAccueil": "Zum Home-Bildschirm",
+  "installer.ordinateur.texte": "Ein eigenes Fenster, geöffnet aus deinem Dock oder deiner Taskleiste.",   // (23 déc., lancement)
   "installer.android.texte": "Ein Symbol, und VRM öffnet sich im Vollbild.",
   "installer.maj.texte": "Neue VRM-Version.",
   "installer.maj.oui": "Aktualisieren",

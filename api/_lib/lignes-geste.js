@@ -36,7 +36,7 @@ import { placeLue, decisionPlaceLue } from './offres-serveur.js';
 import { famillePermise, decisionFenetre, ligneTropGrosse, plafondsDuPlan, decisionEcritures } from './gratuits-legers.js';
 // (23 déc., « À distance » à 9,99 €) La règle d'une commande à distance : la MÊME que l'app et l'extension (src/aDistance.js).
 import { adistCommande } from '../../src/aDistance.js';
-import { plateformeDansOffre } from './plan-regle.js';
+import { plateformeDansOffre, fluxHorsOffre } from './plan-regle.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const UID = '[1-9]\\d{0,19}';
@@ -142,7 +142,10 @@ export function decisionLignesGeste({ acc, plan, lignes, fenetreJusqua, owner = 
     const forme = id && l.data && typeof l.data === 'object' && !Array.isArray(l.data);
     const fam = forme ? familleDuPlan(plan, id, l.data) : null;
     let raison = null;
-    if (!fam) raison = 'demande';
+    // (23 déc., essentiel-leger) Un flux de compta ou de santé détaillée hors de l'offre : refusé, DIT (`flux-hors-offre`),
+    // jamais écrit — la ligne d'avant reste telle quelle (api/_lib/plan-regle.js `fluxHorsOffre`).
+    if (id && fluxHorsOffre(plan, id)) raison = 'flux-hors-offre';
+    else if (!fam) raison = 'demande';
     else if (!famillePermise(plan, fam, l.data, maintenant)) raison = 'famille';
     else if (ligneTropGrosse(plan, l.data)) raison = 'trop-gros';
     else if (fam === 'commande') { if (commandeRefus(l.data, owner, offre === undefined ? plan : offre)) raison = 'commande'; }

@@ -11,6 +11,7 @@ export default {
   "installer.iphone.partager": "Partager",
   "installer.iphone.puis": "Puis",
   "installer.iphone.ecranAccueil": "Sur l’écran d’accueil",
+  "installer.ordinateur.texte": "Une fenêtre à elle, ouverte depuis ton Dock ou ta barre des tâches.",   // (23 déc., lancement)
   "installer.android.texte": "Une icône, et VRM s’ouvre en plein écran.",
   "installer.maj.texte": "Nouvelle version de VRM.",
   "installer.maj.oui": "Mettre à jour",

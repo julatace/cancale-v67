@@ -26,6 +26,7 @@ import { clientEbay, annoncesDe, numDeAnnonce, lectureVendeur, surCompte, etatNo
 import { lienAnnonce } from './ebay-marches.js';
 import { planchersDit, plancherEbay, majorationDe } from '../../src/ebay/automatismes.js';
 import { dormantesDe, joursDormant, ligneGroupe, blocTexte, dejaAjoute } from '../../src/ebay/dormantesGroupe.js';
+import { ouvrirPrixRef } from './prix-reference.js';   // (23 déc.) le prix de référence de SA règle générale
 
 const PAGES_MAX = 5;
 const BLOQUE_MS = 24 * 3600000;
@@ -35,6 +36,19 @@ const balise = (src, t) => { const m = new RegExp('<' + t + '(?:\\s[^>]*)?>([\\s
 const dex = (s) => String(s || '').replace(/^<!\[CDATA\[/, '').replace(/\]\]>$/, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
 const xmlEsc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const refus = (status, reason, error, plus) => ({ status, body: { ok: false, reason, error, ...(plus || {}) } });
+
+// (23 déc., lot ebay-parite — « remettre une vieille annonce en avant, frais éventuels lus et affichés avant »)
+// LES FRAIS D'UNE REMISE EN VENTE, lus dans la réponse de `VerifyRelistFixedPriceItem` (à blanc, rien de créé) :
+// `{ c, devise }` (le `ListingFee` d'eBay, en centimes, remises promotionnelles déjà déduites par eBay) · null = pas dit.
+export function fraisRelance(xml) {
+  const bloc = (/<Fees>([\s\S]*?)<\/Fees>/.exec(String(xml || '')) || [])[1];
+  if (bloc == null) return null;
+  const re = /<Fee>\s*<Name>([^<]*)<\/Name>\s*<Fee\b[^>]*currencyID="([A-Z]{3})"[^>]*>([\d.]+)<\/Fee>/g; let m;
+  while ((m = re.exec(bloc))) if (/^ListingFee$/i.test(m[1].trim())) { const v = Number(m[3]); return Number.isFinite(v) && v >= 0 ? { c: Math.round(v * 100), devise: m[2] } : null; }
+  return null;
+}
+// Le plafond de frais qu'IL a accepté (centimes, entier ≥ 0). Absent ⇒ 0 : SANS FRAIS PAR DÉFAUT (règle du 15 déc.).
+export const fraisMaxDe = (b) => (Number.isInteger(b && b.fraisMaxC) && b.fraisMaxC >= 0 && b.fraisMaxC <= 100000 ? b.fraisMaxC : 0);
 
 // Ce que GetItem dit d'une annonce, pour « Modifier plusieurs ». Trois états : valeur lue · null (pas dit).
 export function lireItemGroupe(xml) {
@@ -81,9 +95,11 @@ export function creerDormantesEbay(d) {
     }
     const pd = lv.planchers === undefined ? 'pas-su' : planchersDit(lv.planchers);
     const maj = majorationDe(lv.majoration, refDe(ctx.compte));
+    // (23 déc.) la base de SA règle générale : le prix de référence de CETTE annonce (ligne synchronisée `vrm_prix_ref`).
+    const pr = await ouvrirPrixRef({ lireDonnee: d.lireDonnee, owner: ctx.owner });
     const liste = dormantesDe(toutes, { jours, maintenant: now() }).map((a) => {
       const num = lv.mk === undefined ? '' : numDeAnnonce(a, lv.mk);
-      const pl = num && !pd ? plancherEbay(lv.planchers, num, maj) : null;
+      const pl = num && !pd ? plancherEbay(lv.planchers, num, maj, pr.de('ebay:' + String(a.itemId), centimes(a.prix))) : null;
       return { itemId: a.itemId, titre: a.titre, prixC: centimes(a.prix), devise: a.devise || '', num, observateurs: a.observateurs, photo: /^https:\/\/i\.ebayimg\.com\//.test(a.photo || '') ? a.photo : '',
         debut: a.debut, jours: a.jours, vendus: a.vendus, dort: a.dort, raisonDort: a.raisonDort, plancherC: pl ? pl.c : null, url: lienAnnonce(d.marche(), a.itemId) };
     });
@@ -118,11 +134,34 @@ export function creerDormantesEbay(d) {
     }).catch(() => null);
     if (bloquee) return refus(409, 'en-cours', 'Une recréation de cette annonce est déjà en cours ou incertaine — regarde-la sur eBay avant de recommencer.');
     if (w !== true) return refus(503, 'note', 'Je n\'ai pas pu le noter dans VRM — rien n\'a été envoyé à eBay. Réessaie dans un moment.');
+    // (23 déc., ebay-parite) LES FRAIS, AVANT LA FIN : la vérification à blanc d'eBay. Lus et au-dessus de ce qu'IL a accepté
+    // (`fraisMaxC`, 0 par défaut) ⇒ rien n'est terminé. eBay peut refuser de vérifier une annonce encore en ligne : alors on
+    // revérifie APRÈS la fin (ci-dessous), et l'annonce attend dans « Inactives » si les frais dépassent ou restent pas dits.
+    const fraisMax = fraisMaxDe(b);
+    const v0 = await c.client.trading('VerifyRelistFixedPriceItem', xmlRelance(id));
+    const f0 = v0.ok ? fraisRelance(v0.xml) : null;
+    if (f0 && f0.c > fraisMax) {
+      await d.modifierDonnee(ID_AUTO, ctx.owner, surCompte(ref, (c0, noterJ) => { noterJ({ at: now(), moteur: 'recreer', etat: 'refuse', itemId: id, num: j.num, raison: 'frais' }); })).catch(() => null);
+      return refus(409, 'frais', `eBay demanderait ${(f0.c / 100).toFixed(2).replace('.', ',')} ${f0.devise} de frais — rien n'a été terminé.`, { fraisC: f0.c, devise: f0.devise });
+    }
     const fin = await c.client.trading('EndFixedPriceItem', `<ItemID>${id}</ItemID><EndingReason>NotAvailable</EndingReason>`, true);
     if (!fin.ok) {
       const etat = fin.ack ? 'refuse' : 'incertain';
       await noter(ctx, { moteur: 'recreer', etat, itemId: id, num: j.num, raison: etat === 'refuse' ? 'fin-refusee' : 'fin-incertaine' });
       return etat === 'refuse' ? refus(422, 'fin-refusee', (fin.err || 'eBay a refusé de terminer l\'annonce') + ' — elle reste en ligne.') : refus(504, 'incertain', 'eBay n\'a pas répondu clairement — je ne sais pas si l\'annonce est terminée. Regarde-la sur eBay.');
+    }
+    // Les frais pas lus avant : revérifiés maintenant qu'elle est terminée. Au-dessus de son plafond, ou toujours pas dits
+    // sans qu'il ait accepté des frais inconnus (`fraisInconnusOk`) ⇒ elle attend dans « Inactives », les frais DITS.
+    let fraisLus = f0;
+    if (!f0) {
+      const v1 = await c.client.trading('VerifyRelistFixedPriceItem', xmlRelance(id));
+      fraisLus = v1.ok ? fraisRelance(v1.xml) : null;
+      if ((fraisLus && fraisLus.c > fraisMax) || (!fraisLus && b.fraisInconnusOk !== true)) {
+        await noter(ctx, { moteur: 'recreer', etat: 'terminee', itemId: id, num: j.num, raison: fraisLus ? 'frais' : 'frais-pas-lus' });
+        return refus(409, fraisLus ? 'frais-apres-fin' : 'frais-pas-lus', fraisLus
+          ? `L'annonce est terminée ; la remettre coûterait ${(fraisLus.c / 100).toFixed(2).replace('.', ',')} ${fraisLus.devise}. Elle t'attend dans « Inactives » (Remettre en vente).`
+          : 'L\'annonce est terminée ; eBay n\'a pas dit les frais de la remise. Elle t\'attend dans « Inactives » (Remettre en vente, frais affichés).', { termine: true, ...(fraisLus ? { fraisC: fraisLus.c, devise: fraisLus.devise } : {}) });
+      }
     }
     const r = await c.client.trading('RelistFixedPriceItem', xmlRelance(id), true);
     const neuf = r.ok ? balise(r.xml, 'ItemID') || '' : '';
@@ -138,13 +177,26 @@ export function creerDormantesEbay(d) {
     const l2 = x2 ? lireItemRelance(x2) : null;
     const verifie = l2 && l2.itemId === neuf ? (l2.sku === j.sku && centimes(l2.prix) === Math.round(j.prix * 100) && l2.gratuite !== true) : null;
     await noter(ctx, { moteur: 'recreer', etat: verifie === false ? 'incertain' : 'fait', itemId: id, neuf, num: j.num, raison: verifie === false ? 'relu-different' : '' });
-    return { status: 200, body: { ok: true, ancien: id, itemId: neuf, url: lienAnnonce(d.marche(), neuf), num: j.num, sku: j.sku, verifie, observateursPerdus: (/^\d+$/.test(balise(x, 'WatchCount') || '') ? Number(balise(x, 'WatchCount')) : null) } };
+    return { status: 200, body: { ok: true, ancien: id, itemId: neuf, url: lienAnnonce(d.marche(), neuf), num: j.num, sku: j.sku, verifie, fraisC: fraisLus ? fraisLus.c : null, observateursPerdus: (/^\d+$/.test(balise(x, 'WatchCount') || '') ? Number(balise(x, 'WatchCount')) : null) } };
+  }
+
+  // (23 déc., ebay-parite) LES FRAIS D'UNE RECRÉATION, À BLANC (lecture seule, rien de terminé ni de créé) : { itemId } ⇒
+  // { fraisC, devise } lus, ou { fraisC: null } si eBay ne les dit pas tant que l'annonce est en ligne (dit à l'écran).
+  async function recreerFrais(b, ctx) {
+    const id = String(b.itemId || '');
+    if (!ID_ANNONCE_EBAY.test(id)) return refus(400, 'invalide', 'Annonce inconnue.');
+    const c = await clientDe(ctx);
+    if (!c.client) return sansClient(c);
+    const v = await c.client.trading('VerifyRelistFixedPriceItem', xmlRelance(id));
+    const f = v.ok ? fraisRelance(v.xml) : null;
+    return { status: 200, body: { ok: true, itemId: id, fraisC: f ? f.c : null, devise: f ? f.devise : null } };
   }
 
   // Le plancher de CE N° (et l'état de la publication des planchers).
-  const plancherDe = (lv, ref, num) => {
+  // (23 déc.) `refC` : le prix de référence de CETTE annonce (base de SA règle générale quand il n'y a pas de prix mini).
+  const plancherDe = (lv, ref, num, refC = null) => {
     const pd = lv.planchers === undefined ? 'pas-su' : planchersDit(lv.planchers);
-    return { etat: pd || 'ok', plancher: num && !pd ? plancherEbay(lv.planchers, num, majorationDe(lv.majoration, ref)) : null };
+    return { etat: pd || 'ok', plancher: num && !pd ? plancherEbay(lv.planchers, num, majorationDe(lv.majoration, ref), refC) : null };
   };
   const vueLigne = (g, num, pl) => ({ itemId: g.itemId, titre: g.titre, num, prixC: g.prixC, devise: g.devise, quantite: g.quantite, delai: g.delai,
     finDescription: typeof g.description === 'string' ? g.description.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(-140) : null, descriptionLue: typeof g.description === 'string',
@@ -162,7 +214,9 @@ export function creerDormantesEbay(d) {
     if (g.variantes) return { ko: refus(409, 'variantes', 'Une annonce à variantes se modifie sur eBay.') };
     if (g.devise && g.devise !== d.marche().devise) return { ko: refus(409, 'devise', 'Cette annonce n\'est pas dans la devise de ton compte — modifie-la sur eBay.') };
     const num = lv.mk === undefined ? '' : numDeAnnonce(g, lv.mk);
-    return { lv, client: c.client, g, num, pl: plancherDe(lv, refDe(ctx.compte), num) };
+    const pr = await ouvrirPrixRef({ lireDonnee: d.lireDonnee, owner: ctx.owner });
+    const refC = pr.de('ebay:' + String(g.itemId), Number.isInteger(g.prixC) && g.prixC > 0 ? g.prixC : null);
+    return { lv, client: c.client, g, num, pl: plancherDe(lv, refDe(ctx.compte), num, refC) };
   }
 
   // L'APERÇU d'UNE annonce (lecture seule) : ce qu'eBay tient, et la règle appliquée à SES changements.
@@ -226,5 +280,5 @@ export function creerDormantesEbay(d) {
     return { status: 200, body: { ok: true, itemId: u.g.itemId, champs: l.champs, apres: l.apres, relu, verifie, fait } };
   }
 
-  return { dormantes, recreer, groupelire, groupe };
+  return { dormantes, recreer, recreerFrais, groupelire, groupe };
 }

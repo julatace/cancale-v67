@@ -41,6 +41,25 @@ const EBAY_API = 'https://api.ebay.com';
 // l'ordre par la même règle que la synchro (`fusionPageCommandesEbay`).
 export const URL_COMMANDES = `${EBAY_API}/sell/fulfillment/v1/order?limit=200`;
 export const PAGES_MAX = 5;
+// ── (22 déc., lot ebay-poli) NE PLUS TOUT RELIRE À CHAQUE PASSAGE ──────────────────────────────────────────
+// La veille (chaque heure, et toutes les 15 min pour un compte pas « en direct ») relisait les 90 jours ENTIERS (jusqu'à
+// 5 pages de 200) de chaque compte, à chaque passage : le quota d'eBay est commun à tout VRM. Maintenant, dans la veille
+// seulement (`increment: true`) : une lecture COMPLÈTE au plus toutes les `PLEINE_MS` (rangée `pleineA` dans
+// `ebay_connexion`), et entre deux, les seules commandes MODIFIÉES depuis la dernière lecture réussie (moins une marge),
+// par le filtre documenté de `getOrders` (`lastmodifieddate:[début..]`). La fusion AJOUTE sans rien effacer (la même règle,
+// `fusionPageCommandesEbay`) ; le total et « complet » restent ceux de la dernière lecture complète (une lecture partielle
+// ne se présente jamais comme complète). État pas lu, jamais de lecture complète, ou trop vieille ⇒ lecture complète.
+// L'app (ouverte) relit toujours tout. Tenu par scripts/audit-ebay-appels.cjs (I1-I5).
+export const PLEINE_MS = 12 * 3600 * 1000;
+export const MARGE_INCREMENT_MS = 30 * 60 * 1000;
+export function depuisIncrement(etat, maintenant = Date.now()) {
+  if (!etat || typeof etat !== 'object') return null;
+  const pleine = Number(etat.pleineA), ok = Number(etat.okA);
+  if (!(pleine > 0) || !(ok > 0) || etat.complet !== true) return null;
+  if (maintenant - pleine > PLEINE_MS || maintenant - ok > PLEINE_MS || ok < pleine) return null;
+  return new Date(ok - MARGE_INCREMENT_MS).toISOString();
+}
+export const urlCommandes = (depuis) => (depuis ? `${URL_COMMANDES}&filter=${encodeURIComponent(`lastmodifieddate:[${depuis}..]`)}` : URL_COMMANDES);
 
 async function ebayJson(url, token) {
   try {
@@ -66,8 +85,10 @@ export function etatConnexionApres(avant, r, maintenant = Date.now()) {
   if (!r || RAISONS_NON_RANGEES.has(r.reason)) return undefined;
   const a = avant && typeof avant === 'object' ? avant : {};
   const ent = (v) => (Number.isInteger(v) ? v : null);
-  if (r.ok === true) return { v: 1, okA: maintenant, essaiA: maintenant, raison: null, statut: 200, echecs: 0, depuis: null, lues: ent(r.lues), total: ent(r.total), complet: r.complet === true };
-  return { v: 1, okA: Number(a.okA) > 0 ? Number(a.okA) : null, essaiA: maintenant, raison: String(r.reason || 'ebay').slice(0, 40), statut: ent(r.status),
+  const pleineAvant = Number(a.pleineA) > 0 ? Number(a.pleineA) : null;
+  if (r.ok === true && r.increment) return { v: 1, okA: maintenant, essaiA: maintenant, raison: null, statut: 200, echecs: 0, depuis: null, lues: ent(a.lues), total: ent(a.total), complet: a.complet === true, pleineA: pleineAvant, incrementLues: ent(r.lues) };
+  if (r.ok === true) return { v: 1, okA: maintenant, essaiA: maintenant, raison: null, statut: 200, echecs: 0, depuis: null, lues: ent(r.lues), total: ent(r.total), complet: r.complet === true, pleineA: r.complet === true ? maintenant : pleineAvant };
+  return { v: 1, pleineA: pleineAvant, okA: Number(a.okA) > 0 ? Number(a.okA) : null, essaiA: maintenant, raison: String(r.reason || 'ebay').slice(0, 40), statut: ent(r.status),
     echecs: (Number.isInteger(a.echecs) ? a.echecs : 0) + 1, depuis: Number(a.depuis) > 0 && a.raison ? Number(a.depuis) : maintenant,
     lues: ent(a.lues), total: ent(a.total), complet: a.complet === true };
 }
@@ -81,12 +102,13 @@ export async function rangerEtatConnexion(owner, suffixe, r, modifier = modifier
 // Les PAGES de commandes, lues l'une après l'autre ; la pagination est validée par la même fusion que la
 // synchro (`fusionPageCommandesEbay` refuse une page qui ne suit pas). Rend `{ ok, pages:[{offset,data}], status }` ;
 // une page suivante ratée ARRÊTE la lecture (les pages lues sont rangées, `complet` faux : « au moins »).
-export async function lirePagesCommandes(jeton, { json = ebayJson, pagesMax = PAGES_MAX, maintenant = Date.now() } = {}) {
+export async function lirePagesCommandes(jeton, { json = ebayJson, pagesMax = PAGES_MAX, maintenant = Date.now(), depuis = null } = {}) {
+  const base = urlCommandes(depuis);
   const pages = [];
   let prec = null, offset = 0, status = 0;
   const gen = 'essai-' + maintenant;
   for (let i = 0; i < pagesMax; i++) {
-    const r = await json(offset ? `${URL_COMMANDES}&offset=${offset}` : URL_COMMANDES, jeton);
+    const r = await json(offset ? `${base}&offset=${offset}` : base, jeton);
     if (!r.ok || !r.data || !Array.isArray(r.data.orders)) { if (i === 0) return { ok: false, status: r.status, pages }; break; }
     const f = fusionPageCommandesEbay(prec, r.data, offset, maintenant, gen);
     if (!f) { if (i === 0) return { ok: false, status: r.status, forme: true, pages }; break; }
@@ -112,13 +134,15 @@ export function fusionPages(d, pages, at, gen) {
 // Les commandes d'UN compte eBay de CE vendeur. `token` facultatif (la route
 // a déjà le sien). Rend `{ ok, range, reason?, status? }` : `range === true`
 // seulement si la base a CONFIRMÉ l'écriture. L'état de la connexion est rangé à chaque fois.
-export async function relireCommandesCompte({ owner, compte, token }) {
+export async function relireCommandesCompte({ owner, compte, token, increment = false }) {
   const suffixe = (compte && compte.suffixe) || '';
-  const r = await relireCommandesCompteBrut({ owner, suffixe, token, compte });
+  let depuis = null;
+  if (increment) { let e; try { e = await lireDonnee(LIGNE_CONNEXION + suffixe, owner); } catch (_) { e = undefined; } depuis = depuisIncrement(e); }
+  const r = await relireCommandesCompteBrut({ owner, suffixe, token, compte, depuis });
   await rangerEtatConnexion(owner, suffixe, r);
   return r;
 }
-async function relireCommandesCompteBrut({ owner, suffixe, token, compte }) {
+async function relireCommandesCompteBrut({ owner, suffixe, token, compte, depuis = null }) {
   let jeton = token;
   if (!jeton) {
     let at;
@@ -126,7 +150,7 @@ async function relireCommandesCompteBrut({ owner, suffixe, token, compte }) {
     if (!at.ok) return { ok: false, range: false, reason: at.reason || 'jeton', status: at.status || 502 };
     jeton = at.token;
   }
-  const lu = await lirePagesCommandes(jeton);
+  const lu = await lirePagesCommandes(jeton, { depuis });
   if (!lu.ok) {
     // 401 / 403 sur les commandes : eBay refuse CE jeton ou ce droit (`sell.fulfillment`) — le geste est de reconnecter.
     const reason = lu.forme ? 'forme' : lu.status === 0 ? 'ebay-injoignable' : (lu.status === 401 || lu.status === 403) ? 'refuse-ebay' : 'ebay';
@@ -138,8 +162,10 @@ async function relireCommandesCompteBrut({ owner, suffixe, token, compte }) {
   let res = null;
   const r = await modifierDonnee('ebay_orders' + suffixe, owner, (d) => {
     const f = fusionPages(d, lu.pages, at2, gen);
-    res = f;
-    return f ? { ...f, status: lu.status } : undefined;
+    // Une lecture des seules commandes modifiées : les commandes AJOUTÉES, le total et « complet » de la dernière lecture complète.
+    const g = f && depuis && d && typeof d === 'object' ? { ...f, total: d.total ?? null, complet: d.complet === true, pagination: d.pagination || f.pagination, increment: { at: at2, depuis, lues: f.lues } } : f;
+    res = g;
+    return g ? { ...g, status: lu.status } : undefined;
   });
   // (28 nov., ebay-livraison) LES N° DE SUIVI des commandes parties, sans geste : après les commandes rangées.
   // Un échec ici ne change rien à la relecture (les commandes sont rangées) : il est seulement dit (`suivis`).
@@ -156,7 +182,7 @@ async function relireCommandesCompteBrut({ owner, suffixe, token, compte }) {
   if (r === true) { try { europe = await retirerFreresEurope({ owner, suffixe, token: jeton, orders: toutes, marche: marcheDuCompte(compte) || MARCHE_DEFAUT, lireDonnee, modifierDonnee, lireReglageVendeur, fetcher: (...a) => fetchAvecDelai(...a), apiOrigin: EBAY_API }); } catch (_) { europe = { faits: [], echecs: [], erreur: true }; } }
   return { ok: r === true, range: r === true, reason: r === true ? undefined : (r === null ? 'base' : 'ecriture'), status: r === true ? 200 : 503,
     ...(europe && (europe.faits.length || europe.echecs.length) ? { europe: { faits: europe.faits.length, echecs: europe.echecs.length } } : {}),
-    lues: toutes.length, pages: lu.pages.length, total: res && Number.isInteger(res.total) ? res.total : null, complet: !!(res && res.complet), capturedAt: at2, ...(suivis ? { suivis } : {}), ...(achats ? { achats: { ok: achats.ok, range: achats.range, reason: achats.reason } } : {}) };
+    ...(depuis ? { increment: true } : {}), lues: toutes.length, pages: lu.pages.length, total: res && Number.isInteger(res.total) ? res.total : null, complet: !!(res && res.complet), capturedAt: at2, ...(suivis ? { suivis } : {}), ...(achats ? { achats: { ok: achats.ok, range: achats.range, reason: achats.reason } } : {}) };
 }
 
 // Les dépendances de la relecture des achats (exportées pour la route `achats`, qui range ce qu'elle lit).

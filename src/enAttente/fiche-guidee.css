@@ -237,3 +237,18 @@
 .na-pret-ligne dd { margin: 0; text-align: right; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .na-pret-q { display: grid; gap: 8px; }
 .se-question { display: block; margin-top: 2px; font: var(--n-t-legende); font-weight: 600; color: var(--n-encre); }
+
+/* (23 déc., article-pilote) « Tu es d'accord avec ce prix ? » — le prix en grand, la question du robot ; « Oui » est le plein du pied. */
+.na-qp { padding: 16px 16px 10px; background: linear-gradient(160deg, color-mix(in srgb, var(--n-accent) 12%, var(--n-carte)) 0%, var(--n-carte) 70%);
+  border-color: color-mix(in srgb, var(--n-accent) 30%, var(--n-bord)); animation: na-prop-entre 260ms cubic-bezier(.23, 1, .32, 1) both; }
+.na-qp-tete { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; color: var(--n-encre); font: var(--n-t-corps-fort, 600 15px/1.35 system-ui); }
+.na-qp-robot { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--n-accent); color: #fff; flex: none; }
+.na-qp-prix { display: flex; align-items: baseline; gap: 4px; margin: 4px 0 2px; color: var(--n-encre); font-variant-numeric: tabular-nums; }
+.na-qp-prix b { font: 700 44px/1 var(--n-police, system-ui); letter-spacing: -0.02em; }
+.na-qp-prix span { font: 600 22px/1 var(--n-police, system-ui); color: var(--n-encre-2); }
+.na-qp-dit { margin: 0 0 10px; color: var(--n-encre-2); font: var(--n-t-second, 400 13px/1.35 system-ui); }
+.na-qp-gestes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 6px; }
+.na-qp-lien { min-height: 44px; }
+.na-qp-neplus { margin-bottom: 12px; }
+.na-prix-par { display: flex; align-items: center; gap: 6px; margin: 8px var(--n-marge); color: var(--n-encre-2); }
+@media (prefers-reduced-motion: reduce) { .na-qp { animation: none; } }

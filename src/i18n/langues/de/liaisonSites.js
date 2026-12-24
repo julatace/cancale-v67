@@ -149,4 +149,10 @@ export default {
   "lia.vendu.ebayDesc": "Der Artikel ist verkauft. eBay beendet die Anzeige, endgültig.",
   "lia.vendu.ebayOui": "Ja, beenden",
   "lia.vendu.ebayDeja": "eBay-Entfernung schon angefragt — sieh auf eBay nach.",
+  // (23 déc., ebay-complet) deux N° en jeu : celui de l’annonce qui a l’achat relié est proposé
+  "lia.q.achat": "Nr. {numero} hat den verknüpften Einkauf: diese behalten?",
+  "lia.q.deuxAchats": "Beide haben einen verknüpften Einkauf: wähle die Nr., die bleibt.",
+  "lia.q.aucunAchat": "Kein verknüpfter Einkauf: wähle die Nr., die bleibt.",
+  "lia.q.carton": "Die andere Nr. wird nie wieder vergeben. Steht sie auf einem Karton, streiche sie durch.",
+  "lia.q.propose": "Mit dem Einkauf",
 };

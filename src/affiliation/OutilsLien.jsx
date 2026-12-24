@@ -31,7 +31,7 @@ export function ChoisirCode({ j = '', entetes = null, codeActuel = '', onFait = 
     if (status === 200 && r && r.ok) { setEtat('ok'); setLien(r.lien || ''); setCode(''); setCanal(''); if (onFait) onFait(r); return; }
     setEtat(status === 0 ? 'refus:autre' : 'refus:' + ((r && r.raison) || 'autre'));
   };
-  const partager = async () => { try { if (navigator.share) await navigator.share({ url: lien }); else await navigator.clipboard.writeText(lien); } catch (_) {} };
+  const partager = async () => { try { if (typeof navigator.share === 'function') await navigator.share({ url: lien }); else await navigator.clipboard.writeText(lien); } catch (_) {} };
   const propre = (v) => v.toUpperCase().replace(/[^A-Z0-9]/g, '');
   return (
     <section className="vrm-affl" data-affl-code="" data-affl-etat={etat || ''}>

@@ -70,7 +70,7 @@ export default {
   "ecx.politiques.inactives": "Regole di vendita non attivate su eBay.",
   "ecx.etape.automatismes.titre": "I tuoi automatismi",
   "ecx.etape.automatismes.phrase": "Tutti spenti. Scegli tu quali accendere.",
-  "ecx.etape.automatismes.pourquoi": "Ogni automatismo è spento di default e non scende mai sotto il tuo minimo (prezzo minimo, altrimenti acquisto + 10 %). Accenderlo chiede la tua conferma.",
+  "ecx.etape.automatismes.pourquoi": "Ogni automatismo è spento di default e non scende mai sotto il tuo minimo (prezzo minimo, altrimenti la tua regola generale). Accenderlo chiede la tua conferma.",
   "ecx.auto.allume": "Acceso",
   "ecx.auto.eteint": "Spento",
   "ecx.auto.choisir": "Scegli i miei automatismi",
@@ -130,4 +130,11 @@ export default {
   "ecx.sync.aucun": "Nessun account collegato qui",
   "ecx.sync.echec": "Una lettura è fallita · nulla è perso",
   "ecx.sync.partiel": "Letto in parte · il resto è conservato",
+  // (23 déc., ebay-complet) les ventes eBay par pays : un constat, jamais un conseil
+  "ecx.pays.titre": "Vendite per paese",
+  "ecx.pays.une": "1 vendita · {part}%",
+  "ecx.pays.n": "{n} vendite · {part}%",
+  "ecx.pays.pasSu": "Paese non noto",
+  "ecx.pays.sur": "Importo noto per {n} su {total}",
+  "ecx.pays.pied": "Paese di consegna letto su ogni vendita pagata.",
 };

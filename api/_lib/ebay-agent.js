@@ -29,7 +29,7 @@ export async function executerAvecJournal({action,b,execute,modifier}) {
  if(saved!==true)return {status:503,body:{ok:false,error:'Le suivi de cette action n’a pas pu être préparé. Réessaie plus tard ; rien n’a été envoyé.',reason:'journal'}};
  let r;try{r=await execute();}catch(_){r={status:504,body:{ok:false,reason:'incertain',error:'État incertain : relis les données eBay avant de recommencer.'}};}
  const etat=r.body?.ok?'reussi':r.body?.reason==='incertain'?'incertain':'refuse';
- let completed;try{completed=await modifier(d=>({...d,items:(d?.items || []).map(x=>x.id===entry.id?{...x,etat,termineAt:Date.now()}:x)}));}catch(_){completed=false;}
+ let completed;try{completed=await modifier(d=>({...d,items:(d?.items || []).map(x=>x.id===entry.id?{...x,etat,termineAt:Date.now(),...(r.body?.ok && r.body.valeur!=null?{valeur:String(r.body.valeur).slice(0,64)}:{})}:x)}));}catch(_){completed=false;}   // (23 déc., ebay-gestion) `valeur` : l'état d'avant, pour « Annuler » (src/ebay/gerer/regles.js INVERSES)
  // Un échec du journal après l'envoi ne transforme pas une réussite en échec.
  return {...r,body:{...r.body,journalId:entry.id,...(completed!==true?{journalAvertissement:'Résultat non enregistré : relis eBay avant toute nouvelle tentative.'}:{})}};
 }

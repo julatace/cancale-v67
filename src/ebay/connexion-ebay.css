@@ -130,6 +130,13 @@
   @keyframes ecx-glisse { from { opacity: 0; transform: translateX(28px); } }
   @keyframes ecx-glisse-retour { from { opacity: 0; transform: translateX(-28px); } }
   @keyframes ecx-tourne { to { transform: rotate(360deg); } }
+  /* (22 déc. soir, lot ebay-fini) Accueil : trois bénéfices visibles, la ligne de confiance sous le bouton ; au retour, le
+     pseudo et les annonces trouvées montent après la coche (total ≤ 1,5 s ; mouvement réduit ⇒ aucun, règle ci-dessous). */
+  :root:root body .ecx-benefices { margin: 0 0 4px !important; }
+  :root:root body .ecx-confiance { display: flex !important; align-items: center !important; gap: 8px !important; margin: 14px 0 0 !important;
+    font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  :root:root body .ecx-confiance .ecx-ic { flex: none !important; }
+  :root:root body .ecx-trouve { animation: ecx-monte 320ms cubic-bezier(.32, .72, 0, 1) 700ms both !important; }
   @media (prefers-reduced-motion: reduce) {
     :root:root body :is(.ecx, .ecx-retour, .ecx-fiche, .ecx-guide), :root:root body :is(.ecx, .ecx-retour, .ecx-fiche, .ecx-guide) * { animation: none !important; transition: none !important; }
   }

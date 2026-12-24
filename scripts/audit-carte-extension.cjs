@@ -123,7 +123,7 @@ function monde(b, maintenant, { favoris, reglages = true, dressing } = {}) {
     { id: 105, title: 'Puma Suede 40', price: { amount: '45.0', currency_code: 'EUR' } },
   ];
   b.poser(`harvest_${UID}_listings`, { capturedAt: new Date(maintenant - H).toISOString(), payload: { pagination: { total_entries: items.length }, items } });
-  b.poser('main', { vinted_offres_garde: { v: 1, at: maintenant - H, items: [], complet: true, manques: [], ambigus: 0 }, vrm_securite_comptes: { plateformes: { vinted: { repos: { actif: false } } } } });
+  b.poser('main', { vrm_regle_prix: { v: 1, pct: 80 }, vinted_offres_garde: { v: 1, at: maintenant - H, items: [], complet: true, manques: [], ambigus: 0 }, vrm_securite_comptes: { plateformes: { vinted: { repos: { actif: false } } } } });
 }
 // La route, appelée comme Vercel l'appelle.
 function appelRoute(handler) {
@@ -164,7 +164,7 @@ async function principal() {
     const t = Date.now();
     const f = faireFond({ src: SRC, connecte, onglets: onglets || [{ id: 7, url: 'https://www.vinted.fr/member/111', status: 'complete' }],
       store: Object.assign({ vrmActions: { [UID]: Array.from({ length: actionsDeja }, (_, i) => t - 1000 - i) } }, store),
-      lignes: { main: { capturedAt: new Date().toISOString(), vrm_securite_comptes: { plateformes: { vinted: { repos: { actif: false } } } } } },
+      lignes: { main: { capturedAt: new Date().toISOString(), vrm_regle_prix: { v: 1, pct: 80 }, vrm_securite_comptes: { plateformes: { vinted: { repos: { actif: false } } } } } },   // (23 déc.) SA règle générale : sans elle (ni prix mini), aucune offre ne part
       vinted: vinted || vintedDefaut, vrm: async (e) => (e.mode === 'favoris' ? route(e) : null) });
     f.ctx.authToken = async () => ({ access_token: 'session', user_id: U });
     // (22 nov.) la session rangée est la MÊME (sinon `sbGet` rend « pas su » et la garde du prix, 5.432, ne relit pas `main`).

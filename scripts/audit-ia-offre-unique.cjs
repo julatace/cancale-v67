@@ -35,6 +35,7 @@ const MUTATIONS = [
   ['droitsIa sans paiement', 'api/_lib/plan-regle.js', 'abonnementPaye(abonnement.statut, abonnement.fin_periode, maintenant) ? lu : null', 'lu'],
   ['droitsDuPlan hors de la porte', 'api/_lib/plan-regle.js', 'ia: iaPermise(plan),', "ia: offreOuvre(plan, 'ia'),"],
   ['Publier tout seul sur sa propre liste', 'src/publier/publierSeul.js', '  return iaPermise(plan) ? Object.freeze({ ok: true, raison: null })', "  return plan !== 'gratuit' ? Object.freeze({ ok: true, raison: null })"],
+  ['porte du palier payant retirée', 'api/_lib/ia-en-ligne.js', '      if (!palierPayantConfirme(deps.palier)) return repondre(res, 503, PAS_PRETE);', ''],
   ['porte du banc PRÊT retirée', 'api/_lib/ia-en-ligne.js', '      if (!iaOuverteDe(v, deps.modele || MODELE_DEFAUT)) return repondre(res, 503, PAS_PRETE);\n', ''],
   ['route : propriétaire oublié', 'api/_lib/ia-en-ligne.js', 'droitsIa({ abonnement: ab, maintenant, proprietaire: await proprietaireDe(deps, u.id) })', 'droitsIa({ abonnement: ab, maintenant })'],
   ['app : « pas su » ouvert', 'src/abonnement/porteIa.js', "    if (iaPermise(r && r.plan)) return true;", "    if (!r || r.plan == null || iaPermise(r.plan)) return true;"],
@@ -104,7 +105,8 @@ async function jouer(racine) {
   ok(d('pro').annonces > 0 && d('pro').reponses > 0, 'IA en ligne : 19,99 € payé ⇒ crédits');
   ok(d('illimite').annonces > 0, 'IA en ligne : 24,99 € payé ⇒ crédits');
   ok(d('solo').annonces === 0 && d('solo').reponses === 0, 'IA en ligne : ancien solo payé ⇒ 0 (il garde l’IA du navigateur, pas un service qui coûte)');
-  ok(d('extension').annonces === 0 && d('extension').reponses === 0, 'IA en ligne : 9,99 € ⇒ 0');
+  // (23 déc., Julien) 9,99 € PAYÉ : 10 annonces offertes, 0 réponse ; jamais pendant l'essai (aucun abonnement payé) ni résilié.
+  ok(d('extension').annonces === 10 && d('extension').reponses === 0 && d('extension').offertes === true && d('extension', 'trialing').annonces === 0 && d('extension', 'active', passe).annonces === 0, 'IA en ligne : 9,99 € payé ⇒ 10 annonces offertes, 0 réponse ; essai ou fini ⇒ 0');
   ok(d('gratuit').annonces === 0, 'IA en ligne : gratuit ⇒ 0');
   ok(d('pro', 'trialing').annonces === 0, 'IA en ligne : essai (trialing) ⇒ 0 (rien payé)');
   ok(d('pro', 'past_due').annonces === 0, 'IA en ligne : impayé ⇒ 0');
@@ -153,8 +155,14 @@ async function jouer(racine) {
   }
   // 7. La route de l'IA en ligne : la porte du banc « PRÊT » d'abord, puis les droits (avec le propriétaire du serveur).
   const route = sansCommentaires(fs.readFileSync(f('api/_lib/ia-en-ligne.js'), 'utf8'));
-  const iP = route.indexOf('return repondre(res, 503, PAS_PRETE)'), iD = route.indexOf('const d = lireDemande(corps)');
-  ok(iP > 0 && iD > iP, 'route : la porte du banc PRÊT passe avant toute demande');
+  // (23 déc., ia-verif) DEUX portes avant toute demande : le palier payant ET le verdict PRÊT. Chercher « le premier PAS_PRETE »
+  // ne voyait plus le verdict depuis l'ajout du palier (la mutation « porte du banc PRÊT retirée » survivait) : chacune est cherchée.
+  const iD = route.indexOf('const d = lireDemande(corps)');
+  const iV = route.search(/if \(!iaOuverteDe\(v, deps\.modele \|\| MODELE_DEFAUT\)\) return repondre\(res, 503, PAS_PRETE\)/);
+  const iPal = route.search(/if \(!palierPayantConfirme\(deps\.palier\)\) return repondre\(res, 503, PAS_PRETE\)/);
+  const iA = route.indexOf("if (action !== 'demande')");
+  ok(iV > iA && iA > 0 && iD > iV, 'route : la porte du banc PRÊT (verdict) passe avant toute demande');
+  ok(iPal > iA && iD > iPal, 'route : la porte du palier payant passe avant toute demande');
   ok((route.match(/droitsIa\(\{ abonnement: ab, maintenant, proprietaire:/g) || []).length === 2, 'route : droitsIa reçoit le propriétaire lu par le serveur (état et demande)');
   return ko;
 }

@@ -405,7 +405,9 @@ process.on('exit', () => { if (!fini) { console.log('❌ audit-lot5355 : arrêt�
     const ligne = base.get(k(NEUF, idNeuf));
     dit(!!ligne, 'S1 rangée chez LUI (owner = sa session), pas chez le propriétaire', [...base.keys()]);
     const cles = ligne ? Object.keys(ligne).sort().join(',') : '';
-    dit(cles === ['at', 'depuis', 'ecran', 'extension', 'navigateur', 'sceau', 'texte', 'version'].sort().join(','), 'S1 la ligne n’a QUE texte, version, extension, écran, navigateur, depuis, heure (+ sceau) — ni pseudo, ni montant, ni e-mail, ni capture, ni plantage', cles);
+    // (23 déc., lancement) + 4 faits de diagnostic sans donnée sensible (état de l'extension, langue, offre, « capture jointe » :
+    // l'image elle-même est rangée à part, sur SA case) — vides ici.
+    dit(cles === ['at', 'depuis', 'ecran', 'extension', 'navigateur', 'sceau', 'texte', 'version', 'extEtat', 'langue', 'plan', 'capture'].sort().join(',') && ['extEtat', 'langue', 'plan', 'capture'].every((c) => ligne[c] === ''), 'S1 la ligne n’a QUE texte, version, extension, écran, navigateur, depuis, heure, état de l’extension, langue, offre, « capture » (+ sceau) — ni pseudo, ni montant, ni e-mail, ni image, ni plantage', cles);
     dit(ligne && ligne.version === '13 novembre à 10:30' && ligne.extension === '5.380.0' && ligne.ecran === 'ventes' && ligne.navigateur === 'Chrome', 'S1 les cinq faits techniques sont ceux de l’app', ligne);
     dit(ligne && Math.abs(Date.parse(ligne.at) - t0) < 60000, 'S1 l’heure est posée par le SERVEUR', ligne && ligne.at);
     dit(ligne && !/87,50|marie_dupont|acheteuse|lea75/.test(ligne.texte) && /\{montant\}/.test(ligne.texte) && /\{email\}/.test(ligne.texte) && /\{pseudo\}/.test(ligne.texte), 'S1 le texte tapé est masqué (montant, e-mail, pseudos)', ligne && ligne.texte);

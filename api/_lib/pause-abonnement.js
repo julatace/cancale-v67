@@ -19,6 +19,7 @@ export const PHRASES_PAUSE = Object.freeze({
   annuel: "Ta formule annuelle est déjà payée pour l'année : une pause n'y changerait rien.",
   deja: 'Une pause est déjà prévue ou en cours.',
   'six-mois': 'Une seule pause tous les 6 mois.',
+  prevu: "Un changement d'offre est prévu à la fin de ta période : touche « Garder mon offre » d'abord, puis la pause.",   // (23 déc., lancement)
   statut: "Ton abonnement n'est pas actif.",
   'pas-su': "Je n'ai pas pu lire ton abonnement chez Stripe. Rien n'a changé ; réessaie dans un instant.",
 });

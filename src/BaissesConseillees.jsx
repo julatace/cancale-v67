@@ -51,8 +51,8 @@ export default function BaissesConseillees({ lignes = null, ventesLues = true, o
           <h2>{tr('bc.titre')}</h2>
           <BoutonIconeNatif libelle={tr('bc.fermer')} icone={<GlypheNatif nom="close"/>} className="vrm-ao-x" onClick={onFermer} attrs={{ 'data-bc-fermer': "" }}/>
         </header>
-        <p className="vrm-bc-resume" data-bc-resume={`${R.baisser}/${R.garder}/${R.achat}`}>
-          {[R.baisser ? tr('bc.resume.baisser', { n: R.baisser }) : '', R.garder ? tr('bc.resume.garder', { n: R.garder }) : '', R.achat ? tr('bc.resume.achat', { n: R.achat }) : ''].filter(Boolean).join(' · ')}
+        <p className="vrm-bc-resume" data-bc-resume={`${R.baisser}/${R.garder}/${R.mini}`}>
+          {[R.baisser ? tr('bc.resume.baisser', { n: R.baisser }) : '', R.garder ? tr('bc.resume.garder', { n: R.garder }) : '', R.mini ? tr('bc.resume.mini', { n: R.mini }) : ''].filter(Boolean).join(' · ')}
         </p>
         <p className="vrm-bp-note">{tr('bc.sous')}</p>
         {ventesLues === false ? <p className="vrm-bp-note" data-bc-ventes-pas-lues="">{tr('bc.ventesPasLues')}</p> : null}
@@ -75,7 +75,7 @@ export default function BaissesConseillees({ lignes = null, ventesLues = true, o
                   <span className="vrm-bc-decision">
                     {d.decision === 'baisser'
                       ? <><s>{eur(d.prix)}</s> → <b>{tr('bc.phrase', { p: d.sugg })}</b> <small>{tr('bc.pct', { n: d.pct })}</small></>
-                      : d.decision === 'achat' ? <b>{tr('bc.achat')}</b> : <b>{tr('bc.garder')}</b>}
+                      : d.decision === 'mini' ? <b>{tr('bc.mini')}</b> : <b>{tr('bc.garder')}</b>}
                   </span>
                   <small className="vrm-bc-raison" data-bc-raisons={d.raisons.map((r) => r.cle).join(' ')}>{texteRaisons(d.raisons, tr)}</small>
                 </span>

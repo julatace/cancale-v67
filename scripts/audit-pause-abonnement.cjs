@@ -368,7 +368,11 @@ const form = (s) => { const o = {}; for (const [k, v] of new URLSearchParams(s |
       const t = fs.readFileSync(path.join(RACINE, 'api', fic), 'utf8').replace(/\/\/.*$/gm, '');
       for (const m of t.matchAll(/\('POST', `subscriptions\/[\s\S]*?\);/g)) if (/\bitems\s*:/.test(m[0])) avecArticle.push(fic + ' ' + m[0].slice(0, 80));
     }
-    dit(avecArticle.length === 1 && /items: \[\{ id: lu\.articleId, price: prix\.id/.test(avecArticle[0] + src) && /^compte\.js/.test(avecArticle[0]),
+    // (23 déc., lancement) Le changement d'offre confirmé vit dans api/_lib/changement-offre.js (`appliquerChangement`,
+    // appelé par la route `changer-plan`) : c'est LUI, et lui seul, qui change l'article.
+    const srcCh = fs.readFileSync(path.join(RACINE, 'api', '_lib', 'changement-offre.js'), 'utf8').replace(/\/\/.*$/gm, '');
+    dit(avecArticle.length === 1 && /^_lib\/changement-offre\.js/.test(avecArticle[0]) && /items: \[\{ id: actuel\.articleId, price: cible\.prixId/.test(srcCh)
+      && /appliquerChangement\(\{/.test(src),
       'Z6 un seul appel du serveur change l’article d’un abonnement : le changement d’offre qu’il a confirmé', JSON.stringify(avecArticle));
   });
 

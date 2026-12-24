@@ -32,6 +32,11 @@ export function FeuilleOffresEbay({ lignes = [], onFermer, appel, corpsCompte = 
   const [coches, setCoches] = React.useState(() => new Set(pretes.map((l) => l.cle)));
   const [issues, setIssues] = React.useState({});
   const [enCours, setEnCours] = React.useState(false);
+  // (23 déc., ebay-parite) LE RYTHME AU HASARD entre deux offres (20 à 60 s, jamais deux fois le même — src/ebaySeries.js
+  // `tirerPause`, la plage des favoris Vinted) : la pause en cours est DITE (« Suivante dans 34 s »), « Tout arrêter » la coupe.
+  const [pause, setPause] = React.useState(null);   // null · { jusqua }
+  const [, setTic] = React.useState(0);
+  React.useEffect(() => { if (!pause) return undefined; const iv = setInterval(() => setTic((t) => t + 1), 1000); return () => clearInterval(iv); }, [pause]);
   const arret = React.useRef(false);
   const remise = lireRemise(remiseTxt);
   const remiseOk = remiseValide(remise);
@@ -43,11 +48,14 @@ export function FeuilleOffresEbay({ lignes = [], onFermer, appel, corpsCompte = 
     arret.current = false; setEnCours(true);
     await enSerie(choisies, (l) => { setIssues((m) => ({ ...m, [l.cle]: { etat: 'en-cours' } }));
       return appel({ action: 'offre', listingId: l.itemId, remise, confirme: true, prixVu: (l.prixCents / 100).toFixed(2), ...(message.trim() ? { message: message.trim().slice(0, 2000) } : {}), ...corpsCompte(l.compte) }); },
-    { surLigne: (cle, i) => setIssues((m) => ({ ...m, [cle]: i })), arret: () => arret.current });
+    { surLigne: (cle, i) => setIssues((m) => ({ ...m, [cle]: i })), arret: () => arret.current,
+      rythme: { surPause: (ms) => setPause(ms > 0 ? { jusqua: Date.now() + ms } : null) } });
+    setPause(null);
     setEnCours(false);
     if (surFini) surFini();
   };
   const faites = Object.values(issues).filter((i) => i && i.etat === 'fait').length;
+  const resteS = pause ? Math.max(0, Math.ceil((pause.jusqua - Date.now()) / 1000)) : 0;
   return (
     <Feuille ouverte onFermer={enCours ? () => {} : onFermer} titre={tr('ebaySeries.offres.titre')} attrs={{ 'data-ebay-serie': 'offres' }}
       pied={enCours
@@ -61,6 +69,8 @@ export function FeuilleOffresEbay({ lignes = [], onFermer, appel, corpsCompte = 
           <div style={{ marginTop: 10 }}><Champ libelle={tr('ebaySeries.offres.message')} valeur={message} onChange={(v) => { if (!enCours) setMessage(String(v || '').slice(0, 2000)); }} attrs={{ 'data-ebay-serie-message': '' }}/></div>
         </div>
       </Groupe>
+      {pause ? <p style={{ margin: '0 var(--n-marge, 16px) 8px', color: 'var(--n-encre)', fontWeight: 600 }} role="status" data-ebay-serie-pause={String(resteS)}>{tr('ebp23.offres.pause', { s: resteS })}</p> : null}
+      {!enCours && !faites ? <div style={{ margin: '0 var(--n-marge, 16px) 8px' }}><Pourquoi attrs={{ 'data-ebay-serie-rythme': '' }}><p>{tr('ebp23.offres.rythme')}</p></Pourquoi></div> : null}
       {faites ? <p style={{ margin: '0 var(--n-marge, 16px) 8px', color: 'var(--n-encre-2)' }} data-ebay-serie-resume={faites}>{tr('ebaySeries.resume', { faits: faites, n: choisies.length + faites })}</p> : null}
       <Groupe>
         {lignes.map((l) => {

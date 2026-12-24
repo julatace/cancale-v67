@@ -9,14 +9,13 @@
 //   2. Sinon, SON prix d'achat relié × SA marge cible (réglage, 1,5 × par défaut, Réglages → Mise en ligne). Source 'marge'.
 //   3. Sinon, l'ESTIMATION de l'IA (photos + texte : marque, modèle, état) — marquée « à vérifier », et JAMAIS assez seule pour
 //      une publication autonome (`autonome: false`). Source 'ia'. (La source n'est jamais montrée comme « IA de Chrome / en ligne ».)
-//   Dans TOUS les cas : jamais sous le PLANCHER (prix mini posé, sinon achat + 10 %). Aucune recherche sur le web ni chez les
+//   Dans TOUS les cas : jamais sous le PLANCHER (prix mini posé, sinon ta règle générale). Aucune recherche sur le web ni chez les
 //   autres vendeurs (refusé). « Pas su » ⇒ aucun prix (jamais 0).
 // Exécuté par scripts/audit-annonce-autonome.cjs (section C, mutations comprises) et scripts/audit-publier-seul.cjs.
 // ════════════════════════════════════════════════════════════════════════
 import { modeleSur, cleMarque } from '../ceQuiRapporte.js';
 
 export const N_MIN = 5;                 // = SEUIL_COMPARABLES de src/baisseConseillee.js (au moins 5 ventes datées)
-export const PLANCHER_MARGE = 0.10;     // sans prix mini : achat + 10 %
 export const MARGE_CIBLE_DEFAUT = 1.5;  // SA marge cible par défaut (achat × 1,5)
 export const MARGE_MIN = 1.1, MARGE_MAX = 4;
 export const SOURCES_AUTONOMES = Object.freeze(['ventes', 'marge']);   // la seule base d'une publication sans validation
@@ -37,10 +36,9 @@ function arrondiHaut(x) { const n = Number(x); const pas = n < 20 ? 1 : n < 100 
 // SA marge cible, bornée (1,1 à 4) ; absente ou fausse ⇒ 1,5.
 export function margeCible(v) { const n = num(v); return n != null && n >= MARGE_MIN && n <= MARGE_MAX ? Math.round(n * 100) / 100 : MARGE_CIBLE_DEFAUT; }
 
-// LE PLANCHER : le prix mini posé (> 0), sinon l'achat + 10 %, sinon null (aucun plancher connu).
+// LE PLANCHER : le prix mini posé (> 0), sinon null (23 déc., Julien : l'achat + 10 % est RETIRÉ ; un prix posé seul n'a pas d'autre base).
 export function plancherPrix({ prixMini = null, prixAchat = null } = {}) {
   const pm = num(prixMini); if (pm != null && pm > 0) return Math.round(pm * 100) / 100;
-  const a = num(prixAchat); if (a != null && a > 0) return Math.round(a * (1 + PLANCHER_MARGE) * 100) / 100;
   return null;
 }
 

@@ -168,7 +168,7 @@ export default function GestesPartout({ annonces = [], pasLus = [], enCours = fa
   return (
     <section className="nf-section gp" aria-label={tr('gp.titre')} data-gp={l.length} data-gp-sites={sites.join(',')} data-gp-pas-lus={pasLu.join(',') || undefined} data-gp-en-cours={enCours ? '1' : undefined}>
       <h3 className="nf-section-titre">{tr('gp.titre')}</h3>
-      {!l.length ? <p className="nf-vide" data-gp-vide={lecture || enCours ? 'lecture' : 'aucune'}>{lecture || enCours ? tr('gp.lecture') : tr('gp.aucune')}</p> : <>
+      {!l.length ? <p className="nf-vide" data-gp-vide={lecture || enCours ? 'lecture' : 'aucune'}>{lecture || enCours ? tr('gp.lectureSites') : tr('gp.aucune')}</p> : <>
         {bandeaux.map((b) => (
           <div key={b.site} className="gp-bandeau" role="status" data-gp-bandeau={b.site} data-gp-bandeau-raison={b.raison}>
             <span className="gp-bandeau-ic" aria-hidden="true"><Glyphe nom="lock" taille={16}/></span>

@@ -211,7 +211,7 @@ function BulleEnvoi({ e, onVue, onReessayer, desactive }) {
   const t = e.issue && !e.issue.ok ? 'echec' : ton;
   return (
     <div className="vrm-mb-envoi" data-mb-envoi={e.issue && e.issue.id ? String(e.issue.id) : 'non'} data-mb-ton={t} {...(e.photos ? { 'data-mph-envoi': e.photos.length } : {})}>
-      {e.photos && e.photos.length ? <div className={'vrm-mph-envoi-p' + (e.photos.length > 1 ? ' is-plusieurs' : '')}>{e.photos.map((src, i) => <img key={i} src={src} alt="" decoding="async"/>)}</div> : null}
+      {e.photos && e.photos.length ? <div className={'vrm-mph-envoi-p' + (e.photos.length > 1 ? ' is-plusieurs' : '')}>{e.photos.map((src) => <img key={src} src={src} alt="" decoding="async"/>)}</div> : null}
       {e.texte ? <div className="vrm-mb-envoi-b vrm-sensible">{e.texte}</div> : null}
       <IssueOuSuivi issue={e.issue} onVue={surVue} beau={{ apres }}/>
     </div>
@@ -354,7 +354,7 @@ export function BoutonPanneauConv({ site, compte, conv, action, libelle }) {
 }
 
 // (28 nov., messages-parfaits — Julien : « faire une contre-offre DEPUIS L'APP », « jamais sous le plancher sauf si je le force »)
-// `plancher` : { c (centimes), de: 'mini' | 'achat' } — le prix mini, sinon l'achat + 10 % (src/reglesAuto.js `plancherBaisse`,
+// `plancher` : { c (centimes), de: 'mini' | 'achat' } — le prix mini, sinon ta règle générale (src/reglesAuto.js `plancherBaisse`,
 // la règle de la baisse) ; null = aucun plancher connu. « Autre prix » : un montant SAISI par lui, jugé par `prixContreOffre`
 // (src/messages/contreOffre.js) ; sous le plancher (ou sans plancher connu) ⇒ rien ne part sans SA case « je le veux quand
 // même » ET sa confirmation. `affiche` : le prix de l'annonce (une contre-offre au-dessus n'a pas de sens : refusée, dite).

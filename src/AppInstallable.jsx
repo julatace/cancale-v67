@@ -8,7 +8,8 @@ import { ouvrirChoixNotifs } from './notifications/ouvrir.js';   // (20 déc.) �
 import './design/app-installable.css';
 import { CLE_MAJ_REFUSEE } from './miseAJour.js';
 import { rechargerVersNouvelle } from './chargementSur.js';
-import { aideInstallationVisible, compterVisite, noterAideVue, plateformeIci, guideDejaFerme, DELAI_AIDE_MS, pushInstalleeVisible, etatPushIci, noterPushVue, jetonSession, DELAI_PUSH_MS } from './aideInstallation.js';
+import { aideInstallationVisible, noterAideVue, dejaVueIci, plateformeIci, guideDejaFerme, DELAI_APRES_GESTE_MS, sessionIci, lireCompteInstaller, ecrireCompteInstaller, pushInstalleeVisible, etatPushIci, noterPushVue, jetonSession, DELAI_PUSH_MS } from './aideInstallation.js';
+import { BASE_URL, BASE_CLE } from './baseSupabase.js';
 import { cleVapid } from './vapid.js';
 import { tr, ajouterTextes } from './i18n/index.js';
 import installerFr from './i18n/langues/fr/installer.js';
@@ -97,42 +98,54 @@ const IllustrationIphone = () => (
   </svg>
 );
 
-// L'aide d'installation : iPhone (deux gestes, et le geste dessiné) ou Android (le bouton du navigateur).
+// L'aide d'installation : iPhone (deux gestes, et le geste dessiné), Android ou ordinateur (le bouton du navigateur).
+// (23 déc., lancement) Après SON premier geste réussi (`vrm:geste-reussi`), une fois par COMPTE : la ligne de son compte est
+// lue, puis écrite (« montrée ») AVANT d'être montrée ; pas su ou écriture non confirmée ⇒ rien (src/aideInstallation.js).
 export function AideInstallation({ actif = true }) {
   useLangue();
   const [plateforme, setPlateforme] = React.useState(null);
+  const sessionRef = React.useRef(null);
   React.useEffect(() => {
     if (!actif) return undefined;
-    let etat;
-    try { etat = compterVisite(); } catch (_) { return undefined; }
-    let t = null;
-    const essayer = () => {
+    let fini = false, t = null, toucher = 0;
+    // Un geste = SON toucher (ou sa touche) juste avant le « ✓ » : un succès automatique au chargement ne compte pas.
+    const touche = () => { toucher = Date.now(); };
+    window.addEventListener('pointerdown', touche, true); window.addEventListener('keydown', touche, true);
+    const surGeste = () => {
+      if (fini || !toucher || Date.now() - toucher > 15000) return;
+      const session = sessionIci();
       const p = plateformeIci(!!window.__vrmInviteInstallation);
-      if (!aideInstallationVisible({ plateforme: p, etat, guideFerme: guideDejaFerme() })) return;
+      if (!session || !p || dejaVueIci(session.uid)) return;
+      fini = true;
       clearTimeout(t);
-      t = setTimeout(() => {
+      t = setTimeout(async () => {
+        const compte = await lireCompteInstaller({ base: BASE_URL, cle: BASE_CLE, session });
+        if (compte && compte.vue) { noterAideVue(undefined, Date.now(), session.uid); return; }
         // Relue au moment de montrer : installée entre-temps, ou plus d'invite ⇒ rien.
         const p2 = plateformeIci(!!window.__vrmInviteInstallation);
-        if (!p2) return;
-        noterAideVue();
+        if (!aideInstallationVisible({ plateforme: p2, compte, geste: true, guideFerme: guideDejaFerme() })) return;
+        if (!(await ecrireCompteInstaller({ base: BASE_URL, cle: BASE_CLE, session, reponse: 'montree' }))) return;
+        noterAideVue(undefined, Date.now(), session.uid);
+        sessionRef.current = session;
         setPlateforme(p2);
-      }, DELAI_AIDE_MS);
+      }, DELAI_APRES_GESTE_MS);
     };
-    essayer();
-    window.addEventListener('vrm:invite-installation', essayer);
-    return () => { clearTimeout(t); window.removeEventListener('vrm:invite-installation', essayer); };
+    window.addEventListener('vrm:geste-reussi', surGeste);
+    return () => { clearTimeout(t); window.removeEventListener('vrm:geste-reussi', surGeste); window.removeEventListener('pointerdown', touche, true); window.removeEventListener('keydown', touche, true); };
   }, [actif]);
   if (!plateforme) return null;
-  const fermer = () => setPlateforme(null);
+  // Sa réponse, rangée sur SON compte (tentée ; « montrée » est déjà écrit : elle ne reviendra pas de toute façon).
+  const repondre = (reponse) => { ecrireCompteInstaller({ base: BASE_URL, cle: BASE_CLE, session: sessionRef.current, reponse }).catch(() => {}); };
+  const fermer = (reponse = 'fermer') => { repondre(reponse); setPlateforme(null); };
   const installer = async () => {
     const inv = window.__vrmInviteInstallation;
     window.__vrmInviteInstallation = null;
-    fermer();
+    fermer('installer');
     try { if (inv) { await inv.prompt(); } } catch (_) {}
   };
   return (
     <div className="vrm-inst" role="dialog" aria-label={tr('installer.titre')} data-aide-installation={plateforme}>
-      <button type="button" className="vrm-inst-fermer" onClick={fermer} aria-label={tr('installer.fermer')} data-inst-geste="fermer">
+      <button type="button" className="vrm-inst-fermer" onClick={() => fermer('fermer')} aria-label={tr('installer.fermer')} data-inst-geste="fermer">
         <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
       </button>
       {plateforme === 'iphone' ? (
@@ -143,17 +156,17 @@ export function AideInstallation({ actif = true }) {
             <li><span className="vrm-inst-n">1</span>{tr('installer.iphone.touche')} <Partager /> <b>{tr('installer.iphone.partager')}</b></li>
             <li><span className="vrm-inst-n">2</span>{tr('installer.iphone.puis')} <Ajouter /> <b>{tr('installer.iphone.ecranAccueil')}</b></li>
           </ol>
-          <BoutonBase variante="secondaire" className="vrm-inst-ok" onClick={fermer} data-inst-geste="compris">{tr('installer.compris')}</BoutonBase>
+          <BoutonBase variante="secondaire" className="vrm-inst-ok" onClick={() => fermer('compris')} data-inst-geste="compris">{tr('installer.compris')}</BoutonBase>
         </div>
       ) : (
         <>
           <img className="vrm-inst-icone" src="/vrm-icon-v5-192.png" alt="" width="44" height="44" />
           <div className="vrm-inst-corps">
             <strong className="vrm-inst-titre">{tr('installer.titre')}</strong>
-            <p className="vrm-inst-texte">{tr('installer.android.texte')}</p>
+            <p className="vrm-inst-texte">{tr(plateforme === 'ordinateur' ? 'installer.ordinateur.texte' : 'installer.android.texte')}</p>
             <div className="vrm-inst-boutons">
               <BoutonBase variante="primaire" className="vrm-inst-ok" onClick={installer} data-inst-geste="installer">{tr('installer.installer')}</BoutonBase>
-              <BoutonBase variante="secondaire" className="vrm-inst-ok" onClick={fermer} data-inst-geste="plus-tard">{tr('installer.plusTard')}</BoutonBase>
+              <BoutonBase variante="secondaire" className="vrm-inst-ok" onClick={() => fermer('plus-tard')} data-inst-geste="plus-tard">{tr('installer.plusTard')}</BoutonBase>
             </div>
           </div>
         </>

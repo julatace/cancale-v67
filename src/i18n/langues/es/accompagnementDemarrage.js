@@ -5,7 +5,7 @@ export default {
   "acc.commencer": "Guíame paso a paso",
   "acc.duree": "Tres pasos, uno cada vez",
   "acc.suivante": "Paso siguiente",
-  "acc.fermer": "Por ahora está bien",
+  "acc.fermerDemarrage": "Por ahora está bien",
   "acc.passer": "Saltar la animación",
   "acc.revoir": "Volver a ver",
   "acc.tonNavigateur": "tu navegador",

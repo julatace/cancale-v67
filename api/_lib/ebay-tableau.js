@@ -224,6 +224,9 @@ export function santeVendeur(d) {
       cle: String((m && m.metricKey) || ''), nom: String((m && m.name) || '').slice(0, 80),
       valeur: valeurMetrique(m && m.value), niveau: String((m && m.level) || '').toUpperCase(),
       seuil: valeurMetrique(m && (m.thresholdUpperBound ?? m.thresholdLowerBound)),
+      // (23 déc., ebay-huit) le SENS du seuil : `thresholdUpperBound` = un plafond (taux de défauts), `thresholdLowerBound` =
+      // un plancher (nombre de ventes, suivi valide) — doc « Seller standards profile ». Aucun des deux ⇒ null (pas su).
+      borne: m && m.thresholdUpperBound != null ? 'max' : m && m.thresholdLowerBound != null ? 'min' : null,
       type: String((m && m.type) || '').toUpperCase(),
     })).filter((m) => m.cle),
   };

@@ -145,7 +145,7 @@ const J = 864e5;
     dit(c1.delai === 3 && c1.taux === 30 && c2.delai === null && c2.delaiRaison === 'multi' && c2.taux === null && c3.delai === undefined,
       'S12 Comparer deux comptes : Leboncoin a son délai et son taux ; plusieurs comptes sur le site ⇒ « — » dit, jamais au hasard ; eBay reste « pas sur ce site »', [c1, c2, c3]);
   }
-  const stats = sansCommentaires(lire('src/ecrans/Stats.jsx'));
+  const stats = sansCommentaires(lire('src/ecrans/Stats.jsx') + '\n' + lire('src/argent/releveStats.js'));   // (23 déc.) useReleveStats déplacé TEL QUEL
   dit(/SITES_PARITE\.map\(\(site\) => bilanSite\(lp, site,/.test(stats) && /<BlocPariteSite B=\{sitesAutres\.find/.test(stats) && /lireAutresSitesStats\(\)/.test(stats),
     'S13 l’écran Statistiques branche la règle (cartes Leboncoin et Vestiaire, lecture projetée)');
   // (15 déc., lot vitesse-par-site) La lecture vit dans src/lectureAutresSites.js (Statistiques et la vitesse par site la lisent).

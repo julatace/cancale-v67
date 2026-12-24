@@ -30,7 +30,7 @@ export default {
   "pp.court.panneau": "Dans l’extension",
   "pp.court.aFaire": "À changer sur {site}",
   "gp.titre": "Partout",
-  "gp.lecture": "Lecture des sites en cours…",
+  "gp.lectureSites": "Lecture des sites en cours…",
   "gp.aucune": "En vente sur aucun site.",
   "gp.pasLus": "Pas lu : {sites}",
   "gp.annuler": "Annuler",

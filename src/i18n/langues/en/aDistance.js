@@ -160,7 +160,7 @@ export default {
   "adist.prix.nouveau": "New price",
   "adist.prix.envoyer": "Go from {avant} to {apres}",
   "adist.prix.plancherMini": "Your minimum price: {prix}",
-  "adist.prix.plancherAchat": "Floor (cost + 10 %): {prix}",
+  "adist.prix.plancherAchat": "Floor (your general rule): {prix}",
   "adist.prix.sansPlancher": "No minimum price set for this listing",
   "adist.prix.r.illisible": "Type a price",
   "adist.prix.r.minimum": "At least €1",

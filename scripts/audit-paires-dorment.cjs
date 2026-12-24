@@ -40,6 +40,8 @@ const MUTATIONS = {
   courbe_point_vide: (s) => s.replace('if (!pointValide(x) || (x[1] === null && x[2] === null)) continue;', 'if (!pointValide(x)) continue;'),
   favoris_zero: (s) => s.replace("const r = l.favoris == null ? 'favoris-pas-lus' : l.favoris === 0 ? 'sans-favori'", "const r = l.favoris === 0 ? 'sans-favori'"),
   sans_porte: (s) => s.replace("const porte = (site, geste, par) => { const v = j(site, l.compte, geste, par) || { ok: false, raison: 'passu' }; return v.ok ? null : v; };", 'const porte = () => null;'),
+  achat_plancher: (s) => s.replace("const plancher = gardePlancher(centimes(a.prixMini), { prixC:", "const plancher = achatC ? { c: Math.ceil(achatC * 1.1), de: 'achat' } : gardePlancher(centimes(a.prixMini), { prixC:"),
+  prix_du_moment: (s) => s.replace("prixC: prixReferenceDe(prixRefs, str(annonce.site) + ':' + str(annonce.id), prixC)", 'prixC: prixC'),
   sous_plancher: (s) => s.replace('Math.max(100, Math.ceil(plancher.c / 100) * 100)', 'Math.max(100, Math.floor(plancher.c / 100) * 100 - 500)'),
   aussi_sans_numero: (s) => s.replace("g('aussi', !str(l.numero) ? 'sans-numero' : !ail.length", "g('aussi', !ail.length"),
   aussi_presente_ignoree: (s) => s.replace("const PRESENTE = new Set(['enligne', 'masquee', 'pause', 'aconfirmer']);", "const PRESENTE = new Set(['enligne']);"),
@@ -56,7 +58,11 @@ async function charger(src) {
   try { return await import(pathToFileURL(f).href); } finally { try { fs.unlinkSync(f); } catch (_) {} }
 }
 // Un article dans la forme de src/articles/modele.js.
-const art = (cle, { titre = 'Nike Air Max 1 bleu marine 42', achat = null, prixMini = null, numero = '', annonces = [] } = {}) => ({ cle, titre, achat, prixMini, numero, annonces });
+// (23 déc., Julien : « Prix d'achat plus 10 %, tu enlèves totalement cette règle ») le plancher est le PRIX MINI, sinon SA règle
+//    générale — plus l'achat. Les cas d'avant gardent LEUR plancher, posé comme prix mini (achat 40 € ⇒ mini 44 €) ; `brut: true`
+//    garde l'article tel quel (son prix d'achat seul, qui ne fait plus de plancher).
+const miniDe = (achat) => { const n = Number(String(achat == null ? '' : achat).replace(',', '.')); return n > 0 ? Math.ceil(Math.round(n * 100) * 1.1) / 100 : null; };
+const art = (cle, { titre = 'Nike Air Max 1 bleu marine 42', achat = null, prixMini = null, numero = '', annonces = [], brut = false } = {}) => ({ cle, titre, achat, prixMini: prixMini != null || brut ? prixMini : miniDe(achat), numero, annonces });
 const ann = (id, { site = 'vinted', compte = '111', etat = 'enligne', jours = 40, prix = 80, vues = null, favoris = null, verif = '' } = {}) =>
   ({ site, id: String(id), compte, etat, depuis: jours == null ? null : NOW - jours * J - 3600e3, prix, vues, favoris, verif });
 
@@ -132,12 +138,18 @@ async function audit(src, bavard) {
     art('b5', { achat: '40,10', annonces: [ann(8005, { prix: 200 })] }),           // 44,11 € ⇒ 45 € ; chute > 40 % ⇒ à confirmer
   ]);
   const b = (id) => r7.lignes.find((l) => l.id === id);
-  dit(b('8001').baisseC === 4400 && b('8002').baisseC === 5500, 'P7 vers SON plancher : achat + 10 % (44 €), sinon le prix mini (55 €)', [b('8001').baisseC, b('8002').baisseC]);
+  dit(b('8001').baisseC === 4400 && b('8002').baisseC === 5500, 'P7 vers SON plancher : son prix mini (44 €, 55 €)', [b('8001').baisseC, b('8002').baisseC]);
   dit(b('8005').baisseC === 4500 && b('8005').baisseC >= b('8005').plancher.c, 'P7 à l’euro AU-DESSUS du plancher (45 €), jamais dessous', b('8005'));
   dit(b('8005').aConfirmer === true && b('8001').aConfirmer === false, 'P7 la garde du prix signale la grosse chute (200 € → 45 €)', [b('8005').aConfirmer, b('8001').aConfirmer]);
   const okPartout = () => ({ ok: true, voie: 'ici' });
   const gB = (id) => M.gestesLignePlan(b(id), okPartout).find((g) => g.k === 'baisser');
   dit(gB('8003').ok === false && gB('8003').raison === 'sans-plancher' && b('8003').baisseC === null, 'P7 ni prix mini ni achat ⇒ aucune baisse (« Pose un prix mini »)', gB('8003'));
+  { const brutA = [art('z1', { achat: 40, brut: true, annonces: [ann(8101, { prix: 60 })] })];
+    const z = P(brutA).lignes.find((l) => l.id === '8101');
+    const zr = P(brutA, { regleGenerale: { v: 1, pct: 75 } }).lignes.find((l) => l.id === '8101');
+    const zref = P(brutA, { regleGenerale: { v: 1, pct: 75 }, prixRefs: { 'vinted:8101': 10000 } }).lignes.find((l) => l.id === '8101');
+    dit(z && z.baisseC === null && !z.plancher && zr && zr.baisseC === 4500 && zr.plancher.de === 'regle' && zref && zref.baisseC === null,
+      'P7b (23 déc.) le prix d’achat seul ne fait plus de plancher ; SA règle générale (75 % de 60 € = 45 €) oui ; sur le PRIX DE RÉFÉRENCE (100 € ⇒ 75 € ≥ 60 €) ⇒ aucune baisse', JSON.stringify([z && z.baisseC, zr && zr.baisseC, zref && zref.baisseC])); }
   dit(gB('8004').ok === false && gB('8004').raison === 'au-plancher', 'P7 déjà au plancher ⇒ aucune baisse', gB('8004'));
 
   // ── P8 LA PORTE ──

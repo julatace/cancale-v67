@@ -33,3 +33,12 @@
     background: transparent !important; color: var(--n-encre-2) !important; box-shadow: inset 0 0 0 1px var(--n-bord-controle) !important;
   }
 }
+/* (22 déc. soir, lot ebay-fini) eBay › Étiquettes : champs en grille (deux colonnes à partir de 600 px, quatre pour le colis). */
+.efi-champs { display: grid; grid-template-columns: 1fr; padding-top: 12px; }
+.efi-segment { padding: 0 16px 16px; overflow-x: auto; }
+.efi-pied-actions { display: flex; justify-content: center; padding: 8px 16px; }
+@media (min-width: 600px) {
+  .efi-champs { grid-template-columns: 1fr 1fr; }
+  .efi-champs-4 { grid-template-columns: repeat(4, 1fr); }
+}
+@media (max-width: 599px) { .efi-champs-4 { grid-template-columns: 1fr 1fr; } }

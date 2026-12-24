@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  RÉÉCRIRE LE TITRE À LA REPUBLICATION, PAR L'IA DU NAVIGATEUR (22 déc., concurrents-vinted)
 //  EXÉCUTÉ (fausse IA du navigateur) :
-//   · la porte : les offres IA comprise (`toutes` 19,99, `illimite` 24,99, `pro`) ; Gratuit, Extension, Solo ⇒ 'offre' ; réponse pas lue ⇒ 'pas-su' ; abonnement pas encore
+//   · la porte : `iaPermise` (`pro` 19,99, `illimite` 24,99, l'ancien `solo`) ; Gratuit, Extension ⇒ 'offre' ; réponse pas lue ⇒ 'pas-su' ; abonnement pas encore
 //     obligatoire (plan null) ⇒ permis, comme avant ;
 //   · hors porte, l'IA n'est même pas appelée ; sans IA du navigateur ⇒ rien de proposé (aucun repli, aucune clé) ;
 //   · la garde : aucun nombre inventé (taille, prix), la marque gardée, 5 à 80 caractères, pas identique ; titre > 80 ⇒ rien ;
@@ -21,8 +21,8 @@ async function juger(fIA, fPorte) {
   const M = await import(pathToFileURL(fIA).href + '?t=' + Math.random());
   const P = await import(pathToFileURL(fPorte).href + '?t=' + Math.random());
   const pb = []; const ok = (c, m) => { if (!c) pb.push(m); };
-  for (const plan of ['toutes', 'illimite', 'pro']) ok(P.reecritureDansOffre({ ok: true, plan }).ok === true, `${plan} (IA comprise) : refusé`);
-  for (const plan of ['gratuit', 'extension', 'solo']) ok(P.reecritureDansOffre({ ok: true, plan }).raison === 'offre', `${plan} : permis`);
+  for (const plan of ['pro', 'illimite', 'solo']) ok(P.reecritureDansOffre({ ok: true, plan }).ok === true, `${plan} (IA comprise ; solo : abonné d'avant jamais bridé) : refusé`);
+  for (const plan of ['gratuit', 'extension', 'toutes']) ok(P.reecritureDansOffre({ ok: true, plan }).raison === 'offre', `${plan} : permis`);
   ok(P.reecritureDansOffre(null).raison === 'pas-su' && P.reecritureDansOffre({ ok: false }).raison === 'pas-su', 'réponse pas lue : permis');
   ok(P.reecritureDansOffre({ ok: true, plan: null, obligatoire: true }).raison === 'pas-su', 'obligatoire sans plan : permis');
   ok(P.reecritureDansOffre({ ok: true, plan: null }).ok === true, 'pas encore obligatoire : refusé');
@@ -68,9 +68,9 @@ function cablage() {
 }
 
 const MUTATIONS = [
-  ['porte : solo permis', PORTE, (t) => t.replace("export const PLANS_IA = Object.freeze(['toutes', 'illimite', PLAN_PRO]);", "export const PLANS_IA = Object.freeze(['toutes', 'illimite', PLAN_PRO, 'solo']);")],
-  ['porte : illimité refusé', PORTE, (t) => t.replace("export const PLANS_IA = Object.freeze(['toutes', 'illimite', PLAN_PRO]);", "export const PLANS_IA = Object.freeze(['toutes', PLAN_PRO]);")],
-  ['porte : toutes refusé', PORTE, (t) => t.replace("export const PLANS_IA = Object.freeze(['toutes', 'illimite', PLAN_PRO]);", "export const PLANS_IA = Object.freeze(['illimite', PLAN_PRO]);")],
+  ['porte : 9,99 € permis', PORTE, (t) => t.replace("  return iaPermise(plan) ? Object.freeze", "  return (iaPermise(plan) || plan === 'extension') ? Object.freeze")],
+  ['porte : illimité refusé', PORTE, (t) => t.replace("  return iaPermise(plan) ? Object.freeze", "  return (iaPermise(plan) && plan !== 'illimite') ? Object.freeze")],
+  ['porte : solo refusé (abonné d’avant bridé)', PORTE, (t) => t.replace("  return iaPermise(plan) ? Object.freeze", "  return (iaPermise(plan) && plan !== 'solo') ? Object.freeze")],
   ['porte : pas su permis', PORTE, (t) => t.replace("if (!abo || typeof abo !== 'object' || abo.ok === false) return Object.freeze({ ok: false, raison: 'pas-su' });", "if (!abo || typeof abo !== 'object' || abo.ok === false) return Object.freeze({ ok: true, raison: null });")],
   ['nombres libres', SRC, (t) => t.replace("if (nombres(t).some((n) => !avant.has(n))) return '';", '')],
   ['marque libre', SRC, (t) => t.replace("if (m && plat(origine).includes(m) && !plat(t).includes(m)) return '';", '')],

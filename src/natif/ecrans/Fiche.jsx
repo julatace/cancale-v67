@@ -17,6 +17,7 @@
 //
 // VUE PURE : elle ne lit aucune donnée et ne porte aucune règle — elle dessine l'objet de `articleFiche`
 // (src/ficheProduit.js) et les gestes que lui passe `FichePaire.jsx`. Aucun style en ligne : src/natif/fiche.css.
+import AlerteSansMini from '../../protegerPrix/AlerteSansMini.jsx';
 import React from 'react';
 import { PagePoussee, Groupe, Rangee, Plaque, Bouton, BoutonIcone, Feuille, Herite, Glyphe, useContenuLarge } from '../index.js';
 import { poserZoneMessages, retirerZoneMessages } from '../zoneMessages.js';
@@ -234,6 +235,9 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
                   <span className="n-i29-pilule">{x.lib}</span></Puce>)}
               </div>
             </div> : null}
+            {/* (23 déc., Julien) Ni prix minimum ni règle générale : VRM le dit ICI, sur l'article (« Poser » ouvre le champ). */}
+            {fait('mini') && edition !== 'mini' && porteDe(fait('mini')) === 'mini' ? <AlerteSansMini miniC={Number.isInteger(fait('mini').cents) ? fait('mini').cents : null}
+              onPoser={() => setEdition('mini')} onRegle={typeof portes.regleGenerale === 'function' ? portes.regleGenerale : null}/> : null}
             {/* (20 déc.) « Accepter seul les offres » : l'interrupteur et ce qu'il fait pour CE prix mini (rangé par FichePaire.jsx). */}
             {blocs.miniAuto && edition !== 'mini' && (ordi || !blocs.miniAutoV4) ? blocs.miniAuto : null}
           </section> : null}
@@ -413,7 +417,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
               return <RangV4 key={s.site + i} av={lead} t={s.compte ? <span className="n-v4f-site-t" aria-label={T.site(s.site) + ' · ' + s.compte}><span aria-hidden="true">{T.site(s.site)}</span><small aria-hidden="true" data-fd-site-compte="">{s.compte}</small></span> : T.site(s.site)}
                 val={fileMot ? <span className="n-v4f-en-file" data-fiche-en-file={s.site}>{fileMot}</span> : publier ? <span className="n-v4f-publier">{T.publier}</span> : (etatVisuelSite(s.etat) ? <EtatSite site={s.site} etat={s.etat} mot={T.etatSite(s)} avecMarque={false}/> : T.etatSite(s))}
                 onClick={publier ? () => publierSur(s.site) : s.lien ? () => { try { window.open(s.lien, '_blank', 'noopener'); } catch (_) { /* rien */ } } : null}
-                attrs={{ 'data-fiche-site': s.site, 'data-fiche-site-etat': s.etat, ...(publier ? { 'data-fiche-publier-sur': s.site } : {}), ...(s.lien ? { 'data-fiche-site-lien': '' } : {}) }}/>;
+                attrs={{ 'data-fiche-site': s.site, 'data-fiche-site-etat': s.etat, ...(s.bientot ? { 'data-fiche-site-bientot': '' } : {}), ...(publier ? { 'data-fiche-publier-sur': s.site } : {}), ...(s.lien ? { 'data-fiche-site-lien': '' } : {}) }}/>;
             })}
           </GroupeV4> : null}
           {/* (20 déc.) « Accepter seul les offres » sur la page même de la fiche (pas derrière « ⋯ ») : SON prix mini, l'interrupteur. */}

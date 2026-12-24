@@ -19,13 +19,16 @@
 // N'IMPORTE quel compte eBay (« en cours », « fait », « incertain », « refusé », « déjà là »), n'est plus jamais
 // publié seul ; un N° déjà sur eBay (SKU `VRM-{n°}`, en ligne ou programmé, tous ses comptes) est laissé tel quel.
 // LE PRIX : le prix Vinted, tel quel ou + x % (SON choix, à l'euro supérieur) ; LE PLANCHER (prix mini, sinon
-// achat + 10 %, publié par l'app) n'est jamais franchi — la garde commune `gardePrixRegle` (src/gardePrix.js) juge ;
+// ta règle générale, publié par l'app) n'est jamais franchi — la garde commune `gardePrixRegle` (src/gardePrix.js) juge ;
 // sans plancher, ou planchers pas relus, RIEN.
 // « PAS SU » NE VAUT PAS « OUI » : une lecture ratée (dressings, fiches, présence sur eBay, ventes) ⇒ rien ne part.
 // ════════════════════════════════════════════════════════════════════════════
 import { gardePrixRegle } from '../gardePrix.js';
+import { prixReferenceDe } from '../plancherPrix.js';   // (23 déc.) la base de SA règle générale
 import { planchersDit, plancherEbay, VINTED_PCT } from './automatismes.js';
+import { prixSelonChoix, modeleDesFraisPublies } from './prixMemeNet.js';   // (22 déc., ebay-plus-22dec) SON choix de prix eBay, UN réglage
 
+import { estTailleVetement, valeurTailleVetement } from './taillesVetements.js';
 export const VVE_PCT = VINTED_PCT;
 export const VVE_PAR_PASSAGE = 3;            // publications au plus par compte eBay et par passage
 export const VVE_PAR_JOUR = 20;              // publications au plus par compte eBay sur 24 h
@@ -50,7 +53,80 @@ export function vveNormal(v) {
     if (!ID_VINTED.test(id) || !e || !VVE_ETATS.includes(e.etat)) continue;
     faits[id] = { ...e, num: cleNumVve(e.num) };
   }
-  return { base, faits };
+  // (22 déc., lot ebay-poli) LES QUESTIONS EN ATTENTE : une annonce dont la catégorie eBay n'est pas sûre, ou dont une
+  // caractéristique obligatoire manque. Elle ATTEND (rien ne part) ; elle n'est pas « tentée » : sa réponse (la mémoire de
+  // « Publier ») la fait partir au passage suivant. Au plus `VVE_QUESTIONS_MAX`, les plus récentes.
+  const questions = {};
+  for (const [id, q] of Object.entries(obj(x.questions) || {}).sort((u, w) => (Number((obj(w[1]) || {}).at) || 0) - (Number((obj(u[1]) || {}).at) || 0)).slice(0, VVE_QUESTIONS_MAX)) {
+    const e = obj(q);
+    if (!ID_VINTED.test(id) || !e || !['categorie', 'aspect'].includes(e.champ) || faits[id]) continue;
+    questions[id] = { num: cleNumVve(e.num), at: Number(e.at) || 0, champ: e.champ, titre: String(e.titre || '').slice(0, 80),
+      candidats: arr(e.candidats).filter((c) => obj(c) && /^\d{1,9}$/.test(String(c.id))).slice(0, 3).map((c) => ({ id: String(c.id), nom: String(c.nom || '').slice(0, 120) })),
+      manquants: arr(e.manquants).map((m) => String(m).slice(0, 60)).filter(Boolean).slice(0, 6) };
+  }
+  return { base, faits, questions };
+}
+export const VVE_QUESTIONS_MAX = 30;
+
+// ── (22 déc., lot ebay-poli) LA CATÉGORIE eBAY PAR DOUBLE VÉRIFICATION ─────────
+// Julien : « la reconnaissance des catégories serait absolument parfaite ». Trois sources, dans l'ordre :
+//   1. SA réponse passée (mémoire de « Publier », `vrm_agent_publier` / correspondances) : c'est SA décision ⇒ sûre ;
+//   2. la RÈGLE : la catégorie qu'eBay propose pour la recherche de la table Vinted → eBay (`TABLE_VINTED[…].ebay.requete`) ;
+//   3. le SECOND avis : l'IA (Chrome dans l'app, IA en ligne au serveur, quand la branche est fusionnée), sinon la
+//      catégorie qu'eBay propose pour le TITRE de l'annonce (une autre lecture, indépendante de la table).
+// La règle ET le second avis d'accord (même identifiant eBay) ⇒ sûre. Sinon, ou l'un des deux muet ⇒ UNE question à
+// Julien (les candidats nommés) et l'annonce attend. Jamais « la première venue ».
+// `x` : { id, nom } | null. Rend { sure: { id, nom, origine } } ou { question: { candidats } }.
+const catOk = (c) => !!(obj(c) && /^\d{1,9}$/.test(String(c.id)));
+export function categorieDouble({ memoire = null, regle = null, second = null } = {}) {
+  if (catOk(memoire)) return { sure: { id: String(memoire.id), nom: String(memoire.nom || ''), chemin: String(memoire.chemin || ''), origine: 'memoire' } };
+  if (catOk(regle) && catOk(second) && String(regle.id) === String(second.id)) return { sure: { id: String(regle.id), nom: String(regle.nom || second.nom || ''), chemin: '', origine: 'double' } };
+  const candidats = [regle, second].filter(catOk).filter((c, i, t) => t.findIndex((d) => String(d.id) === String(c.id)) === i).map((c) => ({ id: String(c.id), nom: String(c.nom || '') }));
+  return { question: { candidats } };
+}
+
+// ── (22 déc., lot ebay-poli) LES CARACTÉRISTIQUES OBLIGATOIRES DEPUIS LA FICHE ───
+// `attributs` : la forme de `lireAspects` (api/_lib/ebay-parametres.js). `faits` : ce que la fiche Vinted ENREGISTRE
+// (marque, pointure, couleur, genre) — jamais une déduction du titre. Une valeur d'une liste FERMÉE d'eBay n'est posée
+// que si elle y est EXACTEMENT (casse et accents près). Rend { aspects, manquants } : `manquants` = les obligatoires
+// qu'aucun fait ne remplit (⇒ question, rien ne part).
+const plat = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const GENRES = { homme: ['homme', 'hommes', 'men', "men's"], femme: ['femme', 'femmes', 'women', "women's"], enfant: ['enfant', 'enfants', 'garcon', 'fille', 'unisexe enfant'] };
+export function aspectsDepuisFiche(attributs, faits = {}) {
+  const aspects = {}, manquants = [];
+  for (const a of arr(attributs)) {
+    if (!obj(a) || !a.nom) continue;
+    const nl = plat(a.nom);
+    let voulu = '';
+    if (/marque|brand/.test(nl)) voulu = String(faits.marque || '');
+    // (23 déc., ebay-huit) un VÊTEMENT (« Taille », « Size », « Größe »…, pas une pointure) : la lettre ou le jean tels quels,
+    // un chiffre seulement dans SON système — jamais converti (./taillesVetements.js) ; la pointure garde sa règle d'avant.
+    else if (estTailleVetement(a.nom)) voulu = valeurTailleVetement(a, faits.taille, { sysTaille: faits.sysTaille || '' }).valeur;
+    else if (/pointure|shoe size/.test(nl) && !/\b(us|uk)\b/.test(nl)) voulu = String(faits.taille || '').replace('.', ',');
+    else if (/couleur|colou?r/.test(nl)) voulu = String(faits.couleur || '');
+    else if (/departement|department|genre|gender/.test(nl)) {
+      const liste = GENRES[plat(faits.genre)] || [];
+      const v = arr(a.valeurs).find((x) => liste.includes(plat(x)));
+      voulu = v ? String(v) : '';
+    }
+    voulu = voulu.trim();
+    if (voulu && arr(a.valeurs).length && a.mode === 'SELECTION_ONLY') {
+      const exact = arr(a.valeurs).find((x) => plat(x) === plat(voulu));
+      voulu = exact ? String(exact) : '';
+    }
+    if (voulu && a.longueurMax && voulu.length > a.longueurMax) voulu = '';
+    if (voulu) aspects[a.nom] = voulu;
+    else if (a.requis === true) manquants.push(String(a.nom));
+  }
+  return { aspects, manquants };
+}
+
+// ── (22 déc., lot ebay-poli) LA PHRASE DU ROBOT (« Veste Carhartt publiée sur eBay, 52 € ») ─────────────────────
+// Le titre (40 caractères au plus) et le prix ENVOYÉ, lu dans la ligne du journal ; sans titre ⇒ le N°.
+export function titreRobotVve(titre, num) {
+  const t = String(titre || '').replace(/\s+/g, ' ').trim();
+  if (t) return t.length > 40 ? t.slice(0, 39).trimEnd() + '…' : t;
+  return num ? 'N°' + String(num) : '';
 }
 
 // Déjà tenté ? (`vves` : les blocs de TOUS ses comptes eBay.) Par l'identifiant Vinted OU par le N°. Rend l'état, ou null.
@@ -95,9 +171,19 @@ export function dateCreation(it) {
 //   masques : les comptes Vinted qu'il a retirés (`vinted_accounts_hidden`) — jamais lus pour publier ;
 //   depuis  : l'heure de l'allumage (posée par le serveur) ; vve : le bloc de CE compte eBay ; vves : ceux de tous.
 // Rend { pasSu, base (la photographie à ranger, ou null), candidats: [{ id, uid, num, item }], sautes: [{ id, num, raison }] }.
-export function choisirVve({ comptes, fiches, masques = [], depuis, vve, vves = [], maintenant = Date.now() } = {}) {
-  const out = { pasSu: null, base: null, candidats: [], sautes: [] };
+// (22 déc. soir, Julien : « tous les articles de ce compte-là … et pas les autres ») LES COMPTES SOURCES :
+//   sources       : un Set des comptes Vinted ALLUMÉS (`reglagesCompte().vinted.sources`) ; le serveur le passe TOUJOURS ;
+//                   vide ⇒ rien (`aucune-source`). `undefined` (bancs d'avant) = tous les comptes, comme avant.
+//   sourcesDepuis : { uid: heure où il l'a allumé } — une annonce créée avant n'est pas « nouvelle » pour ce compte ;
+//   stock         : { uid: heure de SA confirmation } — ses annonces DÉJÀ en ligne entrent aussi, APRÈS les nouvelles
+//                   (`stock: true` sur le candidat) ; sans confirmation, jamais.
+export function choisirVve({ comptes, fiches, masques = [], depuis, vve, vves = [], maintenant = Date.now(), sources = undefined, sourcesDepuis = {}, stock = {} } = {}) {
+  const out = { pasSu: null, base: null, candidats: [], sautes: [], resteStock: 0 };
   if (!Number.isFinite(Number(depuis)) || Number(depuis) <= 0) { out.pasSu = 'pas-allume'; return out; }
+  if (sources !== undefined && !(sources instanceof Set && sources.size > 0)) { out.pasSu = 'aucune-source'; return out; }
+  const estSource = (u) => sources === undefined || sources.has(String(u));
+  const SD = obj(sourcesDepuis) || {}, ST = obj(stock) || {};
+  const stockCands = [];
   if (!Array.isArray(comptes)) { out.pasSu = 'annonces-pas-sues'; return out; }
   if (fiches === undefined || (fiches !== null && !obj(fiches))) { out.pasSu = 'fiches-pas-sues'; return out; }
   const F = obj(fiches) || {};
@@ -117,7 +203,7 @@ export function choisirVve({ comptes, fiches, masques = [], depuis, vve, vves = 
   }
   for (const { uid, res } of comptes) {
     const u = String(uid);
-    if (!ID_VINTED.test(u) || caches.has(u) || !res) continue;
+    if (!ID_VINTED.test(u) || caches.has(u) || !res || !estSource(u)) continue;   // un compte éteint n'envoie JAMAIS rien
     const tous = [...arr(res.enLigne), ...arr(res.aConfirmer), ...arr(res.fermees), ...arr(res.absentes), ...arr(res.supprimees)];
     if (!uidsBase.has(u)) {
       // Un compte vu pour la PREMIÈRE fois : photographié, rien ne part (ses annonces d'avant ne sont pas « nouvelles »).
@@ -126,12 +212,21 @@ export function choisirVve({ comptes, fiches, masques = [], depuis, vve, vves = 
       baseChange = true;
       continue;
     }
+    const depuisU = Math.max(Number(depuis), Number(SD[u]) || 0);
+    const stockOk = Number(ST[u]) > 0;
     for (const it of arr(res.enLigne)) {
       const id = String((it && it.id) == null ? '' : it.id);
-      if (!ID_VINTED.test(id) || idsBase.has(id)) continue;
+      if (!ID_VINTED.test(id)) continue;
       const cree = dateCreation(it);
-      if (cree != null && cree < Number(depuis) - MARGE_DATE_MS) continue;   // créée avant l'allumage : pas nouvelle
+      const ancienne = idsBase.has(id) || (cree != null && cree < depuisU - MARGE_DATE_MS);   // déjà là avant l'allumage
+      if (ancienne && !stockOk) continue;                                    // le stock n'entre que sur SA confirmation
       const num = cleNumVve(F[id] && F[id].numero);
+      if (ancienne) {
+        if (!num || !NUM_OK.test(num) || (parNum.get(num) || 0) > 1 || it.is_hidden === true) continue;   // dit dans l'aperçu
+        if (dejaTente([V, ...arr(vves)], id, num)) continue;
+        stockCands.push({ id, uid: u, num, item: it, stock: true });
+        continue;
+      }
       if (!num || !NUM_OK.test(num)) { out.sautes.push({ id, num: '', raison: 'sans-numero' }); continue; }
       if ((parNum.get(num) || 0) > 1) { out.sautes.push({ id, num, raison: 'numero-double' }); continue; }
       if (dejaTente([V, ...arr(vves)], id, num)) continue;                // jamais deux (identité ou N°)
@@ -139,20 +234,56 @@ export function choisirVve({ comptes, fiches, masques = [], depuis, vve, vves = 
     }
   }
   if (baseChange) out.base = { at: base.at, uids: [...uidsBase], ids: [...idsBase].slice(-VVE_MEMOIRE_MAX) };
+  out.candidats.push(...stockCands);       // les nouvelles d'abord, puis le stock confirmé (par lots, le reste repris ensuite)
+  out.resteStock = stockCands.length;
   return out;
+}
+
+// (22 déc. soir) L'APERÇU « Mettre aussi les N articles déjà en ligne ? » d'UN compte source, avant SA confirmation (pur).
+// `res` : la lecture de ce compte (`enLigneDuCompte`) ; `fiches` : les N° ; `presEbay` : les N° déjà sur eBay (Set) ;
+// `vves` : les blocs de TOUS ses comptes eBay ; `parNum` : Map N° → nombre d'annonces présentes (tous comptes).
+// Rend { total, prets, aCompleter, deja } — `aCompleter` : sans N°, N° double ou sans photo (la catégorie et les
+// caractéristiques peuvent encore être demandées au moment de l'envoi, une question chacune) ; `null` si pas su.
+export function apercuStockVve({ res, fiches, presEbay, vves = [], parNum = null } = {}) {
+  if (!res || !obj(fiches) && fiches !== null || !(presEbay instanceof Set)) return null;
+  const F = obj(fiches) || {};
+  const o = { total: 0, prets: 0, aCompleter: 0, deja: 0 };
+  for (const it of arr(res.enLigne)) {
+    const id = String((it && it.id) == null ? '' : it.id);
+    if (!ID_VINTED.test(id) || it.is_hidden === true) continue;
+    o.total++;
+    const num = cleNumVve(F[id] && F[id].numero);
+    if (num && (presEbay.has(num) || dejaTente(vves, id, num))) { o.deja++; continue; }
+    const photo = it.photo || (Array.isArray(it.photos) && it.photos[0]);
+    if (!num || !NUM_OK.test(num) || (parNum instanceof Map && (parNum.get(num) || 0) > 1) || !photo) { o.aCompleter++; continue; }
+    o.prets++;
+  }
+  return o;
 }
 
 // LE PRIX D'UN CANDIDAT. `planchers` : `vrm_planchers_ebay` publié par l'app. Rend { ok, prixC, vintedC, plancherC } ou
 // { ok: false, raison }. Le plancher n'est JAMAIS franchi : la garde commune juge le prix final (mode automatique).
-export function prixPourEbay({ prix, pct = 0, planchers, num, maintenant = Date.now() } = {}) {
+// (22 déc., ebay-plus-22dec) `choix` : SON choix de prix eBay (`choixPrixEbay` de `vrm_ebay_majoration`, le réglage de la
+// publication à la main — pas deux réglages). Posé ⇒ il gagne : 'meme' le prix Vinted, 'pct' + X %, 'net' le même net
+// (frais LUS publiés par l'app ; pas publiés ou trop vieux ⇒ rien ne part), 'choisir' ⇒ rien ne part seul (il choisit à
+// chaque fois). Pas encore posé ⇒ le + x % du moteur (`pct`, comme avant).
+// (23 déc.) sans prix mini, SA règle générale (publiée dans `planchers.regle`) sur le PRIX DE RÉFÉRENCE de l'annonce Vinted
+// (`prixRefs[cleRef]`, ligne `vrm_prix_ref`, jamais sous le prix vu) ; l'achat n'est plus un plancher.
+export function prixPourEbay({ prix, pct = 0, planchers, num, maintenant = Date.now(), choix = null, prixRefs = null, cleRef = '' } = {}) {
   const pd = planchersDit(planchers, maintenant);
   if (pd) return { ok: false, raison: 'plancher-' + pd };
   const pv = prixVinted(prix);
   if (pv.c == null) return { ok: false, raison: 'prix-pas-lu' };
   if (pv.devise && pv.devise !== 'EUR') return { ok: false, raison: 'devise' };
-  const pl = plancherEbay(planchers, num, 0);
+  const pl = plancherEbay(planchers, num, 0, cleRef ? prixReferenceDe(prixRefs, cleRef, pv.c) : pv.c);
   if (!pl) return { ok: false, raison: 'sans-plancher' };
-  const prixC = prixVve(pv.c, pct);
+  let prixC = prixVve(pv.c, pct);
+  if (choix && choix.pose) {
+    if (choix.mode === 'choisir') return { ok: false, raison: 'prix-a-choisir', plancherC: pl.c };
+    const r = prixSelonChoix({ choix, prixVinted: pv.c / 100, modele: modeleDesFraisPublies(choix, maintenant), plancher: { c: pl.c, de: pl.de }, relever: false });
+    if (r.etat !== 'ok') return { ok: false, raison: r.etat === 'pasLu' ? 'frais-pas-lus' : 'prix-pas-lu', plancherC: pl.c };
+    prixC = r.brutC;
+  }
   const g = gardePrixRegle({ prixC, actuelC: pv.c, plancher: { c: pl.c, de: pl.de }, plancherLu: true, mode: 'auto' });
   if (!g.ok) return { ok: false, raison: g.raisons.includes('plancher') ? 'sous-plancher' : 'garde-' + (g.raisons[0] || 'prix'), plancherC: pl.c, prixC };
   return { ok: true, prixC, vintedC: pv.c, plancherC: pl.c };

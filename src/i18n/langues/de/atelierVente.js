@@ -485,7 +485,11 @@ export default {
   "pubr.margeSous": "Ohne vergleichbare Verkäufe: Einkauf × {x}",
   "pubr.margeMoins": "Marge senken",
   "pubr.margePlus": "Marge erhöhen",
-  "pubr.seulPq": "Standardmäßig aus. Eingeschaltet veröffentlicht VRM ohne Rückfrage, wenn alle Felder ausgefüllt sind und der Preis aus deinen Verkäufen (mindestens 5) oder deinem Einkauf × deiner Marge stammt. Sonst behält es einen Entwurf und nennt dir das eine fehlende Feld. Nie unter deinem Mindestpreis (sonst Einkauf + 10 %). Die Erweiterung veröffentlicht in ihren üblichen Grenzen.",
+  "pubr.seulPq": "Standardmäßig aus. Eingeschaltet veröffentlicht VRM ohne Rückfrage, wenn alle Felder ausgefüllt sind — außer beim Preis: Es fragt immer „Bist du mit diesem Preis einverstanden?“ (Ja / Ändern), ohne dein Ja geht nichts raus. Sonst behält es einen Entwurf und nennt dir das eine fehlende Feld. Nie unter deinem Mindestpreis (sonst deine allgemeine Regel). Die Erweiterung veröffentlicht in ihren üblichen Grenzen.",
   // (23 déc., créer-une-annonce)
   "stu.importer": "Aus der Galerie importieren",
+  // (23 déc., article-pilote) Valider le prix
+  "pubr.validerPrix": "Preis bestätigen",
+  "pubr.validerPrixSous": "VRM fragt, bevor ein Preis gesetzt wird",
+  "pubr.validerPrixPq": "An: VRM fragt „Bist du mit diesem Preis einverstanden?“ vor jedem Einstellen. Aus: Es setzt den vorgeschlagenen Preis selbst, wenn er sicher ist, nie unter deinem Mindestpreis oder deiner Untergrenze; ohne sicheren Preis fragt es trotzdem.",
 };

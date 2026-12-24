@@ -191,6 +191,8 @@ export async function passageInscrits({ maintenant = Date.now(), env = process.e
     if (envois === undefined) { ign('registre pas su'); continue; }
     const etape = candidatDuJour({ owner, creeLe: c.creeLe, maintenant, envois });
     if (!etape) { ign('déjà envoyé'); continue; }
+    // (23 déc., lancement) La bienvenue J+0 (« branchez l'extension », bienvenue-mails.js) est déjà partie : pas le même geste deux fois.
+    if (etape.type === 'ins-j1' && fait(envois, `bvn-j0:${owner}`)) { ign('bienvenue déjà partie'); continue; }
     // Les faits de CETTE étape seulement (aucune lecture inutile).
     const faits = {};
     if (etape.type === 'ins-j1' || etape.type === 'ins-j14') faits.relie = await relie(owner);

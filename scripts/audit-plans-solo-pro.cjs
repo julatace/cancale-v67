@@ -98,8 +98,8 @@ async function controlesRegle(R, dire) {
     '(22 déc., 19 h 45) 999 c, 1999 c, 2499 c ; annuel 9999 / 19999 / 24999 c ; −30 % de 19,99 € = 13,99 € (arrondi comme Stripe) ; plus de prix Solo ; vendues : gratuit, extension, pro, illimite', `${R.PRIX_EXTENSION_CENTIMES} · ${R.PRIX_PRO_CENTIMES} · ${R.PRIX_ILLIMITE_CENTIMES} · ${JSON.stringify(R.OFFRES_VENDUES)}`);
   const rest = ['PRIX_COMPTE_SUP_CENTIMES', 'listeComptesSup', 'compteDefaut', 'compteDefautAutre', 'META_VENDEUR'].filter((k) => k in R);
   dire(rest.length === 0, 'plus aucun supplément par compte ni « compte vendeur » dans la règle', rest.join(', '));
-  dire(R.OFFRES && /5 comptes/.test(R.OFFRES.extension.phrase) && /sans IA/i.test(R.OFFRES.extension.phrase) && /sans limite/.test(R.OFFRES.extension.phrase) && !/tout VRM/i.test(R.OFFRES.extension.phrase) /* (23 déc., coordinateur) « Tout VRM » est le nom de l'offre à 19,99 € */ && /bots d’achat/.test(R.OFFRES.pro.phrase) && !/Kops/.test(R.OFFRES.pro.phrase) /* (23 déc., Julien : « tu mets pas Kops en option ») les bots d'achat, jamais le nom Kops */ && /IA/.test(R.OFFRES.pro.phrase) && /comptes illimités/.test(R.OFFRES.pro.phrase) && /Vinted et eBay/.test(R.OFFRES.illimite.phrase) && /1 compte Vinted/.test(R.OFFRES.gratuit.phrase),
-    '(22 déc. ; 23 déc.) les phrases : Gratuit 1 compte ; 10 € 5 comptes sans limite, sans IA, jamais « tout VRM » ; 20 € comptes illimités, IA et bots d’achat (jamais « Kops ») ; 25 € Vinted et eBay', R.OFFRES ? JSON.stringify(R.OFFRES) : 'OFFRES absent');
+  dire(R.OFFRES && /5 comptes/.test(R.OFFRES.extension.phrase) && /10 annonces rédigées par l’IA offertes/.test(R.OFFRES.extension.phrase) /* (23 déc., Julien) les 10 annonces IA offertes, aucune autre IA */ && /le reste de l’IA : à 19,99 €\.$/.test(R.OFFRES.extension.phrase) && /sans limite/.test(R.OFFRES.extension.phrase) && !/tout VRM/i.test(R.OFFRES.extension.phrase) /* « Tout VRM » est le nom de l'offre à 19,99 € */ /* (23 déc., coordinateur) « Tout VRM » est le nom de l'offre à 19,99 € */ && /bots d’achat/.test(R.OFFRES.pro.phrase) && !/Kops/.test(R.OFFRES.pro.phrase) /* (23 déc., Julien : « tu mets pas Kops en option ») les bots d'achat, jamais le nom Kops */ && /IA/.test(R.OFFRES.pro.phrase) && /comptes illimités/.test(R.OFFRES.pro.phrase) && /Vinted et eBay/.test(R.OFFRES.illimite.phrase) && /1 compte Vinted/.test(R.OFFRES.gratuit.phrase),
+    '(22 déc. ; 23 déc.) les phrases : Gratuit 1 compte ; 9,99 € 5 comptes sans limite, 10 annonces IA offertes, jamais « tout VRM » ; 20 € comptes illimités, IA et bots d’achat (jamais « Kops ») ; 25 € Vinted et eBay', R.OFFRES ? JSON.stringify(R.OFFRES) : 'OFFRES absent');
   // ── (20 déc.) LA GRILLE 10/15/20 + GRATUIT. Julien : « le gratuit c'est bien ; 15 € une plateforme au choix ;
   //    20 € toutes les plateformes » ; l'Extension 10 € « que pour Vinted » (Vestiaire plus tard, une ligne).
   const o2 = { prixPro: '', cleSolo: 'vrm_solo_mensuel' };
@@ -130,8 +130,8 @@ async function controlesRegle(R, dire) {
   dire(R.periodeQuota('favori', t) === 'M2026-12' && R.periodeQuota('offre', t) === 'D2026-12-21' && R.periodeQuota('republication', Date.parse('2026-12-31T23:30:00Z')) === 'M2027-01',
     'période en heure de Paris : le jour part de minuit, le mois du 1er à minuit (favoris par mois)', `${R.periodeQuota('favori', t)} · ${R.periodeQuota('offre', t)} · ${R.periodeQuota('republication', Date.parse('2026-12-31T23:30:00Z'))}`);
   const dr = (p) => R.droitsDuPlan(p);
-  dire(dr('gratuit').app === 'apercu' && dr('gratuit').compta === false && dr('gratuit').export === false && dr('gratuit').comptesVinted === 1 && dr('gratuit').kops === false && dr('gratuit').crm === false && dr('extension').app === 'complete' && dr('extension').compta === false && dr('extension').totaux === false && dr('extension').statistiques === false && dr('pro').compta === true && dr('solo').compta === true && dr(null).compta === true && dr('extension').numerosVrm === true && dr('extension').ia === false && dr('extension').automatismes === true && dr('extension').comptesVinted === 5 && dr('extension').kops === false && dr('extension').crm === false && dr('pro').app === 'complete' && dr('pro').comptesVinted === null && dr('pro').kops === true && dr('pro').crm === true && dr(null).app === 'complete',
-    'droits (23 déc.) : Gratuit aperçu, 1 compte ; 9,99 € automatisations et N°, sans totaux, analyses ni compta, sans IA ni CRM ni Kops, 5 comptes ; 19,99 € tout, Kops compris ; ancien solo et pas su ⇒ tout');
+  dire(dr('gratuit').app === 'apercu' && dr('gratuit').compta === false && dr('gratuit').export === false && dr('gratuit').comptesVinted === 1 && dr('gratuit').kops === false && dr('gratuit').crm === false && dr('extension').app === 'complete' && dr('extension').compta === false && dr('extension').totaux === false && dr('extension').statistiques === false && dr('pro').compta === true && dr('solo').compta === true && dr(null).compta === true && dr('extension').numerosVrm === false && dr('pro').numerosVrm === true && dr('extension').stock === false && dr('pro').stock === true && dr('extension').ia === false && dr('extension').automatismes === true && dr('extension').comptesVinted === 5 && dr('extension').kops === false && dr('extension').crm === false && dr('pro').app === 'complete' && dr('pro').comptesVinted === null && dr('pro').kops === true && dr('pro').crm === true && dr(null).app === 'complete',
+    'droits (23 déc.) : Gratuit aperçu, 1 compte ; 9,99 € automatisations, sans N° VRM ni stock, sans totaux, analyses ni compta, sans IA ni CRM ni Kops, 5 comptes ; 19,99 € tout, Kops compris ; ancien solo et pas su ⇒ tout');
   const N0 = Date.parse('2026-12-20T12:00:00Z');
   const es = { plan: 'pro', debut: '2026-12-19T12:00:00Z', fin: '2026-12-22T12:00:00Z' };
   const pe = (x) => R.planEffectif({ maintenant: N0, ...x });
@@ -140,8 +140,8 @@ async function controlesRegle(R, dire) {
   dire(pe({ obligatoire: true, statut: 'active', planAbonnement: 'extension' }) === 'extension' && pe({ obligatoire: true, statut: 'canceled', planAbonnement: 'pro' }) === 'gratuit' && pe({ obligatoire: true, statut: 'active', planAbonnement: null }) === null,
     'abonnement vivant ⇒ son plan ; résilié ⇒ Gratuit à l’instant ; plan illisible d’un abonné ⇒ pas su (rien bridé)');
   // (22 déc., 17 h 53, décision de Julien) L'essai couvre TOUTES les offres payantes (10, 20, 25 €) ; jamais le Gratuit ni l'ancien Solo.
-  dire(pe({ obligatoire: true, statut: '', essai: es }) === 'pro' && pe({ obligatoire: true, statut: '', essai: { ...es, fin: '2026-12-20T11:59:00Z' } }) === 'gratuit' && pe({ obligatoire: true, statut: '', essai: { ...es, plan: 'extension' } }) === 'extension' && pe({ obligatoire: true, statut: '', essai: { ...es, plan: 'illimite' } }) === 'illimite' && pe({ obligatoire: true, statut: '', essai: { ...es, plan: 'solo' } }) === 'gratuit',
-    'essai sans carte : 3 jours sur 10, 20 ou 25 € ; fini ⇒ Gratuit ; jamais sur l’ancien Solo');
+  dire(pe({ obligatoire: true, statut: '', essai: es }) === 'pro' && pe({ obligatoire: true, statut: '', essai: { ...es, fin: '2026-12-20T11:59:00Z' } }) === 'gratuit' && pe({ obligatoire: true, statut: '', essai: { ...es, plan: 'extension' } }) === 'extension' && pe({ obligatoire: true, statut: '', essai: { ...es, plan: 'illimite' } }) === 'gratuit' /* (23 déc.) 24,99 € n'a pas d'essai */ && pe({ obligatoire: true, statut: '', essai: { ...es, plan: 'solo' } }) === 'gratuit',
+    'essai sans carte : 3 jours sur 9,99 ou 19,99 € ; jamais 24,99 € ; fini ⇒ Gratuit ; jamais sur l’ancien Solo');
   dire(R.apresCoupure(Date.parse('2026-12-01'), '2026-12-10T00:00:00Z') === false && R.apresCoupure(Date.parse('2026-12-15'), '2026-12-10T00:00:00Z') === true && R.apresCoupure(null, '2026-12-10T00:00:00Z') === true && R.apresCoupure(Date.parse('2026-12-15'), null) === null,
     'résilié : avant la fin ⇒ net ; après ⇒ flouté ; date pas sue ⇒ floutée ; fin illisible ⇒ la règle ordinaire');
 
@@ -169,7 +169,7 @@ const MUTATIONS = [
   ['Extension d’avant bridée', (s) => s.replace("  if (plan === PLAN_EXTENSION && !(String(m.cgv_version || '') >= CGV_EXTENSION_DEPUIS)) { plan = null; raison = 'cgv-anterieures'; }\n", '')],
   ['sans abonnement ⇒ Gratuit même pas obligatoire', (s) => s.replace("  return obligatoire === true ? PLAN_GRATUIT : null;", "  return PLAN_GRATUIT;")],
   ['date inconnue montrée nette', (s) => s.replace("  if (!Number.isFinite(t) || t <= 0) return true;", "  if (!Number.isFinite(t) || t <= 0) return false;")],
-  ['essai retiré de l’Extension', (s) => s.replace('export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO, PLAN_ILLIMITE]);', 'export const PLANS_ESSAI = Object.freeze([PLAN_PRO, PLAN_ILLIMITE]);')],
+  ['essai retiré de l’Extension', (s) => s.replace('export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO]);', 'export const PLANS_ESSAI = Object.freeze([PLAN_PRO]);')],
   ['30 jours oubliés', (s) => s.replace('return fin > maintenant ? new Date(fin).toISOString() : null;', 'return null;')],
 ];
 
@@ -388,15 +388,19 @@ const MUTATIONS = [
       let r = await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'pro' } });
       dit(r.code === 400 && postsSub().length === 0, 'sans les CGV cochées : refusé');
       r = await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'pro', cgv: true } });
-      const p = postsSub().pop();
-      dit(r.code === 200 && r.corps.plan === 'pro' && p && p.corps.get('items[0][price]') === 'price_pro' && p.corps.get('proration_behavior') === 'create_prorations',
-        'Solo → Pro : le prix de son abonnement change chez Stripe (20,00 €), au prorata', p ? p.corps.toString().slice(0, 160) : `HTTP ${r.code} ${JSON.stringify(r.corps)}`);
+      // (23 déc., lancement) une MONTÉE : tout de suite, prorata facturé et appliqué seulement s'il est payé (audit-changer-offre).
+      const p = postsSub().find((x) => x.corps.get('items[0][price]'));
+      dit(r.code === 200 && r.corps.plan === 'pro' && p && p.corps.get('items[0][price]') === 'price_pro' && p.corps.get('proration_behavior') === 'always_invoice',
+        'Solo → Pro : le prix de son abonnement change chez Stripe (20,00 €), au prorata payé tout de suite', p ? p.corps.toString().slice(0, 160) : `HTTP ${r.code} ${JSON.stringify(r.corps)}`);
       const k0 = postsSub().length;
       r = await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'solo', cgv: true, plateforme: 'leboncoin' } });
       dit(r.code === 400 && postsSub().length === k0, '(21 déc.) Tout VRM → « Une plateforme » : refusé (offre plus vendue), rien chez Stripe', `HTTP ${r.code}`);
+      const k1 = postsSub().filter((x) => x.corps.get('items[0][price]')).length;
+      sub.items.data[0].current_period_end = Math.floor(Date.now() / 1000) + 20 * 86400;   // la fin de la période payée
       r = await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'extension', cgv: true } });
-      const s = postsSub().pop();
-      dit(r.code === 200 && s && s.corps.get('items[0][price]') === 'price_ext' && r.corps.plan === 'extension', 'Tout VRM → Extension : prix Extension, au prorata', s ? s.corps.toString().slice(0, 200) : `HTTP ${r.code} ${JSON.stringify(r.corps)}`);
+      // (23 déc., lancement) une DESCENTE : rien ne change maintenant ; un calendrier Stripe la pose à la fin de la période payée.
+      const cal = stripe.find((x) => x.m === 'POST' && x.chemin === 'subscription_schedules' && x.corps.get('from_subscription') === 'sub_A');
+      dit(postsSub().filter((x) => x.corps.get('items[0][price]')).length === k1 && sub.items.data[0].price.id === 'price_pro' && !!cal, 'Tout VRM → Extension : rien ne change maintenant, un calendrier Stripe pour la fin de période', `HTTP ${r.code} ${JSON.stringify(r.corps)}`);
     });
     await essaie('webhook', async () => {
       reset();
