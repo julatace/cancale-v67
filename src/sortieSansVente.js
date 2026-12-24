@@ -17,7 +17,7 @@ export const MOTIFS_SORTIE = Object.freeze(['perdu', 'vole', 'garde', 'donne', '
 
 const estObjet = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const cleDefaut = (n) => {
-  const s = String(n == null ? '' : n).toUpperCase().replace(/[\s\-_.]/g, '');
+  const s = String(n == null ? '' : n).toUpperCase().replace(/[\s\-_.]/g, '').replace(/^N[°O]?(?=\d)/, '');
   const m = /^([A-Z]*)0*(\d+)$/.exec(s);
   return m ? m[1] + m[2] : s;
 };
