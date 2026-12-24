@@ -67,6 +67,8 @@ export const NOUVEAUTES = Object.freeze([
   // (24 déc., ia-offertes-chrome) Julien : « l'IA de Chrome, elle peut [l']utiliser pour les 10 annonces gratuites ». 9,99 € : l'IA de
   // Chrome crée les 10 annonces offertes (même compteur que l'IA en ligne) ; sans Chrome, l'IA en ligne. src/abonnement/porteIaOffertes.js.
   { id: 'ia-offertes-chrome', date: '2026-12-24', titre: 'Tes 10 annonces IA offertes, aussi sur Chrome', phrase: 'Essentiel : l’IA de Chrome écrit tes annonces offertes.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (24 déc., passage-1999) Julien : « quand il passe à 19,99, on va tout recalculer depuis le début… avec une animation du robot ».
+  { id: 'passage-calculs-robot', date: '2026-12-24', titre: 'Passage à Tout VRM : tout recalculé', phrase: 'Le robot refait tes chiffres, étape par étape.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
   { id: 'etiquetage-vendeur', date: '2026-12-23', titre: 'Ton propre N° reconnu et imprimé', phrase: 'Titre, description ou photo, dès l’Extension.', tab: 'etiquetage', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-etq-imprimer-n]' },
   { id: 'ebay-demarrage-3-etapes', date: '2026-12-23', titre: 'eBay : bien démarrer en 3 étapes', phrase: 'Toutes tes annonces importées, même au-delà de 1 000.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },

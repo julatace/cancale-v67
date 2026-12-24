@@ -1511,7 +1511,9 @@ import { arriveeCodePartenaire } from "./partenaires/lien.js";
 import { marquerApercu, effacerApercu, bloquerGestes } from "./abonnement/apercu.js";
 import { porteCompta } from "./abonnement/comptaOffre.js";   // (23 déc.) totaux, analyses et compta dès 19,99 €
 import { apercuDeLEcran, netParDate, NAV_ZONES } from "./abonnement/offresApp.js";   // (20 déc.) offres 10/15/20 : Extension hors pilotage, ancien abonné
-import { useCalculsOuverts, useCalculsEtat, EcranCalculsFerme } from "./abonnement/ChiffreFerme.jsx";   // (23 déc., achats-sans-kops) gratuit et 9,99 € : le détail net, aucune somme
+import { useCalculsOuverts, useCalculsEtat, EcranCalculsFerme } from "./abonnement/ChiffreFerme.jsx";
+import PassageCalculs from "./robot/PassageCalculs.jsx";   // (24 déc., passage-1999) au passage à l'offre des calculs, le robot refait tout
+import { generationCalculs, suivreGeneration } from "./robot/passage/relance.js";   // (23 déc., achats-sans-kops) gratuit et 9,99 € : le détail net, aucune somme
 import { useStockOuvert, EcranStockFerme } from "./abonnement/StockFerme.jsx";   // (23 déc., essentiel-leger) l'écran Stock : Tout VRM (gratuit et 9,99 € : fermé, rien de monté)
 import { usePorteeApp } from "./abonnement/usePorteeApp.js";   // (24 déc.) 9,99 € Vinted = l'extension seule ; 9,99 € eBay = app restreinte (porteeApp, plan-regle.js)
 import { porteEcranApp, ongletDeRepli } from "./abonnement/porteApp.js";
@@ -32680,6 +32682,7 @@ const cleAbo = (uid) => `vrm_abo_porte_${uid}`;
 // garde (`installerGardeEcriture`).
 // Sans la 027, la base ferme aussi la lecture : la porte reste (jamais une app
 // vide qui dirait « rien »).
+const lirePassage = (k) => { try { return load(k, null); } catch (_) { return null; } };   // (24 déc.) les lignes publiées que le robot relit
 function PorteAbonnement({ uid, children }) {
   const [bloque, setBloque] = React.useState(() => { try { return localStorage.getItem(cleAbo(uid)) === 'bloque'; } catch (_) { return false; } });
   // (9 nov.) Solo / Pro : la règle des ventes de CET appareil d'abord (juste dès
@@ -32688,6 +32691,9 @@ function PorteAbonnement({ uid, children }) {
   // coup, aucun mémo n'en garde l'ancienne version. Pas su ⇒ « libre ».
   const [sigPlan, setSigPlan] = React.useState(() => { demarrerPlan(uid); return signaturePlan(); });
   React.useEffect(() => suivrePlan(() => setSigPlan(signaturePlan())), []);
+  // (24 déc., passage-1999) La relance des calculs au passage à l'offre (src/robot/passage/relance.js) : la clé de l'app la suit.
+  const [genCalculs, setGenCalculs] = React.useState(generationCalculs);
+  React.useEffect(() => suivreGeneration(setGenCalculs), []);
   // (22 déc., gratuits légers) L'ouverture prévient le serveur : la fenêtre de lecture du Gratuit, sa dernière utilisation.
   React.useEffect(() => brancherLectureOuverture(() => enTeteSession()), []);
   const [info, setInfo] = React.useState(null);
@@ -32740,7 +32746,8 @@ function PorteAbonnement({ uid, children }) {
   }, [uid]);
   // L'invitation ne s'ouvre plus d'elle-même (21 oct. : « je ne comprends rien ») :
   // la double vérification se propose dans Réglages → Mon compte, sur son geste.
-  if (!bloque) return <React.Fragment key={sigPlan}>{children}</React.Fragment>;
+  // (24 déc.) Le robot du passage vit HORS de la clé : le remontage qu'il demande ne le démonte pas.
+  if (!bloque) return <><React.Fragment key={sigPlan + ':' + genCalculs}>{children}</React.Fragment><PassageCalculs lire={lirePassage} entetes={enTeteSession} z={Z_CONFIRMATION}/></>;
   return <AbonnementRequis info={info}/>;
 }
 // ── DOUBLE VÉRIFICATION PROPOSÉE AU COMPTE PROPRIÉTAIRE (21 octobre) ─────────

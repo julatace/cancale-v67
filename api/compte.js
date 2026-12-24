@@ -78,7 +78,8 @@ import { stripeApi, stripePret, stripeModeTest, signatureValide, finPeriode } fr
 import { appliquerChangement, assurerConfigurationPortail, phaseAVenir, idSchedule } from './_lib/changement-offre.js';   // (23 déc., lancement) changer d'offre, portail (la pause : pause-regle.js)
 import { configurationRappel } from './_lib/rappel-prelevement.js';
 import { statutVrm, pauseDe, pauseEnCours, pausePossible, propositionsPause, montantReprise, STATUT_EN_PAUSE } from './_lib/pause-regle.js';   // (23 déc., Julien : « Oui, 1 à 3 mois ») la pause d'abonnement
-import { routePause, routeReprendrePause } from './_lib/pause-abonnement.js';   // (16 nov.) le rappel 3 jours avant un prélèvement
+import { routePause, routeReprendrePause } from './_lib/pause-abonnement.js';
+import { passageCalculsDe, marquerPassageVu } from './_lib/passage-calculs.js';   // (24 déc., passage-1999) le passage à l'offre des calculs, une fois   // (16 nov.) le rappel 3 jours avant un prélèvement
 import { lireMentions, mentionsManquantes } from './_lib/mentions-legales.js';
 import { etatOuverture, lireWebhooksStripe, EVENEMENTS_ANNULATION } from './_lib/ouverture-paiements.js';   // (12 nov.) « Ouvrir les paiements »
 import { sbCle } from './_lib/cle.js';
@@ -1179,6 +1180,10 @@ async function abonnement(req, res) {
     const pd = prolongationPossible({ essai: ps.essai, prolonge, aLu, abonne: !!(ligne && (abonnementActif(ligne.statut) || ligne.statut === STATUT_EN_PAUSE)) });
     prolongation = { possible: pd.ok, raison: pd.ok ? null : pd.raison, fin: pd.ok ? pd.fin : null };
   }
+  // (24 déc., Julien : « quand il passe à 19,99, on va tout recalculer depuis le début… avec une animation du robot ») LE
+  // PASSAGE à l'offre qui ouvre les calculs, lu ICI (le plan effectif du serveur, la marque `vrm_passage_calculs`), une seule
+  // fois : { id, de, vers, le } ou null. Propriétaire, « Voir comme », plan pas su, panne ⇒ null. Règle : api/_lib/passage-calculs.js.
+  const passageCalculs = await passageCalculsDe(u.id, plan, { proprietaire: acc.proprietaire, voirComme: acc.voirComme || null }).catch(() => null);
   return repondre(res, 200, {
     prochainChangementOffre,
     essaiDessus,
@@ -1186,6 +1191,7 @@ async function abonnement(req, res) {
     // (24 déc., proposition 65) LA MENTION À CÔTÉ DE CHAQUE PRIX, lue dans public/legal/editeur.js (`tva`) : 'franchise'
     // (« TVA non applicable, art. 293 B du CGI ») ou 'ttc' — pas su ⇒ 'ttc', jamais une franchise devinée.
     mentionTva: mentionTvaDe(lues && lues.editeur),
+    passageCalculs,
     ok: true,
     voirComme: acc.voirComme || null,   // (23 déc.) la vue « client de ce plan » que le serveur applique, ou null
     ouverture,
@@ -3340,6 +3346,8 @@ export default async function handler(req, res) {
   if (mode === 'factures') return m === 'GET' ? factures(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
   if (mode === 'resilier') return m === 'POST' ? resilier(req, res, false) : repondre(res, 405, { erreur: 'POST seulement' });
   // (23 déc., Julien : « Oui, 1 à 3 mois ») La pause d'abonnement (api/_lib/pause-abonnement.js) : la même fonction, pas une 13e.
+  // (24 déc., passage-1999) Le robot du passage a été montré jusqu'au bout : le serveur ne le rend plus (api/_lib/passage-calculs.js).
+  if (mode === 'passage-calculs-vu') { if (m !== 'POST') return repondre(res, 405, { erreur: 'POST seulement' }); const u = await utilisateurDe(req); if (!u) return repondre(res, 401, { erreur: 'session' }); const corps = await lireCorpsJson(req).catch(() => null); const fait = await marquerPassageVu(u.id, corps && typeof corps.id === 'string' ? corps.id : ''); return repondre(res, fait ? 200 : 409, { ok: fait }); }
   if (mode === 'pause') return m === 'POST' ? routePause(req, res, await lireCorpsJson(req), { utilisateurDe, ligneDe, stripeApi, stripePret, ecrireStatut, ligneDeLAbonnement }) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'reprendre-pause') return m === 'POST' ? routeReprendrePause(req, res, { utilisateurDe, ligneDe, stripeApi, stripePret, ecrireStatut, ligneDeLAbonnement }) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'reprendre') return m === 'POST' ? resilier(req, res, true) : repondre(res, 405, { erreur: 'POST seulement' });
