@@ -15,12 +15,12 @@ require('./_porte-banc.cjs');
 //        suivent — Ma journée · Stock · Vinted · Argent ; à 3 places, le « − » est éteint et ne retire rien ;
 //    K4  la barre : places égales, ≥ 44 de haut, libellés ≥ 10 px et entiers ;
 //    K5  Stock s'ouvre depuis la barre et s'allume, sans rond de retour, UN titre « Stock » ;
-//    K6  un site retiré de la barre reste à DEUX touchers : le rond du Menu puis « Sites » → son espace (Leboncoin, eBay) ;
+//    K6  un site retiré de la barre reste à DEUX touchers : le rond du Menu puis « Sites » → son espace (eBay, Vestiaire) ;
 //    K7  le choix tient au rechargement (réglage rangé) ;
 //    K8  une barre posée D'AVANT (`vrm_onglets_barre`, avec des sites) ne change rien ; Vinted ⇒ SON espace (ses 5 onglets),
 //        Annonces de Vinted s'ouvre ; Menu → Sites → Vestiaire ⇒ son espace ; eBay : jamais un écran blanc ;
 //    N2  Messages ouvert depuis le Menu : le rond de retour y ramène ;
-//    N3  Messages posé dans SA barre (niveau 1) : allumé, aucun rond de retour, le rond Messages de la tête retiré ;
+//    N3  (24 déc.) Messages rangé dans SA barre d'avant : retiré de la barre racine (mélangé), le rond Messages reste ;
 //    N4  Vestiaire · Annonces (son espace) : l'écran COMMUN filtré sur Vestiaire, UN titre, aucun bandeau ni « ‹ Annonces » ;
 //        Vestiaire · Ventes : Ventes filtré sur Vestiaire ;
 //    N5  `?tab=plat_leboncoin&section=colis` : Ventes · Leboncoin (l'espace Leboncoin), pas tous les sites ;
@@ -47,8 +47,8 @@ const pret = async (pg) => { await pg.waitForSelector('.vrm-main', { timeout: 40
 const SITES_IDS = ['vinted', 'ebay', 'leboncoin', 'vestiaire'];
 const DEFAUT = ['journee', 'vinted', 'ebay', 'leboncoin', 'compta'];    // base de ce banc : quatre sites prouvés, Vestiaire au Menu
 // (24 déc., Julien : « tout ce qui est mélangé, à part Argent, tu ne le mets pas dans la barre ») Stock n'est plus proposable : le choix
-// voulu se fait avec les SITES (eBay retiré puis remis, glissé en 2e).
-const VOULU = ['journee', 'ebay', 'vinted', 'compta'];
+// voulu se fait avec les SITES (Leboncoin retiré puis remis, glissé en 2e ; eBay reste hors de la barre pour K6).
+const VOULU = ['journee', 'leboncoin', 'vinted', 'compta'];
 const MELANGES = ['annonces', 'paires', 'ventes', 'achats', 'messages', 'garage', 'colis', 'cat_bord', 'favoris', 'stock'];
 const ecranVu = (pg) => pg.evaluate(() => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran'); });
 const attendreEcran = (pg, id) => pg.waitForFunction((x) => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran') === x; }, id, { timeout: 20000 }).catch(() => {});
@@ -98,10 +98,10 @@ async function telephone(nav, b, sombre, erreursTout) {
   dit(plancher && plancher.dans.length === 3 && plancher.moinsEteints === 3, `K3 ${t} : à 3 places, chaque « − » est éteint (jamais moins de 3)`, plancher);
   // le « − » éteint ne retire rien (à 3 places)
   await geste(pg, '[data-esp-modifier-feuille] [data-mb-dans="vinted"] .n-ordre-rond');
-  await geste(pg, '[data-esp-modifier-feuille] [data-mb-hors="ebay"] .n-ordre-rond');
+  await geste(pg, '[data-esp-modifier-feuille] [data-mb-hors="leboncoin"] .n-ordre-rond');
   // Stock glissé en 2e place par SA poignée (au doigt), comme l'écran « Modifier » d'avant
   try {
-    const poignee = pg.locator('[data-esp-modifier-feuille] [data-mb-dans="ebay"] .n-ordre-poignee').first();
+    const poignee = pg.locator('[data-esp-modifier-feuille] [data-mb-dans="leboncoin"] .n-ordre-poignee').first();
     const cible = pg.locator('[data-esp-modifier-feuille] [data-mb-dans="vinted"]').first();
     const a = await poignee.boundingBox(), c = await cible.boundingBox();
     if (a && c) {
@@ -111,7 +111,7 @@ async function telephone(nav, b, sombre, erreursTout) {
     }
   } catch (e) { dit(false, `K3 ${t} : glisser la poignée`, String(e.message || e)); }
   const k3 = await feuille(pg);
-  dit(k3 && k3.dans.join(',') === VOULU.join(',') && k3.apercu === VOULU.join(','), `K3 ${t} : − Leboncoin, − eBay, + eBay glissé en 2e (l’aperçu suit) : ${k3 && k3.dans.join(' · ')}`, k3);
+  dit(k3 && k3.dans.join(',') === VOULU.join(',') && k3.apercu === VOULU.join(','), `K3 ${t} : − Leboncoin, − eBay, + Leboncoin glissé en 2e (l’aperçu suit) : ${k3 && k3.dans.join(' · ')}`, k3);
   await pg.screenshot({ path: path.join(SHOTS, `390-${th}-3-modifie.png`) });
   await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(500);
   await pg.locator('[data-esp-modifier-feuille] .n-feuille-terminer, [data-esp-modifier-feuille] [data-n-feuille-fermer], [data-esp-modifier-feuille] [aria-label]').first().isVisible().then(async (v) => { if (v) await pg.locator('[data-esp-modifier-feuille] [data-n-feuille-fermer], [data-esp-modifier-feuille] .n-feuille-fermer').first().tap({ timeout: 3000 }).catch(() => {}); }).catch(() => {});
@@ -129,11 +129,11 @@ async function telephone(nav, b, sombre, erreursTout) {
   dit(k5.ecran === 'compta' && k5.actif === 'compta' && k5.retour === 0, `K5 ${t} : Argent s’ouvre depuis la barre, s’allume, sans « ‹ Menu »`, k5);
   await pg.screenshot({ path: path.join(SHOTS, `390-${th}-4-stock.png`) });
   // K6 — deux touchers : le rond du Menu, puis le site dans « Sites »
-  for (const site of ['leboncoin', 'ebay']) {
+  for (const site of ['ebay', 'vestiaire']) {
     await toucher(pg, '[data-n-onglet="journee"]').catch(() => {}); await attendreEcran(pg, 'journee'); await pg.waitForTimeout(600);
     await versMenu(pg);
     const grp = await pg.evaluate(() => [...document.querySelectorAll('[data-groupe-sites]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-groupe-sites')));
-    if (site === 'leboncoin') await pg.screenshot({ path: path.join(SHOTS, `390-${th}-5-menu.png`) });
+    if (site === 'ebay') await pg.screenshot({ path: path.join(SHOTS, `390-${th}-5-menu.png`) });
     await toucher(pg, `[data-groupe-sites="${site}"]`).catch(() => {}); await pg.waitForTimeout(1800);
     const r = { grp, ...(await barre(pg) || {}), ecran: await ecranVu(pg) };
     dit(grp.includes(site) && r.espace === site, `K6 ${t} : ${site} retiré de la barre, ouvert en 2 touchers (Menu → Sites → son espace)`, { grp, espace: r.espace, ecran: r.ecran });
@@ -194,9 +194,10 @@ async function navigation(nav, b, sombre, erreursTout) {
   { const { ctx, pg, erreurs } = await ouvrir(nav, { W: 390, sombre, b: avecBarres(b, barresTel(['journee', 'messages', 'vinted', 'compta'])), url: '/?tab=journee', dsf: DSF,
       ls: { vrm_barres: JSON.stringify(barresTel(['journee', 'messages', 'vinted', 'compta'])) } });
     await pret(pg);
-    await toucher(pg, '[data-n-onglet="messages"]').catch(() => {}); await attendreEcran(pg, 'messages'); await pg.waitForTimeout(1200);
-    const m = { actif: (await barre(pg) || {}).actif, ...(await tete(pg)) };
-    dit(m.actif === 'messages' && m.retours === 0 && !m.rondMessages, `N3 ${t} : Messages dans SA barre — allumé, aucun rond de retour, plus de rond Messages`, m);
+    // (24 déc., Julien : « tout ce qui est mélangé, à part Argent, tu ne le mets pas dans la barre ») Une barre RANGÉE d'avant qui portait
+    // Messages (tous sites) le perd : la barre racine n'a pas d'onglet Messages, le rond Messages de la tête reste (il est joignable).
+    const m = { ...(await barre(pg) || {}), ...(await tete(pg)) };
+    dit(Array.isArray(m.ordre) && !m.ordre.includes('messages') && m.ordre.includes('vinted') && m.ordre[m.ordre.length - 1] === 'compta' && m.rondMessages, `N3 ${t} : Messages rangé dans SA barre d'avant — retiré de la barre racine (mélangé), le rond Messages reste`, m);
     await pg.screenshot({ path: path.join(SHOTS, `390-${th}-n3-messages.png`) });
     erreursTout.push(...erreurs); await ctx.close(); }
   { const { ctx, pg, erreurs } = await ouvrir(nav, { W: 390, sombre, b, url: '/?tab=journee', dsf: DSF });
