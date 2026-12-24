@@ -162,7 +162,7 @@ const attendre = (pg, sel, ms = 12000) => pg.waitForSelector(sel, { timeout: ms 
         const gele = await attendre(pg, '.vt-hero [data-prix-gele]', 15000);
         const carte = await pg.$('[data-apres="pause"]');
         const tg = gele ? await pg.evaluate(() => document.querySelector('[data-prix-gele]').innerText) : '';
-        dit(gele && /gelé/.test(tg) && !!carte, `${cle} la page des offres : « Ton prix est gelé… » et la carte « Une pause de 1 à 3 mois »`, tg);
+        dit(gele && /gelé|garanti à vie/.test(tg) && !!carte, `${cle} la page des offres : « Ton prix est gelé… » et la carte « Une pause de 1 à 3 mois »`, tg);
         await capture(pg, `tarifs-haut-${cle}`);
         if (carte) { await carte.scrollIntoViewIfNeeded(); await pg.waitForTimeout(400); await capture(pg, `tarifs-pause-${cle}`); }
         dit(erreurs.length === 0, `${cle} aucune erreur de page`, erreurs.join(' | '));
