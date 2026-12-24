@@ -452,7 +452,7 @@ export async function routeEssaiSansCarte(req, res, corps, deps) {
   if (u === undefined) return repondre(res, 503, { ok: false, raison: 'pas-su', message: 'Je n’ai pas pu lire ton compte. Réessaie dans un instant.' });
   if (!u) return repondre(res, 401, { ok: false, raison: 'session' });
   const plan = String((corps && corps.plan) || '');
-  if (!PLANS_ESSAI.includes(plan)) return repondre(res, 400, { ok: false, raison: 'plan', message: 'L’essai gratuit existe pour les offres à 9,99, 19,99 et 24,99 €.' });
+  if (!PLANS_ESSAI.includes(plan)) return repondre(res, 400, { ok: false, raison: 'plan', message: 'L’essai gratuit existe pour les offres à 9,99 € et 19,99 €.' });
   // (23 déc., train 6) 24,99 (Vinted ET eBay) : pas d'essai tant qu'eBay est « Bientôt » (la même liste, plan-regle).
   if (plan === PLAN_ILLIMITE && !illimiteOuvertAuxClients()) return repondre(res, 409, { ok: false, raison: 'bientot', message: 'L’offre à 24,99 € (Vinted et eBay) arrive avec eBay, bientôt.' });
   // (22 déc., grille) 10 € et 20 € : UNE plateforme choisie parmi celles ouvertes aux clients (`PLATEFORMES_EXTENSION`).

@@ -66,6 +66,8 @@ export default {
   "od.d.fond": "Your accounts are re-read in the background, not only on opening.",
   "od.l.numeros": "A storage number per item",
   "od.d.numeros": "The number is set on its own and shows on your labels.",
+  "od.l.stockEcran": "Open your stock and storage",
+  "od.d.stockEcran": "Where each item is, box by box, and what is sitting idle.",
   "od.l.relier": "Link each sale to its purchase",
   "od.d.relier": "By identity, never by resemblance: always the right item.",
   "od.l.botsLecture": "Read purchases from your buying bots",

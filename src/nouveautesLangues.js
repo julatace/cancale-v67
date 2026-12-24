@@ -198,6 +198,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['I tuoi annunci in piccole schede separate', 'Preferiti come filtro; la selezione dice cosa esclude.'],
     de: ['Deine Anzeigen als kleine, getrennte Karten', 'Favoriten als Filter; die Auswahl sagt, was sie auslässt.'],
   },
+  'essentiel-ia-offertes': {
+    en: ['10 free AI listings every month', 'In the Essential plan, on Vinted or eBay.'],
+    es: ['10 anuncios IA gratis cada mes', 'En la oferta Esencial, en Vinted o eBay.'],
+    it: ['10 annunci IA in omaggio ogni mese', 'Nell’offerta Essenziale, su Vinted o eBay.'],
+    de: ['10 KI-Anzeigen jeden Monat geschenkt', 'Im Basis-Tarif, auf Vinted oder eBay.'],
+  },
+  'regle-numero': {
+    en: ['Your rule to read your number', 'Prefix or last dash, with a preview first.'],
+    es: ['Tu regla para leer tu número', 'Prefijo o último guion, con vista previa antes.'],
+    it: ['La tua regola per leggere il tuo numero', 'Prefisso o ultimo trattino, con anteprima prima.'],
+    de: ['Deine Regel, um deine Nummer zu lesen', 'Präfix oder letzter Bindestrich, mit Vorschau vorher.'],
+  },
   'offres-comparatif': {
     en: ['The plans, compared line by line', 'Every automation, accounting, AI, side by side.'],
     es: ['Las ofertas, comparadas línea a línea', 'Cada automatización, la contabilidad, la IA, lado a lado.'],

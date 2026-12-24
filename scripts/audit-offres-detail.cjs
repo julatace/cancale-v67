@@ -91,6 +91,7 @@ async function dico(rel) { try { return (await imp(rel)).default || {}; } catch 
       if (d.quota) { const q = R.QUOTAS_GRATUIT[d.quota]; return `quota:${q.plafond}/${q.periode}`; }
       return 'oui';
     }
+    if (s.iaEnLigne) return R.iaEnLigneDuPlan(plan) ? 'oui' : 'non';   // (23 déc.) la porte de la route (droitsIa : iaPermise ou iaOfferte)
     if (s.offre) return (s.offre === 'ia' ? R.iaPermise(plan) : R.offreOuvre(plan, s.offre)) ? 'oui' : 'non';
     if (s.droit) return R.droitsDuPlan(plan)[s.droit] === true ? 'oui' : 'non';
     if (s.comptes) { const max = R.droitsDuPlan(plan).comptesVinted; return max == null ? (R.decisionCompte(plan, 999) === 'ok' ? 'comptes:illimite' : '?') : (R.decisionCompte(plan, max) === 'ok' && R.decisionCompte(plan, max + 1) === 'comptes' ? `comptes:${max}` : '?'); }
@@ -111,7 +112,7 @@ async function dico(rel) { try { return (await imp(rel)).default || {}; } catch 
   dit(C.LIGNES_OFFRES.length >= 40 && sansServeur.length === 0, `A1a ${C.LIGNES_OFFRES.length} lignes, chacune avec un droit et une décision serveur`, sansServeur.join(', '));
   dit(ecarts.length === 0, `A1b chaque case du comparatif = la décision du serveur (${C.LIGNES_OFFRES.length * OFFRES.length} cases)`, ecarts.slice(0, 8).join(' | '));
   const iaL = C.LIGNES_OFFRES.find((l) => l.id === 'iaEnLigne');
-  dit(iaL && OFFRES.every((p) => { const v = C.valeurOffre(iaL, p); const q = R.IA_EN_LIGNE[p]; return R.iaPermise(p) ? (v && q && v.annonces === q.annonces && v.reponses === q.reponses) : v === false; }), 'A1c l’IA en ligne : les quantités affichées = IA_EN_LIGNE, rien sans la porte de l’IA');
+  dit(iaL && OFFRES.every((p) => { const v = C.valeurOffre(iaL, p); const q = R.IA_EN_LIGNE[p]; return R.iaEnLigneDuPlan(p) ? (v && q && v.annonces === q.annonces && v.reponses === q.reponses) : v === false; }) && C.valeurOffre(iaL, 'extension') && C.valeurOffre(iaL, 'extension').annonces === 10 && C.valeurOffre(iaL, 'extension').reponses === 0 && C.valeurOffre(iaL, 'gratuit') === false, 'A1c l’IA en ligne : les quantités affichées = IA_EN_LIGNE, rien sans sa porte (9,99 € : 10 annonces offertes, 0 réponse)');
   const ids = C.LIGNES_OFFRES.map((l) => l.id);
   dit(new Set(ids).size === ids.length && C.LIGNES_OFFRES.every((l) => C.GROUPES_OFFRES.includes(l.groupe)) && C.GROUPES_OFFRES.every((g) => C.lignesDuGroupe(g).length > 0), 'A1d identifiants uniques, chaque ligne dans un groupe, aucun groupe vide');
 

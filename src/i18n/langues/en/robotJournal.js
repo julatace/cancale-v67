@@ -161,6 +161,7 @@ export default {
   "rj.e_saute_compte": "Read skipped · {l} · not the tab’s account · open the right account",
   "rj.e_saute_prudence": "Read skipped · {l} · 24 h caution · resumes on its own",
   "rj.e_saute_stockage": "Read skipped · {l} · storage unreadable · restart the browser",
+  "rj.e_saute_offre": "Send skipped · {l} · accounting is in All of VRM · nothing to do",
   "rj.e_rien": "Read · {l} · nothing new",
   "rj.e_forme": "Not read · {l} · the site changed · nothing written",
   "rj.e_nouveau_ventes_1": "1 new Leboncoin sale · €{e}",

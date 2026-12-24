@@ -119,4 +119,6 @@ export default {
   "rac.eviter.pardonne": "Tu ne l’évites plus",
   "rac.mem.ton": "Ton appris de tes messages",
   "rac.mem.tonNeutre": "Ton neutre : pas encore assez de tes messages.",
+  "iaEnLigne.offertes": {"one": "{n} annonce IA offerte ce mois-ci", "other": "{n} annonces IA offertes ce mois-ci"},
+  "iaEnLigne.offertesPied": "Au-delà, et pour les réponses : Tout VRM",
 };

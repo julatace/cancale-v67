@@ -2702,7 +2702,11 @@ async function handleApp(req, res) {
     const accCrm = await accesDeRequete(req);
     const pCrm = accCrm ? await planServeur(owner, { proprietaire: accCrm.proprietaire, obligatoire: accCrm.obligatoire }) : null;
     if (!pCrm || pCrm.pasSu) { res.status(503).json({ ok: false, reason: 'pas-su', error: "Je n'ai pas pu lire ton offre : rien n'a changé. Réessaie dans un instant." }); return; }
-    if (pCrm.plan && droitsDuPlan(pCrm.plan).crm !== true) { res.status(403).json({ ok: false, reason: 'offre-crm', error: 'Le CRM est dans l’offre Tout VRM (19,99 €). Change d’offre dans Paramètres → Abonnement.' }); return; }
+    // (23 déc., arbitrage n° 3) Les relances prédéfinies et l'évaluation de l'acheteur sont des AUTOMATISATIONS (9,99 € compris) :
+    // leurs réglages et leur passage (`crmreglages`, `crmregler`, `crmpasser`) suivent `automatismes` ; les fiches acheteurs,
+    // l'historique d'un acheteur, écrire, les avis et les litiges restent le CRM (19,99 €).
+    const crmAutomatisme = ['crmreglages', 'crmregler', 'crmpasser'].includes(action) && pCrm.plan && droitsDuPlan(pCrm.plan).automatismes === true;
+    if (pCrm.plan && droitsDuPlan(pCrm.plan).crm !== true && !crmAutomatisme) { res.status(403).json({ ok: false, reason: 'offre-crm', error: 'Le CRM est dans l’offre Tout VRM (19,99 €). Change d’offre dans Paramètres → Abonnement.' }); return; }
   }
   // (23 déc., lot ebay-gestion — Julien : « 9,99, c'est toutes les automatisations sans IA » ; « ni les analyses ») LES ANALYSES
   // eBay (courbe d'une annonce, temps de réponse, statistiques) : Tout VRM (19,99 €) et plus — `droitsDuPlan(plan).compta`, la

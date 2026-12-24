@@ -30,12 +30,15 @@ export function IaEnLigneCompteur({ entetes }) {
   const chromeOuverte = iaOuverte();
   return (
     <>
-      <GroupeIos titre={tr('iaEnLigne.titre')} pied={tr(chromeOuverte ? 'iaEnLigne.chrome' : 'iaEnLigne.sansIa')} data-ia-chrome={chromeOuverte ? 'ouverte' : 'fermee'} data-ia-en-ligne={etat == null ? 'pas-su' : (etat.actif ? (etat.illimite ? 'illimite' : 'compte') : 'hors-offre')}>
+      <GroupeIos titre={tr('iaEnLigne.titre')} pied={tr(chromeOuverte ? 'iaEnLigne.chrome' : etat && etat.offertes ? 'iaEnLigne.offertesPied' : 'iaEnLigne.sansIa')} data-ia-chrome={chromeOuverte ? 'ouverte' : 'fermee'} data-ia-en-ligne={etat == null ? 'pas-su' : (etat.actif ? (etat.illimite ? 'illimite' : 'compte') : 'hors-offre')}>
         {etat == null ? <RangeeIos titre={tr('iaEnLigne.titre')} valeur="—"/> : null}
         {etat && !etat.branche && etat.actif ? <RangeeIos titre={tr('iaEnLigne.pasBranche')}/> : null}
         {etat && !etat.actif ? <RangeeIos titre={tr('iaEnLigne.horsOffre')}/> : null}
         {etat && etat.actif && etat.illimite ? <RangeeIos titre={tr('iaEnLigne.illimite', { a: (etat.annonces && etat.annonces.total) || 2000, r: (etat.reponses && etat.reponses.total) || 20000 })} data-ia-illimite=""/> : null}
-        {etat && etat.actif && !etat.illimite ? (<>
+        {etat && etat.actif && !etat.illimite && etat.offertes ? (
+          <RangeeIos titre={tr('iaEnLigne.offertes', { n: etat.annonces && Number.isFinite(etat.annonces.total) && Number.isFinite(etat.annonces.utilise) ? Math.max(0, etat.annonces.total - etat.annonces.utilise) : '—' })}
+            valeur={fraction(etat.annonces)} data-ia-offertes={etat.annonces ? etat.annonces.utilise : undefined}/>) : null}
+        {etat && etat.actif && !etat.illimite && !etat.offertes ? (<>
           <RangeeIos titre={tr('iaEnLigne.annonces')} valeur={fraction(etat.annonces)} data-ia-annonces={etat.annonces ? etat.annonces.utilise : undefined}/>
           <RangeeIos titre={tr('iaEnLigne.reponses')} valeur={fraction(etat.reponses)} data-ia-reponses={etat.reponses ? etat.reponses.utilise : undefined}/>
         </>) : null}

@@ -119,4 +119,6 @@ export default {
   "rac.eviter.pardonne": "Du meidest ihn nicht mehr",
   "rac.mem.ton": "Aus deinen Nachrichten gelernter Ton",
   "rac.mem.tonNeutre": "Neutraler Ton: noch zu wenige deiner Nachrichten.",
+  "iaEnLigne.offertes": {"one": "{n} KI-Anzeige diesen Monat geschenkt", "other": "{n} KI-Anzeigen diesen Monat geschenkt"},
+  "iaEnLigne.offertesPied": "Darüber hinaus und für Antworten: Ganz VRM",
 };

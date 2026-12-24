@@ -63,7 +63,9 @@ export const NAV_ZONES = '[data-colis-onglet-choix]';
 // annonces, ses comptes. Toute somme y est un faux gabarit (src/abonnement/calculsOffre.js) ; les écrans de calculs ne sont
 // pas montés (App.jsx `ECRANS_CALCULS`, `EcranCalculsFerme`). Le reste (stock, messages vus comme clients, CRM, autres sites)
 // reste en aperçu flouté.
-export const ECRANS_DETAIL_GRATUIT = Object.freeze(['journee', 'ventes', 'sales', 'achats', 'litiges', 'annonces', 'vintedaccounts', 'dashboard', 'semaine', 'compta', 'comptabilite']);
+// (23 déc., arbitrages n° 2 et inventaire final) + Messages (lus NETS, ses réponses à la main permises par le serveur : `clic`) et
+// l'impression des bordereaux (`cat_bord`) jamais floutée ; les achats et leurs codes de retrait restent nets (déjà là).
+export const ECRANS_DETAIL_GRATUIT = Object.freeze(['journee', 'ventes', 'sales', 'achats', 'litiges', 'annonces', 'vintedaccounts', 'dashboard', 'semaine', 'compta', 'comptabilite', 'messages', 'cat_bord']);
 export function apercuDeLEcran(x, tab) {
   if (tab === 'settings') return { actif: false, raison: null };
   // (23 déc.) Un écran d'argent fermé par l'offre n'est pas monté : la carte « dès 19,99 € » le remplace (src/abonnement/comptaOffre.js).

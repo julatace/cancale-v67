@@ -15,7 +15,8 @@ import React from 'react';
 import { PRIX_OFFRES_CENTIMES, cleNomOffre } from './offresInclus.js';
 import { montantCourt } from './PlansSoloPro.jsx';
 import { ouvrirOffres } from './ouvrirOffres.js';
-import { OFFRE_CIBLE_BOTS, OFFRE_CIBLE_CALCULS } from './calculsOffre.js';   // (23 déc.) les offres cibles : UNE ligne de plan-regle
+import { OFFRE_CIBLE_BOTS, OFFRE_CIBLE_CALCULS } from './calculsOffre.js';
+import { OFFRE_CIBLE_STOCK } from './stockOffre.js';   // (23 déc., essentiel-leger) l'écran Stock : UNE ligne de plan-regle   // (23 déc.) les offres cibles : UNE ligne de plan-regle
 import { tr } from '../i18n/index.js';
 import { Feuille, Rangee } from '../natif/index.js';
 import './choixForfait.css';
@@ -31,6 +32,7 @@ export const RAISONS_OFFRE = Object.freeze({
   calculs: { cible: OFFRE_CIBLE_CALCULS, icone: 'compta' },   // (23 déc.) une somme, une statistique, une analyse
   sites: { cible: 'illimite', icone: 'sites' },   // (22 déc., grille) plusieurs plateformes = l'offre Vinted et eBay
   distance: { cible: 'extension', icone: 'distance' },   // (23 déc.) « À distance est inclus à 9,99 €, pas au Gratuit »
+  stock: { cible: OFFRE_CIBLE_STOCK, icone: 'numero' },   // (23 déc., essentiel-leger) l'écran Stock fermé à 9,99 € et au Gratuit
   apercu: { cible: 'pro', icone: 'apercu' },
 });
 export const AVANTAGES = Object.freeze({
@@ -44,6 +46,7 @@ export const AVANTAGES = Object.freeze({
   kops: ['po.av.kops.relie', 'po.av.kops.achats', 'po.av.kops.crm'],
   sites: ['po.av.sites.trois', 'po.av.sites.publier', 'po.av.sites.retirer'],
   distance: ['po.av.dist.gestes', 'po.av.dist.ordi', 'po.av.dist.suivi'],
+  stock: ['po.av.stock.ou', 'po.av.stock.dort', 'po.av.stock.numeros'],
 });
 export const cibleDe = (raison, plan) => {
   const r = RAISONS_OFFRE[raison] || RAISONS_OFFRE.apercu;

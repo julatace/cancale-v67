@@ -115,7 +115,7 @@ import EtiquetageReglage from '../etiquetage/EtiquetageReglage.jsx';   // (19 no
 import { CLE_ETIQUETAGE, CLE_PREFIXE, CLE_QUI, CLES_METHODE, methodeDe } from '../etiquetage/methode.js';
 import { appareilSansExtension } from '../appareilExtension.js';   // (13 déc., constat 29)
 import { lireNombreComptes, EVT_COMPTES_TOTAL } from '../aDistance/comptesTotal.js';   // (13 déc., constat 30)
-import { CLE_NUMERO_ECRIT, lireReglageNumeroEcrit, lireNumeroEcrit as lireNumeroEcritRegle, lireNumeroTexte, apercuNumeroEcrit, basculerOu, OU_NUMERO, NOM_OU } from '../numeroEcrit.js';
+import { CLE_NUMERO_ECRIT, lireReglageNumeroEcrit, lireNumeroEcrit as lireNumeroEcritRegle, lireNumeroTexte, apercuNumeroEcrit, basculerOu, OU_NUMERO, NOM_OU, motifValide } from '../numeroEcrit.js';
 // (9 nov.) Les sources cochées (« Où est ton numéro ? ») passent à chaque lecture.
 const lireNumeroEcritReglages = (o) => lireNumeroEcritRegle({ ou: lireReglageNumeroEcrit(load(CLE_NUMERO_ECRIT, null)).ou, ...o });
 import { CLE_AFFICHAGE, CLE_JE_VENDS, motsVendeur, lireReglageAffichage, lireReglageJeVends, SEUIL_VENTES_SIMPLE, JOURS_VENTES_SIMPLE, reglageJeVendsDepuisChoix, nomsCategories } from '../profilVendeur.js';
@@ -5474,6 +5474,45 @@ function VerifCoupeesSetting() {
   );
 }
 
+// ── (23 déc., lot essentiel-leger) SA RÈGLE « OÙ EST MON NUMÉRO », AVEC L'APERÇU AVANT DE L'ALLUMER ───────────────────────
+// Julien : « l'acheteur peut prédéfinir une règle : le numéro derrière le titre ; un SKU dans le titre ; dans la description ».
+// Trois choix : les marques (N°, #, Réf — le défaut), après SON préfixe, après le dernier tiret. L'APERÇU relit les titres de
+// SES annonces Vinted avec la règle choisie (rien n'est enregistré) : combien lus, combien à vérifier (deux N°), les doublons
+// (deux annonces sous un N° : rien n'est posé pour elles, `numerosAPoser`), trois exemples. « Utiliser cette règle » enregistre.
+function MotifNumero({ r, vinted, ecrire }) {
+  const actuel = r.motif || null;
+  const [type, setType] = React.useState(actuel ? actuel.type : 'marques');
+  const [prefixe, setPrefixe] = React.useState(actuel && actuel.type === 'prefixe' ? actuel.prefixe : 'SKU');
+  const candidat = type === 'marques' ? null : motifValide(type === 'prefixe' ? { type, prefixe } : { type });
+  const lignes = vinted && Array.isArray(vinted.lignes) ? vinted.lignes : null;
+  const apercu = React.useMemo(() => {
+    if (!lignes) return null;
+    return apercuNumeroEcrit(lignes.map((l) => ({ ...l, lecture: lireNumeroEcritRegle({ titre: l.titre || '', descriptionLue: l.lecture && l.lecture.source === 'description' ? l.lecture : undefined, ou: r.ou, motif: candidat }) })), { reprenable: () => true });
+  }, [lignes, type, prefixe, r.ou.join(',')]);
+  const exemples = apercu ? apercu.lignes.filter((l) => l.lu).slice(0, 3) : [];
+  const lus = apercu ? apercu.lignes.filter((l) => l.lu).length : null;
+  const amb = apercu ? apercu.comptes.ambigu : null;
+  const meme = JSON.stringify(candidat) === JSON.stringify(actuel);
+  const choix = [['marques', tr('mn.marques')], ['prefixe', tr('mn.prefixe')], ['apresTiret', tr('mn.apresTiret')]];
+  return (
+    <fieldset data-motif-numero={actuel ? actuel.type : 'marques'} data-motif-candidat={type} style={{border:'none',margin:'12px 0 0',padding:0}}>
+      <legend style={{fontSize:13,fontWeight:700,color:C.text,padding:0,marginBottom:6}}>{tr('mn.titre')}</legend>
+      <Segmente forme="pilules" label={tr('mn.titre')} plein value={type} onChange={(v) => setType(v)}
+        options={choix.map(([k, t]) => ({ v: k, l: t, data: { 'data-motif-choix': k } }))}/>
+      {type === 'prefixe' && <input type="text" value={prefixe} maxLength={12} onChange={(e) => setPrefixe(e.target.value)} aria-label={tr('mn.prefixe')} data-motif-prefixe=""
+        style={{width:'100%',boxSizing:'border-box',fontSize:16,padding:'10px 12px',borderRadius:10,border:`1px solid ${C.border}`,background:C.bg,color:C.text,margin:'4px 0 8px'}}/>}
+      <div data-motif-apercu={apercu ? 'lu' : 'pas-su'} data-motif-lus={lus == null ? undefined : lus} data-motif-ambigus={amb == null ? undefined : amb} data-motif-doublons={apercu ? apercu.doublons.length : undefined}
+        style={{marginTop:6,padding:'10px 12px',borderRadius:12,background:C.bg,border:`1px solid ${C.border}`,fontSize:13,color:C.text,lineHeight:1.55}}>
+        {!apercu ? <span style={{color:C.muted}}>{tr('mn.apercuPasSu')}</span> : <>
+          <div style={{fontVariantNumeric:'tabular-nums'}}>{tr('mn.apercuLus', { n: lus, total: apercu.total })}{amb > 0 ? ' · ' + tr('mn.apercuAmbigus', { n: amb }) : ''}</div>
+          {apercu.doublons.length > 0 && <div data-num-etat="doublon" style={{color:C.doublon,fontWeight:600}}>{tr('mn.apercuDoublons', { nums: apercu.doublons.map((d) => 'N°' + d.cle).join(', ') })}</div>}
+          {exemples.map((l) => <div key={l.id} data-motif-exemple={l.lu} style={{display:'flex',gap:8,minWidth:0}}><span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',flex:1,color:C.muted}}>{l.titre}</span><b>N°{l.lu}</b></div>)}
+        </>}
+      </div>
+      <div style={{marginTop:8}}><Bouton variante="secondaire" data-motif-utiliser="" disabled={meme || (type === 'prefixe' && !candidat)} onClick={() => ecrire(candidat)}>{tr('mn.utiliser')}</Bouton></div>
+    </fieldset>
+  );
+}
 function NumeroEcritSetting({ onAnnonces, pourquoi = null, plus = null }) {
   const exemples = useExemplesVendeur();
   const lire = () => lireReglageNumeroEcrit(load(CLE_NUMERO_ECRIT, null));
@@ -5634,6 +5673,7 @@ function NumeroEcritSetting({ onAnnonces, pourquoi = null, plus = null }) {
           </label>
         ))}
       </fieldset>}
+      {r.actif && <MotifNumero r={r} vinted={vinted} ecrire={(motif) => { touche.current = true; ecrireNe({ ...r, motif }); toast(tr('mn.toast')); }}/>}
       <div className="vrm-numeros-replis">
         <PourquoiNatif libelle={tr('nd.demo')} attrs={{ 'data-numeros-demo': '' }}>
           <div data-numero-ecrit-exemple="" style={{marginTop:12,padding:'12px 14px',borderRadius:12,background:C.bg,border:`1px solid ${C.border}`,fontSize:13,color:C.text,lineHeight:1.55}}>

@@ -119,6 +119,8 @@ export const plateformeValide = (p) => PLATEFORMES.includes(String(p == null ? '
 // `PLATEFORMES_EXTENSION_CHOIX`. On ne PROPOSE que celles de `PLATEFORMES_EXTENSION` (ouvertes aux clients : Vinted
 // seul tant qu'eBay est fermé) ; aucun choix rangé ⇒ Vinted. Vinted : l'extension ; eBay : tout par le serveur (API eBay,
 // `ACTIONS_EBAY_EXTENSION`). Leboncoin et Vestiaire s'y ajouteront de la même façon. Un seul prix Stripe Extension.
+// (23 déc., Julien, lot essentiel-leger) La grille est la MÊME pour Vinted et pour eBay : 9,99 € et 19,99 € = Vinted OU eBay, au choix ;
+// 24,99 € = les deux. eBay reste « Bientôt » dans le choix tant qu'il n'est pas ouvert (`PLATEFORMES_EXTENSION` ci-dessous).
 export const PLATEFORMES_EXTENSION_CHOIX = Object.freeze(['vinted', 'ebay']);
 // (23 déc., train 6 — « personne ne paie quelque chose de fermé ») Les plateformes PROPOSÉES au choix des offres à une
 // plateforme (9,99 / 19,99) et l'offre à 24,99 (Vinted ET eBay) se DÉRIVENT de la liste « Bientôt » (api/_lib/plateformes-ouvertes.js
@@ -353,12 +355,15 @@ export const RANG_OFFRE = Object.freeze({ gratuit: 0, extension: 1, solo: 2, pro
 // l'IA, le CRM (et Kops, `LIMITES_OFFRES`) dès 19,99 € ; plusieurs plateformes à 24,99 €.
 export const OFFRE_MINIMALE = Object.freeze({
   ia: PLAN_PRO,                    // l'IA (celle de Chrome comme une IA en ligne) — JAMAIS à 10 €
-  crm: PLAN_PRO,                   // fiches acheteurs, relances
-  stock: PLAN_EXTENSION,
+  crm: PLAN_PRO,                   // fiches acheteurs (23 déc., arbitrage n° 3 : relances prédéfinies et évaluation de l'acheteur = automatisations, dès 9,99 €)
+  // ⚠️ (23 déc., Julien, lot essentiel-leger) « le stock ne peut plus être juste » sans tout VRM : l'ÉCRAN Stock dès 19,99 €.
+  // Les numéros eux-mêmes ne changent jamais (aucune réattribution) ; le N° reste visible sur la fiche, les rangées et le
+  // bordereau ; seule la vue du Stock est fermée (src/abonnement/stockOffre.js, `EcranStockFerme`).
+  stock: PLAN_PRO,
   compta: PLAN_PRO,                      // (23 déc., Julien : « à partir de 19,99 la compta ») totaux, analyses, statistiques, export, URSSAF
-  achatsRelies: PLAN_EXTENSION,
-  // (23 déc., 22 h 30, Julien) N° de rangement VRM et filigrane : dès 19,99 € (Tout VRM), sur Vinted comme sur eBay.
-  numerosVrm: PLAN_PRO,                  // N° de rangement VRM
+  // (23 déc., essentiel-leger) Relier une vente à son achat (et le bénéfice), la numérotation VRM, le filigrane : Tout VRM.
+  achatsRelies: PLAN_PRO,
+  numerosVrm: PLAN_PRO,                  // N° de rangement VRM (pool, N° donné seul, N° VRM tamponné)
   filigrane: PLAN_PRO,
   messagerieIaEbay: PLAN_PRO,      // l'IA dans la messagerie eBay
   // (23 déc., Julien : « Kops, c'est dans l'option payante » ; « Kops, V-Tools, Souk… tous les bots ») LES BOTS D'ACHAT
@@ -390,7 +395,7 @@ const limitesDe = (plan) => LIMITES_OFFRES[plan] || (plan === PLAN_SOLO || plan 
 export function droitsDuPlan(plan) {
   const L = limitesDe(plan);
   // (23 déc.) Kops et les autres bots : `OFFRE_MINIMALE.bots` (un ancien `solo` : non, comme avant).
-  const commun = { comptesVinted: L.comptesVinted, kops: plan === PLAN_SOLO ? false : offreOuvre(plan, 'bots'), calculs: offreOuvre(plan, 'calculs'), crm: L.crm, numerosVrm: L.numerosVrm, achatsRelies: L.achatsRelies, filigrane: L.filigrane };
+  const commun = { comptesVinted: L.comptesVinted, kops: plan === PLAN_SOLO ? false : offreOuvre(plan, 'bots'), calculs: offreOuvre(plan, 'calculs'), stock: offreOuvre(plan, 'stock'), crm: L.crm, numerosVrm: L.numerosVrm, achatsRelies: L.achatsRelies, filigrane: L.filigrane };
   if (plan === PLAN_GRATUIT) return Object.freeze({ ...commun, app: L.app, compta: false, export: false, statistiques: false, automatismes: false, offresAutoVinted: true, reglagesAutomatismes: true, quotas: QUOTAS_GRATUIT, plateformes: PLATEFORMES_GRATUIT, ia: false, historique: false, captureFond: false, totaux: false, effacementInactif: true });
   const tout = offreOuvre(plan, 'compta');
   const unePf = PLANS_UNE_PLATEFORME.includes(plan);
@@ -423,6 +428,9 @@ export const PLAN_PROPRIETAIRE = 'proprietaire';
 // (23 déc.) Les offres cibles, lues dans la table (changer d'avis = UNE ligne de `OFFRE_MINIMALE`).
 export const OFFRE_CIBLE_BOTS = OFFRE_MINIMALE.bots;
 export const OFFRE_CIBLE_CALCULS = OFFRE_MINIMALE.calculs;
+// (23 déc., essentiel-leger) L'offre qui ouvre l'écran Stock (la carte « Disponible avec Tout VRM »).
+export const OFFRE_CIBLE_STOCK = OFFRE_MINIMALE.stock;
+export const stockOuvert = (plan) => plan === PLAN_PROPRIETAIRE || offreOuvre(plan, 'stock');
 // Les offres SANS sommes ni calculs (aujourd'hui : gratuit et 9,99 €), dérivées de la table.
 export const OFFRES_SANS_CALCULS = Object.freeze(Object.keys(RANG_OFFRE).filter((p) => !offreOuvre(p, 'calculs')));
 export const calculsOuverts = (plan) => plan === PLAN_PROPRIETAIRE || offreOuvre(plan, 'calculs');
@@ -436,6 +444,32 @@ export function masquerCalculs(corps, plan) {
   c.calculs = { ferme: true, offre: OFFRE_CIBLE_CALCULS };
   return c;
 }
+// ════════════════════════════════════════════════════════════════════════════
+// (23 déc., Julien, lot essentiel-leger) LES FLUX QUE L'EXTENSION N'ENVOIE PLUS hors de l'offre qui les lit.
+// Gratuit et 9,99 € n'ont ni la compta ni la santé détaillée des comptes : ce qui ne sert QU'À elles ne part plus au
+// serveur. Mesuré dans le code (23 déc.) : `_profile` (le profil DU VENDEUR : photo, Compte relié, vacances, facture),
+// `_feedbacks` (avis reçus : règle « avis », alerte avis négatif) et `_membres` (note de l'acheteur sur la fiche d'une
+// vente) servent des écrans ouverts à 9,99 ⇒ JAMAIS coupés. Coupés :
+//   · compta : `_billing` (porte-monnaie, sommes), `_releve_*` et `_versement_*` (date de versement du CA déclaré ; la
+//     transaction 450 reste la source principale), `_forme_releve` ;
+//   · santé détaillée : `_avis_laisses` (lu par la seule santé des comptes, une analyse).
+// LA règle : `fluxHorsOffre(plan, id)` — vrai seulement pour un plan LU qui n'ouvre pas la compta (`compta`). Plan `null`
+// (pas su, abonné d'avant, paiements pas exigés) ⇒ faux : rien n'est coupé. La MÊME liste : l'extension (background.js
+// `FLUX_HORS_OFFRE_RE`, vérifiée par scripts/audit-essentiel-leger.cjs), la route `lignes-geste`, la migration 076.
+// Rien de déjà rangé n'est supprimé : une ligne refusée laisse celle d'avant telle quelle.
+// ════════════════════════════════════════════════════════════════════════════
+export const FLUX_HORS_OFFRE = Object.freeze([
+  Object.freeze({ nom: 'compta', re: /^harvest_[1-9]\d{0,19}_(?:billing|forme_releve|releve_[A-Za-z0-9_-]{1,40}|versement_[A-Za-z0-9_-]{1,40})$/ }),
+  Object.freeze({ nom: 'sante', re: /^harvest_[1-9]\d{0,19}_avis_laisses$/ }),
+]);
+export const familleFluxHorsOffre = (id) => { const s = String(id == null ? '' : id); const f = FLUX_HORS_OFFRE.find((x) => x.re.test(s)); return f ? f.nom : null; };
+export const PLANS_FLUX_LEGERS = Object.freeze(Object.keys(RANG_OFFRE).filter((p) => !offreOuvre(p, 'compta')));
+export function fluxHorsOffre(plan, id) {
+  if (typeof plan !== 'string' || RANG_OFFRE[plan] == null || plan === PLAN_PROPRIETAIRE) return false;
+  if (offreOuvre(plan, 'compta')) return false;
+  return familleFluxHorsOffre(id) != null;
+}
+export const PHRASE_FLUX_HORS_OFFRE = 'Ton porte-monnaie et tes relevés ne sont pas envoyés à VRM : la compta est dans Tout VRM.';
 export const PLANS_SANS_IA = Object.freeze(Object.keys(RANG_OFFRE).filter((p) => !offreOuvre(p, 'ia')));
 export const iaPermise = (plan) => plan === PLAN_PROPRIETAIRE || (typeof plan === 'string' && RANG_OFFRE[plan] != null && offreOuvre(plan, 'ia'));
 // Le plan qui décide de l'IA, depuis la RÉPONSE DU SERVEUR (`/api/compte` : `plan`, `planRaison`, `proprietaire`) — jamais
@@ -499,6 +533,9 @@ export function decisionGeste(regle, site, sorte, { cle = null, verifier = false
     if (!plateformeDansOffre(r, p) && !(r.plan === PLAN_EXTENSION && sorte === 'bordereau')) return Object.freeze({ ok: false, quota: null, raison: 'plateforme' });
     if (r.plan === PLAN_EXTENSION) return Object.freeze({ ok: true, quota: null, raison: null });
     if (sorte === 'bordereau') return Object.freeze({ ok: true, quota: null, raison: null });
+    // (23 déc., arbitrage n° 2) Au Gratuit, les gestes FAITS À LA MAIN (son clic : répondre, accepter, contre-offrir…) sont permis,
+    // sans quota ; seules les automatisations sont fermées (republier, favoris, offres auto : leurs quotas ; le reste : 'plan').
+    if (sorte === 'clic') return Object.freeze({ ok: true, quota: null, raison: null });
     // Une offre acceptée seule : sous le quota `offre` (2 par jour) ; les autres automatismes (baisse, republication
     // automatique) et relier un achat : jamais au Gratuit.
     if (sorte === 'offre') {
@@ -541,7 +578,9 @@ export function planEffectif({ proprietaire = false, obligatoire = false, statut
 // rien n'est prélevé. Début et fin rangés par le serveur (table `essais_sans_carte`, migration 063).
 // (21 déc.) Plus d'offre à 15 €. (22 déc., 17 h 53, décision de Julien) L'essai sans carte couvre TOUTES les offres
 // payantes : 10, 20 et 25 € — un seul par compte, toutes offres confondues (routeEssaiSansCarte, api/_lib/offres-serveur.js).
-export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO, PLAN_ILLIMITE]);
+// (23 déc., Julien, lot essentiel-leger) L'essai de 3 jours : 9,99 € et 19,99 € SEULEMENT, MÊME quand eBay ouvrira (24,99 € n'a
+// jamais d'essai : fermé ici, pas par « Bientôt »).
+export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO]);
 export function essaiEnCours(essai, maintenant = Date.now()) {
   if (!essai || typeof essai !== 'object' || !PLANS_ESSAI.includes(essai.plan)) return false;
   const d = Date.parse(essai.debut || ''), f = Date.parse(essai.fin || '');
@@ -634,12 +673,22 @@ export function abonnementPaye(statut, finPeriode, maintenant = Date.now()) {
 // Les QUANTITÉS seules viennent d'`IA_EN_LIGNE` ; le propriétaire prend celles de 19,99 € (`pro`).
 // (23 déc., décision du coordinateur) L'ancien `solo` garde l'IA du navigateur (`iaPermise`) mais n'a AUCUN crédit d'IA en
 // ligne : un ancien abonné n'est jamais bridé, mais on ne lui ajoute pas un service qui coûte (pas de ligne dans `IA_EN_LIGNE`).
+// (23 déc., lot essentiel-leger) Les annonces IA OFFERTES à 9,99 € : une ligne `offertes` dans `IA_EN_LIGNE` (annonces seules).
+export const iaOfferte = (plan) => typeof plan === 'string' && plan !== PLAN_PROPRIETAIRE && !iaPermise(plan)
+  && Object.prototype.hasOwnProperty.call(IA_EN_LIGNE, plan) && IA_EN_LIGNE[plan].offertes === true;
+// (23 déc., essentiel-leger) Ce que le catalogue AFFICHE de l'IA en ligne d'une offre : la même porte que `droitsIa`
+// (iaPermise ou iaOfferte), sans l'abonnement (une offre, pas un client). `null` ⇒ aucune IA en ligne dans cette offre.
+export function iaEnLigneDuPlan(plan) {
+  const D = (iaPermise(plan) || iaOfferte(plan)) && Object.prototype.hasOwnProperty.call(IA_EN_LIGNE, plan) ? IA_EN_LIGNE[plan] : null;
+  return D ? Object.freeze({ annonces: D.annonces, reponses: D.reponses, offertes: D.offertes === true }) : null;
+}
 export function droitsIa({ abonnement = null, maintenant = Date.now(), proprietaire = false } = {}) {
   const lu = abonnement && typeof abonnement.plan === 'string' && abonnement.plan ? abonnement.plan : null;
   const plan = proprietaire === true ? PLAN_PROPRIETAIRE : (lu && abonnementPaye(abonnement.statut, abonnement.fin_periode, maintenant) ? lu : null);
-  const D = plan === PLAN_PROPRIETAIRE ? IA_EN_LIGNE[PLAN_PRO] : (iaPermise(plan) && Object.prototype.hasOwnProperty.call(IA_EN_LIGNE, plan) ? IA_EN_LIGNE[plan] : null);
-  return Object.freeze(D ? { plan, annonces: D.annonces, reponses: D.reponses, illimiteAffiche: D.illimiteAffiche, budgetCentimes: D.budgetCentimes }
-    : { plan: null, annonces: 0, reponses: 0, illimiteAffiche: false, budgetCentimes: 0 });
+  const D = plan === PLAN_PROPRIETAIRE ? IA_EN_LIGNE[PLAN_PRO] : ((iaPermise(plan) || iaOfferte(plan)) && Object.prototype.hasOwnProperty.call(IA_EN_LIGNE, plan) ? IA_EN_LIGNE[plan] : null);
+  return Object.freeze(D ? { plan, annonces: D.annonces, reponses: D.reponses, illimiteAffiche: D.illimiteAffiche, budgetCentimes: D.budgetCentimes,
+      offertes: D.offertes === true, generationsParCredit: Number.isInteger(D.generationsParCredit) && D.generationsParCredit > 0 ? D.generationsParCredit : IA_GENERATIONS_PAR_CREDIT }
+    : { plan: null, annonces: 0, reponses: 0, illimiteAffiche: false, budgetCentimes: 0, offertes: false, generationsParCredit: IA_GENERATIONS_PAR_CREDIT });
 }
 export function generationCoute(sorte, rang) {
   if (sorte !== 'annonce') return true;

@@ -18,7 +18,9 @@
 import React from 'react';
 import { tr, langueCourante, ajouterTextes, localeCourante } from '../i18n/index.js';
 import { LIMITES_OFFRES } from '../../api/_lib/plan-offres.js';
-import { illimiteOuvertAuxClients, PRIX_ANNUEL_CENTIMES, prixRemise, IA_EN_LIGNE } from '../../api/_lib/plan-regle.js';
+import { illimiteOuvertAuxClients, PRIX_ANNUEL_CENTIMES, prixRemise, droitsIa } from '../../api/_lib/plan-regle.js';
+// (24 déc.) Les annonces IA d'une offre : la porte unique `droitsIa` (audit-ia-offre-unique), jouée pour un abonnement payé de ce plan.
+const annoncesIa = (plan) => droitsIa({ abonnement: { plan, statut: 'active', fin_periode: '9999-12-31T00:00:00Z' } }).annonces || 0;
 import ComparatifOffres, { OFFRE_RECOMMANDEE_CMP, PRIX_OFFRES } from './ComparatifOffres.jsx';
 import { Feuille } from './OffresDetail.jsx';
 import { LIGNES_OFFRES, valeurOffre, formeValeur, texteValeur } from './catalogueOffres.js';
@@ -86,7 +88,7 @@ function SousPrix({ offre, periode }) {
 function Gains({ offre }) {
   return (
     <ul className="o3-gains">
-      {(GAINS[offre] || []).map(([ic, t, num]) => <li key={num}><Ic nom={ic} teinte={t}/><span>{tr(`o3.g.${offre}.${num}`, { n: nombre((IA_EN_LIGNE[offre] || {}).annonces * 100 || 0) })}</span></li>)}
+      {(GAINS[offre] || []).map(([ic, t, num]) => <li key={num}><Ic nom={ic} teinte={t}/><span>{tr(`o3.g.${offre}.${num}`, { n: nombre(annoncesIa(offre)) })}</span></li>)}
     </ul>
   );
 }

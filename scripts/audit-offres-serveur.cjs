@@ -59,7 +59,7 @@ const MUTATIONS = [
   ['remise avant un paiement réussi', 'api/_lib/offres-serveur.js', "!(montant > 0) || !subId) return { ok: true, rang: null };", "!subId) return { ok: true, rang: null };"],
   ['facture lue à l’ancienne seulement', 'api/_lib/offres-serveur.js', '  const brutSub = (facture && facture.parent && facture.parent.subscription_details && facture.parent.subscription_details.subscription) || (facture && facture.subscription);', '  const brutSub = facture && facture.subscription;'],
   // (22 déc., 17 h 53) L'essai sur TOUTES les offres payantes, UN par compte.
-  ['10 € sans essai', 'api/_lib/plan-regle.js', 'export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO, PLAN_ILLIMITE]);', 'export const PLANS_ESSAI = Object.freeze([PLAN_PRO, PLAN_ILLIMITE]);'],
+  ['10 € sans essai', 'api/_lib/plan-regle.js', 'export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO]);', 'export const PLANS_ESSAI = Object.freeze([PLAN_PRO]);'],
   // (17 h 53) UN essai par compte, toutes offres confondues : trois barrières (ligne du compte, e-mail / compte Vinted marqués,
   // clé primaire `owner`). La mutation les rend TOUTES « par offre » : un second essai d'une autre offre doit être refusé.
   ['second essai possible (autre offre, même compte)', 'api/_lib/offres-serveur.js',
@@ -436,10 +436,11 @@ const req = ({ mode, jwt, corps }) => {
       '(17 h 53) l’offre à 9,99 € A son essai de 3 jours sans carte, sur SA plateforme (Vinted ; plateforme hors liste refusée)', JSON.stringify([r7e.code, r7.code, base.essais[T], pT.code, pTe.code, pTia.code]));
     // UN essai par compte, TOUTES offres confondues : après 10 €, ni 20 € ni 25 € ; e-mail ou compte Vinted déjà marqués : refusé.
     const r7b = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'pro' }), r7c = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'illimite' });
-    dit(r7b.code === 409 && r7c.code === 409 && r7b.corps.raison === 'essai-utilise' && base.essais[T].plan === 'extension', 'un second essai (autre offre, même compte) : refusé, le premier reste', `${r7b.code} · ${r7c.code}`);
+    // (23 déc., essentiel-leger) 24,99 € n'a PAS d'essai (`PLANS_ESSAI`) : refusé d'office (400), avant même le compte.
+    dit(r7b.code === 409 && r7c.code === 400 && r7b.corps.raison === 'essai-utilise' && base.essais[T].plan === 'extension', 'un second essai (19,99 €, même compte) : refusé, le premier reste ; 24,99 € : jamais d’essai (400)', `${r7b.code} · ${r7c.code}`);
     base.consommes.add('email:deja@exemple.test');
-    const r7d = await appel('essai-sans-carte', 'aa.bb.E3', { plan: 'illimite' });
-    dit(r7d.code === 409 && !base.essais[E3], 'un second essai à 25 € par un autre compte VRM au même e-mail : refusé', `${r7d.code}`);
+    const r7d = await appel('essai-sans-carte', 'aa.bb.E3', { plan: 'pro' });
+    dit(r7d.code === 409 && !base.essais[E3], 'un second essai à 19,99 € par un autre compte VRM au même e-mail : refusé', `${r7d.code}`);
     delete base.essais[T];
     base.abonnements[T] = { statut: 'active', fin_periode: null, plan: 'pro' };
     const r9 = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'pro' });
@@ -591,12 +592,13 @@ const req = ({ mode, jwt, corps }) => {
     //    le DÉTAIL du Gratuit est NET (`ECRANS_DETAIL_GRATUIT` : Aujourd'hui, Ventes, Achats, litiges, Annonces, comptes) ; les
     //    autres écrans à données (messages, stock, colis) restent en aperçu ; ancien abonné : tout en aperçu « ancien ».
     const DETAIL = A.ECRANS_DETAIL_GRATUIT.filter((t) => !PORTE.includes(t));
-    dit(['journee', 'ventes', 'achats', 'annonces'].every((t) => DETAIL.includes(t))
+    // (23 déc., arbitrage n° 2) + Messages (lus nets, réponses à la main) et l'impression des bordereaux (`cat_bord`).
+    dit(['journee', 'ventes', 'achats', 'annonces', 'messages', 'cat_bord'].every((t) => DETAIL.includes(t))
       && DETAIL.every((t) => { const r = ap(gratuit, t); return !r.actif && r.raison == null; })
       && DONNEES.filter((t) => !PORTE.includes(t) && !DETAIL.includes(t)).every((t) => ap(gratuit, t).actif) && SANS.every((t) => !ap(gratuit, t).actif)
       && PORTE.every((t) => { const r = ap(gratuit, t); return !r.actif && r.raison === 'compta'; })
       && ['journee', 'ventes', 'achats', 'annonces'].every((t) => ap({ ...gratuit, finAncien: '2026-12-01T00:00:00.000Z' }, t).raison === 'ancien'),
-      'Gratuit : le détail net (Aujourd’hui, Ventes, Achats, Annonces), l’Argent remplacé par la carte « dès 19,99 € », messages, stock et colis en aperçu, écrans sans donnée ouverts');
+      'Gratuit : le détail net (Aujourd’hui, Ventes, Achats, Annonces, Messages, bordereaux), l’Argent remplacé par la carte « dès 19,99 € », stock et colis en aperçu, écrans sans donnée ouverts');
     // (21 déc. soir, Julien) Extension : ses colis et l'impression de ses bordereaux nets (Colis, bordereaux, expédition,
     //    retraits) ; ventes, achats, annonces, Aujourd'hui, compta, stats, messages, stock en aperçu avec SA carte.
     // (22 déc., QA D1) Ces colis vivent dans Ventes (« À envoyer ») et Achats (« À retirer ») : deux écrans RÉELS en aperçu avec
@@ -606,8 +608,8 @@ const req = ({ mode, jwt, corps }) => {
     // (22 déc. soir, grille du 22 déc.) 9,99 € = tout VRM sans IA : AUCUN écran en aperçu, aucune carte d'offre ; la base dit
     //    « pas d'accès » (068 pas appliquée) ⇒ la règle du 8 nov. (lecture seule), jamais SA carte « Dans l'offre Tout VRM ».
     const ZONES = ['achats'];
-    dit(DONNEES.every((t) => !ap(ext, t).actif) && SANS.every((t) => !ap(ext, t).actif) && ['messages', 'stock'].every((t) => ap(gratuit, t).actif),
-      '9,99 € : TOUS les écrans nets (Aujourd’hui, Ventes, Achats, Argent, Annonces, Stock…), messages et stock floutés au Gratuit', JSON.stringify(DONNEES.filter((t) => ap(ext, t).actif)));
+    dit(DONNEES.every((t) => !ap(ext, t).actif) && SANS.every((t) => !ap(ext, t).actif) && ['stock'].every((t) => ap(gratuit, t).actif) && !ap(gratuit, 'messages').actif,
+      '9,99 € : TOUS les écrans nets (Aujourd’hui, Ventes, Achats, Argent, Annonces…), stock en aperçu au Gratuit, messages nets', JSON.stringify(DONNEES.filter((t) => ap(ext, t).actif)));
     dit(ZONES.every((t) => !ap(gratuit, t).zoneNette), 'Gratuit : aucune zone nette');
     dit(DONNEES.every((t) => ap({ ...ext, acces: false }, t).raison !== 'extension'), '9,99 €, la base dit « pas d’accès VRM » : jamais la carte « Dans l’offre Tout VRM »');
     dit(!ap(gratuit, 'automatisations').actif && !ap(ext, 'automatisations').actif,

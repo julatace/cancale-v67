@@ -70,6 +70,8 @@ export default {
   "od.d.fond": "Tes comptes sont relus en arrière-plan, pas seulement à l’ouverture.",
   "od.l.numeros": "Un numéro de rangement par article",
   "od.d.numeros": "Le N° se pose seul et se retrouve sur tes bordereaux.",
+  "od.l.stockEcran": "Ouvrir ton stock et ton rangement",
+  "od.d.stockEcran": "Où est chaque article, case par case, et ce qui dort.",
   "od.l.relier": "Relier chaque vente à son achat",
   "od.d.relier": "Par identité, jamais par ressemblance : le bon article, toujours.",
   "od.l.botsLecture": "Lire tes achats depuis tes bots d’achat",

@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.780.0';
+const CODE_VERSION = '5.796.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -2048,7 +2048,7 @@ function noterLignesEcrites(owner, emp) {
   _ecritsEmpFil = run.then(() => {}, () => {});
   return run;
 }
-// 21 déc. (Gratuit et Extension 10 € : l'extension seule, VRM en aperçu) : la base n'écrit rien au nom de ces comptes.
+// 21 déc. (Gratuit et Essentiel 9,99 € : l'extension seule, VRM en aperçu) : la base n'écrit rien au nom de ces comptes.
 //    Les lignes de TRAVAIL d'un geste (le coffre d'une republication, ce que relit la file des favoris, la présence)
 //    passent par le serveur, qui décide seul lesquelles il range (`api/_lib/lignes-geste.js`, `FAMILLES_GESTE`) ; cette
 //    liste-ci n'évite que d'envoyer pour rien ce qu'il refuserait (ventes, achats…). Une réponse « écris toi-même »
@@ -2060,7 +2060,7 @@ const LIGNES_GESTE_RE = /^(coffre_[1-9]\d{0,19}_[1-9]\d{0,19}|vinted_brouillon_[
 // des ventes (ci-dessus, `orders_sold`) et le détail d'une transaction dont Vinted dit que le compte est le VENDEUR (même n°) ;
 // le même jugement que le serveur (api/_lib/lignes-geste.js `estDetailVente`). Un achat, un côté absent ⇒ rien.
 const TXN_VENTE_RE = /^harvest_[1-9]\d{0,19}_txn_([1-9]\d{0,19})$/;
-// (21 déc., décision finale) L'offre Extension (10 €) a aussi SES ACHATS dans VRM : la liste des achats (`orders_purchased`,
+// (21 déc., décision finale) L'offre Essentiel (9,99 €) a aussi SES ACHATS dans VRM : la liste des achats (`orders_purchased`,
 // ci-dessus) et le détail où Vinted dit que le compte est l'ACHETEUR partent aussi ; le serveur les refuse au Gratuit.
 const detailVenteGeste = (r) => { const m = TXN_VENTE_RE.exec(String((r && r.id) || '')); const t = m && r.data && r.data.payload && typeof r.data.payload === 'object' ? r.data.payload.transaction : null; return !!(t && typeof t === 'object' && (t.user_side === 'seller' || t.user_side === 'buyer') && String(t.id) === m[1]); };
 let _lignesGesteDirecteJusqua = 0;
@@ -2068,7 +2068,7 @@ let _lignesGesteDirecteJusqua = 0;
 // ouverte par le serveur, ses lectures sont refusées (429 `hors-fenetre`) ; et chaque plan a un plafond d'écritures par
 // heure (429 `plafond-heure`). L'extension se TAIT alors jusqu'à l'heure dite (`Retry-After`, 10 min par défaut) au lieu
 // de renvoyer pour rien ; rien n'est perdu (la ligne reste dans sa file, ce que Vinted montre se relit).
-// La liste ci-dessous suit api/_lib/lignes-geste.js `FAMILLES_GESTE` (bordereau et achats ajoutés pour l'offre à 10 €) ;
+// La liste ci-dessous suit api/_lib/lignes-geste.js `FAMILLES_GESTE` (bordereau et achats ajoutés pour l'offre à 9,99 €) ;
 // c'est le SERVEUR qui décide par plan (api/_lib/gratuits-legers.js `FAMILLES_PLAN`).
 let _lignesGestePauseJusqua = 0;
 async function lignesGesteParServeur(list) {
@@ -2118,8 +2118,35 @@ async function reglagesAutoParServeur(avant, apres) {
   noterDiag('automatismes_ranges');
   return true;
 }
+// ══ 5.796 (23 déc., `fluxlegers`) — LES FLUX HORS OFFRE NE PARTENT PAS <flux-hors-offre-ext> ══════════════════════════════
+// Julien (23 déc.) : à 9,99 € et au Gratuit, ni compta ni santé détaillée ⇒ le porte-monnaie (`_billing`), les relevés
+// (`_releve_*`, `_forme_releve`), les versements (`_versement_*`) et les avis LAISSÉS (`_avis_laisses`) ne sont pas envoyés.
+// Copie des motifs de `FLUX_HORS_OFFRE` (api/_lib/plan-regle.js ; `audit-essentiel-leger` compare). Le serveur décide :
+// coupé seulement si `offrePanneau()` a LU un plan sans compta (`droits.compta === false`) ; « pas su », « libre », propriétaire
+// ou ancienne réponse sans le champ ⇒ RIEN n'est coupé. La ligne coupée est dite (robot « Envoi sauté · la compta est dans
+// Tout VRM »), comptée faite (jamais remise en file) ; rien de rangé n'est effacé. `profile`, `feedbacks`, `membres` partent.
+// </flux-hors-offre-ext>
+const FLUX_HORS_OFFRE_EXT = [
+  /^harvest_[1-9]\d{0,19}_(?:billing|forme_releve|releve_[A-Za-z0-9_-]{1,40}|versement_[A-Za-z0-9_-]{1,40})$/,
+  /^harvest_[1-9]\d{0,19}_avis_laisses$/,
+];
+const estFluxHorsOffre = (id) => FLUX_HORS_OFFRE_EXT.some((re) => re.test(String(id || '')));
+function fluxCoupesParOffre(o) {
+  return !!(o && o.etat === 'lu' && (o.plan === 'gratuit' || o.plan === 'extension') && o.droits && o.droits.compta === false);
+}
+async function retirerFluxHorsOffre(list) {
+  if (!list.some((r) => r && estFluxHorsOffre(r.id))) return list;
+  let o = null;
+  try { o = await offrePanneau(); } catch (_) { o = null; }
+  if (!fluxCoupesParOffre(o)) return list;
+  const coupees = list.filter((r) => r && estFluxHorsOffre(r.id));
+  noterDiag('flux_hors_offre_' + coupees.length);
+  try { for (const e of entreesEnvoi(coupees)) sansRejet(noterRobot('saute', { s: e.s, r: 'offre' }, e.p, e.c), 'robot_journal'); } catch (_) {}
+  return list.filter((r) => !(r && estFluxHorsOffre(r.id)));
+}
 async function supabaseUpsert(table, rows, onConflict, ownerAttendu = null, opts = null) {
   let list = Array.isArray(rows) ? rows : [rows];
+  if (table === 'app_data') { list = await retirerFluxHorsOffre(list); if (!list.length) return true; }
   // 20 déc. (<ecriture-si-change>) : les lignes de capture identiques à ce que la base a déjà accepté ne repartent pas.
   let empEcrites = null, ownerEmp = null;
   if (table === 'app_data') {
@@ -6789,7 +6816,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       comptesPanneau().then(sendResponse, () => sendResponse({ ok: false }));
       return true;
     }
-    // 5.744 (`ongletachats`) : l'onglet Achats — les achats de TOUS ses comptes Vinted, lus dans VRM (lecture seule), et Kops à 20 €.
+    // 5.744 (`ongletachats`) : l'onglet Achats — les achats de TOUS ses comptes Vinted, lus dans VRM (lecture seule), et Kops dans Tout VRM (19,99 €).
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'carteAchats') {
       carteAchats(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
@@ -8357,7 +8384,7 @@ function prochainNumeroDe(main, resa, maintenant) {
 }
 // Le réglage de l'app (`vrm_numero_ecrit` : { actif, depuis }) : seul `actif === true`
 // l'allume ; absent ou illisible = éteint (comme avant).
-function numeroEcritAllume(main) { const o = main && main.vrm_numero_ecrit; return !!(o && typeof o === 'object' && o.actif === true); }
+function numeroEcritAllume(main) { const o = main && main.vrm_numero_ecrit; try { retenirMotifNumero(main); } catch (_) {} return !!(o && typeof o === 'object' && o.actif === true); }
 // 5.356 : les attentes ne s'effacent plus au bout de 3 h (un N° montré reste
 // pris). Bornées aux RESA_ATTENTE_MAX plus récentes — et la plus HAUTE de chaque
 // série est toujours gardée : le suivant part après elle (`prochainNumeroDe`),
@@ -10838,12 +10865,66 @@ const distinctes = (occ) => [...new Set(occ.map((o) => o.cle))];
 // de SA description.
 const LETTRE_FIN = /\n\s*\n\s*[a-z]\s*$/i;
 
+// ── (23 déc., lot essentiel-leger) SA RÈGLE : « OÙ EST MON NUMÉRO » ────────────────────────────────────────────────
+// Julien (23 déc.) : « l'acheteur peut prédéfinir une règle : le numéro derrière le titre ; il y en a qui mettent leur SKU
+// dans le titre, d'autres dans la description ». Le vendeur pose un MOTIF (aperçu sur ses annonces AVANT de l'allumer) :
+//   · { type: 'prefixe', prefixe: 'SKU:' } : le numéro écrit juste après SON préfixe (1 à 12 caractères), où qu'il soit ;
+//   · { type: 'apresTiret' } : le numéro écrit après le DERNIER tiret (« Air Max 90 - 214 »), seul en fin de texte.
+// Même prudence que les marques : un prix, une taille, une référence de modèle ne sont jamais un numéro ; deux numéros
+// différents ⇒ « ambigu » (rien lu) ; rien trouvé ⇒ « rien ». Motif illisible ⇒ `null` (les marques N°/#/Réf, comme avant).
+function motifValide(m) {
+  if (!m || typeof m !== 'object') return null;
+  if (m.type === 'apresTiret') return { type: 'apresTiret' };
+  if (m.type === 'prefixe' && typeof m.prefixe === 'string') { const p = m.prefixe.replace(/[\u0000-\u001f]/g, '').trim(); return p.length >= 1 && p.length <= 12 ? { type: 'prefixe', prefixe: p } : null; }
+  return null;
+}
+const echapper = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const CORPS_MOTIF = /^\s{0,2}:?\s{0,2}(?:VRM[-\s]?)?([A-Za-z]{1,3})?(\d{1,6})(?![0-9A-Za-z])/i;
+function cleMotif(lettres, chiffres, suite) {
+  if (SUITE_INTERDITE.test(suite)) return '';
+  if (lettres ? chiffres.length > 4 : chiffres.length > 5) return '';
+  const cle = cleNumero((lettres || '') + chiffres);
+  return cle && cle !== '0' && NUM_OK.test(cle) ? cle : '';
+}
+function lireNumeroMotif(texte, motif) {
+  const m = motifValide(motif);
+  const t = String(texte == null ? '' : texte);
+  if (!m) return null;
+  if (!t.trim()) return { etat: 'rien', raison: 'vide' };
+  const occ = [];
+  if (m.type === 'prefixe') {
+    const re = new RegExp(echapper(m.prefixe), 'gi');
+    let x;
+    while ((x = re.exec(t))) {
+      const debut = x.index + x[0].length;
+      const c = CORPS_MOTIF.exec(t.slice(debut));
+      if (!c) continue;
+      const cle = cleMotif(c[1], c[2], t.slice(debut + c[0].length));
+      if (cle) occ.push({ cle, brut: (x[0] + t.slice(debut, debut + c[0].length)).trim() });
+    }
+  } else {
+    const corps = t.replace(/\s+$/, '');
+    const i = corps.lastIndexOf('-');
+    if (i >= 0) {
+      const fin = corps.slice(i + 1);
+      const c = /^\s{0,2}(?:VRM[-\s]?)?([A-Za-z]{1,3})?(\d{1,6})\s*$/i.exec(fin);
+      if (c) { const cle = cleMotif(c[1], c[2], ''); if (cle) occ.push({ cle, brut: fin.trim() }); }
+    }
+  }
+  if (!occ.length) return { etat: 'rien', raison: 'aucun N° selon ta règle' };
+  const cles = [...new Set(occ.map((o) => o.cle))];
+  if (cles.length > 1) return { etat: 'ambigu', cles, raison: `deux numéros écrits (${cles.join(' et ')})` };
+  return { etat: 'lu', cle: cles[0], brut: occ[0].brut.slice(0, 24) };
+}
+
 // Lit UN texte. `zone` : 'description' (la fin seulement) · 'titre' (n'importe
 // où) · 'ref' (le champ entier). Rend :
 //   { etat: 'lu', cle, brut } · { etat: 'rien', raison } · { etat: 'ambigu', cles, raison }
-function lireNumeroTexte(texte, zone = 'description') {
+// (23 déc.) `motif` (SA règle, `motifValide`) : lu À LA PLACE des marques, sur le titre et la description (pas sur `ref`).
+function lireNumeroTexte(texte, zone = 'description', motif = null) {
   const t = String(texte == null ? '' : texte);
   if (!t.trim()) return { etat: 'rien', raison: 'vide' };
+  if (zone !== 'ref' && motifValide(motif)) return lireNumeroMotif(t, motif);
   if (zone === 'ref') {
     const v = t.trim();
     // Le champ ENTIER est un numéro : nu, « VRM-… », ou marqué.
@@ -10882,11 +10963,25 @@ function compacterLecture(l) {
   return null;
 }
 // </numero-ecrit-lecture>
-return { lireNumeroTexte, compacterLecture };
+return { lireNumeroTexte, compacterLecture, motifValide };
 })();
+// 5.796 (23 déc., essentiel-leger) SA RÈGLE « où est mon numéro » (`vrm_numero_ecrit.motif`) : retenue quand le fond lit `main`
+//   (`numeroEcritAllume`), rangée dans chrome.storage.local (un worker tué la relit) ; absente ⇒ les marques N°/#/Réf, comme avant.
+let _motifNumeroEcrit = null;
+const CLE_MOTIF_NUMERO = 'vrmMotifNumeroEcrit';
+function retenirMotifNumero(main) {
+  try {
+    const o = main && main.vrm_numero_ecrit;
+    const m = o && typeof o === 'object' && o.actif === true ? VRM_NUMERO_ECRIT.motifValide(o.motif) : null;
+    if (JSON.stringify(m) === JSON.stringify(_motifNumeroEcrit)) return;
+    _motifNumeroEcrit = m;
+    chrome.storage.local.set({ [CLE_MOTIF_NUMERO]: m }).catch(() => {});
+  } catch (_) {}
+}
+try { chrome.storage.local.get(CLE_MOTIF_NUMERO).then((g) => { if (_motifNumeroEcrit == null && g) _motifNumeroEcrit = VRM_NUMERO_ECRIT.motifValide(g[CLE_MOTIF_NUMERO]); }).catch(() => {}); } catch (_) {}
 function lectureNumeroDescription(texte) {
   if (typeof texte !== 'string' || !texte.trim()) return null;
-  try { return VRM_NUMERO_ECRIT.compacterLecture(VRM_NUMERO_ECRIT.lireNumeroTexte(texte.slice(0, 20000), 'description')); } catch (_) { return null; }
+  try { return VRM_NUMERO_ECRIT.compacterLecture(VRM_NUMERO_ECRIT.lireNumeroTexte(texte.slice(0, 20000), 'description', _motifNumeroEcrit)); } catch (_) { return null; }
 }
 
 // ── AVANT DE PUBLIER SUR VINTED : L'ENCART DU FORMULAIRE (11 nov., lot verif-publication, 5.353) ──
@@ -41992,14 +42087,14 @@ async function comptesPanneau() {
 //     n'est dit « aucun achat »), `pas-su` (la base n'a pas répondu : « — » et la raison), `en-cours` (le compte de l'onglet
 //     est relu dans le budget de LECTURE, `retourSurVinted`, comme Annonces) ; « Aucun achat » seulement sur une lecture LUE ;
 //   · un autre compte se lit quand il est ouvert dans un onglet (le cookie de l'onglet, `garde`) : la ligne le dit, avec le geste ;
-//   · Kops (offre à 20 € seulement, `kopsDansOffre`) : relié à un achat Vinted UNIQUEMENT par identité — n° de transaction,
+//   · Kops (Tout VRM, 19,99 €, seulement, `kopsDansOffre`) : relié à un achat Vinted UNIQUEMENT par identité — n° de transaction,
 //     id d'article, n° de suivi, code de retrait — et seulement si l'identité ne désigne qu'UN achat (§5 : jamais par titre) ;
 //     sinon montré à part, sous son compte. Offre pas lue ⇒ Kops caché, et dit.
 const ACHATS_CARTE_MAX = 25, ACHATS_COMPTES_MAX = 20, ACHATS_KOPS_MAX = 25;
 const ACHATS_OUTILS_KOPS = ['t3', 't1'];   // VIA_OUTIL : t3 kops.gg, t1 getkops.com (t2 = V-Tools, pas Kops)
 // <kops-offre> LA porte unique « Kops est-il dans SON offre ? » (Julien, 21 déc. : « Cops, c'est que dans la version à 20 € »).
 //   Une seule question au serveur (`permisGeste` en VÉRIFICATION : rien n'est décompté) ; seul le plan `pro` (« Toutes les
-//   plateformes », 20 €) ouvre Kops ; un autre plan LU le ferme ; rien de lu ⇒ « pas su » (Kops caché, et dit).
+//   plateformes », aujourd'hui Tout VRM 19,99 €) ouvre Kops ; un autre plan LU le ferme ; rien de lu ⇒ « pas su » (Kops caché, et dit).
 //   L'agent de l'offre (`claude/offres-finales-21dec`) branche ICI sa règle s'il en change : aucun autre endroit ne décide.
 async function kopsDansOffre() {
   let pm = null;
@@ -42185,7 +42280,7 @@ async function carteAchats(msg, sender) {
     }
     groupes.push(g);
   }
-  // Kops : seulement dans l'offre à 20 €, relié par identité.
+  // Kops : seulement dans Tout VRM (19,99 €), relié par identité.
   const offre = await kopsDansOffre();
   const kops = { etat: offre.etat, plan: offre.plan || null, raison: offre.raison || null, permis: null, lu: null, at: null, seuls: [] };
   const locaux = await kopsAchatsLocaux(owner);
@@ -47802,7 +47897,7 @@ async function accesBaseExt(s) {
 // Julien : « le gratuit c'est bien (quotas) ; 10 € juste l'extension ; 15 € une plateforme ; 20 € toutes » et « les portes
 // doivent être impossibles à contourner ». Avant CHAQUE geste chez un site, l'extension demande au serveur
 // (`/api/compte?mode=permis`) : il lit SON offre (abonnement rangé par Stripe, essai, Gratuit), décompte les quotas du
-// Gratuit (5 republications / mois, 10 messages aux favoris / semaine, 5 achats reliés / mois) et dit oui ou non, avec
+// Gratuit (quotas du mois : republications, messages aux favoris ; offres acceptées par jour — QUOTAS_GRATUIT, plan-regle.js) et dit oui ou non, avec
 // la raison. Un abonnement qui prend fin coupe donc le geste suivant, à l'instant. Rien n'est décidé ici.
 // `verifier` (les moteurs qui regardent seulement s'ils pourraient agir) : la même réponse, rien n'est décompté, gardée
 // 60 s. Le serveur muet : la DERNIÈRE réponse du serveur pour CETTE plateforme, si elle disait oui pour une offre payante
@@ -47811,16 +47906,16 @@ async function accesBaseExt(s) {
 const PERMIS_CLE = 'vrmPermisGeste';
 const PERMIS_VERIF_TTL_MS = 60000, PERMIS_REPLI_MS = 15 * 60000;
 const SITES_PERMIS = { vinted: 'vinted', lbc: 'leboncoin', vc: 'vestiaire', leboncoin: 'leboncoin', vestiaire: 'vestiaire', ebay: 'ebay' };
-// ⚠️ 23 déc. (nouvelle grille : 9,99 € Essentiel / 19,99 € Tout VRM / 24,99 € Vinted + eBay « Bientôt ») : le TEXTE du serveur
+// ⚠️ 23 déc. (nouvelle grille : Gratuit · Essentiel 9,99 € · Tout VRM 19,99 € · Tout VRM 2 plateformes 24,99 € « Bientôt ») : le TEXTE du serveur
 //    (`message`) est dit d'abord ; ces phrases ne sont qu'un repli et ne portent AUCUN prix (un prix codé ici finit faux).
 //    `audit-prix-extension` interdit « 10 € », « 20 € », « 25 € » écrits en dur dans vinted-sync-extension/.
 const PHRASES_PERMIS = {
   plateforme: 'Cette plateforme n’est pas dans ton offre VRM : rien n’est parti. Change d’offre dans VRM (Paramètres → Abonnement).',
-  plan: 'Pas compris dans ton offre : rien n’est parti. Les offres sont dans VRM (Paramètres → Abonnement).',
+  plan: 'Pas compris dans ton offre : rien n’est parti. C’est dans Tout VRM (VRM → Paramètres → Abonnement).',
   quota: 'Tu as utilisé tes gestes gratuits du mois : rien n’est parti. Les offres payantes les ouvrent sans limite (VRM → Paramètres → Abonnement).',
-  // (21 déc., offres finales) Les comptes Vinted de l'offre (Gratuit 1, Extension 5) et Kops (Tout VRM seul).
+  // (21 déc., offres finales) Les comptes Vinted de l'offre (Gratuit 1, Essentiel 5) et Kops (Tout VRM seul).
   comptes: 'Ce compte Vinted dépasse ceux de ton offre : rien n’est parti. Change d’offre dans VRM (Paramètres → Abonnement).',
-  kops: 'Kops n’est pas compris dans ton offre : rien n’est lu. Change d’offre dans VRM (Paramètres → Abonnement).',
+  kops: 'La lecture de Kops est dans Tout VRM : rien n’est lu. Change d’offre dans VRM (Paramètres → Abonnement).',
   filigrane: 'Avec Tout VRM : l’ancienne annonce reconnue et ton N° suivi. Change d’offre dans VRM (Paramètres → Abonnement).',
   'compte-inconnu': 'Je ne sais pas quel compte Vinted agit : rien n’est parti. Ouvre Vinted sur ce compte, puis réessaie.',
   'pas-su': 'VRM ne répond pas (réseau ou serveur), je ne sais pas si ton offre le permet : rien n’est parti. Vérifie ta connexion, puis réessaie dans une minute.',
@@ -47909,7 +48004,9 @@ function offreDeReponse(j, at) {
   if (!plan) return j.obligatoire === false ? { etat: 'libre', plan: null, quotas: null, comptes: null, droits: null, at } : null;
   const dr = j.droits && typeof j.droits === 'object' ? j.droits : null;
   if (!dr) return null;
-  const droits = { plateformes: Array.isArray(dr.plateformes) ? dr.plateformes.map(String) : null, kops: dr.kops === true, filigrane: planTout(plan) ? dr.filigrane !== false : dr.filigrane === true, numerosVrm: planTout(plan) ? dr.numerosVrm !== false : dr.numerosVrm === true, achatsRelies: plan === 'pro' ? dr.achatsRelies !== false : dr.achatsRelies === true };
+  const droits = { plateformes: Array.isArray(dr.plateformes) ? dr.plateformes.map(String) : null, kops: dr.kops === true, filigrane: planTout(plan) ? dr.filigrane !== false : dr.filigrane === true, numerosVrm: planTout(plan) ? dr.numerosVrm !== false : dr.numerosVrm === true, achatsRelies: plan === 'pro' ? dr.achatsRelies !== false : dr.achatsRelies === true,
+    // 5.796 (23 déc., essentiel-leger) : la compta et le stock, tels que le serveur les dit (booléen) ; absent ⇒ null (pas su ⇒ rien coupé).
+    compta: typeof dr.compta === 'boolean' ? dr.compta : null, stock: typeof dr.stock === 'boolean' ? dr.stock : null };
   let quotas = null;
   if (plan === 'gratuit') {
     quotas = {};
@@ -54430,13 +54527,16 @@ function raApiIA() {
 }
 // <ia-offre> (22 déc., décision de Julien : « l'offre Extension à 10 € n'a AUCUNE IA, ni Chrome ni en ligne ; l'IA commence à
 //   Tout VRM ») LA porte de l'IA dans l'extension : le plan LU au serveur (`permisGeste` en VÉRIFICATION, rien n'est décompté).
-//   Tout VRM ou Illimité (`planTout`) ⇒ oui ; abonnement pas encore exigé / propriétaire (ok sans plan) ⇒ oui ; Gratuit,
-//   Extension, Solo ⇒ non ; rien de lu ⇒ « pas su », qui ne vaut pas oui (l'IA se tait, les règles sûres restent).
+//   Tout VRM ou Illimité (`planTout`) ⇒ oui ; l'ancien Solo ⇒ oui (5.796) ; abonnement pas encore exigé / propriétaire (ok sans plan) ⇒ oui ; Gratuit,
+//   Essentiel ⇒ non ; rien de lu ⇒ « pas su », qui ne vaut pas oui (l'IA se tait, les règles sûres restent).
 async function iaDansOffre() {
   let pm = null;
   try { pm = await permisGeste('clic', 'vinted', { verifier: true }); } catch (_) { pm = null; }
   const plan = pm && typeof pm.plan === 'string' ? pm.plan : null;
   if (planTout(plan)) return 'oui';
+  // 5.796 (23 déc., inventaire final) L'ancien abonné à 15 € (`solo`) n'est jamais bridé : l'IA de Chrome lui reste ouverte, comme
+  //   dans l'app (`iaPermise('solo')`, plan-regle.js). L'IA en ligne, elle, ne lui est pas ajoutée (le serveur, `droitsIa`).
+  if (plan === 'solo') return 'oui';
   if (pm && pm.ok === true && plan === null) return 'oui';
   if (plan) return 'non';
   return 'pas-su';
@@ -59393,7 +59493,7 @@ ${desc}`);
     "lectures"
   ];
   var RJ_ECHECS = ["reseau", "session", "jeton", "refus", "base", "autre"];
-  var RJ_SAUTS = ["budget", "pause", "captcha", "compte", "prudence", "stockage"];
+  var RJ_SAUTS = ["budget", "pause", "captcha", "compte", "prudence", "stockage", "offre"];
   var RJ_ISSUES = ["faite", "refusee", "pas-partie", "incertaine", "retiree", "erreur"];
   var RJ_RAISONS = [
     "plafond",
@@ -59969,6 +60069,7 @@ ${desc}`);
     "e_saute_compte": "Lecture sautée · {l} · pas le compte de l’onglet · ouvre le bon compte",
     "e_saute_prudence": "Lecture sautée · {l} · prudence 24 h · reprend seul",
     "e_saute_stockage": "Lecture sautée · {l} · stockage illisible · relance le navigateur",
+    "e_saute_offre": "Envoi sauté · {l} · la compta est dans Tout VRM · rien à faire",
     "e_rien": "Lu · {l} · rien de neuf",
     "e_forme": "Pas lu · {l} · le site a changé · rien d’écrit",
     "e_nouveau_ventes_1": "1 nouvelle vente Leboncoin · {e} €",
@@ -60264,6 +60365,7 @@ ${desc}`);
     "e_saute_compte": "Read skipped · {l} · not the tab’s account · open the right account",
     "e_saute_prudence": "Read skipped · {l} · 24 h caution · resumes on its own",
     "e_saute_stockage": "Read skipped · {l} · storage unreadable · restart the browser",
+    "e_saute_offre": "Send skipped · {l} · accounting is in All of VRM · nothing to do",
     "e_rien": "Read · {l} · nothing new",
     "e_forme": "Not read · {l} · the site changed · nothing written",
     "e_nouveau_ventes_1": "1 new Leboncoin sale · €{e}",
@@ -60559,6 +60661,7 @@ ${desc}`);
     "e_saute_compte": "Lectura omitida · {l} · no es la cuenta de la pestaña · abre la cuenta correcta",
     "e_saute_prudence": "Lectura omitida · {l} · prudencia 24 h · sigue solo",
     "e_saute_stockage": "Lectura omitida · {l} · almacenamiento ilegible · reinicia el navegador",
+    "e_saute_offre": "Envío omitido · {l} · la contabilidad está en Todo VRM · nada que hacer",
     "e_rien": "Leído · {l} · nada nuevo",
     "e_forme": "No leído · {l} · el sitio cambió · nada escrito",
     "e_nouveau_ventes_1": "1 venta nueva en Leboncoin · {e} €",
@@ -60854,6 +60957,7 @@ ${desc}`);
     "e_saute_compte": "Lettura saltata · {l} · non è l’account della scheda · apri l’account giusto",
     "e_saute_prudence": "Lettura saltata · {l} · prudenza 24 h · riprende da sola",
     "e_saute_stockage": "Lettura saltata · {l} · archivio illeggibile · riavvia il browser",
+    "e_saute_offre": "Invio saltato · {l} · la contabilità è in Tutto VRM · niente da fare",
     "e_rien": "Letto · {l} · niente di nuovo",
     "e_forme": "Non letto · {l} · il sito è cambiato · niente scritto",
     "e_nouveau_ventes_1": "1 nuova vendita Leboncoin · {e} €",
@@ -61149,6 +61253,7 @@ ${desc}`);
     "e_saute_compte": "Lesen übersprungen · {l} · nicht das Konto des Tabs · richtiges Konto öffnen",
     "e_saute_prudence": "Lesen übersprungen · {l} · 24 h Vorsicht · geht von selbst weiter",
     "e_saute_stockage": "Lesen übersprungen · {l} · Speicher unlesbar · Browser neu starten",
+    "e_saute_offre": "Senden übersprungen · {l} · Buchhaltung gibt es mit Ganz VRM · nichts zu tun",
     "e_rien": "Gelesen · {l} · nichts Neues",
     "e_forme": "Nicht gelesen · {l} · Seite geändert · nichts geschrieben",
     "e_nouveau_ventes_1": "1 neuer Leboncoin-Verkauf · {e} €",
@@ -73548,7 +73653,7 @@ async function tiersInjecterOuverts() {
 // 5.700 (18 déc., Julien : « il faut accepter dans Vinted et pas dans Kops ») : sur un onglet de l'outil SANS le droit, l'icône
 // VRM porte un badge « ! » et son clic ouvre la carte « Lire Kops dans VRM ? » (tiers.html, fenêtre de l'icône de CET onglet).
 // Le droit donné ⇒ badge et fenêtre retirés (l'icône refait ce qu'elle fait partout : ouvrir VRM).
-// 5.753 (`vtoolssouk`) : + Souk ; `offre` vrai ⇒ la carte dit que lire cet outil est dans l'offre à 20 € (rien n'est lu).
+// 5.753 (`vtoolssouk`) : + Souk ; `offre` vrai ⇒ la carte dit que lire cet outil est dans Tout VRM (19,99 €) (rien n'est lu).
 const TIERS_NOMS = { kops: 'Kops', vtools: 'V-Tools', souk: 'Souk' };
 function tiersBadge(tabId, manque, outil = 'kops', offre = false) {
   if (!Number.isInteger(tabId) || !(chrome.action)) return;
@@ -73584,7 +73689,7 @@ async function tiersPermis(code) {
   return false;
 }
 // <tiers-offre> 5.753 (21 déc., `vtoolssouk` — Julien : « ça demande l'autorisation pour lire (abonnement à 20 €) ») : lire
-// V-Tools et Souk est dans l'offre « Toutes les plateformes » (20 €, plan `pro`) SEULEMENT — la même question que
+// V-Tools et Souk est dans l'offre Tout VRM (19,99 €, plan `pro`) SEULEMENT — la même question que
 // `kopsDansOffre` (permisGeste en VÉRIFICATION : rien n'est décompté). `pro` ⇒ oui ; `gratuit`, `extension`, `solo` ⇒ non ;
 // le serveur dit « permis » sans plan (abonnement pas encore exigé, ou propriétaire de l'installation : sa règle
 // `planEffectif` laisse tout) ⇒ oui ; rien de lu ⇒ « pas su » ⇒ RIEN n'est lu (jamais un oui sur un doute).
@@ -73766,7 +73871,7 @@ async function tiersVisite(tabId, url) {
   try { await chrome.storage.local.set({ [TIERS_VU]: { at: Date.now() } }); } catch (_) {}
   const outilV = tiersOutilDe(hote);
   const siteV = tiersSiteDe(outilV.code);
-  // 5.753 (`vtoolssouk`) : V-Tools et Souk sont dans l'offre à 20 € SEULEMENT. Hors offre ⇒ la carte le dit (badge « ! »,
+  // 5.753 (`vtoolssouk`) : V-Tools et Souk sont dans Tout VRM (19,99 €) SEULEMENT. Hors offre ⇒ la carte le dit (badge « ! »,
   // fenêtre de l'icône), le droit n'est même pas demandé, et rien n'est lu (scripts non enregistrés ici). « Pas su » ⇒ rien
   // n'est lu non plus, sans carte (on ne vend rien sur un doute).
   if (TIERS_OFFRE_20.includes(outilV.code)) {
@@ -73806,7 +73911,7 @@ function tiersReleveNet(msg) {
   const statut = Number.isInteger(msg.statut) && msg.statut >= 100 && msg.statut < 600 ? msg.statut : 0;
   return { hoteApi, chemin, methode, op, statut, forme };
 }
-// ══ (21 déc., offres finales) KOPS : L'OFFRE TOUT VRM (20 €) SEULE ═════════════════════════════════════════════════════
+// ══ (21 déc., offres finales) KOPS : L'OFFRE TOUT VRM (19,99 €) SEULE ═════════════════════════════════════════════════════
 // Julien (21 déc.) : « pour Kops, c'est que dans la version à 20 € ». Avant de RANGER ce que la page Kops a lu, le SERVEUR
 // dit si l'offre le permet (`permisGeste('kops')`, vérifié sans rien décompter, gardé 60 s). Refusé ⇒ rien n'est rangé, la
 // raison est rendue (« Kops est dans l'offre Tout VRM ») ; V-Tools n'est pas concerné. « Pas su » ⇒ rien n'est rangé non plus
@@ -73816,7 +73921,7 @@ async function tiersKopsPermis(outil) {
   const pm = await permisGeste('kops', 'vinted', { verifier: true });
   return pm && pm.ok ? null : { ok: false, code: pm && pm.raison === 'kops' ? 'offre-kops' : 'permis', raison: pm ? pm.raison : 'pas-su', error: (pm && pm.error) || PHRASES_PERMIS.kops };
 }
-// ══ (21 déc. soir, offres finales) LE FILIGRANE DE VRM : L'OFFRE TOUT VRM (20 €) SEULE ═══════════════════════════════════
+// ══ (21 déc. soir, offres finales) LE FILIGRANE DE VRM : L'OFFRE TOUT VRM (19,99 €) SEULE ═══════════════════════════════════
 // LA porte de l'extension, du même nom que celle de l'app (src/abonnement/filigraneOffre.js) : le SERVEUR dit si l'offre
 // permet la marque (`permisGeste('filigrane')`, vérifié sans rien décompter, gardé 60 s). Refusé ou « pas su » ⇒ l'extension
 // ne relit aucune marque (ancienne annonce reconnue, N° suivi) ; « Republier à la main » reste, sans marque.
@@ -73830,7 +73935,7 @@ async function tiersRecevoirForme(msg, sender) {
   const outil = tiersOutilDe(hote);
   if (!outil) return { ok: false, code: 'hote' };
   if (!(await tiersEnService(outil.code))) return { ok: false, code: 'eteint' };
-  // 5.753 (<tiers-offre>) : V-Tools / Souk hors de l'offre à 20 € (ou offre pas sue) ⇒ RIEN n'est gardé, rien n'est écrit.
+  // 5.753 (<tiers-offre>) : V-Tools / Souk hors de Tout VRM (19,99 €) (ou offre pas sue) ⇒ RIEN n'est gardé, rien n'est écrit.
   if (!(await tiersOuvertPourOutil(outil.code))) { noterDiag('tiers_refuse_offre_' + tiersSiteDe(outil.code)); return { ok: false, code: 'offre' }; }
   { const kp = await tiersKopsPermis(outil); if (kp) return kp; }   // (21 déc.) Kops : l'offre Tout VRM seule
   const r = tiersReleveNet(msg);
@@ -74042,7 +74147,7 @@ async function tiersRecevoirAchats(msg, sender) {
   const outil = tiersOutilDe(hote);
   if (!outil) return { ok: false, code: 'hote' };
   if (!(await tiersEnService(outil.code))) return { ok: false, code: 'eteint' };
-  // 5.753 (<tiers-offre>) : V-Tools / Souk hors de l'offre à 20 € (ou offre pas sue) ⇒ RIEN n'est gardé, rien n'est écrit.
+  // 5.753 (<tiers-offre>) : V-Tools / Souk hors de Tout VRM (19,99 €) (ou offre pas sue) ⇒ RIEN n'est gardé, rien n'est écrit.
   if (!(await tiersOuvertPourOutil(outil.code))) { noterDiag('tiers_refuse_offre_' + tiersSiteDe(outil.code)); return { ok: false, code: 'offre' }; }
   { const kp = await tiersKopsPermis(outil); if (kp) return kp; }   // (21 déc.) Kops : l'offre Tout VRM seule
   // 7 déc. (« fait une intermediaire ») : la grande et la petite (« VRM Kops ») peuvent être là toutes les deux — UNE seule
@@ -74114,7 +74219,7 @@ async function tiersRecevoirDiscussions(msg, sender) {
   const outil = tiersOutilDe(hote);
   if (!outil) return { ok: false, code: 'hote' };
   if (!(await tiersEnService(outil.code))) return { ok: false, code: 'eteint' };
-  // 5.753 (<tiers-offre>) : V-Tools / Souk hors de l'offre à 20 € (ou offre pas sue) ⇒ RIEN n'est gardé, rien n'est écrit.
+  // 5.753 (<tiers-offre>) : V-Tools / Souk hors de Tout VRM (19,99 €) (ou offre pas sue) ⇒ RIEN n'est gardé, rien n'est écrit.
   if (!(await tiersOuvertPourOutil(outil.code))) { noterDiag('tiers_refuse_offre_' + tiersSiteDe(outil.code)); return { ok: false, code: 'offre' }; }
   { const kp = await tiersKopsPermis(outil); if (kp) return kp; }   // (21 déc.) Kops : l'offre Tout VRM seule
   if (!(await tiersJeLis(outil.code))) return { ok: true, tais: true, code: 'autre-lit' };
@@ -75004,7 +75109,7 @@ async function tiersCarte(msg) {
 
 // ══ FIN DES ACHATS D'UN AUTRE OUTIL VINTED (audit-achats-outil-tiers G : la section s'arrête ici ; ce qui suit n'en est pas) ══
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-// L'EXTENSION PRATIQUE (23 déc., 5.775.0 — Julien : « tout doit être fait parfait », abonnement Extension à 10 €)
+// L'EXTENSION PRATIQUE (23 déc., 5.775.0 — Julien : « tout doit être fait parfait », abonnement Essentiel à 9,99 €)
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 // Sept gestes qui ne touchent jamais Vinted de plus (aucune requête supplémentaire, aucun garde-fou retiré) :
 //   1. COHABITATION (`copieseule`) : deux VRM dans le même navigateur (le zip ET la boutique) ⇒ UNE seule agit, et le dit.

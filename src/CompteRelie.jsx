@@ -25,6 +25,7 @@
 import React from 'react';
 import { Interrupteur as InterrupteurVRM } from './natif/Interrupteur.jsx';
 import { tr } from './i18n/index.js';   // (13 déc., constat 32) la feuille du compte relié, traduite
+import { abonnementPublie } from './abonnement/etatAbonnement.js';   // (23 déc., essentiel-leger) porte-monnaie « Hors offre »
 import {
   LIGNE_COMPTES_RELIES, NOM_PLATEFORME_RELIEE, NOUVEAU_VENDEUR_MS, MAX_FEUILLE,
   comptesPresents, fusionnerComptes, aAccueillir, derniersRelies, marquer, normaliserMemoire, vuDepuis,
@@ -237,6 +238,7 @@ const Coche = ({ className = '' }) => (
 // selon l'étape et son état, jamais en recopiant la phrase de la règle.
 function texteEtape(e) {
   if (e.etat === 'lu') return e.n != null && ['annonces', 'ventes', 'achats'].includes(e.id) ? tr('l13.cr.n.' + e.id, { n: e.n }) : tr('l13.cr.lu');
+  if (e.etat === 'hors-offre') return tr('l13.cr.horsOffre');
   return e.etat === 'pas-su' ? tr('l13.cr.pasSu') : tr('l13.cr.enCours');
 }
 const TITRES_ETAPE = new Set(['annonces', 'ventes', 'achats', 'portemonnaie', 'lecture']);
@@ -320,7 +322,10 @@ function FeuilleComptesRelies({ comptes, memo, autres, relireAutres, revoir, onF
   const reduit = React.useMemo(mouvementReduit, []);
   const etapesDe = (c) => {
     const depuis = lu === undefined ? null : vuDepuis(memo, c.cle);
-    if (c.plateforme === 'vinted') return etapesPremiereLecture({ plateforme: 'vinted', uid: c.id, lignes: lu === undefined ? [] : lu === null ? null : lu.lignes, depuis, maintenant });
+    // (23 déc., essentiel-leger) le serveur dit `droits.compta === false` (Gratuit, 9,99 €) ⇒ le porte-monnaie n'est pas envoyé.
+    const abo = abonnementPublie();
+    const comptaHorsOffre = !!(abo && typeof abo === 'object' && abo.proprietaire !== true && abo.droits && abo.droits.compta === false);
+    if (c.plateforme === 'vinted') return etapesPremiereLecture({ plateforme: 'vinted', uid: c.id, lignes: lu === undefined ? [] : lu === null ? null : lu.lignes, depuis, maintenant, comptaHorsOffre });
     const l = autres && autres[c.plateforme];
     const x = Array.isArray(l) ? l.find((y) => String(y.id) === String(c.id) || String(y.ref) === String(c.id)) : null;
     return etapesPremiereLecture({ plateforme: c.plateforme, lu: x ? (x.lu || null) : null, passu: l === null, depuis, maintenant });

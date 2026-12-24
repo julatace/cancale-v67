@@ -167,7 +167,7 @@ const mesures = (pg) => pg.evaluate(() => {
 
 const juger = async (pg, nom) => {
   await aller(pg, 'tab=plat_ebay&section=sante');
-  await attendre(pg, '[data-ebs="que-faire"]').catch(async (e) => { if (process.env.BANC_DEBUG) { await pg.screenshot({ path: '/tmp/claude-0/aff5/ebs-' + nom + '.png' }); console.log('URL', pg.url(), (await pg.evaluate(() => (document.querySelector('.vrm-main') || document.body).innerText.slice(0, 400))).replace(/\s+/g, ' ')); } throw e; });
+  await attendre(pg, '[data-ebs="que-faire"]');
   await pg.waitForTimeout(500);
   const g = await pg.evaluate(() => {
     const q = document.querySelector('[data-ebs="que-faire"]');

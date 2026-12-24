@@ -21,7 +21,7 @@
 //  ⚠️ Aucune ligne ne s'appelle « Kops » ni « Extension » (audit-offres-detail) : on dit ce que ça FAIT.
 //  Pur : aucun React, aucune lecture.
 // ════════════════════════════════════════════════════════════════════════════
-import { droitsDuPlan, offreOuvre, iaPermise, droitsIa, LIMITES_OFFRES, OFFRES_VENDUES } from '../../api/_lib/plan-regle.js';
+import { droitsDuPlan, offreOuvre, iaPermise, droitsIa, iaOfferte, LIMITES_OFFRES, OFFRES_VENDUES } from '../../api/_lib/plan-regle.js';
 
 export { OFFRES_VENDUES };
 
@@ -50,6 +50,7 @@ export const DROITS = Object.freeze({
   historique: (p) => droitsDuPlan(p).historique === true,
   captureFond: (p) => droitsDuPlan(p).captureFond === true,
   numerosVrm: (p) => droitsDuPlan(p).numerosVrm === true,
+  stock: (p) => droitsDuPlan(p).stock === true,   // (23 déc., essentiel-leger) l'écran Stock : Tout VRM
   achatsRelies: (p) => droitsDuPlan(p).achatsRelies === true,
   filigrane: (p) => droitsDuPlan(p).filigrane === true,
   bots: (p) => droitsDuPlan(p).kops === true,
@@ -57,6 +58,7 @@ export const DROITS = Object.freeze({
   statistiques: (p) => droitsDuPlan(p).statistiques === true,
   export: (p) => droitsDuPlan(p).export === true,
   ia: (p) => iaPermise(p),
+  iaOffertes: (p) => iaOfferte(p),   // (23 déc., Julien) les 10 annonces IA offertes de l'Essentiel
   // L'IA en ligne de l'offre : la porte UNIQUE `droitsIa` (audit-ia-offre-unique §6), jouée pour un abonnement PAYÉ de ce plan
   // (la vitrine dit ce que l'offre donne une fois payée ; l'ancien `solo` n'a aucun crédit, comme au serveur).
   iaEnLigne: (p) => { const d = droitsIa({ abonnement: { plan: p, statut: 'active', fin_periode: '9999-12-31T00:00:00Z' } }); return d.annonces > 0 ? Object.freeze({ annonces: d.annonces, reponses: d.reponses }) : false; },
@@ -94,6 +96,7 @@ export const LIGNES_OFFRES = Object.freeze([
   // ── Ventes, stock, colis (dans VRM) ──
   L('detail', 'suivi', 'historique', { droit: 'historique' }),
   L('fond', 'suivi', 'captureFond', { droit: 'captureFond' }),
+  L('stockEcran', 'suivi', 'stock', { droit: 'stock' }),
   L('numeros', 'suivi', 'numerosVrm', { droit: 'numerosVrm' }),
   L('relier', 'suivi', 'achatsRelies', { droit: 'achatsRelies' }),
   // ── Achats et bots d'achat ──
@@ -112,10 +115,10 @@ export const LIGNES_OFFRES = Object.freeze([
   L('iaAnnonce', 'ia', 'ia', { offre: 'ia' }),
   L('iaReponse', 'ia', 'ia', { offre: 'ia' }),
   L('iaChrome', 'ia', 'ia', { offre: 'ia' }),
-  L('iaEnLigne', 'ia', 'iaEnLigne', { offre: 'ia' }),
+  L('iaEnLigne', 'ia', 'iaEnLigne', { iaEnLigne: true }),   // (23 déc.) la porte de l'IA en ligne (`iaEnLigneDuPlan` : iaPermise ou iaOfferte)
   // ── Clients (CRM) ──
   L('fiche', 'crm', 'crm', { offre: 'crm' }),
-  L('favorisClients', 'crm', 'crm', { offre: 'crm' }),
+  // (23 déc., arbitrage) « tes favoris vus comme des clients » retiré : pas codé, on ne promet que ce qui existe.
   // ── Plusieurs plateformes ──
   L('retirerPartout', 'sites', 'plusieurs', { offre: 'plusieursPlateformes' }, { autos: ['masquer_ailleurs', 'retirer_partout', 'ebay_retrait'] }),
   L('versAutre', 'sites', 'plusieurs', { offre: 'plusieursPlateformes' }, { autos: ['ebay_vinted'] }),

@@ -10,7 +10,7 @@ import { reglageNumeroVendeurChoisi, etiquetagePermisIci } from '../etiquetage/n
 import { libererBoutonsImprime } from '../impression/occuper.js';
 import { papierThermique, placementEtiquette, carteEncre, boiteEncre, decouperFeuille, fusionnerProches, moduleDuCode, moduleImprimeMm, codeAssezGros, dpiRendu, seuillerNoir, zonesAdresse, CONTRASTES, BANDE_CONTINU_MM } from '../impression/thermique.js';
 import { tr } from '../i18n/index.js';
-import { numeroDuTampon } from '../abonnement/numerosOffre.js';
+import { numeroDuTampon, lectureNumeroDe } from '../abonnement/numerosOffre.js';
 import { reglePlanCourante } from '../abonnement/planVentes.js';
 import { lireNumeroEcrit, lireReglageNumeroEcrit, CLE_NUMERO_ECRIT } from '../numeroEcrit.js';
 import { ligneGrande, CARTOUCHES, MENTION, MM_PT, NOM_RECU_ACHAT, NUMEROS_PERIMES_IMPRESSION, NUM_A_VERIFIER_ANNULE, TAMPON, TAMPON_ANNULE, TAMPON_STRICT, _apercuUn, _poserVisionneuse, askConfirm, assurerVersionNumerotation, confirmerNumerosAVerifier, avecSens, bilanThermique, cartoucheTampon, chargerPdfjs, chercherPlaceTampon, choisirTampon, choixTamponValide, cleNum, couperLignes, dateFr, ecrireCartouche, elargir, estTamponAnnule, extractBrand, extractSize, extrasImpression, ficheAVerifier, geoPageA4, imprMode, imprimanteChoisie, isCloudReady, libererOngletPdf, load, ouvrirPdfOnglet, placeLibreTampon, posePrefsImpression, reattribueAEcrire, reglageImpressionChoisi, reglageTamponsChoisi, rotationPage, sansNumTampon, signalerBordereauImprime, tailleAffichee, tamponDePage, texteEcrivable, textesDePage, trouverZoneBlanche, typeBordereau, vendActuel, versPdfAffiche, vmrPhoto, zoneEtiquette, zonesCodesTampon } from '../App.jsx';
@@ -732,7 +732,13 @@ const poserBordereau = async (PL, out, src, { numero: numeroVrm, title, pos, the
   // (21 déc. soir, offres finales) Le N° de VRM ne se tamponne qu'avec Tout VRM (20 €). Sinon : SON numéro (« je numérote
   // moi-même », ou le N° qu'il a écrit dans le titre), sinon le TITRE seul (src/abonnement/numerosOffre.js).
   const nt = numeroDuTampon({ plan: (reglePlanCourante() || {}).plan, numero: numeroVrm, moi: numeroEcritMoi(),
-    numeroEcrit: (() => { try { const l = lireNumeroEcrit({ titre: title || '' }); return l.etat === 'lu' ? l.cle : ''; } catch (_) { return ''; } })() });
+    // (23 déc., essentiel-leger) SON numéro : SA règle (`motif`, ses sources cochées), le titre ET la description — la lecture
+    // rangée par l'extension pour CETTE annonce (item_id, jamais le titre), sinon le texte passé. Deux sources contraires ⇒ rien.
+    numeroEcrit: (() => { try {
+      const rg = lireReglageNumeroEcrit(load(CLE_NUMERO_ECRIT, null));
+      const imp0 = impression || {};
+      const l = lireNumeroEcrit({ titre: title || '', descriptionLue: lectureNumeroDe(imp0.itemId), description: typeof imp0.description === 'string' ? imp0.description : undefined, ou: rg.ou, motif: rg.motif });
+      return l.etat === 'lu' ? l.cle : ''; } catch (_) { return ''; } })() });
   const numero = nt.numero;
   const reg = (impression && impression.reg) || reglageImpressionChoisi(), imp = { ...(impression || {}), reg };
   const first = src.getPages()[0];
@@ -894,6 +900,7 @@ const composerBordereaux = async (items, resolvePos, opts = {}) => {
       if (it.retour) { impIt.retour = true; impIt.emplacement = ''; }   // la paire part : aucune case de rangement
       else if (it.tampon && TAMPONS_IMPR.includes(it.tampon)) impIt.tampon = it.tampon;
       impIt.site = it.site || '';
+      { const iid = it.itemId || it.item_id || (it.ligne && (it.ligne.itemId || it.ligne.item_id)); if (iid != null) impIt.itemId = String(iid); }   // (23 déc.) la lecture de SA description, par identité
       if (typeof it.description === 'string') impIt.description = it.description;   // (20 déc.) pour SA référence (`lireSku`)
       if (typeof it.numeroVendeur === 'string' && it.numeroVendeur) impIt.numeroVendeur = it.numeroVendeur;   // (22 déc.) SON N° (`numeroImprime`)
       if (it.places) impIt.places = it.places;   // (16 nov.) les places posées dans l'aperçu avant impression
