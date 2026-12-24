@@ -1,6 +1,5 @@
 // de · Einkäufe: Versanddienst, Sendungsnummer, Paketshop und Code jedes Einkaufs (29. Nov., achats-suivi)
 export default {
-  "as.col.retrait": "Paketshop · Code",
   "as.limite": "bis {date}",
   "as.manque.suivi-pas-lu": "Sendungsverfolgung noch nicht gelesen",
   "as.manque.pas-expedie": "Noch nicht versendet",

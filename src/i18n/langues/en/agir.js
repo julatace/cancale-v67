@@ -44,10 +44,8 @@ export default {
   "agir.lbc.sansRetour": "This can't be undone: the listing disappears from Leboncoin.",
   "agir.lbc.supprimerOui": "Yes, delete from Leboncoin",
   "agir.lbc.publier": "Publish on Leboncoin",
-  "agir.favoris.lancer": "Send to favourites",
   "agir.favoris.titre": "Message {compte}'s favourites?",
   "agir.favoris.desc": "With your settings, to favourites not yet contacted.",
-  "agir.favoris.oui": "Yes, send",
   "agir.vacances.on": "Turn on holiday mode",
   "agir.vacances.off": "Turn off holiday mode",
   "agir.creer.sur": { one: "Create {n} draft on {compte}", other: "Create {n} drafts on {compte}" },
@@ -115,7 +113,6 @@ export default {
   "beau.offre.acceptation": "Accepting…",
   "beau.offre.refus": "Declining…",
   "beau.offre.miniOk": "minimum reached",
-  "beau.envoi.aria": "Your message, {etat}",
   // (5 déc., ext. 5.553) compte restreint / suspendu / bloqué par Vinted — src/agir/peutAgir.js
   "agir.raison.compte-restreint": "Vinted restricted {compte} until {date}: no selling or editing",
   "agir.raison.compte-restreint-sans-date": "Vinted restricted {compte}: no selling or editing",

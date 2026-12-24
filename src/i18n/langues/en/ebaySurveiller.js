@@ -27,8 +27,6 @@ export default {
   "ebs.geste.nonConforme": "Show flaws in photos and text.",
   "ebs.geste.nonRecu": "Ship tracked, answer questions.",
   "ebs.geste.baisse": "Fix it before the 20th.",
-  "ebs.seuil.max": "{valeur} of {seuil} max",
-  "ebs.seuil.min": "{valeur}, at least {seuil}",
   "ebs.prevu": "Projected: {niveau}",
   "ebs.pub.fermes": "Amounts in Tout VRM",
   "ebs.pub.fermes.aide": "Cost and return: €19.99 plan."

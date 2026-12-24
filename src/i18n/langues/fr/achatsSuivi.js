@@ -1,6 +1,5 @@
 // fr · Achats : transporteur, suivi, point et code de chaque achat (29 nov., lot achats-suivi) — docs/passation/2026-11-29-achats-suivi.md
 export default {
-  "as.col.retrait": "Point · code",
   "as.limite": "avant le {date}",
   "as.manque.suivi-pas-lu": "Suivi pas encore lu",
   "as.manque.pas-expedie": "Pas encore expédié",

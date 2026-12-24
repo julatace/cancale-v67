@@ -76,7 +76,6 @@ export default {
   "vitrine.pro.ligne": "Una plataforma, todo VRM · IA incluida",
   "vitrine.lancement": "−10 % de por vida · quedan {n} plazas",
   "vitrine.formule": "Pago",
-  "op.cgv.solo": "el precio Una plataforma ({p} €)",
   "op.cgv.gratuit": "el plan Gratuito y sus cuotas",
   "op.prix.extension": "Precio Extensión {p} € / mes",
   "forfait.titre": "Elige tu {mot}",

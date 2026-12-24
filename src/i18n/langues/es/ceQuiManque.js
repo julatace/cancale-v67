@@ -28,5 +28,4 @@ export default {
   "cqm.piece.titre": "La habitación",
   "cqm.piece.monter": "Subir «{nom}»",
   "cqm.piece.descendre": "Bajar «{nom}»",
-  "cqm.glisser.pose": "N.º {num} movido",
 };

@@ -44,10 +44,8 @@ export default {
   "agir.lbc.sansRetour": "C'est sans retour : l'annonce disparaît de Leboncoin.",
   "agir.lbc.supprimerOui": "Oui, supprimer de Leboncoin",
   "agir.lbc.publier": "Publier sur Leboncoin",
-  "agir.favoris.lancer": "Envoyer aux favoris",
   "agir.favoris.titre": "Écrire aux favoris de {compte} ?",
   "agir.favoris.desc": "Avec tes réglages, aux favoris pas encore contactés.",
-  "agir.favoris.oui": "Oui, envoyer",
   "agir.vacances.on": "Mettre en vacances",
   "agir.vacances.off": "Retirer les vacances",
   "agir.creer.sur": { one: "Créer {n} brouillon sur {compte}", other: "Créer {n} brouillons sur {compte}" },
@@ -115,7 +113,6 @@ export default {
   "beau.offre.acceptation": "Acceptation en cours…",
   "beau.offre.refus": "Refus en cours…",
   "beau.offre.miniOk": "mini atteint",
-  "beau.envoi.aria": "Ton message, {etat}",
   // (5 déc., ext. 5.553) compte restreint / suspendu / bloqué par Vinted — src/agir/peutAgir.js
   "agir.raison.compte-restreint": "Vinted a restreint {compte} jusqu'au {date} : ni vente ni modification",
   "agir.raison.compte-restreint-sans-date": "Vinted a restreint {compte} : ni vente ni modification",

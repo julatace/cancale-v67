@@ -84,7 +84,6 @@ export default {
   "o3.faq.q4": "Mes données restent à moi ?",
   "o3.faq.r4": "Oui. Rien n’est supprimé si tu arrêtes, et l’export reste ouvert.",
   "o3.passer": "En passant à {nom}",
-  "o3.tuile.plus": "en plus",
   "o3.autresSites": "Leboncoin et Vestiaire : bientôt",
   "o3.accroche": "Vends plus, compte moins.",
   "o3.sousEssai": "Essaie Tout VRM 3 jours. Sans carte.",

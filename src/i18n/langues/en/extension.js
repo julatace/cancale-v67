@@ -97,14 +97,6 @@ export default {
   "ext.pastille.vintedFerme": "Vinted not open",
   "ext.pastille.pause": "VRM paused",
 
-  "ext.etape.installer": "Extension installed in this browser",
-  "ext.etape.brancher": "Connected to your VRM account",
-  "ext.etape.vinted": "A Vinted account open on vinted.fr",
-  "ext.etape.lecture": "First read done",
-  "ext.etape.vu": "seen",
-  "ext.etape.attente": "not yet",
-  "ext.etape.encours": "checking…",
-  "ext.etape.fini": "All connected. VRM reads your accounts every time you open Vinted.",
 
   "ext.g.lire": "Read sales, listings and parcels",
   "ext.g.codes": "Read pickup codes",

@@ -75,7 +75,6 @@ export default {
   "partenaires.page.bonjour": "Hallo {nom}",
   "partenaires.page.sous": "Deine Zahlen, Stand {date}. Nur Zahlen: nie der Name eines Kunden.",
   "partenaires.page.tonLien": "Dein Link",
-  "partenaires.page.ton.code": "Code {code}",
   "partenaires.page.regle": "{m} pro Monat und zahlendem Kunden, lebenslang, solange er zahlt, Solo oder Pro. Eine Provision ist {j} Tage nach der Zahlung fällig (Widerrufsfrist); eine Erstattung hebt sie auf.",
   "partenaires.page.loi": "Jeder Beitrag über VRM trägt den Hinweis „Publicité“ oder „Collaboration commerciale“ (französisches Gesetz vom 9. Juni 2023 zum Influencer-Marketing).",
   "partenaires.page.pause": "Dein Code ist pausiert: Er verknüpft keine neuen Anmeldungen. Bereits gekommene Kunden zählen weiter.",

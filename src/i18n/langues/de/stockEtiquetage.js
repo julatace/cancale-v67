@@ -11,8 +11,6 @@ export default {
   "sm.menu.etiquetage": "Etikettiermethode",
   "sm.tous": "‹ Alle Möbel",
   "sm.zoom.aide": "Tippe ein Fach: die Artikelkarte oder „herausgenommen“ bei einem verkauften.",
-  "sm.ordre.premier": "Das ist schon das erste Möbel.",
-  "sm.ordre.dernier": "Das ist schon das letzte Möbel.",
   "sm.ranger": "Einräumen",
   "sm.fiche": "Karte",
   "sm.rangerNum": "Nr. {num} einräumen",

@@ -27,8 +27,6 @@ export default {
   "ebs.geste.nonConforme": "Mostra i difetti in foto e testo.",
   "ebs.geste.nonRecu": "Spedisci tracciato, rispondi.",
   "ebs.geste.baisse": "Correggi entro il 20.",
-  "ebs.seuil.max": "{valeur} su {seuil} al massimo",
-  "ebs.seuil.min": "{valeur}, almeno {seuil}",
   "ebs.prevu": "Previsto: {niveau}",
   "ebs.pub.fermes": "Importi in Tout VRM",
   "ebs.pub.fermes.aide": "Costo e resa: piano 19,99 €."

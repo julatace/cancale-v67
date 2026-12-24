@@ -84,7 +84,6 @@ export default {
   "o3.faq.q4": "Does my data stay mine?",
   "o3.faq.r4": "Yes. Nothing is deleted if you stop, and export stays open.",
   "o3.passer": "Moving to {nom}",
-  "o3.tuile.plus": "extra",
   "o3.autresSites": "Leboncoin and Vestiaire: coming soon",
   "o3.accroche": "Sell more, count less.",
   "o3.sousEssai": "Try All of VRM for 3 days. No card.",

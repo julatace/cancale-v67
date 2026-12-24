@@ -108,11 +108,8 @@ export default {
   "glisser.masquee": "nascosto",
   "glisser.pasRevue": "non ricontrollato di recente",
   "glisser.pasEcrit": "Nulla è stato collegato: ricarica e riprova.",
-  "glisser.facette.site": "Piattaforma",
   "glisser.facette.site.tous": "Tutte le piattaforme",
-  "glisser.facette.marque": "Marca",
   "glisser.facette.marque.tous": "Tutte le marche",
-  "glisser.facette.taille": "Taglia",
   "glisser.facette.taille.tous": "Tutte le taglie",
   "achats.relierA": "Collega a una vendita / annuncio",
   // (17 nov., lot relier-taille) La ligne « ce qu’on sait » d’un achat à relier (src/FaitsAchat.jsx).

@@ -14,8 +14,6 @@ export default {
   "sr.ici.plein": "Kein Fach mehr frei: wähle einen anderen Platz oder füge ein Möbel hinzu.",
   "sr.ici.aucunMeuble": "Noch kein Möbel: füge dein erstes hinzu, um einzuräumen.",
   "sr.choix.meubles": "Möbel",
-  "sr.case.prise": "Nr. {num} — Reihe {r}, Spalte {c}",
-  "sr.case.libre": "Freies Fach — Reihe {r}, Spalte {c}",
   "sr.choix.aide": "Tippe auf das Fach, in das du es legst. Ein belegtes Fach fragt dich, was zu tun ist.",
   "sr.ici.ranger": "Hier einräumen",
   "sr.choix.autre": "Anderer Platz",
@@ -58,8 +56,6 @@ export default {
   "sr.lancerCourt": "{n} einräumen",
   "sr.seg.label": "Lager ansehen",
   "sr.seg.places": "Plätze",
-  "sr.groupe.aRanger": "Einzuräumen",
-  "sr.groupe.rangees": "In einem Fach",
   "sr.liste.plus": "{n} weitere zeigen",
   "sr.reponse.fiche": "Alles zu dieser Nr.",
   "sr.etat.aConf": {

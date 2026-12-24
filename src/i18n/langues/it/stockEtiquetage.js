@@ -11,8 +11,6 @@ export default {
   "sm.menu.etiquetage": "Metodo di etichettatura",
   "sm.tous": "‹ Tutti i mobili",
   "sm.zoom.aide": "Tocca un posto: la scheda dell'articolo, o «tolto» per un venduto.",
-  "sm.ordre.premier": "È già il primo mobile.",
-  "sm.ordre.dernier": "È già l'ultimo mobile.",
   "sm.ranger": "Riponi",
   "sm.fiche": "Scheda",
   "sm.rangerNum": "Riponi n. {num}",

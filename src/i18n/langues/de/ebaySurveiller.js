@@ -27,8 +27,6 @@ export default {
   "ebs.geste.nonConforme": "Mängel in Fotos und Text zeigen.",
   "ebs.geste.nonRecu": "Versende mit Nummer, antworte.",
   "ebs.geste.baisse": "Bis zum 20. korrigieren.",
-  "ebs.seuil.max": "{valeur} von höchstens {seuil}",
-  "ebs.seuil.min": "{valeur}, mindestens {seuil}",
   "ebs.prevu": "Prognose: {niveau}",
   "ebs.pub.fermes": "Beträge in Tout VRM",
   "ebs.pub.fermes.aide": "Kosten und Ertrag: Tarif 19,99 €."

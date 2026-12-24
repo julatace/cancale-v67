@@ -27,8 +27,6 @@ export default {
   "ebs.geste.nonConforme": "Photos et défauts dits dans l’annonce.",
   "ebs.geste.nonRecu": "Envoie suivi, réponds aux questions.",
   "ebs.geste.baisse": "Corrige d’ici le 20 du mois.",
-  "ebs.seuil.max": "{valeur} sur {seuil} au plus",
-  "ebs.seuil.min": "{valeur}, au moins {seuil}",
   "ebs.prevu": "Prévu : {niveau}",
   "ebs.pub.fermes": "Sommes dans Tout VRM",
   "ebs.pub.fermes.aide": "Coût et rendement : offre à 19,99 €."

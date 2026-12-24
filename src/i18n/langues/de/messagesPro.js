@@ -1,7 +1,6 @@
 // de · Messages : la conversation refaite (24 nov., lot messages-pro) — docs/passation/2026-11-24-messages-pro.md
 export default {
   "mpro.ouvrir": "{site} öffnen",
-  "mpro.compose.ro": "Antworten deaktiviert",
   "mpro.offre.ajouterAchat": "Einkaufspreis hinzufügen",
   "mpro.offre.marge": "+{m} Marge",
   "mpro.offre.margeAuPlus": "Höchstens +{m} Marge",

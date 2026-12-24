@@ -28,5 +28,4 @@ export default {
   "cqm.piece.titre": "La pièce",
   "cqm.piece.monter": "Monter « {nom} »",
   "cqm.piece.descendre": "Descendre « {nom} »",
-  "cqm.glisser.pose": "N°{num} déplacé",
 };

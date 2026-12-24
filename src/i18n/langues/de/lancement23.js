@@ -1,6 +1,5 @@
 // (23 déc., lancement) gérer son abonnement, Aide, mails de bienvenue, installer VRM, état du service — généré, une clé par ligne.
 export default {
-  "adm.o.demandes": "Anfragen",
   "lc.abo.descend.desc": "Du wechselst am {date} zu {nom}: Bis dahin behältst du alles. Danach hast du nur noch, was {nom} enthält. Nichts wird gelöscht.",
   "lc.abo.descend.descSans": "Du wechselst am Ende des bezahlten Zeitraums zu {nom}: Bis dahin behältst du alles. Nichts wird gelöscht.",
   "lc.abo.descend.titre": "Zu {nom} wechseln?",

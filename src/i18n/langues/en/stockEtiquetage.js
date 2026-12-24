@@ -11,8 +11,6 @@ export default {
   "sm.menu.etiquetage": "Labelling method",
   "sm.tous": "‹ All storage units",
   "sm.zoom.aide": "Tap a slot: the item's details, or “taken out” for a sold one.",
-  "sm.ordre.premier": "It's already the first unit.",
-  "sm.ordre.dernier": "It's already the last unit.",
   "sm.ranger": "Store",
   "sm.fiche": "Details",
   "sm.rangerNum": "Store no. {num}",
