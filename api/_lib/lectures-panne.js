@@ -36,6 +36,7 @@ export const VENDEURS_MIN = 2;                          // 2 vendeurs différent
 export const CODES_CASSE = Object.freeze(['404', '410', 'forme']);
 export const ROUTES_MORTES = Object.freeze(['/api/v2/my_orders']);
 export const MEMO_MAX = 50;
+export const CORPS_MAX = 90;
 // Projection seule (jamais `select=data`, §4.4) ; TOUS les vendeurs (clé de service), toutes les pages.
 export const REQ_APPAREILS_PL = 'app_data?id=like.ext_appareil_*&select=owner,id,at:data->>atMs,pl:data->pl';
 
@@ -106,7 +107,13 @@ export function texteLectures(neufs, maintenant = Date.now()) {
   const g = l[0];
   const quand = jourParis(g.depuis) === jourParis(maintenant) ? heureParis(g.depuis) : `${dateCourte(g.depuis)} ${heureParis(g.depuis)}`;
   const autres = l.length > 1 ? ` (+${l.length - 1} autre${l.length > 2 ? 's' : ''})` : '';
-  return { title: 'Lecture Vinted en panne', body: `${nomLecture(g.c)} · ${g.s} · ${g.p} — ${g.vendeurs} vendeurs, depuis ${quand}${autres}` };
+  // Corps ≤ 90 caractères (règle de rédaction, api/_lib/push.js) : l'essentiel d'abord, le chemin raccourci par le DÉBUT
+  // (sa fin dit la lecture) ; le chemin entier est dans l'Administration.
+  const tete = `${nomLecture(g.c)} · ${g.s} · ${g.vendeurs} vendeurs · depuis ${quand}${autres} · `;
+  const place = CORPS_MAX - tete.length;
+  let ch = g.p;
+  if (ch.length > place) { ch = ch.slice(-(place - 1)); const i = ch.indexOf('/'); ch = '…' + (i >= 0 ? ch.slice(i) : ch); }
+  return { title: 'Lecture Vinted en panne', body: place >= 8 ? tete + ch : tete.slice(0, -3) };
 }
 
 // ── LE PASSAGE (injecté : la route passe ses lectures, l'audit une fausse base) ──
