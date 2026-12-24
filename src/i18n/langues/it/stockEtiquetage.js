@@ -138,7 +138,7 @@ export default {
   "edp.num.voirOffres": "Vedi le offerte",
   "edp.num.fait": "N. {n} salvato",
   "edp.phrase": {"one": "{n} articolo aspetta il suo N.", "other": "{n} articoli aspettano il loro N."},
-  "edp.numeroterN": {"one": "Numera il mio articolo", "other": "Numera i miei {n} articoli"},
+  "edp.numeroterN": {"one": "Numera {n} articolo", "other": "Numera i miei {n} articoli"},
   "edp.conseille": "Consigliato",
   "edp.fam.chaussures": "Scarpe",
   "edp.fam.vetements": "Abbigliamento",

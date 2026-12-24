@@ -5,7 +5,15 @@
 //   D2  AVANT sa réponse : aucun N° n'est donné aux articles déjà là (retenue) ;
 //   D3  « Plus tard » : rien n'est écrit dans les fiches, la question ne revient pas ;
 //   D4  « Oui » (modèle « Par lettre de rangement », lettre A) : chaque article reçoit un N° distinct A1…A12, du plus ancien au plus récent ;
-//   D5  Annonces : chaque rangée montre l'emplacement N° (« N° — » ou le N°) ; le toucher ouvre la saisie ;
+//   D5  Annonces : chaque rangée montre l'emplacement N° (« N° — » ou le N°) ;
+//   (24 déc., lot etiquetage-design — Julien : « directement cliquer dessus et modifier… il faut pas que ça zoome »)
+//   N1  toucher l'emplacement ⇒ un <input> apparaît AU MÊME ENDROIT (boîte de la plaque), AUCUNE feuille ;
+//   N2  sa police calculée fait 16 px au moins (sous 16 px, Safari iOS zoome) ; `visualViewport.scale` reste 1 ; la page ne saute pas ;
+//   N3  un doublon tapé ⇒ refus EN LIGNE sous le champ, le champ reste ouvert, RIEN n'est écrit ;
+//   N4  Échap ⇒ rien n'est écrit, la plaque revient ;
+//   N5  un N° valide + Entrée ⇒ écrit UNE fois (fiche de CETTE annonce, N° au pool) ;
+//   R   « Tout sur le N° » trouve un N° à préfixe (A7, après « Oui » lettre A) ;
+//   C   la question de départ : grandes cartes, trois N° chacune, le modèle conseillé pré-choisi, UN bouton plein « Numéroter mes 12 articles » ;
 //   Q   aucune erreur de page, aucun défilement de côté.
 // `BANC_DIST=<dist>` l'arbre jugé ; `SHOT=prefixe` les captures (à REGARDER, jamais commitées) ; `LARGEURS=390,1512`.
 //   node scripts/bancs/etiquetage-depart.cjs
@@ -78,6 +86,19 @@ const toucher = async (pg, tel, sel) => { const el = pg.locator(sel).locator('vi
       await shot(r.pg, nom + '-depart');
       const ex = await r.pg.$$eval('[data-depart-etiquetage] [data-modele]', (l) => l.map((x) => [x.getAttribute('data-modele'), x.getAttribute('data-modele-exemple') || ''])).catch(() => []);
       dit(!!carte && ex.length === 9 && ex.every(([, e]) => e), `${nom} : D1 — « Commencer avec l’étiquetage VRM ? » dans Aujourd’hui, neuf modèles et leur aperçu`, JSON.stringify(ex));
+      const c = await r.pg.evaluate(() => {
+        const q = (s) => [...document.querySelectorAll('[data-depart-etiquetage] ' + s)];
+        const cartes = q('button[data-modele]');
+        const pl = cartes.map((b) => b.querySelectorAll('.etq-pl').length);
+        const h = cartes.map((b) => Math.round(b.getBoundingClientRect().height));
+        const choisie = cartes.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.getAttribute('data-modele'));
+        const conseil = q('[data-modele-conseille]').map((x) => x.closest('[data-modele]').getAttribute('data-modele'));
+        const oui = q('[data-depart-oui]')[0];
+        const pleins = q('[data-vrm-variante="primaire"]').length;
+        return { n: cartes.length, pl, h, choisie, conseil, oui: oui ? oui.textContent.trim() : '', pleins, rangees: q('.n-rangee, [data-n-rangee]').length };
+      }).catch(() => null);
+      dit(c && c.n === 9 && c.pl.every((x) => x === 3) && c.h.every((x) => x >= 44) && c.choisie.join() === 'simple' && c.conseil.join() === 'simple' && /12/.test(c.oui) && c.pleins === 1,
+        `${nom} : C — grandes cartes à trois N°, « Conseillé » pré-choisi, UN bouton plein « ${c && c.oui} »`, JSON.stringify(c));
       let f = await fiches(r.pg);
       dit(!Object.values(f).some((e) => e && e.numero), `${nom} : D2 — avant sa réponse, aucun N° donné aux articles déjà là`, JSON.stringify(Object.values(f).map((e) => e.numero)));
       if (carte) await toucher(r.pg, tel, '[data-depart-plus-tard]');
@@ -108,20 +129,68 @@ const toucher = async (pg, tel, sel) => { const el = pg.locator(sel).locator('vi
       const parId = Object.entries(f).filter(([, e]) => e && e.numero).sort((a, b) => Number(a[0]) - Number(b[0])).map(([, e]) => String(e.numero));
       dit(parId.length === 12 && new Set(parId).size === 12 && parId.join(',') === 'A1,A2,A3,A4,A5,A6,A7,A8,A9,A10,A11,A12', `${nom} : D4 — « Oui » : 12 N° distincts A1…A12, du plus ancien au plus récent`, parId.join(','));
       await r.pg.waitForTimeout(1200); await shot(r.pg, nom + '-apres-oui');
+      // R : « Tout sur le N° » trouve A7 (identité `cleNum`, jamais une sous-chaîne).
+      if (parId.length === 12) {
+        try {
+          const champ = await r.pg.$('[data-recherche-champ]');
+          if (!champ || !(await champ.isVisible())) { await r.pg.locator('button[data-recherche-loupe]').first().click(); await r.pg.waitForSelector('[data-recherche-champ]', { timeout: 8000 }); }
+          await r.pg.fill('[data-recherche-champ]', 'a7');
+          await r.pg.waitForSelector('[data-tout-num="A7"][data-tout-etat="trouve"]', { timeout: 15000 });
+          dit(true, `${nom} : R — « Tout sur le N° » trouve A7 (N° à préfixe)`);
+        } catch (e) { dit(false, `${nom} : R — « Tout sur le N° » trouve A7 (N° à préfixe)`, String(e.message || e).slice(0, 160)); }
+      }
       await r.ctx.close();
       // D5 : l'emplacement N° sur Annonces (une vendeuse qui a dit « Plus tard » : des articles sans N° ⇒ « N° — »).
-      r = await rendre(b, port, { tel, url: '?tab=annonces', ls: { vrm_etiquetage_depart: { choix: 'plus-tard', at: new Date(AUJ).toISOString(), arrivee: new Date(AUJ).toISOString() } } });
+      r = await rendre(b, port, { tel, url: '?tab=annonces', ls: { vrm_etiquetage_depart: { choix: 'plus-tard', at: new Date(AUJ).toISOString(), arrivee: new Date(AUJ).toISOString() },
+        vinted_annonce_numeros: { 8100000: { numero: '777', auto: false, manuelAt: new Date(AUJ - 86400000).toISOString() } }, vinted_used_numeros: [777] } });
       await r.pg.waitForSelector('[data-ar-emplacement], [data-eg-modifier="numero"]', { timeout: 60000 }).catch(() => {});
       await r.pg.waitForTimeout(800);
       await shot(r.pg, nom + '-annonces-emplacement');
       const n = await r.pg.$$eval('[data-ar-emplacement], [data-eg-modifier="numero"]', (l) => l.filter((x) => x.getClientRects().length).length).catch(() => 0);
       dit(n > 0, `${nom} : D5 — l’emplacement N° est sur les rangées (${n})`);
       if (n) {
-        await toucher(r.pg, tel, tel ? '[data-ar-emplacement]' : '[data-eg-modifier="numero"]');
-        const champ = await r.pg.$('[data-ask-champ="numero-manuel"]');
-        dit(!!champ, `${nom} : D5 — toucher l’emplacement ouvre la saisie du N° (champ visible)`);
-        await r.pg.waitForTimeout(800);
+        const sel = tel ? '[data-ar-emplacement]' : '[data-eg-modifier="numero"]';
+        const cible = r.pg.locator(sel).locator('visible=true').first();
+        await cible.evaluate((e) => e.scrollIntoView({ block: 'center' })); await r.pg.waitForTimeout(400);
+        const avant = await cible.evaluate((e) => { const b = e.getBoundingClientRect(); return { x: b.left, y: b.top + b.height / 2, sy: document.scrollingElement.scrollTop, mains: [...document.querySelectorAll('main, .vrm-main')].map((m) => m.scrollTop) }; });
+        if (tel) await cible.tap(); else await cible.click();
+        await r.pg.waitForTimeout(500);
         await shot(r.pg, nom + '-annonces-saisie');
+        const apres = await r.pg.evaluate(() => {
+          const i = document.querySelector('input[data-nep-champ]');
+          const b = i ? i.getBoundingClientRect() : null;
+          return { champ: !!i, x: b ? b.left : null, y: b ? b.top + b.height / 2 : null, fs: i ? parseFloat(getComputedStyle(i).fontSize) : 0, focus: document.activeElement === i,
+            selection: i ? [i.selectionStart, i.selectionEnd, i.value.length] : null, scale: window.visualViewport ? window.visualViewport.scale : 1,
+            feuille: !!document.querySelector('[data-ask-champ="numero-manuel"]:not([data-nep-champ]), [role="dialog"] input, .vrm-sheet input'),
+            sy: document.scrollingElement.scrollTop, mains: [...document.querySelectorAll('main, .vrm-main')].map((m) => m.scrollTop), mode: i ? i.inputMode : '' };
+        });
+        dit(apres.champ && !apres.feuille && Math.abs(apres.x - avant.x) <= 8 && Math.abs(apres.y - avant.y) <= 8, `${nom} : N1 — toucher l’emplacement ⇒ un champ AU MÊME ENDROIT, aucune feuille`, JSON.stringify({ avant, apres }));
+        dit(apres.fs >= 16 && apres.scale === 1 && apres.focus && apres.sy === avant.sy && JSON.stringify(apres.mains) === JSON.stringify(avant.mains), `${nom} : N2 — police ${apres.fs} px (≥ 16), zoom ${apres.scale}, focus, la page ne bouge pas`, JSON.stringify(apres));
+        // N3 : un doublon (le N° d'un autre article posé pour le banc : 777 sur la 1ʳᵉ annonce).
+        const f0 = await fiches(r.pg);
+        await r.pg.keyboard.press('Control+A').catch(() => {}); await r.pg.keyboard.type('777'); await r.pg.keyboard.press('Enter');
+        await r.pg.waitForSelector('[data-nep-refus]', { timeout: 8000 }).catch(() => {});
+        const ref = await r.pg.evaluate(() => { const x = document.querySelector('[data-nep-refus]'); const i = document.querySelector('input[data-nep-champ]'); if (!x || !i) return null;
+          const bx = x.getBoundingClientRect(), bi = i.getBoundingClientRect(); return { refus: x.getAttribute('data-nep-refus'), texte: x.textContent, mots: x.textContent.trim().split(/\s+/).length, sous: bx.top >= bi.bottom - 1 && Math.abs(bx.left - bi.left) <= 2, champ: true }; });
+        await shot(r.pg, nom + '-annonces-refus');
+        const f1 = await fiches(r.pg);
+        dit(ref && ref.refus === 'doublon' && ref.sous && ref.mots <= 8 && JSON.stringify(f0) === JSON.stringify(f1), `${nom} : N3 — doublon ⇒ « ${ref && ref.texte} » sous le champ, champ ouvert, rien écrit`, JSON.stringify(ref));
+        // N4 : Échap.
+        await r.pg.keyboard.press('Escape'); await r.pg.waitForTimeout(400);
+        const f2 = await fiches(r.pg);
+        const ferme = await r.pg.evaluate(() => !document.querySelector('input[data-nep-champ]'));
+        dit(ferme && JSON.stringify(f0) === JSON.stringify(f2), `${nom} : N4 — Échap ⇒ rien écrit, la plaque revient`);
+        // N5 : un N° valide.
+        const cible2 = r.pg.locator(sel).locator('visible=true').first();
+        if (tel) await cible2.tap(); else await cible2.click();
+        await r.pg.waitForSelector('input[data-nep-champ]', { timeout: 5000 }).catch(() => {});
+        await r.pg.keyboard.press('Control+A').catch(() => {}); await r.pg.keyboard.type('950'); await r.pg.keyboard.press('Enter');
+        await r.pg.waitForTimeout(1500);
+        const f3 = await fiches(r.pg);
+        const pool = await r.pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vinted_used_numeros') || '[]'); } catch (_) { return []; } });
+        const avec950 = Object.values(f3).filter((e) => e && String(e.numero) === '950');
+        dit(avec950.length === 1 && avec950[0].auto === false && pool.map(String).includes('950') && !(await r.pg.$('input[data-nep-champ]')), `${nom} : N5 — N° valide + Entrée ⇒ écrit une fois (fiche, pool)`, JSON.stringify({ n: avec950.length, pool }));
+        await shot(r.pg, nom + '-annonces-apres');
       }
       const g = await r.pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth }));
       dit(g.sw <= g.iw + 1 && !r.errs.length, `${nom} : Q — Annonces : pas de défilement de côté, aucune erreur`, JSON.stringify({ ...g, errs: r.errs.slice(0, 2) }));
