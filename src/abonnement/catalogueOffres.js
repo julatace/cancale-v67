@@ -21,7 +21,8 @@
 //  ⚠️ Aucune ligne ne s'appelle « Kops » ni « Extension » (audit-offres-detail) : on dit ce que ça FAIT.
 //  Pur : aucun React, aucune lecture.
 // ════════════════════════════════════════════════════════════════════════════
-import { droitsDuPlan, offreOuvre, iaPermise, droitsIa, iaOfferte, LIMITES_OFFRES, OFFRES_VENDUES } from '../../api/_lib/plan-regle.js';
+import { droitsDuPlan, offreOuvre, iaPermise, droitsIa, iaOfferte, LIMITES_OFFRES, OFFRES_VENDUES, porteeApp, ecranAppOuvert } from '../../api/_lib/plan-regle.js';
+import { FAMILLES_PLAN } from '../../api/_lib/gratuits-legers.js';
 
 export { OFFRES_VENDUES };
 
@@ -67,6 +68,9 @@ export const DROITS = Object.freeze({
   iaEnLigne: (p) => { const d = droitsIa({ abonnement: { plan: p, statut: 'active', fin_periode: '9999-12-31T00:00:00Z' } }); return d.annonces > 0 ? Object.freeze({ annonces: d.annonces, reponses: d.reponses }) : false; },
   crm: (p) => droitsDuPlan(p).crm === true,
   plusieurs: (p) => offreOuvre(p, 'plusieursPlateformes'),
+  // (24 déc., Julien : « on fait ça ») « À distance » (Vinted) : l'écran ouvert par la portée de l'app ET ses gestes acceptés par le
+  // serveur (famille 'commande' des offres à lignes de geste ; les offres complètes écrivent elles-mêmes).
+  distance: (p) => ecranAppOuvert(porteeApp(p, 'vinted'), 'adistance') && (FAMILLES_PLAN[p] ? FAMILLES_PLAN[p].includes('commande') : true),
 });
 
 const L = (id, groupe, droit, serveur, extra = {}) => Object.freeze({ id, groupe, droit, serveur: Object.freeze(serveur), autos: Object.freeze(extra.autos || []), noms: extra.noms || null });

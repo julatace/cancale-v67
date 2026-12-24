@@ -463,6 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **24 déc. · « À distance » à 9,99 € Vinted** · `2026-12-24-adistance-999.md` · geste : version des CGV.
 - **24 déc. · Train app 7 (PR #2418)** : récits `docs/passation/2026-12-24-*.md`. Extension servie telle quelle, le reste au train ext.
 - **24 déc. · Décisions de Julien du jour** : surbrillance « Nouveau » LUMINEUSE teal VALIDÉE = exception assumée à « une seule couleur d'accent » (§7) ; ROUGE permis pour les pastilles de nouveautés ; offre **9,99 €** = Vinted dans l'extension seule, eBay en app restreinte, 10 annonces IA offertes, Parrainage ouvert (son argent) ; avis clients proposés à TOUS (`NOTE_MIN_AVIS_PUBLIC = 0`) ; essai 3 j partout ; prix garanti à vie au lancement ; CGV v10.
 - **24 déc. · Serveur** : e-mails non vitaux en FILE ; frein par vendeur (429 dit) ; erreurs du jour ; support ; export du jour par pg_cron (077).
@@ -473,10 +474,10 @@ sans la fonction.
 - **24 déc. · Migrations** : 077 sauvegarde-cron · **078 studio-stockage APPLIQUÉE le 24 déc.** (seau `studio` ; une photo n'y part que si l'extension a `studiostockage`) · 079 consentement-paiement · 080 essai-prolongé (après la 076) — les autres PAS appliquées.
 - **24 déc. · Reportés** : coffre v2 et durcissement du 12 déc. (boîte collective, clé en en-tête, widget) tant que manquent `VRM_COFFRE_CLE` / `VITE_VRM_BOITE_COLLECTIVE` (`2026-12-24-*-reporte.patch`, `2026-12-12-nettoyage-durcissement.md`).
 - **24 déc. · Fraîcheur** : compte freiné (403) ou ventes par leur détail ⇒ jamais « Vinted a changé » ; lecture en panne chez 2 vendeurs en 1 h ⇒ 1 push au propriétaire (`2026-12-24-alerte-proprio.md`) ; « Ne pas toucher » sur la fiche (`vrm_ne_pas_toucher`).
-- **24 déc. · Pour le train ext 19** : `?annonce=<id>&numero=modifier` ouvre CETTE annonce (`src/lienAnnonce.js`) ; archive au-delà de 300 conversations ; « Vinted a bloqué » dans Mes comptes seulement (`audit-train19-app`).
+- **24 déc. · Train ext 19, côté app** : lien `?annonce=<id>&numero=modifier`, archive des conversations, « Vinted a bloqué » dans Mes comptes (`audit-train19-app`).
 - **24 déc. · Barre par site EN LIGNE** · `2026-12-24-barre-sites.md`.
 - **24 déc. · Étiquetage** : un N° par article, 9 modèles · `2026-12-24-etiquetage-depart.md`.
-- **24 déc. · Propositions 101-113** (bon colis en 2 scans…) · `2026-12-24-propositions-101.md`.
+- **24 déc. · Propositions 101-113** · `2026-12-24-propositions-101.md`.
 - **24 déc. · Vitesse** : 5 morceaux sortis de l'ouverture · `2026-12-24-vitesse.md`.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier

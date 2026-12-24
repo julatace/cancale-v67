@@ -16,7 +16,9 @@
 //      `setTab` qui refuse l'onglet fermé AVANT `setTabBrut`, le rendu qui ne monte PAS l'écran fermé, Réglages filtré ;
 //   S6 l'ÎLE (module exécuté) : une seule île même touchée trois fois, son toucher ouvre la montée d'offre
 //      sur 19,99 € ; la carte : 3 avantages lus dans la règle, UN bouton plein ;
-//   S7 les offres (cartes, comparatif) lisent la portée ; les textes existent dans les 5 langues, sans « paire ».
+//   S7 les offres (cartes, comparatif) lisent la portée ; les textes existent dans les 5 langues, sans « paire » ;
+//   S8 (24 déc., « on fait ça ») « À distance » à 9,99 € Vinted : la règle, la VRAIE route des lignes de geste EXÉCUTÉE (gestes
+//      acceptés à 9,99 €, 403 au Gratuit et à l'abonnement fini), l'écran réduit, l'entrée sur l'accueil, la carte des offres.
 //  `--prouve` : chaque mutation (règle affaiblie) doit rendre l'audit ROUGE.
 //  Aucune donnée réelle (dépôt PUBLIC).
 // ════════════════════════════════════════════════════════════════════════════
@@ -36,8 +38,16 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
 const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 
 const MUTATIONS = [
-  ['9,99 € Vinted : Ventes rouvert', 'api/_lib/plan-regle.js', "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions', 'parrainage']);", "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions', 'parrainage', 'ventes']);"],
-  ['9,99 € Vinted : la page de l’extension fermée (impossible de l’installer)', 'api/_lib/plan-regle.js', "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions', 'parrainage']);", "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'parrainage']);"],
+  ['9,99 € Vinted : Ventes rouvert', 'api/_lib/plan-regle.js', "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions', 'parrainage', 'adistance']);", "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions', 'parrainage', 'adistance', 'ventes']);"],
+  ['9,99 € Vinted : la page de l’extension fermée (impossible de l’installer)', 'api/_lib/plan-regle.js', "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions', 'parrainage', 'adistance']);", "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'parrainage', 'adistance']);"],
+  // (24 déc., Julien : « Ah oui, bien sûr, ouais, on fait ça, hein. ») « À distance » à 9,99 € Vinted — S8.
+  ['9,99 € Vinted : À distance fermé', 'api/_lib/plan-regle.js', "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions', 'parrainage', 'adistance']);", "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions', 'parrainage']);"],
+  ['9,99 € Vinted : « Mes comptes » rouvert avec À distance', 'api/_lib/plan-regle.js', "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions', 'parrainage', 'adistance']);", "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions', 'parrainage', 'adistance', 'vintedaccounts']);"],
+  ['le serveur refuse les commandes à 9,99 €', 'api/_lib/gratuits-legers.js', "'bordereau', 'achats', 'achat', 'commande']),", "'bordereau', 'achats', 'achat']),"],
+  ['le serveur accepte les commandes au Gratuit', 'api/_lib/gratuits-legers.js', "'presence', 'vente', 'bordereau']),", "'presence', 'vente', 'bordereau', 'commande']),"],
+  ['l’écran À distance ne reçoit pas la portée (tout montré à 9,99 €)', 'src/App.jsx', " portee={porteeCoque}/></Suspense></GardeEcran>}", "/></Suspense></GardeEcran>}"],
+  ['la portée lue mais l’écran jamais réduit', 'src/aDistance/EcranADistance.jsx', "const restreint = portee === 'extension' && vue !== 'comptes';", "const restreint = false;"],
+  ['la carte d’accueil sans l’entrée À distance', 'src/abonnement/OffreExtensionSeule.jsx', "data-offre-app-distance=\"\"", "data-offre-app-autre=\"\""],
   ['la route automatismes sert l’app à 9,99 € Vinted', 'api/_lib/automatismes.js', "if (corps.par !== 'extension' && !acc.proprietaire && !routeAppOuverte(", "if (false && !routeAppOuverte("],
   ['la route automatismes refuse aussi le panneau de l’extension', 'api/_lib/automatismes.js', "if (corps.par !== 'extension' && !acc.proprietaire && !routeAppOuverte(", "if (!acc.proprietaire && !routeAppOuverte("],
   ['9,99 € eBay : les achats ouverts', 'api/_lib/plan-regle.js', "'messites', 'vintedaccounts', 'parrainage']);", "'messites', 'vintedaccounts', 'parrainage', 'achats']);"],
@@ -65,7 +75,7 @@ if (process.argv.includes('--prouve')) {
   const jouees = MUTATIONS.filter((_, i) => !(Number.isFinite(de) && (i < de || i > (Number.isFinite(a) ? a : de))));
   for (const [nom, fichier, avant, apres] of jouees) {
     const t = fs.mkdtempSync(path.join(os.tmpdir(), 'essentiel-ext-'));
-    for (const d of ['api', 'src/abonnement', 'src/i18n', 'src/automatisations', 'src/natif/ile.js', 'src/App.jsx', 'src/ecrans/Reglages.jsx']) fs.cpSync(path.join(RACINE_DEPOT, d), path.join(t, d), { recursive: true });
+    for (const d of ['api', 'src/abonnement', 'src/i18n', 'src/automatisations', 'src/natif/ile.js', 'src/App.jsx', 'src/ecrans/Reglages.jsx', 'src/aDistance.js', 'src/compatSafari.js', 'src/aDistance']) fs.cpSync(path.join(RACINE_DEPOT, d), path.join(t, d), { recursive: true });
     fs.copyFileSync(path.join(RACINE_DEPOT, 'package.json'), path.join(t, 'package.json'));
     const f = path.join(t, fichier);
     const src = fs.readFileSync(f, 'utf8');
@@ -93,7 +103,8 @@ const ATTENDU_PORTEE = [
 ];
 // (24 déc., soir, Julien) + la page de l'extension et Connexions (installer, relier l'extension).
 // (24 déc., train app 7) + Parrainage (son argent : IBAN, filleuls — la clause Parrainage des CGV v10).
-const OUVERTS_VINTED = ['settings', 'menu', 'extension', 'connexions', 'parrainage'];
+// (24 déc., Julien : « on fait ça ») + « À distance » (piloter depuis le téléphone l'extension de l'ordinateur).
+const OUVERTS_VINTED = ['settings', 'menu', 'extension', 'connexions', 'parrainage', 'adistance'];
 const OUVERTS_EBAY = ['settings', 'menu', 'annonces', 'ventes', 'messages', 'espace_ebay', 'ebay', 'ebay_annonces', 'cat_bord', 'messites', 'vintedaccounts', 'parrainage'];
 const REGLAGES_VINTED = ['compte', 'apparence', 'notifications'];
 const REGLAGES_EBAY = ['compte', 'plateformes', 'ventes', 'apparence', 'notifications', 'aide', 'site-ebay'];
@@ -129,10 +140,10 @@ const TOUTES_CATEGORIES = ['compte', 'plateformes', 'extension', 'prix', 'ventes
     if (a !== true) fautes2.push(`aperçu ${tab} : ${a}`);
   }
   console.log(tableau.join('\n'));
-  dit(fautes2.length === 0, `S2a ${ONGLETS.length} onglets : à 9,99 € Vinted seuls Réglages, Menu, la page de l’extension et Connexions ; à 9,99 € eBay + annonces, ventes, messages (offres), bordereaux, espace eBay, comptes ; 19,99 €, 24,99 €, Gratuit : inchangés`, fautes2.join(' | '));
+  dit(fautes2.length === 0, `S2a ${ONGLETS.length} onglets : à 9,99 € Vinted seuls Réglages, Menu, la page de l’extension, Connexions, Parrainage et À distance ; à 9,99 € eBay + annonces, ventes, messages (offres), bordereaux, espace eBay, comptes ; 19,99 €, 24,99 €, Gratuit : inchangés`, fautes2.join(' | '));
   dit(R.ecranAppOuvert('extension', 'nouvel-ecran-inconnu') === false && R.ecranAppOuvert('ebay', 'nouvel-ecran-inconnu') === false && R.ecranAppOuvert('portee-inconnue', 'settings') === false, 'S2b liste FERMÉE : un écran inconnu, une portée inconnue ⇒ fermé (« pas su » ferme)');
   dit(['achats', 'garage', 'compta', 'dashboard', 'automatisations', 'journee', 'extension', 'connexions'].every((t) => !R.ecranAppOuvert('ebay', t)), 'S2c 9,99 € eBay : achats, stock, compta, statistiques, automatismes, Aujourd’hui, l’extension Vinted fermés');
-  dit(['automatisations', 'vintedaccounts', 'ventes', 'achats', 'adistance', 'premierspas'].every((t) => !R.ecranAppOuvert('extension', t)), 'S2d 9,99 € Vinted : Automatismes, Comptes, Ventes et Achats (zones colis), pilotage à distance, premiers pas fermés');
+  dit(['automatisations', 'vintedaccounts', 'ventes', 'achats', 'annonces', 'garage', 'argent', 'serveur', 'premierspas'].every((t) => !R.ecranAppOuvert('extension', t)), 'S2d 9,99 € Vinted : Automatismes, Mes comptes, Ventes, Achats, Annonces, Stock, Argent, Mode ordinateur allumé, premiers pas fermés');
   // (24 déc., train app 7) Parrainage OUVERT à 9,99 € (Vinted et eBay) : c'est son argent (IBAN, filleuls), la clause des CGV v10.
   dit(R.ecranAppOuvert('extension', 'parrainage') === true && R.ecranAppOuvert('ebay', 'parrainage') === true, 'S2e 9,99 € Vinted et eBay : l’écran Parrainage est ouvert (son argent, la clause Parrainage des CGV)');
 
@@ -255,18 +266,85 @@ const TOUTES_CATEGORIES = ['compte', 'plateformes', 'extension', 'prix', 'ventes
     const lv = C.LIGNES_OFFRES.find((l) => l.id === 'appVrm');
     dit(!!lv && C.valeurOffre(lv, 'extension') === false && C.valeurOffre(lv, 'pro') === true && C.valeurOffre(C.LIGNES_OFFRES.find((l) => l.id === 'detail'), 'extension') === false, 'S7c le détail des offres : « L’app VRM » non à 9,99 €, oui à 19,99 € ; « voir chaque vente » non à 9,99 € (Vinted)');
   } catch (e) { dit(false, 'S7 offres', e.message); }
-  const cles = ['esx.ile.t0', 'esx.ile.t0Ebay', 'esx.ile.t1', 'esx.carte.titre', 'esx.carte.phrase', 'esx.carte.titreEbay', 'esx.carte.phraseEbay', 'esx.carte.bouton', 'esx.carte.lien', 'esx.avantage.stock', 'esx.avantage.compta', 'esx.avantage.ia'];
+  const cles = ['esx.ile.t0', 'esx.ile.t0Ebay', 'esx.ile.t1', 'esx.carte.titre', 'esx.carte.phrase', 'esx.carte.titreEbay', 'esx.carte.phraseEbay', 'esx.carte.bouton', 'esx.carte.lien', 'esx.carte.distance', 'esx.avantage.stock', 'esx.avantage.compta', 'esx.avantage.ia'];
   const fT = [];
   for (const L of LANGUES) {
     let d = null; try { d = (await imp(`src/i18n/langues/${L}/essentielExtension.js`)).default; } catch (_) {}
     let acc = null; try { acc = (await imp(`src/i18n/langues/${L}-accueil.js`)).default; } catch (_) {}
     for (const k of cles) if (!d || typeof d[k] !== 'string' || !d[k]) fT.push(`${L} ${k}`);
-    for (const k of ['offres.inclus.appVinted', 'offres.inclus.appEbay', 'offres.cmp.app.extension', 'offres.cmp.court.app.extension']) if (!acc || typeof acc[k] !== 'string') fT.push(`${L} ${k}`);
+    for (const k of ['offres.inclus.appVinted', 'offres.inclus.distance', 'offres.inclus.appEbay', 'offres.cmp.app.extension', 'offres.cmp.court.app.extension']) if (!acc || typeof acc[k] !== 'string') fT.push(`${L} ${k}`);
     if (d && /\bpaires?\b/i.test(Object.values(d).join(' '))) fT.push(`${L} « paire »`);
     const g = lire(`src/i18n/langues/${L}.js`);
     if (!/import ecran_essentiel_extension from '\.\/\w+\/essentielExtension\.js'/.test(g) || !/\.\.\.ecran_essentiel_extension,/.test(g)) fT.push(`${L}.js n'inclut pas le module`);
   }
   dit(fT.length === 0, 'S7d les textes de l’île, de la carte et des offres existent dans les 5 langues, sans « paire »', fT.join(' | '));
+
+  // ── S8 ─────────────────────────────────────────────────────────────────────
+  // (24 déc., Julien, après explication : « Ah oui, bien sûr, ouais, on fait ça, hein. ») « À distance » à 9,99 € Vinted : l'écran
+  // ouvert par la règle, ses gestes ACCEPTÉS par la VRAIE route du serveur (exécutée), refusés au Gratuit et à l'abonnement fini.
+  console.log('\n── S8 À distance à 9,99 € Vinted');
+  dit(R.ecranAppOuvert('extension', 'adistance') === true && R.ecranAppOuvert('extension', 'vintedaccounts') === false && R.ecranAppOuvert('ebay', 'adistance') === false,
+    'S8a la règle : « À distance » ouvert à 9,99 € Vinted ; « Mes comptes » fermé ; 9,99 € eBay inchangé (fermé, aucune décision)');
+  try {
+    const Lg = await imp('api/_lib/lignes-geste.js');
+    const A = await imp('src/aDistance.js');
+    process.env.SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY || 'cle-de-banc';
+    const MOI = '11111111-2222-4333-8444-555555555555';
+    const T = Date.now();
+    const GESTES = [
+      ['repondre', { conv: '987654321', texte: 'Bonjour, oui elle est disponible.' }, false],
+      ['accepter', { tx: '55501', oid: '66601', conv: '987654321', prix: 40 }, true],
+      ['contreOffre', { tx: '55501', prix: 45, conv: '987654321' }, false],
+      ['republier', { id: '7770001' }, true],
+      ['pauseTout', { on: true }, false],
+      ['pauseTout', { on: false }, false],
+    ];
+    const cmds = GESTES.map(([geste, args, confirme], i) => A.nouvelleCommandeDistance({ geste, site: 'vinted', compte: '123', args, owner: MOI, confirme, maintenant: T + i, alea: 'adist00' + i }));
+    dit(cmds.every((c) => c && /^cmd_dist_/.test(c.id)), 'S8b0 six commandes réelles de l’app (répondre, accepter, contre-offre, republier, pause, reprendre)', JSON.stringify(cmds.map((c, i) => c ? c.id : GESTES[i][0])));
+    const deposer = async (plan, lignes) => {
+      const ecrits = []; let code = 0, rendu = null;
+      const res = { status(c) { code = c; return this; }, json(j) { rendu = j; return this; }, setHeader() {} };
+      await Lg.routeLignesGeste({ headers: {} }, res, { lignes }, {
+        utilisateurDe: async () => ({ id: MOI }), accesDe: async () => ({ obligatoire: true, proprietaire: false }),
+        planDe: async () => ({ plan, plateforme: 'vinted', regle: { plateforme: 'vinted' } }),
+        ecrire: async (l) => { ecrits.push(...l); return true; },
+        lireFenetre: async () => undefined, compterEcritures: async () => undefined,
+        placeLue: async () => 1,
+      });
+      return { code, rendu, ecrits };
+    };
+    const lignes = cmds.filter(Boolean).map((c) => ({ id: c.id, data: c.data }));
+    const r999 = await deposer('extension', lignes);
+    dit(r999.code === 200 && r999.rendu && r999.rendu.ok === true && lignes.every((l) => r999.rendu.acceptees.includes(l.id)) && r999.ecrits.length === lignes.length,
+      'S8b 9,99 € Vinted : la route des lignes de geste (exécutée) accepte chaque geste à distance et l’écrit', JSON.stringify({ code: r999.code, rendu: r999.rendu, n: r999.ecrits.length }));
+    const rG = await deposer('gratuit', lignes);
+    dit(rG.code === 403 && rG.rendu && rG.rendu.raison === 'offre' && rG.ecrits.length === 0, 'S8c Gratuit : 403 « offre », rien d’écrit', JSON.stringify({ code: rG.code, rendu: rG.rendu, n: rG.ecrits.length }));
+    // Abonnement 9,99 € FINI (résilié, période passée) : le plan du serveur redevient Gratuit ⇒ le même refus.
+    const fini = R.planEffectif({ obligatoire: true, statut: 'canceled', planAbonnement: 'extension', maintenant: T });
+    const rF = await deposer(fini, lignes);
+    dit(fini === 'gratuit' && rF.code === 403 && rF.rendu && rF.rendu.raison === 'offre' && rF.ecrits.length === 0, 'S8d 9,99 € expiré ⇒ plan Gratuit au serveur ⇒ 403 « offre », rien d’écrit', JSON.stringify({ fini, code: rF.code }));
+    // Annuler un geste en attente (la même file) : permis à 9,99 €, refusé au Gratuit.
+    const d999 = Lg.decisionCommandeEtat({ plan: 'extension', owner: MOI, id: cmds[0].id, de: 'attente', actuelle: { ...cmds[0].data }, data: { ...cmds[0].data, etat: 'annulee', finiLe: T + 9 } });
+    const dG = Lg.decisionCommandeEtat({ plan: 'gratuit', owner: MOI, id: cmds[0].id, de: 'attente', actuelle: { ...cmds[0].data }, data: { ...cmds[0].data, etat: 'annulee', finiLe: T + 9 } });
+    dit(d999 && d999.raison !== 'offre' && dG && dG.status === 403 && dG.raison === 'offre', 'S8e annuler un geste en attente : jamais refusé pour l’offre à 9,99 €, refusé au Gratuit', JSON.stringify({ d999, dG }));
+  } catch (e) { dit(false, 'S8 la route du serveur se charge et s’exécute', e && e.stack); }
+  // L'app : la portée donnée à l'écran, l'écran réduit, l'entrée sur l'accueil 9,99 €, la ligne de la carte des offres.
+  {
+    const app = sansCommentaires(appSrc);
+    const ecr = sansCommentaires(lire('src/aDistance/EcranADistance.jsx'));
+    const carte = sansCommentaires(lire('src/abonnement/OffreExtensionSeule.jsx'));
+    const mAd = app.match(/\{tab==='adistance'&&<GardeEcran[^\n]*/);
+    dit(!!mAd && /<EcranADistance [^\n]*portee=\{porteeCoque\}/.test(mAd[0]), 'S8f App.jsx donne la portée de l’app à « À distance »', mAd ? mAd[0].slice(0, 200) : 'absent');
+    const restr = /const restreint = portee === 'extension' && vue !== 'comptes';/.test(ecr);
+    const caches = ['\\{restreint \\? null : OUTILS\\.map', '\\{restreint \\? null : <KopsResume', "site === 'vinted' && !restreint \\? \\['messages', 'annonces', 'ventes'\\]", 'reglages && !restreint', 'onNav && !restreint \\? <Rangee', '!comptesV4 && !restreint && setComptesVinted', 'compte && !restreint \\? <FeuilleVente', "a\\.num && !restreint \\? 'N°'"].filter((x) => !new RegExp(x).test(ecr));
+    dit(restr && caches.length === 0, 'S8g l’écran réduit à 9,99 € : ni Ventes, ni Kops / VTools, ni réglages des comptes, ni N° VRM, ni lien vers un écran fermé', caches.join(' | '));
+    dit(/data-offre-app-distance=""[^>]*detail: '\?tab=adistance'/.test(carte) || /data-offre-app-distance=""[\s\S]{0,200}\?tab=adistance/.test(carte), 'S8h l’accueil 9,99 € Vinted porte l’entrée « Piloter l’extension à distance »');
+    try {
+      const I = await imp('src/abonnement/offresInclus.js');
+      const le = I.inclusDe('extension').map((x) => x[0]), lg = I.inclusDe('gratuit').map((x) => x[0]);
+      dit(le.includes('offres.inclus.distance') && !lg.includes('offres.inclus.distance'), 'S8i la carte 9,99 € dit « pilote l’extension depuis ton téléphone » ; le Gratuit, non', le.join(','));
+    } catch (e) { dit(false, 'S8i offresInclus se charge', e.message); }
+  }
   fin();
 })().catch((e) => { dit(false, 'audit sans exception', e && e.stack); fin(); });
 

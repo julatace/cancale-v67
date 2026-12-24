@@ -56,6 +56,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'pastilles-nouveautes', date: '2026-12-24', titre: 'Pastilles rouges : ce qui est nouveau', phrase: 'Touche l’onglet : tout le nouveau brille.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-nav-nouveaux]' },
   // (24 déc., barre-sites) Julien : « un onglet Vinted en bas ; ça remplace les onglets ; en haut à gauche on revient ». Rien de mélangé.
   { id: 'barre-par-site', date: '2026-12-24', titre: 'Un onglet par site en bas', phrase: 'Touche Vinted : ses onglets à lui. ‹ pour revenir.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-n1-site]' },
+  // (24 déc., adistance-999 — Julien : « Ah oui, bien sûr, ouais, on fait ça, hein. ») L'app réduite de 9,99 € Vinted garde « À distance ».
+  { id: 'a-distance-999-app', date: '2026-12-24', titre: 'À 9,99 €, pilote depuis ton téléphone', phrase: 'Réponds, tranche une offre, republie, mets en pause.', tab: 'adistance', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (24 déc., propositions 201-212) « Ne pas toucher » sur la fiche ; réservée / offre en attente jamais cochée ; eBay : pas de baisse pendant une offre.
   // (24 déc., train app 7 pour le train ext 19) Au-delà de 300 conversations par compte : l'archive (src/messages/archiveBoite.js).
   // (24 déc., design-captures) revues 1, 2, 4 et Samsung regardées sur capture : tableau de Ventes qui tient, anneau « ≈ » lisible, cibles de 44 px.

@@ -460,7 +460,12 @@ export const OFFRE_CIBLE_APP = PLAN_PRO;
 // (24 déc., soir, Julien) + la page de l'extension et Connexions : sans elles, un client ne peut ni installer ni relier l'extension.
 // (24 déc., train app 7 — décision : « c'est son argent », IBAN et filleuls ; sans lui la clause Parrainage des CGV v10 serait
 // fausse) + Parrainage, à 9,99 € Vinted comme à 9,99 € eBay.
-export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions', 'parrainage']);
+// (24 déc., Julien, après explication : « Ah oui, bien sûr, ouais, on fait ça, hein. ») + « À distance » : piloter depuis le téléphone
+// l'extension restée allumée sur l'ordinateur (répondre, accepter / contre-offre, republier, pause, reprendre, tout arrêter). Ses
+// gestes passent par la file `cmd_dist_*` (famille 'commande' de 9,99 €, api/_lib/gratuits-legers.js `FAMILLES_PLAN`, revérifiée
+// par api/_lib/lignes-geste.js) ; l'écran n'y montre que ce qu'il faut pour agir (src/aDistance/EcranADistance.jsx `restreint`).
+// « Mes comptes » (`vintedaccounts`), Ventes, Annonces, Stock, Argent restent fermés. Gratuit : la famille n'y est pas (403 « offre »).
+export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions', 'parrainage', 'adistance']);
 // À 9,99 € eBay : + les écrans eBay de base (annonces, ventes et bordereaux, messages et offres, l'espace eBay) et ses comptes.
 export const ECRANS_APP_EBAY = Object.freeze(['settings', 'menu', 'annonces', 'ventes', 'messages', 'espace_ebay', 'ebay', 'ebay_annonces', 'cat_bord', 'messites', 'vintedaccounts', 'parrainage']);
 // Les catégories de Réglages ouvertes (src/parametres/categories.js, et `site-ebay` : les réglages du site eBay).
