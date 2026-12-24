@@ -102,6 +102,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il prezzo scelto per te, confermato', 'Appena prima di pubblicare: Pubblica o Cambia il prezzo.'],
     de: ['Der Preis für dich, bestätigt', 'Kurz vor dem Veröffentlichen: Veröffentlichen oder Preis ändern.'],
   },
+  'favoris-ia': {
+    en: ['Messages to favourites written by AI', 'Tout VRM: one message per favourite, in your tone.'],
+    es: ['Mensajes a favoritos escritos por la IA', 'Tout VRM: un mensaje por favorito, con tu tono.'],
+    it: ['Messaggi ai preferiti scritti dall’IA', 'Tout VRM: un messaggio per preferito, con il tuo tono.'],
+    de: ['Nachrichten an Favoriten von der KI', 'Tout VRM: eine Nachricht pro Favorit, in deinem Ton.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],
