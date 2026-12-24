@@ -221,6 +221,13 @@ function controlesEcrans() {
   dit(checkouts.length >= 2 && checkouts.every((c) => /plateforme/.test(c)), 'C5 Paramètres : chaque paiement envoie le SITE choisi', String(checkouts.length));
   dit(/essai-sans-carte[^;]*plateforme/.test(abo), 'C6 Paramètres : l’essai envoie le site choisi');
   dit(/site=\{plateforme\} onSite=\{setPlateforme\}/.test(abo) && /<SiteAbonne /.test(abo) && /choisirPlateforme\(pf, enTeteSession, \{ confirme: unSite \}\)/.test(abo), 'C7 Paramètres : le choix sur les cartes, et l’abonné change de site (confirmation envoyée)');
+  // Le panneau de l'extension vend la version VINTED (« l'extension ne va pas dans eBay », 23 déc., audit-ext-paiement G) : le site
+  // part TOUJOURS avec le paiement et l'essai (sinon, eBay ouvert, le serveur refuserait faute de site — et ne le devinerait pas).
+  const fond = sansCommentaires(lire('vinted-sync-extension/background.js'));
+  const bloc = (fond.split('async function offresCompteCarte')[1] || '').split('\nasync function ')[0];
+  dit(/routeCompteVrm\('checkout', 'POST', \{[^}]*plan === 'extension' \|\| plan === 'pro' \? \{ plateforme: 'vinted' \}/.test(bloc) && /routeCompteVrm\('essai-sans-carte', 'POST', \{ plan, \.\.\.\(plan === 'extension' \|\| plan === 'pro' \? \{ plateforme: 'vinted' \}/.test(bloc),
+    'C9 panneau de l’extension : paiement et essai envoient la version Vinted, nommée sur la carte');
+  dit(/data-version-offre="\$\{id\}:vinted"/.test(lire('vinted-sync-extension/vrm-badge.js')), 'C10 panneau : la carte dit « Version Vinted »');
   const dicos = ['fr', 'en', 'es', 'it', 'de'].map((l) => lire(`src/i18n/langues/${l}/offresSite.js`));
   dit(dicos.every((d) => /"os\.choisir"/.test(d) && /"os\.version"/.test(d)), 'C8 les textes des versions, dans les 5 langues');
 }
@@ -242,6 +249,7 @@ const MUTATIONS = [
   ['paiement-sans-site', 'api/compte.js', "const site = siteAuPaiement(veutExt ? PLAN_EXTENSION : PLAN_PRO, unePf ? corps.plateforme : '');", "const site = { ok: true, plateforme: 'vinted' };"],
   ['changement-sans-site', 'api/compte.js', 'const s = siteAuPaiement(cible, corps.plateforme);', "const s = { ok: true, plateforme: 'vinted' };"],
   ['ecran-sans-versions', 'src/abonnement/OffresV3.jsx', '      <VersionsSite offre={offre} nom={nomOffre(offre)}/>\n      {reco ?', '      {reco ?'],
+  ['panneau-sans-site', 'vinted-sync-extension/background.js', "langue: langueCompte(), ...(plan === 'extension' || plan === 'pro' ? { plateforme: 'vinted' } : {}) });", 'langue: langueCompte() });'],
   ['ecran-paye-sans-site', 'src/ecrans/Reglages.jsx', "plan: cle, ...(siteDe(cle) ? { plateforme: siteDe(cle) } : {}),", 'plan: cle,'],
 ];
 
@@ -264,7 +272,7 @@ const MUTATIONS = [
     let pris = 0;
     for (const [nom, f, avant, apres] of MUTATIONS) {
       const d = fs.mkdtempSync(path.join(os.tmpdir(), 'opsm-'));
-      for (const x of ['api', 'src', 'scripts']) fs.cpSync(path.join(RACINE, x), path.join(d, x), { recursive: true, filter: (s) => !/\.(png|jpe?g|webp|svg|woff2?|zip)$/i.test(s) && !/scripts\/bancs\/fx/.test(s) });
+      for (const x of ['api', 'src', 'scripts', 'vinted-sync-extension']) fs.cpSync(path.join(RACINE, x), path.join(d, x), { recursive: true, filter: (s) => !/\.(png|jpe?g|webp|svg|woff2?|zip)$/i.test(s) && !/scripts\/bancs\/fx/.test(s) });
       fs.cpSync(path.join(RACINE, 'public', 'legal'), path.join(d, 'public', 'legal'), { recursive: true });
       fs.copyFileSync(path.join(RACINE, 'package.json'), path.join(d, 'package.json'));
       fs.symlinkSync(path.join(RACINE, 'node_modules'), path.join(d, 'node_modules'));
