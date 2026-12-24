@@ -19,7 +19,7 @@
 // `node scripts/audit-vinted-seul.cjs --recopie` : ne le modifier qu'ICI. L'app l'importe directement.
 // <plateformes-ouvertes-regle>
 const PLATEFORMES_TOUTES_PO = Object.freeze(['vinted', 'leboncoin', 'vestiaire', 'ebay']);
-const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted']);
+const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted', 'ebay']);
 // Le nom d'une plateforme, quelle que soit l'écriture (« lbc », « vc », Kops et V-Tools lisent des comptes Vinted).
 function plateformePO(site) {
   const s = String(site == null ? '' : site).trim().toLowerCase();
