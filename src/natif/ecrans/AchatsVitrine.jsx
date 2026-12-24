@@ -92,7 +92,10 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   // (22 déc., achats-plateformes — Julien : « relier les achats de chaque plateforme ») `liens` : Map (identité de l'achat → nombre
   // d'articles qui la portent, `liensAchats` de Comptabilite) ; null = pas lu. `onRelierAchat(identite)` : ouvre la feuille « Relier »
   // depuis CET achat (Leboncoin, Vestiaire : `lbc:…`, `vc:…`) — c'est SON toucher sur un article qui relie (§5).
-  liens = null, onRelierAchat = null }) {
+  liens = null, onRelierAchat = null,
+  // (24 déc., litiges-sites) `retoursLitiges` : { ids: Set des n° de transaction, n } — les retours et litiges que le côté « Retours et
+  // litiges · Vinted » montre au-dessus de la case Retours (src/litiges/LitigesSite.jsx) : passé tel quel à la case.
+  retoursLitiges = null }) {
   // L'écran Achats attend sa « carte » (src/App.jsx `ESSENTIELS_ECRAN.achats`) : c'était la carte de chiffres ; en vitrine, c'est la
   // ligne du mois. Sans ce signal, l'attente gardait la copie de l'écran par-dessus le titre (vu au banc achats-vitrine).
   useEssentiel('carte', mois ? true : undefined);
@@ -219,7 +222,7 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
       lignes={lignes} aucunAchat={aucunAchat} nomTransp={nomTransp} nomPoint={nomPoint} Logo={ret && ret.Logo} Photo={Photo} toucher={toucher} ouvrirGuichet={ouvrirGuichet}
       q={q} setQ={setQ} tri={tri} setTri={setTri} ordi={ordi} argent={argent} rembourses={rembourses} txBloc={txHors}
       retirer={aides && aides.retirer ? (c) => { try { aides.retirer(c.x); } catch (_) { /* rien */ } } : null} attente={attendTout && !posee}
-      lecture={lecture} nNouveaux={allumes.size} sourceVide={sourceVide}/>
+      lecture={lecture} nNouveaux={allumes.size} sourceVide={sourceVide} retoursLitiges={retoursLitiges}/>
     {feuilleGuichet}
   </>);
 }

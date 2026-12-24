@@ -155,8 +155,8 @@ async function verifier(SRC, NOUV, BR) {
   }
   // B
   const sc = sansCommentaires(BR.compta);
-  dit(/retoursBloc=\{<>\{!baseKO \? blocLitigesSites\('vente', siteColis\)/.test(sc), 'B Ventes · Retours et litiges : le côté vente du site montré');
-  dit(/o\.caseA === 'retours' && !baseKO \? blocLitigesSites\('achat', 'vinted'\)/.test(sc), 'B Achats · Retours : le côté achat (Vinted et Kops)');
+  dit(/retoursBloc=\{<>\{!baseKO \? blocLitigesSites\('vente', siteDeLEspace\(\) \|\| siteColis\)/.test(sc), 'B Ventes · Retours et litiges : le côté vente du site montré');
+  dit(/o\.caseA === 'retours' && !baseKO \? blocLitigesSites\('achat', siteDeLEspace\(\) \|\| 'vinted'\)/.test(sc), 'B Achats · Retours : le côté achat (Vinted et Kops)');
   dit(/onBordereau=\{sens === 'achat' \? \(c\) => imprimerRetourAchat\(c\)/.test(sc), 'B « Bordereau de retour » = le chemin des bordereaux de retour (tamponné RETOUR)');
   dit(/useNouveautes\('litiges_ebay_vente'/.test(sansCommentaires(BR.ebay)) && /MarqueNouveau genre="litiges_ebay_vente"/.test(BR.ebay), 'B eBay · Retours pose le genre « Nouveau »');
   const cles = [...new Set((BR.composant.match(/tr\(\s*['`]lsi\.[^'`$]+/g) || []).map((x) => x.replace(/^tr\(\s*['`]/, '')))];
