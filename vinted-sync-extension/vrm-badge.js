@@ -1550,6 +1550,20 @@ function vrmVerifVisible(sel) {
   [data-offres-vtools].of8 .of8-parrain summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
   [data-offres-vtools].of8 .of8-pl { display: flex; gap: 8px; }
   [data-offres-vtools].of8 .of8-pl input { flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--vf-filet); background: var(--vf-fond); color: var(--vf-encre); font: 15px/1 -apple-system, Inter, system-ui, sans-serif; }
+  /* (23 déc., ext-autonome) Les comptes qui ont une place : une tuile, une rangée par compte (nom · « Libérer »), les places gelées en gris. */
+  [data-offres-vtools].of8 .of8-pl8 { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--vf-fond); box-shadow: inset 0 0 0 1px var(--vf-filet); }
+  [data-offres-vtools].of8 .of8-pl8 h3 { margin: 0; font-size: 14px; line-height: 19px; font-weight: 700; color: var(--vf-encre); }
+  [data-offres-vtools].of8 .of8-pll { list-style: none; margin: 6px 0 0; padding: 0; }
+  [data-offres-vtools].of8 .of8-plr { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 44px; padding: 4px 0; border-top: 1px solid var(--vf-filet); }
+  [data-offres-vtools].of8 .of8-plr:first-child { border-top: 0; }
+  [data-offres-vtools].of8 .of8-pln { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  [data-offres-vtools].of8 .of8-pln b { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--vf-encre); }
+  [data-offres-vtools].of8 .of8-plg .of8-pln b { color: var(--vf-gris); font-weight: 500; }
+  [data-offres-vtools].of8 .of8-plr small { font-size: 13.5px; color: var(--vf-gris); font-variant-numeric: tabular-nums; }
+  [data-offres-vtools].of8 .of8-plc { flex: 1 1 100%; margin: 4px 0 6px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.05); font-size: 13.5px; line-height: 19px; color: var(--vf-encre); }
+  [data-offres-vtools].of8 .of8-plc p { margin: 0 0 8px; }
+  [data-offres-vtools].of8 .of8-plc .outils { display: flex; flex-wrap: wrap; gap: 8px; }
+  [data-offres-vtools].of8 .of8-plc .vu-btn { min-height: 44px; }
   [data-offres-vtools].of8 button:focus-visible, [data-offres-vtools].of8 input:focus-visible, [data-offres-vtools].of8 summary:focus-visible { outline: 2px solid var(--vf-vert); outline-offset: 2px; }
   .of6-carte .of6-voir { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; padding: 0; background: none; border: 0; color: var(--n-encre); font: 600 14px/1.2 -apple-system, Inter, system-ui, sans-serif; cursor: pointer; }
   @keyframes vt6-voile { from { opacity: 0; } }
@@ -2269,6 +2283,11 @@ function vrmVerifVisible(sel) {
   }
   .tel10-ordi { display: flex; align-items: center; justify-content: space-between; gap: 10px 12px; flex-wrap: wrap; margin: 12px 20px 4px; padding: 12px 12px 12px 16px; border-radius: 18px; background: var(--n-carte); font: 500 15px/20px var(--n-police, -apple-system, system-ui, sans-serif); color: var(--n-encre); }
   .tel10-b { display: inline-flex; align-items: center; min-height: 44px; border-radius: 999px; padding: 0 16px; white-space: nowrap; text-decoration: none; }
+  /* (23 déc., ext-autonome) la confirmation « Envoyer depuis l'ordinateur » prend toute la largeur ; état sous le bouton. */
+  .fo10 .conf5 { flex: 1 1 100%; }
+  .fo10 .conf5 p { margin: 4px 0 10px; }
+  .fo10 [data-fo10-etat] { flex: 1 1 100%; margin: 0; }
+  .fo10 button { min-height: 44px; }
   .geste6[data-tel10] .tel10-ordi { margin: 8px 0 4px; padding: 0; background: transparent; color: var(--n-encre-2); }
   .carte[data-grand] .tel10-fav .n6 { padding: 18px 24px 8px !important; }
   .tel10-fav > .note5 { margin: 12px 20px; }
@@ -3229,9 +3248,34 @@ function vrmVerifVisible(sel) {
   //    l'envoi aux favoris est une série de 40 à 90 s par personne dans un onglet de travail, que iOS gèle dès qu'Orion passe en
   //    arrière-plan. La ligne « depuis ton ordinateur » et la page de VRM qui met l'envoi en file pour l'ordinateur.
   const TEL10_MAX = 60;
+  // (23 déc., ext-autonome) « Envoyer depuis l'ordinateur » met la série en file ICI (`favorisOrdi`, la commande `cmd_dist_*` de
+  //    l'app), sans ouvrir l'app : SON toucher, puis SA confirmation en place ; « en file » seulement si la ligne est écrite.
+  let fo10 = null;   // null · 'confirme' · 'envoi' · { ok, texte }
+  function favorisOrdiHtml(n) {
+    const lib = `<span>${esc(TU('t10_ordi'))}</span>`;
+    if (fo10 === 'confirme') return `<div class="tel10-ordi fo10" data-tel10-ordi data-fo10="confirme"><div class="conf5" role="group" aria-label="${esc(TU('fo_titre'))}"><b>${esc(TU('fo_titre'))}</b><p>${esc(n ? TU('fo_desc', { n: n.toLocaleString('fr-FR') }) : TU('fo_desc_tous'))}</p><div class="outils"><button type="button" class="vu-btn" data-fo10-oui>${esc(TU('fo_oui'))}</button><button type="button" class="vu-btn vu-sec" data-fo10-non>${esc(TU('pl_conf_non'))}</button></div></div></div>`;
+    const etat = fo10 && typeof fo10 === 'object' ? `<p class="note5" role="status" data-fo10-etat="${fo10.ok ? 'ok' : 'ko'}">${esc(fo10.texte)}</p>` : '';
+    return `<div class="tel10-ordi fo10" data-tel10-ordi data-fo10="${fo10 === 'envoi' ? 'envoi' : 'pret'}">${lib}<button type="button" class="vu-btn vu-sec tel10-b" data-fo10${fo10 === 'envoi' ? ' disabled aria-busy="true"' : ''}>${esc(TU(fo10 === 'envoi' ? 'fo_envoi' : 't10_ordi_b'))}</button>${etat}</div>`;
+  }
+  function brancherFavorisOrdi() {
+    const b = carte.querySelector('button[data-fo10]');
+    if (b) b.addEventListener('click', () => { fo10 = 'confirme'; rendre(); });
+    const non = carte.querySelector('[data-fo10-non]'); if (non) non.addEventListener('click', () => { fo10 = null; rendre(); });
+    const oui = carte.querySelector('[data-fo10-oui]');
+    if (oui) oui.addEventListener('click', () => {
+      fo10 = 'envoi'; rendre();
+      try {
+        chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisOrdi', ids: [], confirme: true }, (r) => {
+          void chrome.runtime.lastError;
+          fo10 = r && r.ok ? { ok: true, texte: TU('fo_ok') } : { ok: false, texte: TU(r && r.code === 'pas-connecte' ? 'fo_ko_connexion' : r && r.code === 'compte' ? 'fo_ko_compte' : r && r.code === 'offre' ? 'fo_ko_offre' : 'fo_ko') };
+          rendre();
+        });
+      } catch (_) { fo10 = { ok: false, texte: TU('fo_ko') }; rendre(); }
+    });
+  }
   function favorisTelHtml(e) {
     const a = avecListe(apercuFav) ? apercuFav : null;
-    const tete = ordiHtml10('https://vrm.center/?tab=favoris');
+    const tete = favorisOrdiHtml(a ? favTous(a).length : 0);
     if (!a) return `<div class="fav6 tel10-fav" data-fav6="tel10-sans-liste">${tete}<p class="note5" role="status" data-tel10-fav-etat="${favLectureKo ? 'pas-lu' : 'charge'}">${esc(TU(favLectureKo ? 't10_pas_lu' : 't10_charge'))}</p></div>`;
     const st = fileVue6(e);
     const tous = favTous(a);
@@ -3381,8 +3425,9 @@ function vrmVerifVisible(sel) {
       + `<span class="fl-mil"><span class="fl-ti">${esc(x.titre || TU('fl_article'))}</span><span class="fl-me">${esc(qui)}${quand ? ' · ' + esc(quand) : ''}</span>${etat ? `<span class="fl-etat" data-fav-raison-l="${esc(x.raison || x.envoi || '')}">${esc(etat)}</span>` : ''}</span>`
       + `<span class="fl-px">${px}${'mini' in x ? `<span class="fl-mini" data-fav-mini="${x.mini == null ? '' : esc(x.mini)}">${esc(x.mini == null ? TU('fl_mini_rien') : TU('fl_mini', { p: eurosFav(x.mini) }))}</span>` : ''}</span></li>`;
   }
-  const FIXER_MINI_URL = 'https://vrm.center/?tab=annonces';
-  const fixerMini = (n) => `<div class="fl-note fl-sans-mini" data-fav-sans-mini="${n}"><span>${esc(TU('fl_sans_mini', { n }))}</span><a class="vu-lien" data-fav-fixer href="${FIXER_MINI_URL}" target="_blank" rel="noopener">${esc(TU('fl_fixer'))}</a></div>`;
+  // (23 déc., ext-autonome) « Fixer » ouvre la feuille « Prix mini accepté » DU PANNEAU (Articles, geste `mini`), plus l'app :
+  //    le même rangement que partout (`prixMiniCarte` · `poser`, par N° et par annonce). Hors du grand panneau, rien n'est ouvert.
+  const fixerMini = (n) => `<div class="fl-note fl-sans-mini" data-fav-sans-mini="${n}"><span>${esc(TU('fl_sans_mini', { n }))}</span><button type="button" class="vu-lien" data-fav-fixer>${esc(TU('fl_fixer'))}</button></div>`;
   // Le compteur, le bouton et la phrase du bas — remis à jour sur place (aucun redessin de la liste).
   // 15 PAR HEURE (sécurité des comptes, 12 nov.) : un envoi part avec les 15 plus récents cochés ; les
   // autres RESTENT cochés pour l'heure suivante. Après un envoi complet (15), le bouton dit l'heure où
@@ -3740,7 +3785,7 @@ function vrmVerifVisible(sel) {
       <div class="fl-r-t">${esc(n === 1 ? TU('fl_envoyer1') : TU('fl_envoyer', { n }))}</div>
       ${grand6() && favEnv ? envTauxHtml() : ''}
       <ul class="fl-r-l" data-fav-recap-annonces="${parAnnonce.size}">${grand6() && favEnv ? recapLignes(a) : [...parAnnonce.values()].map(({ x, n: k }) => `<li data-fav-recap-item="${esc(x.itemId)}">${photoFav(x.photo)}<span class="fl-mil"><span class="fl-ti">${x.num ? U.etiquette(x.num) + ' ' : ''}${esc(x.titre || TU('fl_article'))}</span><span class="fl-me">${esc(k === 1 ? TU('fr_par1') : TU('fr_par', { n: k }))}${offreR(x) != null ? ' · ' + esc(TU('fr_offre', { p: eurosFav(offreR(x)) })) : m.offre && grand6() ? ' · ' + esc(TU((offreFav6(x, a) || {}).sans || 'f6_sans_offre')) : ''}${'mini' in x ? ' · ' + esc(x.mini == null ? TU('fl_mini_rien') : TU('fl_mini', { p: eurosFav(x.mini) })) : ''}</span>${sous(x) ? `<span class="fl-etat ambre" data-fav-sous-mini="${esc(x.itemId)}">${esc(TU('fr_sous_mini', { o: eurosFav(x.offre), m: eurosFav(x.mini) }))}</span>` : ''}</span><span class="fl-px">${offreR(x) != null ? `<s>${esc(eurosFav(x.prix))}</s>${esc(eurosFav(offreR(x)))}` : esc(eurosFav(x.prix))}</span></li>`).join('')}</ul>
-      ${nSous ? `<div class="fl-alerte" data-fav-sous="${nSous}"><div>${esc(TU('fr_sous_n', { n: nSous }))}</div><div class="fl-alerte-g"><button class="vu-btn vu-sec" data-fav-decocher-sous>${esc(TU('fr_decocher'))}</button><a class="vu-lien" href="${FIXER_MINI_URL}" target="_blank" rel="noopener">${esc(TU('fl_fixer'))}</a></div></div>` : ''}
+      ${nSous ? `<div class="fl-alerte" data-fav-sous="${nSous}"><div>${esc(TU('fr_sous_n', { n: nSous }))}</div><div class="fl-alerte-g"><button class="vu-btn vu-sec" data-fav-decocher-sous>${esc(TU('fr_decocher'))}</button><button type="button" class="vu-lien" data-fav-fixer>${esc(TU('fl_fixer'))}</button></div></div>` : ''}
       ${grand6() && favEnv ? envMessageHtml(a) : `<div class="fl-lbl" data-fav-offre="${m.offre ? esc(m.offre.mode) : 'aucune'}">${esc(m.offre ? TU('fr_offre_mode', { o: offreTxt }) : TU('fr_sans_offre'))}</div>
       <div class="fl-lbl">${esc(TU('fr_message'))}${Number(m.versions) > 1 ? ' · ' + esc(TU('fr_versions', { n: Number(m.versions) })) : ''}</div>
       ${premier ? `<div class="bulle" data-fav-message>${esc(premier.texte)}</div>` : ''}`}
@@ -4602,6 +4647,7 @@ function vrmVerifVisible(sel) {
   //    redemandée à VRM et redessinée — sans attendre la minute de l'aperçu, sans aucun geste.
   try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone !== 'local' || !ch.vrmFavorisListeLue) return; apercuFavAt = 0; if (!LISTES && vivant() && carte.classList.contains('on')) rendre(); }); } catch (_) {}
   function brancherFavoris(e) {
+    if (tel10()) brancherFavorisOrdi();
     const uid = e && e.site && e.site.id ? String(e.site.id) : '';
     const demander = (quoi, extra, fin) => {
       try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-badge', action: 'favorisCarte', quoi, uid }, extra || {}), (r) => { void chrome.runtime.lastError; fin(r || null); }); } catch (_) { fin(null); }
@@ -5350,7 +5396,18 @@ function vrmVerifVisible(sel) {
       <div class="pied6">${fermer}${g.confirme ? '' : `<button type="button" class="vu-btn vu-plein" data-aussi-publier${pret && !g.charge && !geste6EnVol ? '' : ' disabled'}>${esc(TU('pa_publier_n', { n: g.sites.length }))}</button>`}</div></section>`;
   }
   function brancherAussi6(R) {
-    if (PM6 && geste6 && (geste6.k === 'aussi' || geste6.k === 'publier')) PM6.lier(R, geste6.pm = geste6.pm || {}, rendre);
+    if (PM6 && geste6 && (geste6.k === 'aussi' || geste6.k === 'publier' || geste6.k === 'mini')) PM6.lier(R, geste6.pm = geste6.pm || {}, rendre);
+    const mp = R.querySelector('[data-mini-poser]'); if (mp) mp.addEventListener('click', () => {
+      const g = geste6; if (!g || g.k !== 'mini' || geste6EnVol) return;
+      const toutes = (listes && listes.annonces && listes.annonces.toutes) || [];
+      const arts = g.ids.map((id) => { const x = toutes.find((y) => y.id === id) || {}; return { num: x.num || '', item: id, titre: x.titre || '', prix: x.prix }; }).filter((a) => a.num);
+      const rep = PM6 ? PM6.reponses(arts, g.pmProps, g.pm || {}) : [];
+      if (!rep.length) { geste6Etat = { ok: false, texte: TU('mi_rien_change') }; rendre(); return; }
+      envoyer6({ action: 'prixMiniCarte', quoi: 'poser', articles: rep, confirme: true }, (r) => {
+        if (r && r.ok) { geste6Etat = { ok: true, texte: TU('mi_ok', { n: rep.length }) }; g.pm = {}; g.pmLu = false; g.pmProps = undefined; chargerListes(true); }
+        else geste6Etat = { ok: false, texte: TU('pm_ko', { r: (r && r.raison) || '' }) };
+      });
+    });
     R.querySelectorAll('[data-aussi-site-b]').forEach((b) => b.addEventListener('click', () => { const g = geste6; const s = b.getAttribute('data-aussi-site-b'); g.sites = g.sites.includes(s) ? g.sites.filter((x) => x !== s) : SITES_AUSSI6.filter((x) => x === s || g.sites.includes(x)); g.ap = null; if (g.sites.length) aussiCharger6(); else rendre(); }));
     R.querySelectorAll('[data-aussi-pct]').forEach((c) => c.addEventListener('change', () => { geste6.pct[c.getAttribute('data-aussi-pct')] = Number(c.value) || 0; aussiCharger6(); }));
     R.querySelectorAll('[data-aussi-rep]').forEach((c) => c.addEventListener('change', () => { const [id, k] = String(c.getAttribute('data-aussi-rep')).split(/\|(.*)/s); const r = geste6.reponses[id] = geste6.reponses[id] || {}; if (c.value) r[k] = c.value; else delete r[k]; aussiCharger6(); }));
@@ -5435,6 +5492,17 @@ function vrmVerifVisible(sel) {
       const ppChoix = aDesAutres ? `<div class="rg6 pp6-choix" data-pp-choix><label class="pp6-tous"><input type="checkbox" data-pp-tous${tous ? ' checked' : ''}> <b>${esc(TU('pp_tous'))}</b></label>${tous ? `<div class="vu-seg vue5" role="group"><button type="button" data-pp-ajuste="meme" aria-pressed="${geste6.ajuste !== 'plus'}">${esc(TU('pp_meme'))}</button><button type="button" data-pp-ajuste="plus" aria-pressed="${geste6.ajuste === 'plus'}">${esc(TU('pp_plus', { n: Number(geste6.plusN) || 10 }))}</button></div>${geste6.ajuste === 'plus' ? `<input type="number" min="1" max="50" step="1" class="prix6 pp6-n" data-pp-n value="${esc(Number(geste6.plusN) || 10)}" aria-label="%">` : ''}` : ''}</div>` : '';
       const hc = geste6.hausseConf ? `<div class="conf5" role="alertdialog" data-prix-hausse="${geste6.hausseConf.length}">${geste6.hausseConf.map((h) => `<p>${esc(TU('g6_monter_q', { p: euroTxt(h.prix), avant: euroTxt(h.prixVu) }))}${h.num ? ' · N°' + esc(h.num) : ''}</p>`).join('')}<div class="outils"><button type="button" class="vu-btn vu-plein" data-prix-hausse-oui>${esc(TU('g6_monter_oui'))}</button><button type="button" class="vu-btn" data-prix-hausse-non>${esc(TU('ra_annuler'))}</button></div></div>` : '';
       return `<section class="geste6" data-geste="prix"><h3>${esc(TU('g6_prix_titre', { n: geste6.ids.length }))}</h3>${etat}${hc}<div class="outils">${[5, 10, 15, 20].map((p) => `<button type="button" class="vu-btn" data-prix-pct="${p}">−${p} %</button>`).join('')}</div>${lignes}${ppChoix}<div class="pied6">${fermer}<button type="button" class="vu-btn vu-plein" data-prix-confirmer${geste6EnVol ? ' disabled' : ''}>${esc(TU('m3_revoir'))}</button></div></section>`;
+    }
+    // (23 déc., ext-autonome) « PRIX MINI ACCEPTÉ » de plusieurs annonces : la ligne partagée (U.PRIX_MINI), une rangée par N° ;
+    //    une annonce sans N° dans VRM est comptée et dite (le moteur ne lit pas de prix mini sans N°). Rien ne part avant SON
+    //    « Enregistrer » ; l'écriture est celle de partout (`prixMiniCarte` · `poser`, confirmée).
+    if (geste6.k === 'mini') {
+      const g = geste6;
+      const arts = g.ids.map((id) => { const x = de(id); return { num: x.num || '', item: id, titre: x.titre || '', prix: x.prix }; });
+      const avec = arts.filter((a) => a.num), sansN = arts.length - avec.length;
+      if (avec.length) pmCharger6(g, avec);
+      const corps = avec.length && PM6 ? PM6.html(avec, g.pmProps === undefined ? undefined : g.pmProps, g.pm || {}) : `<p class="note5" data-mini-rien>${esc(TU('mi_rien'))}</p>`;
+      return `<section class="geste6" data-geste="mini" data-mini-n="${avec.length}" data-mini-sans-num="${sansN}"><h3>${esc(TU('oa_mini_titre'))}</h3>${etat}${corps}${sansN ? `<p class="note5" data-mini-sans-num-note>${esc(TU(sansN === 1 ? 'mi_sans_num_1' : 'mi_sans_num', { n: sansN }))}</p>` : ''}<div class="pied6">${fermer}${avec.length ? `<button type="button" class="vu-btn vu-plein" data-mini-poser${geste6EnVol ? ' disabled' : ''}>${esc(TU('mi_enregistrer'))}</button>` : ''}</div></section>`;
     }
     if (geste6.k === 'atelier') return atelierHtml6(geste6, de, etat, fermer);
     if (geste6.k === 'aussi') return aussiHtml6(geste6, de, etat, fermer);
@@ -9399,7 +9467,23 @@ function vrmVerifVisible(sel) {
     const ferme = !o.paiementOuvert && !o.actif ? `<p class="of8-dit" data-of8-paiement-ferme>${esc(TU('of8_paiement_ferme'))}</p>` : '';
     const etat = of8Etat ? `<p class="of8-r" role="status" data-of8-etat="${of8Etat.ok ? 'ok' : 'ko'}">${esc(of8Etat.texte)}</p>` : '';
     const parrain = !o.actif && o.paiementOuvert ? `<details class="of8-parrain" data-of8-parrain><summary>${esc(TU('of8_parrain'))}</summary><div class="of8-pl"><input type="text" maxlength="40" autocomplete="off" spellcheck="false" aria-label="${esc(TU('of8_parrain'))}" data-of8-code><button type="button" class="vu-btn of8-b" data-of8-code-ok>${esc(TU('of8_valider'))}</button></div></details>` : '';
-    return tete + retourHtml8(o) + etat + fin + bascule + lanc + ferme + `<ul class="of8-l">${ORDRE8.map((id) => carteOffre8(o, id)).join('')}</ul>` + gerer + parrain;
+    return tete + retourHtml8(o) + etat + fin + bascule + lanc + ferme + `<ul class="of8-l">${ORDRE8.map((id) => carteOffre8(o, id)).join('')}</ul>` + gerer + placesHtml8(o) + parrain;
+  }
+  // (23 déc., ext-autonome, <places-panneau-regle> du fond) LES COMPTES QUI ONT UNE PLACE : chaque compte Vinted qui tient une
+  //    place de SON offre, « Libérer » (SA confirmation, ce qui s'arrête pour ce compte), et chaque place gelée avec le jour où
+  //    elle resservira. Pas su ⇒ une ligne, AUCUN bouton. Sans limite (`undefined`) ⇒ rien. Même règle et mêmes textes que l'app.
+  let of8Lib = null;   // le compte dont la confirmation est ouverte
+  function placesHtml8(o) {
+    const l = o.places;
+    if (l === undefined || (l && !l.places.length && !l.gelees.length)) return '';
+    if (l === null) return `<section class="of8-pl8" data-places="passu"><p class="of8-dit">${esc(TU('pl_passu'))}</p></section>`;
+    const nom = (p) => p.nom || TU('pl_compte', { id: p.compte });
+    const ligne = (p) => {
+      const conf = of8Lib === p.compte ? `<div class="conf5 of8-plc" role="alertdialog" aria-label="${esc(TU('pl_conf_titre', { compte: nom(p) }))}" data-place-confirme="${esc(p.compte)}"><p><b>${esc(TU('pl_conf_titre', { compte: nom(p) }))}</b></p><p>${esc(TU('pl_conf_desc'))}</p><div class="outils"><button type="button" class="vu-btn vu-plein" data-place-oui="${esc(p.compte)}"${of8EnVol ? ' disabled' : ''}>${esc(TU('pl_conf_ok'))}</button><button type="button" class="vu-btn" data-place-non>${esc(TU('pl_conf_non'))}</button></div></div>` : '';
+      return `<li class="of8-plr" data-place="${esc(p.compte)}" data-place-rang="${Number(p.rang)}"><span class="of8-pln"><b>${esc(nom(p))}</b></span><button type="button" class="vu-btn of8-b" data-place-liberer="${esc(p.compte)}" aria-label="${esc(TU('pl_liberer'))} — ${esc(nom(p))}" aria-expanded="${of8Lib === p.compte}"${of8EnVol ? ' disabled' : ''}>${esc(TU('pl_liberer_court'))}</button>${conf}</li>`;
+    };
+    const gelee = (g) => `<li class="of8-plr of8-plg" data-place-gelee="${Number(g.rang)}"><span class="of8-pln"><b>${esc(TU('pl_gelee'))}</b></span><small>${esc(TU('pl_gelee_le', { date: dateRepart(String(g.jusqua).slice(0, 10)) }))}</small></li>`;
+    return `<section class="of8-pl8" data-places="lu" data-places-n="${l.places.length}" data-places-gelees="${l.gelees.length}"><h3>${esc(TU('pl_groupe'))}</h3><ul class="of8-pll">${l.places.map(ligne).join('')}${l.gelees.map(gelee).join('')}</ul><p class="of8-dit" data-places-regle>${esc(TU('pl_regle'))}</p></section>`;
   }
   function poserFeuilleOffres8() {
     try {
@@ -9446,6 +9530,16 @@ function vrmVerifVisible(sel) {
       if (!of8Essai) { of8Essai = true; poserFeuilleOffres8(); return; }   // SON 2e toucher confirme
       envoiOffres8({ quoi: 'essai', plan: 'pro', confirme: true }, (r) => { of8Essai = false; if (r.ok) { lireOffreApres8(); of8Lire(); } else of8Etat = { ok: false, texte: raisonOffre8(r) }; });
     });
+    sur('[data-place-liberer]', (b) => { const c = b.getAttribute('data-place-liberer'); of8Lib = of8Lib === c ? null : c; of8Etat = null; poserFeuilleOffres8(); });
+    sur('[data-place-non]', () => { of8Lib = null; poserFeuilleOffres8(); });
+    sur('[data-place-oui]', (b) => {
+      const compte = b.getAttribute('data-place-oui');
+      envoiOffres8({ quoi: 'liberer', compte, confirme: true }, (r) => {
+        of8Lib = null;
+        of8Etat = r && r.issue === 'ok' ? { ok: true, texte: TU('pl_ok', { date: r.libreLe ? dateRepart(String(r.libreLe).slice(0, 10)) : '—' }) } : { ok: false, texte: TU(r && r.issue === 'aucune' ? 'pl_aucune' : 'pl_ko') };
+        if (r && r.issue && r.issue !== 'ko') { of8Lire(); lireOffreApres8(); }
+      });
+    });
     sur('[data-of8-code-ok]', () => {
       const code = String((v.querySelector('[data-of8-code]') || {}).value || '').trim();
       if (!code) return;
@@ -9454,6 +9548,19 @@ function vrmVerifVisible(sel) {
   }
   // Après un essai ou un paiement : l'état du panneau (SON offre) est relu, le panneau se redessine sur ce qui s'ouvre.
   function lireOffreApres8() { try { if (typeof rafraichir === 'function') rafraichir(); } catch (_) {} }
+  // (23 déc., ext-autonome) « Fixer » (favoris sans prix mini) : la page Articles du panneau, la feuille « Prix mini accepté »
+  //    sur les annonces de ces favoris (sans prix mini), 20 au plus. Annonces pas lues ⇒ la page Articles seule (rien de deviné).
+  carte.addEventListener('click', (ev) => {
+    const b = ev.target && ev.target.closest ? ev.target.closest('[data-fav-fixer]') : null;
+    if (!b) return;
+    ev.preventDefault(); ev.stopPropagation();
+    const fav = apercuFav && Array.isArray(apercuFav.tous) ? apercuFav.tous : [];
+    const toutes = (listes && listes.annonces && listes.annonces.toutes) || [];
+    const ids = [...new Set(fav.filter((x) => x && 'mini' in x && x.mini == null).map((x) => String(x.itemId || '')).filter((id) => /^\d{4,15}$/.test(id) && toutes.some((y) => String(y.id) === id)))].slice(0, 20);
+    ongletListe = 'annonces'; ranger({ vrmCarteOnglet: ongletListe });
+    if (ids.length) { geste6 = { k: 'mini', ids, pm: {} }; geste6Etat = null; }
+    rendre();
+  }, true);
   // Tout bouton d'offre du panneau ouvre la feuille (le lien vers vrm.center reste en secours si le panneau n'est pas là).
   carte.addEventListener('click', (ev) => {
     const b = ev.target && ev.target.closest ? ev.target.closest('[data-offre-passer], [data-upsell-voir], [data-offres-ouvrir]') : null;

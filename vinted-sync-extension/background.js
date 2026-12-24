@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.791.0';
+const CODE_VERSION = '5.800.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -2055,7 +2055,8 @@ function noterLignesEcrites(owner, emp) {
 //    (offre complète) se retient 10 min. Rend true seulement si TOUTES les lignes ont été rangées.
 // (22 déc., QA D2, 5.760) Le BORDEREAU capté (`harvest_{uid}_label_{tx}` / `_latest`) passe aussi : une obligation d'envoi,
 //    accepté pour toutes les offres et sans place de compte (le serveur, `FAMILLES_GESTE` « bordereau »).
-const LIGNES_GESTE_RE = /^(coffre_[1-9]\d{0,19}_[1-9]\d{0,19}|vinted_brouillon_[1-9]\d{0,19}|repub_trace_[1-9]\d{0,19}_[A-Za-z0-9_-]{1,64}|vinted_(tailles|champs)_[1-9]\d{0,9}|harvest_[1-9]\d{0,19}_(notifications|favoris_archive|wreq_api_v2_conversations|inbox|listings|orders_sold|orders_purchased)|harvest_[1-9]\d{0,19}_conv_[1-9]\d{0,19}|vrm_favoris_reglages_[1-9]\d{0,19}|presence_[A-Za-z0-9_-]{1,64}|harvest_[1-9]\d{0,19}_label_(?:[1-9]\d{0,19}|latest)|vrm_reglages_ext)$/;
+// 5.792 : + une commande à distance (`commande`, 9,99 €, revérifiée par le serveur, api/_lib/lignes-geste.js).
+const LIGNES_GESTE_RE = /^(coffre_[1-9]\d{0,19}_[1-9]\d{0,19}|vinted_brouillon_[1-9]\d{0,19}|repub_trace_[1-9]\d{0,19}_[A-Za-z0-9_-]{1,64}|vinted_(tailles|champs)_[1-9]\d{0,9}|harvest_[1-9]\d{0,19}_(notifications|favoris_archive|wreq_api_v2_conversations|inbox|listings|orders_sold|orders_purchased)|harvest_[1-9]\d{0,19}_conv_[1-9]\d{0,19}|vrm_favoris_reglages_[1-9]\d{0,19}|presence_[A-Za-z0-9_-]{1,64}|harvest_[1-9]\d{0,19}_label_(?:[1-9]\d{0,19}|latest)|vrm_reglages_ext|cmd_dist_[a-z0-9]{8,40})$/;
 // (21 déc., décision de Julien, « 1 oui ») Un compte Gratuit GARDE l'enregistrement de ses nouvelles ventes Vinted : la liste
 // des ventes (ci-dessus, `orders_sold`) et le détail d'une transaction dont Vinted dit que le compte est le VENDEUR (même n°) ;
 // le même jugement que le serveur (api/_lib/lignes-geste.js `estDetailVente`). Un achat, un côté absent ⇒ rien.
@@ -2071,6 +2072,7 @@ let _lignesGesteDirecteJusqua = 0;
 // La liste ci-dessous suit api/_lib/lignes-geste.js `FAMILLES_GESTE` (bordereau et achats ajoutés pour l'offre à 10 €) ;
 // c'est le SERVEUR qui décide par plan (api/_lib/gratuits-legers.js `FAMILLES_PLAN`).
 let _lignesGestePauseJusqua = 0;
+let _lignesGesteRefusOffre = 0;
 async function lignesGesteParServeur(list) {
   if (Date.now() < _lignesGesteDirecteJusqua) return false;
   if (Date.now() < _lignesGestePauseJusqua) { noterDiag('lignes_geste_pause'); return false; }
@@ -2089,6 +2091,8 @@ async function lignesGesteParServeur(list) {
       noterDiag('lignes_geste_' + (j && j.raison === 'hors-fenetre' ? 'hors_fenetre' : 'plafond'));
       return false;
     }
+    // 5.792 : une commande à distance hors de l'offre (Gratuit) : le serveur DIT pourquoi (403 « offre ») ; retenu pour le panneau.
+    _lignesGesteRefusOffre = rep && rep.status === 403 && j && j.raison === 'offre' ? Date.now() : 0;
     const ok = !!(rep && rep.ok && j && j.ok === true && Array.isArray(j.acceptees) && j.acceptees.length === lignes.length);
     noterDiag(ok ? 'lignes_geste_rangees' : `lignes_geste_refus_${(rep && rep.status) || 0}`);
     return ok;
@@ -6639,6 +6643,8 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     if (msg && msg.from === 'vrm-badge' && msg.action === 'prixPartoutSites') { prixPartoutSites(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.432
     if (msg && msg.from === 'vrm-badge' && msg.action === 'prixCarte') { changerPrixCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     // 5.783 (ext-accueil) : premiers pas guidés, réponses de chaque article, mode vacances en un clic (natif + pause de VRM).
+    // (23 déc., ext-autonome) iPhone : les messages aux favoris mis en file pour l'ordinateur, depuis le panneau (`favorisOrdiCarte`).
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'favorisOrdi') { favorisOrdiCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'offresCompte') { offresCompteCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'premiersPas') { premiersPasCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'reponsesArticle') { reponsesArticleCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
@@ -45765,9 +45771,25 @@ async function relaisEcrire(id, moi, data, cond) {
       headers: await sbHeaders({ 'Content-Type': 'application/json', Prefer: 'return=representation' }),
       body: JSON.stringify({ data, updated_at: new Date().toISOString() }),
     });
+    // 5.792 (`distanceserveur`) : une commande à distance refusée par la base (Extension 9,99 € : pas d'écriture directe) ⇒ le
+    //    même passage d'état demandé au serveur, qui le fait en comparer-et-échanger (`mode=commande-etat`). `cond` absent = une
+    //    issue après la prise (`pris`). 403 (Gratuit, ligne d'un autre) / 400 (passage refusé) ⇒ false, rien d'autre n'est tenté.
+    if (res.status === 403 && ADIST_RE_ID.test(String(id || ''))) return await commandeEtatParServeur(id, cond || 'pris', data);
     if (!res.ok) return null;
     const rows = await res.json();
     return Array.isArray(rows) ? rows.length > 0 : null;
+  } catch (_) { return null; }
+}
+async function commandeEtatParServeur(id, de, data) {
+  const s = await authToken();
+  if (!(s && s.access_token)) return null;
+  try {
+    const rep = await fetch('https://vrm.center/api/compte?mode=commande-etat', { method: 'POST', headers: { Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, de, data }), signal: signalDelai(SB_DELAI_ECRITURE_MS) });
+    const j = rep ? await rep.json().catch(() => null) : null;
+    if (rep && rep.ok && j && j.ok === true) { noterDiag(j.ecrit ? 'commande_etat_ecrit' : 'commande_etat_change'); return j.ecrit === true; }
+    noterDiag('commande_etat_refus_' + ((rep && rep.status) || 0) + (j && j.raison ? '_' + String(j.raison).replace(/[^a-z0-9]/gi, '_').slice(0, 20) : ''));
+    return rep && (rep.status === 400 || rep.status === 403 || rep.status === 404) ? false : null;
   } catch (_) { return null; }
 }
 async function relaisResultat(id, moi, d, etat, resultat) {
@@ -47126,6 +47148,35 @@ async function distanceExecuter(c, d) {
 // compte de l'onglet : l'aperçu est relu chez VRM (SES réglages, les favoris COCHABLES), la sélection est celle de VRM
 // (identifiants de notification) ∩ les cochables — vide ⇒ tous les cochables. Le reste (cloche, identité, plancher, rythme,
 // 15/h, captcha) est la file elle-même.
+// ══ (23 déc., ext-autonome — Julien : « que depuis l'extension on puisse tout commander ») LES FAVORIS DEPUIS L'IPHONE ══════
+//  Sur l'iPhone, « Envoyer depuis l'ordinateur » dépose ICI, sans ouvrir l'app, la MÊME commande que l'app (`cmd_dist_*`, geste
+//  `favoris`, forme et empreinte de `<a-distance-regle>`, `par: 'panneau'`) : le compte de l'onglet (jamais un autre), SES favoris
+//  cochables choisis (au plus 50, ou « tous »), SA confirmation. L'ordinateur allumé la prend par le chemin existant (`distFavoris` :
+//  la liste relue là-bas, ses plafonds, sa cadence, l'écran plein) ; l'iPhone ne la prend jamais (`DIST_SERIES_ORDI`).
+//  Rien sans session VRM, ni sans compte Vinted dans l'onglet ; l'écriture passe par `supabaseUpsert` (repli serveur des offres
+//  sans écriture directe) ; ratée ⇒ « pas déposée », jamais « en file ».
+const DIST_SERIES_ORDI = ['favoris'];
+async function favorisOrdiCarte(msg, sender) {
+  if (!msg || msg.confirme !== true) return { ok: false, code: 'confirme' };
+  const s = await loadSession().catch(() => null);
+  const owner = s && s.user_id ? String(s.user_id) : '';
+  if (!owner) return { ok: false, code: 'pas-connecte' };
+  const uid = String((await activeAccountId().catch(() => null)) || '');
+  if (!adistCompteOk('vinted', uid)) return { ok: false, code: 'compte' };
+  const brut = Array.isArray(msg.ids) ? msg.ids.map(String) : [];
+  if (brut.length > 50 || brut.some((x) => !/^[\w:.-]{1,160}$/.test(x))) return { ok: false, code: 'arguments' };
+  const t = Date.now();
+  const data = { v: 1, geste: 'favoris', site: 'vinted', compte: uid, args: { ids: [...new Set(brut)] }, pour: owner, demandeLe: t, expire: t + ADIST_MS, etat: 'attente', reports: 0, par: 'panneau', confirme: true };
+  const c0 = adistCommande(Object.assign({}, data, { empreinte: adistEmpreinte(data) }));
+  if (c0.refus) return { ok: false, code: c0.refus };
+  data.args = c0.args; data.empreinte = adistEmpreinte(data); data.cle = c0.cle; data.num = '';
+  const alea = Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(36).padStart(2, '0')).join('').slice(0, 8).padEnd(8, '0');
+  const id = 'cmd_dist_' + t.toString(36) + alea;
+  const w = await supabaseUpsert('app_data', [{ id, data }], 'id').catch(() => false);
+  if (w === false) return { ok: false, code: Date.now() - _lignesGesteRefusOffre < 60000 ? 'offre' : 'ecriture' };
+  noterDiag('favoris_ordi_depose');
+  return { ok: true, id, n: data.args.ids.length };
+}
 async function distFavoris(uid, a) {
   const f = await apercuCarteFrais(uid).catch(() => null);
   if (!f || !f.ok || !f.apercu) return { accepte: false, code: 'lecture', raison: (f && f.raison) || '' };
@@ -47264,6 +47315,9 @@ async function distanceTickUn(source) {
   let partie = null;
   for (const x of file) {
     if (Number(x.d.pasAvant) > t) { retenues.push({ id: x.id, code: String(x.d.attend || 'pas-avant') }); continue; }
+    // (23 déc., ext-autonome) Sur l'iPhone (paquet Orion), une SÉRIE de messages aux favoris n'est jamais prise : elle est
+    //    laissée à l'ordinateur (décision du 10 déc. : « les séries longues depuis l'ordinateur »), même déposée d'ici.
+    if (PAQUET_EXT === 'orion' && DIST_SERIES_ORDI.includes(x.c.geste)) { retenues.push({ id: x.id, code: 'ordinateur' }); continue; }
     const p = await distPeutPartir(x.c, ouverts);
     if (p.attend) {
       retenues.push({ id: x.id, code: p.attend });
@@ -78193,7 +78247,46 @@ async function offresCompteLire() {
     annuleFinPeriode: j.annuleFinPeriode === true, peutGerer: j.peutGerer === true, proprietaire: j.proprietaire === true, configure: j.configure === true,
     paiementOuvert: j.configure === true && j.mentionsCompletes === true && j.prixConforme !== false,
     essaiDispo: j.essaiDispo === true, essaiJours: Number.isInteger(j.essaiJours) ? j.essaiJours : null, essai: j.essaiServeur || null, finEssai: j.finEssai || null,
-    lancement: j.lancement || null, grille: grilleDe(j), droits: j.droits || null, retour };
+    lancement: j.lancement || null, grille: grilleDe(j), droits: j.droits || null, places: await placesDe(j), retour };
+}
+// ══ (23 déc., ext-autonome) LES PLACES DES COMPTES VINTED, DANS LE PANNEAU <places-panneau-regle> ═══════════════════════════
+//  La MÊME règle que l'app (src/abonnement/places.js `lignesPlaces` / `issueLiberation`, recopiées ici à l'identique et
+//  vérifiées par scripts/audit-ext-autonome.cjs) : ce que le serveur a rendu (`comptesVinted.places` / `gelees`, migrations
+//  064-065) et le NOM de chaque compte tel que l'extension le connaît (jamais une identité devinée). `undefined` = rien à
+//  montrer (sans limite) · `null` = pas su ⇒ AUCUN bouton « Libérer ». Libérer : POST ?mode=liberer-place { compte }, sur
+//  SA confirmation (`confirme`), puis l'offre est relue ; une réponse illisible ⇒ « ko », rien n'est dit fait.
+// </places-panneau-regle>
+const UID_PLACE = /^[1-9][0-9]{0,19}$/;
+function lignesPlacesExt(x, comptes) {
+  const c = x && typeof x === 'object' && x.comptesVinted && typeof x.comptesVinted === 'object' ? x.comptesVinted : null;
+  if (!c || !Number.isInteger(c.plafond)) return undefined;
+  if (!Array.isArray(c.places) || !Array.isArray(c.gelees)) return null;
+  const noms = new Map((Array.isArray(comptes) ? comptes : []).filter((a) => a && a.vinted_user_id != null)
+    .map((a) => [String(a.vinted_user_id), String(a.login || a.username || '').trim()]));
+  const places = c.places.filter((p) => p && UID_PLACE.test(String(p.compte)) && Number.isInteger(p.rang))
+    .map((p) => ({ compte: String(p.compte), nom: noms.get(String(p.compte)) || '', rang: p.rang }));
+  const gelees = c.gelees.filter((g) => g && Number.isInteger(g.rang) && Number.isFinite(Date.parse(g.jusqua || '')))
+    .map((g) => ({ rang: g.rang, jusqua: g.jusqua }));
+  return { plafond: c.plafond, places, gelees };
+}
+function issueLiberationExt(status, corps) {
+  if (status === 200 && corps && corps.ok === true && Number.isInteger(corps.rang) && corps.rang >= 1) return { issue: 'ok', libreLe: typeof corps.libreLe === 'string' ? corps.libreLe : null };
+  if (status === 404 && corps && corps.erreur === 'pas-de-place') return { issue: 'aucune' };
+  return { issue: 'ko' };
+}
+async function placesDe(j) {
+  const accts = await getStoredAccounts({ ouNull: true }).catch(() => null);
+  return lignesPlacesExt(j, Array.isArray(accts) ? accts : []);
+}
+async function libererPlaceExt(msg) {
+  const compte = String((msg && msg.compte) || '');
+  if (!UID_PLACE.test(compte)) return { ok: false, code: 'forme' };
+  if (msg.confirme !== true) return { ok: false, code: 'confirme' };
+  const r = await routeCompteVrm('liberer-place', 'POST', { compte });
+  if (r.code === 'pas-connecte') return { ok: false, code: 'pas-connecte' };
+  const i = issueLiberationExt(r.status, r.j);
+  if (i.issue !== 'ko') { await oublierOffrePanneau(); await offrePanneau({ frais: true }).catch(() => null); }
+  return { ok: i.issue === 'ok', issue: i.issue, libreLe: i.libreLe || null };
 }
 async function offresCompteCarte(msg) {
   const quoi = String((msg && msg.quoi) || 'lire');
@@ -78235,6 +78328,7 @@ async function offresCompteCarte(msg) {
     try { await chrome.storage.local.set({ [PAIEMENT_RETOUR]: { owner: r.owner, etat: 'essai', plan, vu: o && o.etat === 'lu' ? o.plan : null, at: Date.now() } }); } catch (_) {}
     return { ok: true, essai: true, plan: o && o.etat === 'lu' ? o.plan : null };
   }
+  if (quoi === 'liberer') return libererPlaceExt(msg);
   if (quoi === 'parrain') {
     const code = String((msg && msg.code) || '').trim();
     if (!/^[A-Za-z0-9_-]{3,40}$/.test(code)) return { ok: false, code: 'forme' };
