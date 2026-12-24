@@ -36571,7 +36571,39 @@ async function photosStudioToutes(cle) {
   const re = new RegExp(`^studio_photos_${c}_s(\\d{1,3})$`);
   const pages = suite.map((x) => { const m = re.exec(String(x && x.id || '')); return m && Number(m[1]) >= 2 ? { k: Number(m[1]), photos: Array.isArray(x.photos) ? x.photos : [] } : null; })
     .filter(Boolean).sort((a, b) => a.k - b.k);
-  return [...(p1[0] && Array.isArray(p1[0].photos) ? p1[0].photos : []), ...pages.flatMap((x) => x.photos)];
+  const toutes = [...(p1[0] && Array.isArray(p1[0].photos) ? p1[0].photos : []), ...pages.flatMap((x) => x.photos)];
+  // (studio-storage, 24 déc.) Les NOUVELLES photos du studio vivent dans le seau privé `studio` (migration 078) : la
+  // ligne n'a qu'une référence `stockage:studio/{uid}/{N°}/{fichier}` (src/studioStockage.js). Relue ici en data-URL ;
+  // UNE qui ne se relit pas ⇒ null (pas su : rien ne part avec une photo en moins).
+  return photosStudioResoudre(toutes);
+}
+const STUDIO_REF = /^stockage:studio\/([0-9a-f-]{36})\/([A-Za-z0-9]{1,12})\/([A-Za-z0-9_-]{1,80}\.(jpg|png|webp))$/;
+async function photoStudioStockage(ref) {
+  const m = STUDIO_REF.exec(String(ref || ''));
+  if (!m) return null;
+  try {
+    const session = await authToken();
+    if (!session?.user_id || !session.access_token || session.user_id !== m[1]) return null;   // jamais le dossier d'un autre
+    const res = await fetch(`${SUPABASE_URL}/storage/v1/object/authenticated/studio/${m[1]}/${m[2]}/${m[3]}`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${session.access_token}` }, signal: signalDelai(SB_DELAI_LECTURE_MS) });
+    if (!res.ok) return null;
+    const u8 = new Uint8Array(await res.arrayBuffer());
+    if (!u8.length) return null;
+    let bin = ''; for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+    const type = m[4] === 'png' ? 'image/png' : m[4] === 'webp' ? 'image/webp' : 'image/jpeg';
+    return `data:${type};base64,${btoa(bin)}`;
+  } catch (_) { return null; }
+}
+async function photosStudioResoudre(photos) {
+  const out = [];
+  for (const p of Array.isArray(photos) ? photos : []) {
+    if (!p || typeof p !== 'object') { out.push(p); continue; }
+    let q = p;
+    for (const c of ['img', 'detoure', 'ameliore']) {
+      if (typeof p[c] === 'string' && p[c].startsWith('stockage:')) { const u = await photoStudioStockage(p[c]); if (!u) return null; if (q === p) q = { ...p }; q[c] = u; }
+    }
+    out.push(q);
+  }
+  return out;
 }
 // 5.690 (18 déc., sans-cle-detourage) LA VERSION DÉTOURÉE QU'IL A CHOISIE : le Studio photo de VRM détoure DANS SON NAVIGATEUR
 //    (aucune clé, aucun service tiers) et range, À CÔTÉ de l'original (`img`, toujours gardé), la photo posée sur SON fond
@@ -37482,6 +37514,7 @@ async function prVignette(numero) {
   if (!/^[A-Za-z0-9]{1,12}$/.test(k)) return '';
   if (_prVignettes.has(k)) return _prVignettes.get(k);
   let r; try { r = await sbGet(`app_data?id=eq.${encodeURIComponent('studio_photos_' + k)}&select=img:data->photos->0->>img`); } catch (_) { r = null; }
+  let r2 = null; if (Array.isArray(r) && r[0] && typeof r[0].img === 'string' && r[0].img.startsWith('stockage:')) { try { r2 = await sbGet(`app_data?id=eq.${encodeURIComponent('studio_photos_' + k)}&select=img:data->photos->0->>vignette`); } catch (_) { r2 = null; } if (Array.isArray(r2)) r = r2; }   // (studio-storage) 1re photo dans Storage : sa vignette
   const img = Array.isArray(r) && r[0] && typeof r[0].img === 'string' && /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(r[0].img) && r[0].img.length < 900000 ? r[0].img : '';
   if (Array.isArray(r)) { _prVignettes.set(k, img); if (_prVignettes.size > 40) _prVignettes.delete(_prVignettes.keys().next().value); }
   return img;
