@@ -196,9 +196,11 @@ const J = 86400000;
     verif(AC.ligneAcre({ options: { acre: 'apres' }, debut: '2026-03-10', jour: '2027-01-02' }).etat === 'finie', 'passée la fin ⇒ finie');
   } else verif(false, 'ligneAcre absent');
   const v4 = sansCommentaires(lireS('natif/ecrans/ArgentV4.jsx'));
-  verif(/acre: regime === 'micro' && acre \? \{ etat: acre\.etat, texte: texteAcre\(acre\) \} : null/.test(compta), 'Déclarer (téléphone) reçoit l’ACRE dite, micro seulement');
-  verif((v4.match(/D\.acre \? <LigneListe titre=\{tr\('compta\.acre'\)\}/g) || []).length === 2, 'la rangée ACRE est rendue, avec ou sans montant calculé');
-  verif(/data-acre-declarer/.test(compta) && (compta.match(/\{acre \? </g) || []).length >= 2, 'Déclarer (ordinateur) la montre aussi');
+  // (24 déc., train app 7) Déclarer est le GUIDE en cinq étapes, au téléphone ET à l'ordinateur (urssaf-accompagne, DeclarerV4
+  // n'existe plus) : l'ACRE y est une rangée « Aussi », au régime micro seulement, rendue avec ou sans montant calculé.
+  void v4;
+  const guide = (compta.split('function GuideDeclarerCompta(')[1] || '').split('\nfunction ')[0];
+  verif(/const acre = useLigneAcre\(\);/.test(guide) && /regime === 'micro' && acre \? \{ cle: 'acre', titre: texteAcre\(acre\), onClick: ouvrirStatut, attrs: \{ 'data-dg-acre': acre\.etat, 'data-urssaf-ligne': 'acre'/.test(guide), 'Déclarer (téléphone et ordinateur) : l’ACRE dite, micro seulement, une rangée du guide');
 
   // ── I. Textes ──
   console.log('I. Textes');

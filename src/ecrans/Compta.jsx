@@ -4826,7 +4826,7 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
   const acre = useLigneAcre();
   const plus = [
     { cle: 'statut', titre: tr('dg.plus.statut'), valeur: regime ? libelleRegime(regime) : null, onClick: ouvrirStatut },
-    regime === 'micro' && acre ? { cle: 'acre', titre: texteAcre(acre), onClick: ouvrirStatut, attrs: { 'data-dg-acre': acre.etat } } : null,
+    regime === 'micro' && acre ? { cle: 'acre', titre: texteAcre(acre), onClick: ouvrirStatut, attrs: { 'data-dg-acre': acre.etat, 'data-urssaf-ligne': 'acre', 'data-acre-declarer': acre.etat, 'data-acre-fin': acre.fin || '' } } : null,
     plafond != null ? { cle: 'plafond', titre: tr('dg.plus.plafond'), valeur: nombreLoc(plafond) + ' %', onClick: ouvrirDetail, attrs: { 'data-arg-v4-plafond': String(plafond) } } : null,
     { cle: 'detail', titre: tr('dg.plus.detail'), onClick: ouvrirDetail, attrs: { 'data-dg-detail': '' } },
   ];
