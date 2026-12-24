@@ -95,6 +95,14 @@ d'extension à inventer). La branche part donc de `origin/claude/vinted-ebay-arc
   - « Relié » lit les autres sites PROUVÉS (la source de la barre), plus ceux d'un filtre d'écran (navigation-sites E11) ;
   - attente des sites sur un écran d'espace : la tête est dessinée comme dans l'espace (`attenteEsp` : `enEspace`, drapeau
     `data-vrm-espace="attente"`, pas de rond Messages) ; la règle de la zone sûre passe dans la couche `vrm-v3` (celle de v4.css).
+  - page défilée dans un espace : la tête de l'espace reste collée en haut (opaque, elle porte la zone sûre) et la barre du titre se
+    colle juste dessous (`top: zone sûre + 60`) — avant, la barre défilée passait sous l'encoche (onglets-v3 V8 ; V2 adapté : le bloc
+    du haut d'un espace = tête + barre) ; Annonces dans un espace : ni rangée ni pilule de site (la plateforme est l'espace, les
+    comptes restent ; E11 juge les pilules `data-fsc-site`).
+  - Bancs, 4e passe (dist à jour) : navigation-sites 40/40 (vinted1 + vinted-ebay), onglets-choix 48/48, barre-sites-prouves 40/40,
+    onglets-v3 Ventes : V2 et V8 verts ; reste V1 = le squelette de Ventes ne tient pas la place du bouton « Imprimer N bordereaux »
+    (78 px insérés entre « Coût d'achat » et « À envoyer » à l'arrivée des données) — contenu de l'écran, pas la navigation ;
+    l'agent du design (offres-v3) dit que ce n'est pas son lot non plus : à confier.
 - Rouges d'avant ce lot (identiques sur main, non touchés) : natif-coque K2 (v4.css lit `env()` en direct : la zone sûre simulée du banc
   ne s'applique pas) et K3 (`.n-barre-centre` absent de la tête v4) ; audit-onglets-d C3.
 - Étape 5 : bancs E1–E11 de `navigation-sites` (une ligne du tableau chacun) + audits ; à compléter si une ligne manque.
