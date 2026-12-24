@@ -8060,7 +8060,7 @@ function vrmVerifVisible(sel) {
           + val7('e10_reduction', taux ? TU('au7_taux', { t: taux }) : TU('fr_sans_offre'), ' data-au7-reduction')
           + val7('au_horaires', fa && fa.heureDebut != null ? `${fa.heureDebut} h – ${fa.heureFin} h` : null)
           + lotRangee6(fa))
-        + `<details class="mess7" data-au7-messages><summary><b>${esc(TU('au6_messages'))}</b><span>${esc(TU('au7_versions', { n: tx.filter(Boolean).length }))}</span></summary>${tx.map((t, i) => `<label class="champ6"><b>${esc(TU('rf_version', { n: i + 1 }))}</b><textarea data-rf-texte="${i}" maxlength="2000" rows="2">${esc(t)}</textarea></label>`).join('')}</details>`
+        + `<details class="mess7" data-au7-messages><summary><b>${esc(TU('au6_messages'))}</b><span>${esc(((n) => (n === 0 ? TU('au7_version_zero') : n === 1 ? TU('au7_version_une') : TU('au7_versions', { n })))(tx.filter(Boolean).length))}</span></summary>${tx.map((t, i) => `<label class="champ6"><b>${esc(TU('rf_version', { n: i + 1 }))}</b><textarea data-rf-texte="${i}" maxlength="2000" rows="2">${esc(t)}</textarea></label>`).join('')}</details>`
         + pq7(`<p>${esc(TU('rf_mode_auto_note'))}</p><p>${esc(TU('au6_messages_note'))}</p><p>${esc(TU('au7_hasard_pq'))}</p><p data-au7-premier>${esc(TU('au_premier'))} : ${esc(favAgent6 && Array.isArray(favAgent6.premier) && favAgent6.premier[0] > 0 && favAgent6.premier[1] > favAgent6.premier[0] ? TU('au_premier_v', { a: favAgent6.premier[0], b: favAgent6.premier[1] }) : '—')} · ${esc(TU('au6_attente_note'))}</p><p>${esc(TU('cd_fav_limite'))}</p><p>${esc(TU('e9_plancher'))}</p><p data-au7-lot-pq>${esc(TU('afv_lot_pq'))}</p>`, ' data-au7-pourquoi')
         ;
     } else {
@@ -8091,7 +8091,7 @@ function vrmVerifVisible(sel) {
           + `<label class="champ6"><b>${esc(TU('ra_remise'))}</b><small>${esc(TU('ra_remise_note'))}</small><input type="number" min="1" max="89" step="1" data-ra-champ="remise" value="${esc(rem)}"></label>`)
           + section('au6_apercu', `<p class="apercu6" data-paliers-apercu="${ap.join('>')}">${esc(ap.join(' → '))} · ${esc(TU('au6_plancher', { p: 85 }))}</p>`)
           + paliersPlusHtml(pa || {}, b0)
-          + section('au6_messages', ligne('au_messages', pa ? (pa.messages ? TU('au_versions', { n: pa.messages }) : TU('au_pas_de_message')) : null));
+          + section('au6_messages', ligne('au_messages', pa ? (pa.messages ? (Number(pa.messages) === 1 ? TU('au_version_une') : TU('au_versions', { n: pa.messages })) : TU('au_pas_de_message')) : null));
       } else {
         const pct = Number(b0.pct || (ba && ba.pct) || 5), jours = Number(b0.jours || (ba && ba.jours) || 14);
         const seg = (k, l, v, suf) => `<div class="vu-seg vue5" role="group" data-ra-seg="${k}">${l.map((x) => `<button type="button" data-ra-${k}="${x}" aria-pressed="${x === v}">${x}${suf}</button>`).join('')}</div>`;
