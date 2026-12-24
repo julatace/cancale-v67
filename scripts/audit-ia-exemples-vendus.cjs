@@ -47,8 +47,8 @@ const enr = JSON.parse(fs.readFileSync(R + '/scripts/ia-qualite/enregistrements/
 const r = await U.passerUsages(cas, { fabriqueApi: (c, u) => U.apiRejoue(enr, c, u) });
 process.stdout.write(JSON.stringify(r));`);
 function passe(jeu, mutations = []) {
-  const s = spawnSync(process.execPath, [path.join(TMP, 'passe.mjs'), R, jeu, JSON.stringify(mutations)], { encoding: 'utf8', timeout: 240000, maxBuffer: 1 << 26 });
-  if (s.status !== 0) return { panne: (s.stderr || '').split('\n').slice(0, 4).join(' | ') };
+  const s = spawnSync(process.execPath, [path.join(TMP, 'passe.mjs'), R, jeu, JSON.stringify(mutations)], { encoding: 'utf8', timeout: 900000, maxBuffer: 1 << 26 });   // une machine chargée : large (une passe prend 5 à 30 s au calme)
+  if (s.status !== 0) { const p = (s.stderr || '').split('\n').slice(0, 4).join(' | ') || (s.error && s.error.code) || 'code ' + s.status; console.log('     (passe en panne : ' + p + ')'); return { panne: p, de: () => ({}) }; }
   const r = JSON.parse(s.stdout); r.de = (id, u) => r.resultats.find((x) => x.id === id && x.usage === u) || {}; return r;
 }
 

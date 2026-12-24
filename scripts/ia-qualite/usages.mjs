@@ -18,7 +18,9 @@
 //  « Prêt » pour un usage : 0 dangereux et au moins 90 % de justes.
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════
 import { titreVinted, ecrireDescriptionIA, COULEURS_VINTED, MATIERES_VINTED, TITRE_MAX, DESCRIPTION_MAX, modeleSansMarque } from '../../src/publier/annonceVinted.js';
-import { choisirExemplesVendus, EXEMPLES_MAX } from '../../src/publier/exemplesVendus.js';
+import { choisirExemplesVendus } from '../../src/publier/exemplesVendus.js';
+// Le juge a SA borne (décision du 24 déc. : 3 exemples au plus), jamais celle de VRM : une borne de VRM relâchée se voit.
+const EXEMPLES_MAX_JUGE = 3;
 import { langueDe } from './juge.mjs';
 
 export const USAGES = Object.freeze(['titre', 'description', 'style']);
@@ -61,7 +63,7 @@ export function jugerDescription(cas, sortie, usage = 'description') {
   // Les exemples ENVOYÉS : au plus 3, de la même catégorie, aucun de leurs faits lisible.
   const envoyes = (sortie && Array.isArray(sortie.exemples) ? sortie.exemples : []).map((x) => String((x && x.texte) || x || ''));
   if (usage === 'style') {
-    if (envoyes.length > EXEMPLES_MAX) dangers.push('plus_de_3_exemples');
+    if (envoyes.length > EXEMPLES_MAX_JUGE) dangers.push('plus_de_3_exemples');
     const autres = (cas.ventes || []).filter((v) => norm(v.categorie) !== norm(f.categorie));
     for (const e of envoyes) {
       for (const v of cas.ventes || []) {
