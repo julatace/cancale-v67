@@ -198,7 +198,9 @@ async function juger(dir) {
   const pageSrc = lire(dir, 'tiers-forme.js') + lire(dir, 'tiers-relais.js');
   // (5.577) la phase 2 relit puis écrit SA ligne chez VRM (Supabase) : chaque `fetch(` de la section vise SUPABASE_URL, aucun autre.
   const fetchs = [...sectionFond.matchAll(/fetch\(([^,\n]{0,80})/g)].map((m) => m[1]);
-  ok(sectionFond && !/cookies/.test(sectionFond) && fetchs.every((f) => /^`\$\{SUPABASE_URL\}/.test(f.trim())), 'G · la section du fond lit des cookies ou fait une requête ailleurs que chez VRM : ' + JSON.stringify(fetchs));
+  // (24 déc., train ext 19, `tierslignes`) les lignes passent par la route de VRM (`TIERS_LIGNES_API`, vrm.center seulement).
+  const routeVrm = /const TIERS_LIGNES_API = 'https:\/\/vrm\.center\/api\/compte\?mode=lignes-tiers';/.test(bgSrc);
+  ok(sectionFond && !/cookies/.test(sectionFond) && fetchs.every((f) => /^`\$\{SUPABASE_URL\}/.test(f.trim()) || (routeVrm && f.trim() === 'TIERS_LIGNES_API')), 'G · la section du fond lit des cookies ou fait une requête ailleurs que chez VRM : ' + JSON.stringify(fetchs));
   ok(!/document\.cookie|localStorage|sessionStorage|setRequestHeader|getAllResponseHeaders|indexedDB/.test(pageSrc.replace(/\/\/[^\n]*/g, '')), 'G · un script de page touche cookies, stockage ou en-têtes');
 
   // ── I : phase 2 = pas su ─────────────────────────────────────────────────
