@@ -309,7 +309,11 @@ function contrastes() {
 
 // ── L · LE TABLEAU DE BORD LISIBLE (revue du coordinateur, 17 déc.) ─────────────
 // Les fonctions d'étiquette sont EXTRAITES du composant et exécutées (nombre = fr-FR) : on juge ce qu'elles écrivent.
+// (24 déc., train app 7) Ce tableau de bord (lot du 17 déc., arrivé par une vieille PR) n'a PAS été pris : le train a gardé ses
+// écrans Statistiques, plus récents (merge de vieilles-pr-b). Absent ⇒ la section est dite REPORTÉE, jamais comptée verte.
+const L_PRIS = () => /className="n-sa-bref"/.test(lire('src/natif/ecrans/StatsApercu.jsx') || '');
 function lisible() {
+  if (!L_PRIS()) { console.log('⏸ L · le tableau de bord du 17 déc. n’est pas dans le train (écrans Statistiques du train gardés) : reporté'); return; }
   console.log('L · euros ronds sur les axes et les barres, marge lisible, même tableau de bord au téléphone');
   const sa = lire('src/natif/ecrans/StatsApercu.jsx');
   const nombre = (x) => Number(x).toLocaleString('fr-FR');
@@ -455,6 +459,7 @@ function prouver() {
   for (const [nom, f, avant, apres] of MUTS) {
     const p = path.join(tmp, f), orig = fs.readFileSync(p, 'utf8');
     const mute = typeof avant === 'string' ? orig.replace(avant, apres) : orig.replace(avant, apres);
+    if (!L_PRIS() && /src\/natif\/ecrans\/Stats|src\/natif\/ecrans\/stats\.css|src\/natif\/ordi-sobre\.css|src\/ecrans\/Stats\.jsx|src\/App\.jsx|src\/stats-vitrine\.css/.test(String(f || ""))) { console.log(`  ⏸ mutation de la section L reportée (écran pas dans le train) : ${nom}`); continue; }
     if (mute === orig) { console.log(`  ❌ mutation impossible (motif absent) : ${nom}`); ko++; continue; }
     fs.writeFileSync(p, mute);
     let rouge = false;
