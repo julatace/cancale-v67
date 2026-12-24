@@ -2304,7 +2304,7 @@ export function cronAutorise(authorization, env = process.env) {
 }
 
 // (24 déc., moment-inconnu) les seuls `?moment=` que cette route sait servir ('' = absent = le matin).
-export const MOMENTS_CONNUS = Object.freeze(['', 'matin', 'soir', 'reveil', 'sondes', 'sauvegarde', 'colis', 'factures', 'groupe', 'alertes', 'ebayauto', 'ebayveille']);
+export const MOMENTS_CONNUS = Object.freeze(['', 'matin', 'soir', 'reveil', 'sondes', 'sauvegarde', 'colis', 'factures', 'groupe', 'alertes', 'ebayauto', 'ebayveille', 'ebayprevues']);
 
 export default async function handler(req, res) {
   // CRON_SECRET est obligatoire : un endpoint public ne doit pas déclencher des envois.

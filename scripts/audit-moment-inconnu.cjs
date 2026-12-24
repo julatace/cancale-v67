@@ -10,7 +10,7 @@
 //
 //  Exécute le VRAI handler sur une fausse base (global.fetch) qui note CHAQUE
 //  requête, et un faux web-push qui note chaque envoi :
-//  M1 moment inconnu (`nimportequoi`, `ebayprevues`, `MATIN`, `soir ` avec
+//  M1 moment inconnu (`nimportequoi`, `ebayprevue` (faute de frappe ; `ebayprevues` est connu depuis le train app 7), `MATIN`, `soir ` avec
 //     espace, deux valeurs) ⇒ 400 moment-inconnu, ZÉRO requête (aucun bail,
 //     aucune lecture de vendeur), zéro notification ;
 //  M2 chaque moment connu (absent, matin, soir, soir&passage=heure, reveil,
@@ -91,7 +91,7 @@ async function appel(query, auth = 'Bearer secret-cron') {
   dit(a0.res.code === 401 && a0.requetes.length === 0, 'sans clé ⇒ 401, aucune requête', `code ${a0.res.code}, ${a0.requetes.length} requête(s)`);
 
   console.log('── M1. moment inconnu ⇒ 400, rien ne part');
-  for (const q of [{ moment: 'nimportequoi' }, { moment: 'ebayprevues' }, { moment: 'MATIN' }, { moment: 'soir ' }, { moment: ['colis', 'matin'] }, { moment: 'nimportequoi', relance: '1' }]) {
+  for (const q of [{ moment: 'nimportequoi' }, { moment: 'ebayprevue' }, { moment: 'MATIN' }, { moment: 'soir ' }, { moment: ['colis', 'matin'] }, { moment: 'nimportequoi', relance: '1' }]) {
     const a = await appel(q);
     const bail = a.requetes.filter((x) => /cron_bail_/.test(x.u)).length;
     const vendeurs = a.requetes.length - bail;
