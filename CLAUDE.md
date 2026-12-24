@@ -77,6 +77,7 @@ comptabilité. Il n'est **pas développeur** et pilote tout par des sessions Cla
    son argent, ne pose **jamais** « livraison gratuite », et le port n'est ni une
    recette ni une charge dans sa compta. L'achat d'étiquettes chez un agrégateur
    (chantier K14 de l'agent eBay) est **gelé** pour lui.
+   ⚠️ **22 déc. (Julien : « elle peut acheter, mais si le vendeur a renseigné qu'il voulait l'acheter »)** : un vendeur QUI L'ACTIVE (éteint par défaut) peut acheter l'étiquette par la route officielle d'eBay, prix exact vu puis SON toucher, jamais deux fois par commande (`api/_lib/ebay-etiquette-achat.js`, `audit-ebay-etiquette-achat`) ; pour le compte de Julien, l'acheteur paie toujours le bordereau.
 9. **Aucune fonction payante à l'usage ne tourne sur SA clé pour les autres**
    (11 octobre : « trouve une solution sans IA ou avec leur clé API mais pas la
    mienne »). Traduction, détourage, IA, lecture d'image : d'abord **sans IA**
@@ -133,7 +134,6 @@ Chaque refus a une raison technique ou une décision de Julien. Détail complet 
 | **Alerte « compte modéré »** | ⚠️ 17 déc. (Julien : « Arrête la modération ça me soule ») : alerte "compte modéré" RETIRÉE (ni ligne, ni notification, ni arrêt ; `ALERTE_MODERATION=false`, `audit-sans-moderation`) ; is_hidden reste un état discret ; captcha/403/429/prudence inchangés. |
 | **Discrétion** | 12 nov. VALIDÉ : temps d'écriture et messages variés, plafond par jour en plus des 50/h, rythme irrégulier, attente après l'ouverture de Vinted, jamais deux comptes à la fois sur un ordinateur ni la même action partout au même moment, compte neuf en douceur, offres selon l’heure, republication par petits groupes, baisses irrégulières, arrêt + alerte au 1er captcha, santé du compte. REFUSÉ : blocage auto la nuit, étalement des messages aux favoris sur la journée. « X € conseillé » gardé mais mesuré. Mode prudence : la relecture des ventes à chaque visite RESTE ; historique complet ⇒ seulement le nouveau. |
 | **Agir depuis l'app** | ⚠️ 24 nov. : « tout faire si l’extension est connectée, sinon on voit sans agir ». Porte `peutAgir` (`src/agir/`) : extension connectée à CE compte VRM, CE compte vendeur dans un onglet (ici ou son ordinateur allumé), à jour, ni dépassée ni arrêtée ; « pas su » ⇒ lecture seule. Bouton éteint visible + raison, rien n'envoyé. 28 nov. : accepter (confirmé), contre-offre (plancher sauf SA case + confirmation), envoyer — `src/agir/Agir.jsx` ; sinon le panneau sur CETTE conversation (`audit-actions-app` §M). |
-| **Onglets de site** | 19 déc. (« pour les personnes qui ont que Vinted, faire un truc global ; plusieurs plateformes, des onglets de plateforme ») + audit design §1.4 : la barre est FIXE (Aujourd'hui · Annonces · Ventes · Achats · Argent), un site n'y entre JAMAIS (un site posé est retiré, Argent revient) ; 2 sites PROUVÉS ou plus ⇒ un groupe « Sites » en tête de Plus et de la colonne (`sitesEspaces`, `src/sitesUtilises.js`) ; l'écran d'un site ne recopie aucune liste, il ouvre l'écran commun filtré ; « en ligne » lu chez Annonces (`audit-onglets-sites`). |
 | **Leboncoin, Vestiaire** | 23 déc. (« il vaut mieux les garder fermés… On laisse le bouton, mais on met Arrive bientôt ») : fermés aux clients (22 déc.) ; bouton gardé au Menu et dans la colonne, « Arrive bientôt », ouvre l'écran Bientôt ; jamais payables (checkout refusé) ; anciens abonnés jamais bridés (`audit-sites-bientot`). |
 | **Onglets de site** | ⚠️⚠️ 23 déc. (Julien : « comme sur Boursorama, mais avec les onglets : un onglet Ma journée, Vinted, eBay, Stock, Argent » ; « quand on clique dessus, on a annonces, achats, ventes, […] remplacé par les onglets » ; « pour revenir […] une petite flèche en haut à gauche » ; « Vas-y, c'est incroyable ») : niveau 1 = Ma journée · les sites PROUVÉS · Stock · Argent ; toucher un site REMPLACE la barre par la sienne (Vinted : Annonces · Ventes · Achats · Messages · Favoris et offres ; eBay : Annonces · Commandes · Messages · Offres · Retours et litiges), « ‹ », glisser du bord et retour ⇒ niveau 1, dernier onglet gardé ; chaque onglet = l'écran commun FILTRÉ (aucune liste recopiée) ; rond Messages retiré dès qu'un onglet Messages est visible ; SES barres 3 à 5 (`vrm_barres`, téléphone ≠ ordinateur) ; réglages PAR SITE, chacun à un seul endroit (`audit-reglages-sites`) ; remplace le 19 déc. (`src/navigation/`, `2026-12-23-navigation-sites.md`, banc `navigation-sites`). |
 
@@ -302,7 +302,7 @@ aucun mot de modèle commun écarte la suggestion).
   DAC7 (30 ventes ou plus de 2 000 €) : historique compta.
 
 ### L'argent sur eBay (§2.8)
-VRM n'achète **jamais** une étiquette, ne pose **jamais** « livraison gratuite »
+VRM n'achète une étiquette que pour un vendeur qui l'a ACTIVÉ (22 déc., §2.8 : éteint par défaut, prix vu + SON toucher, une par commande ; jamais pour Julien), ne pose **jamais** « livraison gratuite »
 (`livraisonDe`), et le prix envoyé est le prix vu (`prixLu`, `prixVu` relu chez eBay).
 
 ### Les emails
@@ -464,6 +464,7 @@ sans la fonction.
 ## 9. État actuel et décisions récentes
 - **23 déc. · « Nouveau » entre appareils : le nombre du menu recalculé sur le registre du nuage (vu au téléphone ⇒ éteint à l'ordinateur, capté pendant l'absence ⇒ allumé par le journal, nuage illisible ⇒ rien) ; offres et favoris envoyés marqués ; la feuille « Depuis ta dernière visite » reste retirée** · `2026-12-23-nouveau-partout.md` · banc `nouveau-deux-appareils` · geste : aucun.
 - **23 déc. · Navigation « comme Boursorama » : niveau 1 Ma journée · sites · Stock · Argent, un espace par site (sa barre, ‹), réglages par site** · `2026-12-23-navigation-sites.md` · geste : aucun.
+- **24 déc. · Pop-ups en île au téléphone (sous le titre depuis le 14 déc.) ; retour d'action dans l'île** · `2026-12-24-ile-en-haut.md` · geste : aucun.
 
 - **23 déc. · « achat + 10 % » RETIRÉ partout** (décision de Julien) : prix mini, sinon SA règle générale, sinon aucun geste auto + avertissement · `src/plancherPrix.js`, ext. 5.797.0 · geste : choisir « Comment protéger tes prix ? ».
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier

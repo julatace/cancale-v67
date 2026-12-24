@@ -22,6 +22,11 @@
 //  `SHOTS=<dossier>` (ou `--sortie=`) ; `VUES=tel,tel-sombre,ordi,ordi-sombre` ;
 //  `MUTATION=croix` (le trait de la croix caché) ⇒ A1 doit être ROUGE ; `BANC_DIST=<dist d'avant>` ⇒ ROUGE (pas de bulle).
 // ════════════════════════════════════════════════════════════════════════════
+// ⚠️ (24 déc., Julien : « les pop-ups ne sont plus en Dynamic Island, ce sont des blocs en haut ») Le retour d'une action n'est
+//   PLUS une carte du haut (`.n-retour-bulle`) : il passe par l'ÎLE (src/natif/ile.js, src/retourAction/RetoursAction.jsx
+//   `ileDesRetours`). La FORME et la PLACE (A1 place, croix, entête, A8 la bulle « 3 retours ») sont jugées désormais par
+//   scripts/bancs/ile-en-haut.cjs (P1 à P4) et scripts/audit-ile-en-haut.cjs (R) ; les contrôles de ce banc qui lisent
+//   `[data-retour-bulle] .n-retour-*` sont à refaire sur l'île (les mots, l'issue et la porte n'ont pas changé).
 'use strict';
 require('./_porte-banc.cjs');
 const { build } = require('esbuild');
