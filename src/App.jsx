@@ -2134,6 +2134,7 @@ import { clePhotoEmpreinte, SEUIL_PHOTO } from "./photoEmpreinte.js";
 import './en-ligne-deux-fois.css'; // (8 nov.) style de ./EnLigneDeuxFois.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-deux-comptes.css'; // (8 nov.) style de ./DeuxComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import { CLE_JOURNAL_NUMEROS, evenementsNumeroFiches, ajouterAuJournal, historiqueNumero } from "./historiqueNumero.js";
+import { ComptaArticle, VentePerso } from "./comptaJuste/ComptaJuste.jsx";   // (24 déc., compta-juste-2) fiche : sortie sans vente, douane, journal du prix, affaire personnelle
 import { CLE_JOURNAL_PRIX, CLES_PRIX_JOURNAL, evenementsPrixAchat, ajouterAuJournalPrix, appareilDe } from "./journalPrixAchat.js";   // (24 déc., compta-juste-2, 160)
 import { chargeDesEcheances } from "./tarifsAbonnements.js";   // (24 déc., compta-juste-2, 154) tarifs datés
 // ⟦→ ecrans/Comptabilite.jsx #97⟧
@@ -24461,6 +24462,14 @@ const achatDuNumeroLu = (num) => {
   const f = ficheUniqueDuNumero(load('vinted_annonce_numeros', {}) || {}, k);
   return prixAchatDe(f || { numero: String(num).trim() }, load('vinted_buyprice_by_num', {}) || {});
 };
+// (24 déc., compta-juste-2) Ce que la fiche d'un article donne aux blocs « Compta de l'article » et « Affaire personnelle »
+// (src/comptaJuste/ComptaJuste.jsx) : les lectures, le geste annulable, et « vendu » par la preuve publiée (`vrm_stock_vendus` ;
+// pas encore publiée ⇒ null, « pas su » : rien ne sort).
+const DEPS_COMPTA_ART = {
+  load: (k, d) => load(k, d), geste: (...a) => gesteVrm(...a), askChoix: (o) => askChoix(o), askConfirm: (o) => askConfirm(o), askText: (o) => askText(o),
+  toast: (m, t) => toast(m, t), cleNum: (n) => cleNum(n), prixAchat: (n) => achatDuNumeroLu(n),
+  vendu: (n) => { const v = load('vrm_stock_vendus', null); if (!v || !Array.isArray(v.nums)) return null; const k = cleNum(n); return v.nums.some((x) => cleNum(x) === k); },
+};
 // ⟦→ ecrans/Ebay.jsx #20⟧
 
 
@@ -38393,7 +38402,9 @@ function AppCoeur() {
           const coutF = depuis && depuis.contexte === 'vente' && depuis.site === 'vinted' && depuis.tx && NET_VENTES.detail ? NET_VENTES.detail(depuis.tx) : null;
           // (29 nov., lot factures-acheteur) La facture de CETTE vente Vinted (par SON n° de transaction), dans sa fiche.
           const factureF = depuis && depuis.contexte === 'vente' && depuis.site === 'vinted' && /^\d{4,20}$/.test(String(depuis.tx || '')) ? <CelluleFactureVente ligne={{ site: 'vinted', id: String(depuis.tx) }} deps={DEPS_FACTURE} forme="fiche"/> : null;
-          if (!numF) return <FichePaire facture={factureF} coutVente={coutF} forfait={forfaitF} owner={AUTH.user?.id||''} p={null} num={''} lecture={!!ligneRes && ligneRes.etat==='lecture'} ligne={depuis} ligneRes={ligneRes} onChoisirNum={choisir} onFermer={fermerF} onRetour={fermerF} Photo={(src)=><PhotoVinted src={src} alt="" loading="lazy"/>} Icon={Icon} Retour={FermeAuRetour}/>;
+          // (24 déc., compta-juste-2, 165) « Affaire personnelle » sur la fiche ouverte depuis CETTE vente (par SON identité).
+          const factureEtPerso = <>{factureF}<VentePerso depuis={depuis} d={DEPS_COMPTA_ART}/></>;
+          if (!numF) return <FichePaire facture={factureEtPerso} coutVente={coutF} forfait={forfaitF} owner={AUTH.user?.id||''} p={null} num={''} lecture={!!ligneRes && ligneRes.etat==='lecture'} ligne={depuis} ligneRes={ligneRes} onChoisirNum={choisir} onFermer={fermerF} onRetour={fermerF} Photo={(src)=><PhotoVinted src={src} alt="" loading="lazy"/>} Icon={Icon} Retour={FermeAuRetour}/>;
           const { rn, numeros, nomCompte, ex, p, etat, neuve } = histoirePaire(numF);
           // (9 nov., lot AF) L'HISTOIRE DU N° (src/historiqueNumero.js) : lecture seule, depuis les
           // traces qui existent (fiches, ventes, marqueur 013, Stock, journal des N°) — jamais devinée.
@@ -38414,7 +38425,7 @@ function AppCoeur() {
             noteLue: <NotePaireCoque numero={p.num} variante="ligne"/>,
             // (15 nov., lot securite-ventes ; rangé dans la fiche D le 16 nov.) « Où vendre cet article ? » avec les infos : une paire
             // déjà VENDUE (une vente lue sous ce N°, jamais réattribué) n'a plus à choisir où se vendre.
-            infos: <><InfosPaireCoque numero={p.num}/>{!(rn.ventes && [rn.ventes.vinted, rn.ventes.lbc, rn.ventes.ebay].some((l) => Array.isArray(l) && l.length)) ? <OuVendreCoque annonces={rn.annonces || []} prixC={p.resume && p.resume.siVendue ? p.resume.siVendue.prix : null} stats={numData && numData.stats ? numData.stats : null} comptes={vintedAccounts} ebay={ebayCommandes} vc={ventesVcCoque}/> : null}{!(rn.ventes && [rn.ventes.vinted, rn.ventes.lbc, rn.ventes.ebay].some((l) => Array.isArray(l) && l.length)) ? <VitesseModeleCoque titre={(rn.annonces || []).map((x) => x && x.title).find(Boolean) || ''}/> : null}</>,
+            infos: <><InfosPaireCoque numero={p.num}/><ComptaArticle numero={p.num} idFiche={p.idFiche || ''} d={DEPS_COMPTA_ART}/>{!(rn.ventes && [rn.ventes.vinted, rn.ventes.lbc, rn.ventes.ebay].some((l) => Array.isArray(l) && l.length)) ? <OuVendreCoque annonces={rn.annonces || []} prixC={p.resume && p.resume.siVendue ? p.resume.siVendue.prix : null} stats={numData && numData.stats ? numData.stats : null} comptes={vintedAccounts} ebay={ebayCommandes} vc={ventesVcCoque}/> : null}{!(rn.ventes && [rn.ventes.vinted, rn.ventes.lbc, rn.ventes.ebay].some((l) => Array.isArray(l) && l.length)) ? <VitesseModeleCoque titre={(rn.annonces || []).map((x) => x && x.title).find(Boolean) || ''}/> : null}</>,
             atelier: <AtelierPaireCoque num={p.num} idFiche={p.idFiche || ''} itemId={(rn.annonces || []).length === 1 ? String(rn.annonces[0].id || '') : ''}/>,
             repub: <BlocHistoriqueRepub ids={(rn.annonces || []).map((x) => String(x.id))} d={{ numeros, stats: Object.fromEntries((rn.annonces || []).map((x) => [String(x.id), { favoris: Number.isFinite(x.favourites) ? x.favourites : null, vues: Number.isFinite(x.views) ? x.views : null }])) }}/>,
             rappel: <BoutonRappel cible={{ sorte: 'article', num: p.num, item: (rn.annonces || []).length === 1 ? String(rn.annonces[0].id || '') : '' }} libelle={`N°${p.num}`}/>,
@@ -38569,7 +38580,7 @@ function AppCoeur() {
           const offresAutoFiche = { actif: load('vinted_offres_auto', false) === true, onChange: async (v) => {
             if (v === true && !(await askConfirm({ title: tr('oas.confirm.titre', { site: tr('oas.site.vinted') }), desc: tr('oas.confirm.desc'), ok: tr('oas.confirm.ok'), cancel: tr('oas.confirm.non') }))) return;
             ecrireCopieLocale('vinted_offres_auto', v === true); save('vinted_offres_auto', v === true); setFicheTick((t) => t + 1); } };
-          return <FichePaire offresAuto={offresAutoFiche} partout={partoutFiche} facture={factureF} owner={AUTH.user?.id||''} p={p} etat={etat} histoNum={histoNum} num={numF} lecture={!numData} plus={plusFiche} forfait={forfaitF} sites={sitesFiche} sitesManques={sitesManquesFiche} sitesAutres={sitesAutresFiche} sitesPasLus={sitesPasLusFiche} sitesMontres={sitesMontresFiche}
+          return <FichePaire offresAuto={offresAutoFiche} partout={partoutFiche} facture={factureEtPerso} owner={AUTH.user?.id||''} p={p} etat={etat} histoNum={histoNum} num={numF} lecture={!numData} plus={plusFiche} forfait={forfaitF} sites={sitesFiche} sitesManques={sitesManquesFiche} sitesAutres={sitesAutresFiche} sitesPasLus={sitesPasLusFiche} sitesMontres={sitesMontresFiche}
             onPublierSur={(n, site)=>setPubAil({ num: String(n), site: ['leboncoin','vestiaire','ebay'].includes(site) ? site : null, fermerFiche: fermer })} taille={tailleFiche} photos={photosFiche} edits={editsFiche} calculMini={calculMiniFiche} achatParNum={achatParNumFiche}
             retraits={p && p.num ? <RetraitsFiche num={String(p.num)} lire={lireItemsLigne} charger={chargerCleRetraits}/> : null}
             onRelierAchat={relierAnnonceF}

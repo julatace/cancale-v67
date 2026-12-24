@@ -1,5 +1,10 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { chargeDesEcheances, tarifsLus, avecNouveauTarif } from '../tarifsAbonnements.js';   // (24 déc., compta-juste-2, 154)
+import { chargesFaceAbattement } from '../abattementCharges.js';   // (24 déc., compta-juste-2, 157)
+import { AbattementCarte, NoteVentesPerso } from '../comptaJuste/ComptaJuste.jsx';   // (24 déc., compta-juste-2, 157, 165)
+const DEPS_CJ2 = { load: (k, d) => load(k, d) };
+import { moyenPaiementRecu } from '../moyenPaiementAchat.js';   // (24 déc., compta-juste-2, 163)
 import { CLE_VENTES_PERSO, estPersoDe } from '../ventePersonnelle.js';   // (24 déc., compta-juste-2, 165) les ventes « affaire personnelle », hors CA
 const ventesPersoLues = () => { try { return estPersoDe(load(CLE_VENTES_PERSO, null)); } catch (_) { return null; } };
 import { achatsRetenus, txDesVentes } from '../achatsRetenus.js';
@@ -55,7 +60,7 @@ import { ResumeRecusFactures } from '../mentor/RecuAchat.jsx';   // (15 déc., m
 import { justificatifsDuMois, pdfJustificatifsMois, nomFichierJustificatifs } from '../justificatifsAchat.js';   // (29 nov., lot achats-plus) le PDF des justificatifs d'achat du mois
 import { periodeBouclee, lireJustificatifs, zipExportComptable, partagerOuTelecharger } from '../exportComptableZip.js';   // (11 nov.) le zip « Pour mon comptable »
 import { lectureSeuleActive, EXPORT_FERME } from '../abonnement/etatAbonnement.js';   // (11 déc.) l'export comptable fermé sans abonnement
-import { Badge, Bouton, Btn, C, COMPTA_DEFAUT, Card, CarteStatsApp, ChoixDepenses, DEMANDE_DEPENSE, DEMANDE_SAISIE_PRIX, DEPS_FACTURE, ENTREPRISE_VIDE, EXT_CAPACITES, FermeAuRetour, Icon, IconeReglage, MOIS_COMPTA, PRIX_CGV_LISIBLE, Pourquoi, RAISON_NON_COMPTEE, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SERIE_DECLARATION, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, VENTES_MASQUEES_AUCUNE, _startOfDay, aLaDemande, aPayerUrssaf, askConfirm, avecDatesLbc, beneficeDesJours, beneficeDuMoisPub, joursAuVersement, bilanLignes, buildFacturXBytes, chargeAbonnement, chercherEntreprise, cleNum, compressImage, comptaChargesAnnee, comptaChargesMois, compteEcarte, compteEcarteChoix, couvertureBenefice, dateLocaleISO, debutPeriode, decalerPeriode, demanderDeclaration, echeancesAbonnement, ecouterFenetreCsp, enTeteSession, entForInvoice, extSait, fetchEmailAchats, fetchProInvoices, fetchVersementsVinted, fmt, fmtDate, isCloudReady, lbcAnnulee, lbcFinalisee, libellePeriodeCa, libelleRegime, libelleSourceAchat, lireAchatsLies, lireBaseRelue, lireBeneficeJours, lireComptaSynchro, lireDatesLbc, lireDeclarations, lireMontantSaisi, lireReglage, lireReglageMontage, lireReleveVentes, lireTout, load, logoFacture, moisDeclare, moisPeriodeUrssaf, montantPeriodeUrssaf, netApresUrssafDe, nextUrssafDeadline, onCloudReady, payeDe, pctFr, phraseNonComptees, prixAchatHorsNombre, recuAvecADater, recusAchatDe, regimeFiscal, repondreSansDepenses, save, sbAuth, tauxUrssaf, telechargerFichier, toast, tod, tsCommande, uid, uidsLies, useBeneficeCalcul, useComptesAutresSites, useComptesExclus, useExcluAutre, useLigneSynchro, useLigneUrssaf, useRegimeFiscal, useStateCle, useVentesCoque, useVentesEmailFraiches, useVentesVestiaire, ventesDeclarables, ventesFaites, ventilationRecuAchat, withOwner, xmlEsc, ymCompta, ymCourant, ymDeTs, ventesAilleursDe, useTxnItemVer, lireComptaPourEcrire } from '../App.jsx';
+import { Badge, Bouton, Btn, C, COMPTA_DEFAUT, Card, CarteStatsApp, ChoixDepenses, DEMANDE_DEPENSE, DEMANDE_SAISIE_PRIX, DEPS_FACTURE, ENTREPRISE_VIDE, EXT_CAPACITES, FermeAuRetour, Icon, IconeReglage, MOIS_COMPTA, PRIX_CGV_LISIBLE, Pourquoi, RAISON_NON_COMPTEE, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SERIE_DECLARATION, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, VENTES_MASQUEES_AUCUNE, _startOfDay, aLaDemande, aPayerUrssaf, askConfirm, askText, avecDatesLbc, beneficeDesJours, beneficeDuMoisPub, joursAuVersement, bilanLignes, buildFacturXBytes, chargeAbonnement, chercherEntreprise, cleNum, compressImage, comptaChargesAnnee, comptaChargesMois, compteEcarte, compteEcarteChoix, couvertureBenefice, dateLocaleISO, debutPeriode, decalerPeriode, demanderDeclaration, echeancesAbonnement, ecouterFenetreCsp, enTeteSession, entForInvoice, extSait, fetchEmailAchats, fetchProInvoices, fetchVersementsVinted, fmt, fmtDate, isCloudReady, lbcAnnulee, lbcFinalisee, libellePeriodeCa, libelleRegime, libelleSourceAchat, lireAchatsLies, lireBaseRelue, lireBeneficeJours, lireComptaSynchro, lireDatesLbc, lireDeclarations, lireMontantSaisi, lireReglage, lireReglageMontage, lireReleveVentes, lireTout, load, logoFacture, moisDeclare, moisPeriodeUrssaf, montantPeriodeUrssaf, netApresUrssafDe, nextUrssafDeadline, onCloudReady, payeDe, pctFr, phraseNonComptees, prixAchatHorsNombre, recuAvecADater, recusAchatDe, regimeFiscal, repondreSansDepenses, save, sbAuth, tauxUrssaf, telechargerFichier, toast, tod, tsCommande, uid, uidsLies, useBeneficeCalcul, useComptesAutresSites, useComptesExclus, useExcluAutre, useLigneSynchro, useLigneUrssaf, useRegimeFiscal, useStateCle, useVentesCoque, useVentesEmailFraiches, useVentesVestiaire, ventesDeclarables, ventesFaites, ventilationRecuAchat, withOwner, xmlEsc, ymCompta, ymCourant, ymDeTs, ventesAilleursDe, useTxnItemVer, lireComptaPourEcrire } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
 import {jaugeSeuils,optionsMicro,calendrierUrssaf,phraseRythme,seuilsDe,declarationRevenus,rappelCfe,caAnnee as caAnneeLigne} from '../microEntreprise.js';
@@ -2139,6 +2144,8 @@ const registreAchatsDe = ({ achats, recus, periode, panelOff }) => {
   return registreDesAchats({ achats: avecRemboursementsPublies(achats), hors: horsVisibles(load('vinted_offvinted_buys', []) || [], load(CLE_HORS_MASQUES, []) || []), fiches, periode,
     // (12 déc., chiffres-alignes) le reçu de CET achat par SON n°, sinon le total d'un achat IMPORTÉ (Kops, VTools, fichier).
     ventilationDe: (tx, o) => { const r = tx ? index.get(String(tx)) : null; return (r ? ventilationRecuAchat(r.texte) : null) || ventilationImport(o); },
+    // (24 déc., compta-juste-2, 163) le moyen de paiement lu sur le reçu de CET achat (par SON n°), juste au centime sur son « Montant payé ».
+    moyenDe: (tx, vent) => { const r = tx ? index.get(String(tx)) : null; return r ? moyenPaiementRecu(r.texte, { paye: vent && Number.isSafeInteger(vent.paye) ? vent.paye : null }) : null; },
     exclu: (o) => compteEcarteChoix(o && o._uid, hAcc, panelOff || {}), montantHors: prixAchatHorsNombre, sourceHors: libelleSourceAchat,
     gros: lireRegistre(load(CLE_FOURNISSEURS, null)), cleNum,
     // (1er déc., tout-compter) Leboncoin et Vestiaire : un compte qu'il a écarté (Paramètres → Plateformes → Mes comptes) n'entre pas
@@ -3473,7 +3480,15 @@ function DeclarationAnnuelleCarte() {
   const ligne = useLigneUrssaf();
   const [opts, optsPret] = useLigneSynchro('vrm_micro_options', lireOptionsMicro);
   const D = React.useMemo(() => declarationAnnuelle({ ligne: ligne === undefined ? undefined : ligne, now: new Date(), liberatoire: optsPret ? opts.liberatoire : null, regime: optsPret ? regime : undefined }), [ligne, opts, optsPret, regime]);
-  return <DeclarationAnnuelle D={D} fmt={eurMicro} />;
+  // (24 déc., compta-juste-2, 157 et 165) Tes charges face aux 71 % (à titre d'information) et les ventes « affaire personnelle » DITES.
+  const [releveAb] = useLigneSynchro('vrm_stats_ventes', lireReleveVentes);
+  const [comptaAb, comptaAbPret] = useLigneSynchro('vrm_compta', lireComptaSynchro);
+  const Ab = React.useMemo(() => {
+    if (!D || !D.annee || regime !== 'micro' || !Array.isArray(releveAb && releveAb.l)) return null;
+    let charges = null; try { charges = comptaAbPret ? comptaChargesAnnee(comptaAb, D.annee).total : null; } catch (_) { charges = null; }
+    return chargesFaceAbattement(releveAb.l, { annee: D.annee, chargesAnnee: charges });
+  }, [D, regime, releveAb, comptaAb, comptaAbPret]);
+  return <><DeclarationAnnuelle D={D} fmt={eurMicro} /><NoteVentesPerso d={DEPS_CJ2}/><AbattementCarte R={Ab}/></>;
 }
 function SuiviUrssaf({ onNav, sansTitre = false }) {
   const v = useLigneUrssaf();
@@ -5639,6 +5654,18 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
     majFraiche((cur) => ({ ...cur, abonnements: (cur.abonnements || []).map(x => x.id === id ? { ...x, fin: auj } : x) }));
     toast(tr('compta.abonnementArreteMois'));
   };
+  // (24 déc., compta-juste-2, 154) « Nouveau prix » : SON prix et SON mois de départ ; les mois d'avant gardent l'ancien tarif
+  // (src/tarifsAbonnements.js). Écrit sur l'état le plus frais (`majFraiche`), rien de deviné.
+  const nouveauPrixAbonnement = async (id) => {
+    const a = abonnements.find((x) => x.id === id); if (!a) return;
+    const m = await askText({ title: tr('cj2.abo.montantQ', { nom: nomLigneCompta('abonnements', a) }), value: String(a.montant == null ? '' : a.montant).replace('.', ','), inputMode: 'decimal' });
+    if (m == null) return;
+    const depuis = await askText({ title: tr('cj2.abo.depuisQ'), value: auj.slice(0, 7) });
+    if (depuis == null) return;
+    if (!avecNouveauTarif(a, { depuis: String(depuis).trim(), montant: String(m).trim() })) { toast(tr('cj2.abo.refuse'), 'err'); return; }
+    majFraiche((cur) => ({ ...cur, abonnements: (cur.abonnements || []).map((x) => (x.id === id ? (avecNouveauTarif(x, { depuis: String(depuis).trim(), montant: String(m).trim() }) || x) : x)) }));
+    toast(tr('cj2.abo.fait', { nom: nomLigneCompta('abonnements', a), prix: fmt(Number(String(m).replace(',', '.'))), mois: String(depuis).trim() }));
+  };
   // (10 nov., lot Y) Supprimer = à la corbeille 30 jours : la pilule dit « Mis à la corbeille » et offre
   // « Annuler » 5 s ; Paramètres → Corbeille la restaure ensuite. Le ticket n'est vidé qu'à la purge.
   const retirer = (cle, id) => {
@@ -5870,7 +5897,8 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
             {abonnements.length === 0 && ouvert !== 'abo' ? vide(tr('compta.abonnementVrmCanva')) : null}
             {abonnements.length > 0 && listeBox(abonnements.map((a) => {
                 const ech = echeancesAbonnement(a, moisCle);
-                const cumul = ech.length * (Number(a.montant) || 0);
+                const cumul = chargeDesEcheances(a, ech);   // (24 déc., 154) chaque échéance à SON tarif
+                const tarifsA = tarifsLus(a);
                 const pasEncore = ymCompta(a.debut) > moisCle;
                 const fini = a.fin && ymCompta(a.fin) < moisCle;
                 return (
@@ -5879,9 +5907,10 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
                         <small style={{ color: C.muted }}>
                           {pasEncore ? tr('compta.commence', { dateFr: String(dateFr(a.debut)) }) : tr('compta.depuis', { dateFr: String(dateFr(a.debut)) })}{a.fin ? ` · ${fini ? 'terminé' : 'jusqu’au'} ${dateFr(a.fin)}` : ''}
                           {!pasEncore && tr('compta.echeancesTout', { n: String(ech.length), fmt: String(fmt(cumul)) })}
+                          {tarifsA.length > 1 ? <span data-abo-tarifs={String(tarifsA.length)}>{' · '}{tr('cj2.abo.tarifs', { liste: tarifsA.map((t) => `${fmt(t.montant)} (${t.depuis})`).join(', ') })}</span> : null}
                         </small></>}
                       droite={fmt(a.montant) + (a.periode === 'an' ? ' /an' : ' /mois')}
-                      extra={!a.fin && !pasEncore ? <Bouton variante="secondaire" taille="petit" data-abo-arreter="" onClick={() => terminerAbonnement(a.id)} title={tr('compta.arreteMoisCi')} style={{ flexShrink: 0 }}>{tr('compta.arreter')}</Bouton> : null}
+                      extra={!a.fin && !pasEncore ? <span style={{ display: 'flex', gap: 6, flexShrink: 0 }}><Bouton variante="secondaire" taille="petit" data-abo-prix="" onClick={() => nouveauPrixAbonnement(a.id)} style={{ flexShrink: 0 }}>{tr('cj2.abo.nouveauPrix')}</Bouton><Bouton variante="secondaire" taille="petit" data-abo-arreter="" onClick={() => terminerAbonnement(a.id)} title={tr('compta.arreteMoisCi')} style={{ flexShrink: 0 }}>{tr('compta.arreter')}</Bouton></span> : null}
                       onDel={() => retirer('abonnements', a.id)} />
                 );
               }))}

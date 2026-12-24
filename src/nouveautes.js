@@ -41,6 +41,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (24 déc., compta-juste-2) Propositions 151, 160, 164 (fiche de l'article), 154, 157, 162, 163, 165 (Argent).
+  { id: 'compta-article', date: '2026-12-24', titre: 'Sortie sans vente, douane, historique du prix', phrase: 'Dans la fiche : perte nommée, coût de revient, revenir à l’ancien prix.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-compta-article]' },
+  { id: 'compta-juste-2', date: '2026-12-24', titre: 'Charges face aux 71 %, retours en euros', phrase: 'Tarifs datés, ventes personnelles hors CA, porte-monnaie hors relevé.', tab: 'compta', pour: 'pro', mode: 'tous', sites: ['tous'], cible: '[data-abattement]' },
   // (24 déc., compta-juste) Propositions 152, 153, 155, 156, 158 : date de début, ACRE datée, taux par mois, prorata, ventes UE.
   { id: 'acre-datee', date: '2026-12-24', titre: 'ACRE : fin datée, taux qui remonte seul', phrase: 'Ta date de début décide ; les mois passés gardent leur taux.', tab: 'compta', pour: 'pro', mode: 'tous', sites: ['tous'], cible: '[data-micro-debut]' },
   { id: 'seuils-premiere-annee-ue', date: '2026-12-24', titre: 'Seuils de la première année et ventes UE', phrase: 'Plafond au prorata, TVA ramenée à l’année, seuil de 10 000 €.', tab: 'compta', pour: 'pro', mode: 'tous', sites: ['tous'] },

@@ -189,6 +189,7 @@ function Rapprochement({ r, versements, achats, geste, ouvert, setOuvert, voirRe
 
       <Groupe titre={tr('banque.depenses')} attrs={{ 'data-banque-dep-proposes': String(D.proposes.length), 'data-banque-dep-plusieurs': String(D.plusieurs.length) }}>
         {achats === null ? <Rangee titre={tr('banque.achatsPasLus')} indisponible/> : null}
+        {Array.isArray(D.horsBanque) && D.horsBanque.length ? <Rangee titre={tr('cj2.banque.horsBanque', { n: D.horsBanque.length })} attrs={{ 'data-banque-hors-banque': String(D.horsBanque.length) }}/> : null}
         {D.proposes.map(({ ligne, achat }) => (
           <Rangee key={ligne.id} titre={ligneTitre(ligne)} sousTitre={ligne.libelle} note={tr('banque.achatPropose', { fournisseur: achat.fournisseur || achat.plateforme || '', jour: jourFr(achat.jour) })}
             pied={<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

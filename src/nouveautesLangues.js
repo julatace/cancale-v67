@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'compta-article': {
+    en: ['Remove without sale, customs, price history', 'In the item sheet: named loss, full cost, go back to the old price.'],
+    es: ['Sacar sin venta, aduana, historial del precio', 'En la ficha: pérdida nombrada, coste total, volver al precio anterior.'],
+    it: ['Uscita senza vendita, dogana, cronologia prezzo', 'Nella scheda: perdita indicata, costo pieno, torna al prezzo precedente.'],
+    de: ['Ohne Verkauf entnehmen, Zoll, Preisverlauf', 'Im Artikelblatt: benannter Verlust, Gesamtkosten, alter Preis zurück.'],
+  },
+  'compta-juste-2': {
+    en: ['Costs vs the 71%, returns in euros', 'Dated prices, personal sales out of turnover, wallet off statement.'],
+    es: ['Gastos frente al 71 %, devoluciones en euros', 'Tarifas fechadas, ventas personales fuera, monedero fuera del extracto.'],
+    it: ['Spese rispetto al 71 %, resi in euro', 'Tariffe datate, vendite personali fuori, portafoglio fuori estratto.'],
+    de: ['Kosten gegenüber 71 %, Rücksendungen in Euro', 'Datierte Preise, private Verkäufe draußen, Guthaben nicht auf Auszug.'],
+  },
   'acre-datee': {
     en: ['ACRE: dated end, rate rises on its own', 'Your start date decides; past months keep their rate.'],
     es: ['ACRE: fin fechada, el tipo sube solo', 'Decide tu fecha de inicio; los meses pasados guardan su tipo.'],
