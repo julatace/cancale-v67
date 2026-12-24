@@ -592,6 +592,11 @@ export async function placesLancement(stripeApi) {
 }
 // Au premier paiement réussi : prend une place (une fois par compte) et pose le coupon « à vie » sur SON abonnement.
 // Rend `{ ok, rang }` ; `ok:false` = à rejouer (Stripe rejoue le webhook). Plus de place / coupon absent ⇒ ok, rien.
+// (24 déc., D9 — CGV art. 3 « Offre de lancement » : 30 % à vie du 1er au 20e, 10 % à vie du 21e au 100e, « les abonnés
+// suivants » 10 % sur le premier mois seulement) UNE REMISE À VIE SANS SA PLACE PROUVÉE NE RESTE JAMAIS : au-delà de la
+// 100e place (la base rend `null`), rang illisible, 063 absente, coupons pas conformes, base injoignable — tout « pas su »
+// ⇒ RIEN n'est accordé : un coupon « à vie » vu sur la facture est retiré. Un « pas su » passager rend aussi `ok:false`
+// (Stripe rejoue : la place prouvée au rejeu repose SON coupon, la facture rejouée est la même).
 export async function remiseLancement(owner, facture, stripeApi) {
   const S = service();
   const montant = Number(facture && facture.amount_paid);
@@ -599,32 +604,43 @@ export async function remiseLancement(owner, facture, stripeApi) {
   // récentes) ou `subscription` (anciennes) — chaîne ou objet développé.
   const brutSub = (facture && facture.parent && facture.parent.subscription_details && facture.parent.subscription_details.subscription) || (facture && facture.subscription);
   const subId = typeof brutSub === 'string' ? brutSub : (brutSub && brutSub.id);
-  if (!S || !UUID.test(String(owner || '')) || !(montant > 0) || !subId) return { ok: true, rang: null };
-  if (!(await couponsLancementPrets(stripeApi))) return { ok: true, rang: null };
+  if (!subId) return { ok: true, rang: null };
+  // (24 déc.) La clé d'idempotence porte la FACTURE : un retrait puis une remise sur deux factures du même jour (prorata d'une
+  // montée) ne se répondent pas l'un l'autre depuis le cache de Stripe ; le rejeu d'une MÊME facture garde la même clé.
+  const fid = /^in_[A-Za-z0-9]+$/.test(String((facture && facture.id) || '')) ? `-${facture.id}` : '';
+  // Un coupon « à vie » ATTENDU au paiement (posé par `remisePremierPaiement` quand il restait des places à l'écran).
+  const posee = facture && Array.isArray(facture.discounts) ? facture.discounts : [];
+  const remises = facture && Array.isArray(facture.total_discount_amounts) ? facture.total_discount_amounts : [];
+  const vu = JSON.stringify([posee, remises, facture && facture.discount]);
+  const aVie = vu.includes(COUPON_PREMIERS_VIE) || vu.includes(COUPON_LANCEMENT_VIE);
+  // Retire le coupon « à vie » (le premier mois déjà payé reste tel quel). `rejouer` : le rang n'est pas su pour une raison
+  // passagère ⇒ `ok:false` même après le retrait (Stripe rejoue et repose la remise si la place est prouvée).
+  const retirer = async (rejouer = false) => {
+    if (!aVie) return { ok: true, rang: null };
+    let p = null;
+    try { p = await stripeApi('POST', `subscriptions/${encodeURIComponent(subId)}`, { discounts: '' }, `vrm-lanc-retire-${owner}-${subId}${fid}`); } catch (_) { p = null; }
+    if (!(p && p.ok)) return { ok: false };
+    return rejouer ? { ok: false, retire: true } : { ok: true, rang: null, retire: true };
+  };
+  // Une facture à 0 € (crédit de parrain qui couvre tout) ne prend pas de place et ne touche à rien.
+  if (!UUID.test(String(owner || '')) || !(montant > 0)) return { ok: true, rang: null };
+  if (!S) return retirer(true);
+  // Coupons pas conformes (ou pas relus) : aucune place prise ; le coupon vu sur la facture est retiré, et rejoué.
+  if (!(await couponsLancementPrets(stripeApi))) return retirer(true);
   let rang;
   try {
     const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/rpc/vrm_lancement_place`, {
       method: 'POST', headers: { ...sbCle(S), 'Content-Type': 'application/json' },
       body: JSON.stringify({ p_owner: owner, p_places: PLACES_LANCEMENT }),
     });
-    if (r.status === 404) return { ok: true, rang: null };   // 063 absente : l'offre reste fermée
-    if (!r.ok) return { ok: false };
+    if (r.status === 404) return retirer();   // 063 absente : l'offre reste fermée, aucune remise à vie
+    if (!r.ok) return aVie ? retirer(true) : { ok: false };
     rang = await r.json();
-  } catch (_) { return { ok: false }; }
+  } catch (_) { return aVie ? retirer(true) : { ok: false }; }
   const coupon = couponDuRang(rang);
-  if (!coupon) {
-    // (23 déc.) Un coupon « à vie » ATTENDU au paiement alors que plus aucune place n'était libre au premier paiement :
-    // il est retiré (jamais une remise à vie sans SA place). Le premier mois déjà payé reste tel quel.
-    const posee = facture && Array.isArray(facture.discounts) ? facture.discounts : [];
-    const remises = facture && Array.isArray(facture.total_discount_amounts) ? facture.total_discount_amounts : [];
-    const vu = JSON.stringify([posee, remises, facture && facture.discount]);
-    if (Number.isInteger(rang) && (vu.includes(COUPON_PREMIERS_VIE) || vu.includes(COUPON_LANCEMENT_VIE))) {
-      const p = await stripeApi('POST', `subscriptions/${encodeURIComponent(subId)}`, { discounts: '' }, `vrm-lanc-retire-${owner}-${subId}`);
-      return p && p.ok ? { ok: true, rang: null, retire: true } : { ok: false };
-    }
-    return { ok: true, rang: null };
-  }
+  // Plus de place (la 101e et au-delà : `null`) ou rang illisible : aucune remise à vie, celle de la facture est retirée.
+  if (!coupon) return retirer();
   // UN seul coupon (il remplace tout autre) : jamais −30 % + −10 %, ni avec le premier mois, le filleul ou un code partenaire.
-  const p = await stripeApi('POST', `subscriptions/${encodeURIComponent(subId)}`, { discounts: [{ coupon: coupon.id }], metadata: { vrm_lancement_rang: String(rang), vrm_lancement_remise: String(coupon.pourcent) } }, `vrm-lanc-${owner}-${subId}-${coupon.id}`);
+  const p = await stripeApi('POST', `subscriptions/${encodeURIComponent(subId)}`, { discounts: [{ coupon: coupon.id }], metadata: { vrm_lancement_rang: String(rang), vrm_lancement_remise: String(coupon.pourcent) } }, `vrm-lanc-${owner}-${subId}-${coupon.id}${fid}`);
   return p && p.ok ? { ok: true, rang, coupon: coupon.id } : { ok: false };
 }
