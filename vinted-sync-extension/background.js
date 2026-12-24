@@ -1588,6 +1588,7 @@ try {
     // jamais avant la fin de son évaluation.
     if (!ORIGINE_APP.test(src)) { sendResponse({ ok: false, code: 'origine' }); return false; }
     if (!msg || typeof msg !== 'object') { sendResponse({ ok: false, code: 'invalide' }); return false; }
+    try { reveilRelecture('app').catch(() => {}); } catch (_) {}   // (24 déc., <recul-relecture-regle>) l'app est ouverte : rythme d'avant
     (async () => {
       try {
         if (msg.type === 'liaison') { sendResponse(await demanderLiaison(msg)); return; }
@@ -6296,6 +6297,7 @@ function canalPageDouteux(msg) {
 
 // 5.599 (`retourrassurant`) : l'écouteur est enveloppé par `avecRetours` (un retour clair après chaque action du panneau).
 const ecouteurMessages = (msg, sender, sendResponse) => {
+  if (msg && msg.from === 'cancale-popup') { try { reveilRelecture('panneau').catch(() => {}); } catch (_) {} }   // (24 déc., <recul-relecture-regle>)
   // 5.775 (23 déc., l'extension pratique) : « Prête ✓ », ce qu'il reste pour l'heure, le diagnostic, la copie seule.
   if (msg && (msg.from === 'vrm-pratique' || msg.from === 'vrm-copie')) return pratiqueMessage(msg, sender, sendResponse);
   if(msg?.from==='vrm-parcours'){commandeParcours(msg,sender).then(sendResponse,()=>sendResponse({ok:false,message:'Le rapport local n’a pas pu être confirmé.'}));return true;}
@@ -8514,7 +8516,8 @@ async function modifierLigneCas(id, modifier, essais = 6) {
       if (!Array.isArray(out)) return null;
       // (5 déc., échelle) Une ligne du signal de travail vient d'être écrite ICI : la lecture des versions partagée par
       // ce réveil est oubliée — la relecture qui suit voit la nouvelle version (jamais sa propre écriture ignorée).
-      if (out.length >= 1) { try { if (LIGNES_TRAVAIL.includes(id)) _versionsMemo = null; } catch (_) {} return true; }
+      // (24 déc., <recul-relecture-regle>) et toute ligne suivie écrite ICI réveille les relectures (rythme d'avant).
+      if (out.length >= 1) { try { if (LIGNES_TRAVAIL.includes(id)) _versionsMemo = null; if (RECUL_LIGNES.includes(id)) await reveilRelecture('ecriture'); } catch (_) {} return true; }
     } catch (_) { return null; }
     noterDiag('cas_devance_' + id.replace(/[^a-z_]/gi, '').slice(0, 30));
     await new Promise((ok) => setTimeout(ok, 25 * (n + 1) + Math.floor(Math.random() * 40)));
@@ -14722,9 +14725,16 @@ async function horizonMarques() {
 }
 const MARQUES_REPLAN_MIN_MS = 10 * 60 * 1000;
 // 5.735 (`marquesrelevees`) : un dressing de ses comptes relevé APRÈS `ms` ? true · false (aussi « pas su » : le plan d'avant reste).
+// (24 déc., <recul-relecture-regle>) Mesuré : 80 lectures/h au repos (chaque appel du plan). Au plus une par minute, et quand rien
+// ne bouge depuis un moment, une toutes les 2 à 4 min ; sautée ⇒ false, comme « pas su » (le plan d'avant reste, jamais vidé).
+const MARQUES_RELEVE_VU = 'vrmMarquesReleveVu', MARQUES_RELEVE_BASE_MS = 60000;
 async function dressingReleveApres(ms) {
+  let vu = 0; try { vu = Number(((await chrome.storage.local.get(MARQUES_RELEVE_VU))[MARQUES_RELEVE_VU] || {}).at) || 0; } catch (_) { vu = 0; }
+  const t = Date.now();
+  if (vu > 0 && vu <= t && t - vu < (await delaiRelecture(MARQUES_RELEVE_BASE_MS))) return false;
   const r = await sbGet('app_data?id=like.harvest_*_listings&select=id,c:data->>capturedAt');
   if (!Array.isArray(r)) return false;
+  try { await chrome.storage.local.set({ [MARQUES_RELEVE_VU]: { at: Date.now() } }); } catch (_) {}
   return r.some((x) => { const t = Date.parse(String((x && x.c) || '')); return Number.isFinite(t) && t > ms; });
 }
 // Le plan : les photos à lire, couvertures d'abord (les plus récentes d'abord), puis 2e et 3e. `null` = pas su.
@@ -31589,6 +31599,8 @@ async function porteDiscretion(uid, sorte, opts = {}) {
     if (!pm.ok) return { ...refusPermis(pm), code: 'tout-arrete', depuis: Date.now() }; }
   const u = String(uid || '');
   { const vp = await pauseVacancesVrm(u, sorte); if (vp) return vp; }   // 5.783 (`vacancespage`) : en vacances dans VRM ⇒ rien (Vinted seulement)
+  // (24 déc., <recul-relecture-regle>) le GESTE automatique (pas son clic, pas un passage qui regarde) : réglages relus d'abord.
+  if (!opts.sansPrendre && !opts.manuel) { const pf = await porteFraicheur(); if (pf) return pf; }
   if (!cleDiscretionOk(u)) return null;                   // un compte de site inconnu : pas cette porte (Vestiaire `vc:{id}` 5.392, Leboncoin `lbc:{id}` 5.410)
   const t = Date.now();
   // Les autres Chrome du compte : lus seulement pour une sorte limitée (favoris, offres) — Vinted seulement.
@@ -48494,6 +48506,8 @@ function distCanalOuvrir(moi) {
       if (m.event === 'phx_error' || m.event === 'phx_close') { try { ws.close(); } catch (_) {} return; }
       if (m.event !== 'broadcast') return;
       const r = m.payload && m.payload.payload;
+      // (24 déc., <recul-relecture-regle>) une ligne suivie écrite ailleurs (l'app, un autre Chrome) : les relectures repartent.
+      if (r && String(r.owner || '') === moi && RECUL_LIGNES.includes(String(r.id || ''))) { reveilRelecture('temps_reel').catch(() => {}); return; }
       if (!r || String(r.owner || '') !== moi || !ADIST_RE_ID.test(String(r.id || ''))) return;
       distanceTick('temps-reel').catch(() => {});
     };
@@ -49689,7 +49703,9 @@ async function permisGeste(sorte, site, opts = {}) {
   let memo = {};
   try { memo = (await chrome.storage.local.get(PERMIS_CLE))[PERMIS_CLE] || {}; } catch (_) { memo = {}; }
   const vu = memo[k];
-  if (opts.verifier && vu && Date.now() - Number(vu.at || 0) < PERMIS_VERIF_TTL_MS) return vu.r;
+  // (24 déc., <recul-relecture-regle>) `verifier` seulement (rien n'est décompté, le geste redemande toujours) : rien ne bouge
+  // depuis un moment ⇒ la réponse sert plus longtemps (4 min au plus).
+  if (opts.verifier && vu && Date.now() - Number(vu.at || 0) < (await delaiRelecture(PERMIS_VERIF_TTL_MS)) && Date.now() >= Number(vu.at || 0)) return vu.r;
   let r = null, code = 0;
   try {
     const rep = await fetch('https://vrm.center/api/compte?mode=permis', { method: 'POST', headers: Object.assign({ Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' }, vcEnt),
@@ -64248,12 +64264,81 @@ GARDES_APP.poserSourceVend(() => (motsExt() === MOTS_ARTICLE.autre ? 'autre' : '
 const LIGNES_TRAVAIL = Object.freeze(['main', 'vrm_repub_programme', 'vrm_reglages_auto']);
 const CACHE_LIGNES = 'vrmCacheLignesTravail', CACHE_LIGNES_MS = 10 * 60000, CACHE_LIGNES_MAX = 2 * 1024 * 1024, VERSIONS_MEMO_MS = 3000;
 let _versionsMemo = null;   // { at, p } — seulement pour les tâches d'UN réveil (3 s), jamais un tampon
-async function versionsLignesTravail() {
+// <recul-relecture-regle> (24 déc., prop. 40 « charge » — accord de Julien : « balance les 50 »)
+// Mesuré (scripts/mesure-charge-extension.cjs, au repos, un onglet vinted.fr) : 539 requêtes Supabase/h dont ~73 % de
+// relectures « y a-t-il du nouveau ? » toutes les 30 à 60 s — les versions des lignes de travail (120/h), la ligne des
+// vacances (60/h), la date du dressing pour le plan des marques (80/h), plus 60 demandes/h de permis « vérifier » à
+// vrm.center. Quand RIEN ne bouge, ces relectures s'espacent peu à peu ; au moindre changement ou geste, elles repartent
+// au rythme d'avant. Règles :
+//   · `evt` (chrome.storage.local, loi §4.9) = le dernier changement vu ou geste ; calme = maintenant − evt ;
+//     calme < 2 min ⇒ le rythme d'avant ; < 10 min ⇒ 1 min ; < 30 min ⇒ 2 min ; au-delà ⇒ 4 min AU PLUS (`RECUL_PALIERS`) ;
+//   · réveil (`reveilRelecture`) : une version qui a bougé, une écriture de l'extension sur une ligne suivie
+//     (`modifierLigneCas`), le signal temps réel de la base (migration 040, s'il est joint), l'app ouverte qui parle à
+//     l'extension, le panneau (popup) ouvert ;
+//   · ce qui est servi pendant le recul est la DERNIÈRE LECTURE RÉUSSIE (`vrmVersionsLues`, par compte VRM) — une lecture
+//     ratée n'écrit RIEN et ne vaut jamais « rien n'a changé » ; stockage illisible ⇒ le rythme d'avant ;
+//   · aucun geste AUTOMATIQUE ne part sur des réglages relus il y a plus de 35 s (`porteFraicheur`, dans `porteDiscretion`) :
+//     les versions sont relues juste avant ; elles ont bougé ⇒ rien ne part, le moteur relit au passage suivant ; pas lues ⇒
+//     rien ne part ; et une minute d'attente quand un changement est vu alors que le recul avait SERVI les versions d'avant
+//     (un moteur a pu lire l'ancien réglage avant qu'un autre ne relise). Ses clics (`manuel`) et les passages qui regardent
+//     seulement (`sansPrendre`) n'y passent pas ;
+//   · ni les plafonds, ni la cadence, ni les délais aléatoires ne changent : seules les relectures de la BASE s'espacent.
+// </recul-relecture-regle>
+const RECUL_RELECTURE = 'vrmReculRelecture';   // { evt }
+const VERSIONS_LUES = 'vrmVersionsLues';       // { owner, at, v } — la dernière lecture RÉUSSIE des versions
+const VERSIONS_BASE_MS = 30000;                // le tic d'avant (`vrm-relais`)
+const FRAICHEUR_GESTE_MS = 35000;              // un geste automatique : des versions relues il y a moins de 35 s
+const RECUL_CHANGE = 'vrmReculChange';         // { at } — un changement vu APRÈS que le recul a servi d'anciennes versions
+const FRAICHEUR_CHANGE_MS = 60000;             // … les gestes automatiques attendent alors une minute (le moteur relit)
+const RECUL_PALIERS = Object.freeze([[2 * 60000, 0], [10 * 60000, 60000], [30 * 60000, 120000], [Infinity, 240000]]);
+const RECUL_LIGNES = Object.freeze(['main', 'vrm_repub_programme', 'vrm_reglages_auto', 'vrm_vacances_vrm', 'vrm_prix_ref', 'vrm_reglages_ext']);
+function reculPalier(calmeMs) {
+  if (!(calmeMs >= 0)) return 0;   // horloge revenue en arrière : pas de recul
+  for (const [jusqua, ms] of RECUL_PALIERS) if (calmeMs < jusqua) return ms;
+  return 0;
+}
+// Le délai permis entre deux relectures d'une chose relue d'ordinaire tous les `baseMs` : jamais moins que `baseMs`.
+async function delaiRelecture(baseMs) {
+  const b = Math.max(0, Number(baseMs) || 0), t = Date.now();
+  let st = null;
+  try { st = (await chrome.storage.local.get(RECUL_RELECTURE))[RECUL_RELECTURE] || null; } catch (_) { return b; }
+  const evt = st && Number.isFinite(Number(st.evt)) ? Number(st.evt) : null;
+  if (evt == null || evt > t) { try { await chrome.storage.local.set({ [RECUL_RELECTURE]: { evt: t } }); } catch (_) {} return b; }
+  return Math.max(b, reculPalier(t - evt));
+}
+// Quelque chose a bougé (ou il agit) : les relectures repartent au rythme d'avant, la prochaine relit tout de suite.
+async function reveilRelecture(raison, garderMemo = false) {
+  if (!garderMemo) _versionsMemo = null;
   const t = Date.now();
-  if (_versionsMemo && t >= _versionsMemo.at && t - _versionsMemo.at < VERSIONS_MEMO_MS) return _versionsMemo.p;
+  let avant = null; try { avant = (await chrome.storage.local.get(RECUL_RELECTURE))[RECUL_RELECTURE] || null; } catch (_) { avant = null; }
+  const evt0 = avant && Number.isFinite(Number(avant.evt)) ? Number(avant.evt) : null;
+  if (evt0 != null && evt0 <= t && t - evt0 < 5000) return;   // déjà réveillé il y a moins de 5 s (l'app qui bat, une rafale)
+  try { await chrome.storage.local.set({ [RECUL_RELECTURE]: { evt: t } }); } catch (_) {}
+  if (raison && (evt0 == null || !(t - evt0 < RECUL_PALIERS[0][0]))) noterDiag('recul_reveil_' + String(raison).replace(/[^a-z_]/gi, '').slice(0, 20));
+}
+async function versionsLuesRangees() {
+  let moi = ''; try { const s = await authToken(); moi = s && s.user_id ? String(s.user_id) : ''; } catch (_) { moi = ''; }
+  let v = null; try { v = (await chrome.storage.local.get(VERSIONS_LUES))[VERSIONS_LUES] || null; } catch (_) { v = null; }
+  return { moi, v: v && moi && v.owner === moi && v.v && typeof v.v === 'object' && Number.isFinite(Number(v.at)) ? v : null };
+}
+async function versionsLignesTravail(opts = {}) {
+  const t = Date.now();
+  // Une relecture FRAÎCHE (la porte d'un geste) ne reprend jamais un mémo qui a pu venir du recul.
+  if (_versionsMemo && t >= _versionsMemo.at && t - _versionsMemo.at < VERSIONS_MEMO_MS && (!opts.frais || _versionsMemo.frais)) return _versionsMemo.p;
   const p = (async () => {
+    const { moi, v: rangees } = await versionsLuesRangees();
+    // Le recul : rien n'a bougé depuis un moment ⇒ la dernière lecture RÉUSSIE, tant qu'elle a moins que le délai permis.
+    if (!opts.frais && rangees) {
+      const d = await delaiRelecture(VERSIONS_BASE_MS), age = t - Number(rangees.at);
+      if (d > VERSIONS_BASE_MS && age >= 0 && age < d) {
+        noterDiag('versions_recul');
+        // Noté : une lecture a été SERVIE par le recul (un moteur a pu prendre ses réglages sur ces versions).
+        if (!rangees.servi) { try { await chrome.storage.local.set({ [VERSIONS_LUES]: Object.assign({}, rangees, { servi: true }) }); } catch (_) {} }
+        return rangees.v;
+      }
+    }
     const rows = await sbGet(`app_data?id=in.(${LIGNES_TRAVAIL.join(',')})&select=id,r:data->>rev,u:updated_at,a:data->>at`);
-    if (!Array.isArray(rows)) return null;
+    if (!Array.isArray(rows)) return null;   // pas lue : rien n'est rangé, rien n'est réveillé
     const out = {};
     for (const id of LIGNES_TRAVAIL) {
       const l = rows.filter((x) => x && x.id === id);
@@ -64261,10 +64346,36 @@ async function versionsLignesTravail() {
       const x = l[0];
       out[id] = !x ? 'absente' : (x.r == null || x.r === '' ? null : JSON.stringify([String(x.r), x.u == null ? null : String(x.u), x.a == null ? null : String(x.a)]));
     }
+    if (moi) {
+      if (rangees && JSON.stringify(rangees.v) !== JSON.stringify(out)) {
+        // Le recul avait servi les versions d'avant : un moteur peut tenir un réglage périmé ⇒ ses gestes attendent (porteFraicheur).
+        if (rangees.servi) { try { await chrome.storage.local.set({ [RECUL_CHANGE]: { at: Date.now() } }); } catch (_) {} }
+        await reveilRelecture('change', true);
+      }
+      try { await chrome.storage.local.set({ [VERSIONS_LUES]: { owner: moi, at: Date.now(), v: out } }); } catch (_) {}
+    }
     return out;
   })().catch(() => null);
-  _versionsMemo = { at: t, p };
+  _versionsMemo = { at: t, p, frais: !!opts.frais };
   return p;
+}
+// LA PORTE DE FRAÎCHEUR d'un geste automatique (voir <recul-relecture-regle>) : null (passe) ou un refus « attends ».
+async function porteFraicheur() {
+  const refus = (quoi, ms, error) => ({ ok: false, code: 'discretion', quoi, rienParti: true, attendreMs: ms, jusqua: Date.now() + ms, error });
+  const PHRASE_CHANGE = 'Un réglage a changé dans VRM : je le relis avant d’agir, rien n’est parti.';
+  // Un changement vu il y a moins d'une minute, alors que le recul avait servi les versions d'avant : le moteur a pu décider
+  // sur l'ancien réglage (lu avant que quelqu'un d'autre ne relise) ⇒ il attend, et relit au passage suivant.
+  let ch = null; try { ch = (await chrome.storage.local.get(RECUL_CHANGE))[RECUL_CHANGE] || null; } catch (_) { ch = null; }
+  const t0 = Date.now(), dc = ch && Number.isFinite(Number(ch.at)) ? t0 - Number(ch.at) : -1;
+  if (dc >= 0 && dc < FRAICHEUR_CHANGE_MS) { noterDiag('fraicheur_change_recent'); return refus('relire', Math.max(1000, FRAICHEUR_CHANGE_MS - dc), PHRASE_CHANGE); }
+  const { v: rangees } = await versionsLuesRangees();
+  if (!rangees) return null;   // rien de servi par le recul : les lectures ont été faites en direct, comme avant
+  const t = Date.now(), age = t - Number(rangees.at);
+  if (age >= 0 && age < FRAICHEUR_GESTE_MS) return null;
+  const v = await versionsLignesTravail({ frais: true });
+  if (v === null) { noterDiag('fraicheur_pas_lue'); return refus('relire', 60000, 'VRM n’a pas pu relire tes réglages : rien n’est parti. Je réessaie dans une minute.'); }
+  if (JSON.stringify(v) !== JSON.stringify(rangees.v)) { noterDiag('fraicheur_change'); return refus('relire', 30000, PHRASE_CHANGE); }
+  return null;
 }
 // `lire()` rend la projection (tableau de lignes) ou null (« pas su ») ; rendue telle quelle, ou rangée si la version le permet.
 async function avecVersionLigne(id, cle, lire) {
@@ -78533,8 +78644,8 @@ function ecritureVacancesPermise(methode, adresse, profilId) {
   return !n || (!!profilId && n[1] === String(profilId));   // un numéro dans le chemin : SON profil, jamais un autre
 }
 let _vacVrmCache = null;
-async function vacancesVrmLue(frais) {
-  if (!frais && _vacVrmCache && Date.now() - _vacVrmCache.at < VAC_CACHE_MS && Date.now() >= _vacVrmCache.at) return _vacVrmCache.d;
+async function vacancesVrmLue(frais, ageMaxMs = VAC_CACHE_MS) {
+  if (!frais && _vacVrmCache && Date.now() - _vacVrmCache.at < Math.max(VAC_CACHE_MS, Number(ageMaxMs) || 0) && Date.now() >= _vacVrmCache.at) return _vacVrmCache.d;
   const s = await authToken().catch(() => null), owner = s && s.user_id;
   let rows = null;
   if (owner) { try { rows = await sbGet(`app_data?id=eq.${VAC_VRM}&owner=eq.${encodeURIComponent(owner)}&select=data`); } catch (_) { rows = null; } }
@@ -78776,7 +78887,10 @@ async function vacancesFileTick() {
   try {
     const ouvert = await compteConnecte('www.vinted.fr');
     if (!/^\d{1,20}$/.test(String(ouvert || ''))) return 0;
-    const d = await vacancesVrmLue(false);   // la lecture en cache (1 min) d'abord : rien en file pour ce compte ⇒ aucune lecture de plus
+    // la lecture en cache (1 min) d'abord : rien en file pour ce compte ⇒ aucune lecture de plus. (24 déc., <recul-relecture-regle>)
+    // Rien ne bouge depuis un moment ⇒ ce sondage de la file s'espace (4 min au plus) ; la PORTE des gestes (`pauseVacancesVrm`)
+    // garde sa minute.
+    const d = await vacancesVrmLue(false, await delaiRelecture(VAC_CACHE_MS));
     const x = d && d.comptes && d.comptes[String(ouvert)];
     if (!x || x.etat !== 'en-file') return 0;
     const r = await vacancesAppliquerUn(String(ouvert));
@@ -78927,6 +79041,9 @@ function grilleDe(j) {
     annuel: { ouvert: an.ouvert === true, texte: an.ouvert === true && typeof an.texte === 'string' ? an.texte : null, moisOfferts: Number.isInteger(an.moisOfferts) ? an.moisOfferts : null }, limites: lim[id] || null }; };
   return { gratuit: { id: 'gratuit', ouvert: true, texte: null, limites: lim.gratuit || null }, extension: une('extension'), pro: une('pro'), illimite: une('illimite') };
 }
+// (24 déc., proposition 65) « TTC » ou « TVA non applicable, art. 293 B du CGI » à côté de chaque prix : la mention que le
+// serveur a lue dans public/legal/editeur.js (`mentionTva`, api/_lib/mention-tva.js) ; rien de lu ⇒ « TTC », jamais une franchise devinée.
+function mentionTvaExt(j) { return j && j.mentionTva === 'franchise' ? 'franchise' : 'ttc'; }
 async function offresCompteLire() {
   const r = await routeCompteVrm('abonnement', 'GET', null);
   if (r.code === 'pas-connecte') return { ok: true, connecte: false };
@@ -78938,7 +79055,7 @@ async function offresCompteLire() {
     annuleFinPeriode: j.annuleFinPeriode === true, peutGerer: j.peutGerer === true, proprietaire: j.proprietaire === true, configure: j.configure === true,
     paiementOuvert: j.configure === true && j.mentionsCompletes === true && j.prixConforme !== false,
     essaiDispo: j.essaiDispo === true, essaiJours: Number.isInteger(j.essaiJours) ? j.essaiJours : null, essai: j.essaiServeur || null, finEssai: j.finEssai || null,
-    lancement: j.lancement || null, grille: grilleDe(j), droits: j.droits || null, places: await placesDe(j), retour };
+    lancement: j.lancement || null, grille: grilleDe(j), droits: j.droits || null, places: await placesDe(j), mentionTva: mentionTvaExt(j), retour };
 }
 // ══ (23 déc., ext-autonome) LES PLACES DES COMPTES VINTED, DANS LE PANNEAU <places-panneau-regle> ═══════════════════════════
 //  La MÊME règle que l'app (src/abonnement/places.js `lignesPlaces` / `issueLiberation`, recopiées ici à l'identique et
@@ -78993,7 +79110,9 @@ async function offresCompteCarte(msg) {
     if (!OFFRES_PAYANTES_EXT.includes(plan)) return { ok: false, code: 'plan' };
     // SES deux cases, cochées par lui : sans elles rien ne part (le serveur le refuse aussi).
     if (msg.cgv !== true || msg.accesImmediat !== true) return { ok: false, code: 'cases' };
-    const r = await routeCompteVrm('checkout', 'POST', { plan, intervalle, cgv: true, accesImmediat: true, langue: langueCompte() });
+    // (24 déc., Julien : « une pour Vinted et une pour eBay ») 9,99 et 19,99 € : le panneau vend la version VINTED (l'extension est
+    // l'outil de Vinted) — le site part TOUJOURS avec le paiement, jamais laissé au serveur ; le serveur le vérifie (`siteAuPaiement`).
+    const r = await routeCompteVrm('checkout', 'POST', { plan, intervalle, cgv: true, accesImmediat: true, langue: langueCompte(), ...(plan === 'extension' || plan === 'pro' ? { plateforme: 'vinted' } : {}) });
     if (r.code === 'pas-connecte') return { ok: false, code: 'pas-connecte' };
     const url = String((r.j && r.j.url) || '');
     if (!r.ok || !RE_CHECKOUT_STRIPE.test(url)) return { ok: false, code: (r.j && r.j.erreur) || r.code || 'serveur', message: typeof (r.j && r.j.message) === 'string' ? r.j.message.slice(0, 300) : '' };
@@ -79012,7 +79131,7 @@ async function offresCompteCarte(msg) {
   if (quoi === 'essai') {
     const plan = String((msg && msg.plan) || 'pro');
     if (msg.confirme !== true) return { ok: false, code: 'confirme' };
-    const r = await routeCompteVrm('essai-sans-carte', 'POST', { plan });
+    const r = await routeCompteVrm('essai-sans-carte', 'POST', { plan, ...(plan === 'extension' || plan === 'pro' ? { plateforme: 'vinted' } : {}) });   // (24 déc.) la version Vinted
     if (!r.ok) return { ok: false, code: (r.j && (r.j.raison || r.j.erreur)) || r.code || 'serveur', message: typeof (r.j && r.j.message) === 'string' ? r.j.message.slice(0, 300) : '' };
     await oublierOffrePanneau(); _tiersOffreMemo = null;
     const o = await offrePanneau({ frais: true }).catch(() => null);
@@ -79020,6 +79139,20 @@ async function offresCompteCarte(msg) {
     return { ok: true, essai: true, plan: o && o.etat === 'lu' ? o.plan : null };
   }
   if (quoi === 'liberer') return libererPlaceExt(msg);
+  // (24 déc., Julien : « une pour Vinted et une pour eBay ») CHANGER DE SITE à 9,99 € / 19,99 € — geste `site` :
+  //   { action: 'offresCompte', quoi: 'site', plateforme: 'vinted' | 'ebay', confirme: true } (SON toucher confirmé)
+  //   ⇒ POST ?mode=compte-vendeur ; rend { ok: true, plateformeSolo } ou { ok: false, code, message, prochainChangement }.
+  //   Le serveur décide de tout (offre à un site, version ouverte, une fois tous les 30 jours, effet immédiat) ; ici rien n'est deviné.
+  if (quoi === 'site') {
+    const pf = msg && (msg.plateforme === 'vinted' || msg.plateforme === 'ebay') ? msg.plateforme : '';
+    if (!pf) return { ok: false, code: 'plateforme' };
+    if (msg.confirme !== true) return { ok: false, code: 'confirme' };
+    const r = await routeCompteVrm('compte-vendeur', 'POST', { plateforme: pf, confirme: true });
+    if (r.code === 'pas-connecte') return { ok: false, code: 'pas-connecte' };
+    if (!r.ok || !(r.j && r.j.ok)) return { ok: false, code: (r.j && r.j.erreur) || r.code || 'serveur', message: typeof (r.j && r.j.message) === 'string' ? r.j.message.slice(0, 300) : '', prochainChangement: (r.j && r.j.prochainChangement) || null };
+    await oublierOffrePanneau(); _tiersOffreMemo = null;
+    return { ok: true, plateformeSolo: r.j.plateformeSolo || null };
+  }
   if (quoi === 'parrain') {
     const code = String((msg && msg.code) || '').trim();
     if (!/^[A-Za-z0-9_-]{3,40}$/.test(code)) return { ok: false, code: 'forme' };
