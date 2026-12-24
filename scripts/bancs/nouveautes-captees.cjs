@@ -38,7 +38,9 @@ async function ouvrirSur(nav, W, b, tab) {
 }
 const marques = (o, genre) => o.pg.evaluate((g) => [...document.querySelectorAll(`[data-nouveau="${g}"]`)].map((m) => {
   // Visible = dans la fenêtre ET dans chaque conteneur qui découpe (une liste qui défile s'arrête au-dessus de la barre du bas).
-  const r = m.getBoundingClientRect(); const h = m.closest('[data-vrm-nouveau]');
+  // (24 déc.) Une conversation NON LUE porte déjà le point du non-lu : sa marque n'a ni diode ni mot visible (largeur 0,
+  // src/messages/messages-21dec.css `vrm-nouveau-sans-diode`) — c'est la RANGÉE teintée qui se voit ; on la mesure elle.
+  const h = m.closest('[data-vrm-nouveau]'); const r0 = m.getBoundingClientRect(); const r = r0.width > 0 || !h ? r0 : h.getBoundingClientRect();
   let haut = 0, bas = innerHeight;
   for (let p = m.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p); if (/(auto|scroll|hidden|clip)/.test(o.overflowY)) { const q = p.getBoundingClientRect(); haut = Math.max(haut, q.top); bas = Math.min(bas, q.bottom); } }
   const vu = Math.min(r.bottom, bas) - Math.max(r.top, haut);
