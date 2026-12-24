@@ -262,6 +262,7 @@ const NOMS_ACTION = { republication: 'republications', offre: 'offres acceptées
 // des offres (`offres.nom.*` : Essentiel, Tout VRM).
 const eur = (c) => `${(Number(c) / 100).toFixed(2).replace('.', ',')} €`;
 const ESSENTIEL = `l’offre Essentiel (${eur(PRIX_EXTENSION_CENTIMES)})`, TOUT_VRM = `Tout VRM (${eur(PRIX_PRO_CENTIMES)})`;
+const PHRASE_PLAN_ESSENTIEL = `Ce geste est dans ${TOUT_VRM} : rien n’est parti. Change d’offre dans VRM (Paramètres → Abonnement).`;
 const PHRASES = {
   plateforme: 'Cette plateforme n’est pas dans ton offre : rien n’est parti. Change d’offre dans VRM (Paramètres → Abonnement).',
   plan: `Ce geste fait partie des offres payantes : rien n’est parti. ${ESSENTIEL[0].toUpperCase()}${ESSENTIEL.slice(1)} l’ouvre sans limite.`,
@@ -361,7 +362,8 @@ export async function decisionServeur(owner, acc, sorte, site, { cle = null, ver
     }
   }
   const d = decisionGeste(regle, site, sorte, { cle, verifier });
-  if (!d.ok) return { ok: false, status: 403, plan: planGeste, raison: d.raison, message: PHRASES[d.raison] };
+  // (24 déc.) À 9,99 €, un geste « plan » (relier un achat) est dans Tout VRM : jamais « fait partie des offres payantes » à qui paie déjà.
+  if (!d.ok) return { ok: false, status: 403, plan: planGeste, raison: d.raison, message: d.raison === 'plan' && planGeste === 'extension' ? PHRASE_PLAN_ESSENTIEL : PHRASES[d.raison] };
   // (21 déc.) LE COMPTE VINTED du geste : dans les places de l'offre (Gratuit 1, Extension 5). Une offre qui limite et un
   // compte pas dit (extension d'avant) ou pas lu ⇒ refusé ; au-delà ⇒ refusé, avec la phrase et le bouton d'offre.
   const max = droitsDuPlan(planGeste).comptesVinted;
