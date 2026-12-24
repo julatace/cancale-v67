@@ -79,18 +79,41 @@ Relevé ce soir :
    manifeste 5.790.0 (inoffensif, mais un relecteur compare).
 4. L'en-tête de `fiche-fr.md` parle encore de la 5.655.0 (les droits n'ont pas changé depuis : l'audit le confirme).
 
-✅ **Corrigé le 24 déc. dans `docs/web-store/` et `docs/boutiques/edge.md`** : 2 et 3 et 4 réglés ; pour 1, la phrase
-alignée sur le résumé est posée dans les 5 langues (« Vinted est ouvert à tous dès aujourd'hui ; Leboncoin et Vestiaire
-Collective s'ouvrent progressivement dans VRM, eBay arrive bientôt. »). Compte exact du manifeste 5.790.0 :
+✅ **Corrigé le 24 déc. dans `docs/web-store/` et `docs/boutiques/edge.md`** : 2 et 3 et 4 réglés ; pour 1, la phrase de
+la décision de Julien (eBay ouvert le 24 déc.) est posée dans les 5 langues et dans Edge : « Vinted et eBay sont
+ouverts à tous ; Leboncoin et Vestiaire Collective arrivent bientôt. » Compte exact du manifeste 5.790.0 :
 **11 autorisations** (`cookies`, `storage`, `unlimitedStorage`, `alarms`, `scripting`, `tabs`, `downloads`,
 `contextMenus`, `power`, `notifications`, `offscreen`), **26 sites**, **11 sites facultatifs** (dont `kops.gg` et
 `*.kops.gg`, justifiés dans les 5 fiches et dans Edge). Les chiffres « 7 » et « 10 » venaient de l'ancien
 `docs/chrome-web-store/README.md` (novembre) : un avertissement y est posé.
 
-**Ce soir, sans toucher l'extension** : coller les descriptions du §2 ci-dessous (alignées, sans promesse contraire au
-résumé) et, dans la case « autorisations d'hôte », coller le tableau du §2.6 (exactement les sites du manifeste).
-Le résumé et la tuile ne peuvent changer qu'avec une nouvelle version : proposition pour la prochaine, résumé
-« Vinted d'abord » si Leboncoin/Vestiaire restent fermés au lancement.
+**Ce soir, sans toucher l'extension** : coller les descriptions du §2 ci-dessous (qui disent la décision : Vinted et
+eBay ouverts, Leboncoin et Vestiaire bientôt) et, dans la case « autorisations d'hôte », le tableau de la fiche.
+⚠️ Le résumé et la tuile promettent encore Leboncoin et Vestiaire : ils ne changent qu'avec le paquet du **train
+ext 18** (R4bis).
+
+### R4bis — Résumé et tuile : à changer dans le paquet du **train ext 18** (relevé le 24 déc.)
+Décision de Julien : **Vinted et eBay ouverts à tous ; Leboncoin et Vestiaire Collective arrivent bientôt.** Les
+descriptions le disent (5 langues + Edge). Mais ce qui est DANS le paquet ou dans les images promet encore Leboncoin et
+Vestiaire comme disponibles, et ne nomme pas eBay :
+- résumé `_locales/{fr,en,es,it,de}/messages.json` (`description`) — FR : « Relie tes comptes Vinted, Leboncoin et
+  Vestiaire à VRM : annonces, ventes, colis et bordereaux, depuis ton navigateur. » (idem dans les 4 autres langues) ;
+- tuiles `docs/web-store/images/{,en-,es-,it-,de-}tuile-440x280.png` et `…tuile-1400x560.png`, et
+  `docs/boutiques/visuels/` : « Vinted, Leboncoin, Vestiaire Collective » ;
+- mots de recherche d'Edge (`edge.md` §5) : « leboncoin », « vestiaire collective » (à remplacer par « ebay »).
+
+Proposition de résumés pour le train ext 18 (≤ 132 caractères, à vérifier par `paquet-web-store.cjs`) :
+- FR : `Relie tes comptes Vinted et eBay à VRM : annonces, ventes, colis et bordereaux, depuis ton navigateur.`
+- EN : `Connect your Vinted and eBay accounts to VRM: listings, sales, parcels and labels, from your browser.`
+- ES : `Conecta tus cuentas de Vinted y eBay a VRM: anuncios, ventas, paquetes y etiquetas, desde tu navegador.`
+- IT : `Collega i tuoi account Vinted ed eBay a VRM: annunci, vendite, pacchi ed etichette, dal tuo browser.`
+- DE : `Verbinde deine Vinted- und eBay-Konten mit VRM: Anzeigen, Verkäufe, Pakete und Etiketten, im Browser.`
+
+Puis refaire les tuiles (`node scripts/boutiques-visuels.cjs --langue <l>`) avec « Vinted, eBay », et recopier les
+résumés dans le bloc `<!-- resume -->` des 5 fiches. ⚠️ Avec eBay ouvert, l'« objectif unique » et la fiche devront
+aussi nommer eBay, qui reste un droit FACULTATIF dans le manifeste 5.790.0. **Le tableau des hôtes n'est pas touché
+ici** : l'agent de `claude/ext-pays-24dec` ajoute les Vinted européens en euros et eBay .de/.it/.es au manifeste et met
+le tableau à jour.
 
 ### R5 — « Contrôle à distance » : l'app envoie des commandes et une configuration signée (MOYEN-FAIBLE)
 Ce sont des **données** (gestes d'une liste fixée dans le code, chemins de lecture, traductions de statuts), jamais du
@@ -135,14 +158,14 @@ Sans compte VRM de démonstration dans « Instructions de test », refus fréque
 ### 2.3 Description
 
 Coller **tel quel** le bloc `<!-- description -->` de la fiche de la langue : `docs/web-store/fiche-fr.md`,
-`fiche-en.md`, `fiche-es.md`, `fiche-it.md`, `fiche-de.md` (les 5 existent ; corrigés le 24 déc. : phrase alignée sur
-le résumé, clics de l'extension dits). Les phrases posées :
+`fiche-en.md`, `fiche-es.md`, `fiche-it.md`, `fiche-de.md` (les 5 existent ; corrigés le 24 déc. : décision Vinted + eBay
+ouverts, Leboncoin et Vestiaire bientôt ; clics de l'extension dits). Les phrases posées :
 
-> FR : Vinted est ouvert à tous dès aujourd'hui ; Leboncoin et Vestiaire Collective s'ouvrent progressivement dans VRM, eBay arrive bientôt.
-> EN : Vinted is open to everyone today; Leboncoin and Vestiaire Collective are opening gradually in VRM, eBay is coming soon.
-> ES : Vinted está abierto a todos desde hoy; Leboncoin y Vestiaire Collective se abren progresivamente en VRM, eBay llega pronto.
-> IT : Vinted è aperto a tutti da oggi; Leboncoin e Vestiaire Collective si aprono gradualmente in VRM, eBay arriva presto.
-> DE : Vinted ist ab heute für alle offen; Leboncoin und Vestiaire Collective öffnen sich schrittweise in VRM, eBay kommt bald.
+> FR : Vinted et eBay sont ouverts à tous ; Leboncoin et Vestiaire Collective arrivent bientôt.
+> EN : Vinted and eBay are open to everyone; Leboncoin and Vestiaire Collective are coming soon.
+> ES : Vinted y eBay están abiertos a todos; Leboncoin y Vestiaire Collective llegarán pronto.
+> IT : Vinted ed eBay sono aperti a tutti; Leboncoin e Vestiaire Collective arriveranno presto.
+> DE : Vinted und eBay sind für alle offen; Leboncoin und Vestiaire Collective kommen bald.
 
 > FR : Pour certains gestes (republier, remplir le formulaire d'une annonce), elle clique elle-même dans la page du site, à ta demande et sous tes yeux.
 > EN : For some actions (reposting, filling in a listing form), it clicks in the site's page itself, on your request and in front of you.
@@ -280,7 +303,7 @@ Données des captures : inventées (mode exemple), aucune vraie vente.
 ## 5. Microsoft Edge Add-ons — même paquet
 
 Fiche complète prête à coller : **`docs/boutiques/edge.md`** (24 déc. : objectif, tableau des sites et description
-recopiés de `fiche-fr.md` 5.790.0 — eBay facultatif, `souk.to` ajouté, clics dits, phrase alignée).
+recopiés de `fiche-fr.md` 5.790.0 — eBay facultatif, `souk.to` ajouté, clics dits, « Vinted et eBay ouverts, Leboncoin et Vestiaire bientôt »).
 
 1. Ouvrir **https://partner.microsoft.com/dashboard/microsoftedge/** avec un compte Microsoft → s'inscrire au
    programme **Microsoft Edge** : **gratuit**, compte individuel suffit (vérification d'identité possible, 1 à 3 jours).
@@ -309,7 +332,7 @@ Mêmes risques que pour Google (§1) ; Microsoft est en général moins strict s
 | P1 | Écran de consentement explicite avant le premier envoi des jetons de session (s'il manque sous cette forme) | R2 |
 | P2 | Remplacer `*.amazonaws.com` par les stockages S3 exacts mesurés | R3 |
 | P3 | Leboncoin, Vestiaire, Vinted hors France en `optional_host_permissions` | R3, R4 |
-| P4 | Résumé et tuile alignés sur ce qui est ouvert au lancement | R4 |
+| P4 | **Train ext 18** : résumé (`_locales/*/messages.json`) et tuiles alignés sur Vinted + eBay (§1, R4bis) | R4 |
 | P5 | Envoi automatique aux favoris hors de la version boutique, ou seulement sur clic confirmé | R1 |
 | P6 | Refaire `capture-5` (fiches déjà corrigées le 24 déc.) | R10 |
 | P7 | Icône 128 avec 16 px de marge transparente | R10 |

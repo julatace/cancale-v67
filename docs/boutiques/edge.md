@@ -7,7 +7,7 @@
 
 **Fichier à envoyer** : `https://vrm.center/VRM-extension-webstore.zip` (le paquet de la boutique Chrome : même code,
 `manifest.json` à la racine ; Edge l'accepte tel quel). `dist/boutiques/VRM-<version>-edge.zip` (`node scripts/paquets-boutiques.cjs`) a le même contenu.
-> 24 déc. 2026 : objectif, tableau des sites et description recopiés de nouveau de `docs/web-store/fiche-fr.md` (5.790.0 : eBay facultatif, souk.to ajouté, clics de l'extension dits, Leboncoin et Vestiaire « s'ouvrent progressivement »).
+> 24 déc. 2026 : objectif, tableau des sites et description recopiés de nouveau de `docs/web-store/fiche-fr.md` (5.790.0 : eBay facultatif, souk.to ajouté, clics de l'extension dits, « Vinted et eBay sont ouverts à tous ; Leboncoin et Vestiaire Collective arrivent bientôt »).
 > 18 déc. 2026 : tableaux et description recopiés de `docs/web-store/fiche-fr.md` (la source). Pas à pas : `docs/passation/2026-12-18-publier-extension.md`.
 
 ## 1. Packages → déposer le zip
@@ -111,7 +111,7 @@ Ses garde-fous
 • Elle ne lit jamais le mot de passe de tes comptes de revente ni ton historique de navigation.
 • Ce qu'elle lit part uniquement dans TON compte VRM. Rien n'est vendu, rien ne sert à la publicité.
 
-Il faut un compte VRM (vrm.center). Une offre gratuite permet d'utiliser l'extension sur un compte Vinted ; les offres payantes, ce qu'elles ouvrent et leurs prix sont sur https://vrm.center/tarifs. Vinted est ouvert à tous dès aujourd'hui ; Leboncoin et Vestiaire Collective s'ouvrent progressivement dans VRM, eBay arrive bientôt. Détail de ce que l'extension lit et envoie : https://vrm.center/legal/extension.html
+Il faut un compte VRM (vrm.center). Une offre gratuite permet d'utiliser l'extension sur un compte Vinted ; les offres payantes, ce qu'elles ouvrent et leurs prix sont sur https://vrm.center/tarifs. Vinted et eBay sont ouverts à tous ; Leboncoin et Vestiaire Collective arrivent bientôt. Détail de ce que l'extension lit et envoie : https://vrm.center/legal/extension.html
 
 VRM est un outil indépendant, ni affilié ni approuvé par Vinted, Leboncoin ou Vestiaire Collective.
 <!-- /description -->
