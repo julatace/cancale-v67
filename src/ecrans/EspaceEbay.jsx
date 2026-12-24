@@ -205,6 +205,7 @@ const PARTIE_DE_SECTION = Object.freeze({ annonces: ['annonces', 'enligne'], ven
 // { appel, comptes, compte, defauts, typeCompte, corpsCompte } pour l'assistant (la route eBay de l'app, jamais une autre).
 import IdentiteSite, { directionIdentite } from './IdentiteSite.jsx';
 import { DemarrageEbay, FraicheurEbay, useEtatEbayDemarrage } from '../ebay/Demarrage.jsx';   // (23 déc., lot ebay-bases) 3 étapes, « eBay à jour »
+import BandeEbay from '../ebay/BandeEbay.jsx';   // (24 déc., propositions 27 et 29) UNE bande de chiffres en haut de l'onglet
 
 export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier = null, baseKO = false, load = null, save = null, onCloudReady = null, publication = null, lirePolitiques = null, compteNom = '' }) {
   const rub = rubriqueDe(sub);
@@ -347,8 +348,8 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     const argent = av || mo;
     const etatAuto = load ? (() => { try { const v = load('vrm_ebay_auto_actif', null); return v === true ? 'allumes' : v === false ? 'eteints' : 'regler'; } catch (_) { return 'regler'; } })() : 'regler';
     const cases = [
-      { cle: 'ventes', icone: 'camion', partie: ['ventes'], n: r.aExpedier === undefined ? undefined : Number.isFinite(r.aExpedier) ? r.aExpedier : null, unite: 'ebe.g.u.ventes', info: n > 0 ? r.delai || '' : '', action: n > 0 },
-      { cle: 'offres', icone: 'euro', partie: ['echanges', 'offres'], n: of === undefined ? undefined : of ? of.n : null, plus: !!(of && of.auMoins), unite: 'ebe.g.u.offres' },
+      { cle: 'ventes', icone: 'camion', partie: ['ventes'], n: 'voir', unite: 'ebe.g.u.ventes', info: n > 0 ? r.delai || '' : '', action: n > 0 },
+      { cle: 'offres', icone: 'euro', partie: ['echanges', 'offres'], n: 'voir', unite: 'ebe.g.u.offres' },
       { cle: 'messages', icone: 'message', partie: ['echanges', 'messages'], n: ms === undefined ? undefined : ms ? ms.n : null, plus: !!(ms && ms.auMoins), unite: 'ebe.g.u.messages' },
       // Annonces : le nombre « en ligne » est dans le bloc d'identité ; la case dit ses OBSERVATEURS (lus), sinon « Voir ».
       // (20 déc., coordinateur) Titrée « Observateurs · sur tes annonces » (pas « 8 Annonces », qui contredisait « 3 en ligne ») ; le nombre
@@ -363,7 +364,10 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     const ventes = dernieresVentesEbay(r.commandes, r.garder, r.recuDe);
     return (
       <>
-        {dir ? <IdentiteSite site="ebay" direction={dir} ligne={compteNom || ''} qui={compteNom || ''} enLigne={r.enLigne ? r.enLigne.n : r.enLigne}/> : null}
+        {/* (24 déc., propositions 27 et 29) LA BANDE en haut : En ligne · À envoyer · Offres · Ventes ce mois, chacun ouvre SA partie. Ces
+            nombres ne sont plus redits dessous (ni l'enseigne ni les cases) : chaque nombre UNE fois sur l'écran (§7). */}
+        <BandeEbay donnees={{ enLigne: r.enLigne, aExpedier: r.aExpedier, offres: of, commandes: r.commandes === undefined ? undefined : r.commandes, garder: r.garder }} onAller={montrerPartie}/>
+        {dir ? <IdentiteSite site="ebay" direction={dir} ligne={compteNom || ''} qui={compteNom || ''}/> : null}
         {/* (23 déc., lot ebay-bases) « eBay à jour il y a 2 min » + Actualiser, puis les 3 étapes du départ tant qu'une reste. */}
         <FraicheurEbay lecture={lectureDem}/>
         <DemarrageEbay relie={relie} politiques={lirePolitiques ? politiques : null} onRelier={onRelier} lecture={lectureDem}/>
@@ -406,6 +410,10 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     );
   }, [onPublier, ouvrirVente, montrerPartie, compteNom, ouvrir, load, lectureDem, relie, politiques, lirePolitiques, onRelier]);
   const espace = React.useMemo(() => ({ rubriques: null, mode, onCase: (k) => montrerPartie(k), reussir, conseil, accueil }), [mode, montrerPartie, reussir, conseil, accueil]);
+  // (24 déc., propositions 27 et 29) Dans une partie : la MÊME bande, lue par le même tableau (src/ebay/EspaceEbay.jsx, gardé 3 min par
+  // compte : changer de partie ne relit pas eBay) ; rien d'autre de l'accueil au-dessus de la partie.
+  const espaceBande = React.useMemo(() => ({ rubriques: null, mode, onCase: (k) => montrerPartie(k),
+    accueil: (r) => <BandeEbay actif={partie} donnees={{ enLigne: r.enLigne, aExpedier: r.aExpedier, offres: r.offres === undefined ? undefined : r.offres && Number.isFinite(r.offres.n) ? r.offres : null, commandes: r.commandes, garder: r.garder }} onAller={montrerPartie}/> }), [mode, montrerPartie, partie]);
   React.useEffect(() => { if (rub || publier) { try { window.scrollTo({ top: 0 }); } catch (_) {} } }, [rub && rub.cle, publier]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Les bulles de CET écran (la première fois seulement), posées une fois l'écran dessiné (leurs cibles existent alors).
   const ecran = publier ? 'publier' : rub ? rub.cle : 'jour';
@@ -483,6 +491,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
       <>
         {tete(false)}
         <PlaceRobot ecran="ebay"/>
+        {rendre ? rendre('tableau', { aller, sansSelecteur: true, bande: true, espace: espaceBande }) : null}
         {/* (20 déc., refonte) UNE rangée de navigation : « ‹ eBay » puis les quatre parties en TUILES (rayon 10, la choisie un peu plus
             claire avec sa diode — jamais une capsule blanche), comme les onglets des grands sites. */}
         <nav ref={refParties} className="vrm-ebe-parties vrm-ebe-nav" data-ebe-parties={partie} aria-label={tr('ebe.s.libelle')}>
