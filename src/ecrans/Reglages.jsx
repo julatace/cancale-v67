@@ -3877,7 +3877,7 @@ function DoubleVerification({ onEtat } = {}) {
   const champ = { width:150, boxSizing:'border-box', border:`1px solid ${C.border}`, borderRadius:12, padding:'10px 12px', fontSize:17, letterSpacing:4, textAlign:'center', background:C.bg, color:C.text, outline:'none', fontFamily:'inherit', fontVariantNumeric:'tabular-nums' };
   const champNom = { width:'100%', maxWidth:260, boxSizing:'border-box', border:`1px solid ${C.border}`, borderRadius:12, padding:'10px 12px', fontSize:17, background:C.bg, color:C.text, outline:'none', fontFamily:'inherit', minHeight:44 };
   const txt = { fontSize:13, color:C.muted, lineHeight:1.55 };
-  const PASSU = "Le service de connexion ne répond pas — rien n'a changé. Réessaie dans un instant.";
+  const PASSU = tr('mfa2.passu');
   // Le champ « nom » se remplit d'une proposition libre dès qu'on sait ce qui
   // existe (jamais par-dessus ce qu'il a tapé).
   React.useEffect(() => { if (f && !nom) setNom(nomParDefaut(f.verifies, f.verifies.length > 0)); }, [f]);
@@ -3887,7 +3887,7 @@ function DoubleVerification({ onEtat } = {}) {
     if (busy || !f) return;
     const ajout = verifies.length > 0;
     const n = String(nom || '').trim().slice(0, NOM_APPAREIL_MAX) || nomParDefaut(verifies, ajout);
-    if (nomAppareilPris(n, verifies)) { setMsg({ t: `Tu as déjà un appareil nommé « ${n} » : choisis un autre nom, pour savoir lequel retirer le jour où il le faudra.`, ton: 'err' }); return; }
+    if (nomAppareilPris(n, verifies)) { setMsg({ t: tr('mfa2.nomPris', { nom: n }), ton: 'err' }); return; }
     setBusy(true); setMsg(null);
     // Un essai d'activation laissé en plan (facteur non vérifié) bloquerait le
     // suivant : on le retire d'abord (un facteur non vérifié ne protège rien).
@@ -3899,9 +3899,9 @@ function DoubleVerification({ onEtat } = {}) {
       const brut = String((r.json && (r.json.code || r.json.error_code)) || '') + ' ' + String((r.json && (r.json.msg || r.json.message)) || '');
       if (mfaInjoignable(r)) setMsg({ t: PASSU, ton: 'passu' });
       else if (r.status === 429) setMsg({ t: MFA_TROP() + ' ' + tr('cx.mfa.rienChange'), ton: 'err' });
-      else if (/name_conflict|friendly name/i.test(brut)) setMsg({ t: `Le service de connexion connaît déjà un appareil nommé « ${n} » : choisis un autre nom. Rien n'a changé.`, ton: 'err' });
-      else if (r.status === 403 || /insufficient_aal|aal2/i.test(brut)) setMsg({ t: "Pour ajouter un appareil, VRM doit d'abord revérifier ton code : déconnecte-toi, reconnecte-toi (mot de passe + code), puis réessaie. Rien n'a changé.", ton: 'err' });
-      else setMsg({ t: (r.json && (r.json.msg || r.json.message)) ? `Le service de connexion a refusé : « ${r.json.msg || r.json.message} ». Rien n'est activé.` : `Le service de connexion a refusé (erreur ${r.status}). Rien n'est activé.`, ton: 'err' });
+      else if (/name_conflict|friendly name/i.test(brut)) setMsg({ t: tr('mfa2.nomConflit', { nom: n }), ton: 'err' });
+      else if (r.status === 403 || /insufficient_aal|aal2/i.test(brut)) setMsg({ t: tr('mfa2.aal2'), ton: 'err' });
+      else setMsg({ t: (r.json && (r.json.msg || r.json.message)) ? tr('mfa2.refuseMsg', { msg: r.json.msg || r.json.message }) : tr('mfa2.refuseCode', { code: r.status }), ton: 'err' });
       return;
     }
     const qr = await import('../qrMfa.js').then((m) => m.qrMfa(t)).catch(() => '');   // (6 nov., vitesse 2) à la demande
@@ -3916,7 +3916,7 @@ function DoubleVerification({ onEtat } = {}) {
     if (busy || !cours?.id) return;
     setBusy(true); setMsg(null);
     const d = await mfaAppel('DELETE', `factors/${encodeURIComponent(cours.id)}`);
-    if (!d.ok) { setBusy(false); setMsg({t:"L’ancienne configuration n’a pas pu être annulée. Réessaie avant de créer un nouveau code QR.",ton:'err'}); return; }
+    if (!d.ok) { setBusy(false); setMsg({t:tr('mfa2.recommencerKo'),ton:'err'}); return; }
     setCours(null); setCode(''); setBusy(false);
     await creer();   // même nom : le champ le garde pendant l'étape du QR
   };
@@ -3926,13 +3926,13 @@ function DoubleVerification({ onEtat } = {}) {
     const ajout = !!cours.ajout, n = cours.nom;
     const r = await mfaVerifierCode(cours.id, code, n);
     setBusy(false);
-    const rien = ajout ? ' Cet appareil n’est pas ajouté.' : ' Rien n’est activé.';
-    if (r.passu) { setMsg({ t: "Je n'ai pas pu vérifier ce code : le service de connexion ne répond pas." + rien + ' Réessaie.', ton: 'passu' }); return; }
-    if (!r.ok) { setMsg({ t: (r.message || 'Code refusé.') + rien, ton: 'err' }); setCode(''); return; }
+    const rien = ' ' + (ajout ? tr('mfa2.rienAjout') : tr('mfa2.rienActive'));
+    if (r.passu) { setMsg({ t: tr('mfa2.pasVerifie') + rien + ' ' + tr('mfa2.reessaie'), ton: 'passu' }); return; }
+    if (!r.ok) { setMsg({ t: (r.message || tr('mfa2.codeRefuse')) + rien, ton: 'err' }); setCode(''); return; }
     setCours(null); setCode(''); setNom('');
     setMsg({ t: ajout
-      ? `« ${n} » est ajouté. À la connexion, le code de n'importe lequel de tes ${verifies.length + 1} appareils marche : si l'un est perdu, entre avec l'autre et retire le perdu ici.`
-      : 'Double vérification activée. À ta prochaine connexion, VRM te demandera le code de ton app après ton mot de passe.', ton: 'ok' });
+      ? tr('mfa2.ajoute', { nom: n, n: verifies.length + 1 })
+      : tr('mfa2.active'), ton: 'ok' });
     relire();
   };
   // Retirer UN appareil. Le code peut venir de N'IMPORTE LEQUEL : on essaie
@@ -3945,12 +3945,12 @@ function DoubleVerification({ onEtat } = {}) {
     setBusy(true); setMsg(null);
     const ordre = [...verifies.map((x) => String(x.id)).filter((x) => x !== cible), cible];
     const v = await mfaVerifierCodeParmi(ordre, code);
-    const reste = dernier ? ' La double vérification reste activée.' : ` « ${cours.nom} » reste enregistré.`;
+    const reste = ' ' + (dernier ? tr('mfa2.resteActive') : tr('mfa2.resteEnregistre', { nom: cours.nom }));
     if (!v.ok) {
       setBusy(false);
-      if (v.passu) setMsg({ t: "Je n'ai pas pu vérifier ce code : le service de connexion ne répond pas." + reste + ' Réessaie.', ton: 'passu' });
-      else if (v.introuvable) { setMsg({ t: 'La liste de tes appareils a changé entre-temps : je la relis.', ton: 'passu' }); setCours(null); relire(); }
-      else { setMsg({ t: (v.message || 'Code refusé.') + reste, ton: 'err' }); setCode(''); }
+      if (v.passu) setMsg({ t: tr('mfa2.pasVerifie') + reste + ' ' + tr('mfa2.reessaie'), ton: 'passu' });
+      else if (v.introuvable) { setMsg({ t: tr('mfa2.listeChangee'), ton: 'passu' }); setCours(null); relire(); }
+      else { setMsg({ t: (v.message || tr('mfa2.codeRefuse')) + reste, ton: 'err' }); setCode(''); }
       return;
     }
     const d = await mfaAppel('DELETE', `factors/${encodeURIComponent(cible)}`);
@@ -3966,12 +3966,12 @@ function DoubleVerification({ onEtat } = {}) {
         writeSession({ ...cur, totp: (Array.isArray(cur.totp) ? cur.totp : []).filter((x) => x !== cible), totpNoms: noms });
       }
       setCours(null); setNom('');   // la proposition de nom se refait sur la liste relue
-      if (dejaParti) setMsg({ t: `« ${cours.nom} » n'était déjà plus enregistré (retiré entre-temps) : son code ne permet plus d'entrer. Je relis la liste.`, ton: 'passu' });
-      else setMsg({ t: dernier ? 'Double vérification désactivée. Ton mot de passe suffit de nouveau pour te connecter.' : `« ${cours.nom} » est retiré : son code ne permet plus d'entrer. Tes autres appareils restent actifs.`, ton: 'ok' });
+      if (dejaParti) setMsg({ t: tr('mfa2.dejaParti', { nom: cours.nom }), ton: 'passu' });
+      else setMsg({ t: dernier ? tr('mfa2.desactivee') : tr('mfa2.retire', { nom: cours.nom }), ton: 'ok' });
     } else if (mfaInjoignable(d)) {
-      setMsg({ t: "Je ne sais pas s'il a été retiré : le service de connexion n'a pas répondu. Je relis la liste.", ton: 'passu' });
+      setMsg({ t: tr('mfa2.sansReponse'), ton: 'passu' });
     } else {
-      setMsg({ t: `Le service de connexion a refusé (erreur ${d.status}).` + reste, ton: 'err' });
+      setMsg({ t: tr('mfa2.refuseRetrait', { code: d.status }) + reste, ton: 'err' });
     }
     relire();
   };
@@ -3990,86 +3990,86 @@ function DoubleVerification({ onEtat } = {}) {
   const bandeau = msg && (
     <div data-mfa-message={msg.ton} style={{fontSize:13,lineHeight:1.5,marginTop:10,borderRadius:12,padding:'9px 11px',
       color: msg.ton === 'err' ? C.danger : C.text,
-      background: msg.ton === 'passu' ? `${C.warn}12` : msg.ton === 'err' ? `${C.danger}0f` : `${C.text}0a`,
-      border: `1px solid ${msg.ton === 'passu' ? C.warn + '44' : msg.ton === 'err' ? C.danger + '33' : C.border}`}}>{msg.t}</div>
+      background: msg.ton === 'err' ? `${C.danger}0f` : `${C.text}0a`,
+      border: `1px solid ${msg.ton === 'err' ? C.danger + '33' : C.border}`}}>{msg.t}</div>
   );
   const etatDit = f === undefined ? 'lecture' : f === null ? 'passu' : (actif ? 'active' : 'inactive');
   React.useEffect(() => { if (onEtat) onEtat(etatDit); }, [etatDit]);
   const champDuNom = (
     <label style={{display:'block',marginTop:10}}>
-      <span style={{...txt,display:'block',marginBottom:4}}>Nom de l'appareil</span>
+      <span style={{...txt,display:'block',marginBottom:4}}>{tr('mfa2.nomAppareil')}</span>
       <input data-mfa-nom="" type="text" maxLength={NOM_APPAREIL_MAX} autoComplete="off" value={nom} onChange={(e) => setNom(e.target.value)} placeholder={tr('td.exIphoneIpadAncien')} style={champNom}/>
     </label>
   );
   return (
     <div data-mfa-panneau={etatDit} data-mfa-cours={cours ? cours.etape : ''} data-mfa-nb={f ? verifies.length : ''}>
-      {f === undefined && <div style={txt}>Lecture de l'état de la double vérification…</div>}
+      {f === undefined && <div style={txt}>{tr('mfa2.lecture')}</div>}
       {f === null && (<>
-        <div style={txt}>Double vérification pas lue (connexion muette). Rien n'a changé.</div>
-        <Bouton variante="secondaire" data-mfa-relire="" onClick={relire}  style={{marginTop:10}}>Réessayer</Bouton>
+        <div style={txt}>{tr('mfa2.pasLue')}</div>
+        <Bouton variante="secondaire" data-mfa-relire="" onClick={relire}  style={{marginTop:10}}>{tr('mfa2.reessayer')}</Bouton>
       </>)}
       {f && !actif && !cours && (<>
         <div style={txt}>
-          <b style={{color:C.text}}>Désactivée.</b> Un code à 6 chiffres de ton téléphone, en plus du mot de passe. Gratuit.{' '}
-          <Pourquoi label={tr('parrain.etapes.titre')}>Après ton mot de passe, VRM demande le code affiché par une app d'authentification (Mots de passe de l'iPhone, Google Authenticator, Microsoft Authenticator, Authy). Quelqu'un qui connaîtrait ton mot de passe ne pourrait pas entrer sans ton téléphone.</Pourquoi>
+          <b style={{color:C.text}}>{tr('mfa2.etatOff')}</b> {tr('mfa2.offPhrase')}{' '}
+          <Pourquoi label={tr('parrain.etapes.titre')}>{tr('mfa2.pourquoi')}</Pourquoi>
         </div>
         {champDuNom}
-        <Bouton variante="primaire" data-mfa-activer="" disabled={busy} onClick={creer}  style={{marginTop:10}}>{busy ? 'Préparation…' : 'Activer'}</Bouton>
+        <Bouton variante="primaire" data-mfa-activer="" disabled={busy} onClick={creer}  style={{marginTop:10}}>{busy ? tr('mfa2.preparation') : tr('mfa2.activer')}</Bouton>
       </>)}
       {cours && cours.etape === 'qr' && (<>
-        {cours.ajout && <div data-mfa-ajout-consigne="" style={{...txt,marginBottom:6}}>Prends <b style={{color:C.text}}>l'autre appareil</b> (« {cours.nom} »), pas celui des codes actuels.</div>}
-        <div style={txt}><b style={{color:C.text}}>1.</b> Sur {cours.ajout ? 'cet appareil' : 'ton iPhone'}, dans <b style={{color:C.text}}>Mots de passe</b> (ou Authenticator), touche « + » et scanne :</div>
+        {cours.ajout && <div data-mfa-ajout-consigne="" style={{...txt,marginBottom:6}}>{tr('mfa2.ajoutConsigne', { nom: cours.nom })}</div>}
+        <div style={txt}><b style={{color:C.text}}>1.</b> {tr(cours.ajout ? 'mfa2.etape1Ajout' : 'mfa2.etape1')}</div>
         {cours.qr
           ? <img data-mfa-qr="" src={cours.qr} alt={tr('td.codeQrScannerApp')} width={180} height={180} style={{display:'block',margin:'10px 0',background:'#fff',borderRadius:12,padding:6}}/>
-          : <div style={{...txt,margin:'8px 0'}}>(le code QR n'a pas pu s'afficher : utilise la clé ci-dessous)</div>}
-        <details data-mfa-cle-manuelle="" style={{...txt,margin:'8px 0 12px'}}><summary style={{cursor:'pointer'}}>Configurer sans scanner le QR</summary>
-          <p>Choisis « saisir une clé ». Garde-la privée, jamais en capture.</p>
+          : <div style={{...txt,margin:'8px 0'}}>{tr('mfa2.qrKo')}</div>}
+        <details data-mfa-cle-manuelle="" style={{...txt,margin:'8px 0 12px'}}><summary style={{cursor:'pointer'}}>{tr('mfa2.sansQr')}</summary>
+          <p>{tr('mfa2.cleConsigne')}</p>
           <div data-mfa-cle="" style={{fontFamily:'ui-monospace,Menlo,monospace',fontSize:15,color:C.text,wordBreak:'break-all',userSelect:'all'}}>{cours.secret.replace(/(.{4})/g, '$1 ').trim()}</div>
         </details>
-        <Bouton variante="secondaire" data-mfa-recommencer="" disabled={busy} onClick={recommencerActivation}  style={{marginBottom:10}}>Remplacer cette configuration</Bouton>
-        <div style={txt}><b style={{color:C.text}}>2.</b> Tape le code à 6 chiffres que {cours.ajout ? 'ce nouvel appareil' : "l'app"} affiche pour VRM :</div>
+        <Bouton variante="secondaire" data-mfa-recommencer="" disabled={busy} onClick={recommencerActivation}  style={{marginBottom:10}}>{tr('mfa2.remplacer')}</Bouton>
+        <div style={txt}><b style={{color:C.text}}>2.</b> {tr(cours.ajout ? 'mfa2.etape2Ajout' : 'mfa2.etape2')}</div>
         <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',marginTop:8}}>
           <input data-mfa-code-activer="" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} style={champ}/>
-          <Bouton variante="primaire" data-mfa-confirmer="" disabled={busy || code.length !== 6} onClick={confirmerActivation}>{busy ? 'Vérification…' : 'Confirmer'}</Bouton>
-          <Bouton variante="discret" data-mfa-annuler="" disabled={busy} onClick={annulerActivation}>Annuler</Bouton>
+          <Bouton variante="primaire" data-mfa-confirmer="" disabled={busy || code.length !== 6} onClick={confirmerActivation}>{busy ? tr('mfa2.verification') : tr('mfa2.confirmer')}</Bouton>
+          <Bouton variante="discret" data-mfa-annuler="" disabled={busy} onClick={annulerActivation}>{tr('mfa2.annuler')}</Bouton>
         </div>
       </>)}
       {actif && cours && cours.etape === 'nom' && (<>
-        <div style={txt}>Un autre téléphone ou une tablette, en secours.</div>
+        <div style={txt}>{tr('mfa2.secoursPhrase')}</div>
         {champDuNom}
         <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:10}}>
-          <Bouton variante="primaire" data-mfa-ajouter-continuer="" disabled={busy} onClick={creer}>{busy ? 'Préparation…' : 'Afficher le code QR'}</Bouton>
-          <Bouton variante="discret" disabled={busy} onClick={() => { setCours(null); setMsg(null); }}>Annuler</Bouton>
+          <Bouton variante="primaire" data-mfa-ajouter-continuer="" disabled={busy} onClick={creer}>{busy ? tr('mfa2.preparation') : tr('mfa2.afficherQr')}</Bouton>
+          <Bouton variante="discret" disabled={busy} onClick={() => { setCours(null); setMsg(null); }}>{tr('mfa2.annuler')}</Bouton>
         </div>
       </>)}
       {actif && !cours && (<>
         <div style={txt}>
-          <b style={{color:C.text}}>Activée.</b> À chaque connexion, VRM demande, après ton mot de passe, le code {seul ? "de ton app d'authentification" : "de l'un de tes appareils — celui de n'importe lequel marche"}.
+          <b style={{color:C.text}}>{tr('mfa2.etatOn')}</b> {tr(seul ? 'mfa2.onSeul' : 'mfa2.onPlusieurs')}
         </div>
         <div data-mfa-liste="" style={{marginTop:10,border:`1px solid ${C.border}`,borderRadius:12,overflow:'hidden'}}>
           {verifies.map((x, i) => (
             <div key={x.id} data-mfa-appareil={String(x.id)} style={{display:'flex',alignItems:'center',gap:10,justifyContent:'space-between',flexWrap:'wrap',padding:'8px 12px',borderTop: i ? `1px solid ${C.border}` : 'none'}}>
               <div style={{minWidth:0}}>
                 <div style={{fontSize:13,fontWeight:600,color:C.text,overflowWrap:'anywhere'}}>{nomAppareil(x)}</div>
-                {x.created_at && <div style={{fontSize:12,color:C.muted}}>ajouté le {new Date(x.created_at).toLocaleDateString(localeCourante())}</div>}
+                {x.created_at && <div style={{fontSize:12,color:C.muted}}>{tr('mfa2.ajouteLe', { date: new Date(x.created_at).toLocaleDateString(localeCourante()) })}</div>}
               </div>
               {seul
-                ? <Bouton variante="secondaire" data-mfa-desactiver="" onClick={() => ouvrirRetrait(x)}>Désactiver…</Bouton>
-                : <Bouton variante="secondaire" data-mfa-retirer={String(x.id)} onClick={() => ouvrirRetrait(x)}>Retirer…</Bouton>}
+                ? <Bouton variante="secondaire" data-mfa-desactiver="" onClick={() => ouvrirRetrait(x)}>{tr('mfa2.desactiverPts')}</Bouton>
+                : <Bouton variante="secondaire" data-mfa-retirer={String(x.id)} onClick={() => ouvrirRetrait(x)}>{tr('mfa2.retirerPts')}</Bouton>}
             </div>
           ))}
         </div>
-        {seul && <div data-mfa-conseil-secours="" style={{...txt,marginTop:10}}>Un seul appareil : perdu, plus d'accès. Ajoute un secours.</div>}
-        <Bouton variante="secondaire" data-mfa-ajouter="" onClick={() => { setNom(nomParDefaut(verifies, true)); setCours({ etape: 'nom' }); setMsg(null); }}  style={{marginTop:10}}>{seul ? 'Ajouter un appareil de secours' : 'Ajouter un autre appareil'}</Bouton>
+        {seul && <div data-mfa-conseil-secours="" style={{...txt,marginTop:10}}>{tr('mfa2.unSeul')}</div>}
+        <Bouton variante="secondaire" data-mfa-ajouter="" onClick={() => { setNom(nomParDefaut(verifies, true)); setCours({ etape: 'nom' }); setMsg(null); }}  style={{marginTop:10}}>{seul ? tr('mfa2.ajouterSecours') : tr('mfa2.ajouterAutre')}</Bouton>
       </>)}
       {actif && cours && cours.etape === 'off' && (<>
         <div style={txt}>{seul
-          ? <>Tape le code actuel de ton app. Ton mot de passe suffira ensuite.</>
-          : <>Pour retirer <b style={{color:C.text}}>« {cours.nom} »</b>, tape le code actuel de <b style={{color:C.text}}>l'un</b> de tes appareils — celui d'un autre si « {cours.nom} » est perdu. Les autres restent actifs.</>}</div>
+          ? tr('mfa2.offSeul')
+          : tr('mfa2.offPlusieurs', { nom: cours.nom })}</div>
         <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',marginTop:8}}>
           <input data-mfa-code-desactiver="" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} style={champ}/>
-          <Bouton variante="primaire" data-mfa-confirmer-off="" disabled={busy || code.length !== 6} onClick={retirer}>{busy ? 'Vérification…' : seul ? 'Désactiver' : 'Retirer'}</Bouton>
-          <Bouton variante="discret" disabled={busy} onClick={() => { setCours(null); setCode(''); setMsg(null); }}>Garder</Bouton>
+          <Bouton variante="primaire" data-mfa-confirmer-off="" disabled={busy || code.length !== 6} onClick={retirer}>{busy ? tr('mfa2.verification') : seul ? tr('mfa2.desactiver') : tr('mfa2.retirer')}</Bouton>
+          <Bouton variante="discret" disabled={busy} onClick={() => { setCours(null); setCode(''); setMsg(null); }}>{tr('mfa2.garder')}</Bouton>
         </div>
       </>)}
       {bandeau}
