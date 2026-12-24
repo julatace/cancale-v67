@@ -46,10 +46,10 @@ async function juger(racine) {
   const eP = NV0 && typeof NV0.etiquetagePermis === 'function' ? NV0.etiquetagePermis : () => 'absente';
   dit(eP('gratuit') === false && eP(undefined) === false, 'P1 · Gratuit et offre pas sue ⇒ pas d’étiquetage');
   dit(['extension', 'pro', 'illimite', 'solo'].every((p) => eP(p) === true) && eP(null) === true, 'P2 · Extension (9,99 €) et au-dessus, l’ancien Solo, abonnement pas exigé ⇒ étiquetage');
-  dit(P && P.droitsDuPlan && ['gratuit', 'extension', 'pro', 'illimite', 'solo', null].every((p) => eP(p) === (P.droitsDuPlan(p).numerosVrm === true)),
-    'P3 · `etiquetagePermis` = le droit « N° de rangement » de `droitsDuPlan`, plan par plan (aucune ligne d’offre à lui)');
+  dit(P && P.droitsDuPlan && ['gratuit', 'extension', 'pro', 'illimite', 'solo', null].every((p) => eP(p) === (P.droitsDuPlan(p).app === 'complete')),
+    'P3 · `etiquetagePermis` = l’app complète de `droitsDuPlan`, plan par plan (aucune ligne d’offre à lui ; 24 déc. : le N° VRM est fermé à 9,99, SON N° reste)');
   const nvS = sansCommentaires(lire('src/etiquetage/numeroVendeur.js'));
-  dit(/export const etiquetagePermis = \(plan\) => \{ if \(plan === undefined\) return false; try \{ return droitsDuPlan\(plan\)\.numerosVrm === true; \}/.test(nvS), 'P4 · la porte est LUE dans `droitsDuPlan` (source)');
+  dit(/export const etiquetagePermis = \(plan\) => \{ if \(plan === undefined\) return false; try \{ return droitsDuPlan\(plan\)\.app === 'complete'; \}/.test(nvS), 'P4 · la porte est LUE dans `droitsDuPlan` (source)');
   const iP = P && typeof P.iaPermise === 'function' ? P.iaPermise : () => 'absente';
   dit(iP('extension') === false && iP('gratuit') === false && iP(null) === false && iP('pro') === true && iP('illimite') === true, 'P5 · `iaPermise` (le train, non touché) : 9,99 € et Gratuit sans IA');
   // L'IA de la lecture photo : la porte de l'offre, jamais une liste.
@@ -168,7 +168,7 @@ async function juger(racine) {
 }
 
 const MUTATIONS = [
-  ['M1 étiquetage ouvert au Gratuit', 'src/etiquetage/numeroVendeur.js', 'return droitsDuPlan(plan).numerosVrm === true;', 'return true;'],
+  ['M1 étiquetage ouvert au Gratuit', 'src/etiquetage/numeroVendeur.js', "return droitsDuPlan(plan).app === 'complete';", 'return true;'],
   ['M2 offre pas sue ⇒ étiquetage', 'src/etiquetage/numeroVendeur.js', 'if (plan === undefined) return false; ', ''],
   ['M3 la lecture photo ignore la porte IA', 'src/etiquetage/lirePhoto.js', 'const a = ia === true && moteurs.ia ?', 'const a = moteurs.ia ?'],
   ['M4 IA ouverte par défaut', 'src/etiquetage/lirePhoto.js', 'ia = iaPermiseParOffre() }', 'ia = true }'],

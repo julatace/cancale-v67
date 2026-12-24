@@ -61,6 +61,9 @@ const lire = (pg) => pg.evaluate(() => {
   const main = document.querySelector('.vrm-main') || document.body;
   const clone = main.cloneNode(true);
   clone.querySelectorAll('[data-proposer-offre]').forEach((e) => e.remove());
+  // (24 déc.) Le bouton de l'écran fermé porte le PRIX de l'offre visée (« Voir Tout VRM · 19,99 € ») : un prix d'offre, pas un
+  // montant du vendeur — retiré du compte SEULEMENT s'il dit exactement le prix rangé sur lui (`data-calculs-ferme-prix`).
+  clone.querySelectorAll('[data-calculs-ferme-offre]').forEach((e) => { const c = Number(e.getAttribute('data-calculs-ferme-prix')); const p = Number.isFinite(c) && c > 0 ? (c / 100).toFixed(2).replace('.', ',') : null; if (p && (e.textContent || '').replace(/[\s  ]/g, '').includes(p + '€')) e.remove(); });
   // (train 7, achats-sans-kops) La carte fermée peut être l'écran « calculs fermés » (`data-calculs-ferme`) : son bouton vise
   // 19,99 € ; ses cases sont le FAUX GABARIT constant — retiré seulement s'il vaut EXACTEMENT une valeur du gabarit
   // (même règle que le banc porte-compta : un vrai chiffre reste et se voit).
