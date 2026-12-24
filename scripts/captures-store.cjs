@@ -255,7 +255,11 @@ async function capturesApp(nav, externes) {
     // Les règles de l'app vivent dans des couches CSS (@layer) : un !important en couche bat celui d'une feuille ajoutée.
     // Le style EN LIGNE !important gagne toujours : posé juste avant la photo.
     const cacher = [CACHER, ...(CACHER_ECRAN[e.tab] ? [CACHER_ECRAN[e.tab]] : []), ...(COLONNES_CACHEES[e.tab] || []).map((c) => `[data-tt-col="${c}"],[data-tt-th="${c}"]`)].join(',');
-    await pg.evaluate((sel) => { for (const el of document.querySelectorAll(sel)) el.style.setProperty('display', 'none', 'important'); }, cacher);
+    await pg.evaluate((sel) => {
+      for (const el of document.querySelectorAll(sel)) el.style.setProperty('display', 'none', 'important');
+      // Le groupe « Arrive bientôt » (Leboncoin, Vestiaire) de la colonne : coupé par le fondu du bas, il est retiré de l'image.
+      for (const el of document.querySelectorAll('[data-plateforme-bientot]')) { const g = el.closest('.n-laterale-groupe'); if (g) g.style.setProperty('display', 'none', 'important'); }
+    }, cacher);
     await pg.waitForTimeout(300);
     if (process.env.CAPTURES_DUMP) fs.writeFileSync(path.join(os.tmpdir(), `captures-${e.tab}.html`), await pg.content());
     brutes[e.tab] = await pg.screenshot({ type: 'png', timeout: 180000 });
@@ -319,6 +323,23 @@ async function capturePanneau(nav, langue) {
   await t.pg.waitForTimeout(2500);
   // L'onglet Ventes du panneau : ce que l'extension a lu, ligne par ligne (l'Accueil d'un compte d'exemple est presque vide).
   await t.pg.locator('#vrm-badge [data-onglet-b="ventes"]').first().click(); await t.pg.waitForTimeout(2500);
+  // Les colonnes Transporteur et Date limite sont vides pour des ventes d'exemple (« — » partout) : masquées. La page
+  // inventée derrière le panneau (ses vignettes dépassaient sous le cadre) est rendue invisible.
+  await t.pg.evaluate(() => {
+    const r = document.getElementById('vrm-badge').shadowRoot;
+    // Les en-têtes n'ont pas de data-col (le rang compte) et chaque rangée porte sa grille (--g6) : on retire de la grille,
+    // des en-têtes et des cellules les mêmes rangs — jamais un titre qui glisse sur la colonne voisine.
+    const ligne = r.querySelector('.tr6:not(.th6r) .cels6');
+    const rangs = ligne ? [...ligne.children].map((c, i) => (/^(transporteur|limite)$/.test(c.getAttribute('data-col') || '') ? i : -1)).filter((i) => i >= 0) : [];
+    if (rangs.length) for (const tr of r.querySelectorAll('.tr6')) {
+      const g = (tr.style.getPropertyValue('--g6') || '').trim().split(/\s+/);
+      if (g.length > rangs[rangs.length - 1]) { tr.style.setProperty('--g6', g.filter((_, i) => !rangs.includes(i)).join(' ')); tr.style.setProperty('--n6', String(g.length - rangs.length)); }
+      const c = tr.querySelector('.cels6'); if (c) rangs.forEach((i) => c.children[i] && c.children[i].style.setProperty('display', 'none', 'important'));
+    }
+    for (const el of document.querySelectorAll('body > header, body > main')) el.style.setProperty('visibility', 'hidden', 'important');
+  });
+  await t.pg.waitForTimeout(500);
+  if (process.env.CAPTURES_DUMP) fs.writeFileSync(path.join(os.tmpdir(), 'captures-panneau.html'), await t.pg.evaluate(() => document.getElementById('vrm-badge').shadowRoot.innerHTML));
   const png = await t.pg.screenshot({ type: 'png', timeout: 180000 });
   if (t.erreurs.length) console.log('  erreurs de page (panneau) :', t.erreurs.slice(0, 5));
   await t.fermer();
