@@ -2506,7 +2506,7 @@ const apresVenteEbay=creerApresVenteEbay({fetcher:fetchEbay,accessToken:jetonDe,
 // la commande rangée n'est marquée annulée que si eBay la dit CANCELED) et les frais détaillés par vente (lecture).
 // (11 déc., lot ebay-tout-dans-vrm) api/_lib/ebay-tout.js : ce qui se faisait encore sur eBay (objet non reçu, retour reçu,
 // annulation par le vendeur), sur SON toucher confirmé, « fait » seulement relu chez eBay.
-const expeditionEbay=creerExpeditionEbay({fetcher:fetchEbay,accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,estProprio:(ctx)=>!!proprioEbay()&&ctx&&ctx.owner===proprioEbay()});
+const expeditionEbay=creerExpeditionEbay({fetcher:fetchEbay,accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,estProprio:(ctx)=>!!proprioEbay()&&ctx&&ctx.owner===proprioEbay(),tradingCall});
 const toutEbay=creerToutEbay({fetcher:fetchEbay,accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
   marquerCommandeAnnulee:async(orderId,ctx)=>{let vu=false;const r=await modifierDonnee(ligneDe('ebay_orders',ctx),ctx.owner,(d)=>{const n=annulerCommandeRangee(d,orderId);vu=!!n;return n;});return r===true?vu:(r===null?null:false);}});
 const etiquetteRetourEbay=creerEtiquetteRetourEbay({fetcher:fetchEbay,accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace});
@@ -2953,6 +2953,7 @@ async function handleApp(req, res) {
       annulerverif: (ctx) => toutEbay.annulerVerif(b, ctx),
       annulervendeur: (ctx) => toutEbay.annulerVendeur(b, ctx),
       expeditionlire: (ctx) => expeditionEbay.lire(b, ctx),
+      expeditionchoix: (ctx) => expeditionEbay.choix(b, ctx),   // (24 déc., ebay-litiges) les transporteurs et pays d'eBay pour CE site
       expeditionmodifier: (ctx) => expeditionEbay.modifier(b, ctx),
       expeditioncreer: (ctx) => expeditionEbay.creer(b, ctx),
       fraisventes: (ctx) => impayesFraisEbay.fraisVentes(b, ctx),
@@ -3015,6 +3016,9 @@ async function handleApp(req, res) {
       crmrepondreavis: (ctx) => crmEbay.repondreAvis(b, ctx),
       crmlitiges: (ctx) => crmEbay.litiges(b, ctx),
       crmcontester: (ctx) => crmEbay.contester(b, ctx),
+      // (24 déc., ebay-litiges) un litige de paiement : relu (ce qu'eBay permet), puis ACCEPTÉ sur SON clic confirmé, sans pièce demandée.
+      crmlitige: (ctx) => crmEbay.litigeDetail(b, ctx),
+      crmaccepter: (ctx) => crmEbay.accepterPaiement(b, ctx),
       // (29 nov., lot factures-acheteur-2) Le lien de la facture à l'acheteur de CETTE commande, par message eBay
       // (Trading AddMemberMessageAAQToPartner, le jeton déjà accordé) — SON toucher, confirmé, une fois par pièce.
       facturemessage: (ctx) => envoyerFactureEbay(b, ctx, { jeton: () => jetonDe(ctx), lireCommandes: lireCommandesCrm, tradingCall }),
@@ -3091,7 +3095,7 @@ async function handleApp(req, res) {
         :'Je n\'ai pas pu relire sur quel site eBay ton compte est inscrit — rien n\'a été envoyé. Réessaie dans un moment.'});
       return;
     }
-    const commerciales=new Set(['etiquetteretour','etiqacheter','etiqannuler','facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','completeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','annulerimpaye','promouvoir','changertaux','arreterpromo','venteexigences','venteretour','venteappliquer','impayesregler','encherelancer','pubarreter','absenceregler','codecreer','codearreter','rembourserpartiel','videorattacher','europepublier','reclamationsuivi','reclamationrembourser','retourrecu','retourrevendre',...COMMERCIALES_GERER,'gererrepondreavis','annulervendeur','expeditionmodifier','expeditioncreer']);
+    const commerciales=new Set(['etiquetteretour','etiqacheter','etiqannuler','facturemessage','crmecrire','crmrepondreavis','crmcontester','crmaccepter','corrigeraspects','completeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','annulerimpaye','promouvoir','changertaux','arreterpromo','venteexigences','venteretour','venteappliquer','impayesregler','encherelancer','pubarreter','absenceregler','codecreer','codearreter','rembourserpartiel','videorattacher','europepublier','reclamationsuivi','reclamationrembourser','retourrecu','retourrevendre',...COMMERCIALES_GERER,'gererrepondreavis','annulervendeur','expeditionmodifier','expeditioncreer']);
     // (2 nov., audit « plateformes » P12) Publier et changer un prix ENGAGENT
     // (une annonce mise en vente, un prix qui vend) : comme `programmer`,
     // `retirer`, `regleoffre` et `modifierannonce`, le serveur exige la

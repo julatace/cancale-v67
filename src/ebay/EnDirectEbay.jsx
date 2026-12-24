@@ -67,7 +67,9 @@ export function sousDirect(etat, l) {
   return '';
 }
 
-export default function EnDirectEbay({ compte = 'principal', pseudo = '', plusieurs = false, headers }) {
+// (24 déc., ebay-litiges) `titre` : le titre posé par l'hôte (la feuille de connexion dit « Ventes eBay en direct ») ;
+// `sansDerniers` : l'état et l'interrupteur seulement (la feuille de connexion n'a encore rien reçu).
+export default function EnDirectEbay({ compte = 'principal', pseudo = '', plusieurs = false, headers, titre: titreHote = '', sansDerniers = false }) {
   const corpsCompte = compte && compte !== 'principal' ? { compte } : {};
   const [lu, setLu] = useState(undefined);
   const [envoi, setEnvoi] = useState(false);
@@ -92,7 +94,7 @@ export default function EnDirectEbay({ compte = 'principal', pseudo = '', plusie
   };
 
   const etat = etatDirect(lu);
-  const titre = plusieurs && pseudo ? tr('edirect.titre.compte', { compte: pseudo }) : tr('edirect.titre');
+  const titre = titreHote || (plusieurs && pseudo ? tr('edirect.titre.compte', { compte: pseudo }) : tr('edirect.titre'));
   const derniers = lu && Array.isArray(lu.derniers) ? lu.derniers.slice(0, 5) : [];
   const sous = {
     lecture: tr('edirect.lecture'),
@@ -113,10 +115,10 @@ export default function EnDirectEbay({ compte = 'principal', pseudo = '', plusie
           indisponible={!reglable || envoi} raison={!reglable ? sous : envoi ? tr('edirect.envoi') : ''}
           interrupteur={{ actif: etat === 'actif', onChange: (v) => regler(!!v), attrs: { 'data-edirect-interrupteur': etat === 'actif' ? '1' : '0' } }}
           attrs={{ 'data-edirect-rangee': '' }}/>
-        {etat === 'actif'
+        {etat === 'actif' && !sansDerniers
           ? <Rangee titre={tr('edirect.derniere')} valeur={lu.recuLe ? quand(lu.recuLe) : tr('edirect.aucune')} attrs={{ 'data-edirect-recu': lu.recuLe ? '1' : '0' }}/>
           : null}
-        {etat === 'actif' && derniers.map((e) => (
+        {etat === 'actif' && !sansDerniers && derniers.map((e) => (
           <Rangee key={(e.sorte || '') + ':' + (e.id || e.at)} titre={e.titre || tr('edirect.sans.titre')} sousTitre={sorteTexte(e) + ' · ' + quand(e.at) + (e.sorte === 'vente' && retraitTexte(e.retrait) ? ' · ' + retraitTexte(e.retrait) : '')}
             sousLignes={2}
             valeur={e.eur != null ? monnaie(e.eur, 'EUR') : null} attrs={{ 'data-edirect-evenement': e.sorte || '', 'data-edirect-retrait': e.retrait ? (e.retrait.rien ? 'rien' : String((Number(e.retrait.masquer) || 0) + (Number(e.retrait.retirer) || 0))) : '' }}/>

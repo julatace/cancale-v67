@@ -315,7 +315,10 @@ export const LIBELLE_GENRE = {
   probleme: 'Litige', annulation: 'Annulation demandée', retour: 'Retour', suspendue: 'Transaction suspendue',
 };
 export function gesteDe(l) {
-  if (l.plateforme === 'ebay') return { libelle: 'Répondre sur eBay', url: l.returnId ? `https://www.ebay.fr/rt/ReturnDetails?returnId=${encodeURIComponent(l.returnId)}` : 'https://www.ebay.fr/mye/myebay/v2/sold' };
+  // (24 déc., ebay-litiges) un retour eBay (son n° chez eBay) se traite DANS VRM (eBay › Clients) : `vrm` le désigne ; l'écran
+  // l'ouvre (src/ebay/gesteLitige.js) et garde `url` pour ce que VRM ne sait pas faire.
+  if (l.plateforme === 'ebay') return { libelle: 'Répondre sur eBay', url: l.returnId ? `https://www.ebay.fr/rt/ReturnDetails?returnId=${encodeURIComponent(l.returnId)}` : 'https://www.ebay.fr/mye/myebay/v2/sold',
+    ...(/^\d{1,24}$/.test(str(l.returnId)) ? { vrm: { sorte: 'retour', id: str(l.returnId), compte: str(l.compte || 'principal') } } : {}) };
   const url = l.conv ? `https://www.vinted.fr/inbox/${encodeURIComponent(l.conv)}` : (l.tx ? `https://www.vinted.fr/member/transactions/${encodeURIComponent(l.tx)}` : '');
   const libelle = l.genre === 'annulation' ? 'Accepter ou refuser sur Vinted'
     : l.genre === 'probleme' ? 'Répondre sur Vinted'
