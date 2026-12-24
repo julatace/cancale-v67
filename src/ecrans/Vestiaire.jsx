@@ -129,8 +129,6 @@ function etatAnnonceVc(it, vendueParVente, capturedAt) {
   return f ? { etat: f[0], label: f[2], brut } : { etat: 'autre', label: `Vestiaire : « ${brut} »`, brut };
 }
 // ⟦← App.jsx #8⟧
-// (11 nov.) La vignette d'une ligne de baisse : la photo Vestiaire entière, à la taille de la case.
-const PhotoBaisseVc = ({ src, className }) => <span className={className}><PhotoVc src={src} style={{ width: '100%', height: '100%' }}/></span>;
 // La liste d'annonces Vestiaire d'après `vc_listings` projeté et la réponse de `vc_ventes` projeté (`rv` : un tableau de
 // lignes `{ ventes }` ; autre chose = ventes pas lues).
 // Les ventes ne servent qu'à PROUVER « vendue » ; illisibles ⇒ on n'en tire rien.

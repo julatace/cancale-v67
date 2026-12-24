@@ -17007,68 +17007,6 @@ function Montant({ v, dec = 0, prefixe = '' }) {
 }
 // ⟦→ ecrans/Comptabilite.jsx #190⟧
 
-// ── COURBE DES VENTES (30 sept.) ──────────────────────────────────────────────
-// Julien : « je veux des graphiques de qualité, là c'est enfantin » (les grosses
-// barres blanches). Une courbe LISSÉE (cubique monotone : elle ne dépasse jamais
-// les vraies valeurs, donc elle ne ment pas sur un jour sans vente), un trait fin
-// à l'accent, un dégradé qui s'efface vers le bas, un point sur le dernier jour,
-// et seulement deux repères de date. Chaque point garde son infobulle (jour,
-// ventes, montant). Aucune bibliothèque : du SVG pur, qui suit la palette.
-function CourbeVentes({ jours, hauteur = 70, surSombre = false, libDebut = null, libFin = null }) {
-  const W = 320, H = hauteur, pad = 4;
-  const uid = React.useId ? React.useId().replace(/:/g, '') : 'cv';
-  const max = Math.max(1, ...jours.map(j => j.eur));
-  const n = jours.length;
-  const pts = jours.map((j, i) => [pad + (i * (W - 2 * pad)) / Math.max(1, n - 1), H - pad - (j.eur / max) * (H - 2 * pad - 6)]);
-  // Cubique monotone (Fritsch–Carlson) : pas de bosse sous zéro, pas de dépassement.
-  const d = (() => {
-    if (pts.length < 2) return '';
-    const dx = [], dy = [], m = [];
-    for (let i = 0; i < pts.length - 1; i++) { dx.push(pts[i + 1][0] - pts[i][0]); dy.push((pts[i + 1][1] - pts[i][1]) / dx[i]); }
-    m.push(dy[0]);
-    for (let i = 1; i < pts.length - 1; i++) m.push(dy[i - 1] * dy[i] <= 0 ? 0 : (dy[i - 1] + dy[i]) / 2);
-    m.push(dy[dy.length - 1]);
-    for (let i = 0; i < dy.length; i++) {
-      if (dy[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
-      const a = m[i] / dy[i], b = m[i + 1] / dy[i], h = a * a + b * b;
-      if (h > 9) { const t = 3 / Math.sqrt(h); m[i] = t * a * dy[i]; m[i + 1] = t * b * dy[i]; }
-    }
-    let p = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
-    for (let i = 0; i < dy.length; i++) {
-      const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], h = dx[i] / 3;
-      p += ` C${(x0 + h).toFixed(1)},${(y0 + m[i] * h).toFixed(1)} ${(x1 - h).toFixed(1)},${(y1 - m[i + 1] * h).toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`;
-    }
-    return p;
-  })();
-  const trait = C.accent;
-  const grille = surSombre ? 'rgba(255,255,255,.08)' : C.border;
-  const texte = surSombre ? 'rgba(255,255,255,.5)' : C.muted;
-  const last = pts[pts.length - 1];
-  const court = (j) => j.long.split(' ').slice(1).join(' ');
-  return (
-    <div>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} preserveAspectRatio="none" role="img"
-        aria-label={`Ventes des ${n} derniers jours : ${jours.reduce((a, j) => a + j.eur, 0).toFixed(0)}\u00a0€`} style={{display:'block',overflow:'visible'}}>
-        <defs>
-          <linearGradient id={`cvg${uid}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={trait} stopOpacity={surSombre ? 0.42 : 0.28}/>
-            <stop offset="100%" stopColor={trait} stopOpacity="0"/>
-          </linearGradient>
-        </defs>
-        {[0.5, 1].map(f => <line key={f} x1="0" x2={W} y1={(H - pad) * f} y2={(H - pad) * f} stroke={grille} strokeWidth="1" vectorEffect="non-scaling-stroke" strokeDasharray={f < 1 ? '2 4' : undefined}/>)}
-        {d && <path d={`${d} L${last[0].toFixed(1)},${H - pad} L${pts[0][0].toFixed(1)},${H - pad} Z`} fill={`url(#cvg${uid})`}/>}
-        {d && <path d={d} fill="none" stroke={trait} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>}
-        {pts.map((p, i) => <rect key={i} x={p[0] - (W / n) / 2} y="0" width={W / n} height={H} fill="transparent"><title>{`${jours[i].long} · ${jours[i].n} vente${jours[i].n > 1 ? 's' : ''} · ${jours[i].eur.toFixed(0)}\u00a0€`}</title></rect>)}
-      </svg>
-      <div style={{position:'relative',height:0}}>
-        <span aria-hidden="true" style={{position:'absolute',right:`${(pad / W) * 100}%`,top:-(H - last[1]) - 4,width:8,height:8,marginRight:-4,borderRadius:999,background:trait,boxShadow:`0 0 0 4px ${surSombre ? 'rgba(190,197,208,.22)' : C.accent + '33'}`}}/>
-      </div>
-      <div style={{display:'flex',justifyContent:'space-between',marginTop:7,fontSize:11,color:texte,fontWeight:400}}>
-        <span>{libDebut || court(jours[0])}</span><span>{libFin || "aujourd'hui"}</span>
-      </div>
-    </div>
-  );
-}
 // ⟦→ ecrans/Comptabilite.jsx #191⟧
 // ⟦→ ecrans/Republier.jsx #3⟧
 const ilYaBr = (t) => { const m = Math.max(1, Math.round((Date.now() - t) / 60000)); return m < 60 ? `${m} min` : m < 48 * 60 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} j`; };
@@ -18519,9 +18457,6 @@ let TITRE_BARRE = '';
 // plateforme (Vinted, Leboncoin, eBay), où le `h1` est le nom de la plateforme
 // (`EntetePlateforme`) et l'écran une SECTION de cet espace : son titre est un `h2`.
 const DansEspacePlateforme = React.createContext(false);
-function EspacePlateforme({ nom, children }) {
-  return <section className="vrm-market-space" aria-label={nom}><DansEspacePlateforme.Provider value={true}>{children}</DansEspacePlateforme.Provider></section>;
-}
 // (31 oct., maquette Colis) LA BARRE DU HAUT SUR ORDINATEUR : la recherche à
 // gauche, et à droite la rangée de filtres de site de l'écran quand il en a une.
 // Un écran y pose sa rangée par `DansBarreHaut` (un portail vers la place que
@@ -23559,29 +23494,6 @@ function etapeAchatLbc(o) {
   if (lbcExpediee(o)) return { label: 'En transit', step: 2, color: C.blue || C.accent };
   const s = String(o.stepLabel || '').trim();
   return { label: s ? (s.length > 26 ? s.slice(0, 26) + '…' : s) : 'Payé', step: 1, color: C.muted };
-}
-// UNE LIGNE D'ACHAT, la forme de l'écran Achats Vinted (`vrm-buy-row` : photo ·
-// titre + statut à pastille · prix · gestes). Partagée par les achats
-// Leboncoin (et la même structure est rendue par les achats eBay) — Julien :
-// « les achats Leboncoin et eBay doivent fonctionner exactement comme Vinted ».
-function LigneAchat({ photo, titre, statut, meta, montant, actions, sous, attenue, data, floute = false }) {
-  return (
-    <div className="vrm-buy-row" {...(data || {})} style={{ opacity: attenue ? 0.55 : 1, ...(floute ? STYLE_FLOU : null) }}>
-      <div className="vrm-buy-ph" style={{ background: C.card2 || C.bg }}>
-        {photo ? <PhotoVinted src={photo} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <Icon name="image" size={18} style={{ color: C.muted, opacity: .55 }} />}
-      </div>
-      <div className="vrm-buy-main">
-        <div className="vrm-buy-title" style={{ color: C.text }} title={titre || ''}>{titre || '(sans titre)'}</div>
-        <div className="vrm-buy-meta" style={{ color: C.muted }}>
-          {statut && <span className="vrm-buy-statut" style={{ color: C.text }}><i style={{ background: statut.color }} />{statut.label}</span>}
-          {meta}
-        </div>
-        {sous}
-      </div>
-      <div className="vrm-buy-price" style={{ color: C.text }}>{montant}</div>
-      <div className="vrm-buy-act">{actions}</div>
-    </div>
-  );
 }
 const prixLbcSu = (o) => (o && o.price != null && o.price !== '' && Number.isFinite(Number(o.price)) ? Number(o.price) / 100 : null);
 function lbcArgent(lbcVentes) {
@@ -30097,16 +30009,6 @@ function BeneficeJournee({ onNav, place, edition = false, fusion = false }) {
     ? <div className="vrm-jc-cell" title={titre} {...attrs}>{corps}</div>
     : <div className="vrm-day-card vrm-jc vrm-jc-carte" title={titre} {...attrs} style={{ border: `1px solid ${C.border}`, background: C.card }}><div className="vrm-jc-cell">{corps}</div></div>;
 }
-// (2 nov., 22 h, maquette FusionVentes) « · bénéfice X € » sous le vendu du mois : le NET du
-// mois de `useBeneficeCalcul` (la lecture de Ma journée et de Comptabilité), seulement
-// quand il se calcule — sinon rien (jamais un brut présenté comme le bénéfice).
-function BeneficeMoisCourt() {
-  const [compta] = useLigneSynchro('vrm_compta', lireComptaSynchro);
-  const { B, etat } = useBeneficeCalcul(compta, 'mois');
-  const cb = chiffreBenefice(B, etat);   // (3 nov.) la règle unique de main (src/beneficeNoms.js)
-  if (!B || cb.valeur == null || B.n === 0) return null;
-  return <span data-fu-benef-mois={String(cb.valeur)} {...cb.attrs}> · {NOM_BENEFICE.toLowerCase()} {Math.round(cb.valeur).toLocaleString(localeCourante())}{'\u00a0'}€</span>;
-}
 // ⟦→ ecrans/Comptabilite.jsx #247⟧
 const lireReglageCarte = () => { try { const v = load(CLE_CARTE_STATS, null); return v && typeof v === 'object' && v.pages && typeof v.pages === 'object' ? v : null; } catch (_) { return null; } };
 function useReglageCarte() {
@@ -33301,20 +33203,6 @@ function DemandeCodeDiscord() {
   );
 }
 
-// (31 oct., soir) Défile jusqu'à soi au montage (le détail des colis à retirer,
-// ouvert par un ancien lien ou une carte « À retirer »).
-function AncreDefilement() {
-  const ref = React.useRef(null);
-  React.useEffect(() => {
-    let t = null;
-    const aller = () => { clearTimeout(t); t = setTimeout(() => { try { ref.current && ref.current.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} }, 350); };
-    aller();
-    // Déjà ouvert : une autre carte « À retirer » touchée y ramène aussi.
-    window.addEventListener('vrm:ancre-retraits', aller);
-    return () => { clearTimeout(t); window.removeEventListener('vrm:ancre-retraits', aller); };
-  }, []);
-  return <span ref={ref} aria-hidden="true" data-ancre-retraits=""/>;
-}
 // (20 nov.) `FiltreSites` (la rangée de sites de chaque tâche) est retiré ; (20 nov. soir) le sélecteur global aussi : tout est
 // mélangé, chaque rangée porte le logo de son site.
 // (5 nov.) UN ONGLET SANS DONNÉE : ce qui manque et le geste (`ONGLET_SANS_DONNEE`,
