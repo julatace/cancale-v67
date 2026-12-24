@@ -9,15 +9,15 @@ export default {
   "tvb.s.jeton.absente.p": "Pose {nom} sur Vercel (64 caractères hexadécimaux). En attendant, tout marche comme avant.",
   "tvb.s.jeton.mal.p": "{nom} doit faire 64 caractères hexadécimaux (32 octets). En attendant, tout marche comme avant.",
   "ebv.retirees.titre": {
-    "one": "eBay a retiré 1 annonce",
+    "one": "eBay a retiré {n} annonce",
     "other": "eBay a retiré {n} annonces"
   },
   "ebv.avis.titreNeg": {
-    "one": "Évaluation négative sur eBay",
+    "one": "{n} évaluation négative sur eBay",
     "other": "{n} évaluations à voir sur eBay"
   },
   "ebv.avis.titreNeutre": {
-    "one": "Évaluation neutre sur eBay",
+    "one": "{n} évaluation neutre sur eBay",
     "other": "{n} évaluations neutres sur eBay"
   },
   "ebv.voir": "Voir",
@@ -84,7 +84,7 @@ export default {
   "ebv.frais.lu": "Frais eBay hors vente (Boutique, insertion, publicité) : {m}, retirés du bénéfice.",
   "ebv.frais.auMoins": "Frais eBay hors vente : au moins {m} (le mois n’est pas lu en entier), retirés du bénéfice.",
   "ebv.frais.autreDevise": {
-    "one": "1 frais dans une autre devise, non compté.",
+    "one": "{n} frais dans une autre devise, non compté.",
     "other": "{n} frais dans une autre devise, non comptés."
   }
 };

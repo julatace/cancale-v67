@@ -9,15 +9,15 @@ export default {
   "tvb.s.jeton.absente.p": "Imposta {nom} su Vercel (64 caratteri esadecimali). Nel frattempo tutto funziona come prima.",
   "tvb.s.jeton.mal.p": "{nom} deve avere 64 caratteri esadecimali (32 byte). Nel frattempo tutto funziona come prima.",
   "ebv.retirees.titre": {
-    "one": "eBay ha rimosso 1 annuncio",
+    "one": "eBay ha rimosso {n} annuncio",
     "other": "eBay ha rimosso {n} annunci"
   },
   "ebv.avis.titreNeg": {
-    "one": "Feedback negativo su eBay",
+    "one": "{n} feedback negativo su eBay",
     "other": "{n} feedback da vedere su eBay"
   },
   "ebv.avis.titreNeutre": {
-    "one": "Feedback neutro su eBay",
+    "one": "{n} feedback neutro su eBay",
     "other": "{n} feedback neutri su eBay"
   },
   "ebv.voir": "Vedi",
@@ -84,7 +84,7 @@ export default {
   "ebv.frais.lu": "Commissioni eBay non legate a vendite (Negozio, inserzione, pubblicità): {m}, tolte dal profitto.",
   "ebv.frais.auMoins": "Commissioni eBay non legate a vendite: almeno {m} (il mese non è letto per intero), tolte dal profitto.",
   "ebv.frais.autreDevise": {
-    "one": "1 commissione in un’altra valuta, non contata.",
+    "one": "{n} commissione in un’altra valuta, non contata.",
     "other": "{n} commissioni in un’altra valuta, non contate."
   }
 };
