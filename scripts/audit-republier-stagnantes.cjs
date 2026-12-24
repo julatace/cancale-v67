@@ -142,7 +142,7 @@ async function main(mut) {
   dit(/\bdepuis\b/.test(S.ecran) && /annoncesStagnantes\(modele\.articles/.test(S.ecran), "l'écran nourrit la règle du modèle LU (les annonces d'Annonces, <enligne-regle>)");
 
   console.log('\n── S2 l\'identité (jamais le titre)');
-  const memes = Array.from({ length: 50 }, (_, i) => art(String(100 + i), [vin({ id: String(9000 + i), depuis: il(70), vues: 2, favoris: 0 })], 'Nike Air Force 1 blanche 42'));
+  const memes = Array.from({ length: 50 }, (_, i) => art(String(100 + i), [vin({ id: String(9000 + i), titre: 'Nike Air Force 1 blanche 42', depuis: il(70), vues: 2, favoris: 0 })], 'Nike Air Force 1 blanche 42'));
   const rm = run(memes, { plafond: 50 });
   const sel = rm ? M.selectionStagnantes(rm.groupes[0]) : [];
   dit(rm && rm.n === 50 && new Set(sel.map((x) => x.id)).size === 50, `50 annonces au même titre = 50 lignes distinctes (${rm && rm.n}, ${new Set(sel.map((x) => x.id)).size} identités)`);
