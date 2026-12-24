@@ -31,7 +31,7 @@ const eur = (v, c) => ({ value: String(v), currency: c || 'EUR' });
 const CMD = (id, titre, sku, ful) => ({ orderId: id, creationDate: iso(MAINTENANT - 2 * JOUR), orderPaymentStatus: 'PAID', orderFulfillmentStatus: ful || 'NOT_STARTED', lineItems: [{ sku, title: titre, quantity: 1, legacyItemId: '110000000044' }], pricingSummary: { total: eur(98) }, totalMarketplaceFee: eur(12.6), totalDueSeller: eur(98) });
 let IMAGES = [];   // fabriquées par le navigateur (une photo d'objet neutre, dessinée) : servies pour i.ebayimg.com
 
-let rows = [], envois = [], ecritures = [];
+let rows = [], envois = [], ecritures = [], SEQ = 0;
 const remettre = () => {
   rows = [
     { id: 'main', data: {} },
@@ -106,7 +106,7 @@ async function ouvrir(b, vp, sombre, opts = {}) {
     const u = decodeURIComponent(metaVersData(req.url()));
     const j = (d, st) => route.fulfill({ status: st || 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(d) });
     // (24 déc.) la ligne du prix mini répond « écrite » (Prefer: return=representation), comme PostgREST.
-    if (req.method() !== 'GET') { ecritures.push({ url: u, corps: req.postData() || '' }); return j(/vrm_reglages_auto/.test(u + (req.postData() || '')) ? [{ id: 'vrm_reglages_auto' }] : []); }
+    if (req.method() !== 'GET') { ecritures.push({ url: u, corps: req.postData() || '', seq: ++SEQ }); return j(/vrm_reglages_auto/.test(u + (req.postData() || '')) ? [{ id: 'vrm_reglages_auto' }] : []); }
     if (/select=owner/.test(u)) return j([]);   // base cloisonnée : les réglages synchronisés partent au nuage
     if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(ACCS);
     const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || null;
@@ -120,13 +120,14 @@ async function ouvrir(b, vp, sombre, opts = {}) {
     return j([]);
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  await require('./_ebay-ouvert.cjs').ebayOuvertBanc(pg);   // (24 déc.) eBay fermé aux clients : le banc est le propriétaire
   let photo = 0;
   await pg.route('**/api/ebay**', async (route) => {
     const req = route.request();
     const j = (d, st) => route.fulfill({ status: st || 200, contentType: 'application/json', body: JSON.stringify(d) });
     if (req.method() !== 'POST') return j({ ok: true, ready: true, canConsent: true });
     let body = {}; try { body = JSON.parse(req.postData() || '{}'); } catch (_) {}
-    envois.push(body);
+    envois.push(body); body.__seq = ++SEQ;
     if (body.action === 'status') return j({ ok: true, connected: true, comptes: [{ cle: 'aaaaaaaaaaaaaaaa', pseudo: 'atelier_martin', principal: true, relie: true, type: 'particulier', site: 'FR', siteLu: true, marche: { nom: 'eBay.fr', devise: 'EUR', domaine: 'www.ebay.fr' } }] });
     if (body.action === 'tableau') return j({ ok: true, capturedAt: MAINTENANT, argent: { solde: { dispo: { v: 85.4, c: 'EUR' }, enCours: { v: 0, c: 'EUR' }, retenu: { v: 0, c: 'EUR' }, total: { v: 85.4, c: 'EUR' } }, versements: [] },
       trafic: { debut: iso(MAINTENANT - 30 * JOUR), fin: iso(MAINTENANT - JOUR), annonces: [], invisibles: { invisibles: [], sansChiffres: [] } },
@@ -144,10 +145,10 @@ async function ouvrir(b, vp, sombre, opts = {}) {
 }
 const capt = async (pg, nom, plein = true) => { try { await pg.waitForTimeout(500); fs.mkdirSync(CAPT, { recursive: true }); await pg.screenshot({ path: path.join(CAPT, `ebay-premier-mini-${nom}.png`), fullPage: plein }); } catch (_) {} };
 const aller = async (pg, q) => { try { await pg.goto(`http://localhost:${PORT}/?${q}`, { waitUntil: 'domcontentloaded' }); } catch (_) { await pg.waitForTimeout(500); await pg.goto(`http://localhost:${PORT}/?${q}`, { waitUntil: 'domcontentloaded' }); } };
-const attendre = (pg, sel, t = 25000) => pg.waitForSelector(sel, { timeout: t });
-const touche = async (pg, sel) => { const el = await pg.waitForSelector(sel, { timeout: 15000 }); await el.scrollIntoViewIfNeeded(); await el.click(); };
+const attendre = (pg, sel, t = 25000) => pg.waitForSelector(sel, { timeout: t }).catch(async (e) => { try { await pg.screenshot({ path: path.join(CAPT, 'ebay-premier-mini-echec.png') }); } catch (_) {} throw new Error('attendu ' + sel + ' : ' + String(e.message).split('\n')[0]); });
+const touche = async (pg, sel) => { if (!/data-eba-bulle/.test(sel)) await fermerBulles(pg); const el = await pg.waitForSelector(sel, { timeout: 15000 }).catch(async (e) => { try { await pg.screenshot({ path: path.join(CAPT, 'ebay-premier-mini-echec.png') }); } catch (_) {} throw new Error('touche ' + sel); }); await el.scrollIntoViewIfNeeded(); await el.click({ timeout: 6000 }).catch(async () => { await fermerBulles(pg); await pg.waitForTimeout(300); return el.click({ timeout: 6000 }).catch(() => el.evaluate((x) => x.click())); /* l'île « Envoi en cours » du banc peut couvrir la rangée */ }).catch(async () => { try { await pg.screenshot({ path: path.join(CAPT, 'ebay-premier-mini-echec.png') }); } catch (_) {} throw new Error('clic ' + sel); }); };
 // (10 déc., revue) « Affichage » et « Revoir l'aide » sont dans la feuille du « ⋯ » (tête au téléphone, à côté du titre à l'ordinateur).
-const feuille = async (pg) => { if (await pg.$('[data-ebe-feuille]')) return; const o = await pg.$('[data-ebe-plus-ordi]'); if (o && await o.isVisible()) await o.click(); else await touche(pg, '[data-v4-rond="menu"]'); await pg.waitForSelector('[data-ebe-feuille]', { timeout: 10000 }); };
+const feuille = async (pg) => { if (await pg.$('[data-ebe-feuille]')) return; const o = await pg.$('[data-ebe-plus-ordi]'); if (o && await o.isVisible()) await o.click(); else if (await pg.$('[data-ebe-reglages]')) await touche(pg, '[data-ebe-reglages]'); else await touche(pg, '[data-v4-rond="menu"]'); await pg.waitForSelector('[data-ebe-feuille]', { timeout: 10000 }); };
 const choisirMode = async (pg, m) => { await feuille(pg); await touche(pg, `[data-ebe-mode-choix="${m}"]`); await pg.waitForSelector(`[data-ebe-mode-actif="${m}"]`, { timeout: 10000 }); await pg.keyboard.press('Escape'); await pg.waitForTimeout(400); };
 const fermerBulles = async (pg) => { for (let k = 0; k < 4; k++) { const v = await pg.$('[data-eba-bulles]'); if (!v) return; await pg.click('[data-eba-bulle-ok]'); await pg.waitForTimeout(150); } };
 const mesures = (pg) => pg.evaluate(() => {
@@ -171,8 +172,9 @@ async function parcours(b, vp, sombre, nom) {
   const tel = vp.width < 600;
   await essaie(nom + ' P', async () => {
     await aller(pg, 'tab=ebay');
-    await attendre(pg, '[data-espace-ebay="jour"] [data-ebe-tuiles]');
-    await fermerBulles(pg);
+    await attendre(pg, '[data-espace-ebay]');
+    await pg.waitForSelector('[data-eba-bulles]', { timeout: 6000 }).catch(() => {}); await pg.waitForTimeout(400); await fermerBulles(pg);
+    // « Pas à pas » (l'assistant « Premier article ») vit dans la feuille du « ⋯ » (les boutons pleins ouvrent le formulaire complet).
     await feuille(pg); await touche(pg, '[data-ebe-feuille] [data-ebe-publier]');
     await attendre(pg, '[data-eba-assistant="photos"]');
     await pg.waitForTimeout(400); await fermerBulles(pg);
@@ -221,8 +223,8 @@ async function parcours(b, vp, sombre, nom) {
     const num = (/"parNum":\{"([^"]+)":\{"min":28/.exec(corps) || [])[1] || '';
     const pub = envois.slice(a0).find((x) => x.action === 'publish');
     dit(!!num && pub && pub.item && String(pub.item.numero) === num, `P5 ${nom} : « Oui, publier » ⇒ le prix mini (28) rangé À CÔTÉ DU N°${num || '?'} (ligne vrm_reglages_auto), l'annonce part avec ce N°`, corps.slice(0, 200) + ' | ' + JSON.stringify(pub && pub.item && pub.item.numero));
-    const ordre = ecritures.slice(e0).findIndex((x) => /vrm_reglages_auto/.test(x.url + x.corps));
-    dit(ordre >= 0, `P6 ${nom} : le prix mini est écrit (avant la publication, par l'ordre du code)`);
+    const ecr = ecritures.slice(e0).filter((x) => /vrm_reglages_auto/.test(x.url + x.corps) && /vrm_prix_mini/.test(x.corps)).map((x) => x.seq);
+    dit(ecr.length >= 1 && pub && Math.max(...ecr) < pub.__seq, `P6 ${nom} : le prix mini est écrit AVANT le \`publish\` (ordre des requêtes)`, JSON.stringify({ ecr, pub: pub && pub.__seq }));
     const iss = await pg.$eval('[data-eba-mini-issue]', (x) => x.getAttribute('data-eba-mini-issue')).catch(() => '');
     dit(iss === 'pose', `P7 ${nom} : l'écran « En ligne » dit que le prix mini est posé`, iss || (await pg.$eval('[data-eba-issue]', (x) => x.textContent).catch(() => '')));
     await capt(pg, nom + '-publiee');

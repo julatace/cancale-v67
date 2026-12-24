@@ -119,6 +119,8 @@ const remettre = ({ inactives, multi, inactivesK2, listingsCap, sansListings, ma
     { id: 'lbc_ventes', data: { ventes: {} } },
     ...(inactives ? [{ id: 'ebay_inactives', data: inactives }] : []),
     ...(retraits ? [{ id: 'ebay_retraits_auto', data: { items: retraits } }] : []),
+    // (24 déc., ebay-finitions3) le registre eBay d'un compte relié (l'onglet eBay ne montre ses parties qu'à lui)
+    ...(multi ? [] : [{ id: 'ebay_comptes', data: { comptes: [{ cle: K1, pseudo: 'vendeur_banc', principal: true, ajouteLe: 1, site: 'FR' }] } }]),
     ...(multi ? [
       { id: 'ebay_comptes', data: { comptes: [{ cle: K1, pseudo: 'paire_perso', principal: true, ajouteLe: 1 }, { cle: K2, pseudo: 'paire_pro', principal: false, ajouteLe: 2 }] } },
       { id: 'ebay_listings_' + K2, data: { items: [], capturedAt: Date.now() } },
@@ -197,6 +199,7 @@ async function ouvrir(b, vp, opts = {}) {
     return j([]);
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  await require('./_ebay-ouvert.cjs').ebayOuvertBanc(pg);   // (24 déc.) eBay fermé aux clients : le banc est le propriétaire
   // ⚠️ enregistré APRÈS le fourre-tout → Playwright le prend en PREMIER (§6.6).
   await pg.route('**/api/ebay**', (route) => {
     const req = route.request();
@@ -204,7 +207,9 @@ async function ouvrir(b, vp, opts = {}) {
     if (req.method() !== 'POST') return j({ ok: true, ready: true, canConsent: true });
     let body = {}; try { body = JSON.parse(req.postData() || '{}'); } catch (_) {}
     envois.push(body);
-    if (body.action === 'status') return j({ ok: true, connected: opts.connected !== false });
+    // (24 déc., ebay-finitions3) L'onglet eBay ne montre ses parties qu'à un compte RELIÉ : le statut rend les comptes (forme de la route).
+    if (body.action === 'status') { const reg = (rows.find((r) => r.id === 'ebay_comptes') || { data: { comptes: [{ cle: K1, pseudo: 'vendeur_banc', principal: true, ajouteLe: 1 }] } }).data.comptes;
+      return j({ ok: true, connected: opts.connected !== false, comptes: opts.connected === false ? [] : reg.map((c) => ({ cle: c.cle, pseudo: c.pseudo, principal: !!c.principal, relie: true, type: 'particulier', site: 'FR', siteLu: true, marche: { nom: 'eBay.fr', devise: 'EUR', domaine: 'www.ebay.fr' } })) }); }
     if (body.action === 'offreinfo') return j({ ok: true, eligibles: [], complet: true });
     if (body.action === 'finances') return j({ ok: false, reason: 'scope', error: 'x' });
     // (24 déc., ebay-finitions3, point 44) « À un autre prix » : la garde vit AU SERVEUR (audit-ebay-finitions3 exécute la vraie
@@ -226,13 +231,23 @@ async function ouvrir(b, vp, opts = {}) {
 //  chaque scénario tombait en « a levé » sans rien juger (§6.5).
 async function espaceEbayMonte(pg) {
   // (31 oct., navigation par tâche) eBay → Annonces est Annonces filtré sur eBay.
-  await pg.waitForSelector('[data-tache-site="ebay"]', { timeout: 30000 }).catch(() => {});
+  await pg.waitForSelector('[data-ebay-inactives], [data-tache-site="ebay"]', { timeout: 30000 }).catch(() => {});   // (24 déc.) l'onglet eBay : la section des inactives
   await pg.waitForTimeout(500);
 }
 // (4 déc., lot ebay-complet F2) Depuis Annonces natif (19 nov.), `?tab=annonces&site=ebay` montre la LISTE UNIQUE filtrée
 // sur eBay ; l'écran eBay (ses inactives, « Remettre en vente ») s'ouvre par « ⋯ › Écran eBay » — le chemin de Julien,
 // le même que le banc `ebay-complet` (`ouvrirVendre`). Le banc visait l'ancienne adresse : 39 rouges sans rien juger.
 async function versEcranEbay(pg) {
+  // (24 déc., ebay-finitions3) L'onglet eBay (10 déc.) : Annonces › « Terminées » porte les inactives. La partie et la sous-partie
+  // vivent dans la session (`vrm_ebe_partie`, `vrm_ebe_annonces`) : posées avant d'ouvrir. L'ancien chemin (Annonces › « ⋯ » ›
+  // Écran eBay) n'existe plus : le banc tombait en « a levé » sans rien juger.
+  await pg.goto(`http://localhost:${PORT}/?tab=ebay`, { waitUntil: 'domcontentloaded' });
+  await pg.evaluate(() => { try { sessionStorage.setItem('vrm_ebe_partie', 'annonces'); sessionStorage.setItem('vrm_ebe_annonces', 'terminees'); localStorage.setItem('vrm_ebay_accompagnement', JSON.stringify({ v: 1, jour: true, publier: true })); } catch (_) {} });
+  await pg.reload({ waitUntil: 'domcontentloaded' });
+  await pg.waitForSelector('[data-espace-ebay]', { timeout: 25000 }).catch(() => {});
+  for (let k = 0; k < 4; k++) { const v = await pg.$('[data-eba-bulles]'); if (!v) break; await pg.click('[data-eba-bulle-ok]').catch(() => {}); await pg.waitForTimeout(150); }
+}
+async function versEcranEbayAncien(pg) {
   await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
   await pg.waitForSelector('[data-eg-ecran]', { timeout: 25000 }).catch(() => {});
   const tel = (pg.viewportSize() || { width: 1512 }).width < 700;
@@ -250,6 +265,8 @@ async function versAnnonces(pg) {
   await pg.waitForSelector('[data-ebay-inactives]:not([data-ebay-inactives="charge"])', { timeout: 15000 }).catch(() => {});
   await pg.waitForTimeout(800);
 }
+// (24 déc.) Au doigt, l'île « Envoi en cours » du banc (écritures factices) peut couvrir une rangée : le clic retombe sur l'élément.
+const clicSur = async (pg, sel) => { const l = pg.locator(sel).first(); await l.scrollIntoViewIfNeeded().catch(() => {}); await l.click({ timeout: 5000 }).catch(() => l.evaluate((x) => x.click())); };
 const choisirVue = async (pg, val) => { await pg.selectOption('#vrm-sel-compte-ebay', val); await pg.waitForTimeout(900); };
 const lire = (pg) => pg.evaluate(() => {
   const sec = document.querySelector('[data-ebay-inactives]');
@@ -380,7 +397,7 @@ const ligne = (s, id) => s.lignes.find((l) => l.id === id) || {};
         dit(r22.vendue === 'Vinted' && !r22.relancer && r22.voir === 'https://www.ebay.fr/itm/120000000022',
           `${T} la N°22, PROUVÉE vendue sur Vinted ⇒ pas de « Remettre en vente » (seulement « Voir sur eBay »), et c'est dit`, JSON.stringify(r22));
         // (6 nov., v36-visuel) La ligne ouvre SA fiche : « Voir sur eBay » y mène à SON annonce.
-        await pg.click('[data-inactive-ouvrir="120000000022"]');
+        await clicSur(pg, '[data-inactive-ouvrir="120000000022"]');
         const lienFiche = await pg.waitForSelector('[data-inactive-fiche="120000000022"] a[data-inactive-voir]', { timeout: 5000 }).then((a) => a.getAttribute('href')).catch(() => '');
         dit(lienFiche === 'https://www.ebay.fr/itm/120000000022', `${T} toucher la ligne ouvre sa fiche, et « Voir sur eBay » y mène à SON annonce`, lienFiche);
         await pg.keyboard.press('Escape'); await pg.waitForFunction(() => !document.querySelector('[data-inactive-fiche]'), null, { timeout: 4000 }).catch(() => {});
@@ -399,9 +416,9 @@ const ligne = (s, id) => s.lignes.find((l) => l.id === id) || {};
         // (3 nov.) LE GESTE : vérifier (frais), CONFIRMER, puis remettre en vente — rien sans son oui.
         const n0 = envois.length;
         const bouton = pg.locator('[data-ebay-inactive="120000000021"] button[data-inactive-relancer]');
-        await bouton.click();
+        await clicSur(pg, '[data-ebay-inactive="120000000021"] button[data-inactive-relancer]');
         // (24 déc., ebay-finitions3, point 44) d'abord le choix : au même prix, ou à un autre prix.
-        await pg.waitForSelector('[data-ask-choix] [data-choix="meme"]', { timeout: 8000 }); await pg.click('[data-ask-choix] [data-choix="meme"]');
+        await pg.waitForSelector('[data-ask-choix] [data-choix="meme"]', { timeout: 8000 }); await clicSur(pg, '[data-ask-choix] [data-choix="meme"]');
         const oui = pg.getByRole('button', { name: 'Remettre en vente', exact: true }).last();
         await pg.waitForFunction(() => /Remettre en vente N°21/.test(document.body.innerText), null, { timeout: 8000 });
         await pg.screenshot({ path: path.join(SORTIE_INA, `inactives-confirmer-${vp.width}.png`) }).catch(() => {});
@@ -410,9 +427,9 @@ const ligne = (s, id) => s.lignes.find((l) => l.id === id) || {};
         await pg.getByRole('button', { name: 'Annuler', exact: true }).last().click();
         await pg.waitForTimeout(400);
         dit(!envois.slice(n0).some((x) => x.action === 'relancer'), `${T} « Annuler » : rien ne part`, envois.slice(n0).map((x) => x.action).join(','));
-        await bouton.click();
+        await clicSur(pg, '[data-ebay-inactive="120000000021"] button[data-inactive-relancer]');
         // (24 déc., ebay-finitions3, point 44) d'abord le choix : au même prix, ou à un autre prix.
-        await pg.waitForSelector('[data-ask-choix] [data-choix="meme"]', { timeout: 8000 }); await pg.click('[data-ask-choix] [data-choix="meme"]');
+        await pg.waitForSelector('[data-ask-choix] [data-choix="meme"]', { timeout: 8000 }); await clicSur(pg, '[data-ask-choix] [data-choix="meme"]');
         await pg.waitForFunction(() => /Remettre en vente N°21/.test(document.body.innerText), null, { timeout: 8000 });
         await oui.click();
         await pg.waitForSelector('[data-inactive-resultat="ok"]', { timeout: 8000 }).catch(() => {});
@@ -427,20 +444,20 @@ const ligne = (s, id) => s.lignes.find((l) => l.id === id) || {};
       // de terminer (paire vendue sur Vinted) s'affichait « pas reliée · Remettre
       // en vente sur eBay ». Son journal (`ebay_retraits_auto`) dit, par
       // l'identifiant de l'annonce, ce que VRM a fait : aucun « Remettre en vente ».
-      // ── P. À UN AUTRE PRIX (24 déc., ebay-finitions3, point 44) ─────────────
+      // ── Z. À UN AUTRE PRIX (24 déc., ebay-finitions3, point 44) ─────────────
       // SON prix tapé part au serveur ; sous le plancher, le serveur demande SA confirmation (au centime près) ; rien
       // n'est remis en vente avant son dernier « oui ».
-      if (lance('P')) await essaie(T + ' P autre prix', async () => {
+      if (lance('Z')) await essaie(T + ' Z autre prix', async () => {
         remettre({ inactives: lue([I.en_vinted]) });
         const { ctx, pg, errs, envois } = await ouvrir(b, vp);
         await versAnnonces(pg);
         await pg.waitForSelector('[data-ebay-inactive="120000000021"] [data-inactive-relancer]', { timeout: 15000 });
         const n0 = envois.length;
-        await pg.locator('[data-ebay-inactive="120000000021"] button[data-inactive-relancer]').click();
+        await clicSur(pg, '[data-ebay-inactive="120000000021"] button[data-inactive-relancer]');
         await pg.waitForSelector('[data-ask-choix] [data-choix="autre"]', { timeout: 8000 });
         await pg.waitForTimeout(350);
         await pg.screenshot({ path: path.join(SORTIE_INA, `inactives-prix-choix-${vp.width}.png`) }).catch(() => {});
-        await pg.click('[data-ask-choix] [data-choix="autre"]');
+        await clicSur(pg, '[data-ask-choix] [data-choix="autre"]');
         const champ = await pg.waitForSelector('.vrm-confirmation input, [role="dialog"] input', { timeout: 8000 });
         await champ.fill('70');
         await pg.waitForTimeout(250);
@@ -464,7 +481,7 @@ const ligne = (s, id) => s.lignes.find((l) => l.id === id) || {};
         dit(rel.length === 1 && rel[0].confirme === true && rel[0].nouveauPrix === '70' && rel[0].gardeConfirmeC === 7000 && Number(rel[0].prixVu) === 95,
           `${T} sur SON dernier oui : UNE remise en vente à 70, sa confirmation jointe (le serveur rejuge)`, JSON.stringify(rel));
         await pg.screenshot({ path: path.join(SORTIE_INA, `inactives-prix-fait-${vp.width}.png`) }).catch(() => {});
-        dit(!errs.length, `${T} P aucune erreur de page`, errs.join(' | ').slice(0, 160));
+        dit(!errs.length, `${T} Z aucune erreur de page`, errs.join(' | ').slice(0, 160));
         await ctx.close();
       });
       if (lance('R')) await essaie(T + ' R retirée par VRM', async () => {
