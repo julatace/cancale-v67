@@ -249,6 +249,7 @@ export default {
   "accueil.prix.soloLigne": " · one platform, all its accounts",
   "accueil.prix.proNom": "{prix}/month",
   "accueil.prix.proLigne": " · Vinted or eBay (coming soon), your choice, all of VRM",
+  "accueil.prix.proLigne@ebayOuvert": " · Vinted or eBay, your choice, all of VRM",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.offre.essaiPrix": { one: "{n} day free, then {prix}/month", other: "{n} days free, then {prix}/month" },
   "accueil.offre.essaiPrixSansCarte": { one: "{n} day free, no card, then {prix}/month", other: "{n} days free, no card, then {prix}/month" },
   "accueil.offre.achatsIllimites": "Unlimited buying accounts.",
@@ -266,6 +267,7 @@ export default {
   "accueil.comment.besoin": "What you need",
   "accueil.offre.solo.court": "One platform, all your accounts.",
   "accueil.offre.pro.court": "Vinted or eBay (coming soon), your choice, all of VRM, AI included.",
+  "accueil.offre.pro.court@ebayOuvert": "Vinted or eBay, your choice, all of VRM, AI included.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   // (21 déc. 2026, décision finale de Julien) Les trois offres : Gratuit, Extension, Tout VRM (src/abonnement/offresInclus.js).
   "offres.nom.gratuit": "Free",
   "offres.prixGratuit": "€0",
@@ -336,9 +338,11 @@ export default {
   "partenaires.bandeau.savoir": "Learn more",
   "accueil.prix.extensionNom": "{prix}/month",
   "accueil.prix.extensionLigne": " · Vinted or eBay (coming soon), your choice, no AI",
+  "accueil.prix.extensionLigne@ebayOuvert": " · Vinted or eBay, your choice, no AI",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.prix.illimiteNom": "{prix}/month",
   "accueil.prix.illimiteLigne": " · Vinted and eBay (coming soon), all of VRM",
   "accueil.offre.extension.court": "Vinted or eBay (coming soon), your choice, unlimited automations, 10 free AI listings. Up to 5 accounts. Stock, accounting and CRM: €19.99.",
+  "accueil.offre.extension.court@ebayOuvert": "Vinted or eBay, your choice, unlimited automations, 10 free AI listings. Up to 5 accounts. Stock, accounting and CRM: €19.99.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.prix.illimiteLigne@ebayOuvert": " · Vinted and eBay, all of VRM",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.offre.illimite.court": "Vinted and eBay together, coming soon, all of VRM.",
   "accueil.offre.illimite.court@ebayOuvert": "Vinted and eBay together, all of VRM.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
@@ -357,6 +361,7 @@ export default {
   "offres.nomCourt.illimite": "All of VRM, 2 platforms",
   "offres.court.extension": " · unlimited automations, {n} accounts",
   "offres.court.pro": " · Vinted or eBay (coming soon), your choice, all of VRM, AI included",
+  "offres.court.pro@ebayOuvert": " · Vinted or eBay, your choice, all of VRM, AI included",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.court.illimite": " · Tout VRM, plus online AI",
   "offres.inclus.unePlateforme": "Vinted or eBay, your choice (eBay coming soon)",
   "offres.inclus.unePlateforme@ebayOuvert": "Vinted or eBay, your choice",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
@@ -373,6 +378,7 @@ export default {
   "offres.inclus.deuxPlateformes@ebayOuvert": "Vinted and eBay together, then Leboncoin and Vestiaire",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.cmp.plateformes": "Platforms",
   "offres.cmp.unePlateforme": "Vinted or eBay (coming soon)",
+  "offres.cmp.unePlateforme@ebayOuvert": "Vinted or eBay",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.cmp.court.iaOffertes": "{n} listings/month",
   "offres.cmp.iaOffertes": "{n} listings/month",
   "offres.cmp.toutes": "Vinted and eBay (coming soon)",
@@ -380,6 +386,7 @@ export default {
   "offres.cmp.vinted": "Vinted",
   "offres.cmp.ia": "AI",
   "offres.confExtension.desc": "Vinted or eBay (coming soon), your choice, up to 5 accounts, no stock, VRM numbering, linked purchases, accounting, CRM or AI. Your numbers stay as they are. Your 5 already active accounts keep their place; the others stay read-only, nothing is deleted. Stripe prorates the difference.",
+  "offres.confExtension.desc@ebayOuvert": "Vinted or eBay, your choice, up to 5 accounts, no stock, VRM numbering, linked purchases, accounting, CRM or AI. Your numbers stay as they are. Your 5 already active accounts keep their place; the others stay read-only, nothing is deleted. Stripe prorates the difference.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.inclus.essentiel": "The detail of your sales and purchases",
   "offres.inclus.sansCompta": "Totals, analytics and accounting from €19.99",
   "offres.inclus.extensionTout": "Every automation, unlimited",

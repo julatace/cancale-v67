@@ -249,6 +249,7 @@ export default {
   "accueil.prix.soloLigne": " · una piattaforma, tutti i suoi account",
   "accueil.prix.proNom": "{prix}/mese",
   "accueil.prix.proLigne": " · Vinted o eBay (presto) a scelta, tutto VRM",
+  "accueil.prix.proLigne@ebayOuvert": " · Vinted o eBay a scelta, tutto VRM",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.offre.essaiPrix": { one: "{n} giorno gratis, poi {prix}/mese", other: "{n} giorni gratis, poi {prix}/mese" },
   "accueil.offre.essaiPrixSansCarte": { one: "{n} giorno gratis, senza carta, poi {prix}/mese", other: "{n} giorni gratis, senza carta, poi {prix}/mese" },
   "accueil.offre.achatsIllimites": "Account di acquisto illimitati.",
@@ -266,6 +267,7 @@ export default {
   "accueil.comment.besoin": "Cosa ti serve",
   "accueil.offre.solo.court": "Una piattaforma, tutti i tuoi account.",
   "accueil.offre.pro.court": "Vinted o eBay (presto) a scelta, tutto VRM, IA inclusa.",
+  "accueil.offre.pro.court@ebayOuvert": "Vinted o eBay a scelta, tutto VRM, IA inclusa.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   // (21 déc. 2026, décision finale de Julien) Les trois offres : Gratuit, Extension, Tout VRM (src/abonnement/offresInclus.js).
   "offres.nom.gratuit": "Gratis",
   "offres.prixGratuit": "0 €",
@@ -336,9 +338,11 @@ export default {
   "partenaires.bandeau.savoir": "Scopri di più",
   "accueil.prix.extensionNom": "{prix}/mese",
   "accueil.prix.extensionLigne": " · Vinted o eBay (presto) a scelta, senza IA",
+  "accueil.prix.extensionLigne@ebayOuvert": " · Vinted o eBay a scelta, senza IA",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.prix.illimiteNom": "{prix}/mese",
   "accueil.prix.illimiteLigne": " · Vinted ed eBay (in arrivo), tutto VRM",
   "accueil.offre.extension.court": "Vinted o eBay (presto) a scelta, automazioni senza limiti, 10 annunci IA in omaggio. Fino a 5 account. Magazzino, contabilità e CRM: 19,99 €.",
+  "accueil.offre.extension.court@ebayOuvert": "Vinted o eBay a scelta, automazioni senza limiti, 10 annunci IA in omaggio. Fino a 5 account. Magazzino, contabilità e CRM: 19,99 €.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.prix.illimiteLigne@ebayOuvert": " · Vinted ed eBay, tutto VRM",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.offre.illimite.court": "Vinted ed eBay insieme, in arrivo, tutto VRM.",
   "accueil.offre.illimite.court@ebayOuvert": "Vinted ed eBay insieme, tutto VRM.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
@@ -357,6 +361,7 @@ export default {
   "offres.nomCourt.illimite": "Tutto VRM 2 piattaforme",
   "offres.court.extension": " · automazioni senza limiti, {n} account",
   "offres.court.pro": " · Vinted o eBay (presto) a scelta, tutto VRM, IA inclusa",
+  "offres.court.pro@ebayOuvert": " · Vinted o eBay a scelta, tutto VRM, IA inclusa",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.court.illimite": " · Tout VRM, più l’IA online",
   "offres.inclus.unePlateforme": "Vinted o eBay, a scelta (eBay in arrivo)",
   "offres.inclus.unePlateforme@ebayOuvert": "Vinted o eBay, a scelta",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
@@ -373,6 +378,7 @@ export default {
   "offres.inclus.deuxPlateformes@ebayOuvert": "Vinted ed eBay insieme, poi Leboncoin e Vestiaire",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.cmp.plateformes": "Piattaforme",
   "offres.cmp.unePlateforme": "Vinted o eBay (presto)",
+  "offres.cmp.unePlateforme@ebayOuvert": "Vinted o eBay",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.cmp.court.iaOffertes": "{n} annunci/mese",
   "offres.cmp.iaOffertes": "{n} annunci/mese",
   "offres.cmp.toutes": "Vinted ed eBay (in arrivo)",
@@ -380,6 +386,7 @@ export default {
   "offres.cmp.vinted": "Vinted",
   "offres.cmp.ia": "IA",
   "offres.confExtension.desc": "Vinted o eBay (presto) a scelta, fino a 5 account, senza magazzino, numerazione VRM, acquisti collegati, contabilità, CRM né IA. I tuoi numeri restano invariati. I tuoi 5 account già attivi mantengono il posto; gli altri restano in lettura, nulla viene eliminato. Stripe calcola la differenza in proporzione.",
+  "offres.confExtension.desc@ebayOuvert": "Vinted o eBay a scelta, fino a 5 account, senza magazzino, numerazione VRM, acquisti collegati, contabilità, CRM né IA. I tuoi numeri restano invariati. I tuoi 5 account già attivi mantengono il posto; gli altri restano in lettura, nulla viene eliminato. Stripe calcola la differenza in proporzione.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.inclus.essentiel": "Il dettaglio di vendite e acquisti",
   "offres.inclus.sansCompta": "Totali, analisi e contabilità da 19,99 €",
   "offres.inclus.extensionTout": "Tutte le automazioni, senza limiti",
