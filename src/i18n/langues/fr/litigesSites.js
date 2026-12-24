@@ -82,5 +82,6 @@ export default {
   "lsi.p.achat.rembourse": "Rien à faire : c’est remboursé",
   "lsi.p.achat.litige": "Réponds sur Vinted, photos à l’appui",
   "lsi.p.achat.annulation": "Attends le remboursement de Vinted",
-  "lsi.p.achat.suspendue": "Vinted examine : rien à faire pour l’instant"
+  "lsi.p.achat.suspendue": "Vinted examine : rien à faire pour l’instant",
+  "lsi.titreSite.vente": "Réclamations · {site}"
 };

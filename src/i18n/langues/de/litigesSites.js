@@ -82,5 +82,6 @@ export default {
   "lsi.p.achat.rembourse": "Nichts zu tun: erstattet",
   "lsi.p.achat.litige": "Auf Vinted antworten, mit Fotos",
   "lsi.p.achat.annulation": "Auf die Erstattung von Vinted warten",
-  "lsi.p.achat.suspendue": "Vinted prüft: vorerst nichts zu tun"
+  "lsi.p.achat.suspendue": "Vinted prüft: vorerst nichts zu tun",
+  "lsi.titreSite.vente": "Reklamationen · {site}"
 };

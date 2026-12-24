@@ -135,7 +135,8 @@ export default function LitigesSite({ r, site, sens, Icon = null, Photo = null, 
   if (!r || r.etat === 'encours') return null;
   const nom = NOM_SITE[site] || site;
   const L = fiches || [];
-  const titre = tr('lsi.titreSite', { site: nom });
+  // Côté vente, le groupe des colis retour (« Retours et litiges ») est juste dessous : celui-ci dit ce qu'il porte — les réclamations.
+  const titre = tr(sens === 'vente' ? 'lsi.titreSite.vente' : 'lsi.titreSite', { site: nom });
   const base = { 'data-lsi': site + ':' + sens, 'data-lsi-etat': r.etat, 'data-lsi-n': String(L.length), ...(attrs || {}) };
   // Rien lu de CE site (aucune règle ne le lit encore, ou la lecture a raté) : une rangée le dit — jamais « aucun ».
   if (!L.length && (r.etat === 'jamais-vu' || r.etat === 'passu')) {
