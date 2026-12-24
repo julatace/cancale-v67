@@ -80,5 +80,14 @@ Nouveau module pur `api/_lib/ebay-offres-forme.js` (`groupesOffres`) utilisé pa
   d'offre oublié, confirmation de n'importe quel montant, lecture ratée qui passe, forme ancienne seule, Autriche oubliée, prix mini
   jamais posé).
 - `scripts/audit-ebay-europe.cjs` mis à jour : `europeprep` (route exécutée) propose 8 sites.
-- Bancs : `scripts/bancs/ebay-premier-mini.cjs` (nouveau, 390 clair et 1512 sombre) ; `scripts/bancs/ebay-inactives.cjs`
-  (scénario C mis à jour pour le choix « Au même prix », nouveau scénario P « À un autre prix »).
+- Bancs (dist/ bâti sous le verrou) :
+  - `scripts/bancs/ebay-premier-mini.cjs` (nouveau, 390 clair et 1512 sombre) : **17/17** — champ « Prix mini », 40 > 34,50
+    refusé, confirmation « Prix mini 28,00 € · posé à côté du N° », écriture `vrm_reglages_auto › vrm_prix_mini.parNum["1"]`
+    AVANT le `publish` (ordre des requêtes), écran « En ligne » : « Prix mini 28,00 € posé sur le N°1 ».
+  - `scripts/bancs/ebay-inactives.cjs` : il était déjà ROUGE avant ce lot (il visait l'ancien chemin Annonces › « ⋯ » › Écran eBay,
+    sans compte relié ni réponse « propriétaire » — eBay fermé aux clients). Remis sur l'onglet eBay (Annonces › Terminées par la
+    session, `_ebay-ouvert.cjs`, registre `ebay_comptes`, statut avec comptes) ; scénario C mis à jour (choix « Au même prix ») ;
+    nouveau scénario **Z** « À un autre prix » (70 tapé ⇒ le serveur demande la confirmation sous le prix mini 80 ⇒ « Oui, ce prix »
+    ⇒ `gardeConfirmeC: 7000` ⇒ feuille finale à 70,00 € ⇒ UN `relancer` avec prix et confirmation). `BANC_SEUL=C,Z` : 42/42.
+  - Captures regardées : `ebay-premier-mini-{390-clair,1512-sombre}-{mini-haut,mini,confirmation,publiee}.png`,
+    `inactives-prix-{choix,saisie,garde,confirmer,fait}-{390,1512}.png` (dossier temporaire du banc).
