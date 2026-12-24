@@ -36,7 +36,7 @@ export const ETAPES_ECRANS = {
     "Donne le N° de la paire : son prix devient son coût."
   ],
   "emails": [
-    "Paramètres → Connexions → Mon adresse VRM : prends-la.",
+    "Paramètres → Comptes et sites → Mon adresse VRM : prends-la.",
     "Dans ta messagerie, fais suivre les e-mails de tes plateformes.",
     "Ils arrivent ici rangés : codes, bordereaux, ventes."
   ],

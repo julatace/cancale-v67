@@ -119,7 +119,7 @@ export default {
   "tableau.chercherAchat": "Rechercher un achat, un N°, un code…",
   "tableau.videAchats": "Aucun achat ici pour l’instant.",
   "ext.groupe.lies": "Comptes détectés et liés",
-  "ext.lies.pied": "Pour délier un compte : Paramètres → Connexions → Mes comptes.",
+  "ext.lies.pied": "Pour délier un compte : Paramètres → Comptes et sites → Mes comptes.",
   "tableau.col.codeCourt": "Code",
   "tableau.msg.nonLues": "Afficher les non lues",
   "tableau.msg.aRepondre": "Afficher celles à répondre",

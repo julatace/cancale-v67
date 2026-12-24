@@ -31,7 +31,7 @@ export default {
   "pn.bienvenue.compte": "Il tuo account è creato: ciò che VRM conserva è solo tuo.",
 
   "pn.plateformes.titre": "Dove vendi?",
-  "pn.plateformes.phrase": "VRM mostra solo i tuoi siti. Puoi cambiarlo in Impostazioni → Connessioni → Siti visualizzati.",
+  "pn.plateformes.phrase": "VRM mostra solo i tuoi siti. Puoi cambiarlo in Impostazioni → Account e siti → Siti visualizzati.",
   "pn.plateformes.aucun": "Scegli almeno un sito.",
   "pn.plateformes.pasEcrit": "Non salvato: riprova tra un attimo.",
 
@@ -57,7 +57,7 @@ export default {
   "pn.comptes.phrase": "Apri ogni sito una volta, connesso, con l’estensione: VRM legge i tuoi annunci e le tue vendite.",
   "pn.comptes.ouvrir": "Apri {site}",
   "pn.comptes.ebay": "Collega eBay",
-  "pn.comptes.ebayChemin": "Impostazioni → Connessioni → Account eBay",
+  "pn.comptes.ebayChemin": "Impostazioni → Account e siti → Account eBay",
   "pn.comptes.fait": "Letto ✓",
   "pn.comptes.afaire": "Non ancora letto",
   "pn.comptes.vu": "Account visto, lettura in corso",

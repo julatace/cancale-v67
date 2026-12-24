@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  « CHOISIS TON OFFRE » — Paramètres → Abonnement (21 déc. soir, Julien)
+//  « CHOISIS TON OFFRE » — Paramètres → Compte et abonnement → Abonnement (21 déc. soir, Julien)
 // ════════════════════════════════════════════════════════════════════════════
 //  La STRUCTURE de l'écran de référence que Julien aime (jamais ses noms, ses mots ni son logo) :
 //    · un grand titre centré (un mot clé dans le dégradé) et UNE phrase ;

@@ -119,7 +119,7 @@ export default {
   "tableau.chercherAchat": "Cerca un acquisto, un N°, un codice…",
   "tableau.videAchats": "Ancora nessun acquisto qui.",
   "ext.groupe.lies": "Account rilevati e collegati",
-  "ext.lies.pied": "Per scollegare un account: Impostazioni → Connessioni → I miei account.",
+  "ext.lies.pied": "Per scollegare un account: Impostazioni → Account e siti → I miei account.",
   "tableau.col.codeCourt": "Codice",
   "tableau.msg.nonLues": "Mostra non lette",
   "tableau.msg.aRepondre": "Mostra da rispondere",

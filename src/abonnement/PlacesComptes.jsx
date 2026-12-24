@@ -1,4 +1,4 @@
-// (21 déc. 2026, premier lancement) « Comptes qui ont une place » — Paramètres → Abonnement, sous « Comptes Vinted 1/5 ».
+// (21 déc. 2026, premier lancement) « Comptes qui ont une place » — Paramètres → Compte et abonnement → Abonnement, sous « Comptes Vinted 1/5 ».
 // Chaque compte Vinted qui tient une place de l'offre, avec « Libérer cette place » (confirmé : ce qui s'arrête pour lui),
 // et chaque place gelée avec la date où elle resservira. Règle : ./places.js ; serveur : api/compte.js `liberer-place`.
 import React from 'react';

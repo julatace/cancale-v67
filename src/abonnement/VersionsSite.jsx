@@ -5,7 +5,7 @@
 //  9,99 € et 19,99 € existent chacun en DEUX offres : la version Vinted et la version eBay (même prix, même contenu, un seul
 //  site). La liste est celle du serveur (`OFFRES_PAR_SITE`, api/_lib/plan-regle.js) ; une version est ouverte quand son site
 //  l'est aux clients (`versionOuverte`, dérivée de la liste « Bientôt ») — fermée, elle se montre « Bientôt », sans geste.
-//    · `VersionsSite` : sur la carte d'une offre (/tarifs, Paramètres → Abonnement, démarrage). Avec `onChange`, c'est LE
+//    · `VersionsSite` : sur la carte d'une offre (/tarifs, Paramètres → Compte et abonnement → Abonnement, démarrage). Avec `onChange`, c'est LE
 //      choix du site avant de payer (un toucher, radio) ; sans, les deux versions sont dites (liste).
 //    · `SiteAbonne` : un abonné à 9,99 € ou 19,99 € voit SON site et peut passer sur l'autre (confirmation, une fois tous les
 //      30 jours — route `compte-vendeur`) ; 24,99 € (les deux sites) se prend par « Passer à… ».

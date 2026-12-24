@@ -430,6 +430,7 @@ export default {
   "ebs.relireOffresDejaEnvoyees": "I couldn’t re-read the offers already sent — nothing was sent.",
   "ebs.relirePremierCompteSavoir": "I couldn’t re-read your first eBay account to know if it’s the same — nothing was added. Try again; if it’s no longer yours, disconnect it first.",
   "ebs.relirePrixMiniEnvoye": "I couldn’t re-read your minimum price — nothing was sent.",
+  "ebs.relirePrixMiniEnvoye2": "I couldn’t re-read your minimum price — nothing was sent to eBay. Try again in a moment.",
   "ebs.relirePrixMinimumEnvoye": "I couldn’t re-read your minimum price — nothing was sent.",
   "ebs.relireQuelSiteCompte": "I couldn’t re-read which eBay site your account is registered on — nothing was sent. Try again in a moment.",
   "ebs.relireReglageRetraitAutomatique": "I couldn’t re-read your automatic removal setting — nothing was sent to eBay.",

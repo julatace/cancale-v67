@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  ABONNEMENT : L'OFFRE DU DESSUS, SON ESSAI, L'ANNUEL, LA PROLONGATION D'UN ESSAI (24 déc. 2026, propositions 61, 62, 81, 84)
 // ════════════════════════════════════════════════════════════════════════════
-//  Trois groupes, rendus par Paramètres → Abonnement (src/ecrans/Reglages.jsx `MonAbonnement`) avec SES briques (Groupe,
+//  Trois groupes, rendus par Paramètres → Compte et abonnement → Abonnement (src/ecrans/Reglages.jsx `MonAbonnement`) avec SES briques (Groupe,
 //  Rangee, confirmer, dire) — comme src/abonnement/PlacesComptes.jsx :
 //   · `<OffreDessus>` (61, 62) : « Ce que Tout VRM ouvrirait chez toi » — les FAITS lus (src/abonnement/montee.js) ; aucun
 //     fait ⇒ aucune ligne de faits. Puis « Essayer 3 jours, sans payer » (une fois par abonné, le serveur décide :

@@ -119,7 +119,7 @@ export default {
   "tableau.chercherAchat": "Einkauf, Nr., Code suchen…",
   "tableau.videAchats": "Noch kein Einkauf hier.",
   "ext.groupe.lies": "Erkannte und verknüpfte Konten",
-  "ext.lies.pied": "Konto trennen: Einstellungen → Verbindungen → Meine Konten.",
+  "ext.lies.pied": "Konto trennen: Einstellungen → Konten und Seiten → Meine Konten.",
   "tableau.col.codeCourt": "Code",
   "tableau.msg.nonLues": "Ungelesene anzeigen",
   "tableau.msg.aRepondre": "Zu beantwortende anzeigen",

@@ -2815,7 +2815,7 @@ async function handleApp(req, res) {
     if (!de && acces === false) { res.status(402).json({ ok: false, reason: 'abonnement', error: "Ton abonnement VRM n'est plus actif." }); return; }
     if (de && !de.ok) {
       const msg = de.raison === 'plateforme' ? "Ton offre couvre une autre plateforme : pour eBay, choisis eBay comme plateforme, ou passe à l'offre Vinted et eBay (24,99 €)."
-        : "Ce geste n'est pas dans ton offre. Change d'offre dans Paramètres → Abonnement.";
+        : "Ce geste n'est pas dans ton offre. Change d'offre dans Paramètres → Compte et abonnement → Abonnement.";
       res.status(402).json({ ok: false, reason: de.raison === 'plateforme' ? 'offre-plateforme' : 'offre', error: msg }); return;
     }
   }
@@ -2835,7 +2835,7 @@ async function handleApp(req, res) {
     // leurs réglages et leur passage (`crmreglages`, `crmregler`, `crmpasser`) suivent `automatismes` ; les fiches acheteurs,
     // l'historique d'un acheteur, écrire, les avis et les litiges restent le CRM (19,99 €).
     const crmAutomatisme = ['crmreglages', 'crmregler', 'crmpasser'].includes(action) && pCrm.plan && droitsDuPlan(pCrm.plan).automatismes === true;
-    if (pCrm.plan && droitsDuPlan(pCrm.plan).crm !== true && !crmAutomatisme) { res.status(403).json({ ok: false, reason: 'offre-crm', error: 'Le CRM est dans l’offre Tout VRM (19,99 €). Change d’offre dans Paramètres → Abonnement.' }); return; }
+    if (pCrm.plan && droitsDuPlan(pCrm.plan).crm !== true && !crmAutomatisme) { res.status(403).json({ ok: false, reason: 'offre-crm', error: 'Le CRM est dans l’offre Tout VRM (19,99 €). Change d’offre dans Paramètres → Compte et abonnement → Abonnement.' }); return; }
   }
   // (23 déc., lot ebay-gestion — Julien : « 9,99, c'est toutes les automatisations sans IA » ; « ni les analyses ») LES ANALYSES
   // eBay (courbe d'une annonce, temps de réponse, statistiques) : Tout VRM (19,99 €) et plus — `droitsDuPlan(plan).compta`, la
@@ -2844,7 +2844,7 @@ async function handleApp(req, res) {
     const accC = await accesDeRequete(req);
     const pC = accC ? await planServeur(owner, { proprietaire: accC.proprietaire, obligatoire: accC.obligatoire }) : null;
     if (!pC || pC.pasSu) { res.status(503).json({ ok: false, reason: 'pas-su', error: "Je n'ai pas pu lire ton offre : rien n'a été lu. Réessaie dans un instant." }); return; }
-    if (pC.plan && droitsDuPlan(pC.plan).compta !== true) { res.status(403).json({ ok: false, reason: 'offre-compta', error: 'Les analyses sont dans l’offre Tout VRM (19,99 €). Change d’offre dans Paramètres → Abonnement.' }); return; }
+    if (pC.plan && droitsDuPlan(pC.plan).compta !== true) { res.status(403).json({ ok: false, reason: 'offre-compta', error: 'Les analyses sont dans l’offre Tout VRM (19,99 €). Change d’offre dans Paramètres → Compte et abonnement → Abonnement.' }); return; }
   }
   // (21 déc. soir, Julien : « oui eBay aussi à 20 € ») eBAY DANS L'OFFRE : Tout VRM seul (`plateformeDansOffre`, la même règle
   // que l'extension et l'écran). Hors offre, rien de neuf ne part (connexion, publication, prix, promotions, messages…) ;
@@ -2868,7 +2868,7 @@ async function handleApp(req, res) {
     // (22 déc. soir) Allumer un COMPTE SOURCE (ses articles Vinted mis sur eBay) ou confirmer son stock : l'offre qui contient
     // Vinted ET eBay seulement. Éteindre reste toujours permis.
     if (action === 'autoregler' && b && (b.stock != null || (b.reglages && b.reglages.vinted && b.reglages.vinted.sources && Object.values(b.reglages.vinted.sources).some((v) => v === true)))
-      && !deuxPlateformesDansOffre(pPf.plan, 'vinted', 'ebay')) { res.status(403).json({ ok: false, reason: 'offre-deux', error: 'Mettre tes articles Vinted sur eBay demande l’offre avec Vinted ET eBay : rien n’a changé. Change d’offre dans Paramètres → Abonnement.' }); return; }
+      && !deuxPlateformesDansOffre(pPf.plan, 'vinted', 'ebay')) { res.status(403).json({ ok: false, reason: 'offre-deux', error: 'Mettre tes articles Vinted sur eBay demande l’offre avec Vinted ET eBay : rien n’a changé. Change d’offre dans Paramètres → Compte et abonnement → Abonnement.' }); return; }
   }
   // (18 déc., ebay-vendu-direct) LA VENTE eBAY VUE EN DIRECT, SERVIE À L'APP. Depuis la migration 058, la RLS cache au
   // navigateur toute ligne `ebay_tokens*` (jetons eBay) : l'app ne pouvait plus lire `ebay_tokens_vendu_direct` et recevait

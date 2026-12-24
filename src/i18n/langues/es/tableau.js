@@ -119,7 +119,7 @@ export default {
   "tableau.chercherAchat": "Buscar una compra, un N.º, un código…",
   "tableau.videAchats": "Aún no hay compras aquí.",
   "ext.groupe.lies": "Cuentas detectadas y vinculadas",
-  "ext.lies.pied": "Para desvincular una cuenta: Ajustes → Conexiones → Mis cuentas.",
+  "ext.lies.pied": "Para desvincular una cuenta: Ajustes → Cuentas y sitios → Mis cuentas.",
   "tableau.col.codeCourt": "Código",
   "tableau.msg.nonLues": "Mostrar no leídas",
   "tableau.msg.aRepondre": "Mostrar por responder",

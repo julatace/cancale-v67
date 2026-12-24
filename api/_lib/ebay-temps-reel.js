@@ -488,7 +488,7 @@ export function creerAbonnementDirect({ jeton, tradingCall, identiteEbay, lireDo
     if (actif) {
       const reg = await lireComptes(ctx.owner);
       if (reg === undefined) return rep(503, { ok: false, reason: 'base', error: 'Je n\'ai pas pu relire tes comptes eBay — rien n\'a changé.' });
-      if (!comptesActifs(reg).some((c) => c && c.cle === id.cle && !c.implicite)) return rep(409, { ok: false, reason: 'registre', error: 'VRM ne connaît pas encore l\'identité de ce compte eBay : rouvre Réglages → eBay, puis réessaie. Rien n\'a changé.' });
+      if (!comptesActifs(reg).some((c) => c && c.cle === id.cle && !c.implicite)) return rep(409, { ok: false, reason: 'registre', error: 'VRM ne connaît pas encore l\'identité de ce compte eBay : rouvre Paramètres → Comptes et sites → Comptes eBay, puis réessaie. Rien n\'a changé.' });
     }
     const now = maintenant();
     const ref = ctx.compte && ctx.compte.principal ? 'principal' : id.cle;

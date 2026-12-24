@@ -2,7 +2,7 @@
 //  LE COMPARATIF DES OFFRES (23 déc. 2026, Julien : « un détail énorme… après, tu fais un comparatif »)
 // ════════════════════════════════════════════════════════════════════════════
 //  Les quatre offres côte à côte, lignes groupées par thème (src/abonnement/catalogueOffres.js : chaque case vient de la
-//  règle du serveur, `droitsDuPlan`). Même composant sur /tarifs et dans Paramètres → Abonnement.
+//  règle du serveur, `droitsDuPlan`). Même composant sur /tarifs et dans Paramètres → Compte et abonnement → Abonnement.
 //    · Ordinateur : libellé à gauche, quatre colonnes ; l'en-tête des offres reste collé en haut pendant la lecture.
 //    · Téléphone : aucune colonne de libellé — le libellé prend toute la largeur, les quatre cases sont DESSOUS, alignées
 //      sous l'en-tête collant (nom court + prix) : les quatre offres restent visibles, aucun défilement de côté.

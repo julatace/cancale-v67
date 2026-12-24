@@ -20,7 +20,7 @@ export default {
   "protp.alerte": "Attention : tu n’as pas rempli ton prix minimum pour cet article.",
   "protp.alerte.poser": "Poser",
   "protp.alerte.regle": "Seuil par défaut",
-  "protp.alerte.chemin": "Ou un seuil par défaut : Réglages → Comment protéger tes prix ?",
+  "protp.alerte.chemin": "Ou un seuil par défaut : Paramètres → Prix et offres → Comment protéger tes prix ?",
   "bc.mini": "Prix mini ?",
   "bc.r.mini": "ni prix minimum ni règle générale : VRM ne propose aucune baisse",
   "bc.geste.mini": "Poser le prix mini",

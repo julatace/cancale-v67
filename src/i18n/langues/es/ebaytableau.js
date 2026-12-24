@@ -40,7 +40,7 @@ export default {
   "ebt.panne.abonnement": "Tu suscripción a VRM ya no está activa.",
   "ebt.panne.abonnement.geste": "Reactívala en Ajustes → Cuenta y suscripción → Suscripción.",
   "ebt.panne.not-connected": "Ninguna cuenta de eBay vinculada.",
-  "ebt.panne.not-connected.geste": "Vincula tu cuenta en Ajustes → Conexiones → Cuentas de eBay.",
+  "ebt.panne.not-connected.geste": "Vincula tu cuenta en Ajustes → Cuentas y sitios → Cuentas de eBay.",
   "ebt.panne.reconnecter": "eBay ha rechazado la conexión de esta cuenta.",
   "ebt.panne.reconnecter.geste": "Basta un toque: «Volver a conectar mi cuenta de eBay», justo debajo.",
 

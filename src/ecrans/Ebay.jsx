@@ -1172,7 +1172,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   const [pairQ, setPairQ] = React.useState('');        // recherche dans le sélecteur de paires
   const [plusAttr, setPlusAttr] = React.useState(false);  // afficher les caractéristiques facultatives
   // (11 nov., ebay-complet) TOUS LES RÉGLAGES eBAY de cette annonce : ses choix
-  // (`reglagesA`) par-dessus ses défauts (Paramètres → Connexions → Comptes eBay).
+  // (`reglagesA`) par-dessus ses défauts (Paramètres → Comptes et sites → Comptes eBay).
   const [reglagesA, setReglagesA] = React.useState({});
   const [feuilleReglages, setFeuilleReglages] = React.useState(false);
   const [compteParamsPub, setCompteParamsPub] = React.useState(undefined);
@@ -2331,7 +2331,7 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay, vintedRelie = false
   const [busy, setBusy] = React.useState(false);
   const [retour, setRetour] = React.useState('');
   const [retourCx, setRetourCx] = React.useState(null);   // { statut, raison, compte, nouveau } lus au retour d'eBay
-  // (11 nov.) Les réglages de publication PAR DÉFAUT (Paramètres → Connexions → Comptes eBay) :
+  // (11 nov.) Les réglages de publication PAR DÉFAUT (Paramètres → Comptes et sites → Comptes eBay) :
   // chaque nouvelle annonce les reprend (synchronisés, `vrm_ebay_publication_defaut`).
   const [feuilleDefauts, setFeuilleDefauts] = React.useState(false);
   const [defautsEbay, setDefautsEbay] = React.useState(() => defautsDepuis(load(CLE_DEFAUTS_EBAY, null)));

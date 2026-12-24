@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  LES OFFRES À L'ÉCRAN (Paramètres → Abonnement) — sorties telles quelles de PlansSoloPro.jsx le 21 déc.
+//  LES OFFRES À L'ÉCRAN (Paramètres → Compte et abonnement → Abonnement) — sorties telles quelles de PlansSoloPro.jsx le 21 déc.
 //  Seul Réglages (chargé à la demande) les importe : leurs textes (vitrine.*, offres20.*) arrivent avec l'écran, jamais au
 //  démarrage (audit-francais-differe). Les règles restent celles de PlansSoloPro.jsx et d'api/_lib/plan-regle.js.
 // ════════════════════════════════════════════════════════════════════════════
@@ -15,7 +15,7 @@ import { tr } from '../i18n/index.js';
 import { BoutonBase } from '../composants/Bouton.jsx';
 import { ESSAI_JOURS as ESSAI_JOURS_PUBLIC } from '../accueil-reglages.js';
 
-// ── LES TROIS OFFRES (Paramètres → Abonnement) — décision finale de Julien, 21 déc. ──────────────────────────────────
+// ── LES TROIS OFFRES (Paramètres → Compte et abonnement → Abonnement) — décision finale de Julien, 21 déc. ──────────────────────────────────
 // Gratuit, Extension (10 €), Tout VRM (20 €) : rien d'autre (plus d'offre à 15 €). Une liste groupée au rayon 12, une
 // rangée par offre : le nom, le prix calme à droite, puis ce qu'elle comprend en lignes courtes (les nombres viennent
 // d'api/_lib/plan-offres.js). Aucune pastille : « Ton offre » s'écrit en gris à côté du nom. Le seul bouton plein (payer,

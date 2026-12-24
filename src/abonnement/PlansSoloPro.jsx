@@ -8,7 +8,7 @@
 //     plateforme depuis la même carte (confirmation : une fois tous les 30 jours).
 //   · `BandeauCompteVendeur` : la ligne de la coque tant qu'un Solo n'a pas choisi
 //     sa plateforme (rien n'est bridé avant SON choix) ; porte la feuille, que
-//     Paramètres → Abonnement ouvre aussi (`ouvrirQuelCompte`).
+//     Paramètres → Compte et abonnement → Abonnement ouvre aussi (`ouvrirQuelCompte`).
 //   · `VentesHorsPlan` / `VentesAutresHorsPlan` : les ventes des plateformes hors
 //     offre en APERÇU — 3 nettes, le reste flouté, `inert`, aucun geste ; le nombre
 //     de colis à envoyer est DIT (un colis caché est un colis perdu). Rien n'est supprimé.
@@ -95,7 +95,7 @@ export function Pastilles({ valeur, onChange, attendre, desactive, logos = false
   );
 }
 
-// La feuille « Ta plateforme Solo » (bandeau de la coque, Paramètres → Abonnement).
+// La feuille « Ta plateforme Solo » (bandeau de la coque, Paramètres → Compte et abonnement → Abonnement).
 export function QuellePlateforme({ enTete, onFerme }) {
   const x = useAbonnementPublie();
   const ch = plateformeChoisie(x);
@@ -220,7 +220,7 @@ export function VentesHorsPlan({ ventes, comptes, aEnvoyer, prix, onPro }) {
 }
 
 // (21 déc.) Les cartes des offres (`OffresSoloPro`), la vitrine (`HerosOffres`) et `phraseEssai` vivent dans ./OffresVitrine.jsx :
-// Paramètres → Abonnement les charge avec son écran ; App (les ventes hors offre, au démarrage) ne charge plus leurs textes.
+// Paramètres → Compte et abonnement → Abonnement les charge avec son écran ; App (les ventes hors offre, au démarrage) ne charge plus leurs textes.
 
 // ── (1er déc., lot formule-annuelle — Julien : « 2 mois offerts ») MENSUEL / ANNUEL ─────────────────────────────────
 // L'option annuelle d'un plan, telle que le serveur l'a rendue (`offres.<plan>.annuel`) : ouverte ⇒ { texte, moisOfferts },

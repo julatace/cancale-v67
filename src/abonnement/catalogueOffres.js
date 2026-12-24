@@ -6,7 +6,7 @@
 //  les comptes d'achat. Tu mets possibilité de lecture d'achat sur les différents bots comme Kops, V-Tools, etc. Mais tu
 //  mets pas Kops en option. Et détaille beaucoup plus les options. »
 //
-//  UNE liste, lue par le comparatif (src/abonnement/ComparatifOffres.jsx) de /tarifs et de Paramètres → Abonnement.
+//  UNE liste, lue par le comparatif (src/abonnement/ComparatifOffres.jsx) de /tarifs et de Paramètres → Compte et abonnement → Abonnement.
 //  Chaque ligne :
 //    id      identifiant stable (data-ligne-offre) ; texte `od.l.<id>` (≤ 8 mots, au verbe), détail `od.d.<id>` (une phrase) ;
 //    groupe  le thème (GROUPES_OFFRES, texte `od.g.<groupe>`) ;

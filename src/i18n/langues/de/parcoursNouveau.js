@@ -31,7 +31,7 @@ export default {
   "pn.bienvenue.compte": "Dein Konto ist erstellt: Was VRM speichert, gehört nur dir.",
 
   "pn.plateformes.titre": "Wo verkaufst du?",
-  "pn.plateformes.phrase": "VRM zeigt nur deine Seiten. Ändern kannst du das unter Einstellungen → Verbindungen → Angezeigte Seiten.",
+  "pn.plateformes.phrase": "VRM zeigt nur deine Seiten. Ändern kannst du das unter Einstellungen → Konten und Seiten → Angezeigte Seiten.",
   "pn.plateformes.aucun": "Wähle mindestens eine Seite.",
   "pn.plateformes.pasEcrit": "Nicht gespeichert: versuch es gleich noch einmal.",
 
@@ -57,7 +57,7 @@ export default {
   "pn.comptes.phrase": "Öffne jede Seite einmal, angemeldet, mit der Erweiterung: VRM liest deine Anzeigen und Verkäufe.",
   "pn.comptes.ouvrir": "{site} öffnen",
   "pn.comptes.ebay": "eBay verbinden",
-  "pn.comptes.ebayChemin": "Einstellungen → Verbindungen → eBay-Konten",
+  "pn.comptes.ebayChemin": "Einstellungen → Konten und Seiten → eBay-Konten",
   "pn.comptes.fait": "Gelesen ✓",
   "pn.comptes.afaire": "Noch nicht gelesen",
   "pn.comptes.vu": "Konto gesehen, wird gelesen",

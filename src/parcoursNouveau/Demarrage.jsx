@@ -20,7 +20,7 @@ import { SITES_PARCOURS, LIENS_EXTENSION, etapesMontrees, etapesPourSites, suiva
 import { lancerInvite } from './ecranAccueil.js';   // (24 déc.) VRM sur l'écran d'accueil : l'invite native, dans SON toucher
 import { texteChiffre } from '../premierResultat/regle.js';   // (22 déc.) « Ton premier résultat » : « pas su » ⇒ « — »
 import { cleNomOffre } from '../abonnement/offresInclus.js';   // (21 déc.) la source des offres
-import { ChoixForfait } from '../abonnement/ChoixForfait.jsx';   // (21 déc.) le MÊME composant que Paramètres → Abonnement
+import { ChoixForfait } from '../abonnement/ChoixForfait.jsx';   // (21 déc.) le MÊME composant que Paramètres → Compte et abonnement → Abonnement
 import './demarrage.css';
 // (20 déc., premiers-pas-sites) La bienvenue du robot (les 4 sites) et « comment brancher » sous un site coché.
 import { AccueilSites, RobotDit, phraseBrancher } from '../premiersPas/AccueilSites.jsx';
@@ -103,7 +103,7 @@ function PagePlateformes({ choix, setChoix, erreur, email = '' }) {
 // ── (21 déc., premier lancement) 2. L'offre ───────────────────────────────────────────────────────────────
 // Gratuit par défaut, sans carte. Ce que VRM VOIT (le serveur) est dit en tête ; une offre payante se paie sur l'écran
 // Abonnement (CGV, rétractation), jamais ici : l'étape n'est « faite » que quand le serveur la montre.
-// (21 déc., décision de Julien) L'étape « offre » REPREND le composant de Paramètres → Abonnement (ChoixForfait : tuiles,
+// (21 déc., décision de Julien) L'étape « offre » REPREND le composant de Paramètres → Compte et abonnement → Abonnement (ChoixForfait : tuiles,
 // une carte par offre, « Recommandé » sur Tout VRM) — un seul dessin, une seule source (offresInclus.js). Ce que le serveur
 // montre aujourd'hui est la marque « Ton offre actuelle » sur SA carte (jamais une ligne qui redit le nom) ; serveur muet ⇒
 // une ligne « pas pu vérifier », aucune marque, jamais « fait ». Le geste de la page reste le plein du bas (un seul).

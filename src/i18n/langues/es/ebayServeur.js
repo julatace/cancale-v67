@@ -430,6 +430,7 @@ export default {
   "ebs.relireOffresDejaEnvoyees": "No he podido volver a leer las ofertas ya enviadas: no se ha enviado nada.",
   "ebs.relirePremierCompteSavoir": "No he podido volver a leer tu primera cuenta de eBay para saber si es la misma: no se ha añadido nada. Vuelve a intentarlo; si ya no es tuya, desconéctala primero.",
   "ebs.relirePrixMiniEnvoye": "No he podido volver a leer tu precio mínimo: no se ha enviado nada.",
+  "ebs.relirePrixMiniEnvoye2": "No he podido releer tu precio mínimo: no se ha enviado nada a eBay. Vuelve a intentarlo en un momento.",
   "ebs.relirePrixMinimumEnvoye": "No he podido volver a leer tu precio mínimo: no se ha enviado nada.",
   "ebs.relireQuelSiteCompte": "No he podido volver a leer en qué sitio de eBay está registrada tu cuenta: no se ha enviado nada. Vuelve a intentarlo en un momento.",
   "ebs.relireReglageRetraitAutomatique": "No he podido volver a leer tu ajuste de retirada automática: no se ha enviado nada a eBay.",

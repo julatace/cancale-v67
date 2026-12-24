@@ -8414,7 +8414,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (d && typeof d === 'object') setPanelAcctOff(d);
     } catch (_) {}
   })(); }, []);
-  // (Le masquage d'un compte se fait dans Paramètres → Connexions → Mes comptes, avec sa
+  // (Le masquage d'un compte se fait dans Paramètres → Comptes et sites → Mes comptes, avec sa
   // confirmation — les puces de l'écran Annonces sont parties le 2 octobre, H1.)
   // Comptes détectés BLOQUÉS par Vinted (un appel réel « Synchroniser » a renvoyé
   // 401/403 même après refresh du token → le compte est fermé/suspendu). On garde
@@ -31398,7 +31398,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             « L'onglet Annonces, c'est le bordel : la liste des comptes connectés
             va dans Réglages, avec les infos. » La rangée « Comptes : » (une puce
             par compte, qui MASQUAIT le compte au tap) faisait doublon avec
-            Paramètres → Connexions → Mes comptes, qui porte déjà l'email, le téléphone, l'état
+            Paramètres → Comptes et sites → Mes comptes, qui porte déjà l'email, le téléphone, l'état
             de capture et le même interrupteur « masquer ». Il reste ici UNE
             ligne qui dit combien de comptes alimentent la liste, ce qui demande
             un geste (connexion refusée, données d'une semaine), et la porte.
@@ -33592,7 +33592,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   // l'adresse de réception est connue et n'est reliée à aucun compte.
                   if (!adresseLibre) return null;
                   return <p className="vrm-colis-note" data-pickup-sans-compte={n}>{n>1?`${n} colis arrivés`:'1 colis arrivé'} sur une adresse reliée à aucun compte : relie-la.{' '}
-                    <button type="button" className="vrm-lien-action" data-pickup-sans-compte-geste="" onClick={() => onNav && onNav('vintedaccounts')} style={{border:0,background:'transparent',padding:0,minHeight:44,color:C.text,fontWeight:600,cursor:'pointer',fontFamily:'inherit',fontSize:'inherit',textDecoration:'underline'}}>Paramètres → Connexions → Mes comptes</button></p>; })()}
+                    <button type="button" className="vrm-lien-action" data-pickup-sans-compte-geste="" onClick={() => onNav && onNav('vintedaccounts')} style={{border:0,background:'transparent',padding:0,minHeight:44,color:C.text,fontWeight:600,cursor:'pointer',fontFamily:'inherit',fontSize:'inherit',textDecoration:'underline'}}>Paramètres → Comptes et sites → Mes comptes</button></p>; })()}
                 {/* (17 nov.) LE NOUVEAU DESIGN (essai) : les codes en PASSES « Wallet » (un point = une passe, la date limite
                     au-dessus du QR, le code en grand, le QR seulement s'il existe), les achats en route en lignes iOS ; la
                     colonne d'hier (ses gestes rares : ville, redirigés) reste entière, repliée dessous. Éteint : rien ne change. */}

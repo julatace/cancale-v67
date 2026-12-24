@@ -1,5 +1,5 @@
 // de · (21 déc. 2026, premier lancement) « Bien démarrer » en 4 étapes (compte, offre, extension, Vinted) et les places
-// des comptes Vinted d'une offre (Paramètres → Abonnement). src/parcoursNouveau/Demarrage.jsx, src/abonnement/PlacesComptes.jsx.
+// des comptes Vinted d'une offre (Paramètres → Compte et abonnement → Abonnement). src/parcoursNouveau/Demarrage.jsx, src/abonnement/PlacesComptes.jsx.
 export default {
   "pl.court.compte": "Dein Konto",
   "pl.sommaire.compte": "Erstellt · wo du verkaufst",

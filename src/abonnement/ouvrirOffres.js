@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  (21 déc. 2026, nuit) OUVRIR L'ÉCRAN DES OFFRES SUR UNE OFFRE — le geste de chaque proposition de l'app
 // ════════════════════════════════════════════════════════════════════════════
-//  Une proposition (`ProposerOffre`) ouvre Paramètres → Abonnement avec SON offre déjà choisie (tuile, carte au centre).
+//  Une proposition (`ProposerOffre`) ouvre Paramètres → Compte et abonnement → Abonnement avec SON offre déjà choisie (tuile, carte au centre).
 //  L'offre demandée se pose ici (mémoire de la page, puis sessionStorage pour un rechargement), l'écran des offres la prend
 //  au montage (`prendreOffreDemandee`) ou à l'évènement `vrm:offre-demandee` s'il est déjà ouvert. Jamais un paiement :
 //  seulement la carte de l'offre au centre ; payer reste SON toucher sur l'écran des offres.

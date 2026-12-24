@@ -40,7 +40,7 @@ export default {
   "ebt.panne.abonnement": "Ton abonnement VRM n’est plus actif.",
   "ebt.panne.abonnement.geste": "Réactive-le dans Paramètres → Compte et abonnement → Abonnement.",
   "ebt.panne.not-connected": "Aucun compte eBay relié.",
-  "ebt.panne.not-connected.geste": "Relie ton compte dans Paramètres → Connexions → Comptes eBay.",
+  "ebt.panne.not-connected.geste": "Relie ton compte dans Paramètres → Comptes et sites → Comptes eBay.",
   "ebt.panne.reconnecter": "eBay a refusé la connexion de ce compte.",
   "ebt.panne.reconnecter.geste": "Un toucher suffit : « Reconnecter mon compte eBay », juste en dessous.",
 

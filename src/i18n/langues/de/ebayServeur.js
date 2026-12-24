@@ -430,6 +430,7 @@ export default {
   "ebs.relireOffresDejaEnvoyees": "Ich konnte die bereits gesendeten Angebote nicht neu lesen – nichts wurde gesendet.",
   "ebs.relirePremierCompteSavoir": "Ich konnte dein erstes eBay-Konto nicht neu lesen, um zu wissen, ob es dasselbe ist – nichts wurde hinzugefügt. Versuch es erneut; gehört es dir nicht mehr, trenne es zuerst.",
   "ebs.relirePrixMiniEnvoye": "Ich konnte deinen Mindestpreis nicht neu lesen – nichts wurde gesendet.",
+  "ebs.relirePrixMiniEnvoye2": "Ich konnte deinen Mindestpreis nicht erneut lesen – nichts wurde an eBay gesendet. Versuch es gleich noch einmal.",
   "ebs.relirePrixMinimumEnvoye": "Ich konnte deinen Mindestpreis nicht neu lesen – nichts wurde gesendet.",
   "ebs.relireQuelSiteCompte": "Ich konnte nicht neu lesen, auf welcher eBay-Seite dein Konto registriert ist – nichts wurde gesendet. Versuch es gleich nochmal.",
   "ebs.relireReglageRetraitAutomatique": "Ich konnte deine Einstellung zum automatischen Entfernen nicht neu lesen – nichts wurde an eBay gesendet.",

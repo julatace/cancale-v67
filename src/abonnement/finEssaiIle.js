@@ -13,7 +13,7 @@
 //     lit pas datée dans l'essai OU sans date (`venduNonComptees`) — le total serait partiel ; aucune vente pendant l'essai
 //     ⇒ rien non plus (« 0 € » ne se dit jamais) ;
 //   · UNE fois par essai (marqueur synchronisé `vrm_ile_fin_essai`, la date de fin de CET essai), refermable (un bouton
-//     « Fermer », le balayage) ; un toucher ouvre le choix de l'offre (Paramètres → Abonnement) ;
+//     « Fermer », le balayage) ; un toucher ouvre le choix de l'offre (Paramètres → Compte et abonnement → Abonnement) ;
 //   · jamais en mode exemple.
 // JS pur, sans DOM : scripts/audit-fin-essai-ile.cjs l'exécute.
 import { periodeEssai } from '../accueilReste/essaiBilan.js';

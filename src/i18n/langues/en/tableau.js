@@ -119,7 +119,7 @@ export default {
   "tableau.chercherAchat": "Search a purchase, a No., a code…",
   "tableau.videAchats": "No purchase here yet.",
   "ext.groupe.lies": "Detected and linked accounts",
-  "ext.lies.pied": "To unlink an account: Settings → Connections → My accounts.",
+  "ext.lies.pied": "To unlink an account: Settings → Accounts and sites → My accounts.",
   "tableau.col.codeCourt": "Code",
   "tableau.msg.nonLues": "Show unread",
   "tableau.msg.aRepondre": "Show to answer",

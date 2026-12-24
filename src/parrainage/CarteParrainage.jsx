@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  LA CARTE « INVITE UN VENDEUR » (1er déc. 2026, lot parrainage-visible)
 //  Julien : « il ne doit pas y avoir de frictions », peu de texte, beaux boutons. Le parrainage a son écran
-//  (./EcranParrainage.jsx, 25 nov.) ; cette carte le MET EN AVANT là où on passe (Aujourd'hui, Paramètres → Abonnement) :
+//  (./EcranParrainage.jsx, 25 nov.) ; cette carte le MET EN AVANT là où on passe (Aujourd'hui, Paramètres → Compte et abonnement → Abonnement) :
 //    · la VRAIE règle, lue du serveur (`regle` de /api/compte?mode=parrainage : pourcent, remise) — jamais écrite ici ;
 //    · « Partager mon lien » en UN toucher : partage natif (iPhone), sinon le lien copié ;
 //    · le suivi en trois nombres : invités · payants · gagné (des NOMBRES, jamais qui) ; pas su ⇒ « — » ;

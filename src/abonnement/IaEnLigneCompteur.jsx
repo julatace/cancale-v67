@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  L'IA EN LIGNE DU MOIS — Paramètres → Abonnement (22 déc. 2026, lot ia-en-ligne)
+//  L'IA EN LIGNE DU MOIS — Paramètres → Compte et abonnement → Abonnement (22 déc. 2026, lot ia-en-ligne)
 // ════════════════════════════════════════════════════════════════════════════
 //  Tout VRM : « Annonces 12/25 », « Réponses 40/500 ». Illimité (24,99 €) : le vrai plafond « 12/2 000 » (23 déc. : jamais « illimitée », il est plafonné) (le plafond de sécurité
 //  reste caché, décision de Julien). Pas su ⇒ « — », jamais 0. Hors offre (Gratuit, Extension, essai) : une ligne.
