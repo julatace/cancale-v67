@@ -94,6 +94,28 @@ Le coordinateur, après #2348 : « trois capsules arrondies restent », « Stati
 - **onglets-v3 V1 (CI de #2348)** : au téléphone, la boîte du montant de « Vendu en … » glissait de 59 px quand la valeur arrivait (la boîte au contenu) ; elle prend maintenant la place qui reste, texte calé à droite (`v4-argent.css`, fin).
 - Piège : `audit-pluriels-croises` demande que les clés `st2.*` qui écrivent `{v}` soient vérifiées à la main (`{ n: X, v: nombre(X) }`) — ajoutées à sa liste dans #2348.
 
+## 24 déc. : les 3 retouches du 21 déc. reprises sur le train app 7 (`claude/stats-retouches-24dec`)
+
+Julien, le 21 déc. : Statistiques en grille 3 + 2, la phrase répétée à retirer, le titre « Ventes » en double. La passation
+du 22 déc. (§2.2) les disait « pas faites » : en fait #2379 les avait posées (f8debb021) **au téléphone seulement**, et ni
+#2348 ni #2379 n'étaient dans le train.
+- **Fusion vraie** de `claude/argent-tuiles-21dec` (qui contient #2348) dans une branche partie du train app 7. Conflits relus :
+  `Stats.jsx` (le téléphone rend la page entière, décision du 21 déc. ; la carte des répartitions du train y est déjà, sur
+  `periodeVue` ; `audit-argent-verite` R6 accepte « même page » ou `fenV4`), `v4-argent.css`, `nouveautes.js`,
+  `nouveautesLangues.js` (les deux côtés ; une accolade perdue à la fusion remise ; les deux lignes rangées à leur date),
+  `CLAUDE.md` et `historique-divers.md` (le train : les lignes de la branche y étaient déjà).
+- **Grille 3 + 2** (téléphone) : celle de #2379, trois colonnes égales alignées à gauche, Gains sous Aperçu, Livreurs sous
+  Pilotage (banc S11b). À l'ordinateur les cinq rubriques tiennent sur une ligne.
+- **La phrase répétée** : « ces 30 derniers jours » n'est plus sous « En bref » **à aucune largeur** (#2379 la gardait à
+  l'ordinateur, juste sous le héros « Vendu · ces 30 derniers jours »). Banc S17 (téléphone) et **S17b** (ordinateur, nouveau).
+- **« Ventes » en double** : quand un seul côté est montré (téléphone), l'en-tête de côté se tait (`data-st2-un`, S17) ; à
+  l'ordinateur, chaque côté garde son nom une fois par carte (S17b).
+- ⚠️ Vérifié SANS build ni banc (règle machine de l'orchestrateur, 24 déc. : 19 builds + 67 Chromium tués) : esbuild sur chaque
+  fichier touché + paquet entier depuis `src/main.jsx` (aucune erreur dans Statistiques ; les 5 restantes sont propres à Vite :
+  `crypto`, chemins de `public/`, `?raw`), audits verts. **Build, bancs et captures 390/1512 clair et sombre : à faire à
+  l'intégration** — `npm run build && SHOTS=<dossier> node scripts/bancs/argent-stats-comparees.cjs`, puis
+  `node scripts/bancs/argent-lisible.cjs`, `onglets-v3`, `journee-stats`, `argent-parrainage`, `ventes-e2@SCENARIOS=…`.
+
 ## Laissé tel quel (PR suivante)
 
 - Le mur de cartes d'avant sous l'Aperçu, à replier en un groupe fermé « Plus » ; « Quel compte vend le mieux » y est retiré.
