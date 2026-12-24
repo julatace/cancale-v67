@@ -166,11 +166,11 @@ const mesures = (pg) => pg.evaluate(() => {
         dit(!!(await pg.$('[data-ebg-hist="2"]')) && (await pg.$$('[data-ebg-offre]')).length === 2, 'F1. historique : 2 offres, leurs états');
         await capt(pg, nom + '-feuille');
         await pg.click('[data-ebg-geste="refus-mini"]');
-        const annuler = await pg.waitForSelector('[data-confirm-cancel], [data-confirmer-non], .vrm-confirm button:not(.is-ok)', { timeout: 5000 }).catch(() => null);
+        const annuler = await pg.waitForSelector('.vrm-confirmation [data-v4d-secondaire], [data-confirm-cancel], [data-confirmer-non]', { timeout: 5000 }).catch(() => null);
         if (annuler) { await annuler.click(); await pg.waitForTimeout(300); }
         dit(annuler && ENVOIS.length === 0, 'F2. « Annuler » dans la confirmation : rien n’est envoyé', String(ENVOIS.length));
         await pg.click('[data-ebg-geste="refus-mini"]');
-        const oui = await pg.waitForSelector('[data-confirm-ok], [data-confirmer-oui], .vrm-confirm .is-ok', { timeout: 5000 }).catch(() => null);
+        const oui = await pg.waitForSelector('[data-confirmer-ok], [data-confirm-ok], [data-confirmer-oui]', { timeout: 5000 }).catch(() => null);
         if (oui) { await oui.click(); await pg.waitForTimeout(600); }
         dit(ENVOIS.length === 1 && ENVOIS[0].confirme === true && ENVOIS[0].itemId === '110000000001', 'F3. confirmé ⇒ un envoi, avec `confirme: true`, cette annonce', JSON.stringify(ENVOIS));
         await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
@@ -198,14 +198,14 @@ const mesures = (pg) => pg.evaluate(() => {
         dit(tailles.length >= 3 && tailles.every((h) => h >= 44), `S2. ${nom} : champ et boutons de la feuille ≥ 44 px`, tailles.join(','));
         await capt(pg, nom + '-saisie-avis');
         await pg.click('[data-efin-saisie-sorte="avis"] [data-efin-saisie-ok="1"]');
-        const non = await pg.waitForSelector('[data-confirm-cancel], [data-confirmer-non], .vrm-confirm button:not(.is-ok)', { timeout: 5000 }).catch(() => null);
+        const non = await pg.waitForSelector('.vrm-confirmation [data-v4d-secondaire], [data-confirm-cancel], [data-confirmer-non]', { timeout: 5000 }).catch(() => null);
         if (non) { await non.click(); await pg.waitForTimeout(400); }
         dit(!!non && ENVOIS.length === 0 && !(await pg.$('[data-efin-saisie-sorte="avis"]')), 'S3. « Répondre » ⇒ SA confirmation ; « Non » ⇒ rien ne part, la feuille est fermée', JSON.stringify(ENVOIS));
         await pg.click('[data-ebg-avis="Neutral"]');
         await pg.waitForSelector('[data-efin-saisie-sorte="avis"] [data-efin-saisie-champ]', { timeout: 8000 });
         await pg.fill('[data-efin-saisie-sorte="avis"] [data-efin-saisie-champ]', 'Merci, le colis est parti le jour même.');
         await pg.click('[data-efin-saisie-sorte="avis"] [data-efin-saisie-ok="1"]');
-        const oui2 = await pg.waitForSelector('[data-confirm-ok], [data-confirmer-oui], .vrm-confirm .is-ok', { timeout: 5000 }).catch(() => null);
+        const oui2 = await pg.waitForSelector('[data-confirmer-ok], [data-confirm-ok], [data-confirmer-oui]', { timeout: 5000 }).catch(() => null);
         if (oui2) { await oui2.click(); await pg.waitForTimeout(600); }
         dit(ENVOIS.length === 1 && ENVOIS[0].action === 'gererrepondreavis' && ENVOIS[0].feedbackId === '900000000001' && ENVOIS[0].texte === 'Merci, le colis est parti le jour même.' && ENVOIS[0].confirme === true,
           'S4. confirmé ⇒ une réponse, ce texte, cet avis, `confirme: true`', JSON.stringify(ENVOIS));
