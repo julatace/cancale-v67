@@ -3116,16 +3116,26 @@ async function listePlusRiche(rowId, parsed, cle) {
 //    la famille lire-fusionner-réécrire, `audit-fusion`). Et une réponse VIDE
 //    n'est jamais une réponse (§4.1) : rien n'est écrit.
 const INBOX_MAX = 300;
+// 5.802 (24 déc., `boitecurseur`) <boite-curseur-regle> La nouvelle boîte (`api.vinted.fr/messaging/main/inbox`) n'a PAS de
+//    `current_page` : sa pagination est un CURSEUR (`pagination.next_cursor`, `has_next`). Une réponse de cette route SANS
+//    paramètre de curseur est la TÊTE de la liste (`haut`) : elle rafraîchit `unread` et la pagination (marque `__tete`, posée
+//    par celui qui l'a lue : la moisson, ou la page vue sans curseur). Une page suivante (avec curseur) ne fait que COMPLÉTER.
+//    Au-delà de `INBOX_MAX` (300), plus rien n'est JETÉ : le surplus part dans `harvest_{uid}_inbox_archive` (fusion par id,
+//    la plus récente gagne ; une lecture ratée de l'archive n'écrit RIEN, ni la boîte ni l'archive), lue seulement par « Voir
+//    plus » au-delà de 300 dans l'app.
+const INBOX_ARCHIVE_MAX = 5000;
 function pageDeInbox(p) {
   const pg = p && p.pagination;
   const n = Number(pg && (pg.current_page != null ? pg.current_page : pg.page));
   return isFinite(n) && n > 0 ? n : null;
 }
 const tsConversation = (c) => { const t = Date.parse((c && c.updated_at) || ''); return isNaN(t) ? 0 : t; };
-function fusionnerInbox(avant, neuf) {
+function teteDeInbox(neuf) { return pageDeInbox(neuf) === 1 || (pageDeInbox(neuf) === null && !!neuf && neuf.__tete === true); }
+// La fusion COMPLÈTE (aucune borne) : { pagination, conversations (toutes, triées) }.
+function fusionnerInboxTout(avant, neuf) {
   const convsN = (neuf && Array.isArray(neuf.conversations)) ? neuf.conversations : [];
   const convsA = (avant && Array.isArray(avant.conversations)) ? avant.conversations : [];
-  const haut = pageDeInbox(neuf) === 1;
+  const haut = teteDeInbox(neuf);
   const par = new Map();
   for (const c of convsA) if (c && c.id != null) par.set(String(c.id), c);
   for (const c of convsN) {
@@ -3133,23 +3143,102 @@ function fusionnerInbox(avant, neuf) {
     const k = String(c.id), a = par.get(k);
     if (haut || !a || tsConversation(c) > tsConversation(a)) par.set(k, c);
   }
-  const conversations = [...par.values()].sort((x, y) => tsConversation(y) - tsConversation(x)).slice(0, INBOX_MAX);
-  // La pagination dit d'où vient le HAUT de la liste : celle de la page 1 quand
-  // elle arrive, sinon on garde celle qu'on avait (une page 5 ne la remplace pas).
+  const conversations = [...par.values()].sort((x, y) => tsConversation(y) - tsConversation(x));
+  // La pagination dit d'où vient le HAUT de la liste : celle de la tête quand elle arrive, sinon on garde celle qu'on avait.
   const pagination = (haut || !convsA.length || !(avant && avant.pagination))
     ? ((neuf && neuf.pagination) || (avant && avant.pagination) || null)
     : avant.pagination;
   return { pagination, conversations };
 }
-// Lit la boîte rangée et rend la fusion — `null` si la lecture a échoué
-// (« pas su » : l'appelant n'écrit pas).
+function fusionnerInbox(avant, neuf) {
+  const t = fusionnerInboxTout(avant, neuf);
+  return { pagination: t.pagination, conversations: t.conversations.slice(0, INBOX_MAX) };
+}
+// Lit la boîte rangée et rend la fusion — `null` si une lecture a échoué (« pas su » : l'appelant n'écrit pas). Le surplus
+// au-delà de 300 est rangé dans l'archive AVANT (archive pas lue ou pas écrite ⇒ null : la boîte n'est pas réécrite non plus).
 async function inboxFusionnee(rowId, neuf) {
   const rows = await sbGet(`app_data?id=eq.${encodeURIComponent(rowId)}&select=pg:data->payload->pagination,cv:data->payload->conversations`);
   if (rows === null) return null;
   const r0 = rows[0] || null;
   const avant = r0 ? { pagination: r0.pg || null, conversations: Array.isArray(r0.cv) ? r0.cv : [] } : null;
-  return fusionnerInbox(avant, neuf);
+  const t = fusionnerInboxTout(avant, neuf);
+  const surplus = t.conversations.slice(INBOX_MAX);
+  if (surplus.length && /_inbox$/.test(String(rowId))) {
+    const idA = String(rowId) + '_archive';
+    const ra = await sbGet(`app_data?id=eq.${encodeURIComponent(idA)}&select=cv:data->conversations`);
+    if (ra === null) { noterDiag('inbox_archive_lecture_ratee'); return null; }
+    const dejaA = ra[0] && Array.isArray(ra[0].cv) ? ra[0].cv : [];
+    const par = new Map();
+    for (const c of dejaA) if (c && c.id != null) par.set(String(c.id), c);
+    for (const c of surplus) { const k = String(c.id), a = par.get(k); if (!a || tsConversation(c) >= tsConversation(a)) par.set(k, c); }
+    const garde = new Set(t.conversations.slice(0, INBOX_MAX).map((c) => String(c.id)));
+    const archive = [...par.values()].filter((c) => !garde.has(String(c.id))).sort((x, y) => tsConversation(y) - tsConversation(x)).slice(0, INBOX_ARCHIVE_MAX);
+    const uidA = (/^harvest_(\d{1,20})_inbox$/.exec(String(rowId)) || [])[1] || '';
+    const w = await supabaseUpsert('app_data', [{ id: idA, data: { type: 'inbox_archive', uid: uidA, capturedAt: new Date().toISOString(), n: archive.length, conversations: archive } }], 'id');
+    if (w === false) { noterDiag('inbox_archive_ecriture_ratee'); return null; }
+    noterDiag('inbox_archive_rangee');
+  }
+  return { pagination: t.pagination, conversations: t.conversations.slice(0, INBOX_MAX) };
 }
+// LE NOM DU PARAMÈTRE DE CURSEUR, appris de SA page sans rien deviner : la page a reçu une réponse de boîte avec
+//    `pagination.next_cursor` (gardé dans chrome.storage.local, jamais en variable de module : le worker meurt) ; quand elle
+//    demande ensuite une adresse de boîte dont UN paramètre porte EXACTEMENT cette valeur, c'est le nom du curseur. Rangé dans
+//    `vrmRouteBoite.curseur` (et `vrmBoiteCurseurNom` pour la boîte de la table). Rien d'autre n'est gardé (aucune valeur).
+const BOITE_CURSEUR_VU = 'vrmBoiteCurseurVu', BOITE_CURSEUR_NOM = 'vrmBoiteCurseurNom';
+const BOITE_PAGES_MAX = 5;
+const RE_NOM_CURSEUR = /^[a-z][a-zA-Z0-9_]{0,29}$/;
+function curseurDe(j) { const p = j && j.pagination; const c = p && (typeof p.next_cursor === 'string' || typeof p.next_cursor === 'number') ? String(p.next_cursor) : ''; return c && c.length <= 400 ? c : ''; }
+async function apprendreCurseurBoite(adresse, brut) {
+  let u; try { u = new URL(String(adresse || ''), 'https://www.vinted.fr/'); } catch (_) { return null; }
+  let vu = null; try { vu = (await chrome.storage.local.get(BOITE_CURSEUR_VU))[BOITE_CURSEUR_VU] || null; } catch (_) { vu = null; }
+  let nom = '';
+  if (vu && vu.c && vu.chemin === u.pathname) for (const [k, v] of u.searchParams) if (v === vu.c && RE_NOM_CURSEUR.test(k)) { nom = k; break; }
+  // La tête : aucun paramètre qui porte une valeur de curseur (ni celle vue, ni une valeur sous un nom de curseur appris).
+  const appris = await nomCurseurBoite(u.pathname).catch(() => '');
+  const tete = !nom && !(appris && u.searchParams.has(appris));
+  try {
+    const c = curseurDe(brut);
+    await chrome.storage.local.set({ [BOITE_CURSEUR_VU]: c ? { c, chemin: u.pathname, at: Date.now() } : null });
+    if (nom) {
+      await chrome.storage.local.set({ [BOITE_CURSEUR_NOM]: { nom, chemin: u.pathname, at: Date.now() } });
+      const r = await routeBoiteApprise();
+      if (r && r.chemin === u.pathname && r.curseur !== nom) await chrome.storage.local.set({ [BOITE_ROUTE]: Object.assign({}, r, { curseur: nom }) });
+      noterDiag('lecture_boite_curseur_appris');
+    }
+  } catch (_) {}
+  return { nom, tete };
+}
+// Le nom du curseur pour un chemin de boîte : celui de la route apprise, sinon celui appris pour ce chemin. '' = pas encore appris.
+async function nomCurseurBoite(chemin) {
+  const r = await routeBoiteApprise();
+  if (r && r.chemin === chemin && r.curseur && RE_NOM_CURSEUR.test(r.curseur)) return r.curseur;
+  try { const n = (await chrome.storage.local.get(BOITE_CURSEUR_NOM))[BOITE_CURSEUR_NOM]; if (n && n.chemin === chemin && RE_NOM_CURSEUR.test(String(n.nom || ''))) return String(n.nom); } catch (_) {}
+  return '';
+}
+// Les pages SUIVANTES de la boîte par curseur, après une tête lue à `url` : une requête à la fois (`lire`, la file de
+//    l'appelant), `BOITE_PAGES_MAX` pages au plus, tant que `has_next`. Nom pas appris ⇒ aucune (dit : `vrmBoitePages`).
+//    Une page ratée arrête la suite (rien n'est deviné).
+async function pagesSuivantesBoite(url, tete, lire) {
+  let u; try { u = new URL(String(url), 'https://www.vinted.fr/'); } catch (_) { return { convs: [], pages: 1, raison: 'adresse' }; }
+  const nom = await nomCurseurBoite(u.pathname);
+  const pg0 = tete && tete.pagination;
+  if (!(pg0 && pg0.has_next === true && curseurDe(tete))) return { convs: [], pages: 1, raison: '' };
+  if (!nom) { noterDiag('lecture_boite_curseur_inconnu'); try { await chrome.storage.local.set({ vrmBoitePages: { pages: 1, raison: 'curseur-inconnu', at: Date.now() } }); } catch (_) {} return { convs: [], pages: 1, raison: 'curseur-inconnu' }; }
+  const convs = []; let cur = curseurDe(tete), pages = 1;
+  while (cur && pages < BOITE_PAGES_MAX) {
+    if (await pauseVinted()) break;
+    const v = new URL(u.href); v.searchParams.set(nom, cur);
+    let rep = null; try { rep = await lire(v.href); } catch (_) { rep = null; }
+    const nb = rep && rep.ok && rep.json ? boiteNormalisee(rep.json) : null;
+    if (!nb) { noterDiag('lecture_boite_page_suivante_ratee'); break; }
+    convs.push(...nb.conversations); pages++;
+    cur = nb.pagination && nb.pagination.has_next === true ? curseurDe(nb) : '';
+    await wait(900 + Math.floor(Math.random() * 900));
+  }
+  try { await chrome.storage.local.set({ vrmBoitePages: { pages, raison: '', at: Date.now() } }); } catch (_) {}
+  return { convs, pages, raison: '' };
+}
+// </boite-curseur-regle>
 
 // ══ LES VENTES ET LES ACHATS SE FUSIONNENT PAR N° DE TRANSACTION (5.323) ═════
 // MESURÉ le 6 novembre (lecture seule, sa base) : une vente faite à 07:50 sur le
@@ -5973,9 +6062,13 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
     if (st && (st < 200 || st >= 300)) { noterDiag('ignore_inbox_statut'); return; }
     const nb = boiteNormalisee(parsed);
     if (!nb) { await noterFormeBoite(parsed, uid); return; }
+    // 5.802 (<boite-curseur-regle>) le nom du curseur appris en passant ; une adresse sans curseur = la tête de la liste.
+    let teteVue = false;
+    if (routeBoiteDepuis(sourceUrl)) { const cu = await apprendreCurseurBoite(sourceUrl, parsed).catch(() => null); teteVue = !!(cu && cu.tete); }
     if (routeBoiteDepuis(sourceUrl)) await apprendreRouteBoite(sourceUrl, parsed);
     else if (st && (() => { try { return RE_BOITE_ANCIENNE.test(new URL(String(sourceUrl || ''), 'https://www.vinted.fr/').pathname); } catch (_) { return false; } })()) await effacerBoiteAbsente();
     parsed = nb;
+    if (teteVue && pageDeInbox(parsed) === null) parsed.__tete = true;
   }
   // 5.357 : une forme inattendue sur un champ dont dépend une règle ⇒ rien n'est rangé (dit à l'app).
   if (await formeBloque(uid, type, parsed)) return;
@@ -11255,10 +11348,13 @@ function alleger(type, payload) {
                my_orders: payload.my_orders.map(commandeMaigre) };
     }
     if (type === 'inbox' && Array.isArray(payload.conversations)) {
-      return { pagination: payload.pagination, conversations: payload.conversations.map(c => ({
+      // 5.802 (<boite-curseur-regle>) la marque de TÊTE survit à l'allègement ; la personne d'en face de la nouvelle messagerie
+      //    (`opposite_users[]`) est gardée sous la forme que tout le reste lit (`opposite_user`), jamais devinée.
+      const enFace = (c) => c.opposite_user || (Array.isArray(c.opposite_users) ? c.opposite_users.find((p) => p && typeof p === 'object' && p.id != null) : null) || null;
+      return { ...(payload.__tete === true ? { __tete: true } : {}), pagination: payload.pagination, conversations: payload.conversations.map(c => ({
         id: c.id, ...(typeof c.uuid === 'string' ? { uuid: c.uuid } : {}), description: c.description, unread: c.unread, updated_at: c.updated_at,
-        opposite_user: c.opposite_user ? { id: c.opposite_user.id, login: c.opposite_user.login, photo:
-          (c.opposite_user.photo && { url: c.opposite_user.photo.url }) || null } : null,
+        opposite_user: enFace(c) ? { id: enFace(c).id, login: enFace(c).login, photo:
+          (enFace(c).photo && { url: enFace(c).photo.url }) || null } : null,
         item_photos: Array.isArray(c.item_photos) ? c.item_photos.slice(0, 1).map(p => ({ url: p && p.url })) : null,
       })) };
     }
@@ -19139,9 +19235,19 @@ async function activeFetchActiveAccount() {
     if (change || await pauseVinted()) return fin();
     // 5.676 (`boiteapprise`) : la boîte à l'adresse apprise de SA page (sinon l'ancienne ; morte et rien d'appris ⇒ rien ne part).
     // 5.718 (`routesadaptatives`) : par la couche des routes — l'adresse morte ⇒ UNE autre (apprise de SA page, ou de la table).
-    const LB = await lireBoiteAdaptee(domain, 1, 30, uid, (a) => vintedGetCookie(domain, a.url));
+    let urlTete = '';
+    const LB = await lireBoiteAdaptee(domain, 1, 30, uid, (a) => { urlTete = a.url; return vintedGetCookie(domain, a.url); });
     const nb = LB.nb;
+    // 5.802 (<boite-curseur-regle>) la tête lue sans curseur ; puis les pages suivantes par curseur (nom appris de SA page).
+    if (nb && pageDeInbox(nb) === null) {
+      nb.__tete = true;
+      if (/^https:\/\//.test(urlTete) && !(change || await pauseVinted())) {
+        const su = await pagesSuivantesBoite(urlTete, nb, (u) => vintedGetCookie(domain, u)).catch(() => ({ convs: [] }));
+        if (su.convs.length) { const vus = new Set(nb.conversations.map((c) => String(c.id))); for (const c of su.convs) if (c && c.id != null && !vus.has(String(c.id))) { vus.add(String(c.id)); nb.conversations.push(c); } }
+      }
+    }
     if (nb && Array.isArray(nb.conversations) && nb.conversations.length) await range('inbox', nb);
+
     return fin();
   } finally { cookieFetchRunning = false; }
 }
