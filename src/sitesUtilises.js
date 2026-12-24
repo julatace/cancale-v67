@@ -30,3 +30,14 @@ export function sitesUtilises({ vinted, lus, ebay } = {}) {
   else if (lus.ebay !== false || relie === null) return null;   // registre pas lu, aucune donnée : on ne sait pas
   return s.sort();
 }
+
+// (23 déc.) Les sites DÉJÀ prouvés, quand d'autres lectures ne sont pas revenues : les mêmes preuves que `sitesUtilises`, une lecture
+// absente ne compte ni pour ni contre. Rend la liste triée (peut-être incomplète : « au moins ») — jamais un site deviné.
+export function sitesAuMoins({ vinted, lus, ebay } = {}) {
+  const s = [];
+  if (Array.isArray(vinted) && vinted.some((a) => a && a.vinted_user_id != null && String(a.vinted_user_id) !== '')) s.push('vinted');
+  const l = lus && typeof lus === 'object' ? lus : {};
+  for (const site of ['leboncoin', 'vestiaire']) if (l[site] === true) s.push(site);
+  if (l.ebay === true || (Array.isArray(ebay) && ebay.some((c) => c && typeof c === 'object' && !c.implicite))) s.push('ebay');
+  return s.sort();
+}

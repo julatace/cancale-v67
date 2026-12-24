@@ -2058,4 +2058,5 @@ W10-W11 (13/13 mutations rouges), banc `ebay-parite` V3. Geste de Julien : aucun
 
 
 ### Déplacé tel quel de CLAUDE.md §9 le 23 déc. (poids du fichier)
+### Train eBay, ligne d'état (déplacée de CLAUDE.md §9 le 23 déc., telle quelle)
 - **22 déc. soir · Train eBay** (`claude/train-ebay-22dec`) : eBay fini + Statistiques ; eBay « Bientôt » pour les clients · `2026-12-22-ebay-fini.md` · geste : le test réel (`docs/lancement/ebay-test-reel.md`).

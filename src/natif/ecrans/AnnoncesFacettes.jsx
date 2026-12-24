@@ -56,7 +56,7 @@ function Section({ titre, cle, n, children }) {
 
 // `choix` { marque, taille, couleur } · `onChoix(c)` · `options` { marque: [{ cle, libelle, n, non }], … } ;
 // `sites` [{ cle, n, pasLu }] · `choixSites` · `onSites(l)` ; `comptes` [{ cle, site, libelle, n }] · `choixComptes` · `onComptes(l)`.
-export default function SectionsFiltres({ choix, onChoix, options, sites = [], choixSites = [], onSites, comptes = [], choixComptes = [], onComptes }) {
+export default function SectionsFiltres({ choix, onChoix, options, sites = [], choixSites = [], onSites, comptes = [], choixComptes = [], onComptes, relie = null }) {
   const [qMarque, setQMarque] = React.useState('');
   const [toutesMarques, setToutesMarques] = React.useState(false);
   const basculer = (s, k) => { const l = (choix && choix[s]) || []; onChoix({ ...choix, [s]: l.includes(k) ? l.filter((x) => x !== k) : [...l, k] }); };
@@ -77,7 +77,8 @@ export default function SectionsFiltres({ choix, onChoix, options, sites = [], c
   const cachees = !q && !toutesMarques && marquesMontrees.length > MAX_MARQUES ? marquesMontrees.length - MAX_MARQUES : 0;
   if (cachees) marquesMontrees = [...marquesMontrees.slice(0, MAX_MARQUES), ...marquesMontrees.slice(MAX_MARQUES).filter((o) => on('marque', o.cle))];
   // (21 déc., niveau Revolut) Un site sans annonce (« Vestiaire 0 ») n'est pas un choix : caché, sauf s'il est coché.
-  const sitesVus = sites.filter((s) => (!s.pasLu && Number(s.n) > 0) || choixSites.includes(s.cle));
+  // (23 déc.) Dans l'espace d'un site, la plateforme EST l'espace : pas de choix de plateforme (« Relié » le remplace, plus bas).
+  const sitesVus = relie ? [] : sites.filter((s) => (!s.pasLu && Number(s.n) > 0) || choixSites.includes(s.cle));
   const nSel = (s) => ((choix && choix[s]) || []).length;
   // Les comptes montrés : ceux des plateformes cochées ; aucune cochée (et plusieurs plateformes) ⇒ aucun (la plateforme d'abord).
   const relus = useRelusVinted();   // (21 déc.) Map(uid → « Relu il y a … »), vide tant que rien n'est su
@@ -106,6 +107,12 @@ export default function SectionsFiltres({ choix, onChoix, options, sites = [], c
             avant={<span className="n-af-av" aria-hidden="true"><AvatarCompte compte={{ uid: c.uid != null ? String(c.uid) : String(c.cle || '').split(':').pop(), login: c.libelle, site: c.site }} taille={20} site={false}/></span>}
             attrs={{ 'data-af-compte': c.cle, 'data-fsc-compte': c.cle, 'data-af-compte-site': c.site || undefined }}/>)}
         </div> : null}
+      </Section> : null}
+      {relie ? <Section titre={tr('esp.f.relie')} cle="relie" n={relie.choix ? 1 : 0}>
+        <div className="n-af-puces" data-af-relie={relie.choix || 'tous'}>
+          <Puce libelle={tr('esp.f.seul', { site: NOMS_SITE[relie.site] || relie.site })} n={relie.n.seul} on={relie.choix === 'seul'} onClick={() => relie.onChoix(relie.choix === 'seul' ? '' : 'seul')} attrs={{ 'data-af-relie-choix': 'seul' }}/>
+          <Puce libelle={relie.autres.length === 1 ? tr('esp.f.deux', { site: NOMS_SITE[relie.autres[0]] || relie.autres[0] }) : tr('esp.f.ailleurs')} n={relie.n.deux} on={relie.choix === 'deux'} onClick={() => relie.onChoix(relie.choix === 'deux' ? '' : 'deux')} attrs={{ 'data-af-relie-choix': 'deux' }}/>
+        </div>
       </Section> : null}
       <Section titre={tr('v4a.f.marque')} cle="marque" n={nSel('marque')}>
         {cherche ? <label className="n-af-cherche">

@@ -12,7 +12,7 @@
 //   useCompteNouveaux(ecran)      le nombre de nouveautés connues d'une entrée de navigation (null = pas su).
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { CLE_CAPTES_VUS, VU_APRES_MS, ECRAN_DU_GENRE, amorcer, estAmorce, estNouveau, marquerVus, compteEcran, versMs, estFort, lireRegistre } from './nouveaute.js';
+import { CLE_CAPTES_VUS, VU_APRES_MS, ECRAN_DU_GENRE, amorcer, estAmorce, estNouveau, marquerVus, compteEcran, versMs, estFort, lireRegistre, listeACacher, journalVersGenres, comptesGenres } from './nouveaute.js';
 import { planArrivee, cleArrivee } from './arrivee.js';
 import './nouveaute.css';
 
@@ -31,7 +31,7 @@ const ecrire = (r) => {
   attente = setTimeout(() => { attente = null; try { outils && outils.save(CLE_CAPTES_VUS, brut); } catch (_) { /* rien */ } }, 1200);
 };
 
-const relire = () => { if (!outils) return; try { brut = outils.load(CLE_CAPTES_VUS, null); } catch (_) { brut = undefined; } };
+const relire = () => { if (!outils) return; try { brut = outils.load(CLE_CAPTES_VUS, null); } catch (_) { brut = undefined; } listes = null; };
 // La première fois (nuage lu) : chaque genre connu est amorcé à « maintenant » — rien de ce qui existe ne s'allume.
 const amorcerTout = (maintenant = Date.now()) => {
   let r = brut === undefined ? undefined : brut;
@@ -58,17 +58,39 @@ export const registreNouveautes = () => brut;
 
 const useTick = () => { const [, maj] = React.useReducer((x) => x + 1, 0); React.useEffect(() => abonner(maj), []); };
 
-// Les nombres publiés par genre, pour le menu (mémoire de l'appareil : une commodité d'affichage).
-const comptes = {};
-const CLE_COMPTES = 'vrm_captes_n';
-try { Object.assign(comptes, JSON.parse(localStorage.getItem(CLE_COMPTES) || '{}') || {}); } catch (_) { /* rien */ }
-const publierCompte = (genre, n) => {
-  if (comptes[genre] === n) return;
-  comptes[genre] = n;
-  try { localStorage.setItem(CLE_COMPTES, JSON.stringify(comptes)); } catch (_) { /* rien */ }
+// (23 déc.) Le nombre du menu (src/vu/nouveaute.js `compteGenre`) : recalculé sur le REGISTRE synchronisé à chaque changement,
+// à partir de la LISTE que cet appareil a vue au dernier calcul de chaque écran (identité + temps, `vrm_captes_listes`, propre
+// au vendeur connecté) et du journal de l'extension (lu par la coque, ../capteNotif/FeuilleArrivee.jsx). Plus jamais un nombre
+// gardé d'hier (`vrm_captes_n`, retiré) : vu sur le téléphone ⇒ éteint ici ; nuage pas lu ⇒ aucune diode.
+const CLE_LISTES = 'vrm_captes_listes';
+try { localStorage.removeItem('vrm_captes_n'); } catch (_) { /* rien */ }
+let listes = null;   // { genre: { at, items } } du vendeur connecté (lu au branchement)
+let journal = null;  // journalVersGenres(…) ou null (pas lu)
+const proprio = () => { try { return (outils && typeof outils.proprietaire === 'function' && outils.proprietaire()) || ''; } catch (_) { return ''; } };
+const lireListes = () => {
+  try { const o = JSON.parse(localStorage.getItem(CLE_LISTES) || 'null'); const p = proprio(); return o && o.owner && o.owner === p && o.l && typeof o.l === 'object' ? o.l : {}; } catch (_) { return {}; }
+};
+const publierListe = (genre, liste) => {
+  if (brut == null) return;   // registre pas lu : rien n'est gardé (la liste se filtre sur l'amorce)
+  if (!listes) listes = lireListes();
+  const l = listeACacher(brut, genre, liste, Date.now());
+  if (!l) return;
+  const avant = listes[genre];
+  const memes = avant && avant.items.length === l.items.length && avant.items.every((x, i) => x[0] === l.items[i][0] && x[1] === l.items[i][1]);
+  if (memes && Date.now() - (Number(avant.at) || 0) < 60e3) return;
+  listes = { ...listes, [genre]: l };
+  try { const p = proprio(); if (p) localStorage.setItem(CLE_LISTES, JSON.stringify({ owner: p, l: listes })); } catch (_) { /* rien */ }
   signaler();
 };
-export function useCompteNouveaux(ecran) { useTick(); return compteEcran(comptes, ecran); }
+// Le journal de l'extension (toutes les lignes `capte_journal_*`, fusionnées, comptes retirés écartés) — null = pas lu : on garde
+// ce qu'on savait (une lecture ratée n'éteint ni n'allume rien).
+export function poserJournalCapte(entrees) {
+  const j = journalVersGenres(entrees);
+  if (!j) return;
+  journal = j; signaler();
+}
+export function comptesNouveaux() { if (brut == null) return {}; if (!listes) listes = lireListes(); return comptesGenres(brut, listes, journal); }
+export function useCompteNouveaux(ecran) { useTick(); return compteEcran(comptesNouveaux(), ecran); }
 
 const normaliser = (items) => (Array.isArray(items) ? items.map((x) => (x ? { id: x.id == null ? '' : String(x.id), t: versMs(x.t) } : null)).filter((x) => x && x.id) : null);
 
@@ -79,7 +101,7 @@ export function useNouveautes(genre, items) {
   const ns = new Set();
   if (liste && brut != null) for (const x of liste) if (estNouveau(brut, genre, x.id, x.t)) ns.add(x.id);
   const n = liste && brut != null ? ns.size : null;
-  React.useEffect(() => { if (n != null) publierCompte(genre, n); }, [genre, n]);
+  React.useEffect(() => { if (liste && brut != null) publierListe(genre, liste); }, [genre, liste, brut]);   // eslint-disable-line react-hooks/exhaustive-deps
   return { nouveaux: ns, n, estNouveau: (id) => ns.has(String(id)) };
 }
 

@@ -77,6 +77,9 @@ export const NOUVEAUTES = Object.freeze([
   // (23 déc., sans-achat-10) « achat + 10 % » retiré : prix mini, sinon SA règle générale.
   { id: 'proteger-prix', date: '2026-12-23', titre: 'Protège tes prix à ta façon', phrase: 'Une règle générale, ou un prix mini.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-id="proteger-prix"]' },
   { id: 'publier-deux-sites', date: '2026-12-23', titre: 'Publier sur Vinted et eBay ensemble', phrase: 'Deux colonnes ; chaque site part de son côté.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (23 déc., nouveau-partout) Julien : « téléphone éteint, ordi 1 h après : toutes les nouvelles choses mises en avant ». Le nombre
+  // « Nouveau » du menu suit le nuage (vu sur un appareil ⇒ éteint partout ; capté pendant l'absence ⇒ allumé) ; offres et favoris envoyés aussi.
+  { id: 'nouveau-tous-appareils', date: '2026-12-23', titre: 'Le nouveau surligné, sur tous tes appareils', phrase: 'Vu sur le téléphone, éteint sur l’ordinateur.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-nav-nouveaux]' },
   // (23 déc., lancement) Julien : « gérer son abonnement, upgrader, descendre » ; la montée tout de suite, la descente à la fin de la période payée.
   { id: 'changer-offre-soi-meme', date: '2026-12-23', titre: 'Changer d’offre toi-même', phrase: 'Monter tout de suite ; descendre à la fin du mois.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-abonnement]' },
   // (23 déc., lancement) « Aide » sur chaque écran : « Écrire à VRM » avec une capture, sur ton accord (case visible).
@@ -136,6 +139,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ext-solide', date: '2026-12-23', titre: 'Extension : chaque raté expliqué', phrase: 'Ce qui est parti, le geste ; Vinted change, elle s’arrête.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (23 déc., ext-pays-repub) Julien : « 30 par défaut » (republications par jour et par compte).
   { id: 'republier-30-jour', date: '2026-12-23', titre: '30 republications par jour, jusqu’à 50', phrase: 'Réglable dans les Paramètres de l’extension.', tab: 'republier', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (23 déc., navigation « comme Boursorama ») Julien : « un onglet Ma journée, Vinted, eBay, Stock, Argent […] remplacé par les onglets ».
+  { id: 'navigation-sites', date: '2026-12-23', titre: 'Un espace par site, sa barre', phrase: 'Touche Vinted ou eBay : leurs onglets, ‹ pour revenir.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (22 déc. soir, ebay-fini) Julien : « tous les articles de ce compte-là, tu les mets sur eBay, et pas les autres ».
   // (22 déc. soir, ebay-fini) L'écran des étiquettes eBay : réglage éteint, adresse de départ, colis, « Acheter et imprimer ».
   { id: 'ebay-etiquettes', date: '2026-12-22', titre: 'eBay : tes étiquettes depuis VRM', phrase: 'À allumer toi-même, payées sur ton compte eBay.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
@@ -335,8 +340,6 @@ export const NOUVEAUTES = Object.freeze([
   // (21 déc., porte-entete-argent) Julien : « répartition par marque en camembert », « la carte plus haut, un camembert par pays »,
   // « les statistiques d'achat dans Argent » (src/RepartitionsArgent.jsx).
   { id: 'argent-marques-pays', date: '2026-12-21', titre: 'Argent : par marque et par pays', phrase: 'Touche une part pour voir ses ventes.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'], cible: '[data-rep-marques]' },
-  // (21 déc., offres-finales) Julien : « l'offre gratuite… 10 € l'extension avec absolument tout… 20 € absolument tout ».
-  { id: 'offres-finales', date: '2026-12-21', titre: 'Trois offres : Gratuit, Extension, Tout VRM', phrase: 'Gratuit, 10 € l’extension, 20 € tout VRM avec Kops.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres-n]' },
   // (21 déc., kops-tout) Julien : « on capte également les points relais, enfin, on capte absolument tout de Kops ».
   // (21 déc., messages-favoris-21dec) Julien : favoris dans Messages — nouveaux à cocher, envoyés, « la prochaine fois » sauf s'ils écrivent.
   { id: 'messages-favoris', date: '2026-12-21', titre: 'Favoris dans Messages, à cocher', phrase: 'Envoie ou programme, sauf s’ils t’écrivent avant.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-msg-seg="favoris"]' },

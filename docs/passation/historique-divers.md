@@ -4572,3 +4572,4 @@ saisie vocale · traduction des messages · mode équipe — les fonctions payan
 - **23 déc. · eBay comme Vinted (suite)** : bordereaux à la suite, offres au hasard 15/h, frais lus avant de recréer, retour remis en vente sous son N° ; absence eBay : API morte depuis 2022 ⇒ Seller Hub · `2026-12-23-ebay-parite.md` · geste : aucun.
 - **23 déc. · « Photos en vrac » : VRM propose les articles, l'analyse se voit, SA validation, brouillon de l'appareil** · `2026-12-23-photos-en-vrac.md` · geste : aucun.
 - **23 déc. · Étiquetage du vendeur (app) refait sur la grille du train app 6 : SON N° reconnu, bordereaux tamponnés, dès 9,99 € (`droitsDuPlan`), lecture photo par IA seulement si `iaPermise`** · `2026-12-22-extension-etiquetage.md` · geste : aucun.
+- **23 déc. · Budget de vitesse en mesure juste (Julien : « ok ») ; plafonds = poids réel, à redescendre par l'allègement** · `budget-vitesse.json` (`releves`) · geste : aucun.
