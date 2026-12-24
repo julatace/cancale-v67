@@ -37,7 +37,7 @@ Ihre Schutzmechanismen
 • Sie liest nie das Passwort deiner Verkäuferkonten und nie deinen Browserverlauf.
 • Was sie liest, geht nur in DEIN VRM-Konto. Nichts wird verkauft, nichts dient der Werbung.
 
-Vinted ist ab heute für alle offen; Leboncoin und Vestiaire Collective öffnen sich schrittweise in VRM, eBay kommt bald. Ein VRM-Konto ist erforderlich (vrm.center); die VRM-App ist vorerst auf Französisch. Was die Erweiterung liest und sendet: https://vrm.center/legal/extension.html
+Vinted und eBay sind für alle offen; Leboncoin und Vestiaire Collective kommen bald. Ein VRM-Konto ist erforderlich (vrm.center); die VRM-App ist vorerst auf Französisch. Was die Erweiterung liest und sendet: https://vrm.center/legal/extension.html
 
 VRM ist ein unabhängiges Werkzeug, weder verbunden mit noch unterstützt von Vinted, Leboncoin oder Vestiaire Collective.
 <!-- /description -->

@@ -37,7 +37,7 @@ Le sue protezioni
 • Non legge mai la password dei tuoi account di rivendita né la tua cronologia di navigazione.
 • Ciò che legge va solo nel TUO account VRM. Niente viene venduto, niente serve alla pubblicità.
 
-Vinted è aperto a tutti da oggi; Leboncoin e Vestiaire Collective si aprono gradualmente in VRM, eBay arriva presto. Serve un account VRM (vrm.center); per ora l'app VRM è in francese. Cosa legge e invia l'estensione: https://vrm.center/legal/extension.html
+Vinted ed eBay sono aperti a tutti; Leboncoin e Vestiaire Collective arriveranno presto. Serve un account VRM (vrm.center); per ora l'app VRM è in francese. Cosa legge e invia l'estensione: https://vrm.center/legal/extension.html
 
 VRM è uno strumento indipendente, né affiliato né approvato da Vinted, Leboncoin o Vestiaire Collective.
 <!-- /description -->
