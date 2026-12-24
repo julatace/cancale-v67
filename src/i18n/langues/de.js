@@ -379,6 +379,7 @@ import ecran_parametresV4 from './de/parametresV4.js';   // (9 déc.) Paramètre
 import ecran_v4Argent from './de/v4Argent.js';
 import ecran_statsQuestions from './de/statsQuestions.js';
 import ecran_ongletsChoix from './de/ongletsChoix.js';   // (9 déc.) la barre d'onglets au choix
+import ecran_espaces from './de/espaces.js';   // (23 déc.) les espaces de site (navigation « comme Boursorama »)
 import ecran_ebayConnexion from './de/ebayConnexion.js';
 import ecran_urssafPrecompte from './de/urssafPrecompte.js';
 import ecran_comptePro from './de/comptePro.js';
@@ -3057,6 +3058,7 @@ export default {
   ...ecran_v4Argent,
   ...ecran_statsQuestions,
   ...ecran_ongletsChoix,
+  ...ecran_espaces,
   ...ecran_ebayConnexion,
   ...ecran_urssafPrecompte,
   ...ecran_comptePro,

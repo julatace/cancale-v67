@@ -139,6 +139,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ext-solide', date: '2026-12-23', titre: 'Extension : chaque raté expliqué', phrase: 'Ce qui est parti, le geste ; Vinted change, elle s’arrête.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (23 déc., ext-pays-repub) Julien : « 30 par défaut » (republications par jour et par compte).
   { id: 'republier-30-jour', date: '2026-12-23', titre: '30 republications par jour, jusqu’à 50', phrase: 'Réglable dans les Paramètres de l’extension.', tab: 'republier', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (23 déc., navigation « comme Boursorama ») Julien : « un onglet Ma journée, Vinted, eBay, Stock, Argent […] remplacé par les onglets ».
+  { id: 'navigation-sites', date: '2026-12-23', titre: 'Un espace par site, sa barre', phrase: 'Touche Vinted ou eBay : leurs onglets, ‹ pour revenir.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (22 déc. soir, ebay-fini) Julien : « tous les articles de ce compte-là, tu les mets sur eBay, et pas les autres ».
   // (22 déc. soir, ebay-fini) L'écran des étiquettes eBay : réglage éteint, adresse de départ, colis, « Acheter et imprimer ».
   { id: 'ebay-etiquettes', date: '2026-12-22', titre: 'eBay : tes étiquettes depuis VRM', phrase: 'À allumer toi-même, payées sur ton compte eBay.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
@@ -338,8 +340,6 @@ export const NOUVEAUTES = Object.freeze([
   // (21 déc., porte-entete-argent) Julien : « répartition par marque en camembert », « la carte plus haut, un camembert par pays »,
   // « les statistiques d'achat dans Argent » (src/RepartitionsArgent.jsx).
   { id: 'argent-marques-pays', date: '2026-12-21', titre: 'Argent : par marque et par pays', phrase: 'Touche une part pour voir ses ventes.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'], cible: '[data-rep-marques]' },
-  // (21 déc., offres-finales) Julien : « l'offre gratuite… 10 € l'extension avec absolument tout… 20 € absolument tout ».
-  { id: 'offres-finales', date: '2026-12-21', titre: 'Trois offres : Gratuit, Extension, Tout VRM', phrase: 'Gratuit, 10 € l’extension, 20 € tout VRM avec Kops.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres-n]' },
   // (21 déc., kops-tout) Julien : « on capte également les points relais, enfin, on capte absolument tout de Kops ».
   // (21 déc., messages-favoris-21dec) Julien : favoris dans Messages — nouveaux à cocher, envoyés, « la prochaine fois » sauf s'ils écrivent.
   { id: 'messages-favoris', date: '2026-12-21', titre: 'Favoris dans Messages, à cocher', phrase: 'Envoie ou programme, sauf s’ils t’écrivent avant.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-msg-seg="favoris"]' },

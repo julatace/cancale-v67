@@ -24671,6 +24671,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   }, [nouveauxFav]);
   const ventesFavorisHisto = useMemo(() => ventesPourHistorique({ ventes: sales.items || [], txnItem, conversations: convs.items || [], uid: favorisUid, annulee: (v) => classifyOrderStatus(v.status) === 'cancelled' }), [sales.items, txnItem, convs.items, favorisUid]);
   const [zoneMessages,setZoneMessages]=React.useState('conversations');
+  // (23 déc., navigation « comme Boursorama ») L'espace Vinted a DEUX onglets sur cet écran : « Messages » (les conversations) et « Favoris
+  // et offres » (la zone Favoris) — la barre de l'espace pose la zone par `vrm:msg-zone-poser` (src/navigation/espaces.js).
+  React.useEffect(() => { const f = (e) => { const z = e && e.detail; if (z === 'favoris' || z === 'conversations') setZoneMessages(z); }; window.addEventListener('vrm:msg-zone-poser', f); return () => window.removeEventListener('vrm:msg-zone-poser', f); }, []);
   // (9 déc., maquette v4 21) Au téléphone, Favoris est une vue POUSSÉE de Messages : son titre dans la barre, le rond la referme,
   // son « ⋯ » ouvre SA feuille (le mode automatique, le Menu). On y entre par la feuille « ⋯ » de Messages (ou `?tab=favoris`).
   const telV4Msg = useTelephoneV4();
@@ -24684,8 +24687,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (14 déc., simplifier 2 — coordinateur : « le titre dit Messages alors qu'on est sur Favoris ») Le titre de la ligne du haut (App.jsx)
   // suit le segment montré : Favoris choisi ⇒ « Favoris ». Un événement, aucun état partagé de plus ; Messages quitté ⇒ « Messages ».
   const titreFavoris = only==='messages' && zoneMessages==='favoris' && zoneFav!=='offres';
-  React.useEffect(() => { try { window.__vrmMsgZone = titreFavoris ? 'favoris' : ''; window.dispatchEvent(new CustomEvent('vrm:msg-zone', { detail: { zone: window.__vrmMsgZone } })); } catch (_) {}
-    return () => { try { window.__vrmMsgZone = ''; window.dispatchEvent(new CustomEvent('vrm:msg-zone', { detail: { zone: '' } })); } catch (_) {} }; }, [titreFavoris]);
+  // (23 déc.) + `espace` : la zone entière (« favoris » aussi sur son volet Offres) — l'onglet « Favoris et offres » de l'espace Vinted.
+  const zoneEspaceMsg = only==='messages' && zoneMessages==='favoris' ? 'favoris' : '';
+  React.useEffect(() => { try { window.__vrmMsgZone = titreFavoris ? 'favoris' : ''; window.__vrmMsgZoneEspace = zoneEspaceMsg; window.dispatchEvent(new CustomEvent('vrm:msg-zone', { detail: { zone: window.__vrmMsgZone, espace: zoneEspaceMsg } })); } catch (_) {}
+    return () => { try { window.__vrmMsgZone = ''; window.__vrmMsgZoneEspace = ''; window.dispatchEvent(new CustomEvent('vrm:msg-zone', { detail: { zone: '', espace: '' } })); } catch (_) {} }; }, [titreFavoris, zoneEspaceMsg]);
   const lireGardeOffres=React.useCallback(()=>load('vinted_offres_garde', null),[]);
   // (31 oct., navigation par tâche) Les entrées « Republier », « Favoris &
   // offres », « Retraits » et « Achats » ouvrent CET écran sur la bonne vue : la

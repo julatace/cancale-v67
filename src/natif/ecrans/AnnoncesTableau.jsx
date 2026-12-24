@@ -6,6 +6,7 @@
 // Props : articles [{ a: article, statut }] (déjà au site et au compte choisis) · undefined · null ; filtres ; compte ; majLe ;
 // onRafraichir ; rafraichit ; actions [{ cle, libelle, pour(a), juger([a]) }] ; onAction(cle, [a]) ; onOuvrir(a) ; saisir(a, champ) ;
 // onNumero(a) ; onPrix(a) ; onRelier(a) ; onFiche(a) ; plein ; haut ; pied ; euros ; depuisTexte ; nomSite ; Icon.
+import { lireEspacePage } from '../../navigation/espaces.js';
 import { BadgeLectureSeule } from '../../agir/Agir.jsx';   // (24 nov., lot agir-si-connecte) « Lecture seule » par compte
 import React from 'react';
 import { tr, localeCourante } from '../../i18n/index.js';
@@ -134,7 +135,9 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
   // relié reste joignable, sauf quand le tableau est filtré sur un AUTRE site qui a son écran.
   const siteE = ['ebay', 'leboncoin', 'vestiaire'].includes(siteF) || site !== 'tous' && site !== 'vinted' ? siteF
     : (Array.isArray(ecransRelies) && ecransRelies.length === 1 ? ecransRelies[0] : siteF);
-  const ecranSite = onEcranSite && ['ebay', 'leboncoin', 'vestiaire'].includes(siteE)
+  // (23 déc., navigation « comme Boursorama ») Dans l'espace d'un site, l'écran d'un AUTRE site n'a rien à faire ici (le passage est dans la tête).
+  const espPage = lireEspacePage().espace;
+  const ecranSite = onEcranSite && ['ebay', 'leboncoin', 'vestiaire'].includes(siteE) && !(espPage && espPage.site !== siteE)
     ? <button type="button" data-n-famille="second" className="n-tt-bouton" data-eg-ecran-site={siteE} aria-label={tr('egalite.ecranSite', { site: nomSite(siteE) })} title={tr('egalite.ecranSite', { site: nomSite(siteE) })} onClick={() => onEcranSite(siteE)}>{Icon ? <Icon name="tag" size={16}/> : null}<span className="n-tt-bouton-libelle">{tr('egalite.ecranSite', { site: nomSite(siteE) })}</span></button>
     : null;
   return (

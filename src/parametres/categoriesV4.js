@@ -25,7 +25,7 @@ export const PAGES_V4 = {
     { items: ['fermer'] },
   ],
   plateformes: [
-    { items: ['liens', 'ebay', 'mes-plateformes', 'historique'] },
+    { items: ['reglages-vinted', 'reglages-ebay', 'reglages-leboncoin', 'reglages-vestiaire', 'liens', 'ebay', 'mes-plateformes', 'historique'] },   // (23 déc.) les réglages de chaque site, en tête
     { titre: 'v4.pm.g.lit', items: ['adresse-vrm', 'adresses', 'ventes-email', 'sms-colis', 'import'] },
   ],
   // (21 déc., parametres-clairs) « Automatismes » d'abord (l'écran des automatismes en tête), puis l'extension qui les fait, puis la prudence.
