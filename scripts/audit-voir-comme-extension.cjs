@@ -178,9 +178,10 @@ async function juger(mutation) {
 }
 
 (async () => {
-  if (process.argv.includes('--prouve')) {
+  if (process.argv.some((a) => a === '--prouve' || a.startsWith('--prouve='))) {
     let ok = true;
-    for (const mu of Object.keys(MUTATIONS)) { const k = await juger(mu); console.log((k > 0 ? '✅ mutation ' : '❌ mutation SANS effet ') + mu + ' ⇒ ' + k + ' rouge(s)'); if (!k) ok = false; }
+    const une = (process.argv.find((a) => a.startsWith('--prouve=')) || '').slice(9);   // `--prouve=nom` : une seule mutation
+    for (const mu of Object.keys(MUTATIONS).filter((m) => !une || m === une)) { const k = await juger(mu); console.log((k > 0 ? '✅ mutation ' : '❌ mutation SANS effet ') + mu + ' ⇒ ' + k + ' rouge(s)'); if (!k) ok = false; }
     process.exit(ok ? 0 : 1);
   }
   const ko = await juger(null);
