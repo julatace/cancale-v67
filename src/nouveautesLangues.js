@@ -1176,6 +1176,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti: i nuovi in evidenza', 'Segnati «Nuovo» finché non li hai visti.'],
     de: ['Käufe: neue hervorgehoben', 'Als „Neu“ markiert, bis du sie gesehen hast.'],
   },
+  'signaler-capture': {
+    en: ['Report: a screenshot of your screen', 'You see it, you can remove it.'],
+    es: ['Informar: la captura de tu pantalla', 'La ves y puedes quitarla.'],
+    it: ['Segnala: lo screenshot del tuo schermo', 'Lo vedi e puoi toglierlo.'],
+    de: ['Melden: ein Bildschirmfoto deines Bildschirms', 'Du siehst es und kannst es entfernen.'],
+  },
+  'messages-pseudo-entier': {
+    en: ['Messages: the full username', 'The time moves under the username.'],
+    es: ['Mensajes: el usuario completo', 'La hora pasa debajo del usuario.'],
+    it: ['Messaggi: il nome utente intero', 'L’ora passa sotto il nome utente.'],
+    de: ['Nachrichten: der ganze Nutzername', 'Die Uhrzeit rückt unter den Nutzernamen.'],
+  },
   'offres-mieux': {
     en: ['Plans, clearer and livelier', 'Compare, questions, and one offer per screen.'],
     es: ['Los planes, más claros y vivos', 'Comparar, preguntas y una sola oferta por pantalla.'],
@@ -2501,6 +2513,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Tus cuentas vistas en tus correos', 'Conéctalas con la extensión, Kops o VTools, de un toque.'],
     it: ['I tuoi account visti nelle email', 'Collegali con l’estensione, Kops o VTools, con un tocco.'],
     de: ['Deine Konten aus deinen E-Mails', 'Verbinde sie mit der Erweiterung, Kops oder VTools, mit einem Tipp.'],
+  },
+  'stock-sans-vendus': {
+    en: ['Stock no longer suggests sold items', 'To ship with its slot; once shipped, it leaves alone.'],
+    es: ['El stock ya no propone los vendidos', 'Por enviar con su casilla; enviado, sale solo.'],
+    it: ['Lo stock non propone più i venduti', 'Da spedire con la sua casella; spedito, esce da solo.'],
+    de: ['Der Bestand schlägt Verkauftes nicht mehr vor', 'Zu versenden mit Fach; versendet, geht es allein.'],
   },
   'stock-sortie-auto': {
     en: ['Stock empties itself when the parcel leaves', 'Shipped and proven: the slot frees itself. You can undo.'],

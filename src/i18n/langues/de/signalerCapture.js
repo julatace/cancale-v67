@@ -1,0 +1,22 @@
+// de · « Signaler un problème » : la capture de l'écran, l'offre, l'état de l'extension (21 déc., emails-signaler).
+export default {
+  "sgc.capture": "Bildschirmfoto anhängen",
+  "sgc.captureEnCours": "Bildschirmfoto wird erstellt…",
+  "sgc.capturePasPrise": "Kein Bildschirmfoto auf diesem Gerät.",
+  "sgc.captureAlt": "Dein Bildschirm, so wie er gesendet wird",
+  "sgc.captureNote": "Nutzernamen und Konten aus dem Bild entfernt.",
+  "sgc.offre": "Tarif",
+  "sgc.extEtat": "Erweiterung hier",
+  "sgc.o.gratuit": "Kostenlos",
+  "sgc.o.extension": "Erweiterung",
+  "sgc.o.pro": "Ganz VRM",
+  "sgc.o.solo": "Solo (früherer Tarif)",
+  "sgc.e.absente": "fehlt",
+  "sgc.e.muette": "ohne Version",
+  "sgc.e.retard": "veraltet",
+  "sgc.e.ok": "aktuell",
+  "sgc.ajoutsCapture": "Das Bildschirmfoto oben wird mitgesendet. Entferne es bei Bedarf.",
+  "sgc.copie": "Eine Kopie bleibt in deinem Konto.",
+  "sgc.imageJointe": "[Bild angehängt: {ko} KB]",
+  "sgc.ouvrir": "Problem melden",
+};

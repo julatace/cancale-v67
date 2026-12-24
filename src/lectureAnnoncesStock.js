@@ -39,7 +39,7 @@ export async function lireAnnoncesStock(accounts) {
       let r; try { r = await fetchVintedListings(acc, 1, {}); } catch (_) { r = null; }
       if (!r || !r.ok) return { uid, nom, ok: false };
       // (15 nov., étagères) Le PSEUDO du compte, pour la case : le login lu chez Vinted, jamais l'identifiant.
-      return { uid, nom, pseudo: String(acc.login || acc.username || ''), ok: true, lu: Number.isFinite(r.lu) ? r.lu : null, enLigne: r.items || [], aConfirmer: r.aConfirmer || [], masquees: r.masquees || [] };
+      return { uid, nom, pseudo: String(acc.login || acc.username || ''), ok: true, lu: Number.isFinite(r.lu) ? r.lu : null, enLigne: r.items || [], aConfirmer: r.aConfirmer || [], masquees: r.masquees || [], soldIds: Array.isArray(r.soldIds) ? r.soldIds.map(String) : [] };   // (19 déc.) + les annonces fermées « vendue » par Vinted : « à vérifier » si aucune preuve
     })),
     lireEbayEnLigne(), lireLbcEnVente(), lireVcStock().catch(() => null),
     // Les noms des comptes Leboncoin (`lbc_accounts`, projeté) : le pseudo d'une annonce par SON compte (§5).

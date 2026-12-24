@@ -413,6 +413,10 @@ export const NOUVEAUTES = Object.freeze([
   // (22 déc.) Julien : « pourquoi ça me met achat à confirmer alors que ça fait 3 mois que j'ai reçu les chaussures ».
   { id: 'arrivees-en-mouvement', date: '2026-12-22', titre: 'Les nouvelles lignes arrivent en douceur', phrase: 'Achats, Annonces, Ventes : ce qui arrive glisse à sa place.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-vrm-nouveau]' },
   { id: 'achats-sans-confirmer-vieux', date: '2026-12-22', titre: 'Achats : plus de vieux « à confirmer »', phrase: 'Reçus il y a longtemps : sûrement finalisés.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-av4-groupe="probables"]' },
+  // (21 déc., emails-signaler) « Signaler un problème » : la vraie capture de l'écran (vue, retirable), l'offre, l'extension ;
+  // un e-mail à l'éditeur, une copie dans SES données. Messages : le pseudo de l'acheteur n'est plus coupé.
+  { id: 'signaler-capture', date: '2026-12-21', titre: 'Signaler : la capture de ton écran', phrase: 'Tu la vois, tu peux la retirer.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'messages-pseudo-entier', date: '2026-12-21', titre: 'Messages : le pseudo en entier', phrase: 'L’heure passe sous le pseudo.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-fils-tous]' },
   { id: 'offres-mieux', date: '2026-12-21', titre: 'Les offres, plus claires et vivantes', phrase: 'Comparer, questions, et une seule proposition par écran.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres-n]' },
   // (21 déc., nouvel-article) Julien : « on n'est pas du tout accompagné », « prix d'achat, c'est débile ». Cinq étapes,
   // l'analyse des photos remplit la fiche (champs « à vérifier » soulignés), le prix d'achat vient de l'achat relié.
@@ -613,6 +617,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'clic-partout-19dec-2', date: '2026-12-19', titre: 'Messages : un lien ouvre son site', phrase: 'Base injoignable : imprimer s’éteint et dit pourquoi.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (19 déc., clic-partout) src/statsPanorama.js `eurSiteConnu`, src/abonnement/PlansSoloPro.jsx, src/natif/v3.css : corrections vues en cliquant partout.
   { id: 'clic-partout-19dec', date: '2026-12-19', titre: 'Statistiques : un site pas lu dit « — »', phrase: 'Titres sur deux lignes nets ; Solo à un compte, sans bandeau.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (19 déc., stock-sans-vendus) Julien : « le stock me propose de ranger des articles qui sont vendus, c'est débile ».
+  { id: 'stock-sans-vendus', date: '2026-12-19', titre: 'Le Stock ne propose plus les vendus', phrase: 'À expédier avec sa case ; expédié, il sort seul.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-stx="aexpedier"]' },
   // (18 déc., republier-choix, ext. 5.705 `repubchoix`) Julien : « demander si elle veut que VRM publie tout de suite ou […] brouillon ».
   { id: 'photos-nettes-ventes', date: '2026-12-19', titre: 'Photos des ventes nettes', phrase: 'La plus grande taille connue, jamais une vignette agrandie.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'republier-choix', date: '2026-12-18', titre: 'Republier : tout de suite ou brouillon', phrase: 'Un toucher : en ligne vite, après ton délai, ou brouillon.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },

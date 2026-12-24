@@ -258,6 +258,7 @@ import ecran_ia_trois_idees from './it/iaTroisIdees.js';   // (22 déc.) les tro
 import ecran_securite_ventes from './it/securite-ventes.js';   // (15 nov.) Sécurité des ventes : arnaque, où vendre, anneau
 import ecran_aide_decision from './it/aide-decision.js';   // (16 nov.) Aide à la décision : contre-offre, reste, envoi, argent qui dort
 import ecran_parcours_nouveau from './it/parcoursNouveau.js';   // (15 nov.) le parcours d'un nouveau, « Nouveaux comptes », le suivi d'un signalement   // (15 nov.) Paramètres rangés en dix catégories
+import ecran_signaler_capture from './it/signalerCapture.js';   // (21 déc., emails-signaler)
 import ecran_satisfaction from './it/satisfaction.js';   // (16 nov.) satisfaction des clients
 import ecran_idees29 from './it/idees29.js';   // (29 nov., lot idees-29) calculette du prix mini, Stock par pointure, « sans photo »
 import ecran_confiance_clients from './it/confiance.js';   // (16 nov.) confiance des clients
@@ -394,6 +395,7 @@ import ecran_ongletsV3 from './it/ongletsV3.js';
 import ecran_annoncesV4 from './it/annoncesV4.js';   // (9 déc.) Annonces v4 au téléphone
 import ecran_galerie from './it/galerie.js';   // (23 déc.) toutes les photos d’une annonce
 import ecran_stockV4 from './it/stockV4.js';
+import ecran_stockSansVendus from './it/stockSansVendus.js';
 import ecran_parametresV4 from './it/parametresV4.js';   // (9 déc.) Paramètres et Menu au dessin v4
 import ecran_v4Argent from './it/v4Argent.js';
 import ecran_statsQuestions from './it/statsQuestions.js';
@@ -3017,6 +3019,7 @@ export default {
   ...ecran_achats_hors_vinted,
   ...ecran_objectif_reste,
   ...ecran_parcours_nouveau,
+  ...ecran_signaler_capture,
   ...ecran_stock_rangement,
   ...ecran_stock_etiquetage,
   ...ecran_arrivee_scan,
@@ -3121,6 +3124,7 @@ export default {
   ...ecran_annoncesV4,
   ...ecran_galerie,
   ...ecran_stockV4,
+  ...ecran_stockSansVendus,
   ...ecran_parametresV4,
   ...ecran_v4Argent,
   ...ecran_statsQuestions,

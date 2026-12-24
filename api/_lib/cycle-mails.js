@@ -51,6 +51,7 @@ import { lignesSemaine, chiffresSurs } from './bilan-semaine-mail.js';
 import { enfilerMail } from './mails-file.js';   // (24 déc., mails-lissage) les e-mails non vitaux partent par la file
 import { ordreDuJour } from './cron-lots.js';   // (14 déc., défaut 68) l'ordre tourne chaque jour
 import { lireLigneLettre, optinActif, lienDesinscriptionLettre } from './lettre-choix.js';   // (24 déc.) lettre et « préviens-moi »
+import { planDuPrix } from './plan-regle.js';   // (21 déc., emails-signaler) le NOM de l'offre d'un prix (Extension · Tout VRM)
 
 export const ID_REGISTRE = 'cycle_mails';
 export const JOURS_APERCU = 14;                 // la base ferme l'accès 14 jours après le 1er échec (api/compte.js)
@@ -189,6 +190,12 @@ export const MODELES = {
   // durable de l'accord donné au paiement (accès immédiat, part non écoulée dans les 14 jours, puis fin de période sans
   // remboursement — art. L221-13 et L221-25). Même sujet, même titre, même reçu ; seule la phrase d'après change.
   'recu-premier': { k: 're', bouton: 'c.facture', action: 'facture', p2: 're.p2premier', pied: 'abo', transactionnel: true , visuel: 'abonnement' },
+  // (21 déc., emails-signaler) BIENVENUE d'un abonnement payé dès le 1er jour (Extension 10 €, sans essai) : c'est AUSSI
+  // le reçu de la 1re facture — la MÊME clé que « reçu » (`paye:<facture>`) : jamais les deux.
+  'bienvenue-payee': { k: 'bp', bouton: 'c.facture', action: 'facture', p2: 'bp.p2', pied: 'abo', transactionnel: true, visuel: 'abonnement' },
+  // (21 déc., emails-signaler) L'OFFRE A CHANGÉ (Extension ⇄ Tout VRM, mois ⇄ an) : le prix LU chez Stripe, sinon la phrase
+  // sans montant ; l'ancienne offre seulement si elle est sue (`p2sans`). Une clé par ÉVÉNEMENT Stripe (rejeu = rien).
+  'offre-changee': { k: 'oc', bouton: 'c.gerer', action: 'portail', p2: 'oc.p2', p2sans: 'oc.p2nu', pied: 'abo', transactionnel: true, visuel: 'abonnement', sansMontant: 'oc.p1nu', parIntervalle: { month: 'oc.p1', year: 'oc.p1an', autre: 'oc.p1nu' } },
   'resiliation': { k: 'rs', bouton: 'c.garder', action: 'portail', p2: 'rs.p2', pied: 'abo', transactionnel: true, variante: 'rs.p1essai' , visuel: 'abonnement' },
   'essai-inactif': { k: 'in', bouton: 'c.ouvrir', action: 'app', p2: 'in.p2', pied: 'relance', semaine: true, desinscription: true , visuel: 'accueil' },
   'parti-j30': { k: 'p30', bouton: 'c.reprendre', action: 'reprendre', pied: 'relance', desinscription: true , visuel: 'accueil', chap: ['numeros'] },
@@ -220,14 +227,16 @@ export const MODELES = {
 
 // vars : { date (ms), montant (centimes, euros), offre, mois (ms), chiffres, essai (bool), ref (facture) }
 // liens : { action: url } (déjà signés) ; desinscription : url. Rend { sujet, texte, html, bouton, lien } ou null.
-export const nomOffre = (plan) => (plan === 'pro' ? 'VRM Pro' : plan === 'solo' ? 'VRM Solo' : 'VRM');
+// (21 déc., emails-signaler) Les offres du 21 déc. (api/_lib/plan-offres.js) : `pro` s'affiche « Tout VRM », `extension`
+// « VRM Essentiel » (le nom de l'offre à 9,99 € du train, api/_lib/plan-offres.js) ; `solo` (plus vendu) garde son nom pour un ancien abonné ; inconnu ⇒ « VRM » (jamais deviné).
+export const nomOffre = (plan) => (plan === 'pro' ? 'Tout VRM' : plan === 'extension' ? 'VRM Essentiel' : plan === 'solo' ? 'VRM Solo' : 'VRM');
 // `intervalle` : 'month' | 'year' (lu chez Stripe, `price.recurring.interval`) ; autre chose ⇒ pas su.
 export const intervallePrix = (sub) => {
   const it = sub && sub.items && Array.isArray(sub.items.data) ? sub.items.data[0] : null;
   const i = (it && it.price && it.price.recurring && it.price.recurring.interval) || (sub && sub.plan && sub.plan.interval) || '';
   return i === 'month' || i === 'year' ? i : null;
 };
-export function mailCycle(type, { langue = 'fr', date = null, montant = null, offre = 'VRM', mois = null, chiffres = null, semaine = null, essai = false, carte = null, lien = '', desinscription = '', intervalle = null, sansMontants = false, site = '', liste = null } = {}) {
+export function mailCycle(type, { langue = 'fr', date = null, montant = null, offre = 'VRM', mois = null, chiffres = null, semaine = null, essai = false, carte = null, lien = '', desinscription = '', intervalle = null, sansMontants = false, site = '', liste = null, ancienne = '' } = {}) {
   const M = MODELES[type];
   if (!M) return null;
   const L = langueMail(langue), T = (k, v) => tm(L, k, v);
@@ -236,7 +245,7 @@ export function mailCycle(type, { langue = 'fr', date = null, montant = null, of
   // (v4) Une date (« 10 décembre ») ne se coupe jamais en fin de ligne : espaces insécables.
   const brut = (k) => String(TEXTES_MAIL.fr[k] || '');                // la phrase AVANT remplissage (ses trous)
   const montantTxt = Number.isSafeInteger(montant) && montant > 0 ? eurosMail(montant / 100, L) : '';
-  const vars = { date: Number.isFinite(date) ? dateMail(date, L).replace(/ /g, '\u00A0') : '', montant: montantTxt, offre, mois: Number.isFinite(mois) ? dateMail(mois, L, { month: 'long', year: 'numeric' }) : '', site: NOMS_SITES[site] || '' };
+  const vars = { date: Number.isFinite(date) ? dateMail(date, L).replace(/ /g, '\u00A0') : '', montant: montantTxt, offre, mois: Number.isFinite(mois) ? dateMail(mois, L, { month: 'long', year: 'numeric' }) : '', site: NOMS_SITES[site] || '', ancienne: String(ancienne || '') };
   // (24 déc.) Un trou {site} ou {mois} sans valeur : pas d'e-mail (jamais « est ouvert dans VRM » sans nom).
   if (/\{site\}/.test(brut(`${M.k}.sujet`) + brut(`${M.k}.p1`)) && !vars.site) return null;
   if (/\{mois\}/.test(brut(`${M.k}.sujet`)) && !vars.mois) return null;
@@ -251,7 +260,7 @@ export function mailCycle(type, { langue = 'fr', date = null, montant = null, of
   // « Pendant ton absence » : les lignes de « Ta semaine », seulement sur des chiffres sûrs — sinon AUCUN e-mail.
   if (M.semaine && !chiffresSurs(semaine)) return null;
   const lignes = M.semaine ? lignesSemaine(semaine, L, { sansMontants: sansMontants === true }) : M.chiffres ? lignesChiffres(chiffres, L) : [];
-  const p2 = M.p2 ? T(M.p2, vars) : '';
+  const p2 = M.p2 ? (M.p2sans && /\{ancienne\}/.test(brut(M.p2)) && !vars.ancienne ? T(M.p2sans, vars) : T(M.p2, vars)) : '';
   if (M.p2 && /\{date\}/.test(brut(M.p2)) && !vars.date) return null;
   const piedTexte = M.pied === 'abo' ? T('c.piedAbo') : M.pied === 'essai' ? T('c.piedEssai') : M.pied === 'inscrit' ? T('c.piedInscrit') : M.pied === 'nouvelles' ? T('c.piedNouvelles') : T('c.piedRelance');
   const pied = { texte: piedTexte, ...(M.desinscription && desinscription ? { lien: desinscription, motLien: T('c.desinscrire') } : {}) };
@@ -262,7 +271,7 @@ export function mailCycle(type, { langue = 'fr', date = null, montant = null, of
     paras: [p1],
     // (11 déc. nuit) La carte refusée d'un impayé est LE geste à faire : un bloc ambre sobre (même phrase, même place).
     afaire: /^impaye-/.test(type) && carte && /^\d{4}$/.test(String(carte.fin || '')) ? T('c.carteRefusee', { marque: carte.marque || '', fin: carte.fin }).replace(/\s{2,}/g, ' ') : '',
-    surtitre: /^(ins|bvn)-/.test(type) ? T('g.st.bienvenue') : /^(ouvert|lettre)-/.test(type) ? T('g.st.nouvelles') : /^(essai-inactif|parti-|essai-fini)/.test(type) ? T('g.st.compte') : /^essai-/.test(type) ? T('g.st.essai') : '',
+    surtitre: /^(ins|bvn|bienvenue)-/.test(type) ? T('g.st.bienvenue') : type === 'offre-changee' ? T('g.st.abonnement') : /^(ouvert|lettre)-/.test(type) ? T('g.st.nouvelles') : /^(essai-inactif|parti-|essai-fini)/.test(type) ? T('g.st.compte') : /^essai-/.test(type) ? T('g.st.essai') : '',
     chiffres: lignes,
     liste: lignesListe,
     suite: p2 ? [p2] : [],
@@ -474,7 +483,7 @@ export function resiliationPosee(prev, obj) {
 
 // ── LE WEBHOOK STRIPE (appelé par api/compte.js APRÈS que le statut est rangé) ──
 // Rend { type, issue } ou null (rien à envoyer). Ne lève jamais : un e-mail raté ne fait pas rejouer Stripe.
-export async function mailDuWebhook({ type, obj, prev = null, owner, livemode = true, maintenant = Date.now(), deps = depsReelles(), proprio }) {
+export async function mailDuWebhook({ type, obj, prev = null, owner, livemode = true, maintenant = Date.now(), deps = depsReelles(), proprio, evId = '' }) {
   try {
     if (!UUID.test(String(owner || ''))) return null;
     if (!livemode && !deps.cfg.modeTest) return null;
@@ -492,7 +501,12 @@ export async function mailDuWebhook({ type, obj, prev = null, owner, livemode = 
       const c = centimesEuros(obj, 'amount_paid');
       if (!c || !/^in_/.test(String(obj.id || ''))) return null;
       const paye = Number(obj.status_transitions && obj.status_transitions.paid_at) * 1000;
-      const plan = obj.lines && obj.lines.data && obj.lines.data[0] && obj.lines.data[0].metadata && obj.lines.data[0].metadata.plan;
+      const ligne = obj.lines && obj.lines.data && obj.lines.data[0];
+      // (21 déc.) Le plan : la métadonnée de la ligne, sinon la clé du PRIX de la ligne (Extension · Tout VRM) ; pas su ⇒ « VRM ».
+      const plan = (ligne && ligne.metadata && ligne.metadata.plan) || (ligne && planDuPrix(ligne.price || (ligne.pricing && ligne.pricing.price_details) || null));
+      // (24 déc., train app 7) La 1re facture d'un abonnement (subscription_create) part en « recu-premier » (retractation : le
+      // support durable de l'accord donné au paiement, L221-13) — il remplace la « bienvenue-payee » du 21 déc. pour ce cas (même
+      // clé `paye:` : jamais les deux) ; le modèle « bienvenue-payee » reste défini, sans appelant.
       const premier = String(obj.billing_reason || '') === 'subscription_create';
       return run(Number(obj.attempt_count) > 1 ? 'regle' : (premier ? 'recu-premier' : 'recu'), `paye:${obj.id}`, { montant: c, ref: obj.id, date: Number.isFinite(paye) && paye > 0 ? paye : maintenant, offre: nomOffre(plan) });
     }
@@ -504,6 +518,20 @@ export async function mailDuWebhook({ type, obj, prev = null, owner, livemode = 
     if (type === 'customer.subscription.updated' && resiliationPosee(prev, obj)) {
       const fin = Number(obj.cancel_at || obj.trial_end || 0) * 1000;
       return run('resiliation', `resiliation:${obj.id}:${obj.cancel_at || ''}`, { date: fin > maintenant ? fin : null, essai: obj.status === 'trialing' });
+    }
+    // (21 déc., emails-signaler) L'OFFRE A CHANGÉ : Stripe range l'ancien article dans `previous_attributes.items` (ou
+    // `plan`) quand le PRIX change. Même prix (quantité, métadonnées…) ⇒ rien. Une clé par événement Stripe (`evId`) :
+    // un rejeu du même événement ne renvoie rien ; sans identifiant, la paire « ancien > nouveau » sert de clé.
+    if (type === 'customer.subscription.updated' && prev && (prev.items || prev.plan)) {
+      const prixDe = (o) => { const a = o && o.items && Array.isArray(o.items.data) ? o.items.data[0] : null; return (a && (a.price || a.plan)) || (o && o.plan) || null; };
+      const nouveau = prixDe(obj), ancien = prixDe(prev);
+      const idN = String((nouveau && nouveau.id) || ''), idA = String((ancien && ancien.id) || '');
+      if (!idN || !idA || idN === idA) return null;
+      if (!['active', 'trialing', 'past_due'].includes(String(obj.status || ''))) return null;
+      const planN = planDuPrix(nouveau), planA = planDuPrix(ancien);
+      const iv = intervallePrix(obj);
+      const cle = /^evt_[\w]+$/.test(String(evId || '')) ? `offre-changee:${obj.id}:${evId}` : `offre-changee:${obj.id}:${idA}>${idN}`;
+      return run('offre-changee', cle, { offre: nomOffre(planN), ancienne: planA && planA !== planN ? nomOffre(planA) : '', montant: centimesEuros(nouveau, 'unit_amount'), intervalle: iv, date: maintenant });
     }
     if (type === 'customer.subscription.deleted') {
       if (finDEssai(obj)) return run('essai-fini', `essai-fini:${obj.id}`, {});
