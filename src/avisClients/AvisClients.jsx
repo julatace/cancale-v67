@@ -14,6 +14,7 @@ import { tr, date as dateLoc } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { Groupe, Rangee, Bouton, BoutonIcone, Glyphe, Interrupteur } from '../natif/index.js';
 import './avis-clients.css';
+import { liensAvisPublics, proposerAvisPublic } from './avisPublics.js';   // (24 déc., prop. 92) l'avis public après une bonne note
 
 const NOTES = Array.from({ length: 11 }, (_, i) => i);
 async function appel(enTete, methode, corps, query = '') {
@@ -40,7 +41,21 @@ export function QuestionAvis({ enTete, prenomConnu = '', toast = null }) {
   const [merci, setMerci] = React.useState(false);
   const [msg, setMsg] = React.useState('');
   React.useEffect(() => { let vivant = true; lireAvis(enTete).then((j) => { if (vivant) setEtat(j); }); return () => { vivant = false; }; }, [enTete]);
-  React.useEffect(() => { if (!merci) return undefined; const t = setTimeout(() => setEtat(null), 3500); return () => clearTimeout(t); }, [merci]);
+  // (24 déc., prop. 92) Après une bonne note, et seulement si Julien a posé ses liens : proposer l'avis public (Google,
+  // Trustpilot). Le merci reste alors affiché jusqu'au toucher « Plus tard » ou à un lien (pas de fermeture à 3,5 s).
+  const liensPublics = React.useMemo(() => liensAvisPublics(), []);
+  const avecPublic = merci && proposerAvisPublic(note, liensPublics);
+  React.useEffect(() => { if (!merci || avecPublic) return undefined; const t = setTimeout(() => setEtat(null), 3500); return () => clearTimeout(t); }, [merci, avecPublic]);
+  if (avecPublic) return (
+    <Groupe titre={tr('avis.public.titre')} attrs={{ 'data-avis-question': 'public' }}
+      action={<BoutonIcone libelle={tr('avis.public.fermer')} icone={<Glyphe nom="close" taille={16}/>} onClick={() => { setMerci(false); setEtat(null); }} attrs={{ 'data-avis-public-fermer': '' }}/>}>
+      {liensPublics.map((l) => (
+        <Rangee key={l.id} titre={tr('avis.public.' + l.id)} fin="chevron"
+          onClick={() => { try { window.open(l.url, '_blank', 'noopener,noreferrer'); } catch (_) {} setMerci(false); setEtat(null); }}
+          attrs={{ 'data-avis-public': l.id }}/>
+      ))}
+    </Groupe>
+  );
   if (merci) return <Groupe attrs={{ 'data-avis-question': 'merci' }}><Rangee icone={<span className="vrm-avis-merci" aria-hidden="true"><Glyphe nom="check" taille={20}/></span>} titre={tr('avis.merci')} attrs={{ role: 'status' }}/></Groupe>;
   if (!etat || etat.demander !== true) return null;
   const poster = async (corps) => {

@@ -172,4 +172,13 @@ export default {
   "affl.iban.champ": "IBAN",
   "affa.ex.email": "amigo@ejemplo.es",
   "affa.ex.nom": "Coco",
+  // (24 déc., prop. 96) une vidéo = un code : les chiffres de chaque code (src/affiliation/CodesCampagne.jsx)
+  "affc.titre": "Tus códigos, vídeo a vídeo",
+  "affc.regle": "Un vídeo = un código: crea {code}-VIDEO1, {code}-VIDEO2… con «Enlace por canal», y mira cuál rinde.",
+  "affc.ligne": "{c} clics · {i} inscritos",
+  "affc.principal": "Código principal",
+  "affc.alias": "Otro código",
+  "affc.canal": "Campaña {canal}",
+  "affc.pasSu": "Cifras no leídas por ahora. Inténtalo más tarde.",
+  "affc.aucun": "Aún no hay códigos de campaña."
 };

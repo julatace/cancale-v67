@@ -6,6 +6,36 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'vitrine-cinq-langues': {
+    en: ['VRM presented in five languages', 'vrm.center/en, /es, /it, /de; terms and privacy translated.'],
+    es: ['VRM presentado en cinco idiomas', 'vrm.center/en, /es, /it, /de; condiciones y privacidad traducidas.'],
+    it: ['VRM presentato in cinque lingue', 'vrm.center/en, /es, /it, /de; condizioni e privacy tradotte.'],
+    de: ['VRM in fünf Sprachen vorgestellt', 'vrm.center/en, /es, /it, /de; AGB und Datenschutz übersetzt.'],
+  },
+  'combien-je-touche': {
+    en: ['How much do I really get? A page', 'Official fees cited, no account: vrm.center/en/combien-je-touche.'],
+    es: ['¿Cuánto cobro de verdad? Una página', 'Comisiones oficiales citadas, sin cuenta: vrm.center/es/combien-je-touche.'],
+    it: ['Quanto incasso davvero? Una pagina', 'Commissioni ufficiali citate, senza account: vrm.center/it/combien-je-touche.'],
+    de: ['Wie viel bekomme ich wirklich? Eine Seite', 'Offizielle Gebühren zitiert, ohne Konto: vrm.center/de/combien-je-touche.'],
+  },
+  'vrm-ou-autre-outil': {
+    en: ['VRM or another tool? The facts', 'What VRM does and doesn’t: vrm.center/en/vrm-ou-autre-outil.'],
+    es: ['¿VRM u otra herramienta? Los hechos', 'Lo que VRM hace y no hace: vrm.center/es/vrm-ou-autre-outil.'],
+    it: ['VRM o un altro strumento? I fatti', 'Cosa fa e non fa VRM: vrm.center/it/vrm-ou-autre-outil.'],
+    de: ['VRM oder ein anderes Tool? Die Fakten', 'Was VRM macht und nicht macht: vrm.center/de/vrm-ou-autre-outil.'],
+  },
+  'kit-createur-public': {
+    en: ['The creator kit to download', 'Logos, images and ready texts: vrm.center/en/kit-createur.'],
+    es: ['El kit para creadores para descargar', 'Logos, imágenes y textos listos: vrm.center/es/kit-createur.'],
+    it: ['Il kit per creator da scaricare', 'Loghi, immagini e testi pronti: vrm.center/it/kit-createur.'],
+    de: ['Das Creator-Kit zum Herunterladen', 'Logos, Bilder und fertige Texte: vrm.center/de/kit-createur.'],
+  },
+  'codes-par-video': {
+    en: ['Creators: one code per video', 'On your partner page, clicks and sign-ups for each code.'],
+    es: ['Creadores: un código por vídeo', 'En tu página de socio, clics e inscritos de cada código.'],
+    it: ['Creator: un codice per video', 'Nella tua pagina partner, clic e iscritti di ogni codice.'],
+    de: ['Creator: ein Code pro Video', 'Auf deiner Partnerseite Klicks und Anmeldungen je Code.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],

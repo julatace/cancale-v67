@@ -42,6 +42,11 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
+  { id: 'vitrine-cinq-langues', date: '2026-12-24', titre: 'VRM présenté en cinq langues', phrase: 'vrm.center/en, /es, /it, /de ; CGV et confidentialité traduites.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'combien-je-touche', date: '2026-12-24', titre: 'Combien je touche vraiment ? Une page', phrase: 'Frais officiels cités, sans compte : vrm.center/combien-je-touche.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },
+  { id: 'vrm-ou-autre-outil', date: '2026-12-24', titre: 'VRM ou un autre outil ? Les faits', phrase: 'Ce que VRM fait et ne fait pas : vrm.center/vrm-ou-autre-outil.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'kit-createur-public', date: '2026-12-24', titre: 'Le kit créateur à télécharger', phrase: 'Logos, images et textes prêts : vrm.center/kit-createur.', tab: 'parrainage', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'codes-par-video', date: '2026-12-24', titre: 'Créateurs : un code par vidéo', phrase: 'Sur ta page partenaire, les clics et inscrits de chaque code.', tab: 'parrainage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'etiquetage-vendeur', date: '2026-12-23', titre: 'Ton propre N° reconnu et imprimé', phrase: 'Titre, description ou photo, dès l’Extension.', tab: 'etiquetage', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-etq-imprimer-n]' },
   { id: 'ebay-demarrage-3-etapes', date: '2026-12-23', titre: 'eBay : bien démarrer en 3 étapes', phrase: 'Toutes tes annonces importées, même au-delà de 1 000.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (23 déc., lot idees-dix) eBay : tout ce qu'eBay annonce arrive en secondes (retours, litiges, avis, fin, contre-offres, messages).

@@ -31,7 +31,8 @@ import { stripeApi, stripePret } from './stripe.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { emailCanon, verdictVinted, FILLEUL_MAX_JOURS, clientDe, memeCarte } from './parrainage.js';
 import { COUPON_FILLEUL } from './parrainage-regle.js';
-import { tauxCreateur, moisPrecedent } from './affiliation-reglages.js';   // (23 déc.) taux par lien et paliers
+import { tauxCreateur, moisPrecedent } from './affiliation-reglages.js';
+import { codesEtChiffresDe } from './affiliation.js';   // (24 déc., prop. 96) ses codes de campagne, chacun ses chiffres   // (23 déc.) taux par lien et paliers
 import {
   codePartenaire, decisionCommission, factureReelle, paiementsDeFacture, annulationDeLEvenement, remboursementDe,
   chiffresPartenaire, csvPartenaire, RE_MOIS, DELAI_DUE_JOURS, recompenseDe, CLE_RECOMPENSE,
@@ -534,7 +535,11 @@ export async function vuePartenaire(jeton, maintenant = Date.now()) {
   if (!c.ok) return { http: 503, corps: { ok: false, raison: 'pas-su' } };
   const d = c.chiffres.get(String(p.id)) || vide(maintenant, true, p, reg.seuilCentimes);
   const interne = typePartenaire(p) === 'interne';
+  // (24 déc., prop. 96) Ses codes (principal, sous-codes de campagne) et les chiffres de chacun ; une lecture ratée ⇒ null
+  // (l'écran dit « — »), le reste de la page tient.
+  const codes = await codesEtChiffresDe({ sorte: 'partenaire', id: p.id }).catch(() => null);
   return { http: 200, corps: {
+    codes,
     ok: true, nom: p.nom, code: p.code, lien: lienCode(p.code), pause: !!p.pause_le, type: typePartenaire(p),
     // Le taux en vigueur (les commissions rangées gardent le leur) ; null = programme fermé.
     tauxPourcent: interne ? 0 : reg.pourcentage, ferme: !interne && reg.pourcentage == null,

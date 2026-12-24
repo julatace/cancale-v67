@@ -133,7 +133,8 @@ import { routeTechniqueAdmin } from './_lib/admin-technique.js';   // (19 déc.)
 import { routeStatsAdmin } from './_lib/admin-stats.js';   // (22 déc., lot admin-stats) Statistiques : ventes anonymes, retours, visites, départs, place
 import { recevoirVisite } from './_lib/visites-accueil.js';   // (5 déc.) Administration lot 2   // (5 déc.) Administration, lot 1
 import { recevoirMesures, listerMesures } from './_lib/mesures-terrain.js';
-import { etatPublic, emailsUniques } from './_lib/etat-public.js';   // (22 déc.) emailsUniques : la règle unique des e-mails
+import { etatPublic, emailsUniques } from './_lib/etat-public.js';
+import { routeCompteurPublic } from './_lib/compteur-public.js';   // (24 déc., prop. 94) le compteur public de la vitrine   // (22 déc.) emailsUniques : la règle unique des e-mails
 // (9 nov.) L'état rangé par les sondes automatiques (projection publique, api/_lib/statut-sondes.js).
 import { statutPourSante, relancerSondesSiVieilles, oublierStatutPublic } from './_lib/statut-sondes.js';
 // (1er déc.) La sonde des captures : ce que /api/sante en dit à tous (des types et des dates), le détail au propriétaire.
@@ -3076,6 +3077,7 @@ export default async function handler(req, res) {
   if (mode === 'webhook') return m === 'POST' ? webhook(req, res) : repondre(res, 405, { erreur: 'POST seulement' });
   // (22 déc., 17 h 55) PUBLIC : les places du lancement pour la page des prix (« −30 % à vie pour les 20 premiers, il en reste N »).
   // Lu par le serveur (base + coupons Stripe) ; pas su ⇒ `null`, et la page ne dit rien.
+  if (mode === 'compteur-public') return routeCompteurPublic(req, res);   // (24 déc., prop. 94) public : un nombre agrégé, anonyme, en cache
   if (mode === 'places-lancement') return m === 'GET' ? routePlacesLancement(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
   if (mode === 'abonnement') return m === 'GET' ? abonnement(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
   if (mode === 'proprietaire') return m === 'GET' ? proprietaireSeul(req, res) : repondre(res, 405, { erreur: 'GET seulement' });   // (22 déc., admin-visible)
