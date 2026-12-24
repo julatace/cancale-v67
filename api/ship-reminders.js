@@ -158,6 +158,7 @@ import { modifierNeutre } from './_lib/neutre-cas.js';   // (11 nov., H14) le ba
 import { passageColisFrequent, MAX_LECTURES_VENDEUR, MAX_DEPARTS_VENDEUR, BUDGET_VENDEUR_MS, passageEtiquettes, MAX_PDF_VENDEUR_FREQUENT, BUDGET_ETIQUETTES_MS } from './_lib/colis-frequent.js';
 // (9 nov.) Les sondes de vrm.center/statut et leurs incidents automatiques (api/_lib/statut-sondes.js).
 import { passageSondes } from './_lib/statut-sondes.js';
+import { prevenirAbonnes, ID_ABONNEMENT as ID_STATUT_ABO } from './_lib/statut-abonnes.js';   // (24 déc.) les vendeurs prévenus des pannes
 export const BAIL_SONDES_MS = 4 * 60e3;   // (17 déc., S3-3) l'espacement minimal des passages des sondes
 // (1er déc.) La sonde des captures : un type de lecture Vinted muet partout, une adresse morte (api/_lib/sonde-captures.js).
 import { passageSondeCaptures, requetesLignes, REQ_REPONSES, REQ_DIAGS, ID_SONDE, NEUTRE as NEUTRE_SONDE } from './_lib/sonde-captures.js';
@@ -2160,7 +2161,7 @@ async function veilleDesLenteurs(maintenant = Date.now()) {
 // une fois par heure au plus. L'incident ouvert part au PROPRIÉTAIRE seul
 // (VRM_OWNER_UID ou le propriétaire rangé en base), dans SON contexte.
 // `_bancSondes.envoyer` : le banc compte les notifications sans service de push.
-export const _bancSondes = { envoyer: null };
+export const _bancSondes = { envoyer: null, courriel: null };
 async function sondesStatut(maintenant = Date.now()) {
   const proprietaire = (await proprietaireInstallation()) || '';
   const cfg = configurationRelances();
@@ -2171,6 +2172,13 @@ async function sondesStatut(maintenant = Date.now()) {
     // (11 nov.) Les incidents et les sondes muettes passent par le journal des alertes
     // de production ; à chaque passage, ce qui attendait la fin de l'heure part aussi.
     alerter: (signaux) => alerterProduction(proprietaire, { signaux }),
+    // (24 déc., lot comptes-confiance) Début et fin d'un incident : aux vendeurs qui l'ont demandé (opt-in), lien de désinscription signé.
+    prevenir: (ch) => prevenirAbonnes(ch, {
+      pret: cfg.pret, service: process.env.SUPABASE_SERVICE_KEY || '',
+      lister: async () => { const l = await fetchPaginated(`app_data?id=eq.${ID_STATUT_ABO}&data->>abonne=eq.true&select=owner`); return Array.isArray(l) ? l.map((x) => x && x.owner) : null; },
+      adresse: adresseDuCompte,
+      envoyer: (m) => (_bancSondes.courriel ? _bancSondes.courriel(m) : envoyerSmtp({ hote: process.env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: process.env.RELANCES_SMTP_UTILISATEUR, motDePasse: process.env.RELANCES_SMTP_MOT_DE_PASSE, de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', ...m })),
+    }),
   });
 }
 // ── (1er déc.) LA SONDE DES CAPTURES (api/_lib/sonde-captures.js) ────────────

@@ -46,6 +46,7 @@
 // répond 503, le workflow GitHub échoue (GitHub l'annonce par e-mail), et la
 // page /statut dit « VRM ne répond pas » (elle sonde aussi en direct).
 // ═══════════════════════════════════════════════════════════════════════════
+import { changementsStatut } from './statut-abonnes.js';   // (24 déc.) prévenir les abonnés des pannes
 import { sbCle } from './cle.js';
 import { jourParis } from '../../src/mesuresTerrain.js';
 import { etatEmails, regleEmails } from './etat-public.js';
@@ -475,7 +476,7 @@ export function signauxSondes({ aNotifier = [], muettes = [] }, etat) {
   for (const c of muettes) if (NOMS[c]) out.push({ type: c === 'emails' ? 'emails' : 'sante', cle: 'muette:' + c, nature: 'muette', titre: `Pas de réponse : ${NOMS[c]}`.slice(0, 60), corps: `${MUETTES_POUR_ALERTE} vérifications de suite sans réponse. Pas su : ce n’est pas une panne prouvée.` });
   return out;
 }
-export async function passageSondes({ env = process.env, fetcher = fetchAvecDelai, pushPret = false, smtp = null, configSmtp = null, envoyer = null, alerter = null, proprietaire = '', maintenant = Date.now() } = {}) {
+export async function passageSondes({ env = process.env, fetcher = fetchAvecDelai, pushPret = false, smtp = null, configSmtp = null, envoyer = null, alerter = null, proprietaire = '', prevenir = null, maintenant = Date.now() } = {}) {
   const url = env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
   const service = env.SUPABASE_SERVICE_KEY || '';
   if (!service) return { fait: false, raison: 'clé de service absente : rien sondé, rien écrit' };
@@ -499,5 +500,12 @@ export async function passageSondes({ env = process.env, fetcher = fetchAvecDela
     if (!proprietaire || typeof envoyer !== 'function') envoi = { envoye: false, raison: 'VRM_OWNER_UID absent : personne à prévenir' };
     else { try { envoi = { envoye: true, r: await envoyer(notif) }; } catch (e) { envoi = { envoye: false, erreur: String((e && e.message) || e).slice(0, 120) }; } }
   }
-  return { fait: true, etats: resume, ouverts: aNotifier, muettes, envoi, incidentsOuverts: COMPOSANTS.filter((c) => etat.composants[c].incident) };
+  // (24 déc., lot comptes-confiance) Les vendeurs qui ont demandé à être prévenus (api/_lib/statut-abonnes.js) : au DÉBUT et à
+  // la FIN d'un incident, vus par CE passage seul (l'état vient d'être écrit par comparer-et-échanger : jamais deux fois).
+  let abonnes = null;
+  if (typeof prevenir === 'function') {
+    const ch = changementsStatut(precedent, etat);
+    if (ch.debut.length || ch.fin.length) { try { abonnes = await prevenir(ch); } catch (e) { abonnes = { erreur: String((e && e.message) || e).slice(0, 120) }; } }
+  }
+  return { fait: true, etats: resume, ouverts: aNotifier, muettes, envoi, abonnes, incidentsOuverts: COMPOSANTS.filter((c) => etat.composants[c].incident) };
 }

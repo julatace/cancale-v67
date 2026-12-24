@@ -33,7 +33,7 @@ const STOCK = '\uFEFFN°;Désignation;Prix d’achat;Date d’achat;Emplacement;
   + '12;Doublon banc;10 €;06/04/2026;;\r\n';
 // (1er déc., lot import-autre-outil-2) Ses annonces d'un autre outil : pas de N°, un lien, marque et pointure.
 const AUTRE = 'Titre;Marque;Pointure;Lien;Prix d’achat\n'
-  + 'Nike banc 42;Nike;42;https://www.vinted.fr/items/4567890123-nike;20\n'      // annonce déjà numérotée dans VRM ⇒ déjà là
+  + 'Nike banc 42;Nike;42;https://www.vinted.fr/items/4567890123-nike;20\n'      // annonce déjà numérotée dans VRM, sans prix d'achat ⇒ à compléter (24 déc.)
   + 'Nike banc 42;Nike;42;https://www.vinted.fr/items/5555555555-nike;21\n'      // même titre, AUTRE annonce ⇒ N° neuf
   + 'Nike banc 42;Nike;42;https://vinted.fr/items/5555555555;22\n'               // même annonce que la précédente ⇒ conflit
   + 'Adidas banc 40;Adidas;40;;15\n';                                            // sans lien ⇒ N° neuf
@@ -253,7 +253,8 @@ async function main() {
           const champs = await pg.evaluate(() => [...document.querySelectorAll('[data-imps-col]')].map((s) => s.value).join(','));
           dit(champs === 'titre,marque,taille,lien,prix', `${T} I colonnes reconnues : titre, marque, taille, lien, prix`, champs);
           const etats = await pg.evaluate(() => [...document.querySelectorAll('[data-imps-ligne]')].map((l) => l.getAttribute('data-imps-etat') + (l.querySelector('[data-imps-neuf]') ? '+neuf' : '')).join(','));
-          dit(etats === 'double,ok+neuf,conflit,ok+neuf', `${T} I déjà dans VRM (même lien) · même titre autre annonce ⇒ N° neuf · même annonce deux fois ⇒ conflit · sans lien ⇒ N° neuf`, etats);
+          dit(etats === 'complete,ok+neuf,conflit,ok+neuf', `${T} I déjà dans VRM (même lien), sans prix d'achat ⇒ à compléter · même titre autre annonce ⇒ N° neuf · même annonce deux fois ⇒ conflit · sans lien ⇒ N° neuf`, etats);
+          dit((await pg.locator('[data-imps-completes="1"]').count()) === 1 && (await pg.locator('[data-imps-ligne="2"] [data-imps-reconnue]').count()) === 1, `${T} I (24 déc.) l’aperçu dit « 1 prix d’achat à poser », la ligne dit pourquoi (reconnue par son annonce)`);
           dit((await pg.locator('[data-imps-neufs="2"]').count()) === 1, `${T} I « 2 avec un N° neuf » est dit avant d’importer`);
           dit((await deborde(pg)) <= 1, `${T} I aucun débordement horizontal`);
           await pg.waitForTimeout(1200);
@@ -268,6 +269,8 @@ async function main() {
             `${T} I N°8 et 9 neufs, à la suite du plus haut N° servi (7), marque, taille et identité gardées`, JSON.stringify(st.map((x) => [x.numero, x.titre, x.marque, x.taille])));
           const pool = nums(cle('vinted_used_numeros'));
           dit(pool.includes('8') && pool.includes('9') && POOL.every((n) => pool.includes(String(n))), `${T} I pool : 8 et 9 ajoutés, rien retiré`, pool.join(','));
+          { const f = (cle('vinted_annonce_numeros') || {})['4567890123'] || {}, c = cle('vinted_buyprice_by_num') || {};
+            dit(f.numero === '6' && !f.buyPrice && /^20(,00)?$/.test(String(c['6'] || '')) && c['5'] === '9,00', `${T} I (24 déc.) son clic range le prix du fichier au N°6 de l’article reconnu, rien d’autre (la fiche n’est pas réécrite)`, JSON.stringify({ f, c })); }
           // Le même fichier une 2e fois : l'annonce importée est « déjà là » (par son lien, jamais par le titre).
           await deposer(pg, 'export-autre-outil.csv', AUTRE);
           const etats2 = await pg.evaluate(() => [...document.querySelectorAll('[data-imps-ligne]')].map((l) => l.getAttribute('data-imps-etat')).join(','));

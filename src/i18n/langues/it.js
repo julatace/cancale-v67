@@ -351,6 +351,7 @@ import ecran_formule_annuelle from './it/formuleAnnuelle.js';
 import ecran_abonnement_pause from './it/abonnementPause.js';   // (23 déc.) la pause d'abonnement, le prix gelé
 import ecran_calculs_offre from './it/calculsOffre.js';   // (23 déc.) sommes hors offre, bots d'achat
 import ecran_voir_comme from './it/voirComme.js';   // (23 déc.) « Voir comme »
+import ecran_comptes_confiance from './it/comptesConfiance.js';   // (24 déc.) e-mail, pannes, économie de données, import reconnu
 import ecran_offres_detail from './it/offresDetail.js';   // (23 déc.) le détail des offres et le comparatif
 import ecran_offres_2025 from './it/offres2025.js';   // (19 déc.) offres 20 / 25   // (1er déc.) formule annuelle « 2 mois offerts »
 import ecran_ameliorations27 from './it/ameliorations27.js';   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
@@ -3000,6 +3001,7 @@ export default {
   ...ecran_abonnement_pause,
   ...ecran_calculs_offre,
   ...ecran_voir_comme,
+  ...ecran_comptes_confiance,
   ...ecran_offres_detail,
   ...ecran_ameliorations27,
   ...ecran_alertesGroupees,
