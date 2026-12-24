@@ -242,7 +242,7 @@ const repondre = (res, code, corps) => { res.status(code).json(corps); };
 // su (lecture ratée), `null` = aucune ligne, sinon la ligne.
 async function ligneDe(req) {
   try {
-    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/abonnements?select=statut,plan,client_stripe,abonnement_stripe,fin_periode,annule_fin_periode,mode_test&limit=1`, {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/abonnements?select=statut,plan,client_stripe,abonnement_stripe,fin_periode,annule_fin_periode,mode_test,impaye_depuis&limit=1`, {
       headers: { apikey: ANON, Authorization: `Bearer ${jetonDe(req)}` },
     });
     if (!r.ok) return undefined;

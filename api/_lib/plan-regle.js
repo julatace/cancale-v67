@@ -561,10 +561,22 @@ export function decisionGeste(regle, site, sorte, { cle = null, verifier = false
 //    ne l'a pas passé à '1' (paiements ouverts), un compte sans abonnement garde tout, comme avant (`null`) : le Gratuit
 //    et ses quotas ne s'appliquent qu'une fois l'abonnement obligatoire. Pas su ⇒ `false` (on ne bride pas sur un hoquet).
 const STATUTS_VIVANTS = Object.freeze(['active', 'trialing', 'past_due']);
-export function planEffectif({ proprietaire = false, obligatoire = false, statut, planAbonnement = null, essai = null, maintenant = Date.now() } = {}) {
+// (24 déc., D5) UN IMPAYÉ GARDE L'ACCÈS 14 JOURS AU PLUS, comptés depuis le PREMIER échec (`abonnements.impaye_depuis`, posé
+// par le webhook), vérifiés ICI — la même borne que la base (`vrm_regle_acces`, 006 : `coalesce(impaye_depuis, now()) >
+// now() - 14 days`), sans dépendre du calendrier de relances de Stripe (qui peut réessayer plus longtemps). Date absente ⇒
+// comme la base : l'accès reste (le webhook la pose avec le statut) ; date illisible ⇒ pareil.
+export const IMPAYE_ACCES_MS = 14 * 864e5;
+export function statutVivant(statut, impayeDepuis = null, maintenant = Date.now()) {
+  const st = String(statut || '');
+  if (!STATUTS_VIVANTS.includes(st)) return false;
+  if (st !== 'past_due') return true;
+  const d = Date.parse(impayeDepuis || '');
+  return !Number.isFinite(d) || maintenant - d < IMPAYE_ACCES_MS;
+}
+export function planEffectif({ proprietaire = false, obligatoire = false, statut, planAbonnement = null, essai = null, impayeDepuis = null, maintenant = Date.now() } = {}) {
   if (proprietaire === true) return PLAN_ILLIMITE;
   if (statut === undefined) return null;
-  if (STATUTS_VIVANTS.includes(String(statut || ''))) {
+  if (statutVivant(statut, impayeDepuis, maintenant)) {
     const pa = planValide(planAbonnement) && planAbonnement !== PLAN_GRATUIT ? planAbonnement : null;
     // (23 déc., Julien : « un abonné à 9,99 qui prend les 3 jours d'essai de 19,99 ») L'abonné EXTENSION en règle peut essayer
     // Tout VRM : pendant l'essai, les droits de l'essai ; son abonnement continue tel quel (rien prélevé de plus) ; à la fin,
