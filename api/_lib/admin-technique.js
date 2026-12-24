@@ -37,6 +37,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { sbCle } from './cle.js';
 import { lireTout } from './pilotage.js';
+import { lecturesEnPanne, REQ_APPAREILS_PL, VENDEURS_MIN } from './lectures-panne.js';
 import { proprietaireInstallation } from './signalement.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { calculerAdmin } from './admin-comptes.js';
@@ -255,6 +256,12 @@ export function assemblerPannesSite(lignes, { comptesConnus = null } = {}) {
     .map((o) => ({ ...o, depuis: new Date(o.depuis).toISOString() }));
 }
 
+// (24 déc.) Une lecture en panne ⇒ une rangée du même bloc : site `vinted`, « clé · code · chemin », vendeurs, depuis.
+export function pannesLecture(groupes) {
+  return (Array.isArray(groupes) ? groupes : []).filter((g) => g.vendeurs >= VENDEURS_MIN)
+    .map((g) => ({ cle: `lecture:${g.cle}`, site: 'vinted', flux: [`${g.c} · ${g.s} · ${g.p}`], vendeurs: g.vendeurs, depuis: new Date(g.depuis).toISOString() }));
+}
+
 export function assemblerTechnique(lu, { maintenant = Date.now() } = {}) {
   const raisons = { ...(lu.raisons || {}) };
   const t = lu.base || null;
@@ -332,7 +339,11 @@ export function assemblerTechnique(lu, { maintenant = Date.now() } = {}) {
   else if (!fiabilite.mesures) raisons.fiabilite = 'fiabilite-absente';
   if (comptes) for (const c of comptes) { const f = fiabilite && fiabilite.comptes[String(c.id).toLowerCase()]; c.fiabilite = f ? f.score : null; c.fiabiliteFaibles = f ? f.faibles : null; }
   if (fiabilite) delete fiabilite.comptes;
-  const pannesSite = assemblerPannesSite(lu.fraicheur, { comptesConnus: comptes ? new Set(comptes.map((c) => String(c.id).toLowerCase())) : null });
+  // (24 déc.) + les lectures Vinted en panne chez 2 vendeurs ou plus sur la dernière heure (la même règle que la notification
+  // du propriétaire, api/_lib/lectures-panne.js). Une des deux lectures ratée ⇒ « pas su » pour tout le bloc (jamais une demi-liste).
+  const pannesFraicheur = assemblerPannesSite(lu.fraicheur, { comptesConnus: comptes ? new Set(comptes.map((c) => String(c.id).toLowerCase())) : null });
+  const enPanne = lecturesEnPanne(lu.appareilsPl, { maintenant });
+  const pannesSite = pannesFraicheur && enPanne ? [...pannesLecture(enPanne), ...pannesFraicheur].slice(0, 20) : null;
   if (!pannesSite) raisons.pannesSite = 'base';
 
   // L'extension : versions (sur les comptes), budgets de l'heure (somme des comptes).
@@ -419,7 +430,7 @@ export function resumeArgent(p) {
   };
 }
 export async function calculerTechnique({ proprio, env = process.env, fetcher = fetchAvecDelai, maintenant = Date.now(), fonctions = 12, argent = null, prix = null }) {
-  const [b, admin, sp, vc, plantages, suppressions, arg, fiab, fraich] = await Promise.all([
+  const [b, admin, sp, vc, plantages, suppressions, arg, fiab, fraich, appPl] = await Promise.all([
     lireTechniqueBase({ env, fetcher }),
     calculerAdmin({ proprio, env, fetcher, maintenant }).catch(() => null),
     lireSupabase({ env, fetcher, maintenant }).catch(() => ({ valeur: null, raison: 'supabase-muet' })),
@@ -429,6 +440,7 @@ export async function calculerTechnique({ proprio, env = process.env, fetcher = 
     (argent || ((pr) => calculerPilotage({ proprio: pr, env, fetcher, maintenant, noter: false, prix })))(proprio).then(resumeArgent).catch(() => null),
     lireTout(env, fetcher, 'app_data?id=eq.vrm_fiabilite&select=owner,jours:data->jours'),
     lireTout(env, fetcher, 'app_data?id=eq.vrm_fraicheur&select=owner,incidents:data->incidents'),   // 24 déc. : les cassures sans geste
+    lireTout(env, fetcher, REQ_APPAREILS_PL),                                                          // 24 déc. : les lectures en panne
   ]);
   const lu = {
     base: b.valeur, raisonBase: b.raison,
@@ -436,7 +448,7 @@ export async function calculerTechnique({ proprio, env = process.env, fetcher = 
     emails: admin && admin.sante ? admin.sante.emails : null,
     ecrans: admin && admin.usage ? admin.usage.ecrans : null, boutons: admin && admin.usage ? admin.usage.boutons : null,
     supabase: sp.valeur, raisonSupabase: sp.raison, vercel: vc.valeur, raisonVercel: vc.raison,
-    plantages, desinscrits: assemblerDesinscrits(suppressions, { maintenant }), argent: arg, fonctions, fiabilite: fiab, fraicheur: fraich,
+    plantages, desinscrits: assemblerDesinscrits(suppressions, { maintenant }), argent: arg, fonctions, fiabilite: fiab, fraicheur: fraich, appareilsPl: appPl,
   };
   const raisons = {};
   if (!sp.valeur) raisons.supabase = sp.raison;
