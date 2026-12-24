@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'compte-bloque-republier-ailleurs': {
+    en: ['Blocked account: repost on another account', 'Same No., same photos, on your other Vinted account.'],
+    es: ['Cuenta bloqueada: volver a publicar en otra', 'Mismos N.º, mismas fotos, en tu otra cuenta.'],
+    it: ['Account bloccato: ripubblica su un altro', 'Stessi N., stesse foto, sul tuo altro account Vinted.'],
+    de: ['Konto gesperrt: auf anderem Konto neu einstellen', 'Gleiche Nr., gleiche Fotos, auf deinem anderen Konto.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],

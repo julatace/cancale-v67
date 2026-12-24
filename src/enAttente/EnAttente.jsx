@@ -16,6 +16,8 @@ import { tr } from '../i18n/index.js';
 import { dossierEnAttente, descriptionAvecReference, texteReference, itemIdDuLien, repondre, CLE_FICHES, CLE_REPONSES, CLE_MARQUER,
   produitVcDuLien, lienVcEnAttente, propositionsAutresSites, etatsSitesFiche, SITES_EA, fichesOuvertes, liaisonsParMarque } from '../enAttente.js';
 import { originesReprise, annoncesAReprendre, fichesDeReprise, annoncesEnDouble } from './reprise.js';
+import { propositionsRepublier, libelleRepublier, prendreRepublierAilleurs } from './republierAilleurs.js';   // (24 déc.) republier sur un autre compte
+import { CLE_ROLES_COMPTES } from '../rolesComptes.js';
 import { useComptesBloques } from '../compteBloqueEtat.js';   // (29 nov., en-attente-3) les comptes bloqués PROUVÉS (src/compteBloque.js)
 import { LogoSite } from '../natif/LogoSite.jsx';   // (29 nov., en-attente-2) le logo de chaque site sur la fiche
 import { lireAConfirmer, ecouterAConfirmer } from './store.js';
@@ -224,13 +226,32 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj, rouvrir = '', onRouv
   // des reprises (« Annonces en double »). Pas su ⇒ rien.
   const cb = (M.useComptesBloques || useComptesBloques)();
   const [reprise, setReprise] = React.useState('');
+  const [ouInit, setOuInit] = React.useState(null);   // (24 déc., compte-bloque-republier) la cible pré-remplie de la reprise
   const [noms, setNoms] = React.useState({});
+  const [comptesL, setComptesL] = React.useState(undefined);   // les comptes Vinted reliés : undefined en cours · null pas su · liste
   React.useEffect(() => { if (!ouvert) return undefined; let vivant = true;
-    import('./sites.js').then((m) => m.lireComptesVintedEA(M)).then((l) => { if (vivant && Array.isArray(l)) setNoms(Object.fromEntries(l.map((c) => [String(c.uid), c.nom]))); }, () => {});
+    import('./sites.js').then((m) => m.lireComptesVintedEA(M)).then((l) => { if (!vivant) return; setComptesL(Array.isArray(l) ? l : null); if (Array.isArray(l)) setNoms(Object.fromEntries(l.map((c) => [String(c.uid), c.nom]))); }, () => { if (vivant) setComptesL(null); });
     return () => { vivant = false; }; }, [ouvert]); // eslint-disable-line react-hooks/exhaustive-deps
   const labels = M.load('vinted_account_labels', {}) || {};
   const nomDe = (uid) => labels[uid] || noms[uid] || tr('ea.bloque.compteN', { uid });
   const bloques = [...(cb && cb.bloques instanceof Set ? cb.bloques : [])].sort();
+  // (24 déc., compte-bloque-republier — Julien : « quand ton compte est bloqué, propose de republier toutes les annonces sur un autre
+  // compte ») Bloqué, restreint ou suspendu ET un autre compte vendeur relié ⇒ UN geste « Republier mes N annonces sur X » qui ouvre
+  // la reprise pré-remplie (src/enAttente/republierAilleurs.js). Aucun autre compte ⇒ pas de geste (un bloqué garde « Reprendre »).
+  const props = propositionsRepublier({ etats: cb && cb.etats, comptes: Array.isArray(comptesL) ? comptesL.map((c) => ({ ...c, nom: labels[c.uid] || c.nom })) : comptesL,
+    caches: M.load('vinted_accounts_hidden', []) || [], roles: M.load(CLE_ROLES_COMPTES, {}) || {} });
+  const propDe = Object.fromEntries(props.map((p) => [p.uid, p]));
+  const horsService = [...new Set([...bloques, ...props.map((p) => p.uid)])].sort();
+  const [nAilleurs, setNAilleurs] = React.useState({});   // { [uid]: nombre d'articles repris (même règle que la feuille) | null pas su }
+  const cleProps = props.map((p) => p.uid).join(',');
+  React.useEffect(() => { if (!ouvert || !cleProps) return undefined; let vivant = true;
+    import('./sites.js').then((m) => Promise.all(cleProps.split(',').map((uid) => m.lireAnnoncesCompteEA(M, uid, { pages: false }).then((x) => [uid, x], () => [uid, null]))))
+      .then((l) => { if (!vivant) return; const ouv = fichesOuvertes(M.load(CLE_FICHES, {}) || {}); const nums = M.load('vinted_annonce_numeros', {}) || {};
+        setNAilleurs(Object.fromEntries(l.map(([uid, x]) => [uid, x && Array.isArray(x.presentes) ? annoncesAReprendre({ annonces: x.presentes, numeros: nums, pages: null, ouvertes: ouv }).filter((a) => !a.raison).length : null]))); }, () => {});
+    return () => { vivant = false; }; }, [ouvert, cleProps]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Le geste de la carte de la coque (src/CompteBloque.jsx) : la reprise s'ouvre seule, pré-remplie, une fois.
+  React.useEffect(() => { if (!ouvert) return; const dm = prendreRepublierAilleurs(); if (dm) { setOuInit(dm.cible ? { site: 'vinted', compte: dm.cible } : null); setReprise(dm.uid); } }, [ouvert]);
+  const ouvrirReprise = (uid) => { const p = propDe[uid]; setOuInit(p && p.cible ? { site: 'vinted', compte: p.cible } : null); setReprise(uid); };
   const repris = new Set(Object.values(etat.neuves).filter((f) => f && f.reprise && f.reprise.uid).map((f) => String(f.reprise.uid)));
   const actifs = Object.entries((cb && cb.etats) || {}).filter(([uid, e]) => e && e.etat === 'actif' && repris.has(String(uid))).map(([uid]) => uid).sort();
   const [fiche, setFiche] = React.useState(null);
@@ -283,7 +304,7 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj, rouvrir = '', onRouv
       valeur={f.prix ? eur(f.prix) : null} vignette={<Vignette src={vig(f)} taille={44}/>} fin="chevron" onClick={() => (pe && !pe.prete ? ouvrirSurChamp(f, pe.premier) : setFiche(f))}
       attrs={{ 'data-ea-fiche': f.numero, 'data-ea-etat': f._etat || '', 'data-ea-publication': rs || undefined, 'data-ea-pret': pe ? (pe.prete ? '1' : pe.premier) : undefined }}/>
   ); };
-  const dossierVide = !conf.length && !toutes.length && !bloques.length;
+  const dossierVide = !conf.length && !toutes.length && !horsService.length;
   return (
     <>
       {/* (14 déc., audit visuel #16) Dossier VIDE : la feuille prend la hauteur de son contenu (« Aucun article en attente » + « Nouvel
@@ -291,11 +312,15 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj, rouvrir = '', onRouv
       <Feuille key={dossierVide ? 'vide' : 'plein'} ouverte={ouvert} onFermer={onFermer} titre={tr('ea.titre')} detente={dossierVide ? 'auto' : 'pleine'} attrs={{ 'data-ea-feuille': '', 'data-ea-vide': dossierVide ? '' : undefined }}
         pied={<>{dit ? <p className="ea-dit" role="status" key={dit.id} data-ea-dit="">{dit.message}</p> : null}
           <Bouton variante="plein" large icone={<Glyphe nom="plus" taille={20}/>} onClick={() => setCreer(true)} attrs={{ 'data-ea-nouveau': '' }}>{tr('ea.nouveau')}</Bouton></>}>
-        {bloques.length ? <>
-          <Groupe titre={tr('ea.bloque.titre')} attrs={{ 'data-ea-bloques': String(bloques.length) }}>
-            {bloques.map((uid) => <Rangee key={uid} icone={<Glyphe nom="lock" taille={22}/>} titre={tr('ea.bloque.reprendreCourt', { nom: nomDe(uid) })} sousTitre={tr('ea.bloque.sousCourt')} ton="ambre" fin="chevron"
-              onClick={() => setReprise(uid)} attrs={{ 'data-ea-reprendre': uid }}/>)}
-          <Pourquoi>{tr('ea.bloque.pied')}</Pourquoi></Groupe>
+        {horsService.length ? <>
+          <Groupe titre={tr(props.length ? 'ea.ailleurs.groupe' : 'ea.bloque.titre')} attrs={{ 'data-ea-bloques': String(horsService.length) }}>
+            {horsService.map((uid) => { const p = propDe[uid];
+              if (!p) return <Rangee key={uid} icone={<Glyphe nom="lock" taille={22}/>} titre={tr('ea.bloque.reprendreCourt', { nom: nomDe(uid) })} sousTitre={tr('ea.bloque.sousCourt')} ton="ambre" fin="chevron"
+                onClick={() => ouvrirReprise(uid)} attrs={{ 'data-ea-reprendre': uid }}/>;
+              const n = nAilleurs[uid]; const lib = libelleRepublier({ n: typeof n === 'number' ? n : null, cibles: p.cibles });
+              return <Rangee key={uid} icone={<Glyphe nom="restore" taille={22}/>} titre={tr(lib.cle, lib.params)} sousTitre={tr('ea.ailleurs.sous.' + p.sorte, { nom: nomDe(uid) })} ton="ambre" fin="chevron"
+                onClick={() => ouvrirReprise(uid)} attrs={{ 'data-ea-reprendre': uid, 'data-ea-republier-ailleurs': uid, 'data-ea-ailleurs-cible': p.cible || '*', 'data-ea-ailleurs-n': typeof n === 'number' ? String(n) : '' }}/>; })}
+          <Pourquoi>{tr(props.length ? 'ea.ailleurs.pied' : 'ea.bloque.pied')}</Pourquoi></Groupe>
         </> : null}
         {ouvert && actifs.length ? <EnDouble M={M} uids={actifs} etats={cb.etats} nomDe={nomDe}/> : null}
         {conf.length ? <Groupe titre={tr('ea.g.aConfirmer')} attrs={{ 'data-ea-g': 'a-confirmer' }}>
@@ -320,7 +345,7 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj, rouvrir = '', onRouv
         {dossierVide ? <Vide icone={<Glyphe nom="box" taille={40}/>} phrase={tr('ea.vide')} detail={tr('ea.videDetailCourt')}/> : null}
       </Feuille>
       <Creer M={M} ouverte={creer} onFermer={() => setCreer(false)} onCree={(f) => { setCreer(false); maj(); setFiche(f); }}/>
-      <Reprendre M={M} uid={reprise} nom={reprise ? nomDe(reprise) : ''} onFermer={() => setReprise('')} onFait={(n) => { setReprise(''); maj(); setDit({ id: Date.now(), message: tr('ea.reprise.fait', { n }) }); }}/>
+      <Reprendre M={M} uid={reprise} ouInitial={ouInit} nom={reprise ? nomDe(reprise) : ''} onFermer={() => setReprise('')} onFait={(n) => { setReprise(''); maj(); setDit({ id: Date.now(), message: tr('ea.reprise.fait', { n }) }); }}/>
       <Article M={M} f={fiche ? (etat.neuves[fiche.id] || fiche) : null} vignette={fiche ? vig(fiche) : ''} etat={etat} onFermer={() => setFiche(null)} maj={maj}
         aConfirmerVinted={!!(fiche && conf.some((x) => (x.candidats || []).some((c) => String(c.fiche.id) === String(fiche.id))))}/>
     </>
@@ -333,10 +358,12 @@ const lireVignettes = (M, numeros) => lireVignettesStudio(M.STUDIO_BASE, M.cleNu
 // ── « REPRENDRE SES ANNONCES » D'UN COMPTE BLOQUÉ (29 nov., en-attente-3, src/enAttente/reprise.js) ──────────────────
 // Chaque annonce encore présente ⇒ un article « En attente » : N° INCHANGÉ, photos d'origine (adresses, telles quelles,
 // aucune marque), titre, description, prix. Il choisit où republier. Rien n'est écrit avant SON toucher (le plein).
-function Reprendre({ M, uid, nom, onFermer, onFait }) {
+// (24 déc., compte-bloque-republier) `ouInitial` : la cible pré-remplie par « Republier mes N annonces sur X » — un choix
+// proposé, qu'il peut changer ; rien n'est écrit avant SON toucher.
+function Reprendre({ M, uid, nom, onFermer, onFait, ouInitial = null }) {
   const [lu, setLu] = React.useState(undefined);
   const [ou, setOu] = React.useState({ site: '', compte: '' });
-  React.useEffect(() => { if (!uid) return undefined; let vivant = true; setLu(undefined); setOu({ site: '', compte: '' });
+  React.useEffect(() => { if (!uid) return undefined; let vivant = true; setLu(undefined); setOu(ouInitial && ouInitial.site ? { site: ouInitial.site, compte: String(ouInitial.compte || '') } : { site: '', compte: '' });
     import('./sites.js').then((m) => m.lireAnnoncesCompteEA(M, uid)).then((x) => { if (vivant) setLu(x || { presentes: null }); }, () => { if (vivant) setLu({ presentes: null }); });
     return () => { vivant = false; }; }, [uid]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!uid) return <Feuille ouverte={false} onFermer={onFermer} titre=""/>;

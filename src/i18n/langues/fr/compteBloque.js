@@ -12,6 +12,13 @@ export default {
   "compteBloque.remisSansN": "{nom} est débloqué : ses annonces sont remises",
   "compteBloque.remisTexte": "De retour dans les totaux ; ses gestes automatiques reprennent selon tes réglages.",
   "compteBloque.ok": "OK",
+  // (24 déc., compte-bloque-republier) republier sur un autre compte
+  "compteBloque.republierSur": "Republier mes {n} annonces sur {cible}",
+  "compteBloque.republierSur1": "Republier mon annonce sur {cible}",
+  "compteBloque.republierAutre1": "Republier mon annonce sur un autre compte",
+  "compteBloque.republierSurSansN": "Republier mes annonces sur {cible}",
+  "compteBloque.republierAutre": "Republier mes {n} annonces sur un autre compte",
+  "compteBloque.republierAutreSansN": "Republier mes annonces sur un autre compte",
   "compteBloque.enPause": {"one": "{n} annonce en pause · compte bloqué ({nom})", "other": "{n} annonces en pause · compte bloqué ({nom})"},
   "compteBloque.enPausePlusieurs": {"one": "{n} annonce en pause · comptes bloqués", "other": "{n} annonces en pause · comptes bloqués"},
   "compteBloque.annonce": "Annonce de VRM",
