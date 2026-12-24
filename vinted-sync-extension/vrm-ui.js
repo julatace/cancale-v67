@@ -652,6 +652,7 @@
     st8_passer: { fr: "Passer sur Vinted", en: "Switch to Vinted", es: "Pasar a Vinted", it: "Passa a Vinted", de: "Zu Vinted wechseln" },
     st8_conf_q: { fr: "Passer ton offre sur Vinted ?", en: "Switch your plan to Vinted?", es: "¿Pasar tu oferta a Vinted?", it: "Passare la tua offerta a Vinted?", de: "Dein Angebot auf Vinted umstellen?" },
     st8_conf_note: { fr: "Effet immédiat. Un changement tous les 30 jours.", en: "Takes effect now. One change every 30 days.", es: "Efecto inmediato. Un cambio cada 30 días.", it: "Effetto immediato. Un cambio ogni 30 giorni.", de: "Sofort wirksam. Ein Wechsel alle 30 Tage." },
+    st8_non: { fr: "Annuler", en: "Cancel", es: "Cancelar", it: "Annulla", de: "Abbrechen" },
     st8_ok: { fr: "C’est fait : ton offre est sur Vinted.", en: "Done: your plan is on Vinted.", es: "Hecho: tu oferta está en Vinted.", it: "Fatto: la tua offerta è su Vinted.", de: "Erledigt: dein Angebot gilt für Vinted." },
     st8_trop_tot: { fr: "Prochain changement possible le {d}.", en: "Next change possible on {d}.", es: "Próximo cambio posible el {d}.", it: "Prossimo cambio possibile il {d}.", de: "Nächster Wechsel möglich am {d}." },
     // 5.802 (<num-tuile-regle>) l'emplacement du N° sur chaque tuile : le toucher ouvre la fiche dans VRM.

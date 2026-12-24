@@ -318,6 +318,32 @@ const imgs = (pg) => sr(pg, 'return Array.from(r.querySelectorAll(".grille5 img"
         dit(!(await sr(t2.pg, 'return !!r.querySelector("[data-apercu-app]");')), `${T} A2 autre portée ⇒ aucun aperçu`);
         await t2.ctx.close();
       });
+      await essaie(T + ' offres', async () => {
+        const pre = `window.__envoyesO = []; window.__rep = { offresCompte: (m) => { window.__envoyesO.push(m); if (m.quoi === 'site') return m.confirme === true ? { ok: true, plateformeSolo: { id: 'vinted' } } : { ok: false, code: 'confirme' }; return { ok: true, connecte: true, plan: 'extension', actif: true, statut: 'active', finPeriode: '2027-01-24', annuleFinPeriode: false, peutGerer: true, proprietaire: false, configure: true, paiementOuvert: true, essaiDispo: false, droits: { plateformes: ['ebay'], app: 'ebay' }, mentionTva: 'ttc', portee: 'ebay', apercuApp: null,
+          grille: { gratuit: { id: 'gratuit', ouvert: true, texte: null, limites: null }, extension: { id: 'extension', ouvert: true, texte: '9,99 € / mois', annuel: { ouvert: false }, limites: null }, pro: { id: 'pro', ouvert: true, texte: '19,99 € / mois', annuel: { ouvert: false }, limites: null }, illimite: { id: 'illimite', ouvert: false, texte: null, annuel: { ouvert: false }, limites: null } }, places: undefined }; } };`;
+        const t = await ouvrir(nav, { scheme, largeur, hauteur, mobile, pre, E: sansNumOffre({ plan: 'extension', plateformes: ['ebay'], portee: 'ebay' }) });
+        await montrer(t.pg, mobile);
+        await clic(t.pg, '[data-onglet-b="accueil"]');
+        await clic(t.pg, '[data-offres-ouvrir]');
+        await t.pg.waitForTimeout(500);
+        const o = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const v = r.querySelector('[data-offres-feuille]'); if (!v) return null; return { tva: Array.from(v.querySelectorAll('[data-of8-tva]')).map((x) => x.getAttribute('data-of8-tva') + ':' + x.innerText), versions: Array.from(v.querySelectorAll('[data-version-offre]')).map((x) => x.getAttribute('data-version-offre')), site: !!v.querySelector('[data-of8-site]'), ebay: /ebay/i.test(v.innerText) }; });
+        dit(o && o.tva.length >= 2 && o.tva.every((x) => /^ttc:TTC$/.test(x)), `${T} O1 « TTC » à côté de chaque prix d’offre payante`, JSON.stringify(o && o.tva));
+        dit(o && o.versions.includes('extension:vinted') && o.versions.includes('pro:vinted'), `${T} O2 le panneau vend la version Vinted (dite sur la carte)`, JSON.stringify(o && o.versions));
+        dit(o && o.site && !o.ebay, `${T} O3 offre rangée sur un autre site : « Passer sur Vinted » proposé, aucun autre site nommé`, JSON.stringify(o));
+        await cap(t.pg, N('offres-site'));
+        await t.pg.evaluate(() => { const v = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-of8-site]'); if (v) v.click(); });
+        await t.pg.waitForTimeout(300);
+        let env = await t.pg.evaluate(() => window.__envoyesO.filter((m) => m.quoi === 'site'));
+        const conf = await t.pg.evaluate(() => !!document.getElementById('vrm-badge').shadowRoot.querySelector('[data-of8-site-confirme]'));
+        dit(conf && env.length === 0, `${T} O4 toucher ⇒ SA confirmation d’abord, rien ne part`, JSON.stringify(env));
+        await cap(t.pg, N('offres-site-confirme'));
+        await t.pg.evaluate(() => { const v = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-of8-site-oui]'); if (v) v.click(); });
+        await t.pg.waitForTimeout(400);
+        env = await t.pg.evaluate(() => window.__envoyesO.filter((m) => m.quoi === 'site'));
+        dit(env.length === 1 && env[0].plateforme === 'vinted' && env[0].confirme === true, `${T} O5 « Passer sur Vinted » confirmé ⇒ le geste site part (vinted, confirmé)`, JSON.stringify(env));
+        dit(t.erreurs.length === 0, `${T} aucune erreur`, t.erreurs.join(' | '));
+        await t.ctx.close();
+      });
       await essaie(T + ' bloque', async () => {
         const t = await ouvrir(nav, { scheme, largeur, hauteur, mobile, pre: "window.__rep = { santeCarte: () => ({ ok: true, ici: '111', comptes: [           { uid: '111', nom: 'shop_sophie', sante: { etat: 'bon', raison: 'bon' } },           { uid: '333', nom: 'julieta_banc', sante: { etat: 'pause', raison: 'bloque', geste: 'bloque' }, bloque: 'banni' },           { uid: '444', nom: 'compte_restreint', sante: { etat: 'pause', raison: 'restreint', date: '2026-12-30' } }] }) }; " });
         await montrer(t.pg, mobile);

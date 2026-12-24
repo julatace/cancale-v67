@@ -9704,7 +9704,7 @@ function vrmVerifVisible(sel) {
     const pf = o.droits && Array.isArray(o.droits.plateformes) ? o.droits.plateformes : null;
     if (!pf || pf.includes('vinted')) return '';
     const conf = of8Site ? `<div class="of8-plc" role="alertdialog" aria-label="${esc(TU('st8_conf_q'))}" data-of8-site-confirme><p><b>${esc(TU('st8_conf_q'))}</b></p><p>${esc(TU('st8_conf_note'))}</p>
-      <div class="outils"><button type="button" class="vu-btn" data-of8-site-non>${esc(TU('ab8_garder'))}</button><button type="button" class="vu-btn vu-plein" data-of8-site-oui${of8EnVol ? ' disabled' : ''}>${esc(TU('st8_passer'))}</button></div></div>` : '';
+      <div class="outils"><button type="button" class="vu-btn" data-of8-site-non>${esc(TU('st8_non'))}</button><button type="button" class="vu-btn vu-plein" data-of8-site-oui${of8EnVol ? ' disabled' : ''}>${esc(TU('st8_passer'))}</button></div></div>` : '';
     return `<section class="of8-pl8 of8-st8" data-of8-site="autre"><h3>${esc(TU('st8_titre'))}</h3><p class="of8-dit">${esc(TU('st8_dit'))}</p>${of8Site ? conf : `<button type="button" class="vu-btn of8-b" data-of8-site aria-expanded="false"${of8EnVol ? ' disabled' : ''}>${esc(TU('st8_passer'))}</button>`}</section>`;
   }
   function facturesHtml8() {
