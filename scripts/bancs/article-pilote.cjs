@@ -49,12 +49,13 @@ const fichier = (i) => ({ name: `photo-${i}.png`, mimeType: 'image/png', buffer:
 const MUTATIONS = {
   ecrase: { fichier: 'src/enAttente/EnAttente.jsx', de: "    if (R.touches.has(k)) return false;\n    if (String(refV.current[k] || '').trim() && !R.refaire.has(k)) return false;\n", vers: '',
     et: [{ fichier: 'src/enAttente/EnAttente.jsx', de: "ORDRE_ANALYSE.filter((k) => props[k] && !String(refV.current[k] || '').trim() && !refRb.current.touches.has(k))", vers: 'ORDRE_ANALYSE.filter((k) => props[k])' },
+      { fichier: 'src/enAttente/EnAttente.jsx', de: 'if (id !== R.id || R.pause || R.touches.has(x.cle)) break;', vers: 'if (id !== R.id || R.pause) break;' },
       { fichier: 'src/enAttente/robotRemplit.js', de: '    if (touches.has(x.cle) || faits.has(x.cle)) continue;\n    if (s(v[x.cle]) && !refaire.has(x.cle)) continue;\n', vers: '    if (faits.has(x.cle)) continue;\n' }] },
   'sans-oui': { fichier: 'src/publier/publierSeul.js', de: "  return { geste: 'prix', champ: 'prix', raison:", vers: "  return { geste: 'publier', champ: 'prix', raison:" },
   'sans-question': { fichier: 'src/enAttente/EnAttente.jsx', de: "  const qPrix = etape === 'prix' && prixProp", vers: "  const qPrix = false && prixProp" },
   'sans-proposition': { fichier: 'src/enAttente/EnAttente.jsx', de: '      if (proposerNePlusDemander(R1)) setNePlus(true);', vers: '' },
   'change-compte': { fichier: 'src/publier/prixAccord.js', de: '  return memePrix(propose, final) ? Math.min(a + 1, 1000) : 0;', vers: '  return Math.min(a + 1, 1000);' },
-  'detour-arrete': { fichier: 'src/enAttente/EnAttente.jsx', de: "    setDetour((o) => ({ ...o, encours: true, rates: 0 }));", vers: "    setDetour((o) => ({ ...o, encours: true, rates: 0 })); arreterRobot();" },
+  'detour-arrete': { fichier: 'src/enAttente/EnAttente.jsx', de: "    setDetour((o) => ({ ...o, encours: true, rates: 0 }));", vers: "    setDetour((o) => ({ ...o, encours: true, rates: 0 })); refAn.current += 1;" },   // le détourage « recommence » l'analyse : sa réponse est jetée, le robot ne remplit rien
 };
 function construire({ ancien = false, mutation = '' } = {}) {
   const app = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
@@ -62,7 +63,8 @@ function construire({ ancien = false, mutation = '' } = {}) {
   const gen = path.join(DOSSIER, 'icones-app.gen.jsx');
   fs.writeFileSync(gen, "import React from 'react';\nexport " + m[0] + '\n');
   let base = null;
-  if (ancien) { try { base = execFileSync('git', ['merge-base', 'HEAD', 'origin/claude/train-app-7-23dec'], { cwd: RACINE, encoding: 'utf8' }).trim(); } catch (_) { base = 'origin/main'; } }
+  // L'AVANT de ce lot : le parent de son 1er commit (38a04d40f0) — train 7 a depuis fusionné une branche qui le contient (ebay-publier-ia).
+  if (ancien) base = process.env.ANCIEN || '38a04d40f0^';
   const montre = (f) => execFileSync('git', ['show', `${base}:${f}`], { cwd: RACINE, encoding: 'utf8', maxBuffer: 1 << 26 });
   const remplace = {};
   if (ancien) for (const f of ['src/enAttente/EnAttente.jsx', 'src/enAttente/FicheGuidee.jsx', 'src/publier/publierSeul.js', 'src/publier/reglagesPublier.js', 'src/publier/annonceEnLigne.js', 'outils/en-attente/preparer.jsx']) remplace[path.join(RACINE, f)] = montre(f);
