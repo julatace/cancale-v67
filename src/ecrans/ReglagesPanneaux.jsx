@@ -304,6 +304,8 @@ const identitesPrisesImport = () => {
 // (24 déc., lot comptes-confiance) L'ARTICLE que désigne une identité (lien ou n° d'annonce — jamais un titre) : la fiche
 // Vinted de VRM (clé = l'identifiant de l'annonce) et son prix d'achat (fiche, sinon celui du N°). Un n° seul (« id: ») qui
 // désigne aussi une annonce Leboncoin est AMBIGU : aucune fiche (mieux vaut un blanc qu'un faux, §5).
+// Les fiches, LUES seulement (l'écriture de l'import ne les réécrit jamais : audit-import-autre-outil).
+const fichesLuesImport = () => load('vinted_annonce_numeros', {}) || {};
 const fichesPrisesImport = () => {
   const fiches = load('vinted_annonce_numeros', {}) || {}, couts = load('vinted_buyprice_by_num', {}) || {};
   const lbc = new Set(Object.keys(load('vrm_lbc_liens', {}) || {}));
@@ -371,7 +373,7 @@ const outilsImport = {
       // Rangé AU N° de l'article (les fiches ne sont jamais réécrites) ; noté dans les coûts du journal : « Annuler » le retire.
       let posesCompletes = {};
       if (w.completes && w.completes.length) {
-        const r = poserCompletes(w.completes, { fiches: load('vinted_annonce_numeros', {}) || {}, couts: load('vinted_buyprice_by_num', {}) || {} });
+        const r = poserCompletes(w.completes, { fiches: fichesLuesImport(), couts: load('vinted_buyprice_by_num', {}) || {} });
         posesCompletes = r.poses;
         if (Object.keys(r.poses).length) save('vinted_buyprice_by_num', r.couts);
       }
