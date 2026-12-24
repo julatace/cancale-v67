@@ -149,6 +149,13 @@ vrai : `Authorization` au jeton expiré ⇒ 401, `my_orders` ⇒ 404, liste des 
   le worker au jeton expiré ⇒ 401) et le repli de la moisson par le worker sans onglet.
 - Mutations **11/11 rouges** : chemin, session, repli, myorders, import, perime, ecriture, anon, controle-actif, controle-pl, controle-arret.
 - `_fond-vm.cjs` pose la réserve « jeton » sauf `__lecturesPage` : les audits d'avant jugent l'ancien chemin, inchangé.
+  Il range aussi un contrôle du jour (sauf `__controle`) : le contrôle des lectures ne prend rien au budget des autres audits.
+- Les 375 audits qui exécutent `background.js` relancés : 363 verts au premier passage (machine chargée) ; les 12 rouges
+  restants sont rouges AUSSI sur 5.803 (`avis-negatif`, `garde-prix`, `notifs-extension-5565`, `pays-repub`, `prix-extension`,
+  `reglages-auto-cache`, `robot-relie`, `robot-tout`, `vc-offres`, `lbcvc-optionnel` A5 — rouge avec le manifeste de la 5.803,
+  il ne se voit que dans un dépôt git) ; `relecture-fond` et `tout-interface`, rouges par ce lot, corrigés et verts.
+  Verts : coherence, extension-zip, extension-navigateurs, ventes-comme-vintex, favoris-requetes-vintex,
+  modifier-annonce-vintex, routes-adaptatives, lecture-incrementale, config-distante.
 
 ## Reste (dit, pas deviné)
 - **Pas de relevé Vintex** pour : `journey_summary`, `label_url`/`label_options`, `user_addresses`, `users/{id}`,
