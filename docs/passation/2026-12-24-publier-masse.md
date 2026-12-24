@@ -99,8 +99,26 @@ Pas écrit (le train ext 19 est en cours) — spécification exacte en §4.
 ## 3. Preuves
 - `node scripts/audit-publier-masse.cjs` : 31 verts (A aucun double, B prix jamais sans accord, C la file seulement, D groupes,
   E garde honnête, F modèles, G eBay) ; `--prouve` : 12 mutations, chacune rougit.
-- `node scripts/bancs/publier-masse.cjs` (vrai Serie.jsx, base inventée ; 150+ photos inventées en 1512-clair, coupure au
-  milieu, reprise sans doublon ; 60 photos dans les autres) — résultats et captures : voir le rapport de la session.
+- `node scripts/audit-publier-masse.cjs` H : **banc qualité des modèles** — 10 articles inventés, un modèle donné : 10/10
+  conformes (titre, ordre des lignes, défauts seulement s'il y en a, mentions), 0 fait inventé (`problemesDescription`),
+  5/5 sorties d'une « IA » qui invente refusées (les règles remplissent) ; mutation `ia-non-controlee` ⇒ rouge.
+- `node scripts/bancs/publier-masse.cjs` (vrai Serie.jsx, base inventée) — **1512-clair complet, 198 photos inventées
+  (181 photos d'articles + intercalaires), 18 articles** : 18/18 groupes proposés ; rien créé ni écrit avant « Valider » ;
+  18 prix de l'IA ; fond « Studio » pour tous (181 photos détourées ici) ; « Publier à ces prix ? » avant toute fiche ;
+  **coupure** (18 fiches créées, file refusée, page rechargée) ⇒ « Tout est gardé dans VRM · 18 créés, à remettre en file » ⇒
+  « Publier » remet les 18 mêmes fiches (0 fiche de plus, 0 N° de plus, 18 tâches) ; 3 « En ligne » prouvés, 15 en file ;
+  rouvert ⇒ rien à republier ; modèles ; **eBay** (24,99 €) : « Vinted · eBay · Les deux », 4 articles ⇒ 4 tâches Vinted +
+  4 brouillons eBay (SKU VRM-N°). 390-clair / 390-sombre / 1512-sombre : parcours court (60 photos) verts, Brouillon pour tous ⇒
+  tâches `mode: brouillon`. Cibles ≥ 44, débordement, couleurs, clés crues, un seul plein : verts partout.
+  ⚠️ Machine partagée très chargée : deux passages ont été coupés par un plantage du navigateur logiciel (« Target crashed »)
+  pendant le détourage de 181 photos, et une fois par un toucher sur une feuille encore en animation (banc corrigé). Le
+  passage final 1512-clair + eBay est vert (`banc7`). `--prouve` du banc (6 mutations × parcours de 25 min) : PAS lancé ; les
+  règles sont prouvées par l'audit (13 mutations).
+- `npm run build` : en attente du verrou partagé pendant toute la session (30+ builds en file) ; compilation vérifiée par esbuild
+  sur `src/main.jsx` (OK) et par le bundle du banc.
+- Audits relancés : `audit-quoi-de-neuf`, `audit-icones`, `audit-boutons`, `audit-couleurs-anciens-ecrans`, `audit-photos-en-vrac`,
+  `audit-ia-prix`, `audit-robot-conseiller`, `audit-fonctions-api` verts ; `audit-traduction` : 5 rouges `na.cp.ventes`
+  (déjà sur la base 1b6422893d, pas ce lot) ; `audit-style-vintex` : 1 rouge `src/admin/BlocErreursDuJour.jsx` (pas ce lot).
 - Captures : `SHOTS=… node scripts/bancs/publier-masse.cjs` (0-photos, 1-analyse, 2-articles, 3-annonces, 4-article-fond,
   5-fonds, 6-prix, 7-reprise/7-en-file, 8-en-ligne, 9-modeles).
 
