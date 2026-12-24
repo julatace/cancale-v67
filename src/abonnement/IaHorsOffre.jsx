@@ -13,7 +13,8 @@
 //  IaOrdinateur), IA en ligne (Abonnement, IaEnLigneCompteur), « Publier tout seul » (ReglagesPublier).
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { OFFRE_MINIMALE } from '../../api/_lib/plan-regle.js';
+import { OFFRE_MINIMALE, iaEnLigneDuPlan, iaOfferte, RANG_OFFRE } from '../../api/_lib/plan-regle.js';
+const PLANS_OFFERTES = Object.keys(RANG_OFFRE).filter((p) => iaOfferte(p));
 import { PRIX_OFFRES_CENTIMES, cleNomOffre } from './offresInclus.js';
 import { montantCourt } from './PlansSoloPro.jsx';
 import { reglePlanCourante } from './planVentes.js';
@@ -36,6 +37,10 @@ export const iaHorsOffreIci = (n) => { try { return iaHorsOffre() && chromePermi
 
 export const offreIa = () => OFFRE_MINIMALE.ia;
 export const raisonIaHorsOffre = () => tr('iaHo.raison', { nom: tr(cleNomOffre(offreIa())), prix: montantCourt(PRIX_OFFRES_CENTIMES[offreIa()] || 0) });
+
+// (24 déc.) 9,99 € : les 10 annonces IA offertes du mois sont faites (porte `porteIaChrome` 'epuise', plan-regle.js) :
+// « Tes 10 annonces IA offertes sont faites · dès 19,99 € ». Le nombre et le prix viennent de la règle, rien de recopié.
+export const phraseOffertesFinies = () => tr('iaOff.finies', { n: (iaEnLigneDuPlan(PLANS_OFFERTES[0]) || {}).annonces || 10, prix: montantCourt(PRIX_OFFRES_CENTIMES[offreIa()] || 0) });
 
 export function BoutonIaHorsOffre({ ecran, children, large = false, taille = 'normal' }) {
   return (

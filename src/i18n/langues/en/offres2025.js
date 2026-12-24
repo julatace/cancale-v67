@@ -109,6 +109,7 @@ export default {
   "po.av.pro.ia": "AI included",
   "po.av.pro.kops": "Purchases read from your buying bots",
   "iaHo.raison": "With {nom}, {prix}",
+  "iaOff.finies": "Your {n} free AI listings are used. AI from {prix}",
   "iaHo.bouton": "Fill in with AI",
   "iaHo.photo": "Suggest from the photo",
   "iaHo.ranger": "Organise with AI",

@@ -12,8 +12,8 @@ export async function modeAnalyse() {
   try { const { moteurIA } = await import('../publier/moteurIA.js'); const m = await moteurIA();
     return m.api ? 'ia' : 'regles'; } catch (_) { return 'regles'; }   // 'telecharger' : sous SON geste « Analyser »
 }
-export async function moteurAnalyse(article) {
-  try { const { moteurIA } = await import('../publier/moteurIA.js'); return await moteurIA({ numero: article || null }); } catch (_) { return { moteur: 'regles', api: null, image: false, abonne: false }; }
+export async function moteurAnalyse(article, brouillon = null) {   // (24 déc.) `brouillon` : l'article en création (annonces offertes)
+  try { const { moteurIA } = await import('../publier/moteurIA.js'); return await moteurIA({ numero: article || null, brouillon: brouillon || null }); } catch (_) { return { moteur: 'regles', api: null, image: false, abonne: false }; }
 }
 
 async function couleurDe(src) {
