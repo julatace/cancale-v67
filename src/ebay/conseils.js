@@ -14,6 +14,7 @@
 // qu'eBay ne documente pas ou ce que SES chiffres ne prouvent pas (« se vend moins », « mis moins en avant » : jamais dit).
 // §2.10 : « Pas maintenant » écarte un conseil jusqu'à ce que son FAIT change (son empreinte), et jamais deux fois le même jour.
 // Exécuté par scripts/audit-ebay-conseils.cjs (cas vrai · faux · pas su par règle, + --mutation).
+import { quotaFrais } from './quotaEbay.js';   // (24 déc., ebay-quota) le quota eBay de tout VRM, frais 15 min
 import { jourParis } from '../dateParis.js';
 
 export const URGENCES = Object.freeze(['presse', 'vend', 'entretien']);
@@ -164,9 +165,21 @@ const frais = (v, maintenant) => {
   if (maintenant - v.at > FRAIS_MS || v.at > maintenant + 60000) return undefined;
   return v;
 };
+// (24 déc., ebay-quota) Le quota eBay de TOUT VRM et les pannes d'eBay (publiés par src/ebay/quotaEbay.js, lus de /api/sante) :
+// pas publié ou plus vieux que 15 min ⇒ undefined ; publié « pas su » ⇒ null ; sinon { niveau, panne, pct, api }.
+export const SOURCE_EBAY_QUOTA = 'ebay.quota';
 export function donneesEbay(ing, maintenant = Date.now()) {
   const ch = ing && ing.chiffres ? ing.chiffres : {};
-  return { [SOURCE_EBAY]: frais(ch[SOURCE_EBAY], maintenant), [SOURCE_EBAY_COMPTE]: frais(ch[SOURCE_EBAY_COMPTE], maintenant) };
+  return { [SOURCE_EBAY]: frais(ch[SOURCE_EBAY], maintenant), [SOURCE_EBAY_COMPTE]: frais(ch[SOURCE_EBAY_COMPTE], maintenant), [SOURCE_EBAY_QUOTA]: quotaFrais(ch[SOURCE_EBAY_QUOTA], maintenant) };
+}
+// La règle du robot : quota épuisé ou eBay en panne ⇒ UN conseil (le robot ne dit donc jamais « Tout est à jour » au-dessus).
+const jourUtcDe = (ms) => new Date(ms).toISOString().slice(0, 10);
+export function jugerQuotaEbay(v, o) {
+  if (!v || typeof v !== 'object' || !(v.niveau === 'epuise' || v.panne === true)) return null;
+  const panne = v.panne === true;
+  const maintenant = (o && o.maintenant) || Date.now();
+  return { id: 'ebay-quota', site: 'ebay', urgence: 'presse', phrase: { cle: panne ? 'econ.j.panne' : 'econ.j.quota' },
+    geste: { cle: 'rc.geste.voirEbay', tab: 'ebay' }, preuve: { n: 1, ouvre: { tab: 'ebay' } }, fait: (panne ? 'panne|' : 'epuise|') + jourUtcDe(maintenant) };
 }
 // Ce que l'espace publie (PUR) : les conseils jugés, sans rien d'autre.
 export const aPublier = (d, maintenant = Date.now()) => ({ at: maintenant, conseils: conseilsEbay(d).map((c) => ({ id: c.id, urgence: c.urgence, phrase: c.phrase, geste: c.geste, preuve: c.preuve })) });
@@ -210,6 +223,8 @@ export const REGLES_EBAY = Object.freeze([
   regle('envoyer', 'presse', SOURCE_EBAY, [], 0), regle('offres', 'presse', SOURCE_EBAY, [], 1), regle('autorisation', 'presse', SOURCE_EBAY_COMPTE, []),
   regle('premiere-annonce', 'vend', SOURCE_EBAY, []), regle('politiques', 'vend'), regle('a-corriger', 'vend'), regle('titres-courts', 'vend'),
   regle('niveau', 'entretien'),
+  // (24 déc., ebay-quota) Ma journée et l'onglet eBay : le quota de tout VRM épuisé, eBay en panne.
+  Object.freeze({ id: 'ebay-quota', source: SOURCE_EBAY_QUOTA, urgence: 'presse', ecrans: Object.freeze(['ebay']), requis: false, facultatif: true, poids: -1, juger: jugerQuotaEbay }),
 ]);
 // Les portes des gestes sans partie de l'espace (src/ebay/ConseilEbay.jsx) : l'id du conseil ⇒ l'écran du geste.
 export const PORTES_EBAY = Object.freeze({ autorisation: 'compte', politiques: 'compte', 'premiere-annonce': 'publier', 'a-corriger': 'sante', niveau: 'analyse' });

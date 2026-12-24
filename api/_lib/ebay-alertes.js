@@ -40,6 +40,7 @@
 // vendeur ne peut ni effacer ses « déjà signalées » ni fabriquer une alerte.
 // ⚠️ NON MESURÉ : aucun appel réel à eBay d'ici (formes de la documentation,
 // servies par un faux eBay au banc `scripts/audit-alertes-ebay.cjs`).
+import { fetchAvecDelai } from './fetch-delai.js';   // (24 déc., ebay-quota) le seul fetch du serveur : délai, frein et compteur eBay
 import { criteresRecherche, reduireResultats, compterAppel, jourParis, ID_COMPTEUR, PLAFOND_VRM_JOUR, PLAFOND_FIL_JOUR, requeteBrowse } from './ebay-recherche.js';
 import { veillesEnAlerte, criteresDeVeille } from '../../src/operations/metier.js';
 import { notifAlertes, CAT_NOTIF, URL_NOTIF } from './ebay-alertes-texte.js';
@@ -167,7 +168,7 @@ export { notifAlertes };
 // Dépendances passées par l'appelant (api/ship-reminders.js) : `lire` (paginé,
 // `null` = pas su), `lireDonnee`, `modifierDonnee` (compare-et-échange),
 // `jetonApplication`, `notifier(owner, nouvelles)`. La réponse ne porte que des NOMBRES.
-export async function passageAlertesEbay({ lire, lireDonnee, modifierDonnee, jetonApplication, oublierJetonApplication = () => {}, notifier = async () => null, fetcher = (...a) => globalThis.fetch(...a), origine = 'https://api.ebay.com', maintenant = Date.now(), budgetMs = 90000, exclus = [], horloge = () => Date.now() } = {}) {
+export async function passageAlertesEbay({ lire, lireDonnee, modifierDonnee, jetonApplication, oublierJetonApplication = () => {}, notifier = async () => null, fetcher = (...a) => fetchAvecDelai(...a), origine = 'https://api.ebay.com', maintenant = Date.now(), budgetMs = 90000, exclus = [], horloge = () => Date.now() } = {}) {
   const debut = horloge();
   // Seules les lignes qui portent une recherche en alerte (filtre `cs` sur le JSON).
   const rows = await lire(`app_data?id=eq.${ID_OPERATIONS}&data->veilles=cs.${encodeURIComponent('[{"alerte":true}]')}&select=owner,veilles:data->veilles`);

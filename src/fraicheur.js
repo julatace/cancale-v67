@@ -55,7 +55,7 @@ export const SEUILS = Object.freeze({
   compte: A_RELIRE_MS, ventesSurAnnonces: RETARD_VENTES_MS, achats: FRAICHEUR_ACHATS_J * 864e5,
   panne: PANNE_MS, extension: ACTIF_MS, suiviCadence: CADENCE_COLIS_MS, suiviMarge: MARGE_RYTHME_MS,
 });
-export const GRAVITE = Object.freeze({ panne: 1, extension: 2, compte: 3, suivi: 4, emails: 5, version: 6 });
+export const GRAVITE = Object.freeze({ panne: 1, extension: 2, compte: 3, suivi: 4, emails: 5, ebay: 5, version: 6 });
 
 // (9 nov., fraîcheur unique) LE MÊME geste, en court, pour la ligne du haut
 // (ici) : la ligne entière tient sur un téléphone ; la phrase
@@ -116,7 +116,10 @@ export function signeExtension(appareils, ancien) {
 // (15 nov., lot fiabilite-auto) `ici` : l'extension de CE navigateur en retard (`retardIci`,
 // src/fiabilite/regles.js) avec ses mots déjà traduits ({ nom, texte, lien, nomLien, boutique }) —
 // « Ce Chrome a la 5.329 : installe la 5.385 » sur l'appareil même, le paquet à portée de doigt.
-export function fraicheurUnique({ baseKO = false, horsLigne = false, capture, achats, emails, transp, exclu, attendue = '', verifieAt = null, maintenant = Date.now(), ici = null } = {}) {
+// (24 déc., ebay-quota) `ebay` : le quota eBay de TOUT VRM publié (`ebay.quota`, src/ebay/quotaEbay.js) — undefined/null ⇒ rien
+// (une source facultative ne bloque jamais la ligne) ; quota épuisé ou eBay en panne, chez un vendeur qui a un compte eBay
+// actif ⇒ un retard nommé : jamais « Tout est à jour » au-dessus.
+export function fraicheurUnique({ baseKO = false, horsLigne = false, capture, achats, emails, transp, exclu, attendue = '', verifieAt = null, maintenant = Date.now(), ici = null, ebay } = {}) {
   if (horsLigne) return { etat: 'cache', raison: 'hors-ligne', retards: [], passu: [] };
   if (baseKO) return { etat: 'cache', raison: 'base', retards: [], passu: [] };
   // Tant qu'une source est EN COURS de lecture, rien n'est affirmé (ni « à jour », ni un retard partiel).
@@ -190,6 +193,13 @@ export function fraicheurUnique({ baseKO = false, horsLigne = false, capture, ac
     retards.push({ cle: `emails:${m.uid}`, source: 'emails', plateforme: 'vinted', id: String(m.uid), gravite: GRAVITE.emails, depuisMs: d || 0, nom: m.login,
       texte: m.jamais ? tf('fraiche.emails.aucun') : tf('fraiche.emails.rien', { d: depuis(d, maintenant) }),
       geste: tf('fraiche.emails.geste'), gesteCourt: tf('fraiche.emails.court'), vers: 'vintedaccounts' });
+  }
+
+  // 5 bis. (24 déc., ebay-quota) eBay côté serveur : le quota de tout VRM épuisé, ou eBay qui ne répond plus.
+  if (ebay && typeof ebay === 'object' && (ebay.niveau === 'epuise' || ebay.panne === true) && comptesActifs.some((l) => /^ebay$/i.test(String(l.plateforme || '')))) {
+    const panneEbay = ebay.panne === true;
+    retards.push({ cle: 'ebay:' + (panneEbay ? 'panne' : 'quota'), source: 'ebay', plateforme: 'ebay', gravite: GRAVITE.ebay, depuisMs: 0, nom: 'eBay',
+      texte: tf(panneEbay ? 'fraiche.ebay.panne' : 'fraiche.ebay.quota'), geste: tf('fraiche.ebay.geste'), gesteCourt: '', vers: 'toutvabien' });
   }
 
   // 6 bis. L'extension de CE navigateur (la plus actionnable : on est dessus).

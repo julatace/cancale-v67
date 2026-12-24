@@ -111,7 +111,9 @@ export function conseiller({ donnees = {}, regles = [], ecran = 'journee', memoi
     if (r.appareil && r.appareil !== (contexte.appareil || 'ordinateur')) continue;
     const v = donnees[r.source];
     // Une source « d'écran » (publiée seulement quand cet écran est monté) ne bloque pas « Tout est à jour » ailleurs.
-    const compte = r.requis !== false || (Array.isArray(r.ecrans) && r.ecrans.includes(ecran) && ecran !== 'journee');
+    // (24 déc., ebay-quota) `facultatif: true` : une source qui ne bloque jamais, sur aucun écran (le quota eBay de tout VRM, lu à
+    // la demande) — pas encore lue, elle ne laisse pas l'écran « en cours » ; lue « épuisé », elle parle.
+    const compte = r.facultatif !== true && (r.requis !== false || (Array.isArray(r.ecrans) && r.ecrans.includes(ecran) && ecran !== 'journee'));
     if (v === undefined) { if (compte) enCours.push(r.id); continue; }
     if (v === null) { if (compte) pasSu.push(r.id); continue; }
     let c = null;

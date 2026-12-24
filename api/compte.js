@@ -138,8 +138,11 @@ import { routeTechniqueAdmin } from './_lib/admin-technique.js';   // (19 déc.)
 import { routeStatsAdmin } from './_lib/admin-stats.js';   // (22 déc., lot admin-stats) Statistiques : ventes anonymes, retours, visites, départs, place
 import { recevoirVisite } from './_lib/visites-accueil.js';   // (5 déc.) Administration lot 2   // (5 déc.) Administration, lot 1
 import { recevoirMesures, listerMesures } from './_lib/mesures-terrain.js';
-import { etatPublic, emailsUniques } from './_lib/etat-public.js';
-import { routeCompteurPublic } from './_lib/compteur-public.js';   // (24 déc., prop. 94) le compteur public de la vitrine   // (22 déc.) emailsUniques : la règle unique des e-mails
+import { quotaPublic } from './_lib/ebay-quota.js';   // (24 déc., ebay-quota) le quota eBay de tout VRM : un niveau et des pourcentages
+import { routeGrowthCheck } from './_lib/ebay-growth-check.js';   // (24 déc., ebay-quota) le rappel « Growth Check » d'eBay, au propriétaire seul
+import { lireDonnee as lireDonneeEbayGc, modifierDonnee as modifierDonneeEbayGc } from './_lib/ebay.js';
+import { etatPublic, emailsUniques } from './_lib/etat-public.js';   // (22 déc.) emailsUniques : la règle unique des e-mails
+import { routeCompteurPublic } from './_lib/compteur-public.js';   // (24 déc., prop. 94) le compteur public de la vitrine
 // (9 nov.) L'état rangé par les sondes automatiques (projection publique, api/_lib/statut-sondes.js).
 import { statutPourSante, relancerSondesSiVieilles, oublierStatutPublic } from './_lib/statut-sondes.js';
 // (1er déc.) La sonde des captures : ce que /api/sante en dit à tous (des types et des dates), le détail au propriétaire.
@@ -3209,9 +3212,11 @@ async function sante(req, res) {
   const config = await configPourProprietaire(req);
   res.setHeader('Cache-Control', config ? 'private, no-store' : 'public, max-age=0, s-maxage=30');
   if (config) res.setHeader('Vary', 'Authorization');
-  const [etatSonde, statut0, sonde, vitrine] = await Promise.all([etatPublic({ pushPret: pushConfigure(), anon: ANON }), statutPourSante().catch(() => null), lireSondeCaptures().catch(() => null),
+  const [etatSonde, statut0, sonde, vitrine, ebay] = await Promise.all([etatPublic({ pushPret: pushConfigure(), anon: ANON }), statutPourSante().catch(() => null), lireSondeCaptures().catch(() => null),
     // (18 déc., revue de lancement n°5) La page publique promet-elle ce que la base applique ? ('ok' · 'diverge' · 'pas-su')
-    concordanceVitrineMemo({ url: SUPABASE_URL, cle: process.env.SUPABASE_SERVICE_KEY || '' }).catch(() => null)]);
+    concordanceVitrineMemo({ url: SUPABASE_URL, cle: process.env.SUPABASE_SERVICE_KEY || '' }).catch(() => null),
+    // (24 déc., ebay-quota) Le quota eBay de TOUT VRM (api/_lib/ebay-quota.js) : niveau, panne, pourcentages — `null` = pas su.
+    quotaPublic({ url: SUPABASE_URL, cle: process.env.SUPABASE_SERVICE_KEY || '' }).catch(() => null)]);
   // (14 nov., fiabilité prod) GitHub ne lance les sondes que 3 à 4 fois par jour : un état de plus
   // de 15 min est relancé ICI (api/_lib/statut-sondes.js `relancerSondesSiVieilles`), puis relu.
   let statut = statut0;
@@ -3244,6 +3249,7 @@ async function sante(req, res) {
     statut,
     captures,
     vitrine,
+    ebay,
     config,
   });
 }
@@ -3427,6 +3433,16 @@ export default async function handler(req, res) {
   // (24 déc., props 49-50) `&quoi=erreurs-jour` : les erreurs des clients des dernières 24 h par cause, vendeurs touchés (identifiant
   // court seulement), première et dernière fois, geste ; e-mails du jour / 300 (api/_lib/erreurs-du-jour.js), même garde.
   // (23 déc.) `&quoi=extension` : interrupteurs, déploiement, retour, pannes (api/_lib/pilotage-extension.js) — propriétaire seul.
+  // (24 déc., ebay-quota) `&quoi=growthcheck` : le rappel « Application Growth Check » d'eBay (api/_lib/ebay-growth-check.js) —
+  // propriétaire seul (403 avant toute lecture) ; GET la carte, POST { fait: true } ⇒ plus jamais.
+  if (mode === 'pilotage' && req.query && req.query.quoi === 'growthcheck') {
+    if (m !== 'GET' && m !== 'POST') return repondre(res, 405, { erreur: 'GET ou POST' });
+    const utilisateur = await vendeurExige(req, res);
+    if (!utilisateur) return;
+    res.setHeader('Cache-Control', 'no-store');
+    const r = await routeGrowthCheck({ utilisateur, methode: m, corps: m === 'POST' ? await lireCorpsJson(req) : null, lireDonnee: lireDonneeEbayGc, modifierDonnee: modifierDonneeEbayGc, proprietaire: () => proprioAlertes() });
+    return repondre(res, r.code, r.corps);
+  }
   if (mode === 'pilotage' && req.query && req.query.quoi === 'extension') {
     if (m !== 'GET' && m !== 'POST') return repondre(res, 405, { erreur: 'GET ou POST' });
     const utilisateur = await vendeurExige(req, res);

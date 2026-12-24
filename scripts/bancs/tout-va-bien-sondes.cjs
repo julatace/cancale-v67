@@ -103,7 +103,15 @@ const ACCOUNTS = [
 let captureServieMs = null;
 // Le jour de Paris d'un instant (AAAA-MM-JJ) : « hier 23 h 55 » n'est juste que si la capture tombe VRAIMENT la veille.
 const jourParis = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+// (24 déc., ebay-quota) Le scénario « ebay » : tout tourne, un compte eBay relié (en direct allumé), mais le quota eBay de TOUT
+// VRM est épuisé (/api/sante `ebay`) ⇒ la rangée eBay dit « Quota eBay épuisé » et le résumé ne dit pas « Tout va bien ».
+const LIGNES_EBAY = () => [
+  { id: 'ebay_comptes', data: { comptes: [{ principal: true, pseudo: 'boutique_banc', site: 'EBAY_FR', type: 'particulier' }] } },
+  { id: 'ebay_orders', data: { capturedAt: iso(10 * MIN) } },
+  { id: 'ebay_direct', data: { abonnements: { principal: { actif: true } }, recuLe: Date.now() - 5 * MIN } },
+];
 function base(scen) {
+  if (scen === 'ebay') return [...base('vert'), ...LIGNES_EBAY()];
   const b = scen === 'bloque';
   const lu2 = b ? 30 * H : 2 * H, okAt = b ? 30 * H : 6 * MIN;
   captureServieMs = Date.now() - okAt;
@@ -177,7 +185,7 @@ async function scenario(b, scen, largeur, sombre) {
   await pg.route('**/api/**', (r) => {
     const u = new URL(r.request().url());
     const j = (c, d) => r.fulfill({ status: c, contentType: 'application/json', body: JSON.stringify(d) });
-    if (u.pathname === '/api/sante') { lectures.sante++; return scen === 'bloque' ? j(503, { ok: false }) : j(200, { ok: true, etat: { base: 'ok', emails: 'ok', notifications: 'ok', verifieA: iso(0) }, statut: null }); }
+    if (u.pathname === '/api/sante') { lectures.sante++; return scen === 'bloque' ? j(503, { ok: false }) : j(200, { ok: true, etat: { base: 'ok', emails: 'ok', notifications: 'ok', verifieA: iso(0) }, statut: null, ...(scen === 'ebay' ? { ebay: { niveau: 'epuise', panne: false, pct: 99, api: 'trading', ralenti: true, apis: [{ api: 'trading', pct: 99 }] } } : {}) }); }
     if (u.pathname === '/api/email-rattacher' && u.searchParams.get('mode') === 'reception') {
       lectures.reception++;
       const passe = scen === 'bloque' ? 2 * H : 2 * MIN;
@@ -232,7 +240,15 @@ async function scenario(b, scen, largeur, sombre) {
   const rgb = (c) => (/(\d+),\s*(\d+),\s*(\d+)/.exec(c) || []).slice(1).map(Number);
   const vert = (c) => { const [r, g, bb] = rgb(c); return g > r + 25 && g > bb; };
   const mots = (t) => String(t || '').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
-  if (scen === 'vert') {
+  if (scen === 'ebay') {
+    const e = de('ebay-serveur');
+    dit(e.etat === 'geste' && /Quota eBay épuisé/.test(e.sous) && !vert(e.point) && mots(e.sous) <= 8, `${nom} : quota eBay épuisé ⇒ la rangée eBay le dit (≤ 8 mots), jamais verte`, JSON.stringify(e));
+    dit(!/Tout va bien/.test(resume) && /1 chose à régler/.test(resume), `${nom} : le résumé ne dit pas « Tout va bien » au-dessus du quota épuisé`, resume);
+    const pq = pg.locator('[data-tvb-sonde-pourquoi="ebay-serveur"] summary');
+    if (await pq.count()) { await pq.first().click().catch(() => {}); await pg.waitForTimeout(250); }
+    const det = await pg.locator('[data-tvb-sonde-pourquoi="ebay-serveur"]').innerText().catch(() => '');
+    dit(/Trading, 99 %/.test(det) && /En direct : allumé/.test(det), `${nom} : « Pourquoi ? » dit l’API la plus entamée et l’état en direct`, det.slice(0, 240));
+  } else if (scen === 'vert') {
     const pasVerts = sondes.filter((s) => s.etat !== 'ok');
     dit(!pasVerts.length, `${nom} : tout tourne ⇒ chaque rangée est verte`, pasVerts.map((s) => `${s.cle}=${s.etat}:${s.sous}`).join(' | '));
     dit(sondes.every((s) => vert(s.point)), `${nom} : le point de chaque rangée est VERT`, sondes.map((s) => s.point).join(' '));
@@ -310,7 +326,7 @@ async function scenario(b, scen, largeur, sombre) {
   let b;
   try {
     b = await chromium.launch({ executablePath: process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
-    const liste = (process.env.SCENARIOS || 'vert,bloque').split(',');
+    const liste = (process.env.SCENARIOS || 'vert,bloque,ebay').split(',');
     for (const scen of liste) for (const [l, s] of [[390, false], [1512, false], [390, true], [1512, true]]) {
       try { await scenario(b, scen, l, s); } catch (e) { dit(false, `${scen}-${l}-${s ? 'sombre' : 'clair'} s’exécute`, String(e.message || e).slice(0, 200)); }
     }

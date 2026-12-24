@@ -119,5 +119,8 @@ export default {
  "rc.geste.reprendre": "Reprendre",
  "rc.geste.comptes": "Mes comptes",
  "rc.geste.mettreAJour": "Mettre à jour",
- "rc.geste.installer": "Installer"
+ "rc.geste.installer": "Installer",
+  "rc.geste.voirEbay": "Voir eBay",
+  "econ.j.quota": "Quota eBay épuisé : relectures eBay en pause jusqu’à demain.",
+  "econ.j.panne": "eBay ne répond pas : VRM réessaie seul.",
 };

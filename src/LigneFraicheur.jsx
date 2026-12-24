@@ -117,12 +117,23 @@ export default function LigneFraicheur({ baseKO = false, comptes, onNav, publier
     return () => { stopT(); clearInterval(m); if (attente) clearTimeout(attente); if (attenteSignal) clearTimeout(attenteSignal); window.removeEventListener('vrm:ext', ext); window.removeEventListener('vrm:transp-lu', tr); window.removeEventListener('vrm:transp-maj', tr); window.removeEventListener('vrm:neuf', neuf); document.removeEventListener('visibilitychange', vis); };
   }, [actif, baseKO, horsLigne, relire, lireTransp]);
 
+  // (24 déc., ebay-quota) Le quota eBay de TOUT VRM (/api/sante, src/ebay/quotaEbay.js, chargé à la demande) : épuisé ou eBay
+  // en panne ⇒ un retard nommé, jamais « Tout est à jour » au-dessus. Pas su ⇒ rien (source facultative).
+  const [quotaEbay, setQuotaEbay] = React.useState(undefined);
+  React.useEffect(() => {
+    if (!actif || baseKO || horsLigne) return undefined;
+    let vivant = true, mod = null;
+    const f = () => { if (vivant && mod) setQuotaEbay(mod.quotaCourant()); };
+    import('./ebay/quotaEbay.js').then((m) => { mod = m; f(); m.chargerQuotaEbay().then(f, () => {}); }).catch(() => {});
+    window.addEventListener('vrm:ebay-quota', f);
+    return () => { vivant = false; window.removeEventListener('vrm:ebay-quota', f); };
+  }, [actif, baseKO, horsLigne]);
   const maintenant = Date.now();
   const cap = derniere.current;
   const rIci = useRetardIci();
   const ici = rIci ? { ...rIci, nom: tr('fiab.ext.nom'), texte: phraseRetardIci(rIci), geste: tr('fiab.ext.gestes'), libelleLien: rIci.boutique ? tr('fiab.ext.boutique', { boutique: rIci.nomBoutique }) : tr('fiab.ext.telecharger', { fichier: rIci.nomLien }) } : null;
   const f = fraicheurUnique({ baseKO, horsLigne, capture: cap, achats: cap ? cap.achats : undefined, emails, transp,
-    exclu: (p, id) => estExclu(exclus, p, id), attendue: EXT_ATTENDUE, verifieAt: cap ? cap.at : null, maintenant, ici });
+    exclu: (p, id) => estExclu(exclus, p, id), attendue: EXT_ATTENDUE, verifieAt: cap ? cap.at : null, maintenant, ici, ebay: quotaEbay });
   // (10 nov., lot BK) La ligne PUBLIE son résultat : « Mois bouclé » (Argent → Déclarer) y lit les
   // comptes pas relus, sans recalculer (§5 : une règle, un propriétaire).
   const signature = `${f.etat}|${f.raison || ''}|${f.retards.map((r) => r.cle).join(',')}|${f.passu.join(',')}`;
