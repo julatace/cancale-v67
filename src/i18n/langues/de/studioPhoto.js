@@ -43,6 +43,7 @@ export default {
   "sp.m.illisible": "Das Foto konnte nicht gelesen werden – nichts gespeichert. Versuch es erneut.",
   "sp.m.lectureKo": "Die Datenbank hat nicht geantwortet: Ich habe nichts gespeichert (um vorhandene Fotos nicht zu löschen). Versuch es erneut.",
   "sp.m.ecritureKo": "Das Foto konnte nicht gespeichert werden – versuch es erneut.",
+  "sp.m.rangeeBase": "In der Datenbank gespeichert: Speicher noch nicht bereit.",
   "sp.m.plein": "Dieses Paar hat schon {n} Fotos: Entferne eins, um ein anderes zu speichern.",
   "sp.m.plein.art": "Dieser Artikel hat schon {n} Fotos: Entferne eins, um ein anderes zu speichern.",
   "sp.m.rangee": "Foto für Paar Nr. {num} gespeichert.",

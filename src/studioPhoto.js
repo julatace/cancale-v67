@@ -28,6 +28,7 @@
 // TOUJOURS la photo d'origine à côté : jamais un remplacement silencieux.
 
 import { modifierLigneCas } from './ligneCas.js';
+import { resoudrePhotos, noterEnLigne, hydrater, versStockage, sonderStockage, televerser, vignetteDe } from './studioStockage.js';
 import { rendreSurFond } from './studioDetourage.js';
 export const ORT_VERSION = '1.22.0';
 export const ORT_BASE = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`;
@@ -43,7 +44,10 @@ export const ID_STUDIO = (cle) => `studio_photos_${cle}`;
 export const ID_PAGE_STUDIO = (cle, k) => (k <= 1 ? ID_STUDIO(cle) : `studio_photos_${cle}_s${k}`);
 export const decouperPages = (photos, par = PHOTOS_MAX_PAR_PAIRE) => { const l = Array.isArray(photos) ? photos : []; const out = []; for (let i = 0; i < l.length; i += par) out.push(l.slice(i, i + par)); return out.length ? out : [[]]; };
 // TOUTES les photos du dossier (la ligne, puis ses pages dans l'ordre) : { photos, pages } · null (une lecture ratée : pas su).
-export const lireStudioTout = async (base, cle) => {
+// (24 déc., studio-storage) Les images rangées dans Storage (références `stockage:studio/…`, src/studioStockage.js) sont
+// rendues en data-URL ; une qui ne se relit pas ⇒ null (pas su). `{ resoudre: false }` : les références restent (écriture
+// qui n'a pas besoin des images, ex. ajouter à la suite).
+export const lireStudioTout = async (base, cle, { resoudre = true } = {}) => {
   try {
     // ⚠️ (7 déc., lot reglages-donnees) LA LIGNE EXACTE ET SES PAGES, rien d'autre (comme l'extension, `photosStudioToutes`).
     //    Avant : `like.studio_photos_3*` ramenait aussi les dossiers ENTIERS des N° 30–39 et 300–399 (photos en dataURL,
@@ -59,13 +63,16 @@ export const lireStudioTout = async (base, cle) => {
     // copie d'abord les photos qui changent de page) n'est rendue qu'UNE fois, à sa 1re place : jamais une photo en double.
     const vus = new Set(); const photos = [];
     for (const p of pages.flatMap((x) => x.photos)) { const id = p && p.id != null ? String(p.id) : ''; if (id && vus.has(id)) continue; if (id) vus.add(id); photos.push(p); }
-    return { photos, pages: pages.length, kMax: pages.reduce((a, x) => Math.max(a, x.k), 0), parPage: pages.map((x) => ({ k: x.k, ids: x.photos.map((p) => (p && p.id != null ? String(p.id) : '')) })) };
+    noterEnLigne(photos);
+    const vues = resoudre ? await resoudrePhotos(base, photos) : photos;
+    if (!vues) return null;
+    return { photos: vues, pages: pages.length, kMax: pages.reduce((a, x) => Math.max(a, x.k), 0), parPage: pages.map((x) => ({ k: x.k, ids: x.photos.map((p) => (p && p.id != null ? String(p.id) : '')) })) };
   } catch (_) { return null; }
 };
 // AJOUTER des photos à un dossier, sans plafond : relit tout, ajoute, redécoupe en pages, réécrit chaque page par
 // `modifierStudio` (comparer-et-échanger). Une lecture ratée n'écrit RIEN.
 export const ajouterPhotosDossier = async (base, cle, numero, nouvelles) => {
-  const lu = await lireStudioTout(base, cle);
+  const lu = await lireStudioTout(base, cle, { resoudre: false });
   if (!lu) return { ok: false, raison: 'lecture' };
   const pages = decouperPages([...lu.photos, ...(Array.isArray(nouvelles) ? nouvelles : [])]);
   for (let k = 1; k <= pages.length; k++) {
@@ -180,7 +187,9 @@ export const lireStudio = async (base, cle) => {
     const rows = await r.json();
     if (!Array.isArray(rows)) return null;
     const d = rows[0] && rows[0].data;
-    return { photos: (d && Array.isArray(d.photos)) ? d.photos : [], numero: (d && d.numero) || cle };
+    const photos = await resoudrePhotos(base, (d && Array.isArray(d.photos)) ? d.photos : []);
+    if (!photos) return null;   // (24 déc.) une image de Storage qui ne se relit pas : pas su
+    return { photos, numero: (d && d.numero) || cle };
   } catch (_) { return null; }
 };
 
@@ -190,18 +199,45 @@ export const lireStudio = async (base, cle) => {
 // (src/ligneCas.js) : deux photos ajoutées vite à la suite, ou depuis deux appareils,
 // restent toutes les deux — la seconde écriture repart de la ligne RELUE, plus de
 // la liste lue avant la première. `changer` peut être rejoué (devancé ⇒ relu).
+// (24 déc., studio-storage) LES NOUVELLES IMAGES DANS STORAGE (src/studioStockage.js) : `changer` reçoit la ligne relue
+// (références déjà relues ⇒ leurs data-URL) ; ce qu'il rend est rangé par `versStockage` — une data-URL relue de Storage
+// redevient sa référence, une ancienne (déjà dans la base) y reste, une NOUVELLE manque : l'écriture n'a pas lieu, la
+// nouvelle est téléversée, puis tout est rejoué (`changer` peut l'être). Seau absent ou téléversement refusé ⇒ rangée
+// dans la base comme avant (`rangement: 'base'`). Rend en plus `rangement` : 'stockage' · 'base' · '' (rien de neuf).
 export const modifierStudio = async (base, cle, numero, changer) => {
-  let photos = null, rien = false;
-  const res = await modifierLigneCas({ base: base.url, id: ID_STUDIO(cle), entetes: (x) => base.auth(x), estampille: (o) => base.withOwner(o),
-    modifier: (actuel) => {
-      const lues = (actuel && Array.isArray(actuel.photos)) ? actuel.photos : [];
-      const p = changer(lues.slice());
-      if (p === false) { photos = lues; rien = true; return undefined; }
-      photos = p; rien = false;
-      return { ...(actuel || {}), numero, cle, photos: p, majAt: new Date().toISOString() };
-    } });
-  if (!res.ok) return { ok: false, raison: res.raison === 'lecture' ? 'lecture' : 'ecriture', statut: res.statut };
-  return rien ? { ok: true, photos, rien: true } : { ok: true, photos };
+  const televerses = new Map();
+  let enBase = false, neuves = false;
+  for (let tour = 0; tour < 3; tour++) {
+    let photos = null, rien = false, manquants = null;
+    const res = await modifierLigneCas({ base: base.url, id: ID_STUDIO(cle), entetes: (x) => base.auth(x), estampille: (o) => base.withOwner(o),
+      modifier: (actuel) => {
+        const brutes = (actuel && Array.isArray(actuel.photos)) ? actuel.photos : [];
+        noterEnLigne(brutes);
+        const lues = hydrater(brutes);
+        const p = changer(lues.slice());
+        if (p === false) { photos = lues; rien = true; return undefined; }
+        const v = versStockage(p, brutes, { televerses, enBase });
+        if (v.manquants.length) { manquants = v.manquants; return undefined; }
+        photos = p; rien = false;
+        return { ...(actuel || {}), numero, cle, photos: v.photos, majAt: new Date().toISOString() };
+      } });
+    if (manquants) {
+      neuves = true;
+      const pret = (await sonderStockage(base)) === 'pret';
+      if (!pret) { enBase = true; continue; }
+      for (const m of manquants) {
+        if (televerses.has(m.url)) continue;
+        const ref = await televerser(base, String(cle).replace(/_s\d+$/, ''), m.id, m.champ, m.url);
+        if (!ref) { enBase = true; break; }
+        televerses.set(m.url, { ref, vignette: m.champ === 'img' ? await vignetteDe(m.url) : '' });
+      }
+      continue;
+    }
+    if (!res.ok) return { ok: false, raison: res.raison === 'lecture' ? 'lecture' : 'ecriture', statut: res.statut };
+    const rangement = !neuves && !televerses.size ? '' : (enBase ? 'base' : 'stockage');
+    return rien ? { ok: true, photos, rien: true, rangement } : { ok: true, photos, rangement };
+  }
+  return { ok: false, raison: 'ecriture' };
 };
 
 // ── Détourage local ──────────────────────────────────────────────────────────

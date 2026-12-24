@@ -152,7 +152,8 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
     setOccupe('');
     if (!r.ok) { setMsg(r.raison === 'lecture' ? tr('sp.m.lectureKo') : tr('sp.m.ecritureKo')); return; }
     if (r.rien) { setMsg(tv('sp.m.plein', { n: PHOTOS_MAX_PAR_PAIRE })); return; }
-    appliquer(p, r.photos, tv('sp.m.rangee', { num: p.num }));
+    // (24 déc., studio-storage) Storage pas prêt (seau absent, téléversement refusé) : rangée dans la base comme avant, et DIT.
+    appliquer(p, r.photos, r.rangement === 'base' ? `${tv('sp.m.rangee', { num: p.num })} ${tr('sp.m.rangeeBase')}` : tv('sp.m.rangee', { num: p.num }));
     try { window.dispatchEvent(new CustomEvent('vrm:studio-range', { detail: { num: String(p.num), cle: String(p.cle) } })); } catch (_) {}
     if (onRange) { try { onRange(p); } catch (_) {} }
   };

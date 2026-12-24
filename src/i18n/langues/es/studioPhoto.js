@@ -43,6 +43,7 @@ export default {
   "sp.m.illisible": "No se pudo leer la foto: no se ha guardado nada. Inténtalo de nuevo.",
   "sp.m.lectureKo": "La base no ha respondido: no he guardado nada (para no borrar las fotos que ya hay). Inténtalo de nuevo.",
   "sp.m.ecritureKo": "No se pudo guardar la foto: inténtalo de nuevo.",
+  "sp.m.rangeeBase": "Guardada en la base: almacenamiento aún no listo.",
   "sp.m.plein": "Este par ya tiene {n} fotos: quita una para guardar otra.",
   "sp.m.plein.art": "Este artículo ya tiene {n} fotos: quita una para guardar otra.",
   "sp.m.rangee": "Foto guardada para el par N.º {num}.",

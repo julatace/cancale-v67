@@ -94,6 +94,9 @@ export function fichiersChoisis(photos, choix) {
 // ── Les deux lectures (base = { url, auth(), owner }) : undefined jamais, null = pas su, [] = rien. ──
 const filtreOwner = (base) => (base && base.owner ? `&owner=eq.${encodeURIComponent(base.owner)}` : '');
 // Les dossiers : SCALAIRES seulement (id, numero, date) — jamais les images de tous les dossiers (§4.4).
+// (24 déc., studio-storage) Une 1re photo rangée dans Storage n'a qu'une référence (`stockage:studio/…`) : on montre sa
+// vignette (240 px, dans la ligne). Rien d'autre n'est une image.
+const imageCouverture = (x) => (x && typeof x.p === 'string' && /^data:image\//.test(x.p) ? x.p : (x && typeof x.v === 'string' && /^data:image\//.test(x.v) ? x.v : ''));
 export async function lireDossiers(base) {
   try {
     const r = await fetch(`${base.url}/rest/v1/app_data?id=like.${encodeURIComponent('studio\\_photos\\_')}*${filtreOwner(base)}&select=id,numero:data->>numero,maj:data->>majAt&order=id.asc&limit=1000`, { headers: base.auth() });
@@ -107,11 +110,11 @@ export async function lireCouvertures(base, cles) {
   try {
     const ids = [...new Set((cles || []).map((k) => PREFIXE + k))].slice(0, RECENTS_MAX);
     if (!ids.length) return {};
-    const r = await fetch(`${base.url}/rest/v1/app_data?id=in.(${ids.map(encodeURIComponent).join(',')})${filtreOwner(base)}&select=id,p:data->photos->0->>img`, { headers: base.auth() });
+    const r = await fetch(`${base.url}/rest/v1/app_data?id=in.(${ids.map(encodeURIComponent).join(',')})${filtreOwner(base)}&select=id,p:data->photos->0->>img,v:data->photos->0->>vignette`, { headers: base.auth() });
     if (!r.ok) return null;
     const j = await r.json();
     const out = {};
-    for (const x of Array.isArray(j) ? j : []) if (x && typeof x.p === 'string') out[String(x.id).slice(PREFIXE.length)] = x.p;
+    for (const x of Array.isArray(j) ? j : []) { const im = imageCouverture(x); if (im) out[String(x.id).slice(PREFIXE.length)] = im; }
     return out;
   } catch (_) { return null; }
 }

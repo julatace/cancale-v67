@@ -3365,7 +3365,7 @@ brancherReprise({ ctx: () => ({ url: SUPABASE_URL, entetes: () => sbAuth(), avec
 // ── STUDIO PHOTO : la base de ses lignes `studio_photos_{N°}` ────────────────
 // (18 déc., sans-cle-detourage) Plus aucune clé de détourage : le détourage se fait dans le navigateur (src/studioPhoto.js).
 
-const STUDIO_BASE = { url: SUPABASE_URL, auth: (e) => sbAuth(e), withOwner: (r) => withOwner(r), conflit: () => SB_CONFLICT, entete: () => enTeteSession() };
+const STUDIO_BASE = { url: SUPABASE_URL, auth: (e) => sbAuth(e), withOwner: (r) => withOwner(r), owner: () => (AUTH.user && AUTH.user.id) || '', conflit: () => SB_CONFLICT, entete: () => enTeteSession() };
 
 // ⚠️ Vérification anti-robot (src/captcha.js) : sur les routes que GoTrue
 // protège, le jeton Turnstile part dans le corps. Clé de site vide ⇒ le corps
