@@ -112,5 +112,6 @@ export default {
   "pmasse.ebay.etat.brouillon": "eBay: bozza",
   "pmasse.ebay.etat.cree": "eBay: da preparare",
   "pmasse.ebay.etat.attente": "eBay: in attesa",
-  "pmasse.fermer": "Chiudi, continua da solo"
+  "pmasse.fermer": "Chiudi, continua da solo",
+  "pmasse.dest.libelleUn": "Cosa fare di questo articolo"
 };

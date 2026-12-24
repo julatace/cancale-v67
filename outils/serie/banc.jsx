@@ -35,6 +35,7 @@ poserIcone(Icon);
 const P = new URLSearchParams(location.search);
 document.documentElement.setAttribute('data-theme', P.get('theme') === 'dark' ? 'dark' : 'light');
 if (P.get('plan') === 'pro') publierAbonnement({ ok: true, plan: 'pro', acces: true, statut: 'active', obligatoire: true });
+if (P.get('plan') === 'illimite') publierAbonnement({ ok: true, plan: 'illimite', acces: true, statut: 'active', obligatoire: true });   // (24 déc.) 24,99 € : Vinted ET eBay
 if (P.get('plan') === 'gratuit') publierAbonnement({ ok: true, plan: 'gratuit', acces: true, statut: 'active', obligatoire: true });
 window.__serie = SERIE; window.__serieWorker = workerActif;
 
@@ -128,6 +129,12 @@ const M = {
   ecrireJournal: async (j) => { window.__journalEcritures = (window.__journalEcritures || 0) + 1; if (P.get('journalKo') === '1') return null; localStorage.setItem('banc_journal', JSON.stringify(j)); return true; },
   prixIA: P.get('prixia') === '1' ? async (ch) => { window.__prixIA = (window.__prixIA || 0) + 1; const base = { Nike: 65, Adidas: 55, 'New Balance': 80, Asics: 70, Converse: 40, Veja: 60 }[ch.marque] || 45; return { estimation: { prix: base, min: base - 10, max: base + 10, confiance: 'moyenne', raison: 'D’après 4 ventes proches, vendues en 9 jours' } }; } : false,
 };
+// (24 déc., publier-masse) eBay INVENTÉ : la route photo rend une adresse, le brouillon est rangé ici (un par N°, jamais deux).
+window.__ebay = [];
+M.appelEbay = async (c) => (c && c.action === 'photo' ? { j: { ok: true, url: 'https://i.ebayimg.com/banc/' + Math.random().toString(36).slice(2, 8) + '.jpg' } } : { j: { ok: false } });
+M.photosDeFiche = async () => ['data:image/jpeg;base64,/9j/4AAQ'];
+M.preparerBrouillonEbay = async (p, o) => { const d = window.__ebay.find((x) => x.num === p.num); if (d) return { accepte: true, deja: true, brouillonId: d.id, manque: [] };
+  const id = 'eb' + p.num; window.__ebay.push({ id, num: p.num, titre: o.titre, prix: o.prix, photos: p.photos.length, sku: 'VRM-' + p.num }); return { accepte: true, brouillonId: id, manque: [] }; };
 // (24 déc.) La file qui refuse UNE écriture (`__fileKoUneFois`) : la coupure entre la création des fiches et la mise en file.
 const mefOrig = M.mettreEnFileAussi;
 M.mettreEnFileAussi = async (d) => { if (window.__fileKoUneFois) { window.__fileKoUneFois = false; window.__fileRefusee = (window.__fileRefusee || 0) + 1; return { ok: false, raison: 'ecriture' }; } return mefOrig(d); };

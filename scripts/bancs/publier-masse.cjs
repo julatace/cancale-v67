@@ -248,7 +248,7 @@ async function parcours(browser, { nom, largeur, tactile, sombre, complet }) {
       if (await page.$('[data-ms-prix]')) { const f = await page.$('[data-ms-prix] button[aria-label]'); if (f) await f.click().catch(() => {}); await page.waitForTimeout(500); }
       await toucher(page, tactile, '[data-ms-pourtous] [data-ms-dest="brouillon"]');
       await toucher(page, tactile, '[data-se-publier]');
-      await page.waitForSelector('[data-ms-prix-oui]', { timeout: 15000 });
+      await page.waitForSelector('[data-ms-prix-oui]', { timeout: 15000 }); await page.waitForTimeout(900);
       await toucher(page, tactile, '[data-ms-prix-oui]');
       await att(page, (n) => Object.keys(window.__file().jobs).length >= n, nArt, 60000).catch(() => {});
       const j = await page.evaluate(() => Object.values(window.__file().jobs).map((x) => x.mode || ''));
@@ -270,6 +270,35 @@ async function parcours(browser, { nom, largeur, tactile, sombre, complet }) {
   return { ctx, erreurs };
 }
 
+// eBay (24,99 € : Vinted ET eBay) : le choix des sites, puis un BROUILLON eBay par article (SKU VRM-{N°}), jamais deux.
+async function parcoursEbay(browser, { nom, largeur, tactile, sombre }) {
+  const ctx = await browser.newContext({ viewport: { width: largeur, height: largeur < 700 ? 844 : 960 }, deviceScaleFactor: 1, hasTouch: tactile, colorScheme: sombre ? 'dark' : 'light' });
+  const page = await ctx.newPage(); const erreurs = []; page.on('pageerror', (e) => erreurs.push(String(e.message || e)));
+  try {
+    await page.goto(`http://127.0.0.1:${PORT}/?plan=illimite&ia=1&iams=40&masque=forme&prixia=1&modeles=1${sombre ? '&theme=dark' : ''}`); await page.waitForSelector('[data-se]');
+    await page.evaluate(() => new Promise((ok) => { localStorage.clear(); const r = indexedDB.deleteDatabase('vrm-photos-vrac'); r.onsuccess = r.onerror = r.onblocked = () => ok(); }));
+    await page.reload(); await page.waitForSelector('[data-se]');
+    const L = lot({ W: 180, H: 240, seed: 5, n: 4, intercalaires: true, pieges: false }); const nArt = L.verite.length;
+    await page.evaluate((l) => window.__monterFichiers(l), await fichiersDe(page, L));
+    await page.waitForSelector('[data-vrac="groupes"]', { timeout: 900000, state: 'attached' });
+    for (let k = 0; k < 40; k++) { const b = await page.$('[data-vrac-ok]'); if (!b) break; await toucher(page, tactile, '[data-vrac-ok]'); await page.waitForTimeout(60); }
+    await toucher(page, tactile, '[data-vrac-valider]'); await page.waitForSelector('[data-se-vue="grille"]'); await ATTENDRE_ANALYSE(page); await relireAVerifier(page, tactile);
+    dit(!!(await page.$('[data-ms-pourtous] [data-ms-site="deux"]')), `${nom} E : 24,99 € ⇒ « Vinted · eBay · Les deux » proposé`);
+    await toucher(page, tactile, '[data-ms-pourtous] [data-ms-site="deux"]');
+    await page.evaluate(() => { const e = document.querySelector('[data-ms-pourtous]'); if (e) e.scrollIntoView({ block: 'center' }); });
+    await page.waitForTimeout(400);
+    await capture(page, `${nom}-e1-sites.png`, { animations: 'disabled' });
+    await toucher(page, tactile, '[data-se-publier]'); await page.waitForSelector('[data-ms-prix-oui]', { timeout: 15000 }); await page.waitForTimeout(900); await toucher(page, tactile, '[data-ms-prix-oui]');
+    await att(page, (n) => window.__ebay.length >= n, nArt, 60000).catch(() => {});
+    await page.waitForTimeout(1500);
+    const e = await page.evaluate(() => ({ ebay: window.__ebay.map((x) => x.sku + ':' + x.prix + ':' + x.photos), file: Object.keys(window.__file().jobs).length, chips: document.querySelectorAll('[data-ms-ebay="brouillon"]').length }));
+    dit(e.ebay.length === nArt && new Set(e.ebay.map((x) => x.split(':')[0])).size === nArt && e.file === nArt && e.chips === nArt, `${nom} E : ${nArt} articles ⇒ ${nArt} tâches Vinted + ${nArt} brouillons eBay (SKU VRM-N°, prix accordé)`, e);
+    await enHaut(page);
+    await capture(page, `${nom}-e2-ebay-brouillons.png`, { animations: 'disabled' });
+    await visuels(page, nom, 'ebay');
+  } catch (e) { dit(false, `${nom} E : interrompu`, String(e && e.message || e).slice(0, 300)); }
+  return { ctx, erreurs };
+}
 async function lancer(mutation) {
   rouges = 0; verts = 0;
   await construire(mutation);
@@ -281,6 +310,7 @@ async function lancer(mutation) {
       const [l, th] = t.split('-'); const conf = { nom: t, largeur: Number(l), tactile: Number(l) < 700, sombre: th === 'sombre', complet: (t === '1512-clair' && process.env.BANC_COMPLET !== '0') || process.env.BANC_COMPLET === '1' };
       const r = await parcours(browser, conf); dit(!r.erreurs.length, `${conf.nom} : aucune erreur de page`, r.erreurs); await r.ctx.close();
     }
+    if (!PROUVE && process.env.BANC_EBAY !== '0') for (const t of (process.env.BANC_EBAY_LARGEURS || '1512-clair,390-sombre').split(',')) { const [l, th] = t.split('-'); const r = await parcoursEbay(browser, { nom: t, largeur: Number(l), tactile: Number(l) < 700, sombre: th === 'sombre' }); dit(!r.erreurs.length, `${t} E : aucune erreur de page`, r.erreurs); await r.ctx.close(); }
   } finally { await browser.close(); serveur.close(); }
   return rouges;
 }

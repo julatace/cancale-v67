@@ -112,5 +112,6 @@ export default {
   "pmasse.ebay.etat.brouillon": "eBay: draft",
   "pmasse.ebay.etat.cree": "eBay: to prepare",
   "pmasse.ebay.etat.attente": "eBay: waiting",
-  "pmasse.fermer": "Close, it carries on by itself"
+  "pmasse.fermer": "Close, it carries on by itself",
+  "pmasse.dest.libelleUn": "What to do with this item"
 };

@@ -681,7 +681,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         <ChampsPrix v={a.champs} poser={poser} marques={a.marques} vu={vu}/>
         {a.prixPar === 'ia' && a.prixRaison ? <p className="se-note" data-ms-prix-raison=""><Glyphe nom="spark" taille={12}/> {a.prixRaison}</p> : null}
         <div className="ms-pourtous" data-ms-dest-article={destinationDe(a, tous)}>
-          <div className="ms-pourtous-tete"><b>{tr('pmasse.dest.libelle')}</b></div>
+          <div className="ms-pourtous-tete"><b>{tr('pmasse.dest.libelleUn')}</b></div>
           <Destination valeur={destinationDe(a, tous)} onChange={(k) => changerArt(ici, { destination: k, maj: Date.now() })}/>
           {sitesOuverts.length > 1 ? <ChoixSites valeur={sitesDe(a, sitesTous)} deux={deuxOuverts} onChange={(l) => changerArt(ici, { sites: l, maj: Date.now() })}/> : null}
         </div>
