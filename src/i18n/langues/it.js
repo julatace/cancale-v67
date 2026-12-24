@@ -551,6 +551,7 @@ export default {
   "oa.accepterDes": "Accetta da",
   "oa.refuserSous": "Rifiuta sotto",
   "oa.voirPlus": { one: "Mostra altri {n}", other: "Mostra altri {n}" },
+  "ms.voirPlus": { one: "Mostra altra {n} conversazione", other: "Mostra altre {n} conversazioni" },
   "oa.decocher": "Deseleziona",
   "oa.enSerie": { one: "Imposta in serie · {n}", other: "Imposta in serie · {n}" },
   "oa.histo.version": "versione {n}",

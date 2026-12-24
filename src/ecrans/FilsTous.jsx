@@ -267,6 +267,7 @@ import { ouvrirFicheAcheteur } from '../crm/api.js';
 import ModelesReponse from '../crm/ModelesReponse.jsx';
 import { prendreSiteMessages, leverSiteMessages, sitesMontresMessages, EVT_SITE_MESSAGES } from '../messagesSiteLien.js';   // (19 déc., clic partout)
 import { MarqueNouveau, useNouveautes } from '../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : un fil dont le dernier message n'est pas encore vu
+import { filsMontresParCompte, MS_PAS } from '../messages/montresParCompte.js';   // (24 déc., messages-recents) chaque compte montre les siennes, « Voir plus »
 // Le fil d'un échange eBay : la question, ses réponses, et « Envoyer » sur SON clic
 // (confirmé) seulement pour une question d'acheteur sur une annonce — la route relit
 // la question chez eBay juste avant (`repondre`, AddMemberMessageRTQ).
@@ -352,6 +353,9 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   // disait « Toutes · Non lues » (banc messages-justes).
   // (16 déc., décision) « Toutes · Offres · Non lues » (ce sont des conversations), le même mot au téléphone et à l'ordinateur.
   const [vue, setVue] = React.useState('toutes');
+  // (24 déc., messages-recents) Combien de conversations chaque compte montre : MS_PAR_COMPTE d'abord, MS_PAS de plus par toucher.
+  const [plusDe, setPlusDe] = React.useState({});
+  const voirPlus = (cle) => setPlusDe((p) => ({ ...p, [cle]: (Number(p[cle]) || 0) + MS_PAS }));
   // (19 nov. soir, NATIF.md §2 bis) À l'ordinateur : « Choisir une action ▾ » et le filtre Site (sur les fils DÉJÀ lus : un fil
   // est d'un site s'il porte une conversation de ce site) ; l'avatar de la personne et la vignette de l'article sur chaque fil.
   const ordinateur = useOrdinateur();
@@ -704,11 +708,14 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
               {!filsMontres.length ? <div data-fils-filtre-vide={vue} className="vrm-ms-rien">{tr(vue === 'offres' ? 'verre2.msg.aucuneOffre' : vue === 'nonlues' ? 'verre2.msg.aucuneNonLue' : vue === 'arepondre' ? 'rac.prop.aucune' : 'msg.aucuneIci')}
                 {/* (23 déc., messages-design) Un état vide dit quoi faire : revenir à toutes les conversations (la vue seule change). */}
                 {vue !== 'toutes' ? <div style={{ marginTop: 8 }}><BoutonNatif variante="texte" ajuste onClick={() => setVue('toutes')} attrs={{ 'data-fils-voir-toutes': '' }}>{tr('mclair.voirToutes')}</BoutonNatif></div> : null}</div> : null}
-              {(() => { let reste = 80; return groupesFils.map((g) => {
-                if (reste <= 0) return null;
-                const vus = g.fils.slice(0, reste); reste -= vus.length;
+              {/* (24 déc., messages-recents — Julien : « toutes les conversations soient mises dans les messages. Tout ») Plus de
+                  plafond SILENCIEUX : avant, 80 rangées pour TOUS les comptes réunis, le compte de l'onglet d'abord — ses 300
+                  conversations prenaient les 80 places et les autres comptes (leurs récentes comprises) n'étaient jamais montrés.
+                  Désormais chaque compte montre ses MS_PAR_COMPTE plus récentes, puis « Voir N conversations de plus » (rien de caché
+                  sans le dire ; `data-msg-groupe-montres` = rangées posées, `data-msg-groupe-n` = toutes). */}
+              {filsMontresParCompte(groupesFils, plusDe).map(({ g, vus, restent }) => {
                 return (
-                  <section key={g.cle} className="vg-ms-groupe" data-msg-groupe={g.cle} data-msg-groupe-onglet={g.onglet ? '1' : undefined} data-msg-groupe-n={g.fils.length}>
+                  <section key={g.cle} className="vg-ms-groupe" data-msg-groupe={g.cle} data-msg-groupe-onglet={g.onglet ? '1' : undefined} data-msg-groupe-n={g.fils.length} data-msg-groupe-montres={vus.length}>
                     <h3 className="vg-ms-groupe-h">
                       {g.plateforme ? <span className="vg-ms-logo" aria-hidden="true"><LogoSite site={g.plateforme}/></span> : null}
                       {telV4 && g.compte ? <CompteV4 compte={{ uid: String(g.compte).replace(/^lbc-account:/, ''), login: g.nom || NOM_SITE[g.plateforme] || tr('avenir.compteSans'), site: g.plateforme }} taille={22}/>
@@ -780,9 +787,12 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                         );
                       })}
                     </div>
+                    {restent > 0 ? <div className="vg-ms-plus" style={{ padding: '8px 16px' }}>
+                      <BoutonNatif variante="texte" ajuste onClick={() => voirPlus(g.cle)} attrs={{ 'data-msg-voir-plus': g.cle, 'data-msg-restent': String(restent) }}>{tr('ms.voirPlus', { n: Math.min(MS_PAS, restent) })}</BoutonNatif>
+                    </div> : null}
                   </section>
                 );
-              }); })()}
+              })}
             </>}
           {/* (22 nov.) Dit sous la liste une fois la liste là : posé pendant la lecture, il était poussé hors de la fenêtre.
               (10 déc., bugs-ordi) Avec la marge des rangées (16) : il était collé au bord gauche du volet (banc ordi-bugs-10dec M1). */}

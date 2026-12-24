@@ -60,6 +60,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Domande frequenti nell’annuncio eBay', 'Dalle domande ricevute, al tuo tocco.'],
     de: ['Häufige Fragen im eBay-Angebot', 'Aus erhaltenen Fragen, auf deinen Tipp.'],
   },
+  'messages-tous-comptes': {
+    en: ['Messages: every account, all its conversations', 'Most recent first, then “Show more”.'],
+    es: ['Mensajes: cada cuenta, todas sus conversaciones', 'Las más recientes primero, luego «Ver más».'],
+    it: ['Messaggi: ogni account, tutte le conversazioni', 'Le più recenti prima, poi «Mostra altre».'],
+    de: ['Nachrichten: jedes Konto, alle Unterhaltungen', 'Die neuesten zuerst, dann „Mehr zeigen“.'],
+  },
   'ebay-soldes-weekend': {
     en: ['eBay sale this weekend, on everything', 'Your minimum price is never crossed.'],
     es: ['Rebajas eBay este fin de semana, en todo', 'Tu precio mínimo nunca se cruza.'],
