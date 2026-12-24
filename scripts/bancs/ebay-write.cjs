@@ -53,7 +53,9 @@ global.fetch = async (url, opts = {}) => {
   }
   return new Response('{}', { status: 200 });
 };
-const faireRes = () => { const r = { code: null, corps: null }; r.status = (n) => { r.code = n; return r; }; r.json = (o) => { r.corps = o; return r; }; r.end = () => r; return r; };
+// (24 déc., bancs-ebay) La VRAIE forme de la réponse Vercel : `res.setHeader` existe (la route pose `Cache-Control: no-store`
+// depuis le 11 nov., B118) ; l'ancien faux objet n'en avait pas et le banc mourait avant le premier contrôle.
+const faireRes = () => { const r = { code: null, corps: null, entetes: {} }; r.setHeader = (k, v) => { r.entetes[String(k).toLowerCase()] = v; return r; }; r.status = (n) => { r.code = n; return r; }; r.json = (o) => { r.corps = o; return r; }; r.end = () => r; return r; };
 const item = { title: 'Nike Air Max 1 Aquatone Bleu T44', categoryId: '15709', price: '68', quantity: 1, conditionId: '3000', photos: ['https://x/1.jpg', 'https://x/2.jpg'], aspects: { Marque: 'Nike', 'Pointure EU': '44', Couleur: 'Bleu', 'Département': 'Homme', Style: 'Basket', Type: 'Basket' }, shippingCost: '5', description: 'Basket Nike' };
 
 (async () => {
