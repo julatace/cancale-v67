@@ -28,6 +28,7 @@
 // ⚠️ Les contrats `data-*` (prérequis, navigateurs, ordinateur nécessaire, accès
 //    offert, contact, confiance) sont lus par les audits et les bancs : ne pas les retirer.
 import React from 'react';
+import { MentionTva } from './abonnement/MentionTva.jsx';   // (24 déc.) « TTC » ou « TVA non applicable, art. 293 B du CGI »
 import { lazySur } from './chargementSur.js';   // (15 nov.) un morceau qui rate : relancé, puis rechargement propre ou « Mettre à jour VRM »
 import { tr, listeDansLaLangue, monnaie } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
@@ -356,6 +357,7 @@ export default function Accueil({ onEntrer }) {
                   {OFFRES_VENDUES.map((cle) => (
                     <span key={cle} data-prix-ligne-offre={cle}><b>{tr('offres.nom.' + cle)} {cle === 'gratuit' ? tr('offres.prixGratuit') : tr('offres.prixMois', { prix: prixTexte(cle === 'pro' ? PRIX_PRO_MOIS : cle === 'illimite' ? PRIX_ILLIMITE_MOIS : PRIX_EXTENSION_MOIS) })}</b>{tr('offres.court.' + cle, { n: LIMITES_OFFRES[cle].comptesVinted })}</span>
                   ))}
+                  {' '}<MentionTva/>
                 </p>
               </div>
               {/* (1er déc., Julien : « mets les logos des plateformes ») « Marche avec » — usage nominatif : les marques telles
@@ -513,7 +515,7 @@ export default function Accueil({ onEntrer }) {
                   <article key={cle} className={`av-offre av-offre-${cle}`} data-offre={cle} data-prix-offre={prix || '0'}>
                     {cle === 'pro' ? <span className="vf-reco" data-plus-choisi="">{tr('offres.recommande')}</span> : null}
                     <h3>{tr('offres.nom.' + cle)}</h3>
-                    <div className="av-montant"><b>{prix ? prixLu(prix) : prixLu('0')}</b>{prix ? <span>{tr('accueil.prix.parMois')}</span> : null}</div>
+                    <div className="av-montant"><b>{prix ? prixLu(prix) : prixLu('0')}</b>{prix ? <span>{tr('accueil.prix.parMois')}</span> : null}{prix ? <> <MentionTva/></> : null}</div>
                     <ul className="av-inclus" data-inclus={cle}>
                       {inclusDe(cle).map(([k, p]) => <li key={k} data-inclus-ligne={k}><Coche />{tr(k, p)}</li>)}
                     </ul>
@@ -533,6 +535,7 @@ export default function Accueil({ onEntrer }) {
             <p className="av-prix-an" data-prix-an="">
               {tr('accueil.offres.an', { n: MOIS_OFFERTS_AN, nomExt: tr('offres.nom.extension'), ext: prixTexte(PRIX_EXTENSION_AN), nomPro: tr('offres.nom.pro'), pro: prixTexte(PRIX_PRO_AN) })}
               {' '}<span data-prix-jour={PRIX_PRO_JOUR}>{tr('accueil.offres.jour', { nom: tr('offres.nom.pro'), prix: prixTexte(PRIX_PRO_JOUR) })}</span>
+              {' '}<MentionTva/>
             </p>
             <details className="av-comparer" data-comparer="">
               <summary><span>{tr('accueil.offres.comparer')}</span><span className="av-temps-plus" aria-hidden="true">+</span></summary>

@@ -16,6 +16,7 @@
 //  catalogue), le comparatif des 43 lignes en feuille, « Sans surprise », questions.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { MentionTva } from './MentionTva.jsx';   // (24 déc.) « TTC » ou « TVA non applicable, art. 293 B du CGI »
 import { tr, langueCourante, ajouterTextes, localeCourante } from '../i18n/index.js';
 import { LIMITES_OFFRES } from '../../api/_lib/plan-offres.js';
 import { illimiteOuvertAuxClients, PRIX_ANNUEL_CENTIMES, prixRemise, droitsIa } from '../../api/_lib/plan-regle.js';
@@ -83,7 +84,7 @@ function Prix({ offre, periode, grand = false }) {
 }
 function SousPrix({ offre, periode }) {
   if (!PRIX_OFFRES[offre]) return null;
-  return <p className="o3-sousprix">{periode === 'an' ? tr('o3.anSoit', { an: euros(annuel(offre)), mois: euros(parMoisAn(offre)) }) : tr('o3.ouAn', { an: euros(annuel(offre)), p: remiseAn(offre) })}</p>;
+  return <p className="o3-sousprix">{periode === 'an' ? tr('o3.anSoit', { an: euros(annuel(offre)), mois: euros(parMoisAn(offre)) }) : tr('o3.ouAn', { an: euros(annuel(offre)), p: remiseAn(offre) })} <MentionTva/></p>;
 }
 function Gains({ offre }) {
   return (

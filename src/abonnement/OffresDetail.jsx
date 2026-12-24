@@ -8,6 +8,7 @@
 //  Style de SON app (offresDetail.css) : noir profond, cartes anthracite, gros chiffres blancs, aucun aplat de couleur.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { MentionTva } from './MentionTva.jsx';   // (24 déc.) la mention TVA
 import { createPortal } from 'react-dom';
 import { tr, langueCourante } from '../i18n/index.js';
 import { illimiteOuvertAuxClients } from '../../api/_lib/plan-regle.js';
@@ -28,7 +29,7 @@ function nombre(c) {
 const prixCourt = (o) => nombre(PRIX_OFFRES[o]) + '\u00a0€';
 export function Prix({ offre }) {
   const c = PRIX_OFFRES[offre];
-  return <span className="od-prix" data-od-prix={c}>{nombre(c)}<small>€{offre === 'gratuit' ? '' : tr('od.parMois')}</small></span>;
+  return <span className="od-prix" data-od-prix={c}>{nombre(c)}<small>€{offre === 'gratuit' ? '' : tr('od.parMois')}</small>{offre === 'gratuit' ? null : <> <MentionTva/></>}</span>;
 }
 
 // Ce que l'offre `o` AJOUTE à l'offre du dessous : une ligne dont la valeur change et n'est pas « non ».

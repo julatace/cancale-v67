@@ -6,6 +6,7 @@
 // `remisePremierPaiement` de mode=checkout) et l'offre « à vie » (`x.lancement`). Aucun écran ne calcule un prix
 // à part : `audit-prix-avant-paiement` le vérifie. Offre inconnue ⇒ rien n'est dit.
 import React from 'react';
+import { MentionTva } from './MentionTva.jsx';   // (24 déc.) « TTC » ou « TVA non applicable, art. 293 B du CGI »
 import { tr } from '../i18n/index.js';
 import { recapPaiement, remisesDe } from './recapPaiement.js';
 import { montantCourt } from './PlansSoloPro.jsx';
@@ -17,5 +18,5 @@ export function RecapPaiement({ x, offre, annuel = false, style }) {
   return <p className="vf-petit" style={style} data-paiement-recap={offre} data-paiement-recap-formule={annuel ? 'annuel' : 'mensuel'} data-paiement-recap-centimes={r.centimes}
     data-paiement-premier-centimes={r.premier && r.premier.centimes != null ? r.premier.centimes : undefined} data-paiement-vie-centimes={r.vie ? r.vie.centimes : undefined}>
     {r.premier ? tr(r.premier.cle, { prix1: r.premier.centimes != null ? montantCourt(r.premier.centimes) : '', p: r.premier.pourcent, prix }) : tr(r.cle, { prix })}
-    {r.vie ? <> {tr(r.vie.cle, { n: r.vie.places, p: r.vie.pourcent, prix: montantCourt(r.vie.centimes) })}</> : null} {tr('paiement.recap.suite')}</p>;
+    {r.vie ? <> {tr(r.vie.cle, { n: r.vie.places, p: r.vie.pourcent, prix: montantCourt(r.vie.centimes) })}</> : null} {tr('paiement.recap.suite')} <MentionTva x={x}/></p>;
 }

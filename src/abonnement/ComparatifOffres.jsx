@@ -12,6 +12,7 @@
 //  Couleurs (23 déc. soir) : celles de SON app, offresDetail.css (noir profond, cartes anthracite, le blanc pour accent).
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { MentionTva } from './MentionTva.jsx';   // (24 déc.) la mention TVA
 import { tr, langueCourante, ajouterTextes } from '../i18n/index.js';
 import { illimiteOuvertAuxClients, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, PRIX_ILLIMITE_CENTIMES } from '../../api/_lib/plan-regle.js';
 import { OFFRES_VENDUES, GROUPES_OFFRES, lignesDuGroupe, valeurOffre, formeValeur, texteValeur } from './catalogueOffres.js';
@@ -76,7 +77,7 @@ export default function ComparatifOffres({ bientot = null, onChoisir = null, tit
     const dedans = (<>
       {reco ? <span className="oc-reco" data-plus-choisi="">{tr('od.recommande')}</span> : bt ? <span className="oc-bientot" data-oc-bientot="">{tr('od.bientot')}</span> : <span className="oc-reco oc-reco-vide" aria-hidden="true"/>}
       <b className="oc-nom">{nomCourt(c)}</b>
-      <span className="oc-prix" data-oc-prix={PRIX_OFFRES[c]}><b>{montant(PRIX_OFFRES[c])}</b>{c === 'gratuit' ? null : <small>{tr('od.parMois')}</small>}</span>
+      <span className="oc-prix" data-oc-prix={PRIX_OFFRES[c]}><b>{montant(PRIX_OFFRES[c])}</b>{c === 'gratuit' ? null : <small>{tr('od.parMois')} <MentionTva/></small>}</span>
     </>);
     return (
       <span key={c} role="columnheader" className="oc-col" data-oc-offre={c} data-reco={reco ? '' : undefined} data-bientot={bt ? '' : undefined}>

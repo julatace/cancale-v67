@@ -13,6 +13,7 @@
 //  IaOrdinateur), IA en ligne (Abonnement, IaEnLigneCompteur), « Publier tout seul » (ReglagesPublier).
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { texteMentionTva } from './MentionTva.jsx';
 import { OFFRE_MINIMALE } from '../../api/_lib/plan-regle.js';
 import { PRIX_OFFRES_CENTIMES, cleNomOffre } from './offresInclus.js';
 import { montantCourt } from './PlansSoloPro.jsx';
@@ -35,7 +36,7 @@ export function iaHorsOffre() {
 export const iaHorsOffreIci = (n) => { try { return iaHorsOffre() && chromePermisIci(n); } catch (_) { return false; } };
 
 export const offreIa = () => OFFRE_MINIMALE.ia;
-export const raisonIaHorsOffre = () => tr('iaHo.raison', { nom: tr(cleNomOffre(offreIa())), prix: montantCourt(PRIX_OFFRES_CENTIMES[offreIa()] || 0) });
+export const raisonIaHorsOffre = () => tr('iaHo.raison', { nom: tr(cleNomOffre(offreIa())), prix: montantCourt(PRIX_OFFRES_CENTIMES[offreIa()] || 0) }) + ' ' + texteMentionTva();   // (24 déc.) la mention TVA
 
 export function BoutonIaHorsOffre({ ecran, children, large = false, taille = 'normal' }) {
   return (

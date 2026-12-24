@@ -7,6 +7,7 @@
 // ne sont pas montés ; à leur place, des cartes au faux gabarit et la proposition de l'offre.
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { texteMentionTva } from './MentionTva.jsx';   // (24 déc.) la mention TVA
 import { OFFRE_CIBLE_CALCULS, gabaritDe, calculsDansOffreApp } from './calculsOffre.js';
 import { abonnementPublie, suivreAbonnement } from './etatAbonnement.js';
 import { ouvrirOffres } from './ouvrirOffres.js';
@@ -63,7 +64,7 @@ export function EcranCalculsFerme({ ecran = 'compta', titre = '' }) {
         ); })}
       </div>
       <Bouton variante="plein" large onClick={() => ouvrirOffres(OFFRE_CIBLE_CALCULS)} attrs={{ 'data-calculs-ferme-offre': OFFRE_CIBLE_CALCULS, 'data-calculs-ferme-prix': c != null ? String(c) : '' }}>
-        {prix ? tr('calculs.ecran.boutonPrix', { offre: nom, prix }) : tr('calculs.ecran.bouton', { offre: nom })}
+        {prix ? tr('calculs.ecran.boutonPrix', { offre: nom, prix }) + ' ' + texteMentionTva() : tr('calculs.ecran.bouton', { offre: nom })}
       </Bouton>
     </section>
   );
