@@ -22,7 +22,9 @@ export function prefixesComptes(comptes, archive = 'B') {
   return out;
 }
 
-const FAMILLES_APERCU = ['chaussures', 'vetements', 'accessoires'];
+// (24 déc.) L'aperçu « par catégorie » montre des familles de TOUT vendeur (VRM n'est pas un outil de sneakers, §2.11) :
+// la famille « chaussures » existe (src/etiquetage/modeles.js) mais n'est pas un exemple imposé à tous.
+const FAMILLES_APERCU = ['vetements', 'accessoires', 'sacs'];
 
 export default function ChoixModele({ valeur, onChange, archive = 'B', comptes: comptesDonnes = [], compact = false, titre = true }) {
   // Sans comptes donnés (Paramètres) : ceux rangés sur l'appareil (`vinted_accounts`) — un compte inconnu garde les chiffres.
@@ -51,7 +53,8 @@ export default function ChoixModele({ valeur, onChange, archive = 'B', comptes: 
       const cs = comptes.length ? comptes.slice(0, 3) : [{ uid: '1' }];
       const pre = { ...prefixesComptes(cs, arch), ...(comptes.length ? (c.comptes || {}) : {}) };
       const mc = lireModele({ id: 'compte', comptes: pre });
-      const nomDe = (x, i) => x.nom || tr('edp.compteN', { n: i + 1 });
+      // Le NOM du compte (son pseudo) ; un compte sans nom lu n'a pas de légende (jamais « Compte 1 », un bouche-trou).
+      const nomDe = (x) => x.nom || '';
       const l = cs.length >= 3
         ? cs.map((x, i) => ({ n: (exempleModele(mc, { archive: arch, article: { uid: x.uid }, n: 1 }).exemples || [])[0] || '', sous: nomDe(x, i) }))
         : (exempleModele(mc, { archive: arch, article: { uid: cs[0].uid }, n: 3 }).exemples || []).map((n, i) => ({ n, sous: i === 0 ? nomDe(cs[0], 0) : '' }));
@@ -82,8 +85,8 @@ export default function ChoixModele({ valeur, onChange, archive = 'B', comptes: 
                 const sous = a.n.filter((x) => x.sous); const une = sous.length === 1 ? sous[0].sous : '';
                 return <span className="etq-carte-ex-bloc" aria-hidden="true">
                   <span className="etq-carte-ex" data-avec-sous={sous.length > 1 ? '1' : undefined}>
-                    {a.n.length ? a.n.map((x, i) => (
-                      <span key={i} className="etq-carte-n"><span className="etq-pl">{x.n}</span>{x.sous && !une ? <span className="etq-pl-sous">{x.sous}</span> : null}</span>))
+                    {a.n.length ? a.n.map((x) => (
+                      <span key={(x.sous || '') + ':' + x.n} className="etq-carte-n"><span className="etq-pl">{x.n}</span>{x.sous && !une ? <span className="etq-pl-sous">{x.sous}</span> : null}</span>))
                       : <span className="etq-carte-refus">{a.texte}</span>}
                   </span>
                   {une ? <span className="etq-pl-sous">{une}</span> : null}
