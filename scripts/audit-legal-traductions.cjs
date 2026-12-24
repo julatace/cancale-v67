@@ -34,7 +34,7 @@ async function juger(mut = {}) {
   for (const l of L.LANGUES_LEGAL) {
     const D = (await import(pathToFileURL(path.join(R, `src/i18n/langues/${l}/vitrine.js`)).href)).default;
     const mots = new RegExp(`${l}: \\['([^']+)', '([^']+)'\\]`).exec(editeur);
-    if (!mots || mots[1] !== D['lg.attente.mediateur'] || mots[2] !== D['lg.aCompleter']) rouges.push(`L6 ${l} : editeur.js ≠ dictionnaire`);
+    if (!mots || mots[1] !== D['vtr.lg.attente.mediateur'] || mots[2] !== D['vtr.lg.aCompleter']) rouges.push(`L6 ${l} : editeur.js ≠ dictionnaire`);
     for (const d of L.DOCS_TRADUITS) {
       const id = `${l}/${d}`;
       const src = L.lireSource(l, d);

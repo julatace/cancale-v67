@@ -100,11 +100,11 @@ ${alternates(chemin, langues)}
 <body>
 <div class="page">
 <header><img src="/logo-vrm-192.png" alt=""><a href="${l === 'fr' ? '/' : `/${l}/`}">VRM</a></header>
-<nav aria-label="${esc(t('vt.langues'))}">${nav}</nav>
+<nav aria-label="${esc(t('vtr.vt.langues'))}">${nav}</nav>
 <main data-vitrine="${esc(chemin)}" data-langue="${l}">
 ${corps}
 </main>
-<footer>${esc(t('vt.pied'))}<br>${leg('cgv', 'vt.lien.cgv')} · ${leg('cgu', 'vt.lien.cgu')} · ${leg('confidentialite', 'vt.lien.conf')}</footer>
+<footer>${esc(t('vtr.vt.pied'))}<br>${leg('cgv', 'vtr.vt.lien.cgv')} · ${leg('cgu', 'vtr.vt.lien.cgu')} · ${leg('confidentialite', 'vtr.vt.lien.conf')}</footer>
 </div>
 ${scripts.map((s) => `<script src="${s}" defer></script>`).join('\n')}
 </body>
@@ -113,10 +113,10 @@ ${scripts.map((s) => `<script src="${s}" defer></script>`).join('\n')}
 }
 
 // Le compteur public : vide dans la page ; public/vitrine/compteur.js le remplit seulement si le serveur rend un nombre sûr.
-const compteur = (t, l) => { const v = DICOS[l]['vt.compteur']; return `<p class="vt-compteur" data-compteur-public="" data-un="${esc(v.one)}" data-autre="${esc(v.other)}" data-locale="${LOCALES[l]}" hidden></p><p class="vt-compteur-pq" data-compteur-pq="" hidden>${esc(t('vt.compteur.pq'))}</p>`; };
+const compteur = (t, l) => { const v = DICOS[l]['vtr.vt.compteur']; return `<p class="vt-compteur" data-compteur-public="" data-un="${esc(v.one)}" data-autre="${esc(v.other)}" data-locale="${LOCALES[l]}" hidden></p><p class="vt-compteur-pq" data-compteur-pq="" hidden>${esc(t('vtr.vt.compteur.pq'))}</p>`; };
 
-const liens = (l, t, sauf) => `<h2>${esc(t('vt.liens.titre'))}</h2>
-<ul class="vt-liens">${[['/combien-je-touche', 'vt.lien.calcul'], ['/vrm-ou-autre-outil', 'vt.lien.comparer'], ['/kit-createur', 'vt.lien.kit']]
+const liens = (l, t, sauf) => `<h2>${esc(t('vtr.vt.liens.titre'))}</h2>
+<ul class="vt-liens">${[['/combien-je-touche', 'vtr.vt.lien.calcul'], ['/vrm-ou-autre-outil', 'vtr.vt.lien.comparer'], ['/kit-createur', 'vtr.vt.lien.kit']]
     .filter(([c]) => c !== sauf).map(([c, k]) => `<li><a href="${cheminDe(l, c)}">${esc(t(k))}</a></li>`).join('')}</ul>`;
 
 // ── /en/ /es/ /it/ /de/ : l'accueil présenté ────────────────────────────────
@@ -125,17 +125,17 @@ export function pageAccueil(l) {
   const prix = (virgule) => euros(Math.round(Number(String(virgule).replace(',', '.')) * 100), l);
   const offre = (cle) => {
     const mois = PRIX_MOIS[cle], an = PRIX_ANNUEL_CENTIMES[cle];
-    const montant = cle === 'gratuit' ? esc(t('vt.gratuit')) : `${esc(t('vt.parMois', { prix: euros(mois, l) }))}${an ? ` <span class="vt-an">${esc(t('vt.parAn', { prix: euros(an, l) }))}</span>` : ''}`;
+    const montant = cle === 'gratuit' ? esc(t('vtr.vt.gratuit')) : `${esc(t('vtr.vt.parMois', { prix: euros(mois, l) }))}${an ? ` <span class="vt-an">${esc(t('vtr.vt.parAn', { prix: euros(an, l) }))}</span>` : ''}`;
     return `<section class="vt-offre" data-offre="${cle}" data-prix-centimes="${mois}"><h3>${esc(t('offres.nom.' + cle))}</h3><p class="vt-prix">${montant}</p><ul>${inclusDe(cle).map(([k, p]) => `<li>${esc(t(k, p))}</li>`).join('')}</ul></section>`;
   };
   const corps = `<h1>${esc(t('accueil.hero.titre'))}</h1>
 <p class="vt-chapo">${esc(t('accueil.hero.sous'))}</p>
-<p class="encadre" data-app-francais="">${esc(t('vt.appFr'))}</p>
+<p class="encadre" data-app-francais="">${esc(t('vtr.vt.appFr'))}</p>
 <p><a class="vt-bouton" href="/">${esc(t('accueil.cta.essayer'))}</a></p>
 ${compteur(t, l)}
-<h2>${esc(t('vt.offres.titre'))}</h2>
+<h2>${esc(t('vtr.vt.offres.titre'))}</h2>
 <div class="vt-offres">${OFFRES_VENDUES.map(offre).join('')}</div>
-<h2>${esc(t('vt.faq.titre'))}</h2>
+<h2>${esc(t('vtr.vt.faq.titre'))}</h2>
 ${FAQ_IDS.map((id) => `<details class="vt-faq"><summary>${esc(t(`accueil.faq.${id}.q`))}</summary>${reponsesFaq(id, t, prix).map((x) => `<p>${esc(x)}</p>`).join('')}</details>`).join('\n')}
 ${liens(l, t, null)}`;
   return coque(l, '/', { titre: t('accueil.titrePage'), description: t('accueil.meta.description'), corps, scripts: ['/vitrine/compteur.js'], langues: LANGUES_ETRANGERES.concat('fr') });
@@ -146,75 +146,75 @@ const dateLongue = (iso, l) => new Date(iso + 'T12:00:00Z').toLocaleDateString(L
 export function pageCalcul(l) {
   const t = tDe(l);
   const V = FRAIS_OFFICIELS.vinted, E = FRAIS_OFFICIELS.ebay;
-  const src = (liste) => liste.map((s) => `<li>${s.url ? `<a href="${esc(s.url)}" rel="noopener">${esc(s.titre)}</a>` : esc(s.titre)} — ${s.releve && s.url ? esc(t('ct.verifie', { date: dateLongue(s.releve, l) })) : esc(t('ct.nonVerifie'))}</li>`).join('');
+  const src = (liste) => liste.map((s) => `<li>${s.url ? `<a href="${esc(s.url)}" rel="noopener">${esc(s.titre)}</a>` : esc(s.titre)} — ${s.releve && s.url ? esc(t('vtr.ct.verifie', { date: dateLongue(s.releve, l) })) : esc(t('vtr.ct.nonVerifie'))}</li>`).join('');
   const bareme = (b) => (b ? `${b.commissionPourcent}|${b.fixeCentimes}` : '');
-  const corps = `<h1>${esc(t('ct.titre'))}</h1>
-<p class="vt-chapo">${esc(t('ct.chapo'))}</p>
+  const corps = `<h1>${esc(t('vtr.ct.titre'))}</h1>
+<p class="vt-chapo">${esc(t('vtr.ct.chapo'))}</p>
 <form class="vt-calcul" data-calcul="" data-locale="${LOCALES[l]}"
   data-vinted-particulier="${bareme(V.particulier)}" data-vinted-pro="${bareme(V.pro)}" data-ebay-particulier="${bareme(E.particulier)}" data-ebay-pro="${bareme(E.pro)}"
   data-vinted-acheteur="${V.protectionAcheteur ? `${V.protectionAcheteur.pourcent}|${V.protectionAcheteur.fixeCentimes}` : ''}" data-ebay-acheteur="">
-<fieldset><legend>${esc(t('ct.site'))}</legend>
-<label><input type="radio" name="site" value="vinted" checked> ${esc(t('ct.site.vinted'))}</label>
-<label><input type="radio" name="site" value="ebay"> ${esc(t('ct.site.ebay'))}</label></fieldset>
-<fieldset><legend>${esc(t('ct.compte'))}</legend>
-<label><input type="radio" name="compte" value="particulier" checked> ${esc(t('ct.compte.particulier'))}</label>
-<label><input type="radio" name="compte" value="pro"> ${esc(t('ct.compte.pro'))}</label></fieldset>
-<label class="vt-champ">${esc(t('ct.prix'))}<input name="prix" inputmode="decimal" autocomplete="off" placeholder="25"></label>
-<label class="vt-champ">${esc(t('ct.achat'))}<input name="achat" inputmode="decimal" autocomplete="off" placeholder="10"></label>
+<fieldset><legend>${esc(t('vtr.ct.site'))}</legend>
+<label><input type="radio" name="site" value="vinted" checked> ${esc(t('vtr.ct.site.vinted'))}</label>
+<label><input type="radio" name="site" value="ebay"> ${esc(t('vtr.ct.site.ebay'))}</label></fieldset>
+<fieldset><legend>${esc(t('vtr.ct.compte'))}</legend>
+<label><input type="radio" name="compte" value="particulier" checked> ${esc(t('vtr.ct.compte.particulier'))}</label>
+<label><input type="radio" name="compte" value="pro"> ${esc(t('vtr.ct.compte.pro'))}</label></fieldset>
+<label class="vt-champ">${esc(t('vtr.ct.prix'))}<input name="prix" inputmode="decimal" autocomplete="off" placeholder="25"></label>
+<label class="vt-champ">${esc(t('vtr.ct.achat'))}<input name="achat" inputmode="decimal" autocomplete="off" placeholder="10"></label>
 </form>
 <div class="vt-resultat" aria-live="polite" data-resultat="">
-<p data-r="vide">${esc(t('ct.vide'))}</p>
-<dl hidden data-r="chiffres"><dt>${esc(t('ct.recu'))}</dt><dd data-v="recu">—</dd><dt>${esc(t('ct.frais'))}</dt><dd data-v="frais">—</dd><dt>${esc(t('ct.benefice'))}</dt><dd data-v="benefice">—</dd><dt>${esc(t('ct.acheteur'))}</dt><dd data-v="acheteur">—</dd></dl>
-<p hidden data-pq="vinted-particulier">${esc(t('ct.pq.vintedPart'))}</p>
-<p hidden data-pq="vinted-pro">${esc(t('ct.pq.vintedPro'))}</p>
-<p hidden data-pq="ebay">${esc(t('ct.pq.ebay'))}</p>
+<p data-r="vide">${esc(t('vtr.ct.vide'))}</p>
+<dl hidden data-r="chiffres"><dt>${esc(t('vtr.ct.recu'))}</dt><dd data-v="recu">—</dd><dt>${esc(t('vtr.ct.frais'))}</dt><dd data-v="frais">—</dd><dt>${esc(t('vtr.ct.benefice'))}</dt><dd data-v="benefice">—</dd><dt>${esc(t('vtr.ct.acheteur'))}</dt><dd data-v="acheteur">—</dd></dl>
+<p hidden data-pq="vinted-particulier">${esc(t('vtr.ct.pq.vintedPart'))}</p>
+<p hidden data-pq="vinted-pro">${esc(t('vtr.ct.pq.vintedPro'))}</p>
+<p hidden data-pq="ebay">${esc(t('vtr.ct.pq.ebay'))}</p>
 </div>
-<p>${esc(t('ct.port'))} ${esc(t('ct.pasConseil'))}</p>
-<p>${esc(t('ct.declare'))} <a href="/combien-je-declare">${esc(t('ct.lienDeclare'))}</a></p>
-<h2>${esc(t('ct.sources'))}</h2>
+<p>${esc(t('vtr.ct.port'))} ${esc(t('vtr.ct.pasConseil'))}</p>
+<p>${esc(t('vtr.ct.declare'))} <a href="/combien-je-declare">${esc(t('vtr.ct.lienDeclare'))}</a></p>
+<h2>${esc(t('vtr.ct.sources'))}</h2>
 <ul class="vt-sources"><li>Vinted<ul>${src(V.sources)}</ul></li><li>eBay<ul>${src(E.sources)}</ul></li></ul>
 ${liens(l, t, '/combien-je-touche')}`;
-  return coque(l, '/combien-je-touche', { titre: t('ct.titrePage'), description: t('ct.description'), corps, scripts: ['/vitrine/calcul.js'] });
+  return coque(l, '/combien-je-touche', { titre: t('vtr.ct.titrePage'), description: t('vtr.ct.description'), corps, scripts: ['/vitrine/calcul.js'] });
 }
 
 // ── « VRM ou un autre outil ? » ─────────────────────────────────────────────
 export function pageComparer(l) {
   const t = tDe(l);
   const qs = [['motDePasse', {}], ['ou', {}], ['essai', { n: Number(ESSAI_JOURS) }], ['prix', { ext: euros(PRIX_EXTENSION_CENTIMES, l), pro: euros(PRIX_PRO_CENTIMES, l) }], ['arret', {}], ['donnees', {}], ['sites', {}]];
-  const corps = `<h1>${esc(t('cmp.titre'))}</h1>
-<p class="vt-chapo">${esc(t('cmp.chapo'))}</p>
-<p class="encadre">${esc(t('cmp.note'))}</p>
+  const corps = `<h1>${esc(t('vtr.cmp.titre'))}</h1>
+<p class="vt-chapo">${esc(t('vtr.cmp.chapo'))}</p>
+<p class="encadre">${esc(t('vtr.cmp.note'))}</p>
 ${compteur(t, l)}
-<h2>${esc(t('cmp.q.titre'))}</h2>
-<table><tr><th>${esc(t('cmp.colQuestion'))}</th><th>${esc(t('cmp.colVrm'))}</th></tr>
-${qs.map(([k, p]) => `<tr><td>${esc(t('cmp.q.' + k))}</td><td>${esc(t('cmp.r.' + k, p))}${k === 'prix' ? ` <a href="/tarifs">↗</a>` : ''}</td></tr>`).join('\n')}</table>
-<h2>${esc(t('cmp.fait.titre'))}</h2>
-<ul>${[1, 2, 3, 4].map((i) => `<li>${esc(t('cmp.fait.' + i))}</li>`).join('')}</ul>
-<h2>${esc(t('cmp.pas.titre'))}</h2>
-<ul>${[1, 2, 3, 4, 5].map((i) => `<li>${esc(t('cmp.pas.' + i))}</li>`).join('')}</ul>
+<h2>${esc(t('vtr.cmp.q.titre'))}</h2>
+<table><tr><th>${esc(t('vtr.cmp.colQuestion'))}</th><th>${esc(t('vtr.cmp.colVrm'))}</th></tr>
+${qs.map(([k, p]) => `<tr><td>${esc(t('vtr.cmp.q.' + k))}</td><td>${esc(t('vtr.cmp.r.' + k, p))}${k === 'prix' ? ` <a href="/tarifs">↗</a>` : ''}</td></tr>`).join('\n')}</table>
+<h2>${esc(t('vtr.cmp.fait.titre'))}</h2>
+<ul>${[1, 2, 3, 4].map((i) => `<li>${esc(t('vtr.cmp.fait.' + i))}</li>`).join('')}</ul>
+<h2>${esc(t('vtr.cmp.pas.titre'))}</h2>
+<ul>${[1, 2, 3, 4, 5].map((i) => `<li>${esc(t('vtr.cmp.pas.' + i))}</li>`).join('')}</ul>
 <p><a class="vt-bouton" href="/">${esc(t('accueil.cta.essayer'))}</a></p>
 ${liens(l, t, '/vrm-ou-autre-outil')}`;
-  return coque(l, '/vrm-ou-autre-outil', { titre: t('cmp.titrePage'), description: t('cmp.description'), corps, scripts: ['/vitrine/compteur.js'] });
+  return coque(l, '/vrm-ou-autre-outil', { titre: t('vtr.cmp.titrePage'), description: t('vtr.cmp.description'), corps, scripts: ['/vitrine/compteur.js'] });
 }
 
 // ── Le kit créateur public ──────────────────────────────────────────────────
-export const FICHIERS_KIT = Object.freeze([['/logo-vrm.png', 'kc.logo'], ['/vrm-icon-v5-512.png', 'kc.icone'], ['/og-vrm.jpg', 'kc.partage']]);
+export const FICHIERS_KIT = Object.freeze([['/logo-vrm.png', 'vtr.kc.logo'], ['/vrm-icon-v5-512.png', 'vtr.kc.icone'], ['/og-vrm.jpg', 'vtr.kc.partage']]);
 export function pageKit(l) {
   const t = tDe(l);
-  const code = t('kc.code');
-  const corps = `<h1>${esc(t('kc.titre'))}</h1>
-<p class="vt-chapo">${esc(t('kc.chapo'))}</p>
-<h2>${esc(t('kc.logos'))}</h2>
+  const code = t('vtr.kc.code');
+  const corps = `<h1>${esc(t('vtr.kc.titre'))}</h1>
+<p class="vt-chapo">${esc(t('vtr.kc.chapo'))}</p>
+<h2>${esc(t('vtr.kc.logos'))}</h2>
 <ul class="vt-kit">${FICHIERS_KIT.map(([f, k]) => `<li><img src="${f}" alt="" loading="lazy" width="64" height="64"><a href="${f}" download>${esc(t(k))}</a></li>`).join('')}</ul>
-<h2>${esc(t('kc.textes'))}</h2>
-<blockquote class="vt-texte" data-kit-texte="court">${esc(t('kc.texte.court', { code }))}</blockquote>
-<blockquote class="vt-texte" data-kit-texte="long">${esc(t('kc.texte.long', { code, n: Number(ESSAI_JOURS) }))}</blockquote>
-<p class="encadre">${esc(t('kc.mention'))}</p>
-<p>${esc(t('kc.perso'))}</p>
-<p><a class="vt-bouton" href="/createurs">${esc(t('kc.devenir'))}</a></p>
+<h2>${esc(t('vtr.kc.textes'))}</h2>
+<blockquote class="vt-texte" data-kit-texte="court">${esc(t('vtr.kc.texte.court', { code }))}</blockquote>
+<blockquote class="vt-texte" data-kit-texte="long">${esc(t('vtr.kc.texte.long', { code, n: Number(ESSAI_JOURS) }))}</blockquote>
+<p class="encadre">${esc(t('vtr.kc.mention'))}</p>
+<p>${esc(t('vtr.kc.perso'))}</p>
+<p><a class="vt-bouton" href="/createurs">${esc(t('vtr.kc.devenir'))}</a></p>
 ${compteur(t, l)}
 ${liens(l, t, '/kit-createur')}`;
-  return coque(l, '/kit-createur', { titre: t('kc.titrePage'), description: t('kc.description'), corps, scripts: ['/vitrine/compteur.js'] });
+  return coque(l, '/kit-createur', { titre: t('vtr.kc.titrePage'), description: t('vtr.kc.description'), corps, scripts: ['/vitrine/compteur.js'] });
 }
 
 // ── Les cas clients (seulement avec l'accord écrit d'un vrai vendeur) ───────
@@ -238,14 +238,14 @@ export function pagesCasClients(liste = CAS_CLIENTS) {
     const r = casValide(c);
     if (r.length) throw new Error(`vitrine : cas client refusé (${c && c.slug}) — ${r.join(', ')} (src/vitrine/casClients.js)`);
     const t = tDe('fr');
-    const corps = `<h1>${esc(t('cc.titre', { nom: c.nom, sites: c.sites }))}</h1>
-<p class="maj" data-cas-accord="${esc(c.accordEcritLe)}">${esc(t('cc.accord', { nom: c.nom, date: dateLongue(c.accordEcritLe, 'fr') }))}</p>
-<h2>${esc(t('cc.chiffres'))}</h2>
-<p>${esc(t('cc.periode', { periode: c.periode }))}</p>
+    const corps = `<h1>${esc(t('vtr.cc.titre', { nom: c.nom, sites: c.sites }))}</h1>
+<p class="maj" data-cas-accord="${esc(c.accordEcritLe)}">${esc(t('vtr.cc.accord', { nom: c.nom, date: dateLongue(c.accordEcritLe, 'fr') }))}</p>
+<h2>${esc(t('vtr.cc.chiffres'))}</h2>
+<p>${esc(t('vtr.cc.periode', { periode: c.periode }))}</p>
 <dl class="vt-chiffres">${c.chiffres.map((x) => `<dt>${esc(x.libelle)}</dt><dd>${esc(x.valeur)}</dd>`).join('')}</dl>
-<p class="maj">${esc(t('cc.source', { date: dateLongue(c.verifieLe, 'fr') }))}</p>
-${c.citation ? `<h2>${esc(t('cc.citation'))}</h2><blockquote class="vt-texte">${esc(c.citation)}</blockquote>` : ''}`;
-    out[`public/cas-clients/${c.slug}.html`] = coque('fr', `/cas-clients/${c.slug}`, { titre: t('cc.titrePage', { nom: c.nom, sites: c.sites }), description: t('cc.accord', { nom: c.nom, date: dateLongue(c.accordEcritLe, 'fr') }), corps, langues: ['fr'] });
+<p class="maj">${esc(t('vtr.cc.source', { date: dateLongue(c.verifieLe, 'fr') }))}</p>
+${c.citation ? `<h2>${esc(t('vtr.cc.citation'))}</h2><blockquote class="vt-texte">${esc(c.citation)}</blockquote>` : ''}`;
+    out[`public/cas-clients/${c.slug}.html`] = coque('fr', `/cas-clients/${c.slug}`, { titre: t('vtr.cc.titrePage', { nom: c.nom, sites: c.sites }), description: t('vtr.cc.accord', { nom: c.nom, date: dateLongue(c.accordEcritLe, 'fr') }), corps, langues: ['fr'] });
   }
   return out;
 }

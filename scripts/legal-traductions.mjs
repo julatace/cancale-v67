@@ -106,22 +106,22 @@ export async function fabriquerPage(l, doc) {
   const maj = majFr(main);
   const dateL = maj ? new Date(maj.iso + 'T12:00:00Z').toLocaleDateString(LOCALES[l], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) + (maj.version ? ` (v${maj.version})` : '') : '—';
   const perimee = src.signe !== empreinte(main);
-  const nav = DOCS_TRADUITS.map((d) => `<a href="/legal/${l}/${d}.html"${d === doc ? ' aria-current="page"' : ''}>${esc(t('lg.titre.' + d))}</a>`).join('');
+  const nav = DOCS_TRADUITS.map((d) => `<a href="/legal/${l}/${d}.html"${d === doc ? ' aria-current="page"' : ''}>${esc(t('vtr.lg.titre.' + d))}</a>`).join('');
   const autres = [['mentions-legales', 'mentions'], ['cookies', 'cookies'], ['retractation', 'retractation'], ['extension', 'extension']]
-    .map(([f, k]) => `<a href="/legal/${f}.html" hreflang="fr" lang="fr">${esc(t('lg.autre.' + k))}</a>`).join(' · ');
+    .map(([f, k]) => `<a href="/legal/${f}.html" hreflang="fr" lang="fr">${esc(t('vtr.lg.autre.' + k))}</a>`).join(' · ');
   // Le corps : le <h1> d'abord, puis la date et l'avertissement « seule la version française fait foi », puis le texte.
   const corps = mener(src.corps.trim(), l);
   const iH1 = corps.indexOf('</h1>');
   if (iH1 < 0) throw new Error(`legal-traductions : ${l}/${doc} sans <h1>`);
-  const avis = `<p class="maj">${esc(t('lg.maj', { date: dateL }))}</p>
-<div class="encadre" data-legal-traduction="${l}" data-legal-perimee="${perimee ? '1' : '0'}"><p><b>${esc(t('lg.foi.titre'))}.</b> ${esc(t('lg.foi.texte'))} <a href="/legal/${doc}.html" hreflang="fr" lang="fr">${esc(t('lg.foi.lien'))}</a></p>${perimee ? `<p data-legal-perimee-texte=""><b>${esc(t('lg.perimee'))}</b></p>` : ''}</div>`;
+  const avis = `<p class="maj">${esc(t('vtr.lg.maj', { date: dateL }))}</p>
+<div class="encadre" data-legal-traduction="${l}" data-legal-perimee="${perimee ? '1' : '0'}"><p><b>${esc(t('vtr.lg.foi.titre'))}.</b> ${esc(t('vtr.lg.foi.texte'))} <a href="/legal/${doc}.html" hreflang="fr" lang="fr">${esc(t('vtr.lg.foi.lien'))}</a></p>${perimee ? `<p data-legal-perimee-texte=""><b>${esc(t('vtr.lg.perimee'))}</b></p>` : ''}</div>`;
   const html = `<!doctype html>
 <html lang="${l}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(t('lg.titre.' + doc))} — VRM</title>
-<meta name="description" content="${esc(t('lg.desc.' + doc))}">
+<title>${esc(t('vtr.lg.titre.' + doc))} — VRM</title>
+<meta name="description" content="${esc(t('vtr.lg.desc.' + doc))}">
 <link rel="canonical" href="${SITE}/legal/${l}/${doc}.html">
 ${alternates(doc)}
 <meta name="robots" content="index,follow">
@@ -131,14 +131,14 @@ ${alternates(doc)}
 <body>
 <div class="page">
 <header><img src="/logo-vrm-192.png" alt=""><a href="/${l}/">VRM</a></header>
-<nav aria-label="${esc(t('lg.nav'))}">${nav}</nav>
+<nav aria-label="${esc(t('vtr.lg.nav'))}">${nav}</nav>
 <main>
 ${corps.slice(0, iH1 + 5)}
 ${avis}
 ${corps.slice(iH1 + 5).trim()}
-<p class="maj">${esc(t('lg.autres'))} : ${autres}</p>
+<p class="maj">${esc(t('vtr.lg.autres'))} : ${autres}</p>
 </main>
-<footer>${esc(t('lg.pied'))}</footer>
+<footer>${esc(t('vtr.lg.pied'))}</footer>
 </div>
 <script src="/legal/editeur.js"></script>
 </body>
