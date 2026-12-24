@@ -19922,7 +19922,9 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
   };
   // ⚠️ (23 déc., Julien : « un onglet qui reste tout le temps en haut, avec les messages ») À l'ordinateur, « Messages » (et son
   // nombre, `badges`) est une entrée FIXE de la tête de la colonne, sous les onglets ; plus dans « Gestion » (banc messages-partout).
-  const tete = ordi ? [{ titre: '', tuiles: [...idsN1.filter((id) => id !== 'messages').map(tuileOnglet), tuile('messages')].filter(Boolean) }] : [];
+  // ⚠️⚠️ (24 déc., Julien : « tout ce qui est mélangé, à part Argent, tu ne le mets pas dans la barre ») Messages (tous sites) quitte la
+  // tête : il est la PREMIÈRE entrée de « Gestion », juste dessous (toujours en haut de la colonne, jamais parmi les onglets de site).
+  const tete = ordi ? [{ titre: '', tuiles: idsN1.filter((id) => id !== 'messages').map(tuileOnglet).filter(Boolean) }] : [];
   // ⚠️ (19 déc., onglets-sites — Julien : « pour les personnes qui ont que Vinted, faire un truc global ; pour les personnes qui ont
   // plusieurs plateformes, des onglets de plateforme ») LE GROUPE « SITES » : l'espace de chaque site PROUVÉ, seulement quand il y en a
   // deux ou plus (src/ongletsChoix.js `sitesEspaces`) ; un seul site ⇒ aucun groupe, tout est global. La barre du bas n'en porte jamais
@@ -20014,7 +20016,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
     onChoisir: () => { try { window.dispatchEvent(new Event('vrm:etat-actions-ouvrir')); } catch (_) {} }, attrs: { 'data-n-plus-entree': 'etat-actions', 'data-etat-ton': (ETAT_ACTIONS_VU && ETAT_ACTIONS_VU.ton) || '' } } : null;
   const reste = [
     // (24 déc.) Messages (tous sites) n'est plus en tête de la colonne (décision « rien de mélangé dans la barre ») : il est ici, à l'ordinateur aussi.
-    { titre: tr('menu.groupe.gestion'), cle: 'gestion', tuiles: [vus.has('garage') || tab === 'garage' ? tuile('garage') : null, tuile('messages'), favoris, tuile('emails')].filter(Boolean) },
+    { titre: tr('menu.groupe.gestion'), cle: 'gestion', tuiles: [tuile('messages'), vus.has('garage') || tab === 'garage' ? tuile('garage') : null, favoris, tuile('emails')].filter(Boolean) },
     // (21 déc., après la fusion de main) « Scanner colis » reste au MENU du téléphone ; à l'ordinateur la barre du haut, Ventes et Achats
     // portent déjà LE scanner (aucun doublon, §7), et l'entrée de plus faisait déborder la colonne à 900 px (banc navigation-tache J).
     // (22 déc., banc onglets-v3) À l'ordinateur, « Administration » ferme les Outils : la réponse « propriétaire » arrive après le

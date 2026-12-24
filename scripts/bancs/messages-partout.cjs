@@ -213,7 +213,7 @@ const lireRail = () => {
           dit(!!actifAvant && !!retour, `${nom} ${ecran} : le retour ramène à l’écran d’avant (${actifAvant})`, JSON.stringify({ vers, actifAvant, apres: await pg.evaluate(() => { const b = document.querySelector('[data-n-onglet][aria-current="page"]'); return b ? b.getAttribute('data-n-onglet') : ''; }) }));
         } else {
           const R = await attendreQue(pg, () => { const m = document.querySelector('[data-rail-natif] [data-nav-entree="messages"]'); return m ? true : null; }, null, 25000) && await pg.evaluate(lireRail);
-          dit(R && R.i >= 0 && R.i <= 6 && R.visible, `${nom} ${ecran} : « Messages » en tête de la colonne, visible`, JSON.stringify(R));
+          dit(R && R.i >= 0 && R.i <= 6 && R.visible, `${nom} ${ecran} : « Messages » en haut de la colonne (1re entrée de Gestion depuis le 24 déc.), visible`, JSON.stringify(R));
           if (ecran === 'annonces') await photo(pg, `colonne-${ecran}-${nom}`);
           await pg.click('[data-rail-natif] [data-nav-entree="messages"]').catch(() => {});
           const ouvert = await attendreQue(pg, () => /tab=messages/.test(location.search) || document.querySelector('[data-fils-tous]') ? true : null, null, 15000);

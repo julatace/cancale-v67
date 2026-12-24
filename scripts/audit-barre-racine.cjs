@@ -82,6 +82,8 @@ function jugerCoque(app) {
   dit(/\? idsNiv\.map\(\(id\)=>\{ const o=ongletEspace\(espSite,id\); if\(!o\) return null;/.test(bb), 'R4 dans un espace, la barre ne porte que les onglets de ce site');
   dit(/onRetour=\{retourNiveau1\}/.test(app) && /setTab\(dernierN1Ref\.current \|\| 'journee'\)/.test(app), 'R4 « ‹ » ramène au niveau 1, à l’écran où il était');
   dit(!!lat && /const tete = idsNiv\.map\(entreeTete\)/.test(lat) && !/\.\.\.\(idsNiv\.includes\('messages'\) \? \[\] : \['messages'\]\)/.test(lat), 'R4 la tête de la colonne = SA barre, sans Messages ajouté d’office');
+  dit(/const tete = ordi \? \[\{ titre: '', tuiles: idsN1\.filter\(\(id\) => id !== 'messages'\)\.map\(tuileOnglet\)\.filter\(Boolean\) \}\] : \[\];/.test(app)
+    && /cle: 'gestion', tuiles: \[tuile\('messages'\),/.test(app), 'R4 ordinateur : Messages quitte la tête et reste joignable (1re entrée de « Gestion »)');
   dit(/nb\('site:'\+t\.site\)/.test(bb) && /badges\['site:' \+ t\.site\]/.test(lat) && /\.\.\.badgesSites \}/.test(app) && /aFaireSite\(s,pub\)/.test(app), 'R4 l’onglet d’un site (barre et colonne) porte ce qui est à faire sur CE site (`aFaireSite`)');
   return r;
 }
@@ -109,6 +111,8 @@ const MUTATIONS = [
   ['R2 la barre rangée gardée telle quelle', F_ESP, "if (cat.includes(id) && !l.includes(id)) l.push(id);", "if (!l.includes(id)) l.push(id);"],
   ['R4 Messages ajouté à la colonne', F_APP, "    const tete = idsNiv.map(entreeTete).filter(Boolean);", "    const tete = [...idsNiv, ...(idsNiv.includes('messages') ? [] : ['messages'])].map(entreeTete).filter(Boolean);"],
   ['R4 l’onglet d’un site sans nombre', F_APP, "const n=t.site?nb('site:'+t.site):nb(t.id);", "const n=t.site?0:nb(t.id);"],
+  ['R4 Messages perdu à l’ordinateur', F_APP, "cle: 'gestion', tuiles: [tuile('messages'), ", "cle: 'gestion', tuiles: ["],
+  ['R4 Messages remis en tête de la colonne', F_APP, "tuiles: idsN1.filter((id) => id !== 'messages').map(tuileOnglet).filter(Boolean) }] : [];", "tuiles: [...idsN1.filter((id) => id !== 'messages').map(tuileOnglet), tuile('messages')].filter(Boolean) }] : [];"],
   ['R5 un total partiel accepté', F_NB, "if (!(typeof v === 'number' && Number.isFinite(v) && v >= 0)) return null; total += v;", "if (typeof v === 'number' && Number.isFinite(v) && v >= 0) total += v;"],
 ];
 
