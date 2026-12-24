@@ -30,6 +30,7 @@ const MUTATIONS = {
   'modele-trou-garde': ['src/masse/modelesAnnonce.js', "    if (r.manque || r.inconnu) continue;\n    const p = propre(r.out); if (p) lignes.push(p);", "    const p = propre(r.out); if (p) lignes.push(p);"],
   'mention-prix': ['src/masse/modelesAnnonce.js', "    if (INTERDIT_MENTION.some((re) => re.test(l))) continue;", ''],
   'modele-fait-repris': ['src/masse/modelesAnnonce.js', "  if (f) out.push('modele:' + f);", ''],
+  'ia-non-controlee': ['src/masse/modelesAnnonce.js', "if (r && !controleSortieModele(r, m.description.texte, fiche).length) {", "if (r) {"],
   'ebay-deux-brouillons': ['src/masse/journal.js', "&& !s(a.ebayBrouillonId) && !s(a.ebayItemId) &&", ' &&'],
 };
 
@@ -104,6 +105,26 @@ async function audit(arbre) {
   dit(MA.controleSortieModele('Baskets Nike Air Max 90, taille 42.', 'Paire Adidas {taille}', fiche).length === 0 && MA.controleSortieModele('Baskets Adidas Air Max 90, taille 42.', 'Paire Adidas {taille}', fiche).some((x) => /^modele:/.test(x)), 'F : un fait écrit en dur dans le modèle n\'est jamais repris', MA.controleSortieModele('Baskets Adidas Air Max 90, taille 42.', 'Paire Adidas {taille}', fiche));
   dit(MA.controleSortieModele('Taille [taille], blanc', 'x', fiche).includes('trou'), 'F : un emplacement resté « [taille] » ⇒ refusé');
   dit(MA.familleDe('Femmes > Sacs > Sacs à main') === 'sacs' && MA.familleDe('Hommes > Chaussures > Baskets') === 'chaussures' && MA.familleDe('') === 'defaut', 'F : famille de catégorie');
+  // H. BANC QUALITÉ des modèles : 10 articles INVENTÉS, un modèle donné ⇒ titres et descriptions conformes au modèle, zéro fait
+  //    inventé (problemesDescription), même quand l'« IA » (simulée) invente : sa sortie est refusée, les règles remplissent.
+  const AV = await import(path.join(arbre, 'src', 'publier', 'annonceVinted.js')).catch((e) => { dit(false, 'H : annonceVinted.js chargé', String(e.message).slice(0, 120)); return null; });
+  const modeles = MA.poserModele(MA.poserModele(MA.poserModele({}, 'chaussures', 'titre', '{marque} {modèle} - taille {taille} - {couleur}'), 'chaussures', 'description', 'Paire de {type} {marque} {modèle}, coloris {couleur}.\nPointure {taille}, {état}.\nDéfauts : {défauts}.'), 'chaussures', 'mentions', 'Envoi soigné sous boîte.\nPrix ferme');
+  const inventes = [['Nike', 'Air Max 90', '42', 'Très bon état', 'Blanc', ''], ['Adidas', 'Samba OG', '41', 'Bon état', 'Noir', 'semelle un peu usée'], ['New Balance', '550', '43', 'Très bon état', 'Vert', ''], ['Asics', 'Gel-Kayano 14', '44', 'Neuf sans étiquette', 'Gris', ''], ['Converse', 'Chuck 70', '40', 'Bon état', 'Beige', 'petite tache sur le côté'],
+    ['Veja', 'V-10', '39', 'Très bon état', 'Blanc', ''], ['Puma', 'Suede', '45', 'Satisfaisant', 'Bleu', 'lacets à changer'], ['Salomon', 'XT-6', '42', 'Très bon état', 'Noir', ''], ['Nike', 'Dunk Low', '38', 'Bon état', 'Rose', ''], ['Adidas', 'Gazelle', '46', 'Très bon état', 'Rouge', '']]
+    .map(([marque, modele, taille, etat, couleur, defauts]) => ({ marque, modele, taille, etat, couleur, defauts, categorie: 'Hommes > Chaussures > Baskets' }));
+  let conformes = 0, faits = [], refusees = 0;
+  for (const [k, fi] of inventes.entries()) {
+    const menteuse = k % 2 ? async () => 'Paire Jordan rouge taille 47, comme neuve, authentique.' : async ({ modele }) => modele.replace(/\[([a-z]+)\]/g, (t, c) => ({ type: 'Baskets', marque: fi.marque, modele: fi.modele, couleur: fi.couleur.toLowerCase(), taille: fi.taille, etat: fi.etat.toLowerCase(), defauts: fi.defauts }[c] || ''));
+    const r = await MA.annonceDuModele({ fiche: fi, modeles, ia: menteuse });
+    const corps = r.description.split('\n\n')[0];
+    const pb = AV ? AV.problemesDescription(corps, fi) : [];
+    if (pb.length) faits.push(k + ':' + pb.join(',')); 
+    if (k % 2 && r.descPar !== 'ia') refusees++;
+    const ordre = ['Paire de', 'Pointure'].every((m, i, l) => corps.indexOf(m) >= 0 && (i === 0 || corps.indexOf(m) > corps.indexOf(l[i - 1])));
+    const defOk = fi.defauts ? /Défauts/.test(corps) : !/Défauts/.test(corps);
+    if (r.titre === MA.remplirTitre('{marque} {modèle} - taille {taille} - {couleur}', fi) && ordre && defOk && /Envoi soigné sous boîte\.$/.test(r.description) && !/Prix/.test(r.description)) conformes++;
+  }
+  dit(conformes === 10 && !faits.length && refusees === 5, `H : banc qualité — 10 articles inventés : ${conformes}/10 conformes au modèle, ${faits.length} fait inventé, ${refusees}/5 sorties « menteuses » de l'IA refusées`, { conformes, faits, refusees });
   // G.
   const e1 = art({ sites: ['vinted', 'ebay'], ficheId: 'efe', numero: '20' });
   dit(J.envoyables([e1], {}, { etatDe: pret }).ebay.length === 1 && J.envoyables([{ ...e1, ebayBrouillonId: 'b1' }], {}, { etatDe: pret }).ebay.length === 0, 'G : un brouillon eBay par N° au plus');
