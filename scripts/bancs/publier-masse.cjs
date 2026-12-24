@@ -240,7 +240,7 @@ async function parcours(browser, { nom, largeur, tactile, sombre, complet }) {
       await capture(page, `${nom}-8-en-ligne.png`, { animations: 'disabled' });
       await page.reload(); await page.waitForSelector('[data-se-reprendre]', { timeout: 20000 });
       await toucher(page, tactile, '[data-se-reprendre]'); await ATTENDRE_ANALYSE(page); await page.waitForTimeout(1200);
-      const c3 = await page.evaluate(() => ({ crees: window.__crees.length, file: Object.keys(window.__file().jobs).length, publier: document.querySelector('[data-se-publier]').getAttribute('data-se-publier') }));
+      const c3 = await page.evaluate(() => ({ crees: window.__crees.length, file: Object.keys(window.__file().jobs).length, publier: document.querySelector('[data-se-publier]') ? document.querySelector('[data-se-publier]').getAttribute('data-se-publier') : (document.querySelector('[data-ms-fermer-fini]') ? '0' : '?') }));
       dit(c3.crees === nArt && c3.file === nArt && c3.publier === '0', `${nom} L : rouvert après publication ⇒ rien à republier (0), ${c3.crees} fiches, ${c3.file} tâches`, c3);
     } else {
       await page.keyboard.press('Escape').catch(() => {});

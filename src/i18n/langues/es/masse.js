@@ -111,5 +111,6 @@ export default {
   "pmasse.ebay.etat.publie": "eBay: en línea",
   "pmasse.ebay.etat.brouillon": "eBay: borrador",
   "pmasse.ebay.etat.cree": "eBay: por preparar",
-  "pmasse.ebay.etat.attente": "eBay: en espera"
+  "pmasse.ebay.etat.attente": "eBay: en espera",
+  "pmasse.fermer": "Cerrar, sigue solo"
 };

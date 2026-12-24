@@ -529,6 +529,10 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     {avecFichiers || !nPhotos ? <Bouton variante="plein" large indisponible={!avecFichiers || lecture > 0} raison={tr(lecture ? 'se.lecture' : 'se.choisirAvant')} icone={<Glyphe nom="grid" taille={18}/>} onClick={() => commencerVrac(photos.map((p) => p.fichier))} attrs={{ 'data-se-vrac': String(nPhotos) }}>{tr('se.vrac.regrouper')}</Bouton> : null}
   </div>;
   else if (vue === 'vrac') pied = piedVrac;
+  // (24 déc., publier-masse) Tout est parti (en file, en ligne, en brouillon) : plus rien à toucher — la phrase rassure, le bouton ferme.
+  else if (vue === 'grille' && articles.length && !enCours && etapeIci === 'ligne' && !(aEnvoyer + aRemettre)) pied = <>
+    <p className="se-dit" role="status" data-ms-ligne-sous="">{dit || tr('pmasse.ligne.sous')}</p>
+    <Bouton variante="teinte" large icone={<Glyphe nom="check" taille={18}/>} onClick={onFermer} attrs={{ 'data-ms-fermer-fini': '' }}>{tr('pmasse.fermer')}</Bouton></>;
   else if (vue === 'grille') pied = <>
     {dit ? <p className="se-dit" role="status" data-se-dit="">{dit}</p> : null}
     <div className="se-pied-duo">
