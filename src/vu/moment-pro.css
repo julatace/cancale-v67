@@ -2,7 +2,11 @@
    suivent. Transform et opacité seulement ; mouvement réduit = fondus. */
 .vrm-mpro { --mpro-ease: cubic-bezier(0.23, 1, 0.32, 1); display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 8px 16px 16px; text-align: center; }
 .vrm-mpro-avatars { display: flex; gap: 14px; justify-content: center; padding-top: 4px; }
-.vrm-mpro-av { position: relative; display: inline-grid; animation: vrm-mpro-entre 320ms var(--mpro-ease) both; animation-delay: calc(var(--i, 0) * 60ms); }
+.vrm-mpro-av { position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0; max-width: 112px; animation: vrm-mpro-entre 320ms var(--mpro-ease) both; animation-delay: calc(var(--i, 0) * 60ms); }
+.vrm-mpro-photo { position: relative; display: inline-grid; }
+/* (24 déc.) Le nom du compte sous l'avatar : une ligne, coupée proprement si trop long. */
+.vrm-mpro-nom { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; line-height: 18px; }
+.vrm-mpro-autres { margin: -4px 0 0; font-size: 13px; color: var(--n-gris, #4A4A4A); }
 .vrm-mpro-badge { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); padding: 2px 7px; border-radius: 8px; background: var(--n-plein, #16181D); color: var(--n-sur-plein, #fff); font: 700 11px/14px var(--n-police, system-ui); font-style: normal; letter-spacing: .02em; box-shadow: 0 0 0 2px var(--n-fond-feuille, var(--n-surface, #fff)); animation: vrm-mpro-badge 260ms var(--mpro-ease) both; animation-delay: calc(360ms + var(--i, 0) * 60ms); }
 .vrm-mpro-lu { margin: 6px 0 0; font-size: 13px; color: var(--n-gris, #4A4A4A); }
 .vrm-mpro-change { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 420px; text-align: left; font-size: 14px; }

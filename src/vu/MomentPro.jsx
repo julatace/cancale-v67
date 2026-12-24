@@ -15,12 +15,18 @@
 //   · L'ANIMATION (rare, une fois : le budget « plaisir ») : la feuille monte ; l'avatar entre (scale .95 → 1, 320 ms) puis le
 //     badge « Pro » se pose dessus (260 ms, à 360 ms), les trois lignes suivent à 60 ms d'écart. Transform et opacité seulement,
 //     courbe ease-out forte. Mouvement réduit : des fondus, rien ne bouge.
+//   · ⚠️ (24 déc., Julien en prod : on ne voyait QUE la photo, le badge et le V) LE NOM DU COMPTE est écrit sous chaque avatar :
+//     son login Vinted (`vinted_accounts`) ou son pseudo eBay (registre), passés par `deps.logins` (objet ou promesse). Sans
+//     nom lu : « ce compte Vinted » — jamais un identifiant brut. Plus de 3 comptes : les 3 premiers nommés, « et N autres ».
+//   · ⚠️ (24 déc.) Le précompte n'est dit au PRÉSENT qu'à partir du 1er janvier 2027, heure de Paris (`precompteCommence`,
+//     src/urssafPrecompte.js, la date unique `DEBUT_PRECOMPTE`) ; avant : « Dès janvier… ».
 // Les `data-mpro-*` sont ce que lisent les bancs.
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Feuille, Bouton, Pourquoi, AvatarCompte } from '../natif/index.js';
 import { comptesProAMontrer, noterReponse, lierCompte, unirRegistres, lignesMomentPro, CLE_COMPTES_PRO } from '../comptesEntreprise.js';
 import { entrepriseConnue } from '../compteProSiret.js';
+import { precompteCommence } from '../urssafPrecompte.js';
 import './moment-pro.css';
 
 const NOM_SITE = { vinted: 'Vinted', ebay: 'eBay' };
@@ -62,8 +68,10 @@ export default function MomentPro({ deps, retenu = false }) {
         if (occupe()) { t = setTimeout(essai, DELAI_MS); return; }   // un formulaire s'est ouvert pendant la lecture
         // (23 déc.) Le pays LU de chaque compte (domaine Vinted ; eBay ⇒ pas su) et l'URSSAF du pays où il déclare (src/pays.js).
         const pays = typeof deps.paysComptes === 'function' ? deps.paysComptes() : {};
-        const lignes = lignesMomentPro(montres.map((c) => (pays && pays[c.cle]) || null), typeof deps.urssafIci === 'function' ? deps.urssafIci() === true : false);
-        setEtat({ comptes: montres, nom, connue, nuage, lignes, logins: deps.logins ? deps.logins() : {} });
+        const lignes = lignesMomentPro(montres.map((c) => (pays && pays[c.cle]) || null), typeof deps.urssafIci === 'function' ? deps.urssafIci() === true : false, precompteCommence(Date.now()));
+        const lus = typeof deps.logins === 'function' ? await Promise.resolve().then(() => deps.logins()).catch(() => null) : null;
+        if (mort || fermeCetteSession) return;
+        setEtat({ comptes: montres, nom, connue, nuage, lignes, logins: lus && typeof lus === 'object' ? lus : {} });
       } catch (_) {}
     };
     t = setTimeout(essai, DELAI_MS);
@@ -71,7 +79,10 @@ export default function MomentPro({ deps, retenu = false }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!etat || ferme) return null;
   const { comptes, nom, connue, logins, nuage, lignes } = etat;
-  const neutre = lignes[0] !== 'cpro.c1';
+  const neutre = lignes[0] === 'cpro.n1';
+  // Le nom LU du compte (login Vinted, pseudo eBay), sinon « ce compte Vinted » — jamais l'identifiant brut.
+  const nomDe = (c) => { const l = logins[c.cle]; return typeof l === 'string' && l.trim() ? l.trim() : ''; };
+  const autres = comptes.length - Math.min(comptes.length, 3);
   const nomE = nom || tr('cpro.monEntreprise');
   const cles = comptes.map((c) => c.cle);
   const courant = () => unirRegistres(deps.load(CLE_COMPTES_PRO, null), nuage);
@@ -96,11 +107,15 @@ export default function MomentPro({ deps, retenu = false }) {
         <div className="vrm-mpro-avatars">
           {comptes.slice(0, 3).map((c, i) => (
             <span key={c.cle} className="vrm-mpro-av" style={{ '--i': i }} data-mpro-compte={c.cle}>
-              <AvatarCompte compte={{ uid: c.ref, ref: c.ref, login: logins[c.cle] || c.ref, site: c.site, type: 'particulier' }} taille={56}/>
-              <i className="vrm-mpro-badge" data-mpro-badge="">{tr('cpro.badge')}</i>
+              <span className="vrm-mpro-photo">
+                <AvatarCompte compte={{ uid: c.ref, ref: c.ref, login: nomDe(c) || NOM_SITE[c.site], site: c.site, type: 'particulier' }} taille={56}/>
+                <i className="vrm-mpro-badge" data-mpro-badge="">{tr('cpro.badge')}</i>
+              </span>
+              <span className={'vrm-mpro-nom' + (nomDe(c) ? ' vrm-sensible' : '')} data-mpro-nom={nomDe(c) ? 'lu' : 'passu'}>{nomDe(c) || tr('cpro.ceCompte', { site: NOM_SITE[c.site] })}</span>
             </span>
           ))}
         </div>
+        {autres > 0 ? <p className="vrm-mpro-autres" data-mpro-autres={String(autres)}>{tr(autres > 1 ? 'cpro.etAutres' : 'cpro.etAutre', { n: autres })}</p> : null}
         <p className="vrm-mpro-lu">{tr('cpro.lu', { site: [...new Set(comptes.map((c) => NOM_SITE[c.site]))].join(' · ') })}</p>
         <div className="vrm-mpro-change" data-mpro-change={neutre ? 'neutre' : 'fr'}>
           <b>{tr('cpro.change')}</b>

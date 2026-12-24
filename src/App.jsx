@@ -32462,6 +32462,16 @@ const DEPS_MOMENT_PRO = { typesVinted: () => lireTypesVinted(false), typesEbay: 
     if (!Array.isArray(rows) || rows.length > 1) return undefined;
     return rows[0] && rows[0].r != null ? rows[0].r : null;
   } };
+// (24 déc., Julien : la feuille ne disait pas QUEL compte est pro) Le nom LU de chaque compte, par sa clé `site:ref` : le login
+// Vinted (`vinted_accounts`) et le pseudo eBay (registre `ebay_comptes`, `comptesEbayActifs`). Un compte sans nom lu n'a pas
+// d'entrée (la feuille dit « ce compte Vinted ») — jamais l'identifiant à sa place. eBay illisible ⇒ Vinted seul.
+async function loginsMomentPro() {
+  const l = load('vinted_accounts', []);
+  const out = Object.fromEntries((Array.isArray(l) ? l : []).filter((x) => x && x.vinted_user_id != null && typeof x.login === 'string' && x.login.trim()).map((x) => ['vinted:' + x.vinted_user_id, x.login.trim()]));
+  const e = await lireComptesEbay(false).catch(() => null);
+  for (const c of Array.isArray(e) ? e : []) if (c && c.ref && c.pseudo) out['ebay:' + c.ref] = String(c.pseudo);
+  return out;
+}
 // (14 nov.) L'ACCUEIL DES NOUVEAUX (src/accueilNouveaux/AccueilNouveaux.jsx) : ce qu'il lit et écrit
 // passe par ici — les règles de l'app (VENDU `bilanLignes`, `aExpedierPourCarte`), jamais une copie.
 const DEPS_ACCUEIL_NOUVEAUX = { load, save, isCloudReady, onCloudReady, exempleActif: () => exempleActif(), enTeteSession, FermeAuRetour,
@@ -39603,7 +39613,7 @@ function AppCoeur() {
       {/* (22 déc.) Les guides « la première fois » : une bulle qui ne bloque rien, jamais pendant une autre visite. */}
       {nuagePret && !baseKO ? <GardeEcran nom="guides-premiere-fois"><GuidesPremiereFois z={Z_CONFIRMATION} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite||visiteRobot)}/></GardeEcran> : null}
       {nuagePret && !baseKO && accountsLoaded && !exempleActif() ? <GardeEcran nom="compte-pro"><AvecNbFeuilles>{(nF) => <CompteProSiretHote deps={{ ...DEPS_COMPTE_PRO, ouvrirFactures: () => setTab('invoices') }} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite)} autresFeuilles={nF}/>}</AvecNbFeuilles></GardeEcran> : null}
-      {nuagePret && !baseKO && accountsLoaded && !exempleActif() ? <GardeEcran nom="moment-pro"><MomentProHote deps={{ ...DEPS_MOMENT_PRO, logins: () => { const l = load('vinted_accounts', []); return Object.fromEntries((Array.isArray(l) ? l : []).filter((x) => x && x.vinted_user_id != null && x.login).map((x) => ['vinted:' + x.vinted_user_id, String(x.login)])); }, ouvrirFactures: () => setTab('invoices') }} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite)}/></GardeEcran> : null}
+      {nuagePret && !baseKO && accountsLoaded && !exempleActif() ? <GardeEcran nom="moment-pro"><MomentProHote deps={{ ...DEPS_MOMENT_PRO, logins: loginsMomentPro, ouvrirFactures: () => setTab('invoices') }} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite)}/></GardeEcran> : null}
       {nuagePret && !baseKO && <GardeEcran nom="accueil-nouveaux"><AvecNbFeuilles>{(nF) => <AccueilNouveauxCoque tab={tab} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite||nF>0)} deps={DEPS_ACCUEIL_NOUVEAUX}
         donnees={{ vendu: liveStatsVus ? { lignes: liveStatsVus.venduPasSu ? null : liveStatsVus.venduLignes, pasSu: !!liveStatsVus.venduPasSu, enAttente: !!liveStatsVus.venduEnAttente, manque: liveStatsVus.venduManque || [], nonCompteesAnnee: nonCompteesDe(liveStatsVus.venduNonComptees, new Date(new Date().getFullYear(), 0, 1).getTime()).length } : undefined,
           caParMois: liveStatsVus && liveStatsVus.caParMois, enLigne: widgetBase || undefined, parcours: lirePositionParcours(load(CLE_PARCOURS, null)),
