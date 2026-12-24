@@ -216,14 +216,15 @@ async function pdfDossierLitige(contenu, { PDFLib = null, images = {}, bordereau
 // </dossier-litige-regle>
 
   const versOctets = (b64) => { try { const bin = atob(String(b64 || '')); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return u8; } catch (_) { return null; } };
-  // d : { carte, vente, compte, frise, bordereau, photos, echanges, maintenant, images: { annonce: { b64, type } | null } }
+  // d : { carte, vente, compte, frise, bordereau, photos, convs (la conversation de CETTE transaction, `echangesDossier`), maintenant,
+  //       images: { annonce: { b64, type } | null } }
   // → { ok, octets, nom } · { ok: false, code }
   globalThis.__vrmDossierLitige = async (d) => {
     const L = globalThis.PDFLib;
     if (!L || !L.PDFDocument) return { ok: false, code: 'bibliotheque' };
     const x = d && typeof d === 'object' ? d : {};
     try {
-      const contenu = contenuDossierLitige({ carte: x.carte, vente: x.vente || null, compte: x.compte || '', frise: x.frise || null, bordereau: x.bordereau || null, photos: x.photos || {}, avecBordereau: false, echanges: x.echanges, maintenant: Number(x.maintenant) || Date.now() });
+      const contenu = contenuDossierLitige({ carte: x.carte, vente: x.vente || null, compte: x.compte || '', frise: x.frise || null, bordereau: x.bordereau || null, photos: x.photos || {}, avecBordereau: false, echanges: Array.isArray(x.convs) ? echangesDossier(x.convs, x.carte && x.carte.tx) : undefined, maintenant: Number(x.maintenant) || Date.now() });
       const images = {};
       for (const k of ['annonce', 'carton']) { const im = x.images && x.images[k]; const o = im && versOctets(im.b64); if (o && o.length) images[k] = { octets: o, type: im.type === 'png' ? 'png' : 'jpg' }; }
       const octets = await pdfDossierLitige(contenu, { PDFLib: L, images });
