@@ -96,7 +96,7 @@ async function audit() {
   const faits = F.faitsFavori(fav, offre);
   ok(!('prix' in faits) && faits.taille === '42' && faits.marque === 'Nike' && faits.offre === true, 'les faits : titre, marque, taille, état, « offre oui/non » — aucun prix');
   const don = F.donneesFavoriIa(faits, ['Salut {pseudo}, je te fais {prix} !']);
-  ok(!/\b80\b|\b68\b|€/.test(don) && !/\{(?!prix_offre\})/.test(don) && don.includes('[prix]'), 'les données envoyées à l’IA ne portent ni prix ni variable brute (ses exemples : [prix])');
+  ok(!/\b80\b|\b68\b|€/.test(don) && !/\{(?!prix_offre\})/.test(don) && don.includes('[prix]') && !/\b80\b/.test(F.donneesFavoriIa({ ...faits, prix: 80 }, [])), 'les données envoyées à l’IA ne portent ni prix ni variable brute (ses exemples : [prix])');
   const refus = [
     ['un prix en euros', '{"message":"Ta Nike taille 42 est à 45 € pour toi"}'],
     ['un nombre inventé', '{"message":"Ta Nike taille 44 te va ?"}'],
