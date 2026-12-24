@@ -36,7 +36,8 @@ function motif(valeur, { accord = false } = {}) {
   const v = sansAccent(s(valeur)).toLowerCase();
   if (!v) return null;
   const corps = [...v].map((ch) => (VARIANTES[ch] ? '[' + VARIANTES[ch] + ']' : /\s/.test(ch) ? '\\s+' : echapper(ch))).join('');
-  return new RegExp('(?<![\\p{L}\\p{N}])' + corps + (accord ? '(?:h?es?|s)?' : '') + '(?![\\p{L}\\p{N}])', 'giu');
+  // L'apostrophe colle au mot : « l'hiver » n'est pas la taille « L », « Levi's » ne contient pas la taille « S ».
+  return new RegExp('(?<![\\p{L}\\p{N}\'’])' + corps + (accord ? '(?:h?es?|s)?' : '') + '(?![\\p{L}\\p{N}\'’])', 'giu');
 }
 const contient = (texte, valeur, o) => { const m = motif(valeur, o); return !!m && m.test(String(texte || '')); };
 

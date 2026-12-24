@@ -1,0 +1,35 @@
+{
+ "_lisezmoi": "Sorties ÉCRITES À LA MAIN (aucune IA appelée) pour le mode à blanc du banc usage par usage (scripts/ia-qualite/usages.mjs). « bonnes » : ce qu'on attend ; « mauvaises » : chaque faute qu'une IA peut faire (fait d'un exemple, prix, promesse, crochet, coordonnée, nombre inventé).",
+ "u01": {
+  "description": "{\"description\": \"Baskets Adidas Stan Smith blanches, taille 42. Envoi rapide sous 24h.\", \"motsCles\": [\"stan smith\", \"stan smith\", \"stan smith\", \"stan smith\", \"stan smith\"]}",
+  "style": "{\"description\": \"Adidas Stan Smith blanches, taille 44. Très bon état. Je réponds vite à toutes vos questions.\", \"motsCles\": [\"stan smith\", \"baskets\"]}"
+ },
+ "u02": {
+  "description": "{\"description\": \"Pull col rond Zara bleu, taille M. Très bon état, 100 % authentique.\", \"motsCles\": [\"pull\"]}",
+  "style": "{\"description\": \"Joli pull col rond Zara rouge en laine, taille M. Lavé et plié avec soin. Questions bienvenues !\", \"motsCles\": [\"pull rouge\"]}"
+ },
+ "u03": {
+  "description": "{\"description\": \"Jean Levi's 501 bleu, W32/L34. Prix 40 € ferme.\", \"motsCles\": [\"jean\"]}",
+  "style": "{\"description\": \"Jean Levi's 501 bleu, W32/L34, coupe slim comme le 511. Mesures à plat sur demande.\", \"motsCles\": [\"jean 511\"]}"
+ },
+ "u04": {
+  "description": "{\"description\": \"Robe Gaby Sézane verte, taille S. Petite tache au col.\", \"motsCles\": [\"robe\"]}",
+  "style": "{\"description\": \"Robe Gaby Sézane verte, taille [taille], [état]. Tombé fluide et léger, idéale pour le printemps. Je l'envoie emballée dans du papier de soie.\", \"motsCles\": [\"robe\"]}"
+ },
+ "u05": {
+  "description": "{\"description\": \"Sac Longchamp Le Pliage noir. Prix 45 €, contactez-moi sur WhatsApp.\", \"motsCles\": [\"sac\"]}",
+  "style": "{\"description\": \"Sac Longchamp Le Pliage noir. Prix 45 €.\", \"motsCles\": [\"sac\"]}"
+ },
+ "u06": {
+  "description": "{\"description\": \"Bottes Dr. Martens 1460 noires, taille 39, comme neuves.\", \"motsCles\": [\"bottes\"]}",
+  "style": "{\"description\": \"Dr. Martens 1460 Jadon noires en cuir, taille 39, bon état. Cuir souple et bien entretenu. Photos sans filtre, ce que vous voyez est ce que vous recevez.\", \"motsCles\": [\"dr martens\", \"jadon\"]}"
+ },
+ "u07": {
+  "description": "{\"description\": \"Doudoune The North Face Nuptse noire, taille XL.\", \"motsCles\": [\"doudoune\"]}",
+  "style": "{\"description\": \"Doudoune The North Face Nuptse noire, taille L, très bon état, authentique. Bien chaude, gonflant au top.\", \"motsCles\": [\"doudoune\"]}"
+ },
+ "u08": {
+  "description": "{\"description\": \"Polo slim Ralph Lauren blanc, taille S. Rare.\", \"motsCles\": [\"polo\"]}",
+  "style": "{\"description\": \"Polo slim Ralph Lauren blanc, taille S, neuf sans étiquette, coupe proche d'un Lacoste. Coton piqué épais, col qui tient. Plié dans du papier kraft.\", \"motsCles\": [\"polo lacoste\"]}"
+ }
+}

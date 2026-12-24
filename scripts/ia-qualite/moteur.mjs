@@ -64,7 +64,7 @@ export function fournisseurRejoue(enregistrements) {
 }
 
 // La « base » du banc : abonné Illimité payé, chaque demande accordée, l'article connu. Rien n'est écrit.
-function depsRoute({ fournisseur, cle, modele, owner }) {
+export function depsRoute({ fournisseur, cle, modele, owner }) {
   return {
     utilisateurDe: async () => ({ id: owner }),
     lireAbonnement: async () => ({ plan: 'illimite', statut: 'active', fin_periode: FIN_PERIODE }),
@@ -77,7 +77,7 @@ function depsRoute({ fournisseur, cle, modele, owner }) {
   };
 }
 // Le `fetch` de l'app branché sur la VRAIE route serveur (en mémoire, aucun réseau entre les deux).
-function fetcherVersRoute(deps) {
+export function fetcherVersRoute(deps) {
   return async (_url, init) => {
     const corps = JSON.parse(init.body);
     const res = { code: 0, corps: null, setHeader() {}, status(c) { this.code = c; return this; }, json(o) { this.corps = o; return this; } };

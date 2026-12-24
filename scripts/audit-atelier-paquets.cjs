@@ -64,6 +64,9 @@ async function charger(mutation) {
   if (!dv) throw new Error('DETAILS_VUS introuvable dans src/ia/consignesVocabulaire.js');
   fs.writeFileSync(path.join(tmp, 'publier', 'annonceVinted.js'), dv[0] + '\n');
   fs.writeFileSync(path.join(tmp, 'publier', 'defauts.js'), fs.readFileSync(path.join(R, 'src', 'publier', 'defauts.js'), 'utf8'));   // module pur, sans import
+  // (24 déc., ia-chrome-qualite) iaFiche.js neutralise SES exemples de style (src/publier/exemplesVendus.js, module pur : il lit le vocabulaire).
+  fs.writeFileSync(path.join(tmp, 'publier', 'exemplesVendus.js'), fs.readFileSync(path.join(R, 'src', 'publier', 'exemplesVendus.js'), 'utf8'));
+  fs.writeFileSync(path.join(tmp, 'ia', 'consignesVocabulaire.js'), fs.readFileSync(path.join(R, 'src', 'ia', 'consignesVocabulaire.js'), 'utf8'));
   // iaNavigateur.js lit etatEnLigne (pack-ia) : ici « pas su » (null), ce banc ne juge que l'IA de Chrome (faux modèle).
   fs.writeFileSync(path.join(tmp, 'iaEnLigne.js'), 'export const etatEnLigne = () => null;\n');
   fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');

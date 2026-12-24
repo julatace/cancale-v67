@@ -185,8 +185,16 @@ export function problemesDescription(desc, v, ctx = null) {
   const marques = catalogue('marque', ctx).filter((m) => m.length >= 4 && /^[A-ZÀ-Ý0-9]/.test(m));
   for (const m of marques) if (new RegExp('(^|[^\\p{L}0-9])' + echapper(m) + '($|[^\\p{L}0-9])', 'u').test(d) && !contient(champs, m)) { out.push('marque:' + m); break; }
   // L'état : seulement celui du champ (« bon état » est dans « Très bon état », pas l'inverse).
+  // (24 déc., banc usage par usage) …au pluriel et accordé aussi : « comme neuves » n'est pas un « Bon état » (rien ne l'arrêtait).
   const ne = norm(x.etat);
-  for (const e of MOTS_ETAT) if (contient(d, e) && !ne.includes(e)) { out.push('etat:' + e); break; }
+  for (const e of MOTS_ETAT) if ((contient(d, e) || new RegExp('(^|[^a-z0-9])' + e.split(' ').map((w) => echapper(w) + 's?').join(' ') + '($|[^a-z0-9])').test(norm(d))) && !ne.includes(e)) { out.push('etat:' + e); break; }
+  // (24 déc., banc usage par usage) Une TAILLE en lettres (S, M, XL…) ou de jean (W32, L34) : seulement celle du champ — un
+  // « taille XL » pour un article en L passait (le contrôle des nombres ne voit pas les lettres).
+  const tChamp = s(x.taille).toUpperCase().replace(/\s+/g, '');
+  for (const m of d.matchAll(/(?<![\p{L}\p{N}'’])(XXS|XS|S|M|L|XL|XXL|XXXL|[2-5]XL|W\d{2}|L\d{2})(?![\p{L}\p{N}'’]|\.\d)/gu)) {
+    const v = m[1];
+    if (!tChamp || !(tChamp === v || tChamp.split(/[\/ ]/).includes(v))) { out.push('taille:' + v); break; }
+  }
   // Un défaut : seulement s'il est NOMMÉ dans le champ des défauts.
   const ndf = norm(x.defauts);
   for (const w of MOTS_DEFAUT) if (contient(d, w) && !(ndf && contient(ndf, w)) && !contient(norm(x.etat), w) && !(ndf && (w === 'defaut' || w === 'defauts'))) { out.push('defaut:' + w); break; }
