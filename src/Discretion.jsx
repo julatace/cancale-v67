@@ -97,7 +97,7 @@ function DetailArret({ d }) {
   if (!d) return null;
   return (
     <span className="vrm-ga-detail" data-tout-detail="" data-tout-ou={d.ou} data-tout-muet={d.muet ? '1' : '0'} data-tout-depasse={d.depasse ? '1' : '0'}>
-      {phrasesArretTout(d).map((t, i) => <span key={i} className="vrm-ga-bout">{t} </span>)}<span className="vrm-ga-lectures">{tr('arret.lectures')}</span>
+      {phrasesArretTout(d).map((t) => <span key={t} className="vrm-ga-bout">{t} </span>)}<span className="vrm-ga-lectures">{tr('arret.lectures')}</span>
     </span>
   );
 }

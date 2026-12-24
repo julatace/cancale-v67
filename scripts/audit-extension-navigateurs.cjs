@@ -234,7 +234,11 @@ const lire = (p) => { try { return fs.readFileSync(p, 'utf8'); } catch (_) { ret
     f.ctx.setTimeout = (fn, ms) => setTimeout(fn, (ms || 0) >= 20000 ? 2000 : Math.min(ms || 0, 2));
     const repondre = async (m) => {
       f.ctx.location = new URL('https://www.vinted.fr/');
-      const r = await f.ctx.fetch(m.p, { credentials: 'include', headers: m.h || {} });
+      // (24 déc., 5.794) une adresse ENTIÈRE (la boîte sur api.vinted.fr) part elle aussi de LA PAGE : notée « page », comme la
+      // fonction injectée de Chrome (`__dansPage`), jamais « fond ».
+      f.ctx.__dansPage = (f.ctx.__dansPage || 0) + 1;
+      let pr; try { pr = Promise.resolve(f.ctx.fetch(m.p, { credentials: 'include', headers: m.h || {} })); } finally { f.ctx.__dansPage--; }
+      const r = await pr;
       let json = null; try { json = await r.json(); } catch (_) {}
       // 5.361 : la boîte aux lettres est ADRESSÉE — content.js répond avec SON onglet (celui visé).
       return { id: m.id, tab: m.tab, status: r.status, ok: r.ok, json, origine: 'https://www.vinted.fr' };
