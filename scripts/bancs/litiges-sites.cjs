@@ -100,7 +100,8 @@ if (require.main === module) (async () => {
         await pg.waitForTimeout(1200);
         const r = g ? await pg.evaluate(releveLsi, 'vinted:vente') : null;
         const ids = r ? r.lignes.map((l) => l.id) : [];
-        dit(r && ids.includes('transaction:' + V2.tx), `V1 le côté vente de Vinted dans la case « Retours et litiges », par SON n° (${ids.join(', ')})`, r);
+        const etatV = await pg.evaluate(() => ({ bloc: !!document.querySelector('[data-vq-retours-bloc]'), onglet: [...document.querySelectorAll('[data-vn-onglet]')].map((e) => e.getAttribute('data-vn-onglet')), lsi: [...document.querySelectorAll('[data-lsi]')].map((e) => e.getAttribute('data-lsi')) }));
+        dit(r && ids.includes('transaction:' + V2.tx), `V1 le côté vente de Vinted dans la case « Retours et litiges », par SON n° (${ids.join(', ')})`, { r, etatV });
         dit(r && r.lignes.every((l) => /^transaction:|^retour-ebay:/.test(l.id) && l.h >= 44), 'V1 chaque rangée : une identité (n°), ≥ 44 px', r && r.lignes);
         await pg.evaluate(() => { const e = document.querySelector('[data-lsi="vinted:vente"]'); if (e) e.scrollIntoView({ block: 'start' }); window.scrollBy(0, -90); });
         await shot(pg, `ventes-litiges-${nom}`);
