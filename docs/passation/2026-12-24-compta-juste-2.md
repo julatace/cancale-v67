@@ -23,7 +23,7 @@ le premier ❌ est imprimé), 35 rouges sur l'arbre d'avant (bcbc9d454).
   À titre d'information. Source : CGI art. 50-0, 1 (71 % ventes de marchandises) et notice 2042-C-PRO relue le 29 oct.
   (src/microEntreprise.js) ; le minimum de 305 € n'est pas utilisé. **À relire sur legifrance** (pas joignable ici).
   Approximation dite : eBay et Vestiaire entrent pour l'argent reçu (frais déjà retirés), comme dans le relevé.
-- **160 · journal du prix d'achat** (`src/journalPrixAchat.js`, `vrm_prix_achat_journal`, append-only, 3 000 lignes max) :
+- **160 · journal du prix d'achat** (`src/journalPrixAchat.js`, `vrm_prix_achat_journal`, append-only, 400 lignes au plus (les plus anciennes sortent : il voyage sur `main`)) :
   `save` note chaque prix qui change dans `vinted_annonce_numeros`, `vinted_sale_overrides`, `vinted_buyprice_by_num`
   (avant → après, date, appareil iPhone/Mac/…, « du reçu » si CETTE écriture a posé la source, sinon « tapé »). Fiche →
   « Historique du prix d'achat » (5 dernières) → « Revenir à 40,00 € » = SON geste (repose l'ancien comme une saisie, noté).
@@ -64,8 +64,21 @@ le premier ❌ est imprimé), 35 rouges sur l'arbre d'avant (bcbc9d454).
 - Monter la version de l'extension, zip un seul dossier, audits `audit-extension-zip`, `audit-coherence`.
 
 ## Vérifications
-- Lancés (un à la fois) : `audit-compta-juste-2 --prouve` ✅, `audit-bilan-semaine` (62 ✓, après `--recopie`),
-  `audit-quoi-de-neuf` ✅ ; les audits voisins sont listés dans le rapport de session.
+- Lancés (un à la fois), tous verts : `audit-compta-juste-2 --prouve` (94 ✓, 18/18 mutations), `audit-bilan-semaine` (62 ✓,
+  après `--recopie`), `audit-compta-juste` (68 ✓), `audit-quoi-de-neuf`, `audit-registres` (64), `audit-achats-export` (58),
+  `audit-dac7-comptes` (43), `audit-livre-police`, `audit-livre-registre`, `audit-inventaire-annuel`, `audit-banque`,
+  `audit-urssaf`, `audit-urssaf-precompte`, `audit-compta-donnees`, `audit-compta-estimation`, `audit-vrai-benefice`,
+  `audit-retours-litiges(-cas)`, `audit-traduction` (+ `-appels`, `-formats`), `audit-textes-courts`, `audit-article-pas-paire`,
+  `audit-vocabulaire-article`, `audit-achats-sourcing`, `audit-chiffres-alignes`, `audit-export-zip`, `audit-relier-retires`,
+  `audit-tout-compter`, `audit-fiabilite`, `audit-envoi-paresseux`, `audit-cloture-annee`, `audit-confort-securite`,
+  `audit-accompagnement`, `audit-doublons-historique`, `audit-benefice`. Pas concluants ici (environnement) : `audit-coherence`
+  (historique git de main illisible dans le worktree), `audit-compta-a-part` B (demande un build).
+- Audits touchés (dépendances fournies, rien d'affaibli) : `audit-registres`, `audit-achats-export`, `audit-dac7-comptes`,
+  `audit-urssaf` reçoivent `ventesPersoLues: () => null` dans leur bac à sable ; `audit-inventaire-annuel` E1 accepte la liste
+  sans les sortis (`annoncesPresentesHorsSorties`) pour la valeur ET l'inventaire.
+- Corrigé au passage : le pluriel de `vad.inconnus` (branche précédente, rouge à `audit-traduction` D12).
+- ⚠️ Journal du prix : comme le journal des N°, il note ce que `save` écrit sur CET appareil ; une écriture qui recopie un
+  changement venu d'un autre appareil (rare : le chargement fusionne sans `save`) serait notée avec le nom de cet appareil.
 - Base : une lecture seule (forme des reçus, moyen de paiement). Aucune écriture.
 - Non lancés (consigne machine) : `npm run build`, vite, bancs Chromium — à faire à l'intégration. Captures à prendre :
   fiche d'un article (bloc « Compta de l'article » : sortie, douane, historique), fiche d'une vente Vinted (« Affaire

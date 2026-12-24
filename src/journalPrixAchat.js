@@ -15,7 +15,7 @@
 // Module PUR. Exécuté par scripts/audit-compta-juste-2.cjs.
 export const CLE_JOURNAL_PRIX = 'vrm_prix_achat_journal';
 export const CLES_PRIX_JOURNAL = Object.freeze(['vinted_annonce_numeros', 'vinted_sale_overrides', 'vinted_buyprice_by_num']);
-export const JOURNAL_PRIX_MAX = 3000;   // les plus anciennes au-delà sortent (le journal est sur la ligne `main`, chaque octet voyage)
+export const JOURNAL_PRIX_MAX = 400;   // les plus anciennes au-delà sortent : le journal voyage sur la ligne `main` (≈ 60 Ko au plus)
 
 const str = (v) => String(v == null ? '' : v).trim();
 const estObjet = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
