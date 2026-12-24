@@ -21,5 +21,12 @@ export default {
   "ebl.imp.remettre": "Artikel neu einstellen",
   "ebl.imp.appliquer": "Bei eBay übernehmen",
   "ebl.imp.conf": "Das ist die eBay-Einstellung: eBay storniert die unbezahlte Bestellung und stellt den Artikel auf Wunsch neu ein.",
-  "ebl.imp.pourquoi": "Die eBay-Einstellung „Assistent für unbezahlte Artikel“, bei eBay gelesen und nach jeder Änderung erneut gelesen. eBay erlaubt 4 bis 30 Tage. VRM storniert nichts selbst: das macht eBay."
+  "ebl.imp.pourquoi": "Die eBay-Einstellung „Assistent für unbezahlte Artikel“, bei eBay gelesen und nach jeder Änderung erneut gelesen. eBay erlaubt 4 bis 30 Tage. VRM storniert nichts selbst: das macht eBay.",
+  "ebl.relais": "Vom Käufer gewählte Abholstelle · {service}",
+  "ebl.lien.releves": "eBay-Abrechnungen und Rechnungen",
+  "ebl.lien.brouillons": "Auf eBay gespeicherte Entwürfe",
+  "ebl.lien.surEbay": "eBay zeigt sie nur auf seiner Seite",
+  "ebl.br.lecture": "Ich konnte deine Entwürfe nicht neu lesen: nichts wurde gespeichert, sie sind unverändert. Versuche es gleich noch einmal.",
+  "ebl.br.ecriture": "Speichern fehlgeschlagen: versuche es gleich noch einmal.",
+  "ebl.br.preparer": "Ich konnte den Versand nicht vorbereiten (die Datenbank hat nicht geantwortet): nichts wurde gesendet."
 };

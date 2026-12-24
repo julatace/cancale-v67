@@ -21,5 +21,12 @@ export default {
   "ebl.imp.remettre": "Rimettere in vendita l’articolo",
   "ebl.imp.appliquer": "Applica su eBay",
   "ebl.imp.conf": "È l’impostazione di eBay: eBay annullerà il mancato pagamento e, se lo scegli, rimetterà in vendita l’articolo.",
-  "ebl.imp.pourquoi": "L’impostazione «assistente mancati pagamenti» di eBay, letta su eBay e riletta dopo ogni modifica. eBay accetta da 4 a 30 giorni. VRM non annulla nulla da sé: lo fa eBay."
+  "ebl.imp.pourquoi": "L’impostazione «assistente mancati pagamenti» di eBay, letta su eBay e riletta dopo ogni modifica. eBay accetta da 4 a 30 giorni. VRM non annulla nulla da sé: lo fa eBay.",
+  "ebl.relais": "Punto di ritiro scelto dall’acquirente · {service}",
+  "ebl.lien.releves": "Estratti e fatture eBay",
+  "ebl.lien.brouillons": "Bozze salvate su eBay",
+  "ebl.lien.surEbay": "eBay li mostra solo sul suo sito",
+  "ebl.br.lecture": "Non sono riuscito a rileggere le tue bozze: non è stato salvato nulla, sono intatte. Riprova tra un attimo.",
+  "ebl.br.ecriture": "Salvataggio non riuscito: riprova tra un attimo.",
+  "ebl.br.preparer": "Non sono riuscito a preparare l’invio (il database non ha risposto): non è partito nulla."
 };

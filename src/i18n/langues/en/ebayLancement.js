@@ -21,5 +21,12 @@ export default {
   "ebl.imp.remettre": "Relist the item",
   "ebl.imp.appliquer": "Apply on eBay",
   "ebl.imp.conf": "This is eBay’s own setting: eBay cancels the unpaid order and, if you choose, relists the item.",
-  "ebl.imp.pourquoi": "eBay’s “unpaid item assistant” setting, read on eBay and read again after each change. eBay accepts 4 to 30 days. VRM cancels nothing itself: eBay does."
+  "ebl.imp.pourquoi": "eBay’s “unpaid item assistant” setting, read on eBay and read again after each change. eBay accepts 4 to 30 days. VRM cancels nothing itself: eBay does.",
+  "ebl.relais": "Pickup point chosen by the buyer · {service}",
+  "ebl.lien.releves": "eBay statements and invoices",
+  "ebl.lien.brouillons": "Drafts saved on eBay",
+  "ebl.lien.surEbay": "eBay only shows these on its site",
+  "ebl.br.lecture": "I couldn’t read your drafts again: nothing was saved, they are intact. Try again in a moment.",
+  "ebl.br.ecriture": "Saving failed: try again in a moment.",
+  "ebl.br.preparer": "I couldn’t prepare it for sending (the database did not answer): nothing was sent."
 };

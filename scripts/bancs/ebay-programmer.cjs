@@ -205,6 +205,23 @@ async function ouvrir(b, vp, opts = {}) {
     const u = decodeURIComponent(metaVersData(route.request().url()));
     const j = (d, st) => route.fulfill({ status: st || 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(d) });
     if (route.request().method() === 'GET') lectures.push(u);
+    // (24 déc., ebay-lancement) Depuis le 12 nov., `ebay_brouillons` s'écrit par COMPARER-ET-ÉCHANGER (src/ligneCas.js) :
+    // PATCH `?id=eq.X&data->>rev=eq.N` (ou `is.null`) avec `{ data, updated_at }`, `Prefer: return=representation`. Le faux
+    // serveur d'avant rendait `[]` à tout PATCH ⇒ l'app se croyait devancée 5 fois ⇒ « L'enregistrement a échoué » (36 KO) :
+    // un banc périmé, pas une panne. Il sert maintenant la vraie forme (la garde sur `rev` comprise).
+    if (route.request().method() === 'PATCH') {
+      const idp = (/[?&]id=eq\.([^&]*)/.exec(u) || [])[1];
+      const cond = (/data->>rev=([^&]*)/.exec(u) || [])[1];
+      let corps = null; try { corps = JSON.parse(route.request().postData() || 'null'); } catch (_) {}
+      const i = rows.findIndex((r) => r.id === idp);
+      if (i < 0 || !corps || !corps.data) return j([]);
+      const revLu = rows[i].data && rows[i].data.rev;
+      const tient = cond == null || (cond === 'is.null' ? revLu == null : String(revLu) === cond.replace(/^eq\./, ''));
+      if (!tient) return j([]);
+      rows[i] = { id: idp, data: corps.data };
+      ecritures.push({ id: idp, data: JSON.parse(JSON.stringify(corps.data)) });
+      return j([{ id: idp }]);
+    }
     if (route.request().method() !== 'GET') {
       try {
         for (const l of [].concat(JSON.parse(route.request().postData() || 'null') || [])) {
@@ -214,7 +231,7 @@ async function ouvrir(b, vp, opts = {}) {
           if (i >= 0) rows[i] = { id: l.id, data: l.data }; else rows.push({ id: l.id, data: l.data });
         }
       } catch (_) {}
-      return j([]);
+      return j(/return=representation/.test(route.request().headers()['prefer'] || '') ? [].concat(JSON.parse(route.request().postData() || '[]') || []).map((l) => ({ id: l && l.id })) : []);
     }
     if (/select=owner/.test(u)) return j({ m: 1 }, 400);
     if (panneBrouillons && /ebay_brouillons/.test(u)) return j({ message: 'timeout' }, 500);
@@ -230,6 +247,7 @@ async function ouvrir(b, vp, opts = {}) {
     return j([]);
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  await require('./_ebay-ouvert.cjs').ebayOuvertBanc(pg);   // (24 déc.) eBay fermé à tous : le banc sert le propriétaire
   // ⚠️ enregistré APRÈS le fourre-tout → Playwright le prend en PREMIER (§6.6).
   // Un faux eBay qui répond comme la VRAIE route (formes de `api/ebay.js`).
   await pg.route('**/api/ebay**', (route) => {

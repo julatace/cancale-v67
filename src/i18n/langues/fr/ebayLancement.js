@@ -21,5 +21,12 @@ export default {
   "ebl.imp.remettre": "Remettre l’article en vente",
   "ebl.imp.appliquer": "Appliquer chez eBay",
   "ebl.imp.conf": "Ce réglage est celui d’eBay : c’est eBay qui annulera l’impayé et, si tu le choisis, remettra l’article en vente.",
-  "ebl.imp.pourquoi": "Le réglage « Assistant impayés » d’eBay, lu chez eBay et relu après chaque changement. eBay accepte un délai de 4 à 30 jours. VRM n’annule rien lui-même : c’est eBay qui le fait."
+  "ebl.imp.pourquoi": "Le réglage « Assistant impayés » d’eBay, lu chez eBay et relu après chaque changement. eBay accepte un délai de 4 à 30 jours. VRM n’annule rien lui-même : c’est eBay qui le fait.",
+  "ebl.relais": "Point relais choisi par l’acheteur · {service}",
+  "ebl.lien.releves": "Relevés et factures eBay",
+  "ebl.lien.brouillons": "Brouillons enregistrés sur eBay",
+  "ebl.lien.surEbay": "eBay ne les donne qu’à son site",
+  "ebl.br.lecture": "Je n’ai pas pu relire tes brouillons : rien n’a été enregistré, ils sont intacts. Réessaie dans un instant.",
+  "ebl.br.ecriture": "L’enregistrement a échoué : réessaie dans un instant.",
+  "ebl.br.preparer": "Je n’ai pas pu préparer son envoi (la base n’a pas répondu) : rien n’est parti."
 };

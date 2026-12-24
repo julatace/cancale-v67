@@ -41,6 +41,8 @@ const MUTATIONS = {
   'passage-actif-oublie': ['api/_lib/ebay-gerer.js', " || (c.annulation && c.annulation.actif === true) || (c.enchereFixe && c.enchereFixe.actif === true)));", "));"],
   'passage-sans-notif': ['api/_lib/ebay-gerer.js', "      if (typeof d.notifierGestes === 'function') {", "      if (false) {"],
   'texte-annulation': ['api/_lib/gestes-auto-textes.js', " annulation: 'annulation_acceptee',", ''],
+  'relais-tout-code': ['api/_lib/ebay-a-expedier.js', "  return c ? { relais: true, service: c.slice(0, 60) } : { relais: false, service: codes[0].slice(0, 60) };", "  return { relais: true, service: codes[0].slice(0, 60) };"],
+  'relais-pas-su-oui': ['api/_lib/ebay-a-expedier.js', "  if (!codes.length) return { relais: null, service: null };", "  if (!codes.length) return { relais: true, service: null };"],
   'impayes-delai-libre': ['src/ebay/gerer/regles.js', "  if (!IMPAYES_DELAIS.includes(d) || typeof v.remettre !== 'boolean') return null;", "  if (typeof v.remettre !== 'boolean') return null;"],
 };
 
@@ -212,6 +214,16 @@ async function juger() {
   const autres = await Promise.all(['en', 'es', 'it', 'de'].map(async (l) => ((await imp(`src/i18n/langues/${l}/ebayLancement.js`)) || {}).default || {}));
   dit(Object.keys(fr).length >= 10 && autres.every((o) => Object.keys(fr).every((k) => k in o)), 'B5 cinq langues, les mêmes clés', Object.keys(fr).length);
   dit(Object.values(fr).every((v) => !/\bpaires?\b/i.test(String(v))), 'B6 aucun « paire » dans les textes');
+  // ── X : le point relais (Fulfillment getOrder, shippingStep.shippingServiceCode) ──
+  const EX = await imp('api/_lib/ebay-a-expedier.js');
+  const ord = (code) => ({ orderId: '12-34567-89012', orderFulfillmentStatus: 'NOT_STARTED', orderPaymentStatus: 'PAID', cancelStatus: { cancelState: 'NONE_REQUESTED' }, lineItems: [{ title: 'Article', sku: 'VRM-12', legacyItemId: '1' }], fulfillmentStartInstructions: [{ fulfillmentInstructionsType: 'SHIP_TO', shippingStep: code == null ? { shipTo: { contactAddress: { countryCode: 'FR' } } } : { shippingServiceCode: code, shipTo: { fullName: 'Nom Acheteur', contactAddress: { countryCode: 'FR', addressLine1: '1 rue X' } } } }] });
+  const r1 = EX.relaisEbay(ord('FR_MondialRelay')), r2 = EX.relaisEbay(ord('FR_ColiposteColissimo')), r3 = EX.relaisEbay(ord(null));
+  dit(r1.relais === true && r1.service === 'FR_MondialRelay' && r2.relais === false && r3.relais === null, 'X1 point relais : code de retrait ⇒ oui ; autre code ⇒ non ; aucun code ⇒ « pas su » (rien dit)', [r1, r2, r3]);
+  const cx = EX.colisEbay([ord('FR_MondialRelay')], T0);
+  dit(cx && cx.aPoster.length === 1 && cx.aPoster[0].relais.relais === true && !/Nom Acheteur|1 rue X/.test(JSON.stringify(cx.aPoster[0].relais)), 'X2 le colis à poster porte son point relais — le code du service seulement, jamais le nom ni l’adresse');
+  const compta = L('src/ecrans/Comptabilite.jsx') || '';
+  dit(/data-colis-ebay-relais=\{rl\.service/.test(compta) && /rl && rl\.relais === true \?/.test(compta), 'X3 la ligne du colis eBay le dit (seulement quand c’est un relais LU)');
+  dit(/data-ebg-lien': 'releves'/.test(ecran) && /data-ebg-lien': 'brouillons'/.test(ecran), 'X4 ce qu’eBay garde pour son site (relevés, brouillons) : la page exacte, d’un toucher');
 }
 
 async function main() {
