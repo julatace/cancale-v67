@@ -82,16 +82,19 @@ const PROUVE = process.argv.includes('--prouve');
 (PROUVE ? prouver : async () => {
   const mod = await import('file://' + path.join(R, 'api', 'compte.js'));
   const compte = mod.default;
+  // (train app 7, frein par vendeur de charge-24dec) le banc rejoue la même route des dizaines de fois : le frein vidé avant chaque appel.
+  const DEB = await import('file://' + path.join(R, 'api', '_lib', 'debit-vendeur.js'));
   try { await import('file://' + path.join(R, 'public', 'legal', 'editeur.js')); } catch (_) {}
   if (globalThis.VRM_EDITEUR) for (const k of Object.keys(globalThis.VRM_EDITEUR)) globalThis.VRM_EDITEUR[k] = 'valeur d’essai ' + k;
-  const faire = async (body, mode = 'checkout', extra = {}) => { const r = { code: null, corps: null }; r.status = (n) => { r.code = n; return r; }; r.json = (x) => { r.corps = x; return r; }; r.setHeader = () => {}; r.send = (x) => { r.corps = x; return r; }; r.end = () => r; const req = { method: 'POST', query: { mode }, headers: { authorization: 'Bearer aa.bb.A', ...(extra.headers || {}) }, async *[Symbol.asyncIterator]() { if (extra.brut) yield Buffer.from(extra.brut); } }; if (body) req.body = body; await compte(req, r); return r; };
+  const faire = async (body, mode = 'checkout', extra = {}) => { if (DEB._viderDebits) DEB._viderDebits(); const r = { code: null, corps: null }; r.status = (n) => { r.code = n; return r; }; r.json = (x) => { r.corps = x; return r; }; r.setHeader = () => {}; r.send = (x) => { r.corps = x; return r; }; r.end = () => r; const req = { method: 'POST', query: { mode }, headers: { authorization: 'Bearer aa.bb.A', ...(extra.headers || {}) }, async *[Symbol.asyncIterator]() { if (extra.brut) yield Buffer.from(extra.brut); } }; if (body) req.body = body; await compte(req, r); return r; };
 
   // ── A · la case exigée et son texte, dans les 5 langues ───────────────────────────────────────────────────────────
   console.log('── A · La case de Stripe : exigée, trois éléments, 5 langues');
   const sessions = {};
   for (const l of LANGUES) {
     appels.length = 0;
-    const r = await faire({ cgv: true, accesImmediat: true, plan: 'pro', langue: l });
+    // (train app 7) eBay ouvert (ebay-ouvert) : une offre à UNE plateforme exige le site choisi avant de payer (offres-par-site).
+    const r = await faire({ cgv: true, accesImmediat: true, plan: 'pro', plateforme: 'vinted', langue: l });
     const s = appels.find((x) => x.chemin === 'checkout/sessions' && x.methode === 'POST');
     sessions[l] = s ? s.corps : '';
     const c = sessions[l];
@@ -110,7 +113,7 @@ const PROUVE = process.argv.includes('--prouve');
   // ── C · le repli : jamais de paiement sans la case ─────────────────────────────────────────────────────────────────
   console.log('── C · Le repli : sans la case de Stripe, aucun paiement');
   refusCase = true; appels.length = 0;
-  const rr = await faire({ cgv: true, accesImmediat: true, plan: 'pro', langue: 'fr' });
+  const rr = await faire({ cgv: true, accesImmediat: true, plan: 'pro', plateforme: 'vinted', langue: 'fr' });
   refusCase = false;
   const posts = appels.filter((x) => x.chemin === 'checkout/sessions' && x.methode === 'POST');
   dit(rr.code >= 400 && !(rr.corps && rr.corps.url), 'C1 Stripe ne sait pas afficher sa case ⇒ le paiement est REFUSÉ (aucune adresse de paiement rendue)', `HTTP ${rr.code} · ${JSON.stringify(rr.corps)}`);
@@ -124,7 +127,7 @@ const PROUVE = process.argv.includes('--prouve');
   dit(/routeCompteVrm\('checkout', 'POST', \{[^}]*cgv: true, accesImmediat: true[^}]*langue: langueCompte\(\)/.test(bg) && !/checkout\.stripe\.com\/c\/pay|api\.stripe\.com/.test(bg.replace(/RE_CHECKOUT_STRIPE[^\n]*/g, '')), 'C4 l’extension paie par CETTE route (mode=checkout, sa langue) : même case, même texte', 'background.js');
   // Sans les cases de VRM, rien ne part non plus.
   appels.length = 0;
-  const sansAcces = await faire({ cgv: true, plan: 'pro', langue: 'fr' });
+  const sansAcces = await faire({ cgv: true, plan: 'pro', plateforme: 'vinted', langue: 'fr' });
   dit(sansAcces.code === 400 && !appels.some((x) => x.chemin === 'checkout/sessions'), 'C5 sans la case « accès immédiat » de VRM : 400, rien chez Stripe', `HTTP ${sansAcces.code}`);
 
   // ── D · la preuve du consentement ──────────────────────────────────────────────────────────────────────────────────

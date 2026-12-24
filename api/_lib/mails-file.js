@@ -55,6 +55,7 @@ export const VITAUX = new Set([
   'preuve-adresse',          // api/_lib/preuve-adresse.js (lien de preuve d'une adresse de réception)
   'facture-pro',             // api/_lib/facture-pro.js, factures-auto.js (depuis la boîte DU VENDEUR, pas Brevo)
   'recu', 'regle',           // cycle-mails.js : reçu / « c'est réglé » d'une facture Stripe
+  'recu-premier', 'bienvenue-payee', 'offre-changee',   // cycle-mails.js : reçu de la 1re facture (accord au paiement), offre changée (train app 7)
   'essai-j3', 'renouvellement-j3', 'reprise-j3', 'essai-j3-resilie', 'essai-j1-resilie', 'essai-j1', 'essai-fini',
   'impaye-j0', 'impaye-j3', 'impaye-j7', 'impaye-apercu', 'carte-expire', 'resiliation',   // l'état de SON abonnement
   'rappel-prelevement',      // rappel-prelevement.js (3 jours avant un prélèvement)

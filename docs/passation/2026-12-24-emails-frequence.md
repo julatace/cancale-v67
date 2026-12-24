@@ -49,6 +49,8 @@ Max/semaine = par personne, au plus. « NV » = non vital (file, budget, 1/jour,
 | `essai-j3-resilie`, `essai-j1-resilie`, `essai-j1`, `essai-fini` | `cycle-mails.js` (matin, webhook) | fin d'essai | 2 |
 | `impaye-j0`, `impaye-j3`, `impaye-j7`, `impaye-apercu`, `carte-expire` | `cycle-mails.js` | paiement échoué, carte qui expire | 2 |
 | `resiliation` | `cycle-mails.js` (webhook) | sur SA résiliation | 1 |
+| `recu-premier` (reçu de la 1re facture : l'accord donné au paiement), `offre-changee` (`bienvenue-payee` défini, sans appelant) — train app 7 | `cycle-mails.js` (webhook) | 1re facture, changement d'offre | 1 |
+| Signalement d'un client (capture) | `signalement-mail.js` | au **propriétaire de l'installation** seul | — |
 | Nouvel appareil | `appareil-nouveau.js` via `compte.js` | ouverture sur un appareil jamais vu | selon ses appareils |
 | Demande et effacement du compte | `suppression-differee.js`, `compte.js` | sur SA demande, à l'échéance | 2 |
 | Préavis avant effacement | `clients-partis.js` (11 mois après la fin), `effacement-gratuits.js` (14 j avant, éteint par défaut) | une fois | 1 |

@@ -191,7 +191,7 @@ function controlesTexte() {
   ok(g >= 0 && fin > g && /passageFile\(/.test(sr.slice(g, fin)), 'B passageFile est appelé dans le passage `groupe`');
   ok((sr.match(/passageFile\(/g) || []).length === 1, 'B la file ne part que du passage `groupe`');
   const moments = new Set([...sr.matchAll(/moment === '([a-z]+)'/g)].map((m) => m[1]));
-  const connus = ['sondes', 'sauvegarde', 'colis', 'factures', 'groupe', 'alertes', 'ebayveille', 'ebayauto', 'soir', 'reveil'];
+  const connus = ['sondes', 'sauvegarde', 'colis', 'factures', 'groupe', 'alertes', 'ebayveille', 'ebayauto', 'soir', 'reveil', 'ebayprevues'];   // (train app 7) ebayprevues : ebay-port, sans e-mail
   ok([...moments].every((m) => connus.includes(m)), `B aucune valeur de moment nouvelle (${[...moments].join(', ')})`);
   ok(fs.readdirSync(path.join(RACINE, 'api')).filter((f) => f.endsWith('.js')).length <= 12, 'B toujours 12 fonctions api/ au plus');
   const docP = path.join(RACINE, 'docs', 'passation', '2026-12-24-emails-frequence.md');
