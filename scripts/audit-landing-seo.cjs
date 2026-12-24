@@ -61,13 +61,19 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   const enEuros = (c) => (c / 100).toFixed(2);
   const prixOk = !!(appli && PO && Array.isArray(appli.offers) && appli.offers.length === PO.OFFRES_VENDUES.length
     && PO.OFFRES_VENDUES.every((cle, i) => {
-      const o = appli.offers[i]; const c = cle === 'pro' ? PO.PRIX_PRO_CENTIMES : cle === 'extension' ? PO.PRIX_EXTENSION_CENTIMES : 0;
+      // (24 déc., prix-public) Le VRAI prix lu à la source, pour CHAQUE offre vendue : avant, tout ce qui n'était ni `pro` ni
+      // `extension` était attendu à 0 — le contrôle validait « Illimité 0.00 » au lieu de 24,99 €. Seule `gratuit` vaut 0 ;
+      // une offre payante sans prix à la source ⇒ rouge. L'année : `PRIX_ANNUEL_CENTIMES` (celle de Stripe et des CGV).
+      const o = appli.offers[i];
+      const c = cle === 'gratuit' ? 0 : ({ extension: PO.PRIX_EXTENSION_CENTIMES, pro: PO.PRIX_PRO_CENTIMES, illimite: PO.PRIX_ILLIMITE_CENTIMES })[cle];
+      if (!Number.isInteger(c) || (cle !== 'gratuit' && !(c > 0))) return false;
       if (!o || o.price !== enEuros(c) || o.priceCurrency !== 'EUR') return false;
       if (!c) return !o.priceSpecification;
+      const cAn = PO.PRIX_ANNUEL_CENTIMES && PO.PRIX_ANNUEL_CENTIMES[cle];
       const an = (o.priceSpecification || []).find((p) => p.unitCode === 'ANN');
-      return !!an && an.price === enEuros(c * 10) && AR && AR.MOIS_PAYES_ANNUEL === 10;
+      return Number.isInteger(cAn) && cAn > 0 && !!an && an.price === enEuros(cAn);
     }));
-  dit(prixOk, 'S3 SoftwareApplication : les trois offres aux montants de plan-offres.js (mois et année)', appli ? JSON.stringify((appli.offers || []).map((o) => [o.name, o.price])) : 'absent');
+  dit(prixOk, 'S3 SoftwareApplication : chaque offre vendue au montant de plan-offres.js (24,99 € compris, mois et année)', appli ? JSON.stringify((appli.offers || []).map((o) => [o.name, o.price])) : 'absent');
   dit(blocs.length >= 2 && !/aggregateRating|"review"|"Review"/i.test(JSON.stringify(blocs)), 'S3 aucun avis, aucune note dans les données structurées');
   dit(!!(faq && FQ && Array.isArray(faq.mainEntity) && faq.mainEntity.length === FQ.FAQ_IDS.length && faq.mainEntity.every((q) => q.name && q.acceptedAnswer && q.acceptedAnswer.text.length > 20)),
     'S3 FAQPage : les questions de la page, chacune avec sa réponse', faq ? String(faq.mainEntity && faq.mainEntity.length) : 'absente');
@@ -111,6 +117,19 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
       'S7 lastmod d’une page légale = SA date visible (sinon rien)', cgvDate);
   }
   dit(fs.existsSync(path.join(R, 'public/llms.txt')) && /^# VRM\n/.test(lire('public/llms.txt')), 'S7 /llms.txt existe (résumé pour les IA)');
+  // (24 déc., prix-public) Chaque offre PAYANTE dit dans llms.txt son prix lu à la source (mois et année), jamais « (0 €) ».
+  if (PO) {
+    const llms = fs.existsSync(path.join(R, 'public/llms.txt')) ? lire('public/llms.txt') : '';
+    const vir = (c) => `${Math.floor(c / 100)},${String(c % 100).padStart(2, '0')} €`;
+    const payantes = { extension: PO.PRIX_EXTENSION_CENTIMES, pro: PO.PRIX_PRO_CENTIMES, illimite: PO.PRIX_ILLIMITE_CENTIMES };
+    const lignes = llms.split('\n').filter((l) => /^- \*\*/.test(l));
+    const fautes = PO.OFFRES_VENDUES.filter((cle) => cle !== 'gratuit').filter((cle, _i) => {
+      const c = payantes[cle]; const cAn = PO.PRIX_ANNUEL_CENTIMES && PO.PRIX_ANNUEL_CENTIMES[cle];
+      const l = lignes[PO.OFFRES_VENDUES.indexOf(cle)] || '';
+      return !(c > 0 && cAn > 0 && l.includes(`(${vir(c)} par mois ou ${vir(cAn)} par an)`) && !/\(0 €\)/.test(l));
+    });
+    dit(lignes.length === PO.OFFRES_VENDUES.length && !fautes.length, 'S7 llms.txt : chaque offre payante à son prix de plan-offres.js (24,99 € compris), jamais « (0 €) »', fautes.join(', ') || String(lignes.length));
+  }
 
   // ── S8 : la page ──
   const acc = sansCommentaires(lire('src/Accueil.jsx'));

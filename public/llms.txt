@@ -7,9 +7,9 @@ Il s’ouvre dans le navigateur, sur ordinateur et sur téléphone. Une extensio
 ## Offres (mises à jour le 2026-12-21)
 
 - **Gratuit** (0 €) : 1 compte Vinted ; 5 republications par mois ; 10 messages aux favoris par mois ; 2 offres acceptées par jour ; VRM en aperçu, tes ventes gardées.
-- **Essentiel** (9,99 € par mois ou 99,90 € par an) : L’extension, sans limite ; Jusqu’à 5 comptes Vinted ; Une plateforme au choix : Vinted (eBay bientôt) ; Le détail de tes ventes et de tes achats ; Totaux, analyses et compta dès 19,99 € ; Sans IA ; Sans CRM ni Kops.
-- **Tout VRM** (19,99 € par mois ou 199,90 € par an) : Absolument tout VRM, sur ta plateforme ; Une plateforme au choix : Vinted (eBay bientôt) ; Comptes Vinted illimités ; L’IA comprise, messagerie aussi ; Numéros VRM, compta, achats reliés ; Kops et le CRM compris.
-- **Vinted + eBay (bientôt)** (0 €) : Absolument tout VRM ; Vinted et eBay ensemble, bientôt, puis Leboncoin et Vestiaire ; Comptes Vinted illimités ; L’IA comprise, messagerie aussi ; Numéros VRM, compta, achats reliés ; Kops et le CRM compris.
+- **Essentiel** (9,99 € par mois ou 99,99 € par an) : L’extension, sans limite ; Jusqu’à 5 comptes Vinted ; Une plateforme au choix : Vinted (eBay bientôt) ; Le détail de tes ventes et de tes achats ; Totaux, analyses et compta dès 19,99 € ; Sans IA ; Sans CRM ni Kops.
+- **Tout VRM** (19,99 € par mois ou 199,99 € par an) : Absolument tout VRM, sur ta plateforme ; Une plateforme au choix : Vinted (eBay bientôt) ; Comptes Vinted illimités ; L’IA comprise, messagerie aussi ; Numéros VRM, compta, achats reliés ; Kops et le CRM compris.
+- **Vinted + eBay (bientôt)** (24,99 € par mois ou 249,99 € par an) : Absolument tout VRM ; Vinted et eBay ensemble, bientôt, puis Leboncoin et Vestiaire ; Comptes Vinted illimités ; L’IA comprise, messagerie aussi ; Numéros VRM, compta, achats reliés ; Kops et le CRM compris.
 
 L'année = 10 mois payés. 3 jours gratuits sur Tout VRM pour commencer. Sans engagement au mois, résiliable depuis l’app.
 
@@ -21,7 +21,7 @@ VRM est l’outil de gestion des revendeurs Vinted : ventes, colis, bordereaux, 
 
 ### Combien ça coûte ?
 
-Quatre offres : Gratuit (0 €), Essentiel (9,99 € par mois ou 99,90 € par an), Tout VRM (19,99 € par mois ou 199,90 € par an) et Vinted + eBay (bientôt) (24,99 € par mois). 3 jours gratuits sur Tout VRM pour commencer. Sans engagement au mois, résiliable depuis l’app.
+Quatre offres : Gratuit (0 €), Essentiel (9,99 € par mois ou 99,99 € par an), Tout VRM (19,99 € par mois ou 199,99 € par an) et Vinted + eBay (bientôt) (24,99 € par mois). 3 jours gratuits sur Tout VRM pour commencer. Sans engagement au mois, résiliable depuis l’app.
 
 ### Que comprend l’offre Gratuit ?
 

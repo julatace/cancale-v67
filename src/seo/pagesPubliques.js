@@ -24,13 +24,28 @@ import fr from '../i18n/langues/fr-accueil.js';
 import frTarifs from '../i18n/langues/fr/tarifs.js';
 import frDeclare from '../i18n/langues/fr/declare.js';
 import {
-  PRIX_EXTENSION_MOIS, PRIX_PRO_MOIS, PRIX_EXTENSION_AN, PRIX_PRO_AN, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES,
-  MOIS_PAYES_ANNUEL, ESSAI_JOURS, ACCUEIL_MIS_A_JOUR, montantCourt,
+  PRIX_EXTENSION_MOIS, PRIX_PRO_MOIS, PRIX_ILLIMITE_MOIS, PRIX_EXTENSION_AN, PRIX_PRO_AN, PRIX_ILLIMITE_AN,
+  PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, MOIS_PAYES_ANNUEL, ESSAI_JOURS, ACCUEIL_MIS_A_JOUR, montantCourt,
 } from '../accueil-reglages.js';
 import { FAQ_IDS, reponsesFaq } from '../accueil/faq.js';
 import { OFFRES_VENDUES, inclusDe } from '../abonnement/offresInclus.js';
 
 export const SITE = 'https://vrm.center';
+// (24 déc., prix-public) Le mois et l'année de CHAQUE offre vendue, lus de la source (api/_lib/plan-offres.js par
+// src/accueil-reglages.js). Avant : un `cle === 'pro' ? … : cle === 'extension' ? … : '0,00'` oubliait `illimite`
+// (24,99 €) ⇒ « 0.00 » dans le JSON-LD et « Illimité (0 €) » dans llms.txt. Une offre absente de cette table ⇒ erreur au
+// build (jamais un 0 inventé) ; seule `gratuit` vaut 0.
+const MONTANTS = Object.freeze({
+  gratuit: { mois: null, an: null },
+  extension: { mois: PRIX_EXTENSION_MOIS, an: PRIX_EXTENSION_AN },
+  pro: { mois: PRIX_PRO_MOIS, an: PRIX_PRO_AN },
+  illimite: { mois: PRIX_ILLIMITE_MOIS, an: PRIX_ILLIMITE_AN },
+});
+export function montantsOffre(cle) {
+  const m = MONTANTS[cle];
+  if (!m) throw new Error(`pagesPubliques : offre sans montant ${cle}`);
+  return m;
+}
 const DICO = { ...fr, ...frTarifs, ...frDeclare };
 
 // Le `tr` du build : la phrase française, ses {variables}, le pluriel (`one` / `other`) comme src/i18n.
@@ -71,8 +86,8 @@ export function tetes() {
 export function donneesStructurees() {
   const t0 = tetes()['/'];
   const offre = (cle) => {
-    const mois = cle === 'pro' ? PRIX_PRO_MOIS : cle === 'extension' ? PRIX_EXTENSION_MOIS : '0,00';
-    const an = cle === 'pro' ? PRIX_PRO_AN : cle === 'extension' ? PRIX_EXTENSION_AN : null;
+    const { mois: m, an } = montantsOffre(cle);
+    const mois = m || '0,00';
     const o = {
       '@type': 'Offer',
       name: t('offres.nom.' + cle),
@@ -197,8 +212,7 @@ export function dateVisible(html) {
 export function llmsTxt() {
   const T = tetes();
   const ligneOffre = (cle) => {
-    const mois = cle === 'pro' ? PRIX_PRO_MOIS : cle === 'extension' ? PRIX_EXTENSION_MOIS : null;
-    const an = cle === 'pro' ? PRIX_PRO_AN : cle === 'extension' ? PRIX_EXTENSION_AN : null;
+    const { mois, an } = montantsOffre(cle);
     const montant = mois ? `${prix(mois)} par mois ou ${prix(an)} par an` : '0 €';
     return `- **${t('offres.nom.' + cle)}** (${montant}) : ${inclusDe(cle).map(([k, p]) => t(k, p)).join(' ; ')}.`;
   };
