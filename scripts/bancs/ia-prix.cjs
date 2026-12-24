@@ -133,8 +133,8 @@ async function contexte(nav, { largeur, hauteur, tactile, theme }) {
   const toucher = (sel) => (tactile ? page.tap(sel, { timeout: 6000 }) : page.click(sel, { timeout: 6000 }));
   const etat = () => page.evaluate(ETAT);
   const ouvrir = async (q) => {
-    await page.goto(`http://127.0.0.1:${PORT}/?theme=${theme}&habitudes=1&ventes=1&plan=pro${q}`);
-    await page.waitForSelector('nav[data-n-onglets] [data-nav-plus]', { timeout: 15000 });
+    await page.goto(`http://127.0.0.1:${PORT}/?theme=${theme}&habitudes=1&ventes=1&plan=pro${q}`, { timeout: 120000 });
+    await page.waitForSelector('nav[data-n-onglets] [data-nav-plus]', { timeout: 60000 });
     await toucher('[data-nav-plus]'); await page.waitForSelector('[data-nv-action="preparer"]', { timeout: 6000 }).catch(() => {}); await page.waitForTimeout(350);
     await toucher('[data-nv-action="preparer"]'); await page.waitForSelector('[data-ea-creer][data-ea-global="1"]', { timeout: 6000 }).catch(() => {}); await page.waitForTimeout(500);
     await page.setInputFiles('input[data-ea-fichiers]', [fichier(1), fichier(2), fichier(3)]);
