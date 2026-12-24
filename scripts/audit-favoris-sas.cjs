@@ -71,7 +71,8 @@ const JETON = (k) => `bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb${String(10 + k)}`;
 function monter(o = {}) {
   const envoyes = {};   // uuid → messages envoyés
   const items = Array.from({ length: N }, (_, i) => ({ id: 1001 + i, title: 'Baskets ' + i, price: { amount: '60.0', currency_code: 'EUR' } }));
-  const lignes = { main: { vinted_annonce_numeros: {} }, ...(o.dressing ? { [`harvest_${UID}_listings`]: { capturedAt: new Date().toISOString(), payload: { items } } } : {}) };
+  // (24 déc., train app 7) un PLANCHER posé (prix mini 40 €) : sans lui, l'offre auto ne part pas (« offre_sans_plancher »).
+  const lignes = { main: { vinted_annonce_numeros: Object.fromEntries(Array.from({ length: 12 }, (_, k) => [String(1000 + k), { numero: String(180 + k), min: '40' }])) }, ...(o.dressing ? { [`harvest_${UID}_listings`]: { capturedAt: new Date().toISOString(), payload: { items } } } : {}) };
   const store = { __commeBleamDefaut: true, __favorisVintex: true, __favorisRequetes: true };
   const f = faireFond({ src: BG, connecte: UID, comptes: [ACC], lignes, store,
     vinted: (e) => {
@@ -208,7 +209,7 @@ async function serie(f, entre) {
   //  veille RECHARGEAIT l'onglet vinted.fr épinglé (celui d'où partent les requêtes des favoris, ou l'onglet de travail) au milieu de
   //  la série. Et la veille d'un AUTRE profil de l'ordinateur lisait sa boîte pendant la série (même adresse chez Vinted).
   const veille = (o = {}) => {
-    const lignes = Object.assign({ main: { vinted_annonce_numeros: {} } }, o.lignes || {});
+    const lignes = Object.assign({ main: { vinted_annonce_numeros: Object.fromEntries(Array.from({ length: 12 }, (_, k) => [String(1000 + k), { numero: String(180 + k), min: '40' }])) } }, o.lignes || {});
     const store = { __commeBleamDefaut: true, __favorisVintex: true, __favorisRequetes: true, vrmServeur: { on: true, at: Date.now() }, vrmCloisonne: true, vrmSession: { access_token: 'jeton.vrm.banc', refresh_token: 'rt', expires_at: Date.now() + 3600000, user_id: '0b0b0b0b-0000-4000-8000-00000000000a', email: 'banc@exemple.fr' } };
     const f = faireFond({ src: BG, connecte: UID, comptes: [ACC], lignes, store, onglets: [{ id: 7, url: 'https://www.vinted.fr/inbox', status: 'complete', pinned: true }],
       vinted: (e) => (/^\/api\/v2\/inbox/.test(e.chemin) ? { status: 200, body: { conversations: [], pagination: { current_page: 1 } } } : { status: 404, body: {} }) });

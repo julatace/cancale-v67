@@ -65,7 +65,9 @@ const TROIS = () => [
 ];
 function monter(o = {}) {
   const envoyes = {};
-  const lignes = { main: { vinted_annonce_numeros: {} } };
+  // (24 déc., train app 7) Une offre auto ne part qu'au-dessus d'un PLANCHER (prix mini posé, sinon SA règle : src/plancherPrix.js) ;
+  // sans lui, « offre_sans_plancher » (rien n'est envoyé). Le banc pose un prix mini (40 €) sous l'offre attendue (45 €).
+  const lignes = { main: { vinted_annonce_numeros: Object.fromEntries(Array.from({ length: 12 }, (_, k) => [String(1000 + k), { numero: String(180 + k), min: '40' }])) } };
   const store = { __commeBleamDefaut: true, __favorisVintex: true, __favorisRequetes: true };
   const onglets = o.onglets || TROIS();
   const f = faireFond({ src: BG, connecte: UID, comptes: [ACC], lignes, store, onglets,
