@@ -104,7 +104,7 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? 'OK  ' : 'KO
     ['Lot changé refusé avant impression', /const sigImpr = \(lignes, format, tampons\) =>/.test(A) && /const maintenant = new Map\(lignesLot(?:Tous|Impression)\(\)\.map\(\(l\) => \[l\.cle, sigLigneLot\(l\)\]\)\);\s*if \(choisies\.some\(\(l\) => maintenant\.get\(l\.cle\) !== sigLigneLot\(l\)\)\) throw new Error\([^;]*\);/.test(A) && !/askConfirm\(\{title:'Vérifier les articles avant impression'/.test(A)],
     ['Accepter une offre Vinted (depuis VRM par la porte, confirmée ; sinon éteint avec sa raison)', accOffre.ok, accOffre.detail],
     ['Acceptation auto des offres', /askConfirm\(\{ title: 'Accepter les offres tout seul sur Vinted \?'/.test(A)],
-    ['Supprimer une annonce eBay', /askConfirm\(\{title:'Supprimer cette annonce d’eBay \?'/.test(ebay)],
+    ['Supprimer une annonce eBay', /askConfirm\(\{title:(?:'Supprimer cette annonce d’eBay \?'|tr\('ebx\.supprimerCetteAnnonceEbay'\))/.test(ebay)   /* (24 déc.) le titre passe par tr() */],
     ['Mettre un brouillon en ligne (Vinted)', /askConfirm\(\{ title: 'Mettre ce brouillon en ligne \?'/.test(rep)],
     ['Nouveau N° (carton)', /title: `Nouveau numéro pour « \$\{it\.title\} »`/.test(A)],
     ['Déclarer perdu', /Déclarer l'article N°\$\{n\} PERDU \?/.test(A)],

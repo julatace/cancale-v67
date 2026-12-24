@@ -739,10 +739,7 @@ export default {
   "ebm.iss.prixChange": "da rivedere: il prezzo su eBay è ora {montant}; nulla è stato inviato, l’importo è ricalcolato su questo prezzo",
   "ebm.iss.dejaRegle": "da rivedere: eBay ha già una regola ({etat}); nulla è stato inviato",
   "ebm.iss.poseeParEbay": "impostata da eBay",
-  "ebm.bil.ok": {
-    "one": "{n} su {total} impostata",
-    "other": "{n} su {total} impostate"
-  },
+  "ebm.bil.ok": {"one": "{n} impostata su {total}", "other": "{n} impostate su {total}"},
   "ebm.bil.ecart": {
     "one": "{n} non confermata da eBay",
     "other": "{n} non confermate da eBay"

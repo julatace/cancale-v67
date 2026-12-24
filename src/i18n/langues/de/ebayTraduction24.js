@@ -739,10 +739,7 @@ export default {
   "ebm.iss.prixChange": "zu prüfen: Der Preis bei eBay ist jetzt {montant} – nichts wurde gesendet, der Betrag wird auf diesen Preis neu berechnet",
   "ebm.iss.dejaRegle": "zu prüfen: eBay hat bereits eine Regel ({etat}) – nichts wurde gesendet",
   "ebm.iss.poseeParEbay": "von eBay gesetzt",
-  "ebm.bil.ok": {
-    "one": "{n} von {total} gesetzt",
-    "other": "{n} von {total} gesetzt"
-  },
+  "ebm.bil.ok": {"one": "{n} von {total} gesetzt", "other": "{n} von {total} gesetzt"},
   "ebm.bil.ecart": {
     "one": "{n} von eBay nicht bestätigt",
     "other": "{n} von eBay nicht bestätigt"
