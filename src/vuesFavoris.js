@@ -87,7 +87,8 @@ export function noterVuesLues(journal, annonces, { maintenant = Date.now() } = {
 export const SITES_ANNONCES = ['vinted', 'leboncoin', 'ebay', 'vestiaire'];
 // Ce que chaque site FOURNIT comme vues (la colonne `vues` de `PARITE`, src/articles/modele.js — l'audit stats-tous-sites vérifie
 // qu'elles sont identiques) : Vestiaire ne donne aucune vue ⇒ « pas fourni par Vestiaire », jamais 0.
-export const VUES_FOURNIES = Object.freeze({ vinted: true, leboncoin: true, ebay: true, vestiaire: false });
+// (24 déc.) eBay : aucune vue dans sa liste (PARITE.vues.ebay = 'non', 22 déc.) — « pas fourni par eBay », jamais 0.
+export const VUES_FOURNIES = Object.freeze({ vinted: true, leboncoin: true, ebay: false, vestiaire: false });
 export function vuesFavorisEnLigne(articles, journal, { maintenant = Date.now(), manque = false, manqueSites = null } = {}) {
   const J = journalLisible(journal) ? journal.a : {};
   const aujourdhui = jourParis(maintenant);

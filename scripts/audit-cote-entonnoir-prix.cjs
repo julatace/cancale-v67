@@ -90,7 +90,8 @@ async function verifier({ snk = path.join(RACINE, 'src/sneakers'), auto = path.j
   const vendus = new Set(['leboncoin:1', 'vestiaire:p1']);
   const en = E.entonnoirSites(ann, vendus, { vinted: true, leboncoin: true, ebay: false, vestiaire: true });
   const d = en.find((x) => x.ref === 'DD1391-100');
-  dit(d.parSite.vestiaire.vues === null && d.parSite.vestiaire.vuesFournies === false && d.vues === 160 && d.nVues === 3, 'E1 Vestiaire ne donne pas les vues ⇒ « — » (null), hors de la somme (160 sur 3 annonces)');
+  // (24 déc.) eBay ne donne pas non plus de vues dans sa liste (PARITE.vues.ebay = 'non', 22 déc.) : ses 20 sortent de la somme.
+  dit(d.parSite.vestiaire.vues === null && d.parSite.vestiaire.vuesFournies === false && d.parSite.ebay.vues === null && d.vues === 140 && d.nVues === 2, 'E1 Vestiaire et eBay ne donnent pas les vues ⇒ « — » (null), hors de la somme (140 sur 2 annonces)');
   dit(d.tauxFavoris === null, 'E2 couverture des vues partielle ⇒ taux « — »');
   dit(d.parSite.ebay.ventes === null && d.ventes === 2 && d.nVentesSu === 3 && d.tauxVente === null, 'E3 ventes eBay pas lues ⇒ « — » pour eBay, le total le dit (2 sur 3 annonces connues), taux « — »');
   dit(d.parSite.vinted.ventes === 0 && d.parSite.leboncoin.ventes === 1, 'E4 la vente Leboncoin de l’annonce « 1 » ne compte PAS pour l’annonce Vinted « 1 » (identité site:id)');

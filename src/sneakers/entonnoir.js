@@ -47,7 +47,7 @@ export function entonnoirParModele(annonces, idsVendus) {
 export const FOURNIT = Object.freeze({
   vinted: Object.freeze({ vues: true, favoris: true }),
   leboncoin: Object.freeze({ vues: true, favoris: true }),
-  ebay: Object.freeze({ vues: true, favoris: true }),          // favoris = observateurs
+  ebay: Object.freeze({ vues: false, favoris: true }),         // favoris = observateurs ; (22 déc., PARITE) aucune vue lue chez eBay
   vestiaire: Object.freeze({ vues: false, favoris: true }),
 });
 const SITES_E = Object.keys(FOURNIT);

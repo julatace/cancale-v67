@@ -180,7 +180,8 @@ async function vues(VF, MOD) {
   const r = VF.vuesFavorisEnLigne(articles, null, { manqueSites: [] });
   const somme = Object.values(r.parSite).reduce((t, x) => t + x.n, 0);
   dit(somme === r.nAnnonces && r.nAnnonces === 5, 'Σ annonces par site = le total (5, la vendue hors)', r.parSite);
-  dit(r.parSite.vinted.vues.total === 200 && r.parSite.leboncoin.vues.total === 30 && r.parSite.ebay.vues.total === 15, 'vues par site : Vinted 200, Leboncoin 30, eBay 15', r.parSite);
+  // (24 déc.) eBay : aucune vue lue (PARITE.vues.ebay = 'non', 22 déc.) — « — », jamais ses 15 recopiés.
+  dit(r.parSite.vinted.vues.total === 200 && r.parSite.leboncoin.vues.total === 30 && r.parSite.ebay.vues.total === null, 'vues par site : Vinted 200, Leboncoin 30, eBay « — » (pas fournies)', r.parSite);
   dit(r.parSite.vestiaire.vuesFournies === false && r.parSite.vestiaire.vues.total === null, 'Vestiaire : vues « pas fournies », jamais 0', r.parSite.vestiaire);
   dit(r.vues.total === 245 && r.favoris.total === 16, 'totaux : vues 245, favoris 16 (Vestiaire compte ses favoris)', [r.vues.total, r.favoris.total]);
   const p = VF.vuesFavorisEnLigne(articles, null, { manqueSites: ['ebay'] });
