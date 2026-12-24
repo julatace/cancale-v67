@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'compta-restes': {
+    en: ['Losses, money waiting, declined offers', 'And ACRE in Declare, dated subscriptions in the export.'],
+    es: ['Pérdidas, dinero que espera, ofertas rechazadas', 'Y la ACRE en Declarar, suscripciones fechadas al exportar.'],
+    it: ['Perdite, soldi in attesa, offerte rifiutate', 'E l’ACRE in Dichiarare, abbonamenti datati nell’export.'],
+    de: ['Verluste, wartendes Geld, abgelehnte Angebote', 'Und ACRE in Melden, datierte Abos im Export.'],
+  },
   'compta-article': {
     en: ['Remove without sale, customs, price history', 'In the item sheet: named loss, full cost, go back to the old price.'],
     es: ['Sacar sin venta, aduana, historial del precio', 'En la ficha: pérdida nombrada, coste total, volver al precio anterior.'],

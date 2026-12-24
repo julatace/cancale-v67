@@ -69,7 +69,7 @@ export function feuillesExport(d) {
   const sites = [['Plateforme', 'Ventes reçues', 'Montant reçu (€)', 'Frais lus (€)', 'Note']];
   for (const g of (d.parPlateforme || [])) sites.push([g.plateforme, g.n, n2(g.montant), g.fraisLus ? n2(g.frais) : null, g.sansMontant ? `au moins (${g.sansMontant} montant(s) pas lu(s))` : '']);
   const depenses = [['Date', 'Sorte', 'Catégorie', 'Libellé', 'Montant (€)', 'Ticket joint']];
-  for (const x of (d.depenses || [])) depenses.push([x.date, x.sorte === 'pack' ? 'pack' : 'dépense', x.categorie, x.libelle, n2(x.montant), x.ticket ? 'oui' : '']);
+  for (const x of (d.depenses || [])) depenses.push([x.date, x.sorte === 'pack' ? 'pack' : x.sorte === 'abonnement' ? 'abonnement' : 'dépense', x.categorie, x.libelle, n2(x.montant), x.ticket ? 'oui' : '']);
   if (d.depenses) depenses.push(['', '', '', { t: 'Total', gras: true }, { n: n2(d.totalDepenses) }, '']);
   else depenses.push(['Dépenses pas lues']);
   return [

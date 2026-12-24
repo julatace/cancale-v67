@@ -9,7 +9,7 @@
 import React from 'react';
 import { tr, monnaie, date as dateLangue } from '../i18n/index.js';
 import { Groupe, Rangee, Bouton, Pourquoi } from '../natif/index.js';
-import { CLE_SORTIES_SANS_VENTE, MOTIFS_SORTIE, opSortie, opAnnulerSortie, sortiSansVente } from '../sortieSansVente.js';
+import { CLE_SORTIES_SANS_VENTE, MOTIFS_SORTIE, opSortie, opAnnulerSortie, sortiSansVente, pertesSorties } from '../sortieSansVente.js';
 import { CLE_JOURNAL_PRIX, historiquePrix, opsRevenir } from '../journalPrixAchat.js';
 import { douaneDe, patchDouane } from '../douaneAchat.js';
 import { CLE_VENTES_PERSO, identiteVente, opVentePerso } from '../ventePersonnelle.js';
@@ -129,6 +129,28 @@ export function NoteVentesPerso({ d }) {
   const n = carte && typeof carte === 'object' ? Object.keys(carte).filter((k) => carte[k]).length : 0;
   if (!n) return null;
   return <p className="vrm-ac-couv" data-ventes-perso-n={n}>{tr('cj2.perso.note', { n })}</p>;
+}
+
+// ── LES PERTES DE L'ANNÉE : SORTIES SANS VENTE (151, 24 déc. compta-restes) ────────────────────────────────────────
+// La règle `pertesSorties` (src/sortieSansVente.js) sur l'année civile `annee` (la date de SA sortie) : au prix d'achat SAISI, lu au
+// calcul (`d.prixAchat`) ; un article sans prix ⇒ « au moins », le manque nommé. Carte pas lue ⇒ « — ». Aucune sortie ⇒ rien.
+// d = { load, prixAchat(num) → euros|null }.
+export function PertesSortiesCarte({ d, annee = new Date().getFullYear() }) {
+  useCles([CLE_SORTIES_SANS_VENTE, 'vinted_buyprice_by_num', 'vinted_annonce_numeros']);
+  if (!d) return null;
+  const carte = lire(d, CLE_SORTIES_SANS_VENTE, null);
+  const P = pertesSorties(carte, { prixDe: (n) => (d.prixAchat ? d.prixAchat(n) : null), dans: (at) => String(at || '').slice(0, 4) === String(annee) });
+  if (P && !P.n) return null;
+  if (!P) return carte === null ? null : <Groupe titre={tr('cj2.pertes.titre', { annee: String(annee) })} attrs={{ 'data-pertes-sorties': 'passu' }}><Rangee titre={tr('cj2.pertes.pasSu')} indisponible/></Groupe>;
+  const valeur = P.sansPrix === P.n ? '—' : (P.auMoins ? tr('cj2.ab.auMoins') + ' ' : '') + eurC(P.centimes);
+  return (
+    <Groupe titre={tr('cj2.pertes.titre', { annee: String(annee) })} attrs={{ 'data-pertes-sorties': String(P.centimes), 'data-pertes-n': String(P.n), 'data-pertes-sans-prix': String(P.sansPrix) }}>
+      <Rangee titre={tr(P.n === 1 ? 'cj2.pertes.n1' : 'cj2.pertes.n', { n: P.n })} sousTitre={P.sansPrix ? tr('cj2.pertes.sansPrix', { n: P.sansPrix }) : ''} valeur={valeur}/>
+      {MOTIFS_SORTIE.filter((m) => P.parMotif[m]).map((m) => { const g = P.parMotif[m]; return (
+        <Rangee key={m} titre={tr('cj2.motif.' + m) + ' · ' + g.n} valeur={g.sansPrix === g.n ? '—' : (g.sansPrix ? tr('cj2.ab.auMoins') + ' ' : '') + eurC(g.centimes)} attrs={{ 'data-pertes-motif': m }}/>); })}
+      <Pourquoi>{tr('cj2.pertes.aide')}</Pourquoi>
+    </Groupe>
+  );
 }
 
 // ── TES CHARGES FACE AUX 71 % (157) ───────────────────────────────────────────────────────────────────────────────

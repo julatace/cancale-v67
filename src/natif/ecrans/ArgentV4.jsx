@@ -374,9 +374,10 @@ export function DeclarerV4({ D, montant }) {
         {D.geste && D.geste.onClick ? <button type="button" className="sb-lien n-v4a-lien" onClick={D.geste.onClick} {...(D.geste.attrs || {})}>{D.geste.libelle}</button> : null}
       </div>
       {/* Seulement ce qui est connu : une rangée « — » sous une raison déjà dite ne dit rien de plus. */}
-      {D.aDater != null || D.plafond != null ? <ListeGroupee className="n-v4a-liste" attrs={{ 'data-arg-v4-dec-lignes': '' }}>
+      {D.aDater != null || D.plafond != null || D.acre ? <ListeGroupee className="n-v4a-liste" attrs={{ 'data-arg-v4-dec-lignes': '' }}>
         {D.aDater != null ? <LigneListe titre={tr('v4a.dec.aDater')} valeur={nb(D.aDater)} fin="chevron" onClick={D.ouvrirDetail} attrs={{ 'data-arg-v4-adater': String(D.aDater) }}/> : null}
         {D.plafond != null ? <LigneListe titre={tr('v4a.dec.plafond')} valeur={nb(D.plafond) + ' %'} fin="chevron" onClick={D.ouvrirDetail} attrs={{ 'data-arg-v4-plafond': String(D.plafond) }}/> : null}
+        {D.acre ? <LigneListe titre={tr('compta.acre')} sous={D.acre.texte} fin="chevron" onClick={D.ouvrirDetail} attrs={{ 'data-arg-v4-acre': D.acre.etat }}/> : null}
       </ListeGroupee> : null}
     </div>
   );
@@ -398,6 +399,8 @@ export function DeclarerV4({ D, montant }) {
           attrs={{ 'data-arg-v4-adater': lu && D.aDater != null ? String(D.aDater) : '' }}/>
         <LigneListe titre={tr('v4a.dec.plafond')} valeur={!lu ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : D.plafond == null ? '—' : nb(D.plafond) + ' %'} fin="chevron" onClick={D ? D.ouvrirDetail : null}
           attrs={{ 'data-arg-v4-plafond': lu && D.plafond != null ? String(D.plafond) : '' }}/>
+        {/* (24 déc., compta-restes — Julien : « mets-le bien si la personne est là ») L'ACRE, seulement s'il a dit en bénéficier. */}
+        {D && D.acre ? <LigneListe titre={tr('compta.acre')} sous={D.acre.texte} fin="chevron" onClick={D.ouvrirDetail} attrs={{ 'data-arg-v4-acre': D.acre.etat }}/> : null}
       </ListeGroupee>
       <SitesDeclarer D={D} montant={montant}/>
       {D && Array.isArray(D.declares) && D.declares.length ? <>

@@ -31,7 +31,8 @@ export function lignesDuReleve(releve, extras, autres, { clesVenteStats, dateMis
     // (`item`, par SA transaction), le pays et l'identifiant de l'acheteur LUS sur la transaction, les favoris LUS sur l'annonce,
     // le N° de la fiche. Rien n'est deviné : absent ⇒ '' / null.
     return { plateforme, compte, id, ts, eur, achat, frais, titre, ...clesVenteStats(titre, it), marqueLue: String((it && it.brand) || '').trim(), modeleSur: modeleSur((it && it.brand) || '', titre), enLigne: it ? dateMiseEnLigneMs(it, x.dates || null) : null,
-      numero: String(r[8] || ''), item: itemLot || (t && t.item ? String(t.item) : ''), pays: t && t.cc ? String(t.cc) : '', acheteur: t && t.acheteur ? String(t.acheteur) : '',
+      numero: String(r[8] || ''), item: itemLot || (t && t.item ? String(t.item) : ''), lot: !!itemLot,   // (24 déc., compta-restes) un article d'un lot : SA part du prix, jamais comparée à une offre
+      pays: t && t.cc ? String(t.cc) : '', acheteur: t && t.acheteur ? String(t.acheteur) : '',
       favoris: it && it.favourites != null && Number.isFinite(Number(it.favourites)) ? Number(it.favourites) : null,
       // (24 déc., lot constats-decisions) la date de l'achat RELIÉ ([13]) et, pour Vinted SEULEMENT, la date de VERSEMENT lue ([9]) :
       // sur les autres lignes, [9] est la date de la vente (la règle du CA), jamais un versement.

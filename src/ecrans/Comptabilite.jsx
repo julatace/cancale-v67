@@ -404,7 +404,7 @@ import { CLE_FOURNISSEURS, lireRegistre, avecFournisseur, sansFournisseur, avecA
 // ⟦→ ecrans/Stats.jsx #3⟧
 import { CLE_WIDGETS_JOURNEE, WIDGETS_JOURNEE, NOM_TAILLE, DISPO_JOURNEE_DEFAUT, normaliserDispoJournee, deplacerWidget, retirerWidget, widgetFixe, tailleSuivante, tailleDefautWidget, caseVisible, widgetsAjoutables, dispoAEnregistrer } from "../journeeWidgets.js";
 import { modeleSur, releveVentes } from "../ceQuiRapporte.js";
-import { stockConstats, deCoteDuNumero, CLE_DE_COTE, CLE_STOCK_CONSTATS } from '../argent/constatsDecisions.js';   // (24 déc., lot constats-decisions)
+import { stockConstats, deCoteDuNumero, CLE_DE_COTE, CLE_STOCK_CONSTATS, publierAttente, CLE_ATTENTE_VENTE } from '../argent/constatsDecisions.js';   // (24 déc., lot constats-decisions)
 import { pointureLue } from '../idees29/tailles.js';
 // ⟦← App.jsx #33⟧
 import { articlesQuiDorment, seuilValide } from "../quiDorment.js";
@@ -17912,6 +17912,17 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     autresVentes: (lbcLu === undefined || ebayCmd === undefined || ventesVc === undefined) ? undefined : (lbcLu === null || ebayCmd === null || ventesVc === null) ? null : vendus,
     hors: offBuysTous, horsMasques });
   const pasEnLigneJ = pasEnLigne.r && pasEnLigne.r.su ? pasEnLigne.r : null;
+  // (24 déc., compta-restes, 182) « L'argent qui attend d'être en vente » d'Argent › Constats : la MÊME règle prouvée, publiée sur
+  // CET appareil quand elle a jugé (`publierAttente`, src/argent/constatsDecisions.js) — une publication, un lecteur (§11).
+  useEffect(() => {
+    if (!pasEnLigneJ || pasEnLigneJ.vide) return;
+    try {
+      const v = publierAttente(pasEnLigneJ); if (!v) return;
+      const avant = load(CLE_ATTENTE_VENTE, null);
+      if (avant && JSON.stringify({ ...avant, at: 0 }) === JSON.stringify({ ...v, at: 0 }) && Date.now() - (Number(avant.at) || 0) < 3600000) return;
+      save(CLE_ATTENTE_VENTE, v);
+    } catch (_) {}
+  }, [pasEnLigneJ]);
   const [feuillePasEnLigne, setFeuillePasEnLigne] = useState(false);
   const ouvrirPasEnLigne = (c) => {
     setFeuillePasEnLigne(false);

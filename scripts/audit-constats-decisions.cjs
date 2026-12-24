@@ -66,7 +66,7 @@ const HIST = [{ item: 'i6', avant: 80, apres: 70, at: new Date(t(11, 4)).toISOSt
 const STOCK = { v: 1, dort: { total: 20, datesConnues: 18, seuils: { 30: { n: 10 }, 60: { n: 7 }, 90: { n: 2 } } },
   parModele: { 'af1|42': { n: 4, nom: 'Air Force 1' }, 'dunk|': { n: 2, nom: 'Dunk' }, 'af1|43': { n: 1, nom: 'Air Force 1' } }, sansModele: 5,
   parCompte: { 'Vinted|a': { n: 5, cent: 20000, nPrix: 4 }, 'Vinted|b': { n: 2, cent: 0, nPrix: 0 } },
-  miseEnLigne: { '2026-12': [1, 3, 5, 10], '2026-11': [2, 2], '2025-01': [7] }, attente: { n: 3, cent: 9000, nPrix: 2 },
+  miseEnLigne: { '2026-12': [1, 3, 5, 10], '2026-11': [2, 2], '2025-01': [7] },
   deCote: { n: 2, cent: 5000, nPrix: 1, motifs: { defaut: 1, reparer: 1 } } };
 
 async function verifier(M, prefixe = '') {
@@ -147,7 +147,7 @@ async function verifier(M, prefixe = '') {
   dit(egal(PC.lignes.map((l) => [l.k, l.valeur, l.auMoins]), [['Vinted|a', 200, true], ['Vinted|b', null, false]]) && PC.n === 7 && PC.nPrix === 4, P('181 · valeur du stock par compte, « au moins » quand un prix manque'), PC);
   // 182 · temps mort : décembre 1, 3, 5, 10 ⇒ 4 j ; novembre 2 seulement ⇒ null ; tout : 1, 2, 2, 3, 5, 7, 10 ⇒ 3 j ; 3 en attente, 90 €.
   const TM = M.tempsMort({ stockPub: STOCK, maintenant: NOW });
-  dit(egal([TM.mois[5].mediane, TM.mois[4].mediane, TM.mediane, TM.k, TM.attente], [4, null, 3, 7, { n: 3, nPrix: 2, valeur: 90 }]), P('182 · arrivée → mise en ligne : 4 j en décembre, 3 j en tout ; 3 reçus pas en ligne, 90 €'), TM);
+  dit(egal([TM.mois[5].mediane, TM.mois[4].mediane, TM.mediane, TM.k], [4, null, 3, 7]), P('182 · arrivée → mise en ligne : 4 j en décembre, 3 j en tout'), TM);
   // 183 · mis de côté : 2, 50 € au moins (1 sur 2 au prix connu).
   const DC = M.misDeCote({ stockPub: STOCK });
   dit(egal([DC.n, DC.valeur, DC.auMoins, DC.motifs], [2, 50, true, { defaut: 1, reparer: 1 }]), P('183 · 2 articles mis de côté, valeur à part au moins 50 €'), DC);

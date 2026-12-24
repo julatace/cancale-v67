@@ -41,6 +41,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (24 déc., compta-restes) Restes des lots compta-juste et constats : pertes de l'année, destination au livre de police, argent qui
+  // attend, offres refusées puis vendu moins cher (178), ACRE dans Déclarer, abonnements datés dans l'export, affaire perso eBay/Leboncoin.
+  { id: 'compta-restes', date: '2026-12-24', titre: 'Pertes, argent qui attend, offres refusées', phrase: 'Et l’ACRE dans Déclarer, abonnements datés à l’export.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-argcd-attente]' },
   // (24 déc., compta-juste-2) Propositions 151, 160, 164 (fiche de l'article), 154, 157, 162, 163, 165 (Argent).
   { id: 'compta-article', date: '2026-12-24', titre: 'Sortie sans vente, douane, historique du prix', phrase: 'Dans la fiche : perte nommée, coût de revient, revenir à l’ancien prix.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-compta-article]' },
   { id: 'compta-juste-2', date: '2026-12-24', titre: 'Charges face aux 71 %, retours en euros', phrase: 'Tarifs datés, ventes personnelles hors CA, porte-monnaie hors relevé.', tab: 'compta', pour: 'pro', mode: 'tous', sites: ['tous'], cible: '[data-abattement]' },

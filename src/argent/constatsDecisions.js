@@ -307,7 +307,6 @@ export function valeurParCompte({ stockPub } = {}) {
 // ── 182 · LE TEMPS MORT ENTRE L'ARRIVÉE ET LA MISE EN LIGNE ─────────────────
 // La publication d'Annonces `miseEnLigne` ({ 'AAAA-MM': [jours, …] }) : pour chaque annonce RELIÉE à son achat, jours entre la
 // RÉCEPTION lue de cet achat (`dateReception`) et la mise en ligne de l'annonce. Médiane par mois de mise en ligne (MIN_CAS).
-// `attente` (publication, `pasEnLigne`) : les articles reçus pas encore en ligne et leur prix d'achat connu.
 export function tempsMort({ stockPub, maintenant = Date.now(), nb = NB_MOIS } = {}) {
   const P = stockPub && stockPub.miseEnLigne && typeof stockPub.miseEnLigne === 'object' ? stockPub.miseEnLigne : null;
   if (!P) return null;
@@ -316,9 +315,104 @@ export function tempsMort({ stockPub, maintenant = Date.now(), nb = NB_MOIS } = 
     return { cle: m.cle, enCours: m.enCours, k: L.length, mediane: L.length >= MIN_CAS ? un(mediane(L)) : null };
   });
   const tous = Object.values(P).flatMap((L) => (Array.isArray(L) ? L.map(Number).filter((v) => Number.isFinite(v) && v >= 0) : []));
-  const A = stockPub.attente && typeof stockPub.attente === 'object' ? stockPub.attente : null;
-  return { mois, mediane: tous.length >= MIN_CAS ? un(mediane(tous)) : null, k: tous.length,
-    attente: A ? { n: Number(A.n) || 0, nPrix: Number(A.nPrix) || 0, valeur: Number(A.nPrix) ? (Number(A.cent) || 0) / 100 : null } : null };
+  // (24 déc., compta-restes) « reçus, pas en ligne » lisait `stockPub.attente`, que personne ne publiait : retiré d'ici. L'argent
+  // qui attend d'être en vente a SA carte, par la règle prouvée « Achetés, pas en ligne » (`attenteVente`, plus bas).
+  return { mois, mediane: tous.length >= MIN_CAS ? un(mediane(tous)) : null, k: tous.length };
+}
+
+// ── 182 bis · L'ARGENT QUI ATTEND D'ÊTRE EN VENTE (24 déc., compta-restes) ──
+// La règle PROUVÉE « Achetés, pas en ligne » (src/pasEnLigne.js `jugerPasEnLigne`, celle de Ma journée et d'Achats) — jamais
+// une seconde comparaison : sa liste (pas en ligne sur AUCUN site depuis au moins `seuil` jours, prouvé) et ses doutes.
+// `publierAttente(r)` fait la publication `vrm_attente_vente` (CET appareil, écrite par l'écran Achats/Ma journée quand la
+// règle a jugé) : { v, n, cent (prix d'achat connus), nPrix, doute, seuil, at }. `attenteVente(pub, maintenant)` la lit :
+//   · pas publiée, illisible ou plus vieille que 24 h ⇒ null (« — », ouvre Achats) ;
+//   · un doute (lectures pas faites, articles à confirmer, peut-être vendus) ⇒ « au moins » ; rien de prouvé avec un doute ⇒
+//     n et valeur null (« au moins 0 » ne se dit jamais) ;
+//   · aucun prix connu sur des articles comptés ⇒ valeur null ; un prix manquant ⇒ « au moins ».
+export const CLE_ATTENTE_VENTE = 'vrm_attente_vente';
+export const ATTENTE_FRAIS_MS = 24 * 3600000;
+export function publierAttente(r, maintenant = Date.now()) {
+  if (!r || r.su !== true || !Array.isArray(r.liste)) return null;
+  let cent = 0, nPrix = 0;
+  for (const c of r.liste) { if (c && fini(c.prix) && Number(c.prix) > 0) { cent += cents(c.prix); nPrix += 1; } }
+  const sources = r.manques && Array.isArray(r.manques.sources) ? r.manques.sources.length : 0;
+  const doute = (Array.isArray(r.aConfirmer) && r.aConfirmer.length > 0) || (Number(r.peutEtreVendus) || 0) > 0 || sources > 0;
+  return { v: 1, n: r.liste.length, cent, nPrix, doute, seuil: Number(r.seuil) || null, at: maintenant };
+}
+export function attenteVente(pub, maintenant = Date.now()) {
+  if (!pub || typeof pub !== 'object' || pub.v !== 1) return null;
+  const at = Number(pub.at);
+  if (!Number.isFinite(at) || !(maintenant - at <= ATTENTE_FRAIS_MS) || at > maintenant + 60000) return null;
+  const n = Number(pub.n), nPrix = Number(pub.nPrix), cent = Number(pub.cent);
+  if (!Number.isInteger(n) || n < 0 || !Number.isInteger(nPrix) || nPrix < 0 || nPrix > n || !Number.isFinite(cent) || cent < 0) return null;
+  const doute = pub.doute === true;
+  if (!n) return { n: doute ? null : 0, valeur: doute ? null : 0, nPrix: 0, auMoins: false, seuil: Number(pub.seuil) || null, at };
+  return { n, nPrix, valeur: nPrix ? cent / 100 : null, auMoins: doute || nPrix < n, seuil: Number(pub.seuil) || null, at };
+}
+
+// ── 178 · DES OFFRES REFUSÉES, PUIS VENDU MOINS CHER (24 déc., compta-restes) ─
+// Mesuré le 24 déc. (lecture seule) : 584 conversations Vinted portent une offre refusée (`offer_request_message`, statut 30),
+// 672 offres sur 188 annonces, chacune avec SON annonce (`transaction.item_id`) ; 176 de ces annonces ont une transaction lue.
+// L'IDENTITÉ : l'annonce de la conversation (`item_id`) = l'annonce de la vente (`item` du relevé, par SA transaction) — jamais
+// un titre. Seules comptent : les offres de L'ACHETEUR (`user_id` = `opposite_user.id`), REFUSÉES (statut 30, `etatOffreVinted`),
+// datées, en euros, côté vendeur ; la vente VINTED finalisée de cette annonce, pas en lot (sa part du prix ne se compare pas),
+// au prix lu, faite APRÈS l'offre, à un prix PLUS BAS que la meilleure offre refusée avant elle.
+//   offres : [{ item, prix (euros), ts (ms) }] (la lecture des conversations, `offresRefuseesDe`) ; null = pas lues.
+// Rend null (pas lu) ou { n (articles), ecart (euros : Σ meilleure offre refusée − prix de vente), lignes, base: { offres, items,
+// ventes (ventes Vinted à annonce connue) } }. Les conversations ne sont lues que si l'extension les a captées : la base est DITE.
+export function offresRefuseesPuisMoins({ arts, offres } = {}) {
+  if (!Array.isArray(arts) || !Array.isArray(offres)) return null;
+  const parItem = new Map();
+  for (const o of offres) {
+    if (!o || !o.item || !fini(o.prix) || !(Number(o.prix) > 0) || !fini(o.ts)) continue;
+    const L = parItem.get(String(o.item)) || []; L.push({ prix: Number(o.prix), ts: Number(o.ts) }); parItem.set(String(o.item), L);
+  }
+  const ventes = arts.filter((a) => a && a.plateforme === 'Vinted' && a.item && !a.lot);
+  const lignes = [];
+  let ecart = 0;
+  const vus = new Set();
+  for (const a of ventes.slice().sort((x, y) => x.ts - y.ts)) {
+    if (vus.has(a.item)) continue;
+    const L = parItem.get(String(a.item));
+    if (!L || a.eur == null || !fini(a.eur)) continue;
+    const avant = L.filter((o) => o.ts < a.ts);
+    if (!avant.length) continue;
+    const meilleure = avant.reduce((m, o) => (o.prix > m.prix ? o : m));
+    if (!(cents(meilleure.prix) > cents(a.eur))) continue;
+    vus.add(a.item);
+    const d = cents(meilleure.prix) - cents(a.eur);
+    ecart += d;
+    lignes.push({ item: String(a.item), titre: a.titre || '', offre: meilleure.prix, vente: Number(a.eur), ecart: d / 100, tsOffre: meilleure.ts, tsVente: a.ts });
+  }
+  lignes.sort((x, y) => y.ecart - x.ecart || y.tsVente - x.tsVente);
+  return { n: lignes.length, ecart: ecart / 100, lignes: lignes.slice(0, TOP), base: { offres: offres.length, items: parItem.size, ventes: ventes.length } };
+}
+// Les offres refusées d'UNE conversation lue ({ opp, side, item, msgs }) — la règle d'état du fil (`etatOffreVinted`, passée par
+// l'appelant pour rester pur) : offre de l'acheteur, refusée, datée, prix en euros. Côté acheteur ⇒ rien.
+const tsMsg = (m) => {
+  const e = (m && m.entity) || {};
+  const b = m && m.created_at_ts != null ? m.created_at_ts : e.created_at_ts != null ? e.created_at_ts : m && m.created_at != null ? m.created_at : e.created_at;
+  if (b == null || b === '') return null;
+  const n = Number(b);
+  if (Number.isFinite(n)) return n < 1e12 ? n * 1000 : n;
+  const p = Date.parse(b);
+  return Number.isFinite(p) ? p : null;
+};
+export function offresRefuseesDe(conv, etatOffre) {
+  if (!conv || conv.side !== 'seller' || conv.opp == null || !conv.item || !Array.isArray(conv.msgs) || typeof etatOffre !== 'function') return [];
+  const out = [];
+  for (const m of conv.msgs) {
+    if (!m || m.entity_type !== 'offer_request_message') continue;
+    const e = m.entity || {};
+    if (e.user_id == null || String(e.user_id) !== String(conv.opp) || etatOffre(e).etat !== 'refusee') continue;
+    const p = e.price && typeof e.price === 'object' ? e.price : null;
+    if (!p || (p.currency_code && String(p.currency_code).toUpperCase() !== 'EUR')) continue;
+    const prix = Number(String(p.amount == null ? '' : p.amount).replace(',', '.'));
+    const ts = tsMsg(m);
+    if (!Number.isFinite(prix) || prix <= 0 || ts == null) continue;
+    out.push({ item: String(conv.item), prix, ts });
+  }
+  return out;
 }
 
 // ── 183 · LES ARTICLES MIS DE CÔTÉ ──────────────────────────────────────────
@@ -407,7 +501,7 @@ export function budgetSaisi(texte) {
 }
 
 // ── L'ENSEMBLE ──────────────────────────────────────────────────────────────
-export function constatsDecisions({ arts, pubAchats, journal, historiqueVrm, stockPub, fixesMois, budget, maintenant = Date.now() } = {}) {
+export function constatsDecisions({ arts, pubAchats, journal, historiqueVrm, stockPub, fixesMois, budget, attentePub = null, offresRefusees = null, maintenant = Date.now() } = {}) {
   if (arts === undefined) return { etat: 'encours' };
   if (!Array.isArray(arts)) return { etat: 'passu' };
   return {
@@ -427,5 +521,7 @@ export function constatsDecisions({ arts, pubAchats, journal, historiqueVrm, sto
     parCompte: valeurParCompte({ stockPub }),
     tempsMort: tempsMort({ stockPub, maintenant }),
     deCote: misDeCote({ stockPub }),
+    attente: attenteVente(attentePub, maintenant),
+    refusees: offresRefuseesPuisMoins({ arts, offres: offresRefusees }),
   };
 }

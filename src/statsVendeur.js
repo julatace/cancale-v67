@@ -63,6 +63,7 @@ export function articleVendu(l) {
     pays, paysSource: pLu ? 'lu' : pays ? 'site' : '', heureLue: SITES_HEURE.has(plateforme),
     // (24 déc., lot constats-decisions) la date de l'achat RELIÉ, la date de versement lue (Vinted) et le modèle SÛR (catalogue
     // fermé, `modeleSur`) — pour src/argent/constatsDecisions.js ; absents ⇒ null.
+    lot: l.lot === true,   // (24 déc., compta-restes) l'article d'une vente en lot (sa part du prix)
     achatTs: fini(l.achatTs) && Number(l.achatTs) > 0 ? Number(l.achatTs) : null, verse: fini(l.verse) && Number(l.verse) > 0 ? Number(l.verse) : null,
     modele: l.modeleSur && typeof l.modeleSur === 'object' && l.modeleSur.cle ? { cle: String(l.modeleSur.cle), nom: String(l.modeleSur.nom || l.modeleSur.cle) } : null,
   };

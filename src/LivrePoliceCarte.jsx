@@ -9,10 +9,13 @@
 //     (jamais `select=data`) ; pas lu ⇒ « à compléter » et « Pas lu » nommé ;
 //   · PDF et tableur faits dans le navigateur ; jamais le mot « conforme ».
 import React from 'react';
-import { Bouton, C, Card, Pourquoi, AUTH, CLOISONNE, SUPABASE_URL, askConfirm, fetchEmailAchats, lireReglage, lireTout, recusAchatDe, sbAuth, telechargerFichier, toast, useProfilFiscal, withOwner } from './App.jsx';
+import { cleNum, load, Bouton, C, Card, Pourquoi, AUTH, CLOISONNE, SUPABASE_URL, askConfirm, fetchEmailAchats, lireReglage, lireTout, recusAchatDe, sbAuth, telechargerFichier, toast, useProfilFiscal, withOwner } from './App.jsx';
 import { moisDePeriode } from './registres.js';
 import { livrePolicePropose, livreDePolice, aCompleter, aInscrire, idsTransactions, pseudoVendeurTx, lireLivrePolice, inscrireEnBase, csvLivre, pdfLivre, nomFichierLivre, libellePeriodePolice } from './livrePolice.js';
 import { tr } from './i18n/index.js';
+import { CLE_SORTIES_SANS_VENTE } from './sortieSansVente.js';   // (24 déc., compta-restes) la destination d'une sortie sans vente
+// La carte des sorties LUE sur cet appareil (synchronisée) : un objet, sinon null (« pas lue », nommé dans l'export).
+const lireSorties = () => { try { const v = load(CLE_SORTIES_SANS_VENTE, null); return v && typeof v === 'object' && !Array.isArray(v) ? v : (v == null ? {} : null); } catch (_) { return null; } };
 
 const ymDe = (t) => { const d = new Date(t); return isNaN(d) ? '' : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 const periodesPolice = (maintenant = Date.now()) => {
@@ -86,7 +89,7 @@ export default function LivrePoliceCarte({ lireAchats, registreDe, panelOff }) {
 
   const etatLivre = etat && etat.etat ? etat.etat : null;
   const L = registre && pseudos !== undefined && etat !== undefined
-    ? livreDePolice({ registre, etat: etatLivre, pseudos, dansPeriode: (ts) => moisDePeriode(periode).includes(ymDe(ts)) })
+    ? livreDePolice({ registre, etat: etatLivre, pseudos, dansPeriode: (ts) => moisDePeriode(periode).includes(ymDe(ts)), sorties: lireSorties(), cle: cleNum })
     : null;
   const nouveaux = tous && etatLivre ? aInscrire(tous, etatLivre) : [];
   const lu = L ? 'lu' : (registre === null || etat === null) ? 'passu' : 'encours';

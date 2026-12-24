@@ -193,7 +193,23 @@ const vendeurDe = (l, pseudos) => {
 // etat     : `etatLu(...)` (null = pas su ou abîmé : les lignes sont « pas inscrites »)
 // pseudos  : Map tx → pseudo (null = les transactions n'ont pas pu être lues)
 // dansPeriode(ts) : la date d'achat d'une ligne inscrite DISPARUE tombe-t-elle dans la période ?
-export function livreDePolice({ registre, etat, pseudos = null, dansPeriode = () => false } = {}) {
+// (24 déc., compta-restes, 151) LA DESTINATION d'un objet sorti du stock SANS VENTE (perdu, volé, gardé, donné, jeté — SON toucher,
+// `vrm_sorties_sans_vente`, src/sortieSansVente.js) : par le N° de la ligne (identité, §5), jamais par un titre. `sorties` : la carte
+// LUE (undefined/null = pas lue ⇒ colonne vide et « Pas lu » nommé) ; `cle` : l'identité des N° (« 007 » = « 7 »).
+const MOTIF_DESTINATION = Object.freeze({ perdu: 'Perdu', vole: 'Volé', garde: 'Gardé pour soi', donne: 'Donné', jete: 'Jeté' });
+export function destinationDe(l, sorties, cle = (n) => String(n == null ? '' : n).trim().toUpperCase()) {
+  if (!l || !sorties || typeof sorties !== 'object' || Array.isArray(sorties)) return '';
+  const nums = String(l.num == null ? '' : l.num).split('+').map((x) => x.trim()).filter(Boolean);
+  const out = [];
+  for (const n of nums) {
+    const s = sorties[cle(n)];
+    if (!s || typeof s !== 'object' || !MOTIF_DESTINATION[s.motif]) continue;
+    const j = jourFr(Date.parse(String(s.at || '')));
+    out.push(`${nums.length > 1 ? `N° ${n} : ` : ''}Sorti sans vente · ${MOTIF_DESTINATION[s.motif]}${j ? ` le ${j}` : ''}`);
+  }
+  return out.join(' ; ');
+}
+export function livreDePolice({ registre, etat, pseudos = null, dansPeriode = () => false, sorties = undefined, cle = undefined } = {}) {
   if (!registre || !Array.isArray(registre.lignes)) return null;
   const o = (etat && etat.ordre) || {};
   const presents = new Set(registre.lignes.map((l) => l && l.id).filter(Boolean));
@@ -208,6 +224,7 @@ export function livreDePolice({ registre, etat, pseudos = null, dansPeriode = ()
       montant: l.montant == null ? null : l.montant, source: l.source || '',
       reglement: propreTxt(l.reglement), vendeur, reference: propreTxt(l.reference),
       note: ins ? '' : 'pas encore inscrit',
+      destination: destinationDe(l, sorties, cle),
     });
   }
   // Un achat inscrit qui n'est plus dans les achats (annulé, compte retiré) :
@@ -226,7 +243,7 @@ export function livreDePolice({ registre, etat, pseudos = null, dansPeriode = ()
     vendeur: lignes.filter((l) => !l.vendeur).length,
     identite: lignes.length,   // aucune plateforme ne donne l'identité civile
   };
-  const lus = [...(Array.isArray(registre.manque) ? registre.manque : []), ...(pseudos === null ? ['pseudos des vendeurs Vinted'] : [])];
+  const lus = [...(Array.isArray(registre.manque) ? registre.manque : []), ...(pseudos === null ? ['pseudos des vendeurs Vinted'] : []), ...(sorties === null ? ['sorties sans vente'] : [])];
   return { type: 'police', periode: registre.periode, lignes, n: lignes.length, manque, pasLu: lus, sansDate: (registre.horsPeriode || []).length, exclues: registre.exclues || 0 };
 }
 
@@ -270,7 +287,7 @@ export const AVERTISSEMENTS = Object.freeze([
 ]);
 export const COLONNES_POLICE = Object.freeze([
   ['n', 'N° d’ordre'], ['date', 'Date d’achat'], ['description', 'Nature et description'], ['provenance', 'Provenance'],
-  ['prix', 'Prix d’achat (€)'], ['reglement', 'Règlement'], ['vendeur', 'Vendeur'], ['identite', 'Identité du vendeur'], ['note', 'Note'],
+  ['prix', 'Prix d’achat (€)'], ['reglement', 'Règlement'], ['vendeur', 'Vendeur'], ['identite', 'Identité du vendeur'], ['destination', 'Destination (sortie sans vente)'], ['note', 'Note'],
 ]);
 const cellule = (l, k) => {
   if (k === 'n') return l.n == null ? '' : String(l.n);
@@ -314,7 +331,7 @@ export async function pdfLivre(L, { PDFLib = null, entreprise = null, maintenant
   const borne = (s, font, t, max) => { let x = propre(s); if (font.widthOfTextAtSize(x, t) <= max) return x; while (x.length > 1 && font.widthOfTextAtSize(x + '...', t) > max) x = x.slice(0, -1); return x + '...'; };
   let page = doc.addPage(A4P); let y = H - M;
   const txt = (s, x, yy, { font = f, t = 8, c = ENCRE, max = null } = {}) => { page.drawText(max ? borne(s, font, t, max) : propre(s), { x, y: yy, size: t, font, color: c }); };
-  const LARG = { n: 48, date: 52, description: 150, provenance: 100, prix: 70, reglement: 72, vendeur: 110, identite: 84, note: 0 };
+  const LARG = { n: 40, date: 52, description: 130, provenance: 90, prix: 62, reglement: 70, vendeur: 96, identite: 70, destination: 120, note: 0 };
   const xs = []; let x = M;
   for (const [k] of COLONNES_POLICE) { xs.push(x); x += LARG[k]; }
   const largeur = (i) => (LARG[COLONNES_POLICE[i][0]] || (W - M - xs[i])) - 6;

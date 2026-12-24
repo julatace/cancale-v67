@@ -17,6 +17,24 @@ const nombre = (v) => { const n = Number(String(v == null ? '' : v).replace(',',
 export const tarifsLus = (a) => (a && Array.isArray(a.tarifs) ? a.tarifs.filter((t) => t && YM.test(String(t.depuis)) && nombre(t.montant) != null).slice().sort((x, y) => (x.depuis < y.depuis ? -1 : x.depuis > y.depuis ? 1 : 0)) : []);
 export const historiqueConnu = (a) => tarifsLus(a).length > 0;
 
+// (24 déc., compta-restes) LES MOIS D'ÉCHÉANCE d'un abonnement (AAAA-MM), de son début jusqu'au mois `jusqua` inclus (et sa fin) —
+// déplacé TEL QUEL d'App.jsx (`echeancesAbonnement`, qui l'appelle) pour que l'export comptable compte les MÊMES échéances.
+export function echeancesDe(a, jusqua) {
+  const deb = ymDe(a && a.debut); if (!deb || !jusqua) return [];
+  const fin = ymDe(a.fin);
+  const borne = fin && fin < jusqua ? fin : jusqua;
+  const pas = a.periode === 'an' ? 12 : 1;
+  const out = [];
+  let y = Number(deb.slice(0, 4)), m = Number(deb.slice(5, 7));
+  for (let i = 0; i < 2400; i++) {
+    const ym = `${y}-${String(m).padStart(2, '0')}`;
+    if (ym > borne) break;
+    out.push(ym);
+    m += pas; while (m > 12) { m -= 12; y += 1; }
+  }
+  return out;
+}
+
 // Le montant de l'échéance du mois `ym` (nombre, euros) ; null = illisible.
 export function montantDuMois(a, ym) {
   const T = tarifsLus(a);

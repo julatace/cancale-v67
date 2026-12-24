@@ -30,8 +30,9 @@ import * as Natif from '../natif/index.js';
 import { usePasLus, useFiltreSites, useFiltreComptes, CachesParFiltre } from '../natif/FiltrePlateformes.jsx';
 import { TOUTES as TOUTES_PLATEFORMES, optionsSites, sitesEffectifs, filtrerSites, optionsComptes, comptesEffectifs, filtrerComptes } from '../filtrePlateforme.js';
 import { tr, date as dateLoc, localeCourante } from '../i18n/index.js';
-import { BoutonImprimerVc, AUTH, Bouton, C, CelluleFactureVente, DEPS_FACTURE, Icon, LigneSansDate, NET_VENTES, PhotoVinted, RELIER_VENTES, SUPABASE_URL, VentesTableau, aLaDemande, aLaDemandeDiscret, classifyOrderStatus, commandeEbayEngagee, compteEcarte, compteVenteEbay, compteVenteLbc, departsCarte, etapeVente, extractBrand, fetchEmailBordereaux, ilYaCourt, lbcAnnulee, lbcFinalisee, lireDatesLbc, load, marcheEbayDeRef, montantCommandeLu, montantRecuEbay, nomCompteEbay, numLigneEbay, numeroLbcIdentite, numerosVcEffectifs, sbAuth, useAnnuaireLbc, useVcLocal, useVueSession, useVentesVestiaireBrut, ventesVcDeMemo } from '../App.jsx';
-import { ParcoursAuthenticite } from '../ebay/AuthenticiteEbay.jsx';   // (9 déc., ebay-europe) vendue → authentificateur → acheteur, lu dans la commande
+import { DEPS_COMPTA_ART, BoutonImprimerVc, AUTH, Bouton, C, CelluleFactureVente, DEPS_FACTURE, Icon, LigneSansDate, NET_VENTES, PhotoVinted, RELIER_VENTES, SUPABASE_URL, VentesTableau, aLaDemande, aLaDemandeDiscret, classifyOrderStatus, commandeEbayEngagee, compteEcarte, compteVenteEbay, compteVenteLbc, departsCarte, etapeVente, extractBrand, fetchEmailBordereaux, ilYaCourt, lbcAnnulee, lbcFinalisee, lireDatesLbc, load, marcheEbayDeRef, montantCommandeLu, montantRecuEbay, nomCompteEbay, numLigneEbay, numeroLbcIdentite, numerosVcEffectifs, sbAuth, useAnnuaireLbc, useVcLocal, useVueSession, useVentesVestiaireBrut, ventesVcDeMemo } from '../App.jsx';
+import { ParcoursAuthenticite } from '../ebay/AuthenticiteEbay.jsx';
+import { VentePerso } from '../comptaJuste/ComptaJuste.jsx';   // (24 déc., compta-restes, 165) « Affaire personnelle » aussi pour eBay et Leboncoin   // (9 déc., ebay-europe) vendue → authentificateur → acheteur, lu dans la commande
 
 // ⟦← App.jsx #2⟧
 // ⟦→ ecrans/FichePaire.jsx #2⟧
@@ -476,6 +477,10 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
           <BoutonImprimerVc v={{ ...l.brut, id: l.id, num: l.num || '', titre: l.titre }} grand/>
         </div> : null}
         {eb ? <ParcoursAuthenticite order={l.ordre}/> : null}
+        {/* (24 déc., compta-restes, 165) « Affaire personnelle » : par l'IDENTITÉ que compte le CA déclaré (`ventesDeclarables`) —
+            eBay `ebay:{commande}`, Leboncoin `lbc:{txId}` (jamais l'annonce ni un titre). Sans n° de transaction Leboncoin : rien. */}
+        {(() => { const tx = eb ? String(l.id || '') : l.site === 'leboncoin' && l.brut && l.brut.txId != null ? String(l.brut.txId) : '';
+          return tx ? <div className="vrm-toutes-perso" style={{ margin: '4px 0 12px' }}><VentePerso depuis={{ contexte: 'vente', site: l.site, tx }} d={DEPS_COMPTA_ART}/></div> : null; })()}
         {lien || l.num ? <Natif.Groupe>
           {lien ? <Natif.Rangee icone={<Icon name="doc" size={22}/>} titre={tr('ebayLiv.commande')} href={lien} fin="chevron" attrs={{ 'data-vn-geste': 'commande-ebay' }}/> : null}
           {l.num ? <Natif.Rangee icone={<Icon name="info" size={22}/>} titre={tr('vn.g.fiche')} fin="chevron" onClick={() => { setVenteEbay(null); try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(l.num) })); } catch (_) {} }} attrs={{ 'data-vn-geste': 'fiche' }}/> : null}

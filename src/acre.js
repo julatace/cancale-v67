@@ -102,6 +102,16 @@ export function etatAcre({ options = null, debut = null, jour = new Date() } = {
   return { dite: true, debut: d.iso, fin, active, variante: varianteAcre(d), joursRestants: active ? Math.round((ms(fin) - ms(j)) / 86400000) : 0 };
 }
 
+// (24 déc., compta-restes — Julien : « mets-le bien si la personne est là ») LA LIGNE ACRE DE « DÉCLARER » : seulement s'IL a dit en
+// bénéficier (jamais deviné). Rend null (pas dite) ou { etat: 'passu' (date de début pas dite) | 'encours' | 'finie', fin }.
+export function ligneAcre({ options = null, debut = null, jour = new Date() } = {}) {
+  const e = etatAcre({ options, debut, jour });
+  if (!e.dite) return null;
+  if (!e.debut || !e.fin) return { etat: 'passu', fin: null };
+  const j = jourIso(jour);
+  return { etat: j && j <= e.fin ? 'encours' : 'finie', fin: e.fin };
+}
+
 // Le versement libératoire du taux : SA réponse, sinon lu dans le taux officiel enregistré (comme Compta).
 function liberatoireDe(options, brut, activite) {
   const o = options && typeof options === 'object' ? options : {};
