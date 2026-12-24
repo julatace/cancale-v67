@@ -173,7 +173,7 @@ export function donneesEbay(ing, maintenant = Date.now()) {
   return { [SOURCE_EBAY]: frais(ch[SOURCE_EBAY], maintenant), [SOURCE_EBAY_COMPTE]: frais(ch[SOURCE_EBAY_COMPTE], maintenant), [SOURCE_EBAY_QUOTA]: quotaFrais(ch[SOURCE_EBAY_QUOTA], maintenant) };
 }
 // La règle du robot : quota épuisé ou eBay en panne ⇒ UN conseil (le robot ne dit donc jamais « Tout est à jour » au-dessus).
-const jourUtcDe = (ms) => new Date(ms).toISOString().slice(0, 10);
+const jourUtcDe = (ms) => jourParis(ms);   // (24 déc.) le jour de Paris (src/dateParis.js), jamais le jour UTC
 export function jugerQuotaEbay(v, o) {
   if (!v || typeof v !== 'object' || !(v.niveau === 'epuise' || v.panne === true)) return null;
   const panne = v.panne === true;

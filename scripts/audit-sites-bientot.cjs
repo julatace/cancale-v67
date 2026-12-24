@@ -94,7 +94,8 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href + '?t=' +
     ['src/natif/PlateformeBientot.jsx', /<span className="n-plateforme-bientot-mot">\{tr\('pf\.bientot'\)\}<\/span>/, 'l’écran du site fermé'],
     ['src/ChoixPlateformes.jsx', /pf\.estBientot\(p\.id\) \?[\s\S]{0,400}?<small>\{tr\('pf\.bientot'\)\}<\/small>/, 'le choix des plateformes (inscription, Paramètres)'],
     ['src/connexions/Connexions.jsx', /if \(estBientotIci\(id\)\) return <Rangee[^\n]*sousTitre=\{tr\('pf\.bientot'\)\}/, 'Connexions'],
-    ['src/mesSites/MesSites.jsx', /fin=\{<Pastille>\{tr\('pf\.bientot'\)\}<\/Pastille>\}/, 'Mes sites'],
+    // (24 déc., arrivee-client) « préviens-moi » à la place de la pastille quand on peut s'y inscrire : « Bientôt » reste dit en sous-titre.
+    ['src/mesSites/MesSites.jsx', /sousTitre=\{siteAvecAttente\(k\) \? tr\('pf\.bientot'\) : ''\} fin=\{siteAvecAttente\(k\) \? <PreviensCourt site=\{k\}\/> : <Pastille>\{tr\('pf\.bientot'\)\}<\/Pastille>\}/, 'Mes sites'],
     ['src/abonnement/PlansSoloPro.jsx', /bientot \? <small> · \{tr\('pf\.bientot'\)\}<\/small> : null/, 'le choix de plateforme des offres'],
   ];
   for (const [f, re, nom] of ENDROITS) dit(re.test(sansCommentaires(lire(f))), `E ${nom} : l’étiquette « Arrive bientôt » (${f})`);
@@ -132,7 +133,7 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href + '?t=' +
   const iRefus = cpt.indexOf("  if (unePf && !site.ok) return repondre(res, 400, { erreur: 'plateforme'");
   const iStripe = cpt.indexOf("stripeApi('POST', 'checkout/sessions'");
   dit(iRefus > 0 && iStripe > iRefus, 'O checkout : une plateforme hors liste (Leboncoin, Vestiaire) est refusée (400) AVANT toute session Stripe', `${iRefus} / ${iStripe}`);
-  dit(/const site = siteAuPaiement\(veutExt \? PLAN_EXTENSION : PLAN_PRO, unePf \? corps\.plateforme : ''\);/.test(cpt) && /const plateformeSolo = unePf && site\.ok \? site\.plateforme : '';/.test(cpt), 'O checkout : la plateforme vient de SON choix, jamais devinée');
+  dit(/const site = siteAuPaiement\(veutExt \? PLAN_EXTENSION : PLAN_PRO, unePf \? \(corps\.plateforme \|\| \(depuisExtension \? 'vinted' : ''\)\) : ''\);/.test(cpt) && /const plateformeSolo = unePf && site\.ok \? site\.plateforme : '';/.test(cpt), 'O checkout : la plateforme vient de SON choix, jamais devinée (sauf le panneau de l’extension, qui ne vend que Vinted)');
   dit(/if \(unePf && !PLATEFORMES_EXTENSION\.includes\(plateforme\)\) return repondre\(res, 409, \{ erreur: 'extension'/.test(cpt), 'O changer de plateforme vers Leboncoin / Vestiaire : refusé');
   const osv = sansCommentaires(lire('api/_lib/offres-serveur.js'));
   dit(/const site = siteAuPaiement\(plan, unePf/.test(osv) && /if \(unePf && !site\.ok\) return repondre\(res, 400, \{ ok: false, raison: 'plateforme'/.test(osv), 'O essai gratuit sur Leboncoin / Vestiaire : refusé');

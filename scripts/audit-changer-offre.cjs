@@ -145,13 +145,15 @@ async function controles(racine) {
     && JSON.stringify(rz({ discounts: [] })) === '[]' && JSON.stringify(rz(null)) === '[]',
     'les remises de l’abonnement lues sous leurs deux formes (ids, objets développés), reprises par leur id');
   const compte = mod.default;
-  const appel = async (o) => { const r = faireRes(); await compte(req(o), r); return r; };
+  // (train app 7, frein par vendeur de charge-24dec) le banc rejoue la route des dizaines de fois : le frein vidé avant chaque appel.
+  const DEB = await import('file://' + path.join(racine, 'api', '_lib', 'debit-vendeur.js'));
+  const appel = async (o) => { if (DEB._viderDebits) DEB._viderDebits(); const r = faireRes(); await compte(req(o), r); return r; };
   const signer = (c) => { const t = Math.floor(Date.now() / 1000); return `t=${t},v1=${crypto.createHmac('sha256', SECRET).update(`${t}.${c}`).digest('hex')}`; };
   const webhook = async (objet, ts, id = 'evt_' + ts) => { const c = JSON.stringify({ id, type: 'customer.subscription.updated', created: ts, livemode: false, data: { object: objet } }); return appel({ method: 'POST', mode: 'webhook', headers: { 'stripe-signature': signer(c) }, corps: c }); };
 
   await essaie('montée', async () => {
     reset();
-    let r = await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'pro', cgv: true } });
+    let r = await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'pro', cgv: true, plateforme: 'vinted' } });
     const p = posts('subscriptions/sub_A').find((x) => x.corps.get('items[0][price]'));
     dit(!!p && ![...p.corps.keys()].some((k) => /^discounts/.test(k)), 'montée : aucun `discounts` envoyé — Stripe laisse les remises de l’abonnement telles quelles (coupon à vie gardé)', p ? p.corps.toString() : 'aucun');
     dit(r.code === 200 && r.corps.effet === 'immediat' && p && p.corps.get('items[0][price]') === 'price_pro', '9,99 → 19,99 : le prix change TOUT DE SUITE chez Stripe', JSON.stringify(r.corps));
@@ -166,14 +168,14 @@ async function controles(racine) {
     dit(r.code === 200 && apres.plan === 'pro' && diff.length === 0 && stripe.filter((x) => x.m === 'POST').length === nPosts, 'webhook REJOUÉ : rien ne change (plan, statut, dates), aucune écriture Stripe de plus', JSON.stringify({ c: r.code, diff }));
     // 3-D Secure : la facture du prorata n'est pas payée ⇒ le plan ne change pas.
     reset(); payeEchoue = true;
-    r = await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'pro', cgv: true } });
+    r = await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'pro', cgv: true, plateforme: 'vinted' } });
     dit(r.code === 202 && r.corps.effet === 'en-attente' && sub.items.data[0].price.id === 'price_ext', 'paiement à confirmer : « en attente », l’offre reste 9,99 € (rien ouvert sans paiement)', JSON.stringify(r.corps));
   });
 
   await essaie('descente', async () => {
     reset(); sub.items.data[0].price = { ...prix.vrm_toutes_mensuel }; abos[A].plan = 'pro';
     sub.discounts = ['di_vie'];   // le coupon « à vie » de lancement, posé à la souscription (forme par défaut : des ids)
-    let r = await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'extension', cgv: true } });
+    let r = await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'extension', cgv: true, plateforme: 'vinted' } });
     {
       const phx = posts('subscription_schedules/sub_sched_1').find((x) => x.corps.get('phases[1][items][0][price]'));
       const g = (k) => (phx ? phx.corps.get(k) : null);
@@ -209,7 +211,7 @@ async function controles(racine) {
     dit(abos[A].plan === 'extension', 'un événement plus ANCIEN rejoué après coup ne rend pas 19,99 €');
     // Garder son offre (annuler la descente) : sans case CGV, calendrier libéré.
     reset(); sub.items.data[0].price = { ...prix.vrm_toutes_mensuel };
-    await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'extension', cgv: true } });
+    await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'extension', cgv: true, plateforme: 'vinted' } });
     r = await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'pro', garder: true } });
     dit(r.code === 200 && r.corps.effet === 'annule-prevu' && posts('subscription_schedules/sub_sched_1/release').length === 1 && !sub.schedule, '« Garder 19,99 € » : la descente prévue est annulée (calendrier libéré), sans redemander les CGV', JSON.stringify(r.corps));
     r = await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'extension', garder: true } });
@@ -217,11 +219,11 @@ async function controles(racine) {
     // Monter pendant une descente prévue : le calendrier est libéré, puis la montée s'applique.
     reset(); sub.items.data[0].price = { ...prix.vrm_extension_mensuel };
     sub.schedule = 'sub_sched_9'; schedules.sub_sched_9 = { id: 'sub_sched_9', status: 'active', phases: [] };
-    r = await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'pro', cgv: true } });
+    r = await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'pro', cgv: true, plateforme: 'vinted' } });
     dit(r.code === 200 && r.corps.effet === 'immediat' && sub.items.data[0].price.id === 'price_pro', 'monter alors qu’un calendrier existe : libéré d’abord, puis 19,99 € tout de suite', JSON.stringify(r.corps));
     // Résilier pendant une descente prévue.
     reset(); sub.items.data[0].price = { ...prix.vrm_toutes_mensuel };
-    await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'extension', cgv: true } });
+    await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'extension', cgv: true, plateforme: 'vinted' } });
     r = await appel({ method: 'POST', mode: 'resilier', headers: A_, corps: {} });
     dit(r.code === 200 && sub.cancel_at_period_end === true && !sub.schedule, 'résilier avec une descente prévue : calendrier libéré, puis résiliation en fin de période', `HTTP ${r.code} ${JSON.stringify(r.corps).slice(0, 120)}`);
   });
@@ -231,7 +233,11 @@ async function controles(racine) {
     let r = await appel({ method: 'POST', mode: 'portail', headers: A_, corps: {} });
     const c = configs[0];
     const prixC = c ? [...c.corps.entries()].filter(([k]) => /\[prices\]/.test(k)).map(([, v]) => v).sort() : [];
-    dit(r.code === 200 && !!c && JSON.stringify(prixC) === JSON.stringify(['price_ext', 'price_ext_an', 'price_pro', 'price_pro_an']), 'portail : seulement les prix OUVERTS de la grille (9,99 et 19,99, mois et an) — jamais 24,99 tant qu’eBay est fermé', JSON.stringify(prixC));
+    // (24 déc., train app 7) eBay est OUVERT à tous (ebay-ouvert) : 24,99 € (`price_ill`) entre au portail ; fermé, il n'y serait pas.
+    const PO = await import('file://' + path.join(racine, 'api', '_lib', 'plateformes-ouvertes.js'));
+    const ebayOuvert = (PO.PLATEFORMES_POUR_TOUS || []).includes('ebay');
+    const attenduPortail = ebayOuvert ? ['price_ext', 'price_ext_an', 'price_ill', 'price_pro', 'price_pro_an'] : ['price_ext', 'price_ext_an', 'price_pro', 'price_pro_an'];
+    dit(r.code === 200 && !!c && JSON.stringify(prixC) === JSON.stringify(attenduPortail), 'portail : seulement les prix OUVERTS de la grille (9,99 et 19,99, mois et an ; 24,99 quand eBay est ouvert)', JSON.stringify(prixC));
     const conds = c ? [...c.corps.entries()].filter(([k]) => /schedule_at_period_end/.test(k)).map(([, v]) => v) : [];
     dit(conds.includes('decreasing_item_amount') && conds.includes('shortening_interval') && c.corps.get('features[subscription_update][proration_behavior]') === 'always_invoice' && c.corps.get('features[subscription_cancel][mode]') === 'at_period_end',
       'portail : descente et annuel → mensuel en FIN de période ; montée facturée tout de suite ; résiliation en fin de période', JSON.stringify(conds));

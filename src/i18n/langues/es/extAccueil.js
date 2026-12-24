@@ -30,7 +30,7 @@ export default {
   "lotg.refus": "No se envió nada",
   "lotg.sansPlancher": { one: "{n} lote sin precio mínimo: pon un precio mínimo o de compra", other: "{n} lotes sin precio mínimo: pon un precio mínimo o de compra" },
   "lotg.vu": "Leído por la extensión {age}",
-  "lotg.pourquoi": "Una persona puso en favoritos al menos dos de tus artículos de esta cuenta. El precio propuesto nunca baja de la suma de tus mínimos (precio mínimo, si no compra + 10 %); sin mínimo, ningún lote. La extensión lo recalcula todo antes de enviar y respeta tus miembros excluidos y tu ritmo.",
+  "lotg.pourquoi": "Una persona puso en favoritos al menos dos de tus artículos de esta cuenta. El precio propuesto nunca baja de la suma de tus mínimos (precio mínimo, si no tu regla general); sin mínimo, ningún lote. La extensión lo recalcula todo antes de enviar y respeta tus miembros excluidos y tu ritmo.",
   // (23 déc.) L’autorisation eBay de l’extension (optional_host_permissions) — src/autorisationEbay.js
   "ebayAut.raison": "Autoriza eBay en la extensión primero.",
   "ebayAut.bouton": "Autorizar eBay",

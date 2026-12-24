@@ -13,7 +13,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { Groupe, Rangee, Bouton, Champ, Segmente, Pourquoi, Faits, Fait, TIRET } from '../natif/index.js';
-import { tr, monnaie, date as dateTr } from '../i18n/index.js';
+import { tr, monnaie, date as dateTr, nombre as nombreTr } from '../i18n/index.js';
 import { lireCsv, versCsv, enLots, bilanLots, page, fraisParSorte, moisRecents, PAUSE_MS, PAR_PAGE, RAISONS_MASSE } from './complet.js';
 import './espace-ebay.css';
 let _idColis = 0;
@@ -21,7 +21,7 @@ const nouvelIdColis = () => 'colis-' + (++_idColis);
 
 const eurC = (c) => (Number.isInteger(c) ? monnaie(c / 100, 'EUR') : TIRET);
 const jourTxt = (iso) => (iso && Number.isFinite(Date.parse(iso)) ? dateTr(Date.parse(iso), { day: 'numeric', month: 'short', year: 'numeric' }) : TIRET);
-const nb = (n) => (Number.isFinite(n) ? new Intl.NumberFormat('fr-FR').format(n) : TIRET);
+const nb = (n) => (Number.isFinite(n) ? nombreTr(n) : TIRET);   // (24 déc.) la langue de l'écran
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const raisonTxt = (r) => tr('ecomp.raison.' + (RAISONS_MASSE.includes(r) ? r : 'autre'));
 const erreurDe = (j) => (j && j.reason === 'scope' ? tr('ecomp.scope') : j && j.reason === 'quota' ? tr('ecomp.quota') : tr('ecomp.panne'));

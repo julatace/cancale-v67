@@ -1,3 +1,4 @@
+import { moisParis } from '../dateParis.js';
 // ════════════════════════════════════════════════════════════════════════════
 //  eBAY COMPLET — les règles PURES de l'écran (22 déc. 2026, lot ebay-complet) : src/ebay/EbayComplet.jsx les affiche,
 //  scripts/audit-ebay-complet-ecran.cjs les exécute. La route : api/_lib/ebay-complet.js.
@@ -104,8 +105,8 @@ export function fraisParSorte(lignes) {
 
 // Le mois de Paris (AAAA-MM) et les 12 derniers.
 export function moisRecents(maintenant = Date.now(), n = 12) {
-  const p = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit' }).formatToParts(new Date(maintenant));
-  let an = Number(p.find((x) => x.type === 'year').value), m = Number(p.find((x) => x.type === 'month').value);
+  const ym = moisParis(maintenant);   // (24 déc.) le mois de Paris (src/dateParis.js), une seule règle
+  let an = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7));
   const out = [];
   for (let i = 0; i < n; i++) { out.push(an + '-' + String(m).padStart(2, '0')); m--; if (!m) { m = 12; an--; } }
   return out;

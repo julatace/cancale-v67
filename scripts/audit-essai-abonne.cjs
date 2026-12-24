@@ -72,7 +72,7 @@ global.fetch = async (url, o = {}) => {
   const route = async ({ ligne, plan = 'pro', utilise = false }) => {
     let code = 0, corps = null;
     const res = { status(c) { code = c; return this; }, json(j) { corps = j; return this; }, setHeader() {}, end() {} };
-    await os_.routeEssaiSansCarte({ method: 'POST', headers: {} }, res, { plan }, {
+    await os_.routeEssaiSansCarte({ method: 'POST', headers: {} }, res, { plan, ...(plan === 'pro' || plan === 'extension' ? { plateforme: 'vinted' } : {}) }, {   // (24 déc.) eBay ouvert : le site choisi part avec l'essai
       utilisateurDe: async () => ({ id: U, email: 'banc@exemple.test', emailConfirme: true }),
       accesDe: async () => ({ proprietaire: false, obligatoire: true }), ligneDe: async () => ligne,
       lireVintedIds: async () => ['7001'], essaiDejaUtilise: async () => utilise, enregistrerEssai: async () => true,
@@ -118,7 +118,11 @@ global.fetch = async (url, o = {}) => {
     essais = [];
     const r = await route({ ligne: null, plan: 'illimite' });
     // (23 déc., train 7) Tant que 24,99 € n'est pas ouvert aux clients, la route le refuse d'abord « bientot » (409) : aucun essai non plus.
-    dit(((r.code === 400 && r.corps.raison === 'plan') || (r.code === 409 && r.corps.raison === 'bientot')) && essais.length === 0, 'E5 « Illimité » : aucun essai', r);
+    // (24 déc., Julien : « Toutes les offres ») 24,99 € a SON essai dès qu'eBay est ouvert (essai-toutes-offres + ebay-ouvert) ; fermé, aucun.
+    const PO = await import('file://' + path.join(RACINE, 'api', '_lib', 'plateformes-ouvertes.js'));
+    const ouvert = (PO.PLATEFORMES_POUR_TOUS || []).includes('ebay');
+    if (ouvert) dit(r.code === 200 && r.corps && r.corps.ok === true && r.corps.essaiServeur && r.corps.essaiServeur.plan === 'illimite', 'E5 24,99 € (eBay ouvert) : son essai de 3 jours commence', r);
+    else dit(((r.code === 400 && r.corps.raison === 'plan') || (r.code === 409 && r.corps.raison === 'bientot')) && essais.length === 0, 'E5 « Illimité » (eBay fermé) : aucun essai', r);
   });
 
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`);

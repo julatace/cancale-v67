@@ -117,7 +117,7 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
     });
 
     // ── 2. Annonce Vestiaire sans compte ─────────────────────────────────────
-    const S = await charger('sources');
+    const S = await charger('sources', { "'../ebay/espace.js'": path.join(RACINE, 'src', 'ebay', 'espace.js') });   // (24 déc.) sources.js lit aussi les observateurs eBay
     essaie('vestiaire', () => {
       if (!S || typeof S.annoncesVestiaire !== 'function') { dit(false, 'src/articles/sources.js illisible'); return; }
       const items = { 72989201: { statut: 'published', compte: '', titre: 'paire B', vuAt: '2026-11-02T20:00:00Z' }, 72990242: { statut: 'published', compte: '37451417', titre: 'paire C' }, 70000001: { statut: 'published', compte: '' } };

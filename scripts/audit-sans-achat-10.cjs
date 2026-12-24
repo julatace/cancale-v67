@@ -35,7 +35,7 @@ if (process.argv.includes('--recopie')) {
 const os = require('os');
 const { pathToFileURL } = require('url');
 const { faireFond } = require('./_fond-vm.cjs');
-const MODULES = ['plancherPrix.js', 'reglesAuto.js', 'gardePrix.js', 'negociationPaliers.js', 'conseilPrix.js', 'lotRelance.js', 'ebay/automatismes.js'];
+const MODULES = ['plancherPrix.js', 'reglesAuto.js', 'gardePrix.js', 'negociationPaliers.js', 'conseilPrix.js', 'lotRelance.js', 'ebay/automatismes.js', 'verificationVinted.js'];   // (24 déc.) reglesAuto lit la vérification Vinted
 const R80 = { v: 1, pct: 80 };
 // Un arbre jetable : les modules jugés (éventuellement mutés), pour importer une version précise.
 function arbre(mutations = []) {

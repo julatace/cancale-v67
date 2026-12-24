@@ -296,7 +296,7 @@ export function attestationCa({ ligne, periode }) {
 // Le PDF. `t(cle, vars)` : la traduction de l'écran (le document suit la langue de VRM) ; `ident` : sa fiche de
 // facturation (nom, SIRET, adresse — « — » si vide) ; `montant(eur)` : le format de l'écran.
 const CLE_RAISON = { publieAvant: 'treso.att.raison.publieAvant', aDater: 'treso.att.raison.aDater', nonComptees: 'treso.att.raison.nonComptees', sourcePasSu: 'treso.att.raison.sourcePasSu', illisible: 'treso.att.raison.illisible' };
-export async function pdfAttestation(d, { t, ident = {}, montant, libelleMois, maintenant = Date.now(), PDFLib = null } = {}) {
+export async function pdfAttestation(d, { t, ident = {}, montant, libelleMois, maintenant = Date.now(), PDFLib = null, dateTexte = (x) => jourParis(x) } = {}) {   // (24 déc.) `dateTexte` : la date dans la langue de l'écran (tr) ; seule, le jour de Paris
   const PL = PDFLib || await import('pdf-lib');
   const { PDFDocument, StandardFonts, rgb } = PL;
   const doc = await PDFDocument.create();
@@ -326,7 +326,7 @@ export async function pdfAttestation(d, { t, ident = {}, montant, libelleMois, m
   const notes = [t('treso.att.noteVersement'), ...(d.partiel ? d.raisons.map((r) => t(CLE_RAISON[r], { n: d.aDater })) : []), t('treso.att.noteHonneur')];
   for (const n of notes) { for (const l of coupe(n, 9, W - 2 * M)) { txt(l, M, { size: 9, c: GRIS }); y -= 12.5; } y -= 4; }
   y -= 20;
-  txt(t('treso.att.faitLe', { date: new Date(maintenant).toLocaleDateString('fr-FR') }), M, { size: 10 }); y -= 16;
+  txt(t('treso.att.faitLe', { date: dateTexte(maintenant) }), M, { size: 10 }); y -= 16;
   txt(t('treso.att.signature'), M, { size: 10, c: GRIS });
   return doc.save();
 }

@@ -27821,7 +27821,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           };
           return (<>
             {/* (20 nov.) LE sélecteur de plateforme en tête d'Aujourd'hui : les chiffres suivent le site choisi. */}
-            <AujourdhuiAvecChiffresV2 liveStats={liveStats} onNav={onNav} baseKO={!!baseKO} titre={tr('nav.journee.court')} Photo={PhotoVinted} Icon={Icon}
+            <AujourdhuiAvecChiffresV2 liveStats={liveStats} onNav={onNav} titre={tr('nav.journee.court')} Photo={PhotoVinted} Icon={Icon}
               bas={!baseKO ? <><QuestionAvisApp/><CarteParrainageApp onNav={onNav} masquable/></> : null}
               // (22 déc., premier résultat) En bas, sous ses chiffres (la place de la suggestion, rendue par les deux dessins
               // d'Aujourd'hui) : « Ma configuration » (statut, régime) en une rangée calme, un toucher l'ouvre ; elle ne s'ouvre plus

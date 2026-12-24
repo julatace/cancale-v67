@@ -8,10 +8,11 @@
 // Aucune écriture sans SON clic : chaque bouton passe par `ecrire(changer)` (lire-fusionner-réécrire, §5).
 // « Pas su » s'écrit « — », avec sa raison ; les trois lignes des 30 jours ne sont JAMAIS additionnées.
 import React from 'react';
-import { tr, localeCourante } from './i18n/index.js';
+import { tr, localeCourante, date as dateTr } from './i18n/index.js';
 import { fmt, load, toast, askText, askChoix, askConfirm, telechargerFichier, fetchTxnItemIds, chargeAbonnement, useBeneficeCalcul, venduEtat, ventesAilleursDe } from './App.jsx';
 import { lireInventaireAnnuel } from './inventaireAnnuel.js';
 import {
+import { jourParis } from './dateParis.js';   // (24 déc.) le jour de Paris, jamais le jour UTC
   fraisFixesDuMois, affecterFrais, fraisParCompte, ventesSousMini, prevision30, caisseEspeces, nouveauDepot, ajouterDepot, retirerDepot,
   periodeAttestation, attestationCa, pdfAttestation, cfeDe, poserCfe, retirerCfe, stockDepuisInventaire, poserStockFinal, stockSaisi,
   retirerStockFinal, variationStock,
@@ -98,7 +99,7 @@ export default function TresorerieCas({ compta, ecrire, liveStats, prevision, ve
   const deposer = async () => {
     const mt = await askText({ title: tr('treso.ce.depotTitre'), desc: tr('treso.ce.depotMontant'), numeric: true, value: '' });
     if (mt == null) return;
-    const dt = await askText({ title: tr('treso.ce.depotTitre'), desc: tr('treso.ce.depotDate'), value: new Date(maintenant).toISOString().slice(0, 10) });
+    const dt = await askText({ title: tr('treso.ce.depotTitre'), desc: tr('treso.ce.depotDate'), value: jourParis(maintenant) });
     if (dt == null) return;
     const d = nouveauDepot({ id: rid(), date: String(dt).trim(), montant: mt, maintenant });
     if (!d.ok) { toast(tr(d.raison === 'date' ? 'treso.ce.refus.date' : 'treso.ce.refus.montant')); return; }
@@ -115,7 +116,7 @@ export default function TresorerieCas({ compta, ecrire, liveStats, prevision, ve
     if (!ATT) return;
     let s = {}; try { s = load('vinted_invoice_settings', {}) || {}; } catch (_) { s = {}; }
     try {
-      const octets = await pdfAttestation(ATT, { t: tr, ident: { nom: s.companyName, siret: s.siret, adresse: s.companyAddress }, montant: (v) => fmt(v), libelleMois, maintenant });
+      const octets = await pdfAttestation(ATT, { t: tr, ident: { nom: s.companyName, siret: s.siret, adresse: s.companyAddress }, montant: (v) => fmt(v), libelleMois, maintenant, dateTexte: (x) => dateTr(x) });
       telechargerFichier(new Blob([octets], { type: 'application/pdf' }), `attestation-ca-${ATT.periode.debut}-${ATT.periode.fin}.pdf`, 'application/pdf');
     } catch (_) { toast(tr('treso.att.pdfRate')); }
   };

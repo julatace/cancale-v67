@@ -14,10 +14,10 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { MentionTva } from './MentionTva.jsx';
-import { tr } from '../i18n/index.js';
+import { tr, date as dateTr } from '../i18n/index.js';
 import { faitsOffreDessus, enLigneLu, annuelAProposer, annuelDejaPropose, noterAnnuelPropose } from './montee.js';
 
-const dateCourte = (iso) => { const t = Date.parse(iso || ''); if (!Number.isFinite(t)) return '—'; try { return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'long' }); } catch (_) { return '—'; } };
+const dateCourte = (iso) => { const t = Date.parse(iso || ''); if (!Number.isFinite(t)) return '—'; try { return dateTr(t, { day: 'numeric', month: 'long' }); } catch (_) { return '—'; } };
 const nomOffre = (p) => tr('offres.nom.' + p);
 
 async function poster(mode, entetes, corps) {
