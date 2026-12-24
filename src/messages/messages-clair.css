@@ -61,6 +61,11 @@
 
   /* La rangée : 72 px environ — personne 48, trois lignes serrées (pseudo · heure / aperçu · point / compte · offre), article 48. */
   :root:root:root:root body [data-msg-clair] .vg-ms-liste .vg-fil.vrm-kr { --kr-av: 48px; --kr-art: 48px; min-height: 0 !important; gap: 12px !important; padding: 10px 14px 10px 0 !important; }
+  /* (24 déc., revue-design-3) Une conversation « Nouveau » (src/vu/nouveaute.css) : sa teinte et sa barre partent du BORD de la liste
+     (la rangée rattrape les 14 px de retrait de la liste, son contenu ne bouge pas) — jamais une bande blanche avant la barre. */
+  :root:root:root:root body [data-msg-clair] .vg-ms-liste > .vg-fil.vrm-kr:is([data-vrm-nouveau="1"], [data-vrm-nouveau="fort"]) { margin-left: -14px !important; padding-left: 14px !important; width: calc(100% + 14px) !important; }
+  :root:root:root:root body [data-msg-clair] .vg-ms-liste > .vg-fil.vrm-kr:is([data-vrm-nouveau="1"], [data-vrm-nouveau="fort"]):first-child { border-top-left-radius: 18px; border-top-right-radius: 18px; }
+  :root:root:root:root body [data-msg-clair] .vg-ms-liste > .vg-fil.vrm-kr:is([data-vrm-nouveau="1"], [data-vrm-nouveau="fort"]):last-child { border-bottom-left-radius: 18px; border-bottom-right-radius: 18px; }
   :root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-mid { display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important;
     grid-template-areas: "nom quand" "ap ap" "compte marques" !important; column-gap: 8px !important; row-gap: 1px !important; }
   :root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-nom { font: 600 16px/21px var(--n-police) !important; letter-spacing: -.2px !important; }

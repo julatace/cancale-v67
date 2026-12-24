@@ -210,6 +210,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Niente più «ora migliore» per ripubblicare', 'L’ora di ripubblicazione la scegli tu.'],
     de: ['Keine „beste Uhrzeit“ mehr zum Neueinstellen', 'Die Uhrzeit zum Neueinstellen wählst du selbst.'],
   },
+  'nouveau-bien-entoure': {
+    en: ['What’s new, clearly outlined', 'A sharp outline and a “New” badge, everywhere.'],
+    es: ['Lo nuevo, bien rodeado', 'Un contorno nítido y una etiqueta «Nuevo», en todas partes.'],
+    it: ['Le novità, ben evidenziate', 'Un contorno netto e un’etichetta «Nuovo», ovunque.'],
+    de: ['Neues, klar umrandet', 'Ein klarer Rahmen und ein „Neu“-Etikett, überall.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],

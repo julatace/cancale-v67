@@ -1,41 +1,84 @@
-/* « NOUVEAU » (21 déc. 2026, src/vu/nouveaute.js) — ce qui est capté et pas encore vu.
-   Une teinte de l'ACCENT (discrète) sur la rangée hôte, UNE diode de 6 px et « Nouveau » en petites lettres de l'accent.
-   Ni orange, ni rouge, ni pastille. La variante « forte » (e-mails, retraits) : teinte plus nette, un filet à gauche, une
-   courte arrivée. Vue ⇒ fondu. Mouvement réduit ⇒ aucun mouvement, fondus instantanés. */
-:root { --vrm-nouveau-teinte: color-mix(in srgb, var(--n-accent, #3D4B5B) 7%, transparent);
-  --vrm-nouveau-teinte-fort: color-mix(in srgb, var(--n-accent, #3D4B5B) 11%, transparent); }
-
-[data-vrm-nouveau="1"], [data-vrm-nouveau="fort"], [data-vrm-nouveau="vu"] {
-  transition: background-color .7s ease, box-shadow .7s ease;
+/* « NOUVEAU » (21 déc. 2026, src/vu/nouveaute.js) — ce qui est capté et pas encore vu. UNE feuille, UN composant (MarqueNouveau,
+   src/vu/Nouveaute.jsx), pour toute l'app.
+   (24 déc., Julien : « je voudrais une vraie surbrillance », « bien entouré » ; puis, sur le 2ᵉ jet : « la surbrillance doit être
+   LUMINEUSE ») UNE SURBRILLANCE QUI BRILLE, PROPRE : la LUMIÈRE est le teal du thème (`--n-teal`, le jeton déjà porté par la pastille
+   « en ligne » de Vinted et « en route » : cyan clair la nuit, teal profond le jour — ni orange, ni rouge, ni violet) :
+     · carte ou rangée seule : un HALO doux qui rayonne autour (ombre extérieure floue de 18 px), un anneau fin et net (1,5 px, la
+       lumière à 85 %), un fond teinté présent (12 %, 14 % pour la variante forte), posé en image par-dessus la carte ;
+     · tableau ou suite de rangées collées (une liste) : aucune boîte — la teinte sur toute la rangée et une BARRE lumineuse de 3 px
+       à gauche, son éclat diffusé DEDANS la rangée (rien ne bave sur la voisine) ;
+     · la pastille « Nouveau » : pleine, de la lumière, texte à la couleur du fond (≥ 4,5:1), avec son éclat ; à l'arrivée, l'éclat
+       pulse UNE fois (1,1 s) puis reste fixe ; mouvement réduit : rien ne bouge.
+   Vue ou touchée ⇒ fondu (la même règle). Le fond et les ombres de l'hôte sont posés en style de l'élément par MarqueNouveau
+   (`peindreHote`) avec les jetons ci-dessous : aucune couche d'écran ne les recouvre. */
+:root, [data-vrm-nouveau], .vrm-nouveau {
+  --vrm-nouveau-lumiere: var(--n-teal, #0D6A6B);
+  --vrm-nouveau-trait: color-mix(in srgb, var(--vrm-nouveau-lumiere) 85%, transparent);
+  --vrm-nouveau-teinte: color-mix(in srgb, var(--vrm-nouveau-lumiere) 12%, transparent);
+  --vrm-nouveau-teinte-fort: color-mix(in srgb, var(--vrm-nouveau-lumiere) 14%, transparent);
+  --vrm-nouveau-halo: 0 0 18px 1px color-mix(in srgb, var(--vrm-nouveau-lumiere) 45%, transparent);
+  --vrm-nouveau-anneau: inset 0 0 0 1.5px var(--vrm-nouveau-trait);
+  --vrm-nouveau-anneau-suite: inset 3px 0 0 var(--vrm-nouveau-lumiere), inset 16px 0 18px -14px color-mix(in srgb, var(--vrm-nouveau-lumiere) 55%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--vrm-nouveau-lumiere) 18%, transparent);
+  --vrm-nouveau-fond-hote: var(--vrm-nouveau-teinte);
+  --vrm-nouveau-ombre-hote: var(--vrm-nouveau-anneau), var(--vrm-nouveau-halo);
 }
-html body [data-vrm-nouveau="1"] { background-color: var(--vrm-nouveau-teinte) !important; }
-html body [data-vrm-nouveau="fort"] { background-color: var(--vrm-nouveau-teinte-fort) !important;
-  box-shadow: inset 3px 0 0 var(--n-accent, #3D4B5B) !important; }
-/* (22 déc.) L'arrivée en mouvement n'est plus une animation CSS de la variante forte : c'est UN mouvement pour toutes les lignes
-   « Nouveau » (src/vu/arrivee.js, posé par MarqueNouveau) — translate et opacité seulement, mouvement réduit respecté. */
+/* La nuit, la lumière est le cyan clair du jeton teal de nuit (src/natif/jetons.css, #6ED6D6) : certains écrans du téléphone
+   neutralisent `--n-teal` en gris (premium-ecrans.css, « en route » neutre) — la surbrillance, elle, doit BRILLER sur le noir. */
+html[data-theme="dark"] :is([data-vrm-nouveau], .vrm-nouveau) { --vrm-nouveau-lumiere: #6ED6D6; }
+[data-vrm-nouveau="fort"] { --vrm-nouveau-fond-hote: var(--vrm-nouveau-teinte-fort); }
+/* Rogné au ras par son parent : le halo rayonne DEDANS (jamais coupé en rectangle). */
+[data-vrm-nouveau-dedans="1"] { --vrm-nouveau-ombre-hote: var(--vrm-nouveau-anneau), inset 0 0 16px 2px color-mix(in srgb, var(--vrm-nouveau-lumiere) 30%, transparent); }
+html body [data-vrm-nouveau-suite="1"] { --vrm-nouveau-ombre-hote: var(--vrm-nouveau-anneau-suite); }
 
-.vrm-nouveau { display: inline-flex; align-items: center; gap: 5px; margin-right: 6px; font-size: 11px; line-height: 1; font-weight: 650;
-  letter-spacing: .02em; color: var(--n-accent, #3D4B5B); white-space: nowrap; vertical-align: 1px; transition: opacity .7s ease; }
-.vrm-nouveau.is-fort { font-weight: 700; }
+[data-vrm-nouveau="1"], [data-vrm-nouveau="fort"], [data-vrm-nouveau="vu"],
+tr[data-vrm-nouveau] > td, tr[data-vrm-nouveau] > td:first-child::before {
+  transition: box-shadow .5s ease, opacity .5s ease;
+}
+/* Sans script de l'hôte (un écran qui ne passe pas par MarqueNouveau) : la même surbrillance par la feuille. */
+html:root:root:root:root:root:root body [data-vrm-nouveau="1"]:not(tr), html:root:root:root:root:root:root body [data-vrm-nouveau="fort"]:not(tr) {
+  background-image: linear-gradient(var(--vrm-nouveau-fond-hote), var(--vrm-nouveau-fond-hote)) !important; box-shadow: var(--vrm-nouveau-ombre-hote) !important; }
+/* Une ligne de tableau : aucune boîte ; le fond sur chaque cellule (« … » compris, même collante), la barre lumineuse à gauche. */
+html:root:root:root:root:root:root body tr[data-vrm-nouveau="1"], html:root:root:root:root:root:root body tr[data-vrm-nouveau="fort"] {
+  outline: none; box-shadow: none !important; background-color: transparent !important; }
+html:root:root:root:root:root:root body tr:is([data-vrm-nouveau="1"], [data-vrm-nouveau="fort"]) > td {
+  background-image: linear-gradient(var(--vrm-nouveau-fond-hote), var(--vrm-nouveau-fond-hote)) !important; }
+html:root:root:root:root:root:root body tr:is([data-vrm-nouveau="1"], [data-vrm-nouveau="fort"]) > td:first-child { position: relative;
+  box-shadow: inset 16px 0 18px -14px color-mix(in srgb, var(--vrm-nouveau-lumiere) 55%, transparent) !important; }
+html:root:root:root:root:root:root body tr:is([data-vrm-nouveau="1"], [data-vrm-nouveau="fort"]) > td:first-child::before {
+  content: ""; position: absolute; left: 3px; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--vrm-nouveau-lumiere); pointer-events: none;
+  box-shadow: 0 0 8px 1px color-mix(in srgb, var(--vrm-nouveau-lumiere) 60%, transparent); }
+
+/* La pastille « Nouveau » : pleine, de la lumière, avec son éclat ; le texte à la couleur du fond (le contraste du plein, clair et sombre).
+   À l'arrivée, l'éclat pulse UNE fois puis reste fixe (mouvement réduit : rien). */
+.vrm-nouveau { display: inline-flex; align-items: center; gap: 0; box-sizing: border-box; height: 18px; margin-right: 6px; padding: 0 7px; border-radius: 999px;
+  background: var(--vrm-nouveau-lumiere); color: var(--n-fond, #FFFFFF); font-size: 11px; line-height: 18px; font-weight: 650;
+  letter-spacing: .01em; white-space: nowrap; vertical-align: 1px; flex: none; transition: opacity .5s ease;
+  box-shadow: 0 0 10px 1px color-mix(in srgb, var(--vrm-nouveau-lumiere) 55%, transparent); animation: vrm-nouveau-eclat 1.1s ease-out 1 both; }
 .vrm-nouveau.is-vu { opacity: 0; }
+.vrm-nouveau > .vrm-nouveau-diode { display: none; }
 .vrm-nouveau-diode { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--n-accent, #3D4B5B); flex: none; }
-.vrm-nouveau.is-fort .vrm-nouveau-diode { animation: vrm-nouveau-diode 1.1s ease-in-out 2; }
+@keyframes vrm-nouveau-eclat {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--vrm-nouveau-lumiere) 70%, transparent); }
+  45% { box-shadow: 0 0 16px 4px color-mix(in srgb, var(--vrm-nouveau-lumiere) 60%, transparent); }
+  100% { box-shadow: 0 0 10px 1px color-mix(in srgb, var(--vrm-nouveau-lumiere) 55%, transparent); }
+}
 
-/* Une rangée de conversation est serrée (pseudo, compte, heure sur UNE ligne) : la diode seule, le mot reste dit au lecteur d'écran
-   (la teinte de la rangée dit déjà « nouveau ») — jamais un pseudo coupé en « achete… » à cause du mot. */
-.vrm-kr-1 .vrm-nouveau:not(.is-fort), .v2m-l1 .vrm-nouveau:not(.is-fort) { gap: 0; margin-right: 7px; }
-.vrm-kr-1 .vrm-nouveau:not(.is-fort) .vrm-nouveau-mot, .v2m-l1 .vrm-nouveau:not(.is-fort) .vrm-nouveau-mot {
-  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+/* Une rangée de conversation est serrée (pseudo, compte, heure sur UNE ligne) : la rangée entourée suffit, la pastille se tait à
+   l'œil et reste dite au lecteur d'écran — jamais un pseudo coupé en « achete… » à cause du mot, jamais un second point à côté du
+   point « non lu ». */
+.vrm-kr-1 .vrm-nouveau:not(.is-fort), .v2m-l1 .vrm-nouveau:not(.is-fort) {
+  position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+  box-shadow: none; animation: none; }
 
 /* Le menu et la barre : le nombre de nouveautés, discret (diode + chiffre à l'accent, sans fond). */
 .vrm-nav-nouveaux { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; font-size: 11px; font-weight: 650;
   font-variant-numeric: tabular-nums; color: var(--n-accent, #3D4B5B); vertical-align: 1px; }
 .vrm-nav-nouveaux-barre { position: absolute; top: 2px; right: calc(50% - 22px); margin: 0; }
 
-@keyframes vrm-nouveau-diode { 50% { transform: scale(1.6); opacity: .55; } }
 @media (prefers-reduced-motion: reduce) {
   [data-vrm-nouveau], .vrm-nouveau { transition: none !important; }
-  .vrm-nouveau.is-fort .vrm-nouveau-diode { animation: none !important; }
+  .vrm-nouveau { animation: none !important; }
 }
 
 /* ── UN SEUL POINT DANS TOUTE L'APP (22 déc., nouveau-fin) ────────────────────────────────────────────────────────────────
