@@ -4690,6 +4690,13 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     if (fA) aVenirL.push({ cle: 'attente', libelle: fA.l, valeur: fA.pasSu ? null : fA.v, onClick: fA.onClick || null, attrs: { 'data-arg-avenir': 'attente', 'data-v2-argent-valeur': fA.cents } });
     if (aRevenir && aRevenir.n > 0) aVenirL.push(ligneCouv({ cle: 'revenir', libelle: tr('v4g.aRevenir'), valeur: aRevenir.eurC == null ? null : somme(aRevenir.eurC / 100), onClick: onNav ? () => onNav('achats') : null,
       attrs: { 'data-arg-avenir': 'revenir', 'data-rv-eur': aRevenir.eurC == null ? '' : String(aRevenir.eurC) } }, aRevenir.pasSu && aRevenir.eurC != null ? tr('v4ns.partiel') : ''));
+    // (24 déc., MAQUETTE argent-mieux) « EN UN COUP D'ŒIL » : des valeurs DÉJÀ publiées, promues en tête d'Argent — aucune règle neuve.
+    //   attente  = la ligne « argent en attente » (fA, la même que « À venir ») ; urssaf = la cotisation du mois (la rangée « Ce qui sort ») ;
+    //   echeance = la prochaine échéance URSSAF selon SON rythme (`nextUrssafDeadline`, l'écran Déclarer). Trois états (§5) :
+    //   undefined (hors sujet / en lecture ⇒ pas de tuile) · null (pas su ⇒ « — ») · la valeur. Promue en tête, la valeur n'est pas redite plus bas.
+    const freqU = load('vinted_urssaf_freq', null);
+    const echeanceU = (() => { if (!freqU) return null; try { const d = nextUrssafDeadline(freqU); return d ? { label: d.label, jours: d.daysLeft } : null; } catch (_) { return null; } })();
+    const apercuDe = (B) => ({ attente: fA ? (fA.pasSu ? null : fA.v) : undefined, urssaf: B && !B.sansCotis ? eurL(B.cotis, '') : undefined, echeance: echeanceU });
     // MOIS (le mois choisi ; le mois en cours par défaut).
     const courant = ymSel === ymNow;
     const [ys, ms] = ymSel.split('-').map(Number);
@@ -4723,7 +4730,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
       // (17 déc., vestiaire-passu) Aucune vente finalisée LUE et le reçu du mois « pas su » (un montant versé illisible, une lecture
       // ratée) : le total n'est pas 0, il n'est pas su — « — », jamais « 0,00 € · 0 vente » (§5 : « rien lu » ne vaut pas « rien »).
       graphe: pubV ? (passuFinal(BS, recuM.valeur) ? { points: serieJours(pubV.jours, ymSel, auj), total: null, n: null, passu: true } : { points: serieJours(pubV.jours, ymSel, auj), total: BS ? BS.ca : null, n: BS ? BS.n : null }) : (pubG || pubPret) && etatS !== 'encours' ? { points: serieJours(null, ymSel, auj), total: null, n: null, pasPublie: true, pasLus: nPasLus, pasLusNoms } : undefined,   // jamais publié : « — » et le geste, jamais un squelette sans fin
-      R: RS, sorties: sorties(BS), aVenir: aVenirL,
+      R: RS, sorties: sorties(BS), aVenir: aVenirL, apercu: apercuDe(BS),
       annulees: sansVintedArg ? null : pubG ? (annuleesPeriode(pubG.annulees, [ymSel]) || { passu: true }) : undefined };
     // ANNÉE (l'année civile en cours) : les douze mois vendus, et la petite courbe du bénéfice de chaque mois (la notion du héros ;
     // un « brut » ou un « — » coupe la courbe, jamais un point inventé).
@@ -4746,7 +4753,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
       heros: herosDe(BA2, annee.etatB), vendu: venduA,
       recu: { libelle: tr('v4.recuAnnee', { annee: String(yNow) }), valeur: annee.lu ? annee.recu : undefined, partiel: !!annee.partiel, couverture: annee.recu != null && annee.partiel ? (annee.couverture || tr('v4ns.partiel')) : '', vs: annee.vs },
       graphe: pubV ? (passuFinal(BA2, annee.lu ? annee.recu : undefined) ? { points: serieMois(pubV.jours, yNow, auj), courbe, total: null, n: null, passu: true } : { points: serieMois(pubV.jours, yNow, auj), courbe, total: BA2 ? BA2.ca : null, n: BA2 ? BA2.n : null }) : (pubG || pubPret) && annee.etatB !== 'encours' ? { points: serieMois(null, yNow, auj), courbe: null, total: null, n: null, pasPublie: true, pasLus: nPasLus, pasLusNoms } : undefined,
-      R: annee.repartition, sorties: sorties(BA2), aVenir: aVenirL,
+      R: annee.repartition, sorties: sorties(BA2), aVenir: aVenirL, apercu: apercuDe(BA2),
       annulees: sansVintedArg ? null : pubG ? (annuleesPeriode(pubG.annulees, Array.from({ length: d0.getMonth() + 1 }, (_, i) => `${yNow}-${String(i + 1).padStart(2, '0')}`)) || { passu: true }) : undefined };
     return { mois, annee: an };
   })();

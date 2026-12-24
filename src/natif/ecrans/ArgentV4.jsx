@@ -44,6 +44,34 @@ export const couvrir = (ligne, couverture, onClick = null) => (!couverture || li
 export const LigneCouverture = ({ texte }) => (texte ? <span data-arg-couverture="">{texte}</span> : '');
 export const LabBaseVentes = () => <Lab attrs={{ 'data-arg-base': 'vente' }}>{tr('v4ps.base')}</Lab>;
 
+// (24 déc. — MAQUETTE argent-mieux, Julien : « Argent est moche ») « EN UN COUP D'ŒIL » : une bande de tuiles en tête d'Argent qui
+// montre, sans défiler, ce qui n'est PAS le héros — argent en attente, à déclarer ce mois (URSSAF), prochaine échéance. Chaque valeur
+// arrive DÉJÀ calculée dans `V.apercu` (src/ecrans/Compta.jsx, de valeurs déjà publiées) ; aucune n'est recalculée ici (composant
+// présentationnel). Trois états (§5) : `undefined` ⇒ pas de tuile · `null` ⇒ « — » · la valeur. Une valeur promue ici n'est pas redite
+// plus bas (les lignes « À venir · attente » et « Ce qui sort · URSSAF » sont retirées quand leur tuile est là). Un seul accent, 44 px.
+export function ApercuArgent({ ap }) {
+  if (!ap) return null;
+  const ech = ap.echeance;
+  const echTexte = ech === undefined ? undefined : ech == null ? null
+    : (Number(ech.jours) <= 0 ? tr('v4g.apercu.echeanceAuj', { label: ech.label }) : tr('v4g.apercu.echeanceJours', { n: ech.jours, j: ech.jours, label: ech.label }));
+  const tuiles = [
+    { cle: 'attente', lib: tr('v4g.apercu.attente'), val: ap.attente },
+    { cle: 'urssaf', lib: tr('v4g.apercu.urssaf'), val: ap.urssaf },
+    { cle: 'echeance', lib: tr('v4g.apercu.echeance'), val: echTexte },
+  ].filter((t) => t.val !== undefined);
+  if (!tuiles.length) return null;
+  return (
+    <div className="n-v4a-apercu" data-arg-apercu={tuiles.map((t) => t.cle).join(',')}>
+      {tuiles.map((t) => (
+        <div key={t.cle} className="n-v4a-ap-tuile" data-arg-ap-tuile={t.cle}>
+          <span className="n-v4a-ap-lib">{t.lib}</span>
+          <span className="n-v4a-ap-val" data-arg-ap-val={t.val == null ? '' : undefined}>{t.val == null ? '—' : t.val}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // (10 déc. après-midi — Julien : « des graphiques dans Argent, hyper simples à comprendre, vraiment hyper minimalistes ») Le
 // graphique est un morceau À LA DEMANDE (src/natif/ecrans/ArgentGraphe.jsx) ; sa place est réservée dès la 1re image par la même
 // boîte (`.n-v4a-gr`, hauteur fixe dans v4-argent.css) : rien ne bouge quand il arrive.
@@ -178,12 +206,17 @@ export function VueArgentV4({ V, montant, avant = null }) {
   const venduFondu = !!(VD && VD.valeur != null && !VD.partiel && !(VD.enCours > 0) && !VD.couverture && G && G.total != null && Math.round(VD.valeur * 100) === Math.round(G.total * 100));
   const recuLigneV = recuLigne.find((l) => l.cle === 'vendu') || null;
   const recuVisible = recuLigne.filter((l) => !(recuFondu && l.cle === 'recu') && !(venduFondu && l.cle === 'vendu'));
-  const S = V ? V.sorties : null;
+  // (24 déc., MAQUETTE) « En un coup d'œil » : les tuiles du haut. Ce qu'une tuile montre n'est pas redit plus bas (§7, un nombre une fois).
+  const AP = V ? V.apercu : null;
+  const Sbrut = V ? V.sorties : null;
+  const S = Sbrut && AP && AP.urssaf !== undefined ? { ...Sbrut, lignes: Sbrut.lignes.filter((l) => l.cle !== 'urssaf') } : Sbrut;
   const A = V ? V.annulees : undefined;
   // (10 déc., revue) À l'ordinateur, « Ce qui sort » et « À venir » vont sous le graphique quand « Par site » occupe la colonne de
   // droite ; un seul site (pas de « Par site ») ⇒ ils passent à droite. Au téléphone l'ordre ne change pas (v4-argent.css).
   const plusieursSites = !!(V && V.R && Array.isArray(V.R.parSite) && V.R.parSite.length >= 2);
-  const blocAVenir = V && V.aVenir && V.aVenir.length ? <div className="n-v4a-b-avenir"><Lab attrs={{ 'data-arg-avenir': '' }}>{tr('v4g.aVenir')}</Lab><ListeChiffres lignes={V.aVenir} attrs={{ 'data-arg-avenir-liste': '' }}/></div> : null;
+  // (24 déc., MAQUETTE) « argent en attente » promu en tuile ⇒ retiré de « À venir » (§7).
+  const aVenirListe = V && V.aVenir ? (AP && AP.attente !== undefined ? V.aVenir.filter((l) => l.cle !== 'attente') : V.aVenir) : [];
+  const blocAVenir = aVenirListe.length ? <div className="n-v4a-b-avenir"><Lab attrs={{ 'data-arg-avenir': '' }}>{tr('v4g.aVenir')}</Lab><ListeChiffres lignes={aVenirListe} attrs={{ 'data-arg-avenir-liste': '' }}/></div> : null;
   const blocsBas = <>
     {S && S.lignes.length ? <div className="n-v4a-b-sorties"><Lab attrs={{ 'data-arg-sorties': '' }}>{tr('v4g.sort')}</Lab><ListeChiffres lignes={S.lignes} attrs={{ 'data-arg-repartition': V.mode === 'annee' ? 'annee' : '' }}/></div> : null}
     {plusieursSites ? null : blocAVenir}
@@ -193,6 +226,7 @@ export function VueArgentV4({ V, montant, avant = null }) {
       {V && V.choix ? <div className="n-v4a-choix" data-arg-choix-mois={V.choix.valeur}>
         <PiluleMenu libelle={V.choix.libelle} valeur={V.choix.valeur} options={V.choix.options} onChoisir={V.choix.onChoisir} attrs={{ 'data-arg-choix': 'mois', 'aria-label': tr('v4g.choixMois') }}/>
       </div> : null}
+      <ApercuArgent ap={AP}/>{/* (24 déc., MAQUETTE) la bande « en un coup d'œil » */}
       {/* (10 déc., revue du coordinateur) Des BLOCS rangés : au téléphone une colonne (bénéfice, reçu, graphique, par site, ce qui
           sort, à venir, annulées) ; à l'ordinateur, à gauche le bénéfice et le reçu côte à côte, le graphique, ce qui sort et à venir ;
           à droite par site et annulées (v4-argent.css : `display: contents` + `order` au téléphone). */}

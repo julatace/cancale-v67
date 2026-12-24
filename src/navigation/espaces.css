@@ -97,3 +97,32 @@
 .vrm-montee-pied { display: grid; justify-items: center; gap: 4px; margin-top: 12px; }
 .vrm-montee-pied .sb-lien { color: #FFFFFF; }   /* la carte de la proposition est toujours sombre (choixForfait.css) */
 .vrm-montee-sous { font-size: 12px; color: rgba(255, 255, 255, .62); }
+
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+   MAQUETTE 24 déc. 2026 — « les sites montrent absolument tout en détail » (Julien). Le TABLEAU DE BORD en tête d'un espace
+   (src/navigation/TableauBordEspace.jsx) : une grille de cases, chacune un VRAI nombre du site, cliquable vers son onglet. Un seul
+   accent (l'encre) sur la case qui porte un geste ; jamais de rouge ni d'orange ; cibles 44 px ; « — » pour « pas su ». Jetons --n-*.
+   ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+.vrm-esp-tb { padding: 10px 16px 4px; }
+.vrm-esp-tb-titre { margin: 0 0 10px; font: 600 13px/18px var(--n-police); color: var(--n-encre-2); }
+.vrm-esp-tb-grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.vrm-esp-tb-case { display: flex; flex-direction: column; gap: 6px; min-height: 80px; padding: 12px 13px; text-align: left;
+  border: 1px solid var(--n-bord); border-radius: 14px; background: var(--n-carte); color: var(--n-encre); cursor: pointer;
+  -webkit-tap-highlight-color: transparent; box-shadow: var(--n-ombre-carte); transition: transform var(--n-duree-appui, 80ms) var(--n-courbe, ease); }
+.vrm-esp-tb-case:active { transform: scale(.97); }
+.vrm-esp-tb-case:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+.vrm-esp-tb-haut { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
+.vrm-esp-tb-n { font: 600 22px/26px var(--n-police); color: var(--n-encre); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.vrm-esp-tb-n[data-esp-tb-val] { color: var(--n-encre-2); }   /* « — » : pas su, jamais un 0 */
+.vrm-esp-tb-u { margin-left: 3px; font: 600 13px/1 var(--n-police); color: var(--n-encre-2); }
+.vrm-esp-tb-ic { flex: none; color: var(--n-encre-3); margin-top: 2px; }
+.vrm-esp-tb-lib { font: 400 13px/17px var(--n-police); color: var(--n-encre-2); }
+.vrm-esp-tb-sous { font: 400 12px/16px var(--n-police); color: var(--n-encre-3); }
+.vrm-esp-tb-os { display: inline-block; width: 34px; height: 22px; border-radius: 6px; background: var(--n-squelette); }
+/* La case d'un GESTE à faire : le seul accent de l'écran — un liseré d'encre, le chiffre à l'accent (jamais de couleur vive). */
+.vrm-esp-tb-case[data-esp-tb-action] { box-shadow: inset 0 0 0 1.5px var(--n-accent), var(--n-ombre-carte); }
+.vrm-esp-tb-case[data-esp-tb-action] .vrm-esp-tb-n { color: var(--n-accent); }
+.vrm-esp-tb-case[data-esp-tb-action] .vrm-esp-tb-lib { color: var(--n-encre); font-weight: 600; }
+/* Plus large : les cases s'étalent, 4 à 6 par rangée, bornées pour rester lisibles. */
+@media (min-width: 560px) { .vrm-esp-tb-grille { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
+@media (min-width: 1024px) { .vrm-esp-tb { padding: 6px 0 4px; } .vrm-esp-tb-grille { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 12px; } }

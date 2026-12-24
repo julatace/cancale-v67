@@ -66,6 +66,11 @@ export default {
   "v4g.memeQueVendu": "igual que lo vendido",
   "v4g.memeQueFinalisees": "= finalizadas",
   "v4g.choixMois": "Elegir el mes",
+  "v4g.apercu.attente": "Dinero pendiente",
+  "v4g.apercu.urssaf": "A declarar este mes",
+  "v4g.apercu.echeance": "Próximo plazo",
+  "v4g.apercu.echeanceJours": {"one": "{label} · en {j} día", "other": "{label} · en {j} días"},
+  "v4g.apercu.echeanceAuj": "{label} · hoy",
   // (11 déc., lot confiance-argent) Argent « Par compte ».
   "v4pc.titre": "Por cuenta",
   "v4pc.titreDe": "Por cuenta · {p}",
