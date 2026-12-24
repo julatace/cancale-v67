@@ -123,7 +123,8 @@ if (ARG) {
   const fautifs = ecran.filter(([, t]) => /compte(s)? (Vinted )?de plus|ajouter-sup|retirer-sup|COMPTE_SUP|\bcomptesSup\b|prixCompteSup/.test(t)).map(([f]) => f);
   dit(fautifs.length === 0, 'l’écran d’abonnement, l’accueil et les tarifs ne vendent plus de compte de plus', fautifs.join(', '));
   const cgv = lire('public/legal/cgv.html').replace(/<[^>]+>/g, ' ');
-  dit(!/Compte vendeur de plus|par compte (Vinted )?(vendeur )?de plus/i.test(cgv) && /Offre à 9,99 € par mois/.test(cgv) && /Offre à 19,99 € par mois/.test(cgv) && /Offre à 24,99 € par mois/.test(cgv) && !/Offre Une plateforme : 15,00/.test(cgv), 'les CGV (22 déc.) disent 9,99 €, 19,99 € et 24,99 €, sans supplément par compte');
+  // (24 déc., train app 7) Les CGV v10 nomment les offres (« Offre Essentiel à 9,99 € », « Offre Tout VRM à 19,99 € »).
+  dit(!/Compte vendeur de plus|par compte (Vinted )?(vendeur )?de plus/i.test(cgv) && /Offre (Essentiel )?à 9,99 € par mois/.test(cgv) && /Offre (Tout VRM )?à 19,99 € par mois/.test(cgv) && /Offre ([^ ]+ ){0,4}à 24,99 € par mois/.test(cgv) && !/Offre Une plateforme : 15,00/.test(cgv), 'les CGV (22 déc.) disent 9,99 €, 19,99 € et 24,99 €, sans supplément par compte');
   const aide = fs.existsSync(path.join(RACINE, 'public', 'aide')) ? fs.readdirSync(path.join(RACINE, 'public', 'aide')).filter((f) => f.endsWith('.html')).filter((f) => /compte(s)? (Vinted )?de plus/i.test(lire('public/aide/' + f))) : [];
   dit(aide.length === 0, 'l’aide en ligne n’en parle plus', aide.join(', '));
 

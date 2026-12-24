@@ -36,11 +36,11 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
 const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 
 const MUTATIONS = [
-  ['9,99 € Vinted : Ventes rouvert', 'api/_lib/plan-regle.js', "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions']);", "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions', 'ventes']);"],
-  ['9,99 € Vinted : la page de l’extension fermée (impossible de l’installer)', 'api/_lib/plan-regle.js', "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions']);", "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu']);"],
+  ['9,99 € Vinted : Ventes rouvert', 'api/_lib/plan-regle.js', "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions', 'parrainage']);", "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions', 'parrainage', 'ventes']);"],
+  ['9,99 € Vinted : la page de l’extension fermée (impossible de l’installer)', 'api/_lib/plan-regle.js', "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions', 'parrainage']);", "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'parrainage']);"],
   ['la route automatismes sert l’app à 9,99 € Vinted', 'api/_lib/automatismes.js', "if (corps.par !== 'extension' && !acc.proprietaire && !routeAppOuverte(", "if (false && !routeAppOuverte("],
   ['la route automatismes refuse aussi le panneau de l’extension', 'api/_lib/automatismes.js', "if (corps.par !== 'extension' && !acc.proprietaire && !routeAppOuverte(", "if (!acc.proprietaire && !routeAppOuverte("],
-  ['9,99 € eBay : les achats ouverts', 'api/_lib/plan-regle.js', "'messites', 'vintedaccounts']);", "'messites', 'vintedaccounts', 'achats']);"],
+  ['9,99 € eBay : les achats ouverts', 'api/_lib/plan-regle.js', "'messites', 'vintedaccounts', 'parrainage']);", "'messites', 'vintedaccounts', 'parrainage', 'achats']);"],
   ['site pas su ⇒ eBay (ouvert) au lieu de Vinted (fermé)', 'api/_lib/plan-regle.js', "return site === 'ebay' ? PORTEE_EBAY : PORTEE_EXTENSION;", "return site === 'vinted' ? PORTEE_EXTENSION : PORTEE_EBAY;"],
   ['plan inconnu ⇒ app complète', 'api/_lib/plan-regle.js', "return RANG_OFFRE[plan] != null ? PORTEE_COMPLETE : PORTEE_EXTENSION;", "return PORTEE_COMPLETE;"],
   ['portée inconnue ⇒ écran ouvert', 'api/_lib/plan-regle.js', "  return false;   // portée inconnue ⇒ fermé", "  return true;"],
@@ -92,8 +92,9 @@ const ATTENDU_PORTEE = [
   [null, undefined, 'complete'], ['proprietaire', undefined, 'complete'], ['inconnu', 'vinted', 'extension'],
 ];
 // (24 déc., soir, Julien) + la page de l'extension et Connexions (installer, relier l'extension).
-const OUVERTS_VINTED = ['settings', 'menu', 'extension', 'connexions'];
-const OUVERTS_EBAY = ['settings', 'menu', 'annonces', 'ventes', 'messages', 'espace_ebay', 'ebay', 'ebay_annonces', 'cat_bord', 'messites', 'vintedaccounts'];
+// (24 déc., train app 7) + Parrainage (son argent : IBAN, filleuls — la clause Parrainage des CGV v10).
+const OUVERTS_VINTED = ['settings', 'menu', 'extension', 'connexions', 'parrainage'];
+const OUVERTS_EBAY = ['settings', 'menu', 'annonces', 'ventes', 'messages', 'espace_ebay', 'ebay', 'ebay_annonces', 'cat_bord', 'messites', 'vintedaccounts', 'parrainage'];
 const REGLAGES_VINTED = ['compte', 'apparence', 'notifications'];
 const REGLAGES_EBAY = ['compte', 'plateformes', 'ventes', 'apparence', 'notifications', 'aide', 'site-ebay'];
 const TOUTES_CATEGORIES = ['compte', 'plateformes', 'extension', 'prix', 'ventes', 'rangement', 'argent', 'notifications', 'apparence', 'securite-donnees', 'aide', 'site-vinted', 'site-ebay', 'site-leboncoin', 'site-vestiaire'];
@@ -131,7 +132,9 @@ const TOUTES_CATEGORIES = ['compte', 'plateformes', 'extension', 'prix', 'ventes
   dit(fautes2.length === 0, `S2a ${ONGLETS.length} onglets : à 9,99 € Vinted seuls Réglages, Menu, la page de l’extension et Connexions ; à 9,99 € eBay + annonces, ventes, messages (offres), bordereaux, espace eBay, comptes ; 19,99 €, 24,99 €, Gratuit : inchangés`, fautes2.join(' | '));
   dit(R.ecranAppOuvert('extension', 'nouvel-ecran-inconnu') === false && R.ecranAppOuvert('ebay', 'nouvel-ecran-inconnu') === false && R.ecranAppOuvert('portee-inconnue', 'settings') === false, 'S2b liste FERMÉE : un écran inconnu, une portée inconnue ⇒ fermé (« pas su » ferme)');
   dit(['achats', 'garage', 'compta', 'dashboard', 'automatisations', 'journee', 'extension', 'connexions'].every((t) => !R.ecranAppOuvert('ebay', t)), 'S2c 9,99 € eBay : achats, stock, compta, statistiques, automatismes, Aujourd’hui, l’extension Vinted fermés');
-  dit(['automatisations', 'vintedaccounts', 'ventes', 'achats', 'adistance', 'premierspas', 'parrainage'].every((t) => !R.ecranAppOuvert('extension', t)), 'S2d 9,99 € Vinted : Automatismes, Comptes, Ventes et Achats (zones colis), pilotage à distance, premiers pas, écran parrainage fermés');
+  dit(['automatisations', 'vintedaccounts', 'ventes', 'achats', 'adistance', 'premierspas'].every((t) => !R.ecranAppOuvert('extension', t)), 'S2d 9,99 € Vinted : Automatismes, Comptes, Ventes et Achats (zones colis), pilotage à distance, premiers pas fermés');
+  // (24 déc., train app 7) Parrainage OUVERT à 9,99 € (Vinted et eBay) : c'est son argent (IBAN, filleuls), la clause des CGV v10.
+  dit(R.ecranAppOuvert('extension', 'parrainage') === true && R.ecranAppOuvert('ebay', 'parrainage') === true, 'S2e 9,99 € Vinted et eBay : l’écran Parrainage est ouvert (son argent, la clause Parrainage des CGV)');
 
   // ── S3 ─────────────────────────────────────────────────────────────────────
   console.log('\n── S3 Réglages');
