@@ -216,6 +216,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Le novità, ben evidenziate', 'Un contorno netto e un’etichetta «Nuovo», ovunque.'],
     de: ['Neues, klar umrandet', 'Ein klarer Rahmen und ein „Neu“-Etikett, überall.'],
   },
+  'barre-libelles-11px': {
+    en: ['Easier-to-read bottom bar', 'Tab names are bigger.'],
+    es: ['Barra inferior más legible', 'Los nombres de las pestañas son más grandes.'],
+    it: ['Barra in basso più leggibile', 'I nomi delle schede sono più grandi.'],
+    de: ['Besser lesbare untere Leiste', 'Die Namen der Tabs sind größer.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],

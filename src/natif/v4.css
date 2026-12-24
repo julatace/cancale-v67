@@ -262,7 +262,9 @@
   :root:root body .n-onglets .n-onglet { padding: 0 !important; gap: 4px !important; }
   :root:root body .n-onglets .n-onglet-icone, :root:root body .n-onglets .n-onglet[aria-current="page"] .n-onglet-icone { width: 23px !important; height: 23px !important; min-height: 23px !important; margin: 0 !important; padding: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
   :root:root body .n-onglets .n-onglet-icone svg { width: 23px !important; height: 23px !important; }
-  :root:root body .n-onglets .n-onglet-libelle { font: 400 10.5px/13px var(--n-police) !important; }
+  :root:root body .n-onglets .n-onglet-libelle { font: 400 11px/13px var(--n-police) !important; }   /* (24 déc., Julien) 10,5 ⇒ 11 px */
+  /* Sous 360 px (320 = iPhone SE 1re gén., banc barre-achats A) : on garde 10,5 px — « Aujourd’hui » fait 63 px à 11 px (DejaVu), l'onglet en a 60. */
+  @media (max-width: 359px) { :root:root body .n-onglets .n-onglet-libelle { font-size: 10.5px !important; } }
   :root:root body .n-onglets .n-onglet[aria-current="page"] .n-onglet-pastille { top: -6px !important; }
 
   /* Les pilules : 36 dessinées (44 au doigt), fond carte, sans contour ; la choisie blanche, texte noir ; 8 entre deux. */

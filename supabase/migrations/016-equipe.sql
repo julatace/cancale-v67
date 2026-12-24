@@ -390,7 +390,12 @@ do $$ declare b text; begin
      and p.cmd in ('SELECT', 'ALL')
      and (p.roles @> array['authenticated']::name[] or p.roles @> array['public']::name[])
      and coalesce(p.qual, '') not like '%vrm_equipe_vendeur%'
-     and coalesce(p.qual, '') <> 'true';  -- une restrictive `true` (027) ne ferme rien
+     and coalesce(p.qual, '') <> 'true'   -- une restrictive `true` (027) ne ferme rien
+     -- (24 déc.) la restrictive de la 058 (`vrm_jetons_ebay_serveur`, en production depuis le
+     -- 10 déc.) n'écarte que `ebay_tokens*` : aucun id de la liste blanche (§2) ne commence
+     -- ainsi, elle ne ferme rien au membre. Reconnue à son TEXTE EXACT (relu sur la vraie base
+     -- le 24 déc.), jamais à son nom : une autre règle sous ce nom resterait bloquante.
+     and coalesce(p.qual, '') <> '(NOT starts_with(id, ''ebay_tokens''::text))';
   if b is not null then
     raise exception 'vrm_equipe_lecture_bloquee : la restrictive % fermerait la lecture du membre — rien n''est installé', b;
   end if;

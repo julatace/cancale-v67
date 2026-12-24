@@ -126,6 +126,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'republier-stagnantes', date: '2026-12-24', titre: 'Republier en un clic ce qui stagne', phrase: 'Ancienneté, vues et favoris lus ; tu confirmes.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-stagnantes]' },
   // (24 déc., revue-design-3) Julien : « je voudrais une vraie surbrillance », « bien entouré ». src/vu/nouveaute.css : contour 2 px, pastille.
   { id: 'nouveau-bien-entoure', date: '2026-12-24', titre: 'Ce qui est nouveau, bien entouré', phrase: 'Un contour net et une pastille « Nouveau », partout.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (24 déc., equipe-ecritures-libelles) Julien : libellés de la barre du bas plus grands (10,5 ⇒ 11 px, src/natif/jetons.css, v3.css, v4.css).
+  { id: 'barre-libelles-11px', date: '2026-12-24', titre: 'Barre du bas plus lisible', phrase: 'Les noms des onglets sont plus grands.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
   { id: 'vitrine-cinq-langues', date: '2026-12-24', titre: 'VRM présenté en cinq langues', phrase: 'vrm.center/en, /es, /it, /de ; CGV et confidentialité traduites.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'combien-je-touche', date: '2026-12-24', titre: 'Combien je touche vraiment ? Une page', phrase: 'Frais officiels cités, sans compte : vrm.center/combien-je-touche.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },
