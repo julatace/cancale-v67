@@ -1,6 +1,6 @@
 # Chrome Web Store listing — texts to paste (English)
 
-> 15 Dec 2026 (22 Dec: Vinted-only launch — Leboncoin, Vestiaire, eBay « coming soon ») · extension **5.655.0** · package `public/VRM-extension-webstore.zip`.
+> 15 Dec 2026 (22 Dec: Vinted-only launch — Leboncoin, Vestiaire, eBay « coming soon ») · extension **5.790.0** (24 Dec: checked against the manifest: 11 permissions, 26 hosts, 11 optional hosts) · package `public/VRM-extension-webstore.zip`.
 > French texts and the step-by-step guide: `fiche-fr.md`, `LISEZMOI.md`.
 > (23 Dec) The package ships `_locales` (fr, en, es, it, de): the Store offers one listing per language. In the console,
 > « Store listing » → language menu → add English, then paste this file.
@@ -30,7 +30,7 @@ What it does for you
 • It reads the pickup codes of your parcels and their carrier status.
 • On your click in VRM: fill in or publish a listing on Leboncoin or Vestiaire Collective, repost or edit a Vinted listing, lower or restore a price, hide or show a listing, set holiday mode, reply to a message, accept, decline or make an offer, generate a shipping label.
 • Only if you switch them on in VRM (off by default): accept Vinted offers above the minimum price you set, answer offers step by step without ever going below your floor, lower a price by YOUR rule after a few days without a sale, hide on Vinted a listing whose sale is proven on another site, send your message to people who favourite your listing.
-• While it acts for you on the site, a screen says so, with "Stop everything".
+• For some actions (reposting, filling in a listing form), it clicks in the site's page itself, on your request and in front of you. While it acts for you on the site, a screen says so, with "Stop everything".
 
 Its safeguards
 • It only acts for the account signed in to the tab, never another one.
@@ -38,7 +38,7 @@ Its safeguards
 • It never reads the password of your reseller accounts nor your browsing history.
 • What it reads goes only to YOUR VRM account. Nothing is sold, nothing is used for advertising.
 
-A VRM account is required (vrm.center); the VRM app is in French for now. What the extension reads and sends: https://vrm.center/legal/extension.html
+Vinted and eBay are open to everyone; Leboncoin and Vestiaire Collective are coming soon. A VRM account is required (vrm.center); the VRM app is in French for now. What the extension reads and sends: https://vrm.center/legal/extension.html
 
 VRM is an independent tool, not affiliated with nor endorsed by Vinted, Leboncoin or Vestiaire Collective.
 <!-- /description -->
@@ -76,7 +76,7 @@ Connect the user's own reseller accounts (Vinted, Leboncoin, Vestiaire Collectiv
 
 | site | justification |
 |---|---|
-| `https://*.vinted.fr/*`, `https://*.vinted.com/*`, `https://*.vinted.it/*`, `https://*.vinted.de/*`, `https://*.vinted.be/*`, `https://*.vinted.nl/*`, `https://*.vinted.es/*`, `https://*.vinted.pt/*`, `https://*.vinted.at/*`, `https://*.vinted.lu/*`, `https://*.vinted.ie/*`, `https://*.vinted.fi/*`, `https://*.vinted.sk/*`, `https://*.vinted.lt/*`, `https://*.vinted.gr/*`, `https://*.vinted.hr/*`, `https://*.vinted.si/*`, `https://*.vinted.lv/*`, `https://*.vinted.ee/*` | The user's Vinted accounts: read their activity, carry out their actions. |
+| `https://*.vinted.fr/*`, `https://*.vinted.com/*`, `https://*.vinted.it/*`, `https://*.vinted.de/*`, `https://*.vinted.be/*`, `https://*.vinted.nl/*`, `https://*.vinted.es/*`, `https://*.vinted.pt/*`, `https://*.vinted.at/*`, `https://*.vinted.lu/*`, `https://*.vinted.ie/*`, `https://*.vinted.fi/*`, `https://*.vinted.sk/*`, `https://*.vinted.lt/*`, `https://*.vinted.gr/*`, `https://*.vinted.hr/*` | The user's Vinted accounts: read their activity, carry out their actions. |
 | `https://*.vinted.net/*` | The photos of their Vinted listings (Vinted image server), to attach them to the same listing on another site. |
 | `https://*.amazonaws.com/*` | Vinted and Vestiaire Collective serve shipping-label PDFs from Amazon S3 storage; the extension downloads them to file them with the sale. |
 | `https://*.leboncoin.fr/*` | The user's Leboncoin accounts. |
