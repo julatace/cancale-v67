@@ -131,17 +131,24 @@ const lire = (pg) => pg.evaluate(() => {
     sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
   };
 });
+// (24 déc., train ext 18) Le CHEMIN vers la loupe (rond du Menu, « Chercher dans VRM ») n'est pas ce que ce banc mesure (la vitesse
+// mesurée est V, plus bas, inchangée). MESURÉ : sur 5 000 articles, Aujourd'hui enchaîne ~10 s de tâches longues entre 10 et 15 s
+// après l'ouverture — le même profil sur ce train et sur main (8ea1d7d3). En CI (trois bancs à la fois), le geste de R2 tombait
+// dedans : le rond de la grille, rendu et visible (capture), n'était pas « actionnable » pour Playwright en 8 s (CI 51617263056 et
+// 51633963554, [390 sombre] R2). Reproduit ici processeur ralenti ×3 : 8 rouges avec 8 s. On laisse 25 s au geste ; un rond
+// absent ou qui ne répond pas reste rouge.
+const ATTENTE_GESTE = 25000;
 const ouvrirLoupe = async (pg, tel) => {
   // Au téléphone : la loupe de la tête (Aujourd'hui : `data-tete-chercher`, src/aujourdhui/TeteDroite.jsx ; ailleurs `data-recherche-loupe`).
   if (tel) {
     // Au téléphone : la loupe de la tête quand l'écran en a une ; sinon (Aujourd'hui : 3 ronds au plus) le rond du Menu, puis
     // « Chercher dans VRM » en tête du Menu (22 déc.) — la même loupe que ⌘K.
     const loupe = pg.locator('button[data-recherche-loupe]:visible, [data-tete-chercher]:visible').first();
-    if (await loupe.count()) await loupe.tap({ timeout: 8000 });
+    if (await loupe.count()) await loupe.tap({ timeout: ATTENTE_GESTE });
     else {
-      await pg.locator('[data-v4-grille-menu]:visible').first().tap({ timeout: 8000 });
+      await pg.locator('[data-v4-grille-menu]:visible').first().tap({ timeout: ATTENTE_GESTE });
       const menu = pg.locator('[data-n-menu-recherche] [data-recherche-loupe]').first();
-      await menu.waitFor({ state: 'visible', timeout: 8000 });
+      await menu.waitFor({ state: 'visible', timeout: ATTENTE_GESTE });
       await pg.screenshot({ path: path.join(SHOTS, `menu-chercher-390.png`) });
       await menu.tap();
     }
