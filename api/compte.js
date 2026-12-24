@@ -186,6 +186,7 @@ import { routeQrConnexion, depotPostgrest, cleSignature } from './_lib/qr-connex
 import { routeLienAide, depotLienAide } from './_lib/lien-aide.js';   // (14 nov., lot 120) lien temporaire pour l'aide
 import { empreinte } from './_lib/empreinte.js';   // (11 nov.) clé d'idempotence avec les paramètres
 import { ESSAI_JOURS, ESSAI_METADONNEE, debutEssaiStripe } from './_lib/essai-regle.js';
+import { avecApercuApp } from './_lib/apercu-app.js';   // (24 déc.) l'aperçu neutre de l'app complète (extension à 9,99 € Vinted)
 import { clientDeSession, decisionPays, regimeFacture, piedFacture, exemptionStripe, MOTIF_REFUS_PAYS, MENTION_293B } from './_lib/fiscalite-client.js';   // (22 déc.) pays et TVA du client   // (15 déc.) l'essai de 3 jours, une règle
 
 export const config = { api: { bodyParser: false } };
@@ -1109,7 +1110,9 @@ async function abonnement(req, res) {
   // `changer-plan` ou par le portail) — { plan, le }. (La pause : `pause` et `pausePossible` plus bas, api/_lib/pause-regle.js.)
   // Lus chez Stripe, jamais du navigateur ; pas su ⇒ null (l'écran ne promet rien).
   const prochainChangementOffre = sub && idSchedule(sub) ? await prochainChangementDe(sub).catch(() => null) : null;
-  return repondre(res, 200, {
+  // (24 déc., fin-essai) + `apercuApp` : l'aperçu NEUTRE de l'app complète pour le panneau de l'extension à 9,99 € Vinted
+  // (api/_lib/apercu-app.js — formes fixes, aucune donnée ; `null` hors de la portée 'extension').
+  return repondre(res, 200, avecApercuApp({
     prochainChangementOffre,
     ok: true,
     voirComme: acc.voirComme || null,   // (23 déc.) la vue « client de ce plan » que le serveur applique, ou null
@@ -1210,7 +1213,7 @@ async function abonnement(req, res) {
       // (22 déc., grille) 25 € : Vinted ET eBay.
       illimite: { bientot: !illimiteOuvertAuxClients() && !acc.proprietaire, ouvert: !!ill.ouvert && (acc.proprietaire || illimiteOuvertAuxClients()), texte: ill.ouvert ? ill.texte : null, raison: acc.proprietaire ? ill.raison : undefined, texteStripe: acc.proprietaire ? (ill.texteStripe || null) : undefined, annuel: annuelApp(anIll, ill.ouvert, acc.proprietaire) },
     },
-  });
+  }));
 }
 
 // La version des CGV acceptées : la date de « Dernière mise à jour » de
