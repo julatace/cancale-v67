@@ -21,6 +21,7 @@ import { CLE_INCONNUE, CLE_AUTRES } from '../argentRepartitions.js';
 import { analysesArgent, PERIODES_ANALYSES, AXES_ROTATION, largeur, jours, compteDeCle, rangTranche, MIN_CAS } from './analyses.js';
 import { LogoSite } from '../natif/LogoSite.jsx';
 import './analyses-argent.css';
+import ConstatsArgent from './ConstatsArgent.jsx';   // (24 déc., lot constats-decisions) les constats pour décider, sous les analyses
 
 const CLE_PERIODE = 'vrm_argent_analyses_periode';
 const SITE_LOGO = { Vinted: 'vinted', Leboncoin: 'leboncoin', eBay: 'ebay', Vestiaire: 'vestiaire' };
@@ -49,7 +50,7 @@ function useQuandVisible(lire) {
 }
 
 // ── LES PIÈCES ──────────────────────────────────────────────────────────────
-function Chiffre({ valeur, unite = '', pasSu = false, attrs = null }) {
+export function Chiffre({ valeur, unite = '', pasSu = false, attrs = null }) {
   return (
     <p className="argan-chiffre" data-argan-pas-su={pasSu ? '' : undefined} {...(attrs || {})}>
       <span className="argan-chiffre-n">{pasSu ? '—' : valeur}</span>{!pasSu && unite ? <span className="argan-chiffre-u">{unite}</span> : null}
@@ -57,7 +58,7 @@ function Chiffre({ valeur, unite = '', pasSu = false, attrs = null }) {
   );
 }
 
-function Carte({ id, question, chiffre, ligne, children, pourquoi, geste, refCarte = null, attente = false }) {
+export function Carte({ id, question, chiffre, ligne, children, pourquoi, geste, refCarte = null, attente = false }) {
   return (
     <section ref={refCarte} className="argan-carte" data-argan-carte={id} aria-labelledby={'argan-q-' + id} aria-busy={attente ? 'true' : undefined}>
       <h3 className="argan-q" id={'argan-q-' + id}>{question}</h3>
@@ -74,7 +75,7 @@ function Carte({ id, question, chiffre, ligne, children, pourquoi, geste, refCar
 
 // Des colonnes (12 mois, 7 jours) : une teinte, la valeur écrite au-dessus de la colonne CHOISIE seulement (la dernière
 // connue par défaut) ; une colonne « pas su » est un contour, jamais une colonne à zéro.
-function Colonnes({ points, libelle, texte, ton = 'glacier', attrs = null }) {
+export function Colonnes({ points, libelle, texte, ton = 'glacier', attrs = null }) {
   const dernier = (() => { for (let i = points.length - 1; i >= 0; i -= 1) if (points[i].v != null) return i; return points.length - 1; })();
   const [choisi, setChoisi] = React.useState(dernier);
   React.useEffect(() => { setChoisi(dernier); }, [dernier, points.length]);
@@ -100,7 +101,7 @@ function Colonnes({ points, libelle, texte, ton = 'glacier', attrs = null }) {
 }
 
 // Des barres couchées : libellé (logo du site s'il y en a un), barre, valeur écrite à droite. Une seule teinte.
-function Barres({ lignes, libelle, ton = 'sauge', attrs = null }) {
+export function Barres({ lignes, libelle, ton = 'sauge', attrs = null }) {
   if (!lignes.length) return null;
   const max = Math.max(0, ...lignes.map((l) => (l.v != null && l.v > 0 ? l.v : 0)));
   return (
@@ -116,8 +117,8 @@ function Barres({ lignes, libelle, ton = 'sauge', attrs = null }) {
   );
 }
 
-function SousTitre({ children }) { return <p className="argan-sous">{children}</p>; }
-function Duo({ cases }) {
+export function SousTitre({ children }) { return <p className="argan-sous">{children}</p>; }
+export function Duo({ cases }) {
   return (
     <div className="argan-duo" style={{ '--argan-n': cases.length }}>
       {cases.map((c) => (
@@ -128,7 +129,7 @@ function Duo({ cases }) {
     </div>
   );
 }
-function Geste({ libelle, onClick, attrs = null }) {
+export function Geste({ libelle, onClick, attrs = null }) {
   return <button type="button" className="sb-touche argan-geste" onClick={onClick} {...(attrs || {})}>{libelle}<span aria-hidden="true" className="argan-geste-chev">›</span></button>;
 }
 
@@ -324,6 +325,7 @@ export default function AnalysesArgent({ liveStats = null, ebayCommandes, onNav 
           </> : null}
         </div>
       )}
+      {A.etat !== 'passu' ? <ConstatsArgent lignes={lignes} stockPub={stock}/> : null}
     </section>
   );
 }
