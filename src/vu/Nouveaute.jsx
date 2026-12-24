@@ -12,7 +12,7 @@
 //   useCompteNouveaux(ecran)      le nombre de nouveautés connues d'une entrée de navigation (null = pas su).
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { CLE_CAPTES_VUS, VU_APRES_MS, ECRAN_DU_GENRE, amorcer, estAmorce, estNouveau, marquerVus, compteEcran, versMs, estFort, lireRegistre, listeACacher, journalVersGenres, comptesGenres } from './nouveaute.js';
+import { CLE_CAPTES_VUS, VU_APRES_MS, ECRAN_DU_GENRE, amorcer, estAmorce, estNouveau, marquerVus, compteEcran, versMs, estFort, lireRegistre, listeACacher, journalVersGenres, comptesGenres, compteEspace } from './nouveaute.js';
 import { planArrivee, cleArrivee } from './arrivee.js';
 import './nouveaute.css';
 
@@ -215,6 +215,16 @@ export function DiodeNouveaux({ ecran, dejaN = null, place = '' }) {
   const nombre = n === dejaN ? null : (n > 99 ? '99+' : String(n));
   return <><span className={'vrm-nav-nouveaux' + (place ? ' vrm-nav-nouveaux-' + place : '')} data-nav-nouveaux={ecran} data-n={String(n)} aria-hidden="true">
     <span className="vrm-nouveau-diode"/>{nombre}</span><span className="vrm-sr-seul"> · {tr('vu.nouveauxN', { n })}</span></>;
+}
+
+// (24 déc.) La diode d'un SITE (tête de la colonne) ou d'un onglet de son espace (src/navigation/espaces.js).
+export function DiodeEspace({ site, onglet = null, place = '' }) {
+  useTick();
+  const n = compteEspace(comptesNouveaux(), site, onglet);
+  if (!(n > 0)) return null;
+  const cle = onglet ? site + ':' + onglet : site;
+  return <><span className={'vrm-nav-nouveaux' + (place ? ' vrm-nav-nouveaux-' + place : '')} data-nav-nouveaux={cle} data-n={String(n)} aria-hidden="true">
+    <span className="vrm-nouveau-diode"/>{n > 99 ? '99+' : String(n)}</span><span className="vrm-sr-seul"> · {tr('vu.nouveauxN', { n })}</span></>;
 }
 
 // Les marques déjà vues, pour un audit qui lit l'état sans rien écrire.

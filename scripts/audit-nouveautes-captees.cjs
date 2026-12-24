@@ -142,6 +142,10 @@ async function verifier(cheminModule, { silencieux = false } = {}) {
     const Lx = M.listeACacher(R0, 'messages', [{ id: 'v:3150000011:40000001', t: H + min }, { id: 'v:3150000011:40000002', t: H + min }], H + 5 * min);
     const Jx = M.journalVersGenres([{ p: 'vinted', c: '3150000000', s: 'messages', id: '3150000011@1', t: H + 30 * min }]);
     ok(M.compteGenre(R0, 'messages', Lx, Jx) === 3, 'H20 une entrée dont l’identité vaut le n° d’un AUTRE compte ne se fond avec aucune de ses lignes ⇒ 3');
+    ok(M.compteEspace({ ventes: 1, expedier: 2, annonces: 3, achats: 4, retraits: 5, messages: 7 }, 'vinted') === 15, 'H21 le site Vinted en tête de la colonne = ventes + colis + annonces + achats + retraits, sans Messages (qui a son entrée)');
+    ok(M.compteEspace({ messages: 2, offres: 1, favenvois: 1 }, 'vinted', 'messages') === 4 && M.compteEspace({ leboncoin: 2 }, 'leboncoin', 'ventes') === 2 && M.compteEspace({}, 'vinted') === null, 'H22 un onglet d’espace porte ses genres ; rien de su ⇒ pas su');
+    const appSrc = fs.readFileSync(path.join(RACINE, 'src/App.jsx'), 'utf8');
+    ok(/nouveaux: <DiodeEspace site=\{t\.site\}\/>/.test(appSrc) && /nouveaux: <NouveauEcranOuDiode ecran=\{t\.id\}/.test(appSrc) && /nouveaux: <DiodeEspace site=\{espSite\} onglet=\{o\.id\}\/>/.test(appSrc), 'H23 la colonne à deux niveaux porte les diodes (tête : sites et écrans ; espace : ses onglets)');
     const NJ = fs.readFileSync(path.join(RACINE, 'src/vu/Nouveaute.jsx'), 'utf8').replace(/\/\/.*$/gm, '');
     ok(!/localStorage\.(get|set)Item\(\s*['"]vrm_captes_n['"]/.test(NJ) && /comptesGenres\(/.test(NJ), 'H14 le menu ne lit plus un nombre gardé par l’appareil (vrm_captes_n) : il recalcule sur le registre');
   }

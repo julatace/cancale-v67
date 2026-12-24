@@ -54,6 +54,8 @@ const marques = (pg, genre) => pg.evaluate((g) => [...document.querySelectorAll(
   return { id: m.getAttribute('data-nouveau-id'), phase: m.getAttribute('data-nouveau-phase'), visible: r.width > 0 && vu >= r.height * 0.99, hote: h ? h.getAttribute('data-vrm-nouveau') : '' };
 }), genre);
 const diode = (pg, ecran) => pg.evaluate((e) => { const d = document.querySelector(`[data-nav-nouveaux="${e}"]`); return d ? Number(d.getAttribute('data-n')) : 0; }, ecran);
+// (24 déc., navigation par espaces) Ventes de Vinted est DANS l'espace Vinted : en tête, la diode du site (`compteEspace`).
+const diodeVentes = async (pg) => Math.max(await diode(pg, 'ventes'), await diode(pg, 'vinted'), await diode(pg, 'vinted:ventes'));
 const signalNuage = (pg) => pg.evaluate(() => { window.dispatchEvent(new CustomEvent('vrm:neuf', { detail: { quoi: [{ quoi: 'nuage' }] } })); });
 const vusMessages = () => { const r = registreNuage(); return new Set(r && r.vus && r.vus.messages ? Object.keys(r.vus.messages) : []); };
 const attendre = async (f, ms = 12000) => { const t0 = Date.now(); for (;;) { const v = await f(); if (v || Date.now() - t0 > ms) return v; await new Promise((r) => setTimeout(r, 300)); } };
@@ -102,7 +104,7 @@ const attendre = async (f, ms = 12000) => { const t0 = Date.now(); for (;;) { co
     const nMsg = await attendre(async () => { const n = await diode(o.pg, 'messages'); return n === totalConv - V.size ? n : null; }, 8000) ?? await diode(o.pg, 'messages');
     await cap(o.pg, 'deux-appareils-3-ordinateur-ouverture');
     dire(nMsg === totalConv - V.size, `A1 vu sur le téléphone ⇒ plus compté sur l'ordinateur : la diode de Messages dit ${nMsg} (attendu ${totalConv - V.size}, pas ${totalConv})`);
-    const nVentes = await attendre(async () => { const n = await diode(o.pg, 'ventes'); return n >= 1 ? n : null; }, 8000) ?? 0;
+    const nVentes = await attendre(async () => { const n = await diodeVentes(o.pg); return n >= 1 ? n : null; }, 8000) ?? 0;
     dire(nVentes >= 1, `B1 la vente rangée pendant que le téléphone était éteint allume Ventes à l'ouverture (diode ${nVentes})`);
 
     // ── C l'ordinateur reste ouvert ; le téléphone voit d'autres conversations ──
@@ -147,16 +149,21 @@ const attendre = async (f, ms = 12000) => { const t0 = Date.now(); for (;;) { co
 
     // ── A2 / B2 l'ordinateur ouvre Messages ──
     {
+      const vusAvant = vusMessages();
       await o.pg.goto(`${URL()}/?tab=messages`, { waitUntil: 'domcontentloaded' }).catch(() => {});
-      await o.pg.waitForSelector('[data-nouveau="messages"]', { timeout: 25000 }).catch(() => {});
-      const m = await marques(o.pg, 'messages');
+      // Les marques se relèvent pendant que la liste se pose (toutes les 150 ms, 8 s) : une rangée vue ≥ 1 s par l'ordinateur est
+      // notée vue puis s'efface — une seule image prise après coup ne la voit plus.
+      const vuesM = new Map();
+      for (let i = 0; i < 53; i++) { for (const x of await marques(o.pg, 'messages')) if (!vuesM.has(x.id)) vuesM.set(x.id, x); await o.pg.waitForTimeout(150); }
+      const m = [...vuesM.values()];
       await cap(o.pg, 'deux-appareils-5-ordinateur-messages');
       const ids = new Set(m.map((x) => x.id));
       dire([...V2].every((id) => !ids.has(id)), `A2 aucune des ${V2.size} conversations vues sur le téléphone n'est surlignée sur l'ordinateur`);
       // Les jamais vues : surlignées à l'ouverture (celles que l'ordinateur voit ≥ 1 s sont ensuite notées vues par LUI, c'est la règle).
       const U = (await o.pg.evaluate(() => { try { const l = JSON.parse(localStorage.getItem('vrm_captes_listes') || 'null'); return l && l.l && l.l.messages ? l.l.messages.items.map((x) => x[0]) : []; } catch (_) { return []; } })).filter((id) => !V2.has(id));
       // (la liste est fenêtrée : une rangée pas encore montée n'a pas de marque ; le menu, lui, les a comptées — C/D ci-dessus)
-      dire(U.length === totalConv - V2.size && m.length >= 1 && m.every((x) => U.includes(x.id)) && m.every((x) => x.hote === '1' || x.hote === 'vu'), `B2 les jamais vues (${U.length}) sont surlignées à l'ouverture, et elles seules (rangée teintée) : ${m.length} marques montées, ${JSON.stringify(m.slice(0, 3).map((x) => x.hote))}`);
+      const notesIci = [...vusMessages()].filter((id) => !vusAvant.has(id));
+      dire(U.length === totalConv - V2.size && (m.length >= 1 || U.every((id) => !notesIci.includes(id))) && m.every((x) => U.includes(x.id)) && notesIci.every((id) => ids.has(id)) && m.every((x) => x.hote === '1' || x.hote === 'vu'), `B2 les jamais vues (${U.length}) sont surlignées à l'ouverture, et elles seules (rangée teintée) : ${m.length} marques montées, ${JSON.stringify(m.slice(0, 3).map((x) => x.hote))}`);
       if (o.erreurs.length) dire(false, `erreurs de page (ordinateur) : ${o.erreurs.slice(0, 2).join(' | ')}`);
       await o.ctx.close().catch(() => {});
     }
@@ -183,7 +190,7 @@ const attendre = async (f, ms = 12000) => { const t0 = Date.now(); for (;;) { co
       b.refuser = /capte_journal/;
       const x = await ouvrir(nav, { W: 1512, tab: 'journee', etat: etatOrdi });
       await x.pg.waitForTimeout(3500);
-      const nV = await diode(x.pg, 'ventes'), nM = await diode(x.pg, 'messages');
+      const nV = await diodeVentes(x.pg), nM = await diode(x.pg, 'messages');
       dire(nV === 0 && nM === totalConv - vusMessages().size, `D journal illisible : Ventes ${nV} (rien d'allumé sur un doute), Messages ${nM} (inchangé)`);
       await x.ctx.close().catch(() => {});
       b.refuser = null;
