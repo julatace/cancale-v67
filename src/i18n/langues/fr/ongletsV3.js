@@ -225,5 +225,9 @@ export default {
   "qrv.agenceQr": "Présente ce QR à l’accueil de l’agence.",
   "qrv.agenceCode": "Donne ce code à l’accueil de l’agence, avec ta pièce d’identité.",
   "qrv.qr": "Présente ce QR : le scan suffit.",
-  "qrv.code": "Présente ce code avec ta pièce d’identité."
+  "qrv.code": "Présente ce code avec ta pièce d’identité.",
+  "v4.vide.rienLu.titre": "Rien n’est encore lu",
+  "v4.vide.rienLu.ligne": "L’extension lit tes comptes Vinted.",
+  "v4.vide.rienLu.brancher": "Brancher l’extension",
+  "v4.vide.rienLu.ouvrir": "Ouvrir Vinted"
 };

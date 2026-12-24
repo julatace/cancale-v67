@@ -12,7 +12,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { useBrancher } from '../brancher/useBrancher.js';
-import { load, lireTout, enTeteSession, useAbonnementLu } from '../App.jsx';
+import { load, lireTout, enTeteSession, useAbonnementLu, lireCapturesDetail } from '../App.jsx';
 import { etatAbonnement } from '../abonnement/etatAbonnement.js';
 import { CLE_ROLES_COMPTES } from '../rolesComptes.js';
 import { lirePlateformes, CLE_PLATEFORMES } from '../plateformesAffichage.js';
@@ -39,10 +39,20 @@ function useLu(lire, actif) {
   return v;
 }
 
+// (24 déc., nouvel-utilisateur — audit : « onglet vinted.fr ✓ constaté » sans extension) La preuve d'un onglet vinted.fr ouvert
+// pour un compte est une lecture de SON dressing, de SES ventes ou de SES achats : le profil seul (vu une fois, `harvest_*_profile`) ne prouve
+// pas que l'extension lit ce compte. `{ uid: ms }` · undefined on lit · null pas su (la même forme que `lus`).
+export function lusDressingVentes(d) {
+  if (!d || typeof d !== 'object') return null;
+  const out = {};
+  for (const m of [d.annonces, d.ventes, d.achats]) if (m && typeof m === 'object') for (const [k, v] of Object.entries(m)) { const t = Number(v); if (t > 0 && (!out[k] || t > out[k])) out[k] = t; }
+  return out;
+}
 export function usePremiersPas({ comptesVinted, ecarte = () => false, actif = true }) {
   const br = useBrancher({ comptesVinted, ecarte });
   const kops = useLu(() => lireTout(`id=like.${MOTIF_LIGNES_TIERS}&select=id`).then((l) => (Array.isArray(l) ? l : null)), actif);
   const emails = useLu(lirePreuvesPremiersPas, actif);
+  const lusVinted = useLu(() => lireCapturesDetail().then(lusDressingVentes), actif);
   const abo = useAbonnementLu();
   const etapesBr = br.etat && Array.isArray(br.etat.etapes) ? br.etat.etapes : [];
   const plateformes = lirePlateformes(load(CLE_PLATEFORMES, null));
@@ -52,7 +62,7 @@ export function usePremiersPas({ comptesVinted, ecarte = () => false, actif = tr
     plateformes: plateformes ? plateformes.sites : null,
     vinted: comptesVinted === undefined ? undefined : Array.isArray(comptesVinted) ? comptesVinted.filter((a) => a && !ecarte(String(a.vinted_user_id))) : null,
     roles: load(CLE_ROLES_COMPTES, {}) || {},
-    lus: br.lus,
+    lus: lusVinted,
     leboncoin: br.listes ? br.listes.leboncoin : undefined,
     vestiaire: br.listes ? br.listes.vestiaire : undefined,
     ebay: br.listes ? br.listes.ebay : undefined,
