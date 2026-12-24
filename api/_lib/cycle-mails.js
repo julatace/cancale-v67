@@ -48,6 +48,7 @@ import { reserverMemo, modifierLigneCas } from './cas.js';
 import { stripeApi as stripeReel, stripePret } from './stripe.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { lignesSemaine, chiffresSurs } from './bilan-semaine-mail.js';
+import { enfilerMail } from './mails-file.js';   // (24 déc., mails-lissage) les e-mails non vitaux partent par la file
 import { ordreDuJour } from './cron-lots.js';   // (14 déc., défaut 68) l'ordre tourne chaque jour
 
 export const ID_REGISTRE = 'cycle_mails';
@@ -361,6 +362,9 @@ export function depsReelles(env = process.env) {
       } catch (_) { return undefined; }
     },
     lireChoix: lireChoixReel,
+    // (24 déc., mails-lissage) Un e-mail NON VITAL (non transactionnel) ne part plus d'ici : il entre dans la file
+    // (api/_lib/mails-file.js), servie au passage `?moment=groupe` sous le budget du jour et la règle par personne.
+    enfiler: (owner, item, maintenant) => enfilerMail(owner, item, { maintenant }),
     stripe: stripePret() ? stripeReel : null,
     // La dernière activité : la plus récente de SES sessions (app ou extension, `vrm_sessions_de`, migration 024).
     // undefined = pas su ; null = aucune session vivante (pas sûr non plus : rien ne part).
@@ -379,7 +383,7 @@ export function depsReelles(env = process.env) {
 }
 
 // Envoie UN e-mail du cycle à UN vendeur, une fois pour sa clé. Rend une issue (texte court, jamais une adresse).
-export async function envoyerCycle({ owner, type, cle, vars = {}, maintenant = Date.now(), deps }) {
+export async function envoyerCycle({ owner, type, cle, vars = {}, maintenant = Date.now(), deps, jusqua = null }) {
   const M = MODELES[type];
   if (!M || !UUID.test(String(owner || '')) || !cle) return 'invalide';
   if (!deps.cfg.pret) return 'envoi non configuré';
@@ -394,6 +398,15 @@ export async function envoyerCycle({ owner, type, cle, vars = {}, maintenant = D
   const desinscription = M.desinscription ? lienDesinscription(owner, deps.service) : '';
   const m = mailCycle(type, { ...vars, langue: adr.langue, lien, desinscription });
   if (!m) return 'texte impossible (donnée manquante)';
+  // (24 déc., mails-lissage) NON VITAL ⇒ LA FILE, jamais l'envoi immédiat (budget du jour, 1 par jour et par personne,
+  // regroupés). Sans file branchée, rien ne part (jamais un repli sur l'envoi direct). Le registre est réservé par la file
+  // au moment de l'envoi (même clé) : « en file » n'est pas « envoyé ».
+  if (!M.transactionnel) {
+    if (typeof deps.enfiler !== 'function') return 'file absente';
+    const f = await deps.enfiler(owner, { cle, nature: type, sujet: m.sujet, texte: m.texte, html: m.html, lien: m.lien, bouton: m.bouton,
+      desinscription, langue: adr.langue, registre: { id: ID_REGISTRE, cle }, choixId: 'relances_essai_choix', ...(Number.isFinite(jusqua) ? { jusqua } : {}) }, maintenant);
+    return f === 'en file' || f === 'déjà en file' ? 'en-file' : f;
+  }
   const res = await deps.reserver(owner, cle, maintenant);
   if (!res || !res.reserve) return res && res.raison === 'deja' ? 'déjà envoyé' : 'réservation non confirmée';
   let r;

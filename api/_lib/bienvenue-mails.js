@@ -113,7 +113,7 @@ export async function passageBienvenue({ maintenant = Date.now(), env = process.
   const essaiDe = new Map((fins || []).map((e) => [String(e.owner || '').toLowerCase(), e]));
   const ignores = {}; const ign = (r) => { ignores[r] = (ignores[r] || 0) + 1; };
   if (!fins) ign('essais pas sus');
-  const issues = {}; let envoyes = 0;
+  const issues = {}; let envoyes = 0, enFile = 0;
   for (const c of comptes) {
     if (envoyes >= MAX_PAR_PASSAGE) { ign('plafond'); continue; }
     if (horloge() >= jusqua) { ign('temps'); continue; }
@@ -140,10 +140,14 @@ export async function passageBienvenue({ maintenant = Date.now(), env = process.
       vars.semaine = faits.semaine; vars.sansMontants = sansMontants(a ? a.plan : null);
     }
     if (!conditionBienvenue(etape.type, faits)) { ign(`condition ${etape.type}`); continue; }
-    const issue = await envoyerCycle({ owner, type: etape.type, cle: etape.cle, vars, maintenant, deps });
+    // (24 déc., mails-lissage) Toutes les étapes de la bienvenue sont NON VITALES : envoyerCycle les met en FILE (passage
+    // `groupe`, budget du jour, 1 par jour et par personne). La veille de fin d'essai n'a plus de sens après la fin : `jusqua`.
+    const finEssai = /^bvn-j2/.test(etape.type) && essai ? Date.parse(essai.fin) : NaN;
+    const issue = await envoyerCycle({ owner, type: etape.type, cle: etape.cle, vars, maintenant, deps, jusqua: Number.isFinite(finEssai) ? finEssai : null });
     issues[etape.type] = issues[etape.type] || {};
     issues[etape.type][issue] = (issues[etape.type][issue] || 0) + 1;
     if (issue === 'envoye') envoyes++;
+    if (issue === 'en-file') enFile++;
   }
-  return { pret: true, envoyes, lus: comptes.length, issues, ignores };
+  return { pret: true, envoyes, enFile, lus: comptes.length, issues, ignores };
 }

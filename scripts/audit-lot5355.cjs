@@ -157,6 +157,8 @@ global.fetch = async (url, o = {}) => {
   const id = (q.get('id') || '');
   const sel = q.get('select') || '';
   if (methode === 'GET') {
+    // (24 déc., mails-lissage) la liste des files d'e-mails non vides : des scalaires (`o`, `n`), la vraie forme de mails-file.js.
+    if (id === 'like.mails_file_*') return rep([...base].filter(([kk]) => kk.startsWith(`${owner}|mails_file_`)).map(([kk, d]) => ({ id: kk.split('|')[1], o: d.owner, n: d.n == null ? null : String(d.n) })));
     if (id === 'like.harvest_%_orders_sold') { lecturesVentes++; return rep(base.get(k(owner, '__orders')) || []); }
     if (id === 'like.harvest_%_txn_%') { lecturesVentes++; return rep(base.get(k(owner, '__txn')) || []); }
     // Les demandes d'aide de TOUS les vendeurs (projetées, le propriétaire).
@@ -265,7 +267,11 @@ process.on('exit', () => { if (!fini) { console.log('❌ audit-lot5355 : arrêt�
   const passage = async (o, t, reste = 5) => {
     const f = cron && cron._banc && cron._banc.bilanDuMoisVendeur;
     if (typeof f !== 'function') throw new Error('_banc.bilanDuMoisVendeur absent');
-    return owner.contexteVendeur.run({ owner: o, compteurBilan: { reste } }, () => f(t));
+    const r = await owner.contexteVendeur.run({ owner: o, compteurBilan: { reste } }, () => f(t));
+    // (24 déc., mails-lissage) le bilan entre dans la FILE des non vitaux ; elle part au passage `groupe` (joué ici, juste après).
+    const mf = await importer('api/_lib/mails-file.js');
+    await mf.passageFile({ maintenant: t, toutesHeures: true });
+    return r;
   };
   const LE_1ER = Date.parse('2026-12-01T07:30:00+01:00');
   // La publication de Ventes (`vrm_benefice_jours`, v2) est fabriquée par la RÈGLE de

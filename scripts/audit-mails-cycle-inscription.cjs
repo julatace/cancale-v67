@@ -65,6 +65,9 @@ function fauxDeps({ registre = new Map(), envoyes = [] } = {}) {
     reserver: async (o, cle) => { const k = `${o}|${cle}`; if (registre.get(k)) return { reserve: false, raison: 'deja' }; registre.set(k, { issue: 'en-cours' }); return { reserve: true }; },
     conclure: async (o, cle, issue) => { registre.set(`${o}|${cle}`, { issue }); return true; },
     envoyer: async (m) => { envoyes.push(m); return { issue: 'envoye' }; },
+    // (24 déc., mails-lissage) Les non vitaux passent par la FILE (api/_lib/mails-file.js, audit-mails-lissage) : ce faux la
+    // sert sur-le-champ (réserve la clé, envoie, conclut) pour que les contrôles de contenu ci-dessous restent les mêmes.
+    enfiler: async function (o, it, t) { const r = await this.reserver(o, it.registre.cle, t); if (!r || !r.reserve) return 'déjà en file'; const ad = await this.adresse(o); const e = await this.envoyer({ a: ad && ad.email, sujet: it.sujet, texte: it.texte, html: it.html, entetes: { 'Auto-Submitted': 'auto-generated', 'List-Unsubscribe': `<${it.desinscription}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } }); await this.conclure(o, it.registre.cle, e.issue, t); return 'en file'; },
   };
 }
 

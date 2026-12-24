@@ -50,6 +50,7 @@ import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel s
 import { reserverMemo, modifierLigneCas } from './cas.js';   // (11 nov.) réservation par comparer-et-échanger
 import { sitesRelies } from './sites-relies.js';   // (7 déc.) « un site relié », n'importe lequel
 import { ESSAI_JOURS, debutEssaiDeduit } from './essai-regle.js';   // (15 déc.) l'essai de 3 jours
+import { enfilerMail } from './mails-file.js';   // (24 déc., mails-lissage) non vitaux : la file, jamais l'envoi immédiat
 
 export const SITE = 'https://vrm.center';
 export const ID_ENVOIS = 'relances_essai';
@@ -320,7 +321,8 @@ export async function ceQuiEstRelie(owner) {
 // du matin a d'abord fait les rappels de tous les vendeurs, et une fonction
 // Vercel s'arrête à 300 s : un envoi coupé en plein milieu resterait « en
 // cours » (jamais refait). Ce qui n'est pas parti attend le lendemain.
-export async function passageRelances({ maintenant = Date.now(), env = process.env, envoyer = envoyerSmtp, jusqua = Infinity, horloge = Date.now } = {}) {
+export async function passageRelances({ maintenant = Date.now(), env = process.env, envoyer = envoyerSmtp, jusqua = Infinity, horloge = Date.now, enfiler = (o, item, t) => enfilerMail(o, item, { maintenant: t }) } = {}) {
+  void envoyer;   // (24 déc.) plus d'envoi direct d'ici : la file (gardé dans la signature pour les appelants)
   const cfg = configurationRelances(env);
   if (!cfg.pret) return { pret: false, manque: cfg.manque, envoyes: 0 };
   // (8 nov.) L'identité de l'éditeur pour le pied des e-mails (public/legal/editeur.js) ;
@@ -331,7 +333,7 @@ export async function passageRelances({ maintenant = Date.now(), env = process.e
   const essais = await listerEssais();
   if (!essais) return { pret: true, envoyes: 0, arret: 'essais illisibles' };
   const ignores = {}; const ign = (r) => { ignores[r] = (ignores[r] || 0) + 1; };
-  let envoyes = 0;
+  let envoyes = 0, enFile = 0;
   const enLot = await lireLignesEnLot(essais.filter((a) => a && a.statut === 'trialing').map((a) => String(a.owner || '').toLowerCase()));
   for (const a of essais) {
     if (envoyes >= MAX_PAR_PASSAGE) { ign('plafond du passage'); continue; }
@@ -353,33 +355,18 @@ export async function passageRelances({ maintenant = Date.now(), env = process.e
     const lien = lienDesinscription(owner, env.SUPABASE_SERVICE_KEY);
     const t = texteRelance(etape, { fin: a.fin_periode, annule: a.annule_fin_periode === true, relie, lien, langue: adr.langue });
     if (!t || !lien) { ign('texte'); continue; }
-    // Réserver AVANT d'envoyer : non confirmé ⇒ rien ne part.
-    // (11 nov., H15) par COMPARER-ET-ÉCHANGER (_lib/cas.js) : deux passages qui se
-    // chevauchent ⇒ un seul réserve l'étape (l'autre la voit déjà prise).
-    const ligneEnvois = { url: SUPABASE_URL(), entetes: sbCle(SERVICE()), owner, id: ID_ENVOIS };
-    const res = await reserverMemo({ ...ligneEnvois,
-      deja: (d) => !!(d && d.envois && d.envois[etape]),
-      nouveau: (d) => ({ ...(d || {}), envois: { ...((d && d.envois) || {}), [etape]: { at: new Date(maintenant).toISOString(), issue: 'en-cours' } } }) });
-    if (!res.reserve) { ign(res.raison === 'deja' ? 'deja reserve' : 'reservation non confirmee'); continue; }
-    let r;
-    try {
-      r = await envoyer({
-        hote: env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: env.RELANCES_SMTP_UTILISATEUR, motDePasse: env.RELANCES_SMTP_MOT_DE_PASSE,
-        de: env.RELANCES_EXPEDITEUR, nomDe: 'VRM', a: adr.email, sujet: t.sujet, texte: t.texte, html: t.html,
-        entetes: { 'List-Unsubscribe': `<${lien}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click', 'Auto-Submitted': 'auto-generated' },
-      });
-    } catch (e) { r = { issue: 'incertain', message: String(e && e.message || e).slice(0, 200) }; }
-    const issue = ['envoye', 'refuse', 'incertain'].includes(r && r.issue) ? r.issue : 'incertain';
-    // Un refus AVANT le message : rien n'est parti ⇒ l'étape est libérée (demain).
-    await modifierLigneCas({ ...ligneEnvois, modifier: (d) => {
-      const envoisLus = { ...((d && d.envois) || {}) };
-      if (issue === 'refuse') delete envoisLus[etape]; else envoisLus[etape] = { at: new Date(maintenant).toISOString(), issue };
-      const { dernierRefus: _ancien, ...reste } = d || {};
-      return { ...reste, envois: envoisLus, ...(issue === 'refuse' ? { dernierRefus: { etape, at: new Date(maintenant).toISOString(), etapeSmtp: String((r && r.etape) || '') } } : {}) };
-    } });
-    if (issue === 'envoye') envoyes++; else ign(`smtp ${issue}`);
+    // (24 déc., mails-lissage) Ces trois e-mails sont NON VITAUX : ils entrent dans la FILE (api/_lib/mails-file.js),
+    // servie au passage `?moment=groupe` sous le budget du jour, 1 par jour et par personne, regroupés. La file réserve la
+    // même clé du registre `relances_essai` au moment d'envoyer (jamais deux fois) ; « l'essai se termine demain » (j6) n'a
+    // plus de sens après la fin : `jusqua`.
+    const finP = Date.parse(a.fin_periode || '');
+    const f = await enfiler(owner, { cle: `essai-${etape}:${owner}`, nature: `relance-essai-${etape}`, sujet: t.sujet, texte: t.texte, html: t.html,
+      desinscription: lien, langue: adr.langue, registre: { id: ID_ENVOIS, cle: etape }, choixId: ID_CHOIX,
+      ...(etape === 'j6' && Number.isFinite(finP) ? { jusqua: finP } : {}) }, maintenant);
+    const issue = f === 'en file' || f === 'déjà en file' ? 'en-file' : f;
+    if (issue === 'en-file') enFile++; else ign(`file ${issue}`);
   }
-  return { pret: true, envoyes, essais: essais.length, ignores };
+  return { pret: true, envoyes, enFile, essais: essais.length, ignores };
 }
 
 // ── LA BIENVENUE, TOUT DE SUITE (1er déc., lot mails-cycle) ─────────────────
@@ -387,7 +374,8 @@ export async function passageRelances({ maintenant = Date.now(), env = process.e
 // commence, au lieu du lendemain matin. La MÊME clé que le passage du matin (`relances_essai.envois.j1`) : celui des
 // deux qui réserve d'abord envoie, l'autre voit « déjà » — jamais deux bienvenues. Mêmes refus que le passage :
 // propriétaire, mode test, désinscrit, adresse non confirmée, envoi non configuré. Ne lève jamais.
-export async function envoyerBienvenue({ owner, fin, livemode = true, maintenant = Date.now(), env = process.env, envoyer = envoyerSmtp, proprio, adresse = adresseDuCompte, choix = lireChoix } = {}) {
+export async function envoyerBienvenue({ owner, fin, livemode = true, maintenant = Date.now(), env = process.env, envoyer = envoyerSmtp, proprio, adresse = adresseDuCompte, choix = lireChoix, envois = lireEnvois, enfiler = (o, item, t) => enfilerMail(o, item, { maintenant: t }) } = {}) {
+  void envoyer;   // (24 déc., mails-lissage) plus d'envoi immédiat au webhook : la file
   try {
     const cfg = configurationRelances(env);
     if (!cfg.pret) return 'envoi non configuré';
@@ -405,23 +393,15 @@ export async function envoyerBienvenue({ owner, fin, livemode = true, maintenant
     if (!lien) return 'lien';
     try { await lireMentions(); } catch (_) {}
     const t = texteRelance('j1', { fin, lien, langue: adr.langue });
-    const ligneEnvois = { url: SUPABASE_URL(), entetes: sbCle(SERVICE()), owner: o, id: ID_ENVOIS };
-    const res = await reserverMemo({ ...ligneEnvois,
-      deja: (d) => etapeFaite(d && d.envois, 'j1'),
-      nouveau: (d) => ({ ...(d || {}), envois: { ...((d && d.envois) || {}), j1: { at: new Date(maintenant).toISOString(), issue: 'en-cours' } } }) });
-    if (!res.reserve) return res.raison === 'deja' ? 'deja' : 'reservation non confirmee';
-    let r;
-    try {
-      r = await envoyer({ hote: env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: env.RELANCES_SMTP_UTILISATEUR, motDePasse: env.RELANCES_SMTP_MOT_DE_PASSE,
-        de: env.RELANCES_EXPEDITEUR, nomDe: 'VRM', a: adr.email, sujet: t.sujet, texte: t.texte, html: t.html,
-        entetes: { 'List-Unsubscribe': `<${lien}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click', 'Auto-Submitted': 'auto-generated' } });
-    } catch (e) { r = { issue: 'incertain' }; }
-    const issue = ['envoye', 'refuse', 'incertain'].includes(r && r.issue) ? r.issue : 'incertain';
-    await modifierLigneCas({ ...ligneEnvois, modifier: (d) => {
-      const envoisLus = { ...((d && d.envois) || {}) };
-      if (issue === 'refuse') delete envoisLus.j1; else envoisLus.j1 = { at: new Date(maintenant).toISOString(), issue };
-      return { ...(d || {}), envois: envoisLus };
-    } });
+    // (24 déc., mails-lissage) LA BIENVENUE DE L'ESSAI N'EST PLUS ENVOYÉE AU MOMENT DE LA SOUSCRIPTION : 200 inscriptions
+    // dans la soirée étouffaient le code de connexion de Supabase (même Brevo, 300/jour). Elle entre dans la FILE (passage
+    // `groupe`, toutes les 15 min de 8 h à 21 h), même clé `j1` du registre : jamais deux bienvenues.
+    const e = await envois(o);
+    if (!e) return 'registre pas su';
+    if (etapeFaite(e.envois, 'j1')) return 'deja';
+    const f = await enfiler(o, { cle: `essai-j1:${o}`, nature: 'relance-essai-j1-bienvenue', sujet: t.sujet, texte: t.texte, html: t.html,
+      desinscription: lien, langue: adr.langue, registre: { id: ID_ENVOIS, cle: 'j1' }, choixId: ID_CHOIX }, maintenant);
+    const issue = f === 'en file' || f === 'déjà en file' ? 'en-file' : f;
     return issue;
   } catch (_) { return 'erreur'; }
 }
