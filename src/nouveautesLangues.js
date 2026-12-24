@@ -48,6 +48,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['eBay: tutto arriva in pochi secondi', 'Messaggi, offerte, resi, contestazioni, feedback.'],
     de: ['eBay: alles kommt in Sekunden', 'Nachrichten, Angebote, Rücknahmen, Fälle, Bewertungen.'],
   },
+  'tout-arreter-telephone': {
+    en: ['Stop everything from your phone', 'Your extension stops within a minute.'],
+    es: ['Detén todo desde tu teléfono', 'Tu extensión se detiene en un minuto.'],
+    it: ['Ferma tutto dal tuo telefono', 'La tua estensione si ferma entro un minuto.'],
+    de: ['Alles vom Handy aus stoppen', 'Deine Erweiterung stoppt innerhalb einer Minute.'],
+  },
   'essentiel-extension-seule': {
     en: ['At €9.99, your VRM lives in the extension', 'Upgrade to €19.99 for the full app.'],
     es: ['Con 9,99 €, tu VRM está en la extensión', 'Pasa a 19,99 € para la app completa.'],
