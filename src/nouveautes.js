@@ -71,6 +71,9 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ebay-bordereaux-suite', date: '2026-12-23', titre: 'Étiquettes eBay ouvertes à la suite', phrase: 'Une par toucher, ou toutes sur eBay.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-vn-ebay-etiquettes]' },
   { id: 'ebay-surveiller', date: '2026-12-23', titre: 'eBay : quoi faire pour ton compte', phrase: 'Chaque mesure d’eBay, son état et le geste.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'ebay-delai-envoi', date: '2026-12-23', titre: 'eBay : prévenu avant la date d’envoi', phrase: 'Une notification à 24 h, puis à 4 h.', tab: 'colis', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (23 déc., finitions-ebay) Les annonces eBay « Prévues » publiées par le serveur à l'heure (app fermée), « En ligne » et
+  // « Pas publiée » en notification ; les saisies de Gérer en feuille VRM (docs/passation/2026-12-23-finitions-ebay.md).
+  { id: 'ebay-prevues-serveur', date: '2026-12-23', titre: 'Annonces eBay prévues, publiées app fermée', phrase: 'Une notification quand elle est en ligne, ou pourquoi pas.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'ebay-programmer', date: '2026-12-23', titre: 'Programmer une annonce eBay', phrase: 'Maintenant ou tel jour, telle heure.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'ebay-numero-auto', date: '2026-12-23', titre: 'Un N° pour chaque annonce eBay', phrase: 'Repris par le filigrane, sinon un nouveau.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'ebay-pays', date: '2026-12-23', titre: 'Tes ventes eBay par pays', phrase: 'Combien de ventes, combien reçu, par pays.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
@@ -144,9 +147,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'pause-tout', date: '2026-12-23', titre: 'Tout mettre en pause, en un toucher', phrase: 'Rien n’est écrit, sur aucun compte ; VRM continue de lire.', tab: 'adistance', pour: 'tous', mode: 'tous', sites: ['extension'], cible: '[data-pt-app]' },
   { id: 'annuler-geste', date: '2026-12-23', titre: 'Annuler une baisse ou un masquage', phrase: 'Pendant 10 minutes, depuis le panneau de l’extension.', tab: 'adistance', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'programmer-30-jours', date: '2026-12-23', titre: 'Republications programmées jusqu’à 30 jours', phrase: 'Plusieurs créneaux par compte, à décaler ou annuler.', tab: 'adistance', pour: 'tous', mode: 'tous', sites: ['vinted'] },
-  // (23 déc., ext-conseils, ext. 5.777) « Les 8 », idées 2, 7 et 8 : les meilleures heures PAR COMPTE (heure de Paris), venir de
+  // (23 déc., ext-conseils, ext. 5.777) « Les 8 », idées 7 et 8 (l'idée 2, les meilleures heures par compte, retirée le 23 déc.) : venir de
   // Vintex ou Bleam (identifiant seul, aperçu avant d'écrire), l'aide de l'extension hors ligne (app et panneau).
-  { id: 'heures-par-compte', date: '2026-12-23', titre: 'Tes meilleures heures, compte par compte', phrase: 'Calculées sur tes ventes, à l’heure de Paris.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-mhc]' },
   { id: 'venir-autre-outil', date: '2026-12-23', titre: 'Venir d’un autre outil en 2 minutes', phrase: 'Messages types, prix mini et rythme repris.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-reglage-venir-de]' },
   { id: 'aide-extension', date: '2026-12-23', titre: 'L’aide de l’extension, même hors ligne', phrase: 'Arrêts, captcha, plafonds : réponse sous 24 h.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['extension'], cible: '[data-reglage-aide-extension]' },
   // (23 déc., ext-pratique, ext. 5.775) Julien : « tout doit être fait parfait » — la fenêtre de l'icône dit « Prête ✓ » ou le geste,
@@ -200,8 +202,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'publie-deux-fois', date: '2026-12-22', titre: 'Article en ligne deux fois : dit', phrase: 'Même photo ou même marque VRM, jamais le titre.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'lot-favoris-robot', date: '2026-12-22', titre: 'Le robot propose un lot', phrase: 'Jamais sous la somme de tes prix minimum.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (22 déc., ia-trois-idees) Julien a validé trois conseils (règles + IA de Chrome, jamais l'IA en ligne) : acheteurs louches,
-  // meilleur moment pour republier, meilleure photo en premier.
-  { id: 'ia-trois-conseils', date: '2026-12-22', titre: 'Acheteur louche, meilleur moment, meilleure photo', phrase: 'Trois conseils calculés sur ton appareil, tu décides.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ia3-drapeau]' },
+  // meilleur moment pour republier (retiré le 23 déc., décision de Julien), meilleure photo en premier.
+  { id: 'ia-trois-conseils', date: '2026-12-22', titre: 'Acheteur louche, meilleure photo', phrase: 'Deux conseils calculés sur ton appareil, tu décides.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ia3-drapeau]' },
   // (22 déc., lot achats-ia) Julien : « relier les achats, un peu d'IA, que ça me coûte le moins possible » — la date de retrait,
   // les défauts, le prix classent ; à égalité, la photo départage (sur l'appareil, puis l'IA de Chrome si elle est prête). 0 €.
   { id: 'relier-photo-departage', date: '2026-12-22', titre: 'Relier : la photo départage les achats', phrase: 'Date de retrait, défauts, photos proches ; ton toucher relie.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
@@ -711,8 +713,6 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'rendu-sites', date: '2026-12-15', titre: 'Les sites, dessinés pareil partout', phrase: 'Un logo net, l’état en un mot, l’annonce comme sur le site.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., annonces-vc-parfait) docs/passation/2026-12-15-annonces-vc-parfait.md : nombres = rangées, « à confirmer » hors En ligne, rangées lisibles.
   { id: 'annonces-vc-parfait', date: '2026-12-15', titre: 'Annonces : chaque nombre égale sa liste', phrase: 'Les sites comptent ce que le tableau montre ; rangées plus lisibles.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  // (15 déc., vitesse-par-site) docs/passation/2026-12-15-vitesse-par-site.md : le délai de vente d'un modèle, site par site (fiche, Publier ailleurs, Argent).
-  { id: 'vitesse-par-site', date: '2026-12-15', titre: 'Le délai de vente, site par site', phrase: 'Combien de jours ce modèle met à partir, sur chaque site.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-stats-carte="vitesse-sites"]' },
   // (15 déc., premier-jour) docs/passation/2026-12-15-premier-jour.md : « Premiers pas », chaque case cochée sur une donnée reçue.
   { id: 'premier-jour', date: '2026-12-15', titre: 'Premiers pas : tout capter, pas à pas', phrase: 'Chaque case se coche seule quand VRM reçoit la donnée.', tab: 'premierspas', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-premiers-pas]' },
   // (15 déc., repub-sites) docs/passation/2026-12-15-repub-sites.md : Leboncoin toutes catégories (critères lus chez Leboncoin), eBay sans frais par défaut (ext. 5.665.0).
@@ -2347,7 +2347,6 @@ export const NOUVEAUTES = Object.freeze([
   // (14 nov., idées 154, 157, 158) docs/passation/2026-11-14-idees-paires.md
   { id: 'ligne-de-temps-paire', date: '2026-11-14', titre: 'L’histoire d’une paire, dans l’ordre', phrase: 'Achetée, publiée, baissée, vendue, livrée : chaque date avec sa preuve.', titreArt: 'L’histoire d’un article, dans l’ordre', phraseArt: 'Acheté, publié, baissé, vendu, livré : chaque date avec sa preuve.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   { id: 'dupliquer-autre-taille', date: '2026-11-14', titre: 'Dupliquer une annonce dans une autre taille', phrase: 'Mêmes textes, nouvelle taille, N° neuf ; puis Créer sur Vinted.', tab: 'annonces', pour: 'tous', mode: 'tous' },
-  { id: 'meilleure-heure-republier', date: '2026-11-14', titre: 'La meilleure heure pour republier', phrase: 'Tirée de tes ventes datées, proposée quand tu programmes.', tab: 'republier', pour: 'tous', mode: 'tous' },
   // (14 nov., extension 5.377) « L'extension a capté » et la carte du logo en trois onglets.
   { id: 'extension-capte', date: '2026-11-14', titre: 'L’extension dit ce qu’elle vient de capter', phrase: 'Un petit message près du logo VRM : ventes, bordereaux, messages captés.', tab: 'settings', pour: 'tous', mode: 'tous' },
   { id: 'carte-favoris-annonces-ventes', date: '2026-11-14', titre: 'Favoris, annonces, ventes dans la carte VRM', phrase: 'Le compte connecté d’abord ; les autres floutés, sans action possible.', tab: 'favoris', pour: 'tous', mode: 'tous' },

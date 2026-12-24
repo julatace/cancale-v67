@@ -20,7 +20,6 @@ import { etapeMotVc, vcVenteAnnulee, montantRecuVc, dateVenteVc, fraisVc, etatAn
 import { lignesDuReleve } from '../lignesReleve.js';
 import { useReleveStats, lireStatsStock } from '../argent/releveStats.js';   // (23 déc., lot argent-analyses) une lecture, deux lecteurs   // (9 déc., lot ebay-chiffres) les lignes du relevé, une règle
 import { lireAutresSitesStats } from '../lectureAutresSites.js';   // (15 déc., lot vitesse-par-site) une lecture, deux lecteurs
-import VitesseParSiteCarte from '../VitesseSites.jsx';   // (15 déc., lot vitesse-par-site) le délai de vente d'un modèle, site par site
 import { datesMiseAutres, enLigneAutres, bilanSite, SITES_PARITE } from '../delaisSites.js';   // (4 déc., lot parite-app) Leboncoin et Vestiaire : délai, taux, ce qui part vite
 import { lbcListingsSession, lireBaseRelue, annonceLbcEnVente, annoncesLbcVendues, useProfilVendeur } from '../App.jsx';
 import { caAutresParJour, sommePlage, resumeFinaliseVestiaire } from '../caAutresParJour.js';   // (11 nov., parité) le finalisé des autres plateformes par jour
@@ -1336,7 +1335,7 @@ function LegendeBarres({ libelles }) {
 // « Pas su » s'écrit « — » avec la raison ; une seule couleur d'accent : la
 // barre en cours et la taille la plus vendue (§7). Banc : stats-vitrine.
 // (4 déc., lot parite-app) Les lectures de Leboncoin et Vestiaire : déplacées TELLES QUELLES dans src/lectureAutresSites.js
-// (15 déc., lot vitesse-par-site) — la vitesse de vente par site (fiche, « Publier ailleurs ») lit les MÊMES dates.
+// (15 déc., lot vitesse-par-site ; le « délai de vente par site » est RETIRÉ le 23 déc., décision de Julien).
 // (23 déc., lot argent-analyses) `useReleveStats` vit dans src/argent/releveStats.js (Argent › Analyses lit les MÊMES lignes).
 const SITE_COURT = { Leboncoin: 'Leboncoin', eBay: 'eBay', Vestiaire: 'Vestiaire' };
 // (9 nov.) Les axes de « Ce qui part vite » et la clé de groupe de chacun.
@@ -2420,8 +2419,6 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       <MeilleuresSources owner={(AUTH.user && AUTH.user.id) || ''} Retour={FermeAuRetour} ici="argent"/>
       {/* (10 nov., lot BM) « Vitesse d'envoi » : lu dans `vrm_vitesse_envoi` (src/vitesseEnvoi.js), 30 jours. */}
       <VitesseEnvoi owner={(AUTH.user && AUTH.user.id) || ''}/>
-      {/* (15 déc., lot vitesse-par-site) « Délai de vente par site » : par modèle, d'après SES ventes (src/vitesseSites.js). */}
-      <VitesseParSiteCarte/>
       {/* (16 nov., lot aide-decision) « L'argent qui dort, par meuble » : lu dans `vrm_argent_dort` + les meubles du Stock (src/argentDort.js). */}
       <ArgentDort owner={(AUTH.user && AUTH.user.id) || ''}/>
       {/* (11 nov., lot sante-comptes) « Santé des comptes » : chaque compte Vinted, en forme ou à surveiller (src/SanteComptes.jsx). */}

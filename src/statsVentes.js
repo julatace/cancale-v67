@@ -82,7 +82,7 @@ export const quandTuVends = (lignes, maintenant = Date.now()) => {
   const de = minuitLocal(maintenant, -364), a = minuitLocal(maintenant, 1);
   const jours = Array.from({ length: 7 }, (_, i) => ({ i, n: 0, eur: 0 }));   // 0 = lundi
   const heures = Array.from({ length: 24 }, (_, h) => ({ h, n: 0 }));
-  // (14 nov., idée 158) Le croisement jour × heure (lundi = 0), pour « la meilleure heure » (src/meilleureHeure/).
+  // (14 nov., idée 158) Le croisement jour × heure (lundi = 0), pour Statistiques (la « meilleure heure » de republication, src/meilleureHeure/, retirée le 23 déc.).
   const grille = Array.from({ length: 7 }, () => Array(24).fill(0));
   let n = 0, sansHeure = 0, c = Array(7).fill(0);
   for (const l of lignes) {

@@ -8,6 +8,9 @@
 //      « Annuler » non : rien ne part ;
 //   R. les automatismes : retour auto ÉTEINT par défaut ; l'allumer montre les motifs ;
 //   J. le journal : « Annuler » seulement sur un geste réversible réussi ;
+//   S. (23 déc., finitions-ebay) les saisies en FEUILLE VRM, plus de window.prompt : répondre à l'avis (vide ⇒ bouton éteint,
+//      81 caractères ⇒ la raison dite, valable ⇒ SA confirmation ; « Non » ⇒ rien ne part), renommer un rayon (pré-rempli,
+//      même nom ⇒ éteint, nouveau nom ⇒ envoyé) ; champ et boutons ≥ 44 px ; aucun dialogue du navigateur ;
 //   M. aucun défilement horizontal, cibles ≥ 44 px dans l'écran, au plus un bouton plein, aucune erreur de page ; aucun pseudo d'acheteur.
 const path = require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
@@ -51,7 +54,10 @@ const REP = {
   // (24 déc., ebay-lancement) les automatismes du lancement et les impayés d'eBay
   impayeslire: () => ({ ok: true, impayes: { actif: false, delai: 7, remettre: false } }),
   gererregler: (b) => { ENVOIS.push({ action: 'gererregler', ...b }); return { ok: true, reglages: { suivi: true, encheres: true, retour: { actif: true, motifs: [], montantMaxC: null }, ...(b.reglages || {}) } }; },
+  gererrepondreavis: (b) => { ENVOIS.push(b); return { ok: true }; },
+  gererrayon: (b) => { ENVOIS.push(b); return { ok: true }; },
 };
+// (23 déc., finitions-ebay) le compte eBay relié manquait aussi sur sa branche : `rows` ci-dessus le sert (fusion du 24 déc.).
 let ko = 0, okc = 0;
 const dit = (c, m, d) => { if (c) okc++; else ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d ? ' — ' + String(d).slice(0, 300) : '')); };
 const essaie = async (quoi, fn) => { try { return await fn(); } catch (er) { dit(false, quoi, 'a levé : ' + String((er && er.message) || er).split('\n')[0].slice(0, 200)); return null; } };
@@ -112,7 +118,7 @@ async function ouvrir(b, vp, sombre) {
     const q = route.request(); let b = {}; try { b = JSON.parse(q.postData() || '{}'); } catch (_) {}
     appels.push(b.action || '');
     const j = (d, st) => route.fulfill({ status: st || 200, contentType: 'application/json', body: JSON.stringify(d) });
-    if (q.method() !== 'POST') return j({ ok: true, ready: true, canConsent: true });
+    if (q.method() !== 'POST') return j({ ready: true, canConsent: true, ...({ ok: true, connected: true, comptes: [{ cle: 'aaaaaaaaaaaaaaaa', pseudo: 'vendeur_fr', principal: true, relie: true, type: 'particulier', site: 'FR', siteLu: true, marche: { nom: 'eBay.fr', devise: 'EUR', domaine: 'www.ebay.fr', pays: 'FR' }, jeton: null }] }) });   // l'état de connexion se lit aussi en GET
     if (REP[b.action]) { const r = REP[b.action](b); return j(r, r && r.ok === false ? 409 : 200); }
     return j({ ok: true, connected: true, comptes: [{ cle: 'aaaaaaaaaaaaaaaa', pseudo: 'vendeur_fr', principal: true, relie: true, type: 'particulier', site: 'FR', siteLu: true, marche: { nom: 'eBay.fr', devise: 'EUR', domaine: 'www.ebay.fr', pays: 'FR' }, jeton: null }] });
   });
@@ -122,7 +128,8 @@ const capt = async (pg, nom) => { try { await pg.waitForTimeout(700); fs.mkdirSy
 const aller = async (pg) => {
   const u = `http://localhost:${PORT}/?tab=ebay`;
   try { await pg.goto(u, { waitUntil: 'domcontentloaded' }); } catch (_) { await pg.waitForTimeout(500); await pg.goto(u, { waitUntil: 'domcontentloaded' }); }
-  await pg.waitForSelector('[data-ebe-reglages]', { timeout: 30000 });
+  try { await pg.waitForSelector('[data-ebe-reglages]', { timeout: 30000 }); }
+  catch (e) { await capt(pg, 'echec-' + pg.viewportSize().width); console.log('    écran : ' + (await pg.evaluate(() => document.body.innerText.slice(0, 300).replace(/\n+/g, ' | ')))); throw e; }
   await pg.click('[data-ebe-reglages]');
   await pg.click('[data-ebe-rubrique="gerer"]', { timeout: 15000 });
   await pg.waitForSelector('[data-ebg-ecran]', { timeout: 30000 });
@@ -170,11 +177,11 @@ const mesures = (pg) => pg.evaluate(() => {
         await capt(pg, nom + '-feuille');
         await pg.click('[data-ebg-geste="refus-mini"]');
         // (24 déc.) la VRAIE confirmation (src/App.jsx, `vrm-confirmation`, `data-confirmation`) : « Annuler » est son bouton sans `data-confirmer-ok`.
-        const annuler = await pg.waitForSelector('[data-confirmation] button:not([data-confirmer-ok]):not([aria-label]), .vrm-confirmation button:not([data-confirmer-ok]):not([aria-label])', { timeout: 5000 }).catch(() => null);
+        const annuler = await pg.waitForSelector('[data-confirmation] button:not([data-confirmer-ok]):not([aria-label]), .vrm-confirmation button:not([data-confirmer-ok]):not([aria-label]), .vrm-confirmation [data-v4d-secondaire], [data-confirm-cancel], [data-confirmer-non]', { timeout: 5000 }).catch(() => null);
         if (annuler) { await annuler.click(); await pg.waitForTimeout(300); }
         dit(annuler && ENVOIS.length === 0, 'F2. « Annuler » dans la confirmation : rien n’est envoyé', String(ENVOIS.length));
         await pg.click('[data-ebg-geste="refus-mini"]');
-        const oui = await pg.waitForSelector('[data-confirmer-ok]', { timeout: 5000 }).catch(() => null);
+        const oui = await pg.waitForSelector('[data-confirmer-ok], [data-confirm-ok], [data-confirmer-oui]', { timeout: 5000 }).catch(() => null);
         if (oui) { await oui.click(); await pg.waitForTimeout(600); }
         dit(ENVOIS.length === 1 && ENVOIS[0].confirme === true && ENVOIS[0].itemId === '110000000001', 'F3. confirmé ⇒ un envoi, avec `confirme: true`, cette annonce', JSON.stringify(ENVOIS));
         await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
@@ -207,6 +214,44 @@ const mesures = (pg) => pg.evaluate(() => {
         if (oui2) { await oui2.click(); await pg.waitForTimeout(600); }
         const env = ENVOIS.filter((e) => e.action === 'gererregler').pop();
         dit(env && env.confirme === true && env.reglages && env.reglages.enchereFixe && env.reglages.enchereFixe.actif === true && env.reglages.annulation.actif === false, 'L5. confirmé ⇒ enregistré avec `confirme: true` (enchère allumée, annulation éteinte)', JSON.stringify(env));
+        // ── S : les saisies en feuille ──
+        let dialogue = 0; pg.on('dialog', (d) => { dialogue++; d.dismiss().catch(() => {}); });
+        await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
+        ENVOIS.length = 0;
+        await pg.click('[data-ebg-avis="Neutral"]');
+        await pg.waitForSelector('[data-efin-saisie-sorte="avis"] textarea[data-efin-saisie-champ]', { timeout: 8000 });
+        const okVide = await pg.getAttribute('[data-efin-saisie-sorte="avis"] [data-efin-saisie-ok]', 'data-efin-saisie-ok');
+        await pg.fill('[data-efin-saisie-sorte="avis"] [data-efin-saisie-champ]', 'x'.repeat(81));
+        const trop = await pg.evaluate(() => ({ ok: document.querySelector('[data-efin-saisie-sorte="avis"] [data-efin-saisie-ok]').getAttribute('data-efin-saisie-ok'), r: document.querySelector('[data-efin-saisie-sorte="avis"] [data-efin-saisie-raison]').getAttribute('data-efin-saisie-raison'), t: document.querySelector('[data-efin-saisie-sorte="avis"] .efin-saisie-aide').textContent }));
+        dit(okVide === '0' && trop.ok === '0' && trop.r === '1' && /80/.test(trop.t), `S1. ${nom} : avis vide ⇒ bouton éteint ; 81 caractères ⇒ « 80 caractères au plus » dit`, JSON.stringify({ okVide, trop }));
+        await pg.fill('[data-efin-saisie-sorte="avis"] [data-efin-saisie-champ]', 'Merci, le colis est parti le jour même.');
+        const tailles = await pg.evaluate(() => [...document.querySelectorAll('[data-efin-saisie] textarea, [data-efin-saisie] input, [data-efin-saisie] button')].filter((x) => x.getBoundingClientRect().width).map((x) => Math.round(x.getBoundingClientRect().height)));
+        dit(tailles.length >= 3 && tailles.every((h) => h >= 44), `S2. ${nom} : champ et boutons de la feuille ≥ 44 px`, tailles.join(','));
+        await capt(pg, nom + '-saisie-avis');
+        await pg.click('[data-efin-saisie-sorte="avis"] [data-efin-saisie-ok="1"]');
+        const nonS = await pg.waitForSelector('[data-confirmation] button:not([data-confirmer-ok]):not([aria-label]), .vrm-confirmation button:not([data-confirmer-ok]):not([aria-label]), .vrm-confirmation [data-v4d-secondaire], [data-confirm-cancel], [data-confirmer-non]', { timeout: 5000 }).catch(() => null);
+        if (nonS) { await nonS.click(); await pg.waitForTimeout(400); }
+        dit(!!nonS && ENVOIS.length === 0 && !(await pg.$('[data-efin-saisie-sorte="avis"]')), 'S3. « Répondre » ⇒ SA confirmation ; « Non » ⇒ rien ne part, la feuille est fermée', JSON.stringify(ENVOIS));
+        await pg.click('[data-ebg-avis="Neutral"]');
+        await pg.waitForSelector('[data-efin-saisie-sorte="avis"] [data-efin-saisie-champ]', { timeout: 8000 });
+        await pg.fill('[data-efin-saisie-sorte="avis"] [data-efin-saisie-champ]', 'Merci, le colis est parti le jour même.');
+        await pg.click('[data-efin-saisie-sorte="avis"] [data-efin-saisie-ok="1"]');
+        const ouiS = await pg.waitForSelector('[data-confirmer-ok], [data-confirm-ok], [data-confirmer-oui]', { timeout: 5000 }).catch(() => null);
+        if (ouiS) { await ouiS.click(); await pg.waitForTimeout(600); }
+        dit(ENVOIS.length === 1 && ENVOIS[0].action === 'gererrepondreavis' && ENVOIS[0].feedbackId === '900000000001' && ENVOIS[0].texte === 'Merci, le colis est parti le jour même.' && ENVOIS[0].confirme === true,
+          'S4. confirmé ⇒ une réponse, ce texte, cet avis, `confirme: true`', JSON.stringify(ENVOIS));
+        ENVOIS.length = 0;
+        await pg.click('[data-ebg-rayon="1"]');
+        await pg.waitForSelector('[data-efin-saisie-sorte="rayon"] input[data-efin-saisie-champ]', { timeout: 8000 });
+        const pre = await pg.inputValue('[data-efin-saisie-sorte="rayon"] [data-efin-saisie-champ]');
+        const okPareil = await pg.getAttribute('[data-efin-saisie-sorte="rayon"] [data-efin-saisie-ok]', 'data-efin-saisie-ok');
+        dit(pre === 'Vêtements' && okPareil === '0', 'S5. renommer : le nom actuel pré-rempli, bouton éteint tant qu’il ne change pas', JSON.stringify({ pre, okPareil }));
+        await pg.fill('[data-efin-saisie-sorte="rayon"] [data-efin-saisie-champ]', 'Vêtements femme');
+        await capt(pg, nom + '-saisie-rayon');
+        await pg.press('[data-efin-saisie-sorte="rayon"] [data-efin-saisie-champ]', 'Enter');
+        await pg.waitForTimeout(600);
+        dit(ENVOIS.length === 1 && ENVOIS[0].action === 'gererrayon' && ENVOIS[0].quoi === 'renommer' && ENVOIS[0].rayonId === '1' && ENVOIS[0].nom === 'Vêtements femme', 'S6. « Enregistrer » ⇒ le rayon 1 renommé, ce nom', JSON.stringify(ENVOIS));
+        dit(dialogue === 0, 'S7. aucun dialogue du navigateur (window.prompt) n’a été ouvert', String(dialogue));
         dit(!errs.length, `M4. ${nom} : aucune erreur de page`, errs.join(' | '));
       });
       await ctx.close();

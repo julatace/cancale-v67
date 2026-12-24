@@ -3147,6 +3147,50 @@ async function handleApp(req, res) {
   }
 }
 
+// ── (23 déc., finitions-ebay — Julien : « oui fais tout ») L'HORLOGE SERVEUR DES ANNONCES « PRÉVUES » ─────────────────────
+// Le passage `?moment=ebayprevues` de api/ship-reminders.js (api/_lib/ebay-prevues.js, pg_cron toutes les 5 min, migration 075)
+// publie à l'heure une annonce « Prévue » MÊME APP FERMÉE. Il n'a pas de session : il appelle ICI les MÊMES gestes que l'app
+// (`pubverify`, `programmer`, `quantiteslire`), au nom du vendeur dont il relit la ligne, avec les portes de la route recalculées
+// côté serveur — eBay ouvert à ce compte (« Bientôt » pour les clients), abonnement, SA plateforme dans SON offre, clés eBay,
+// compte et marché connus, garde de création (enchères) ; ensuite les gardes du geste lui-même (N° et numérotation, une annonce
+// par N° relue chez eBay, frais revérifiés, identifiant d'envoi). Aucun autre geste n'est ouvert à ce chemin.
+// ⇒ { status, body } comme la route (jamais une exception : `status: 0` = pas su).
+const ACTIONS_SERVEUR_PREVUES = Object.freeze({ pubverify: (b, ctx) => handleVerify(b, ctx), programmer: (b, ctx) => handleProgrammer(b, ctx), quantiteslire: (b, ctx) => handleQuantitesLire(b, ctx) });
+export async function actionEbayServeur(owner, compteRef, action, corps) {
+  if (typeof owner !== 'string' || !owner || !Object.prototype.hasOwnProperty.call(ACTIONS_SERVEUR_PREVUES, action)) return { status: 400, body: { ok: false, reason: 'action', error: 'geste refusé' } };
+  return _quotaEbay.run({ quota: false }, () => avecAppelsEbay(owner, async () => {
+    try {
+      const b = { ...(corps || {}), action, ...(compteRef && compteRef !== 'principal' ? { compte: String(compteRef) } : {}) };
+      const proprio = estProprietaireInstallation({ uid: owner }) === true;
+      if (EBAY_FERME_CLIENT.has(action) && !plateformeOuverte({ proprietaire: proprio }, 'ebay')) return { status: 403, body: { ok: false, reason: 'bientot', error: PHRASE_BIENTOT } };
+      if (action !== 'quantiteslire') {
+        const acces = await accesVendeur(owner);
+        if (acces === false) return { status: 402, body: { ok: false, reason: 'abonnement', error: "Ton abonnement VRM n'est plus actif." } };
+        let pe = null; try { pe = await planServeur(owner, { proprietaire: proprio }); } catch (_) { pe = null; }
+        if (!pe || pe.pasSu) return { status: 503, body: { ok: false, reason: 'pas-su', error: "Je n'ai pas pu lire ton offre : rien n'est parti." } };
+        if (pe.plan === PLAN_GRATUIT || !plateformeDansOffre(pe.plan == null ? null : pe.regle, 'ebay')) return { status: 403, body: { ok: false, reason: 'offre-plateforme', error: 'eBay n’est pas dans ton offre : rien n’est parti.' } };
+        const de = pe.plan ? decisionEbayPlan(pe.regle, action) : null;
+        if (de && !de.ok) return { status: 402, body: { ok: false, reason: 'offre', error: "Ce geste n'est pas dans ton offre." } };
+      }
+      if (!keysReady()) return { status: 503, body: { ok: false, reason: 'no-key', error: 'eBay indisponible.' } };
+      poserMotsRequete(await lireReglageVendeur(MAIN_MOTS, owner), owner);
+      const rc = await resoudreCompte(b.compte, owner);
+      if (!rc.ok) return { status: rc.status, body: rc.body };
+      const ctx = { owner, compte: rc.compte };
+      const marche = marcheDuCompte(rc.compte);
+      if (action !== 'quantiteslire' && (!marche || rc.compte.siteInconnu)) return { status: !marche ? 409 : 503, body: { ok: false, reason: !marche ? 'marche-non-gere' : 'marche-pas-su', error: 'Site eBay du compte inconnu : rien n’est parti.' } };
+      if (action !== 'quantiteslire') {
+        const g = await avecMarche(marche || MARCHE_DEFAUT, () => reglagesVente.gardeCreation(b, ctx));
+        if (g) return { status: g.status, body: g.body };
+      }
+      return await avecMarche(marche || MARCHE_DEFAUT, () => ACTIONS_SERVEUR_PREVUES[action](b, ctx));
+    } catch (e) {
+      const reseau = e && (e.name === 'TimeoutError' || e.name === 'AbortError' || (e.name === 'TypeError' && String(e.message).toLowerCase().includes('fetch')));
+      return { status: reseau ? 0 : 500, body: { ok: false, reason: reseau ? 'incertain' : 'interne', error: reseau ? 'eBay injoignable' : 'Erreur de VRM' } };
+    }
+  }));
+}
+
 export default async function handler(req, res) {
   const mode = (req.query && req.query.mode) || '';
   if (mode !== 'deletion') res.setHeader('Cache-Control', 'no-store');   // (11 nov., B118) un état par vendeur ne se met pas en cache

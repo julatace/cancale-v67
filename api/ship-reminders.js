@@ -62,6 +62,8 @@ import { ordreStable, finALaFrontiere } from './_lib/ordre-stable.js';
 import { repondreSansCleService } from './_lib/cle-service.js';
 import { lireProjection as lireProjectionEbay, comptesActifs, normaliserRegistre, lireDonnee as lireDonneeEbay, modifierDonnee as modifierDonneeEbay, jetonApplication, oublierJetonApplication, lireComptes as lireComptesEbay, lireReglageVendeur as lireReglageEbay, accessToken as jetonEbayVendeur } from './_lib/ebay.js';
 import { passageAutomatismesEbay } from './_lib/ebay-automatismes.js';
+import { passagePrevuesEbay } from './_lib/ebay-prevues.js';   // (23 déc., finitions-ebay) l'horloge serveur des annonces eBay « Prévues »
+import { actionEbayServeur } from './ebay.js';   // (23 déc., finitions-ebay) les gestes eBay de la route, sans session, pour ce passage seul
 import { passageGererEbay } from './_lib/ebay-gerer.js';   // (23 déc., lot ebay-gestion) retour auto, suivis, enchères dans l'heure   // (28 nov., lot ebay-automatismes)
 import { passageEncoreEbay } from './_lib/ebay-encore-serveur.js';   // (11 déc., ebay-vendue-ailleurs-serveur) vendu ailleurs, encore sur eBay
 import { passageAlertesEbay, notifAlertes } from './_lib/ebay-alertes.js';
@@ -2467,6 +2469,25 @@ async function passageDuCron(req, res, moment, bailEtat) {
     res.status(fait && !v.echecs ? 200 : fait ? 500 : 503).json({ ok: !!fait && !v.echecs, moment: 'ebayveille', ...nombres });
     return;
   }
+  // (23 déc., finitions-ebay — Julien : « oui fais tout ») `?moment=ebayprevues` : LES ANNONCES eBAY « PRÉVUES » publiées à
+  // l'heure MÊME APP FERMÉE, et RIEN d'autre — pg_cron toutes les 5 min (supabase/migrations/075-prevues-ebay-cron.sql, appliquée
+  // par Julien). Seuls les vendeurs dont la ligne `ebay_brouillons` est DUE (`data.prochaine` passée) sont lus
+  // (api/_lib/ebay-prevues.js) ; sélection pas lue ⇒ 503. Jamais publiée deux fois (identifiant d'envoi rangé avant l'envoi).
+  if (moment === 'ebayprevues') {
+    let r = null;
+    try {
+      const cl = await cloisonnee();
+      if (!cl) { res.status(503).json({ ok: false, moment: 'ebayprevues', raison: cl === null ? 'base injoignable' : 'cloisonnement-requis' }); return; }
+      r = await passagePrevuesEbay({
+        lire: fetchPaginated, lireDonnee: lireDonneeEbay, modifierDonnee: modifierDonneeEbay, ebay: (o, c, a, b) => contexteVendeur.run({ owner: o }, () => actionEbayServeur(o, c, a, b)),
+        pousser: (o, n) => contexteVendeur.run({ owner: o }, () => sendPushToAll(n)),
+        uuid: () => crypto.randomUUID().replace(/-/g, '').toUpperCase(), exclus: [PROPRIETAIRE_NEUTRE], budgetMs: 200000,
+      });
+    } catch (e) { r = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
+    const { fait, ...nombres } = r || {};
+    res.status(fait ? (r.echecs ? 500 : 200) : 503).json({ ok: !!fait && !r.echecs, moment: 'ebayprevues', ...nombres });
+    return;
+  }
   if (moment === 'ebayauto') {
     const t0EbayAuto = Date.now();
     let r = null;
@@ -2505,9 +2526,9 @@ async function passageDuCron(req, res, moment, bailEtat) {
         lireComptes: lireComptesEbay, comptesActifs, lireProjection: lireProjectionEbay, acces: accesVendeur, budgetMs: tempsGerer,
         // (24 déc., ebay-lancement) le plancher des enchères remises à prix fixe, et « fait seul » (registre vrm_auto_dit) pour
         // les retours, annulations et enchères traités par SES règles.
-        // (24 déc.) la notification « fait seul » (registre `vrm_auto_dit`) arrive avec le train ext 18 (claude/ext-bravo-bilan-23dec) : branchée
-        // seulement si sa route est là (typeof ne lève rien sur un nom absent) ; sinon le passage tourne sans notifier.
-        lireReglageVendeur: lireReglageEbay, notifierGestes: typeof notifierGestesEbay === 'function' ? (o, journal) => contexteVendeur.run({ owner: o }, () => notifierGestesEbay(journal)) : undefined,
+        // (24 déc.) la notification « fait seul » (registre `vrm_auto_dit`) arrive avec le train ext 18 (claude/ext-bravo-bilan-23dec) :
+        // elle se branchera ici (`notifierGestes`) avec sa route ; d'ici là le passage tourne sans notifier.
+        lireReglageVendeur: lireReglageEbay,
         pousser: (o, n) => contexteVendeur.run({ owner: o }, () => sendPushToAll(n)) });
     } catch (e) { gerer = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
     const { fait, ...nombres } = r || {};

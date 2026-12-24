@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['eBay: ogni inserzione giusta', 'Il suo N°, le condizioni, il tuo paese, la tua valuta.'],
     de: ['eBay: jedes Angebot stimmt', 'Seine Nr., sein Zustand, dein Land, deine Währung.'],
   },
+  'ebay-prevues-serveur': {
+    en: ['Scheduled eBay listings, published with the app closed', 'A notification when it goes live, or why not.'],
+    es: ['Anuncios de eBay previstos, publicados con la app cerrada', 'Un aviso cuando está en línea, o por qué no.'],
+    it: ['Annunci eBay previsti, pubblicati ad app chiusa', 'Una notifica quando è online, o perché no.'],
+    de: ['Geplante eBay-Anzeigen, auch bei geschlossener App veröffentlicht', 'Eine Mitteilung, wenn sie online ist, oder warum nicht.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],
@@ -348,12 +354,6 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['30 ripubblicazioni al giorno, fino a 50', 'Si regola nelle Impostazioni dell’estensione.'],
     de: ['30 Neueinstellungen pro Tag, bis 50', 'In den Einstellungen der Erweiterung.'],
   },
-  'heures-par-compte': {
-    en: ['Your best times, account by account', 'Computed from your sales, in Paris time.'],
-    es: ['Tus mejores horas, cuenta por cuenta', 'Calculadas con tus ventas, en hora de París.'],
-    it: ['I tuoi orari migliori, account per account', 'Calcolati sulle tue vendite, in ora di Parigi.'],
-    de: ['Deine besten Zeiten, Konto für Konto', 'Aus deinen Verkäufen, in Pariser Zeit.'],
-  },
   'venir-autre-outil': {
     en: ['Coming from another tool in 2 minutes', 'Templates, minimum prices and pace brought over.'],
     es: ['Venir de otra herramienta en 2 minutos', 'Mensajes tipo, precios mínimos y ritmo recuperados.'],
@@ -529,10 +529,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Der Roboter schlägt ein Paket vor', 'Nie unter der Summe deiner Mindestpreise.'],
   },
   'ia-trois-conseils': {
-    en: ['Shady buyer, best time, best photo', 'Three tips computed on your device, you decide.'],
-    es: ['Comprador sospechoso, mejor momento, mejor foto', 'Tres consejos calculados en tu dispositivo, tú decides.'],
-    it: ['Acquirente sospetto, momento migliore, foto migliore', 'Tre consigli calcolati sul tuo dispositivo, decidi tu.'],
-    de: ['Verdächtiger Käufer, beste Zeit, bestes Foto', 'Drei Tipps auf deinem Gerät berechnet, du entscheidest.'],
+    en: ['Shady buyer, best photo', 'Two tips computed on your device, you decide.'],
+    es: ['Comprador sospechoso, mejor foto', 'Dos consejos calculados en tu dispositivo, tú decides.'],
+    it: ['Acquirente sospetto, foto migliore', 'Due consigli calcolati sul tuo dispositivo, decidi tu.'],
+    de: ['Verdächtiger Käufer, bestes Foto', 'Zwei Tipps auf deinem Gerät berechnet, du entscheidest.'],
   },
   'relier-photo-departage': {
     en: ['Linking: the photo breaks the tie', 'Pickup date, flaws, similar photos; your tap links.'],
@@ -1961,12 +1961,6 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Un gasto desde el «+»', 'Importe, fecha, categoría: cuenta en el beneficio del mes.'],
     it: ['Una spesa dal «+»', 'Importo, data, categoria: conta nell’utile del mese.'],
     de: ['Eine Ausgabe über das „+“', 'Betrag, Datum, Kategorie: im Gewinn des Monats gezählt.'],
-  },
-  'vitesse-par-site': {
-    en: ['Time to sell, site by site', 'How many days this model takes to sell, on each site.'],
-    es: ['El tiempo de venta, sitio por sitio', 'Cuántos días tarda este modelo en venderse, en cada sitio.'],
-    it: ['Il tempo di vendita, sito per sito', 'Quanti giorni impiega questo modello a vendersi, su ogni sito.'],
-    de: ['Die Verkaufsdauer, Seite für Seite', 'Wie viele Tage dieses Modell zum Verkauf braucht, auf jeder Seite.'],
   },
   'rendu-sites': {
     en: ['Sites drawn the same everywhere', 'A sharp logo, the status in one word, the listing as on the site.'],

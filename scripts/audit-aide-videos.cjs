@@ -157,7 +157,9 @@ function juger(x) {
   const CONST_ACCUEIL = path.join('src', 'accueil', 'video.js');
   const lecteurOk = (f, t) => (f === CONST_ACCUEIL && !/\/aide\/videos/.test(t) && (t.match(/\.mp4['"`]/g) || []).length === 1)
     || (f === LECTEUR_ACCUEIL && !/\/aide\/videos/.test(t) && !/\.mp4['"`]/.test(t) && /src=\{VIDEO\.mp4\}/.test(t) && /preload="none"/.test(t) && !/preload="(?:auto|metadata)"/.test(t));
-  const ecrivent = Object.entries(x.sources).filter(([f, s]) => f !== path.join('src', 'aideVideos.js') && /\/aide\/videos|\.mp4['"`]/.test(s) && !lecteurOk(f, s)).map(([f]) => f);
+  // (24 déc.) Un NOM de fichier sans chemin (`video-vrm.mp4`, la vidéo qu'eBay reçoit, fabriquée dans le navigateur à partir de
+  // SES photos : src/ebay/videoDepuisPhotos.js) n'est pas une vidéo publiée : seule une ADRESSE (avec « / ») en est une.
+  const ecrivent = Object.entries(x.sources).filter(([f, s]) => f !== path.join('src', 'aideVideos.js') && /\/aide\/videos|\/[^'"`\s/]*\.mp4['"`]/.test(s) && !lecteurOk(f, s)).map(([f]) => f);
   dit(!ecrivent.length, `/aide/videos n'est écrit que dans src/aideVideos.js${ecrivent.length ? ' — aussi : ' + ecrivent.join(', ') : ''}`);
   const importent = Object.entries(x.sources).filter(([, s]) => /from ['"][./]*aideVideos\.js['"]/.test(s)).map(([f]) => f);
   dit(importent.length === 1 && importent[0] === path.join('src', 'composants', 'AideVideo.jsx'), `seul AideVideo.jsx importe la table (${importent.join(', ')})`);
