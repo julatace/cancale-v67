@@ -72,7 +72,11 @@ const registre = (o) => o.pg.evaluate(() => { try { return JSON.parse(localStora
         await o.pg.waitForTimeout(4200);
         const r = await registre(o);
         const notes = r && r.vus && r.vus[genre] ? Object.keys(r.vus[genre]) : [];
-        dire(vues.length > 0 && vues.every((id) => notes.includes(id)), `${v} · N2 les ${vues.length} marques visibles sont notées vues (registre synchronisé : ${notes.length})`);
+        // (24 déc.) `P.pret` attend 2,8 s après l'ouverture : une liste qui arrive vite (Messages) a déjà vu ET effacé ses rangées
+        // visibles avant le premier relevé (1 s + 1,6 s + 0,7 s). On juge donc : des rangées sont notées vues, aucune de celles
+        // relevées hors de l'écran ne l'est, et toute marque relevée visible l'est.
+        const caches0 = m0.filter((m) => m.cache).map((m) => m.id);
+        dire(notes.length > 0 && vues.every((id) => notes.includes(id)) && caches0.every((id) => !notes.includes(id)), `${v} · N2 ${notes.length} rangées vues à l'écran sont notées vues (registre synchronisé ; relevées visibles : ${vues.length}, hors de l'écran jamais notées : ${caches0.length})`);
         const m1 = await marques(o, genre);
         dire(vues.every((id) => !m1.some((m) => m.id === id)), `${v} · N2 elles se sont effacées (${m1.length} restent, hors de l'écran : ${m0.filter((m) => !m.visible).length})`);
         dire(m0.filter((m) => m.cache).every((x) => m1.some((m) => m.id === x.id)), `${v} · N2 celles hors de l'écran restent allumées (${m0.filter((m) => m.cache).length})`);
