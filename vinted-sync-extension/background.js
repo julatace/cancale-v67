@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.802.0';
+const CODE_VERSION = '5.803.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -3454,6 +3454,36 @@ async function listeCmdEnPause(type) {
 async function noterListeCmdAbsente(type) {
   try { const s = (await chrome.storage.local.get(LISTE_CMD_ABSENTE))[LISTE_CMD_ABSENTE] || {}; s[type] = { at: Date.now() }; await chrome.storage.local.set({ [LISTE_CMD_ABSENTE]: s }); } catch (_) {}
   try { noterDiag(`lecture_commandes_liste_absente_${type}`); } catch (_) {}
+}
+// 5.803 (<liste-cmd-refusee-regle>) : la liste de « Mes commandes » refusée 403 par Vinted ⇒ plus demandée 24 h (un essai par
+//   jour), à aucune de ses adresses ; la pause de ce 403 n'est PAS touchée. Lue ⇒ la mise de côté tombe.
+const LISTE_CMD_REFUSEE = 'vrmListeCmdRefusee';
+const LISTE_CMD_REFUSEE_MS = 24 * 3600000;
+async function listeCmdRefusee(type) {
+  try { const s = (await chrome.storage.local.get(LISTE_CMD_REFUSEE))[LISTE_CMD_REFUSEE] || {}; const at = Number(s[type] && s[type].at) || 0; const age = Date.now() - at; return at > 0 && age >= 0 && age < LISTE_CMD_REFUSEE_MS; } catch (_) { return false; }
+}
+async function noterListeCmdRefusee(type, statut) {
+  if (!TYPES_CMD_ABSENTE.includes(type)) return;
+  try { const s = (await chrome.storage.local.get(LISTE_CMD_REFUSEE))[LISTE_CMD_REFUSEE] || {}; s[type] = { at: Date.now(), st: Number(statut) || 0 }; await chrome.storage.local.set({ [LISTE_CMD_REFUSEE]: s }); } catch (_) {}
+  try { noterDiag(`lecture_commandes_refusee_pose_${type}`); } catch (_) {}
+}
+// ══ 5.803 (24 déc., Julien : « tu as pas ce que Vintex fait » ; sa règle du 7 déc. : « fais tout comme Vintex ») — LES VENTES
+//    LUES COMME VINTEX ══════════════════════════════════════════════════════════════════════════════════════════════════
+//  Vintex n'emploie AUCUNE liste de commandes (mesuré à l'Observateur, `2026-12-07-ventes-achats-vintex.md`,
+//  `2026-12-08-requetes-vintex.md`) : depuis l'onglet vinted.fr il lit `users/current`, le dressing, la boîte, le porte-monnaie,
+//  puis le DÉTAIL de chaque commande (`www.vinted.fr/api/v2/transactions/{n°}`). VRM fait cela aussi (`commandesBoiteTick`,
+//  5.570) — mais la moisson de visite demandait EN PLUS la liste de « Mes commandes » sur `api.vinted.fr`
+//  (`/escrow-orders/api/v2/current-user/escrow-orders`, 5.583/5.684) : une requête que Vintex ne fait jamais, et la SEULE que
+//  Vinted refusait (403 ×3 chez Julien le 24 déc. ⇒ « Vinted freine VRM » jusqu'au 4e palier ; 401 ×17 sur un autre compte).
+//  ⇒ PAR DÉFAUT (`vintex`), la moisson ne demande plus cette liste : les ventes et achats viennent de la boîte puis du détail,
+//    comme Vintex ; la liste que SA page charge quand il ouvre « Mes commandes » reste captée en passant (aucune requête).
+//    L'ancien chemin reste en réserve (`vrmCmdChemin = 'liste'`), comme `vrmRepubChemin` / `vrmFavorisChemin`.
+const CMD_CHEMIN = 'vrmCmdChemin';
+async function cheminCommandes() {
+  try { return (await chrome.storage.local.get(CMD_CHEMIN))[CMD_CHEMIN] === 'liste' ? 'liste' : 'vintex'; } catch (_) { return 'vintex'; }
+}
+async function effacerListeCmdRefusee(type) {
+  try { const s = (await chrome.storage.local.get(LISTE_CMD_REFUSEE))[LISTE_CMD_REFUSEE] || {}; if (!s[type]) return; delete s[type]; await chrome.storage.local.set({ [LISTE_CMD_REFUSEE]: s }); } catch (_) {}
 }
 async function effacerListeCmdAbsente(type) {
   try { const s = (await chrome.storage.local.get(LISTE_CMD_ABSENTE))[LISTE_CMD_ABSENTE] || {}; if (!s[type]) return; delete s[type]; await chrome.storage.local.set({ [LISTE_CMD_ABSENTE]: s }); } catch (_) {}
@@ -10957,8 +10987,10 @@ function requeteVinted(quoi, fn, qui, req) {
 // Les freins d'une réponse de Vinted (pause 429/403, prudence, carnet, captcha, session expirée) — la même règle pour une
 // réponse à l'heure et pour une réponse tardive (17 déc., constat 6).
 async function freinsReponseVinted(r, quoi, qui, req) {
-  if (r && freinVinted(r.status)) await poserPauseVinted(r.status, quoi, secuRetryAfterMs(r.retryAfter, Date.now()), req || null);
-  if (r && freinVinted(r.status)) noterRefusVinted(quoi, req || null, r, qui);   // 5.568 : la forme du refus, pour en prouver la cause
+  // 5.803 (<frein-de-regle>) : une série dans la page dit LA requête refusée (`r.req`) ; sinon la demande annoncée.
+  const reqFrein = (r && r.req && typeof r.req === 'object' && r.req.c) ? r.req : (req || null);
+  if (r && freinVinted(r.status)) await poserPauseVinted(r.status, quoi, secuRetryAfterMs(r.retryAfter, Date.now()), reqFrein);
+  if (r && freinVinted(r.status)) noterRefusVinted(quoi, reqFrein, r, qui);   // 5.568 : la forme du refus, pour en prouver la cause
   // (Un 403 sur le dressing PUBLIC d'un autre membre parle de CE membre — profil fermé —, pas de la
   //  session qui lit : il a sa propre règle, `vrmEnLigneFreins`. Un 429 ou un captcha, si.)
   const surAutreMembre = quoi === 'public' && Number(r && r.status) === 403;
@@ -18717,7 +18749,13 @@ async function serieDansLaPage(tabId, domain, func, args, nom, apres) {
       const o = res && res[0] && res[0].result;
       if (apres) apres(o);
       // Le statut que la file regarde : le frein reçu dans la page, sinon « lu ».
-      return { status: (o && o.frein) || (o ? 200 : 0), ok: !!o, out: o || null };
+      // 5.803 (<frein-de-regle>) : la requête refusée elle-même (hôte court, chemin sans identifiant) et la forme de la réponse
+      //   vont à la pause et au refus noté (`req`, `json`, `texte`, `entetes`) — plus « GET www <nom de la série> ».
+      const fd = o && o.frein && o.freinDe && typeof o.freinDe === 'object' ? o.freinDe : null;
+      const rq = fd ? formeRequete('GET', fd.url) : null;
+      return { status: (o && o.frein) || (o ? 200 : 0), ok: !!o, out: o || null,
+        ...(fd ? { viaPage: true, json: fd.json || null, texte: String(fd.texte || ''), entetes: fd.entetes && typeof fd.entetes === 'object' ? fd.entetes : {}, retryAfter: (fd.entetes && fd.entetes['retry-after']) || null } : {}),
+        ...(rq ? { req: rq } : {}) };
     } catch (_) { return { status: 0, ok: false, out: null }; }
     finally { _serieDansLaPage.delete(String(domain || '')); }
   }, { domain }, { m: 'GET', h: 'www', c: nom });
@@ -18804,6 +18842,10 @@ async function pageActiveFetch() {
     saute: { sold: await commandesEnPause('sold'), purchased: await commandesEnPause('purchased') },
     // 5.684 : l'adresse connue d'avance de la liste a répondu 404 il y a moins de 24 h ⇒ elle n'est pas redemandée.
     essaiPause: { sold: await listeCmdEnPause('sold'), purchased: await listeCmdEnPause('purchased') },
+    // 5.803 (<liste-cmd-refusee-regle>) : la liste refusée 403 il y a moins de 24 h n'est redemandée à aucune adresse.
+    refusee: { sold: await listeCmdRefusee('sold'), purchased: await listeCmdRefusee('purchased') },
+    // 5.803 : les ventes lues comme Vintex (boîte puis détail) ⇒ la liste de « Mes commandes » ne part pas de la moisson.
+    cheminCmd: await cheminCommandes(),
     // 5.510 : les paramètres que SA page envoie à la nouvelle liste (appris en passant, `apprendreParametresNouvelleListe`).
     nouvelle: await parametresNouvelleListe(),
     // 5.719 (<lecture-nouveau-regle>) : ce que CE navigateur sait de la liste de « Mes commandes » (états, reprise, tour dû).
@@ -18834,6 +18876,9 @@ async function pageActiveFetch() {
         let frein = 0;                        // Vinted a dit « ralentis » : plus rien ne part
         let dernierStatut = 0;                // 5.485 : le statut de la dernière réponse (404 = adresse retirée)
         const casse = [];                     // 5.502 (#1601) : [chemin, statut] des listes de commandes en 404/410
+        let freinDe = null;                   // 5.803 (<frein-de-regle>) : la requête refusée (403/429) et la forme de la réponse
+        let anonPage = '';                    // 5.803 : le `anon_id` de SA page (cookie), envoyé en `x-anon-id` comme la page et Vintex
+        if (!__relais) try { const mm = typeof document !== 'undefined' && /(?:^|;\s*)anon_id=([^;]+)/.exec(document.cookie || ''); anonPage = mm ? decodeURIComponent(mm[1]) : ''; } catch (_) {}
         // 5.583 (<jeton-page-regle>) : le jeton que la PAGE tient MAINTENANT (meta, puis sa config CSRF_TOKEN) ; celui gardé par le
         //   fond seulement en dernier (il peut dater d'une session d'avant : 403 ACCESS_DENIED du 8 déc.).
         let jetonPage = '';
@@ -18850,13 +18895,29 @@ async function pageActiveFetch() {
           dernierStatut = frein || 0;
           if (frein) return null;
           try {
-            const h = { accept: 'application/json' };
+            // 5.803 (comme Vintex et la page de Vinted) : les en-têtes des lectures « de la page » de VRM (`vintedPage`) — accept
+            //   de la page, jeton de la page, `x-anon-id` de SON cookie (Chrome ; par le relais, la page de Vinted pose les siens).
+            const h = { accept: 'application/json, text/plain, */*' };
             if (jetonPage || csrfTok) h['x-csrf-token'] = jetonPage || csrfTok;
+            if (anonPage) h['x-anon-id'] = anonPage;
             const r = await fetch(p, { credentials: 'include', headers: h });
             dernierStatut = (r && Number(r.status)) || 0;
             // 5.502 (#1601) : la liste des commandes en 404/410 notée (compteur posé par le fond, `noterCasseCommandes`).
             if (r && (r.status === 404 || r.status === 410) && /\/api\/v2\/my_orders\?/.test(p)) casse.push([p, r.status]);
-            if (r && (r.status === 429 || r.status === 403)) { frein = r.status; return null; }
+            // <frein-de-regle> 5.803 (24 déc.) : LA requête que Vinted a refusée (son adresse, que le fond réduit à hôte court +
+            //   chemin sans identifiant) et la FORME de sa réponse (en-têtes anti-robot, début du corps) — avant, la pause et le
+            //   refus disaient « GET www moisson-de-visite » : le 403 de la liste des ventes sur api.vinted.fr ne se voyait pas.
+            if (r && (r.status === 429 || r.status === 403)) {
+              frein = r.status;
+              const ent = {};
+              try { for (const k of ['content-type', 'x-datadome', 'cf-mitigated', 'retry-after']) { const v = r.headers && r.headers.get && r.headers.get(k); if (v) ent[k] = String(v).slice(0, 200); } } catch (_) {}
+              let brut = '', js = null;
+              if (typeof r.text === 'function') { try { brut = String(await r.text()).slice(0, 4000); } catch (_) {} try { js = brut ? JSON.parse(brut) : null; } catch (_) {} }
+              else { try { js = await r.json(); } catch (_) {} }   // le relais (Orion) rend le corps déjà lu
+              freinDe = { url: String(p).slice(0, 400), statut: r.status, entetes: ent, json: js && typeof js === 'object' ? js : null, texte: js ? '' : brut.slice(0, 3000) };
+              return null;
+            }
+            // </frein-de-regle>
             if (!r || !r.ok) return null;
             return await r.json();
           } catch (_) { return null; }
@@ -18958,7 +19019,16 @@ async function pageActiveFetch() {
           // 5.684 (17 déc., Julien : « elle doit être capable de lire toute seule » ; « Oui, d'avance ») : cette adresse est CONNUE
           //   D'AVANCE (fournie avec l'extension, la même pour tout compte : « current-user »), sur l'hôte d'API du domaine de l'onglet.
           //   Une adresse APPRISE ailleurs (Vinted l'a changée) passe AVANT ; un 404 de l'adresse connue ⇒ pause 24 h (`essaiPause`).
+          // 5.803 : comme Vintex, aucune liste de commandes demandée (les ventes viennent de la boîte puis du détail).
+          if (incArg && incArg.cheminCmd === 'vintex') { nouv[type] = { statut: 0, pages: 0, n: 0, modeles: modeles0.length, modele: 'vintex', hote: 'page' }; return null; }
           const essaiPause = !!(incArg && incArg.essaiPause && incArg.essaiPause[type]);
+          // <liste-cmd-refusee-regle> 5.803 (24 déc., « Vinted freine VRM » chez Julien : 3 refus 403 de CETTE lecture dans la
+          //   journée, chacun un palier de plus — 15, 30, 60 puis 120 min) : la liste de « Mes commandes » refusée 403 par Vinted
+          //   n'est plus redemandée pendant 24 h, à AUCUNE de ses adresses (connue d'avance, apprises, recette) ; la pause posée
+          //   par ce 403 reste entière (§3 « 403 de Vinted »). Avant, chaque visite après la fin de la pause renvoyait la MÊME
+          //   lecture refusée et montait VRM d'un palier. Lue un jour plus tard ⇒ tout repart seul.
+          if (incArg && incArg.refusee && incArg.refusee[type]) { nouv[type] = { statut: 0, pages: 0, n: 0, modeles: modeles0.length, modele: 'refusee', hote: hoteA ? 'api' : 'page' }; return null; }
+          // </liste-cmd-refusee-regle>
           const ailleurs = modeles0.filter((m) => m && m.chemin !== CH_CMD), memes = modeles0.filter((m) => m && m.chemin === CH_CMD);
           const modeles = ailleurs.concat(hoteA && !essaiPause ? [{ chemin: CH_CMD, params: [['per_page', '20'], ['type', type]], essai: true }] : [], memes);
           // </hote-commandes-regle>
@@ -19004,6 +19074,7 @@ async function pageActiveFetch() {
               e.statut = dernierStatut;
               if (A.chemin) e.chemin = A.chemin;   // 5.613 : le chemin (sans valeur) pour l'auto-diagnostic
               if (A.essai && pg === 1) e.essai = dernierStatut;   // 5.583 : le statut de l'essai sans filtre, noté par le fond
+              if (dernierStatut === 403 && freinDe && freinDe.url === String(A.url(pg)).slice(0, 400)) e.refus = 403;   // 5.803 : CETTE lecture refusée
               const l0 = r ? A.liste(r) : null;
               const lot = Array.isArray(l0) ? l0 : null;
               // 5.684 : Vinted a répondu (2xx) sans la liste à sa forme connue ⇒ « pas su » (null, jamais []) et c'est DIT.
@@ -19075,7 +19146,7 @@ async function pageActiveFetch() {
         //    (toujours UN appel, le même que la page) — le relevé du mois en cours
         //    (`storeReleve`), et le solde s'il le porte.
         const wallet = await get('/api/v2/wallet/invoices/current');
-        return { who: who || null, listings: listings || null, listingsComplet, dressingEchec, pid: pid || null, sold: sold || null, bought: bought || null, inbox: inbox || null, boiteStatut, wallet: wallet || null, frein, fin, nouv, casse: casse.slice(0, 4) };
+        return { who: who || null, listings: listings || null, listingsComplet, dressingEchec, pid: pid || null, sold: sold || null, bought: bought || null, inbox: inbox || null, boiteStatut, wallet: wallet || null, frein, freinDe, fin, nouv, casse: casse.slice(0, 4) };
       }, [csrf, knownPid, incPage], 'moisson-de-visite', (o) => {   // 5.557 : la série lue dans la page (ventes, achats, boîte…) nommée
     if (o && Array.isArray(o.casse)) for (const c of o.casse) if (Array.isArray(c)) noterCasseCommandes(c[0], c[1]);   // 5.502 (#1601)
     // 5.648 : le dressing pas lu se COMPTE (par navigateur, publié dans `ext_appareil_{id}`) — `0` = la page n'a rien rendu (relais muet).
@@ -19155,6 +19226,11 @@ async function pageActiveFetch() {
     if (e && e.essai != null) noterDiag(`lecture_commandes_essai_${cle}_${Number(e.essai) || 0}`);   // 5.583 : la liste sans filtre de statut, sur l'hôte de l'API
     if (e && e.hote) noterDiag(`lecture_commandes_hote_${e.hote}`);
     // 5.583 : rien appris de SA page et rien lu par l'essai ⇒ le geste reste dit (ouvrir « Mes commandes » une fois).
+    // 5.803 (<liste-cmd-refusee-regle>) : c'est l'ADRESSE que Vinted refuse (la même pour ventes et achats) ⇒ les deux côtés
+    //   mis de côté ; sinon les achats, pas encore essayés, la redemandaient à la visite suivante et montaient le palier.
+    if (e && e.refus === 403) { await noterListeCmdRefusee('sold', 403); await noterListeCmdRefusee('purchased', 403); }
+    if (e && e.modele === 'refusee') { noterDiag(`lecture_commandes_refusee_${cle}`); continue; }   // 5.803 : rien n'est parti (mise de côté 24 h)
+    if (e && e.modele === 'vintex') { noterDiag(`lecture_commandes_vintex_${cle}`); continue; }   // 5.803 : comme Vintex, la boîte puis le détail
     if (e && e.modeles === 0 && e.modele !== 'absent' && !(lu && lu._nouvelleListe)) noterDiag(`lecture_commandes_modele_absent_${cle}`);
     if (lu && lu._nouvelleListe) {
       out[k] = commandesDeLaNouvelleListe(lu);
@@ -19170,7 +19246,7 @@ async function pageActiveFetch() {
     // 5.684 : ce que dit le robot de la liste des commandes. Lue ⇒ « Ventes relues sur Vinted : N » (et la pause de l'adresse connue
     //   tombe) ; l'adresse connue d'avance en 404 ⇒ pause 24 h, et SEULEMENT alors « ouvre Mes commandes une fois » ; forme
     //   inconnue ⇒ « Vinted a changé ses commandes ».
-    if (lu && lu._nouvelleListe && out[k]) { await effacerListeCmdAbsente(cle); sansRejet(noterRobot('commandes', { i: 'lues', s: cle === 'sold' ? 'ventes' : 'achats', q: Math.min((out[k].my_orders || []).length, 99999) }, 'vinted', String(uid)), 'robot_journal'); }
+    if (lu && lu._nouvelleListe && out[k]) { await effacerListeCmdAbsente(cle); await effacerListeCmdRefusee(cle); sansRejet(noterRobot('commandes', { i: 'lues', s: cle === 'sold' ? 'ventes' : 'achats', q: Math.min((out[k].my_orders || []).length, 99999) }, 'vinted', String(uid)), 'robot_journal'); }
     else if (e && e.forme) sansRejet(noterRobot('commandes', { i: 'forme' }, 'vinted', String(uid)), 'robot_journal');
     else if (e && Number(e.essai) === 404) { await noterListeCmdAbsente(cle); sansRejet(noterRobot('commandes', { i: 'manque' }, 'vinted', String(uid)), 'robot_journal'); }
   }

@@ -98,6 +98,11 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
   // qui demandent le défaut (`__modifRequetes`, ex. audit-modifier-annonce-vintex).
   if (store.vrmModifChemin === undefined && !store.__modifRequetes) store.vrmModifChemin = 'interface';
   delete store.__modifRequetes;
+  // 5.803 (24 déc., « comme Vintex ») : la moisson ne demande plus la liste de « Mes commandes » (les ventes viennent de la boîte
+  // puis du détail) ; les audits d'avant jugent la liste, gardée en réserve (`vrmCmdChemin: 'liste'`) — sauf ceux qui demandent
+  // le défaut (`__cmdVintex`, ex. audit-ventes-comme-vintex).
+  if (store.vrmCmdChemin === undefined && !store.__cmdVintex) store.vrmCmdChemin = 'liste';
+  delete store.__cmdVintex;
   const messagerieNouvelle = !!store.__favorisVintex;   // ces audits servent la NOUVELLE messagerie (inquiries, uuid) : la fausse page l'emploie
   delete store.__favorisVintex;
   if (store.vrmSession === undefined && !store.__sansSession) store.vrmSession = { access_token: 'jeton.banc.defaut', refresh_token: 'r', user_id: 'owner-banc', email: 'banc@vrm.test', expires_at: Date.now() + 365*864e5 };
