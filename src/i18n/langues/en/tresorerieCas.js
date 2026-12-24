@@ -68,7 +68,7 @@ export default {
   "treso.att.titre": "Turnover certificate",
   "treso.att.periode": "Period",
   "treso.att.douze": "Last 12 months",
-  "treso.att.enCours": "{annee} to date",
+  "treso.att.enCours": "{annee} so far",
   "treso.att.passu": "Your declared turnover is not calculated yet: open Sales once.",
   "treso.att.du": "From {debut} to {fin}",
   "treso.att.versement": "dated on the payout day, like URSSAF",

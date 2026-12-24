@@ -205,6 +205,7 @@ function reglesCharges() {
   if (ecran) {
     const sansCom = ecran.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
     const cles = new Set([...sansCom.matchAll(/tr\('([a-zA-Z0-9_.]*[a-zA-Z0-9_])'(?!\s*\+)/g)].map((m) => m[1]));
+    for (const mm of sansCom.matchAll(/'(treso\.[a-zA-Z0-9_.]*[a-zA-Z0-9_])'/g)) cles.add(mm[1]);
     const fabriquees = [...sansCom.matchAll(/tr\('([a-zA-Z0-9_.]+\.)' \+/g)].map((m) => m[1]);
     const langues = {};
     for (const l of ['fr', 'en', 'es', 'it', 'de']) { try { langues[l] = (await import(path.join(ICI, 'src', 'i18n', 'langues', l, 'tresorerieCas.js'))).default; } catch (_) { langues[l] = null; } }
@@ -212,7 +213,7 @@ function reglesCharges() {
     for (const l of Object.keys(langues)) for (const k of cles) if (!langues[l] || langues[l][k] == null) manque.push(l + ':' + k);
     dit(cles.size > 60 && manque.length === 0, `écran : les ${cles.size} clés tr() existent dans les cinq langues`, manque.slice(0, 8).join(', '));
     const pref = fabriquees.filter((p) => !Object.keys(langues.fr || {}).some((k) => k.startsWith(p)));
-    dit(fabriquees.length > 0 && pref.length === 0, 'écran : chaque clé fabriquée a ses valeurs', pref.join(', '));
+    dit(fabriquees.length === 0, 'écran : aucune clé fabriquée (chaque clé écrite en entier)', fabriquees.join(', '));
     const cfr = Object.keys(langues.fr || {});
     dit(cfr.length && ['en', 'es', 'it', 'de'].every((l) => langues[l] && Object.keys(langues[l]).length === cfr.length), 'dictionnaires : les cinq langues ont les mêmes clés');
     dit(!Object.values(langues.fr || {}).some((v) => /\bpaires?\b/i.test(JSON.stringify(v))), 'textes : « article », jamais « paire »');

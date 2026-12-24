@@ -26,6 +26,10 @@ const m = (v) => (v == null ? TIRET : fmt(v));
 const cents = (v) => (v == null ? '' : String(Math.round(Number(v) * 100)));
 const nomCompte = (x) => (x.site && x.site !== 'Vinted' ? `${x.site} · ${x.compte}` : String(x.compte || x.cle));
 const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+// Les clés écrites en entier (jamais fabriquées) : audit-traduction les lit telles quelles.
+const CLE_URSSAF = { statut: 'treso.p30.urssaf.statut', rythme: 'treso.p30.urssaf.rythme', horsMicro: 'treso.p30.urssaf.horsMicro', aucune: 'treso.p30.urssaf.aucune', encours: 'treso.p30.urssaf.encours' };
+const CLE_RAISON_ATT = { publieAvant: 'treso.att.raison.publieAvant', aDater: 'treso.att.raison.aDater', nonComptees: 'treso.att.raison.nonComptees', sourcePasSu: 'treso.att.raison.sourcePasSu', illisible: 'treso.att.raison.illisible' };
+const CLE_RAISON_STOCK = { finManque: 'treso.st.raison.finManque', debutManque: 'treso.st.raison.debutManque', partiel: 'treso.st.raison.partiel' };
 const RAISON_ECRITURE = { 'pas-lu': 'treso.ecr.pasLu', lecture: 'treso.ecr.lecture', ecriture: 'treso.ecr.ecriture', refus: 'treso.ecr.refus' };
 
 function Bloc({ id, titre, children, attrs }) {
@@ -71,7 +75,7 @@ export default function TresorerieCas({ compta, ecrire, liveStats, prevision, ve
     : tr('treso.lecture');
   const sousUrssaf = Lu.etat === 'lu' || Lu.etat === 'passu' ? tr('treso.p30.avant', { label: Lu.label, date: dateCourte(Lu.date) })
     : Lu.etat === 'horsFenetre' ? tr('treso.p30.horsFenetre', { date: dateCourte(Lu.date) })
-    : tr('treso.p30.urssaf.' + (['statut', 'rythme', 'horsMicro', 'aucune'].includes(Lu.etat) ? Lu.etat : 'encours'));
+    : tr(CLE_URSSAF[Lu.etat] || 'treso.p30.urssaf.encours');
 
   // ── 184 · les frais fixes par compte (le mois en cours) ──
   const { B } = useBeneficeCalcul(C, 'mois');
@@ -97,7 +101,7 @@ export default function TresorerieCas({ compta, ecrire, liveStats, prevision, ve
     const dt = await askText({ title: tr('treso.ce.depotTitre'), desc: tr('treso.ce.depotDate'), value: new Date(maintenant).toISOString().slice(0, 10) });
     if (dt == null) return;
     const d = nouveauDepot({ id: rid(), date: String(dt).trim(), montant: mt, maintenant });
-    if (!d.ok) { toast(tr('treso.ce.refus.' + d.raison)); return; }
+    if (!d.ok) { toast(tr(d.raison === 'date' ? 'treso.ce.refus.date' : 'treso.ce.refus.montant')); return; }
     geste((c) => ajouterDepot(c, d.d), tr('treso.ce.depotFait', { m: fmt(d.d.montant) }));
   };
   const retirerD = async (x) => { if (await askConfirm(tr('treso.ce.retirerConfirme', { m: fmt(x.eur), j: jourCourt(x.jour) }))) geste((c) => retirerDepot(c, x.id), tr('treso.ce.retireFait')); };
@@ -130,7 +134,7 @@ export default function TresorerieCas({ compta, ecrire, liveStats, prevision, ve
   const inv = (() => { try { return lireInventaireAnnuel(''); } catch (_) { return null; } })();
   const retenirInv = (y) => {
     const r = stockDepuisInventaire(inv, y);
-    if (!r.ok) { toast(tr('treso.st.refus.' + r.raison, { annee: y })); return; }
+    if (!r.ok) { toast(tr(r.raison === 'pasCeJour' ? 'treso.st.refus.pasCeJour' : 'treso.st.refus.pasPublie', { annee: y })); return; }
     geste((c) => poserStockFinal(c, y, r.valeur), tr('treso.st.retenu', { annee: y, m: fmt(r.valeur.c / 100) }));
   };
   const taperStock = async (y) => {
@@ -214,7 +218,7 @@ export default function TresorerieCas({ compta, ecrire, liveStats, prevision, ve
         {!ATT ? <small>{tr('treso.att.passu')}</small> : <>
           <Rangee gauche={tr('treso.att.du', { debut: libelleMois(ATT.periode.debut), fin: libelleMois(ATT.periode.fin) })} sous={tr('treso.att.versement')}
             droite={ATT.partiel ? tr('treso.auMoins', { m: fmt(ATT.total) }) : fmt(ATT.total)}/>
-          {ATT.partiel ? <small style={{ opacity: 0.7 }}>{ATT.raisons.map((r) => tr('treso.att.raison.' + r, { n: ATT.aDater })).join(' ')}</small> : null}
+          {ATT.partiel ? <small style={{ opacity: 0.7 }}>{ATT.raisons.map((r) => tr(CLE_RAISON_ATT[r], { n: ATT.aDater })).join(' ')}</small> : null}
           <div><Touche onClick={telechargerAtt} attrs={{ 'data-tc-att-pdf': '' }}>{tr('treso.att.pdf')}</Touche></div>
         </>}
       </Bloc>
@@ -247,7 +251,7 @@ export default function TresorerieCas({ compta, ecrire, liveStats, prevision, ve
         })}
         {V.map((v) => (
           <Rangee key={'v' + v.annee} attrs={{ 'data-tc-variation': String(v.annee), 'data-tc-variation-eur': cents(v.variation) }}
-            gauche={tr('treso.st.variation', { annee: v.annee, avant: v.annee - 1 })} sous={v.variation == null ? tr('treso.st.raison.' + v.raison, { annee: v.annee, avant: v.annee - 1 }) : tr('treso.st.prixAchat')}
+            gauche={tr('treso.st.variation', { annee: v.annee, avant: v.annee - 1 })} sous={v.variation == null ? tr(CLE_RAISON_STOCK[v.raison] || 'treso.st.raison.finManque', { annee: v.annee, avant: v.annee - 1 }) : tr('treso.st.prixAchat')}
             droite={v.variation == null ? TIRET : (v.variation > 0 ? '+' : v.variation < 0 ? '−' : '') + fmt(Math.abs(v.variation))}/>
         ))}
       </Bloc>
