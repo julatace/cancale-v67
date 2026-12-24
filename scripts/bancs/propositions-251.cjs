@@ -20,7 +20,7 @@ const vis = (pg, sel) => pg.evaluate((s) => [...document.querySelectorAll(s)].so
 
 const STOCKAGE_NON = () => { try { Object.defineProperty(navigator, 'storage', { configurable: true, get: () => ({ persisted: () => Promise.resolve(false), persist: () => Promise.resolve(false), estimate: () => Promise.resolve({ usage: 1, quota: 100 }) }) }); } catch (_) {} };
 
-async function ouvrirReglages(nav, ICI, vue) {
+async function ouvrirReglages(nav, ICI, vue, { proprio = false, reglage = 'push' } = {}) {
   const base = B.fabriquer();
   const o = await B.ouvrir(nav, vue, base);
   o.ecrits = [];
@@ -40,9 +40,21 @@ async function ouvrirReglages(nav, ICI, vue) {
     const corps = /relances/.test(u) ? { ok: true, abonne: true, configure: true } : { ok: true, actif: true, configure: true, envois: {} };
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(corps) });
   });
-  await B.demarrer(o.pg, ICI, 'settings');
+  if (proprio) {
+    // (255) Le propriétaire de l'installation : la route légère le dit, et le tableau des inscrits rend le temps jusqu'au premier chiffre.
+    await o.pg.route(/\/api\/compte\?mode=proprietaire/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"proprietaire":true}' }));
+    await o.pg.route(/\/api\/compte\?mode=pilotage&quoi=parcours/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(PARCOURS_BANC) }));
+  }
+  // Le lien d'un réglage nommé (`?tab=settings&reglage=X`, App.jsx) : l'écran s'ouvre droit dessus.
+  await B.demarrer(o.pg, ICI, `settings&reglage=${reglage}`);
   return o;
 }
+// Un tableau d'inscrits INVENTÉ (la forme de api/_lib/parcours-comptes.js), avec le temps jusqu'au premier chiffre.
+const PARCOURS_BANC = { ok: true, total: 14, entonnoir: { crees: 14, ouvert: 13, extension: 10, lecture: 8, parcoursFini: 1, abonnes: 3 }, arrets: { cree: 1, ouvert: 3, extension: 2, lecture: 8 },
+  etapes: null, semaines: [], lignes: [], raisons: {}, demarrage: { ok: true, assez: false, seuil: 5 },
+  premierResultat: { ok: true, assez: true, seuil: 5, n: 12, avant: 2,
+    etapes: [{ etape: 'extension', atteinte: 10, mediane: 4, tranches: { 5: 6, 15: 3, 60: 1, 1440: 0, plus: 0 } }, { etape: 'dressing', atteinte: 8, mediane: 11, tranches: { 5: 1, 15: 4, 60: 2, 1440: 1, plus: 0 } }, { etape: 'numeros', atteinte: 5, mediane: 95, tranches: { 5: 0, 15: 0, 60: 2, 1440: 2, plus: 1 } }, { etape: 'benefice', atteinte: 2, mediane: null, tranches: null }],
+    arrets: { extension: 2, dressing: 2, numeros: 3, benefice: 3, colis: 1, republier: 1, favoris: 0, fini: 0 } } };
 const ouvrirSous = async (pg, id) => {
   await pg.evaluate((id) => { const l = [...document.querySelectorAll(`[data-reglage-id="${id}"], [data-sous-ouvrir="${id}"]`)].find((e) => e.getClientRects().length); if (l) l.click(); }, id).catch(() => {});
   await pg.waitForTimeout(1200);
@@ -54,8 +66,11 @@ const ouvrirSous = async (pg, id) => {
     for (const vue of VUESL) {
       const o = await ouvrirReglages(nav, ICI, vue); const pg = o.pg;
       // Réglages → Notifications (le panneau « push »), puis « Ce que tu reçois » déplié.
-      await pg.locator('[data-categorie-ouvrir="notifications"]').first().click({ timeout: 8000, force: true }).catch(() => {});
-      await pg.waitForFunction(() => !!document.querySelector('[data-np-plafond], [data-reglage-id="push"]'), null, { timeout: 15000 }).catch(() => {});
+      await pg.waitForFunction(() => [...document.querySelectorAll('[data-np-plafond]')].length > 0, null, { timeout: 15000 }).catch(() => {});
+      if (!(await pg.evaluate(() => !!document.querySelector('[data-np-plafond]')).catch(() => false))) {
+        await pg.locator('[data-categorie-ouvrir="notifications"]').first().click({ timeout: 8000, force: true }).catch(() => {});
+        await pg.waitForFunction(() => !!document.querySelector('[data-np-plafond], [data-reglage-id="push"]'), null, { timeout: 15000 }).catch(() => {});
+      }
       await pg.waitForTimeout(900);
       if (process.env.BANC_DEBUG) console.log(await pg.evaluate(() => JSON.stringify({ np: !!document.querySelector('[data-np-plafond]'), push: !!document.querySelector('[data-reglage-id="push"]'), ecran: document.title })));
       if (!(await pg.evaluate(() => !!document.querySelector('[data-np-plafond]')).catch(() => false))) await ouvrirSous(pg, 'push');
@@ -111,6 +126,18 @@ const ouvrirSous = async (pg, id) => {
       await capture(pg, `tout-va-bien-stockage-${vue}`);
       { const errs = o.J.erreurs.filter((x) => !/Service Worker registration blocked/.test(x)); J.dit(vue, 'aucune erreur dans la page', !errs.length, errs.slice(0, 3).join(' | ')); }
       await o.ctx.close();
+      // P6 (255) — l'admin : de l'inscription au premier chiffre.
+      { const a = await ouvrirReglages(nav, ICI, vue, { proprio: true, reglage: 'nouveaux-comptes' }); const pa = a.pg;
+        await pa.waitForTimeout(1500);
+        if (!(await vis(pa, '[data-nouveaux-comptes]'))) await ouvrirSous(pa, 'nouveaux-comptes');
+        await pa.waitForFunction(() => !!document.querySelector('[data-nc-premier-resultat]'), null, { timeout: 15000 }).catch(() => {});
+        await pa.evaluate(() => { const s = [...document.querySelectorAll('[data-nc-premier-resultat]')].find((e) => e.getClientRects().length); if (s) s.scrollIntoView({ block: 'start' }); }).catch(() => {});
+        await pa.waitForTimeout(600);
+        const p6 = await pa.evaluate(() => { const s = [...document.querySelectorAll('[data-nc-premier-resultat]')].find((e) => e.getClientRects().length); if (!s) return null;
+          return { n: s.getAttribute('data-nc-premier-resultat'), etapes: [...s.querySelectorAll('[data-nc-pr-etape]')].map((x) => [x.getAttribute('data-nc-pr-etape'), x.getAttribute('data-mediane'), x.textContent.trim()]), arrets: s.querySelectorAll('[data-nc-pr-arret]').length, avant: !!s.querySelector('[data-nc-pr-avant]') }; }).catch(() => null);
+        J.dit(vue, 'P6 l’admin dit le temps jusqu’au premier chiffre par étape (« — » sous 5), et où ils s’arrêtent', !!p6 && p6.n === '12' && p6.etapes.length === 4 && /11 min/.test((p6.etapes.find((x) => x[0] === 'dressing') || [])[2] || '') && /—/.test((p6.etapes.find((x) => x[0] === 'benefice') || [])[2] || '') && p6.arrets === 6 && p6.avant, JSON.stringify(p6));
+        await capture(pa, `admin-premier-chiffre-${vue}`);
+        await a.ctx.close(); }
       // P5 — l'inscription (sans session)
       const V = B.VUES[vue];
       const ctx = await nav.newContext({ viewport: { width: V.W, height: V.H }, isMobile: V.t, hasTouch: V.t, deviceScaleFactor: V.t ? 2 : 1, locale: 'fr-FR', colorScheme: V.s ? 'dark' : 'light', serviceWorkers: 'block' });
