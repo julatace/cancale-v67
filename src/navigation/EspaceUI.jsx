@@ -1,8 +1,13 @@
 // ── src/navigation/EspaceUI.jsx — LA TÊTE D'UN ESPACE DE SITE (23 déc. 2026, navigation « comme Boursorama ») ──────────────────────
 // Julien : « dans Vinted et eBay, quand on clique dessus, on a annonces, achats, ventes, […] remplacé par les onglets » ; « pour
 // revenir […] une petite flèche en haut à gauche ». La règle est dans src/navigation/espaces.js ; ici, le DESSIN seulement :
-//   · BandeauEspace : « ‹ » (nommé « Retour à Ma journée »), la pastille et le nom du site, la pastille de l'AUTRE site (cible de
-//     l'animation « Publier aussi sur… », place à elle), le « ⋯ » de l'espace ; un filet de 2 px de la couleur du site (un repère,
+//   ⚠️⚠️ (24 déc., Julien, mécontent après essai : « je ne veux pas du petit onglet Vinted de merde » ; « en haut, SEULEMENT la flèche ‹
+//     à gauche + le titre de l'écran en cours ; pas le nom Vinted, pas la pastille de l'autre site, pas les pilules d'autres sites ;
+//     le ⋯ réglages/comptes peut rester ; pour aller sur eBay, revenir au niveau 1 ») : BandeauEspace NE porte PLUS le nom du site ni
+//     les pilules des autres sites — seulement « ‹ » (retour au niveau 1) et le « ⋯ » de l'espace ; le filet de 2 px de la couleur du
+//     site reste le SEUL repère de site. Le TITRE de l'écran (l'onglet en cours : « Annonces », « Ventes »…) est le grand titre de la
+//     coque juste dessous (TeteNative, déjà = l'onglet via `titreEspace`) — jamais écrit deux fois (CLAUDE.md §7). `2026-12-24-nav-sans-bandeau` ;
+//   · BandeauEspace : « ‹ » (nommé « Retour à Ma journée ») et le « ⋯ » de l'espace ; un filet de 2 px de la couleur du site (un repère,
 //     jamais un aplat) ;
 //   · FeuillePlusEspace : le « Plus » de l'espace (ses pages, ses réglages, les onglets retirés de SA barre, « Modifier la barre »,
 //     le Menu) ;
@@ -25,8 +30,10 @@ export function PointSite({ site, taille = 10 }) {
   return <span className="vrm-esp-point" aria-hidden="true" data-esp-point={site} style={{ width: taille, height: taille, background: `var(--vrm-site-${site}, ${COULEUR_SITE[site] || 'currentColor'})` }}/>;
 }
 
-// La tête d'un espace. `autres` : les autres sites PROUVÉS (une pilule chacun, un toucher y passe). `onPlus` : le « ⋯ ».
-export function BandeauEspace({ site, autres = [], onRetour, onAutre, onPlus, plusOuvert = false, Icone }) {
+// La tête d'un espace : « ‹ » (retour au niveau 1) et le « ⋯ » de l'espace. ⚠️ (24 déc.) PLUS de nom de site, PLUS de pilules des
+// autres sites — le titre de l'écran est le grand titre de la coque dessous (TeteNative). Pour changer de site : « ‹ » puis le site au
+// niveau 1. `onPlus` : le « ⋯ » (pages de l'espace, réglages du site, Menu).
+export function BandeauEspace({ site, onRetour, onPlus, plusOuvert = false, Icone }) {
   // Monté à l'entrée dans l'espace (une clé par site) : la poussée latérale une fois, puis plus rien.
   const [sens, setSens] = React.useState('entree');
   React.useEffect(() => { const id = setTimeout(() => setSens(''), 320); return () => clearTimeout(id); }, []);
@@ -36,12 +43,6 @@ export function BandeauEspace({ site, autres = [], onRetour, onAutre, onPlus, pl
         <button type="button" className="vrm-esp-retour" onClick={onRetour} aria-label={tr('esp.retour')} data-esp-retour="">
           <svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
         </button>
-        <h2 className="vrm-esp-nom" data-esp-nom=""><PointSite site={site}/><span>{nomSite(site)}</span></h2>
-        {autres.map((a) => (
-          <button key={a} type="button" className="vrm-esp-autre" onClick={() => onAutre && onAutre(a)} data-esp-autre-site={a} aria-label={tr('esp.allerA', { site: nomSite(a) })}>
-            <PointSite site={a} taille={8}/><span>{nomSite(a)}</span>
-          </button>
-        ))}
         <span className="vrm-esp-ressort"/>
         <button type="button" className="vrm-esp-plus" onClick={onPlus} aria-label={tr('esp.plus', { site: nomSite(site) })} aria-haspopup="dialog" aria-expanded={plusOuvert ? 'true' : 'false'} data-esp-plus="">
           {Icone ? <Icone name="more" size={20}/> : '⋯'}
@@ -123,8 +124,11 @@ export function FeuilleModifierBarre({ ouverte, onFermer, titre, appareil, ids, 
 
 // L'ARC de « Publier aussi sur… » (23 déc.) : à la validation de la double publication (`vrm:publication-lancee`, émis par la feuille de
 // l'agent « publier-deux-sites » avec la vignette de départ `sourceRect`), une pastille part de la vignette et suit un arc jusqu'à la
-// pastille de l'AUTRE site dans l'en-tête de l'espace (`data-esp-autre-site`), 750 ms, transform/opacity seulement ; un nouvel envoi
-// interrompt le précédent ; mouvement réduit, ou départ/arrivée inconnus ⇒ un fondu sur place. Rien n'est écrit : c'est un repère.
+// cible du site, 750 ms, transform/opacity seulement ; un nouvel envoi interrompt le précédent ; mouvement réduit, ou départ/arrivée
+// inconnus ⇒ un fondu sur place. Rien n'est écrit : c'est un repère.
+// ⚠️ (24 déc.) Les pilules d'autre site (`data-esp-autre-site`) de la tête ont été retirées : la cible est désormais l'onglet du site au
+// niveau 1 (`data-n1-site`) quand il est visible, sinon le fondu sur place. Le sélecteur garde `data-esp-autre-site` par tolérance (il ne
+// matche plus rien ici).
 export function useArcPublication() {
   React.useEffect(() => {
     let courant = null;

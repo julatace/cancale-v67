@@ -202,9 +202,18 @@ async function main() {
       // (26 nov., zero-rouge-bancs) La colonne est la BarreLaterale native (`nav[data-n-laterale]`, 21 nov.) ; ses entrées gardent `data-nav-entree`.
       const { pg, ctx, errs } = await A.ouvrir(b, { largeur: 1512, sombre: false, tab: 'journee' });
       const entrees = await pg.evaluate(() => [...document.querySelectorAll(':is(.vrm-sidebar, [data-n-laterale]) [data-nav-entree]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-nav-entree')));
-      dit(entrees.length >= 8, '⌨️ K1 la colonne de navigation a ses entrées', JSON.stringify(entrees));
+      // ⚠️ (24 déc., nav « comme Boursorama ») La colonne du NIVEAU 1 est Aujourd'hui · <sites prouvés> · Stock · Argent, plus Messages /
+      // E-mails / (propriétaire) Admin : au moins 6 entrées, dont Aujourd'hui, Stock (garage) et Argent (compta). (La barre « par tâche »
+      // d'avant — 8+ entrées — n'existe plus : cette ligne rougissait dessus.)
+      dit(entrees.length >= 6 && ['journee', 'garage', 'compta'].every((x) => entrees.includes(x)), '⌨️ K1 la colonne de navigation a ses entrées', JSON.stringify(entrees));
       const rates = [];
       for (const cible of entrees) {
+        // ⚠️ (24 déc., nav « comme Boursorama ») Activer un onglet de SITE (Vinted, eBay) entre dans son espace et REMPLACE la colonne par
+        // celle de l'espace : les autres entrées du niveau 1 n'y sont plus. On repart donc du niveau 1 (Aujourd'hui) avant CHAQUE entrée,
+        // pour que la colonne du niveau 1 soit présente et complète à chaque fois.
+        await pg.goto(`http://localhost:${A.PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' }).catch(() => {});
+        await pg.waitForSelector(':is(.vrm-sidebar, [data-n-laterale]) [data-nav-entree]', { timeout: 15000 }).catch(() => {});
+        await pg.waitForTimeout(600);
         await pg.evaluate(() => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} window.scrollTo(0, 0); });
         await pg.mouse.click(2, 2).catch(() => {});                       // le haut de la page, hors de tout contrôle
         await pg.evaluate(() => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} });

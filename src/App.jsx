@@ -19732,10 +19732,11 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   })() : null;
   const retourEsp = espSite ? (
     <div data-esp-lat={espSite}>
-      {/* (24 déc. soir, design-restes — banc accessibilite 1512, axe « label-content-name-mismatch ») Le nom accessible COMMENCE par le mot
-          affiché (« Vinted — Retour à Ma journée », WCAG 2.5.3) : avant, « Retour à Ma journée » seul, sans « Vinted » qu'on voit. */}
-      <button type="button" className="vrm-esp-lat-retour" onClick={retourNiveau1} aria-label={tr('onglets.site.' + espSite) + ' — ' + tr('esp.retour')} data-esp-retour="" data-bulle={tr('esp.retour')}>
-        <span className="vrm-esp-lat-f" aria-hidden="true">‹</span><PointSite site={espSite}/><span>{tr('onglets.site.' + espSite)}</span>
+      {/* ⚠️ (24 déc., Julien : « en haut : SEULEMENT la flèche ‹ + le titre de l'écran ; PAS le nom Vinted ») La tête de la colonne ne porte
+          plus le nom du site ni sa pastille — seulement « ‹ » (retour au niveau 1) ; le filet de 2 px de la couleur du site reste le repère
+          de site, et le titre de l'écran (« Annonces »…) est le grand titre à droite. Bouton icône seul : nom accessible « Retour à Ma journée ». */}
+      <button type="button" className="vrm-esp-lat-retour" onClick={retourNiveau1} aria-label={tr('esp.retour')} data-esp-retour="" data-bulle={tr('esp.retour')}>
+        <span className="vrm-esp-lat-f" aria-hidden="true">‹</span>
       </button>
       <div className="vrm-esp-lat-filet" aria-hidden="true" style={{ '--vrm-esp-couleur': `var(--vrm-site-${espSite})` }}/>
     </div>) : null;
@@ -39155,14 +39156,16 @@ function AppCoeur() {
         <Natif.ContexteCoque.Provider value={contexteCoque}>
         {/* (19 nov.) Ventes (À envoyer, En route) porte SA recherche — N°, titre, acheteur, scanner dans le champ — : une seule à l'écran. */}
         {/* (23 nov.) À l'ordinateur, Aujourd'hui a SON en-tête (titre, date, « Mis à jour », relire, loupe, cloche : src/natif/ecrans/Aujourdhui.jsx) : la coque n'en pose pas un second. */}
-        {/* ⚠️ (23 déc., navigation « comme Boursorama ») LA TÊTE D'UN ESPACE (téléphone) : « ‹ » (Retour à Ma journée), pastille et nom du site,
-            l'autre site, « ⋯ » ; filet de 2 px de sa couleur. À l'ordinateur, la colonne porte le retour (LateraleNative). */}
-        {!ordi && espace ? <BandeauEspace key={espace.site} site={espace.site} autres={sitesNiveau1(sitesN1).filter((x) => x !== espace.site)} onRetour={retourNiveau1}
-          onAutre={(x) => { revenirSurOnglet(); allerEspace(x, ''); }} onPlus={() => setPlusEspOuvert(true)} plusOuvert={plusEspOuvert} Icone={Icon}/> : null}
+        {/* ⚠️⚠️ (24 déc., Julien : « pas de petit onglet Vinted, pas de pilules des autres sites ; en haut : la flèche ‹ + le titre de
+            l'écran ; le ⋯ réglages/comptes peut rester ») LA TÊTE D'UN ESPACE (téléphone) : « ‹ » (Retour à Ma journée) + « ⋯ » seuls ;
+            filet de 2 px de sa couleur. Le titre (= l'onglet en cours) est le grand titre de la coque juste dessous (TeteNative). À
+            l'ordinateur, la colonne porte le retour (LateraleNative). */}
+        {!ordi && espace ? <BandeauEspace key={espace.site} site={espace.site} onRetour={retourNiveau1}
+          onPlus={() => setPlusEspOuvert(true)} plusOuvert={plusEspOuvert} Icone={Icon}/> : null}
         {/* (23 déc.) Premier chargement sur un appareil, sites pas encore lus, sur un écran qui appartient à un espace (Ventes, Annonces…) : la
-            place de la tête de l'espace est TENUE (invisible) — quand l'espace arrive, l'écran ne saute pas de 107 px (onglets-v3 V1). */}
+            place de la tête de l'espace est TENUE (invisible) — quand l'espace arrive, l'écran ne saute pas (onglets-v3 V1). */}
         {attenteEsp ? <div aria-hidden="true" data-esp-attente="" style={{ visibility: 'hidden' }}>
-          <BandeauEspace site="vinted" autres={[]} onRetour={() => {}} onAutre={() => {}} onPlus={() => {}} plusOuvert={false} Icone={Icon}/></div> : null}
+          <BandeauEspace site="vinted" onRetour={() => {}} onPlus={() => {}} plusOuvert={false} Icone={Icon}/></div> : null}
         {espace ? <FeuillePlusEspace site={espace.site} ouverte={plusEspOuvert} onFermer={() => setPlusEspOuvert(false)} Icone={Icon}
           horsBarre={ongletsEspace(espace.site).map((o) => o.id).filter((id) => !idsBarreCourante.includes(id))} plus={(PLUS_ESPACE[espace.site] || []).map((o) => o.id)}
           onOuvrir={(o) => { revenirSurOnglet(); allerEspace(espace.site, o.id); }} onModifier={() => { setPlusEspOuvert(false); setModBarre(espace.site); }} onMenu={() => { setPlusEspOuvert(false); revenirSurOnglet(); setTab('menu'); }}/> : null}

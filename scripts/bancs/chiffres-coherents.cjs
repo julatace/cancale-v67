@@ -321,8 +321,13 @@ async function widget() {
         dit(carte === String(ATT.envoyer) && ong === String(ATT.envoyer) && rec === String(ATT.envoyer), `${T} E Colis : carte, onglet et récapitulatif disent ${ATT.envoyer}`, `carte ${carte} · onglet ${ong} · récap ${rec}`);
         // (9 déc., maquette v4) Au téléphone v4, la barre du bas n'a AUCUNE pastille (le nombre est dans l'écran : l'onglet
         // « À envoyer N » de Ventes, jugé juste au-dessus) : alors aucune pastille visible ; ailleurs, la pastille dit le nombre.
-        const sansPastille = T < 760 && await pg.evaluate(() => !!document.querySelector('[data-v4-rond]'));
-        if (sansPastille) dit(badge.length === 0 && ong === String(ATT.envoyer), `${T} E la barre v4 n'a aucune pastille ; l'onglet « À envoyer » dit ${ATT.envoyer}`, JSON.stringify({ badge, ong }));
+        // ⚠️ (24 déc., nav « comme Boursorama ») « Ventes » n'est plus une entrée du NIVEAU 1 (barre = Aujourd'hui · sites · Stock · Argent) :
+        // la barre ne porte donc plus le nombre « à envoyer ». Dans un espace, l'onglet « Ventes » ne porte qu'une pastille de nouveauté
+        // (`DiodeEspace`, sans chiffre), jamais ce nombre. Le nombre vit dans l'écran (carte, onglet, récapitulatif, jugés au-dessus = 6) :
+        // à 1512 comme au téléphone, on vérifie qu'AUCUN nombre « à envoyer » ne traîne dans la barre et que l'onglet « À envoyer » dit 6.
+        // `badge` ne retient qu'un nombre ÉGAL à « à envoyer » (une pastille de nouveauté d'une autre valeur n'est pas ce nombre).
+        const sansPastille = T < 760 ? await pg.evaluate(() => !!document.querySelector('[data-v4-rond]')) : true;
+        if (sansPastille) dit(!badge.includes(String(ATT.envoyer)) && ong === String(ATT.envoyer), `${T} E la barre ne porte pas le nombre « à envoyer » (Ventes n'est plus un onglet du niveau 1) ; l'onglet « À envoyer » dit ${ATT.envoyer}`, JSON.stringify({ badge, ong }));
         else dit(badge.includes(String(ATT.envoyer)), `${T} E la barre (badge de Colis) dit ${ATT.envoyer}`, JSON.stringify(badge));
         const imp = await pg.evaluate(() => { const e = document.querySelector('[data-carte-chiffre="imprimer"]'); if (e) return e.getAttribute('data-carte-valeur'); const r = document.querySelector('[data-colis-resume="ventes"] [data-colis-resume-case="imprimer"]'); if (r) return r.getAttribute('data-n'); const b = document.querySelector('[data-colis-barre-btn="imprimer"][data-imprimer-prets]'); return b ? b.getAttribute('data-imprimer-prets') : null; });
         dit(imp === String(ATT.imprimer), `${T} I Colis : la case « À imprimer » dit ${ATT.imprimer}`, imp);
