@@ -299,10 +299,15 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   await essaie('E6', async () => {
     if (rendu) {
       const { ctx, pg, appels } = await ouvrir({ largeur: 1512 });
-      await pg.locator('[data-rangee-resilier]').first().click(); await pg.waitForTimeout(500);   // (23 déc.) la rangée « Résilier » (liste iOS)
+      await pg.waitForSelector('[data-abonnement-etat="actif"]', { timeout: 20000 }).catch(() => {});   // l'écran d'abonnement RENDU (lent sous charge CI), pas son squelette
+      const rangeeResilier = pg.locator('[data-rangee-resilier]').first();
+      await rangeeResilier.waitFor({ state: 'visible', timeout: 20000 });   // attendre que la rangée soit cliquable (pas un délai fixe)
+      await rangeeResilier.click(); await pg.waitForTimeout(500);   // (23 déc.) la rangée « Résilier » (liste iOS)
       const avant = appels.filter((a) => a.mode === 'resilier').length;
       dit(avant === 0, 'E6 (app) · clic 1 : rien ne part avant la confirmation');
-      await pg.locator('button', { hasText: /Confirmer la résiliation|Oui, résilier|^Résilier$/ }).last().click(); await pg.waitForTimeout(1500);
+      const confirmResilier = pg.locator('button', { hasText: /Confirmer la résiliation|Oui, résilier|^Résilier$/ }).last();
+      await confirmResilier.waitFor({ state: 'visible', timeout: 15000 });   // la confirmation affichée avant de cliquer
+      await confirmResilier.click(); await pg.waitForTimeout(1500);
       dit(appels.some((a) => a.mode === 'resilier' && a.m === 'POST'), '  clic 2 : la VRAIE route de résiliation est appelée', JSON.stringify(appels.filter((a) => /resil/.test(a.mode))));
       const p = await lirePage(pg);
       dit(p.fin === 'resilie' && /Fin le/.test(p.texte) && p.boutons.some((b) => /Reprendre/.test(b)), '  la page dit « Résilié · Fin le … » et « Reprendre »', p.texte.replace(/\n/g, ' ').slice(0, 120));
