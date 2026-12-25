@@ -26,7 +26,7 @@ export default {
   "o3.g.extension.2": "Favoritos y ofertas en automático",
   "o3.g.extension.3": "Hasta 5 cuentas",
   "o3.g.pro.1": "Tu beneficio real, artículo por artículo",
-  "o3.g.pro.2": "Tus compras de Kops, V-Tools, Souk añadidas solas",
+  "o3.g.pro.2": "Tus compras de {noms} añadidas solas",
   "o3.g.pro.3": "La IA redacta tus anuncios",
   "o3.g.pro.4": "Todo Esencial, cuentas ilimitadas",
   "o3.g.illimite.1": "Todo VRM en Vinted y eBay",

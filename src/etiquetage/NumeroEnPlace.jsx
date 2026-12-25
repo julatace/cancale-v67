@@ -120,7 +120,10 @@ export default function NumeroEnPlace({ a, action, repos, variante = 'rangee', e
   };
   return (
     <span ref={boite} role="button" tabIndex={0} className="n-nep n-ar-emplacement" data-nep-variante={variante} data-ar-emplacement={vide ? 'vide' : 'n'}
-      aria-label={vide ? tr('edp.num.vide') + ' · ' + tr('edp.en.toucher') : tr('natif.plaque.numero', { numero: a.numero }) + ' · ' + tr('edp.en.toucher')}
+      /* (24 déc., finitions-offres) WCAG 2.5.3 « label in name » : le nom accessible CONTIENT le texte visible. La plaque
+         affiche « N°5 » (natif.plaque.prefixe + le numéro) — le nom accessible commence donc par ce même texte, sinon
+         axe lève label-content-name-mismatch sur la cellule N° (banc accessibilité 1512). */
+      aria-label={vide ? tr('edp.num.vide') + ' · ' + tr('edp.en.toucher') : tr('natif.plaque.prefixe') + a.numero + ' · ' + tr('edp.en.toucher')}
       onClick={ouvrir} onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') ouvrir(e); }} {...(attrs || {})}>{repos}</span>
   );
 }

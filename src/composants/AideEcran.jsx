@@ -26,7 +26,18 @@ const AideCentreFeuille = lazySur(() => chargerFeuille().then((m) => ({ default:
 const prechargerFeuille = () => { try { AideEcranFeuille.precharger && AideEcranFeuille.precharger(); AideCentreFeuille.precharger && AideCentreFeuille.precharger(); } catch (_) {} };
 const OUVERTURE = <div role="status" aria-live="polite" aria-busy="true" data-morceau-attente="" style={{ position: 'fixed', left: '50%', bottom: 'calc(24px + env(safe-area-inset-bottom, 0px))', transform: 'translateX(-50%)', zIndex: 2147483000, padding: '8px 14px', borderRadius: 999, background: 'rgba(0,0,0,.72)', color: '#fff', fontSize: 13, pointerEvents: 'none' }}>Ouverture…</div>;
 import { BoutonIcone } from '../natif/Bouton.jsx';
+import { tr } from '../i18n/index.js';
 
+// (24 déc., finitions-offres) Le nom de l'écran pour le libellé du « ? » passe par tr() : une clé par écran
+// (`aide.ecran.<cle>`, dans les cinq langues) — avant, un libellé « Aide : Achats » en dur se lisait en espagnol
+// et en italien (banc traduction-rendue). La clé est une valeur du registre (tr() lit une variable, pas un
+// littéral : l'audit ne la déplie pas, mais D2 garde les cinq langues en phase).
+export const CLE_NOM_ECRAN_AIDE = {
+  journee: 'aide.ecran.journee', annonces: 'aide.ecran.annonces', ventes: 'aide.ecran.ventes', colis: 'aide.ecran.colis',
+  messages: 'aide.ecran.messages', achats: 'aide.ecran.achats', emails: 'aide.ecran.emails', compta: 'aide.ecran.compta',
+  dashboard: 'aide.ecran.dashboard', garage: 'aide.ecran.garage', settings: 'aide.ecran.settings', communaute: 'aide.ecran.communaute',
+};
+// Compat : l'ancien registre de noms (le français), tel quel, pour qui l'importait.
 export const NOMS_ECRANS_AIDE = {
   journee: 'Ma journée', annonces: 'Annonces', ventes: 'Ventes', colis: 'Colis', messages: 'Messages', achats: 'Achats',
   emails: 'E-mails', compta: 'Comptabilité', dashboard: 'Statistiques', garage: 'Stock', settings: 'Réglages', communaute: 'Communauté',
@@ -53,7 +64,7 @@ export function AideEcran({ cle, Feuille = SheetShellBase, Bouton = BoutonBase, 
   };
   return (
     <>
-      <BoutonIcone libelle={`Aide : ${NOMS_ECRANS_AIDE[cle] || 'cet écran'}`} icone={<IconeAide/>} className="vrm-aide-bouton" onClick={ouvrir} attrs={{ 'aria-haspopup': 'dialog', 'data-aide-ouvrir': cle, onPointerEnter: prechargerFeuille, onPointerDown: prechargerFeuille, onFocus: prechargerFeuille }}/>
+      <BoutonIcone libelle={CLE_NOM_ECRAN_AIDE[cle] ? tr('aide.bouton', { ecran: tr(CLE_NOM_ECRAN_AIDE[cle]) }) : tr('aide.bouton.defaut')} icone={<IconeAide/>} className="vrm-aide-bouton" onClick={ouvrir} attrs={{ 'aria-haspopup': 'dialog', 'data-aide-ouvrir': cle, onPointerEnter: prechargerFeuille, onPointerDown: prechargerFeuille, onFocus: prechargerFeuille }}/>
       {vue === 'aide' && <React.Suspense fallback={OUVERTURE}><AideEcranFeuille cle={cle} vend={vend} mode={mode} Feuille={Feuille} Bouton={Bouton} onClose={() => setVue(null)} onSignaler={() => setVue('signaler')}/></React.Suspense>}
       {vue === 'signaler' && Signaler && <Signaler Feuille={Feuille} Bouton={Bouton} entetes={entetes} masque={masque} contexte={() => ({ ...(instantane.current || {}), ecran: (instantane.current && instantane.current.ecran) || (cle === 'colis' ? 'cat_bord' : cle) })} onClose={() => setVue(null)}/>}
     </>

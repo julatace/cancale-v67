@@ -26,7 +26,7 @@ export default {
   "o3.g.extension.2": "Preferiti e offerte in automatico",
   "o3.g.extension.3": "Fino a 5 account",
   "o3.g.pro.1": "Il tuo guadagno reale, articolo per articolo",
-  "o3.g.pro.2": "I tuoi acquisti Kops, V-Tools, Souk aggiunti da soli",
+  "o3.g.pro.2": "I tuoi acquisti {noms} aggiunti da soli",
   "o3.g.pro.3": "L’IA scrive i tuoi annunci",
   "o3.g.pro.4": "Tutto Essenziale, account illimitati",
   "o3.g.illimite.1": "Tutto VRM su Vinted ed eBay",
