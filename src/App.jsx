@@ -38290,6 +38290,10 @@ function AppCoeur() {
             « En route », elle reste MONTÉE mais cachée (ses nombres publiés), jamais posée sous les colis. */}
         {/* (19 déc., clic partout) Base injoignable : l'écran des colis (natif, v2) ne se rend pas — la ligne de panne ci-dessous est la
             seule chose que Ventes peut dire ; cachée avec lui, Ventes restait un écran noir sous « Hors ligne ». */}
+        {/* (25 déc., etats-erreur) Base injoignable, ANNONCES : la liste native (AnnoncesEgalite) est gardée hors de l'écran sous la panne
+            (comme les colis) et ne disait plus « — » — restaure la ligne de panne du 17 déc. (perdue depuis), comme Ventes la dit sur SA
+            liste. Une fois, hors de la partie cachée ; jamais un écran muet ni une liste vide prise pour « aucune annonce » (§4.1). */}
+        {baseKO && designV2App && t === 'annonces' ? <div style={{padding:'8px 16px'}} data-tache-pas-su="base"><PanneDiteEnHaut/></div> : null}
         <CacheSiV2 si={!baseKO && (natifV || lbcNatif || (designV2App && t === 'ventes' && v2VentesColis)) && !estListeVentes(ongletColis)}>
         <GardeEcran nom={t+':'+site} resetKey={platSub}>
         {/* (10 nov., lot AB) Messages · Tous : un fil par acheteur et par paire (src/filUnique.js). */}
