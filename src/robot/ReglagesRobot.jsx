@@ -10,6 +10,8 @@ import { Bouton } from '../natif/Bouton.jsx';
 import { etatsCatalogue, remettreAZero } from './guide.js';
 import { memo, poserMemo, abonnerMemoire } from './memoire.js';
 import { onCloudReady, isCloudReady } from '../App.jsx';
+import { reglerLundi } from './conseils/jour.js';
+import { memoireJour, poserMemoireJour, abonnerMemoireJour } from './conseils/memoireJour.js';
 
 const ETATS = ['jamais', 'dit', 'plustard', 'non', 'fait', 'ignore'];
 const nomEcran = (id) => { const v = tr('nav.' + id); return v === 'nav.' + id ? null : v; };
@@ -18,6 +20,9 @@ export default function ReglagesRobot({ toast = null }) {
   useLangue();
   const [m, setM] = React.useState(() => (isCloudReady() ? memo() : null));
   React.useEffect(() => { const off = abonnerMemoire(setM); if (!isCloudReady()) onCloudReady(() => setM(memo())); return off; }, []);
+  // (22 déc., robot-ia) Le bilan du lundi : allumé par défaut, SON interrupteur (mémoire synchronisée du conseil du jour).
+  const [mj, setMj] = React.useState(() => memoireJour());
+  React.useEffect(() => abonnerMemoireJour(setMj), []);
   if (!m) return <p className="vrm-cf-doux" data-robot-reglage="attente" style={{ margin: 0 }}>—</p>;
   const ecrans = Object.entries(m.u.f).map(([id, n]) => [nomEcran(id), n]).filter(([nom]) => nom).sort((a, b) => b[1] - a[1]).slice(0, 3);
   const messages = etatsCatalogue(m).filter((x) => x.sorte !== 'anomalie');
@@ -26,6 +31,9 @@ export default function ReglagesRobot({ toast = null }) {
       <Groupe niveau={3}>
         <Rangee titre={tr('rg.reglage.coupe')} sousTitre={tr('rg.reglage.coupeSous')}
           interrupteur={{ actif: !m.coupe, libelle: tr('rg.reglage.coupe'), onChange: (on) => poserMemo({ ...m, coupe: !on }, true), attrs: { 'data-robot-coupe': m.coupe ? 'off' : 'on' } }}/>
+        {mj !== undefined ? <Rangee titre={tr('rbia.reglage.lundi')} sousTitre={tr('rbia.reglage.lundiSous')}
+          interrupteur={{ actif: !(mj.reglages && mj.reglages.lundi === false), libelle: tr('rbia.reglage.lundi'), onChange: (on) => poserMemoireJour(reglerLundi(mj, on)),
+            attrs: { 'data-robot-ia-lundi-reglage': mj.reglages && mj.reglages.lundi === false ? 'off' : 'on' } }}/> : null}
       </Groupe>
       <Groupe titre={tr('rg.titre')} niveau={3}>
         {messages.map((x) => (

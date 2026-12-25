@@ -79,6 +79,7 @@ const MODES = {
   operations: ['porte', 'api/_lib/operations.js', 'Organisation (écrit pour un membre)'], catalogue: ['porte', 'api/_lib/catalogue-prive.js', 'catalogue privé'],
   // (21 déc., train 7 de main) Gratuit et Extension : la décision du serveur lit l'accès (`deps.accesDe`) et l'offre (`deps.planDe`).
   automatismes: ['porte', 'api/_lib/automatismes.js', 'réglages des automatismes (accès + offre lus)'], 'lignes-geste': ['porte', 'api/_lib/lignes-geste.js', 'lignes de travail d’un geste (accès + offre lus)'],
+  'lecture-ponctuelle': ['porte', 'api/_lib/lecture-ponctuelle.js', 'fenêtre de lecture du Gratuit (accès + offre lus, 22 déc.)'],
   'bilan-mois': ['porte', 'api/_lib/bilan-mois.js', 'e-mail du bilan'], 'bilan-semaine-mail': ['porte', 'api/_lib/bilan-semaine-mail.js', 'e-mail de la semaine'],
   // base : au nom du vendeur (RLS) ou fonction SQL qui vérifie vrm_acces_pour
   commandes: ['base', null, 'ventes et achats légers : jeton du vendeur, fonctions SQL « security invoker » (042)'],
@@ -101,7 +102,7 @@ const MODES = {
   'config-extension': ['libre', null, 'public, données signées'], 'asset-absent': ['libre', null, 'public'], 'facture-lien': ['libre', null, 'lien de facture déjà émise (client)'],
   annonce: ['libre', null, 'annonce publique (propriétaire écrit)'], formateur: ['libre', null, 'page publique'], pilotage: ['libre', null, 'propriétaire seulement'],
   'profil-avatar': ['libre', null, 'sa photo de profil (son compte) ; la carte de la communauté, elle, est gardée par vrm_acces_pour'],
-  'avatar-public': ['libre', null, 'public'], 'configuration-auth': ['libre', null, 'public : réglages de connexion'], confidentialite: ['libre', null, 'lecture : vérifier le cloisonnement'],
+  'avatar-public': ['libre', null, 'public'], 'places-lancement': ['libre', null, 'public : places restantes de l’offre de lancement (deux nombres)'], 'configuration-auth': ['libre', null, 'public : réglages de connexion'], confidentialite: ['libre', null, 'lecture : vérifier le cloisonnement'],
   // (20 déc., branche des offres) rangés d'avance : ni l'un ni l'autre ne rend une donnée du vendeur.
   permis: ['libre', null, 'dit si un geste est permis : la décision du serveur (lit rpc/vrm_acces), aucune donnée'],
   'essai-sans-carte': ['libre', null, 'commencer l’essai de 3 jours (un par compte) : sans abonnement par définition'],

@@ -51,7 +51,7 @@ export default {
   "se.apres": "Nachher",
   "se.avapCurseur": "Vorher und nachher vergleichen",
   "se.avertDetourage": "Hintergrund unverändert: Freistellen hier nicht möglich.",
-  "se.parIa": "Von der KI deines Browsers ausgefüllt",
+  "se.parIa": "Von VRM ausgefüllt",
   "se.parRegles": "Von VRM ausgefüllt",
   "se.accepterTitre": "Titel übernehmen",
   "se.titreAccepte": "Titel übernommen",

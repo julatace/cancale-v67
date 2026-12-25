@@ -330,7 +330,7 @@ const colis = (suivi, plus = {}) => ({ suivi, carrier: 'mondialrelay', status: '
     dit(rangeeRetrait(null) === null, 'R11 pas de carte ⇒ null');
     let APP = ''; try { APP = sansCommentaires(require(path.join(__dirname, '_source-app.cjs')).sourceApp(RC)); } catch (_) { APP = sansCommentaires(lire('src/App.jsx')); }
     const PASSE = sansCommentaires(lire('src/designV2/PassesRetrait.jsx'));
-    dit((APP.match(/limite: limiteCarte\(/g) || []).length === 4 && (APP.match(/qrDispo: qrCarte\(/g) || []).length === 4 && /return limiteDuColis\(\{ limite: t \? t\.limite : \(ev && ev\.limite\), limiteAt: t \? t\.limiteAt : \(ev && ev\.limiteAt\), vers: t \? t\.limiteVers : \(ev && ev\.limiteVers\), estimation: est \}\);/.test(APP), 'R12 chaque carte « à retirer » porte sa date limite (les sources de la barre de délai) et « un QR existe »');
+    dit((APP.match(/limite: limiteCarte\(/g) || []).length === 4 && (APP.match(/qrDispo: qrCarte\(/g) || []).length === 4 && /return limiteDuColis\(\{ limite: t \? t\.limite : \(ev && ev\.limite\), limiteAt: t \? t\.limiteAt : \(ev && ev\.limiteAt\), vers: t \? t\.limiteVers : \(ev && ev\.limiteVers\), estimation: est(?:,[^;]*?)? \}\);/.test(APP), 'R12 chaque carte « à retirer » porte sa date limite (les sources de la barre de délai) et « un QR existe »');
     dit(/const rg = rangeeRetrait\(x\);/.test(PASSE) && /'data-v2-limite-source': rg\.limite\.source/.test(PASSE) && /'data-v2-qr-dispo': rg\.qr \? '1' : '0'/.test(PASSE), 'R13 l’écran d’aujourd’hui pose les faits du sélecteur sur chaque colis (les bancs les jugent)');
   });
 

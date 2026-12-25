@@ -30,7 +30,10 @@ function verifier(src) {
   ok(/site: 'vinted', outil: siteAchatDe\(o\) === 'vinted' \? '' : siteAchatDe\(o\)/.test(compta), 'K1 : la ligne d’un achat Kops est un achat Vinted qui porte son outil');
   ok(/publierAchatsSite\('kops', 'liste', null\)/.test(compta) && !/for \(const s of \['vinted', 'kops', 'vtools'\]\) \{ const n = lu \? buysBase\.filter/.test(compta), 'K1 : plus de nombre « Kops » à part (une pilule de plateforme)');
   ok(/tr\('kops\.pastille'\)/.test(v3) && /<MarqueOutil t=\{t\}\/>/.test(v3), 'K2 : la rangée dit « via Kops »');
-  ok(/tr\('av3\.origineKops'/.test(v3) && /\(!origine \|\| t\.outil === origine\)/.test(vit) && /t\.outil === 'kops'\)\.length/.test(vit), 'K2 : le filtre « Seulement Kops » (son nombre, par la marque de lecture)');
+  // (22 déc., Julien : « c'est marqué seulement Kops… mets ça dans le filtre, mieux ») Plus de touche « Seulement Kops » à part : Kops
+  // est UNE tuile de la rangée des sources (son nombre publié par la vitrine, par la marque de lecture), hors de « Toutes ».
+  ok(!/tr\('av3\.origineKops'/.test(v3) && /voitSource\(sitesC, t\)/.test(vit) && /publierAchatsSite\('kops', 'vitrine', nKops > 0 \? nKops : null\)/.test(vit) && /t\.outil === 'kops'\)\.length/.test(vit)
+    && /sites\.includes\(t\.outil\)/.test(filtre) && /OUTILS_LECTEURS\.has\(s\)/.test(src.nombres || ''), 'K2 : Kops, une tuile de la rangée des sources (son nombre, par la marque de lecture, hors « Toutes »)');
   ok(/rangerComptesAchats\(optionsComptes\(/.test(filtre) && /ORDRE_GROUPE = \['vinted', 'kops', 'vtools'\]/.test(filtre) && /<AvatarCompte /.test(filtre), 'K3 : les comptes rangés Vinted puis Kops, chacun sa photo');
   ok(/a\._via === 'kops' \? 'Kops'/.test(achatsJsx) && /\(accounts\.length>1 \|\| a\._via\)/.test(compta), 'K4 : « Relier » propose les comptes Kops');
   ok(!/data-achats-calculette/.test(app) && !/data-achats-calculette|tr\('achats\.calculette'\)/.test(compta) && !/onCalculette/.test(vit), 'C1 : plus de calculette dans Achats');
@@ -60,7 +63,7 @@ function sources(racine = R) {
   const l = (f) => fs.readFileSync(path.join(racine, f), 'utf8');
   const v3brut = l('src/natif/ecrans/AchatsV3.jsx');
   return { compta: sansCom(l('src/ecrans/Comptabilite.jsx')), v3: sansCom(v3brut), v3brut, vit: sansCom(l('src/natif/ecrans/AchatsVitrine.jsx')),
-    filtre: sansCom(l('src/achats/FiltreAchats.jsx')), achatsJsx: sansCom(l('src/ecrans/Achats.jsx')), app: sansCom(l('src/App.jsx')), css: l('src/styles-relier-glisser.css') };
+    filtre: sansCom(l('src/achats/FiltreAchats.jsx')), nombres: sansCom(l('src/achats/nombresAchatsSites.js')), achatsJsx: sansCom(l('src/ecrans/Achats.jsx')), app: sansCom(l('src/App.jsx')), css: l('src/styles-relier-glisser.css') };
 }
 
 const S = sources();

@@ -100,7 +100,7 @@ const url = (f) => require('url').pathToFileURL(path.join(SRC, f)).href;
   dit(k9.benefice === -1100 && K.eurosCalc(k9.benefice) === '−11 €', 'K9 une perte se dit (−11 €)');
   const CA = sansCommentaires(lire('CalculetteAchat.jsx')), CK = sansCommentaires(lire('calculetteAchat.js'));
   dit(!/save\(|localStorage\.setItem|fetch\(|vmrCmd|setSaleOverride/.test(CA + CK), 'K10 la calculette n’écrit rien, n’envoie rien');
-  dit(!/conseill|sugg[eè]r|prix id[ée]al|vends-la/i.test(CA + CK), 'K11 aucun prix conseillé (refusé le 11 oct.) : c’est LUI qui tape la revente');
+  dit(!/conseill|sugg[eè]r|prix id[ée]al|vends-la/i.test(CA + CK), 'K11 la calculette ne conseille aucun prix : c’est LUI qui tape la revente (le prix proposé ne vit qu’à la mise en ligne, src/publier/prixDepart.js, décision du 22 déc.)');
   dit(/cascadeVente\(v, fiche\)/.test(CK) && /fraisParPlateforme\(/.test(CK), 'K12 une règle : `cascadeVente` et les frais de `fraisParPlateforme` (aucune seconde formule)');
   const AC = await import(url('annulerCommandes.js'));
   const act = AC.actionsPour('calculette', { lireNumero: () => null });

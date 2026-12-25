@@ -258,7 +258,10 @@ process.on('exit', (c) => { if (!fini) { console.log('❌ audit-revue-fin : arr�
     // (22 déc., pack-ia) La seule session lue par /api/ai est celle de l'IA EN LIGNE (Tout VRM, `mode=en-ligne`) : ses
     //    dépendances (`depsIaEnLigne`) et son import sont retirés avant de chercher — hors d'elles, aucune session, aucun détourage.
     const ai = sansCommentaires(lire('api/ai.js')).replace(/^import \{ utilisateurDe \} from '\.\/_lib\/session\.js';$/m, '')
-      .replace(/export const depsIaEnLigne = \(\) => \(\{[\s\S]*?\n\}\);/, '');
+      .replace(/export const depsIaEnLigne = \(\) => \(\{[\s\S]*?\n\}\);/, '')
+      // (23 déc., intégration IA) + le banc qualité du PROPRIÉTAIRE (`mode=banc`, ia-banc-prod) : sa session sert à n'ouvrir le banc
+      // qu'au propriétaire. Retiré lui aussi avant de chercher ; un détourage ou une autre session ailleurs reste rouge.
+      .replace(/  if \(req\.query && req\.query\.mode === 'banc'\) \{[\s\S]*?return res\.status\(r\.code\)\.json\(r\.corps\);\n  \}/, '');
     dit(!fs.existsSync(path.join(R, 'api', '_lib', 'detourage.js')) && !/utilisateurDe|handleDetourage/.test(ai) && /depsIaEnLigne\(\)/.test(ai), 'B113 plus de route de détourage serveur (rien à mettre en panne)');
   });
 

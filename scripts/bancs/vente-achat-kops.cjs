@@ -14,7 +14,7 @@ require('./_porte-banc.cjs');
 //    N  ouvrir la feuille ne relie rien (aucune liaison par ressemblance) ;
 //    T  SON toucher relie K1 : la vente porte l'identité (n° + clé Kops) et le prix 80,00 ; la fiche dit « Acheté via Kops · 80 € · le 12/12 » ;
 //    S  une saisie à la main (vente « Adidas spezial », 55 €) reliée à K2 garde 55 ;
-//    O  offre Extension (10 €) : K1 et K2 absents, la note « Achats Kops cachés (2) : offre à 20 € ».
+//    O  offre Extension (10 €) : K1 et K2 absents, la note « Achats Kops cachés (2) : offre Tout VRM ».
 //  `BANC_DIST=…` juge un autre build (le code d'avant : rouge attendu). `SHOTS=dossier` garde les captures.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -165,7 +165,7 @@ const mesureFeuille = () => {
       if (r3 === 'ok') { await o2.pg.locator('[data-fr-voir-tout]').first().click({ timeout: 3000 }).catch(() => {}); await o2.pg.waitForTimeout(1000); }
       const m3 = r3 === 'ok' ? await o2.pg.evaluate(mesureFeuille) : null;
       await o2.pg.screenshot({ path: path.join(SHOTS, `offre-sans-kops-${vue}.png`) });
-      dit(m3 && !m3.rangs.some((x) => x.kops === 'seul') && m3.note && m3.note.cle === 'kops-offre' && /Achats Kops cachés \(2\) : offre à 20 €/.test(m3.note.texte), 'O offre sans Kops (Solo, app entière) : achats Kops absents, la note dit « Achats Kops cachés (2) : offre à 20 € »', { r3, note: m3 && m3.note, kops: m3 && m3.rangs.filter((x) => x.kops) });
+      dit(m3 && !m3.rangs.some((x) => x.kops === 'seul') && m3.note && m3.note.cle === 'kops-offre' && /Achats Kops cachés \(2\) : offre Tout VRM/.test(m3.note.texte)   /* (23 déc.) l'offre se nomme (19,99 €, « Tout VRM »), jamais un prix périmé */, 'O offre sans Kops (Solo, app entière) : achats Kops absents, la note dit « Achats Kops cachés (2) : offre à 20 € »', { r3, note: m3 && m3.note, kops: m3 && m3.rangs.filter((x) => x.kops) });
       await o2.ctx.close();
     }
   } catch (e) { dit(false, 'le banc a rencontré une erreur', String(e && e.stack || e)); }

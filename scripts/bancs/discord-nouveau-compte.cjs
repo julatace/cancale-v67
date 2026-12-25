@@ -14,7 +14,7 @@ let ko = 0; const dit = (ok, m, d) => { console.log(`  ${ok ? "✅" : "❌"} ${m
   const nav = await chromium.launch({ executablePath: process.env.BANC_CHROMIUM || "/opt/pw-browsers/chromium", args: ["--no-sandbox"] });
   const cas = async (W, { identites, creeIlYa, erreur, deja }) => {
     const ctx = await nav.newContext({ viewport: { width: W, height: 860 }, ...(W < 600 ? { isMobile: true, hasTouch: true } : {}) });
-    const pg = await ctx.newPage();
+    const pg = await ctx.newPage(); await require('./_case-majeur.cjs').cocherMajeur(pg);
     const user = { id: "22222222-2222-4222-8222-222222222222", email: "pseudo@discord.test", created_at: new Date(Date.now() - creeIlYa).toISOString(), identities: identites.map((p) => ({ provider: p })) };
     const appels = { fermer: [], token: 0 };
     await pg.addInitScript(() => sessionStorage.setItem("vrm_pkce", "verificateur-de-banc"));

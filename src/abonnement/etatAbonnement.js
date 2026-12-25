@@ -63,6 +63,10 @@ export function etatAbonnement(x, maintenant = Date.now()) {
   if (x.acces === false && !statut && !x.peutGerer) return { ...base, etat: 'sans', nouveau: true };
   // Plus d'abonnement vivant : expiré seulement si la BASE le dit (obligatoire).
   if (x.acces === false) return { ...base, etat: 'expire', ancien: STATUTS_TERMINES.has(statut) || !!x.peutGerer };
+  // (23 déc., parcours-inconnu) Le GRATUIT jamais abonné (aucun statut, aucun client Stripe, aucune fin d'ancien) : la base
+  // le laisse entrer (`acces` vrai) mais l'aperçu se pose (src/abonnement/offresApp.js) — c'est un NOUVEAU client, sa carte
+  // dit « Bienvenue sur VRM », jamais « Ton abonnement a pris fin » (il n'en a jamais eu).
+  if (x.plan === 'gratuit' && !statut && !x.peutGerer && !x.finAncien) return { ...base, etat: 'sans', nouveau: true };
   if (x.configure === false) return { ...base, etat: 'non-branche' };
   return { ...base, etat: 'sans' };
 }

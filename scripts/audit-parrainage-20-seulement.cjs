@@ -165,12 +165,14 @@ global.fetch = async (url, opts = {}) => {
   const pq = pc ? new URLSearchParams(pc.corps) : new URLSearchParams();
   dit(cree === 'VRM_PARRAINAGE_10' && pq.get('duration') === 'repeating' && pq.get('duration_in_months') === '1' && pq.get('percent_off') === '10', 'absent ⇒ créé chez Stripe : 10 %, `repeating`, 1 mois', pc && pc.corps);
   const compte = lire('api/compte.js');
-  dit(/if \(!\(ligne && ligne\.client_stripe\) && !veutAnnuel\) \{/.test(compte), 'l’annuel ne reçoit jamais le −10 % (exécuté par audit-formule-annuelle A4)');
+  // (23 déc.) La garde vit dans la règle partagée paiement / écran (`remisePremierPaiement`, offres-serveur.js).
+  dit(/remisePremierPaiement\(\{ clientStripe: !!\(ligne && ligne\.client_stripe\), annuel: veutAnnuel,/.test(compte) && /\n  if \(clientStripe \|\| annuel\) return null;/.test(lire('api/_lib/offres-serveur.js')), 'l’annuel ne reçoit jamais le −10 % (exécuté par audit-formule-annuelle A4)');
 
   console.log('\n── S5 les textes : plus de semaine, « 3 jours offerts, puis −10 % sur ton premier mois »');
   const cgv = lire('public/legal/cgv.html');
   dit(!/semaine est offerte|12 semaines|7\/30/.test(cgv) && /3 jours d’essai gratuit, puis une réduction de 10 % sur son premier mois d’abonnement payé/.test(cgv) && /Aucun autre avantage \(jour, semaine ou mois offert\)/.test(cgv), 'CGV : plus de semaine offerte ; 3 jours d’essai puis −10 % sur le premier mois payé');
-  dit(/2,00 € pour une facture de 10,00 €/.test(cgv) && /1,80 €/.test(cgv) && /20,00 € pour une facture annuelle de 100,00 €/.test(cgv), 'CGV : 20 % du montant payé, exemples 2 €, 1,80 €, 20 €');
+  // (23 déc., train 6) la grille à un centime de moins (Julien, 22 déc.) : 20 % arrondis au centime inférieur.
+  dit(/1,99 € pour une facture de 9,99 €/.test(cgv) && /3,99 € pour une facture de 19,99 €/.test(cgv) && /4,99 € pour une facture de 24,99 €/.test(cgv) && /19,99 € pour une facture annuelle de 99,99 €/.test(cgv), 'CGV : 20 % du montant payé, exemples 1,99 €, 3,99 €, 4,99 €, 19,99 €');
   const SEMAINE = /semaine offerte|1 semaine|une semaine|free week|semana gratis|1 semana|settimana gratis|1 settimana|Gratiswoche|1 Woche/i;
   const fichiers = ['fr', 'en', 'es', 'it', 'de'].flatMap((l) => [`src/i18n/langues/${l}/parrainage.js`]);
   const avecSemaine = fichiers.filter((f) => SEMAINE.test(lire(f)));

@@ -60,6 +60,9 @@ const MOTIF = /cancale|julien|hopcancale|vrm\.vinted35|angeled92|vanessa5723/i;
 const PERMIS = [
   { fichier: /api[\\/]_lib[\\/]proprietaire-email\.js$/, texte: 'vrm.vinted35@gmail.com' },
   { fichier: /src[\\/]contact\.js$/, texte: 'vrm.vinted35+contact@gmail.com' },
+  // (23 déc., intégration IA) Un ÉTAT MACHINE, pas un texte : les journaux d'extension d'avant le train ext 14 ont écrit
+  // « a_julien » dans la base (lignes réelles) ; « Mes automatismes » le relit comme « au_vendeur ». Jamais affiché ; ce fichier seul.
+  { fichier: /src[\\/]statsAutomatismes\.js$/, texte: 'a_julien' },
 ];
 // Noms d'animation CSS internes (`cancaleFadeIn`) et commentaires CSS d'une feuille
 // de style écrite en gabarit : jamais affichés.

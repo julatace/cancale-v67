@@ -78,7 +78,12 @@ const lignes = (etat) => {
   // banc : sous charge, une vue passait 10 min après le départ et la règle « mise en ligne bien avant
   // qu'il commence » (candidatsNouvelle) les écartait — un faux rouge de minuterie.
   const mnt = Math.floor(Date.now() / 1000); const frais = { 9120: 60, 9121: 50 };
-  const i111 = ITEMS_111.map((x) => ((x.id === 9102 && etat.sans9102) || (x.id === 9110 && etat.sans9110) ? { ...x, is_closed: true } : x)).map((x) => (frais[x.id] ? { ...x, created_at_ts: mnt - frais[x.id] } : x));
+  // (24 déc., train app 6) La nouvelle 9120 (celle que la republication À LA MAIN de 9102 va retrouver) n'est en ligne qu'une
+  // fois la republication commencée (`etat.repub`), comme chez lui : il publie la nouvelle APRÈS « Republier à la main ».
+  // Présente dès le premier écran, elle recevait un N° neuf (51) avant que sa marque soit lue — le cas « marque lue APRÈS un N°
+  // neuf » que filigrane-reconnu (22 déc., src/republierMain.js `reprisesSansToucher` / `marqueTardive`) confie à SON toucher
+  // (jugé par audit-numeros-filigrane B4b), plus à la reprise automatique que M juge ici.
+  const i111 = ITEMS_111.filter((x) => x.id !== 9120 || etat.repub).map((x) => ((x.id === 9102 && etat.sans9102) || (x.id === 9110 && etat.sans9110) ? { ...x, is_closed: true } : x)).map((x) => (frais[x.id] ? { ...x, created_at_ts: mnt - frais[x.id] } : x));
   return [
     { id: 'main', data: etat.repub ? { ...MAIN, vrm_repub_main: etat.repub, vrm_cle_marque: { v: 1, cle: 'cd'.repeat(32), at: auj.toISOString() } } : MAIN },
     // (18 déc.) la nouvelle 9120 porte la marque invisible des photos de 9102 : l'identité qui la retrouve seule.

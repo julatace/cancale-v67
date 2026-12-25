@@ -942,7 +942,7 @@ export default function StockV2({ s }) {
       sousTitre={[l.groupe ? '' : motStatut(l), l.taille ? tr('v2.l.taille', { t: l.taille }) : ''].filter(Boolean).join(' · ')} fin={peut ? <span className="sm-ranger-fin">{tr('sm.ranger')}</span> : 'chevron'}
       onClick={() => (peut ? rangerA(l.cle) : ouvrirFiche(l))}
       actions={[{ cle: 'fiche', libelle: tr('sm.fiche'), ton: 'neutre', onClick: () => ouvrirFiche(l) }]}
-      attrs={{ 'data-sr-ligne': l.cle, 'data-ar-ligne': l.cle, 'data-ar-ligne-groupe': l.groupe || undefined, 'data-ar-sites': l.scSites || undefined, 'data-sr-sites': l.scSites || undefined, 'data-sr-comptes': l.scComptes || undefined, 'data-sr-ligne-place': 'non-range', 'data-et-ligne-statut': l.statut || 'aucun', 'data-sm-ranger': peut ? l.cle : undefined, 'aria-label': [tr('sm.rangerNum', { num: String(l.numero) }), l.titre].filter(Boolean).join(' · ') }}/>;
+      attrs={{ 'data-sr-ligne': l.cle, 'data-ar-ligne': l.cle, 'data-ar-ligne-groupe': l.groupe || undefined, 'data-ar-sites': l.scSites || undefined, 'data-sr-sites': l.scSites || undefined, 'data-sr-comptes': l.scComptes || undefined, 'data-sr-ligne-place': 'non-range', 'data-et-ligne-statut': l.statut || 'aucun', 'data-sm-ranger': peut ? l.cle : undefined }}/>;   // (22 déc.) plus d'aria-label : le nom lu est le texte VU (titre, N°, « Ranger » — WCAG 2.5.3, axe label-content-name-mismatch à 1512)
   };
   const ligneRangee = (l) => {
     const place = l.ou ? s.placeEnMots(l.ou) : '';
@@ -955,7 +955,7 @@ export default function StockV2({ s }) {
   // (4 déc.) Une vendue SANS case : « Où ? On ne sait pas » ; le toucher ouvre sa feuille (jamais une case devinée).
   const ligneVendueSansCase = (l) => <Rangee key={l.key} vignette={<Vignette src={l.photo || ''} alt="" reduire/>} titre={l.titre || '—'} lignes={2} plaque={<Plaque numero={l.numero} doublon={!!l.double}/>}
     sousTitre={[motStatut(l), tr('vsc.sous')].filter(Boolean).join(' · ')} fin="chevron" onClick={() => setVendueSansCase(l)}
-    attrs={{ 'data-sr-ligne': l.cle, 'data-sr-sites': l.scSites || undefined, 'data-sr-comptes': l.scComptes || undefined, 'data-et-ligne-statut': l.statut || 'aucun', 'data-sr-ligne-place': 'inconnue', 'aria-label': [tr('vsc.titre'), String(l.numero), l.titre].filter(Boolean).join(' · ') }}/>;
+    attrs={{ 'data-sr-ligne': l.cle, 'data-sr-sites': l.scSites || undefined, 'data-sr-comptes': l.scComptes || undefined, 'data-et-ligne-statut': l.statut || 'aucun', 'data-sr-ligne-place': 'inconnue' }}/>;
   const groupesP = React.useMemo(() => groupesPointures(lignes), [lignes]);
   const pointureVue = pointure && groupesP.some((g) => g.cle === pointure) ? pointure : '';
   const lignesPointure = pointureVue ? filtrerPointure(lignes, pointureVue) : [];

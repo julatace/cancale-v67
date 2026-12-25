@@ -125,6 +125,8 @@ export default {
   "vn.numAPoser": "N.º por poner",   // (7 déc.) une vente à envoyer sans N° : le geste
   "vn.numAPoserPourquoi": "Vinted aún no ha dado el anuncio de esta venta: VRM no sabe qué artículo sale. Pon su N.º (el de su caja) antes de enviar: elige la venta de la etiqueta o escribe el N.º. Nunca se adivina por el título.",
   "vn.g.fiche": "La ficha del artículo",
+  "vn.g.saisieSerie": "Todos los precios de compra por completar",
+  "vn.prixAchat.titre": "Coste de compra · {n}/{m} indicados",
   "vn.g.masquer": "Ocultar este paquete",
   "vn.ebayEtiquettesN": "Etiquetas en eBay · {n}",
   "vn.g.lien.etiquette-ebay": "Etiqueta de eBay",

@@ -27,7 +27,9 @@ const R = process.env.TRAD_RACINE || path.join(__dirname, '..');
 const PLAFONDS_F = path.join(__dirname, 'traduction-restes-plafonds.json');
 const PROPS = new Set(['l', 'desc', 'titre', 'libelle', 'sous', 'phrase', 'detail', 'resume', 'label', 'title', 'placeholder', 'aria-label', 'alt', 'porte', 'hors', 'texte', 'sousTitre', 'consigne', 'vide']);
 // Les modules qui ne sont PAS de l'interface : données, règles serveur recopiées, textes envoyés tels quels ailleurs.
-const HORS_MODULES = [/^src\/i18n\//, /^src\/nouveautes(Langues)?\.js$/, /^src\/legal\//, /\.test\.m?js$/];
+// (23 déc., intégration IA — décision du coordinateur) `src/ia/consignes*.js` : les consignes envoyées au MODÈLE, le vocabulaire
+// comparé au texte des acheteurs, les messages écrits dans la langue de l'ACHETEUR, les sources citées — jamais l'interface.
+const HORS_MODULES = [/^src\/i18n\//, /^src\/nouveautes(Langues)?\.js$/, /^src\/legal\//, /\.test\.m?js$/, /^src\/ia\/consignes[A-Za-z]*\.js$/];
 // (18 déc., train #2226) EXCEPTIONS APPROUVÉES PAR JULIEN le 18 déc. (question du coordinateur, réponse « Oui, ces 3 ») : plafond
 // EXACTEMENT 1, pour ces 3 fichiers seulement — des textes jamais montrés à l'écran, que le lexique prend pour du français.
 // Un plafond plus haut pour l'un d'eux, ou un autre fichier ajouté ici, est ROUGE (contrôle E plus bas).

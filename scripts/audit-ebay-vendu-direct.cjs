@@ -54,7 +54,7 @@ async function controles(fichier, silencieux = false) {
   const SRC = path.join(R, 'src', 'ebay', 'venduDirect.js');
   await controles(SRC);
   const C = lire('src/ecrans/Comptabilite.jsx');
-  const eff = (/listeRetirerPartout\(data\); \}[\s\S]{0,4000}?publierSiNeuf\(MASQUER_CLE, l\)/.exec(C) || [''])[0];
+  const eff = (/listeRetirerPartout\(data(?:, Date\.now\(\), \{ vintedComptes \})?\); \}[\s\S]{0,4000}?publierSiNeuf\(MASQUER_CLE, l\)/.exec(C) || [''])[0];
   d5(eff);
   function d5(e) {
     // (18 déc.) La RLS 058 cache `ebay_tokens*` au navigateur : la ligne est servie PROJETÉE par la route serveur

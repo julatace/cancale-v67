@@ -154,7 +154,7 @@ const SITE_DE = { Vinted: 'vinted', Leboncoin: 'leboncoin', Vestiaire: 'vestiair
 // Une ligne « à confirmer » (la paire est peut-être remise en vente) n'y entre pas. `complet` : toutes les plateformes
 // relues ET aucun N° ambigu (sinon l'extension ne REMET rien en ligne : « pas su »).
 // `data` : la sortie de `chargerRetraitsMulti` (App.jsx).
-export function listeRetirerPartout(data, maintenant = Date.now()) {
+export function listeRetirerPartout(data, maintenant = Date.now(), { vintedComptes = true } = {}) {
   if (!data || !Array.isArray(data.annonces) || !Array.isArray(data.ventes)) return { v: RP_V, at: maintenant, items: [], complet: false };
   // Les annonces des autres sites comptent même hors ligne (en pause, terminée) : leur état est gardé à part.
   const annonces = data.annonces.map((a) => (a && a.plateforme !== 'Vinted' ? { ...a, enLigne: a.active, active: true } : { ...a, enLigne: a && a.active === true ? true : a && a.active === false ? false : null }));
@@ -183,9 +183,31 @@ export function listeRetirerPartout(data, maintenant = Date.now()) {
     pasSurs.push({ site, id: String(l.id), compte: String(l.compte || '').slice(0, 64), num: String(l.numero || '').slice(0, 24), venduSur: String(ailleurs[0].plateforme).slice(0, 20),
       titre: String(l.titre || '').slice(0, 80), raison: 'remise', ...enrichir(l, ailleurs[0]) });
   }
+  if (vintedComptes === true) pasSurs.push(...pasSursComptesVinted(data, calcul));
   const manques = Array.isArray(data.manques) ? data.manques.map(String) : ['rien lu'];
   return { v: RP_V, at: maintenant, items: items.sort((a, b) => cleTri(a).localeCompare(cleTri(b))), complet: manques.length === 0 && !(calcul.ambigus > 0),
     pasSurs: pasSurs.sort((a, b) => cleTri(a).localeCompare(cleTri(b))), ambigus: Number(calcul.ambigus) || 0 };
+}
+// (22 déc., décision de Julien : « vendu sur un compte Vinted ⇒ retiré de ses autres comptes Vinted ») PAS SÛR : une annonce
+// Vinted EN LIGNE qui porte le MÊME N° qu'une vente prouvée sur un AUTRE compte Vinted, sans preuve d'identité (ni photo
+// exacte, ni `recreeDe`, ni fusion — `memes`) : le N° seul ne prouve pas la même paire (deux paires sous un N° existent,
+// src/enLigneDeuxFois.js). Rien d'automatique (elle n'entre JAMAIS dans la liste à masquer) : le guide « Retirée partout »
+// la nomme (`raison: 'vinted-compte'`) et demande SON toucher. Une annonce que l'identité relie déjà est masquée, pas ici.
+export function pasSursComptesVinted(data, calcul) {
+  if (!data || !Array.isArray(data.annonces) || !Array.isArray(data.ventes)) return [];
+  const surs = new Set();
+  for (const l of (calcul && calcul.lignes) || []) if (l && l.plateforme === 'Vinted' && (l.ventes || []).some((v) => v && v.plateforme === 'Vinted' && v.engagee === true)) surs.add(String(l.id));
+  const compteDe = new Map(data.annonces.filter((a) => a && a.plateforme === 'Vinted').map((a) => [String(a.id), String(a.compte || '')]));
+  const ventes = data.ventes.filter((v) => v && v.plateforme === 'Vinted' && v.engagee === true && cleNum(v.numero));
+  const out = [], vus = new Set();
+  for (const a of data.annonces) {
+    if (!a || a.plateforme !== 'Vinted' || a.active !== true || !cleNum(a.numero) || surs.has(String(a.id)) || vus.has(String(a.id))) continue;
+    const v = ventes.find((x) => String(x.id) !== String(a.id) && cleNum(x.numero) === cleNum(a.numero) && compteDe.has(String(x.id)) && compteDe.get(String(x.id)) !== String(a.compte || ''));
+    if (!v) continue;
+    vus.add(String(a.id));
+    out.push({ site: 'vinted', id: String(a.id), compte: String(a.compte || '').slice(0, 64), num: String(a.numero || '').slice(0, 24), venduSur: 'Vinted', titre: String(a.titre || '').slice(0, 80), raison: 'vinted-compte', ...enrichir(a, v) });
+  }
+  return out;
 }
 // Ce que le guide montre en plus (9 déc.) : la photo, le prix de l'annonce, le nom du compte, le lien de CETTE annonce, et le prix
 // de la vente — chacun LU (absent ⇒ absent : jamais 0, jamais deviné).

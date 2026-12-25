@@ -3,12 +3,17 @@
 // lit la couverture ; partout ailleurs (iPhone compris) les règles (la couleur lue, SES habitudes). Aucune clé, aucun serveur.
 // La catégorie proposée n'est gardée que si elle est un VRAI nœud de l'arbre de Vinted lu (src/publier/categorieIA.js).
 // Rend { mode: 'ia' | 'regles', champs: { … }, marques: { [champ]: 'sur' | 'verifier' }, dit }.
-import { propositions, habitudes, ORDRE_ANALYSE, couleurDominante, titreRegle, descriptionRegle } from '../enAttente/remplirFiche.js';
+import { propositions, habitudes, ORDRE_ANALYSE, couleurDominante, titreRegle } from '../enAttente/remplirFiche.js';
 import { chargerImage } from '../studioDetourage.js';
-import { prixPropose } from '../enAttente/prixPropose.js';
 
+// (22 déc., revue) LA porte unique (src/publier/moteurIA.js) : 'ia' quand Chrome est PRÊT ou l'IA en ligne active (téléphone
+// compris pour un abonné) ; sinon les règles. Rend aussi le moteur (pour la phrase « marche sur Chrome pour ordinateur »).
 export async function modeAnalyse() {
-  try { const m = await import('../atelier/iaFiche.js'); if (m.appareilMobile()) return 'regles'; return (await m.etatIA()) !== 'absente' ? 'ia' : 'regles'; } catch (_) { return 'regles'; }
+  try { const { moteurIA } = await import('../publier/moteurIA.js'); const m = await moteurIA();
+    return m.api ? 'ia' : 'regles'; } catch (_) { return 'regles'; }   // 'telecharger' : sous SON geste « Analyser »
+}
+export async function moteurAnalyse(article) {
+  try { const { moteurIA } = await import('../publier/moteurIA.js'); return await moteurIA({ numero: article || null }); } catch (_) { return { moteur: 'regles', api: null, image: false, abonne: false }; }
 }
 
 async function couleurDe(src) {
@@ -18,32 +23,66 @@ async function couleurDe(src) {
 }
 
 // `couverture` : la data URL de la 1re photo (l'ORIGINALE : l'IA lit la vraie photo) ; `fiches` : SES fiches ; `feuilles` : l'arbre lu.
-export async function analyserArticle({ couverture, mode, fiches = [], feuilles = null, surChamp = null, surEtape = null }) {
+export async function analyserArticle({ couverture, photos = null, mode, fiches = [], feuilles = null, surChamp = null, surEtape = null, M = null, article = '' }) {
   let ia = null, dit = '', tout = null;
   const exemples = fiches.map((f) => f && f.description).filter((x) => typeof x === 'string' && x.trim().length > 20).slice(-3);
-  if (mode === 'ia' && couverture) {
+  let descEnLigne = null;
+  const mo0 = mode === 'ia' && couverture ? await moteurAnalyse(article || null) : null;
+  if (mo0 && mo0.moteur === 'en-ligne') {
+    // (22 déc., coût) L'IA EN LIGNE : UNE requête par article (src/publier/annonceEnLigne.js) ; les règles vérifient ensuite.
+    try { const AE = await import('../publier/annonceEnLigne.js'); const MI = await import('../publier/moteurIA.js');
+      const blobs = []; for (const src of (Array.isArray(photos) && photos.length ? photos : [couverture])) { try { blobs.push(await (await fetch(src)).blob()); } catch (_) {} }
+      const r = await AE.annonceEnLigneIci({ images: blobs, numero: article || null, feuilles, marquesSiennes: fiches.map((f) => f && f.marque).filter(Boolean), entetes: MI.entetesSession });
+      if (r) { ia = r.ia; descEnLigne = r.descriptionIA; } else dit = 'pas-lu';
+    } catch (_) { dit = 'pas-lu'; }
+  } else if (mode === 'ia' && couverture) {
     try { const m = await import('../atelier/iaFiche.js'); const blob = await (await fetch(couverture)).blob();
-      const r = await m.remplirFiche({ images: [blob], exemples }); if (r && r.ok && r.image) ia = r.fiche; else dit = 'pas-lu';
+      const mo = mo0 || await moteurAnalyse(article || null);
+      const r = mo.api ? await m.remplirFiche({ images: [blob], exemples, api: mo.api, imageIci: mo.image }) : { ok: false }; if (r && r.ok && r.image) ia = r.fiche; else dit = 'pas-lu';
       // (22 déc.) L'IA de Chrome CHOISIT dans les listes de Vinted (catégorie jusqu'à la feuille, marque, attributs) — 30 s au plus
       // par article : la série n'attend jamais un article (src/publier/iaPublier.js).
-      if (ia) { try { const L = await import('../publier/iaPublierLecture.js'); tout = await L.iaToutRemplirIci({ images: [blob], image: true, fiche: ia, delaiMs: 30000, surEtape: surEtape || null }); } catch (_) { tout = null; } }
+      if (ia) { try { const L = await import('../publier/iaPublierLecture.js'); tout = await L.iaToutRemplirIci({ images: [blob], image: mo.image, api: mo.api, fiche: ia, delaiMs: 30000, surEtape: surEtape || null }); } catch (_) { tout = null; } }
     } catch (_) { dit = 'pas-lu'; }
   }
   const couleur = couverture ? await couleurDe(couverture) : null;
   let props = propositions({ ia, couleur, hab: habitudes(fiches), feuilles });
   let choixVinted = null;
   if (tout) { const { fusionnerIA } = await import('../publier/iaPublier.js'); const f = fusionnerIA(props, tout, {}, titreRegle); props = f.props; if (Object.keys(f.choixVinted).length) choixVinted = f.choixVinted; }
+  // (22 déc., annonce-complete) L'ANNONCE COMPLÈTE : chaque valeur DANS le catalogue de Vinted (sinon retirée), le titre au format
+  // Vinted, la description courte et fidèle (l'IA du navigateur la réécrit seulement si le contrôle n'y trouve rien d'inventé).
+  try { const L = await import('../publier/annonceLecture.js'); const ann = await L.annonceComplete({ M, props, saisi: {}, feuilles, ia: !!ia, article, moteur: mo0, descriptionDonnee: descEnLigne });
+    const garde = {}; for (const k of Object.keys(props)) if (!['marque', 'etat', 'couleur', 'couleur2', 'matiere', 'categorie', 'taille', 'titre', 'description', 'defauts', 'details', 'motsCles', 'marqueAConfirmer'].includes(k)) garde[k] = props[k];
+    props = { ...garde, ...ann }; } catch (_) {}
+  // (22 déc.) LA DOUBLE LECTURE (src/publier/autonomie.js) : l'IA d'un côté, les règles de l'autre (texte de l'étiquette lu SUR
+  // l'appareil, ses habitudes) ; un doute n'est JAMAIS posé, il devient la question de cet article (la série n'en fait remonter que lui).
+  let plan = null, defautsVus = [];
+  try {
+    const AU = await import('../publier/autonomie.js'); const LR = await import('../publier/lecturesRegles.js'); const LI = await import('../publier/listes.js');
+    let texteEt = ''; if (couverture) { try { texteEt = await LR.lireTexteLocal([await (await fetch(couverture)).blob()]); } catch (_) { texteEt = ''; } }
+    const rr = LR.lecturesRegles({ texte: texteEt, marques: [...LI.MARQUES_CONNUES] });
+    const pr = propositions({ ia: null, couleur, hab: habitudes(fiches), feuilles });
+    const val = (x) => (x && typeof x === 'object' ? String(x.valeur || '') : String(x || ''));
+    const iaDe = (k) => (k === 'categorie' && tout && tout.categorie && Array.isArray(tout.categorie.noms) ? tout.categorie.noms.join(' > ') : k === 'marque' && tout && tout.marque ? val(tout.marque) : ia ? val(ia[k]) : '');
+    defautsVus = ia && Array.isArray(ia.defautsVus) ? ia.defautsVus : [];
+    plan = AU.planAnnonce({ lectures: { categorie: { ia: iaDe('categorie'), regles: [val(pr.categorie), ...rr.categorie].filter(Boolean).slice(0, 1) }, marque: { ia: iaDe('marque'), regles: rr.marque }, taille: { ia: iaDe('taille'), regles: rr.taille } }, defauts: defautsVus });
+  } catch (_) { plan = null; }
   const champs = {}, marques = {};
   for (const k of ORDRE_ANALYSE) {
     if (!props[k]) continue;
-    champs[k] = props[k].valeur; marques[k] = props[k].sur ? 'sur' : 'verifier';
+    if (plan && plan.doutes.includes(k)) continue;   // jamais une valeur devinée
+    champs[k] = props[k].valeur; marques[k] = props[k].sur || (plan && plan.champs[k] && plan.champs[k].sur) ? 'sur' : 'verifier';
     if (k === 'categorie' && props.categorie.catalogId) champs.catalogId = props.categorie.catalogId;
     if (surChamp) surChamp(k, props[k]);   // la VRAIE progression : un champ montré quand il est LU
   }
-  // Le prix : la médiane de SES articles du même modèle (au moins deux), toujours « à vérifier » — jamais deviné autrement.
-  { const pp = prixPropose(fiches, { marque: champs.marque, modele: champs.modele }); if (pp && pp.prix > 0) { champs.prix = String(pp.prix); marques.prix = 'verifier'; } }
-  if (!champs.titre) { const t = titreRegle(champs); if (t) { champs.titre = t; marques.titre = 'verifier'; } }
-  if (!champs.description) { const d = descriptionRegle(champs); if (d) { champs.description = d; marques.description = 'verifier'; } }
+  // (22 déc., décision de Julien) LE PRIX DE DÉPART : la RÈGLE sur SES ventes comparables (src/publier/prixDepart.js), « proposé » ;
+  // (22 déc. soir) l'ordre : SES ventes (5 datées), sinon achat × SA marge ; jamais sous le plancher. Un défaut d'une IA n'est JAMAIS posé (il devient la question « Défaut repéré »).
+  let prix = null;
+  try { if (M && typeof M.load === 'function') { const L = await import('../publier/annonceLecture.js'); const PD = await import('../publier/prixDepart.js');
+    const cleN = M.cleNum || ((x) => String(x == null ? '' : x).trim().toUpperCase()); prix = PD.prixDepart(champs, L.ventesPourPrix(M.load, cleN));
+    if (prix && prix.prix != null) { champs.prix = String(prix.prix); marques.prix = prix.aVerifier ? 'verifier' : 'sur'; } } } catch (_) { prix = null; }
+  // (22 déc.) Les détails vus (pour les mots-clés) et la marque peu sûre (« Marque à confirmer ? », jamais posée).
+  if (props.details) champs.details = props.details.valeur;
+  const marqueAConfirmer = props.marqueAConfirmer ? props.marqueAConfirmer.valeur : '';
   if (choixVinted) champs.choixVinted = choixVinted;
-  return { mode: ia ? 'ia' : 'regles', champs, marques, dit };
+  return { mode: ia ? 'ia' : 'regles', champs, marques, dit, descPar: props.description ? props.description.par : '', marqueAConfirmer, plan, defautsVus, prix };
 }

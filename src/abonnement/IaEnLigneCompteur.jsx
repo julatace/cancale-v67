@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  L'IA EN LIGNE DU MOIS — Paramètres → Abonnement (22 déc. 2026, lot ia-en-ligne)
 // ════════════════════════════════════════════════════════════════════════════
-//  Tout VRM : « Annonces 12/25 », « Réponses 40/500 ». Illimité : « Illimitée », AUCUN nombre (le plafond de sécurité
+//  Tout VRM : « Annonces 12/25 », « Réponses 40/500 ». Illimité (24,99 €) : le vrai plafond « 12/2 000 » (23 déc. : jamais « illimitée », il est plafonné) (le plafond de sécurité
 //  reste caché, décision de Julien). Pas su ⇒ « — », jamais 0. Hors offre (Gratuit, Extension, essai) : une ligne.
 //  Le propriétaire voit en plus la dépense du mois contre le plafond global, l'arrêt et les comptes en usage inhabituel
 //  (le serveur ne les envoie qu'à lui). Tout vient de la route (api/ai.js?mode=en-ligne, action « etat ») : aucune
@@ -9,10 +9,10 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { GroupeIos, RangeeIos } from '../composants/Ios.jsx';
-import { tr, localeCourante } from '../i18n/index.js';
+import { tr, monnaie } from '../i18n/index.js';
 import { etatEnLigne } from '../iaEnLigne.js';
 
-const euros = (micro) => (Number.isFinite(micro) ? (micro / 1e6).toLocaleString(localeCourante(), { style: 'currency', currency: 'EUR' }) : '—');
+const euros = (micro) => (Number.isFinite(micro) ? monnaie(micro / 1e6) : '—');
 const fraction = (c) => (c && Number.isFinite(c.utilise) && Number.isFinite(c.total) ? `${c.utilise}/${c.total}` : '—');
 
 export function IaEnLigneCompteur({ entetes }) {
@@ -30,7 +30,7 @@ export function IaEnLigneCompteur({ entetes }) {
         {etat == null ? <RangeeIos titre={tr('iaEnLigne.titre')} valeur="—"/> : null}
         {etat && !etat.branche && etat.actif ? <RangeeIos titre={tr('iaEnLigne.pasBranche')}/> : null}
         {etat && !etat.actif ? <RangeeIos titre={tr('iaEnLigne.horsOffre')}/> : null}
-        {etat && etat.actif && etat.illimite ? <RangeeIos titre={tr('iaEnLigne.illimite')} data-ia-illimite=""/> : null}
+        {etat && etat.actif && etat.illimite ? <RangeeIos titre={tr('iaEnLigne.illimite', { a: (etat.annonces && etat.annonces.total) || 2000, r: (etat.reponses && etat.reponses.total) || 20000 })} data-ia-illimite=""/> : null}
         {etat && etat.actif && !etat.illimite ? (<>
           <RangeeIos titre={tr('iaEnLigne.annonces')} valeur={fraction(etat.annonces)} data-ia-annonces={etat.annonces ? etat.annonces.utilise : undefined}/>
           <RangeeIos titre={tr('iaEnLigne.reponses')} valeur={fraction(etat.reponses)} data-ia-reponses={etat.reponses ? etat.reponses.utilise : undefined}/>

@@ -150,7 +150,8 @@ const sansCommentaires = (t) => t.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/
   dit(/setRepubMainOuvert\(p\)/.test(remise) && !/vmrCmd|recreerVinted|publierBrouillon/.test(remise), 'S1 « Remettre en vente » ouvre « Republier à la main » — aucune commande à l’extension', remise.slice(0, 200));
   dit(/annuleeAvantEnvoi: \(o\) => o\.transaction_id != null && txnAnnuleeAvantEnvoi\(o\.transaction_id\)/.test(APP), 'S2 l’annulation avant l’envoi est celle de la TRANSACTION (`txnAnnuleeAvantEnvoi`), jamais le libellé de la liste');
   dit(/data-remettre-vente=\{txL\}[^>]*onClick=\{\(\)=>remettreEnVente\(annChez\)\}/.test(APP), 'S3 la ligne de la vente annulée porte « Remettre en vente » (SON clic)');
-  dit(/numeros: \{ \.\.\.fichesAnciennesAnnulees\(repubMain, nextNum, \{ reprenable: numeroReprenable \}\), \.\.\.nextNum \}, recrees: recreesEff/.test(APP), 'S4 la reprise du N° lit la fiche prêtée (N° posé sur la vente), la vraie fiche gagne');
+  // (23 déc., train app 6) filigrane-reconnu passe les recréées par `reprisesSansToucher` (sur la même ligne, sinon recreesEff tel quel).
+  dit(/numeros: \{ \.\.\.fichesAnciennesAnnulees\(repubMain, nextNum, \{ reprenable: numeroReprenable \}\), \.\.\.nextNum \},\s+recrees: (?:typeof reprisesSansToucher === 'function' \? reprisesSansToucher\(recreesEff, \{[^\n]{0,300}?\}\) : )?recreesEff,/.test(APP), 'S4 la reprise du N° lit la fiche prêtée (N° posé sur la vente), la vraie fiche gagne');
   dit(/if \(lj\) jobs\.push\(\{ id: 'remettre-en-vente'/.test(APP) && /ligneAnnuleesJournee\(annulChez\)/.test(APP), 'S5 Ma journée « À faire » le dit une fois');
   // (16 nov.) Le texte est passé par tr() (lot traduction) : la clé posée sur `paire.annulee`, et le français qui dit « rien à supprimer ».
   const FR_RG = (() => { try { return fs.readFileSync(path.join(SRC, 'i18n', 'langues', 'fr', 'republierGuide.js'), 'utf8'); } catch (_) { return ''; } })();

@@ -17,6 +17,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { apresCoupure, QUOTAS_GRATUIT, ACTIONS_QUOTA } from '../../api/_lib/plan-regle.js';
 import { etatAbonnement, abonnementPublie } from './etatAbonnement.js';
+import { porteCompta } from './comptaOffre.js';
 
 // (21 déc., Julien : « tu peux aller sur VRM, mais en gros, tout sera flouté » ; « même 10 euros, il n'y a pas les
 // ventes, il n'y a pas les achats ») Le Gratuit ET l'offre Extension : l'extension (sous leurs quotas), VRM en aperçu
@@ -24,7 +25,8 @@ import { etatAbonnement, abonnementPublie } from './etatAbonnement.js';
 // les premiers pas, le parrainage, l'extension et ses connexions, le pilotage à distance.
 export const ECRANS_SANS_DONNEES = Object.freeze(['settings', 'menu', 'premierspas', 'parrainage', 'extension', 'connexions', 'adistance']);
 // Les offres qui n'ont pas VRM (l'extension seule) : la même règle d'écran.
-export const PLANS_APERCU = Object.freeze(['gratuit', 'extension']);
+// (22 déc. soir) 9,99 € = tout VRM sans IA : l'Extension n'est PLUS en aperçu (la base l'ouvre, 068 ; ses écritures sont directes).
+export const PLANS_APERCU = Object.freeze(['gratuit']);
 // (21 déc., Julien) L'écran Automatismes reste NET et MODIFIABLE au Gratuit et à l'Extension : ses réglages partent par le
 // serveur (route `automatismes`, src/abonnement/automatismesServeur.js).
 export const ECRANS_AUTOMATISMES = Object.freeze(['automatisations']);
@@ -41,7 +43,10 @@ export const ECRANS_AUTOMATISMES = Object.freeze(['automatisations']);
 // ⚠️ (22 déc., QA D1) `colis`, `cat_bord`, `cat_expedition`, `retraits` ne sont JAMAIS montés comme onglets : App.jsx
 // (`ONGLETS_DEPLACES`) les envoie dans Ventes (« À envoyer ») et Achats (« À retirer »). Les nommer ici n'ouvrait rien : l'impression
 // des bordereaux était floutée sans le dire. Les colis de l'Extension sont des ZONES nettes de ces deux écrans réels.
-export const ECRANS_EXTENSION = Object.freeze(['vintedaccounts']);
+// (22 déc., Julien : « l'offre à 10 € c'est vraiment que l'extension, et une toute petite partie de l'application : l'impression
+// des bordereaux, tu vois tes ventes mais t'as pas la somme, tu vois tes annonces ») + Ventes (la liste ; aucune somme en euros
+// n'y est écrite), Annonces et eBay (sa plateforme si c'est eBay) NETS. Aujourd'hui, Argent, Stock, CRM restent floutés.
+export const ECRANS_EXTENSION = Object.freeze(['vintedaccounts', 'ventes', 'annonces', 'ebay']);
 // (22 déc., QA D1 ; Q3 décidé par le coordinateur : les codes de retrait font partie des colis) Les zones NETTES et TOUCHABLES de
 // l'Extension dans un écran par ailleurs en aperçu : Ventes → les colis à envoyer et leurs bordereaux (la section colis, sauf la
 // liste « Toutes » des ventes, `data-vv-toutes`) ; Achats → les colis à retirer, leurs points et leurs codes. Le reste flouté.
@@ -54,14 +59,16 @@ export const NAV_ZONES = '[data-colis-onglet-choix]';
 
 export function apercuDeLEcran(x, tab) {
   if (tab === 'settings') return { actif: false, raison: null };
+  // (23 déc.) Un écran d'argent fermé par l'offre n'est pas monté : la carte « dès 19,99 € » le remplace (src/abonnement/comptaOffre.js).
+  if (porteCompta(x === null ? undefined : x, tab) === 'ferme') return { actif: false, raison: 'compta' };
   const e = etatAbonnement(x === null ? undefined : x);
   if (e.etat === 'proprietaire') return { actif: false, raison: null };
   const plan = x && typeof x === 'object' ? x.plan : null;
   if (PLANS_APERCU.includes(plan) && (ECRANS_SANS_DONNEES.includes(String(tab || '')) || ECRANS_AUTOMATISMES.includes(String(tab || '')))) return { actif: false, raison: null };
-  // L'offre Extension (abonnement vivant) : ses écrans essentiels nets ; ailleurs sa carte à elle, jamais « ton abonnement a pris fin ».
-  if (plan === 'extension' && ECRANS_EXTENSION.includes(String(tab || ''))) return { actif: false, raison: null };
-  if (plan === 'extension' && ZONES_EXTENSION[String(tab || '')]) return { actif: true, raison: 'extension', zoneNette: ZONES_EXTENSION[String(tab || '')] };
-  if (plan === 'extension') return { actif: true, raison: 'extension' };
+  // (22 déc. soir, grille du 22 déc.) L'offre à 9,99 € (abonnement vivant) voit TOUT VRM net : aucun écran en aperçu. L'IA se tait
+  // par `iaPermise`, le CRM et Kops par leurs droits, une autre plateforme par le serveur (`mode=permis`).
+  // `ECRANS_EXTENSION` / `ZONES_EXTENSION` ne servent plus (l'ancienne offre « essentiel » du 21-22 déc.).
+  if (plan === 'extension' && !e.lectureSeule) return { actif: false, raison: null };
   if (e.lectureSeule || plan === 'gratuit') return { actif: true, raison: x && x.finAncien ? 'ancien' : 'fin' };
   return { actif: false, raison: null };
 }

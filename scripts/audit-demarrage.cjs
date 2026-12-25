@@ -59,9 +59,10 @@ const dit = (c, m, d) => { if (c) { verts++; console.log('  ✓ ' + m); } else {
     const R = await import(pathToFileURL(path.join(tmp, 'src/parcoursNouveau/regle.js')).href);
     const P = await import(pathToFileURL(path.join(tmp, 'src/toutVaBienPoints.js')).href);
 
-    console.log('E. Les six pages');
+    console.log('E. Les pages');
     // (22 déc., train ext 11 — premier lancement #2391) l'OFFRE est une page, juste après les plateformes (audit-premier-lancement).
-    dit(R.ETAPES_NOUVEAU.join() === 'plateformes,offre,extension,comptes,etiquetage,historique,pret', 'plateformes → offre → extension → comptes → étiquetage → import → tout est prêt');
+    // (22 déc., premier résultat) « Ton premier résultat » vient avant l'offre, l'offre passe après (scripts/audit-premier-resultat.cjs).
+    dit(R.ETAPES_NOUVEAU.join() === 'plateformes,extension,comptes,resultat,offre,etiquetage,historique,pret', 'plateformes → extension → comptes → premier résultat → offre → étiquetage → import → tout est prêt');
     const vieux = R.lireParcoursNouveau({ etape: 'numeros', vues: ['bienvenue', 'plateformes', 'numeros'] });
     dit(vieux.etape === 'etiquetage' && vieux.vues.join() === 'plateformes,etiquetage', 'une position du 15 nov. (« numeros ») reprend à « étiquetage »', vieux);
     dit(R.lireParcoursNouveau({ etape: 'abonnement' }).etape === 'pret' && R.lireParcoursNouveau({ etape: 'bienvenue' }).etape === 'plateformes', '« abonnement » ⇒ prêt, « bienvenue » ⇒ tes sites');

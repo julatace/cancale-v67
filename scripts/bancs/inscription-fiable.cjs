@@ -34,6 +34,12 @@ const LONGUEUR_CODE=Number((fs.readFileSync(path.join(__dirname,'../../src/codeE
   assert.equal(await p.locator('#vrm-cx-regles [data-valide=true]').count(),2,'Les règles reflètent la saisie');
   await secret.fill('abc');
   assert.equal(await p.locator('#vrm-cx-regles [data-valide=true]').count(),0);
+  // (23 déc., train app 6 — audit légal, « six pièges ») La case « J’ai 18 ans ou plus » est exigée d'abord : sans elle, l'alerte
+  // le dit et rien ne part ; cochée, la règle du mot de passe juge la saisie.
+  await p.getByRole('button',{name:'Créer mon compte',exact:true}).click();
+  await p.getByRole('alert').filter({hasText:'18 ans'}).waitFor();
+  assert.equal(appels,0,'Sans la case 18 ans, aucune inscription ne part');
+  await p.locator('[data-case-majeur] input[type=checkbox]').check();
   await p.getByRole('button',{name:'Créer mon compte',exact:true}).click();
   await p.getByRole('alert').filter({hasText:'au moins 10 caractères'}).waitFor();
   assert.equal(appels,0,'Un mot de passe incomplet ne lance pas une inscription');

@@ -73,6 +73,57 @@ let gardeAppels = null;
 let permisAchat = null;
 export function brancherPermisAchat(f) { permisAchat = typeof f === 'function' ? f : null; }
 export function brancherAppelsEbay(f) { gardeAppels = typeof f === 'function' ? f : null; }
+// ── (22 déc., corrections de l'audit) UNE LIGNE `app_data` A UNE TAILLE MAXIMALE ─────────────────────────────────────
+// Chaque écriture du serveur dans `app_data` (POST, PATCH, PUT) passe ici : une LIGNE dont `data` dépasse le plafond n'est
+// PAS envoyée. La réponse est celle que la base rendra quand son propre plafond sera posé (brouillon
+// `supabase/brouillons/071-anti-abus.sql`, même chiffre, même code) : HTTP 413, `code` « PT413 », une phrase en français
+// et le geste. Chaque appelant la traite comme toute écriture refusée (rien d'écrit, rien d'effacé).
+// Mesuré le 18 déc. (lecture seule) : la plus grosse ligne pesait 3,47 Mo ⇒ 20 Mo, près de six fois au-dessus.
+// Rapide : un corps plus petit que le plafond n'est jamais relu (aucun JSON analysé sur le chemin courant).
+// Tenu par scripts/audit-anti-abus.cjs (T1-T5, et ses mutations).
+export const LIGNE_APP_DATA_OCTETS_MAX = 20 * 1024 * 1024;
+// Les octets d'un texte en UTF-8 au-delà du plafond, sinon 0 (sous le plafond). Un signe pèse 1 à 3 octets : un texte court
+// se juge sans être encodé.
+const depasse = (t) => {
+  const s = String(t);
+  if (s.length * 3 <= LIGNE_APP_DATA_OCTETS_MAX) return 0;
+  const n = s.length > LIGNE_APP_DATA_OCTETS_MAX ? s.length : new TextEncoder().encode(s).length;
+  return n > LIGNE_APP_DATA_OCTETS_MAX ? n : 0;
+};
+// `null` si l'écriture passe ; sinon `{ id, octets }` de la première ligne trop grosse.
+export function ligneAppDataTropGrosse(url, options) {
+  const m = String((options && options.method) || 'GET').toUpperCase();
+  if (m !== 'POST' && m !== 'PATCH' && m !== 'PUT') return null;
+  const chemin = (/^https?:\/\/[^/]+(\/[^?#]*)/.exec(String(url)) || [])[1] || '';
+  if (chemin !== '/rest/v1/app_data') return null;
+  const corps = options && options.body;
+  let texte = null;
+  if (typeof corps === 'string') texte = corps;
+  else if (corps && typeof corps === 'object' && typeof corps.byteLength === 'number') {
+    if (corps.byteLength <= LIGNE_APP_DATA_OCTETS_MAX) return null;
+    try { texte = new TextDecoder().decode(corps); } catch (_) { return { id: null, octets: corps.byteLength }; }
+  } else return null;
+  // Le corps entier tient sous le plafond : aucune de ses lignes ne le dépasse.
+  const total = depasse(texte);
+  if (!total) return null;
+  let j;
+  try { j = JSON.parse(texte); } catch (_) { return { id: null, octets: total }; }
+  const lignes = Array.isArray(j) ? j : [j];
+  for (const l of lignes) {
+    if (!l || typeof l !== 'object') continue;
+    const d = Object.prototype.hasOwnProperty.call(l, 'data') ? l.data : l;
+    let n = 0; try { n = depasse(JSON.stringify(d === undefined ? null : d)); } catch (_) { n = Infinity; }
+    if (n) return { id: typeof l.id === 'string' ? l.id.slice(0, 80) : null, octets: n };
+  }
+  return null;
+}
+export const MESSAGE_LIGNE_TROP_GROSSE = 'VRM : cet enregistrement est trop gros (plus de 20 Mo) — rien n\'a été écrit.';
+function refusLigneTropGrosse(trop) {
+  try { console.warn('[app_data] écriture refusée : ligne trop grosse', JSON.stringify({ id: trop.id, octets: trop.octets })); } catch (_) {}
+  const corps = JSON.stringify({ code: 'PT413', message: MESSAGE_LIGNE_TROP_GROSSE, hint: 'Rien n\'est perdu : tes données déjà enregistrées ne bougent pas. Si ça revient, écris-nous depuis Réglages → Aide.', details: null });
+  return Promise.resolve(new Response(corps, { status: 413, headers: { 'content-type': 'application/json; charset=utf-8' } }));
+}
+
 export function fetchAvecDelai(url, options = {}, ms) {
   // (7 déc., banc des milliers) Une ÉCRITURE faite pendant le passage d'un vendeur oublie les lectures mises en commun
   // pour ce passage (`lectureCommune`, api/ship-reminders.js) : rien n'est relu d'avant une écriture.
@@ -83,6 +134,7 @@ export function fetchAvecDelai(url, options = {}, ms) {
   if (estAchatEtiquette(url) && !(permisAchat && (() => { try { return permisAchat(url) === true; } catch (_) { return false; } })())) { const e = new Error('achat d’étiquette interdit (§2.8) : rien n’a été envoyé'); e.name = 'AchatEtiquetteInterdit'; return Promise.reject(e); }
   // (22 déc., ebay-poli) Les appels eBay COMPTÉS PAR VENDEUR (api/_lib/ebay-appels.js) : au-delà de SON plafond, l'appel ne part pas.
   if (gardeAppels) { let refus = null; try { refus = gardeAppels(url); } catch (_) { refus = null; } if (refus) return Promise.resolve(refus); }
+  { const trop = ligneAppDataTropGrosse(url, options); if (trop) return refusLigneTropGrosse(trop); }
   const opts = options && typeof options === 'object' ? options : {};
   const duree = plafond(Number(ms) > 0 ? Number(ms) : opts.signal ? DELAI_FILET_MS : delaiPour(url));
   // AbortController + minuterie `unref` : le délai couvre AUSSI la lecture du

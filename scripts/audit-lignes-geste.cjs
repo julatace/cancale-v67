@@ -79,6 +79,9 @@ const DONNEES = ['main', 'harvest_123_sales', 'harvest_123_orders', 'harvest_123
       utilisateurDe: async () => u, accesDe: async () => (acc === 'PAS_SU' ? undefined : acc), planDe: async () => (plan === 'PAS_SU' ? { plan: undefined } : { plan }),
       ecrire: ecrire || (async (l) => { ecrits.push(...l); return true; }),
       // (22 déc., QA D3) la route LIT la place (`placeLue`), jamais ne la prend : 0 = une place libre l'attend (rien n'est posé).
+      // (23 déc., train app 6) la fenêtre du Gratuit et le compteur d'écritures (migration 068, pas appliquée) : « pas su » ici,
+      // comme une base sans la 068 — la route ne joint JAMAIS la base réelle depuis l'audit (garde réseau en CI).
+      lireFenetre: async () => undefined, compterEcritures: async () => undefined,
       placeLue: async (o, pf, c, max) => { if (places === 'PAS_SU') return null; const i = places.indexOf(c); if (i >= 0) return i + 1 <= max ? i + 1 : -1; return places.length >= max ? -1 : 0; },
     });
     return { code, rendu, ecrits };
@@ -117,9 +120,11 @@ const DONNEES = ['main', 'harvest_123_sales', 'harvest_123_orders', 'harvest_123
     const r = await appel({ plan, corps: { lignes } });
     const ids = r.ecrits.map((x) => x.id).sort();
     // (21 déc., décision finale) L'Extension a aussi SES ACHATS dans VRM : la liste des achats et le détail ACHETEUR (même n°).
-    const attendu = ext ? ['harvest_123_orders_purchased', 'harvest_123_orders_sold', 'harvest_123_txn_55', 'harvest_123_txn_56'] : ['harvest_123_orders_sold', 'harvest_123_txn_55'];
+    // (22 déc., « gratuits légers », Julien — remplace le « 1 oui » du 21 déc. pour le Gratuit) : le Gratuit ne garde AUCUN
+    // historique (ni ventes, ni achats) ; ses annonces actuelles seulement, lues à l'ouverture. L'offre à 10 € garde tout.
+    const attendu = ext ? ['harvest_123_orders_purchased', 'harvest_123_orders_sold', 'harvest_123_txn_55', 'harvest_123_txn_56'] : [];
     dit(r.code === 200 && JSON.stringify(ids) === JSON.stringify(attendu) && r.ecrits.every((x) => x.owner === MOI),
-      ext ? `G7 extension : ventes ET achats (liste, détail vendeur ou acheteur) rangés ; sans côté, autre n° refusés` : `G7 gratuit : la liste des ventes et le détail VENDEUR rangés ; acheteur, sans côté, autre n°, achats refusés`, JSON.stringify(ids));
+      ext ? `G7 extension : ventes ET achats (liste, détail vendeur ou acheteur) rangés ; sans côté, autre n° refusés` : `G7 gratuit (22 déc.) : aucun historique — ventes, détails et achats refusés`, JSON.stringify(ids));
   }
   // G8 (21 déc.) les comptes Vinted de l'offre : Gratuit 1, Extension 5 ; un compte au-delà ⇒ ses lignes refusées ; registre muet ⇒ 503.
   {
@@ -133,7 +138,7 @@ const DONNEES = ['main', 'harvest_123_sales', 'harvest_123_orders', 'harvest_123
     // (22 déc., QA D3) Une ligne captée d'un 2e compte, AVANT tout geste : rangée (une place est libre) mais AUCUNE place prise —
     // le compte principal garde la sienne pour son premier geste.
     const vides = [];
-    const rv = await appel({ plan: 'gratuit', places: vides, corps: { lignes: [{ id: 'harvest_70009_orders_sold', data: { payload: {} } }] } });
+    const rv = await appel({ plan: 'gratuit', places: vides, corps: { lignes: [{ id: 'harvest_70009_listings', data: { payload: {} } }] } });
     dit(rv.code === 200 && rv.ecrits.length === 1 && vides.length === 0, 'G8b une ligne captée ne prend JAMAIS de place (seul un vrai geste en prend une)', JSON.stringify([rv.code, rv.ecrits.length, vides]));
     // (22 déc., QA D2/D4) Le BORDEREAU capté passe pour toutes les offres, même pour un compte au-delà des places.
     for (const plan of ['gratuit', 'extension']) {

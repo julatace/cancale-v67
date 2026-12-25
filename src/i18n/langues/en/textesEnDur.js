@@ -722,4 +722,6 @@ export default {
   "aideF.ecran.garage": "Stock",
   "aideF.ecran.settings": "Settings",
   "aideF.ecran.communaute": "Community",
+  "td.st.ia.titre": "Backup AI for e-mails",
+  "td.st.ia.detail": "Off by default. When VRM turns it on: at Google (Gemini API, paid), only if the rules could not read a useful e-mail — the shortened text, without address or link. Google does not keep it to learn.",
 };

@@ -79,7 +79,11 @@ const lire = (pg) => pg.evaluate(() => {
     return { ent: ent ? { ville: ent.getAttribute('data-av-ent-ville') || '', commerce: ent.getAttribute('data-av-ent-commerce') || '', manque: ent.getAttribute('data-av-ent-manque') || '' } : null,
       texteTete: ((ent || g.querySelector('.n-v4-lab, .av3-point')) || { innerText: '' }).innerText.replace(/\s+/g, ' ').trim(),
       pourquoi: g.querySelector('[data-av-ent-pourquoi]') ? g.querySelector('[data-av-ent-pourquoi]').getAttribute('data-av-ent-pourquoi') : '',
-      codes: [...g.querySelectorAll('[data-av-rangee]')].map((r) => r.getAttribute('data-av-rangee-code') || '') };
+      codes: [...g.querySelectorAll('[data-av-rangee]')].map((r) => r.getAttribute('data-av-rangee-code') || ''),
+      // (22 déc., retrait-lieu-exact) le lieu exact sous l'en-tête
+      lieu: (() => { const L = g.querySelector('[data-av-lieu]'); if (!L) return null; const a = L.querySelector('[data-av-lieu-adresse]'), h = L.querySelector('[data-av-lieu-horaires]'), it = L.querySelector('[data-av-itineraire]');
+        return { src: L.getAttribute('data-av-lieu-source'), manque: L.getAttribute('data-av-lieu-manque') || '', adresse: a ? a.innerText.replace(/\s+/g, ' ').trim() : '', adressePasLue: !!(a && a.getAttribute('data-av-lieu-adresse') === 'pas-lu'),
+          horairesPasLus: !!(h && h.getAttribute('data-av-lieu-horaires') === 'pas-lu'), horairesTexte: h ? h.innerText.trim() : '', itin: it ? it.getAttribute('href') : '', itinH: it ? it.getBoundingClientRect().height : 0, dansCarte: L.getBoundingClientRect().right <= innerWidth + 1 }; })() };
   });
   const cartes = [...document.querySelectorAll('[data-av] [data-av-rangee]')].filter(vis).map((li) => {
     const titre = li.querySelector('[data-av-titre]');
@@ -97,7 +101,7 @@ const lire = (pg) => pg.evaluate(() => {
       return rogne || lignes || /…$/.test(t); }).map((e) => (e.textContent || '').trim().slice(0, 40));
     const bloc = li.querySelector('[data-av-date-bloc]');
     const pl = li.querySelector('[data-av-code], .av3-plaque');
-    const imgs = [...li.querySelectorAll('img')].filter(vis).filter((i) => !i.closest('.av3-qr')).map((i) => i.getAttribute('src') || '');
+    const imgs = [...li.querySelectorAll('img')].filter(vis).filter((i) => !i.closest('.av3-qr, [data-av-qr]')).map((i) => i.getAttribute('src') || '');
     const logo = li.querySelector('[data-transporteur-logo][data-marque]');
     const txt = (li.innerText || '').replace(/\s+/g, ' ').trim();
     const boiteT = titre ? boite(titre.closest('.n-v3-ligne-titre') || titre) : null;
@@ -137,6 +141,14 @@ const lire = (pg) => pg.evaluate(() => {
           Jn.dit(vue, `H2 ${a.k.join('+')} : « Pourquoi ? » ${a.manque ? 'pour ' + a.manque : 'absent'}`, !!g && g.pourquoi === a.manque, JSON.stringify(g && g.pourquoi));
         }
         Jn.dit(vue, 'H1 jamais le nom du réseau en en-tête', m.groupes.length >= 4 && m.groupes.every((g) => !/Point (Chronopost|Vinted Go|Mondial Relay|relais)\b/i.test(g.texteTete)), JSON.stringify(m.groupes.map((g) => g.texteTete)));
+        // LX — (22 déc., retrait-lieu-exact) le lieu exact : adresse complète, horaires (ou « pas lus »), source, Itinéraire seulement avec une adresse lue
+        { const gDe = (k) => m.groupes.find((x) => x.codes.includes(codeDe(k)));
+          const g5 = gDe('K5'), g3 = gDe('K3'), g1 = gDe('K1'), g4 = gDe('K4');
+          Jn.dit(vue, 'LX1 K5 : le commerce, la rue, « 35996 Portbanc », source e-mail, horaires « pas lus » dits', !!(g5 && g5.lieu && /35996/.test(g5.lieu.adresse) && /Portbanc/i.test(g5.lieu.adresse) && /RUE EXEMPLE/i.test(g5.lieu.adresse) && g5.lieu.src === 'email' && g5.lieu.horairesPasLus && g5.lieu.horairesTexte), JSON.stringify(g5 && g5.lieu));
+          Jn.dit(vue, 'LX2 « Itinéraire » : un lien Plans / Google Maps sans clé, 44 px, quand l’adresse est lue', !!(g5 && g5.lieu && /^https:\/\/(maps\.apple\.com\/\?daddr=|www\.google\.com\/maps\/dir\/\?api=1&destination=)/.test(g5.lieu.itin) && !/key=/.test(g5.lieu.itin) && g5.lieu.itinH >= 43 && g3 && g3.lieu && g3.lieu.itin), JSON.stringify([g5 && g5.lieu, g3 && g3.lieu]));
+          Jn.dit(vue, 'LX3 K1+K2 (commerce lu chez Chronopost, sans rue) : « 35999 Villebanc », source : le transporteur (l’e-mail ne nommait que le réseau)', !!(g1 && g1.lieu && /35999/.test(g1.lieu.adresse) && g1.lieu.src === 'transporteur'), JSON.stringify(g1 && g1.lieu));
+          Jn.dit(vue, 'LX4 K4 (rien lu) : aucun lieu inventé, aucun itinéraire', !!g4 && (!g4.lieu || (!g4.lieu.itin && g4.lieu.adressePasLue)), JSON.stringify(g4 && g4.lieu));
+          Jn.dit(vue, 'LX5 le bloc du lieu tient dans l’écran', m.groupes.every((g) => !g.lieu || g.lieu.dansCarte), JSON.stringify(m.groupes.map((g) => g.lieu && g.lieu.dansCarte))); }
         // D1 / D2 — la date
         const parK = (k) => m.cartes.find((x) => x.code === codeDe(k)) || (k === 'K2' ? m.cartes.find((x) => !x.code) : null);
         const lues = ['K1', 'K2', 'K4', 'K5'].map(parK);
@@ -144,7 +156,9 @@ const lire = (pg) => pg.evaluate(() => {
           lues.every((c) => c && c.bloc && c.bloc.etat === 'lue' && c.bloc.anneau && /Jusqu.au \S+\.? \d{1,2}/.test(c.bloc.texte) && !c.disponible && (c.texte.match(/Jusqu.au/g) || []).length === 1),
           JSON.stringify(lues.map((c) => c && { b: c.bloc, dispo: c.disponible })));
         const k3 = parK('K3');
-        Jn.dit(vue, 'D2 date pas lue : « Jusqu’au — » à la même place + « Pourquoi ? »', !!k3 && !!k3.bloc && k3.bloc.etat === 'pas-sue' && /Jusqu.au —/.test(k3.bloc.texte) && k3.pqDate && !/Date limite pas sue/.test(k3.texte),
+        // (23 déc.) K3 n'a pas de date écrite mais son ARRIVÉE est lue : l'estimation de la garde Chronopost, « Vers le … » (banc
+        // achats-retraits-23dec D1) ; « Jusqu’au — » reste la forme d'une date ni écrite ni estimable — même place, jamais inventée.
+        Jn.dit(vue, 'D2 date pas écrite : à la même place, « Vers le … » (estimée) ou « Jusqu’au — », + « Pourquoi ? »', !!k3 && !!k3.bloc && ((k3.bloc.etat === 'pas-sue' && /Jusqu.au —/.test(k3.bloc.texte)) || (k3.bloc.etat === 'estimee' && /Vers le \S+/.test(k3.bloc.texte) && !/Jusqu.au/.test(k3.bloc.texte))) && k3.pqDate && !/Date limite pas sue/.test(k3.texte),
           JSON.stringify(k3 && { b: k3.bloc, pq: k3.pqDate, t: k3.texte }));
         // T1 / T2 — rien coupé, titre ≤ 2 lignes sans mot cassé
         Jn.dit(vue, 'T1 aucun texte coupé sur une carte', m.cartes.length >= 5 && m.cartes.every((c) => !c.coupes.length), JSON.stringify(m.cartes.map((c) => [c.code, c.coupes])));

@@ -152,6 +152,8 @@ export default {
   "parrain.admin.refus.dejaVerse": "Schon vermerkt: nichts an diese Person zu zahlen.",
   "parrain.admin.refus.depasse": "Mehr als geschuldet: nichts vermerkt.",
   "auth.parrain.code": "Empfehlungscode",
+  "auth.parrain.codeCarte": "Empfehlungscode {code}",
+  "auth.parrain.changer": "Ändern",
   "auth.parrain.codePlaceholder": "8 Buchstaben oder Ziffern",
   "auth.parrain.code.verif": "Code wird geprüft…",
   "auth.parrain.code.ok": "Gültiger Code",

@@ -111,7 +111,7 @@ const imp = (f) => import(pathToFileURL(path.join(RACINE, f)).href);
     dit(e('K7M2PQRS', { ouvert: true, connu: false }) === 'inconnu' && e('K7M2PQRS', { ouvert: false, connu: false }) === 'ferme' && e('K7M2PQRS', null) === 'pasSu' && e('K7M2PQRS', { ouvert: true, connu: true }) === 'ok', 'D3 inconnu, fermé, pas su, valide');
   } else dit(false, 'D3 codeParrainSaisi / etatCodeSaisi exportés');
   const cx = lire('src/ecrans/Connexion.jsx');
-  dit(/mode==='up' && \(\s*<label[^>]*data-cx-code-parrain/.test(cx) && /lireApercuParrain\(c\)/.test(cx) && /localStorage\.setItem\(CLE_PARRAIN, c\)/.test(cx) && /localStorage\.setItem\(CLE_PARRAIN, codeParrain\)/.test(cx), 'D3 le champ « Code de parrainage » (inscription), vérifié, rangé comme le lien');
+  dit(/mode==='up'(?: && !codeDansCarte)? && \(\s*<label[^>]*data-cx-code-parrain/.test(cx) && /lireApercuParrain\(c\)/.test(cx) && /localStorage\.setItem\(CLE_PARRAIN, c\)/.test(cx) && /localStorage\.setItem\(CLE_PARRAIN, codeParrain\)/.test(cx), 'D3 le champ « Code de parrainage » (inscription), vérifié, rangé comme le lien');
   dit(/\['inconnu', 'ferme'\]\.includes\(etatCodeParrain\)/.test(cx), 'D3 un code inconnu ou fermé ne part pas avec le compte (l’inscription reste possible)');
   const pr = lire('api/_lib/parrainage.js');
   dit(/String\(parrain\) === String\(u\.id\)\) return \{ ok: false, http: 400, raison: 'soi-meme'/.test(pr), 'D3 pas d’auto-parrainage : refusé côté serveur');

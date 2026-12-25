@@ -70,7 +70,10 @@ const HEROS = () => {
       // Rechargée une fois, le design de l'app posé (comme aujourdhui-moins-texte) : la vue v4 d'Argent.
       await pg.reload({ waitUntil: 'domcontentloaded' });
       // Le héros posé avec sa raison (jamais « lecture… ») : l'état, 40 s au plus.
-      await pg.waitForFunction(() => { const h = document.querySelector('[data-arg-heros]'); return !!(h && h.querySelector('[data-arg-raison]')); }, null, { timeout: 40000 }).catch(() => {});
+      // (24 déc.) … et PEINT : à 390, la raison était déjà posée (data-arg-raison="comptes", data-arg-pas-lus="1") quand le héros n'était pas
+      // encore rendu (innerText vide, run 51579783618) ; la phrase est jugée une fois affichée, jamais avant (§6.5 : une requête TENUE,
+      // pas un délai). Le contrôle lui-même est inchangé.
+      await pg.waitForFunction(() => { const h = document.querySelector('[data-arg-heros]'); return !!(h && h.querySelector('[data-arg-raison]') && h.innerText.trim()); }, null, { timeout: 40000 }).catch(() => {});
       const e = await pg.evaluate(HEROS);
       await pg.screenshot({ path: path.join(SHOTS, `argent-pas-calcule-${cas}-${W}.png`) }).catch(() => {});
       dit(!!e && !e.pub, `${nom} : Ma journée jamais ouverte ⇒ aucune publication du bénéfice (précondition)`, e);

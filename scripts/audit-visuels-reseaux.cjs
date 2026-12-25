@@ -111,7 +111,9 @@ async function principal() {
   const comp = lire('src/composants/VisuelsReseaux.jsx').replace(/\/\/[^\n]*/g, '');
   const charges = [...comp.matchAll(/chargerImage\(([^)]*)\)/g)].map((m) => m[1].trim()).filter((x) => x !== 'src');
   dit(!charges.length && /src = await lirePhoto\(u\)/.test(comp), 'R8 le composant ne charge QUE ce que `lirePhoto` rend', charges);
-  dit(/const SYNC_KEYS = \[[\s\S]{0,400}'vrm_visuels_reglages'/.test(app), 'R8 le réglage (boutique, modèle, couleur) est dans SYNC_KEYS');
+  // (23 déc.) dans le TABLEAU SYNC_KEYS (jusqu'à son `];`), pas dans ses 400 premiers caractères : d'autres clés s'y ajoutent en tête.
+  { const i = app.indexOf('const SYNC_KEYS = ['); const corps = i < 0 ? '' : app.slice(i, app.indexOf('\n];', i) + 3).replace(/^\s*\/\/.*$/gm, '');
+    dit(/'vrm_visuels_reglages'/.test(corps), 'R8 le réglage (boutique, modèle, couleur) est dans SYNC_KEYS'); }
   dit(/data-fiche-visuels=[\s\S]{0,200}'vrm:visuels'/.test(app) && /k==='visuels'[\s\S]{0,400}'vrm:visuels'[\s\S]{0,80}lot:true/.test(app) && /addEventListener\('vrm:visuels'/.test(app) && /<VisuelsReseaux /.test(app), 'R8 les deux entrées (fiche « … », Actions) ouvrent la feuille');
   const aa = lire('src/annoncesActions.js');
   dit(/k: 'visuels'[^\n]*robot: false[^\n]*multiComptes: true/.test(aa), 'R8 « Nouveautés de la semaine » ne part pas chez Vinted (ni robot, ni compte du navigateur)');

@@ -27,7 +27,9 @@ const MaSemaine = aLaDemande(() => import('../MaSemaine.jsx'));
 // (les bornes et la règle du bilan en notification, api/_lib/bilan-semaine.js).
 const REGLES_SEMAINE = { bilanLignes, beneficeDesJours, chiffreBrut };
 const lireColisAPosterMS = () => { try { const v = load('vrm_colis_aposter', null); return v && typeof v === 'object' ? v : null; } catch (_) { return null; } };
-function EcranMaSemaine({ liveStats, onNav, entete }) {
+// (22 déc., robot-ia) LES SOURCES ET LA RÈGLE DU BILAN, en un hook : l'écran « Ma semaine » ET la carte du lundi du robot
+// (src/robot/assistant/ZoneRobot.jsx) lisent la MÊME chose — un seul câblage, pas deux.
+export function useSemaine({ liveStats, lundi = null, maintenant }) {
   const [pub] = useLigneSynchro('vrm_benefice_jours', lireBeneficeJours);
   const [ship, pret] = useLigneSynchro('vinted_ship_done', lireShipDone);
   const [lbcF] = useLigneSynchro('vrm_lbc_colis_done', lireLbcDone);
@@ -35,6 +37,21 @@ function EcranMaSemaine({ liveStats, onNav, entete }) {
   const [dorment] = useLigneSynchro('vrm_paires_dorment', lirePairesDorment);
   const [colisPub] = useLigneSynchro('vrm_colis_aposter', lireColisAPosterMS);
   const ligneUrssaf = useLigneUrssaf();
+  const vendu = venduEtat(liveStats) !== 'lu' ? (venduEtat(liveStats) === 'pasSu' ? null : undefined)
+    : { lignes: liveStats.venduLignes, manque: [...(liveStats.venduManque || []), ...(liveStats.venduEnAttente ? ['lecture en cours'] : [])], nonComptees: liveStats.venduNonComptees || [] };
+  const M = React.useMemo(() => maSemaine({
+    maintenant, lundi, vendu, joursBenef: pub, dorment,
+    colisFaits: pret ? { vinted: ship, lbc: lbcF, vc: vcF } : {},
+    recuEntre: (de, a) => ligneUrssaf === undefined ? { valeur: null, raison: 'encours' } : recuAvecADater(recuPublieEntre(ligneUrssaf, { de, a }, maintenant), ligneUrssaf),
+    // (16 nov., satisfaction-clients) L'argent à venir : la règle de la coque, telle quelle (« au moins », « — »).
+    aVenir: aVenirPour(liveStats && liveStats.aVenir),
+    colis: aExpedierPourCarte(colisPub, maintenant),
+    R: REGLES_SEMAINE,
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [maintenant, lundi, liveStats, pub, dorment, pret, ship, lbcF, vcF, ligneUrssaf, colisPub]);
+  return { M, colis: aExpedierPourCarte(colisPub, maintenant) };
+}
+function EcranMaSemaine({ liveStats, onNav, entete }) {
   const [lundi, setLundi] = React.useState(() => { const l = DEMANDE_SEMAINE.lundi; DEMANDE_SEMAINE.lundi = null; return l; });
   React.useEffect(() => {
     const f = () => { const l = DEMANDE_SEMAINE.lundi; DEMANDE_SEMAINE.lundi = null; setLundi(l); };
@@ -49,18 +66,7 @@ function EcranMaSemaine({ liveStats, onNav, entete }) {
     document.addEventListener('visibilitychange', vu);
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', vu); };
   }, []);
-  const vendu = venduEtat(liveStats) !== 'lu' ? (venduEtat(liveStats) === 'pasSu' ? null : undefined)
-    : { lignes: liveStats.venduLignes, manque: [...(liveStats.venduManque || []), ...(liveStats.venduEnAttente ? ['lecture en cours'] : [])], nonComptees: liveStats.venduNonComptees || [] };
-  const M = React.useMemo(() => maSemaine({
-    maintenant, lundi, vendu, joursBenef: pub, dorment,
-    colisFaits: pret ? { vinted: ship, lbc: lbcF, vc: vcF } : {},
-    recuEntre: (de, a) => ligneUrssaf === undefined ? { valeur: null, raison: 'encours' } : recuAvecADater(recuPublieEntre(ligneUrssaf, { de, a }, maintenant), ligneUrssaf),
-    // (16 nov., satisfaction-clients) L'argent à venir : la règle de la coque, telle quelle (« au moins », « — »).
-    aVenir: aVenirPour(liveStats && liveStats.aVenir),
-    colis: aExpedierPourCarte(colisPub, maintenant),
-    R: REGLES_SEMAINE,
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [maintenant, lundi, liveStats, pub, dorment, pret, ship, lbcF, vcF, ligneUrssaf, colisPub]);
+  const { M } = useSemaine({ liveStats, lundi, maintenant });
   return <MaSemaine M={M} Icone={Icon} entete={entete} onSemaine={setLundi} onNav={onNav} vitesse={<LigneVitesse owner={(AUTH.user && AUTH.user.id) || ''}/>}/>;
 }
 export { EcranMaSemaine };

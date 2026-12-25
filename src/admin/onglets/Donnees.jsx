@@ -7,7 +7,7 @@ import React from 'react';
 import { tr, nombre, date as dateLoc } from '../../i18n/index.js';
 import { GrandChiffre, DuoCases, Lab } from '../../natif/v4.jsx';
 import { prevoirPlace, octetsLisibles, PRIX_SERVICES } from '../statsRegles.js';
-import { PasSu, Barres, auMoins, texteRaison } from './commun.jsx';
+import { PasSu, Barres, auMoins } from './commun.jsx';
 import { champ } from './sources.js';
 
 const lisible = (o) => octetsLisibles(o, (x) => nombre(x, { maximumFractionDigits: 1 }));
@@ -36,10 +36,12 @@ export default function OngletDonnees({ src, magasin }) {
         sous={m ? tr(m.source === 'base' ? 'adst.d.sourceBase' : 'adst.d.sourceApp') : ''} attrs={{ 'data-adst-heros': m ? m.octets : '', 'data-adst-source': m ? m.source : '' }}/>
       {m === null ? <PasSu raison="migration-041"/> : null}
       <DuoCases cases={[
-        { cle: 'gratuit', libelle: tr('adst.d.limiteGratuite'), valeur: m === undefined ? undefined : dateTxt(gratuit), sous: gratuit && !gratuit.date && gratuit.raison ? texteRaison(gratuit.raison) : tr('adst.d.de', { v: lisible(PRIX_SERVICES.supabaseGratuit.base) }), attrs: { 'data-adst-case': 'limite-gratuite', 'data-date': gratuit && gratuit.date ? gratuit.date : '', 'data-raison': gratuit ? gratuit.raison || '' : '' } },
+        { cle: 'gratuit', libelle: tr('adst.d.limiteGratuite'), valeur: m === undefined ? undefined : dateTxt(gratuit), sous: tr('adst.d.de', { v: lisible(PRIX_SERVICES.supabaseGratuit.base) }), attrs: { 'data-adst-case': 'limite-gratuite', 'data-date': gratuit && gratuit.date ? gratuit.date : '', 'data-raison': gratuit ? gratuit.raison || '' : '' } },
         { cle: 'pro', libelle: tr('adst.d.limitePro'), valeur: m === undefined ? undefined : dateTxt(pro), sous: tr('adst.d.de', { v: lisible(PRIX_SERVICES.supabasePro.base) }), attrs: { 'data-adst-case': 'limite-pro', 'data-date': pro && pro.date ? pro.date : '' } },
         { cle: 'vitesse', libelle: tr('adst.d.vitesse'), valeur: m === undefined ? undefined : vitesse, sous: tr('adst.d.releves', { n: nombre(points.length) }), attrs: { 'data-adst-case': 'vitesse' } },
       ]}/>
+      {/* (22 déc.) pas de date ⇒ la raison, en entier, sous les cases (une case ne la coupait plus qu'en « reviens demain (un rel… ») */}
+      {m && gratuit && !gratuit.date && gratuit.raison && gratuit.raison !== 'atteinte' ? <PasSu raison={gratuit.raison}/> : null}
       <Lab>{tr('adst.d.parType')}</Lab>
       {familles ? <Barres attrs={{ 'data-adst-liste': 'familles' }} lignes={familles}/> : src.t === undefined ? null : <PasSu raison={(src.t && src.t.raisons && src.t.raisons.base) || 'migration-069'}/>}
       <Lab>{tr('adst.d.parVendeur')}</Lab>

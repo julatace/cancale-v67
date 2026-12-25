@@ -27,6 +27,8 @@ import * as S from '../../statsVendeur.js';
 import { TRANCHES_PRIX, tauxVenteMois } from '../../statsVentes.js';
 import { venteParOffre } from '../../statsOffres.js';
 import { lireOffresTxn, lireEnvoisFavoris, lireJournalGestes, evenementsRepublication, lireConversations } from '../../statsVendeurLecture.js';
+import { statsAutomatismes, PERIODES_AUTO, cleCompteAuto } from '../../statsAutomatismes.js';
+import { lireGestesAutomatismes, lireBaissesRegle, lireReponsesIA } from '../../statsVendeurLecture.js';
 import { lireSaisieObjectif, objectifAEnregistrer, progressionObjectif, resteObjectif } from '../../objectifMois.js';
 import { BilanPartage } from '../BilanPartage.jsx';   // (22 déc., bilan-vacances) « Partager mon mois »
 import { demandeValide, CLE_BILAN_OUVRIR } from '../../bilanMoisPartage.js';   // (22 déc.) « une fois par mois » : la demande d'Aujourd'hui
@@ -507,6 +509,8 @@ function PageMesChiffres({ onFermer, lignes, releve, extras, stock, benef, objec
           </Bloc>
         </div>
 
+        <MesAutomatismes tous={tous} items={extras && extras.items !== undefined ? extras.items : undefined} txn={offreTxn} outils={outils} maintenant={maintenant}/>
+
         <section className="svd-bloc is-large" data-svd-bloc="articles">
           <Lab>{tr('svd.b.articles')}</Lab>
           <div className="svd-carte svd-carte-liste">
@@ -596,5 +600,158 @@ function ListeArticles({ lignes, relier }) {
     </ul>
   );
 }
+
+// ════════════════════════════════════════════════════════════════════════════
+//  MES AUTOMATISMES (22 déc. 2026) — Julien : « des statistiques pour chaque utilisateur sur ce que font ses automatismes :
+//  le taux de republication, les messages aux favoris, etc. ». 7, 30 ou 90 jours ; tous les comptes ou UN compte.
+//  AUCUNE RÈGLE ICI : `statsAutomatismes` (src/statsAutomatismes.js, pur, audité) ; chaque nombre est la longueur de la
+//  liste qu'il ouvre (`{ n, liste }`). Les lectures partent quand le groupe paraît (projetées, 10 min en mémoire).
+// ════════════════════════════════════════════════════════════════════════════
+const CLE_AUTO = 'vrm_sva_choix';   // commodité de CET appareil : la période et le compte retrouvés
+const lireChoixAuto = () => { try { const o = JSON.parse(localStorage.getItem(CLE_AUTO) || 'null'); return o && typeof o === 'object' ? o : {}; } catch (_) { return {}; } };
+function MesAutomatismes({ tous, items, txn, outils, maintenant }) {
+  const c0 = React.useMemo(lireChoixAuto, []);
+  const [jours, setJours] = React.useState(PERIODES_AUTO.includes(c0.jours) ? c0.jours : 30);
+  const [compte, setCompte] = React.useState(typeof c0.compte === 'string' ? c0.compte : '');
+  const [liste, setListe] = React.useState(null);   // { k, titre, lignes }
+  React.useEffect(() => { try { localStorage.setItem(CLE_AUTO, JSON.stringify({ jours, compte })); } catch (_) {} }, [jours, compte]);
+  const actif = !!outils.lireTout;
+  // Les quatre lectures partent ENSEMBLE quand le groupe paraît ; chacune ratée ⇒ `null` pour SA section seulement.
+  const [lu, ref] = useQuandVisible(() => {
+    const sur = (f) => Promise.resolve().then(f).then((x) => (x == null ? null : x), () => null);
+    return Promise.all([sur(() => lireGestesAutomatismes(outils)), sur(() => lireEnvoisFavoris(outils)), sur(() => lireBaissesRegle(outils)), sur(() => lireReponsesIA(outils))])
+      .then(([gestes, envois, baisses, ia]) => ({ gestes, envois, baisses, ia }));
+  }, actif);
+  const L = actif ? lu : { gestes: null, envois: null, baisses: null, ia: null };
+  const gestes = L === undefined ? undefined : L ? L.gestes : null;
+  const envois = L === undefined ? undefined : L ? L.envois : null;
+  const baisses = L === undefined ? undefined : L ? L.baisses : null;
+  const ia = L === undefined ? undefined : L ? L.ia : null;
+  const repub = !actif || !('repub' in outils) ? null : outils.repub;   // undefined = en lecture (useJournalRepub)
+  const ecarte = typeof outils.ecarte === 'function' ? outils.ecarte : null;
+  const A = React.useMemo(() => statsAutomatismes({ arts: tous, gestes, repub, items: items || null, envois, baisses, ia, txn: txn || null, ecarte, compte, maintenant }, jours),
+    [tous, gestes, repub, items, envois, baisses, ia, txn, ecarte, compte, maintenant, jours]);
+  // Le nom d'un compte Vinted : le pseudo que porte une de SES ventes (l'annonce vendue → son compte dans le dressing lu).
+  const pseudos = React.useMemo(() => {
+    const m = {};
+    if (Array.isArray(tous) && items) for (const a of tous) { const it = a.plateforme === 'Vinted' && a.item ? items[a.item] : null; if (it && it.uid && a.compte && !/^\d+$/.test(a.compte)) m[String(it.uid)] = a.compte; }
+    return m;
+  }, [tous, items]);
+  const nomCpt = (site, c) => (!c ? tr('sva.compteInconnu') : site === 'Vinted' ? (pseudos[c] || '…' + String(c).slice(-4)) : `${site} · ${c.length > 12 ? '…' + c.slice(-4) : c}`);
+  const titreDe = (l) => { const it = items && l.item ? items[l.item] : null; return (it && it.title) || (l.vente && l.vente.titre) || (l.item ? tr('sva.annonce', { id: l.item }) : '—'); };
+  const ouvrir = (k, titre, m) => (m && m.n ? () => setListe({ k, titre, lignes: m.liste }) : null);
+  const etat = (x) => (x === undefined ? 'lecture' : 'lu');
+  const nbV = (m) => (m ? nombre(m.n) : null);
+  const vAttr = (m) => ({ 'data-sva-v': m ? String(m.n) : '' });
+  const depuis = (x) => (x && x.partiel ? tr('sva.depuis', { n: Math.round((A.a - x.depuis) / 864e5) }) : '');
+  const tete = (k, x) => <p className="svd-geste-tete"><b>{tr('sva.' + k + '.titre')}</b><span>{x === undefined ? '' : x === null ? tr('svd.pasLu') : depuis(x)}</span></p>;
+  const fleche = (o) => (o && o.avant != null && o.apres != null ? `${nombre(o.avant)} → ${nombre(o.apres)}` : null);
+  const R = A.repub, F = A.favoris, O = A.offres, B = A.baisses, I = A.ia;
+  const choixComptes = A.comptes.map((c) => ({ k: c.cle, n: c.total }));
+  const site = (cle) => String(cle).split('|')[0];
+  const nomCle = (cle) => { const i = String(cle).indexOf('|'); return nomCpt(cle.slice(0, i), cle.slice(i + 1)); };
+
+  return (
+    <section className="svd-bloc is-large" data-svd-bloc="automatismes" data-sva="" data-sva-jours={String(jours)} data-sva-compte={compte} ref={ref}>
+      <Lab>{tr('sva.titre')}</Lab>
+      <div className="svd-carte">
+        <p className="svd-phrase">{tr('sva.phrase')}</p>
+        <div className="sva-tete">
+          <div className="n-v4-ind-seg svd-seg sva-seg" role="radiogroup" aria-label={tr('sva.periode')}>
+            {PERIODES_AUTO.map((j) => <button key={j} type="button" role="radio" aria-checked={j === jours ? 'true' : 'false'} className="n-v4-ind-seg-c" data-sva-p={String(j)} onClick={() => setJours(j)}>{tr('sva.p', { n: j })}</button>)}
+          </div>
+          <div className="stc stc-b sva-puce"><PuceFiltre k="sva-compte" lib={tr('sva.compte')} valeur={compte} choix={choixComptes} onChange={(v) => setCompte(v || '')} nomDe={nomCle}/></div>
+        </div>
+        <div className="sva-sections">
+          <div className="svd-geste" data-sva-section="repub">
+            {tete('r', R)}
+            <div className="svd-cases svd-cases-2">
+              <Case k="sva-r-n" lib={tr('sva.r.republiees')} etat={etat(R)} val={R ? nbV(R.republiees) : null} attrs={vAttr(R && R.republiees)} onClick={R ? ouvrir('r-n', tr('sva.r.republiees'), R.republiees) : null}/>
+              <Case k="sva-r-vendues" lib={tr('sva.r.vendues')} etat={etat(R)} val={R ? nbV(R.vendues) : null} sous={R ? tr('svd.sur', { k: R.vendues.n, n: R.republiees.n }) : ''} attrs={vAttr(R && R.vendues)} onClick={R ? ouvrir('r-vendues', tr('sva.r.vendues'), R.vendues) : null}/>
+              <Case k="sva-r-taux" lib={tr('sva.r.taux')} etat={etat(R)} val={R && R.taux != null ? pct(R.taux) : null} sous={R ? (R.taux != null ? tr('svd.sur', { k: R.vendues.n, n: R.republiees.n }) : tr('sva.pasAssez')) : ''} attrs={{ 'data-sva-v': R && R.taux != null ? String(R.taux) : '' }} onClick={R ? ouvrir('r-vendues', tr('sva.r.vendues'), R.vendues) : null}/>
+              <Case k="sva-r-delai" lib={tr('sva.r.delai')} etat={etat(R)} val={R && R.delaiMedian != null ? jours_(R.delaiMedian) : null} sous={R ? (R.delaiMedian != null ? tr('svd.mediane') : tr('sva.pasAssez')) : ''} attrs={{ 'data-sva-v': R && R.delaiMedian != null ? String(R.delaiMedian) : '' }} onClick={R ? ouvrir('r-vendues', tr('sva.r.vendues'), R.vendues) : null}/>
+              <Case k="sva-r-fav" lib={tr('sva.r.favoris')} etat={etat(R)} val={R ? fleche(R.favoris) : null} sous={R ? (fleche(R.favoris) ? tr('svd.sur', { k: R.favoris.k, n: R.favoris.n }) : tr('sva.pasAssez')) : ''} attrs={{ 'data-sva-v': R ? String(R.favoris.k) : '' }} onClick={R ? ouvrir('r-fav', tr('sva.r.favoris'), { n: R.favoris.k, liste: R.favoris.liste }) : null}/>
+              <Case k="sva-r-vues" lib={tr('sva.r.vues')} etat={etat(R)} val={R ? fleche(R.vues) : null} sous={R ? (fleche(R.vues) ? tr('svd.sur', { k: R.vues.k, n: R.vues.n }) : tr('sva.pasAssez')) : ''} attrs={{ 'data-sva-v': R ? String(R.vues.k) : '' }} onClick={R ? ouvrir('r-vues', tr('sva.r.vues'), { n: R.vues.k, liste: R.vues.liste }) : null}/>
+            </div>
+          </div>
+
+          <div className="svd-geste" data-sva-section="favoris">
+            {tete('f', F)}
+            <div className="svd-cases svd-cases-2">
+              <Case k="sva-f-envoyes" lib={tr('sva.f.envoyes')} etat={etat(F)} val={F ? nbV(F.envoyes) : null} attrs={vAttr(F && F.envoyes)} onClick={F ? ouvrir('f-envoyes', tr('sva.f.envoyes'), F.envoyes) : null}/>
+              <Case k="sva-f-offres" lib={tr('sva.f.offres')} etat={etat(F)} val={F ? nbV(F.offres) : null} attrs={vAttr(F && F.offres)} onClick={F ? ouvrir('f-offres', tr('sva.f.offres'), F.offres) : null}/>
+              <Case k="sva-f-acceptees" lib={tr('sva.f.acceptees')} etat={etat(F)} val={F ? nbV(F.offresAcceptees) : null} sous={F ? tr('svd.sur', { k: F.offresAcceptees.n, n: F.offres.n }) : ''} attrs={vAttr(F && F.offresAcceptees)} onClick={F ? ouvrir('f-acceptees', tr('sva.f.acceptees'), F.offresAcceptees) : null}/>
+              <Case k="sva-f-ventes" lib={tr('sva.f.ventes')} etat={etat(F)} val={F ? nbV(F.ventes) : null} sous={F ? tr('svd.surMessages', { n: F.envoyes.n }) : ''} attrs={vAttr(F && F.ventes)} onClick={F ? ouvrir('f-ventes', tr('sva.f.ventes'), F.ventes) : null}/>
+              <Case k="sva-f-taux" lib={tr('sva.f.taux')} etat={etat(F)} val={F && F.taux != null ? pct(F.taux) : null} sous={F ? (F.taux != null ? tr('svd.sur', { k: F.ventes.n, n: F.envoyes.n }) : tr('sva.pasAssez')) : ''} attrs={{ 'data-sva-v': F && F.taux != null ? String(F.taux) : '' }} onClick={F ? ouvrir('f-ventes', tr('sva.f.ventes'), F.ventes) : null}/>
+              <Case k="sva-f-argent" lib={tr('sva.f.argent')} etat={etat(F)} val={F && F.argent != null ? eur(F.argent) : null} bon={!!(F && F.argent > 0)}
+                sous={F ? (F.argentPartiel ? tr('sva.auMoins', { k: F.argentK, n: F.ventes.n }) : F.ventes.n ? tr('svd.ventes', { n: F.ventes.n }) : '') : ''} attrs={{ 'data-sva-v': F && F.argent != null ? cts(F.argent) : '' }} onClick={F ? ouvrir('f-ventes', tr('sva.f.argent'), F.ventes) : null}/>
+            </div>
+          </div>
+
+          <div className="svd-geste" data-sva-section="offres">
+            {tete('o', O)}
+            <div className="svd-cases svd-cases-2">
+              <Case k="sva-o-acceptees" lib={tr('sva.o.acceptees')} etat={etat(O)} val={O ? nbV(O.acceptees) : null} attrs={vAttr(O && O.acceptees)} onClick={O ? ouvrir('o-acceptees', tr('sva.o.acceptees'), O.acceptees) : null}/>
+              <Case k="sva-o-contres" lib={tr('sva.o.contres')} etat={etat(O)} val={O ? nbV(O.contres) : null} attrs={vAttr(O && O.contres)} onClick={O ? ouvrir('o-contres', tr('sva.o.contres'), O.contres) : null}/>
+              <Case k="sva-o-ventes" lib={tr('sva.o.ventes')} etat={etat(O)} val={O ? nbV(O.ventes) : null} sous={O ? tr('svd.sur', { k: O.ventes.n, n: O.txTouchees }) : ''} attrs={vAttr(O && O.ventes)} onClick={O ? ouvrir('o-ventes', tr('sva.o.ventes'), O.ventes) : null}/>
+              <Case k="sva-o-prix" lib={tr('sva.o.prix')} etat={etat(O)} val={O && O.prixPct != null ? pct(O.prixPct) : null} sous={O ? (O.prixPct != null ? tr('sva.o.prixSous', { k: O.kPrix }) : tr('sva.pasAssez')) : ''} attrs={{ 'data-sva-v': O && O.prixPct != null ? String(O.prixPct) : '' }} onClick={O ? ouvrir('o-ventes', tr('sva.o.ventes'), O.ventes) : null}/>
+            </div>
+          </div>
+
+          <div className="svd-geste" data-sva-section="baisses">
+            {tete('b', B)}
+            <div className="svd-cases svd-cases-2">
+              <Case k="sva-b-faites" lib={tr('sva.b.faites')} etat={etat(B)} val={B ? nbV(B.faites) : null} attrs={vAttr(B && B.faites)} onClick={B ? ouvrir('b-faites', tr('sva.b.faites'), B.faites) : null}/>
+              <Case k="sva-b-vendues" lib={tr('sva.b.vendues')} etat={etat(B)} val={B ? nbV(B.vendues) : null} sous={B ? (B.taux != null ? pct(B.taux) + ' · ' + tr('sva.b.recul', { k: B.vendRecul, n: B.recul }) : tr('sva.b.recul', { k: B.vendRecul, n: B.recul })) : ''}
+                attrs={{ ...vAttr(B && B.vendues), 'data-sva-taux': B && B.taux != null ? String(B.taux) : '' }} onClick={B ? ouvrir('b-vendues', tr('sva.b.vendues'), B.vendues) : null}/>
+            </div>
+          </div>
+
+          <div className="svd-geste" data-sva-section="ia">
+            {tete('ia', I)}
+            {I && I.absente ? <p className="svd-note" data-sva-ia-absente="">{tr('sva.ia.absente')}</p> : (
+              <div className="svd-cases svd-cases-2">
+                <Case k="sva-ia-reponses" lib={tr('sva.ia.reponses')} etat={etat(I)} val={I ? nbV(I.reponses) : null} attrs={vAttr(I && I.reponses)} onClick={I ? ouvrir('ia-reponses', tr('sva.ia.reponses'), I.reponses) : null}/>
+                <Case k="sva-ia-avendeur" lib={tr('sva.ia.aToi')} etat={etat(I)} val={I ? nbV(I.aJulien) : null} attrs={vAttr(I && I.aJulien)} onClick={I ? ouvrir('ia-avendeur', tr('sva.ia.aToi'), I.aJulien) : null}/>
+                <Case k="sva-ia-ventes" lib={tr('sva.ia.ventes')} etat={etat(I)} val={I ? nbV(I.ventes) : null} sous={I ? tr('svd.sur', { k: I.ventes.n, n: I.convs }) : ''} attrs={vAttr(I && I.ventes)} onClick={I ? ouvrir('ia-ventes', tr('sva.ia.ventes'), I.ventes) : null}/>
+                <Case k="sva-ia-taux" lib={tr('sva.f.taux')} etat={etat(I)} val={I && I.taux != null ? pct(I.taux) : null} sous={I ? (I.taux != null ? tr('svd.sur', { k: I.ventes.n, n: I.convs }) : tr('sva.pasAssez')) : ''} attrs={{ 'data-sva-v': I && I.taux != null ? String(I.taux) : '' }} onClick={I ? ouvrir('ia-ventes', tr('sva.ia.ventes'), I.ventes) : null}/>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {A.comptes.length > 1 || (A.comptes.length === 1 && compte) ? <div className="sva-comptes" data-sva-comptes={String(A.comptes.length)}>
+          <p className="svd-geste-tete"><b>{tr('sva.parCompte')}</b><span/></p>
+          <Rangs k="sva-comptes" groupes={A.comptes.map((c) => ({ ...c, k: c.cle, n: c.total, mesure: c.total }))} max={Math.max(0, ...A.comptes.map((c) => c.total))} premier={compte || ''}
+            logo={(g) => (LOGO[site(g.k)] ? <LogoSite site={LOGO[site(g.k)]} taille={18}/> : null)} nom={(g) => nomCpt(g.site, g.compte)} val={(g) => tr('svd.gestesN', { n: g.total })}
+            onRang={(g) => setCompte(g.k === compte ? '' : g.k)}/>
+        </div> : null}
+        <div className="svd-pq"><Pourquoi>{tr('sva.pq')}</Pourquoi></div>
+      </div>
+
+      <Feuille ouverte={!!liste} onFermer={() => setListe(null)} titre={liste ? liste.titre : ''} detente="pleine" z={Z_PAGE + 1000} attrs={{ 'data-sva-liste': liste ? liste.k : '' }}>
+        {liste ? <><p className="svd-liste-n" data-sva-liste-n={String(liste.lignes.length)}>{tr('svd.gestesN', { n: liste.lignes.length })}</p>
+          <ul className="svd-articles" role="list">
+            {liste.lignes.slice(0, 300).map((l) => (
+              <li key={l.k} className="svd-article" data-sva-ligne={l.k} data-sva-ligne-vente={l.vente ? l.vente.id : ''}>
+                <span className="svd-article-logo">{LOGO[l.site] ? <LogoSite site={LOGO[l.site]} taille={20}/> : null}</span>
+                <span className="svd-article-txt">
+                  <span className="svd-article-titre">{l.vente && l.vente.numero ? <b className="svd-article-num">N°{l.vente.numero}</b> : null}{titreDe(l)}</span>
+                  <span className="svd-article-sous">{[dateLoc(l.t, { day: 'numeric', month: 'short' }), nomCpt(l.site, l.compte),
+                    l.favAvant != null && l.favApres != null && liste.k === 'r-fav' ? `${nombre(l.favAvant)} → ${nombre(l.favApres)}` : null,
+                    l.vuesAvant != null && l.vuesApres != null && liste.k === 'r-vues' ? `${nombre(l.vuesAvant)} → ${nombre(l.vuesApres)}` : null].filter(Boolean).join(' · ')}</span>
+                </span>
+                <span className="svd-article-chiffres">
+                  {l.vente ? <><span className="svd-article-flux">{eur(l.vente.eur)}</span><b className="svd-article-brut">{tr('sva.vendueEn', { v: jours_(Math.max(0, Math.round(((l.vente.ts - l.t) / 864e5) * 10) / 10)) })}</b></>
+                    : <span className="svd-article-flux">{tr('sva.pasVendue')}</span>}
+                </span>
+              </li>
+            ))}
+          </ul></> : null}
+      </Feuille>
+    </section>
+  );
+}
+const jours_ = (j) => jours(j);
 
 export default MesChiffres;

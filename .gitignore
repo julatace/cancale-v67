@@ -30,6 +30,7 @@ dist.*
 
 # Clés privées (ex. la clé qui signe les recettes de lecture, scripts/recettes-signer.cjs) : JAMAIS dans le dépôt public.
 *.pem
+scripts/ia-qualite/rapports/
 
 # (23 déc., train ext 16) Les dossiers TEMPORAIRES des audits par mutation, créés DANS le dépôt (pour que react et les
 # imports se résolvent) : jamais commités. Le 23 déc., `.agir-boutons-mut-Goz2XP/` (4 319 fichiers) est monté par erreur
