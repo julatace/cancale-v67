@@ -62,7 +62,7 @@ const SITES = [
   { cle: 'vinted', motif: /^https:\/\/\*\.vinted\.(?:[a-z]{2,3})\/\*$/, nom: 'Vinted', pourquoi: 'Lire tes annonces, ventes, achats et messages, et faire ce que tu lui demandes, avec la session de ton onglet.' },
   { cle: 'leboncoin', motif: /^https:\/\/\*\.leboncoin\.fr\/\*$/, nom: 'Leboncoin', pourquoi: 'Lire tes annonces et tes ventes, et publier ce que tu lui demandes.' },
   { cle: 'vestiaire', motif: /^https:\/\/\*\.vestiairecollective\.com\/\*$/, nom: 'Vestiaire Collective', pourquoi: 'Lire tes annonces, ventes et « j’aime », et préparer ce que tu lui demandes.' },
-  { cle: 'ebay', motif: /^https:\/\/(?:\*\.ebay\.(?:fr|com)|i\.ebayimg\.com)\/\*$/, nom: 'eBay', pourquoi: 'Seulement si tu l’autorises : remplir sous tes yeux une annonce que tu prépares, avec ses photos.' },
+  { cle: 'ebay', motif: /^https:\/\/(?:\*\.ebay\.(?:[a-z]{2,3})|i\.ebayimg\.com)\/\*$/, nom: 'eBay', pourquoi: 'Seulement si tu l’autorises : remplir sous tes yeux une annonce que tu prépares, avec ses photos.' },
   { cle: 'images', motif: /^https:\/\/\*\.(?:vinted\.net|amazonaws\.com)\/\*$/, nom: 'Photos et bordereaux', pourquoi: 'Les photos de tes annonces et les bordereaux PDF que ces sites rangent chez leurs hébergeurs.' },
   { cle: 'transporteurs', motif: /^https:\/\/(?:www\.mondialrelay\.(?:fr|be)|ws\.chronopost\.fr|carrier\.vintedgo\.com)\/\*$/, nom: 'Transporteurs', pourquoi: 'Lire le suivi de tes colis (Mondial Relay, Chronopost, Vinted Go).' },
   { cle: 'vrm', motif: /^https:\/\/(?:vrm\.center|[a-z0-9]{20}\.supabase\.co)\/\*$/, nom: 'VRM', pourquoi: 'Envoyer ce qu’elle lit dans TON espace VRM, et rien ailleurs.' },

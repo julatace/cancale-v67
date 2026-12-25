@@ -1347,7 +1347,7 @@
     acx_t_lot: { fr: 'Offre groupée aux favoris', en: 'Bundle offer to favourites', es: 'Oferta agrupada a favoritos', it: 'Offerta di gruppo ai preferiti', de: 'Bündelangebot an Favoriten' },
     acx_c_lot: { fr: 'Un lot à qui aime plusieurs articles', en: 'A bundle for people who like several items', es: 'Un lote a quien le gustan varios artículos', it: 'Un lotto a chi ama più articoli', de: 'Ein Bündel für alle, die mehrere Artikel mögen' },
     acx_t_offres: { fr: 'Accepter les offres', en: 'Accept offers', es: 'Aceptar ofertas', it: 'Accettare le offerte', de: 'Angebote annehmen' },
-    acx_c_offres: { fr: 'Offre ≥ prix mini : acceptée', en: 'Offer ≥ minimum price: accepted', es: 'Oferta ≥ precio mínimo: aceptada', it: 'Offerta ≥ prezzo minimo: accettata', de: 'Angebot ≥ Mindestpreis: angenommen' },
+    acx_c_offres: { fr: 'Offre ≥ prix mini ou règle : acceptée', en: 'Offer ≥ min. price or rule: accepted', es: 'Oferta ≥ precio mín. o regla: aceptada', it: 'Offerta ≥ prezzo min. o regola: accettata', de: 'Angebot ≥ Mindestpreis oder Regel: angenommen' },
     acx_t_paliers: { fr: 'Négocier par paliers', en: 'Negotiate in steps', es: 'Negociar por tramos', it: 'Negoziare a scaglioni', de: 'In Stufen verhandeln' },
     acx_c_paliers: { fr: 'Contre-offres par étapes', en: 'Counter-offers in steps', es: 'Contraofertas por etapas', it: 'Controfferte a tappe', de: 'Gegenangebote in Stufen' },
     acx_t_relance: { fr: 'Relancer les offres ratées', en: 'Follow up on missed offers', es: 'Recordar ofertas perdidas', it: 'Sollecitare le offerte perse', de: 'Verpasste Angebote nachfassen' },

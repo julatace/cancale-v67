@@ -478,23 +478,19 @@ sans la fonction.
 - **24 déc. · Barre par site EN LIGNE ; litiges par site** · `2026-12-24-barre-sites.md`, `…-litiges-sites.md`
 - **24 déc. · Étiquetage** : un N° par article, tapé EN PLACE, 9 modèles · `2026-12-24-etiquetage-*.md`.
 - **24 déc. · Propositions 101-113, vitesse** · `2026-12-24-propositions-101.md`, `…-vitesse.md`.
-- **24 déc. · Ext. 5.801.0 = 5.799.0 + 5.800.0** · `historique-vinted-extension.md`.
-- **24 déc. · Ventes comme Vintex, ext. 5.803.0** · `2026-12-24-ventes-403-vintex.md`
-- **24 déc. · Vieilles PR d'extension dans 5.800.0** : #2159 (marque Leboncoin/Vestiaire, `marquesites`), #2160 (fiabilité D3–D7, F1–F4) et #2172 (canaux privés, bordereau par identité, file tenue) reprises ; #2042 et #2155 dépassées · `2026-12-24-vieilles-pr-ext.md` · geste : aucun.
+- **24 déc. · Extension 5.804.0** = 5.803 (ventes/messages « comme Vintex », IA) + gardes de prix du train app · `historique-vinted-extension.md`, `2026-12-24-ventes-403-vintex.md`, `2026-12-24-vieilles-pr-ext.md` · geste : installer 5.804.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
-**Extension servie : 5.801.0** (24 déc. ; avant : `historique-divers.md`). **À lire en premier : `docs/passation/2026-12-23-nuit-en-cours.md`** (23 déc. nuit : trains, branches, migrations, gestes) puis `2026-12-23-demandes-julien.md` (ses demandes des 21–23 déc. et leur état) ; les plus anciennes : `historique-divers.md`, « À lire en premier ». **Production** : https://vrm.center,
+**Extension servie : 5.804.0** (24 déc. ; avant : `historique-divers.md`). **À lire en premier : `docs/passation/2026-12-23-nuit-en-cours.md`** (23 déc. nuit : trains, branches, migrations, gestes) puis `2026-12-23-demandes-julien.md` (ses demandes des 21–23 déc. et leur état) ; les plus anciennes : `historique-divers.md`, « À lire en premier ». **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
-
-- **24 déc. · Publier en masse** : 150 photos ⇒ articles proposés ⇒ annonces (SES modèles, prix IA confirmé) ; journal `vrm_masse_v1`, jamais deux fois · `2026-12-24-publier-masse.md`.
 
 ### Gestes encore attendus de Julien
 - (24 déc., train app 7) Relancer le **banc qualité de l'IA** (Administration) ; poser `VRM_COFFRE_CLE` et `EBAY_JETON_CLE` sur Vercel ; l'URL des CGV dans Stripe → Checkout (sinon paiement refusé) ; Supabase « Secure email change » ; appliquer 075, 077, 079, 080 quand il le décide.
 - Affiliation : appliquer la 072, poser `AFFILIATION_IBAN_CLE` sur Vercel (`2026-12-23-affiliation.md`).
 - Appliquer la migration 066 (`066-droits-restants.sql`), puis le Security Advisor (`2026-12-22-securite-rls.md`).
-- Installer l’extension **5.801.0** (24 déc., train app 7 + ext 18 ; avant : `historique-divers.md`, « Installer l’extension — 5.771 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
+- Installer l’extension **5.804.0** (24 déc., train app 7 ; avant : `historique-divers.md`, « Installer l’extension — 5.771 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
 - Remplir `public/legal/editeur.js` (10 champs) ET `src/contact.js` : **tant qu'ils sont
   vides, personne ne peut payer** ; faire relire CGV et formulaire de rétractation.
 

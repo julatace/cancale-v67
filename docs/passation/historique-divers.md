@@ -4741,3 +4741,5 @@ Une ligne par chantier.
 - **24 déc. · Train ext 18 (ext. 5.800.0)** : bravo et bilan, panneau autonome, Leboncoin et Vestiaire facultatifs (`lbcvcoptionnel`), arrêt fantôme visible (`arretvisible`), design du panneau, « Réponses rapides » dit son état, plus de « meilleure heure » ; 5.791–5.799 jamais servies par ce train · `historique-vinted-extension.md` (fin) · geste : installer 5.800.0.
 
 - **23 déc. · Plus jamais de carte « Recto verso » à l'impression (Julien : « Je veux jamais que ça me demande ça ; il faut jamais que ce soit recto verso »)** : « Imprimer » imprime ; PDF une face gardé ; remplace la carte du 22 déc. · `audit-impression-une-face` R · geste : aucun.
+
+- **24 déc. · Publier en masse** (déplacé de CLAUDE.md §9, taille) : 150 photos ⇒ articles proposés ⇒ annonces (SES modèles, prix IA confirmé) ; journal `vrm_masse_v1`, jamais deux fois · `2026-12-24-publier-masse.md`.

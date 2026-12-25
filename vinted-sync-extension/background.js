@@ -23719,7 +23719,9 @@ async function prixRefsOuvrir() {
   if (!(Date.now() - lu < PRIX_REF_RELU_MS)) {
     try {
       const rows = await sbGet(`app_data?id=eq.${PRIX_REF_LIGNE}&select=data`);
-      if (Array.isArray(rows)) { refs = fusionPrixRef(refs, rows[0] && rows[0].data && rows[0].data.refs); lu = Date.now(); }
+      if (Array.isArray(rows)) { refs = fusionPrixRef(refs, rows[0] && rows[0].data && rows[0].data.refs); lu = Date.now();
+        // (24 déc.) Garder l'instant de lecture TOUT DE SUITE : les moteurs ouvrent souvent sans fermer — sans ça, chaque ouverture relisait la ligne (recul-relecture).
+        try { await chrome.storage.local.set({ [PRIX_REF_CLE]: { refs: fusionPrixRef(refs, null), lu } }); } catch (_) {} }
     } catch (_) {}
   }
   let neufs = {}, prevu = null;
