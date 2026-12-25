@@ -17,16 +17,21 @@ async function toucherQuestion(pg, q) {
       else await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:v4-plus', { cancelable: true, detail: { tab: 'argent' } })));
       await pg.waitForSelector(r, { state: 'visible', timeout: 5000 }).catch(() => {});
     }
-    const ligne = await pg.$(r); if (!ligne) return false;
+    if (!(await pg.$(r))) return false;
     if (await pg.$(`[data-arg-panneau-actif="${q}"]`)) return true;
-    await ligne.click();
+    // (banc robustesse) l'écran remplace l'élément pendant le passage : un ElementHandle devient « not attached to the DOM ».
+    // Un locator le re-résout au moment du clic.
+    await pg.locator(r).first().click({ timeout: 10000 });
     await pg.waitForSelector(`[data-arg-panneau-actif="${q}"]`, { timeout: 5000 }).catch(() => {});
     await pg.waitForTimeout(300);
     return true;
   }
   if (await b.getAttribute('aria-checked') !== 'true') {
-    await b.scrollIntoViewIfNeeded().catch(() => {});
-    await b.click();
+    // (banc robustesse) l'écran Argent remplace cet élément pendant le passage (copie cachée → écran vrai) : cliquer l'ElementHandle
+    // `b` lève « Element is not attached to the DOM ». Un locator re-résout le bon élément au moment du clic.
+    const loc = pg.locator(sel).first();
+    await loc.scrollIntoViewIfNeeded().catch(() => {});
+    await loc.click({ timeout: 10000 });
     await pg.waitForFunction((s) => { const e = document.querySelector(s); return e && e.getAttribute('aria-checked') === 'true'; }, sel, { timeout: 5000 }).catch(() => {});
     await pg.waitForTimeout(300);
   }
