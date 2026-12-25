@@ -18,13 +18,14 @@
 import React from 'react';
 import { MentionTva } from './MentionTva.jsx';   // (24 déc.) « TTC » ou « TVA non applicable, art. 293 B du CGI »
 import { tr, langueCourante, ajouterTextes, localeCourante } from '../i18n/index.js';
+import { trj } from '../i18n/react.js';   // (24 déc.) les noms de bots dans un <small data-noms-bots> (compatibilité, pas concurrent)
 import { LIMITES_OFFRES } from '../../api/_lib/plan-offres.js';
 import { illimiteOuvertAuxClients, PRIX_ANNUEL_CENTIMES, prixRemise, droitsIa } from '../../api/_lib/plan-regle.js';
 // (24 déc.) Les annonces IA d'une offre : la porte unique `droitsIa` (audit-ia-offre-unique), jouée pour un abonnement payé de ce plan.
 const annoncesIa = (plan) => droitsIa({ abonnement: { plan, statut: 'active', fin_periode: '9999-12-31T00:00:00Z' } }).annonces || 0;
 import ComparatifOffres, { OFFRE_RECOMMANDEE_CMP, PRIX_OFFRES } from './ComparatifOffres.jsx';
 import { Feuille } from './OffresDetail.jsx';
-import { LIGNES_OFFRES, valeurOffre, formeValeur, texteValeur } from './catalogueOffres.js';
+import { LIGNES_OFFRES, valeurOffre, formeValeur, texteValeur, NOMS_BOTS_ACHAT } from './catalogueOffres.js';
 import { Glyphe } from '../natif/icones.jsx';
 import { VersionsSite } from './VersionsSite.jsx';   // (24 déc., Julien) 9,99 € et 19,99 € : une version Vinted, une version eBay
 import fr from '../i18n/langues/fr/offresV3.js';
@@ -90,7 +91,7 @@ function SousPrix({ offre, periode }) {
 function Gains({ offre }) {
   return (
     <ul className="o3-gains">
-      {(GAINS[offre] || []).map(([ic, t, num]) => <li key={num}><Ic nom={ic} teinte={t}/><span>{tr(`o3.g.${offre}.${num}`, { n: nombre(annoncesIa(offre)) })}</span></li>)}
+      {(GAINS[offre] || []).map(([ic, t, num]) => <li key={num}><Ic nom={ic} teinte={t}/><span>{trj(`o3.g.${offre}.${num}`, { n: nombre(annoncesIa(offre)), noms: <small data-noms-bots="">{NOMS_BOTS_ACHAT.join(', ')}</small> })}</span></li>)}
     </ul>
   );
 }

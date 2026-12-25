@@ -181,6 +181,11 @@
 .sj-journee .sj-sous-l + .sj-sous-l { font-weight: 600 !important; }
 .sj-journee .sj-sous-l.is-ambre { color: var(--sb-ambre) !important; }
 .sj-journee .sj-face .sj-sous { font-size: 12.5px !important; color: var(--sb-encre-2) !important; }
+/* (24 déc., finitions-offres) Le surtitre dans une tuile du bento (ex. « Aujourd'hui » de la tuile du mois) hérite du blanc de
+   `.vrm-fu-carte-nu` / styles-premium (`--p-nuit-texte-2`), pensé pour un héros SOMBRE. Les tuiles du Studio journée sont CLAIRES :
+   il y était blanc-sur-blanc (banc accessibilité E1, 1512). On lui donne l'encre du Studio, comme `.sj-sous` juste au-dessus
+   (≥ 4,5:1 sur la tuile claire, thème-aware). N'existe que dans le DOM d'échafaudage « ancien » ; le design servi est intact. */
+.sj-journee .sj-t .sj-face .vrm-fu-surtitre { color: var(--sb-encre-2) !important; }
 
 /* « À envoyer » 2 × 2 : le chiffre d'affiche, la pile, le rond d'encre « Imprimer » */
 .sj-journee .sj-t-envoyer .sj-face { inset: 38px 100px 14px 16px !important; justify-content: space-between !important; }

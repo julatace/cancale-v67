@@ -100,7 +100,11 @@ const TEMPS = () => {
     if (T.clic != null && T.apercu == null && document.querySelector('.vrm-chat-panel [data-fil-apercu], .vrm-chat-panel .vrm-bulle')) T.apercu = t;
     if (T.clic != null && T.bulle == null && document.querySelector('.vrm-chat-panel .vrm-chat-history .vrm-bulle')) T.bulle = t;
     // (10 déc., budget de vitesse) La feuille v4 d'une conversation est chargée à son ouverture : au PREMIER instant où le fil
-    // existe, son style v4 doit déjà s'appliquer (marge 22 au téléphone) — sinon la conversation s'est dessinée sans style puis a bougé.
+    // existe, son style v4 doit déjà s'appliquer — sinon la conversation s'est dessinée sans style puis a bougé.
+    // (24 déc., finitions-offres) La marge attendue est 14 px au téléphone depuis le redesign « écran plus clair » du 23 déc.
+    // (src/messages/messages-clair-conv.css, feuille `chargerCssConversationV4`, protégée par messages-design.cjs) : la
+    // conversation y pose `padding: 8px 14px 12px`. Sans cette feuille, src/natif/v4-conversation.css l'emporte (22 px) : 14 px
+    // prouve donc toujours que la feuille clair-conv est appliquée avant le premier rendu — le témoin anti-éclair tient.
     if (T.clic != null && T.marge == null) { const h = document.querySelector('.vrm-chat-panel .vrm-chat-history'); if (h) T.marge = getComputedStyle(h).paddingLeft; }
   };
   new MutationObserver(voir).observe(document, { subtree: true, childList: true, attributes: true });
@@ -243,7 +247,7 @@ const lireEtat = (pg) => pg.evaluate(() => { const e = document.querySelector('.
       let lu = await ouvrirFil(pg, C1); await attendre(1800);
       let e = await lireEtat(pg);
       await photo(pg, `etat-frais-livre-${nom}`);
-      if (mobile) { const m = await pg.evaluate(() => window.__t.marge); dit(m === '22px', `${nom} : la conversation se dessine d'emblée au style v4 (feuille chargée avant, aucun éclair)`, m); }
+      if (mobile) { const m = await pg.evaluate(() => window.__t.marge); dit(m === '14px', `${nom} : la conversation se dessine d'emblée au style v4 (feuille chargée avant, aucun éclair)`, m); }
       dit(lu && /arriv/i.test(e.fil), `${nom} : le fil de C1 montre « Ton colis est arrivé ! » (le banc sert la bonne forme)`, JSON.stringify(e).slice(0, 300));
       dit(e.txt && /Ton colis est arrivé/i.test(e.txt) && /point relais/i.test(e.txt), `${nom} : l'en-tête dit « Ton colis est arrivé ! · point relais »`, JSON.stringify({ txt: e.txt, source: e.source }));
       dit(!e.txt || (!/Prix accepté/i.test(e.txt) && !/Paiement pas encore confirmé/i.test(e.txt)), `${nom} : plus jamais « Prix accepté · Paiement pas encore confirmé » sur une vente livrée`, e.txt);
@@ -254,7 +258,7 @@ const lireEtat = (pg) => pg.evaluate(() => { const e = document.querySelector('.
       lu = await ouvrirFil(pg, C3); await attendre(1800);
       // (9 déc.) L'ÉTAT, pas un délai fixe (règle de preuve n° 5) : l'en-tête de la négociation, 10 s au plus (sous une machine chargée).
       await attendreQue(pg, () => document.querySelector('.vrm-chat-negociation-etat') ? true : null, undefined, 10000);
-      if (mobile) { const m = await pg.evaluate(() => window.__t.marge); dit(m === '22px', `${nom} : après un rechargement, la conversation se dessine d'emblée au style v4`, m); }
+      if (mobile) { const m = await pg.evaluate(() => window.__t.marge); dit(m === '14px', `${nom} : après un rechargement, la conversation se dessine d'emblée au style v4`, m); }
       e = await lireEtat(pg);
       dit(lu && e.txt && /Prix accepté/.test(e.txt), `${nom} : témoin — une offre acceptée sans rien après reste « Prix accepté »`, JSON.stringify({ txt: e.txt, lu, fil: (e.fil || '').slice(0, 160) }));
       dit(erreurs.length === 0, `${nom} : aucune erreur de page`, erreurs.join(' | '));
