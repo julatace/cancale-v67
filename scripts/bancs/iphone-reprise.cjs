@@ -193,6 +193,8 @@ const ecran = (pg) => pg.evaluate((CHAMP_ANNONCES) => {
     // (26 nov., bancs natifs) Le filtre de site d'un onglet est la rangée `[data-fp]` (src/natif/FiltrePlateformes.jsx, 25 nov.) :
     // son choix (`data-fp-choix`) ; l'ancien repère de la tâche (`data-tache-site`) reste lu s'il n'y en a pas.
     site: (() => { const f = [...document.querySelectorAll('[data-fp]')].find((x) => x.getClientRects().length); return f ? f.getAttribute('data-fp-choix') : (t ? t.getAttribute('data-tache-site') : ''); })(),
+    // (23 déc., nav « comme Boursorama ») Le site d'un écran, c'est désormais l'ESPACE ouvert (src/navigation/espaces.js).
+    espace: (document.querySelector('[data-esp-bandeau]') || { getAttribute: () => '' }).getAttribute('data-esp-bandeau') || '',
     segment: (() => { const v = [...document.querySelectorAll('[data-vn-onglet]')].find((x) => x.getClientRects().length); return v ? v.getAttribute('data-vn-onglet') : ''; })(),
     barre: actif ? (actif.getAttribute('data-nav-entree') || 'plus') : '',
     colis: (document.querySelector('[data-colis-onglet]') || { getAttribute: () => '' }).getAttribute('data-colis-onglet'),
@@ -240,8 +242,27 @@ const balayer = async (ctx, pg, x0, x1, y) => {
 // (B7 « avant: journee », 9 rouges du 4 au 5 déc.). On attend donc la condition réelle : `.vrm-main[data-ecran]` = l'écran de
 // l'onglet (« paires » ouvre Annonces), 20 s au plus ; un onglet qui n'aboutit jamais reste rouge dans le contrôle qui suit.
 const ECRAN_ONGLET = { paires: 'annonces' };
+// ⚠️⚠️ (23 déc., navigation « comme Boursorama ») Annonces · Ventes · Achats · Messages · Favoris ne sont PLUS au niveau 1 : ce sont
+// les onglets de l'ESPACE Vinted (src/navigation/espaces.js). Pour les atteindre, on entre d'abord dans l'espace Vinted (toucher
+// l'onglet « vinted » du niveau 1), puis l'onglet du site. Le niveau 1 garde Ma journée · les sites · Stock (garage) · Argent (compta).
+// `paires` est le nom d'historique d'Annonces ; dans l'espace, l'onglet s'appelle `annonces`.
+const N1_IDS = new Set(['journee', 'vinted', 'ebay', 'garage', 'compta', 'dashboard']);
+const VINTED_SUB = { paires: 'annonces', annonces: 'annonces', ventes: 'ventes', achats: 'achats', messages: 'messages', favoris: 'favoris' };
+const espaceCourant = (pg) => pg.evaluate(() => (document.querySelector('[data-esp-bandeau]') || { getAttribute: () => '' }).getAttribute('data-esp-bandeau') || '');
+// Revenir au niveau 1 (hors de tout espace) : la flèche « ‹ » de la tête de l'espace (data-esp-retour) ramène à Ma journée.
+const sortirEspace = async (pg) => { if (await espaceCourant(pg)) { await toucher(pg, '[data-esp-retour]'); await pg.waitForFunction(() => !document.querySelector('[data-esp-bandeau]'), null, { timeout: 8000 }).catch(() => {}); } };
+const entrerEspaceVinted = async (pg) => { if ((await espaceCourant(pg)) !== 'vinted') { await sortirEspace(pg); await toucher(pg, 'nav[data-n-onglets] [data-n-onglet="vinted"], nav[data-n-onglets] [data-nav-entree="vinted"]'); await pg.waitForFunction(() => (document.querySelector('[data-esp-bandeau]') || { getAttribute: () => '' }).getAttribute('data-esp-bandeau') === 'vinted', null, { timeout: 8000 }).catch(() => {}); } };
 const allerOnglet = async (pg, id) => {
-  const ok = await toucher(pg, `nav[data-n-onglets] [data-nav-entree="${id}"]`);
+  let ok;
+  if (!N1_IDS.has(id) && VINTED_SUB[id]) {
+    await entrerEspaceVinted(pg);
+    const sub = VINTED_SUB[id];
+    ok = await toucher(pg, `nav[data-n-onglets] [data-nav-entree="${sub}"], nav[data-n-onglets] [data-n-onglet="${sub}"]`);
+  } else {
+    // Un onglet du niveau 1 (Ma journée, Stock, Argent, un site) n'est dans la barre QUE hors d'un espace : on sort d'abord de l'espace.
+    await sortirEspace(pg);
+    ok = await toucher(pg, `nav[data-n-onglets] [data-n-onglet="${id}"], nav[data-n-onglets] [data-nav-entree="${id}"]`);
+  }
   await pg.waitForFunction((e) => { const m = document.querySelector('.vrm-main'); return !!m && m.getAttribute('data-ecran') === e; }, ECRAN_ONGLET[id] || id, { timeout: 20000 }).catch(() => {});
   return ok;
 };
@@ -375,16 +396,24 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         // B6 · sur un écran du menu, la barre n'allume AUCUN autre onglet (l'onglet allumé = l'écran montré, ou rien)
         const vus = [];
         for (const id of ['garage', 'emails', 'extension']) {
+          // (23 déc.) Le Menu s'ouvre depuis un écran de la barre (sa grille / sa photo de compte) ; depuis un écran DU Menu (E-mails,
+          // Stock…) il n'a pas sa porte. On revient donc à Ma journée (niveau 1) avant de rouvrir le Menu pour chaque écran à visiter.
+          await allerOnglet(pg, 'journee');
           await ouvrirMenu(pg); const ok = await toucher(pg, `[data-n-menu] [data-nav-entree="${id}"]`);
           if (!ok) continue;
           vus.push(await pg.evaluate(() => { const a = document.querySelector('nav[data-n-onglets] [aria-current="page"]'); return { ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), actif: a ? a.getAttribute('data-nav-entree') : '' }; }));
         }
-        const groupe = { garage: 'paires', annonces: 'paires', achats: 'achats' };
+        // ⚠️ (23 déc., nav « comme Boursorama ») Chaque écran a SA place : Stock = `garage` au niveau 1 (plus sous « paires »). La barre
+        // n'allume que l'onglet de l'écran montré (`garage` sur Stock), ou aucun (un écran du Menu hors barre : E-mails…).
+        const groupe = {};
         dit(vus.length >= 2 && vus.every((v) => v.ecran !== 'menu' && (!v.actif || v.actif === (groupe[v.ecran] || v.ecran))), `B6 ${qui} : sur chaque écran du menu, la barre n’allume que l’onglet de cet écran (ou aucun)`, JSON.stringify(vus));
         // Les visites du menu ont empilé leurs écrans : B7–B9 repartent d'une page neuve (comme avant, où « Plus » n'empilait rien).
         await pg.close().catch(() => {}); ({ pg } = await ouvrirPage(ctx, '?tab=journee'));
         // B7 · balayages
-        await allerOnglet(pg, 'ventes');
+        // ⚠️ (23 déc., nav « comme Boursorama ») Le glisser du bord gauche, DANS un espace de site, ramène VOLONTAIREMENT au niveau 1
+        // (src/navigation/EspaceUI.jsx `useGlisserBord`, banc navigation-sites) : B7 juge donc un écran du NIVEAU 1 (Stock), où VRM ne
+        // touche pas au balayage (le « retour » de Safari reste au système, la décision du 9 nov. tient : aucun changement d'onglet au doigt).
+        await allerOnglet(pg, 'garage');
         // Le milieu de l'écran, HORS d'une commande : un geste qui part d'un bouton, d'un lien,
         // d'un champ ou d'une rangée qui défile de côté appartient à ce qu'il touche (règle
         // `gesteHorsNavigation` d'App.jsx, 16 oct.). Le point fixe (200, 420) tombait depuis
@@ -402,17 +431,17 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
           for (let y = 160; y < barre - 20; y += 12) { const e = document.elementFromPoint(200, y), g = document.elementFromPoint(4, y); if (e && g && e.closest('.vrm-main') && g.closest('.vrm-main') && !commande(e) && !commande(g)) return y; }
           return null;
         });
-        dit(y7 != null, `B7 ${qui} : au milieu de Ventes, il existe une place hors de toute commande pour balayer`, String(y7));
+        dit(y7 != null, `B7 ${qui} : au milieu de Stock, il existe une place hors de toute commande pour balayer`, String(y7));
         const avant7 = await ecran(pg);
         await balayer(ctx, pg, 4, 220, y7 == null ? 420 : y7);
         const e7 = await ecran(pg);
         // Le bord appartient au système (le « retour » de Safari sur iPhone) :
         // VRM ne doit PAS y ajouter son changement d'onglet (l'onglet voisin).
-        dit(avant7.ecran === 'ventes' && e7.ecran === 'ventes', `B7 ${qui} : un balayage parti du bord gauche est laissé au système (VRM ne change pas d'onglet)`, JSON.stringify({ avant: avant7.ecran, apres: e7.ecran }));
+        dit(avant7.ecran === 'garage' && e7.ecran === 'garage', `B7 ${qui} : un balayage parti du bord gauche est laissé au système (VRM ne change pas d'onglet)`, JSON.stringify({ avant: avant7.ecran, apres: e7.ecran }));
         await balayer(ctx, pg, 200, 40, y7 == null ? 420 : y7);
         const e7b = await ecran(pg);
         // (9 nov., décision de Julien) plus aucun changement d'onglet au doigt, même au milieu.
-        dit(e7b.ecran === 'ventes', `B7 ${qui} : un balayage au milieu ne change plus d'onglet (décision du 9 nov.)`, JSON.stringify({ y: y7, ...e7b }));
+        dit(e7b.ecran === 'garage', `B7 ${qui} : un balayage au milieu ne change plus d'onglet (décision du 9 nov.)`, JSON.stringify({ y: y7, ...e7b }));
         // B8 · retoucher l'onglet courant
         await allerPaire(pg, 'annonces');
         // (27 nov., WebKit) Annonces n'avait pas encore ses rangées (rien à défiler : 29 px) : on attend qu'il y ait de quoi
@@ -420,24 +449,24 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         await pg.waitForFunction(() => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran') === 'annonces' && m.scrollHeight - m.clientHeight > 150; }, null, { timeout: 10000 }).catch(() => {});
         await pg.evaluate(() => { document.querySelector('.vrm-main').scrollTop = 400; }); await pg.waitForTimeout(300);
         const avant8 = await ecran(pg);
-        await toucher(pg, 'nav[data-n-onglets] [data-nav-entree="paires"]'); await pg.waitForTimeout(600);
+        // (23 déc.) Dans l'espace Vinted, l'onglet d'Annonces est `annonces` (plus `paires` du niveau 1) : on retouche CET onglet.
+        await toucher(pg, 'nav[data-n-onglets] [data-nav-entree="annonces"], nav[data-n-onglets] [data-n-onglet="annonces"]'); await pg.waitForTimeout(600);
         const e8 = await ecran(pg);
         dit(avant8.defile > 100 && e8.ecran === 'annonces' && e8.defile < 5, `B8 ${qui} : toucher l'onglet courant ramène en haut, même écran`, JSON.stringify({ avant: avant8.defile, apres: e8.defile, ecran: e8.ecran }));
-        // B9 · le retour entre écrans
-        // ⚠️ (16 nov., lot barre-achats — Julien : « je ne veux pas qu'on puisse glisser entre les onglets ») Le
-        // glisser-retour depuis le bord (iPhone) montrait l'onglet d'avant à moitié (Argent ⇒ Ma journée) : passer
-        // d'un onglet de la barre à l'autre n'empile plus rien (src/navHistorique.js). Règle portée : le retour
-        // depuis Argent ne montre AUCUN autre onglet de la barre ; il reste entier pour un écran du menu
-        // (scripts/bancs/barre-achats.cjs A9) et pour les feuilles (B4).
+        // B9 · pas de « glisse » entre les onglets du niveau 1
+        // ⚠️ (16 nov., lot barre-achats — Julien : « je ne veux pas qu'on puisse glisser entre les onglets ») Passer d'un onglet de la
+        // barre à l'autre n'EMPILE RIEN : l'entrée d'historique est REMPLACÉE (src/navHistorique.js ; App.jsx « l'entrée est REMPLACÉE…
+        // le retour du système n'a plus d'onglet voisin à montrer »). ⚠️⚠️ (23 déc., nav « comme Boursorama ») Au NIVEAU 1 la règle tient
+        // (Ma journée → Stock → Argent : chaque passage REMPLACE, `history.length` ne bouge pas, mesuré) ; ENTRER dans un espace de site,
+        // lui, EMPILE volontairement (le retour ramène au niveau 1 — banc navigation-sites E3). La preuve de l'anti-glisse est que les deux
+        // passages n'ajoutent AUCUNE entrée : le retour n'a donc aucun onglet voisin à révéler. (Le retour lui-même rejoue la reprise de
+        // l'écran — src/repriseEcran.js —, un comportement voulu à part : on ne le juge pas ici, on juge l'absence d'empilement.)
         await allerOnglet(pg, 'journee');
         const h9 = await pg.evaluate(() => history.length);
-        await allerOnglet(pg, 'ventes');
-        await allerOnglet(pg, 'compta');
+        const okG = (await allerOnglet(pg, 'garage'), (await ecran(pg)).ecran === 'garage');
+        const okC = (await allerOnglet(pg, 'compta'), (await ecran(pg)).ecran === 'compta');
         const h9b = await pg.evaluate(() => history.length);
-        await pg.goBack().catch(() => {}); await pg.waitForTimeout(700);
-        const r1 = await ecran(pg).catch(() => ({ ecran: '', url: 'perdu' }));
-        const autreOnglet = /^http:\/\/localhost/.test(r1.url || '') && r1.ecran && r1.ecran !== 'compta';
-        dit(h9b === h9 && !autreOnglet, `B9 ${qui} : Journée → Ventes → Argent n'empile rien ; le retour ne montre pas l'onglet d'avant`, JSON.stringify({ avant: h9, apres: h9b, retour: r1.ecran || r1.url }));
+        dit(okG && okC && h9b === h9, `B9 ${qui} : Ma journée → Stock → Argent (niveau 1) — chaque passage REMPLACE, aucune entrée empilée (anti-glisse : pas d'onglet voisin à révéler au retour)`, JSON.stringify({ okG, okC, avant: h9, apres: h9b }));
         dit(errs.length === 0, `B ${qui} : aucune erreur de page`, errs.join(' | '));
         await ctx.close();
       });
@@ -451,30 +480,19 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         // R5 · rien de rangé
         let { pg } = await ouvrirPage(ctx);
         dit((await ecran(pg)).ecran === 'journee', `R5 ${qui} : rien de rangé ⇒ Ma journée`);
-        // R1 · Ventes · Leboncoin, rechargement
-        // (26 nov., bancs natifs) Ventes natif (src/natif/ecrans/Ventes.jsx) : le filtre de site vit sous « Terminées » (les
-        // listes « À envoyer » n'ont ici qu'un site : moins de deux sites ⇒ pas de filtre, src/filtrePlateforme.js). Même
-        // exigence : rechargé, même écran, même liste, même site.
-        await allerOnglet(pg, 'ventes');
-        await toucher(pg, '[data-colis-onglet-choix="toutes"]');
-        // Le segmenté vient de se monter : un toucher pendant son calcul peut se perdre — on attend « Terminées » montré, un 2ᵉ toucher au plus (§6.5).
-        if (!(await pg.waitForFunction(() => [...document.querySelectorAll('[data-vn-onglet="toutes"]')].some((x) => x.getClientRects().length), null, { timeout: 3000 }).then(() => true).catch(() => false))) {
-          await toucher(pg, '[data-colis-onglet-choix="toutes"]');
-          await pg.waitForFunction(() => [...document.querySelectorAll('[data-vn-onglet="toutes"]')].some((x) => x.getClientRects().length), null, { timeout: 3000 }).catch(() => {});
-        }
-        // (5 déc.) La barre Plateformes · Comptes de Ventes (choix multiples) : la feuille « Plateformes », Leboncoin seul.
-        await require('./_fsc.cjs').choisirSite(pg, true, 'ventes', 'leboncoin');
+        // R1 · Ventes dans l'espace Leboncoin, rechargement
+        // ⚠️⚠️ (23 déc., navigation « comme Boursorama ») Le filtre PAR SITE d'un écran commun a laissé la place aux ESPACES de site :
+        // les ventes Leboncoin se voient dans l'ESPACE Leboncoin (son onglet Ventes), plus dans un filtre de la liste Vinted. La reprise
+        // garde donc l'espace ET l'écran (src/repriseEcran.js) : on entre dans l'espace Leboncoin · Ventes, on recharge, on doit y revenir.
+        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=plat_leboncoin' })));
+        await pg.waitForFunction(() => { const m = document.querySelector('.vrm-main'); const b = document.querySelector('[data-esp-bandeau]'); return !!m && m.getAttribute('data-ecran') === 'ventes' && !!b && b.getAttribute('data-esp-bandeau') === 'leboncoin'; }, null, { timeout: 15000 }).catch(() => {});
         const r1avant = await ecran(pg);
         await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(3000);
-        // Le filtre retenu ne s'affiche qu'une fois ses sites LUS (une entrée sans ligne n'existe pas, src/filtrePlateforme.js
-        // `choixEffectif`) : on attend la rangée montrée sur le site retenu, 10 s au plus (§6.5) — un choix perdu reste « toutes ».
-        // (5 déc., webkit-vert) … ET le segmenté de Ventes montré : sous WebKit en CI, la rangée du filtre était déjà là quand le
-        // segmenté ne l'était pas encore (« segment: "" » relu, 5 rouges du 5 déc.) — l'écran n'avait pas fini de se monter, rien
-        // n'était perdu. On attend les DEUX (15 s au plus) ; un segment repris sur « À envoyer » reste rouge ci-dessous.
-        await pg.waitForFunction(() => [...document.querySelectorAll('[data-fp="ventes"][data-fp-choix="leboncoin"]')].some((x) => x.getClientRects().length)
-          && [...document.querySelectorAll('[data-vn-onglet]')].some((x) => x.getClientRects().length), null, { timeout: 15000 }).catch(() => {});
+        // La reprise rouvre l'espace et l'écran une fois les sites LUS (l'espace Leboncoin ne s'ouvre qu'une fois Leboncoin prouvé) : on
+        // attend l'espace Leboncoin ET Ventes montrés (15 s au plus, §6.5) — une reprise perdue retomberait sur Ma journée (rouge).
+        await pg.waitForFunction(() => { const m = document.querySelector('.vrm-main'); const b = document.querySelector('[data-esp-bandeau]'); return !!m && m.getAttribute('data-ecran') === 'ventes' && !!b && b.getAttribute('data-esp-bandeau') === 'leboncoin'; }, null, { timeout: 15000 }).catch(() => {});
         const r1 = await ecran(pg);
-        dit(r1avant.site === 'leboncoin' && r1.ecran === 'ventes' && r1.segment === 'toutes' && r1.site === 'leboncoin', `R1 ${qui} : rechargé, même écran (Ventes · Terminées) et même filtre (Leboncoin)`, JSON.stringify({ avant: r1avant, apres: r1 }));
+        dit(r1avant.espace === 'leboncoin' && r1avant.ecran === 'ventes' && r1.ecran === 'ventes' && r1.espace === 'leboncoin', `R1 ${qui} : rechargé, même espace (Leboncoin) et même écran (Ventes)`, JSON.stringify({ avant: r1avant, apres: r1 }));
         // R1 · compte choisi (Achats, compte 222)
         // (26 nov., bancs natifs) Ventes natif n'a plus de puces de compte (le compte est une colonne / un filtre du tableau) ;
         // la rangée des comptes `[data-compte-puce]` vit dans Achats : la reprise du compte choisi y est jugée.
@@ -648,12 +666,19 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
           // Aide), Paramètres = la carte du compte au pied. Exige, sur les ids (`data-n-entree`, jamais un libellé) : la tête =
           // les cinq onglets, dans l'ordre ; au moins deux groupes titrés, titres lisibles en colonne large ; AUCUNE entrée par
           // plateforme ; aucune entrée en double.
+          // ⚠️⚠️ (23 déc., navigation « comme Boursorama ») La TÊTE de la colonne = les onglets du NIVEAU 1 (Ma journée · les sites · Stock ·
+          // Argent), les sites en `n1-<site>` ; les écrans mélangés (Annonces, Ventes, Achats) ne sont PLUS au niveau 1 (banc
+          // navigation-sites C1). Une entrée par plateforme BRUTE (plat_, vinted$…) reste interdite ; `n1-<site>` et `espace-<site>` sont
+          // la forme VOULUE des sites. On exige : tête = Ma journée, puis des sites (`n1-<site>`), puis Stock et Argent ; des groupes titrés.
           const PLATEFORMES = /^(plat_|vinted$|leboncoin$|ebay$|vestiaire$|lbc$|vc$)/;
           const toutes = r ? r.groupes.flatMap((g) => g.entrees) : [];
-          dit(!!r && r.groupes.length > 0 && JSON.stringify(r.groupes[0].entrees) === JSON.stringify(['journee', 'annonces', 'ventes', 'achats', 'compta'])
+          const tete = r && r.groupes[0] ? r.groupes[0].entrees : [];
+          const teteOk = tete[0] === 'journee' && tete[tete.length - 2] === 'garage' && tete[tete.length - 1] === 'compta'
+            && tete.slice(1, -2).every((id) => /^n1-/.test(id)) && tete.includes('n1-vinted') && tete.length >= 4;
+          dit(!!r && r.groupes.length > 0 && teteOk
             && r.groupes.filter((g) => g.titre).length >= 2 && (r.reduite || r.largeur < 120 || r.groupes.filter((g) => g.titre).every((g) => g.titreVu))
             && !toutes.some((id) => PLATEFORMES.test(id)) && new Set(toutes).size === toutes.length,
-          `O ${qui} : en tête les cinq onglets du téléphone, puis des groupes titrés (titres lisibles), aucune entrée par plateforme ni en double`, JSON.stringify(r && { groupes: r.groupes, largeur: r.largeur }));
+          `O ${qui} : en tête Ma journée · les sites (n1-<site>) · Stock · Argent (niveau 1), puis des groupes titrés (titres lisibles), aucune entrée par plateforme brute ni en double`, JSON.stringify(r && { groupes: r.groupes, largeur: r.largeur }));
           await ctx.close();
         });
       }
