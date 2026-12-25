@@ -208,6 +208,7 @@ const COUPLES = {
   'src/ebay/programmationEbay.js|www.ebay.com': ['lien', LIEN + ' — la page officielle des frais eBay citée comme source de la gratuité vérifiée'],
   'src/ebay/publierIa/etatsEbay.js|www.ebay.fr': ['lien', LIEN + ' — la page officielle des états d’objet eBay citée comme source'],
   'src/rienLu.js|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir Vinted » quand rien n’a été lu (window.open sur SON toucher)'],
+  'src/rienLu.js|www.ebay.fr': ['lien', LIEN + ' — « Ouvrir eBay » quand rien n’a été lu (window.open sur SON toucher, 24 déc., rienLu eBay)'],
   'src/App.jsx|vrm.center': ['vrm', 'VRM lui-même'],
   // (22 déc. soir, train eBay) ce que les branches fusionnées écrivent :
   'src/accueil/mesureParcours.js|www.clarity.ms': ['eteint', 'mesure de la page publique : aucun identifiant posé (src/accueil-reglages.js), consentement exigé, CSP fermée — la politique devra citer Microsoft Clarity le jour où il l’allume'],
