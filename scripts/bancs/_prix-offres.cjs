@@ -53,6 +53,13 @@ const PRO_AN = fabrique(PRO_AN_CENTIMES, 'year');
 const ILLIMITE_AN = fabrique(ILLIMITE_AN_CENTIMES, 'year');
 const MOIS_OFFERTS = 12 - MOIS_PAYES_ANNUEL;
 
+// (24 déc., ebay-lancement) eBay ouvert à tous ? LU de la source unique (api/_lib/plateformes-ouvertes.js
+// `PLATEFORMES_POUR_TOUS`) : ouvert ⇒ les textes « eBay bientôt » tombent (forme `@ebayOuvert`). Jamais deviné.
+const plateformes = lire('api/_lib/plateformes-ouvertes.js');
+const mpt = /const PLATEFORMES_POUR_TOUS\s*=\s*Object\.freeze\(\[([^\]]*)\]\)/.exec(plateformes);
+if (!mpt) throw new Error('_prix-offres : PLATEFORMES_POUR_TOUS introuvable dans api/_lib/plateformes-ouvertes.js');
+const EBAY_OUVERT = /['"]ebay['"]/.test(mpt[1]);
+
 // (21 déc.) Les limites de chaque offre, lues dans le TEXTE de la source (un objet littéral simple, JSON-compatible
 // une fois les clés citées) : comptesVinted, republications, favoris (par mois), offresJour, kops, crm, app.
 const LIMITES = (() => {
@@ -66,4 +73,4 @@ const LIMITES = (() => {
   return r;
 })();
 
-module.exports = { ESSAI_JOURS, EXTENSION, PRO, ILLIMITE, EXTENSION_AN, PRO_AN, ILLIMITE_AN, LIMITES, MOIS_OFFERTS, MOIS_PAYES_ANNUEL, virgule, motif, anglais };
+module.exports = { ESSAI_JOURS, EXTENSION, PRO, ILLIMITE, EXTENSION_AN, PRO_AN, ILLIMITE_AN, LIMITES, MOIS_OFFERTS, MOIS_PAYES_ANNUEL, EBAY_OUVERT, virgule, motif, anglais };
