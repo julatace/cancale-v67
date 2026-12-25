@@ -178,9 +178,11 @@ const ouvrir = async (b, vp, sombre) => {
         if (process.env.JR_DBG) console.log('GAP', await pg.evaluate(() => { const d = document.querySelector('.vrm-rpf-verifier'); const y0 = d ? d.getBoundingClientRect().bottom : 0; return [...document.querySelectorAll('.vrm-main *')].filter((e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.top >= y0 - 1 && r.top < y0 + 90 && !e.closest('[data-colis-retraits]'); }).slice(0, 12).map((e) => `${Math.round(e.getBoundingClientRect().top)}/${Math.round(e.getBoundingClientRect().height)} mb${getComputedStyle(e).marginBottom} ${e.tagName}.${String(e.className).slice(0, 40)} ${[...e.attributes].filter((a) => a.name.startsWith('data-')).map((a) => a.name).join(' ')}`).join('\n'); }));
         // (9 nov., lot AG) la fraîcheur des comptes : la ligne UNIQUE du haut de l'app (plus de puce sur Colis).
         await pg.waitForFunction(() => { const e = document.querySelector('[data-fraicheur-unique]'); return e && !['encours', 'charge'].includes(e.getAttribute('data-fraicheur-unique')); }, null, { timeout: 25000 }).catch(() => {});
-        // (25 nov.) La pastille d'Achats se pose APRÈS la publication de `vrm_colis_retirer` (un rendu de la coque) : on attend
-        //    qu'elle soit là (8 s au plus, sur la condition, jamais un délai fixe) avant de juger — vu « null / 6 » une fois en CI.
-        await pg.waitForFunction(() => { const p = JSON.parse(localStorage.getItem('vrm_colis_retirer') || 'null'); if (!p || !Number(p.total)) return true; const e = document.querySelector('[data-nav-entree="achats"] .vrm-nav-badge-n, [data-nav-entree="achats"] .n-pastille'); return !!(e && (e.textContent || '').replace(/\D/g, '')); }, null, { timeout: 8000 }).catch(() => {});
+        // ⚠️ (24 déc., navigation « comme Boursorama ») Le compte « à retirer » ne vit PLUS en pastille de la BARRE : dans un espace de
+        //    site (ici l'espace Vinted, qui porte l'onglet Achats), l'onglet ne porte qu'une DIODE de nouveautés (src/App.jsx, `nM=0`
+        //    pour les onglets d'espace) — le NOMBRE est publié dans `vrm_colis_retirer` et affiché sur l'écran (« À retirer · N »,
+        //    `data-cc-colonne="retirer"`, jugé plus bas). On attend donc la publication, plus la pastille numérique de la barre (retirée).
+        await pg.waitForFunction(() => { const p = JSON.parse(localStorage.getItem('vrm_colis_retirer') || 'null'); if (!p || !Number(p.total)) return true; const e = document.querySelector('[data-cc-colonne="retirer"]'); return !!(e && (e.getAttribute('data-cc-n') || '').replace(/\D/g, '')); }, null, { timeout: 8000 }).catch(() => {});
         const m = await pg.evaluate(() => {
           const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
           const main = document.querySelector('.vrm-main');
@@ -190,7 +192,10 @@ const ouvrir = async (b, vp, sombre) => {
             // (11 nov., lot DJ3) « À retirer » est la section de tête d'Achats : plus d'onglet ni de grande carte ;
             // le nombre est celui de SA liste (`data-cc-n`) et de la pastille d'Achats.
             pub, onglet: (document.querySelector('[data-cc-colonne="retirer"]') || { getAttribute: () => null }).getAttribute('data-cc-n'),
-            carte: ((document.querySelector('[data-nav-entree="achats"] .vrm-nav-badge-n, [data-nav-entree="achats"] .n-pastille') || {}).textContent || '').replace(/\D/g, '') || null,
+            // ⚠️ (24 déc.) Le compte n'est plus en pastille de la BARRE (l'onglet d'un espace ne porte qu'une diode de nouveautés) : on lit
+            //    la pastille NUMÉRIQUE là où elle pourrait encore se glisser (barre du niveau 1 OU onglet de l'espace Achats) pour vérifier
+            //    qu'aucun nombre faux n'y traîne — le nombre vrai est sur l'écran (`onglet` ci-dessus, § source unique).
+            carte: ((document.querySelector('[data-nav-entree="achats"] .vrm-nav-badge-n, [data-nav-entree="achats"] .n-onglet-pastille, [data-nav-entree="achats"] .n-pastille, [data-espace-onglet="achats"] .n-onglet-pastille') || {}).textContent || '').replace(/\D/g, '') || null,
             idents: lignes.map((l) => l.getAttribute('data-cc-carte')),
             comptes: lignes.filter((l) => !l.hasAttribute('data-hors-compte')).length,
             points: [...document.querySelectorAll('.vrm-rpf-section:not(.is-repli) .vrm-rpf-point')].map((p) => ({ cle: p.getAttribute('data-relais-point'), nom: (p.querySelector('.vrm-rpf-nom') || {}).textContent, adr: (p.querySelector('[data-relais-adresse]') || {}).textContent || '', h: (() => { const a = p.querySelector('.vrm-rpf-nom'), d = p.querySelector('[data-relais-adresse]'); if (!d) return 0; const ra = a.getBoundingClientRect(), rd = d.getBoundingClientRect(); return rd.top >= ra.bottom - 2 && a.scrollWidth <= a.clientWidth + 1 && rd.height <= 24 ? 0 : 99; })(), n: p.querySelectorAll('[data-cc-carte]').length, inconnu: p.classList.contains('is-inconnu') })),
@@ -211,7 +216,10 @@ const ouvrir = async (b, vp, sombre) => {
         const N = m.pub && Number.isFinite(m.pub.total) ? m.pub.total : null;
         dit(N === NB_ATTENDU, `le nombre publié (vrm_colis_retirer) = ${NB_ATTENDU} colis du jeu`, JSON.stringify(m.pub));
         dit(m.onglet === String(N), '« À retirer · N » = vrm_colis_retirer', `${m.onglet} / ${N}`);
-        if (N) dit(m.carte === String(N), 'la pastille d’Achats dit le même N', `${m.carte} / ${N}`);
+        // ⚠️ (24 déc., navigation « comme Boursorama ») Le compte « à retirer » a QUITTÉ la barre (l'onglet d'un espace ne porte qu'une
+        //    diode de nouveautés) : son NOMBRE est sur l'écran (« À retirer · N », jugé juste au-dessus). La barre ne doit porter AUCUN
+        //    nombre d'Achats FAUX (source unique, §11) : soit rien (le cas d'aujourd'hui), soit exactement N si un jour elle le reprend.
+        if (N) dit(m.carte === null || m.carte === String(N), 'la barre ne porte aucun compte « à retirer » FAUX (le nombre vit sur l’écran, source unique)', `pastille barre ${m.carte} ≠ ${N}`);
         dit(m.comptes === N, 'autant de lignes comptées que N (chaque colis une fois)', `${m.comptes} / ${N}`);
         dit(new Set(m.idents).size === m.idents.length, 'chaque colis UNE fois à l’écran', m.idents.join(','));
         // (6 nov., v36-visuel-2) LA RÈGLE A CHANGÉ (demande du 6 nov. : « l'adresse passe dessous ») : le NOM garde sa ligne,

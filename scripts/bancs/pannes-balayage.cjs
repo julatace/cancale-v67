@@ -24,7 +24,12 @@
 //     perdue en silence, l'app revient seule.
 //
 //  Un banc ne meurt pas, il rapporte. Sort 1 s'il relève quelque chose.
+//
+//  (25 déc.) CE BANC JUGE L'UI DE PRODUCTION (le design « VRM natif », le SEUL depuis le 19 nov.) : `BANC_DESIGN_V2=defaut`
+//  par défaut, comme audit-logique-ecrans.cjs. Sans lui, la garde posait le DOM d'AVANT (`vrm_banc_dom_ancien`), où les écrans
+//  d'erreur ne sont pas ceux que le client voit vraiment. On peut toujours forcer l'autre DOM depuis l'environnement.
 // ════════════════════════════════════════════════════════════════════════════
+process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
 require('./_porte-banc.cjs');
 const path = require('path'), fs = require('fs'), http = require('http'), zlib = require('zlib');
 const RACINE = path.join(__dirname, '..', '..');
@@ -184,6 +189,11 @@ const lireEcran = (pg) => pg.evaluate(() => {
   // ── A. BALAYAGE ───────────────────────────────────────────────────────────
   if (PARTIES.includes('balayage')) for (const mode of MODES) for (const taille of TAILLES) {
     const ctx = await nouveauContexte(b, taille);
+    // (25 déc.) La CARTE de panne (cause, « ça reprend à HH:MM », geste) n'apparaît qu'après 1 h de panne (`longue`, src/App.jsx —
+    // Julien 17 déc. : « moins d'une heure, aucune carte, simplement hors ligne »). Pour JUGER cette carte (F2/F4/F7 ci-dessous),
+    // le banc antidate la panne de 2 h — comme le fait panne.cjs. Les modes sans carte de durée (p401 = session ; api/coupe = base
+    // saine ; lent) ne l'antidatent pas.
+    if (['p500', 'p503', 'p429', 'quota'].includes(mode)) await ctx.addInitScript(() => { try { localStorage.setItem('vrm_base_ko_depuis', new Date(Date.now() - 2 * 3600e3).toISOString()); } catch (_) {} });
     // p401 : la session est REFUSÉE (jeton révoqué) — le service de connexion refuse aussi de la renouveler,
     // comme GoTrue (400 invalid_grant). Posé APRÈS la porte de banc (qui répond `/auth/v1` pour sa session).
     if (mode === 'p401') await ctx.addInitScript(() => { const f = window.fetch; window.fetch = function (e, i) { const u = typeof e === 'string' ? e : (e && e.url) || ''; if (u.indexOf('/auth/v1/token') >= 0) return Promise.resolve(new Response('{"error":"invalid_grant","error_description":"Invalid Refresh Token: Refresh Token Not Found"}', { status: 400, headers: { 'content-type': 'application/json' } })); return f.apply(this, arguments); }; });

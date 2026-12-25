@@ -67,6 +67,24 @@ const panneau = (id) => async (pg) => pg.evaluate((i) => {
   const cat = r ? r.getAttribute('data-categorie-ouverte') || '' : '';
   return { ok: o === i, vu: r ? 'Paramètres, panneau « ' + (o || '—') + ' », catégorie « ' + (cat || '—') + ' »' : 'pas Paramètres' };
 }, id);
+// (24 déc., navigation « comme Boursorama ») Un réglage d'UN site (src/navigation/reglagesSites.js) n'est plus un panneau du général :
+// le lien `?reglage=ebay` ouvre Paramètres SUR la catégorie « Réglages eBay » (site-ebay), où la rangée « Comptes eBay » (celle qui
+// ouvre le panneau `ebay`, `data-sous-ouvrir="ebay"`) est VISIBLE et atteignable. On juge donc : Paramètres ouvert ET l'eBay joignable —
+// soit le panneau « ebay » ouvert directement (comportement d'avant, gardé), soit sa rangée « Comptes eBay » visible dans la catégorie
+// du site. Sur le code d'avant (panneau « ebay » ouvert à la racine), la rangée du site n'existe pas : la part « site » n'est pas
+// affaiblie (elle exige la catégorie du site OU le panneau direct). Le reste (section=securite, pilotage) reste `panneau(...)`.
+const reglageSite = (id) => async (pg) => pg.evaluate((i) => {
+  const r = document.querySelector('[data-parametres]');
+  if (!r) return { ok: false, vu: 'pas Paramètres' };
+  const o = r.getAttribute('data-sous-ecran-ouvert') || '';
+  const cat = r.getAttribute('data-categorie-ouverte') || '';
+  const vis = (e) => !!e && e.getClientRects().length > 0;
+  // la rangée « Comptes eBay » (ouvre le panneau du site), rendue dans la catégorie « Réglages <site> »
+  const rangee = vis([...document.querySelectorAll('[data-sous-ouvrir="' + i + '"]')].find(vis));
+  const surSite = /^site-/.test(cat) || rangee;
+  const ok = o === i || (rangee && surSite);
+  return { ok, vu: 'Paramètres, panneau « ' + (o || '—') + ' », catégorie « ' + (cat || '—') + ' », rangée « Comptes ' + i + ' » ' + (rangee ? 'visible' : 'absente') };
+}, id);
 
 const CAS = [
   { n: 9, nom: 'cohérence « vendue mais présente » → Voir', url: lienInv('vendue-presente'), juge: ecran('annonces') },
@@ -77,9 +95,9 @@ const CAS = [
   { n: 11, nom: 'aide « Préparer une annonce sur eBay » → M’y emmener', url: lienAide('annonces-ebay'), juge: placeTache('annonces', 'ebay') },
   { n: 11, nom: 'aide « Préparer une annonce sur Vestiaire » → M’y emmener', url: lienAide('annonces-vestiaire'), juge: placeTache('annonces', 'vestiaire') },
   { n: 11, nom: 'un lien d’ailleurs `?tab=ventes&site=ebay` (Ventes · eBay)', url: '/?tab=ventes&site=ebay', juge: placeTache('ventes', 'ebay') },
-  { n: 34, nom: '« Relier eBay » (pastille de geste)', url: lienGesteEbay, juge: panneau('ebay') },
-  { n: 34, nom: '« Relier eBay » (Extension, tête et étapes)', url: lienExtEbay, juge: panneau('ebay') },
-  { n: 34, nom: '« Relier eBay » (Extension, carte du compte)', url: lienCarteEbay, juge: panneau('ebay') },
+  { n: 34, nom: '« Relier eBay » (pastille de geste)', url: lienGesteEbay, juge: reglageSite('ebay') },
+  { n: 34, nom: '« Relier eBay » (Extension, tête et étapes)', url: lienExtEbay, juge: reglageSite('ebay') },
+  { n: 34, nom: '« Relier eBay » (Extension, carte du compte)', url: lienCarteEbay, juge: reglageSite('ebay') },
 ];
 
 const LARGEURS = (process.env.LARGEURS || '390,1512').split(',').map(Number);
