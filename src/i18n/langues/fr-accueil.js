@@ -470,7 +470,7 @@ export default {
   "accueil.confiance.plafonds.titre": "Un rythme humain",
   "accueil.confiance.plafonds.texte": "50 actions par heure au plus, une à la fois, au nom du compte ouvert.",
   "accueil.confiance.captcha.titre": "Arrêt au moindre doute",
-  "accueil.confiance.captcha.texte": "Un captcha ou un ralentissement de Vinted : VRM s’arrête et te le dit.",
+  "accueil.confiance.captcha.texte": "Un captcha ou un ralentissement de Vinted\u00a0: VRM s’arrête et te le dit.",
   "accueil.faq.finEssai.q": "Et après l’essai ?",
   "accueil.faq.finEssai.r1": "Après {n} jours, VRM passe au Gratuit : rien n’est prélevé, rien n’est supprimé.",
   "accueil.faq.finEssai.r2": "Tu choisis une offre quand tu veux, depuis l’app ou l’extension.",
