@@ -524,7 +524,7 @@ import "./stats-vitrine.css";
 import {appelerFavorisDirect} from './favorisTransport.js';
 // ⟦→ ecrans/Comptabilite.jsx #37⟧
 import React, { useState, useMemo, useEffect, useRef, Suspense } from "react";
-import { poseEgale } from "./poseEgale.js";
+import { poseEgale, useIdentiteStable } from "./poseEgale.js";
 // (15 nov., chantier « ouverture ») JAMAIS `React.lazy` nu : un morceau qui rate (une mise en ligne entre-temps)
 // rendait « Cet écran a un souci » ou `undefined … default`. `lazySur` le relance, puis recharge proprement vers la
 // nouvelle version, sinon « Mettre à jour VRM » (src/chargementSur.js ; banc ouverture, audit-ouverture).
@@ -9763,9 +9763,13 @@ function useVentesEmailFraiches(ventes, ko, comptes, ecarte, cleEcarte) {
   // (13 déc., annulation-email) Une vente vue par e-mail que l'e-mail d'annulation a défaite (même n°) n'entre pas.
   // (17 déc., lot-annule) Ni celle qu'IL a dite annulée (SA décision, même n° — un lot entier part avec sa transaction).
   const tickLui = useDecisionsLuiTick();
-  return useMemo(() => ventesEmailFraiches({ mails: Array.isArray(mails) ? mails.filter((m) => !annuleeParEmailTx(m && m.tx) && !annuleeParDecision(decisionsLui(), m && m.tx, m && m.uid)) : mails, comptes, ecarte, ventes, ko, lectures: lecturesVentesVinted(comptes) }),
+  const res = useMemo(() => ventesEmailFraiches({ mails: Array.isArray(mails) ? mails.filter((m) => !annuleeParEmailTx(m && m.tx) && !annuleeParDecision(decisionsLui(), m && m.tx, m && m.uid)) : mails, comptes, ecarte, ventes, ko, lectures: lecturesVentesVinted(comptes) }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [mails, ventes, cleKo, cleComptesV, cleEcarte, tickLui]);
+  // (24 déc.) `ventes` (la liste Vinted) arrive en plusieurs fois à l'ouverture : ce calcul repartait à chaque arrivée et
+  // rendait une liste NEUVE au MÊME contenu, ce qui relançait pour rien les ~29 `useMemo` qui lisent `ventesEmail` en
+  // dépendance (banc rendus-moteur). L'identité est gardée quand le contenu ne change pas (`egalBorne`), jamais quand il change.
+  return useIdentiteStable(res);
 }
 // ── (17 déc., lot-annule) LE PROPRIÉTAIRE : e-mails d'annulation non reliés ⇒ suggestions, « Peut-être faux », ventes pas relues ──
 // Lit les e-mails (deux lectures de scalaires, `lireTout` strict : une lecture ratée ⇒ `null`, rien n'est dit — jamais un faux

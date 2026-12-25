@@ -789,7 +789,7 @@ import { etatChezMoi, publierChezMoi, etatAchatChezMoi } from '../achatChezMoi.j
 import { avecRemboursements, coutAchatNet, enAttenteDe, publierRemboursements, coutFicheNet, entreeAchatNet, rembFiche, texteRembPose } from '../coutAchatNet.js';   // (22 nov., intégration finale)
 import { publierAchatsSite, publierComptesAchats } from '../achats/nombresAchatsSites.js';
 import { useChoixAchats, voitCompte, voitSite as voitSiteAchats } from '../achats/FiltreAchats.jsx';   // (5 déc.) la rangée Plateformes · Comptes d'Achats
-import { poseEgale, useMemoStable as useMemo } from '../poseEgale.js';   // (30 nov., lot S2b) une pose d'état au même contenu garde la valeur d'avant
+import { poseEgale, useMemoStable as useMemo, useIdentiteStable } from '../poseEgale.js';   // (30 nov., lot S2b) une pose d'état au même contenu garde la valeur d'avant
 import { InputDiffere } from '../composants/saisieDifferee.jsx';   // (28 nov., vitesse-fluide) la lettre d'abord, l'écran ensuite   // (25 nov.) le nombre d'achats Vinted montrés, pour le filtre par plateforme d'Achats
 
 // ⟦← App.jsx #6⟧
@@ -3529,7 +3529,10 @@ function useBrouillonsVinted(brouillonsDressing, actif, comptes, lectures) {
   const juge = tout && tout.map((b) => ({ ...b, _place: jugerBrouillon({ uid: b._uid, source: b._source, vu: b._vu, enregistre: b._enregistre, etat: b._etat }, { uidChrome: vc === undefined ? undefined : (vc ? vc.uid : null), lectures: lectures || null, maintenant: Date.now() }).place }));
   const garde = juge && juge.filter((b) => { const e = Date.parse(ecartes[b.id] || ''); return !(isFinite(e) && !(Number.isFinite(b._vu) && b._vu > e)); });
   const nEcartes = juge ? juge.length - garde.length : 0;
-  const liste = garde && garde.filter((b) => b._place !== 'plus-sur-vinted');
+  // (24 déc.) `juge`/`garde`/`liste` sont refaits à chaque rendu (l'heure et le compte Chrome comptent) : l'identité de
+  // `liste` est gardée quand le contenu ne change pas (`useIdentiteStable`), sinon chaque `useMemo` qui la lit (ex.
+  // `annSelectionnables`) repartait pour rien à chaque rendu — banc rendus-moteur.
+  const liste = useIdentiteStable(garde && garde.filter((b) => b._place !== 'plus-sur-vinted'));
   const nDisparus = garde ? garde.length - liste.length : 0;
   return { liste, infos, nEcartes, nDisparus, uidChrome: vc === undefined ? undefined : (vc ? vc.uid : null), loginChrome: vc ? vc.login : '', ecarter, remettre, relire: () => setTick((t) => t + 1) };
 }
