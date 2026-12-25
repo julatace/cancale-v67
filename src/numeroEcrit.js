@@ -260,7 +260,7 @@ export function lireNumeroEcrit({ ref, description, descriptionLue, descriptionC
   if (cles.length > 1) return { etat: 'ambigu', cles, raison: lus.map(([s, r]) => `${NOM_SOURCE[s]} : N°${r.cle}`).join(' · '), descriptionSue };
   if (lus.length) return { etat: 'lu', cle: lus[0][1].cle, source: lus[0][0], brut: lus[0][1].brut, descriptionSue };
   const dRien = sources.find(([s, r]) => s === 'description' && r.ailleurs);
-  return { etat: 'rien', raison: dRien ? 'un N° est écrit dans la description, mais pas à la fin' : (descriptionSue ? 'aucun N° écrit' : 'aucun N° dans le titre, description pas encore lue'), descriptionSue };
+  return { etat: 'rien', raison: dRien ? 'un N° est écrit dans la description, mais pas à la fin' : (descriptionSue ? 'aucun N° écrit' : 'desc-pas-encore-lue'), descriptionSue };
 }
 export const NOM_SOURCE = { ref: 'la référence', description: 'la fin de la description', titre: 'le titre' };
 
