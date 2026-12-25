@@ -2834,7 +2834,10 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const fermerCategorie = () => { const c = cat; setCat(null); setSous(null); setTimeout(() => { try { const l = racine.current && racine.current.querySelector(`[data-categorie-ouvrir="${c}"]`); if (l) { l.scrollIntoView({ block: 'center' }); l.focus({ preventScroll: true }); } } catch (_) {} }, 0); };
   // (31 oct., soir) Un lien vers l'ancien « eBay → Compte » (`?tab=plat_ebay&section=compte`)
   // ouvre le panneau « Comptes eBay » — une fois, puis la demande est consommée.
-  React.useEffect(()=>{ if(ouvrir==='ebay'&&ebayCompte){ setCat('plateformes'); setSous('ebay'); if(onOuvert) onOuvert(); } /* eslint-disable-next-line */ },[ouvrir,!!ebayCompte]);
+  // ⚠️ (24 déc., réglages par site) Le panneau « ebay » a quitté les panneaux du général (c'est un réglage de SITE, src/navigation/
+  // reglagesSites.js) : `setSous('ebay')` n'ouvrait plus rien. On route vers « Réglages eBay » (site-ebay), où « Comptes eBay » est
+  // rendu — comme le lien `?tab=settings&reglage=ebay` (allerAuReglage). Banc liens-ecrans n° 34 et navigation-tache F.
+  React.useEffect(()=>{ if(ouvrir==='ebay'&&ebayCompte){ allerAuReglage('ebay'); if(onOuvert) onOuvert(); } /* eslint-disable-next-line */ },[ouvrir,!!ebayCompte]);
   // (6 nov.) Un conseil ouvre un panneau (« Voir comment ») : `DEMANDE_REGLAGE_SOUS`.
   React.useEffect(()=>{ const servir=()=>{ const id=DEMANDE_REGLAGE_SOUS.id; if(!id) return; DEMANDE_REGLAGE_SOUS.id=null; /* (15 nov.) la catégorie du réglage d'abord (src/parametres/categories.js), puis son panneau. */ const r=allerAuReglage(id); setTimeout(()=>{ try{ const el=document.querySelector(`[data-sous-ouvrir="${r}"]`)||document.querySelector(`[data-sous-panneau="${r}"]`); if(el&&el.getClientRects().length) el.scrollIntoView({block:'center'}); }catch(_){} },60); }; servir(); window.addEventListener('vrm:reglage-sous',servir); return ()=>window.removeEventListener('vrm:reglage-sous',servir); /* eslint-disable-next-line */ },[]);
   // (6 nov.) La notification « problème signalé » ouvre la liste (propriétaire seul).
