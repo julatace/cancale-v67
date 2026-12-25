@@ -90,10 +90,10 @@ const parts = [
       'const zonesCodesTampon = () => [];',
       'const tamponnerBordereau = async () => ({ mode: \'blanc\', raison: \'\' });',
       // (24 déc., train 7) SON N° sur le bordereau (src/etiquetage/numeroVendeur.js, lot extension-etiquetage) : ici, aucun N° du
-      // vendeur ⇒ la règle rend le N° de VRM (sa vraie forme `{ quoi, valeur }`) ; le banc etiquetage-vendeur rend le sien.
+      // vendeur ⇒ la règle rend le N° de VRM. Le VRAI `numeroImprime` vient désormais de `CI.regles()` (numeroVendeur.js injecté) ;
+      // on ne garde ici que le choix et le droit (absents de la base du banc), sans redéclarer `numeroImprime`.
       'const reglageNumeroVendeurChoisi = () => ({ imprimer: \'vendeur\' });',
-      'const etiquetagePermisIci = () => false;',
-      'const numeroImprime = ({ numeroVrm = \'\' } = {}) => (String(numeroVrm || \'\').trim() ? { quoi: \'vrm\', valeur: String(numeroVrm).trim() } : { quoi: \'aucun\', valeur: \'\' });');
+      'const etiquetagePermisIci = () => false;');
   }
 }
 let R = null;
