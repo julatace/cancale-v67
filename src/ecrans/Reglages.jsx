@@ -1,4 +1,5 @@
 import { MQ_CONTENU_LARGE, MQ_TELEPHONE } from '../coque.js';
+import { useBaseKO } from '../baseJoignable.js';   // (25 déc., etats-erreur) sous la panne globale, le bloc « N réglages n'ont pas pu être lus » se tait (la carte le dit déjà, §7 une fois)
 import { revoirAideRecto } from '../impression/aideRecto.js';   // (22 déc.) « Revoir l'aide » recto verso
 import { useRangement, poserRangement } from '../natif/FiltrePlateformes.jsx';
 import { Interrupteur as InterrupteurVRM } from '../natif/Interrupteur.jsx';
@@ -6440,8 +6441,12 @@ function ReglagesPasLus() {
     _reglagesEcoute.add(f);
     return () => { _reglagesEcoute.delete(f); };
   }, []);
+  // (25 déc., etats-erreur — audit F4/F5) Base injoignable (panne globale) : la carte « Données injoignables » dit déjà tout —
+  // ce bloc nommerait une seconde fois une lecture ratée (la panne dite deux fois). Il ne sert QUE pour un échec PARTIEL (base
+  // joignable, un réglage précis manquant). § « une phrase une fois ».
+  const baseKO = useBaseKO();
   const noms = [..._reglagesRates.values()];
-  if (!noms.length) return null;
+  if (baseKO || !noms.length) return null;
   const liste = noms.length === 1 ? noms[0]
     : noms.slice(0, -1).join(', ') + ' et ' + noms[noms.length - 1];
   return (
