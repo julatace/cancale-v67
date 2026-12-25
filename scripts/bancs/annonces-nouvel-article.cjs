@@ -59,16 +59,19 @@ const fermerFeuilles = async (pg) => { for (let i = 0; i < 3; i++) { await pg.ke
           // (un toucher), et PLUS dans le « ⋯ ». Le code d'avant (la création dans le « ⋯ ») rougit ici.
           // (23 déc., créer-une-annonce — Julien : « je vois pas où est l'endroit pour publier ») Un VRAI bouton, son nom ENTIER
           // (« Créer une nouvelle annonce », jamais tronqué), dans le premier écran — plus un rond sans texte.
+          // ⚠️ (24 déc., nav « comme Boursorama ») Annonces est un ONGLET de l'espace Vinted : la tête n'a plus le rond « ⋯ » de l'écran
+          // (`data-v4-rond="menu"`), mais le « ⋯ » de l'ESPACE (`data-esp-plus`, ses pages/réglages/Menu). On vérifie que la création n'est
+          // PAS dans ce « ⋯ » non plus (elle est le bouton en vue de l'écran). Le code d'avant (création dans un « ⋯ ») rougit toujours.
           const enVue = await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-na-creer="annonces"][data-eg-publier]')].find((e) => e.getClientRects().length);
             if (!b) return null; const q = b.getBoundingClientRect(); const t = (b.innerText || '').replace(/\s+/g, ' ').trim();
             const coupe = [...b.querySelectorAll('*')].concat([b]).some((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).overflow !== 'visible');
             return q.top >= 0 && q.bottom <= innerHeight && t.length > 10 && !coupe ? { texte: t, w: Math.round(q.width), h: Math.round(q.height) } : null; });
-          await pg.locator('[data-v4-rond="menu"]').first().click({ timeout: 8000 });
-          await pg.waitForTimeout(900);
+          const pts = pg.locator('[data-esp-plus]').first();
+          if (await pts.count()) { await pts.click({ timeout: 8000 }); await pg.waitForTimeout(900); }
           const dansPoints = await pg.evaluate(() => [...document.querySelectorAll('[data-eg-publier]')].filter((e) => e.getClientRects().length && e.closest('[role=dialog], .n-feuille, [data-n-feuille]')).length);
           await pg.screenshot({ path: path.join(CAPT, `annonces-nouvel-article-${vue}-plus.png`) });
           await fermerFeuilles(pg);
-          dit(!!enVue && enVue.h >= 44 && dansPoints === 0, `${vue} N1 : « Créer une nouvelle annonce » en vue (bouton nommé, entier, ≥ 44 px, 1 toucher), absent du « ⋯ »`, JSON.stringify({ enVue, dansPoints }));
+          dit(!!enVue && enVue.h >= 44 && dansPoints === 0, `${vue} N1 : « Créer une nouvelle annonce » en vue (bouton nommé, entier, ≥ 44 px, 1 toucher), absent du « ⋯ » de l'espace`, JSON.stringify({ enVue, dansPoints }));
           entree = enVue ? enVue.texte : '';
           await pg.locator('[data-na-creer="annonces"]').filter({ visible: true }).first().click({ timeout: 8000 });
         } else {
