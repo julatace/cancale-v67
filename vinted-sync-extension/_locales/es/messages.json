@@ -4,7 +4,7 @@
     "description": "Nom de l'extension (boutique, chrome://extensions)"
   },
   "description": {
-    "message": "Conecta tus cuentas de Vinted, Leboncoin y Vestiaire a VRM: anuncios, ventas, paquetes y etiquetas, desde tu navegador.",
+    "message": "Conecta tus cuentas de Vinted y eBay a VRM: anuncios, ventas, paquetes y etiquetas, desde tu navegador.",
     "description": "Résumé de la fiche (132 caractères au plus)"
   }
 }

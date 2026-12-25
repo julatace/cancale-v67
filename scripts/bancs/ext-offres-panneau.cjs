@@ -36,15 +36,29 @@ const DROITS = {
   pro: { comptesVinted: null, kops: true, crm: true, filigrane: true, numerosVrm: true, achatsRelies: true, plateformes: null },
 };
 const q = (utilise, plafond, periode, cle) => ({ utilise, plafond, periode, cle });
+// (24 déc.) Les prix des offres : depuis le 23 déc. le panneau les LIT du serveur (`offres.{extension,pro,illimite}.texte`, textes
+// de Stripe, api/compte.js `abonnement`) et n'en recopie aucun. On sert cette forme, les montants tirés de la source unique
+// (_prix-offres.cjs). `OFFRES_FERMEES` : Stripe pas prêt ⇒ `ouvert:false, texte:null` — la carte ne dit alors AUCUN prix.
+const PRIX = require('./_prix-offres.cjs');
+const offreOuverte = (x) => ({ ouvert: true, texte: x.texte, annuel: null });
+const OFFRES_OUVERTES = { extension: offreOuverte(PRIX.EXTENSION), pro: offreOuverte(PRIX.PRO), illimite: offreOuverte(PRIX.ILLIMITE) };
+const OFFRES_FERMEES = { extension: { ouvert: false, texte: null, annuel: null }, pro: { ouvert: false, texte: null, annuel: null }, illimite: { ouvert: false, texte: null, annuel: null } };
+const TEXTE_PRIX = { extension: PRIX.EXTENSION.texte, pro: PRIX.PRO.texte };
+// Le nom de chaque offre : celui que l'extension écrit (clé `of_<plan>` de SA table, vrm-ui.js, en français) — depuis le 23 déc.
+// l'offre `extension` s'y appelle « Essentiel » ; on juge l'identité (data-offre = le plan, le nom = celui de CE plan, trois
+// noms distincts), jamais un libellé recopié ici.
+const NOMS_OFFRE = (() => { const ui = fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8'); const r = {};
+  for (const k of ['gratuit', 'extension', 'pro']) { const m = new RegExp(`\\bof_${k}:\\s*\\{\\s*fr:\\s*(["'])(.*?)\\1`).exec(ui); r[k] = m ? m[2] : null; }
+  return r; })();
 const SCENARIOS = {
-  gratuit: { body: { ok: true, obligatoire: true, proprietaire: false, plan: 'gratuit', droits: DROITS.gratuit, quotas: { republication: q(2, 5, 'mois', 'M2026-12'), offre: q(1, 2, 'jour', 'D2026-12-21'), favori: q(3, 10, 'mois', 'M2026-12') }, comptesVinted: { plafond: 1, utilises: 1 } },
+  gratuit: { body: { ok: true, obligatoire: true, proprietaire: false, plan: 'gratuit', droits: DROITS.gratuit, quotas: { republication: q(2, 5, 'mois', 'M2026-12'), offre: q(1, 2, 'jour', 'D2026-12-21'), favori: q(3, 10, 'mois', 'M2026-12') }, comptesVinted: { plafond: 1, utilises: 1 }, offres: OFFRES_OUVERTES },
     attendu: { republication: 3, favori: 7, offre: 1, comptes: 1 } },
-  'gratuit-zero': { body: { ok: true, obligatoire: true, proprietaire: false, plan: 'gratuit', droits: DROITS.gratuit, quotas: { republication: q(5, 5, 'mois', 'M2026-12'), offre: q(2, 2, 'jour', 'D2026-12-21'), favori: q(10, 10, 'mois', 'M2026-12') }, comptesVinted: { plafond: 1, utilises: 1 } },
+  'gratuit-zero': { body: { ok: true, obligatoire: true, proprietaire: false, plan: 'gratuit', droits: DROITS.gratuit, quotas: { republication: q(5, 5, 'mois', 'M2026-12'), offre: q(2, 2, 'jour', 'D2026-12-21'), favori: q(10, 10, 'mois', 'M2026-12') }, comptesVinted: { plafond: 1, utilises: 1 }, offres: OFFRES_OUVERTES },
     attendu: { republication: 0, favori: 0, offre: 0, comptes: 1, repart: { republication: '2027-01-01', offre: '2026-12-22' } } },
-  'gratuit-pas-lu': { body: { ok: true, obligatoire: true, proprietaire: false, plan: 'gratuit', droits: DROITS.gratuit, quotas: { republication: q(null, 5, 'mois', 'M2026-12'), offre: q(null, 2, 'jour', 'D2026-12-21'), favori: q(null, 10, 'mois', 'M2026-12') }, comptesVinted: { plafond: 1, utilises: null } },
+  'gratuit-pas-lu': { body: { ok: true, obligatoire: true, proprietaire: false, plan: 'gratuit', droits: DROITS.gratuit, quotas: { republication: q(null, 5, 'mois', 'M2026-12'), offre: q(null, 2, 'jour', 'D2026-12-21'), favori: q(null, 10, 'mois', 'M2026-12') }, comptesVinted: { plafond: 1, utilises: null }, offres: OFFRES_FERMEES },
     attendu: { republication: null, favori: null, offre: null, comptes: null } },
-  extension: { body: { ok: true, obligatoire: true, proprietaire: false, plan: 'extension', droits: DROITS.extension, quotas: null, comptesVinted: { plafond: 5, utilises: 4 } }, attendu: { comptes: 4 } },
-  pro: { body: { ok: true, obligatoire: true, proprietaire: false, plan: 'pro', droits: DROITS.pro, quotas: null, comptesVinted: null }, attendu: {} },
+  extension: { body: { ok: true, obligatoire: true, proprietaire: false, plan: 'extension', droits: DROITS.extension, quotas: null, comptesVinted: { plafond: 5, utilises: 4 }, offres: OFFRES_OUVERTES }, attendu: { comptes: 4 } },
+  pro: { body: { ok: true, obligatoire: true, proprietaire: false, plan: 'pro', droits: DROITS.pro, quotas: null, comptesVinted: null, offres: OFFRES_OUVERTES }, attendu: {} },
   'pas-su': { reseau: true, attendu: {} },
   libre: { body: { ok: true, obligatoire: false, proprietaire: false, plan: null, droits: DROITS.pro, quotas: null, comptesVinted: null }, attendu: {} },
 };
@@ -208,7 +222,7 @@ async function panneau(nav, { offre, plan, site, scheme, largeur, hauteur, mobil
   if (pages.accueil && pages.accueil.upsells.some((u) => u[1] === 'rangee') && await clic('[data-onglet-b="accueil"]')) {
     await clic('[data-upsell-ouvrir]'); await t.pg.waitForTimeout(400);
     feuille = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; const f = r.querySelector('[data-upsell-feuille]'); if (!f) return null; const c = f.querySelector('[data-vf-plein]'); const x = c && c.getBoundingClientRect();
-      return { raison: f.getAttribute('data-upsell-feuille'), cta: c ? c.getAttribute('data-offre-passer') : null, degrade: c ? /gradient/.test(getComputedStyle(c).backgroundImage) : false, prix: (f.querySelector('.vt6-n span') || {}).textContent || '', bienfaits: f.querySelectorAll('.vt6-b li').length, voir: !!f.querySelector('[data-upsell-voir]'), dedans: x ? x.left >= 0 && x.right <= innerWidth && x.bottom <= innerHeight : false }; });
+      return { raison: f.getAttribute('data-upsell-feuille'), cta: c ? c.getAttribute('data-offre-passer') : null, degrade: c ? /gradient/.test(getComputedStyle(c).backgroundImage) : false, prix: (f.querySelector('.vt6-n span') || {}).textContent || '', prixEl: f.querySelectorAll('[data-upsell-prix]').length, tete: ((f.querySelector('.vt6-n') || {}).textContent || '').trim(), bienfaits: f.querySelectorAll('.vt6-b li').length, voir: !!f.querySelector('[data-upsell-voir]'), dedans: x ? x.left >= 0 && x.right <= innerWidth && x.bottom <= innerHeight : false }; });
     await t.pg.screenshot({ path: path.join(SORTIE, `${nom}-feuille.png`) });
     await clic('[data-upsell-fermer]'); await t.pg.waitForTimeout(250);
     if (feuille) feuille.fermee = await R(() => !document.getElementById('vrm-badge').shadowRoot.querySelector('[data-upsell-feuille]'));
@@ -238,7 +252,11 @@ function jugerPanneau(nomS, sc, offre, p, tag) {
   if (pg.ventes && pg.ventes.contre.length) dit(pg.ventes.contre.every((c) => c.groupe && c.trait && c.fondDiff), `${tag} ventes : « Ton prix » se lit comme un champ, avec SON geste`, pg.ventes.contre);
   // La feuille de l'offre au-dessus (ouverte du chevron de la rangée de l'Accueil).
   if (p.feuille !== undefined && plan && plan !== 'pro' && offre.etat === 'lu' && !(a.republication === 0)) { const f = p.feuille, cible = plan === 'gratuit' ? 'extension' : 'pro';
-    dit(f && f.cta === cible && f.degrade && f.prix.includes(cible === 'pro' ? '20' : '10') && f.bienfaits >= 2 && f.bienfaits <= 3 && f.voir && f.dedans && f.fermee, `${tag} : le chevron ouvre LA carte (${cible}, prix, 2–3 bienfaits, dégradé, « Voir les offres »), × la ferme`, f); }
+    dit(f && f.cta === cible && f.degrade && f.bienfaits >= 2 && f.bienfaits <= 3 && f.voir && f.dedans && f.fermee, `${tag} : le chevron ouvre LA carte (${cible}, 2–3 bienfaits, dégradé, « Voir les offres »), × la ferme`, f);
+    // Le prix : celui que le SERVEUR écrit, tel quel ; offre fermée (prix pas su) ⇒ aucun prix, ni vide, ni « 0 ».
+    const ouverte = sc.body && sc.body.offres && sc.body.offres[cible] && sc.body.offres[cible].ouvert === true;
+    if (ouverte) dit(f && f.prixEl === 1 && f.prix === TEXTE_PRIX[cible], `${tag} : la carte dit le prix du serveur (« ${TEXTE_PRIX[cible]} »)`, f && { prix: f.prix, n: f.prixEl });
+    else dit(f && f.prixEl === 0 && !/\d/.test(f.tete) && f.tete === NOMS_OFFRE[cible], `${tag} : prix pas su ⇒ la carte se tait (ni vide, ni 0)`, f && { tete: f.tete, n: f.prixEl }); }
   // Messages : « Offres » a UNE source (les offres en attente lues) : le filtre dit leur nombre, aucune carte en tête ne le redit.
   if (pg.messages) { const n = String(new Set((LISTES.offres || []).map((o) => String(o.conv))).size);
     dit(pg.messages.offresTete === 0 && pg.messages.filtreOffres === n, `${tag} messages : « Offres ${n} » une fois, aucune carte en tête qui le redit`, { tete: pg.messages.offresTete, filtre: pg.messages.filtreOffres }); }
@@ -261,7 +279,7 @@ function jugerPanneau(nomS, sc, offre, p, tag) {
     if (!offre || offre.etat === 'pas-su') dit(acc.offre.join() === 'pas-su' && acc.pasSu, `${tag} accueil : offre pas lue ⇒ « — », dit une fois`, acc);
     else if (offre.etat === 'libre') dit(acc.offre.length === 0 && acc.quotas.length === 0, `${tag} accueil : aucune offre exigée ⇒ rien n’est dit`, acc);
     else {
-      dit(acc.offre.join() === plan && acc.nomOffre === { gratuit: 'Gratuit', extension: 'Extension', pro: 'Tout VRM' }[plan], `${tag} accueil : « ${acc.nomOffre} »`, acc.offre);
+      dit(acc.offre.join() === plan && !!NOMS_OFFRE[plan] && acc.nomOffre === NOMS_OFFRE[plan] && new Set(Object.values(NOMS_OFFRE)).size === 3, `${tag} accueil : « ${acc.nomOffre} » (le nom de l’offre ${plan})`, { offre: acc.offre, nom: acc.nomOffre, noms: NOMS_OFFRE });
       if ('comptes' in a) dit(acc.comptes.length === 1 && acc.comptes[0][0] === (a.comptes === null ? 'pas-su' : String(a.comptes)), `${tag} accueil : comptes ${acc.comptes[0] && acc.comptes[0][1]}`, acc.comptes);
       // La carte : une jauge par quota (« 3 restantes sur 5 », barre = ce qui reste), vide à zéro avec le jour, « — » sans barre si pas lu.
       if (plan === 'gratuit') for (const k of ['republication', 'favori', 'offre']) {
@@ -335,6 +353,9 @@ function prouver() {
     ['le filtre « Offres » compte une autre source', 'vrm-badge.js', 'offre: offresConvs6() ? offresConvs6().size : lu ?', 'offre: lu ?', false],
     ['« Ton prix » sans contour (bouton éteint)', 'vrm-badge.js', 'background-color: var(--n-fond) !important; box-shadow: inset 0 0 0 1px var(--n-trait) !important; border-radius: 12px !important; color: var(--n-encre) !important; }', 'background-color: transparent !important; box-shadow: none !important; border-radius: 12px !important; color: var(--n-encre) !important; }', false],
     ['texte d’aide trop long à 390', 'vrm-ui.js', "f6_chercher: { fr: 'Article ou acheteur',", "f6_chercher: { fr: 'Chercher un article, un acheteur, un numéro ou une marque',", false],
+    ['prix de la carte jamais écrit', 'vrm-badge.js', "return t; };\n  const UPSELL6", "return ''; };\n  const UPSELL6", false],
+    ['prix pas su écrit « 0 € »', 'vrm-badge.js', "return t; };\n  const UPSELL6", "return t || '0 €'; };\n  const UPSELL6", false],
+    ['l’Accueil nomme une autre offre', 'vrm-badge.js', "const NOM_OFFRE = { gratuit: 'of_gratuit', extension: 'of_extension',", "const NOM_OFFRE = { gratuit: 'of_gratuit', extension: 'of_pro',", false],
     ['deux offres sur un écran', 'vrm-badge.js', "const u = UPSELL6[raison]; if (!u || upsell6Vu) return ''; upsell6Vu = true;", "const u = UPSELL6[raison]; if (!u) return '';", false],
     ['le dégradé VTools hors de son écrin', 'vrm-badge.js', '  .vt6-voile .vt6 { max-width: none !important; }', '  .vt6-voile .vt6 { max-width: none !important; }\n  .carte .vu-plein { background-image: linear-gradient(90deg, #22D3EE, #34D399) !important; }', false],
   ];

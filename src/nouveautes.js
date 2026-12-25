@@ -41,6 +41,15 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (24 déc., ext. 5.802 `stagpanneau` `numtuile` `imagesgardees`) Julien : « un bouton republier en un clic dans l'extension pour
+  // remonter les annonces qui stagnent » ; le N° sur chaque tuile ; la grille ne clignote plus quand on la touche.
+  { id: 'ext-stagnantes-panneau', date: '2026-12-24', titre: 'Republier tes annonces qui stagnent', phrase: 'Dans l’extension, en un toucher, puis ton « Lancer ».', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (24 déc., ext. 5.800 `bienvenueinstall` `pagedesinstall`) Chrome Web Store : la connexion s'ouvre seule à l'installation,
+  // une page à la désinstallation ; l'accord pour la session Vinted dit ce qui part, où, et rien avant SON accord.
+  { id: 'ext-installation-claire', date: '2026-12-24', titre: 'L’extension s’installe et se connecte seule', phrase: 'Ta session Vinted part seulement après ton accord.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (24 déc., ext. 5.800 `voircommeext`) Julien : « un mode gratuit, 9,99, 19,99 et 24,99 […] que sur mon compte administrateur » —
+  // le même « Voir comme » que l'app, dans le panneau de l'extension ; le serveur décide.
+  { id: 'voir-comme-extension', date: '2026-12-24', titre: 'Voir comme un client, dans l’extension', phrase: 'Gratuit ou payant : le panneau d’un client, sans rien changer.', tab: 'settings', pour: 'proprietaire', mode: 'tous', sites: ['tous'] },
   // (23 déc., 14 h 27) Julien : « c'est à partir de 19,99 la compta » ; « tu peux voir tes achats et tes ventes, mais pas la somme », « ni les analyses ».
   { id: 'offres-compta-1999', date: '2026-12-23', titre: 'Les offres, dites plus clairement', phrase: 'Totaux, analyses et compta dès 19,99 €.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (23 déc., achats-retraits-cartes) Julien, capture iPhone : « je sais toujours pas où aller », « QR » en gros, « Date limite pas sue ».

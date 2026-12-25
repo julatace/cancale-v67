@@ -94,8 +94,6 @@ export default {
   "aidext.republier.r": "Para cada artículo: VRM lo guarda (fotos, descripción), crea un borrador, retira el anuncio antiguo y luego publica el borrador tras tu retraso (15 min por defecto). Favoritos y visitas no siguen. Tú eliges los artículos, el orden y el espaciado. Si Vinted rechaza retirar el anuncio, no se hace nada más. Mantén abierta la pestaña vinted.fr.",
   "aidext.programmer.q": "Mi republicación programada no ha salido",
   "aidext.programmer.r": "A la hora fijada, hace falta este navegador abierto, la extensión conectada y la pestaña vinted.fr de la misma cuenta. Si no, no sale nada: el panel dice «No salió» con el motivo y propone «Relanzar ahora» o «Borrar».",
-  "aidext.heures.q": "Las mejores horas para republicar",
-  "aidext.heures.r": "Calculadas con tus ventas probadas de esta cuenta (últimos 12 meses, hora de París, día de la venta). Hacen falta al menos 30 ventas con hora; si no, «no hay ventas suficientes para concluir». Es una sugerencia: «Elegir» rellena la hora, tú programas.",
   "aidext.favoris.q": "Mensajes a favoritos",
   "aidext.favoris.r": "Salen con tu clic, desde la pestaña vinted.fr, uno a uno, con una pausa al azar de 20 a 60 s y 15 como máximo por hora. La oferta adjunta es una oferta real de Vinted. «Enviado» solo se dice tras releer el mensaje. Leboncoin no dice quién marcó favorito: allí nadie recibe mensajes.",
   "aidext.offres.q": "Aceptar ofertas automáticamente",

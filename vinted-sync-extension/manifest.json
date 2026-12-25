@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_nom__",
   "default_locale": "fr",
-  "version": "5.800.0",
+  "version": "5.803.0",
   "description": "__MSG_description__",
   "homepage_url": "https://vrm.center",
   "minimum_chrome_version": "111",
@@ -50,6 +50,9 @@
     "https://*.vestiairecollective.com/*",
     "https://*.ebay.fr/*",
     "https://*.ebay.com/*",
+    "https://*.ebay.de/*",
+    "https://*.ebay.it/*",
+    "https://*.ebay.es/*",
     "https://i.ebayimg.com/*",
     "https://getkops.com/*",
     "https://*.getkops.com/*",
@@ -308,6 +311,9 @@
         "https://*.leboncoin.fr/*",
         "https://*.ebay.fr/*",
         "https://*.ebay.com/*",
+        "https://*.ebay.de/*",
+        "https://*.ebay.it/*",
+        "https://*.ebay.es/*",
         "https://*.vestiairecollective.com/*"
       ]
     }

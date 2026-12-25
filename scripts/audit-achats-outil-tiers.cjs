@@ -88,11 +88,12 @@ async function juger(dir) {
   ok(!(man.host_permissions || []).some((m) => /getkops|v-tools|kops\.gg/i.test(m)), 'A · droit d’hôte FIXE sur un outil tiers (accordé sans SON toucher)');
   // (23 déc., 5.783 `ebayoptionnel`) eBay est AUSSI un droit facultatif (le sien, demandé par « Autoriser eBay ») : ses 3 hôtes exacts
   // s'ajoutent, nommés ; les outils d'achat gardent leurs 8 motifs, rien d'autre.
-  const EBAY_FACULTATIF = ['https://*.ebay.fr/*', 'https://*.ebay.com/*', 'https://i.ebayimg.com/*'];
+  // (24 déc., 5.800 `ebaypays`) + eBay.de, .it, .es (l'étiquette déjà payée d'une vente sur ces sites), demandés par la même carte.
+  const EBAY_FACULTATIF = ['https://*.ebay.fr/*', 'https://*.ebay.com/*', 'https://*.ebay.de/*', 'https://*.ebay.it/*', 'https://*.ebay.es/*', 'https://i.ebayimg.com/*'];
   // (23 déc., 5.793 `lbcvcoptionnel`) Leboncoin et Vestiaire sont AUSSI des droits facultatifs (« Autoriser Leboncoin / Vestiaire ») :
   // leurs 2 hôtes exacts, relus de scripts/_sites-facultatifs.cjs (jamais recopiés), s'ajoutent ; rien d'autre.
   const SITES_FACULTATIF = require('./_sites-facultatifs.cjs').HOTES_SITES.map((h) => h.hote);
-  ok(JSON.stringify((man.optional_host_permissions || []).slice().sort()) === JSON.stringify(MOTIFS.concat(EBAY_FACULTATIF, SITES_FACULTATIF).sort()), 'A · droit facultatif ≠ les 8 motifs exacts (+ les 3 hôtes eBay, les 2 de Leboncoin et Vestiaire) : ' + JSON.stringify(man.optional_host_permissions));
+  ok(JSON.stringify((man.optional_host_permissions || []).slice().sort()) === JSON.stringify(MOTIFS.concat(EBAY_FACULTATIF, SITES_FACULTATIF).sort()), 'A · droit facultatif ≠ les 8 motifs exacts (+ les 6 hôtes eBay, les 2 de Leboncoin et Vestiaire) : ' + JSON.stringify(man.optional_host_permissions));
   ok(!(man.web_accessible_resources || []).some((w) => (w.resources || []).some((r) => /^tiers-/.test(r))), 'A · un script tiers exposé aux pages');
 
   let accorde = false;
@@ -197,7 +198,9 @@ async function juger(dir) {
   const pageSrc = lire(dir, 'tiers-forme.js') + lire(dir, 'tiers-relais.js');
   // (5.577) la phase 2 relit puis écrit SA ligne chez VRM (Supabase) : chaque `fetch(` de la section vise SUPABASE_URL, aucun autre.
   const fetchs = [...sectionFond.matchAll(/fetch\(([^,\n]{0,80})/g)].map((m) => m[1]);
-  ok(sectionFond && !/cookies/.test(sectionFond) && fetchs.every((f) => /^`\$\{SUPABASE_URL\}/.test(f.trim())), 'G · la section du fond lit des cookies ou fait une requête ailleurs que chez VRM : ' + JSON.stringify(fetchs));
+  // (24 déc., train ext 19, `tierslignes`) les lignes passent par la route de VRM (`TIERS_LIGNES_API`, vrm.center seulement).
+  const routeVrm = /const TIERS_LIGNES_API = 'https:\/\/vrm\.center\/api\/compte\?mode=lignes-tiers';/.test(bgSrc);
+  ok(sectionFond && !/cookies/.test(sectionFond) && fetchs.every((f) => /^`\$\{SUPABASE_URL\}/.test(f.trim()) || (routeVrm && f.trim() === 'TIERS_LIGNES_API')), 'G · la section du fond lit des cookies ou fait une requête ailleurs que chez VRM : ' + JSON.stringify(fetchs));
   ok(!/document\.cookie|localStorage|sessionStorage|setRequestHeader|getAllResponseHeaders|indexedDB/.test(pageSrc.replace(/\/\/[^\n]*/g, '')), 'G · un script de page touche cookies, stockage ou en-têtes');
 
   // ── I : phase 2 = pas su ─────────────────────────────────────────────────

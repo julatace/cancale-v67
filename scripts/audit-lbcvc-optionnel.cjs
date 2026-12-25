@@ -121,7 +121,12 @@ const sansSites = (o) => !/leboncoin|vestiairecollective/.test(o);
     if (avant && defs) {
       const complet = SF.manifesteAvecSites(man, defs); avant.version = complet.version;
       // Ce que la 5.793 a ajouté ailleurs que Leboncoin / Vestiaire ne fait pas partie de la comparaison : seul l'ordre des blocs et des hôtes compte.
-      dit(JSON.stringify(complet) === JSON.stringify(avant), 'A5 `SCRIPTS_SITES` + accès = le manifeste d’avant, bloc pour bloc, à la même place (Orion, Firefox, Safari)', 'diffère');
+      // (24 déc., 5.802 — ext-pays) Les hôtes ajoutés DEPUIS hors Leboncoin / Vestiaire (eBay.de/.it/.es) sont retirés de la
+      //   comparaison, et seulement eux : un hôte Leboncoin ou Vestiaire en plus, ou n'importe quel bloc déplacé, reste rouge.
+      const hotesAvant = new Set(JSON.stringify(avant).match(/https:\/\/[^"]+/g) || []);
+      const ajout = (x) => typeof x === 'string' && /^https:\/\//.test(x) && !hotesAvant.has(x) && !/leboncoin|vestiairecollective/.test(x);
+      const sansAjouts = (o) => (Array.isArray(o) ? o.filter((x) => !ajout(x)).map(sansAjouts) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, sansAjouts(v)])) : o);
+      dit(JSON.stringify(sansAjouts(complet)) === JSON.stringify(avant), 'A5 `SCRIPTS_SITES` + accès = le manifeste d’avant, bloc pour bloc, à la même place (Orion, Firefox, Safari)', 'diffère');
     } else console.log('ℹ️  A5 pas su : manifeste d’avant illisible (pas de dépôt git ici)');
   }
   // ── B. SANS L'ACCÈS ─────────────────────────────────────────────────────────────────────────────────────────────

@@ -107,6 +107,21 @@
     p_brouillon: { fr: 'Brouillon', en: 'Draft', es: 'Borrador', it: 'Bozza', de: 'Entwurf' },
     p_enligne: { fr: 'En ligne', en: 'Live', es: 'En línea', it: 'Online', de: 'Online' },
     p_titre: { fr: 'Avancement', en: 'Progress', es: 'Progreso', it: 'Avanzamento', de: 'Fortschritt' },
+    // 5.801 (`redigeria`, 24 déc.) : « Rédiger avec l'IA » — l'IA de Chrome écrit le titre et la description VIDES ; la place est
+    //   prise au serveur (le même compteur que l'app : 10 annonces par mois à 9,99 €, sans compteur dès 19,99 €).
+    ia_btn: { fr: 'Rédiger avec l’IA', en: 'Write with AI', es: 'Redactar con IA', it: 'Scrivi con l’IA', de: 'Mit KI schreiben' },
+    ia_cours: { fr: 'L’IA écrit…', en: 'AI is writing…', es: 'La IA escribe…', it: 'L’IA scrive…', de: 'Die KI schreibt…' },
+    ia_ok: { fr: 'Écrit par l’IA · relis-le', en: 'Written by AI · check it', es: 'Escrito por la IA · revísalo', it: 'Scritto dall’IA · ricontrollalo', de: 'Von der KI geschrieben · prüfe es' },
+    ia_okCompte: { fr: 'Écrit par l’IA · {u}/{t} ce mois', en: 'Written by AI · {u}/{t} this month', es: 'Escrito por la IA · {u}/{t} este mes', it: 'Scritto dall’IA · {u}/{t} questo mese', de: 'Von der KI geschrieben · {u}/{t} diesen Monat' },
+    ia_chrome: { fr: 'L’IA de Chrome n’est pas prête ici.', en: 'Chrome’s AI isn’t ready here.', es: 'La IA de Chrome no está lista aquí.', it: 'L’IA di Chrome non è pronta qui.', de: 'Chromes KI ist hier nicht bereit.' },
+    ia_chromeDl: { fr: 'Télécharge l’IA dans VRM, Automatismes.', en: 'Download the AI in VRM, Automations.', es: 'Descarga la IA en VRM, Automatismos.', it: 'Scarica l’IA in VRM, Automatismi.', de: 'Lade die KI in VRM herunter, Automatiken.' },
+    ia_epuise: { fr: 'Annonces IA du mois faites · dès 19,99 €', en: 'This month’s AI listings used · from €19.99', es: 'Anuncios IA del mes usados · desde 19,99 €', it: 'Annunci IA del mese finiti · da 19,99 €', de: 'KI-Anzeigen des Monats verbraucht · ab 19,99 €' },
+    ia_horsOffre: { fr: 'L’IA n’est pas dans ton offre.', en: 'AI isn’t in your plan.', es: 'La IA no está en tu plan.', it: 'L’IA non è nel tuo piano.', de: 'KI ist nicht in deinem Abo.' },
+    ia_pasSu: { fr: 'Pas su vérifier ton offre. Réessaie.', en: 'Couldn’t check your plan. Try again.', es: 'No se pudo comprobar tu plan.', it: 'Piano non verificato. Riprova.', de: 'Abo nicht geprüft. Erneut versuchen.' },
+    ia_vite: { fr: 'Trop vite. Réessaie dans une minute.', en: 'Too fast. Try again in a minute.', es: 'Demasiado rápido. Espera un minuto.', it: 'Troppo veloce. Riprova tra un minuto.', de: 'Zu schnell. In einer Minute erneut.' },
+    ia_refusee: { fr: 'L’IA n’a rien écrit de sûr. Réessaie.', en: 'The AI wrote nothing safe. Try again.', es: 'La IA no escribió nada seguro.', it: 'L’IA non ha scritto nulla di sicuro.', de: 'Die KI schrieb nichts Sicheres.' },
+    ia_faits: { fr: 'Choisis d’abord la marque ou la catégorie.', en: 'First choose the brand or category.', es: 'Elige primero la marca o la categoría.', it: 'Scegli prima la marca o la categoria.', de: 'Wähle zuerst Marke oder Kategorie.' },
+    ia_deja: { fr: 'Titre et description déjà écrits.', en: 'Title and description already written.', es: 'Título y descripción ya escritos.', it: 'Titolo e descrizione già scritti.', de: 'Titel und Beschreibung schon geschrieben.' },
     ouvrir: { fr: 'Préparer N° {n}', en: 'Prepare No. {n}', es: 'Preparar N.º {n}', it: 'Prepara N. {n}', de: 'Nr. {n} vorbereiten' },
   };
   // Les valeurs que le dépôt de Vinted reconnaît au libellé exact (src/depot/regles.js : ETATS_DEPOT, COLIS_DEPOT).
@@ -262,6 +277,14 @@
       return `<div class="pb-qph" data-pret-photos="${n ? 'revoir' : 'ok'}" data-pret-photos-n="${n}" role="status"><b>${esc(T('ph_titre'))}</b><small>${esc(n ? T(n === 1 ? 'ph_revoir1' : 'ph_revoirN', { n }) : T('ph_ok'))}</small>`
         + (n ? `<ul>${q.aRevoir.map((p) => `<li data-pret-photo="${p.i + 1}" data-pret-photo-mots="${esc(p.mots.join(' '))}">${esc(T('ph_photo', { n: p.i + 1 }))} · ${esc(p.mots.map((m) => mot(m, p)).join(' · '))}</li>`).join('')}</ul>` : '') + '</div>';
     }
+    // 5.801 (`redigeria`) : le bouton n'existe que s'il a quelque chose à écrire (titre ou description VIDE) ; SA saisie n'est
+    //   jamais réécrite. Tout le reste (offre, compteur, Chrome prêt) est jugé par le fond, qui dit la raison.
+    let iaEnVol = false;
+    function iaHtml(a, enRoute) {
+      const c = a.champs;
+      if (enRoute || (String(c.titre || '').trim() && String(c.description || '').trim())) return '';
+      return `<div class="pb-btns" data-pret-ia-ligne><button type="button" class="vu-btn vu-sec" data-pret-ia${iaEnVol || envoi ? ' disabled' : ''}>${esc(T(iaEnVol ? 'ia_cours' : 'ia_btn'))}</button></div>`;
+    }
     function ficheHtml(a) {
       const c = a.champs, mq = new Set(a.manque);
       const rp = a.remplis && typeof a.remplis === 'object' ? a.remplis : {};
@@ -282,6 +305,7 @@
         + (nRp ? `<p class="pb-bilan" role="status" data-pret-bilan="${nRp}/${vRp}">${esc(T('bilan', { n: nRp, v: vRp }))}</p>` : '')
         + qualPhotosHtml(a)
         + friseHtml(t)
+        + iaHtml(a, enRoute || (t && t.etat === 'brouillon'))
         + row('titre', T('c_titre'), champTexte('titre', c.titre, ' maxlength="200"'))
         + `<div class="pb-champ" data-pret-ligne="categorie"${mq.has('categorie') ? ' data-manque' : ''}${marque('categorie') ? ` data-pret-marque="${marque('categorie')}"` : ''}><span>${esc(T('c_categorie'))}${marqueHtml('categorie')}</span><span class="pb-cat"><output data-pret-cat>${esc(c.categorie || '—')}</output><button type="button" class="vu-btn vu-sec" data-pret-cat-choisir aria-expanded="${arbre ? 'true' : 'false'}">${esc(T('choisir'))}</button></span></div>`
         + arbreH
@@ -396,6 +420,20 @@
           envoi = false;
           if (r && r.ok) poserStatut('enligne', '✓ ' + T('enLigneOk'));
           else poserStatut('ko', T('enLigneKo', { r: LANGUE === 'fr' && r && r.raison ? String(r.raison).slice(0, 160) : T('ko') })   /* la raison du fond est en français : ailleurs, la phrase traduite */, true);
+          charger(true); rendre();
+        });
+      });
+      const bia = q('[data-pret-ia]'); if (bia) bia.addEventListener('click', () => {
+        const a = art(); if (!a || iaEnVol || envoi) return;
+        iaEnVol = true; poserStatut('ia', T('ia_cours')); rendre();
+        demander({ from: 'vrm-badge', action: 'pretIaRediger', id: a.id, langue: LANGUE }, (r) => {
+          iaEnVol = false;
+          const code = String((r && r.code) || '');
+          if (r && r.ok) poserStatut('ia-ok', '✓ ' + (Number.isInteger(r.utilise) && Number.isInteger(r.total) ? T('ia_okCompte', { u: r.utilise, t: r.total }) : T('ia_ok')));
+          else poserStatut('ia-ko', code === 'chrome' ? T('ia_chrome') + (r.etat === 'downloadable' || r.etat === 'downloading' ? ' ' + T('ia_chromeDl') : '')
+            : code === 'epuise' ? T('ia_epuise') : code === 'hors-offre' ? T('ia_horsOffre') : code === 'trop-vite' ? T('ia_vite')
+              : code === 'ia-refusee' || code === 'ia-muette' ? T('ia_refusee') : code === 'faits' ? T('ia_faits') : code === 'deja-ecrit' ? T('ia_deja')
+                : code === 'ecriture' || code.startsWith('champ') ? T('pasEnregistre') : T('ia_pasSu'), true);
           charger(true); rendre();
         });
       });

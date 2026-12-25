@@ -112,3 +112,16 @@ export function useMemoStable(f, deps) {
   prec.current = v;
   return v;
 }
+
+// ── Garder l'IDENTITÉ d'une valeur DÉRIVÉE hors `useMemo` ─────────────────────────────────────────────────────────────────
+// Une liste refaite à CHAQUE rendu par `map`/`filter` (ex. `useBrouillonsVinted().liste`, recalculée exprès à chaque rendu
+// car `jugerBrouillon` lit l'heure et le compte ouvert dans Chrome) prend une identité NEUVE même quand son contenu ne
+// change pas : chaque `useMemo` qui la lit en dépendance repart alors pour rien, en cascade. `useIdentiteStable(v)` rend la
+// valeur D'AVANT quand le contenu est le même (`egalBorne`, borné et sûr) ; le calcul reste fait à chaque rendu, seule
+// l'identité est gardée. Les compteurs du banc (`__vrmCalculsMoteur`) ne sont PAS touchés : ce n'est pas un `useMemo`.
+export function useIdentiteStable(valeur) {
+  const prec = React.useRef(PAS_ENCORE);
+  const r = prec.current === PAS_ENCORE ? valeur : (egalBorne(prec.current, valeur) ? prec.current : valeur);
+  prec.current = r;
+  return r;
+}

@@ -36,7 +36,11 @@
   const attentesConv = new Map(); // jeton → résoudre
   let ordreEnCours = false;
   try {
-    window.addEventListener('message', (event) => {
+    // 17 déc. (audit extension, constat 3) : les messages de la page n'arrivent plus que par le canal privé de vc.js
+    // (`__vrmCanalVc`, monde isolé : la page ne le voit pas) ; un script de la page qui imite `CANCALE_VC` sur `window`
+    // n'est plus entendu. Pas de canal ⇒ rien n'est cru.
+    const canal = globalThis.__vrmCanalVc;
+    if (canal && typeof canal.ecouter === 'function') canal.ecouter((event) => {
       const d = event && event.data;
       if (event.source !== window || !d || d.__tag !== 'CANCALE_VC') return;
       if (d.kind === 'vcenvoivu') {
@@ -55,7 +59,8 @@
     const jeton = (self.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2, 10);
     const t = setTimeout(() => { if (attentesConv.delete(jeton)) res(null); }, 3000);
     attentesConv.set(jeton, (r) => { clearTimeout(t); res(r); });
-    window.postMessage({ __tag: 'CANCALE_VC_ORDRE', kind: 'convouverte', jeton }, location.origin);
+    const c = globalThis.__vrmCanalVc;   // 17 déc. : canal privé, sinon « pas su » tout de suite
+    if (!c || typeof c.envoyer !== 'function' || !c.envoyer({ __tag: 'CANCALE_VC_ORDRE', kind: 'convouverte', jeton })) { if (attentesConv.delete(jeton)) { clearTimeout(t); res(null); } }
   });
 
   // ── La signature d'un élément (jamais son texte, jamais une valeur saisie) ──

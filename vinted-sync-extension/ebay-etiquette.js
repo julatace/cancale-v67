@@ -88,7 +88,8 @@
   }
   const connexion = () => /\/signin|\/ws\/eBayISAPI\.dll\?SignIn|login/i.test(location.pathname + location.search);
   // Les adresses d'un PDF possible : liens, cadres, objets, attributs de données — sur un hôte eBay, jamais un achat.
-  const HOTE_EBAY = /^(?:[a-z0-9-]+\.)*ebay\.(?:fr|com)$/i;
+  // (24 déc.) eBay.de, eBay.it, eBay.es en plus (ceux du manifeste) ; le n° de commande et la garde d'achat ne dépendent pas de la langue.
+  const HOTE_EBAY = /^(?:[a-z0-9-]+\.)*ebay\.(?:fr|com|de|it|es)$/i;
   function liensEbay() {
     const out = new Set();
     const prendre = (u) => { const a = absolue(u); if (!a) return; let h = ''; try { const x = new URL(a); if (x.protocol !== 'https:') return; h = x.hostname; } catch (_) { return; } if (!HOTE_EBAY.test(h) || urlEstAchat(a)) return; out.add(a.slice(0, 600)); };

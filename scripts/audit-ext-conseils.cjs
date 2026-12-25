@@ -223,6 +223,9 @@ async function controler(racine, ecrire = (m) => console.log(m)) {
       const ui = lit('vinted-sync-extension/vrm-ui.js');
       let attendu = null; try { if (racine === R) attendu = poserBloc(ui, await blocAide()); } catch (e) { attendu = e.message; }
       ok('A6 la copie du panneau (vrm-ui.js <aide-extension-donnees>) = la source (--recopie)', racine !== R || attendu === ui);
+      // (24 déc., train ext 19 — sans-meilleure-heure, décision de Julien du 23 déc.) plus de question « meilleure heure ».
+      { const blocA = (/<aide-extension-donnees>([\s\S]*?)<\/aide-extension-donnees>/.exec(ui) || [])[1] || '';
+        ok('A7 la question `heures` est retirée de l’aide (source ET copie du panneau)', !/'heures'/.test((/export const QUESTIONS = [^\n]+/.exec(lit('src/aideExtension/aide.js')) || [''])[0]) && blocA.length > 0 && !/"heures"|'heures'|aidext\.heures/.test(blocA)); }
       ok('A6 le panneau a sa page « Aide » (Paramètres → L’extension), recherche comprise', /parSec6\('aide', aideHtml6\(\)/.test(badge) && /data-aide6-chercher/.test(badge));
     }
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }

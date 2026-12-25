@@ -6,6 +6,24 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ext-stagnantes-panneau': {
+    en: ['Relist your stalled listings', 'In the extension, one tap, then your “Start”.'],
+    es: ['Vuelve a publicar tus anuncios estancados', 'En la extensión, un toque y luego tu «Lanzar».'],
+    it: ['Ripubblica i tuoi annunci fermi', 'Nell’estensione, un tocco, poi il tuo «Avvia».'],
+    de: ['Stockende Anzeigen neu einstellen', 'In der Erweiterung mit einem Tipp, dann dein „Starten“.'],
+  },
+  'ext-installation-claire': {
+    en: ['The extension installs and connects on its own', 'Your Vinted session is shared only after you agree.'],
+    es: ['La extensión se instala y se conecta sola', 'Tu sesión de Vinted solo se comparte con tu permiso.'],
+    it: ['L’estensione si installa e si collega da sola', 'La tua sessione Vinted parte solo dopo il tuo consenso.'],
+    de: ['Die Erweiterung installiert und verbindet sich selbst', 'Deine Vinted-Sitzung wird nur mit deiner Zustimmung geteilt.'],
+  },
+  'voir-comme-extension': {
+    en: ['View as a customer, in the extension', 'Free or paid: a customer’s panel, nothing changed.'],
+    es: ['Ver como un cliente, en la extensión', 'Gratis o de pago: el panel de un cliente, sin cambios.'],
+    it: ['Vedi come un cliente, nell’estensione', 'Gratis o a pagamento: il pannello di un cliente, nulla cambia.'],
+    de: ['Als Kunde ansehen, in der Erweiterung', 'Kostenlos oder bezahlt: das Panel eines Kunden, ohne Änderung.'],
+  },
   'ebay-etiquettes': {
     en: ['eBay: your labels from VRM', 'Turn it on yourself, paid on your eBay account.'],
     es: ['eBay: tus etiquetas desde VRM', 'Actívalo tú, pagadas en tu cuenta de eBay.'],

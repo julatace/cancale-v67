@@ -141,7 +141,7 @@ const details = async (f) => { const r = await f.ctx.robotEtat(ONGLET.url, 7, 'f
     await f.ctx.storeHarvestRow(UID, 'inbox', BOITE, 'www.vinted.fr');
     await f.ctx.supabaseUpsert('app_data', [{ id: `harvest_${UID}_billing`, data: { type: 'billing', capturedAt: new Date().toISOString(), payload: { user_balance: { available_amount: { amount: '12.0' } } } } }], 'id');
     await f.ctx.supabaseUpsert('app_data', [{ id: `harvest_${UID}_profile`, data: { type: 'profile', capturedAt: new Date().toISOString(), payload: { user: { id: PID, login: 'compte_banc' } } } }], 'id');
-    await f.ctx.supabaseUpsert('app_data', [1, 2].map((i) => ({ id: `harvest_${UID}_txn_${11100000 + i}`, data: { capturedAt: new Date().toISOString(), payload: { transaction: { id: 11100000 + i } } } })), 'id');
+    await f.ctx.supabaseUpsert('app_data', [1, 2].map((i) => ({ id: `harvest_${UID}_txn_${11100000 + i}`, data: { capturedAt: new Date().toISOString(), payload: { transaction: { id: 11100000 + i, shipment: { id: i } } } } })), 'id');   // (17 déc., constat 4) le bordereau `/shipments/1/label` se relie par SON n° d'expédition, plus « seul candidat »
     await f.ctx.storeLabel('www.vinted.fr', 'https://www.vinted.fr/api/v2/shipments/1/label', PDF);
     await f.ctx.supabaseUpsert('app_data', [{ id: 'lbc_listings', data: { items: [{ id: 'a1' }, { id: 'a2' }, { id: 'a3' }, { id: 'a4' }], updatedAt: new Date().toISOString() } }], 'id');
     await f.ctx.supabaseUpsert('app_data', [{ id: 'vc_aimes', data: { aimes: [{ id: 'v1' }, { id: 'v2' }], capturedAt: new Date().toISOString() } }], 'id');

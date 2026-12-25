@@ -94,7 +94,8 @@ const URL_PRIX = `https://api.leboncoin.fr/api/adeditor/v1/classifieds/${AD}/pri
       return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://www.leboncoin.fr', 'access-control-allow-credentials': 'true', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, body: JSON.stringify(body) });
     });
     await p.goto('https://www.leboncoin.fr/compte/part/mes-annonces');
-    await p.addScriptTag({ content: 'window.__msgs=[];window.__port=null;window.addEventListener("message",(e)=>{if(e.data&&e.data.__tag==="CANCALE_LBC")window.__msgs.push(Object.assign({__fenetre:true},e.data));if(e.data&&e.data.__tag==="CANCALE_LBC_CANAL"&&e.ports&&e.ports[0]&&!window.__port){window.__port=e.ports[0];window.__port.onmessage=(m)=>{if(m.data&&m.data.__tag==="CANCALE_LBC")window.__msgs.push(m.data);};}});' });
+    // (24 déc.) le relais imité ACCUSE la remise du port (`canal-ok`), comme lbc-relay.js : sans accusé, le capteur remet un canal.
+    await p.addScriptTag({ content: 'window.__msgs=[];window.__port=null;window.addEventListener("message",(e)=>{if(e.data&&e.data.__tag==="CANCALE_LBC")window.__msgs.push(Object.assign({__fenetre:true},e.data));if(e.data&&e.data.__tag==="CANCALE_LBC_CANAL"&&e.ports&&e.ports[0]&&!window.__port){window.__port=e.ports[0];window.__port.onmessage=(m)=>{if(m.data&&m.data.__tag==="CANCALE_LBC")window.__msgs.push(m.data);};window.__port.postMessage({__tag:"CANCALE_LBC_RELAY",kind:"canal-ok"});}});' });
     await p.addScriptTag({ content: inj });
     await p.evaluate(() => window.postMessage({ __tag: 'CANCALE_LBC_RELAY', kind: 'pret' }, '*'));
     const msgs = (k) => p.evaluate((kk) => window.__msgs.filter((m) => m.kind === kk), k);

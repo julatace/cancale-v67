@@ -114,6 +114,8 @@ function fairePageVc(store, onglets, opts) {
     self: { crypto: { randomUUID: () => 'aaaaaaaa-bbbb-4ccc-8ddd-' + String(Math.floor(Math.random() * 1e12)).padStart(12, '0') } },
     crypto: { randomUUID: () => 'aaaaaaaa-bbbb-4ccc-8ddd-' + String(Math.floor(Math.random() * 1e12)).padStart(12, '0') },
     __vrmAppris: appris,
+    // 17 déc. (5.677) : les scripts isolés de Vestiaire parlent par le canal privé de vc.js (`__vrmCanalVc`) — servi ici sur le même bus.
+    __vrmCanalVc: Object.freeze({ ecouter: (f) => { ecoutes.push(f); }, envoyer: (m) => { poster(m); return true; }, pret: () => true }),
     chrome: { runtime: { id: 'x', lastError: null, onMessage: { addListener(f) { ecouteur = f; } }, sendMessage(m, cb) { (P.appris = P.appris || []).push(m); if (cb) cb(); } }, storage: store } };
   Object.defineProperty(ctx, 'location', { get: () => { const u = new URL(P.href); return { href: P.href, hostname: u.hostname, origin: u.origin, pathname: u.pathname }; } });
   ctx.globalThis = ctx;
