@@ -90,20 +90,42 @@ const nu = (t) => String(t || '').replace(/\s+/g, ' ').trim();
           dit(vide && !(await tri()), `${vue} G4 : « Brouillons » vide n'a pas d'en-tête de tri`, `vide=${vide}`);
           await pg.locator('[data-eg-segment="enligne"]').filter({ visible: true }).first().click({ timeout: 8000 });
           await pg.waitForTimeout(1000);
-          // G3 : « ⋯ » → Modifier en masse → la pilule.
-          await pg.locator('[data-v4-rond="menu"]').first().click({ timeout: 8000 });
-          await pg.waitForTimeout(800);
-          await pg.locator('[data-ad-v4-geste="modifier"]').filter({ visible: true }).first().click({ timeout: 8000 });
-          await pg.waitForSelector('[data-ad-v4-sel]', { timeout: 10000 }).catch(() => {});
-          await pg.waitForTimeout(1000);
-          const avant = await pg.evaluate(() => { const p = document.querySelector('[data-ad-v4-sel-tout]'); const b = document.querySelector('[data-eg-lancer]'); return { dit: p ? p.getAttribute('data-ad-v4-sel-tout') : null, n: b ? b.getAttribute('data-eg-n') : null }; });
-          await pg.screenshot({ path: path.join(CAPT, `annonces-gestes-ligne-${vue}-pilule.png`) });
-          dit(avant.dit === 'tout' && avant.n === '0', `${vue} G3 : rien de coché ⇒ la pilule dit « tout »`, JSON.stringify(avant));
-          await pg.locator('[data-ad-v4-sel] [data-eg-tout]').first().click({ timeout: 8000 });
-          await pg.waitForTimeout(700);
-          const apres = await pg.evaluate(() => { const p = document.querySelector('[data-ad-v4-sel-tout]'); const b = document.querySelector('[data-eg-lancer]'); return { dit: p ? p.getAttribute('data-ad-v4-sel-tout') : null, n: Number(b ? b.getAttribute('data-eg-n') : -1) }; });
-          await pg.screenshot({ path: path.join(CAPT, `annonces-gestes-ligne-${vue}-pilule-tout.png`) });
-          dit(apres.dit === 'rien' && apres.n > 1, `${vue} G3 : un toucher coche tout (${apres.n}) et la pilule dit « rien »`, JSON.stringify(apres));
+          // ⚠️⚠️ (24 déc., nav « comme Boursorama » — DÉCISION PRODUIT OUVERTE) G3 : atteindre « Modifier les articles » (modifier en
+          // masse) au téléphone. Avant, le « ⋯ » de l'ÉCRAN (`data-v4-rond="menu"`) ouvrait la feuille des gestes (`data-ad-v4-geste`).
+          // Dans un espace de site, ce rond est RETIRÉ (Julien : « pas de second rond ») ; le « ⋯ » de l'ESPACE (`data-esp-plus`) ne porte
+          // que Comptes · Réglages · Modifier la barre · Menu, et la pilule « Actions » (`data-eg-actions`) n'est pas montée non plus.
+          // ⇒ « Modifier les articles » n'a PLUS AUCUNE ENTRÉE dans l'espace Vinted au 390. Où la poser (dans le « ⋯ » de l'espace ? une
+          // pilule d'écran ? un 2e rond ?) est une décision de Julien : le banc NE DEVINE PAS. Il essaie toutes les entrées utilisateur
+          // possibles ; s'il la trouve, il juge la pilule comme avant ; sinon il RESTE ROUGE en nommant le trou (il repassera vert dès
+          // qu'une entrée est posée). Jamais le raccourci `vrm:v4-plus` (ce serait masquer le trou par un geste qu'aucun bouton ne fait).
+          const ouvrirModifierMasse = async () => {
+            const voir = () => pg.locator('[data-ad-v4-geste="modifier"]:visible').first();
+            if (await voir().count()) { await voir().click({ timeout: 6000 }).catch(() => {}); return true; }
+            // 1) l'ancien rond de l'écran (hors espace, il existe encore) ;
+            for (const porte of ['[data-v4-rond="menu"]:visible', '[data-esp-plus]:visible', '[data-eg-actions]:visible']) {
+              const l = pg.locator(porte).first();
+              if (await l.count()) { await l.click({ timeout: 6000 }).catch(() => {}); await pg.waitForTimeout(700);
+                if (await voir().count()) { await voir().click({ timeout: 6000 }).catch(() => {}); return true; }
+                await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(300); }
+            }
+            return false;
+          };
+          const atteinte = await ouvrirModifierMasse();
+          await pg.waitForSelector('[data-ad-v4-sel]', { timeout: 8000 }).catch(() => {});
+          await pg.screenshot({ path: path.join(CAPT, `annonces-gestes-ligne-${vue}-modifier-masse.png`) });
+          if (!atteinte || !(await pg.locator('[data-ad-v4-sel]').count())) {
+            dit(false, `${vue} G3 : « Modifier les articles » (modifier en masse) a une ENTRÉE utilisateur dans l'espace Vinted au 390 — BLOQUÉ-DÉCISION : le rond « ⋯ » de l'écran est retiré en espace, le « ⋯ » de l'espace et la pilule « Actions » ne la portent pas ; où la poser est une décision de Julien (ce banc repasse vert dès qu'une entrée est posée)`, JSON.stringify({ atteinte }));
+          } else {
+            await pg.waitForTimeout(1000);
+            const avant = await pg.evaluate(() => { const p = document.querySelector('[data-ad-v4-sel-tout]'); const b = document.querySelector('[data-eg-lancer]'); return { dit: p ? p.getAttribute('data-ad-v4-sel-tout') : null, n: b ? b.getAttribute('data-eg-n') : null }; });
+            await pg.screenshot({ path: path.join(CAPT, `annonces-gestes-ligne-${vue}-pilule.png`) });
+            dit(avant.dit === 'tout' && avant.n === '0', `${vue} G3 : rien de coché ⇒ la pilule dit « tout »`, JSON.stringify(avant));
+            await pg.locator('[data-ad-v4-sel] [data-eg-tout]').first().click({ timeout: 8000 });
+            await pg.waitForTimeout(700);
+            const apres = await pg.evaluate(() => { const p = document.querySelector('[data-ad-v4-sel-tout]'); const b = document.querySelector('[data-eg-lancer]'); return { dit: p ? p.getAttribute('data-ad-v4-sel-tout') : null, n: Number(b ? b.getAttribute('data-eg-n') : -1) }; });
+            await pg.screenshot({ path: path.join(CAPT, `annonces-gestes-ligne-${vue}-pilule-tout.png`) });
+            dit(apres.dit === 'rien' && apres.n > 1, `${vue} G3 : un toucher coche tout (${apres.n}) et la pilule dit « rien »`, JSON.stringify(apres));
+          }
         }
         dit(!o.erreurs.length, `${vue} : aucune erreur de page`, o.erreurs.join(' | '));
       } catch (e) { dit(false, `${vue} s'exécute`, String(e.message || e).slice(0, 240)); }
