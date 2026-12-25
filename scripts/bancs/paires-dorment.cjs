@@ -111,6 +111,13 @@ const TEL = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTo
 const ORDI = { viewport: { width: 1512, height: 900 } };
 async function ouvrir(nav, opts, q) {
   const ctx = await nav.newContext(opts); const pg = await ctx.newPage();
+  // (24 déc.) Depuis que src/natif/ecrans/AnnoncesCartes.jsx importe src/etiquetage/numeroManuelApp.js → src/App.jsx, le code de
+  // tête d'App enregistre un lecteur d'avatars (`Natif.poserLecteurAvatars`, App.jsx ~32505) ; quand CompteV4 dessine un avatar,
+  // il LIT `harvest_*_profile` (vignettes) et `profils_sites` sur la base. Ici, aucun compte réel : on SERT ces lectures vides
+  // (`[]`) depuis le banc — la photo retombe sur l'initiale, et une réponse servie (route.fulfill) n'a pas d'adresse de serveur,
+  // donc la garde réseau ne la note pas. Posée APRÈS newContext : elle passe AVANT le refus de la garde (dernière route en tête).
+  await ctx.route((u) => /(^|\.)supabase\.(co|in)$/i.test(u.hostname) && /\/rest\/v1\//.test(u.pathname),
+    (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: r.request().method() === 'GET' ? '[]' : '{}' })).catch(() => {});
   const erreurs = []; pg.on('pageerror', (e) => erreurs.push(e.message));
   await pg.goto(`http://127.0.0.1:${PORT}/${q}`);
   try { await pg.waitForSelector('[data-pdo-entree], [data-pdo]', { timeout: 20000 }); } catch (_) {}
