@@ -87,8 +87,6 @@ export default {
   "aidext.republier.r": "Pour chaque article : VRM l’enregistre (photos, description), crée un brouillon, retire l’ancienne annonce, puis met le brouillon en ligne après ton délai (15 min par défaut). Favoris et vues ne suivent pas. Tu choisis les articles, l’ordre et l’espacement. Si Vinted refuse de retirer l’annonce, rien d’autre n’est fait. Garde l’onglet vinted.fr ouvert.",
   "aidext.programmer.q": "Ma republication programmée n’est pas partie",
   "aidext.programmer.r": "À l’heure dite, il faut ce navigateur ouvert, l’extension connectée et l’onglet vinted.fr du même compte. Sinon rien ne part : le panneau dit « Pas partie » avec la raison, et propose « Relancer maintenant » ou « Effacer ».",
-  "aidext.heures.q": "Les meilleures heures pour republier",
-  "aidext.heures.r": "Calculées sur tes ventes prouvées de ce compte (12 derniers mois, heure de Paris, jour de la vente). Il faut au moins 30 ventes datées à l’heure, sinon « pas assez de ventes pour conclure ». C’est une suggestion : « Choisir » remplit l’heure, c’est toi qui programmes.",
   "aidext.favoris.q": "Messages aux favoris",
   "aidext.favoris.r": "Ils partent sur ton clic, depuis l’onglet vinted.fr, un par un, avec une pause de 20 à 60 s au hasard et 15 au plus par heure. L’offre jointe est une vraie offre Vinted. « Envoyé » n’est dit qu’une fois le message relu. Leboncoin ne dit pas qui a mis en favori : personne n’y reçoit de message.",
   "aidext.offres.q": "Accepter les offres automatiquement",

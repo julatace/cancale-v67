@@ -584,7 +584,7 @@ import { etapesTournee, arretsTournee, gestesDepuis } from "../tournee.js";
 // ⟦← App.jsx #80⟧   // (5 nov., chantier C) Annonces : barre, carte, feuille Actions
 import { colonnesColis, SITES_COLIS } from "../colisColonnes.js";
 import { chiffresRetirer, siteDuColisSorti } from "../retirerSite.js";
-import { fusionEntreeVente, parcoursPaire } from "../fichePaire.js";
+import { fusionEntreeVente, parcoursPaire, prixAchatParNum } from "../fichePaire.js";
 // ⟦← App.jsx #81⟧
 import { PaireAvantHote, clicAvant, ouvrirFicheDe } from '../paires/PaireAvant.jsx';
 import { cascadeVente, valeurStock, publierValeurStock } from "../coutVente.js";
@@ -831,7 +831,7 @@ import { etatChezMoi, publierChezMoi, etatAchatChezMoi } from '../achatChezMoi.j
 import { avecRemboursements, coutAchatNet, enAttenteDe, publierRemboursements, coutFicheNet, entreeAchatNet, rembFiche, texteRembPose } from '../coutAchatNet.js';   // (22 nov., intégration finale)
 import { publierAchatsSite, publierComptesAchats } from '../achats/nombresAchatsSites.js';
 import { useChoixAchats, voitCompte, voitSite as voitSiteAchats } from '../achats/FiltreAchats.jsx';   // (5 déc.) la rangée Plateformes · Comptes d'Achats
-import { poseEgale, useMemoStable as useMemo } from '../poseEgale.js';   // (30 nov., lot S2b) une pose d'état au même contenu garde la valeur d'avant
+import { poseEgale, useMemoStable as useMemo, useIdentiteStable } from '../poseEgale.js';   // (30 nov., lot S2b) une pose d'état au même contenu garde la valeur d'avant
 import { InputDiffere } from '../composants/saisieDifferee.jsx';   // (28 nov., vitesse-fluide) la lettre d'abord, l'écran ensuite   // (25 nov.) le nombre d'achats Vinted montrés, pour le filtre par plateforme d'Achats
 
 // ⟦← App.jsx #6⟧
@@ -3582,7 +3582,10 @@ function useBrouillonsVinted(brouillonsDressing, actif, comptes, lectures) {
   const juge = tout && tout.map((b) => ({ ...b, _place: jugerBrouillon({ uid: b._uid, source: b._source, vu: b._vu, enregistre: b._enregistre, etat: b._etat }, { uidChrome: vc === undefined ? undefined : (vc ? vc.uid : null), lectures: lectures || null, maintenant: Date.now() }).place }));
   const garde = juge && juge.filter((b) => { const e = Date.parse(ecartes[b.id] || ''); return !(isFinite(e) && !(Number.isFinite(b._vu) && b._vu > e)); });
   const nEcartes = juge ? juge.length - garde.length : 0;
-  const liste = garde && garde.filter((b) => b._place !== 'plus-sur-vinted');
+  // (24 déc.) `juge`/`garde`/`liste` sont refaits à chaque rendu (l'heure et le compte Chrome comptent) : l'identité de
+  // `liste` est gardée quand le contenu ne change pas (`useIdentiteStable`), sinon chaque `useMemo` qui la lit (ex.
+  // `annSelectionnables`) repartait pour rien à chaque rendu — banc rendus-moteur.
+  const liste = useIdentiteStable(garde && garde.filter((b) => b._place !== 'plus-sur-vinted'));
   const nDisparus = garde ? garde.length - liste.length : 0;
   return { liste, infos, nEcartes, nDisparus, uidChrome: vc === undefined ? undefined : (vc ? vc.uid : null), loginChrome: vc ? vc.login : '', ecarter, remettre, relire: () => setTick((t) => t + 1) };
 }
@@ -12231,7 +12234,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       ad.plus30 = plus30De(aDater, tsVenteADater);
       // (22 nov., chasse P1-4) Par MOIS DE VENTE (« AAAA-MM » → nombre) : Argent → Mois dit « au moins · N à dater » sur
       // chaque mois qui en a (juillet 41, août 46 chez lui) — aucun montant ne change, la couverture est dite (§5).
-      { const pm = {}; for (const l of aDater) { const t = tsVenteADater(l); if (t == null) continue; const d = new Date(t); const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; pm[k] = (pm[k] || 0) + 1; } ad.parMois = pm; }
+      // (17 déc., constat D5) au mois de PARIS (`ymDeTs`), comme `recu` : l'heure de l'appareil déplaçait une vente du 1er à 0 h 30.
+      { const pm = {}; for (const l of aDater) { const t = tsVenteADater(l); if (t == null) continue; const k = ymDeTs(t); if (!k) continue; pm[k] = (pm[k] || 0) + 1; } ad.parMois = pm; }
       // (13 déc., lot compta-estimation — décision de Julien) Le MONTANT des ventes à dater par mois de vente, et les ventes
       // DATÉES par année de vente (src/estimationVersement.js, la règle) : Compta y lit « 12 datées sur 67 » et place une vente
       // pas encore datée dans l'année et le mois où elle a été vendue, marquée « estimation ». Aucun mois publié ne change (§5).
@@ -12298,7 +12302,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (!e || e.numero == null) return e;
     const has = e.buyPrice != null && String(e.buyPrice).trim() !== '';
     if (has) return e;
-    const bn = buyByNum[String(e.numero).trim()];
+    const bn = prixAchatParNum(buyByNum, e.numero);   // (17 déc., D6) par l'identité du N° (`cleNum`), la règle de src/fichePaire.js
     return (bn != null && String(bn).trim() !== '') ? { ...e, buyPrice: bn } : e;
   };
   // (1er nov.) La fusion (fiche ← correction posée sur la vente ← prix par N°)

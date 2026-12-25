@@ -174,6 +174,13 @@ async function main() {
       if (process.env.BANC_GESTES && !process.env.BANC_GESTES.split(',').includes(G.id)) continue;   // (17 déc.) BANC_GESTES=leboncoin,vestiaire : quelques gestes seulement (par défaut : tous)
       await essaie(`🖥️ I ${G.nom}`, async () => {
         const { pg, ctx, errs } = await A.ouvrir(b, { largeur: 1512, sombre: true, tab: G.tab, url: G.url, attente: G.attente || 7000 });
+        // (24 déc.) L'écran Colis (bordereaux + PDF, le plus lourd) peut mettre jusqu'à ~12 s à monter sa barre quand la CI
+        // lance 3 bancs à la fois (mesuré : le bouton « Imprimer » présent à 8–12 s) : la marche au clavier partait, à l'`attente`
+        // FIXE de 8 s, AVANT que le bouton soit dans le DOM — un faux « pas atteint en 120 Tab ». On ATTEND donc que la cible
+        // du geste soit présente et visible (borné à 15 s) avant de marcher ; un délai fixe n'est pas une correction (§6). Rien
+        // n'est masqué : une cible qui ne vient jamais fait quand même échouer la marche, et le seuil de 120 Tab ne bouge pas
+        // (le bouton est atteint en ~27 Tab une fois rendu).
+        try { await pg.waitForSelector(G.cible, { state: 'visible', timeout: 15000 }); } catch (_) {}
         await pg.evaluate(() => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} window.scrollTo(0, 0); });
         let n = -1;
         for (let k = 0; k < 120; k++) {

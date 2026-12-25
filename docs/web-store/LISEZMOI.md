@@ -227,11 +227,11 @@ l'étape 4.
 | `power` | Keeps the computer awake only while an automation the user switched on is running AND the user's "keep awake" setting is on; released otherwise. |
 | `notifications` | Tells the user about events on their own accounts (a listing approved or rejected, an account paused for safety). No marketing. |
 | `offscreen` | Opens an invisible extension page to use Chrome's built-in on-device language model to draft a buyer reply when the user enabled it. No web page is loaded, nothing is sent to a third party. |
-| hôtes Vinted | The user's own Vinted seller accounts: reading their activity and carrying out the actions they order. |
+| hôtes Vinted | The user's own Vinted seller accounts: reading their activity and carrying out the actions they order. Only the Vinted countries that use the euro (plus vinted.com); another currency is never read or converted. |
 | `*.vinted.net`, `*.amazonaws.com` | Vinted's image server (photos of the user's own listings) and the Amazon S3 storage from which Vinted and Vestiaire Collective serve shipping-label PDFs. |
 | transporteurs | Public parcel status for tracking numbers the user is waiting for, at most 12 reads per hour per carrier, only when VRM's server cannot read it. |
 | `vrm.center`, base Supabase | The VRM app that drives the extension and the database where the user's own space is stored (EU). |
-| facultatifs (Leboncoin, Vestiaire, eBay, outils d'achat) | Optional host permissions, not requested at install: requested at runtime only when the user taps “Allow” in the extension (Leboncoin and Vestiaire Collective page scripts are registered with `chrome.scripting.registerContentScripts` only once granted). Without them, nothing is read or done on those sites. (5.793, 23 déc.) |
+| facultatifs (Leboncoin, Vestiaire, eBay, outils d'achat) | Optional host permissions, not requested at install: requested at runtime only when the user taps “Allow” in the extension (Leboncoin and Vestiaire Collective page scripts are registered with `chrome.scripting.registerContentScripts` only once granted). Without them, nothing is read or done on those sites. eBay.de, eBay.it and eBay.es only serve to fetch the shipping label the buyer already paid for a sale on that site (never a label purchase). (5.793, 23 déc. ; 5.800, 24 déc.) |
 
 ### L'automatisation (le vrai risque, la réponse honnête)
 

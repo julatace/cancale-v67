@@ -208,6 +208,16 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'a-distance-999', date: '2026-12-23', titre: 'À distance, dès l’offre à 9,99 €', phrase: 'Tes gestes depuis le téléphone, faits par ton ordinateur.', tab: 'adistance', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'sites-arrive-bientot', date: '2026-12-23', titre: 'Leboncoin et Vestiaire : arrive bientôt', phrase: 'Leur bouton reste dans le Menu, marqué « Arrive bientôt ».', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'extension-pilotage', date: '2026-12-23', titre: 'Administration : piloter l’extension des clients', phrase: 'Couper une fonction, choisir la version, voir les pannes.', tab: 'settings', pour: 'proprietaire', mode: 'tous', sites: ['tous'] },
+  // (24 déc., ext. 5.802 `stagpanneau` `numtuile` `imagesgardees`) Julien : « un bouton republier en un clic dans l'extension pour
+  // remonter les annonces qui stagnent » ; le N° sur chaque tuile ; la grille ne clignote plus quand on la touche.
+  { id: 'ext-stagnantes-panneau', date: '2026-12-24', titre: 'Republier tes annonces qui stagnent', phrase: 'Dans l’extension, en un toucher, puis ton « Lancer ».', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (24 déc., ext. 5.800 `bienvenueinstall` `pagedesinstall`) Chrome Web Store : la connexion s'ouvre seule à l'installation,
+  // une page à la désinstallation ; l'accord pour la session Vinted dit ce qui part, où, et rien avant SON accord.
+  { id: 'ext-installation-claire', date: '2026-12-24', titre: 'L’extension s’installe et se connecte seule', phrase: 'Ta session Vinted part seulement après ton accord.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (24 déc., ext. 5.800 `voircommeext`) Julien : « un mode gratuit, 9,99, 19,99 et 24,99 […] que sur mon compte administrateur » —
+  // le même « Voir comme » que l'app, dans le panneau de l'extension ; le serveur décide.
+  { id: 'voir-comme-extension', date: '2026-12-24', titre: 'Voir comme un client, dans l’extension', phrase: 'Gratuit ou payant : le panneau d’un client, sans rien changer.', tab: 'settings', pour: 'proprietaire', mode: 'tous', sites: ['tous'] },
+  // (23 déc., 14 h 27) Julien : « c'est à partir de 19,99 la compta » ; « tu peux voir tes achats et tes ventes, mais pas la somme », « ni les analyses ».
   { id: 'offres-compta-1999', date: '2026-12-23', titre: 'Les offres, dites plus clairement', phrase: 'Totaux, analyses et compta dès 19,99 €.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'pause-abonnement', date: '2026-12-23', titre: 'Une pause d’abonnement, de 1 à 3 mois', phrase: 'En résiliant : rien prélevé, reprise au même prix.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'messages-plus-clairs', date: '2026-12-23', titre: 'Messages plus clairs', phrase: 'Bulles nettes, offre en carte, site sur chaque conversation.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'], cible: '[data-fil-site-pastille]' },

@@ -4737,4 +4737,7 @@ Une ligne par chantier.
 - **24 déc. · Pour le train ext 19** : `?annonce=<id>&numero=modifier` ouvre CETTE annonce (`src/lienAnnonce.js`) ; archive au-delà de 300 conversations ; « Vinted a bloqué » dans Mes comptes seulement (`audit-train19-app`).
 
 - **24 déc. · Fraîcheur** : compte freiné (403) ou ventes lues par leur détail ⇒ jamais « Vinted a changé » ; « On corrige » à l'Administration · `2026-12-24-fraicheur-403.md`. « Ne pas toucher » sur la fiche (`vrm_ne_pas_toucher`, `audit-gardes-automatismes`).
+### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 24 déc. 2026, vieilles PR d'extension : taille < 60 000 octets)
+- **24 déc. · Train ext 18 (ext. 5.800.0)** : bravo et bilan, panneau autonome, Leboncoin et Vestiaire facultatifs (`lbcvcoptionnel`), arrêt fantôme visible (`arretvisible`), design du panneau, « Réponses rapides » dit son état, plus de « meilleure heure » ; 5.791–5.799 jamais servies par ce train · `historique-vinted-extension.md` (fin) · geste : installer 5.800.0.
+
 - **23 déc. · Plus jamais de carte « Recto verso » à l'impression (Julien : « Je veux jamais que ça me demande ça ; il faut jamais que ce soit recto verso »)** : « Imprimer » imprime ; PDF une face gardé ; remplace la carte du 22 déc. · `audit-impression-une-face` R · geste : aucun.

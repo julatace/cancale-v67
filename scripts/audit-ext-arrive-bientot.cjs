@@ -36,7 +36,9 @@ function juger(src, bavard) {
   const mO = /\nfunction offreDeReponse\(j, at\) \{[\s\S]*?\n\}\n/.exec(fond);
   let OD = null;
   // eslint-disable-next-line no-new-func
-  try { OD = mO ? new Function('OFFRE_PLANS', 'planTout', 'OFFRE_ACTIONS', 'entierOuNull', 'offreRepart', mO[0] + '\nreturn offreDeReponse;')(['gratuit', 'extension', 'pro', 'illimite'], () => true, [], (x) => (Number.isInteger(x) ? x : null), () => null) : null; } catch (_) { OD = null; }
+  // 5.802 (`apercuapp`) : offreDeReponse lit aussi la portée de l'app — le VRAI bloc du fond (PORTEES_APP … apercuAppDe) est posé avec elle.
+  const mP = /\nconst PORTEES_APP = [\s\S]*?\nfunction apercuAppDe\(j\) \{[\s\S]*?\n\}\n/.exec(fond);
+  try { OD = mO ? new Function('OFFRE_PLANS', 'planTout', 'OFFRE_ACTIONS', 'entierOuNull', 'offreRepart', 'VUES_VOIR_COMME_EXT', (mP ? mP[0] : '') + mO[0] + '\nreturn offreDeReponse;')(['gratuit', 'extension', 'pro', 'illimite'], () => true, [], (x) => (Number.isInteger(x) ? x : null), () => null, []) : null; } catch (_) { OD = null; }
   if (!OD) dit(false, 'B2 offreDeReponse existe');
   else {
     const base = { ok: true, plan: 'pro', droits: { plateformes: ['vinted'] } };

@@ -25,7 +25,7 @@
 const { chromium } = require(require('path').join(__dirname, '..', 'node_modules', 'playwright'));
 const fs = require('fs'), path = require('path');
 const racine = path.join(__dirname, '..');
-let INJ = fs.readFileSync(path.join(racine, 'vinted-sync-extension', 'lbc-inject.js'), 'utf8');
+let INJ = require('./_canal-banc.cjs').pontPage('lbc') + fs.readFileSync(path.join(racine, 'vinted-sync-extension', 'lbc-inject.js'), 'utf8')   // 17 déc. : le capteur parle par le port privé ; le pont de banc le recopie sur `window`
 const PROUVE = process.argv.includes('--prouve');
 if (PROUVE) {
   // Réaffaiblissement : la feuille note sa VALEUR au lieu de son seul type.

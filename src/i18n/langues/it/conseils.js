@@ -86,8 +86,6 @@ export default {
   "aidext.republier.r": "Per ogni articolo: VRM lo salva (foto, descrizione), crea una bozza, ritira il vecchio annuncio, poi mette online la bozza dopo il tuo ritardo (15 min di base). Preferiti e visualizzazioni non seguono. Scegli tu articoli, ordine e intervallo. Se Vinted rifiuta di ritirare l’annuncio, non si fa altro. Tieni aperta la scheda vinted.fr.",
   "aidext.programmer.q": "La mia ripubblicazione programmata non è partita",
   "aidext.programmer.r": "All’ora stabilita servono questo browser aperto, l’estensione connessa e la scheda vinted.fr dello stesso account. Altrimenti non parte niente: il pannello dice «Non partita» con il motivo e propone «Rilancia ora» o «Cancella».",
-  "aidext.heures.q": "Gli orari migliori per ripubblicare",
-  "aidext.heures.r": "Calcolati sulle tue vendite provate di questo account (ultimi 12 mesi, ora di Parigi, giorno della vendita). Servono almeno 30 vendite con orario, altrimenti «vendite insufficienti per concludere». È un suggerimento: «Scegli» compila l’ora, programmi tu.",
   "aidext.favoris.q": "Messaggi ai preferiti",
   "aidext.favoris.r": "Partono al tuo clic, dalla scheda vinted.fr, uno alla volta, con una pausa casuale da 20 a 60 s e al massimo 15 all’ora. L’offerta allegata è una vera offerta Vinted. «Inviato» si dice solo dopo aver riletto il messaggio. Leboncoin non dice chi ha messo nei preferiti: lì nessuno riceve messaggi.",
   "aidext.offres.q": "Accettare le offerte automaticamente",

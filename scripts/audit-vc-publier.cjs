@@ -389,7 +389,7 @@ function faire({ numero = '401', vendus = [], preuveKO = false, posted = [], pos
       { id: 900003, name: 'Adidas', price: 50 } ] }) }));
     await pi.goto('https://fr.vestiairecollective.com/members/');
     await pi.addScriptTag({ content: 'window.__msgs=[];window.addEventListener("message",(e)=>{if(e.data&&e.data.__tag==="CANCALE_VC")window.__msgs.push(e.data)});' });
-    await pi.addScriptTag({ content: inj });
+    await pi.addScriptTag({ content: require('./_canal-banc.cjs').pontPage('vc') + inj /* 17 déc. (5.677) : pont de banc du port privé */ });
     await pi.evaluate(() => fetch('https://apiv2.vestiairecollective.com/users/me/product-listings?offset=0&limit=20').then((r) => r.text()));
     await pi.waitForTimeout(800);
     const msgs = await pi.evaluate(() => window.__msgs.filter((m) => m.kind === 'vcannonces'));
@@ -414,7 +414,7 @@ function faire({ numero = '401', vendus = [], preuveKO = false, posted = [], pos
     });
     await pd.goto('https://fr.vestiairecollective.com/members/');
     await pd.addScriptTag({ content: 'window.__msgs=[];window.addEventListener("message",(e)=>{if(e.data&&e.data.__tag==="CANCALE_VC")window.__msgs.push(e.data)});' });
-    await pd.addScriptTag({ content: inj });
+    await pd.addScriptTag({ content: require('./_canal-banc.cjs').pontPage('vc') + inj /* 17 déc. (5.677) : pont de banc du port privé */ });
     await pd.evaluate(() => Promise.all([fetch('https://apiv2.vestiairecollective.com/users/me/awaiting-shipping-items?offset=0').then((r) => r.text()), fetch('https://apiv2.vestiairecollective.com/orders/current-light').then((r) => r.text())]));
     await pd.waitForTimeout(800);
     const mv = await pd.evaluate(() => window.__msgs.filter((m) => m.kind === 'vcventes'));
@@ -442,7 +442,7 @@ function faire({ numero = '401', vendus = [], preuveKO = false, posted = [], pos
     });
     await pe.goto('https://fr.vestiairecollective.com/messages/');
     await pe.addScriptTag({ content: 'window.__msgs=[];window.addEventListener("message",(e)=>{if(e.data&&e.data.__tag==="CANCALE_VC")window.__msgs.push(e.data)});' });
-    await pe.addScriptTag({ content: inj });
+    await pe.addScriptTag({ content: require('./_canal-banc.cjs').pontPage('vc') + inj /* 17 déc. (5.677) : pont de banc du port privé */ });
     await pe.evaluate(() => Promise.all(['https://apiv2.vestiairecollective.com/notification-feed-counter/v2', 'https://apiv2.vestiairecollective.com/users/me/conversations', 'https://apiv2.vestiairecollective.com/partners/zendesk/conversations'].map((u) => fetch(u).then((r) => r.text()))));
     await pe.waitForTimeout(800);
     const me = await pe.evaluate(() => window.__msgs.filter((m) => m.kind === 'vccompteur' || m.kind === 'vcmessages'));
@@ -473,7 +473,7 @@ function faire({ numero = '401', vendus = [], preuveKO = false, posted = [], pos
     });
     await pf.goto('https://fr.vestiairecollective.com/my-orders/');
     await pf.addScriptTag({ content: 'window.__msgs=[];window.addEventListener("message",(e)=>{if(e.data&&e.data.__tag==="CANCALE_VC")window.__msgs.push(e.data)});' });
-    await pf.addScriptTag({ content: inj });
+    await pf.addScriptTag({ content: require('./_canal-banc.cjs').pontPage('vc') + inj /* 17 déc. (5.677) : pont de banc du port privé */ });
     await pf.evaluate(() => Promise.all(['https://apiv2.vestiairecollective.com/users/me/orders?offset=0', 'https://apiv2.vestiairecollective.com/orders/current-light', 'https://apiv2.vestiairecollective.com/users/me/awaiting-shipping-items'].map((u) => fetch(u).then((r) => r.text()))));
     await pf.waitForTimeout(800);
     const ma = await pf.evaluate(() => window.__msgs.filter((m) => m.kind === 'vcachats'));

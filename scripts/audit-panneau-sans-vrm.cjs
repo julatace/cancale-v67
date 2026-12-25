@@ -31,6 +31,15 @@ const PERMIS = [
   // (23 déc., train ext 17 — `extpaiement`, 5.784) les CGV, à LIRE avant de cocher la case d'achat dans le panneau (droit
   //   de la consommation) : la page légale publique, aucun geste de vente.
   /<a href="https:\/\/vrm\.center\/legal\/cgv\.html" target="_blank" rel="noopener">/,
+  // (24 déc., train ext 19 — 5.802) le N° de rangement sur chaque tuile ouvre la FICHE de l'article dans VRM : le N° est
+  //   une donnée de VRM (carton), pas un geste sur un site (prix, republier, offres restent dans le panneau).
+  /<a class="num5" href="https:\/\/vrm\.center\/\?tab=annonces&site=vinted&annonce=\$\{encodeURIComponent\(String\(x\.id\)\)\}&numero=mod/,
+  // (24 déc., train ext 19) « Écrire au support » dans l'aide : l'écran support de l'app, aucun geste de vente.
+  /<a class="rg5" href="https:\/\/vrm\.center\/\?tab=settings&reglage=support" target="_blank" rel="noopener" data-aide6-s/,
+  // (24 déc., train ext 19 — `parrainlien`) « Mes filleuls » : l'écran Parrainage de VRM (lecture), aucun geste de vente.
+  /<a class="vu-lien" href="https:\/\/vrm\.center\/\?tab=parrainage" target="_blank" rel="noopener" data-of8-filleuls>/,
+  // (24 déc., train ext 19 — accord des jetons) la politique de confidentialité de l'extension, page légale publique.
+  /<a href="https:\/\/vrm\.center\/legal\/extension\.html" target="_blank" rel="noopener">Confidentialité<\/a>/,
 ];
 const INTERDITS = [/vue=republier/, /vue=favoris/, /vue=offres/, /section=discretion/, /data-auto-modifier/];
 function verifier(src) {

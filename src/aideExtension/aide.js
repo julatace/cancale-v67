@@ -15,7 +15,8 @@
 export const REPONSE_SOUS_HEURES = 24;
 
 // L'ordre d'affichage. Chaque id a sa question et sa réponse (`aidext.<id>.q`, `aidext.<id>.r`) dans les 5 langues.
-export const QUESTIONS = Object.freeze(['arret', 'captcha', 'ralentir', 'plafonds', 'compte', 'republier', 'programmer', 'heures', 'favoris', 'offres', 'baisse', 'passu', 'importer']);
+// (24 déc., sans-meilleure-heure — décision de Julien du 23 déc.) la question `heures` (« meilleure heure ») est RETIRÉE : ne pas la remettre.
+export const QUESTIONS = Object.freeze(['arret', 'captcha', 'ralentir', 'plafonds', 'compte', 'republier', 'programmer', 'favoris', 'offres', 'baisse', 'passu', 'importer']);
 
 // Minuscules, sans accents ni ponctuation (« Pourquoi s'est-elle arrêtée ? » ⇒ « pourquoi s est elle arretee »).
 export const normaliser = (t) => String(t == null ? '' : t).toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();

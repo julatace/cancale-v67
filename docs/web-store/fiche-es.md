@@ -14,7 +14,7 @@
 
 **Resumen** (leído del paquete, `_locales/es/messages.json`, 119 caracteres de 132):
 <!-- resume -->
-Conecta tus cuentas de Vinted, Leboncoin y Vestiaire a VRM: anuncios, ventas, paquetes y etiquetas, desde tu navegador.
+Conecta tus cuentas de Vinted y eBay a VRM: anuncios, ventas, paquetes y etiquetas, desde tu navegador.
 <!-- /resume -->
 
 **Descripción**:
@@ -55,7 +55,7 @@ traducción sirve para leerla.)
 
 ### Finalidad única
 <!-- objectif -->
-Conectar las propias cuentas de reventa del usuario (Vinted, Leboncoin, Vestiaire Collective) con su espacio VRM: guardar en VRM su actividad de venta leída en estos sitios y ejecutar en esas cuentas las acciones de venta que pide desde VRM.
+Conectar las propias cuentas de reventa del usuario (Vinted y eBay; Leboncoin y Vestiaire Collective solo con su permiso opcional) con su espacio VRM: guardar en VRM su actividad de venta leída en estos sitios y ejecutar en esas cuentas las acciones de venta que pide desde VRM.
 <!-- /objectif -->
 
 ### Justificación de los permisos
@@ -78,11 +78,11 @@ Conectar las propias cuentas de reventa del usuario (Vinted, Leboncoin, Vestiair
 
 | sitio | justificación |
 |---|---|
-| `https://*.vinted.fr/*`, `https://*.vinted.com/*`, `https://*.vinted.it/*`, `https://*.vinted.de/*`, `https://*.vinted.be/*`, `https://*.vinted.nl/*`, `https://*.vinted.es/*`, `https://*.vinted.pt/*`, `https://*.vinted.at/*`, `https://*.vinted.lu/*`, `https://*.vinted.ie/*`, `https://*.vinted.fi/*`, `https://*.vinted.sk/*`, `https://*.vinted.lt/*`, `https://*.vinted.gr/*`, `https://*.vinted.hr/*` | Las cuentas de Vinted del usuario: leer su actividad, ejecutar sus acciones. |
+| `https://*.vinted.fr/*`, `https://*.vinted.com/*`, `https://*.vinted.it/*`, `https://*.vinted.de/*`, `https://*.vinted.be/*`, `https://*.vinted.nl/*`, `https://*.vinted.es/*`, `https://*.vinted.pt/*`, `https://*.vinted.at/*`, `https://*.vinted.lu/*`, `https://*.vinted.ie/*`, `https://*.vinted.fi/*`, `https://*.vinted.sk/*`, `https://*.vinted.lt/*`, `https://*.vinted.gr/*`, `https://*.vinted.hr/*` | Las cuentas de Vinted del usuario: leer su actividad, ejecutar sus acciones. Solo los países de Vinted con euro (más vinted.com): otra moneda nunca se lee ni se convierte. |
 | `https://*.vinted.net/*` | Las fotos de sus anuncios de Vinted (servidor de imágenes de Vinted), para adjuntarlas al mismo anuncio en otro sitio. |
 | `https://*.amazonaws.com/*` | Vinted y Vestiaire Collective sirven los PDF de las etiquetas desde un almacenamiento Amazon S3; la extensión los descarga para guardarlos con la venta. |
 | opcional (`optional_host_permissions`): `https://*.leboncoin.fr/*` | Las cuentas de Leboncoin del usuario. No se pide al instalar: solo cuando el usuario toca «Autorizar» en la extensión; sin este acceso, no se lee ni se hace nada en este sitio. |
-| opcional (`optional_host_permissions`): `https://*.ebay.fr/*`, `https://*.ebay.com/*` | Las cuentas de eBay del usuario: preparar un anuncio desde VRM, recuperar la etiqueta de una venta. No se pide al instalar: solo cuando el usuario toca «Autorizar» en la extensión; sin este acceso, no se lee ni se hace nada en este sitio. |
+| opcional (`optional_host_permissions`): `https://*.ebay.fr/*`, `https://*.ebay.com/*`, `https://*.ebay.de/*`, `https://*.ebay.it/*`, `https://*.ebay.es/*` | Las cuentas de eBay del usuario: preparar un anuncio desde VRM, recuperar la etiqueta de una venta. eBay.de, eBay.it y eBay.es: solo recuperar la etiqueta de envío ya pagada por el comprador de una venta en ese sitio (nunca una compra de etiqueta). No se pide al instalar: solo cuando el usuario toca «Autorizar» en la extensión; sin este acceso, no se lee ni se hace nada en este sitio. |
 | opcional (`optional_host_permissions`): `https://i.ebayimg.com/*` | Las fotos públicas de SUS anuncios de eBay: solo la huella de una foto (nunca la imagen, sin cookie), para reconocer la misma foto que un anuncio de Vinted. No se pide al instalar: solo cuando el usuario toca «Autorizar» en la extensión; sin este acceso, no se lee ni se hace nada en este sitio. |
 | opcional (`optional_host_permissions`): `https://*.vestiairecollective.com/*` | Las cuentas de Vestiaire Collective del usuario: leer su actividad, publicar o releer el anuncio que deposita desde VRM. No se pide al instalar: solo cuando el usuario toca «Autorizar» en la extensión; sin este acceso, no se lee ni se hace nada en este sitio. |
 | `https://www.mondialrelay.fr/*`, `https://www.mondialrelay.be/*`, `https://ws.chronopost.fr/*`, `https://carrier.vintedgo.com/*` | Leer el estado público de los paquetes que el usuario espera (número de seguimiento) cuando el servidor de VRM no puede; como máximo 12 lecturas por hora y por transportista. |
