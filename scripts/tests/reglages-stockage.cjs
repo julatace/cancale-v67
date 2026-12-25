@@ -11,10 +11,10 @@ let fail=true,pushes=0;const tasks=[],errors=[];const AUTH={user:{id:'vendeur-a'
 const api=new Function('AUTH','localStorage','setTimeout','clearTimeout','cloudPush','_emitSync',`
  const SYNC_KEYS=['reglage'];let _settingsRevision=0,_saveTimers={};const _failedLocalSaves=new Map();
  const readSession=()=>({user:AUTH.user});const window={dispatchEvent:()=>{}};const Event=class{};const CustomEvent=class{};
- const _saveQuand={},_saveRun={},_saveEnAttente={},_saveAvant={},_avantCopieLocale={},_clesRelues=new Map(),REGLAGES_AUTO_CLES=[],REGLES_GESTES={},HORS_FILE=[],_baseNuage=null,CLE_JOURNAL_NUMEROS='j';
+ const _saveQuand={},_saveRun={},_saveEnAttente={},_saveAvant={},_avantCopieLocale={},_clesRelues=new Map(),REGLAGES_AUTO_CLES=[],REGLES_GESTES={},HORS_FILE=[],_baseNuage=null,CLE_JOURNAL_NUMEROS='j',CLES_PRIX_JOURNAL=[];
  const fusionALaSauvegarde=(k,v)=>({v});const _lireJson=t=>{try{return t==null?undefined:JSON.parse(t);}catch(_){return undefined;}};const egalStable=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  const sessionStorage={getItem:()=>null,setItem:()=>{}};const noterChangements=()=>false;const enFile=()=>false;const noterSaisie=()=>{};const signalerFile=()=>{};const emettreClesRelues=()=>{};
- const horsLigneMaintenant=()=>false;const gesteHLEnAttenteSur=()=>false;const noterGesteHL=()=>{};const noterJournalNumeros=()=>{};const ecrireReglagesAutoLigne=()=>{};const pousserReglageAuto=()=>{};const conflitNumerosNuage=()=>{};
+ const horsLigneMaintenant=()=>false;const gesteHLEnAttenteSur=()=>false;const noterGesteHL=()=>{};const noterJournalNumeros=()=>{};const noterJournalPrixAchat=()=>{};const ecrireReglagesAutoLigne=()=>{};const pousserReglageAuto=()=>{};const conflitNumerosNuage=()=>{};
  const planifierEnvoiParesseux=()=>{throw Error('envoi paresseux inattendu pour un vrai réglage');};
  ${paresseux}
  ${source};return {save,failed:_failedLocalSaves,revision:()=>_settingsRevision};

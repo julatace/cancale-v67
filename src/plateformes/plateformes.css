@@ -379,7 +379,7 @@
    et Entrée ouvre LA fiche (`data-fiche-ligne-ouvre` : le même chemin que le toucher de la rangée, src/ficheLigne.js). Avant, la
    rangée ne s'ouvrait qu'au toucher (WCAG 2.1.1). Il garde l'allure du titre ; sa zone de toucher fait 44 px de haut. */
 :root:root:root:root:root:root body .vrm-pf-titre-ouvrir {
-  position: relative !important; display: flex !important; align-items: center !important; flex: 1 1 auto !important; min-width: 44px !important; min-height: 0 !important; height: auto !important;
+  position: relative !important; display: flex !important; align-items: center !important; flex: 1 1 auto !important; min-width: 44px !important; min-height: 44px !important; height: auto !important;
   margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 4px !important; background: none !important; box-shadow: none !important;
   color: inherit !important; font: inherit !important; letter-spacing: inherit !important; text-align: left !important; cursor: pointer !important; filter: none !important; transform: none !important;
 }
