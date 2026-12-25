@@ -20012,7 +20012,12 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
         écrans de la barre du bas, toujours au même endroit ; la barre du bas ne change pas (règle du 19 déc.). Banc messages-partout. */}
     {ONGLETS_ROND_MESSAGES.has(ongletV4) && !ongletMessagesVisible() && !attenteEsp ? <Natif.ActionsCoque ecran sansCompte messages={{ horsLigne: horsLigneTete, n: nMsg || (nAlertesV4 > 0 ? true : undefined), libelle: tr('nav.messages'), libellePastille: nMsg ? `${tr('nav.messages')} · ${nMsg}` : nAlertesV4 > 0 ? tr('alertesG.n', { n: nAlertesV4 }) : '', icone: <Natif.IconeV3 nom="message" taille={18}/>, onOuvrir: () => { revenirSurOnglet(); ouvrirEntree(ONGLET_MESSAGES, setTab); } }}/> : null}
     {/* (23 déc., navigation « comme Boursorama ») Dans un espace de site, le « ⋯ » de SA tête (BandeauEspace) porte le Menu : pas de second rond. */}
-    {ongletV4 !== 'journee' && !enEspace && !(ongletV4 === 'garage' && titreStock && titreStock.sansPlus) ? rondMenu : null}
+    {/* ⚠️ (25 déc.) EXCEPTION Annonces : l'écran a SA propre feuille d'actions (Sélectionner, Modifier en masse, Republier, Prix mini,
+        Prix d'achat…) ouverte par `vrm:v4-plus` — que SEUL `rondMenu` déclenchait. Le « ⋯ » de l'espace (BandeauEspace) ne porte que la
+        navigation (Comptes, Réglages, Menu), pas ces gestes : sans ce rond, le prix mini et les actions en lot étaient injoignables au
+        téléphone dans l'espace Vinted (banc prix-mini-en-ligne, 12 rouges au 390). Annonces PREND toujours `vrm:v4-plus` (le repli vers le
+        Menu ne se déclenche pas). L'espace eBay (ongletV4 'ebay') garde zéro rond (navigation-sites E7). */}
+    {ongletV4 === 'annonces' || (ongletV4 !== 'journee' && !enEspace && !(ongletV4 === 'garage' && titreStock && titreStock.sansPlus)) ? rondMenu : null}
     {/* (10 déc., Julien : « en haut, je n'ai plus l'onglet pour pouvoir voir tous les derniers onglets ») LE MENU, en haut à droite
         de chaque grand titre de la barre du bas : un rond « grille » qui ouvre le Menu (Stock, Messages, E-mails, Paramètres, eBay,
         Leboncoin, Vestiaire…) d'un toucher — le « ⋯ » garde la feuille de l'écran. Les sous-pages (Stock, Messages…) y reviennent

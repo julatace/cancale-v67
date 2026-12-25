@@ -225,7 +225,13 @@ async function mode(b, vp, sombre) {
       let nTot = 0;
       for (const q of qs) {
         if (q) await toucherQuestion(pg, q);
-        const t = await texteSegment(pg, 'resume', '[data-v2-argent-versements] .n-rangee, [data-v2-argent-versements] tr, [data-v2-argent-versements] [role="row"], [data-a-venir-ligne], [data-av-vente], .vg-av-groupe-eur');
+        // (25 déc.) La section « Analyses » (`.argan`, src/argent/AnalysesArgent.jsx, lot argent-analyses du 23-24 déc.) a REJOINT le
+        // Résumé du mois : ses constats détaillent, par mois, des montants (« 30,00 € sortis », « bénéfice brut », paniers…) qui
+        // coïncident parfois avec le résumé du mois (ici « Ce qui sort · Achats −30,00 € » = le prix d'achat du seul article vendu en
+        // octobre, le MÊME chiffre revu par le constat « ce qui est sorti du stock »). U jugeait le RÉSUMÉ DU MOIS (« la barre du mois
+        // ne redit pas l'affiche ») : on écarte `.argan` pour garder cette portée — un vrai doublon du résumé reste rouge ; la
+        // cohérence interne des Analyses est jugée par compta-claire (toute la page).
+        const t = await texteSegment(pg, 'resume', '.argan, [data-v2-argent-versements] .n-rangee, [data-v2-argent-versements] tr, [data-v2-argent-versements] [role="row"], [data-a-venir-ligne], [data-av-vente], .vg-av-groupe-eur');
         const { n, redits } = montantsRedits(t); nTot += n;
         check(redits.length === 0, `${nom} — U Argent → Mois${q ? ' · ' + q : ''} : chaque montant visible écrit une fois (${n} montants${redits.length ? ', redits : ' + redits.join(' · ') : ''})`);
       }
@@ -257,7 +263,10 @@ async function mode(b, vp, sombre) {
       const boutons = await pg.evaluate(() => [...document.querySelectorAll('[data-argent-vue="declarer"] :is(button, a, [role="button"])')].filter((e) => e.checkVisibility() && /J.ai déclaré|Noter ma déclaration|C.est déclaré/i.test(e.innerText)).map((e) => e.innerText.trim()));
       check(boutons.length === 1, `${nom} — J Déclarer : UN seul « J'ai déclaré » (${boutons.length} : ${JSON.stringify(boutons)})`);
       const t = await texteSegment(pg, 'declarer', '[data-revision-ligne], [data-v2-revision] .n-rangee, [data-revision] li');
-      const norm = t.replace(/[\u202f\u00a0]/g, ' ');
+      // (25 déc.) « Le montant à déclarer » est le GRAND chiffre : son « € » est un morceau à part (« 300,00 » puis « € » sur deux
+      // nœuds), comme le reconnaît déjà U (« le montant en morceaux », ligne 233). On recolle tout « nombre € » (saut de ligne compris)
+      // avant de compter, pour juger la RÈGLE (le montant et les cotisations une fois chacun), pas la coupe visuelle du grand chiffre.
+      const norm = t.replace(/[\u202f\u00a0]/g, ' ').replace(/(\d)\s*€/g, '$1 €');
       const compte = (x) => (norm.match(new RegExp('(?<![\\d,])(?<!\\d )' + x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || []).length;
       check(compte('300,00 €') === 1 && compte('37,20 €') === 1, `${nom} — J la période ouverte : « 300,00 € » et « 37,20 € » écrits une fois chacun (${compte('300,00 €')} · ${compte('37,20 €')})`);
       const o = await orangesRendus(pg); check(o.length === 0, `${nom} — O Argent → Déclarer : aucun orange rendu`, o);
