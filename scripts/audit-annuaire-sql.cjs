@@ -87,10 +87,11 @@ essaie('le groupe', () => {
   dit(F(U.B, 'vrm_annuaire_lister', '', 'accompagnement', 0).total === 0 && F(U.B, 'vrm_annuaire_lister', '%', '', 0).total === 0, 'le filtre et la recherche trient vraiment (« % » n’est pas un joker)');
 });
 essaie('images', () => {
-  const vois = (u) => F(u, 'vrm_annuaire_dossier_visible', G), ecris = (u) => F(u, 'vrm_annuaire_dossier_a_moi', G);
+  const oui = (u, f, d) => { const r = en(u, `select public.${f}('${d}');`); if (!r.ok) throw new Error(r.err); return r.out.split('\n').pop() === 't'; };
+  const vois = (u) => oui(u, 'vrm_annuaire_dossier_visible', G), ecris = (u) => oui(u, 'vrm_annuaire_dossier_a_moi', G);
   dit(vois(U.B) === true && ecris(U.A) === true && ecris(U.B) === false, 'images : un groupe de l’annuaire se voit, seul son propriétaire y écrit');
   F(U.A, 'vrm_annuaire_fiche_ranger', G, false, 'formation', 'https://www.exemple.test/atelier?ref=cam', false, '', '');
-  dit(vois(U.B) === false && vois(U.A) === true && F(U.A, 'vrm_annuaire_dossier_visible', '../' + G) === false, 'images : hors de l’annuaire, plus visibles de personne sauf du groupe');
+  dit(vois(U.B) === false && vois(U.A) === true && oui(U.A, 'vrm_annuaire_dossier_visible', '../' + G) === false, 'images : hors de l’annuaire, plus visibles de personne sauf du groupe');
   F(U.A, 'vrm_annuaire_fiche_ranger', G, true, 'formation', 'https://www.exemple.test/atelier?ref=cam', false, `${G}/photo-0123456789ab.jpg`, '');
 });
 essaie('demander', () => {
