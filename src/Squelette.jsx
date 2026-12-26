@@ -79,14 +79,16 @@ const aDesRetraitsRanges = () => { try { const l = JSON.parse(localStorage.getIt
 // `window.__vrmFormeEcran` (public/demarrage-titres.js, fabriqué par scripts/audit-demarrage-titres.cjs `formes`, styles `.fe` dans
 // index.html) : les vrais boutons, les vrais noms, les nombres et les lignes gris. Une seule source ⇒ rien ne bouge entre l'écran de
 // démarrage, le squelette et l'écran vrai (banc squelette-a-sa-place, ± 4 px). Script absent ⇒ des rangées, comme un écran sans forme.
+const ECRANS_SITE = new Set(['annonces', 'ventes', 'achats', 'messages']);
 const formeSite = (ecran) => {
   let html = '';
   try {
-    const cle = ecran === 'messages' && window.__vrmMsgZone === 'favoris' ? 'favoris' : ecran;
+    const cle = ecran === 'messages' && (window.__vrmMsgZone === 'favoris' || window.__vrmMsgZoneEspace === 'favoris') ? 'favoris' : ecran;
     const esp = lireEspacePage().espace;
     html = window.__vrmFormeEcran ? window.__vrmFormeEcran(cle, esp ? esp.site : (document.documentElement.getAttribute('data-vrm-espace') === 'attente' || document.documentElement.getAttribute('data-vrm-boot-espace') === 'attente') ? 'vinted' : '') : '';
   } catch (_) { html = ''; }
-  return html ? <div className="vrm-boot-sq fe-app" aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }}/> : <Attente forme="rangees" n={7} titre/>;
+  // Messages et Favoris (leur grand titre sous la barre) : la page commence 4 px plus bas que leur contenu vrai.
+  return html ? <div className="vrm-boot-sq fe-app" aria-hidden="true" style={ecran === 'messages' ? { marginTop: -4 } : undefined} dangerouslySetInnerHTML={{ __html: html }}/> : <Attente forme="rangees" n={7} titre/>;
 };
 // (17 déc., finitions — audit UX #21) Paramètres : il attendait sous la forme GÉNÉRIQUE (un bloc de rangées) puis l'écran posait la
 // recherche, la rangée du compte et la liste groupée, d'un coup : tout sautait. La forme v4 au pixel (mesurée à 390, sombre,
@@ -144,6 +146,8 @@ const FORME_GENERIQUE = () => <Attente forme="rangees" n={7} titre/>;
 
 export function Squelette({ ecran, ordi = false, ...rest }) {
   const F = FORMES[ecran] || FORME_GENERIQUE;
-  return <div className="vrm-squelette n-page-contenu" data-squelette={ecran} role="status" aria-busy="true" aria-label={tr('natif.attente')} {...rest}>{F({ ordi })}</div>;
+  // (26 déc.) Une forme qui porte de VRAIS boutons ne pulse pas : ils pâlissaient puis revenaient (les os gardent leur reflet).
+  const vrais = !ordi && ECRANS_SITE.has(ecran);
+  return <div className="vrm-squelette n-page-contenu" data-squelette={ecran} role="status" aria-busy="true" aria-label={tr('natif.attente')} style={vrais ? { animation: 'none' } : undefined} {...rest}>{F({ ordi })}</div>;
 }
 export default Squelette;

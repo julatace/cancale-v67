@@ -25004,7 +25004,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     publierSiNeuf('vrm_favoris_nouveaux', { n: nouveauxFav.annonces, at: Date.now() });
   }, [nouveauxFav]);
   const ventesFavorisHisto = useMemo(() => ventesPourHistorique({ ventes: sales.items || [], txnItem, conversations: convs.items || [], uid: favorisUid, annulee: (v) => classifyOrderStatus(v.status) === 'cancelled' }), [sales.items, txnItem, convs.items, favorisUid]);
-  const [zoneMessages,setZoneMessages]=React.useState('conversations');
+  const [zoneMessages,setZoneMessages]=React.useState(()=>{ try{ return only==='messages'&&window.__vrmMsgZoneEspace==='favoris'?'favoris':'conversations'; }catch(_){ return 'conversations'; } });   // (26 déc.) `?tab=favoris` : la zone dès le premier rendu (App.jsx `ongletLienSimple`), jamais « Messages » puis « Favoris »
   // (23 déc., navigation « comme Boursorama ») L'espace Vinted a DEUX onglets sur cet écran : « Messages » (les conversations) et « Favoris
   // et offres » (la zone Favoris) — la barre de l'espace pose la zone par `vrm:msg-zone-poser` (src/navigation/espaces.js).
   React.useEffect(() => { const f = (e) => { const z = e && e.detail; if (z === 'favoris' || z === 'conversations') setZoneMessages(z); }; window.addEventListener('vrm:msg-zone-poser', f); return () => window.removeEventListener('vrm:msg-zone-poser', f); }, []);

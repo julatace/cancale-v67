@@ -46,7 +46,7 @@
     s += bloc('fe-plein fe-15', 'creer', { top: 76, left: 22, right: 22 }, svg('croix', 18, 1.7) + '<em>' + T('ea.nouveau') + '</em>');
     var nom = site ? T('onglets.site.' + site) : '';
     var puce = plusieurs() ? pilule('spuce', nom || T('fsc.toutesCourt'), 0, !!nom, site === 'vinted' ? '<u><svg viewBox="4.25 0 15.51 24" width="8.7" height="13.4" fill="currentColor"><path d="' + TRACES.vinted + '"/></svg></u>' : site ? '<u></u>' : '', svg('chevron', 12, 2.4)) : '';
-    s += '<div class="fe-l fe-seg" style="top:140px">' + puce + pilule('segment', T('egalite.etat.enligne'), nb(C.enligne, 2, 2), 1) + pilule('segment', T('v4a.brouillons'), nb(C.apublier, 2, 2)) + pilule('segment', T('v4a.toutes'), nb(C.toutes, 2, 2)) + '</div>';
+    s += '<div class="fe-l fe-seg" data-sq-onglets="" style="top:140px">' + puce + pilule('segment', T('egalite.etat.enligne'), nb(C.enligne, 2, 2), 1) + pilule('segment', T('v4a.brouillons'), nb(C.apublier, 2, 2)) + pilule('segment', T('v4a.toutes'), nb(C.toutes, 2, 2)) + '</div>';
     var af = C.af === undefined ? 3 : nb(C.af, 0), sf = C.sf === undefined ? 2 : nb(C.sf, 0), y = 192;
     if (af || sf) { s += '<div class="fe-l fe-fav" style="top:192px">' + (af ? pilule('fav', T('v4a.f.avecFav'), af) : '') + (sf ? pilule('fav', T('v4a.f.sansFav'), sf) : '') + '</div>'; y = 236; }
     s += bloc('fe-tri', 'tri', { top: y, right: 26 }, svg('tri', 16, 1.8) + '<em>' + T('v4a.tri.recent') + '</em>');
@@ -55,7 +55,7 @@
   };
   F.ventes = function () {
     var C = js('vrm_stc_chiffres')[D['vv.seg.label'] || TEXTES.fr['vv.seg.label']] || {}, V = vue('ventes'), s = '';
-    s += '<div class="fe-l fe-stc" data-sq-repere="statuts" style="top:32px">' + (plusieurs() ? pilule('spuce', T('fsc.toutesCourt'), 0, 0, '', svg('chevron', 10, 2.4)).replace('fe-p"', 'fe-p fe-tous"') : '')
+    s += '<div class="fe-l fe-stc" data-sq-onglets="" data-sq-repere="statuts" style="top:32px">' + (plusieurs() ? pilule('spuce', T('fsc.toutesCourt'), 0, 0, '', svg('chevron', 10, 2.4)).replace('fe-p"', 'fe-p fe-tous"') : '')
       + pilule('spuce', T('vq.cours'), nb(C.envoyer, 3), 1) + pilule('spuce', T('vq.terminees'), nb(C.terminees, 3)) + pilule('spuce', T('vq.annulees'), nb(C.annulees, 3)) + pilule('spuce', T('vq.retours'), nb(C.retours, 3)) + '</div>';
     s += bloc('fe-t', 'filtre', { top: 80, left: 22 }, '<em>' + T('vq.toutes') + '</em>');
     s += bloc('fe-plein', 'plein', { top: 122, left: 22, right: 22 }, svg('imprimer', 19, 1.7) + '<em>' + T('v4.imprimer') + '</em>');
@@ -63,7 +63,7 @@
   };
   F.achats = function () {
     var V = vue('achats'), s = '', N = [['a3.o.retirer', 1], ['a3.o.route'], ['a3.o.confirmer'], ['a3.o.termines'], ['a3.annules']];
-    s += '<div class="fe-g" style="top:12px">'; for (var i = 0; i < N.length; i++) s += '<span class="fe-k' + (N[i][1] ? ' fe-on' : '') + '" data-sq-repere="acase"><em>' + T(N[i][0]) + '</em><b></b></span>'; s += '</div>';
+    s += '<div class="fe-g" data-sq-onglets="" style="top:12px">'; for (var i = 0; i < N.length; i++) s += '<span class="fe-k' + (N[i][1] ? ' fe-on' : '') + '" data-sq-repere="acase"><em>' + T(N[i][0]) + '</em><b></b></span>'; s += '</div>';
     s += '<div class="fe-l fe-stc fe-plate" style="top:128px"><span class="fe-p" data-sq-repere="apuce">' + svg('entonnoir', 16, 1.7) + '<em>' + T('av3.filtres') + '</em>' + svg('chevron', 12, 2.2) + '</span><span class="fe-p" data-sq-repere="apuce">' + svg('loupe', 16, 1.7) + '<em>' + T('v4.chercher') + '</em></span></div>';
     return s + labs(V, [200]) + liste(V, [[239, 115], [362, 115], [485, 115]], function (y0, h) { return bloc('fe-c', 'rangee', { top: y0, height: h }) + os('', 28, y0 + 16, 60, 60, 12) + os('', 104, y0 + 24, 150, 12, 6) + os('', 104, y0 + 48, 100, 11, 6); });
   };
