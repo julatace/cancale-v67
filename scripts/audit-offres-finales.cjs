@@ -400,7 +400,7 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   const tf2 = sansCommentaires(lire('src/tarifs/Tarifs.jsx'));
   const inc3 = sansCommentaires(lire('src/abonnement/offresInclus.js'));
   const catPF6 = lire('src/abonnement/catalogueOffres.js');
-  dit(/<ComparatifOffres\b/.test(tf2) && /L\('plateformes', 'comptes', 'plateformes', \{ plateformes: true \}\)/.test(catPF6) && /L\('iaAnnonce', 'ia', 'ia', \{ offre: 'ia' \}\)/.test(catPF6) && /L\('filigrane', 'annonces', 'filigrane'/.test(catPF6) && /offres\.inclus\.unePlateforme/.test(inc3) && /offres\.inclus\.deuxPlateformes/.test(inc3) && /offres\.inclus\.sansIa/.test(inc3)
+  dit(/<ComparatifOffres\b/.test(tf2) && /L\('plateformes', 'comptes', 'plateformes', \{ plateformes: true \}\)/.test(catPF6) && /L\('iaAnnonce', 'ia', 'iaAnnonce', \{ iaAnnonce: true \}\)/.test(catPF6) && /L\('filigrane', 'annonces', 'filigrane'/.test(catPF6) && /offres\.inclus\.unePlateforme/.test(inc3) && /offres\.inclus\.deuxPlateformes/.test(inc3) && /offres\.inclus\.sansIa/.test(inc3)
     && L.gratuit.plateformes === 'vinted' && L.extension.plateformes === 'une' && L.pro.plateformes === 'une' && L.illimite.plateformes === 'toutes' && L.extension.ia === false && L.pro.ia === true,
     'PF6 (22 déc.) /tarifs et les cartes : plateformes Vinted / une au choix / une au choix / Vinted et eBay ; IA dès 20 € ; « sans IA » à 10 €');
 
@@ -457,7 +457,7 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   const cfx = sansCommentaires(lire('src/abonnement/ChoixForfait.jsx'));
   // (26 déc., Julien : « c'est ça que je veux… en noir avec le bleu ») les cartes communes : CartesOffres.jsx ; ici, le paiement, comparer, la FAQ.
   const cox = sansCommentaires(lire('src/abonnement/CartesOffres.jsx')), cocss = lire('src/abonnement/cartesOffres.css').replace(/\/\*[\s\S]*?\*\//g, '');
-  dit(/<CartesOffres /.test(cfx) && /<Dessous\b/.test(cfx) && /<ComparatifOffres /.test(cfx) && /forfait\.faq\./.test(cfx) && /<Lignes plan=\{cle\}\/>/.test(cox) && /data-rassure=/.test(cox) && /role="radio"/.test(cox)
+  dit(/<CartesOffres /.test(cfx) && /<Dessous\b/.test(cfx) && /<ComparatifOffres /.test(cfx) && /forfait\.faq\./.test(cfx) && /<Lignes plan=\{cle\} etat=\{etat\}\/>/.test(cox) && /data-rassure=/.test(cox) && /role="radio"/.test(cox)
     && /Math\.round\(PRIX_ANNUEL_CENTIMES\[cle\] \/ 12\)/.test(cox),
     'M1 les cartes : mêmes lignes partout, choix annoncé (radio), l’annuel en prix par mois, comparer, rassurer, FAQ');
   dit(/prefers-reduced-motion: reduce\) \{ \.co \*/.test(cocss) && !/@keyframes|transform:\s*(scale|rotate3d|perspective)/.test(cocss) && /prefers-reduced-motion: reduce\) \{ \[data-offres-vtools\] \* \{ transition: none !important; animation: none !important/.test(cf),

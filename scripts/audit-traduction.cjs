@@ -277,10 +277,10 @@ async function principal() {
   const navKo = [...idsNav.map((i) => `nav.${i}`), 'nav.journee.court', ...groupes.map((g) => `nav.groupe.${g}`)].filter((k) => !(k in fr));
   // (11 nov., lot DJ3 intégré) l'entrée Colis a quitté la navigation (Ventes · À expédier, Achats · À retirer) : 9 entrées.
   dit(idsNav.length >= 9 && groupes.length >= 3 && !navKo.length, `C2 chaque entrée de navigation a sa clé (${idsNav.length} entrées, ${groupes.length} groupes)`, navKo);
-  const acc = lire('src/Accueil.jsx');
-  const moments = [...acc.matchAll(/\{ id: '(\w+)', capture: '\w+' \}/g)].map((m) => m[1]);
-  const momKo = moments.flatMap((id) => ['titre', 'texte', 'alt', 'point1', 'point2'].map((c) => `accueil.moment.${id}.${c}`)).filter((k) => !(k in fr));
-  dit(moments.length >= 4 && !momKo.length, `C3 les ${moments.length} moments de l'accueil ont leurs cinq clés`, momKo);
+  // (26 déc.) Les fonctions de l'accueil sont des cartes (src/abonnement/CeQueVrmFait.jsx) : chacune a son titre et sa ligne.
+  const cartesF = [...lire('src/abonnement/CeQueVrmFait.jsx').matchAll(/\['(\w+)', '\w+', '\w+', '([\w.]+)', '([\w.]+)'\]/g)];
+  const momKo = cartesF.flatMap((m) => [m[2], m[3]]).filter((k) => !(k in fr));
+  dit(cartesF.length >= 6 && !momKo.length, `C3 les ${cartesF.length} fonctions de l'accueil ont leur titre et leur ligne`, momKo);
 
   // ── C4-C7 (4 déc., correctifs-traductions) LES CLÉS FABRIQUÉES ──
   // C1 ne lisait que `tr('a.b')` écrit en clair : `tr('gp.court.' + b.geste)` et `tr('adist.g.' + c.geste)` passaient sans

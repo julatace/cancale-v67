@@ -21,7 +21,7 @@ import { PRIX_OFFRES_CENTIMES } from './offresInclus.js';
 import { PRIX_ANNUEL_CENTIMES } from '../../api/_lib/plan-offres.js';
 import { lignesCarte } from './lignesCartes.js';
 import { VersionsSite, DeuxSites } from './VersionsSite.jsx';
-import { useMentionPro } from './mentionPro.js';
+import { useEtatOffres } from './mentionPro.js';
 import fr from '../i18n/langues/fr/cartesOffres.js';
 import en from '../i18n/langues/en/cartesOffres.js';
 import es from '../i18n/langues/es/cartesOffres.js';
@@ -55,12 +55,12 @@ export function BasculePeriode({ annuel, onChange }) {
 // Au téléphone, la carte montre les quatre lignes qui départagent les offres ; « Tout voir » ouvre les autres (rien n'est retiré : elles
 // sont toutes visibles dès que les trois cartes tiennent côte à côte).
 const LIGNES_COURTES = ['comptes', 'nego', 'compta', 'ia'];
-function Lignes({ plan }) {
+function Lignes({ plan, etat }) {
   const [tout, setTout] = React.useState(false);
   const id = React.useId();
   return (<>
     <ul className="co-lignes" data-inclus={plan} id={id} data-tout={tout ? '' : undefined}>
-      {lignesCarte(plan).map((l) => (
+      {lignesCarte(plan, etat).map((l) => (
         <li key={l.id} data-co-ligne={l.id} data-co-plus={LIGNES_COURTES.includes(l.id) ? undefined : ''} data-ok={l.ok ? 'oui' : 'non'}>
           {l.ok ? <Coche/> : <Croix/>}
           <span>{l.ok ? null : <span className="co-sr">{tr('co.pasCompris')} </span>}<Gras t={tr(l.cle, l.vars)}/></span>
@@ -82,7 +82,7 @@ export default function CartesOffres({ lien = null, geste = null, annuel: annuel
   const choix = choixDonne === undefined ? choixIci : (choixDonne || '');
   const choisir = (c) => { if (c === choix) return; if (onChoix) onChoix(c); else setChoixIci(c); };
   const [survol, setSurvol] = React.useState('');
-  const mention = useMentionPro();
+  const etat = useEtatOffres(), mention = etat.mention;
   const grille = React.useRef(null);
   const Titre = 'h' + niveau, Nom = 'h' + (niveau + 1);
   const offres = GRANDES.filter((c) => !cacher.includes(c));
@@ -128,7 +128,7 @@ export default function CartesOffres({ lien = null, geste = null, annuel: annuel
         <p className="co-suite" data-prix-an={an ? '' : undefined}>{an ? tr('co.soit', { prix: montant(Math.round(PRIX_ANNUEL_CENTIMES[cle] / 12)) }) : essai ? tr('co.essai3') : tr('co.sansEngagement')}</p>
         <div className="co-site">{cle === 'illimite' ? <DeuxSites/>
           : <VersionsSite court offre={cle} nom={nom} valeur={site} onChange={typeof onSite === 'function' ? (s) => { onSite(s); choisir(cle); } : null}/>}</div>
-        <Lignes plan={cle}/>
+        <Lignes plan={cle} etat={etat}/>
         <div className="co-pied" data-forfait-pied={cle}>{pied(cle)}</div>
       </article>
     );
@@ -153,6 +153,8 @@ export default function CartesOffres({ lien = null, geste = null, annuel: annuel
       {bas ? <div className="co-bas">
         {parrain ? <a className="co-parrain" href={parrain} data-co-parrain="">{tr('co.parrain')}</a> : null}
         <p className="co-toutes">{tr('co.toutes')}</p>
+        {/* (26 déc., contrôle des promesses) Ce qu'il faut savoir avant de payer, dit UNE fois : l'ordinateur, les limites, l'IA de l'essai. */}
+        <p className="co-notes" data-co-notes=""><span data-co-note="ordi">{tr('co.note.ordi')}</span><span data-co-note="limites">{tr('co.note.limites')}</span>{etat.iaEnLigne ? <span data-co-note="ia">{tr('co.note.ia')}</span> : null}</p>
         <ul className="co-rassure" data-rassure="">
           {['engagement', 'resilier', 'paiement'].map((k) => <li key={k} data-rassure-ligne={k}><Coche/>{tr('co.rassure.' + k)}</li>)}
         </ul>

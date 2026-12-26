@@ -8,6 +8,7 @@
 //  Pur : aucun React, aucune lecture.
 // ════════════════════════════════════════════════════════════════════════════
 import { DROITS } from './catalogueOffres.js';
+import { droitsDuPlan } from '../../api/_lib/plan-regle.js';
 
 // L'ordre des lignes ; `droit` : la clé de DROITS qui décide.
 export const LIGNES_CARTES = Object.freeze([
@@ -20,10 +21,14 @@ export const LIGNES_CARTES = Object.freeze([
   Object.freeze({ id: 'ia', droit: 'iaEnLigne' }),
   Object.freeze({ id: 'partout', droit: 'plusieurs' }),
 ]);
+// « par l'IA » : l'IA en ligne répond ET le serveur a la porte de la négociation (`droitsDuPlan(plan).negociation`). Sinon « par paliers ».
+export const negoParIa = (etat) => !!(etat && etat.iaEnLigne === true) && typeof droitsDuPlan('pro').negociation === 'boolean';
 const quota = (v) => (v && typeof v === 'object' && 'quota' in v ? v.quota : null);
 
 // { id, ok, cle, vars } par ligne : `cle` = le texte tr() ; `**…**` y met en gras ce qui change d'une carte à l'autre.
-export function lignesCarte(plan) {
+// `etat.iaEnLigne` : l'IA en ligne répond aux clients (dit par le serveur, mentionPro.js) ; sinon, seul ce qui marche sans elle est promis.
+export function lignesCarte(plan, etat = null) {
+  const enLigne = !!(etat && etat.iaEnLigne === true);
   return LIGNES_CARTES.map(({ id, droit, aussi }) => {
     const v = aussi && !DROITS[aussi](plan) ? false : DROITS[droit](plan);
     const L = (cle, vars = {}) => ({ id, ok: !!v, cle: 'co.l.' + cle, vars });
@@ -31,7 +36,8 @@ export function lignesCarte(plan) {
     if (id === 'republier' || id === 'favoris') return quota(v) == null ? L(id + '.illimites') : L(id + '.n', { n: quota(v) });
     // Toutes les automatisations = l'offre qui a aussi l'app complète (eBay compris) ; sinon : sur Vinted seulement.
     if (id === 'autos') return L(!v ? 'autos.non' : DROITS.appComplete(plan) ? 'autos.toutes' : 'autos.vinted');
-    if (id === 'ia') return !v ? L('ia.non') : DROITS.ia(plan) ? L('ia.n', { a: v.annonces, r: v.reponses }) : L('ia.test', { a: v.annonces });
+    if (id === 'ia') return !v ? L('ia.non') : !DROITS.ia(plan) ? L('ia.test', { a: v.annonces }) : enLigne ? L('ia.n', { a: v.annonces, r: v.reponses }) : L('ia.chrome');
+    if (id === 'nego') return L(negoParIa(etat) ? 'nego' : 'nego.paliers');
     return L(id);
   });
 }

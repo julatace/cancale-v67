@@ -85,6 +85,7 @@ import { passageCalculsDe, marquerPassageVu } from './_lib/passage-calculs.js'; 
 import { lireMentions, mentionsManquantes } from './_lib/mentions-legales.js';
 import { etatOuverture, lireWebhooksStripe, EVENEMENTS_ANNULATION } from './_lib/ouverture-paiements.js';   // (12 nov.) « Ouvrir les paiements »
 import { sbCle } from './_lib/cle.js';
+import { iaOuverteAuxClients } from './_lib/ia-ouverture.js';   // (26 déc.) les cartes ne promettent l'IA en ligne que quand elle répond
 import { proLePlusUtilise } from './_lib/plus-utilise.js';   // (26 déc.) « Le plus utilisé » seulement quand c'est vrai
 import { octetsUneFace } from '../src/impression/uneFace.js';   // (22 déc.) le bordereau du lien d'aide : une seule face
 import { concordanceVitrineMemo } from './_lib/vitrine-acces.js';   // (18 déc.) la vitrine (ACCES_OFFERT) = la base (abonnement_obligatoire)
@@ -1135,7 +1136,7 @@ async function routeLibererPlace(req, res) {
 async function routePlacesLancement(req, res) {
   const l = stripePret() ? await placesLancement(stripeApi).catch(() => null) : null;
   try { res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300'); } catch (_) {}
-  return repondre(res, 200, { ok: true, prixGaranti: lancementEnCours(), proLePlusUtilise: await proLePlusUtilise({ url: SUPABASE_URL }), lancement: l === null ? null : {
+  return repondre(res, 200, { ok: true, prixGaranti: lancementEnCours(), proLePlusUtilise: await proLePlusUtilise({ url: SUPABASE_URL }), iaEnLigne: await iaOuverteAuxClients(), lancement: l === null ? null : {
     premiers: { places: PLACES_PREMIERS, restantes: l.restantesPremiers, pourcent: REMISE_PREMIERS_POURCENT },
     suivants: { places: PLACES_LANCEMENT, restantes: l.restantes, pourcent: REMISE_LANCEMENT_POURCENT } } });
 }

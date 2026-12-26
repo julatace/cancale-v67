@@ -9,12 +9,17 @@ import { iaEnLigneDuPlan } from '../../api/_lib/plan-regle.js';
 import { annuelDe } from './PlansSoloPro.jsx';
 import { OFFRES_VENDUES, cleNomOffre } from './offresInclus.js';
 import CartesOffres from './CartesOffres.jsx';
+import { useEtatOffres } from './mentionPro.js';
+import { negoParIa } from './lignesCartes.js';
 import './choixForfait.css';
 import './plans.css';
 import { tr } from '../i18n/index.js';
 import { BoutonBase } from '../composants/Bouton.jsx';
 import { ESSAI_JOURS as ESSAI_JOURS_PUBLIC } from '../accueil-reglages.js';
 
+// Ce qu'on gagne en montant : la ligne IA suit l'état du serveur, comme les cartes (lignesCartes.js).
+export const gainsMontee = (cle, etat) => (cle === 'pro' ? ['co.gain.pro.1', negoParIa(etat) ? 'co.gain.pro.2' : 'co.gain.pro.2.paliers', etat && etat.iaEnLigne ? 'co.gain.pro.3' : 'co.gain.ia.chrome']
+  : ['co.gain.illimite.1', 'co.gain.illimite.2', ...(etat && etat.iaEnLigne ? ['co.gain.illimite.3'] : [])]);
 // ── LES TROIS OFFRES (Paramètres → Compte et abonnement → Abonnement) — décision finale de Julien, 21 déc. ──────────────────────────────────
 // Gratuit, Extension (10 €), Tout VRM (20 €) : rien d'autre (plus d'offre à 15 €). Une liste groupée au rayon 12, une
 // rangée par offre : le nom, le prix calme à droite, puis ce qu'elle comprend en lignes courtes (les nombres viennent
@@ -45,6 +50,7 @@ export function OffresSoloPro({ x, choix, onChoix, onChanger, occupe, formule = 
       : <BoutonBase className="co-btn" variante="secondaire" disabled>{tr('plans20.ferme')}</BoutonBase>;
   };
   // Ce qu'on gagne en montant : trois points, les mêmes que la proposition de l'app (ProposerOffre `AVANTAGES`).
+  const etatOffres = useEtatOffres();
   const dessus = plan === 'extension' ? 'pro' : plan === 'pro' ? 'illimite' : null;
   return (
     <div className="vrm-plan-zone" data-offres-vtools="" data-offres-n={OFFRES_VENDUES.length} data-plan={plan || (x && x.plan === 'gratuit' ? 'gratuit' : 'pas-su')} data-pro-ouvert={ouverte('pro') ? '' : undefined} data-extension-ouverte={ouverte('extension') ? '' : undefined}>
@@ -54,7 +60,7 @@ export function OffresSoloPro({ x, choix, onChoix, onChanger, occupe, formule = 
       {dessus && ouverte(dessus) ? (
         <div className="vf-monter" data-gain-montee={dessus}>
           <h3>{tr('co.gagnes', { nom: tr(cleNomOffre(dessus)) })}</h3>
-          <ul>{(dessus === 'pro' ? ['co.gain.pro.1', 'co.gain.pro.2', 'co.gain.pro.3'] : ['co.gain.illimite.1', 'co.gain.illimite.2', 'co.gain.illimite.3']).map((k) => <li key={k}><Coche/><span>{tr(k, { a: (iaEnLigneDuPlan(dessus) || {}).annonces, r: (iaEnLigneDuPlan(dessus) || {}).reponses })}</span></li>)}</ul>
+          <ul>{gainsMontee(dessus, etatOffres).map((k) => <li key={k}><Coche/><span>{tr(k, { a: (iaEnLigneDuPlan(dessus) || {}).annonces, r: (iaEnLigneDuPlan(dessus) || {}).reponses })}</span></li>)}</ul>
         </div>
       ) : null}
       <p className="co-tva" style={{ margin: '14px 0 0', textAlign: 'center' }}><MentionTva x={x}/></p>

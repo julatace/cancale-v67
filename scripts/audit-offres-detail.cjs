@@ -46,8 +46,8 @@ const MUTATIONS = [
   ['la carte 9,99 € promet les bots d’achat', 'src/abonnement/offresInclus.js', "    ['offres.inclus.numerosRelies', {}],", "    ['offres.inclus.numerosRelies', {}],\n    ['offres.inclus.bots', {}],"],
   ['la compta ouverte à 9,99 € côté serveur alors que la carte dit « dès 19,99 € »', 'api/_lib/plan-regle.js', "  compta: PLAN_PRO,", "  compta: PLAN_EXTENSION,"],
   ['une ligne de carte sans droit', 'src/abonnement/offresInclus.js', "'offres.inclus.crm': 'crm',", ''],
-  ['une ligne trop longue (> 8 mots)', 'src/i18n/langues/fr/offresDetail.js', '"od.l.stock": "Remettre le stock à jour seul",', '"od.l.stock": "Remettre le stock à jour tout seul après chaque vente faite",'],
-  ['un texte manquant en allemand', 'src/i18n/langues/de/offresDetail.js', '  "od.l.fiche": "Ein Profil pro Käufer",\n', ''],
+  ['une ligne trop longue (> 8 mots)', 'src/i18n/langues/fr/offresDetail.js', '"od.l.stock": "Remettre en ligne un article en plusieurs exemplaires",', '"od.l.stock": "Remettre en ligne un article en plusieurs exemplaires après chaque vente",'],
+  ['un texte manquant en allemand', 'src/i18n/langues/de/offresDetail.js', '  "od.l.fiche": "Ein Profil pro eBay-Käufer",\n', ''],
   ['/tarifs revient à son tableau sans le comparatif', 'src/tarifs/Tarifs.jsx', '<ComparatifOffres titre={false}/>', '<div data-comparaison=""/>'],
 ];
 
@@ -93,6 +93,9 @@ async function dico(rel) { try { return (await imp(rel)).default || {}; } catch 
     }
     if (s.iaEnLigne) return R.iaEnLigneDuPlan(plan) ? 'oui' : 'non';   // (23 déc.) la porte de la route (droitsIa : iaPermise ou iaOfferte)
     if (s.offre) return (s.offre === 'ia' ? R.iaPermise(plan) : R.offreOuvre(plan, s.offre)) ? 'oui' : 'non';
+    // (26 déc.) 9,99 € Vinted : le détail se lit dans l'extension (portée `porteeApp`) ; rédiger : les annonces de test du mois.
+    if (s.detail) return R.droitsDuPlan(plan).detailApp === true ? 'oui' : R.droitsDuPlan(plan).historique === true && R.porteeApp(plan, 'vinted') === 'extension' ? 'extension' : 'non';
+    if (s.iaAnnonce) return R.iaPermise(plan) ? 'oui' : R.iaOfferte(plan) ? `test:${R.iaEnLigneDuPlan(plan).annonces}` : 'non';
     if (s.droit) return R.droitsDuPlan(plan)[s.droit] === true ? 'oui' : 'non';
     if (s.comptes) { const max = R.droitsDuPlan(plan).comptesVinted; return max == null ? (R.decisionCompte(plan, 999) === 'ok' ? 'comptes:illimite' : '?') : (R.decisionCompte(plan, max) === 'ok' && R.decisionCompte(plan, max + 1) === 'comptes' ? `comptes:${max}` : '?'); }
     if (s.plateformes) { const v = R.plateformeDansOffre(plan, 'vinted'), e = R.plateformeDansOffre({ plan, plateforme: 'ebay' }, 'ebay'); return !v ? '?' : R.LIMITES_OFFRES[plan].plateformes === 'toutes' ? (R.plateformeDansOffre(plan, 'ebay') ? 'plateformes:toutes' : '?') : e && R.PLANS_UNE_PLATEFORME.includes(plan) ? 'plateformes:une' : !R.plateformeDansOffre(plan, 'ebay') ? 'plateformes:vinted' : '?'; }

@@ -31,6 +31,8 @@ export const GROUPES_OFFRES = Object.freeze(['comptes', 'favoris', 'annonces', '
 // Les bots d'achat que VRM sait lire (affichés en exemple sous les lignes « bots » ; la règle des sources est
 // `plateformeDe` de plan-regle.js : chacun lit des comptes Vinted).
 export const NOMS_BOTS_ACHAT = Object.freeze(['Kops', 'V-Tools', 'Souk']);
+// (26 déc.) Lus sur de vraies réponses : Kops seul. Les autres se disent « à l'essai ».
+export const BOTS_PROUVES = Object.freeze(['Kops']);
 
 // Une offre et un quota : { quota, periode } ; sinon le droit (vrai / faux).
 function quotaOu(plan, action) {
@@ -55,6 +57,9 @@ export const DROITS = Object.freeze({
   // (24 déc., 9,99 € Vinted = l'extension seule) l'app VRM complète ; le détail DANS l'app (la portée du serveur, `porteeApp`).
   appComplete: (p) => droitsDuPlan(p).appComplete === true,
   detailApp: (p) => droitsDuPlan(p).detailApp === true,
+  // (26 déc., contrôle des promesses) 9,99 € : le détail (ventes, achats, colis, codes de retrait) se lit dans l'EXTENSION, sur Vinted ;
+  // l'app de cette offre ne l'ouvre pas. La case le dit : ni coche (faux), ni tiret (faux aussi).
+  detail: (p) => (droitsDuPlan(p).detailApp === true ? true : droitsDuPlan(p).historique === true && porteeApp(p, 'vinted') === 'extension' ? Object.freeze({ dansExtension: true }) : false),
   captureFond: (p) => droitsDuPlan(p).captureFond === true,
   numerosVrm: (p) => droitsDuPlan(p).numerosVrm === true,
   stock: (p) => droitsDuPlan(p).stock === true,   // (23 déc., essentiel-leger) l'écran Stock : Tout VRM
@@ -65,6 +70,8 @@ export const DROITS = Object.freeze({
   statistiques: (p) => droitsDuPlan(p).statistiques === true,
   export: (p) => droitsDuPlan(p).export === true,
   ia: (p) => iaPermise(p),
+  // Rédiger une annonce : compris dès 19,99 € ; 9,99 € : les annonces de test du mois.
+  iaAnnonce: (p) => (iaPermise(p) ? true : iaOfferte(p) ? Object.freeze({ annoncesTest: droitsIa({ abonnement: { plan: p, statut: 'active', fin_periode: '9999-12-31T00:00:00Z' } }).annonces }) : false),
   iaOffertes: (p) => iaOfferte(p),   // (23 déc., Julien) les 10 annonces IA offertes de l'Essentiel
   // L'IA en ligne de l'offre : la porte UNIQUE `droitsIa` (audit-ia-offre-unique §6), jouée pour un abonnement PAYÉ de ce plan
   // (la vitrine dit ce que l'offre donne une fois payée ; l'ancien `solo` n'a aucun crédit, comme au serveur).
@@ -102,10 +109,10 @@ export const LIGNES_OFFRES = Object.freeze([
   L('messagesVente', 'apresvente', 'automatismes', { sorte: 'auto' }, { autos: ['av_msg_vente', 'av_msg_finalise', 'av_msg_relais'] }),
   L('evaluation', 'apresvente', 'automatismes', { sorte: 'auto' }, { autos: ['av_msg_evaluation', 'av_eval5'] }),
   L('relances', 'apresvente', 'automatismes', { sorte: 'auto' }, { autos: ['av_relances'] }),
-  L('stock', 'apresvente', 'automatismes', { sorte: 'auto' }, { autos: ['stock_auto'] }),
+  L('stock', 'apresvente', 'numerosVrm', { droit: 'numerosVrm' }, { autos: ['stock_auto'] }),
   // ── Ventes, stock, colis (dans VRM) ──
   L('appVrm', 'suivi', 'appComplete', { droit: 'appComplete' }),   // (24 déc.) 9,99 € : Vinted dans l'extension, pas dans l'app
-  L('detail', 'suivi', 'detailApp', { droit: 'detailApp' }),
+  L('detail', 'suivi', 'detail', { detail: true }),
   L('fond', 'suivi', 'captureFond', { droit: 'captureFond' }),
   L('stockEcran', 'suivi', 'stock', { droit: 'stock' }),
   L('numeros', 'suivi', 'numerosVrm', { droit: 'numerosVrm' }),
@@ -113,7 +120,7 @@ export const LIGNES_OFFRES = Object.freeze([
   // ── Achats et bots d'achat ──
   L('botsLecture', 'achats', 'bots', { sorte: 'kops' }, { noms: NOMS_BOTS_ACHAT }),
   L('botsRelier', 'achats', 'bots', { sorte: 'kops' }),
-  L('colisRetirer', 'achats', 'detailApp', { droit: 'detailApp' }),
+  L('colisRetirer', 'achats', 'detail', { detail: true }),
   // ── Compta et analyses ──
   L('totaux', 'compta', 'compta', { offre: 'compta' }),
   L('benefice', 'compta', 'compta', { offre: 'compta' }),
@@ -123,9 +130,9 @@ export const LIGNES_OFFRES = Object.freeze([
   L('stats', 'compta', 'statistiques', { droit: 'statistiques' }),
   L('export', 'compta', 'export', { droit: 'export' }),
   // ── Intelligence artificielle ──
-  L('iaAnnonce', 'ia', 'ia', { offre: 'ia' }),
+  L('iaAnnonce', 'ia', 'iaAnnonce', { iaAnnonce: true }),
   L('iaReponse', 'ia', 'ia', { offre: 'ia' }),
-  L('iaChrome', 'ia', 'ia', { offre: 'ia' }),
+  L('iaChrome', 'ia', 'iaAnnonce', { iaAnnonce: true }),
   L('iaEnLigne', 'ia', 'iaEnLigne', { iaEnLigne: true }),   // (23 déc.) la porte de l'IA en ligne (`iaEnLigneDuPlan` : iaPermise ou iaOfferte)
   // ── Clients (CRM) ──
   L('fiche', 'crm', 'crm', { offre: 'crm' }),
@@ -137,27 +144,36 @@ export const LIGNES_OFFRES = Object.freeze([
 ]);
 
 // La valeur d'une case : true · false · { quota, periode } · { comptes } · { plateformes } · { annonces, reponses }.
-export function valeurOffre(ligne, plan) {
+export function valeurOffre(ligne, plan, etat = undefined) {
   const f = DROITS[ligne && ligne.droit];
   if (!f || !LIMITES_OFFRES[plan]) return false;
-  return f(plan);
+  const v = f(plan);
+  // (26 déc.) L'IA en ligne ne répond pas (dit par le serveur) ⇒ « Bientôt », jamais un nombre promis. `etat` absent : la règle seule (audits).
+  return ligne.id === 'iaEnLigne' && v && etat && etat.iaEnLigne !== true ? Object.freeze({ bientot: true }) : v;
 }
 // La forme comparable d'une valeur (audit, bancs, data-*) : 'oui' · 'non' · 'quota:5/mois' · 'comptes:5' · …
 export function formeValeur(v) {
   if (v === true) return 'oui';
   if (!v) return 'non';
+  if (v.bientot) return 'bientot';
   if (v.quota != null) return `quota:${v.quota}/${v.periode}`;
   if ('comptes' in v) return `comptes:${v.comptes == null ? 'illimite' : v.comptes}`;
   if (v.plateformes) return `plateformes:${v.plateformes}`;
+  if (v.dansExtension) return 'extension';
+  if (v.annoncesTest != null) return `test:${v.annoncesTest}`;
   if (v.annonces != null) return `ia:${v.annonces}/${v.reponses}`;
   return 'non';
 }
 // [clé tr, paramètres] du texte d'une case (`t` = tr) ; une coche ou un tiret se dessinent, pas de texte.
 export function texteValeur(v) {
   if (v === true || !v) return null;
+  if (v.bientot) return ['od.bientot', {}];
   if (v.quota != null) return [v.periode === 'jour' ? 'od.v.parJour' : 'od.v.parMois', { n: v.quota }];
   if ('comptes' in v) return v.comptes == null ? ['od.v.illimite', {}] : v.comptes === 1 ? ['od.v.un', {}] : ['od.v.jusqua', { n: v.comptes }];
   if (v.plateformes) return ['od.v.pf.' + v.plateformes, {}];
+  if (v.dansExtension) return ['od.v.dansExtension', {}];
+  if (v.annoncesTest != null) return ['od.v.iaTest', { n: v.annoncesTest }];
+  if (v.annonces != null && !v.reponses) return ['od.v.iaTest', { n: v.annonces }];
   if (v.annonces != null) return ['od.v.ia', { a: v.annonces, r: v.reponses }];
   return null;
 }

@@ -15,6 +15,8 @@
 }
 [data-offres-vtools] *, [data-offres-vtools] *::before, [data-offres-vtools] *::after { box-sizing: border-box; }
 
+/* À l'ordinateur, la colonne des réglages se resserre pendant l'abonnement : les trois cartes tiennent côte à côte. */
+@media (min-width: 1280px) { .vrm-pm-bureau:has([data-cartes-offres]) { grid-template-columns: 240px minmax(0, 1fr) !important; } }
 /* ── « Commence petit… » : l'écran (Paramètres, inscription) ── */
 [data-offres-vtools].vf { container-type: inline-size; width: 100%; padding: 28px 0 24px; }
 [data-offres-vtools] .vf-note { margin: 12px auto 0; max-width: 40em; text-align: center; text-wrap: balance; font-size: 14px; line-height: 20px; color: var(--vf-gris); }

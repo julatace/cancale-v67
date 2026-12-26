@@ -15,13 +15,13 @@ import React from 'react';
 import { MentionTva } from './MentionTva.jsx';   // (24 déc.) la mention TVA
 import { tr, langueCourante, ajouterTextes } from '../i18n/index.js';
 import { illimiteOuvertAuxClients, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, PRIX_ILLIMITE_CENTIMES } from '../../api/_lib/plan-regle.js';
-import { OFFRES_VENDUES, GROUPES_OFFRES, lignesDuGroupe, valeurOffre, formeValeur, texteValeur } from './catalogueOffres.js';
+import { OFFRES_VENDUES, GROUPES_OFFRES, lignesDuGroupe, valeurOffre, formeValeur, texteValeur, BOTS_PROUVES } from './catalogueOffres.js';
 import fr from '../i18n/langues/fr/offresDetail.js';
 import en from '../i18n/langues/en/offresDetail.js';
 import es from '../i18n/langues/es/offresDetail.js';
 import it from '../i18n/langues/it/offresDetail.js';
 import de from '../i18n/langues/de/offresDetail.js';
-import { useMentionPro } from './mentionPro.js';
+import { useEtatOffres } from './mentionPro.js';
 import cfr from '../i18n/langues/fr/cartesOffres.js';
 import cen from '../i18n/langues/en/cartesOffres.js';
 import ces from '../i18n/langues/es/cartesOffres.js';
@@ -45,8 +45,8 @@ const Coche = () => <svg className="oc-coche" width="18" height="18" viewBox="0 
 const Tiret = () => <svg className="oc-tiret" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8h8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>;
 const Chevron = () => <svg className="oc-chev" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 
-function Case({ ligne, offre }) {
-  const v = valeurOffre(ligne, offre);
+function Case({ ligne, offre, etat }) {
+  const v = valeurOffre(ligne, offre, etat);
   const forme = formeValeur(v);
   const t = texteValeur(v);
   const etiquette = t ? tr(t[0], t[1]) : tr(v ? 'od.oui' : 'od.non');
@@ -58,19 +58,19 @@ function Case({ ligne, offre }) {
   );
 }
 
-function Ligne({ ligne }) {
+function Ligne({ ligne, etat }) {
   const [ouverte, setOuverte] = React.useState(false);
   const id = React.useId();
   return (
     <div role="row" className="oc-ligne" data-ligne-offre={ligne.id} data-ouverte={ouverte ? '' : undefined}>
       <span role="rowheader" className="oc-lib">
         <button type="button" className="oc-lib-b" aria-expanded={ouverte} aria-controls={id} onClick={() => setOuverte((o) => !o)}>
-          <span className="oc-lib-t">{tr('od.l.' + ligne.id)}{ligne.noms ? <small className="oc-noms" data-noms-bots="">{ligne.noms.join(', ')}…</small> : null}</span>
+          <span className="oc-lib-t">{tr('od.l.' + ligne.id)}{ligne.noms ? <small className="oc-noms" data-noms-bots="">{BOTS_PROUVES.join(', ')} · {tr('od.botsEssai', { noms: ligne.noms.filter((n) => !BOTS_PROUVES.includes(n)).join(', ') })}</small> : null}</span>
           <Chevron/>
         </button>
         <span id={id} className="oc-detail" hidden={!ouverte}>{tr('od.d.' + ligne.id)}</span>
       </span>
-      {OFFRES_VENDUES.map((o) => <Case key={o} ligne={ligne} offre={o}/>)}
+      {OFFRES_VENDUES.map((o) => <Case key={o} ligne={ligne} offre={o} etat={etat}/>)}
     </div>
   );
 }
@@ -78,7 +78,7 @@ function Ligne({ ligne }) {
 // `bientot(cle)` : l'appelant qui a la réponse du serveur la donne (Paramètres) ; sinon la règle publique.
 // `onChoisir(cle)` : l'en-tête d'une offre devient un bouton (Paramètres : amener sa carte) ; absent ⇒ texte.
 export default function ComparatifOffres({ bientot = null, onChoisir = null, titre = true, attrs = null, theme = null }) {
-  const mention = useMentionPro();
+  const etat = useEtatOffres(), mention = etat.mention;
   const estBientot = (c) => (typeof bientot === 'function' ? !!bientot(c) : c === 'illimite' && !illimiteOuvertAuxClients());
   const tete = (c) => {
     const reco = c === OFFRE_RECOMMANDEE_CMP; const bt = estBientot(c);
@@ -106,10 +106,11 @@ export default function ComparatifOffres({ bientot = null, onChoisir = null, tit
         {GROUPES_OFFRES.map((g) => (
           <div key={g} role="rowgroup" className="oc-groupe" data-groupe-offre={g}>
             <div role="row" className="oc-g"><span role="rowheader" className="oc-g-t" aria-level={3}>{tr('od.g.' + g)}</span></div>
-            {lignesDuGroupe(g).map((l) => <Ligne key={l.id} ligne={l}/>)}
+            {lignesDuGroupe(g).map((l) => <Ligne key={l.id} ligne={l} etat={etat}/>)}
           </div>
         ))}
       </div>
+      <p className="oc-note" data-oc-note="">{tr('co.note.ordi')} {tr('co.note.limites')}</p>
     </section>
   );
 }

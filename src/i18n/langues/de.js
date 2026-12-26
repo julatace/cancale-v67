@@ -375,6 +375,7 @@ import ecran_passage_calculs from './de/passageCalculs.js';   // (24 déc.) le r
 import ecran_voir_comme from './de/voirComme.js';   // (23 déc.) « Voir comme »
 import ecran_comptes_confiance from './de/comptesConfiance.js';   // (24 déc.) e-mail, pannes, économie de données, import reconnu
 import ecran_offres_detail from './de/offresDetail.js';   // (23 déc.) le détail des offres et le comparatif
+import ecran_cartes_offres from './de/cartesOffres.js';   // (26 déc.) les cartes d'offres
 import ecran_offres_2025 from './de/offres2025.js';   // (19 déc.) offres 20 / 25   // (1er déc.) formule annuelle « 2 mois offerts »
 import ecran_ameliorations27 from './de/ameliorations27.js';   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
 import ecran_alertesGroupees from './de/alertesGroupees.js';   // (30 nov.) les alertes d'Aujourd'hui en une ligne
@@ -2875,7 +2876,7 @@ export default {
   ...ecran_passage_calculs,
   ...ecran_voir_comme,
   ...ecran_comptes_confiance,
-  ...ecran_offres_detail,
+  ...ecran_cartes_offres, ...ecran_offres_detail,
   ...ecran_ameliorations27,
   ...ecran_alertesGroupees,
   ...ecran_sites_soignes,

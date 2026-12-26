@@ -13,6 +13,9 @@
   --co-carte: #111113; --co-encre: #F5F5F7; --co-texte: #C9C9CF; --co-gris: #9A9AA2; --co-pale: #83838B; --co-trait: #27272B; --co-trait-btn: #3A3A40; --co-point: rgb(255 255 255 / .17); --co-piste: #161618; --co-pilule: #2A2A2E;
   --co-vif: #5EC8CF; --co-vif-fond: rgb(94 200 207 / .07); --co-sur-vif: #08181A;
 }
+:root:root:root:root:root body .co :is(.co-prix b, .co-titre) { font-weight: 700 !important; }
+:root:root:root:root:root body .co .co-titre em { font-weight: 400 !important; }
+:root:root:root:root:root body .co :is(.co-nom, .co-lignes li[data-ok="oui"] b, .co-gratuit-nom) { font-weight: 650 !important; }
 .co *, .co *::before, .co *::after { box-sizing: border-box; }
 .co p, .co ul { margin: 0; padding: 0; }
 .co-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -107,6 +110,7 @@
 .co .co-rassure { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 28px; font-size: 15px; line-height: 20px; }
 .co-rassure li { display: inline-flex; align-items: center; gap: 8px; }
 .co-rassure svg { color: var(--co-vif); }
+.co .co-notes { display: grid; gap: 4px; max-width: 46em; font-size: 14px; line-height: 20px; color: var(--co-gris); text-wrap: balance; }
 .co-tva, .co-tva small { font-size: 13px; line-height: 18px; color: var(--co-gris); }
 
 @container co (min-width: 520px) { .co-gratuit { grid-template-columns: minmax(0, 1fr) auto; } .co .co-gratuit .co-btn { padding-inline: 22px; } }
