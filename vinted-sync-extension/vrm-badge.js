@@ -5338,7 +5338,7 @@ function vrmVerifVisible(sel) {
   // Ventes […] Tu peux faire des Paramètres dans l'extension ») : cinq onglets ; « Messages » d'abord.
   // 5.473 (Julien, 1er déc. : « non enlève ») : la page « Notifications » est RETIRÉE du panneau (le journal capté et les
   // notifications du téléphone restent) ; un onglet rangé, un lien ou un état d'avant qui la nomme retombe sur Accueil.
-  const ONGLETS5 = ['accueil', 'messages', 'annonces', 'publier', 'favoris', 'ventes', 'achats', 'automatisations', 'file', 'sante', 'parrainage', 'parametres'];   // 5.574 : « File d’actions » (absente, son bouton ramenait à l’Accueil)
+  const ONGLETS5 = ['accueil', 'messages', 'annonces', 'publier', 'favoris', 'ventes', 'achats', 'emails', 'automatisations', 'file', 'sante', 'parrainage', 'parametres'];   // 5.574 : « File d’actions » (absente, son bouton ramenait à l’Accueil)
   let ficheOuverte = '';   // 'a:{id}' (une annonce) ou 'v:{tx}' (une vente) dépliée — une à la fois
   let menuCompteOuvert = false, ongletListe = 'accueil', porteeTous = false, listes = null, listesAt = 0, listesEnVol = false, listesErreur = '';
   // 12 déc. (Julien : « cinq onglets ») — PANNEAU SIMPLE : la barre a Accueil · Favoris · Annonces · Ventes · Messages (+ Paramètres en
@@ -5353,6 +5353,7 @@ function vrmVerifVisible(sel) {
     const site = e && e.plateforme;
     if (k === 'publier') return !LISTES && (!site || site === 'vinted') && !tel10() && !!globalThis.VRM_VRAC;   // (26 déc.) photos en vrac : l'ordinateur, vinted
     if (k === 'parrainage') return !LISTES && !!globalThis.VRM_PARRAINAGE;   // (26 déc.) toutes les offres
+    if (k === 'emails') return !LISTES && !!globalThis.VRM_MAILS;   // (26 déc.) e-mails reliés et triés, dès Starter (vrm-mails.js ; le serveur décide)
     if (k === 'achats') return !site || site === 'vinted';   // 5.744 (`ongletachats`) : les achats de ses comptes VINTED
     if (!site || site === 'vinted' || LISTES || !['favoris', 'annonces', 'ventes', 'messages'].includes(k)) return true;
     if (k === 'favoris') return site === 'vestiaire';
@@ -6644,7 +6645,7 @@ function vrmVerifVisible(sel) {
     try { brancherOffreAch(R); } catch (_) {}   // 5.474
     try { const dv = depotVue(); if (dv) dv.lier(R); } catch (_) {}   // 5.429
     try { const pv = publierVue(); if (pv) pv.lier(R); } catch (_) {}   // 5.656
-    try { if (ongletListe === 'publier' && vracVue()) vracVue().lier(R); if (ongletListe === 'parrainage' && parrainageVue()) parrainageVue().lier(R); } catch (e) { try { console.warn('[VRM] page', e); } catch (_) {} }   // (26 déc.)
+    try { if (ongletListe === 'publier' && vracVue()) vracVue().lier(R); if (ongletListe === 'parrainage' && parrainageVue()) parrainageVue().lier(R); if (ongletListe === 'emails' && mailsVue()) mailsVue().lier(R); } catch (e) { try { console.warn('[VRM] page', e); } catch (_) {} }   // (26 déc.)
     R.querySelectorAll('[data-repub-direct-b]').forEach((b) => b.addEventListener('click', () => republierDirect6([b.getAttribute('data-repub-direct-b')])));   // 5.429
     try { brancherModif6(R); } catch (_) {}
     try { brancherAussi6(R); } catch (_) {}
@@ -9381,10 +9382,11 @@ function vrmVerifVisible(sel) {
   // 5.413 (téléphone) : la barre du bas a CINQ onglets égaux (Accueil · Articles · Commandes · Messagerie · Plus) ; « Plus »
   // ouvre une feuille du bas avec les quatre autres pages. À l'ordinateur, rien ne change (la feuille est la barre latérale).
   let vxPlus = false;
-  const PLUS6 = ['annonces', 'achats', 'automatisations', 'parrainage', 'parametres'];   // 12 déc. : « Automatisations » est une page de Paramètres   // 5.478 : au téléphone, Favoris est dans la barre, Articles dans « Plus »
+  const PLUS6 = ['annonces', 'achats', 'emails', 'automatisations', 'parrainage', 'parametres'];   // 12 déc. : « Automatisations » est une page de Paramètres   // 5.478 : au téléphone, Favoris est dans la barre, Articles dans « Plus »
   try { chrome.storage.local.get(['vrmPanneauReduit'], (g) => { try { void chrome.runtime.lastError; } catch (_) {} vxReduit = !!(g && g.vrmPanneauReduit === true); }); } catch (_) {}
   const ICO6 = {
     publier: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M12 8.5v7M8.5 12h7"/>',
+    emails: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4 7.500 8 6 8-6"/>',
     parrainage: '<rect x="4" y="10" width="16" height="10" rx="1.5"/><path d="M3 7h18v3H3zM12 7v13M12 7c-2 0-5-.6-5-2.6C7 2.300 11 2.600 12 7c1-4.400 5-4.700 5-2.600C17 6.400 14 7 12 7z"/>',
     accueil: '<path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>',
     annonces: '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/>',
@@ -9398,7 +9400,7 @@ function vrmVerifVisible(sel) {
     parametres: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
   };
   const ico6 = (k) => `<svg class="ico6" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICO6[k] || ''}</svg>`;
-  const PAGES6 = { accueil: 'v6_accueil', annonces: 'v6_articles', ventes: 'v6_commandes', achats: 'v6_achats', messages: 'v6_messagerie', favoris: 'c_favoris', automatisations: 'c_automatisations', file: 'q7_titre', sante: 'sa_titre', parametres: 'c_parametres', publier: 'v6_publier', parrainage: 'v6_parrainage' };
+  const PAGES6 = { accueil: 'v6_accueil', annonces: 'v6_articles', ventes: 'v6_commandes', achats: 'v6_achats', messages: 'v6_messagerie', favoris: 'c_favoris', automatisations: 'c_automatisations', file: 'q7_titre', sante: 'sa_titre', parametres: 'c_parametres', publier: 'v6_publier', parrainage: 'v6_parrainage', emails: 'v6_emails' };
   // 10 déc. soir (Julien, sur ses captures : « l'extension iPhone doit donc être différente », « comme d'hab ») — L'IPHONE :
   //    la barre garde ses noms d'origine (Commandes, Messagerie, Articles) ; la page LIT et MONTRE ; les séries longues (favoris,
   //    republication, gestes en masse) sont laissées à l'ordinateur et dites (VRM_UI.telephone : la preuve est le paquet).
@@ -9925,7 +9927,7 @@ function vrmVerifVisible(sel) {
   // à l'ordinateur la feuille se fond dans la barre latérale (display: contents) et « Plus » ne se montre pas.
   function barreTelephone6(cle, nav, e) {
     return `<button type="button" class="nav6 plusb6" data-vx-plus aria-expanded="${vxPlus ? 'true' : 'false'}" aria-current="${PLUS6.includes(cle) ? 'page' : 'false'}" title="${esc(TU('v6_plus'))}"><svg class="ico6" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg><span>${esc(TU('v6_plus'))}</span></button>
-        <div class="plus6g" data-vx-plus-feuille role="group" aria-label="${esc(TU('v6_plus_titre'))}"><b class="plus6t">${esc(TU('v6_plus_titre'))}</b>${pageMontree6('annonces', e) ? nav('annonces', 'tel7') : ''}${pageMontree6('achats', e) ? nav('achats', 'tel7') : ''}
+        <div class="plus6g" data-vx-plus-feuille role="group" aria-label="${esc(TU('v6_plus_titre'))}"><b class="plus6t">${esc(TU('v6_plus_titre'))}</b>${pageMontree6('annonces', e) ? nav('annonces', 'tel7') : ''}${pageMontree6('achats', e) ? nav('achats', 'tel7') : ''}${pageMontree6('emails', e) ? nav('emails', 'tel7') : ''}
         <div class="bas6">${pageMontree6('parrainage', e) ? nav('parrainage') : ''}${nav('parametres')}</div></div>
       </nav>${vxPlus ? '<div class="voile6" data-vx-plus-voile aria-hidden="true"></div>' : ''}`;
   }
@@ -10700,7 +10702,7 @@ function vrmVerifVisible(sel) {
       <nav class="side6" aria-label="VRM">
         <div class="marque6"><img src="${esc(chrome.runtime.getURL('logo-vrm-96.png'))}" alt="" width="24" height="24"><b>VRM</b></div>
         <div class="grp6">${esc(TU('v6_general'))}</div>${nav('accueil')}
-        ${['favoris', 'annonces', 'ventes', 'messages'].some((k) => pageMontree6(k, e)) ? `<div class="grp6" data-grp6-site>${esc(NOM_SITE[e.plateforme] || TU('v6_plateforme'))}</div>` : ''}${pageMontree6('favoris', e) ? nav('favoris') : ''}${pageMontree6('annonces', e) ? nav('annonces', 'ordi7') : ''}${pageMontree6('publier', e) ? nav('publier', 'ordi7') : ''}${pageMontree6('ventes', e) ? nav('ventes') : ''}${pageMontree6('achats', e) ? nav('achats', 'ordi7') : ''}${pageMontree6('messages', e) ? nav('messages') : ''}${!LISTES && (!e || e.plateforme === 'vinted') && !tel10() ? nav('automatisations', 'ordi7') : ''}${barreTelephone6(cle, nav, e)}
+        ${['favoris', 'annonces', 'ventes', 'messages'].some((k) => pageMontree6(k, e)) ? `<div class="grp6" data-grp6-site>${esc(NOM_SITE[e.plateforme] || TU('v6_plateforme'))}</div>` : ''}${pageMontree6('favoris', e) ? nav('favoris') : ''}${pageMontree6('annonces', e) ? nav('annonces', 'ordi7') : ''}${pageMontree6('publier', e) ? nav('publier', 'ordi7') : ''}${pageMontree6('ventes', e) ? nav('ventes') : ''}${pageMontree6('achats', e) ? nav('achats', 'ordi7') : ''}${pageMontree6('messages', e) ? nav('messages') : ''}${pageMontree6('emails', e) ? nav('emails', 'ordi7') : ''}${!LISTES && (!e || e.plateforme === 'vinted') && !tel10() ? nav('automatisations', 'ordi7') : ''}${barreTelephone6(cle, nav, e)}
       <div class="main6">
         <header class="tete6"><button type="button" class="rond6" data-vx-reduire aria-label="${esc(TU('v6_reduire'))}" title="${esc(TU('v6_reduire'))}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button>
           <h1 data-vx-titre>${esc(cle === 'automatisations' && AUTO_GROUPES6[autoGroupe] ? TU('ag6_' + autoGroupe) : cle === 'parametres' && parSous && parTitre9 ? parTitre9 : nomPage6(cle))}</h1>${puce8()}${pastille9(e, nom, hors6)}${comptesMenuHtml(e, nom)}
@@ -10721,6 +10723,7 @@ function vrmVerifVisible(sel) {
     if (ongletListe === 'accueil' && !LISTES && carte.hasAttribute('data-grand')) panneau = accueilHtml(e);
     else if (ongletListe === 'publier') panneau = vracVue() ? vracVue().html() : '';
     else if (ongletListe === 'parrainage') panneau = parrainageVue() ? parrainageVue().html() : '';
+    else if (ongletListe === 'emails') panneau = mailsVue() ? mailsVue().html() : '';
     else if (ongletListe === 'sante' && carte.hasAttribute('data-grand')) panneau = santeHtml();
     else if (ongletListe === 'file' && carte.hasAttribute('data-grand')) panneau = fileHtml();
     else if (ongletListe === 'favoris') panneau = !vinted ? (e.plateforme === 'vestiaire' && !LISTES ? aimesVcHtml() : `<div class="val gris" data-favoris-site="${esc(e.plateforme)}">${e.plateforme === 'vestiaire' ? esc(TU('f_vc_aimes')) : `${esc(nomSite)} ne dit pas qui a mis tes annonces en favori : il n’y a personne à qui écrire d’ici.`}</div>`)
@@ -12588,6 +12591,18 @@ function vrmVerifVisible(sel) {
   var _vracV, _parrainV, _formMo6;
   function vracVue() { if (_vracV === undefined) _vracV = !CADRE && !LISTES && globalThis.VRM_VRAC ? globalThis.VRM_VRAC.creer({ demander: demanderLong, rendre: rendreVue, compte: () => (listes && listes.compte && listes.compte.nom) || (etat && etat.site && etat.site.nom) || 'Vinted' }) : null; return _vracV; }
   function parrainageVue() { if (_parrainV === undefined) _parrainV = !CADRE && !LISTES && globalThis.VRM_PARRAINAGE ? globalThis.VRM_PARRAINAGE.creer({ demander: demanderLong, rendre: rendreVue }) : null; return _parrainV; }
+  // (26 déc.) « E-mails » : la vue (vrm-mails.js) ; un e-mail mène à SA vente ou à SON colis par son NUMÉRO, jamais par un titre — `false`
+  //    quand ce numéro n'est pas dans ce que le panneau a lu pour ce compte.
+  var _mailsV;
+  function mailsAller(g) {
+    const ventes = (listes && listes.ventes && listes.ventes.liste) || [], achats = ((achatsV && achatsV.ok && achatsV.groupes) || []).flatMap((x) => x.achats || []);
+    if (g.k === 'colis' || g.k === 'vente') { if (!g.tx || !ventes.some((x) => String(x.tx) === g.tx)) return false; ficheOuverte = 'v:' + g.tx; ongletListe = 'ventes'; }
+    else if (g.k === 'retrait' || g.k === 'achat') { const a = achats.find((x) => (g.suivi && String(x.suivi || '') === g.suivi) || (g.k === 'achat' && g.tx && String(x.tx || '') === g.tx)); if (!a) return false; ac9Onglet = a.etat === 'relais' ? 'retirer' : 'tous'; ongletListe = 'achats'; }
+    else if (g.k === 'offres') ongletListe = 'messages';
+    else return false;
+    ranger({ vrmCarteOnglet: ongletListe }); chargerListes(false); rendre(); return true;
+  }
+  function mailsVue() { if (_mailsV === undefined) _mailsV = !CADRE && !LISTES && globalThis.VRM_MAILS ? globalThis.VRM_MAILS.creer({ demander: demanderLong, offres: (p) => ouvrirOffres8(p), aller: mailsAller }) : null; return _mailsV; }
   function depotVue() { if (_depotV === undefined) _depotV = !CADRE && !LISTES && globalThis.VRM_DEPOT ? globalThis.VRM_DEPOT.creer({ demander: (m, cb) => demanderAuFond(m, (r) => cb(r)), rendre: () => { try { if (carte.classList.contains('on')) rendre(); } catch (_) {} } }) : null; return _depotV; }
   if (lienPanneau) {
     ongletListe = lienPanneau.page;

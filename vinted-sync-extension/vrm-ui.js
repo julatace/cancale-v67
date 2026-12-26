@@ -1237,6 +1237,7 @@
     v6_commandes: { fr: "Ventes", en: "Sales", es: "Ventas", it: "Vendite", de: "Verkäufe" },
     v6_messagerie: { fr: "Messages", en: "Messages", es: "Mensajes", it: "Messaggi", de: "Nachrichten" },
     // 5.744 (`ongletachats`, 21 déc.) : l'onglet Achats du panneau — tous ses comptes Vinted, Kops à 20 €.
+    v6_emails: { fr: "E-mails", en: "Emails", es: "Correos", it: "E-mail", de: "E-Mails" },
     v6_achats: { fr: "Achats", en: "Purchases", es: "Compras", it: "Acquisti", de: "Käufe" },
     ac9_o_retirer: { fr: "À retirer", en: "To pick up", es: "Por recoger", it: "Da ritirare", de: "Abzuholen" },
     ac9_o_route: { fr: "En livraison", en: "In delivery", es: "En camino", it: "In consegna", de: "Unterwegs" },

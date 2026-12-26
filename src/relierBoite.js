@@ -31,6 +31,12 @@ export const EXPEDITEURS = [
   { id: 'leboncoin', nom: 'Leboncoin', mot: 'leboncoin', domaines: ['leboncoin.fr'], sujet: 'Votre annonce a trouvé preneur', quoi: 'ventes et messages Leboncoin' },
   { id: 'ebay', nom: 'eBay', mot: 'ebay', domaines: ['ebay.fr', 'ebay.com'], sujet: 'Votre objet est vendu', quoi: 'ventes et offres eBay' },
   { id: 'vestiaire', nom: 'Vestiaire Collective', mot: 'vestiairecollective', domaines: ['vestiairecollective.com'], sujet: 'Félicitations, votre article est vendu', quoi: 'ventes Vestiaire' },
+  // (26 déc., filtre Gmail par défaut) Les autres transporteurs que la réception sait classer (api/_lib/expediteur-authentifie.js). `filtre` :
+  // ce que Gmail cherche — un DOMAINE quand le mot seul prendrait du courrier personnel (laposte.net est une messagerie grand public).
+  { id: 'colissimo', nom: 'Colissimo, La Poste', mot: 'colissimo', filtre: ['colissimo', 'laposte.fr'], domaines: ['colissimo.fr', 'laposte.fr'], sujet: 'Votre colis est disponible', quoi: 'suivi, colis disponibles' },
+  { id: 'dpd', nom: 'DPD', mot: 'dpd', filtre: ['dpd.fr', 'dpd.com', 'dpdgroup.com'], domaines: ['dpd.fr', 'dpd.com', 'dpdgroup.com'], sujet: 'Votre colis est en point relais', quoi: 'suivi, colis disponibles' },
+  { id: 'gls', nom: 'GLS', mot: 'gls', filtre: ['gls-france.com', 'gls-group.eu', 'gls-group.com'], domaines: ['gls-france.com', 'gls-group.eu', 'gls-group.com'], sujet: 'Votre colis est arrivé', quoi: 'suivi, colis disponibles' },
+  { id: 'ups', nom: 'UPS', mot: 'ups', filtre: ['ups.com'], domaines: ['ups.com'], sujet: 'Votre colis est disponible', quoi: 'suivi, colis disponibles' },
 ];
 
 // Les scènes de l'animation (une par étape) : l'écran sait les dessiner.
@@ -116,12 +122,15 @@ export function regleFiltre(messagerie, ids) {
   // Yahoo (toute la boîte) et le relais d'Apple : aucune règle d'expéditeur à poser.
   if (m.regle === 'transfert' || m.regle === 'relais') return { lignes: [], texte: '' };
   if (m.regle === 'filtre') {
-    const texte = choisis.length === 1 ? choisis[0].mot : `${choisis.map((x) => x.mot).join(' OR ')}`;
+    const texte = choisis.flatMap((x) => x.filtre || [x.mot]).join(' OR ');
     return { lignes: [texte], texte };
   }
   const lignes = choisis.map((x) => `L’expéditeur contient « ${x.mot} »`);
   return { lignes, texte: choisis.map((x) => x.mot).join('\n') };
 }
+
+// (26 déc.) LA CHAÎNE À COLLER DANS LE CHAMP « DE » DU FILTRE GMAIL : tous les expéditeurs que VRM sait ranger, et eux seuls.
+export const FILTRE_VENTE = regleFiltre('gmail', EXPEDITEURS.map((x) => x.id)).texte;
 
 // (6 nov., onglets C) Les mots de la scène animée selon la façon dont la messagerie
 // fait suivre : `filtre` (Gmail : adresse de transfert, code, filtre), `transfert`

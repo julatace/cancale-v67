@@ -20,9 +20,10 @@ import { tr, localeCourante } from './i18n/index.js';
 import { Bouton, Vide, Attente, Glyphe, Groupe, Rangee } from './natif/index.js';
 import { ChoixCompte, Verification } from './RelierCompte.jsx';
 import { ROUTE_ADRESSE, gestesMiseEnService, DOC_MISE_EN_SERVICE, codeAMontrer, ilYa, NOM_FOURNISSEUR, lienConfirmationSur, lienEssai, nouveauCodeEssai, sujetEssai, etatEssai, messagerieDeDomaine } from './adresseReception.js';
-import { TUILES, AUTRES, ETAPES_MESSAGERIE, NOM_MESSAGERIE, messagerieProposee, filDuParcours, ecranCourant, compteEtapes, CLE_REPRISE, repriseLue } from './relierMaBoite.js';
+import { TUILES, AUTRES, ETAPES_MESSAGERIE, NOM_MESSAGERIE, messagerieProposee, filDuParcours, ecranCourant, compteEtapes, CLE_REPRISE, repriseLue, varianteDe } from './relierMaBoite.js';
 import { requeteJsonBornee } from './requeteJsonBornee.js';
 import TutoBoite from './TutoBoite.jsx';
+import { FILTRE_VENTE } from './relierBoite.js';   // (26 déc.) la chaîne du filtre Gmail : une liste d'expéditeurs, celle-là
 import { MOTS_EN_PLUS, chapitresTuto } from './tutoBoite.js';
 import './adresse-reception.css';   // ChoixCompte et Verification gardent leur dessin
 import './relier-ma-boite.css';
@@ -152,16 +153,16 @@ function Scene({ scene, nom }) {
     corps = <ul className="n-relier-sc-menu">{items.map((k, i) => <li key={k} data-surligne={i === s ? '1' : undefined}><span className="n-relier-sc-puce"/>{tr(k)}{i === s ? fleche : null}</li>)}</ul>;
   } else if (scene.k === 'champ') {
     corps = <div className="n-relier-sc-champ"><p className="n-relier-sc-lib">{tr(items[0])}</p>
-      <div className="n-relier-sc-saisie" data-surligne="1"><span>{tr('relier.sc.tonAdresse')}</span><i className="n-relier-sc-curseur"/></div>
+      <div className="n-relier-sc-saisie" data-surligne="1"><span>{scene.mot || tr('relier.sc.tonAdresse')}</span><i className="n-relier-sc-curseur"/></div>
       <span className="n-relier-sc-btn">{tr(items[1])}{fleche}</span></div>;
   } else if (scene.k === 'code') {
     corps = <div className="n-relier-sc-champ"><p className="n-relier-sc-lib">{tr(items[0])}</p>
       <div className="n-relier-sc-cases" data-surligne="1">{[0, 1, 2, 3, 4, 5].map((i) => <i key={i}/>)}</div>
       <span className="n-relier-sc-btn">{tr(items[1])}{fleche}</span></div>;
   } else if (scene.k === 'coche') {
-    const choix = items.slice(0, -1);
+    const choix = scene.sansBouton ? items : items.slice(0, -1);
     corps = <div className="n-relier-sc-champ"><ul className="n-relier-sc-coches">{choix.map((k, i) => <li key={k} data-coche={i === s ? '1' : '0'} data-surligne={i === s ? '1' : undefined}><span className="n-relier-sc-rond"/>{tr(k)}</li>)}</ul>
-      <span className="n-relier-sc-btn">{tr(items[items.length - 1])}{fleche}</span></div>;
+      {scene.sansBouton ? null : <span className="n-relier-sc-btn">{tr(items[items.length - 1])}{fleche}</span>}</div>;
   } else if (scene.k === 'regle') {
     corps = <div className="n-relier-sc-champ"><div className="n-relier-sc-regle"><span>{tr(items[0])}</span><span className="n-relier-sc-menu-d">{tr(items[1])}</span><span className="n-relier-sc-saisie" data-surligne="1">{scene.mot || MOT_VINTED}{fleche}</span></div></div>;
   }
@@ -335,7 +336,12 @@ export default function RelierMaBoite({ headers, comptes = [], uid = '', onChois
         {ecran.geste === 'ouvrir' && ecran.lien ? <a className="n-relier-ouvrir" href={ecran.lien} target="_blank" rel="noopener noreferrer" data-ouvrir-messagerie={messagerie}>
           <span>{tr('relier.ouvrir', { nom: nomM })}</span><Glyphe nom="link" taille={18}/></a> : null}
         {ecran.geste === 'copier' ? <Copier texte={adresse} libelle={tr('relier.copierAdresse')} attrs={{ 'data-copier-pas': ecran.id }}/> : null}
+        {ecran.geste === 'filtre' ? <div className="n-relier-adresse-carte" data-relier-filtre="">
+          <p className="n-relier-note" translate="no" style={{ overflowWrap: 'anywhere' }}>{FILTRE_VENTE}</p>
+          <Copier texte={FILTRE_VENTE} libelle={tr('relier.copierFiltre')} attrs={{ 'data-copier-filtre': '' }}/>
+        </div> : null}
         {ecran.geste === 'mots' ? <MotsACopier/> : null}
+        {ecran.variante ? <Bouton variante="texte" onClick={() => { const v = varianteDe(ecran); setMessagerie(v.messagerie); aller(v.ecran, v.messagerie); }} attrs={{ 'data-relier-variante': ecran.variante }}>{tr(ecran.variante === 'gmailtout' ? 'relier.variante.tout' : 'relier.variante.filtre')}</Bouton> : null}
         {ecran.geste === 'vinted' ? <Copier texte="vinted" libelle={tr('relier.copierVinted')} attrs={{ 'data-copier-vinted': '' }}/> : null}
         {ecran.geste === 'code' ? <CodeEnDirect code={code} maintenant={maintenant} luA={luA}/> : null}
       </div>

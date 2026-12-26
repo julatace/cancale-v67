@@ -39610,7 +39610,8 @@ async function vracApresDepot(id, x) {
 }
 // </vrac-ext-regle>
 const GESTES_VRAC = Object.freeze({ vracEtat: () => vracEtat(), vracPhoto: (m) => vracPhoto(m), vracVignettes: (m) => vracVignettes(m), vracRanger: (m) => vracRanger(m), vracOublier: (m) => vracOublier(m), vracChamps: (m, s) => vracChamps(m, s), vracChercher: (m) => vracChercher(m),
-  vracIa: (m) => vracIa(m), vracPublier: (m, s) => vracPublier(m, s), parrainageEtat: () => parrainageExt(), parrainageChoix: (m) => parrainageChoix(m), repubTexteApercu: (m, s) => repubTexteApercu(m, s) });
+  vracIa: (m) => vracIa(m), vracPublier: (m, s) => vracPublier(m, s), parrainageEtat: () => parrainageExt(), parrainageChoix: (m) => parrainageChoix(m), repubTexteApercu: (m, s) => repubTexteApercu(m, s),
+  mailsLire: (m) => mailsLire(m), mailsOuvrir: (m) => mailsOuvrir(m), mailsLus: (m) => mailsLus(m), mailsAdresse: () => mailsAdresse() });
 // ══ (26 déc.) RÉÉCRIRE LE TITRE ET LA DESCRIPTION À LA REPUBLICATION <repub-texte-regle> ════════════════════════════════════════
 //    La règle est celle de l'app (src/republier/reecritureTexte.js, GARDES_APP). L'APERÇU d'un article : l'ancien texte LU (la page
 //    « Modifier », le coffre sinon), la place prise au serveur (même compteur que l'app : à 9,99 €, ses annonces IA du mois ; dès
@@ -39674,6 +39675,46 @@ async function parrainageChoix(msg) {
   return r.ok && r.j && r.j.ok === true ? { ok: true, mode: r.j.mode } : { ok: false, code: String((r.j && r.j.raison) || r.code || 'serveur') };
 }
 // </parrainage-ext-regle>
+// ══ (26 déc.) L'ONGLET « E-MAILS » DU PANNEAU <mails-ext-regle> ════════════════════════════════════════════════════════════════════
+//    La route de l'app (`/api/email-rattacher`), au nom du compte VRM connecté, `par=extension` : LE SERVEUR décide de l'offre (dès
+//    Starter) et retire ce que l'offre n'ouvre pas. Rien n'est rangé dans l'extension : ni e-mail, ni code, ni adresse. Une lecture
+//    ratée rend SA raison (`reseau`, `delai`, `session`, `serveur`), jamais une liste vide. Aucune requête ne part chez une messagerie.
+const MAILS_API = 'https://vrm.center/api/email-rattacher';
+const RE_MAIL_ID = /^email_reception_[0-9a-f]{16,64}$/;
+async function routeMails(params, corps) {
+  const s = await loadSession().catch(() => null);
+  if (!s || !s.user_id || !s.access_token) return { ok: false, code: 'pas-connecte' };
+  let r = null, j = null;
+  try {
+    r = await fetch(MAILS_API + '?' + new URLSearchParams(Object.assign({ par: 'extension' }, params)), { method: corps ? 'POST' : 'GET', cache: 'no-store', signal: signalDelai(20000),
+      headers: Object.assign({ Authorization: `Bearer ${s.access_token}` }, corps ? { 'Content-Type': 'application/json' } : {}), body: corps ? JSON.stringify(corps) : undefined });
+    j = await r.json().catch(() => null);
+  } catch (e) { return { ok: false, code: e && (e.name === 'AbortError' || e.name === 'TimeoutError') ? 'delai' : 'reseau' }; }
+  if (r.status === 401) return { ok: false, code: 'session' };
+  if (r.status === 403 && j && j.raison === 'offre') return { ok: false, code: 'offre' };
+  if (!r.ok || !j || j.ok !== true) return { ok: false, code: 'serveur', status: r.status };
+  return j;
+}
+function mailsLire(m) {
+  const p = { mode: 'journal', parPage: '50', page: String(Math.max(0, Math.min(50, Number(m.page) || 0))), tri: /^[a-z]{3,12}$/.test(String(m.tri || '')) ? String(m.tri) : 'tout' };
+  if (typeof m.compte === 'string' && m.compte.includes('@') && m.compte.length <= 254) p.adresse = m.compte;
+  if (typeof m.cherche === 'string' && m.cherche.trim().length >= 2) p.cherche = m.cherche.trim().slice(0, 60);
+  if (m.nonlus === true) p.nonlus = '1';
+  return routeMails(p);
+}
+async function mailsOuvrir(m) { return RE_MAIL_ID.test(String(m.id || '')) ? routeMails({ mode: 'journal', lire: String(m.id), html: '1' }) : { ok: false, code: 'demande' }; }
+async function mailsLus(m) {
+  const g = (Array.isArray(m.gestes) ? m.gestes : []).filter((x) => x && ['lu', 'nonlu'].includes(x.k) && RE_MAIL_ID.test(String(x.id || ''))).slice(0, 100).map((x) => ({ k: x.k, id: String(x.id), at: String(x.at || '') }));
+  return g.length ? routeMails({ mode: 'lus' }, { gestes: g }) : { ok: false, code: 'demande' };
+}
+async function mailsAdresse() {
+  const r = await routeMails({ mode: 'adresse-unique' });
+  if (!r || r.ok !== true) return r;
+  const o = { ok: true, pret: r.pret === true, adresse: String(r.adresse || ''), actif: r.actif !== false };
+  for (const k of ['dernier', 'essai', 'code']) if (k in r) o[k] = r[k];   // absent = pas su : la vue le dit
+  return o;
+}
+// </mails-ext-regle>
 async function publierAussiStop() {
   const jobs = await aussiLire(AUSSI_JOBS);
   if (!jobs) return { ok: false };
