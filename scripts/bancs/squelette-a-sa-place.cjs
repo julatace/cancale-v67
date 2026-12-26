@@ -109,7 +109,9 @@ function sonde() {
   try {
     for (const onglet of ONGLETS) {
       const o = await P.ouvrir(nav, { W: 390, sombre: !CLAIR, b: fabriquerDemo(), url: '/manifest.webmanifest', api: B.apiVolume, dsf: 2,
-        ls: { vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) } });
+        ls: { vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }),
+          // Un vendeur d'UN compte (la base du banc) : l'app le note au démarrage. « Pas encore su », la puce « Tous ⌄ » est réservée (src/natif/FiltrePlateformes.jsx).
+          vrm_comptes_lies: JSON.stringify({ uids: ['1'] }) } });
       try {
         await o.pg.setViewportSize({ width: 390, height: 844 });
         const s = await o.ctx.newCDPSession(o.pg);
@@ -135,6 +137,8 @@ function sonde() {
           }, [{ ...COMMUN, ...VRAI[onglet] }]);
           let vrai = await lireVrai();
           while ((vrai.__sq || !(REQUIS[onglet] || []).every((n) => vrai[n] && vrai[n].length)) && Date.now() - tNav < ATTENTE) { await o.pg.waitForTimeout(250); vrai = await lireVrai(); }
+          // L'écran POSÉ : la même mesure deux fois de suite (une seconde) — une ligne « Identique à… » lue en dernier grandit sa carte.
+          for (let av = ''; Date.now() - tNav < ATTENTE;) { const j = JSON.stringify(vrai); if (j === av) break; av = j; await o.pg.waitForTimeout(1000); vrai = await lireVrai(); }
           if (CAPTURES) await o.pg.screenshot({ path: path.join(CAPTURES, `${onglet}-${visite}-3000.png`) }).catch(() => {});
           const m = await o.pg.evaluate(() => window.__sq);
           const T = `${onglet} · ${visite} · 390 ${CLAIR ? 'clair' : 'sombre'}`;

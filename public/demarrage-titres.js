@@ -59,7 +59,7 @@
       + pilule('spuce', T('vq.cours'), nb(C.envoyer, 3), 1) + pilule('spuce', T('vq.terminees'), nb(C.terminees, 3)) + pilule('spuce', T('vq.annulees'), nb(C.annulees, 3)) + pilule('spuce', T('vq.retours'), nb(C.retours, 3)) + '</div>';
     s += bloc('fe-t', 'filtre', { top: 80, left: 22 }, '<em>' + T('vq.toutes') + '</em>');
     s += bloc('fe-plein', 'plein', { top: 122, left: 22, right: 22 }, svg('imprimer', 19, 1.7) + '<em>' + T('v4.imprimer') + '</em>');
-    return s + labs(V, [227, 270]) + liste(V, [[296, 126], [430, 130], [567, 126]], function (y0, h) { return bloc('fe-c', 'rangee', { top: y0, height: h }) + os('vignette', 54, y0 + 9, 56, 56, 10) + os('rtitre', 124, y0 + 19, 140, 12, 6) + os('rsous', 124, y0 + 42, 110, 11, 6) + os('', 54, y0 + h - 26, 120, 11, 6); });
+    return s + labs(V, [227, 270]) + liste(V, [[296, 126], [430, 130], [567, 126]], function (y0, h) { return bloc('fe-c', 'rangee', { top: y0, height: h }) + os('vignette', 54, y0 + 9, 56, 56, 10) + os('rtitre', 124, y0 + 19, 140, 12, 6) + os('', 124, y0 + 42, 110, 11, 6) + os('', 54, y0 + h - 26, 120, 11, 6); });
   };
   F.achats = function () {
     var V = vue('achats'), s = '', N = [['a3.o.retirer', 1], ['a3.o.route'], ['a3.o.confirmer'], ['a3.o.termines'], ['a3.annules']];
@@ -70,7 +70,7 @@
   var alertes = bloc('fe-c fe-al', 'alertes', { top: 0, left: 22, right: 22, height: 44 }, svg('alerte', 22, 1.5) + '<i></i>' + svg('suite', 16, 1.5));
   F.messages = function () {
     var V = vue('messages'), C = js('vrm_msg_pilules_ch'), s = alertes;
-    s += '<div class="fe-l fe-vues" style="top:90px">' + pilule('vues', T('verre2.msg.toutes'), 0, 1) + pilule('vues', T('verre2.msg.aRepondre'), nb(C.arepondre, 0)) + pilule('vues', T('verre2.msg.offres'), nb(C.offres, 0)) + pilule('vues', T('verre2.msg.nonLues'), nb(C.nonlues, 0)) + '</div>';
+    s += '<div class="fe-l fe-vues" style="top:90px">' + pilule('vues', T('verre2.msg.toutes'), 0, 1) + pilule('vues', T('verre2.msg.aRepondre'), nb(C.arepondre, 0)) + pilule('vues', T('verre2.msg.offres'), nb(C.offres, 0)) + pilule('vues', T('verre2.msg.nonLues'), C.nonlues === undefined ? 1 : nb(C.nonlues, 0)) + '</div>';
     s += os('', 22, 136, 22, 22, 11) + os('', 51, 141, 96, 11, 6);
     s += '<div class="fe-c fe-fond" style="top:164px;height:640px"></div>';
     return s + liste(V, [[164, 79], [243, 79], [322, 79], [401, 79], [480, 79], [559, 79]], function (y0, h) { var m = y0 + h / 2; return bloc('fe-nu', 'mrangee', { top: y0, height: h }) + os('', 30, m - 22, 44, 44, 22) + os('', 86, m - 19, 130, 12, 6) + os('', 86, m + 6, 190, 11, 6) + '<i style="' + px({ right: 30, top: m - 23, width: 46, height: 46, 'border-radius': 10 }) + '"></i>'; });
@@ -113,13 +113,13 @@
     for (var j = 0; j < ronds.length; j++) html += rond('right:' + (19 + 48 * (ronds.length - 1 - j)) + 'px', ronds[j]);
     tete.innerHTML = html;
     titre.style.top = (E.d ? E.d : 21) + 'px';
-    titre.setAttribute('data-sq-repere', 'titre');
     tete.appendChild(titre);
     sq.appendChild(tete);
     if (!E.d) {
       var place = (window.innerWidth || 390) - 19 - 48 * ronds.length + 4 - 22 - (E.a ? 44 : 0);
       if (titre.offsetWidth > place) { titre.style.fontSize = '28px'; titre.style.letterSpacing = '-.6px'; if (titre.offsetWidth > place) { titre.style.fontSize = '21px'; titre.style.letterSpacing = '-.4px'; } }
     }
+    titre.innerHTML = '<span data-sq-repere="titre">' + titre.innerHTML + '</span>';
     if (E.a) { titre.innerHTML += '<svg class="bs-aide" data-sq-repere="aide" width="20" height="20" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.4 8.6a2.7 2.7 0 0 1 5.2.9c0 1.8-2.6 2.1-2.6 3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="11" cy="15.7" r="1.05" fill="currentColor"/></svg>'; }
     h.setAttribute('data-vrm-boot-entete', E.d ? 'd' : 'o');
     if (esp) h.setAttribute('data-vrm-boot-espace', esp === '?' ? 'attente' : esp);
