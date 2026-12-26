@@ -9,7 +9,7 @@ const entier = (n) => Number.isInteger(n) && n >= 0;
 
 // Un aperçu montrable : tous ses montants sont lus. Un seul manque ⇒ false (jamais un « 0 € » par défaut).
 export function apercuLisible(a) {
-  if (!a || typeof a !== 'object') return false;
+  if (!a || typeof a !== 'object' || !entier(a.aujourdhui)) return false;
   if (a.sens === 'monte') return entier(a.montantVu) && Number.isInteger(a.dateProrata) && (a.prochain ? entier(a.prochain.centimes) && !!a.prochain.le : !!a.arretLe);
   if (a.sens === 'descend') return a.aujourdhui === 0 && !!a.gardeJusquau && !!a.prochain && entier(a.prochain.centimes);
   if (a.sens === 'site') return a.aujourdhui === 0 && (a.prochain ? entier(a.prochain.centimes) && !!a.prochain.le : !!a.arretLe);
@@ -31,7 +31,7 @@ export function phraseApercu(a) {
 export function lignesApercu(a) {
   if (!apercuLisible(a) || a.sens !== 'monte') return [];
   const l = [];
-  if (entier(a.nouveau) && a.nouveau > 0 && entier(a.credit) && a.credit > 0) l.push({ cle: 'prorata.l.nouveau', centimes: a.nouveau }, { cle: 'prorata.l.credit', centimes: a.credit });
+  if (entier(a.nouveau) && a.nouveau > 0 && entier(a.credit) && a.credit > 0) l.push({ cle: 'prorata.l.nouveau', centimes: a.nouveau }, { cle: 'prorata.l.credit', centimes: -a.credit });
   if (entier(a.solde) && a.solde > 0) l.push({ cle: 'prorata.l.solde', centimes: -a.solde });
   if (entier(a.reporte) && a.reporte > 0) l.push({ cle: 'prorata.l.reporte', centimes: -a.reporte });
   return l;
@@ -63,12 +63,12 @@ export async function changerAvecApercu({ corps, entetes, demander, chercher = f
   for (let tour = 0; tour < 5; tour++) {
     if (!lu.ok) return lu;
     const a = lu.apercu, vuLe = maintenant();
-    if (!note && !(await demander(a, note))) return { annule: true };
+    if (!(await demander(a, note))) return { annule: true };
     // Dix minutes comptées sur CET appareil (son horloge peut être fausse, pas la durée) ; le serveur revérifie avec la sienne.
-    if (maintenant() - vuLe >= (Number(a.valideS) || 600) * 1e9) { lu = await lireApercu({ corps, entetes, chercher }); note = 'apercu-perime'; continue; }
+    if (maintenant() - vuLe >= (Number(a.valideS) || 600) * 1000) { lu = await lireApercu({ corps, entetes, chercher }); note = 'apercu-perime'; continue; }
     let x;
-    try { x = await poster('changer-plan', { ...corps, cgv: true, accesImmediat: true, ...(a.sens === 'monte' ? { montantVu: a.montantVu } : {}) }, entetes, chercher); }
-    catch (_) { return { ok: false, raison: 'reseau', message: '', j: {} }; }
+    try { x = await poster('changer-plan', { ...corps, cgv: true, accesImmediat: true, ...(a.sens === 'monte' ? { dateProrata: a.dateProrata, montantVu: a.montantVu } : {}) }, entetes, chercher); }
+    catch (_) { return { ok: false, raison: 'inconnu', message: '', j: {} }; }
     if (x.ok) return { ok: true, j: x.j, apercu: a };
     if (['apercu-perime', 'montant-change'].includes(x.j.erreur)) { note = x.j.erreur; lu = apercuLisible(x.j.apercu) ? { ok: true, apercu: x.j.apercu } : { ok: false, raison: 'illisible', message: '' }; continue; }
     return { ok: false, raison: x.j.erreur || 'autre', message: x.j.message || '', j: x.j };

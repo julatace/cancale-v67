@@ -4994,7 +4994,7 @@ function MonAbonnement() {
   const appliquerAvecApercu = async ({ occupe: quoi, corps, textes, reussi }) => {
     setOccupe(quoi); setMsg('');
     const r = await changerAvecApercu({ corps, entetes: enTeteSession,
-      demander: (a, note) => askConfirm({ ...textes(a), cancel: tr('plans20.annuler') }) });
+      demander: (a, note) => askConfirm({ ...textes(a), contenu: <ApercuProrata a={a} x={e} note={note}/>, cancel: tr('plans20.annuler') }) });
     if (r.annule) { setOccupe(''); return; }
     const relu = r.ok || r.j ? await lireAbonnement({ frais: true }).catch(() => null) : null;   // l'offre RELUE (un double toucher a pu la changer quand même)
     if (relu) { setE(relu); publierAbonnement(relu); }

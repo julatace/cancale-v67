@@ -39,12 +39,12 @@
 .co-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; }
 .co .co-nom { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; font-size: 19px; line-height: 26px; font-weight: 650; letter-spacing: -.015em; color: var(--co-encre); }
 .co-lui { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--co-trait-btn); font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--co-texte); white-space: nowrap; }
-.co-rond { all: unset; box-sizing: border-box; position: relative; flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--co-trait-btn); cursor: pointer; transition: border-color 150ms ease-out; }
-.co-rond::before { content: ""; position: absolute; inset: -13px; }
-.co-rond::after { content: ""; position: absolute; inset: 3.5px; border-radius: 50%; background: var(--co-vif); opacity: 0; transition: opacity 150ms ease-out; }
-.co-carte[data-allumee] .co-rond { border-color: var(--co-vif); }
-.co-carte[data-allumee] .co-rond::after { opacity: 1; }
-.co-rond:focus-visible { outline: 2px solid var(--co-vif); outline-offset: 3px; }
+.co .co-rond { all: unset; box-sizing: border-box; position: relative; flex: none; width: 20px; height: 20px; min-width: 0 !important; min-height: 0 !important; max-height: 20px; border-radius: 50%; border: 1.5px solid var(--co-trait-btn); cursor: pointer; transition: border-color 150ms ease-out; }
+.co .co-rond::before { content: ""; position: absolute; inset: -13px; }
+.co .co-rond::after { content: ""; position: absolute; inset: 3.5px; border-radius: 50%; background: var(--co-vif); opacity: 0; transition: opacity 150ms ease-out; }
+.co .co-carte[data-allumee] .co-rond { border-color: var(--co-vif); }
+.co .co-carte[data-allumee] .co-rond::after { opacity: 1; }
+.co .co-rond:focus-visible { outline: 2px solid var(--co-vif); outline-offset: 3px; }
 .co .co-pour { margin-top: 2px; font-size: 15px; line-height: 21px; color: var(--co-gris); }
 .co .co-prix { margin-top: 20px; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
 .co-prix b { font-size: clamp(38px, 4.5cqi, 50px); line-height: 1.05; font-weight: 700; letter-spacing: -.045em; color: var(--co-encre); }

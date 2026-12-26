@@ -119,17 +119,23 @@
 }
 @media (max-width: 370px) { .vt-marque b { display: none; } }
 
-/* ══ REFONTE DU 26 DÉC. : noir, fin, carré ; les offres font le haut de la page (src/abonnement/CartesOffres.jsx) ══ */
-.vt { --vt-fond: #FAFAFB; --vt-filet: #E2E2E6; --vt-gris: #65656D; --vt-lumiere: none; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, Roboto, sans-serif; }
-:root[data-theme="dark"] .vt { --vt-fond: #0B0B0D; --vt-carte: #111113; --vt-encre: #F5F5F7; --vt-gris: #9A9AA2; --vt-filet: #27272B; --vt-lumiere: none; --vt-teinte: rgb(255 255 255 / .08); --vt-lien: #F5F5F7; --vt-accent: #F5F5F7; }
-:root[data-theme="dark"] .vt .vt-btn:not(.vt-btn-neutre) { color: #0B0B0D; }
-.vt .vt-nav, .vt .vt-in, .vt .vt-pied { max-width: 1184px; padding-left: max(32px, env(safe-area-inset-left)); padding-right: max(32px, env(safe-area-inset-right)); }
-@media (max-width: 640px) { .vt .vt-nav, .vt .vt-in, .vt .vt-pied { padding-left: 16px; padding-right: 16px; } }
-.vt .vt-offres { padding-top: 56px; }
-.vt .vt-offres .vt-ligne-etat { margin-top: 16px; }
-.vt .vt-section { padding-top: 96px; }
-.vt .vt-h2 { text-align: center; text-wrap: balance; font-size: clamp(30px, 4vw, 48px); letter-spacing: -.035em; margin-bottom: 32px; }
-.vt .vt-h2-centre { margin-top: 112px; }
-.vt .vt-btn { border-radius: 9px; }
-.vt .vt-frise li, .vt .vt-carte { border-radius: 10px; border: 1px solid var(--vt-filet); padding: 22px; }
-.vt .vt-section > .vt-note { text-align: center; }
+/* ══ REFONTE DU 26 DÉC. : noir, fin, carré ; les offres font le haut de la page (src/abonnement/CartesOffres.jsx) ══
+   `:root:root:root` : plus fort que le « verre dépoli » de src/design/studio-reste-public.css, chargé après. */
+:root:root:root .vt { --vt-fond: #FAFAFB; --vt-filet: #E2E2E6; --vt-gris: #65656D; --vt-lumiere: none; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, Roboto, sans-serif; }
+:root:root:root[data-theme="dark"] .vt { --vt-fond: #0B0B0D; --vt-carte: #111113; --vt-encre: #F5F5F7; --vt-gris: #9A9AA2; --vt-filet: #27272B; --vt-lumiere: none; --vt-teinte: rgb(255 255 255 / .08); --vt-lien: #F5F5F7; --vt-accent: #F5F5F7; }
+:root:root:root .vt .vt-nav, :root:root:root .vt .vt-in, :root:root:root .vt .vt-pied { max-width: 1184px; padding-left: max(32px, env(safe-area-inset-left)); padding-right: max(32px, env(safe-area-inset-right)); }
+@media (max-width: 640px) { :root:root:root .vt .vt-nav, :root:root:root .vt .vt-in, :root:root:root .vt .vt-pied { padding-left: 16px; padding-right: 16px; } }
+:root:root:root .vt .vt-offres { padding-top: 56px; }
+:root:root:root .vt .vt-offres .vt-ligne-etat { margin-top: 16px; }
+:root:root:root .vt .vt-section { padding-top: 96px; }
+:root:root:root .vt .vt-h2 { text-align: center; text-wrap: balance; font-size: clamp(30px, 4vw, 48px); letter-spacing: -.035em; margin-bottom: 32px; }
+:root:root:root .vt .vt-h2-centre { margin-top: 112px; }
+:root:root:root .vt .vt-btn { border-radius: 9px; }
+:root:root:root .vt .vt-frise li, :root:root:root .vt .vt-carte { border-radius: 10px; border: 1px solid var(--vt-filet); padding: 22px; }
+:root:root:root .vt .vt-section > .vt-note { text-align: center; }
+:root:root:root .vt { --vt-encre: #0B0B0D; --vt-carte: #FFFFFF; --vt-lien: #0B0B0D; --vt-accent: #0B0B0D; --vt-teinte: rgb(11 11 13 / .06); background: var(--vt-fond); color: var(--vt-encre); }
+:root:root:root .vt::before { content: none; }
+:root:root:root .vt .vt-btn { background: var(--vt-encre); color: var(--vt-fond); box-shadow: none; }
+:root:root:root .vt .vt-btn-neutre { background: transparent; color: var(--vt-encre); border: 1px solid color-mix(in srgb, var(--vt-encre) 24%, transparent); }
+:root:root:root .vt :is(.vt-etat, .vt-tableau, .vt-frise li, .vt-carte) { --vt-encre: inherit; background: var(--vt-carte); color: inherit; border: 1px solid var(--vt-filet); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root:root:root .vt .vt-offres .vt-ligne-etat { margin: 16px auto 0; text-align: center; color: var(--vt-gris); }

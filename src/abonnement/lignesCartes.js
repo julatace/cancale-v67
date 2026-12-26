@@ -27,7 +27,7 @@ export function lignesCarte(plan) {
   return LIGNES_CARTES.map(({ id, droit, aussi }) => {
     const v = aussi && !DROITS[aussi](plan) ? false : DROITS[droit](plan);
     const L = (cle, vars = {}) => ({ id, ok: !!v, cle: 'co.l.' + cle, vars });
-    if (id === 'comptes') return v.comptes == null ? L('comptes.illimites') : v.comptes === 1 ? L('comptes.un') : L('comptes.n', { n: v.comptes });
+    if (id === 'comptes') return v.comptes == null ? L('comptes.illimites') : v.comptes === 1 ? L('comptes.un', { n: 1 }) : L('comptes.n', { n: v.comptes });
     if (id === 'republier' || id === 'favoris') return quota(v) == null ? L(id + '.illimites') : L(id + '.n', { n: quota(v) });
     // Toutes les automatisations = l'offre qui a aussi l'app complète (eBay compris) ; sinon : sur Vinted seulement.
     if (id === 'autos') return L(!v ? 'autos.non' : DROITS.appComplete(plan) ? 'autos.toutes' : 'autos.vinted');
