@@ -234,7 +234,7 @@ export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'func
           <CadreCourbe cle="departs" forme="colonnes" titre={tr('tp.courbe.departs')} valeur={mv ? nombre(mv.departs.j30) : null} couv={mv ? tr('ad.p.plus7', { n: nombre(mv.departs.j7) }) : ''} points={mv ? mv.departs.courbe : []} vide={pasSu(R, 'mouvements')}/>
           <CadreCourbe cle="actifs7" titre={tr('tp.actifs7')} points={h ? h.actifs7 : []} vide={h ? depuis : pasSu(R, 'historique')}/>
           <CadreCourbe cle="abonnes" titre={tr('tp.abonnes')} points={h ? h.abonnes : []} vide={h ? depuis : pasSu(R, 'historique')}/>
-          {rev.etat === 'ok' || (h && h.mensuelCentimes && h.mensuelCentimes.length) ? <CadreCourbe cle="revenus" taille="plein" titre={tr('adst.a.mensuel')} points={h ? h.mensuelCentimes : []} format={euros} vide={h ? depuis : pasSu(R, 'historique')}/> : null}
+          {rev.etat === 'ok' || (h && h.mensuelCentimes && h.mensuelCentimes.length) ? <CadreCourbe cle="revenus" taille="plein" titre={tr('adst.a.mensuel')} points={h && h.mensuelCentimes ? h.mensuelCentimes.map((x) => ({ jour: x.jour, n: x.n / 100 })) : []} format={(v) => euros(Math.round(v * 100))} vide={h ? depuis : pasSu(R, 'historique')}/> : null}
           <Chiffres cases={[
             tuile('inscrits', tr('tp.inscrits'), ins ? nombre(ins.total) : null, ins ? '' : pasSu(R, 'inscrits')),
             tuile('inscrits-jour', tr('tp.inscritsJour'), ins && ins.aujourdhui != null ? nombre(ins.aujourdhui) : null, ins ? '' : pasSu(R, 'inscrits')),

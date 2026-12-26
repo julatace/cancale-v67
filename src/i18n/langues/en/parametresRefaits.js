@@ -59,4 +59,5 @@ export default {
   "ad.p.plus7": "+{n} · 7 d",
   "ad.p.partiront": "Leaving soon",
   "ad.p.mots": "Their words",
+  "pr.e.comptesVinted": "Vinted accounts",
 };

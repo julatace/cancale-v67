@@ -30,8 +30,13 @@ const erreursJour = () => ({ ok: true, erreurs: { depuis: iso(1), sources: { app
   causes: [{ cle: 'a1', source: 'ext', geste: 'refus', titre: 'publication refusée : taille manquante', vendeurs: 4, fois: 11, premier: iso(0.8), dernier: iso(0.1), nouveau: true, ids: ['a3f1', '0b2c'], details: { versions: ['5.804.0'] } },
     { cle: 'a2', source: 'app', geste: 'ecran', titre: 'écran Stock : lecture trop longue', vendeurs: 2, fois: 3, premier: iso(0.6), dernier: iso(0.2), nouveau: false, ids: ['91de'], details: { ecrans: ['garage'] } }],
   resume: { causes: 2, nouvelles: 1, vendeurs: 6, demandes: 0, complet: true }, emails: { etat: 'lu', n: 84, plafond: 300 } } });
+const affiliation = (u) => (/quoi=tableau/.test(u) ? { role: 'proprietaire', installe: { v072: true }, totaux: { inscrits: 148, actifs: 37, genereCentimes: 212400, acquisCentimes: 31860, attenteCentimes: 9400, verseCentimes: 22460 },
+    mois: [0, 31, 62, 93].map((j, k) => ({ mois: jour(j).slice(0, 7), inscrits: 41 - k * 7, payants: 14 - k * 2, genereCentimes: 61000 - k * 11000, commissionsCentimes: 9150 - k * 1650 })),
+    lignes: ['Créateur A', 'Créateur B', 'Parrain C'].map((nom, k) => ({ id: 'l' + k, sorte: k < 2 ? 'createur' : 'parrain', nom, code: 'CODE' + k, inscrits: 60 - k * 18, payants: 21 - k * 7, actif: true, genereCentimes: 98000 - k * 30000, acquisCentimes: 14700 - k * 4500 })), classement: [] }
+  : { __status: 503, ok: false });
 module.exports = { completer, api: (base) => (u) => {
-  if (/quoi=tableau/.test(u)) return tableau();
+  if (/mode=affiliation/.test(u)) return affiliation(u);
+  if (/mode=pilotage&quoi=tableau/.test(u)) return tableau();
   if (/quoi=admin/.test(u)) return admin();
   if (/quoi=erreurs-jour/.test(u)) return erreursJour();
   if (/quoi=vinted/.test(u)) return { ok: true, vinted: { fiches: 14, lignes: [] } };

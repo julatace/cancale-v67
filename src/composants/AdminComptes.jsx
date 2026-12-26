@@ -93,8 +93,15 @@ function CarteCompte({ c }) {
   const sites = tr('adm.compte.sites', { v: n(c.vinted), l: n(c.lbc), e: n(c.ebay), c: n(c.vc) });
   const ext = c.extension == null ? tr('adm.compte.extensionPasSu') : c.extension === false ? tr('adm.compte.extensionJamais') : tr('adm.compte.extension', { ver: c.extension.version || '—', quand: dateHeure(c.extension.vu) });
   return (
-    <li style={{ ...S.carte, listStyle: 'none' }} data-admin-compte={c.id} data-admin-confirme={c.confirme ? '1' : '0'}>
-      <p style={S.email}>{c.email || '—'}{c.proprietaire ? <span style={{ fontWeight: 400, color: 'var(--vrm-muted)' }}> · {tr('adm.compte.toi')}</span> : null}</p>
+    <li data-admin-compte={c.id} data-admin-confirme={c.confirme ? '1' : '0'}>
+     <details>
+      <summary>
+        <b>{c.email || '—'}{c.proprietaire ? ' · ' + tr('adm.compte.toi') : ''}</b>
+        <span>{c.confirme ? ligneAbo(c.abonnement) : tr('adm.compte.nonConfirme')}</span>
+        <span>{derniereActivite(c) ? dateHeure(new Date(derniereActivite(c)).toISOString()) : '—'}</span>
+        <span>{c.extension && c.extension.version ? c.extension.version : '—'}</span>
+      </summary>
+      <div>
       <p style={S.ligne}>{c.cree ? tr('adm.compte.inscrit', { d: date(c.cree) }) : '—'} · {c.connecte ? tr('adm.compte.connexion', { d: dateHeure(c.connecte) }) : tr('adm.compte.jamaisConnecte')}</p>
       <p style={S.ligne}>{c.confirme ? tr('adm.compte.confirme') : <strong style={{ color: 'var(--vrm-ink)' }}>{tr('adm.compte.nonConfirme')}</strong>}{c.derniereVisite ? ' · ' + tr('adm.compte.visite', { d: jourCourt(c.derniereVisite) }) : ''}</p>
       <p style={{ ...S.ligne, color: c.abonnement && c.abonnement.statut === 'active' ? 'var(--vrm-ink)' : 'var(--vrm-muted)' }} data-admin-abo={c.abonnement ? c.abonnement.statut || '' : c.abonnement === false ? 'aucun' : ''}>{ligneAbo(c.abonnement)}</p>
@@ -104,6 +111,8 @@ function CarteCompte({ c }) {
       {c.pseudos && c.pseudos.length ? <p style={S.ligne} data-admin-pseudos={c.pseudos.length}>{tr('adm.compte.pseudos', { p: c.pseudos.join(', ') })}</p> : null}
       <p style={S.ligne} data-admin-extension={c.extension && c.extension.version ? c.extension.version : ''}>{ext}</p>
       <p style={S.ligne}>{[c.filleuls ? tr('adm.compte.filleuls', { n: nombre(c.filleuls) }) : '', c.parraine ? tr('adm.compte.parraine') : '', c.taille ? tr('adm.compte.taille', { t: taille(c.taille.octets) }) : ''].filter(Boolean).join(' · ') || ' '}</p>
+      </div>
+     </details>
     </li>
   );
 }
@@ -236,7 +245,7 @@ function ListeComptes({ L }) {
         </select>
       </div>
       {q ? <p style={{ ...S.muet, marginBottom: 8 }} data-admin-trouves={vus.length}>{tr('adm3.trouves', { n: nombre(vus.length) })}</p> : null}
-      <ul style={{ ...S.grille, padding: 0, margin: 0 }}>{vus.slice(0, n).map((c) => <CarteCompte key={c.id} c={c}/>)}</ul>
+      <ul className="ad-comptes">{vus.slice(0, n).map((c) => <CarteCompte key={c.id} c={c}/>)}</ul>
       {vus.length > n ? <button type="button" className="sb-touche" data-admin-plus="" onClick={() => setN(n + PAGE_LISTE)} style={{ marginTop: 10, minHeight: 44 }}>{tr('adm3.plus', { n: nombre(vus.length - n) })}</button> : null}
     </>
   );
@@ -267,7 +276,6 @@ export function AdminComptes({ entetes, fetcher = (typeof fetch === 'function' ?
   const total = (k) => (s.emails ? s.emails.reduce((x, j) => x + (j[k] || 0), 0) : null);
   return (
     <div data-admin="lu">
-      <h3 style={S.titre}>{tr('adm.comptes.titre')}</h3>
       {!L ? <p style={S.muet} data-admin-comptes="pas-su">— {pasSu(R, 'comptes')}</p> : (
         <>
           <ResumeComptes L={L} attendue={attendue}/>

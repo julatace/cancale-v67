@@ -12,7 +12,7 @@ export function Etats({ cases, attrs = null }) {
       {cases.map((c) => (
         <button key={c.cle} type="button" className="pr-etat" data-pr-etat={c.cle} data-pr-vif={c.vif ? '1' : undefined} onClick={c.onClick}>
           <span className="pr-etat-nom">{c.nom}</span>
-          <b className="pr-etat-val">{c.valeur == null || c.valeur === '' ? '—' : c.valeur}</b>
+          <b className={'pr-etat-val' + (/^[\d\s]*$/.test(String(c.valeur ?? '')) ? '' : ' is-texte')}>{c.valeur == null || c.valeur === '' ? '—' : c.valeur}</b>
         </button>
       ))}
     </div>

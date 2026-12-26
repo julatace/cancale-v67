@@ -59,4 +59,5 @@ export default {
   "ad.p.plus7": "+{n} · 7 T",
   "ad.p.partiront": "Gehen bald",
   "ad.p.mots": "Ihre Worte",
+  "pr.e.comptesVinted": "Vinted-Konten",
 };

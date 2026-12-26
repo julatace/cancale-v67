@@ -133,6 +133,11 @@ async function ouvrir(nav, { W, H = 950, sombre, tab, proprio, variante = 'plein
     if (/\/rest\/v1\/rpc\//.test(u)) return json(null);
     if (/\/rest\/v1\/vinted_accounts/.test(u)) return json(sansCompte ? [] : [{ id: 1, vinted_user_id: '9001', login: 'compte_banc', domain: 'www.vinted.fr', owner: UID, updated_at: iso(0), created_at: iso(30) }]);
     if (!/\/rest\/v1\/app_data/.test(u)) return json([]);
+    // (26 déc.) Avec `api` (l'autre banc) : la ligne `main` se garde comme la vraie base (l'écriture est rendue), sinon l'app se dit « pas enregistrée ».
+    if (api && m === 'PATCH' && /id=eq\.main(&|$)/.test(u)) {
+      const l = base.lignes.find((x) => x.id === 'main'), b = JSON.parse(req.postData() || '{}'); if (b.data) { l.data = b.data; l.updated_at = iso(0); journal.ecrits.push({ id: 'main', data: b.data }); }
+      return json(servir(base.lignes.filter((x) => x.id === 'main').map((x) => ({ owner: UID, updated_at: iso(0), ...x })), u.replace(/&data->>rev=[^&]*/, ''), req.headers()).body);
+    }
     if (m === 'POST' || m === 'PATCH') {
       const rendu = [];
       try {

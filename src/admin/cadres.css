@@ -23,8 +23,8 @@ html body .vrm-main .ad-cadre .ad-aide > p { margin: 0 !important; font: 400 13p
 .ad-corps:empty { display: none; }
 .ad-corps > * + * { margin-top: 14px !important; }
 /* une rangée de chiffres : un cadre, des filets */
-html body .ad-chiffres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; border: 1px solid var(--ad-bord); border-radius: 10px; background: var(--ad-bord); gap: 1px; overflow: hidden; }
-.ad-chiffre { min-width: 0; min-height: 84px; padding: 13px 14px 12px; display: flex; flex-direction: column; background: var(--ad-carte); }
+html body .ad-chiffres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; border: 1px solid var(--ad-bord); border-radius: 10px; background: var(--ad-carte); overflow: hidden; }
+.ad-chiffre { margin: 0 -1px -1px 0; border-right: 1px solid var(--ad-trait); border-bottom: 1px solid var(--ad-trait); min-width: 0; min-height: 84px; padding: 13px 14px 12px; display: flex; flex-direction: column; background: var(--ad-carte); }
 .ad-chiffres[data-impair] > .ad-chiffre:last-child { grid-column: 1 / -1; }
 .ad-chiffre-l { font: 400 13px/17px var(--n-police); color: var(--ad-second); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ad-chiffre-v { margin-top: 5px; font: 600 23px/29px var(--n-police); letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -36,6 +36,17 @@ html body .ad-chiffres.ad-seul > .ad-chiffre:last-child { grid-column: auto; }
 .ad-cadre .ad-chiffres { border-radius: 8px; }
 .ad-cadre .ad-chiffre { min-height: 72px; padding: 11px 12px 10px; }
 .ad-cadre .ad-chiffre-v { font-size: 20px; line-height: 26px; }
+/* un compte : une ligne, le détail s'ouvre au toucher */
+html body .ad-comptes { list-style: none; margin: 10px 0 0; padding: 0; border: 1px solid var(--ad-bord); border-radius: 10px; background: var(--ad-carte); overflow: hidden; font-family: var(--n-police); }
+html body .ad-comptes > li { margin: 0; padding: 0; } html body .ad-comptes > li + li { border-top: 1px solid var(--ad-trait); }
+html body .vrm-main .vrm-admin-panneau .ad-comptes summary { list-style: none; display: grid !important; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px !important; align-items: center !important; min-height: 48px !important; padding: 8px 16px !important; cursor: pointer; font: 400 13.5px/19px var(--n-police) !important; color: var(--ad-encre) !important; }
+.ad-comptes summary::-webkit-details-marker, .ad-comptes summary::after, .ad-comptes summary::before { display: none !important; }
+.ad-comptes summary > b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ad-comptes summary > span { color: var(--ad-second); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ad-comptes summary > span:nth-child(3) { grid-column: 1; } .ad-comptes summary > span:nth-child(4) { grid-column: 2; text-align: right; }
+.ad-comptes details[open] > summary { background: var(--ad-appui); }
+.ad-comptes details > div { padding: 6px 16px 12px; }
+@media (min-width: 1024px) { html body .vrm-main .vrm-admin-panneau .ad-comptes summary { grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr) minmax(0, 1fr) 90px; min-height: 42px !important; } .ad-comptes summary > span:nth-child(n) { grid-column: auto; } }
 /* une série */
 .ad-serie { width: 100%; overflow: hidden; }
 .ad-serie svg { display: block; touch-action: pan-y; cursor: crosshair; }

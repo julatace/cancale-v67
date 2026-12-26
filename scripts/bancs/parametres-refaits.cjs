@@ -57,10 +57,11 @@ async function parcours(nav, W, theme, offre, droits) {
   }
   const accueil = await pg.evaluate(mesurer); vues.accueil = accueil;
   const vusSous = new Set(), rangees = new Set(accueil.rangees);
-  const aller = async (c, chemin) => { await pg.evaluate((x) => { window.__vrmCategorieDemandee = x; window.dispatchEvent(new Event('vrm:parametres-categorie')); }, c); await pg.waitForTimeout(180);
+  const aller = async (c, chemin) => { if (!(await pg.$('.vrm-set'))) { await pg.goto(new URL('/?tab=settings', pg.url()).href, { waitUntil: 'domcontentloaded' }); await F.attendre(pg, () => F.visible(pg, '.vrm-set'), 20000); await pg.waitForTimeout(500); }   // une rangée qui ouvre un autre écran
+    await pg.evaluate((x) => { window.__vrmCategorieDemandee = x; window.dispatchEvent(new Event('vrm:parametres-categorie')); }, c); await pg.waitForTimeout(180);
     for (const s of chemin) { if (!(await F.cliquerVisible(pg, `[data-sous-ouvrir="${s}"]`))) return false; await pg.waitForTimeout(260); } return true; };
   const visiter = async (c, chemin) => {
-    if (!(await aller(c, chemin))) return; await pg.waitForTimeout(260);
+    if (!(await aller(c, chemin))) return; await pg.waitForTimeout(260); if (!(await pg.$('.vrm-set'))) return;
     const m = await pg.evaluate(mesurer), nom = [c, ...chemin].join('/'); vues[nom] = m; m.rangees.forEach((x) => rangees.add(x)); m.sous.forEach((x) => rangees.add(x));
     if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, `${offre}-${W}-${theme}-${nom.replace(/\//g, '__')}.png`) }); }
     for (const s of m.sous) if (!vusSous.has(s)) { vusSous.add(s); await visiter(c, [...chemin, s]); }

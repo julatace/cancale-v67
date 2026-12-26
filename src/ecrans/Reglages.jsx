@@ -3062,7 +3062,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       ...['vinted', 'ebay'].map((site) => { const on = suggestionsAllumees(suggReglage, site); return { id:'suggestions-' + site, type:'switch', ic:'messages', lib:tr('esp.r.sugg.lib'), desc:tr(on ? 'esp.r.sugg.on' : 'esp.r.sugg.off'), on,
         onClick:() => { const r = poserSuggestions(suggReglage, { site, allume: !on }); setSuggReglage(r); save(SUGG_CLE, r); }, data:{ 'data-reglage-suggestions': site, 'data-reglage-on': on ? 'on' : 'off' } }; }),
       // Le lien du général vers les réglages de chaque site PROUVÉ (« Réglages Vinted ›, Réglages eBay › »).
-      ...sitesNiveau1(sitesReglages).map((site) => ({ id:'reglages-' + site, type:'nav', ic:'settings', lib:tr('esp.p.reglages.' + site), desc:tr('esp.r.lien.desc'), onClick:() => ouvrirReglagesSite(site), data:{ 'data-reglages-site-lien': site } })),
+      ...sitesNiveau1(sitesReglages).map((site) => ({ id:'reglages-' + site, type:'nav', ic:'gear', lib:tr('esp.p.reglages.' + site), desc:tr('esp.r.lien.desc'), onClick:() => ouvrirReglagesSite(site), data:{ 'data-reglages-site-lien': site } })),
       // (20 nov. soir) Les rangées par plateforme ont quitté la barre de gauche : les recherches et alertes eBay s'ouvrent d'ici.
       // (28 nov., lot ebay-automatismes) eBay › Automatismes : chacun éteint par défaut, réglé par compte eBay.
       // (4 déc., A4) Les automatismes de l'extension (Vinted, Leboncoin, Vestiaire) : UNE rangée de la catégorie « Automatismes et
@@ -3250,7 +3250,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     // (14 nov., lots 118, 119, 120, 127, 130) Confort et sécurité : un groupe à lui, chaque geste dans son panneau.
     {id:'confort',titre:tr('confort.groupe'),items:[
       { id:'code-local', type:'panneau', nu:true, ic:'pave', lib:tr('confort.code.lib'), desc:tr('confort.code.desc'), data:{ 'data-reglage-code-local':'' }, el:<ReglageCodeLocal toast={toast}/> },
-      { id:'connexion-qr', type:'panneau', nu:true, ic:'qr', lib:tr('confort.qr.lib'), desc:tr('confort.qr.desc'), data:{ 'data-reglage-connexion-qr':'' }, el:<p className="vrm-cf-doux" style={{margin:0,fontSize:15,lineHeight:1.5}}>{tr('confort.qr.mode')}</p> },
+      { id:'connexion-qr', type:'panneau', nu:true, ic:'qr', lib:tr('confort.qr.lib'), desc:tr('confort.qr.desc'), data:{ 'data-reglage-connexion-qr':'' }, el:<ol className="pr-etapes">{tr('confort.qr.mode').split('. ').map((x) => x.replace(/\.$/, '')).map((x) => <li key={x}>{x}</li>)}</ol> },
       AUTH.user && { id:'lien-aide', type:'panneau', nu:true, ic:'users', lib:tr('confort.aide.lib'), desc:tr('confort.aide.desc'), data:{ 'data-reglage-lien-aide':'' }, el:<ReglageLienAide uid={AUTH.user.id} entetes={enTeteSession} toast={toast} Photo={PhotoVinted}/> },
       { id:'atelier', type:'action', ic:'image', lib:tr('confort.atelier.lib'), desc:tr('confort.atelier.desc'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:atelier')); } catch (_) {} }, data:{ 'data-reglage-atelier':'' } },
       { id:'carte-merci', type:'panneau', nu:true, ic:'cadeau', lib:tr('confort.merci.lib'), desc:tr('confort.merci.desc'), data:{ 'data-reglage-carte-merci':'' }, el:<ReglageCarteMerci lire={()=>load(CLE_CARTE_MERCI, {})} ecrire={(v)=>save(CLE_CARTE_MERCI, v)} telecharger={telechargerFichier}/> },
@@ -3785,9 +3785,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const nAuto = automatismesAllumes(load, bleamDeReglages);
   const casesEtat = [
     MULTI_USER && AUTH.user ? { cle: 'offre', nom: tr('pr.e.offre'), valeur: offreCompte(), onClick: () => allerAuReglage('abonnement') } : null,
-    existeCat('plateformes') ? { cle: 'comptes', nom: tr('pr.e.comptes'), valeur: nComptes ? String(nComptes) : null, onClick: () => allerCategorie('plateformes') } : null,
+    existeCat('plateformes') ? { cle: 'comptes', nom: tr(nComptes || !(comptes || []).length ? 'pr.e.comptes' : 'pr.e.comptesVinted'), valeur: nComptes ? String(nComptes) : (comptes || []).length ? String(comptes.length) : null, onClick: () => allerCategorie('plateformes') } : null,
     existeCat('extension') ? { cle: 'automatismes', nom: tr('pr.e.automatismes'), valeur: nAuto == null ? null : String(nAuto), onClick: () => allerCategorie('extension') } : null,
-    existeCat('securite-donnees') ? { cle: 'sauvegarde', nom: tr('pr.e.sauvegarde'), valeur: derniereSauvegarde.t ? (derniereSauvegarde.days === 0 ? tr('commun.aujourdhui') : derniereSauvegarde.days === 1 ? tr('commun.hier') : tr('commun.ilYaJours', { n: derniereSauvegarde.days })) : null, onClick: () => allerCategorie('securite-donnees') } : null,
+    existeCat('securite-donnees') ? { cle: 'sauvegarde', nom: tr('pr.e.sauvegarde'), valeur: derniereSauvegarde.t ? (derniereSauvegarde.days === 0 ? tr('commun.aujourdhui') : derniereSauvegarde.days === 1 ? tr('commun.hier') : tr('commun.ilYaJours', { n: derniereSauvegarde.days })) : tr('pr.e.jamais'), onClick: () => allerCategorie('securite-donnees') } : null,
     existeCat('aide') ? { cle: 'regler', nom: tr('pr.e.regler'), vif: !!(aReglerPublie && aReglerPublie.n > 0), valeur: aReglerPublie && Number.isFinite(aReglerPublie.n) ? String(aReglerPublie.n) : null, onClick: () => allerAuReglage('toutvabien') } : null,
   ].filter(Boolean);
   const accueilBureau = () => (
@@ -3803,7 +3803,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   );
   // Le « ? » n'existe que là où il y a quelque chose à lire.
   const boutonAide = (items) => (items.some((it) => it && typeof it.desc === 'string' && it.desc)
-    ? <button type="button" className="pr-aide" data-pr-aide="" aria-pressed={aideOn} aria-label={tr('pr.aide')} title={tr('pr.aide')} onClick={() => setAideOn((v) => !v)}>?</button> : null);
+    ? <button type="button" className="pr-aide" data-pr-aide="" data-pr-mot={tr('natif.pourquoi')} aria-pressed={aideOn} aria-label={tr('pr.aide')} title={tr('pr.aide')} onClick={() => setAideOn((v) => !v)}>?</button> : null);
   const panneauxRendus = panneaux.map(it=>(it.paresseux && (!ouvert || ouvert.id!==it.id)) ? null : <div key={it.id} hidden={!(ouvert && ouvert.id===it.id) && !(it.id === 'push' && pushDansPage)} data-sous-ecran={it.id} data-pm4-dans-page={it.id === 'push' && pushDansPage ? '' : undefined} className={it.titreInterne?'vrm-set-sans-titre':undefined}>
         {contenuPanneau(it,false)}
         {APRES_PANNEAU_V4[it.id] ? groupesV4([{ id: `v4-apres-${it.id}`, titreCle: null, items: APRES_PANNEAU_V4[it.id].map((id) => itemsV4.get(id)).filter(Boolean) }].filter((g) => g.items.length)) : null}
@@ -4201,8 +4201,8 @@ function DoubleVerification({ onEtat } = {}) {
       </>)}
       {f && !actif && !cours && (<>
         <div style={txt}>
-          <b style={{color:C.text}}>{tr('mfa2.etatOff')}</b> {tr('mfa2.offPhrase')}{' '}
-          <Pourquoi label={tr('parrain.etapes.titre')}>{tr('mfa2.pourquoi')}</Pourquoi>
+          <b style={{color:C.text}}>{tr('mfa2.etatOff')}</b>{' '}
+          <Pourquoi label={tr('parrain.etapes.titre')}>{tr('mfa2.offPhrase')} {tr('mfa2.pourquoi')}</Pourquoi>
         </div>
         {champDuNom}
         <Bouton variante="primaire" data-mfa-activer="" disabled={busy} onClick={creer}  style={{marginTop:10}}>{busy ? tr('mfa2.preparation') : tr('mfa2.activer')}</Bouton>
@@ -6550,9 +6550,7 @@ function EmailStartSetting({ nu = false }) {
   return (
     <div style={nu ? {} : {border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'12px 14px'}}>
       {!nu && <div style={{fontSize:13,fontWeight:600,color:C.text,marginBottom:4}}>{tr('rg17.imp.titre')}</div>}
-      <div style={{fontSize:13,color:C.muted,marginBottom:12,lineHeight:1.45}}>
-        {tr('rg17.imp.d')}
-      </div>
+      <PourquoiNatif>{tr('rg17.imp.d')}</PourquoiNatif>
       {/* (1er nov.) Ce qui est VRAI : le script collectif (BOITE_PARTAGEE) ne lit pas
           cette date — il reçoit pour tous les vendeurs ; sa date de départ est la
           propriété VRM_START_DATE du script. Réservé au propriétaire (Paramètres). */}
