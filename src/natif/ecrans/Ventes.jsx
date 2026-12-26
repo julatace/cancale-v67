@@ -43,6 +43,7 @@ import { celluleAchat, GestesAchat } from './celluleAchat.jsx';
 import { morceauxMarqueTaille } from '../../ventes/marqueTaille.js';
 import '../ventes-lisibles.css';
 import '../refonte-tel.css';   // (26 déc.) la refonte du téléphone : arrive avec l'écran
+import '../refonte-tel-fiches.css';
 import { useARegler } from '../../designV2/useARegler.js';
 import { groupesDe, atelierCompleter } from '../../designV2/aRegler.js';   // (21 nov.) vignettes lisibles, titre entier, gestes de l'achat
 import { ParPaquets } from '../../composants/ParPaquets.jsx';
@@ -60,6 +61,7 @@ import { dateDonneesDu } from '../../fraicheurIncidents.js';
 import { jourParis } from '../../dateParis.js';
 import { GuichetDepot } from '../GuichetDepot.jsx';   // statique exprès : la feuille doit s'ouvrir HORS LIGNE au dépôt (un morceau à charger pourrait manquer)   // (9 déc., envois sans impression) le QR de dépôt, en grand   // (1er déc., garde-fraicheur) « données du 23 nov. » quand la lecture des ventes est cassée
 import { BoutonBlanc, Lab, useGlisseAction, titreTailleColle, GrandChiffre } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone
+import { useCalculsEtat, ChiffreFerme } from '../../abonnement/ChiffreFerme.jsx';   // (26 déc.) somme et bénéfice hors offre : un cadenas
 import { montantAExpedier, texteMontant } from '../../ventes/montantAExpedier.js';   // (17 déc.) « À envoyer · 18 · 612 € »
 import { rondSelection, motChoix } from '../../ventes/choixBordereaux.js';   // (11 déc.) le rond de sélection d'« À envoyer » au téléphone
 import { chargerCssArgentV4 } from '../cssArgentV4.js';   // (9 déc.) la feuille v4 à la demande (budget de vitesse)
@@ -609,6 +611,7 @@ function DetailVentePlusV4({ r, g, Icon, Generer }) {
 const dateCourteV4 = (ms) => { try { return ms ? new Date(ms).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) : ''; } catch (_) { return ''; } };
 function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
   const [plus, setPlus] = React.useState(false);
+  const calculs = useCalculsEtat();
   if (!r) return null;
   const d = r.detail || {};
   const G = r.gestes || {};
@@ -617,7 +620,8 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
   // (17 déc., argent-fiche-achats) Le grand prix garde ses centimes (« 53,00 € », comme la liste et le grand chiffre d'Aujourd'hui) : la règle
   // unique des montants (src/format.js), « € » posé à part par `GrandChiffre`.
   const prixTxt = r.prix ? String(r.prix).replace(/\s*€\s*/g, '').trim() : null;
-  const marge = r.achat && Number.isFinite(r.achat.marge) ? r.achat.marge : null;
+  // (26 déc., Julien : « sur les ventes, tu mets un cadenas ») Le bénéfice est un calcul : hors offre, un cadenas, jamais le chiffre.
+  const marge = calculs === true && r.achat && Number.isFinite(r.achat.marge) ? r.achat.marge : null;
   const margeTxt = marge == null ? '' : (marge > 0 ? '+' : marge < 0 ? '−' : '') + montant(Math.abs(marge));
   const suivi = r.lienSuivi || (typeof G.suivre === 'string' ? G.suivre : '');
   const site = r.site && Logo && Logo.nom ? Logo.nom(r.site) : '';
@@ -640,7 +644,7 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
           lu »), jamais un « — » géant suivi d'une bande vide. Montant lu : le grand chiffre, comme avant. */}
       {prixTxt ? <div className="n-v4-col n-vn-v4-heros">
         <GrandChiffre libelle={quand ? tr('v4v.vendueLe', { date: quand }) : tr('v4v.vendue')} valeur={prixTxt} unite="€"
-          sous={margeTxt ? <>{tr('v4v.benefice')} <b className={marge > 0 ? 'n-v4-bon' : undefined} data-signe={marge > 0 ? '+' : undefined}>{margeTxt}</b></> : ''}
+          sous={margeTxt ? <>{tr('v4v.benefice')} <b className={marge > 0 ? 'n-v4-bon' : undefined} data-signe={marge > 0 ? '+' : undefined}>{margeTxt}</b></> : calculs === false ? <span className="n-vn-cadenas" data-vn-benefice-ferme="">{tr('v4v.benefice')} <ChiffreFerme etiquette={false} taille={15} nomAcces={tr('v4v.benefice')} style={{ minWidth: 44, alignItems: 'center' }}/></span> : ''}
           attrs={{ 'data-vn-v4-prix': r.prix || '', 'data-vn-v4-marge': marge == null ? '' : String(marge) }}/>
       </div> : <div className="n-v4-col"><p className="n-v4-lab" data-vn-v4-prix="" data-vn-v4-montant="pas-lu">{(quand ? tr('v4v.vendueLe', { date: quand }) : tr('v4v.vendue')) + ' · ' + tr('v4v.montantPasLu')}</p></div>}
       {!route ? <div className="n-v4-col n-vn-v4-geste">
@@ -755,6 +759,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const fg = (f) => () => { setFeuilleGestes(false); if (f) f(); };
   // (26 déc.) Dans l'espace d'un AUTRE site que Vinted (`m.site`), les notes sur les lectures de Vinted se taisent.
   const autreSite = !!m.site && m.site !== 'vinted';
+  const calculsV = useCalculsEtat();
   const surEnvoyer = m.onglet === 'envoyer', surRoute = m.onglet === 'envoyes';
   // (22 déc., saisie-serie-prix — CLAUDE.md §5 « le chiffre faux est la porte pour le corriger ») « Coût d'achat · N/M renseignés »
   // ouvre la saisie en série des prix d'achat (`g.saisieSerie`, la feuille de src/ecrans/Comptabilite.jsx). Compté par la règle
@@ -1150,12 +1155,12 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
               droit (« 2 montants inconnus »), jamais compté 0, jamais « ≥ ». La ligne est UNE ligne, ses deux bords insécables : rien
               n'est poussé quand un nombre change (banc places-fixes). */}
           {surEnvoyer && E.rangs.length ? (() => {
-            const mE = montantAExpedier(eRangsP);
+            const mE = calculsV === true ? montantAExpedier(eRangsP) : null;   // (26 déc.) une SOMME : hors offre, un cadenas (jamais le chiffre, même en attribut)
             const droite = [mE && mE.inconnus > 0 ? tr('vq.montantsInconnus', { n: mE.inconnus }) : '', aVerifierEnTete ? tr('vt.limitesAVerifier', { n: nAVerifierTel }) : ''].filter(Boolean).join(' · ');
             return <div className="n-v4-col scc-lab-scan" data-vn-v4-section="envoyer" data-vq-envoyer-n={nEnvP != null ? String(nEnvP) : ''} data-vn-au-moins={auMoinsIci ? '1' : undefined} data-vn-manque={auMoinsIci && manqueEnv.length ? manqueEnv.join(',') : undefined}
               data-vq-montant={mE && mE.centimes != null ? String(mE.centimes) : ''} data-vq-montant-inconnus={mE ? String(mE.inconnus) : ''} data-vq-montant-connus={mE ? String(mE.connus) : ''}>
               <Lab attrs={{ className: 'n-v4-lab n-v4-lab-section n-vq-tete-env' }}>
-                <span className="n-vq-env-g">{tr('vq.aEnvoyer', { n: nEnvP != null ? nEnvP.toLocaleString(localeCourante()) : '—' })}{mE && mE.n > 0 && !auMoinsIci ? <><span aria-hidden="true">{' · '}</span><b className="n-vq-env-montant" data-vq-montant-texte="">{texteMontant(mE)}</b></> : null}{/* (24 déc.) un compte pas lu : le NOMBRE est « au moins » et le compte est NOMMÉ ; le montant se tait (un site pas lu ⇒ pas de montant, B5) */}{auMoinsIci ? <span className="n-vn-au-moins" data-vn-au-moins-dit="">{' · ' + (ditManque || tr('vn.auMoins', { n: nAuMoins }))}</span> : null}</span>
+                <span className="n-vq-env-g">{tr('vq.aEnvoyer', { n: nEnvP != null ? nEnvP.toLocaleString(localeCourante()) : '—' })}{mE && mE.n > 0 && !auMoinsIci ? <><span aria-hidden="true">{' · '}</span><b className="n-vq-env-montant" data-vq-montant-texte="">{texteMontant(mE)}</b></> : calculsV === false ? <span className="n-vn-cadenas" data-vn-somme-fermee=""><span aria-hidden="true">{' · '}</span><ChiffreFerme etiquette={false} taille={15} nomAcces={tr('calculs.ca')} style={{ minWidth: 44, alignItems: 'center' }}/></span> : null}{/* (24 déc.) un compte pas lu : le NOMBRE est « au moins » et le compte est NOMMÉ ; le montant se tait (un site pas lu ⇒ pas de montant, B5) */}{auMoinsIci ? <span className="n-vn-au-moins" data-vn-au-moins-dit="">{' · ' + (ditManque || tr('vn.auMoins', { n: nAuMoins }))}</span> : null}</span>
                 {droite ? <><span className="n-lu-seul">{' · '}</span><span className="n-vq-env-d" title={droite}>{aVerifierEnTete ? <span className="n-vn-a-verifier-n" data-vn-a-verifier-n={String(nAVerifierTel)}>{droite}</span> : droite}</span></> : null}
               </Lab><BoutonScannerColis depuis="envoyer"/></div>;
           })() : null}

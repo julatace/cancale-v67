@@ -58,6 +58,7 @@ import '../v4-annonces.css';
 import '../carte-article-tel.css';   // (23 déc., design-partout) la carte d'article au téléphone, forme « rangee » ou « grille »   // (10 déc., budget de vitesse) la feuille v4 arrive AVEC cet écran (AnnoncesV4.jsx ne l'importe plus)
 import '../annonces-v5.css';   // (23 déc., offres-v3) les petites cartes du téléphone, les pastilles à nombre
 import '../refonte-tel.css';   // (26 déc.) la refonte du téléphone : arrive avec l'écran
+import '../refonte-tel-fiches.css';
 import AnnoncesTableau from './AnnoncesTableau.jsx';   // (19 nov. soir) l'ordinateur : le tableau de travail
 import { Glyphe } from '../icones.jsx';
 import { groupesParCompte, articlesAffiches, lireReplis, ecrireReplis } from './annoncesComptes.js';

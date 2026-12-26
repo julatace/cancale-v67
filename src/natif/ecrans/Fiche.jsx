@@ -22,6 +22,7 @@ import React from 'react';
 import { PagePoussee, Groupe, Rangee, Plaque, Bouton, BoutonIcone, Feuille, Herite, Glyphe, useContenuLarge } from '../index.js';
 import { poserZoneMessages, retirerZoneMessages } from '../zoneMessages.js';
 import '../fiche.css';
+import '../refonte-tel-fiches.css';   // (26 déc.) la refonte du téléphone : la fiche
 import { EtatSite, etatVisuelSite } from '../../plateformes/MarqueSite.jsx';   // (15 déc., rendu-sites) l'état d'un site dit par un mot et un point
 import { GroupeV4, RangV4, FeuilleV4, LettreSite, IcoV4, useCssAnnoncesV4 } from './AnnoncesV4.jsx';   // (10 déc.) sa feuille v4 à l'ouverture (budget de vitesse)
 import { DuoCases, titreTaille, VignetteV4 } from '../v4.jsx';

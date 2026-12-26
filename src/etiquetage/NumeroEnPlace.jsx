@@ -10,8 +10,8 @@
 //   · le clavier suit le modèle : chiffres seuls (« 1, 2, 3 », « 001 ») ⇒ pavé numérique ; une série à lettres ⇒ clavier en
 //     majuscules (`action.clavier`) ;
 //   · offre sans numérotation (Gratuit, 9,99 €) : le toucher montre l'offre qui la débloque (`action.offre`), aucun champ.
-//     (26 déc., Julien : « tu fais une case vide juste, et quand ils appuient dessus, ils voient ce qu'ils peuvent débloquer ») LA CASE
-//     VRM VIDE, encadrée, sans cadenas ni numéro, sur chaque article ; un N° qu'il a DÉJÀ (posé, ou écrit par lui dans son annonce :
+//     (26 déc., Julien, dernier mot : « sur les numéros VRM, tu peux mettre un cadenas ») LA CASE VRM porte un petit cadenas fin, sur
+//     chaque article — jamais un faux N°, même flouté ; « quand ils appuient dessus, ils voient ce qu'ils peuvent débloquer ». Un N° qu'il a DÉJÀ (posé, ou écrit par lui dans son annonce :
 //     `action.sien`) reste montré — jamais caché, jamais remplacé.
 // Props : a (l'article) · action { permis, clavier: 'numeric'|'text', poser(a, texte) ⇒ Promise<{ ok, numero } | { ok:false, refus }>,
 //   offre(a), fait(r) } · repos (le contenu au repos : la plaque) · variante ('rangee' | 'cellule' | 'fait') · enSaisie / onSaisie
@@ -22,6 +22,7 @@ import { tr } from '../i18n/index.js';
 import { cleNum } from './modeles.js';
 import { cleNomOffre } from '../abonnement/offresInclus.js';
 import { suivreAbonnement, abonnementPublie } from '../abonnement/etatAbonnement.js';
+import { Cadenas } from '../abonnement/Cadenas.jsx';
 import './etiquetage.css';
 
 // Le clavier ne cache-t-il pas le champ ? Sinon un défilement DOUX, centré — jamais un saut.
@@ -131,7 +132,7 @@ export default function NumeroEnPlace({ a, action, repos, variante = 'rangee', e
       <span ref={boite} role="button" tabIndex={0} className="n-nep n-ar-emplacement n-nep-vrm" data-nep-variante={variante} data-ar-emplacement={sien ? 'sien' : 'offre'}
         aria-label={sien ? tr('natif.plaque.prefixe') + sien : tr('edp.num.avecOffre', { nom: tr(cleNomOffre('pro')) })} aria-haspopup="dialog"
         onClick={ouvrir} onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') ouvrir(e); }} {...(attrs || {})}>
-        <span className="n-v3-n n-ar-etiq n-nep-case" data-num-vrm={sien ? 'sien' : 'vide'} data-num-sien={sien || undefined} aria-hidden="true">{sien}</span>
+        <span className="n-v3-n n-ar-etiq n-nep-case" data-num-vrm={sien ? 'sien' : 'cadenas'} data-num-sien={sien || undefined} aria-hidden="true">{sien || <Cadenas/>}</span>
       </span>
     );
   }
