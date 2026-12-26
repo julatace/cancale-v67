@@ -217,7 +217,7 @@ function bleamSection(nom, v) {
   if (nom === 'eval5') return { actif, textes: bleamTextes(o.textes) };
   if (nom === 'stockAuto') {
     const st = {}; const s0 = o.stock && typeof o.stock === 'object' ? o.stock : {};
-    for (const k of Object.keys(s0).slice(0, 500)) { const n = bleamEnt(s0[k], 2, 99, null); let c = String(k).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(c)) c = String(parseInt(c, 10)); else c = c.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); /* = cleNum (app et extension) */ if (n != null && /^[A-Z]{0,3}\d{1,6}$/.test(c)) st[c] = n; }
+    for (const k of Object.keys(s0).slice(0, 500)) { const n = bleamEnt(s0[k], 2, 99, null); let c = String(k).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(c)) c = String(parseInt(c, 10)); else c = c.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); /* = cleNum (app et extension) */ if (n != null && /^(?:[A-Z]{0,3}\d{1,6}|A:\d{4,15})$/.test(c)) st[c] = n; }   // (26 déc.) `A:{annonce}` : sans N° de VRM, l'annonce elle-même (une identité)
     return { actif, stock: st };
   }
   if (nom === 'cycle') {

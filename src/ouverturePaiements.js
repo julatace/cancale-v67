@@ -20,8 +20,8 @@ import { trOu } from './i18n/index.js';
 const motifPrix = (p) => new RegExp('(?:^|[^\\d,])' + p + '\\s*€');
 export const CGV_ATTENDU = [
   // (22 déc., grille 10 / 20 / 25 €)
-  { cle: 'extension', motif: motifPrix(PRIX_EXTENSION_MOIS), get dit() { return trOu('op.cgv.extension', 'le prix Essentiel ({p} €)', { p: PRIX_EXTENSION_MOIS }); } },
-  { cle: 'pro', motif: motifPrix(PRIX_PRO_MOIS), get dit() { return trOu('op.cgv.pro', 'le prix Tout VRM, une plateforme ({p} €)', { p: PRIX_PRO_MOIS }); } },
+  { cle: 'extension', motif: motifPrix(PRIX_EXTENSION_MOIS), get dit() { return trOu('op.cgv.extension', 'le prix Starter ({p} €)', { p: PRIX_EXTENSION_MOIS }); } },
+  { cle: 'pro', motif: motifPrix(PRIX_PRO_MOIS), get dit() { return trOu('op.cgv.pro', 'le prix Pro ({p} €)', { p: PRIX_PRO_MOIS }); } },
   { cle: 'illimite', motif: motifPrix(PRIX_ILLIMITE_MOIS), get dit() { return trOu('op.cgv.illimite', 'le prix Vinted et eBay ({p} €)', { p: PRIX_ILLIMITE_MOIS }); } },
   { cle: 'gratuit', motif: /offre Gratuit/, get dit() { return trOu('op.cgv.gratuit', 'l’offre Gratuit et ses quotas'); } },
   { cle: 'parrainage', motif: /parrain/i, dit: 'le parrainage' },
@@ -59,7 +59,7 @@ export function etapesPaiement({ serveur, cgv = null, proAccueil = false, propri
       ou: proprio ? 'Stripe → Développeurs → Clés API ; Vercel → Settings → Environment Variables → STRIPE_SECRET_KEY.' : '',
       detail: s && s.cle && s.cle.mode ? (s.cle.mode === 'test' ? 'Clé de test' : 'Clé réelle') : null },
     // (22 déc., grille 10 / 20 / 25 €) 20 € = `vrm_toutes_mensuel` (une plateforme, tout VRM) ; 25 € = `vrm_illimite_mensuel`.
-    { cle: 'prixPro', titre: `Prix Tout VRM, une plateforme ${PRIX_PRO_MOIS} € / mois`, etat: e('prixPro'),
+    { cle: 'prixPro', titre: `Prix Pro ${PRIX_PRO_MOIS} € / mois`, etat: e('prixPro'),
       geste: s && s.prixPro && s.prixPro.raison === 'prix-different' ? `Stripe dit ${s.prixPro.texteStripe || 'un autre montant'} : recrée le prix.`
         : s && s.prixPro && s.prixPro.raison === 'prix-illisible' ? 'Le price_… posé est introuvable chez Stripe.'
         : 'Crée le prix mensuel, clé de recherche vrm_toutes_mensuel.',

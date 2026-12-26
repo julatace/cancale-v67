@@ -26,7 +26,7 @@ if (process.argv.includes('--prouve')) {
     ['/declarer écrit sa propre phrase', 'src/declare/CombienDeclare.jsx', "{phraseEssaiPrix(tr, (p) => monnaie(Number(String(p).replace(',', '.'))))}", "{tr('cd.cta.sousOffert')}"],
     ['un prix en dur dans la phrase', 'src/offrePublique.js', 'prix: prixTexte(PRIX_MOIS)', "prix: prixTexte('16,99')"],
     ['« sans carte » toujours dit', 'src/offrePublique.js', "SANS_CARTE_BANCAIRE ? 'accueil.offre.essaiPrixSansCarte' : 'accueil.offre.essaiPrix'", "'accueil.offre.essaiPrixSansCarte'"],
-    ['la phrase française dit 7 jours', 'src/i18n/langues/fr-accueil.js', 'other: "{n} jours gratuits, sans carte, puis {prix}/mois"', 'other: "7 jours gratuits, sans carte, puis {prix}/mois"'],
+    ['la phrase française dit 7 jours', 'src/i18n/langues/fr-accueil.js', 'other: "{n} jours gratuits, sans carte. Puis Pro à {prix}/mois, si tu veux."', 'other: "7 jours gratuits, sans carte. Puis Pro à {prix}/mois, si tu veux."'],
   ];
   let rate = 0;
   for (const [nom, f, de, vers] of MUTATIONS) {
@@ -71,7 +71,7 @@ const sansCarte = constante(reg, 'SANS_CARTE_BANCAIRE') === 'ACCES_OFFERT' ? con
 const k = cle(fr, sansCarte ? 'accueil.offre.essaiPrixSansCarte' : 'accueil.offre.essaiPrix');
 const rendu = k ? (essai > 1 ? k.other : k.one).replace('{n}', essai).replace('{prix}', `${prix} €`) : '';
 // (22 déc., 17 h 53) l'essai couvre TOUTES les offres payantes : la phrase ne nomme plus une offre.
-dit(rendu === `${essai} jours gratuits, ${sansCarte ? 'sans carte, ' : ''}puis ${prix} €/mois` && essai === 3 && prix === PX.PRO.virgule && prix === '19,99', `O4 la phrase française : « ${rendu} »`, rendu);
+dit(rendu === (sansCarte ? `${essai} jours gratuits, sans carte. Puis Pro à ${prix} €/mois, si tu veux.` : `${essai} jours gratuits, puis ${prix} €/mois`) && essai === 3 && prix === PX.PRO.virgule && prix === '19,99', `O4 la phrase française : « ${rendu} »`, rendu);
 
 for (const l of ['fr', 'en', 'es', 'it', 'de']) {
   const s = lire(`src/i18n/langues/${l}-accueil.js`);

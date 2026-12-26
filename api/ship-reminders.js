@@ -95,6 +95,8 @@ import { accesVendeur } from './_lib/abonnement.js';
 import { relectureRetraits } from './widget.js';   // (7 déc., fix-mails-bilan-masse) la photo « à retirer » relue comme le widget
 import { passageRelances, configurationRelances, adresseDuCompte } from './_lib/relances-essai.js';
 import { passageRappelsPrelevement } from './_lib/rappel-prelevement.js';
+import { reprendreRetractations } from './_lib/retractation.js';   // (26 déc.) une rétractation reçue : l'arrêt ou l'accusé qui a manqué est repris
+import { depsRetractation } from './_lib/retractation-deps.js';
 import { passagePauses } from './_lib/pause-abonnement.js';   // (23 déc.) la pause d'abonnement : début et fin rattrapés chaque matin
 import { passageDisponibles as passageParrainsDisponibles } from './_lib/parrainage-gains.js';   // (22 déc.) « Gain disponible » au parrain, une fois par facture
 // (1er déc., lot mails-cycle) Le cycle des e-mails d'abonnement (essai J-3/J-1, essai fini, impayé, carte) et « Ta semaine ».
@@ -2718,6 +2720,9 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // AVANT le rappel des prélèvements, qui lit ce statut.
     let pauses = null;
     if (globales && !soir && !reveil) { try { pauses = await passagePauses({ url: SUPABASE_URL, service: process.env.SUPABASE_SERVICE_KEY || '' }); } catch (e) { pauses = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    // (26 déc.) Les rétractations en ligne : jamais un remboursement ici ; seulement l'arrêt chez Stripe et l'accusé pas encore partis.
+    let retractations = null;
+    if (globales && !soir && !reveil && stripePret()) { try { retractations = await reprendreRetractations(depsRetractation({ stripeApi, ecrireStatut: async () => {}, ligneDeLAbonnement: () => null })); } catch (e) { retractations = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     let rappelsPrelevement = null;
     if (globales && !soir && !reveil) { try { rappelsPrelevement = await passageRappelsPrelevement({ jusqua: debutCron + RELANCES_JUSQUA_MS + 30000, pousser: (owner, n) => contexteVendeur.run({ owner }, () => sendPushToAll(n)), chiffres: chiffresEssai }); } catch (e) { rappelsPrelevement = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (1er déc., lot mails-cycle) Le cycle des e-mails d'abonnement (api/_lib/cycle-mails.js) : essai J-3 résilié et

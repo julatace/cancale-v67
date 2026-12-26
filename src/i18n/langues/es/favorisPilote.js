@@ -59,7 +59,7 @@ export default {
   "fpm.compteur": {"one": "{n} mensaje", "other": "{n} mensajes"},
   "fpm.hasard": "Al azar",
   "fpm.ia": "Escrito por la IA para cada favorito",
-  "fpm.iaPourquoi": "Tout VRM: la IA escribe cada mensaje para este favorito, con el tono de tus plantillas. Si no responde, se envía tu plantilla.",
+  "fpm.iaPourquoi": "Pro: la IA escribe cada mensaje para este favorito, con el tono de tus plantillas. Si no responde, se envía tu plantilla.",
   "fpm.inserer": "Insertar una variable",
   "fpm.v.pseudo": "Usuario",
   "fpm.v.article": "Artículo",

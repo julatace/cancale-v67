@@ -187,7 +187,7 @@ export default {
   "l13.cr.lu": "Lu",
   "l13.cr.enCours": "En cours",
   "l13.cr.pasSu": "Pas su — je réessaie",
-  "l13.cr.horsOffre": "Avec Tout VRM",
+  "l13.cr.horsOffre": "Avec l’offre Pro",
   "l13.cr.g.annonces": "Ouvre ton profil sur vinted.fr, connecté à ce compte : ses annonces arrivent.",
   "l13.cr.g.ventes": "Ouvre vinted.fr : VRM relit tes ventes seul.",
   "l13.cr.g.achats": "Ouvre vinted.fr : VRM relit tes achats seul.",

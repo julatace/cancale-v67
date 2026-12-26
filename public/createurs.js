@@ -48,7 +48,7 @@
     var n = String((navigator.languages && navigator.languages[0]) || navigator.language || 'fr').slice(0, 2).toLowerCase();
     return LANGUES.indexOf(n) >= 0 ? n : 'fr';
   }
-  var L = langueDepart(), offre = 'p2', ouvertA = Date.now();
+  var L = langueDepart(), offre = 'p2', ouvertA = Date.now(), ferme = false;
   function $(id) { return document.getElementById(id); }
   function euros(v) { try { return new Intl.NumberFormat(L, { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v); } catch (e) { return Math.round(v) + ' €'; } }
   function taux(n) { return n >= REGLES.palier2.actifs ? REGLES.palier2.pourcent : n >= REGLES.palier1.actifs ? REGLES.palier1.pourcent : REGLES.pourcent; }
@@ -64,6 +64,7 @@
     var ul = $('regles'); ul.textContent = ''; t.regles.forEach(function (r) { var li = document.createElement('li'); li.textContent = r; ul.appendChild(li); });
     var seg = $('offres'); seg.textContent = '';
     OFFRES.forEach(function (o) { var b = document.createElement('button'); b.type = 'button'; b.textContent = t[o.cle]; b.setAttribute('aria-pressed', String(o.cle === offre)); b.setAttribute('data-offre', o.cle); b.onclick = function () { offre = o.cle; appliquer(); }; seg.appendChild(b); });
+    if (ferme) { $('etat').textContent = t.bientot; Array.prototype.forEach.call($('form').elements, function (x) { x.disabled = true; }); }
     calculer();
   }
   function envoyer(e) {
@@ -87,5 +88,8 @@
     $('clients').oninput = calculer;
     $('form').onsubmit = envoyer;
     appliquer();
+    // (26 déc.) Pas encore ouvert ⇒ dit AVANT de remplir ; la page reste entière. Pas su ⇒ le formulaire reste (le serveur tranche).
+    fetch('/api/compte?mode=affiliation&quoi=candidatures-ouvertes', { credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j && j.ouvert === false) { ferme = true; appliquer(); } }).catch(function () {});
   });
 })();
