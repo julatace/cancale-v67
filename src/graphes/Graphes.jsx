@@ -73,7 +73,7 @@ const BLOCS = {
       return L;
     };
     const T = K.colonnesPeriode(x.V, x.P, x.now), saut = Math.max(1, Math.floor(C.pts.length / 40));
-    return lu('cumul', { nom: nomDe('cumul', x), val: mC(C.total.c), couv: lie(nV(C.total.n), x.P.type === 'tout' ? tr('gx.depuisMois', { d: moisAn(K.premiereVente(x.V)) }) : ''), aide: [x.partiel ? tr('gx.partiel') : '', x.P.type === 'tout' ? tr('gx.cumul.tout', { d: nomMois(K.premiereVente(x.V)) }) : ''],
+    return lu('cumul', { nom: nomDe('cumul', x), val: mC(C.total.c), couv: lie(nV(C.total.n), x.P.type === 'tout' ? tr('gx.depuisMois', { d: moisAn(K.premiereVente(x.V)) }) : ''), legende: !!C.avant, aide: [x.partiel ? tr('gx.partiel') : '', x.P.type === 'tout' ? tr('gx.cumul.tout', { d: nomMois(K.premiereVente(x.V)) }) : ''],
       mini: { t: 'ligne', v: C.pts.filter((_, i) => i % saut === 0 || i === C.pts.length - 1).map((p) => p.c) },
       table: { tetes: [tr('gx.t.quand'), tr('gx.t.vendu'), tr('gx.t.ventes')], lignes: T.C.filter((c) => !c.futur || c.n).reverse().map((c) => ({ k: c.de, c: [T.grain === 'jour' ? dateLoc(c.de, { day: 'numeric', month: 'long' }) : maj(nomMois(c.de)), mC(c.c), nombre(c.n)] })) },
       corps: (h) => <Courbe h={h} C={C} montant={mC} court={court} dateDe={(t) => dateLoc(t, { day: 'numeric', month: 'short', year: 'numeric' })} reperes={reperes} nomSerie={x.P.type === 'tout' ? tr('gx.t.vendu') : dit(x.P)} nomAvant={C.avant ? dit(C.avant.P) : ''}/> });
@@ -85,7 +85,7 @@ const BLOCS = {
     const phrase = D.sansAvant ? tr('gx.comparer.premiere', { a: sAn }) : D.ecart == null ? tr('gx.comparer.debut', { a: sAv, d: D.debut ? nomMois(D.debut, { month: 'long' }) : '—' })
       : D.ecart === 0 ? tr('gx.comparer.egal', { a: sAn, b: sAv }) : tr(D.ecart > 0 ? 'gx.comparer.plus' : 'gx.comparer.moins', { a: sAn, b: sAv, p: Math.abs(D.ecart) });
     return lu('comparer', { nom: D.sansAvant ? sAn : `${sAv} / ${sAn}`, val: D.ecart != null ? `${D.ecart > 0 ? '+' : D.ecart < 0 ? '−' : ''}${pc(Math.abs(D.ecart))}` : mC(D.c1.c),
-      couv: D.sansAvant ? nV(D.c1.n) : lie(`${mC(D.c0.c)} → ${mC(D.c1.c)}`), aide: [phrase, D.enCours && !D.sansAvant ? tr('gx.comparer.memeJour') : ''],
+      couv: D.sansAvant ? nV(D.c1.n) : lie(`${mC(D.c0.c)} → ${mC(D.c1.c)}`), legende: !D.sansAvant, aide: [phrase, D.enCours && !D.sansAvant ? tr('gx.comparer.memeJour') : ''],
       mini: { t: 'barres', v: D.sansAvant ? D.cur.map((m) => m.c) : D.cur.flatMap((m, i) => [D.prev[i].c, m.c]), c: D.sansAvant ? [VIF] : [AVANT, VIF] },
       choix: Y.length > 1 && x.setAnC ? <div className="gx-annee-choix" role="group" aria-label={tr('gx.t.annee')}>{Y.slice(-6).map((a) => <button key={a} type="button" className="gx-choix" aria-pressed={a === an ? 'true' : 'false'} data-gx-annee={a} onClick={() => x.setAnC(a)}>{a}</button>)}</div> : null,
       table: { tetes: [tr('gx.t.mois'), sAn, sAv], lignes: D.cur.map((m, i) => ({ k: i, c: [maj(moisCourt(i)), m.futur ? '—' : mC(m.c), D.prev[i].avant && !D.prev[i].n ? '—' : mC(D.prev[i].c)] })) },
@@ -101,7 +101,7 @@ const BLOCS = {
     const long = !jour && T.C.length > 14;
     const lib = (c, i) => { const d = new Date(c.de); return jour ? String(d.getDate()) : long ? (d.getMonth() === 0 || (i === 0 && d.getMonth() < 8) ? String(d.getFullYear()) : '') : moisCourt(d.getMonth()); };
     const f = T.fort;
-    return lu('colonnes', { nom: nomDe('colonnes', x), val: f ? mC(f.c) : mC(Math.max(...T.C.map((c) => c.c))), couv: f ? nomC(f) : tr('gx.auPlus'), aide: [f ? tr(jour ? 'gx.colonnes.jour' : 'gx.colonnes.mois', { q: jour ? dateLoc(f.de, { weekday: 'long', day: 'numeric' }) : nomMois(f.de), m: mC(f.c) }) : ''],
+    return lu('colonnes', { nom: nomDe('colonnes', x), val: f ? mC(f.c) : mC(Math.max(...T.C.map((c) => c.c))), legende: tous.length > 1, couv: f ? nomC(f) : tr('gx.auPlus'), aide: [f ? tr(jour ? 'gx.colonnes.jour' : 'gx.colonnes.mois', { q: jour ? dateLoc(f.de, { weekday: 'long', day: 'numeric' }) : nomMois(f.de), m: mC(f.c) }) : ''],
       mini: { t: 'barres', v: T.C.map((c) => c.c), i: f ? T.C.indexOf(f) : -1 },
       table: { tetes: [tr('gx.t.quand'), ...tous.map(nomSite), tr('gx.t.total')], lignes: T.C.filter((c) => c.n).reverse().map((c) => ({ k: c.de, c: [nomC(c), ...tous.map((s) => (c.sites[s] ? mC(c.sites[s]) : '—')), mC(c.c)] })) },
       corps: (h) => <Colonnes h={h} aria={tr('gx.colonnes.titre')} court={court} libs={long ? 1 : null} attrs={{ 'data-gx-colonnes': T.C.map((c) => c.c).join(',') }}
@@ -314,7 +314,7 @@ function Poste({ D, choisi, setChoisi, groupes }) {
   const d = D.find((q) => q.id === choisi) || D[0]; if (!d) return null;
   const G = (groupes || [['', D.map((q) => q.id)]]).map(([g, L]) => [g, L.map((k) => D.find((q) => q.id === k)).filter(Boolean)]).filter(([, L]) => L.length);
   const liste = D.length * H_LIGNE + (groupes ? G.length * H_GROUPE : 0), table = !!(d.table && !d.tableRedite && large && liste > 560);
-  const h = !w ? 260 : large ? Math.max(280, liste - 142 - (table ? 250 : 0) - (d.choix ? 46 : 0) - (d.geste ? 48 : 0)) : 236;
+  const h = !w ? 260 : large ? Math.max(280, liste - 142 - (table ? 250 : 0) - (d.choix ? 46 : 0) - (d.geste ? 48 : 0) - (d.legende ? 28 : 0)) : 236 - (d.choix ? 54 : 0) - (d.legende ? 28 : 0) - (d.geste ? 40 : 0);
   const prendre = (id) => { setChoisi(id); if (!large && haut.current) { const y = haut.current.getBoundingClientRect().top; if (y < 60) haut.current.scrollIntoView({ block: 'start', behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } };
   return (
     <div className="gx-poste" ref={ref} data-gx-poste={d.id}>

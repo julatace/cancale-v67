@@ -60,9 +60,9 @@ export function Chiffre({ valeur, unite = '', pasSu = false, attrs = null }) {
 
 // (26 déc., Julien : « que des données ») Une carte qui n'a PAS encore son chiffre tient en une ligne (sa question, « — ») : toucher l'ouvre,
 // avec sa raison, sa saisie et ses rangées. Rien n'est retiré ; un mur de tirets n'est plus montré.
-export function Carte({ id, question, chiffre, ligne, children, pourquoi, geste, refCarte = null, attente = false }) {
+export function Carte({ id, question, chiffre, ligne, children, pourquoi, geste, refCarte = null, attente = false, sansRien = false }) {
   const [ouverte, setOuverte] = React.useState(false);
-  const vide = !attente && !!(chiffre && chiffre.props && chiffre.props.pasSu), replie = vide && !ouverte;
+  const vide = !attente && (sansRien || !!(chiffre && chiffre.props && chiffre.props.pasSu)), replie = vide && !ouverte;
   return (
     <section ref={refCarte} className="argan-carte" data-argan-carte={id} data-argan-vide-carte={vide ? (replie ? 'repliee' : 'ouverte') : undefined} aria-labelledby={'argan-q-' + id} aria-busy={attente ? 'true' : undefined}>
       <h3 className="argan-q" id={'argan-q-' + id}>{vide ? <button type="button" className="argan-q-bouton" aria-expanded={replie ? 'false' : 'true'} onClick={() => setOuverte(replie)}><span>{question}</span>{replie ? <b aria-hidden="true">—</b> : null}</button> : question}</h3>
