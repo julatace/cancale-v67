@@ -22,6 +22,7 @@ import React from 'react';
 import { PagePoussee, Groupe, Rangee, Plaque, Bouton, BoutonIcone, Feuille, Herite, Glyphe, useContenuLarge } from '../index.js';
 import { poserZoneMessages, retirerZoneMessages } from '../zoneMessages.js';
 import '../fiche.css';
+import '../refonte-tel-fiches.css';   // (26 déc.) la refonte du téléphone : la fiche
 import { EtatSite, etatVisuelSite } from '../../plateformes/MarqueSite.jsx';   // (15 déc., rendu-sites) l'état d'un site dit par un mot et un point
 import { GroupeV4, RangV4, FeuilleV4, LettreSite, IcoV4, useCssAnnoncesV4 } from './AnnoncesV4.jsx';   // (10 déc.) sa feuille v4 à l'ouverture (budget de vitesse)
 import { DuoCases, titreTaille, VignetteV4 } from '../v4.jsx';
@@ -425,7 +426,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
               const lead = s.compte ? <AvatarCompte compte={{ login: s.compte, site: s.site }} taille={30}/> : <LettreSite site={s.site}/>;
               // (17 déc., argent-fiche-achats) Le site, puis le compte ENTIER sur sa ligne (« atelier_sneak… » était coupé par l'état à droite).
               return <RangV4 key={s.site + i} av={lead} t={s.compte ? <span className="n-v4f-site-t" aria-label={T.site(s.site) + ' · ' + s.compte}><span aria-hidden="true">{T.site(s.site)}</span><small aria-hidden="true" data-fd-site-compte="">{s.compte}</small></span> : T.site(s.site)}
-                val={fileMot ? <span className="n-v4f-en-file" data-fiche-en-file={s.site}>{fileMot}</span> : publier ? <span className="n-v4f-publier">{T.publier}</span> : (etatVisuelSite(s.etat) ? <EtatSite site={s.site} etat={s.etat} mot={T.etatSite(s)} avecMarque={false}/> : T.etatSite(s))}
+                val={fileMot ? <span className="n-v4f-en-file" data-fiche-en-file={s.site}>{fileMot}</span> : publier ? <span className="n-v4f-publier">{T.publier}</span> : s.etat === 'pas-su' ? <span className="n-v4f-passu">{T.raisonSite(s)}</span> : (etatVisuelSite(s.etat) ? <EtatSite site={s.site} etat={s.etat} mot={T.etatSite(s)} avecMarque={false}/> : T.etatSite(s))}
                 onClick={publier ? () => publierSur(s.site) : s.lien ? () => { try { window.open(s.lien, '_blank', 'noopener'); } catch (_) { /* rien */ } } : null}
                 attrs={{ 'data-fiche-site': s.site, 'data-fiche-site-etat': s.etat, ...(s.bientot ? { 'data-fiche-site-bientot': '' } : {}), ...(publier ? { 'data-fiche-publier-sur': s.site } : {}), ...(s.lien ? { 'data-fiche-site-lien': '' } : {}) }}/>;
             })}

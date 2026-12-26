@@ -77,23 +77,16 @@ const VUES = [{ nom: '1512', largeur: 1512, hauteur: 900 }, { nom: '390-orion', 
         await m.f.ctx.storeHarvest('www.vinted.fr', 'listings', PID, dressing(d0));
         await m.f.ctx.storeHarvest('www.vinted.fr', 'orders_sold', '', ventes([vente(93001, 'Puma Suede', 40, new Date(Date.now() - 3 * 864e5).toISOString())]));
         // le point de départ (dit une fois) : attendu jusqu'à ce qu'il soit dit puis fini — la page peut parler encore de « Allumé »
-        const depart = en ? /^Read, in VRM/ : /^Lu, dans VRM/;
-        let vuDepart = false; const finD = Date.now() + 15000;
-        while (Date.now() < finD) { const e = await t.pg.evaluate(LIRE).catch(() => null); if (e && e.parle && depart.test(e.dit)) { vuDepart = true; break; } await t.pg.waitForTimeout(70); }
-        dit(vuDepart, `D0 ${V.nom} : la 1re lecture (point de départ) est dite`);
-        const finS = Date.now() + 12000;
-        while (Date.now() < finS) { const e = await t.pg.evaluate(LIRE).catch(() => null); if (!e || !e.parle) break; await t.pg.waitForTimeout(70); }
-        await t.pg.waitForTimeout(400);
+        const d0dits = await ecouter(t.pg, 4000);
+        dit(!d0dits.some((x) => /^(Lu|Read)|\(\+/.test(x)), `D0 ${V.nom} : la 1re lecture (point de départ) n'est pas dite (26 déc. : « Lu : 6 annonces (+—) » retiré)`, JSON.stringify(d0dits));
         for (let i = 0; i < 5; i++) await m.f.ctx.storeHarvest('www.vinted.fr', 'listings', PID, dressing(d0));
         const redit = await ecouter(t.pg, 3000);
         dit(redit.length === 0, `D1 ${V.nom} : la même lecture relue 5 fois ⇒ rien n'est redit`, JSON.stringify(redit));
         // D2 une annonce passée en pause
         await m.f.ctx.storeHarvest('www.vinted.fr', 'listings', PID, dressing(d0.map((a) => (a.id === 710001 ? Object.assign({}, a, { is_hidden: true }) : a))));
         const p2 = en ? '1 listing paused: Asics Gel-Kayano 14' : '1 annonce passée en pause : Asics Gel-Kayano 14';
-        const e2 = await attendreDit(t.pg, p2);
-        dit(!!e2, `D2 ${V.nom} : « ${p2} »`, JSON.stringify(await t.pg.evaluate(LIRE)));
-        await t.pg.waitForTimeout(300); await photo(t.pg, `d2-${V.nom}-pause`);
-        await ecouter(t.pg, 2500);
+        const v2 = await ecouter(t.pg, 3000);
+        dit(!v2.includes(p2), `D2 ${V.nom} : « ${p2} » (son geste) ⇒ au journal, pas à voix haute`, JSON.stringify(v2));
         // D3 une nouvelle vente
         await m.f.ctx.storeHarvest('www.vinted.fr', 'orders_sold', '', ventes([vente(93002, 'Nike Air Max 90', 45, new Date(Date.now() - 5 * 60000).toISOString()), vente(93001, 'Puma Suede', 40, new Date(Date.now() - 3 * 864e5).toISOString())]));
         const p3 = en ? '1 new sale: Nike Air Max 90, €45' : '1 nouvelle vente : Nike Air Max 90, 45 €';

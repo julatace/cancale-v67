@@ -13,6 +13,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import Robot from './Robot.jsx';
 import { tr } from '../i18n/index.js';
+import { evenementRecent, venteDejaDite, noterVentesDites } from './parole.js';   // (26 déc., <robot-parle-vrai>)
 
 const CLE = 'vrm_robot_ventes_vues';
 const MAX_VUES = 600;
@@ -24,10 +25,12 @@ function ecrire(o) { try { localStorage.setItem(CLE, JSON.stringify({ amorce: o.
 const reduit = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
 
 // Les ventes à montrer : lues APRÈS le repère, jamais montrées. Pur (banc) : `memo` = { amorce, vus }.
-export function ventesAMontrer(rangs, memo) {
+//   (26 déc.) Une vente de plus de 48 h n'est pas « lue à l'instant » (un compte rouvert après 40 jours en annonçait des dizaines), et
+//   une vente déjà dite (fête, île « capté ») ne se redit pas. `dite` : (tx) → bool.
+export function ventesAMontrer(rangs, memo, { maintenant = Date.now(), dite = () => false } = {}) {
   if (!memo || !Array.isArray(rangs)) return [];
   const vus = new Set(memo.vus);
-  return rangs.filter((r) => r && r.cle && !vus.has(r.cle)).filter((r) => { const t = versMs(r.vendueLe ?? r.t); return t != null && t > memo.amorce; });
+  return rangs.filter((r) => r && r.cle && !vus.has(r.cle)).filter((r) => { const t = versMs(r.vendueLe ?? r.t); return t != null && t > memo.amorce && evenementRecent(t, maintenant) && !dite(r.tx); });
 }
 
 // Le montant : une seule vente ⇒ SON prix tel que la rangée l'écrit ; plusieurs ⇒ rien (jamais une somme de textes).
@@ -41,8 +44,9 @@ export default function VenteLue({ rangs }) {
     if (!pret || moment) return undefined;
     let memo = lire();
     if (!memo) { ecrire({ amorce: Date.now(), vus: [] }); return undefined; }   // première visite : on amorce, rien ne joue
-    const l = ventesAMontrer(rangs, memo);
+    const l = ventesAMontrer(rangs, memo, { dite: venteDejaDite });
     if (!l.length) return undefined;
+    noterVentesDites(l.map((r) => r.tx));
     memo = { amorce: memo.amorce, vus: [...memo.vus, ...l.map((r) => r.cle)] };
     ecrire(memo);   // une fois par vente, même si l'écran se ferme pendant le moment
     const h = [...document.querySelectorAll('.vrm-main h1.n-v3-titre, .vrm-main h1.n-v3-titre-dessous, .vrm-main h1.n-grand-titre, .vrm-main .vrm-screen-head .vrm-display')].find((x) => x.getClientRects().length);

@@ -19,7 +19,7 @@ import { Page, Groupe, Rangee, Bouton, Segmente, Feuille, Heros, ActionsRondes, 
 import { Icon, enTeteSession, useEstProprietaire, load, toast } from '../App.jsx';
 import { lienParrainage } from '../abonnement/etatAbonnement.js';
 import { SqCarte, SqBarre, SqChiffre } from '../Squelette.jsx';
-import { CodeParrain, RepartitionFilleuls, TuilesCagnotte, CourbeCagnotte, ProchainsGains, EvenementsOffres, VirementsRecus, offreEtRythme, phraseParOffre } from './StatsParrain.jsx';   // (22 déc.) les statistiques du parrain
+import { CodeParrain, RepartitionFilleuls, PorteMonnaie, CourbeCagnotte, ProchainsGains, EvenementsOffres, VirementsRecus, offreEtRythme, phraseParOffre } from './StatsParrain.jsx';   // (22 déc.) les statistiques du parrain
 import { ChoisirCode, MonIban } from '../affiliation/OutilsLien.jsx';   // (23 déc.) « Choisir mon code », liens par canal, IBAN chiffré
 import { lazySur } from '../chargementSur.js';
 import './parrainage.css';
@@ -430,6 +430,9 @@ export default function EcranParrainage({ fetcher = fetch }) {
         {p.modeTest ? <p className="vrm-pr-test">{tr('parrain.test')}</p> : null}
         {p.filleul && p.filleul.parraine ? <BlocFilleul filleul={p.filleul} regle={regle} montrer={p.montrer === undefined ? null : p.montrer} onMontrer={(m) => setP((x) => ({ ...x, montrer: m }))}/> : null}
 
+        {/* (26 déc.) LE PORTE-MONNAIE d'abord : disponible, « Retrait dès 50 € », en attente, versé ; « Retirer » au même endroit. */}
+        <PorteMonnaie gains={g} regle={regle}>{mode === 'virement' && c && c.virementPret ? <RetirerGains centimes={c.aVerserCentimes}/> : null}</PorteMonnaie>
+
         {/* 1. Le héros : gagné au total, ce mois, 12 mois en barres. */}
         <Heros className="vrm-pr-heros" titre={tr('parrain.heros.titre')} valeur={c ? eur(c.totalCentimes) : null}
           sous={c ? tr('parrain.heros.mois', { m: eur(c.moisCentimes) }) : tr('parrain.gainsNonInstalle')} attrs={{ 'data-parrainage-heros': '' }}
@@ -475,14 +478,8 @@ export default function EcranParrainage({ fetcher = fetch }) {
           <Pourquoi>{tr('parrain.pourquoi', { pct: regle.pourcent, remise: regle.remise, j: regle.delaiJours })}</Pourquoi>
         </section>
 
-        {/* 4. Tes filleuls en un coup d'œil, la cagnotte, sa courbe, les prochains gains (22 déc.). */}
+        {/* 4. Tes filleuls en un coup d'œil, la courbe de la cagnotte, les prochains gains (22 déc.). */}
         {g && !aucun ? <RepartitionFilleuls filleuls={g.filleuls}/> : null}
-        {g && !aucun && g.cagnotte ? <TuilesCagnotte cagnotte={g.cagnotte} delaiJours={regle.delaiJours}/> : c && !aucun ? (
-          <Tuiles titre={tr('parrain.gains.titre')} attrs={{ 'data-parrainage-gains': '' }}>
-            <Tuile libelle={tr('parrain.tuile.attente')} valeur={eur(c.attenteCentimes)} detail={tr('parrain.tuile.attenteDetail', { j: regle.delaiJours })} attrs={{ 'data-tuile': 'attente' }}/>
-            <Tuile libelle={tr('parrain.tuile.verse')} valeur={eur(c.verseCentimes)} detail={tr('parrain.tuile.aVerser', { m: eur(c.aVerserCentimes) })} attrs={{ 'data-tuile': 'verse' }}/>
-          </Tuiles>
-        ) : null}
         {g && !aucun ? <CourbeCagnotte courbe={g.courbe}/> : null}
         {g && !aucun ? <ProchainsGains prochains={g.prochains} filleuls={g.filleuls}/> : null}
 
@@ -504,7 +501,6 @@ export default function EcranParrainage({ fetcher = fetch }) {
                 <Rangee titre={tr('parrain.choix.seuil')} valeur={eur(regle.seuilCentimes)}/>
               </Groupe>
             ) : null}
-            {mode === 'virement' && c && c.virementPret ? <RetirerGains centimes={c.aVerserCentimes}/> : null}
             {mode === 'virement' ? <MonIban entetes={enTeteSession}/> : null}
           </section>
         ) : null}
