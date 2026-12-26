@@ -6860,6 +6860,18 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     })().then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
     return true;
   }
+  // 26 déc. (`taches`) : la liste de tâches sur la page Vinted (vrm-taches.js), et SES gestes (annuler, effacer, reprendre).
+  if (msg && msg.from === 'vrm-taches') {
+    (async () => {
+      let hote = ''; try { hote = new URL((sender && sender.tab && sender.tab.url) || '').hostname; } catch (_) {}
+      if (!/(^|\.)vinted\.[a-z.]+$/i.test(hote)) return { ok: false, code: 'onglet' };
+      if (msg.action === 'lire') { const v = await vueTaches(); return v ? { ok: true, taches: v } : { ok: false, code: 'stockage' }; }
+      if (msg.action === 'geste') return tachesGeste(msg, sender);
+      if (msg.action === 'reprendre') return msg.confirme === true ? atelierReprendre({ id: String(msg.id || '') }, sender) : { ok: false, code: 'confirmation' };
+      return { ok: false, code: 'geste' };
+    })().then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
+    return true;
+  }
   if (msg && (msg.from === 'vrm-action' || msg.from === 'vrm-badge') && msg.action === 'reprendreModif') {
     // 5.423 : « Reprendre » une annonce du bilan (écran plein ou panneau), SON toucher.
     // 22 nov. (audit) : sans SON toucher (`confirme`), le refus est DIT — avant, aucun gestionnaire ne répondait (silence).
@@ -21704,7 +21716,7 @@ async function contreOffreAuto({ uid, acc, o, prix, messages, prixAnnonceC = nul
   const rendre = () => offresHistRendre(uid, txO, prixC).catch(() => false);
   const recu = {};
   const stop = await garde(uid, acc, { sorte: 'offre', rythme: true, recu }); if (stop) { await rendre(); return stop; }
-  const r = await interfaceVinted(acc, 'offre', { conv: String(o.conv), tx: String(o.tx), prix: Number(prix), garde: gpO.ticket });
+  const r = await interfaceVinted(acc, 'offre', { conv: String(o.conv), tx: String(o.tx), prix: Number(prix), garde: gpO.ticket }, { contre: true });
   // 5.529 : rien parti (pas d'onglet, bouton absent) ⇒ la place et la sorte sont RENDUES (et la réservation d'offre).
   if (r && (r.sansPage || r.rienParti)) { await rendreGarde(uid, recu); await rendre(); }
   if (r && r.sansPage) return { ok: false, code: 'onglet-vinted', sansPage: r.sansPage, raison: r.raison };
@@ -28268,7 +28280,7 @@ async function etapeFormulaire(acc, tabId, etape, d) {
   const dansLaSienne = () => !!(_fileCourante && (!_fileCourante.uid || _fileCourante.uid === uidEtape));
   if (!ETAPES_LECTURE_FORM.has(etape) && !dansLaSienne()) {
     noterDiag('formulaire_hors_file');
-    const r = await auPassageFile({ sorte: SORTE_ETAPE_FILE[etape] || 'autre', site: 'vinted', uid: acc && acc.vinted_user_id, itemId: (d && (d.id || d.draftId)) || '' }, () => (dansLaSienne() ? etapeFormulaire(acc, tabId, etape, d) : { ok: false, code: 'hors-file', raison: PHRASE_HORS_FILE }));
+    const r = await auPassageFile({ sorte: SORTE_ETAPE_FILE[etape] || 'autre', site: 'vinted', uid: acc && acc.vinted_user_id, itemId: (d && (d.id || d.draftId)) || '', conv: (d && d.conv) || '', g: gesteTache(etape, d), px: etape === 'offre' && d ? d.prix : 0 }, () => (dansLaSienne() ? etapeFormulaire(acc, tabId, etape, d) : { ok: false, code: 'hors-file', raison: PHRASE_HORS_FILE }));
     return r && r.file ? { ok: false, code: 'hors-file', file: r.file, raison: r.raison } : r;
   }
   let appris = await apprisPour('vinted').catch(() => ({}));
@@ -29326,7 +29338,7 @@ async function interfaceVinted(acc, geste, d, opts = {}) {
   }
   // 5.433 (`filevisible`) : le geste entre dans la file AVANT la file des requêtes (une étape de l'action en cours, ou une
   //    action à lui) — jamais l'inverse : attendre la file en tenant celle des requêtes bloquerait l'action en cours.
-  return auPassageFile({ sorte: SORTE_GESTE_FILE[geste] || 'autre', site: 'vinted', uid, itemId: x.id || x.itemId || '', num: x.num || '' }, () => requeteVinted('page', async () => {
+  return auPassageFile({ sorte: SORTE_GESTE_FILE[geste] || 'autre', site: 'vinted', uid, itemId: x.id || x.itemId || '', num: x.num || '', conv: x.conv || '', g: gesteTache(geste, x, opts), px: geste === 'offre' ? x.prix : 0 }, () => requeteVinted('page', async () => {
     // 5.476 (`favorispage`) : le bail revérifié AU MOMENT où le geste part (un geste tenu dans la file ne part jamais sur un bail
     //    perdu pendant l'attente) — la garde que `vintedPageFavori` portait pour les requêtes (5.459.1, revue 3).
     if (x.favori && !bailFavoriVivant()) { noterDiag('favori_bail_perdu_file'); return { ok: false, status: 0, json: null, rienParti: true, bailPerdu: true, sansPage: 'bail' }; }
@@ -29526,7 +29538,7 @@ async function contreOffreVintedMain(acc, uid, a) {
     const gp = await gardePrixEcriture({ sorte: 'offre', site: 'vinted', uid, id: item, prixC, actuelC, mode: 'main', confirmeC: cC });
     if (!gp.ok) { const g = gp.garde || {}; return rien(gp.code, gp.raison, { garde: { prixC: g.prixC, actuelC: g.actuelC || null, plancherC: g.plancherC || null, chutePct: g.chutePct != null ? g.chutePct : null, aConfirmer: g.aConfirmer === true, raisons: Array.isArray(g.raisons) ? g.raisons.slice() : [] } }); }
     try { await noterContre(cle, 'envol'); } catch (_) { return rien('stockage', RAISON_STOCKAGE); }
-    const r = await interfaceVinted(acc, 'offre', { conv, tx, prix: prixC / 100, garde: gp.ticket });
+    const r = await interfaceVinted(acc, 'offre', { conv, tx, prix: prixC / 100, garde: gp.ticket }, { contre: true });
     try { await noterContre(cle, r && r.rienParti ? null : r && r.ok && r.vu === true ? 'fait' : 'incertain'); } catch (_) {}
     if (r && r.ok && r.vu === true) { noterDiag('contre_offre_vinted_fait'); logActivity(`✅ Contre-offre Vinted de ${(prixC / 100).toFixed(2)} € (ton toucher) — vue dans la conversation`); }
     return r;
@@ -35975,6 +35987,10 @@ const FILE_FAITES_MAX = 20;
 const FILE_ENTREES_MAX = 200;
 const FILE_SORTES = ['republier', 'baisse', 'masquer', 'supprimer', 'publier', 'favori', 'lot', 'message', 'offre', 'reponse', 'agent', 'relance', 'bordereau', 'vacances', 'evaluation', 'apresvente', 'pause', 'retrait', 'prix', 'autre'];
 const FILE_SITES = ['vinted', 'leboncoin', 'vestiaire'];
+// 26 déc. (`taches`) : le geste EXACT d'une entrée, quand la sorte ne suffit pas à le dire ; `lecture` = rien n'est écrit (pas une tâche).
+const TACHES_GESTES = ['accepter', 'refuser', 'contre', 'photo', 'lecture'];
+const TACHES_LECTURES = new Set(['ouvrir', 'trouverConv', 'lireConversation', 'lireArticle', 'lireNotifs', 'favoriOuvrir', 'favoriLien', 'favoriListe', 'favoriAccueil']);
+const gesteTache = (geste, d, opts) => (TACHES_LECTURES.has(geste) ? 'lecture' : geste === 'repondreOffre' ? (d && d.accepter ? 'accepter' : 'refuser') : geste === 'offre' && opts && opts.contre === true ? 'contre' : '');
 const PHRASE_HORS_FILE = "Cette action ne passait pas par la file de VRM : refusée, rien n'est parti.";
 const PHRASE_FILE_PAUSE = "La file de VRM est en pause : rien ne part avant ton « Reprendre ».";
 const PHRASE_FILE_RETIREE = "Retirée de la file par toi : rien n'est parti.";
@@ -35989,7 +36005,7 @@ const fileVide = () => ({ v: 1, pause: '', pauseAt: 0, entrees: [], faites: [] }
 async function lireFileBrute() {
   try { const f = (await chrome.storage.local.get(FILE_CLE))[FILE_CLE]; return f && f.v === 1 && Array.isArray(f.entrees) ? Object.assign(fileVide(), f, { faites: Array.isArray(f.faites) ? f.faites : [] }) : fileVide(); } catch (_) { return null; }
 }
-const resumeEntree = (e) => ({ id: e.id, sorte: e.sorte, site: e.site, uid: e.uid, num: e.num || '', itemId: e.itemId || '', titre: e.titre || '', depot: e.depot, debut: e.debut || 0 });
+const resumeEntree = (e) => ({ id: e.id, sorte: e.sorte, site: e.site, uid: e.uid, num: e.num || '', itemId: e.itemId || '', titre: e.titre || '', depot: e.depot, debut: e.debut || 0, ...(e.conv ? { conv: e.conv } : {}), ...(e.modif ? { modif: true } : {}), ...(e.g ? { g: e.g } : {}), ...(e.px ? { px: e.px } : {}) });
 // Les entrées d'un service worker mort (Chrome l'a arrêté) : jamais refaites seules, dites.
 function nettoyerFile(f) {
   const morts = f.entrees.filter((e) => e.inst !== FILE_INSTANCE);
@@ -36020,6 +36036,7 @@ function entreeDe(meta, id, etat) {
     uid: /^[\w:-]{1,40}$/.test(String(m.uid || '')) ? String(m.uid) : '', num: /^[\w-]{1,12}$/.test(String(m.num || '')) ? String(m.num) : '',
     itemId: /^[\w-]{1,40}$/.test(String(m.itemId || '')) ? String(m.itemId) : '', titre: String(m.titre || '').replace(/\s+/g, ' ').trim().slice(0, 90),
     prevu: Number(m.prevu) > 0 ? Number(m.prevu) : Date.now(), depot: Date.now(), manuel: m.manuel === true, ...(etat === 'cours' ? { debut: Date.now() } : {}),
+    ...(/^[\w-]{1,40}$/.test(String(m.conv || '')) ? { conv: String(m.conv) } : {}), ...(m.modif === true ? { modif: true } : {}), ...(TACHES_GESTES.includes(m.g) ? { g: m.g } : {}), ...(Number(m.px) > 0 && Number(m.px) < 1e6 ? { px: Math.round(Number(m.px) * 100) / 100 } : {}),   // `taches` : la personne d'un message, le geste exact (accepter, refuser, contre-offre…), le montant ; « Modifier » n'est pas une republication
     ...(pqEntree(m.pq) ? { pq: pqEntree(m.pq) } : {}) };
 }
 // 20 déc. (Julien : « le petit robot dise ce qu'il a fait, parce que… ») : POURQUOI une action de la file part seule — un code
@@ -36203,6 +36220,252 @@ async function vueFileApp() {
   const court = (l) => ({ etat: l.etat, sorte: l.sorte, site: l.site, num: l.num || '', prevu: Number(l.prevu) || 0, debut: Number(l.debut) || 0, ...(l.essai && l.essai.texte ? { essai: String(l.essai.texte).slice(0, 200) } : {}) });
   return { v: 1, pause: v.pause, lignes: v.lignes.slice(0, 30).map(court), n: v.lignes.length, lu: v.lu };
 }
+// ══ 26 déc. (`taches`) — UNE SEULE LISTE DE TÂCHES, la même dans VRM (ordinateur) et sur la page du site ═══════════════════
+//  Julien : « une seule liste de tâches, la même aux deux endroits, avec le vrai résultat ». Rien de neuf n'est décidé ici : la
+//  liste est LUE dans ce que les moteurs ont posé eux-mêmes — la file (`vrmFile`), l'atelier de republication
+//  (`vrmAtelierRepub`), ses mises en ligne planifiées (`vrmRepubAttente`), l'action en cours (`vrmActionEnCours`), l'envoi aux
+//  favoris (`vrmFavorisCarte`), les republications programmées. Aucune étape n'est devinée : sans preuve, l'étape le dit.
+//  Une tâche : { id, type, statut, ronds, titre, photo, num, uid, itemId, etape: { c, … }, raison, geste, annulable, src }.
+//    statut : cours · attente · echec · fait · annule ;  ronds : une republication en a DEUX (brouillon, mise en ligne).
+//  ⚠️ Une mise en ligne qui attend son heure (l'ancienne annonce est DÉJÀ retirée chez Vinted) n'est JAMAIS annulable : `gardee`.
+const TACHES_CLE = 'vrmTaches';            // { v: 1, efface: { [id]: quand }, annulees: [tâche] } — l'affichage seulement
+const TACHES_GARDE_MS = 24 * 3600000, TACHES_MAX = 150;
+// <taches-regle> (fonction pure : `audit-taches` l'exécute)
+function construireTaches(s) {
+  const t0 = Number(s && s.maintenant) || Date.now(), out = [];
+  const file = (s && s.file) || { entrees: [], faites: [] }, at = s && s.atelier, act = s && s.action, fav = s && s.favoris;
+  const attente = (s && s.attente) || {}, memo = (s && s.memo) || {};
+  const enPause = file.pause === 'oui';
+  // Une lecture (ouvrir une conversation, lire la cloche) passe par la file mais n'est pas une tâche. Un geste qui ne passe pas par
+  // la file (une photo dans une conversation) est noté par `tacheNotee` : même forme, même jugement.
+  const notees = Array.isArray(memo.notees) ? memo.notees : [], tache = (e) => e && e.g !== 'lecture';
+  const entrees = (file.entrees || []).filter(tache).map((e, i) => Object.assign({}, e, { rang: i, vive: true })).concat(notees.filter((e) => e.etat === 'cours').map((e) => Object.assign({}, e, { vive: true, rang: 0 })));
+  const faites = (file.faites || []).filter(tache).concat(notees.filter((e) => e.etat !== 'cours')).map((e) => Object.assign({}, e, { vive: false }));
+  const pris = new Set();
+  const cleP = (uid, id) => String(uid || '') + ':' + String(id || '');
+  // Les mises en ligne planifiées, dans l'ordre de leur heure : « après N publications ».
+  const jobs = Object.values(attente).filter((j) => j && j.id).sort((a, b) => (Number(a.du) || Infinity) - (Number(b.du) || Infinity));
+  const etapeJob = (uid, id) => {
+    const i = jobs.findIndex((j) => cleP(j.uid, j.id) === cleP(uid, id));
+    if (i < 0) return { c: 'mel_sans_heure' };
+    if (i > 0) return { c: 'apres_pub', n: i };
+    const du = Number(jobs[0].du) || 0;
+    return du > t0 + 20000 ? { c: 'mel_a', h: du } : { c: 'mel_imminente' };
+  };
+  // L'étape de la republication EN COURS, dite par l'action elle-même (même annonce, même compte) — sinon « en cours ».
+  const etapeRepubCours = (uid, id) => {
+    const r = act && act.actif === true && act.sorte === 'republier' && String(act.uid) === String(uid) && act.item && String(act.item.id) === String(id) ? act.repub : null;
+    const pr = act && act.modif && String(act.modif.id || '') === String(id) ? act.modif.preuves || {} : {};
+    if (!r || String(r.id || id) !== String(id)) return { etape: { c: 'cours' }, brouillon: Number(pr.brouillon) > 0 };
+    const b = Number(r.fait) >= 2 || Number(pr.brouillon) > 0;
+    if (r.photos && Number(r.photos.total) > 0 && Number(r.fait) === 0) return { etape: { c: 'photo', k: Math.min(Number(r.photos.total), (Number(r.photos.fait) || 0) + 1), n: Number(r.photos.total) }, brouillon: b };
+    return { etape: { c: ['prepa', 'brouillon', 'suppression', 'mel_cours'][Math.max(0, Math.min(3, Number(r.fait) || 0))] }, brouillon: b };
+  };
+  const rondsRepub = (statut, brouillon) => (statut === 'fait' ? ['fait', 'fait'] : statut === 'cours' ? (brouillon ? ['fait', 'cours'] : ['cours', 'attente']) : statut === 'echec' ? (brouillon ? ['fait', 'echec'] : ['echec', 'attente']) : statut === 'annule' ? ['annule', 'annule'] : [brouillon ? 'fait' : 'attente', 'attente']);
+  const issue = (e) => (e.issue === 'faite' ? { statut: 'fait', etape: { c: 'fait' } } : e.issue === 'retiree' ? { statut: 'annule', etape: { c: 'annule' } }
+    : { statut: 'echec', etape: { c: e.issue === 'incertaine' ? 'incertain' : e.issue === 'pas-partie' ? 'rien_parti' : 'refuse' }, raison: String(e.raison || ''), geste: e.issue === 'incertaine' ? 'regarder' : '' });
+  const attenteFile = (e) => (enPause ? { c: 'file_pause' } : Number(e.prevu) > t0 + 30000 ? { c: 'depart_a', h: Number(e.prevu) } : e.rang > 0 ? { c: 'apres_act', n: e.rang } : { c: 'depart' });
+  const pousser = (x) => out.push(Object.assign({ num: '', titre: '', photo: '', raison: '', geste: '', annulable: false, site: 'vinted', fin: 0 }, x));
+
+  // 1. L'ATELIER : ses articles, dans SON ordre.
+  const atVu = at && Array.isArray(at.ids) && (at.etat === 'cours' || t0 - (Number(at.finLe) || Number(at.lanceLe) || 0) < TACHES_GARDE_MS || Object.values(at.paires || {}).some((p) => p && p.etape === 'planifiee'));
+  if (atVu) at.ids.forEach((id, i) => {
+    const p = (at.paires || {})[id] || null, uid = String(at.uid || '');
+    // Les entrées de la file nées de CETTE série pour CET article : la même tâche, pas une deuxième ligne.
+    const miennes = entrees.concat(faites).filter((e) => cleP(e.uid, e.itemId) === cleP(uid, id) && ['republier', 'publier', 'supprimer'].includes(e.sorte) && !e.modif && Number(e.depot) >= Number(at.lanceLe || 0));
+    miennes.forEach((e) => pris.add(e.id));
+    const vive = miennes.find((e) => e.vive);
+    const base = { id: `atelier:${Number(at.lanceLe) || 0}:${id}`, type: 'republier', uid, itemId: String(id), src: 'atelier', num: (miennes.find((e) => e.num) || {}).num || '' };
+    if (p && p.etape === 'cours') {
+      if (vive && vive.etat === 'attente') return pousser(Object.assign(base, { statut: 'attente', ronds: rondsRepub('attente', false), etape: attenteFile(vive) }));
+      const c = etapeRepubCours(uid, id);
+      return pousser(Object.assign(base, { statut: 'cours', ronds: rondsRepub('cours', c.brouillon), etape: c.etape }));
+    }
+    if (p && p.etape === 'planifiee') {
+      if (vive && vive.etat === 'cours') return pousser(Object.assign(base, { statut: 'cours', ronds: rondsRepub('cours', true), etape: { c: 'mel_cours' }, gardee: true }));
+      return pousser(Object.assign(base, { statut: 'attente', ronds: rondsRepub('attente', true), etape: enPause ? { c: 'file_pause' } : etapeJob(uid, id), gardee: true }));
+    }
+    if (p && p.etape === 'fait') return pousser(Object.assign(base, { statut: 'fait', ronds: rondsRepub('fait'), etape: { c: 'fait' }, fin: Number(p.at) || 0 }));
+    if (p && p.etape === 'arret') {
+      const retiree = p.cachee === true || p.derniere === 'supprimee';
+      return pousser(Object.assign(base, { statut: 'echec', ronds: rondsRepub('echec', retiree || p.derniere === 'brouillon'), etape: { c: 'arret' }, raison: String(p.raison || ''), geste: retiree ? 'reprendre_retiree' : 'reprendre', fin: Number(p.at) || 0 }));
+    }
+    if (at.etat !== 'cours') return pousser(Object.assign(base, { statut: 'annule', ronds: rondsRepub('annule'), etape: { c: 'serie_arretee' }, fin: Number(at.finLe) || 0 }));
+    const k = i - (Number(at.i) || 0);
+    const etape = enPause ? { c: 'file_pause' } : at.verif && Number(at.verif.depuis) > 0 ? { c: 'vinted_verifie' } : k > 0 ? { c: 'apres_art', n: k }
+      : Number(at.pauseJusqua) > t0 ? { c: 'vinted_pause', h: Number(at.pauseJusqua) } : Number(at.prochain) > t0 + 30000 ? { c: 'depart_a', h: Number(at.prochain) } : { c: 'depart' };
+    pousser(Object.assign(base, { statut: 'attente', ronds: rondsRepub('attente', false), etape, annulable: true }));
+  });
+
+  // 2. L'ENVOI AUX FAVORIS : chaque favori lancé, avec SON état (les codes de la file du serveur).
+  if (fav && Array.isArray(fav.lignes) && fav.lignes.length && (fav.actif || t0 - (Number(fav.finAt) || 0) < TACHES_GARDE_MS)) {
+    entrees.concat(faites).forEach((e) => { if (e.sorte === 'favori' && String(e.uid) === String(fav.uid) && Number(e.depot) >= Number(fav.debut || 0)) pris.add(e.id); });
+    let devant = 0;
+    fav.lignes.forEach((l, i) => {
+      const base = { id: `favoris:${Number(fav.debut) || 0}:${l.n || l.id + '-' + i}`, type: 'favori', uid: String(fav.uid), itemId: String(l.id || ''), titre: l.titre || '', photo: l.photo || '', src: 'favoris' };
+      const fini = Number(l.at) || Number(fav.finAt) || Number(fav.debut) || 0;
+      if (l.etat === 'envoye') return pousser(Object.assign(base, { statut: 'fait', ronds: ['fait'], etape: { c: 'fait' }, fin: fini }));
+      if (l.etat === 'cours') { devant++; return pousser(Object.assign(base, { statut: 'cours', ronds: ['cours'], etape: { c: 'envoi_cours' } })); }
+      if (l.etat === 'saute') return pousser(Object.assign(base, { statut: 'annule', ronds: ['annule'], etape: { c: 'saute' }, rfav: l.r || '', fin: fini }));
+      if (l.etat === 'annule' || (l.etat === 'attente' && !fav.actif)) return pousser(Object.assign(base, { statut: 'annule', ronds: ['annule'], etape: { c: 'annule' }, fin: fini }));
+      if (l.etat === 'pas' || l.etat === 'verifier') return pousser(Object.assign(base, { statut: 'echec', ronds: ['echec'], etape: { c: l.etat === 'pas' ? 'refuse' : 'incertain' }, rfav: l.r || '', geste: l.etat === 'verifier' ? 'regarder' : '', fin: fini }));
+      const etape = enPause ? { c: 'file_pause' } : fav.verification ? { c: 'vinted_robot' } : devant > 0 ? { c: 'apres_msg', n: devant } : Number(fav.pauseJusqua) > t0 ? { c: 'vinted_pause', h: Number(fav.pauseJusqua) } : Number(fav.prochain) > t0 + 60000 ? { c: 'envoi_a', h: Number(fav.prochain) } : { c: 'envoi' };
+      devant++;
+      pousser(Object.assign(base, { statut: 'attente', ronds: ['attente'], etape, annulable: true }));
+    });
+  }
+
+  // 3. LA FILE : tout le reste. Une republication hors série = sa création ET sa mise en ligne, UNE tâche.
+  const libres = entrees.concat(faites).filter((e) => e && e.id && !pris.has(e.id));
+  const repubs = new Map();
+  for (const e of libres) {
+    if (e.modif || !e.itemId || !(e.sorte === 'republier' || (e.sorte === 'publier' && libres.some((r) => r.sorte === 'republier' && !r.modif && cleP(r.uid, r.itemId) === cleP(e.uid, e.itemId) && Number(r.depot) <= Number(e.depot))))) continue;
+    const k = cleP(e.uid, e.itemId), g = repubs.get(k) || { r: null, p: null };
+    const c = e.sorte === 'publier' ? 'p' : 'r'; if (!g[c] || Number(e.depot) >= Number(g[c].depot)) g[c] = e;
+    repubs.set(k, g); pris.add(e.id);
+  }
+  // Une mise en ligne planifiée dont la création n'est plus dans la file (les 20 dernières) : elle reste une tâche.
+  const atIds = new Set(atVu ? at.ids.map((id) => cleP(at.uid, id)) : []);
+  for (const j of jobs) { const k = cleP(j.uid, j.id); if (!repubs.has(k) && !atIds.has(k)) repubs.set(k, { r: null, p: null, j }); }
+  for (const [k, g] of repubs) {
+    const j = jobs.find((x) => cleP(x.uid, x.id) === k) || null, r = g.r, p = g.p && (!r || Number(g.p.depot) >= Number(r.depot)) ? g.p : null, e = r || p || {};
+    const uid = String(e.uid || (j && j.uid) || ''), id = String(e.itemId || (j && j.id) || '');
+    const base = { id: r ? 'file:' + r.id : `mel:${uid}:${id}`, type: 'republier', uid, itemId: id, num: e.num || (j && j.num) || '', titre: e.titre || (j && j.titre) || '', src: 'file', fid: r ? r.id : '' };
+    if (p && p.vive && p.etat === 'cours') pousser(Object.assign(base, { statut: 'cours', ronds: ['fait', 'cours'], etape: { c: 'mel_cours' }, gardee: true }));
+    else if (r && r.vive && r.etat === 'cours') { const c = etapeRepubCours(uid, id); pousser(Object.assign(base, { statut: 'cours', ronds: rondsRepub('cours', c.brouillon), etape: c.etape })); }
+    else if (r && r.vive) pousser(Object.assign(base, { statut: 'attente', ronds: ['attente', 'attente'], etape: attenteFile(r), annulable: true }));
+    else if (j) pousser(Object.assign(base, { statut: 'attente', ronds: ['fait', 'attente'], etape: enPause ? { c: 'file_pause' } : etapeJob(uid, id), gardee: true }));
+    else { const f = p || r, x = issue(f); pousser(Object.assign(base, x, { ronds: rondsRepub(x.statut, !!p), fin: Number(f.fin) || 0 }, x.statut === 'echec' && !!p ? { geste: 'reprendre_retiree' } : {})); }
+  }
+  for (const e of libres) {
+    if (pris.has(e.id)) continue;
+    const base = { id: 'file:' + e.id, type: e.modif ? 'modif' : e.g || String(e.sorte || 'autre'), prix: Number(e.px) || 0, uid: String(e.uid || ''), itemId: e.itemId || '', conv: e.conv || '', num: e.num || '', titre: e.titre || '', site: e.site || 'vinted', src: 'file', fid: e.id };
+    if (e.vive && e.etat === 'cours') pousser(Object.assign(base, { statut: 'cours', ronds: ['cours'], etape: { c: ['favori', 'message', 'reponse', 'offre', 'lot', 'relance', 'agent'].includes(e.sorte) && !['accepter', 'refuser'].includes(e.g) ? 'envoi_cours' : 'cours' } }));
+    else if (e.vive) pousser(Object.assign(base, { statut: 'attente', ronds: ['attente'], etape: attenteFile(e), annulable: true }));
+    else { const x = issue(e); pousser(Object.assign(base, x, { ronds: [x.statut], fin: Number(e.fin) || 0 })); }
+  }
+
+  // 4. Les republications PROGRAMMÉES (un créneau = une tâche), et ce que LUI a annulé d'ici.
+  for (const p of (s && s.programmes) || []) pousser({ id: 'prog:' + p.id, type: 'programme', uid: String(p.uid), itemId: '', n: Number(p.n) || 0, src: 'programme', statut: 'attente', ronds: ['attente', 'attente'], etape: { c: 'depart_a', h: Number(p.at) || 0 }, annulable: true });
+  for (const x of Array.isArray(memo.annulees) ? memo.annulees : []) if (x && x.id && !out.some((y) => y.id === x.id)) pousser(Object.assign({}, x, { statut: 'annule', ronds: (x.ronds || ['']).map(() => 'annule'), etape: { c: 'annule' }, raison: '', geste: '', annulable: false, gardee: false }));
+
+  const efface = memo.efface || {}, ORDRE = { cours: 0, attente: 1, echec: 2, fait: 3, annule: 4 };
+  const garde = out.filter((x) => { const fini = x.statut !== 'cours' && x.statut !== 'attente'; return !fini || (!efface[x.id] && !(x.fin && t0 - x.fin > TACHES_GARDE_MS)); });
+  // L'ordre du travail : ce qui passe, ce qui attend (une mise en ligne déjà préparée d'abord), les échecs, le fait, l'annulé.
+  const taches = garde.map((x, i) => [x, i]).sort((a, b) => ORDRE[a[0].statut] - ORDRE[b[0].statut] || (a[0].statut === 'attente' ? (b[0].gardee ? 1 : 0) - (a[0].gardee ? 1 : 0) || (a[0].gardee ? (Number(a[0].etape.n) || 0) - (Number(b[0].etape.n) || 0) : 0) : 0) || a[1] - b[1]).map((x) => x[0]);
+  return Object.assign({ v: 1, taches: taches.slice(0, TACHES_MAX) }, compterTaches(taches));
+}
+function compterTaches(l) {
+  const par = { cours: 0, attente: 0, echec: 0, fait: 0, annule: 0 };
+  for (const x of l) par[x.statut]++;
+  return { n: l.length, par, finies: par.echec + par.fait + par.annule, annulables: l.filter((x) => x.annulable).length, gardees: l.filter((x) => x.gardee).length };
+}
+// </taches-regle>
+// Le titre et la photo d'une annonce (le dressing RANGÉ, `apercuModif`), le pseudo d'une conversation (la boîte rangée), le nom
+// d'un compte : des lectures de SA base, gardées ici ; rien trouvé ⇒ vide, et l'écran le dit (jamais deviné). Aucune requête Vinted.
+const _tachesNoms = new Map(), TACHES_PAS_SU_MS = 2 * 60000;
+async function nomTache(cle, lire) {
+  const m = _tachesNoms.get(cle);
+  if (m && (m.v || Date.now() - m.at < TACHES_PAS_SU_MS)) return m.v;
+  let v = null; try { v = await lire(); } catch (_) { v = null; }
+  if (_tachesNoms.size > 500) _tachesNoms.delete(_tachesNoms.keys().next().value);
+  _tachesNoms.set(cle, { v, at: Date.now() });
+  return v;
+}
+async function habillerTaches(l) {
+  const parUid = new Map();
+  for (const x of l) if (x.site === 'vinted' && /^\d{1,20}$/.test(x.uid)) { if (!parUid.has(x.uid)) parUid.set(x.uid, []); parUid.get(x.uid).push(x); }
+  const comptes = await nomTache('comptes', async () => { const a = await getStoredAccounts({ ouNull: true }); return Array.isArray(a) && a.length ? Object.fromEntries(a.map((x) => [String(x.vinted_user_id), String(x.username || x.login || x.vinted_username || '')])) : null; });
+  for (const [uid, xs] of parUid) {
+    for (const x of xs) {
+      x.compte = (comptes && comptes[uid]) || '';
+      if (x.itemId && (!x.titre || !x.photo)) { const a = await nomTache('a:' + uid + ':' + x.itemId, () => apercuModif(uid, x.itemId)); if (a) { x.titre = x.titre || a.titre || ''; x.photo = x.photo || a.photo || ''; } }
+    }
+    if (xs.some((x) => x.conv)) {
+      const b = await nomTache('b:' + uid, async () => {
+        const r = await sbGet(`app_data?id=eq.harvest_${uid}_inbox&select=${idxCarte('c', 'data->payload->conversations', CARTE_LISTE_MAX)}`);
+        const c = r && r[0] ? Object.values(r[0]).filter((y) => y && y.id != null) : null;
+        return c && c.length ? Object.fromEntries(c.map((y) => [String(y.id), { qui: String((y.opposite_user && y.opposite_user.login) || '').slice(0, 40), photo: photoCarte({ photo: Array.isArray(y.item_photos) ? y.item_photos[0] : null }) }])) : null;
+      });
+      for (const x of xs) if (x.conv && b && b[x.conv]) { x.titre = x.titre || b[x.conv].qui; x.photo = x.photo || b[x.conv].photo; }
+    }
+  }
+}
+async function vueTaches() {
+  let loc = await chrome.storage.local.get([TACHES_CLE, REPUB_ATTENTE]).catch(() => null);
+  if (loc && loc[TACHES_CLE] && (loc[TACHES_CLE].notees || []).some((x) => x && x.etat === 'cours' && x.inst !== FILE_INSTANCE)) { await modifierTaches(() => {}); loc = await chrome.storage.local.get([TACHES_CLE, REPUB_ATTENTE]).catch(() => null); }
+  const file = await lireFileBrute();
+  if (!loc || !file) return null;   // stockage illisible : pas su, jamais « aucune tâche »
+  const [atelier, action, st, prog] = await Promise.all([atelierEtat(), lireActionEnCours(), lireEtatFavorisCarte(), atelierProgLu().catch(() => null)]);
+  const favoris = st ? { uid: String(st.uid), actif: st.actif === true, debut: Number(st.debut) || 0, finAt: st.fin ? Number(st.fin.at) || 0 : 0, prochain: Number(st.prochain) || 0, verification: st.attente === 'verification',
+    pauseJusqua: action && action.sorte === 'favoris' ? Number(action.pauseVintedJusqua) || 0 : 0, lignes: (lignesFavoris(st) || []).map((l, i) => Object.assign({ n: String((st.items[i] && st.items[i].n) || '') }, l)) } : null;
+  const programmes = Object.values((prog && prog.slots) || {}).filter((p) => p && p.etat === 'attente' && Array.isArray(p.ids) && RE_CRENEAU.test(String(p.id))).sort((a, b) => Number(a.at) - Number(b.at)).map((p) => ({ id: String(p.id), uid: String(p.uid), at: Number(p.at) || 0, n: p.ids.length }));
+  const action1 = actionVivante(action) ? action : null;
+  const v = construireTaches({ maintenant: Date.now(), file, atelier, attente: loc[REPUB_ATTENTE] || {}, action: action1, favoris, programmes, memo: loc[TACHES_CLE] || {} });
+  if (action && action.item && action.item.id) for (const x of v.taches) if (x.type === 'republier' && x.itemId === String(action.item.id) && x.uid === String(action.uid)) { x.titre = x.titre || action.item.titre || ''; x.photo = x.photo || action.item.photo || ''; x.num = x.num || action.item.num || ''; }
+  await avecDelai(habillerTaches(v.taches), 4000, null).catch(() => null);
+  v.lu = Date.now();
+  return v;
+}
+let _tachesEcriture = Promise.resolve();
+function modifierTaches(fn) {
+  const suite = _tachesEcriture.then(async () => {
+    const m = Object.assign({ v: 1, efface: {}, annulees: [] }, (await chrome.storage.local.get(TACHES_CLE))[TACHES_CLE] || {});
+    fn(m);
+    const lim = Date.now() - 2 * TACHES_GARDE_MS;
+    for (const k of Object.keys(m.efface)) if (!(Number(m.efface[k]) > lim)) delete m.efface[k];
+    // Notée « en cours » par un service worker mort : l'issue n'est pas connue, jamais « fait ».
+    m.notees = (m.notees || []).map((x) => (x && x.etat === 'cours' && x.inst !== FILE_INSTANCE ? Object.assign(resumeEntree(x), { fin: Date.now(), issue: 'incertaine', raison: "L'extension a redémarré pendant l'envoi." }) : x)).filter((x) => x && (x.etat === 'cours' || Number(x.fin) > lim)).slice(-30);
+    m.annulees = m.annulees.filter((x) => x && Number(x.fin) > lim && !m.efface[x.id]).slice(-60);
+    await chrome.storage.local.set({ [TACHES_CLE]: m });
+    return true;
+  });
+  _tachesEcriture = suite.then(() => {}, () => {});
+  return suite.catch(() => false);
+}
+// Un geste qui ne passe pas par la file des actions, noté pour la liste seulement : rien n'est retenu, retardé ni refusé par ici.
+async function tacheNotee(meta, fn) {
+  const e = Object.assign(entreeDe(meta, 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), 'cours'));
+  await modifierTaches((m) => { m.notees = (m.notees || []).concat([e]); });
+  let r = null, err = null;
+  try { r = await fn(); } catch (x) { err = x; }
+  await modifierTaches((m) => { m.notees = (m.notees || []).map((x) => (x.id === e.id ? Object.assign(resumeEntree(e), { fin: Date.now(), issue: r && r.pasVu ? 'incertaine' : issueFile(r, err), raison: String((r && (r.raison || r.error)) || '').slice(0, 200) }) : x)); });
+  if (err) throw err;
+  return r;
+}
+// SES deux gestes. « Annuler » : seulement les tâches qu'il a VUES (`ids`), encore annulables à cet instant, chacune par le geste
+// qui existait déjà (retirer de la file, retirer de l'atelier, annuler le créneau, arrêter l'envoi aux favoris) avec SES gardes.
+// « Effacer » : l'affichage seulement — le journal et la file ne changent pas.
+async function tachesGeste(msg, sender) {
+  const quoi = String((msg && msg.quoi) || ''), ids = new Set((Array.isArray(msg && msg.ids) ? msg.ids : []).map(String).slice(0, TACHES_MAX));
+  if (!['annuler', 'effacer'].includes(quoi) || !ids.size) return { ok: false, code: 'geste', raison: 'Rien n’a changé.' };
+  const v = await vueTaches();
+  if (!v) return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE };
+  const l = v.taches.filter((x) => ids.has(x.id));
+  let faits = 0, raison = '';
+  if (quoi === 'effacer') {
+    const finies = l.filter((x) => ['fait', 'echec', 'annule'].includes(x.statut));
+    if (!(await modifierTaches((m) => { for (const x of finies) m.efface[x.id] = Date.now(); }))) return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE };
+    faits = finies.length;
+  } else {
+    // Depuis VRM, il n'y a pas d'onglet du site dans le message : l'onglet Vinted ouvert sert aux MÊMES gardes de compte.
+    let de = sender; if (!ongletCarte(de) || plateformeDe(ongletCarte(de).url) !== 'vinted') { const t = await ongletVinted(); de = t ? { tab: t } : null; }
+    const annulees = [];
+    for (const x of l.filter((y) => y.annulable && y.src !== 'favoris')) {
+      const id = x.src === 'atelier' ? 'atelier:' + x.itemId : x.src === 'programme' ? x.id : x.fid;
+      const r = await fileGeste({ quoi: 'retirer', id }, de).catch(() => null);
+      if (r && r.ok) { faits++; if (x.src !== 'file') annulees.push({ id: x.id, type: x.type, uid: x.uid, itemId: x.itemId, titre: x.titre, photo: x.photo, num: x.num, n: x.n, ronds: x.ronds, src: x.src, fin: Date.now() }); }
+      else raison = (r && r.raison) || 'Une tâche n’a pas pu être annulée.';
+    }
+    const fv = l.filter((y) => y.annulable && y.src === 'favoris');
+    if (fv.length) { const r = await favorisCarte({ quoi: 'arreter', uid: fv[0].uid }, de).catch(() => null); if (r && r.ok) faits += fv.length; else raison = (r && r.raison) || 'L’envoi aux favoris n’a pas pu être arrêté.'; }
+    if (annulees.length) await modifierTaches((m) => { m.annulees = m.annulees.filter((x) => !annulees.some((y) => y.id === x.id)).concat(annulees); });
+  }
+  return { ok: !raison, faits, raison, taches: await vueTaches() };
+}
+// VRM est prévenu quand la liste a pu changer (au plus une fois par seconde) : il la relit, rien d'autre n'est poussé.
+let _tachesDire = null;
+try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone !== 'local' || _tachesDire || ![FILE_CLE, 'vrmAtelierRepub', 'vrmAtelierProg', 'vrmRepubAttente', 'vrmActionEnCours', 'vrmFavorisCarte', TACHES_CLE].some((k) => ch && ch[k])) return; _tachesDire = setTimeout(() => { _tachesDire = null; try { notifierApp({ type: 'maj', quoi: 'taches' }); } catch (_) {} }, 1000); }); } catch (_) {}
 // ══ 23 déc. (`pausetout`, Julien : « Les 8 », idée 4) — « TOUT METTRE EN PAUSE » EN UN TOUCHER ═══════════════════════════
 //   · UN toucher (panneau, ou l'app par `peutAgir`) arrête TOUTES les écritures, sur tous les comptes et toutes les
 //     plateformes de CE navigateur : LA file des gestes (`vrmFile` — aucune écriture hors file, `audit-file-actions`) passe en
@@ -36431,7 +36694,7 @@ async function atelierGesteFile(quoi, pid) {
 const SORTE_FILE_PLEIN = { republier: 'republier', baisse: 'baisse', masquer: 'masquer', supprimer: 'supprimer', apresvente: 'apresvente' };
 function avecActionPlein(sorte, msg, fn) {
   const m = msg && typeof msg === 'object' ? msg : {};
-  return dansFile({ sorte: SORTE_FILE_PLEIN[sorte] || 'autre', site: 'vinted', uid: m.uid, num: m.num, itemId: m.id || m.itemId, titre: m.titre, manuel: !(m.auto === true || m.modifAuto === true), ...(m.pq ? { pq: m.pq } : {}) }, () => avecActionPleinBrut(sorte, msg, fn));
+  return dansFile({ sorte: SORTE_FILE_PLEIN[sorte] || 'autre', site: 'vinted', uid: m.uid, num: m.num, itemId: m.id || m.itemId, titre: m.titre, ...(m.cmd === 'modifierAnnonceVinted' ? { modif: true } : {}), manuel: !(m.auto === true || m.modifAuto === true), ...(m.pq ? { pq: m.pq } : {}) }, () => avecActionPleinBrut(sorte, msg, fn));
 }
 // Une commande de l'app qui écrit chez Vinted (republier, baisser un prix) : l'écran pendant la
 // commande ; une série se COMPTE (une commande de la même sorte dans les 3 min ⇒ la même série).
@@ -47145,6 +47408,9 @@ async function executerCommande(msg) {
   // (les autres le lisent dans sa clé `vrm_securite_comptes` avant chaque geste automatique).
   if (msg && msg.cmd === 'secuArret') return await secuPoserArret(msg.arret === true, 'app');
   // 5.433 (`pauseapres`) : « Pause après celle-ci » / « Reprendre » depuis la ligne « En direct » de l'app (SON toucher).
+  // 26 déc. (`taches`) : la même liste de tâches dans VRM (lecture locale), et SES gestes : annuler ce qui attend, effacer ce qui est fini.
+  if (msg && msg.cmd === 'taches') { const v = await vueTaches(); return v ? { accepte: true, etape: 'fait', taches: v } : { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
+  if (msg && msg.cmd === 'tachesGeste') { const r = await tachesGeste(msg, null); return Object.assign({ accepte: r.ok === true, etape: 'fait' }, r); }
   if (msg && msg.cmd === 'fileFile') { const q = String(msg.quoi || ''); if (!['pause', 'reprendre'].includes(q)) return { accepte: false, code: 'invalide', raison: 'geste inconnu' }; const r = await fileGeste({ quoi: q }, null); return r.ok ? { accepte: true, etape: 'fait', file: r.file } : { accepte: false, code: r.code || 'refus', raison: r.raison }; }
   if (msg && msg.cmd === 'republierVinted') { if (msg.confirme === true && /^\d{1,20}$/.test(String(msg.uid || ''))) await travailDabord({ uid: String(msg.uid), dom: msg.domain || 'www.vinted.fr' }, null); const r = await avecActionPlein('republier', msg, () => avecTemoinRepub(() => republierVinted(msg))); await journalCommande(msg, r); return r; }
   // 10 nov. (5.336) : baisser UN prix, sur son clic (une commande par annonce, voir `baisserPrixVinted`).
@@ -48746,7 +49012,7 @@ async function distanceExecuter(c, d) {
   const viaApp = (m) => executerPourApp(Object.assign({ uid }, m), { origin: ORIGINES_APP[0] });
   if (c.site === 'vinted') {
     if (c.geste === 'repondre') return distSens(await viaApp({ method: 'POST', endpoint: `/api/v2/conversations/${a.conv}/replies`, body: { reply: { body: a.texte } } }));
-    if (c.geste === 'photo') return distSens(await envoyerPhotosConversation(uid, a));   // 5.784 (`photomessage`) : SES photos, par les requêtes de la page
+    if (c.geste === 'photo') return distSens(await tacheNotee({ sorte: 'message', g: 'photo', site: 'vinted', uid, conv: a && a.conv }, () => envoyerPhotosConversation(uid, a)));   // 5.784 (`photomessage`) : SES photos, par les requêtes de la page
     if (c.geste === 'accepter' || c.geste === 'refuser') {
       const r = await viaApp(Object.assign({ method: 'PUT', endpoint: `/api/v2/transactions/${a.tx}/offer_requests/${a.oid}/${c.geste === 'accepter' ? 'accept' : 'reject'}` },
         a.conv ? { conv: a.conv } : {}, c.geste === 'accepter' ? Object.assign({ confirme: true }, a.prix != null ? { prix: a.prix } : {}, a.confirmeC != null ? { gardeConfirmeC: a.confirmeC } : {}, a.item ? { item: a.item } : {}) : {}));

@@ -160,6 +160,7 @@ function vrmVerifVisible(sel) {
   hote.id = 'vrm-badge';
   hote.style.cssText = CADRE || LISTES ? 'all:initial;display:block;' : 'all:initial;position:fixed;right:16px;bottom:16px;z-index:2147483646;';
   const ombre = hote.attachShadow({ mode: 'closed' });
+  globalThis.VRM_PANNEAU_SOUS = (x, y) => { try { return ombre.elementsFromPoint(x, y); } catch (_) { return []; } };   // 26 déc. : « Tâches » se pose au-dessus de la réponse d'une conversation, jamais dessus
   ombre.innerHTML = `
 <style>
   /* 5.379 — « Studio bleu clair » (src/design/studio.css, Julien 14 nov.) : un fond bleu
@@ -2946,6 +2947,7 @@ function vrmVerifVisible(sel) {
   .vx6:not([data-tel10]) :is(.compte6, .maj6):hover { background: var(--ro-2) !important; }
   .vx6:not([data-tel10]) .champ6.ot6 { background: transparent !important; border-bottom: 1px solid var(--ro-f) !important; }
   .vx6:not([data-tel10], [data-page="annonces"]) .corps6 { padding-inline: 8px !important; }
+  :host([data-taches]) .vx6:not([data-tel10]) .corps6 { padding-bottom: 132px !important; }   /* 26 déc. : « Tâches » (vrm-taches.js) est posé en bas à droite */
 
   .vx6:not([data-tel10], [data-page="annonces"]) .vu-btn:not(.vu-plein) { border: 1px solid var(--ro-f2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; font: 500 13.5px/20px var(--n-police) !important; }
   .vx6:not([data-tel10], [data-page="annonces"]) .vu-btn:not(.vu-plein):hover { background: var(--ro-2) !important; }
