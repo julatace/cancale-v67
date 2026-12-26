@@ -372,6 +372,13 @@
      ⊕ · Réduire (ils tiennent dans 216 px, rien ne passe dessous) ; seul ce bouton, à 100 %, passe à la ligne. Avant : nowrap ⇒ coupé net. */
   html:root:root:root:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-tete { flex-wrap: wrap !important; row-gap: 10px !important; }
   html:root:root:root:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-creer { order: 10 !important; flex: 1 0 100% !important; box-sizing: border-box !important; max-width: 100% !important; min-width: 0 !important; }
+  /* (26 déc., capture de Julien sur son MacBook : « Créer une nouvelle annonce » écrasé contre « Aujourd'hui ») Fenêtre basse : la tête se
+     COMPRIMAIT (flex-shrink) et le bouton passait sous la 1re entrée (19 px à 1280 × 640). Elle garde sa hauteur ; « Réduire » remonte sur la
+     ligne de la marque (il en prenait une pour lui seul : 50 px rendus à la liste). Banc colonne-basse. */
+  html:root:root:root:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-tete { flex: 0 0 auto !important; height: auto !important; padding-inline: 0 !important; }
+  html:root:root:root:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-tete .n-ie-place { flex: 0 1 auto !important; max-width: 50px !important; margin: 0 auto 0 4px !important; }
+  html:root:root:root:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-reduire { width: 32px !important; min-width: 32px !important; order: 1 !important; }
+  html:root:root:root:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-plus.n-laterale-plus { order: 2 !important; }
 }
 }
 /* (22 déc., finitions — regard revendeur n° 13 : à 2560 px la ligne d'alerte d'Aujourd'hui s'étirait sur toute la largeur) Elle garde

@@ -348,6 +348,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Prezzo abbassato per errore? Ripristinalo', 'Sotto il minimo, ÷10 o in perdita: un tocco.'],
     de: ['Preis versehentlich gesenkt? Zurücksetzen', 'Unter Mindestpreis, ÷10 oder mit Verlust: ein Tipp.'],
   },
+  'messages-vinted-relus': {
+    en: ['Your Vinted messages are read again', 'New inbox understood. Install extension 5.805.'],
+    es: ['Tus mensajes de Vinted se leen de nuevo', 'Nueva bandeja comprendida. Instala la extensión 5.805.'],
+    it: ['I tuoi messaggi Vinted si rileggono', 'Nuova posta compresa. Installa l’estensione 5.805.'],
+    de: ['Deine Vinted-Nachrichten werden wieder gelesen', 'Neuer Posteingang verstanden. Erweiterung 5.805 installieren.'],
+  },
   'aujourdhui-courbe-semaine': {
     en: ['The curve follows the week, Monday to Sunday', 'The same days as “Sold this week”.'],
     es: ['La curva sigue la semana, de lunes a domingo', 'Los mismos días que «Vendido esta semana».'],

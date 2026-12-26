@@ -42,6 +42,7 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (24 déc., semaine-alignee) La courbe sous « Vendu cette semaine » montrait les 7 derniers jours : elle suit la semaine du chiffre.
+  { id: 'messages-vinted-relus', date: '2026-12-26', titre: 'Tes messages Vinted se relisent', phrase: 'Nouvelle messagerie comprise. Extension 5.805 à installer.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'aujourdhui-courbe-semaine', date: '2026-12-24', titre: 'La courbe suit la semaine, lundi à dimanche', phrase: 'Les mêmes jours que « Vendu cette semaine ».', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-v4-courbe-jours]' },
   // (24 déc., aujourdhui-finitions) Capture de Julien : « −59 % » sans repère, « 2 447 € » à côté de « 0,00 € », la courbe muette.
   { id: 'aujourdhui-chiffres-clairs', date: '2026-12-24', titre: 'Aujourd’hui : chaque chiffre dit sa source', phrase: 'Écart vs semaine passée, valeur du jour sur la courbe.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-v4-journee]' },
