@@ -75,11 +75,12 @@ export function Courbe({ C, montant, court, dateDe, reperes, nomSerie, nomAvant,
 export function Colonnes({ groupes, court, lire, aria, h: h0 = 230, legende = null, libs = null, axeEntier = false, attrs: extra = null }) {
   const [ref, w] = useLargeur();
   const h = h0;
-  const n = groupes.length, m = { g: axeEntier ? 34 : 52, d: 6, h: 22, b: 26 };
+  const n = groupes.length, sousL = groupes.some((g) => g.sous), m = { g: axeEntier ? 34 : 52, d: 6, h: 22, b: sousL ? 44 : 26 };
   const [i, attrs] = useChoix(n, (x) => Math.floor(((x - m.g) / Math.max(1, w - m.g - m.d)) * n));
   const tot = (b) => (Array.isArray(b.pile) ? b.pile.reduce((s, x) => s + x.v, 0) : b.v || 0);
   const max = Math.max(axeEntier ? 1 : 0.01, ...groupes.flatMap((g) => g.barres.map(tot))), G0 = gradues(max), G = axeEntier ? G0.filter((x) => Number.isInteger(x)) : G0, top = G0[G0.length - 1];
   const Y = (v) => m.h + (1 - v / top) * (h - m.h - m.b), pas = n ? (w - m.g - m.d) / n : 0;
+  const idH = React.useId().replace(/:/g, '');
   const nb = Math.max(1, ...groupes.map((g) => g.barres.length)), lar = Math.max(2, Math.min(nb === 1 ? 44 : 22, (pas * (pas < 14 ? 0.86 : 0.7) - (nb - 1) * 2) / nb));
   const sel = i == null ? null : groupes[i];
   // Les libellés : tous s'ils tiennent, sinon un sur deux, trois… (jamais deux qui se touchent).
@@ -89,6 +90,7 @@ export function Colonnes({ groupes, court, lire, aria, h: h0 = 230, legende = nu
       <Lecture texte={sel ? lire(sel) : ''}/>
       <Zone h={h} ref={ref}>{w ? (
         <svg width={w} height={h} role="img" aria-label={aria} {...attrs} {...(extra || {})}>
+          {groupes.some((g) => g.barres.some((b) => b.hachure)) ? <defs><pattern id={idH} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" style={{ fill: 'var(--gx-doux)' }}/><rect width="2.5" height="6" style={{ fill: 'var(--gx-carte)' }}/></pattern></defs> : null}
           <AxeY G={G} y={Y} x0={m.g} x1={w - m.d} court={court}/>
           {groupes.map((g, k) => {
             const larg = g.barres.length * lar + (g.barres.length - 1) * 2, x0 = m.g + pas * k + (pas - larg) / 2;
@@ -101,10 +103,11 @@ export function Colonnes({ groupes, court, lire, aria, h: h0 = 230, legende = nu
                     return <g key={cle}>{b.pile.map((s, q) => { const y1 = Y(bas), y2 = Y(bas + s.v); bas += s.v; const hh = Math.max(0, y1 - y2 - (q < der ? 1 : 0)); return <path key={s.k} d={q === der ? barreV(x, y2, lar, hh) : hh > 0 ? `M${x},${y2 + 1}h${lar}v${hh}h${-lar}Z` : ''} style={{ fill: s.couleur }}/>; })}</g>;
                   }
                   const hh = b.v > 0 ? Math.max(2, Y(0) - Y(b.v)) : 0;
-                  return <path key={cle} d={barreV(x, Y(0) - hh, lar, hh)} style={{ fill: b.couleur }}/>;
+                  return <path key={cle} d={barreV(x, Y(0) - hh, lar, hh)} style={{ fill: b.hachure ? `url(#${idH})` : b.couleur }}/>;
                 })}
                 {g.ecrit ? <text x={m.g + pas * (k + 0.5)} y={Math.max(13, Y(Math.max(...g.barres.map(tot))) - 7)} textAnchor="middle" className="gx-valeur">{g.ecrit}</text> : null}
-                {k % pasL === 0 ? <text x={m.g + pas * (k + 0.5)} y={h - 7} textAnchor="middle" className={cx('gx-axe', g.fort && 'is-fort')} aria-hidden="true">{g.lib}</text> : null}
+                {g.sous ? <text x={m.g + pas * (k + 0.5)} y={h - 5} textAnchor="middle" className="gx-coche" aria-hidden="true">{g.sous}</text> : null}
+                {k % pasL === 0 ? <text x={m.g + pas * (k + 0.5)} y={h - (sousL ? 25 : 7)} textAnchor="middle" className={cx('gx-axe', g.fort && 'is-fort')} aria-hidden="true">{g.lib}</text> : null}
               </g>);
           })}
         </svg>) : null}</Zone>
@@ -164,8 +167,8 @@ export function Grille({ lignes, colonnes, cases, aria, hCase = 30, attrs: extra
 }
 
 // ── DES BARRES COUCHÉES : le nom au-dessus de SA barre (jamais tronqué), la valeur au bout. ──
-export function Barres({ L, aria, attrs = null }) {
-  const max = Math.max(0, ...L.map((x) => x.v));
+export function Barres({ L, aria, max: max0 = 0, attrs = null }) {
+  const max = max0 || Math.max(0, ...L.map((x) => x.v));
   return (
     <ul className="gx-barres" aria-label={aria} {...(attrs || {})}>{L.map((x, i) => (
       <li key={x.k} className={cx(i === 0 && 'is-premier', x.neutre && 'is-neutre')} data-gx-barre={x.k} data-v={String(x.v)}>
