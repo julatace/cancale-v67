@@ -7358,8 +7358,8 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       authLogout().then(sendResponse, () => sendResponse({ ok: false })); return true;
     }
     // (26 déc., ro-gestion) Les pages « Gestion » (Pro et plus, l'offre LUE au serveur) : lire projeté, noter SON geste, faire calculer VRM.
-    if (msg && msg.from === 'vrm-badge' && ['gestionLire', 'gestionPoser', 'gestionCalculer'].includes(msg.action)) {
-      (msg.action === 'gestionLire' ? gestionLire(msg) : msg.action === 'gestionPoser' ? gestionPoser(msg) : gestionCalculer()).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true;
+    if (msg && msg.from === 'vrm-badge' && ['gestionLire', 'gestionPoser', 'gestionCalculer', 'gestionFichier'].includes(msg.action)) {
+      (msg.action === 'gestionLire' ? gestionLire(msg) : msg.action === 'gestionPoser' ? gestionPoser(msg) : msg.action === 'gestionFichier' ? gestionFichier(msg) : gestionCalculer()).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true;
     }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'accueilChiffres') {
       accueilChiffres().then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
@@ -46451,6 +46451,13 @@ async function gestionPoser(msg) {
     apres = n; return n;
   });
   return r === true ? { ok: true, ext: { d: apres.d, g: apres.g } } : { ok: false, code: 'ecrit' };
+}
+// Le CSV pour son comptable, SUR SON clic : un fichier texte dans ses téléchargements, rien d'autre.
+async function gestionFichier(msg) {
+  const nom = String(msg.nom || ''), t = String(msg.texte || '');
+  if (!/^[\w-]{3,60}\.csv$/.test(nom) || !t || t.length > 20e6) return { ok: false, code: 'fichier' };
+  if (!(await gestionOuverte())) return { ok: false, code: 'offre' };
+  try { await chrome.downloads.download({ url: 'data:text/csv;charset=utf-8,' + encodeURIComponent(t), filename: nom }); return { ok: true }; } catch (_) { return { ok: false, code: 'fichier' }; }
 }
 // « CALCULER » (SON clic) : vrm.center s'ouvre dans un onglet en arrière-plan, publie ses calculs, et l'onglet se referme quand la ligne
 // est neuve (2 min au plus). Un onglet qu'IL a mis devant reste ouvert.

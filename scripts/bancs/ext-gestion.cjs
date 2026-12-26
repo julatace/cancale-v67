@@ -38,6 +38,7 @@ const cts = (x) => (x == null ? '' : String(Math.round(x * 100)));
         if (m.action === 'etat') r.offre = offre;
         if (m.action === 'offresCompte') r = { ok: true, connecte: true, plan, actif: true, statut: 'active', droits: offre.droits, grille: { extension: { ouvert: true, texte: '9,99 € par mois', limites: {} }, pro: { ouvert: true, texte: '19,99 € par mois', limites: {} } } };
         if (m.action === 'gestionLire') { if (window.__rate) r = { ok: false, code: 'lecture' }; else r = m.quoi === 'mois' ? { ok: true, m: b.pub ? b.pub.m : {} } : m.quoi === 'stats' ? { ok: true, s: b.s } : { ok: true, main: b.main, pub: b.pub ? { ...b.pub, m: undefined } : null, ext: b.ext }; }
+        if (m.action === 'gestionFichier') r = { ok: true };
         if (m.action === 'gestionPoser') { b.ext = GD.ligneAvecGeste(b.ext, { declare: m.declare || null, annuler: m.annuler || null, reglage: m.reglage || null }); r = { ok: true, ext: b.ext }; }
         cb(r); } : undefined); };
     }, [JSON.parse(JSON.stringify(B)), plan, D]);
@@ -71,7 +72,7 @@ const cts = (x) => (x == null ? '' : String(Math.round(x * 100)));
     await forme('comptabilite');
     const cible = c.prevision.mois[0]; await clic(`[data-ge-mois="${cible}"]`); await w(350); const m = G.modeleMois({ main: B.main, pub: B.pub, ym: cible });
     ok(Number(await lis('[data-ge-ventes]', 'data-ge-ventes')) === m.ventes.length && m.ventes.length > 0 && (await lis('[data-ge-v="mois-ca"] b')).replace(/\D/g, '') === cts(m.ca), `  ${cible} ouvert : ${m.ventes.length} ventes, ${m.ca} €`); await forme('mois');
-    await R(() => { window.__env = []; window.__csv = null; const o = URL.createObjectURL; URL.createObjectURL = (x) => { x.text().then((y) => { window.__csv = y; }); return o.call(URL, x); }; }); await clic(`[data-ge-detail] [data-ge-csv]`); await w(400); const csv = await R(() => window.__csv); ok(csv && csv.trim().split('\r\n').length === m.ventes.length + 1, '  CSV du mois : une ligne par vente', csv && csv.slice(0, 200));
+    await R(() => { window.__env = []; }); await clic(`[data-ge-detail] [data-ge-csv]`); await w(400); const csv = await R(() => (window.__env.find((x) => x.action === 'gestionFichier') || {}).texte); ok(csv && csv.trim().split('\r\n').length === m.ventes.length + 1, '  CSV du mois : une ligne par vente', csv && csv.slice(0, 200));
     await clic('[data-ge-declarer]'); await w(500); const env = await R(() => window.__env.filter((x) => x.action === 'gestionPoser')); ok(env.length === 1 && env[0].declare[cible].ids.length === m.ventes.length && (await lis('[data-ge-ca]', 'data-ge-ca')) !== String(c.prevision.ca), `  « J’ai déclaré » : ${m.ventes.length} ventes notées, l’écran passe au suivant`, env.length);
     await clic(`[data-ge-annuler="${cible}"]`); await w(400); ok(Number(await lis('[data-ge-ca]', 'data-ge-ca')) === c.prevision.ca, '  « Annuler » revient en arrière');
     await clic(`[data-ge-an="${c.annee - 1}"]`); await w(350); const c0 = G.modeleCompta({ main: B.main, pub: B.pub, annee: c.annee - 1 }); ok(Number(await lis('[data-ge-total]', 'data-ge-total')) === c0.total.ca, `  ${c.annee - 1} : ${c0.total.ca} €`);
