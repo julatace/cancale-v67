@@ -2154,6 +2154,8 @@ import { useAucunCompte } from "./aucunCompte.js";   // (12 déc., premier-conta
 import { lireCible, selecteursCible, phraseAbsente, attrCible, DEMANDE_BILAN_MOIS } from "./cibleNotif.js";
 import { fusionnerLigne, fusion3, egal as egalStable, CLE_POOL, CLES_FICHES } from "./fusionNuage.js";
 import { garderLiens, CLES_LIENS_ACHAT } from "./gardeLiens.js";
+import { autresPorteurs } from "./relier/lienFige.js";
+import { brancherLiens, noterEcriture as noterEcritureLiens, synchroniserLiens, liensFiges, resteAEnvoyer as liensAEnvoyer } from "./relier/lienFigeStore.js";   // (26 déc.) un lien relié est figé
 import { NOM_BENEFICE, NOM_BENEFICE_BRUT, NOM_APRES_FRAIS, chiffreBenefice, chiffreBrut, chiffreApresFrais, finDuMois, moisCouvertParPublication } from "./beneficeNoms.js";
 import { achatParIdentite, propositionPrixAchat, propositionsUniques, listeConfirmation, ecritureProposition, texteProposition } from "./prixAchatPropose.js";
 // ⟦→ ecrans/Comptabilite.jsx #89⟧
@@ -7147,6 +7149,8 @@ const save = (k,v,quand) => {
     _rendreQuand(k, true);
     if (k === 'vinted_annonce_numeros' && !r.conflit) noterJournalNumeros(_lireJson(avantTxt), r.v);
     if (CLES_PRIX_JOURNAL.includes(k) && !r.conflit) noterJournalPrixAchat(k, _lireJson(avantTxt), r.v);
+    // (26 déc., lot ro-relier — src/relier/lienFige.js) Tout lien posé ou retiré, par n'importe quel geste, entre au registre figé.
+    if (owner && !r.conflit && typeof save.liens === 'function') save.liens(k, _lireJson(avantTxt), r.v);
     // (20 nov., 5.410) Un réglage d'automatisation rangé par l'app est recopié dans SA ligne dédiée (la source lue par l'extension).
     if (owner && REGLAGES_AUTO_CLES.includes(k) && !r.conflit) pousserReglageAuto(owner, k, r.v);
     // (21 déc.) Gratuit et Extension : un réglage d'automatisme part AUSSI par le serveur (la base n'écrit rien pour eux).
@@ -7205,6 +7209,16 @@ save.garde = {
     return out;
   },
 };
+// ── (26 déc., lot ro-relier) LES LIENS FIGÉS : achat, annonce, vente (src/relier/lienFige.js, SA ligne en base) ──
+brancherLiens({ url: SUPABASE_URL, auth: () => sbAuth(), withOwner: (r) => withOwner(r), owner: () => (AUTH.user && AUTH.user.id) || '',
+  cartes: () => Object.fromEntries(['vinted_annonce_numeros', 'vinted_sale_overrides', 'vrm_articles_sites', 'vrm_fiches_neuves'].map((k) => [k, load(k, {})])) });
+save.liens = noterEcritureLiens;
+onCloudReady(() => { setTimeout(() => { synchroniserLiens(); }, 2500); });
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', () => { if (liensAEnvoyer()) synchroniserLiens(); });
+  let _liensRelusA = 0;   // au retour sur l'app : ce qui attend part ; sinon une relecture au plus toutes les 10 min
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && _cloudReady && (liensAEnvoyer() || Date.now() - _liensRelusA > 600000)) { _liensRelusA = Date.now(); synchroniserLiens(); } });
+}
 // `modifierCle` part de la valeur EN ATTENTE (`chargerPublie`) : il le DIT à `save` (`{ frais: true }`, src/modifierCle.js),
 // qui n'y pose pas la garde des liens.
 const modifierCle = fabriquerModifierCle({ lire: chargerPublie, save });
@@ -37941,7 +37955,7 @@ function AppCoeur() {
   const poserPrixAchatVente=(v,montant)=>{
     const fiches=load('vinted_annonce_numeros',{})||{}; const f=fiches[String(v.item)];
     if(!f){ toast(tr('fd.mini.sansFiche'),'err'); return; }
-    const w=ecriturePrixSaisi(String(montant)); if(w.etat!=='ok') return;
+    const w=ecriturePrixSaisi(String(montant), f); if(w.etat!=='ok') return;   // (26 déc.) reliée ⇒ le lien reste
     const buy=load('vinted_buyprice_by_num',{})||{}; const num=String(f.numero||'').trim();
     const ops=[{ k:'vinted_annonce_numeros', type:'champs', id:String(v.item), apres:w.patch, avant:{ buyPrice:f.buyPrice, buyFromId:f.buyFromId, buyFrom:f.buyFrom } }];
     if(num) ops.push({ k:'vinted_buyprice_by_num', type:'cle', id:num, apres:String(w.patch.buyPrice), avant:buy[num] });
@@ -38832,6 +38846,8 @@ function AppCoeur() {
     if(ok!==true) return;
     const patch=patchDelier(l.e); if(!patch) return;
     const ops=[{ k:l.ou==='fiche'?'vinted_annonce_numeros':'vinted_sale_overrides', type:'champs', id:l.id, apres:patch, avant:{ buyPrice:l.e.buyPrice, buyFromId:l.e.buyFromId, buyFrom:l.e.buyFrom } }];
+    // (26 déc., lot ro-relier) le même article relié à deux endroits (republié, revendu) : délié partout dans le même geste.
+    for(const x of autresPorteurs(liensFiges(),{ k:ops[0].k, id:l.id },{ fiches:load('vinted_annonce_numeros',{})||{}, ventesOv:load('vinted_sale_overrides',{})||{} })){ const p=patchDelier(x.e); if(p) ops.push({ k:x.k, type:'champs', id:x.id, apres:p, avant:{ buyPrice:x.e.buyPrice, buyFromId:x.e.buyFromId, buyFrom:x.e.buyFrom } }); }
     if(l.ou==='fiche'&&patch.buyPrice===''&&String(l.e.numero||'').trim()){
       const buy=load('vinted_buyprice_by_num',{})||{}, k=String(l.e.numero).trim(), lu=Number(String(buy[k]==null?'':buy[k]).replace(',','.')), pose=Number(String((l.e.buyFrom&&l.e.buyFrom.price)!=null?l.e.buyFrom.price:l.e.buyPrice||'').replace(',','.'));
       if(buy[k]!=null&&Number.isFinite(lu)&&Number.isFinite(pose)&&Math.abs(lu-pose)<0.005) ops.push({ k:'vinted_buyprice_by_num', type:'cle', id:k, apres:undefined, avant:buy[k] });
