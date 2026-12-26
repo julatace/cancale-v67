@@ -4,6 +4,7 @@ import { MarqueSite } from './plateformes/MarqueSite.jsx';   // (15 déc., rendu
 import './styles-choix-plateformes.css';
 import { BoutonBase } from './composants/Bouton.jsx';
 import { tr } from './i18n/index.js';
+import { Pourquoi } from './natif/Actions.jsx';   // (26 déc.) une explication se lit derrière « Pourquoi ? »
 import { usePlateformesOuvertes } from './plateformesOuvertesApp.js';   // (22 déc.) Leboncoin, Vestiaire et eBay « Bientôt » pour les clients   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
 export default function ChoixPlateformes({ valeur, relies = {}, pret, onChoix, initial = false }) {
   const [choix, setChoix] = React.useState(valeur);
@@ -30,7 +31,7 @@ export default function ChoixPlateformes({ valeur, relies = {}, pret, onChoix, i
     if (!initial) enregistrer(n);
   };
   return <section className="vrm-choix-plateformes" data-choix-plateformes={initial ? 'demarrage' : 'reglages'} aria-label={tr('v4.pm.cat.plateformes')}>
-    <div className="vrm-cp-tete"><div>{initial ? <h2>{tr('l13.cp.ouVends')}</h2> : null}<p>{tr('l13.cp.phrase')}</p></div></div>
+    <div className="vrm-cp-tete"><div>{initial ? <h2>{tr('l13.cp.ouVends')}</h2> : null}{initial ? <p>{tr('l13.cp.phrase')}</p> : null}</div></div>
     {/* (22 déc., Julien) Une plateforme FERMÉE à ce compte (src/plateformesOuvertesApp.js) : sa marque, « Bientôt », AUCUN geste. */}
     <div className="vrm-cp-grille">{PLATEFORMES.map(p => pf.estBientot(p.id) ? <div key={p.id} className="vrm-cp-bientot" data-choix-plateforme={p.id} data-plateforme-bientot="">
       <MarqueSite site={p.id} taille={24} className="vrm-cp-logo"/><span><b>{p.nom}</b><small>{tr('pf.bientot')}</small></span>
@@ -39,7 +40,7 @@ export default function ChoixPlateformes({ valeur, relies = {}, pret, onChoix, i
     </button>)}</div>
     {/* (13 déc., fix-liens-13dec) Le chemin vers cette page ne se dit qu'au démarrage : dans Paramètres, on y EST déjà. */}
     {initial ? <p className="vrm-cp-note" data-cp-note="demarrage">{tr('cp.note.ou') + ' '}{tr('cp.note.reste')}</p>
-      : <p className="vrm-cp-note" data-cp-note="reglages" data-choix-plateformes-auto="">{tr('pp.plateformes.note')}</p>}
+      : <Pourquoi attrs={{ 'data-cp-note': 'reglages', 'data-choix-plateformes-auto': '' }}>{tr('l13.cp.phrase')} {tr('pp.plateformes.note')}</Pourquoi>}
     {erreur ? <p role="alert">{erreur}</p> : null}
     {initial ? <BoutonBase variante="primaire" disabled={!pret || occupe} aria-busy={occupe || undefined} onClick={async () => {
       if (enCours.current) return;

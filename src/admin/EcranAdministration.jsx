@@ -21,6 +21,7 @@ import { enTeteSession, askConfirm, toast, useProprietaireLu, relireProprietaire
 import { EtatPanne } from '../composants/EtatPanne.jsx';
 import { lazySur } from '../chargementSur.js';
 import './administration.css';
+import './cadres.css';   // (26 déc.) les cadres, les chiffres, les graphiques
 import { ChoixVoirComme } from '../abonnement/VoirComme.jsx';   // (23 déc.) « Voir comme » un client d'une offre   // jamais un React.lazy nu (audit-ouverture) : un morceau raté se relance, « Mettre à jour VRM » sinon
 
 const TableauProprietaire = lazySur(() => import('../composants/TableauProprietaire.jsx').then((m) => ({ default: m.TableauProprietaire })));
@@ -82,10 +83,10 @@ export default function EcranAdministration() {
     <div className="vrm-admin-panneau" data-admin-panneau={onglet}>
       {!large ? (
         <Groupe attrs={{ 'data-admin-retour': '' }}>
-          <Rangee icone={<Icon name="chevron" size={18} style={{ transform: 'scaleX(-1)' }}/>} titre={tr('adm.retour')} onClick={() => poserOuverte(false)} attrs={{ 'data-admin-retour-liste': '' }}/>
+          <Rangee icone={<Icon name="chevron" size={18} style={{ transform: 'scaleX(-1)' }}/>} titre={tr('adm.s.' + onglet)} onClick={() => poserOuverte(false)} attrs={{ 'data-admin-retour-liste': '', 'aria-label': tr('adm.retour') + ' · ' + tr('adm.s.' + onglet) }}/>
         </Groupe>
       ) : null}
-      <h2 className="vrm-admin-section-titre">{tr('adm.s.' + onglet)}</h2>
+      <h2 className={'vrm-admin-section-titre' + (large ? '' : ' vrm-sr-seul')}>{tr('adm.s.' + onglet)}</h2>
       <React.Suspense fallback={<Vide phrase={tr('adm.verif')}/>}>
         {onglet === 'pilotage' ? <TableauProprietaire entetes={enTeteSession} PanneEl={EtatPanne} sansTete/> : null}
         {onglet === 'demandes' ? <><RetractationsAdmin entetes={enTeteSession} confirmer={askConfirm} dire={toast}/><DemandesAideRecues entetes={enTeteSession} PanneEl={EtatPanne}/></> : null}
@@ -109,7 +110,7 @@ export default function EcranAdministration() {
           {montrerPanneau ? panneau : null}
         </div>
       ) : null}
-      <Pourquoi>{tr('adm.pourquoi')}</Pourquoi>
+      <Pourquoi>{tr('adm.pourquoi')} {tr('vc.titre')} : {tr('vc.pied')}</Pourquoi>
     </Page>
   );
 }

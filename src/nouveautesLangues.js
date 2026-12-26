@@ -366,6 +366,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il robot parla meno, e dice il vero', 'Una vera novità o un gesto. Il resto: «Quello che vedo».'],
     de: ['Der Roboter sagt weniger, und Richtiges', 'Eine echte Neuigkeit oder ein Handgriff. Rest: „Was ich sehe“.'],
   },
+  'parametres-refaits': {
+    en: ['Settings redone: status first', 'Overview, settings side by side, explanations behind “?”.'],
+    es: ['Ajustes renovados: primero el estado', 'Resumen, ajustes en paralelo, explicaciones tras «?».'],
+    it: ['Impostazioni rifatte: prima lo stato', 'Panoramica, impostazioni affiancate, spiegazioni dietro «?».'],
+    de: ['Einstellungen neu: Status zuerst', 'Übersicht, Einstellungen nebeneinander, Erklärungen hinter „?“.'],
+  },
   'modifier-tiroir': {
     en: ['Edit: everything in a side panel', 'Photos, title, price, size, colour. On a computer.'],
     es: ['Editar: todo en un panel lateral', 'Fotos, título, precio, talla, color. En el ordenador.'],
