@@ -13,6 +13,7 @@ import { tr, localeCourante } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { lazySur } from '../chargementSur.js';   // jamais un React.lazy nu (audit-ouverture)
 import { nomEcran } from '../../api/_lib/veille-plantages.js';
+import '../admin/cadres.css';
 import { resumeComptes, filtrerComptes, derniereActivite, nbComptesRelies } from '../admin/resumeComptes.js';
 
 const S = {
@@ -92,8 +93,15 @@ function CarteCompte({ c }) {
   const sites = tr('adm.compte.sites', { v: n(c.vinted), l: n(c.lbc), e: n(c.ebay), c: n(c.vc) });
   const ext = c.extension == null ? tr('adm.compte.extensionPasSu') : c.extension === false ? tr('adm.compte.extensionJamais') : tr('adm.compte.extension', { ver: c.extension.version || '—', quand: dateHeure(c.extension.vu) });
   return (
-    <li style={{ ...S.carte, listStyle: 'none' }} data-admin-compte={c.id} data-admin-confirme={c.confirme ? '1' : '0'}>
-      <p style={S.email}>{c.email || '—'}{c.proprietaire ? <span style={{ fontWeight: 400, color: 'var(--vrm-muted)' }}> · {tr('adm.compte.toi')}</span> : null}</p>
+    <li data-admin-compte={c.id} data-admin-confirme={c.confirme ? '1' : '0'}>
+     <details>
+      <summary>
+        <b>{c.email || '—'}{c.proprietaire ? ' · ' + tr('adm.compte.toi') : ''}</b>
+        <span>{c.confirme ? ligneAbo(c.abonnement) : tr('adm.compte.nonConfirme')}</span>
+        <span>{derniereActivite(c) ? dateHeure(new Date(derniereActivite(c)).toISOString()) : '—'}</span>
+        <span>{c.extension && c.extension.version ? c.extension.version : '—'}</span>
+      </summary>
+      <div>
       <p style={S.ligne}>{c.cree ? tr('adm.compte.inscrit', { d: date(c.cree) }) : '—'} · {c.connecte ? tr('adm.compte.connexion', { d: dateHeure(c.connecte) }) : tr('adm.compte.jamaisConnecte')}</p>
       <p style={S.ligne}>{c.confirme ? tr('adm.compte.confirme') : <strong style={{ color: 'var(--vrm-ink)' }}>{tr('adm.compte.nonConfirme')}</strong>}{c.derniereVisite ? ' · ' + tr('adm.compte.visite', { d: jourCourt(c.derniereVisite) }) : ''}</p>
       <p style={{ ...S.ligne, color: c.abonnement && c.abonnement.statut === 'active' ? 'var(--vrm-ink)' : 'var(--vrm-muted)' }} data-admin-abo={c.abonnement ? c.abonnement.statut || '' : c.abonnement === false ? 'aucun' : ''}>{ligneAbo(c.abonnement)}</p>
@@ -103,6 +111,8 @@ function CarteCompte({ c }) {
       {c.pseudos && c.pseudos.length ? <p style={S.ligne} data-admin-pseudos={c.pseudos.length}>{tr('adm.compte.pseudos', { p: c.pseudos.join(', ') })}</p> : null}
       <p style={S.ligne} data-admin-extension={c.extension && c.extension.version ? c.extension.version : ''}>{ext}</p>
       <p style={S.ligne}>{[c.filleuls ? tr('adm.compte.filleuls', { n: nombre(c.filleuls) }) : '', c.parraine ? tr('adm.compte.parraine') : '', c.taille ? tr('adm.compte.taille', { t: taille(c.taille.octets) }) : ''].filter(Boolean).join(' · ') || ' '}</p>
+      </div>
+     </details>
     </li>
   );
 }
@@ -122,7 +132,7 @@ function Usage({ u, R }) {
   return (
     <div data-admin-usage="">
       <h3 style={S.titre}>{tr('adm.usage.titre')}</h3>
-      <p style={{ ...S.muet, marginBottom: 8 }}>{tr('adm.usage.sous')}</p>
+      <details><summary style={{ ...S.muet, minHeight: 32, cursor: 'pointer' }}>{tr('natif.pourquoi')}</summary><p style={{ ...S.muet, marginBottom: 8 }}>{tr('adm.usage.sous')}</p></details>
       <div style={S.grille}>
         <div style={S.carte} data-admin-accueil={a ? a.totaux.vues : ''}>
           <p style={tete}>{tr('adm.usage.accueil', { n: a ? a.jours.length : 14 })}</p>
@@ -161,17 +171,16 @@ function Usage({ u, R }) {
 
 // (7 déc., lot 3) LE RÉSUMÉ DES UTILISATEURS ET DE L'EXTENSION — tiré de la liste ci-dessous (aucune
 // nouvelle lecture ; src/admin/resumeComptes.js). Le propriétaire ne compte dans aucun total.
+// (26 déc.) Une case de chiffres : le dessin de src/admin/cadres.jsx (un cadre, des filets).
 function Chiffre({ cle, lib, valeur, sous }) {
-  const inconnu = valeur == null;
   return (
-    <div style={S.carte} data-admin-chiffre={cle} data-valeur={inconnu ? '' : String(valeur)}>
-      <p style={{ ...S.muet, margin: 0 }}>{lib}</p>
-      <p style={{ fontSize: 26, fontWeight: 600, lineHeight: 1.15, margin: '4px 0 2px', fontVariantNumeric: 'tabular-nums', color: inconnu ? 'var(--vrm-muted)' : 'var(--vrm-ink)' }}>{inconnu ? '—' : valeur}</p>
-      {sous ? <p style={{ ...S.muet, fontSize: 12 }}>{sous}</p> : null}
+    <div className="ad-chiffre" data-admin-chiffre={cle} data-valeur={valeur == null ? '' : String(valeur)} title={sous || undefined}>
+      <span className="ad-chiffre-l">{lib}</span>
+      <b className="ad-chiffre-v">{valeur == null ? '—' : valeur}</b>
+      {sous ? <span className="ad-chiffre-s">{sous}</span> : null}
     </div>
   );
 }
-const PETITE = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(150px,1fr))', gap: 10 };
 function ResumeComptes({ L, attendue }) {
   const r = resumeComptes(L, { attendue });
   if (!r) return null;
@@ -181,7 +190,7 @@ function ResumeComptes({ L, attendue }) {
   return (
     <div data-admin-resume={r.total}>
       <h3 style={S.titre}>{tr('adm3.utilisateurs')}</h3>
-      <div style={PETITE}>
+      <div className="ad-chiffres ad-seul">
         <Chiffre cle="total" lib={tr('adm3.total')} valeur={nombre(r.total)} sous={tr('adm3.confirmes', { n: r.confirmes })}/>
         <Chiffre cle="nouveaux-jour" lib={tr('adm3.nouveauxJour')} valeur={nombre(r.nouveaux.jour)}/>
         <Chiffre cle="nouveaux-7" lib={tr('adm3.nouveaux7')} valeur={nombre(r.nouveaux.j7)}/>
@@ -198,7 +207,7 @@ function ResumeComptes({ L, attendue }) {
       <details style={{ marginTop: 6 }}><summary style={{ ...S.muet, cursor: 'pointer', minHeight: 44, display: 'flex', alignItems: 'center' }}>{tr('adm3.pourquoi')}</summary><p style={S.muet}>{tr('adm3.definitions')}</p></details>
 
       <h3 style={S.titre}>{tr('adm3.extension')}</h3>
-      <div style={PETITE}>
+      <div className="ad-chiffres ad-seul">
         <Chiffre cle="relies-vinted" lib="Vinted" valeur={r.relies.vinted == null ? null : nombre(r.relies.vinted)} sous={tr('adm3.comptesRelies')}/>
         <Chiffre cle="relies-lbc" lib="Leboncoin" valeur={r.relies.lbc == null ? null : nombre(r.relies.lbc)} sous={tr('adm3.comptesRelies')}/>
         <Chiffre cle="relies-ebay" lib="eBay" valeur={r.relies.ebay == null ? null : nombre(r.relies.ebay)} sous={tr('adm3.comptesRelies')}/>
@@ -236,7 +245,7 @@ function ListeComptes({ L }) {
         </select>
       </div>
       {q ? <p style={{ ...S.muet, marginBottom: 8 }} data-admin-trouves={vus.length}>{tr('adm3.trouves', { n: nombre(vus.length) })}</p> : null}
-      <ul style={{ ...S.grille, padding: 0, margin: 0 }}>{vus.slice(0, n).map((c) => <CarteCompte key={c.id} c={c}/>)}</ul>
+      <ul className="ad-comptes">{vus.slice(0, n).map((c) => <CarteCompte key={c.id} c={c}/>)}</ul>
       {vus.length > n ? <button type="button" className="sb-touche" data-admin-plus="" onClick={() => setN(n + PAGE_LISTE)} style={{ marginTop: 10, minHeight: 44 }}>{tr('adm3.plus', { n: nombre(vus.length - n) })}</button> : null}
     </>
   );
@@ -267,7 +276,6 @@ export function AdminComptes({ entetes, fetcher = (typeof fetch === 'function' ?
   const total = (k) => (s.emails ? s.emails.reduce((x, j) => x + (j[k] || 0), 0) : null);
   return (
     <div data-admin="lu">
-      <h3 style={S.titre}>{tr('adm.comptes.titre')}</h3>
       {!L ? <p style={S.muet} data-admin-comptes="pas-su">— {pasSu(R, 'comptes')}</p> : (
         <>
           <ResumeComptes L={L} attendue={attendue}/>

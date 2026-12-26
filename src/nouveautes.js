@@ -42,6 +42,10 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (24 déc., semaine-alignee) La courbe sous « Vendu cette semaine » montrait les 7 derniers jours : elle suit la semaine du chiffre.
+  { id: 'relier-fige', date: '2026-12-26', titre: 'Relier : un toucher, puis le suivant', phrase: 'Achat, annonce, vente et bénéfice. Figé dans le temps.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'parametres-refaits', date: '2026-12-26', titre: 'Paramètres refaits : l’état d’abord', phrase: 'Vue générale, réglages côte à côte, explications sous « ? ».', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'stock-tableau', date: '2026-12-26', titre: 'Stock : articles, places et tailles en graphiques', phrase: 'Touche un nombre : il filtre.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ro-stock]' },
+  { id: 'favoris-chiffres', date: '2026-12-26', titre: 'Favoris : par jour et les plus aimés', phrase: 'Au-dessus de la liste, sur les mêmes personnes.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-ro-favoris]' },
   { id: 'telephone-refonte', date: '2026-12-26', titre: 'Annonces et Ventes refaites sur téléphone', phrase: 'Une ligne en haut, une carte par article, plus d’articles visibles.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'communaute-classement-carre', date: '2026-12-26', titre: 'Classement vendeurs et acheteurs, carte refaite', phrase: 'Six catégories, un podium, ton point au hasard dans ta ville.', tab: 'communaute', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (26 déc., robot-parle-vrai) Julien : « il dit beaucoup de la merde, le petit robot » — une porte unique (src/robot/parole.js).

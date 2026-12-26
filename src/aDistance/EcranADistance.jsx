@@ -75,6 +75,7 @@ import { LIEN_RELIER_EBAY } from '../liensEcrans.js';
 const GroupeSitesAAjouter = lazySur(() => import('../premiersPas/AccueilSites.jsx').then((m) => ({ default: m.GroupeSitesAAjouter })));
 const FeuilleBrancherSite = lazySur(() => import('../premiersPas/AccueilSites.jsx').then((m) => ({ default: m.FeuilleBrancherSite })));
 import { CLE_COMPTES_EXCLUS, estExclu, basculerExclu } from '../../api/_lib/comptes-exclus.js';   // (9 déc., v4 30) « dans les totaux » des autres sites
+import '../natif/refonte-onglets.css';   // (26 déc.) les onglets refaits
 
 const NOMS_NAV = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Firefox', orion: 'Orion' };
 const NOMS_SYS = { mac: 'Mac', windows: 'Windows', linux: 'Linux', iphone: 'iPhone', ipad: 'iPad', android: 'Android', chromeos: 'Chromebook' };

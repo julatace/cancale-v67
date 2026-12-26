@@ -18,12 +18,12 @@ import { Pourquoi, extSait, useLigneUrssaf } from '../App.jsx';
 
 const eurC = (cts) => (cts == null ? '—' : montant(cts / 100));
 
-// Le statut d'une année : combien sont datées, et où en est la lecture (une phrase, ≤ 8 mots).
-function statutAnnee(E, enCours, avecDelai) {
+// Le statut d'une année : combien sont datées, et où en est la lecture (une phrase, ≤ 8 mots) — dite UNE fois, sur la première année à dater (26 déc.).
+function statutAnnee(E, enCours, avecDelai, dire = true) {
   if (!E) return '';
   if (E.estN === 0 && E.autresN === 0) return E.dateesN ? tr('cest.toutesDatees', { n: E.dateesN }) : '';
   const compte = E.dateesN == null ? tr('cest.pasDatees', { n: E.estN + E.autresN }) : tr('cest.datees', { n: E.dateesN, total: E.totalN });
-  if (!(E.vintedN > 0)) return compte;   // rien que l'extension lise : pas de geste à dire
+  if (!(E.vintedN > 0) || !dire) return compte;   // rien que l'extension lise : pas de geste à dire
   const h = avecDelai ? heuresPourDater(E.vintedN) : 0;
   const lecture = enCours ? tr('cest.enCours') : h ? tr('cest.ongletH', { h }) : tr('cest.onglet');
   return `${compte} · ${lecture}`;
@@ -53,14 +53,14 @@ export function CaParAnnee({ ligne: ligneProp }) {
     <div className="vrm-ca-par-annee" data-ca-par-annee={String(annees.length)} data-cest-estime-c={String(estTotal)} data-cest-lecture={enCours ? 'encours' : 'non'}>
       <Lab>{tr('cest.titre')}</Lab>
       <ListeGroupee className="n-v4a-liste">
-        {annees.map((E) => {
+        {annees.map((E, iE) => {
           const ouvre = ouverte === E.annee;
           const texte = E.partiel && !(E.totalC > 0) ? '—' : `${E.partiel ? tr('cest.auMoins') + ' ' : ''}${eurC(E.totalC)}`;
           const dont = E.estC > 0 ? tr('cest.dontEstimes', { m: eurC(E.estC) }) : (E.estN > 0 ? tr('cest.estimation') : '');
           const moisVus = E.mois.filter((m) => m.dateC != null || (m.estN || 0) > 0);
           return (
             <React.Fragment key={E.annee}>
-              <LigneListe titre={String(E.annee)} sous={statutAnnee(E, enCours, avecDelai) || null}
+              <LigneListe titre={String(E.annee)} sous={statutAnnee(E, enCours, avecDelai, iE === annees.findIndex((x) => x.vintedN > 0)) || null}
                 valeur={<Valeur texte={texte} dont={dont}/>}
                 fin={moisVus.length ? 'chevron' : null} onClick={moisVus.length ? () => setOuverte(ouvre ? null : E.annee) : null}
                 attrsCorps={moisVus.length ? { 'aria-expanded': ouvre ? 'true' : 'false' } : null}

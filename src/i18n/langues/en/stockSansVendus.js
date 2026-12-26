@@ -18,9 +18,9 @@ export default {
   "stx.aExpedier": "To ship · {n}",
   "stx.parti": "Shipped",
   "stx.sansCase": "No slot",
-  "stx.envoiPasLu": "shipping not read",
   "stx.caseAria": "Slot {c}",
   "stx.aVerifier": "To check · {n}",
   "stx.raison.remise-en-ligne": "Sold under this No., listed again since",
+  "stx.raison.envoi-pas-lu": "Sold, shipping not read",
   "stx.raison.vinted-sans-preuve": "Vinted says sold, no sale read"
 };

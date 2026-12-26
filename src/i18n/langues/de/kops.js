@@ -19,7 +19,7 @@ export default {
   "kops.lecteur.personne": "Gerade liest keine Erweiterung Kops",
   "kops.lecteur.dernier": "Letztes Lebenszeichen um {quand}",
   "kops.petite.installer": "VRM Kops installieren",
-  "kops.petite.pourquoi": "Sie kopiert alles, was Kops zeigt, zum Senden",
+  "kops.petite.pourquoi": "Kopiert, was Kops anzeigt",
   "kseul.etiq": "Kops · Käufe",
   "kseul.etiqVtools": "VTools · Käufe",
   "kseul.etiqSouk": "Souk · Käufe",

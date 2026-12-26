@@ -15,6 +15,7 @@ import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { sectionsRelier } from './feuilleRelier.js';
 import { phraseRaisons } from '../natif/ecrans/LierAchatGrille.jsx';
+import { DernierLien } from './ChaineLien.jsx';
 import '../natif/relier-facile.css';
 
 const PAS = 40;
@@ -81,7 +82,7 @@ function CarteDuel({ libelle, photo, titre, prix, num, meta, Photo, Plaque, cote
 // cibleLue : { titre, marque, taille, couleur, photo, avantMs, apresMs } · lecture : { marqueDe, couleursDe, modeleDe } — les articles
 // PROCHES de la cible (src/relier/prochesRelier.js) complètent les suggestions ; « Voir tout » ouvre la liste et sa recherche.
 export default function FeuilleRelier({ titre, cible, elements, certains = [], propositions = null, onRelier, onDelier = null, onEcarter = null,
-  onFermer, Photo = null, Plaque = null, serie = null, sens = 'achat', plus = null, couleurDe = (c) => c, cibleLue = null, lecture = null, note = null, departageur = null }) {
+  onFermer, dernier = null, beneficeDe = null, Photo = null, Plaque = null, serie = null, sens = 'achat', plus = null, couleurDe = (c) => c, cibleLue = null, lecture = null, note = null, departageur = null }) {
   const [q, setQ] = React.useState('');
   const [toutVu, setToutVu] = React.useState(false);
   const champ = React.useRef(null);
@@ -105,13 +106,29 @@ export default function FeuilleRelier({ titre, cible, elements, certains = [], p
     return () => { vivant = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cleHesite, departageur, photoCible]);
-  const s = React.useMemo(() => (dep ? sectionsRelier({ elements: charge ? elements : [], certains, propositions, ecartes, q, cible: cibleLue, lecture, departage: dep }) : s0),
+  const sVif = React.useMemo(() => (dep ? sectionsRelier({ elements: charge ? elements : [], certains, propositions, ecartes, q, cible: cibleLue, lecture, departage: dep }) : s0),
     [dep, s0, elements, charge, certains, propositions, ecartes, q, cibleLue, lecture]);
+  // Pendant le geste, la feuille reste ce qu'il a touché (sinon elle montrait une image « déjà relié » avant le suivant).
+  const [fait, setFait] = React.useState('');
+  const figee = React.useRef(null);
+  const s = fait && figee.current ? figee.current : sVif;
   // Des suggestions : la liste complète attend « Voir tout » (peu de choix, les meilleurs d'abord) ; aucune : elle est ouverte.
   const listeOuverte = toutVu || !s.suggestions.length;
   React.useEffect(() => { if (toutVu && champ.current) { try { champ.current.focus({ preventScroll: true }); } catch (_) {} } }, [toutVu]);
   React.useEffect(() => { setNVus(PAS); }, [q]);
-  const relier = async (el) => { if (envoi) return; setEnvoi(el.cle); try { await onRelier(el); } finally { setEnvoi(''); } };
+  // (26 déc., lot ro-relier) Le toucher se voit : les deux photos se rejoignent (240 ms), puis le lien part. Un lot ou un achat pris
+  // ailleurs a encore SA question : rien ne s'y dit « relié » d'avance. Le bouton du suivant naît sous le même doigt : ses 350
+  // premières ms ne prennent rien (un double toucher ne relie jamais deux articles).
+  const nee = React.useRef(Date.now());
+  const relier = async (el) => {
+    if (envoi || Date.now() - nee.current < 350) return; setEnvoi(el.cle);
+    try {
+      let calme = false; try { calme = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) {}
+      if (!el.lot && !el.deja && !calme) { figee.current = s; setFait(el.cle); await new Promise((r) => setTimeout(r, 240)); }
+      await onRelier(el);
+      // L'image touchée reste jusqu'au suivant (une autre feuille : sa clé change) ; il n'y en a pas ⇒ elle se ferme.
+    } finally { const fin = () => { setEnvoi(''); setFait(''); }; if (figee.current) setTimeout(() => { figee.current = null; fin(); }, 900); else fin(); }
+  };
   const ecarter = (el) => { setEcartes((x) => new Set([...x, el.cle])); if (onEcarter) onEcarter(el); };
   // (18 déc., publier-relier-gestes n°8) La proposition « Très probable » (`propositions.meilleure.sur`, posé par l'app) se relie
   // par « C'est le même » — le même toucher unique, le mot dit que c'est une confirmation.
@@ -124,14 +141,15 @@ export default function FeuilleRelier({ titre, cible, elements, certains = [], p
     <button type="button" className="n-fr-relier" data-fr-relier={el.cle} data-fr-sur={surCle && el.cle === surCle ? '1' : undefined} disabled={!!envoi} aria-label={tr('rsf.relierAria', { titre: el.titre || '—' })} onClick={() => relier(el)}>{surCle && el.cle === surCle ? tr('fd.carteAchat.oui') : tr('rsf.relier')}</button>
   );
   return (
-    <div className="n-fr" data-fr-feuille={sens} data-fr-charge={charge ? '1' : '0'}>
+    <div className="n-fr" data-fr-feuille={sens} data-fr-charge={charge ? '1' : '0'} data-fr-fait={fait || undefined}>
       <div className="n-fr-tete">
         <span className="n-fr-tete-titre">{titre}</span>
+        {serie && serie.auto ? <button type="button" className="n-fr-lien" data-la-passer="" onClick={serie.onPasser}>{tr('rsf.passer')}</button> : null}
         <button type="button" className="n-fr-fermer" data-relier-fermer="" aria-label={tr('rsf.fermer')} onClick={onFermer}>
           <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2 12 12M12 2 2 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
         </button>
       </div>
-      <p className="n-fr-phrase" data-fr-phrase="">{tr('rsf.phrase')}</p>
+      <DernierLien dernier={dernier} Photo={Photo}/>
       {cible && !duel ? (
         <div className="n-fr-cible" data-relier-cible="">
           <Vignette src={cible.photo} Photo={Photo}/>
@@ -147,7 +165,7 @@ export default function FeuilleRelier({ titre, cible, elements, certains = [], p
       {note && note.texte ? (note.cle === 'kops-offre'
         ? <div className="n-fr-note n-fr-note-tete" data-fr-note={note.cle}><button type="button" className="n-fr-lien" data-proposer-cible={OFFRE_CIBLE_BOTS} onClick={() => ouvrirOffres(OFFRE_CIBLE_BOTS)} style={{ minHeight: 44, textAlign: 'left' }}>{note.texte} ›</button></div>
         : <div className="n-fr-note n-fr-note-tete" data-fr-note={note.cle || ''}>{note.texte}</div>) : null}
-      {serie ? (
+      {serie && !serie.auto ? (
         <div className="n-fr-serie" data-la-serie={`${serie.i + 1}/${serie.n}`}>
           <span>{tr('rsf.serie', { i: String(serie.i + 1), n: String(serie.n) })}</span>
           <button type="button" className="n-fr-lien" data-la-passer="" onClick={serie.onPasser}>{tr('rsf.passer')}</button>
@@ -165,7 +183,8 @@ export default function FeuilleRelier({ titre, cible, elements, certains = [], p
                 meta={[duel.el.site || '', dateDite(duel.el)].filter(Boolean).join(' · ')} Photo={Photo} Plaque={Plaque}/>
             </div>
             {duel.el.lot ? <span className="n-rf-lot" data-la-lot="">{duel.el.lot}</span> : null}
-            {raisonDuel ? <p className="n-fr-duel-pourquoi" data-fr-raison="" data-fr-duel-pourquoi=""><b>{tr('rsf.pourquoi')}</b> {raisonDuel}</p> : null}
+            {(() => { const b = typeof beneficeDe === 'function' && !duel.el.lot ? beneficeDe(duel.el) : null; return b ? <div className="n-fr-duel-gain" data-fr-gain={b.ton || ''}><span>{tr(b.affiche ? 'rsf.beneficeAffiche' : 'rsf.benefice')}</span><b>{b.texte}</b></div> : null; })()}
+            {raisonDuel ? <p className="n-fr-duel-pourquoi" data-fr-raison="" data-fr-duel-pourquoi="">{raisonDuel}</p> : null}
             <div className="n-fr-duel-gestes">
               <button type="button" className="n-fr-pas-ca" data-fr-ecarter={duel.el.cle} data-fr-pas-ca="" onClick={() => ecarter(duel.el)}>{tr('rsf.pasCa')}</button>
               <button type="button" className="n-fr-relier n-fr-relier-duel" data-fr-relier={duel.el.cle} data-fr-sur={surCle && duel.el.cle === surCle ? '1' : undefined} disabled={!!envoi}

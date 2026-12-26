@@ -18,9 +18,9 @@ export default {
   "stx.aExpedier": "Zu versenden · {n}",
   "stx.parti": "Versendet",
   "stx.sansCase": "Kein Fach",
-  "stx.envoiPasLu": "Versand nicht gelesen",
   "stx.caseAria": "Fach {c}",
   "stx.aVerifier": "Zu prüfen · {n}",
   "stx.raison.remise-en-ligne": "Unter dieser Nr. verkauft, seitdem neu eingestellt",
+  "stx.raison.envoi-pas-lu": "Verkauft, Versand nicht gelesen",
   "stx.raison.vinted-sans-preuve": "Vinted sagt verkauft, kein Verkauf gelesen"
 };

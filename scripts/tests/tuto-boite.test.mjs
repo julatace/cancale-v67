@@ -25,7 +25,7 @@ test('les chapitres suivent le parcours : idée, adresse, LES étapes de la mess
 test('iCloud fait aussi suivre les transporteurs et les autres sites', () => {
   const e = ETAPES_MESSAGERIE.icloud;
   assert.equal(e[e.length - 1].geste, 'mots');
-  assert.deepEqual([...MOTS_EN_PLUS], ['mondialrelay', 'chronopost', 'relaiscolis', 'leboncoin', 'ebay', 'vestiairecollective']);
+  assert.deepEqual([...MOTS_EN_PLUS], ['mondialrelay', 'chronopost', 'relaiscolis', 'leboncoin', 'ebay', 'vestiairecollective', 'colissimo', 'laposte.fr', 'dpd', 'gls-', 'ups.com']);
   // « vinted » couvre Vinted Go (vintedgo.com) : pas de mot en double.
   assert.ok(!MOTS_EN_PLUS.includes('vintedgo') && 'noreply@vintedgo.com'.includes('vinted'));
 });

@@ -80,7 +80,7 @@ function monde({ ventes = [], txn = {}, main = {}, connecte = UID, store = {}, l
   // (n° 500 à 1199, conversation « 9 » + n°) a sa conversation captée, l'acheteur n° 7000 + n° (jamais exclu ici).
   for (let tx = 500; tx < 1200; tx++) { const k = `harvest_${UID}_conv_9${tx}`; if (!(k in lignes)) lignes[k] = { capturedAt: iso(T0 - 60000), payload: { conversation: { id: Number('9' + tx), opposite_user: { id: 7000 + tx, feedback_reputation: 1, feedback_count: 10 } } } }; }
   store.vrmCloisonne = true;
-  const f = faireFond({ src: BG, lignes, store, connecte, vinted: vinted || (() => ({ status: 200, body: { code: 0 } })) });
+  const f = faireFond({ src: BG, lignes, store, connecte, vinted: vinted || ((q) => { const c = /\/api\/v2\/conversations\/(9\d+)$/.exec(String((q && q.chemin) || '')); return c && String(q.methode || 'GET').toUpperCase() === 'GET' ? { status: 200, body: { code: 0, conversation: { id: Number(c[1]), transaction: { id: Number(c[1].slice(1)) }, opposite_user: { id: 7000 + Number(c[1].slice(1)) }, messages: [] } } } : { status: 200, body: { code: 0 } }; }) });   // 26 déc. : la conversation relue avant un bordereau automatique
   f.ctx.attendreEcriture = async () => ({ ok: true });
   f.ctx.porteDiscretion = async () => null;
   f.ctx.secuGeste = async () => null;

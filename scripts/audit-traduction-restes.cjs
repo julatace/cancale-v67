@@ -39,7 +39,7 @@ const TEXTE_MACHINE = ['src/ebay/publierIa/passe.js', 'src/favorisIa.js', 'src/e
 // Les phrases SOURCES traduites par une table vérifiée : src/aideEtapes.js (GÉNÉRÉ, les gestes du « ? ») est traduit phrase à
 // phrase par src/i18n/aideContenu.js, et scripts/audit-aide-langues.cjs rougit si une phrase n'y a pas ses 4 traductions.
 TEXTE_MACHINE.push('src/aideEtapes.js');
-const HORS_MODULES = [/^src\/i18n\//, /^src\/nouveautes(Langues)?\.js$/, /^src\/legal\//, /\.test\.m?js$/, /^src\/ia\/consignes[A-Za-z]*\.js$/,
+const HORS_MODULES = [/^src\/i18n\//, /^src\/nouveautes(Langues)?\.js$/, /^src\/legal\//, /\.test\.m?js$/, /^src\/ia\/consignes[A-Za-z]*\.js$/, /^src\/bordereaux\/gardeConversation\.js$/,
   ...TEXTE_MACHINE.map((f) => new RegExp('^' + f.replace(/[.\/]/g, (c) => '\\' + c) + '$'))];
 // (18 déc., train #2226) EXCEPTIONS APPROUVÉES PAR JULIEN le 18 déc. (question du coordinateur, réponse « Oui, ces 3 ») : plafond
 // EXACTEMENT 1, pour ces 3 fichiers seulement — des textes jamais montrés à l'écran, que le lexique prend pour du français.

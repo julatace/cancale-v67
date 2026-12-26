@@ -15,7 +15,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import './styles-rappels.css';
-import { CHOIX_QUAND, NOTES_RAPIDES, NOTE_MAX, jourDuChoix, jourParis, ajouterJours, quandEnMots, objetRappel } from '../api/_lib/rappels-perso.js';
+import { CHOIX_QUAND, NOTES_RAPIDES, NOTE_MAX, HEURE_SOIR, instantParis, jourDuChoix, jourParis, ajouterJours, quandEnMots, objetRappel } from '../api/_lib/rappels-perso.js';
 import { tr } from './i18n/index.js';
 
 export function IconeRappel({ size = 18 }) {
@@ -34,7 +34,8 @@ export function FeuilleRappel({ Feuille, cible, libelle = '', existant = null, m
   const [note, setNote] = React.useState(mode === 'reporter' ? '' : (existant && existant.note) || '');
   const auj = jourParis(maintenant);
   const choixEffectif = choix === 'date' ? date : choix;
-  const jour = jourDuChoix(choixEffectif, maintenant);
+  const soirPossible = !!cible && cible.sorte === 'colis' && mode === 'creer' && maintenant < instantParis(auj, HEURE_SOIR);
+  const jour = choix === 'soir' ? (soirPossible ? auj : '') : jourDuChoix(choixEffectif, maintenant);
   const rapides = NOTES_RAPIDES[cible && cible.sorte] || [];
   const titre = mode === 'reporter' ? tr('pp17.rp.reporter') : tr('pp17.rp.meLeRappeler');
   const sous = libelle || (cible ? capital(objetRappel(cible)) : '');
@@ -44,6 +45,7 @@ export function FeuilleRappel({ Feuille, cible, libelle = '', existant = null, m
         {existant && mode === 'creer' ? <p className="vrm-rp-deja" data-rappel-deja={existant.id}>Déjà prévu {quandEnMots(existant.jour, maintenant)} : l’enregistrer le remplace.</p> : null}
         <fieldset className="vrm-rp-quand">
           <legend>{tr('pp17.rp.quand')}</legend>
+          {soirPossible ? <button type="button" className="vrm-rp-choix" aria-pressed={choix === 'soir'} data-rappel-choix="soir" onClick={() => setChoix('soir')}><b>{tr('gr.soir')}</b><small>{HEURE_SOIR} h</small></button> : null}
           {CHOIX_QUAND.map((c) => (
             <button key={c.id} type="button" className="vrm-rp-choix" aria-pressed={choix === c.id} data-rappel-choix={c.id} onClick={() => setChoix(c.id)}>
               <b>{c.lib}</b><small>{capital(quandEnMots(ajouterJours(auj, c.jours), maintenant))} · 9 h</small>

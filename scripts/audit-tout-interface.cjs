@@ -106,7 +106,10 @@ const BG = sansCommentaires(fs.readFileSync(SRC, 'utf8'));
   dit(!appels.length && ecoute === 3, 'T3 — vrm-formulaire.js n’envoie rien lui-même (aucun fetch / XHR / beacon) : il écoute la page, clique et tape', JSON.stringify({ appels, ecoute })); }
 // ── T4
 { const faux = [];
-  for (const f of fs.readdirSync(EXT).filter((x) => /\.js$/.test(x) && !/^(background|lbc|vc|ebay|oauth|popup|parcours|transp)/.test(x))) {
+  // (26 déc.) Un fichier de la page cachée de l'extension (ia-hors-ecran.html), jamais injecté sur un site, n'est pas un script de contenu.
+  const manif = fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8'), fond = fs.readFileSync(path.join(EXT, 'background.js'), 'utf8'), cachee = fs.existsSync(path.join(EXT, 'ia-hors-ecran.html')) ? fs.readFileSync(path.join(EXT, 'ia-hors-ecran.html'), 'utf8') : '';
+  const horsPage = (f) => cachee.includes(`"${f}"`) && !manif.includes(`"${f}"`) && !fond.includes(`'${f}'`) && !fond.includes(`"${f}"`);
+  for (const f of fs.readdirSync(EXT).filter((x) => /\.js$/.test(x) && !/^(background|lbc|vc|ebay|oauth|popup|parcours|transp)/.test(x) && !horsPage(x))) {
     const s = sansCommentaires(fs.readFileSync(path.join(EXT, f), 'utf8'));
     const re = /\bmethod\s*:\s*['"](POST|PUT|PATCH|DELETE)['"]|\.open\s*\(\s*['"](POST|PUT|PATCH|DELETE)['"]/g; let m;
     while ((m = re.exec(s))) faux.push(`${f} l.${ligneDe(s, m.index)}`);

@@ -1070,7 +1070,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     const couleurs = [v.couleur, v.couleur2].map(t).filter((c, i, l) => c && l.indexOf(c) === i).slice(0, 2);
     return { modele: t(v.modele), marque: t(v.marque), taille: t(v.taille), etat: t(v.etat), couleurs, matieres: t(v.matiere) ? [t(v.matiere)] : [], categorie: t(v.categorie),
       catalogId: t(v.catalogId), ...(['petit', 'moyen', 'grand'].includes(v.colis) ? { colis: v.colis } : {}),
-      ...(t(v.defauts) ? { defauts: t(v.defauts) } : {}), ...(t(v.motsCles) ? { motsCles: t(v.motsCles) } : {}), ...(t(v.mesures) ? { mesures: t(v.mesures) } : {}),   // (22 déc.) ce que dit la description
+      ...(t(v.defauts) ? { defauts: t(v.defauts) } : {}), ...(t(v.motsCles) ? { motsCles: t(v.motsCles) } : {}), ...(t(v.mesures) ? { mesures: t(v.mesures) } : {}), ...(v.mesuresCm ? { mesuresCm: v.mesuresCm } : {}),   // (22 déc.) ce que dit la description
       ...(refPrixSeul.current ? { prixPar: 'vrm' } : {}),   // (23 déc., article-pilote) « prix posé par VRM » (sans sa question), visible sur la fiche
       ...(v.choixVinted && typeof v.choixVinted === 'object' ? { choixVinted: v.choixVinted } : {}), sites: v.sites && typeof v.sites === 'object' ? v.sites : {},
       // (21 déc., publier-refonte) Ce que VRM a rempli (et qu'il n'a pas réécrit) : « Publier » le marque encore, champ par champ.

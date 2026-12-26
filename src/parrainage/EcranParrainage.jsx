@@ -23,6 +23,7 @@ import { CodeParrain, RepartitionFilleuls, PorteMonnaie, CourbeCagnotte, Prochai
 import { ChoisirCode, MonIban } from '../affiliation/OutilsLien.jsx';   // (23 déc.) « Choisir mon code », liens par canal, IBAN chiffré
 import { lazySur } from '../chargementSur.js';
 import './parrainage.css';
+import '../natif/refonte-onglets.css';   // (26 déc.) les onglets refaits
 
 const TableauAffiliation = lazySur(() => import('../affiliation/TableauAffiliation.jsx'));
 // (23 déc.) « Gestion du parrainage » : le DÉLÉGUÉ de Julien (choisi par lui, liste blanche côté serveur) voit le tableau

@@ -2,6 +2,7 @@
 import ecran_propositions101 from './es/propositions101.js';   // (24 déc.) propositions 101 à 113 : colis, impression, offres, prix
 import ecran_affiliation from './es/affiliation.js';   // (23 déc.) l'affiliation
 import ecran_adminStats from './es/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
+import ecran_parametresRefaits from './es/parametresRefaits.js';   // (26 déc.) Paramètres et Administration refaits
 import ecran_plateformesBientot from './es/plateformesBientot.js';   // (22 déc.) Leboncoin, Vestiaire et eBay « Bientôt »
 import ecran_arriveeClient from './es/arriveeClient.js';   // (24 déc., arrivee-client)
 import ecran_pays_22dec from './es/pays.js';
@@ -287,6 +288,7 @@ import ecran_fiche from './es/fiche.js';
 import ecran_ergonomie from './es/ergonomie.js';
 import ecran_tarifs from './es/tarifs.js';
 import ecran_argent_par_site from './es/argentParSite.js';   // (10 déc., argent-benefice) Argent « Par site »
+import ecran_graphes from './es/graphes.js';   // (26 déc.) les graphiques d’Argent et des Statistiques
 import ecran_dac7_ecran from './es/dac7Ecran.js';   // (12 déc., argent-ecrans) DAC7 compte par compte
 import ecran_nouveaux from './es/nouveaux.js';
 import ecran_plus from './es/plus.js';
@@ -405,6 +407,7 @@ import ecran_ongletsV3 from './es/ongletsV3.js';
 import ecran_annoncesV4 from './es/annoncesV4.js';   // (9 déc.) Annonces v4 au téléphone
 import ecran_galerie from './es/galerie.js';   // (23 déc.) toutes les photos d’une annonce
 import ecran_stockV4 from './es/stockV4.js';
+import ecran_ongletsRefaits from './es/ongletsRefaits.js';
 import ecran_stockSansVendus from './es/stockSansVendus.js';
 import ecran_parametresV4 from './es/parametresV4.js';   // (9 déc.) Paramètres et Menu au dessin v4
 import ecran_v4Argent from './es/v4Argent.js';
@@ -491,6 +494,7 @@ export default {
   ...ecran_fraiscarte,
   ...ecran_tarifs,
   ...ecran_argent_par_site,
+  ...ecran_graphes,
   ...ecran_dac7_ecran,
   ...ecran_nouveaux,
   ...ecran_atelier,
@@ -2945,6 +2949,7 @@ export default {
   ...ecran_galerie,
   ...ecran_stockV4,
   ...ecran_stockSansVendus,
+  ...ecran_ongletsRefaits,
   ...ecran_parametresV4,
   ...ecran_v4Argent,
   ...ecran_statsQuestions,
@@ -3030,6 +3035,7 @@ export default {
   ...ebay_publier_ia,
   ...ecran_vueEnsemble,
   ...ecran_adminStats,
+  ...ecran_parametresRefaits,
   ...ecran_propositions101,
   ...ecran_affiliation,
   ...ecran_plateformesBientot,

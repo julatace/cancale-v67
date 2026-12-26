@@ -208,7 +208,7 @@ export default {
   "ebt.evidentes.desc": "Only values suggested by eBay. Nothing already filled in is replaced.",
   "ebt.evidentes.ok": "Complete",
   "ebt.evidentes.groupe": "Complete in one tap",
-  "ebt.evidentes.pied": "Item specifics for which eBay suggests a single value.",
+  "ebt.evidentes.pied": "Only one value offered by eBay",
   "ebt.evidentes.bouton": {"one": "Complete {n} listing", "other": "Complete {n} listings"},
   "ebt.evidentes.resultat": "{n} of {total} done, read back from eBay",
   "ebt.diag.titre": "Why it isn’t being seen",

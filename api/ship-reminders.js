@@ -48,6 +48,7 @@ import { modifierCas } from './_lib/suivi-vinted.js';
 import { notifierFluxVinted } from './_lib/vinted-flux-notif.js';   // (22 déc.) le flux de notifications de Vinted
 import { nomTransporteur } from './_lib/transporteurs.js';
 import { semainePassee, semaineCourante, calculerBilan, bilanAEnvoyer, texteBilan, versementsDeLignes, aucuneSourceDeVente, beneficeSemaine, gestesDuBilan } from './_lib/bilan-semaine.js';   // (15 déc.) + le bénéfice brut et les 3 gestes du dimanche
+import { superposerDeltas, LIGNE_EXT, CLE_LU } from '../src/gestionExt/deltas.js';   // (26 déc., ro-gestion)
 import { notificationUrssaf, rappelVeilleUrssaf, MAIN_URSSAF } from './_lib/rappel-urssaf.js';
 import { rappelVeilleFiscal, MAIN_FISCAL } from './_lib/rappel-fiscal.js';   // (16 nov., confiance-clients) CFE, impôt : la veille
 // « À expédier » : la règle du widget (elle-même jugée identique à celle de
@@ -681,7 +682,11 @@ async function rappelsColisRetrait(maintenant = Date.now()) {
   // (3 nov.) « Colis à vérifier » ne sonne plus : un délai dépassé ne dit pas où
   // est le colis (mesuré le 29 oct. : 5 sur 5 avaient été retirés) — ce n'est
   // pas un fait. Il reste dans Colis → « à vérifier ». Seul « dernier jour » sonne.
-  for (const x of nouveaux.filter((y) => y.etat === 'dernier' || y.etat === 'demain')) {
+  // (26 déc., Julien) UNE par point et par jour : les colis du même point au même dernier jour sonnent ensemble (le premier nommé, « + 2 »).
+  const parPoint = new Map();
+  for (const y of nouveaux.filter((z) => z.etat === 'dernier' || z.etat === 'demain')) { const k = y.lieu ? [y.etat, y.limite || '', String(y.lieu).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()].join('|') : y.cle; if (!parPoint.has(k)) parPoint.set(k, []); parPoint.get(k).push(y); }
+  for (const groupe of parPoint.values()) {
+    const x = groupe.length > 1 ? { ...groupe[0], article: `${groupe[0].article || 'Colis ' + nomTransporteurSuivi(groupe[0].transporteur)} + ${groupe.length - 1}`, code: '' } : groupe[0];
     const t = texteRappelRetrait(x);
     // (7 déc., lot notifs-serveur) L'ÉCHÉANCE est toujours dite : l'heure LUE, sinon la fin du jour limite (Paris).
     // Sans elle, un jour calme rangeait « Dernier jour » jusqu'au lendemain (colis reparti). Le texte se refait dans
@@ -1319,6 +1324,14 @@ async function traiterVendeur() {
   const rappels = await rappelsPersoSur();
   return { ...out, rappels, retoursAchat, colisDanger, suiviEnvoi, ...(bilanMois ? { bilanMois } : {}), ...(semaineMail ? { semaineMail } : {}), ...(bilanMoisPush ? { bilanMoisPush } : {}), seuils, ebayRelu: resumeRelecture(relu), crmEbay, transporteurs: transp, transporteursAnciens, transporteursPdf, purgeBordereaux, controle };
 }
+// (26 déc., ro-gestion) Ce qu'il a noté depuis l'extension (« J'ai déclaré », statut, rythme) compte tout de suite : plus de rappel d'un mois
+// déjà déclaré parce que l'app n'a pas été rouverte. Ligne illisible ⇒ `main` seul.
+async function mainUrssaf() {
+  const m = await getRowProjete('main', [...MAIN_URSSAF, CLE_LU]);
+  if (!m || typeof m !== 'object') return m;
+  const e = await getRow(LIGNE_EXT).catch(() => undefined);
+  return e ? superposerDeltas(m, e) : m;
+}
 async function traiterVendeurApresRelecture() {
     const today = parisDate(0);
 
@@ -1339,7 +1352,7 @@ async function traiterVendeurApresRelecture() {
         const deja = await getRow('urssaf_reminder_dedup');
         if (deja === undefined) urssaf = 'mémo illisible — rien';
         else if ((deja || {}).mois !== mois && await pushCategorieActive('urssaf')) {
-          const n = notificationUrssaf({ today, main: await getRowProjete('main', MAIN_URSSAF), comptesEbay: await lireRegistreComptesEbay(), profilsVinted: await lireProfilsVinted() });
+          const n = notificationUrssaf({ today, main: await mainUrssaf(), comptesEbay: await lireRegistreComptesEbay(), profilsVinted: await lireProfilsVinted() });
           let res = { reserve: false, raison: '' };
           if (n.envoyer) {
             res = await reserverDedup('urssaf_reminder_dedup', (d) => !!d && d.mois === mois, (d) => ({ ...(d || {}), mois }));
@@ -1354,7 +1367,7 @@ async function traiterVendeurApresRelecture() {
         // carte « Déclarer » (où vit « Copier »). Une fois par échéance : son identité
         // (`veilleEcheance` dans le même mémo), réservée AVANT l'envoi. Famille
         // « Rappels » ; heures calmes ⇒ rangée dans la cloche, dite au réveil (`sendPushToAll`).
-        const n = rappelVeilleUrssaf({ today, main: await getRowProjete('main', MAIN_URSSAF), comptesEbay: await lireRegistreComptesEbay(), profilsVinted: await lireProfilsVinted() });
+        const n = rappelVeilleUrssaf({ today, main: await mainUrssaf(), comptesEbay: await lireRegistreComptesEbay(), profilsVinted: await lireProfilsVinted() });
         if (!n.envoyer) urssaf = n.raison;
         else {
           const deja = await getRow('urssaf_reminder_dedup');

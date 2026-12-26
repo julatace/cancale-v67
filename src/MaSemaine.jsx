@@ -13,6 +13,8 @@ import { montant } from './format.js';
 import { raisonCourte } from './design/carteChiffres.js';
 import { tr, localeCourante, langueCourante, date as dateI18n } from './i18n/index.js';
 import './styles-ma-semaine.css';
+import { Pourquoi } from './natif/Actions.jsx';
+import './natif/refonte-onglets.css';   // (26 déc.) les onglets refaits
 
 const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const jm = (ymd) => { const [, m, d] = String(ymd).split('-').map(Number); return { d: d === 1 ? '1er' : String(d), m: MOIS[m - 1] || '' }; };
@@ -144,6 +146,7 @@ export default function MaSemaine({ M, entete = null, onSemaine, onNav, vitesse 
             <li key={j.iso} className="vrm-ms-jour" data-ms-jour={j.iso} data-futur={j.futur ? '' : undefined} data-auj={j.aujourdhui ? '' : undefined}
               data-ms-jour-valeur={j.valeur == null ? '' : cents(j.valeur)}
               title={j.futur ? undefined : `${initiale(j.iso, j.lettre)} ${langueCourante() === 'fr' ? jm(j.iso).d : jourCourt(j.iso)} · ${j.valeur == null ? '—' : eur(j.valeur)}`}>
+              <b className="ro-ms-n" aria-hidden="true" style={{ '--h': j.valeur > 0 && max > 0 ? (0.08 + 0.92 * j.valeur / max).toFixed(3) : 0 }}>{j.futur ? '' : j.valeur == null ? '—' : j.valeur > 0 ? eur(j.valeur) : ''}</b>
               <i className="vrm-ms-barre" aria-hidden="true" style={{ '--h': j.valeur > 0 && max > 0 ? (0.08 + 0.92 * j.valeur / max).toFixed(3) : 0 }}/>
               <span aria-hidden="true">{initiale(j.iso, j.lettre)}</span>
             </li>
@@ -185,8 +188,10 @@ export default function MaSemaine({ M, entete = null, onSemaine, onNav, vitesse 
         </div> : null}
         {vitesse}
       </div>
-      {M.ebay && M.ebay.etat !== 'rien' ? <p className="vrm-ms-pied" data-ms-ebay-hors="">{tr('eimp.semaine.hors')}</p> : null}
-      <p className="vrm-ms-pied">{tr('ms17.pied')}</p>
+      <Pourquoi attrs={{ 'data-ms-pourquoi': '' }}>
+        <p className="vrm-ms-pied">{tr('ms17.pied')}</p>
+        {M.ebay && M.ebay.etat !== 'rien' ? <p className="vrm-ms-pied" data-ms-ebay-hors="">{tr('eimp.semaine.hors')}</p> : null}
+      </Pourquoi>
     </div>
   );
 }

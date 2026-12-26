@@ -37,7 +37,7 @@ export default {
   "parrain.erreur.ecriture": "Pas enregistré. Réessaie dans un instant.",
   "parrain.etapes.titre": "Comment ça marche",
   "parrain.etapes.1": "Tu partages ton lien",
-  "parrain.etapes.2": "Ton filleul : 3 jours offerts, puis −{remise} % sur son premier mois",
+  "parrain.etapes.2": "Filleul : 3 jours offerts, −{remise} % le 1er mois",
   "parrain.etapes.3": "Tu touches {pct} % chaque mois",
   "parrain.gains.titre": "Tes gains",
   "parrain.tuile.payants": "Filleuls payants",
