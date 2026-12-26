@@ -13,7 +13,7 @@
   .vrm-main :is([data-eg-tete] .n-segmente-choix, .stc-b .stc-puce)[aria-checked="true"] { border-color: var(--vrm-vif) !important; background: var(--vrm-vif-fond) !important; color: var(--ro-t) !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main :is([data-eg-tete] .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix, .stc-b .stc-puce)[aria-checked="true"] { background-image: none !important; box-shadow: none !important; }
   .vrm-main :is(.n-segmente-libelle, .n-segmente-n, .stc-puce-lib, .stc-puce-n) { font: inherit !important; color: inherit !important; opacity: 1 !important; margin: 0 !important; padding: 0 !important; background: none !important; }
-  .vrm-main :is(.n-segmente-n, .stc-puce-n) { color: var(--ro-t3) !important; font-variant-numeric: tabular-nums !important; min-width: 0 !important; }
+  .vrm-main :is(.n-segmente-n, .stc-puce-n) { color: var(--ro-t3) !important; font-variant-numeric: tabular-nums !important; text-align: left !important; }
   .vrm-main [aria-checked="true"] > :is(.n-segmente-n, .stc-puce-n) { color: var(--vrm-vif) !important; }
 
   /* Le geste de l'écran : une barre blanche, carrée, de 48. */
@@ -29,6 +29,7 @@
   .vrm-main .n-af-filtrer .n-af-pastille-n { border-radius: 5px !important; background: var(--vrm-vif) !important; color: var(--vrm-sur-vif) !important; box-shadow: 0 0 0 2px var(--ro-page) !important; }
   .vrm-main [data-eg-ecran] .n-af-creer { padding: 8px 16px 0 !important; margin: 0 !important; height: auto !important; }
   .vrm-main [data-eg-ecran] [data-eg-tete] { padding: 8px 16px 0 !important; margin: 0 !important; height: auto !important; min-height: 0 !important; gap: 6px !important; scroll-padding-inline: 16px !important; align-items: center !important; }
+  .vrm-main [data-eg-ecran] [data-eg-tete] > .n-fsc-fusion { min-width: 119px !important; }   /* « Tous » puis « Vinted » : la même place, rien ne pousse les cases */
   .vrm-main [data-eg-ecran] [data-eg-tete] .n-segmente { gap: 6px !important; padding: 0 !important; margin: 0 !important; height: 44px !important; background: none !important; box-shadow: none !important; align-items: center !important; }
   /* Sans la puce des sites : trois cases égales, toute la largeur, rien de coupé. */
   .vrm-main [data-eg-ecran] [data-eg-tete] > .n-segmente:first-child { flex: 1 1 100% !important; width: 100% !important; display: flex !important; }
@@ -59,6 +60,7 @@
   .vrm-main [data-ad-v4] .n-ar .n-ar-meta { grid-column: 2 / -1 !important; grid-row: 2 !important; padding-right: 12px !important; display: flex !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: flex-start !important; gap: 8px !important; height: 22px !important; margin: 0 !important; min-width: 0 !important; overflow: visible !important; }
   .vrm-main [data-ad-v4] .n-ar .n-ar-meta > *::before { content: none !important; display: none !important; }
   .vrm-main [data-ad-v4] .n-ar .n-ar-v4-lieu { margin: 0 !important; padding: 0 !important; font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; min-width: 0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  .vrm-main [data-ad-v4] .n-ar :is(.n-ar-titre, .n-ar-v4-droite, .n-ar-prix) { align-self: center !important; }
   .vrm-main [data-ad-v4] .n-ar .n-ar-v4-droite { grid-column: 3 !important; grid-row: 1 !important; display: flex !important; align-items: center !important; height: 20px !important; flex: none !important; margin: 0 !important; padding: 0 14px 0 0 !important; }
   .vrm-main [data-ad-v4] .n-ar .n-ar-meta > * { flex-shrink: 0 !important; }
   .vrm-main [data-ad-v4] .n-ar .n-ar-meta > .n-ar-v4-lieu { flex: 1 1 0 !important; }
