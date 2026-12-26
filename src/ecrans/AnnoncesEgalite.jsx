@@ -540,7 +540,11 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const plUtil = Array.isArray(profilPlateformes) ? profilPlateformes : null;
   const pasLusP = lu && Array.isArray(lu.manque) && plUtil ? lu.manque.filter((s) => plUtil.includes(s)) : [];
   const optionsSitesA = React.useMemo(() => (modele ? optionsSites(modele.articles, { pasLus: pasLusP }) : []), [modele, pasLusP.join(',')]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const sitesP = sitesEffectifs(choixS.join(','), optionsSitesA);
+  // (26 déc.) Dans l'ESPACE d'un site, la LISTE elle-même est filtrée sur CE site — pas seulement la rangée de pilules. Sans ça, un
+  // filtre de pilule resté sur « eBay » montrait des annonces eBay DANS l'espace Vinted, et la pilule verrouillée sur Vinted cachait
+  // le réglage coincé (impossible de revenir). `siteEspAE` est l'espace en cours (vide hors espace : rien ne change).
+  const siteEspAE = (lireEspacePage().espace || {}).site || '';
+  const sitesP = siteEspAE ? [siteEspAE] : sitesEffectifs(choixS.join(','), optionsSitesA);
   const comptesA = React.useMemo(() => (modele ? comptesDesArticles(modele.articles) : []), [modele]);
   const comptesP = comptesEffectifs(choixCs, comptesA);
   const filtreSC = sitesP.length > 0 || comptesP.length > 0;
@@ -626,7 +630,6 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   }, [modele, comptesA, sitesP.join(','), filtre.etat, seuil, minuteRendu]);   // eslint-disable-line react-hooks/exhaustive-deps
   // (23 déc., navigation par espaces) Dans l'ESPACE d'un site, la plateforme EST l'espace : la rangée ne propose que CE site (une
   // pilule seule, cachée par `seulCache`) — les comptes restent. Hors espace, rien ne change.
-  const siteEspAE = (lireEspacePage().espace || {}).site || '';
   const sitesBarreVus = siteEspAE ? sitesBarre.filter((o) => o.cle === siteEspAE) : sitesBarre;
   const barreSC = modele ? <BarreSitesComptes ecran="annonces" seulCache plusieursFixe={ordiAE ? null : plusieursFixe} total={ordiAE ? nRangeesSite('tous') : nSeg(comptesTous && comptesTous.tous)} sites={sitesBarreVus} choixSites={sitesP} onSites={poserSites} comptes={optionsComptesA} choixComptes={comptesP} onComptes={poserComptes}/>
     // (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») Avant le modèle, la MÊME rangée (Toutes · Comptes, sans site ni

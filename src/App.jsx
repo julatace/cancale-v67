@@ -5564,9 +5564,16 @@ function FermeAuRetour({ fermer }) {
       setTimeout(() => {
         try {
           const st = window.history.state || {};
-          if (st.vrmFeuille !== f.id) return;
+          // (26 déc., « la croix ne ferme pas ») Normalement l'entrée du dessus est la nôtre. Mais quand DEUX feuilles empilées se
+          // démontent en même temps (l'appareil photo fermé AVEC « Créer une annonce »), l'une laisse son entrée d'historique
+          // ORPHELINE : le « retour »/la croix suivants tombaient dessus et ne faisaient RIEN (puis le geste d'après changeait
+          // d'onglet et renvoyait sur Annonces). Si l'entrée du dessus n'est NI la nôtre NI celle d'une feuille ENCORE ouverte,
+          // on la consomme quand même (un retour gardé) pour résorber la fuite ; une entrée d'onglet (sans vrmFeuille) n'est jamais touchée.
+          const aNous = st.vrmFeuille === f.id;
+          const orpheline = !!st.vrmFeuille && !aNous && !_feuillesOuvertes.some((g) => g.id === st.vrmFeuille);
+          if (!aNous && !orpheline) return;   // l'entrée du dessus appartient à une AUTRE feuille vivante : on n'y touche pas
           const h = _histoOnglet;
-          if (h.tab != null && (st.vrmTab !== h.tab || st.vrmSub !== h.sub)) {
+          if (aNous && h.tab != null && (st.vrmTab !== h.tab || st.vrmSub !== h.sub)) {
             const { vrmFeuille, ...reste } = st;
             window.history.replaceState({ ...reste, vrmTab: h.tab, vrmSub: h.sub }, '');
           } else { window.__vrmRetourFeuille = true; setTimeout(() => { window.__vrmRetourFeuille = false; }, 1200); window.history.back(); }

@@ -278,6 +278,7 @@ export function GrillePhotos({ photos = [], verrou = false, onDeplacer, onRetire
               <img className="ea-tuile-avant" src={p.apercu || p.img} alt="" draggable="false" decoding="async"/>
               {p.img && p.apercu && p.img !== p.apercu ? <img className="ea-tuile-apres" src={p.img} alt="" draggable="false" decoding="async" data-ea-apres=""/> : null}
               {EN_COURS.has(etat) ? <span className="ea-tuile-balayage" aria-hidden="true"/> : null}
+              {etat === 'file' ? <span className="ea-tuile-attente" aria-hidden="true"/> : null}
               {FAIT.has(etat) ? <span className="ea-tuile-coche" aria-hidden="true" data-ea-coche={etat}><Glyphe nom="check" taille={14}/></span> : null}
               {k === 0 && couverture ? <span className="ea-tuile-couverture" data-ea-couverture="">{tr('ea.grille.couverture')}</span> : null}
             </div>

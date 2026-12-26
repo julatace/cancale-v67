@@ -455,6 +455,7 @@ export default {
   "na.ia.prog.marque": "Vinted brand…",
   "na.ia.prog.attributs": "Size, condition, colour…",
   "na.ia.absente": "The AI works in Chrome on a computer.",
+  "na.auto.indispo": "Automatic fill unavailable right now — fill the fields in yourself.",
   "na.phrase.photos": "Take or pick your photos",
   "na.phrase.photosPretes": "The 1st photo is the cover",
   "na.phrase.details": "Fill in what’s missing",
