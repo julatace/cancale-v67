@@ -33,6 +33,7 @@ import { reglageCalme, reglageSoir, soirALHeure, soirTropTard, reglageJours, dan
 import { lireJournal, lireLu } from './_lib/journal-notifs.js';
 import { DESTINATIONS, lienNotif } from './_lib/lien-notif.js';
 import { passageFacturesAuto } from './_lib/factures-auto.js';
+import { roleConfigure, passageRoles } from './_lib/discord-role.js';   // (26 déc.) le rôle « Abonné » sur Discord
 // (revue du 5 nov.) Les textes des rappels soir et « offres au mini » : un propriétaire, celui de l'aperçu.
 import { texteSoir, texteOffresMini, texteRetourRappel, texteRetourDepose, texteRetourLivre, texteVendu, texteColisDanger, texteEnvoiPoint, texteEnvoiRetire } from './_lib/notif-apercus.js';
 // (16 nov., lot plateformes-restes) « Vendu ! » pour Leboncoin, eBay et Vestiaire, d'après ce que VRM lit déjà.
@@ -2533,7 +2534,10 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // (22 déc., finitions-22dec) Le flux de notifications de Vinted (éteint par défaut) : le même passage de 15 min.
     let fluxVinted = null;
     try { fluxVinted = await passageFluxVinted(Date.now(), { jusqua: finGroupe }); } catch (e) { fluxVinted = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
-    res.status(r && r.fait ? (r.echecs ? 500 : 200) : 503).json({ ok: !!(r && r.fait) && !r.echecs, moment: 'groupe', ...r, remises, repubProg, ventesSites, mails, fluxVinted });
+    // (26 déc.) Le rôle « Abonné » sur Discord : donné à qui paie, retiré à qui ne paie plus. Pas réglé ⇒ rien. Des nombres.
+    let rolesDiscord = null;
+    if (roleConfigure()) try { rolesDiscord = await passageRoles({ lireTout: fetchPaginated, jusqua: finGroupe }); } catch (_) { rolesDiscord = { fait: false, raison: 'erreur' }; }
+    res.status(r && r.fait ? (r.echecs ? 500 : 200) : 503).json({ ok: !!(r && r.fait) && !r.echecs, moment: 'groupe', ...r, remises, repubProg, ventesSites, mails, fluxVinted, ...(rolesDiscord ? { rolesDiscord } : {}) });
     return;
   }
   // (11 nov., lot alertes-ebay) `?moment=alertes` : les ALERTES D'ACHAT eBAY, et RIEN d'autre —

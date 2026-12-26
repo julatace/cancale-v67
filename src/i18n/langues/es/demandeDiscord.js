@@ -70,4 +70,6 @@ export default {
   "cs.code": "Código",
   "cs.membres": "Miembros",
   "cs.aTraiter": "Por aceptar",
+  "dd.roleActif": "Rol Suscriptor: activo",
+  "dd.roleRejoindre": "Rol Suscriptor: únete al servidor para tenerlo",
 };
