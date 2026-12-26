@@ -2826,7 +2826,7 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
     {ranges && etatCourant === 'retours' ? <h3 className="vrm-ebe-sous">{tr('ebe.v.partiels')}</h3> : null}
     {illisibles.length>0 && cible && <p role="status" style={{fontSize:12,color:E.muted}}>{tr('ebx.lectureIndisponibleAutresComptes', { v: illisibles.map(nomCompteEbay).join(', ') })}</p>}
     {/* (11 déc. nuit) Une vente ouverte depuis l'accueil eBay (« Envoyer cette vente ») : un lien pour revenir à toutes, rien d'autre au-dessus. */}
-    {cible && (parEtat ? <button type="button" className="sb-lien" style={{minHeight:44,marginBottom:6}} onClick={onClearCible} data-ebv-toutes="">{tr('ebe.v.toutes')}</button> : <div style={{fontSize:12,marginBottom:10}}>{tr('emails.ref.commande')} {cible.id} <button type="button" onClick={onClearCible}>{tr('ebx.voirToutesCommandes')}</button></div>)}
+    {cible && (parEtat ? <button type="button" className="sb-lien" style={{minHeight:44,marginBottom:6}} onClick={onClearCible} data-ebv-toutes="">{tr('ebe.v.toutes')}</button> : <div className="ro-ebv-cible" style={{fontSize:12,marginBottom:10}}>{tr('emails.ref.commande')} {cible.id} <button type="button" onClick={onClearCible}>{tr('ebx.voirToutesCommandes')}</button></div>)}
     {cible && !orders.some(o=>String(o.orderId)===cible.id && (o._compte || 'principal')===cible.compte) && <div className="vrm-ebay-order" data-ebay-vente={cible.id} data-ebay-compte={cible.compte}><p style={{fontSize:12,color:E.muted}}>{tr('ebx.lectureDirecteCommande', { id: String(cible.id) })}</p><EbayCommande owner={AUTH.user?.id || 'installation'} key={cible.compte+':'+cible.id} order={{orderId:cible.id}} ouvrir compte={cible.compte} headers={enTeteSession} confirm={askConfirm} theme={C} costs={couts[JSON.stringify([cible.compte,cible.id])] || {}} onCosts={patch=>sauverCouts(cible.compte,cible.id,patch)}/></div>}
     {ranges || (parEtat && cible) ? null : <FiabiliteVentes partiel={illisibles.length>0} perimetre={tr('ebm.ventes.perimetre')} lignes={visibles.map(o=>{const b=bilanCommandeEbay(o,couts[JSON.stringify([o._compte||'principal',String(o.orderId)])]||{});return {incluse:String(o.orderPaymentStatus||'').toUpperCase()==='PAID',supporte:!!b.entry,achatConnu:b.achat!=null,prixConnu:b.vente!=null,valide:b.valid,fraisConfirmes:b.complet};})}/>}
     {!ranges&&!(parEtat&&cible)&&lu?.lignes&&<details className="vrm-suivi-comptes"><summary>{tr('ebx.ebaySynchronisationCompte')}</summary><p>{tr('ebx.ventesLuesToutesAnnonces')}</p>{lu.lignes.filter(x=>dansVueEbay({_compte:x.compte.ref},vue)).map(x=>{const photos=lectureAnnonces?.lignes?.find(y=>y.compte.ref===x.compte.ref);return <section key={x.compte.ref}><h4>{nomCompteEbay(x.compte)}</h4><p>{tr('ebx.ventes')} {etatSourceMemoire(x.ligne,'orders')} {tr('ebx.annonces')} {etatSourceMemoire(photos?.ligne,'items')}</p></section>;})}</details>}
@@ -2875,7 +2875,7 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
 //   paires      : ses paires en ligne (`useEbayPaires`) ; numsConnus : les N°
 //                 connus de VRM ; titreDeNum : N° → titre ; pris : N° → annonce
 //                 eBay qui le porte déjà (une paire, une annonce).
-function EbayAnnonceCard({ v4 = false, it, first, onSaved, numero = '', surVinted = null, eligible, paires = [], numsConnus = null, titreDeNum = null, pris = null, onSku, onOffre, compteNom = '',
+function EbayAnnonceCard({ v4 = false, ordi = false, it, first, onSaved, numero = '', surVinted = null, eligible, paires = [], numsConnus = null, titreDeNum = null, pris = null, onSku, onOffre, compteNom = '',
   regle = null, bloquee = null, achat, onRegle, enLot = false, prixAffiche, nomCompteConfirm = '',onRelire, offreEnCours = null, ventesCat = null }) {
   const E = EBAY_SKIN;
   // (1er déc., agir-connecte-partout) Modifier, faire une offre, supprimer : seulement si eBay est connecté sur CE compte (la porte :
@@ -3252,6 +3252,28 @@ function EbayAnnonceCard({ v4 = false, it, first, onSaved, numero = '', surVinte
             <span className="ebv-c-montant" data-ebay-prix={prixVuN != null ? prixVuN.toFixed(2) : ''}>{prixVuN != null ? formaterMontantEbay(prixVuN.toFixed(2), it.currency || (it.detail && it.detail.currency) || 'EUR') : '—'}</span>
           </button>
           {!numero && !supprimee ? <Natif.Pilule className="ebe-a-relier" onClick={() => { setRelierOuvert((o) => !o); setOffreOuverte(false); setRegleOuverte(false); dire(''); }} libelle={`${tr('ebe.a.relier')} : ${it.title || it.itemId}`} attrs={{ 'data-relier-ouvrir': it.itemId, 'aria-expanded': relierOuvert }}>{tr('ebe.a.relier')}</Natif.Pilule> : null}
+        </div>
+      ) : ordi ? (
+        // (26 déc., refonte de l'ordinateur) La rangée du TABLEAU (et la carte de la grille) : photo · titre, N° · état · observateurs · prix
+        // avec SA monnaie · Relier, ⋯. Mêmes gestes, mêmes data-*.
+        <div className="vrm-eb-tete ro-eba">
+          <button type="button" className="vrm-eb-ouvrir" data-ebay-carte-ouvrir={it.itemId} aria-expanded={open} onClick={() => { if (basculerAvant(avEb['data-sb-avant-cle'])) return; setOpen((o) => !o); }}>
+            <span className="ro-eba-photo"><PhotoVente src={it.photo} size={56} /></span>
+            <span className="vrm-eb-texte">
+              <span className="vrm-eb-titre">{it.title || tr('ebm.sansTitreParen')}</span>
+              <span className="vrm-eb-meta" data-relie={numero} data-sku-douteux={!numero && skuEbayDouteux(it) ? String(it.sku) : undefined}>
+                {numero ? <Numero n={numero} taille="petit" /> : null}
+                <span>{[nb ? tr('ebx.photos', { n: nb }) : '', compteNom].filter(Boolean).join(' · ')}</span>
+              </span>
+            </span>
+            <span className="ro-eba-etat" data-ebay-etat={supprimee ? 'supprimee' : 'enligne'}><i aria-hidden="true"/>{supprimee ? tr('ebx.supprimee') : tr('ebx.enligne').replace(/^./, (c) => c.toUpperCase())}{!supprimee && j != null ? <small>{tr('ebe.a.jours', { n: j })}</small> : null}</span>
+            <span className="ro-eba-obs">{obs != null ? <><Icon name="eye" size={14}/>{obs}</> : '—'}</span>
+            <span className="vrm-eb-prix" data-ebay-prix={prixVuN != null ? prixVuN.toFixed(2) : ''}>{prixVuN != null ? formaterMontantEbay(prixVuN.toFixed(2), it.currency || (it.detail && it.detail.currency) || 'EUR') : euro(prixCarte)}</span>
+          </button>
+          <span className="vrm-eb-gestes">
+            {!numero && !supprimee && <Bouton variante="secondaire" taille="petit" data-relier-ouvrir={it.itemId} aria-label={tr('ebx.relierArticle', { v: it.title || it.itemId })} onClick={() => { setRelierOuvert((o) => !o); setOffreOuverte(false); setRegleOuverte(false); dire(''); }}>{tr('rg.relier-leboncoin.g')}</Bouton>}
+            <Bouton variante="discret" taille="petit" icone="more" data-ebay-carte-plus={it.itemId} aria-expanded={open} aria-label={open ? tr('ebx.fermerFicheAnnonce') : tr('ebx.ficheAnnonceModifierRegle')} onClick={() => setOpen((o) => !o)} />
+          </span>
         </div>
       ) : <div className="vrm-eb-tete">
         <button type="button" className="vrm-eb-ouvrir" data-ebay-carte-ouvrir={it.itemId} aria-expanded={open} onClick={() => { if (basculerAvant(avEb['data-sb-avant-cle'])) return; setOpen((o) => !o); }}
@@ -4912,8 +4934,12 @@ const DEMANDE_EBAY_BROUILLON = { id: null, at: 0 };
 
 // (10 déc., onglet eBay) `partie` : '' (tout, comme avant) · 'enligne' (la liste seule) · 'brouillons' (brouillons, planificateur,
 // programmées) · 'terminees' (les annonces terminées sans vente, à recréer). `pilules` : la rangée de l'onglet, posée en tête.
-function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '', pilules = null }) {
+function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '', pilules = null, tete = null }) {
   const E = EBAY_SKIN;
+  // (26 déc., refonte de l'ordinateur) La liste en TABLEAU ou en GRILLE, comme Annonces · Vinted (son choix, gardé sur cet appareil).
+  const ordiAnn = Natif.useOrdinateur() && !partie;
+  const [vueAnn, setVueAnnBrut] = React.useState(() => { try { return localStorage.getItem('vrm_ebay_ann_vue') === 'grille' ? 'grille' : 'liste'; } catch (_) { return 'liste'; } });
+  const setVueAnn = (v) => { setVueAnnBrut(v); try { localStorage.setItem('vrm_ebay_ann_vue', v); } catch (_) {} };
   // (23 déc., ebay-complet) Les annonces « Prévues » (Nouvel article → Programmer) : relues à l'ouverture, puis toutes les 5 min.
   React.useEffect(() => { if (baseKO || partie === 'terminees') return undefined; let vivant = true; const go = () => { if (vivant) traiterPrevuesEbay().catch(() => {}); };
     const t0 = setTimeout(go, 4000); const t = setInterval(go, 5 * 60e3); return () => { vivant = false; clearTimeout(t0); clearInterval(t); }; }, [baseKO, partie]);
@@ -5459,7 +5485,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
   const wrap = (kids) => <div className="vrm-ebay-annonces" style={{ padding: 16, paddingBottom: 24 }}>{!baseKO && partie !== 'terminees' ? <PrevuesEchouees/> : null}{kids}</div>;
   // (14 nov., refonte visible) « Annonces eBay (4) » redisait l'onglet « Annonces » : il reste pour un lecteur
   // d'écran ; le nombre est dans le filtre « Toutes ». La liste commence tout de suite.
-  const head = (n) => <>{pilules}<h2 className="vrm-sr">{tr('ebx.annoncesEbay', { v: n != null ? ` (${n})` : '' })}</h2></>;
+  const head = (n, suite = null) => <>{pilules}<h2 className="vrm-sr">{tr('ebx.annoncesEbay', { v: n != null ? ` (${n})` : '' })}</h2>{tete ? <div className="ro-ebay-barre" data-ebay-barre="">{tete}{suite}</div> : null}</>;
   // Le publieur, EN HAUT de l'onglet Annonces (Julien : « poster plus naturel »).
   // Affiché seulement si le compte est relié ; sinon une ligne qui renvoie au
   // compte, jamais un bouton mort.
@@ -6187,15 +6213,15 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
       )}
     </>);
   }
-  return wrap(<>
-    {head(itemsVue.length)}
-    {/* (6 nov., Julien : « eBay, c'est vraiment pas ouf ») « À FAIRE » : chaque
+  // (26 déc.) À l'ordinateur, « À faire » et « Importer » sont dans LA barre du haut (`head`) ; au téléphone, à leur place d'avant.
+  /* (6 nov., Julien : « eBay, c'est vraiment pas ouf ») « À FAIRE » : chaque
         ligne EST le geste (toute la ligne se touche) — elle filtre la liste
         (« À relier », « Qui dorment » : appuyée, elle le montre ; retouchée, tout
         revient) ou mène au bloc. Plus de boutons « Filtrer » / « Voir ». Le texte :
-        ce qu'il faut faire, puis pourquoi, en petit. */}
-    {/* (14 nov., refonte visible — AJOUT 3) La carte « À faire sur eBay » (quatre lignes AVANT la liste) devient
-        UNE ligne « • À faire · N › » ; sa feuille garde chaque ligne et son geste (filtrer, aller au bloc). */}
+        ce qu'il faut faire, puis pourquoi, en petit. */
+  /* (14 nov., refonte visible — AJOUT 3) La carte « À faire sur eBay » (quatre lignes AVANT la liste) devient
+        UNE ligne « • À faire · N › » ; sa feuille garde chaque ligne et son geste (filtrer, aller au bloc). */
+  const aFaireEbay = (
     <AFaireSite site="ebay" n={conseils.length}>
     {conseils.length > 0 && (
       <div className="vrm-eb-afaire" data-ebay-conseils={conseils.length}>
@@ -6218,8 +6244,12 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
       </div>
     )}
     </AFaireSite>
+  );
+  return wrap(<>
+    {head(itemsVue.length, <>{aFaireEbay}{importer}</>)}
+    {tete ? null : aFaireEbay}
     {alertes}
-    {importer}
+    {tete ? null : importer}
     {ligneComptesIllisibles}
     {lignePasSu}
     {ligneSansPreuve}
@@ -6239,6 +6269,9 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
           <Icon name="pencil" size={20}/>
         </button>}
         {partie ? null : publier}
+        {ordiAnn ? <span className="n-tt-vues" role="group" aria-label={tr('tableau.vue')}>
+          {[['liste', 'menu', 'tableau.vueListe'], ['grille', 'grid', 'tableau.vueGrille']].map(([v, ic, lib]) => <button key={v} type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" aria-pressed={vueAnn === v} aria-label={tr(lib)} title={tr(lib)} data-ebay-ann-vue={v} onClick={() => setVueAnn(v)}><Icon name={ic} size={18}/></button>)}
+        </span> : null}
       </BarreOutils>
       {/* (6 nov.) Pour le conseil « Annonces eBay à relier » : le compte du filtre « À relier ». */}
       <ChiffreConseil cle="ebay.aRelier" valeur={setRelierAnn.size}/>
@@ -6253,13 +6286,14 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
           options={chipsAnn.map(([k, label, n]) => ({ v: k, l: label, n, attrs: { 'data-ebay-filtre': k } }))}/>
       )}
     </div>
-    <div className={partie ? 'vrm-ebay-liste ebv-liste ebe-a-liste' : 'vrm-ebay-liste sb-liste'} data-sb-liste="" style={partie ? undefined : { background: E.card, border: `1px solid ${E.border}`, borderRadius: 14, overflow: 'hidden' }}>
+    <div className={partie ? 'vrm-ebay-liste ebv-liste ebe-a-liste' : 'vrm-ebay-liste sb-liste'} data-sb-liste="" data-ebay-vue-liste={ordiAnn ? vueAnn : undefined} style={partie ? undefined : { background: E.card, border: `1px solid ${E.border}`, borderRadius: 14, overflow: 'hidden' }}>
+      {ordiAnn && annVus.length ? <div className="ro-eba-tete" aria-hidden="true"><span/><span>{tr('ebe.col.article')}</span><span>{tr('ebe.col.etat')}</span><span>{tr('verre2.eb.obs')}</span><span>{tr('verre2.eb.prix')}</span><span/></div> : null}
       {annVus.map((it, i) => {
         const n = numEbayLu(it.sku, it.itemId, null, it.depuis);
         const cle = cleAnnonce(it);
         return (
           <div key={(it._compte || '') + (it.itemId || i)} data-ebay-annonce={it.itemId || ''} data-ebay-compte={it._compte || ''}>
-            <EbayAnnonceCard v4={!!partie} it={it} first={i === 0} onSaved={() => resync(it._compte)} compteNom={melangeAnnonces ? nomCompteEbay(comptesEbay.find((c) => c.ref === it._compte) || { pseudo: it._pseudo }) : ''}
+            <EbayAnnonceCard v4={!!partie} ordi={ordiAnn} it={it} first={i === 0} onSaved={() => resync(it._compte)} compteNom={melangeAnnonces ? nomCompteEbay(comptesEbay.find((c) => c.ref === it._compte) || { pseudo: it._pseudo }) : ''}
               numero={n}
               surVinted={n ? surVintedDuNumero({ enLigne, fiches: load('vinted_annonce_numeros', {}) || {}, numero: n, cleNum }) : null}
               eligible={elig ? (elig.has(String(it.itemId)) ? true : (eligibles.complet ? false : undefined)) : undefined}

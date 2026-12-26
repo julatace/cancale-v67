@@ -90,7 +90,7 @@ function useEbayPariteVentes() {
     return () => { vivant = false; }; }, [m]);
   return m;
 }
-function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVentes, lbcLu, ebayTous, onOuvrir, onPro, seulesAnnulees = false, caseListe = '', ventesEmail = null }) {
+function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVentes, lbcLu, ebayTous, onOuvrir, onPro, seulesAnnulees = false, caseListe = '', ventesEmail = null, onGererEbay = null }) {
   // (10 déc. après-midi — Julien : « ventes annulées, en cours, litige, retour ; retour va avec litige ») `caseListe` : la liste
   // réduite à UNE case (src/ventes/quatreCases.js) — 'terminees' · 'annulees' · 'retours' ; '' : toutes. `seulesAnnulees` : l'ancien nom.
   const caseL = caseListe || (seulesAnnulees ? 'annulees' : '');
@@ -489,7 +489,8 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
             eBay `ebay:{commande}`, Leboncoin `lbc:{txId}` (jamais l'annonce ni un titre). Sans n° de transaction Leboncoin : rien. */}
         {(() => { const tx = eb ? String(l.id || '') : l.site === 'leboncoin' && l.brut && l.brut.txId != null ? String(l.brut.txId) : '';
           return tx ? <div className="vrm-toutes-perso" style={{ margin: '4px 0 12px' }}><VentePerso depuis={{ contexte: 'vente', site: l.site, tx }} d={DEPS_COMPTA_ART}/></div> : null; })()}
-        {lien || l.num ? <Natif.Groupe>
+        {lien || l.num || (eb && onGererEbay) ? <Natif.Groupe>
+          {eb && onGererEbay ? <Natif.Rangee icone={<Icon name="box" size={22}/>} titre={tr('verre2.eb.gerer')} fin="chevron" onClick={() => { setVenteEbay(null); onGererEbay(l); }} attrs={{ 'data-vn-geste': 'gerer-ebay' }}/> : null}
           {lien ? <Natif.Rangee icone={<Icon name="doc" size={22}/>} titre={tr('ebayLiv.commande')} href={lien} fin="chevron" attrs={{ 'data-vn-geste': 'commande-ebay' }}/> : null}
           {l.num ? <Natif.Rangee icone={<Icon name="info" size={22}/>} titre={tr('vn.g.fiche')} fin="chevron" onClick={() => { setVenteEbay(null); try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(l.num) })); } catch (_) {} }} attrs={{ 'data-vn-geste': 'fiche' }}/> : null}
         </Natif.Groupe> : null}
