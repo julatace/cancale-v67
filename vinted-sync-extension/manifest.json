@@ -237,6 +237,7 @@
         "vrm-accueil.js",
         "vrm-capte.js",
         "vrm-badge.js",
+        "vrm-taches.js",
         "vrm-offre-site.js"
       ],
       "run_at": "document_idle",
