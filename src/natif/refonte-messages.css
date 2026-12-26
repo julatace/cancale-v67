@@ -593,7 +593,6 @@
   .vrm-main.vrm-main.vrm-main .vrm-vue-site { padding: 0 0 10px !important; min-height: 36px !important; }
   .vrm-main.vrm-main.vrm-main .vrm-vue-site strong { font: 600 14px/20px var(--n-police) !important; }
   .vrm-main.vrm-main.vrm-main .vrm-vue-site .sb-lien { min-height: 36px !important; padding: 0 12px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; font: 500 13px/18px var(--n-police) !important; color: var(--ro-t) !important; }
-  .vrm-main.vrm-main.vrm-main .vrm-tache:has(> .vrm-vue-site) [data-ann-titre-ligne] { top: 54px !important; }
 
   /* Les petites fenêtres (questions d’eBay, réglages) : au centre, la même tête, le même pied. */
   .vrm-fs-cadre .vrm-fs { inset: auto !important; position: relative !important; margin: auto !important; transform: none !important; background: var(--ro-menu) !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 14px !important; box-shadow: 0 40px 120px rgb(0 0 0 / .7) !important; }
@@ -613,6 +612,25 @@
   .vrm-fs-cadre .vrm-fs :is(input[type="text"], input[type="search"], input:not([type]), select) { min-height: 36px !important; }
   .vrm-fs-cadre .vrm-fs .vrm-fs-pied { justify-content: flex-end !important; }
 
+  /* Sous la liste d’eBay : chaque note, chaque partie est une ligne dans son cadre. */
+  .vrm-main.vrm-main.vrm-main .vrm-ebay-annonces :is(.vrm-note-ligne, [data-ebay-programmees], .vrm-eb-inactives) { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 8px !important; min-height: 48px !important; margin: 12px 0 0 !important; padding: 6px 16px !important; box-sizing: border-box !important; background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; font: 400 13.5px/20px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main.vrm-main.vrm-main .vrm-ebay-annonces .vrm-note-ligne b { font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-main.vrm-main.vrm-main .vrm-ebay-annonces .vrm-note-ligne > div { margin: 0 0 0 auto !important; }
+  .vrm-main.vrm-main.vrm-main .vrm-ebay-annonces [data-ebay-programmees] > div:first-child { flex: 1 1 100% !important; margin: 0 !important; }
+  .vrm-main.vrm-main.vrm-main .vrm-ebay-annonces [data-ebay-programmees] > div:first-child > span, .vrm-main.vrm-main.vrm-main .vrm-ebay-annonces .vrm-eb-inactives-titre { font: 600 14px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main.vrm-main.vrm-main .vrm-ebay-annonces [data-ebay-programmees] > div, .vrm-main.vrm-main.vrm-main .vrm-ebay-annonces .vrm-eb-inactives > * { flex: 1 1 100% !important; padding: 0 !important; }
+  .vrm-main.vrm-main.vrm-main .vrm-ebay-annonces .n-bouton-bloc:has(+ .vrm-note-ligne) { margin-top: 12px !important; }
+  .vrm-main.vrm-main.vrm-main .vrm-ios-groupe { margin: 16px 0 0 !important; padding: 0 !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; background: transparent !important; overflow: hidden !important; }
+  .vrm-main.vrm-main.vrm-main .vrm-ios-groupe > .vrm-ios-groupe-titre { display: flex !important; align-items: center !important; min-height: 48px !important; margin: 0 !important; padding: 0 16px !important; border-bottom: 1px solid var(--ro-filet) !important; font: 600 14px/20px var(--n-police) !important; color: var(--ro-t) !important; text-transform: none !important; letter-spacing: 0 !important; }
+  .vrm-main.vrm-main.vrm-main .vrm-ios-groupe > .vrm-ios-carte { margin: 0 !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+  .vrm-main.vrm-main.vrm-main .vrm-ios-rangee { background: transparent !important; border-color: var(--ro-filet) !important; }
+  .vrm-main.vrm-main.vrm-main .vrm-ios-rangee + .vrm-ios-rangee { border-top: 1px solid var(--ro-filet) !important; }
+  .vrm-main.vrm-main.vrm-main .vrm-ios-rangee::before, .vrm-main.vrm-main.vrm-main .vrm-ios-rangee::after { display: none !important; }
+  .vrm-main.vrm-main.vrm-main .vrm-ios-rangee .vrm-ios-titre { font: 500 13.5px/19px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main.vrm-main.vrm-main .vrm-ios-rangee :is(.vrm-ios-detail, .vrm-ios-valeur) { font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main.vrm-main.vrm-main .vrm-ios-rangee .vrm-ios-icone { background: transparent !important; color: var(--ro-t2) !important; }
+  .vrm-main.vrm-main.vrm-main .epia .epia-actions { background: var(--ro-page) !important; border-top: 1px solid var(--ro-filet) !important; }
+  .vrm-main.vrm-main.vrm-main .epia :is(.epia-action, .epia-ligne-val) { font: 500 13.5px/20px var(--n-police) !important; }
   /* « Mettre en vente ailleurs » : la même fenêtre que les autres. */
   .vrm-ao-voile .vrm-ao-feuille { background: var(--ro-menu) !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 14px !important; box-shadow: 0 40px 120px rgb(0 0 0 / .7) !important; }
   .vrm-ao-voile .vrm-ao-tete { border-bottom: 1px solid var(--ro-filet) !important; }
