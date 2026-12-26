@@ -44893,7 +44893,40 @@ async function cloudTout(msg, sender) {
   for (let i = 0; i < items.length; i += 300) if ((await archiverLot(c.uid, items.slice(i, i + 300), i ? [] : tous)) === false) return { ok: false, code: 'ecriture', raison: 'La base VRM n’a pas enregistré : réessaie dans un moment.' };
   return { ok: true, n: items.length };
 }
-const GESTES_CLOUD = Object.freeze({ cloudVue, cloudFiche, cloudPhoto, cloudRemettre, cloudTout });
+// ══ (26 déc.) LES ACHETEURS D'UN COMPTE VINTED <acheteurs-vinted-regle> ═══════════════════════════════════════════════════════════
+//    vente PROUVÉE (<preuve-vente-regle>) ⇒ SA transaction ⇒ son acheteur (`buyer.id`) ; à défaut SA conversation (son n° dans la commande)
+//    ⇒ la personne d'en face. Des identifiants seulement, jamais un pseudo ni un titre. Une vente sans personne lue compte dans
+//    `sansPersonne` (les nombres deviennent « au moins »). Montant : la somme des prix en euros ; un prix pas lu ou en autre devise ⇒
+//    `partiel`. Litiges : ceux rangés pour SES transactions. Aucune requête chez Vinted. Pro et plus (l'offre lue au serveur).
+function compterAcheteurs({ commandes, prouvees, txs, convs, litiges, notes }) {
+  const parT = new Map((txs || []).map((r) => [(/_txn_(\d{1,20})$/.exec(String(r.id || '')) || [])[1], r])), parC = new Map(), nomDe = new Map(), id = (x) => (/^[1-9]\d{0,19}$/.test(String(x == null ? '' : x)) ? String(x) : '');
+  for (const c of convs || []) { const k = id(c.cid), o = id(c.opp); if (k && o) parC.set(k, o); if (o && c.login) nomDe.set(o, String(c.login).slice(0, 40)); }
+  const gens = {}, parTx = {}, vus = new Set(); let sansPersonne = 0;
+  for (const c of commandes || []) {
+    const tx = id(c && c.transaction_id); if (!tx || vus.has(tx) || !prouvees.has(tx)) continue; vus.add(tx);
+    const t = parT.get(tx), opp = id(t && t.ach) || parC.get(id(c.conversation_id)) || ''; if (!opp) { sansPersonne++; continue; }
+    parTx[tx] = opp; const g = gens[opp] || (gens[opp] = { n: 0, c: 0, lus: 0, partiel: false, dernier: 0, litiges: 0, pseudo: '', note: null }), p = bsPrixDe(c.price);
+    g.n++; if (p.prixC != null && (!p.devise || p.devise === 'EUR')) { g.c += p.prixC; g.lus++; } else g.partiel = true;
+    g.dernier = Math.max(g.dernier, Date.parse(String(c.date || '')) || 0); if (litiges.has(tx)) g.litiges++; g.pseudo = g.pseudo || nomDe.get(opp) || (t && t.login ? String(t.login).slice(0, 40) : '');
+  }
+  for (const [k, g] of Object.entries(gens)) { if (!g.lus) g.c = null; delete g.lus; const n = naMemo((notes || {})[k], Date.now()); g.note = n && n.etoiles != null ? { e: n.etoiles, n: n.n } : null; }
+  return { gens, parTx, parConv: Object.fromEntries(parC), sansPersonne };
+}
+async function acheteursVue(msg, sender) {
+  const o = await offrePanneau().catch(() => null);
+  if (!o || !(o.etat === 'libre' || o.proprietaire === true || (o.etat === 'lu' && planTout(o.plan)))) return { ok: false, code: 'offre' };
+  const c = await cloudCompte(sender); if (c.refus) return c.refus; const u = c.uid;
+  const [v, pr, txs, convs, lit] = await Promise.all([sbGet(`app_data?id=eq.harvest_${u}_orders_sold&select=v:data->payload->my_orders`), lireVentesProuvees().catch(() => null),
+    sbGetTout(`app_data?id=like.${prefixeLike(`harvest_${u}_txn_`)}&select=id,ach:data->payload->transaction->buyer->>id,login:data->payload->transaction->buyer->>login`),
+    sbGetTout(`app_data?id=like.${prefixeLike(`harvest_${u}_conv_`)}&select=cid:data->payload->conversation->>id,opp:data->payload->conversation->opposite_user->>id,login:data->payload->conversation->opposite_user->>login`),
+    sbGet(`app_data?id=like.${prefixeLike(`harvest_${u}_litige_`)}&select=id,tx:data->payload->>transaction_id,tx2:data->payload->complaint->>transaction_id`)]);
+  if (!Array.isArray(v) || !pr || pr.echec || !pr.tx || !Array.isArray(txs) || !Array.isArray(convs) || !Array.isArray(lit)) return { ok: false, code: 'pas-su' };
+  let notes = {}; try { notes = (await chrome.storage.local.get(NOTES_MEMO))[NOTES_MEMO] || {}; } catch (_) {}
+  const litiges = new Set(lit.flatMap((r) => [r.tx, r.tx2, (/_litige_(\d+)$/.exec(String(r.id || '')) || [])[1]]).filter((x) => /^\d{1,20}$/.test(String(x || ''))).map(String));
+  return Object.assign({ ok: true }, compterAcheteurs({ commandes: (v[0] && Array.isArray(v[0].v) && v[0].v) || [], prouvees: pr.tx, txs, convs, litiges, notes }));
+}
+// </acheteurs-vinted-regle>
+const GESTES_CLOUD = Object.freeze({ acheteursVue, cloudVue, cloudFiche, cloudPhoto, cloudRemettre, cloudTout });
 async function masquerCarte(msg, sender) {
   const o = ongletCarte(sender);
   // 12 déc. (panneau simple) : le refus d'« Afficher » dit « Afficher », jamais le mot de « Masquer ».
