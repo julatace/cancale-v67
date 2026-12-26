@@ -20,6 +20,8 @@ const MUT = {
   gagnant_a_egalite: (s) => s.replace("C[0].v > C[1].v", "C[0].v >= C[1].v"),
   tranche_perdue: (s) => s.replace("v >= c.de && v < c.a", "v > c.de && v < c.a"),
   lot_prend_une_marque: (s) => s.replace("lot = R.length > 1 || R.some((a) => a.lot);", "lot = false;"),
+  calendrier_decale: (s) => s.replace("const x = par.get(cle(l.ts)); x.c", "const x = par.get(cle(l.ts + 3600000)) || {}; x.c"),
+  calendrier_zero_invente: (s) => s.replace("futur: t > maintenant, avant: p == null || a <= p }; D.push", "futur: false, avant: false }; D.push"),
   entonnoir_vendue_sans_favori: (s) => s.replace("if (f && v) vendues += 1;", "if (v) vendues += 1;"),
 };
 async function charger(mut) {
@@ -55,6 +57,11 @@ function juger(K) {
   dit(cols.C.every((c) => Object.values(c.sites).reduce((s, x) => s + x, 0) === c.c), 'chaque colonne = la somme de ses sites');
   let mm = 0, mn = 0; for (let y = 2024; y <= 2026; y++) for (let m = 0; m < 12; m++) { const X = K.colonnesPeriode(V, { type: 'mois', annee: y, mois: m }, now); mm += somme(X.C); mn += nb(X.C); }
   dit(mm === bilan && mn === N, 'les 36 mois jour par jour = total (heure d’été comprise)', [mm, mn]);
+  // 1 bis. Le calendrier : un jour = une case, chaque vente dans la sienne, 366 cases en 2024, rien d'inventé avant la première vente ni après aujourd'hui.
+  const Cal = [2024, 2025, 2026].map((y) => K.calendrier(V, y, now)); dit(somme(Cal) === bilan && nb(Cal) === N && Cal.every((c) => somme(c.jours) === c.c), 'calendrier : les trois années = total', [somme(Cal), nb(Cal)]);
+  dit(Cal.map((c) => c.jours.length).join() === '366,365,365', 'calendrier : 366 jours en 2024', Cal.map((c) => c.jours.length));
+  dit(Cal.every((c) => c.jours.every((j) => { const s = V.filter((l) => l.ts >= j.de && l.ts < j.a); return s.length === j.n; })), 'calendrier : chaque case = les ventes de SON jour (heure d’été comprise)');
+  dit(Cal[0].jours[0].avant && !Cal[1].jours[0].avant && Cal[2].jours[364].futur && !Cal[2].jours[359].futur, 'calendrier : avant la première vente et après aujourd’hui, rien à dire'); dit(K.calendrier([], 2026, now).n === 0 && K.calendrier(null, 2026, now) === null, 'calendrier : aucune vente, pas su');
   // 2. Deux années au même point.
   const D = K.comparerAnnees(V, 2026, now), m25 = V.filter((l) => l.ts >= T(2025, 1, 1, 0) && l.ts <= T(2025, 12, 26, 15, 30));
   dit(D.c0.c === m25.reduce((s, l) => s + Math.round(l.eur * 100), 0), '2025 s’arrête au même jour et à la même heure', D.c0);

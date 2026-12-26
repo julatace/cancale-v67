@@ -58,17 +58,21 @@ export function Chiffre({ valeur, unite = '', pasSu = false, attrs = null }) {
   );
 }
 
+// (26 déc., Julien : « que des données ») Une carte qui n'a PAS encore son chiffre tient en une ligne (sa question, « — ») : toucher l'ouvre,
+// avec sa raison, sa saisie et ses rangées. Rien n'est retiré ; un mur de tirets n'est plus montré.
 export function Carte({ id, question, chiffre, ligne, children, pourquoi, geste, refCarte = null, attente = false }) {
+  const [ouverte, setOuverte] = React.useState(false);
+  const vide = !attente && !!(chiffre && chiffre.props && chiffre.props.pasSu), replie = vide && !ouverte;
   return (
-    <section ref={refCarte} className="argan-carte" data-argan-carte={id} aria-labelledby={'argan-q-' + id} aria-busy={attente ? 'true' : undefined}>
-      <h3 className="argan-q" id={'argan-q-' + id}>{question}</h3>
-      {attente ? <div className="argan-sq" aria-hidden="true"><i className="argan-sq-n"/><i className="argan-sq-l"/><i className="argan-sq-g"/></div> : <>
+    <section ref={refCarte} className="argan-carte" data-argan-carte={id} data-argan-vide-carte={vide ? (replie ? 'repliee' : 'ouverte') : undefined} aria-labelledby={'argan-q-' + id} aria-busy={attente ? 'true' : undefined}>
+      <h3 className="argan-q" id={'argan-q-' + id}>{vide ? <button type="button" className="argan-q-bouton" aria-expanded={replie ? 'false' : 'true'} onClick={() => setOuverte(replie)}><span>{question}</span>{replie ? <b aria-hidden="true">—</b> : null}</button> : question}</h3>
+      {attente ? <div className="argan-sq" aria-hidden="true"><i className="argan-sq-n"/><i className="argan-sq-l"/><i className="argan-sq-g"/></div> : <div className="argan-corps" hidden={replie}>
         {chiffre}
         {ligne ? <p className="argan-ligne" data-argan-ligne="">{ligne}</p> : null}
         {children}
         {geste || null}
         {pourquoi ? <details className="argan-pourquoi" data-argan-pourquoi=""><summary>{tr('argan.pourquoi')}</summary><div className="argan-pourquoi-txt">{pourquoi}</div></details> : null}
-      </>}
+      </div>}
     </section>
   );
 }

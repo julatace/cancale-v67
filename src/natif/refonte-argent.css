@@ -611,8 +611,8 @@
 
   /* Résumé : l'en-tête d'un groupe et ses cartes, au même pas. */
   .vrm-main .argan-carte { display: block !important; }
-  .vrm-main .argan-carte > .argan-ligne { margin: 0 !important; }
-  .vrm-main .argan-carte > .argan-chiffre { margin: 2px 0 !important; min-height: 0 !important; display: block !important; }
+  .vrm-main .argan-corps > .argan-ligne { margin: 0 !important; }
+  .vrm-main .argan-corps > .argan-chiffre { margin: 2px 0 !important; min-height: 0 !important; display: block !important; }
   .vrm-main .argan-axes { display: inline-flex !important; gap: 2px !important; padding: 2px !important; margin: 10px 0 6px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; }
   .vrm-main .argan-axe { padding: 0 12px !important; border: 0 !important; border-radius: 6px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t2) !important; font: 500 13px/18px var(--n-police) !important; }
   .vrm-main .argan-axe:hover { color: var(--ro-t) !important; }

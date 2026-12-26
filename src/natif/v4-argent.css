@@ -1002,6 +1002,7 @@ html:root:root:root body [data-bilan-partage] .n-actions .n-bouton.n-action { mi
     html body .n-v3-pilules[data-arg-pilules="v4"] .n-segmente-choix[aria-checked="true"] { padding-inline: 21px 10px !important; }
     html body .n-v4a-vue :is(.n-v4-rep, .n-v3-liste, .n-v4a-parsite-carte), html body .n-v4a-tete2 > [data-arg-heros] { background: transparent !important; border: 1px solid var(--n-v3-bord) !important; border-radius: 10px !important; box-shadow: none !important; }
     html body .n-v4a-tete2 > [data-arg-heros] { padding: 14px 16px 16px !important; margin-bottom: 12px !important; }
+    html:root:root:root body .n-v4a-vue [data-arg-heros][data-arg-heros-inconnu] .n-v4-gros { overflow: visible !important; height: auto !important; min-height: 52px !important; }
     html body .n-v4a-tete2 > [data-arg-heros-inconnu] .n-v4-inconnu { display: none !important; }
     html body .n-v4a-tete2 > [data-arg-heros-inconnu] .n-v4a-manque { width: 100% !important; margin: 4px 0 2px !important; }
     html body .n-v4a-tete2 > [data-arg-heros-inconnu] .n-v4a-manque-pil { display: flex !important; align-items: center !important; justify-content: space-between !important; width: 100% !important; height: 42px !important; box-sizing: border-box !important; padding: 0 16px !important; border: 1px solid var(--vrm-vif) !important; border-radius: 8px !important; background: var(--vrm-vif-fond) !important; font-size: 15px !important; font-weight: 600 !important; }
