@@ -21,10 +21,22 @@ export const COTE_MAX = 1200;
 // (12 déc., studio-qualite) 0,9 (avant 0,84) : la photo est encodée deux fois (mise au format, puis la marque) ; à 0,84 deux
 // fois, les aplats se tachaient et les noirs se voilaient (« grisâtre »). +~30 % d'octets, toujours 1200 px au plus.
 export const QUALITE = 0.9;
-const chargerImage = (src) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('image')); i.src = src; });
+// (26 déc.) Un décodage ne doit JAMAIS geler la préparation. Sur iPhone, `createImageBitmap` (et parfois même le chargement d'un
+// <img>) sur certaines photos — HEIC, très grandes — rend une promesse qui ne se règle NI en succès NI en échec : la photo
+// restait alors en « file » (grisée, « 0 / N prêtes »), sans « Réessayer », pour toujours. Un délai la fait retomber sur le
+// chemin <img> (qui décode ce qu'iOS sait afficher), et, en dernier recours seulement, en vraie erreur (« Réessayer »).
+const DELAI_BITMAP = 8000;     // ms : au-delà, on laisse tomber createImageBitmap pour le repli <img>
+const DELAI_IMAGE = 20000;     // ms : au-delà, l'<img> n'a pas chargé ⇒ erreur franche
+const avecDelai = (promesse, ms) => new Promise((ok, ko) => {
+  let fini = false;
+  const t = setTimeout(() => { if (fini) return; fini = true; ko(new Error('delai')); }, ms);
+  Promise.resolve(promesse).then((v) => { if (fini) return; fini = true; clearTimeout(t); ok(v); },
+    (e) => { if (fini) return; fini = true; clearTimeout(t); ko(e); });
+});
+const chargerImage = (src) => avecDelai(new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('image')); i.src = src; }), DELAI_IMAGE);
 async function sourceDe(fichier) {
   if (typeof fichier === 'string') return chargerImage(fichier);
-  if (typeof createImageBitmap === 'function') { try { return await createImageBitmap(fichier); } catch (_) { /* repli Image */ } }
+  if (typeof createImageBitmap === 'function') { try { return await avecDelai(createImageBitmap(fichier), DELAI_BITMAP); } catch (_) { /* repli <img>, même quand createImageBitmap n'a jamais répondu */ } }
   const url = URL.createObjectURL(fichier);
   try { return await chargerImage(url); } finally { setTimeout(() => URL.revokeObjectURL(url), 0); }
 }
