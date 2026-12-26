@@ -81,7 +81,7 @@ export function Colonnes({ groupes, court, lire, aria, h: h0 = 230, legende = nu
   const nb = Math.max(1, ...groupes.map((g) => g.barres.length)), lar = Math.max(2, Math.min(nb === 1 ? 44 : 22, (pas * (pas < 14 ? 0.86 : 0.7) - (nb - 1) * 2) / nb));
   const sel = i == null ? null : groupes[i];
   // Les libellés : tous s'ils tiennent, sinon un sur deux, trois… (jamais deux qui se touchent).
-  const pasL = libs || Math.max(1, Math.ceil(Math.max(0, ...groupes.map((g) => String(g.lib).length)) * 7.2 / Math.max(1, pas)));
+  const pasL = libs || Math.max(1, Math.ceil((Math.max(0, ...groupes.map((g) => String(g.lib).length)) * 7.4 + 9) / Math.max(1, pas)));
   return (
     <div>
       <Lecture texte={sel ? lire(sel) : ''} repos={repos}/>

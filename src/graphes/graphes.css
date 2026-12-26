@@ -123,9 +123,6 @@ html body .gx .gx-details > summary:focus-visible { outline: 2px solid var(--vrm
 @media (pointer: coarse) { html body .gx .gx-choix { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .gx * { transition: none !important; } }
 
-/* Argent · Mois et Année : le graphique du vendu d'abord, en grand ; les barres des ventes finalisées à la couleur vive au téléphone. */
-.n-v4a-gx { width: 100%; min-width: 0; margin: 0 0 16px; }
-.n-v4a-gx.is-bas { margin: 16px 0; }
 /* Statistiques : le mur, puis ses deux portes (Mes chiffres, le détail). */
 .vrm-stats-mur { display: flex; flex-direction: column; gap: 14px; width: 100%; min-width: 0; margin-top: 14px; }
 .vrm-stats-portes { display: grid; gap: 10px; }

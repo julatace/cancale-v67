@@ -991,3 +991,27 @@ html:root:root:root body [data-bilan-partage] .n-actions .n-bouton.n-action { mi
   }
 }
 
+
+/* ── (26 déc., Julien : « l'argent, c'est toujours pas ouf ») ARGENT AU TÉLÉPHONE : le graphique d'abord, puis des cartes noires encadrées, des
+   barres en couleur ; le bénéfice sans chiffre est une carte et son geste, plus un grand tiret. L'ordinateur a sa feuille (refonte-argent.css). */
+.n-v4a-gx { width: 100%; min-width: 0; margin: 0 0 16px; }
+.n-v4a-gx.is-bas { margin: 16px 0; }
+@layer vrm-ordi {
+  @media (max-width: 743px) {
+    html body .n-v3-pilules[data-arg-pilules="v4"] .n-segmente-choix { padding-inline: 9px !important; font-size: 14px !important; letter-spacing: -.01em !important; }
+    html body .n-v3-pilules[data-arg-pilules="v4"] .n-segmente-choix[aria-checked="true"] { padding-inline: 21px 10px !important; }
+    html body .n-v4a-vue :is(.n-v4-rep, .n-v3-liste, .n-v4a-parsite-carte), html body .n-v4a-tete2 > [data-arg-heros] { background: transparent !important; border: 1px solid var(--n-v3-bord) !important; border-radius: 10px !important; box-shadow: none !important; }
+    html body .n-v4a-tete2 > [data-arg-heros] { padding: 14px 16px 16px !important; margin-bottom: 12px !important; }
+    html body .n-v4a-tete2 > [data-arg-heros-inconnu] .n-v4-inconnu { display: none !important; }
+    html body .n-v4a-tete2 > [data-arg-heros-inconnu] .n-v4a-manque { width: 100% !important; margin: 4px 0 2px !important; }
+    html body .n-v4a-tete2 > [data-arg-heros-inconnu] .n-v4a-manque-pil { display: flex !important; align-items: center !important; justify-content: space-between !important; width: 100% !important; height: 42px !important; box-sizing: border-box !important; padding: 0 16px !important; border: 1px solid var(--vrm-vif) !important; border-radius: 8px !important; background: var(--vrm-vif-fond) !important; font-size: 15px !important; font-weight: 600 !important; }
+    html body .n-v4a-vue :is(.n-v4a-ps-seg, .n-v4a-ps-pastille)[data-ps-rang="1"] { background: #50A2CB !important; }
+    html body .n-v4a-vue :is(.n-v4a-ps-seg, .n-v4a-ps-pastille)[data-ps-rang="2"] { background: #B8994B !important; }
+    html body .n-v4a-vue :is(.n-v4a-ps-seg, .n-v4a-ps-pastille)[data-ps-rang="3"] { background: #009B8E !important; }
+    html body .n-v4a-vue :is(.n-v4a-ps-seg, .n-v4a-ps-pastille)[data-ps-rang="4"] { background: #3C639E !important; }
+    html body .n-v4a-vue :is(.n-v4a-ps-seg, .n-v4a-ps-pastille)[data-ps-rang="5"] { background: #6EAF78 !important; }
+    html body .vrm-ca-par-annee .n-v3-liste, html body .vrm-ca-par-annee [data-n-liste] { background: transparent !important; border: 1px solid var(--n-v3-bord) !important; border-radius: 10px !important; box-shadow: none !important; }
+    html body .n-v4a-gr-barres > span > i { background: color-mix(in srgb, var(--vrm-vif) 62%, transparent) !important; }
+    html body .n-v4a-gr-barres > span:is(.on, .touche) > i { background: var(--vrm-vif) !important; }
+  }
+}

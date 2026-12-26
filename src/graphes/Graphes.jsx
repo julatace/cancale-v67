@@ -49,15 +49,17 @@ function tonsComptes(parts, ordre) {
 }
 
 // ── Chaque bloc : (x) → <Cadre>. `x` : { V, Vp (la période), P, b, periode (son nom), A, Ap, arts…, now } ───────────────────
-const passu = (id, titre, texte, large = false, geste = null) => <Cadre key={id} id={id} titre={titre} etat="passu" large={large}><div className="gx-vide"><p>{texte}</p>{geste}</div></Cadre>;
-const lecture = (id, hauteur, large = false) => <Cadre key={id} id={id} etat="lecture" large={large} hauteur={hauteur}/>;
+const passu = (id, titre, texte, large = false, geste = null, taille = '') => <Cadre key={id} id={id} titre={titre} etat="passu" large={large && !taille} taille={taille}><div className="gx-vide"><p>{texte}</p>{geste}</div></Cadre>;
+const lecture = (id, hauteur, large = false, taille = '') => <Cadre key={id} id={id} etat="lecture" large={large && !taille} taille={taille} hauteur={hauteur}/>;
 const H = { cumul: 300, comparer: 300, colonnes: 300, annees: 252, matrice: 252, site: 220, compte: 220, chaleur: 286, prix: 252, cascade: 262, entonnoir: 222, delai: 252, marque: 300, taille: 252, pays: 260, transporteurs: 200, points: 260 };
 const LARGES = new Set(['cumul', 'comparer', 'colonnes']);
+// La place d'une carte pendant la lecture : la même qu'une fois lue (rien ne bouge).
+const tailleDe = (k, blocs) => { const d = blocs.includes('site') && blocs.includes('compte'), c = blocs.indexOf('cascade') === blocs.indexOf('cumul') + 1; return (k === 'cumul' && (d || c)) || (k === 'colonnes' && d) ? 'deux' : ((k === 'site' || k === 'compte') && d) || (k === 'cascade' && c) ? 'un' : ''; };
 
 const BLOCS = {
   cumul(x) {
     const C = K.cumul(x.V, x.P, x.now);
-    if (!C.total.n) return passu('cumul', tr('gx.cumul.titre'), tr('gx.aucune'), true);
+    if (!C.total.n) return passu('cumul', tr('gx.cumul.titre'), tr('gx.aucune'), true, null, x.duo || x.duoC ? 'deux' : '');
     const nomDe = (P) => (P.type === 'annee' ? String(P.annee) : maj(nomMois(new Date(P.annee, P.mois, 1).getTime())));
     const reperes = (c, w) => {
       const n = c.nPas, L = [];
@@ -69,7 +71,7 @@ const BLOCS = {
     };
     const titre = x.P.type === 'tout' ? tr('gx.cumul.tout', { d: nomMois(K.premiereVente(x.V)) }) : tr('gx.cumul.en', { p: x.periode });
     const T = K.colonnesPeriode(x.V, x.P, x.now);
-    return <Cadre key="cumul" id="cumul" large={!x.duo} taille={x.duo ? 'deux' : ''} chiffre={mC(C.total.c)} titre={titre}
+    return <Cadre key="cumul" id="cumul" large={!x.duo && !x.duoC} taille={x.duo || x.duoC ? 'deux' : ''} chiffre={mC(C.total.c)} titre={titre}
       table={{ tetes: [tr('gx.t.quand'), tr('gx.t.vendu'), tr('gx.t.ventes')], lignes: T.C.filter((c) => !c.futur || c.n).map((c) => ({ k: c.de, c: [T.grain === 'jour' ? dateLoc(c.de, { day: 'numeric', month: 'long' }) : maj(nomMois(c.de)), mC(c.c), nombre(c.n)] })) }}>
       <Courbe repos={[nV(C.total.n), x.partiel ? tr('gx.partiel') : ''].filter(Boolean).join(' · ')} C={C} montant={mC} court={court} dateDe={(t) => dateLoc(t, { day: 'numeric', month: 'long', year: 'numeric' })} reperes={reperes} nomSerie={x.P.type === 'tout' ? tr('gx.t.vendu') : nomDe(x.P)} nomAvant={C.avant ? nomDe(C.avant.P) : ''}/>
     </Cadre>;
@@ -137,7 +139,7 @@ const BLOCS = {
         groupes={R.classes.map((c) => ({ k: c.de, lib: c.a === Infinity ? `${c.de}+` : String(c.de), c, barres: [{ v: c.n, couleur: R.fort === c ? VIF : DOUX }] }))}/>
     </Cadre>;
   },
-  cascade(x) { return x.A === undefined ? lecture('cascade', H.cascade) : <BlocCascade key="cascade" A={x.Ap} onPrix={x.onPrix} depuis={x.b.de < new Date(new Date(x.now).getFullYear() - 1, 0, 1).getTime() ? new Date(x.now).getFullYear() - 1 : 0} hors={x.b.a <= new Date(new Date(x.now).getFullYear() - 1, 0, 1).getTime()}/>; },
+  cascade(x) { return x.A === undefined ? lecture('cascade', H.cascade, false, x.duoC ? 'un' : '') : <BlocCascade key="cascade" A={x.Ap} onPrix={x.onPrix} taille={x.duoC ? 'un' : ''} depuis={x.b.de < new Date(new Date(x.now).getFullYear() - 1, 0, 1).getTime() ? new Date(x.now).getFullYear() - 1 : 0} hors={x.b.a <= new Date(new Date(x.now).getFullYear() - 1, 0, 1).getTime()}/>; },
   entonnoir(x) {
     if (x.E === undefined) return lecture('entonnoir', H.entonnoir);
     const E = K.entonnoir(x.items, x.E, x.b, x.ecarte);
@@ -210,13 +212,13 @@ export function BlocChaleur({ V }) {
   </Cadre>;
 }
 // `depuis` : le relevé des prix d'achat ne remonte qu'à cette année (l'année d'avant et celle-ci) ; `hors` : la période est plus ancienne.
-export function BlocCascade({ A, onPrix = null, depuis = 0, hors = false }) {
-  if (hors) return passu('cascade', tr('gx.casc.titre'), tr('gx.casc.tropVieux', { a: String(depuis) }));
+export function BlocCascade({ A, onPrix = null, depuis = 0, hors = false, taille = '' }) {
+  if (hors) return passu('cascade', tr('gx.casc.titre'), tr('gx.casc.tropVieux', { a: String(depuis) }), false, null, taille);
   const R = K.cascade(A);
   const geste = onPrix ? <button type="button" className="gx-choix" onClick={onPrix} data-gx-prix-achat="">{tr('gx.casc.saisir')}</button> : null;
-  if (!R || !R.k) return passu('cascade', tr('gx.casc.titre'), tr(!R ? 'gx.passu' : R.n ? 'gx.casc.rien' : 'gx.aucune'), false, R && R.n ? geste : null);
+  if (!R || !R.k) return passu('cascade', tr('gx.casc.titre'), tr(!R ? 'gx.passu' : R.n ? 'gx.casc.rien' : 'gx.aucune'), false, R && R.n ? geste : null, taille);
   const p = (c) => (R.vente > 0 ? `${Math.round((c / R.vente) * 100)}\u00a0%` : '');
-  return <Cadre id="cascade" titre={R.reste >= 0 ? tr('gx.casc.phrase', { n: R.sur100 }) : tr('gx.casc.perte', { n: Math.abs(R.sur100) })} 
+  return <Cadre id="cascade" taille={taille} titre={R.reste >= 0 ? tr('gx.casc.phrase', { n: R.sur100 }) : tr('gx.casc.perte', { n: Math.abs(R.sur100) })} 
     note={[depuis ? tr('gx.casc.depuis', { a: String(depuis) }) : '', R.fraisInconnus ? tr('gx.casc.fraisPasLus', { n: R.fraisInconnus }) : '', tr('gx.casc.avant')].filter(Boolean).join(' · ')}>
     <Cascade repos={tr('gx.casc.sur', { k: R.k, n: R.n })} aria={tr('gx.casc.titre')} montant={mC} court={court} etapes={[{ k: 'v', nom: tr('gx.casc.vente'), lib: tr('gx.casc.venteC'), v: R.vente, total: true, couleur: ton(1), part: '100\u00a0%' }, { k: 'a', nom: tr('gx.casc.achat'), lib: tr('gx.casc.achatC'), v: R.achat, couleur: ton(2), part: p(R.achat) },
       { k: 'f', nom: tr('gx.casc.frais'), lib: tr('gx.casc.fraisC'), v: R.frais, couleur: ton(4), part: p(R.frais) }, { k: 'r', nom: tr('gx.casc.reste'), lib: tr('gx.casc.resteC'), v: R.reste, total: true, couleur: VIF, part: p(R.reste) }]}/>
@@ -298,7 +300,7 @@ function Mur({ V, A, extras, blocs, periode = null, partiel = false, ecarte = nu
     if (!Array.isArray(V)) return null;
     const Vs = K.ventesValides(V, site), As = Array.isArray(A) ? (site ? A.filter((a) => a.plateforme === site) : A) : A, b = K.bornesG(P, Vs, now), Es = extras === undefined || A === undefined ? undefined : K.articlesDuVendu(Vs, As, extras, dateMiseEnLigneMs);
     const nomP = P.type === 'tout' ? tr('gx.depuisDebut') : P.type === 'annee' ? String(P.annee) : maj(nomMois(new Date(P.annee, P.mois, 1).getTime()));
-    return { V: Vs, Vp: K.dansG(Vs, b), A: As, Ap: Array.isArray(As) ? K.dansG(As, b) : As, E: Es, Ep: Array.isArray(Es) ? K.dansG(Es, b) : Es, items: extras === undefined ? undefined : (extras && extras.items) || null, P, b, periode: nomP, now, partiel, ecarte, owner, onAchats, onPrix, site, duo: blocs.includes('site') && blocs.includes('compte') && Vs.some((l) => l.compte) };
+    return { V: Vs, Vp: K.dansG(Vs, b), A: As, Ap: Array.isArray(As) ? K.dansG(As, b) : As, E: Es, Ep: Array.isArray(Es) ? K.dansG(Es, b) : Es, items: extras === undefined ? undefined : (extras && extras.items) || null, P, b, periode: nomP, now, partiel, ecarte, owner, onAchats, onPrix, site, duoC: blocs.indexOf('cascade') === blocs.indexOf('cumul') + 1, duo: blocs.includes('site') && blocs.includes('compte') && Vs.some((l) => l.compte) };
   }, [V, A, extras, P.type, P.annee, P.mois, site, now, partiel, ecarte, owner, onAchats, onPrix]);   // eslint-disable-line react-hooks/exhaustive-deps
   const vus = blocs.filter((k) => BLOCS[k] && !((k === 'annees' || k === 'matrice') && P.type !== 'tout'));
   const choisir = (t) => { setType(t); try { localStorage.setItem(CLE_P, t); } catch (_) { /* une commodité */ } };
@@ -313,7 +315,7 @@ function Mur({ V, A, extras, blocs, periode = null, partiel = false, ecarte = nu
       </div>}
       {avant}
       <div className="gx-grille">
-        {V === undefined ? vus.map((k) => lecture(k, H[k], LARGES.has(k))) : V === null ? <Cadre id="passu" large titre={tr('gx.passuTitre')} etat="passu"><p className="gx-vide">{tr('gx.passuVentes')}</p></Cadre> : vus.map((k) => BLOCS[k](x))}
+        {V === undefined ? vus.map((k) => lecture(k, H[k], LARGES.has(k), tailleDe(k, blocs))) : V === null ? <Cadre id="passu" large titre={tr('gx.passuTitre')} etat="passu"><p className="gx-vide">{tr('gx.passuVentes')}</p></Cadre> : vus.map((k) => BLOCS[k](x))}
       </div>
     </div>
   );
