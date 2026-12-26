@@ -10,10 +10,15 @@
 //      déjà au point ; sinon l'achat lui-même (20 jours + 10 de transport).
 //   4. PEUT-ÊTRE EN DOUBLE (la règle de src/retraitPreuves.js) : un colis compté que RIEN ne relie à un achat est peut-être l'un de ceux-ci.
 //      Un colis en cache au plus un : on compte `achats − colis non reliés` du même compte (compte pas su : retiré du total), et l'écran
-//      dit combien sont peut-être déjà au-dessus. Aucun achat n'est désigné comme étant ce colis.
+//      dit combien sont peut-être déjà au-dessus. Aucun achat n'est désigné comme étant ce colis. Lequel n'est pas compté deux fois : d'abord
+//      celui que l'e-mail de CE n° nomme, puis un achat arrivé à la MÊME rue (lue des deux côtés), sinon le plus ancien.
 // ════════════════════════════════════════════════════════════════════════════
 export const JOURS_MAX = 20, JOURS_TRANSPORT = 10, LECTURE_FRAICHE_MS = 24 * 3600000;
 const J = 86400000;
+const plat = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+// La rue écrite dans un lieu (« ACCUEIL …, 2 RUE DU PORT, 35000 VILLE » ⇒ « 2 rue du port ») ; pas de rue lue ⇒ '' (jamais le nom ni la ville seuls).
+export const rueDuLieu = (lieu) => { for (const m of String(lieu || '').split(',').map(plat)) if (/^(?:\d+ (?:bis |ter )?)?(?:rue|avenue|av|bd|boulevard|place|pl|quai|route|chemin|impasse|allee|cours|square|la basse|lieu dit|za|zac|zi) /.test(m + ' ') && m.split(' ').length > 1) return m; return ''; };
+export const memeNom = (a, b) => !!plat(a) && plat(a) === plat(b);
 const pos = (v) => (Number.isFinite(v) && v > 0 ? v : null);
 
 // Après quel instant cet achat passe « à vérifier » (null = aucune date lue : pas su, il reste compté).
@@ -26,7 +31,7 @@ export function finPret(x) {
 
 // achats    : [{ tx, uid, achatMs, arriveeMs, borneMs, luMs }] — au point d'après Vinted, sans n° ni code ;
 // finis     : Set de tx (retiré, reparti, coché) · montres : Set de tx (déjà une carte) ;
-// orphelins : [uid | ''] — un par colis COMPTÉ qu'aucune identité ne relie à un achat ('' = compte pas su).
+// orphelins : [uid | '' | { uid, lieu, nom }] — un par colis COMPTÉ qu'aucune identité ne relie à un achat ('' = compte pas su).
 // Rend { prets: [{ …, compte, fin }], vieux, n, doubles, luMs } — `n` = ceux qui comptent.
 export function pretsVinted({ achats = [], finis = null, montres = null, orphelins = [], maintenant = Date.now() } = {}) {
   const vus = new Set(), prets = [], vieux = [];
@@ -38,10 +43,15 @@ export function pretsVinted({ achats = [], finis = null, montres = null, orpheli
     if (fin != null && maintenant > fin) vieux.push({ ...a, tx, fin, compte: false }); else prets.push({ ...a, tx, fin, compte: true });
   }
   prets.sort((a, b) => (b.achatMs || 0) - (a.achatMs || 0));
-  const retirer = (l) => { for (let i = l.length - 1; i >= 0; i--) if (l[i].compte) { l[i].compte = false; return true; } return false; };
-  let inconnus = 0;
-  for (const u of orphelins || []) { const l = u ? prets.filter((x) => String(x.uid) === String(u)) : null; if (!l) inconnus++; else retirer(l); }
-  while (inconnus-- > 0 && retirer(prets));
+  const retirer = (l, o) => {
+    const libres = l.filter((x) => x.compte); if (!libres.length) return false;
+    const rue = rueDuLieu(o.lieu), nomme = o.nom ? libres.filter((x) => memeNom(x.nom, o.nom)) : [], ici = rue ? libres.filter((x) => rueDuLieu(x.lieu) === rue) : [];
+    const x = nomme.length === 1 ? nomme[0] : ici.length ? ici[ici.length - 1] : libres[libres.length - 1];
+    x.compte = false; x.dejaVu = nomme.length === 1 || ici.length > 0; return true; };
+  const orph = (orphelins || []).map((o) => (o && typeof o === 'object' ? o : { uid: o || '', lieu: '', nom: '' }));
+  // Ceux qui disent quelque chose d'abord (un nom, une rue), pour que le tirage par défaut ne prenne pas l'achat d'un autre.
+  const force = (o) => { const l = prets.filter((x) => !o.uid || String(x.uid) === String(o.uid)); return (o.nom && l.filter((x) => memeNom(x.nom, o.nom)).length === 1 ? 2 : 0) || (rueDuLieu(o.lieu) && l.some((x) => rueDuLieu(x.lieu) === rueDuLieu(o.lieu)) ? 1 : 0); };
+  for (const o of orph.map((x) => [x, force(x)]).sort((a, b) => b[1] - a[1] || (b[0].uid ? 1 : 0) - (a[0].uid ? 1 : 0)).map((x) => x[0])) retirer(o.uid ? prets.filter((x) => String(x.uid) === String(o.uid)) : prets, o);
   const n = prets.filter((x) => x.compte).length;
   const lus = prets.map((x) => pos(x.luMs)).filter(Boolean);
   return { prets, vieux, n, doubles: prets.length - n, luMs: lus.length ? Math.min(...lus) : null };

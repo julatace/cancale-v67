@@ -38225,6 +38225,10 @@ function AppCoeur() {
                         {gesteA('chercher', 'search', tr('v4.chercher'), () => { try { window.dispatchEvent(new Event('vrm:av4-chercher')); } catch (_) {} }, { 'data-av4-chercher': '' })}
                         {gesteA('trier', 'filter', tr('av.trierPar'), () => { try { window.dispatchEvent(new Event('vrm:av4-trier')); } catch (_) {} }, { 'data-av4-trier': '' })}
                       </Natif.Groupe> : null}
+                      {/* (26 déc., Julien : « trop de cadres ») À confirmer, Terminés, Annulés, Retours : ici, avec leur nombre. */}
+                      {vitrineAchatsCoque && !ordi && ((window.__vrmAv4 || {}).cases || []).length ? <Natif.Groupe attrs={{ 'data-av4-cases': '' }}>
+                        {window.__vrmAv4.cases.map((c) => gesteA('case-' + c.cle, { confirmer: 'check', termines: 'box', annules: 'close', retours: 'sync' }[c.cle] || 'box', c.libelle + (c.n == null ? '' : ' · ' + Number(c.n).toLocaleString(localeCourante())), () => { try { window.dispatchEvent(new CustomEvent('vrm:av4-case', { detail: { cle: c.cle } })); } catch (_) {} }, { 'data-av4-case': c.cle }))}
+                      </Natif.Groupe> : null}
                       {/* (22 déc., achats-plateformes) Les filtres en TUILES (période, montant, article relié), sous Chercher · Trier. */}
                       {/* (22 déc., Julien : « seulement Kops… mets ça dans le filtre, mieux ») Les SOURCES (Vinted · Leboncoin · Vestiaire · Kops) en tête
                           des filtres, au même rang : plus en bas de la feuille. */}

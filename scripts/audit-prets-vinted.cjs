@@ -32,6 +32,13 @@ async function controles(mut = {}) {
   r = M.pretsVinted({ achats: [a(1)], orphelins: ['A', 'A'], maintenant: NOW }); ok(r.n === 1, 'A3 un colis d’un AUTRE compte n’enlève rien');
   r = M.pretsVinted({ achats: [a(0, { arriveeMs: NOW - 21 * J }), a(1, { arriveeMs: NOW - 19 * J }), a(2, { borneMs: NOW - 22 * J }), a(3, { achatMs: NOW - 31 * J }), a(4, { achatMs: NOW - 25 * J }), a(5, { achatMs: null })], maintenant: NOW });
   ok(r.vieux.map((x) => x.tx).join() === '9000,9002,9003' && r.n === 3, `A4 plus de 20 jours après l’arrivée ⇒ à vérifier, hors compte : ${r.vieux.map((x) => x.tx).join()}`);
+  { const L3 = [a(0, { lieu: 'Tabac, 2 rue du Banc, 35000 Rennes', nom: 'Pull' }), a(2, { lieu: 'Autre, 9 quai du Test, 35000 Rennes', nom: 'Pull' }), a(4, { lieu: 'Autre, 9 quai du Test', nom: 'Veste Exemple' })];
+    let q = M.pretsVinted({ achats: L3, orphelins: [{ uid: 'A', lieu: 'TABAC, 2 RUE DU BANC, 35000 RENNES', nom: '' }], maintenant: NOW });
+    ok(q.n === 2 && q.prets.find((x) => x.tx === '9000').compte === false && q.prets.find((x) => x.tx === '9000').dejaVu === true, 'A6 un colis sans achat relié, à la même rue : c’est l’achat de cette rue qui n’est pas compté deux fois');
+    q = M.pretsVinted({ achats: L3, orphelins: [{ uid: 'A', lieu: 'Agence, 1 rue Ailleurs', nom: 'Veste Exemple' }], maintenant: NOW });
+    ok(q.n === 2 && q.prets.find((x) => x.tx === '9004').compte === false, 'A7 l’e-mail de CE n° nomme l’article : lui d’abord');
+    q = M.pretsVinted({ achats: L3, orphelins: [{ uid: 'A', lieu: '', nom: 'Pull' }], maintenant: NOW });
+    ok(q.n === 2 && !q.prets.some((x) => x.dejaVu), 'A8 deux achats du même nom : aucun n’est désigné'); }
   ok(M.ageLecture(NOW - 3 * J, NOW) === 3 && M.ageLecture(NOW - 5 * 3600000, NOW) == null && M.ageLecture(null, NOW) == null, 'A5 lecture de plus de 24 h ⇒ son âge ; moins, ou pas su ⇒ rien');
   // L'onglet d'Achats : le même nombre, chaque achat une fois.
   const O = await charger(ONG, mut[ONG]);
@@ -49,7 +56,7 @@ async function controles(mut = {}) {
   const C = sansCom(mut.compta ? lire('src/ecrans/Comptabilite.jsx').replace(mut.compta[0], mut.compta[1]) : lire('src/ecrans/Comptabilite.jsx'));
   ok(/total:\s*emailList\.length \+ extra\.length \+ prets21\.n/.test(C), 'D1 `pickupUnion.total` (Aujourd’hui, onglet, badge, publication) compte les prêts');
   ok(/pickupUnion\.extra\.map\(tupleVinted\), pickupUnion\.pretsVinted\.prets\.filter\(\(x\) => x\.compte\)/.test(C), 'D2 la liste publiée (widget) les porte, comptés seulement');
-  ok(/montres: montres21/.test(C) && /finis: finis21/.test(C) && /orphelins: emailList/.test(C) && /auPoint21\.has/.test(C), 'D3 règle nourrie par les identités : cartes montrées, fins, colis non reliés, au point d’après Vinted');
+  ok(/montres: montres21/.test(C) && /finis: finis21/.test(C) && /orphelins: emailList/.test(C) && /achats: vintedToPickup\.map/.test(C) && /convDe21\.get\(String\(o\.conversation_id/.test(C), 'D3 règle nourrie par les identités : cartes montrées, fins, colis non reliés, au point d’après Vinted');
   const S = lire('api/_lib/statuts-regle.js'); const f = /const isAtRelayStatus = (.*?);\n/.exec(S); const at = f ? eval(f[1]) : () => false;   // eslint-disable-line no-eval
   ok(at('Le colis est prêt à être retiré au point relais') && !at('Commande livrée !') && !at('Commande finalisée'), 'D4 « prêt à être retiré » oui ; « Commande livrée ! » n’est pas à retirer');
   return ko;

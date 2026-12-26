@@ -29,13 +29,15 @@ export default function CarteRetraitsOrdi({ points: tous = [], onPoint = null })
     const ici = Number(r.lat).toFixed(4) + ',' + Number(r.lon).toFixed(4); if (places.has(ici)) return null; places.add(ici);
     return { cle: String(x.cle), lat: Number(r.lat), lon: Number(r.lon), n: x.n, nom: x.nom, sorte: x.sorte || 'aretirer' }; }).filter(Boolean);
   if (!points.length) return null;
+  // Un point sans position sûre n'est pas placé : il est COMPTÉ, jamais caché.
+  const reste = tous.length - points.filter((x, i) => lisible(repereDe(groupes[i] || {}, trouves))).length;
   const aller = (cle, r) => { if (onPoint) onPoint(cle, (r && r.sorte) || (reperes.find((x) => x.cle === cle) || {}).sorte || 'aretirer'); };
   // La place relative de chaque repère (la même projection à plat, le même air autour) tant que le fond n'est pas dessiné.
   const lats = reperes.map((r) => r.lat), lons = reperes.map((r) => r.lon);
   const part = (v, l) => { const a = Math.min(...l), b = Math.max(...l); return b - a < 1e-6 ? 0.5 : (v - a) / (b - a); };
   const btn = (x) => <button key={x.cle} type="button" className={'n-cp-repere' + (x.sorte === 'enroute' ? ' is-enroute' : '')} data-cp-repere={x.cle} aria-label={`${x.nom || ''} · ${x.n}`} onClick={() => aller(x.cle, x)}><Picto/>{x.n}</button>;
   return (
-    <div className="apt-geo av3-carte-geo" data-av-carte={String(reperes.length)} data-av-carte-etat={etat} data-grand={grand ? '1' : '0'} role="region" aria-label={tr('retraits.p.carteAria')} data-noswipe="1">
+    <div className="apt-geo av3-carte-geo" data-av-carte={String(reperes.length)} data-av-carte-reste={String(reste)} data-av-carte-etat={etat} data-grand={grand ? '1' : '0'} role="region" aria-label={tr('retraits.p.carteAria')} data-noswipe="1">
       {etat !== 'dessine' ? (reperes.length
         ? <div className="apt-geo-plan">{reperes.map((r) => <span key={r.cle} className="apt-geo-place" style={{ left: `${14 + 72 * part(r.lon, lons)}%`, top: `${74 - 48 * part(r.lat, lats)}%` }}>{btn(r)}</span>)}</div>
         : <div className="apt-geo-noms">{points.slice(0, 4).map((x) => <button key={x.cle} type="button" className="apt-geo-nom" onClick={() => aller(String(x.cle), x)}><Picto/><b>{x.n}</b><span>{x.nom}</span></button>)}</div>) : null}

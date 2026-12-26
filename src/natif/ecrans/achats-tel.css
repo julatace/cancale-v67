@@ -115,10 +115,10 @@
 .apt-rail:not(.apt-rail-seul) .apt-frise > li > span { display: none; }
 .apt-rail-seul { overflow: visible; }
 .apt-rail-seul > .apt-carte { flex: 1 1 auto; min-width: 0; }
-.apt-rail-seul > .apt-colis { display: grid; grid-template-columns: 136px minmax(0, 1fr); align-content: start; }
-.apt-rail-seul > .apt-colis > :not(.apt-colis-photo, .apt-colis-textes) { grid-column: 1 / -1; }
-.apt-rail-seul > .apt-colis > .apt-colis-photo { width: 136px; height: 136px; border-bottom-right-radius: 10px; }
-.apt-rail-seul > .apt-colis > .apt-colis-textes { padding: 11px 12px 8px; gap: 3px; }
+.apt-rail-seul > .apt-colis:not(.est-double) { display: grid; grid-template-columns: 136px minmax(0, 1fr); align-content: start; }
+.apt-rail-seul > .apt-colis:not(.est-double) > :not(.apt-colis-photo, .apt-colis-textes) { grid-column: 1 / -1; }
+.apt-rail-seul > .apt-colis:not(.est-double) > .apt-colis-photo { width: 136px; height: 136px; border-bottom-right-radius: 10px; }
+.apt-rail-seul > .apt-colis:not(.est-double) > .apt-colis-textes { padding: 11px 12px 8px; gap: 3px; }
 .apt-rail-seul > .apt-colis > :is(.apt-code, .apt-suivi) { padding-top: 12px; }
 .apt-point-plus { grid-column: 1 / -1; display: grid; gap: 8px; }
 .apt-resume { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 var(--apt-marge) 10px; font: 500 13px/18px var(--n-police); color: var(--apt-gris); font-variant-numeric: tabular-nums; }
@@ -128,25 +128,35 @@
 .av3-ordi .apt-rail-seul { grid-template-columns: minmax(0, 440px); }
 .av3-ordi .apt-rail-seul > .apt-carte { max-width: none; }
 
-/* « Prêts, d'après Vinted » (téléphone et ordinateur) : des lignes, pas des cartes de retrait. */
-.apt-prets { margin: 0 0 18px; min-width: 0; }
-.apt-prets-note { margin: 0 var(--apt-marge) 10px; font: 400 13px/18px var(--n-police); color: var(--apt-gris); }
-.apt-prets-liste { margin: 0 var(--apt-marge); border: 1px solid var(--apt-filet); border-radius: var(--apt-r); background: var(--apt-carte); overflow: hidden; }
-.apt-pret { position: relative; display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px 14px; padding: 14px; color: var(--apt-encre); font-family: var(--n-police); }
-.apt-pret + .apt-pret { border-top: 1px solid var(--apt-filet); }
-.apt-pret > .apt-photo { width: 76px; height: 76px; }
-.apt-pret > .apt-textes { min-height: 76px; }
-.apt-pret-lieu { font: 400 13px/18px var(--n-police); color: var(--apt-gris); overflow-wrap: anywhere; }
-.apt-pret-gestes { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.apt-barre { display: flex; align-items: flex-start; gap: 6px; margin: 0 var(--apt-marge); min-width: 0; }
+.apt-barre > .stc { flex: 1 1 auto; min-width: 0; margin: 0 !important; padding: 0 !important; }
+.apt-filtres { flex: none; }
+/* (26 déc., Julien : « comme l'autre ») À RETIRER : la carte d'« En route », deux fois plus large — le QR ou le code à côté de la photo. */
+.apt-rail > .apt-colis.est-double { flex: 0 0 88%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-content: start; scroll-snap-stop: always; }
+.apt-rail-seul > .apt-colis.est-double { flex: 1 1 100%; }
+.apt-colis.est-double > .apt-colis-photo { width: auto; height: auto; aspect-ratio: 1; border-radius: 0; }
+.apt-colis.est-double.est-sans-photo > .apt-montrer, .apt-colis.est-double.est-sans-code > .apt-colis-photo { grid-column: 1 / -1; }
+.apt-colis.est-double > :is(.apt-colis-textes, .apt-colis-bas) { grid-column: auto; padding: 10px; }
+.apt-colis-bas { display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; min-width: 0; }
+.apt-dernier { font: 600 13px/18px var(--n-police); color: var(--apt-encre); text-align: center; }
+.est-sans-photo > .apt-colis-textes > .apt-pastille { position: static; align-self: flex-start; margin-bottom: 4px; background: var(--apt-creux); color: var(--apt-encre); }
+.apt-propose .apt-photo { width: 100%; height: 100%; border-radius: 0; }
+.apt-propose .apt-photo img { filter: brightness(.55); }
+.apt-propose > b { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; text-align: center; color: #fff; font: 650 15px/20px var(--n-police); }
+.est-sans-photo .apt-montrer { min-height: 104px; }
+.est-sans-photo .apt-montrer.est-qr.et-code { flex-direction: row !important; }
+.est-mail { gap: 4px; padding: 12px; text-align: center; }
+.est-mail > b { font: 600 15px/20px var(--n-police); color: var(--apt-encre); }
+.apt-sous { font: 400 13px/18px var(--n-police); color: var(--apt-gris); }
+.av3-cr-sans-image > .av3-cr-photo { aspect-ratio: auto !important; height: 60px; }
+.av3-cr-sans-image > .av3-cr-photo .av3-sans-photo { visibility: hidden; }
+.av3-cr-sans-image > .av3-cr-photo > .av3-cr-arrive { left: 50px; bottom: 13px; max-width: calc(100% - 112px); }
+
+.apt-prets-note { margin: 0; font: 400 13px/18px var(--n-police); color: var(--apt-gris); }
+.apt-relier { align-self: flex-start; margin-top: 6px !important; }
 .apt-couverture { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin: 0 var(--apt-marge) 8px; min-height: 44px; }
 .apt-couverture > p { margin: 0; font: 400 13px/18px var(--n-police); color: var(--apt-gris); font-variant-numeric: tabular-nums; }
-.av3-ordi :is(.apt-prets-note, .apt-prets-liste, .apt-couverture) { margin-inline: 0; }
-.av3-ordi .apt-pret { grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; padding: 12px 16px; }
-.av3-ordi .apt-pret > .apt-photo { width: 64px; height: 64px; }
-.av3-ordi .apt-pret > .apt-textes { min-height: 0; gap: 2px; }
-.av3-ordi .apt-pret .apt-titre { font-size: 14px; line-height: 20px; }
-.av3-ordi .apt-pret .apt-prix > b { font-size: 14px !important; line-height: 20px !important; }
-.av3-ordi .apt-pret-gestes { grid-column: auto; }
+.av3-ordi .apt-couverture { margin-inline: 0; }
 .apt-attente .n-os { display: block; border-radius: 6px; }
 @media (max-width: 359px) { .apt-tete { grid-template-columns: 80px minmax(0, 1fr); gap: 12px; } .apt-tete > .apt-photo { width: 80px; height: 80px; } .apt-itineraire > span { display: none; } }
 
@@ -192,10 +202,24 @@
   html:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce[aria-checked="true"] { background-color: var(--vrm-vif-fond) !important; border-color: var(--vrm-vif) !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce[aria-checked="true"] :is(.stc-puce-lib, .stc-puce-n) { color: var(--vrm-vif) !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce[aria-checked="true"]::before { content: none !important; display: none !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .stc-defile.av3-onglets { grid-template-columns: repeat(12, minmax(0, 1fr)) !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce { grid-column: span 4 !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce:nth-child(n+4) { grid-column: span 6 !important; flex-direction: row !important; align-items: center !important; height: 44px !important; min-height: 44px !important; padding: 0 12px !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce:nth-child(n+4) .stc-puce-n { font: 600 15px/20px var(--n-police) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .apt-barre .stc-defile.av3-onglets.av3-onglets { display: flex !important; flex-wrap: wrap !important; gap: 6px !important; padding: 0 !important; margin: 0 !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; transform: none !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .apt-barre .stc { width: auto !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce.stc-puce::after { content: none !important; display: none !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce.stc-puce { flex: 1 1 auto !important; width: auto !important; flex-direction: row !important; align-items: center !important; justify-content: center !important; gap: 5px !important; height: 44px !important; min-height: 44px !important; min-width: 0 !important; padding: 0 5px !important; border-radius: 8px !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce.stc-puce .stc-puce-lib { font: 600 13.5px/18px var(--n-police) !important; color: var(--apt-encre) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce.stc-puce .stc-puce-n { font: 600 13.5px/18px var(--n-police) !important; color: var(--apt-gris) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce.stc-puce[aria-checked="true"] :is(.stc-puce-lib, .stc-puce-n) { color: var(--vrm-vif) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel > :is(.apt-geo, .apt-geo-place-gardee, .apt-liste, .apt-point-retrait, .apt-prets, .apt-resume, .apt-couverture, .apt-barre) { margin-block: 0 !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-montrer { all: unset !important; box-sizing: border-box !important; min-width: 0 !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; cursor: pointer !important; container-type: inline-size !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-montrer:focus-visible, html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 :is(.apt-propose, .apt-ouvrir):focus-visible { outline: 2px solid var(--vrm-vif) !important; outline-offset: -3px !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-montrer.est-qr { gap: 4px !important; padding: 10px !important; background: #fff !important; color: #0A0A0B !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-montrer.est-qr > img { display: block !important; width: min(100%, 156px) !important; height: auto !important; aspect-ratio: 1 !important; object-fit: contain !important; image-rendering: pixelated !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-montrer.est-qr.et-code > img { width: min(82%, 132px) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-montrer.est-qr > b { font: 750 21px/24px ui-monospace, "SF Mono", Menlo, monospace !important; letter-spacing: .04em !important; color: #0A0A0B !important; white-space: nowrap !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-montrer.est-code { gap: 4px !important; padding: 8px !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-montrer.est-code > .av3-code-lib { font: 500 12px/16px var(--n-police) !important; color: var(--apt-gris) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-montrer.est-code > b { display: flex !important; flex-wrap: wrap !important; justify-content: center !important; gap: 0 .35em !important; font: 750 min(60px, calc(150cqw / max(var(--apt-lettres, 4), 3)))/1.08 ui-monospace, "SF Mono", Menlo, monospace !important; color: var(--apt-encre) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-propose { all: unset !important; position: absolute !important; inset: 0 !important; cursor: pointer !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel > .av3-frang .stc-defile { padding-inline: var(--apt-marge) !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel > .av3-frang .stc-puce { border-radius: 8px !important; min-height: 44px !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .n-v4-col { padding-inline: var(--apt-marge) !important; margin-block: 8px 0 !important; }
