@@ -9326,9 +9326,16 @@ function vrmVerifVisible(sel) {
       : `<p class="note5" data-bilan-relances="${r.envoyees != null ? r.envoyees : ''}" data-bilan-ventes="${r.ventes != null ? r.ventes : ''}">${esc(TU('bi_relances', { n: r.envoyees != null ? r.envoyees : '—', v: r.ventes != null ? r.ventes : '—' }))}${d.sansAchat ? ' · ' + esc(TU('bi_sans_achat', { n: d.sansAchat })) : ''}</p>${r.ventes ? `<p class="note5" data-bilan-montant>${esc(TU('bi_montant', { m: eur5(r.montant) }))}</p>` : ''}<p class="note5">${esc(TU('bi_note'))}</p>`;
     return `<section class="sec6" data-bilan="${quoi}"><h3>${esc(TU('bi_titre'))}</h3>${corps}</section>`;
   }
+  // 5.806 : « Essai » (rien ne part, chaque lot est montré) ou « Envoyer » ; dessous, les derniers lots qui seraient partis.
+  function lotEssaiHtml() {
+    const v = bmVal('lotFavoris').essai, essai = v === true || v === 'oui';
+    const l = biData && biData.data && biData.data.lots && Array.isArray(biData.data.lots.essais) ? biData.data.lots.essais : [];
+    return `<div class="rg6" data-lot-essai="${essai ? 'oui' : 'non'}"><span><b>${esc(TU('lot_mode'))}</b></span><div class="vu-seg vue5" role="group">${[['oui', 'lot_mode_essai', essai], ['non', 'lot_mode_reel', !essai]].map(([x, k, on]) => `<button type="button" data-bm-choix="lotFavoris.essai" data-bm-v="${x}" aria-pressed="${on}">${esc(TU(k))}</button>`).join('')}</div></div>`
+      + (essai ? (l.length ? l.map((x) => `<p class="note5" data-lot-essai-ligne>${esc(TU('lot_essai_ligne', { n: x.n, s: eur5(x.somme), p: eur5(x.prix) }))}</p>`).join('') : `<p class="note5" data-lot-essai-vide>${esc(TU('lot_essai_vide'))}</p>`) : '');
+  }
   function lotAutoDetailHtml() {
     const tx = Number(bmVal('lotFavoris').taux) || 10;
-    return bmSectionHtml('lotFavoris', `<p class="note5" data-lot-auto-note>${esc(TU('lot_auto_note'))}</p><div class="rg6"><span><b>${esc(TU('lot_taux'))}</b></span><div class="vu-seg vue5" role="group">${[5, 10, 15, 20].map((t) => `<button type="button" data-bm-choix="lotFavoris.taux" data-bm-v="${t}" aria-pressed="${tx === t}">−${t} %</button>`).join('')}</div></div>${precieuxBloqueHtml()}`, 'lot_auto_titre') + bilanHtml('lot');
+    return bmSectionHtml('lotFavoris', `<p class="note5" data-lot-auto-note>${esc(TU('lot_auto_note'))}</p><div class="rg6"><span><b>${esc(TU('lot_taux'))}</b></span><div class="vu-seg vue5" role="group">${[5, 10, 15, 20].map((t) => `<button type="button" data-bm-choix="lotFavoris.taux" data-bm-v="${t}" aria-pressed="${tx === t}">−${t} %</button>`).join('')}</div></div>${lotEssaiHtml()}${precieuxBloqueHtml()}`, 'lot_auto_titre') + bilanHtml('lot');
   }
   function brouillonsDetailHtml() {
     return bmSectionHtml('brouillonsAuto', `<p class="note5" data-br-note>${esc(TU('br_note'))}</p><p class="note5">${esc(TU('br_ou'))}</p>${precieuxBloqueHtml()}`, 'bm_brouillons');

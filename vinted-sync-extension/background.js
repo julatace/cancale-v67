@@ -30157,7 +30157,7 @@ async function relireEnLigneDepot(uid, itemId, attendu) {
 // La fonction « lot » de Vinted côté vendeur n'est PAS dans les captures (`lotAppris` ne voit que des lots faits par des
 // acheteurs) : le lot part en MESSAGE, l'acheteur crée le lot et l'offre se règle dans SA conversation. Aucune offre sur
 // un seul article au prix du lot (elle vendrait UN article au prix de plusieurs).
-const LOTS_AUTO_FAITS = 'vrmLotsAuto', LOTS_AUTO_PREVUS = 'vrmLotsAutoPrevus', LOTS_AUTO_VERROU = 'vrmLotsAutoVerrou';
+const LOTS_AUTO_FAITS = 'vrmLotsAuto', LOTS_AUTO_PREVUS = 'vrmLotsAutoPrevus', LOTS_AUTO_VERROU = 'vrmLotsAutoVerrou', LOTS_AUTO_ESSAIS = 'vrmLotsAutoEssais';
 async function lotFavorisAuto(uid) {
   const verrou = await prendreVerrouStock(LOTS_AUTO_VERROU, OFFRES_VERROU_MS);
   if (!verrou) return 0;
@@ -30187,6 +30187,16 @@ async function lotFavorisAuto(uid) {
     if (change) await chrome.storage.local.set({ [LOTS_AUTO_PREVUS]: pv });
     if (!due) return 0;
     const cle = lrCleLot(due.g.receiver, due.g.items);
+    // 5.806 (26 déc., Julien : « on va tester la proposition d'offres de lots ») MODE ESSAI : ce qui SERAIT parti est noté (le nombre d'articles,
+    //  leur somme, le prix proposé), RIEN n'est envoyé, et le lot n'est pas marqué « fait » : il partira pour de vrai quand l'essai s'arrête.
+    if (B.lotFavoris.essai === true) {
+      const e = (await chrome.storage.local.get(LOTS_AUTO_ESSAIS))[LOTS_AUTO_ESSAIS] || {}, l = Array.isArray(e[String(uid)]) ? e[String(uid)] : [];
+      if (!l.some((x) => x && x.cle === cle)) { l.unshift({ cle, at: Date.now(), n: due.g.items.length, somme: due.g.offre.somme, prix: due.g.offre.prix }); e[String(uid)] = l.slice(0, 20); }
+      delete pv[due.k];
+      await chrome.storage.local.set({ [LOTS_AUTO_ESSAIS]: e, [LOTS_AUTO_PREVUS]: pv });
+      noterDiag('lot_auto_essai');
+      return 0;
+    }
     const marqueAuto = Date.now();
     try { const m = (await chrome.storage.local.get(LOTS_AUTO_FAITS))[LOTS_AUTO_FAITS] || {}; const u = m[String(uid)] = m[String(uid)] || {}; if (u[cle]) return 0; u[cle] = marqueAuto; const ks = Object.keys(u); if (ks.length > 2000) delete u[ks[0]]; await chrome.storage.local.set({ [LOTS_AUTO_FAITS]: m }); } catch (_) { return 0; }
     delete pv[due.k]; await chrome.storage.local.set({ [LOTS_AUTO_PREVUS]: pv });
@@ -55348,7 +55358,7 @@ function lrPlancher(mini, regle, prix) {
 // Ses réglages (section `lotFavoris` / `relanceOffres` de vinted_bleam, par compte).
 // (22 nov., ext. 5.438 — Julien, choix 6) `actif` = « Proposer seul » : le lot part SEUL aux personnes qui aiment ≥ 2 articles
 // (éteint par défaut ; allumer = SA confirmation). Éteint, le lot reste proposé sur SON toucher comme avant.
-function lrReglageLot(o) { const x = o && typeof o === 'object' ? o : {}; return { actif: x.actif === true, taux: lrEnt(x.taux, LR_TAUX_LOT_MIN, LR_TAUX_LOT_MAX, LR_TAUX_LOT_DEFAUT) }; }
+function lrReglageLot(o) { const x = o && typeof o === 'object' ? o : {}; return Object.assign({ actif: x.actif === true, taux: lrEnt(x.taux, LR_TAUX_LOT_MIN, LR_TAUX_LOT_MAX, LR_TAUX_LOT_DEFAUT) }, x.essai === true || x.essai === 'oui' ? { essai: true } : {}); }   // 5.806 `essai` : le lot est montré, rien ne part
 // (5.438) `messages` : SES versions du message joint à la relance ({pseudo}, {prix}, {article}) — tirées au hasard, jamais
 // la même deux fois de suite ; aucune ⇒ la contre-offre part seule (comme avant).
 // (21 déc.) `acceptee` : aussi une CONTRE-OFFRE au prix accepté à l'offre acceptée pas payée (non par défaut). L'offre acceptée
@@ -57173,6 +57183,7 @@ async function bilanAutoCarte(msg, sender) {
   const o = await compteVintedDeLOnglet(sender);
   if (!o) return { ok: false, code: 'site', raison: 'Ouvre Vinted, connecté sur ton compte.' };
   const b = await bilanAutoDe(o.uid);
+  if (b && b.lots) { try { b.lots.essais = (((await chrome.storage.local.get(LOTS_AUTO_ESSAIS))[LOTS_AUTO_ESSAIS] || {})[String(o.uid)] || []).slice(0, 5).map((x) => ({ at: x.at, n: x.n, somme: x.somme, prix: x.prix })); } catch (_) {} }   // 5.806 : le mode essai des lots
   return b || { ok: false, code: 'stockage' };
 }
 async function relancesCarte(msg, sender) {

@@ -183,7 +183,7 @@ async function controles(SRC, dit) {
     const f = fond({ store: {} });               // argent et colis : pas su ⇒ réserve entière (5 + 3 + 2 + 3)
     for (let i = 0; i < 4; i++) await f.ctx.tickImport();
     const n = pagesLues(f.j).length;
-    dit(n === 4, '10. argent et colis « pas su » : l’import s’arrête à 4 (20 − 16 réservées, dont 3 pour le suivi des achats expédiés — 5.409)', `${n} page(s)`);
+    dit(n === 7, '10. argent et colis « pas su » : l’import s’arrête à 7 (20 − 13 réservées ; le suivi des achats a son compte — 5.806)', `${n} page(s)`);
     dit(f.j.diags.includes('import_laisse_la_place') && etat(f).pause && etat(f).pause.cause === 'budget', '10. et il le dit (pause « budget »)');
     await f.ctx.capterDatesVersement(UID).catch(() => 0);
     dit(lect(f.store) <= 20, '10. le total reste sous 20', `lectures=${lect(f.store)}`);
