@@ -269,6 +269,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   const actions = actionLot && (Array.isArray(actionsEcran) ? actionsEcran : []).every((x) => x.cle !== 'relierSurs') ? [...(actionsEcran || []), actionLot] : (actionsEcran || []);
   const onAction = (cle, sel) => { if (cle === 'relierSurs' && liaison) { liaison.lot(sel.map((a) => lienDe(a)).filter(Boolean)); return; } if (onActionEcran) onActionEcran(cle, sel); };
   const [reglerOuvert, setReglerOuvert] = React.useState(false);
+  const [mailOuvert, setMailOuvert] = React.useState(false);   // (26 déc.) au téléphone, « Vendue · par e-mail » : une ligne et son nombre, ses ventes au toucher (elles repoussaient les annonces de 500 px)
   const [menuSites, setMenuSites] = React.useState(false);
   const [menuActions, setMenuActions] = React.useState(false);
   const [action, setAction] = React.useState(null);          // l'action choisie ⇒ la liste est en SÉLECTION
@@ -587,7 +588,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
       </div>
     </DansFiche>; };
   const nMail = lesMail.length + seulesM.length;
-  const parMailHaut = nMail && ['enligne', 'toutes', 'vendue'].includes(filtre.etat) && !A ? <Groupe titre={tr('vm.statut')} attrs={{ 'data-vm-annonces': String(nMail), 'data-vem-seules': String(seulesM.length) }}>
+  const parMailHaut = nMail && ['enligne', 'toutes', 'vendue'].includes(filtre.etat) && !A ? <Groupe titre={tr('vm.statut')} repli={!ordinateur ? { ouvert: mailOuvert, onBascule: () => setMailOuvert((o) => !o), n: nMail } : undefined} attrs={{ 'data-vm-annonces': String(nMail), 'data-vem-seules': String(seulesM.length) }}>
     {lesMail.map((a) => { const an = (a.annonces || []).find((x) => x && x.site === 'vinted' && x.venteMail) || (a.annonces || [])[0] || {};
       return <Rangee key={a.cle} vignette={<Vignette src={a.photo || ''} alt="" taille={44} image={a.photo && Photo ? Photo(a.photo) : null}/>} titre={a.titre || tr('egalite.sansTitre')} lignes={2}
       plaque={a.numero ? <Plaque numero={a.numero}/> : null} sousTitre={[(a.annonces || []).map((x) => x.pseudo).filter(Boolean)[0] || '', an.venduLe ? dateVente(an.venduLe) : ''].filter(Boolean).join(' · ')} fin="chevron"

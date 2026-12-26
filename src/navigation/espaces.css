@@ -130,5 +130,6 @@
   .n-v3-bloc > .n-v3-tete:has(.n-barre-gauche > button[data-v3-retour]) + .n-v3-titre-ligne.n-v3-titre-ligne.n-v3-titre-ligne { left: 54px !important; }
   .vrm-main > .vrm-esp-bandeau + .n-v3-bloc > .n-v3-titre-ligne { left: 54px !important; right: 150px !important; }
   :is(.vrm-main[data-ecran="messages"] > .n-v3-bloc, .vrm-esp-bandeau + .n-v3-bloc) .n-v3-titre-dessous { margin: 0 !important; padding: 0 !important; height: auto !important; font: 700 22px/28px var(--n-police) !important; letter-spacing: -.02em !important; color: var(--ro-t) !important; white-space: nowrap !important; }
+  :is(.vrm-main[data-ecran="messages"] > .n-v3-bloc, .vrm-esp-bandeau + .n-v3-bloc) > .n-v3-tete > .n-barre-gauche { margin: 0 auto 0 -8px !important; width: 44px !important; flex: none !important; }
 }
 }

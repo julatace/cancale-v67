@@ -15,6 +15,9 @@
   .vrm-main .vg-ms-vues .n-segmente > .n-segmente-choix::before { content: none !important; display: none !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main .vg-ms-vues .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix > .n-segmente-libelle { line-height: 20px !important; color: inherit !important; -webkit-text-fill-color: currentColor !important; }
   .vrm-main .vg-ms-vues .n-segmente-n { width: auto !important; height: auto !important; min-width: 0 !important; padding: 0 !important; background: none !important; font: inherit !important; color: var(--vrm-vif) !important; }
+  .vrm-main .vrm-ms-tete-liste { padding: 8px 16px 0 !important; margin: 0 !important; height: auto !important; }
+  .vrm-main .vrm-ms-tete-liste .vrm-ui-afaire { padding: 0 !important; margin: 0 !important; }
+  .vrm-main .vg-ms-groupe-h .n-v4-compte { overflow: visible !important; }
   .vrm-main .vg-ms-groupe { margin: 0 0 8px !important; }
   .vrm-main .vg-ms-groupe-h { padding: 12px 16px 8px !important; }
   .vrm-main .vg-ms-groupe-h .n-v4-av { border-radius: 5px !important; }

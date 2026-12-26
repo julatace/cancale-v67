@@ -95,5 +95,11 @@
   .vrm-fs[data-impr-papier-feuille] .vrm-etiq-tuile { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
   .vrm-fs[data-impr-papier-feuille] .vrm-etiq-tuile[data-coche="1"] { border-color: var(--vrm-vif) !important; background: var(--vrm-vif-fond) !important; }
   .vrm-fs[data-impr-papier-feuille] .vrm-etiq-tuile[data-coche="1"] .vrm-etiq-diode { background: var(--vrm-vif) !important; }
+
+  /* La fiche d'une annonce sans N° (Annonces.jsx) : le nom de l'écran d'avant se coupait (« A… ») contre le titre : la flèche seule. */
+  .n-poussee[data-eg-fiche] { background: var(--ro-page) !important; border-radius: 0 !important; }
+  .n-poussee[data-eg-fiche] .n-barre-retour-libelle { display: none !important; }
+  .n-poussee[data-eg-fiche] .n-groupe-carte { border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; background: var(--ro-1) !important; box-shadow: none !important; }
+  .n-poussee[data-eg-fiche] .n-vignette, .n-poussee[data-eg-fiche] .n-vignette > * { border-radius: 6px !important; }
 }
 }
