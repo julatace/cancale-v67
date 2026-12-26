@@ -2875,6 +2875,28 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .ac9-p { display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 24px; }
   .ac9-p { display: flex; flex-direction: column; gap: 10px; }
   .ac9 { border-radius: 12px; background: var(--n-carte, transparent); box-shadow: 0 0 0 1px var(--n-trait, rgb(0 0 0 / .08)); overflow: hidden; }
+  /* (26 déc., 5.806) Achats : onglets, points relais, tableau. Couleurs du panneau (son thème). */
+  .ac9-seg { margin: 0 0 4px; } .carte[data-grand] .ac9-p { gap: 14px; }
+  .aa9-p { border: 1px solid color-mix(in srgb, var(--n-encre) 10%, transparent); border-radius: 12px; overflow: hidden; }
+  .aa9-p > header { display: flex; align-items: center; gap: 10px; padding: 14px 16px; color: var(--n-encre); } .aa9-p > header svg { flex: none; color: var(--n-encre-2); } .aa9-p > header b { font: 600 14px/20px var(--n-police, system-ui); min-width: 0; } .aa9-p > header small { margin-left: auto; white-space: nowrap; font: 400 12.5px/18px var(--n-police, system-ui); color: var(--n-encre-2); }
+  .aa9-pc { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); } .aa9-pc > .vig { width: 56px; height: 56px; border-radius: 8px; flex: none; object-fit: cover; }
+  .aa9-pt { flex: 1 1 0; min-width: 0; display: grid; gap: 1px; } .aa9-pt b { font: 500 14px/20px var(--n-police, system-ui); color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .aa9-pt small, .aa9-pk small { font: 400 12.5px/17px var(--n-police, system-ui); color: var(--n-encre-2); }
+  .aa9-pc > :is(.vu-btn, .aa9-pv) { width: 132px; justify-content: center; } .aa9-q .vu-btn { flex: none !important; width: auto !important; } .aa9-pk { flex: 0 0 170px; display: grid; } .aa9-pk .ac9-code { font: 600 22px/28px var(--n-police, system-ui); letter-spacing: .06em; color: var(--n-encre); font-variant-numeric: tabular-nums; } .aa9-pk i { font: 400 13px/20px var(--n-police, system-ui); font-style: normal; color: var(--n-encre-2); } .aa9-pc > .vu-btn { flex: none; text-decoration: none; display: inline-flex; align-items: center; }
+  .aa9-c { display: flex; align-items: baseline; gap: 10px; padding: 8px 0 10px; } .aa9-c b { font: 600 14px/20px var(--n-police, system-ui); color: var(--n-encre); } .aa9-c small, .aa9-c em { font: 400 12.5px/18px var(--n-police, system-ui); font-style: normal; color: var(--n-encre-2); } .aa9-c em { margin-left: auto; }
+  .aa9-t { list-style: none; margin: 0; padding: 0; } .aa9-t > li { border-bottom: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); }
+  .aa9-r { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.2fr) 76px; gap: 0 16px; align-items: center; min-height: 64px; padding: 6px 4px; color: var(--n-encre); text-decoration: none; font: 400 13.5px/19px var(--n-police, system-ui); } a.aa9-r:hover { background: color-mix(in srgb, var(--n-encre) 4%, transparent); }
+  .aa9-h { min-height: 36px; border-bottom: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); font: 500 12.5px/16px var(--n-police, system-ui); color: var(--n-encre-2); }
+  .aa9-a { display: flex; align-items: center; gap: 12px; min-width: 0; } .aa9-a .vig { width: 44px; height: 44px; border-radius: 7px; flex: none; object-fit: cover; } .aa9-a .ti { font: 500 13.5px/19px var(--n-police, system-ui); min-width: 0; }
+  .aa9-r small { display: block; font: 400 12.5px/17px var(--n-police, system-ui); color: var(--n-encre-2); } .aa9-r .px { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .aa9-s:not(.aa9-h > *)::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 8px 2px 0; border-radius: 50%; background: var(--n-encre-3, var(--n-encre-2)); } [data-achat-etat="relais"] .aa9-s { font-weight: 600; } [data-achat-etat="relais"] .aa9-s::before { background: var(--n-encre) !important; } :is([data-achat-etat="expedie"]) .aa9-s::before { background: #5EC8CF !important; }
+  .aa9-q { display: flex; align-items: center; gap: 10px; padding: 8px 4px 12px 60px; } .aa9-q > em { font: 400 13px/18px var(--n-police, system-ui); font-style: normal; color: var(--n-encre-2); } .aa9-q > span { flex: 1; min-width: 0; } .aa9-q b { font: 500 13.5px/19px var(--n-police, system-ui); color: var(--n-encre); } .aa9-q small { margin-left: 8px; font: 400 12.5px/18px var(--n-police, system-ui); color: var(--n-encre-2); } .aa9-qt { margin: 0; padding: 4px 4px 0 60px; font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); }
+  .aa9-v { padding: 48px 0; text-align: center; font: 500 14px/20px var(--n-police, system-ui); color: var(--n-encre-2); }
+  .carte[data-grand] .acc6 { max-width: none; } .carte[data-grand] .aa9-tu { margin: 12px 16px 16px; gap: 12px; } .carte[data-grand] .acc6 .acc6-geste { margin-bottom: 10px; }
+  .aa9-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px; align-items: start; } .aa9-tu { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  @media (max-width: 760px) { .aa9-2 { grid-template-columns: minmax(0, 1fr); } .aa9-tu { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    .aa9-h { display: none; } .aa9-r { grid-template-columns: minmax(0, 1fr) auto; min-height: 0; padding: 12px 0; } .aa9-s { grid-column: 1; padding-left: 56px; } .aa9-l { grid-column: 1; padding-left: 56px; } .aa9-r .px { grid-column: 2; grid-row: 1; }
+    .aa9-pc { flex-wrap: wrap; gap: 10px 14px; } .aa9-pt { flex-basis: calc(100% - 90px); } .aa9-pk { flex: 1 1 auto; padding-left: 70px; } .aa9-pv { display: none; } .aa9-pc > .vu-btn { width: auto; }
+    .carte[data-grand] .ac9-seg.ac9-seg { display: flex !important; overflow-x: auto; scrollbar-width: none; } .carte[data-grand] .ac9-seg.ac9-seg > button { flex: 0 0 auto !important; min-width: 0 !important; padding: 0 12px !important; } .carte[data-grand] .aa9-tu { margin: 12px; } .aa9-q { flex-wrap: wrap; padding-left: 56px; } .aa9-q > span { flex: 1 1 100%; } }
   .ac9-t { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 16px 0; }
   .ac9-t > i { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 700 12px/1 var(--n-police, system-ui); font-style: normal; background: var(--n-carte-2, rgb(0 0 0 / .06)); color: var(--n-encre, inherit); }
   .ac9[data-ici="oui"] .ac9-t > i { background: var(--n-encre, #16181D); color: var(--n-fond, #fff); }
@@ -2932,12 +2954,12 @@ function vrmVerifVisible(sel) {
   .vx6:not([data-tel10], [data-page="annonces"]) :is(.cherche5, .prix6, details.cols5 > summary) { border: 1px solid var(--ro-f2) !important; border-radius: 8px !important; background-color: transparent !important; box-shadow: none !important; }
 
   /* Les onglets d'une page : des mots soulignés, sur un filet. */
-  .vx6:not([data-tel10], [data-page="annonces"]) :is(.ven6-seg, .fav6-barre > .seg6, .tc6-seg) { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important; gap: 20px !important; }
+  .vx6:not([data-tel10], [data-page="annonces"]) :is(.ven6-seg, .fav6-barre > .seg6, .tc6-seg, .ac9-seg) { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important; gap: 20px !important; }
   .vx6:not([data-tel10], [data-page="annonces"]) .panneau > .ven6-seg.ven6-seg { margin: 0 0 14px !important; padding: 0 16px !important; border-bottom: 1px solid var(--ro-f) !important; }
   .vx6:not([data-tel10], [data-page="annonces"]) .gauche5 > .tc6-seg.tc6-seg { padding: 0 16px !important; border-bottom: 1px solid var(--ro-f) !important; }
-  .vx6:not([data-tel10], [data-page="annonces"]) :is(.ven6-seg, .fav6-barre > .seg6, .tc6-seg) button { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; padding: 0 !important; background: transparent !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; box-shadow: none !important; color: var(--ro-t2) !important; font: 500 13.5px/20px var(--n-police) !important; }
-  .vx6:not([data-tel10], [data-page="annonces"]) :is(.ven6-seg, .fav6-barre > .seg6, .tc6-seg) button::before, .vx6:not([data-tel10], [data-page="annonces"]) :is(.ven6-seg, .fav6-barre > .seg6, .tc6-seg) button::after { content: none !important; display: none !important; }
-  .vx6:not([data-tel10], [data-page="annonces"]) :is(.ven6-seg, .fav6-barre > .seg6, .tc6-seg) button:is([aria-pressed="true"], [aria-selected="true"]) { color: var(--ro-t) !important; border-bottom-color: var(--ro-t) !important; }
+  .vx6:not([data-tel10], [data-page="annonces"]) :is(.ven6-seg, .fav6-barre > .seg6, .tc6-seg, .ac9-seg) button { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; padding: 0 !important; background: transparent !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; box-shadow: none !important; color: var(--ro-t2) !important; font: 500 13.5px/20px var(--n-police) !important; }
+  .vx6:not([data-tel10], [data-page="annonces"]) :is(.ven6-seg, .fav6-barre > .seg6, .tc6-seg, .ac9-seg) button::before, .vx6:not([data-tel10], [data-page="annonces"]) :is(.ven6-seg, .fav6-barre > .seg6, .tc6-seg, .ac9-seg) button::after { content: none !important; display: none !important; }
+  .vx6:not([data-tel10], [data-page="annonces"]) :is(.ven6-seg, .fav6-barre > .seg6, .tc6-seg, .ac9-seg) button:is([aria-pressed="true"], [aria-selected="true"]) { color: var(--ro-t) !important; border-bottom-color: var(--ro-t) !important; }
 
   /* Ventes : une seule barre — recherche, statut, et le bouton blanc à droite. */
   .vx6[data-page="ventes"]:not([data-tel10]) .barre5.barre6 { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 8px !important; padding: 0 16px 14px !important; }
@@ -2965,15 +2987,174 @@ function vrmVerifVisible(sel) {
   .vx6[data-page="favoris"]:not([data-tel10]) .fav6-table .tr6 { --g6: 150px minmax(170px, 240px) 120px 180px !important; }
   .vx6[data-page="ventes"]:not([data-tel10]) .table6[data-ventes] .tr6 { --g6: 72px 92px 136px 92px 190px 116px !important; }
 
+  .vx6:not([data-tel10]) .tuiles6 .tu6 { border-radius: 12px !important; padding: 14px 16px !important; }
+  .vx6:not([data-tel10], [data-page="annonces"]) :is(.ven6-seg, .fav6-barre > .seg6, .tc6-seg, .ac9-seg) { display: flex !important; justify-content: flex-start !important; width: auto !important; flex: 0 1 auto !important; }
+  .vx6:not([data-tel10], [data-page="annonces"]) .fav6-barre > .cherche5 { margin-left: auto !important; }
+  .vx6:not([data-tel10]) .ac9-seg button b { margin-left: 6px !important; }
+  .vx6:not([data-tel10]) .ac9-p > .ac9-seg.ac9-seg { margin: -12px -8px 4px !important; padding: 0 8px !important; border-bottom: 1px solid var(--ro-f) !important; }
+  .vx6:not([data-tel10]) .ac9-g { background: transparent !important; border: 1px solid var(--ro-f) !important; margin: 0 !important; }
+
   /* Messages : la conversation choisie, des rangées à filet. */
   .vx6:not([data-tel10]) .msg8 .gauche5 { border-right: 1px solid var(--ro-f) !important; }
   .vx6:not([data-tel10]) .msg8 .gauche5 .rangs > li { margin: 0 !important; border-bottom: 1px solid var(--ro-f) !important; border-radius: 0 !important; }
 
   /* Paramètres : des groupes à filet. */
-  .vx6:not([data-tel10]) .grp5 .rg5 { background: transparent !important; box-shadow: none !important; border: 1px solid var(--ro-f) !important; border-bottom-width: 0 !important; border-radius: 0 !important; margin: 0 !important; }
-  .vx6:not([data-tel10]) .grp5 .rg5:hover { background: var(--ro-1) !important; }
-  .vx6:not([data-tel10]) .grp5 h3 + .rg5 { border-top-left-radius: 12px !important; border-top-right-radius: 12px !important; }
-  .vx6:not([data-tel10]) .grp5 .rg5:last-child { border-bottom-width: 1px !important; border-bottom-left-radius: 12px !important; border-bottom-right-radius: 12px !important; }
+  .vx6:not([data-tel10]) [data-par-menu] .grp5 .rg5 { background: transparent !important; box-shadow: none !important; border: 1px solid var(--ro-f) !important; border-bottom-width: 0 !important; border-radius: 0 !important; margin: 0 !important; }
+  .vx6:not([data-tel10]) [data-par-menu] .grp5 .rg5:hover { background: var(--ro-1) !important; }
+  .vx6:not([data-tel10]) [data-par-menu] .grp5 h3 + .rg5 { border-top-left-radius: 12px !important; border-top-right-radius: 12px !important; }
+  .vx6:not([data-tel10]) [data-par-menu] .grp5 .rg5:last-child { border-bottom-width: 1px !important; border-bottom-left-radius: 12px !important; border-bottom-right-radius: 12px !important; }
+
+  /* Une page de réglage : une colonne lisible, son titre, ses réglages à côté de leur nom. */
+  .vx6:not([data-tel10]) [data-par-sous] { max-width: 760px !important; }
+  .vx6:not([data-tel10]) [data-par-sous] > .au6-haut, .vx6:not([data-tel10]) .au6-haut { padding: 0 !important; }
+  .vx6:not([data-tel10]) .par6-retour { padding-inline: 0 !important; border: 0 !important; background: transparent !important; color: var(--ro-t2) !important; font: 500 13px/20px var(--n-police) !important; }
+  .vx6:not([data-tel10]) .par6-retour:hover { color: var(--ro-t) !important; }
+  .vx6:not([data-tel10]) :is([data-par-sous], [data-auto-groupe-page]) textarea, .vx6:not([data-tel10]) :is([data-par-sous], [data-auto-groupe-page]) :is(input[type="text"], input[type="number"], input[type="search"], input:not([type]), select) { border: 1px solid var(--ro-f2) !important; border-radius: 8px !important; background-color: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; }
+
+  /* Une automatisation : la liste à gauche, à filet ; la choisie en clair ; le réglage à droite. */
+  .vx6:not([data-tel10]) [data-auto-groupe-page] .gauche5 { border-right: 1px solid var(--ro-f) !important; }
+  .vx6:not([data-tel10]) [data-auto-groupe-page] .au6-l { display: block !important; padding: 0 !important; background: transparent !important; }
+  .vx6:not([data-tel10]) [data-auto-groupe-page] .au6-li { margin: 0 !important; border: 0 !important; border-bottom: 1px solid var(--ro-f) !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+  .vx6:not([data-tel10]) [data-auto-groupe-page] .au6-li:hover { background: var(--ro-1) !important; }
+  .vx6:not([data-tel10]) [data-auto-groupe-page] .au6-li:has(> [aria-selected="true"]) { background: var(--ro-2) !important; }
+  .vx6:not([data-tel10]) [data-auto-groupe-page] .au6-i { background: transparent !important; box-shadow: none !important; border-radius: 0 !important; }
+  .vx6:not([data-tel10]) [data-auto-groupe-page] .au6-t { border-bottom: 1px solid var(--ro-f) !important; }
+  .vx6:not([data-tel10]) [data-auto-groupe-page] .au6-d :is(.sec6, .detail, details) { background: transparent !important; box-shadow: none !important; }
+  .vx6:not([data-tel10]) [data-auto-groupe-page] .au6-l .au8-r { display: none !important; }
+  .vx6:not([data-tel10]) [data-auto-groupe-page] .au6-l .au8-e { min-height: 0 !important; padding: 0 !important; border: 0 !important; }
+  .vx6:not([data-tel10]) [data-auto-groupe-page] .au6-l .au8-e:not(:has(> .au8-et:not([data-simple]))) { display: none !important; }
+  .vx6:not([data-tel10]) [data-auto-groupe-page] .au6-i.au8-b { padding: 14px 16px !important; gap: 6px !important; box-shadow: none !important; border-radius: 0 !important; }
+  .vx6:not([data-tel10]) [data-auto-groupe-page] .au8-l { gap: 0 !important; }
+  .vx6:not([data-tel10]) .au6-haut { padding-inline: 8px !important; }
+  .vx6:not([data-tel10]) [data-par-sous] .au6-haut { padding-inline: 0 !important; }
+  .vx6:not([data-tel10]) [data-auto-groupe-page] { margin: 0 8px 14px !important; border: 1px solid var(--ro-f) !important; border-radius: 14px !important; overflow: hidden !important; }
+  .vx6:not([data-tel10]) [data-auto-groupe-page] .au8 > :is(.sw7, .au6-v) { top: 0 !important; bottom: 0 !important; margin-block: auto !important; }
+  .vx6:not([data-tel10]) [data-auto-groupe-page] .au6-l .au8-e:has(> [data-etat="pas-su"]) { display: none !important; }
+  .vx6:not([data-tel10]) [data-auto-groupe-page] .volet5 .champ6 > :is(textarea, select), .vx6:not([data-tel10]) [data-par-sous] .champ6 > textarea { max-width: none !important; width: 100% !important; }
+  .vx6:not([data-tel10]) [data-par-sous] .champ6 .cd6-l, .vx6:not([data-tel10]) [data-par-sous] .champ6 > div:has(input[type="range"]) { max-width: none !important; }
+}
+  /* Une page de réglage : des groupes encadrés, des lignes entières à toucher. */
+  .par5[data-par-sous] { padding: 0 8px !important; }
+  [data-par-sous] .grp5 { display: flex !important; flex-direction: column !important; margin: 0 0 14px !important; padding: 0 16px !important; border: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; border-radius: 14px !important; background: transparent !important; overflow: hidden !important; }
+  [data-par-sous] .grp5 > :not(.lg9, .rg5, .pq7, .pq6, .lg9-g) { width: auto !important; margin-inline: 0 !important; }
+  [data-par-sous] .grp5 > h3 { order: -2; margin: 0 !important; padding: 14px 0 6px !important; font: 600 15px/22px var(--n-police) !important; color: var(--n-encre) !important; }
+  [data-par-sous] .grp5 > .note5 { margin: 0 !important; padding: 0 0 12px !important; font: 400 13.5px/20px var(--n-police) !important; }
+  [data-par-sous] .grp5 > .note5:nth-child(2) { order: -1; }
+  [data-par-sous] .grp5 > :is(.pq7, .pq6) { order: 9; margin: 0 -16px !important; padding: 0 16px !important; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; }
+  [data-par-sous] .grp5 > :is(.rg6, .champ6) { margin: 0 !important; padding: 12px 0 !important; border: 0 !important; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; }
+  [data-par-sous] .grp5 > h3 + :is(.rg6, .champ6), [data-par-sous] .grp5 > h3 + :is(.pq7, .pq6) + :is(.rg6, .champ6, .lg9), [data-par-sous] .grp5 > h3 + .pq7 + .lg9-g > .lg9:first-child, [data-par-sous] .grp5 > h3 + .lg9 { border-top: 0 !important; }
+  .lg9 { appearance: none; display: flex !important; align-items: center; justify-content: space-between; gap: 12px; box-sizing: border-box; width: calc(100% + 32px) !important; min-height: 48px !important; margin: 0 -16px !important; padding: 10px 16px !important; border: 0; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); border-radius: 0; background: transparent; color: var(--n-encre); font: 500 14.5px/20px var(--n-police); text-align: left; cursor: pointer; }
+  .lg9-t { margin: 0 -16px; padding: 14px 16px 6px; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); font: 600 13px/18px var(--n-police); color: var(--n-encre-2); }
+  .lg9-t + .lg9 { border-top: 0; }
+  .lg9:hover { background: color-mix(in srgb, var(--n-encre) 5%, transparent); }
+  .lg9:focus-visible { outline: 2px solid var(--n-encre); outline-offset: -2px; }
+  .lg9-g > .lg9[aria-pressed="false"] { color: var(--n-encre-2); }
+  .lg9 > svg { flex: none; }
+  .lg9-i { flex: none; position: relative; width: 44px; height: 26px; border-radius: 13px; background: color-mix(in srgb, var(--n-encre) 18%, transparent); }
+  .lg9-i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform 200ms ease-out; }
+  .lg9[aria-checked="true"] .lg9-i { background: var(--n-encre); }
+  .lg9[aria-checked="true"] .lg9-i::after { transform: translateX(18px); background: var(--n-fond, #000); }
+  @media (prefers-reduced-motion: reduce) { .lg9-i::after { transition: none; } }
+  .vx6 [data-par-sous] .grp5 > .rg5 { width: calc(100% + 32px) !important; box-sizing: border-box !important; margin: 0 -16px !important; padding: 12px 16px !important; min-height: 48px !important; border: 0 !important; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; border-radius: 0 !important; background: transparent !important; }
+  [data-par-sous] .grp5 > .outils { display: flex !important; flex-wrap: wrap !important; justify-content: flex-start !important; gap: 8px !important; margin: 0 !important; padding: 4px 0 16px !important; border: 0 !important; }
+  [data-par-sous] .grp5 > h3 + .rg5, [data-par-sous] .grp5 > h3 + .outils { border-top: 0 !important; }
+  [data-par-sous] .champ6 > div:has(> input[type="range"]), [data-par-sous] .champ6 input[type="range"] { max-width: none !important; }
+  [data-par-sous] .champ6 > div:has(> input[type="range"]) { width: 100% !important; }
+  [data-par-sous] :is(.outils .lien, .outils .vu-lien) { display: inline-flex !important; align-items: center !important; min-height: 44px !important; padding: 0 16px !important; border: 1px solid color-mix(in srgb, var(--n-encre) 17%, transparent) !important; border-radius: 10px !important; background: transparent !important; color: var(--n-encre) !important; font: 600 13.5px/20px var(--n-police) !important; text-decoration: none !important; }
+  [data-par-sous] .outils > .vu-plein { order: -1; }
+  /* Détails : le même cadre. */
+  [data-par-sous] details.detail { margin: 0 !important; padding: 0 16px !important; border: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; border-radius: 14px !important; background: transparent !important; }
+  [data-par-sous] details.detail > summary { min-height: 48px !important; padding: 0 !important; margin: 0 !important; font: 600 15px/22px var(--n-police) !important; color: var(--n-encre) !important; }
+  [data-par-sous] details.detail > .ligne { margin: 0 !important; padding: 12px 0 !important; border: 0 !important; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; }
+  [data-par-sous] details.detail > .outils { display: flex !important; flex-wrap: wrap !important; justify-content: flex-start !important; gap: 8px !important; padding: 12px 0 !important; margin: 0 !important; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; }
+  [data-par-sous] details.detail > .grp5 { margin: 0 -16px !important; border: 0 !important; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; border-radius: 0 !important; background: transparent !important; }
+  [data-par-sous] .grp5 details.detail { margin: 0 -16px !important; border: 0 !important; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; border-radius: 0 !important; background: transparent !important; }
+  [data-par-sous] .grp5 details.detail > summary { font: 500 14.5px/20px var(--n-police) !important; }
+  [data-par-sous] textarea, [data-auto-groupe-page] textarea { border: 1px solid color-mix(in srgb, var(--n-encre) 17%, transparent) !important; border-radius: 10px !important; background: transparent !important; box-shadow: none !important; box-sizing: border-box !important; width: 100% !important; }
+  /* Une automatisation : chaque bloc de réglages dans son cadre. */
+  .vx6 [data-auto-groupe-page] .au6-d .sec6 { margin: 14px 16px !important; padding: 0 16px !important; border: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; border-radius: 14px !important; background: transparent !important; box-shadow: none !important; }
+  .vx6 [data-auto-groupe-page] .au6-d .sec6 > h3 { margin: 0 !important; padding: 14px 0 6px !important; font: 600 15px/22px var(--n-police) !important; color: var(--n-encre) !important; }
+  .vx6 [data-auto-groupe-page] .au6-d .sec6 > :is(.rg6, .champ6) { margin: 0 !important; padding: 12px 0 !important; border: 0 !important; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; }
+  .vx6 [data-auto-groupe-page] .au6-d .sec6 > h3 + :is(.rg6, .champ6) { border-top: 0 !important; }
+  .vx6 [data-auto-groupe-page] .au6-d :is(.mess7, .pq7, .pq6) { margin: 0 16px 14px !important; padding: 0 16px !important; border: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; border-radius: 14px !important; background: transparent !important; }
+  .vx6 [data-auto-groupe-page] .au6-d .sec6 :is(.mess7, .pq7, .pq6) { margin: 0 !important; padding: 0 !important; border: 0 !important; }
+  .vx6 [data-auto-groupe-page] .au6-d [data-bm-detail] > :is(.champ6, .rg6) { margin: 14px 16px !important; padding: 14px 16px !important; border: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; border-radius: 14px !important; }
+  .vx6 [data-auto-groupe-page] .au6-d :is([data-rp-detail], [data-rr-detail]) { padding: 0 !important; }
+  .vx6 [data-auto-groupe-page] .au6-d :is([data-rp-detail], [data-rr-detail], [data-bm-detail]) > .note5 { margin: 14px 16px !important; padding: 14px 16px !important; border: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; border-radius: 14px !important; }
+  .vx6 [data-auto-groupe-page] .au8-b .mil { min-height: 38px !important; justify-content: center !important; }
+  .acc6 .aa9-2 { padding: 0 16px !important; gap: 12px !important; }
+  .acc6 .aa9-2 > div { min-width: 0 !important; }
+  .acc6 .aa9-2 .sec6 { margin: 0 0 12px !important; padding: 0 16px !important; border: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; border-radius: 14px !important; background: transparent !important; box-shadow: none !important; }
+  .acc6 .aa9-2 .sec6 > h3 { margin: 0 !important; padding: 14px 0 6px !important; font: 600 15px/22px var(--n-police) !important; color: var(--n-encre) !important; }
+  .acc6 .aa9-2 .sec6 > .note5 { padding: 14px 0 !important; margin: 0 !important; }
+  .acc6 .aa9-2 .sec6 > .rg6 { padding: 12px 0 !important; border-bottom: 0 !important; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; }
+  .acc6 .aa9-2 .sec6 .env6 { margin-left: 0 !important; padding-left: 0 !important; }
+  :is(.fav6, .geste6) .ex6-b { text-decoration: none !important; border: 0 !important; color: var(--n-encre-2) !important; font: 500 13px/18px var(--n-police) !important; }
+  :is(.fav6, .geste6) .ex6-b:hover { color: var(--n-encre) !important; }
+  .offre6 > span:first-child { position: relative !important; display: flex !important; flex-direction: column !important; gap: 2px !important; padding-right: 84px !important; }
+  .offre6 > span:first-child > .ex6-b { position: absolute !important; top: 0 !important; right: 0 !important; bottom: 0 !important; margin: auto 0 !important; padding: 0 8px !important; }
+  /* Achats : chaque compte dans son cadre ; « à relier » : un cadre par article. */
+  .aa9 { border: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; border-radius: 14px !important; padding: 0 16px !important; background: transparent !important; box-sizing: border-box !important; }
+  .aa9 > .aa9-t > li:last-child, .aa9-rel > li > *:last-child { border-bottom: 0 !important; }
+  .aa9 .aa9-r, .aa9-rel .aa9-r { padding-inline: 0 !important; }
+  .aa9 > .aa9-c { min-height: 48px !important; align-items: center !important; border-bottom: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; padding: 0 !important; }
+  .vx6 .aa9 .ac9-g, .aa9 .ac9-g { margin: 0 !important; padding: 10px 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; }
+  .aa9 :is(.ac9-h, h4, h3) { padding-left: 0 !important; margin-left: 0 !important; }
+  .aa9-rel { display: grid !important; gap: 12px !important; }
+  .aa9-rel > li { border: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; border-radius: 14px !important; padding: 0 16px !important; }
+  .aa9-t .aa9-q { padding: 10px 0 !important; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; }
+  .aa9-t .aa9-qt { margin: 0 !important; padding: 10px 0 !important; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; }
+  @media (max-width: 760px) {
+    .aa9-t .aa9-q { flex-wrap: wrap !important; gap: 8px !important; } .aa9-t .aa9-q > em, .aa9-t .aa9-q > span { flex: 1 1 auto !important; }
+    .aa9-t .aa9-q:has(> em) > span, .aa9-t .aa9-q > em { flex: 1 1 100% !important; }
+    .aa9-t .aa9-q > span small { display: block !important; margin: 0 !important; }
+    .aa9-t .aa9-q:has(> em) > .vu-btn { flex: 1 1 0 !important; justify-content: center !important; }
+  }
+  /* Une offre : ses gestes sur une grille. */
+  @media (max-width: 760px) {
+    .offre6 { display: block !important; position: relative !important; }
+    .offre6 > .outils { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; margin-top: 12px !important; }
+    .offre6 > .outils > .vu-btn { width: 100% !important; margin: 0 !important; }
+    .offre6 > .outils > .contre6 { grid-column: 1 / -1 !important; order: 3 !important; display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
+    .offre6 .contre6-c { width: 100% !important; } .offre6 .contre6-c input { width: 100% !important; box-sizing: border-box !important; } .offre6 .contre6 > .vu-btn { width: 100% !important; margin: 0 !important; }
+    .offre6 > .outils > :is(.conf5, .note5, p) { grid-column: 1 / -1 !important; }
+    /* Favoris : acheteur et date, prix et offre, état — trois lignes droites. */
+    .fav6-table .cels6 .cel6[data-col="acheteur"] { flex: 0 0 100% !important; display: flex !important; align-items: center !important; justify-content: space-between !important; }
+    .fav6-table .cels6 .cel6[data-col="acheteur"] .ps6 { max-width: none !important; }
+    .fav6-table .cels6 .cel6[data-col="prix"] { flex: 1 1 auto !important; order: 2 !important; }
+    .fav6-table .cels6 .cel6[data-col="date"] { order: 3 !important; margin-left: auto !important; }
+    .fav6-table .cels6 .cel6[data-col="date"]::before, .fav6-table .cels6::before { content: none !important; }
+    .fav6 .tout6 { text-decoration: none !important; border: 0 !important; padding-inline: 4px !important; }
+    .fav6 > .pq6 { margin: 8px 12px !important; border: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; border-radius: 14px !important; }
+    .fav6 > .pq6 > summary { display: flex !important; justify-content: space-between !important; padding: 0 14px !important; }
+    .fav6-table .rangs > li .art6 .ti { -webkit-line-clamp: 1 !important; font: 500 14px/18px var(--n-police) !important; }
+    .fav6-table .rangs > li > .tr6 .cels6 { margin-top: -28px !important; pointer-events: none; } .fav6-table .rangs > li > .tr6 .cels6 :is(button, a) { pointer-events: auto; }
+    /* Accueil : chaque bloc dans son cadre. */
+    .acc6 .aa9-2 { padding: 0 12px !important; } .acc6 .aa9-2 .sec6 { background: var(--n-carte) !important; border-color: transparent !important; border-radius: 18px !important; }
+    .acc6 .acc6-geste { margin: 0 !important; padding: 0 12px 12px !important; } .acc6 .acc6-geste .vu-btn { width: 100% !important; min-height: 48px !important; }
+  }
+  @media (max-width: 760px) {
+    .par5[data-par-sous] { padding: 0 16px 16px !important; }
+    [data-par-sous] details.detail { background: var(--n-carte) !important; border-color: transparent !important; border-radius: 18px !important; }
+    [data-par-sous] details.detail > .outils > * { flex: 1 1 100% !important; justify-content: center !important; min-height: 48px !important; }
+    .vx6[data-sous9] .tete6 { flex-wrap: nowrap !important; min-height: 56px !important; align-items: center !important; }
+    .vx6[data-sous9] .tete6 h1 { font: 700 17px/24px var(--n-police) !important; }
+    .vx6[data-sous9] .compte7 { flex: none !important; padding: 0 4px !important; }
+    .vx6[data-sous9] .compte7 > :is(span, svg) { display: none !important; }
+    .vx6[data-sous9] .tete6 .esp6 { flex: 1 1 0 !important; min-width: 0 !important; }
+    .vx6[data-sous9] .tete6 :is(.maj6, .fermer) { flex: none !important; }
+    [data-par-sous] .grp5 { background: var(--n-carte) !important; border-color: transparent !important; border-radius: 18px !important; }
+    [data-par-sous] .grp5 > .outils { flex-direction: column !important; }
+    [data-par-sous] .grp5 > .outils > * { width: 100% !important; min-height: 48px !important; margin: 0 !important; justify-content: center !important; }
+    .vx6[data-sous9] .maj6 { display: inline-flex !important; order: 0 !important; margin: 0 !important; width: 44px !important; padding: 0 !important; justify-content: center !important; }
+    .vx6[data-sous9] .maj6 span { display: none !important; }
+  }
+@media (max-width: 760px) {
+  .tete6 h1 { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; flex: 0 1 auto !important; }
+  .compte7 > span { max-width: 84px !important; }
+  .par5 .au6-haut { padding: 0 !important; }
+  [data-par-sous] .par6-retour { padding-inline: 0 !important; }
+  .au6-d [data-rp-detail], .au6-d [data-rr-detail] { padding: 12px 16px !important; }
 } }
 </style>
 <div class="carte" part="carte"><div class="contenu"></div><div class="connexion" hidden></div></div>
@@ -8202,13 +8383,16 @@ function vrmVerifVisible(sel) {
     return items;
   }
   // ══ 12 déc. — PARAMÈTRES EN MENU : des rangées, chacune ouvre SA page. Les quatre groupes d'automatisations en tête.
-  let parSous = '';
+  const lg9 = (attr, lib, fin) => `<button type="button" class="lg9" ${attr}><span>${esc(lib)}</span>${fin || ''}</button>`;
+  const coche9 = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+  let parSous = '', parTitre9 = '';   // 26 déc. : le titre de la page de réglage ouverte, dit en tête à la place de « Paramètres »
   function parametresHtml6(e, blocs, apres) {
     const titreDe = (x) => (x.titre ? esc(x.titre) : ((/<h3[^>]*>([\s\S]*?)<\/h3>/.exec(x.h) || [])[1] || '').replace(/<[^>]+>/g, '').trim());
     if (parSous) {
-      for (const [, l] of blocs) { const x = l.find((y) => y.k === parSous && y.h); if (x) return `<div class="par5" data-parametres data-par-sous="${esc(x.k)}"><div class="au6-haut"><button type="button" class="vu-lien par6-retour" data-par-retour>‹ ${esc(TU('c_parametres'))}</button></div>${x.h}</div>`; }
+      for (const [, l] of blocs) { const x = l.find((y) => y.k === parSous && y.h); if (x) { parTitre9 = titreDe(x).replace(/&#39;/g, '’').replace(/&amp;/g, '&'); return `<div class="par5" data-parametres data-par-sous="${esc(x.k)}"><div class="au6-haut"><button type="button" class="vu-lien par6-retour" data-par-retour>‹ ${esc(TU('c_parametres'))}</button></div>${x.k === 'details' ? x.h.replace('<details ', '<details open ') : x.h}</div>`; } }
       parSous = '';
     }
+    parTitre9 = '';
     const au = listes && listes.automatisations;
     const items = au ? autoItems6(au) : [];
     const groupes = au ? autoGroupesDe6(items) : (e && e.plateforme !== 'vinted' ? ['baisse', 'ailleurs'] : AUTO_GROUPES_ORDRE6);
@@ -8710,7 +8894,7 @@ function vrmVerifVisible(sel) {
     // 5.577 (7 déc., « ca doit etre automatique ») : le MODE — Automatique (par défaut) · Quand je l'ouvre · Éteint ; et
     // « déconnecté de l'outil », dit ici tant que c'est vrai.
     const mode = v && v.mode ? v.mode : 'auto';
-    const modes = !v || v.sait === false ? '' : `<div class="rg6" data-tt-modes="${esc(mode)}" role="group" aria-label="${esc(TU('tt_mode'))}"><span><b>${esc(TU('tt_mode'))}</b></span>${['auto', 'ouverture', 'eteint'].map((m) => `<button type="button" class="vu-btn ra6" data-tt-mode="${m}" aria-pressed="${m === mode}"${ttEnVol ? ' disabled' : ''}>${esc(TU('tt_mode_' + m))}</button>`).join('')}</div>`;
+    const modes = !v || v.sait === false ? '' : `<div class="lg9-g" data-tt-modes="${esc(mode)}" role="group" aria-label="${esc(TU('tt_mode'))}"><p class="lg9-t">${esc(TU('tt_mode'))}</p>${['auto', 'ouverture', 'eteint'].map((m) => lg9(`data-tt-mode="${m}" aria-pressed="${m === mode}"${ttEnVol ? ' disabled' : ''}`, TU('tt_mode_' + m), m === mode ? coche9 : '')).join('')}</div>`;
     const deco = v && v.deco && on ? `<p class="note5" data-tt-deco="1">${esc(TU('tt_deco'))}</p>` : '';
     return `<section class="grp5" data-tiers-panneau data-tt-on="${on ? '1' : '0'}"><h3>${esc(TU('tt_titre'))}</h3>${pq7(`<p>${esc(TU('tt_note'))}</p>`)}${etat}${modes}${deco}${parcours}${on ? suiviOutilsHtml(v) : ''}</section>`;
   }
@@ -8866,7 +9050,7 @@ function vrmVerifVisible(sel) {
     const reste = actif ? Math.max(1, Math.ceil((Number(o.fin) - Date.now()) / 60000)) : 0;
     const sous = actif ? TU('ob_en_cours', { min: reste, n: o.n || 0 }) : o && o.n ? TU('ob_fini', { n: o.n }) : TU('ob_eteint');
     return `<section class="grp5" data-observation="${actif ? 'on' : 'off'}" data-observation-n="${Number(o && o.n) || 0}"><h3>${esc(TU('ob_titre'))}</h3><p class="note5">${esc(TU('ob_note'))}</p>
-      <label class="rg6"><span><b>${esc(TU('ob_switch'))}</b><small data-obs-sous>${esc(sous)}</small></span><span class="v6"><input type="checkbox" data-obs-switch${actif ? ' checked' : ''}${obsEnVol ? ' disabled' : ''} aria-label="${esc(TU('ob_switch'))}"></span></label>
+      <label class="rg6"><span><b>${esc(TU('ob_switch'))}</b><small data-obs-sous>${esc(sous)}</small></span><span class="v6"><input type="checkbox" role="switch" class="sw7" data-obs-switch${actif ? ' checked' : ''}${obsEnVol ? ' disabled' : ''} aria-label="${esc(TU('ob_switch'))}"></span></label>
       ${o && o.n ? `<div class="outils"><button type="button" class="vu-btn" data-obs-envoyer${obsEnVol ? ' disabled' : ''}>${esc(TU('ob_envoyer'))}</button><button type="button" class="vu-btn" data-obs-fichier${obsEnVol ? ' disabled' : ''}>${esc(TU('ob_fichier'))}</button></div>` : ''}
       ${obsTexte ? `<p class="note5" role="status" data-obs-etat>${esc(obsTexte)}</p>` : ''}
     </section>`;
@@ -9408,13 +9592,22 @@ function vrmVerifVisible(sel) {
     // 12 déc. (Julien : « l'Accueil simple ») — l'état (lien + sites), UN geste plein quand il y a des bordereaux prêts, la santé en
     //    UNE ligne, puis ce qui est arrivé. Les tuiles qui répétaient la barre (ventes, à expédier, non lus, en vente) sont retirées :
     //    leurs nombres sont sur la barre (pastilles) et dans leurs pages ; « Ici, je peux » reste sur l'iPhone seulement.
-    void tuile; void ventesJour; void aExpedier; void nonLus; void enVente;
+    // (26 déc., maquette validée ; « Ça j'aime pas » sur l'Accueil presque vide) Les quatre chiffres reviennent en tête, deux colonnes dessous.
     const prets6 = l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.filter(imprimable) : [];
     const geste6 = prets6.length ? `<section class="sec6 acc6-geste" data-accueil-geste="imprimer"><button type="button" class="vu-btn vu-plein" data-imprimer-n="${esc(prets6.slice(0, 10).map((x) => x.tx).join(','))}"${impEnVol ? ' aria-busy="true"' : ''}>${esc(TU(prets6.length === 1 ? 'imp_un' : 'v9_imp', { n: Math.min(10, prets6.length) }))}</button></section>` : '';
     const rep19 = e && e.site && Array.isArray(e.site.reparation) && e.site.reparation.length ? `<p class="note5" role="status" data-lecture-reparation="${esc(e.site.reparation.join(' '))}">${esc(TU('rp19_reparation'))}</p>` : '';   // 5.802 (<reapprendre-regle>) une ligne, rien d'alarmant
     return `<div class="acc6" data-accueil-page>${rep19}${restrictionsAccueilHtml()}${aussiIciHtml6()}${miniIciHtml6()}${e && e.plateforme === 'vinted' ? progVerifHtml() + moderationHtml() : ''}
       ${premiersPasHtml()}
+      <div class="tuiles6 aa9-tu">${tuile('v6_a_expedier', aExpedier, 'ventes')}${tuile('v6_non_lus', nonLus, 'messages')}${tuile('v6_en_vente', enVente, 'annonces')}${tuile('v6_ventes_jour', ventesJour, 'ventes')}</div>
       ${geste6}
+      <div class="aa9-2"><div>
+      ${l.retraits && l.retraits.lu && (l.retraits.lignes || []).length ? `<section class="sec6" data-accueil-retraits><h3>${esc(TU('rp_tableau'))}</h3>${retraitsTableHtml(l.retraits, 8)}</section>` : ''}
+      ${capte === null || (!capte.length && !impEtat) ? '' : `<section class="sec6" data-accueil-capte-sec><h3>${esc(TU('v6_capte'))}</h3>${impEtat ? `<p class="note5 imp-etat6" role="status" data-imp-etat${impEtat.ton ? ` data-ton="${impEtat.ton}"` : ''}>${esc(impEtat.texte)}</p>` : ''}${capte === null ? `<p class="note5">—</p>` : capte.length ? capte.map((x) => { const vt = (x.s === 'ventes' || x.s === 'bordereaux') && l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.find((y) => y.tx === String(x.id || '').split(':')[0]) : null;
+        // 5.410.2 : une vente captée dit son livreur, son n° de suivi, sa date limite et s'imprime d'ici.
+        return vt ? `<div class="rg6 vte6" data-accueil-capte="${esc(x.s)}" data-accueil-vente="${esc(vt.tx)}"><span><b>${esc(TU('ns_' + x.s))} · <span data-donnee>${esc(vt.titre || '')}</span></b><small>${esc(depuis(x.t) || '')}${vt.limite ? ' · ' + esc(TU('v_avant', { d: limiteCourte6(vt.limite) })) : ''}</small><span class="env6">${transpHtml6(vt, 16)}</span></span>${prets6.slice(0, 10).some((p) => p.tx === vt.tx) ? '' : `<span class="v6">${boutonImp6(vt)}</span>`}</div>`   /* 5.746 : déjà dans « Imprimer » en tête ⇒ pas un second bouton pour la même vente */
+          : x.s === 'refus' ? `<div class="rg6" data-accueil-capte="refus" data-refus="${esc(x.q || '')}"><span><b>${esc(TU(['pause', 'prudence', 'captcha', 'moderation', 'deconnecte'].includes(x.q) ? 'nq_' + x.q : 'ns_refus'))}</b><small>${esc(depuis(x.t) || '')}${['pause', 'prudence', 'captcha', 'moderation', 'deconnecte'].includes(x.q) ? ' · ' + esc(TU('nq_' + x.q + '_quoi')) : ''}</small></span></div>`
+          : `<div class="rg6" data-accueil-capte="${esc(x.s)}"><span><b>${esc(TU('ns_' + x.s))}</b><small>${esc(depuis(x.t) || '')}</small></span></div>`; }).join('') : `<p class="note5">${esc(TU('v6_rien_capte'))}</p>`}</section>`}
+      </div><div>
       ${lundiHtml6(e)}
       ${accueilEtatHtml(e)}
       ${offreAccueilHtml()}
@@ -9426,12 +9619,7 @@ function vrmVerifVisible(sel) {
         if (hr) return `<p class="note5" data-accueil-jauge data-q4="jauge" data-q4-reste="${hr.reste}" data-q4-file="${hr.file}">${esc(hr.t)}</p>` + semaineHtml(st.semaine);
         return semaineHtml(st.semaine) + (j ? `<p class="note5" data-accueil-jauge>${esc(TU(j.complet ? 'c_heure' : 'c_heure_min', { n: nbFr(j.h), max: nbFr(j.maxH) }))} · ${esc(TU('c_jour', { n: nbFr(j.j), max: j.maxJ ? nbFr(j.maxJ) : '—' }))}</p>` : '');
       })()}</section>` : ''}
-      ${l.retraits && l.retraits.lu && (l.retraits.lignes || []).length ? `<section class="sec6" data-accueil-retraits><h3>${esc(TU('rp_tableau'))}</h3>${retraitsTableHtml(l.retraits, 8)}</section>` : ''}
-      ${capte === null || (!capte.length && !impEtat) ? '' : `<section class="sec6" data-accueil-capte-sec><h3>${esc(TU('v6_capte'))}</h3>${impEtat ? `<p class="note5 imp-etat6" role="status" data-imp-etat${impEtat.ton ? ` data-ton="${impEtat.ton}"` : ''}>${esc(impEtat.texte)}</p>` : ''}${capte === null ? `<p class="note5">—</p>` : capte.length ? capte.map((x) => { const vt = (x.s === 'ventes' || x.s === 'bordereaux') && l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.find((y) => y.tx === String(x.id || '').split(':')[0]) : null;
-        // 5.410.2 : une vente captée dit son livreur, son n° de suivi, sa date limite et s'imprime d'ici.
-        return vt ? `<div class="rg6 vte6" data-accueil-capte="${esc(x.s)}" data-accueil-vente="${esc(vt.tx)}"><span><b>${esc(TU('ns_' + x.s))} · <span data-donnee>${esc(vt.titre || '')}</span></b><small>${esc(depuis(x.t) || '')}${vt.limite ? ' · ' + esc(TU('v_avant', { d: limiteCourte6(vt.limite) })) : ''}</small><span class="env6">${transpHtml6(vt, 16)}</span></span>${prets6.slice(0, 10).some((p) => p.tx === vt.tx) ? '' : `<span class="v6">${boutonImp6(vt)}</span>`}</div>`   /* 5.746 : déjà dans « Imprimer » en tête ⇒ pas un second bouton pour la même vente */
-          : x.s === 'refus' ? `<div class="rg6" data-accueil-capte="refus" data-refus="${esc(x.q || '')}"><span><b>${esc(TU(['pause', 'prudence', 'captcha', 'moderation', 'deconnecte'].includes(x.q) ? 'nq_' + x.q : 'ns_refus'))}</b><small>${esc(depuis(x.t) || '')}${['pause', 'prudence', 'captcha', 'moderation', 'deconnecte'].includes(x.q) ? ' · ' + esc(TU('nq_' + x.q + '_quoi')) : ''}</small></span></div>`
-          : `<div class="rg6" data-accueil-capte="${esc(x.s)}"><span><b>${esc(TU('ns_' + x.s))}</b><small>${esc(depuis(x.t) || '')}</small></span></div>`; }).join('') : `<p class="note5">${esc(TU('v6_rien_capte'))}</p>`}</section>`}
+      </div></div>
     </div>`;
   }
   // 5.413 (`panneautelephone`) : la fin de la barre — au téléphone « Plus » + sa feuille du bas (les quatre autres pages) ;
@@ -9513,44 +9701,63 @@ function vrmVerifVisible(sel) {
     if (e === 'jamais') return { e, t: TU('ac9_jamais') };
     return { e: 'pas-su', t: '— ' + TU('ac9_pas_su', { raison: TU('ac9_r_' + (l && l.raison === 'base' ? 'base' : 'inconnue')) }) };
   }
+  // ══ (26 déc., 5.806 — Julien, capture de cette page : « Ça j'aime pas » ; maquette validée) ACHATS EN ONGLETS : « À retirer » d'abord, rangé PAR POINT
+  //  RELAIS (la photo, le code en grand) ; « En livraison » ; « À relier » (Kops) ; « Tous », en tableau. Les mêmes données qu'avant (`carteAchats`),
+  //  rien d'inventé : l'heure de lecture de chaque ligne est dans son infobulle, celle du compte dans sa tête.
+  let ac9Onglet = null;
+  const AC9_ROUTE = ['paye', 'expedie'];
+  const statutAc9 = (a) => { const etat = AC9_ETATS.includes(a.etat) ? a.etat : 'pas_su';
+    return { etat, t: etat === 'pas_su' ? (a.statutVinted ? esc(a.statutVinted) : `— ${esc(TU('ac9_statut_inconnu'))}`) : esc(TU('ac9_s_' + etat)) }; };
+  // Le code de retrait ne se montre que tant qu'il sert (payé, expédié, au point) : pas sur un achat reçu, annulé ou en litige.
+  const codeAc9 = (a) => (a.code && ['relais', 'expedie', 'paye'].includes(a.etat) ? a.code : (a.kops && a.kops.code && a.etat === 'relais' ? a.kops.code : ''));
+  const luAc9 = (at) => (at ? TU('ac9_lu', { quand: depuis(at) || TU('d_instant') }) : '—');
+  const suiviAc9 = (a) => (a.suivi || a.transporteur ? `${a.transporteur ? esc(a.transporteur) : ''}${a.transporteur && a.suivi ? ' · ' : ''}${a.suivi ? `<span data-achat-suivi="${esc(a.suivi)}">${esc(a.suivi)}</span>` : ''}` : `<span data-achat-suivi="">${esc(TU('ac9_sans_suivi'))}</span>`);
+  const lienAc9 = (a) => (a.tx ? `https://www.vinted.fr/transactions/${encodeURIComponent(a.tx)}` : '');
   function ligneAc9(a, kops) {
-    const etat = AC9_ETATS.includes(a.etat) ? a.etat : 'pas_su';
-    const statut = etat === 'pas_su' ? `— ${esc(TU('ac9_statut_inconnu'))}${a.statutVinted ? ` « ${esc(a.statutVinted)} »` : ''}` : esc(TU('ac9_s_' + etat));
-    // Le code d'abord (au téléphone, la ligne se coupe à droite : le code ne doit jamais tomber), le point sur sa propre ligne.
-    const lieu = a.relais ? `<span class="me" data-achat-point>${esc(a.relais)}</span>` : a.domicile ? `<span class="me" data-achat-point>${esc(TU('ac9_domicile'))}</span>` : '';
-    // Le code de retrait ne se montre que tant qu'il sert (payé, expédié, au point) : pas sur un achat reçu, annulé ou en litige.
-    const code = a.code && (etat === 'relais' || etat === 'expedie' || etat === 'paye') ? ` · ${esc(TU('ac9_code'))} <b class="ac9-code" data-achat-code="${esc(a.code)}">${esc(a.code)}</b>` : '';
-    const suivi = a.suivi || a.transporteur ? `${a.transporteur ? esc(a.transporteur) : ''}${a.transporteur && a.suivi ? ' · ' : ''}${a.suivi ? `${esc(TU('ac9_suivi'))} <span data-achat-suivi="${esc(a.suivi)}">${esc(a.suivi)}</span>` : ''}` : `<span data-achat-suivi="">${esc(TU('ac9_sans_suivi'))}</span>`;
-    const lu = a.luAt ? `<span data-achat-lu="${Number(a.luAt)}">${esc(TU('ac9_lu', { quand: depuis(a.luAt) || TU('d_instant') }))}</span>` : `<span data-achat-lu="">—</span>`;
-    const k = a.kops && kops ? `<span class="me ac9-k" data-achat-kops="${esc(a.kopsPar || 'id')}">${esc(TU('ac9_kops_dit', { s: a.kops.statut || '—' }))}${a.kops.point ? ' · ' + esc(a.kops.point) : ''}${a.kops.code && a.kops.code !== a.code ? ` · ${esc(TU('ac9_code'))} <b class="ac9-code">${esc(a.kops.code)}</b>` : ''}${a.kopsPar === 'clic' ? ' · ' + esc(TU('ac9_relie_toi')) : ''}</span>` : '';
-    const lien = a.tx ? `https://www.vinted.fr/transactions/${encodeURIComponent(a.tx)}` : '';
-    const corps = `${vignette(a.photo)}<span class="mil"><span class="ti">${esc(a.titre || '—')}</span><span class="me ac9-s" data-achat-statut="${etat}">${etat === 'relais' ? `<b>${statut}</b>` : statut}${code}</span>${lieu}<span class="me">${suivi} · ${lu}</span>${k}</span><span class="px">${esc(eurosL(a.prix))}</span>`;
-    return `<li data-achat="${esc(a.tx || a.cle || '')}" data-achat-etat="${etat}"${a.kops && kops ? ' data-achat-relie="kops"' : ''}>${lien ? `<a class="rang ac9-r" href="${esc(lien)}" target="_blank" rel="noopener">${corps}</a>` : `<div class="rang ac9-r">${corps}</div>`}</li>`;
+    const s = statutAc9(a), code = codeAc9(a), lien = lienAc9(a);
+    const lieu = a.relais ? `<span data-achat-point>${esc(a.relais)}</span>` : a.domicile ? `<span data-achat-point>${esc(TU('ac9_domicile'))}</span>` : '';
+    const k = a.kops && kops ? `<small class="ac9-k" data-achat-kops="${esc(a.kopsPar || 'id')}">${esc(TU('ac9_kops_dit', { s: a.kops.statut || '—' }))}${a.kops.point ? ' · ' + esc(a.kops.point) : ''}${a.kops.code && a.kops.code !== a.code ? ` · ${esc(TU('ac9_code'))} <b class="ac9-code">${esc(a.kops.code)}</b>` : ''}${a.kopsPar === 'clic' ? ' · ' + esc(TU('ac9_relie_toi')) : ''}</small>` : '';
+    const corps = `<span class="aa9-a">${vignette(a.photo)}<span class="ti">${esc(a.titre || '—')}</span></span><span class="aa9-s" data-achat-statut="${s.etat}">${s.t}${code ? `<small>${esc(TU('ac9_code'))} <b class="ac9-code" data-achat-code="${esc(code)}">${esc(code)}</b></small>` : ''}${k}</span><span class="aa9-l">${lieu}<small>${suiviAc9(a)}</small></span><span class="px">${esc(eurosL(a.prix))}</span>`;
+    return `<li data-achat="${esc(a.tx || a.cle || '')}" data-achat-etat="${s.etat}"${a.kops && kops ? ' data-achat-relie="kops"' : ''} data-achat-lu="${a.luAt ? Number(a.luAt) : ''}">${lien ? `<a class="aa9-r" href="${esc(lien)}" target="_blank" rel="noopener" title="${esc(luAc9(a.luAt))}">${corps}</a>` : `<div class="aa9-r" title="${esc(luAc9(a.luAt))}">${corps}</div>`}</li>`;
   }
   function ligneKopsAc9(k) {
-    const st = k.statut ? esc(k.statut) : '—';
-    const lieu = k.point ? `<span class="me" data-achat-point>${esc(k.point)}${k.ville ? ', ' + esc(k.ville) : ''}</span>` : '';
-    // Le code d'abord (au téléphone, la ligne se coupe à droite : le code ne doit jamais tomber).
-    const code = k.code ? `${esc(TU('ac9_code'))} <b class="ac9-code" data-achat-code="${esc(k.code)}">${esc(k.code)}</b> · ` : '';
-    const suivi = k.suivi ? `${k.transporteur ? esc(k.transporteur) + ' · ' : ''}${esc(TU('ac9_suivi'))} ${esc(k.suivi)}` : esc(TU('ac9_sans_suivi'));
-    const lu = k.luAt ? esc(TU('ac9_lu', { quand: depuis(k.luAt) || TU('d_instant') })) : '—';
+    const lieu = k.point ? `<span data-achat-point>${esc(k.point)}${k.ville ? ', ' + esc(k.ville) : ''}</span>` : '';
     // La suggestion (§5 : la ressemblance PROPOSE, SON toucher relie) : un seul achat ⇒ la question, plusieurs ⇒ il choisit.
-    const ref = (c) => `${esc(c.titre || '—')} · ${esc(eurosL(c.prix))}${c.date ? ' · ' + esc(depuis(c.date) || '') : ''}`;
-    const q = k.suggestion ? `<div class="ac9-q" data-achat-suggestion="${esc(k.suggestion.tx)}"><span>${esc(TU('ac9_meme'))}</span><small>${ref(k.suggestion)}</small><span class="ac9-qb"><button type="button" class="vu-btn" data-achats-lier="relier" data-kops="${esc(k.cle)}" data-tx="${esc(k.suggestion.tx)}">${esc(TU('ac9_relier'))}</button><button type="button" class="vu-btn" data-achats-lier="non" data-kops="${esc(k.cle)}" data-tx="${esc(k.suggestion.tx)}">${esc(TU('ac9_non'))}</button></span></div>`
-      : Array.isArray(k.possibles) && k.possibles.length > 1 ? `<details class="ac9-q" data-achat-possibles="${k.possibles.length}"><summary>${esc(TU('ac9_possibles', { n: k.possibles.length }))}</summary>${k.possibles.map((c) => `<span class="ac9-qc"><small>${ref(c)}</small><button type="button" class="vu-btn" data-achats-lier="relier" data-kops="${esc(k.cle)}" data-tx="${esc(c.tx)}">${esc(TU('ac9_relier'))}</button></span>`).join('')}</details>` : '';
-    return `<li data-achat-kops-seul="${esc(k.cle)}"${k.ambigu ? ' data-ambigu="1"' : ''}><div class="rang ac9-r">${vignette(k.photo)}<span class="mil"><span class="ti">${esc(k.titre || '—')}</span><span class="me ac9-s">${code}${esc(TU('ac9_via_kops'))} · ${st}</span>${lieu}<span class="me">${suivi} · ${lu}${k.ambigu ? ' · ' + esc(TU('ac9_ambigu')) : ''}</span></span><span class="px">${esc(eurosL(k.prix))}</span></div>${q}</li>`;
+    const ref = (c) => `<b>${esc(c.titre || '—')}</b><small>${esc(eurosL(c.prix))}${c.date ? ' · ' + esc(depuis(c.date) || '') : ''}</small>`;
+    const bouton = (d, tx, plein) => `<button type="button" class="vu-btn${plein ? ' vu-plein' : ''}" data-achats-lier="${d}" data-kops="${esc(k.cle)}" data-tx="${esc(tx)}">${esc(TU(d === 'relier' ? 'ac9_relier' : 'ac9_non'))}</button>`;
+    const q = k.suggestion ? `<div class="aa9-q" data-achat-suggestion="${esc(k.suggestion.tx)}"><em>${esc(TU('ac9_c_est'))}</em><span>${ref(k.suggestion)}</span>${bouton('relier', k.suggestion.tx, true)}${bouton('non', k.suggestion.tx)}</div>`
+      : Array.isArray(k.possibles) && k.possibles.length > 1 ? `<div data-achat-possibles="${k.possibles.length}"><p class="aa9-qt">${esc(TU('ac9_possibles', { n: k.possibles.length }))}</p>${k.possibles.map((c) => `<div class="aa9-q"><span>${ref(c)}</span>${bouton('relier', c.tx)}</div>`).join('')}</div>` : '';
+    return `<li data-achat-kops-seul="${esc(k.cle)}"${k.ambigu ? ' data-ambigu="1"' : ''}><div class="aa9-r" title="${esc(luAc9(k.luAt))}"><span class="aa9-a">${vignette(k.photo)}<span class="ti">${esc(k.titre || '—')}</span></span><span class="aa9-s">${k.statut ? esc(k.statut) : '—'}${k.code ? `<small>${esc(TU('ac9_code'))} <b class="ac9-code" data-achat-code="${esc(k.code)}">${esc(k.code)}</b></small>` : ''}<small>${esc(TU('ac9_via_kops'))}${k.ambigu ? ' · ' + esc(TU('ac9_ambigu')) : ''}</small></span><span class="aa9-l">${lieu}<small>${suiviAc9(k)}</small></span><span class="px">${esc(eurosL(k.prix))}</span></div>${q}</li>`;
   }
-  function groupeAc9(g, kops) {
+  const teteTableAc9 = () => `<div class="aa9-r aa9-h" aria-hidden="true"><span class="aa9-a">${esc(TU('ac9_c_article'))}</span><span class="aa9-s">${esc(TU('ac9_c_statut'))}</span><span class="aa9-l">${esc(TU('ac9_c_point'))}</span><span class="px">${esc(TU('ac9_c_prix'))}</span></div>`;
+  carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-ac9-onglet]') : null; if (!b) return; ev.stopPropagation(); ac9Onglet = b.getAttribute('data-ac9-onglet'); if (LISTES) rendreListesSeules(); else rendre(); }, true);
+  function groupeAc9(g, kops, filtre) {
     const l = lectureAc9(g.lecture);
-    const n = Array.isArray(g.achats) ? g.achats.length : 0;
+    const tous = Array.isArray(g.achats) ? g.achats : [], vus = filtre ? tous.filter(filtre) : tous, n = tous.length;
     // 5.746 : « 0 achats » à côté de « Aucun achat lu sur ce compte » disait deux fois la même chose ⇒ le nombre seulement s'il y en a.
-    const compte = n && g.lecture && (g.lecture.etat === 'lu' || (g.lecture.etat === 'en-cours' && g.lecture.avant === 'lu')) ? (g.total != null && g.total > n ? TU('ac9_n_sur', { n, t: g.total }) : TU(n === 1 ? 'ac9_n_1' : 'ac9_n', { n })) : '';
+    const compte = !filtre && n && g.lecture && (g.lecture.etat === 'lu' || (g.lecture.etat === 'en-cours' && g.lecture.avant === 'lu')) ? (g.total != null && g.total > n ? TU('ac9_n_sur', { n, t: g.total }) : TU(n === 1 ? 'ac9_n_1' : 'ac9_n', { n })) : '';
     // Un autre compte jamais lu (ou lu il y a plus d'un jour) : UNE ligne, avec le geste. Le compte de l'onglet se relit seul.
     const vieux = g.lecture && g.lecture.etat === 'lu' && !(Date.now() - (g.lecture.at || 0) < 86400000);
     const geste = !g.ici && (g.lecture.etat === 'jamais' || vieux) ? `<p class="ac9-g" data-achats-geste="ouvrir"><span>${esc(TU('ac9_ouvrir'))}</span><a class="vu-btn" href="https://www.vinted.fr/my_orders/purchased" target="_blank" rel="noopener">${esc(TU('ac9_ouvrir_b'))}</a></p>` : '';
-    const lignes = n ? `<ul class="rangs ac9-l">${g.achats.map((a) => ligneAc9(a, kops)).join('')}</ul>` : g.lecture && g.lecture.etat === 'lu' ? `<p class="note5 ac9-v" data-achats-vide>${esc(TU('ac9_aucun'))}</p>` : '';
-    const seuls = kops && Array.isArray(g.kopsSeuls) && g.kopsSeuls.length ? `<p class="ac9-st">${esc(TU('ac9_kops_seuls'))}</p><ul class="rangs ac9-l">${g.kopsSeuls.map(ligneKopsAc9).join('')}</ul>` : '';
-    return `<section class="ac9" data-achats-compte="${esc(g.id)}" data-ici="${g.ici ? 'oui' : 'non'}" data-lecture="${l.e}"><header class="ac9-t"><i aria-hidden="true">${esc(((g.nom || '?').charAt(0) || '?').toUpperCase())}</i><span><b>${esc(g.nom || '#' + g.id)}</b>${g.ici ? `<small class="ac9-ici">${esc(TU('ac9_ce_compte'))}</small>` : ''}</span>${compte ? `<em data-achats-n>${esc(compte)}</em>` : ''}</header><p class="note5 ac9-lu" data-achats-lecture="${l.e}">${esc(l.t)}</p>${geste}${lignes}${seuls}</section>`;
+    if (filtre && !vus.length && !geste) return '';
+    const lignes = vus.length ? `${teteTableAc9()}<ul class="aa9-t">${vus.map((a) => ligneAc9(a, kops)).join('')}</ul>` : !filtre && g.lecture && g.lecture.etat === 'lu' ? `<p class="note5 ac9-v" data-achats-vide>${esc(TU('ac9_aucun'))}</p>` : '';
+    const seuls = !filtre && kops && Array.isArray(g.kopsSeuls) && g.kopsSeuls.length ? `<p class="ac9-st">${esc(TU('ac9_kops_seuls'))}</p><ul class="aa9-t">${g.kopsSeuls.map(ligneKopsAc9).join('')}</ul>` : '';
+    return `<section class="aa9" data-achats-compte="${esc(g.id)}" data-ici="${g.ici ? 'oui' : 'non'}" data-lecture="${l.e}"><header class="aa9-c"><b>${esc(g.nom || '#' + g.id)}</b>${g.ici ? `<small class="ac9-ici">${esc(TU('ac9_ce_compte'))}</small>` : ''}<small data-achats-lecture="${l.e}">${esc(l.t)}</small>${compte ? `<em data-achats-n>${esc(compte)}</em>` : ''}</header>${geste}${lignes}${seuls}</section>`;
+  }
+  // « À retirer » : UN point relais = UNE carte ; le code en grand ; ce qui n'est pas lu se dit.
+  function retirerAc9(gs, kopsOk, kops) {
+    const colis = [];
+    for (const g of gs) { for (const a of g.achats || []) if (a.etat === 'relais') colis.push({ titre: a.titre, photo: a.photo, prix: a.prix, code: codeAc9(a), point: a.relais || '', compte: g.nom || '#' + g.id, suivi: suiviAc9(a), lien: lienAc9(a), id: a.tx, lu: a.luAt });
+      if (kopsOk) for (const k of g.kopsSeuls || []) if (relaisKopsAc9(k)) colis.push(colisKopsAc9(k, g.nom)); }
+    if (kopsOk && kops) for (const g of kops.seuls || []) for (const k of g.achats || []) if (relaisKopsAc9(k)) colis.push(colisKopsAc9(k, g.nom));
+    return colis;
+  }
+  const relaisKopsAc9 = (k) => !!(k && k.code && /relais|disponible|point|retirer/i.test(String(k.statut || '')));
+  const colisKopsAc9 = (k, nom) => ({ titre: k.titre, photo: k.photo, prix: k.prix, code: k.code, point: k.point ? k.point + (k.ville ? ', ' + k.ville : '') : '', compte: k.compte || nom || '', suivi: suiviAc9(k), lien: '', id: k.cle, lu: k.luAt, kops: true });
+  function pointsAc9(colis) {
+    const par = new Map(); for (const c of colis) { const k = c.point || ''; if (!par.has(k)) par.set(k, []); par.get(k).push(c); }
+    const pin = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.4"/></svg>';
+    return [...par.entries()].map(([p, l]) => `<section class="aa9-p" data-achats-point="${esc(p)}"><header>${pin}<b>${esc(p || TU('ac9_point_vide'))}</b><small>${esc(l.length === 1 ? TU('ac9_colis_1') : TU('ac9_colis', { n: l.length }))}</small></header>${l.map((c) => `<div class="aa9-pc" data-achat-retirer="${esc(c.id || '')}" title="${esc(luAc9(c.lu))}">${vignette(c.photo)}<span class="aa9-pt"><b>${esc(c.titre || '—')}</b><small>${esc(c.compte)}${c.kops ? ' · ' + esc(TU('ac9_via_kops')) : ''} · ${esc(eurosL(c.prix))}</small><small>${c.suivi}</small></span><span class="aa9-pk"><small>${esc(TU('ac9_code_t'))}</small>${c.code ? `<b class="ac9-code" data-achat-code="${esc(c.code)}">${esc(c.code)}</b>` : `<i>${esc(TU('ac9_code_vide'))}</i>`}</span>${c.lien ? `<a class="vu-btn" href="${esc(c.lien)}" target="_blank" rel="noopener">${esc(TU('ac9_voir'))}</a>` : '<span class="aa9-pv"></span>'}</div>`).join('')}</section>`).join('');
   }
   function kopsAc9(k) {
     if (!k) return '';
@@ -9561,7 +9768,7 @@ function vrmVerifVisible(sel) {
       : k.lu === 'jamais' ? `<p class="ac9-g" data-kops="jamais"><span>${esc(TU('ac9_kops_jamais'))}</span><a class="vu-btn" href="https://kops.gg/" target="_blank" rel="noopener">${esc(TU('ac9_ouvrir_b'))}</a></p>`
       : k.lu === 'pas-su' ? `<p class="note5 ac9-kn" data-kops="lecture-pas-su">— ${esc(TU('ac9_pas_su', { raison: TU('ac9_r_stockage') }))}</p>`
       : `<p class="note5 ac9-kn" data-kops="lu">${esc(k.at ? TU('ac9_kops_lu', { quand: depuis(k.at) || TU('d_instant') }) : TU('ac9_kops_lu_sans_heure'))}</p>`;
-    const seuls = (k.seuls || []).map((g) => `<section class="ac9" data-achats-kops-compte="${esc(g.cle)}" data-lecture="kops"><header class="ac9-t"><i aria-hidden="true">${esc(((g.nom || '?').charAt(0) || '?').toUpperCase())}</i><span><b>${esc(g.nom || (g.compteId ? '#' + g.compteId : TU('ac9_kops_sans_compte')))}</b><small class="ac9-ici">${esc(TU('ac9_via_kops'))}</small></span><em data-achats-n>${esc(g.total > g.achats.length ? TU('ac9_n_sur', { n: g.achats.length, t: g.total }) : TU(g.achats.length === 1 ? 'ac9_n_1' : 'ac9_n', { n: g.achats.length }))}</em></header><ul class="rangs ac9-l">${g.achats.map(ligneKopsAc9).join('')}</ul></section>`).join('');
+    const seuls = (k.seuls || []).map((g) => `<section class="aa9" data-achats-kops-compte="${esc(g.cle)}" data-lecture="kops"><header class="aa9-c"><b>${esc(g.nom || (g.compteId ? '#' + g.compteId : TU('ac9_kops_sans_compte')))}</b><small class="ac9-ici">${esc(TU('ac9_via_kops'))}</small><em data-achats-n>${esc(g.total > g.achats.length ? TU('ac9_n_sur', { n: g.achats.length, t: g.total }) : TU(g.achats.length === 1 ? 'ac9_n_1' : 'ac9_n', { n: g.achats.length }))}</em></header>${teteTableAc9()}<ul class="aa9-t">${g.achats.map(ligneKopsAc9).join('')}</ul></section>`).join('');
     return `<div class="ac9-kops" data-kops-bloc="oui"><h3 class="ac9-h">Kops</h3>${tete}${seuls}</div>`;
   }
   // SON toucher « Relier » / « Non » : rangé par le fond (`achatsLier`), puis la liste est relue.
@@ -10147,7 +10354,21 @@ function vrmVerifVisible(sel) {
     const gs = Array.isArray(v.groupes) ? v.groupes : [];
     const kopsOk = !!(v.kops && v.kops.etat === 'oui');
     const vide = !gs.length ? `<p class="note5" data-achats-sans-compte="${v.comptesPasSu ? 'pas-su' : '0'}">${esc(v.comptesPasSu ? '— ' + TU('ac9_pas_su', { raison: TU('ac9_r_base') }) : TU('ac9_aucun_compte'))}</p>` : '';
-    return `<div class="ac9-p" data-achats data-kops-offre="${esc((v.kops && v.kops.etat) || 'pas-su')}">${vide}${gs.map((g) => groupeAc9(g, kopsOk)).join('')}${kopsAc9(v.kops)}</div>`;
+    const colis = retirerAc9(gs, kopsOk, v.kops);
+    const route = gs.reduce((n, g) => n + (g.achats || []).filter((a) => AC9_ROUTE.includes(a.etat)).length, 0);
+    const aRelier = kopsOk ? gs.flatMap((g) => g.kopsSeuls || []).filter((k) => k.suggestion || (Array.isArray(k.possibles) && k.possibles.length > 1)) : [];
+    // Sans choix de sa part : « À retirer » s'il y a un colis à aller chercher, sinon « Tous ». « Pas su » (aucune lecture) ⇒ « — », jamais 0.
+    const su = gs.some((g) => g.lecture && ['lu', 'en-cours'].includes(g.lecture.etat));
+    const on = ac9Onglet && (ac9Onglet !== 'relier' || aRelier.length) ? ac9Onglet : colis.length ? 'retirer' : 'tous';
+    const total = gs.reduce((n, g) => n + (Number(g.total) || (g.achats || []).length), 0);
+    const tab = (k, n) => `<button type="button" data-ac9-onglet="${k}" aria-pressed="${on === k ? 'true' : 'false'}"><span>${esc(TU('ac9_o_' + k))}</span><b>${su || k === 'relier' ? Number(n).toLocaleString('fr-FR') : '—'}</b></button>`;
+    const rien = (k) => `<p class="aa9-v">${esc(TU(k))}</p>`;
+    const gestes = gs.filter((g) => g.lecture && g.lecture.etat !== 'lu').map((g) => groupeAc9(g, kopsOk, () => false)).join('');   // un compte jamais lu le dit, sur chaque onglet
+    const corps = on === 'retirer' ? (colis.length ? pointsAc9(colis) : rien('ac9_rien_retirer')) + gestes
+      : on === 'route' ? gs.map((g) => groupeAc9(g, kopsOk, (a) => AC9_ROUTE.includes(a.etat))).join('') || rien('ac9_rien_route')
+      : on === 'relier' ? `<ul class="aa9-t aa9-rel">${aRelier.map(ligneKopsAc9).join('')}</ul>`
+      : gs.map((g) => groupeAc9(g, kopsOk)).join('') + kopsAc9(v.kops);
+    return `<div class="ac9-p" data-achats data-ac9-vue="${on}" data-kops-offre="${esc((v.kops && v.kops.etat) || 'pas-su')}">${vide}<div class="vu-seg seg6 ac9-seg" role="group">${tab('retirer', colis.length)}${tab('route', route)}${aRelier.length ? tab('relier', aRelier.length) : ''}${tab('tous', total)}</div>${corps}</div>`;
   }
   function vxHtml(e, corps, extras) {
     const cle = PAGES6[ongletListe] ? ongletListe : 'accueil';
@@ -10155,14 +10376,14 @@ function vrmVerifVisible(sel) {
     const nom = (listes && listes.compte && listes.compte.nom) || (e && e.site && e.site.nom) || '';
     const lu = luDeLaPage(e);
     const hors6 = !!siteHorsOffre(e);   // 5.746 : site hors de SON offre — ni compte à choisir, ni « Mis à jour » (rien n'est capté ici)
-    return `<div class="vx6"${vxReduit ? ' data-reduit' : ''}${vxPlus ? ' data-plus' : ''}${tel10() ? ' data-tel10' : ''} data-vx data-page="${cle}">
+    return `<div class="vx6"${vxReduit ? ' data-reduit' : ''}${vxPlus ? ' data-plus' : ''}${tel10() ? ' data-tel10' : ''} data-vx data-page="${cle}"${cle === 'automatisations' || (cle === 'parametres' && parSous) ? ' data-sous9' : ''}>
       <nav class="side6" aria-label="VRM">
         <div class="marque6"><img src="${esc(chrome.runtime.getURL('logo-vrm-96.png'))}" alt="" width="24" height="24"><b>VRM</b></div>
         <div class="grp6">${esc(TU('v6_general'))}</div>${nav('accueil')}
         ${['favoris', 'annonces', 'ventes', 'messages'].some((k) => pageMontree6(k, e)) ? `<div class="grp6" data-grp6-site>${esc(NOM_SITE[e.plateforme] || TU('v6_plateforme'))}</div>` : ''}${pageMontree6('favoris', e) ? nav('favoris') : ''}${pageMontree6('annonces', e) ? nav('annonces', 'ordi7') : ''}${pageMontree6('ventes', e) ? nav('ventes') : ''}${pageMontree6('achats', e) ? nav('achats', 'ordi7') : ''}${pageMontree6('messages', e) ? nav('messages') : ''}${barreTelephone6(cle, nav, e)}
       <div class="main6">
         <header class="tete6"><button type="button" class="rond6" data-vx-reduire aria-label="${esc(TU('v6_reduire'))}" title="${esc(TU('v6_reduire'))}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button>
-          <h1 data-vx-titre>${esc(cle === 'automatisations' && AUTO_GROUPES6[autoGroupe] ? TU('ag6_' + autoGroupe) : nomPage6(cle))}</h1>${puce8()}${!hors6 && (nom || compteVu) ? `<button type="button" class="compte6 compte7" data-vx-compte data-vx-comptes aria-haspopup="listbox" aria-expanded="${comptesOuvert ? 'true' : 'false'}" aria-label="${esc(TU('cpt7_titre'))}"><i aria-hidden="true">${esc(((compteVu && compteVu.nom) || nom).charAt(0).toUpperCase())}</i><span>${esc((compteVu && compteVu.nom) || nom)}</span>${compteVu ? `<small class="lect7-p">${esc(TU('cpt7_lecture_court'))}</small>` : ''}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg></button>` : ''}${comptesMenuHtml(e, nom)}
+          <h1 data-vx-titre>${esc(cle === 'automatisations' && AUTO_GROUPES6[autoGroupe] ? TU('ag6_' + autoGroupe) : cle === 'parametres' && parSous && parTitre9 ? parTitre9 : nomPage6(cle))}</h1>${puce8()}${!hors6 && (nom || compteVu) ? `<button type="button" class="compte6 compte7" data-vx-compte data-vx-comptes aria-haspopup="listbox" aria-expanded="${comptesOuvert ? 'true' : 'false'}" aria-label="${esc(TU('cpt7_titre'))}"><i aria-hidden="true">${esc(((compteVu && compteVu.nom) || nom).charAt(0).toUpperCase())}</i><span>${esc((compteVu && compteVu.nom) || nom)}</span>${compteVu ? `<small class="lect7-p">${esc(TU('cpt7_lecture_court'))}</small>` : ''}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg></button>` : ''}${comptesMenuHtml(e, nom)}
           <span class="esp6"></span>${hors6 ? '' : `<button type="button" class="maj6" data-vx-maj data-lu="${lu || ''}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg><span>${esc(lu ? TU('v6_mis_a_jour', { quand: depuis(lu) || '' }) : TU('v6_mettre_a_jour'))}</span></button>`}
           <button class="fermer rond6" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button></header>
         <div class="corps6" data-defil="corps6">${compteVu ? compteVuHtml(e) : (extras || '') + corps}</div>
@@ -11107,9 +11328,11 @@ function vrmVerifVisible(sel) {
     // 12 déc. (Julien : « Paramètres simple ») : un MENU de rangées — Automatisations (4 groupes), Ce compte, L'extension —, chaque
     //    rangée ouvre SA page (« ‹ Paramètres » pour revenir). Les réglages eux-mêmes sont ceux d'avant, inchangés.
     const parSec6 = (k, h, titre) => ({ k, h: String(h || '').trim(), titre });
-    const parAffichage6 = `<div data-par-affichage><section class="grp5"><h3>${esc(TU('r_logo'))}</h3>${pq7(`<p>${esc(TU('r_logo_note'))}</p>`)}<div class="outils">${`<button class="lien" data-mini-logo>${mini ? 'Agrandir le logo' : 'Réduire le logo'}</button>`}${`<button class="lien" data-replacer-logo>${esc(TU('r_remettre'))}</button>`}</div></section>
-      <section class="grp5" data-robot-reglage="${esc(robotReglage)}"><h3>${esc(TU('ro_titre'))}</h3>${pq7(`<p>${esc(TU('ro_note'))}</p>`)}<div class="seg6" role="group" aria-label="${esc(TU('ro_titre'))}">${['tout', 'essentiel', 'ventes', 'non'].map((v) => `<button type="button" class="vu-btn" data-robot="${v}" aria-pressed="${robotReglage === v ? 'true' : 'false'}">${esc(TU('ro_' + v))}</button>`).join('')}</div></section>
-      <section class="grp5"><h3>${esc(TU('r_arrivee'))}</h3><div class="outils">${e.capteCoupe === true || e.capteCoupe === false ? `<button class="lien" data-capte-reglage="${e.capteCoupe ? 'allumer' : 'couper'}">${e.capteCoupe ? 'Dire ce que VRM capte' : 'Ne plus dire ce que VRM capte'}</button>` : ''}${moisMasque ? '<button class="lien" data-mois-afficher>Afficher le résumé du mois</button>' : ''}</div></section>
+    // 26 déc. (Julien : « ne fais pas ce genre de design ») : de vraies lignes, entières au toucher — un geste, un choix coché, un
+    //    interrupteur. Les mêmes attributs, donc les mêmes gestes qu'avant.
+    const parAffichage6 = `<div data-par-affichage><section class="grp5"><h3>${esc(TU('r_logo'))}</h3>${pq7(`<p>${esc(TU('r_logo_note'))}</p>`)}${lg9('data-mini-logo', mini ? 'Agrandir le logo' : 'Réduire le logo')}${lg9('data-replacer-logo', TU('r_remettre'))}</section>
+      <section class="grp5" data-robot-reglage="${esc(robotReglage)}"><h3>${esc(TU('ro_titre'))}</h3>${pq7(`<p>${esc(TU('ro_note'))}</p>`)}<div class="lg9-g" role="group" aria-label="${esc(TU('ro_titre'))}">${['tout', 'essentiel', 'ventes', 'non'].map((v) => lg9(`data-robot="${v}" aria-pressed="${robotReglage === v ? 'true' : 'false'}"`, TU('ro_' + v), robotReglage === v ? coche9 : '')).join('')}</div></section>
+      ${e.capteCoupe === true || e.capteCoupe === false || moisMasque ? `<section class="grp5"><h3>${esc(TU('r_arrivee'))}</h3>${e.capteCoupe === true || e.capteCoupe === false ? lg9(`data-capte-reglage="${e.capteCoupe ? 'allumer' : 'couper'}" role="switch" aria-checked="${!e.capteCoupe}"`, 'Dire ce que VRM capte', '<i class="lg9-i" aria-hidden="true"></i>') : ''}${moisMasque ? lg9('data-mois-afficher', 'Afficher le résumé du mois') : ''}</section>` : ''}
       ${bravoReglageHtml6()}
       <section class="grp5"><h3>${esc(TU('r_vrm'))}</h3>${lienVrm('?tab=settings&section=notifications', 'r_notifs')}${lienVrm('?tab=settings', 'r_langue')}</section></div>`;
     const parDetails6 = detailsHtml.replace('<div class="outils">' + outils + '</div>', '<div class="outils">' + [v && v.connecte && !changerCompte ? '<button class="lien" data-changer-vrm>Changer de compte VRM</button>' : '', v && v.connecte ? '<button class="lien" data-rapport>Envoyer un rapport</button>' : ''].join('') + '</div>');

@@ -68,7 +68,7 @@ async function ouvrir(nav, { W, sombre, b, url = '/?tab=journee', session = true
   await pg.addInitScript(([s, sombre, session]) => {
     try {
       if (!sessionStorage.getItem('banc_init')) {
-        localStorage.setItem('vrm_banc_vends', '1');
+        localStorage.setItem('vrm_banc_vends', '1');localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien');
         if (session) { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_local_owner', s.user.id); }
         localStorage.setItem('vinted_dark', sombre ? 'true' : 'false');
         localStorage.setItem('vrm_bienvenue_vue', JSON.stringify({ at: 'banc' }));
