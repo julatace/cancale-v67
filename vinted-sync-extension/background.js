@@ -58727,7 +58727,7 @@ function bleamSection(nom, v) {
   if (nom === 'eval5') return { actif, textes: bleamTextes(o.textes) };
   if (nom === 'stockAuto') {
     const st = {}; const s0 = o.stock && typeof o.stock === 'object' ? o.stock : {};
-    for (const k of Object.keys(s0).slice(0, 500)) { const n = bleamEnt(s0[k], 2, 99, null); let c = String(k).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(c)) c = String(parseInt(c, 10)); else c = c.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); /* = cleNum (app et extension) */ if (n != null && /^[A-Z]{0,3}\d{1,6}$/.test(c)) st[c] = n; }
+    for (const k of Object.keys(s0).slice(0, 500)) { const n = bleamEnt(s0[k], 2, 99, null); let c = String(k).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(c)) c = String(parseInt(c, 10)); else c = c.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); /* = cleNum (app et extension) */ if (n != null && /^(?:[A-Z]{0,3}\d{1,6}|A:\d{4,15})$/.test(c)) st[c] = n; }   // (26 déc.) `A:{annonce}` : sans N° de VRM, l'annonce elle-même (une identité)
     return { actif, stock: st };
   }
   if (nom === 'cycle') {
@@ -75337,28 +75337,33 @@ function commandeRemettreRetour(uid, a, d) {
 // STOCK AUTO : la paire vendue (identité : SON annonce ⇒ SA fiche ⇒ SON N°) a encore des exemplaires (quantité posée
 // par LUI sur le N°, ≥ 2) ⇒ remise en ligne par le moteur de republication (`executerCommande`, coffre → brouillon →
 // mise en ligne, gardes comprises, `dupliquer` : l'annonce vendue n'est jamais supprimée), puis quantité − 1.
-// Jamais par ressemblance (§5) : sans annonce, sans fiche ou sans N° ⇒ rien.
+// Jamais par ressemblance (§5) : sans annonce ⇒ rien. (26 déc., promesses n° 43 — Starter n'a pas de N° de VRM, et SON numéro à
+// lui peut être une étagère partagée par plusieurs articles : il ne prouve rien.) Sans N° ⇒ la quantité posée sur l'ANNONCE elle-même
+// (`A:{id}`, dressing → « Stock ») : la vente dit l'annonce, l'annonce dit la quantité ; remise en ligne, elle suit SON nouvel
+// identifiant, lu de la réponse. Nouvel identifiant pas su ⇒ la quantité s'arrête là (jamais reportée au hasard).
 async function stockAutoGeste(uid, a, R) {
   if (!/^\d{4,15}$/.test(a.item)) return { ok: false, code: 'sans-annonce' };
   const m = await lireMain(['vinted_annonce_numeros', REGLE_PRIX_CLE]);
   if (!m) return { pasParti: true, code: 'lecture' };
   const fiche = (m.vinted_annonce_numeros || {})[a.item];
-  if (!fiche || fiche.numero == null || (fiche.accountId != null && String(fiche.accountId) !== String(uid))) return { ok: false, code: 'sans-fiche' };
-  const num = cleNum(fiche.numero);
+  if (fiche && fiche.accountId != null && String(fiche.accountId) !== String(uid)) return { ok: false, code: 'sans-fiche' };
+  const sansNum = !fiche || fiche.numero == null;
+  const num = sansNum ? 'A:' + a.item : cleNum(fiche.numero);
   const n = Number(R.stockAuto.stock[num]);
-  if (!(n >= 2)) return { ok: false, code: 'pas-de-stock' };
-  const pl = plancherBaisse(fiche, sansDe(m, await prixReference('vinted:' + a.item, centimesPoses(fiche.price))));
-  const r = await executerCommande({ cmd: 'recreerVinted', uid: String(uid), id: a.item, confirme: true, dupliquer: true, methode: 'directe', total: 1, modifAuto: true, pq: { pq: 'stock' }, num: String(fiche.numero), ...(pl ? { plancher: pl.c / 100 } : {}) }).catch(() => null);
+  if (!(n >= 2)) return { ok: false, code: sansNum ? 'sans-fiche' : 'pas-de-stock' };
+  const pl = plancherBaisse(fiche || {}, sansDe(m, await prixReference('vinted:' + a.item, centimesPoses(fiche && fiche.price))));
+  const r = await executerCommande({ cmd: 'recreerVinted', uid: String(uid), id: a.item, confirme: true, dupliquer: true, methode: 'directe', total: 1, modifAuto: true, pq: { pq: 'stock' }, ...(sansNum ? {} : { num: String(fiche.numero) }), ...(pl ? { plancher: pl.c / 100 } : {}) }).catch(() => null);
   if (!r || !r.accepte || !['fait', 'double', 'attente'].includes(r.etape)) return r && (r.code === 'vinted-pause' || r.code === 'onglet-vinted' || r.code === 'plafond') ? { pasParti: true, code: r.code } : { ok: false, code: (r && (r.code || r.etape)) || 'sans-reponse' };
   // La quantité − 1, dans SA ligne de réglages (comparer-et-échanger) ; 1 restant = la paire remise en ligne.
   await modifierLigneCas(REGLAGES_AUTO_ID, (d) => {
     const cles = (d && d.cles) || {}; const b = cles[BLEAM_CLE] && typeof cles[BLEAM_CLE] === 'object' ? JSON.parse(JSON.stringify(cles[BLEAM_CLE])) : { v: 1, comptes: {} };
     const s = (((b.comptes = b.comptes || {})[uid] = b.comptes[uid] || {}).stockAuto = b.comptes[uid].stockAuto || { actif: true, stock: {} });
-    s.stock = s.stock || {}; if (n - 1 >= 2) s.stock[num] = n - 1; else delete s.stock[num];
+    const suite = sansNum ? (/^\d{4,15}$/.test(String(r.nouvelId || r.draftId || '')) ? 'A:' + String(r.nouvelId || r.draftId) : '') : num;
+    s.stock = s.stock || {}; if (suite !== num) delete s.stock[num]; if (n - 1 >= 2 && suite) s.stock[suite] = n - 1; else delete s.stock[num];
     return ligneAvecReglage(d, BLEAM_CLE, b, 'extension', Date.now());
   }).catch(() => false);
   await noterJournal(uid, 'stock_auto', { a: a.item, x: a.tx, auto: true });
-  logActivity(`📦 Stock auto : N° ${fiche.numero} remis en ligne (${n - 1} restant${n - 1 > 1 ? 's' : ''})`);
+  logActivity(`📦 Stock auto : ${sansNum ? 'annonce ' + a.item : 'N° ' + fiche.numero} remis en ligne (${n - 1} restant${n - 1 > 1 ? 's' : ''})`);
   return { ok: true, reste: n - 1 };
 }
 // ── BORDEREAU AUTO PAR COMPTE : Colissimo « point relais » (le choix par défaut de Vinted, rien n'est forcé) ou
@@ -75753,9 +75758,8 @@ async function dressingAction(msg, sender) {
     const n = Number(msg.n); if (!(Number.isInteger(n) && n >= 1 && n <= 99)) return { ok: false, code: 'forme', raison: 'Une quantité de 1 à 99.' };
     const m = await lireMain(['vinted_annonce_numeros', BLEAM_CLE]); if (!m) return { ok: false, code: 'lecture', raison: 'Lecture impossible : rien n’a changé.' };
     const R = bleamDe(m[BLEAM_CLE], String(uid));
-    const stock = Object.assign({}, R.stockAuto.stock); let sans = 0;
-    for (const id of ids) { const f = (m.vinted_annonce_numeros || {})[id]; if (!f || f.numero == null) { sans++; continue; } const k = cleNum(f.numero); if (n >= 2) stock[k] = n; else delete stock[k]; }
-    if (sans === ids.length) return { ok: false, code: 'sans-numero', raison: 'Ces annonces n’ont pas de N° VRM : la quantité se pose sur un N° (jamais par ressemblance).' };
+    const stock = Object.assign({}, R.stockAuto.stock);
+    for (const id of ids) { const f = (m.vinted_annonce_numeros || {})[id]; const k = !f || f.numero == null ? 'A:' + id : cleNum(f.numero);   /* (26 déc.) sans N° : l'annonce elle-même, une identité */ if (n >= 2) stock[k] = n; else delete stock[k]; }
     return reglageAutoCarte({ cle: BLEAM_CLE, valeur: { uid: String(uid), section: 'stockAuto', valeur: { actif: R.stockAuto.actif, stock } } }, sender);
   }
   return { ok: false, code: 'action', raison: 'Action inconnue.' };
