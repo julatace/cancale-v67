@@ -18,7 +18,8 @@ import { finDuMois } from '../beneficeNoms.js';
 import { livreDesRecettes } from '../registres.js';
 import { donneesExportComptable, csvExportComptable, csvImportComptable, nomFichierExport, nomFichierImport, bornesPeriode } from '../exportComptable.js';
 import { superposerDeltas } from './deltas.js';
-import { declDuMois, relevesDuMois } from './publication.js';
+import { declDuMois, relevesDuMois, ventesDeStats, triTop } from './publication.js';
+import * as K from '../graphes/calculs.js';
 
 const deuxChiffres = (n) => String(n).padStart(2, '0');
 const nombre = (x) => (x == null || !Number.isFinite(Number(x)) ? null : Number(x));
@@ -128,3 +129,18 @@ export function noterDeclares({ main, pub, ext, mois, maintenant = Date.now() } 
   return { ok: true, declare: out };
 }
 export { cleMois } from './publication.js';
+
+// ── STATISTIQUES : les calculs de l'app (src/graphes/calculs.js), sur les lignes publiées. `P` : { type:'mois'|'annee'|'tout', annee, mois }. ──
+export function modeleStats({ s, P, site = '', maintenant = Date.now() } = {}) {
+  const T = ventesDeStats(s); if (!T) return null;
+  const V = K.ventesValides(T, site), b = K.bornesG(P, V, maintenant), L = K.dansG(V, b), A = L.map((l) => ({ ...l }));
+  const ch = K.chaleur(L), sem = ch ? ch.grille.map((r) => r.reduce((x, y) => x + y, 0)) : [];
+  const Y = K.annees(V, maintenant), an = P.type === 'tout' ? Y[Y.length - 1] : P.annee, som = K.somme(L), pr = K.prixClasses(L), dl = K.delaisClasses(A), cas = K.cascade(A);
+  const top = Array.isArray(s.top) ? triTop(s.top.filter((t) => t[0] >= b.de && t[0] < b.a && (!site || t[5] === site))) : null;
+  return { n: som.n, c: som.c, b, sites: s.d.site.slice(), periode: P, precedente: K.voisine(P, -1, V, maintenant), suivante: K.voisine(P, 1, V, maintenant), annees: Y, depuis: K.premiereVente(V),
+    cumul: V.length ? K.cumul(V, P, maintenant) : null, colonnes: V.length ? K.colonnesPeriode(V, P, maintenant) : null, comparer: an ? K.comparerAnnees(V, an, maintenant) : null,
+    chaleur: ch, semaine: sem, prix: pr, delai: dl, marque: K.rangs(A, (a) => a.marque, 8), categorie: K.rangs(A, (a) => a.cat, 8), taille: K.rangs(A, (a) => a.taille, 8), pays: K.rangs(A, (a) => a.pays, 6),
+    comptes: K.parts(L, (l) => (l.compte ? l.plateforme + '|' + l.compte : ''), 6), cascade: cas,
+    top, points: s.pts || null };
+}
+export const echelle = K.gradues;
