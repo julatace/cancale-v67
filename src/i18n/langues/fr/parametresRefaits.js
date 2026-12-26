@@ -50,7 +50,7 @@ export default {
   "ad.v.recettes": "Recettes",
   "ad.v.emails": "E-mails en erreur",
   "ad.v.versions": "Versions",
-  "ad.p.essentiel": "Essentiel",
+  "ad.p.essentiel": "Résumé",
   "ad.p.jour": "Erreurs et IA",
   "ad.p.comptes": "Comptes",
   "ad.p.activite": "Activité",
