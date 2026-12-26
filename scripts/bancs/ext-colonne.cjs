@@ -10,7 +10,7 @@ const path = require('path'), fs = require('fs'), { spawnSync } = require('child
 const EXT = process.env.BANC_EXT || path.join(__dirname, '..', '..', 'vinted-sync-extension'), lire = (f) => fs.readFileSync(path.join(EXT, f), 'utf8'), existe = (f) => fs.existsSync(path.join(EXT, f));
 const MUTATIONS = {
   verrou: ["o.proprietaire === true || toutPlan(o.plan)) return false;\n    const d", "o.proprietaire === true || o.plan) return false;\n    const d"],
-  choix: ["ouvrirOffres8('pro', { sujet: k }); rendre(); return;", "ouvrirOffres8(null, { sujet: k }); rendre(); return;"],
+  choix: ["ouvrirOffres8('pro', { sujet: k }); rendre(); return;", "ouvrirOffres8('extension', { sujet: k }); rendre(); return;"],
   caseN: ["if (sansNum && !x.num && !LISTES) return caseVide9(x.id);", ''],
   raccourci: ["NAV9[ici9] ? nomPage6(ici9)", "NAV9[ici9] ? nomPage6(ongletListe)"],
   acheteurs: ["GESTION9 = PAGES9.slice(0, 3)", "GESTION9 = PAGES9.slice(0, 3).concat('acheteurs')"],
