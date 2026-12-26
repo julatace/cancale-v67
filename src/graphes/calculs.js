@@ -199,6 +199,24 @@ export function ordreTailles(L) {
   return L;
 }
 
+// ── CE QUE PORTE CHAQUE VENTE, DEPUIS LE DÉBUT ──────────────────────────────
+// Le relevé de Ventes ne garde que l'année en cours et l'année d'avant. La marque, la taille, le pays et la date de mise en ligne se
+// lisent donc sur les lignes VENDU elles-mêmes, par IDENTITÉ : SA transaction → SON annonce (`extras.txn[tx].item` → `extras.items`),
+// sinon la marque de SA transaction, sinon la ligne du relevé du MÊME n°. Une vente en lot (plusieurs lignes au relevé sous une
+// transaction) ne prend la marque d'aucune annonce : « pas renseignée ». Jamais un titre. Une ligne vendue = UN article ici.
+export function articlesDuVendu(V, A, extras, miseEnLigne = () => null) {
+  if (!Array.isArray(V)) return V;
+  const parId = new Map(); for (const a of A || []) { if (!a.id) continue; const k = a.plateforme + '|' + a.id; (parId.get(k) || parId.set(k, []).get(k)).push(a); }
+  const X = extras || {};
+  return V.filter(valide).map((l) => {
+    const tx = l.tx ? String(l.tx) : '', R = tx ? parId.get(l.plateforme + '|' + tx) || [] : [], lot = R.length > 1 || R.some((a) => a.lot);
+    const t = l.plateforme === 'Vinted' && tx && X.txn ? X.txn[tx] || null : null, it = !lot && t && t.item && X.items ? X.items[t.item] || null : null, a = !lot && R.length === 1 ? R[0] : null;
+    return { plateforme: l.plateforme, ts: Number(l.ts), eur: Number(l.eur), item: lot ? '' : (t && t.item ? String(t.item) : ''),
+      marque: String((it && it.brand) || (!lot && t && t.marque) || (a && a.marque) || '').trim(), taille: String((it && it.size) || (a && a.taille) || '').trim(),
+      pays: t && t.cc ? String(t.cc) : (a && a.pays) || '', enLigne: (it && miseEnLigne(it, X.dates || null)) || (a && a.enLigne) || null };
+  });
+}
+
 // ── LA CASCADE : PRIX DE VENTE − ACHAT − FRAIS = CE QU'IL RESTE ──────────────
 // Sur les seuls articles vendus au prix d'achat RELIÉ (`k` sur `n`, dit à l'écran). Les frais LUS sont retirés ; combien ne le sont
 // pas est nommé (`fraisInconnus`). Jamais les cotisations ni les autres dépenses : le mot « bénéfice » reste à sa règle.

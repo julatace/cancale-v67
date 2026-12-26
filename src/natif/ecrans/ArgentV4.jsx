@@ -87,7 +87,7 @@ export function EntreePartageMois({ V, montant }) {
 
 // (26 déc.) Les graphiques de chaque vue d'Argent (src/graphes/Graphes.jsx) et leur période.
 const BLOCS_ARGENT = { mois: { haut: ['cumul'], bas: ['cascade', 'chaleur'] }, annee: { haut: ['cumul', 'comparer'], bas: ['cascade', 'prix'] } };
-const BLOCS_TOUT = ['cumul', 'annees', 'matrice', 'comparer', 'colonnes', 'site', 'compte'];
+const BLOCS_TOUT = ['cumul', 'site', 'comparer', 'annees', 'matrice', 'colonnes', 'compte'];
 const periodeGx = (V) => { const [a, m] = String(V.cle || '').split('-').map(Number); return V.mode === 'annee' ? { type: 'annee', annee: a } : { type: 'mois', annee: a, mois: (m || 1) - 1 }; };
 // ── DEPUIS LE DÉBUT : tout ce qu'il a vendu, depuis la première vente connue (`valeurChiffre('vendu')` sans borne, la même source). ──
 export function VueArgentTout({ gx }) {
