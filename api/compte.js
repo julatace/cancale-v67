@@ -96,6 +96,7 @@ import { routeEquipe } from './_lib/equipe.js';
 import { routeCommunaute } from './_lib/communaute.js';
 import { pagePublique } from './_lib/formateur.js';
 import { debutDiscord, retourDiscord, attenteDiscord } from './_lib/discord.js';
+import { roleApresReponse } from './_lib/discord-role.js';   // (26 déc.) le rôle « Abonné » sur le serveur Discord
 import { routeOperations } from './_lib/operations.js';
 import { routePilotagePublic, routePilotageAdmin, recevoirPannes, routeConfigAvecCoupees } from './_lib/pilotage-extension.js';   // (23 déc.) la configuration distante SIGNÉE (11 déc.) + les coupures, version par étapes, retour, pannes anonymes
 import { routeCanal, canalMemo, etatsExtension } from './_lib/canal-test.js';   // (22 déc.) le canal test : testeurs et nouveautés en test
@@ -1060,7 +1061,10 @@ async function webhook(req, res) {
     // FILLEUL : son offre notée chez son parrain ; une offre plus chère ⇒ une notification (une par changement).
     if (type.startsWith('customer.subscription.')) await mailCycleBorne(() => suivreOffreDuFilleul(owner, sub, ligneDeLAbonnement(sub, !!ev.livemode).plan, String(ev.id || '')));
   }
-  return repondre(res, 200, { recu: true });
+  // (26 déc.) Le rôle « Abonné » sur Discord : APRÈS la réponse (Stripe n'attend pas), ne lève jamais, relit la base.
+  const rendu = repondre(res, 200, { recu: true });
+  await roleApresReponse(owner);
+  return rendu;
 }
 
 // (1er déc., lot formule-annuelle) L'offre annuelle telle que l'app la reçoit : ouverte SEULEMENT si le mensuel du même

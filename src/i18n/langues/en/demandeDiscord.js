@@ -70,4 +70,6 @@ export default {
   "cs.code": "Code",
   "cs.membres": "Members",
   "cs.aTraiter": "To accept",
+  "dd.roleActif": "Subscriber role: active",
+  "dd.roleRejoindre": "Subscriber role: join the server to get it",
 };
