@@ -242,7 +242,7 @@ export default {
   "accueil.prix.proLigne": " · Vinted oder eBay (bald) nach Wahl, ganz VRM",
   "accueil.prix.proLigne@ebayOuvert": " · Vinted oder eBay nach Wahl, ganz VRM",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.offre.essaiPrix": { one: "{n} Tag kostenlos, dann {prix}/Monat", other: "{n} Tage kostenlos, dann {prix}/Monat" },
-  "accueil.offre.essaiPrixSansCarte": { one: "{n} Tag kostenlos, ohne Karte, dann {prix}/Monat", other: "{n} Tage kostenlos, ohne Karte, dann {prix}/Monat" },
+  "accueil.offre.essaiPrixSansCarte": { one: "{n} Tag kostenlos, ohne Karte. Danach Pro für {prix}/Monat, wenn du willst.", other: "{n} Tage kostenlos, ohne Karte. Danach Pro für {prix}/Monat, wenn du willst." },
   "accueil.offre.achatsIllimites": "Unbegrenzte Einkaufskonten.",
   "accueil.benef.titre": "Was VRM für dich tut.",
   "accueil.benef.expedier": "Auf einmal gedruckt, jedes mit seiner Nummer.",
@@ -471,7 +471,7 @@ export default {
   "accueil.confiance.donnees.titre": "Deine Daten bleiben deine",
   "accueil.confiance.donnees.texte": "Nie dein Vinted-Passwort. Kein anderer Verkäufer sieht deinen Shop.",
   "accueil.confiance.plafonds.titre": "Ein menschliches Tempo",
-  "accueil.confiance.plafonds.texte": "Höchstens 50 Aktionen pro Stunde, eine nach der anderen, für das offene Konto.",
+  "accueil.confiance.plafonds.texte": "Standardmäßig 50 Aktionen pro Stunde, eine nach der anderen, für das offene Konto.",
   "accueil.confiance.captcha.titre": "Stopp beim kleinsten Zweifel",
   "accueil.confiance.captcha.texte": "Ein Captcha oder Vinted wird langsam: VRM stoppt und sagt es dir.",
   "accueil.faq.finEssai.q": "Und nach dem Test?",
