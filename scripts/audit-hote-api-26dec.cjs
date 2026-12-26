@@ -139,6 +139,31 @@ const PAGE = { accept: '*/*', 'x-csrf-token': 'jeton-banc-jeton-banc', 'x-next-a
     const c = await jouer({ statut: 403 }); dit(c.r && !c.r.ok && c.r.pause && !!(await c.f.ctx.pauseVinted()), 'M4 403 ⇒ pause posée, rien dit parti', c.r);
     const d = await jouer({ connu: false }); dit(d.u === '', 'M5 uuid pas su ⇒ jamais deviné (l’ancien chemin sert)');
   });
+  console.log('\n── O. Accepter, refuser, contre-offre : les requêtes mesurées de sa page (26 déc., 18 h 15)');
+  await essaie('O', async () => {
+    const UID = '515151', U = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee', TX = '6001', OID = '7001';
+    const jouer = async (geste, d, { statutOffre = 10, code = 200 } = {}) => {
+      let fait = null; const req = [];
+      const f = faireFond({ src: path.join(EXT, 'background.js'), lignes: {}, connecte: UID, store: { vrmFilsVinted: { [UID]: { 9001: { a: 1, u: U } } } }, comptes: [{ vinted_user_id: UID, login: 'banc', domain: 'www.vinted.fr' }], onglets: [{ id: 7, url: 'https://www.vinted.fr/', status: 'complete' }],
+        vinted: (r) => { const m = r.methode || r.method || 'GET'; req.push({ m, u: r.hote + r.chemin, c: r.corps == null ? null : r.corps }); if (m !== 'GET') { if (code < 300) fait = m; return { status: code, body: { code: 0 } }; }
+          const off = { id: 'o1', data: { id: 1, entity_type: 'offer_request_message', entity: { user_id: 828282, offer_request_id: Number(OID), transaction_id: Number(TX), price: { amount: '40.0' }, status: fait === 'PUT' ? 20 : statutOffre, current: true } } };
+          const mienne = { id: 'o2', data: { id: 2, entity_type: 'offer_message', entity: { user_id: Number(UID), transaction_id: Number(TX), price: { amount: '45.0' }, status: 10 } } };
+          return { status: 200, body: { id: U, core_id_deprecated: 9001, allow_reply: true, opposite_users: [{ data: { id: '828282' } }], data: { transaction_id: TX, items: [] }, messages: fait === 'POST' ? [off, mienne] : [off] } }; } });
+      f.ctx.wait = async () => {}; vm.runInContext("lastCsrfByDomain['www.vinted.fr'] = 'jeton-banc-jeton-banc'; ticketGardeValide = () => true;", f.ctx);
+      const r = await f.ctx.interfaceVinted({ vinted_user_id: UID, domain: 'www.vinted.fr', login: 'banc' }, geste, Object.assign({ conv: '9001', tx: TX }, d));
+      return { r, ec: req.filter((q) => q.m !== 'GET'), req, f };
+    };
+    const a = await jouer('repondreOffre', { oid: OID, accepter: true });
+    dit(a.ec.length === 1 && a.ec[0].m === 'PUT' && a.ec[0].u === `www.vinted.fr/api/v2/transactions/${TX}/offer_requests/${OID}/accept` && !a.ec[0].c && a.r.ok && a.r.vu === true, 'O1 accepter : UN PUT sans corps, puis vu dans le fil', { ec: a.ec, r: a.r });
+    const b = await jouer('repondreOffre', { oid: OID, accepter: false });
+    dit(b.ec.length === 1 && b.ec[0].u.endsWith(`/offer_requests/${OID}/reject`) && b.r.ok && b.r.vu, 'O2 refuser : …/reject', b.ec);
+    const c = await jouer('offre', { prix: 45, garde: {} }); let cc = c.ec[0] && c.ec[0].c; try { if (typeof cc === 'string') cc = JSON.parse(cc); } catch (_) {}
+    dit(c.ec.length === 1 && c.ec[0].m === 'POST' && c.ec[0].u === `www.vinted.fr/api/v2/transactions/${TX}/offers` && cc && cc.offer && cc.offer.currency === 'EUR' && Number(cc.offer.price) === 45 && c.r.ok && c.r.vu === true, 'O3 contre-offre : POST …/offers {offer:{currency, price}}, NOTRE offre vue dans le fil', { ec: c.ec, r: c.r });
+    const d = await jouer('repondreOffre', { oid: OID, accepter: true }, { statutOffre: 30 }); dit(!d.ec.length && d.r.rienParti && d.r.code === 'offre-plus', 'O4 offre déjà traitée : RIEN ne part', d.r);
+    const e = await jouer('repondreOffre', { oid: '9999', accepter: true }); dit(!e.ec.length && e.r.rienParti, 'O5 une AUTRE offre que celle du fil : rien ne part', e.r);
+    const g = await jouer('repondreOffre', { oid: OID, accepter: true }, { code: 403 }); dit(!g.r.ok && g.r.pause && !!(await g.f.ctx.pauseVinted()) && g.ec.length === 1, 'O6 403 ⇒ pause, jamais retenté', g.r);
+    dit(!a.f.ctx.ecritureOffrePermise('PUT', `/api/v2/transactions/${TX}/offer_requests/1/accept`, { tx: TX, oid: OID }) && !a.f.ctx.ecritureOffrePermise('POST', '/api/v2/transactions/2/offers', { tx: TX }), 'O7 une autre offre ou une autre transaction : adresse refusée');
+  });
   console.log(`\n${ko ? '❌' : '✅'} audit-hote-api-26dec : ${ok} verts, ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
 })();
