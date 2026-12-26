@@ -126,7 +126,8 @@ export default function FeuilleRelier({ titre, cible, elements, certains = [], p
       let calme = false; try { calme = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) {}
       if (!el.lot && !el.deja && !calme) { figee.current = s; setFait(el.cle); await new Promise((r) => setTimeout(r, 240)); }
       await onRelier(el);
-    } finally { setEnvoi(''); setFait(''); }
+      // L'image touchée reste jusqu'au suivant (une autre feuille : sa clé change) ; il n'y en a pas ⇒ elle se ferme.
+    } finally { const fin = () => { setEnvoi(''); setFait(''); }; if (figee.current) setTimeout(() => { figee.current = null; fin(); }, 900); else fin(); }
   };
   const ecarter = (el) => { setEcartes((x) => new Set([...x, el.cle])); if (onEcarter) onEcarter(el); };
   // (18 déc., publier-relier-gestes n°8) La proposition « Très probable » (`propositions.meilleure.sur`, posé par l'app) se relie

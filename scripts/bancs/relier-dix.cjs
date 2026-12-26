@@ -41,7 +41,7 @@ const feuille = () => { const f = document.querySelector('[data-fr-feuille][data
     await attendre(pg, () => !!document.querySelector(innerWidth < 600 ? '.vrm-main .n-v3-ligne-corps' : '[data-vt-relier="libre"]'), 200000); await pg.waitForTimeout(2500);
     const shot = async (n) => { if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `${n}-${W}.png`) }); };
     if (SHOTS && process.env.VOIR) { await shot('0-depart'); console.log(await pg.evaluate(() => document.body.innerText.slice(0, 300).replace(/\n+/g, ' | ')), erreurs.slice(0, 3)); }
-    const avant = await liens(pg); let touchers = 0, faits = 0, i = 0; const t0 = Date.now(); const attendus = [];
+    const avant = await liens(pg); let touchers = 0, ouvertures = 0, passes = 0, faits = 0, i = 0; const t0 = Date.now(); const attendus = [];
     const toucher = async (sel, idx = 0) => { const r = await pg.evaluate(([s, i]) => { const e = [...document.querySelectorAll(s)].filter((x) => x.getClientRects().length)[i]; if (!e) return false; e.scrollIntoView({ block: 'center' }); (e.matches('button') ? e : e.querySelector('button') || e).click(); return true; }, [sel, idx]); if (r) touchers++; return r; };
     while (faits < N && i < N * 3) {
       let vu = await pg.evaluate(feuille).catch(() => '');
@@ -49,9 +49,11 @@ const feuille = () => { const f = document.querySelector('[data-fr-feuille][data
         if (tel) { if (await pg.evaluate(() => !!document.querySelector('[data-vn-v4-retour]'))) await toucher('[data-vn-v4-retour]'); await pg.waitForTimeout(250);
           if (!await toucher('.vrm-main .n-v3-ligne-corps', i - 1)) break; if (!await attendre(pg, () => !!document.querySelector('[data-vn-v4-achat="arelier"]'), 4000)) continue; await toucher('[data-vn-v4-achat="arelier"]'); }
         else if (!await toucher('[data-vt-relier="libre"]', 0)) break;
-        if (!await attendre(pg, feuille, 15000)) { console.log('   pas de feuille', i); continue; } vu = await pg.evaluate(feuille); if (faits === 0) { await pg.waitForTimeout(500); await shot('1-proposition'); } }
+        if (!await attendre(pg, feuille, 15000)) { console.log('   pas de feuille', i); continue; } vu = await pg.evaluate(feuille); ouvertures++; if (faits === 0) { await pg.waitForTimeout(500); await shot('1-proposition'); } }
       // Pas de proposition en tête : « Passer » (un toucher), jamais un achat pris au hasard dans la liste.
-      if (!await pg.evaluate(() => !!document.querySelector('[data-fr-duel] [data-fr-relier]'))) { if (!await toucher('[data-la-passer]')) await toucher('[data-relier-fermer]'); await pg.waitForTimeout(500); if (++i > N * 3) break; continue; }
+      const duelVu = await attendre(pg, () => !!document.querySelector('[data-fr-duel] [data-fr-relier]'), 1500);
+      if (!duelVu && process.env.VOIR) { console.log('   sans duel :', vu, await pg.evaluate(() => [...document.querySelectorAll('[data-fr-suggestions] [data-fr-cle]')].map((x) => x.innerText.replace(/\n+/g, ' ')).join(' / ').slice(0, 300))); await shot('x-sans-duel-' + passes); }
+      if (!duelVu) { passes++; if (!await toucher('[data-la-passer]')) await toucher('[data-relier-fermer]'); await pg.waitForTimeout(500); if (++i > N * 3) break; continue; }
       await pg.waitForTimeout(400); vu = await pg.evaluate(feuille) || vu;   // l'œil regarde les deux photos
       const cle = vu.split('|').pop(); attendus.push(cle); await toucher('[data-fr-duel] [data-fr-relier]'); faits++;
       if (faits === 1) { await pg.waitForTimeout(130); await shot('2-relie'); }
@@ -59,7 +61,7 @@ const feuille = () => { const f = document.querySelector('[data-fr-feuille][data
       if (faits === 2) { await pg.waitForTimeout(400); await shot('3-suivant'); }
     }
     const ms = Date.now() - t0; await pg.waitForTimeout(900); const apres = await liens(pg); const neufs = Object.entries(apres).filter(([k, v]) => avant[k] !== v).map(([, v]) => v);
-    console.log(`   MESURE ${W} : ${faits} liens · ${touchers} touchers · ${(ms / 1000).toFixed(1)} s (machine)`);
+    console.log(`   MESURE ${W} : ${faits} liens · ${touchers} touchers (${ouvertures} ouvertures, ${passes} passés) · ${(ms / 1000).toFixed(1)} s (machine)`);
     dit(neufs.length === N && new Set(neufs).size === N && attendus.every((x) => neufs.includes(x)), 'K les liens enregistrés sont ceux des rangées touchées, tous distincts', { neufs: neufs.length, attendus: attendus.length });
     if (!AVANT) {
       dit(touchers <= N + 2, `D ${N} liens en ${N + 2} touchers au plus`, touchers);

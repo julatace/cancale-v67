@@ -19436,16 +19436,19 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // ── (3 nov.) RELIER UN ACHAT : suggestions + tous les achats (src/suggestionsAchat.js) ──
   // La cible : l'annonce ou la vente du sélecteur (marque, taille, couleur de ses
   // champs, sinon de son titre ; date de mise en ligne ou de vente).
-  const cibleRelier = useMemo(() => {
-    if (!pickerFor) return null;
-    const v = pickerFor._saleTx ? (sales.items || []).find((o) => String(o.transaction_id) === String(pickerFor._saleTx)) : null;
-    return { titre: pickerFor.title || '', marque: pickerFor.brand_title || pickerFor.brand || '', taille: pickerFor.size_title || pickerFor.size || '',
-      couleur: pickerFor.color1 || pickerFor.couleur || '', dateRef: pickerFor._dateRef || (v && v.date) || pickerFor.created_at_ts || null,
-      curTx: (numeros[pickerFor.id] && numeros[pickerFor.id].buyFromId) || '',
+  // (26 déc.) La cible LUE d'un article ouvert dans la feuille : la même pour chercher « le suivant » (`aProposition`).
+  const cibleDePicker = (p) => {
+    const v = p._saleTx ? (sales.items || []).find((o) => String(o.transaction_id) === String(p._saleTx)) : null;
+    return { titre: p.title || '', marque: p.brand_title || p.brand || '', taille: p.size_title || p.size || '',
+      couleur: p.color1 || p.couleur || '', dateRef: p._dateRef || (v && v.date) || p.created_at_ts || null,
+      curTx: (numeros[p.id] && numeros[p.id].buyFromId) || '',
       // (16 nov., relier-fiable) La clé de l'article dans l'affectation publiée (src/liaisonAchat.js) et sa photo.
-      key: pickerFor._saleTx ? cleArticleVente(pickerFor._saleTx) : (pickerFor.id != null && !String(pickerFor.id).startsWith('_') ? cleArticleAnnonce(pickerFor.id) : '_'),
-      photo: (typeof pickerFor.photo === 'string' ? pickerFor.photo : '') || '' };
-  }, [pickerFor, sales.items, numeros]);
+      key: p._saleTx ? cleArticleVente(p._saleTx) : (p.id != null && !String(p.id).startsWith('_') ? cleArticleAnnonce(p.id) : '_'),
+      photo: (typeof p.photo === 'string' ? p.photo : '') || '' };
+  };
+  const cibleRelier = useMemo(() => (pickerFor ? cibleDePicker(pickerFor) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  [pickerFor, sales.items, numeros]);
   // ── (26 déc., lot ro-relier) LE LIEN FIGÉ (src/relier/lienFige.js) : achat → annonce → vente se complètent seuls par identité ──
   // `txnItem` : l'annonce que VINTED donne à la vente. Une vente annulée puis l'article revendu, une annonce republiée : le lien suit.
   const annoncesFigees = useMemo(() => { const m = {}; for (const it of (listings.items || [])) { const p = it.price && typeof it.price === 'object' ? it.price.amount : it.price; m[String(it.id)] = { titre: it.title || '', photo: typeof it.photo === 'string' ? it.photo : '', prix: p ?? '', compte: it._acc?.vinted_user_id ?? '', date: Number(it.createdTs || it.created_at_ts) > 0 ? new Date(Number(it.createdTs || it.created_at_ts) * (Number(it.createdTs || it.created_at_ts) < 1e12 ? 1000 : 1)).toISOString() : '' }; } return m; }, [listings.items]);
@@ -19600,11 +19603,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   };
   // La suite d'un lien fait à l'unité : la même file que « Relier en série » (ventes des 12 derniers mois, ou annonces), à partir de
   // l'article d'après ; seulement ceux que la règle pondérée propose (`propositionsArticle`) — une proposition, jamais un lien.
-  const aProposition = (S, l) => {
-    const c = S.genre === 'vente' ? l.cible : { ...cibleAnnonce(l.item), key: cleArticleAnnonce(l.id), photo: (l.item && l.item.photo) || '', dateRef: cibleAnnonce(l.item).dateRef || (l.fiche && l.fiche.numberedAt) || null };
-    const liens = new Map(liensAchats || []); for (const tx of S.pris || []) liens.set(tx, (liens.get(tx) || 0) + 1);
-    // Les mêmes achats que la feuille montre (libres ET chez lui) : jamais un suivant qui s'ouvrirait sans proposition.
-    try { return propositionsArticle({ cible: c, achats: tousAchatsLibresDetail({ achats: achatsPick.achats || [], liens, curTx: '', chezMoiDe }).liste, liens, refus: liaisonRefus, marqueDe: extractBrand, couleursDe: extractColors, modeleDe: extractModel, receptionDe: receptionLiaison }).length > 0; } catch (_) { return false; }
+  const aProposition = (S, l, ctx) => {
+    const c = cibleDePicker(S.genre === 'vente' ? pickerDeVente(l) : (l.item || {}));
+    // Les mêmes achats et le même rangement que la feuille : seulement un article dont UNE proposition se détache (à égalité, c'est à lui de chercher).
+    try {
+      // Une fois par recherche, pas par article (des milliers d'achats).
+      if (!ctx.libres) { const m = new Map(liensAchats || []); for (const tx of S.pris || []) m.set(tx, (m.get(tx) || 0) + 1); ctx.liens = m; ctx.libres = tousAchatsLibresDetail({ achats: achatsPick.achats || [], liens: m, curTx: '', chezMoiDe }).liste; ctx.vus = new Set(ctx.libres.map((x) => String(x.transaction_id))); }
+      const { libres, liens, vus } = ctx;
+      const o = { cible: c, achats: libres, liens, refus: liaisonRefus, marqueDe: extractBrand, couleursDe: extractColors, modeleDe: extractModel, receptionDe: receptionLiaison };
+      return !!rangerPropositions({ tres: propositionsArticle(o), pistes: pistesArticle(o), montrable: (x) => vus.has(String(x && x.transaction_id)), refus: liaisonRefus, key: c.key }).meilleure; } catch (_) { return false; }
   };
   const ouvrirSuite = (cible, a) => {
     const genre = cible._saleTx || cible._dateRef ? 'vente' : 'annonce'; const file = genre === 'vente' ? fileVendus : fileAchat;
@@ -19860,9 +19867,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     }
     return true;
   };
-  const choisirAchatVente = (l, propose, opts = {}) => { const o = l.o; const photo = orderPhoto(o); const sell = o.price && o.price.amount; const _autre = propose ? String(propose.transaction_id || '1') : undefined; const _triArrivee = opts.triArrivee ? true : undefined; const _bleam = opts.bleam ? true : undefined; const _serie = opts.serie ? true : undefined;
+  const pickerDeVente = (l, propose, opts = {}) => { const o = l.o; const photo = orderPhoto(o); const sell = o.price && o.price.amount; const _autre = propose ? String(propose.transaction_id || '1') : undefined; const _triArrivee = opts.triArrivee ? true : undefined; const _bleam = opts.bleam ? true : undefined; const _serie = opts.serie ? true : undefined;
     const size = typeof o.size_title === 'string' && o.size_title ? o.size_title : undefined;
-    openPicker(l.idf ? { id: l.idf, title: o.title, photo, price: sell, _acc: o._acc, _dateRef: o.date, _autre, _triArrivee, size, _bleam, _serie } : { id: '_v' + o.transaction_id, _saleTx: String(o.transaction_id), title: o.title, photo, price: sell, _acc: o._acc, _dateRef: o.date, _autre, _triArrivee, size, _bleam, _serie }); };
+    return l.idf ? { id: l.idf, title: o.title, photo, price: sell, _acc: o._acc, _dateRef: o.date, _autre, _triArrivee, size, _bleam, _serie } : { id: '_v' + o.transaction_id, _saleTx: String(o.transaction_id), title: o.title, photo, price: sell, _acc: o._acc, _dateRef: o.date, _autre, _triArrivee, size, _bleam, _serie }; };
+  const choisirAchatVente = (l, propose, opts = {}) => { openPicker(pickerDeVente(l, propose, opts)); };
   // ── (21 nov., lot relier-code) « RELIER EN SÉRIE » : vente après vente (ou annonce après annonce) ──────────────────────────
   // Julien : « rends relier plus facile ». La MÊME feuille « Lier à un achat » (la meilleure proposition en tête, « Relier » puis
   // « Oui »), enchaînée sur la file d'avant : `fileVendus` (ventes des 12 derniers mois sans achat) ou `fileAchat` (annonces
@@ -19878,8 +19886,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   };
   const ouvrirSerieA = (S, i0) => {
     let i = i0;
-    // (26 déc.) `auto` : la suite d'un lien fait à l'unité ne montre que des articles qui ont une proposition (0,4 s de recherche au plus).
-    const t0 = Date.now(); while (S && i < S.liste.length && (dejaRelieSerie(S, S.liste[i]) || (S.auto && !(Date.now() - t0 < 400 ? aProposition(S, S.liste[i]) : (i = S.liste.length, true))))) i++;
+    // (26 déc.) `auto` : la suite d'un lien fait à l'unité ne montre que des articles qui ont une proposition (0,6 s de recherche au plus).
+    const t0 = Date.now(), ctx = {}; while (S && i < S.liste.length && (dejaRelieSerie(S, S.liste[i]) || (S.auto && !(Date.now() - t0 < 600 ? aProposition(S, S.liste[i], ctx) : (i = S.liste.length, true))))) i++;
     if (!S || i >= S.liste.length) {
       serieRelRef.current = null; setSerieRel(null); setPickerFor(null);
       if (S && !S.auto) toast(tr('la.serie.fin', { n: S.faits }));
