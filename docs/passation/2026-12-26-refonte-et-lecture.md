@@ -18,3 +18,9 @@
 ## Phrases du panneau à faire disparaître (elles demandent d'ouvrir une page)
 `vrm-ui.js` : m_aucun, tc_pas_lu_note, rr_pas_lu, os_c_boite, md_c_*, vf_court_canal ; `vrm-badge.js` : favoris « ouvre la cloche », ventes « ouvre une fois la page de tes ventes », dressing_absent/ancien ;
 `background.js` : PHRASE_BOITE_INCONNUE, 6079 (cloche), 25946 (brouillon), 29414 (catégories), 37533 (coffre), 51289 (bordereau), 56389 (fil), 62893/62980 (compte, commandes), 73544 (marques), 79608 (article). Chacune = une lecture que VRM doit faire seul.
+
+## Vu sur sa capture de l'outil de référence (18 h 04)
+- L'outil s'ouvre dans SA PROPRE FENÊTRE ; la page Vinted reste ouverte à côté et porte une pastille « connecté » (point vert).
+- Un message envoyé depuis cette fenêtre devient une TÂCHE : la même liste « Tâches » s'affiche dans la fenêtre ET sur la page Vinted (photo, pseudo, « Message · compte », « Fait » en vert, filtre par statut, « Effacer N terminée »).
+- Donc : la fenêtre COMMANDE, l'onglet vinted.fr EXÉCUTE. À reprendre pour VRM : une seule liste de tâches, la même aux deux endroits, avec le vrai résultat.
+- Messages : « Non lus · N », avis et note de l'acheteur, article et total acheteur en tête, pièce jointe.
