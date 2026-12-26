@@ -70,14 +70,14 @@
   .vrm-main .vft-choix select { height: 34px !important; min-height: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; font: 500 13px/18px var(--n-police) !important; padding: 0 4px !important; margin: 0 !important; width: auto !important; }
   .vrm-main .vft-choix select option { background: var(--ro-menu); color: var(--ro-t); }
   .vrm-main .vft-choix:focus-within { border-color: var(--ro-t3); }
-  .vrm-main .vft-bouton { margin-left: auto !important; height: 38px !important; min-height: 0 !important; cursor: pointer; }
+  .vrm-main .vft-bouton { margin: 0 0 0 auto !important; height: 38px !important; min-height: 0 !important; cursor: pointer; }
   .vrm-main .vft-lien { height: 38px; padding: 0 8px; border: 0; background: transparent; color: var(--ro-t2); font: 500 13px/18px var(--n-police); cursor: pointer; }
   .vrm-main .vft-lien:hover { color: var(--ro-t); }
   .vrm-main .vft { border: 1px solid var(--ro-filet); border-radius: 12px; margin: 0 0 96px; }
   .vrm-main :is(.vft-tete, .vft-rangee.vft-rangee) { display: grid !important; grid-template-columns: 16px 40px minmax(0, 1fr) 150px 100px 32px !important; gap: 12px !important; align-items: center !important; padding: 0 12px 0 16px !important; box-sizing: border-box !important; }
   .vrm-main .vft-tete { height: 40px; font: 400 12.5px/16px var(--n-police); color: var(--ro-t3); border-bottom: 1px solid var(--ro-filet); }
   .vrm-main .vft-col-quoi { grid-column: 2 / 4; }
-  .vrm-main .vft-tout { width: 16px; height: 16px; padding: 0; border: 0; background: transparent; display: grid; position: relative; cursor: pointer; }
+  .vrm-main .vft-tout { width: 16px !important; height: 16px !important; min-height: 0 !important; min-width: 0 !important; align-self: center; padding: 0 !important; border: 0; background: transparent; display: grid; position: relative; cursor: pointer; }
   .vrm-main .vft-tout::after { content: ""; position: absolute; inset: -12px; }
   .vrm-main .vft :is(.vmf-case, .vmf-case-place) { width: 16px !important; height: 16px !important; box-sizing: border-box !important; margin: 0 !important; flex: none !important; }
   .vrm-main .vft .vmf-case { border: 1px solid var(--ro-t3) !important; border-radius: 4px !important; background: transparent !important; display: grid !important; place-items: center !important; color: transparent !important; }

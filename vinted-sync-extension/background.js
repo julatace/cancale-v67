@@ -7124,6 +7124,9 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'prixPartoutSites') { prixPartoutSites(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.432
     if (msg && msg.from === 'vrm-badge' && msg.action === 'prixCarte') { changerPrixCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
+    // (26 déc., tiroir « Modifier » du panneau) L'annonce LUE chez Vinted (sa page « Modifier », compte de l'onglet), puis SON « Enregistrer ».
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'modifierLire') { modifierLireCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'modifierCarte') { modifierCarte(msg, sender).then(sendResponse, () => sendResponse({ accepte: false, code: 'erreur' })); return true; }
     // 5.783 (ext-accueil) : premiers pas guidés, réponses de chaque article, mode vacances en un clic (natif + pause de VRM).
     // (23 déc., ext-autonome) iPhone : les messages aux favoris mis en file pour l'ordinateur, depuis le panneau (`favorisOrdiCarte`).
     if (msg && msg.from === 'vrm-badge' && msg.action === 'favorisOrdi') { favorisOrdiCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
@@ -24744,6 +24747,53 @@ async function modifierAnnonceVinted(msg) {
     if (ch.retirerPhoto != null && issue && issue.etape === 'fait') { try { const nv = /^[A-Za-z0-9][A-Za-z0-9_\-/.]{0,23}$/.test(String(msg.numeroVendeur || '')) ? String(msg.numeroVendeur) : ''; const t = String((m && m.relu && m.relu.titre) || '').slice(0, 60); logActivity(nv ? `🏷️ Photo du N° ${nv} retirée de “${t || '…' + String(id).slice(-4)}”` : `🏷️ Photo du N° retirée de “${t || '…' + String(id).slice(-4)}”`); } catch (_) {} }
     return issue;
   });
+}
+// (26 déc.) LE TIROIR « MODIFIER » DU PANNEAU — aucune règle neuve : la lecture est celle de la page « Modifier » (`item_upload/items`,
+//    sur SON toucher), l'écriture est `modifierAnnonceVinted` ci-dessus (confirmation, compte de l'onglet, garde du prix, plafonds,
+//    une requête à la fois, « fait » seulement relu). Depuis l'onglet vinted.fr seulement, au nom du compte de CET onglet.
+async function compteModifCarte(msg, sender) {
+  const o = ongletCarte(sender), id = String((msg && msg.id) || '');
+  if (!o || o.fenetre || plateformeDe(o.url) !== 'vinted') return { refus: { ok: false, accepte: false, code: 'origine', raison: 'Modifier part seulement de l’onglet vinted.fr.' } };
+  if (!/^\d{4,15}$/.test(id)) return { refus: { ok: false, accepte: false, code: 'invalide', raison: 'annonce incomplète — rien n’est parti' } };
+  let dom = 'www.vinted.fr'; try { dom = new URL(o.url).hostname || dom; } catch (_) {}
+  const uid = await compteConnecte(dom);
+  if (!uid) return { refus: { ok: false, accepte: false, code: 'vinted-absent', raison: 'Aucun compte Vinted connecté dans cet onglet : rien n’est parti.' } };
+  const accts = await getStoredAccounts({ ouNull: true });
+  const acc = Array.isArray(accts) ? accts.find((a) => String(a.vinted_user_id) === String(uid)) : null;
+  if (!acc) return { refus: { ok: false, accepte: false, code: 'compte', raison: 'Compte introuvable : rien n’est parti.' } };
+  return { id, uid: String(uid), acc };
+}
+async function modifierLireCarte(msg, sender) {
+  const c = await compteModifCarte(msg, sender); if (c.refus) return c.refus;
+  const g = await gardeLecture(c.uid, c.acc, 'clic'); if (g) return { ok: false, code: g.code, raison: g.error || '' };
+  const r = await vintedPage(c.acc, 'GET', `/api/v2/item_upload/items/${c.id}`, null, { timeoutMs: 30000 });
+  if (pasParti(r)) return { ok: false, code: r.pause ? 'vinted-pause' : 'onglet-vinted', raison: r.pause ? (r.raison || 'Vinted demande de ralentir') : raisonSansPage(r) };
+  const it = r && r.ok ? itemModifLu(r.json) : null;
+  const lue = it && String(it.id) === c.id ? annonceLueBaisse({ item: it }) : null;
+  if (!lue) return { ok: false, code: 'lecture-refusee', raison: `Vinted n'a pas montré l'annonce (${(r && r.status) || 'pas de réponse'})` };
+  const cat = String(it.catalog_id || ''), attrs = Array.isArray(it.item_attributes) ? it.item_attributes : [];
+  const at = (code) => { const a = attrs.find((x) => x && x.code === code); return a && Array.isArray(a.ids) && a.ids.length ? Number(a.ids[0]) : null; };
+  let st = null; try { st = (await chrome.storage.local.get(TAILLES_VU))[TAILLES_VU] || null; } catch (_) {}
+  const appris = st && st[cat];
+  let tailles = appris && Array.isArray(appris.options) ? appris.options : null;
+  if (!tailles && /^\d{1,9}$/.test(cat)) { const x = await sbGet(`app_data?id=eq.vinted_tailles_${cat}&select=o:data->options`); if (Array.isArray(x) && x[0] && Array.isArray(x[0].o)) tailles = x[0].o; }
+  tailles = (tailles || []).filter((o) => o && typeof o.t === 'string' && Number(o.id) > 0).map((o) => ({ id: Number(o.id), t: String(o.t) }));
+  const etatId = at('condition') || at('status') || Number(it.status_id) || null;
+  const etat = etatId && appris && Array.isArray(appris.etats) ? (appris.etats.find((e) => e && Number(e.id) === etatId) || {}).t : '';
+  let chemin = ''; try { await chargerCataloguesPlateformes(); const f = feuillesCatalogueVinted(_catVinted).find(([k]) => String(k) === cat); chemin = f ? String(f[1]) : ''; } catch (_) {}
+  let couleurs = null; try { couleurs = await couleursConnues(c.uid, c.acc); } catch (_) {}
+  const adresse = (p) => { const u = p && (p.url || p.full_size_url); return typeof u === 'string' && /^https:\/\/[\w.-]*vinted\.net\//i.test(u) ? u : ''; };
+  return { ok: true, id: c.id, titre: typeof it.title === 'string' ? it.title : '', description: typeof it.description === 'string' ? it.description : '', prix: lue.autreDevise ? null : lue.prix, devise: lue.autreDevise || 'EUR',
+    photos: (Array.isArray(it.photos) ? it.photos : []).filter((p) => p && Number(p.id) > 0).map((p) => ({ id: String(p.id), url: adresse(p) })),
+    chemin, marque: String((it.brand_dto && it.brand_dto.title) || (typeof it.brand === 'string' ? it.brand : '') || ''), etat: String(etat || ''), taille: at('size') || Number(it.size_id) || null, tailles, couleurs: idsCouleurVinted(it).slice(0, 2),
+    listeCouleurs: couleurs ? Object.entries(couleurs).filter(([k, t]) => /^[1-9]\d{0,5}$/.test(k) && typeof t === 'string').map(([k, t]) => ({ id: Number(k), t })).sort((x, y) => x.t.localeCompare(y.t, 'fr')) : [] };
+}
+async function modifierCarte(msg, sender) {
+  const c = await compteModifCarte(msg, sender); if (c.refus) return c.refus;
+  if (msg.confirme !== true) return { accepte: false, code: 'confirmation', raison: 'Rien n’est parti : touche « Enregistrer ».' };
+  const m = { cmd: 'modifierAnnonceVinted', uid: c.uid, id: c.id, confirme: true, prixAvant: msg.prixAvant, num: String(msg.num || '').slice(0, 12) };
+  for (const k of ['prix', 'titre', 'description', 'taille', 'couleurs', 'retirerPhoto']) if (msg[k] != null) m[k] = msg[k];
+  return executerCommande(m);
 }
 // 23 déc. (`pannesext`, « aucune action en double, garanti ») — LA MODIFICATION EN VOL : rangée dans chrome.storage AVANT
 //    le PUT, effacée dès que sa réponse revient. Une marque qui reste = un worker tué (veille, mise à jour, Chrome fermé)
