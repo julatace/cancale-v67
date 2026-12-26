@@ -1565,6 +1565,8 @@ import { lireApercuParrain, lireParrainageOuvert, parrainageOuvertConnu, suivreP
 // (15 nov.) Le lien d'un PARTENAIRE (`/p/LEO`) : gardé, présenté une fois (src/partenaires/lien.js).
 import { garderCodePartenaire, codePartenaireGarde } from "./partenaires/lien.js";
 import { presenterCodePartenaire } from "./partenaires/presenter.js";
+import { capterLienGroupe, groupeEnAttente } from "./communaute/lienGroupe.js";   // (26 déc.) le lien d'un groupe, avec le parrainage de son créateur
+import { CLE_ACCUEIL_COMMUNAUTE, COMPTES_DEPUIS as COMMUNAUTE_DEPUIS, etapeAMontrer as etapeCommunauteDue, marquerVue as marquerCommunauteVue } from "./communaute/accueilCommunaute.js";
 import { garderParrainPremier, arriveeParrain, envoyerAttribution } from "./affiliation/lienUniversel.js";   // (23 déc.) premier lien, sources
 import { arriveeCodePartenaire } from "./partenaires/lien.js";
 import { marquerApercu, effacerApercu, bloquerGestes } from "./abonnement/apercu.js";
@@ -3204,7 +3206,11 @@ installerPorteEcran(SUPABASE_URL);
 // (13 nov., lot 54) `PARRAIN_DU_LIEN` : le code arrivé PAR CE CHARGEMENT — l'écran de connexion
 // s'ouvre alors sur l'INSCRIPTION, avec « Offert par <nom choisi> ».
 let PARRAIN_DU_LIEN = '';
-try { const c = codeParrainDe(window.location.search) || codeParrainDuChemin(window.location.pathname); const garde = garderParrainPremier(localStorage, c); if (c) PARRAIN_DU_LIEN = garde || c; } catch (_) {}   // (23 déc.) le PREMIER lien gagne, 60 jours   // (11 nov.) + le lien court `/r/CODE`
+// (26 déc.) Le lien d'un groupe porte aussi le parrainage de son créateur (src/communaute/lienGroupe.js) : le code du groupe attend le
+// temps de l'inscription ; une personne DÉJÀ connectée rejoint le groupe sans que le parrainage du lien soit gardé.
+let LIEN_GROUPE = { groupe: '', ignorerParrain: false };
+try { LIEN_GROUPE = capterLienGroupe(localStorage, window.location.search, { connecte: !!localStorage.getItem('vrm_session') }); } catch (_) {}
+try { const c = LIEN_GROUPE.ignorerParrain ? '' : codeParrainDe(window.location.search) || codeParrainDuChemin(window.location.pathname); const garde = garderParrainPremier(localStorage, c); if (c) PARRAIN_DU_LIEN = garde || c; } catch (_) {}   // (23 déc.) le PREMIER lien gagne, 60 jours   // (11 nov.) + le lien court `/r/CODE`
 let PARTENAIRE_DU_LIEN = '';
 try { PARTENAIRE_DU_LIEN = garderCodePartenaire(localStorage, window.location.search, window.location.pathname); } catch (_) {}
 // ⟦→ ecrans/Connexion.jsx #2⟧
@@ -4210,7 +4216,7 @@ const KEEP_ON_SWITCH = ['vinted_dark', 'vrm_apparence', SESSION_KEY, 'schema_clo
 // le code de parrainage ou de partenaire du lien (/r/CODE, /p/CODE), « montrer mon prénom à mon parrain ».
 // Gardées SEULEMENT à la toute première session de ce navigateur (aucun propriétaire noté : rien d'un autre
 // vendeur à cacher) ; quand un AUTRE vendeur était là, elles partent comme le reste (cloisonnement).
-const CLES_AVANT_COMPTE = ['vrm_langue', 'vrm_langue_detectee', 'vrm_pays', 'vrm_prenom', 'vrm_parrain_code', 'vrm_parrain_montrer', 'vrm_partenaire_code', 'vrm_partenaire_clic'];
+const CLES_AVANT_COMPTE = ['vrm_langue', 'vrm_langue_detectee', 'vrm_pays', 'vrm_prenom', 'vrm_parrain_code', 'vrm_parrain_montrer', 'vrm_groupe_lien', 'vrm_partenaire_code', 'vrm_partenaire_clic'];
 // (12 déc., lot isolation) LES CLÉS DU COMPTE SANS PRÉFIXE : `reprise_masquee` (ce qu'il a masqué) et `reprise_appareil`
 // (l'identifiant d'appareil écrit dans SA ligne `vrm_reprise`, src/reprise.js) survivaient au changement de compte.
 // Toute nouvelle clé du localStorage sans `vinted_`/`vrm_`/`cancale` doit être ici ou dans KEEP_ON_SWITCH
@@ -5083,6 +5089,7 @@ const SYNC_KEYS = [
   CLE_NOUVEAUTES_VUES,
   CLE_NOUVEAU_FEUILLE,   // (21 nov., ux-reglages) la feuille « Nouveau » déjà montrée
   CLE_BIEN_DEMARRER,   // (21 nov., ux-reglages) « Bien démarrer » masqué (son ×)
+  CLE_ACCUEIL_COMMUNAUTE,   // (26 déc.) l'étape « Communauté » d'un nouveau compte, montrée UNE fois : { v, vu, choix, carte, classement, groupe }
   'vrm_parrainage_carte',   // (1er déc., lot parrainage-visible) la carte « Invite un vendeur » masquée sur Aujourd'hui (son ×)
   // (8 nov.) « Plus tard » sur une étape du parcours ou la question de la numérotation : { [cle]: iso }, 7 jours.
   'vrm_parcours_plus_tard',
@@ -20884,6 +20891,31 @@ function PorteRetourVacances({ comptes }) {
   if (!due) return null;
   return <Suspense fallback={null}><VacancesRetourSeul comptes={comptes || []} auto/></Suspense>;
 }
+// (26 déc., Julien : « au moment de son inscription, il doit dire est-ce que tu voudrais t'afficher dans la carte… ») LA PORTE DE LA
+// COMMUNAUTÉ d'un nouveau compte : son groupe d'abord (le lien d'invitation gardé pendant l'inscription ouvre « Mes groupes », une fois
+// par ouverture), sinon l'étape « Me montrer », UNE fois (src/communaute/accueilCommunaute.js). Rien n'est chargé pour un compte d'avant.
+const EtapeCommunaute = aLaDemandeDiscret(() => import('./communaute/Visibilite.jsx').then((m) => ({ default: m.EtapeCommunaute })));
+let groupeOuvertIci = false;
+function PorteCommunaute({ user, tab, setTab, occupe }) {
+  const abo = useAbonnementLu();
+  const [etat, setEtat] = useStateCle(CLE_ACCUEIL_COMMUNAUTE, () => load(CLE_ACCUEIL_COMMUNAUTE, null));
+  const [montree, setMontree] = React.useState(false);
+  const acces = abo && typeof abo === 'object' && typeof abo.acces === 'boolean' ? (abo.proprietaire === true || (abo.acces === true && !etatAbonnement(abo).lectureSeule)) : null;
+  const attente = groupeEnAttente({ stock: typeof localStorage === 'undefined' ? null : localStorage, meta: user && user.user_metadata, fait: (etat && etat.groupe) || '' });
+  const poser = (e) => { setEtat(e); save(CLE_ACCUEIL_COMMUNAUTE, e); };
+  React.useEffect(() => {
+    if (acces !== true || occupe || montree) return undefined;
+    if (attente && !groupeOuvertIci) { groupeOuvertIci = true; if (tab !== 'communaute') setTab('communaute'); return undefined; }
+    if (attente || tab !== 'journee' || !etapeCommunauteDue({ user, etat: load(CLE_ACCUEIL_COMMUNAUTE, null), nuageLu: isCloudReady(), acces, occupe })) return undefined;
+    // Un court répit après l'arrivée ; marquée DÈS qu'elle s'ouvre (réglage synchronisé) : plus jamais, répondue ou non.
+    const t = setTimeout(() => { const e = load(CLE_ACCUEIL_COMMUNAUTE, null); if (!etapeCommunauteDue({ user, etat: e, nuageLu: isCloudReady(), acces, occupe: false })) return; poser(marquerCommunauteVue(e)); setMontree(true); }, 1500);
+    return () => clearTimeout(t);
+  }, [acces, occupe, montree, tab, attente && attente.code]);   // eslint-disable-line react-hooks/exhaustive-deps
+  if (!montree) return null;
+  return <EtapeCommunaute headers={enTeteSession} prenom={String(load('vrm_prenom', '') || '').trim()}
+    onFini={(r) => { poser({ ...marquerCommunauteVue(load(CLE_ACCUEIL_COMMUNAUTE, null)), ...r }); setMontree(false); if (r.carte) toast(tr('l13.cm.teVoila')); }}/>;
+}
+const nouveauPourCommunaute = (u) => { const t = Date.parse((u && u.created_at) || ''); let lien = false; try { lien = !!localStorage.getItem('vrm_groupe_lien'); } catch (_) {} return lien || !!(u && u.user_metadata && u.user_metadata.groupe) || (Number.isFinite(t) && t >= Date.parse(COMMUNAUTE_DEPUIS)); };
 function PorteBandeauVacances({ tab }) {
   const lirePause = () => etatPauseVacances(load(CLE_PAUSE_VACANCES, null)).on;
   const [on, setOn] = React.useState(lirePause);
@@ -39748,7 +39780,8 @@ function AppCoeur() {
         {/* (24 déc., Julien : « ça, tu dégages ») Plus de page intermédiaire d'un site : `espace_<site>` repart aussitôt sur l'onglet
             d'entrée de son espace (effet ci-dessus) ; la place est tenue par le squelette le temps d'un rendu. */}
         {/^espace_(vinted|ebay|leboncoin|vestiaire)$/.test(tab)&&<Squelette ecran="annonces"/>}
-        {tab==='communaute'&&<div data-espace="autres" style={{display:'contents'}}><GardeEcran nom="communaute"><Suspense fallback={<Squelette ecran="communaute"/>}><Communaute sombre={C===THEMES.dark} headers={enTeteSession} prenom={String(load('vrm_prenom','')||'').trim()} FermeAuRetour={FermeAuRetour} aide={ordi?null:<PhraseEcran cle="communaute"/>}/></Suspense></GardeEcran></div>}
+        {tab==='communaute'&&<div data-espace="autres" style={{display:'contents'}}><GardeEcran nom="communaute"><Suspense fallback={<Squelette ecran="communaute"/>}><Communaute sombre={C===THEMES.dark} headers={enTeteSession} prenom={String(load('vrm_prenom','')||'').trim()} FermeAuRetour={FermeAuRetour} aide={ordi?null:<PhraseEcran cle="communaute"/>}
+          lienCompte={{ meta: AUTH.user && AUTH.user.user_metadata, fait: (load(CLE_ACCUEIL_COMMUNAUTE, null) || {}).groupe || '' }} onLienTraite={(code) => save(CLE_ACCUEIL_COMMUNAUTE, { ...(load(CLE_ACCUEIL_COMMUNAUTE, null) || { v: 1 }), groupe: code })}/></Suspense></GardeEcran></div>}
         {/* (5 nov.) E-mails : les liens « Voir dans VRM » passent par `vrm:aller` (un chemin `?tab=…&cible=…`, src/cibleNotif.js). */}
         {/* (5 nov., chantier G, revue 2.24) UN seul écran « E-mails » : son onglet « Relier ma boîte » porte
             l'ancien sous-écran de Paramètres (`EmailsSetting` : aperçu, journal, adresses, à rattacher) sous
@@ -39813,6 +39846,7 @@ function AppCoeur() {
       {nuagePret && !baseKO ? <GardeEcran nom="guides-premiere-fois"><GuidesPremiereFois z={Z_CONFIRMATION} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite||visiteRobot)}/></GardeEcran> : null}
       {nuagePret && !baseKO && accountsLoaded && !exempleActif() ? <GardeEcran nom="compte-pro"><AvecNbFeuilles>{(nF) => <CompteProSiretHote deps={{ ...DEPS_COMPTE_PRO, ouvrirFactures: () => setTab('invoices') }} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite)} autresFeuilles={nF}/>}</AvecNbFeuilles></GardeEcran> : null}
       {nuagePret && !baseKO && accountsLoaded && !exempleActif() ? <GardeEcran nom="moment-pro"><MomentProHote deps={{ ...DEPS_MOMENT_PRO, logins: loginsMomentPro, ouvrirFactures: () => setTab('invoices') }} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite)}/></GardeEcran> : null}
+      {MULTI_USER && nuagePret && !baseKO && !horsLigne && accountsLoaded && !exempleActif() && authState.user && nouveauPourCommunaute(authState.user) ? <GardeEcran nom="communaute-arrivee"><AvecNbFeuilles>{(nF) => <PorteCommunaute user={authState.user} tab={tab} setTab={setTab} occupe={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite||premierJour||nF>0)}/>}</AvecNbFeuilles></GardeEcran> : null}
       {nuagePret && !baseKO && <GardeEcran nom="accueil-nouveaux"><AvecNbFeuilles>{(nF) => <AccueilNouveauxCoque tab={tab} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite||nF>0)} deps={DEPS_ACCUEIL_NOUVEAUX}
         donnees={{ vendu: liveStatsVus ? { lignes: liveStatsVus.venduPasSu ? null : liveStatsVus.venduLignes, pasSu: !!liveStatsVus.venduPasSu, enAttente: !!liveStatsVus.venduEnAttente, manque: liveStatsVus.venduManque || [], nonCompteesAnnee: nonCompteesDe(liveStatsVus.venduNonComptees, new Date(new Date().getFullYear(), 0, 1).getTime()).length } : undefined,
           caParMois: liveStatsVus && liveStatsVus.caParMois, enLigne: widgetBase || undefined, parcours: lirePositionParcours(load(CLE_PARCOURS, null)),

@@ -20,7 +20,7 @@ export const PAGES_V4 = {
     { items: ['@mon-profil'] },
     // (12 déc., parametres-propres) L'aide d'un assistant était en trois endroits (Équipe · Lien pour ton aide · Partager le stock
     // avec un aidant, ce dernier dans Ventes) : UNE entrée, « Équipe et aidants », qui ouvre les trois.
-    { items: ['abonnement', '@connexion-securite', '@equipe-aide', 'parrainage-v4'] },
+    { items: ['abonnement', '@connexion-securite', '@equipe-aide', 'communaute-visible', 'parrainage-v4'] },
     { items: ['deconnexion'] },
     { items: ['fermer'] },
   ],

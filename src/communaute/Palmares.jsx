@@ -23,10 +23,25 @@ export function valeurTexte(critere, v) {
 }
 export const rangCourt = (r) => (r === null || r === undefined ? '—' : String(r));
 
+// (26 déc., Julien : « un classement carré, par catégorie ») Deux catégories encadrées, toujours visibles : ceux qui VENDENT,
+// ceux qui ACHÈTENT. Les six critères de la base, inchangés ; un seul choisi à la fois.
+export const CATEGORIES = [
+  ['vendeurs', ['vendu', 'ventes', 'panier_vente']],
+  ['acheteurs', ['depense', 'achats', 'panier_achat']],
+];
 export function ChoixCritere({ critere, onChoisir }) {
-  return <div className="vrm-pm-criteres" role="group" aria-label={tr('pm.criteres')} data-pm-criteres="">
-    {CRITERES.map((k) => <button key={k} type="button" className="vrm-pm-critere" aria-pressed={critere === k} onClick={() => onChoisir(k)} data-pm-critere={k}>{tr('pm.cr.' + k)}</button>)}
+  return <div className="rc-cats" role="group" aria-label={tr('pm.criteres')} data-pm-criteres="">
+    {CATEGORIES.map(([cat, liste]) => <div key={cat} className="rc-cat" role="group" aria-labelledby={'rc-cat-' + cat} data-rc-cat={cat} data-actif={liste.includes(critere) ? 'oui' : 'non'}>
+      <span className="rc-cat-titre" id={'rc-cat-' + cat}>{tr('rc.cat.' + cat)}</span>
+      <div className="rc-cat-choix">
+        {liste.map((k) => <button key={k} type="button" className="vrm-pm-critere" aria-pressed={critere === k} onClick={() => onChoisir(k)} data-pm-critere={k}>{tr('rc.cr.' + k)}</button>)}
+      </div>
+    </div>)}
   </div>;
+}
+// L'en-tête des colonnes du tableau, à l'ordinateur (src/natif/refonte-communaute.css) ; au téléphone la liste se lit sans lui.
+export function Colonnes({ critere }) {
+  return <div className="rc-colonnes" aria-hidden="true"><span>{tr('rc.col.rang')}</span><span>{tr('rc.col.membre')}</span><span>{tr('rc.col.ville')}</span><span>{tr('rc.cr.' + critere)}</span></div>;
 }
 
 function Valeur({ critere, l }) {
@@ -83,13 +98,15 @@ export default function Palmares({ api, periode, critere, groupe, Avatar }) {
       : <div className="vrm-pm-partage-oui" data-pm-partage="oui"><span>{tr('pm.partageOui')}</span>
         <button type="button" className="vrm-cm-lien" onClick={() => partager(false)} disabled={occupe} data-pm-ne-plus="">{tr('pm.retirerPartage')}</button></div>)}
     {msg && <p className="vrm-cm-msg" role="alert">{msg}</p>}
-    <div className="vrm-cm-carton">
+    <div className="vrm-cm-carton rc-tableau">
       <div className="vrm-cm-palmares-tete"><div><h2 data-pm-titre="">{tr('pm.titre.' + cr)}</h2><p>{tr('l13.cm.per.' + periode)} · {tr('l13.cm.nMembres', { n: p.n })}</p></div></div>
       {p.n === 0 ? <p className="vrm-cm-note vrm-pm-vide" data-pm-vide="">{tr('pm.vide')}</p> : <>
+        {!p.moi && p.inscrit === false && <p className="vrm-cm-note rc-pas-classe" data-pm-moi="absent">{tr('rc.pasClasse')}</p>}
         {p.moi && <div className="vrm-cm-rang-moi" data-pm-moi={p.moi.rang === null ? 'sans-rang' : p.moi.rang}><span>{tr('pm.taPlace')} <b>{rangCourt(p.moi.rang)} <small>/ {p.n}</small></b></span><Valeur critere={cr} l={p.moi} /></div>}
-        {podium.length > 0 && <div className="vrm-cm-podium vrm-pm-podium" aria-label={tr('td.premieresPlaces')}>{podium.map((l) => <div className={'vrm-cm-laureat place-' + l.rang} key={l.pid} data-pm-podium={l.rang}>
+        {podium.length > 0 && <div className="vrm-cm-podium vrm-pm-podium" aria-label={tr('td.premieresPlaces')}>{podium.map((l) => <div className={'vrm-cm-laureat place-' + l.rang} key={l.pid} data-pm-podium={l.rang} data-moi={l.moi ? '' : undefined}>
           <span className="vrm-cm-place">{rangCourt(l.rang)}</span>{Avatar && <Avatar profil={l} grand />}<b title={l.pseudo}>{l.pseudo}</b><small>{l.ville}</small>
           <span className="vrm-cm-score">{valeurTexte(cr, l.valeur)}</span></div>)}</div>}
+        <Colonnes critere={cr} />
         <ol className="vrm-cm-classement vrm-pm-liste">{p.lignes.map((l) => <li key={l.pid} className={l.moi ? 'moi' : ''} data-pm-ligne={l.pid} data-pm-rang={l.rang === null ? 'sans' : l.rang}>
           <span className="vrm-cm-rang">{rangCourt(l.rang)}</span>
           <span className="vrm-cm-qui">{Avatar && <Avatar profil={l} />}<span><b>{l.pseudo}</b>{l.moi && <span className="vrm-cm-badge"> {tr('l13.cm.toi')}</span>}<small>{l.ville}</small></span></span>

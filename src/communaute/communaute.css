@@ -412,3 +412,16 @@ form.vrm-cm-discord-moi { display: block !important; }
 .vrm-communaute .vrm-cm-carte-etat > * { max-width: 420px; }
 .vrm-communaute .vrm-cm-carte-etat .vrm-etat-panne { margin: 0; background: transparent; border: 0; box-shadow: none; }
 .vrm-communaute .vrm-cm-carte-etat .vrm-etat-panne { display: grid; justify-items: center; gap: 8px; text-align: center; }
+
+/* ── (26 déc.) LE CLASSEMENT PAR CATÉGORIE, LE LIEN DU GROUPE ───────────────────
+   Deux cadres, « Vendeurs » et « Acheteurs », trois critères chacun, tous visibles. L'ordinateur : src/natif/refonte-communaute.css. */
+.rc-cats { display: grid; gap: 8px; margin: 10px 0 12px; }
+.rc-cat { border: 1px solid var(--cm-bord); border-radius: 12px; overflow: hidden; background: var(--cm-carte); }
+.rc-cat-titre { display: block; padding: 8px 12px 6px; font-size: 12px; font-weight: 600; color: var(--cm-doux); }
+.rc-cat-choix { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--cm-bord); }
+:root:root:root:root:root:root body .vrm-communaute .rc-cat-choix .vrm-pm-critere { min-height: 44px; padding: 4px 6px !important; border-radius: 0 !important; background: transparent !important; color: var(--cm-encre) !important; font-size: 13px !important; line-height: 1.2 !important; text-align: center; }
+:root:root:root:root:root:root body .vrm-communaute .rc-cat-choix .vrm-pm-critere + .vrm-pm-critere { border-left: 1px solid var(--cm-bord) !important; }
+:root:root:root:root:root:root body .vrm-communaute .rc-cat-choix .vrm-pm-critere[aria-pressed="true"] { background: var(--cm-encre) !important; color: var(--cm-carte) !important; }
+.vrm-communaute .rc-cat-choix .vrm-pm-critere:focus-visible { outline: 2px solid var(--cm-encre); outline-offset: -3px; }
+.rc-colonnes, .rc-lien { display: none; }
+.rc-hasard { margin: 0 0 12px; }

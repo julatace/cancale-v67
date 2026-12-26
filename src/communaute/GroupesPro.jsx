@@ -16,7 +16,8 @@ import { tr, date as dateLoc, dateRelative, monnaie, nombre } from '../i18n/inde
 import { useLangue } from '../i18n/react.js';
 import { EtatPanne } from '../composants/EtatPanne.jsx';
 import Pourquoi from '../composants/PourquoiReplie.jsx';
-import CreerGroupePro, { Logo, Invitation } from './CreerGroupePro.jsx';
+import CreerGroupePro, { Logo, Invitation, NoteCommission, useMonParrainage } from './CreerGroupePro.jsx';
+import { lienGroupe } from './lienGroupe.js';
 import { ClassementGroupe, AnalysesGroupe, Courbe, Pastille, formatValeur } from './ClassementPro.jsx';
 import { VueMembre } from './Accompagnement.jsx';
 import { codeTape, CODE_RE, noterNiveau, publierPartage } from './accompagnement.js';
@@ -226,7 +227,18 @@ function Reglages({ api, g, onFerme, onFait, FermeAuRetour }) {
 
 // ── LA PAGE D'UN GROUPE (propriétaire ou coach) ──────────────────────────────
 const ONGLETS_EQUIPE = ['membres', 'classement', 'analyses', 'regles'];
-function PageGroupe({ api, g, photo, onRetour, onFeuille, version }) {
+// Le lien d'invitation, encadré sur la page du groupe à l'ordinateur (au téléphone : « Inviter », comme avant).
+function LienDuGroupe({ g, headers, createur, onToast }) {
+  const p = useMonParrainage(headers, createur);
+  const lien = lienGroupe(g.code, p ? p.code : '');
+  const copier = async () => { let ok = true; try { await navigator.clipboard.writeText(lien); } catch (_) { ok = false; } onToast(ok ? tr('gp.inv.lienCopie') : lien); };
+  return <section className="rc-lien" aria-label={tr('gp.inv.lien')} data-gp-lien-page={g.id}>
+    <div className="rc-lien-ligne"><span className="rc-lien-titre">{tr(createur ? 'rc.lien.titre' : 'gp.inv.lien')}</span><output className="rc-lien-adresse" data-gp-lien-adresse="">{p === undefined ? '…' : lien.replace(/^https?:\/\//, '')}</output>
+      <button type="button" className="gp-btn gp-btn-2" disabled={p === undefined} onClick={copier} aria-label={tr('rc.lien.copier')} data-gp-lien-page-copier>{tr('gp.copier')}</button></div>
+    <NoteCommission p={p} />
+  </section>;
+}
+function PageGroupe({ api, headers, onToast, g, photo, onRetour, onFeuille, version }) {
   useLangue();
   const [onglet, setOnglet] = useState('membres');
   const proprio = g.role === 'proprietaire';
@@ -254,6 +266,7 @@ function PageGroupe({ api, g, photo, onRetour, onFeuille, version }) {
         <small>{g.attente ? tr('cs.aTraiter') : tr('gp.kpi.rienAttente')}</small></div>
       <div><dt>{tr('gp.kpi.coachs')}</dt><dd className="gp-num">{nombre(g.coachs)}</dd><small>{proprio ? tr('gp.kpi.coachsAide') : ' '}</small></div>
     </dl>
+    <LienDuGroupe g={g} headers={headers} createur={proprio} onToast={onToast} />
     <div className="gp-onglets" role="tablist" aria-label={g.nom}>
       {ONGLETS_EQUIPE.map((k) => <button key={k} type="button" role="tab" id={'gp-t-' + k} aria-selected={onglet === k} aria-controls={'gp-p-' + k} className={'gp-onglet' + (onglet === k ? ' pris' : '')} onClick={() => setOnglet(k)} data-gp-onglet={k}>{tr('gp.onglet.' + k)}</button>)}
     </div>
@@ -316,7 +329,7 @@ function PageAdhesion({ api, a, photo, onRetour, onFait }) {
 }
 
 // ── REJOINDRE (code ou lien) ─────────────────────────────────────────────────
-function Rejoindre({ api, prenom, codeInitial = '', onFait, onFerme, FermeAuRetour }) {
+function Rejoindre({ api, prenom, codeInitial = '', parraine = false, onFait, onFerme, FermeAuRetour }) {
   useLangue();
   const [code, setCode] = useState(codeInitial), [apercu, setApercu] = useState(null);
   const [nom, setNom] = useState(String(prenom || '').slice(0, 40)), [partage, setPartage] = useState('rien');
@@ -351,6 +364,8 @@ function Rejoindre({ api, prenom, codeInitial = '', onFait, onFerme, FermeAuReto
     </form> : <>
       {apercu.description ? <p className="gp-page-description">{apercu.description}</p> : null}
       <p className="gp-bandeau" data-gp-rej-acces={apercu.visibilite}>{tr('gp.rej.acces.' + (apercu.visibilite || 'invitation'))}</p>
+      {/* (26 déc.) Dit clairement au nouveau : le lien du créateur porte aussi son parrainage. */}
+      {parraine && !apercu.createur_moi ? <p className="gp-bandeau" data-gp-rej-commission="">{tr('rc.rej.commission', { nom: apercu.createur })}</p> : null}
       {apercu.regles ? <details className="gp-repli" open><summary>{tr('gp.rej.regles')}</summary><div className="gp-regles-texte">{apercu.regles}</div></details> : null}
       {apercu.createur_moi ? <p className="gp-bandeau">{tr('gp.rej.soi')}</p> : deja ? <p className="gp-bandeau">{tr(apercu.statut === 'attente' ? 'gp.rej.dejaDemande' : 'gp.rej.dejaMembre')}</p> : <>
         <div className={'gp-champ' + (vu && errNom ? ' gp-champ-ko' : '')}><div className="gp-champ-tete"><label htmlFor="gp-rej-nom">{tr('gp.creer.moi')}<span className="gp-requis" aria-hidden="true"> *</span></label></div>
@@ -365,7 +380,7 @@ function Rejoindre({ api, prenom, codeInitial = '', onFait, onFerme, FermeAuReto
 
 // ── L'ONGLET ─────────────────────────────────────────────────────────────────
 // (19 déc.) `autres` : les groupes à code (020) déjà là, rangés SOUS la liste (jamais sous la page d'un groupe).
-export default function GroupesPro({ api, headers, prenom = '', codeLien = '', portail, FermeAuRetour, onToast, repli, autres = null, nAutres = 0, onPage }) {
+export default function GroupesPro({ api, headers, prenom = '', codeLien = '', portail, FermeAuRetour, onToast, repli, autres = null, nAutres = 0, onPage, parraine = false, onLienTraite = null }) {
   useLangue();
   const [etat, setEtat] = useState('charge'), [msg, setMsg] = useState('');
   const [d, setD] = useState(null), [cc, setCc] = useState(undefined);
@@ -410,17 +425,17 @@ export default function GroupesPro({ api, headers, prenom = '', codeLien = '', p
   const groupe = vue && vue.type === 'groupe' ? d.equipe.find((x) => x.id === vue.id) : null;
   const adhesion = vue && vue.type === 'adhesion' ? d.rejoints.find((x) => x.id === vue.id) : null;
   const feuilles = <>
-    {feuille && feuille.type === 'creer' && portail(<CreerGroupePro api={api} prenom={prenom} photoPossible={!!(cc && typeof cc === 'object')} FermeAuRetour={FermeAuRetour} onToast={onToast}
+    {feuille && feuille.type === 'creer' && portail(<CreerGroupePro api={api} headers={headers} prenom={prenom} photoPossible={!!(cc && typeof cc === 'object')} FermeAuRetour={FermeAuRetour} onToast={onToast}
       onFerme={fermer} onCree={() => { lire(true); lireHabillage(); }} onOuvrir={(id) => setVue({ type: 'groupe', id })} />)}
     {feuille && feuille.type === 'inviter' && portail(<Feuille titre={tr('gp.inv.titre')} sous={feuille.g.nom} onFerme={fermer} FermeAuRetour={FermeAuRetour} data={{ 'data-gp-feuille': 'inviter' }}>
-      <Invitation g={feuille.g} onToast={onToast} /></Feuille>)}
+      <Invitation g={feuille.g} onToast={onToast} headers={headers} createur={feuille.g.role === 'proprietaire'} /></Feuille>)}
     {feuille && feuille.type === 'reglages' && portail(<Reglages api={api} g={feuille.g} FermeAuRetour={FermeAuRetour} onFerme={fermer} onFait={(t, ok) => { if (ok) fermer(); fait(t); }} />)}
     {feuille && feuille.type === 'membre' && portail(<FicheMembre api={api} g={feuille.g} m={feuille.m} FermeAuRetour={FermeAuRetour} onFerme={fermer} onFait={(t, ferme) => { if (ferme) fermer(); fait(t); }} />)}
-    {feuille && feuille.type === 'rejoindre' && portail(<Rejoindre api={api} prenom={prenom} codeInitial={feuille.code} FermeAuRetour={FermeAuRetour} onFerme={fermer}
-      onFait={(r) => { fermer(); fait(r.deja ? tr('gp.rej.dejaDedans') : r.statut === 'accepte' ? tr('gp.rej.entreFait', { nom: r.nom }) : tr('gp.rej.demandeFaite', { nom: r.nom })); }} />)}
+    {feuille && feuille.type === 'rejoindre' && portail(<Rejoindre api={api} prenom={prenom} codeInitial={feuille.code} parraine={parraine && feuille.code === codeLien} FermeAuRetour={FermeAuRetour} onFerme={() => { if (feuille.code && onLienTraite) onLienTraite(); fermer(); }}
+      onFait={(r) => { if (onLienTraite) onLienTraite(); fermer(); fait(r.deja ? tr('gp.rej.dejaDedans') : r.statut === 'accepte' ? tr('gp.rej.entreFait', { nom: r.nom }) : tr('gp.rej.demandeFaite', { nom: r.nom })); }} />)}
   </>;
   if (groupe) return <div className="gp" data-gp="lu">
-    <PageGroupe api={api} g={groupe} photo={photoDe(groupe.id)} version={version} onRetour={() => setVue(null)} onFeuille={surFeuille} />{feuilles}</div>;
+    <PageGroupe api={api} headers={headers} onToast={onToast} g={groupe} photo={photoDe(groupe.id)} version={version} onRetour={() => setVue(null)} onFeuille={surFeuille} />{feuilles}</div>;
   if (adhesion) return <div className="gp" data-gp="lu">
     <PageAdhesion api={api} a={adhesion} photo={photoDe(adhesion.groupe)} onRetour={() => setVue(null)} onFait={fait} />{feuilles}</div>;
 

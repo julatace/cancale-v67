@@ -5,13 +5,14 @@
 //  L'écran ne CALCULE rien : le serveur (api/_lib/parrainage-stats.js, par `vueGains`) rend les nombres.
 //  Trois états : `undefined`/`null` pas su (« — »), valeur lue. Jamais l'identité d'un filleul (« Filleul 2 »,
 //  ou le prénom QU'IL a choisi de montrer). Un prochain gain est une ESTIMATION « s'il paie », dite.
-//  Pièces : <CodeParrain> · <RepartitionFilleuls> · <TuilesCagnotte> · <CourbeCagnotte> · <ProchainsGains>
+//  Pièces : <CodeParrain> · <RepartitionFilleuls> · <PorteMonnaie> · <CourbeCagnotte> · <ProchainsGains>
 //           · <EvenementsOffres> · <VirementsRecus>.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr, monnaie, date as dateLoc } from '../i18n/index.js';
 import { Groupe, Rangee, Bouton, Tuiles, Tuile } from '../natif/index.js';
 import { Icon, toast } from '../App.jsx';
+import { porteMonnaie } from './porteMonnaie.js';
 
 const eur = (c) => (Number.isFinite(c) ? monnaie(c / 100, 'EUR') : '—');
 const jour = (iso) => (iso ? dateLoc(String(iso).slice(0, 10) + 'T12:00:00Z', { day: 'numeric', month: 'short' }) : '');
@@ -69,16 +70,37 @@ export function RepartitionFilleuls({ filleuls }) {
   );
 }
 
-// ── 3. LA CAGNOTTE : disponible · en attente · déduit · versé (le total est dans le héros) ─
-export function TuilesCagnotte({ cagnotte: k, delaiJours = 14 }) {
-  if (!k) return null;
+// ── 3. LE PORTE-MONNAIE (26 déc., Julien : « on voit le porte-monnaie ; retrait tous les 50 € ») ─────────────
+// En haut de l'écran, UN cadre : le disponible en grand, la barre vers le seuil, puis en attente · déduit · versé (les mêmes
+// nombres que les tuiles de la cagnotte du 22 déc., qu'il remplace : jamais deux fois le même chiffre). Les règles : ./porteMonnaie.js.
+export function PorteMonnaie({ gains, regle, children = null }) {
+  const k = porteMonnaie(gains, regle);
+  const j = regle && Number.isFinite(regle.delaiJours) ? regle.delaiJours : 14;
+  const cases = [
+    ['attente', tr('parrain.cagnotte.attente'), k.attente, tr('parrain.cagnotte.attenteDetail', { j })],
+    ['deduit', tr('parrain.cagnotte.deduit'), k.deduit, tr('parrain.cagnotte.deduitDetail')],
+    ['verse', tr('parrain.cagnotte.verse'), k.verse, tr('parrain.cagnotte.verseDetail')],
+  ];
   return (
-    <Tuiles titre={tr('parrain.cagnotte.titre')} attrs={{ 'data-parrainage-cagnotte': '', 'data-total-centimes': k.totalCentimes }}>
-      <Tuile libelle={tr('parrain.cagnotte.dispo')} valeur={eur(k.disponibleCentimes)} detail={tr('parrain.cagnotte.dispoDetail')} attrs={{ 'data-cagnotte': 'disponible', 'data-centimes': k.disponibleCentimes }}/>
-      <Tuile libelle={tr('parrain.cagnotte.attente')} valeur={eur(k.attenteCentimes)} detail={tr('parrain.cagnotte.attenteDetail', { j: delaiJours })} attrs={{ 'data-cagnotte': 'attente', 'data-centimes': k.attenteCentimes }}/>
-      <Tuile libelle={tr('parrain.cagnotte.deduit')} valeur={eur(k.deduitCentimes)} detail={tr('parrain.cagnotte.deduitDetail')} attrs={{ 'data-cagnotte': 'deduit', 'data-centimes': k.deduitCentimes }}/>
-      <Tuile libelle={tr('parrain.cagnotte.verse')} valeur={eur(k.verseCentimes)} detail={tr('parrain.cagnotte.verseDetail')} attrs={{ 'data-cagnotte': 'verse', 'data-centimes': k.verseCentimes }}/>
-    </Tuiles>
+    <section className="vrm-pr-carte vrm-pr-pm" aria-labelledby="vrm-pr-pm-t" data-parrainage-cagnotte="" data-parrainage-portemonnaie={k.dispo === null ? 'pas-su' : k.atteint ? 'atteint' : 'en-cours'}
+      data-total-centimes={k.total === null ? '' : k.total} data-pct={k.pct === null ? '' : k.pct}>
+      <div className="vrm-pr-pm-haut">
+        <div className="vrm-pr-pm-dispo" data-cagnotte="disponible" data-centimes={k.dispo === null ? '' : k.dispo}>
+          <h2 className="vrm-pr-titre" id="vrm-pr-pm-t">{tr('rc.pm.titre')}</h2>
+          <b className="vrm-pr-pm-valeur">{eur(k.dispo)}</b>
+          <span className="vrm-pr-pm-lib">{tr('rc.pm.dispo')}</span>
+        </div>
+        {children ? <div className="vrm-pr-pm-geste">{children}</div> : null}
+      </div>
+      <div className="vrm-pr-pm-seuil">
+        <div className="vrm-pr-pm-barre" role="progressbar" aria-label={tr('rc.pm.barre')} aria-valuemin={0} aria-valuemax={100} {...(k.pct === null ? { 'aria-valuetext': '—' } : { 'aria-valuenow': k.pct })}><i style={{ width: `${k.pct === null ? 0 : k.pct}%` }}/></div>
+        <p><span>{k.seuil === null ? '—' : tr('rc.pm.seuil', { m: monnaie(k.seuil / 100, 'EUR', { maximumFractionDigits: k.seuil % 100 ? 2 : 0, minimumFractionDigits: k.seuil % 100 ? 2 : 0 }) })}</span>
+          <span data-pm-reste={k.reste === null ? '' : k.reste}>{k.reste === null ? '—' : k.atteint ? tr('rc.pm.atteint') : tr('rc.pm.reste', { m: eur(k.reste) })}</span></p>
+      </div>
+      <dl className="vrm-pr-pm-cases">
+        {cases.map(([cle, lib, v, detail]) => <div key={cle} data-cagnotte={cle} data-centimes={v === null ? '' : v}><dt>{lib}</dt><dd>{eur(v)}</dd><small>{detail}</small></div>)}
+      </dl>
+    </section>
   );
 }
 

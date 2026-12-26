@@ -109,6 +109,7 @@ import ecran_groupes from './es/groupes.js';   // (17 nov.) Communauté → Grou
 import ecran_groupesPro from './es/groupesPro.js';   // (1er déc.) Communauté → Groupes « pro » : création en quatre étapes, membres, classement, analyses
 import ecran_demandeDiscord from './es/demandeDiscord.js';   // (18 déc.) Communauté : « Veux-tu m’ajouter sur Discord ? »
 import ecran_communauteSuite from './es/communauteSuite.js';   // (18 déc.) Communauté : palmarès, groupe créé
+import ecran_communaute26 from './es/communaute26.js';   // (26 déc.) Communauté : la carte, le classement, le porte-monnaie
 import ecran_suivi_vente from './es/suiviVente.js';
 import ecran_aidant from './es/aidant.js';   // (16 nov.) partager le stock avec un aidant
 import ecran_envois from './es/envois.js';   // (24 nov.) le suivi d’un envoi, « Mes envois »   // (16 nov.) le suivi des colis vendus
@@ -466,6 +467,7 @@ export default {
   ...ecran_groupesPro,
   ...ecran_demandeDiscord,
   ...ecran_communauteSuite,
+  ...ecran_communaute26,
   ...ecran_aidant,
   ...ecran_perso,
   ...ecran_ventesVerre,

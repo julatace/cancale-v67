@@ -17,7 +17,8 @@ import qrcode from 'qrcode-generator';
 import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { erreurChamp, LIMITES } from './groupesPro.js';
-import { codeLisible, lienInvitation } from './accompagnement.js';
+import { codeLisible } from './accompagnement.js';
+import { lienGroupe } from './lienGroupe.js';
 import { photoCarree } from './coucou.js';
 
 const ETAPES = ['identite', 'acces', 'regles', 'verifier'];
@@ -69,9 +70,38 @@ function Champ({ id, libelle, requis, aide, valeur, max, erreur, multi, lignes =
 const texteErreur = (champ, code) => (code ? tr('gp.err.' + code, { min: (LIMITES[champ] || [])[0], max: (LIMITES[champ] || [])[1] }) : '');
 
 // ── L'INVITATION (après la création, et depuis la page du groupe) ───────────
-export function Invitation({ g, onToast }) {
+// (26 déc., Julien : « quand le mec crée un groupe, il peut avoir directement son lien de parrainage ») SON code de parrainage
+// EXISTANT, lu une fois : undefined en cours · null pas su · { code, pct } ('' : parrainage fermé ou pas installé).
+let MON_PARRAINAGE;   // gardé pour la session de la page, par jeton (jamais celui d'un autre compte)
+export function useMonParrainage(headers, actif) {
+  const cle = actif && headers ? String((headers() || {}).Authorization || '') : '';
+  const [p, setP] = useState(() => (MON_PARRAINAGE && MON_PARRAINAGE.cle === cle ? MON_PARRAINAGE.p : undefined));
+  useEffect(() => {
+    if (!actif || !headers || p) return undefined;
+    let vivant = true;
+    fetch('/api/compte?mode=parrainage', { headers: headers(), cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
+      if (!vivant) return;
+      if (!j || j.ok !== true) { setP(null); return; }
+      const x = { code: j.installe === true && j.ouvert === true ? String(j.code || '') : '', pct: j.regle && Number.isFinite(j.regle.pourcent) ? j.regle.pourcent : null };
+      MON_PARRAINAGE = { cle, p: x }; setP(x);
+    }).catch(() => { if (vivant) setP(null); });
+    return () => { vivant = false; };
+  }, [actif, cle]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return actif ? p : { code: '', pct: null };
+}
+// Ce que le lien rapporte, en une phrase : jamais une promesse quand le code n'est pas lu.
+export function NoteCommission({ p }) {
+  if (p === undefined) return null;
+  if (p === null) return <p className="gp-aide" data-gp-commission="pas-su">{tr('rc.lien.pasSu')}</p>;
+  if (!p.code) return null;
+  return <p className="gp-aide" data-gp-commission="oui">{p.pct == null ? tr('rc.lien.filleul') : tr('rc.lien.commission', { pct: p.pct })}</p>;
+}
+
+export function Invitation({ g, onToast, headers = null, createur = false }) {
   useLangue();
-  const lien = lienInvitation(g.code);
+  const parrainage = useMonParrainage(headers, createur);
+  const lien = lienGroupe(g.code, parrainage ? parrainage.code : '');
+  const attendre = parrainage === undefined;   // le lien ne se copie pas tant que son code de parrainage n'est pas lu
   const [dit, setDit] = useState('');
   const copie = async (t, ok) => setDit((await copier(t)) ? ok : t);
   const partager = async () => {
@@ -88,22 +118,23 @@ export function Invitation({ g, onToast }) {
         <div className="gp-inv-ligne">
           <span className="gp-inv-libelle" id={'gp-lien-' + g.id}>{tr('gp.inv.lien')}</span>
           <div className="gp-inv-valeur"><output aria-labelledby={'gp-lien-' + g.id} className="gp-mono" data-gp-lien>{lien}</output>
-            <button type="button" className="gp-btn gp-btn-2" onClick={() => copie(lien, tr('gp.inv.lienCopie'))} data-gp-copier-lien>{tr('gp.copier')}</button></div>
+            <button type="button" className="gp-btn gp-btn-2" disabled={attendre} onClick={() => copie(lien, tr('gp.inv.lienCopie'))} data-gp-copier-lien>{tr('gp.copier')}</button></div>
         </div>
         <div className="gp-inv-ligne">
           <span className="gp-inv-libelle" id={'gp-code-' + g.id}>{tr('gp.inv.code')}</span>
           <div className="gp-inv-valeur"><output aria-labelledby={'gp-code-' + g.id} className="gp-code" data-gp-code={g.code}>{codeLisible(g.code)}</output>
             <button type="button" className="gp-btn gp-btn-2" onClick={() => copie(codeLisible(g.code), tr('gp.inv.codeCopie'))} data-gp-copier-code>{tr('gp.copier')}</button></div>
         </div>
-        {partagePossible() && <button type="button" className="gp-btn gp-btn-2 gp-btn-large" onClick={partager} data-gp-partager>{tr('gp.inv.partager')}</button>}
+        {partagePossible() && <button type="button" className="gp-btn gp-btn-2 gp-btn-large" disabled={attendre} onClick={partager} data-gp-partager>{tr('gp.inv.partager')}</button>}
       </div>
     </div>
+    <NoteCommission p={parrainage} />
     <p className="gp-aide">{g.visibilite === 'public' ? tr('gp.inv.notePublic') : tr('gp.inv.noteInvitation')}</p>
   </div>;
 }
 
 // ── LE PARCOURS ──────────────────────────────────────────────────────────────
-export default function CreerGroupePro({ api, prenom = '', photoPossible = false, onCree, onFerme, onToast, FermeAuRetour, onOuvrir }) {
+export default function CreerGroupePro({ api, prenom = '', photoPossible = false, onCree, onFerme, onToast, FermeAuRetour, onOuvrir, headers = null }) {
   useLangue();
   const [etape, setEtape] = useState(0);
   const [v, setV] = useState({ nom: '', description: '', visibilite: 'invitation', moi: String(prenom || '').slice(0, 40), regles: '' });
@@ -250,7 +281,7 @@ export default function CreerGroupePro({ api, prenom = '', photoPossible = false
             </span>
             <div><b>{cree.nom}</b><p>{tr('gp.acces.' + cree.visibilite + '.t')}</p></div>
           </div>
-          <Invitation g={cree} onToast={onToast} />
+          <Invitation g={cree} onToast={onToast} headers={headers} createur />
         </div>}
         {msg && <p className="gp-erreur gp-erreur-bloc" role="alert" data-gp-msg>{msg}</p>}
       </div>
@@ -260,7 +291,9 @@ export default function CreerGroupePro({ api, prenom = '', photoPossible = false
           <button type="button" className="gp-btn gp-btn-3" onClick={onFerme} data-gp-termine>{tr('gp.creer.plusTard')}</button>
           <button type="button" className="gp-btn gp-btn-1" onClick={() => { onFerme(); onOuvrir && onOuvrir(cree.id); }} data-gp-ouvrir>{tr('gp.creer.ouvrir')}</button>
         </> : <>
-          {etape > 0 ? <button type="button" className="gp-btn gp-btn-3" onClick={() => setEtape((e) => e - 1)} data-gp-retour>{tr('gp.retour')}</button> : <span />}
+          {etape > 0 ? <button type="button" className="gp-btn gp-btn-3" onClick={() => setEtape((e) => e - 1)} data-gp-retour>{tr('gp.retour')}</button>
+            /* (26 déc., « création simple ») Un nom suffit : sur invitation, sans règles ; tout se change ensuite dans « ⋯ ». */
+            : <button type="button" className="gp-btn gp-btn-2" onClick={creer} disabled={occupe} data-gp-creer-direct>{occupe ? tr('gp.unInstant') : tr('rc.creerDirect')}</button>}
           {etape < ETAPES.length - 1
             ? <button type="button" className="gp-btn gp-btn-1" onClick={continuer} data-gp-continuer>{tr('gp.continuer')}</button>
             : <button type="button" className="gp-btn gp-btn-1" onClick={creer} disabled={occupe} aria-busy={occupe ? 'true' : undefined} data-gp-valider>{occupe ? tr('gp.unInstant') : tr('gp.creer.creer')}</button>}

@@ -36,9 +36,12 @@ import { Logo } from './CreerGroupePro.jsx';
 import Pourquoi from '../composants/PourquoiReplie.jsx';
 import { lienFormateurLu } from './formateur.js';
 import { codeDuLien } from './accompagnement.js';
+import { useChoixVille } from './choixVille.js';
+import { epingles } from './pointAuHasard.js';
+import { groupeEnAttente, oublierGroupe } from './lienGroupe.js';
 import { cellules, resume, grouperParPixels, quandCourt, distanceKm, RAYON_PRES_KM } from './regles.js';
 // (18 déc.) Le coucou de la carte (047, jamais appliquée) est remplacé par « Veux-tu m'ajouter sur Discord ? » (066).
-import Palmares, { ChoixCritere } from './Palmares.jsx';
+import Palmares, { ChoixCritere, Colonnes } from './Palmares.jsx';
 import { BoutonDemandeDiscord, CarteDemandesDiscord, FeuillePersonneDiscord, demandesDiscordLues } from './DemandeDiscord.jsx';
 import { tr } from '../i18n/index.js';
 import './communaute.css';
@@ -173,9 +176,9 @@ function Carte({ cells, moi, sombre, onCellules, onEchec }) {
         }
         b.addEventListener('click', (e) => {
           e.preventDefault(); e.stopPropagation();
-          if (g.cells.length > 1 && m.getZoom() < 10.5) {
+          if (g.cells.length > 1 && m.getZoom() < 11.3) {
             const lons = g.cells.map((c) => c.lon), lats = g.cells.map((c) => c.lat);
-            m.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 80, maxZoom: 10.5, duration: reduit ? 0 : 700 });
+            m.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 80, maxZoom: 11.5, duration: reduit ? 0 : 700 });
           } else onCellules(g.cells);
         });
         porteur.append(b);
@@ -209,61 +212,9 @@ function Carte({ cells, moi, sombre, onCellules, onEchec }) {
 }
 
 // ── REJOINDRE / CHANGER DE VILLE ─────────────────────────────────────────────
-// Repli : si le serveur ne joint aucune source de villes, le navigateur
-// interroge lui-même la Base Adresse Nationale (communes de France, CORS
-// ouvert). Seul un NOM tapé part, jamais une position.
-const arr05 = (x) => Math.round(Number(x) * 20) / 20;
-async function villesDirectes(q) {
-  try {
-    const r = await fetch(`https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(q)}&type=municipality&autocomplete=1&limit=6`);
-    if (!r.ok) return null;
-    const j = await r.json();
-    return (Array.isArray(j.features) ? j.features : []).map((f) => {
-      const p = f.properties || {}, c = (f.geometry && f.geometry.coordinates) || [];
-      return { nom: p.city || p.name, pays: 'FR', region: String(p.context || '').split(',').slice(1).map((x) => x.trim()).join(', '), lat: arr05(c[1]), lon: arr05(c[0]) };
-    }).filter((v) => v.nom && Number.isFinite(v.lat) && Number.isFinite(v.lon));
-  } catch (_) { return null; }
-}
 function Rejoindre({ api, moi, prenom, discordCompte = '', onFait, onAnnuler, FermeAuRetour }) {
   const [pseudo, setPseudo] = useState(moi ? moi.pseudo : (prenom || ''));
-  const [q, setQ] = useState(moi ? moi.ville : '');
-  const [villes, setVilles] = useState(null), [choix, setChoix] = useState(null);
-  const [msg, setMsg] = useState(''), [occupe, setOccupe] = useState(false);
-  const seqVille = useRef(0);
-  const chercher = async (e, discret) => {
-    e && e.preventDefault(); if (!discret) setMsg(''); setChoix(null);
-    const t = q.trim();
-    if (t.length < 2) { if (!discret) setMsg(tr('l13.cm.deuxLettres')); return; }
-    const n = ++seqVille.current;
-    setCherche(true);
-    let r = await api({ action: 'ville', q: t });
-    if (!r.ok) { const d = await villesDirectes(t); if (d) r = { ok: true, villes: d }; }
-    if (n !== seqVille.current) return;
-    setCherche(false);
-    if (!r.ok) { setVilles(null); setMsg(r.message || pasSu()); return; }
-    setMsg('');
-    setVilles(r.villes); if (!r.villes.length) setMsg(tr('l13.cm.aucuneVille'));
-  };
-  // Les villes se proposent pendant la frappe (après une courte pause).
-  const [cherche, setCherche] = useState(false);
-  useEffect(() => {
-    if (choix && choix.nom === q) return undefined;
-    if (q.trim().length < 2) { setVilles(null); return undefined; }
-    const id = setTimeout(() => chercher(null, true), 350);
-    return () => clearTimeout(id);
-  }, [q]);
-  const localiser = () => {
-    setMsg('');
-    if (!navigator.geolocation) { setMsg(tr('l13.cm.pasGeoloc')); return; }
-    setOccupe(true);
-    navigator.geolocation.getCurrentPosition(async (p) => {
-      // La position ne sert qu'à PROPOSER une ville ; elle n'est jamais enregistrée.
-      const r = await api({ action: 'ville', lat: p.coords.latitude, lon: p.coords.longitude });
-      setOccupe(false);
-      if (!r.ok || !r.villes.length) { setMsg(r.message || tr('l13.cm.pasVilleIci')); return; }
-      setVilles(r.villes); setChoix(r.villes[0]); setQ(r.villes[0].nom);
-    }, () => { setOccupe(false); setMsg(tr('l13.cm.geolocRefusee')); }, { timeout: 10000, maximumAge: 600000 });
-  };
+  const { q, taper, villes, choix, choisir, chercher, localiser, cherche, occupe, setOccupe, msg, setMsg } = useChoixVille(api, moi ? moi.ville : '');
   const valider = async () => {
     if (!choix) { setMsg(tr('l13.cm.choisisVilleListe')); return; }
     setOccupe(true); setMsg('');
@@ -282,7 +233,7 @@ function Rejoindre({ api, moi, prenom, discordCompte = '', onFait, onAnnuler, Fe
       {(() => { const dd = (moi && moi.discord) || discordCompte; return dd && pseudo !== dd && <button type="button" className="vrm-cm-lien" onClick={() => setPseudo(dd)} data-cm-pseudo-discord>{tr('l13.cm.prendreDiscord', { nom: dd })}</button>; })()}
       <form className="vrm-cm-ville" onSubmit={chercher}>
         <label className="vrm-cm-champ"><span>{tr('l13.cm.taVille')}</span>
-          <input value={q} maxLength={80} autoComplete="off" onChange={(e) => { setQ(e.target.value); setChoix(null); }} placeholder={tr('td.commenceTaperLyonNantes')} data-cm-ville-q /></label>
+          <input value={q} maxLength={80} autoComplete="off" onChange={(e) => taper(e.target.value)} placeholder={tr('td.commenceTaperLyonNantes')} data-cm-ville-q /></label>
         {cherche && <p className="vrm-cm-note" role="status" data-cm-ville-cherche>{tr('l13.cm.recherche')}</p>}
         <div className="vrm-cm-ligne-boutons">
           <button type="submit" disabled={occupe} data-cm-chercher>{tr('l13.cm.chercher')}</button>
@@ -291,7 +242,7 @@ function Rejoindre({ api, moi, prenom, discordCompte = '', onFait, onAnnuler, Fe
       </form>
       {villes && villes.length > 0 && <ul className="vrm-cm-villes" role="listbox" aria-label={tr('td.villesTrouvees')}>
         {villes.map((v, i) => { const pris = choix && choix.nom === v.nom && choix.lat === v.lat && choix.lon === v.lon;
-          return <li key={i}><button type="button" role="option" aria-selected={!!pris} className={pris ? 'pris' : ''} onClick={() => { setChoix(v); setQ(v.nom); }} data-cm-ville-choix={v.nom}>
+          return <li key={i}><button type="button" role="option" aria-selected={!!pris} className={pris ? 'pris' : ''} onClick={() => choisir(v)} data-cm-ville-choix={v.nom}>
             <b>{v.nom}</b><span>{[v.region, v.pays].filter(Boolean).join(' · ')}</span></button></li>; })}
       </ul>}
       {msg && <p className="vrm-cm-msg" role="alert">{msg}</p>}
@@ -315,7 +266,7 @@ function Personnes({ cells, moi, dd, onDemander, onPlus, onFerme, FermeAuRetour 
       <div className="vrm-cm-feuille-tete"><h3>{villes.join(' · ')}</h3><button type="button" className="vrm-cm-x" onClick={onFerme} aria-label={tr('fd.fermer')}>×</button></div>
       <p className="vrm-cm-note">{tr('l13.cm.revendeursIci', { n: personnes.length })}</p>
       <ul className="vrm-cm-liste">{personnes.map((p) => <li key={p.pid} data-cm-personne={p.pid} className="vrm-dd-rangee">
-        <div><b>{p.pseudo}</b>{p.moi && <span className="vrm-cm-badge"> {tr('l13.cm.toi')}</span>}{p.premier && <span className="vrm-cm-badge" data-cm-premier> {tr('l13.cm.premierDe', { ville: p.ville })}</span>}<small>{p.ville}</small></div>
+        <AvatarProfil profil={p} grand /><div><b>{p.pseudo}</b>{p.moi && <span className="vrm-cm-badge"> {tr('l13.cm.toi')}</span>}{p.premier && <span className="vrm-cm-badge" data-cm-premier> {tr('l13.cm.premierDe', { ville: p.ville })}</span>}<small>{p.ville}</small></div>
         {!p.moi && <div className="vrm-cm-ligne-boutons">
           {moi ? <BoutonDemandeDiscord p={p} dd={dd} onDemander={onDemander} onPlus={onPlus} /> : <small className="vrm-cm-note">{tr('dd.metsToi')}</small>}
         </div>}
@@ -325,7 +276,7 @@ function Personnes({ cells, moi, dd, onDemander, onPlus, onFerme, FermeAuRetour 
 }
 
 // ── L'ÉCRAN ──────────────────────────────────────────────────────────────────
-export default function Communaute({ headers, sombre = false, prenom = '', FermeAuRetour, aide = null }) {
+export default function Communaute({ headers, sombre = false, prenom = '', FermeAuRetour, aide = null, lienCompte = null, onLienTraite = null }) {
   const api = useApi(headers);
   const [etat, setEtat] = useState('charge');          // charge · pas-su · non-installe · abonnement · lu
   const [msgEtat, setMsgEtat] = useState('');
@@ -338,9 +289,12 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
   const [rejoindre, setRejoindre] = useState(false), [cellsOuvertes, setCellsOuvertes] = useState(null);
   const [enListe, setEnListe] = useState(false);
   const [toast, setToast] = useState('');
+  // (26 déc.) Le groupe du lien d'invitation, gardé le temps de l'inscription (./lienGroupe.js) : traité une fois, puis oublié.
+  const [attente] = useState(() => groupeEnAttente({ stock: typeof localStorage === 'undefined' ? null : localStorage, ...(lienCompte || {}) }));
+  const lienTraite = useCallback(() => { oublierGroupe(localStorage); if (onLienTraite && attente) onLienTraite(attente.code); }, [attente, onLienTraite]);
   // (5 nov.) Un lien d'invitation (`?tab=communaute&groupe=CODE`, gardé par l'app
   // avant de nettoyer l'adresse) ouvre l'onglet Groupes, code déjà tapé.
-  const [codeLien] = useState(() => { try { const c = sessionStorage.getItem('vrm_accomp_lien') || ''; sessionStorage.removeItem('vrm_accomp_lien'); return codeDuLien('?groupe=' + encodeURIComponent(c)); } catch (_) { return ''; } });
+  const [codeLien] = useState(() => { try { const c = sessionStorage.getItem('vrm_accomp_lien') || ''; sessionStorage.removeItem('vrm_accomp_lien'); return codeDuLien('?groupe=' + encodeURIComponent(c)) || (attente ? attente.code : ''); } catch (_) { return ''; } });
   // (10 nov., lot AR) « Demander à rejoindre » depuis la page publique d'un formateur
   // (`?tab=communaute&formateur=<adresse>&g=<groupe>`, gardé par l'app) : onglet Groupes.
   const [lienFormateur] = useState(() => { try { const c = sessionStorage.getItem('vrm_form_lien'); sessionStorage.removeItem('vrm_form_lien'); return lienFormateurLu(c); } catch (_) { return null; } });
@@ -403,7 +357,9 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
   const groupeCode = (groupes && groupeCodeId && groupes.find((g) => g.id === groupeCodeId)) || null;
   useEffect(() => { if (groupeCodeId && groupes && !groupeCode) setGroupeCodeId(null); }, [groupeCodeId, groupes, groupeCode]);
   const profils = (carte && carte.profils) || [];
-  const cells = useMemo(() => cellules(profils, moi), [carte]);
+  const cells = useMemo(() => cellules(profils, moi), [carte]);     // la liste de secours : par ville
+  // (26 déc., Julien : « un point aléatoire dans la ville ») Sur la carte : UN point par membre, tiré au hasard autour de sa ville.
+  const points = useMemo(() => epingles(profils, moi), [carte]);
   const r = useMemo(() => resume(profils, moi), [carte]);
   const pres = useMemo(() => (moi ? profils.filter((p) => !p.moi && distanceKm({ lat: +moi.lat, lon: +moi.lon }, { lat: +p.lat, lon: +p.lon }) <= RAYON_PRES_KM) : []), [carte]);
 
@@ -467,7 +423,7 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
     return section({ 'data-cm-vue-active': 'groupes', 'data-cm-portee': surPagePro ? 'groupe' : 'groupes' },
       lienFormateur ? <><Accompagnement api={api} headers={headers} prenom={prenom} codeLien={codeLien} lienFormateur={lienFormateur} portail={portail} FermeAuRetour={FermeAuRetour} onToast={setToast} />{listeCode}</>
         : <GroupesPro api={api} headers={headers} prenom={prenom} codeLien={codeLien} portail={portail} FermeAuRetour={FermeAuRetour} onToast={setToast}
-          autres={listeCode} nAutres={groupes ? groupes.length : 0} onPage={setSurPagePro}
+          parraine={!!(attente && attente.parraine)} onLienTraite={lienTraite} autres={listeCode} nAutres={groupes ? groupes.length : 0} onPage={setSurPagePro}
           repli={<><Accompagnement api={api} headers={headers} prenom={prenom} codeLien={codeLien} lienFormateur={lienFormateur} portail={portail} FermeAuRetour={FermeAuRetour} onToast={setToast} />{listeCode}</>} />, surPagePro);
   }
 
@@ -494,7 +450,7 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
       <p className="vrm-cm-note" data-cm-en-liste="">{tr('cm.enListeCourt')}</p><Pourquoi>{tr('cm.enListePourquoi')}</Pourquoi>
       <ul className="vrm-cm-liste">{cells.map((c) => <li key={c.cle}><div><b>{c.villes.join(' · ')}</b><small>{tr('l13.cm.nRevendeurs', { n: c.personnes.length })}</small></div>
         <button type="button" onClick={() => setCellsOuvertes([c])}>{tr('l13.cm.voir')}</button></li>)}</ul>
-    </div> : <Carte cells={cells} moi={moi} sombre={CARTE_TOUJOURS_CLAIRE ? false : sombre} onCellules={setCellsOuvertes} onEchec={() => setEnListe(true)} />}
+    </div> : <Carte cells={points} moi={moi} sombre={CARTE_TOUJOURS_CLAIRE ? false : sombre} onCellules={setCellsOuvertes} onEchec={() => setEnListe(true)} />}
     {msgEtat && etat === 'lu' && <p className="vrm-cm-note" role="status">{msgEtat}</p>}
 
     {(!moi?discordPret:'discord' in moi)&&<div className="vrm-cm-identite-discord"><AvatarProfil profil={moi||{pseudo:prenom}} grand/><MonDiscord api={api} headers={headers} oauth={discordPret} actuel={moi?.discord||''} compte={discordCompte} onFait={t=>{setToast(t);lire(true);}}/></div>}
@@ -506,12 +462,14 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
           <button type="button" onClick={() => setRejoindre(true)} data-cm-changer>{tr('l13.cm.changer')}</button>
           <button type="button" className="vrm-cm-lien" onClick={quitter} data-cm-quitter>{tr('l13.cm.retirerCarte')}</button>
         </div>
-
       </> : <>
         <div><b>{tr('l13.cm.pasSurCarte')}</b><span> {tr('l13.cm.personneTeVoit')}</span></div>
-        <button type="button" className="vrm-cm-primaire" onClick={() => setRejoindre(true)} data-cm-apparaitre>{tr('l13.cm.apparaitre')}</button>
+        <button type="button" className="vrm-cm-primaire" onClick={() => setRejoindre(true)} data-cm-apparaitre>{tr('rc.activer')}</button>
       </>}
     </div>
+
+    {/* (26 déc.) Dit clairement, toujours visible : ce que montre un point. */}
+    <p className="vrm-cm-note rc-hasard" data-cm-hasard="">{tr('rc.hasard')}</p>
 
     {/* Ce qui se passe : uniquement ce qui est lu */}
     {r.autres === 0 ? <div className="vrm-cm-carton vrm-cm-vide" data-cm-vide>
@@ -643,7 +601,7 @@ function Classement({ api, moi, groupe }) {
   </div>;
 
   const inscrit = c && c.inscrit, visible = c ? c.visible : !!moi;
-  return <div data-cm-classement={etat} data-cm-classement-n={c ? c.n : ''} data-cm-classement-groupe={groupe ? groupe.id : ''}>
+  return <div className="rc-classement" data-cm-classement={etat} data-cm-classement-n={c ? c.n : ''} data-cm-classement-groupe={groupe ? groupe.id : ''}>
     {groupe ? <div className="vrm-cm-carton" data-cm-classement-de-groupe><b>{tr('l13.cm.classementDe', { nom: groupe.nom })}</b><span> {tr('l13.cm.entreEux')}</span></div>
     : <div className="vrm-cm-carton vrm-cm-moi" data-cm-inscrit={inscrit ? 'oui' : 'non'}>
       {!c ? <span>{tr('l13.cm.lectureClassement')}</span>
@@ -659,13 +617,14 @@ function Classement({ api, moi, groupe }) {
     {critere !== 'ventes' ? <Palmares api={api} periode={periode} critere={critere} groupe={groupe} Avatar={AvatarProfil} />
       : etat === 'charge' ? <p role="status" className="vrm-cm-note">{tr('l13.cm.lectureClassement')}</p>
       : c.n === 0 && !groupe ? <div className="vrm-cm-carton vrm-cm-vide" data-cm-classement-vide><b>{tr('l13.cm.personneClassement')}</b><p>{tr('l13.cm.premierEntrer')}</p></div>
-      : <div className="vrm-cm-carton">
+      : <div className="vrm-cm-carton rc-tableau">
         <div className="vrm-cm-palmares-tete"><div><h2>{tr('l13.cm.classementVendeurs')}</h2><p>{tr('l13.cm.per.' + periode)} · {tr('l13.cm.nMembres', { n: c.n })}</p></div><span className="vrm-cm-palmares-metrique">{tr('l13.cm.ventesVinted')}</span></div>
         {c.moi ? <div className="vrm-cm-rang-moi" data-cm-rang-moi={c.moi.rang}><span>{tr('l13.cm.taPosition')} <b>{rangTexte(c.moi.rang)} <small>/ {c.n}</small></b></span><span><b>{c.moi.ventes}</b> {tr('l13.cm.ventesMot', { n: c.moi.ventes })}</span></div>
           : <p className="vrm-cm-note">{tr('l13.cm.partageInscrits')}</p>}
         {/* (26 nov., capture de Julien : « c'est de la merde ») Le podium seulement à 2 membres ou plus : seul, il répétait « Ta position » et la liste. */}
-        {c.n>=2&&c.lignes.some(l=>l.rang<=3)&&<div className="vrm-cm-podium" aria-label={tr('td.premieresPlaces')}>{c.lignes.filter(l=>l.rang<=3).slice(0,3).map(l=><div className={'vrm-cm-laureat place-'+l.rang} key={l.pid}><span className="vrm-cm-place">{rangTexte(l.rang)}</span><AvatarProfil profil={l} grand/><b title={l.pseudo}>{l.pseudo}{l.moi?' · ' + tr('l13.cm.toi'):''}</b><small>{l.ville}</small><span className="vrm-cm-score">{l.ventes}<small> {tr('l13.cm.ventesMot', { n: l.ventes })}</small></span></div>)}</div>}
+        {c.n>=2&&c.lignes.some(l=>l.rang<=3)&&<div className="vrm-cm-podium" aria-label={tr('td.premieresPlaces')}>{c.lignes.filter(l=>l.rang<=3).slice(0,3).map(l=><div className={'vrm-cm-laureat place-'+l.rang} key={l.pid} data-cm-podium={l.rang}><span className="vrm-cm-place">{rangTexte(l.rang)}</span><AvatarProfil profil={l} grand/><b title={l.pseudo}>{l.pseudo}{l.moi?' · ' + tr('l13.cm.toi'):''}</b><small>{l.ville}</small><span className="vrm-cm-score">{l.ventes}<small> {tr('l13.cm.ventesMot', { n: l.ventes })}</small></span></div>)}</div>}
         {!(c.n<2&&c.moi)&&<><div className="vrm-cm-entete-liste"><span>{tr('l13.cm.positionMembre')}</span><span>{tr('l13.cm.ventes')}</span></div>
+        <Colonnes critere="ventes" />
         <ol className="vrm-cm-classement">{c.lignes.map((l) => <li key={l.pid} className={l.moi ? 'moi' : ''} data-cm-ligne={l.pid} data-cm-ligne-ventes={l.ventes} data-cm-ligne-moi={l.moi ? 'oui' : 'non'}>
           <span className="vrm-cm-rang">{rangTexte(l.rang)}</span>
           <span className="vrm-cm-qui"><AvatarProfil profil={l}/><span><b>{l.pseudo}</b>{l.moi && <span className="vrm-cm-badge"> {tr('l13.cm.toi')}</span>}<small>{l.ville}</small></span></span>
