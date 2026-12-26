@@ -22136,13 +22136,15 @@ async function jugerOffre(uid, o, reg, nego) {
   // La base : le PRIX DE RÉFÉRENCE de CETTE annonce (le plus haut vu) — une baisse faite par VRM ne descend jamais ce seuil.
   const prixC = id && (R.pct != null || R.bas != null) ? await prixReference('vinted:' + id, pC) : pC;
   const S = roSeuils({ prixC, miniC: c(reg.mins[id]), refuseC: c(reg.refuses[id]), regle: reg.R });
-  return { it, prixC: pC, S, D: roDecision({ offreC: c(o.prix), seuils: S, mode: nego ? 'paliers' : 'simple' }) };
+  const D = roDecision({ offreC: c(o.prix), seuils: S, mode: nego ? 'paliers' : 'simple' });
+  // Les paliers allumés SANS l'acceptation (réglage d'avant) : une offre au-dessus du plancher se négocie aussi, comme avant.
+  return { it, prixC: pC, S, D: D.quoi === 'accept' && !reg.actif && nego ? { quoi: 'contre', raison: 'paliers' } : D };
 }
 async function regleOffreTient(uid, o, quoi, palier) {
   const reg = await offreAutoReglages().catch(() => null); if (!reg) return false;
   const nego = !!(reg.paliers && reg.paliers.actif) && await negociationPermise(uid);
   const J = await jugerOffre(uid, o, reg, nego), oC = Math.round(Number(o.prix) * 100);
-  if (palier && palier.accepter) return (nego && J.D.quoi === 'contre' && oC >= J.S.plancherC) || (reg.actif && J.D.quoi === 'accept');
+  if (palier && palier.accepter) return nego && ['contre', 'accept'].includes(J.D.quoi) && oC >= J.S.plancherC;
   if (quoi === 'contre') return nego && J.D.quoi === 'contre' && Math.round(palier.prix * 100) >= J.S.plancherC;
   return reg.actif && J.D.quoi === quoi;
 }
@@ -56527,6 +56529,9 @@ function raNegocier(ctx) {
   const deja = (Array.isArray(c.dejaC) ? c.dejaC : []).map((x) => Math.round(Number(x))).filter((x) => x > 0);
   const minDeja = deja.length ? Math.min(...deja) : Infinity;
   if (minDeja <= f) return { geste: 'au_vendeur', raison: 'dernier_prix_dit' };
+  // (26 déc., Julien : « s'ils arrivent à se mettre d'accord sur 50 ») une négociation d'offre en cours : un montant écrit au plancher ou
+  // au-dessus est pris tout de suite, sans nouvelle marche.
+  if (c.accord === true && o != null && o >= f && o < minDeja) return { geste: 'offre', prixC: o, raison: 'proposition_prise' };
   const suite = raMarches({ prixC: p, plancherC: f, style: c.style, tours: c.tours, signaux: c.signaux }).concat([f]);
   const i = suite.findIndex((v) => v < minDeja);
   if (i < 0) return { geste: 'au_vendeur', raison: 'paliers_epuises' };
@@ -56667,7 +56672,7 @@ function raDecider(ctx) {
   if (T.type === 'nego') {
     const R = c.reglage || raReglage(null);
     const propositionC = raMontantRetenu(T.lu, c.montantIaC);
-    const n = raNegocier({ prixC: f.prixC, plancherC: c.plancherC, propositionC, dejaC: c.dejaC, style: R.style, tours: R.tours, signaux: c.signaux });
+    const n = raNegocier({ prixC: f.prixC, plancherC: c.plancherC, propositionC, dejaC: c.dejaC, style: R.style, tours: R.tours, signaux: c.signaux, accord: c.accord === true });
     if (n.geste === 'au_vendeur') return aJulien(n.raison);
     return Object.assign({ geste: 'negocier', action: n, sansIA: true, raison: n.raison, montantLu: T.lu && T.lu.montantC ? T.lu.montantC : null, montantRetenu: propositionC }, base);
   }
@@ -58503,8 +58508,13 @@ async function raTick(uid) {
   if (!verrou) return 0;
   try {
     const B = await bleamCompte(uid).catch(() => null);
-    if (!B || !B.repondreAcheteurs || B.repondreAcheteurs.actif !== true) return 0;      // éteint, ou « pas su » ⇒ rien
-    const R = B.repondreAcheteurs;
+    if (!B || !B.repondreAcheteurs) return 0;                                              // « pas su » ⇒ rien
+    // (26 déc.) L'IA négocie les offres (`offresIA`, allumée et hors essai) : elle poursuit PAR ÉCRIT les négociations qu'elle a commencées —
+    //    seulement ces conversations-là si « Répondre aux acheteurs » est éteint.
+    const oIA = B.offresIA && B.offresIA.actif === true && B.offresIA.essai !== true ? await iaOffres(uid) : null, tout = B.repondreAcheteurs.actif === true;
+    if (!tout && !oIA) return 0;                                                            // éteint ⇒ rien
+    const R = tout ? B.repondreAcheteurs : Object.assign({}, B.repondreAcheteurs, { essai: false, langueAcheteur: true, allumeAt: oIA.allumeAt });
+    const negosIA = oIA && (await negociationPermise(uid)) ? (await chrome.storage.local.get('vrmContreOffres')).vrmContreOffres || {} : {};
     if (await precieuxBloque(uid, 'reponse')) return 0;                                    // « compte précieux » ⇒ jamais seul
     const ligne = await raLigne(uid);
     if (!ligne) return 0;                                                                  // base illisible : jamais deux fois ⇒ rien
@@ -58545,6 +58555,9 @@ async function raTick(uid) {
       if (traitees >= RAC_CONVS_PAR_PASSAGE) break;
       const f = await filVintedRange(String(uid), conv);
       if (!f || !f.item) continue;
+      const nIA = f.tx && negosIA[f.tx] && (negosIA[f.tx].i || []).length ? negosIA[f.tx] : null;
+      if (!tout && !nIA) continue;
+      if (nIA && journal.some((e) => e && e.conv === conv && e.etat === 'au_vendeur' && Number(e.at) >= Number(nIA.t0 || 0))) continue;   // la main est rendue
       if ((await membreExclu(uid, f.opp, 'reponse_auto')) !== false) continue;   // 5.779 (`exclumembre`) : membre exclu (ou pas su) ⇒ aucune réponse seule
       // SES mesures données après une passation « mesures » : retenues sur la fiche de l'article (une fois).
       { const mt = mesuresDonnees(journal, conv, f.messages); if (mt && (!mesures[f.item] || mesures[f.item].texte !== mt) && (await mesuresRetenir(uid, f.item, mt, conv))) mesures[f.item] = { texte: mt }; }
@@ -58555,7 +58568,7 @@ async function raTick(uid) {
       const etatA = etats ? etats.de(f.item) : 'pas_su';
       const dejaC = offresDejaC(hist, f.tx, f.brut, f.opp);
       const qA = R.langueAcheteur === true ? rrQuestionEnAttente(f.messages) : '';
-      const ctx = { langueUi: langueV, langueDetectee: qA ? await raDetecterLangue(qA) : null, mode: 'auto', conv, messages: f.messages, faits, enLigne: etatA === 'en_vente', vendue: etatA === 'vendue', reglage: R, signaux, repondues, lot: f.lot === true,
+      const ctx = { langueUi: langueV, langueDetectee: qA ? await raDetecterLangue(qA) : null, mode: 'auto', conv, messages: f.messages, faits, enLigne: etatA === 'en_vente', vendue: etatA === 'vendue', reglage: R, signaux, repondues, lot: f.lot === true, accord: !!nIA,
         plancherC: reg ? (() => { const q = planchersRef(refsRa, reg, f.item, faits && faits.prixC ? faits.prixC / 100 : null); return raPlancher(q.mini, null, null); })() : null, dejaC };
       // LE CONTEXTE (src/iaContexte.js) : les faits sûrs avec leur source ; un sujet demandé sans fait ⇒ « je vérifie », au vendeur.
       const annonceCx = { titre: faits.titre, description: faits.description, marque: faits.marque, taille: faits.taille, etat: faits.etat, prix: faits.prixC ? faits.prixC / 100 : null, photos: faits.photos };
@@ -58599,6 +58612,8 @@ async function raTick(uid) {
       if (plan.geste === 'negocier') { const ev = await acheteurAEviter(uid, f.opp, f.note).catch(() => null); if (ev) { aJulien.push([Object.assign(e, { raison: ev.raison, opp: f.opp, login: f.login, note: ev.note }), Object.assign({}, res, { note: ev.note })]); continue; } }
       const cx = construireContexte({ annonce: annonceCx, plancherC: ctx.plancherC, messages: f.messages, memoire: mem ? iamPrompt(mem, { type: plan.type, langue: plan.langue, question: plan.question }, moi, maintenant) : '' });
       const red = await raRediger({ plan, faits, messages: f.messages, pseudo: f.login, R, deja, auto: true, contexteTexte: cx.texte, regles, article: conv });
+      // (26 déc.) Jamais « mon minimum », « dernier prix », d'autres acheteurs ni une urgence à côté d'un prix : une phrase sûre à la place.
+      if (red.texte && plan.action) { const ff = roFiltre(red.texte, { montantC: plan.action.prixC, plancherC: ctx.plancherC, quoi: 'contre', faits, pseudo: f.login }); if (!ff.ok && ['plancher', 'acheteurs', 'urgence'].includes(ff.raison)) { red.texte = roSecours(plan.langue, roRegistre(f.messages), plan.action.prixC); red.source = 'secours'; } }
       if (!red.texte) { aJulien.push([Object.assign(e, { raison: red.raison }), res]); continue; }
       nouvelles.push(Object.assign(e, { geste: plan.geste, texte: red.texte, source: red.source, offre: plan.action ? { geste: plan.action.geste, prixC: plan.action.prixC } : null,
         etat: essai ? 'essai' : 'prevu', du: maintenant + delaiOffreMs() * (await facteurPrudence(uid)) }));
