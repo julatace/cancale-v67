@@ -558,7 +558,7 @@ class FiletVoyant extends React.Component {
   componentDidCatch(err) { try { noterPlantage(err, { origine: 'secondaire', ecran: 'voyant', version: typeof __BUILD__ !== 'undefined' ? String(__BUILD__) : '' }); } catch (_) {} }
   render() { return this.state.rate ? null : this.props.children; }
 }
-const voyantApp = (forme) => <FiletVoyant><Suspense fallback={<span aria-hidden="true" data-voyant-place={forme} style={forme === 'tete' ? { width: 44, height: 44, flex: 'none', display: 'inline-block' } : { display: 'block', height: 52 }}/>}><BoutonVoyant base={`${SUPABASE_URL}/rest/v1`} entetes={sbAuth} Icon={Icon} onMaj={ouvrirPageExtension} forme={forme}/></Suspense></FiletVoyant>;
+const voyantApp = (forme) => <FiletVoyant><Suspense fallback={<span aria-hidden="true" data-voyant-place={forme} className={forme === 'tete' ? 'n-voyant' : undefined} style={forme === 'tete' ? { width: 44, height: 44, flex: 'none' } : { display: 'block', height: 52 }}>{forme === 'tete' ? <span className="n-bouton-icone n-voyant-rond"><Icon name="ordi" size={18}/></span> : null}</span>}><BoutonVoyant base={`${SUPABASE_URL}/rest/v1`} entetes={sbAuth} Icon={Icon} onMaj={ouvrirPageExtension} forme={forme}/></Suspense></FiletVoyant>;
 const Communaute = lazySur(() => import("./communaute/Communaute.jsx"));
 // (30 nov., marque-lue) « Préparer mes photos » d'un geste (le « + » de la barre, la barre latérale, le Menu) — chargé au 1er toucher.
 const PreparerPhotos = lazySur(() => import("./enAttente/PreparerPhotos.jsx"));
@@ -1335,6 +1335,8 @@ import { sitesUtilises, sitesAuMoins } from "./sitesUtilises.js";   // (19 déc.
 import { sitesEspaces, cibleOnglet, poserContexteOnglets, contexteOnglets, annoncerSiteEnCours, poserSiteEnCours, suivreSiteEnCours, siteAllumePour, useSiteEnCours } from "./ongletsChoix.js";   // (24 déc.) le contexte et le site en cours seulement : LE catalogue de la barre est src/navigation/espaces.js
 // ⚠️⚠️ (23 déc., navigation « comme Boursorama » — Julien : « Vas-y, c'est incroyable ») LES ESPACES DE SITE : la règle (src/navigation/espaces.js),
 // le dessin (src/navigation/EspaceUI.jsx), les lecteurs (src/navigation/hooks.js), les réglages par site (src/navigation/reglagesSites.js).
+import { cleTete, teteVue, noterTete } from './navigation/tetesVues.js';   // (26 déc.) la tête de chaque écran, la même dès la 1re image
+import { noterFormeVue } from './attente/formesVues.js';
 import { ongletDeLEcran, ID_ADMIN, poserProprietaireBarre, proprietaireDeLaBarre } from './navigation/espaces.js';
 import { sitesBarreOffre, sitesAutres } from './navigation/espaces.js';   // (24 déc., barre-sites) la barre = les sites de SON offre ; les autres floutés au Menu
 import { sitesDeLOffreIci } from './abonnement/plateformeOffre.js';
@@ -33786,7 +33788,10 @@ function ongletColisLien(search) {
 // défaut) ~200 ms, le temps que le lien soit lu — et Ma journée demandait Comptabilite et ses 82 morceaux (≈ 500 Ko compressés)
 // pour un écran qui ne la montre pas (mesure juste du banc budget-vitesse, `VITESSE_HONNETE`).
 function ongletLienSimple(search) {
-  try { const p = new URLSearchParams(search || ''); const t = p.get('tab'); if (!t || [...p.keys()].length !== 1) return null; return ECRANS_COPIE.includes(t) || ECRANS_SANS_COMPTA.includes(t) ? t : null; } catch (_) { return null; }
+  try { const p = new URLSearchParams(search || ''); const t = p.get('tab'); if (!t || [...p.keys()].length !== 1) return null;
+    // (26 déc.) `?tab=favoris` (Favoris et offres de Messages) montait d'abord Aujourd'hui, puis « Messages », puis « Favoris » : trois titres.
+    if (t === 'favoris') { window.__vrmMsgZone = 'favoris'; window.__vrmMsgZoneEspace = 'favoris'; return 'messages'; }
+    return ECRANS_COPIE.includes(t) || ECRANS_SANS_COMPTA.includes(t) ? t : null; } catch (_) { return null; }
 }
 const ESSENTIELS_ECRAN = {
   // (21 nov., lot journee-stats — captures de Julien : « Mis à jour il y a 2 h » et la roue, longtemps) Ma journée n'attend
@@ -34435,6 +34440,9 @@ function AppCoeur() {
   // ordinateur séparés.
   // ⚠️⚠️ (24 déc., Julien : « pour les personnes qui n'ont que Vinted, il y aura que Vinted en bas ; tu mettras eBay pour ceux qui ont
   // eBay ») Les sites de la barre = ceux de SON offre lue (et ouverts) ; offre pas sue ou propriétaire ⇒ les sites prouvés, comme avant.
+  // (26 déc., chargement à sa place) Le souvenir des sites (`vrm_barre_sites`) est posé AVANT la première lecture : dès la première
+  // image, l'espace, sa tête et sa barre sont là (posé plus bas par `useSitesBarre`, ils n'arrivaient qu'après le premier rendu).
+  useState(()=>{ try{ if(contexteOnglets().sites==null){ const k=cleBarreSites(); const j=k?JSON.parse(window.localStorage.getItem(k)||'null'):null; if(Array.isArray(j)) poserContexteOnglets({ sites:j }); } }catch(_){} return null; });
   const sitesN1Prouves = useSitesN1();
   const aboBarre = useAbonnementLu();
   usePlateformesOuvertes();
@@ -34455,7 +34463,19 @@ function AppCoeur() {
   const espace = espaceCourant({ tab, sub: platSub, zone: tab === 'messages' ? zoneMsgEsp : '', sites: sitesEsp, collant: collantEsp });
   // (23 déc.) Premier chargement, sites pas encore lus, sur un écran d'espace : la tête se dessine comme dans l'espace (sa place tenue,
   // ses ronds d'espace) — rien ne saute quand l'espace arrive.
-  const attenteEsp = !ordi && !espace && !Array.isArray(sitesN1) && !!ongletDeLEcran(tab, platSub);
+  // (26 déc., chargement à sa place) La tête vue la dernière fois sur CET écran (src/navigation/tetesVues.js) : '' ⇒ il n'en avait pas
+  // (deux sites, « Toutes les ventes ») et rien n'est réservé ; un site ⇒ sa couleur ; jamais vue ⇒ la place, sans couleur.
+  const cleTeteEsp = ordi ? '' : cleTete(tab, platSub, zoneMsgEsp);
+  const [stTete] = useState(() => { try { return window.localStorage; } catch (_) { return null; } });
+  const teteAvant = !espace && cleTeteEsp ? teteVue(stTete, cleTeteEsp) : undefined;
+  const attenteEsp = !ordi && !espace && !Array.isArray(sitesN1) && !!ongletDeLEcran(tab, platSub) && teteAvant !== '';
+  React.useEffect(() => {
+    if (ordi || !cleTeteEsp || (!espace && !Array.isArray(sitesN1))) return undefined;
+    noterTete(stTete, cleTeteEsp, espace ? espace.site : '');
+    // L'écran posé (la place de ses premières rangées, src/attente/formesVues.js), au repos : jamais sur le chemin d'un toucher.
+    const id = [3500, 9000].map((ms) => setTimeout(() => { try { noterFormeVue(tab, stTete); } catch (_) {} }, ms));
+    return () => id.forEach(clearTimeout);
+  }, [ordi, cleTeteEsp, espace && espace.site, Array.isArray(sitesN1), tab]);   // eslint-disable-line react-hooks/exhaustive-deps
   const titreEspace = (() => { const k = titreOngletEspace(espace); return k ? tr(k) : ''; })();   // le titre = l'onglet choisi
   const appareilBarre = ordi ? 'ordi' : 'tel';
   // (24 déc.) À l'ordinateur, la tête de la colonne : SA barre de l'ordinateur + « Admin » du propriétaire posé sur l'un ou l'autre appareil.
@@ -39248,9 +39268,10 @@ function AppCoeur() {
         {!ordi && espace ? <BandeauEspace key={espace.site} site={espace.site} onRetour={retourNiveau1}
           onPlus={() => setPlusEspOuvert(true)} plusOuvert={plusEspOuvert} Icone={Icon}/> : null}
         {/* (23 déc.) Premier chargement sur un appareil, sites pas encore lus, sur un écran qui appartient à un espace (Ventes, Annonces…) : la
-            place de la tête de l'espace est TENUE (invisible) — quand l'espace arrive, l'écran ne saute pas (onglets-v3 V1). */}
-        {attenteEsp ? <div aria-hidden="true" data-esp-attente="" style={{ visibility: 'hidden' }}>
-          <BandeauEspace site="vinted" onRetour={() => {}} onPlus={() => {}} plusOuvert={false} Icone={Icon}/></div> : null}
+            place de la tête de l'espace est TENUE — quand l'espace arrive, l'écran ne saute pas (onglets-v3 V1). (26 déc., Julien : « les
+            boutons ont une place précise ») Ses deux ronds sont DESSINÉS (inertes), à leur place, comme la forme d'avant l'app. */}
+        {attenteEsp ? <div aria-hidden="true" inert="" data-esp-attente="" style={{ position: 'relative', zIndex: 31 }}>
+          <BandeauEspace attente site={teteAvant || ''} onRetour={() => {}} onPlus={() => {}} plusOuvert={false} Icone={Icon}/></div> : null}
         {espace ? <FeuillePlusEspace site={espace.site} ouverte={plusEspOuvert} onFermer={() => setPlusEspOuvert(false)} Icone={Icon}
           horsBarre={ongletsEspace(espace.site).map((o) => o.id).filter((id) => !idsBarreCourante.includes(id))} plus={(PLUS_ESPACE[espace.site] || []).map((o) => o.id)}
           onOuvrir={(o) => { revenirSurOnglet(); allerEspace(espace.site, o.id); }} onModifier={() => { setPlusEspOuvert(false); setModBarre(espace.site); }} onMenu={() => { setPlusEspOuvert(false); revenirSurOnglet(); setTab('menu'); }}/> : null}

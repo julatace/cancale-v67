@@ -634,7 +634,9 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const barreSC = modele ? <BarreSitesComptes ecran="annonces" seulCache plusieursFixe={ordiAE ? null : plusieursFixe} total={ordiAE ? nRangeesSite('tous') : nSeg(comptesTous && comptesTous.tous)} sites={sitesBarreVus} choixSites={sitesP} onSites={poserSites} comptes={optionsComptesA} choixComptes={comptesP} onComptes={poserComptes}/>
     // (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») Avant le modèle, la MÊME rangée (Toutes · Comptes, sans site ni
     // nombre) tient sa place : elle arrivait après la liste et poussait tout l'écran de 50 px.
-    : <BarreSitesComptes ecran="annonces" total={null} sites={[]} choixSites={[]} onSites={() => {}} comptes={[]} choixComptes={[]} onComptes={() => {}}/>;
+    // (26 déc., chargement à sa place) Dans l'espace d'un site, elle porte DÉJÀ son nom : « Tous ⌄ » devenait « Vinted ⌄ » à l'arrivée
+    // des annonces et poussait En ligne · Brouillons · Toutes de 50 px.
+    : <BarreSitesComptes ecran="annonces" total={null} sites={[]} choixSites={siteEspAE ? [siteEspAE] : []} onSites={() => {}} comptes={[]} choixComptes={[]} onComptes={() => {}}/>;
   // ── (21 nov., prio-recherche) « À REPUBLIER EN PRIORITÉ » ── LA règle « Dorment » au site Vinted, ses exclusions (vendue,
   // masquée, litige ou retour en cours, compte bloqué ou en pause, compte personnel ou d'achats), son classement. Lecture en
   // cours ⇒ undefined ; ratée ⇒ null (jamais « rien à republier »). Publié pour Aujourd'hui (cet appareil), jamais sur un doute.

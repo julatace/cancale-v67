@@ -100,7 +100,7 @@ import { suivreReceptionLeboncoin } from '../rafraichissementLeboncoin.js';
 import { STYLE_FLOU } from '../flouCompte.js';
 import { TeteGroupeCompte, useDepliesComptes } from '../GroupesComptes.jsx';
 import { useEssentiel, useEcranMontre, useLectureEcran } from '../AttenteEcran.jsx';
-import { SqLignes } from '../Squelette.jsx';
+import { SqLignes, Squelette } from '../Squelette.jsx';
 import { usePreparation, useEnPreparation } from '../preparations.js';
 import { souvenir, retenir } from '../memoireEcrans.js';
 import { TeteStudio, BoutonPlein, Rond, TuilesFiltres } from '../design/StudioVentes.jsx';
@@ -30894,6 +30894,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             const exporterA = (L) => agirA('exporter', L);
             // (4 déc., chantier A2 — refonte Achats, Julien : « Le c est bien ») LA VITRINE : le mois, les pastilles, « À retirer » (les points
             // publiés par la section, src/achats/vitrineRetraits.js), les paires en grille. Le tableau reste derrière « Tableau détaillé ».
+            // ⚠️ (26 déc., Julien : « les boutons ont une place précise ») Au téléphone, tant que les achats ne sont pas lus (`lignesP` nul), c'est
+            // le TABLEAU détaillé qui se montrait (« Rechercher un achat… », « Choisir une action », Trier, Filtres), puis la vitrine le
+            // remplaçait d'un bloc. L'attente a la forme de la vitrine (la même qu'avant l'app) ; une lecture RATÉE garde le tableau, qui la dit.
+            if (vitrineAchats && !ordiAchats && !Array.isArray(lignesP) && !baseKO && !(buys && buys.error)) return <Squelette ecran="achats"/>;
             if (vitrineAchats && Array.isArray(lignesP)) {
               const m0v = new Date(); m0v.setDate(1);
               const luV = Array.isArray(buys.items);
