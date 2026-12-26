@@ -13,7 +13,12 @@ html:not([data-theme="dark"]) .tac.tac { --ombre: 0 16px 40px rgb(0 0 0 / .16); 
 .tac .b:hover:not(:disabled) { background:var(--ro-2) }
 .tac .b:disabled { opacity:.5; cursor:default }
 .tac button:focus-visible, .tac .liste:focus-visible { outline:2px solid var(--ro-t); outline-offset:-2px }
-.tac .double { display:inline-flex }
+.tac .double { display:inline-flex; align-items:stretch }
+/* Les règles générales des boutons de l'app (hauteur, marge) ne doivent pas décaler les deux moitiés. */
+.tac.tac.tac .b { height:32px !important; min-height:32px !important; margin:0; line-height:18px }
+.tac.tac.tac .txt .b { margin-top:8px }
+/* Le bloc est là : la fin de l'écran défile au-dessus de lui. */
+html[data-taches] .vrm-main.vrm-main { padding-bottom:132px !important }
 .tac .double .b:not(:only-child):first-child { border-radius:8px 0 0 8px }
 .tac .double .fl { border-radius:0 8px 8px 0; border-left:0; padding:0 7px }
 .tac .nu { border-color:transparent; padding:0 7px; color:var(--ro-t2) }
@@ -52,7 +57,8 @@ html:not([data-theme="dark"]) .tac.tac { --ombre: 0 16px 40px rgb(0 0 0 / .16); 
 .tac .rien { padding:20px 16px; color:var(--ro-t2) }
 .tac .tourne { transform-origin:8px 8px; animation:tac-tourne 900ms linear infinite }
 @media (pointer:coarse) {
-  .tac .b, .tac .menu button { height:44px; min-width:44px }
+  .tac.tac.tac .b { height:44px !important; min-height:44px !important; min-width:44px }
+  .tac .menu button { height:44px }
 }
 @media (prefers-reduced-motion:reduce) {
   .tac .tourne { animation:none }

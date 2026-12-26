@@ -36,11 +36,12 @@ const Rond = ({ s }) => <svg className="rond" data-rond={s} viewBox="0 0 16 16" 
 const Chevron = () => <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg>;
 
 function Ligne({ x }) {
+  const [rate, setRate] = React.useState(false);   // une photo qui ne s'ouvre pas : la case neutre
   const r = raison(x), dite = r && (x.statut === 'echec' || x.statut === 'annule');
   return (
     <li className="ligne" data-tache={x.id} data-statut={x.statut} data-etape={x.etape && x.etape.c}>
       <span className="ronds">{x.ronds.map((s, i) => <React.Fragment key={i}>{i ? <i/> : null}<Rond s={s}/></React.Fragment>)}</span>
-      {image(x.photo) ? <img className="vig" src={x.photo} alt="" referrerPolicy="no-referrer" decoding="async"/> : <span className="vig" aria-hidden="true"/>}
+      {image(x.photo) && !rate ? <img className="vig" src={x.photo} alt="" referrerPolicy="no-referrer" decoding="async" onError={() => setRate(true)}/> : <span className="vig" aria-hidden="true"/>}
       <span className="txt"><b title={nom(x)}>{nom(x)}</b>
         <small>{[mot('t_' + (TYPES.includes(x.type) ? x.type : 'autre')), x.compte].filter(Boolean).join(' · ')}</small>
         <small className="etape">{etape(x)}{dite ? ' · ' + r : ''}</small>
@@ -83,16 +84,20 @@ export function BlocTaches({ v, ui, poser, geste, style, refBloc }) {
 }
 
 const CLE_PLI = 'vrm_taches_plie';   // CET appareil seulement (une préférence d'écran)
-// La place : au-dessus d'une barre fixée en bas de l'écran (sélection d'annonces, enregistrer…), jamais dessus.
+// La place : au-dessus de toute commande FIXE du bas (répondre, barre de sélection, « Acheter »…). Une commande dans une zone qui
+// défile n'est pas fixe : la fin de cette zone remonte au-dessus du bloc.
 function basLibre(bloc) {
-  const W = window.innerWidth, H = window.innerHeight; let bas = 16;
-  for (const x of [W - 40, W - 200, W - 400]) for (const y of [H - 12, H - 44]) for (const el of document.elementsFromPoint(Math.max(1, x), y)) {
-    if (bloc && bloc.contains(el)) continue;
-    for (let n = el, i = 0; n && n !== document.body && i < 14; n = n.parentElement, i++) {
-      const pos = getComputedStyle(n).position; if (pos !== 'fixed' && pos !== 'sticky') continue;
-      const q = n.getBoundingClientRect(); if (q.height > 0 && q.height < H * 0.3 && q.width >= 120 && n.querySelector('button, a, input')) bas = Math.max(bas, Math.round(H - q.top + 12)); break;
+  const W = window.innerWidth, H = window.innerHeight, sous = (x, y) => document.elementsFromPoint(x, y).filter((e) => !(bloc && bloc.contains(e))); let bas = 16;
+  const fixe = (e) => { for (let n = e, i = 0; n && n !== document.body && n !== document.documentElement && i < 40; n = n.parentElement, i++) { const s = getComputedStyle(n); if (s.position === 'fixed' || s.position === 'sticky') return n.getBoundingClientRect().height < H * 0.4; if (/(auto|scroll)/.test(s.overflowY) && n.scrollHeight > n.clientHeight + 4 && n.tagName !== 'TEXTAREA') return false; } return true; };
+  for (let tour = 0; tour < 3; tour++) {
+    let haut = bas;
+    for (let y = H - bas; y > H - bas - 110; y -= 22) for (let x = W - 24; x > W - 336; x -= 36) for (const el of sous(x, y)) {
+      const c = el.closest && el.closest('button, a[href], input, textarea, select, [role="button"]'); if (!c || !fixe(c)) continue;
+      const q = c.getBoundingClientRect(); if (q.height && q.height < H * 0.3 && q.width < W * 0.8) haut = Math.max(haut, Math.round(H - q.top + 12));
     }
+    if (haut === bas) break; bas = haut;
   }
+  if (bas > H * 0.6) bas = 16;
   return bas;
 }
 
@@ -100,7 +105,7 @@ export default function Taches() {
   const ext = useExtVivante();
   const [v, setV] = React.useState(null);
   const [bas, setBas] = React.useState(16);
-  const [ui, setUi] = React.useState(() => { let plie = false; try { plie = localStorage.getItem(CLE_PLI) === '1'; } catch (_) {} return { plie, filtre: 'tous', menu: '', vol: false, mot: '' }; });
+  const [ui, setUi] = React.useState(() => { let plie = true; try { plie = localStorage.getItem(CLE_PLI) !== '0'; } catch (_) {}   /* replié d'abord : déplié, il couvre les « ⋯ » des lignes — SON choix est gardé */ return { plie, filtre: 'tous', menu: '', vol: false, mot: '' }; });
   const poser = (o) => { if ('plie' in o) { try { localStorage.setItem(CLE_PLI, o.plie ? '1' : '0'); } catch (_) {} } setUi((u) => ({ ...u, ...o })); };
   const refBloc = React.useRef(null), vRef = React.useRef(null), luAt = React.useRef(0), enVol = React.useRef(false);
   vRef.current = v;
@@ -125,11 +130,12 @@ export default function Taches() {
   const montre = !!(present && v && v.taches.length);
   React.useEffect(() => {
     if (!montre) return undefined;
+    document.documentElement.setAttribute('data-taches', '');
     const f = () => setBas(basLibre(refBloc.current)); f();
     const t = setInterval(f, 1000); window.addEventListener('resize', f);
     const dehors = (e) => { if (refBloc.current && !refBloc.current.contains(e.target)) setUi((u) => (u.menu ? { ...u, menu: '' } : u)); };
     document.addEventListener('pointerdown', dehors, true);
-    return () => { clearInterval(t); window.removeEventListener('resize', f); document.removeEventListener('pointerdown', dehors, true); };
+    return () => { document.documentElement.removeAttribute('data-taches'); clearInterval(t); window.removeEventListener('resize', f); document.removeEventListener('pointerdown', dehors, true); };
   }, [montre]);
   if (!montre) return null;
   const geste = async (quoi) => {

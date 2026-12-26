@@ -94,30 +94,37 @@
   const ombre = hote.attachShadow({ mode: 'closed' });
   ombre.innerHTML = `<style>${CSS}</style><div data-c></div>`;
   const c = ombre.querySelector('[data-c]');
-  const ui = { plie: false, filtre: 'tous', menu: '', vol: false, mot: '' };
+  const ui = { plie: false, pliePanneau: true, filtre: 'tous', menu: '', vol: false, mot: '' };
   let v = null, dernier = '', minut = null, luAt = 0;
   const demander = (m) => new Promise((ok) => { if (!vivant()) return ok(null); try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-taches' }, m), (r) => { void chrome.runtime.lastError; ok(r || null); }); } catch (_) { ok(null); } });
   const petit = () => window.innerWidth < 761;
   // L'écran « action en cours » (vrm-action.js) tient le milieu de la page : sans place à côté, le bloc reste replié.
   const pleinEcran = () => { const a = document.getElementById('vrm-action'); return !!a && a.style.display !== 'none' && document.documentElement.style.overflow === 'hidden' && window.innerWidth < 1500; };
+  // Le grand panneau VRM ouvert dessous : le bloc y est replié d'abord (déplié, il couvrirait ses boutons) ; SON choix y est gardé à part.
+  const surPanneau = () => { const b = document.getElementById('vrm-badge'); return !!b && document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2) === b; };
   function placer() {
     const a = document.getElementById('vrm-action');
     if (a && hote.isConnected && (hote.compareDocumentPosition(a) & 4)) a.after(hote);   // au-dessus de l'écran « action en cours »
     const H = window.innerHeight, W = window.innerWidth; let bas = 16;
     const b = document.getElementById('vrm-badge'), r = b && b.getBoundingClientRect();
     if (r && r.width > 0 && r.width < 160 && r.height < 160 && r.right > W - 440 && r.top > H / 2) bas = Math.max(bas, H - r.top + 12);
-    // Une barre fixée en bas de la page Vinted (acheter, cookies…) : le bloc se pose au-dessus.
-    for (const x of [W - 40, W - 200, W - 400]) for (const el of document.elementsFromPoint(Math.max(1, x), H - 12)) {
-      if (el === hote || el === b || el === a) continue;
-      for (let n = el, i = 0; n && n !== document.body && n !== document.documentElement && i < 12; n = n.parentElement, i++) {
-        if (getComputedStyle(n).position !== 'fixed') continue;
-        const q = n.getBoundingClientRect(); if (q.height < H * 0.4 && q.width >= W * 0.3) bas = Math.max(bas, H - q.top + 12); break;
+    // La place : au-dessus de toute commande FIXE du bas (répondre, barre de sélection, « Acheter »…). Une commande dans une zone qui
+    // défile n'est pas fixe : la fin de cette zone remonte au-dessus du bloc.
+    const sous = (x, y) => [].concat(...document.elementsFromPoint(x, y).map((e) => (e === hote || e === a || e.id === 'vrm-robot' ? [] : e === b ? (globalThis.VRM_PANNEAU_SOUS ? globalThis.VRM_PANNEAU_SOUS(x, y).filter((k) => !k.closest('.btn')) : []) : [e])));
+    const fixe = (e) => { for (let n = e, i = 0; n && n !== document.body && n !== document.documentElement && i < 40; n = n.parentElement, i++) { const s = getComputedStyle(n); if (s.position === 'fixed' || s.position === 'sticky') return n.getBoundingClientRect().height < H * 0.4; if (/(auto|scroll)/.test(s.overflowY) && n.scrollHeight > n.clientHeight + 4 && n.tagName !== 'TEXTAREA') return false; } return true; };
+    for (let tour = 0; tour < 3; tour++) {
+      let haut = bas;
+      for (let y = H - bas; y > H - bas - 110; y -= 22) for (let x = W - 24; x > W - 336; x -= 36) for (const el of sous(x, y)) {
+        const c = el.closest && el.closest('button, a[href], input, textarea, select, [role="button"]'); if (!c || !fixe(c)) continue;
+        const q = c.getBoundingClientRect(); if (q.height && q.height < H * 0.3 && q.width < W * 0.8) haut = Math.max(haut, Math.round(H - q.top + 12));
       }
+      if (haut === bas) break; bas = haut;
     }
+    if (bas > H * 0.6) bas = 16;
     hote.style.bottom = Math.round(bas) + 'px'; hote.style.setProperty('--place', Math.max(220, Math.round(H - bas - 24)) + 'px');
   }
   function rendre() {
-    const h = petit() ? '' : html(v, Object.assign({}, ui, { plie: ui.plie || pleinEcran() }));
+    const h = petit() ? '' : html(v, Object.assign({}, ui, { plie: pleinEcran() || (surPanneau() ? ui.pliePanneau : ui.plie) }));
     if (h !== dernier) {
       const li = c.querySelector('.liste'), y = li ? li.scrollTop : 0, foc = ombre.activeElement, sel = foc && ['data-geste', 'data-menu', 'data-filtre', 'data-plier', 'data-reprendre'].map((k) => (foc.hasAttribute(k) ? `[${k}="${CSS_ID(foc.getAttribute(k))}"]` : '')).find(Boolean);
       dernier = h; c.innerHTML = h;
@@ -126,6 +133,7 @@
     }
     hote.style.display = h ? 'block' : 'none';
     if (h) placer();
+    const b = document.getElementById('vrm-badge'); if (b) b.toggleAttribute('data-taches', !!h);   // la fin du panneau défile au-dessus du bloc
   }
   const CSS_ID = (s) => String(s).replace(/["\\]/g, '\\$&');
   async function lire() {
@@ -144,18 +152,20 @@
   c.addEventListener('click', async (ev) => {
     const b = ev.target.closest('button'); if (!b || b.disabled) { if (ui.menu) { ui.menu = ''; rendre(); } return; }
     if (b.hasAttribute('data-geste')) return geste(b.getAttribute('data-geste'));
-    if (b.hasAttribute('data-plier')) { ui.plie = !ui.plie; ui.menu = ''; try { chrome.storage.local.set({ vrmTachesPlie: ui.plie }); } catch (_) {} return rendre(); }
+    if (b.hasAttribute('data-plier')) { const k = surPanneau() ? 'pliePanneau' : 'plie'; ui[k] = !ui[k]; ui.menu = ''; try { chrome.storage.local.set({ vrmTachesPlie: ui.plie, vrmTachesPliePanneau: ui.pliePanneau }); } catch (_) {} return rendre(); }
     if (b.hasAttribute('data-menu')) { const m = b.getAttribute('data-menu'); ui.menu = ui.menu === m ? '' : m; return rendre(); }
     if (b.hasAttribute('data-filtre')) { ui.filtre = b.getAttribute('data-filtre'); ui.menu = ''; return rendre(); }
     if (b.hasAttribute('data-reprendre')) { ui.vol = true; ui.mot = ''; rendre(); const r = await demander({ action: 'reprendre', id: b.getAttribute('data-reprendre'), confirme: true }); ui.vol = false; if (!(r && r.ok)) ui.mot = (r && r.raison) || T('tch_ko'); rendre(); lire(); }
   });
+  c.addEventListener('error', (ev) => { if (ev.target && ev.target.classList && ev.target.classList.contains('vig')) ev.target.replaceWith(Object.assign(document.createElement('span'), { className: 'vig' })); }, true);
+  document.addEventListener('click', () => setTimeout(rendre, 250), true);   // le panneau vient peut-être de s'ouvrir ou de se fermer
   c.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && ui.menu) { ev.stopPropagation(); ui.menu = ''; rendre(); } });
   document.addEventListener('pointerdown', (ev) => { if (ui.menu && !ev.composedPath().includes(hote)) { ui.menu = ''; rendre(); } }, true);
   window.addEventListener('resize', () => rendre());
   const teinte = (m) => { const clair = m === 'clair' || (m === 'auto' && matchMedia('(prefers-color-scheme: light)').matches); if (clair) hote.setAttribute('data-clair', ''); else hote.removeAttribute('data-clair'); };
   const CLES = ['vrmFile', 'vrmAtelierRepub', 'vrmAtelierProg', 'vrmRepubAttente', 'vrmActionEnCours', 'vrmFavorisCarte', 'vrmTaches'];
   try {
-    chrome.storage.local.get(['vrmTachesPlie', 'vrmApparence'], (g) => { void chrome.runtime.lastError; ui.plie = !!(g && g.vrmTachesPlie === true); teinte(g && g.vrmApparence); rendre(); });
+    chrome.storage.local.get(['vrmTachesPlie', 'vrmTachesPliePanneau', 'vrmApparence'], (g) => { void chrome.runtime.lastError; ui.plie = !!(g && g.vrmTachesPlie === true); ui.pliePanneau = !(g && g.vrmTachesPliePanneau === false); teinte(g && g.vrmApparence); rendre(); });
     chrome.storage.onChanged.addListener((ch, zone) => { if (zone !== 'local' || !ch) return; if (ch.vrmApparence) teinte(ch.vrmApparence.newValue); if (CLES.some((k) => ch[k])) bientot(); });
   } catch (_) {}
   (document.documentElement || document.body).appendChild(hote);
