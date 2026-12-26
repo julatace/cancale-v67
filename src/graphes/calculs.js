@@ -126,6 +126,17 @@ export function meilleurMois(A) {
   return L.length >= 2 && L[0].c > L[1].c ? L[0] : null;
 }
 
+// LE CALENDRIER D'UNE ANNÉE : une case par jour (365 ou 366), chaque vente dans la case de SON jour ; `fort` = la meilleure journée, si elle
+// est seule. `avant` : avant la première vente connue ; `futur` : pas encore là (rien à dire, jamais « 0 »).
+export function calendrier(V, annee, maintenant = Date.now()) {
+  if (!Array.isArray(V)) return null;
+  const p = premiereVente(V), D = [], cle = (t) => { const d = new Date(t); return d.getMonth() * 32 + d.getDate(); }, par = new Map();
+  for (let k = 0, t = new Date(annee, 0, 1).getTime(); new Date(t).getFullYear() === annee; k += 1) { const a = new Date(annee, 0, k + 2).getTime(), x = { de: t, a, c: 0, n: 0, futur: t > maintenant, avant: p == null || a <= p }; D.push(x); par.set(cle(t), x); t = a; }
+  for (const l of V) { if (!valide(l) || new Date(l.ts).getFullYear() !== annee) continue; const x = par.get(cle(l.ts)); x.c += cents(l.eur); x.n += 1; x.futur = false; }
+  const T = D.filter((x) => x.c > 0).sort((x, y) => y.c - x.c);
+  return { annee, jours: D, decale: (new Date(annee, 0, 1).getDay() + 6) % 7, c: D.reduce((s, x) => s + x.c, 0), n: D.reduce((s, x) => s + x.n, 0), max: T.length ? T[0].c : 0, fort: T.length >= 2 && T[0].c > T[1].c ? T[0] : null };
+}
+
 // ── LES PARTS (site, compte) : au plus `max` + « autres » ; des parts qui font 100 ─────────────────────────────────────
 export function parts(V, cle, max = 5) {
   if (!Array.isArray(V)) return null;

@@ -27,7 +27,9 @@ function useChoix(n, indexDe) {
   return [i, { tabIndex: 0, onPointerDown: pose, onPointerMove: (e) => { if (e.pointerType === 'mouse') pose(e); }, onPointerLeave: (e) => { if (e.pointerType === 'mouse') setI(null); }, onBlur: () => setI(null),
     onKeyDown: (e) => { const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0; if (d) { e.preventDefault(); setI((k) => (k == null ? (d > 0 ? 0 : n - 1) : Math.max(0, Math.min(n - 1, k + d)))); } else if (e.key === 'Escape') setI(null); } }];
 }
-export const Lecture = ({ texte, repos = '' }) => <p className="gx-lecture" aria-live="polite" data-gx-lecture="">{texte || <span className="gx-repos">{repos || '\u00a0'}</span>}</p>;
+// La valeur touchée se lit dans l'en-tête du graphique (à la place de son grand chiffre, même hauteur) : rien ne bouge, rien ne se superpose.
+export const LectureCtx = React.createContext(null);
+export function Lecture({ texte }) { const dire = React.useContext(LectureCtx); React.useEffect(() => { if (dire) dire(texte || ''); }, [texte, dire]); return null; }
 export const Legende = ({ L }) => <ul className="gx-legende">{L.map((x) => <li key={x.k}><i className={cx('gx-carre', x.tirets && 'is-tirets')} style={{ '--gx-c': x.couleur }} aria-hidden="true"/><span>{x.nom}</span></li>)}</ul>;
 const Zone = React.forwardRef(function Zone({ h, children }, ref) { return <div className="gx-zone" ref={ref} style={{ height: h }}>{children}</div>; });
 // Un rectangle au bout arrondi (en haut, ou à droite), posé sur la ligne de base.
@@ -38,7 +40,7 @@ function AxeY({ G, y, x0, x1, court }) {
 }
 
 // ── LA COURBE CUMULÉE : une aire à la couleur vive, l'année (le mois) d'avant en tirets gris. ──
-export function Courbe({ C, montant, court, dateDe, reperes, nomSerie, nomAvant, repos = '', h = 236 }) {
+export function Courbe({ C, montant, court, dateDe, reperes, nomSerie, nomAvant, h = 236 }) {
   const [ref, w] = useLargeur();
   const P = C.pts, Q = C.avant ? C.avant.pts : [], N = Math.max(2, C.nPas);
   const g = { g: 52, d: 12, h: 14, b: 26 };
@@ -51,7 +53,7 @@ export function Courbe({ C, montant, court, dateDe, reperes, nomSerie, nomAvant,
   const p = i == null ? null : P[i], fin = P.length - 1, id = React.useId().replace(/:/g, '');
   return (
     <div>
-      <Lecture texte={p ? `${dateDe(p.t - 1)} · ${montant(p.c)} · ${tr('gx.nVentes', { n: p.n })}${Q[i] ? ` · ${nomAvant} ${montant(Q[i].c)}` : ''}` : ''} repos={repos}/>
+      <Lecture texte={p ? `${dateDe(p.t - 1)} · ${montant(p.c)} · ${tr('gx.nVentes', { n: p.n })}${Q[i] ? ` · ${nomAvant} ${montant(Q[i].c)}` : ''}` : ''}/>
       <Zone h={h} ref={ref}>{w ? (
         <svg width={w} height={h} role="img" aria-label={`${nomSerie} : ${montant(C.total.c)}`} {...attrs} data-gx-courbe={P.length ? String(P[fin].c) : ''}>
           <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--vrm-vif)" stopOpacity=".34"/><stop offset="1" stopColor="var(--vrm-vif)" stopOpacity="0"/></linearGradient></defs>
@@ -70,9 +72,9 @@ export function Courbe({ C, montant, court, dateDe, reperes, nomSerie, nomAvant,
 
 // ── DES COLONNES : une ou deux par groupe (l'année d'avant en gris derrière, la nôtre devant), ou empilées par site. ──
 // groupes : [{ k, lib, barres: [{ v, couleur, creux }] | piles: [[{ v, couleur }…]…], ecrit }] ; `lire(g)` : la phrase touchée.
-export function Colonnes({ groupes, court, lire, aria, h: h0 = 230, legende = null, repos = '', libs = null, grand = false, axeEntier = false, attrs: extra = null }) {
+export function Colonnes({ groupes, court, lire, aria, h: h0 = 230, legende = null, libs = null, axeEntier = false, attrs: extra = null }) {
   const [ref, w] = useLargeur();
-  const h = grand && w > 600 ? 300 : h0;
+  const h = h0;
   const n = groupes.length, m = { g: axeEntier ? 34 : 52, d: 6, h: 22, b: 26 };
   const [i, attrs] = useChoix(n, (x) => Math.floor(((x - m.g) / Math.max(1, w - m.g - m.d)) * n));
   const tot = (b) => (Array.isArray(b.pile) ? b.pile.reduce((s, x) => s + x.v, 0) : b.v || 0);
@@ -84,7 +86,7 @@ export function Colonnes({ groupes, court, lire, aria, h: h0 = 230, legende = nu
   const pasL = libs || Math.max(1, Math.ceil((Math.max(0, ...groupes.map((g) => String(g.lib).length)) * 7.4 + 9) / Math.max(1, pas)));
   return (
     <div>
-      <Lecture texte={sel ? lire(sel) : ''} repos={repos}/>
+      <Lecture texte={sel ? lire(sel) : ''}/>
       <Zone h={h} ref={ref}>{w ? (
         <svg width={w} height={h} role="img" aria-label={aria} {...attrs} {...(extra || {})}>
           <AxeY G={G} y={Y} x0={m.g} x1={w - m.d} court={court}/>
@@ -112,7 +114,7 @@ export function Colonnes({ groupes, court, lire, aria, h: h0 = 230, legende = nu
 }
 
 // ── L'ANNEAU : le total au centre, une légende à carrés de couleur ; toucher une part ou sa ligne la met en avant. ──
-export function Anneau({ parts, centre, sousCentre, aria, valeurDe, attrs = null }) {
+export function Anneau({ parts, centre, sousCentre, aria, valeurDe, taille = 184, attrs = null }) {
   const [sel, setSel] = React.useState('');
   const total = parts.reduce((s, p) => s + Math.max(0, p.v), 0), R = 42, T = 2 * Math.PI * R, vus = parts.filter((p) => p.v > 0), ecart = vus.length > 1 ? 1.4 : 0;
   let d = 0; const arcs = total > 0 ? vus.map((p) => { const l = (p.v / total) * T, a = { p, d, l: Math.max(0.6, l - ecart) }; d += l; return a; }) : [];
@@ -120,7 +122,7 @@ export function Anneau({ parts, centre, sousCentre, aria, valeurDe, attrs = null
   const bascule = (k) => setSel((x) => (x === k ? '' : k));
   return (
     <div className="gx-anneau" data-gx-parts={parts.map((p) => `${p.k}:${p.v}:${p.pct}`).join(',')} {...(attrs || {})}>
-      <div className="gx-anneau-rond">
+      <div className="gx-anneau-rond" style={{ width: taille, height: taille }}>
         <svg viewBox="0 0 100 100" role="img" aria-label={aria}>
           {arcs.map(({ p, d: deb, l }) => <circle key={p.k} cx="50" cy="50" r={R} fill="none" strokeWidth={sel === p.k ? 15 : 12} style={{ stroke: p.couleur }} className={cx('gx-part', sel && sel !== p.k && 'is-eteint')}
             strokeDasharray={`${l} ${T - l}`} strokeDashoffset={-deb} transform="rotate(-90 50 50)" onClick={() => bascule(p.k)} onPointerEnter={(e) => { if (e.pointerType === 'mouse') setSel(p.k); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setSel(''); }}/>)}
@@ -137,7 +139,7 @@ export function Anneau({ parts, centre, sousCentre, aria, valeurDe, attrs = null
 }
 
 // ── LA GRILLE DE CHALEUR : une seule teinte, plus c'est vif plus c'est fort. `cases[ligne][colonne]` : { v, lire } | null (rien à dire). ──
-export function Grille({ lignes, colonnes, cases, aria, repos = '', hCase = 30, attrs: extra = null }) {
+export function Grille({ lignes, colonnes, cases, aria, hCase = 30, attrs: extra = null }) {
   const [ref, w] = useLargeur();
   const nl = lignes.length, nc = colonnes.length, gauche = 46, haut = 22;
   const [i, attrs] = useChoix(nl * nc, (x, y) => { const c = Math.floor((x - gauche) / ((w - gauche) / nc)), l = Math.floor((y - haut) / hCase); return c < 0 || l < 0 || c >= nc || l >= nl ? null : l * nc + c; });
@@ -146,7 +148,7 @@ export function Grille({ lignes, colonnes, cases, aria, repos = '', hCase = 30, 
   const saute = Math.max(1, Math.ceil(Math.max(...colonnes.map((c) => String(c).length)) * 7.2 / Math.max(1, pas)));
   return (
     <div>
-      <Lecture texte={s ? s.lire : ''} repos={repos}/>
+      <Lecture texte={s ? s.lire : ''}/>
       <Zone h={h} ref={ref}>{w ? (
         <svg width={w} height={h} role="img" aria-label={aria} {...attrs} {...(extra || {})}>
           {colonnes.map((c, k) => (k % saute === 0 ? <text key={c + '-' + k * 1} x={gauche + pas * (k + 0.5)} y={14} textAnchor="middle" className="gx-axe" aria-hidden="true">{c}</text> : null))}
@@ -176,7 +178,7 @@ export function Barres({ L, aria, attrs = null }) {
 }
 
 // ── LA CASCADE : on part du prix de vente, chaque sortie descend, ce qu'il reste se pose à la fin. ──
-export function Cascade({ etapes, montant, court, aria, repos = '', h = 240 }) {
+export function Cascade({ etapes, montant, court, aria, h = 240 }) {
   const [ref, w] = useLargeur();
   const m = { g: 8, d: 8, h: 26, b: 42 }, n = etapes.length;
   const [i, attrs] = useChoix(n, (x) => Math.floor(((x - m.g) / Math.max(1, w - m.g - m.d)) * n));
@@ -185,7 +187,7 @@ export function Cascade({ etapes, montant, court, aria, repos = '', h = 240 }) {
   const Y = (v) => m.h + ((hi - v) / (hi - lo)) * (h - m.h - m.b), pas = w ? (w - m.g - m.d) / n : 0, lar = Math.min(96, pas * 0.72), s = i == null ? null : P[i];
   return (
     <div>
-      <Lecture texte={s ? `${s.nom} · ${s.total ? '' : '−'}${montant(s.v)}` : ''} repos={repos}/>
+      <Lecture texte={s ? `${s.nom} · ${s.total ? '' : '−'}${montant(s.v)}` : ''}/>
       <Zone h={h} ref={ref}>{w ? (
         <svg width={w} height={h} role="img" aria-label={aria} {...attrs} data-gx-cascade={etapes.map((e) => e.v).join(',')}>
           <line x1={m.g} x2={w - m.d} y1={Y(0)} y2={Y(0)} className="gx-trait is-base"/>
@@ -205,7 +207,7 @@ export function Cascade({ etapes, montant, court, aria, repos = '', h = 240 }) {
 // ── L'ENTONNOIR : trois marches qui se resserrent, le nombre dans la marche. ──
 export function Entonnoir({ marches, aria, h = 240 }) {
   const [ref, w] = useLargeur();
-  const n = marches.length, hm = h / n, max = Math.max(1, marches[0].v), larM = Math.min(w, 560), c = w / 2, L = (v) => Math.max(150, (v / max) * larM);
+  const n = marches.length, hm = h / n, max = Math.max(1, marches[0].v), larM = Math.min(w, 640), c = w / 2, L = (v) => Math.max(150, (v / max) * larM);
   return (
     <Zone h={h} ref={ref}>{w ? (
       <svg width={w} height={h} role="img" aria-label={aria} data-gx-entonnoir={marches.map((m) => m.v).join(',')}>
@@ -236,12 +238,12 @@ export function mosaique(L, w, h) {
   return out;
 }
 const tient = (t) => t.w > t.p.nom.length * 7.6 + 16 && t.h > 26;
-export function Mosaique({ L, aria, lire, repos = '', h = 260, attrs: extra = null }) {
+export function Mosaique({ L, aria, lire, h = 226, attrs: extra = null }) {
   const [ref, w] = useLargeur(); const T = mosaique(L, w, h);
   const [i, attrs] = useChoix(T.length, (x, y) => T.findIndex((t) => x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h));
   return (
     <div>
-      <Lecture texte={i == null || !T[i] ? '' : lire(T[i].p)} repos={repos}/>
+      <Lecture texte={i == null || !T[i] ? '' : lire(T[i].p)}/>
       <Zone h={h} ref={ref}>{w ? (
         <svg width={w} height={h} role="img" aria-label={aria} {...attrs} {...(extra || {})}>
           {T.map((t, k) => { const nom = t.p.nom, dit = tient(t), gros = t.w > nom.length * 10 + 20 && t.h > 74; return (
@@ -258,11 +260,11 @@ export function Mosaique({ L, aria, lire, repos = '', h = 260, attrs: extra = nu
 }
 
 // ── LA PILE COUCHÉE : une ligne = 100 %, ses morceaux côte à côte (les transporteurs), la légende dessous. ──
-export function Piles({ lignes, legende, repos = '', attrs = null }) {
+export function Piles({ lignes, legende, attrs = null }) {
   const [sel, setSel] = React.useState('');
   return (
     <div {...(attrs || {})}>
-      <Lecture texte={(() => { const [a, b] = sel.split('|'); const l = lignes.find((x) => x.k === a), p = l && l.parts.find((x) => x.k === b); return p ? `${l.nom} · ${p.nom} · ${p.ecrit}` : ''; })()} repos={repos}/>
+      <Lecture texte={(() => { const [a, b] = sel.split('|'); const l = lignes.find((x) => x.k === a), p = l && l.parts.find((x) => x.k === b); return p ? `${l.nom} · ${p.nom} · ${p.ecrit}` : ''; })()}/>
       {lignes.map((l) => (
         <div key={l.k} className="gx-pile"><p className="gx-pile-nom"><span>{l.nom}</span><b>{l.ecrit}</b></p>
           <div className="gx-pile-barre">{l.parts.filter((p) => p.v > 0).map((p) => <span key={p.k} className={cx(sel && sel !== `${l.k}|${p.k}` && 'is-eteint')} style={{ flexGrow: p.v, background: p.couleur }} onClick={() => setSel((x) => (x === `${l.k}|${p.k}` ? '' : `${l.k}|${p.k}`))}
@@ -273,21 +275,67 @@ export function Piles({ lignes, legende, repos = '', attrs = null }) {
   );
 }
 
-// ── LE CADRE D'UN GRAPHIQUE : sa phrase, le dessin, « Voir les chiffres » (le tableau, derrière un toucher). ──
-export function Cadre({ id, chiffre = '', titre, sous = '', large = false, taille = '', note = '', table = null, children, etat = 'lu', hauteur = 0 }) {
-  const [ouvert, setOuvert] = React.useState(false);
+// ── LE CALENDRIER : une case par jour, une colonne par semaine ; au téléphone deux moitiés d'année l'une sous l'autre (des cases qu'on voit). ──
+export function Calendrier({ R, lire, moisCourt, aria, h = 0 }) {
+  const [ref, w] = useLargeur();
+  const deux = w > 0 && w < 560, moitie = deux ? new Date(R.annee, 6, 1).getTime() : Infinity, haut = 20;
+  const blocs = (deux ? [R.jours.filter((j) => j.de < moitie), R.jours.filter((j) => j.de >= moitie)] : [R.jours]).map((L) => { const dec = (new Date(L[0].de).getDay() + 6) % 7; return { L, dec, sem: Math.ceil((L.length + dec) / 7) }; });
+  const pas = w ? w / Math.max(...blocs.map((b) => b.sem)) : 0, hc = deux ? Math.max(8, pas) : Math.max(pas, Math.min(46, ((h || 0) - haut) / 7)), hb = haut + 7 * hc + (deux ? 14 : 0), H = w ? hb * blocs.length : h || 200;
+  const [i, attrs] = useChoix(R.jours.length, (x, y) => { const q = Math.floor(y / hb), b = blocs[q]; if (!b) return null; const l = Math.floor((y - q * hb - haut) / hc), k = Math.floor(x / pas) * 7 + l - b.dec; return l < 0 || l > 6 || k < 0 || k >= b.L.length ? null : k + (q ? blocs[0].L.length : 0); });
+  const s = i == null ? null : R.jours[i];
   return (
-    <section className={cx('gx-carte', large && 'is-large', taille && 'is-' + taille)} data-gx={id} data-gx-table={table && etat === 'lu' ? '' : undefined} data-gx-etat={etat} aria-busy={etat === 'lecture' ? 'true' : undefined}>
-      <h3 className="gx-titre" data-gx-titre="">{etat === 'lecture' ? '\u00a0' : <>{chiffre ? <b className="gx-chiffre">{chiffre}</b> : null}{chiffre ? ' ' : ''}{titre}</>}</h3>
-      {etat === 'lecture' ? <p className="gx-sous">{tr('gx.lecture')}</p> : sous ? <p className="gx-sous">{sous}</p> : null}
-      <div className="gx-corps" style={hauteur ? { minHeight: hauteur } : undefined}>{etat === 'lecture' ? null : children}</div>
-      {note && etat !== 'lecture' ? <p className="gx-note">{note}</p> : null}
-      {table && etat === 'lu' ? <details className="gx-details" open={ouvert} onToggle={(e) => setOuvert(e.currentTarget.open)}>
-        <summary aria-label={tr('gx.voirChiffres')} title={tr('gx.voirChiffres')}><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M4 14.5h16M10 10v9" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/></svg></summary>
-        {ouvert ? <div className="gx-table"><table><thead><tr>{table.tetes.map((t) => <th key={t} scope="col">{t}</th>)}</tr></thead>
-          <tbody>{table.lignes.map((l) => <tr key={l.k}>{l.c.map((c, k) => (k === 0 ? <th key={table.tetes[k]} scope="row">{c}</th> : <td key={table.tetes[k]}>{c}</td>))}</tr>)}</tbody></table></div> : null}
-      </details> : null}
-    </section>
+    <div>
+      <Lecture texte={s && !s.futur && !(s.avant && !s.n) ? lire(s) : ''}/>
+      <Zone h={H} ref={ref}>{w ? <svg width={w} height={H} role="img" aria-label={aria} {...attrs} data-gx-calendrier={String(R.c)}>
+        {blocs.map((b, q) => <g key={b.L[0].de} transform={`translate(0 ${q * hb})`}>
+          {b.L.map((j, k) => { const d = new Date(j.de), col = Math.floor((k + b.dec) / 7), lig = (k + b.dec) % 7, tot = k + (q ? blocs[0].L.length : 0), rien = j.futur || (j.avant && !j.n); return <React.Fragment key={j.de}>
+            {d.getDate() === 1 && (pas * 4.3 > 30) ? <text x={Math.min(w - 26, col * pas)} y={12} className="gx-axe" aria-hidden="true">{moisCourt(d.getMonth())}</text> : null}
+            <rect x={col * pas + 1} y={haut + lig * hc + 1} width={Math.max(1, pas - 2)} height={hc - 2} rx="2" className={cx('gx-case', rien && 'is-vide', i === tot && !rien && 'is-choisi')} style={j.c > 0 ? { fillOpacity: (0.22 + 0.78 * Math.sqrt(j.c / R.max)).toFixed(3) } : undefined} data-v={String(j.c)}/></React.Fragment>; })}
+        </g>)}
+      </svg> : null}</Zone>
+    </div>
   );
 }
 
+// ── LE PETIT DESSIN D'UNE LIGNE (72 × 28) : la forme du graphique, sans texte ; la valeur est écrite à côté. ──
+export function Mini({ m }) {
+  const L = 72, H = 28; let d = null;
+  if (m && m.t === 'ligne' && m.v.length > 1) { const mx = Math.max(1, ...m.v), X = (i) => 1 + (i / (m.v.length - 1)) * (L - 2), Y = (v) => H - 2 - (v / mx) * (H - 4), p = m.v.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(''); d = <><path d={`${p}L${L - 1},${H}L1,${H}Z`} className="gx-mini-aire"/><path d={p} className="gx-mini-ligne"/></>; }
+  else if (m && m.t === 'barres' && m.v.length) { const mx = Math.max(1, ...m.v), p = L / m.v.length, l = Math.max(1, p - (p > 4 ? 2 : p > 2.4 ? 1 : 0.4)); d = m.v.map((v, i) => <rect key={i * 1} x={i * p} width={l} y={H - Math.max(v > 0 ? 1.5 : 0, (v / mx) * (H - 1))} height={Math.max(v > 0 ? 1.5 : 0, (v / mx) * (H - 1))} rx={Math.min(1.5, l / 3)} style={{ fill: m.c ? m.c[i % m.c.length] : i === m.i ? 'var(--vrm-vif)' : 'var(--gx-doux)' }}/>); }
+  else if (m && m.t === 'parts' && m.v.length) { const tot = m.v.reduce((s, x) => s + x.v, 0) || 1; let x = 0; d = m.v.map((q) => { const w = (q.v / tot) * L, r = <rect key={q.k} x={x} y={9} width={Math.max(0.5, w - 1.5)} height={10} rx="2" style={{ fill: q.couleur }}/>; x += w; return r; }); }
+  else if (m && m.t === 'grille' && m.v.length) { const nl = m.v.length, nc = m.v[0].length, mx = Math.max(1, ...m.v.flat()), a = L / nc, b = H / nl; d = m.v.flatMap((r, i) => r.map((v, k) => <rect key={i * nc + k} x={k * a} y={i * b} width={Math.max(0.6, a - (a > 3 ? 1 : 0.4))} height={Math.max(0.6, b - (b > 3 ? 1 : 0.4))} style={{ fill: 'var(--vrm-vif)', fillOpacity: (0.1 + 0.9 * (v / mx)).toFixed(2) }}/>)); }
+  else if (m && m.t === 'jauge') d = <><rect x="0" y="9" width={L} height="10" rx="2" style={{ fill: 'var(--gx-trait)' }}/><rect x="0" y="9" width={Math.max(1, Math.min(1, Math.max(0, m.v)) * L)} height="10" rx="2" style={{ fill: 'var(--vrm-vif)' }}/></>;
+  return <svg className="gx-mini" viewBox={`0 0 ${L} ${H}`} width={L} height={H} aria-hidden="true">{d}</svg>;
+}
+
+// ── LE TABLEAU des mêmes valeurs. ──
+export const Tableau = ({ table }) => <div className="gx-table"><table><thead><tr>{table.tetes.map((t) => <th key={t} scope="col">{t}</th>)}</tr></thead>
+  <tbody>{table.lignes.map((l) => <tr key={l.k}>{l.c.map((c, k) => (k === 0 ? <th key={table.tetes[k]} scope="row">{c}</th> : <td key={table.tetes[k]}>{c}</td>))}</tr>)}</tbody></table></div>;
+
+// ── LE CADRE D'UN GRAPHIQUE : son nom, SA valeur (et sa couverture en chiffres), le dessin. Rien d'autre : la phrase et les précisions sont
+// derrière « ? », le tableau derrière sa grille (ou sous le dessin, à l'ordinateur, dans le grand cadre). ──
+export function Cadre({ d, h = 220, grand = false, tableVue = false, classe = '', attrs = null }) {
+  const [plus, setPlus] = React.useState(''), [lu, setLu] = React.useState('');
+  React.useEffect(() => { setPlus(''); setLu(''); }, [d.id]);
+  const vide = d.etat !== 'lu', aide = (d.aide || []).filter(Boolean), table = !vide && d.table && d.table.lignes.length ? d.table : null, sous = table && tableVue && !d.tableRedite;
+  const bascule = (k) => setPlus((x) => (x === k ? '' : k));
+  return (
+    <section className={cx('gx-carte', grand && 'is-grand', classe)} data-gx={d.id} data-gx-etat={d.etat} aria-busy={d.etat === 'lecture' ? 'true' : undefined} {...(attrs || {})}>
+      <header className="gx-entete">
+        <h3 className="gx-nom" data-gx-titre="">{d.nom}</h3>
+        <span className="gx-outils">
+          {aide.length ? <button type="button" className="gx-outil" aria-expanded={plus === 'aide' ? 'true' : 'false'} aria-label={tr('gx.aide')} onClick={() => bascule('aide')} data-gx-aide="">?</button> : null}
+          {table && !sous ? <button type="button" className="gx-outil" aria-expanded={plus === 'table' ? 'true' : 'false'} aria-label={tr('gx.voirChiffres')} onClick={() => bascule('table')} data-gx-table=""><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M4 14.5h16M10 10v9" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/></svg></button> : null}
+        </span>
+      </header>
+      <p className="gx-val" aria-live="polite" data-gx-lecture={lu ? '1' : ''}>{lu ? <span className="gx-lu">{lu}</span> : <><b>{d.etat === 'lecture' ? '\u00a0' : d.val || '—'}</b>{d.couv ? <span className="gx-couv">{d.couv}</span> : null}</>}</p>
+      {plus === 'aide' ? <div className="gx-aide" data-gx-aide-texte="">{aide.map((t) => <p key={t}>{t}</p>)}</div> : null}
+      {d.choix || null}
+      <LectureCtx.Provider value={setLu}>
+        <div className="gx-corps" style={{ minHeight: vide ? h : undefined }}>{d.etat === 'lu' ? d.corps(h) : null}</div>
+      </LectureCtx.Provider>
+      {d.geste ? <div className="gx-geste">{d.geste}</div> : null}
+      {sous || (table && plus === 'table') ? <Tableau table={table}/> : null}
+    </section>
+  );
+}

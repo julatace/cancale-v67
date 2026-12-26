@@ -86,8 +86,8 @@ export function EntreePartageMois({ V, montant }) {
 }
 
 // (26 déc.) Les graphiques de chaque vue d'Argent (src/graphes/Graphes.jsx) et leur période.
-const BLOCS_ARGENT = { mois: { haut: ['cumul', 'cascade'], bas: ['chaleur', 'prix'] }, annee: { haut: ['cumul', 'cascade', 'comparer'], bas: ['chaleur', 'prix'] } };
-const BLOCS_TOUT = ['cumul', 'site', 'comparer', 'annees', 'matrice', 'colonnes', 'compte'];
+const BLOCS_ARGENT = { mois: ['cumul', 'colonnes', 'cascade', 'prix', 'chaleur', 'marque', 'site', 'compte'], annee: ['cumul', 'comparer', 'colonnes', 'calendrier', 'cascade', 'prix', 'delai', 'marque', 'site', 'compte'] };
+const BLOCS_TOUT = ['cumul', 'annees', 'comparer', 'colonnes', 'matrice', 'cascade', 'prix', 'delai', 'marque', 'site', 'compte'];
 const periodeGx = (V) => { const [a, m] = String(V.cle || '').split('-').map(Number); return V.mode === 'annee' ? { type: 'annee', annee: a } : { type: 'mois', annee: a, mois: (m || 1) - 1 }; };
 // ── DEPUIS LE DÉBUT : tout ce qu'il a vendu, depuis la première vente connue (`valeurChiffre('vendu')` sans borne, la même source). ──
 export function VueArgentTout({ gx }) {
@@ -217,7 +217,7 @@ export function VueArgentV4({ V, montant, avant = null }) {
       {/* (26 déc., Julien : « je voudrais que des graphiques… l'argent, c'est toujours pas ouf ») LE PREMIER BLOC EST UN GRAPHIQUE : ce qu'il a
           vendu (date de vente, la source de « Vendu en … »), sa courbe contre la période d'avant ; à l'Année, les deux années côte à côte.
           Le bénéfice et sa saisie viennent ensuite ; rien n'est retiré. */}
-      {V && V.gx ? <div className="n-v4a-gx" data-arg-gx="haut"><PorteGraphes key={V.cle} place={V.mode === 'annee' ? 900 : 440} {...V.gx} blocs={BLOCS_ARGENT[V.mode].haut} periode={periodeGx(V)}/></div> : null}
+      {V && V.gx ? <div className="n-v4a-gx" data-arg-gx="haut"><PorteGraphes key={V.cle} place={640} {...V.gx} blocs={BLOCS_ARGENT[V.mode]} periode={periodeGx(V)}/></div> : null}
       <div className="n-v4a-haut" data-arg-un-site={plusieursSites ? undefined : ''}>
         <div className="n-v4a-haut-g">
           <div className="n-v4a-tete2">
@@ -249,7 +249,6 @@ export function VueArgentV4({ V, montant, avant = null }) {
           <EntreePartageMois V={V} montant={montant}/>
         </div>
       </div>
-      {V && V.gx ? <div className="n-v4a-gx is-bas" data-arg-gx="bas"><PorteGraphes key={V.cle} place={420} {...V.gx} blocs={BLOCS_ARGENT[V.mode].bas} periode={periodeGx(V)}/></div> : null}
     </div>
   );
 }
