@@ -9601,7 +9601,10 @@ function vrmVerifVisible(sel) {
     const auj = new Date(); auj.setHours(0, 0, 0, 0);
     const ventesJour = l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.filter((x) => Number(x.date) >= auj.getTime() && x.etat !== 'annulee').length : null;
     const aExpedier = l.ventes && l.ventes.comptes ? l.ventes.comptes.sans_bord + l.ventes.comptes.bord_pret : l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.filter((x) => x.etat === 'a_expedier' && !x.depose).length : null;   // 5.583 : tuile = filtres (règle partagée)
-    const nonLus = l.messages && Array.isArray(l.messages.liste) ? l.messages.liste.filter((x) => x.nonlu).length : (l.messages && l.messages.nonlusSite != null ? l.messages.nonlusSite : null);
+    // 26 déc. (banc `grand-panneau-sites`) : Leboncoin rend toujours une liste, VIDE tant qu'aucune conversation n'est lue ⇒ la tuile disait
+    //    « 0 » pendant que Messages disait « 3 non lus ». Liste vide jamais lue ⇒ le nombre du site, sinon « — » (jamais un 0 inventé).
+    const lm6 = l.messages, lus6 = lm6 && Array.isArray(lm6.liste) ? lm6.liste : null;
+    const nonLus = lus6 && (lus6.length || !lm6.site || lm6.lu) ? lus6.filter((x) => x.nonlu).length : (lm6 && lm6.nonlusSite != null ? lm6.nonlusSite : null);
     // ⚠️ 5.583 (revue du panneau, défaut 4) : un dressing lu il y a plus de 24 h (`aConfirmer`) ne dit PAS « 0 en vente » : « — ».
     const enVente = l.annonces && l.annonces.aConfirmer ? null : l.annonces && l.annonces.statuts ? l.annonces.statuts.en_vente : (l.annonces ? l.annonces.total : null);
     const j = e && e.plateforme === 'vinted' ? site.jauge : null;

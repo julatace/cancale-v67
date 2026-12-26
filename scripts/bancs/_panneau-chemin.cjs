@@ -8,11 +8,14 @@ const GROUPE = { favoris: 'favoris', lot: 'favoris', favfiltres: 'favoris', offr
   baisse: 'baisse', cycle: 'baisse', brouillons: 'baisse', sauvegarde: 'baisse', dressing: 'baisse', retirer: 'ailleurs', stockauto: 'apresvente' };
 const groupeDe = (choix) => (/^av-/.test(choix) ? 'apresvente' : GROUPE[choix]);
 async function toucher(pg, sel, attente) {
-  const fait = await pg.evaluate((s) => { const r = document.getElementById('vrm-badge').shadowRoot; const l = Array.from(r.querySelectorAll(s)); const b = l.find((x) => x.getClientRects().length) || l[0]; if (!b) return false; b.click(); return true; }, sel);
+  const fait = await pg.evaluate((s) => { const r = document.getElementById('vrm-badge').shadowRoot; const l = Array.from(r.querySelectorAll(s)); const b = l.find((x) => x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden');   /* jamais un bouton caché */ if (!b) return false; b.click(); return true; }, sel);
   await pg.waitForTimeout(attente || 250);
   return fait;
 }
-const ouvrirParametres = (pg) => toucher(pg, '.side6 [data-onglet-b="parametres"]');
+async function ouvrirParametres(pg) {
+  const sel = '.side6 [data-onglet-b="parametres"]';
+  return (await toucher(pg, sel)) || ((await toucher(pg, '[data-vx-plus]')) && toucher(pg, sel));   // au téléphone : dans la feuille « Plus »
+}
 async function ouvrirGroupe(pg, groupe) { return (await ouvrirParametres(pg)) && toucher(pg, `[data-auto-groupe="${groupe}"]`); }
 async function ouvrirAuto(pg, choix) { return (await ouvrirGroupe(pg, groupeDe(choix))) && toucher(pg, `[data-auto-choix="${choix}"]`); }
 async function ouvrirSous(pg, sous) { return (await ouvrirParametres(pg)) && toucher(pg, `[data-par-sous-b="${sous}"]`); }

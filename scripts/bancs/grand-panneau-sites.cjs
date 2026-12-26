@@ -196,11 +196,14 @@ const lireS = (pg) => pg.evaluate(() => {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   fs.mkdirSync(SORTIE, { recursive: true });
   try {
-    for (const site of ['leboncoin', 'vestiaire']) for (const [largeur, hauteur, mobile] of [[1512, 900, false], [390, 844, true]]) for (const scheme of ['light', 'dark']) {
+    for (const site of (process.env.SITES || 'leboncoin,vestiaire').split(',')) for (const [largeur, hauteur, mobile] of [[1512, 900, false], [390, 844, true]]) for (const scheme of ['light', 'dark']) {
       const T = `${site} ${largeur} ${scheme}`; console.log('\n' + T);
       await essaie(T, async () => {
         const t = await ouvrirSite(nav, site, { scheme, largeur, hauteur, mobile });
         await montrer(t.pg, mobile);
+        await t.pg.waitForTimeout(250);
+        const nl = await t.pg.evaluate(() => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-accueil="v6_non_lus"] b'); return x ? x.innerText.trim() : null; });
+        dit(nl === (site === 'leboncoin' ? '3' : '1'), `${T} : Accueil : « Messages non lus » dit le nombre du site, jamais un 0 pour une liste pas lue`, nl);
         await clic(t.pg, '[data-onglet-b="messages"]');
         await t.pg.waitForTimeout(250);
         let a = await lireS(t.pg);
