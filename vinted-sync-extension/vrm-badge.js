@@ -3099,7 +3099,7 @@ function vrmVerifVisible(sel) {
   .aa9 .aa9-r, .aa9-rel .aa9-r { padding-inline: 0 !important; }
   .aa9 > .aa9-c { min-height: 48px !important; align-items: center !important; border-bottom: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; padding: 0 !important; }
   .vx6 .aa9 .ac9-g, .aa9 .ac9-g { margin: 0 !important; padding: 10px 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; }
-  .aa9 :is(.ac9-h, h4, h3) { padding-left: 0 !important; margin-left: 0 !important; }
+  .vx6 .aa9 :is(.ac9-st, .ac9-h, h4, h3) { padding-left: 0 !important; margin-left: 0 !important; }
   .aa9-rel { display: grid !important; gap: 12px !important; }
   .aa9-rel > li { border: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; border-radius: 14px !important; padding: 0 16px !important; }
   .aa9-t .aa9-q { padding: 10px 0 !important; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; }
