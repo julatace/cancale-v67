@@ -212,7 +212,7 @@ function vrmVerifVisible(sel) {
   .pt { position: absolute; top: -3px; right: -3px; width: 11px; height: 11px; border-radius: 999px; background: var(--ambre); border: 2px solid #000; display: none; }
   .pt.on { display: block; }
   /* 5.328 : verre (clair et sombre), une colonne ; la connexion y est posée. */
-  .carte, .question { position: absolute; right: 0; bottom: 54px; width: min(320px, calc(100vw - 32px)); max-height: calc(100vh - 90px); overflow-y: auto; background: var(--verre); color: var(--texte); border: 1px solid var(--bord);
+  .carte, .question { position: absolute; right: 0; bottom: 54px; width: min(320px, calc(100vw - 32px)); max-height: min(calc(100vh - 90px), var(--place-carte, 100vh)); overflow-y: auto; background: var(--verre); color: var(--texte); border: 1px solid var(--bord);
     -webkit-backdrop-filter: none; backdrop-filter: none;   /* 5.542 : aucun flou (R1) */
     border-radius: 14px; padding: 12px 14px; font-size: 13px; line-height: 1.45; box-shadow: var(--ombre); display: none; }
   .carte.on, .question.on { display: block; }
@@ -525,7 +525,7 @@ function vrmVerifVisible(sel) {
   .autre { background: var(--plan); box-shadow: var(--plan-ombre); border-radius: 16px; padding: 10px 12px; }
   .autre .rangs { background: transparent; box-shadow: none; min-height: 0; }
   .detail > summary { min-height: 44px; }
-  @media (max-width: 480px) { .carte, .question { max-height: calc(100vh - 80px); } .rangs, .ap-liste { max-height: min(340px, calc(100vh - 360px)); } }
+  @media (max-width: 480px) { .carte, .question { max-height: min(calc(100vh - 80px), var(--place-carte, 100vh)); } .rangs, .ap-liste { max-height: min(340px, calc(100vh - 360px)); } }
   /* ══ 5.386 — « VERRE DÉPOLI » (Julien, 15 nov. : « J'aime la 9 ») ═══════════════════
      La carte est un petit panneau au dégradé BLEU PROFOND, OPAQUE (jamais la page du site
      à travers : elle se pose sur n'importe quelle page, blanche ou noire) ; ses lignes
@@ -9628,7 +9628,11 @@ function vrmVerifVisible(sel) {
     const prets6 = l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.filter(imprimable) : [];
     const geste6 = prets6.length ? `<section class="sec6 acc6-geste" data-accueil-geste="imprimer"><button type="button" class="vu-btn vu-plein" data-imprimer-n="${esc(prets6.slice(0, 10).map((x) => x.tx).join(','))}"${impEnVol ? ' aria-busy="true"' : ''}>${esc(TU(prets6.length === 1 ? 'imp_un' : 'v9_imp', { n: Math.min(10, prets6.length) }))}</button></section>` : '';
     const rep19 = e && e.site && Array.isArray(e.site.reparation) && e.site.reparation.length ? `<p class="note5" role="status" data-lecture-reparation="${esc(e.site.reparation.join(' '))}">${esc(TU('rp19_reparation'))}</p>` : '';   // 5.802 (<reapprendre-regle>) une ligne, rien d'alarmant
-    return `<div class="acc6" data-accueil-page>${rep19}${restrictionsAccueilHtml()}${aussiIciHtml6()}${miniIciHtml6()}${e && e.plateforme === 'vinted' ? progVerifHtml() + moderationHtml() : ''}
+    // 26 déc. (banc `extension-visuel`) : pendant que Vinted freine, le grand panneau ne le disait NULLE PART (la phrase de `resumeEtat`
+    //    ne vivait que dans l'ancienne petite carte) — on attendait sans savoir pourquoi. Une ligne grise, avec l'heure de reprise.
+    const re6 = resumeEtat(e);
+    const pause6 = re6.etat === 'pause' ? `<p class="note5" role="status" data-resume="pause">${esc(re6.texte)}</p>` : '';
+    return `<div class="acc6" data-accueil-page>${pause6}${rep19}${restrictionsAccueilHtml()}${aussiIciHtml6()}${miniIciHtml6()}${e && e.plateforme === 'vinted' ? progVerifHtml() + moderationHtml() : ''}
       ${premiersPasHtml()}
       <div class="tuiles6 aa9-tu">${tuile('v6_a_expedier', aExpedier, 'ventes')}${tuile('v6_non_lus', nonLus, 'messages')}${tuile('v6_en_vente', enVente, 'annonces')}${tuile('v6_ventes_jour', ventesJour, 'ventes')}</div>
       ${geste6}
@@ -12510,6 +12514,9 @@ function vrmVerifVisible(sel) {
     if (decalBarre) hote.setAttribute('data-evite-barre', String(decalBarre)); else hote.removeAttribute('data-evite-barre');
     // La carte s'ouvre vers le bas si le logo est dans la moitié haute, vers la droite s'il est à gauche.
     if (H - affiche - t < H / 2) hote.setAttribute('data-haut', ''); else hote.removeAttribute('data-haut');
+    // 26 déc. (banc `extension-visuel`) : la carte tient dans la place RESTANTE du côté où elle s'ouvre. Sa hauteur ne regardait que la
+    //    fenêtre : logo déplacé loin du bord ⇒ le bas de la petite carte (ses derniers boutons) sortait de l'écran, sans défiler.
+    hote.style.setProperty('--place-carte', Math.max(140, hote.hasAttribute('data-haut') ? affiche + t - 62 : H - affiche - 62) + 'px');
     if (W - rr - t / 2 < W / 2) hote.setAttribute('data-gauche', ''); else hote.removeAttribute('data-gauche');
     return { r: rr, b: bb };
   }

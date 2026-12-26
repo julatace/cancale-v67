@@ -31,7 +31,8 @@ const fs = require('fs');
 const RACINE = path.join(__dirname, '..', '..');
 const EXT = path.join(RACINE, 'vinted-sync-extension');
 const lireExt = (f) => { try { return fs.readFileSync(path.join(EXT, f), 'utf8'); } catch (_) { return ''; } };
-const BADGE = lireExt('vrm-badge.js');
+// Les fichiers du manifeste, dans son ordre (sans vrm-ui.js, le panneau n'a que des clés à la place des mots).
+const BADGE = ['vrm-ui.js', 'vrm-mots.js', 'vrm-accueil.js', 'vrm-badge.js'].map(lireExt).join('\n;\n');
 const POPUP_HTML = lireExt('popup.html');
 const POPUP_JS = lireExt('popup.js');
 const BRIDGE = lireExt('bridge.js');
@@ -46,6 +47,9 @@ const dit = (bon, quoi, detail) => {
 const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { ko++; console.log(`  ❌ ${quoi} — a levé : ${String(e && e.message).slice(0, 200)}`); return null; } };
 
 const MIN = 60000;
+// Ce que le fond rend à l'Accueil (`accueilEtat`) : le lien avec VRM ; `refus` quand le dernier envoi a été refusé.
+const ACCUEIL = (nom) => ({ ok: true, t: Date.now(), lien: { etat: nom === 'deco' ? 'deconnecte' : 'connecte', email: 'sophie@exemple.fr', dernierEnvoi: Date.now() - 60 * MIN, refus: nom === 'refuse' ? { at: Date.now() - 2 * MIN, statut: '503' } : null, attente: { captures: 0, gestes: 0 } }, sites: [], depuis: null, reste: null });
+const LISTES_LBC = { ok: true, plateforme: 'leboncoin', compte: { id: '9', nom: 'Sophie B.' }, annonces: { lu: Date.now() - 4 * MIN, total: 1, liste: [{ id: 'a1', titre: 'Article inventé', prix: 40, statut: 'en_vente', photos: [], photo: '' }], toutes: [{ id: 'a1', titre: 'Article inventé', prix: 40, statut: 'en_vente', photos: [], photo: '' }], nTous: 1, statuts: { en_vente: 37 } }, ventes: { lu: null, total: 0, liste: [] }, messages: null, automatisations: null };
 const base = (x) => Object.assign({ ok: true, plateforme: 'vinted', capte: true, version: '5.351.0', code: '5.351.0',
   vrm: { ok: true, connecte: true, email: 'sophie@exemple.fr', cloisonne: true }, site: { id: '111', nom: 'shop_x', choix: 'oui' }, flux: { okAt: Date.now() - 3 * MIN }, bascule: null }, x || {});
 const ETATS = {
@@ -55,11 +59,13 @@ const ETATS = {
   get deco() { return base({ vrm: { ok: true, connecte: false, cloisonne: true } }); },
   get refuse() { return base({ flux: { okAt: Date.now() - 60 * MIN, koAt: Date.now() - 2 * MIN, koStatut: '503' } }); },
   get lbc() { return base({ plateforme: 'leboncoin', offre: { etat: 'libre' }, site: { id: '9', nom: 'Sophie B.', type: 'particulier' }, lbc: { compte: { ok: true, texte: 'Sophie B.' }, annonces: { ok: true, texte: '37 lues en entier {quand}', at: Date.now() - 4 * MIN }, ventes: { ok: null, texte: 'pas encore lues' }, geste: '' } }); },
+  // Le compte ignoré par SON choix : la PETITE carte (le grand panneau n'existe que pour un compte capté).
+  get ignore() { return base({ site: { id: '111', nom: 'shop_x', choix: 'non' } }); },
   get progres() { return base({ site: { id: '111', nom: 'shop_x', choix: 'oui', dates: { reste: 1751, heures: 146 } } }); },
 };
 
 // La page du site, le faux `chrome` (stockage local VRAI : get/set/onChanged).
-async function ouvrir(nav, etat, { scheme = 'light', largeur = 1512, hauteur = 900, store = {}, mobile = false, reduit = false, url = 'https://www.vinted.fr/member/1' } = {}) {
+async function ouvrir(nav, etat, { scheme = 'light', largeur = 1512, hauteur = 900, store = {}, rep = {}, mobile = false, reduit = false, url = 'https://www.vinted.fr/member/1' } = {}) {
   const ctx = await nav.newContext(Object.assign({ colorScheme: scheme, viewport: { width: largeur, height: hauteur }, reducedMotion: reduit ? 'reduce' : 'no-preference' },
     mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}));
   const pg = await ctx.newPage();
@@ -71,7 +77,7 @@ async function ouvrir(nav, etat, { scheme = 'light', largeur = 1512, hauteur = 9
     return r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;background:#fff;font-family:sans-serif"><header style="height:64px;border-bottom:1px solid #ddd;padding:20px">Une page du site</header><main style="padding:20px;height:2000px">Annonces…</main></body></html>' });
   });
   await pg.goto(url);
-  await pg.evaluate(({ e, js, store }) => {
+  await pg.evaluate(({ e, js, store, rep }) => {
     window.__envoyes = [];
     window.__store = store;
     const ecoutes = [];
@@ -80,7 +86,7 @@ async function ouvrir(nav, etat, { scheme = 'light', largeur = 1512, hauteur = 9
     const get = (k) => { const ks = k == null ? Object.keys(window.__store) : Array.isArray(k) ? k : [k]; const o = {}; for (const x of ks) if (x in window.__store) o[x] = JSON.parse(JSON.stringify(window.__store[x])); return o; };
     window.chrome = {
       runtime: { id: 'ext', getURL: (p) => location.origin + '/' + p, getManifest: () => ({ version: '5.351.0' }), lastError: null,
-        sendMessage: (msg, cb) => { window.__envoyes.push(msg); setTimeout(() => cb && cb(msg.action === 'etat' ? e : { ok: true }), 0); } },
+        sendMessage: (msg, cb) => { window.__envoyes.push(msg); setTimeout(() => cb && cb(msg.action === 'etat' ? e : rep[msg.action] || { ok: true }), 0); } },
       storage: {
         local: {
           get: (k, cb) => { const o = get(k); if (cb) setTimeout(() => cb(o), 0); return Promise.resolve(o); },
@@ -90,7 +96,7 @@ async function ouvrir(nav, etat, { scheme = 'light', largeur = 1512, hauteur = 9
       },
     };
     const s = document.createElement('script'); s.textContent = js; document.documentElement.appendChild(s);
-  }, { e: etat, js: BADGE, store });
+  }, { e: etat, js: BADGE, store, rep });
   await pg.waitForTimeout(250);
   return { ctx, pg, erreurs };
 }
@@ -109,7 +115,11 @@ const lire = (pg) => pg.evaluate(() => {
     compteTexte: q('[data-q4="compte"]') ? q('[data-q4="compte"]').innerText.trim() : (res ? res.innerText.trim() : ''),
     detail: det ? (det.open ? 'ouvert' : 'replie') : null,
     point: !!(q('.pt') && getComputedStyle(q('.pt')).display !== 'none'),
-    carteVisible: !!(carte && getComputedStyle(carte).display !== 'none'),
+    carteVisible: !!(carte && carte.classList.contains('on') && getComputedStyle(carte).display !== 'none' && getComputedStyle(carte).visibility !== 'hidden'),
+    grand: !!(carte && carte.hasAttribute('data-grand')), compteTete: q('[data-vx-compte]') ? q('[data-vx-compte]').innerText.trim() : '',
+    lien: q('[data-ac-lien]') ? q('[data-ac-lien]').innerText.replace(/\s+/g, ' ') : '', connexion: !!(q('[data-cx-email]') || Array.from(r.querySelectorAll('input[type="email"]')).find((x) => x.getClientRects().length)),
+    pauseTxt: q('[data-accueil-page] [data-resume="pause"]') ? q('[data-accueil-page] [data-resume="pause"]').innerText.trim() : '', pauseTon: q('[data-accueil-page] [data-resume="pause"]') ? q('[data-accueil-page] [data-resume="pause"]').getAttribute('data-ton') || '' : null,
+    onglets: Array.from(r.querySelectorAll('.side6 [data-onglet-b]')).filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-onglet-b')), enVente: q('[data-accueil="v6_en_vente"] b') ? q('[data-accueil="v6_en_vente"] b').innerText : null,
     carte: rect(carte), btn: rect(btn),
     ecrans: Array.from(r.querySelectorAll('[data-ouvrir-ecran]')).map((b) => b.getAttribute('data-ouvrir-ecran')),
     ouvrirVrm: !!q('[data-ouvrir-vrm]'),
@@ -128,7 +138,8 @@ const lire = (pg) => pg.evaluate(() => {
     store: window.__store,
   };
 });
-const survoler = async (pg, b) => { await pg.mouse.move(b.x + b.w / 2, b.y + b.h / 2); await pg.waitForTimeout(260); };
+// 20 nov. (Julien) : le panneau s'ouvre au CLIC, plus au survol (l'ancien geste du banc jugeait une carte fermée).
+const survoler = async (pg, b) => { await pg.mouse.move(b.x + b.w / 2, b.y + b.h / 2); if (!(await pg.evaluate(() => document.getElementById('vrm-badge').shadowRoot.querySelector('.carte').classList.contains('on')))) await pg.mouse.click(b.x + b.w / 2, b.y + b.h / 2); await pg.waitForTimeout(450); };
 const lum = (rgb) => { const m = /(\d+),\s*(\d+),\s*(\d+)/.exec(rgb || ''); return m ? (0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]) / 255 : null; };
 const dedans = (c, W, H) => !!c && c.x >= 0 && c.y >= 0 && c.r <= W && c.b <= H;
 const mots = (t) => String(t || '').replace(/[✓·:—]/g, ' ').trim().split(/\s+/).filter(Boolean).length;
@@ -139,43 +150,50 @@ const mots = (t) => String(t || '').replace(/[✓·:—]/g, ' ').trim().split(/\
   const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SORTIE, nom + '.png') }); } catch (_) {} };
 
   console.log('A. Un message principal, le détail replié');
+  // 20 nov. → 26 déc. : le panneau du compte capté est GRAND. L'état s'y lit ainsi : le compte en tête, le lien avec VRM sur
+  // l'Accueil, une ligne grise pendant une pause, et le détail technique rangé dans Paramètres → Détails.
   for (const scheme of ['light', 'dark']) {
     await essaie(`A ${scheme}`, async () => {
-      const { ctx, pg, erreurs } = await ouvrir(nav, ETATS.ok, { scheme });
+      const { ctx, pg, erreurs } = await ouvrir(nav, ETATS.ok, { scheme, rep: { accueilEtat: ACCUEIL('ok') } });
       const l0 = await lire(pg); await survoler(pg, l0.btn); const l = await lire(pg);
       await cap(pg, `carte-ok-1512-${scheme}`);
-      dit(l.resume === 'ok' && /shop_x/.test(l.compteTexte), `${scheme} : tout va bien ⇒ UNE ligne d’état qui nomme le compte`, JSON.stringify([l.resume, l.resumeTexte]));
-      dit(mots(l.resumeTexte) <= 12, `${scheme} : la ligne tient en 12 mots au plus`, l.resumeTexte);
-      dit(l.detail === 'replie', `${scheme} : le détail est replié quand tout va bien`, l.detail);
+      dit(l.carteVisible && l.grand && /shop_x/.test(l.compteTete), `${scheme} : tout va bien ⇒ le panneau s’ouvre et nomme le compte`, JSON.stringify([l.carteVisible, l.grand, l.compteTete]));
+      dit(!!l.lien && !/refusé/i.test(l.lien) && l.pauseTxt === '', `${scheme} : le lien avec VRM est dit, ni refus ni pause`, JSON.stringify([l.lien, l.pauseTxt]));
+      dit(l.detail === null, `${scheme} : le détail technique n’encombre pas l’Accueil (Paramètres → Détails)`, l.detail);
       dit(!l.point, `${scheme} : aucun point ambre quand tout va bien (§7)`);
+      await pg.evaluate(() => document.getElementById('vrm-badge').shadowRoot.querySelector('[data-onglet-b="parametres"]').click()); await pg.waitForTimeout(200);
+      await pg.evaluate(() => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-par-sous-b="details"]'); if (b) b.click(); }); await pg.waitForTimeout(200);
+      dit((await lire(pg)).detail === 'ouvert', `${scheme} : Paramètres → Détails l’ouvre en deux touchers`);
       dit(!erreurs.length, `${scheme} : aucune erreur dans la page`, erreurs.join(' | '));
       await ctx.close();
     });
   }
-  for (const [nom, attendu] of [['deco', 'geste'], ['refuse', 'geste'], ['pause', 'pause'], ['frein', 'pause']]) {
+  for (const nom of ['deco', 'refuse', 'pause', 'frein']) {
     await essaie(`A ${nom}`, async () => {
-      const { ctx, pg } = await ouvrir(nav, ETATS[nom], { scheme: 'dark' });
+      const { ctx, pg } = await ouvrir(nav, ETATS[nom], { scheme: 'dark', rep: { accueilEtat: ACCUEIL(nom) } });
       const l0 = await lire(pg); await survoler(pg, l0.btn); const l = await lire(pg);
-      if (nom === 'pause' || nom === 'deco') { await cap(pg, `carte-${nom}-1512-dark`); }
-      dit(l.resume === attendu, `${nom} : la ligne d’état est « ${attendu} »`, JSON.stringify([l.resume, l.resumeTexte]));
-      if (attendu === 'geste') dit(l.detail === 'ouvert' && l.point, `${nom} : un geste ⇒ détail OUVERT et point ambre`, JSON.stringify([l.detail, l.point]));
-      else dit(!l.point && l.detail === 'replie', `${nom} : Vinted freine ⇒ dit en gris, sans ambre, détail replié`, JSON.stringify([l.detail, l.point]));
-      dit(mots(l.resumeTexte) <= 12, `${nom} : 12 mots au plus`, l.resumeTexte);
+      await cap(pg, `carte-${nom}-1512-dark`);
+      if (nom === 'deco') dit(l.point && l.connexion, 'deco : un geste ⇒ point ambre, la connexion est là', JSON.stringify([l.point, l.connexion]));
+      else if (nom === 'refuse') dit(l.point && /Envoi refusé à/.test(l.lien), 'refuse : point ambre, et l’Accueil DIT l’envoi refusé', JSON.stringify([l.point, l.lien]));
+      else {
+        dit(/reprise à \d/.test(l.pauseTxt) && l.pauseTon === '' && !l.point, `${nom} : Vinted freine ⇒ dit en gris avec l’heure de reprise, sans ambre`, JSON.stringify([l.pauseTxt, l.pauseTon, l.point]));
+        dit(mots(l.pauseTxt) > 0 && mots(l.pauseTxt) <= 12, `${nom} : 12 mots au plus`, l.pauseTxt);
+      }
       await ctx.close();
     });
   }
   await essaie('A progression', async () => {
     const { ctx, pg } = await ouvrir(nav, ETATS.progres, { scheme: 'light' });
     const l0 = await lire(pg); await survoler(pg, l0.btn); const l = await lire(pg);
-    dit(l.progres && l.detail === 'replie', 'les dates de versement en cours de lecture restent VISIBLES (carte de progression), détail replié');
+    dit(l.progres && l.detail === null, 'les dates de versement en cours de lecture restent VISIBLES (carte de progression), sans le détail technique');
     await ctx.close();
   });
   await essaie('A Leboncoin', async () => {
     for (const scheme of ['light', 'dark']) {
-      const { ctx, pg } = await ouvrir(nav, ETATS.lbc, { scheme, url: 'https://www.leboncoin.fr/compte' });
+      const { ctx, pg } = await ouvrir(nav, ETATS.lbc, { scheme, url: 'https://www.leboncoin.fr/compte', rep: { carteListes: LISTES_LBC } });
       const l0 = await lire(pg); await survoler(pg, l0.btn); const l = await lire(pg);
       await cap(pg, `carte-leboncoin-1512-${scheme}`);
-      dit(l.lbcVisibles === 3 && l.resume === null, `Leboncoin ${scheme} : Compte · Annonces · Ventes restent le message principal, visibles (décision du 9 nov.), pas doublés`, JSON.stringify([l.lbcVisibles, l.resume]));
+      dit(/Sophie B\./.test(l.compteTete) && l.enVente === '37' && l.onglets.includes('annonces') && !l.onglets.includes('ventes') && l.lbcVisibles === 0, `Leboncoin ${scheme} : le compte, ses annonces lues ; les ventes pas lues n’ont pas de page (12 déc.) ; rien de doublé`, JSON.stringify([l.compteTete, l.enVente, l.onglets, l.lbcVisibles]));
       await ctx.close();
     }
   });
@@ -195,7 +213,7 @@ const mots = (t) => String(t || '').replace(/[✓·:—]/g, ' ').trim().split(/\
 
   console.log('C. Déplacer, retenir, réduire — jamais hors de l’écran');
   await essaie('C', async () => {
-    const { ctx, pg } = await ouvrir(nav, ETATS.ok, { scheme: 'light' });
+    const { ctx, pg } = await ouvrir(nav, ETATS.ignore, { scheme: 'light' });
     const l0 = await lire(pg);
     const cx = l0.btn.x + 22, cy = l0.btn.y + 22;
     await pg.mouse.move(cx, cy); await pg.mouse.down(); await pg.mouse.move(cx - 60, cy - 60, { steps: 4 }); await pg.mouse.move(cx - 1200, cy - 700, { steps: 8 }); await pg.mouse.up();
@@ -211,7 +229,7 @@ const mots = (t) => String(t || '').replace(/[✓·:—]/g, ' ').trim().split(/\
     dit(l2.carteVisible && dedans(l2.carte, 1512, 900), 'la carte reste dans l’écran', JSON.stringify(l2.carte));
     await ctx.close();
     // Une autre visite du même site : à sa place. Leboncoin : pas touché.
-    const v = await ouvrir(nav, ETATS.ok, { scheme: 'light', store: { vrmBadgePos: l.store.vrmBadgePos } });
+    const v = await ouvrir(nav, ETATS.ignore, { scheme: 'light', store: { vrmBadgePos: l.store.vrmBadgePos } });
     const lv = await lire(v.pg);
     dit(Math.abs(lv.btn.x - l.btn.x) <= 1 && Math.abs(lv.btn.y - l.btn.y) <= 1, 'page suivante : le logo est à la place retenue', JSON.stringify([lv.btn, l.btn]));
     await v.ctx.close();
@@ -220,7 +238,7 @@ const mots = (t) => String(t || '').replace(/[✓·:—]/g, ' ').trim().split(/\
     dit(ll.btn.r === 1512 - 16 && ll.btn.b === 900 - 16, 'un autre site garde le coin bas-droit (place PAR site)', JSON.stringify(ll.btn));
     await lb.ctx.close();
     // Pastille.
-    const m = await ouvrir(nav, ETATS.ok, { scheme: 'dark' });
+    const m = await ouvrir(nav, ETATS.ignore, { scheme: 'dark' });
     const m0 = await lire(m.pg); await survoler(m.pg, m0.btn);
     await m.pg.evaluate(() => document.getElementById('vrm-badge').shadowRoot.querySelector('[data-mini-logo]').click());
     await m.pg.waitForTimeout(120);
@@ -231,7 +249,7 @@ const mots = (t) => String(t || '').replace(/[✓·:—]/g, ' ').trim().split(/\
     dit(m2.carteVisible && dedans(m2.carte, 1512, 900) && m2.carte.b <= mm.btn.y, 'pastille : la carte s’ouvre au-dessus, dans l’écran', JSON.stringify([m2.carte, mm.btn]));
     await m.ctx.close();
     // Au doigt, 390 px : dans l'écran.
-    const t = await ouvrir(nav, ETATS.ok, { scheme: 'light', largeur: 390, hauteur: 760, mobile: true });
+    const t = await ouvrir(nav, ETATS.ignore, { scheme: 'light', largeur: 390, hauteur: 760, mobile: true });
     const t0 = await lire(t.pg); await t.pg.tap(`#vrm-badge`, { position: { x: t0.btn.w / 2, y: t0.btn.h / 2 } }).catch(() => {}); await t.pg.waitForTimeout(300);
     const tt = await lire(t.pg);
     await cap(t.pg, 'carte-ok-390-light');
@@ -244,10 +262,10 @@ const mots = (t) => String(t || '').replace(/[✓·:—]/g, ' ').trim().split(/\
     for (const [mode, scheme, clair] of [['clair', 'dark', true], ['sombre', 'light', false], ['auto', 'dark', false], ['auto', 'light', true]]) {
       const { ctx, pg } = await ouvrir(nav, ETATS.ok, { scheme, store: { vrmApparence: mode } });
       const l0 = await lire(pg); await survoler(pg, l0.btn); const l = await lire(pg);
-      // 5.386 : la RÈGLE (la teinte choisie dans VRM passe avant le système), lue sur le verre et le
-      // texte (le fond de la carte est le bleu profond dans les deux teintes).
-      const L = lum(l.verre), T = lum(l.texte);
-      dit(L != null && T != null && (clair ? L > 0.7 && T < 0.3 : L < 0.3 && T > 0.7), `VRM « ${mode} », système ${scheme} : carte ${clair ? 'claire' : 'sombre'}`, `verre ${l.verre} · texte ${l.texte} · theme=${l.theme}`);
+      // 5.386 : la RÈGLE (la teinte choisie dans VRM passe avant le système), lue sur le fond du
+      // panneau (opaque depuis le noir du 26 déc.) et le texte.
+      const L = lum(l.fond), T = lum(l.texte);
+      dit(L != null && T != null && (clair ? L > 0.7 && T < 0.3 : L < 0.3 && T > 0.7), `VRM « ${mode} », système ${scheme} : carte ${clair ? 'claire' : 'sombre'}`, `fond ${l.fond} · texte ${l.texte} · theme=${l.theme}`);
       await ctx.close();
     }
   });
