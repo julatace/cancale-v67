@@ -12312,11 +12312,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return () => { document.removeEventListener('visibilitychange', f); if (typeof off === 'function') off(); };
   }, []);
   useEffect(() => {
-    if (!sales.items || !declarables || (Array.isArray(sales.failedUids) ? sales.failedUids : []).some(u => !acctOff(u))) return undefined;
+    if (!calculsOuvertsC || !sales.items || !declarables || (Array.isArray(sales.failedUids) ? sales.failedUids : []).some(u => !acctOff(u))) return undefined;
     return planifierGestion({ ctx: contexteGestion, lireExtras: lireExtrasRepartition, outils: { clesVenteStats, dateMiseEnLigneMs }, pays: paysFiscal(), lignes: declarables.lignes, vendus: vendus.lignes,
       pc: { types: typesEbayDuRegistre(comptesEbayG), typesVinted: typesVintedG },
       compteDe: (l) => { const o = l.o; return (o && o._acc ? o._acc.login || String(o._acc.vinted_user_id || '') : '') || ''; } });
-  }, [sales.items, sales.failedUids, declarables, vendus, comptesEbayG, typesVintedG]);
+  }, [sales.items, sales.failedUids, declarables, vendus, comptesEbayG, typesVintedG, calculsOuvertsC]);   // hors offre : rien n'est publié (le panneau n'ouvre pas ces pages)
 
   // Filet prix d'achat : si l'entrée a un N° mais pas de prix d'achat, on va le
   // chercher dans le miroir PAR NUMÉRO (buyByNum) — c'est ce qui fait remonter
