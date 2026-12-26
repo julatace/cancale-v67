@@ -188,7 +188,7 @@ const TABLE_ANNONCES = { v: 1, version: 2, notions: { annonces: { routes: [
     dit(d.n === 'boite' && d.ok === false && !d.vers, 'B2. le changement « pas repris » est noté pour le propriétaire', m.f.store.vrmDerives);
     const n0 = m.f.j.vinted.length;
     const r2 = await lireBoite(m);
-    dit(m.f.j.vinted.length === n0 && r2 && r2.ok === false && /Ouvre tes messages sur vinted\.fr une fois/.test(String(r2.raison || '')), 'B2. ensuite : rien ne part (aucune adresse devinée), la raison est le geste', { de_plus: m.f.j.vinted.length - n0, r2 });
+    dit(m.f.j.vinted.length === n0 && r2 && r2.ok === false && /Ta boîte Vinted n’a pas répondu : VRM réessaie seul/.test(String(r2.raison || '')), 'B2. ensuite : rien ne part (aucune adresse devinée), la raison est le geste', { de_plus: m.f.j.vinted.length - n0, r2 });
   });
 
   console.log('\n── A1. Une table servie par vrm.center ajoute une route pour les annonces');
