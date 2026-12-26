@@ -9813,26 +9813,34 @@ function vrmVerifVisible(sel) {
     const tousAchats = gs ? gs.flatMap((g) => g.achats || []) : null, relais = tousAchats ? tousAchats.filter((a) => a.etat === 'relais') : null;
     const rep19 = e && e.site && Array.isArray(e.site.reparation) && e.site.reparation.length ? `<p class="note5" role="status" data-lecture-reparation="${esc(e.site.reparation.join(' '))}">${esc(TU('rp19_reparation'))}</p>` : '';   // 5.802 (<reapprendre-regle>) une ligne, rien d'alarmant
     const avis = `${rep19}${restrictionsAccueilHtml()}${aussiIciHtml6()}${miniIciHtml6()}${e && e.plateforme === 'vinted' ? progVerifHtml() + moderationHtml() : ''}${premiersPasHtml()}${lundiHtml6(e)}`;
-    const suite = `${l.retraits && l.retraits.lu && (l.retraits.lignes || []).length ? `<section class="sec6" data-accueil-retraits><h3>${esc(TU('rp_tableau'))}</h3>${retraitsTableHtml(l.retraits, 8)}</section>` : ''}${refusAccueil9(capte)}${accueilEtatHtml(e)}${pro || (o && o.etat === 'lu' && o.plan === 'extension') ? '' : offreAccueilHtml()}`;
+    const suite = `${l.retraits && l.retraits.lu && (l.retraits.lignes || []).length ? `<section class="sec6" data-accueil-retraits><h3>${esc(TU('rp_tableau'))}</h3>${retraitsTableHtml(l.retraits, 8)}</section>` : ''}${refusAccueil9(capte)}${barre9(e)}${pro || (o && o.etat === 'lu' && o.plan === 'extension') ? '' : offreAccueilHtml()}`;
     const PG = globalThis.VRM_ACCUEIL;
-    if (!PG || typeof PG.page !== 'function') return `<div class="acc6" data-accueil-page>${avis}<div class="tuiles6 aa9-tu">${tuile('v6_a_expedier', aExpedier, 'ventes')}${tuile('v6_non_lus', nonLus, 'messages')}${tuile('v6_en_vente', enVente, 'annonces')}${tuile('v6_ventes_jour', ventesJour, 'ventes')}</div>${comptesAccueil9(e)}${suite}</div>`;
-    if (pro) lireChiffres9();
+    if (!PG || typeof PG.page !== 'function') return `<div class="acc6" data-accueil-page>${avis}<div class="tuiles6 aa9-tu">${tuile('v6_a_expedier', aExpedier, 'ventes')}${tuile('v6_non_lus', nonLus, 'messages')}${tuile('v6_en_vente', enVente, 'annonces')}${tuile('v6_ventes_jour', ventesJour, 'ventes')}</div>${suite}</div>`;
+    if (pro || (o && o.etat === 'lu' && o.plan === 'extension')) lireChiffres9();
     const tt = l.annonces && Array.isArray(l.annonces.toutes) && !l.annonces.aConfirmer ? l.annonces.toutes.filter((x) => x.statut === 'en_vente') : null, avecA = tt ? tt.filter((x) => Number(x.achat) > 0) : [];
     const autos = l.automatisations ? autoItems6(l.automatisations).filter((x) => ['favoris', 'lot', 'offres', 'baisse', 'av-bordereau', 'agent'].includes(x.id)).slice(0, 5).map((x) => ({ id: x.id, titre: TU(x.titre), on: x.on })) : null;
     const st = (e && e.site) || {};
-    const d = { maintenant: Date.now(), langue: LANGUE_P(), jours: accJours9, pro, essentiel: o && o.etat === 'lu' && o.plan === 'extension' && !pro ? { nom: TU(NOM_OFFRE.extension), comptes: o.comptes || null, ancien: !!o.ancien } : null, ventes: l.ventes || null,
+    const d = { maintenant: Date.now(), langue: LANGUE_P(), jours: accJours9, pro, offre: o && o.etat === 'lu' && ['extension', 'pro', 'solo', 'illimite'].includes(o.plan) ? { plan: o.plan, nom: TU(NOM_OFFRE[o.plan]), comptes: o.comptes || null, ia: chiffres9 && chiffres9.ia ? chiffres9.ia : null } : null, ventes: l.ventes || null,
       nombres: { ventesJour, aExpedier, nonLus, enVente, offres: offresL ? offresL.length : null, aRetirer: relais ? relais.length : null },
       afaire: { su: !!vl, prets: prets6.map((x) => String(x.tx)), sansBordereau: sansB.length, arretes: sansB.filter((x) => x.garde).length, offres: offresL ? offresL.length : 0, offreDit: offresL && offresL[0] ? `${euroTxt(offresL[0].prix)} · ${offresL[0].titre || ''}` : '',
         nonLus: nonLus || 0, messageDit: msgs ? (() => { const m = msgs.find((x) => x.nonlu); return m ? `${m.qui || ''} : ${m.texte || ''}` : ''; })() : '', aRetirer: relais ? relais.length : 0, pointDit: relais && relais[0] ? relais[0].relais || '' : '', rappels: vl ? vl.filter((x) => x.rappel && x.rappel.du) : [] },
-      jauge: j, semaine: st.semaine || null, automatisations: autos,
+      nouvelles: compte8('ventes'), jauge: j, semaine: st.semaine || null, automatisations: autos,
       lus: [['ventes', PAGES6.ventes, l.ventes && l.ventes.lu, 'ventes'], ['messages', PAGES6.messages, l.messages && l.messages.lu, 'messages'], ['annonces', PAGES6.annonces, l.annonces && l.annonces.lu, 'annonces'], ['achats', PAGES6.achats, gs ? Math.max(0, ...gs.map((g) => Number(g.lecture && g.lecture.at) || 0)) : 0, 'achats']].map(([k, titre, at, page]) => ({ k, titre, at: Number(at) || null, page })),
-      chiffres: pro ? { benefice: chiffres9 && chiffres9.benefice ? chiffres9.benefice : null, stock: tt ? { n: tt.length, num: tt.filter((x) => x.num).length, cout: avecA.reduce((s, x) => s + Number(x.achat), 0), nCout: avecA.length } : null,
-        achats: tousAchats ? { route: tousAchats.filter((a) => AC9_ROUTE.includes(a.etat)).length, relais: relais.length, relies: tousAchats.filter((a) => a.kops).length } : null,
-        acheteurs: msgs ? (() => { const vus = new Set(); return msgs.filter((m) => { const k = m.acheteur || m.qui; if (!k || vus.has(k)) return false; vus.add(k); return true; }).slice(0, 3).map((m) => ({ qui: m.qui, photo: m.avatar, nonlu: m.nonlu, note: m.note && Number(m.note.note) > 0 ? `${Number(m.note.note).toLocaleString(LANGUE_P(), { maximumFractionDigits: 1 })} ★` : '' })); })() : null } : null };
-    const H = { avis, suite, enVol: impEnVol, ecrit: etqDit9(), auto: bmLu('bordereau') ? bmLu('bordereau').actif === true : null, comptes: comptesAccueil9(e), sante: e && e.plateforme === 'vinted' ? noteAccueilHtml() : '',
+      chiffres: pro ? { benefice: chiffres9 && chiffres9.benefice ? chiffres9.benefice : null, stock: tt ? { n: tt.length, num: tt.filter((x) => x.num).length, cout: avecA.reduce((s, x) => s + Number(x.achat), 0), nCout: avecA.length, ages: [7, 30, 60, Infinity].map((max, i, t) => tt.filter((x) => { const a = x.jours == null ? null : Number(x.jours); return a != null && a < max && a >= (i ? t[i - 1] : 0); }).length) } : null,
+        achats: tousAchats ? { route: tousAchats.filter((a) => AC9_ROUTE.includes(a.etat)).length, paye: tousAchats.filter((a) => a.etat === 'paye').length, expedie: tousAchats.filter((a) => a.etat === 'expedie').length, relais: relais.length, relies: tousAchats.filter((a) => a.kops).length } : null,
+        acheteurs: msgs ? (() => { const vus = new Set(); return msgs.filter((m) => { const k = m.acheteur || m.qui; if (!k || vus.has(k)) return false; vus.add(k); return true; }).slice(0, 5).map((m) => ({ qui: m.qui, photo: m.avatar, nonlu: m.nonlu, note: m.note && Number(m.note.note) > 0 ? `${Number(m.note.note).toLocaleString(LANGUE_P(), { maximumFractionDigits: 1 })} ★` : '' })); })() : null } : null };
+    const H = { avis, suite, enVol: impEnVol, ecrit: etqDit9(), auto: bmLu('bordereau') ? bmLu('bordereau').actif === true : null, parrainage: pageMontree6('parrainage', e) && PAGES6.parrainage ? 'data-onglet-b="parrainage"' : 'data-offres-ouvrir=""', sante: e && e.plateforme === 'vinted' ? noteAccueilHtml() : '',
       etatImpression: impEtat ? `<p class="note5 imp-etat6" role="status" data-imp-etat${impEtat.ton ? ` data-ton="${impEtat.ton}"` : ''}>${esc(impEtat.texte)}</p>` : '',
       vignette, avatar: (x) => vig9({ nom: x.qui, photo: x.photo }), depuis, euros: eurosL, transporteur: (x) => (x.transporteur ? transpHtml6(x, 16) : ''), etat: (x) => esc(x.cmd ? TU('cmd_' + x.cmd) : x.depose ? deposeTxt7(x) : TU((ETAT_V6[x.etat] || ETAT_V6.pas_su)[0])), bouton: (x) => (imprimable(x) ? boutonImp6(x, true) : '') };
     return `<style>${PG.CSS_PAGE}</style><div class="acc6" data-accueil-page>${PG.page({ TU, esc, d, H })}</div>`;
+  }
+  // L'état du lien, en une ligne quand tout va bien ; pas relié, ou pas lu ⇒ la carte entière d'avant (la raison et le geste).
+  function barre9(e) {
+    lireAccueil(false);
+    const A = globalThis.VRM_ACCUEIL, x = accueilV && accueilV !== 'lecture' ? accueilV : accueilAvant;
+    const h = A && A.barre && x ? A.barre(x, { TU, esc }) : '';
+    if (h) { accueilAvant = x; return h; }
+    return accueilEtatHtml(e);
   }
   // Un frein de Vinted vu depuis la dernière visite (pause, prudence, captcha…) : une ligne, sa phrase.
   const etqDit9 = () => '';
@@ -9891,15 +9899,22 @@ function vrmVerifVisible(sel) {
     const i = compteIci7(e); let l = Array.isArray(comptesV) ? comptesV.slice() : [];
     if (i.id && !l.some((c) => estIci7(c, e))) l.unshift({ site: i.site, id: i.id, nom: nomIci || i.id });
     { const bl = comptesBloques8(); if (bl.size) l = l.filter((c) => !(c.site === 'vinted' && bl.has(String(c.id)) && !estIci7(c, e))); }
-    return l.filter((c) => ['vinted', 'vestiaire', 'leboncoin'].includes(c.site)).sort((a, b) => Number(estIci7(b, e)) - Number(estIci7(a, e)));   // eBay se règle dans VRM (23 déc.)
+    return l.filter((c) => c.site === 'vinted' || c.site === i.site).sort((a, b) => Number(estIci7(b, e)) - Number(estIci7(a, e)));   // eBay se règle dans VRM (23 déc.)
   }
-  // L'Accueil : tous ses comptes en vignettes ; le compte connecté dans cet onglet est en lumière ; toucher un autre = voir ses données.
-  function comptesAccueil9(e) {
+  // ══ (26 déc., Julien : « juste un logo, le nom du compte et la photo de profil, entouré ») LA PASTILLE DU COMPTE, dans la barre du
+  //    haut, la même sur toutes les pages : le logo du site, sa photo carrée, son nom, le point « connecté ». Elle ouvre le menu des
+  //    comptes ; un seul compte ⇒ pas de flèche. Aucun compte dans l'onglet ⇒ la même pastille mène à la connexion du site.
+  function pastille9(e, nom, hors) {
+    if (hors) return '';
+    const site = (compteVu && compteVu.site) || (e && e.plateforme) || 'vinted', A = globalThis.VRM_ACCUEIL, logo = A && A.LOGOS && A.LOGOS[site] ? `<i class="pc9-l" data-site="${esc(site)}" aria-hidden="true">${A.LOGOS[site]}</i>` : '';
+    if (!nom && !compteVu) return listes && listes.plateforme === 'vinted' && listes.connecte !== false && listes.compte === null ? `<a class="pc9" data-pc9="non" href="${esc((ORIGINE_ICI || 'https://www.vinted.fr') + '/member/signup/select_type')}" target="_top">${logo}<b>${esc(TU('mz_connecte'))}</b></a>` : '';
     lireComptesPanneau();
-    const l = comptesVus9(e, (listes && listes.compte && listes.compte.nom) || '');
-    if (!l.length) return '';
-    return `<section class="${globalThis.VRM_ACCUEIL && globalThis.VRM_ACCUEIL.page ? 'mz-cp' : 'sec6 cpt9'}" data-comptes-accueil="${l.length}"><h3>${esc(TU('cpt9_titre'))}</h3><div class="cpt9-g">${l.map((c) => { const ici = estIci7(c, e); return `<button type="button" class="cpt9-c" data-compte-voir="${esc(c.site + '|' + c.id)}" data-ici="${ici ? 'oui' : 'non'}">${vig9(c)}<b>${esc(c.nom || c.id)}</b><small>${esc(ici ? TU('cpt9_ici') : NOM_SITE[c.site] || '')}</small></button>`; }).join('')}</div></section>`;
+    const l = comptesVus9(e, nom), c = compteVu || l.find((x) => estIci7(x, e)) || { nom }, n = (compteVu && compteVu.nom) || nom;
+    const ph = ((Array.isArray(comptesV) ? comptesV : []).find((x) => x.site === c.site && String(x.id) === String(c.id)) || {}).photo;
+    return `<button type="button" class="pc9" data-pc9="${compteVu ? 'vu' : 'oui'}" data-vx-compte data-vx-comptes aria-haspopup="listbox" aria-expanded="${comptesOuvert ? 'true' : 'false'}" aria-label="${esc(n)} · ${esc(compteVu ? TU('cpt7_lecture_court') : TU('mz_connecte_ici'))}">${logo}${vig9(Object.assign({}, c, { nom: n, photo: c.photo || ph }), 'pt9')}<b>${esc(n)}</b>${compteVu ? `<small>${esc(TU('cpt7_lecture_court'))}</small>` : '<i class="pc9-p"></i>'}${l.length > 1 ? '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg>' : ''}</button>`;
   }
+  const CSS_PASTILLE9 = `.pc9{--pc:#5EC8CF;appearance:none;display:inline-flex;align-items:center;gap:8px;min-height:40px;max-width:min(300px,56vw);margin-left:4px;padding:0 12px 0 10px;border:1.5px solid var(--pc);border-radius:9px;background:color-mix(in srgb,var(--pc) 7%,transparent);color:var(--n-encre);font:600 13.5px/18px var(--n-police,system-ui);text-decoration:none;cursor:pointer;box-sizing:border-box}:host([data-theme="clair"]) .pc9{--pc:#0B7A82}@media (prefers-color-scheme:light){:host([data-theme="auto"]) .pc9{--pc:#0B7A82}}.pc9:hover,.pc9[aria-expanded="true"]{background:color-mix(in srgb,var(--pc) 15%,transparent)}.pc9:focus-visible{outline:2px solid var(--pc);outline-offset:2px}.pc9>b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pc9>small{color:var(--n-encre-2);font-weight:400}.pc9>svg{flex:none;color:var(--n-encre-2)}.pc9-l{flex:none;width:16px;height:16px;display:grid;place-items:center;color:var(--n-encre)}.pc9-l[data-site="vinted"]{color:var(--pc)}.pc9-l svg{width:100%;height:100%;display:block}.pc9-p{flex:none;width:8px;height:8px;border-radius:50%;background:var(--pc)}.pc9[data-pc9="non"]{border-style:dashed}.pc9[data-pc9="vu"]{border-color:color-mix(in srgb,var(--n-encre) 30%,transparent)}.pc9 .cpt9-v.pt9{width:26px;height:26px;border-radius:6px}@media (max-width:760px){.pc9{min-height:44px;max-width:62vw}}.cpt7-p{border-top:1px solid color-mix(in srgb,var(--n-encre) 12%,transparent);margin-top:6px;padding-top:6px}.cpt7-p button{appearance:none;display:block;width:100%;min-height:44px;padding:6px 10px;border:0;border-radius:8px;background:transparent;color:var(--n-encre);text-align:left;cursor:pointer;font:500 13.5px/18px var(--n-police,system-ui)}.cpt7-p button:hover{background:color-mix(in srgb,var(--n-encre) 7%,transparent)}.cpt7-p small{display:block;color:var(--n-encre-2);font:400 12.5px/17px var(--n-police,system-ui)}`;
+  carte.addEventListener('click', (ev) => { const g = ev.target && ev.target.closest ? ev.target.closest('[data-pc9-gerer]') : null; if (!g) return; ev.stopPropagation(); comptesOuvert = false; ongletListe = 'parametres'; parSous = ''; ranger({ vrmCarteOnglet: ongletListe }); rendre(); }, true);
   function comptesMenuHtml(e, nomIci) {
     if (!comptesOuvert) return '';
     lireComptesPanneau();
@@ -9907,7 +9922,7 @@ function vrmVerifVisible(sel) {
     const ligne = (c) => { const ici = estIci7(c, e), vu = compteVu && compteVu.site === c.site && String(compteVu.id) === String(c.id);
       return `<button type="button" role="option" class="cpt7-r" data-compte-voir="${esc(c.site + '|' + c.id)}" data-ici="${ici ? 'oui' : 'non'}" aria-selected="${vu || (!compteVu && ici) ? 'true' : 'false'}">${vig9(c)}<span><b>${esc(c.nom || c.id)}</b><small>${esc(ici ? TU('cpt7_ici') : TU('cpt7_lecture'))}</small></span></button>`; };
     const groupes = ['vinted', 'vestiaire', 'leboncoin'].map((site) => { const g = l.filter((c) => c.site === site); return g.length ? `<div class="cpt7-g" data-cpt7-site="${site}"><b class="cpt7-gt">${esc(NOM_SITE[site])}</b>${g.map(ligne).join('')}</div>` : ''; }).join('');
-    return `<div class="cpt7" role="listbox" aria-label="${esc(TU('cpt7_titre'))}" data-comptes-menu="${comptesV == null ? 'lecture' : Array.isArray(comptesV) ? l.length : 'pas-su'}">${groupes}${comptesV == null ? `<p class="note5" role="status">${esc(TU('m_charge'))}</p>` : !Array.isArray(comptesV) ? `<p class="note5">— ${esc(TU('cpt7_pas_su'))}</p>` : ''}</div><div class="voile7" data-comptes-voile aria-hidden="true"></div>`;
+    return `<div class="cpt7" role="listbox" aria-label="${esc(TU('cpt7_titre'))}" data-comptes-menu="${comptesV == null ? 'lecture' : Array.isArray(comptesV) ? l.length : 'pas-su'}">${groupes}${comptesV == null ? `<p class="note5" role="status">${esc(TU('m_charge'))}</p>` : !Array.isArray(comptesV) ? `<p class="note5">— ${esc(TU('cpt7_pas_su'))}</p>` : ''}<div class="cpt7-p"><button type="button" data-pc9-gerer>${esc(TU('mz_ajouter'))}<small>${esc(TU('mz_ajouter_dit'))}</small></button><button type="button" data-pc9-gerer>${esc(TU('mz_gerer'))}</button></div></div><div class="voile7" data-comptes-voile aria-hidden="true"></div>`;
   }
   // La page d'un AUTRE compte : lue seulement. Vinted : ses annonces et ventes captées (sans flou) ; les autres sites : VRM.
   function compteVuHtml(e) {
@@ -10621,6 +10636,7 @@ function vrmVerifVisible(sel) {
     return `<div class="ac9-p" data-achats data-ac9-vue="${on}" data-kops-offre="${esc((v.kops && v.kops.etat) || 'pas-su')}">${vide}<div class="vu-seg seg6 ac9-seg" role="group">${tab('retirer', colis.length)}${tab('route', route)}${aRelier.length ? tab('relier', aRelier.length) : ''}${tab('tous', total)}</div>${corps}</div>`;
   }
   function vxHtml(e, corps, extras) {
+    corps = `<style>${CSS_PASTILLE9}</style>` + corps;
     const cle = PAGES6[ongletListe] ? ongletListe : 'accueil';
     const nav = (k, cl) => `<button type="button" class="nav6${cl ? ' ' + cl : ''}" data-onglet-b="${k}" aria-current="${ongletListe === k || (k === 'parametres' && ongletListe === 'automatisations') ? 'page' : 'false'}" title="${esc(nomPage6(k))}">${ico6(k)}<span>${esc(nomPage6(k))}</span>${badge8(k)}</button>`;
     const nom = (listes && listes.compte && listes.compte.nom) || (e && e.site && e.site.nom) || '';
@@ -10633,7 +10649,7 @@ function vrmVerifVisible(sel) {
         ${['favoris', 'annonces', 'ventes', 'messages'].some((k) => pageMontree6(k, e)) ? `<div class="grp6" data-grp6-site>${esc(NOM_SITE[e.plateforme] || TU('v6_plateforme'))}</div>` : ''}${pageMontree6('favoris', e) ? nav('favoris') : ''}${pageMontree6('annonces', e) ? nav('annonces', 'ordi7') : ''}${pageMontree6('ventes', e) ? nav('ventes') : ''}${pageMontree6('achats', e) ? nav('achats', 'ordi7') : ''}${pageMontree6('messages', e) ? nav('messages') : ''}${barreTelephone6(cle, nav, e)}
       <div class="main6">
         <header class="tete6"><button type="button" class="rond6" data-vx-reduire aria-label="${esc(TU('v6_reduire'))}" title="${esc(TU('v6_reduire'))}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button>
-          <h1 data-vx-titre>${esc(cle === 'automatisations' && AUTO_GROUPES6[autoGroupe] ? TU('ag6_' + autoGroupe) : cle === 'parametres' && parSous && parTitre9 ? parTitre9 : nomPage6(cle))}</h1>${puce8()}${!hors6 && (nom || compteVu) ? `<button type="button" class="compte6 compte7" data-vx-compte data-vx-comptes aria-haspopup="listbox" aria-expanded="${comptesOuvert ? 'true' : 'false'}" aria-label="${esc(TU('cpt7_titre'))}">${(() => { lireComptesPanneau(); const c = compteVu || comptesVus9(e, nom).find((x) => estIci7(x, e)); return vig9(c ? Object.assign({ photo: ((Array.isArray(comptesV) ? comptesV : []).find((x) => x.site === c.site && String(x.id) === String(c.id)) || {}).photo }, c, { nom: (compteVu && compteVu.nom) || nom }) : { nom }, 'pt9'); })()}<span>${esc((compteVu && compteVu.nom) || nom)}</span>${compteVu ? `<small class="lect7-p">${esc(TU('cpt7_lecture_court'))}</small>` : ''}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg></button>` : ''}${comptesMenuHtml(e, nom)}
+          <h1 data-vx-titre>${esc(cle === 'automatisations' && AUTO_GROUPES6[autoGroupe] ? TU('ag6_' + autoGroupe) : cle === 'parametres' && parSous && parTitre9 ? parTitre9 : nomPage6(cle))}</h1>${puce8()}${pastille9(e, nom, hors6)}${comptesMenuHtml(e, nom)}
           <span class="esp6"></span>${hors6 ? '' : `<button type="button" class="maj6" data-vx-maj data-lu="${lu || ''}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg><span>${esc(lu ? TU('v6_mis_a_jour', { quand: depuis(lu) || '' }) : TU('v6_mettre_a_jour'))}</span></button>`}
           <button class="fermer rond6" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button></header>
         <div class="corps6" data-defil="corps6">${compteVu ? compteVuHtml(e) : (extras || '') + corps}</div>
@@ -10969,18 +10985,17 @@ function vrmVerifVisible(sel) {
     // Le CA : en clair, couverture dite ; rien de sûr ⇒ « — ». Jamais « au moins 0 € » (le fond rend null dans ce cas).
     const caTxt = caC == null ? '—' : ca.auMoins ? TU('ls_au_moins', { v: euros6(caC) }) : euros6(caC);
     const bas = offreBasse6();
-    if (bas) upsell6Vu = true;   // UNE proposition par écran : la phrase du bénéfice tient lieu de rangée « Avec … »
+    // (26 déc., Julien : à 9,99 €, « tu mets pas le bénéfice, tu mets pas le chiffre d'affaires non plus ») sous 19,99 € : des nombres seulement.
     const mn = L.minutes || { republication: 4, message: 1, offre: 1 };
-    const pq = [TU('ls_pq_temps', { r: r == null ? '—' : r, mr: mn.republication, m: m == null ? '—' : m, mm: mn.message, o: o == null ? '—' : o, mo: mn.offre, t: tTxt }), TU('ls_pq_ca')]
-      .concat(ca && ca.manque ? [TU('ls_manque', { n: ca.manque })] : [], ca && ca.autres ? [TU('ls_autres', { n: ca.autres })] : []);
+    const pq = [TU('ls_pq_temps', { r: r == null ? '—' : r, mr: mn.republication, m: m == null ? '—' : m, mm: mn.message, o: o == null ? '—' : o, mo: mn.offre, t: tTxt }), ...(bas ? [] : [TU('ls_pq_ca')])]
+      .concat(!bas && ca && ca.manque ? [TU('ls_manque', { n: ca.manque })] : [], !bas && ca && ca.autres ? [TU('ls_autres', { n: ca.autres })] : []);
     return `<section class="sec6 ls7" data-lundi data-lundi-de="${Number(L.de)}" aria-labelledby="ls7-t">
       <div class="ls7-h"><h3 id="ls7-t">${esc(TU('ls_titre'))}</h3><small>${esc(TU('ls_du', { de: jour(L.de), a: jour(Number(L.a) - 864e5) }))}</small></div>
       <p class="ls7-temps" data-lundi-temps="${Number.isInteger(tp.min) ? tp.min : ''}">${tp.min == null ? '—' : esc(tp.auMoins ? TU('ls_au_moins', { v: tTxt }) : tTxt)}</p>
       <p class="ls7-sous">${esc(TU('ls_temps'))}</p>
       <div class="ls7-g">${tuile('republications', r, 'ls_repub')}${tuile('messages', m, 'ls_msg')}${tuile('offres', o, 'ls_offres')}${tuile('ventes', v, 'ls_ventes', !!L.auMoins)}</div>
-      <div class="ls7-st${bas ? '' : ' seul'}"><div class="ls7-ca"><span>${esc(TU('ls_ca'))}</span><b data-lundi-ca="${caC == null ? '' : caC}" data-montant-clair>${esc(caTxt)}</b></div>
-      ${bas ? `<div class="ls7-ca ls7-benef" data-lundi-benef aria-hidden="true"><span>${esc(TU('ls_benef'))}</span><b class="ls7-flou">•••,•• €</b></div>` : ''}</div>
-      ${bas ? `      <a class="ls7-plus" href="${OFFRE_TARIFS}" target="_blank" rel="noopener" data-lundi-passer="pro">${esc(prixAbo7('pro') ? TU('ls_plus', { prix: prixAbo7('pro') }) : TU('ls_plus', { prix: TU(NOM_OFFRE.pro) }))}<i aria-hidden="true">›</i></a>` : ''}
+      <div class="ls7-st${bas ? '' : ' seul'}">${bas ? '' : `<div class="ls7-ca"><span>${esc(TU('ls_ca'))}</span><b data-lundi-ca="${caC == null ? '' : caC}" data-montant-clair>${esc(caTxt)}</b></div>`}
+      </div>
       ${pq7(pq.map((x) => `<p>${esc(x)}</p>`).join(''), ' data-lundi-pq')}
       <div class="ls7-pied"><button type="button" class="vu-btn" data-lundi-ok>${esc(TU('ls_ok'))}</button></div>
     </section>`;

@@ -45712,18 +45712,29 @@ function accueilResteLocal(site, lus, pages) {
 // (26 déc.) LES CHIFFRES DE L'ACCUEIL (19,99 € et plus, l'offre LUE au serveur). Le bénéfice n'est PAS calculé ici : l'écran Ventes de
 // l'app publie ses cumuls par jour (`vrm_benefice_jours`, un seul propriétaire, §11) ; on additionne les 30 derniers jours, en
 // centimes (l'ordre des champs : BENEF_CHAMPS de l'app). Frais pas sus ⇒ net null (« — »). Offre pas lue ⇒ rien.
+// Ce qui reste de ses annonces IA ce mois-ci (de test à 9,99 €), tel que le SERVEUR le compte (`/api/ai?mode=en-ligne`, `etat`) ; pas lu ⇒ null.
+async function iaOffertesReste() {
+  try {
+    const t = await authToken(); if (!t || !t.access_token) return null;
+    const r = await fetch('https://vrm.center/api/ai?mode=en-ligne', { method: 'POST', headers: { Authorization: `Bearer ${t.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'etat' }), signal: signalDelai(SB_DELAI_LECTURE_MS) });
+    const j = r && r.ok ? await r.json().catch(() => null) : null, a = j && j.ok === true ? j.annonces : null;
+    return a && Number.isInteger(a.utilise) && Number(a.total) > 0 ? { reste: Math.max(0, a.total - a.utilise), total: Number(a.total) } : null;
+  } catch (_) { return null; }
+}
 async function accueilChiffres() {
   const o = await offrePanneau().catch(() => null);
+  if (o && o.etat === 'lu' && o.plan === 'extension' && o.proprietaire !== true) return { ok: true, ia: await iaOffertesReste() };
   if (!o || !(o.etat === 'libre' || o.proprietaire === true || (o.etat === 'lu' && planTout(o.plan)))) return { ok: false, code: 'offre' };
-  const m = await lireMain(['vrm_benefice_jours']);
-  if (m === null) return { ok: false, code: 'lecture' };
+  const [m, ia] = await Promise.all([lireMain(['vrm_benefice_jours']), iaOffertesReste()]);
+  if (m === null) return { ok: true, ia, benefice: null };
   const jours = m.vrm_benefice_jours && m.vrm_benefice_jours.jours;
-  if (!jours || typeof jours !== 'object') return { ok: true, benefice: null };
+  if (!jours || typeof jours !== 'object') return { ok: true, ia, benefice: null };
   const clef = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
   const de = clef(Date.now() - 29 * 864e5), a = clef(Date.now()), C = ['n', 'ca', 'frais', 'nCout', 'cout', 'caCouvert', 'fraisCouverts', 'fraisInconnus'], acc = {};
   for (const [k, b] of Object.entries(jours)) if (k >= de && k <= a) C.forEach((c, i) => { acc[c] = (acc[c] || 0) + (Number(Array.isArray(b) ? b[i] : b && b[c]) || 0); });
-  if (!acc.n) return { ok: true, benefice: { n: 0, nCout: 0, net: null } };
-  return { ok: true, benefice: { n: acc.n, nCout: acc.nCout, net: acc.nCout && !(acc.fraisInconnus > 0) ? (acc.caCouvert - acc.cout - acc.fraisCouverts) / 100 : null } };
+  if (!acc.n) return { ok: true, ia, benefice: { n: 0, nCout: 0, net: null } };
+  const jour = (t) => { const k = clef(t), b = jours[k], x = b ? Object.fromEntries(C.map((c, i) => [c, Number(Array.isArray(b) ? b[i] : b[c]) || 0])) : null; return { j: k.slice(8) + '/' + k.slice(5, 7), net: x && x.nCout && !x.fraisInconnus ? (x.caCouvert - x.cout - x.fraisCouverts) / 100 : null }; };
+  return { ok: true, ia, benefice: { n: acc.n, nCout: acc.nCout, jours: Array.from({ length: 30 }, (_, i) => jour(Date.now() - (29 - i) * 864e5)), net: acc.nCout && !(acc.fraisInconnus > 0) ? (acc.caCouvert - acc.cout - acc.fraisCouverts) / 100 : null } };
 }
 async function accueilEtat() {
   const t = Date.now();

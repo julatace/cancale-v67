@@ -404,13 +404,16 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 
     // 4. À 19,99 € ET PLUS : LES CHIFFRES
     const P = d.chiffres || {};
+    const pct = (n, sur) => `<i class="mz-j" aria-hidden="true"><i style="width:${sur > 0 ? Math.min(100, Math.round(n / sur * 100)) : 0}%"></i></i>`;
     const chiffre = (k, ico, titre, valeur, sous, bas) => `<section class="mz-c mz-3" data-mz-pro="${k}"><header><h3>${ico}${titre}</h3></header><p class="mz-gros"><b>${valeur}</b></p><p class="mz-s">${sous}</p>${bas || ''}</section>`;
-    const pct = (n, sur) => `<i class="mz-j" aria-hidden="true"><i style="width:${sur > 0 ? Math.round(n / sur * 100) : 0}%"></i></i>`;
     const b = P.benefice, s = P.stock, ac = P.achats, cl = P.acheteurs;
-    const pro = !d.pro ? '' : chiffre('benefice', I.benefice, T('benefice'), b && b.nCout && b.net != null ? esc(eur(b.net)) : '—', b ? T('benefice_sur', { n: b.nCout, m: b.n }) : T('pas_lu'), b ? pct(b.nCout, b.n) : '')
-      + chiffre('stock', I.annonce, T('stock'), s ? nb(s.num) : '—', s ? T('stock_sous', { m: nb(s.n) }) + (s.nCout ? ' · ' + T('stock_cout', { v: eur(s.cout), n: s.nCout }) : '') : T('pas_lu'), s ? pct(s.num, s.n) : '')
-      + chiffre('achats', I.achats, T('achats'), ac ? nb(ac.route) : '—', ac ? T('achats_sous', { r: nb(ac.relais), k: nb(ac.relies) }) : T('pas_lu'), '')
-      + `<section class="mz-c mz-3" data-mz-pro="acheteurs"><header><h3>${I.acheteurs}${T('acheteurs')}</h3></header>${cl && cl.length ? `<ul class="mz-a">${cl.slice(0, 3).map((x) => `<li><button type="button" data-onglet-b="messages">${H.avatar(x)}<b>${esc(x.qui || '—')}</b>${x.note ? `<small>${esc(x.note)}</small>` : ''}${x.nonlu ? '<i class="mz-pt"></i>' : ''}</button></li>`).join('')}</ul>` : `<p class="mz-vide">— ${T('pas_lu')}</p>`}</section>`;
+    // Le bénéfice jour par jour (au-dessus de la ligne : gagné ; en dessous : perdu ; un jour sans prix d'achat connu : rien).
+    const fil = (l) => { const h = Math.max(1, ...l.map((x) => Math.abs(x.net || 0))); return `<div class="mz-fil" role="img" aria-label="${T('g_benefice')}">${l.map((x) => `<span title="${esc(x.j)} : ${x.net == null ? '—' : esc(eur(x.net))}">${x.net ? `<i${x.net < 0 ? ' data-moins' : ''} style="height:${Math.max(4, Math.round(Math.abs(x.net) / h * 100))}%"></i>` : ''}</span>`).join('')}</div>`; };
+    const parts = (l, lib) => { const t = Math.max(1, ...l.map((x) => x.n)); return `<ul class="mz-parts" aria-label="${lib}">${l.map((x) => `<li><span>${x.t}</span><i class="mz-j" aria-hidden="true"><i style="width:${Math.round(x.n / t * 100)}%"></i></i><b>${nb(x.n)}</b></li>`).join('')}</ul>`; };
+    const pro = !d.pro ? '' : chiffre('benefice', I.benefice, T('benefice'), b && b.nCout && b.net != null ? esc(eur(b.net)) : '—', b ? T('benefice_sur', { n: b.nCout, m: b.n }) : T('pas_lu'), b && b.jours && b.jours.length ? fil(b.jours) : '')
+      + chiffre('stock', I.annonce, T('stock'), s ? nb(s.num) : '—', s ? T('stock_sous', { m: nb(s.n) }) + (s.nCout ? ' · ' + T('stock_cout', { v: eur(s.cout), n: s.nCout }) : '') : T('pas_lu'), s ? parts(s.ages.map((n, i) => ({ n, t: ['&lt; ' + T('g_7j'), '&lt; ' + T('g_30j'), '&lt; ' + T('g_60j'), T('g_plus')][i] })), T('g_age')) : '')
+      + chiffre('achats', I.achats, T('achats'), ac ? nb(ac.route) : '—', ac ? T('achats_sous', { r: nb(ac.relais), k: nb(ac.relies) }) : T('pas_lu'), ac ? parts([{ t: T('e_paye'), n: ac.paye }, { t: T('e_expedie'), n: ac.expedie }, { t: T('e_relais'), n: ac.relais }], T('achats')) : '')
+      + `<section class="mz-c mz-3" data-mz-pro="acheteurs"><header><h3>${I.acheteurs}${T('acheteurs')}</h3></header>${cl && cl.length ? `<ul class="mz-a">${cl.slice(0, 5).map((x) => `<li><button type="button" data-onglet-b="messages">${H.avatar(x)}<b>${esc(x.qui || '—')}</b>${x.note ? `<small>${esc(x.note)}</small>` : ''}${x.nonlu ? '<i class="mz-pt"></i>' : ''}</button></li>`).join('')}</ul>` : `<p class="mz-vide">— ${T('pas_lu')}</p>`}</section>`;
 
     // 5. LES DERNIÈRES VENTES
     const vs = d.ventes && Array.isArray(d.ventes.liste) ? d.ventes.liste.slice().sort((x, y) => (Number(y.date) || 0) - (Number(x.date) || 0)).slice(0, 5) : null;
@@ -425,20 +428,22 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
     const autos = Array.isArray(d.automatisations) ? `<ul class="mz-o">${d.automatisations.map((x) => `<li data-mz-auto="${esc(x.id)}" data-on="${x.on === true ? 'oui' : x.on === false ? 'non' : 'pas-su'}"><button type="button" data-mz-auto-voir="${esc(x.id)}"><span>${esc(x.titre)}</span><i>${x.on === true ? T('allume') : x.on === false ? T('eteint') : '—'}</i></button></li>`).join('')}</ul>` : `<p class="mz-vide">— ${T('pas_lu')}</p>`;
     const lus = `<ul class="mz-o" data-mz-lus>${d.lus.map((x) => `<li data-mz-lu="${x.k}"><button type="button" data-onglet-b="${x.page}"><span>${esc(TU(x.titre))}</span><i>${x.at ? esc(H.depuis(x.at) || '') : '—'}</i></button></li>`).join('')}</ul>`;
 
-    // 8. À 9,99 € : SON offre, et UNE carte pour ce que l'offre au-dessus ajoute (jamais éparpillé dans la page).
-    const E = d.essentiel, cp = E && E.comptes;
-    const offre = !E ? '' : carreau('mz-4', T('t_offre'), `<b class="mz-nom" data-offre-nom>${esc(E.nom)}</b>`, mesure(T('o_comptes'), cp ? cp.utilises : null, cp ? cp.plafond : 0) + `<p class="mz-s mz-o1">${T('o_compris')}</p><button type="button" class="mz-pied" data-offres-ouvrir="">${esc(TU('of8_voir'))}${I.fleche}</button>`, 'data-offre="extension"')
-      + `<section class="mz-c mz-8 mz-avec" data-mz-avec><header><h3>${T('avec')}</h3><button type="button" class="vu-btn" data-offres-ouvrir="pro">${T('avec_voir')}</button></header><ul>${[['benefice', I.benefice], ['stock', I.annonce], ['achats', I.achats], ['acheteurs', I.acheteurs]].map(([k, ico]) => `<li>${ico}<b>${T('avec_' + k)}</b><small>${T('avec_' + k + '_quoi')}</small></li>`).join('')}</ul></section>`;
-    return `<div class="mz" data-mz data-mz-offre="${d.pro ? 'pro' : E ? 'essentiel' : 'autre'}">
+    // 8. SON offre ; et, sous 19,99 €, UNE carte à la place exacte des quatre blocs Pro (mêmes cases, même ordre) : l'offre au-dessus
+    //    ouvre ce qu'il voyait fermé, rien d'autre ne bouge (Julien, 26 déc.). Aucun montant n'y est écrit.
+    const E = d.offre, cp = E && E.comptes, ia = E && E.ia;
+    const offre = !E ? '' : carreau('mz-4', T('t_offre'), `<b class="mz-nom" data-offre-nom>${esc(E.nom)}</b>`, (cp && cp.plafond ? mesure(T('o_comptes'), cp.utilises, cp.plafond) : `<div class="mz-m"><span>${T('o_comptes')}</span><b>${T('o_sans_limite')}</b></div>`)
+      + `<div class="mz-m" data-mz-ia="${ia ? ia.reste : 'pas-su'}"><span>${T(d.pro ? 'o_ia_pro' : 'o_ia')}</span><b>${ia ? T('o_reste', { n: nb(ia.reste), m: nb(ia.total) }) : '—'}</b>${ia ? pct(ia.reste, ia.total) : ''}</div>`
+      + `<div class="mz-bas"><button type="button" class="mz-pied" ${H.parrainage}>${T('o_parrain')}${I.fleche}</button><button type="button" class="mz-pied" data-offres-ouvrir="">${esc(TU('of8_voir'))}${I.fleche}</button></div>`, `data-offre="${esc(E.plan)}"`);
+    const avec = d.pro || !E ? '' : `<section class="mz-c mz-12 mz-avec" data-mz-avec><header><h3>${T('avec')}</h3><button type="button" class="vu-btn" data-offres-ouvrir="pro">${T('avec_voir')}</button></header><ul>${[['benefice', I.benefice], ['stock', I.annonce], ['achats', I.achats], ['acheteurs', I.acheteurs]].map(([k, ico]) => `<li>${ico}<b>${T('avec_' + k)}</b><small>${T('avec_' + k + '_quoi')}</small></li>`).join('')}</ul></section>`;
+    return `<div class="mz" data-mz data-mz-offre="${d.pro ? 'pro' : E ? 'starter' : 'autre'}">
       ${H.avis || ''}
       ${nombres}
       ${carreau('mz-8', T('t_ventes'), choix, graphe)}
       ${carreau('mz-4', T('t_afaire'), '', aFaire, 'data-mz-afaire')}
-      ${pro}
-      ${carreau('mz-8', T('t_dernieres'), lien('ventes', T('toutes')), dernieres)}
-      ${carreau('mz-4', esc(TU('cpt9_titre')), '', H.comptes || `<p class="mz-vide">— ${T('pas_lu')}</p>`, 'data-mz-comptes')}
-      ${carreau('mz-4', T('t_activite'), '', activite, 'data-accueil-sante')}
+      ${pro}${avec}
+      ${carreau('mz-8', T('t_dernieres'), `<span class="mz-duo">${d.nouvelles ? `<em class="mz-neuf" data-mz-nouvelles="${d.nouvelles}">${T(d.nouvelles > 1 ? 'nouvelles' : 'nouvelle', { n: d.nouvelles })}</em>` : ''}${lien('ventes', T('toutes'))}</span>`, dernieres)}
       ${carreau('mz-4', T('t_autos'), lien('parametres', T('regler')), autos)}
+      ${carreau('mz-4', T('t_activite'), '', activite, 'data-accueil-sante')}
       ${carreau('mz-4', T('t_lus'), '', lus)}
       ${offre}
       ${H.suite || ''}
@@ -448,7 +453,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
   const CSS_PAGE = `
 .mz{--mz-a:#5EC8CF;--mz-f:color-mix(in srgb,var(--n-encre) 12%,transparent);--mz-f2:color-mix(in srgb,var(--n-encre) 8%,transparent);display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;padding:16px;font:400 13.5px/19px var(--n-police,system-ui);color:var(--n-encre);font-variant-numeric:tabular-nums;container-type:inline-size}
 .vx6[data-theme-vu="clair"] .mz,:host([data-theme="clair"]) .mz{--mz-a:#0B7A82}
-@media (prefers-color-scheme:light){:host([data-theme="auto"]) .mz,:host(:not([data-theme])) .mz{--mz-a:#0B7A82}}
+@media (prefers-color-scheme:light){:host([data-theme="auto"]) .mz{--mz-a:#0B7A82}}
 .mz>*{grid-column:1/-1;min-width:0}.mz>.mz-8{grid-column:span 8}.mz>.mz-4{grid-column:span 4}.mz>.mz-3{grid-column:span 3}
 .mz-c,.mz-ks{border:1px solid var(--mz-f);border-radius:10px;overflow:hidden}
 .mz-c{display:flex;flex-direction:column}
@@ -482,9 +487,9 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .mz-f b{display:block;font:500 13.5px/18px var(--n-police,system-ui)}.mz-f small,.mz-vt small{display:block;font:400 12.5px/17px var(--n-police,system-ui);color:var(--n-encre-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mz-f .vu-btn{flex:none;min-width:88px;min-height:36px!important;justify-content:center}
 .mz-duo{display:flex;gap:6px;flex:none}.mz-f .mz-duo .vu-btn{width:auto!important}.mz-ic{appearance:none;width:36px;min-height:36px;display:grid;place-items:center;border:1px solid var(--mz-f);border-radius:9px;background:transparent;cursor:pointer}
-.mz-3 .mz-gros{padding:12px 16px 0}.mz-s{margin:0;padding:2px 16px 12px;color:var(--n-encre-2);font-size:12.5px;line-height:17px;flex:1}
+[data-mz-pro] .mz-gros{padding:12px 16px 0}.mz-s{margin:0;padding:2px 16px 12px;color:var(--n-encre-2);font-size:12.5px;line-height:17px;flex:1}
 .mz-j{display:block;height:3px;background:var(--mz-f2)}.mz-j>i{display:block;height:100%;background:var(--mz-a)}
-.mz-a button{appearance:none;width:100%;display:flex;align-items:center;gap:10px;min-height:38px;padding:3px 16px;border:0;background:transparent;text-align:left;cursor:pointer}.mz-a b{flex:1;min-width:0;font:500 13px/18px var(--n-police,system-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mz-a small{color:var(--n-encre-2);font-size:12.5px}.mz-a .cpt9-v{width:28px;height:28px;border-radius:7px}
+.mz-a{flex:1;display:flex;flex-direction:column}.mz-a li{flex:1;display:flex}.mz-a li+li{border-top:1px solid var(--mz-f2)}.mz-a button{appearance:none;width:100%;display:flex;align-items:center;gap:10px;min-height:38px;padding:3px 16px;border:0;background:transparent;text-align:left;cursor:pointer}.mz-a b{flex:1;min-width:0;font:500 13px/18px var(--n-police,system-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mz-a small{color:var(--n-encre-2);font-size:12.5px}.mz-a .cpt9-v{width:28px;height:28px;border-radius:7px}
 .mz-pt{width:7px;height:7px;border-radius:50%;background:var(--mz-a)}
 .mz-v li{display:grid;grid-template-columns:44px minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.1fr) 60px 116px;align-items:center;gap:0 14px;min-height:60px;padding:7px 12px 7px 16px}
 .mz-v .vig{width:44px;height:44px;border-radius:7px;object-fit:cover}.mz-vt b{display:block;font:500 13.5px/18px var(--n-police,system-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -493,9 +498,11 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .mz-m{display:grid;grid-template-columns:1fr auto;gap:8px 12px;padding:14px 16px 0}.mz-m>span{color:var(--n-encre-2)}.mz-m b{font-weight:600}.mz-m b small{font:inherit;font-weight:400;color:var(--n-encre-2)}.mz-m .mz-j{grid-column:1/-1;height:5px;border-radius:3px;overflow:hidden}
 .mz-dl{margin:14px 0 0;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--mz-f2)}.mz-dl>div{padding:11px 16px}.mz-dl>div+div{border-left:1px solid var(--mz-f2)}.mz-dl dt{color:var(--n-encre-2);font-size:12.5px}.mz-dl dd{margin:2px 0 0;font:600 18px/24px var(--n-police,system-ui)}
 .mz-o{flex:1;display:flex;flex-direction:column}.mz-o li{flex:1;display:flex}.mz-o button{appearance:none;flex:1;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:42px;padding:0 16px;border:0;background:transparent;text-align:left;cursor:pointer}.mz-o span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mz-o i{flex:none;font-style:normal;color:var(--n-encre-2)}.mz-o li[data-on="oui"] i{color:var(--mz-a);font-weight:600}
-.mz-avec ul{flex:1;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))}.mz-avec li{padding:16px;border-left:1px solid var(--mz-f2)}.mz-avec li:first-child{border-left:0}.mz-avec li svg{display:block;margin-bottom:10px;color:var(--mz-a)}.mz-avec li b{display:block;font:600 13.5px/18px var(--n-police,system-ui)}.mz-avec li small{display:block;margin-top:2px;font:400 12.5px/17px var(--n-police,system-ui);color:var(--n-encre-2)}.mz-avec header .vu-btn{min-height:32px!important;width:auto!important;flex:none}.mz-nom{font:600 13px/18px var(--n-police,system-ui);color:var(--mz-a)}.mz-o1{padding-top:12px}.mz-pied{appearance:none;display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 16px;border:0;border-top:1px solid var(--mz-f2);background:transparent;cursor:pointer;text-align:left;font:500 13.5px/18px var(--n-police,system-ui)}.mz-pied:hover{background:var(--mz-f2)}
-.mz-cp{flex:1;min-width:0}.mz-cp>h3{display:none!important}
-.mz .cpt9-g{margin:0!important;padding:0!important;border:0!important;border-radius:0!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:0!important;height:100%}.mz .cpt9-c{border:0!important;border-radius:0!important;padding:16px 8px 14px!important;justify-content:center;box-shadow:inset 0 0 0 .5px var(--mz-f2)!important}.mz .cpt9-c[data-ici="oui"]{box-shadow:inset 0 0 0 1.5px var(--mz-a)!important;background:color-mix(in srgb,var(--mz-a) 9%,transparent)!important}.mz .cpt9-c[data-ici="oui"] small{color:var(--mz-a)!important}
+.mz-fil{display:flex;align-items:flex-end;gap:2px;height:64px;margin:4px 16px 14px;border-bottom:1px solid var(--mz-f2)}.mz-fil span{flex:1;height:100%;display:flex;align-items:flex-end}.mz-fil i{width:100%;border-radius:2px 2px 0 0;background:color-mix(in srgb,var(--mz-a) 60%,transparent)}.mz-fil span:hover i{background:var(--mz-a)}.mz-fil i[data-moins]{background:var(--n-encre-2)}
+.mz .mz-parts{padding:0 16px 12px}.mz-parts li{display:grid;grid-template-columns:58px minmax(0,1fr) 20px;align-items:center;gap:10px;min-height:20px;font-size:12.5px;color:var(--n-encre-2)}.mz-parts b{text-align:right;font-weight:600;color:var(--n-encre)}.mz-parts .mz-j{height:5px;border-radius:3px;overflow:hidden}
+.mz-neuf{font-style:normal;align-self:center;margin-right:8px;color:var(--mz-a);font:600 13px/18px var(--n-police,system-ui)}.mz-bas{margin-top:auto;padding-top:14px}
+.mz-barre{display:flex;flex-wrap:wrap;border:1px solid var(--mz-f);border-radius:10px;overflow:hidden;color:var(--n-encre-2);font-size:13px}.mz-barre>span{flex:1 1 auto;padding:11px 16px;box-shadow:-1px 0 0 var(--mz-f2);min-width:0}.mz-barre b{font-weight:600;color:var(--n-encre)}.mz-barre em{font-style:normal}.mz-barre a{color:var(--mz-a);text-decoration:none}.mz-barre a:hover{text-decoration:underline}.mz-barre .mz-pt{display:inline-block;margin:0 8px 1px 0}
+.mz-avec ul{flex:1;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))}.mz-avec li{padding:16px;border-left:1px solid var(--mz-f2)}.mz-avec li:first-child{border-left:0}.mz-avec li svg{display:block;margin-bottom:10px;color:var(--mz-a)}.mz-avec li b{display:block;font:600 13.5px/18px var(--n-police,system-ui)}.mz-avec li small{display:block;margin-top:2px;font:400 12.5px/17px var(--n-police,system-ui);color:var(--n-encre-2)}.mz-avec header .vu-btn{min-height:32px!important;width:auto!important;flex:none}.mz-nom{font:600 13px/18px var(--n-police,system-ui);color:var(--mz-a)}.mz-o1{padding-top:12px}.mz-pied{appearance:none;width:100%;display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 16px;border:0;border-top:1px solid var(--mz-f2);background:transparent;cursor:pointer;text-align:left;font:500 13.5px/18px var(--n-police,system-ui)}.mz-pied:hover{background:var(--mz-f2)}
 .mz .imp-etat6{margin:0!important;padding:10px 16px!important;border-top:1px solid var(--mz-f2)!important}
 .mz [data-accueil-note]{margin:14px 0 0!important;padding:10px 16px!important;border:0!important;border-top:1px solid var(--mz-f2)!important}.mz [data-accueil-sante] .pq7{padding:0 16px 10px!important;margin:0!important}
 .mz .ac{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0;margin:0!important;border:1px solid var(--mz-f);border-radius:10px;overflow:hidden}
@@ -503,8 +510,20 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .mz .ac :is(.ac-groupe,.ac-note,.ac-tu,.ac-lien){background:transparent;border-radius:0}.mz .ac .ac-note{padding:4px 0;font-size:13px}.mz .ac .ac-rg{padding:8px 0;min-height:44px}.mz .ac .ac-rg+.ac-rg::before{left:0;background:var(--mz-f2)}.mz .ac .ac-rg-m b,.mz .ac-lien-t b{font-size:13.5px;line-height:19px}.mz .ac .ac-av-site{border-radius:8px}.mz .ac .ac-tuiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:0}.mz .ac .ac-tu{min-height:0;padding:6px 0}.mz .ac .ac-tu-n{font-size:20px}.mz .ac .ac-visite{margin:0 0 6px}.mz .ac .ac-rg-m small{line-height:17px;font-size:12.5px}
 .mz .ac .ac-touche{min-height:36px;padding:0 16px;border:1px solid var(--mz-f);border-radius:9px;background:transparent;font-size:13.5px}
 .mz>.sec6{margin:0!important;border:1px solid var(--mz-f)!important;border-radius:10px!important;padding:0 16px 12px!important;background:transparent!important;box-shadow:none!important}
-@media (max-width:1180px){.mz>:is(.mz-8,.mz-4){grid-column:span 6}.mz>.mz-3{grid-column:span 6}.mz-v li{grid-template-columns:44px minmax(0,1fr) auto}.mz-vl,.mz-ve{display:none}.mz-vb{grid-column:3;grid-row:1/3}.mz-vp{grid-column:2;grid-row:2;text-align:left}.mz-v li .vig{grid-row:1/3}.mz-vt small{display:none}.mz-ks{grid-template-columns:repeat(3,minmax(0,1fr))}.mz-k:nth-child(4){border-left:0}.mz-k:nth-child(n+4){border-top:1px solid var(--mz-f2)}}
+@media (max-width:1180px){.mz>:is(.mz-8,.mz-4){grid-column:span 6}.mz>.mz-3{grid-column:span 6}.mz>[data-offre]{grid-column:1/-1}.mz-v li{grid-template-columns:44px minmax(0,1fr) auto}.mz-vl,.mz-ve{display:none}.mz-vb{grid-column:3;grid-row:1/3}.mz-vp{grid-column:2;grid-row:2;text-align:left}.mz-v li .vig{grid-row:1/3}.mz-vt small{display:none}.mz-ks{grid-template-columns:repeat(3,minmax(0,1fr))}.mz-k:nth-child(4){border-left:0}.mz-k:nth-child(n+4){border-top:1px solid var(--mz-f2)}}
 @media (max-width:760px){.mz{gap:10px;padding:12px}.mz>:is(.mz-8,.mz-4,.mz-3){grid-column:1/-1}.mz-k{padding:12px 10px 10px 12px}.mz-k span{font-size:12px!important;gap:0;white-space:normal;line-height:15px!important;min-height:30px}.mz-k span svg{display:none}.mz-k b{font-size:24px;line-height:28px;margin-top:2px}.mz-barres{min-height:132px}.mz-f .vu-btn,.mz-ic,.mz-o button,.mz-choix button,.mz-lien{min-height:44px!important}.mz-ic{width:44px}.mz-avec ul{grid-template-columns:repeat(2,minmax(0,1fr))}.mz-avec li:nth-child(3){border-left:0}.mz-avec li:nth-child(n+3){border-top:1px solid var(--mz-f2)}.mz-avec header .vu-btn{min-height:44px!important}}
 `;
-  A.page = page; A.parJour = parJour; A.CSS_PAGE = CSS_PAGE; A.ICO_PAGE = I;
+  // L'ÉTAT EN UNE LIGNE (le même contenu que la fenêtre de l'icône, `html`) : relié ou non, ce qui est arrivé, ce qui reste à lire.
+  function barre(e, { TU, esc }) {
+    const T = (k, v) => esc(TU('mz_' + k, v)), L = e && e.lien;
+    if (!L || L.etat !== 'connecte') return '';   // pas relié : la carte entière (`html`) dit pourquoi et quoi faire
+    const h = (t) => { try { return new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+    const dp = e.depuis, n = (dp && dp.n) || {}, sortes = Object.keys(n).filter((k) => Number(n[k]) > 0 && A.MOTS['s_' + k]);
+    const r = Array.isArray(e.reste) ? e.reste.filter((x) => x.site === 'vinted') : null, su = r && !r.some((x) => x.etat === null), manque = su ? r.filter((x) => x.etat !== 'ok') : [];
+    return `<div class="mz-barre" data-ac-accueil data-ac-barre>
+      <span data-ac-lien="connecte"><i class="mz-pt"></i><b>${T('b_connecte')}</b>${L.dernierEnvoi ? ` ${T('b_envoye', { h: h(L.dernierEnvoi) })}` : ''}</span>
+      <span data-ac-depuis="${dp ? dp.total : 'pas-su'}"><b>${esc(A.T(dp && dp.premiere ? 'visite_premiere' : 't_depuis'))}</b> ${!dp ? '—' : sortes.length ? sortes.map((k) => `<em data-ac-sorte="${k}">${esc(A.T('s_' + k))} ${Number(n[k])}</em>`).join(' · ') : esc(A.T('rien_depuis'))}</span>
+      <span data-ac-reste="${su ? (manque.length || 'a-jour') : 'pas-su'}">${!su ? `<b>${esc(A.T('t_reste'))}</b> —` : manque.length ? `<b>${esc(A.T('t_reste'))}</b> ${manque.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener" data-ac-ouvrir="${esc(x.url)}">${esc(A.T('s_' + x.famille))}</a>`).join(', ')}` : `<b>${esc(A.T('tout_a_jour'))}</b>`}</span></div>`;
+  }
+  A.barre = barre; A.page = page; A.parJour = parJour; A.CSS_PAGE = CSS_PAGE; A.ICO_PAGE = I;
 })();
