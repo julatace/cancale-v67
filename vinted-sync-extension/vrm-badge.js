@@ -3042,6 +3042,8 @@ function vrmVerifVisible(sel) {
   .vx6 .nv8 { background: var(--nv9) !important; color: var(--n-fond) !important; border-radius: 999px !important; box-shadow: 0 0 10px 1px color-mix(in srgb, var(--nv9) 55%, transparent) !important; }
   .vx6 .nv8::before { content: none !important; }
   .vx6 .nv8n { background: #FF3B30 !important; color: #FFFFFF !important; }
+  .vc8-bande > .lien { display: inline-flex !important; align-items: center !important; width: auto !important; min-height: 44px !important; padding: 0 16px !important; border: 1px solid color-mix(in srgb, var(--n-encre) 17%, transparent) !important; border-radius: 10px !important; background: transparent !important; color: var(--n-encre) !important; font: 600 13.5px/20px var(--n-police) !important; text-decoration: none !important; }
+  @media (min-width: 761px) { .fav6-table .cel6 > .tr6 { margin-top: 0 !important; } }
   /* Les comptes : une vignette carrée, sa photo ; le compte connecté dans cet onglet est en lumière. */
   .cpt9-v { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; overflow: hidden; background: color-mix(in srgb, var(--n-encre) 11%, transparent); }
   .carte[data-grand] .cpt7-r > .cpt9-v { display: grid !important; place-items: center !important; }

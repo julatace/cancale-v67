@@ -197,7 +197,7 @@ async function panneau(nav, { offre, plan, site, scheme, largeur, hauteur, mobil
         phrasesOffre: lignes.filter((l) => /restante?s? (ce mois|aujourd’hui)|Plus de (republications|messages)|Plus d’offres/.test(l)),
         // 21 déc. : plus de capsule — un contrôle plus large que haut dont le rayon atteint la moitié de sa hauteur est une capsule.
         capsules: q('button, a, summary, [role="tab"], .filtre5, .pu6, .fl-puce, .compte6, .cherche5, .et6, .et5, .st5').filter(vis).filter((e) => !e.matches('[role="switch"], .sw7, [aria-checked]')).filter((e) => { const x = e.getBoundingClientRect(); const rr = parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0; return x.height >= 24 && x.width > x.height * 1.4 && rr >= x.height / 2 - 2; }).map((e) => (e.textContent || e.getAttribute('aria-label') || e.className).trim().slice(0, 30)),
-        choisisSansDiode: q('.filtre5[aria-pressed="true"], .pu6[aria-pressed="true"], .fl-puce[aria-pressed="true"], .seg6 button[aria-pressed="true"], .seg6 button[aria-selected="true"], .vu-seg button[aria-selected="true"], .vu-seg button[aria-pressed="true"]').filter(vis).filter((e) => !/radial-gradient/.test(getComputedStyle(e).backgroundImage)).map((e) => e.textContent.trim().slice(0, 30)),
+        choisisSansDiode: q('.filtre5[aria-pressed="true"], .pu6[aria-pressed="true"], .fl-puce[aria-pressed="true"], .seg6 button[aria-pressed="true"], .seg6 button[aria-selected="true"], .vu-seg button[aria-selected="true"], .vu-seg button[aria-pressed="true"]').filter(vis).filter((e) => { const z = getComputedStyle(e); const mot = innerWidth > 760 && parseFloat(z.borderBottomWidth) >= 2 && !/, 0\)|transparent/.test(z.borderBottomColor) && /, 0\)|transparent/.test(z.backgroundColor); return !/radial-gradient/.test(z.backgroundImage) && !mot; })   /* 26 déc. (maquette validée) : à l'ordinateur, l'onglet choisi est un MOT SOULIGNÉ de 2 px, sans aplat */.map((e) => e.textContent.trim().slice(0, 30)),
         carte: q('.of6-carte [data-offre-quota]').map((e) => { const b = e.querySelector('[data-offre-barre]'); return [e.getAttribute('data-offre-quota'), e.getAttribute('data-reste'), b ? b.getAttribute('data-offre-barre') : null, b ? Math.round(b.getBoundingClientRect().width / b.parentElement.getBoundingClientRect().width * 100) : null, e.textContent.trim()]; }),
         cartePasser: q('.of6-carte [data-offre-passer]').filter(vis).length, cartePlein: q('.of6-carte .vu-plein').length,
         upsells: q('[data-upsell]').filter(vis).filter((e) => !e.closest('[data-upsell-feuille]')).map((e) => [e.getAttribute('data-upsell'), e.hasAttribute('data-upsell-rangee') ? 'rangee' : 'carte', e.getAttribute('data-upsell-cible') || '']),
@@ -209,7 +209,7 @@ async function panneau(nav, { offre, plan, site, scheme, largeur, hauteur, mobil
         offresTete: q('[data-offres]').filter(vis).filter((e) => !e.closest('[data-volet-conv]')).length,
         filtreOffres: (() => { const b = r.querySelector('[data-msg-f="offre"] b'); return b ? b.getAttribute('data-n') : null; })(),
         contre: q('.geste6 [data-offre-contre-prix]').filter(vis).map((e) => { const st = getComputedStyle(e); let p = e.parentElement, bg = 'rgba(0, 0, 0, 0)'; while (p && /rgba\(0, 0, 0, 0\)|transparent/.test(bg = getComputedStyle(p).backgroundColor)) p = p.parentElement || (p.getRootNode() && p.getRootNode().host);
-          const g = e.closest('.contre6'); return { groupe: !!(g && g.querySelector('[data-offre-quoi="contre"]')), trait: /inset/.test(st.boxShadow) && !/0px 0px 0px 0px/.test(st.boxShadow), fondDiff: st.backgroundColor !== bg }; }),
+          const g = e.closest('.contre6'); return { groupe: !!(g && g.querySelector('[data-offre-quoi="contre"]')), trait: (/inset/.test(st.boxShadow) && !/0px 0px 0px 0px/.test(st.boxShadow)) || (parseFloat(st.borderTopWidth) >= 1 && !/, 0\)$|transparent/.test(st.borderTopColor)), fondDiff: st.backgroundColor !== bg }; }),
         fond: (() => { const c = r.querySelector('.carte'); return c ? getComputedStyle(c).backgroundColor : null; })(),
         debord: corps ? corps.scrollWidth - corps.clientWidth : null, coupes, pasSu: texte.includes('Offre pas lue'), tirets: q('[data-reste="pas-su"]').length,
       };
@@ -244,7 +244,7 @@ function jugerPanneau(nomS, sc, offre, p, tag) {
     dit(l.upsells.length <= 1, `${tag} ${k} : au plus UNE proposition d’offre au-dessus`, l.upsells);
     dit(!l.vtHors.length, `${tag} ${k} : le dégradé VTools ne vit que sous [data-offres-vtools]`, l.vtHors);
     dit(!l.capsules.length, `${tag} ${k} : aucune capsule (rayon 12 / 10)`, l.capsules);
-    dit(!l.choisisSansDiode.length, `${tag} ${k} : un filtre choisi = tuile + diode, jamais un aplat`, l.choisisSansDiode);
+    dit(!l.choisisSansDiode.length, `${tag} ${k} : un filtre choisi = tuile + diode (ou mot souligné à l’ordinateur), jamais un aplat`, l.choisisSansDiode);
     { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(l.fond || ''); const lum = m ? (+m[1] + +m[2] + +m[3]) / 3 : null; const clair = /-light-/.test(tag + '-');
       dit(lum !== null && (clair ? lum > 200 : lum < 60), `${tag} ${k} : ${clair ? 'clair = vraiment clair' : 'sombre = sombre'} (fond ${l.fond})`, l.fond); }
   }
