@@ -5,8 +5,8 @@
      Trois familles : `.n-feuille` (src/natif/Feuille.jsx), `.vrm-fs` (src/composants/SheetShell.jsx), les feuilles d'avant (F_ANCIENNES).
      Par défaut : une fenêtre au centre. Un panneau à droite, sur toute la hauteur : `[data-ro-panneau]` posé sur la feuille, ou une
      des feuilles nommées en A3. Tête 58, titre 15/600 à gauche, croix carrée à droite, pied à filet. */
-  html { --ro-fen: #0F0F11; --ro-voile: rgb(0 0 0 / .66); --ro-ombre: 0 40px 120px rgb(0 0 0 / .85); --ro-rouge: #F0616D; }
-  html:not([data-theme="dark"]) { --ro-fen: #FFFFFF; --ro-voile: rgb(10 10 12 / .38); --ro-ombre: 0 30px 90px rgb(0 0 0 / .22); --ro-rouge: #C4303D; }
+  html { --ro-fen: #0F0F11; --ro-voile: rgb(0 0 0 / .66); --ro-ombre: 0 40px 120px rgb(0 0 0 / .85); }
+  html:not([data-theme="dark"]) { --ro-fen: #FFFFFF; --ro-voile: rgb(10 10 12 / .38); --ro-ombre: 0 30px 90px rgb(0 0 0 / .22); }
   /* A1 · le voile, une seule teinte, sans flou */
   :is(.n-voile, .vrm-fs-voile, .v2-voile, .rc-voile, .n-oe-voile, .n-gc-voile, .gp-voile) { background: var(--ro-voile) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
   :is(.vrm-ui-voile, .vrm-ao-voile, .vrm-cm-voile, .vrm-idees-voile, .vrm-plan-voile, .vrm-cf-voile, .va-voile, .vrm-fia-voile) { background: var(--ro-voile) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; align-items: center !important; justify-content: center !important; }
@@ -38,14 +38,14 @@
   .n-feuille .n-groupe-carte { margin: 0 !important; padding: 0 !important; background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; overflow: hidden !important; }
 
   /* A2b · LES LISTES (dans une fenêtre et dans un écran) : rangées de 54, texte 13,5, un filet entre deux */
-  :is(.n-feuille, .vrm-main) .n-groupe-carte > .n-rangee { background: transparent !important; border: 0 !important; }
-  :is(.n-feuille, .vrm-main) .n-groupe-carte > .n-rangee + .n-rangee { border-top: 1px solid var(--ro-filet) !important; }
-  :is(.n-feuille, .vrm-main) .n-groupe-carte > .n-rangee::before { display: none !important; }
-  :is(.n-feuille, .vrm-main) .n-rangee-titre { font: 500 13.5px/19px var(--n-police) !important; letter-spacing: 0 !important; color: var(--ro-t) !important; }
-  :is(.n-feuille, .vrm-main) :is(.n-rangee-sous, .n-rangee-sous-texte) { font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
-  :is(.n-feuille, .vrm-main) .n-rangee-valeur { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
-  :is(.n-feuille, .vrm-main) .n-rangee-icone { background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--ro-t2) !important; }
-  :is(.n-feuille, .vrm-main) .n-rangee-icone svg { width: 17px !important; height: 17px !important; }
+  :is(.n-feuille, .n-poussee, .vrm-main) .n-groupe-carte > .n-rangee { background: transparent !important; border: 0 !important; }
+  :is(.n-feuille, .n-poussee, .vrm-main) .n-groupe-carte > .n-rangee + .n-rangee { border-top: 1px solid var(--ro-filet) !important; }
+  :is(.n-feuille, .n-poussee, .vrm-main) .n-groupe-carte > .n-rangee::before { display: none !important; }
+  :is(.n-feuille, .n-poussee, .vrm-main) .n-rangee-titre { font: 500 13.5px/19px var(--n-police) !important; letter-spacing: 0 !important; color: var(--ro-t) !important; }
+  :is(.n-feuille, .n-poussee, .vrm-main) :is(.n-rangee-sous, .n-rangee-sous-texte) { font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
+  :is(.n-feuille, .n-poussee, .vrm-main) .n-rangee-valeur { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  :is(.n-feuille, .n-poussee, .vrm-main) .n-rangee-icone { background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--ro-t2) !important; }
+  :is(.n-feuille, .n-poussee, .vrm-main) .n-rangee-icone svg { width: 17px !important; height: 17px !important; }
 
   /* A3 · LE PANNEAU À DROITE (aide, notifications, détail) */
   .n-feuille:is([data-ro-panneau], [data-alertes-feuille]) { left: auto !important; right: 0 !important; top: 0 !important; bottom: 0 !important; translate: none !important; width: min(480px, 100vw) !important; height: 100dvh !important; max-height: none !important; border-width: 0 0 0 1px !important; border-radius: 0 !important; }
@@ -99,7 +99,7 @@
   :is(.n-feuille, .vrm-fs, .n-poussee) :is(.n-bouton, .n-v4-plein, .sb-btn-plein, .vrm-b) > :is(.n-bouton-libelle, .n-bouton-icone, span) { font: inherit !important; color: inherit !important; }
   :is(.n-feuille, .vrm-fs, .n-poussee) .n-bouton[data-n-variante="texte"] { border: 1px solid transparent !important; border-radius: 8px !important; background: transparent !important; color: var(--ro-t2) !important; font: 500 13.5px/20px var(--n-police) !important; }
   :is(.n-feuille, .vrm-fs, .n-poussee) :is(.n-bouton, .n-v4-plein, .sb-btn-plein, .vrm-b.vrm-b-primaire):is(:disabled, [aria-disabled="true"]) { opacity: .4 !important; }
-  :is(.n-feuille, .vrm-main, .vrm-fs, .n-poussee) .n-bouton[data-n-variante="danger"], .vrm-fs.vrm-confirmation[data-confirmation="irreversible"] .vrm-b.vrm-b-primaire { border: 1px solid color-mix(in srgb, var(--ro-rouge) 45%, transparent) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-rouge) !important; font: 500 13.5px/20px var(--n-police) !important; }
+  :is(.n-feuille, .vrm-main, .vrm-fs, .n-poussee) .n-bouton[data-n-variante="danger"], .vrm-fs.vrm-confirmation[data-confirmation="irreversible"] .vrm-b.vrm-b-primaire { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; font: 500 13.5px/20px var(--n-police) !important; }
 
   /* A8 · LES CHAMPS */
   :is(.n-feuille, .vrm-fs, .n-poussee, .vrm-ui-feuille, .v2-feuille, .vrm-ao-feuille, .vrm-cm-feuille, .gp-feuille) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]), select, textarea):not(.n-recherche-champ, [class*="recherche"] input, [data-aide-champ]) { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; font-size: 13.5px !important; }
@@ -137,7 +137,7 @@
   .n-pourquoi > summary { font: 500 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
   .n-pourquoi > summary:hover { color: var(--ro-t) !important; }
   .n-pourquoi .n-pourquoi-texte { font: 400 13px/20px var(--n-police) !important; color: var(--ro-t2) !important; }
-  :is(.vrm-main, .n-feuille) .n-pastille { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; font: 500 13px/18px var(--n-police) !important; }
+  :is(.vrm-main, .n-feuille, .n-poussee) .n-pastille { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; font: 500 13px/18px var(--n-police) !important; }
   .vrm-main .n-groupe-titre, .vrm-main .n-groupe-titre-texte { font: 600 14px/20px var(--n-police) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ro-t) !important; }
 
   /* ════ B · LES ÉCRANS DE CE LOT ════ */
@@ -479,7 +479,7 @@
   /* B15 · suites */
   .vrm-main .vrm-set .vrm-pm-contenu, .vrm-main .vrm-set .vrm-pm-contenu .vrm-pm-cat { max-width: 1040px !important; width: 100% !important; }
   .vrm-main .n-menu .n-grille-menu-tuiles > .n-tuile-menu { width: 100% !important; box-sizing: border-box !important; }
-  :is(.vrm-main, .n-feuille) .n-plaque { background: transparent !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 5px !important; box-shadow: none !important; }
+  :is(.vrm-main, .n-feuille, .n-poussee) .n-plaque { background: transparent !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 5px !important; box-shadow: none !important; }
 
   /* D4 · la recherche ouverte : une fenêtre au centre, le champ en tête, les résultats dessous (toucher dehors ou Échap ferme, comme avant) */
   .vrm-recherche.vrm-recherche-volets[data-recherche-ouverte="1"] { position: fixed !important; top: 84px !important; left: 50% !important; right: auto !important; transform: translateX(-50%) !important; width: min(680px, calc(100vw - 48px)) !important; max-width: none !important; margin: 0 !important; padding: 0 !important; height: 48px !important; border-radius: 12px !important; box-shadow: 0 0 0 200vmax var(--ro-voile) !important; background: transparent !important; z-index: 18500 !important; }
@@ -509,7 +509,6 @@
   .vrm-main .vrm-ms-stock .et-etage::after { box-shadow: none !important; background: var(--ro-filet-2) !important; }
   .vrm-main .vrm-ms-stock .et-plaque .n-plaque { background: rgb(10 10 11 / .82) !important; border-color: transparent !important; color: #F4F4F5 !important; }
   .vrm-main .vrm-ms-stock .et-plaque .n-plaque * { color: #F4F4F5 !important; }
-  .vrm-main .vrm-ms-stock .et-plaque .n-plaque[data-n-doublon], .vrm-main .vrm-ms-stock .et-plaque .n-plaque.is-doublon { border-color: var(--ro-rouge) !important; }
   .vrm-main .n-menu .n-grille-menu-tuiles > .n-tuile-menu { grid-column: auto !important; }
   .vrm-main .n-page-contenu > .n-groupe > .n-groupe-carte.is-nu, .vrm-main .n-page-contenu > .n-bouton-bloc { margin-left: 0 !important; }
 
@@ -640,5 +639,42 @@
   .vrm-main .n-fsc-colle .n-fsc-defile { align-items: center !important; gap: 6px !important; margin: 0 !important; padding: 0 !important; height: 44px !important; }
   .vrm-main .n-fsc-colle .n-fsc-defile > * { margin: 0 !important; flex: none !important; }
   .vrm-main .n-fsc-colle .n-fsc-defile > .n-fp-paslu { color: var(--ro-t3) !important; padding: 0 6px !important; display: inline-flex !important; align-items: center !important; }
+
+  /* B20 · les pièces des réglages ouverts : le même cadre à filet, les mêmes boutons */
+  .vrm-main .vrm-set [data-sous-ecran] :is(.vrm-apparence, .vrm-notif-groupe-corps, .vrm-settings-guide, details[style], div[style*="background"]) { background: transparent !important; background-image: none !important; box-shadow: none !important; }
+  .vrm-main .vrm-set [data-sous-ecran] :is(.vrm-notif-groupe-corps, .vrm-settings-guide, details[style]) { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; }
+  .vrm-main .vrm-set .vrm-set-carte:has(> .vrm-apparence) { padding: 0 !important; overflow: hidden !important; }
+  .vrm-main .vrm-set .vrm-set-carte > .vrm-apparence { border: 0 !important; border-radius: 0 !important; }
+  .vrm-main .vrm-set .vrm-apparence > button { font: 500 13.5px/20px var(--n-police) !important; min-height: 48px !important; padding-inline: 16px !important; }
+  .vrm-main .vrm-set .vrm-apparence > button + button { border-top: 1px solid var(--ro-filet) !important; }
+  :is(.vrm-main .vrm-set, .vrm-ao-feuille) .vrm-ao-second, .vrm-main .vrm-set .vrm-recto-lien { min-height: 36px !important; padding: 7px 14px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-main .vrm-set .vrm-etiq-tuile { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
+  .vrm-main .vrm-set .vrm-etiq-tuile[aria-pressed="true"] { background: var(--ro-3) !important; border-color: var(--ro-t3) !important; }
+  .vrm-main .vrm-set [data-sous-ecran], .vrm-main .vrm-set [data-sous-ecran] > *, .vrm-main .vrm-set [data-sous-ecran] .n-page-contenu { max-width: none !important; }
+  .vrm-main .vrm-set [data-email-abonnements], .vrm-main .vrm-set [data-sous-ecran] .vrm-emails-prefs { background: transparent !important; }
+
+  /* A14 · LA PAGE QUI COUVRE L'ÉCRAN (fiche d'un compte…) : ligne de titre de 60, retour à gauche puis le nom, blocs à filet */
+  .n-poussee:not([data-n-volet]) { background: var(--ro-page) !important; }
+  .n-poussee:not([data-n-volet]) > .n-barre-titre { box-sizing: border-box !important; display: flex !important; align-items: center !important; gap: 14px !important; height: 60px !important; min-height: 60px !important; padding: 0 24px !important; background: var(--ro-page) !important; border: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .n-poussee:not([data-n-volet]) > .n-barre-titre > .n-barre-gauche { flex: none !important; width: auto !important; }
+  .n-poussee:not([data-n-volet]) > .n-barre-titre > .n-barre-centre { flex: 1 1 auto !important; width: auto !important; margin: 0 !important; padding: 0 0 0 14px !important; border-left: 1px solid var(--ro-filet) !important; opacity: 1 !important; text-align: left !important; font: 600 17px/24px var(--n-police) !important; letter-spacing: -.01em !important; color: var(--ro-t) !important; }
+  .n-poussee:not([data-n-volet]) > .n-barre-titre > .n-barre-droite { flex: none !important; width: auto !important; }
+  .n-poussee:not([data-n-volet]) .n-barre-retour { border-radius: 8px !important; font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .n-poussee:not([data-n-volet]) .n-barre-retour-libelle { font: inherit !important; color: inherit !important; }
+  .n-poussee:not([data-n-volet]) > .n-page-contenu { box-sizing: border-box !important; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 20px 32px 40px !important; }
+  .n-poussee:not([data-n-volet]) .n-groupe { margin: 0 0 20px !important; padding: 0 !important; }
+  .n-poussee:not([data-n-volet]) .n-groupe-tete { margin: 0 0 8px !important; padding: 0 !important; }
+  .n-poussee:not([data-n-volet]) :is(.n-groupe-titre, .n-groupe-titre-texte) { margin: 0 !important; padding: 0 !important; font: 600 14px/20px var(--n-police) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ro-t) !important; }
+  .n-poussee:not([data-n-volet]) .n-groupe-carte { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; overflow: hidden !important; }
+  :is(.n-poussee, .n-feuille) .n-groupe-carte > .n-rangee > .n-rangee-corps { background: transparent !important; }
+  :is(.n-poussee, .n-feuille) .n-groupe-carte > .n-rangee > :is(button, a).n-rangee-corps:hover { background: var(--ro-2) !important; }
+  .n-poussee:not([data-n-volet]) .n-groupe-carte > .n-rangee > .n-rangee-corps { padding-inline: 16px !important; min-height: 56px !important; }
+  .n-poussee .n-adist-segment { margin: 0 0 12px !important; padding: 0 !important; }
+  .n-poussee .n-adist-segment > .n-segmente { width: max-content !important; margin: 0 !important; }
+  :is(.n-poussee, .vrm-main) .vrm-cl-avatar { border-radius: 12px !important; background: var(--ro-3) !important; }
+  :is(.n-poussee, .vrm-main) .vrm-cl-etat { padding: 0 !important; background: transparent !important; }
+  .vrm-main .vrm-set .vrm-np-mails-corps { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; }
+  .vrm-main .vrm-set .vrm-tes-donnees { max-width: none !important; }
+  .n-feuille.sr-feuille[data-n-detente="pleine"] { height: auto !important; }
 }
 }
