@@ -38,7 +38,6 @@ async function fabriquer() {
     "export { videoTuto } from './src/tutoVideo.js';",
     "export { REGLES_A_POSER, reglesLues, basculerRegle } from './src/tutoBoite.js';",
     "export { marque } from './src/plateformes/marques.js';",
-    "export { cleTransporteur } from './src/transporteursVisuels.js';",
     "export { documentCadre } from './src/cadreEmail.js';",
     "export { tr } from './src/i18n/index.js';",
   ].join('\n');

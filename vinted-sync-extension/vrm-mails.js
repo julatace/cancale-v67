@@ -104,8 +104,9 @@
   //  demander(message, cb) : le fond · offres(plan) : la feuille des offres du panneau · aller({ k, tx, suivi }) : ouvre la vente ou le
   //  colis du panneau PAR SON NUMÉRO, `false` s'il n'est pas dans ce qui a été lu · hauteur() : la place sous la barre du panneau.
   // LA MARQUE de l'expéditeur : celle de l'app — le logo du transporteur (vrm-ui.js, copie), celui du site à l'encre, sinon deux lettres.
+  const TRANSP = { 'Mondial Relay': 'mondialrelay', Chronopost: 'chronopost', 'La Poste': 'colissimo', 'Relais Colis': 'relaiscolis', 'Vinted Go': 'vintedgo' };   // le nom lu (`expediteurLisible`) ⇒ la clé du logo
   function marqueHtml(from) {
-    const site = M.siteExpediteur(from), nom = M.expediteurLisible(from), tp = site && nom !== 'Vinted Go' ? '' : M.cleTransporteur(nom), logo = tp && U.logoTransp ? U.logoTransp(tp, 38) : '';
+    const site = M.siteExpediteur(from), nom = M.expediteurLisible(from), tp = TRANSP[nom] || '', logo = tp && U.logoTransp ? U.logoTransp(tp, 38) : '';
     if (logo) return `<span class="av lo" data-logo="${esc(tp)}" aria-hidden="true">${logo}</span>`;
     const m = site && M.marque(site); if (!m) return `<span class="av" aria-hidden="true">${esc(M.monogramme(nom))}</span>`;
     const h = Math.min(20 * m.echelle, (26 * m.vb[3]) / m.vb[2]);
