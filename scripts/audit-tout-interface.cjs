@@ -85,12 +85,16 @@ const BG = sansCommentaires(fs.readFileSync(SRC, 'utf8'));
 //    fabriquées sont les requêtes de la PAGE (`fetch(adr, { method: 'POST', credentials: 'include'` dans l'onglet vinted.fr),
 //    et elles n'existent que dans les deux portes à liste blanche : `vintedPageFavori` (ECRITURES_FAVORI) et `vintedPageRepub`
 //    (ECRITURES_REPUB), chacune refusant d'abord toute adresse hors de sa liste.
-{ /* (23 déc., 5.786) la suppression d'un BROUILLON part en DELETE par la même porte (ECRITURE_SUPPR_BROUILLON, `methodeRepub`) */ const re = /\bfetch\s*\(\s*adr\s*,\s*\{\s*method\s*:\s*(?:meth === 'DELETE' \? 'DELETE' : )?'POST'|\.open\s*\(\s*'POST'\s*,\s*adr\b/g; /* 5.583 : l'écriture des favoris part en XMLHttpRequest */ let m; const hors = [];
+{ /* (23 déc., 5.786) la suppression d'un BROUILLON part en DELETE par la même porte (ECRITURE_SUPPR_BROUILLON, `methodeRepub`) */ const re = /\bfetch\s*\(\s*adr\s*,\s*\{\s*method\s*:\s*(?:meth === 'DELETE' \? 'DELETE' : )?'POST'|\.open\s*\(\s*(?:'POST'|meth)\s*,\s*adr\b/g; /* 5.583 : l'écriture des favoris part en XMLHttpRequest */ let m; const hors = [];
   const portes = [['vintedPageFavori', 'ecritureFavoriPermise'], ['vintedPageRepub', 'ecritureRepubPermise'], ['vintedPagePhotoMsg', 'ecriturePhotoMsgPermise']];   // (23 déc., 5.784) + la photo d'un message
   const debut = (nom) => BG.search(new RegExp('async function ' + nom + '\\s*\\('));
   const zones = portes.map(([nom, garde]) => { const k = debut(nom); if (k < 0) return null;
     const o = BG.indexOf('{', BG.indexOf(')', k)); let p = 0, e = o; for (let i = o; i < BG.length; i++) { if (BG[i] === '{') p++; else if (BG[i] === '}') { p--; if (!p) { e = i; break; } } }
-    const tete = BG.slice(o, o + 300); return { nom, a: o, b: e, garde: new RegExp('if\\s*\\(\\s*!\\s*' + garde + '\\s*\\(').test(tete) }; });
+    const tete = BG.slice(o, o + 300); return { nom, a: o, b: e, garde: new RegExp('if\\s*\\(\\s*(?:options\\.offre === true \\? !ecritureOffrePermise\\([^)]*\\) : )?!\\s*' + garde + '\\s*\\(').test(tete) }; });
+  // (26 déc., 5.806) accepter, refuser, contre-offrir : trois adresses, celles de SA transaction et de SON offre, aucune autre.
+  { const s = BG.slice(BG.indexOf('function ecritureOffrePermise(')); const f = new Function(s.slice(0, s.indexOf('\n}') + 2) + '; return ecritureOffrePermise;')(); const o = { tx: '12', oid: '34' };
+    dit(f('PUT', '/api/v2/transactions/12/offer_requests/34/accept', o) && f('PUT', '/api/v2/transactions/12/offer_requests/34/reject', o) && f('POST', '/api/v2/transactions/12/offers', o)
+      && !f('PUT', '/api/v2/transactions/13/offer_requests/34/accept', o) && !f('PUT', '/api/v2/transactions/12/offers', o) && !f('POST', '/api/v2/transactions/12/offer_requests/34/accept', o) && !f('PUT', '/api/v2/items/12', o) && !f('PUT', '/api/v2/transactions/12/offer_requests/34/accept', {}), 'T2b — une offre : trois adresses permises, celles de CETTE transaction'); }
   while ((m = re.exec(BG))) { if (!zones.some((z) => z && m.index > z.a && m.index < z.b)) hors.push('l.' + ligneDe(BG, m.index)); }
   const n = (BG.match(re) || []).length;
   dit(!hors.length && zones.every((z) => z && z.garde) && n === 3, "T2b — les écritures par la page n'existent que dans vintedPageFavori, vintedPageRepub et vintedPagePhotoMsg, chacune gardée d'abord par sa liste blanche", JSON.stringify({ hors, n, zones: zones.map((z) => z && [z.nom, z.garde]) })); }

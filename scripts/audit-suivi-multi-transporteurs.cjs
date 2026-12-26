@@ -113,7 +113,7 @@ const nums = (d) => String((d && d.suivisVinted) || '').split(',').filter(Boolea
       dit(l.length >= 1 && l[0].chemin.includes(TX), 'l’achat au point relais sans sa liste est relu EN PREMIER', l.map((v) => v.chemin.split('/')[4]).join(' '));
       const d = lignes[`harvest_111_suivi_${TX}`];
       dit(nums(d).includes(N1) && nums(d).includes(N2), 'sa ligne reçoit son 2e n°', d && d.suivisVinted);
-      dit(f.j.vinted.filter((v) => /\/transactions\//.test(v.chemin)).length <= 3, 'toujours au plus 3 lectures par visite (le budget « suivi »)', f.j.vinted.length);
+      dit(f.j.vinted.filter((v) => /\/transactions\//.test(v.chemin)).length <= 10, 'toujours au plus 10 lectures par visite (5.806 : `SUIVI_MAX_PAR_VISITE`, le compte à part du suivi)', f.j.vinted.length);
       dit(f.j.maxEnVol <= 1, 'une requête Vinted à la fois', f.j.maxEnVol);
       // D. la visite suivante (plus tard que le mémo de 3 h) : la liste est lue, l'achat arrivé ne coûte plus de lecture
       const lus1 = lusJ(f).filter((v) => v.chemin.includes(TX)).length;

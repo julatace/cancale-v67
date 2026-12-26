@@ -29,6 +29,7 @@ let ok = 0, ko = 0;
 const dit = (c, msg, det) => { if (c) { ok++; console.log('✅ ' + msg); } else { ko++; console.log('❌ ' + msg + (det ? '  → ' + det : '')); } };
 
 const UID = '111';
+const MEMBRE = 700111;   // (26 déc., 5.806) la vraie forme : l'auteur d'un message est `user.id` du PROFIL, jamais l'id de la session (mesuré sur tous ses comptes)
 const nowISO = () => new Date().toISOString();
 
 // Une conversation captée qui porte UNE offre en attente de CE compte.
@@ -65,6 +66,7 @@ function monter({ offres, actif = true, msgRefus = '', store = {}, lectureKO, co
   // (22 nov., intégration) 5.432 (garde du prix) : une acceptation SEULE exige le prix ACTUEL lu (« pas su » ⇒ rien) et pas plus de
   // 40 % sous lui : le dressing LU de ce compte sert chaque annonce à 1,2 × l'offre (inventé, comme le reste).
   lignes[`harvest_${UID}_listings`] = { capturedAt: nowISO(), payload: { items: offres.map((o) => ({ id: Number(o.item), title: 'Paire', price: { amount: String(Math.round(Number(o.price) * 120) / 100) } })) } };
+  lignes[`harvest_${UID}_profile`] = { capturedAt: nowISO(), payload: { user: { id: MEMBRE, login: 'compte_a' } } };
   if (ligneReglages) lignes.vrm_reglages_auto = { v: 1, cles: ligneReglages };
   return faireFond({
     src, lignes, connecte, store, lectureKO,
@@ -94,7 +96,7 @@ async function run(opts) {
 const OFFRE = { item: 444, tx: 9001, oid: 7001, price: 45, min: 40 };   // 45 ≥ 40
 
 const corpsMessages = (j) => j.vinted.filter((v) => v.methode === 'POST' && /\/conversations\/[^/]+\/replies$/.test(v.chemin)).map((v) => { try { return JSON.parse(v.corps).reply.body; } catch (_) { return '?'; } });
-const MSG_VENDEUR = { entity_type: 'message', entity: { id: 1, user_id: Number(UID), body: 'Bonjour, toujours disponible' } };
+const MSG_VENDEUR = { entity_type: 'message', entity: { id: 1, user_id: MEMBRE, body: 'Bonjour, toujours disponible' } };
 const MSG_ACHETEUR = { entity_type: 'message', entity: { id: 2, user_id: 500, body: 'Bonjour, elle taille grand ?' } };
 const MSG_SYSTEME = { entity_type: 'status_message', entity: { title: 'Offre envoyée' } };
 // Les scènes du message après l'acceptation (rendues en liste : `--mutation` les rejoue sur une règle réaffaiblie).
@@ -107,7 +109,7 @@ async function scenariosMessage(src) {
     dit2(accepts(f.j) === 1 && corpsMessages(f.j).length === 1, "M2 l'ACHETEUR a écrit (et un message du système) : la conversation n'est pas engagée par toi, le message part", JSON.stringify(corpsMessages(f.j))); }
   { const { f } = await run({ offres: [{ ...OFFRE, avant: [MSG_VENDEUR] }], src });
     dit2(accepts(f.j) === 1 && corpsMessages(f.j).length === 0, "M3 tu as déjà écrit dans la conversation : l'offre est acceptée, AUCUN message", JSON.stringify(corpsMessages(f.j))); }
-  { const { f } = await run({ offres: [{ ...OFFRE, avant: [{ entity_type: 'offer_message', entity: { user_id: Number(UID), price: { amount: '50' } } }] }], src });
+  { const { f } = await run({ offres: [{ ...OFFRE, avant: [{ entity_type: 'offer_message', entity: { user_id: MEMBRE, price: { amount: '50' } } }] }], src });
     dit2(accepts(f.j) === 1 && corpsMessages(f.j).length === 0, "M4 tu as déjà fait une offre dans la conversation : engagée, AUCUN message", JSON.stringify(corpsMessages(f.j))); }
   { const { f } = await run({ offres: [{ ...OFFRE, avant: [{ entity_type: 'message', entity: { id: 3, body: 'auteur pas lu' } }] }], src });
     dit2(accepts(f.j) === 1 && corpsMessages(f.j).length === 0, "M5 un message sans auteur lisible : « pas su » ≠ « pas engagée », AUCUN message", JSON.stringify(corpsMessages(f.j))); }

@@ -996,3 +996,7 @@ html:root:root:root body [data-bilan-partage] .n-actions .n-bouton.n-action { mi
 @media (max-width: 767px) {
   html:root:root:root:root:root:root:root:root:root:root body :is([data-arg-nav-large], [data-arg-pilules]) :is(.n-v3-pilule, .n-contour, .n-segmente-choix):is(.is-actif, [aria-pressed="true"], [aria-checked="true"])::before { display: none !important; content: none !important; }
 }
+/* (26 déc., capture iPhone de Julien) le « ? » du titre Argent portait un carré gris collé au titre : nu, comme sur Annonces. */
+@media (max-width: 767px) {
+  html:root:root:root:root:root:root:root:root body .n-v3-tete .n-v3-aide .vrm-aide-bouton { background: none !important; box-shadow: none !important; }
+}
