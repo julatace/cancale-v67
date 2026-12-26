@@ -42,6 +42,8 @@ async function ouvrirFiche(nav, W, sombre, { panne = false } = {}) {
   await P.pret(o.pg);
   await o.pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: '3102' })));
   await o.pg.waitForSelector('[data-fiche-paire]', { timeout: 15000 }).catch(() => {});
+  // Au téléphone, la fiche en affiche (v4) range les courbes derrière « ⋯ » puis « Plus » : deux vrais touchers.
+  if (W < 760) for (const b of ['[data-fd-actions-ouvrir]', '[data-fd-v4-reste]']) { await o.pg.waitForSelector(b, { timeout: 15000 }).then((e) => e.click()).catch(() => {}); await o.pg.waitForTimeout(500); }
   return o;
 }
 
@@ -107,6 +109,7 @@ async function ouvrirDirect(nav, W, sombre, url, direct) {
     await o.pg.reload({ waitUntil: 'domcontentloaded' });
   }
   await P.pret(o.pg);
+  await o.pg.waitForSelector('[data-ext-details] > summary', { timeout: 25000 }).then((e) => e.click()).catch(() => {});
   return o;
 }
 const lireDirect = (pg, lieu) => pg.evaluate((lieu) => { const g = document.querySelector(`[data-direct-lieu="${lieu}"]`); if (!g) return null;
@@ -114,16 +117,19 @@ const lireDirect = (pg, lieu) => pg.evaluate((lieu) => { const g = document.quer
   return { code: g.getAttribute('data-direct'), lignes: [...g.querySelectorAll('[data-direct-ligne]')].map((x) => x.getAttribute('data-direct-ligne')), texte: g.innerText, arreter: !!g.querySelector('[data-direct-arreter]'), reprendre: !!g.querySelector('[data-direct-reprendre]'), btns, deborde: document.documentElement.scrollWidth - innerWidth }; }, lieu).catch(() => null);
 const attendreDirect = async (pg, lieu, bon, ms = 25000) => { const t0 = Date.now(); let v = null; while (Date.now() - t0 < ms) { v = await lireDirect(pg, lieu); if (v && bon(v)) return v; await pg.waitForTimeout(400); } return v; };
 
+// Le tableau de bord d'Aujourd'hui n'affiche plus « En direct » (décembre) : la ligne et « Tout arrêter » sont sur la page Extension,
+// sous « Détails » (2 déc., « je ne veux plus de texte »). On juge là où le vendeur les a, au bout d'un vrai toucher sur « Détails ».
+const LIEU = () => ({ lieu: 'extension', url: '?tab=extension' });
 async function scenarioD(nav, W, sombre) {
   const nom = `direct-${W}-${sombre ? 'sombre' : 'clair'}`;
   console.log(`\nD · ${nom}`);
   const t = Date.now();
-  const { ctx, pg, erreurs } = await ouvrirDirect(nav, W, sombre, '?tab=journee', { v: 1, at: t, tout: 0, arret: false, action: { sorte: 'republier', actif: true, enCours: true, fait: 2, total: 6, prochain: null, verification: false, uid: '111', maj: t, fin: null } });
+  const { ctx, pg, erreurs } = await ouvrirDirect(nav, W, sombre, LIEU(W).url, { v: 1, at: t, tout: 0, arret: false, action: { sorte: 'republier', actif: true, enCours: true, fait: 2, total: 6, prochain: null, verification: false, uid: '111', maj: t, fin: null } });
   try {
     // L'état « frais » : l'heure de la dernière nouvelle se renouvelle comme le ferait l'extension.
     await pg.evaluate(() => { setInterval(() => { if (window.__etatBanc.direct && window.__etatBanc.direct.action && window.__etatBanc.direct.action.actif) window.__etatBanc.direct.action.maj = Date.now(); }, 1000); });
-    const v = await attendreDirect(pg, 'journee', (x) => x.code === 'action');
-    dit(v && v.code === 'action' && v.lignes[0] === 'direct.republier.n' && /Republie 3\/6/.test(v.texte), `${nom} : « Republie 3/6 » en tête d’Aujourd’hui`, v);
+    const v = await attendreDirect(pg, LIEU(W).lieu, (x) => x.code === 'action');
+    dit(v && v.code === 'action' && v.lignes[0] === 'direct.republier.n' && /Republie 3\/6/.test(v.texte), `${nom} : « Republie 3/6 » sur la page Extension, sous « Détails »`, v);
     dit(v && v.arreter && v.btns.every((b) => b.h >= 44 || W > 600), `${nom} : « Tout arrêter » (≥ 44 px au doigt)`, v && v.btns);
     dit(v && v.deborde <= 1, `${nom} : aucun débordement`, v && v.deborde);
     await pg.screenshot({ path: path.join(SHOTS, nom + '-1.png') }).catch(() => {});
@@ -134,7 +140,7 @@ async function scenarioD(nav, W, sombre) {
     // L'extension a arrêté : son état change, elle prévient l'app (maj · direct) — la ligne suit sans recharger.
     await pg.evaluate(() => { const n = Date.now(); window.__etatBanc = Object.assign({}, window.__etatBanc, { direct: { v: 1, at: n, tout: n, arret: false, action: { sorte: 'republier', actif: false, enCours: false, fait: 2, total: 6, uid: '111', maj: n, fin: { at: n, raison: 'arret' } } } });
       window.postMessage({ __vmr: 'evt', evt: { type: 'maj', quoi: 'direct' } }, '*'); });
-    const v2 = await attendreDirect(pg, 'journee', (x) => x.code === 'tout', 8000);
+    const v2 = await attendreDirect(pg, LIEU(W).lieu, (x) => x.code === 'tout', 8000);
     dit(v2 && v2.code === 'tout' && !v2.arreter && !v2.lignes.length, `${nom} : la ligne suit en direct, sans recharger : tout arrêté ⇒ elle se tait (le bandeau de la coque le dit, rien en double)`, v2);
     await pg.screenshot({ path: path.join(SHOTS, nom + '-2.png') }).catch(() => {});
     dit(!erreurs.length, `${nom} : aucune erreur d’app`, erreurs.join(' | '));
@@ -143,9 +149,9 @@ async function scenarioD(nav, W, sombre) {
 async function scenarioDFige(nav) {
   console.log('\nD · action figée depuis 10 min (390)');
   const t = Date.now();
-  const { ctx, pg, erreurs } = await ouvrirDirect(nav, 390, false, '?tab=journee', { v: 1, at: t, tout: 0, arret: false, action: { sorte: 'republier', actif: true, enCours: true, fait: 2, total: 6, uid: '111', maj: t - 10 * 60000, fin: null } });
+  const { ctx, pg, erreurs } = await ouvrirDirect(nav, 390, false, LIEU(390).url, { v: 1, at: t, tout: 0, arret: false, action: { sorte: 'republier', actif: true, enCours: true, fait: 2, total: 6, uid: '111', maj: t - 10 * 60000, fin: null } });
   try {
-    const v = await attendreDirect(pg, 'journee', (x) => x.code !== 'lecture');
+    const v = await attendreDirect(pg, LIEU(390).lieu, (x) => x.code !== 'lecture');
     dit(v && v.code === 'muette' && !/Republie/.test(v.texte) && !v.arreter && /ne dit plus rien/.test(v.texte), 'D-figée : plus « Republie » : « — · l’extension ne dit plus rien depuis HH:MM »', v);
     await pg.screenshot({ path: path.join(SHOTS, 'direct-figee-390.png') }).catch(() => {});
     dit(!erreurs.length, 'D-figée : aucune erreur d’app', erreurs.join(' | '));
@@ -153,10 +159,12 @@ async function scenarioDFige(nav) {
 }
 async function scenarioDAbsente(nav, W) {
   console.log(`\nD · pas d’extension (${W})`);
-  const { ctx, pg, erreurs } = await ouvrirDirect(nav, W, false, '?tab=journee', undefined);
+  const { ctx, pg, erreurs } = await ouvrirDirect(nav, W, false, LIEU(W).url, undefined);
   try {
-    const v = await attendreDirect(pg, 'journee', (x) => x.code !== 'lecture', 30000);
-    dit(v && v.code === 'absente' && /extension pas ouverte/.test(v.texte) && !/Rien en cours/.test(v.texte), `D-absente-${W} : « — · extension pas ouverte » (jamais « tout va bien »)`, v);
+    // Sans extension, la page ne montre aucune ligne « En direct » : elle dit l'étape « Extension · À faire ».
+    await pg.waitForFunction(() => /Extension\s+À faire/.test(document.body.innerText), null, { timeout: 30000 }).catch(() => {});
+    const v = await pg.evaluate(() => ({ direct: [...document.querySelectorAll('[data-direct]')].map((x) => x.getAttribute('data-direct')), aFaire: /Extension\s+À faire/.test(document.body.innerText), rien: /Rien en cours|Republie/.test(document.body.innerText) }));
+    dit(v.aFaire && !v.rien && v.direct.every((c) => c === 'absente'), `D-absente-${W} : l’étape « Extension · À faire » est dite, rien n’est annoncé en cours`, v);
     await pg.screenshot({ path: path.join(SHOTS, `direct-absente-${W}.png`) }).catch(() => {});
     dit(!erreurs.length, `D-absente-${W} : aucune erreur d’app`, erreurs.join(' | '));
   } finally { await ctx.close(); }
