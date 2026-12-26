@@ -19,6 +19,7 @@ import { Lab, VignetteV4, titreTaille } from '../natif/v4.jsx';
 import { cx } from '../natif/outils.js';
 import { lettresMeubles, libelleCase, estPortant } from './casesV4.js';
 import './aexpedier.css';
+import '../natif/refonte-onglets.css';
 
 // L'adresse d'une case (« B7 ») et le meuble en mots (« Étagère A · case 7 »), lus de la place notée (`ou`), jamais devinés.
 export function adresseDe(ou, lettres) {
@@ -42,11 +43,20 @@ export function DepuisVisite({ d, oublier }) {
 }
 
 // `ordi` : à l'ordinateur, la MÊME forme que « À ranger » (Groupe + Rangee, alignés) ; au téléphone, la liste v4 (Lab + LigneListe).
-function Liste({ ordi, titre, quoi, n, lignes }) {
+// (26 déc., refonte des onglets) Les premiers seulement, puis « Voir les N autres » : à l'ordinateur la liste vit À CÔTÉ de l'étagère, au
+// téléphone elle ne repousse plus les meubles de trente rangées. Une ligne qui part ou qui arrive est toujours montrée (son mouvement).
+const MONTRES = { ordi: 6, tel: 4 };
+function Liste({ ordi, titre, quoi, n, lignes: toutes }) {
+  const [tout, setTout] = React.useState(false);
+  const max = ordi ? MONTRES.ordi : MONTRES.tel;
+  const replie = !tout && toutes.length > max + 1;
+  const lignes = replie ? toutes.filter((l, i) => i < max || /is-(sort|entre)/.test(l.className || '')) : toutes;
+  const suite = toutes.length > max + 1 ? <button type="button" className="ro-suite" aria-expanded={tout} onClick={() => setTout((v) => !v)} data-stx-suite={quoi} data-stx-reste={String(toutes.length - lignes.length)}>{tout ? tr('ro.replier') : tr('ro.voirAutres', { n: nombre(toutes.length - lignes.length) })}</button> : null;
   if (ordi) return (
     <Groupe titre={titre} className="stx stx-ordi" attrs={{ 'data-stx': quoi, 'data-stx-n': String(n) }}>
       {lignes.map((l) => <Rangee key={l.cle} className={l.className} vignette={<Vignette src={l.photo || ''} alt=""/>} titre={l.titre || '—'} sousTitre={l.sous}
         fin={l.fin} onClick={l.onClick} attrs={l.attrs}/>)}
+      {suite}
     </Groupe>);
   return (
     <section className="stx" data-stx={quoi} data-stx-n={String(n)}>
@@ -54,6 +64,7 @@ function Liste({ ordi, titre, quoi, n, lignes }) {
       <ListeGroupee attrs={{ 'data-stx-liste': quoi }}>
         {lignes.map((l) => <LigneListe key={l.cle} className={l.className} image={<VignetteV4 src={l.photo || ''} alt=""/>} titre={l.titre ? titreTaille(l.titre, null) : '—'}
           sous={l.sous} fin={l.fin} onClick={l.onClick} attrs={l.attrs}/>)}
+        {suite}
       </ListeGroupee>
     </section>);
 }

@@ -1,0 +1,87 @@
+/* ── src/natif/refonte-onglets.css — LES ONGLETS REFAITS (26 déc. 2026) ─────────────────────────────────────────────────
+   Stock, E-mails, Favoris, Semaine, Litiges, Automatisations, À distance, Extension, Connexions, Mes sites, Parrainage,
+   Organisation, Performances, Étiquetage, Menu. Julien : « que des statistiques, que des graphiques, que des données »,
+   « sobre, magnifique, minimaliste ». Un cadre = un filet, rayon 10, 16 px de marge ; un chiffre à 28 ; la couleur vive
+   (`--vrm-vif`) pour ce qui est choisi et pour une série seule, gris pour le reste. Couche `vrm-ordi` (la première nommée,
+   index.html) : ses `!important` passent avant les autres. Importée par les écrans, jamais au démarrage. */
+:root { --rg-carte: #FFFFFF; --rg-bord: #DCDCE0; --rg-trait: #E6E6EA; --rg-t: #131316; --rg-t2: #55555E; --rg-gris: #A9ADB4; --rg-pale: #D9DBDF; --rg-sur: rgb(0 0 0 / .035); }
+:root[data-theme="dark"] { --rg-carte: #0B0B0D; --rg-bord: #26262A; --rg-trait: #1E1E22; --rg-t: #F4F4F5; --rg-t2: #A6A6AF; --rg-gris: #6B6E76; --rg-pale: #303238; --rg-sur: rgb(255 255 255 / .04); }
+
+@layer vrm-ordi {
+  /* ══ LE CADRE ET SES CHIFFRES ══ */
+  .ro-c { box-sizing: border-box; min-width: 0; background: var(--rg-carte); border: 1px solid var(--rg-bord); border-radius: 10px; padding: 14px 16px 16px; color: var(--rg-t); font-family: var(--n-police); }
+  .ro-c .ro-c-nom { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 !important; padding: 0 !important; font: 500 14px/20px var(--n-police) !important; letter-spacing: 0 !important; color: var(--rg-t2) !important; }
+  .ro-c .ro-c-nom small { font: 400 13px/20px var(--n-police); font-variant-numeric: tabular-nums; }
+  .ro-c .ro-val { all: unset; box-sizing: border-box; display: flex !important; align-items: baseline; gap: 6px; min-height: 36px !important; font: 650 28px/36px var(--n-police) !important; letter-spacing: -.025em !important; font-variant-numeric: tabular-nums; color: var(--rg-t) !important; }
+  .ro-c .ro-val small { font: 400 14px/20px var(--n-police); letter-spacing: 0; color: var(--rg-t2); }
+  .ro-c button { -webkit-tap-highlight-color: transparent; cursor: pointer; }
+  .ro-c button:focus-visible { outline: 2px solid var(--vrm-vif) !important; outline-offset: 2px !important; border-radius: 6px !important; }
+
+  /* une pile couchée et sa légende (qui filtre) */
+  .ro-pile { display: flex; gap: 2px; height: 8px; margin: 10px 0 8px; border-radius: 3px; overflow: hidden; }
+  .ro-pile > i { display: block; min-width: 3px; background: var(--rg-gris); }
+  :is(.ro-pile, .ro-leg) > i[data-ton="enligne"] { background: var(--vrm-vif); }
+  :is(.ro-pile, .ro-leg) > i[data-ton="vendue"] { background: var(--rg-t); }
+  .ro-legende { display: flex; flex-direction: column; margin: 0 -8px -8px; }
+  .ro-legende .ro-leg { all: unset; box-sizing: border-box; display: grid !important; grid-template-columns: 9px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 32px !important; padding: 0 8px !important; border-radius: 6px; font: 400 13.5px/20px var(--n-police) !important; color: var(--rg-t2) !important; }
+  .ro-leg > i { width: 9px; height: 9px; border-radius: 3px; background: var(--rg-gris); }
+  .ro-leg > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ro-leg > b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--rg-t); }
+  .ro-legende .ro-leg[aria-pressed="true"] { background: var(--vrm-vif-fond) !important; color: var(--rg-t) !important; box-shadow: inset 2px 0 0 var(--vrm-vif) !important; }
+
+  /* des barres couchées : un nom, sa barre, son compte */
+  .ro-barres { display: flex; flex-direction: column; margin: 6px -8px -8px; }
+  .ro-barres .ro-barre { all: unset; box-sizing: border-box; display: grid !important; grid-template-columns: minmax(64px, 34%) minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 32px !important; padding: 0 8px !important; border-radius: 6px; font: 400 13.5px/20px var(--n-police) !important; color: var(--rg-t) !important; }
+  .ro-barre-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ro-barre-fond { display: block; height: 6px; border-radius: 3px; background: var(--rg-pale); overflow: hidden; }
+  .ro-barre-fond > i { display: block; height: 100%; background: var(--vrm-vif); border-radius: 3px; }
+  .ro-barre > b { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; min-width: 52px; }
+  .ro-barre > b small { font: 400 13px/20px var(--n-police); color: var(--rg-t2); }
+
+  /* des colonnes : une par taille */
+  .ro-cols { display: grid; grid-template-columns: repeat(var(--ro-n), minmax(0, 1fr)); gap: 6px; height: 148px; margin-top: 10px; align-items: end; }
+  .ro-cols .ro-col { all: unset; box-sizing: border-box; display: grid !important; grid-template-rows: 18px minmax(0, 1fr) 20px; justify-items: center; align-items: end; height: 100%; min-width: 0; border-radius: 6px; color: var(--rg-t2) !important; }
+  .ro-col > b { font: 600 12px/18px var(--n-police); font-variant-numeric: tabular-nums; color: var(--rg-t); align-self: end; }
+  .ro-col > i { display: block; width: 100%; max-width: 30px; min-height: 2px; background: var(--rg-gris); border-radius: 3px 3px 0 0; transition: background .15s; }
+  .ro-col > span { font: 400 12px/20px var(--n-police); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ro-col.is-max > i, .ro-cols .ro-col[aria-pressed="true"] > i { background: var(--vrm-vif); }
+  .ro-cols:has([aria-pressed="true"]) .ro-col.is-max:not([aria-pressed="true"]) > i { background: var(--rg-gris); }
+  .ro-cols .ro-col[aria-pressed="true"] { color: var(--rg-t) !important; }
+  .ro-cols .ro-col[aria-pressed="true"] > span { font-weight: 600; }
+  .ro-cols.is-petit { gap: 4px; height: 112px; }
+  .ro-cols.is-petit .ro-col { cursor: default; }
+  .ro-cols.is-petit .ro-col > i { max-width: 22px; }
+  /* une clé seule (sous une pile) et de petites rangées d'articles */
+  .ro-c .ro-cle { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; align-items: center; gap: 10px; margin: 0; min-height: 28px; font: 400 13.5px/20px var(--n-police); color: var(--rg-t2); }
+  .ro-cle > i { width: 9px; height: 9px; border-radius: 3px; background: var(--rg-gris); } .ro-cle > b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--rg-t); }
+  .ro-arts { display: flex; flex-direction: column; margin: 6px -8px -8px; }
+  .ro-arts .ro-art { all: unset; box-sizing: border-box; display: grid !important; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 44px !important; padding: 0 8px !important; border-radius: 6px; font: 400 13.5px/20px var(--n-police) !important; color: var(--rg-t) !important; }
+  .ro-art > span:not(.n-vignette) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ro-art > b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ro-art .n-vignette { width: 36px !important; height: 36px !important; border-radius: 6px !important; }
+  @media (hover: hover) { .ro-arts button.ro-art:hover { background: var(--rg-sur) !important; } .ro-legende .ro-leg:hover, .ro-barres .ro-barre:hover { background: var(--rg-sur) !important; } .ro-cols .ro-col:hover > i { background: var(--vrm-vif); } }
+  @media (hover: none) { .ro-legende .ro-leg, .ro-barres .ro-barre { min-height: 44px !important; } }
+
+  /* la suite d'une liste, pleine largeur, dans son cadre */
+  .ro-suite { all: unset; box-sizing: border-box; display: flex !important; align-items: center; justify-content: center; width: 100% !important; min-height: 44px !important; border-top: 1px solid var(--rg-trait) !important; font: 500 13.5px/20px var(--n-police) !important; color: var(--rg-t) !important; cursor: pointer; }
+  .ro-suite:focus-visible { outline: 2px solid var(--vrm-vif) !important; outline-offset: -2px !important; border-radius: 8px !important; }
+  @media (hover: hover) { .ro-suite:hover { background: var(--rg-sur) !important; } }
+
+  /* ══ LE STOCK ══ */
+  /* (téléphone) les deux nombres : un cadre chacun, carré ; plaques des cases encadrées, jamais une pilule blanche */
+  .v4st .n-v4-duo { gap: 12px !important; margin-bottom: 20px !important; }
+  .v4st .n-v4-duo > * { border: 1px solid var(--rg-bord) !important; border-radius: 10px !important; background: var(--rg-carte) !important; padding: 12px 16px !important; min-height: 0 !important; box-shadow: none !important; }
+  .v4st .n-v3-liste { border: 1px solid var(--rg-bord) !important; border-radius: 10px !important; background: var(--rg-carte) !important; box-shadow: none !important; }
+  .v4st-plaque, .stx-case { border: 1px solid var(--rg-bord) !important; border-radius: 6px !important; background: transparent !important; color: var(--rg-t) !important; box-shadow: none !important; }
+  .stx-case.stx-case.stx-case { min-width: 44px !important; padding: 7px 8px !important; font: 600 14px/16px var(--n-police) !important; text-align: center !important; }
+  .ro-ts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0 0 16px; }
+  @media (min-width: 744px) {
+    .ro-ts { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 16px 0 20px; }
+    .ro-outils { display: flex; align-items: center; gap: 16px; margin: 0 0 16px; }
+    .ro-outils > * { margin: 0 !important; }
+    .ro-outils > .sm-bloc { flex: 0 1 auto; order: 0; width: auto !important; }
+    .ro-outils > .sr-cherche-ligne { flex: 1 1 auto; max-width: 420px; margin-left: auto !important; order: 1; }
+    .ro-deux[data-ro-deux] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(296px, 348px); gap: 20px; align-items: start; }
+    .ro-deux-vue, .ro-deux-file { min-width: 0; }
+  }
+}

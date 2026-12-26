@@ -25,6 +25,7 @@ import { numeroVoisin, lettresMeubles, libelleCase, dimsMeuble, estPortant, plac
 import { caseUtilisable } from '../stockPlaces.js';
 import { lireEspacePage, SITES_ESPACE } from '../navigation/espaces.js';   // (24 déc.) le filtre par site du Stock : les sites de SA barre
 import '../natif/v4-stock.css';
+import { TableauStock } from './TableauStock.jsx';
 import { AExpedierStock, AVerifierStock, DepuisVisite, ArriveesStock } from './AExpedier.jsx';   // (19 déc., stock-sans-vendus)
 
 const RES_PAR_PAGE = 30;
@@ -325,7 +326,7 @@ function Ranger({ s, file, lettres, fermer, publierTitre }) {
 
 // ── L'ÉCRAN ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // `ranger` : les clés « à ranger » (figées à l'ouverture de Ranger) ; `ouvrirFiche(cle)` : LA fiche de la paire.
-export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirPlus, vueDemandee = null }) {
+export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirPlus, vueDemandee = null, tailles = [], ouvrirTaille = null }) {
   const [vue, setVue] = React.useState(null);            // null = vue d'ensemble · { m: id } = un meuble ouvert · { ranger: [...] }
   const [choisie, setChoisie] = React.useState(null);    // la case touchée du meuble ouvert
   const [siteFiltre, setSiteFiltre] = React.useState('');   // (24 déc.) le filtre par site (« Tous » par défaut)
@@ -463,16 +464,19 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
         { cle: 'paires', valeur: lit ? undefined : (nAffiche == null ? null : nombre(nAffiche)), libelle: s.mots.Noms, attrs: { 'data-v4st-paires': nAffiche == null ? '' : String(nAffiche) } },
         { cle: 'aranger', valeur: arValeur, libelle: tr('v4st.aRanger'), onClick: aRangerCles.length ? lancerRanger : null, attrs: { 'data-v4st-a-ranger': lit ? '' : arAttr } },
       ]}/>
-      {!lit && sitesFiltre.length ? (
-        <RangeePilules libelle={tr('v4st.filtreSite')} className="v4st-pilules" attrs={{ 'data-stock-filtre-site': siteFiltre || 'tous' }}>
-          {['', ...sitesFiltre].map((x) => <Pilule key={x || 'tous'} actif={siteFiltre === x} onClick={() => setSiteFiltre(x)} attrs={{ 'data-stock-filtre': x || 'tous' }}>{x ? NOM_SITE_AR[x] : tr('v4st.filtreTous')}</Pilule>)}
-        </RangeePilules>) : null}
-      {!lit ? <ARangerGroupes s={s} ar={ar} pasSu={arPasSu} onRanger={rangerDepuis} site={siteFiltre}/> : null}
       {/* (19 déc., stock-sans-vendus) Depuis la dernière visite (UNE ligne) ; « À expédier » : SA case en grand, un toucher l'ouvre allumée. */}
       <DepuisVisite d={s.depuisVisite} oublier={s.oublierDepuis}/>
       <ArriveesStock cles={s.arrivants}/>
       <AExpedierStock lignes={s.aExpedier} meubles={s.meubles} onVoir={(l) => { const f = { numero: l.numero, title: l.titre }; if (s.ouEst(f)) montrerPaire(f); }}/>
       <AVerifierStock lignes={s.aVerifier} meubles={s.meubles} onVoir={(l) => { const f = { numero: l.numero, title: l.titre }; if (s.ouEst(f)) montrerPaire(f); }}/>
+      {!lit && sitesFiltre.length ? (
+        <RangeePilules libelle={tr('v4st.filtreSite')} className="v4st-pilules" attrs={{ 'data-stock-filtre-site': siteFiltre || 'tous' }}>
+          {['', ...sitesFiltre].map((x) => <Pilule key={x || 'tous'} actif={siteFiltre === x} onClick={() => setSiteFiltre(x)} attrs={{ 'data-stock-filtre': x || 'tous' }}>{x ? NOM_SITE_AR[x] : tr('v4st.filtreTous')}</Pilule>)}
+        </RangeePilules>) : null}
+      {!lit ? <ARangerGroupes s={s} ar={ar} pasSu={arPasSu} onRanger={rangerDepuis} site={siteFiltre}/> : null}
+      {/* (26 déc., refonte des onglets) Ce qui presse d'abord (à expédier), puis à ranger, puis les chiffres des meubles et des tailles. */}
+      {!lit ? <TableauStock tete={<></>} meubles={s.meubles.map((m) => { const { cols, rows } = dimsMeuble(m); const libres = casesLibres(m, nArtDe(m.id)); let t = 0; for (let i = 0; i < cols * rows; i++) if (caseUtilisable(m, i)) t += 1; return { id: String(m.id), nom: String(m.name || ''), n: Math.max(0, t - libres), t }; })}
+        ouvrirMeuble={(id) => setVue({ m: id })} tailles={tailles} setTaille={ouvrirTaille}/> : null}
       {/* (10 déc., bugs iPhone) Aucun meuble : rien sous les deux cases (ni phrase ni geste). L'état vide v4 et SON geste. */}
       {!s.meubles.length && typeof s.creerMeuble === 'function' ? <VideV4 titre={tr('v4st.vide.titre')} ligne={tr('v4st.vide.ligne')} bouton={tr('v4st.vide.creer')}
         icone={<IconeV3 nom="plus" taille={18}/>} onClick={s.creerMeuble} attrs={{ 'data-v4-vide': 'stock', 'data-creer-meuble': '' }}/> : null}
