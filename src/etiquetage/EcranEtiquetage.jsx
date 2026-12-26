@@ -181,7 +181,7 @@ export default function EcranEtiquetage({ comptesVinted = undefined, onNav = nul
           options={[{ cle: 'derniere', libelle: tr('etqv.r.photo.derniere') }, { cle: 'toutes', libelle: tr('etqv.r.photo.toutes') }, { cle: 'aucune', libelle: tr('etqv.r.photo.aucune') }]}/>}/>
         <Rangee titre={tr('etqv.r.lecture')} valeur={ia ? tr('etqv.r.lecture.ia') : tr('etqv.r.lecture.sansIa')} sousTitre={ia ? '' : tr('etqv.r.lecture.sansIaSous')} attrs={{ 'data-etq-ia': ia ? '1' : '0' }}/>
         <Rangee titre={tr('etqv.r.retirer')} sousTitre={tr('etqv.r.retirerSous')} interrupteur={{ actif: reglage.retirerPhoto, onChange: (v) => setReglage({ retirerPhoto: v }), libelle: tr('etqv.r.retirer') }} attrs={{ 'data-etq-retirer': reglage.retirerPhoto ? '1' : '0' }}/>
-        <Rangee titre={tr('etqv.r.ou')} pied={<Segmente libelle={tr('etqv.r.ou')} valeur={reglage.ou} onChange={(v) => setReglage({ ou: v })}
+        <Rangee titre={tr('etqv.r.ou')} pied={<Segmente className="ro-seg-colonne" libelle={tr('etqv.r.ou')} valeur={reglage.ou} onChange={(v) => setReglage({ ou: v })}
           options={[{ cle: 'vrm', libelle: tr('etqv.r.ou.vrm') }, { cle: 'titre', libelle: tr('etqv.r.ou.titre') }, { cle: 'description', libelle: tr('etqv.r.ou.description') }]}/>}/>
         {reglage.ou !== 'vrm' ? <Rangee titre={tr('etqv.r.format')} pied={<Segmente libelle={tr('etqv.r.format')} valeur={reglage.format} onChange={(v) => setReglage({ format: v })}
           options={[{ cle: 'diese', libelle: '#A45' }, { cle: 'ref', libelle: 'Réf. A45' }, { cle: 'no', libelle: 'N° A45' }]}/>}/> : null}

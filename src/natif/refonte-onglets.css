@@ -495,5 +495,24 @@
     .vrm-main[data-ecran="connexions"] .vrm-gestes-auto > * { background: transparent !important; }
     .vrm-main[data-ecran="connexions"] .n-rangee-pied { padding: 0 14px 12px !important; background: transparent !important; }
     .vrm-main[data-ecran="automatisations"] .n-auto-section-titre { padding-inline: 0 !important; margin-inline: 0 !important; }
+    /* Litiges : un cadre par état, le titre entier, l'état dessous ; par modèle : le nom sur sa ligne, la barre dessous */
+    .vrm-main[data-ecran="litiges"] .vrm-lit > .n-rlc { border: 0 !important; background: transparent !important; margin-inline: 0 !important; padding: 0 !important; }
+    .vrm-main[data-ecran="litiges"] .vrm-lit .n-groupe { margin: 0 0 20px !important; }
+    .vrm-main[data-ecran="litiges"] .vrm-lit .n-groupe-carte { border: 1px solid var(--rg-bord) !important; border-radius: 10px !important; background: var(--rg-carte) !important; box-shadow: none !important; }
+    .vrm-main[data-ecran="litiges"] .vrm-lit .n-groupe-tete { margin: 0 0 8px !important; padding: 0 !important; }
+    .vrm-main[data-ecran="litiges"] .n-rlc-ligne .n-rangee-bloc { display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 3px !important; padding: 10px 0 !important; }
+    .vrm-main[data-ecran="litiges"] .n-rlc-ligne .n-rangee-titre { white-space: normal !important; display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font: 600 15px/20px var(--n-police) !important; max-width: 100% !important; }
+    .vrm-main[data-ecran="litiges"] .n-rlc-ligne :is(.n-rangee-valeurs, .n-rangee-valeur) { max-width: 100% !important; margin: 0 !important; font: 400 14px/19px var(--n-police) !important; color: var(--rg-t2) !important; white-space: normal !important; overflow: visible !important; }
+    .vrm-main[data-ecran="litiges"] .n-rlc-ligne .n-vignette { border-radius: 8px !important; }
+    .vrm-main[data-ecran="litiges"] .vrm-lit-bi-carte { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; }
+    .vrm-main[data-ecran="litiges"] .vrm-lit-bi-ligne { display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; gap: 6px 14px !important; padding: 10px 0 !important; height: auto !important; align-items: center !important; }
+    .vrm-main[data-ecran="litiges"] .vrm-lit-bi-ligne .vrm-lit-bi-nom { grid-column: 1 / -1; width: auto !important; max-width: none !important; white-space: normal !important; overflow: visible !important; }
+    .vrm-main[data-ecran="litiges"] .vrm-lit-bi-ligne .vrm-lit-bi-nom .vrm-ap-sous { white-space: normal !important; overflow: visible !important; }
+    .vrm-main[data-ecran="litiges"] .vrm-lit-bi-ligne .vrm-lit-bi-barre { width: auto !important; }
+    /* Étiquetage : trois choix trop longs pour une ligne se posent l'un sous l'autre */
+    .n-segmente.ro-seg-colonne { display: flex !important; flex-direction: column !important; height: auto !important; gap: 0 !important; }
+    .n-segmente.ro-seg-colonne .n-segmente-curseur { display: none !important; }
+    .n-segmente.ro-seg-colonne .n-segmente-choix { width: 100% !important; min-height: 44px !important; justify-content: flex-start !important; padding: 0 14px !important; text-align: left !important; }
+    .n-segmente.ro-seg-colonne .n-segmente-choix[aria-checked="true"] { background: var(--vrm-vif-fond) !important; color: var(--vrm-vif) !important; }
   }
 }
