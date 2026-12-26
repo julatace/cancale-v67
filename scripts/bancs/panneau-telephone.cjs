@@ -149,12 +149,12 @@ const mesurer = (pg) => pg.evaluate(() => {
   // Libellés devant les valeurs de la ligne méta (« Prix », « Date », « Statut »…) : visibles ?
   const libelles = Array.from(r.querySelectorAll('.corps6 .tr6 .cel6[data-col="prix"] .lc5, .corps6 .tr6 .cel6[data-col="date"] .lc5, .corps6 .tr6 .cel6[data-col="statut"] .lc5')).filter(vis).length;
   const barre = Array.from(r.querySelectorAll('.side6 .nav6')).filter(vis).map((b) => ({ k: b.getAttribute('data-onglet-b') || (b.hasAttribute('data-vx-plus') ? 'plus' : '?'), ...rect(b) }));
-  const maj = q('[data-vx-maj]'); const majTxt = maj ? Array.from(maj.querySelectorAll('span')).filter(vis).map((s) => s.innerText).join('') : '';
+  const maj = q('[data-vx-maj]'); const majTxt = maj ? Array.from(maj.querySelectorAll('span')).filter(vis).map((s) => s.innerText).join('') : '', majNom = maj ? maj.getAttribute('aria-label') || '' : '';   // sur une sous-page (26 déc.), l'icône seule : son nom reste dit
   const premiere = q('.corps6 .table6 .rangs > li');
   const rangee = premiere ? (() => { const v = premiere.querySelector('.vig'), ti = premiere.querySelector('.ti'), c = premiere.querySelector('.cels6'), c1 = premiere.querySelector('.cel6[data-col="prix"]'); return { vig: v ? rect(v) : null, ti: ti ? rect(ti) : null, meta: c1 ? rect(c1) : null, texteMeta: c ? c.innerText.replace(/\s+/g, ' ').trim() : '', sepDate: (() => { const d = premiere.querySelector('.cel6[data-col="date"]'); return d ? getComputedStyle(d, '::before').content : ''; })(),
     ligne1: (() => { const p = premiere.querySelector('.cel6[data-col="prix"]'), d = premiere.querySelector('.cel6[data-col="date"]'), st = premiere.querySelector('.cel6[data-col="statut"]'); return p && d && st ? Math.abs(p.getBoundingClientRect().top - d.getBoundingClientRect().top) < 2 && Math.abs(d.getBoundingClientRect().top - st.getBoundingClientRect().top) < 4 : false; })() }; })() : null;
   return { page: q('[data-vx]') && q('[data-vx]').getAttribute('data-page'), carte: carte ? rect(carte) : null, side: q('.side6') ? rect(q('.side6')) : null,
-    debords, petits, coupes, champs, libelles, barre, majTxt, rangee, enTete: !!(q('.th6r') && vis(q('.th6r'))), plusVisible: vis(q('[data-vx-plus]')),
+    debords, petits, coupes, champs, libelles, barre, majTxt, majNom, rangee, enTete: !!(q('.th6r') && vis(q('.th6r'))), plusVisible: vis(q('[data-vx-plus]')),
     feuillePlus: q('[data-vx-plus-feuille]') && vis(q('[data-vx-plus-feuille] .nav6')) ? rect(q('[data-vx-plus-feuille]')) : null };
 });
 // (7 déc., telephone-moins-texte) LE TEXTE VU d'une page du panneau, défilée en entier (pas seulement l'écran) : les mots, les blocs
@@ -182,7 +182,9 @@ const montrer = async (pg, mobile) => {
   if (mobile) await pg.touchscreen.tap(b.x, b.y); else { await pg.mouse.move(5, 5); await pg.mouse.move(b.x, b.y); await pg.mouse.click(b.x, b.y); }
   await pg.waitForTimeout(400);
 };
-const PAGES = ['accueil', 'annonces', 'ventes', 'messages', 'favoris', 'automatisations', 'file', 'sante', 'parametres'];   // 5.473 : « Notifications » retirée ; (7 déc.) « File d’actions » mesurée aussi
+const NAV = require('./_panneau-chemin.cjs');
+// 12 déc. : automatisations = un groupe de Paramètres ; « File d'actions » et « Santé » ne sont plus des pages ; 5.744 : Achats.
+const PAGES = ['accueil', 'annonces', 'ventes', 'achats', 'messages', 'favoris', 'parametres', 'automatisations'];   // 5.473 : « Notifications » retirée ; (7 déc.) « File d’actions » mesurée aussi
 
 (async () => {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
@@ -201,11 +203,12 @@ const PAGES = ['accueil', 'annonces', 'ventes', 'messages', 'favoris', 'automati
         await montrer(t.pg, o.mobile);
         const N = (k) => `${T.replace(/\s+/g, '-').toLowerCase()}-${k}`;
         for (const p of PAGES) {
-          if (o.mobile && ['annonces', 'automatisations', 'file', 'sante', 'parametres'].includes(p)) {   // 5.478 : Favoris dans la barre, Articles dans « Plus »
+          if (p === 'automatisations') { dit(await NAV.ouvrirGroupe(t.pg, 'offres'), `${T} · automatisations : Paramètres → « Offres et négociation » au toucher`); }
+          else if (o.mobile && ['annonces', 'achats', 'parametres'].includes(p)) {   // 5.478 : Favoris dans la barre, Articles dans « Plus »
             // Au téléphone : « Plus » ⇒ la feuille du bas ⇒ la page.
             await toucher(t.pg, '[data-vx-plus]');
             const f = await mesurer(t.pg);
-            if (p === 'annonces') { await cap(t.pg, N('plus')); dit(f.feuillePlus && f.feuillePlus.b <= 844 && f.feuillePlus.w >= 389 && f.barre.filter((b) => ['annonces', 'automatisations', 'parametres'].includes(b.k)).length === 3 && !f.barre.some((b) => b.k === 'notifications'), `${T} : « Plus » ouvre une feuille du bas pleine largeur avec Articles · Automatisations · Paramètres (plus de Notifications)`, JSON.stringify(f.feuillePlus)); }
+            if (p === 'annonces') { await cap(t.pg, N('plus')); dit(f.feuillePlus && f.feuillePlus.b <= 844 && f.feuillePlus.w >= 389 && f.barre.filter((b) => ['annonces', 'achats', 'parametres'].includes(b.k)).length === 3 && !f.barre.some((b) => ['notifications', 'file', 'sante'].includes(b.k)), `${T} : « Plus » ouvre une feuille du bas pleine largeur avec Annonces · Achats · Paramètres`, JSON.stringify(f.feuillePlus)); }
             await toucher(t.pg, `[data-vx-plus-feuille] [data-onglet-b="${p}"]`);
           } else await clic(t.pg, `.side6 [data-onglet-b="${p}"]`);
           await t.pg.waitForTimeout(250);
@@ -220,7 +223,7 @@ const PAGES = ['accueil', 'annonces', 'ventes', 'messages', 'favoris', 'automati
             dit(m.feuillePlus === null, `${T} · ${p} : la feuille « Plus » se referme en arrivant`);
             const b5 = m.barre.map((b) => b.k);
             dit(b5.join(',') === 'accueil,favoris,ventes,messages,plus' && m.barre.every((b) => b.x >= 0 && b.r <= 391 && b.h >= 44 && Math.abs(b.w - m.barre[0].w) <= 1) && m.side && m.side.b >= 843, `${T} · ${p} : barre du bas = cinq onglets ÉGAUX, tous dans l’écran`, JSON.stringify(m.barre.map((b) => b.k + ':' + b.x + '+' + b.w)));
-            dit(/Mis à jour|Mettre à jour/.test(m.majTxt), `${T} · ${p} : « Mis à jour … » dit en clair sous le titre`, m.majTxt);
+            dit(/Mis à jour|Mettre à jour/.test(p === 'automatisations' ? m.majNom : m.majTxt), `${T} · ${p} : « Mis à jour … » dit en clair sous le titre`, m.majTxt);
             const tv = await texteVu(t.pg); (MOTS_PAGES[T] = MOTS_PAGES[T] || {})[p] = tv.mots;
             dit(!tv.longs.length, `${T} · ${p} : aucun texte vu de plus de 8 mots (le reste sous « Pourquoi ? »)`, tv.longs.slice(0, 6).join(' ¦ '));
             dit(!tv.retours.length, `${T} · ${p} : aucun libellé sur plus de 2 lignes`, tv.retours.slice(0, 6).join(' ¦ '));
@@ -235,7 +238,7 @@ const PAGES = ['accueil', 'annonces', 'ventes', 'messages', 'favoris', 'automati
               await clic(t.pg, 'details.cols5[open] > summary');
             }
           } else {
-            dit(m.side && m.side.w >= 220 && m.side.w <= 240 && m.barre.length === 9 && !m.barre.some((b) => b.k === 'notifications') && !m.plusVisible, `${T} · ${p} : barre latérale (232 px, neuf entrées : Santé (5.420), File d’actions (5.433) ; plus de Notifications depuis 5.473), pas de « Plus »`, JSON.stringify([m.side, m.barre.length, m.plusVisible]));
+            dit(m.side && m.side.w >= 220 && m.side.w <= 240 && m.barre.length === 7 && !m.barre.some((b) => b.k === 'notifications') && !m.plusVisible, `${T} · ${p} : barre latérale (232 px, sept entrées depuis le 12 déc., Achats compris), pas de « Plus »`, JSON.stringify([m.side, m.barre.length, m.plusVisible]));
             if (p === 'annonces' || p === 'ventes') dit(m.enTete && m.libelles === 0, `${T} · ${p} : le tableau garde ses en-têtes de colonnes`, JSON.stringify([m.enTete, m.libelles]));
           }
         }

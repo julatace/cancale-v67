@@ -15,7 +15,7 @@
 //   · CLÉ BRUTE: un texte visible qui est une clé de traduction (5 langues).
 //  Le banc ne meurt pas, il rapporte (§6.4) : le relevé complet est écrit en JSON à côté des captures.
 //  Usage : node scripts/bancs/panneau-tout-toucher.cjs [--pages=annonces,ventes] [--taille=390|1512] [--profondeur=3] [--langues]
-//  Le parcours complet est LONG (plus de 500 contrôles par taille, chacun rejoué depuis un monde neuf) : `--pages` le découpe.
+//  Le parcours complet est LONG (plus de 500 contrôles par taille, chacun rejoué depuis un monde neuf) : `--pages` / `BANC_PAGES`, `BANC_TAILLE`, `BANC_MORCEAU=i/n` le découpent.
 //  `BANC_EXT=<arbre d'avant>/vinted-sync-extension` : la preuve sur le code d'avant.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -25,7 +25,10 @@ const path = require('path'), fs = require('fs');
 const P = require('./_pont-panneau.cjs');
 const SORTIE = process.env.BANC_CAPTURES ? path.join(process.env.BANC_CAPTURES, 'panneau-tout-toucher') : path.join(__dirname, 'captures', 'panneau-tout-toucher');
 const arg = (n) => { const a = process.argv.find((x) => x.startsWith('--' + n + '=')); return a ? a.slice(n.length + 3) : null; };
-const SEULES = (arg('pages') || arg('page') || '').split(',').filter(Boolean), SEULE = SEULES.length ? SEULES : null, TAILLE = arg('taille'), LANGUES = process.argv.includes('--langues'), PROFONDEUR = Number(arg('profondeur') || 2);
+// Les mêmes réglages en variables (la CI découpe un banc par SA variable : `panneau-tout-toucher@BANC_PAGES=annonces`) :
+//   BANC_PAGES=annonces,ventes · BANC_TAILLE=390|1512 · BANC_MORCEAU=2/3 (le 2e tiers des contrôles de départ de chaque page).
+const MORCEAU = (() => { const m = /^(\d+)\/(\d+)$/.exec(process.env.BANC_MORCEAU || arg('morceau') || ''); return m && Number(m[1]) >= 1 && Number(m[1]) <= Number(m[2]) ? [Number(m[1]) - 1, Number(m[2])] : null; })();
+const SEULES = (arg('pages') || arg('page') || process.env.BANC_PAGES || '').split(',').filter(Boolean), SEULE = SEULES.length ? SEULES : null, TAILLE = arg('taille') || process.env.BANC_TAILLE || null, LANGUES = process.argv.includes('--langues'), PROFONDEUR = Number(arg('profondeur') || 2);
 const connu = require('./_panneau-connus.cjs');
 
 let ko = 0, ok = 0;
@@ -135,7 +138,10 @@ const DANS_PAGE = () => {
   window.__banc = { lister, etat, agir, couvertPar, brutes, debord, ouverte: () => { if (window.__bancFenetre) return true; const r = racine(); const c = r && r.querySelector('.carte'); return !!(c && c.classList.contains('on')); }, page: () => { const r = racine(); const v = r && r.querySelector('[data-vx]'); return v ? v.getAttribute('data-page') : null; } };
 };
 
-const PAGES = ['accueil', 'annonces', 'ventes', 'messages', 'favoris', 'automatisations', 'file', 'sante', 'parametres', 'etat-deconnecte', 'etat-choix', 'etat-sans-compte', 'etat-leboncoin', 'etat-vestiaire', 'fenetre-reliee', 'fenetre-pas-reliee', 'fenetre-onglet-etat', 'fenetre-reparer'];
+const PAGES = ['accueil', 'annonces', 'ventes', 'messages', 'achats', 'favoris', 'parametres', 'auto-favoris', 'auto-offres', 'auto-baisse', 'auto-ailleurs', 'auto-apresvente', 'etat-deconnecte', 'etat-choix', 'etat-sans-compte', 'etat-leboncoin', 'etat-vestiaire', 'fenetre-reliee', 'fenetre-pas-reliee', 'fenetre-onglet-etat', 'fenetre-reparer'];
+// 12 déc. : les automatisations sont cinq groupes de Paramètres (`auto-<groupe>`) ; file et santé ne sont plus des pages.
+const NAV = require('./_panneau-chemin.cjs');
+const pageVue = (p) => (/^auto-/.test(p) ? 'automatisations' : p);
 const FORME_REFUSEE = new Set(['invalide', 'quoi', 'action', 'cle', 'geste', 'inconnu', 'forme']);
 
 async function calme(pg, max = 4000) {
@@ -171,6 +177,7 @@ async function session(nav, cfg, page) {
   await t.montrer();
   t.aller = async () => {
     if (!(await t.pg.evaluate(() => window.__banc.ouverte()))) await t.montrer();
+    if (page && /^auto-/.test(page)) { if ((await t.pg.evaluate(() => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-auto-groupe-page]'); return x && x.getAttribute('data-auto-groupe-page'); })) !== page.slice(5)) await NAV.ouvrirGroupe(t.pg, page.slice(5)); await calme(t.pg); return; }
     if (page && (await t.pg.evaluate(() => window.__banc.page())) !== page) {
       await t.pg.evaluate((p) => { const r = document.getElementById('vrm-badge').shadowRoot; let b = Array.from(r.querySelectorAll(`[data-onglet-b="${p}"]`)).find((x) => x.getClientRects().length); let plus = null; if (!b) { plus = r.querySelector('[data-vx-plus]'); if (plus) plus.click(); b = r.querySelector(`[data-onglet-b="${p}"]`); } if (b) b.click(); else if (plus) plus.click(); }, page);
       // 12 déc. (panneau simple) : un onglet RETIRÉ (file, santé) n'a plus de bouton — le menu ouvert pour le chercher se referme,
@@ -198,7 +205,10 @@ async function parcourir(nav, cfg, page, releve) {
   // Une liste déroulante est touchée option par option (« Choisir une action » : chaque action a sa feuille).
   const entrees = (c, chemin) => (c.nOpts > 1 && !c.off ? Array.from({ length: c.nOpts }, (_, i) => ({ chemin, c, opt: i })) : [{ chemin, c, opt: null }]);
   const pas = (e) => e.s + (e.opt != null ? ` [option ${e.opt}]` : '');
-  const file = racineCtl.flatMap((c) => entrees(c, []));
+  // Une page qui n'est pas celle demandée rendrait un parcours vert pour rien : c'est une erreur, dite.
+  const la0 = ETATS[page] ? null : await t.pg.evaluate(() => window.__banc.page());
+  if (la0 != null && la0 !== pageVue(page)) releve.erreurs.push(`${T} : la page demandée ne s'ouvre pas (ouverte : ${la0})`);
+  const file = racineCtl.filter((c, i) => !MORCEAU || i % MORCEAU[1] === MORCEAU[0]).flatMap((c) => entrees(c, []));
   let sale = false;
   while (file.length) {
     const { chemin, c, opt } = file.shift();
@@ -248,7 +258,7 @@ async function parcourir(nav, cfg, page, releve) {
     // Ce que ce toucher a fait apparaître : à toucher aussi (jusqu'à PROFONDEUR).
     // (Un toucher qui a changé de PAGE n'est pas déplié : la page d'arrivée a son propre parcours.)
     const pageApres = await t.pg.evaluate(() => window.__banc.page()).catch(() => null);
-    if (chemin.length + 1 < PROFONDEUR && effet.ecran && (ETATS[page] || pageApres === page)) {
+    if (chemin.length + 1 < PROFONDEUR && effet.ecran && (ETATS[page] || pageApres === pageVue(page))) {
       const neufs = (await t.pg.evaluate(() => window.__banc.lister()).catch(() => [])).filter((x) => !x.off && !avant.ctl.has(x.s) && !dejaVus.has(x.s));
       for (const x of neufs) { dejaVus.add(x.s); file.push(...entrees(x, chemin.concat({ s: c.s, opt }))); }
       if (neufs.length) { try { await t.pg.screenshot({ path: path.join(SORTIE, `${cfg.cle}-${page}-${releve.total}.png`) }); } catch (_) {} }
@@ -261,7 +271,8 @@ async function parcourir(nav, cfg, page, releve) {
 }
 
 (async () => {
-  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
+  const lancer = () => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
+  let nav = await lancer();
   const CFGS = [
     { cle: 'tel', nom: '390 Orion', largeur: 390, hauteur: 844, mobile: true, orion: true },
     { cle: 'ordi', nom: '1512', largeur: 1512, hauteur: 900 },
@@ -270,6 +281,7 @@ async function parcourir(nav, cfg, page, releve) {
   try {
     for (const cfg of CFGS) for (const page of PAGES.filter((p) => !SEULE || SEULE.includes(p))) {
       const n0 = releve.total;
+      if (!nav.isConnected()) nav = await lancer();   // le navigateur tombé sur une page n'emporte pas les suivantes
       try { await parcourir(nav, cfg, page, releve); } catch (e) { releve.erreurs.push(`${cfg.nom} · ${page} : le parcours a levé — ${String(e && e.message).slice(0, 300)}`); }
       console.log(`  · ${cfg.nom} · ${page} : ${releve.total - n0} contrôle(s) touché(s)`);
       // Le relevé est rangé page après page : un banc arrêté en route (machine chargée) garde ce qu'il a touché.
