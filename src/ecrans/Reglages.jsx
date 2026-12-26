@@ -3365,7 +3365,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     // (26 déc.) « Me montrer » : la carte et le classement de la Communauté, les deux choix de l'inscription (src/communaute/Visibilite.jsx).
     AUTH.user && { id:'communaute-visible', titre:null, items:[
       { id:'communaute-visible', type:'panneau', nu:true, paresseux:true, ic:'users', lib:tr('rc.reglage.lib'), desc:tr('rc.reglage.desc'), data:{ 'data-reglage-communaute':'' },
-        el:<Suspense fallback={null}><ReglagesVisibilite headers={enTeteSession} prenom={String(load('vrm_prenom', '') || '').trim()}/></Suspense> },
+        el:<React.Suspense fallback={null}><ReglagesVisibilite headers={enTeteSession} prenom={String(load('vrm_prenom', '') || '').trim()}/></React.Suspense> },
     ] },
     // Discord relié au COMPTE (20 oct.), sans être sur la carte de la communauté.
 

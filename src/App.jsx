@@ -39700,7 +39700,7 @@ function AppCoeur() {
         {/* (3 nov., critique #2/#9) Un grand titre sur CHAQUE écran : la barre du haut ne le dit plus. */}
         {/* (14 déc., finition-vieux-ecrans — audit visuel #30) Au téléphone, la coque pose déjà le titre « Communauté » : cet en-tête n'y
             montrait plus qu'un « ? » seul sur sa ligne. Le « ? » passe à côté du titre de la première section (prop `aide`). */}
-        {((tab==='communaute'&&ordi)||(tab==='emails'&&!designV2App))&&<header className="vrm-market-heading vrm-tache-tete" data-espace="autres" data-titre-ecran-grand=""><h1>{titreCourant}</h1><PhraseEcran cle={tab}/></header>}
+        {((tab==='communaute'&&ordi)||(tab==='parrainage'&&ordi)||(tab==='emails'&&!designV2App))&&<header className="vrm-market-heading vrm-tache-tete" data-espace="autres" data-titre-ecran-grand=""><h1>{titreCourant}</h1><PhraseEcran cle={tab}/></header>}
         {/* (17 nov., nouveau design) E-mails : le grand titre et la cloche sur une ligne (la tête de Messages).
             (22 nov., bugs-totale) Le « ? » À CÔTÉ du titre (comme Paramètres) : sous le titre, il flottait seul sur sa ligne. */}
         {tab==='emails'&&designV2App&&<header className="v2-tete-tache" data-mail-tete-v2="" data-espace="autres" data-titre-ecran-grand=""><div className="v2-titre-ligne" data-v2-mail-titre=""><span className="v2-titre-aide"><h1>{titreCourant}</h1><span className="v2-aide"><PhraseEcran cle={tab}/></span></span></div></header>}

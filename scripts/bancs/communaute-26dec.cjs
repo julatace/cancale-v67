@@ -171,7 +171,7 @@ const SCENE = {
   async classement(nav, f) {
     const { ctx, pg, erreurs, tel } = await ouvrir(nav, f);
     await essaie(`${f} classement`, async () => {
-      await attend(pg, '[data-cm-vue="classement"]'); await pg.click('[data-cm-vue="classement"]'); await attend(pg, '[data-cm-ligne]');
+      await attend(pg, '[data-cm-vue="classement"]'); await pg.click('[data-cm-vue="classement"]'); await attend(pg, '[data-cm-podium]');
       await vue(pg, `classement-ventes-${f}`, { entier: tel });
       const cats = await lire(pg, () => Object.fromEntries([...document.querySelectorAll('[data-rc-cat]')].map((c) => [c.getAttribute('data-rc-cat'), [...c.querySelectorAll('[data-pm-critere]')].map((b) => b.getAttribute('data-pm-critere')).join()])));
       dit(cats.vendeurs === 'vendu,ventes,panier_vente' && cats.acheteurs === 'depense,achats,panier_achat', `${f} : deux catégories, trois critères chacune`, JSON.stringify(cats));
@@ -185,6 +185,7 @@ const SCENE = {
       if (!tel) dit(e.un && e.un.w >= 150 && e.un.w === e.un.h && e.un.rayon <= 12 && e.un.w > 2 * e.deux.w, `${f} : la photo du premier est grande et carrée (${e.un && e.un.w} px)`, JSON.stringify(e.un));
       dit(e.pasSu === '—' && e.auMoins && e.masques === '4' && e.dit && e.moi, `${f} : « — », « au moins », membres masqués comptés, ma place`, JSON.stringify(e));
       dit(!erreurs.length, `${f} classement : aucune erreur`, erreurs[0]);
+      if (!tel) dit(await lire(pg, () => { const l = [...document.querySelectorAll('[data-pm-ligne]')].filter((x) => x.offsetParent); return l.length > 0 && l[0].getAttribute('data-pm-rang') === '4'; }), `${f} : le tableau commence au 4e`);
       if (!tel) { await lire(pg, () => { const m = document.querySelector('.vrm-main'); const l = [...document.querySelectorAll('[data-pm-ligne]')].pop(); l.scrollIntoView({ block: 'end' }); if (m) m.scrollTop += 0; }); await vue(pg, `classement-bas-${f}`);
         const y = await lire(pg, () => { const b = document.querySelector('[data-pm-moi]').getBoundingClientRect(); return b.top >= -1 && b.bottom <= innerHeight + 1; }); dit(y, `${f} : ma place reste visible en bas du tableau`); }
     });
@@ -313,6 +314,7 @@ const SCENE = {
         const e = await lire(pg, () => { const s = document.querySelector('[data-parrainage-portemonnaie]'); return { etat: s.getAttribute('data-parrainage-portemonnaie'), v: s.querySelector('.vrm-pr-pm-valeur').textContent.replace(/\s/g, ' '), pct: s.getAttribute('data-pct'), retirer: !!s.querySelector('[data-parrainage-retirer]'), n: document.querySelectorAll('[data-parrainage-retirer]').length, d: document.documentElement.scrollWidth - innerWidth }; });
         const att = { 32: ['en-cours', '32,40 €', '64', false], 0: ['en-cours', '0,00 €', '0', false], 4999: ['en-cours', '49,99 €', '99', false], 50: ['atteint', '50,00 €', '100', true], 'pas-su': ['pas-su', '—', '', false] }[nom];
         dit(e.etat === att[0] && e.v === att[1] && e.pct === att[2] && e.retirer === att[3] && e.n <= 1 && e.d <= 1, `${f} porte-monnaie ${nom} : ${att[1]}, ${att[2] || '—'} %`, JSON.stringify(e));
+        if (!tel) dit(await lire(pg, () => { const h = document.querySelector('.vrm-tache-tete h1'), p = document.querySelector('[data-parrainage-portemonnaie]'); return !!h && h.getBoundingClientRect().bottom <= p.getBoundingClientRect().top && p.getBoundingClientRect().top >= 60; }), `${f} porte-monnaie ${nom} : le titre est au-dessus, rien sous les ronds du haut`);
         dit(!erreurs.length, `${f} porte-monnaie ${nom} : aucune erreur`, erreurs[0]);
       });
       await ctx.close();

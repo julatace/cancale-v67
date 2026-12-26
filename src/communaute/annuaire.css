@@ -43,7 +43,7 @@
 .ra-demande .gp-aide { margin: 0; }
 .ra-regler { display: grid; gap: 14px; }
 .ra-regler .ra-tete-image { border: 1px solid var(--gp-bord); border-radius: 10px; overflow: hidden; }
-.ra-choisir { cursor: pointer; position: relative; }
+.vrm-communaute .ra-choisir { cursor: pointer; position: relative; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
 .ra-choisir input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
 @media (min-width: 760px) {
   .ra-outils { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
@@ -54,3 +54,4 @@
   .ra-fiche .ra-banniere { aspect-ratio: 6 / 1; }
   .ra-banniere-seule { aspect-ratio: 8 / 1; }
 }
+.gp-feuille .gp-bandeau + .gp-champ { margin-top: 14px; }

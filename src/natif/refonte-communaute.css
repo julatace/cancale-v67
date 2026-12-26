@@ -255,6 +255,9 @@
   .vrm-main .vrm-communaute .ra-lien a { min-height: 36px !important; border-color: var(--ro-filet-2) !important; }
   .vrm-main .vrm-communaute .ra-tete-image .gp-logo { background: var(--ro-page) !important; }
 
+  .vrm-main .vrm-pr .n-segmente > .n-segmente-choix { height: 32px !important; min-height: 32px !important; margin: 0 !important; }
+  .vrm-main .vrm-pr .n-actions-rondes :is(.n-action-ronde-disque, [class*="disque"], [class*="rond"]):not(.n-actions-rondes) { border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
+
   /* À la souris : les contrôles font 36, comme partout. Au doigt (iPad), 44. */
   @media (hover: hover) and (pointer: fine) {
     .vrm-main .vrm-communaute button:not(.vrm-cm-primaire):not(.vrm-cm-lien):not(.vrm-pm-critere):not(.vrm-cm-pin):not(.vrm-aide-bouton):not([data-cm-zoom]):not(.gp-rangee):not(.gp-tri) { min-height: 36px !important; }

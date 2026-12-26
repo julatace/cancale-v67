@@ -105,7 +105,7 @@ export default function Palmares({ api, periode, critere, groupe, Avatar }) {
         {p.moi && <div className="vrm-cm-rang-moi" data-pm-moi={p.moi.rang === null ? 'sans-rang' : p.moi.rang}><span>{tr('pm.taPlace')} <b>{rangCourt(p.moi.rang)} <small>/ {p.n}</small></b></span><Valeur critere={cr} l={p.moi} /></div>}
         {podium.length > 0 && <div className="vrm-cm-podium vrm-pm-podium" aria-label={tr('td.premieresPlaces')}>{podium.map((l) => <div className={'vrm-cm-laureat place-' + l.rang} key={l.pid} data-pm-podium={l.rang} data-moi={l.moi ? '' : undefined}>
           <span className="vrm-cm-place">{rangCourt(l.rang)}</span>{Avatar && <Avatar profil={l} grand />}<b title={l.pseudo}>{l.pseudo}</b><small>{l.ville}</small>
-          <span className="vrm-cm-score">{valeurTexte(cr, l.valeur)}</span></div>)}</div>}
+          <span className="vrm-cm-score" title={l.manque > 0 ? tr('pm.manque', { n: l.manque }) : undefined}>{SOMMES.has(cr) && l.valeur !== null && l.manque > 0 ? <small className="vrm-pm-aumoins">{tr('pm.auMoins')} </small> : null}{valeurTexte(cr, l.valeur)}</span></div>)}</div>}
         <Colonnes critere={cr} vide={podium.length > 0 && podium.length === p.lignes.length} />
         <ol className="vrm-cm-classement vrm-pm-liste">{p.lignes.map((l) => <li key={l.pid} className={l.moi ? 'moi' : ''} data-au-podium={podium.includes(l) ? '' : undefined} data-pm-ligne={l.pid} data-pm-rang={l.rang === null ? 'sans' : l.rang}>
           <span className="vrm-cm-rang">{rangCourt(l.rang)}</span>
