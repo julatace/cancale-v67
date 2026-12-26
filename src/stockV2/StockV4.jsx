@@ -420,6 +420,7 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
   const arAttr = arPasSu ? 'passu' : String(aRangerCles.length);
   const memeNombre = !lit && !arPasSu && !(ar && ar.auMoins) && nAffiche != null && nAffiche > 0 && nAffiche === aRangerCles.length;
   const rangerDepuis = (k) => setVue({ ranger: [k, ...aRangerCles.filter((x) => x !== k)] });
+  const memesNoms = new Set(s.meubles.map((m) => m.name)).size < s.meubles.length;   // deux meubles du même nom : leur lettre (celle des cases) les distingue
   const sitesFiltre = sitesFiltreStock();
   return (
     <section className="v4st" data-v4st-vue="ensemble" data-v4st-meubles={String(s.meubles.length)}>
@@ -436,7 +437,7 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
               : <button type="button" className="ro-leg" onClick={aRangerCles.length ? lancerRanger : undefined} disabled={!aRangerCles.length} data-v4-case="aranger" data-v4st-a-ranger={lit ? '' : arAttr}><i aria-hidden="true"/><span>{tr('v4st.aRanger')}</span><b>{lit ? '' : arValeur == null ? '—' : arValeur}</b></button>}
           </div>
         </section>}
-        meubles={lit ? [] : s.meubles.map((m) => { const { cols, rows } = dimsMeuble(m); const libres = casesLibres(m, nArtDe(m.id)); let t = 0; for (let i = 0; i < cols * rows; i++) if (caseUtilisable(m, i)) t += 1; return { id: String(m.id), nom: String(m.name || ''), n: Math.max(0, t - libres), t }; })}
+        meubles={lit ? [] : s.meubles.map((m) => { const { cols, rows } = dimsMeuble(m); const libres = casesLibres(m, nArtDe(m.id)); let t = 0; for (let i = 0; i < cols * rows; i++) if (caseUtilisable(m, i)) t += 1; return { id: String(m.id), nom: (memesNoms ? lettres.get(String(m.id)) + ' · ' : '') + String(m.name || ''), n: Math.max(0, t - libres), t }; })}
         ouvrirMeuble={(id) => setVue({ m: id })} tailles={lit ? [] : tailles} setTaille={ouvrirTaille}/>
       {/* (19 déc., stock-sans-vendus) Depuis la dernière visite : UNE ligne. */}
       <DepuisVisite d={s.depuisVisite} oublier={s.oublierDepuis}/>

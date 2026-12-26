@@ -240,12 +240,9 @@ const rougesPeints = (pg) => pg.evaluate(() => {
         const pret = r.tel
           ? `[data-v4st-vue="ensemble"][data-v4st-meubles="${base.meubles.length}"] [data-v4st-paires]:not([data-v4st-paires=""])`
           : `[data-et-etagere="${base.meubles.length}"]`;
-        // (12 déc., stock-suite) Le téléphone ne dessine en entier que les meubles proches de l'écran (`MeubleLoin`) : « rempli » =
-        // chaque meuble VISIBLE dessiné en entier (aucun `data-v4st-leger` dans la fenêtre). Le compte de TOUS les articles (N) se
-        // fait après avoir défilé jusqu'en bas — plus exigeant : chaque article doit être ATTEINT en défilant.
-        const okPret = await pg.waitForSelector(pret, { timeout: 90000 }).then(() => (r.tel
-          ? pg.waitForFunction(() => { const h = window.innerHeight; return document.querySelector('[data-v4st-ouvrir] [data-v4st-case], [data-v4st-ouvrir] .v4st-crochet[data-v4st-case]') && ![...document.querySelectorAll('[data-v4st-leger]')].some((e) => { const q = e.getBoundingClientRect(); return q.bottom > 0 && q.top < h; }); }, null, { timeout: 90000 }).then(() => true, () => false)
-          : true), () => false);
+        // (26 déc.) Le téléphone montre l'étagère en photos, un meuble à la fois : « rempli » = ses cases dessinées. Le compte de TOUS les
+        // articles (N) se fait meuble par meuble, « Voir les N autres » touché jusqu'au dernier : chaque article doit être ATTEINT.
+        const okPret = await pg.waitForSelector(pret, { timeout: 90000 }).then(() => (r.tel ? pg.waitForSelector('.ro-ep [data-v4st-case]', { timeout: 90000 }).then(() => true, () => false) : true), () => false);
         const tPret = Date.now() - r.t0;
         await pg.waitForTimeout(2500);   // les photos arrivent (200–900 ms), le calme
         const o = await pg.evaluate(() => ({ noeuds: document.querySelectorAll('*').length, images: document.querySelectorAll('.vrm-main img').length, t0: window.__s4.t0Stock }));
@@ -253,14 +250,17 @@ const rougesPeints = (pg) => pg.evaluate(() => {
         dit(okPret, `${T} : O — l'écran s'ouvre rempli en ${tPret} ms (${o.noeuds} nœuds, ${o.images} images)`, '');
         await sh('ouvert');
         // N — aucune paire absente
-        const legersAvant = r.tel ? await pg.evaluate(() => document.querySelectorAll('[data-v4st-leger]').length) : 0;
         const compterTel = async () => {
-          const n = await pg.evaluate(() => { const e = document.querySelector('[data-v4st-vue="ensemble"]'); if (!e) return null;
-            const cs = [...e.querySelectorAll('[data-v4st-case]')];
-            return { legers: document.querySelectorAll('[data-v4st-leger]').length, cases: cs.length, articles: cs.reduce((s, c) => s + Number(c.getAttribute('data-v4st-n') || 0), 0), aRanger: (e.querySelector('[data-v4st-a-ranger]') || { getAttribute: () => null }).getAttribute('data-v4st-a-ranger'),
-              paires: (e.querySelector('[data-v4st-paires]') || { getAttribute: () => null }).getAttribute('data-v4st-paires') }; });
-          dit(n && n.legers === 0 && n.cases === base.casesTotal && n.articles === ranges.length && Number(n.aRanger) === base.aRanger,
-            `${T} : N — après défilement jusqu'en bas, ${n && n.cases}/${base.casesTotal} cases dessinées, ${n && n.articles}/${ranges.length} paires rangées dites, « À ranger » ${n && n.aRanger}/${base.aRanger}, aucun meuble resté léger (${legersAvant} légers à l'ouverture)`, JSON.stringify(n));
+          const pilules = await pg.$$eval('[data-ro-ep-meuble]', (L) => L.map((e) => e.getAttribute('data-ro-ep-meuble')));
+          const vus = [];
+          for (const m of pilules.length ? pilules : ['']) {
+            if (m) { await pg.evaluate((m) => document.querySelector(`[data-ro-ep-meuble="${m}"]`).click(), m); await pg.waitForTimeout(150); }
+            for (let k = 0; k < 40; k++) { if (!await pg.evaluate(() => { const b = document.querySelector('[data-ro-ep-suite]'); if (b) b.click(); return !!b; })) break; await pg.waitForTimeout(60); }
+            vus.push(...await pg.$$eval('.ro-ep [data-v4st-nums]', (L) => L.map((e) => e.getAttribute('data-v4st-nums'))));
+          }
+          const n = await pg.evaluate(() => { const e = document.querySelector('[data-v4st-vue="ensemble"]'); return e && { aRanger: (e.querySelector('[data-v4st-a-ranger]') || { getAttribute: () => null }).getAttribute('data-v4st-a-ranger') }; });
+          dit(n && vus.length === ranges.length && Number(n.aRanger) === base.aRanger,
+            `${T} : N — meuble par meuble, ${vus.length}/${ranges.length} articles rangés montrés, « À ranger » ${n && n.aRanger}/${base.aRanger}`, JSON.stringify(n));
         };
         if (r.tel) { /* N au téléphone : après le défilement (plus bas) */ } else {
           const n = await pg.evaluate(() => [...document.querySelectorAll('[data-et-etagere] [data-case-num]')].map((x) => x.getAttribute('data-case-num')));
