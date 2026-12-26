@@ -2103,7 +2103,7 @@ async function lignesGesteParServeur(list) {
 // `vrm_reglages_auto` refusée (403) repart clé par clé par `POST /api/compte?mode=automatismes` (api/_lib/automatismes.js,
 // liste fermée recopiée ici : api/_lib/automatismes-cles.js `CLES_LIGNE`). Une clé changée hors de la liste ⇒ rien.
 const CLES_AUTOMATISMES_SERVEUR = ['vinted_offres_auto', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offre_accepte_msg',
-  'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_bleam', 'vinted_cadence', 'vrm_seuil_prix', 'vrm_retirer_partout_reglage', 'vrm_prix_mini'];
+  'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_bleam', 'vinted_cadence', 'vrm_seuil_prix', 'vrm_retirer_partout_reglage', 'vrm_prix_mini', 'vrm_tampons'];
 async function reglagesAutoParServeur(avant, apres) {
   const a = avant && avant.cles && typeof avant.cles === 'object' ? avant.cles : {};
   const b = apres && apres.cles && typeof apres.cles === 'object' ? apres.cles : {};
@@ -7347,6 +7347,11 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     // 5.420 (`bordereauxunpdf`) : « Imprimer N bordereaux » en UN fichier (lecture seule, les PDF déjà rangés).
     if (msg && msg.from === 'vrm-badge' && msg.action === 'bordereauxUnPdf') {
       bordereauxUnPdf(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
+      return true;
+    }
+    // (26 déc.) L'Accueil à 19,99 € et plus : le bénéfice des 30 derniers jours, celui que l'app a publié.
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'accueilChiffres') {
+      accueilChiffres().then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
     }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'bordereauxCommander') {
@@ -46092,6 +46097,33 @@ function accueilResteLocal(site, lus, pages) {
     return { site, famille: f, etat: lus === null ? null : !lu ? 'jamais' : Date.now() - lu > ACCUEIL_ANCIEN_MS ? 'ancien' : 'ok', lu, url: pages[f] };
   });
 }
+// (26 déc.) LES CHIFFRES DE L'ACCUEIL (19,99 € et plus, l'offre LUE au serveur). Le bénéfice n'est PAS calculé ici : l'écran Ventes de
+// l'app publie ses cumuls par jour (`vrm_benefice_jours`, un seul propriétaire, §11) ; on additionne les 30 derniers jours, en
+// centimes (l'ordre des champs : BENEF_CHAMPS de l'app). Frais pas sus ⇒ net null (« — »). Offre pas lue ⇒ rien.
+// Ce qui reste de ses annonces IA ce mois-ci (de test à 9,99 €), tel que le SERVEUR le compte (`/api/ai?mode=en-ligne`, `etat`) ; pas lu ⇒ null.
+async function iaOffertesReste() {
+  try {
+    const t = await authToken(); if (!t || !t.access_token) return null;
+    const r = await fetch('https://vrm.center/api/ai?mode=en-ligne', { method: 'POST', headers: { Authorization: `Bearer ${t.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'etat' }), signal: signalDelai(SB_DELAI_LECTURE_MS) });
+    const j = r && r.ok ? await r.json().catch(() => null) : null, a = j && j.ok === true ? j.annonces : null;
+    return a && Number.isInteger(a.utilise) && Number(a.total) > 0 ? { reste: Math.max(0, a.total - a.utilise), total: Number(a.total) } : null;
+  } catch (_) { return null; }
+}
+async function accueilChiffres() {
+  const o = await offrePanneau().catch(() => null);
+  if (o && o.etat === 'lu' && o.plan === 'extension' && o.proprietaire !== true) return { ok: true, ia: await iaOffertesReste() };
+  if (!o || !(o.etat === 'libre' || o.proprietaire === true || (o.etat === 'lu' && planTout(o.plan)))) return { ok: false, code: 'offre' };
+  const [m, ia] = await Promise.all([lireMain(['vrm_benefice_jours']), iaOffertesReste()]);
+  if (m === null) return { ok: true, ia, benefice: null };
+  const jours = m.vrm_benefice_jours && m.vrm_benefice_jours.jours;
+  if (!jours || typeof jours !== 'object') return { ok: true, ia, benefice: null };
+  const clef = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  const de = clef(Date.now() - 29 * 864e5), a = clef(Date.now()), C = ['n', 'ca', 'frais', 'nCout', 'cout', 'caCouvert', 'fraisCouverts', 'fraisInconnus'], acc = {};
+  for (const [k, b] of Object.entries(jours)) if (k >= de && k <= a) C.forEach((c, i) => { acc[c] = (acc[c] || 0) + (Number(Array.isArray(b) ? b[i] : b && b[c]) || 0); });
+  if (!acc.n) return { ok: true, ia, benefice: { n: 0, nCout: 0, net: null } };
+  const jour = (t) => { const k = clef(t), b = jours[k], x = b ? Object.fromEntries(C.map((c, i) => [c, Number(Array.isArray(b) ? b[i] : b[c]) || 0])) : null; return { j: k.slice(8) + '/' + k.slice(5, 7), net: x && x.nCout && !x.fraisInconnus ? (x.caCouvert - x.cout - x.fraisCouverts) / 100 : null }; };
+  return { ok: true, ia, benefice: { n: acc.n, nCout: acc.nCout, jours: Array.from({ length: 30 }, (_, i) => jour(Date.now() - (29 - i) * 864e5)), net: acc.nCout && !(acc.fraisInconnus > 0) ? (acc.caCouvert - acc.cout - acc.fraisCouverts) / 100 : null } };
+}
 async function accueilEtat() {
   const t = Date.now();
   let local = null; try { local = await chrome.storage.local.get(['vrmLbcCompte', 'vrmLbcLecture', 'vrmVcCapte', VC_ONGLETS, DIST_RETENUES, 'vrmToutArrete', 'vrmAvatarsSites']); } catch (_) { local = null; }
@@ -58854,7 +58886,8 @@ const REGLAGES_AUTO_ID = 'vrm_reglages_auto';
 // rien n'est écrit ; `siNonEngagee` (oui par défaut) ⇒ seulement si le vendeur n'a pas encore écrit dans la conversation. Absent ⇒
 // le texte prérempli de ses mots (« Bonjour, je viens d'accepter votre offre », background.js `accepteMsgReglage`). Pas un interrupteur :
 // l'acceptation elle-même reste derrière `vinted_offres_auto` (éteint par défaut, allumer = SA confirmation).
-const REGLAGES_AUTO_CLES = ['vinted_offres_auto', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offre_accepte_msg', 'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_cadence', 'vrm_agent_publier', 'vinted_bleam', 'vrm_reponses_rapides', 'vrm_seuil_prix', 'vrm_retirer_partout_reglage'];
+// (26 déc.) `vrm_tampons` : ce qui s'écrit sur chaque bordereau (src/impression/tampons.js), choisi dans l'app OU dans le panneau.
+const REGLAGES_AUTO_CLES = ['vinted_offres_auto', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offre_accepte_msg', 'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_cadence', 'vrm_agent_publier', 'vinted_bleam', 'vrm_reponses_rapides', 'vrm_seuil_prix', 'vrm_retirer_partout_reglage', 'vrm_tampons'];
 const RA_MEMOIRE_MAX = 200000;
 // (20 nov., Julien « vas-y fais ») LA CADENCE, SON réglage PAR COMPTE (`vinted_cadence.comptes[uid]`). Défauts INCHANGÉS ;
 // un champ absent = le défaut (le plafond du jour absent = celui de « Discrétion », 200 par défaut). Restent NON réglables :
@@ -59031,7 +59064,14 @@ function bleamEtapes(l) {
 function bleamSection(nom, v) {
   const o = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   const actif = o.actif === true;
-  if (nom === 'bordereau') return { actif, colissimo: o.colissimo === 'boite' ? 'boite' : 'relais' };
+  if (nom === 'bordereau') {
+    // (26 déc.) `garde` : SES choix pour les mots qui arrêtent la génération seule (src/bordereaux/gardeConversation.js) — les
+    // familles coupées, les mots ajoutés, les mots retirés. Rien de choisi ⇒ pas de champ (toutes les familles, la liste de VRM).
+    const g = o.garde && typeof o.garde === 'object' && !Array.isArray(o.garde) ? o.garde : null, out = { actif, colissimo: o.colissimo === 'boite' ? 'boite' : 'relais' };
+    const mots = (l) => [...new Set((Array.isArray(l) ? l : []).map((x) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, 60)).filter((x) => x.length >= 3))].slice(0, 80);
+    if (g) { const coupees = mots(g.coupees), plus = mots(g.plus), moins = mots(g.moins); if (coupees.length || plus.length || moins.length) out.garde = { coupees, plus, moins }; }
+    return out;
+  }
   if (nom === 'msgVente' || nom === 'msgFinalise') return { actif, textes: bleamTextes(o.textes) };
   if (nom === 'msgRelais' || nom === 'msgEvaluation') return { actif, textes: bleamTextes(o.textes), heures: bleamEnt(o.heures, 1, 168, 24) };
   if (nom === 'eval5') return { actif, textes: bleamTextes(o.textes) };
@@ -59141,6 +59181,13 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
     const avant = actuelle && typeof actuelle === 'object' && Number.isInteger(Number(actuelle.seuil)) ? Number(actuelle.seuil) : 40;
     if (v > 40 && v > avant && confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’a changé : confirme le seuil plus large.' };
     return { ok: true, valeur: { seuil: v } };
+  }
+  if (cle === 'vrm_tampons') {
+    // (26 déc.) CE QUI S'ÉCRIT SUR LE BORDEREAU : le réglage de l'app (src/impression/tampons.js), déjà normalisé par sa règle
+    // (`aEcrire`) avant d'arriver ici ; ce bloc n'en juge que la forme. Rien à allumer : un texte sur une étiquette n'agit pas.
+    const o = demande && typeof demande === 'object' && !Array.isArray(demande) ? demande : null;
+    if (!o || o.v !== 1 || !o.a4 || !o.th || !o.etiquetage || JSON.stringify(o).length > 60000) return { ok: false, code: 'forme', raison: 'Réglage illisible.' };
+    return { ok: true, valeur: o };
   }
   if (cle === 'vrm_reponses_rapides') {
     // SES modèles par catégorie : normalisés par la règle (une version refusée n'est pas gardée) ; rien à allumer.

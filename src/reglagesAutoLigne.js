@@ -34,7 +34,8 @@ const REGLAGES_AUTO_ID = 'vrm_reglages_auto';
 // rien n'est écrit ; `siNonEngagee` (oui par défaut) ⇒ seulement si le vendeur n'a pas encore écrit dans la conversation. Absent ⇒
 // le texte prérempli de ses mots (« Bonjour, je viens d'accepter votre offre », background.js `accepteMsgReglage`). Pas un interrupteur :
 // l'acceptation elle-même reste derrière `vinted_offres_auto` (éteint par défaut, allumer = SA confirmation).
-const REGLAGES_AUTO_CLES = ['vinted_offres_auto', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offre_accepte_msg', 'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_cadence', 'vrm_agent_publier', 'vinted_bleam', 'vrm_reponses_rapides', 'vrm_seuil_prix', 'vrm_retirer_partout_reglage'];
+// (26 déc.) `vrm_tampons` : ce qui s'écrit sur chaque bordereau (src/impression/tampons.js), choisi dans l'app OU dans le panneau.
+const REGLAGES_AUTO_CLES = ['vinted_offres_auto', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offre_accepte_msg', 'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_cadence', 'vrm_agent_publier', 'vinted_bleam', 'vrm_reponses_rapides', 'vrm_seuil_prix', 'vrm_retirer_partout_reglage', 'vrm_tampons'];
 const RA_MEMOIRE_MAX = 200000;
 // (20 nov., Julien « vas-y fais ») LA CADENCE, SON réglage PAR COMPTE (`vinted_cadence.comptes[uid]`). Défauts INCHANGÉS ;
 // un champ absent = le défaut (le plafond du jour absent = celui de « Discrétion », 200 par défaut). Restent NON réglables :
@@ -211,7 +212,14 @@ function bleamEtapes(l) {
 function bleamSection(nom, v) {
   const o = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   const actif = o.actif === true;
-  if (nom === 'bordereau') return { actif, colissimo: o.colissimo === 'boite' ? 'boite' : 'relais' };
+  if (nom === 'bordereau') {
+    // (26 déc.) `garde` : SES choix pour les mots qui arrêtent la génération seule (src/bordereaux/gardeConversation.js) — les
+    // familles coupées, les mots ajoutés, les mots retirés. Rien de choisi ⇒ pas de champ (toutes les familles, la liste de VRM).
+    const g = o.garde && typeof o.garde === 'object' && !Array.isArray(o.garde) ? o.garde : null, out = { actif, colissimo: o.colissimo === 'boite' ? 'boite' : 'relais' };
+    const mots = (l) => [...new Set((Array.isArray(l) ? l : []).map((x) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, 60)).filter((x) => x.length >= 3))].slice(0, 80);
+    if (g) { const coupees = mots(g.coupees), plus = mots(g.plus), moins = mots(g.moins); if (coupees.length || plus.length || moins.length) out.garde = { coupees, plus, moins }; }
+    return out;
+  }
   if (nom === 'msgVente' || nom === 'msgFinalise') return { actif, textes: bleamTextes(o.textes) };
   if (nom === 'msgRelais' || nom === 'msgEvaluation') return { actif, textes: bleamTextes(o.textes), heures: bleamEnt(o.heures, 1, 168, 24) };
   if (nom === 'eval5') return { actif, textes: bleamTextes(o.textes) };
@@ -321,6 +329,13 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
     const avant = actuelle && typeof actuelle === 'object' && Number.isInteger(Number(actuelle.seuil)) ? Number(actuelle.seuil) : 40;
     if (v > 40 && v > avant && confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’a changé : confirme le seuil plus large.' };
     return { ok: true, valeur: { seuil: v } };
+  }
+  if (cle === 'vrm_tampons') {
+    // (26 déc.) CE QUI S'ÉCRIT SUR LE BORDEREAU : le réglage de l'app (src/impression/tampons.js), déjà normalisé par sa règle
+    // (`aEcrire`) avant d'arriver ici ; ce bloc n'en juge que la forme. Rien à allumer : un texte sur une étiquette n'agit pas.
+    const o = demande && typeof demande === 'object' && !Array.isArray(demande) ? demande : null;
+    if (!o || o.v !== 1 || !o.a4 || !o.th || !o.etiquetage || JSON.stringify(o).length > 60000) return { ok: false, code: 'forme', raison: 'Réglage illisible.' };
+    return { ok: true, valeur: o };
   }
   if (cle === 'vrm_reponses_rapides') {
     // SES modèles par catégorie : normalisés par la règle (une version refusée n'est pas gardée) ; rien à allumer.
