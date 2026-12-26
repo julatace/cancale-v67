@@ -1698,8 +1698,10 @@ function vrmVerifVisible(sel) {
   .ann6-bas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 16px; padding: 10px 12px; border-radius: 16px; background: var(--n-carte-2, var(--n-carte)); }
   .ann6-n { margin-right: 6px; font-weight: 600; }
   /* 5.805 — ANNONCES, sobre et en noir (captures de Julien, 26 déc.) */
+  @media (min-width: 761px) {   /* (26 déc., 5.806) à l’ordinateur seul : au téléphone la case s’étirait et ne se voyait plus */
   .carte[data-grand] :is(.case5, .tout5, .cols5-l label) input[type="checkbox"] { appearance: none; -webkit-appearance: none; width: 20px; height: 20px; margin: 0; flex: none; border-radius: 6px; border: 1.5px solid var(--n-gris-bord, #4A4A52); background: transparent center / 14px no-repeat; cursor: pointer; }
   .carte[data-grand] :is(.case5, .tout5, .cols5-l label) input[type="checkbox"]:checked { border-color: var(--n-encre); background-color: var(--n-encre); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 7.4 6 10.2 11 4.4' fill='none' stroke='%23808084' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+  }
   .carte[data-grand] .n6 .vue5 button { width: 44px; min-width: 44px; padding: 0; display: inline-grid; place-items: center; } .carte[data-grand] .n6 .vue5 button::before { content: none !important; }
   .carte[data-grand] .grille5 { grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); gap: 16px; padding: 8px 16px 16px; }
   .carte[data-grand] .grille5 li { display: grid; grid-template-columns: 44px 1fr auto 44px; grid-template-rows: 44px auto; border: 1px solid var(--n-trait); border-radius: 18px; background: var(--n-carte); overflow: hidden; }
@@ -2908,6 +2910,72 @@ function vrmVerifVisible(sel) {
   @media (max-width: 760px) { .carte[data-grand] .ac9-p { padding: 10px 12px 20px; } .ac9 .ac9-lu, .ac9-v { padding-left: 16px; } .ac9-q { margin-left: 12px; } }
 </style>
 <style>${(U && U.CSS_ILE) || ''}</style>
+<style>/* (26 déc., 5.806 — maquette VALIDÉE par Julien, docs/design/maquette-2026-12-26) LE GRAND PANNEAU À L'ORDINATEUR : filets fins, onglets soulignés,
+   tableaux sans cadre, un seul bouton blanc. Une couche : ses « !important » passent avant tout le reste. Le téléphone ne change pas ;
+   Annonces et Republication, déjà validées, gardent leur dessin. */
+@layer vrm-ordi { @media (min-width: 761px) {
+  .vx6 { --ro-t: var(--n-encre); --ro-t2: var(--n-encre-2); --ro-t3: var(--n-encre-2); --ro-f: color-mix(in srgb, var(--n-encre) 9%, transparent); --ro-f2: color-mix(in srgb, var(--n-encre) 17%, transparent); --ro-1: color-mix(in srgb, var(--n-encre) 4%, transparent); --ro-2: color-mix(in srgb, var(--n-encre) 7%, transparent); --ro-3: color-mix(in srgb, var(--n-encre) 11%, transparent); }
+  .vx6:not([data-tel10]) .nav6 { border-radius: 11px !important; min-height: 44px !important; height: 44px !important; margin: 0 !important; border-block: 4px solid transparent !important; background-clip: padding-box !important; font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t2) !important; background-color: transparent !important; background-image: none !important; }
+  .vx6:not([data-tel10]) .nav6:hover { background-color: var(--ro-1) !important; color: var(--ro-t) !important; }
+  .vx6:not([data-tel10]) .nav6[aria-current="page"] { background-color: var(--ro-3) !important; color: var(--ro-t) !important; }
+  .vx6:not([data-tel10]) .tete6 { border-bottom: 1px solid var(--ro-f) !important; }
+  .vx6:not([data-tel10]) .tete6 h1 { font: 600 17px/24px var(--n-police) !important; letter-spacing: -.01em !important; }
+  .vx6:not([data-tel10]) :is(.compte6, .maj6) { border: 1px solid var(--ro-f2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; font: 500 13px/18px var(--n-police) !important; }
+  .vx6:not([data-tel10]) :is(.compte6, .maj6):hover { background: var(--ro-2) !important; }
+  .vx6:not([data-tel10]) .champ6.ot6 { background: transparent !important; border-bottom: 1px solid var(--ro-f) !important; }
+  .vx6:not([data-tel10], [data-page="annonces"]) .corps6 { padding-inline: 8px !important; }
+
+  .vx6:not([data-tel10], [data-page="annonces"]) .vu-btn:not(.vu-plein) { border: 1px solid var(--ro-f2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; font: 500 13.5px/20px var(--n-police) !important; }
+  .vx6:not([data-tel10], [data-page="annonces"]) .vu-btn:not(.vu-plein):hover { background: var(--ro-2) !important; }
+  .vx6:not([data-tel10], [data-page="annonces"]) .vu-btn.vu-plein { border-radius: 8px !important; font: 600 13.5px/20px var(--n-police) !important; }
+  .vx6:not([data-tel10]) .champ6.ot6 .vu-btn { border: 0 !important; }
+  .vx6:not([data-tel10], [data-page="annonces"]) :is(.cherche5, .prix6, details.cols5 > summary) { border: 1px solid var(--ro-f2) !important; border-radius: 8px !important; background-color: transparent !important; box-shadow: none !important; }
+
+  /* Les onglets d'une page : des mots soulignés, sur un filet. */
+  .vx6:not([data-tel10], [data-page="annonces"]) :is(.ven6-seg, .fav6-barre > .seg6, .tc6-seg) { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important; gap: 20px !important; }
+  .vx6:not([data-tel10], [data-page="annonces"]) .panneau > .ven6-seg.ven6-seg { margin: 0 0 14px !important; padding: 0 16px !important; border-bottom: 1px solid var(--ro-f) !important; }
+  .vx6:not([data-tel10], [data-page="annonces"]) .gauche5 > .tc6-seg.tc6-seg { padding: 0 16px !important; border-bottom: 1px solid var(--ro-f) !important; }
+  .vx6:not([data-tel10], [data-page="annonces"]) :is(.ven6-seg, .fav6-barre > .seg6, .tc6-seg) button { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; padding: 0 !important; background: transparent !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; box-shadow: none !important; color: var(--ro-t2) !important; font: 500 13.5px/20px var(--n-police) !important; }
+  .vx6:not([data-tel10], [data-page="annonces"]) :is(.ven6-seg, .fav6-barre > .seg6, .tc6-seg) button::before, .vx6:not([data-tel10], [data-page="annonces"]) :is(.ven6-seg, .fav6-barre > .seg6, .tc6-seg) button::after { content: none !important; display: none !important; }
+  .vx6:not([data-tel10], [data-page="annonces"]) :is(.ven6-seg, .fav6-barre > .seg6, .tc6-seg) button:is([aria-pressed="true"], [aria-selected="true"]) { color: var(--ro-t) !important; border-bottom-color: var(--ro-t) !important; }
+
+  /* Ventes : une seule barre — recherche, statut, et le bouton blanc à droite. */
+  .vx6[data-page="ventes"]:not([data-tel10]) .barre5.barre6 { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 8px !important; padding: 0 16px 14px !important; }
+  .vx6[data-page="ventes"]:not([data-tel10]) .barre5.barre6 > .impn6 { order: 9 !important; flex: 0 0 auto !important; width: auto !important; margin: 0 0 0 auto !important; padding: 0 16px !important; }
+  .vx6[data-page="ventes"]:not([data-tel10]) .barre5.barre6 > .cherche5 { flex: 0 1 360px !important; width: 360px !important; margin: 0 !important; }
+
+  .vx6:not([data-tel10]) .imp6 { border: 1px solid var(--ro-f2) !important; border-radius: 8px !important; background: transparent !important; padding: 0 8px !important; gap: 5px !important; min-width: 0 !important; font: 500 12.5px/18px var(--n-police) !important; }
+  .vx6:not([data-tel10]) .imp6:hover { background: var(--ro-2) !important; }
+
+  /* Tableaux et cartes : un filet, aucun aplat. */
+  .vx6:not([data-tel10], [data-page="annonces"]) .table6 { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+  .vx6:not([data-tel10], [data-page="annonces"]) .table6 :is(.tr6, .rangs, li) { background-color: transparent !important; box-shadow: none !important; }
+  .vx6:not([data-tel10], [data-page="annonces"]) .table6 :is(.th6r, .rangs > li) { border-bottom: 1px solid var(--ro-f) !important; border-radius: 0 !important; }
+  .vx6:not([data-tel10], [data-page="annonces"]) .table6 .rangs > li:hover { background-color: var(--ro-1) !important; }
+  .vx6:not([data-tel10]) .geste6:not(.rq9) { background: transparent !important; border: 1px solid var(--ro-f) !important; border-radius: 12px !important; box-shadow: none !important; }
+  .vx6:not([data-tel10]) .ac9 { background: transparent !important; border: 1px solid var(--ro-f) !important; border-radius: 12px !important; box-shadow: none !important; overflow: hidden !important; }
+  .vx6:not([data-tel10]) .ac9 :is(.rangs, li, .ac9-r) { background: transparent !important; box-shadow: none !important; border-radius: 0 !important; }
+  .vx6:not([data-tel10]) .ac9 .rangs > li { border-top: 1px solid var(--ro-f) !important; }
+  .vx6:not([data-tel10]) .ac9 a.ac9-r:hover { background: var(--ro-1) !important; }
+  .vx6:not([data-tel10]) .ac9 .ac9-code { font: 600 15px/20px var(--n-police) !important; letter-spacing: .06em !important; color: var(--ro-t) !important; }
+  .vx6:not([data-tel10]) .tu6 { background: transparent !important; border: 1px solid var(--ro-f) !important; box-shadow: none !important; }
+  .vx6:not([data-tel10]) .tu6:hover { background: var(--ro-1) !important; }
+
+  .vx6:not([data-tel10]) :is(.case5, .tout5, .cols5-l label) input[type="checkbox"]:not(:checked) { border-color: color-mix(in srgb, var(--n-encre) 38%, transparent) !important; }
+  .vx6[data-page="favoris"]:not([data-tel10]) .fav6-table .tr6 { --g6: 150px minmax(170px, 240px) 120px 180px !important; }
+  .vx6[data-page="ventes"]:not([data-tel10]) .table6[data-ventes] .tr6 { --g6: 72px 92px 136px 92px 190px 116px !important; }
+
+  /* Messages : la conversation choisie, des rangées à filet. */
+  .vx6:not([data-tel10]) .msg8 .gauche5 { border-right: 1px solid var(--ro-f) !important; }
+  .vx6:not([data-tel10]) .msg8 .gauche5 .rangs > li { margin: 0 !important; border-bottom: 1px solid var(--ro-f) !important; border-radius: 0 !important; }
+
+  /* Paramètres : des groupes à filet. */
+  .vx6:not([data-tel10]) .grp5 .rg5 { background: transparent !important; box-shadow: none !important; border: 1px solid var(--ro-f) !important; border-bottom-width: 0 !important; border-radius: 0 !important; margin: 0 !important; }
+  .vx6:not([data-tel10]) .grp5 .rg5:hover { background: var(--ro-1) !important; }
+  .vx6:not([data-tel10]) .grp5 h3 + .rg5 { border-top-left-radius: 12px !important; border-top-right-radius: 12px !important; }
+  .vx6:not([data-tel10]) .grp5 .rg5:last-child { border-bottom-width: 1px !important; border-bottom-left-radius: 12px !important; border-bottom-right-radius: 12px !important; }
+} }
+</style>
 <div class="carte" part="carte"><div class="contenu"></div><div class="connexion" hidden></div></div>
 <div class="question" role="dialog" aria-label="Confirmer le compte Vinted"></div>
 <div class="capte vrm-ile" role="status" aria-live="polite" tabindex="0" data-capte hidden></div>
