@@ -3707,6 +3707,7 @@
     mz_avec_acheteurs: { fr: "Acheteurs", en: "Buyers", es: "Compradores", it: "Acquirenti", de: "Käufer" },
     mz_avec_acheteurs_quoi: { fr: "Leur historique et leur note", en: "Their history and rating", es: "Su historial y su nota", it: "La loro storia e il voto", de: "Verlauf und Bewertung" },
     mz_avec_voir: { fr: "Voir l’offre", en: "See the plan", es: "Ver la oferta", it: "Vedi l’offerta", de: "Angebot ansehen" },
+    mz_ca: { fr: "Chiffre d’affaires", en: "Revenue", es: "Facturación", it: "Fatturato", de: "Umsatz" },
     et_titre: { fr: "Ce qui s’écrit sur tes bordereaux", en: "What is written on your labels", es: "Lo que se escribe en tus etiquetas", it: "Cosa si scrive sulle tue etichette", de: "Was auf deinen Etiketten steht" },
     et_sous: { fr: "Choisi une fois, modifiable ici", en: "Choose once, change it here", es: "Se elige una vez, se cambia aquí", it: "Si sceglie una volta, si cambia qui", de: "Einmal wählen, hier änderbar" },
     et_c_titre: { fr: "Le titre", en: "The title", es: "El título", it: "Il titolo", de: "Der Titel" },

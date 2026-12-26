@@ -156,6 +156,16 @@ export function reglageGarde(g) {
 export function motLisible(x) { return String(x).replace(/^@/, '').split(/\s+/).filter((j) => j !== '_').map((j) => j.split('/')[0]).join(' '); }
 export const motsDeFamille = (famille, langue) => [...new Set((((MOTS_GARDE[famille] || {})[langue] || (MOTS_GARDE[famille] || {}).fr) || []).map(motLisible))];
 
+// Le même mot, bien écrit, pour l'écran seulement (la comparaison ignore accents et apostrophes).
+const BEAUX = {
+  'fr': '^n envoyez pas:n’envoyez pas|^n pas envoyer:ne pas envoyer|ne le envoyez:ne l’envoyez|expedier:expédier|avant semaine:avant une semaine|tout suite:tout de suite|apres:après|reporter envoi:reporter l’envoi|jusqu$:jusqu’à|deplacement:déplacement|pas a maison:pas à la maison|pas maison:pas la maison|^a partir:à partir|garder colis:garder le colis|mettre cote:mettre de côté|^annule$:annulé|annulee:annulée|^n en veux:n’en veux|^n veux:ne veux|n suis plus interesse:ne suis plus intéressé|change avis:changé d’avis|suis trompe:me suis trompé|trompe taille:trompé de taille|^rembourse$:remboursé|changer adresse:changer d’adresse|changer relais:changer de relais|changer point:changer de point|relais ferme:relais fermé|point ferme:point fermé|demenagement:déménagement|demenagee:déménagée|demenage$:déménagé|avant envoyer:avant d’envoyer|verifier:vérifier|grouper colis$:grouper les colis|ajouter article:ajouter un article|ajouter colis:ajouter au colis|contrefacon:contrefaçon|reclamation:réclamation|^n ai plus:n’ai plus|deja:déjà|abime:abîmé|casse:cassé|dechire:déchiré|^tache:taché|retrouve plus:ne retrouve plus',
+  'en': '^dont:don’t|im away:I’m away|^cant:can’t',
+  'es': 'proxima:próxima|proximo:próximo|^mas tarde:más tarde|mas adelante:más adelante|cancelacion:cancelación|equivoque:equivoqué|direccion:dirección|antes enviar:antes de enviar|mas fotos:más fotos|envio:envío|anadir:añadir|falsificacion:falsificación|autentico:auténtico|reclamacion:reclamación|danad:dañad|no estoy casa:no estoy en casa',
+  'it': 'piu:più|non sono casa:non sono a casa|prima spedire:prima di spedire|^e originale:è originale|^gia :già ',
+  'de': 'spater:später|urlaub:Urlaub|nachste:nächste|mochte:möchte|uberlegt:überlegt|grosse:Größe|ruck:rück|zuruck:zurück|andern:ändern|prufen:prüfen|verfugbar:verfügbar|betruger:Betrüger|falschung:Fälschung|gefalscht:gefälscht|beschadigt:beschädigt|bevor versendest:bevor du versendest|vor versand:vor Versand'
+};
+const BEAUX_LUS = Object.fromEntries(Object.entries(BEAUX).map(([l, t]) => [l, t.split('|').map((x) => { const i = x.indexOf(':'); return [new RegExp(x.slice(0, i)), x.slice(i + 1)]; })]));
+export const motAffiche = (x, langue) => (BEAUX_LUS[langue] || []).reduce((t, [re, v]) => t.replace(re, v), String(x));
 const LUES = Object.fromEntries(FAMILLES_GARDE.map((f) => [f, Object.values(MOTS_GARDE[f]).flat().map(lireRegle)]));
 
 // ── LE JUGEMENT ────────────────────────────────────────────────────────────────────────────────────────────────────
