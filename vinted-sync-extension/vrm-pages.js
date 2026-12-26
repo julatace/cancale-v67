@@ -1,6 +1,6 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  LES PAGES « GESTION » ET « COMPTE » DU PANNEAU (26 déc. — Julien : « fais beaucoup plus d'onglets… mon compte, etc. Parce qu'il y a
-//  des personnes qui auront que l'extension »). Statistiques · Comptabilité · Stock · Acheteurs, Mon compte, Abonnement.
+//  des personnes qui auront que l'extension »). Statistiques · Comptabilité · Stock, Mon compte, Abonnement.
 //  Aucun calcul ici : les nombres sont ceux que l'app a PUBLIÉS (bénéfice par jour, chiffre d'affaires déclaré par mois) ou ce que le
 //  panneau a déjà lu ; pas lu ⇒ « — ». Sans l'offre, ces quatre onglets ouvrent l'écran des offres (vrm-badge.js) : jamais cette page.
 //  Textes : vrm-ui.js, clés `pg9_*`, 5 langues.
@@ -58,11 +58,6 @@ const L = c && Array.isArray(c.mois) ? c.mois : null; if (!L || !L.length) retur
       + carte(T('mz_g_age'), `<ul class="pg9-l">${s.ages.map((n, i) => `<li><span><b>${esc(lib[i])}</b><i class="pg9-j" aria-hidden="true"><i style="width:${Math.round(n / t * 100)}%"></i></i></span><b>${nb(n)}</b></li>`).join('')}</ul>`)
       + `<div class="pg9-o"><button type="button" class="pg9-b" data-onglet-b="annonces">${esc(T('pg9_voir_articles'))}</button><a class="pg9-b" href="https://vrm.center/?tab=garage" target="_blank" rel="noopener" data-pg9-app="garage">${esc(T('pg9_ouvrir_stock'))}</a></div>`);
   }
-  // ACHETEURS : les personnes de la messagerie déjà lue, une seule fois chacune (par identifiant).
-  function acheteurs({ l, avatar }) {
-    return page('acheteurs', carte(T('mz_acheteurs'), !l ? pasLu() : !l.length ? `<p>${esc(T('pg9_aucun_acheteur'))}</p>` : `<ul class="pg9-l">${l.map((x) => `<li>${avatar ? avatar(x) : ''}<span><b>${esc(x.qui || '—')}</b>${x.note ? `<small>${esc(x.note)}</small>` : ''}</span></li>`).join('')}</ul>`)
-      + `<div class="pg9-o"><button type="button" class="pg9-b" data-onglet-b="messages">${esc(T('pg9_ouvrir_messages'))}</button></div>`);
-  }
   // MON COMPTE : l'adresse, les comptes Vinted reliés, la langue et le mot de passe (sur vrm.center), les textes légaux, se déconnecter.
   function moncompte({ jamais, vrm, comptes, plafond, ici, vignette, sortir, enVol, version, offre, mails }) {
     const v = vrm || {}, L = Array.isArray(comptes) ? comptes.filter((c) => c && c.site === 'vinted') : null;
@@ -84,5 +79,5 @@ const L = c && Array.isArray(c.mois) ? c.mois : null; if (!L || !L.length) retur
     const q = [ia !== null ? jauge('pg9_q_ia', ia ? ia.total - ia.reste : null, ia ? ia.total : 0) : '', comptes ? jauge('pg9_q_comptes', comptes.utilises, comptes.plafond) : ''].filter(Boolean).join('');
     return page('abonnement', `<div class="pg9-2"><section class="pg9-c" data-pg9-offre="${esc(nom || '')}"><h2>${esc(T('pg9_offre'))}</h2><ul class="pg9-l"><li><span><b>${esc(nom || '—')}</b><small>${esc(passu ? T('pg9_pas_lu') : proprio ? T('of8_proprio') : prix || '')}</small></span><button type="button" class="pg9-b" data-plein data-offres-ouvrir="">${esc(T('pg9_changer_offre'))}</button></li></ul>${gestion && gestion.abo ? gestion.abo : ''}</section>${q ? carte(T('pg9_utilise'), `<ul class="pg9-l">${q}</ul>`) : ''}</div>${(gestion && gestion.suite) || ''}`);
   }
-  globalThis.VRM_PAGES = Object.freeze({ statistiques, comptabilite, stock, acheteurs, moncompte, abonnement });
+  globalThis.VRM_PAGES = Object.freeze({ statistiques, comptabilite, stock, moncompte, abonnement });
 })();

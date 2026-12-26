@@ -2,7 +2,7 @@
 //  compte » ; « sur les articles, il faut attribuer une case avec un numéro VRM »). Le vrai panneau (harnais de grand-panneau.cjs), un faux
 //  fond aux données INVENTÉES, en Starter, en Pro, offre pas lue, au téléphone :
 //   · chaque onglet ouvre un écran non vide, à SON titre ; tous les réglages d'avant restent atteignables ;
-//   · Starter : les quatre onglets de Gestion ⇒ les offres, Pro choisi, le sujet dit ; aucun paiement ; « Fermer » ramène où l'on était ;
+//   · Starter : les trois onglets de Gestion ⇒ les offres, Pro choisi, le sujet dit ; aucun paiement ; « Fermer » ramène où l'on était ;
 //   · la case de chaque article (liste, grille, fiche) : un cadenas, touchable, en Starter, le numéro ou le geste de l'app en Pro.
 //  node scripts/bancs/ext-colonne.cjs    PLANS=extension,pro,passu,tel    --prouve : chaque mutation ⇒ rouge
 'use strict';
@@ -25,9 +25,9 @@ let BADGE = lire('vrm-badge.js'); if (process.env.MUTATION) { const [a, b] = MUT
 const GP = fs.readFileSync(path.join(__dirname, 'grand-panneau.cjs'), 'utf8');
 const { ouvrir, LISTES } = new Function('require', 'BADGE', 'UI', 'LOGO', GP.slice(GP.indexOf('const MIN = 60000'), GP.indexOf('const lire = (pg)')) + '\nreturn { ouvrir, LISTES };')(require('module').createRequire(path.join(__dirname, 'x.cjs')), BADGE, `try { Object.defineProperty(navigator, 'language', { get: () => 'fr-FR' }); Object.defineProperty(navigator, 'languages', { get: () => ['fr'] }); } catch (_) {}\n` + ['vrm-ui.js', 'vrm-vrac-regles.js', 'vrm-annonce-form.js', 'vrm-vrac.js', 'vrm-parrainage.js', 'vrm-pages.js', 'vrm-cloud.js', 'vrm-accueil.js'].filter(existe).map(lire).join('\n'), fs.readFileSync(path.join(EXT, 'logo-vrm-96.png')));
 let rouges = 0; const ok = (c, m, d) => { if (!c) rouges++; console.log(`${c ? '✅' : '❌'} ${m}${c || d === undefined ? '' : ' — ' + JSON.stringify(d).slice(0, 300)}`); };
-const GESTION = ['statistiques', 'comptabilite', 'stock', 'acheteurs'], RACCOURCIS = new Set(['bordereaux', 'retirer', 'offres', 'aide']);
+const GESTION = ['statistiques', 'comptabilite', 'stock'], RACCOURCIS = new Set(['bordereaux', 'retirer', 'offres', 'aide']);
 const ORDRE = ['accueil', 'activite', 'emails', 'annonces', 'ventes', 'bordereaux', 'achats', 'retirer', 'messages', 'offres', 'favoris', 'automatisations', ...GESTION, 'moncompte', 'abonnement', 'parrainage', 'parametres', 'aide'];
-const REGLAGES = ['pausetout', 'vacances', 'cadence', 'precieux', 'aide', 'methode', 'appris', 'sauvegarde', 'affichage', 'details', 'premierspas'];
+const REGLAGES = ['pausetout', 'vacances', 'cadence', 'exclus', 'precieux', 'aide', 'methode', 'appris', 'sauvegarde', 'affichage', 'details', 'premierspas'];
 function fauxFond(plan) {
   const a = window.chrome.runtime.sendMessage, T = Date.now(), pro = plan === 'pro'; window.__env = [];
   const offre = plan === 'passu' ? { etat: 'pas-su', plan: null } : { etat: 'lu', plan, comptes: pro ? null : { plafond: 5, utilises: 2 }, quotas: null, droits: { plateformes: ['vinted'], kops: pro, numerosVrm: pro, stock: pro, compta: pro }, prix: { extension: '9,99 €', pro: '19,99 €' }, at: T };
@@ -74,9 +74,10 @@ function fauxFond(plan) {
     } else {
       const cad = N.filter((x) => x.cadenas).map((x) => x.k).join();
       ok(N.map((x) => x.k).join() === ORDRE.join(), `la colonne : les ${ORDRE.length} onglets, dans l’ordre`, N.map((x) => x.k));
-      ok(cad === (plan === 'extension' ? GESTION.join() : ''), plan === 'extension' ? 'un cadenas sur les quatre onglets de Gestion, et eux seuls' : 'aucun cadenas', cad);
+      ok(cad === (plan === 'extension' ? GESTION.join() : ''), plan === 'extension' ? 'un cadenas sur les trois onglets de Gestion, et eux seuls' : 'aucun cadenas', cad);
       const g = await R(() => { const s = document.getElementById('vrm-badge').shadowRoot.querySelector('.side6'); s.scrollTop = 9999; const d = [...s.querySelectorAll('.nav6:not(.tel7)')].pop().getBoundingClientRect(), x = s.getBoundingClientRect(); s.scrollTop = 0; return { d: d.bottom, x: x.bottom, larg: s.scrollWidth - s.clientWidth }; });
       ok(g.d <= g.x + 1 && g.larg <= 0, 'la colonne défile jusqu’à « Aide », rien ne déborde', g);
+      ok(await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; return !r.querySelector('[data-onglet-b="acheteurs"]'); }), '« Acheteurs » n’est plus un onglet');
       for (const o of N.filter((x) => !x.cadenas)) {
         await onglet(o.k); await w(260); const v = await vue();
         ok(v.actif.join() === o.k && (v.titre === o.t || ['automatisations', 'aide'].includes(o.k)) && v.texte.length > 12 && !v.feuille, `« ${o.t} » ouvre son écran, à son titre`, { titre: v.titre, actif: v.actif, n: v.texte.length });
@@ -112,6 +113,11 @@ function fauxFond(plan) {
         else ok(!v.some((x) => x.s === 'verrou') && (plan !== 'pro' || k !== 'ventes' || /1\s?684,50/.test(v.map((x) => x.t).join())), `« ${k} », ${plan} : aucun cadenas${k === 'ventes' && plan === 'pro' ? ', le chiffre à la même place' : ''}`, v);
       }
       if (plan !== 'passu') { await onglet('messages'); await w(250); await clic('[data-conv-b]'); await w(350); const h = await R(() => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector('.volet5 [data-acheteur9]'); return e ? e.textContent : null; }); ok(plan === 'pro' ? /3/.test(h || '') && /142,00/.test(h || '') : h === null, plan === 'pro' ? 'la conversation dit ce que l’acheteur a déjà pris' : 'Starter : aucun nombre d’acheteur dans la conversation', h); }
+      if (plan !== 'passu') {
+        const c = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot, v = r.querySelector('.volet5'), b = v.querySelector('[data-rep-envoyer]').getBoundingClientRect(), p = r.querySelector('.corps6').getBoundingClientRect(), t = v.querySelector('[data-rep-texte]').getBoundingClientRect(), m = v.querySelector('.rep5 [data-rr-modeles]'); return { vu: b.height > 0 && b.bottom <= Math.min(p.bottom, innerHeight) && t.top >= p.top, modeles: !!m && getComputedStyle(m).borderTopWidth !== '0px', notes: v.querySelectorAll('[data-note-acheteur]').length, rien: /Aucune question/.test(v.textContent) }; });
+        ok(c.vu && c.modeles && c.notes <= 1 && !c.rien, 'la réponse et « Envoyer » visibles sans défiler, « Mes modèles » encadré, la note une fois', c);
+        await onglet('annonces'); await w(250); const n = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot, b = r.querySelector('.oa9 [data-onglet-b="annonces"] b'), l = r.querySelector('[data-ann-n]'); return [b && b.textContent, l && l.getAttribute('data-ann-n')]; }); ok(n[0] && n[0] === n[1], '« Mes annonces » : le même nombre que la liste', n);
+      }
       // LES ACTIONS D'ANNONCES ET LE CLOUD
       if (plan === 'extension') {
         await onglet('annonces'); await w(200); await clic('[data-act9] summary'); await w(200);
