@@ -5,7 +5,7 @@
 //   V1 rien n'est écrit avant « Importer » (aperçu d'abord) ; V2 deux comptes ⇒ il choisit le compte ; V3 un prix mini ne
 //      vise que l'identifiant (titre seul ⇒ « pas reliée », listée) ; V4 « Importer » écrit les prix PAR IDENTIFIANT seulement
 //      (parItem 4002, 4003 ; aucun titre), les messages traduits ; V5 un rythme hors bornes est dit, pas écrit ;
-//   A1 l'aide : 13 questions, la recherche (« captcha » d'abord), « Réponse sous 24 h », aucun Discord inventé ;
+//   A1 l'aide : 12 questions, la recherche (« captcha » d'abord), « Réponse sous 24 h », aucun Discord inventé ;
 //   D  contrastes ≥ 4,5:1, cibles ≥ 44 px, aucun débordement, aucune erreur de page. Captures : SHOTS.
 // ═══════════════════════════════════════════════════════════
 'use strict';
@@ -114,11 +114,11 @@ const CSV2 = 'titre;item_id;prix_minimum;message;favoris_par_heure;actions_par_h
       await a.ctx.close();
       // ── Aide ──
       const b = await ouvrir(nav, V, `?vue=aide${sombre ? '&theme=dark' : ''}`);
-      const a0 = await b.pg.evaluate(() => ({ n: document.querySelectorAll('[data-aidext-q]').length, delai: (document.querySelector('[data-aidext-delai]') || {}).textContent || '', discord: !!document.querySelector('[data-aidext-discord]') }));
-      dit(a0.n === 13 && a0.delai === 'Réponse sous 24 h' && !a0.discord, `A1 ${ou} : 13 questions, « Réponse sous 24 h », aucun Discord inventé`, a0);
+      const a0 = await b.pg.evaluate(() => ({ n: document.querySelectorAll('[data-aidext-q]').length, moder: !!document.querySelector('[data-aidext-q="moderation"]'), delai: (document.querySelector('[data-aidext-delai]') || {}).textContent || '', discord: !!document.querySelector('[data-aidext-discord]') }));
+      dit(a0.n === 12 && !a0.moder && a0.delai === 'Réponse sous 24 h' && !a0.discord, `A1 ${ou} : 12 questions (17 déc. : « modération » retirée), « Réponse sous 24 h », aucun Discord inventé`, a0);
       await b.pg.fill('[data-aidext-chercher]', 'captcha'); await b.pg.waitForTimeout(200);
       const a1 = await b.pg.evaluate(() => [...document.querySelectorAll('[data-aidext-q]')].map((e) => e.getAttribute('data-aidext-q')));
-      dit(a1[0] === 'captcha' && a1.length < 13, `A1 ${ou} : « captcha » ⇒ la question du captcha d’abord (${a1.length} réponses)`, a1);
+      dit(a1[0] === 'captcha' && a1.length < 12, `A1 ${ou} : « captcha » ⇒ la question du captcha d’abord (${a1.length} réponses)`, a1);
       await b.pg.click('[data-aidext-q="captcha"] summary'); await b.pg.waitForTimeout(150);
       const m1 = await b.pg.evaluate(MESURE);
       dit(m1.contrastes.length === 0 && m1.cibles.length === 0 && m1.debord <= 0, `D ${ou} : aide — contrastes, cibles, aucun débordement`, { c: m1.contrastes.slice(0, 4), k: m1.cibles.slice(0, 4), d: m1.debord });

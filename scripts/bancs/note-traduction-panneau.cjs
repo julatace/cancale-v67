@@ -309,8 +309,7 @@ const TRADUCTEUR = () => {
       dit(acc2.length === 2 && acc2[1].noteVue === true && acc2[1].confirme === true, `${T} A1 — son second toucher : l’acceptation part (noteVue)`, JSON.stringify(acc2));
       dit(!of.petits.length && !of.debord, `${T} A2 — cibles ≥ 44 px, rien ne déborde`, of.petits.join(' · '));
       // ── R : le réglage ──
-      await clic(t.pg, '.side6 [data-onglet-b="automatisations"]'); await t.pg.waitForTimeout(400);
-      await clic(t.pg, '[data-auto-choix="agent"]'); await t.pg.waitForTimeout(600);
+      dit(await require('./_panneau-chemin.cjs').ouvrirAuto(t.pg, 'agent'), `${T} R0 — Paramètres → Offres et négociation → Agent VRM s'ouvre au toucher`); await t.pg.waitForTimeout(600);
       await t.pg.evaluate(() => { const z = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-na-reglage]'); if (z) z.scrollIntoView({ block: 'start' }); }); await t.pg.waitForTimeout(200);
       const rg = await lire5(t.pg, '[data-na-reglage]');
       dit(rg.la && /Note des acheteurs/.test(rg.texte) && /1,5 ★ ou moins/.test(rg.texte) && /Compte sans évaluation/.test(rg.texte), `${T} R1 — Agent VRM : « Note des acheteurs », seuil 1,5 par défaut, compte neuf`, rg.texte.slice(0, 400));

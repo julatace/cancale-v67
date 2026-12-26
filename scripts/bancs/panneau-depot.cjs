@@ -103,7 +103,7 @@ const lire = (pg) => R(pg, () => {
     manques: Array.from(r.querySelectorAll('[data-depot-manque]')).map((x) => x.getAttribute('data-depot-manque')),
     frises: Object.fromEntries(Array.from(r.querySelectorAll('[data-depot-frise]')).map((f) => [f.getAttribute('data-depot-frise'), Array.from(f.querySelectorAll('[data-etape]')).map((l) => l.getAttribute('data-etape') + ':' + l.getAttribute('data-etat'))])),
     aa: Array.from(r.querySelectorAll('[data-depot-avant-apres] tr[data-champ]')).map((t) => t.getAttribute('data-champ') + ':' + t.querySelector('td[data-etat]').getAttribute('data-etat')),
-    direct: q('[data-repub-direct]') ? { titre: q('[data-repub-direct] h3').innerText, lancer: q('[data-repub-direct] [data-atelier-lancer]') ? { off: q('[data-repub-direct] [data-atelier-lancer]').disabled, t: q('[data-repub-direct] [data-atelier-lancer]').innerText } : null, aa: !!q('[data-repub-direct] .vu-aa, [data-repub-direct] [data-aa-ligne], [data-repub-direct] details') } : null,
+    direct: q('[data-repub-direct]') ? { titre: (q('[data-repub-direct] .rq9-sur') || { innerText: '' }).innerText, article: (q('[data-repub-direct] [data-atelier-paire]') || document.body).getAttribute('data-atelier-paire'), lancer: q('[data-repub-direct] [data-atelier-lancer]') ? { off: q('[data-repub-direct] [data-atelier-lancer]').disabled, t: q('[data-repub-direct] [data-atelier-lancer]').innerText } : null, aa: !!q('[data-repub-direct] .vu-aa, [data-repub-direct] [data-aa-ligne], [data-repub-direct] details') } : null,
     petits: ctl.filter((b) => b.offsetHeight < 44).map((b) => (b.className || b.tagName) + ':' + b.offsetHeight + ':' + (b.innerText || '').slice(0, 20)),
     debord: document.documentElement.scrollWidth > window.innerWidth || (carte && carte.scrollWidth > carte.clientWidth + 1),
     envoyes: window.__envoyes.filter((m) => !['etat', 'capteLot', 'carteListes', 'panneauEtat'].includes(m.action)).map((m) => ({ action: m.action, ids: m.ids, mode: m.mode, confirme: m.confirme })),
@@ -174,11 +174,11 @@ const capture = async (pg, nom) => { fs.mkdirSync(SORTIE, { recursive: true }); 
         await t.pg.waitForTimeout(400);
         let a = await lire(t.pg);
         const ver = a.envoyes.filter((m) => m.action === 'atelierVerifier');
-        dit(a.direct && /Republier cette annonce/.test(a.direct.titre) && a.direct.lancer && /Republier maintenant/.test(a.direct.lancer.t) && !a.direct.lancer.off && ver.length >= 1 && !a.envoyes.some((m) => m.action === 'atelierLancer'), `${nomT} R1 « Republier » d’une annonce ⇒ la feuille Avant | Après de CETTE paire (contrôle demandé) ; rien ne part`, JSON.stringify(a));
+        dit(a.direct && /Republi/.test(a.direct.titre) && a.direct.article === '7001' && a.direct.lancer && /^Republier/.test(a.direct.lancer.t.trim()) && !a.direct.lancer.off && ver.length >= 1 && !a.envoyes.some((m) => m.action === 'atelierLancer'), `${nomT} R1 « Republier » d’une annonce ⇒ la fenêtre de CET article (contrôle demandé) ; rien ne part`, JSON.stringify(a));
         await capture(t.pg, nomT + '-republier-direct');
         await clic(t.pg, '[data-repub-direct] [data-atelier-lancer]'); a = await lire(t.pg);
         const al = a.envoyes.filter((m) => m.action === 'atelierLancer');
-        dit(al.length === 1 && JSON.stringify(al[0].ids) === '["7001"]' && al[0].confirme === true, `${nomT} R1b « Republier maintenant » (2e toucher) ⇒ UN atelierLancer de CETTE paire (le chemin de l’atelier)`, JSON.stringify(al));
+        dit(al.length === 1 && JSON.stringify(al[0].ids) === '["7001"]' && al[0].confirme === true, `${nomT} R1b « Republier » (2e toucher) ⇒ UN atelierLancer de CETTE paire (le chemin de l’atelier)`, JSON.stringify(al));
         await t.ctx.close(); }
       { const t = await ouvrir(nav, { ...o, url: 'https://www.vinted.fr/catalog?vrm=panneau&page=annonces' });
         await clic(t.pg, '[data-fiche-b="a:7002"]');

@@ -248,7 +248,7 @@ const envoyes = (pg) => pg.evaluate(() => window.__envoyes);
       // ── R : À relancer ──
       await clic(t.pg, '[data-auto-choix="relance"]'); await t.pg.waitForTimeout(600);
       e = await lire5(t.pg, '[data-bm-detail="relance"]');
-      dit(e.la && /Relancer à 63 €/.test(e.texte) && /à partir du/.test(e.texte) && /Ni prix mini ni prix d’achat/.test(e.texte), `${T} R1 — « À relancer » : prête (63 €), en attente (date), écartée (raison dite)`, e.texte.slice(0, 500));
+      dit(e.la && /Relancer à 63 €/.test(e.texte) && /à partir du/.test(e.texte) && /i prix mini ni règle générale/.test(e.texte), `${T} R1 — « À relancer » : prête (63 €), en attente (date), écartée (raison dite)`, e.texte.slice(0, 500));
       await clic(t.pg, '[data-rel-envoyer="60003:7003"]'); await t.pg.waitForTimeout(300);
       dit(!(await envoyes(t.pg)).some((m) => m.action === 'relancesOffres' && m.quoi === 'envoyer'), `${T} R2 — un premier toucher demande confirmation, rien ne part`);
       await cap(t.pg, N('4-relance-confirme'));
@@ -259,7 +259,7 @@ const envoyes = (pg) => pg.evaluate(() => window.__envoyes);
       // ── L : lots aux favoris ──
       await clic(t.pg, '.side6 [data-onglet-b="favoris"]'); await t.pg.waitForTimeout(900);
       e = await lire5(t.pg, '[data-lots]');
-      dit(e.la && /Lot de 3/.test(e.texte) && /193 € proposé \(au lieu de 215 €\)/.test(e.texte) && /ni prix mini ni prix d’achat/.test(e.texte) && /VRM ne sait pas encore faire le lot/.test(e.texte), `${T} L1 — « Lot de 3 · 193 € » ; lot sans plancher dit ; geste lot pas appris, dit`, e.texte.slice(0, 500));
+      dit(e.la && /Lot de 3/.test(e.texte) && /193 € proposé \(au lieu de 215 €\)/.test(e.texte) && /1 lot\(s\) sans prix plancher : pose un prix mini ou ta règle générale/.test(e.texte) && !/prix d’achat/.test(e.texte) && /VRM ne sait pas encore faire le lot/.test(e.texte), `${T} L1 — « Lot de 3 · 193 € » ; lot sans plancher dit ; geste lot pas appris, dit`, e.texte.slice(0, 500));
       await cap(t.pg, N('5-lots'));
       await clic(t.pg, '[data-lot-envoyer="501"]'); await t.pg.waitForTimeout(300);
       dit(!(await envoyes(t.pg)).some((m) => m.action === 'lotsFavoris' && m.quoi === 'envoyer'), `${T} L2 — premier toucher : confirmation, rien ne part`);

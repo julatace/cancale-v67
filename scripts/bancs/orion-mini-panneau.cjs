@@ -91,12 +91,15 @@ const PHOTO = async (pg, nom) => { if (!PHOTOS) return; fs.mkdirSync(SORTIE, { r
 const STORE = (T0, theme) => ({ vrmApparence: theme, vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_sophie', at: T0 - 864e5 } },
   vrmAccueilVu: { precedent: T0 - 26 * H, courant: T0 - 2 * H }, vrmFlux: { vinted: { okAt: T0 - 4 * MIN } } });
 // Les écritures d'une visite : 10 annonces et 5 ventes (le fond les annonce après une écriture acceptée), un bordereau PDF
-//   rangé par la VRAIE `storeLabel` (une seule vente à expédier sans bordereau : 11100001).
+//   rangé par la VRAIE `storeLabel` (son adresse porte la vente 11100001).
 async function ecrire(m) {
   const items = m.base.items.map((x) => ({ id: String(x.id), t: x.created_at_ts }));
   await m.f.ctx.annoncerCapte('vinted', P.UID, 'annonces', items);
   await m.f.ctx.annoncerCapte('vinted', P.UID, 'ventes', Array.from({ length: 5 }, (_, i) => ({ id: String(11100000 + i), t: Date.now() - (i + 1) * 5 * H })));
-  const range = await m.f.ctx.storeLabel('www.vinted.fr', 'https://www.vinted.fr/api/v2/shipments/1/label', PDF);
+  // 17 déc. : plus de « seul candidat » — l'adresse porte la vente (n° de transaction), sinon le PDF n'est relié à AUCUNE vente.
+  await m.f.ctx.storeLabel('www.vinted.fr', 'https://www.vinted.fr/api/v2/shipments/1/label', PDF);
+  m.sansIdentite = m.f.lignes[`harvest_${P.UID}_label_11100001`] ? 1 : 0;
+  const range = await m.f.ctx.storeLabel('www.vinted.fr', 'https://www.vinted.fr/api/v2/transactions/11100001/shipment/label', PDF);
   await new Promise((r) => setTimeout(r, 200));
   return range;
 }
@@ -113,6 +116,7 @@ const mots = (t) => String(t || '').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.t
       const range = await ecrire(m);
       const tr = ((m.f.store.vrmDerniersLus || {}).c || {})['vinted:' + P.UID] || null;
       dit(range === true && !!m.f.lignes[`harvest_${P.UID}_label_11100001`], `${theme} · le bordereau est rangé par le vrai fond (11100001)`);
+      dit(m.sansIdentite === 0, `${theme} · un PDF sans identité de vente n'est relié à aucune vente (17 déc.)`, String(m.sansIdentite));
       let t = await P.ouvrir(nav, m, { largeur: 390, hauteur: 844, mobile: true, orion: true, telephone: true, scheme, robot: true, url: 'https://www.vinted.fr/member/111' });
       let e = await attendre(t.pg, LIRE, (x) => x.mini && x.etat === 'lu', 12000);
       const heure = tr ? new Date(tr.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '?';
