@@ -231,7 +231,7 @@
   .vrm-main .vmf-rangee > .vmf-tag { grid-column: 4; grid-row: 1; }
   .vrm-main .vmf-tag { flex: 0 0 110px !important; background: transparent !important; border: 0 !important; padding: 0 !important; height: auto !important; text-align: left !important; justify-content: flex-start !important; color: var(--ro-t2) !important; font: 500 13px/18px var(--n-police) !important; display: inline-flex !important; align-items: center !important; gap: 7px !important; }
   .vrm-main .vmf-tag::before { content: ""; width: 6px; height: 6px; border-radius: 9px; background: var(--ro-t3); flex: none; }
-  .vrm-main .vmf-tag.vmf-ton-teal::before { background: var(--n-teal, #2DD4BF); }
+  .vrm-main .vmf-tag.vmf-ton-teal::before { background: var(--n-teal); }
   .vrm-main :is(.vmf-vide, .vmf-note, .vmf-porte) { margin: 0 !important; padding: 18px 16px !important; color: var(--ro-t2) !important; font: 400 13.5px/20px var(--n-police) !important; background: transparent !important; }
   .vrm-main :is(.vmf-porte, .vmf-programme, .vmf-issue) { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; padding: 12px 16px !important; margin: 0 0 16px !important; background: transparent !important; box-shadow: none !important; }
   .vrm-main .vmf-barre { left: auto !important; right: auto !important; width: auto !important; max-width: none !important; margin: 0 0 20px !important; min-height: 56px !important; padding: 9px 9px 9px 16px !important; background: var(--ro-menu) !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 12px !important; box-shadow: 0 18px 50px rgb(0 0 0 / .45) !important; backdrop-filter: none !important; }
