@@ -137,6 +137,8 @@ import { ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement
 import { installerExtensionIci, boutiqueOrion } from '../navigateurExtension.js';
 // (19 déc., offres 20/25) Solo et Pro : deux cartes ; Solo = une plateforme, choisie en un toucher.
 import { ChoixFormule, annuelDe, choisirPlateforme, plateformeChoisie, montantCourt } from '../abonnement/PlansSoloPro.jsx';
+import { ApercuProrata, eurosApercu } from '../abonnement/ApercuProrata.jsx';   // (26 déc.) ce que tu paies en changeant d'offre
+import { changerAvecApercu, lireApercu } from '../abonnement/apercuProrata.js';
 import { RecapPaiement } from '../abonnement/RecapPaiement.jsx';   // (23 déc.) le prix payé : UN composant pour tous les écrans de paiement
 import { OffresSoloPro, phraseEssai, joursEssai } from '../abonnement/OffresVitrine.jsx';
 import { illimiteOuvertAuxClients } from '../../api/_lib/plan-regle.js';
@@ -4963,38 +4965,56 @@ function MonAbonnement() {
   // (19 déc., offres 20/25) Vers Solo : la plateforme choisie sur la carte part avec le changement.
   // (21 déc., décision finale) Extension ⇄ Tout VRM, seulement.
   // (23 déc., lancement — Julien : « si j'augmente, toutes les fonctionnalités payées ; si je redescends, je perds ce que j'avais »)
-  // LA MÊME règle que le serveur (api/_lib/changement-offre.js `sensChangement`) dit, AVANT la confirmation, quand ça change :
+  // LA règle du serveur (api/_lib/changement-offre.js `sensChangement`, rendue par l'aperçu) dit, AVANT la confirmation, quand ça change :
   // monter = tout de suite (prorata payé maintenant) ; descendre = à la fin de la période payée (« tu gardes tout jusque-là »).
   const changerOffre = async (plan, { depuisResiliation = false } = {}) => {
     if (!['pro', 'extension', 'illimite'].includes(plan)) return;   // (22 déc.) + 25 €
     if (plan === 'illimite' && !illimiteOuvertAuxClients()) { setMsg(tr('pf.bientot')); return; }   // (23 déc.) eBay « Bientôt »
     if (!cgv && !depuisResiliation) { setMsg("Coche les deux cases (conditions de vente et accès immédiat) avant de changer d'offre."); return; }
     const nom = tr('offres.nom.' + plan);
-    const iv = e && e.prixAbonnement && e.prixAbonnement.intervalle;
-    const sens = sensChangement({ planActuel: e && e.plan, intervalleActuel: iv, planCible: plan, intervalleCible: iv });
     const finTxt = e && e.finPeriode ? dateLisible(e.finPeriode) : '';
-    const oui = await askConfirm(sens === 'descend'
-      ? { title: tr('lc.abo.descend.titre', { nom }), desc: (finTxt ? tr('lc.abo.descend.desc', { nom, date: finTxt }) : tr('lc.abo.descend.descSans', { nom })) + (depuisResiliation ? ' ' + tr('montee.dessous.cgv') : ''), ok: tr('offres.passer', { nom }), cancel: tr('plans20.annuler') }
-      : { title: tr('lc.abo.monte.titre', { nom }), desc: tr('lc.abo.monte.desc', { nom }), ok: tr('offres.passer', { nom }), cancel: tr('plans20.annuler') });
-    if (!oui) return;
-    setOccupe(plan); setMsg('');
-    try {
-      const r = await fetch('/api/compte?mode=changer-plan', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ plan, cgv: true, accesImmediat: true }) });
-      const j = await r.json().catch(() => ({}));
-      if (r.ok && j && j.ok) {
-        const x = await lireAbonnement({ frais: true });
-        if (x) { setE(x); publierAbonnement(x); }
+    // (26 déc., ro-prorata — Julien : « mets aussi le prorata, si une personne change l'abonnement ») Ce qu'il paie, lu chez Stripe,
+    // AVANT de confirmer (src/abonnement/apercuProrata.js) ; pas lu ⇒ dit, et rien n'est confirmé.
+    // De 24,99 € (deux sites) vers une offre à UN site : lequel, choisi ici (le serveur l'exige, jamais deviné).
+    let site = null;
+    if (e && e.plan === 'illimite' && plan !== 'illimite') {
+      site = await askChoix({ title: tr('prorata.site.choix'), desc: tr('prorata.site.choixDesc'), options: [['vinted', 'Vinted'], ['ebay', 'eBay']], cancel: tr('plans20.annuler') });
+      if (site == null) return;
+    }
+    await appliquerAvecApercu({ occupe: plan, plan, corps: { plan, ...(site ? { plateforme: site } : {}) },
+      textes: (a) => (a.sens === 'descend'
+        ? { title: tr('lc.abo.descend.titre', { nom }), desc: (finTxt ? tr('lc.abo.descend.desc', { nom, date: finTxt }) : tr('lc.abo.descend.descSans', { nom })) + (depuisResiliation ? ' ' + tr('montee.dessous.cgv') : ''), ok: tr('offres.passer', { nom }) }
+        : { title: tr('lc.abo.monte.titre', { nom }), desc: tr('lc.abo.monte.desc', { nom }), ok: a.aujourdhui > 0 ? tr('prorata.payer', { n: eurosApercu(a.aujourdhui) }) : tr('offres.passer', { nom }) }),
+      reussi: (j, x) => {
         if (j.effet === 'fin-periode') { const pcx = x && x.prochainChangementOffre; const mt = montantPrevu(pcx, plan); toast(j.prochainChangement && j.prochainChangement.le && mt ? tr('lc.abo.prevu', { nom, prix: mt, date: dateLisible(j.prochainChangement.le) }) : tr('lc.abo.prevuSans', { nom })); }
-        else if (j.effet === 'en-attente') { setMsg(tr('lc.abo.enAttente')); if (typeof j.lienPaiement === 'string' && /^https:\/\/invoice\.stripe\.com\//.test(j.lienPaiement)) { try { window.location.assign(j.lienPaiement); } catch (_) {} } }
-        else toast(tr('offres.change', { nom }));
-      } else {
-        setMsg((j && j.message) || "Ton offre n'a pas changé. Réessaie dans un instant.");
-        // (12 déc., lot abonnement) l'écran montre l'offre RELUE (un double toucher a pu la changer quand même).
-        const x = await lireAbonnement({ frais: true }).catch(() => null);
-        if (x) { setE(x); publierAbonnement(x); }
-      }
-    } catch (_) { setMsg('Pas de connexion : je ne sais pas si ton offre a changé. Regarde-la dans un instant.'); }
+        else toast(Number.isInteger(j.preleve) && j.preleve > 0 ? tr('prorata.fait', { nom, n: eurosApercu(j.preleve) }) : tr('offres.change', { nom }));
+      } });
+  };
+  // Aperçu → SA confirmation (le montant dedans) → le changement, à la date de cet aperçu. Partagé par l'offre et le rythme.
+  const appliquerAvecApercu = async ({ occupe: quoi, corps, textes, reussi }) => {
+    setOccupe(quoi); setMsg('');
+    const r = await changerAvecApercu({ corps, entetes: enTeteSession,
+      demander: (a, note) => askConfirm({ ...textes(a), cancel: tr('plans20.annuler') }) });
+    if (r.annule) { setOccupe(''); return; }
+    const relu = r.ok || r.j ? await lireAbonnement({ frais: true }).catch(() => null) : null;   // l'offre RELUE (un double toucher a pu la changer quand même)
+    if (relu) { setE(relu); publierAbonnement(relu); }
+    if (r.ok && r.j.effet === 'en-attente') { setMsg(tr('lc.abo.enAttente')); if (typeof r.j.lienPaiement === 'string' && /^https:\/\/invoice\.stripe\.com\//.test(r.j.lienPaiement)) { try { window.location.assign(r.j.lienPaiement); } catch (_) {} } }
+    else if (r.ok) reussi(r.j, relu);
+    else if (r.raison === 'inchange') setMsg(tr('lc.abo.pasChange'));
+    else if (r.raison === 'banque') setMsg(tr(r.j.descenteRemise ? 'prorata.banqueRemise' : r.j.descenteAnnulee ? 'prorata.banqueAnnulee' : 'prorata.banque'));
+    else if (r.raison === 'reseau') setMsg(tr('prorata.horsLigne'));
+    else if (r.raison === 'inconnu') setMsg('Pas de connexion : je ne sais pas si ton offre a changé. Regarde-la dans un instant.');
+    else setMsg(['apercu', 'illisible'].includes(r.raison) ? tr('prorata.illisible') : (r.message || tr('lc.abo.pasChange')));
     setOccupe('');
+  };
+  // (26 déc., ro-prorata) AU MOIS ⇄ À L'ANNÉE, dans VRM (avant : la page de Stripe, sans dire le montant). Même offre, mêmes règles :
+  // à l'année tout de suite (moins le temps déjà payé), au mois à la fin de l'année payée. Pendant un essai avec carte : la page de Stripe.
+  const changerRythme = (intervalle) => {
+    if (enEssai) return agir('formule');
+    const k = 'prorata.' + intervalle;
+    return appliquerAvecApercu({ occupe: 'formule', corps: { plan: e.plan, intervalle },
+      textes: (a) => ({ title: tr(k + '.titre'), desc: tr(k + '.desc') + ' ' + tr('montee.dessous.cgv'), ok: a.aujourdhui > 0 ? tr('prorata.payer', { n: eurosApercu(a.aujourdhui) }) : tr(k + '.ok') }),
+      reussi: (j) => toast(j.effet === 'fin-periode' && j.prochainChangement ? tr('prorata.mensuel.prevu', { date: dateLisible(j.prochainChangement.le) }) : tr('prorata.annuel.fait')) });
   };
   // (23 déc., lancement) « Garder mon offre » : annule la descente prévue (rien n'est prélevé, rien ne change d'ici là).
   const garderOffre = async () => {
@@ -5015,7 +5035,15 @@ function MonAbonnement() {
     const ch = plateformeChoisie(e);
     // (24 déc.) Une offre à UN site (9,99 / 19,99) : passer sur l'autre version se confirme toujours (le serveur l'exige, `confirme`).
     const unSite = !!(e && ['extension', 'pro'].includes(e.plan));
-    if (ch || unSite) { const oui = await askConfirm(unSite ? { title: tr('plans20.site.conf.titre', { site: nom }), desc: tr('plans20.site.conf.desc'), ok: tr('plans20.site.conf.ok', { site: nom }), cancel: tr('plans20.annuler') } : { title: tr('plans20.conf.titre', { nom }), desc: tr('plans20.conf.desc', { nom }), ok: tr('plans20.conf.ok', { nom }), cancel: tr('plans20.annuler') }); if (!oui) return; }
+    let ap = null;
+    if (unSite) {   // (26 déc.) ce que ça change à ce qu'il paie (rien), lu avant de confirmer
+      setOccupe('plateforme'); setMsg('');
+      const l = await lireApercu({ mode: 'compte-vendeur', corps: { plateforme: pf }, entetes: enTeteSession });
+      setOccupe('');
+      if (!l.ok) { setMsg(l.raison === 'reseau' ? tr('prorata.horsLigne') : l.message || tr('prorata.illisible')); return; }
+      ap = l.apercu;
+    }
+    if (ch || unSite) { const oui = await askConfirm(unSite ? { title: tr('plans20.site.conf.titre', { site: nom }), desc: tr('plans20.site.conf.desc'), contenu: <ApercuProrata a={ap} x={e}/>, ok: tr('plans20.site.conf.ok', { site: nom }), cancel: tr('plans20.annuler') } : { title: tr('plans20.conf.titre', { nom }), desc: tr('plans20.conf.desc', { nom }), ok: tr('plans20.conf.ok', { nom }), cancel: tr('plans20.annuler') }); if (!oui) return; }
     setOccupe('plateforme'); setMsg('');
     const r = await choisirPlateforme(pf, enTeteSession, { confirme: unSite });
     setOccupe('');
@@ -5117,14 +5145,14 @@ function MonAbonnement() {
   const apresFin = e.lecture === true ? 'Ensuite, sans abonnement : un aperçu de tes données, le reste masqué ; rien n’est supprimé.' : 'Tes données restent intactes : rien n’est supprimé.';
   // Les rangées « paiement » : la carte (portail) et la page de gestion Stripe.
   // (1er déc., lot formule-annuelle) LA FORMULE d'un abonné : au mois avec l'annuel ouvert pour SON plan ⇒ « Passer à
-  // l'année · 169,90 € / an · 2 mois offerts » ; à l'année ⇒ « Formule annuelle · Changer de formule ». Les deux ouvrent la page
-  // de gestion de Stripe sur le changement d'offre (prorata calculé par Stripe). Rien d'autre : pas su ⇒ rien.
+  // l'année · 169,90 € / an · 2 mois offerts » ; à l'année ⇒ « Formule annuelle · Changer de formule ». (26 déc.) Les deux montrent
+  // d'abord ce qu'il paie (`changerRythme`, prorata lu chez Stripe). Rien d'autre : pas su ⇒ rien.
   const intervalleAbo = e && e.prixAbonnement && e.prixAbonnement.intervalle;
   const anPlan = e && ['extension', 'pro', 'illimite'].includes(e.plan) ? annuelDe(e, e.plan) : null;
   const groupeFormule = intervalleAbo === 'year'
-    ? <GroupeIos titre={tr('formule.titre')}><RangeeIos titre={tr('formule.annuelleActuelle')} detail={tr('formule.changerDetail')} valeur={tr('formule.changer')} onClick={occupe ? undefined : () => agir('formule')} data-rangee-formule="annuel"/></GroupeIos>
+    ? <GroupeIos titre={tr('formule.titre')}><RangeeIos titre={tr('formule.annuelleActuelle')} detail={tr('formule.changerDetail')} valeur={tr('formule.changer')} onClick={occupe ? undefined : () => changerRythme('mensuel')} data-rangee-formule="annuel"/></GroupeIos>
     : intervalleAbo === 'month' && anPlan
-      ? <GroupeIos titre={tr('formule.titre')}><RangeeIos titre={tr('formule.passerAnnuel')} detail={<>{tr('formule.passerAnnuelDetail', { prix: anPlan.texte, n: anPlan.moisOfferts })} <MentionTva x={e}/></>} onClick={occupe ? undefined : () => agir('formule')} data-rangee-formule="mensuel"/></GroupeIos>
+      ? <GroupeIos titre={tr('formule.titre')}><RangeeIos titre={tr('formule.passerAnnuel')} detail={<>{tr('formule.passerAnnuelDetail', { prix: anPlan.texte, n: anPlan.moisOfferts })} <MentionTva x={e}/></>} onClick={occupe ? undefined : () => changerRythme('annuel')} data-rangee-formule="mensuel"/></GroupeIos>
       : null;
   const groupePaiement = (
     <GroupeIos titre={tr('ia.recu.paiement')}>
@@ -5169,7 +5197,7 @@ function MonAbonnement() {
             <Bouton variante="primaire" plein disabled={!!occupe} onClick={() => resilierOuReprendre(true)}  style={{ marginTop: 12 }}>{occupe === 'reprendre' ? 'Un instant…' : 'Reprendre mon abonnement'}</Bouton>
           </div>
         )}
-        {!annule && !et.pause && !pc ? <AnnuelPropose x={e} factures={fx} annuel={anPlan} Groupe={GroupeIos} Rangee={RangeeIos} onPasser={occupe ? undefined : () => agir('formule')}/> : null}
+        {!annule && !et.pause && !pc ? <AnnuelPropose x={e} factures={fx} annuel={anPlan} Groupe={GroupeIos} Rangee={RangeeIos} onPasser={occupe ? undefined : () => changerRythme('annuel')}/> : null}
         {!annule && !et.pause ? groupeFormule : null}
         {pc && !annule && !et.pause ? (
           <GroupeIos titre={tr('lc.abo.prevuTitre')} data-abo-prevu={pc.plan} data-abo-prevu-le={pc.le}>
