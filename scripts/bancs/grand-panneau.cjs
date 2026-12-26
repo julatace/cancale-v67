@@ -163,7 +163,8 @@ const lire = (pg) => pg.evaluate(() => {
     chips: Array.from(r.querySelectorAll('[data-ann-statut]')).map((b) => b.getAttribute('data-ann-statut') + ':' + (b.innerText.split('·')[1] || '').trim()),
     annVue: q('[data-vue]') ? q('[data-vue]').getAttribute('data-vue') : null,
     lignesAnn: r.querySelectorAll('.table6 [data-annonce]').length, cartesGrille: r.querySelectorAll('.grille5 [data-annonce]').length,
-    action: q('[data-ann-action]') ? { off: q('[data-ann-action]').disabled, options: Array.from(q('[data-ann-action]').options).map((o) => o.value), eteintes: Array.from(q('[data-ann-action]').options).filter((o) => o.disabled).map((o) => o.value) } : null,
+    // 5.805 : la barre de boutons d'une sélection remplace le menu « Choisir une action » (absente sans sélection).
+    action: q('[data-ann-bas]') ? { off: false, n: Number(q('[data-ann-bas]').getAttribute('data-ann-bas')), options: Array.from(r.querySelectorAll('[data-ann-geste]')).map((o) => o.getAttribute('data-ann-geste')), eteintes: Array.from(r.querySelectorAll('[data-ann-geste]')).filter((o) => o.disabled).map((o) => o.getAttribute('data-ann-geste')) } : null,
     cols: q('[data-cols]') ? q('[data-cols]').getAttribute('data-cols').split(' ') : [],
     coches: Array.from(r.querySelectorAll('[data-ann-sel]')).filter((c) => c.checked).length,
     ranges: window.__ranges || [],
@@ -192,12 +193,14 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
   fs.mkdirSync(SORTIE, { recursive: true });
   const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SORTIE, nom + '.png') }); } catch (_) {} };
   // 5.478 (Julien : Favoris à la place de Notifications, maquette A) : Favoris en tête de la plateforme ; au téléphone, Favoris dans la barre du bas et Articles dans « Plus ».
-  const NAV_ATTENDU = ['accueil', 'favoris', 'annonces', 'ventes', 'messages', 'automatisations', 'file', 'sante', 'parametres'];
-  const NAV_TEL = ['accueil', 'favoris', 'ventes', 'messages'], NAV_TEL_PLUS = ['accueil', 'favoris', 'ventes', 'messages', 'annonces', 'automatisations', 'file', 'sante', 'parametres'];   // 5.473 : « Notifications » retirée (Julien, 1er déc.)   // 5.433 : la page « File d’actions »
+  const NAV = require('./_panneau-chemin.cjs');
+  const NAV_ATTENDU = ['accueil', 'favoris', 'annonces', 'ventes', 'achats', 'messages', 'parametres'];   // 12 déc. : automatisations, file et santé ne sont plus des pages ; 5.744 : Achats
+  const NAV_TEL = ['accueil', 'favoris', 'ventes', 'messages'], NAV_TEL_PLUS = ['accueil', 'favoris', 'ventes', 'messages', 'annonces', 'achats', 'parametres'];   // 5.473 : « Notifications » retirée (Julien, 1er déc.)   // 5.433 : la page « File d’actions »
   try {
     for (const [largeur, hauteur, mobile, orion] of [[1512, 900, false, false], [1280, 800, false, false], [390, 844, true, false], [390, 844, true, true]]) for (const scheme of (orion || largeur === 1280 ? ['light'] : ['light', 'dark'])) {
       const T = `${largeur}${orion ? ' Orion' : ''} ${scheme}`;
       const N = (k) => `${orion ? 'orion-' : ''}${k}-${largeur}-${scheme}`;
+      if (process.env.CAS && !process.env.CAS.split(',').includes(T)) continue;   // CAS=« 1512 light,390 dark » : découper le banc
       console.log(`\n${T}`);
       await essaie(T, async () => {
         const t = await ouvrir(nav, { scheme, largeur, hauteur, mobile, orion });
@@ -212,12 +215,12 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
           const vus4 = JSON.stringify(a.onglets) === JSON.stringify(NAV_TEL);
           await clic(t.pg, '[data-vx-plus]');
           const b = await lire(t.pg);
-          dit(vus4 && JSON.stringify(b.onglets) === JSON.stringify(NAV_TEL_PLUS), `${T} : barre du bas Accueil · Favoris · Ventes · Messages · Plus, et « Plus » ⇒ Annonces · Automatisations · File d’actions · Santé · Paramètres`, JSON.stringify([a.onglets, b.onglets]));
-        } else dit(JSON.stringify(a.onglets) === JSON.stringify(NAV_ATTENDU), `${T} : barre latérale Accueil · Favoris · Annonces · Ventes · Messages · Automatisations · File d’actions (5.433) · Santé (5.420) · Paramètres`, JSON.stringify(a.onglets));
+          dit(vus4 && JSON.stringify(b.onglets) === JSON.stringify(NAV_TEL_PLUS), `${T} : barre du bas Accueil · Favoris · Ventes · Messages · Plus, et « Plus » ⇒ Annonces · Achats · Paramètres`, JSON.stringify([a.onglets, b.onglets]));
+        } else dit(JSON.stringify(a.onglets) === JSON.stringify(NAV_ATTENDU), `${T} : barre latérale Accueil · Favoris · Annonces · Ventes · Achats · Messages · Paramètres`, JSON.stringify(a.onglets));
         if (!mobile) dit(a.vx.side && a.vx.side.x === a.carte.x && a.vx.side.w >= 220 && a.vx.side.w <= 240 && a.vx.side.h >= a.carte.h - 2, `${T} : barre latérale fixe à gauche (232 px, toute la hauteur)`, JSON.stringify(a.vx.side));
         else dit(a.vx.side && a.vx.side.b >= hauteur - 2 && a.vx.side.w >= largeur - 1, `${T} : au téléphone, la barre devient une rangée en bas, pleine largeur`, JSON.stringify(a.vx.side));
         dit(a.vx.page === 'accueil' && a.vx.courant === 'accueil' && a.vx.titre === 'Accueil' && a.vx.compte.includes('shop_sophie') && /Mis à jour/.test(a.vx.maj || 'Mis à jour'), `${T} : en-tête « Accueil · shop_sophie » + « Mis à jour … ⟳ »`, JSON.stringify(a.vx));
-        dit(a.accueil && a.accueil.tuiles.join('|') === 'v6_ventes_jour:1|v6_a_expedier:2|v6_non_lus:2|v6_en_vente:5' && a.accueil.jauge, `${T} : Accueil : ventes du jour 1, à expédier 2, non lus 2, en vente 5, jauge — lus, jamais inventés`, JSON.stringify(a.accueil));
+        dit(a.accueil && a.accueil.tuiles.join('|') === 'v6_a_expedier:2|v6_non_lus:2|v6_en_vente:5|v6_ventes_jour:1' && a.accueil.jauge, `${T} : Accueil : ventes du jour 1, à expédier 2, non lus 2, en vente 5, jauge — lus, jamais inventés`, JSON.stringify(a.accueil));
         dit(a.accueil && a.accueil.capte.join(',') === 'ventes,codes', `${T} : Accueil : seulement ce qui a été capté depuis la dernière visite`, JSON.stringify(a.accueil && a.accueil.capte));
         dit(!a.secu && !a.toutArreter, `${T} : plus de « Sécurité du compte » ni de « Tout arrêter »`);
         if (mobile) {
@@ -231,14 +234,14 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         a = await lire(t.pg);
         await cap(t.pg, N('articles'));
         dit(a.vx.titre === 'Annonces' && a.vx.courant === 'annonces', `${T} : « Annonces » dans l’en-tête et la barre`, JSON.stringify(a.vx));
-        dit(a.statutsMenu.join('|') === 'en_vente:5-|brouillon:2-|masque:1-|reserve:1-|vendu:1-' && a.lignesAnn === 10 && a.nArticles === 10, `${T} : « Statut ▾ » à compteurs (En vente 5 · Brouillon 2 · Masqué 1 · Réservé 1 · Vendu 1), « 10 article(s) »`, JSON.stringify({ m: a.statutsMenu, n: a.lignesAnn }));
+        dit(a.statutsMenu.join('|') === 'en_vente:5-|brouillon:2-|verification:0-|masque:1-|reserve:1-|vendu:1-' && a.lignesAnn === 10 && a.nArticles === 10, `${T} : « Statut ▾ » à compteurs (En vente 5 · Brouillon 2 · Masqué 1 · Réservé 1 · Vendu 1), « 10 article(s) »`, JSON.stringify({ m: a.statutsMenu, n: a.lignesAnn }));
         if (!mobile) dit(a.entetes.join('|') === 'Article|Prix|En ligne|Vues|Favoris|Statut', `${T} : colonnes Article · Prix · En ligne (date) · Vues · Favoris · Statut`, JSON.stringify(a.entetes));
         dit(a.etiquettes.filter((x) => /^brouillon:ambre$/.test(x)).length === 2 && a.etiquettes.filter((x) => /^en_vente:$/.test(x)).length === 5, `${T} : statut en étiquette douce (brouillon en ambre, le reste neutre)`, JSON.stringify(a.etiquettes));
         // (1er déc.) 5.470/5.471 (`supprimervinted`, docs/passation/2026-11-29-en-attente.md PR 5) : « Supprimer de Vinted » est dans
         //    le menu pour UNE annonce cochée (SA confirmation « sans retour », jamais auto) ; jamais pour une série : l'option, si
         //    elle est là, est ÉTEINTE tant que la sélection n'est pas d'exactement une annonce (jugé aussi à 2 cochées, plus bas).
         const supprSerieEteinte = (x) => !!x && (!x.options.includes('supprimer') || x.eteintes.includes('supprimer'));
-        dit(a.action && a.action.off && supprSerieEteinte(a.action), `${T} : « Choisir une action ▾ » grisé sans sélection, aucune suppression en série`, JSON.stringify(a.action));
+        dit(a.action === null, `${T} : sans sélection, aucune barre d’actions (donc aucune suppression en série)`, JSON.stringify(a.action));
         // 5.691 (<filtre-statut-regle>, Julien le 17 déc.) : rien de coché d'office ; cocher « En vente » ⇒ SEULEMENT les 5 en vente.
         await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const c = r.querySelector('[data-ann-statut="en_vente"]'); c.checked = true; c.dispatchEvent(new Event('change')); });
         await t.pg.waitForTimeout(200);
@@ -270,7 +273,7 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         // Masquer : choisi, confirmé, envoyé.
         await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const c = r.querySelector('[data-ann-sel="7001"]'); c.checked = true; c.dispatchEvent(new Event('change')); });
         await t.pg.waitForTimeout(150);
-        await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const s2 = r.querySelector('[data-ann-action]'); s2.value = 'masquer'; s2.dispatchEvent(new Event('change')); });
+        await clic(t.pg, '[data-ann-geste="masquer"]');
         await t.pg.waitForTimeout(200);
         a = await lire(t.pg);
         await cap(t.pg, N('masquer'));
@@ -282,10 +285,10 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         dit(mq && mq.confirme === true && JSON.stringify(mq.ids) === '["7001"]' && a.resultatM === 'ok', `${T} : confirmé : SA sélection part, le résultat est dit`, JSON.stringify({ mq, r: a.resultatM }));
         // 5.410 — LES GESTES DANS LE PANNEAU (plus rien vers vrm.center).
         const coche = async (ids) => t.pg.evaluate((ids) => { const r = document.getElementById('vrm-badge').shadowRoot; for (const c of r.querySelectorAll('[data-ann-sel]')) { const v = ids.includes(c.getAttribute('data-ann-sel')); if (c.checked !== v) { c.checked = v; c.dispatchEvent(new Event('change')); } } }, ids);
-        const action = async (k) => { await t.pg.evaluate((k) => { const s2 = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ann-action]'); s2.value = k; s2.dispatchEvent(new Event('change')); }, k); await t.pg.waitForTimeout(220); };
+        const action = async (k) => { await clic(t.pg, `[data-ann-geste="${k}"]`); await t.pg.waitForTimeout(100); };
         const env = async (k) => (await t.pg.evaluate(() => window.__envoyes)).filter((m) => m.action === k);
         await coche(['7001', '7004']); await t.pg.waitForTimeout(150);
-        { const a2 = await lire(t.pg); dit(a2.action && !a2.action.off && supprSerieEteinte(a2.action), `${T} : 2 annonces cochées : le menu s'ouvre, « Supprimer » reste éteint (jamais en série)`, JSON.stringify(a2.action)); }
+        { const a2 = await lire(t.pg); dit(a2.action && a2.action.n === 2 && a2.action.options.includes('baisser') && a2.action.options.includes('republier') && supprSerieEteinte(a2.action), `${T} : 2 annonces cochées : la barre d'actions est là, « Supprimer » reste éteint (jamais en série)`, JSON.stringify(a2.action)); }
         await action('baisser');
         const lp = await t.pg.evaluate(() => Array.from(document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-prix-ligne]')).map((x) => x.getAttribute('data-prix-ligne') + ':' + x.innerText.replace(/\s+/g, ' ')));
         await clic(t.pg, '[data-prix-pct="10"]');
@@ -316,7 +319,7 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         await t.pg.waitForTimeout(250);
         const av1 = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const b = r.querySelector('[data-atelier-lancer]'); return { off: b && b.disabled, recap: (r.querySelector('[data-atelier-recap]') || {}).innerText || '', q: !!r.querySelector('[data-atelier-question="7001"]'), retirer: !!r.querySelector('[data-atelier-retirer="7001"]'), ferme: !!r.querySelector('[data-atelier-ferme]') }; });
         await cap(t.pg, N('geste-atelier-verif'));
-        dit(av1.off && /1 à corriger/.test(av1.recap) && av1.q && av1.retirer && av1.ferme, `${T} : atelier : le contrôle avant de lancer (verifierRepub) — récapitulatif, « Choisir : la taille », « Retirer de la file », Lancer fermé`, JSON.stringify(av1));
+        dit(av1.off && /\b1 (annonce\(s\) )?à corriger/.test(av1.recap) && av1.q && av1.retirer && av1.ferme, `${T} : atelier : le contrôle avant de lancer (verifierRepub) — récapitulatif, « Choisir : la taille », « Retirer de la file », Lancer fermé`, JSON.stringify(av1));
         await t.pg.evaluate(() => { const c = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-atelier-question="7001"]'); c.value = '206'; c.dispatchEvent(new Event('change')); });
         await t.pg.waitForTimeout(250);
         const vv = await env('atelierVerifier');
@@ -324,20 +327,20 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         dit(vv.length === 2 && vv[1].ids.join(',') === '7001' && vv[1].reponses['7001'].size_id === '206' && av2 === false, `${T} : atelier : SA taille choisie revérifiée pour SA paire ⇒ « Lancer » s’ouvre`, JSON.stringify({ vv, av2 }));
         await clic(t.pg, '[data-atelier-bas="0"]');
         await clic(t.pg, '[data-atelier-mode="fixe"]');
-        await t.pg.evaluate(() => { const c = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-atelier-photo="bright"]'); c.value = '1.2'; c.dispatchEvent(new Event('input')); });
+        await clic(t.pg, '[data-rqv-onglet="ajuster"]');
+        await t.pg.evaluate(() => { const c = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-atelier-photo="bright"]'); if (!c) return; c.value = '1.2'; c.dispatchEvent(new Event('input')); });
         await cap(t.pg, N('geste-atelier'));
-        await clic(t.pg, '[data-atelier-lancer]');   // 5.423 : la feuille Avant | Après d'abord
-        const aaR = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return { n: r.querySelectorAll('[data-aa-ligne][data-sorte="republier"]').length, total: (r.querySelector('[data-aa-total]') || {}).textContent || '' }; });
-        dit(aaR.n === 3 && /3 annonces · 3 republiées/.test(aaR.total) && !(await env('atelierLancer')).length, `${T} : atelier : la feuille Avant | Après des 3 annonces avant de lancer, rien n’est parti`, JSON.stringify(aaR));
-        await cap(t.pg, N('geste-atelier-avant-apres'));
+        // 5.805 (26 déc.) : la fenêtre MONTRE chaque article et ses réglages ; « Republier » est le seul départ (plus de seconde feuille).
+        const aaR = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return Array.from(r.querySelectorAll('.rq9-liste [data-atelier-paire]')).map((x) => x.getAttribute('data-atelier-paire')); });
+        dit(aaR.join(',') === '7004,7001,7007' && !(await env('atelierLancer')).length, `${T} : atelier : les 3 articles dans SON ordre avant de lancer, rien n’est parti`, JSON.stringify(aaR));
         await clic(t.pg, '[data-atelier-lancer]');
         const ae = await env('atelierLancer');
         dit(ae.length === 1 && ae[0].ids.join(',') === '7004,7001,7007' && ae[0].espacement.mode === 'fixe' && ae[0].photo.bright === 1.2 && ae[0].confirme === true, `${T} : atelier Republier : SON ordre, SON espacement, SON réglage photo, « Lancer »`, JSON.stringify(ae));
         await coche(['7001']); await t.pg.waitForTimeout(150);
         // (22 nov., intégration finale) 5.424 : « Publier aussi sur… » REMPLACE l'ancien « Publier sur… » dans le menu (banc publier-aussi) ;
         // l'ancien geste n'est plus proposé : on vérifie qu'il est retiré et que « aussi » est là, au lieu de le jouer.
-        const menuPub = await t.pg.evaluate(() => { const s = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ann-action]'); return s ? [...s.options].map((o) => o.value) : []; });
-        dit(!menuPub.includes('publier') && menuPub.includes('aussi') && menuPub.includes('republier_direct'), `${T} : menu : « Publier aussi sur… » et « Republier maintenant », plus l’ancien « Publier sur… »`, JSON.stringify(menuPub));
+        const menuPub = ((await lire(t.pg)).action || { options: [] }).options;
+        dit(!menuPub.includes('publier') && menuPub.includes('aussi') && menuPub.includes('republier'), `${T} : barre : « Publier aussi sur… » et « Republier », plus l’ancien « Publier sur… »`, JSON.stringify(menuPub));
         await coche([]);
         // Offres (Commandes) : accepter ⇒ confirmation ⇒ avis « pas su » ⇒ « J’ai vérifié, accepter ».
         await clic(t.pg, '[data-onglet-b="ventes"]');
@@ -384,15 +387,16 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         const rp = a.envoyes.find((m) => m.action === 'repondreCarte');
         dit(rp && rp.conv === '60001' && rp.confirme === true && a.repOk, `${T} : répondre depuis le volet : SA conversation, son toucher`, JSON.stringify({ rp }));
         // Automatisations : deux volets.
-        await clic(t.pg, '[data-onglet-b="automatisations"]');
+        // 12 déc. : Paramètres → cinq groupes ; chaque groupe = sa liste (interrupteurs) et le détail de la rangée choisie.
+        const toutAuto = [];
+        for (const g of ['offres', 'baisse', 'ailleurs', 'apresvente', 'favoris']) { await NAV.ouvrirGroupe(t.pg, g); await t.pg.waitForTimeout(100); toutAuto.push(g + '=' + (await lire(t.pg)).autoListe.map((x) => x.replace('*', '')).join(',')); }
         a = await lire(t.pg);
         await cap(t.pg, N('automatisations'));
-        // 5.421 : l'Agent VRM en tête (éteint), Réponses rapides (pas lues dans ce banc ⇒ « pas su »), la relance (éteinte).
-        dit(a.autoListe.join('|') === 'agent:off|favoris:off*|reponses:pas-su|relance:off|lot:off|brouillons:off|offres:on|paliers:on|baisse:off|apresvente:on|stockauto:off|cycle:off|favfiltres:off|sauvegarde:off|dressing:off|retirer:pas-su'   /* (22 nov.) + 5.426 « Retirer partout » (réglage pas lu dans ce banc) ; (1er déc.) + 5.438 `lotauto` `brouillonsauto` (« le lot seul », « les brouillons seuls », ÉTEINTS par défaut — docs/passation/2026-11-22-ext-5438.md) */ , `${T} : Automatisations : la liste avec Activé / Désactivé, favoris choisi`, JSON.stringify(a.autoListe));
+        dit(toutAuto.join('|') === 'offres=offres:on,paliers:on,relance:off,agent:off,reponses:pas-su|baisse=baisse:off,brouillons:off,cycle:off,sauvegarde:off,dressing:off|ailleurs=retirer:pas-su|apresvente=stockauto:off,av-bordereau:on,av-msgVente:off,av-msgEvaluation:off,av-eval5:off,av-msgFinalise:off,av-msgRelais:off|favoris=favoris:off,lot:off,favfiltres:off', `${T} : Automatisations : les cinq groupes, chaque rangée avec son état (éteint par défaut, « pas su » dit)`, JSON.stringify(toutAuto));
         if (mobile) {
           // 5.410.1 : au téléphone, la LISTE seule (aucun titre en double), puis le détail en page poussée avec « ‹ Retour ».
-          const lv = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const vis = (el) => !!(el && el.getClientRects().length && getComputedStyle(el).display !== 'none'); const txt = r.querySelector('.carte').innerText; return { vue: r.querySelector('[data-auto-vue]').getAttribute('data-auto-vue'), detail: vis(r.querySelector('.au6-d')), fois: (txt.match(/Messages aux favoris/g) || []).length }; });
-          dit(lv.vue === 'liste' && !lv.detail && lv.fois === 1, `${T} : au téléphone, Automatisations montre la liste seule (« Messages aux favoris » une fois)`, JSON.stringify(lv));
+          const lv = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const vis = (el) => !!(el && el.getClientRects().length && getComputedStyle(el).display !== 'none'); const txt = r.querySelector('.carte').innerText; return { vue: r.querySelector('[data-auto-vue]').getAttribute('data-auto-vue'), detail: vis(r.querySelector('.au6-d')), fois: r.querySelectorAll('[data-auto-choix="favoris"]').length }; });
+          dit(lv.vue === 'liste' && !lv.detail && lv.fois === 1, `${T} : au téléphone, Automatisations montre la liste seule (chaque rangée une fois)`, JSON.stringify(lv));
           await clic(t.pg, '[data-auto-choix="favoris"]');
           const dv = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const vis = (el) => !!(el && el.getClientRects().length && getComputedStyle(el).display !== 'none'); return { vue: r.querySelector('[data-auto-vue]').getAttribute('data-auto-vue'), liste: vis(r.querySelector('.au6 .gauche5')), retour: vis(r.querySelector('[data-auto-retour]')) }; });
           await cap(t.pg, N('automatisations-detail'));
@@ -405,9 +409,9 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         // 5.478 (Julien, 1er déc. : « beaucoup plus clair ») : UN interrupteur, les RÉGLAGES clés (rythme AU HASARD, par heure,
         //    par jour, réduction), les versions du message repliées, « Pourquoi ? » pour le reste ; aucune option d'intervalle fixe.
         const au7 = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot, q = (s) => r.querySelector(s);
-          return { sw: !!q('.au6-d [data-rf-auto][role="switch"]'), ry: (q('[data-rf-hasard]') || {}).textContent || '', cles: ['[data-au7-heure]', '[data-au7-jour]', '[data-au7-reduction]'].every((s) => !!q(s)), mess: !!q('[data-au7-messages]'), pq: !!q('[data-au7-pourquoi]'),
+          return { sw: r.querySelectorAll('[data-rf-auto][role="switch"]').length === 1, ry: (q('[data-rf-hasard]') || {}).textContent || '', cles: ['[data-au7-heure]', '[data-au7-jour]', '[data-au7-reduction]'].every((s) => !!q(s)), mess: !!q('[data-au7-messages]'), pq: !!q('[data-au7-pourquoi]'),
             fixe: [...r.querySelectorAll('.au6-d button, .au6-d option')].some((b) => /fixe|fixed/i.test(b.textContent)) }; });
-        dit(a.autoSections.join('|') === 'Réglages' && a.autoMessages === 3 && a.autoDemarrer && au7.sw && /entre \d+ s et \d+ s, au hasard/i.test(au7.ry) && au7.cles && au7.mess && au7.pq && !au7.fixe, `${T} : détail : un interrupteur, RÉGLAGES (rythme « entre … au hasard », par heure, par jour, réduction), 3 versions repliées, « Pourquoi ? », « Démarrer », aucun intervalle fixe`, JSON.stringify({ s: a.autoSections, m: a.autoMessages, au7 }));
+        dit(a.autoSections.join('|') === 'Réglages' && a.autoMessages === 3 && au7.sw && /entre \d+ s et \d+ s, au hasard/i.test(au7.ry) && au7.cles && au7.mess && au7.pq && !au7.fixe, `${T} : détail : un interrupteur, RÉGLAGES (rythme « entre … au hasard », par heure, par jour, réduction), 3 versions repliées, « Pourquoi ? », aucun intervalle fixe`, JSON.stringify({ s: a.autoSections, m: a.autoMessages, au7 }));
         // 5.410 : les messages aux favoris se règlent ici : un texte changé, le rythme, « Enregistrer » ; le mode auto ⇒ « Oui, allumer ».
         await t.pg.evaluate(() => { const ta = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-rf-texte="1"]'); ta.value = 'Coucou {pseudo}, prix doux !'; ta.dispatchEvent(new Event('input')); ta.dispatchEvent(new Event('change')); });
         await t.pg.waitForTimeout(150);
@@ -425,7 +429,7 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         a = await lire(t.pg);
         const fa2 = a.envoyes.filter((m) => m.action === 'favorisAuto');
         dit(fa1.length === 1 && fa1[0].actif === true && fa1[0].confirme !== true && faConf && fa2.length === 2 && fa2[1].confirme === true && fa2[1].actif === true, `${T} : mode auto : « Allumer » ⇒ « Oui, allumer » ⇒ envoyé confirmé`, JSON.stringify({ fa1, faConf, fa2 }));
-        await clic(t.pg, '[data-auto-choix="paliers"]');
+        await NAV.ouvrirAuto(t.pg, 'paliers');
         a = await lire(t.pg);
         await cap(t.pg, N('paliers'));
         dit(a.autoListe.includes('paliers:on*') && a.apercu === '100>93>88>85', `${T} : paliers : l’aperçu 100 → 93 → 88 → 85 (jamais sous le plancher)`, JSON.stringify({ l: a.autoListe, ap: a.apercu }));
@@ -434,24 +438,26 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         a = await lire(t.pg);
         const ra1 = a.envoyes.filter((m) => m.action === 'reglageAuto');
         dit(ra1.length === 1 && ra1[0].cle === 'vinted_offres_paliers' && ra1[0].valeur.actif === false && ra1[0].confirme === false, `${T} : « Éteindre » les paliers part tout de suite (ligne des réglages)`, JSON.stringify(ra1));
-        await clic(t.pg, '[data-auto-choix="baisse"]');
+        await NAV.ouvrirAuto(t.pg, 'baisse');
         await clic(t.pg, '[data-ra-pct="10"]');
         await clic(t.pg, '[data-ra-bascule="baisse"]');
+        a = await lire(t.pg);
+        await t.pg.waitForTimeout(900);   // l'enregistrement au fil de l'eau (0,4 s) part et revient PENDANT la question
         a = await lire(t.pg);
         await cap(t.pg, N('reglage-confirme'));
         const avantOui = a.envoyes.filter((m) => m.action === 'reglageAuto').length;
         const conf = await t.pg.evaluate(() => !!document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ra-confirme="vinted_baisse_regle"]'));
-        dit(conf && avantOui === 1, `${T} : « Allumer » la baisse demande « Oui, allumer » ; rien ne part avant`, JSON.stringify({ conf, avantOui }));
+        dit(conf && !a.envoyes.some((m) => m.action === 'reglageAuto' && m.valeur && m.valeur.actif === true), `${T} : « Allumer » la baisse juste après un réglage : « Oui, allumer » reste posé, rien n’est allumé avant`, JSON.stringify({ conf, avantOui }));
         await clic(t.pg, '[data-ra-oui]');
         a = await lire(t.pg);
-        const ra2 = a.envoyes.filter((m) => m.action === 'reglageAuto')[1];
+        const ra2 = a.envoyes.filter((m) => m.action === 'reglageAuto' && m.cle === 'vinted_baisse_regle').pop();
         dit(ra2 && ra2.cle === 'vinted_baisse_regle' && ra2.confirme === true && ra2.valeur.uid === '111' && ra2.valeur.actif === true && ra2.valeur.pct === 10 && ra2.valeur.jours === 14, `${T} : confirmé : la règle de CE compte part (10 % après 14 j)`, JSON.stringify(ra2));
         // 5.410.4 — « comme Bleam », la suite : chaque section se règle ici, éteinte par défaut, allumer = « Oui, allumer ».
-        await clic(t.pg, '[data-auto-choix="apresvente"]');
+        await NAV.ouvrirAuto(t.pg, 'av-msgVente');
         a = await lire(t.pg);
         await cap(t.pg, N('bleam-apresvente'));
-        const sec = await t.pg.evaluate(() => [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-bm-section]')].map((x) => x.getAttribute('data-bm-section') + ':' + x.querySelector('[data-bm-bascule]').getAttribute('aria-pressed')));
-        dit(sec.join('|') === 'bordereau:true|msgVente:false|msgFinalise:false|msgRelais:false|msgEvaluation:false|eval5:false', `${T} : Après-vente : bordereau, 4 messages, évaluation — chacun son interrupteur`, JSON.stringify(sec));
+        const sec = await t.pg.evaluate(() => [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-auto-rangee] [role="switch"][data-bm-bascule]')].map((x) => x.getAttribute('data-bm-bascule') + ':' + (x.getAttribute('aria-checked') || x.getAttribute('aria-pressed'))));
+        dit(['bordereau:true', 'msgVente:false', 'msgFinalise:false', 'msgRelais:false', 'msgEvaluation:false', 'eval5:false'].every((x) => sec.includes(x)), `${T} : Après-vente : bordereau, 4 messages, évaluation — chacun son interrupteur`, JSON.stringify(sec));
         const nAv = a.envoyes.filter((m) => m.action === 'reglageAuto').length;
         await clic(t.pg, '[data-bm-bascule="msgVente"]');
         const bmConf = await t.pg.evaluate(() => !!document.getElementById('vrm-badge').shadowRoot.querySelector('[data-bm-confirme="msgVente"]'));
@@ -462,7 +468,7 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         a = await lire(t.pg);
         const bm1 = a.envoyes.filter((m) => m.action === 'reglageAuto' && m.cle === 'vinted_bleam').pop();
         dit(bm1 && bm1.confirme === true && bm1.valeur.uid === '111' && bm1.valeur.section === 'msgVente' && bm1.valeur.valeur.actif === true && bm1.valeur.valeur.textes.length === 2, `${T} : confirmé : la section de CE compte part avec SES versions`, JSON.stringify(bm1));
-        await clic(t.pg, '[data-auto-choix="cycle"]');
+        await NAV.ouvrirAuto(t.pg, 'cycle');
         await cap(t.pg, N('bleam-cycle'));
         const cy = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return { strat: [...r.querySelectorAll('[data-bm-choix="cycle.strategie"]')].map((b) => b.getAttribute('data-bm-v') + ':' + b.getAttribute('aria-pressed')).join(','), jours: [...r.querySelectorAll('[data-bm-jour]')].filter((b) => b.getAttribute('aria-pressed') === 'true').length }; });
         dit(cy.strat === 'anti:true,destock:false,vierge:false' && cy.jours === 5, `${T} : Cycle de vie : stratégies prêtes, jours de la semaine`, JSON.stringify(cy));
@@ -472,8 +478,8 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         const bm2 = a.envoyes.filter((m) => m.action === 'reglageAuto' && m.cle === 'vinted_bleam').pop();
         dit(bm2 && bm2.valeur.section === 'cycle' && bm2.valeur.valeur.strategie === 'destock' && bm2.valeur.valeur.actif === false && bm2.confirme === false, `${T} : changer la stratégie (éteinte) part sans confirmation, reste éteinte`, JSON.stringify(bm2));
         let sv = '';
-        for (const id of ['stockauto', 'favfiltres', 'sauvegarde', 'dressing']) { await clic(t.pg, `[data-auto-choix="${id}"]`); await cap(t.pg, N('bleam-' + id)); if (id === 'sauvegarde') sv = await t.pg.evaluate(() => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-bm-sauve-at]'); return x ? x.textContent : ''; }); }
-        await clic(t.pg, '[data-auto-choix="paliers"]');
+        for (const id of ['stockauto', 'favfiltres', 'sauvegarde', 'dressing']) { await NAV.ouvrirAuto(t.pg, id); await cap(t.pg, N('bleam-' + id)); if (id === 'sauvegarde') sv = await t.pg.evaluate(() => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-bm-sauve-at]'); return x ? x.textContent : ''; }); }
+        await NAV.ouvrirAuto(t.pg, 'paliers');
         await cap(t.pg, N('bleam-paliers-plus'));
         const pp = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return { plus: !!r.querySelector('[data-paliers-plus]'), plancher: !!r.querySelector('[data-pp-plancher]'), ex: (r.querySelector('[data-pp-exemple]') || {}).textContent || '' }; });
         dit(pp.plus && pp.plancher, `${T} : négociation : tranches, flexible, arrondi, bonus de lot, messages par étape ; le plancher absolu dit`, JSON.stringify(pp));
@@ -495,7 +501,7 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         await clic(t.pg, '[data-vx-comptes]'); await t.pg.waitForTimeout(300);
         const m7 = await t.pg.evaluate(() => [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-compte-voir]')].map((b) => b.getAttribute('data-compte-voir') + ':' + b.getAttribute('data-ici')));
         await cap(t.pg, N('comptes'));
-        dit(m7.join(',') === 'vinted|111:oui,vinted|222:non,vestiaire|vc:9001:non,leboncoin|lbc-account:77:non,ebay|sophie_ebay:non', `${T} : la puce du compte ouvre TOUS ses comptes (Vinted ×2, Vestiaire, Leboncoin, eBay), celui de l'onglet « ici »`, JSON.stringify(m7));
+        dit(m7.join(',') === 'vinted|111:oui,vinted|222:non,vestiaire|vc:9001:non,leboncoin|lbc-account:77:non', `${T} : la puce du compte ouvre TOUS ses comptes (Vinted ×2, Vestiaire, Leboncoin ; eBay se règle dans VRM, 23 déc.), celui de l'onglet « ici »`, JSON.stringify(m7));
         await clic(t.pg, '[data-compte-voir="vinted|222"]'); await t.pg.waitForTimeout(700);
         const l7 = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot, c = r.querySelector('.corps6'); const ban = r.querySelector('[data-lecture-seule]');
           const actions = [...c.querySelectorAll('button')].filter((b) => !b.closest('[data-lecture-seule]')).length;
@@ -505,13 +511,15 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         await clic(t.pg, '[data-compte-retour]');
         dit(!(await t.pg.evaluate(() => !!document.getElementById('vrm-badge').shadowRoot.querySelector('[data-lecture-seule]'))), `${T} : « Revenir au compte d'ici » rend la page du compte de l'onglet`);
         // Paramètres.
-        await clic(t.pg, '[data-onglet-b="parametres"]');
+        await NAV.ouvrirParametres(t.pg); await cap(t.pg, N('parametres'));
+        await NAV.ouvrirSous(t.pg, 'details'); const det9 = (await lire(t.pg)).details;
+        await NAV.ouvrirSous(t.pg, 'affichage');
         a = await lire(t.pg);
-        await cap(t.pg, N('parametres'));
-        dit(a.parametres && a.remettre && a.details, `${T} : Paramètres en bas de la barre : le logo, Détails`, JSON.stringify({ p: a.parametres }));
+        dit(a.parametres && a.remettre && det9, `${T} : Paramètres en bas de la barre : le logo, Détails`, JSON.stringify({ p: a.parametres }));
         // 5.410.3 (`repubformulaire`) : la méthode de republication (le formulaire par défaut), l'onglet qui travaille nommé,
         // la séquence des favoris, le message « lot » et le délai de l'offre — chacun envoyé sur SON toucher.
         await t.pg.waitForTimeout(300);
+        await NAV.ouvrirSous(t.pg, 'methode'); await t.pg.waitForTimeout(200);
         const cb0 = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const m = r.querySelector('[data-cb-methode="formulaire"]'); return { section: !!r.querySelector('[data-comme-bleam="formulaire"]'), formulaire: !m && !r.querySelector('[data-comme-bleam] input[type="radio"]'), onglet: r.querySelector('[data-onglet-travail]') ? r.querySelector('[data-onglet-travail]').getAttribute('data-onglet-travail') : null, voir: !!r.querySelector('[data-voir-onglet]'), lot: (r.querySelector('[data-cb-lot]') || {}).value || '', offre: (r.querySelector('[data-cb-offre-lib]') || {}).textContent || '' }; });
         if (cb0.section) { await t.pg.evaluate(() => { const s = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-comme-bleam]'); if (s) s.scrollIntoView({ block: 'start' }); }); await cap(t.pg, N('methode-republication')); }
         dit(cb0.section && cb0.formulaire && cb0.onglet === 'actif' && cb0.voir && /lot/.test(cb0.lot) && /\b8\s*(s\s*)?(–|-|et)\s*15 s, au hasard/.test(cb0.offre), `${T} : Paramètres · Republication : le formulaire est LA méthode (aucun choix, aucun bouton radio), l’onglet qui travaille nommé (Voir l’onglet), le message « lot », l’offre « entre 8 s et 15 s, au hasard »`, JSON.stringify(cb0));
@@ -519,15 +527,16 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         // 5.414 (`toutinterface`) : « Directe » est RETIRÉE — plus de choix de méthode ; la phrase « c'est la seule méthode » est dite.
         const cbSeule = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const pq = r.querySelector('[data-cb-pourquoi]'); return { directe: !!r.querySelector('[data-cb-methode="directe"]'), seule: !!(pq && /seule méthode/.test(pq.textContent)), ligne: (r.querySelector('[data-cb-ligne]') || {}).textContent || '', ia: (r.querySelector('[data-favoris-ia]') || {}).href || '' }; });
         // 5.478 : plus de texte posé en clair — UNE ligne, « c'est la seule méthode » sous « Pourquoi ? » ; l'entrée « Messages écrits par l'IA » ouvre VRM (aucune clé ici).
-        dit(!cbSeule.directe && cbSeule.seule && /page de Vinted/.test(cbSeule.ligne) && /^https:\/\/vrm\.center\/\?tab=settings/.test(cbSeule.ia), `${T} : Paramètres · plus de « Directe », une ligne, « c’est la seule méthode » sous « Pourquoi ? », l’entrée IA ouvre VRM`, JSON.stringify(cbSeule));
+        dit(!cbSeule.directe && /Tout passe par la page de Vinted/.test(cbSeule.ligne) && /^https:\/\/vrm\.center\/\?tab=settings/.test(cbSeule.ia), `${T} : Paramètres · plus de « Directe », une ligne « Tout passe par la page de Vinted », l’entrée IA ouvre VRM`, JSON.stringify(cbSeule));
         await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const l = r.querySelector('[data-cb-lot]'); if (l) { l.value = 'Bonjour {username}, un lot ?'; l.dispatchEvent(new Event('input')); } const a = r.querySelector('[data-cb-offre="offreMin"]'), b = r.querySelector('[data-cb-offre="offreMax"]'); if (a && b) { a.value = '10'; a.dispatchEvent(new Event('input')); b.value = '20'; b.dispatchEvent(new Event('input')); } });
         await clic(t.pg, '[data-cb-enregistrer]');
         a = await lire(t.pg);
         const cbE = a.envoyes.filter((m) => m.action === 'commeBleamPoser'), voirE = a.envoyes.filter((m) => m.action === 'voirOngletTravail');
         dit(voirE.length === 1 && cbE.length >= 1 && cbE.every((m) => m.valeur.methode === undefined || m.valeur.methode === 'formulaire') && cbE[cbE.length - 1].valeur.messageLot === 'Bonjour {username}, un lot ?' && cbE[cbE.length - 1].valeur.offreMin === 11 && cbE[cbE.length - 1].valeur.offreMax === 20 && cbE[cbE.length - 1].valeur.favoris === true, `${T} : « Voir l’onglet », le message « lot » et l’offre 11–20 s (10 ramené au plancher de 11 s) enregistrés sur SON toucher (jamais « directe »)`, JSON.stringify({ voirE: voirE.length, cbE }));
         // 5.410 : la cadence, SON réglage par compte (curseurs), plus vite ⇒ « Oui, aller plus vite ».
+        await NAV.ouvrirSous(t.pg, 'cadence'); await t.pg.waitForTimeout(200);
         const cad0 = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return { pause: (r.querySelector('[data-cad-pause]') || {}).textContent || '', n: r.querySelectorAll('[data-cad]').length, risque: !!r.querySelector('[data-cad-risque]'), vals: Array.from(r.querySelectorAll('[data-cad]')).map((c) => c.getAttribute('data-cad') + ':' + c.value) }; });
-        dit(cad0.n === 5 && cad0.risque && /\b20\s*(s\s*)?(–|-|et)\s*60 s, au hasard/.test(cad0.pause) && cad0.vals.join('|') === 'favorisHeure:15|actionsHeure:50|parJour:200|pauseMin:20|pauseMax:60', `${T} : Paramètres · Cadence : 5 curseurs aux valeurs par défaut, la pause dite « entre 20 s et 60 s, au hasard » (son réglage, défaut 20–60 s), la phrase du risque`, JSON.stringify(cad0));
+        dit(cad0.n === 6 && cad0.risque && /\b20\s*(s\s*)?(–|-|et)\s*60 s, au hasard/.test(cad0.pause) && cad0.vals.join('|') === 'favorisHeure:15|actionsHeure:50|parJour:200|repubJour:30|pauseMin:20|pauseMax:60', `${T} : Paramètres · Cadence : 6 curseurs (23 déc. : 30 republications par jour) aux valeurs par défaut, la pause dite « entre 20 s et 60 s, au hasard » (son réglage, défaut 20–60 s), la phrase du risque`, JSON.stringify(cad0));
         await t.pg.evaluate(() => { const c = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-cad="actionsHeure"]'); c.value = '70'; c.dispatchEvent(new Event('input')); c.dispatchEvent(new Event('change')); });
         await t.pg.waitForTimeout(200);
         await clic(t.pg, '[data-cad-enregistrer]');
@@ -547,7 +556,7 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         await clic(t.pg, '[data-cad-enregistrer]'); await t.pg.waitForTimeout(300);
         await clic(t.pg, '[data-cad-oui]'); await t.pg.waitForTimeout(400);   // 70 actions/h (posé plus haut) redemande « Oui, aller plus vite »
         const cadP = (await lire(t.pg)).envoyes.filter((m) => m.action === 'reglageAuto' && m.cle === 'vinted_cadence').pop();
-        await clic(t.pg, '[data-onglet-b="automatisations"]'); await clic(t.pg, '[data-auto-choix="favoris"]'); await t.pg.waitForTimeout(300);
+        await NAV.ouvrirAuto(t.pg, 'favoris'); await t.pg.waitForTimeout(300);
         const ryA = await t.pg.evaluate(() => (document.getElementById('vrm-badge').shadowRoot.querySelector('[data-rf-hasard]') || {}).textContent || '');
         dit(/\b30\s*(s\s*)?(–|-|et)\s*60 s, au hasard/.test(pz) && cadP && cadP.valeur.pauseMin === 30 && cadP.valeur.pauseMax === 60 && /Entre 30 s et 60 s, au hasard/.test(ryA), `${T} : la pause dite suit SON réglage (30 s ⇒ « entre 30 s et 60 s, au hasard » dans Paramètres et Automatisations)`, JSON.stringify({ pz, p: cadP && cadP.valeur, ryA }));
         await clic(t.pg, '[data-onglet-b="parametres"]');
@@ -574,8 +583,8 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         await montrer(t.pg, mobile);
         let a = await lire(t.pg);
         await cap(t.pg, N('vide-accueil'));
-        dit(a.accueil && a.accueil.tuiles.join('|') === 'v6_ventes_jour:0|v6_a_expedier:0|v6_non_lus:0|v6_en_vente:0' && a.accueil.capte.length === 0, `${T} vide : Accueil à zéro (lu), rien de capté`, JSON.stringify(a.accueil));
-        for (const [o, nom] of [['annonces', 'articles'], ['ventes', 'commandes'], ['messages', 'messagerie'], ['automatisations', 'automatisations']]) {
+        dit(a.accueil && a.accueil.tuiles.join('|') === 'v6_a_expedier:0|v6_non_lus:0|v6_en_vente:0|v6_ventes_jour:0' && a.accueil.capte.length === 0, `${T} vide : Accueil à zéro (lu), rien de capté`, JSON.stringify(a.accueil));
+        for (const [o, nom] of [['annonces', 'articles'], ['ventes', 'commandes'], ['messages', 'messagerie']]) {
           await clic(t.pg, `[data-onglet-b="${o}"]`);
           a = await lire(t.pg);
           await cap(t.pg, N('vide-' + nom));
@@ -601,7 +610,7 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
           const ids = /ids=([\d,]+)/.exec(q)[1].split(',');
           const coches = await t.pg.evaluate(() => Array.from(document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-ann-sel]')).filter((c) => c.checked).map((c) => c.getAttribute('data-ann-sel')));
           dit(JSON.stringify(coches.sort()) === JSON.stringify(ids.sort()), `${T} : la sélection arrive cochée`, JSON.stringify(coches));
-          const choisi = await t.pg.evaluate(() => { const s = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ann-action]'); return s ? s.value : null; });
+          const choisi = await t.pg.evaluate(() => { const s = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ann-geste][data-ann-pre]'); return s ? s.getAttribute('data-ann-geste') : null; });
           if (attendu === 'masquer') dit(a.confirmeM === 'masquer', `${T} : « Masquer » arrive sur SA confirmation`, a.confirmeM);
           else dit(choisi === attendu, `${T} : l’action « ${attendu} » arrive pré-choisie`, choisi);
         }

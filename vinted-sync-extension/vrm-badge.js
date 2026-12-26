@@ -7960,7 +7960,7 @@ function vrmVerifVisible(sel) {
       chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reglageAuto', cle: 'vinted_bleam', valeur: { uid, section: s, valeur: bmValeurEnvoi(s, actif) }, confirme: confirme === true }, (r) => {
         void chrome.runtime.lastError; bmEnVol = false;
         if (r && r.code === 'confirmation') { bmConfirme = { section: s }; }
-        else { bmConfirme = null; bmEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : ((r && r.raison) || TU('ra_ko')) }; if (r && r.ok) { delete bmBrouillon[s]; chargerListes(true); } }
+        else { if (confirme === true || !bmConfirme || bmConfirme.section !== s) bmConfirme = null; /* 26 déc. : même règle que `raEnvoyer` */ bmEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : ((r && r.raison) || TU('ra_ko')) }; if (r && r.ok) { delete bmBrouillon[s]; chargerListes(true); } }
         rendre(); if (fin) fin(r);
       });
     } catch (_) { bmEnVol = false; bmEtat = { ok: false, texte: TU('ra_ko') }; rendre(); }
@@ -7977,7 +7977,7 @@ function vrmVerifVisible(sel) {
     racine.querySelectorAll('[data-bm-choix]').forEach((b) => b.addEventListener('click', () => { const [s, k] = b.getAttribute('data-bm-choix').split('.'); br(s)[k] = b.getAttribute('data-bm-v'); rendre(); }));
     racine.querySelectorAll('[data-bm-jour]').forEach((b) => b.addEventListener('click', () => { const b0 = br('cycle'); const r = (b0.rythme = Object.assign({}, (bmLu('cycle') || {}).rythme || {}, b0.rythme || {})); const j = Number(b.getAttribute('data-bm-jour')); const l = Array.isArray(r.jours) ? r.jours.slice() : [0, 1, 2, 3, 4, 5, 6]; r.jours = l.includes(j) ? l.filter((x) => x !== j) : [...l, j]; rendre(); }));
     racine.querySelectorAll('[data-bm-bascule]').forEach((b) => b.addEventListener('click', () => { const s = b.getAttribute('data-bm-bascule'); const on = bmVal(s).actif === true; if (on) bmEnvoyer(s, false, false); else { bmConfirme = { section: s }; bmEtat = null; rendre(); } }));
-    const oui = racine.querySelector('[data-bm-oui]'); if (oui) oui.addEventListener('click', () => { const c = bmConfirme; bmConfirme = null; if (c) bmEnvoyer(c.section, true, true); });
+    const oui = racine.querySelector('[data-bm-oui]'); if (oui) oui.addEventListener('click', () => { const c = bmConfirme; bmConfirme = null; const partir = () => { if (bmEnVol) { setTimeout(partir, 150); return; } bmEnvoyer(c.section, true, true); }; if (c) partir(); });
     const non = racine.querySelector('[data-bm-non]'); if (non) non.addEventListener('click', () => { bmConfirme = null; rendre(); });
     const an = racine.querySelector('[data-bm-analyser]'); if (an) an.addEventListener('click', () => { try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'analyseFavoris' }, (r) => { void chrome.runtime.lastError; bmAnalyse = r && r.ok ? r : { ko: true }; rendre(); }); } catch (_) { bmAnalyse = { ko: true }; rendre(); } });
   }
@@ -10607,7 +10607,9 @@ function vrmVerifVisible(sel) {
       if (raEnVol) return; raEnVol = true; raEtat = null; rendre();
       try {
         chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reglageAuto', cle, valeur, confirme: confirme === true }, (r) => {
-          void chrome.runtime.lastError; raEnVol = false; raConfirme = null;
+          // 26 déc. (banc `grand-panneau`) : un réglage changé puis l'interrupteur touché dans la seconde — l'enregistrement au fil de l'eau
+          //    (`confirme` faux) revenait et EFFAÇAIT la question « Oui, allumer » ouverte entre-temps. Seule SA réponse la ferme.
+          void chrome.runtime.lastError; raEnVol = false; if (confirme === true || !raConfirme || raConfirme.auto !== auto) raConfirme = null;
           raEtat = { auto, ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : ((r && r.raison) || TU('ra_ko')) };
           if (r && r.ok) { delete raBrouillon[auto]; if (!ensuite) chargerListes(true); }
           rendre();
@@ -10619,7 +10621,7 @@ function vrmVerifVisible(sel) {
       const auto = b.getAttribute('data-ra-bascule'), allumer = !raActif(auto), v = raValeur(auto, allumer);
       if (allumer) { raConfirme = { auto, cle: v.cle, valeur: v.valeur }; raEtat = null; rendre(); } else raEnvoyer(auto, v.cle, v.valeur, false);
     }));
-    const raOui = racine.querySelector('[data-ra-oui]'); if (raOui) raOui.addEventListener('click', () => { const c = raConfirme; if (c && c.cle !== 'favoris-auto') raEnvoyer(c.auto, c.cle, c.valeur, true); });
+    const raOui = racine.querySelector('[data-ra-oui]'); if (raOui) raOui.addEventListener('click', () => { const c = raConfirme; if (!c || c.cle === 'favoris-auto') return; const partir = () => { if (raConfirme !== c) return; if (raEnVol) { setTimeout(partir, 150); return; } raEnvoyer(c.auto, c.cle, c.valeur, true); }; partir(); });   // un enregistrement en vol : on attend, SON « Oui » n'est jamais perdu
     const raNon = racine.querySelector('[data-ra-non]'); if (raNon) raNon.addEventListener('click', () => { raConfirme = null; rendre(); });
     racine.querySelectorAll('[data-ra-champ]').forEach((c) => c.addEventListener('input', () => { const k = c.getAttribute('data-ra-champ'); (raBrouillon[autoChoisie] = raBrouillon[autoChoisie] || {})[k] = c.value; }));
     racine.querySelectorAll('[data-ra-pct],[data-ra-jours]').forEach((b) => b.addEventListener('click', () => { const k = b.hasAttribute('data-ra-pct') ? 'pct' : 'jours'; (raBrouillon[autoChoisie] = raBrouillon[autoChoisie] || {})[k] = Number(b.getAttribute('data-ra-' + k)); rendre(); }));
