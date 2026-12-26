@@ -2157,6 +2157,12 @@ import { useAucunCompte } from "./aucunCompte.js";   // (12 déc., premier-conta
 import { lireCible, selecteursCible, phraseAbsente, attrCible, DEMANDE_BILAN_MOIS } from "./cibleNotif.js";
 import { fusionnerLigne, fusion3, egal as egalStable, CLE_POOL, CLES_FICHES } from "./fusionNuage.js";
 import { garderLiens, CLES_LIENS_ACHAT } from "./gardeLiens.js";
+import { autresPorteurs, chaineDe, entreeDe } from "./relier/lienFige.js";
+import ChaineLien from "./relier/ChaineLien.jsx";
+import { beneficeLigneVente, texteBenefice } from "./beneficeLigne.js";
+import { fusionEntreeVente } from "./fichePaire.js";
+import { achatsReliesDansOffreApp, OFFRE_CIBLE_ACHATS } from "./abonnement/achatsReliesOffre.js";
+import { brancherLiens, noterEcriture as noterEcritureLiens, synchroniserLiens, liensFiges, resteAEnvoyer as liensAEnvoyer } from "./relier/lienFigeStore.js";   // (26 déc.) un lien relié est figé
 import { NOM_BENEFICE, NOM_BENEFICE_BRUT, NOM_APRES_FRAIS, chiffreBenefice, chiffreBrut, chiffreApresFrais, finDuMois, moisCouvertParPublication } from "./beneficeNoms.js";
 import { achatParIdentite, propositionPrixAchat, propositionsUniques, listeConfirmation, ecritureProposition, texteProposition } from "./prixAchatPropose.js";
 // ⟦→ ecrans/Comptabilite.jsx #89⟧
@@ -7157,6 +7163,8 @@ const save = (k,v,quand) => {
     _rendreQuand(k, true);
     if (k === 'vinted_annonce_numeros' && !r.conflit) noterJournalNumeros(_lireJson(avantTxt), r.v);
     if (CLES_PRIX_JOURNAL.includes(k) && !r.conflit) noterJournalPrixAchat(k, _lireJson(avantTxt), r.v);
+    // (26 déc., lot ro-relier — src/relier/lienFige.js) Tout lien posé ou retiré, par n'importe quel geste, entre au registre figé.
+    if (owner && !r.conflit && typeof save.liens === 'function') save.liens(k, _lireJson(avantTxt), r.v);
     // (20 nov., 5.410) Un réglage d'automatisation rangé par l'app est recopié dans SA ligne dédiée (la source lue par l'extension).
     if (owner && REGLAGES_AUTO_CLES.includes(k) && !r.conflit) pousserReglageAuto(owner, k, r.v);
     // (21 déc.) Gratuit et Extension : un réglage d'automatisme part AUSSI par le serveur (la base n'écrit rien pour eux).
@@ -7215,6 +7223,16 @@ save.garde = {
     return out;
   },
 };
+// ── (26 déc., lot ro-relier) LES LIENS FIGÉS : achat, annonce, vente (src/relier/lienFige.js, SA ligne en base) ──
+brancherLiens({ url: SUPABASE_URL, auth: () => sbAuth(), withOwner: (r) => withOwner(r), owner: () => (AUTH.user && AUTH.user.id) || '',
+  cartes: () => Object.fromEntries(['vinted_annonce_numeros', 'vinted_sale_overrides', 'vrm_articles_sites', 'vrm_fiches_neuves'].map((k) => [k, load(k, {})])) });
+save.liens = noterEcritureLiens;
+onCloudReady(() => { setTimeout(() => { synchroniserLiens(); }, 2500); });
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', () => { if (liensAEnvoyer()) synchroniserLiens(); });
+  let _liensRelusA = 0;   // au retour sur l'app : ce qui attend part ; sinon une relecture au plus toutes les 10 min
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && _cloudReady && (liensAEnvoyer() || Date.now() - _liensRelusA > 600000)) { _liensRelusA = Date.now(); synchroniserLiens(); } });
+}
 // `modifierCle` part de la valeur EN ATTENTE (`chargerPublie`) : il le DIT à `save` (`{ frais: true }`, src/modifierCle.js),
 // qui n'y pose pas la garde des liens.
 const modifierCle = fabriquerModifierCle({ lire: chargerPublie, save });
@@ -7322,7 +7340,9 @@ const _ecrivainVrm = creerEcrivainLocal({
     if (!globalThis.__vrmGesteSansAttente && _saveTimers[k] && Object.prototype.hasOwnProperty.call(_saveEnAttente, k) && _saveProprio[k] && _saveProprio[k] === AUTH.user?.id) return _saveFrais[k] ? _saveEnAttente[k] : garderLiensSauvegarde(k, v, _saveEnAttente[k]);
     return v;
   },
-  sauver: (k, v, quand) => saveFrais(k, v, quand),
+  // (26 déc., lot ro-relier) MESURÉ au banc relier-dix : 10 liens en 13 s, 6 écrits seulement — chaque geste attendait les 500 ms du
+  // précédent, et l'app fermée perdait la file. Un geste sur un lien d'achat est écrit sur l'appareil tout de suite.
+  sauver: (k, v, quand) => { saveFrais(k, v, quand); if (CLES_LIENS_ACHAT.includes(k) || k === 'vinted_buyprice_by_num') setTimeout(() => viderSave(k), 0); },
   estSynchro: (k) => SYNC_KEYS.includes(k) && !!AUTH.user?.id && !!CLOISONNE,
   revision: () => _settingsRevision,
   confirme: () => _settingsConfirmed,
@@ -37986,7 +38006,7 @@ function AppCoeur() {
   const poserPrixAchatVente=(v,montant)=>{
     const fiches=load('vinted_annonce_numeros',{})||{}; const f=fiches[String(v.item)];
     if(!f){ toast(tr('fd.mini.sansFiche'),'err'); return; }
-    const w=ecriturePrixSaisi(String(montant)); if(w.etat!=='ok') return;
+    const w=ecriturePrixSaisi(String(montant), f); if(w.etat!=='ok') return;   // (26 déc.) reliée ⇒ le lien reste
     const buy=load('vinted_buyprice_by_num',{})||{}; const num=String(f.numero||'').trim();
     const ops=[{ k:'vinted_annonce_numeros', type:'champs', id:String(v.item), apres:w.patch, avant:{ buyPrice:f.buyPrice, buyFromId:f.buyFromId, buyFrom:f.buyFrom } }];
     if(num) ops.push({ k:'vinted_buyprice_by_num', type:'cle', id:num, apres:String(w.patch.buyPrice), avant:buy[num] });
@@ -38845,6 +38865,7 @@ function AppCoeur() {
   // l'achat), sur la fiche de l'annonce VENDUE (par identité) sinon sur la vente — un geste annulable 5 s.
   const relierAchatFiche=(st, pr)=>{
     if(!st||!pr||!pr.proposition) return;
+    if(achatsReliesDansOffreApp(abonnementPublie()).etat==='non'){ ouvrirOffres(OFFRE_CIBLE_ACHATS); return; }   // (26 déc.) Pro et Elite ; hors offre, rien n'est écrit
     const nomC=(uid)=>{ const a=(vintedAccounts||[]).find(x=>String(x.vinted_user_id)===String(uid)); if(!a) return ''; const labels=load('vinted_account_labels',{})||{}; return labels[a.vinted_user_id]||a.login||''; };
     const w=ecritureProposition(pr.proposition, { accNom: nomC(pr.brut && pr.brut._uid), photoDe: orderPhoto });
     const fiches=load('vinted_annonce_numeros',{})||{}; const f=st.idf?fiches[st.idf]:null;
@@ -38868,6 +38889,15 @@ function AppCoeur() {
     if(v&&relie(ov[String(v._tx)])) return { ou:'vente', id:String(v._tx), e:ov[String(v._tx)], tx:String(ov[String(v._tx)].buyFromId), num:String(p.num||''), keys };
     return null;
   };
+  // (26 déc., lot ro-relier) La chaîne figée de CE lien (src/relier/lienFige.js) : achat, annonce, vente, et le bénéfice par la règle
+  // de la ligne de vente — seulement quand UNE vente est là ; un achat en lot n'a pas de bénéfice par article sans son prix.
+  const chaineDeLien=(l)=>{
+    const x=entreeDe(liensFiges(),(l.ou==='fiche'?'a:':'v:')+l.id,l.tx); if(!x) return null;
+    const c=chaineDe(x.x); let b=null;
+    if(c.vente&&c.vente.prix!=null&&String(l.e.buyPrice==null?'':l.e.buyPrice).trim()){ const ov=(load('vinted_sale_overrides',{})||{})[c.vente.id]; const fi=c.annonce?(load('vinted_annonce_numeros',{})||{})[c.annonce.id]:null;
+      const r=beneficeLigneVente(c.vente.prix,{ ...(fusionEntreeVente(fi||null,ov||null,{})||{}), buyPrice:l.e.buyPrice }); if(r&&r.benefice!=null) b={ texte:texteBenefice(r), ton:r.benefice>0?'plus':r.benefice<0?'moins':'' }; }
+    return <ChaineLien chaine={{ ...c, prix: l.e.buyPrice }} benefice={b} Photo={PhotoVinted}/>;
+  };
   // « Délier » : confirmé en une phrase, annulable (`gesteVrm`) ; le lien part (le prix posé PAR le lien aussi, `patchDelier` —
   // un prix tapé par lui reste), et le couple est rangé dans « Ce n'est pas lui » : la même proposition ne revient pas.
   const delierAchatFiche=async(l)=>{
@@ -38877,6 +38907,8 @@ function AppCoeur() {
     if(ok!==true) return;
     const patch=patchDelier(l.e); if(!patch) return;
     const ops=[{ k:l.ou==='fiche'?'vinted_annonce_numeros':'vinted_sale_overrides', type:'champs', id:l.id, apres:patch, avant:{ buyPrice:l.e.buyPrice, buyFromId:l.e.buyFromId, buyFrom:l.e.buyFrom } }];
+    // (26 déc., lot ro-relier) le même article relié à deux endroits (republié, revendu) : délié partout dans le même geste.
+    for(const x of autresPorteurs(liensFiges(),{ k:ops[0].k, id:l.id },{ fiches:load('vinted_annonce_numeros',{})||{}, ventesOv:load('vinted_sale_overrides',{})||{} })){ const p=patchDelier(x.e); if(p) ops.push({ k:x.k, type:'champs', id:x.id, apres:p, avant:{ buyPrice:x.e.buyPrice, buyFromId:x.e.buyFromId, buyFrom:x.e.buyFrom } }); }
     if(l.ou==='fiche'&&patch.buyPrice===''&&String(l.e.numero||'').trim()){
       const buy=load('vinted_buyprice_by_num',{})||{}, k=String(l.e.numero).trim(), lu=Number(String(buy[k]==null?'':buy[k]).replace(',','.')), pose=Number(String((l.e.buyFrom&&l.e.buyFrom.price)!=null?l.e.buyFrom.price:l.e.buyPrice||'').replace(',','.'));
       if(buy[k]!=null&&Number.isFinite(lu)&&Number.isFinite(pose)&&Math.abs(lu-pose)<0.005) ops.push({ k:'vinted_buyprice_by_num', type:'cle', id:k, apres:undefined, avant:buy[k] });
@@ -39121,7 +39153,7 @@ function AppCoeur() {
             const nomL = [tr('lotsuivi.nom', { n: nC }), extractBrand(ach.title || '') || ''].filter(Boolean).join(' · ');
             return { tx: l.tx, nom: nomL, caseTexte: l.caseK ? tr('lotsuivi.fiche.case', { k: l.caseK }) : '', prixLibelle: tr('lotsuivi.fiche.prixAchat'), prixTexte: tr('lotsuivi.fiche.compte'),
               onVoir: () => { try { window.__vrmLotAOuvrir = l.tx; } catch (_) {} fermer(); setTab('achats'); setTimeout(() => { try { window.dispatchEvent(new CustomEvent('vrm:lot-ouvrir', { detail: l.tx })); } catch (_) {} }, 400); } }; } catch (_) { return null; } })() : null;
-          const achatRelieFiche = lienF ? { tx: lienF.tx, recu: recuFicheDispo && recuFicheDispo.tx === lienF.tx ? !recuFicheDispo.aucun : undefined, onRecu: ouvrirRecuFiche, onDelier: () => delierAchatFiche(lienF), lot: lotF } : null;
+          const achatRelieFiche = lienF ? { tx: lienF.tx, recu: recuFicheDispo && recuFicheDispo.tx === lienF.tx ? !recuFicheDispo.aucun : undefined, onRecu: ouvrirRecuFiche, onDelier: () => delierAchatFiche(lienF), lot: lotF, chaine: chaineDeLien(lienF) } : null;
           // (3 déc., lot gestes-partout) « Partout » : les annonces de CE N° (par identité) ; pas encore lu (`ex`) ⇒ les sites sont « pas lus ».
           // `enCours` : les lectures en plus pas encore arrivées (`ex`) ⇒ rien n'est dit « pas lu » (en cours n'est pas raté).
           const partoutFiche = p && rn && !p.double && !p.ancienNumero ? (() => { try { const r = partoutDe(numF, rn, ex); return { ...r, enCours: !ex }; } catch (_) { return null; } })() : null;

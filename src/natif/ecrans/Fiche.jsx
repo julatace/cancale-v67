@@ -176,6 +176,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
           {histoire ? <section className="nf-section nf-frise-section" aria-label={T.histoire} data-fd-histoire={toutHist ? 'tout' : 'repliee'} data-fd-frise="recent-en-haut"
             data-fiche-hist={tous.length} data-fd-frise-lecture={histoire.lecture ? '1' : undefined} aria-busy={histoire.lecture ? 'true' : undefined}>
             <h3 className="nf-section-titre">{T.histoire}</h3>
+            {achatRelie && achatRelie.chaine ? achatRelie.chaine : null}
             {histoire.double ? <p className="nf-vide" data-fd-frise-double="">{T.friseDouble}</p>
               : tous.length ? <ol className="nf-frise">
               {etapes.map((l, i) => <li key={l.cle} className="nf-etape" data-fiche-hist-etape={l.quoi || l.cle} data-fiche-hist-date={l.at || ''} data-fiche-hist-sue={l.sue === false ? '0' : '1'} data-fiche-hist-ordre={String(i)}>
@@ -411,6 +412,8 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
           ].filter((c) => !(achatSeul && c.cle === 'prix'));
             return <DuoCases attrs={{ 'data-fd-v4-cases': '', ...(cases.length === 1 ? { 'data-v4-un': '' } : {}) }} cases={cases}/>; })()}
           {blocCarteAchat}
+          {/* (26 déc., lot ro-relier) la chaîne figée : achat → annonce → vente → bénéfice (src/relier/ChaineLien.jsx) */}
+          {achatRelie && achatRelie.chaine ? achatRelie.chaine : null}
           {/* (17 déc., lot lots-achetes ; maquette) L'achat relié est un LOT (par identité, src/lotsAchetes.js `lotDeLArticle`) : « Lot de 4 · Nike —
               Case 3 › » ouvre le suivi du lot dans Achats ; « Prix d'achat — compté dans le lot » (le prix du lot n'est jamais divisé). Textes
               passés tout traduits par la coque (src/App.jsx). */}

@@ -141,6 +141,7 @@ export default {
   "po.av.stock.dort": "Was liegen bleibt, was sich verkauft",
   "po.av.stock.ou": "Wo jeder Artikel liegt, auf einen Blick",
   "po.titre.stock": "Dein Lager, Fach für Fach",
+  "po.titre.achats": "Deine Käufe mit Verkäufen verknüpft",
   "forfait.gain.gratuit": "Starte ohne zu zahlen",
   "forfait.gain.extension": "Neu einstellen und nachfassen ohne Limit",
   "forfait.gain.pro": "Eine Plattform, ganz VRM und KI",

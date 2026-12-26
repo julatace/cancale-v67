@@ -17,6 +17,7 @@ import { PRIX_OFFRES_CENTIMES, cleNomOffre } from './offresInclus.js';
 import { montantCourt } from './PlansSoloPro.jsx';
 import { ouvrirOffres } from './ouvrirOffres.js';
 import { OFFRE_CIBLE_BOTS, OFFRE_CIBLE_CALCULS } from './calculsOffre.js';
+import { OFFRE_CIBLE_ACHATS } from './achatsReliesOffre.js';
 import { OFFRE_CIBLE_STOCK } from './stockOffre.js';   // (23 déc., essentiel-leger) l'écran Stock : UNE ligne de plan-regle   // (23 déc.) les offres cibles : UNE ligne de plan-regle
 import { tr } from '../i18n/index.js';
 import { Feuille, Rangee } from '../natif/index.js';
@@ -35,6 +36,7 @@ export const RAISONS_OFFRE = Object.freeze({
   distance: { cible: 'extension', icone: 'distance' },   // (23 déc.) « À distance est inclus à 9,99 €, pas au Gratuit »
   stock: { cible: OFFRE_CIBLE_STOCK, icone: 'numero' },   // (23 déc., essentiel-leger) l'écran Stock fermé à 9,99 € et au Gratuit
   ia: { cible: null, icone: 'jauge' },   // (26 déc.) l'IA du mois est au bout (LimiteIa, IaHorsOffre.jsx) : l'offre au-dessus
+  achats: { cible: OFFRE_CIBLE_ACHATS, icone: 'compta' },   // (26 déc., lot ro-relier) relier un achat : Pro et Elite
   apercu: { cible: 'pro', icone: 'apercu' },
 });
 export const AVANTAGES = Object.freeze({
@@ -48,6 +50,7 @@ export const AVANTAGES = Object.freeze({
   kops: ['po.av.kops.relie', 'po.av.kops.achats', 'po.av.kops.crm'],
   sites: ['po.av.sites.trois', 'po.av.sites.publier', 'po.av.sites.retirer'],
   distance: ['po.av.dist.gestes', 'po.av.dist.ordi', 'po.av.dist.suivi'],
+  achats: ['po.av.num.achats', 'po.av.compta.benefice', 'po.av.stock.dort'],
   stock: ['po.av.stock.ou', 'po.av.stock.dort', 'po.av.stock.numeros'],
 });
 export const cibleDe = (raison, plan) => {

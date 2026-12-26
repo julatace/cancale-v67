@@ -141,6 +141,7 @@ export default {
   "po.av.stock.dort": "Lo que está parado, lo que se vende",
   "po.av.stock.ou": "Dónde está cada artículo, de un vistazo",
   "po.titre.stock": "Tu stock, caja por caja",
+  "po.titre.achats": "Tus compras vinculadas a tus ventas",
   "forfait.gain.gratuit": "Empieza sin pagar",
   "forfait.gain.extension": "Republica y relanza sin cupo",
   "forfait.gain.pro": "Una plataforma, todo VRM y la IA",

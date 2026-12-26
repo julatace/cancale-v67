@@ -348,6 +348,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Prezzo abbassato per errore? Ripristinalo', 'Sotto il minimo, ÷10 o in perdita: un tocco.'],
     de: ['Preis versehentlich gesenkt? Zurücksetzen', 'Unter Mindestpreis, ÷10 oder mit Verlust: ein Tipp.'],
   },
+  'relier-fige': {
+    en: ['Link: one tap, then the next', 'Purchase, listing, sale and profit. Kept forever.'],
+    es: ['Vincular: un toque y el siguiente', 'Compra, anuncio, venta y beneficio. Para siempre.'],
+    it: ['Collega: un tocco, poi il prossimo', 'Acquisto, annuncio, vendita e guadagno. Per sempre.'],
+    de: ['Verknüpfen: ein Tipp, dann weiter', 'Kauf, Anzeige, Verkauf und Gewinn. Für immer.'],
+  },
   'communaute-classement-carre': {
     en: ['Seller and buyer rankings, new map', 'Six categories, a podium, your random point in your town.'],
     es: ['Clasificación de vendedores y compradores, nuevo mapa', 'Seis categorías, un podio, tu punto al azar en tu ciudad.'],

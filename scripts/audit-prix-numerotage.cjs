@@ -109,7 +109,7 @@ const sansCommentaires = (t) => t.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/
   const APP = sansCommentaires(fs.readFileSync(path.join(SRC, 'App.jsx'), 'utf8'));
   const corps = (debut) => { const i = APP.indexOf(debut); if (i < 0) return ''; const j = APP.indexOf('\n  };', i); return APP.slice(i, j < 0 ? i + 4000 : j); };
   const ecr = corps('const ecrirePrixTape = (cible, texte, numero) => {');
-  const iW = ecr.indexOf('ecriturePrixSaisi(texte)'), iRet = ecr.indexOf("if (w.etat !== 'ok') return w;"), iSet = Math.min(...['setNumeros', 'updatePair'].map((x) => { const k = ecr.indexOf(x); return k < 0 ? Infinity : k; }));
+  const iW = ecr.search(/ecriturePrixSaisi\(texte[,)]/), iRet = ecr.indexOf("if (w.etat !== 'ok') return w;"), iSet = Math.min(...['setNumeros', 'updatePair'].map((x) => { const k = ecr.indexOf(x); return k < 0 ? Infinity : k; }));
   dit(ecr && iW >= 0 && iRet > iW && iSet > iRet, 'S1 `ecrirePrixTape` : la règle d’abord, rien d’écrit si vide ou illisible', ecr.slice(0, 200));
   dit(/import \{[^}]*\bprixAchatSaisi\b[^}]*\} from "\.\/prixAuNumerotage\.js"/.test(APP) && !/const prixAchatSaisi = /.test(APP), 'S2 une seule lecture du prix tapé (`prixAchatSaisi` importée, plus de copie locale)');
   dit(/const setBuyForKey = \(key, val\) => \{ ecrirePrixTape\(key, val\); \};/.test(APP), 'S3 la saisie en série écrit par `ecrirePrixTape`');
