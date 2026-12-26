@@ -48,7 +48,7 @@ const lireBoutons = (pg, portee) => pg.evaluate((sel) => [...document.querySelec
         await pg.screenshot({ path: path.join(SHOTS, `colonne-${W}-sombre.png`) });
       }
       if (W >= 600) {
-        dit(!boutons.length, `B2 ${t} ni Leboncoin ni Vestiaire dans la colonne`, boutons);
+        dit(!boutons.some((x) => /leboncoin|vestiaire/.test(x.site)), `B2 ${t} ni Leboncoin ni Vestiaire dans la colonne`, boutons);
         await pg.click('[data-nav-compte]').catch(() => {}); await pg.waitForTimeout(700);
         dit(await pg.evaluate(() => [...document.querySelectorAll('[data-ms-menu]')].some((x) => x.getClientRects().length)), `B2 ${t} « Mes sites » est au menu du compte`);
         await pg.goto((process.env.BANC_URL || `http://localhost:${PORT}`) + '/?tab=espace_vestiaire', { waitUntil: 'domcontentloaded' }).catch(() => {}); await pret(pg);
