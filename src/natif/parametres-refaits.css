@@ -97,6 +97,7 @@
   html body .vrm-main .vrm-set .vrm-pm-contenu .pr-groupes > .vrm-set-groupe > .vrm-set-liste { border: 0 !important; border-radius: 0 !important; }
   html body .vrm-main .vrm-set .vrm-pm-contenu .pr-groupes .vrm-set-liste > * + * { border-top: 1px solid var(--pr-trait) !important; }
   html body .vrm-main .vrm-set .vrm-pm-contenu .vrm-set-liste, html body .vrm-main .vrm-set [data-sous-ecran] :is(.vrm-set-carte, .n-groupe-carte) { border-color: var(--pr-bord) !important; border-radius: 10px !important; }
+  html body .vrm-main .vrm-set .vrm-pm-contenu .pmc-connexions { margin-bottom: 16px !important; }
   /* un seul groupe : ses réglages côte à côte */
   html body .vrm-main .vrm-set .vrm-pm-contenu .pr-groupes[data-pr-groupes="1"] > .vrm-set-groupe > .vrm-set-liste { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   html body .vrm-main .vrm-set .vrm-pm-contenu .pr-groupes[data-pr-groupes="1"] .vrm-set-liste > *:nth-child(2) { border-top: 0 !important; }
@@ -125,4 +126,13 @@ html body .vrm-set .pr-etapes { list-style: none; counter-reset: pr; margin: 0; 
 html body .vrm-set .pr-etapes > li { counter-increment: pr; display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: baseline; padding: 10px 0; }
 html body .vrm-set .pr-etapes > li + li { border-top: 1px solid var(--pr-trait); }
 html body .vrm-set .pr-etapes > li::before { content: counter(pr); color: var(--vrm-vif); font-weight: 600; font-variant-numeric: tabular-nums; }
+}
+/* téléphone : un panneau commence 12 sous le titre, ses groupes n'ont pas de marge à eux, aucun aplat dans un cadre */
+@layer vrm-ordi {
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] [data-sous-ecran]:not([hidden]) { padding-top: 12px !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] [data-sous-ecran] :is(.n-groupe, .vrm-ios-groupe) { margin-left: 0 !important; margin-right: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] [data-sous-ecran] :is(.n-groupe-carte, .vrm-ios-groupe-liste, .vrm-ios-liste) { margin-left: 0 !important; margin-right: 0 !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] [data-sous-ecran] .n-groupe-carte > .n-rangee { background: transparent !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] [data-sous-ecran] :is(.n-bouton, .vrm-b, .vrm-sec-bouton):not(.n-bouton-icone-seule) { border-radius: 8px !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] .vrm-etat-panne { border: 1px solid var(--pr-bord) !important; border-radius: 10px !important; background: var(--pr-carte) !important; }
 }

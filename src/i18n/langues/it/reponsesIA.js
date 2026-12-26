@@ -117,5 +117,5 @@ export default {
   "rac.mem.ton": "Tono appreso dai tuoi messaggi",
   "rac.mem.tonNeutre": "Tono neutro: ancora pochi tuoi messaggi.",
   "iaEnLigne.offertes": {"one": "{n} annuncio IA di prova rimasto", "other": "{n} annunci IA di prova rimasti"},
-  "iaEnLigne.offertesPied": "Oltre, e per le risposte: Tutto VRM",
+  "iaEnLigne.offertesPied": "Oltre, e per le risposte: Pro",
 };

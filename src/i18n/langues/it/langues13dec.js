@@ -187,7 +187,7 @@ export default {
   "l13.cr.lu": "Letto",
   "l13.cr.enCours": "In corso",
   "l13.cr.pasSu": "Non so — riprovo",
-  "l13.cr.horsOffre": "Con Tout VRM",
+  "l13.cr.horsOffre": "Con il piano Pro",
   "l13.cr.g.annonces": "Apri il tuo profilo su vinted.fr, con questo account: arrivano i suoi annunci.",
   "l13.cr.g.ventes": "Apri vinted.fr: VRM rilegge le tue vendite da solo.",
   "l13.cr.g.achats": "Apri vinted.fr: VRM rilegge i tuoi acquisti da solo.",

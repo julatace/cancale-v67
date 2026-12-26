@@ -10,8 +10,15 @@
 export const OFFRES_DEMANDABLES = Object.freeze(['gratuit', 'extension', 'pro', 'illimite']);
 const CLE = 'vrm_offre_demandee';
 let demandee = null;
+// (26 déc.) LE SUJET qui a mené à l'écran des offres (`tuto`, ex. 'stock') : l'emplacement `data-tuto` s'affiche alors à côté des offres,
+// et la ligne du haut dit ce que l'offre ouvre. Absent ⇒ l'écran d'avant, tel quel. Contrat commun avec l'extension (vrm-badge.js `ouvrirOffres8`).
+const SUJET = /^[a-z][a-z0-9-]{1,29}$/;
+let sujetDemande = '';
+export const sujetValide = (s) => (SUJET.test(String(s || '')) ? String(s) : '');
+export function prendreSujetDemande() { const s = sujetDemande; sujetDemande = ''; return s; }
 
-export function poserOffreDemandee(cle) {
+export function poserOffreDemandee(cle, { tuto = '' } = {}) {
+  sujetDemande = sujetValide(tuto);
   const c = OFFRES_DEMANDABLES.includes(cle) ? cle : 'pro';
   demandee = c;
   try { sessionStorage.setItem(CLE, c); } catch (_) {}
@@ -27,8 +34,8 @@ export function prendreOffreDemandee() {
   return OFFRES_DEMANDABLES.includes(c) ? c : null;
 }
 export const LIEN_OFFRES = '?tab=settings&reglage=abonnement';
-export function ouvrirOffres(cle = 'pro') {
-  const c = poserOffreDemandee(cle);
+export function ouvrirOffres(cle = 'pro', { tuto = '' } = {}) {
+  const c = poserOffreDemandee(cle, { tuto });
   try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: LIEN_OFFRES })); } catch (_) {}
   return c;
 }
@@ -36,14 +43,15 @@ export function ouvrirOffres(cle = 'pro') {
 // sans l'offre. Elle est maintenant portée par le lien (`?offre=<cle>`), captée UNE fois au premier démarrage, posée (l'écran
 // des offres s'ouvre alors sur SON offre), et le paramètre est effacé de l'adresse. 'gratuit' ne pose rien (aucune offre à ouvrir).
 export function capterOffreDeLAdresse() {
-  let cle = '';
+  let cle = '', sujet = '';
   try {
     const u = new URL(window.location.href);
     cle = String(u.searchParams.get('offre') || '').toLowerCase();
-    if (u.searchParams.has('offre')) { u.searchParams.delete('offre'); window.history.replaceState(window.history.state, '', u.pathname + (u.searchParams.toString() ? '?' + u.searchParams.toString() : '') + u.hash); }
+    sujet = sujetValide(u.searchParams.get('tuto')); if (sujet && !cle) cle = 'pro';   // un sujet seul ⇒ Pro déjà choisi
+    if (u.searchParams.has('offre') || u.searchParams.has('tuto')) { u.searchParams.delete('offre'); u.searchParams.delete('tuto'); window.history.replaceState(window.history.state, '', u.pathname + (u.searchParams.toString() ? '?' + u.searchParams.toString() : '') + u.hash); }
   } catch (_) { cle = ''; }
   if (!OFFRES_DEMANDABLES.includes(cle) || cle === 'gratuit') return null;
-  return poserOffreDemandee(cle);
+  return poserOffreDemandee(cle, { tuto: sujet });
 }
 // L'offre demandée SANS l'effacer (pour un libellé « Commencer l'essai de <offre> » ou un geste qui la rejoue).
 export function offreDemandeeCourante() {

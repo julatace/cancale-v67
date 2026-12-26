@@ -1,0 +1,58 @@
+/* L'annuaire des groupes et la fiche d'un groupe (26 déc.) — carré, encadré, sobre. Jetons --gp-* (groupes.css), clair et sombre ;
+   le même dessin au téléphone et à l'ordinateur, une colonne ou plusieurs. */
+.ra { display: grid; gap: 12px; }
+.ra .gp-retour { justify-self: start; }
+.ra-outils { display: grid; gap: 10px; }
+.ra-grille { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; }
+.vrm-communaute .ra-carte.ra-carte { box-sizing: border-box; display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; justify-content: stretch; gap: 12px; width: 100%; height: 100%; min-height: 96px !important; padding: 14px !important; text-align: left; border: 1px solid var(--gp-bord) !important; border-radius: 10px !important; background: var(--gp-carte) !important; color: var(--gp-encre) !important; font-weight: 400 !important; cursor: pointer; }
+.ra-carte-texte { display: grid; gap: 2px; min-width: 0; }
+.ra-carte-texte b { font: 600 15px/20px var(--n-police); overflow-wrap: anywhere; }
+.ra-carte-texte small { font: 400 12.5px/18px var(--n-police); color: var(--gp-encre-2); }
+.ra-carte-texte > span { font: 400 13px/18px var(--n-police); color: var(--gp-encre-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.ra-fiche { display: grid; gap: 12px; min-width: 0; }
+.ra-tete { border: 1px solid var(--gp-bord); border-radius: 10px; overflow: hidden; background: var(--gp-carte); display: grid; grid-template-columns: minmax(0, 1fr); }
+.ra-tete-image { position: relative; padding-bottom: 34px; }
+.ra-banniere { display: block; width: 100%; aspect-ratio: 4 / 1; object-fit: cover; background: var(--gp-carte-2); }
+.ra-banniere-seule { border-radius: 10px; margin: 0 0 12px; border: 1px solid var(--gp-bord); box-sizing: border-box; }
+.ra-tete-image .gp-logo { position: absolute; left: 16px; bottom: 0; width: 72px; height: 72px; border-radius: 8px; border: 1px solid var(--gp-bord); background: var(--gp-carte); overflow: hidden; }
+.ra-tete-texte { padding: 10px 16px 14px; min-width: 0; }
+.ra-tete-texte h2 { margin: 0; font: 650 20px/26px var(--n-police); color: var(--gp-encre); overflow-wrap: anywhere; }
+.ra-tete-texte p { margin: 2px 0 0; font: 400 13px/18px var(--n-police); color: var(--gp-encre-2); }
+.ra-tete-geste { padding: 0 16px 16px; }
+.ra-tete-geste .gp-btn { width: 100%; }
+.ra-bloc { border: 1px solid var(--gp-bord); border-radius: 10px; padding: 16px; background: var(--gp-carte); min-width: 0; margin: 0 0 16px; }
+.ra-fiche .ra-bloc { margin: 0; }
+.ra-bloc h3 { margin: 0; font: 600 14px/20px var(--n-police); color: var(--gp-encre); }
+.ra-bloc > .gp-aide { margin: 6px 0 0; }
+.ra-bloc-tete { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.ra-bloc-tete small { font: 400 12.5px/18px var(--n-police); color: var(--gp-encre-2); }
+.ra-chiffres { display: grid; grid-template-columns: 1fr 1fr; margin: 12px 0 14px; border: 1px solid var(--gp-bord); border-radius: 8px; }
+.ra-chiffres > div { padding: 10px 14px; min-width: 0; }
+.ra-chiffres > div + div { border-left: 1px solid var(--gp-bord); }
+.ra-chiffres dt, .ra-chiffres small { font: 400 12.5px/18px var(--n-police); color: var(--gp-encre-2); }
+.ra-chiffres dd { margin: 0; font: 650 22px/28px var(--n-police); color: var(--gp-encre); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ra-texte { margin: 8px 0 0; font: 400 14px/21px var(--n-police); color: var(--gp-encre); white-space: pre-line; overflow-wrap: anywhere; }
+.ra-lien { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; min-width: 0; }
+.gp-page > .ra-lien { margin: 10px 0 14px; }
+.gp-page > .ra-banniere-seule { margin: 12px 0; }
+.ra-lien a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; box-sizing: border-box; max-width: 100%; border: 1px solid var(--gp-bord-ctl); border-radius: 8px; color: var(--gp-encre); font: 600 14px/20px var(--n-police); text-decoration: none; overflow-wrap: anywhere; }
+.ra-partenaire { border: 1px solid var(--gp-bord); border-radius: 5px; padding: 1px 7px; font: 500 12px/18px var(--n-police); color: var(--gp-encre-2); }
+.ra-demande { display: grid; gap: 8px; }
+.ra-demande label { font: 600 13px/18px var(--n-police); }
+.ra-demande > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.ra-demande input { flex: 1 1 200px; min-width: 0; min-height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 8px; border: 1px solid var(--gp-bord-ctl); background: transparent; color: var(--gp-encre); font: 400 16px/22px var(--n-police); }
+.ra-demande .gp-aide { margin: 0; }
+.ra-regler { display: grid; gap: 14px; }
+.ra-regler .ra-tete-image { border: 1px solid var(--gp-bord); border-radius: 10px; overflow: hidden; }
+.vrm-communaute .ra-choisir.ra-choisir { cursor: pointer; position: relative; display: inline-flex !important; align-items: center !important; justify-content: center !important; box-sizing: border-box; }
+.ra-choisir input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+@media (min-width: 760px) {
+  .ra-outils { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .ra-tete { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .ra-tete-image { grid-column: 1 / -1; }
+  .ra-tete-geste { padding: 0 16px 0 0; }
+  .ra-tete-geste .gp-btn { width: auto; }
+  .ra-fiche .ra-banniere { aspect-ratio: 6 / 1; }
+  .ra-banniere-seule { aspect-ratio: 8 / 1; }
+}
+.gp-feuille .gp-bandeau + .gp-champ { margin-top: 14px; }

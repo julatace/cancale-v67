@@ -24,6 +24,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 
 import { sansMarque } from './prix-garanti.js';
+import { parametresMontee } from './apercu-changement.js';
 
 // Le rang d'une offre : ce qu'elle ouvre. `solo` (ancien, 15 €) = une plateforme, tout VRM ⇒ rang de `pro`.
 export const RANG_OFFRE = Object.freeze({ gratuit: 0, extension: 1, solo: 2, pro: 2, illimite: 3 });
@@ -153,8 +154,10 @@ function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^=
 // ── APPLIQUER (Stripe injecté) ──────────────────────────────────────────────────────────────────────────────────
 // sub : SON abonnement relu ; cible : { plan, prixId } ; actuel : { plan, prixId, articleId, intervalle } ;
 // intervalleCible ; meta : métadonnées à poser (CGV acceptées, plan visé). Rend :
-//   { ok, effet: 'immediat' | 'fin-periode' | 'annule-prevu' | 'inchange' | 'en-attente', le?, erreur? }
-export async function appliquerChangement({ sub, actuel, cible, intervalleCible, meta: metaBrute = {}, stripeApi, cle }) {
+//   { ok, effet: 'immediat' | 'fin-periode' | 'annule-prevu' | 'inchange' | 'en-attente', le?, preleve?, erreur? }
+//   erreur 'banque' : le paiement du prorata a été REFUSÉ (rien n'a changé) ; `descenteRemise` / `descenteAnnulee` : la descente
+//   prévue avant est de nouveau prévue / n'a pas pu l'être. `dateProrata` (s) : celle de l'aperçu montré (apercu-changement.js).
+export async function appliquerChangement({ sub, actuel, cible, intervalleCible, meta: metaBrute = {}, stripeApi, cle, dateProrata = Math.floor(Date.now() / 1000) }) {
   // (24 déc., prix garanti) La marque « prix garanti » (api/_lib/prix-garanti.js) n'est JAMAIS réécrite par un changement d'offre :
   // posée une fois par le serveur à la souscription, elle suit l'abonnement tant qu'il continue.
   const meta = sansMarque(metaBrute) || {};
@@ -173,27 +176,59 @@ export async function appliquerChangement({ sub, actuel, cible, intervalleCible,
     return (await liberer()) ? { ok: true, effet: 'annule-prevu' } : { ok: false, erreur: 'stripe' };
   }
   if (sens === 'monte') {
-    if (!(await liberer())) return { ok: false, erreur: 'stripe' };
+    // (26 déc., ro-prorata) UNE DESCENTE ÉTAIT PRÉVUE : lue AVANT d'être levée, REMISE si la montée n'aboutit pas (banque qui refuse,
+    // confirmation en attente) — sinon il croirait descendre et paierait plein. Pas lue ⇒ rien n'est touché.
+    let prevue = null;
+    if (sched) {
+      const g = await stripeApi('GET', `subscription_schedules/${encodeURIComponent(sched)}`);
+      if (!g || !g.ok || !g.data) return { ok: false, erreur: 'stripe', status: g && g.status, data: g && g.data };
+      const ph = phaseAVenir(g.data);
+      if (ph) prevue = { prixId: ph.prix.id, meta: sansMarque((g.data.phases.find((x) => Number(x.start_date) * 1000 === ph.le) || {}).metadata) || {} };
+      if (!(await liberer())) return { ok: false, erreur: 'stripe' };
+    }
+    // true = remise (ou rien n'était prévu) · false = levée et pas remise (l'appelant le dit).
+    const remettre = async () => {
+      if (!prevue) return { ok: true, calendrier: '' };
+      const p = await poserDescente({ sub: { ...sub, schedule: null }, prixActuel: actuel.prixId, prixCible: prevue.prixId, meta: prevue.meta, stripeApi, cle: `${cle}-remise` });
+      return { ok: p.ok, calendrier: p.calendrier || '' };
+    };
     // Les remises : PAS de `discounts` envoyé — « If not specified or empty array, it leaves the subscription's discounts
     // unchanged » (docs.stripe.com/api/subscriptions/update) : le coupon « à vie » reste sur l'abonnement.
     const r = await stripeApi('POST', `subscriptions/${encodeURIComponent(sub.id)}`, {
-      items: [{ id: actuel.articleId, price: cible.prixId, quantity: 1 }],
-      proration_behavior: 'always_invoice',
+      ...parametresMontee({ articleId: actuel.articleId, prixId: cible.prixId, date: dateProrata, autreRythme: !!actuel.intervalle && actuel.intervalle !== intervalleCible }),
       payment_behavior: 'pending_if_incomplete',
       expand: ['latest_invoice'],
     }, `${cle}-monte`);
-    if (!r || !r.ok || !r.data) return { ok: false, erreur: 'stripe', status: r && r.status, data: r && r.data, ...(sched ? { descenteAnnulee: true } : {}) };
-    // Paiement à confirmer (3-D Secure) : la page de la facture chez Stripe, où il le confirme (rien d'ouvert d'ici là).
+    if (!r || !r.ok || !r.data) { const rem = await remettre(); return { ok: false, erreur: 'stripe', status: r && r.status, data: r && r.data, ...(sched && !rem.ok ? { descenteAnnulee: true } : {}) }; }
+    // `pending_update` : la facture du prorata n'est pas payée, RIEN n'a changé (docs.stripe.com/billing/subscriptions/pending-updates).
+    // Deux causes, lues sur SON paiement : la banque a REFUSÉ, ou elle demande une confirmation (3-D Secure).
     if (r.data.pending_update) {
-      const f = r.data.latest_invoice;
+      const f = r.data.latest_invoice, fid = typeof f === 'string' ? f : (f && f.id) || '';
+      if (await paiementRefuse(fid, stripeApi)) {
+        // Refusé : la facture est annulée (Stripe ne la réessaiera pas dans la nuit), le changement avec elle.
+        const v = await stripeApi('POST', `invoices/${encodeURIComponent(fid)}/void`, {}, `${cle}-void`);
+        if (v && v.ok) { const rem = await remettre(); return { ok: false, erreur: 'banque', descenteRemise: !!prevue && rem.ok, ...(sched && !rem.ok ? { descenteAnnulee: true } : {}) }; }
+      }
+      // À confirmer : la page de la facture chez Stripe. La descente prévue est remise d'ici là ; marquée, elle se lève quand le
+      // paiement passe (webhook, `leverDescentePerimee`).
+      const rem = await remettre();
+      if (rem.calendrier) await stripeApi('POST', `subscriptions/${encodeURIComponent(sub.id)}`, { metadata: { [META_MONTEE_CALENDRIER]: rem.calendrier, [META_MONTEE_PRIX]: cible.prixId } }, `${cle}-marque`);
       const lien = f && typeof f === 'object' && typeof f.hosted_invoice_url === 'string' && /^https:\/\/invoice\.stripe\.com\//.test(f.hosted_invoice_url) ? f.hosted_invoice_url : null;
-      return { ok: true, effet: 'en-attente', lienPaiement: lien };
+      return { ok: true, effet: 'en-attente', lienPaiement: lien, ...(sched && !rem.ok ? { descenteAnnulee: true } : {}) };
     }
-    // Les CGV acceptées et le plan visé : une 2e écriture (Stripe refuse `metadata` avec `pending_if_incomplete`).
+    // Les CGV acceptées et le plan visé : une 2e écriture, quand la montée est PAYÉE.
     const m = await stripeApi('POST', `subscriptions/${encodeURIComponent(sub.id)}`, { metadata: meta }, `${cle}-meta`);
-    return { ok: true, effet: 'immediat', sub: m && m.ok && m.data && m.data.id ? m.data : { ...r.data, metadata: { ...(r.data.metadata || {}), ...meta } } };
+    const paye = r.data.latest_invoice && typeof r.data.latest_invoice === 'object' && Number.isInteger(r.data.latest_invoice.amount_paid) ? r.data.latest_invoice.amount_paid : null;
+    return { ok: true, effet: 'immediat', preleve: paye, sub: m && m.ok && m.data && m.data.id ? m.data : { ...r.data, metadata: { ...(r.data.metadata || {}), ...meta } } };
   }
   // DESCENTE : à la fin de la période payée.
+  if (sub.metadata && sub.metadata[META_MONTEE_CALENDRIER]) await stripeApi('POST', `subscriptions/${encodeURIComponent(sub.id)}`, { metadata: { [META_MONTEE_CALENDRIER]: '', [META_MONTEE_PRIX]: '' } }, `${cle}-demarque`);
+  return poserDescente({ sub, prixActuel: actuel.prixId, prixCible: cible.prixId, meta, stripeApi, cle });
+}
+
+// UNE DESCENTE À LA FIN DE LA PÉRIODE, posée sur le calendrier de l'abonnement (le sien s'il en a un, jamais un second).
+export async function poserDescente({ sub, prixActuel, prixCible, meta = {}, stripeApi, cle }) {
+  const sched = idSchedule(sub);
   const fin = finPeriodeS(sub);
   if (!fin) return { ok: false, erreur: 'periode' };
   let schedule = null;
@@ -206,10 +241,34 @@ export async function appliquerChangement({ sub, actuel, cible, intervalleCible,
   }
   if (!schedule || !schedule.id) return { ok: false, erreur: 'stripe' };
   const ph0 = (schedule.current_phase && Number(schedule.current_phase.start_date)) || (Array.isArray(schedule.phases) && schedule.phases[0] && Number(schedule.phases[0].start_date)) || null;
-  const params = phasesDescente({ prixActuel: actuel.prixId, prixCible: cible.prixId, debut: ph0, fin, metadata: meta, remises: remisesAbonnement(sub), remisesArticle: remisesArticle(sub) });
+  const params = phasesDescente({ prixActuel, prixCible, debut: ph0, fin, metadata: meta, remises: remisesAbonnement(sub), remisesArticle: remisesArticle(sub) });
   if (!params) return { ok: false, erreur: 'periode' };
   const u = await stripeApi('POST', `subscription_schedules/${encodeURIComponent(schedule.id)}`, params, `${cle}-phases`);
   if (!u || !u.ok) return { ok: false, erreur: 'stripe' };
-  return { ok: true, effet: 'fin-periode', le: new Date(fin * 1000).toISOString() };
+  return { ok: true, effet: 'fin-periode', le: new Date(fin * 1000).toISOString(), calendrier: schedule.id };
 }
 
+// (26 déc., ro-prorata) La marque d'une montée qui attend sa confirmation alors qu'une descente était prévue : SON calendrier et le
+// prix visé. Le jour où ce prix est celui de l'abonnement (payé), la descente d'avant n'a plus de sens : elle est levée, une fois.
+export const META_MONTEE_CALENDRIER = 'vrm_montee_calendrier', META_MONTEE_PRIX = 'vrm_montee_prix';
+export function descentePerimee(sub) {
+  const m = sub && sub.metadata && typeof sub.metadata === 'object' ? sub.metadata : {}, s = idSchedule(sub);
+  const it = sub && sub.items && Array.isArray(sub.items.data) ? sub.items.data[0] : null, p = it && it.price && (typeof it.price === 'string' ? it.price : it.price.id);
+  return !!(s && m[META_MONTEE_CALENDRIER] === s && m[META_MONTEE_PRIX] && m[META_MONTEE_PRIX] === p && !sub.pending_update);
+}
+// Rend true (rien à lever, ou levée) · false (Stripe n'a pas confirmé : à rejouer).
+export async function leverDescentePerimee(sub, stripeApi) {
+  if (!descentePerimee(sub)) return true;
+  const s = idSchedule(sub);
+  const r = await stripeApi('POST', `subscription_schedules/${encodeURIComponent(s)}/release`, {}, `vrm-montee-leve-${s}`);
+  return !!(r && (r.ok || (r.data && r.data.error && /released|canceled|not active/i.test(String(r.data.error.message || '')))));
+}
+// La banque a-t-elle REFUSÉ le paiement de cette facture ? true seulement si Stripe le dit (`requires_payment_method`) ;
+// une confirmation demandée, un paiement en cours ou « pas su » ⇒ false (on ne l'annule pas).
+async function paiementRefuse(factureId, stripeApi) {
+  if (!/^in_/.test(factureId)) return false;
+  const r = await stripeApi('GET', 'invoice_payments', { invoice: factureId, 'expand[]': 'data.payment.payment_intent' }).catch(() => null);
+  const l = r && r.ok && r.data && Array.isArray(r.data.data) ? r.data.data : [];
+  const st = l.map((x) => x && x.payment && x.payment.payment_intent && x.payment.payment_intent.status).filter(Boolean);
+  return st.length > 0 && st.every((x) => x === 'requires_payment_method');
+}

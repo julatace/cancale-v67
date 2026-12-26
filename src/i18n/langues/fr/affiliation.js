@@ -143,6 +143,7 @@ export default {
   "affl.canal.creer": "Créer",
   "affl.gestion.titre": "Gestion du parrainage",
   "affl.gestion.sous": "Accès donné par le propriétaire",
+  "affl.iban.bientot": "Les virements ouvrent bientôt. Tes gains sont comptés dès maintenant, rien n’est perdu.",
   "affl.iban.titre": "Où recevoir mon argent",
   "affl.iban.regle": "Virement le mois où tu dépasses 50 €, avec une référence.",
   "affl.iban.titulaire": "Titulaire du compte",

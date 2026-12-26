@@ -143,6 +143,7 @@ export default {
   "affl.canal.creer": "Crear",
   "affl.gestion.titre": "Gestión de referidos",
   "affl.gestion.sous": "Acceso dado por el propietario",
+  "affl.iban.bientot": "Las transferencias abren pronto. Tus ganancias se cuentan desde ahora, no se pierde nada.",
   "affl.iban.titre": "Dónde recibir mi dinero",
   "affl.iban.regle": "Transferencia el mes en que superas 50 €, con referencia.",
   "affl.iban.titulaire": "Titular de la cuenta",

@@ -442,6 +442,7 @@ import { venduesParMail, LIENS_VENTE_MAIL } from './venteMailAnnonce.js';   // (
 import { repriseNumerosRecreation, tableRecrees, archivesAEcrire } from "./repriseNumero.js";
 import { etatAnnonceVinted, enVerificationVinted, raisonPasSelectionnable, actionsPossibles, raisonCommune, ACTIONS_TUILES, ETATS_ANNONCE, liensRepubMain, fusionLiensRecrees, lusDuDressing, candidatsNouvelle, etatSuiviMain, minisSelection, ecritureMini } from "./annoncesActions.js";
 // ⟦→ ecrans/Comptabilite.jsx #23⟧
+import { lectureFraiche, FRAIS_SITE_MS } from './robot/parole.js';   // (26 déc.) la porte de la parole du robot
 import { CLE_A_TRANCHER, publierSource as publierSourceTrancher, lirePublications as lirePubsTrancher, lignesATrancher, comptesARelireDe, badgeATrancher, phraseJournee as phraseATrancher, appliquerTranches, photosJournee as photosATrancher, typesJournee as typesATrancher, BINAIRES as BINAIRES_TRANCHER, sansSourcesDites as sansSourcesDitesTrancher, sourcesDitesPar as sourcesDitesParTrancher } from "./aTrancher.js";
 // ⟦→ ecrans/Comptabilite.jsx #24⟧   // (11 nov., lot sante-donnees)
 // (17 déc., demarrage-leger) La question « L'enlever du stock ? » ne vit que dans la fiche : chargée quand la fiche la montre.
@@ -1566,6 +1567,8 @@ import { lireApercuParrain, lireParrainageOuvert, parrainageOuvertConnu, suivreP
 // (15 nov.) Le lien d'un PARTENAIRE (`/p/LEO`) : gardé, présenté une fois (src/partenaires/lien.js).
 import { garderCodePartenaire, codePartenaireGarde } from "./partenaires/lien.js";
 import { presenterCodePartenaire } from "./partenaires/presenter.js";
+import { capterLienGroupe, groupeEnAttente } from "./communaute/lienGroupe.js";   // (26 déc.) le lien d'un groupe, avec le parrainage de son créateur
+import { CLE_ACCUEIL_COMMUNAUTE, COMPTES_DEPUIS as COMMUNAUTE_DEPUIS, etapeAMontrer as etapeCommunauteDue, marquerVue as marquerCommunauteVue } from "./communaute/accueilCommunaute.js";
 import { garderParrainPremier, arriveeParrain, envoyerAttribution } from "./affiliation/lienUniversel.js";   // (23 déc.) premier lien, sources
 import { arriveeCodePartenaire } from "./partenaires/lien.js";
 import { marquerApercu, effacerApercu, bloquerGestes } from "./abonnement/apercu.js";
@@ -1589,7 +1592,7 @@ import { attributionPermise, noterLectureNumero } from "./abonnement/numerosOffr
 // (sans abonnement) et tirait sa feuille (choixForfait.css) dans l'ouverture de CHAQUE écran (banc budget-vitesse : Achats + 16 Ko).
 const ProposerOffre = lazySur(() => import("./abonnement/ProposerOffre.jsx").then((m) => ({ default: m.ProposerOffre })));
 import { poserOffreDemandee, LIEN_OFFRES, capterOffreDeLAdresse, ouvrirOffres } from "./abonnement/ouvrirOffres.js";   // (21 déc. nuit) l'offre demandée ; (24 déc., nouveau-client D3) l'offre de /tarifs portée par le lien
-import { venteHorsPlan, venteAutreHorsPlan } from "../api/_lib/plan-regle.js";
+import { venteHorsPlan, venteAutreHorsPlan, avecPlanPaye } from "../api/_lib/plan-regle.js";
 import { VentesHorsPlan, VentesAutresHorsPlan, BandeauCompteVendeur } from "./abonnement/PlansSoloPro.jsx";
 import { lectureSeuleActive, EXPORT_FERME } from "./abonnement/etatAbonnement.js";
 // ⟦→ ecrans/Comptabilite.jsx #68⟧   // (10 nov., lot H)
@@ -3205,7 +3208,11 @@ installerPorteEcran(SUPABASE_URL);
 // (13 nov., lot 54) `PARRAIN_DU_LIEN` : le code arrivé PAR CE CHARGEMENT — l'écran de connexion
 // s'ouvre alors sur l'INSCRIPTION, avec « Offert par <nom choisi> ».
 let PARRAIN_DU_LIEN = '';
-try { const c = codeParrainDe(window.location.search) || codeParrainDuChemin(window.location.pathname); const garde = garderParrainPremier(localStorage, c); if (c) PARRAIN_DU_LIEN = garde || c; } catch (_) {}   // (23 déc.) le PREMIER lien gagne, 60 jours   // (11 nov.) + le lien court `/r/CODE`
+// (26 déc.) Le lien d'un groupe porte aussi le parrainage de son créateur (src/communaute/lienGroupe.js) : le code du groupe attend le
+// temps de l'inscription ; une personne DÉJÀ connectée rejoint le groupe sans que le parrainage du lien soit gardé.
+let LIEN_GROUPE = { groupe: '', ignorerParrain: false };
+try { LIEN_GROUPE = capterLienGroupe(localStorage, window.location.search, { connecte: !!localStorage.getItem('vrm_session') }); } catch (_) {}
+try { const c = LIEN_GROUPE.ignorerParrain ? '' : codeParrainDe(window.location.search) || codeParrainDuChemin(window.location.pathname); const garde = garderParrainPremier(localStorage, c); if (c) PARRAIN_DU_LIEN = garde || c; } catch (_) {}   // (23 déc.) le PREMIER lien gagne, 60 jours   // (11 nov.) + le lien court `/r/CODE`
 let PARTENAIRE_DU_LIEN = '';
 try { PARTENAIRE_DU_LIEN = garderCodePartenaire(localStorage, window.location.search, window.location.pathname); } catch (_) {}
 // ⟦→ ecrans/Connexion.jsx #2⟧
@@ -4211,7 +4218,7 @@ const KEEP_ON_SWITCH = ['vinted_dark', 'vrm_apparence', SESSION_KEY, 'schema_clo
 // le code de parrainage ou de partenaire du lien (/r/CODE, /p/CODE), « montrer mon prénom à mon parrain ».
 // Gardées SEULEMENT à la toute première session de ce navigateur (aucun propriétaire noté : rien d'un autre
 // vendeur à cacher) ; quand un AUTRE vendeur était là, elles partent comme le reste (cloisonnement).
-const CLES_AVANT_COMPTE = ['vrm_langue', 'vrm_langue_detectee', 'vrm_pays', 'vrm_prenom', 'vrm_parrain_code', 'vrm_parrain_montrer', 'vrm_partenaire_code', 'vrm_partenaire_clic'];
+const CLES_AVANT_COMPTE = ['vrm_langue', 'vrm_langue_detectee', 'vrm_pays', 'vrm_prenom', 'vrm_parrain_code', 'vrm_parrain_montrer', 'vrm_groupe_lien', 'vrm_partenaire_code', 'vrm_partenaire_clic'];
 // (12 déc., lot isolation) LES CLÉS DU COMPTE SANS PRÉFIXE : `reprise_masquee` (ce qu'il a masqué) et `reprise_appareil`
 // (l'identifiant d'appareil écrit dans SA ligne `vrm_reprise`, src/reprise.js) survivaient au changement de compte.
 // Toute nouvelle clé du localStorage sans `vinted_`/`vrm_`/`cancale` doit être ici ou dans KEEP_ON_SWITCH
@@ -5084,6 +5091,7 @@ const SYNC_KEYS = [
   CLE_NOUVEAUTES_VUES,
   CLE_NOUVEAU_FEUILLE,   // (21 nov., ux-reglages) la feuille « Nouveau » déjà montrée
   CLE_BIEN_DEMARRER,   // (21 nov., ux-reglages) « Bien démarrer » masqué (son ×)
+  CLE_ACCUEIL_COMMUNAUTE,   // (26 déc.) l'étape « Communauté » d'un nouveau compte, montrée UNE fois : { v, vu, choix, carte, classement, groupe }
   'vrm_parrainage_carte',   // (1er déc., lot parrainage-visible) la carte « Invite un vendeur » masquée sur Aujourd'hui (son ×)
   // (8 nov.) « Plus tard » sur une étape du parcours ou la question de la numérotation : { [cle]: iso }, 7 jours.
   'vrm_parcours_plus_tard',
@@ -5675,7 +5683,7 @@ const contexteSupport = (ecran) => {
   // (23 déc., lancement) + l'état de l'extension, la langue, l'offre (src/demandeAide.js `CHAMPS_DIAG`) — rien de sensible.
   const v = vmrExtVersion();
   const extEtat = !vmrExtPresent() ? 'absente' : (!v || cmpVersion(v, EXT_ATTENDUE) < 0) ? 'en-retard' : 'a-jour';
-  const abo = abonnementPublie();
+  const abo = avecPlanPaye(abonnementPublie());
   const plan = abo && typeof abo === 'object' ? (abo.proprietaire ? 'proprietaire' : String(abo.plan || '')) : '';
   return { version: BUILD_ID, extension: v || null, ecran: ecran || ECRANS_VUS.courant || '', navigateur: nav.connu ? nav.nom : 'inconnu', extEtat, langue: langueCourante(), plan };
 };
@@ -5886,7 +5894,7 @@ function ConfirmHost() {
   // en texte. Les mêmes réponses (`true` / `false`), au-dessus de toute feuille (Z_CONFIRMATION).
   if (V4_CONFIRMATION) return <Suspense fallback={null}><V4DialogueDiff ouverte onFermer={() => close(false)} z={Z_CONFIRMATION} className="vrm-confirmation" titre={String(titre)} texte={corps.join('\n')}
     principal={{ libelle: q.ok || tr('rt.ask.confirmer'), onClick: () => close(true), attrs: { 'data-confirmer-ok': '' } }} secondaire={{ libelle: q.cancel || tr('rt.annuler'), onClick: () => close(false) }}
-    attrs={{ 'data-confirmation': q.irreversible ? 'irreversible' : 'v4' }}/></Suspense>;
+    attrs={{ 'data-confirmation': q.irreversible ? 'irreversible' : 'v4' }}>{q.contenu || null}</V4DialogueDiff></Suspense>;   // (26 déc.) `contenu` : un bloc de plus (ce qu'on paie en changeant d'offre)
   return createPortal(
     <SheetShell onClose={() => close(false)} z={Z_CONFIRMATION} className="vrm-confirmation" aria-label={String(titre)} data-confirmation={q.irreversible ? 'irreversible' : undefined}>
       {/* (9 nov., DA4) `irreversible: true` (supprimer chez Leboncoin, terminer chez eBay) :
@@ -19683,7 +19691,7 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   // (src/aDistance/comptesTotal.js) ; pas encore publié sur cet appareil ⇒ le nombre de comptes Vinted lu, dit comme tel.
   const [totalComptes, setTotalComptes] = React.useState(() => lireTotalComptes(AUTH.user && AUTH.user.id));
   React.useEffect(() => { const f = () => setTotalComptes(lireTotalComptes(AUTH.user && AUTH.user.id)); window.addEventListener(EVT_COMPTES_TOTAL, f); window.addEventListener('storage', f); return () => { window.removeEventListener(EVT_COMPTES_TOTAL, f); window.removeEventListener('storage', f); }; }, []);
-  const sousCompte = [phraseComptesLaterale(totalComptes, nComptes, tr), abo && ['extension', 'pro'].includes(abo.plan) ? tr('offres.nom.' + abo.plan) : ''].filter(Boolean).join(' · ') || tr('menu.parametres');
+  const sousCompte = [phraseComptesLaterale(totalComptes, nComptes, tr), abo && ['extension', 'pro'].includes(avecPlanPaye(abo).plan) ? tr('offres.nom.' + avecPlanPaye(abo).plan) : ''].filter(Boolean).join(' · ') || tr('menu.parametres');
   const uid = (AUTH.user && AUTH.user.id) || '';
   const mail = String((AUTH.user && AUTH.user.email) || '').trim();
   // (13 déc., vidéo de Julien : le Menu disait le nom de la FACTURE — la raison sociale — et Paramètres « Julien ») Un seul nom de
@@ -20892,6 +20900,31 @@ function PorteRetourVacances({ comptes }) {
   if (!due) return null;
   return <Suspense fallback={null}><VacancesRetourSeul comptes={comptes || []} auto/></Suspense>;
 }
+// (26 déc., Julien : « au moment de son inscription, il doit dire est-ce que tu voudrais t'afficher dans la carte… ») LA PORTE DE LA
+// COMMUNAUTÉ d'un nouveau compte : son groupe d'abord (le lien d'invitation gardé pendant l'inscription ouvre « Mes groupes », une fois
+// par ouverture), sinon l'étape « Me montrer », UNE fois (src/communaute/accueilCommunaute.js). Rien n'est chargé pour un compte d'avant.
+const EtapeCommunaute = aLaDemandeDiscret(() => import('./communaute/Visibilite.jsx').then((m) => ({ default: m.EtapeCommunaute })));
+let groupeOuvertIci = false;
+function PorteCommunaute({ user, tab, setTab, occupe }) {
+  const abo = useAbonnementLu();
+  const [etat, setEtat] = useStateCle(CLE_ACCUEIL_COMMUNAUTE, () => load(CLE_ACCUEIL_COMMUNAUTE, null));
+  const [montree, setMontree] = React.useState(false);
+  const acces = abo && typeof abo === 'object' && typeof abo.acces === 'boolean' ? (abo.proprietaire === true || (abo.acces === true && !etatAbonnement(abo).lectureSeule)) : null;
+  const attente = groupeEnAttente({ stock: typeof localStorage === 'undefined' ? null : localStorage, meta: user && user.user_metadata, fait: (etat && etat.groupe) || '' });
+  const poser = (e) => { setEtat(e); save(CLE_ACCUEIL_COMMUNAUTE, e); };
+  React.useEffect(() => {
+    if (acces !== true || occupe || montree) return undefined;
+    if (attente && !groupeOuvertIci) { groupeOuvertIci = true; if (tab !== 'communaute') setTab('communaute'); return undefined; }
+    if (attente || tab !== 'journee' || !etapeCommunauteDue({ user, etat: load(CLE_ACCUEIL_COMMUNAUTE, null), nuageLu: isCloudReady(), acces, occupe })) return undefined;
+    // Un court répit après l'arrivée ; marquée DÈS qu'elle s'ouvre (réglage synchronisé) : plus jamais, répondue ou non.
+    const t = setTimeout(() => { const e = load(CLE_ACCUEIL_COMMUNAUTE, null); if (!etapeCommunauteDue({ user, etat: e, nuageLu: isCloudReady(), acces, occupe: false })) return; poser(marquerCommunauteVue(e)); setMontree(true); }, 1500);
+    return () => clearTimeout(t);
+  }, [acces, occupe, montree, tab, attente && attente.code]);   // eslint-disable-line react-hooks/exhaustive-deps
+  if (!montree) return null;
+  return <EtapeCommunaute headers={enTeteSession} prenom={String(load('vrm_prenom', '') || '').trim()}
+    onFini={(r) => { poser({ ...marquerCommunauteVue(load(CLE_ACCUEIL_COMMUNAUTE, null)), ...r }); setMontree(false); if (r.carte) toast(tr('l13.cm.teVoila')); }}/>;
+}
+const nouveauPourCommunaute = (u) => { const t = Date.parse((u && u.created_at) || ''); let lien = false; try { lien = !!localStorage.getItem('vrm_groupe_lien'); } catch (_) {} return lien || !!(u && u.user_metadata && u.user_metadata.groupe) || (Number.isFinite(t) && t >= Date.parse(COMMUNAUTE_DEPUIS)); };
 function PorteBandeauVacances({ tab }) {
   const lirePause = () => etatPauseVacances(load(CLE_PAUSE_VACANCES, null)).on;
   const [on, setOn] = React.useState(lirePause);
@@ -31565,7 +31598,7 @@ async function lbcListingsLire() {
     // (31 oct.) Projetée (§4.4) : les deux champs lus, jamais `select=data`.
     // (19 nov., ext. 5.409) Avec `lbc_publiees` : l'annonce que VRM a CRÉÉE (son identifiant, rendu par Leboncoin au
     // dépôt) et le N° de la paire — une identité (§5), portée par l'annonce (`vrmPubliee`), lue par `numeroLbcIdentite`.
-    const rows = await lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=in.(lbc_listings,lbc_publiees)&select=id,items:data->items,lectures:data->lectures,publiees:data->publiees`);
+    const rows = await lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=in.(lbc_listings,lbc_publiees)&select=id,items:data->items,lectures:data->lectures,publiees:data->publiees,cap:data->>updatedAt`);
     if (!Array.isArray(rows)) return null;
     const d = rows.find((x) => x && x.id === 'lbc_listings') || {};
     const pub = (rows.find((x) => x && x.id === 'lbc_publiees') || {}).publiees;
@@ -31573,7 +31606,7 @@ async function lbcListingsLire() {
     if (pub && typeof pub === 'object') for (const [id, e] of Object.entries(pub)) { const ad = items[id]; const n = e && e.numero != null ? String(e.numero).trim() : ''; if (ad && typeof ad === 'object' && n) items[id] = { ...ad, vrmPubliee: n }; }
     // (21 nov., ext. 5.424) Les annonces créées par VRM (« Publier aussi sur… ») gardées telles quelles : la fiche les montre
     // « publiée par VRM » avant que « Mes annonces » soit relue (`lbcPubliees`).
-    _lbcAnnoncesSession = { t: Date.now(), items, lectures: d.lectures || {}, publiees: pub && typeof pub === 'object' ? pub : {} };
+    _lbcAnnoncesSession = { t: Date.now(), items, updatedAt: d.cap || null, lectures: d.lectures || {}, publiees: pub && typeof pub === 'object' ? pub : {} };
     return _lbcAnnoncesSession;
   } catch (_) { return null; }
 }
@@ -34819,7 +34852,9 @@ function AppCoeur() {
       if(t==='settings'&&section==='appareils'){ DEMANDE_APPAREIL.session=sessionValide(p.get('session')); DEMANDE_REGLAGE_SOUS.id='appareils'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }
       // (13 nov., lot 55) La notification d'une demande d'aide : Réglages → Aide → « Demandes d'aide » (propriétaire).
       // (11 nov., lot centre-aide) « M'y emmener » d'une fiche d'aide : le panneau de Réglages nommé (liste fermée, src/aideFiches.js).
-      { const rg=p.get('reglage'); if(t==='settings'&&rg&&(REGLAGES_AIDE.includes(rg)||LIENS_REGLAGES.includes(rg))){ DEMANDE_REGLAGE_SOUS.id=rg; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} } }
+      { const rg=p.get('reglage')||(vue==='abonnement'?'abonnement':'');   // (26 déc.) les e-mails d'abonnement disent `vue=abonnement` : la page Abonnement, plus la racine des Paramètres
+        if(t==='settings'&&rg==='abonnement'&&p.get('resilier')==='1') demanderResiliation();   // l'avis annuel : la confirmation s'ouvre, rien n'est résilié sans elle
+        if(t==='settings'&&rg&&(REGLAGES_AIDE.includes(rg)||LIENS_REGLAGES.includes(rg))){ DEMANDE_REGLAGE_SOUS.id=rg; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} } }
       // (11 nov., lot suppression-oauth) Retour de « Me reconnecter avec … » : Supprimer mon compte.
       // (8 nov.) « Gérer mes e-mails » au pied des e-mails de VRM (api/_lib/mail-gabarit.js) : Paramètres → Notifications.
       if(vue==='achats'){ demanderVue('achats'); } else if(vue==='retraits'){ demanderVue('retraits'); } else if(vue==='favoris') demanderVue('favoris'); else if(vue==='republier') demanderVue('republier'); else if(vue==='arepublier') demanderVue('arepublier'); else if(vue==='dorment') demanderVue('dorment'); else if(vue==='ebaydormantes') setTimeout(()=>{ try{ window.dispatchEvent(new CustomEvent('vrm:ebay-dormantes',{detail:{vue:'dormantes'}})); }catch(_){} },400);   /* (22 déc.) la notification « Un article dort » (src/articleDort.js `vueDort`) */   /* (28 nov.) la notification « s'essoufflent » */
@@ -37455,11 +37490,13 @@ function AppCoeur() {
       // le logo VRM sur leboncoin.fr. Preuve illisible ⇒ seules ses marques à la
       // main comptent, et rien n'est publié pour le logo (pas su ≠ rien).
       let lbcARetirer=null;
+      let lbcLuMs=null, vcLuMs=null;   // (26 déc., robot-parle-vrai) quand le site a été lu : « encore en ligne » d'il y a une semaine ne se dit plus
       try{
         const ls=await pAnnoncesLbc;
         const items=ls?ls.items:null;
         if(lbcItemsLu===undefined) lbcItemsLu=items||null;
         lbcLecturesLu=ls?ls.lectures:null;
+        lbcLuMs=ls?(Date.parse(String(ls.updatedAt||''))||null):null;
         const liensR=load('vrm_lbc_liens',{})||{};
         let sortis=null;
         if(items){
@@ -37545,6 +37582,7 @@ function AppCoeur() {
         try{
           const rVc=await lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_listings&select=items:data->items,liens:data->liens,capturedAt:data->>capturedAt`);
           const brutVc=_vcVentesLecture.d||await lireVentesVestiaire();
+          vcLuMs=Array.isArray(rVc)&&rVc[0]?(Date.parse(String(rVc[0].capturedAt||''))||null):null;
           const enLigneVc=Array.isArray(rVc)&&rVc[0]&&brutVc?annoncesVcEnLigne(avecNumerosVc(rVc[0]), brutVc.ventes||{}).parNum:null;
           if(enLigneVc&&enLigneVc.size){
             const pv=await preuvesPasse();
@@ -37660,6 +37698,7 @@ function AppCoeur() {
       }catch(_){ if(!cancelled) setCycleCartes(null); }
       if(cancelled) return;
       // ── Centre de notifications : ce qui demande une action, ici et maintenant.
+      const lectureFraicheRobot=(ms)=>lectureFraiche(ms, FRAIS_SITE_MS, Date.now());
       const items=[];
       // ⚠️ EN TÊTE : un compte que Vinted a bloqué (401/403 détecté à la synchro).
       // On te le dit tout de suite au lieu de te laisser le découvrir en voyant
@@ -37707,12 +37746,12 @@ function AppCoeur() {
       }
       if(toShipCount>0)  items.push({icon:'⏰', ic:'truck', text:`${toShipCount} vente${toShipCount>1?'s':''} à expédier`, n:toShipCount, tab:'cat_bord'});
       if(ebayShipCount>0) items.push({icon:'📮', ic:'truck', text:`${ebayShipCount} vente${ebayShipCount>1?'s':''} eBay à expédier`, n:ebayShipCount, tab:'plat_ebay', jr:true});
-      if(vcARetirer>0) items.push({icon:'🟠', ic:'tag', text:`${motArticle(vcARetirer)} vendu${motsVendeur().e}${vcARetirer>1?'s':''} ${vcARetirerOu}, encore en ligne sur Vestiaire — à retirer de Vestiaire`, retrait:{ plat:'Vestiaire', nums:vcNumsRetirer }, n:vcARetirer, tab:'plat_vestiaire', dv:true});
+      if(vcARetirer>0) items.push({icon:'🟠', ic:'tag', text:`${motArticle(vcARetirer)} vendu${motsVendeur().e}${vcARetirer>1?'s':''} ${vcARetirerOu}, encore en ligne sur Vestiaire — à retirer de Vestiaire`, retrait:{ plat:'Vestiaire', nums:vcNumsRetirer }, n:vcARetirer, tab:'plat_vestiaire', dv:true, vieux:!lectureFraicheRobot(vcLuMs)});
       if(vcDoubles>0) items.push({icon:'🟠', ic:'tag', text:`${vcDoubles} article${vcDoubles>1?'s':''} vendu${vcDoubles>1?'s':''} sur Vestiaire, encore en vente sur Vinted — à retirer de Vinted`, retrait:{ plat:'Vinted', nums:vcNumsDoubles }, n:vcDoubles, tab:'plat_vestiaire', dv:true, annonces:true});
       if(lbcDoubles>0) items.push({icon:'🟠', ic:'tag', text:`${lbcDoubles} article${lbcDoubles>1?'s':''} vendu${lbcDoubles>1?'s':''} sur Leboncoin, encore en vente sur Vinted — à retirer de Vinted`, retrait:{ plat:'Vinted', nums:lbcNumsDoubles }, n:lbcDoubles, tab:'leboncoin', dv:true, annonces:true});
-      if(lbcRemoveCount>0){ const noms=(lbcARetirer||[]).slice(0,3).map(r=>r.numero?`N°${r.numero}`:'').filter(Boolean); const reste=lbcRemoveCount-noms.length; items.push({icon:'🟠', ic:'tag', text: noms.length ? `${lbcRemoveCount} à retirer de Leboncoin — ${noms.join(', ')}${reste>0?` et ${reste} autre${reste>1?'s':''}`:''} vendue${lbcRemoveCount>1?'s':''} sur Vinted` : `${lbcRemoveCount} à retirer de Leboncoin (vendue${lbcRemoveCount>1?'s':''} sur Vinted)`, n:lbcRemoveCount, tab:'leboncoin', dv:true, lbcRetirer:true, retrait:{ plat:'Leboncoin', nums:(lbcARetirer||[]).map(r=>r&&r.numero) }, photos:lbcRemovePhotos, lbcSuppr:(lbcARetirer||[]).filter(r=>r&&r.lbcId).map(r=>({ id:r.lbcId, numero:r.numero, titre:r.titre, ou:'Vinted' })), avant:()=>{ DEMANDE_LBC_CIBLE.sel='[data-lbc-retirer]'; DEMANDE_LBC_CIBLE.at=Date.now(); }}); }
-      if(lbcRemoveVcCount>0) items.push({icon:'🟠', ic:'tag', text:`${lbcRemoveVcCount} à retirer de Leboncoin (vendue${lbcRemoveVcCount>1?'s':''} sur Vestiaire)`, n:lbcRemoveVcCount, tab:'leboncoin', dv:true, lbcRetirer:true, retrait:{ plat:'Leboncoin', nums:lbcSupprVc.map(r=>r&&r.numero) }, lbcSuppr:lbcSupprVc.map(r=>({ id:r.lbcId, numero:r.numero, titre:r.titre, ou:'Vestiaire' })), avant:()=>{ DEMANDE_LBC_CIBLE.sel='[data-lbc-retirer-vestiaire]'; DEMANDE_LBC_CIBLE.at=Date.now(); }});
-      if(lbcRemoveEbayCount>0) items.push({icon:'🟠', ic:'tag', text:`${lbcRemoveEbayCount} à retirer de Leboncoin (vendue${lbcRemoveEbayCount>1?'s':''} sur eBay)`, n:lbcRemoveEbayCount, tab:'leboncoin', dv:true, lbcRetirer:true, retrait:{ plat:'Leboncoin', nums:lbcSupprEbay.map(r=>r&&r.numero) }, lbcSuppr:lbcSupprEbay.map(r=>({ id:r.lbcId, numero:r.numero, titre:r.titre, ou:'eBay' })), avant:()=>{ DEMANDE_LBC_CIBLE.sel='[data-lbc-retirer-ebay]'; DEMANDE_LBC_CIBLE.at=Date.now(); }});
+      if(lbcRemoveCount>0){ const noms=(lbcARetirer||[]).slice(0,3).map(r=>r.numero?`N°${r.numero}`:'').filter(Boolean); const reste=lbcRemoveCount-noms.length; items.push({icon:'🟠', ic:'tag', text: noms.length ? `${lbcRemoveCount} à retirer de Leboncoin — ${noms.join(', ')}${reste>0?` et ${reste} autre${reste>1?'s':''}`:''} vendue${lbcRemoveCount>1?'s':''} sur Vinted` : `${lbcRemoveCount} à retirer de Leboncoin (vendue${lbcRemoveCount>1?'s':''} sur Vinted)`, n:lbcRemoveCount, tab:'leboncoin', dv:true, vieux:!lectureFraicheRobot(lbcLuMs), lbcRetirer:true, retrait:{ plat:'Leboncoin', nums:(lbcARetirer||[]).map(r=>r&&r.numero) }, photos:lbcRemovePhotos, lbcSuppr:(lbcARetirer||[]).filter(r=>r&&r.lbcId).map(r=>({ id:r.lbcId, numero:r.numero, titre:r.titre, ou:'Vinted' })), avant:()=>{ DEMANDE_LBC_CIBLE.sel='[data-lbc-retirer]'; DEMANDE_LBC_CIBLE.at=Date.now(); }}); }
+      if(lbcRemoveVcCount>0) items.push({icon:'🟠', ic:'tag', text:`${lbcRemoveVcCount} à retirer de Leboncoin (vendue${lbcRemoveVcCount>1?'s':''} sur Vestiaire)`, n:lbcRemoveVcCount, tab:'leboncoin', dv:true, vieux:!lectureFraicheRobot(lbcLuMs), lbcRetirer:true, retrait:{ plat:'Leboncoin', nums:lbcSupprVc.map(r=>r&&r.numero) }, lbcSuppr:lbcSupprVc.map(r=>({ id:r.lbcId, numero:r.numero, titre:r.titre, ou:'Vestiaire' })), avant:()=>{ DEMANDE_LBC_CIBLE.sel='[data-lbc-retirer-vestiaire]'; DEMANDE_LBC_CIBLE.at=Date.now(); }});
+      if(lbcRemoveEbayCount>0) items.push({icon:'🟠', ic:'tag', text:`${lbcRemoveEbayCount} à retirer de Leboncoin (vendue${lbcRemoveEbayCount>1?'s':''} sur eBay)`, n:lbcRemoveEbayCount, tab:'leboncoin', dv:true, vieux:!lectureFraicheRobot(lbcLuMs), lbcRetirer:true, retrait:{ plat:'Leboncoin', nums:lbcSupprEbay.map(r=>r&&r.numero) }, lbcSuppr:lbcSupprEbay.map(r=>({ id:r.lbcId, numero:r.numero, titre:r.titre, ou:'eBay' })), avant:()=>{ DEMANDE_LBC_CIBLE.sel='[data-lbc-retirer-ebay]'; DEMANDE_LBC_CIBLE.at=Date.now(); }});
       // Une vente Leboncoin non reliée ne sonne plus (Julien, 16 oct. : « ça sert à
       // rien de relier une paire vendue ») : l'écran Leboncoin ne la demande que si
       // une paire qui y ressemble est encore en vente sur Vinted.
@@ -39707,7 +39746,7 @@ function AppCoeur() {
         {/* (3 nov., critique #2/#9) Un grand titre sur CHAQUE écran : la barre du haut ne le dit plus. */}
         {/* (14 déc., finition-vieux-ecrans — audit visuel #30) Au téléphone, la coque pose déjà le titre « Communauté » : cet en-tête n'y
             montrait plus qu'un « ? » seul sur sa ligne. Le « ? » passe à côté du titre de la première section (prop `aide`). */}
-        {((tab==='communaute'&&ordi)||(tab==='emails'&&!designV2App))&&<header className="vrm-market-heading vrm-tache-tete" data-espace="autres" data-titre-ecran-grand=""><h1>{titreCourant}</h1><PhraseEcran cle={tab}/></header>}
+        {((tab==='communaute'&&ordi)||(tab==='parrainage'&&ordi)||(tab==='emails'&&!designV2App))&&<header className="vrm-market-heading vrm-tache-tete" data-espace="autres" data-titre-ecran-grand=""><h1>{titreCourant}</h1><PhraseEcran cle={tab}/></header>}
         {/* (17 nov., nouveau design) E-mails : le grand titre et la cloche sur une ligne (la tête de Messages).
             (22 nov., bugs-totale) Le « ? » À CÔTÉ du titre (comme Paramètres) : sous le titre, il flottait seul sur sa ligne. */}
         {tab==='emails'&&designV2App&&<header className="v2-tete-tache" data-mail-tete-v2="" data-espace="autres" data-titre-ecran-grand=""><div className="v2-titre-ligne" data-v2-mail-titre=""><span className="v2-titre-aide"><h1>{titreCourant}</h1><span className="v2-aide"><PhraseEcran cle={tab}/></span></span></div></header>}
@@ -39822,7 +39861,8 @@ function AppCoeur() {
         {/* (24 déc., Julien : « ça, tu dégages ») Plus de page intermédiaire d'un site : `espace_<site>` repart aussitôt sur l'onglet
             d'entrée de son espace (effet ci-dessus) ; la place est tenue par le squelette le temps d'un rendu. */}
         {/^espace_(vinted|ebay|leboncoin|vestiaire)$/.test(tab)&&<Squelette ecran="annonces"/>}
-        {tab==='communaute'&&<div data-espace="autres" style={{display:'contents'}}><GardeEcran nom="communaute"><Suspense fallback={<Squelette ecran="communaute"/>}><Communaute sombre={C===THEMES.dark} headers={enTeteSession} prenom={String(load('vrm_prenom','')||'').trim()} FermeAuRetour={FermeAuRetour} aide={ordi?null:<PhraseEcran cle="communaute"/>}/></Suspense></GardeEcran></div>}
+        {tab==='communaute'&&<div data-espace="autres" style={{display:'contents'}}><GardeEcran nom="communaute"><Suspense fallback={<Squelette ecran="communaute"/>}><Communaute sombre={C===THEMES.dark} headers={enTeteSession} prenom={String(load('vrm_prenom','')||'').trim()} FermeAuRetour={FermeAuRetour} aide={ordi?null:<PhraseEcran cle="communaute"/>}
+          lienCompte={{ meta: AUTH.user && AUTH.user.user_metadata, fait: (load(CLE_ACCUEIL_COMMUNAUTE, null) || {}).groupe || '' }} onLienTraite={(code) => save(CLE_ACCUEIL_COMMUNAUTE, { ...(load(CLE_ACCUEIL_COMMUNAUTE, null) || { v: 1 }), groupe: code })}/></Suspense></GardeEcran></div>}
         {/* (5 nov.) E-mails : les liens « Voir dans VRM » passent par `vrm:aller` (un chemin `?tab=…&cible=…`, src/cibleNotif.js). */}
         {/* (5 nov., chantier G, revue 2.24) UN seul écran « E-mails » : son onglet « Relier ma boîte » porte
             l'ancien sous-écran de Paramètres (`EmailsSetting` : aperçu, journal, adresses, à rattacher) sous
@@ -39887,6 +39927,7 @@ function AppCoeur() {
       {nuagePret && !baseKO ? <GardeEcran nom="guides-premiere-fois"><GuidesPremiereFois z={Z_CONFIRMATION} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite||visiteRobot)}/></GardeEcran> : null}
       {nuagePret && !baseKO && accountsLoaded && !exempleActif() ? <GardeEcran nom="compte-pro"><AvecNbFeuilles>{(nF) => <CompteProSiretHote deps={{ ...DEPS_COMPTE_PRO, ouvrirFactures: () => setTab('invoices') }} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite)} autresFeuilles={nF}/>}</AvecNbFeuilles></GardeEcran> : null}
       {nuagePret && !baseKO && accountsLoaded && !exempleActif() ? <GardeEcran nom="moment-pro"><MomentProHote deps={{ ...DEPS_MOMENT_PRO, logins: loginsMomentPro, ouvrirFactures: () => setTab('invoices') }} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite)}/></GardeEcran> : null}
+      {MULTI_USER && nuagePret && !baseKO && !horsLigne && accountsLoaded && !exempleActif() && authState.user && nouveauPourCommunaute(authState.user) ? <GardeEcran nom="communaute-arrivee"><AvecNbFeuilles>{(nF) => <PorteCommunaute user={authState.user} tab={tab} setTab={setTab} occupe={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite||premierJour||nF>0)}/>}</AvecNbFeuilles></GardeEcran> : null}
       {nuagePret && !baseKO && <GardeEcran nom="accueil-nouveaux"><AvecNbFeuilles>{(nF) => <AccueilNouveauxCoque tab={tab} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite||nF>0)} deps={DEPS_ACCUEIL_NOUVEAUX}
         donnees={{ vendu: liveStatsVus ? { lignes: liveStatsVus.venduPasSu ? null : liveStatsVus.venduLignes, pasSu: !!liveStatsVus.venduPasSu, enAttente: !!liveStatsVus.venduEnAttente, manque: liveStatsVus.venduManque || [], nonCompteesAnnee: nonCompteesDe(liveStatsVus.venduNonComptees, new Date(new Date().getFullYear(), 0, 1).getTime()).length } : undefined,
           caParMois: liveStatsVus && liveStatsVus.caParMois, enLigne: widgetBase || undefined, parcours: lirePositionParcours(load(CLE_PARCOURS, null)),

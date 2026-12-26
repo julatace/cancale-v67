@@ -9,7 +9,7 @@ export default {
   "sgc.extEtat": "Extension ici",
   "sgc.o.gratuit": "Gratuit",
   "sgc.o.extension": "Extension",
-  "sgc.o.pro": "Tout VRM",
+  "sgc.o.pro": "Pro",
   "sgc.o.solo": "Solo (ancienne offre)",
   "sgc.e.absente": "absente",
   "sgc.e.muette": "sans version",
