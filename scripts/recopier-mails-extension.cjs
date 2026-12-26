@@ -50,10 +50,12 @@ export const localeCourante = () => LOC[langueCourante()];
 const remplir = (s, v) => String(s).replace(/\\{(\\w+)\\}/g, (m, k) => (v && v[k] != null ? String(v[k]) : m));
 export const tr = (cle, v) => { let e = D[langueCourante()][cle]; if (e == null) e = D.fr[cle]; if (e == null) return cle; if (typeof e === 'object') e = e[new Intl.PluralRules(localeCourante()).select(Number(v && v.n) || 0)] || e.other; return remplir(e, v); };
 export const trOu = (cle, repli, v) => { if (langueCourante() === 'fr') return remplir(repli, v); const t = tr(cle, v); return t === cle ? remplir(repli, v) : t; };`;
+  // « article », jamais « paire » : les mots du vendeur sont ceux d'« autre », comme partout dans l'extension (vrm-mots.js).
+  const PV = await import(pathToFileURL(path.join(RACINE, 'src/profilVendeur.js')).href), MOTS_ARTICLE = `export const motsVendeur = () => (${JSON.stringify(PV.motsArticle('autre'))});`;
   const esbuild = require(path.join(__dirname, '..', 'node_modules', 'esbuild'));
   const r = await esbuild.build({ stdin: { contents: entree, resolveDir: RACINE, sourcefile: 'mails-regles-entree.js', loader: 'js' },
     absWorkingDir: RACINE, bundle: true, format: 'iife', globalName: '__vrmMailsRegles', write: false, legalComments: 'none', charset: 'utf8', target: 'es2019', minifyWhitespace: false, treeShaking: true, pure: ['Object.freeze', 'Object.defineProperties'],
-    plugins: [{ name: 'langue', setup(b) { b.onResolve({ filter: /i18n\/index\.js$/ }, () => ({ path: 'langue', namespace: 'vrm' })); b.onLoad({ filter: /.*/, namespace: 'vrm' }, () => ({ contents: I18N, loader: 'js' })); } }] });
+    plugins: [{ name: 'langue', setup(b) { b.onResolve({ filter: /i18n\/index\.js$/ }, () => ({ path: 'langue', namespace: 'vrm' })); b.onLoad({ filter: /^langue$/, namespace: 'vrm' }, () => ({ contents: I18N, loader: 'js' })); b.onResolve({ filter: /profilVendeur\.js$/ }, () => ({ path: 'mots', namespace: 'vrm' })); b.onLoad({ filter: /^mots$/, namespace: 'vrm' }, () => ({ contents: MOTS_ARTICLE, loader: 'js' })); } }] });
   return '// vrm-mails-regles.js — COPIE REFABRIQUÉE de src/boiteEmails.js, src/journalEmail.js, src/relierMaBoite.js, src/adresseReception.js,\n'
     + '// src/cadreEmail.js et api/_lib/boite-email.js (et de leurs mots, src/i18n) par scripts/recopier-mails-extension.cjs --recopie.\n'
     + '// NE PAS MODIFIER ICI (§5 : une règle, un propriétaire).\n' + r.outputFiles[0].text;
