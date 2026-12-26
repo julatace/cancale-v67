@@ -14,7 +14,7 @@ const i18n = { name: 'i18n-reduit', setup(b) {
     return { contents: `const D=${JSON.stringify(langue('fr'))};export const tr=(k,v)=>{let t=D[k]||'';for(const [a,b] of Object.entries(v||{}))t=t.split('{'+a+'}').join(String(b));return t;};export const langueCourante=()=>'fr';export const localeCourante=()=>'fr-FR';export const monnaie=(n)=>String(n);export const date=(d)=>String(d);`, loader: 'js' }; });
 } };
 const CIBLES = [
-  ['vrm-vrac-regles.js', 'VRM_VRAC_REGLES', `export { proposerGroupes, deplacerPhoto, fusionnerAvecPrecedent, couperA, choisirPrincipale, retirerPhoto, confirmerGroupe, peutValider, douteux, MAX_PHOTOS_ARTICLE } from './src/serie/vrac/regrouper.js';
+  ['vrm-vrac-regles.js', 'VRM_VRAC_REGLES', `export { proposerGroupes, deplacerPhoto, placerPhoto, fusionnerAvecPrecedent, couperA, choisirPrincipale, retirerPhoto, confirmerGroupe, peutValider, douteux, MAX_PHOTOS_ARTICLE } from './src/serie/vrac/regrouper.js';
 export { heureExif, OCTETS_EXIF } from './src/serie/vrac/exif.js';
 export { empreinte, COTE_EMPREINTE } from './src/serie/vrac/empreinte.js';
 export { formulaireCategorie, valeursQuiPartent, manqueCategorie, mesureLue } from './src/publier/champsCategorie.js';`],

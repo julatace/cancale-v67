@@ -37,6 +37,7 @@ var __VRM_VRAC_REGLES = (() => {
     manqueCategorie: () => manqueCategorie,
     mesureLue: () => mesureLue,
     peutValider: () => peutValider,
+    placerPhoto: () => placerPhoto,
     proposerGroupes: () => proposerGroupes,
     retirerPhoto: () => retirerPhoto,
     valeursQuiPartent: () => valeursQuiPartent
@@ -327,6 +328,17 @@ var __VRM_VRAC_REGLES = (() => {
       l.splice(k + 1, 0, nouveau);
     }
     return l.filter((g) => g.photos.length).map((g) => finir(g, photos));
+  }
+  function placerPhoto(groupes, photo, versCle, avant = null, photos = null) {
+    if (photo === avant) return groupes;
+    const l = deplacerPhoto(groupes, photo, versCle, photos);
+    return l.map((g) => {
+      if (g.cle !== versCle || !g.photos.includes(photo)) return g;
+      const ordre = [g.principale, ...g.photos.filter((x) => x !== g.principale)].filter((x) => x !== photo);
+      const i = avant == null ? -1 : ordre.indexOf(avant);
+      ordre.splice(i < 0 ? ordre.length : i, 0, photo);
+      return finir(touche({ ...g, photos: ordre, principale: ordre[0] }), photos);
+    });
   }
   function fusionnerAvecPrecedent(groupes, cle, photos = null) {
     const k = groupes.findIndex((g) => g.cle === cle);
