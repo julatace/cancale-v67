@@ -6179,6 +6179,8 @@ async function lireClocheParPage(uid, opts = {}) {
     }
     if (pages) { noterDiag('lirecloche_requete_' + (fin || 'borne')); await wait(1200); return { ok: true, fin: fin || 'borne', pages, plusHaute: pages, totalPages: total }; }
     noterDiag('lirecloche_requete_rate');
+    // Lue TOUTE SEULE (la visite) : jamais l'onglet de l'utilisateur emmené sur la page des notifications — on réessaiera au passage suivant.
+    if (opts && opts.sansNaviguer === true) return { ok: false, code: 'requete', raison: 'Les notifications n’ont pas répondu : VRM réessaie au prochain passage.' };
   }
   const page = pageNotificationsSure(await pageNotifsConnue());
   const r = await lirePageVinted(acc, 'lireNotifs', Object.assign({ page, recharger: true }, borne ? { maxMs: 45000, maxPages: 5, connus: (Array.isArray(opts.connus) ? opts.connus : []).slice(0, 60).map(String) } : {}));
@@ -22420,7 +22422,7 @@ async function clocheVisite(uid) {
   try {
     if (await pauseVinted() || await prudenceDe(uid)) return null;
     const st = { cloche: (await chrome.storage.local.get(CLOCHE_VISITE))[CLOCHE_VISITE] || {} };
-    const r = await clocheAgentSiDue(String(uid), st, Date.now(), 0);
+    const r = await clocheAgentSiDue(String(uid), st, Date.now(), 0, true);
     await chrome.storage.local.set({ [CLOCHE_VISITE]: bornerRegistre(st.cloche, 7 * 864e5, 50) });
     return r;
   } catch (_) { return null; }
@@ -39600,7 +39602,7 @@ async function eveilTick(maintenant = Date.now()) {
 //  Vinted, vérification anti-robot), arrêtée à la première notification déjà archivée. Une cloche lue depuis moins de 15 min
 //  (sa capture passive) n'est pas relue. L'archive est lue projetée (date + 20 premiers identifiants), jamais `select=data`.
 const PILOTE_CLOCHE_MS = [15 * 60000, 40 * 60000], PILOTE_REVEIL_MS = 10 * 60000;
-async function clocheAgentSiDue(uid, st, maintenant, dernierAt) {
+async function clocheAgentSiDue(uid, st, maintenant, dernierAt, sansNaviguer = false) {
   st.cloche = st.cloche && typeof st.cloche === 'object' ? st.cloche : {};
   const c = st.cloche[uid] && typeof st.cloche[uid] === 'object' ? st.cloche[uid] : {};
   const reveil = dernierAt > 0 && maintenant - dernierAt > PILOTE_REVEIL_MS;
@@ -39611,7 +39613,7 @@ async function clocheAgentSiDue(uid, st, maintenant, dernierAt) {
   const a = Array.isArray(rows) && rows[0] ? rows[0] : null, cap = Date.parse((a && a.cap) || '');
   if (!reveil && Number.isFinite(cap) && maintenant - cap >= 0 && maintenant - cap < PILOTE_CLOCHE_MS[0]) { st.cloche[uid] = { at: Number(c.at) || 0, prochain: tirage(), r: 'fraiche' }; return { etat: 'fraiche' }; }
   const connus = a ? Array.from({ length: 20 }, (_, i) => a['i' + i]).filter((x) => typeof x === 'string' && x) : [];
-  let r = null; try { r = await lireClocheParPage(uid, { borne: !Array.isArray(rows) || connus.length > 0, connus }); } catch (_) { r = null; }
+  let r = null; try { r = await lireClocheParPage(uid, { borne: !Array.isArray(rows) || connus.length > 0, connus, sansNaviguer }); } catch (_) { r = null; }
   st.cloche[uid] = { at: maintenant, prochain: tirage(), r: r && r.ok ? String(r.fin || 'ok').slice(0, 20) : String((r && r.code) || 'rate').slice(0, 20) };
   return { etat: 'lue', ok: !!(r && r.ok) };
 }

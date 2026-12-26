@@ -241,5 +241,7 @@ export default {
   "v4.pm.zeroIlYa": {"one": "Saldo leído hace {n} día", "other": "Saldo leído hace {n} días"},
   "v4.courbe.auj": "hoy",
   "v4.courbe.semaine": "Vendido por día, esta semana, de lunes a domingo",
+  "v4.courbe.cette": "Esta semana",
+  "v4.courbe.passee": "Semana pasada",
   "v4.courbe.avant": "línea punteada: la semana pasada"
 };
