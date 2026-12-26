@@ -3,29 +3,23 @@
    Noir, fin, carré (rayon 10). Le bleu-vert (l'accent validé, `--vrm-vif`) ne dit qu'UNE chose : la carte ALLUMÉE (choisie, survolée ou au
    focus). Aucun halo, aucune ombre qui sort de la carte, aucun déplacement. L'alignement : `subgrid` : 14 lignes communes aux trois cartes (les 8 lignes de la liste comprises).
    ════════════════════════════════════════════════════════════════════════════ */
-@font-face { font-family: "Instrument Serif"; font-style: italic; font-weight: 400; font-display: swap; src: url("./police/instrument-serif-italique.woff2") format("woff2"); }
 .co {
-  --co-carte: #FFFFFF; --co-encre: #0B0B0D; --co-texte: #3A3A40; --co-gris: #65656D; --co-pale: #74747C; --co-trait: #E2E2E6; --co-trait-btn: #CFCFD5; --co-point: rgb(11 11 13 / .17); --co-piste: #EFEFF2; --co-pilule: #FFFFFF;
+  --co-carte: #FFFFFF; --co-encre: #0B0B0D; --co-texte: #3A3A40; --co-gris: #65656D; --co-pale: #74747C; --co-trait: #E2E2E6; --co-trait-btn: #CFCFD5; --co-piste: #EFEFF2; --co-pilule: #FFFFFF;
   --co-vif: #0B7A82; --co-vif-fond: rgb(14 142 151 / .07); --co-sur-vif: #FFFFFF;
   position: relative; isolation: isolate; container: co / inline-size; width: 100%; color: var(--co-texte); text-align: start; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
 }
 :root[data-theme="dark"] .co, [data-co-theme="sombre"] .co {
-  --co-carte: #111113; --co-encre: #F5F5F7; --co-texte: #C9C9CF; --co-gris: #9A9AA2; --co-pale: #83838B; --co-trait: #27272B; --co-trait-btn: #3A3A40; --co-point: rgb(255 255 255 / .17); --co-piste: #161618; --co-pilule: #2A2A2E;
+  --co-carte: #111113; --co-encre: #F5F5F7; --co-texte: #C9C9CF; --co-gris: #9A9AA2; --co-pale: #83838B; --co-trait: #27272B; --co-trait-btn: #3A3A40; --co-piste: #161618; --co-pilule: #2A2A2E;
   --co-vif: #5EC8CF; --co-vif-fond: rgb(94 200 207 / .07); --co-sur-vif: #08181A;
 }
 :root:root:root:root:root body .co :is(.co-prix b, .co-titre) { font-weight: 700 !important; }
-:root:root:root:root:root body .co .co-titre em { font-weight: 400 !important; }
 :root:root:root:root:root body .co :is(.co-nom, .co-lignes li[data-ok="oui"] b, .co-gratuit-nom) { font-weight: 650 !important; }
 .co *, .co *::before, .co *::after { box-sizing: border-box; }
 .co p, .co ul { margin: 0; padding: 0; }
 .co-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* Le fond à fins points : derrière le titre, il s'estompe vers le bas et les bords. */
-.co-points { position: absolute; z-index: -1; inset: -64px 0 auto; height: 520px; pointer-events: none; background: radial-gradient(circle, var(--co-point) 1px, transparent 1.4px) 50% 0 / 22px 22px;
-  -webkit-mask-image: radial-gradient(60% 78% at 50% 26%, #000 0%, transparent 100%); mask-image: radial-gradient(60% 78% at 50% 26%, #000 0%, transparent 100%); }
-
 .co .co-titre { margin: 0; text-align: center; text-wrap: balance; font-size: clamp(34px, 5.4cqi, 60px); line-height: 1.06; font-weight: 700; letter-spacing: -.035em; color: var(--co-encre); }
-.co .co-titre em { font-family: "Instrument Serif", "Iowan Old Style", Palatino, Georgia, serif; font-style: italic; font-weight: 400; font-size: 1.1em; letter-spacing: -.02em; color: var(--co-gris); }
+.co .co-titre em { font-style: normal; color: var(--co-gris); }
 
 .co-periode { display: grid; grid-template-columns: 1fr 1fr; width: fit-content; margin: 28px auto 0; padding: 4px; gap: 2px; border-radius: 10px; background: var(--co-piste); border: 1px solid var(--co-trait); }
 .co-periode button { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 7px; cursor: pointer; white-space: nowrap; font-size: 15px; font-weight: 500; color: var(--co-gris); transition: background-color 150ms ease-out, color 150ms ease-out; }

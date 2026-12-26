@@ -1,6 +1,6 @@
 -- ════════════════════════════════════════════════════════════════════════════
 -- 072 — L'AFFILIATION : SOURCES, CODES CHOISIS, SOUS-CODES, CLICS, TAUX PAR LIEN, ACCÈS DÉLÉGUÉ (23 décembre 2026)
---       ÉCRITE, PAS APPLIQUÉE. Accord de Julien du 23 déc. (« j'accepte tout ») : appliquée par la session
+--       APPLIQUÉE le 26 déc. 2026. Accord de Julien du 23 déc. (« j'accepte tout ») : appliquée par la session
 --       coordinatrice, juste avant la mise en ligne du train qui porte son code. Récit :
 --       docs/passation/2026-12-23-affiliation.md. Règles : api/_lib/affiliation.js, api/_lib/affiliation-reglages.js.
 -- ════════════════════════════════════════════════════════════════════════════
