@@ -4,7 +4,7 @@ export default {
   "epia.recevras.source": "ebay.fr",
   "epia.titre": "La IA rellena el anuncio",
   "epia.sous": "Categoría, estado, título, descripción, características",
-  "epia.offertes": "{n} anuncios IA gratis este mes",
+  "epia.offertes": "{n} anuncios IA de prueba este mes",
   "epia.remplir": "Rellenar",
   "epia.refaire": "Rehacer",
   "epia.horsOffre.liste": "Categoría · Estado · Título · Descripción · Características · Medidas · Fotos · Comisiones · Similar · Varios · Lote · Voz",

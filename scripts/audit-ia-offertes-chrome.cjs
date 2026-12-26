@@ -67,7 +67,7 @@ async function jouer(racine) {
   for (const p of ['pro', 'illimite']) for (const u of ['annonce', 'reponse', 'negociation']) ok(P(p, u, 999) === 'ouverte' && P(p, u, undefined) === 'ouverte', `A. ${p} : ${u} ouvert, sans compteur`);
   for (const p of [null, undefined, '', 'inconnu', '__proto__', 'constructor']) ok(P(p, 'annonce', 0) === 'pas-su', `A. plan ${JSON.stringify(p)} : « pas su » ⇒ fermé`);
   for (const n of [undefined, null, -1, 2.5, '3', NaN]) ok(P('extension', 'annonce', n) === 'pas-su', `A. 9,99 € compteur ${JSON.stringify(n)} : « pas su » ⇒ fermé`);
-  ok(typeof R.iaChromeOuverte === 'function' && R.iaChromeOuverte({ plan: 'extension', usage: 'annonce', utilise: 9 }) === true && R.iaChromeOuverte({ plan: 'extension', usage: 'annonce', utilise: 10 }) === false, 'A. iaChromeOuverte = la même règle');
+  ok(typeof R.iaChromeOuverte === 'function' && R.iaChromeOuverte({ plan: 'extension', usage: 'annonce', utilise: 19 }) === true && R.iaChromeOuverte({ plan: 'extension', usage: 'annonce', utilise: 20 }) === false, 'A. iaChromeOuverte = la même règle');
   ok(R.iaPermise('extension') === false && R.iaPermise('gratuit') === false && R.iaPermise('pro') === true, 'A. la porte GLOBALE de l’IA ne bouge pas (9,99 € fermée, messages compris)');
 
   // ── B. LE SERVEUR ────────────────────────────────────────────────────────
@@ -108,15 +108,15 @@ async function jouer(racine) {
     const chrome = (owner, ab, sql, sorte = 'annonce') => appeler(owner, ab, sql, { action: 'chrome', sorte, article: '', generation: gen() });
     const paye = (plan) => ({ plan, statut: 'active', fin_periode: fin });
 
-    // 9,99 € payé : 10 annonces passent, la 11e est refusée — le MÊME compteur que l'IA en ligne
+    // 9,99 € payé : 20 annonces passent, la 21e est refusée — le MÊME compteur que l'IA en ligne
     { const sql = faireSql(); const owner = 'b-999';
-      const r10 = []; for (let i = 0; i < 10; i++) r10.push(await chrome(owner, paye('extension'), sql));
-      ok(r10.every((r) => r.code === 200 && r.corps && r.corps.ok === true), 'B. 9,99 € : les 10 annonces par Chrome acceptées (' + r10.map((r) => r.code).join(',') + ')');
-      ok(r10[9].corps && r10[9].corps.utilise === 10 && r10[9].corps.total === 10, 'B. 9,99 € : le compteur dit 10/10 après la 10e');
+      const r10 = []; for (let i = 0; i < 20; i++) r10.push(await chrome(owner, paye('extension'), sql));
+      ok(r10.every((r) => r.code === 200 && r.corps && r.corps.ok === true), 'B. 9,99 € : les 20 annonces par Chrome acceptées (' + r10.map((r) => r.code).join(',') + ')');
+      ok(r10[19].corps && r10[19].corps.utilise === 20 && r10[19].corps.total === 20, 'B. 9,99 € : le compteur dit 20/20 après la 20e');
       const r11 = await chrome(owner, paye('extension'), sql);
-      ok(r11.code === 403 && r11.corps && r11.corps.ok === false && r11.corps.raison === 'quota', `B. 9,99 € : la 11e refusée (quota) — reçu ${r11.code} ${r11.corps && r11.corps.raison}`);
+      ok(r11.code === 403 && r11.corps && r11.corps.ok === false && r11.corps.raison === 'quota', `B. 9,99 € : la 21e refusée (quota) — reçu ${r11.code} ${r11.corps && r11.corps.raison}`);
       const prises = sql.appels.filter(([n]) => n === 'vrm_ia_prendre').map(([, p]) => p);
-      ok(prises.length === 11 && prises.every((p) => p.p_sorte === 'annonce' && p.p_total === 10 && p.p_cout_micro === 0), 'B. la place est prise dans le compteur « annonce » de l’IA en ligne (vrm_ia_prendre, total 10, coût 0)');
+      ok(prises.length === 21 && prises.every((p) => p.p_sorte === 'annonce' && p.p_total === 20 && p.p_cout_micro === 0), 'B. la place est prise dans le compteur « annonce » de l’IA en ligne (vrm_ia_prendre, total 20, coût 0)');
       ok(![...r10, r11].some((r) => r.fournisseurAppele), 'B. rien n’est envoyé au fournisseur d’IA en ligne pour Chrome'); }
     // 9,99 € : un message refusé, sans rien prendre
     { const sql = faireSql();
@@ -175,10 +175,10 @@ async function jouer(racine) {
     { const x = await essai({ e: etat(3) });
       ok(x.m.moteur === 'chrome' && x.cree === true, `C. 9,99 € : une annonce (compteur 3/10) ⇒ l’IA de Chrome (moteur ${x.m.moteur}, session ${x.cree})`);
       ok(x.n.chrome === 1 && sessions === 2, `C. 9,99 € : la place prise au serveur UNE fois pour la génération, avant les sessions (${x.n.chrome} prise(s), ${sessions} session(s))`); }
-    { const x = await essai({ sorte: 'categorie', e: etat(9) });
+    { const x = await essai({ sorte: 'categorie', e: etat(19) });
       ok(x.m.moteur === 'chrome' && x.cree === true && x.n.chrome === 1, 'C. 9,99 € : la catégorie de la 10e annonce ⇒ Chrome'); }
     sessions = 0;
-    { const x = await essai({ e: etat(10) });
+    { const x = await essai({ e: etat(20) });
       ok(x.m.moteur !== 'chrome' && !x.m.api && x.m.offerte === 'epuise' && x.n.chrome === 0 && sessions === 0, `C. 9,99 € : 21e annonce (20/20) fermée, « epuise » (moteur ${x.m.moteur}, offerte ${x.m.offerte})`); }
     sessions = 0;
     { const x = await essai({ sorte: 'reponse', e: etat(0) });

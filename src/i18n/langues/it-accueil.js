@@ -354,7 +354,7 @@ export default {
   "offres.inclus.unePlateforme": "Vinted o eBay, a scelta (eBay in arrivo)",
   "offres.inclus.unePlateforme@ebayOuvert": "Vinted o eBay, a scelta",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.inclus.sansIa": "Senza IA",
-  "offres.inclus.iaOffertes": "{n} annunci IA in omaggio al mese",
+  "offres.inclus.iaOffertes": "{n} annunci IA al mese per provare",
   "offres.cmp.stock": "Magazzino e numeri VRM",
   "offres.inclus.stockNumeros": "Magazzino, numeri VRM e acquisti collegati",
   "offres.inclus.sansStock": "Magazzino, numeri VRM e acquisti collegati da 19,99 €",

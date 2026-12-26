@@ -354,7 +354,7 @@ export default {
   "offres.inclus.unePlateforme": "Vinted oder eBay, nach Wahl (eBay bald)",
   "offres.inclus.unePlateforme@ebayOuvert": "Vinted oder eBay, nach Wahl",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.inclus.sansIa": "Ohne KI",
-  "offres.inclus.iaOffertes": "{n} KI-Anzeigen pro Monat geschenkt",
+  "offres.inclus.iaOffertes": "{n} KI-Anzeigen pro Monat zum Testen",
   "offres.cmp.stock": "Lager und VRM-Nummern",
   "offres.inclus.stockNumeros": "Lager, VRM-Nummern und verknüpfte Käufe",
   "offres.inclus.sansStock": "Lager, VRM-Nummern und verknüpfte Käufe ab 19,99 €",

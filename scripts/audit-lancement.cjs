@@ -180,7 +180,7 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
     const enEuros = (c) => (c / 100).toFixed(2).replace('.', ',');
     // (23 déc., essentiel-leger, Julien) les articles portent les noms « Essentiel » (9,99 €) et « Tout VRM » (19,99 €) : « Offre Essentiel à 9,99 € par mois : Vinted ou eBay… ».
     const art = (motif) => [...cgv.matchAll(new RegExp('Offre (?:Essentiel |Tout VRM )?à (\\d+,\\d{2}) € par mois : ' + motif, 'g'))].map((m) => m[1]);
-    const extCgv = art('(?:une plateforme, sans intelligence artificielle|Vinted ou eBay, au choix, 10 annonces)'), proCgv = art('(?:une plateforme|Vinted ou eBay, au choix), tout VRM'), illCgv = art('toutes les plateformes, tout VRM');
+    const extCgv = art('(?:une plateforme, sans intelligence artificielle|Vinted ou eBay, au choix, 20 annonces)'), proCgv = art('(?:une plateforme|Vinted ou eBay, au choix), tout VRM'), illCgv = art('toutes les plateformes, tout VRM');
     const tousOffre = [...cgv.matchAll(/offre (?:Essentiel |Tout VRM )?à (\d+,\d{2}) € par mois/gi)].map((m) => m[1]);
     const compte = (x) => tousOffre.filter((y) => y === x).length;
     const ancienne = /[Oo]ffre (Une plateforme|Toutes les plateformes|Extension)\s*(?::|à)\s*\d/.test(cgv);   // « Tout VRM » est redevenu un nom d'offre (23 déc., essentiel-leger)

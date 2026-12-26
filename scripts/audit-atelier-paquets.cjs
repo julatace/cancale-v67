@@ -217,8 +217,8 @@ async function passe(mutation) {
     const fin = new Date(Date.now() + 864e5).toISOString();
     const dr = (plan) => PR.droitsIa({ abonnement: { plan, statut: 'active', fin_periode: fin } });
     const plans = { gratuit: dr('gratuit'), extension: dr('extension'), pro: dr('pro'), illimite: dr('illimite') };
-    dit(sansPorteAppareil && plans.pro.annonces > 0 && plans.illimite.annonces > 0 && plans.extension.annonces === 10 && plans.extension.offertes === true && plans.extension.reponses === 0 && plans.gratuit.annonces === 0,
-      'P9 IA en ligne : aucune porte d’appareil dans le navigateur (téléphone compris) ; le serveur l’ouvre à 20 € et 25 €, à 10 € seulement ses 10 annonces offertes (23 déc.), jamais au gratuit', { sansPorteAppareil, plans });
+    dit(sansPorteAppareil && plans.pro.annonces > 0 && plans.illimite.annonces > 0 && plans.extension.annonces === 20 && plans.extension.offertes === true && plans.extension.reponses === 0 && plans.gratuit.annonces === 0,
+      'P9 IA en ligne : aucune porte d’appareil dans le navigateur (téléphone compris) ; le serveur l’ouvre à 20 € et 25 €, à 10 € seulement ses 20 annonces de test (23 déc.), jamais au gratuit', { sansPorteAppareil, plans });
   }
   {
     const st = { m: {}, getItem(k) { return this.m[k] || null; }, setItem(k, v) { this.m[k] = v; } };
