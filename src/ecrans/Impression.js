@@ -755,13 +755,14 @@ const poserBordereau = async (PL, out, src, { numero: numeroVrm, title, pos, the
   // (20 déc., lot etiquetage) SA référence, lue par SA règle sur le titre et la description de CETTE annonce (`imp.description` :
   // undefined = pas lue) — jamais un N° de rangement (src/impression/tampons.js `lireSku`). `etiquetage` est rendu : l'aperçu
   // dit « Référence pas trouvée » quand la case est cochée et que rien n'a été lu.
-  imp.etiq = imp.retour ? null : etiquetageDe(imp.tampons, imp.ts.contenu, { titre: title, description: imp.description });
+  imp.etiq = imp.retour ? null : etiquetageDe(imp.tampons, imp.ts.contenu, { titre: title, description: imp.description, numeroVendeur: imp.numeroVendeur });
   // (22 déc., lot extension-etiquetage) SON N° à lui (src/etiquetage/numeroVendeur.js, `vrm_numeros_vendeur` par identité) :
   // « Quel numéro imprimer » — le sien, sinon celui de VRM (ou l'inverse) ; dès 9,99 €, jamais le Gratuit
   // (`etiquetagePermisIci`). Imprimé sur la GRANDE ligne, tel qu'il l'a écrit, à la place du N° de VRM — jamais un N° de VRM changé.
   if (!imp.retour) {
     const nv = numeroImprime({ choix: reglageNumeroVendeurChoisi().imprimer, numeroVrm: numero, numeroVendeur: imp.numeroVendeur, permis: etiquetagePermisIci() });
-    if (nv.quoi === 'vendeur') { imp.etiq = { etat: 'lu', sku: nv.valeur, ou: 'vendeur' }; imp.ts = { ...imp.ts, contenu: { ...imp.ts.contenu, sku: true, num: false } }; imp.numeroImprime = nv; }
+    // (26 déc.) SA règle « derniers mots » choisie : ce sont eux qui s'écrivent, son numéro ne les remplace pas.
+    if (nv.quoi === 'vendeur' && !(imp.etiq && imp.ts.contenu.sku && /^mots_/.test(String(imp.tampons && imp.tampons.etiquetage && imp.tampons.etiquetage.regle)))) { imp.etiq = { etat: 'lu', sku: nv.valeur, ou: 'vendeur' }; imp.ts = { ...imp.ts, contenu: { ...imp.ts.contenu, sku: true, num: false } }; imp.numeroImprime = nv; }
   }
   const etiquetage = imp.etiq ? { sku: imp.etiq.etat, texte: imp.etiq.sku || '', raison: imp.etiq.raison || '' } : null;
   const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille, sansNum: sansNumTampon(imp.site, title), sku: imp.etiq });
