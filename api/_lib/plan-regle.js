@@ -375,6 +375,7 @@ export const RANG_OFFRE = Object.freeze({ gratuit: 0, extension: 1, solo: 2, pro
 // l'IA, le CRM (et Kops, `LIMITES_OFFRES`) dès 19,99 € ; plusieurs plateformes à 24,99 €.
 export const OFFRE_MINIMALE = Object.freeze({
   ia: PLAN_PRO,                    // l'IA (celle de Chrome comme une IA en ligne) — JAMAIS à 10 €
+  negociation: PLAN_PRO,           // (26 déc., Julien) la contre-offre AUTOMATIQUE par paliers : 19,99 € et + ; à la main, toutes les offres
   crm: PLAN_PRO,                   // fiches acheteurs (23 déc., arbitrage n° 3 : relances prédéfinies et évaluation de l'acheteur = automatisations, dès 9,99 €)
   // ⚠️ (23 déc., Julien, lot essentiel-leger) « le stock ne peut plus être juste » sans tout VRM : l'ÉCRAN Stock dès 19,99 €.
   // Les numéros eux-mêmes ne changent jamais (aucune réattribution) ; le N° reste visible sur la fiche, les rangées et le
@@ -383,6 +384,7 @@ export const OFFRE_MINIMALE = Object.freeze({
   compta: PLAN_PRO,                      // (23 déc., Julien : « à partir de 19,99 la compta ») totaux, analyses, statistiques, export, URSSAF
   // (23 déc., essentiel-leger) Relier une vente à son achat (et le bénéfice), la numérotation VRM, le filigrane : Tout VRM.
   achatsRelies: PLAN_PRO,
+  emails: PLAN_EXTENSION,                // (26 déc.) e-mails reliés et triés, dès 9,99 € (app et extension)
   numerosVrm: PLAN_PRO,                  // N° de rangement VRM (pool, N° donné seul, N° VRM tamponné)
   filigrane: PLAN_PRO,
   messagerieIaEbay: PLAN_PRO,      // l'IA dans la messagerie eBay
@@ -426,7 +428,7 @@ export function droitsDuPlan(plan, site = undefined) {
 }
 function droitsDuPlanBase(plan, L) {
   // (23 déc.) Kops et les autres bots : `OFFRE_MINIMALE.bots` (un ancien `solo` : non, comme avant).
-  const commun = { comptesVinted: L.comptesVinted, kops: plan === PLAN_SOLO ? false : offreOuvre(plan, 'bots'), calculs: offreOuvre(plan, 'calculs'), stock: offreOuvre(plan, 'stock'), crm: L.crm, numerosVrm: L.numerosVrm, achatsRelies: L.achatsRelies, filigrane: L.filigrane };
+  const commun = { comptesVinted: L.comptesVinted, kops: plan === PLAN_SOLO ? false : offreOuvre(plan, 'bots'), calculs: offreOuvre(plan, 'calculs'), negociation: offreOuvre(plan, 'negociation'), stock: offreOuvre(plan, 'stock'), crm: L.crm, numerosVrm: L.numerosVrm, achatsRelies: L.achatsRelies, filigrane: L.filigrane };
   if (plan === PLAN_GRATUIT) return Object.freeze({ ...commun, app: L.app, compta: false, export: false, statistiques: false, automatismes: false, offresAutoVinted: true, reglagesAutomatismes: true, quotas: QUOTAS_GRATUIT, plateformes: PLATEFORMES_GRATUIT, ia: false, historique: false, captureFond: false, totaux: false, effacementInactif: true });
   const tout = offreOuvre(plan, 'compta');
   const unePf = PLANS_UNE_PLATEFORME.includes(plan);
@@ -465,9 +467,12 @@ export const OFFRE_CIBLE_APP = PLAN_PRO;
 // gestes passent par la file `cmd_dist_*` (famille 'commande' de 9,99 €, api/_lib/gratuits-legers.js `FAMILLES_PLAN`, revérifiée
 // par api/_lib/lignes-geste.js) ; l'écran n'y montre que ce qu'il faut pour agir (src/aDistance/EcranADistance.jsx `restreint`).
 // « Mes comptes » (`vintedaccounts`), Ventes, Annonces, Stock, Argent restent fermés. Gratuit : la famille n'y est pas (403 « offre »).
-export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions', 'parrainage', 'adistance']);
+// (26 déc., Julien, écrit : « à partir de 9,99, je veux quand même qu'on puisse avoir le tri des mails, que l'on puisse relier ses
+// mails à l'application ») + « E-mails » (`emails`), à 9,99 € Vinted comme à 9,99 € eBay : relier sa boîte et lire ses e-mails triés.
+// Le même écran vit dans l'extension (vrm-mails.js). Les N° VRM et les achats reliés n'y passent pas (`droitsEmails`, plus bas).
+export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions', 'parrainage', 'adistance', 'emails']);
 // À 9,99 € eBay : + les écrans eBay de base (annonces, ventes et bordereaux, messages et offres, l'espace eBay) et ses comptes.
-export const ECRANS_APP_EBAY = Object.freeze(['settings', 'menu', 'annonces', 'ventes', 'messages', 'espace_ebay', 'ebay', 'ebay_annonces', 'cat_bord', 'messites', 'vintedaccounts', 'parrainage']);
+export const ECRANS_APP_EBAY = Object.freeze(['settings', 'menu', 'annonces', 'ventes', 'messages', 'espace_ebay', 'ebay', 'ebay_annonces', 'cat_bord', 'messites', 'vintedaccounts', 'parrainage', 'emails']);
 // Les catégories de Réglages ouvertes (src/parametres/categories.js, et `site-ebay` : les réglages du site eBay).
 // (24 déc., soir) + Apparence (langue, thème) et Notifications : régler l'essentiel ; le lien de parrain est dans Mon compte.
 export const REGLAGES_APP_EXTENSION = Object.freeze(['compte', 'apparence', 'notifications']);
@@ -506,6 +511,11 @@ export function routeAppOuverte(portee, route) {
   if (!ROUTES_APP.includes(String(route || ''))) return true;
   return portee !== PORTEE_EXTENSION;
 }
+// (26 déc.) CE QUE L'ÉCRAN « E-MAILS » MONTRE SELON L'OFFRE (la route `/api/email-rattacher?mode=journal` l'applique, api/_lib/
+// emails-offre.js ; l'app et l'extension lisent sa réponse). `emails` : dès 9,99 €. `numeros` : le N° VRM lu dans un e-mail.
+// `achats` : le chemin vers un achat relié. Plan `null` (pas exigé, pas su) ⇒ tout, comme partout.
+export const droitsEmails = (plan) => Object.freeze(plan === PLAN_PROPRIETAIRE ? { emails: true, numeros: true, achats: true }
+  : { emails: offreOuvre(plan, 'emails'), numeros: offreOuvre(plan, 'numerosVrm'), achats: offreOuvre(plan, 'achatsRelies') });
 // (21 déc.) LE COMPTE VINTED d'un geste est-il dans l'offre ? `rang` : sa place parmi les comptes Vinted que le serveur a
 // vus pour ce compte VRM (1 = le premier ; migration 064 `vrm_compte_offre_prendre`), `-1` = plus de place, `null` = pas su.
 // Rend 'ok' · 'comptes' (au-delà de la limite) · 'pas-su' (rang pas lu, ou compte pas dit alors que l'offre limite).
@@ -616,7 +626,7 @@ export function periodeQuota(action, maintenant = Date.now()) {
 const SORTE_QUOTA = Object.freeze({ republier: 'republication', favori: 'favori', offre: 'offre' });
 // (21 déc.) `kops` : lire Kops (une source, aucune action) — Tout VRM seul (`droitsDuPlan(plan).kops`).
 // (21 déc. soir) `filigrane` : lire / poser la marque de VRM (ancienne annonce reconnue, N° suivi) — Tout VRM seul.
-export const SORTES_GESTE = Object.freeze(['republier', 'favori', 'achat', 'offre', 'baisse_prix', 'bordereau', 'clic', 'auto', 'kops', 'filigrane', 'plateforme']);
+export const SORTES_GESTE = Object.freeze(['republier', 'favori', 'achat', 'offre', 'baisse_prix', 'bordereau', 'clic', 'auto', 'kops', 'filigrane', 'plateforme', 'negocier']);
 // (21 déc.) Au Gratuit, la sorte `offre` ne vaut que pour l'acceptation automatique : `cle` « accepte:<tx> » ⇒ quota
 // `offre` (2 par jour) ; « refuse:<tx> » (le refus sous SON seuil, du même réglage) ⇒ permis sans décompte ; une
 // vérification sans clé (le moteur regarde s'il peut agir) ⇒ le quota vérifié ; tout autre geste d'offre (contre-offre
@@ -632,6 +642,8 @@ export function decisionGeste(regle, site, sorte, { cle = null, verifier = false
   if (sorte === 'plateforme') return plateformeDansOffre(r, p) ? Object.freeze({ ok: true, quota: null, raison: null }) : Object.freeze({ ok: false, quota: null, raison: 'plateforme' });
   if (sorte === 'filigrane') return r.plan && droitsDuPlan(r.plan).filigrane !== true ? Object.freeze({ ok: false, quota: null, raison: 'filigrane' }) : Object.freeze({ ok: true, quota: null, raison: null });
   if (sorte === 'kops') return r.plan && droitsDuPlan(r.plan).kops !== true ? Object.freeze({ ok: false, quota: null, raison: 'kops' }) : Object.freeze({ ok: true, quota: null, raison: null });
+  // (26 déc., Julien : « la version sans IA, donc il n'y a pas de négociation par palier ») demandé AVANT chaque contre-offre automatique.
+  if (sorte === 'negocier' && r.plan && !offreOuvre(r.plan, 'negociation')) return Object.freeze({ ok: false, quota: null, raison: 'negocier' });
   if (r.plan === PLAN_GRATUIT || r.plan === PLAN_EXTENSION) {
     // (22 déc.) La plateforme du geste doit être dans SON offre — 10 € et 20 € : SA plateforme choisie (Vinted sans choix).
     // (22 déc. soir) 9,99 € comme 19,99 € : le BORDEREAU d'une vente faite ailleurs reste permis (obligation d'envoi).

@@ -57,3 +57,13 @@ export const reglageOuvertIci = (portee, categorie) => reglageAppOuvert(portee, 
 // L'onglet où poser quelqu'un qui arrive sur un écran fermé : Vinted reste où il est (la carte d'accueil le remplace) ;
 // eBay part sur ses annonces (un écran ouvert).
 export const ongletDeRepli = (portee) => (portee === PORTEE_EBAY ? 'annonces' : null);
+
+// (26 déc., e-mails dès 9,99 €) UN GESTE DE L'ÉCRAN « E-MAILS » (src/boiteEmails.js `gestesEmail`) est-il montré à cette portée ?
+// L'achat relié et le N° VRM restent montrés : leur écran est fermé, le toucher mène à l'offre Pro (l'île de `setTab`). Un colis,
+// une vente ou une offre ne se montre que si SON écran est ouvert ici : jamais une offre payante posée sur un colis à aller chercher.
+const ECRAN_GESTE_EMAIL = Object.freeze({ retrait: 'achats', colis: 'ventes', vente: 'ventes', vcvente: 'ventes', offres: 'messages' });
+export function gesteEmailMontre(portee, g) {
+  if (!g || g.k === 'achat' || g.k === 'num') return !!g;
+  const ecran = ECRAN_GESTE_EMAIL[g.k];
+  return !!ecran && ecranAppOuvert(portee, ecran);
+}

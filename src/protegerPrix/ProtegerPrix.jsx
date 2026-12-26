@@ -10,6 +10,7 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Groupe, Segmente, Bouton } from '../natif/index.js';
 import { REGLE_PRIX_CLE, REGLE_PRIX_BORNES, regleGeneralePct } from '../plancherPrix.js';
+import { roNormalise } from '../regleOffresReglage.js';
 import './protegerPrix.css';
 
 // L'état lu : { choix: 'regle' | 'mini' | null, pct: entier | null }. `choix` null ⇒ jamais choisi (la question se pose).
@@ -44,7 +45,10 @@ export default function ProtegerPrix({ load, save, onPoserMini = null }) {
     return () => window.removeEventListener('vrm:nuage-relu', relire);
   }, [lire]);
   const ecrire = (choix, pct) => {
-    const v = { v: 1, choix, pct: choix === 'regle' && pct != null ? pct : null };
+    // (26 déc.) la même règle que la page « Offres » de l'extension : ce qu'elle y a réglé (le bas, laisser ou refuser) reste, la date suit.
+    const avant = typeof load === 'function' ? load(REGLE_PRIX_CLE, null) : null;
+    const n = roNormalise({ choix, pct: choix === 'regle' && pct != null ? pct : null }, avant, Date.now(), 'app');
+    const v = n.ok ? n.valeur : { v: 1, choix, pct: choix === 'regle' && pct != null ? pct : null };
     if (typeof save === 'function') save(REGLE_PRIX_CLE, v);
     setEtat(protectionLue(v));
   };

@@ -131,6 +131,9 @@ function PuceCode({ code, grande = false }) {
 // La photo d'une paire vient de la vente VINTED reliée (`photoDe`) : elle passe par la règle des photos
 // Vinted de l'app (`PhotoVinted`, reçue en `Photo`) — jamais un <img> nu (audit-photos-vinted).
 const PhotoBoite = createContext(null);
+// (26 déc., e-mails dès 9,99 €) Les gestes que l'offre laisse voir (src/abonnement/porteApp.js `gesteEmailMontre`) ; sans filtre, tous.
+const GestesPermis = createContext(null);
+const useGestes = (e, delies) => { const f = useContext(GestesPermis); const l = e ? gestesEmail(e, delies) : []; return f ? l.filter(f) : l; };
 const REMPLIT = { width: '100%', height: '100%', objectFit: 'cover', display: 'block' };
 function PhotoPaire({ src, className, data }) {
   const Photo = useContext(PhotoBoite);
@@ -146,13 +149,13 @@ function Compris({ e, delies, photo, onGeste }) {
   const t = titreSimple(e, delies);
   const h = carteHeros(e, delies);
   const lecture = ceQueVrmAFait(e, delies);
-  const gestes = gestesEmail(e, delies);
+  const gestes = useGestes(e, delies);
   const aVerifier = lecture && (lecture.etat === 'verifier' || lecture.etat === 'incompris');
   // Un nombre, une fois : ce que les faits disent déjà sort de la ligne de détails.
   const dejaDit = (x) => (h && ((h.code && /^code /.test(x)) || (h.lieu && h.lieu.nom && x === (e.resume && e.resume.lieu)) || (h.limite && /avant le /.test(x)) || (h.montant && x.endsWith('€') && x.includes(h.montant.replace(/\s*€$/, ''))) || (h.article && (x === h.article || x === `sur ${h.article}`)) || (h.num && x === `N°${h.num}`)));
   const details = t.details.filter((x) => !dejaDit(x) && !/^code pas encore lu$/.test(x));
   const tp = h.transporteur ? cleTransporteur(h.transporteur) : null;
-  const relies = gestes.filter((g) => g.ident);
+  const relies = gestesEmail(e, delies).filter((g) => g.ident);   // un geste caché par l'offre n'enlève pas le lien
   return (
     <section className="n-mail-compris-carte" data-boite-heros={h.genre} data-boite-haut="" data-etat={lecture.etat} aria-label={tr('mail.compris')}>
       <p className="n-mail-compris-sur">{tr('mail.compris')}</p>
@@ -263,7 +266,7 @@ function Lecture({ id, entetes, delies, onFermer, onAller, onNum, plein, FermeAu
   const e = m && m.email;
   const photo = e && photoDe ? photoDe(e) : null;
   const pdfConnu = e && e.resume && e.resume.pdf === 1;
-  const gestes = e ? gestesEmail(e, delies) : [];
+  const gestes = useGestes(e, delies);
   const aller = (g) => (g.k === 'num' ? onNum && onNum(g.num) : onAller && onAller(g.url));
   const contenu = (
     <article className="n-mail-lecture" data-boite-lecture={id} data-plein={plein ? '1' : '0'} aria-label={tr('emails.eMailOuvert')} aria-busy={m === undefined ? 'true' : undefined}>
@@ -322,7 +325,8 @@ const SEUIL_GLISSE = 76;
 const Ligne = memo(function Ligne({ e, delies, ouvert, lu, photo, onOuvrir, onLu, maintenant, attrsSerie = null, caseSerie = null, range = false, onRanger = null, onAction = null }) {
   // (20 déc., emails-utiles) Ce que l'e-mail CONCERNE, à droite de sa ligne : le geste qu'il permet vers l'article, la vente, l'achat
   // ou le colis relié PAR IDENTITÉ (`gestesEmail`, §5 : rien de retrouvé par titre). Le toucher sur la ligne ouvre l'e-mail brut.
-  const action = onAction ? (gestesEmail(e, delies).find((x) => x.principal) || null) : null;
+  const gestesLigne = useGestes(e, delies);
+  const action = onAction ? (gestesLigne.find((x) => x.principal) || null) : null;
   const r = rubriqueEmail(e);
   const t = titreSimple(e, delies);
   const l = ligneEmail(e, delies, maintenant);
@@ -817,7 +821,7 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
 // `ecrireLus(gestes)` : l'écriture des lus (src/emailsLusEcriture.js) ; `photoDe(e)` : la photo de la paire
 // reliée PAR IDENTITÉ (n° de transaction), ou `null`.
 const VUES = ['boite', 'relier'];
-export default function BoiteEmails({ headers, delies: deliesRecus = {}, onAller, onNum, onAdresses, FermeAuRetour, vueInitiale = 'boite', reglages = null, aRelier, boites = [], compteInitial = '', lireDernier, ecrireLus, photoDe, Photo = null, ranges = null, onRanger = null }) {
+export default function BoiteEmails({ headers, delies: deliesRecus = {}, onAller, onNum, onAdresses, FermeAuRetour, vueInitiale = 'boite', reglages = null, aRelier, boites = [], compteInitial = '', lireDernier, ecrireLus, photoDe, Photo = null, ranges = null, onRanger = null, gesteMontre = null }) {
   // L'app repasse un objet neuf à chaque rendu : on le garde tant que son CONTENU ne change pas.
   const deliesCle = JSON.stringify(deliesRecus || {});
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -850,6 +854,7 @@ export default function BoiteEmails({ headers, delies: deliesRecus = {}, onAller
   };
   return (
     <PhotoBoite.Provider value={Photo}>
+    <GestesPermis.Provider value={gesteMontre}>
     <section className="n-mail" data-boite-emails="" data-vue={vue}>
       {vue === 'boite' ? <Boite headers={headers} delies={delies} onAller={onAller} onNum={onNum} FermeAuRetour={FermeAuRetour} onRelier={() => setVue('relier')} ecrireLus={ecrireLus} photoDe={photoDe} ranges={ranges} onRanger={onRanger}
         tete={<ARelier comptes={bandeau} onRelier={relierCompte}/>}/> : null}
@@ -870,6 +875,7 @@ export default function BoiteEmails({ headers, delies: deliesRecus = {}, onAller
         </section>}
       </div> : null}
     </section>
+    </GestesPermis.Provider>
     </PhotoBoite.Provider>
   );
 }

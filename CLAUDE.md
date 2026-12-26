@@ -463,6 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **26 déc. · E-mails reliés et triés dès 9,99 €** (app et onglet de l'extension), sans N° VRM ; Gmail relié par FILTRE par défaut · `2026-12-26-emails-starter.md` · geste : filmer le tuto.
 - **26 déc. · Le robot ne parle que vrai, frais, prouvé, utile, une fois** (`src/robot/parole.js`, `audit-robot-parle-vrai`) · `2026-12-26-robot-parle-vrai.md`.
 - **26 déc. · Promesses rendues vraies** (« corrige tout alors ») : abonné jamais moins que sans abonnement, masquage Vinted sans geste appris, avis annuel, « Renoncer au contrat ici » (jamais de remboursement automatique) · `2026-12-26-promesses-tenues.md` · geste : 043, 069, 072 puis `AFFILIATION_IBAN_CLE`.
 - **26 déc. · Qui a le droit à quoi** : matrice jouée et figée (`audit-acces-matrice`), 7 défauts corrigés (site eBay, webhook) · `2026-12-26-acces-matrice.md`.

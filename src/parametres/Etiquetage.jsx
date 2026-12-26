@@ -18,12 +18,14 @@ import '../styles-impression.css';   // (21 déc.) les tuiles de l'étiquetage :
 import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { C, load, lireFichesPage, reglageTamponsChoisi, ecrireReglageTampons } from '../App.jsx';
-import { REGLES_SKU, MAX_PREFIXE_SKU, lireSku, avecEtiquetage, avecCasesEtiquetage } from '../impression/tampons.js';
+import { REGLES_SKU, MOTS_SKU, MAX_PREFIXE_SKU, lireSku, avecEtiquetage, avecCasesEtiquetage } from '../impression/tampons.js';
+import { numeroDuVendeur } from '../etiquetage/numeroVendeur.js';
+import { reglageNumeroVendeurChoisi } from '../etiquetage/numeroVendeurApp.js';
 
 const raisonSku = (r) => (r === 'ambigu' ? tr('etiq.raison.ambigu') : r === 'descriptionPasLue' ? tr('etiq.raison.descriptionPasLue') : r === 'prefixeVide' ? tr('etiq.raison.prefixeVide') : tr('etiq.raison.pasTrouve'));
 export { raisonSku };
-const libRegle = (r) => (r === 'description' ? tr('etiq.regle.description') : r === 'prefixe' ? tr('etiq.regle.prefixe') : tr('etiq.regle.titre'));
-const ditRegle = (r) => (r === 'description' ? tr('etiq.regle.description.dit') : r === 'prefixe' ? tr('etiq.regle.prefixe.dit') : tr('etiq.regle.titre.dit'));
+const libRegle = (r) => (r === 'numero' ? tr('etiq.regle.numero') : r === 'mots_titre' ? tr('etiq.regle.motsTitre') : r === 'mots_desc' ? tr('etiq.regle.motsDesc') : r === 'description' ? tr('etiq.regle.description') : r === 'prefixe' ? tr('etiq.regle.prefixe') : tr('etiq.regle.titre'));
+const ditRegle = (r) => (r === 'numero' ? tr('etiq.regle.numero.dit') : r === 'mots_titre' ? tr('etiq.regle.motsTitre.dit') : r === 'mots_desc' ? tr('etiq.regle.motsDesc.dit') : r === 'description' ? tr('etiq.regle.description.dit') : r === 'prefixe' ? tr('etiq.regle.prefixe.dit') : tr('etiq.regle.titre.dit'));
 const exemplesInventes = () => [
   { id: 'ex1', titre: tr('etiq.ex1.titre'), description: tr('etiq.ex1.desc') },
   { id: 'ex2', titre: tr('etiq.ex2.titre'), description: tr('etiq.ex2.desc') },
@@ -91,6 +93,14 @@ export function ChoixEtiquetage({ tampons, support = 'a4', ecrire }) {
             })}
           </div>
           <div style={aide}>{ditRegle(e.regle)}</div>
+          {e.regle === 'mots_titre' || e.regle === 'mots_desc' ? (
+            <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10 }}>
+              <span style={lib}>{tr('etiq.regle.mots')}</span>
+              <input type="number" data-etiq-mots="" value={e.mots || MOTS_SKU.defaut} min={MOTS_SKU.min} max={MOTS_SKU.max} inputMode="numeric"
+                onChange={(ev) => ecrire(avecEtiquetage(tampons, { mots: Number(ev.target.value) }))}
+                style={{ minHeight: 44, width: 80, border: `1px solid ${C.border}`, borderRadius: 12, padding: '0 12px', fontSize: 16, background: C.bg, color: C.text, fontFamily: 'inherit' }}/>
+            </label>
+          ) : null}
           {e.regle === 'prefixe' ? (
             <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10, flexWrap: 'wrap' }}>
               <span style={lib}>{tr('etiq.prefixe')}</span>
@@ -104,7 +114,7 @@ export function ChoixEtiquetage({ tampons, support = 'a4', ecrire }) {
             {ex.etat === 'charge' ? <div style={aide}>{tr('etiq.apercu.charge')}</div> : (
               <ul style={{ listStyle: 'none', margin: 0, padding: 0, border: `1px solid ${C.border}`, borderRadius: 12, overflow: 'hidden' }}>
                 {ex.liste.map((x, i) => {
-                  const r = lireSku(e, { titre: x.titre, description: x.description });
+                  const r = lireSku(e, { titre: x.titre, description: x.description, numeroVendeur: e.regle === 'numero' ? (numeroDuVendeur({ titre: x.titre, description: x.description }, reglageNumeroVendeurChoisi()).valeur || '') : '' });
                   return (
                     <li key={x.id} data-etiq-exemple={x.id} data-etat={r.etat} data-sku={r.etat === 'lu' ? r.sku : ''} data-raison={r.raison || ''}
                       style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderTop: i ? `1px solid ${C.border}` : 'none', minHeight: 44 }}>

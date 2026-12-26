@@ -10,6 +10,7 @@ export default {
   "esx.carte.bouton": "Pasar a {prix}",
   "esx.carte.lien": "Abrir la extensión",
   "esx.carte.distance": "Controlar la extensión a distancia",
+  "esx.carte.emails": "Ver mis correos ordenados",
   "esx.avantage.stock": "Tu stock y tus números, en un solo lugar",
   "esx.avantage.compta": "Tu contabilidad, tus totales y tus análisis",
   "esx.avantage.ia": "La IA para tus anuncios y tus respuestas",

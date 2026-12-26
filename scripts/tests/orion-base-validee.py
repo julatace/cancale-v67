@@ -199,7 +199,7 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
     # 5.412–5.429, 5.459 (vc-favoris-panneau.js) : fichiers insérés dans un bloc EXISTANT de la base commune — le même bloc, à la même place, dans
     # la base commune et dans le paquet Orion (une fois chacun), retirés ici avant la comparaison à la référence.
     for avant, ajout, apres in ((['vc-depot.js'], ['vc-ecrire.js', 'vrm-appris.js', 'vc-offre-ui.js', 'vc-suppr-ui.js', 'vrm-depot-aussi.js', 'vc-favoris-panneau.js', 'vc-infos.js'], []),
-                                ([], ['vrm-depot.js', 'vrm-publier.js', 'vrm-accueil.js', 'vrm-capte.js'], ['vrm-badge.js'])):   # 5.594 : + vrm-accueil.js, vrm-capte.js ; 5.656 : + vrm-publier.js
+                                ([], ['vrm-depot.js', 'vrm-publier.js', 'vrm-accueil.js', 'vrm-capte.js', 'vrm-tuto.js'], ['vrm-badge.js'])):   # 5.594 : + vrm-accueil.js, vrm-capte.js ; 5.656 : + vrm-publier.js
         for blocs, pre in ((commun['content_scripts'], []), (m_nouveau['content_scripts'], ['compat-orion.js'])):
             avec = [c for c in blocs if c['js'] == [*pre, *avant, *ajout, *apres]]
             assert len(avec) == 1, f'{ajout} : attendu une fois, exactement {[*pre, *avant, *ajout, *apres]} ({[c["js"] for c in blocs if ajout[0] in c["js"]]})'
