@@ -6,6 +6,7 @@ import React from 'react';
 import { CartePoints } from '../CartePoints.jsx';
 import { useReperes, repereDe } from '../../CarteRelais.jsx';
 import { tr } from '../../i18n/index.js';
+import './carte-retraits-ordi.css';   // la taille de la carte, avant qu'elle se mesure
 
 // `points` : [{ cle, n, nom, p }] — les points qui ont des colis comptés ; `onPoint(cle)` : aller au cadre du point.
 export default function CarteRetraitsOrdi({ points = [], onPoint = null }) {

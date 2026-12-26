@@ -122,8 +122,7 @@
   .vrm-main[data-ecran="achats"] .av3-ordi .n-v3-liste > .n-v3-ligne::before, .vrm-main[data-ecran="achats"] .av3-ordi .n-v3-liste > .n-v3-ligne::after { display: none !important; }
   /* La carte géographique, en tête : tous les points, le nombre de colis sur chacun. */
   .vrm-main[data-ecran="achats"] .av3-ordi .av3-carte-geo { margin: 0 0 14px !important; }
-  .vrm-main[data-ecran="achats"] .av3-ordi .av3-carte-geo > .n-cp { height: 220px !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; background: var(--ro-1) !important; }
-  .vrm-main[data-ecran="achats"] .av3-carte-geo .n-cp-fond { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; }   /* la feuille de MapLibre le remettait en « relative » : hauteur 0, carte vide */
+  .vrm-main[data-ecran="achats"] .av3-ordi .av3-carte-geo > .n-cp { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; background: var(--ro-1) !important; }
   .vrm-main[data-ecran="achats"] .av3-carte-geo .n-cp-attr { background: var(--ro-page) !important; color: var(--ro-t3) !important; font: 400 11px/16px var(--n-police) !important; }
   .vrm-main[data-ecran="achats"] .av3-carte-geo .n-cp-repere { min-width: 34px !important; height: 30px !important; border: 0 !important; background: var(--ro-t) !important; color: var(--ro-sur) !important; font: 600 13px/18px var(--n-police) !important; box-shadow: 0 2px 10px rgb(0 0 0 / .5) !important; cursor: pointer; }
   /* L'en-tête d'un point : le logo du transporteur, le nom, « N arrivés », l'adresse. */

@@ -1,0 +1,4 @@
+/* La carte des colis à retirer (ordinateur) : sa taille est posée AVANT que MapLibre la mesure (cette feuille arrive avec le composant).
+   Sans elle, la feuille de MapLibre remet le fond en `position: relative` : hauteur 0, points cadrés hors de la vue, carte vide. */
+.av3-carte-geo > .n-cp.n-cp { position: relative !important; height: 220px !important; overflow: hidden !important; }
+.av3-carte-geo .n-cp-fond.n-cp-fond { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; }
