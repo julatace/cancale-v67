@@ -109,7 +109,7 @@ export default {
   "ac.a.ebay.pq": "Usano l’API ufficiale di eBay, spenti per impostazione predefinita, mai sotto la tua soglia.",
   "ac.a.favorisAuto.t": "Messaggi automatici ai preferiti",
   "ac.a.favorisAuto.court": "Un messaggio per ogni nuovo preferito",
-  "ac.a.favorisAuto.fait": "Ogni nuovo preferito riceve il tuo messaggio, con la tua offerta se c’è.",
+  "ac.a.favorisAuto.fait": "Il tuo messaggio e la tua offerta, a ogni preferito",
   "ac.a.favorisAuto.pq": "La coda vive sul server, l’estensione invia: 1 messaggio ogni 20–60 s, al massimo 15 all’ora. L’offerta non scende mai sotto la tua soglia. Spegnere qui ferma subito la coda; il tuo messaggio si regola nell’estensione.",
   "ac.a.favorisAuto.g1": "Mai sotto la tua soglia",
   "ac.a.favorisAuto.g2": "Al massimo 15 all’ora, a caso",

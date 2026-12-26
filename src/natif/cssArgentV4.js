@@ -11,7 +11,7 @@ export function chargerCssArgentV4() {
 // CHAQUE écran ; elle part maintenant à l'ouverture du Menu, qui attend qu'elle soit arrivée pour se dessiner (rien ne bouge).
 let promesseMenu = null, menuPret = false;
 export function chargerCssMenuV4() {
-  if (!promesseMenu) promesseMenu = import('./v4-menu.css').then(() => { menuPret = true; }, () => { promesseMenu = null; });
+  if (!promesseMenu) promesseMenu = import('./v4-menu.css').then(() => import('./refonte-onglets.css')).then(() => { menuPret = true; }, () => { promesseMenu = null; });
   return promesseMenu;
 }
 export const cssMenuV4Pret = () => menuPret;

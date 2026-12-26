@@ -45,7 +45,7 @@ export default {
   "etqv.apercu.pasSu": "Listings not read: —",
   "etqv.apercu.resume": "{lus} numbers read out of {total} listings · {q} to confirm",
   "etqv.apercu.question": "to confirm",
-  "etqv.apercu.pied": "{p} photos read here, {n} numbers saved, {m} listings edited",
+  "etqv.apercu.pied": "{p} photos · {n} nos. · {m} edited",
   "etqv.mes.titre": "My numbers",
   "etqv.mes.pied": "Separate from VRM numbers. Tap to correct.",
   "etqv.mes.main": "Written by you",

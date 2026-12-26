@@ -51,6 +51,7 @@ import { tr, nombre, localeCourante } from './i18n/index.js';
 import { ChoixCompte, titreCompte } from './natif/ChoixCompte.jsx';   // (4 déc., lot selecteur-comptes) LE choix de compte
 import { comptesDesAdresses, rangerComptes } from './choixCompte.js';
 import { trj } from './i18n/react.js';
+import './natif/refonte-onglets.css';
 import './boite-emails.css';   // le cadre du message d'origine et l'ancienne scène (adresse VRM pas ouverte)
 import './emails-mail.css';
 
@@ -322,7 +323,7 @@ function Lecture({ id, entetes, delies, onFermer, onAller, onNum, plein, FermeAu
 // faits courts, le geste en ambre s'il est proche). À droite, le code de retrait copiable ou la photo.
 // Au doigt : glisser à droite = lu / non lu, à gauche = Ranger (rien n'est jamais caché sans un mot).
 const SEUIL_GLISSE = 76;
-const Ligne = memo(function Ligne({ e, delies, ouvert, lu, photo, onOuvrir, onLu, maintenant, attrsSerie = null, caseSerie = null, range = false, onRanger = null, onAction = null }) {
+const Ligne = memo(function Ligne({ e, delies, ouvert, lu, photo, onOuvrir, onLu, maintenant, attrsSerie = null, caseSerie = null, range = false, onRanger = null, onAction = null, codeEnTete = false }) {
   // (20 déc., emails-utiles) Ce que l'e-mail CONCERNE, à droite de sa ligne : le geste qu'il permet vers l'article, la vente, l'achat
   // ou le colis relié PAR IDENTITÉ (`gestesEmail`, §5 : rien de retrouvé par titre). Le toucher sur la ligne ouvre l'e-mail brut.
   const gestesLigne = useGestes(e, delies);
@@ -406,7 +407,7 @@ const Ligne = memo(function Ligne({ e, delies, ouvert, lu, photo, onOuvrir, onLu
       </span>
       {!code && photo ? <PhotoPaire className="n-mail-vignette" src={photo} data={{ 'data-boite-vignette': '' }}/> : null}
     </button>
-    {code ? <PuceCode code={code}/> : null}
+    {code && !codeEnTete ? <PuceCode code={code}/> : null}
     {!code && action ? <button type="button" className="n-mail-action" data-mail-ligne-action={action.k} data-mail-ident={action.ident || ''} aria-label={enClair(action.mot)}
       title={action.ident ? tr('mail.relie', { ident: enClair(action.ident) }) : undefined}
       onClick={(ev) => { ev.stopPropagation(); onAction(action); }}>
@@ -414,6 +415,35 @@ const Ligne = memo(function Ligne({ e, delies, ouvert, lu, photo, onOuvrir, onLu
     </button> : null}
   </li>;
 });
+
+// ── LES CODES DE RETRAIT EN TÊTE, AU TÉLÉPHONE (26 déc.) ── comme les achats à retirer (style validé par Julien) : la photo (l'achat relié
+// PAR IDENTITÉ, sinon la marque de l'expéditeur) à côté du code en gros, à faire glisser. Le code LU dans l'e-mail (`codeSurLigne`),
+// son délai pas passé (sans délai lu : un e-mail de moins de 8 jours) ; un code une fois. Toucher le code le copie, le bas ouvre l'e-mail.
+function codesEnTete(emails, delies, maintenant) {
+  const vus = new Set(), L = [];
+  for (const e of emails || []) {
+    const code = codeSurLigne(e); if (!code || vus.has(code)) continue;
+    const h = carteHeros(e, delies, maintenant); const t = Date.parse(dateEmail(e) || '');
+    if (h.limite && h.limite.jours != null ? h.limite.passe : !(maintenant - t < 8 * 864e5)) continue;
+    vus.add(code); L.push({ e, code, h });
+  }
+  return L;
+}
+function CarteCode({ x, photo, onOuvrir }) {
+  const { e, code, h } = x;
+  const [copie, setCopie] = useState(false);
+  useEffect(() => { if (!copie) return undefined; const t = setTimeout(() => setCopie(false), 1600); return () => clearTimeout(t); }, [copie]);
+  const brut = String(code).replace(/\s+/g, '');
+  const lieu = h.lieu && h.lieu.nom ? h.lieu.nom : expediteurLisible(e.from);
+  return <div className="ro-mc" data-ro-code={e.id} data-photo={photo ? '' : undefined}>
+    <button type="button" className="ro-mc-code" onClick={async () => setCopie(await copier(brut))} data-boite-code-copier={brut} data-copie={copie ? '1' : undefined} aria-label={copie ? tr('emails.codeCopie', { code: String(code) }) : tr('emails.copierCodeRetrait', { code: String(code) })}>
+      <span className="ro-mc-photo" aria-hidden="true">{photo ? <PhotoPaire className="ro-mc-img" src={photo}/> : <Avatar from={e.from} grande type={rubriqueEmail(e)}/>}</span>
+      <span className="ro-mc-droite"><b className="vrm-sensible" data-stream-type="code" data-large={((l) => (l <= 4 ? 'g' : l <= 7 ? 'm' : 'p'))(Math.max(...String(code).split(/\s+/).map((y) => y.length)))}>{code}</b><small>{copie ? tr('emails.copie') : tr('mail.copierCode')}</small></span>
+    </button>
+    <button type="button" className="ro-mc-pied" onClick={() => onOuvrir(e)} data-ro-code-ouvrir={e.id} aria-label={tr('ro.mail.ouvrir') + ' · ' + lieu}>
+      <b>{lieu}</b>{h.limite && h.limite.date ? <span>{tr('ro.mail.jusquau', { d: enClair(h.limite.date) })}</span> : null}</button>
+  </div>;
+}
 
 // Une PILE : une rafale d'e-mails identiques, en une ligne qui se déplie.
 function Pile({ p, rendre, deplie, onDeplier, lus, delies, maintenant }) {
@@ -665,9 +695,13 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
   } }));
   // Le geste d'une ligne : le N° ouvre sa fiche, le reste son écran (la même règle que la lecture, `aller`).
   const actionLigne = useCallback((g) => (g.k === 'num' ? onNum && onNum(g.num) : onAller && onAller(g.url)), [onNum, onAller]);
+  // (26 déc.) Au téléphone, sans recherche ni filtre étranger aux colis : les codes à retirer, avant la liste.
+  const enTete = !large && pages && !cherche && !motLocal && !nonLus && !aVerif && (!rubrique || rubrique === 'colis' || rubrique === 'codes') ? codesEnTete(pages.emails, delies, maintenant) : [];
+  // Un e-mail montré en tête n'est pas redit dans la liste (sauf pendant une sélection : tout s'y coche).
+  const dejaEnTete = (it) => !serie.actif && it.k !== 'pile' && enTete.some((x) => x.e.id === it.e.id);
   const rendreEmail = (e) => <Ligne key={e.id} e={e} delies={delies} ouvert={ouvert === e.id} lu={luDe(e)} photo={photoLigne(e)} onOuvrir={ouvrir} onLu={onLu} maintenant={maintenant}
     attrsSerie={serie.ligne(String(e.id))} caseSerie={serie.actif ? <CaseSerie serie={serie} cle={String(e.id)} etiquette={e.subject || tr('emails.eMailSans')}/> : null}
-    range={estRange(ranges, e.id)} onRanger={onRanger} onAction={actionLigne}/>;
+    range={estRange(ranges, e.id)} onRanger={onRanger} onAction={actionLigne} codeEnTete={enTete.some((x) => x.e.id === e.id)}/>;
   const N = nombres.current || {};
   const segActif = nonLus ? '' : segmentDesFiltres({ rubrique, aVerif });
   const MOT_SEG = { atraiter: tr('v2.mail.atraiter'), colis: tr('v2.mail.colis'), ventes: tr('v2.mail.ventes'), achats: tr('v2.mail.achats'), tout: tr('v2.mail.tout') };
@@ -779,8 +813,12 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
               : rubrique ? <Vide icone={Ic.lu} phrase={tr('emails.aucunEMail2', { motRubrique: String(motRubrique) })} action={<Bouton onClick={() => choisirSeg('tout')} attrs={{ 'data-boite-etat-geste': 'tout' }}>{tr('mail.vide.voirTout')}</Bouton>}/>
               : <Vide icone={<Glyphe nom="mail" taille={40}/>} phrase={tr('emails.boiteVrmVide')} detail={tr('mail.vide.relierDetail')} action={<Bouton variante="plein" onClick={onRelier} attrs={{ 'data-boite-etat-geste': 'relier' }}>{tr('v2.mail.relier')}</Bouton>}/>}
           </div> : null}
+          {enTete.length ? <section className="ro-mcs" data-ro-codes={String(enTete.length)} aria-label={tr('ro.mail.codes')}>
+            <h2 className="ro-titre">{tr('ro.mail.codes')} <small>{nombre(enTete.length)}</small></h2>
+            <div className="ro-rail">{enTete.map((x) => <CarteCode key={x.code} x={x} photo={photoLigne(x.e)} onOuvrir={ouvrir}/>)}</div>
+          </section> : null}
           {groupes.length > 0 ? <div key={segActif || rubrique || (nonLus ? 'nonlus' : 'tout')} className="n-mail-liste" data-boite-liste="" data-n-fondu="">
-            {groupesV.map((g) => (g.items.length ? <section key={g.cle} className={'n-mail-jour' + (g.famille ? ' n-mail-famille' : '')} data-boite-jour={g.famille ? undefined : g.mot} data-mail-famille={g.famille || undefined}
+            {groupesV.map((g0) => { const items = enTete.length ? g0.items.filter((it) => !dejaEnTete(it)) : g0.items; return items === g0.items ? g0 : { ...g0, items, ...(g0.famille === 'codes' ? { mot: tr('ro.mail.autres') } : {}), emails: items.flatMap((it) => (it.k === 'pile' ? it.emails : [it.e])) }; }).map((g) => (g.items.length ? <section key={g.cle} className={'n-mail-jour' + (g.famille ? ' n-mail-famille' : '')} data-boite-jour={g.famille ? undefined : g.mot} data-mail-famille={g.famille || undefined}
               data-mail-famille-n={g.famille ? String(g.emails.length) : undefined} aria-label={enClair(g.mot)}>
               {g.famille ? <h2 className="n-mail-jour-titre n-mail-famille-titre" data-ambre={g.famille === 'averifier' ? '1' : undefined}>
                 <span className="n-mail-famille-ic" aria-hidden="true"><Glyphe nom={ICONE_FAMILLE[g.famille] || 'mail'} taille={15}/></span>

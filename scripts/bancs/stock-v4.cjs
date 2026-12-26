@@ -3,7 +3,7 @@
 //
 // Base : Étagère A (6 × 2), Étagère B (6 × 2), Portant P (7 crochets) ; 30 paires dont 27 dans une case (A4, A11, B8, P3 libres)
 // et 3 « à ranger » (N° 31, 32, 33) ; 50 titres IDENTIQUES (« Nike Dunk Low 42 ») : seule l'identité du N° désigne une paire (§5).
-//   V1  vue d'ensemble : « 30 · Paires », « 3 · À ranger » ; « Étagère A · 2 cases libres », B · 1, « Portant P · 1 crochet libre »
+//   V1  vue d'ensemble (26 déc. : l'étagère en photos, un meuble à la fois) : 30 articles, 3 à ranger ; places libres : A 2, B 1, P 1
 //       (data-v4st-libres) ; chaque case porte SON adresse (A1…A12, B1…B12, P1…P7), la libre en pointillé (aucune silhouette) ;
 //   V2  la tête : le rond retour à gauche, la loupe et « ⋯ » à droite, « Stock » en grand titre dessous ;
 //   V3  Étagère A ouverte (17b) : pilules des 3 meubles, cases ≥ 44 px au doigt ; A8 touchée ⇒ allumée, la carte dessous dit
@@ -136,15 +136,18 @@ const CLES_NUM = ['vinted_annonce_numeros', 'vinted_used_numeros', 'vrm_num_doub
       const nums0 = {}; for (const c of CLES_NUM) nums0[c] = JSON.stringify(await ls(pg, c));
       const slots0 = await ls(pg, 'vrm_slots');
       // V1
-      const v1 = await pg.evaluate(() => {
+      const V1C = []; for (const m of ['mA', 'mB', 'mP']) { await pg.locator(`[data-ro-ep-meuble="${m}"]`).first().tap({ timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(250);
+        V1C.push(...await pg.$$eval('.ro-ep [data-v4st-case]', (cs) => cs.map((c) => ({ c: c.getAttribute('data-v4st-case') + ':' + c.getAttribute('data-v4st-etat') + ':' + c.querySelectorAll('svg, img, .ro-ep-num').length, dit: c.querySelector('.ro-ep-case').textContent.trim() })))); }
+      await pg.locator('[data-ro-ep-meuble="mA"]').first().tap({ timeout: 5000 }).catch(() => {});
+      const v1 = await pg.evaluate((V1C) => {
         const e = document.querySelector('[data-v4st-vue="ensemble"]'); if (!e) return null;
         const lib = (id) => { const t = e.querySelector(`[data-v4st-titre="${id}"]`); return t ? t.getAttribute('data-v4st-libres') : null; };
-        const cases = [...e.querySelectorAll('[data-v4st-case]')].map((c) => c.getAttribute('data-v4st-case') + ':' + c.getAttribute('data-v4st-etat') + ':' + c.querySelectorAll('svg:not(.v4st-j) path').length);
-        const planche = [...e.querySelectorAll('.v4st-planche b, .v4st-lib')].map((x) => x.textContent.trim());
+        const cases = V1C.map((x) => x.c);
+        const planche = V1C.map((x) => x.dit);
         return { paires: (e.querySelector('[data-v4st-paires]') || {}).getAttribute && e.querySelector('[data-v4st-paires]').getAttribute('data-v4st-paires'),
           aRanger: e.querySelector('[data-v4st-a-ranger]') && e.querySelector('[data-v4st-a-ranger]').getAttribute('data-v4st-a-ranger'),
           A: lib('mA'), B: lib('mB'), P: lib('mP'), cases, planche };
-      });
+      }, V1C);
       const attendusLib = [...Array.from({ length: 12 }, (_, i) => 'A' + (i + 1)), ...Array.from({ length: 12 }, (_, i) => 'B' + (i + 1)), ...Array.from({ length: 7 }, (_, i) => 'P' + (i + 1))];
       const libres = v1 ? v1.cases.filter((c) => /:libre:/.test(c)).map((c) => c.split(':')[0]) : [];
       const vides = v1 ? v1.cases.filter((c) => /:libre:0$/.test(c)).length : 0;
