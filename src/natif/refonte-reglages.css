@@ -629,5 +629,16 @@
   .vrm-main .vrm-stock-ferme-titre { box-sizing: border-box !important; display: flex !important; align-items: center !important; height: 60px !important; margin: 0 calc(-1 * var(--ro-marge)) 18px !important; padding: 0 var(--ro-marge) !important; border-bottom: 1px solid var(--ro-filet) !important; font: 600 17px/24px var(--n-police) !important; letter-spacing: -.01em !important; color: var(--ro-t) !important; }
   .vrm-main .vrm-set > .vrm-set-tete { flex-direction: row !important; flex-wrap: nowrap !important; justify-content: flex-start !important; gap: 16px !important; }
   .vrm-main .vrm-set > .vrm-set-tete > .vrm-settings-status { flex: 0 1 auto !important; width: auto !important; margin: 0 !important; padding: 2px 0 0 !important; font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
+  /* B19 · un choix à plusieurs dans un réglage : un contrôle segmenté sur une ligne */
+  .vrm-main .vrm-set [data-sous-ecran] .n-segmente { display: inline-flex !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 2px !important; gap: 2px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
+  .vrm-main .vrm-set [data-sous-ecran] .n-segmente-choix { flex: none !important; width: auto !important; height: 32px !important; min-height: 32px !important; padding: 0 12px !important; border: 0 !important; border-radius: 6px !important; background: transparent !important; box-shadow: none !important; font: 500 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .vrm-set [data-sous-ecran] .n-segmente-choix:is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [data-n-choisi]) { background: var(--ro-3) !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-set .vrm-pm4-pilule { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t2) !important; font: 500 13px/18px var(--n-police) !important; }
+  .vrm-main .vrm-set .vrm-pm4-pilule:is([aria-pressed="true"], [aria-checked="true"], .is-actif) { background: var(--ro-3) !important; color: var(--ro-t) !important; border-color: var(--ro-t3) !important; }
+  .vrm-main .n-page-plein { position: static !important; }
+  .vrm-main .vrm-set [data-sous-ecran] .n-segmente { width: max-content !important; max-width: 100% !important; align-self: flex-start !important; }
+  .vrm-main .n-fsc-colle .n-fsc-defile { align-items: center !important; gap: 6px !important; margin: 0 !important; padding: 0 !important; height: 44px !important; }
+  .vrm-main .n-fsc-colle .n-fsc-defile > * { margin: 0 !important; flex: none !important; }
+  .vrm-main .n-fsc-colle .n-fsc-defile > .n-fp-paslu { color: var(--ro-t3) !important; padding: 0 6px !important; display: inline-flex !important; align-items: center !important; }
 }
 }

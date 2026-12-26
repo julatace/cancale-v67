@@ -66,7 +66,7 @@ export function BoutonVoyant({ base, entetes, Icon = null, onMaj = null, forme =
   const { e, caps, maintenant, F } = useVoyant({ base, entetes });
   const [ouvert, setOuvert] = React.useState(false);
   // (26 déc.) Les comptes ouverts en ce moment (en action ou en lecture) : la surbrillance de leur photo partout (src/natif/CompteV4.jsx).
-  React.useEffect(() => { poserComptesConnectes(e.comptes.filter((c) => ['agit', 'lecture', 'retard'].includes(c.etat)).map((c) => ({ uid: c.id, site: c.site }))); }, [e]);
+  React.useEffect(() => { poserComptesConnectes(e.comptes.filter((c) => c.ouvert === true).map((c) => ({ uid: c.id, site: c.site }))); }, [e]);
   React.useEffect(() => { const f = () => setOuvert(true); window.addEventListener('vrm:voyant-ouvrir', f); return () => window.removeEventListener('vrm:voyant-ouvrir', f); }, []);
   const visibles = e.comptes.slice().sort((a, b) => (a.etat === 'agit' ? 0 : 1) - (b.etat === 'agit' ? 0 : 1)).slice(0, 3);
   const phrase = phraseGlobale(e, maintenant);
