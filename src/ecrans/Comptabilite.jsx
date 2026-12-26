@@ -8111,7 +8111,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const apresRetraitAtelier = (e) => {
     if (!e) return;
     noterArrivees([e]);
-    try { if (scanOuvert || relaisOuvert) { retraitsANumeroter.current.push(e); return; } } catch (_) {}
+    try { window.dispatchEvent(new CustomEvent('vrm:colis-retire', { detail: { tx: e.tx || '', suivi: e.suivi || '' } })); } catch (_) {}
+    try { if (scanOuvert || relaisOuvert || window.__vrmComptoir) { retraitsANumeroter.current.push(e); return; } } catch (_) {}
     ouvrirAtelierArrivee([e]);
   };
   const markCollected = (t) => { const id = gesteCollecte(t, true); try { apresRetraitAtelier(entreeArriveeColis(t)); } catch (_) {} return id; };
@@ -23283,6 +23284,19 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return out;
   };
   const retirerRelais = (x) => { const t = (x && x.src && x.src.t) || null, o = (x && x.src && x.src.o) || null; if (t) return markCollected(t); if (o) return markPickupDone(o); return null; };
+  // (26 déc., Julien : « plus de fonctionnalités pour retrait ») « TOUT RETIRÉ ICI » : les colis d'un point en UN geste, annulable d'un toucher (les mêmes
+  // écritures que « Retiré », par colis). Les achats attendent dans Ma journée (`noterArrivees`), sans ouvrir une feuille par colis.
+  const retirerTousRelais = (xs) => {
+    const at = new Date().toISOString(), ops = [], vus = new Set();
+    for (const x of xs || []) { const t = (x && x.src && x.src.t) || null, o = (x && x.src && x.src.o) || (x && x.transaction_id != null ? x : null);
+      if (t) for (const k of clesDuColis(t)) { if (vus.has(k)) continue; vus.add(k); ops.push({ k: 'vrm_colis_collected', type: 'ensemble', id: k, apres: true, avant: collected.has(k) }, { k: 'vrm_colis_collected_at', type: 'cle', id: k, apres: at, avant: collectedAt[k] }); }
+      else if (o && o.transaction_id != null && !vus.has('v:' + o.transaction_id)) { const k = String(o.transaction_id); vus.add('v:' + k); ops.push({ k: 'vinted_pickup_done', type: 'cle', id: k, apres: at, avant: pickupDone[k] }); }
+      try { const e = t ? entreeArriveeColis(t) : o ? entreeAvecPaye(o) : null; if (e) { noterArrivees([e]); window.dispatchEvent(new CustomEvent('vrm:colis-retire', { detail: { tx: e.tx || '', suivi: e.suivi || '' } })); } } catch (_) {} }
+    if (!ops.length) return null;
+    return gesteVrm(tr('gr.tousRetires', { n: (xs || []).length }), ops, { vrm_colis_collected: setCollected, vrm_colis_collected_at: setCollectedAt, vinted_pickup_done: setPickupDone }, null, 'colis.retire');
+  };
+  // Le comptoir (src/natif/Guichet.jsx) refermé : les achats retirés un par un passent alors à la suite, comme après le mode relais.
+  useEffect(() => { const f = () => { if (!retraitsANumeroter.current.length) return; const l = retraitsANumeroter.current; retraitsANumeroter.current = []; ouvrirAtelierArrivee(l); }; window.addEventListener('vrm:comptoir-ferme', f); return () => window.removeEventListener('vrm:comptoir-ferme', f); }, []);
   const [preparerOuvert, setPreparerOuvert] = useState(false);
   // (14 nov., lot colis-plus 97, 101) Les « Colis fait » datés (le stock de fournitures, comme au Stock) et le
   // bénéfice de chaque colis lu dans le relevé de Ventes, PAR SA TRANSACTION (src/tempsColis.js) — rien d'écrit.
@@ -33840,7 +33854,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                           return { etat: e ? (e.ouvert ? 'ouvert' : 'ferme') : '', phrase: phraseOuverture(e) || (e ? '' : texteHoraires(h)), jour }; },
                         // (24 nov., retrait-parfait) Au comptoir : « Retiré » sur SON toucher = le geste d'avant (`retirerRelais` : markCollected /
                         // markPickupDone, annulable — il rend l'identifiant du geste), « Annuler », et « Détails » = la feuille d'avant (openQrView).
-                        retirer: (x) => retirerRelais(x),
+                        retirer: (x) => retirerRelais(x), retirerTous: (xs) => retirerTousRelais(xs),
+                        // (26 déc.) Après « Retiré » : la commande sur Vinted (tout est bon, un problème) et l'atelier (mettre en vente), seulement pour un achat RELIÉ.
+                        apresRetrait: (x) => { const t = (x && x.src && x.src.t) || null, o = (x && x.src && x.src.o) || (t ? commandeRetrait(t) : null); if (!o) return null;
+                          return { lien: lienConv(o) || '', vendre: () => { retraitsANumeroter.current = retraitsANumeroter.current.filter((e) => String(e.tx) !== String(o.transaction_id)); ouvrirAtelierArrivee([entreeAvecPaye(o)]); } }; },
                         annuler: (id) => { try { _gestes.annuler(id); } catch (_) {} },
                         details: (x) => { const t = (x.src && x.src.t) || null, o = (x.src && x.src.o) || null; if (!t && !o) return null;
                           return () => openQrView(t ? (x.code && codeRetrait(t.code) !== x.code ? { ...t, code: x.code } : t) : ligneRetraitVinted(o)); },

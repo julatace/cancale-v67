@@ -15,6 +15,7 @@
 //  par la règle d'avant (`pickupUnion`), la carte du point se refait toute seule ; la feuille garde sa copie (« Retiré ✓ »).
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { suivantAuComptoir } from '../colis/gestesRetrait.js';
 import { createPortal } from 'react-dom';
 import { tr, localeCourante } from '../i18n/index.js';
 import { useEcranAllume } from '../ModeRelais.jsx';
@@ -104,7 +105,18 @@ function QrGrand({ src, titre }) {
   );
 }
 
-function Diapo({ x, aides, Photo, Icon = null, etat, onRetire, onAnnuler, loc, actif, nomPoint = '', transp = '' }) {
+// (26 déc.) LA TRANSITION : la photo et le QR touchés grandissent depuis leur place (240 ms ; mouvement réduit ⇒ rien). Posé par l'écran au toucher.
+const DEPART = { at: 0, photo: null, qr: null };
+export function noterDepart(el) { const b = (q) => { const e = el && el.querySelector(q); const r = e && e.getBoundingClientRect(); return r && r.width > 8 ? r : null; }; Object.assign(DEPART, { at: Date.now(), photo: b('.apt-photo img, .av3-photo-achat img'), qr: b('.apt-montrer.est-qr img, .av3-cr-qr img') }); }
+const grandir = (boite) => {
+  if (Date.now() - DEPART.at > 1200 || !boite || typeof boite.animate !== 'function') return;
+  try { if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (_) {}
+  for (const [q, de] of [['.n-gc-photo', DEPART.photo], ['.n-gc-qr', DEPART.qr]]) { const e = de && boite.querySelector(q), a = e && e.getBoundingClientRect(); if (!a || a.width < 8) continue;
+    e.animate([{ transformOrigin: '0 0', transform: `translate(${de.left - a.left}px, ${de.top - a.top}px) scale(${de.width / a.width}, ${de.height / a.height})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2, 0, 0, 1)' }); }
+  DEPART.at = 0;
+};
+
+function Diapo({ x, aides, Photo, Icon = null, apres = null, etat, onRetire, onAnnuler, loc, actif, nomPoint = '', transp = '' }) {
   const rg = rangeeRetrait(x) || { limite: {} };
   const conflit = Array.isArray(x.codesDesaccord) && x.codesDesaccord.length > 1;
   const code = conflit ? '' : String(x.code || '');
@@ -160,6 +172,10 @@ function Diapo({ x, aides, Photo, Icon = null, etat, onRetire, onAnnuler, loc, a
       <div className="n-gc-geste">
         {retire ? <>
           <span className="n-gc-fait" role="status" data-gc-retire-fait=""><span aria-hidden="true">✓</span> {tr('retraits.g.retireFait')}</span>
+          {apres ? <span className="n-gc-apres">
+            {apres.lien ? <a className="n-gc-b" href={apres.lien} target="_blank" rel="noopener noreferrer" data-gc-bon="">{tr('gr.bon')}</a> : null}
+            {apres.lien ? <a className="n-gc-b" href={apres.lien} target="_blank" rel="noopener noreferrer" data-gc-probleme="">{tr('gr.probleme')}</a> : null}
+            {apres.vendre ? <button type="button" className="n-gc-b" data-gc-vendre="" onClick={apres.vendre}>{tr('gr.vendre')}</button> : null}</span> : null}
           {etat.id != null && onAnnuler ? <button type="button" className="n-gc-b" data-gc-annuler="" onClick={onAnnuler}>{tr('retraits.g.annuler')}</button> : null}
         </> : onRetire ? <button type="button" className="n-gc-b is-plein" data-gc-retirer={x.cle || x.id} onClick={onRetire}><span className="n-gc-v4-coche" aria-hidden="true"><IconeV3 nom="coche" taille={18}/></span>{tr('retraits.g.retire')}</button> : null}
         {aides.details && aides.details(x) ? <button type="button" className="n-gc-b is-lien" data-gc-details="" onClick={aides.details(x)}>{tr('retraits.g.details')}</button> : null}
@@ -176,7 +192,7 @@ export function Guichet(props) {
   React.useEffect(() => { let vivant = true; chargerCssArgentV4().then(() => { if (vivant) setPret(true); }); return () => { vivant = false; }; }, []);
   return pret ? <GuichetCorps {...props}/> : null;
 }
-function GuichetCorps({ point, colis = [], depart = '', aides, Photo, Icon, Logo, nomPoint = '', onFermer }) {
+function GuichetCorps({ point, colis = [], depart = '', aides, Photo, Icon, Logo, nomPoint = '', envoyer = null, onFermer }) {
   const [liste] = React.useState(() => colis.filter(Boolean));   // la copie : un colis retiré reste ici « Retiré ✓ »
   const [etats, setEtats] = React.useState({});
   const i0 = Math.max(0, liste.findIndex((x) => (x.cle || x.id) === depart));
@@ -199,14 +215,24 @@ function GuichetCorps({ point, colis = [], depart = '', aides, Photo, Icon, Logo
   const aller = (k) => { const r = rail.current; if (!r || k < 0 || k >= n) return; setIdx(k); verrou.current = Date.now() + 900;
     try { r.scrollTo({ left: k * r.clientWidth, behavior: 'smooth' }); } catch (_) { r.scrollLeft = k * r.clientWidth; }
     setTimeout(() => { verrou.current = 0; const q = rail.current; if (q && Math.abs(q.scrollLeft - k * q.clientWidth) > 2) q.scrollLeft = k * q.clientWidth; relire(); }, 950); };
-  const retirer = (x) => { const cle = x.cle || x.id; let id = null; try { id = aides.retirer ? aides.retirer(x) : null; } catch (_) { id = null; } setEtats((e) => ({ ...e, [cle]: { fait: true, id: id == null ? null : id } })); };
+  const retirer = (x) => { const cle = x.cle || x.id; let id = null; try { id = aides.retirer ? aides.retirer(x) : null; } catch (_) { id = null; } setEtats((e) => ({ ...e, [cle]: { fait: true, id: id == null ? null : id } }));
+    // (26 déc., mode comptoir) « Retiré » passe seul au colis suivant pas encore retiré ; le dernier reste, avec ce qu'on peut en faire.
+    const faits = liste.map((y) => { const k = y.cle || y.id; return k === cle || !!(etats[k] && etats[k].fait); }), j = suivantAuComptoir(faits, liste.indexOf(x));
+    clearTimeout(suite.current); if (j >= 0) suite.current = setTimeout(() => aller(j), 650); };
+  const tous = aides.retirerTous && n > 1 && liste.filter((x) => !(etats[x.cle || x.id] || {}).fait).length > 1 ? () => { const reste = liste.filter((x) => !(etats[x.cle || x.id] || {}).fait); let id = null; try { id = aides.retirerTous(reste); } catch (_) { id = null; }
+    if (id == null) return; setEtats((e) => { const u = { ...e }; for (const x of reste) u[x.cle || x.id] = { fait: true, id: null }; return u; }); fermerMaintenant(); } : null;
   const annuler = (x) => { const cle = x.cle || x.id; const e = etats[cle]; if (e && e.id != null && aides.annuler) { try { aides.annuler(e.id); } catch (_) {} } setEtats((s) => { const u = { ...s }; delete u[cle]; return u; }); };
+  const boite = React.useRef(null);
+  React.useLayoutEffect(() => { grandir(boite.current && boite.current.querySelector('[data-gc-diapo][aria-hidden]:not([aria-hidden="true"]), [data-gc-diapo]:not([aria-hidden])')); }, []);
+  // Pendant le comptoir, l'atelier d'arrivée attend (Comptabilite.jsx `retraitsANumeroter`) ; il passe à la fermeture.
+  React.useEffect(() => { window.__vrmComptoir = true; return () => { window.__vrmComptoir = false; try { window.dispatchEvent(new Event('vrm:comptoir-ferme')); } catch (_) {} }; }, []);
+  const suite = React.useRef(null); React.useEffect(() => () => clearTimeout(suite.current), []);
   const transp = ((point && point.transporteurs) || [])[0] || '';
   const nRetires = Object.values(etats).filter((e) => e && e.fait).length;
   const corps = (
     <div className="n-gc-voile" data-gc-voile="" data-noswipe="1">
       <FermeAuRetourUi fermer={fermerMaintenant}/>
-      <div className="n-gc" role="dialog" aria-modal="true" aria-label={tr('retraits.g.titre') + ' · ' + nomPoint}
+      <div className="n-gc" ref={boite} role="dialog" aria-modal="true" aria-label={tr('retraits.g.titre') + ' · ' + nomPoint}
         data-gc="" data-gc-point={point && (point.inconnu ? 'inconnu' : String(point.numero || point.cle || ''))} data-gc-n={String(n)} data-gc-position={n ? `${idx + 1}/${n}` : '0/0'}
         data-gc-veille={veille} data-gc-hors-ligne={enLigne ? '0' : '1'} data-gc-retires={String(nRetires)}>
         <header className="n-gc-tete">
@@ -215,12 +241,13 @@ function GuichetCorps({ point, colis = [], depart = '', aides, Photo, Icon, Logo
             <span className="n-gc-nom" data-gc-nom="">{nomPoint}</span>
             <span className="n-gc-sous">{n > 1 ? tr('retraits.g.position', { i: idx + 1, n }) : tr('retraits.v.nColis', { n })}</span>
           </span>
+          {envoyer ? <button type="button" className="n-gc-fermer n-gc-envoyer" data-gc-envoyer="" aria-label={tr('gr.envoyer')} title={tr('gr.envoyer')} onClick={() => envoyer([liste[idx]])}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 15V4M8 7.5 12 3.5l4 4M5 12v7h14v-7"/></svg></button> : null}
           <button type="button" className="n-gc-fermer" data-gc-fermer="" aria-label={tr('retraits.g.fermer')} onClick={fermerMaintenant}>{Icon ? <Icon name="close" size={22}/> : '×'}</button>
         </header>
         {!enLigne ? <p className="n-gc-bande" data-gc-bande-hors-ligne="">{Icon ? <Icon name="cloudOff" size={16}/> : null}<span>{tr('retraits.g.horsLigne')}</span></p> : null}
         <div className="n-gc-rail" ref={rail} onScroll={surDefile} data-gc-rail="">
           {liste.map((x, k) => <Diapo key={x.cle || x.id} x={x} aides={aides} Photo={Photo} Icon={Icon} loc={loc} actif={k === idx} etat={etats[x.cle || x.id]} nomPoint={nomPoint} transp={transp}
-            onRetire={aides.retirer ? () => retirer(x) : null} onAnnuler={() => annuler(x)}/>)}
+            apres={etats[x.cle || x.id] && etats[x.cle || x.id].fait && aides.apresRetrait ? aides.apresRetrait(x) : null} onRetire={aides.retirer ? () => retirer(x) : null} onAnnuler={() => annuler(x)}/>)}
         </div>
         <footer className="n-gc-pied">
           {n > 1 ? <div className="n-gc-pages">
@@ -228,6 +255,8 @@ function GuichetCorps({ point, colis = [], depart = '', aides, Photo, Icon, Logo
             <span className="n-gc-points" aria-hidden="true">{liste.map((x, k) => <i key={x.cle || x.id || ('p-' + k)} className={k === idx ? 'is-ici' : (etats[x.cle || x.id] ? 'is-fait' : '')}/>)}</span>
             <button type="button" className="n-gc-fleche" data-gc-suivant="" aria-label={tr('retraits.g.suivant')} disabled={idx >= n - 1} onClick={() => aller(idx + 1)}>{Icon ? <Icon name="chevron" size={20}/> : '›'}</button>
           </div> : null}
+          {n > 1 ? <p className="n-gc-compte" data-gc-compte="">{tr('retraits.g.position', { i: idx + 1, n })}</p> : null}
+          {tous ? <button type="button" className="n-gc-b is-lien" data-gc-tous="" onClick={tous}>{tr('gr.tousIci')}</button> : null}
           <p className="n-gc-lumiere" data-gc-lumiere="">{Icon ? <Icon name="sun" size={16}/> : null}<span>{tr('retraits.g.lumiere')}</span></p>
         </footer>
       </div>

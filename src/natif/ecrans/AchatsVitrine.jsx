@@ -15,6 +15,7 @@
 // widget ; un achat que Vinted dit « au point relais » sans preuve d'arrivée n'est pas « à retirer » : il reste « En route »
 // (« arrivée à confirmer »), jamais compté deux fois. Code et relais par identité seulement (ceux du colis du point).
 import React from 'react';
+import { envoyerRetrait } from '../../colis/envoyerRetrait.js';
 import { tr, localeCourante } from '../../i18n/index.js';
 import { colisDuPoint as colisDesCartes, colisCompte, trierPoints, grouperParPointTransporteur } from '../../retraitsVue.js';
 import { rangeeRetrait } from '../../contenuColis.js';
@@ -212,7 +213,7 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
 
   const feuilleGuichet = guichet && aides ? (() => { const d = colisDesCartes(guichet.p); const nomT = ((guichet.p.transporteurs || [])[0] && aides.nomTransporteur) ? aides.nomTransporteur(guichet.p.transporteurs[0]) : '';
     return <Guichet point={guichet.p} colis={[...d.comptes, ...d.verif]} depart={guichet.depart} aides={aides} Photo={ret.Photo || Photo} Icon={Icon} Logo={ret.Logo}
-      nomPoint={guichet.p.nom || nomT || tr('retraits.p.pointRelais')} onFermer={() => setGuichet(null)}/>; })() : null;
+      nomPoint={guichet.p.nom || nomT || tr('retraits.p.pointRelais')} envoyer={(l) => envoyerRetrait({ nom: guichet.p.nom || nomT, adresse: guichet.p.adresse || '', colis: colisVitrine(guichet.p, aides).filter((c) => l.includes(c.x)).map((c) => ({ titre: c.tx ? c.titre : '', code: c.code, limite: c.limite ? jourCourt(c.limite) : '', qr: c.qr })) })} onFermer={() => setGuichet(null)}/>; })() : null;
 
   // (8 déc., Julien : « vas-y applique ça ») Le dessin v3 d'Achats, au téléphone ET à l'ordinateur (src/natif/ecrans/AchatsV3.jsx),
   // sur les MÊMES nombres et les mêmes listes. La ligne « {Mois} · … » n'est plus sur Achats (elle vit dans Argent : jamais « 0 € »
@@ -221,7 +222,7 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
     <AchatsV3 P={P} nCours={nCours} nRelier={nRelier} gestes={{ onRetirePret, onRelier, onAjouter, onListe, onPoints }} vintedVu={vintedVu} groupesPoints={groupesPoints}
       lignes={lignes} aucunAchat={aucunAchat} nomTransp={nomTransp} nomPoint={nomPoint} Logo={ret && ret.Logo} Photo={Photo} toucher={toucher} ouvrirGuichet={ouvrirGuichet}
       q={q} setQ={setQ} tri={tri} setTri={setTri} ordi={ordi} argent={argent} entetesEmail={(aides && aides.entetes) || null} pointsVinted={(aides && aides.pointsVinted) || null} rembourses={rembourses} txBloc={txHors}
-      retirer={aides && aides.retirer ? (c) => { try { aides.retirer(c.x); } catch (_) { /* rien */ } } : null} attente={attendTout && !posee}
+      retirer={aides && aides.retirer ? (c) => { try { aides.retirer(c.x); } catch (_) { /* rien */ } } : null} retirerTous={aides && aides.retirerTous ? (l) => aides.retirerTous(l.map((c) => c.x)) : null} attente={attendTout && !posee}
       lecture={lecture} nNouveaux={allumes.size} sourceVide={sourceVide} retoursLitiges={retoursLitiges}/>
     {feuilleGuichet}
   </>);

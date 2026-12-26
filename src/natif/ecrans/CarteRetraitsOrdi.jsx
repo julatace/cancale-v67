@@ -7,6 +7,7 @@
 import React from 'react';
 import { CartePoints, PICTO_COLIS } from '../CartePoints.jsx';
 import { useReperes, repereDe } from '../../CarteRelais.jsx';
+import { ouvrirTrajet } from '../../colis/envoyerRetrait.js';
 import { tr } from '../../i18n/index.js';
 import './carte-retraits-ordi.css';
 
@@ -16,7 +17,7 @@ const lisible = (r) => r && Number.isFinite(Number(r.lat)) && Number.isFinite(Nu
 
 // `points` : [{ cle, n, nom, p, sorte: 'aretirer' | 'enroute' }] ; `p.repere` (lu) ou `p.geocode` (adresse complète) sinon pas placé.
 export const pointPlacable = (x) => !!(x && x.p && (x.p.repere || x.p.geocode));
-export default function CarteRetraitsOrdi({ points: tous = [], onPoint = null }) {
+export default function CarteRetraitsOrdi({ points: tous = [], onPoint = null, actif = '', onReperes = null, trajet = false }) {
   const [grand, setGrand] = React.useState(false);
   const [etat, setEtat] = React.useState('attente');
   const points = tous.filter(pointPlacable);
@@ -28,20 +29,25 @@ export default function CarteRetraitsOrdi({ points: tous = [], onPoint = null })
   const reperes = points.map((x, i) => { const r = groupes[i] ? repereDe(groupes[i], trouves) : null; if (!lisible(r)) return null;
     const ici = Number(r.lat).toFixed(4) + ',' + Number(r.lon).toFixed(4); if (places.has(ici)) return null; places.add(ici);
     return { cle: String(x.cle), lat: Number(r.lat), lon: Number(r.lon), n: x.n, nom: x.nom, sorte: x.sorte || 'aretirer' }; }).filter(Boolean);
+  const sigR = reperes.map((r) => `${r.cle}:${r.lat},${r.lon}`).join('|');
+  React.useEffect(() => { if (onReperes) onReperes(new Map(reperes.map((r) => [r.cle, { lat: r.lat, lon: r.lon }]))); }, [sigR]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!points.length) return null;
+  // LE TRAJET : tous les points de la carte (et ceux qu'on n'a pas su placer, à la fin) ; SA position demandée à ce toucher.
+  const etapes = tous.filter((x) => x && x.p).map((x) => { const r = reperes.find((y) => y.cle === String(x.cle)); return { nom: x.nom, adresse: x.p.adresse || [x.p.rue, [x.p.cp, x.p.ville].filter(Boolean).join(' ')].filter(Boolean).join(', '), lat: r ? r.lat : null, lon: r ? r.lon : null }; });
   // Un point sans position sûre n'est pas placé : il est COMPTÉ, jamais caché.
   const reste = tous.length - points.filter((x, i) => lisible(repereDe(groupes[i] || {}, trouves))).length;
   const aller = (cle, r) => { if (onPoint) onPoint(cle, (r && r.sorte) || (reperes.find((x) => x.cle === cle) || {}).sorte || 'aretirer'); };
   // La place relative de chaque repère (la même projection à plat, le même air autour) tant que le fond n'est pas dessiné.
   const lats = reperes.map((r) => r.lat), lons = reperes.map((r) => r.lon);
   const part = (v, l) => { const a = Math.min(...l), b = Math.max(...l); return b - a < 1e-6 ? 0.5 : (v - a) / (b - a); };
-  const btn = (x) => <button key={x.cle} type="button" className={'n-cp-repere' + (x.sorte === 'enroute' ? ' is-enroute' : '')} data-cp-repere={x.cle} aria-label={`${x.nom || ''} · ${x.n}`} onClick={() => aller(x.cle, x)}><Picto/>{x.n}</button>;
+  const btn = (x) => <button key={x.cle} type="button" className={'n-cp-repere' + (x.sorte === 'enroute' ? ' is-enroute' : '') + (x.cle === actif ? ' is-actif' : '')} data-cp-repere={x.cle} aria-label={`${x.nom || ''} · ${x.n}`} onClick={() => aller(x.cle, x)}><Picto/>{x.n}</button>;
   return (
     <div className="apt-geo av3-carte-geo" data-av-carte={String(reperes.length)} data-av-carte-reste={String(reste)} data-av-carte-etat={etat} data-grand={grand ? '1' : '0'} role="region" aria-label={tr('retraits.p.carteAria')} data-noswipe="1">
       {etat !== 'dessine' ? (reperes.length
         ? <div className="apt-geo-plan">{reperes.map((r) => <span key={r.cle} className="apt-geo-place" style={{ left: `${14 + 72 * part(r.lon, lons)}%`, top: `${74 - 48 * part(r.lat, lats)}%` }}>{btn(r)}</span>)}</div>
         : <div className="apt-geo-noms">{points.slice(0, 4).map((x) => <button key={x.cle} type="button" className="apt-geo-nom" onClick={() => aller(String(x.cle), x)}><Picto/><b>{x.n}</b><span>{x.nom}</span></button>)}</div>) : null}
-      <CartePoints reperes={reperes} onPoint={aller} label={tr('retraits.p.carteAria')} fige={!grand} marge={grand ? 56 : 34} picto noir onEtat={setEtat}/>
+      <CartePoints reperes={reperes} onPoint={aller} label={tr('retraits.p.carteAria')} fige={!grand} marge={grand ? 56 : 34} picto noir actif={actif} onEtat={setEtat}/>
+      {trajet && etapes.length > 1 ? <button type="button" className="apt-geo-trajet" data-av-trajet={String(etapes.length)} onClick={() => { ouvrirTrajet(etapes); }}><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><circle cx="6" cy="5.5" r="2.2"/><circle cx="18" cy="18.5" r="2.2"/><path d="M8.4 5.5H15a3.2 3.2 0 0 1 0 6.5H9a3.2 3.2 0 0 0 0 6.5h6.4"/></svg>{tr('gr.trajet')}</button> : null}
       <button type="button" className="apt-geo-agrandir" aria-expanded={grand ? 'true' : 'false'} aria-label={tr(grand ? 'atel.carte.reduire' : 'atel.carte.agrandir')} data-av-carte-agrandir="" onClick={() => setGrand((g) => !g)}><IcAgrandir grand={grand}/></button>
     </div>
   );

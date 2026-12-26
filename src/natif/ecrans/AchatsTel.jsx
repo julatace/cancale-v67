@@ -169,10 +169,10 @@ export function CarteAchat({ t, Photo, onToucher, attrs = {}, titre, mode = '', 
 }
 
 // L'EN-TÊTE D'UN POINT, le même partout : le logo, le nom et le nombre, l'adresse et les horaires dessous, « Itinéraire » et « ⋯ » à droite.
-export const EntetePoint = ({ logo, nom, etiquette = null, gestes = null, attrs = {}, children = null }) => (
+export const EntetePoint = ({ logo, nom, etiquette = null, gestes = null, attrs = {}, onOuvrir = null, children = null }) => (
   <header className="apt-point-tete" {...attrs}>
     <span className="apt-pied-logo" aria-hidden="true">{logo}</span>
-    <span className="apt-point-nom">{nom}{etiquette}</span>
+    <span className="apt-point-nom">{onOuvrir ? <button type="button" className="apt-ouvrir-point" data-av-comptoir="" onClick={onOuvrir}>{nom}</button> : nom}{etiquette}</span>
     <span className="apt-point-gestes">{gestes}</span>
     {children ? <span className="apt-point-sous">{children}</span> : null}
   </header>);

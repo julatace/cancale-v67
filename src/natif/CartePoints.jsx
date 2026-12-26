@@ -11,9 +11,10 @@ export const PICTO_COLIS = '<svg viewBox="0 0 24 24" width="14" height="14" aria
 // [{ cle, lat, lon, n, sorte: 'aretirer' | 'enroute', nom }]
 // `fige` : pas de déplacement au doigt (la page défile par-dessus) ; `marge` : l'air autour des repères ; `picto` : un colis devant le nombre ;
 // `onEtat` : 'dessine' | 'echec' (l'hôte garde sa place et son dessin de secours).
-export function CartePoints({ reperes = [], onPoint = null, label = '', fige = false, marge = 48, picto = false, noir = false, onEtat = null }) {
+export function CartePoints({ reperes = [], onPoint = null, label = '', fige = false, marge = 48, picto = false, noir = false, actif = '', onEtat = null }) {
   const boite = React.useRef(null);
   const [etat, setEtat] = React.useState('attente');   // attente · dessine · echec
+  const reps = React.useRef(new Map());
   const vue = React.useRef(null), refs = React.useRef({}); refs.current = { onPoint, fige, marge };
   const poser = (e) => { setEtat(e); if (onEtat) onEtat(e); };
   const doigt = (c, fig) => { for (const k of ['dragPan', 'scrollZoom', 'touchZoomRotate', 'doubleClickZoom']) { try { c[k][fig ? 'disable' : 'enable'](); } catch (_) {} } };
@@ -39,6 +40,7 @@ export function CartePoints({ reperes = [], onPoint = null, label = '', fige = f
           el.setAttribute('aria-label', `${r.nom || ''} · ${r.n}`);
           el.setAttribute('data-cp-repere', r.cle);
           el.addEventListener('click', (e) => { e.stopPropagation(); const f = refs.current.onPoint; if (f) f(r.cle, r); });
+          reps.current.set(r.cle, { el, r });
           new ml.Marker({ element: el }).setLngLat([Number(r.lon), Number(r.lat)]).addTo(carte);
         }
         const cadrer = () => { if (reperes.length > 1) carte.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: refs.current.marge, maxZoom: 15, duration: 0 }); };
@@ -52,6 +54,9 @@ export function CartePoints({ reperes = [], onPoint = null, label = '', fige = f
   }, [cle]);
   // Agrandie ou réduite : la carte reprend sa taille, se recadre, et ne se déplace au doigt que grande.
   React.useEffect(() => { const v = vue.current; if (!v) return; try { v.carte.resize(); v.cadrer(); doigt(v.carte, fige); } catch (_) {} }, [fige, marge]);
+  // Le point qu'on regarde dans la liste : son repère se marque, la carte glisse vers lui.
+  React.useEffect(() => { for (const [k, x] of reps.current) x.el.classList.toggle('is-actif', k === actif); const v = vue.current, x = reps.current.get(actif); if (!v || !x || reps.current.size < 2) return;
+    try { let doux = true; try { doux = !window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) {} v.carte.easeTo({ center: [Number(x.r.lon), Number(x.r.lat)], duration: doux ? 300 : 0 }); } catch (_) {} }, [actif, etat]);
   if (!reperes.length || etat === 'echec') return null;
   return (
     <div className="n-cp" data-cp={etat} data-cp-n={String(reperes.length)} role="region" aria-label={label}>

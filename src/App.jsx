@@ -7865,9 +7865,13 @@ function HoteRappels() {
   React.useEffect(() => {
     const ouvrirFeuille = (e) => { const d = e && e.detail; if (d && d.cible) setFeuille(d); };
     const ouvrirBandeau = () => { const id = DEMANDE_RAPPEL.id; DEMANDE_RAPPEL.id = null; if (id) setBandeau({ id, ouvert: false }); };
+    // (26 déc.) Colis retiré ⇒ son rappel est fait : il ne sonnera pas (par SON n° de suivi ou SA transaction).
+    const retire = (e) => { const d = (e && e.detail) || {}; const c0 = lireCarteRappels();
+      for (const c of [cibleRappel({ sorte: 'colis', suivi: d.suivi }), cibleRappel({ sorte: 'achat', tx: d.tx })]) { const x = c && rappelDeCible(lireRappels(c0), c); if (x && (x.sorte === 'colis' || /retirer/i.test(x.note || ''))) { const n = marquerFait(c0, x.id); if (n) gesteRappel(tr('rt.rappel.fait'), x.id, n[x.id]); } } };
+    window.addEventListener('vrm:colis-retire', retire);
     window.addEventListener('vrm:rappel-feuille', ouvrirFeuille); window.addEventListener('vrm:rappel-ouvrir', ouvrirBandeau);
     ouvrirBandeau();
-    return () => { window.removeEventListener('vrm:rappel-feuille', ouvrirFeuille); window.removeEventListener('vrm:rappel-ouvrir', ouvrirBandeau); };
+    return () => { window.removeEventListener('vrm:colis-retire', retire); window.removeEventListener('vrm:rappel-feuille', ouvrirFeuille); window.removeEventListener('vrm:rappel-ouvrir', ouvrirBandeau); };
   }, []);
   const rB = bandeau ? lireRappels(carte).find((x) => x.id === bandeau.id) || null : null;
   const etatB = rB ? etatCibleRappel(rB) : null;

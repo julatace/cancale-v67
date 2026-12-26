@@ -39,6 +39,9 @@ import { IcItineraire, CarteAchat, CarteColis, LogoColis, EntetePoint, CarteEnRo
 import { memeNom, rueDuLieu, propositionsUniques } from '../../colis/pretsVinted.js';
 import { repereDepuisPointsVinted } from '../../relaisColis.js';
 import VoirEmailColis, { ID_EMAIL_RECU } from '../../VoirEmailColis.jsx';
+import { trierRetraits, distanceKm, TRIS_RETRAIT } from '../../colis/gestesRetrait.js';
+import { envoyerRetrait, maPosition, positionConnue } from '../../colis/envoyerRetrait.js';
+import { noterDepart } from '../Guichet.jsx';
 import { groupesArrivee, couperGroupes, couverturePoints } from '../../achats/arriveeAchat.js';
 import { retiresParMois } from '../../achats/achatsRetires.js';
 import './achats-v3.css';
@@ -323,7 +326,7 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
           <span className="apt-reponses"><button type="button" className="sb-touche apt-touche" data-av-propose-oui="" onClick={() => { demanderRelierColis({ suivi: suiviC, transporteur: transp, nom: titre, candidats: [String(propose.ligne.cle)], oui: String(propose.ligne.cle) }); }}>{tr('atel.oui')}</button>
             <button type="button" className="sb-touche apt-touche" data-av-propose-autre="" onClick={() => { demanderRelierColis({ suivi: suiviC, transporteur: transp, nom: titre, candidats: (prets || []).map((t) => String(t.ligne.cle)) }); }}>{tr('atel.autre')}</button></span></div> : null}
         {boutonRelier && !propose ? <button type="button" className="sb-touche apt-touche apt-relier" data-av-relier-colis={suiviC} data-av-relier-candidats={candidats.join(',')} onClick={relierIci}>{tr('r23.relier')}</button> : null}</>}
-      bas={dateLue || dateEst || finT ? <>{dateLue ? <span className="apt-dernier" data-av-limite-texte="lue">{tr('atel.jour.le', { date: jourSemaine(jourLim) })}</span> : dateEst ? <span className="apt-dernier" data-av-limite-texte="estimee">{texteDate}</span> : null}{finT}</> : null}/>;
+      bas={dateLue || dateEst || finT ? <>{dateLue ? <span className={'apt-dernier' + (ech.jours <= 2 ? ' est-presse' : '')} data-av-limite-texte="lue">{tr('atel.jour.le', { date: jourSemaine(jourLim) })}</span> : dateEst ? <span className="apt-dernier" data-av-limite-texte="estimee">{texteDate}</span> : null}{finT}</> : null}/>;
   }
   // (26 déc., refonte de l'ordinateur — le dessin validé par Julien) LA CARTE D'UN COLIS : la photo carrée (le logo du transporteur en haut à
   // gauche, le QR FOURNI en haut à droite, « Arrivé il y a N j » en bas), puis le titre, le compte, le code en grand (toucher = copier),
@@ -428,7 +431,7 @@ const texteEntete = (gp) => { const e = enteteDuPoint(gp); return e.manque === '
 export const estAgenceChronopost = (nom) => /\bagence\s+chronopost\b/i.test(String(nom || ''));
 
 export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, vintedVu, groupesPoints, lignes, aucunAchat = false, nomTransp, nomPoint, Logo,
-  Photo, toucher, ouvrirGuichet, q, setQ, tri, setTri, ordi = false, argent = null, entetesEmail = null, pointsVinted = null, rembourses = null, txBloc = null, retirer = null, attente = false,
+  Photo, toucher, ouvrirGuichet, q, setQ, tri, setTri, ordi = false, argent = null, retirerTous = null, entetesEmail = null, pointsVinted = null, rembourses = null, txBloc = null, retirer = null, attente = false,
   lecture = null, nNouveaux = 0, sourceVide = '', retoursLitiges: retoursLitigesBrut = null }) {
   // (24 déc.) une FONCTION (appelée ici, au même rendu que le côté litiges dessiné par `argent`) : le nombre de l'onglet et la liste
   // montrée viennent du même calcul, jamais d'un rendu plus ancien.
@@ -521,6 +524,12 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const plusieursComptes = React.useMemo(() => { const k = new Set(); for (const x of [...(P.cours || []), ...(P.finalises || []), ...(P.annules || []), ...(P.retours || [])]) if (x && x.compte) k.add(String(x.compte)); return k.size > 1; }, [P]);
   // (22 déc.) Le logo du site sur chaque rangée dès que DEUX sites (ou plus) sont parmi les achats montrables.
   const plusieursSites = React.useMemo(() => { const k = new Set(); for (const x of [...(P.cours || []), ...(P.finalises || []), ...(P.annules || []), ...(P.retours || [])]) if (x && x.site && SITES_LOGO.has(x.site)) k.add(x.site); return k.size > 1; }, [P]);
+  // (26 déc.) « À retirer » : son tri (dernier jour, plus proche, plus récent), le point qu'on regarde, et la place des points sur la carte.
+  const [triR, setTriR0] = React.useState('limite'), [placesGeo, setPlacesGeo] = React.useState(() => new Map()), [actifGeo, setActifGeo] = React.useState('');
+  const setTriR = async (c) => { if (c === 'proche' && !(await maPosition())) return; setTriR0(c); };
+  React.useEffect(() => { if (typeof IntersectionObserver !== 'function') return undefined; const vus = new Map();
+    const o = new IntersectionObserver((L) => { for (const e of L) vus.set(e.target, e.isIntersecting ? e.intersectionRatio : 0); let m = null, q = 0; for (const [el, v] of vus) if (v > q + 0.01) { m = el; q = v; } if (m) setActifGeo(m.getAttribute('data-av-point') || m.getAttribute('data-av-arrivee') || ''); }, { threshold: [0, .25, .5, .75, 1] });
+    for (const el of document.querySelectorAll('.av3 [data-av-point], .av3 [data-av-arrivee]')) o.observe(el); return () => o.disconnect(); }, [vue, attente, (P.retirer || []).length, voir]);
   const [afaOuvert, setAfaOuvert] = React.useState(false);   // (22 déc.) le panneau des filtres en tuiles, à l'ordinateur
   const optCarte = { Photo, plusieursComptes, plusieursSites };
   const liste = (l, cle, mode = '') => (l.length ? (enTableau ? (
@@ -563,8 +572,14 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   // carte le dit) ni un repli ; ce qui n'est pas lu s'écrit « — », et « Pourquoi ? » dit ce qui manque.
   const enteteGroupe = (gp) => ({ e: enteteDuPoint(gp), texte: texteEntete(gp) });
   // Le point qui presse d'abord : la date limite LUE la plus proche ; les autres gardent leur ordre.
+  const recentDe = (lc) => lc.reduce((m, c) => { const a = c.x ? dateRangeColis(c.x) : null; return a && a.source === 'arrivee' && a.ms != null && (m == null || a.ms > m) ? a.ms : m; }, null);
   const presse = (lc) => lc.reduce((m, c) => { const e = c.compte ? echeanceColis(c.x) : null; return e && e.source === 'lue' && e.jours != null && e.jours >= 0 ? Math.min(m, e.jours) : m; }, 1e6);
-  points.sort((a, b) => presse(a.l) - presse(b.l));
+  { const ici = positionConnue(); points.splice(0, points.length, ...trierRetraits(points.map((p) => { const j = presse(p.l); return { p, jours: j < 1e6 ? j : null, km: distanceKm(ici, (p.g.p && p.g.p.repere) || placesGeo.get(String(p.g.cle))), arriveeMs: recentDe(p.l) }; }), triR).map((x) => x.p)); }
+  // (26 déc., Julien : « plus de fonctionnalités pour retrait ») Les gestes d'un point, dans son « ⋯ » : au comptoir, tout retiré ici, envoyer, rappeler.
+  const gestesPoint = (gp, lc) => { const l = lc.filter((c) => c && c.compte), suivi = l.map((c) => c.x && c.x.suiviColis).find(Boolean);
+    return { n: l.length, envoyer: l.length ? () => envoyerRetrait({ nom: texteEntete(gp), adresse: (gp.p && gp.p.adresse) || '', horaires: horairesCourts(gp), colis: l.map((c) => ({ titre: (ligneDe(c) || {}).titre || '', code: codeLisible(c.code), limite: c.limite ? jourSemaine(c.limite) : '', qr: c.qr })) }) : null,
+      tous: l.length > 1 && retirerTous ? () => retirerTous(l) : null,
+      rappel: suivi ? () => { try { window.dispatchEvent(new CustomEvent('vrm:rappel-feuille', { detail: { mode: 'creer', cible: { sorte: 'colis', suivi }, libelle: texteEntete(gp) } })); } catch (_) {} } : null }; };
   const blocPoints = points.map(({ g: gp, l: lc, n, nom }) => { if (!lc.length) return null; const E = enteteGroupe(gp); const attrsEnt = { 'data-av-ent': '', 'data-av-ent-ville': E.e.ville, 'data-av-ent-commerce': E.e.commerce, 'data-av-ent-manque': E.e.manque || undefined }; return (
     <div key={gp.cle} className={'av3-groupe' + (ordi ? '' : ' apt-point apt-point-retrait') + (gp.memeAdresse ? ' av3-groupe-meme' : '')} data-av-point={gp.cle} data-av-point-nom={nom} data-av-meme-adresse={gp.memeAdresse || undefined} data-av-sans-codes={lc.some((c) => c && c.compte) ? undefined : ''}>
       {ordi ? <>
@@ -574,7 +589,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
         {sousPoint(gp, nomTransp) ? <p className="av3-point-sous" data-av-point-sous="">{sousPoint(gp, nomTransp)}</p> : null}
       </> : null}
       {/* (26 déc.) Au téléphone : le point en tête d'un cadre, ses colis dedans — la même forme que les points d'arrivée d'« En route ». */}
-      <LieuDuPoint gp={gp} ordi={ordi} nomTransp={nomTransp} entete={ordi ? null : <b className="av3-ent" {...attrsEnt}>{[E.texte, gp.memeAdresse ? tr('av3.memeAdresse') : ''].filter(Boolean).join(' · ')}</b>} commerce={E.e.commerce} n={n} onCodes={ordi || !lc.some((c) => c && c.compte) ? null : () => ouvrirGuichet(lc.find((c) => c && c.compte))}/>
+      <LieuDuPoint gp={gp} ordi={ordi} nomTransp={nomTransp} entete={ordi ? null : <b className="av3-ent" {...attrsEnt}>{[E.texte, gp.memeAdresse ? tr('av3.memeAdresse') : ''].filter(Boolean).join(' · ')}</b>} commerce={E.e.commerce} n={n} onCodes={!lc.some((c) => c && c.compte) ? null : () => ouvrirGuichet(lc.find((c) => c && c.compte))} gestes={gestesPoint(gp, lc)}/>
       {estAgenceChronopost(nom) ? <p className="av3-point-sous av3-point-agence" data-av-point-agence="">{tr('av3.tete.agence')}</p> : null}
       {ordi ? (() => {
         // Deux transporteurs dans le même magasin : deux groupes, chacun son logo et son nombre. Aucun colis n'est regroupé autrement.
@@ -588,7 +603,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
           </React.Fragment>)}
           {seuls.length ? <div className="av3-cartes" role="list">{seuls.map(carte1)}</div> : null}
         </div>; })() : <div className={'apt-rail' + (lc.length === 1 ? ' apt-rail-seul' : '')} role="list" data-av3-liste="retirer" data-noswipe="1">
-        {lc.map((c) => <RangeeCode key={c.cle} c={c} l={ligneDe(c)} Photo={Photo} nomTransp={nomTransp} onOuvrir={() => ouvrirGuichet(c)} retirer={retirer} entetes={entetesEmail} prets={O.prets} propose={proposeDe(c)} onFiche={ficheDe(c)}/>)}
+        {lc.map((c) => <RangeeCode key={c.cle} c={c} l={ligneDe(c)} Photo={Photo} nomTransp={nomTransp} onOuvrir={(e) => { try { noterDepart(e && e.currentTarget && e.currentTarget.closest('article')); } catch (_) {} ouvrirGuichet(c); }} retirer={retirer} entetes={entetesEmail} prets={O.prets} propose={proposeDe(c)} onFiche={ficheDe(c)}/>)}
       </div>}
     </div>
   ); });
@@ -612,7 +627,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
       ...groupesArrivee(prets).filter((x) => x.sorte === 'point').map((x) => ({ cle: x.cle, n: x.l.length, nom: x.lieu.nom, p: reperesLus(x.geo), sorte: 'aretirer' }))] : [];
   const allerPoint = (cle, sorte) => { const cible = sorte === 'enroute' ? 'route' : 'retirer', arrivee = /^(point|seul):/.test(String(cle)); if (vue !== cible) choisir(cible);
     setTimeout(() => { if (!arrivee) { versPoint(cle); return; } try { const el = document.querySelector(`[data-av-arrivee="${String(cle).replace(/["\\]/g, '')}"]`); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) { /* rien */ } }, 40); };
-  const carteGeo = pointsGeo.some((x) => x.p && (x.p.repere || x.p.geocode)) ? <React.Suspense fallback={<div className="apt-geo-place-gardee" aria-hidden="true"/>}><CarteRetraitsOrdi key={vue} points={pointsGeo} onPoint={allerPoint}/></React.Suspense>
+  const carteGeo = pointsGeo.some((x) => x.p && (x.p.repere || x.p.geocode)) ? <React.Suspense fallback={<div className="apt-geo-place-gardee" aria-hidden="true"/>}><CarteRetraitsOrdi key={vue} trajet={vue === 'retirer'} actif={actifGeo} onReperes={setPlacesGeo} points={pointsGeo} onPoint={allerPoint}/></React.Suspense>
     : attente && !ordi ? <div className="apt-geo-place-gardee" aria-hidden="true"/> : null;
   const contenuRetirer = attente ? attenteBloc : (<>
     {blocPoints}
@@ -739,7 +754,8 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
       </section>
     );
   }
-  return <AchatsV3Tel {...{ carteGeo, vue, choisir, casesN, LIB, ONGLETS, attrsCase, attrsSection, contenu, recherche, q, setQ, tri, setTri, optionsTri, rembourses, g, origineTouche }}/>;
+  const triRetrait = vue === 'retirer' ? { tri: triR, setTri: setTriR, optionsTri: TRIS_RETRAIT.map((cle) => ({ cle, libelle: tr('gr.' + cle) })) } : { tri, setTri, optionsTri };
+  return <AchatsV3Tel {...{ carteGeo, vue, choisir, casesN, LIB, ONGLETS, attrsCase, attrsSection, contenu, recherche, q, setQ, ...triRetrait, rembourses, g, origineTouche }}/>;
 }
 
 // (19 déc., audit design §7) Plus de groupe « Point relais inconnu » : un point pas encore nommé dit SON transporteur
@@ -771,7 +787,14 @@ function horairesCourts(gp) {
   let j = ''; try { j = new Date(Date.UTC(2024, 0, Number(e.jour) || 1, 12)).toLocaleDateString(localeCourante(), { weekday: 'long', timeZone: 'UTC' }); } catch (_) {}
   return tr('atel.h.jour', { j, h });
 }
-function LieuDuPoint({ gp, nomTransp = null, ordi = false, entete = null, commerce = '', n = 0, onCodes = null }) {
+function GestesPoint({ gestes: g }) {
+  const [dit, setDit] = React.useState('');
+  if (!g) return null;
+  return <>{g.envoyer ? <button type="button" className="sb-touche apt-touche" data-av-envoyer="" onClick={async () => { const r = await g.envoyer(); setDit(r === 'copie' ? tr('gr.envoye') : ''); }}>{dit || tr('gr.envoyer')}</button> : null}
+    {g.rappel ? <button type="button" className="sb-touche apt-touche" data-av-rappel="" onClick={g.rappel}>{tr('gr.rappel')}</button> : null}
+    {g.tous ? <button type="button" className="sb-touche apt-touche" data-av-tous={String(g.n)} onClick={g.tous}>{tr('gr.tousIci')}</button> : null}</>;
+}
+function LieuDuPoint({ gp, nomTransp = null, ordi = false, entete = null, commerce = '', n = 0, onCodes = null, gestes = null }) {
   const L = lieuExactDuPoint(gp, { horaires: horairesCourts(gp), apple: appareilApple() });
   const itineraire = L.itineraire ? <a className={ordi ? 'sb-touche av3-lieu-itineraire' : 'sb-touche apt-itineraire apt-rond'} title={tr('rle.itineraire')} href={L.itineraire} target="_blank" rel="noopener noreferrer" data-av-itineraire="" data-av-itineraire-sur={L.itineraireSur}>
     {ordi ? <IconeV3 nom="epingle" taille={15}/> : <IcItineraire/>}<span>{tr('rle.itineraire')}</span></a> : null;
@@ -780,13 +803,13 @@ function LieuDuPoint({ gp, nomTransp = null, ordi = false, entete = null, commer
     const adresse = [L.rue, L.cpVille].filter(Boolean).join(', ');
     return (
       <EntetePoint attrs={gp.inconnu ? { 'data-av-lieu-inconnu': '' } : { 'data-av-lieu': '', 'data-av-lieu-source': L.source || 'aucune', 'data-av-lieu-manque': L.manque.join(' ') || undefined }}
-        logo={cles.length === 1 ? <LogoTransporteur cle={cles[0]} taille={36}/> : <IconeV3 nom="epingle" taille={20}/>} nom={entete} etiquette={n ? <i className="apt-etiquette est-arrive" data-av-point-n={n}>{tr('av3.cr.arrives', { n })}</i> : null}
+        logo={cles.length === 1 ? <LogoTransporteur cle={cles[0]} taille={36}/> : <IconeV3 nom="epingle" taille={20}/>} onOuvrir={onCodes} nom={entete} etiquette={n ? <i className="apt-etiquette est-arrive" data-av-point-n={n}>{tr('av3.cr.arrives', { n })}</i> : null}
         gestes={<>{itineraire}<PlusDuPoint cle={gp.cle} nom={commerce || L.nom} adresse={gp.inconnu ? '' : adresse}><>
           {adresse || gp.inconnu ? null : <p data-av-lieu-adresse="pas-lu">{tr('r23.adressePasRecue')}</p>}
           <p data-av-lieu-src={L.source || undefined}>{[L.source ? tr('rle.src.' + L.source) : '', L.horaires || gp.inconnu ? '' : tr('rle.horairesPasLus')].filter(Boolean).join(' · ')}</p>
           {L.ecarts.map((e) => <p key={e.sorte} data-av-lieu-ecart={e.sorte} data-av-lieu-gagne={e.gagne}>
             {tr('rle.ecart.' + e.sorte, { email: e.sorte === 'limite' ? jourParis(e.email) : e.email, transporteur: e.sorte === 'limite' ? jourParis(e.transporteur) : e.transporteur })} {tr('rle.garde.' + e.gagne)}</p>)}
-          {onCodes ? <button type="button" className="sb-touche apt-touche" data-av-point-codes={gp.cle} onClick={onCodes}>{tr('av3.tete.codes')}</button> : null}
+          <GestesPoint gestes={gestes}/>
           <BoutonSuivi suivi={L.suivi} nomTransp={nomTransp}/></></PlusDuPoint></>}>
         {adresse && !gp.inconnu ? <span data-av-lieu-adresse="">{adresse}</span> : null}
         {L.horaires ? <span data-av-lieu-horaires="">{L.horaires}</span> : null}
