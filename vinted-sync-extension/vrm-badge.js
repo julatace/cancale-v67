@@ -10288,7 +10288,7 @@ function vrmVerifVisible(sel) {
       if (of8Chg.lecture) return `<section class="of8-payer" data-of8-change="lecture"><p class="of8-dit" role="status">${esc(TU('of8_c_lecture'))}</p></section>`;
       if (!of8Chg.a) return '';
       const a = of8Chg.a;
-      return `<section class="of8-payer" data-of8-change="${esc(a.sens)}" data-of8-du="${Number(a.aujourdhui)}"><h3>${esc(nom)}</h3>${of8Chg.note ? `<p class="of8-dit" role="status">${esc(TU('of8_c_nouveau'))}</p>` : ''}<p class="of8-du" data-of8-phrase>${esc(phraseChange8(a))}</p>${cases8()}
+      return `<section class="of8-payer" data-of8-change="${esc(a.sens)}" data-of8-du="${Number(a.aujourdhui)}"><h3>${esc(nom)}</h3>${of8Chg.note ? `<p class="of8-dit" role="status">${esc(TU('of8_c_nouveau'))}</p>` : ''}<p class="of8-du" data-of8-phrase>${esc(phraseChange8(a).replace(/\.\.(?=\s|$)/, '.'))}</p>${cases8()}
         <a class="vt6-cta" href="#" role="button" data-vf-plein data-of8-changer-oui="${id}"${pret ? '' : ' aria-disabled="true"'}>${esc(a.aujourdhui > 0 ? TU('of8_c_payer', { n: montant8(a.aujourdhui / 100, 'eur') }) : TU('of8_c_ok'))}</a></section>`;
     }
     if (!ouvert || !o.paiementOuvert) return '';
@@ -10328,7 +10328,7 @@ function vrmVerifVisible(sel) {
     const bascule = anOk ? `<div class="of8-seg" role="group" aria-label="${esc(TU('of8_rythme'))}"><button type="button" data-of8-an="non" aria-pressed="${!of8An}">${esc(TU('of8_mensuel'))}</button><button type="button" data-of8-an="oui" aria-pressed="${of8An}">${esc(TU('of8_annuel'))} <i>${esc(TU('of8_deux_mois'))}</i></button></div>` : '';
     const lanc = o.lancement && Number(o.lancement.restantes) > 0 && !o.actif ? `<p class="of8-dit" data-of8-lancement>${esc(TU('of8_lancement', { pct: o.lancement.pourcent, n: o.lancement.restantes }))}</p>` : '';
     const gerer = o.peutGerer ? `<button type="button" class="vu-btn of8-b of8-gerer" data-of8-gerer>${esc(TU('of8_gerer'))}</button>` : '';
-    const fin = o.actif && o.annuleFinPeriode && o.finPeriode ? `<p class="of8-dit" data-of8-fin>${esc(TU('of8_fin_le', { d: dateRepart(String(o.finPeriode).slice(0, 10)) }))}</p>` : '';
+    const fin = o.actif && o.annuleFinPeriode && o.finPeriode ? `<p class="of8-dit" data-of8-fin>${esc(TU('of8_fin_le', { d: dateRepart(String(o.finPeriode).slice(0, 10)) }).replace(/\.\.$/, '.'))}</p>` : '';
     const ferme = !o.paiementOuvert && !o.actif ? `<p class="of8-dit" data-of8-paiement-ferme>${esc(TU('of8_paiement_ferme'))}</p>` : '';
     const etat = of8Etat ? `<p class="of8-r" role="status" data-of8-etat="${of8Etat.ok ? 'ok' : 'ko'}">${esc(of8Etat.texte)}</p>` : '';
     const parrain = !o.actif && o.paiementOuvert ? `<details class="of8-parrain" data-of8-parrain><summary>${esc(TU('of8_parrain'))}</summary><div class="of8-pl"><input type="text" maxlength="40" autocomplete="off" spellcheck="false" aria-label="${esc(TU('of8_parrain'))}" data-of8-code><button type="button" class="vu-btn of8-b" data-of8-code-ok>${esc(TU('of8_valider'))}</button></div></details>` : '';
@@ -10410,7 +10410,7 @@ function vrmVerifVisible(sel) {
         ${dessous}${pause}
         <div class="outils"><button type="button" class="vu-btn" data-of8-res-non>${esc(TU('ab8_garder'))}</button><button type="button" class="vu-btn vu-plein" data-of8-res-oui${of8EnVol ? ' disabled' : ''}>${esc(TU('ab8_resilier'))}</button></div></div>`;
     }
-    const etatL = o.actif && o.annuleFinPeriode ? '' : o.actif && fin ? `<p class="of8-dit" data-of8-prochain>${esc(TU(essai ? 'ab8_fin_essai' : 'ab8_prochain', { d: fin }))}</p>` : '';
+    const etatL = o.actif && o.annuleFinPeriode ? '' : o.actif && fin ? `<p class="of8-dit" data-of8-prochain>${esc(TU(essai ? 'ab8_fin_essai' : 'ab8_prochain', { d: fin }).replace(/\.\.$/, '.'))}</p>` : '';
     return `<section class="of8-pl8 of8-ab8" data-of8-abonnement="${o.actif ? (o.annuleFinPeriode ? 'resilie' : 'actif') : 'fini'}"><h3>${esc(TU('ab8_titre'))}</h3>${etatL}${geste}${facturesHtml8()}</section>`;
   }
   // 5.802 (`gestesite`, offres-par-site) Ton offre (9,99 € ou 19,99 €) est rangée sur un AUTRE site que Vinted : le panneau
