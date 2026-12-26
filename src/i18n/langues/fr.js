@@ -7,6 +7,7 @@
 import ecran_propositions101 from './fr/propositions101.js';   // (24 déc.) propositions 101 à 113 : colis, impression, offres, prix
 import ecran_affiliation from './fr/affiliation.js';   // (23 déc.) l'affiliation
 import ecran_adminStats from './fr/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
+import ecran_parametresRefaits from './fr/parametresRefaits.js';   // (26 déc.) Paramètres et Administration refaits
 import ecran_plateformesBientot from './fr/plateformesBientot.js';   // (22 déc.) Leboncoin, Vestiaire et eBay « Bientôt »
 import ecran_arriveeClient from './fr/arriveeClient.js';   // (24 déc., arrivee-client)
 import ecran_pays_22dec from './fr/pays.js';
@@ -3029,6 +3030,7 @@ export default {
   ...ebay_publier_ia,
   ...ecran_vueEnsemble,
   ...ecran_adminStats,
+  ...ecran_parametresRefaits,
   ...ecran_propositions101,
   ...ecran_affiliation,
   ...ecran_plateformesBientot,

@@ -21,6 +21,7 @@ import { enTeteSession, useProprietaireLu, relireProprietaire, DEMANDE_REGLAGE_S
 import { EtatPanne } from '../composants/EtatPanne.jsx';
 import { lazySur } from '../chargementSur.js';
 import './administration.css';
+import './cadres.css';   // (26 déc.) les cadres, les chiffres, les graphiques
 import { ChoixVoirComme } from '../abonnement/VoirComme.jsx';   // (23 déc.) « Voir comme » un client d'une offre   // jamais un React.lazy nu (audit-ouverture) : un morceau raté se relance, « Mettre à jour VRM » sinon
 
 const TableauProprietaire = lazySur(() => import('../composants/TableauProprietaire.jsx').then((m) => ({ default: m.TableauProprietaire })));

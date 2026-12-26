@@ -2,8 +2,8 @@
 // Sources : `quoi=technique` (l'extension vue par compte) d'abord ; `quoi=usage` (dernière version vue, migration 062) en plus.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { GrandChiffre, Lab } from '../../natif/v4.jsx';
-import { PasSu, nb, Barres } from './commun.jsx';
+import { Mur, Cadre, Chiffres, BarresH } from '../cadres.jsx';
+import { PasSu, nb } from './commun.jsx';
 import { champ, raisonDe } from './sources.js';
 
 const JOUR_MS = 864e5;
@@ -19,15 +19,21 @@ export function extensionsConnectees(comptes, maintenant = Date.now()) {
 export default function OngletExtension({ src }) {
   const ex = champ(src.t, 'extension'), comptes = champ(src.t, 'comptes'), ua = champ(src.u, 'usage');
   const c = comptes === undefined ? undefined : extensionsConnectees(comptes);
+  const nom = (x) => (x.version === 'aucune' ? tr('adst.e.aucune') : x.version);
   return (
     <div data-adst-onglet-contenu="extension">
-      <GrandChiffre libelle={tr('adst.e.connectees')} valeur={c === undefined ? undefined : c ? nb(c.connectees7) : null}
-        sous={c ? tr('adst.e.installees', { n: nb(c.installees), sur: nb(c.vendeurs) }) : ''} attrs={{ 'data-adst-heros': c ? c.connectees7 : '' }}/>
-      {c === null ? <PasSu raison={raisonDe(src.t, 'comptes')}/> : null}
-      <Lab>{tr('adst.e.versions')}</Lab>
-      {ex === undefined ? null : ex ? <Barres attrs={{ 'data-adst-liste': 'versions' }} lignes={ex.versions.map((x) => ({ cle: x.version, libelle: x.version === 'aucune' ? tr('adst.e.aucune') : x.version, n: x.comptes }))}/> : <PasSu raison={raisonDe(src.t, 'comptes')}/>}
-      <Lab>{tr('adst.e.versionsUsage')}</Lab>
-      {ua === undefined ? null : ua ? <Barres attrs={{ 'data-adst-liste': 'versions-usage' }} lignes={(ua.versions || []).map((x) => ({ cle: x.version, libelle: x.version === 'aucune' ? tr('adst.e.aucune') : x.version, n: x.vendeurs }))}/> : <PasSu raison={raisonDe(src.u, 'usage')}/>}
+      <Mur>
+        <Chiffres cases={[
+          { cle: 'conn', fort: true, libelle: tr('adst.e.connectees'), valeur: c === undefined ? undefined : c ? nb(c.connectees7) : null, attrs: { 'data-adst-heros': c ? c.connectees7 : '' } },
+          { cle: 'inst', libelle: tr('ad.installees'), valeur: c === undefined ? undefined : c ? nb(c.installees) + ' / ' + nb(c.vendeurs) : null },
+        ]}/>
+        <Cadre titre={tr('adst.e.versions')}>
+          {ex === undefined ? null : ex ? <BarresH limite={8} attrs={{ 'data-adst-liste': 'versions' }} lignes={ex.versions.map((x) => ({ cle: x.version, libelle: nom(x), n: x.comptes }))}/> : <PasSu raison={raisonDe(src.t, 'comptes')}/>}
+        </Cadre>
+        <Cadre titre={tr('adst.e.versionsUsage')}>
+          {ua === undefined ? null : ua ? <BarresH limite={8} attrs={{ 'data-adst-liste': 'versions-usage' }} lignes={(ua.versions || []).map((x) => ({ cle: x.version, libelle: nom(x), n: x.vendeurs }))}/> : <PasSu raison={raisonDe(src.u, 'usage')}/>}
+        </Cadre>
+      </Mur>
     </div>
   );
 }

@@ -199,7 +199,9 @@ import { estReglageDeSite, idsDuSite, SITES_REGLAGES, EVT_REGLAGES_SITE, demande
 import { SUGG_CLE, suggestionsAllumees, poserSuggestions } from '../messages/suggestionsSites.js';
 import { contexteOnglets } from '../ongletsChoix.js';
 import { sitesNiveau1 } from '../navigation/espaces.js';
-import { ORDRE_V4, VALEUR_V4, SOUS_PAGES_V4, APRES_PANNEAU_V4, PARENT_V4, NOMS_V4, dispositionV4, groupesSousPageV4 } from '../parametres/categoriesV4.js';   // (10 déc., budget de vitesse) hors du démarrage
+import { ORDRE_V4, VALEUR_V4, APERCU_V4, ACCUEIL_LIGNES, SOUS_PAGES_V4, APRES_PANNEAU_V4, PARENT_V4, NOMS_V4, dispositionV4, groupesSousPageV4 } from '../parametres/categoriesV4.js';
+import { Etats, CarteCategorie } from '../parametres/Apercu.jsx';   // (26 déc.) la page d'accueil de Paramètres
+import '../natif/parametres-refaits.css';   // (10 déc., budget de vitesse) hors du démarrage
 import '../natif/v4-parametres.css';
 import { Puce } from '../natif/Puce.jsx';   // (11 déc., intégration) la période du journal : une puce native   // (9 déc., maquettes v4 25–45 validées) le dessin des Paramètres au téléphone et à l'ordinateur
 import { reglePlanCourante } from '../abonnement/planVentes.js';   // (15 nov., verre 2) « Pro » sur la carte Mon compte
@@ -2797,6 +2799,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     setMesureCoupee(coupe);
     save(CLE_MESURE_COUPEE, coupe, (ok) => { if (ok === false) { setMesureCoupee(!coupe); toast(tr('commun.pasPuEnregistrer')); return; } if (coupe) save(CLE_MESURE_DEMARRAGE, null); });
   };
+  // (26 déc., refonte — Julien : « pas beaucoup de phrases ») Les phrases des réglages sont derrière le « ? » de la page : UN toucher les
+  // montre toutes (les longues aussi, jamais rendues avant), un autre les range. Un ÉTAT (un élément, pas un texte) reste visible.
+  const [aideOn, setAideOn] = React.useState(false);
   const racine = React.useRef(null);
   // (23 nov.) Ce que le TOUCHER a ouvert ici (catégorie, panneau) prend une entrée d'historique (le retour le referme) ; ce
   // qu'un lien a ouvert directement (Menu → « Langue », un conseil, la cloche) n'en prend pas : le retour ramène d'où l'on vient.
@@ -2910,7 +2915,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
         {/* (21 déc., parametres-clairs — Julien : « on comprend pas trop ») La phrase courte REVIENT sous chaque nom (une ligne grise). */}
         {/* (21 déc., parametres-clairs) une ligne courte (≤ 8 mots) se montre partout ; une longue reste cachée comme avant
             (lue par la recherche, pas à l'écran) ; une sous-ligne d'ÉTAT (un élément) toujours. */}
-        {it.desc && (typeof it.desc !== 'string' || it.descCourte || it.desc.split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).length <= 8) && <small className="vrm-set-desc" data-reglage-phrase={typeof it.desc === 'string' ? 'courte' : 'alerte'} style={{color:C.muted}}>{it.desc}</small>}
+        {it.desc && (aideOn || typeof it.desc !== 'string' || it.descCourte || it.desc.split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).length <= 8) && <small className="vrm-set-desc" data-reglage-phrase={typeof it.desc === 'string' ? 'courte' : 'alerte'} style={{color:C.muted}}>{it.desc}</small>}
       </span>
       {it.val != null && it.val !== '' && <span className="vrm-set-val" style={{color:C.muted}}>{it.val}</span>}
       {it.type === 'switch' && <Interrupteur on={it.on} label={it.lib} onClick={it.onClick} {...(it.data || {})}/>}
@@ -3711,14 +3716,14 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   };
   // Le corps d'une sous-page v4 (appelé au rendu de son panneau : une déclaration, hissée).
   function corpsSousPageV4(k) {
-    return <div className="vrm-pm4-page" data-v4-page={k}>{k === 'mon-profil' && AUTH.user ? profil : null}{groupesV4(groupesSousPageV4(k, itemsV4))}</div>;
+    return <div className="vrm-pm4-page" data-v4-page={k}>{k === 'mon-profil' && AUTH.user ? profil : null}{(() => { const gs = groupesSousPageV4(k, itemsV4); return <>{boutonAide(gs.flatMap((g) => g.items))}<div className="pr-groupes" data-pr-groupes={gs.length}>{groupesV4(gs)}</div></>; })()}</div>;
   }
   const ecranCategorie = (c, { avecTitre }) => {
     const v4 = dispositionV4(idV2(c.id), c.ids, itemsV4);
     return (
     <section key={c.id} id={`parametres-${c.id}`} className={'vrm-pm-cat' + (v4 ? ' vrm-pm4-cat' : '')} data-categorie-ecran={c.id}>
-      {avecTitre && <h2 className="vrm-pm-cat-h" style={{color:C.text}}>{v4 ? null : <span className="vrm-pm-cat-ic" aria-hidden="true" data-pm-cat={c.id}><Icon name={c.ic} size={17}/></span>}{titreCat(c.id)}</h2>}
-      {v4 ? <>{idV2(c.id) === 'apparence' ? piluleTheme() : null}{idV2(c.id) === 'plateformes' && !q ? <div className="pmc-connexions" data-pmc-connexions=""><React.Suspense fallback={null}><ConnexionsTout comptesVinted={comptes}/></React.Suspense></div> : null}{idV2(c.id) === 'aide' && !q ? <div className="vrm-pm4-alerte" data-pm4-alerte=""><AlerteParametresVue choses={chosesAlerte} publie={aReglerPublie} onVoir={()=>allerAuReglage('toutvabien')}/></div> : null}{groupesV4(v4)}</> : <>
+      {avecTitre ? <div className="pr-tete"><h2 className="vrm-pm-cat-h" style={{color:C.text}}>{v4 ? null : <span className="vrm-pm-cat-ic" aria-hidden="true" data-pm-cat={c.id}><Icon name={c.ic} size={17}/></span>}{titreCat(c.id)}</h2>{boutonAide(v4 ? v4.flatMap((g) => g.items).map((it) => (it.v4page ? null : it)) : c.groupes.flatMap((g) => g.items))}</div> : boutonAide(v4 ? v4.flatMap((g) => g.items).map((it) => (it.v4page ? null : it)) : c.groupes.flatMap((g) => g.items))}
+      {v4 ? <>{idV2(c.id) === 'apparence' ? piluleTheme() : null}{idV2(c.id) === 'plateformes' && !q ? <div className="pmc-connexions" data-pmc-connexions=""><React.Suspense fallback={null}><ConnexionsTout comptesVinted={comptes}/></React.Suspense></div> : null}{idV2(c.id) === 'aide' && !q ? <div className="vrm-pm4-alerte" data-pm4-alerte=""><AlerteParametresVue choses={chosesAlerte} publie={aReglerPublie} onVoir={()=>allerAuReglage('toutvabien')}/></div> : null}<div className="pr-groupes" data-pr-groupes={v4.length}>{groupesV4(v4)}</div></> : <>
       {c.expert && <p className="vrm-pm-expert" data-reglages-expert="" style={{color:C.muted}}>{tr('parametres.expert')}</p>}
       {teteCategorie(c.id)}
       {c.groupes.map((g) => groupe({ id: g.id, titre: g.titreCle ? tr(g.titreCle) : (g.titre || null), items: g.items, pied: g.pied }))}</>}
@@ -3760,8 +3765,12 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       {(() => {
         const liste = designV2 ? catsV2 : categories;
         const actifId = ouvert && catDuPanneau ? (designV2 ? idV2(catDuPanneau) : catDuPanneau) : null;
-        const opts = (c) => ({ actif: actifId ? actifId === c.id : designV2 ? idV2(catActive || cat || 'compte') === c.id : catActive === c.id, surClic: () => { if (ouvert) setSous(null); setCatActive(c.id); setTimeout(() => { try { const el = document.getElementById(`parametres-${c.id}`); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} }, 0); } });
+        const opts = (c) => ({ actif: actifId ? actifId === c.id : designV2 ? !!(catActive || cat) && idV2(catActive || cat) === c.id : catActive === c.id, surClic: () => { if (ouvert) setSous(null); setCatActive(c.id); setTimeout(() => { try { const el = document.getElementById(`parametres-${c.id}`); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} }, 0); } });
+        const auDebut = !ouvert && !catActive && !cat;
         return <div className="vrm-pm-sommaire-groupes" data-categories-reglages="" data-onglets-reglages="">
+          {/* (26 déc., refonte) La page d'accueil : l'état de tout, d'un coup d'œil. */}
+          {designV2 ? <div className="vrm-set-liste">{ligneSommaire({ cle: 'accueil', attrs: { 'data-pr-accueil-ouvrir': '' }, actif: auDebut, surClic: () => { setSous(null); setCat(null); setCatActive(null); },
+            tuile: <span className="vrm-pm-cat-ic" aria-hidden="true"><Icon name="gear" size={17}/></span>, lib: <span className="vrm-set-lib"><b style={{color:C.text}}>{tr('pr.accueil')}</b></span> })}</div> : null}
           {liste.filter((c) => c.id === 'compte').map((c) => <div key="moi" className="vrm-set-liste" data-pm-moi="">{ligneMoi(c, opts(c))}</div>)}
           <div className="vrm-set-liste" data-pm-liste="v4">{ordreV4(liste).map((c) => ligneCategorie(c, opts(c)))}</div>
         </div>;
@@ -3769,13 +3778,39 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     </nav>
   );
   const bureauPanneau = !!ouvert && !etroit;
+  // ── (26 déc., refonte) LA PAGE D'ACCUEIL et le « ? » d'une page : src/parametres/Apercu.jsx ──
+  const catsVues = designV2 ? catsV2 : categories;
+  const allerCategorie = (id) => { if (etroit) ouvrirCategorie(id); else { setSous(null); setCatActive(id); try { racine.current && racine.current.scrollIntoView({ block: 'start' }); } catch (_) {} } };
+  const existeCat = (id) => catsVues.some((c) => c.id === id);
+  const nAuto = automatismesAllumes(load, bleamDeReglages);
+  const casesEtat = [
+    MULTI_USER && AUTH.user ? { cle: 'offre', nom: tr('pr.e.offre'), valeur: offreCompte(), onClick: () => allerAuReglage('abonnement') } : null,
+    existeCat('plateformes') ? { cle: 'comptes', nom: tr('pr.e.comptes'), valeur: nComptes ? String(nComptes) : null, onClick: () => allerCategorie('plateformes') } : null,
+    existeCat('extension') ? { cle: 'automatismes', nom: tr('pr.e.automatismes'), valeur: nAuto == null ? null : String(nAuto), onClick: () => allerCategorie('extension') } : null,
+    existeCat('securite-donnees') ? { cle: 'sauvegarde', nom: tr('pr.e.sauvegarde'), valeur: derniereSauvegarde.t ? (derniereSauvegarde.days === 0 ? tr('commun.aujourdhui') : derniereSauvegarde.days === 1 ? tr('commun.hier') : tr('commun.ilYaJours', { n: derniereSauvegarde.days })) : null, onClick: () => allerCategorie('securite-donnees') } : null,
+    existeCat('aide') ? { cle: 'regler', nom: tr('pr.e.regler'), vif: !!(aReglerPublie && aReglerPublie.n > 0), valeur: aReglerPublie && Number.isFinite(aReglerPublie.n) ? String(aReglerPublie.n) : null, onClick: () => allerAuReglage('toutvabien') } : null,
+  ].filter(Boolean);
+  const accueilBureau = () => (
+    <div className="pr-accueil" data-pr-accueil="">
+      <Etats cases={casesEtat}/>
+      <div className="pr-cartes">
+        {ordreV4(catsVues).map((c) => {
+          const lignes = (APERCU_V4[idV2(c.id)] || []).map((id) => (c.ids.includes(id) ? itemsV4.get(id) : null)).filter((it) => it && it.type !== 'el').slice(0, ACCUEIL_LIGNES);
+          return <CarteCategorie key={c.id} id={c.id} nom={titreCat(c.id)} icone={<Icon name={c.ic} size={17}/>} chevron={chevron} contient={` ${c.ids.join(' ')} `} onOuvrir={() => allerCategorie(c.id)}>{lignes.length ? lignes.map(ligne) : null}</CarteCategorie>;
+        })}
+      </div>
+    </div>
+  );
+  // Le « ? » n'existe que là où il y a quelque chose à lire.
+  const boutonAide = (items) => (items.some((it) => it && typeof it.desc === 'string' && it.desc)
+    ? <button type="button" className="pr-aide" data-pr-aide="" aria-pressed={aideOn} aria-label={tr('pr.aide')} title={tr('pr.aide')} onClick={() => setAideOn((v) => !v)}>?</button> : null);
   const panneauxRendus = panneaux.map(it=>(it.paresseux && (!ouvert || ouvert.id!==it.id)) ? null : <div key={it.id} hidden={!(ouvert && ouvert.id===it.id) && !(it.id === 'push' && pushDansPage)} data-sous-ecran={it.id} data-pm4-dans-page={it.id === 'push' && pushDansPage ? '' : undefined} className={it.titreInterne?'vrm-set-sans-titre':undefined}>
         {contenuPanneau(it,false)}
         {APRES_PANNEAU_V4[it.id] ? groupesV4([{ id: `v4-apres-${it.id}`, titreCle: null, items: APRES_PANNEAU_V4[it.id].map((id) => itemsV4.get(id)).filter(Boolean) }].filter((g) => g.items.length)) : null}
       </div>);
   return (
     <div ref={racine} className="vrm-set vrm-pm" data-espace="autres" data-reglages-disposition={etroit ? 'telephone' : 'ordinateur'} data-pm4-push-dans-page={pushDansPage ? '' : undefined} data-sous-ecran-ouvert={ouvert ? ouvert.id : ''}
-      data-parametres="" data-categorie-ouverte={catOuverte ? catOuverte.id : ''} data-recherche-active={q ? '1' : ''}
+      data-parametres="" data-categorie-ouverte={catOuverte ? catOuverte.id : ''} data-recherche-active={q ? '1' : ''} data-pr-aide-on={aideOn ? '1' : '0'}
       style={{'--vrm-set-filet': C.border, '--vrm-set-appui': `${C.text}0a`}}>
       {/* (17 nov., accessibilité WCAG 1.3.1) L'écran avait des h2/h3 mais aucun h1 : le titre de l'écran, lu seulement. */}
       <h1 className="vrm-sr-seul" data-reglages-h1="">{tr('ecran.settings')}</h1>
@@ -3867,7 +3902,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
               <div data-categories-reglages="" data-onglets-reglages="">
                 {catsV2.filter((c) => c.id === 'compte').map((c) => <div key="moi" className="v2-pm-liste" data-pm-moi="">{rangeeMoiV2(c)}</div>)}
                 {/* (9 déc., maquette 25) UNE liste : les huit catégories, sans rubrique ni phrase ; « Tout va bien ? » est dans Aide. */}
-                <div className="v2-pm-liste" data-v2-pm-sections={catsV2.length} data-pm-liste="v4">{ordreV4(catsV2).map(rangeeCatV2)}</div>
+                {/* (26 déc., refonte) L'état d'abord (trois cases), puis les mêmes catégories en trois cadres courts, sans phrase. */}
+                <Etats cases={casesEtat.filter((c) => ['comptes', 'automatismes', 'regler'].includes(c.cle))}/>
+                <div className="pr-listes" data-v2-pm-sections={catsV2.length} data-pm-liste="v4">{sectionsPm(ordreV4(catsV2)).map(([s, cs]) => <div key={s} className="v2-pm-liste" data-pm-section={s}>{cs.map(rangeeCatV2)}</div>)}</div>
                 {/* (4 déc., A4) La rangée « Automatisations · dans l'extension » est dans SA catégorie « Automatismes et offres ». */}
               </div>
             </section>
@@ -3886,7 +3923,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
           <div className="vrm-pm-bureau">
             {sommaireBureau()}
             <div className="vrm-pm-contenu">{designV2
-              ? (() => { const c = catsV2.find((x) => x.id === idV2(catActive || cat || 'compte')) || catsV2[0]; return c ? <div data-v2-pm-section={c.id}>{ecranCategorie(c, { avecTitre: true })}</div> : null; })()
+              ? (() => { if (!catActive && !cat) return accueilBureau(); const c = catsV2.find((x) => x.id === idV2(catActive || cat)) || catsV2[0]; return c ? <div data-v2-pm-section={c.id}>{ecranCategorie(c, { avecTitre: true })}</div> : null; })()
               : (/^site-/.test(String(catActive || '')) ? catsSite.filter((c) => c.id === catActive) : categories).map((c) => ecranCategorie(c, { avecTitre: true }))}</div>
           </div>
         )}

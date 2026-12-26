@@ -13,6 +13,7 @@ import { tr, localeCourante } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { lazySur } from '../chargementSur.js';   // jamais un React.lazy nu (audit-ouverture)
 import { nomEcran } from '../../api/_lib/veille-plantages.js';
+import '../admin/cadres.css';
 import { resumeComptes, filtrerComptes, derniereActivite, nbComptesRelies } from '../admin/resumeComptes.js';
 
 const S = {
@@ -161,17 +162,16 @@ function Usage({ u, R }) {
 
 // (7 déc., lot 3) LE RÉSUMÉ DES UTILISATEURS ET DE L'EXTENSION — tiré de la liste ci-dessous (aucune
 // nouvelle lecture ; src/admin/resumeComptes.js). Le propriétaire ne compte dans aucun total.
+// (26 déc.) Une case de chiffres : le dessin de src/admin/cadres.jsx (un cadre, des filets).
 function Chiffre({ cle, lib, valeur, sous }) {
-  const inconnu = valeur == null;
   return (
-    <div style={S.carte} data-admin-chiffre={cle} data-valeur={inconnu ? '' : String(valeur)}>
-      <p style={{ ...S.muet, margin: 0 }}>{lib}</p>
-      <p style={{ fontSize: 26, fontWeight: 600, lineHeight: 1.15, margin: '4px 0 2px', fontVariantNumeric: 'tabular-nums', color: inconnu ? 'var(--vrm-muted)' : 'var(--vrm-ink)' }}>{inconnu ? '—' : valeur}</p>
-      {sous ? <p style={{ ...S.muet, fontSize: 12 }}>{sous}</p> : null}
+    <div className="ad-chiffre" data-admin-chiffre={cle} data-valeur={valeur == null ? '' : String(valeur)} title={sous || undefined}>
+      <span className="ad-chiffre-l">{lib}</span>
+      <b className="ad-chiffre-v">{valeur == null ? '—' : valeur}</b>
+      {sous ? <span className="ad-chiffre-s">{sous}</span> : null}
     </div>
   );
 }
-const PETITE = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(150px,1fr))', gap: 10 };
 function ResumeComptes({ L, attendue }) {
   const r = resumeComptes(L, { attendue });
   if (!r) return null;
@@ -181,7 +181,7 @@ function ResumeComptes({ L, attendue }) {
   return (
     <div data-admin-resume={r.total}>
       <h3 style={S.titre}>{tr('adm3.utilisateurs')}</h3>
-      <div style={PETITE}>
+      <div className="ad-chiffres ad-seul">
         <Chiffre cle="total" lib={tr('adm3.total')} valeur={nombre(r.total)} sous={tr('adm3.confirmes', { n: r.confirmes })}/>
         <Chiffre cle="nouveaux-jour" lib={tr('adm3.nouveauxJour')} valeur={nombre(r.nouveaux.jour)}/>
         <Chiffre cle="nouveaux-7" lib={tr('adm3.nouveaux7')} valeur={nombre(r.nouveaux.j7)}/>
@@ -198,7 +198,7 @@ function ResumeComptes({ L, attendue }) {
       <details style={{ marginTop: 6 }}><summary style={{ ...S.muet, cursor: 'pointer', minHeight: 44, display: 'flex', alignItems: 'center' }}>{tr('adm3.pourquoi')}</summary><p style={S.muet}>{tr('adm3.definitions')}</p></details>
 
       <h3 style={S.titre}>{tr('adm3.extension')}</h3>
-      <div style={PETITE}>
+      <div className="ad-chiffres ad-seul">
         <Chiffre cle="relies-vinted" lib="Vinted" valeur={r.relies.vinted == null ? null : nombre(r.relies.vinted)} sous={tr('adm3.comptesRelies')}/>
         <Chiffre cle="relies-lbc" lib="Leboncoin" valeur={r.relies.lbc == null ? null : nombre(r.relies.lbc)} sous={tr('adm3.comptesRelies')}/>
         <Chiffre cle="relies-ebay" lib="eBay" valeur={r.relies.ebay == null ? null : nombre(r.relies.ebay)} sous={tr('adm3.comptesRelies')}/>

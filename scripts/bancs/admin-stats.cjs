@@ -98,11 +98,11 @@ const STATS = () => ({ ok: true, at: iso(0), raisons: { departs: 'stripe-absent'
       ...Array.from({ length: 8 }, (_, k) => ({ v: 'V-00' + k + 'abc', octets: (1 + k) * 1024 ** 2, iaCentimes: 0, plan: k % 2 ? 'pro' : null, statut: k % 2 ? 'active' : null }))] },
   place: { octetsAppData: 280 * 1024 ** 2, vendeurs: 1200, plusGros: [{ vendeur: 'V-3fa9c2', lignes: 4000, octets: 22 * 1024 ** 2 }, { vendeur: 'V-0b11e4', lignes: 2500, octets: 14 * 1024 ** 2 }] } });
 
-async function ouvrir(nav, { W, sombre, tab, proprio, variante = 'plein', creeIlYa = 30, lignes = [] }) {
+async function ouvrir(nav, { W, H = 950, sombre, tab, proprio, variante = 'plein', creeIlYa = 30, lignes = [], abo = null, sansCompte = false, api = null, local = null, base: url0 = '' }) {
   const tel = W < 600;
   const user = { id: UID, email: 'proprio.banc@exemple.test', created_at: iso(creeIlYa), totp: [] };
   const SESSION = { access_token: 'jeton-banc', refresh_token: 'r', totp: [], expires_at: Date.now() + 3600e3, user };
-  const ctx = await nav.newContext({ ...(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1512, height: 950 } }), colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
+  const ctx = await nav.newContext({ ...(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: W, height: H } }), colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
   const pg = await ctx.newPage();
   const journal = { erreurs: [], ecrits: [] };
   const base = { lignes: [{ id: 'main', owner: UID, data: { vrm_bienvenue_vue: { at: iso(0) }, vrm_visite_vue: { at: iso(0) }, vrm_guide_masque: { at: iso(0) } } }, ...lignes] };
@@ -121,6 +121,7 @@ async function ouvrir(nav, { W, sombre, tab, proprio, variante = 'plein', creeIl
       }
     } catch (_) {}
   }, [{ ...SESSION, vues: VUES }, sombre]);
+  if (local) await pg.addInitScript((l) => { try { for (const [k, v] of Object.entries(l)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); } catch (_) {} }, local);
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
   await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: SESSION.access_token, refresh_token: 'r', expires_in: 3600, user }) }));
   await pg.route('**/rest/v1/**', (route) => {
@@ -128,7 +129,7 @@ async function ouvrir(nav, { W, sombre, tab, proprio, variante = 'plein', creeIl
     const u = decodeURIComponent(metaVersData(req.url()));
     const json = (d, st = 200, rg) => route.fulfill({ status: st, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'content-range': rg || `0-${Math.max(0, (Array.isArray(d) ? d.length : 1) - 1)}/${Array.isArray(d) ? d.length : 1}` }, body: JSON.stringify(d) });
     if (/\/rest\/v1\/rpc\//.test(u)) return json(null);
-    if (/\/rest\/v1\/vinted_accounts/.test(u)) return json([{ id: 1, vinted_user_id: '9001', login: 'compte_banc', domain: 'www.vinted.fr', owner: UID, updated_at: iso(0), created_at: iso(30) }]);
+    if (/\/rest\/v1\/vinted_accounts/.test(u)) return json(sansCompte ? [] : [{ id: 1, vinted_user_id: '9001', login: 'compte_banc', domain: 'www.vinted.fr', owner: UID, updated_at: iso(0), created_at: iso(30) }]);
     if (!/\/rest\/v1\/app_data/.test(u)) return json([]);
     if (m === 'POST' || m === 'PATCH') {
       const rendu = [];
@@ -146,9 +147,11 @@ async function ouvrir(nav, { W, sombre, tab, proprio, variante = 'plein', creeIl
   const ok = (r, corps) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'cache-control': 'no-store' }, body: JSON.stringify(corps) });
   await pg.route('**/api/**', (r) => {
     const u = r.request().url();
+    if (url0 && /\.m?js(\?|$)/.test(u)) return r.fallback();   // un serveur de développement : ses modules (/api/_lib/…) passent
     // (22 déc., admin-visible fusionné) la lecture légère du propriétaire, même réponse que l'abonnement
     if (/mode=proprietaire\b/.test(u)) return ok(r, { ok: true, proprietaire: proprio });
-    if (/mode=abonnement/.test(u)) return ok(r, { ok: true, proprietaire: proprio, actif: true, acces: true, configure: false, statut: proprio ? null : 'active', finPeriode: null });
+    if (/mode=abonnement/.test(u)) return ok(r, { ok: true, proprietaire: proprio, actif: true, acces: true, configure: false, statut: proprio ? null : 'active', finPeriode: null, ...(abo || {}) });
+    if (api) { const c = api(u, r.request()); if (c) return ok(r, c); }
     if (/mode=pilotage/.test(u)) {
       if (!proprio || variante === 'refus') return refus(r);
       if (/quoi=usage/.test(u)) return ok(r, USAGE(variante));
@@ -159,7 +162,7 @@ async function ouvrir(nav, { W, sombre, tab, proprio, variante = 'plein', creeIl
     }
     return ok(r, {});
   });
-  await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
+  await pg.goto(`${url0 || 'http://localhost:' + PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
   await pg.waitForSelector('.vrm-main', { timeout: 60000 }).catch(() => {});
   return { ctx, pg, journal, base };
 }
@@ -299,7 +302,9 @@ async function vendeur(nav, W, theme) {
   await o.ctx.close();
 }
 
-(async () => {
+// (26 déc., parametres-refaits) Les formes servies et l'ouverture servent aussi à l'autre banc : il ne les recopie pas.
+module.exports = { PORT, UID, iso, ouvrir, attendre, visible, cliquerVisible, fabriquerFondateur, preparer: async () => { try { VUES = [...fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'nouveautes.js'), 'utf8').matchAll(/\bid:\s*'([^']+)'/g)].map((m) => m[1]); } catch (_) {} await fabriquerFondateur(); } };
+if (require.main === module) (async () => {
   if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.log('KO  dist/ absent : npm run build'); process.exit(1); }
   try { VUES = [...fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'nouveautes.js'), 'utf8').matchAll(/\bid:\s*'([^']+)'/g)].map((m) => m[1]); } catch (_) {}
   await fabriquerFondateur();
