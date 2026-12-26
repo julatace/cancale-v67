@@ -85,7 +85,7 @@ function etatLigne(l, cat) {
 // argent({ ordi }) : le bloc « Annulés et retours » (src/natif/ecrans/AnnulesRetours.jsx, 8 déc. : il remplace la carte « Argent à
 // revenir » et le lien des remboursés) — rendu par l'écran, posé ici à SA place ; txHors : les n° de ses achats (ni à retirer ni en route).
 export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, Icon, ordi = false, argent = null, rembourses = null, txHors = null, txRetours = null,
-  onRelier = null, onAjouter = null, onListe = null, onPoints = null, aucunAchat = false,
+  onRelier = null, onRetirePret = null, onAjouter = null, onListe = null, onPoints = null, aucunAchat = false,
   // (21 déc., Julien) `owner` : le compte VRM (registre des achats vus) ; `lecture` : { complet, enCours, nLus, comptesKo } —
   // une liste pas finie se DIT (« en cours », ce qui est déjà lu), jamais montrée comme complète.
   owner = '', lecture = null,
@@ -218,7 +218,7 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   // sur les MÊMES nombres et les mêmes listes. La ligne « {Mois} · … » n'est plus sur Achats (elle vit dans Argent : jamais « 0 € »
   // pour une valeur inconnue) ; la grille de tuiles laisse la place aux rangées (le tableau reste derrière « Liste »).
   return (<>
-    <AchatsV3 P={P} nCours={nCours} nRelier={nRelier} gestes={{ onRelier, onAjouter, onListe, onPoints }} vintedVu={vintedVu} groupesPoints={groupesPoints}
+    <AchatsV3 P={P} nCours={nCours} nRelier={nRelier} gestes={{ onRetirePret, onRelier, onAjouter, onListe, onPoints }} vintedVu={vintedVu} groupesPoints={groupesPoints}
       lignes={lignes} aucunAchat={aucunAchat} nomTransp={nomTransp} nomPoint={nomPoint} Logo={ret && ret.Logo} Photo={Photo} toucher={toucher} ouvrirGuichet={ouvrirGuichet}
       q={q} setQ={setQ} tri={tri} setTri={setTri} ordi={ordi} argent={argent} rembourses={rembourses} txBloc={txHors}
       retirer={aides && aides.retirer ? (c) => { try { aides.retirer(c.x); } catch (_) { /* rien */ } } : null} attente={attendTout && !posee}

@@ -1,0 +1,160 @@
+// ── src/natif/ecrans/AchatsTel.jsx — LES CARTES D'ACHATS (26 déc. 2026) ─────────────────────────────────────────────────────────
+// Julien, sur son téléphone : « les achats retirés, je veux bien les voir aussi », « en route […] tu mets le point relais d'arrivée, tu
+// mets ça bien », « pourquoi tu mets détail pas encore lu à chaque fois sous chaque truc ? », « ça doit être beaucoup plus beau ».
+//   · CarteAchat : la grande photo carrée, le titre, le prix, le compte ; la frise du suivi (Expédié · En route · Au point relais ·
+//     Retiré) ; le point d'ARRIVÉE de CET achat (nom, rue, ville) et « Itinéraire ». Pas lu ⇒ la ligne n'est pas là.
+//   · GroupePoint : le point où arrivent plusieurs achats, une fois, puis ses achats.
+//   · GroupePrets : « Prêts, d'après Vinted » (téléphone et ordinateur) — comptés, sans carte de retrait vide.
+// Aucune règle ici : le lieu, la frise, les groupes viennent de src/achats/arriveeAchat.js ; le retrait, de src/achats/achatsRetires.js.
+import React from 'react';
+import { tr, date as dateLangue } from '../../i18n/index.js';
+import { IconeV3 } from '../v3.jsx';
+import { VignetteV4 } from '../v4.jsx';
+import { LogoTransporteur } from '../../PastilleTransporteur.jsx';
+import { Pourquoi } from '../Actions.jsx';
+import { quandRelatif } from '../RangeeArticle.jsx';
+import { arriveePrevue } from '../../relaisPrevision.js';
+import { mentionRecu } from '../../mentor/mention.js';
+import { lieuDArrivee, itineraireArrivee, friseAchat } from '../../achats/arriveeAchat.js';
+import { ageLecture } from '../../colis/pretsVinted.js';
+import './achats-tel.css';
+
+const apple = () => { try { return /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent || ''); } catch (_) { return false; } };
+const jour = (ms) => { try { return dateLangue(new Date(ms), { weekday: 'short', day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
+export const moisEnMots = (m) => { try { const t = dateLangue(new Date(m + '-15T12:00:00'), { month: 'long', year: 'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1); } catch (_) { return m; } };
+const groupesDe4 = (n) => { const x = String(n == null ? '' : n).replace(/\s+/g, ''); return x.length > 8 ? x.replace(/(.{4})(?=.)/g, '$1\u2009') : x; };
+const IcItineraire = () => <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d="M21 3 10.5 13.5"/><path d="M21 3l-6.8 18-3.7-7.5L3 9.8 21 3Z"/></svg>;
+const IcPoint = () => <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round"><path d="M4 9.5 5.5 4h13L20 9.5"/><path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/><path d="M5.5 12v8h13v-8"/><path d="M10 20v-4.5h4V20"/></svg>;
+const IcMaison = () => <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round"><path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg>;
+
+export const PhotoCarre = ({ src, Photo }) => <span className={'apt-photo' + (src && Photo ? '' : ' apt-photo-vide')} aria-hidden="true">{src && Photo ? Photo(src) : <VignetteV4 src="" taille={0}/>}</span>;
+
+// La frise : une barre par étape, la dernière atteinte à la couleur ; le nom de chaque étape dessous.
+function Frise({ f }) {
+  const nom = (k) => tr('atel.f.' + k);
+  return (
+    <ol className="apt-frise" data-av-frise={f.courant} data-av-frise-fait={String(f.fait)} aria-label={tr('atel.f.aria', { etape: nom(f.courant) })}>
+      {f.cles.map((k, i) => <li key={k} className={i < f.fait ? (i === f.fait - 1 ? 'est-la' : 'est-fait') : ''} aria-current={i === f.fait - 1 ? 'step' : undefined}><span>{nom(k)}</span></li>)}
+    </ol>
+  );
+}
+
+// La date d'arrivée : LUE seulement (« Arrive demain », « Arrive lun. 29 déc. »), ou la période écrite par Vinted. Passée : « Prévu lun. … ».
+function texteArrivee(l) {
+  const a = arriveePrevue(l || {});
+  if (a.cle === 'lue') return a.dans === 0 ? tr('atel.arrive.auj') : a.dans === 1 ? tr('atel.arrive.demain') : tr('atel.arrive.le', { date: jour(a.jour + 'T12:00:00') });
+  if (a.cle === 'lue-passee') return tr('atel.arrive.prevu', { date: jour(a.jour + 'T12:00:00') });
+  return a.cle === 'vinted' ? tr('atel.arrive.vinted', { periode: a.texte }) : '';
+}
+
+const Itineraire = ({ lieu, texte = '' }) => { const url = itineraireArrivee(lieu, { apple: apple() });
+  return url ? <a className="apt-itineraire sb-touche" href={url} target="_blank" rel="noopener noreferrer" data-av-itineraire="" aria-label={[tr('rle.itineraire'), texte || lieu.nom].join(' · ')}><IcItineraire/><span>{tr('rle.itineraire')}</span></a> : null; };
+
+// Le pied d'une carte : le transporteur (logo), OÙ le colis arrive, son n° de suivi. Rien de lu ⇒ aucun pied.
+function PiedLieu({ l, lieu, sansLieu = false }) {
+  const t = l && l.transporteur && !l.transporteur.raison && l.transporteur.nom ? l.transporteur : null;
+  const suivi = l && l.suivi && l.suivi.n ? String(l.suivi.n) : '';
+  const vu = sansLieu ? null : lieu;
+  if (!vu && !t && !suivi) return null;
+  const maison = !!vu && vu.sorte === 'domicile';
+  const sous = [t ? t.nom : '', suivi ? groupesDe4(suivi) : ''].filter(Boolean).join(' · ');
+  return (
+    <div className="apt-pied" data-av-transport={t ? t.cle || '' : ''} data-av-dest-sorte={vu ? vu.sorte : undefined}>
+      <span className="apt-pied-logo" aria-hidden="true">{t && t.cle ? <LogoTransporteur cle={t.cle} taille={vu ? 36 : 28}/> : maison ? <IcMaison/> : <IcPoint/>}</span>
+      <span className="apt-pied-texte">
+        {vu ? <b data-av-relais={maison ? undefined : ''} data-av-domicile={maison ? '' : undefined}>{maison ? tr('av.dest.domicile') : vu.nom}</b> : null}
+        {vu && vu.lieu ? <span data-av-relais-adresse="">{vu.lieu}</span> : null}
+        {sous ? <span className="apt-pied-suivi" data-av-suivi={suivi || undefined}>{sous}</span> : null}
+      </span>
+      {vu ? <Itineraire lieu={vu}/> : null}
+    </div>
+  );
+}
+
+// Le compte, la date d'achat, l'outil, la mention du reçu : une ligne qui passe à la ligne, jamais coupée.
+const Meta = ({ children }) => <span className="apt-meta" data-tt-meta="">{children}</span>;
+
+// UN ACHAT. `mode` : 'route' (frise et lieu) · 'retire' (la date du retrait, l'état) · '' (À confirmer, Terminés, Annulés…).
+export function CarteAchat({ t, Photo, onToucher, attrs = {}, titre, mode = '', groupe = false, plusieursComptes = false, avatar = null, marques = null }) {
+  const l = t.ligne || null;
+  const quand = quandRelatif(t.t);
+  const mention = l && !l.lot ? mentionRecu(l.recuEtat) : null;
+  const lieu = l && !l.lot ? lieuDArrivee(l) : null;
+  const frise = mode === 'route' && l && !l.lot ? friseAchat(l) : null;
+  const arrivee = mode === 'route' && l ? texteArrivee(l) : '';
+  const lot = l && l.lot ? l.lot : null;
+  const base = { 'data-av-tuile': t.cle, 'data-av-cat': t.cat, 'data-av-tuile-site': t.site || 'vinted', 'data-av-tuile-compte': t.compteCle || '', 'data-av-etat': t.etat || undefined, 'data-av-dest': lieu ? lieu.brut || lieu.sorte : undefined, 'data-mentor-mention': mention ? l.recuEtat : undefined };
+  return (
+    <article className={'apt-carte' + (mode ? ' apt-' + mode : '') + (lot ? ' av3-ligne-lot' : '')} {...base} {...(lot ? { 'data-achat-lot-suivi': l.lotSuiviEtat || 'lu', 'data-achat-lot-pct': lot.pct == null ? '' : String(lot.pct) } : {})} {...attrs}>
+      <div className="apt-tete">
+        {lot ? <span className="apt-photo apt-pile n-v4-lot-pile" aria-hidden="true">{(lot.photos.length ? lot.photos : ['']).slice(0, 3).map((p, i) => <span key={`${p || 'vide'}#${i}`}>{p && Photo ? Photo(p) : <VignetteV4 src="" taille={0}/>}</span>)}</span> : <PhotoCarre src={t.photo} Photo={Photo}/>}
+        <div className="apt-textes">
+          {onToucher ? <button type="button" className="apt-ouvrir" onClick={onToucher}><span className="apt-titre n-v3-ligne-titre">{titre}</span></button> : <span className="apt-titre n-v3-ligne-titre">{titre}</span>}
+          <span className="apt-prix"><b className="n-tt-article-prix" data-tt-prix-article={t.prix ? '' : 'pas-su'}>{t.prix || '—'}</b>{marques}</span>
+          {lot ? <span className="n-v4-lot-ligne"><span className="n-v4-lot-barre" aria-hidden="true"><span style={{ width: (lot.pct == null ? 0 : lot.pct) + '%' }}/></span><span className="n-v4-lot-suivi" data-achat-lot-suivi-texte="">{lot.texte}</span></span> : null}
+          <Meta>
+            {plusieursComptes && t.compte ? <span className="n-tt-article-qui" data-tt-compte-article={t.compte}>{avatar}<span className="n-tt-article-qui-nom">{t.compte}</span></span> : null}
+            {quand ? <time className="n-tt-quand" data-tt-quand={String(Math.round(Number(t.t)))} dateTime={new Date(Number(t.t)).toISOString()}>{quand}</time> : null}
+            {mention ? <span className="apt-mention" data-av-mention-ligne="">{mention}</span> : null}
+          </Meta>
+        </div>
+      </div>
+      {mode === 'retire' && l && l.retrait ? <p className="apt-retire-le" data-av-retire-le={l.retrait.ms ? String(l.retrait.ms) : 'pas-lu'} data-av-retire-source={l.retrait.source}>
+        <span className="apt-coche" aria-hidden="true"><IconeV3 nom="coche" taille={13}/></span><b>{l.retrait.ms ? tr('atel.retireLe', { date: jour(l.retrait.ms) }) : tr('atel.o.retires1')}</b><span>{l.etape && l.etape.valide ? tr('atel.fini') : tr('a3.o.confirmer')}</span></p> : null}
+      {frise ? <div className="apt-suivi">{arrivee ? <p className="apt-arrivee" data-av-arrivee-prevue="">{arrivee}</p> : null}<Frise f={frise}/></div> : null}
+      <PiedLieu l={l && !l.lot ? l : null} lieu={lieu} sansLieu={groupe}/>
+    </article>
+  );
+}
+
+// LE POINT où arrivent plusieurs achats : dit une fois (nom, rue, ville, « Itinéraire »), puis ses achats.
+export function GroupePoint({ g, children }) {
+  const x = g.lieu;
+  const cles = [...new Set(g.l.map((t) => (t.ligne && t.ligne.transporteur && !t.ligne.transporteur.raison && t.ligne.transporteur.cle) || '').filter(Boolean))];
+  return (
+    <section className="apt-point" data-av-arrivee={g.cle} data-av-arrivee-n={String(g.n)} aria-label={x.nom}>
+      <header className="apt-point-tete">
+        <span className="apt-pied-logo" aria-hidden="true">{cles.length === 1 ? <LogoTransporteur cle={cles[0]} taille={36}/> : <IcPoint/>}</span>
+        <span className="apt-pied-texte"><b>{x.nom}</b>{x.lieu ? <span>{x.lieu}</span> : null}<span className="apt-point-n">{tr('atel.point.n', { n: g.n })}</span></span>
+        <Itineraire lieu={x}/>
+      </header>
+      {children}
+    </section>
+  );
+}
+
+// « Point relais connu pour 12 sur 60 » : une fois, en tête, avec le geste derrière « Pourquoi ? ».
+export const Couverture = ({ c }) => (c && c.dire ? <div className="apt-couverture" data-av-couverture={`${c.connus}/${c.total}`}><p>{tr('atel.couverture', { n: c.connus, t: c.total })}</p><Pourquoi attrs={{ 'data-av-couverture-pourquoi': '' }}>{tr('atel.couverturePq')}</Pourquoi></div> : null);
+
+// « PRÊTS, D'APRÈS VINTED » : des achats que Vinted dit au point, sans n° ni code lu. L'âge de la lecture, dit une fois.
+export function GroupePrets({ liste, Photo, titreDe, avatarDe, plusieursComptes = false, onToucher, onRetire = null, entete }) {
+  if (!liste.length) return null;
+  const n = liste.filter((t) => t.ligne.pretVinted.compte).length, doubles = liste.length - n;
+  const lus = liste.map((t) => Number(t.ligne.pretVinted.luMs)).filter((v) => v > 0);
+  const age = lus.length ? ageLecture(Math.min(...lus)) : null;
+  return (
+    <section className="apt-prets" data-av-prets={String(n)} data-av-prets-doubles={String(doubles)} data-av-prets-age={age == null ? '' : String(age)}>
+      {entete(tr('atel.prets.titre', { n }))}
+      {age != null || doubles ? <p className="apt-prets-note">{[age != null ? tr('atel.prets.lu', { n: age }) : '', doubles ? tr('atel.prets.double', { n: doubles }) : ''].filter(Boolean).join(' · ')}</p> : null}
+      <div className="apt-prets-liste">
+        {liste.map((t) => { const l = t.ligne, x = lieuDArrivee(l), quand = Number(t.t) > 0 ? jour(Number(t.t)) : ''; const ouvrir = onToucher ? onToucher(t) : null; return (
+          <article key={t.cle} className="apt-pret" data-av-tuile={t.cle} data-av-pret={l.pretVinted.compte ? '1' : '0'} data-av-tuile-compte={t.compteCle || ''}>
+            <PhotoCarre src={t.photo} Photo={Photo}/>
+            <div className="apt-textes">
+              {ouvrir ? <button type="button" className="apt-ouvrir" onClick={ouvrir}><span className="apt-titre">{titreDe(t)}</span></button> : <span className="apt-titre">{titreDe(t)}</span>}
+              <span className="apt-prix"><b>{t.prix || '—'}</b></span>
+              <Meta>{plusieursComptes && t.compte ? <span className="n-tt-article-qui" data-tt-compte-article={t.compte}>{avatarDe(t)}<span className="n-tt-article-qui-nom">{t.compte}</span></span> : null}{quand ? <time dateTime={new Date(Number(t.t)).toISOString()}>{tr('atel.achete', { date: quand })}</time> : null}</Meta>
+              {x && x.nom ? <span className="apt-pret-lieu" data-av-relais="">{[x.nom, x.lieu].filter(Boolean).join(', ')}</span> : null}
+            </div>
+            <div className="apt-pret-gestes">
+              {l.conv ? <a className="sb-touche apt-touche" href={l.conv} target="_blank" rel="noopener noreferrer" data-av-pret-vinted="">{tr('atel.prets.ouvrir')}</a> : null}
+              {onRetire ? <button type="button" className="sb-touche apt-touche" data-av-pret-retire={t.cle} aria-label={tr('retraits.g.retire') + ' · ' + (t.titre || '')} onClick={() => onRetire(l)}><IconeV3 nom="coche" taille={15}/><span>{tr('retraits.g.retire')}</span></button> : null}
+            </div>
+          </article>); })}
+      </div>
+    </section>
+  );
+}
+
+// L'attente : la forme des cartes, à leur hauteur (rien ne saute quand la liste arrive).
+export const AttenteCartes = ({ n = 4 }) => <div className="apt-attente" aria-hidden="true">{Array.from({ length: n }, (_, i) => <div key={i} className="apt-carte"><div className="apt-tete"><span className="apt-photo n-os"/><div className="apt-textes"><span className="n-os" style={{ width: '78%', height: 18 }}/><span className="n-os" style={{ width: '34%', height: 18 }}/><span className="n-os" style={{ width: '58%', height: 14 }}/></div></div><span className="n-os" style={{ height: 34, margin: '0 14px 14px' }}/></div>)}</div>;
