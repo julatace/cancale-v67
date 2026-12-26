@@ -19,7 +19,9 @@ export function favorisParJour(personnes, maintenant = Date.now()) {
 export function plusAimes(personnes, max = 3) {
   const m = new Map();
   for (const x of personnes) { if (!x || !x.itemId) continue; const g = m.get(x.itemId) || { itemId: x.itemId, titre: x.titre, photo: x.photo, num: x.num, n: 0 }; g.n += 1; if (!g.photo) g.photo = x.photo; m.set(x.itemId, g); }
-  return [...m.values()].sort((a, b) => b.n - a.n).slice(0, max);
+  // Aucun article aimé deux fois : il n'y a pas de classement à montrer.
+  const L = [...m.values()].sort((a, b) => b.n - a.n);
+  return L.length && L[0].n > 1 ? L.slice(0, max) : [];
 }
 export function FavorisChiffres({ personnes, aEcrire = 0, ecrits = 0, onArticle = null }) {
   const P = Array.isArray(personnes) ? personnes : [];

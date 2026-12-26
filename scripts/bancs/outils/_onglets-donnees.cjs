@@ -13,12 +13,13 @@ const iso = (t) => new Date(t).toISOString();
 const PHOTO = (n) => `https://images1.vinted.net/t/fav${n}/f800/v.jpeg?s=demo`;
 const TITRES = ['Asics Gel-Kayano 14 crème et argent', 'Nike P-6000 noire', 'Adidas Samba OG blanche semelle gomme', 'New Balance 550', 'Nike Dunk Low Panda', 'Salomon XT-6 Expanse', 'Vans Old Skool', 'Veste Carhartt Detroit marron délavé taille L', 'New Balance 2002R', 'Adidas Gazelle bleu ciel'];
 const PSEUDOS = ['jade_m', 'lea_42', 'zoe.b', 'nina', 'tom_r', 'ana', 'max', 'le_dressing_de_margaux_35', 'karim77', 'sofia.p'];
-const favoris = () => Array.from({ length: 34 }, (_, i) => ({ id: 'n' + (i + 1), itemId: String(7100000200 + i), pseudo: PSEUDOS[i % 10] + (i > 9 ? i : ''), titre: TITRES[(i * 3) % 10], prix: 40 + ((i * 17) % 90), photo: PHOTO(i),
+const favoris = () => Array.from({ length: 34 }, (_, i) => ({ id: 'n' + (i + 1), itemId: String(7100000200 + ((i * 3) % 10)), pseudo: PSEUDOS[i % 10] + (i > 9 ? i : ''), titre: TITRES[(i * 3) % 10], prix: 40 + ((i * 17) % 90), photo: PHOTO((i * 3) % 10),
   envoi: i < 22 ? 'a_envoyer' : i < 31 ? 'envoye' : 'pas_envoye', cochable: i < 22, ...(i >= 31 ? { raisonEnvoi: 'conversation' } : {}), date: iso(Date.now() - (i * 3.7 + 0.4) * 3600000) }));
 
 function poser(b) {
   const m = b.main[0].data;
   const nums = Object.values(m.vinted_annonce_numeros || {}).map((x) => String(x.numero));
+  for (const [k, x] of Object.entries(m.vinted_annonce_numeros || {})) if (!x.photo) x.photo = `https://images1.vinted.net/t/${k}/f800/v.jpeg?s=demo`;
   // Trois étagères et un portant : ~150 places, quelques trous, le reste « à ranger ».
   m.vrm_meubles = [{ id: 'mA', name: 'Étagère A', cols: 8, rows: 6, type: 'etagere' }, { id: 'mB', name: 'Étagère B', cols: 8, rows: 6, type: 'etagere' }, { id: 'mC', name: 'Étagère du couloir', cols: 6, rows: 5, type: 'etagere' }, { id: 'mP', name: 'Portant', cols: 12, rows: 2, type: 'portant' }];
   const slots = {}; let k = 0; const enLigne = nums.filter((n) => Number(n) > 95), envoi = nums.filter((n) => Number(n) <= 24); const file = [...envoi, ...enLigne];
@@ -28,6 +29,7 @@ function poser(b) {
   b.rows.push({ id: 'presence_' + APP, updated_at: iso(t), data: { v: 1, at: iso(t), atMs: t, ver: '5.805.0', code: '5.805.0', appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' }, comptes: [{ site: 'vinted', id: UID, nom: 'atelier_sneakers' }], retenues: [], enCours: '', rt: 'joint', lus: {},
     favoris: { uid: UID, actif: false, fait: 0, total: 0, cours: '', pause: '', vintedJusqua: 0, verification: false, attente: '', prochain: 0, fin: '', finAt: 0, maj: t } } });
   const app = b.rows.find((r) => /^ext_appareil/.test(r.id)); if (app) { app.data.ver = '5.805.0'; app.data.code = '5.805.0'; }
+  b.rows.push({ id: 'ebay_comptes', data: { comptes: [{ principal: true, cle: 'aaaaaaaaaaaaaaaa', pseudo: 'atelier_sneakers_fr', type: 'particulier', site: 'FR' }] } }, { id: 'ebay_listings', data: { items: [{ itemId: '110000000001', title: 'Nike Air Max 90 blanche', price: '95.0', sku: 'VRM-12' }], capturedAt: t } }, { id: 'ebay_orders', data: { orders: [], capturedAt: t } }, { id: 'ebay_messages', data: { nonLus: 3, complet: true, capturedAt: t } });
   m.vrm_plateformes_affichees = { sites: ['vinted', 'ebay'], at: '2026-11-01T10:00:00.000Z' };
   return b;
 }

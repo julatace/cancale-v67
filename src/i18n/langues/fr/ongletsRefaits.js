@@ -14,4 +14,5 @@ export default {
   "ro.fav.parJour": "Par jour",
   "ro.fav.jours": "{n} jours",
   "ro.fav.aimes": "Les plus aimés",
+  "ro.fav.pret": "Prêt à écrire",
 };
