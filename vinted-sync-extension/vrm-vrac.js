@@ -190,7 +190,21 @@
       const g = groupes.find((x) => idDe(x) === ici); if (g && etape === 'fiches') { const f = art(ici), c = champs[cleChamps(f)] || {}; const P = pourRegles(), de = (id) => photos.findIndex((p) => p.id === id);
         form.lier(E, f, { photos: pids(g).map((id) => ({ id })), champs: c.champs || null, surOrdre: (l) => { groupes = groupes.map((x) => (x === g ? Object.assign({}, x, { photos: l.map(de), principale: de(l[0]) }) : x)); ranger(); rendre(); }, surRetirer: (id) => { groupes = R.retirerPhoto(groupes, de(id), P); ranger(); rendre(); } }); }
     }
-    return { html, lier, occupe: () => !!(lecture || envoi || iaTous) };
+    // (26 déc.) UN article prérempli depuis une annonce gardée (Cloud) : ses photos entrent par le même chemin que les siennes, dans UN seul
+    //    article (jamais regroupées au hasard), sa fiche à côté. Rien ne part : « Publier » reste SON toucher.
+    function preremplir(fiche, photo, fin) {
+      charger(); const attendre = (n) => { if (etat === 'ok') { suite(); return; } if (n > 40 || (etat && etat !== 'ok')) { fin(false); return; } setTimeout(() => attendre(n + 1), 150); };
+      const suite = async () => {
+        if (lecture || (depot && depot.etat === 'cours')) { fin(false); return; }
+        const files = []; for (let i = 0; i < fiche.nPhotos; i++) { const u = await photo(i); if (!u) continue; try { files.push(new File([await (await fetch(u)).blob()], 'photo' + i + '.jpg', { type: 'image/jpeg' })); } catch (_) {} }
+        if (!files.length) { fin(false); return; }
+        const de = photos.length, avant = groupes.slice(); await ajouter(files); const neufs = photos.map((_, i) => i).filter((i) => i >= de); if (!neufs.length) { fin(false); return; }
+        const c = 'g' + alea(), aid = 'vx' + alea(); groupesAid[c] = aid; groupes = avant.concat([{ cle: c, aid, photos: neufs, principale: neufs[0], raisons: [], doute: false, ok: true }]);
+        fiches[aid] = Object.assign({}, VIDE, { choixVinted: { attributs: {} } }, fiche.champs, { verifier: ['taille', 'etat'].filter((k) => fiche.champs[k]) }); ici = aid; etape = 'fiches'; vuManque = true; dit = null; chargerChamps(fiches[aid], false); ranger(true); fin(true);
+      };
+      attendre(0);
+    }
+    return { html, lier, preremplir, occupe: () => !!(lecture || envoi || iaTous) };
   }
   globalThis.VRM_VRAC = Object.freeze({ creer });
 })();

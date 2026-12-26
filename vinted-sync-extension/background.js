@@ -44853,7 +44853,23 @@ async function cloudFiche(msg, sender) {
   const c = await cloudCompte(sender); if (c.refus) return c.refus;
   const id = String((msg && msg.id) || ''); if (!/^\d{4,15}$/.test(id)) return { ok: false, code: 'invalide' };
   const r = await sbGet(`app_data?${CLOUD_REGLE.requeteDescription(c.uid, id)}`); if (!Array.isArray(r) || !r[0]) return { ok: false, code: 'pas-su' };
-  return { ok: true, desc: typeof r[0].d === 'string' ? r[0].d.slice(0, 6000) : '', photos: (Array.isArray(r[0].photos) ? r[0].photos : []).filter((u) => typeof u === 'string' && /^https:\/\//i.test(u)).slice(0, 20) };
+  // « Recréer l'annonce » (plus en ligne, sans vente prouvée) : SA fiche pour le formulaire ; encore en ligne ou pas su ⇒ refusé.
+  let champs = null;
+  if (msg.recreer === true) {
+    const l0 = await cloudLignes(c.uid), l = l0 && l0.liste.find((x) => x.id === id);
+    if (!l || l.remise.voie !== 'main') return { ok: false, code: 'etat', raison: 'VRM ne sait pas si cette annonce est encore en ligne : ouvre ton dressing sur vinted.fr, puis réessaie.' };
+    const g = await sbGet(`app_data?id=eq.coffre_${c.uid}_${id}&select=c:data->>catalogId`); const cat = Array.isArray(g) && g[0] && /^\d{1,9}$/.test(String(g[0].c || '')) ? String(g[0].c) : '';
+    let chemin = ''; if (cat) try { await chargerCataloguesPlateformes(); const f = feuillesCatalogueVinted(_catVinted).find(([k]) => String(k) === cat); chemin = f ? String(f[1]) : ''; } catch (_) {}
+    champs = { titre: l.titre.slice(0, 100), description: typeof r[0].d === 'string' ? r[0].d.slice(0, 5000) : '', prix: l.prix != null ? String(l.prix).replace('.', ',') : '', marque: l.marque, taille: l.taille, etat: l.etatArticle, categorie: chemin, catalogId: chemin ? cat : '' };
+  }
+  return { ok: true, desc: typeof r[0].d === 'string' ? r[0].d.slice(0, 6000) : '', photos: (Array.isArray(r[0].photos) ? r[0].photos : []).filter((u) => typeof u === 'string' && /^https:\/\//i.test(u)).slice(0, 20), ...(champs ? { champs } : {}) };
+}
+// UNE photo d'une sauvegarde de ce compte (le serveur d'images de Vinted seulement), pour le formulaire.
+async function cloudPhoto(msg, sender) {
+  const f = await cloudFiche({ id: msg && msg.id }, sender), u = f.ok ? f.photos[Number(msg.i)] : '';
+  if (!/^https:\/\/images\d*\.vinted\.net\//i.test(String(u || ''))) return { ok: false, code: 'photo' };
+  try { const r = await fetch(u, { credentials: 'omit', signal: signalDelai(15000) }); if (!r.ok) return { ok: false, code: 'photo' }; const o = new Uint8Array(await r.arrayBuffer()); if (!o.length || o.length > 9000000) return { ok: false, code: 'photo' };
+    let s = ''; for (let i = 0; i < o.length; i += 32768) s += String.fromCharCode.apply(null, o.subarray(i, i + 32768)); return { ok: true, img: `data:${/^image\//.test(r.headers.get('content-type') || '') ? r.headers.get('content-type').split(';')[0] : 'image/jpeg'};base64,${btoa(s)}` }; } catch (_) { return { ok: false, code: 'photo' }; }
 }
 // « Remettre en vente » : SA confirmation ; l'état relu ICI (jamais celui du message) ; le moteur de republication en `dupliquer` + `remise`
 //    (`gardeRemiseEnVente`, compte de l'onglet, plafonds, captcha, pause, permis du serveur) : rien n'est supprimé.
@@ -44877,7 +44893,7 @@ async function cloudTout(msg, sender) {
   for (let i = 0; i < items.length; i += 300) if ((await archiverLot(c.uid, items.slice(i, i + 300), i ? [] : tous)) === false) return { ok: false, code: 'ecriture', raison: 'La base VRM n’a pas enregistré : réessaie dans un moment.' };
   return { ok: true, n: items.length };
 }
-const GESTES_CLOUD = Object.freeze({ cloudVue, cloudFiche, cloudRemettre, cloudTout });
+const GESTES_CLOUD = Object.freeze({ cloudVue, cloudFiche, cloudPhoto, cloudRemettre, cloudTout });
 async function masquerCarte(msg, sender) {
   const o = ongletCarte(sender);
   // 12 déc. (panneau simple) : le refus d'« Afficher » dit « Afficher », jamais le mot de « Masquer ».

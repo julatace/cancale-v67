@@ -48,7 +48,7 @@ function fauxFond(plan) {
   };
 }
 (async () => {
-  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
+  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--disable-dev-shm-usage'] });
   for (const quoi of (process.env.PLANS || 'extension,pro,passu,tel').split(',')) {
     const tel = quoi === 'tel', plan = tel ? 'extension' : quoi, t = await ouvrir(nav, { scheme: 'dark', largeur: tel ? 390 : 1440, hauteur: tel ? 844 : 900, mobile: tel, L: JSON.parse(JSON.stringify(LISTES)) });
     const R = (f, x) => t.pg.evaluate(f, x), err = []; t.pg.on('pageerror', (e) => err.push(e.message)); await R(fauxFond, plan);
@@ -81,7 +81,7 @@ function fauxFond(plan) {
         ok(v.actif.join() === o.k && (v.titre === o.t || ['automatisations', 'aide'].includes(o.k)) && v.texte.length > 12 && !v.feuille, `« ${o.t} » ouvre son écran, à son titre`, { titre: v.titre, actif: v.actif, n: v.texte.length });
         if (plan === 'passu' && GESTION.includes(o.k)) ok(!/\d+,\d\d\s*€/.test(v.texte), `  offre pas lue : aucun montant`, v.texte);
         if (plan === 'pro' && o.k === 'statistiques') ok(/1\s?684,50/.test(v.texte) && /612,40/.test(v.texte), '  les chiffres publiés par VRM', v.texte);
-        if (plan === 'pro' && o.k === 'comptabilite') ok(/au moins 1\s?284,50/.test(v.texte) && /Novembre 2026 —/.test(v.texte), '  un minimum se dit « au moins », un mois pas su « — »', v.texte);
+        if (plan === 'pro' && o.k === 'comptabilite') ok(/au moins 1\s?284,50/.test(v.texte) && (v.texte.match(/au moins/g) || []).length === 1 && /—/.test(v.texte), '  un minimum se dit « au moins », un mois pas su « — »', v.texte);
       }
       if (plan === 'extension') for (const k of GESTION) {
         await onglet('ventes'); await w(200); await R(() => { window.__env = []; }); await onglet(k); await w(350); const v = await vue(), env = await R(() => window.__env);
