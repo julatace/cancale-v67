@@ -1,0 +1,142 @@
+// ── src/taches/Taches.jsx — « TÂCHES », LE BLOC EN BAS À DROITE (26 déc., ordinateur seulement) ─────────────────────────────
+// Julien : « une seule liste de tâches, la même aux deux endroits, avec le vrai résultat ». La liste est celle de l'extension de
+// CE navigateur (commande `taches` : background.js, bloc <taches-regle>), le même bloc que sur la page Vinted (vrm-taches.js).
+// Ici : le dessin et SES touches. Annuler et effacer repartent vers l'extension (`tachesGeste`), qui refait ses gardes.
+// Une extension qui ne connaît pas la commande, ou qui ne répond pas ⇒ rien n'est montré (« pas su » n'est pas « rien »).
+import React from 'react';
+import { createPortal } from 'react-dom';
+import { tr, heure as heureLoc } from '../i18n/index.js';
+import { vmrCmd, useExtVivante } from '../App.jsx';
+import './taches.css';
+
+const STATUTS = ['cours', 'attente', 'echec', 'fait', 'annule'];
+const A_VARIANTE = ['annuler', 'effacer', 'gardees', 'n_articles', 'e_apres_pub', 'e_apres_art', 'e_apres_msg', 'e_apres_act'];
+const n1 = (cle, n, v) => tr('taches.' + cle + (Number(n) === 1 && A_VARIANTE.includes(cle) ? '_1' : ''), { n, ...(v || {}) });
+const TYPES = ['republier', 'programme', 'modif', 'favori', 'message', 'reponse', 'baisse', 'prix', 'masquer', 'supprimer', 'publier', 'lot', 'offre', 'agent', 'relance', 'bordereau', 'vacances', 'evaluation', 'apresvente', 'pause', 'retrait'];
+const PERSONNE = ['favori', 'message', 'reponse', 'offre', 'relance', 'agent', 'evaluation'];
+const image = (u) => /^https:\/\/[\w.-]*(vinted\.net|vestiairecollective\.com|leboncoin\.fr)\//.test(String(u || ''));
+const heure = (ms) => { const d = new Date(Number(ms)); return d.toDateString() === new Date().toDateString() ? heureLoc(d) : heureLoc(d, { weekday: 'short', hour: '2-digit', minute: '2-digit' }); };
+const titre = (x) => x.titre || (x.type === 'programme' ? n1('n_articles', x.n) : x.num ? 'N° ' + x.num : tr(PERSONNE.includes(x.type) ? 'taches.sans_nom' : 'taches.sans_titre'));
+const etape = (x) => { const e = x.etape || {}; return n1('e_' + e.c, e.n, { k: e.k, h: e.h ? heure(e.h) : '' }); };
+// Le code d'un favori pas envoyé : dit quand VRM a le mot, sinon l'étape seule (« Refusé »).
+const RAISONS_FAVORI = ['annonce_indisponible', 'article_vendu', 'favori_trop_ancien', 'notification_pas_trouvee', 'conversation_deja_contactee', 'conversation_existante', 'offre_sous_plancher', 'conversation_refusee', 'filtre', 'element_introuvable', 'identite_non_confirmee', 'fil_non_relu', 'destinataire_different', 'article_different', 'variable_manquante', 'onglet_vinted', 'compte_vinted_different', 'compte_vinted_absent', 'pause_vinted', 'vinted_robot', 'texte_refuse', 'telephone_a_verifier', 'texte_interdit', 'offre_refusee', 'offre_prix_inconnu', 'quota_extension', 'tout_arrete', 'autorisation_expiree', 'creation_non_confirmee', 'reponse_inconnue', 'offre_incertaine', 'offre_apres_message', 'historique_non_verifie', 'vrm_attend'];
+const raisonFavori = (r) => (RAISONS_FAVORI.includes(r) ? tr('taches.r_' + r) : '');
+const raison = (x) => { const r = x.rfav ? raisonFavori(x.rfav) : String(x.raison || ''); return r ? r.charAt(0).toUpperCase() + r.slice(1) : ''; };
+
+const ROND = {
+  attente: <circle cx="8" cy="8" r="6.25"/>,
+  cours: <><circle cx="8" cy="8" r="6.25" opacity=".25"/><path className="tourne" d="M8 1.75A6.25 6.25 0 0 1 14.25 8"/></>,
+  fait: <><circle cx="8" cy="8" r="6.25"/><path d="M5.4 8.2l1.8 1.8 3.5-3.8"/></>,
+  echec: <><circle cx="8" cy="8" r="6.25"/><path d="M8 4.9v3.7M8 11h.01"/></>,
+  annule: <><circle cx="8" cy="8" r="6.25"/><path d="M5.5 8h5"/></>,
+};
+const Rond = ({ s }) => <svg className="rond" data-rond={s} viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">{ROND[s] || ROND.attente}</svg>;
+const Chevron = () => <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg>;
+
+function Ligne({ x }) {
+  const r = raison(x), dite = r && (x.statut === 'echec' || x.statut === 'annule');
+  return (
+    <li className="ligne" data-tache={x.id} data-statut={x.statut} data-etape={x.etape && x.etape.c}>
+      <span className="ronds">{x.ronds.map((s, i) => <React.Fragment key={i}>{i ? <i/> : null}<Rond s={s}/></React.Fragment>)}</span>
+      {image(x.photo) ? <img className="vig" src={x.photo} alt="" referrerPolicy="no-referrer" decoding="async"/> : <span className="vig" aria-hidden="true"/>}
+      <span className="txt"><b title={titre(x)}>{titre(x)}</b>
+        <small>{[tr('taches.t_' + (TYPES.includes(x.type) ? x.type : 'autre')), x.compte].filter(Boolean).join(' · ')}</small>
+        <small className="etape">{etape(x)}{dite ? ' · ' + r : ''}</small>
+        {x.geste ? <small>{tr('taches.g_' + x.geste)}</small> : null}</span>
+    </li>
+  );
+}
+
+// Le bloc (pur : la liste de l'extension + l'état de l'écran). `ui` : { plie, filtre, menu, vol, mot }.
+export function BlocTaches({ v, ui, poser, geste, style, refBloc }) {
+  const p = v.par, f = ui.filtre, vus = f === 'tous' ? v.taches : v.taches.filter((x) => x.statut === f);
+  const effacer = v.finies ? n1('effacer', v.finies) : '', prets = v.taches.filter((x) => x.gardee && x.statut === 'attente').length;
+  const cours = v.taches.find((x) => x.statut === 'cours');
+  const menu = (m) => poser({ menu: ui.menu === m ? '' : m });
+  const avance = <div className="avance"><span>{tr('taches.finies', { f: v.finies, n: v.n })}</span><i role="progressbar" aria-valuemin={0} aria-valuemax={v.n} aria-valuenow={v.finies} aria-label={tr('taches.titre')}><u style={{ width: Math.round(v.finies / v.n * 100) + '%' }}/></i></div>;
+  return (
+    <section ref={refBloc} className={'tac' + (ui.plie ? ' plie' : '')} data-taches={v.n} aria-label={tr('taches.titre')} style={style}
+      onKeyDown={(e) => { if (e.key === 'Escape' && ui.menu) { e.stopPropagation(); poser({ menu: '' }); } }} onClick={(e) => { if (ui.menu && !e.target.closest('button')) poser({ menu: '' }); }}>
+      <header><b className="t">{tr('taches.titre')}</b><span className="n">{v.n}</span>
+        <span className="g">
+          {ui.plie ? null : v.annulables ? <span className="double"><button type="button" className="b" data-geste="annuler" disabled={ui.vol} onClick={() => geste('annuler')}>{n1('annuler', v.annulables)}</button>
+            {effacer ? <button type="button" className="b fl" data-menu="plus" aria-haspopup="menu" aria-expanded={ui.menu === 'plus'} aria-label={tr('taches.plus')} disabled={ui.vol} onClick={() => menu('plus')}><Chevron/></button> : null}</span>
+            : effacer ? <button type="button" className="b" data-geste="effacer" disabled={ui.vol} onClick={() => geste('effacer')}>{effacer}</button> : null}
+          <button type="button" className={'b nu' + (ui.plie ? '' : ' ouvert')} data-plier="" aria-expanded={!ui.plie} aria-label={tr(ui.plie ? 'taches.deplier' : 'taches.plier')} onClick={() => poser({ plie: !ui.plie, menu: '' })}><Chevron/></button>
+        </span>
+        {ui.menu === 'plus' && !ui.plie && effacer && v.annulables ? <div className="menu droite" role="menu"><button type="button" role="menuitem" data-geste="effacer" onClick={() => geste('effacer')}>{effacer}</button></div> : null}
+      </header>
+      {ui.plie ? <>{avance}{cours ? <p className="mini">{titre(cours)} · {etape(cours)}</p> : null}</> : <>
+        <div className="barre">{p.cours + p.attente ? avance : null}
+          <div className="filtre"><button type="button" className="b" data-menu="filtre" aria-haspopup="menu" aria-expanded={ui.menu === 'filtre'} aria-label={tr('taches.filtre') + ' : ' + tr('taches.f_' + f)} onClick={() => menu('filtre')}>{tr('taches.f_' + f)}<Chevron/></button>
+            {ui.menu === 'filtre' ? <div className="menu" role="menu">{['tous', ...STATUTS].map((s) => <button key={s} type="button" role="menuitemradio" aria-checked={s === f} data-filtre={s} onClick={() => poser({ filtre: s, menu: '' })}><span>{tr('taches.f_' + s)}</span><em>{s === 'tous' ? v.n : p[s]}</em></button>)}</div> : null}</div>
+          {prets ? <p className="note" data-gardees={prets}>{n1('gardees', prets)}</p> : null}
+          {ui.mot ? <p className="note" role="status" data-mot="">{ui.mot}</p> : null}
+        </div>
+        <ul className={'liste' + (vus.some((x) => x.ronds.length > 1) ? ' deux' : '')} tabIndex={0} aria-label={tr('taches.titre')}>
+          {vus.length ? vus.map((x) => <Ligne key={x.id} x={x}/>) : <li className="rien">{tr('taches.vide')}</li>}
+        </ul></>}
+    </section>
+  );
+}
+
+const CLE_PLI = 'vrm_taches_plie';   // CET appareil seulement (une préférence d'écran)
+// La place : au-dessus d'une barre fixée en bas de l'écran (sélection d'annonces, enregistrer…), jamais dessus.
+function basLibre(bloc) {
+  const W = window.innerWidth, H = window.innerHeight; let bas = 16;
+  for (const x of [W - 40, W - 200, W - 400]) for (const y of [H - 12, H - 44]) for (const el of document.elementsFromPoint(Math.max(1, x), y)) {
+    if (bloc && bloc.contains(el)) continue;
+    for (let n = el, i = 0; n && n !== document.body && i < 14; n = n.parentElement, i++) {
+      const pos = getComputedStyle(n).position; if (pos !== 'fixed' && pos !== 'sticky') continue;
+      const q = n.getBoundingClientRect(); if (q.height > 0 && q.height < H * 0.3 && q.width >= 120 && n.querySelector('button, a, input')) bas = Math.max(bas, Math.round(H - q.top + 12)); break;
+    }
+  }
+  return bas;
+}
+
+export default function Taches() {
+  const ext = useExtVivante();
+  const [v, setV] = React.useState(null);
+  const [bas, setBas] = React.useState(16);
+  const [ui, setUi] = React.useState(() => { let plie = false; try { plie = localStorage.getItem(CLE_PLI) === '1'; } catch (_) {} return { plie, filtre: 'tous', menu: '', vol: false, mot: '' }; });
+  const poser = (o) => { if ('plie' in o) { try { localStorage.setItem(CLE_PLI, o.plie ? '1' : '0'); } catch (_) {} } setUi((u) => ({ ...u, ...o })); };
+  const refBloc = React.useRef(null), vRef = React.useRef(null), luAt = React.useRef(0), enVol = React.useRef(false);
+  vRef.current = v;
+  const present = !!(ext && ext.present);
+  const lire = React.useCallback(async () => {
+    if (enVol.current || document.hidden) return;
+    enVol.current = true; luAt.current = Date.now();
+    let r = null; try { r = await vmrCmd({ cmd: 'taches' }, 9000); } catch (_) { r = null; }
+    enVol.current = false;
+    if (r && r.taches && r.taches.v === 1 && Array.isArray(r.taches.taches)) setV(r.taches);
+  }, []);
+  React.useEffect(() => {
+    if (!present) return undefined;
+    let m = null;
+    const bientot = () => { if (!m) m = setTimeout(() => { m = null; lire(); }, Math.max(100, 900 - (Date.now() - luAt.current))); };
+    const maj = (e) => { const d = e && e.detail; if (d && d.type === 'maj' && d.quoi === 'taches') bientot(); };
+    lire();
+    window.addEventListener('vrm:ext', maj); document.addEventListener('visibilitychange', bientot);
+    const t = setInterval(() => { const x = vRef.current; if (x && x.par.cours + x.par.attente) bientot(); }, 15000);
+    return () => { window.removeEventListener('vrm:ext', maj); document.removeEventListener('visibilitychange', bientot); clearInterval(t); clearTimeout(m); };
+  }, [present, lire]);
+  const montre = !!(present && v && v.taches.length);
+  React.useEffect(() => {
+    if (!montre) return undefined;
+    const f = () => setBas(basLibre(refBloc.current)); f();
+    const t = setInterval(f, 1000); window.addEventListener('resize', f);
+    const dehors = (e) => { if (refBloc.current && !refBloc.current.contains(e.target)) setUi((u) => (u.menu ? { ...u, menu: '' } : u)); };
+    document.addEventListener('pointerdown', dehors, true);
+    return () => { clearInterval(t); window.removeEventListener('resize', f); document.removeEventListener('pointerdown', dehors, true); };
+  }, [montre]);
+  if (!montre) return null;
+  const geste = async (quoi) => {
+    if (ui.vol) return;
+    const ids = v.taches.filter((x) => (quoi === 'annuler' ? x.annulable : x.statut !== 'cours' && x.statut !== 'attente')).map((x) => x.id);
+    poser({ vol: true, menu: '', mot: '' });
+    let r = null; try { r = await vmrCmd({ cmd: 'tachesGeste', quoi, ids }, 60000); } catch (_) { r = null; }
+    if (r && r.taches && Array.isArray(r.taches.taches)) setV(r.taches);
+    poser({ vol: false, filtre: 'tous', mot: r && r.ok ? '' : (r && r.raison) || tr('taches.ko') });
+  };
+  return createPortal(<BlocTaches v={v} ui={ui} poser={poser} geste={geste} refBloc={refBloc} style={{ bottom: bas, '--place': `calc(100vh - ${bas + 24}px)` }}/>, document.body);
+}

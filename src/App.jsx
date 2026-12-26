@@ -540,6 +540,7 @@ import { poseEgale, useIdentiteStable } from "./poseEgale.js";
 import { retoursAMontrer, lireRetoursVus } from './retourAction/aMontrer.js';   // (11 déc., ext. 5.599) le retour d'une action
 import { lazySur } from "./chargementSur.js";
 import { carteConnexionEbay } from './ebay/santeConnexion.js';   // (24 déc., vitesse) la règle de la carte eBay, pour sa porte (CarteConnexionEbay)
+const TachesDiff = lazySur(() => import('./taches/Taches.jsx'));   // (26 déc.) « Tâches », en bas à droite, à l'ordinateur seulement
 const AideRectoDiff = lazySur(() => import('./impression/AideRecto.jsx'));
 // Montée seulement quand la carte est ouverte (elle relit l'état ouvert en montant : `ecouterAideRecto` rend l'état courant tout de suite).
 function AideRectoSiOuverte() { const [o, setO] = React.useState(false); React.useEffect(() => ecouterAideRecto((x) => setO(!!x)), []); return o ? <Suspense fallback={null}><AideRectoDiff /></Suspense> : null; }
@@ -39138,6 +39139,7 @@ function AppCoeur() {
       <RepublieeHost/>
       {/* (11 nov., lot suivi-travail) VRM figé pendant un travail long : détail, barre, pause / arrêt. */}
       <SuiviTravailCoque/>
+      {ordi ? <Suspense fallback={null}><TachesDiff/></Suspense> : null}
       <FileReseauExt/>{/* (12 nov., ext. 5.371) gestes en attente de réseau, avec « Annuler » */}
       {/* (20 nov., décision de Julien) Le mode automatique des favoris et les republications programmées partent de
           l'extension : l'app ne les lance plus (pilote et veille retirés). */}

@@ -10,14 +10,14 @@
   if (!U || !U.T) return;
   const { T, esc } = U;
   const STATUTS = ['cours', 'attente', 'echec', 'fait', 'annule'];
-  const n1 = (cle, n, v) => T('ta_' + cle + (Number(n) === 1 && U.MOTS['ta_' + cle + '_1'] ? '_1' : ''), Object.assign({ n }, v || {}));
+  const n1 = (cle, n, v) => T('tch_' + cle + (Number(n) === 1 && U.MOTS['tch_' + cle + '_1'] ? '_1' : ''), Object.assign({ n }, v || {}));
   const heure = (ms) => { const d = new Date(Number(ms)), auj = d.toDateString() === new Date().toDateString(); try { return new Intl.DateTimeFormat(U.langue(), auj ? { hour: '2-digit', minute: '2-digit' } : { weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(d); } catch (_) { return ''; } };
   const image = (u) => /^https:\/\/[\w.-]*(vinted\.net|vestiairecollective\.com|leboncoin\.fr)\//.test(String(u || ''));
-  const type = (x) => T(U.MOTS['ta_t_' + x.type] ? 'ta_t_' + x.type : 'ta_t_autre');
-  const titre = (x) => x.titre || (x.type === 'programme' ? n1('n_articles', x.n) : x.num ? 'N° ' + x.num : T(['favori', 'message', 'reponse', 'offre', 'relance', 'agent', 'evaluation'].includes(x.type) ? 'ta_sans_nom' : 'ta_sans_titre'));
+  const type = (x) => T(U.MOTS['tch_t_' + x.type] ? 'tch_t_' + x.type : 'tch_t_autre');
+  const titre = (x) => x.titre || (x.type === 'programme' ? n1('n_articles', x.n) : x.num ? 'N° ' + x.num : T(['favori', 'message', 'reponse', 'offre', 'relance', 'agent', 'evaluation'].includes(x.type) ? 'tch_sans_nom' : 'tch_sans_titre'));
   const etape = (x) => { const e = x.etape || {}; return n1('e_' + e.c, e.n, { k: e.k, h: e.h ? heure(e.h) : '' }); };
-  // La raison d'un échec : celle de la file, ou le code du favori dit par la même règle que l'onglet Favoris.
-  const raison = (x) => { const r = x.rfav ? (U.MOTS['f6_r_' + x.rfav] ? T('f6_r_' + x.rfav) : '') : String(x.raison || ''); return r ? r.charAt(0).toUpperCase() + r.slice(1) : ''; };
+  // La raison d'un échec : celle de la file, ou le code du favori dit avec les mots de l'écran « action en cours ».
+  const raison = (x) => { const r = x.rfav ? (U.MOTS['fa_r_' + x.rfav] ? T('fa_r_' + x.rfav) : '') : String(x.raison || ''); return r ? r.charAt(0).toUpperCase() + r.slice(1) : ''; };
   const ROND = { attente: '<circle cx="8" cy="8" r="6.25"/>', cours: '<circle cx="8" cy="8" r="6.25" opacity=".25"/><path class="tourne" d="M8 1.75A6.25 6.25 0 0 1 14.25 8"/>', fait: '<circle cx="8" cy="8" r="6.25"/><path d="M5.4 8.2l1.8 1.8 3.5-3.8"/>', echec: '<circle cx="8" cy="8" r="6.25"/><path d="M8 4.9v3.7M8 11h.01"/>', annule: '<circle cx="8" cy="8" r="6.25"/><path d="M5.5 8h5"/>' };
   const rond = (s) => `<svg class="rond" data-rond="${esc(s)}" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">${ROND[s] || ROND.attente}</svg>`;
   const CHEVRON = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg>';
@@ -28,8 +28,8 @@
       ${image(x.photo) ? `<img class="vig" src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="vig" aria-hidden="true"></span>'}
       <span class="txt"><b title="${esc(titre(x))}">${esc(titre(x))}</b><small>${esc([type(x), x.compte].filter(Boolean).join(' · '))}</small>
         <small class="etape">${esc(etape(x))}${fini && r ? ' · ' + esc(r) : ''}</small>
-        ${x.geste && !(x.src === 'atelier' && x.geste !== 'regarder' && x.id) ? `<small>${esc(T('ta_g_' + x.geste))}</small>` : ''}
-        ${x.src === 'atelier' && x.statut === 'echec' ? `<button type="button" class="b" data-reprendre="${esc(x.itemId)}"${vol ? ' disabled' : ''}>${esc(T('ta_reprendre'))}</button>` : ''}</span>
+        ${x.geste && !(x.src === 'atelier' && x.geste !== 'regarder' && x.id) ? `<small>${esc(T('tch_g_' + x.geste))}</small>` : ''}
+        ${x.src === 'atelier' && x.statut === 'echec' ? `<button type="button" class="b" data-reprendre="${esc(x.itemId)}"${vol ? ' disabled' : ''}>${esc(T('tch_reprendre'))}</button>` : ''}</span>
     </li>`;
   }
   // Le bloc entier (fonction pure : la liste du fond + l'état de l'écran ⇒ du HTML). `ui` : { plie, filtre, menu, vol, mot }.
@@ -38,20 +38,20 @@
     const l = v.taches, p = v.par, f = ui.filtre || 'tous', vus = f === 'tous' ? l : l.filter((x) => x.statut === f);
     const pct = v.n ? Math.round(v.finies / v.n * 100) : 0, off = ui.vol ? ' disabled' : '';
     const effacer = v.finies ? n1('effacer', v.finies) : '';
-    const gestes = v.annulables ? `<span class="double"><button type="button" class="b" data-geste="annuler"${off}>${esc(n1('annuler', v.annulables))}</button>${effacer ? `<button type="button" class="b fl" data-menu="plus" aria-haspopup="menu" aria-expanded="${ui.menu === 'plus'}" aria-label="${esc(T('ta_plus'))}"${off}>${CHEVRON}</button>` : ''}</span>`
+    const gestes = v.annulables ? `<span class="double"><button type="button" class="b" data-geste="annuler"${off}>${esc(n1('annuler', v.annulables))}</button>${effacer ? `<button type="button" class="b fl" data-menu="plus" aria-haspopup="menu" aria-expanded="${ui.menu === 'plus'}" aria-label="${esc(T('tch_plus'))}"${off}>${CHEVRON}</button>` : ''}</span>`
       : effacer ? `<button type="button" class="b" data-geste="effacer"${off}>${esc(effacer)}</button>` : '';
-    const tete = `<header><b class="t">${esc(T('ta_titre'))}</b><span class="n">${v.n}</span><span class="g">${ui.plie ? '' : gestes}<button type="button" class="b nu${ui.plie ? '' : ' ouvert'}" data-plier aria-expanded="${!ui.plie}" aria-label="${esc(T(ui.plie ? 'ta_deplier' : 'ta_plier'))}">${CHEVRON}</button></span>
+    const tete = `<header><b class="t">${esc(T('tch_titre'))}</b><span class="n">${v.n}</span><span class="g">${ui.plie ? '' : gestes}<button type="button" class="b nu${ui.plie ? '' : ' ouvert'}" data-plier aria-expanded="${!ui.plie}" aria-label="${esc(T(ui.plie ? 'tch_deplier' : 'tch_plier'))}">${CHEVRON}</button></span>
       ${ui.menu === 'plus' && !ui.plie && effacer && v.annulables ? `<div class="menu droite" role="menu"><button type="button" role="menuitem" data-geste="effacer">${esc(effacer)}</button></div>` : ''}</header>`;
-    const avance = `<div class="avance"><span>${esc(T('ta_finies', { f: v.finies, n: v.n }))}</span><i role="progressbar" aria-valuemin="0" aria-valuemax="${v.n}" aria-valuenow="${v.finies}" aria-label="${esc(T('ta_titre'))}"><u style="width:${pct}%"></u></i></div>`;
+    const avance = `<div class="avance"><span>${esc(T('tch_finies', { f: v.finies, n: v.n }))}</span><i role="progressbar" aria-valuemin="0" aria-valuemax="${v.n}" aria-valuenow="${v.finies}" aria-label="${esc(T('tch_titre'))}"><u style="width:${pct}%"></u></i></div>`;
     const cours = l.find((x) => x.statut === 'cours');
-    if (ui.plie) return `<section class="bloc plie" data-taches="${v.n}" aria-label="${esc(T('ta_titre'))}">${tete}${avance}${cours ? `<p class="mini">${esc(titre(cours))} · ${esc(etape(cours))}</p>` : ''}</section>`;
+    if (ui.plie) return `<section class="bloc plie" data-taches="${v.n}" aria-label="${esc(T('tch_titre'))}">${tete}${avance}${cours ? `<p class="mini">${esc(titre(cours))} · ${esc(etape(cours))}</p>` : ''}</section>`;
     const choix = [['tous', v.n]].concat(STATUTS.map((s) => [s, p[s]]));
     const prets = l.filter((x) => x.gardee && x.statut === 'attente').length;
-    return `<section class="bloc" data-taches="${v.n}" aria-label="${esc(T('ta_titre'))}">${tete}
-      <div class="barre">${p.cours + p.attente ? avance : ''}<div class="filtre"><button type="button" class="b" data-menu="filtre" aria-haspopup="menu" aria-expanded="${ui.menu === 'filtre'}" aria-label="${esc(T('ta_filtre'))} : ${esc(T('ta_f_' + f))}">${esc(T('ta_f_' + f))}${CHEVRON}</button>
-        ${ui.menu === 'filtre' ? `<div class="menu" role="menu">${choix.map(([s, n]) => `<button type="button" role="menuitemradio" aria-checked="${s === f}" data-filtre="${s}"><span>${esc(T('ta_f_' + s))}</span><em>${n}</em></button>`).join('')}</div>` : ''}</div>
+    return `<section class="bloc" data-taches="${v.n}" aria-label="${esc(T('tch_titre'))}">${tete}
+      <div class="barre">${p.cours + p.attente ? avance : ''}<div class="filtre"><button type="button" class="b" data-menu="filtre" aria-haspopup="menu" aria-expanded="${ui.menu === 'filtre'}" aria-label="${esc(T('tch_filtre'))} : ${esc(T('tch_f_' + f))}">${esc(T('tch_f_' + f))}${CHEVRON}</button>
+        ${ui.menu === 'filtre' ? `<div class="menu" role="menu">${choix.map(([s, n]) => `<button type="button" role="menuitemradio" aria-checked="${s === f}" data-filtre="${s}"><span>${esc(T('tch_f_' + s))}</span><em>${n}</em></button>`).join('')}</div>` : ''}</div>
         ${prets ? `<p class="note" data-gardees="${prets}">${esc(n1('gardees', prets))}</p>` : ''}${ui.mot ? `<p class="note" role="status" data-mot>${esc(ui.mot)}</p>` : ''}</div>
-      <ul class="liste${vus.some((x) => x.ronds.length > 1) ? ' deux' : ''}" tabindex="0" aria-label="${esc(T('ta_titre'))}">${vus.map((x) => ligneHtml(x, ui.vol)).join('') || `<li class="rien">${esc(T('ta_vide'))}</li>`}</ul></section>`;
+      <ul class="liste${vus.some((x) => x.ronds.length > 1) ? ' deux' : ''}" tabindex="0" aria-label="${esc(T('tch_titre'))}">${vus.map((x) => ligneHtml(x, ui.vol)).join('') || `<li class="rien">${esc(T('tch_vide'))}</li>`}</ul></section>`;
   }
   const CSS = `:host{all:initial;--ro-1:#101012;--ro-2:#17171A;--ro-3:#212125;--ro-filet:#1E1E22;--ro-filet-2:#2C2C32;--ro-t:#F4F4F5;--ro-t2:#A6A6AF;--ro-t3:#8E8E96;--ro-menu:#131316;--ombre:0 16px 40px rgb(0 0 0/.5)}
   :host([data-clair]){--ro-1:#FFFFFF;--ro-2:#F4F4F5;--ro-3:#E4E4E7;--ro-filet:#E7E7EA;--ro-filet-2:#D4D4D9;--ro-t:#131316;--ro-t2:#55555E;--ro-t3:#6A6A73;--ro-menu:#FFFFFF;--ombre:0 16px 40px rgb(0 0 0/.16)}
@@ -96,7 +96,7 @@
   const demander = (m) => new Promise((ok) => { if (!vivant()) return ok(null); try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-taches' }, m), (r) => { void chrome.runtime.lastError; ok(r || null); }); } catch (_) { ok(null); } });
   const petit = () => window.innerWidth < 761;
   // L'écran « action en cours » (vrm-action.js) tient le milieu de la page : sans place à côté, le bloc reste replié.
-  const pleinEcran = () => { const a = document.getElementById('vrm-action'); return !!a && a.style.display !== 'none' && a.style.pointerEvents !== 'none' && window.innerWidth < 1500; };
+  const pleinEcran = () => { const a = document.getElementById('vrm-action'); return !!a && a.style.display !== 'none' && document.documentElement.style.overflow === 'hidden' && window.innerWidth < 1500; };
   function placer() {
     const a = document.getElementById('vrm-action');
     if (a && hote.isConnected && (hote.compareDocumentPosition(a) & 4)) a.after(hote);   // au-dessus de l'écran « action en cours »
@@ -136,7 +136,7 @@
     const ids = v.taches.filter((x) => (quoi === 'annuler' ? x.annulable : x.statut !== 'cours' && x.statut !== 'attente')).map((x) => x.id);
     ui.vol = true; ui.menu = ''; ui.mot = ''; rendre();
     const r = await demander({ action: 'geste', quoi, ids });
-    ui.vol = false; if (r && r.taches) v = r.taches; if (!(r && r.ok)) ui.mot = (r && r.raison) || T('ta_ko'); ui.filtre = 'tous'; rendre();
+    ui.vol = false; if (r && r.taches) v = r.taches; if (!(r && r.ok)) ui.mot = (r && r.raison) || T('tch_ko'); ui.filtre = 'tous'; rendre();
   }
   c.addEventListener('click', async (ev) => {
     const b = ev.target.closest('button'); if (!b || b.disabled) { if (ui.menu) { ui.menu = ''; rendre(); } return; }
@@ -144,7 +144,7 @@
     if (b.hasAttribute('data-plier')) { ui.plie = !ui.plie; ui.menu = ''; try { chrome.storage.local.set({ vrmTachesPlie: ui.plie }); } catch (_) {} return rendre(); }
     if (b.hasAttribute('data-menu')) { const m = b.getAttribute('data-menu'); ui.menu = ui.menu === m ? '' : m; return rendre(); }
     if (b.hasAttribute('data-filtre')) { ui.filtre = b.getAttribute('data-filtre'); ui.menu = ''; return rendre(); }
-    if (b.hasAttribute('data-reprendre')) { ui.vol = true; ui.mot = ''; rendre(); const r = await demander({ action: 'reprendre', id: b.getAttribute('data-reprendre'), confirme: true }); ui.vol = false; if (!(r && r.ok)) ui.mot = (r && r.raison) || T('ta_ko'); rendre(); lire(); }
+    if (b.hasAttribute('data-reprendre')) { ui.vol = true; ui.mot = ''; rendre(); const r = await demander({ action: 'reprendre', id: b.getAttribute('data-reprendre'), confirme: true }); ui.vol = false; if (!(r && r.ok)) ui.mot = (r && r.raison) || T('tch_ko'); rendre(); lire(); }
   });
   c.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && ui.menu) { ev.stopPropagation(); ui.menu = ''; rendre(); } });
   document.addEventListener('pointerdown', (ev) => { if (ui.menu && !ev.composedPath().includes(hote)) { ui.menu = ''; rendre(); } }, true);
