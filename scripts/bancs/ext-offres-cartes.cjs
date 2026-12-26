@@ -14,9 +14,11 @@ const path = require('path'), fs = require('fs'), os = require('os'); const { ch
 const RACINE = path.join(__dirname, '..', '..'), EXT = process.env.BANC_EXT || path.join(RACINE, 'vinted-sync-extension'), lire = (f) => fs.readFileSync(path.join(EXT, f), 'utf8');
 const vraiTuto = process.env.TUTO || (fs.existsSync(path.join(EXT, 'vrm-tuto.js')) ? path.join(EXT, 'vrm-tuto.js') : '');
 const FAUX = "globalThis.vrmTuto = { n: 0, stop: 0, sait: (s) => s === 'stock', monter(h, s, a) { this.n++; this.a = a; h.innerHTML = '<i style=\"display:grid;place-items:center;height:100%;color:#5EC8CF\">tuto</i>'; return true; }, arreter() { this.stop++; } };";
-const tuto = (vraiTuto ? fs.readFileSync(vraiTuto, 'utf8') + '\n;(() => { const v = globalThis.vrmTuto || vrmTuto, m = v.monter, a = v.arreter; try { v.monter = function (h, s, x) { window.__tn = (window.__tn || 0) + 1; window.__ta = x; return m.apply(this, arguments); }; v.arreter = function () { window.__ts = (window.__ts || 0) + 1; return a.apply(this, arguments); }; } catch (_) {} })();' : FAUX);
+const tuto = (vraiTuto ? fs.readFileSync(vraiTuto, 'utf8') + '\n;(() => { const v = globalThis.vrmTuto; globalThis.vrmTuto = { sait: v.sait, monter(h, s, x) { window.__tn = (window.__tn || 0) + 1; window.__ta = x; return v.monter(h, s, x); }, arreter() { window.__ts = (window.__ts || 0) + 1; return v.arreter(); } }; })();' : FAUX);
+// Le tuto d'une autre branche (TUTO=…) lit ses textes `tu_…` dans SA table : on les ajoute à celle-ci.
+const motsTuto = (ui) => { const v = vraiTuto && path.join(path.dirname(vraiTuto), 'vrm-ui.js'); if (!v || !fs.existsSync(v)) return ui; const l = fs.readFileSync(v, 'utf8').split('\n').filter((x) => /^\s+tu_\w+: \{/.test(x) && !ui.includes(x.trim().split(':')[0] + ':')); return ui.replace('    of8_titre: {', () => l.join('\n') + '\n    of8_titre: {'); };
 const GP = fs.readFileSync(path.join(__dirname, 'grand-panneau.cjs'), 'utf8');
-const { ouvrir, LISTES } = new Function('require', 'BADGE', 'UI', 'LOGO', GP.slice(GP.indexOf('const MIN = 60000'), GP.indexOf('const lire = (pg)')) + '\nreturn { ouvrir, LISTES };')(require('module').createRequire(path.join(__dirname, 'x.cjs')), lire('vrm-badge.js'), lire('vrm-ui.js') + '\n;\n' + tuto, fs.readFileSync(path.join(EXT, 'logo-vrm-96.png')));
+const { ouvrir, LISTES } = new Function('require', 'BADGE', 'UI', 'LOGO', GP.slice(GP.indexOf('const MIN = 60000'), GP.indexOf('const lire = (pg)')) + '\nreturn { ouvrir, LISTES };')(require('module').createRequire(path.join(__dirname, 'x.cjs')), lire('vrm-badge.js'), "Object.defineProperty(navigator, 'language', { get: () => " + JSON.stringify(process.env.LG || 'fr-FR') + " });\n" + motsTuto(lire('vrm-ui.js')) + '\n;\n' + tuto, fs.readFileSync(path.join(EXT, 'logo-vrm-96.png')));
 const DOS = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'ext-offres-')); fs.mkdirSync(DOS, { recursive: true });
 let ok = 0, ko = 0; const dit = (c, m, d) => { c ? ok++ : ko++; console.log(`${c ? '✅' : '❌'} ${m}${c || d === undefined ? '' : ' — ' + JSON.stringify(d).slice(0, 400)}`); };
 (async () => {
@@ -49,14 +51,14 @@ let ok = 0, ko = 0; const dit = (c, m, d) => { c ? ok++ : ko++; console.log(`${c
       dit(g.tuto === null && !g.choisies.length && g.cartes.length === 3, 'S1 sans sujet : pas de tuto, trois cartes, aucune allumée', g);
       if (W >= 1000) dit(Math.max(...g.cartes.map((c) => Math.abs(c[1].t - g.cartes[0][1].t) + Math.abs(c[1].h - g.cartes[0][1].h))) <= 1, 'S1 trois cartes de même hauteur, sur la même ligne', g.cartes);
       dit(g.lignes.length === 8 && g.lignes.some((l) => /paliers/.test(l)) && g.lignes.some((l) => /Chrome/.test(l)) && !g.lignes.some((l) => /25/.test(l)), 'S1 l’IA en ligne ne répond pas : « par paliers », « sur Chrome », aucun nombre promis', g.lignes);
-      dit(!g.deborde.length && g.larg <= 0 && !g.petits.length, 'D1 rien ne déborde, cibles ≥ 44 px', g);
+      dit(!g.deborde.length && g.larg <= 0 && !g.petits.length, 'D1 rien ne déborde, cibles ≥ 44 px', [g.deborde, g.larg, g.petits]);
       await t.clic('[data-of8-fermer]');
       const art = String(((LISTES.annonces || {}).toutes || [{}])[0].id || ''); await t.ouvre({ 'data-offres-ouvrir': 'pro', 'data-offres-sujet': 'stock', 'data-offres-article': art }); await t.pg.waitForTimeout(500);
       const s = await t.R(GEO); await t.cap('stock');
       dit(s.tuto && s.choisies.join() === 'pro' && /automatiquement par VRM/.test(s.sujet), 'S2 sujet « stock » : l’emplacement, Pro déjà choisi, la ligne du haut', s);
       dit(s.tuto && (W >= 1000 ? s.tuto.r <= s.of.l && s.tuto.h >= 380 : s.tuto.b <= s.of.t && s.tuto.h <= 230), W >= 1000 ? 'S2 le tuto est à GAUCHE des offres' : 'S2 le tuto est au-dessus, compact', [s.tuto, s.of]);
       dit(s.bouton && s.bouton.vu, 'S2 le bouton de Pro est entier à l’écran, sans défiler', s.bouton);
-      dit(s.cartes.length === 3 && s.cartes.every((c) => c[1].h >= 44) && !s.deborde.length && s.larg <= 0 && !s.petits.length, 'S2 Starter et Elite à un toucher ; rien ne déborde', s);
+      dit(s.cartes.length === 3 && s.cartes.every((c) => c[1].h >= 44) && !s.deborde.length && s.larg <= 0 && !s.petits.length, 'S2 Starter et Elite à un toucher ; rien ne déborde', [s.deborde, s.larg, s.petits]);
       const compte = () => t.pg.evaluate(() => ({ n: window.__tn || (window.vrmTuto || {}).n, a: window.__ta || (window.vrmTuto || {}).a, s: window.__ts || (window.vrmTuto || {}).stop || 0 }));
       let c = await compte(); dit(!art || (c.a && String(c.a.id) === art && !!c.a.titre), 'S4 l’article touché est transmis au tuto', c);
       await t.R("() => { q('[data-tuto]').__garde = 1; }"); await t.clic('[data-of8-offre="illimite"]'); await t.cap('stock-elite');
