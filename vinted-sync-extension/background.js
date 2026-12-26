@@ -29314,10 +29314,10 @@ async function offreParRequete(acc, uid, geste, x, uuid) {
 //  la vente PROUVÉE sont ceux des appelants (`masquerAilleursTickUn`, `masquerCoeur`), inchangés.
 //  Réserve : `vrmModifChemin = 'interface'` ⇒ le bouton de la page de l'annonce, comme avant. Audit : `audit-masquer-requete`.
 const ECRITURE_MASQUER = /^\/api\/v2\/items\/[1-9]\d{3,14}\/is_hidden$/;
-async function vintedPageMasquer(acc, id, voulu) {
+async function vintedPageMasquer(acc, id, voulu, num = '') {
   const adresse = `/api/v2/items/${id}/is_hidden`;
   if (!ECRITURE_MASQUER.test(adresse) || typeof voulu !== 'boolean') { noterDiag('masquer_req_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
-  return requeteVinted('api', async () => {
+  return auPassageFile({ sorte: SORTE_GESTE_FILE.masquer || 'autre', site: 'vinted', uid: String((acc && acc.vinted_user_id) || ''), itemId: String(id), num: String(num || '') }, () => requeteVinted('api', async () => {
     const pg = await pageVintedPour(acc);   // le compte de l'onglet, revérifié AU MOMENT où la requête part
     if (pg.refus) { noterDiag('page_' + pg.refus); return { status: 0, ok: false, json: null, rienParti: true, sansPage: pg.refus }; }
     try {
@@ -29353,9 +29353,9 @@ async function vintedPageMasquer(acc, id, voulu) {
       await secuObserver('vinted', acc && acc.vinted_user_id, { status: o.status, json: o.json, texte: o.texte, entetes: ent });
       return { status: o.status, ok: o.ok, json: o.json, viaPage: true, incertain: !!o.reseau, retryAfter: ent['retry-after'] || null };
     } catch (_) { return { status: 0, ok: false, json: null, incertain: true }; }
-  }, acc, formeRequete('PUT', `https://${(acc && acc.domain) || 'www.vinted.fr'}${adresse}`));
+  }, acc, formeRequete('PUT', `https://${(acc && acc.domain) || 'www.vinted.fr'}${adresse}`)));
 }
-async function masquerParRequete(acc, id, voulu) {
+async function masquerParRequete(acc, id, voulu, num = '') {
   const lire = async () => { const r = await vintedPage(acc, 'GET', `/api/v2/item_upload/items/${id}`, null, { timeoutMs: 30000 }); const it = r && r.ok && r.json && (r.json.item && typeof r.json.item === 'object' ? r.json.item : r.json); return { r, it: it && String(it.id) === String(id) ? it : null }; };
   const frein = (r) => !!(r && (r.pause || r.robot || freinVinted(Number(r.status))));
   const rien = (x) => ({ status: 0, ok: false, json: null, rienParti: true, ...x });
@@ -29366,7 +29366,7 @@ async function masquerParRequete(acc, id, voulu) {
   if (a.it.is_closed === true || a.it.is_draft === true || etatAnnonceLue(a.it) === 'verification') { noterDiag('masquer_req_etat'); return rien({ sansPage: 'element', manque: 'etat', raison: 'Cette annonce est fermée, en brouillon ou en vérification chez Vinted : rien n’est parti.' }); }
   if (a.it.is_hidden === voulu) { noterDiag('masquer_req_deja'); return { status: 200, ok: true, deja: true, vu: true, json: { item: { id: a.it.id, is_hidden: voulu } } }; }
   await wait(500 + Math.floor(Math.random() * 900));
-  const w = await vintedPageMasquer(acc, id, voulu);
+  const w = await vintedPageMasquer(acc, id, voulu, num);
   if (!w || w.rienParti) return w || rien({ sansPage: 'onglet' });
   if (w.incertain) return w;
   if (!w.ok) return { ...w, json: null };
@@ -29406,7 +29406,7 @@ async function interfaceVinted(acc, geste, d, opts = {}) {
     if (u) return auPassageFile({ sorte: 'message', site: 'vinted', uid, itemId: x.itemId || '', num: x.num || '' }, () => messageParRequete(acc, uid, String(x.conv), u, x.texte));
   }
   // (26 déc.) <masquer-requete-regle> : « Masquer » / « Afficher » = la requête prouvée de la page ; la réserve `interface` reste.
-  if (geste === 'masquer' && x.id != null && typeof x.voulu === 'boolean' && (await cheminModif()) === 'requetes') return auPassageFile({ sorte: SORTE_GESTE_FILE.masquer || 'autre', site: 'vinted', uid, itemId: String(x.id), num: x.num || '' }, () => masquerParRequete(acc, String(x.id), x.voulu));
+  if (geste === 'masquer' && x.id != null && typeof x.voulu === 'boolean' && (await cheminModif()) === 'requetes') return masquerParRequete(acc, String(x.id), x.voulu, x.num || '');
   // 5.806 : une OFFRE (répondre, contre-offre, offre à l'acheteur) = la requête mesurée de sa page ; uuid ou n° pas sus ⇒ comme avant.
   if ((geste === 'repondreOffre' || geste === 'offre') && !x.favori && x.conv != null && x.tx != null && (geste === 'offre' || x.oid != null)) {
     const u = RE_UUID_CONV.test(String(x.route || '')) ? String(x.route).toLowerCase() : await uuidDuFil(uid, x.conv);

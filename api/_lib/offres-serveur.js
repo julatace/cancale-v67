@@ -17,7 +17,7 @@ import { entetesVendeur } from './session.js';
 import {
   PLAN_GRATUIT, PLAN_SOLO, PLAN_PRO, PLAN_EXTENSION, PLAN_ILLIMITE, PLATEFORMES_EXTENSION, siteAuPaiement, illimiteOuvertAuxClients, PLANS_ESSAI, QUOTAS_GRATUIT, ACTIONS_QUOTA, SORTES_GESTE,
   planEffectif, statutVivant, planValide, regleVentes, decisionGeste, periodeQuota, plateformeValide, plateformeDe, essaiEnCours,
-  droitsDuPlan, decisionCompte, uidValide, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES,
+  droitsDuPlan, droitsOuverts, decisionCompte, uidValide, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES,
 } from './plan-regle.js';
 import { plateformePO, plateformeOuverte, estProprietaireInstallation, PHRASE_BIENTOT } from './plateformes-ouvertes.js';   // (22 déc., Julien) « Bientôt »
 import { ESSAI_JOURS } from './essai-regle.js';
@@ -27,6 +27,7 @@ import { accesCreateurDe } from './partenaires.js';
 import { VUES_VOIR_COMME, ligneSimulee, appliquerVoirComme } from './voir-comme.js';   // (23 déc.) « Voir comme »
 import { meilleureRemise } from './partenaires-suivi.js';   // (23 déc.) la remise du 1er paiement : une, la meilleure
 import { COUPON_FILLEUL } from './parrainage-regle.js';   // (22 déc.) l'accès gratuit d'un créateur partenaire
+import { lireAccesBase } from './vitrine-acces.js';   // (26 déc.) l'abonnement est-il exigé ? (droitsOuverts)
 import { createHash } from 'crypto';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
@@ -67,6 +68,18 @@ export async function lireEssaiSansCarte(owner) {
   } catch (_) { return undefined; }
 }
 
+// (26 déc.) L'abonnement est-il exigé ? 'offert' · 'exige' · null (pas su), lu dans la base, gardé 30 s. Un « pas su » n'est jamais
+// gardé et n'ouvre rien (`droitsOuverts`).
+let _accesBase = null;
+export const oublierAccesBase = () => { _accesBase = null; };
+async function accesBaseMemo() {
+  const t = Date.now();
+  if (_accesBase && t >= _accesBase.at && t - _accesBase.at < 30e3) return _accesBase.v;
+  const v = await lireAccesBase({ url: SUPABASE_URL, cle: service(), strict: true }).catch(() => null);
+  _accesBase = v ? { at: t, v } : null;
+  return v;
+}
+
 // LE PLAN EFFECTIF d'un compte, tout lu côté serveur. `{ plan, regle, essai, finAncien }`.
 // `plan` : 'gratuit' · 'extension' · 'solo' · 'pro' · `null` (pas su ⇒ libre).
 export async function planServeur(owner, { proprietaire = false, obligatoire = false, planStripe, plateformeStripe, ligne: ligneLue, maintenant = Date.now(), simule = null } = {}) {
@@ -102,7 +115,10 @@ export async function planServeur(owner, { proprietaire = false, obligatoire = f
   const planBase = planAvecEssaiDessus(planBase0, statut, essaiDessus, maintenant);
   // (23 déc., Julien : « c'est 24 € ») L'offre complète (24,99 €, PLAN_ILLIMITE) dès qu'elle est ouverte aux clients ;
   // d'ici là, tout ce qui est ouvert (19,99 €, PLAN_PRO). Le passage se fait seul, le jour où elle s'ouvre.
-  const plan = createur === true ? (illimiteOuvertAuxClients() ? PLAN_ILLIMITE : PLAN_PRO) : planBase;
+  const planPaye = createur === true ? (illimiteOuvertAuxClients() ? PLAN_ILLIMITE : PLAN_PRO) : planBase;
+  // (26 déc.) Abonnement pas exigé ⇒ les droits de tout le monde (`null`), jamais moins ; l'offre reste dite (`planPaye`).
+  const toutOuvert = obligatoire !== true && planPaye != null && droitsOuverts(planPaye, await accesBaseMemo());
+  const plan = toutOuvert ? null : planPaye;
   // (21 déc.) « Une porte qu'on ne sait pas lire n'ouvre jamais » : abonnement obligatoire et SA ligne pas lue ⇒ `pasSu`
   // (la route `permis` refuse, 503) — jamais « libre » sur un hoquet de la base.
   const pasSu = obligatoire === true && statut === undefined;
@@ -113,7 +129,7 @@ export async function planServeur(owner, { proprietaire = false, obligatoire = f
   // (26 déc., acces-matrice) `plateformeStripe` : lue de SON abonnement chez Stripe à l'instant (comme `planStripe`), sinon la ligne.
   const vivant = !!statut && statutVivant(statut, impayeDepuis, maintenant);
   const regle = regleVentes({ plan, plateformeSolo: (plan === PLAN_SOLO || plan === PLAN_PRO || plan === PLAN_EXTENSION) ? (vivant ? (plateformeStripe !== undefined ? plateformeStripe : (cv && cv.plateforme)) : pfEssai) : null });
-  return { plan, regle, essai: essaiEff, essaiDessus: essaiDessus || null, finAncien: plan === PLAN_GRATUIT ? finAncienDe(ligne, essaiEff, maintenant) : null, ligne, pasSu };
+  return { plan, planPaye, toutOuvert, plateformePayee: toutOuvert ? (vivant ? (plateformeStripe !== undefined ? plateformeStripe : (cv && cv.plateforme)) : pfEssai) || null : null, regle, essai: essaiEff, essaiDessus: essaiDessus || null, finAncien: plan === PLAN_GRATUIT ? finAncienDe(ligne, essaiEff, maintenant) : null, ligne, pasSu };
 }
 
 // LA COUPURE D'UN ANCIEN ABONNÉ : la fin de sa dernière période payée (ligne `abonnements` qui n'est plus vivante)
@@ -403,7 +419,7 @@ export async function decisionServeur(owner, acc, sorte, site, { cle = null, ver
     // Un bordereau (obligation d'envoi, l'acheteur a payé) ne s'arrête jamais sur un « pas su ».
     if (chez === undefined && acc.obligatoire === true && sorte !== 'bordereau') return { ok: false, status: 503, plan: p.plan, raison: 'pas-su', message: PHRASES.pasSu };
     if (verdictCompteVinted(owner, chez) === 'autre') return { ok: false, status: 403, plan: p.plan, raison: 'compte-autre', message: PHRASES.compteAutre };
-    if (p.essai && essaiEnCours(p.essai, maintenant)) {
+    if (!p.toutOuvert && p.essai && essaiEnCours(p.essai, maintenant)) {
       const horsEssai = planEffectif({ proprietaire: false, obligatoire: !!acc.obligatoire, statut: p.ligne === undefined ? undefined : (p.ligne ? String(p.ligne.statut || '') : ''), planAbonnement: p.ligne && planValide(p.ligne.plan) ? p.ligne.plan : null, essai: null, impayeDepuis: p.ligne ? p.ligne.impaye_depuis || null : null, maintenant });
       if (horsEssai !== p.plan) {
         const ailleurs = await essaiVintedAilleurs(compte, owner);
@@ -433,7 +449,7 @@ export async function decisionServeur(owner, acc, sorte, site, { cle = null, ver
     if (dc === 'pas-su') return { ok: false, status: 503, plan: p.plan, raison: 'pas-su', message: PHRASES.pasSu };
     if (dc !== 'ok') return { ok: false, status: 403, plan: p.plan, raison: 'comptes', comptes: { plafond: max }, message: PHRASES.comptes(max) };
   }
-  if (!d.quota) return { ok: true, status: 200, plan: p.plan, quota: null };
+  if (!d.quota) return { ok: true, status: 200, plan: p.plan, ...(p.toutOuvert ? { planPaye: p.planPaye } : {}), quota: null };
   const q = QUOTAS_GRATUIT[d.quota];
   // (23 déc.) Le compteur du compte Vinted (s'il est dit) en plus de celui du compte VRM : le plus haut des deux compte.
   const ownerV = vintedDit ? ownerCompteVinted(compte) : null;

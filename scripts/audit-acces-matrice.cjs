@@ -80,7 +80,7 @@ function monde() {
   const m = B.monde(), base = m.fetch;
   Object.assign(m, { vinted: [], essais: {}, quotas: {}, ligneKO: new Set(), monteeKO: false, moteur: [] });
   const acces = (id) => {
-    if (id === B.PROP) return true;
+    if (id === B.PROP || m.obligatoire === false) return true;
     const a = m.abos[id], e = m.essais[id];
     if (e && Date.parse(e.debut) <= Date.now() && Date.now() < Date.parse(e.fin)) return true;
     if (!a) return false;
@@ -91,6 +91,7 @@ function monde() {
     const qui = m.jetons[String(h.Authorization || h.authorization || '').replace('Bearer ', '')];
     const corps = () => { try { return JSON.parse(o.body || '{}'); } catch (_) { return {}; } };
     const owner = (/owner=eq\.([0-9a-f-]{36})/.exec(u) || [])[1];
+    if (u.includes('/rest/v1/vrm_reglages?cle=eq.abonnement_obligatoire')) return m.reglageKO ? rep('<html>522</html>', 522) : rep([{ valeur: m.obligatoire === false ? '0' : '1' }]);
     if (u.includes('/rpc/vrm_acces_pour')) return rep(acces(corps().u));
     if (u.includes('/rpc/vrm_acces')) return qui ? rep({ obligatoire: m.obligatoire, proprietaire: qui.id === B.PROP, acces: acces(qui.id), lecture: true }) : rep({}, 401);
     if (u.includes('/rpc/vrm_compte_offre_prendre')) return rep(1);
@@ -314,6 +315,27 @@ const importer = (f) => import('file://' + path.join(RACINE, f));
     const r = await appel({ method: 'POST', mode: 'permis', headers: H(g), corps: { sorte: 'auto', site: 'vinted', compte: g.compte, plan: 'illimite', proprietaire: true, plateforme: 'ebay' } });
     dit(r.corps.ok === false && r.corps.plan === 'gratuit', 'T10 un plan écrit dans la demande n’ouvre rien', JSON.stringify(r.corps));
   }
+  { // T12 (26 déc., promesses n° 2) : abonnement PAS exigé (réglage à 0, la production) ⇒ un abonné ou un essai n'a JAMAIS moins qu'un
+    // compte sans abonnement, porte par porte ; son offre reste dite (`planPaye`) et ses annonces IA payées restent.
+    const ob = await importer('api/_lib/offres-serveur.js'), oublier = () => { if (ob.oublierAccesBase) ob.oublierAccesBase(); pv.oublierPlans(); ab.oublierAcces(); };
+    m.obligatoire = false; oublier();
+    const rang = { '-': 0, x: 0, '?': 1, q: 2, o: 3 };
+    const sans = (await jouer(client(m, null))).R, moins = [], dits = [];
+    for (const s of ['essai-999-vinted', 'essai-1999-ebay', '999-vinted', '999-ebay', '1999-vinted', '1999-ebay', '2499', 'impaye', 'resilie-paye']) {
+      const { R, x } = await jouer(await poser(m, webhook, s));
+      for (const k of Object.keys(sans)) if (rang[R[k]] < rang[sans[k]]) moins.push(`${s} ${k} : ${R[k]} au lieu de ${sans[k]}`);
+      const veut = /999-|^999/.test(s) && !/1999/.test(s) ? 'extension' : s === '2499' ? 'illimite' : 'pro';
+      if (!x || x.plan !== null || x.planPaye !== veut || (/ebay/.test(s) && !(x.plateformeSolo && x.plateformeSolo.id === 'ebay'))) dits.push(`${s} : ${JSON.stringify(x && { plan: x.plan, paye: x.planPaye, pf: x.plateformeSolo })}`);
+      if (/^(999|1999|2499)/.test(s) && R['ia.annonce'] !== 'o') dits.push(s + ' : ses annonces IA');
+    }
+    dit(!moins.length, 'T12 réglage à 0 : aucune porte plus fermée pour un abonné que pour un compte sans abonnement', moins.slice(0, 12).join(' · ') + (moins.length > 12 ? ` … (${moins.length})` : ''));
+    dit(!dits.length, 'T12b … et l’app sait toujours quelle offre est payée', dits.join(' · '));
+    m.obligatoire = true; oublier();
+    const c = await abonne('extension', 'vinted');
+    const sienne = async () => { oublier(); const r = await pv.regleDuVendeur(c.id); return !!r && r.plan === 'extension'; };   // les moteurs de fond n'ont pas l'accès du vendeur : ils LISENT le réglage
+    m.reglageKO = true; const ferme = !(await demande(c, 'filigrane', 'vinted')) && await sienne(); m.reglageKO = false; const lu1 = await sienne(); oublier();
+    dit(ferme && lu1 && !(await demande(c, 'filigrane', 'vinted')), 'T12c réglage à 1, ou pas lu : les droits de SON offre, comme décidé');
+  }
   console.log(`${ko ? '❌' : '✅'} audit-acces-matrice : ${ok} vert(s), ${ko} rouge(s) (${SITUATIONS.length} situations × ${Object.keys(MATRICE).length} lignes)`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.error('❌ audit-acces-matrice : le banc a cassé —', e && e.stack || e); process.exit(1); });
@@ -327,6 +349,8 @@ function muter() {
     ['un vieil événement écrase le récent', C, rem('if (avant && !provisoire && Number(avant.evenement_ts) > evenementTs)', 'if (false)')],
     ['la montée payée attend le webhook', C, rem('await ecrireStatut(u.id, ligneDeLAbonnement(ch.sub', 'if (0) await ecrireStatut(u.id, ligneDeLAbonnement(ch.sub')],
     ['le Gratuit reçoit les automatisations', R, rem("return q ? Object.freeze({ ok: true, quota: q, raison: null }) : Object.freeze({ ok: false, quota: null, raison: 'plan' });", 'return Object.freeze({ ok: true, quota: q || null, raison: null });')],
+    ['un abonné bridé quand VRM est ouvert à tous', R, rem("&& base === 'offert'; }", '&& false; }')],
+    ['tout ouvert sur un réglage pas lu', R, rem("&& base === 'offert'; }", "&& base !== 'jamais'; }")],
     ['9,99 € ouvre les fiches acheteurs, le stock et la compta', R, (t) => t.replace('crm: PLAN_PRO,', 'crm: PLAN_EXTENSION,').replace('stock: PLAN_PRO,', 'stock: PLAN_EXTENSION,').replace('calculs: PLAN_PRO,', 'calculs: PLAN_EXTENSION,')],
     ['9,99 € et 19,99 € ouvrent les deux sites', R, rem('return p === plateformeExtension(plan.plateforme);', 'return true;')],
     ['l’impayé garde l’accès sans fin', R, rem('maintenant - d < IMPAYE_ACCES_MS', 'true')],

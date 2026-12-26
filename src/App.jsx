@@ -1589,7 +1589,7 @@ import { attributionPermise, noterLectureNumero } from "./abonnement/numerosOffr
 // (sans abonnement) et tirait sa feuille (choixForfait.css) dans l'ouverture de CHAQUE écran (banc budget-vitesse : Achats + 16 Ko).
 const ProposerOffre = lazySur(() => import("./abonnement/ProposerOffre.jsx").then((m) => ({ default: m.ProposerOffre })));
 import { poserOffreDemandee, LIEN_OFFRES, capterOffreDeLAdresse, ouvrirOffres } from "./abonnement/ouvrirOffres.js";   // (21 déc. nuit) l'offre demandée ; (24 déc., nouveau-client D3) l'offre de /tarifs portée par le lien
-import { venteHorsPlan, venteAutreHorsPlan } from "../api/_lib/plan-regle.js";
+import { venteHorsPlan, venteAutreHorsPlan, avecPlanPaye } from "../api/_lib/plan-regle.js";
 import { VentesHorsPlan, VentesAutresHorsPlan, BandeauCompteVendeur } from "./abonnement/PlansSoloPro.jsx";
 import { lectureSeuleActive, EXPORT_FERME } from "./abonnement/etatAbonnement.js";
 // ⟦→ ecrans/Comptabilite.jsx #68⟧   // (10 nov., lot H)
@@ -5675,7 +5675,7 @@ const contexteSupport = (ecran) => {
   // (23 déc., lancement) + l'état de l'extension, la langue, l'offre (src/demandeAide.js `CHAMPS_DIAG`) — rien de sensible.
   const v = vmrExtVersion();
   const extEtat = !vmrExtPresent() ? 'absente' : (!v || cmpVersion(v, EXT_ATTENDUE) < 0) ? 'en-retard' : 'a-jour';
-  const abo = abonnementPublie();
+  const abo = avecPlanPaye(abonnementPublie());
   const plan = abo && typeof abo === 'object' ? (abo.proprietaire ? 'proprietaire' : String(abo.plan || '')) : '';
   return { version: BUILD_ID, extension: v || null, ecran: ecran || ECRANS_VUS.courant || '', navigateur: nav.connu ? nav.nom : 'inconnu', extEtat, langue: langueCourante(), plan };
 };
@@ -19683,7 +19683,7 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   // (src/aDistance/comptesTotal.js) ; pas encore publié sur cet appareil ⇒ le nombre de comptes Vinted lu, dit comme tel.
   const [totalComptes, setTotalComptes] = React.useState(() => lireTotalComptes(AUTH.user && AUTH.user.id));
   React.useEffect(() => { const f = () => setTotalComptes(lireTotalComptes(AUTH.user && AUTH.user.id)); window.addEventListener(EVT_COMPTES_TOTAL, f); window.addEventListener('storage', f); return () => { window.removeEventListener(EVT_COMPTES_TOTAL, f); window.removeEventListener('storage', f); }; }, []);
-  const sousCompte = [phraseComptesLaterale(totalComptes, nComptes, tr), abo && ['extension', 'pro'].includes(abo.plan) ? tr('offres.nom.' + abo.plan) : ''].filter(Boolean).join(' · ') || tr('menu.parametres');
+  const sousCompte = [phraseComptesLaterale(totalComptes, nComptes, tr), abo && ['extension', 'pro'].includes(avecPlanPaye(abo).plan) ? tr('offres.nom.' + avecPlanPaye(abo).plan) : ''].filter(Boolean).join(' · ') || tr('menu.parametres');
   const uid = (AUTH.user && AUTH.user.id) || '';
   const mail = String((AUTH.user && AUTH.user.email) || '').trim();
   // (13 déc., vidéo de Julien : le Menu disait le nom de la FACTURE — la raison sociale — et Paramètres « Julien ») Un seul nom de

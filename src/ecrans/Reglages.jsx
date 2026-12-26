@@ -139,7 +139,7 @@ import { installerExtensionIci, boutiqueOrion } from '../navigateurExtension.js'
 import { ChoixFormule, annuelDe, choisirPlateforme, plateformeChoisie, montantCourt } from '../abonnement/PlansSoloPro.jsx';
 import { RecapPaiement } from '../abonnement/RecapPaiement.jsx';   // (23 déc.) le prix payé : UN composant pour tous les écrans de paiement
 import { OffresSoloPro, phraseEssai, joursEssai } from '../abonnement/OffresVitrine.jsx';
-import { illimiteOuvertAuxClients } from '../../api/_lib/plan-regle.js';
+import { avecPlanPaye, illimiteOuvertAuxClients } from '../../api/_lib/plan-regle.js';
 import { sensChangement } from '../../api/_lib/changement-offre.js';   // (23 déc., lancement) monter tout de suite, descendre en fin de période
 import { SiteAbonne, siteParDefaut } from '../abonnement/VersionsSite.jsx';   // (24 déc., Julien) deux offres à chaque prix : Vinted et eBay
 import { ChoixForfait } from '../abonnement/ChoixForfait.jsx';   // (21 déc. soir) « Choisis ton offre »   // (21 déc.) les offres à l'écran, hors du démarrage
@@ -4818,7 +4818,8 @@ function MonAbonnement() {
   const [plateforme, setPlateforme] = React.useState(() => siteParDefaut());
   const siteDe = (cle) => (['extension', 'pro'].includes(cle) ? plateforme : '');
   const cgv = casesCgvCochees(cases);
-  const [e, setE] = React.useState(undefined);
+  const [eLu, setE] = React.useState(undefined);
+  const e = React.useMemo(() => avecPlanPaye(eLu), [eLu]);   // (26 déc.) cet écran parle de SON offre, même quand VRM est ouvert à tous
   const [fx, setFx] = React.useState(undefined);
   const [occupe, setOccupe] = React.useState('');
   const [msg, setMsg] = React.useState('');
