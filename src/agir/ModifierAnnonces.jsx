@@ -14,7 +14,11 @@ import { Feuille, Bouton } from '../natif/index.js';
 import { useFaitsAgir, agirMaintenant, envoyerGeste } from './porte.js';
 import { texteRaison, IssueOuSuivi } from './Agir.jsx';
 import { bilanSerie } from './issueSerie.js';   // (11 déc., recherche-historique) l'issue de CHAQUE article, « fait » seulement relu
-import { CHAMPS_EDITION, ACTIONS_EDITION, appliquerATout, changementsDe, lireFichesModif, lireGrilles, TITRE_MAX, DESCRIPTION_MAX } from '../modifierAnnonces.js';
+import { CHAMPS_EDITION, ACTIONS_EDITION, appliquerATout, changementsDe, lireFichesModif, lireGrilles, lireFichesPlus, lireCouleursVinted, TITRE_MAX, DESCRIPTION_MAX } from '../modifierAnnonces.js';
+import { useOrdinateur } from '../natif/Coque.jsx';
+import { extSait, EXT_CAPACITES } from '../App.jsx';
+import { lireFeuillesVinted } from '../publier/categoriesVinted.js';
+import { ArticleTiroir } from './ModifierTiroir.jsx';   // (26 déc.) à l'ordinateur : le tiroir de droite ; le téléphone garde sa feuille
 
 const eur = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : Number(n).toLocaleString(localeCourante(), { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2 }));
 // (7 déc., banc modifier-annonces) Les champs au dessin des champs de VRM (`--g-champ-*`, creusés) avec un filet `--n-bord` : la nuit,
@@ -29,13 +33,39 @@ export default function ModifierAnnonces({ annonces = [], onFermer }) {
   const l = (annonces || []).filter((a) => a && /^\d{4,15}$/.test(String(a.id))).slice(0, 60);
   const [fiches, setFiches] = React.useState(undefined);   // undefined : en cours · null : pas su · {}
   const [grilles, setGrilles] = React.useState({});
+  const ordinateur = useOrdinateur();
+  const [plus, setPlus] = React.useState(null);       // photos et couleurs lues (ordinateur seul)
+  const [couleurs, setCouleurs] = React.useState(null);
+  const [feuilles, setFeuilles] = React.useState(null);
+  const retraitSu = Object.prototype.hasOwnProperty.call(EXT_CAPACITES || {}, 'retirerphotoetiquette') && extSait('retirerphotoetiquette') === 'ok';
   const initial = React.useMemo(() => {
     const o = {};
-    for (const a of l) { const f = fiches && fiches[String(a.id)]; o[cleA(a)] = { titre: a.titre || '', description: (f && f.description) || '', prix: a.prix != null ? String(a.prix).replace('.', ',') : '', taille: (f && f.taille) || '' }; }
+    for (const a of l) { const f = fiches && fiches[String(a.id)]; o[cleA(a)] = { titre: a.titre || '', description: (f && f.description) || '', prix: a.prix != null ? String(a.prix).replace('.', ',') : '', taille: (f && f.taille) || '', couleurs: (plus && plus[String(a.id)] && plus[String(a.id)].couleurs) || null, retirer: null }; }
     return o;
-  }, [fiches, l.map(cleA).join('|')]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [fiches, plus, l.map(cleA).join('|')]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [valeurs, setValeurs] = React.useState({});
-  React.useEffect(() => { setValeurs(initial); }, [initial]);
+  // Les photos et les couleurs arrivent après le texte : ce qu'il a déjà tapé reste.
+  const initialAvant = React.useRef(null);
+  React.useEffect(() => {
+    const av = initialAvant.current; initialAvant.current = initial;
+    setValeurs((o) => { const n = {}; for (const [k, v] of Object.entries(initial)) { const c = o[k], i0 = av && av[k]; n[k] = { ...v }; if (c && i0) for (const q of Object.keys(v)) if (c[q] !== i0[q]) n[k][q] = c[q]; } return n; });
+  }, [initial]);
+  React.useEffect(() => {
+    if (!ordinateur) return undefined;
+    let vivant = true;
+    const pose = (f) => (v) => { if (vivant) f(v); };
+    lireFichesPlus(l.map((a) => a.id)).then(pose(setPlus)); lireCouleursVinted().then(pose(setCouleurs)); lireFeuillesVinted().then(pose(setFeuilles), () => {});
+    return () => { vivant = false; };
+  }, [ordinateur, l.map(cleA).join('|')]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // L'article reste visible derrière, entouré : la racine dit que le tiroir est ouvert, la liste amène sa rangée à l'écran.
+  React.useEffect(() => {
+    if (!ordinateur || !l.length) return undefined;
+    const h = document.documentElement; h.setAttribute('data-vrm-modif', '');
+    const id = CSS.escape(String(l[0].id));
+    const el = document.querySelector(`.vrm-main [data-tt-ligne][data-eg-article="vinted#${id}"], .vrm-main [data-eg-article="vinted#${id}"]`);
+    if (el) { try { el.scrollIntoView({ block: 'center' }); } catch (_) {} }
+    return () => h.removeAttribute('data-vrm-modif');
+  }, [ordinateur]);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => {
     let vivant = true;
     (async () => {
@@ -59,7 +89,9 @@ export default function ModifierAnnonces({ annonces = [], onFermer }) {
     const ini = initial[k] || {}, cur = valeurs[k] || ini;
     const v = agirMaintenant('vinted', a.uid, 'modifier', 'file');
     const ch = changementsDe({ ...ini, prix: a.prix }, cur, grille);
-    return { a, k, grille, ini, cur, v, ch };
+    const cat = (f && f.catalogId) || a.categorieId || '';
+    const feuille = cat && Array.isArray(feuilles) ? feuilles.find((x) => x.id === String(cat)) : null;
+    return { a, k, grille, ini, cur, v, ch, chemin: feuille ? feuille.chemin : '' };
   });
   const partent = lignes.filter((x) => x.v.ok && x.ch.args && !x.ch.erreur);
   const fautes = lignes.filter((x) => x.ch.erreur);
@@ -82,8 +114,17 @@ export default function ModifierAnnonces({ annonces = [], onFermer }) {
   const raison = fautes.length ? tr('modif.faute', { n: fautes.length }) : !partent.length ? tr('modif.rien') : '';
   // (7 déc., banc modifier-annonces) Le bilan de SON « Enregistrer » est dit dans le pied, à côté de « Terminé » (en haut de la
   // feuille, il était hors de vue) ; après l'envoi, les champs sont figés (ce qui est parti est ce qui est montré).
+  const seul = ordinateur && l.length === 1;
+  const apresNoeud = ({ a, ini, ch, grille, cur }) => (ch.args ? <div style={{ fontSize: 13 }} className="vrm-modif-apres" data-modif-avant-apres={a.id}>
+    {ch.args.prix != null ? <div>{tr('modif.champ.prix')} : {eur(a.prix)} → {eur(ch.args.prix)}</div> : null}
+    {ch.args.titre != null ? <div>{tr('modif.champ.titre')} : « {ini.titre || '—'} » → « {ch.args.titre} »</div> : null}
+    {ch.args.description != null ? <div>{tr('modif.descChangee')}</div> : null}
+    {ch.args.taille != null ? <div>{tr('modif.taille')} : {((grille || []).find((o) => String(o.id) === String(ini.taille)) || {}).t || '—'} → {((grille || []).find((o) => Number(o.id) === ch.args.taille) || {}).t}</div> : null}
+    {ch.args.couleurs ? <div>{tr('modif.couleur')} : {[ini.couleurs, ch.args.couleurs].map((x) => (x || []).map((c) => ((couleurs || []).find((o) => o.id === c) || {}).t || '—').join(', ')).join(' → ')}</div> : null}
+    {ch.args.retirerPhoto ? <div>{tr('modif.photoRetiree', { n: (((plus || {})[String(a.id)] || {}).photos || []).findIndex((p) => p.id === String(cur.retirer)) + 1 })}</div> : null}
+  </div> : null);
   return (
-    <Feuille ouverte onFermer={onFermer} detente="pleine" titre={tr('modif.titre')} attrs={{ 'data-modif-annonces': l.length }}
+    <Feuille ouverte onFermer={onFermer} detente="pleine" titre={tr(seul ? 'modif.titreUn' : 'modif.titre')} className={ordinateur ? 'vrm-modif-tiroir' : ''} attrs={{ 'data-modif-annonces': l.length }}
       pied={issue ? <div style={{ display: 'grid', gap: 8 }}>
           <p className="vrm-agir-feuille-p" style={{ margin: 0, textAlign: 'center' }} role="status" data-modif-issue={issue.n}>{issue.n ? tr('modif.parti', { n: issue.n }) : issue.deja ? tr('agir.envoi.deja') : texteRaison(issue.verdict) || tr('agir.envoi.base')}</p>
           {(() => { const b = bilanSerie(issue.parArticle, vues); return <p className="vrm-agir-feuille-p" style={{ margin: 0, textAlign: 'center' }} role="status" aria-live="polite" data-rh-bilan="" data-rh-fait={b.fait} data-rh-refuse={b.refuse} data-rh-attente={b.attente} data-rh-passu={b.passu}>{tr('rhs.serie.bilan', { fait: String(b.fait), refuse: String(b.refuse), attente: String(b.attente + b.passu) })}</p>; })()}
@@ -91,10 +132,10 @@ export default function ModifierAnnonces({ annonces = [], onFermer }) {
         </div>
         : <div style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', gap: 8, alignItems: 'start' }} data-modif-pied="">
             <Bouton variante="discret" onClick={onFermer} attrs={{ 'data-modif-annuler': '' }}>{tr('modif.annuler')}</Bouton>
-            <Bouton variante="plein" chargement={enCours} indisponible={!!raison} raison={raison} onClick={enregistrer} attrs={{ 'data-modif-go': String(partent.length) }}>{tr('modif.enregistrer', { n: partent.length })}</Bouton>
+            <Bouton variante="plein" chargement={enCours} indisponible={!!raison} raison={raison} onClick={enregistrer} attrs={{ 'data-modif-go': String(partent.length) }}>{seul ? tr('modif.enregistrerUn') : tr('modif.enregistrer', { n: partent.length })}</Bouton>
           </div>}>
-      <p className="vrm-agir-feuille-p">{tr('modif.sous', { n: l.length })}</p>
-      <div className="vrm-modif-tout" data-modif-tout="" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '0 var(--n-marge, 16px) 12px', alignItems: 'flex-end' }}>
+      {seul ? null : <p className="vrm-agir-feuille-p vrm-modif-sous">{ordinateur ? tr('modif.tous') : tr('modif.sous', { n: l.length })}</p>}
+      {seul ? null : <div className="vrm-modif-tout" data-modif-tout="" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '0 var(--n-marge, 16px) 12px', alignItems: 'flex-end' }}>
         <label style={{ minWidth: 0, flex: '1 1 140px' }}><span className="n-champ-libelle" style={libelleStyle}>{tr('modif.champ')}</span>
           <select value={champ} onChange={(e) => { setChamp(e.target.value); if (e.target.value === 'prix') setAction('remplacer'); }} style={champStyle} data-modif-champ="">
             {CHAMPS_EDITION.map((c) => <option key={c} value={c}>{tr('modif.champ.' + c)}</option>)}
@@ -106,10 +147,16 @@ export default function ModifierAnnonces({ annonces = [], onFermer }) {
         <label style={{ minWidth: 0, flex: '1 1 140px' }}><span className="n-champ-libelle" style={libelleStyle}>{tr('modif.texte')}</span>
           <input value={texte} onChange={(e) => setTexte(e.target.value)} inputMode={champ === 'prix' ? 'decimal' : 'text'} style={champStyle} data-modif-texte="" aria-label={tr('modif.texte')}/></label>
         <Bouton variante="teinte" onClick={toutAppliquer} indisponible={!texte.trim()} attrs={{ 'data-modif-appliquer': '' }}>{tr('modif.appliquer')}</Bouton>
-      </div>
+      </div>}
       {fiches === null ? <p className="vrm-agir-feuille-p" role="status" data-modif-fiches="pas-su">{tr('modif.fichesPasSu')}</p> : null}
       {sansPrix ? <p className="vrm-agir-feuille-p" data-modif-sans-prix={sansPrix}>{tr('modif.sansPrix', { n: sansPrix })}</p> : null}
-      <div style={{ display: 'grid', gap: 12, margin: '0 var(--n-marge, 16px) 16px' }}>
+      {ordinateur ? <div className="vmo-articles">{lignes.map((x) => { const { a, k, grille, ini, cur, v, ch } = x; const d = issue && issue.parArticle ? issue.parArticle.find((y) => y.cle === k) : null;
+        return <article key={k} className="vmo-article vrm-modif-article" data-modif-article={a.id} data-agir={v.ok ? 'ok' : 'lecture'}>
+          <header className="vmo-qui">{!seul && a.photo ? <img src={a.photo} alt="" width={36} height={36}/> : null}<span className="vmo-qui-t">{a.numero ? <b className="vmo-num">N°{a.numero}</b> : null}<span>{a.compte || ''}</span></span>{!v.ok ? <span className="vmo-lecture" data-modif-lecture="">{texteRaison(v)}</span> : null}</header>
+          <ArticleTiroir a={a} ini={ini} cur={cur} grille={grille} plus={plus && plus[String(a.id)]} couleurs={couleurs} chemin={x.chemin} fige={!v.ok || !!issue} retraitSu={retraitSu} descInconnue={!!(fiches && !ini.description)} poser={(q, val) => poser(k, q, val)}
+            enfants={<>{apresNoeud(x)}{ch.erreur ? <div role="alert" className="vmo-faute" data-modif-faute={ch.erreur}>{tr('modif.faute.' + ch.erreur)}</div> : null}{d ? <div data-rh-article={k}><IssueOuSuivi issue={d} onVue={(vu) => setVues((o) => (o[k] === vu ? o : { ...o, [k]: vu }))}/></div> : null}</>}/>
+        </article>; })}</div> : null}
+      {ordinateur ? null : <div style={{ display: 'grid', gap: 12, margin: '0 var(--n-marge, 16px) 16px' }}>
         {lignes.map(({ a, k, grille, ini, cur, v, ch }) => (
           <div key={cleA(a)} className="vrm-modif-article" data-modif-article={a.id} data-agir={v.ok ? 'ok' : 'lecture'} style={{ border: '1px solid var(--n-bord, rgba(60,60,67,0.29))', borderRadius: 14, padding: 12, display: 'grid', gap: 8, background: 'var(--n-carte, #fff)', minWidth: 0 }}>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
@@ -127,18 +174,13 @@ export default function ModifierAnnonces({ annonces = [], onFermer }) {
                 </select>
               ) : <span style={{ flex: 1, alignSelf: 'center', fontSize: 13, color: 'var(--n-encre-2, #6e6e73)' }} data-modif-taille-absente={a.id}>{tr('modif.tailleInconnue')}</span>}
             </div>
-            {ch.args ? <div style={{ fontSize: 13 }} data-modif-avant-apres={a.id}>
-              {ch.args.prix != null ? <div>{tr('modif.champ.prix')} : {eur(a.prix)} → {eur(ch.args.prix)}</div> : null}
-              {ch.args.titre != null ? <div>{tr('modif.champ.titre')} : « {ini.titre || '—'} » → « {ch.args.titre} »</div> : null}
-              {ch.args.description != null ? <div>{tr('modif.descChangee')}</div> : null}
-              {ch.args.taille != null ? <div>{tr('modif.taille')} : {((grille || []).find((o) => String(o.id) === String(ini.taille)) || {}).t || '—'} → {((grille || []).find((o) => Number(o.id) === ch.args.taille) || {}).t}</div> : null}
-            </div> : null}
+            {apresNoeud({ a, ini, ch, grille, cur })}
             {ch.erreur ? <div role="alert" style={{ fontSize: 13 }} data-modif-faute={ch.erreur}>{tr('modif.faute.' + ch.erreur)}</div> : null}
             {(() => { const d = issue && issue.parArticle ? issue.parArticle.find((x) => x.cle === k) : null;
               return d ? <div data-rh-article={k}><IssueOuSuivi issue={d} onVue={(vu) => setVues((o) => (o[k] === vu ? o : { ...o, [k]: vu }))}/></div> : null; })()}
           </div>
         ))}
-      </div>
+      </div>}
     </Feuille>
   );
 }
