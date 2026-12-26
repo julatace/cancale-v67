@@ -101,6 +101,6 @@ if (process.argv.includes('--prouve')) {
   dit(!f8.length, 'P8 aucun mot qui promet plus que la règle', f8.slice(0, 8).join(' | '));
   // P9
   const po = lire('src/abonnement/ProposerOffre.jsx');
-  dit(/site: \{ cible: 'illimite'/.test(b) && /sites: \{ cible: 'illimite'/.test(po) && /monPlan === 'pro' && \(choix === 'pro' \|\| choix === 'extension'\)\) choix = 'illimite'/.test(b) && /plan === 'pro' && r\.cible === 'pro' \? 'illimite'/.test(po), 'P9 plusieurs sites ⇒ Elite ; un abonné Pro va vers Elite, dans l’app et dans l’extension');
+  dit(/site: \{ cible: 'illimite'/.test(b) && /sites: \{ cible: 'illimite'/.test(po) && /monPlan === 'pro' && \(choix === 'pro' \|\| choix === 'extension'\)\) choix = 'illimite'/.test(b) && /plan === 'pro' && r\.cible === 'pro' \? 'illimite'/.test(po) && /data-offres-ouvrir="suivante"/.test(lire('vinted-sync-extension/vrm-publier.js')) && /choix === 'suivante'/.test(b) && /if \(plan === 'pro'\) return illimiteOuvertAuxClients\(\) \? 'illimite' : null/.test(lire('src/abonnement/IaHorsOffre.jsx')), 'P9 plusieurs sites, limite d’IA du mois ⇒ Elite ; un abonné Pro va vers Elite, dans l’app et dans l’extension');
   console.log(ko ? `\n❌ ${ko} en échec` : '\n✅ audit-promesses-offres : vert'); process.exit(ko ? 1 : 0);
 })().catch((e) => { console.error('❌ cassé —', e && e.stack || e); process.exit(1); });

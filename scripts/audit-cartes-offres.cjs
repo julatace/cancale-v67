@@ -68,7 +68,7 @@ if (process.argv.includes('--prouve')) {
   dit(f2.length === 0, 'N2 plus aucun ancien nom d’offre dans l’app, le serveur, l’aide et llms.txt', f2.slice(0, 12).join(' | '));
   dit(JSON.stringify(O.OFFRES_VENDUES) === '["gratuit","extension","pro","illimite"]' && P.planDuPrix && ['vrm_extension_mensuel', 'vrm_illimite_mensuel'].every((k) => lire('api/_lib/plan-regle.js').includes(k.replace(/_mensuel$/, ''))), 'N3 les clés (extension, pro, illimite) et celles de Stripe (vrm_*) inchangées');
 
-  const PLANS = O.OFFRES_VENDUES; const lignes = Object.fromEntries(PLANS.map((p) => [p, LC.lignesCarte(p)]));
+  const PLANS = O.OFFRES_VENDUES; const lignes = Object.fromEntries(PLANS.map((p) => [p, LC.lignesCarte(p, { iaEnLigne: true })]));
   const paye = (p) => P.droitsIa({ abonnement: { plan: p, statut: 'active', fin_periode: '9999-12-31T00:00:00Z' } });
   const attendu = (p) => {
     const L = O.LIMITES_OFFRES[p], d = P.droitsDuPlan(p), ia = paye(p);

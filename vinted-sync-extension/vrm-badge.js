@@ -10232,6 +10232,7 @@ function vrmVerifVisible(sel) {
   const SUJET8 = /^[a-z][a-z0-9-]{1,29}$/;
   function ouvrirOffres8(choix, { sujet = '', article = null } = {}) {
     const monPlan = (offreLue() || {}).plan;
+    if (choix === 'suivante') choix = 'pro';   // l'offre AU-DESSUS de la sienne (limite d'IA du mois) : Starter ⇒ Pro ; Pro ⇒ Elite, juste dessous
     if (monPlan === 'pro' && (choix === 'pro' || choix === 'extension')) choix = 'illimite';
     of8Sujet = SUJET8.test(String(sujet || '')) ? String(sujet) : ''; of8Article = article && typeof article === 'object' ? article : null; of8Tuto = null; of8Chg = null;
     if (of8Sujet && !choix) choix = 'pro';
