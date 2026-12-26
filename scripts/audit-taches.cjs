@@ -70,6 +70,16 @@ const par = (v, id) => v.taches.find((x) => x.itemId === ID(id));
     const m = v.taches.find((x) => x.type === 'message'); dit(m && m.annulable && m.etape.c === 'apres_act' && m.conv === '5000121', 'T2 — la réponse qui attend est là, derrière l’action en cours', m);
     const a = await f.ctx.tachesGeste({ quoi: 'annuler', ids: [m.id] }, ONGLET), l = f.store.vrmFile;
     dit(a.ok && a.faits === 1 && !l.entrees.some((x) => x.id === 'fc') && l.entrees.some((x) => x.id === 'fb') && l.faites.some((x) => x.id === 'fc' && x.issue === 'retiree') && a.taches.taches.find((x) => x.id === m.id).statut === 'annule', 'T4 — annuler une réponse : retirée de la file par le geste existant, l’action en cours reste', a.raison); }
+  // ── T8 : chaque geste de messagerie a SA sorte, par les vrais points de passage de la file ; une lecture n'est pas une tâche
+  { const f = fond({ vrmFile: fichier() }); f.ctx.sbGet = async () => null;
+    f.ctx.requeteVinted = async () => ({ ok: true, status: 200, json: {} }); f.ctx.ticketGardeValide = () => true;
+    const A = { vinted_user_id: U, domain: 'www.vinted.fr' };
+    for (const [g, d, o] of [['ouvrir', { conv: '51' }], ['message', { conv: '52', texte: 'Bonjour' }], ['repondreOffre', { conv: '53', tx: '1', oid: '2', accepter: true }], ['repondreOffre', { conv: '54', tx: '1', oid: '2', accepter: false }], ['offre', { conv: '55', tx: '1', prix: 137.2 }, { contre: true }], ['offre', { conv: '56', tx: '1', prix: 40 }]]) await f.ctx.interfaceVinted(A, g, d, o || {});
+    let pendant = null; await f.ctx.tacheNotee({ sorte: 'message', g: 'photo', site: 'vinted', uid: U, conv: '57' }, async () => { pendant = await f.ctx.vueTaches(); return { accepte: true }; });
+    await f.ctx.tacheNotee({ sorte: 'message', g: 'photo', site: 'vinted', uid: U, conv: '58' }, async () => ({ accepte: true, pasVu: true }));
+    const v = await f.ctx.vueTaches(), t = (c) => v.taches.find((x) => x.conv === c) || {};
+    dit(!t('51').id && t('52').type === 'message' && t('53').type === 'accepter' && t('54').type === 'refuser' && t('55').type === 'contre' && t('55').prix === 137.2 && t('56').type === 'offre' && t('56').prix === 40, 'T8 — message, accepter, refuser, contre-offre (son montant), offre ; ouvrir une conversation n’est pas une tâche', v.taches.map((x) => [x.conv, x.type, x.prix, x.statut]));
+    dit(pendant.taches.some((x) => x.conv === '57' && x.type === 'photo' && x.statut === 'cours') && t('57').statut === 'fait' && t('58').statut === 'echec' && t('58').etape.c === 'incertain', 'T8 — une photo : en cours pendant l’envoi, faite ensuite, « Pas sûr » si elle n’est pas relue', [t('57'), t('58')]); }
   // ── T4 · T5
   { const f = fond({ vrmAtelierRepub: atelier(), vrmRepubAttente: attente(), vrmFile: fichier() }), v = await f.ctx.vueTaches();
     const r = await f.ctx.tachesGeste({ quoi: 'annuler', ids: v.taches.map((x) => x.id) }, ONGLET), a = f.store.vrmAtelierRepub;
@@ -105,7 +115,7 @@ const par = (v, id) => v.taches.find((x) => x.itemId === ID(id));
     const MUT = [["l'entrée de la file compte deux fois", 'miennes.forEach((e) => pris.add(e.id));', ''],
       ['une mise en ligne préparée devient annulable', "etape: enPause ? { c: 'file_pause' } : etapeJob(uid, id), gardee: true }));\n    }", "etape: enPause ? { c: 'file_pause' } : etapeJob(uid, id), annulable: true }));\n    }"],
       ['effacer efface tout', "l.filter((x) => ['fait', 'echec', 'annule'].includes(x.statut))", 'l'], ['la photo suivante devinée', "(Number(r.photos.fait) || 0) + 1)", '(Number(r.photos.fait) || 0))'],
-      ['annuler ce qu’il n’a pas vu', 'v.taches.filter((x) => ids.has(x.id))', 'v.taches'], ['stockage illisible = vide', 'if (!loc || !file) return null;', 'if (!loc || !file) return construireTaches({});'], ['modifier = republier', "if (e.modif || !e.itemId", 'if (!e.itemId']];
+      ['annuler ce qu’il n’a pas vu', 'v.taches.filter((x) => ids.has(x.id))', 'v.taches'], ['stockage illisible = vide', 'if (!loc || !file) return null;', 'if (!loc || !file) return construireTaches({});'], ['une lecture comptée comme tâche', "tache = (e) => e && e.g !== 'lecture'", 'tache = (e) => e'], ['contre-offre confondue', "opts && opts.contre === true ? 'contre' : ''", "false ? 'contre' : ''"], ['photo pas relue dite faite', "r && r.pasVu ? 'incertaine' : ", ''], ['modifier = republier', "if (e.modif || !e.itemId", 'if (!e.itemId']];
     for (const [nom, a, b] of MUT) { if (!s.includes(a)) { dit(false, 'mutation introuvable : ' + nom); continue; } const p = path.join(d, 'background.js'); fs.writeFileSync(p, s.replace(a, b)); const r = cp.spawnSync(process.execPath, [__filename, '--src', p], { env: { ...process.env, SILENCE: '1' }, timeout: 120000 }); dit(r.status === 1, 'mutation rouge : ' + nom, r.status); }
     fs.rmSync(d, { recursive: true, force: true });
   }

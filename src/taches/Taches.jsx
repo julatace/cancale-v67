@@ -5,22 +5,24 @@
 // Une extension qui ne connaît pas la commande, ou qui ne répond pas ⇒ rien n'est montré (« pas su » n'est pas « rien »).
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { tr, heure as heureLoc } from '../i18n/index.js';
+import { tr, euros, heure as heureLoc } from '../i18n/index.js';
 import { vmrCmd, useExtVivante } from '../App.jsx';
 import './taches.css';
 
 const STATUTS = ['cours', 'attente', 'echec', 'fait', 'annule'];
 const A_VARIANTE = ['annuler', 'effacer', 'gardees', 'n_articles', 'e_apres_pub', 'e_apres_art', 'e_apres_msg', 'e_apres_act'];
+const mot = (cle) => tr('taches.' + cle);   // une clé choisie par un code fermé (type, statut, geste, raison)
 const n1 = (cle, n, v) => tr('taches.' + cle + (Number(n) === 1 && A_VARIANTE.includes(cle) ? '_1' : ''), { n, ...(v || {}) });
-const TYPES = ['republier', 'programme', 'modif', 'favori', 'message', 'reponse', 'baisse', 'prix', 'masquer', 'supprimer', 'publier', 'lot', 'offre', 'agent', 'relance', 'bordereau', 'vacances', 'evaluation', 'apresvente', 'pause', 'retrait'];
-const PERSONNE = ['favori', 'message', 'reponse', 'offre', 'relance', 'agent', 'evaluation'];
+const TYPES = ['republier', 'programme', 'modif', 'favori', 'message', 'accepter', 'refuser', 'contre', 'photo', 'reponse', 'baisse', 'prix', 'masquer', 'supprimer', 'publier', 'lot', 'offre', 'agent', 'relance', 'bordereau', 'vacances', 'evaluation', 'apresvente', 'pause', 'retrait'];
+const PERSONNE = ['favori', 'message', 'accepter', 'refuser', 'contre', 'photo', 'reponse', 'offre', 'relance', 'agent', 'evaluation'];
 const image = (u) => /^https:\/\/[\w.-]*(vinted\.net|vestiairecollective\.com|leboncoin\.fr)\//.test(String(u || ''));
 const heure = (ms) => { const d = new Date(Number(ms)); return d.toDateString() === new Date().toDateString() ? heureLoc(d) : heureLoc(d, { weekday: 'short', hour: '2-digit', minute: '2-digit' }); };
 const titre = (x) => x.titre || (x.type === 'programme' ? n1('n_articles', x.n) : x.num ? 'N° ' + x.num : tr(PERSONNE.includes(x.type) ? 'taches.sans_nom' : 'taches.sans_titre'));
+const nom = (x) => titre(x) + (x.prix > 0 ? ' · ' + euros(x.prix) : '');   // « pseudo · 137,20 € »
 const etape = (x) => { const e = x.etape || {}; return n1('e_' + e.c, e.n, { k: e.k, h: e.h ? heure(e.h) : '' }); };
 // Le code d'un favori pas envoyé : dit quand VRM a le mot, sinon l'étape seule (« Refusé »).
 const RAISONS_FAVORI = ['annonce_indisponible', 'article_vendu', 'favori_trop_ancien', 'notification_pas_trouvee', 'conversation_deja_contactee', 'conversation_existante', 'offre_sous_plancher', 'conversation_refusee', 'filtre', 'element_introuvable', 'identite_non_confirmee', 'fil_non_relu', 'destinataire_different', 'article_different', 'variable_manquante', 'onglet_vinted', 'compte_vinted_different', 'compte_vinted_absent', 'pause_vinted', 'vinted_robot', 'texte_refuse', 'telephone_a_verifier', 'texte_interdit', 'offre_refusee', 'offre_prix_inconnu', 'quota_extension', 'tout_arrete', 'autorisation_expiree', 'creation_non_confirmee', 'reponse_inconnue', 'offre_incertaine', 'offre_apres_message', 'historique_non_verifie', 'vrm_attend'];
-const raisonFavori = (r) => (RAISONS_FAVORI.includes(r) ? tr('taches.r_' + r) : '');
+const raisonFavori = (r) => (RAISONS_FAVORI.includes(r) ? mot('r_' + r) : '');
 const raison = (x) => { const r = x.rfav ? raisonFavori(x.rfav) : String(x.raison || ''); return r ? r.charAt(0).toUpperCase() + r.slice(1) : ''; };
 
 const ROND = {
@@ -39,10 +41,10 @@ function Ligne({ x }) {
     <li className="ligne" data-tache={x.id} data-statut={x.statut} data-etape={x.etape && x.etape.c}>
       <span className="ronds">{x.ronds.map((s, i) => <React.Fragment key={i}>{i ? <i/> : null}<Rond s={s}/></React.Fragment>)}</span>
       {image(x.photo) ? <img className="vig" src={x.photo} alt="" referrerPolicy="no-referrer" decoding="async"/> : <span className="vig" aria-hidden="true"/>}
-      <span className="txt"><b title={titre(x)}>{titre(x)}</b>
-        <small>{[tr('taches.t_' + (TYPES.includes(x.type) ? x.type : 'autre')), x.compte].filter(Boolean).join(' · ')}</small>
+      <span className="txt"><b title={nom(x)}>{nom(x)}</b>
+        <small>{[mot('t_' + (TYPES.includes(x.type) ? x.type : 'autre')), x.compte].filter(Boolean).join(' · ')}</small>
         <small className="etape">{etape(x)}{dite ? ' · ' + r : ''}</small>
-        {x.geste ? <small>{tr('taches.g_' + x.geste)}</small> : null}</span>
+        {x.geste ? <small>{mot('g_' + x.geste)}</small> : null}</span>
     </li>
   );
 }
@@ -68,8 +70,8 @@ export function BlocTaches({ v, ui, poser, geste, style, refBloc }) {
       </header>
       {ui.plie ? <>{avance}{cours ? <p className="mini">{titre(cours)} · {etape(cours)}</p> : null}</> : <>
         <div className="barre">{p.cours + p.attente ? avance : null}
-          <div className="filtre"><button type="button" className="b" data-menu="filtre" aria-haspopup="menu" aria-expanded={ui.menu === 'filtre'} aria-label={tr('taches.filtre') + ' : ' + tr('taches.f_' + f)} onClick={() => menu('filtre')}>{tr('taches.f_' + f)}<Chevron/></button>
-            {ui.menu === 'filtre' ? <div className="menu" role="menu">{['tous', ...STATUTS].map((s) => <button key={s} type="button" role="menuitemradio" aria-checked={s === f} data-filtre={s} onClick={() => poser({ filtre: s, menu: '' })}><span>{tr('taches.f_' + s)}</span><em>{s === 'tous' ? v.n : p[s]}</em></button>)}</div> : null}</div>
+          <div className="filtre"><button type="button" className="b" data-menu="filtre" aria-haspopup="menu" aria-expanded={ui.menu === 'filtre'} aria-label={tr('taches.filtre') + ' : ' + mot('f_' + f)} onClick={() => menu('filtre')}>{mot('f_' + f)}<Chevron/></button>
+            {ui.menu === 'filtre' ? <div className="menu" role="menu">{['tous', ...STATUTS].map((s) => <button key={s} type="button" role="menuitemradio" aria-checked={s === f} data-filtre={s} onClick={() => poser({ filtre: s, menu: '' })}><span>{mot('f_' + s)}</span><em>{s === 'tous' ? v.n : p[s]}</em></button>)}</div> : null}</div>
           {prets ? <p className="note" data-gardees={prets}>{n1('gardees', prets)}</p> : null}
           {ui.mot ? <p className="note" role="status" data-mot="">{ui.mot}</p> : null}
         </div>

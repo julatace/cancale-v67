@@ -14,7 +14,10 @@
   const heure = (ms) => { const d = new Date(Number(ms)), auj = d.toDateString() === new Date().toDateString(); try { return new Intl.DateTimeFormat(U.langue(), auj ? { hour: '2-digit', minute: '2-digit' } : { weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(d); } catch (_) { return ''; } };
   const image = (u) => /^https:\/\/[\w.-]*(vinted\.net|vestiairecollective\.com|leboncoin\.fr)\//.test(String(u || ''));
   const type = (x) => T(U.MOTS['tch_t_' + x.type] ? 'tch_t_' + x.type : 'tch_t_autre');
-  const titre = (x) => x.titre || (x.type === 'programme' ? n1('n_articles', x.n) : x.num ? 'N° ' + x.num : T(['favori', 'message', 'reponse', 'offre', 'relance', 'agent', 'evaluation'].includes(x.type) ? 'tch_sans_nom' : 'tch_sans_titre'));
+  const titre = (x) => x.titre || (x.type === 'programme' ? n1('n_articles', x.n) : x.num ? 'N° ' + x.num : T(['favori', 'message', 'accepter', 'refuser', 'contre', 'photo', 'reponse', 'offre', 'relance', 'agent', 'evaluation'].includes(x.type) ? 'tch_sans_nom' : 'tch_sans_titre'));
+  // « pseudo · 137,20 € » : le montant d'une offre, d'une contre-offre.
+  const nom = (x) => titre(x) + (x.prix > 0 ? ' · ' + euros(x.prix) : '');
+  const euros = (n) => { try { return Number(n).toLocaleString(U.langue(), { style: 'currency', currency: 'EUR' }); } catch (_) { return n + ' €'; } };
   const etape = (x) => { const e = x.etape || {}; return n1('e_' + e.c, e.n, { k: e.k, h: e.h ? heure(e.h) : '' }); };
   // La raison d'un échec : celle de la file, ou le code du favori dit avec les mots de l'écran « action en cours ».
   const raison = (x) => { const r = x.rfav ? (U.MOTS['fa_r_' + x.rfav] ? T('fa_r_' + x.rfav) : '') : String(x.raison || ''); return r ? r.charAt(0).toUpperCase() + r.slice(1) : ''; };
@@ -26,7 +29,7 @@
     return `<li class="ligne" data-tache="${esc(x.id)}" data-statut="${esc(x.statut)}" data-etape="${esc((x.etape || {}).c)}">
       <span class="ronds">${x.ronds.map(rond).join('<i></i>')}</span>
       ${image(x.photo) ? `<img class="vig" src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="vig" aria-hidden="true"></span>'}
-      <span class="txt"><b title="${esc(titre(x))}">${esc(titre(x))}</b><small>${esc([type(x), x.compte].filter(Boolean).join(' · '))}</small>
+      <span class="txt"><b title="${esc(nom(x))}">${esc(nom(x))}</b><small>${esc([type(x), x.compte].filter(Boolean).join(' · '))}</small>
         <small class="etape">${esc(etape(x))}${fini && r ? ' · ' + esc(r) : ''}</small>
         ${x.geste && !(x.src === 'atelier' && x.geste !== 'regarder' && x.id) ? `<small>${esc(T('tch_g_' + x.geste))}</small>` : ''}
         ${x.src === 'atelier' && x.statut === 'echec' ? `<button type="button" class="b" data-reprendre="${esc(x.itemId)}"${vol ? ' disabled' : ''}>${esc(T('tch_reprendre'))}</button>` : ''}</span>
