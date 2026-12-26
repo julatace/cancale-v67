@@ -34082,6 +34082,30 @@ EtatActions = memoCoque(EtatActions, 'EtatActions');
 AppCoeur.displayName = 'AppCoeur';
 // ⟦→ ecrans/PanneauRecherche.jsx #9⟧
 // (23 déc.) Les écrans de calculs fermés hors offre (gratuit, 9,99 €) : ni montés ni lisibles.
+// LE CALCUL D'ARGENT, FAIT SEUL (26 déc.) : dû quand une des deux publications de Ventes manque ou que la dernière lecture complète a plus de
+// 6 h. Monté 1,2 s après l'écran (jamais dans son premier dessin), retiré dès que les deux sont là (ou après 2 min : un compte pas lu ne
+// publie rien, §5) ; au plus une fois par quart d'heure.
+const CALCUL_ARGENT_AGE_MS = 6 * 3600000, CALCUL_ARGENT_REPOS_MS = 15 * 60000;
+let _calculArgentAt = 0;
+const calculArgentDu = () => { const u = chargerPublie('vinted_urssaf_mois', null), b = chargerPublie('vrm_benefice_jours', null); return !b || !u || !(Date.now() - Number(u.at) < CALCUL_ARGENT_AGE_MS); };
+function CalculArgentSeul({ children }) {
+  const [etat, setEtat] = React.useState('attente');   // attente · calcul · fini
+  React.useEffect(() => {
+    if (etat === 'fini') return undefined;
+    if (etat === 'attente') {
+      if (Date.now() - _calculArgentAt < CALCUL_ARGENT_REPOS_MS) { setEtat('fini'); return undefined; }
+      const t = setTimeout(() => { if (calculArgentDu()) { _calculArgentAt = Date.now(); setEtat('calcul'); } else setEtat('fini'); }, 1200);
+      return () => clearTimeout(t);
+    }
+    const debut = Date.now(); let pretAt = 0;
+    const i = setInterval(() => {
+      if (!pretAt && !calculArgentDu()) pretAt = Date.now();
+      if ((pretAt && Date.now() - pretAt > 3000) || Date.now() - debut > 120000) setEtat('fini');
+    }, 1000);
+    return () => clearInterval(i);
+  }, [etat]);
+  return etat === 'calcul' ? <div hidden data-calcul-argent=""><GardeEcran nom="calculs-argent" feuille onFermer={() => setEtat('fini')}>{children()}</GardeEcran></div> : null;
+}
 const ECRANS_CALCULS = new Set(['dashboard', 'semaine', 'compta', 'comptabilite']);
 function AppCoeur() {
   const calculsCoque = useCalculsEtat();   // (23 déc.) true · false · undefined (pas su : ni l'écran ni sa porte fermée)
@@ -39302,6 +39326,9 @@ function AppCoeur() {
           accounts={vintedAccounts} liveStats={liveStatsVus} accountsReady={accountsLoaded} baseKO={baseKO} onNav={setTab} garageGrid={garageGrid}/></GardeEcran></div> : null}
         {completerDemande ? <div hidden data-completer-hote=""><GardeEcran nom="completer" feuille onFermer={()=>setCompleterDemande(null)}><Comptabilite key="completer" only="completer" completer={completerDemande} onCompleterFermer={()=>setCompleterDemande(null)}
           accounts={vintedAccounts} liveStats={liveStatsVus} accountsReady={accountsLoaded} baseKO={baseKO} onNav={setTab} garageGrid={garageGrid}/></GardeEcran></div> : null}
+        {/* (26 déc., Julien : « ouvrir quoi que ce soit… tout doit être lu ») Argent ouvert sans calcul frais : VRM le fait SEUL. L'écran
+            propriétaire (Ventes) tourne caché (`only="calculs"` : ses lectures et ses publications, aucun dessin), puis se retire. */}
+        {ECRANS_CALCULS.has(tab)&&calculsCoque&&accountsLoaded&&!baseKO&&vintedAccounts.length ? <CalculArgentSeul>{() => <Comptabilite key="calculs" only="calculs" accounts={vintedAccounts} liveStats={liveStatsVus} accountsReady={accountsLoaded} baseKO={baseKO} onNav={setTab} garageGrid={garageGrid}/>}</CalculArgentSeul> : null}
         <GardeEcran nom="lienvc" feuille><HoteLienVc comptes={vintedAccounts}/></GardeEcran>
         {visuels && <GardeEcran nom="visuels" feuille onFermer={()=>setVisuels(null)}>
           {/* (11 nov., lot visuels-reseaux) Carré 1080 et story 1080 × 1920, dessinés dans le navigateur ; rien n'est publié. */}

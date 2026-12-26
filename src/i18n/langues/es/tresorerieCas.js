@@ -69,7 +69,7 @@ export default {
   "treso.att.periode": "Período",
   "treso.att.douze": "Últimos 12 meses",
   "treso.att.enCours": "{annee} hasta hoy",
-  "treso.att.passu": "Tu facturación declarada aún no está calculada: abre Ventas una vez.",
+  "treso.att.passu": "VRM lo está calculando: aparecerá aquí.",
   "treso.att.du": "De {debut} a {fin}",
   "treso.att.versement": "fechado el día en que se recibe el dinero",
   "treso.att.pdf": "Descargar el PDF",

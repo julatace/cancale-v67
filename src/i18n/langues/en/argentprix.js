@@ -60,7 +60,7 @@ export default {
   "ap.rev.titre": "Month review",
   "ap.rev.fini": {"one": "Nothing to complete on {n} sale.", "other": "Nothing to complete on {n} sales."},
   "ap.rev.couv": {"one": "{n} sale to complete out of {v}", "other": "{n} sales to complete out of {v}"},
-  "ap.rev.ouvreVentes": "Open Sales once to prepare it.",
+  "ap.rev.ouvreVentes": "VRM is calculating, it will appear here.",
   "ap.rev.mois": "Month",
   "ap.rev.achat": "purchase prices",
   "ap.rev.versement": "receipt dates",

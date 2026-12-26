@@ -58,7 +58,7 @@ export default {
   "dg.m.pasLu": "{site} aún sin leer",
   "dg.m.pasLuSous": "Sus ventas no se cuentan.",
   "dg.m.ventes": "Importe aún sin calcular",
-  "dg.m.ventesSous": "Abre Ventas una vez.",
+  "dg.m.ventesSous": "VRM lo calcula, aparecerá aquí.",
   "dg.g.ouvrirVinted": "Abrir Vinted",
   "dg.g.dater": "Fechar",
   "dg.g.ouvrir": "Abrir",
@@ -101,7 +101,7 @@ export default {
   "dg.rythme.mois": "Mensual",
   "dg.rythme.trimestre": "Trimestral",
   "dg.ventes.titre": "Importe aún sin calcular",
-  "dg.ventes.phrase": "Abre Ventas una vez para calcularlo.",
+  "dg.ventes.phrase": "VRM lo calcula, aparecerá aquí.",
   "dg.ventes.geste": "Abrir Ventas",
   "dg.aucune.titre": "Ningún plazo próximo",
   "dg.aucune.phrase": "Nada que declarar por ahora."

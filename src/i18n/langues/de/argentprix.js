@@ -60,7 +60,7 @@ export default {
   "ap.rev.titre": "Monatsprüfung",
   "ap.rev.fini": {"one": "Nichts zu ergänzen bei {n} Verkauf.", "other": "Nichts zu ergänzen bei {n} Verkäufen."},
   "ap.rev.couv": {"one": "{n} Verkauf zu ergänzen von {v}", "other": "{n} Verkäufe zu ergänzen von {v}"},
-  "ap.rev.ouvreVentes": "Öffne einmal Verkäufe, um sie vorzubereiten.",
+  "ap.rev.ouvreVentes": "VRM rechnet, es erscheint hier.",
   "ap.rev.mois": "Monat",
   "ap.rev.achat": "Einkaufspreise",
   "ap.rev.versement": "Eingangsdaten",

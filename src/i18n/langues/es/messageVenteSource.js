@@ -21,7 +21,7 @@ export default {
   "eauto.mv.j.incertain": "Envío incierto, nunca reenviado",
   "eauto.mv.j.commande": "Pedido {id}",
   "rentab.titre": "Beneficio por origen",
-  "rentab.passu": "Abre Ventas para calcularlo.",
+  "rentab.passu": "VRM lo calcula, aparecerá aquí.",
   "rentab.aucune": "Ninguna venta finalizada en el periodo.",
   "rentab.vinted": "Vinted · {compte}",
   "rentab.vintedSeul": "Vinted",

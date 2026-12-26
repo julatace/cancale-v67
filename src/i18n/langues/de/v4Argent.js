@@ -12,7 +12,7 @@ export default {
   "v4a.dec.gesteStatut": "Status wählen",
   "v4a.dec.causeRythme": "Wähle deinen Meldezeitraum.",
   "v4a.dec.gesteRythme": "Zeitraum wählen",
-  "v4a.dec.causeVentes": "Öffne einmal Verkäufe, um das zu berechnen.",
+  "v4a.dec.causeVentes": "VRM rechnet, es erscheint hier.",
   "v4a.dec.gesteVentes": "Verkäufe öffnen",
   "v4a.dec.detail": "Meldung",
   "v4a.fac.emises": "Ausgestellt",

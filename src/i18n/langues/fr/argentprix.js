@@ -61,7 +61,7 @@ export default {
   "ap.rev.titre": "Révision du mois",
   "ap.rev.fini": {"one": "Rien à compléter sur {n} vente.", "other": "Rien à compléter sur {n} ventes."},
   "ap.rev.couv": {"one": "{n} vente à compléter sur {v}", "other": "{n} ventes à compléter sur {v}"},
-  "ap.rev.ouvreVentes": "Ouvre Ventes une fois pour la préparer.",
+  "ap.rev.ouvreVentes": "VRM calcule, ça arrive ici.",
   "ap.rev.mois": "Mois",
   "ap.rev.achat": "prix d’achat",
   "ap.rev.versement": "dates de réception",
