@@ -258,7 +258,7 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
         dit(s.impN && s.impN.txs === `${VEN[0].tx},${VEN[1].tx}` && /2 bordereaux/.test(s.impN.texte), `${T} : 8. sans sélection : « Imprimer les 2 bordereaux » (les prêts seulement)`, JSON.stringify(s.impN));
         await clic(pg, '[data-imprimer-n]'); await pg.waitForTimeout(400);
         s = await lire(pg);
-        dit(telechargesFond().slice(1).sort().join() === 'bordereau-200.pdf:oui,bordereau-201.pdf:oui' && !s.telecharges.length && /2/.test(s.impEtat), `${T} : 8. « Imprimer les 2 », assembleur absent ⇒ deux fichiers, dit (le fichier unique : banc `commandes-selection`)`, JSON.stringify([telechargesFond(), s.impEtat]));
+        dit(telechargesFond().slice(1).sort().join() === 'bordereau-200.pdf:oui,bordereau-201.pdf:oui' && !s.telecharges.length && /2/.test(s.impEtat), `${T} : 8. « Imprimer les 2 », assembleur absent ⇒ deux fichiers, dit (le fichier unique : banc commandes-selection)`, JSON.stringify([telechargesFond(), s.impEtat]));
         // ── Accueil : la vente captée
         await clic(pg, '[data-onglet-b="accueil"]'); await pg.waitForTimeout(300);
         s = await lire(pg);
