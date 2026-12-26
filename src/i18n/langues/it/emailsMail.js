@@ -191,7 +191,7 @@ export default {
   "relier.essai.verifier": "Verifica",
   "relier.essai.nouveau": "Nuovo codice",
   "relier.recu.titre": "Ricevuta ✓",
-  "relier.recu.phrase": "La tua casella è collegata: le tue e-mail arrivano in VRM",
+  "relier.recu.phrase": "Il tuo indirizzo VRM riceve le tue e-mail",
   "relier.recu.compte": "Le e-mail di {login} arrivano",
   "relier.recu.voir": "Vedi le mie e-mail",
   "relier.recu.refaire": "Rifai una prova",

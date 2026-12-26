@@ -22,7 +22,9 @@ Le tri fin (`rangEmail` / `filtreRang`) : À retirer · Ventes · Bordereaux · 
 Avant, le parcours faisait suivre TOUTE la boîte. Maintenant : adresse ajoutée et confirmée, « Désactiver le transfert » laissé, puis un filtre dont le
 champ « De » reçoit `FILTRE_VENTE` (la liste unique `EXPEDITEURS`, complétée de Colissimo/La Poste, DPD, GLS, UPS). `laposte.fr`, jamais `laposte` :
 laposte.net est une messagerie personnelle. « Plutôt toute ma boîte » reste possible (`gmailtout`). Ceux déjà reliés ne changent rien.
-⚠️ L'e-mail d'essai est écrit À l'adresse VRM : il prouve l'adresse, pas le filtre.
+⚠️ L'e-mail d'essai est écrit À l'adresse VRM : il prouve l'adresse, pas le filtre. « Reçu » le dit, puis une ligne « Filtre : en attente du premier
+e-mail » devient « Filtre vérifié » quand le dernier e-mail reçu vient d'un expéditeur du filtre (`etatFiltre`).
+iCloud : une règle par mot (`REGLES_A_POSER`, 12), à cocher ; une règle peut mettre 15 minutes à démarrer.
 ⚠️ Outlook, Orange, Free et Yahoo font toujours suivre toute la boîte.
 Libellés relevés le 26 déc. par la recherche dans l'aide officielle (les pages n'étaient pas joignables) : support.google.com/mail/answer/10957
 (Voir tous les paramètres, Transfert et POP/IMAP, Ajouter une adresse de transfert, Suivant, Continuer, OK). À confirmer au tournage : Désactiver le
@@ -32,5 +34,5 @@ transfert, Filtres et adresses bloquées, Créer un filtre, Transférer à, Vali
 `src/tutoVideo.js` : vide, donc rien ne se voit. Poser `public/tuto/<nom>.mp4`, `.jpg` et cinq `.vtt`, puis la ligne ; l'animation reste en repli.
 
 ## Preuves
-`audit-emails-starter` (49 contrôles, 14 mutations) · banc `ext-mails` (1440, 390). Les deux jouent la VRAIE route sur une base inventée
+`audit-emails-starter` (50 contrôles, 15 mutations) · banc `ext-mails` (1440, 390). Les deux jouent la VRAIE route sur une base inventée
 (`scripts/_mails-faux.cjs`, qui lit les filtres PostgREST). Pas vérifié contre un vrai PostgREST : le réseau de la session ne le permettait pas.

@@ -191,7 +191,7 @@ export default {
   "relier.essai.verifier": "Prüfen",
   "relier.essai.nouveau": "Neuer Code",
   "relier.recu.titre": "Erhalten ✓",
-  "relier.recu.phrase": "Dein Postfach ist verknüpft: Deine E-Mails kommen in VRM an",
+  "relier.recu.phrase": "Deine VRM-Adresse empfängt deine E-Mails",
   "relier.recu.compte": "Die E-Mails von {login} kommen an",
   "relier.recu.voir": "Meine E-Mails ansehen",
   "relier.recu.refaire": "Noch ein Test",
