@@ -24,11 +24,11 @@ const P = require('./_pont-panneau.cjs');
 
 let ko = 0, ok = 0;
 const dit = (bon, quoi, detail) => { if (bon) { ok++; console.log(`  ✅ ${quoi}`); } else { ko++; console.log(`  ❌ ${quoi}${detail ? ' — ' + String(detail).slice(0, 500) : ''}`); } };
-const PAGES = ['annonces', 'ventes', 'messages', 'favoris', 'automatisations', 'parametres'];
+const PAGES = ['annonces', 'ventes', 'messages', 'favoris', 'automatisations', 'parametres'];   // « automatisations » : Paramètres → Favoris → les messages (12 déc.)
 
 // Le champ de texte visible de la page (le dernier), où il tape ; ce qu'on relit ensuite.
 const TAPER = () => {
-  const r = document.getElementById('vrm-badge').shadowRoot, vis = (el) => el.getClientRects().length > 0;
+  const r = document.getElementById('vrm-badge').shadowRoot, vis = (el) => el.getClientRects().length > 0 && (!el.checkVisibility || el.checkVisibility());   // un champ d'un bloc REPLIÉ a une boîte mais ne prend pas le curseur
   const champs = Array.from(r.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=number]):not([type=time]):not([type=range]):not([type=file]), textarea')).filter((c) => vis(c) && !c.disabled && !c.readOnly);
   const c = champs[champs.length - 1]; if (!c) return null;
   c.focus();
@@ -59,6 +59,7 @@ const MARQUE = () => { const r = document.getElementById('vrm-badge').shadowRoot
         try {
           await t.montrer();
           await t.pg.evaluate((p) => { const r = document.getElementById('vrm-badge').shadowRoot; let b = Array.from(r.querySelectorAll(`[data-onglet-b="${p}"]`)).find((x) => x.getClientRects().length); if (!b) { const plus = r.querySelector('[data-vx-plus]'); if (plus) plus.click(); b = r.querySelector(`[data-onglet-b="${p}"]`); } if (b) b.click(); }, page);
+          if (page === 'automatisations') await require('./_panneau-chemin.cjs').ouvrirAuto(t.pg, 'favoris');
           await t.pg.waitForTimeout(1500);
           const EVENEMENTS = [
             ['un état change (vrmFlux)', async () => { await m.f.ctx.chrome.storage.local.set({ vrmFlux: { okAt: Date.now(), banc: Math.random() } }); }],

@@ -162,10 +162,10 @@ const APERCU_SR = { ok: true, jeton: 'j-banc', extension: '5.420.0', cree: new D
         t.ctx.on('page', () => {});
         t.pg.on('download', (d) => tele.push(d.suggestedFilename()));
         await montrer(t.pg, mobile);
-        if (mobile) { await clic(t.pg, '[data-vx-plus]'); }
-        await clic(t.pg, '[data-onglet-b="parametres"]');
+        await require('./_panneau-chemin.cjs').ouvrirSous(t.pg, 'sauvegarde');   // 12 déc. : Paramètres est un menu
         const sec = await q6(t.pg, '[data-sauvegarde-reglages]');
-        dit(sec && /Sauvegarde de mes réglages|Backup of my settings/.test(sec.t) && /Jamais de mot de passe|Never a password/.test(sec.t), `${T} : Paramètres → « Sauvegarde de mes réglages », la promesse « jamais de mot de passe, jeton, cookie… »`, sec && sec.t.slice(0, 160));
+        const promesse = await t.pg.evaluate(() => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-sauvegarde-reglages]'); return e ? e.textContent : ''; });   // sous « Pourquoi ? » (23 nov.)
+        dit(sec && /Sauvegarde de mes réglages|Backup of my settings/.test(sec.t) && /Jamais de mot de passe|Never a password/.test(promesse), `${T} : Paramètres → « Sauvegarde de mes réglages », la promesse « jamais de mot de passe, jeton, cookie… »`, sec && sec.t.slice(0, 160));
         await montrer6(t.pg, '[data-sauvegarde-reglages]');
         await cap(t.pg, N('parametres-sauvegarde'));
         const g0 = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const s = r.querySelector('[data-sauvegarde-reglages]'); const cb = r.querySelector('.carte').getBoundingClientRect();

@@ -312,9 +312,13 @@ const jetonsVus = (f, route) => f.gt.j.corps.filter((c) => c.includes(route)).ma
       await pg.evaluate(() => window.__racine.querySelector('#vrm-cx-code').focus());
       await pg.keyboard.type(CODE_BON, { delay: 4 });
       await pg.evaluate(() => { const b = window.__racine.querySelector('[data-code-valider]'); if (b && !b.disabled) b.click(); });
-      await pg.waitForFunction(() => { const c = window.__racine && window.__racine.querySelector('.carte'); return c && !c.hasAttribute('data-hors-ligne'); }, null, { timeout: 6000 }).catch(() => {});
-      l = await lirePanneau(pg);
-      dit(!!f.store.vrmSession && !l.horsLigne && !l.inert && pg.url() === URL_VINTED, 'le bon code ⇒ connecté, dé-flouté sur place, la page n’a pas bougé', JSON.stringify({ s: !!f.store.vrmSession, h: l.horsLigne, u: pg.url() }));
+      // Sur l'iPhone (12 déc.), connecté ⇒ le grand panneau de connexion se FERME sur place et le petit panneau du coin prend le relais
+      //   (« Lecture en cours »), avec la question des jetons s'il n'a pas encore répondu. Plus rien de flouté à l'écran.
+      const TEL = () => { const r = window.__racine, c = r.querySelector('.carte'), v = (x) => !!(x && x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden' && getComputedStyle(x).display !== 'none'); return { ouverte: c.classList.contains('on') && v(c), floue: v(r.querySelector('[data-floute]')) && c.classList.contains('on'), mini: v(r.querySelector('[data-mini10]')) }; };
+      await pg.waitForFunction(() => { const r = window.__racine; return r && !r.querySelector('.carte').classList.contains('on') && r.querySelector('[data-mini10]'); }, null, { timeout: 6000 }).catch(() => {});
+      const tel = await pg.evaluate(TEL);
+      await pg.screenshot({ path: path.join(SORTIE, `panneau-connexion-orion-390-${scheme}-connecte.png`) });
+      dit(!!f.store.vrmSession && !tel.ouverte && !tel.floue && tel.mini && pg.url() === URL_VINTED, 'le bon code ⇒ connecté, plus rien de flouté, le petit panneau est là, la page n’a pas bougé', JSON.stringify({ s: !!f.store.vrmSession, tel, u: pg.url() }));
       if (scheme === 'light') {
         // « Créer un compte », au même endroit
         const g = fond({ orion: true });
