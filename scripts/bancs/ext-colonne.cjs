@@ -40,6 +40,7 @@ function fauxFond(plan) {
       if (m.action === 'accueilChiffres') r = pro ? { ok: true, ia: { reste: 20, total: 25 }, benefice: { n: 26, ca: 1684.5, avant: { n: 20, ca: 1500 }, nCout: 21, net: 612.4, jours: [{ j: '25/12', ca: 40, net: 10 }, { j: '26/12', ca: 70, net: 22 }] } } : { ok: true, ia: { reste: 7, total: 10 } };
       if (m.action === 'comptaChiffres') r = { ok: true, compta: { at: T, aDater: 2, mois: [{ ym: '2026-12', ca: 1284.5, partiel: true }, { ym: '2026-11', ca: null, partiel: true }] } };
       if (m.action === 'parrainageEtat') r = { ok: false };
+      if (m.action === 'acheteursVue') r = { ok: true, sansPersonne: 0, parTx: {}, parConv: new Proxy({}, { get: () => '700' }), gens: { 700: { n: 3, c: 14200, partiel: false, dernier: T, litiges: 0, note: null } } };
       if (m.action === 'cloudVue') r = { ok: true, uid: '111', n: { total: 3, 'en-ligne': 1, vendue: 1, absente: 1, revenue: 0, republiee: 0 }, lignes: [['5001', 'en-ligne', null], ['5002', 'vendue', 'auto'], ['5003', 'absente', 'main']].map(([id, etat, voie]) => ({ id, etat, voie, titre: 'Article ' + id, prix: 30, marque: '', taille: '', etatArticle: '', photo: '', nPhotos: 2, majLe: T, num: '' })) };
       if (m.action === 'cloudRemettre') r = m.confirme === true ? { ok: true, etape: 'fait' } : { ok: false, code: 'confirmation' };
       if (m.action === 'offresCompte' && (!m.quoi || m.quoi === 'lire')) r = { ok: true, connecte: true, plan, actif: true, peutGerer: true, statut: 'active', finPeriode: '2027-01-14', paiementOuvert: true, droits: offre.droits, grille: { gratuit: { limites: {} }, extension: G('9,99 € par mois'), pro: G('19,99 € par mois', { compta: true, numerosVrm: true, ia: true }), illimite: G('24,99 € par mois') } };
@@ -110,6 +111,7 @@ function fauxFond(plan) {
         if (plan === 'extension') ok(v.length === 1 && v[0].s === 'verrou' && v[0].n === n && !/€|\d{3}/.test(v[0].t), `« ${k} », Starter : une bande de ${n} cadenas, aucun chiffre`, v);
         else ok(!v.some((x) => x.s === 'verrou') && (plan !== 'pro' || k !== 'ventes' || /1\s?684,50/.test(v.map((x) => x.t).join())), `« ${k} », ${plan} : aucun cadenas${k === 'ventes' && plan === 'pro' ? ', le chiffre à la même place' : ''}`, v);
       }
+      if (plan !== 'passu') { await onglet('messages'); await w(250); await clic('[data-conv-b]'); await w(350); const h = await R(() => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector('.volet5 [data-acheteur9]'); return e ? e.textContent : null; }); ok(plan === 'pro' ? /3/.test(h || '') && /142,00/.test(h || '') : h === null, plan === 'pro' ? 'la conversation dit ce que l’acheteur a déjà pris' : 'Starter : aucun nombre d’acheteur dans la conversation', h); }
       // LES ACTIONS D'ANNONCES ET LE CLOUD
       if (plan === 'extension') {
         await onglet('annonces'); await w(200); await clic('[data-act9] summary'); await w(200);

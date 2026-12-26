@@ -8024,7 +8024,7 @@ function vrmVerifVisible(sel) {
   function convHtml(x, ici) {
     const vc = listes && listes.plateforme === 'vestiaire';
     // 21 déc. : l'en-tête d'un fil — avatar, pseudo, heure, la vignette de l'article ; le fil en bulles dessous.
-    return `<div class="conv5 msg8-f" data-conv-ouverte="${esc(x.conv)}"${msg8Ouvre ? ' data-msg8-ouvre' : ''}><div class="conv5-t msg8-t">${avatar6(x)}<span class="msg8-tq"><b>${esc(x.qui || '—')}</b><span>${esc(x.at ? depuis(x.at) : '')}</span></span></div>${articleFil6(x)}` + (enPro9() && !vc && !LISTES ? (chargerAch9(), achHtml9((ach9 && ach9.parConv[x.conv]) || (/^\d+$/.test(String(x.acheteur || '')) ? String(x.acheteur) : ''))) : '') + noteConvHtml(x)
+    return `<div class="conv5 msg8-f" data-conv-ouverte="${esc(x.conv)}"${msg8Ouvre ? ' data-msg8-ouvre' : ''}><div class="conv5-t msg8-t">${avatar6(x)}<span class="msg8-tq"><b>${esc(x.qui || '—')}</b><span>${esc(x.at ? depuis(x.at) : '')}</span></span></div>${articleFil6(x)}` + (enPro9() && !vc && !LISTES ? (chargerAch9(), achHtml9((ach9 && ach9.parConv[x.conv]) || (/^\d+$/.test(String(x.acheteur || '')) ? String(x.acheteur) : ''), true)) : '') + noteConvHtml(x)
       + (vc ? filVcHtml(x) : (() => {
         // 5.430 : la question de l'acheteur repérée par la règle des réponses rapides (sinon le dernier message), sa langue.
         const rr = rrParConv[x.conv] && rrParConv[x.conv].data, q = rr && rr.question ? String(rr.question) : '';
@@ -10871,12 +10871,12 @@ function vrmVerifVisible(sel) {
   //    ventes PROUVÉES. Une personne sans vente prouvée n'est pas un acheteur ; pas lu ⇒ « — ».
   let ach9, ach9At = 0;
   function chargerAch9() { if (!enPro9() || LISTES || Date.now() - ach9At < 120000) return; ach9At = Date.now(); try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'acheteursVue' }, (x) => { void chrome.runtime.lastError; ach9 = x && x.ok ? x : null; if (['ventes', 'messages'].includes(ongletListe)) rendre(); }); } catch (_) { ach9 = null; } }
-  function achHtml9(opp) {
+  function achHtml9(opp, sansNote) {   // `sansNote` : la conversation dit déjà la note, à sa place
     if (ach9 === undefined) return `<div class="ah9" data-acheteur9="lecture"><span>${esc(TU('ve9_historique'))}</span><b>…</b></div>`;
     const a = ach9 && opp ? ach9.gens[opp] : null; if (!ach9 || !opp) return `<div class="ah9" data-acheteur9="pas-su"><span>${esc(TU('ve9_historique'))}</span><b>—</b></div>`;
     if (!a) return `<div class="ah9" data-acheteur9="0"><span>${esc(TU(ach9.sansPersonne ? 'ah9_aucun_su' : 'ah9_aucun'))}</span></div>`;
     const c = (t, b) => `<div><span>${esc(t)}</span><b>${esc(b)}</b></div>`;
-    return `<div class="ah9" data-acheteur9="${a.n}">${c(TU('ah9_achats'), (ach9.sansPersonne ? '≥ ' : '') + a.n)}${c(TU('ah9_total'), a.c == null ? '—' : (a.partiel ? '≥ ' : '') + eur9(a.c / 100))}${c(TU('ah9_dernier'), a.dernier ? jourCourt5(a.dernier) : '—')}${c(TU('ah9_note'), a.note ? `${Number(a.note.e).toLocaleString(LANGUE_P(), { maximumFractionDigits: 1 })} ★ · ${a.note.n}` : '—')}${a.litiges ? c(TU('ah9_litiges'), String(a.litiges)) : ''}</div>`;
+    return `<div class="ah9" data-acheteur9="${a.n}">${c(TU('ah9_achats'), (ach9.sansPersonne ? '≥ ' : '') + a.n)}${c(TU('ah9_total'), a.c == null ? '—' : (a.partiel ? '≥ ' : '') + eur9(a.c / 100))}${c(TU('ah9_dernier'), a.dernier ? jourCourt5(a.dernier) : '—')}${sansNote ? '' : c(TU('ah9_note'), a.note ? `${Number(a.note.e).toLocaleString(LANGUE_P(), { maximumFractionDigits: 1 })} ★ · ${a.note.n}` : '—')}${a.litiges ? c(TU('ah9_litiges'), String(a.litiges)) : ''}</div>`;
   }
   function acheteursCalc9(max) {
     const msgs = listes && listes.messages && Array.isArray(listes.messages.liste) ? listes.messages.liste : null; if (!msgs) return null;
