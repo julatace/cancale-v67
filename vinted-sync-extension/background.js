@@ -55488,7 +55488,8 @@ async function genererBordereauxEnAttente(uid, opts = {}) {
       if (!o || o.transaction_id == null) return false;
       const tx = String(o.transaction_id);
       if (dejaMail.has(tx) || dejaCapte.has(tx)) return false;   // on a déjà le PDF
-      if (aGenererBordereau(o.status)) return false;             // l'étiquette n'existe pas encore
+      // l'étiquette n'existe pas encore — sauf si c'est VRM qui l'a générée (état pas encore relu) : son PDF se cherche, 10 min après.
+      if (aGenererBordereau(o.status) && !(memo[tx] && memo[tx].ok === true && Date.now() - Number(memo[tx].t || 0) > 600000)) return false;
       if (/annul|cancel|refus|rembours/i.test(String(o.status || ''))) return false;
       const d = Date.parse(o.date || '') || 0;
       if (!d || d < limite) return false;                        // trop vieux : le lien n'existe plus

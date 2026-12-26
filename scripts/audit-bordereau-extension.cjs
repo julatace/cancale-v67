@@ -134,7 +134,7 @@ const G = (f) => f.store.vrmBordGarde && f.store.vrmBordGarde[U] ? f.store.vrmBo
         nombres: { ventesJour: 2, aExpedier: 2, nonLus: 0, enVente: 1, offres: 0, aRetirer: 0 }, afaire: { su: true, prets: [], sansBordereau: 0, arretes: 0, offres: 0, nonLus: 0, aRetirer: 0, rappels: [] }, nouvelles: 0, jauge: null, semaine: null, lus: [],
         automatisations: [{ id: 'agent', titre: 'Agent VRM', on: false, verrou: !pro }, { id: 'offres', titre: 'Accepter les offres', on: true }],
         chiffres: pro ? { benefice: { n: 2, nCout: 2, net: 612, jours: [] }, stock: null, achats: { paye: 1, expedie: 1, relais: 1, relies: 2 }, acheteurs: null } : null } }); };
-    const s = page(false), p = page(true), sansVentes = (h) => h.replace(/<ul class="mz-v"[\s\S]*?<\/ul>/, '');
+    const net = (h) => h.replace(/[\u00a0\u202f]/g, ' '), s = net(page(false)), p = net(page(true)), sansVentes = (h) => h.replace(/<ul class="mz-v"[\s\S]*?<\/ul>/, '');
     dit(/data-mz-offre="starter"/.test(s) && !/\d\s?€/.test(sansVentes(s)) && !s.includes('77 €'), 'Starter : aucun total en euros, aucun bénéfice chiffré', (/.{40}\d\s?€.{10}/.exec(sansVentes(s)) || [])[0]);
     dit(p.includes('612') && p.includes('77 €'), 'Pro : le bénéfice et le total sont là');
     dit((s.match(/<button type="button" data-offres-ouvrir="pro" data-mz-avec-case=/g) || []).length === 4, 'les quatre cases « Avec Pro » sont des boutons vers Pro');
