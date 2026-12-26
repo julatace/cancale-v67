@@ -94,6 +94,24 @@ const PAGE = { accept: '*/*', 'x-csrf-token': 'jeton-banc-jeton-banc', 'x-next-a
     lectures = []; await f.ctx.lireFilsNonLus(UID);
     dit(!lectures.length, 'L6. rien de neuf : rien n’est redemandé', lectures);
   });
+  console.log('\n── P. Le panneau ouvert suffit ; les anciens refus de la mauvaise adresse tombent une fois');
+  await essaie('P', async () => {
+    const UID = '515151', t = Date.now();
+    const pose = (req, statut = 403) => ({ vrmPauseVinted: { jusqua: t + 36e5, niveau: 3, statut, depuis: t, quoi: 'api', req }, vrmPrudence: { [UID]: { depuis: t, jusqua: t + 864e5, statut, quoi: 'api' } } });
+    const fond = (store) => faireFond({ src: path.join(EXT, 'background.js'), lignes: {}, connecte: UID, store, comptes: [{ vinted_user_id: UID, login: 'banc', domain: 'www.vinted.fr' }], onglets: [{ id: 7, url: 'https://www.vinted.fr/', status: 'complete' }], vinted: () => ({ status: 200, body: {} }) });
+    const a = fond(pose({ m: 'GET', h: 'api', c: '/messaging/main/inbox' }));
+    await a.ctx.oublierRefusAncienHote();
+    dit(!(await a.ctx.pauseVinted()) && !(await a.ctx.prudenceDe(UID)), 'P1 pause et prudence nées de l’ancienne adresse : levées');
+    await a.ctx.chrome.storage.local.set(pose({ m: 'GET', h: 'api', c: '/messaging/main/inbox' }));
+    await a.ctx.oublierRefusAncienHote();
+    dit(!!(await a.ctx.pauseVinted()) && !!(await a.ctx.prudenceDe(UID)), 'P2 UNE seule fois : un 403 d’après la 5.806 garde sa pause et sa prudence');
+    for (const [nom, st] of [['un 429', pose({ m: 'GET', h: 'api', c: '/messaging/main/inbox' }, 429)], ['une autre requête', pose({ m: 'POST', h: 'www', c: '/api/v2/items/:n/delete' })]]) {
+      const b = fond(st); await b.ctx.oublierRefusAncienHote();
+      dit(!!(await b.ctx.pauseVinted()) && !!(await b.ctx.prudenceDe(UID)), `P3 ${nom} : pause et prudence gardées`);
+    }
+    const bg = fs.readFileSync(path.join(EXT, 'background.js'), 'utf8'), bd = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
+    dit(/msg\.action === 'panneauOuvert'\) \{\s*if \(sender && sender\.tab && plateformeDe\(sender\.tab\.url\) === 'vinted'\) visiteVinted\(\);/.test(bg) && /action: 'panneauOuvert'/.test(bd), 'P4 le panneau ouvert sur Vinted lance la visite (ses gardes), jamais sur un autre site');
+  });
   console.log(`\n${ko ? '❌' : '✅'} audit-hote-api-26dec : ${ok} verts, ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
 })();
