@@ -14,7 +14,7 @@ const iSrc = process.argv.indexOf('--src');
 const RACINE = iSrc > 0 ? path.resolve(process.argv[iSrc + 1]) : path.join(__dirname, '..');
 const SORTIE = path.join(RACINE, 'vinted-sync-extension', 'vrm-gestion-regles.js');
 const NM = path.join(__dirname, '..', 'node_modules');
-const RACINES_APP = ['beneficeDe', 'beneficeDuMoisPub', 'tauxUrssaf', 'regimeFiscal', 'regimeValide', 'urssafConcerne', 'montantPeriodeUrssaf', 'nextUrssafDeadline', 'moisPeriodeUrssaf', 'moisDeclare', 'aPayerUrssaf', 'comptaChargesMois', 'comptaChargesAnnee', 'suiviUrssaf', 'beneficePeriode', 'joursAuVersement'];
+const RACINES = ['beneficeDe', 'beneficeDuMoisPub', 'tauxUrssaf', 'regimeFiscal', 'regimeValide', 'urssafConcerne', 'montantPeriodeUrssaf', 'nextUrssafDeadline', 'moisPeriodeUrssaf', 'moisDeclare', 'aPayerUrssaf', 'comptaChargesMois', 'comptaChargesAnnee', 'suiviUrssaf', 'beneficePeriode', 'joursAuVersement'];
 // Ce que l'app lit du navigateur ou de React : remplacé, jamais recopié.
 const SHIM = `
 let DONNEES = {};
@@ -25,7 +25,7 @@ const tr = () => '';
 `;
 const SHIMES = new Set(['load', 'AUTH', 'tr']);
 
-function reglesApp() {
+function reglesApp(RACINES_APP = RACINES) {
   const parser = require(path.join(NM, '@babel/parser')), traverse = require(path.join(NM, '@babel/traverse')).default;
   const { sourceApp } = require('./_source-app.cjs');
   const src = sourceApp(RACINE), ast = parser.parse(src, { sourceType: 'module', plugins: ['jsx'], errorRecovery: true });
@@ -68,7 +68,7 @@ async function fondAvec(texte) {
   if (!BLOC.test(texte)) throw new Error('balises <gestion-deltas> absentes de background.js');
   return texte.replace(BLOC, (_, a, _b, c) => a + r.outputFiles[0].text + c);
 }
-module.exports = { fabriquer, SORTIE };
+module.exports = { fabriquer, reglesApp, SORTIE, RACINE };
 if (require.main === module) (async () => {
   let texte; try { texte = await fabriquer(); } catch (e) { console.log('❌ ' + (e && (e.stack || e.message))); process.exit(1); }
   if (process.argv.includes('--recopie')) { fs.writeFileSync(SORTIE, texte); fs.writeFileSync(FOND, await fondAvec(fs.readFileSync(FOND, 'utf8'))); console.log('✅ vrm-gestion-regles.js refabriqué (' + Math.round(texte.length / 1024) + ' Ko)'); return; }

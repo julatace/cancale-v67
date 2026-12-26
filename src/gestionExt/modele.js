@@ -139,7 +139,7 @@ export function modeleStats({ s, P, site = '', maintenant = Date.now() } = {}) {
   const top = Array.isArray(s.top) ? triTop(s.top.filter((t) => t[0] >= b.de && t[0] < b.a && (!site || t[5] === site))) : null;
   return { n: som.n, c: som.c, b, sites: s.d.site.slice(), periode: P, precedente: K.voisine(P, -1, V, maintenant), suivante: K.voisine(P, 1, V, maintenant), annees: Y, depuis: K.premiereVente(V),
     cumul: V.length ? K.cumul(V, P, maintenant) : null, colonnes: V.length ? K.colonnesPeriode(V, P, maintenant) : null, comparer: an ? K.comparerAnnees(V, an, maintenant) : null,
-    chaleur: ch, semaine: sem, prix: pr, delai: dl, marque: K.rangs(A, (a) => a.marque, 8), categorie: K.rangs(A, (a) => a.cat, 8), taille: K.rangs(A, (a) => a.taille, 8), pays: K.rangs(A, (a) => a.pays, 6),
+    chaleur: ch, semaine: sem, prix: pr, delai: dl, marque: K.rangs(A, (a) => a.marque, 6), categorie: K.rangs(A, (a) => a.cat, 6), taille: K.rangs(A, (a) => a.taille, 6), pays: K.rangs(A, (a) => a.pays, 6),
     comptes: K.parts(L, (l) => (l.compte ? l.plateforme + '|' + l.compte : ''), 6), cascade: cas,
     top, points: s.pts || null };
 }

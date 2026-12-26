@@ -1,8 +1,7 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  LES PAGES « GESTION » ET « COMPTE » DU PANNEAU (26 déc. — Julien : « fais beaucoup plus d'onglets… mon compte, etc. Parce qu'il y a
-//  des personnes qui auront que l'extension »). Statistiques · Comptabilité · Stock, Mon compte, Abonnement.
-//  Aucun calcul ici : les nombres sont ceux que l'app a PUBLIÉS (bénéfice par jour, chiffre d'affaires déclaré par mois) ou ce que le
-//  panneau a déjà lu ; pas lu ⇒ « — ». Sans l'offre, ces quatre onglets ouvrent l'écran des offres (vrm-badge.js) : jamais cette page.
+//  LES PAGES « COMPTE » DU PANNEAU (26 déc. — Julien : « fais beaucoup plus d'onglets… mon compte, etc. Parce qu'il y a
+//  des personnes qui auront que l'extension »). Mon compte, Abonnement (Statistiques · Comptabilité · Stock : vrm-gestion.js).
+//  Aucun calcul ici : ce que le panneau a déjà lu ; pas lu ⇒ « — ».
 //  Textes : vrm-ui.js, clés `pg9_*`, 5 langues.
 // ════════════════════════════════════════════════════════════════════════════
 (() => {
@@ -31,33 +30,6 @@
   const attente = () => `<p role="status">${esc(T('fo9_lecture'))}</p>`, pasLu = () => `<p role="status" data-pg9-pas-lu>— ${esc(T('pg9_pas_lu'))}</p>`;
   const mois = (ym) => { const d = new Date(ym + '-15T12:00:00Z'); const t = Number.isFinite(d.getTime()) ? d.toLocaleDateString(loc(), { month: 'long', year: 'numeric' }) : ym; return t.charAt(0).toUpperCase() + t.slice(1); };
 
-  // STATISTIQUES : les 30 derniers jours, d'après les cumuls publiés par l'écran Ventes de VRM (`b`), comparés aux 30 d'avant.
-  function statistiques({ b }) {
-    if (b === undefined) return page('statistiques', attente());
-    if (!b) return page('statistiques', carte(T('pg9_30j'), pasLu()) + app('stats', 'pg9_ouvrir_stats'));
-    const ev = (x, y) => { if (!(y > 0) || !Number.isFinite(x)) return ''; const p = Math.round((x - y) / y * 100); return T('pg9_avant', { p: (p > 0 ? '+' : p < 0 ? '−' : '') + Math.abs(p) }); };
-    const a = b.avant || {}, max = Math.max(1, ...(b.jours || []).map((j) => j.ca || 0)), J = b.jours || [];
-    return page('statistiques', nombres([['pg9_ventes', nb(b.n), ev(b.n, a.n)], ['pg9_ca', eur(b.ca), ev(b.ca, a.ca)], ['pg9_benefice', b.nCout ? eur(b.net) : '—', T('mz_benefice_sur', { n: nb(b.nCout), m: nb(b.n) })]])
-      + (J.length ? carte(T('pg9_ca_jour'), `<div class="pg9-g" role="img" aria-label="${esc(T('pg9_ca_jour'))}">${J.map((j) => `<span title="${esc(j.j)} : ${esc(eur(j.ca))}">${j.ca > 0 ? `<i style="height:${Math.max(2, Math.round(j.ca / max * 100))}%"></i>` : ''}</span>`).join('')}</div><div class="pg9-gd"><span>${esc(J[0].j)}</span><span>${esc(J[J.length - 1].j)}</span></div>`) : '')
-      + app('stats', 'pg9_ouvrir_stats'));
-  }
-  // COMPTABILITÉ : la ligne publiée par VRM (`c` : { mois: [{ ym, ca, partiel }] }) ; un minimum se dit « au moins ». Aucune cotisation ici : VRM ne la publie pas.
-  function comptabilite({ c, moisVu }) {
-    if (c === undefined) return page('comptabilite', attente());
-const L = c && Array.isArray(c.mois) ? c.mois : null; if (!L || !L.length) return page('comptabilite', carte(T('pg9_declarer'), pasLu()) + app('compta', 'pg9_ouvrir_compta'));
-    const vu = L.find((m) => m.ym === moisVu) || L[0], max = Math.max(1, ...L.map((m) => m.ca || 0)), v = (m) => (m.ca == null ? '—' : m.partiel ? T('pg9_au_moins', { v: eur(m.ca) }) : eur(m.ca));
-    const court = (ym) => new Date(ym + '-15T12:00:00Z').toLocaleDateString(loc(), { month: 'short' }).replace('.', '');
-    return page('comptabilite', nombres([['pg9_declarer', v(vu), mois(vu.ym)]].concat(c.aDater ? [['pg9_a_dater', nb(c.aDater), T('pg9_a_dater_sous')]] : []))
-      + carte(T('pg9_mois'), `<div class="pg9-m" role="group" aria-label="${esc(T('pg9_mois'))}">${L.slice().reverse().map((m) => `<button type="button" data-pg9-mois="${esc(m.ym)}" aria-pressed="${m.ym === vu.ym}" aria-label="${esc(mois(m.ym))} : ${esc(v(m))}"><b>${m.ca == null ? '—' : esc(Number(m.ca).toLocaleString(loc(), { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }))}</b><span><i style="height:${m.ca > 0 ? Math.max(2, Math.round(m.ca / max * 100)) : 0}%"></i></span><small>${esc(court(m.ym))}</small></button>`).join('')}</div><p>${esc(T('pg9_versement'))}</p>`) + app('compta', 'pg9_ouvrir_compta'));
-  }
-  // STOCK : ce que le panneau a lu du dressing (`s`), les numéros de VRM ; la liste elle-même est l'onglet Annonces.
-  function stock({ s }) {
-    if (!s) return page('stock', carte(T('pg9_stock'), pasLu()) + app('garage', 'pg9_ouvrir_stock'));
-    const t = Math.max(1, ...s.ages), lib = ['< ' + T('mz_g_7j'), '< ' + T('mz_g_30j'), '< ' + T('mz_g_60j'), T('mz_g_plus')];
-    return page('stock', nombres([['pg9_en_vente', nb(s.n)], ['pg9_numerotes', nb(s.num)], ['pg9_sans_num', nb(s.n - s.num)], ['pg9_achete', s.nCout ? eur(s.cout) : '—', T('pg9_prix_connus', { n: nb(s.nCout), m: nb(s.n) })]])
-      + carte(T('mz_g_age'), `<ul class="pg9-l">${s.ages.map((n, i) => `<li><span><b>${esc(lib[i])}</b><i class="pg9-j" aria-hidden="true"><i style="width:${Math.round(n / t * 100)}%"></i></i></span><b>${nb(n)}</b></li>`).join('')}</ul>`)
-      + `<div class="pg9-o"><button type="button" class="pg9-b" data-onglet-b="annonces">${esc(T('pg9_voir_articles'))}</button><a class="pg9-b" href="https://vrm.center/?tab=garage" target="_blank" rel="noopener" data-pg9-app="garage">${esc(T('pg9_ouvrir_stock'))}</a></div>`);
-  }
   // MON COMPTE : l'adresse, les comptes Vinted reliés, la langue et le mot de passe (sur vrm.center), les textes légaux, se déconnecter.
   function moncompte({ jamais, vrm, comptes, plafond, ici, vignette, sortir, enVol, version, offre, mails }) {
     const v = vrm || {}, L = Array.isArray(comptes) ? comptes.filter((c) => c && c.site === 'vinted') : null;
@@ -79,5 +51,5 @@ const L = c && Array.isArray(c.mois) ? c.mois : null; if (!L || !L.length) retur
     const q = [ia !== null ? jauge('pg9_q_ia', ia ? ia.total - ia.reste : null, ia ? ia.total : 0) : '', comptes ? jauge('pg9_q_comptes', comptes.utilises, comptes.plafond) : ''].filter(Boolean).join('');
     return page('abonnement', `<div class="pg9-2"><section class="pg9-c" data-pg9-offre="${esc(nom || '')}"><h2>${esc(T('pg9_offre'))}</h2><ul class="pg9-l"><li><span><b>${esc(nom || '—')}</b><small>${esc(passu ? T('pg9_pas_lu') : proprio ? T('of8_proprio') : prix || '')}</small></span><button type="button" class="pg9-b" data-plein data-offres-ouvrir="">${esc(T('pg9_changer_offre'))}</button></li></ul>${gestion && gestion.abo ? gestion.abo : ''}</section>${q ? carte(T('pg9_utilise'), `<ul class="pg9-l">${q}</ul>`) : ''}</div>${(gestion && gestion.suite) || ''}`);
   }
-  globalThis.VRM_PAGES = Object.freeze({ statistiques, comptabilite, stock, moncompte, abonnement });
+  globalThis.VRM_PAGES = Object.freeze({ moncompte, abonnement });
 })();

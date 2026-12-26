@@ -10906,19 +10906,13 @@ function vrmVerifVisible(sel) {
     return msgs.filter((m) => { const k = m.acheteur || m.qui; if (!k || vus.has(k)) return false; vus.add(k); return true; }).slice(0, max).map((m) => ({ qui: m.qui, photo: m.avatar, nonlu: m.nonlu, note: m.note && Number(m.note.note) > 0 ? `${Number(m.note.note).toLocaleString(LANGUE_P(), { maximumFractionDigits: 1 })} ★` : '' }));
   }
   function activiteHtml9() { return `<div data-activite9>${fileHtml()}${annulablesHtml6()}</div>`; }
-  let compta9, compta9At = 0, comptaMois9 = '', sortir9 = false, sortirVol9 = false;
+  let sortir9 = false, sortirVol9 = false;
   function page9(k, e) {
     const P = globalThis.VRM_PAGES; if (!P) return '';
     const o = offreE();
     if (verrou9(k)) { ongletListe = 'accueil'; return accueilHtml(e); }   // l'offre a changé pendant que la page était ouverte : jamais un chiffre
     if (GESTION9.includes(k) && !(o && (o.etat === 'libre' || o.etat === 'lu'))) return `<div class="val gris" role="status">— ${esc(TU('of_pas_su'))}</div>`;
-    const VG = globalThis.VRM_GESTION; if (VG && VG.a(k)) return VG.page(k, outilsGestion9());   // (26 déc., ro-gestion) Comptabilité, Statistiques, Stock : vrm-gestion.js
-    if (k === 'statistiques') { lireChiffres9(); return P.statistiques({ b: chiffres9 === undefined ? undefined : chiffres9 && chiffres9.benefice ? chiffres9.benefice : null }); }
-    if (k === 'comptabilite') {
-      if (Date.now() - compta9At > 60000) { compta9At = Date.now(); try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'comptaChiffres' }, (r) => { void chrome.runtime.lastError; compta9 = r && r.ok ? r.compta || null : null; if (ongletListe === 'comptabilite') rendre(); }); } catch (_) { compta9 = null; } }
-      return P.comptabilite({ c: compta9, moisVu: comptaMois9 });
-    }
-    if (k === 'stock') return P.stock({ s: stockCalc9() });
+    const VG = globalThis.VRM_GESTION; if (GESTION9.includes(k)) return VG ? VG.page(k, outilsGestion9()) : '';   // (26 déc., ro-gestion) Comptabilité, Statistiques, Stock : vrm-gestion.js
     if (k === 'moncompte') { lireComptesPanneau(); if (achatsV === undefined) chargerAchats(false); return P.moncompte({ jamais: new Set(((achatsV && achatsV.ok && achatsV.groupes) || []).filter((g) => g.lecture && g.lecture.etat === 'jamais').map((g) => String(g.id))), vrm: e && e.vrm, comptes: comptesV, plafond: o && o.comptes ? o.comptes.plafond : null, ici: listes && listes.compte ? listes.compte.id : '', version: e && e.version, offre: offreMini9(o), mails: mails9(), vignette: (c) => vig9(c), sortir: sortir9, enVol: sortirVol9 }); }
     lireChiffres9(); if (of8 === null) of8Lire();
     const g = of8 && of8.ok && of8.connecte !== false ? of8 : null, plan = o && o.etat === 'lu' ? o.plan : null;
@@ -10946,7 +10940,6 @@ function vrmVerifVisible(sel) {
     if (globalThis.VRM_GESTION) globalThis.VRM_GESTION.brancher(R);
     if (!of8Ouverte) R.querySelectorAll('[data-ab9]').forEach((x) => brancherOffres8(x));
     const s = (q, f) => { const b = R.querySelector(q); if (b) b.addEventListener('click', f); };
-    R.querySelectorAll('[data-pg9-mois]').forEach((b) => b.addEventListener('click', () => { comptaMois9 = b.getAttribute('data-pg9-mois'); rendre(); }));
     s('[data-pg9-sortir]', () => { sortir9 = true; rendre(); }); s('[data-pg9-rester]', () => { sortir9 = false; rendre(); });
     s('[data-pg9-sortir-oui]', () => { if (sortirVol9) return; sortirVol9 = true; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'seDeconnecter', confirme: true }, () => { void chrome.runtime.lastError; sortirVol9 = false; sortir9 = false; rafraichir(); }); } catch (_) { sortirVol9 = false; } });
   }

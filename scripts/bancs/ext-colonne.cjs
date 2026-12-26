@@ -23,7 +23,7 @@ if (process.argv.includes('--prouve')) {
 const { chromium } = require('playwright');
 let BADGE = lire('vrm-badge.js'); if (process.env.MUTATION) { const [a, b] = MUTATIONS[process.env.MUTATION]; if (BADGE.split(a).length !== 2) { console.log('mutation introuvable'); process.exit(2); } BADGE = BADGE.replace(a, () => b); }
 const GP = fs.readFileSync(path.join(__dirname, 'grand-panneau.cjs'), 'utf8');
-const { ouvrir, LISTES } = new Function('require', 'BADGE', 'UI', 'LOGO', GP.slice(GP.indexOf('const MIN = 60000'), GP.indexOf('const lire = (pg)')) + '\nreturn { ouvrir, LISTES };')(require('module').createRequire(path.join(__dirname, 'x.cjs')), BADGE, `try { Object.defineProperty(navigator, 'language', { get: () => 'fr-FR' }); Object.defineProperty(navigator, 'languages', { get: () => ['fr'] }); } catch (_) {}\n` + ['vrm-ui.js', 'vrm-vrac-regles.js', 'vrm-annonce-form.js', 'vrm-vrac.js', 'vrm-parrainage.js', 'vrm-pages.js', 'vrm-cloud.js', 'vrm-accueil.js'].filter(existe).map(lire).join('\n'), fs.readFileSync(path.join(EXT, 'logo-vrm-96.png')));
+const { ouvrir, LISTES } = new Function('require', 'BADGE', 'UI', 'LOGO', GP.slice(GP.indexOf('const MIN = 60000'), GP.indexOf('const lire = (pg)')) + '\nreturn { ouvrir, LISTES };')(require('module').createRequire(path.join(__dirname, 'x.cjs')), BADGE, `try { Object.defineProperty(navigator, 'language', { get: () => 'fr-FR' }); Object.defineProperty(navigator, 'languages', { get: () => ['fr'] }); } catch (_) {}\n` + ['vrm-ui.js', 'vrm-vrac-regles.js', 'vrm-annonce-form.js', 'vrm-vrac.js', 'vrm-parrainage.js', 'vrm-pages.js', 'vrm-gestion-regles.js', 'vrm-gestion-mots.js', 'vrm-gestion.js', 'vrm-cloud.js', 'vrm-accueil.js'].filter(existe).map(lire).join('\n'), fs.readFileSync(path.join(EXT, 'logo-vrm-96.png')));
 let rouges = 0; const ok = (c, m, d) => { if (!c) rouges++; console.log(`${c ? '✅' : '❌'} ${m}${c || d === undefined ? '' : ' — ' + JSON.stringify(d).slice(0, 300)}`); };
 const GESTION = ['statistiques', 'comptabilite', 'stock'], RACCOURCIS = new Set(['bordereaux', 'retirer', 'offres', 'aide']);
 const ORDRE = ['accueil', 'activite', 'emails', 'annonces', 'ventes', 'bordereaux', 'achats', 'retirer', 'messages', 'offres', 'favoris', 'automatisations', ...GESTION, 'moncompte', 'abonnement', 'parrainage', 'parametres', 'aide'];
@@ -38,7 +38,7 @@ function fauxFond(plan) {
       if (m.action === 'etat') r.offre = offre;
       if (m.action === 'carteListes' && r.annonces) (r.annonces.toutes || []).forEach((x, i) => { x.num = pro ? (i === 3 ? '' : String(120 + i)) : i === 1 ? '77' : ''; });
       if (m.action === 'accueilChiffres') r = pro ? { ok: true, ia: { reste: 20, total: 25 }, benefice: { n: 26, ca: 1684.5, avant: { n: 20, ca: 1500 }, nCout: 21, net: 612.4, jours: [{ j: '25/12', ca: 40, net: 10 }, { j: '26/12', ca: 70, net: 22 }] } } : { ok: true, ia: { reste: 7, total: 10 } };
-      if (m.action === 'comptaChiffres') r = { ok: true, compta: { at: T, aDater: 2, mois: [{ ym: '2026-12', ca: 1284.5, partiel: true }, { ym: '2026-11', ca: null, partiel: true }] } };
+      if (/^gestion/.test(m.action)) r = { ok: false, code: 'lecture' };   // les chiffres de ces pages : ext-gestion.cjs
       if (m.action === 'parrainageEtat') r = { ok: false };
       if (m.action === 'acheteursVue') r = { ok: true, sansPersonne: 0, parTx: {}, parConv: new Proxy({}, { get: () => '700' }), gens: { 700: { n: 3, c: 14200, partiel: false, dernier: T, litiges: 0, note: null } } };
       if (m.action === 'cloudVue') r = { ok: true, uid: '111', n: { total: 3, 'en-ligne': 1, vendue: 1, absente: 1, revenue: 0, republiee: 0 }, lignes: [['5001', 'en-ligne', null], ['5002', 'vendue', 'auto'], ['5003', 'absente', 'main']].map(([id, etat, voie]) => ({ id, etat, voie, titre: 'Article ' + id, prix: 30, marque: '', taille: '', etatArticle: '', photo: '', nPhotos: 2, majLe: T, num: '' })) };
@@ -82,13 +82,12 @@ function fauxFond(plan) {
         await onglet(o.k); await w(260); const v = await vue();
         ok(v.actif.join() === o.k && (v.titre === o.t || ['automatisations', 'aide'].includes(o.k)) && v.texte.length > 12 && !v.feuille, `« ${o.t} » ouvre son écran, à son titre`, { titre: v.titre, actif: v.actif, n: v.texte.length });
         if (plan === 'passu' && GESTION.includes(o.k)) ok(!/\d+,\d\d\s*€/.test(v.texte), `  offre pas lue : aucun montant`, v.texte);
-        if (plan === 'pro' && o.k === 'statistiques') ok(/1\s?684,50/.test(v.texte) && /612,40/.test(v.texte), '  les chiffres publiés par VRM', v.texte);
-        if (plan === 'pro' && o.k === 'comptabilite') ok(/au moins 1\s?284,50/.test(v.texte) && (v.texte.match(/au moins/g) || []).length === 1 && /—/.test(v.texte), '  un minimum se dit « au moins », un mois pas su « — »', v.texte);
+        if (plan === 'pro' && GESTION.includes(o.k)) ok(/—|\d/.test(v.texte), '  sa page (les chiffres : ext-gestion.cjs)', v.texte);
       }
       if (plan === 'extension') for (const k of GESTION) {
         await onglet('ventes'); await w(200); await R(() => { window.__env = []; }); await onglet(k); await w(350); const v = await vue(), env = await R(() => window.__env);
         ok(v.feuille && v.feuille.sujet === k && v.feuille.dit && v.feuille.choisie === 'pro' && v.feuille.premiere === 'pro' && v.page === 'ventes', `« ${k} » hors offre ⇒ les offres, Pro choisi et en premier, dit en une ligne`, v.feuille);
-        ok(!env.some((x) => ['payer', 'gerer', 'essai'].includes(x.quoi) || x.action === 'comptaChiffres'), '  aucun paiement, aucune lecture de chiffres', env);
+        ok(!env.some((x) => ['payer', 'gerer', 'essai'].includes(x.quoi) || /^gestion/.test(x.action)), '  aucun paiement, aucune lecture de chiffres', env);
         await clic('[data-of8-fermer]'); await w(200); const r = await vue(); ok(!r.feuille && r.page === 'ventes', '  « Fermer » ramène où l’on était', r.page);
       }
       if (plan !== 'passu') {
