@@ -84,6 +84,20 @@
   .vrm-main .vrm-kr .vrm-kr-art, .vrm-main .vrm-kr .vrm-kr-art-ph { width: 44px !important; height: 44px !important; flex: 0 0 44px !important; border-radius: 7px !important; }
   .vrm-main .vrm-kr .vrm-kr-plaque { background: var(--ro-page) !important; color: var(--ro-t) !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 5px !important; box-shadow: none !important; font: 600 11px/16px var(--n-police) !important; padding: 0 4px !important; height: 18px !important; min-width: 0 !important; }
   .vrm-main .vrm-kr .vrm-kr-plaque small { font: inherit !important; color: var(--ro-t3) !important; }
+  /* La rangée : la personne, son mot (ou le prix de l’offre), l’heure dessous, l’article à droite ; la choisie porte un filet à gauche. */
+  .vrm-main .vg-ms-liste .vg-fil.vrm-kr { min-height: 88px !important; padding: 12px 16px !important; }
+  .vrm-main .vg-ms-liste .vg-fil.vrm-kr.is-current { box-shadow: inset 3px 0 0 var(--ro-t) !important; }
+  .vrm-main .vg-ms-liste .vrm-kr .vrm-kr-av, .vrm-main .vg-ms-liste .vrm-kr .vrm-kr-av .vrm-av { width: 44px !important; height: 44px !important; flex-basis: 44px !important; position: relative !important; }
+  .vrm-main .vg-ms-liste .vrm-kr .vrm-av { display: grid !important; place-items: center !important; }
+  .vrm-main .vg-ms-liste .vrm-kr .vrm-kr-site { position: absolute !important; right: -3px !important; bottom: -3px !important; inset: auto -3px -3px auto !important; }
+  .vrm-main .vg-ms-liste .vrm-kr :is(.vrm-kr-art, .vrm-kr-art-ph) { width: 52px !important; height: 52px !important; flex-basis: 52px !important; }
+  .vrm-main .vg-ms-liste .vrm-kr .vrm-kr-mid { display: grid !important; grid-template-columns: auto minmax(0, 1fr) !important; gap: 2px 8px !important; align-items: center !important; min-width: 0 !important; }
+  .vrm-main .vg-ms-liste .vrm-kr .vrm-kr-1 { display: contents !important; }
+  .vrm-main .vg-ms-liste .vrm-kr .vrm-kr-nom { grid-column: 1 / -1 !important; grid-row: 1 !important; justify-self: start; max-width: 100%; }
+  .vrm-main .vg-ms-liste .vrm-kr .vrm-kr-2 { grid-column: 1 / -1 !important; grid-row: 2 !important; min-width: 0 !important; margin: 0 !important; }
+  .vrm-main .vg-ms-liste .vrm-kr .vrm-kr-3 { grid-column: 1 / -1 !important; grid-row: 3 !important; margin: 0 !important; }
+  .vrm-main .vg-ms-liste .vrm-kr .vrm-kr-quand { grid-column: 1 !important; grid-row: 4 !important; margin: 0 !important; justify-self: start; }
+  .vrm-main .vg-ms-liste .vrm-kr .vrm-kr-compte { grid-column: 2 !important; grid-row: 4 !important; justify-self: start; margin: 0 !important; max-width: 100%; }
   .vrm-main .vrm-ms-rien { padding: 24px 16px !important; color: var(--ro-t2) !important; font: 400 13.5px/20px var(--n-police) !important; text-align: center !important; }
 
   /* La vue « Offres », rien d’ouvert : un tableau pleine largeur, une offre = une ligne, ses gestes à droite. */
@@ -120,11 +134,12 @@
   .vrm-main .vrm-chat-head-s, .vrm-main .vrm-chat-head-s span { font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
   .vrm-main .vrm-chat-head button { border-radius: 8px !important; background: transparent !important; border: 0 !important; color: var(--ro-t2) !important; }
   .vrm-main .vrm-chat-head button:hover { background: var(--ro-2) !important; color: var(--ro-t) !important; }
-  .vrm-main .vrm-fil-note { margin: 0 !important; padding: 0 !important; background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; }
-  .vrm-main .vrm-fil-note > .n-rangee { width: 100% !important; margin: 0 !important; border: 0 !important; background: transparent !important; border-radius: 0 !important; }
-  .vrm-main .vrm-fil-note .n-rangee-corps { width: 100% !important; padding: 0 20px !important; min-height: 40px !important; }
+  .vrm-main .vrm-fil-note { display: flex !important; flex-wrap: wrap !important; align-items: center !important; justify-content: space-between !important; gap: 0 16px !important; min-height: 44px !important; margin: 0 !important; padding: 0 20px !important; background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; }
+  .vrm-main .vrm-fil-note > :not(.n-rangee) { margin: 0 !important; font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .vrm-fil-note > .n-rangee { width: auto !important; margin-left: auto !important; margin: 0 !important; border: 0 !important; background: transparent !important; border-radius: 0 !important; }
+  .vrm-main .vrm-fil-note .n-rangee-corps { width: 100% !important; padding: 0 !important; gap: 6px !important; min-height: 40px !important; }
   .vrm-main .vrm-fil-note .n-rangee-titre { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
-  .vrm-main .vrm-fil-note .n-rangee:hover { background: var(--ro-1) !important; }
+  .vrm-main .vrm-fil-note .n-rangee:hover .n-rangee-titre { color: var(--ro-t) !important; }
   .vrm-main .vrm-chat-note { margin: 0 !important; padding: 9px 20px !important; background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; border-radius: 0 !important; color: var(--ro-t2) !important; font: 400 13px/18px var(--n-police) !important; }
   .vrm-main .vrm-chat-note span { font: inherit !important; }
   .vrm-main .vrm-chat-paire { margin: 0 !important; padding: 8px 20px !important; min-height: 60px !important; background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; border-radius: 0 !important; box-shadow: none !important; }
@@ -140,8 +155,8 @@
   .vrm-main .vrm-chat-history { padding: 18px 20px !important; background: transparent !important; scrollbar-width: thin; scrollbar-color: var(--ro-filet-2) transparent; }
   .vrm-main .vrm-chat-jour { background: transparent !important; border: 0 !important; color: var(--ro-t3) !important; font: 400 12px/16px var(--n-police) !important; }
   .vrm-main .vrm-bulle-l { max-width: 62% !important; }
-  .vrm-main .vrm-bulle { padding: 8px 12px !important; border-radius: 12px !important; background: var(--ro-2) !important; color: var(--ro-t) !important; border: 0 !important; box-shadow: none !important; }
-  .vrm-main .vrm-bulle-moi .vrm-bulle { background: var(--ro-t) !important; color: var(--ro-sur) !important; }
+  .vrm-main .vrm-bulle { padding: 8px 12px !important; border-radius: 12px !important; background: transparent !important; color: var(--ro-t) !important; border: 1px solid var(--ro-filet-2) !important; box-shadow: none !important; }
+  .vrm-main .vrm-bulle-moi .vrm-bulle { background: var(--ro-t) !important; color: var(--ro-sur) !important; border-color: var(--ro-t) !important; }
   .vrm-main .vrm-bulle .vrm-bulle-t { font: 400 13.5px/20px var(--n-police) !important; color: inherit !important; }
   .vrm-main .vrm-bulle .vrm-bulle-h { font: 400 11px/14px var(--n-police) !important; color: inherit !important; opacity: .62; }
   .vrm-main .vrm-chat-offre-traiter { width: 440px !important; max-width: 100% !important; padding: 0 !important; margin: 6px 0 !important; background: transparent !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 12px !important; box-shadow: none !important; }
@@ -168,6 +183,9 @@
   .vrm-main .vrm-mp-champ { min-height: 40px !important; padding: 9px 12px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; font: 400 13.5px/20px var(--n-police) !important; }
   .vrm-main .vrm-mp-champ:focus { border-color: var(--ro-t3) !important; outline: none !important; }
   .vrm-main .vrm-mph-plus { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; color: var(--ro-t2) !important; box-shadow: none !important; }
+  .vrm-main .vrm-mph-plus .n-glyphe svg { display: none !important; }
+  .vrm-main .vrm-mph-plus .n-glyphe::before { content: ""; display: block; width: 18px; height: 18px; background: currentColor; -webkit-mask: var(--rm-trombone) center / contain no-repeat; mask: var(--rm-trombone) center / contain no-repeat; }
+  .vrm-main .vrm-mph-plus { --rm-trombone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 11.5l-8.8 8.8a5.6 5.6 0 0 1-7.9-7.9l9-9a3.7 3.7 0 0 1 5.3 5.3l-9 9a1.9 1.9 0 0 1-2.7-2.7l8.3-8.2'/%3E%3C/svg%3E"); }
   .vrm-main .vrm-mph-plus:hover { background: var(--ro-2) !important; color: var(--ro-t) !important; }
   .vrm-main .vrm-chat-empty { background: transparent !important; border: 0 !important; color: var(--ro-t2) !important; font: 400 13.5px/20px var(--n-police) !important; }
   .vrm-main .vrm-chat-empty > span { font: 600 14px/20px var(--n-police) !important; color: var(--ro-t) !important; }
@@ -369,6 +387,30 @@
   .vrm-main .ebt-lien { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; padding: 0 12px !important; background: transparent !important; color: var(--ro-t) !important; font: 500 13px/18px var(--n-police) !important; text-decoration: none !important; }
   .vrm-main .ebt-panne { padding: 14px 16px !important; }
 
+  /* Publier sur eBay : l’aide de l’IA en premier, dans un cadre bien visible ; ses réponses, une ligne chacune. */
+  .epia { padding: 0 !important; gap: 0 !important; background: var(--ro-1) !important; border: 1px solid var(--ro-t3) !important; border-radius: 12px !important; box-shadow: none !important; overflow: hidden; }
+  .epia .epia-tete { min-height: 64px !important; padding: 10px 14px 10px 16px !important; box-sizing: border-box !important; }
+  .epia .epia-titre { font: 600 14px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .epia .epia-sous { font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .epia .epia-robot { border-radius: 8px !important; background: var(--ro-3) !important; }
+  .epia > :is(.epia-etapes, .epia-bilan) { padding: 12px 16px !important; border-top: 1px solid var(--ro-filet) !important; }
+  .epia .epia-lignes { border-top: 1px solid var(--ro-filet) !important; background: var(--ro-page) !important; }
+  .epia .epia-lignes:empty { display: none !important; }
+  .epia .epia-ligne { padding: 12px 16px !important; border-bottom: 1px solid var(--ro-filet) !important; }
+  .epia .epia-ligne:last-child { border-bottom: 0 !important; }
+  .epia .epia-ligne-lib { font: 500 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .epia :is(.epia-puce, .epia-puce.is-ambre, .epia-puce.is-vert) { background: transparent !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 6px !important; color: var(--ro-t) !important; }
+  .epia :is(.epia-ambre, .epia-mes small, .epia-bilan.is-echec .epia-bilan-ligne) { color: var(--ro-t) !important; font-weight: 600 !important; }
+  .epia .epia-mes input { background: transparent !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; color: var(--ro-t) !important; font: 400 13.5px/20px var(--n-police) !important; }
+  .epia .epia-mes.is-verifier input { border-color: var(--ro-t2) !important; }
+  .epia .n-bouton { border: 1px solid var(--ro-t2) !important; border-radius: 8px !important; background: transparent !important; color: var(--ro-t) !important; font: 500 13.5px/20px var(--n-police) !important; box-shadow: none !important; }
+
+  /* Pas relié · l’accueil d’eBay : une carte au milieu du volet, un seul bouton blanc. */
+  .vrm-main .vrm-ebe-pas-relie { max-width: none !important; padding: 0 !important; margin: 0 !important; }
+  .vrm-main .vrm-ebe-neuf { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; padding: 24px !important; }
+  .vrm-main .vrm-ebe-neuf-titre { font: 600 15px/21px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-ebe-neuf-sous { font: 400 13.5px/20px var(--n-police) !important; color: var(--ro-t2) !important; }
+
   /* Messages eBay : les mêmes deux volets. */
   .vrm-main section[data-messagerie-site="ebay"] { margin: 0 calc(-1 * var(--ro-marge)) !important; }
   .vrm-main section[data-messagerie-site="ebay"] > div:first-child:not(.vrm-message-workspace) { height: 48px !important; margin: 0 !important; padding: 0 20px 0 16px !important; border-bottom: 1px solid var(--ro-filet) !important; box-sizing: border-box !important; }
@@ -393,11 +435,11 @@
   .vrm-main section[data-messagerie-site="ebay"] .vrm-inbox-column > p { padding: 12px 16px !important; margin: 0 !important; font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
 
   /* ══ LES GROUPES (fiche d’automatisme, feuilles) : le titre DANS le cadre, une ligne par élément ══ */
-  .n-auto-volet-corps .n-groupe, .vrm-main .vrm-ebay-panneau .n-groupe, .n-feuille .n-groupe { margin: 0 0 16px !important; padding: 0 !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; background: transparent !important; overflow: hidden; }
-  .n-auto-volet-corps .n-groupe .n-groupe-tete, .vrm-main .vrm-ebay-panneau .n-groupe .n-groupe-tete, .n-feuille .n-groupe .n-groupe-tete { display: flex !important; align-items: center !important; min-height: 44px !important; height: auto !important; padding: 0 16px !important; margin: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; }
-  .n-auto-volet-corps .n-groupe-titre, .n-auto-volet-corps .n-groupe-titre-texte, .vrm-main .vrm-ebay-panneau .n-groupe-titre, .vrm-main .vrm-ebay-panneau .n-groupe-titre-texte, .n-feuille .n-groupe-titre, .n-feuille .n-groupe-titre-texte { font: 600 14px/20px var(--n-police) !important; color: var(--ro-t) !important; padding: 0 !important; margin: 0 !important; text-transform: none !important; letter-spacing: 0 !important; }
-  .n-auto-volet-corps .n-groupe .n-groupe-carte, .vrm-main .vrm-ebay-panneau .n-groupe .n-groupe-carte, .n-feuille .n-groupe .n-groupe-carte { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; margin: 0 !important; }
-  .n-auto-volet-corps .n-groupe-pied, .vrm-main .vrm-ebay-panneau .n-groupe-pied, .n-feuille .n-groupe-pied { margin: 0 !important; padding: 10px 16px !important; border-top: 1px solid var(--ro-filet) !important; font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .n-auto-volet-corps .n-groupe, :is(.vrm-main .vrm-ebay-panneau, .eauto, .vrm-ebe) .n-groupe, .n-feuille .n-groupe { margin: 0 0 16px !important; padding: 0 !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; background: transparent !important; overflow: hidden; }
+  .n-auto-volet-corps .n-groupe .n-groupe-tete, :is(.vrm-main .vrm-ebay-panneau, .eauto, .vrm-ebe) .n-groupe .n-groupe-tete, .n-feuille .n-groupe .n-groupe-tete { display: flex !important; align-items: center !important; min-height: 44px !important; height: auto !important; padding: 0 16px !important; margin: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; }
+  .n-auto-volet-corps .n-groupe-titre, .n-auto-volet-corps .n-groupe-titre-texte, :is(.vrm-main .vrm-ebay-panneau, .eauto, .vrm-ebe) .n-groupe-titre, :is(.vrm-main .vrm-ebay-panneau, .eauto, .vrm-ebe) .n-groupe-titre-texte, .n-feuille .n-groupe-titre, .n-feuille .n-groupe-titre-texte { font: 600 14px/20px var(--n-police) !important; color: var(--ro-t) !important; padding: 0 !important; margin: 0 !important; text-transform: none !important; letter-spacing: 0 !important; }
+  .n-auto-volet-corps .n-groupe .n-groupe-carte, :is(.vrm-main .vrm-ebay-panneau, .eauto, .vrm-ebe) .n-groupe .n-groupe-carte, .n-feuille .n-groupe .n-groupe-carte { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; margin: 0 !important; }
+  .n-auto-volet-corps .n-groupe-pied, :is(.vrm-main .vrm-ebay-panneau, .eauto, .vrm-ebe) .n-groupe-pied, .n-feuille .n-groupe-pied { margin: 0 !important; padding: 10px 16px !important; border-top: 1px solid var(--ro-filet) !important; font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
   .n-auto-volet-corps .n-auto-fait { margin: 0 0 16px !important; padding: 0 !important; font: 400 13.5px/20px var(--n-police) !important; color: var(--ro-t2) !important; }
 
   /* ══ LES FENÊTRES ══ */
