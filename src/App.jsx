@@ -1576,7 +1576,7 @@ const PassageCalculs = lazySur(() => import("./robot/PassageCalculs.jsx"));   //
 import { generationCalculs, suivreGeneration } from "./robot/passage/relance.js";   // (23 déc., achats-sans-kops) gratuit et 9,99 € : le détail net, aucune somme
 import { useStockOuvert, EcranStockFerme } from "./abonnement/StockFerme.jsx";   // (23 déc., essentiel-leger) l'écran Stock : Tout VRM (gratuit et 9,99 € : fermé, rien de monté)
 import { usePorteeApp } from "./abonnement/usePorteeApp.js";   // (24 déc.) 9,99 € Vinted = l'extension seule ; 9,99 € eBay = app restreinte (porteeApp, plan-regle.js)
-import { porteEcranApp, ongletDeRepli } from "./abonnement/porteApp.js";
+import { porteEcranApp, ongletDeRepli, gesteEmailMontre } from "./abonnement/porteApp.js";
 import { EcranOffreExtension } from "./abonnement/OffreExtensionSeule.jsx";
 import { montrerIleOffreApp } from "./abonnement/ileOffre.js";
 import { ECRANS_STOCK } from "./abonnement/stockOffre.js";   // (23 déc., achats-sans-kops) gratuit et 9,99 € : le détail net, aucune somme
@@ -33625,7 +33625,11 @@ function useComptesARelier(comptes, actif = true) {
   return { etat, liste, boites: boitesQuiArrivent(etat, adresses) };
 }
 // L'écran E-mails, avec les comptes à relier (en tête) et la demande venue d'ailleurs.
-function EcranEmails({ comptes, ...props }) {
+// (26 déc.) À 9,99 € (`portee` réduite) : le N° mène à l'offre Pro, seuls les gestes dont l'écran est ouvert se montrent, et « Ranger »
+// (rangé dans la ligne `main`, que cette offre n'écrit pas) se tait plutôt que de se perdre.
+function EcranEmails({ comptes, portee = 'complete', ...props }) {
+  const reduit = portee === 'extension' || portee === 'ebay';
+  const gesteMontre = React.useCallback((g) => gesteEmailMontre(portee, g), [portee]);
   const { liste, boites } = useComptesARelier(comptes);
   // La demande « Relier la boîte de <compte> » (Comptes liés, Colis, Ma journée) est servie une fois.
   // ⚠️ Consommée APRÈS le montage (effet), jamais dans l'initialiseur : au premier montage, l'écran
@@ -33639,8 +33643,8 @@ function EcranEmails({ comptes, ...props }) {
   const [ranges, setRanges] = useStateCle('vrm_emails_ranges', () => load('vrm_emails_ranges', {}) || {});
   useEffect(() => onCloudReady(() => setRanges((v) => (v && Object.keys(v).length ? v : (load('vrm_emails_ranges', {}) || {})))), []);
   const ranger = React.useCallback((e, oui) => { setRanges((v) => { const n = rangerEmailsV2(v, e && e.id, oui); save('vrm_emails_ranges', n); return n; }); }, []);
-  return <BoiteEmails {...props} Photo={PhotoVinted} aRelier={liste} boites={boites} compteInitial={compteInitial} lireDernier={lireDernierEmailCompte}
-    ranges={designV2 ? ranges : null} onRanger={designV2 ? ranger : null}/>;
+  return <BoiteEmails {...props} {...(reduit ? { gesteMontre, onNum: () => montrerIleOffreApp(portee, 'garage') } : {})} Photo={PhotoVinted} aRelier={liste} boites={boites} compteInitial={compteInitial} lireDernier={lireDernierEmailCompte}
+    ranges={designV2 && !reduit ? ranges : null} onRanger={designV2 && !reduit ? ranger : null}/>;
 }
 // ⟦→ ecrans/Adresses.jsx #4⟧
 // ⟦→ ecrans/Masques.jsx #1⟧
@@ -39838,7 +39842,7 @@ function AppCoeur() {
         {tab==='serveur'&&<GardeEcran nom="serveur"><Suspense fallback={<Squelette ecran="serveur"/>}><EcranServeur onNav={setTab}/></Suspense></GardeEcran>}
         {tab==='etiquetage'&&<GardeEcran nom="etiquetage"><Suspense fallback={<Squelette ecran="etiquetage"/>}><EcranEtiquetage comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts} onNav={(x) => setTab(x)}/></Suspense></GardeEcran>}
         {tab==='adistance'&&<GardeEcran nom="adistance"><Suspense fallback={<Squelette ecran="adistance"/>}><EcranADistance comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts} setComptesVinted={setVintedAccounts} baseKO={baseKO} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})} onNav={(x, quoi) => { setTab(x); if (x === 'ventes' && quoi) choisirOngletColis(quoi); }} portee={porteeCoque}/></Suspense></GardeEcran>}
-        {tab==='emails'&&<div data-espace="autres" style={{display:'contents'}}><GardeEcran nom="emails"><Suspense fallback={<Squelette ecran="emails"/>}><EcranEmails comptes={vintedAccounts} headers={sbAuth} delies={load('vrm_recus_delies',{})||{}} FermeAuRetour={FermeAuRetour} photoDe={photoEmailParTx}
+        {tab==='emails'&&<div data-espace="autres" style={{display:'contents'}}><GardeEcran nom="emails"><Suspense fallback={<Squelette ecran="emails"/>}><EcranEmails comptes={vintedAccounts} portee={porteeCoque} headers={sbAuth} delies={load('vrm_recus_delies',{})||{}} FermeAuRetour={FermeAuRetour} photoDe={photoEmailParTx}
           ecrireLus={(g)=>ecrireEmailsLus(g,{url:SUPABASE_URL,entetes:sbAuth,avecOwner:withOwner,owner:AUTH.user&&AUTH.user.id,cloisonne:CLOISONNE})}
           vueInitiale={DEMANDE_ADRESSES.on?'relier':'boite'}
           reglages={<><AdressesSansCompte comptes={vintedAccounts}/><EmailsSetting onComptes={()=>setTab('vintedaccounts')}/></>}

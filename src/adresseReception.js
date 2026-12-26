@@ -1,4 +1,5 @@
 import { localeCourante } from './i18n/index.js';
+import { dansLeFiltre } from './relierBoite.js';
 // ══════════════════════════════════════════════════════════════════════════════
 // LA FEUILLE « TON ADRESSE VRM » — les mots et les pas-à-pas (8 nov.)
 // ══════════════════════════════════════════════════════════════════════════════
@@ -236,6 +237,11 @@ export function etatEssai(d, attendu, maintenant = Date.now()) {
   if (maintenant - (attendu.depuis || 0) > ATTENTE_ESSAI_MS) return { etat: 'trop-long' };
   return { etat: 'attente' };
 }
+
+// (26 déc.) L'E-MAIL D'ESSAI PROUVE L'ADRESSE, PAS LE FILTRE : il est écrit droit à l'adresse VRM. Le filtre (ou le transfert) est vérifié
+// quand le dernier e-mail reçu à cette adresse vient d'un expéditeur du filtre. Pas lu ⇒ « en attente », jamais « vérifié ».
+export const etatFiltre = (d) => (d && d.dernier && dansLeFiltre(d.dernier.de) ? 'verifie' : 'attente');
+export const parFiltre = (messagerie) => ['gmail', 'icloud'].includes(messagerie);
 
 // ── PAS ENCORE OUVERTE : ce que voit le PROPRIÉTAIRE (10 nov.) ──────────────
 // La route ne lui rend que des états (`miseEnService: { domaine, cle }`),

@@ -12957,8 +12957,19 @@ function vrmVerifVisible(sel) {
   }
   let _cloudV; function cloudVue9() { if (_cloudV === undefined) _cloudV = !CADRE && !LISTES && globalThis.VRM_CLOUD ? globalThis.VRM_CLOUD.creer({ demander: demanderLong, rendre: rendreVue, telephone: tel10, recreer: recreer9 }) : null; return _cloudV; }
   function recreer9(fiche, photo, fin) { const V = vracVue(); if (!V || !V.preremplir) { fin(false); return; } V.preremplir(fiche, photo, (ok) => { fin(ok); if (ok) { ongletListe = 'publier'; ranger({ vrmCarteOnglet: ongletListe }); rendre(); } }); }
-  let _mailsV; function mailsVue() { if (_mailsV === undefined) _mailsV = !CADRE && !LISTES && globalThis.VRM_MAILS ? globalThis.VRM_MAILS.creer({ demander: demanderLong, rendre: rendreVue }) : null; return _mailsV; }
   function parrainageVue() { if (_parrainV === undefined) _parrainV = !CADRE && !LISTES && globalThis.VRM_PARRAINAGE ? globalThis.VRM_PARRAINAGE.creer({ demander: demanderLong, rendre: rendreVue }) : null; return _parrainV; }
+  // (26 déc.) « E-mails » : la vue (vrm-mails.js) ; un e-mail mène à SA vente ou à SON colis par son NUMÉRO, jamais par un titre — `false`
+  //    quand ce numéro n'est pas dans ce que le panneau a lu pour ce compte.
+  var _mailsV;
+  function mailsAller(g) {
+    const ventes = (listes && listes.ventes && listes.ventes.liste) || [], achats = ((achatsV && achatsV.ok && achatsV.groupes) || []).flatMap((x) => x.achats || []);
+    if (g.k === 'colis' || g.k === 'vente') { if (!g.tx || !ventes.some((x) => String(x.tx) === g.tx)) return false; ficheOuverte = 'v:' + g.tx; ongletListe = 'ventes'; }
+    else if (g.k === 'retrait' || g.k === 'achat') { const a = achats.find((x) => (g.suivi && String(x.suivi || '') === g.suivi) || (g.k === 'achat' && g.tx && String(x.tx || '') === g.tx)); if (!a) return false; ac9Onglet = a.etat === 'relais' ? 'retirer' : 'tous'; ongletListe = 'achats'; }
+    else if (g.k === 'offres') ongletListe = 'messages';
+    else return false;
+    ranger({ vrmCarteOnglet: ongletListe }); chargerListes(false); rendre(); return true;
+  }
+  function mailsVue() { if (_mailsV === undefined) _mailsV = !CADRE && !LISTES && globalThis.VRM_MAILS ? globalThis.VRM_MAILS.creer({ demander: demanderLong, offres: (p) => ouvrirOffres8(p), aller: mailsAller }) : null; return _mailsV; }
   function depotVue() { if (_depotV === undefined) _depotV = !CADRE && !LISTES && globalThis.VRM_DEPOT ? globalThis.VRM_DEPOT.creer({ demander: (m, cb) => demanderAuFond(m, (r) => cb(r)), rendre: () => { try { if (carte.classList.contains('on')) rendre(); } catch (_) {} } }) : null; return _depotV; }
   if (lienPanneau) {
     ongletListe = lienPanneau.page;

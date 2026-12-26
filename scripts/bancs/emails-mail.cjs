@@ -285,7 +285,7 @@ const MESURE_QUALITE = (racineSel) => {
           if (ec.id === 'essai') break;
         }
         const g = vus.filter((x) => /^gmail\./.test(x.id));
-        dit(g.length === 4 && g.every((x) => x.scene && x.pleins === 1) && /mail\.google\.com/.test(g[0].lien) && g[1].geste === 'copier' && g[2].geste === 'code' && vus[vus.length - 1].id === 'essai', `${nom} : F — Gmail en 4 écrans, chacun sa capture DESSINÉE et UN plein ; « Ouvrir Gmail » vers le transfert, « Copier », le code en direct, puis l'essai`, JSON.stringify(vus));
+        dit(g.length === 7 && g.every((x) => x.scene && x.pleins === 1) && /mail\.google\.com/.test(g[0].lien) && g[1].geste === 'copier' && g[2].geste === 'code' && vus[vus.length - 1].id === 'essai', `${nom} : F — Gmail en 7 écrans (le filtre par défaut), chacun sa capture DESSINÉE et UN plein ; « Ouvrir Gmail » vers le transfert, « Copier », le code en direct, puis l'essai`, JSON.stringify(vus));
         // L'essai : le code de l'objet, puis la route le range ⇒ « Reçu ✓ ».
         const code = await r.locator('[data-essai-code]').getAttribute('data-essai-code');
         await r.locator('[data-copier-objet]').click();

@@ -238,6 +238,8 @@
         "vrm-annonce-form.js",
         "vrm-vrac.js",
         "vrm-parrainage.js",
+        "vrm-mails-regles.js",
+        "vrm-mails.js",
         "vrm-pages.js",
         "vrm-cloud.js",
         "vrm-offres.js",
