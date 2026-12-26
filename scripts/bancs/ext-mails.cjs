@@ -8,7 +8,7 @@ const RACINE = path.join(__dirname, '..', '..'), EXT = path.join(RACINE, 'vinted
 const X = require('../_mails-faux.cjs');
 const GP = fs.readFileSync(path.join(__dirname, 'grand-panneau.cjs'), 'utf8');
 const LG = process.env.LANGUE || 'fr';
-const UI = [`try { document.documentElement.lang = '${LG}'; Object.defineProperty(navigator, 'language', { get: () => '${LG}' }); Object.defineProperty(navigator, 'languages', { get: () => ['${LG}'] }); } catch (_) {}`, lire('vrm-ui.js'), lire('vrm-mails-regles.js').replace('var __vrmMailsRegles =', 'globalThis.__vrmMailsRegles ='), lire('vrm-mails.js'), lire('vrm-pages.js')].join('\n;\n');
+const UI = [`try { document.documentElement.lang = '${LG}'; Object.defineProperty(navigator, 'language', { get: () => '${LG}' }); Object.defineProperty(navigator, 'languages', { get: () => ['${LG}'] }); } catch (_) {}`, lire('vrm-ui.js'), lire('vrm-parrainage.js'), lire('vrm-pages.js'), lire('vrm-cloud.js'), lire('vrm-offres.js'), lire('vrm-mails-regles.js').replace('var __vrmMailsRegles =', 'globalThis.__vrmMailsRegles ='), lire('vrm-mails.js'), lire('vrm-pages.js')].join('\n;\n');
 const { ouvrir, LISTES } = new Function('require', 'BADGE', 'UI', 'LOGO', GP.slice(GP.indexOf('const MIN = 60000'), GP.indexOf('const lire = (pg)')) + '\nreturn { ouvrir, LISTES };')(require('module').createRequire(path.join(__dirname, 'x.cjs')), lire('vrm-badge.js'), UI, fs.readFileSync(path.join(EXT, 'logo-vrm-96.png')));
 const DOS = process.argv[2] || '', LARGEURS = process.env.W ? [Number(process.env.W)] : [1440, 390]; if (DOS) fs.mkdirSync(DOS, { recursive: true });
 let rouges = 0; const ok = (c, m, d) => { if (!c) rouges++; console.log(`${c ? '✅' : '❌'} ${m}${c || d === undefined ? '' : ' — ' + JSON.stringify(d).slice(0, 400)}`); };

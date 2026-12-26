@@ -2934,7 +2934,7 @@ function vrmVerifVisible(sel) {
   @media (max-width: 760px) { .carte[data-grand] .ac9-p { padding: 10px 12px 20px; } .ac9 .ac9-lu, .ac9-v { padding-left: 16px; } .ac9-q { margin-left: 12px; } }
   @media (max-width: 760px) { .au6-gr { display: none !important; } }
   /* 26 déc. (Julien) : une offre reçue comme dans l'app — le prix en grand, « Accepter » sur toute la largeur, les deux autres à égalité, « Exclure » sous « ⋯ ». */
-  .geste6 > .or9.or9.or9 { display: block !important; position: relative !important; padding: 14px 16px 16px !important; }
+  .geste6 > .or9.or9.or9 { display: block !important; position: relative !important; padding: 6px 0 4px !important; }
   .or9.or9 > .or9-i { display: flex !important; flex-direction: column !important; gap: 2px !important; padding: 0 44px 0 0 !important; } .or9.or9 > .or9-i > b { font: 600 28px/34px var(--n-police, system-ui) !important; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
   .or9.or9 > .outils { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; margin: 14px 0 0 !important; max-width: 520px; } .or9.or9 > .outils > .vu-btn { width: 100% !important; min-width: 0 !important; margin: 0 !important; justify-content: center !important; }
   .or9.or9 > .outils > :is([data-offre-quoi="accept"], .conf5, .contre6) { grid-column: 1 / -1 !important; order: 0 !important; } .or9.or9 .contre6 { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; } .or9.or9 .contre6[hidden] { display: none !important; }
@@ -2947,7 +2947,7 @@ function vrmVerifVisible(sel) {
   /* Une messagerie : les deux colonnes défilent chacune, la réponse reste en bas sans défiler. */
   @media (min-width: 1024px) {
     .carte[data-grand] .vx6[data-page="messages"] .corps6.corps6.corps6 { overflow: hidden !important; display: flex !important; flex-direction: column !important; padding-bottom: 0 !important; }
-    .carte[data-grand] .vx6[data-page="messages"] .corps6 > * { flex: none; } .carte[data-grand] .vx6[data-page="messages"] .corps6 :has(.msg8) { flex: 1 1 0 !important; min-height: 0 !important; height: auto !important; display: flex !important; flex-direction: column !important; } .carte[data-grand] .vx6[data-page="messages"] .panneau > * { flex: none; }
+    .carte[data-grand] .vx6[data-page="messages"] .corps6 > * { flex: none; } .carte[data-grand] .vx6[data-page="messages"] .corps6 :has(.msg8) { flex: 1 1 0 !important; min-height: 0 !important; height: auto !important; display: flex !important; flex-direction: column !important; align-items: stretch !important; } .carte[data-grand] .vx6[data-page="messages"] .panneau > * { flex: none; }
     .carte[data-grand] .vx6[data-page="messages"] .deux5.msg8.msg8 { flex: 1 1 0; min-height: 0 !important; grid-template-rows: minmax(0, 1fr); } .carte[data-grand] .vx6[data-page="messages"] .msg8 > .gauche5 { overflow-y: auto; overscroll-behavior: contain; }
     .carte[data-grand] .vx6[data-page="messages"] .msg8 > .volet5 { min-height: 0; overflow: hidden; } .carte[data-grand] .msg8 > .volet5 > .msg8-f { flex: 1 1 0; min-height: 0; } .carte[data-grand] .msg8 > .volet5 .msg8-f > * { flex: none; }
     .carte[data-grand] .msg8 > .volet5 .msg8-f > .msg8-m { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; } .carte[data-grand] .msg8 > .volet5 .msg8-m > * { flex: none; } .carte[data-grand] .msg8 > .volet5 .msg8-m .msg8-fil { max-height: none; }

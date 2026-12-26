@@ -137,7 +137,7 @@ const G = (f) => f.store.vrmBordGarde && f.store.vrmBordGarde[U] ? f.store.vrmBo
     const net = (h) => h.replace(/[\u00a0\u202f]/g, ' '), s = net(page(false)), p = net(page(true)), sansVentes = (h) => h.replace(/<ul class="mz-v"[\s\S]*?<\/ul>/, '');
     dit(/data-mz-offre="starter"/.test(s) && !/\d\s?€/.test(sansVentes(s)) && !s.includes('77 €'), 'Starter : aucun total en euros, aucun bénéfice chiffré', (/.{40}\d\s?€.{10}/.exec(sansVentes(s)) || [])[0]);
     dit(p.includes('612') && p.includes('77 €'), 'Pro : le bénéfice et le total sont là');
-    dit((s.match(/<button type="button" data-offres-ouvrir="pro" data-mz-avec-case=/g) || []).length === 4, 'les quatre cases « Avec Pro » sont des boutons vers Pro');
+    dit((s.match(/<button type="button" data-offres-ouvrir="pro" (?:data-offres-sujet="[a-z]+" )?data-mz-avec-case=/g) || []).length === 4, 'les quatre cases « Avec Pro » sont des boutons vers Pro');
     dit(/data-mz-auto="agent" data-on="offre"><button type="button" data-offres-ouvrir="pro"/.test(s) && !/data-on="offre"/.test(p), 'une automatisation hors offre : cadenas vers Pro ; aucune en Pro');
     dit(/<button type="button" class="mz-ca" data-offres-ouvrir="pro" data-mz-verrou="ca"/.test(s) && (s.match(/class="mz-vr"/g) || []).length === 4 && !/mz-vr|mz-ca/.test(p), 'Starter : cadenas à la place du chiffre d’affaires et sur les quatre cases ; aucun en Pro');
     { const m = /data-mz-pro="achats"[\s\S]*?<p class="mz-gros"><b>(\d+)<\/b>[\s\S]*?<\/section>/.exec(p), b = m ? [...m[0].matchAll(/<\/i><\/i><b>(\d+)<\/b>/g)].map((x) => Number(x[1])) : []; dit(m && b.length === 3 && b.reduce((x, y) => x + y, 0) === Number(m[1]), '« Achats en cours » = la somme des barres', [m && m[1], b]); }
