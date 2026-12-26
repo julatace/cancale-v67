@@ -130,7 +130,7 @@ async function verifier(SRC, BG) {
     const a1 = await c.__o('1', 60, { mode: 'pct', valeur: 20, arrondi: false });
     base.plancher = null;
     const a2 = await c.__o('1', 60, { mode: 'pct', valeur: 20, arrondi: false });
-    dit(a1.prix === '50.00' && a2.prix === '48.00', 'P8 offre : remontée au plancher / au % réglé sans plancher : ' + JSON.stringify([a1, a2]));
+    dit(a1.prix === '50.00' && a2 && !a2.prix && a2.raison === 'offre_sans_plancher', 'P8 offre : remontée au plancher ; (23 déc.) sans plancher (ni prix mini ni règle générale) ⇒ aucune offre : ' + JSON.stringify([a1, a2]));
     const ex = fonction(BG, 'executerMessageFavori');
     // 5.549 (Julien, 5 déc. : « fais comme Vintex ») : DEUX chemins exclusifs (les requêtes de la page par défaut, la page en
     //    réserve) — le texte choisi une fois CHACUN, comme en 5.455–5.475.

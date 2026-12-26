@@ -13,7 +13,7 @@ export default {
   "lotsuivi.prixRecu": "Bezahlt: deine Quittung",
   "lotsuivi.prixCommande": "Bezahlt: die Bestellung",
   "lotsuivi.casesCourt": "{n}/{total}",
-  "lotsuivi.modifier": "Ändern",
+  "lotsuivi.modifier": "Bearbeiten",
   "lotsuivi.casesTitre": "Wie viele Felder?",
   "lotsuivi.casesAide": "Ein Feld pro Artikel im Lot.",
   "lotsuivi.moins": "Ein Feld weniger",

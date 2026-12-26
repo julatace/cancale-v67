@@ -17,7 +17,7 @@
 
 > **30 octobre (suite) — le Discord de la carte était le MÊME que celui de la connexion :** mesuré, `vrm.center`
 > (id Discord 1562201720438788168) est le pseudo VÉRIFIÉ de `vrm_discord` sur son compte (relié le 22 oct. pour la
-> carte) ET l'identité du compte vide créé à 10 h 55 (email Discord vrm.vinted35@gmail.com ≠ boite-a@…).
+> carte) ET l'identité du compte vide créé à 10 h 55 (email Discord vrm.exemple00@gmail.com ≠ boite-a@…).
 > `GET /api/compte?mode=discord-deja` (session) : l'identifiant Discord du compte neuf (ou son pseudo, unique chez
 > Discord) comparé aux `vrm_discord` vérifiés d'AUTRES comptes ⇒ l'email MASQUÉ de ce compte, rien d'autre ; pas su ⇒
 > rien. `PorteNouveauOAuth` dit alors « Ce Discord est déjà sur ton compte VRM sh•••@gmail.com — seulement pour la

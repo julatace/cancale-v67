@@ -3,7 +3,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien (17 déc.) : « Sélectionner », comme Photos sur iPhone. Il coche des articles (ou « Tout sélectionner » dans le
 // filtre en cours) ; une barre en bas dit combien et propose quatre gestes :
-//   · Baisser — −x % ou −x €, le PLANCHER jamais franchi (prix mini, sinon achat + 10 % ; ni l'un ni l'autre ⇒ sauté, dit) ;
+//   · Baisser — −x % ou −x €, le PLANCHER jamais franchi (prix mini, sinon ta règle générale ; ni l'un ni l'autre ⇒ sauté, dit) ;
 //   · Republier — l'atelier existant (le choix extension / à la main, son ordre, ses règles) : rien de refait ici ;
 //   · Masquer / Démasquer — Vinted, par la file ;
 //   · Modifier — la feuille « Éditer les annonces » existante (le chemin Vintex `modifier`).
@@ -24,6 +24,8 @@ import { cadenceDe } from '../reglagesAutoLigne.js';
 const lireCadence = () => { try { const v = typeof localStorage !== 'undefined' ? localStorage.getItem('vinted_cadence') : null; return v == null ? null : JSON.parse(v); } catch (_) { return null; } };
 import { ouvrirCompleter } from '../completer/porte.js';
 import { IcoV4 } from '../natif/ecrans/AnnoncesV4.jsx';
+import { regleGeneraleApp, PRIX_REF_LIGNE } from '../plancherPrix.js';   // (23 déc.) règle générale, prix de référence
+import { lireLigneVeille } from '../veilleLigne.js';
 import './agir.css';
 
 const eurC = (c) => (c == null || !Number.isFinite(Number(c)) ? '—' : monnaie(Number(c) / 100, 'EUR', { minimumFractionDigits: Number(c) % 100 ? 2 : 0 }));
@@ -77,7 +79,10 @@ export default function FeuilleGroupee({ action = 'baisser', articles = [], onFe
   const [issue, setIssue] = React.useState(null);
   const [vues, setVues] = React.useState({});
   const juger = (site, compte, geste) => agirMaintenant(site, compte, geste, 'file');
-  const plan = masquer ? planMasquer(articles, voulu, juger) : planBaisse(articles, { mode, valeur }, juger);
+  // (23 déc.) sans prix mini, SA règle générale sur le prix de référence (ligne synchronisée `vrm_prix_ref`).
+  const [prixRefs, setPrixRefs] = React.useState(null);
+  React.useEffect(() => { let vivant = true; lireLigneVeille(PRIX_REF_LIGNE).then((d) => { if (vivant && d && d.refs) setPrixRefs(d.refs); }).catch(() => {}); return () => { vivant = false; }; }, []);
+  const plan = masquer ? planMasquer(articles, voulu, juger) : planBaisse(articles, { mode, valeur }, juger, { regle: regleGeneraleApp(), prixRefs });
   const r = resumePlan(plan);
   const reglage = lireReglage({ mode, valeur });
   const cmds = masquer ? commandesMasquer(plan) : commandesBaisse(plan);

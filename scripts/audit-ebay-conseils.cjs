@@ -58,7 +58,10 @@ async function juger(mut) {
 
   // Le CONTRAT du moteur commun (src/conseils/moteur.js, exécuté tel quel) : REGLES_EBAY + donneesEbay.
   const Mo = await import('file://' + path.join(RACINE, 'src', 'conseils', 'moteur.js'));
-  const R = M.REGLES_EBAY;
+  // (24 déc., ebay-quota) + la règle du quota eBay de tout VRM (`ebay-quota`, source `ebay.quota`, facultative) : jugée à part
+  // par scripts/audit-ebay-quota.cjs ; le contrat ci-dessous porte sur les règles de l'espace.
+  const R = M.REGLES_EBAY.filter((r) => r.id !== 'ebay-quota');
+  dit(M.REGLES_EBAY.some((r) => r.id === 'ebay-quota' && r.source === M.SOURCE_EBAY_QUOTA && r.facultatif === true), 'REGLES_EBAY : la règle du quota eBay de tout VRM, facultative (jamais « en cours »)');
   dit(Array.isArray(R) && R.length === M.JUGES_EBAY.length && R.every((r) => r && typeof r.id === 'string' && [M.SOURCE_EBAY, M.SOURCE_EBAY_COMPTE].includes(r.source) && Mo.URGENCES.includes(r.urgence)
     && Array.isArray(r.ecrans) && r.ecrans.join() === (r.source === M.SOURCE_EBAY_COMPTE || ['ebay-envoyer', 'ebay-offres', 'ebay-premiere-annonce'].includes(r.id) ? '' : 'ebay') && r.ecrans.every((e) => Mo.ECRANS_ROBOT.includes(e)) && typeof r.juger === 'function' && !Mo.interditDe(r)),
     'REGLES_EBAY : { id, source, urgence, ecrans, juger } — aucune refusée par INTERDITS', JSON.stringify(R && R.map((r) => [r.id, r.source, r.urgence, r.ecrans, Mo.interditDe(r)])));

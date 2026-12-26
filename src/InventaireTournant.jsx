@@ -8,10 +8,11 @@
 import React from 'react';
 import { tr } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
-import { tirageDuJour, noterTournant, fusionnerTournant, jourLocal, TOURNANT_PAR_JOUR } from './inventaireTournant.js';
+import { tirageDuJour, noterTournant, fusionnerTournant, jourLocal, TOURNANT_PAR_JOUR, valeurEcarts } from './inventaireTournant.js';
+import { monnaie } from './i18n/index.js';
 import './styles-confort.css';
 
-export default function InventaireTournant({ unites, uid = '', lire, ecrire, onFiche = null }) {
+export default function InventaireTournant({ unites, uid = '', lire, ecrire, onFiche = null, prixDe = null }) {   // (24 déc., 167) prixDe : N° ⇒ prix d'achat saisi | null
   useLangue();
   const jour = jourLocal();
   const [etat, setEtat] = React.useState(() => { try { return lire() || {}; } catch (_) { return {}; } });
@@ -29,12 +30,15 @@ export default function InventaireTournant({ unites, uid = '', lire, ecrire, onF
     setEtat(f); try { ecrire(f); } catch (_) {}
   };
   const numDe = (cle) => { const u = (unites || []).find((x) => x && Array.isArray(x.cles) && x.cles.includes(cle)); return u ? u.numero : cle; };
+  // (24 déc., compta-juste, 167) Ce que valent les N° à chercher, au prix d'achat saisi ; les sans-prix comptés à part.
+  const ecart = prixDe && absents.length ? valeurEcarts(absents, { numDe, prixDe }) : null;
+  const ecartTxt = !ecart ? '' : [ecart.centimes == null ? tr('confort.tournant.valeurPasSu') : tr('confort.tournant.valeur', { montant: monnaie(ecart.centimes / 100, 'EUR') }), ecart.sansPrix ? tr('confort.tournant.sansPrix', { n: ecart.sansPrix }) : ''].filter(Boolean).join(' · ');
   return (
     // (16 nov., lot stock-mieux) UNE carte : la tête (« 10 N° à vérifier aujourd'hui », « 3 sur 10 vus », une barre
     // d'avancée, un chevron) ET la liste dépliée dedans — avant, la liste sortait de la carte, sous un titre « Aujourd'hui · … ».
-    <section className="vrm-cf vrm-cf-carte vrm-it" data-inventaire-tournant={tirage.length} data-inventaire-faits={nFaits} data-ouvert={ouvert ? '' : undefined}>
+    <section className="vrm-cf vrm-cf-carte vrm-it" data-inventaire-tournant={tirage.length} data-inventaire-faits={nFaits} data-tournant-ecart={ecart && ecart.centimes != null ? String(ecart.centimes) : ''} data-tournant-sans-prix={ecart ? String(ecart.sansPrix) : ''} data-ouvert={ouvert ? '' : undefined}>
       <button type="button" className="vrm-it-tete" onClick={() => setOuvert((x) => !x)} aria-expanded={ouvert} data-inventaire-tournant-ouvrir="">
-        <span className="vrm-cf-txt"><b>{tr('confort.tournant.titre', { n: tirage.length })}</b><small>{nFaits >= tirage.length ? tr('confort.tournant.fini') : tr('confort.tournant.fait', { n: nFaits, total: tirage.length })}{absents.length ? ` · ${tr('confort.tournant.aChercher', { n: absents.length })}` : ''}</small>
+        <span className="vrm-cf-txt"><b>{tr('confort.tournant.titre', { n: tirage.length })}</b><small>{nFaits >= tirage.length ? tr('confort.tournant.fini') : tr('confort.tournant.fait', { n: nFaits, total: tirage.length })}{absents.length ? ` · ${tr('confort.tournant.aChercher', { n: absents.length })}` : ''}{ecartTxt ? ` = ${ecartTxt}` : ''}</small>
           <i className="vrm-it-barre" aria-hidden="true"><i style={{ width: `${Math.round((100 * nFaits) / Math.max(1, tirage.length))}%` }} /></i></span>
         {absents.length ? <i className="vrm-cf-point" aria-hidden="true"/> : null}
         <span className="vrm-it-chevron" aria-hidden="true">›</span>

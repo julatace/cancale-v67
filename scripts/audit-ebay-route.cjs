@@ -535,7 +535,12 @@ const RA = {};
   let route;
   await essaie('chargement', async () => { route = await import('file://' + path.join(RACINE, 'api', 'ebay.js')); });
   if (!route) { console.log('\n❌ audit-ebay-route : la route n\'a pas pu être chargée'); process.exit(1); }
+  // (24 déc., prop. 43) Le frein PAR VENDEUR de la route (api/_lib/debit-vendeur.js, `ebay` : 120 / min) : ce banc joue des
+  // centaines de scénarios pour les mêmes vendeurs fictifs dans le même processus — vidé avant chaque appel (il a son propre
+  // banc : audit-debit-routes R7).
+  let viderDebits = () => {}; try { viderDebits = (await import('file://' + path.join(RACINE, 'api', '_lib', 'debit-vendeur.js')))._viderDebits || viderDebits; } catch (_) {}
   const app = async (jwt, corps) => {
+    viderDebits();
     journal.length = 0;
     const res = faireRes();
     await route.default({ method: 'POST', query: {}, headers: jwt ? { authorization: 'Bearer ' + jwt } : {}, body: corps }, res);
@@ -569,7 +574,8 @@ const RA = {};
   if (NON_CLOISONNEE) {
     await essaie('np propriétaire', async () => {
       const o = await app(JWT_J, { action: 'status' });
-      const lec = o.journal.filter((x) => x.ou === 'lecture' && /ebay_tokens/.test(x.u));
+      // (24 déc., ebay-quota) le compteur de TOUT VRM (`ebay_tokens_quota_app`, propriétaire NEUTRE, aucun jeton) n'est pas une lecture de jetons
+      const lec = o.journal.filter((x) => x.ou === 'lecture' && /ebay_tokens(?!_quota_app)/.test(x.u));
       dit(o.code === 200 && o.corps && o.corps.connected === true && lec.length && lec.every((x) => new URL(x.u).searchParams.get('owner') === 'eq.' + J),
         'schéma ancien : la lecture eBay reste filtrée sur son propriétaire', `HTTP ${o.code} · ${lec.map((x) => x.u).join(' ')}`);
     });
@@ -667,11 +673,13 @@ const RA = {};
     const jb = lignes.find((x) => x.owner === B && x.id === 'ebay_tokens');
     dit(!jb, 'et B n\'a toujours aucun eBay relié', jb ? JSON.stringify(jb.data) : 'aucun');
   });
-  await essaie('B client : eBay « Bientôt »', async () => {
+  // (24 déc., OUVERTURE d'eBay — PLATEFORMES_POUR_TOUS = ['vinted', 'ebay']) un client relie eBay comme le propriétaire ; la porte
+  // reste jugée par audit-vinted-seul et audit-plateformes-bientot sur Leboncoin et Vestiaire.
+  await essaie('B client : eBay ouvert', async () => {
     remettreBase(); remettre();
     B_CLIENT.v = true;
     const d = await app(JWT_B, { action: 'authurl' });
-    dit(d.code === 403 && d.corps && d.corps.reason === 'bientot', '(22 déc.) un CLIENT ne relie pas eBay tant qu’il est « Bientôt » (403 bientot, aucune adresse eBay)', `HTTP ${d.code} ${JSON.stringify(d.corps)}`);
+    dit(d.code === 200 && d.corps && d.corps.ok === true && /^https:\/\/auth\.(sandbox\.)?ebay\.com\//.test(String(d.corps.url || '')), '(24 déc.) eBay ouvert : un CLIENT reçoit l’adresse de connexion eBay', `HTTP ${d.code} ${JSON.stringify(d.corps).slice(0, 160)}`);
     EBAY_OUVERT_B.v = true; B_CLIENT.v = false;
   });
   await essaie('B relie SON eBay', async () => {
@@ -2282,7 +2290,7 @@ const RA = {};
         // contrôle tombait une fois sur quelques-unes sur un code intact).
         await new Promise((r) => setTimeout(r, 3));
         const res = faireRes();
-        await route.default({ method: 'POST', query: {}, headers: { authorization: 'Bearer ' + JWT_J }, body: POSE('110000000301', 72, 80, NUL) }, res);
+        viderDebits(); await route.default({ method: 'POST', query: {}, headers: { authorization: 'Bearer ' + JWT_J }, body: POSE('110000000301', 72, 80, NUL) }, res);
         fini(); await pL; global.fetch = f0;
         const e = (offresDe(J) || {})['110000000301'], eb = RA_('110000000301').regle;
         dit(res.code === 200 && eb.accepte != null && !!e && e.lu === true && e.accepte === 72, `[R-course] ${variante} : sa lecture de la Nike part AVANT une pose et revient APRÈS ⇒ la base garde la règle posée (eBay accepte dès ${eb.accepte}), jamais « aucune »`, JSON.stringify(e));
@@ -2300,7 +2308,7 @@ const RA = {};
       await pret2;
       const res2 = faireRes();
       const itemP = { title: 'Nike Air Max 1 bleu taille 44', categoryId: '15709', price: '74', conditionId: '3000', photos: ['https://img.test/1.jpg'], aspects: { Marque: 'Nike' }, ebayGere: true, numero: '77', offre: { accepte: 66 } };
-      await route.default({ method: 'POST', query: {}, headers: { authorization: 'Bearer ' + JWT_J }, body: { action: 'publish', confirme: true, item: itemP } }, res2);
+      viderDebits(); await route.default({ method: 'POST', query: {}, headers: { authorization: 'Bearer ' + JWT_J }, body: { action: 'publish', confirme: true, item: itemP } }, res2);
       const id = res2.corps && res2.corps.itemId;
       fini2(); const sy = await pS; global.fetch = f0;
       const e2 = id ? (offresDe(J) || {})[String(id)] : null;
@@ -2852,7 +2860,20 @@ const RA = {};
       const blocD = dD >= 0 && finD > dD ? t.slice(dD, finD) : '';
       const okD = !!blocD && blocD.indexOf("b.confirme !== true") >= 0 && blocD.indexOf("b.confirme !== true") < blocD.indexOf('trading(') && /jugerRelance\(/.test(blocD)
         && blocD.indexOf("'en-cours'") < blocD.indexOf("'EndFixedPriceItem'") && blocD.indexOf("'EndFixedPriceItem'") < blocD.indexOf("'RelistFixedPriceItem'") && /xmlRelance\(id\)/.test(blocD);
-      while ((m = APPEL.exec(t))) if (!(d >= 0 && m.index > d && m.index < fin) && !(okA && m.index > dA && m.index < finA) && !(okD && m.index > dD && m.index < finD) && !(dP >= 0 && m[0] === "'AddItem'" && m.index > dP && m.index < finP) && !(okV && m[0] === "'AddItem'" && m.index > dV && m.index < finV)) fautifs.push(`${path.basename(f)}:${t.slice(0, m.index).split('\n').length} ${m[0]}`);
+      // (24 déc., ebay-audits) Deux VÉRIFICATIONS À BLANC (rien terminé ni créé) : `recreerFrais` d'ebay-dormantes.js lit les
+      // frais d'une recréation — `VerifyRelistFixedPriceItem` seul, aucun vrai Relist dans le bloc ; et la remise en vente d'un
+      // RETOUR (ebay-retour-revente.js) : `verifier` à blanc seulement, `revendre` sur SON clic (`confirme !== true` refusé AVANT
+      // eBay), frais vérifiés à blanc, « en cours » noté, puis seulement le vrai Relist.
+      const blocDe = (nom) => { const i = t.indexOf(nom); const j = i < 0 ? -1 : t.indexOf('\n  }\n', i); return i >= 0 && j > i ? { i, j, b: t.slice(i, j) } : null; };
+      const fF = path.basename(f) === 'ebay-dormantes.js' ? blocDe('async function recreerFrais(') : null;
+      const okF = !!fF && fF.b.indexOf("'VerifyRelistFixedPriceItem'") >= 0 && fF.b.indexOf("'RelistFixedPriceItem'") < 0;
+      const rV = path.basename(f) === 'ebay-retour-revente.js' ? blocDe('async function verifier(') : null;
+      const okRV = !!rV && rV.b.indexOf("'VerifyRelistFixedPriceItem'") >= 0 && rV.b.indexOf("'RelistFixedPriceItem'") < 0;
+      const rR = path.basename(f) === 'ebay-retour-revente.js' ? blocDe('async function revendre(') : null;
+      const okRR = !!rR && rR.b.indexOf('b.confirme !== true') >= 0 && rR.b.indexOf('b.confirme !== true') < rR.b.indexOf('tradingCall(')
+        && rR.b.indexOf("'VerifyRelistFixedPriceItem'") < rR.b.indexOf("etat: 'en-cours'") && rR.b.indexOf("etat: 'en-cours'") < rR.b.indexOf("'RelistFixedPriceItem'");
+      const dansBloc = (ok, x) => ok && x && m.index > x.i && m.index < x.j;
+      while ((m = APPEL.exec(t))) if (!(d >= 0 && m.index > d && m.index < fin) && !(okA && m.index > dA && m.index < finA) && !(okD && m.index > dD && m.index < finD) && !(dP >= 0 && m[0] === "'AddItem'" && m.index > dP && m.index < finP) && !(okV && m[0] === "'AddItem'" && m.index > dV && m.index < finV) && !dansBloc(okF, fF) && !dansBloc(okRV, rV) && !dansBloc(okRR, rR)) fautifs.push(`${path.basename(f)}:${t.slice(0, m.index).split('\n').length} ${m[0]}`);
     }
     try {
       const { appelTrading } = await import(require('url').pathToFileURL(path.join(RACINE, 'api', '_lib', 'ebay-parametres.js')).href);

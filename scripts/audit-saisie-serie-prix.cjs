@@ -63,7 +63,10 @@ dit(/saisieSerie: \(\) => setFillBuyOpen\(true\)/.test(CPT), 'le modèle de Vent
 dit(/prixAchat: Array\.isArray\(sales\.items\) && !sales\.error \? bandeauPrixAchat\(sales\.items,/.test(CPT), 'le nombre vient de la règle `bandeauPrixAchat` (pas su ⇒ null)');
 const note = /const notePrixAchat = PA && g && g\.saisieSerie \? [\s\S]{0,400}onClick=\{g\.saisieSerie\}[\s\S]{0,80}'data-saisie-serie-ouvrir': 'ventes'/.test(VEN);
 dit(note, 'la ligne « Coût d\'achat · N/M » ouvre la saisie en série');
-const rendus = (VEN.match(/\{notePrixAchat\}/g) || []).length;
+// (24 déc., train 7) Depuis 5a67c19276, au téléphone sur « À envoyer », la ligne passe SOUS le bouton d'impression quand il est
+// vu : deux places exclusives (`? null : notePrixAchat` puis `? notePrixAchat : null`) = UNE mise en page rendue.
+const placeEchangee = /surEnvoyer && boutonImprimerVu \? null : notePrixAchat\}/.test(VEN) && /surEnvoyer && boutonImprimerVu \? notePrixAchat : null\}/.test(VEN) ? 1 : 0;
+const rendus = (VEN.match(/\{notePrixAchat\}/g) || []).length + placeEchangee;
 dit(rendus >= 3, `la ligne est rendue au téléphone (2 mises en page) et à l'ordinateur (rendue ${rendus} fois)`);
 dit(/tr\('vn\.prixAchat\.titre', \{ n: PA\.n, m: PA\.m \}\)/.test(VEN) && /"vn\.prixAchat\.titre":/.test(lire('src/i18n/langues/fr/ventesVerre.js')), 'le texte passe par tr()');
 

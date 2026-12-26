@@ -1,0 +1,20 @@
+// de · (24 déc., train app 7) les textes des modules partagés avec le serveur, passés par trOu (le français en repli)
+export default {
+  "t7.aide.rienDautre": "Sonst wird nichts gesendet: kein Benutzername, kein Betrag, keine Käufer-E-Mail, kein Token. Der Screenshot wird nur gesendet, wenn sein Kästchen angehakt ist. In deinem Text werden Beträge, E-Mails, Benutzernamen und lange Nummern verborgen.",
+  "t7.aide.jour": "Nicht gesendet: höchstens 10 Anfragen pro Tag. Versuch es morgen wieder.",
+  "t7.exp.fixes.1": "{n} Fixkosten ohne Datum: hier nicht aufgeschlüsselt (Verlauf unbekannt, siehe Buchhaltung)",
+  "t7.exp.fixes.n": "{n} Fixkosten ohne Datum: hier nicht aufgeschlüsselt (Verlauf unbekannt, siehe Buchhaltung)",
+  "t7.exp.abo.1": "{n} Abo zum aktuellen Preis: kein neuer Preis notiert (Buchhaltung → Abos)",
+  "t7.exp.abo.n": "{n} Abos zum aktuellen Preis: kein neuer Preis notiert (Buchhaltung → Abos)",
+  "t7.fiche.vcColis": "Versandetikett und Sendungsverfolgung sind bei Vestiaire",
+  "t7.fiche.vcArgent": "Geld von Vestiaire erhalten",
+  "t7.imp.dejaPrix": "Schon in VRM: gleiche Anzeige ({deja}), ihr Einkaufspreis ist schon eingetragen",
+  "t7.imp.deja": "Schon in VRM: gleiche Anzeige ({deja})",
+  "t7.imp.deuxFois": "Gleiche Anzeige zweimal in der Datei",
+  "t7.lp.garde": "Selbst behalten",
+  "t7.lp.sorti": "Ohne Verkauf ausgebucht",
+  "t7.lp.sorties": "Ausbuchungen ohne Verkauf",
+  "t7.lp.destination": "Verbleib (ohne Verkauf ausgebucht)",
+  "t7.num.aucunRegle": "keine Nr. nach deiner Regel",
+  "t7.reg.autre": "Andere Zahlungsart (Vinted-Zahlung)",
+};

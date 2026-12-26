@@ -12,7 +12,7 @@
 > `audit-exec`, `audit-relais` §7, `audit-compteurs-concurrents`, `audit-tout-generer`, `audit-recreer` §Q (tous verts).
 > Ne PAS le redescendre à 20 sans qu'il le demande.
 
-> ⚠️⚠️ **29 octobre — REPUBLIER « COMME VINTEX » (5.277), après la restriction de 24 h d'angeled92 :** Vinted a écrit
+> ⚠️⚠️ **29 octobre — REPUBLIER « COMME VINTEX » (5.277), après la restriction de 24 h d'vendeurx_k :** Vinted a écrit
 > « activité automatisée » après une republication de VRM. Mesuré (extension VRM Observateur, lecture seule, 266 requêtes
 > de Vintex sur 2 articles) : Vintex fait TOUT depuis l'onglet vinted.fr (cookies du site, `x-csrf-token` de la page,
 > aucun `Authorization`), GET de l'annonce → photos à 1,5–3 s → brouillon → suppression juste après → 1 à 3 min →
@@ -29,7 +29,7 @@
 > = 5.277.0 (le texte « comme Vintex » de Republier n'est dit qu'à elle). Preuve : `audit-recreer.cjs` (135 ; 49 rouges
 > sur la 5.276 — dont « toutes les requêtes partent de la page, sans Authorization »). ⚠️ Non mesuré : que ce soit ce qui
 > a déclenché la restriction (probable, pas prouvé) ; que Vinted ne restreigne plus. **Geste de Julien** : laisser un
-> onglet vinted.fr ouvert sur le bon compte pendant Republier ; ne pas republier sur angeled92 avant la fin des 24 h.
+> onglet vinted.fr ouvert sur le bon compte pendant Republier ; ne pas republier sur vendeurx_k avant la fin des 24 h.
 > **Suite (5.278), relu requête par requête contre le relevé de Vintex** : photos du brouillon en forme COURTE
 > `{id, orientation}` (VRM envoyait la forme longue de la création directe : `ai_detected`, `c2pa_read_error`,
 > `digital_source_type`), `feedback_id: null` comme Vintex, et les délais MESURÉS : lecture → 1re photo 1,5–4 s, entre
@@ -157,20 +157,20 @@ qu'aucune règle n'en désigne une.
 ### Achats : le compte se nomme UNE fois quand c'est le même
 Il a **neuf comptes** et l'extension ne travaille que pour celui qui est
 connecté dans l'onglet : savoir lequel est **indispensable**, et ça ne se perd
-jamais. Mais vu en capture le 8 septembre : « **compte julatace3535** » écrit
+jamais. Mais vu en capture le 8 septembre : « **compte vendeurx_c** » écrit
 **cinq fois**, sous cinq titres différents, alors que les cinq colis du groupe
 sont sur ce compte-là — et « Ouvrir la conversation **→ le code arrive tout de
 suite** » cinq fois aussi, alors que l'en-tête du groupe l'explique déjà.
 C'est §7 mot pour mot, sur un groupe **uniforme**.
 - Le compte est nommé **dans l'en-tête du groupe** quand il est le même
-  (« Ils sont tous sur `julatace3535`. »), **sur chaque ligne** quand le groupe
+  (« Ils sont tous sur `vendeurx_c`. »), **sur chaque ligne** quand le groupe
   est mixte — là seulement la ligne distingue.
 - Le libellé long ne reste que s'il distingue (groupe mixte, ce colis-ci n'a pas
   son code alors que ses voisins l'ont). Mesuré : **3 098 → 2 875 caractères**.
 - Le banc `retrait.cjs` exige **les deux à la fois** : le compte apparaît **au
   moins une fois** (jamais perdu) **et** pas une fois par colis quand ils sont
   tous sur le même. Un contrôle qui n'aurait que la première moitié serait vert
-  sur le défaut. Prouvé : « julatace3535 » ×5 avant, ×1 après.
+  sur le défaut. Prouvé : « vendeurx_c » ×5 avant, ×1 après.
 - ⚠️ **Deux erreurs dans mon propre banc, corrigées** : (1) une commande
   moissonnée **ne porte aucun champ de compte** — c'est l'identifiant de ligne
   (`harvest_{uid}_orders_purchased`) qui le dit ; `o.account || o.uid` valait
@@ -194,7 +194,7 @@ lisaient en `res.ok ? … : []`, puis le résultat était **mis en cache** (5 mi
   doit repasser sur Vinted. C'est mot pour mot « l'extension ne veut pas
   renvoyer mes nouveaux comptes », déclenché par 60 s de lecture ratée.
 - **Liste noire lue vide → un compte supprimé se fait re-capter** (le cas
-  `shop_cancale`, « il revenait tout le temps »).
+  `vendeurx_j`, « il revenait tout le temps »).
 ⇒ `null` = « pas su » : on **ne met pas en cache un échec**, on garde la
 dernière valeur connue, et `captureDomain` **n'efface que s'il SAIT** (les deux
 listes lues). Au pire un compte supprimé est re-capté une fois — ça se répare
@@ -218,7 +218,7 @@ l'était **du côté qui lit**. C'est l'**app** qui écrit cette liste
 ⇒ Un simple timeout — la base debout par ailleurs, donc **l'écriture passe** —
 repartait d'une liste vide et **réécrivait la ligne avec le seul compte du
 moment**. Prouvé au banc sur le code d'avant : la ligne part avec `["333"]`,
-**`shop_cancale` et l'autre compte effacés**. Tous les comptes supprimés avant
+**`vendeurx_j` et l'autre compte effacés**. Tous les comptes supprimés avant
 lui redeviennent capturables, **jetons compris** — c'est mot pour mot « il
 revenait tout le temps ».
 *La moitié qui écrit n'avait jamais appris la leçon de la moitié qui lit.*
@@ -292,18 +292,18 @@ compte si on n'en a pas.
 
 
 ### ⚠️⚠️ UN COMPTE SUPPRIMÉ DÉFINITIVEMENT ALIMENTAIT ENCORE LES FILES DE PUBLICATION
-Mesuré le 19 septembre, en isolant `shop_cancale` (que Vinted a bloqué, uid
-**199082413**). Il y a **TROIS** listes de comptes écartés, pas deux, et elles
+Mesuré le 19 septembre, en isolant `vendeurx_j` (que Vinted a bloqué, uid
+**390000009**). Il y a **TROIS** listes de comptes écartés, pas deux, et elles
 ne se recouvrent pas :
 - `vinted_accounts_hidden` — masqué à la main dans l'app ;
 - `vinted_accounts_blocked` — « refusé par Vinted » (LOCAL à l'appareil, §5.31) ;
 - `vrm_blocked_accounts` — **supprimé DÉFINITIVEMENT** (celle que l'extension lit
-  pour refuser de recapter, celle où vit `shop_cancale`).
+  pour refuser de recapter, celle où vit `vendeurx_j`).
 
 Les files de cross-posting — `buildLbcData`, `buildEbayData` **et l'écran
 Leboncoin de l'app** — ne construisaient leur `off` que des **deux premières**.
 Un compte supprimé définitivement n'y était donc **pas**, et ses paires
-numérotées en ligne (mesuré : **96** pour `shop_cancale`) étaient proposées à la
+numérotées en ligne (mesuré : **96** pour `vendeurx_j`) étaient proposées à la
 republication sur Leboncoin/eBay — alors que les écrans d'annonces de l'app
 l'écartent déjà (plus de ligne `vinted_accounts`, donc absent d'`accountUids`).
 C'est la divergence §11 (« l'app annonçait 39, le panneau 40 »), sur la liste
@@ -944,7 +944,7 @@ avait oublié la couleur et la taille, et elle insistait, et Vinted a détecté
 l'automatisation » ; « quand je suis sur le compte Angèle et que je me promène sur le compte
 Arthur, je ne veux pas voir le numéro associé à l'annonce d'Arthur » ; « tant que l'extension
 n'a pas capté depuis le compte où l'annonce est, elle ne peut pas ajouter une annonce dans
-VRM — c'est ce qui s'est passé avec shop_cancale ».
+VRM — c'est ce qui s'est passé avec vendeurx_j ».
 Mesuré (diagnostic `panel_diag_capture`, compteurs cumulés) : `brouillon_publier_refuse_400`
 11, `vinted_refus_champs_size` 10, `republier_mise_en_ligne_refusee_400` 6,
 `refaire_mise_en_ligne_refusee_400` 3, une fois `listing_restricted`.
@@ -1611,10 +1611,10 @@ Julien : « L'extension sur Orion lit mal les annonces, c'est une catastrophe. �
 
 **Mesuré avant de coder (lecture seule, des comptes seulement, rien copié).**
 - Un seul appareil Orion relié (paquet `orion`, `ext_appareil_186323ce…`, 5.647.0, se déclare « mac » : Orion sur
-  iPhone/iPad en site ordinateur). Il a lu le compte `199082413` le 14 déc.
-- `harvest_199082413_listings` : **90 articles, daté du 5 déc.** (complet ce jour-là, `total_entries` 90). La lecture publique
-  du 14 (`harvest_199082413_enligne`, 11:51, complète) voit **59 annonces en ligne, dont 17 absentes de VRM**.
-- La lecture d'Orion de 18:20 : boîte et porte-monnaie rangés, **ni profil ni dressing** ; son bilan (`bilan_lecture_…_vinted_199082413`)
+  iPhone/iPad en site ordinateur). Il a lu le compte `390000009` le 14 déc.
+- `harvest_390000009_listings` : **90 articles, daté du 5 déc.** (complet ce jour-là, `total_entries` 90). La lecture publique
+  du 14 (`harvest_390000009_enligne`, 11:51, complète) voit **59 annonces en ligne, dont 17 absentes de VRM**.
+- La lecture d'Orion de 18:20 : boîte et porte-monnaie rangés, **ni profil ni dressing** ; son bilan (`bilan_lecture_…_vinted_390000009`)
   dit `lus 0`, compte sans pseudo (`/users/current` pas lu). À 12:27, la page elle-même avait chargé le profil (rangé) puis
   deux pages du dressing (`seen_urls` : 200) — **aucune rangée** : partielles, plus courtes que les 90 rangés (§4.2).
 - Les autres comptes (lus par Chrome) : `nItems` = `total_entries` partout ; les petits nombres (1, 3, 6) sont de vrais petits
@@ -1783,6 +1783,18 @@ installer 5.710.0 sur Orion (`VRM-Orion-dossier.zip`), ouvrir vinted.fr sur chaq
 | `robotjournal` | `robotEtat` | **5.670.0** (16 déc.) | le robot dit ce qu'il fait (« Maintenant »), « Pourquoi ? » (chiffres, 20 derniers faits avec l'heure), les arrêts dits une fois ; l'app : « Maintenant » en tête de Mes comptes (`data.robot` de la présence) — `2026-12-16-robot-infos.md` |
 
 
+## Liste des capacités déplacées de §8, 23 déc. (la rangée « … » de CLAUDE.md §8, telle quelle)
+
+| capacité | fonction de l'extension | arrivée en | ce que l'app promet |
+|---|---|---|---|
+| … | … | … | `robotjournal` (5.670), `obsrecettes` (5.650), `bilanlecture` (5.584), `vcveille` (5.590), `robotlu` `vcfavmessages` (5.627) et `accueiletat` `captevol` (5.594), déplacées le 22 déc., puis `formetiers` (5.565), `repubrequetes` (5.576), `modifannonce` (5.575), déplacées le 16 déc., puis `averifierseul` (5.552), `compterestreint` (5.553) et `travailtenu` (5.559), déplacées le 14 déc., puis `lirecloche` `repubmain` `marquecle` `marqueaccord` `favorispage` (5.476–5.490) `vcfavmessages` (5.562), déplacées le 11 déc., `contreoffrepage` `lbccontreoffre` `vccontreoffre` (5.472), `codepage` (5.495), `aussifile` (5.472), `lbcaccepteroffre` (5.466), `serveur` (5.470), `marquelue` (5.469), `fichevc` `supprimervinted` (5.471), `verroupartage` (5.468), `connexionpanneau` (5.460), `favorislienapp` `favoriscommande` (5.440.1), `reperage` à `fenetrefavoris` (5.440), `vcmoderation` (5.439), `santenote` à `demasquee` (5.438) et `prixminipublier` à `nuitaussi` (5.437), déplacées le 8 déc., puis `adistance` à `retoursautres` (5.436) et `filevisible` à `apprisclic` (5.433), déplacées le 7 déc., puis `gardeprix` à `depotprepare` (5.429–5.432, déplacées le 5 déc.), `relances` `triconversations` (5.425, déplacées le 1er déc.), `publieraussi` `modifavantapres` `pushcapte` `repubprogramme` (déplacées le 30 nov.), puis les capacités de la 5.45 à la `lbcfiche` (12 nov.), puis `confirmer` à `favorisliste` (13 nov.), puis `favoris` à `favorisperso`, `vcsession` à `vcfiche`, `favorisauto` à `republierquestion` et `lbcfil` à `avis` (14 nov.), puis `ventesfusion` à `cartesansonglet` (5.323–5.329), `comptepush`, `cartecode`, `cartecadre`, `numerodescription`, `lbcclair`, puis `baisseprix` à `repubdepart` (5.336–5.372) et `relevemois` à `memephotosure` (5.378–5.393), déplacées le 19 nov., puis `suivinumero` à `popupcapte` (5.372–5.377) et `salutation` à `vccategorie` (5.398–5.399), déplacées le 20 nov., puis `panneautelephone`, `toutinterface` et `lbcinterface` (5.413–5.416), déplacées le 28 nov., puis `fichepublier` `empreinteebay` (5.400), `suivisliste` (5.403), `actionplein` à `repubreprise` (5.406–5.408), `favorisliste2` (5.407), `comptebloque` à `etatici` (5.409), déplacées le 21 nov., puis `prixattente` `baisseregle` `masquerailleurs` (5.409), `panneaucomplet` à `baissevc` (5.410.0), `panneaureste` `imprimerpanneau` (5.410.2), `repubformulaire` à `favfiltres` (5.410.3–5.410.4), déplacées le 22 nov., puis `favorisenvoi9` `commandeslot` (5.419) et `favorisperso2` (5.417), puis `reponsesrapides` à `agentvrm` (5.421) et `bordereauxunpdf` à `ventesfavoris` (5.420), déplacées le 30 nov., puis `retirerpartout` (5.426) et `alertemasquee` `courbeannonce` `endirect` (5.428), déplacées le 2 déc. : déplacées telles quelles dans `docs/passation/historique-vinted-extension.md` — `EXT_CAPACITES` reste la vérité ; `vcecrireui`, `relaisprevu` (23 nov.) |
+
+### §8 de CLAUDE.md déplacé au train app 7 (24 déc.) — tel quel
+⚠️⚠️ **5 déc. (Julien : « fais comme Vintex ») : les messages aux favoris repartent par les REQUÊTES DE LA PAGE vinted.fr (5.549.0, le chemin 5.455–5.475 remis par défaut ; liste blanche de 3 écritures `ECRITURES_FAVORI`, jeton de la page sinon rien ne part, « envoyé » seulement relu ; les clics restent en réserve `vrmFavorisChemin='interface'`) — remplace « aucune requête » de `favorispage` pour les favoris seulement ; banc `audit-favoris-requetes-vintex`.**
+⚠️⚠️ **7 déc. (Julien : « tu fais tout comme Vintex, tu ajoutes juste le délai aléatoire ») : MODIFIER une annonce part par les REQUÊTES DE LA PAGE vinted.fr comme Vintex** (lu → attributs → relu → PUT en place → relu, délais au hasard ; liste blanche de 2 écritures `ECRITURES_MODIF`, corps bâti sur l'annonce relue, seuls SES champs changés ; formulaire en réserve `vrmModifChemin='interface'`) — remplace `toutinterface` pour ce geste seul ; ni coffre ni question de la garde de prix ; jamais supprimer ni créer ; `audit-modifier-annonce-vintex`.
+=======
+
+
 ### Lignes du §9 de CLAUDE.md déplacées telles quelles le 24 déc. (train ext 18)
 
 - **23 déc. · Ext. 5.793 : Leboncoin et Vestiaire en accès FACULTATIFS** (`lbcvcoptionnel`, accès gardé à la mise à jour) · `2026-12-23-lbcvc-optionnel.md` · geste : aucun.
@@ -1793,5 +1805,13 @@ Ligne du §8 de CLAUDE.md déplacée telle quelle le 24 déc. :
 | `robotjournal` | `robotEtat` | **5.670.0** (16 déc.) | le robot dit ce qu'il fait (« Maintenant »), « Pourquoi ? » (chiffres, 20 derniers faits avec l'heure), les arrêts dits une fois ; l'app : « Maintenant » en tête de Mes comptes (`data.robot` de la présence) — `2026-12-16-robot-infos.md` |
 | `accordjetons` | `accordJetons` | **5.706.0** (19 déc.) | aucun jeton Vinted ne part sans SON accord (carte du logo, fenêtre de l'extension) ; « non » ⇒ jetons à null |
 
+### 24 déc. — Extension 5.801.0 : réunion de la 5.799.0 (train app 7) et de la 5.800.0 (train ext 18, main)
+Le train app 7 servait la 5.799.0 (lignée 5.791–5.799 : `sansprixmini`, `prixreference`, `fluxlegers`, règle générale de prix au
+lieu de « achat + 10 % ») ; main a reçu la 5.800.0 (#2419, construite sur la 5.790). Aucune des deux ne contenait l'autre : la
+fusion de main dans le train réunit les deux dossiers par un vrai merge à trois (base 8ea1d7d31b). Seuls conflits : les numéros
+de version (`CODE_VERSION`, `CAPTEUR_VERSION`, `relaisVersion`, manifeste) et une ligne de l'atelier (la règle générale de prix
+`REGLE_PRIX_CLE` du train app 7 + `atelierDireFin` de la 5.800.0, gardés tous les deux). Version portée à **5.801.0** (deux contenus,
+deux numéros) ; `EXT_CAPACITES` : les capacités de la 5.799.0 absentes de la 5.800.0 publiée passent au seuil 5.801.0 ; paquets
+refaits par `node scripts/zip-extension.cjs`. Geste de Julien : installer la 5.801.0 (remplacer le dossier, ⟳ dans chaque Chrome).
 ### Ligne « … » de §8 déplacée telle quelle (24 déc., fusion train app 6 / main)
 | … | … | … | `accordjetons` (5.706), `robotjournal` (5.670), `obsrecettes` (5.650), `bilanlecture` (5.584), `vcveille` (5.590), `robotlu` `vcfavmessages` (5.627) et `accueiletat` `captevol` (5.594), déplacées le 22 déc., puis `formetiers` (5.565), `repubrequetes` (5.576), `modifannonce` (5.575), déplacées le 16 déc., puis `averifierseul` (5.552), `compterestreint` (5.553) et `travailtenu` (5.559), déplacées le 14 déc., puis `lirecloche` `repubmain` `marquecle` `marqueaccord` `favorispage` (5.476–5.490) `vcfavmessages` (5.562), déplacées le 11 déc., `contreoffrepage` `lbccontreoffre` `vccontreoffre` (5.472), `codepage` (5.495), `aussifile` (5.472), `lbcaccepteroffre` (5.466), `serveur` (5.470), `marquelue` (5.469), `fichevc` `supprimervinted` (5.471), `verroupartage` (5.468), `connexionpanneau` (5.460), `favorislienapp` `favoriscommande` (5.440.1), `reperage` à `fenetrefavoris` (5.440), `vcmoderation` (5.439), `santenote` à `demasquee` (5.438) et `prixminipublier` à `nuitaussi` (5.437), déplacées le 8 déc., puis `adistance` à `retoursautres` (5.436) et `filevisible` à `apprisclic` (5.433), déplacées le 7 déc., puis `gardeprix` à `depotprepare` (5.429–5.432, déplacées le 5 déc.), `relances` `triconversations` (5.425, déplacées le 1er déc.), `publieraussi` `modifavantapres` `pushcapte` `repubprogramme` (déplacées le 30 nov.), puis les capacités de la 5.45 à la `lbcfiche` (12 nov.), puis `confirmer` à `favorisliste` (13 nov.), puis `favoris` à `favorisperso`, `vcsession` à `vcfiche`, `favorisauto` à `republierquestion` et `lbcfil` à `avis` (14 nov.), puis `ventesfusion` à `cartesansonglet` (5.323–5.329), `comptepush`, `cartecode`, `cartecadre`, `numerodescription`, `lbcclair`, puis `baisseprix` à `repubdepart` (5.336–5.372) et `relevemois` à `memephotosure` (5.378–5.393), déplacées le 19 nov., puis `suivinumero` à `popupcapte` (5.372–5.377) et `salutation` à `vccategorie` (5.398–5.399), déplacées le 20 nov., puis `panneautelephone`, `toutinterface` et `lbcinterface` (5.413–5.416), déplacées le 28 nov., puis `fichepublier` `empreinteebay` (5.400), `suivisliste` (5.403), `actionplein` à `repubreprise` (5.406–5.408), `favorisliste2` (5.407), `comptebloque` à `etatici` (5.409), déplacées le 21 nov., puis `prixattente` `baisseregle` `masquerailleurs` (5.409), `panneaucomplet` à `baissevc` (5.410.0), `panneaureste` `imprimerpanneau` (5.410.2), `repubformulaire` à `favfiltres` (5.410.3–5.410.4), déplacées le 22 nov., puis `favorisenvoi9` `commandeslot` (5.419) et `favorisperso2` (5.417), puis `reponsesrapides` à `agentvrm` (5.421) et `bordereauxunpdf` à `ventesfavoris` (5.420), déplacées le 30 nov., puis `retirerpartout` (5.426) et `alertemasquee` `courbeannonce` `endirect` (5.428), déplacées le 2 déc. : déplacées telles quelles dans `docs/passation/historique-vinted-extension.md` — `EXT_CAPACITES` reste la vérité ; `vcecrireui`, `relaisprevu` (23 nov.) |

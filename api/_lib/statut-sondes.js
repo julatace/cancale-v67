@@ -46,6 +46,7 @@
 // répond 503, le workflow GitHub échoue (GitHub l'annonce par e-mail), et la
 // page /statut dit « VRM ne répond pas » (elle sonde aussi en direct).
 // ═══════════════════════════════════════════════════════════════════════════
+import { changementsStatut } from './statut-abonnes.js';   // (24 déc.) prévenir les abonnés des pannes
 import { sbCle } from './cle.js';
 import { jourParis } from '../../src/mesuresTerrain.js';
 import { etatEmails, regleEmails } from './etat-public.js';
@@ -205,6 +206,46 @@ export async function sonder({ env = process.env, fetcher = fetchAvecDelai, push
   return out;
 }
 
+// ── (23 déc., lancement) LES SITES : Vinted, eBay — « répond / ne répond pas » ─
+// Mesuré SANS AUCUN appel au nom d'un vendeur : une requête HEAD anonyme sur la page d'accueil publique (aucun cookie,
+// aucun jeton, aucune session ; redirection non suivie), une fois par passage. Ce sont LEURS services, pas ceux de VRM :
+// rangés à part (`externes`), jamais un incident de VRM, jamais une notification, jamais dans « Tout fonctionne ».
+//   2xx, 3xx, 4xx (le site a répondu, même par un refus aux robots) ⇒ 'ok' « répond » ;
+//   5xx ⇒ 'degrade' « ne répond pas bien » ;
+//   pas de réponse (délai, réseau) ⇒ 'pas_su' (« — » sur la page : ni panne ni feu vert).
+export const EXTERNES = Object.freeze(['vinted', 'ebay']);
+export const ADRESSES_EXTERNES = Object.freeze({ vinted: 'https://www.vinted.fr/', ebay: 'https://www.ebay.fr/' });
+export function jugerExterne(r) {
+  const st = r && Number(r.status);
+  if (!st) return verdict('sans-reponse');
+  return st >= 500 ? verdict('erreur-http', { http: st }) : verdict('repond');
+}
+export async function sonderExternes({ fetcher = fetchAvecDelai } = {}) {
+  const out = {};
+  for (const c of EXTERNES) {
+    let r = null;
+    try {
+      r = await fetcher(ADRESSES_EXTERNES[c], { method: 'HEAD', redirect: 'manual', credentials: 'omit', cache: 'no-store', headers: { 'User-Agent': 'vrm-statut/1 (+https://vrm.center/statut)', Accept: 'text/html' }, signal: AbortSignal.timeout(SONDE_MS) }, SONDE_MS);
+    } catch (_) { r = null; }
+    // `redirect: 'manual'` : une redirection se lit status 0 + type 'opaqueredirect' dans un navigateur, 3xx sous Node.
+    out[c] = r && r.type === 'opaqueredirect' ? verdict('repond') : jugerExterne(r);
+  }
+  return out;
+}
+export function externesApres(precedent, resultats, maintenant = Date.now()) {
+  const avant = objet(objet(precedent).externes);
+  const at = new Date(maintenant).toISOString();
+  const out = {};
+  for (const c of EXTERNES) {
+    const r = objet(objet(resultats)[c]);
+    const etat = ETATS.includes(r.etat) ? r.etat : 'pas_su';
+    const raison = RAISONS[r.raison] ? r.raison : 'pas-sonde';
+    const a = objet(avant[c]);
+    out[c] = { etat, raison, at, ...(etat === 'ok' ? { okA: at } : a.okA ? { okA: a.okA } : {}) };
+  }
+  return out;
+}
+
 // ── L'ÉTAT APRÈS UNE SONDE — pur : compteurs, incidents, jours ───────────────
 // Rend { etat, aNotifier: [composant…] } ; les notifications ne partent qu'après
 // l'écriture confirmée de `etat` (où `notifie` est déjà vrai).
@@ -264,7 +305,7 @@ export function etatApres(precedent, resultats, maintenant = Date.now()) {
   const gardes = Object.keys(jours).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort().slice(-JOURS_GARDES);
   incidents = incidents.filter((x) => maintenant - ms(x.fin) <= INCIDENTS_GARDES_MS).slice(-INCIDENTS_MAX);
   return {
-    etat: { v: 1, rev: (Number(p.rev) || 0) + 1, at, composants, activite, jours: Object.fromEntries(gardes.map((k) => [k, jours[k]])), incidents },
+    etat: { v: 1, rev: (Number(p.rev) || 0) + 1, at, composants, activite, jours: Object.fromEntries(gardes.map((k) => [k, jours[k]])), incidents, ...(resultats.externes ? { externes: externesApres(p, resultats.externes, maintenant) } : p.externes ? { externes: p.externes } : {}) },
     aNotifier, muettes,
   };
 }
@@ -321,7 +362,16 @@ export function statutPublic(data, maintenant = Date.now()) {
     incidents.push({ composant: x.composant, debut: iso(ms(x.debut)), fin: iso(ms(x.fin)), dureeMin: Math.max(1, Math.round((ms(x.fin) - ms(x.debut)) / 60e3)), phrase: PHRASES[x.composant] });
   }
   incidents.sort((a, b) => ((b.fin == null) - (a.fin == null)) || Date.parse(b.debut) - Date.parse(a.debut));
-  return { at: iso(at), perime, composants, jours, incidents: incidents.slice(0, 40) };
+  // (23 déc.) Les sites (Vinted, eBay) : périmé ⇒ « pas su » comme le reste ; des mots fixes et des dates, rien d'autre.
+  const externes = {};
+  for (const c of EXTERNES) {
+    const x = objet(objet(d.externes)[c]);
+    const etat = perime ? 'pas_su' : (ETATS.includes(x.etat) ? x.etat : 'pas_su');
+    const y = { etat, raison: perime ? 'sondes-arretees' : (RAISONS[x.raison] ? x.raison : 'pas-sonde') };
+    if (ms(x.okA)) y.okA = iso(ms(x.okA));
+    externes[c] = y;
+  }
+  return { at: iso(at), perime, composants, jours, incidents: incidents.slice(0, 40), externes };
 }
 
 // ── LA LIGNE D'ÉTAT : lecture (trois états) et écriture comparée sur `rev` ───
@@ -426,7 +476,7 @@ export function signauxSondes({ aNotifier = [], muettes = [] }, etat) {
   for (const c of muettes) if (NOMS[c]) out.push({ type: c === 'emails' ? 'emails' : 'sante', cle: 'muette:' + c, nature: 'muette', titre: `Pas de réponse : ${NOMS[c]}`.slice(0, 60), corps: `${MUETTES_POUR_ALERTE} vérifications de suite sans réponse. Pas su : ce n’est pas une panne prouvée.` });
   return out;
 }
-export async function passageSondes({ env = process.env, fetcher = fetchAvecDelai, pushPret = false, smtp = null, configSmtp = null, envoyer = null, alerter = null, proprietaire = '', maintenant = Date.now() } = {}) {
+export async function passageSondes({ env = process.env, fetcher = fetchAvecDelai, pushPret = false, smtp = null, configSmtp = null, envoyer = null, alerter = null, proprietaire = '', prevenir = null, maintenant = Date.now() } = {}) {
   const url = env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
   const service = env.SUPABASE_SERVICE_KEY || '';
   if (!service) return { fait: false, raison: 'clé de service absente : rien sondé, rien écrit' };
@@ -434,6 +484,7 @@ export async function passageSondes({ env = process.env, fetcher = fetchAvecDela
   const precedent = await lireEtat({ url, headers, fetcher });
   if (precedent === undefined) return { fait: false, raison: 'état illisible : rien écrit, rien envoyé (« rien lu » ne vaut pas « rien »)' };
   const resultats = await sonder({ env, fetcher, pushPret, smtp, configSmtp, etat: precedent || {}, maintenant });
+  resultats.externes = await sonderExternes({ fetcher });   // (23 déc.) Vinted, eBay : à part, jamais un incident de VRM
   const { etat, aNotifier, muettes } = etatApres(precedent, resultats, maintenant);
   const ecrit = await ecrireEtat({ url, headers, fetcher, precedent, etat });
   const resume = Object.fromEntries(COMPOSANTS.map((c) => [c, etat.composants[c].etat]));
@@ -449,5 +500,12 @@ export async function passageSondes({ env = process.env, fetcher = fetchAvecDela
     if (!proprietaire || typeof envoyer !== 'function') envoi = { envoye: false, raison: 'VRM_OWNER_UID absent : personne à prévenir' };
     else { try { envoi = { envoye: true, r: await envoyer(notif) }; } catch (e) { envoi = { envoye: false, erreur: String((e && e.message) || e).slice(0, 120) }; } }
   }
-  return { fait: true, etats: resume, ouverts: aNotifier, muettes, envoi, incidentsOuverts: COMPOSANTS.filter((c) => etat.composants[c].incident) };
+  // (24 déc., lot comptes-confiance) Les vendeurs qui ont demandé à être prévenus (api/_lib/statut-abonnes.js) : au DÉBUT et à
+  // la FIN d'un incident, vus par CE passage seul (l'état vient d'être écrit par comparer-et-échanger : jamais deux fois).
+  let abonnes = null;
+  if (typeof prevenir === 'function') {
+    const ch = changementsStatut(precedent, etat);
+    if (ch.debut.length || ch.fin.length) { try { abonnes = await prevenir(ch); } catch (e) { abonnes = { erreur: String((e && e.message) || e).slice(0, 120) }; } }
+  }
+  return { fait: true, etats: resume, ouverts: aNotifier, muettes, envoi, abonnes, incidentsOuverts: COMPOSANTS.filter((c) => etat.composants[c].incident) };
 }

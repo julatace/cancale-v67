@@ -95,7 +95,7 @@ const MUTATIONS = [
   // la ligne du haut la compte de nouveau parmi les « pas encore lues » (et propose « Relire »).
   ['offres-inconnues-ligne', [['  const nPasLueRegle = pasSuRegle.length - offresInconnuesRegle.length;', '  const nPasLueRegle = pasSuRegle.length;']], [15], { exiges: [/ne propose plus « Relire chez eBay »/], interdits: [/ne renvoie PAS relire/] }],
   // « Une règle pour toutes » la remet « à relire d'abord ».
-  ['offres-inconnues-lot', [["    if (e && e.etat === 'pas-su' && e.raison === 'offres-inconnues') return { ...base, statut: 'a-voir-ebay', note: 'seuil lu ; offres activées ou non : eBay ne le montre pas — regarde-la sur eBay' };\n", '']], [15], { exiges: [/elle n'est ni « à relire d'abord »/] }],
+  ['offres-inconnues-lot', [["    if (e && e.etat === 'pas-su' && e.raison === 'offres-inconnues') return { ...base, statut: 'a-voir-ebay', note: tr('ebm.lotr.seuilLu') };\n", '']], [15], { exiges: [/elle n'est ni « à relire d'abord »/] }],
   // la garde repart à « inconnu » sur un seuil relu (le 409 « eBay a déjà une règle » sans fin).
   ['attendu-inconnu', [["const attenduDe = (et) => (et && (et.etat === 'connue' || et.etat === 'aucune' || (et.etat === 'pas-su' && et.raison === 'offres-inconnues')) && et.lu)", "const attenduDe = (et) => (et && (et.etat === 'connue' || et.etat === 'aucune') && et.lu)"]], [15], { exiges: [/le panneau montre le seuil LU/] }],
   // une issue « à revoir » de nouveau cachée dès que le montant de la ligne change.
@@ -124,9 +124,9 @@ const MUTATIONS = [
   // une programmée partie n'est de nouveau relue nulle part.
   ['partie-sans-relecture', [['    if (!refs.size) return;\n    (async () => { for (const ref of refs) await resync(ref); })();\n  }, [connected, items, programmees,', '    return;\n  }, [connected, items, programmees,']], [16], { exiges: [/une programmée partie avec sa règle/] }],
   // « Une règle pour toutes » repropose « Relire ces annonces chez eBay » sur notre lecture ratée.
-  ['lot-illisible-relire', [["    if (e && e.etat === 'pas-su' && e.raison === 'illisible') return { ...base, statut: 'illisible', note: 'règle actuelle pas lisible dans VRM — rien n\\'est remplacé à l\\'aveugle' };\n", '']], [13], { exiges: [/« Une règle pour toutes » ne propose pas « Relire ces annonces chez eBay »/] }],
+  ['lot-illisible-relire', [["    if (e && e.etat === 'pas-su' && e.raison === 'illisible') return { ...base, statut: 'illisible', note: tr('ebm.lotr.illisible') };\n", '']], [13], { exiges: [/« Une règle pour toutes » ne propose pas « Relire ces annonces chez eBay »/] }],
   // (le planificateur, banc ebay-programmer) la feuille ne dit plus qu'une offre acceptée vend la paire.
-  ['planif-vend', [["      ? `\\n${avecOffre.length} avec une règle d'offre — dès la mise en ligne, toute offre égale ou supérieure au montant ${OFFRE_VEND_LA_PAIRE} :`", "      ? `\\n${avecOffre.length} avec une règle d'offre — eBay acceptera seul les offres dès :`"]], null, { banc: 'ebay-programmer.cjs', exiges: [/la feuille du lot dit qu'une offre acceptée par eBay VEND la paire/] }],
+  ['planif-vend', [["      ? '\\n' + tr('ebm.lot.avecOffre', { n: avecOffre.length, suite: OFFRE_VEND_LA_PAIRE() })", "      ? '\\n' + tr('ebm.lot.avecOffre', { n: avecOffre.length, suite: 'eBay acceptera seul les offres dès' })"]]   /* (24 déc.) la phrase passe par tr() */, null, { banc: 'ebay-programmer.cjs', exiges: [/la feuille du lot dit qu'une offre acceptée par eBay VEND la paire/] }],
   // (la publication, banc ebay-form) la ligne de la règle ignore la lecture.
   ['publie-pas-relue', [["  const res = resultatRegleOffre({ code: 200, j: { ok: true, verifie: o.verifie, lecture: o.lecture || null,", "  const res = resultatRegleOffre({ code: 200, j: { ok: true, verifie: o.verifie, lecture: null,"]], null, { banc: 'ebay-form.cjs', exiges: [/publiée avec une règle, seuil relu sans l'état des offres/] }],
 ];

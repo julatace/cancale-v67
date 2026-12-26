@@ -235,7 +235,15 @@ const uuid = () => [...Array(32)].map(() => '0123456789ABCDEF'[Math.floor(Math.r
     remettreBase(); remettreEbay();
     const base = { action: 'encherefrais', itemId: '130000000001', duree: 7, fin: finDans(9) };
     const r1 = await app({ ...base, depart: '70', reserve: '' });
-    dit(r1.code === 400 && r1.j.reason === 'depart-sous-plancher' && r1.j.plancherC === 8000 && !r1.journal.some((x) => x.appel === 'VerifyAddItem'), 'départ 70 € < plancher 80 € ⇒ refusé, eBay pas appelé', JSON.stringify(r1.j));
+    dit(r1.code === 400 && ['depart-sous-plancher', 'reserve-sous-mini'].includes(r1.j.reason) && r1.j.plancherC === 8000 && !r1.journal.some((x) => x.appel === 'VerifyAddItem'), 'départ 70 € < plancher 80 € sans réserve ⇒ refusé, eBay pas appelé', JSON.stringify(r1.j));
+    // (23 déc., lot idees-dix) Départ BAS permis seulement avec la réserve au moins à SON prix mini (41 : prix mini 80 €).
+    const r1b = await app({ ...base, depart: '10', reserve: '80' });
+    dit(r1b.code === 200 && r1b.journal.some((x) => x.appel === 'VerifyAddItem'), 'départ bas 10 € + réserve 80 € (= SON prix mini) ⇒ permis, frais demandés à eBay', JSON.stringify(r1b.j));
+    const r1c = await app({ ...base, depart: '10', reserve: '79' });
+    dit(r1c.code === 400 && r1c.j.reason === 'reserve-sous-mini' && !r1c.journal.some((x) => x.appel === 'VerifyAddItem'), 'départ bas + réserve 79 € < prix mini 80 € ⇒ refusé, eBay pas appelé', JSON.stringify(r1c.j));
+    const r1d = await app({ ...base, itemId: '130000000002', depart: '10', reserve: '200' });
+    // (24 déc., sans-achat-10) Sans prix mini ni règle générale, il n'y a AUCUN plancher (le prix d'achat n'en fait plus un) : refusé quand même.
+    dit(r1d.code === 400 && r1d.j.reason === 'sans-plancher' && /règle générale/.test(r1d.j.error || '') && !r1d.journal.some((x) => x.appel === 'VerifyAddItem'), 'sans prix mini ni règle générale ⇒ aucun plancher, aucune enchère, même avec une grosse réserve — dit', JSON.stringify(r1d.j));
     const r2 = await app({ ...base, depart: '80', reserve: '79' });
     dit(r2.code === 400 && r2.j.reason === 'reserve-sous-plancher' && !r2.journal.some((x) => x.appel === 'VerifyAddItem'), 'réserve 79 € < plancher 80 € ⇒ refusée', JSON.stringify(r2.j));
     const r3 = await app({ ...base, itemId: '130000000003', depart: '10', reserve: '' });
@@ -291,7 +299,7 @@ const uuid = () => [...Array(32)].map(() => '0123456789ABCDEF'[Math.floor(Math.r
     const item = { title: 'Paire inventée', categoryId: '15709', price: '60', conditionId: '3000', numero: '41', parametres: { format: 'enchere', dureeJours: 7, prixReserve: '75' } };
     for (const action of ['pubverify', 'programmer', 'publish']) {
       const r = await app({ action, item, confirme: true });
-      dit(r.code === 400 && /plancher/.test(r.j.reason || '') && r.journal.every((x) => !/Verify|Add/.test(x.appel)), `${action} : une enchère sous le plancher (départ 60 €, réserve 75 € < 80 €) ⇒ refusée avant eBay`, JSON.stringify(r.j).slice(0, 200));
+      dit(r.code === 400 && /plancher|mini/.test(r.j.reason || '') && r.journal.every((x) => !/Verify|Add/.test(x.appel)), `${action} : une enchère sous le plancher (départ 60 €, réserve 75 € < 80 €) ⇒ refusée avant eBay`, JSON.stringify(r.j).slice(0, 200));
     }
     const r2 = await app({ action: 'pubverify', item: { ...item, numero: '43' } });
     dit(r2.code === 400 && r2.j.reason === 'sans-plancher', 'enchère d’une paire sans plancher ⇒ refusée et dite', JSON.stringify(r2.j).slice(0, 200));

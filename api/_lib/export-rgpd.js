@@ -12,8 +12,9 @@
 // pseudo, site), son abonnement, son parrainage (son code, des NOMBRES), les
 // signalements qu'il a envoyés, ses adresses prouvées, son e-mail de connexion.
 // CE QUI NE PART PAS, et le fichier LISEZMOI le dit :
-//   · les PDF de bordereau, pièces jointes d'e-mails, HTML bruts, transactions
-//     brutes (lourds, ils se retéléchargent) : leur RÉSUMÉ part (id, date, `meta`) ;
+//   · les HTML bruts, transactions brutes, relevés techniques (lourds) : leur RÉSUMÉ
+//     part (id, date, `meta`) ; (22 déc.) les PDF et pièces jointes, eux, partent EN
+//     ENTIER dans `pieces/`, une ligne par appel, en morceaux (`PIECES`) ;
 //   · les jetons et clés (Vinted, eBay, widget, téléphones, anciennes clés de services) : un
 //     fichier téléchargé ne doit jamais pouvoir ouvrir un compte ;
 //   · l'identité des AUTRES (le parrain, les filleuls) : seulement des nombres.
@@ -30,6 +31,10 @@ import { chiffresParrain, modeActuel, ibanMasque, vueFilleuls } from './parraina
 
 // Lignes LOURDES : seul leur résumé part (motifs `like` de PostgREST).
 export const LOURDS = ['harvest_*_txn_*', 'harvest_*_label_*', 'email_bord_*', 'email_html_*', 'email_qpj_*', 'email_ipj_*', 'backup_*', 'lbc_catalogue', 'lbc_recon', 'harvest_*_seen_urls', 'harvest_*_wreq_*', 'harvest_*_pickup_points', 'ebay_categories'];
+// (22 déc.) Les PDF et pièces jointes (bordereaux, factures, pièces des e-mails) : RGPD art. 20, « tout ce que
+// VRM garde » — ils partent EN ENTIER, dans `pieces/`, UNE ligne par appel, coupée en morceaux de `MORCEAU`
+// (une ligne de plusieurs Mo ne fait jamais une réponse de plus de 4,5 Mo ; jamais `select=data` en lot).
+export const PIECES = ['harvest_*_label_*', 'email_bord_*', 'email_qpj_*', 'email_ipj_*'];
 // Lignes SECRÈTES : rien ne part (ni contenu, ni résumé).
 export const SECRETS = ['ebay_tokens*', 'push_subs', 'vrm_photoroom_cle', 'photoroom_cle', 'vrm_widget_token', 'vrm_sms_token', 'jeton_*', 'vrm_coffre*'];
 // Un champ de jeton, où qu'il soit dans une ligne, est retiré.
@@ -52,7 +57,7 @@ export function lireCurseur(s) {
   if (!s) return { p: 'lignes', a: '', m: 0 };
   try {
     const c = JSON.parse(Buffer.from(String(s), 'base64url').toString('utf8'));
-    if (!c || !['lignes', 'resumes', 'compte'].includes(c.p) || typeof c.a !== 'string' || !Number.isInteger(c.m) || c.m < 0 || (c.cur != null && typeof c.cur !== 'string')) return null;
+    if (!c || !['lignes', 'resumes', 'pieces', 'compte'].includes(c.p) || typeof c.a !== 'string' || !Number.isInteger(c.m) || c.m < 0 || (c.cur != null && typeof c.cur !== 'string')) return null;
     return c;
   } catch (_) { return null; }
 }
@@ -123,8 +128,31 @@ export async function pageExport({ utilisateur, curseur, url, service, proprio =
     const lignes = await lire(url, service, `app_data?owner=eq.${o}&${ou}${filtreA}&select=id,updated_at,meta&order=id.asc&limit=500`, fetcher);
     if (!lignes) return pasSu;
     if (lignes.length) morceaux.push({ nom: `${dossier}/resumes/${String(c.m + 1).padStart(3, '0')}.json`, texte: JSON.stringify(lignes.filter((l) => !l.owner || l.owner === utilisateur.id).map((l) => ({ id: l.id, modifie: l.updated_at || null, resume: sansSecrets(l.meta || null) })), null, 2) });
-    const suite = lignes.length < 500 ? { p: 'compte', a: '', m: 0 } : { p: 'resumes', a: lignes[lignes.length - 1].id, m: c.m + 1 };
+    const suite = lignes.length < 500 ? { p: 'pieces', a: '', m: 0 } : { p: 'resumes', a: lignes[lignes.length - 1].id, m: c.m + 1 };
     return { code: 200, corps: { ok: true, morceaux, suite: enc(suite), fini: false, etape: 'resumes', lues: lignes.length } };
+  }
+  if (c.p === 'pieces') {
+    // Curseur : `a` = dernière pièce ENTIÈREMENT sortie ; `cur` + `m` = la pièce en cours (ses `m` premiers caractères partis).
+    // Une seule ligne lue par appel : une pièce pèse jusqu'à quelques Mo (jamais un lot de `data` lourdes).
+    const ou = `or=(${PIECES.map((x) => `id.like.${x}`).join(',')})`;
+    const base = `app_data?${ou}&owner=eq.${o}&and=(${pas(SECRETS)})&select=id,owner,updated_at,data&order=id.asc&limit=1`;
+    const chemin = c.cur ? `${base}&id=eq.${encodeURIComponent(c.cur)}` : `${base}${c.a ? `&id=gt.${encodeURIComponent(c.a)}` : ''}`;
+    const lignes = await lire(url, service, chemin, fetcher);
+    if (!lignes) return pasSu;
+    const l = lignes[0];
+    if (!l) {
+      const suite = c.cur ? { p: 'pieces', a: c.cur, m: 0 } : { p: 'compte', a: '', m: 0 };   // la pièce en cours a disparu : on passe
+      return { code: 200, corps: { ok: true, morceaux, suite: enc(suite), fini: false, etape: 'pieces', lues: 0 } };
+    }
+    if (l.owner && l.owner !== utilisateur.id) return pasSu;                   // défense : jamais la pièce d'un autre
+    const texte = JSON.stringify({ id: l.id, modifie: l.updated_at || null, donnees: sansSecrets(l.data) }, null, 2);
+    const depuis = c.cur ? c.m : 0;
+    const reste = texte.slice(depuis);
+    const nom = `${dossier}/pieces/${nomFichier(l.id)}.json`;
+    let suite;
+    if (reste.length > MORCEAU) { morceaux.push({ nom, texte: reste.slice(0, MORCEAU) }); suite = { p: 'pieces', a: c.a, cur: l.id, m: depuis + MORCEAU }; }
+    else { morceaux.push({ nom, texte: reste }); suite = { p: 'pieces', a: l.id, m: 0 }; }
+    return { code: 200, corps: { ok: true, morceaux, suite: enc(suite), fini: false, etape: 'pieces', lues: 1 } };
   }
 
   // c.p === 'compte' : tout ce qui n'est pas dans app_data, en une page.
@@ -181,9 +209,10 @@ export function lisezMoi(maintenant = Date.now()) {
     'compte.json      : ton e-mail de connexion, tes comptes de revente, ton abonnement, ton parrainage (des nombres), tes adresses prouvées, tes signalements.',
     'donnees/         : un fichier par ligne de tes données (ventes, achats, annonces, e-mails rangés, réglages, factures…), au format JSON.',
     'resumes/         : le résumé des éléments lourds (bordereaux PDF, pièces jointes, transactions brutes) : identifiant, date, résumé.',
+    'pieces/          : les PDF et pièces jointes EN ENTIER (bordereaux, factures, pièces des e-mails), au format JSON (le PDF y est en base64).',
     '',
     'Ce qui ne figure pas ici, exprès :',
-    ' - les PDF de bordereau et les pièces jointes : ils se retéléchargent depuis la plateforme ou ton e-mail ;',
+    ' - les transactions brutes, les copies HTML des e-mails et les relevés techniques : leur résumé est dans resumes/ ;',
     ' - les jetons et clés de connexion (Vinted, eBay, widget, téléphones, anciennes clés de services) : un fichier ne doit jamais pouvoir ouvrir un compte ;',
     ' - l’identité des autres personnes (parrain, filleuls) : seulement des nombres.',
     '',

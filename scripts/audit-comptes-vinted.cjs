@@ -111,7 +111,7 @@ const url = (f) => require('url').pathToFileURL(path.join(SRC, f)).href;
     L('1', 'shop_a', 1, 40), L('1', 'shop_a', 3, 60), L('1', 'shop_a', 5, 50), L('1', 'shop_a', 8, 50),   // 4 ventes, 200 €
     L('2', 'shop_b', 2, 90), L('2', 'shop_b', 6, 30),                                                     // 2 ventes
     L('2', 'shop_b', 2, 500, 6),                                                                          // juillet : hors 30 j et 90 j
-    { plateforme: 'Leboncoin', ts: t(10, 4), eur: 70, compte: 'lbc', tx: 'l1' },                          // un autre site : pas ici
+    { plateforme: 'Leboncoin', ts: t(10, 4), eur: 70, compte: 'lbc', tx: 'l1' },                          // (17 déc., stats-tous-sites) un autre site : SA ligne
   ];
   // 50 ventes au MÊME titre sur deux comptes : l'identité est le compte (uid), jamais un titre.
   for (let i = 0; i < 50; i++) vendu.push({ ...L(i % 2 ? '1' : '2', i % 2 ? 'shop_a' : 'shop_b', 10, 10), titre: 'Nike Air Max 90 42' });
@@ -129,9 +129,9 @@ const url = (f) => require('url').pathToFileURL(path.join(SRC, f)).href;
   ] };
   const X = T.tableauComptesVinted({ comptes, vendu, releve, offres, de: B30.de, a: B30.a });
   const lg = (u) => X.lignes.find((l) => l.uid === u);
-  dit(X.etat === 'lu' && X.lignes.length === 3 && X.lignes.map((l) => l.uid).join(',') === '1,2,4', 'T3 un compte = une ligne (3 comptes sélectionnés), classés par ventes', X.lignes.map((l) => `${l.uid}:${l.n}`).join(' '));
+  dit(X.etat === 'lu' && X.lignes.length === 4 && X.lignes.map((l) => l.uid).join(',') === '1,2,Leboncoin:lbc,4', 'T3 un compte = une ligne (3 comptes Vinted + le compte Leboncoin), classés par ventes', X.lignes.map((l) => `${l.uid}:${l.n}`).join(' '));
   dit(lg('1').n === 29 && lg('2').n === 27, 'T4 ventes : 4 + 25 au même titre pour shop_a, 2 + 25 pour shop_b (rien confondu)', `${lg('1').n} / ${lg('2').n}`);
-  dit(!X.lignes.some((l) => l.uid === '3') && !X.lignes.some((l) => /lbc/.test(l.nom)), 'T5 un compte exclu, un autre site : absents');
+  dit(!X.lignes.some((l) => l.uid === '3') && X.lignes.some((l) => l.uid === 'Leboncoin:lbc' && l.site === 'Leboncoin' && l.n === 1 && l.offresRaison === 'nonfourni'), 'T5 un compte exclu : absent ; un compte d’un autre site : SA ligne, offres « pas fournies » (17 déc.)');
   dit(lg('1').prix === Math.round((200 + 250) / 29 * 100) / 100, 'T6 prix moyen = vendu ÷ ventes, au centime', String(lg('1').prix));
   dit(lg('1').delai === 2, 'T7 jours pour vendre : la MÉDIANE (1, 2, 30 ⇒ 2), pas la moyenne', String(lg('1').delai));
   dit(lg('2').delai == null && lg('2').delaiRaison === 'sansdate', 'T8 vente sans date de mise en ligne ⇒ « — » et pourquoi', lg('2').delaiRaison);
@@ -152,7 +152,7 @@ const url = (f) => require('url').pathToFileURL(path.join(SRC, f)).href;
   const XA = T.tableauComptesVinted({ comptes, vendu, de: BA.de, a: BA.a });
   dit(X90.lignes.find((l) => l.uid === '2').n === 27 && XA.lignes.find((l) => l.uid === '2').n === 28, 'T17 la vente de juillet : dans l’année, pas dans 90 j');
   const Xn = T.tableauComptesVinted({ comptes, vendu, nonComptees: [{ plateforme: 'Vinted', ts: t(10, 3) }, { plateforme: 'Vinted', ts: t(6, 3) }, { plateforme: 'eBay', ts: t(10, 3) }], de: B30.de, a: B30.a });
-  dit(Xn.nNonComptees === 1, 'T18 une vente Vinted au prix pas lu, dans la période : dite hors tableau', String(Xn.nNonComptees));
+  dit(Xn.nNonComptees === 2, 'T18 les ventes au prix pas lu de la période (Vinted et eBay, tous les sites depuis le 17 déc.) : dites hors tableau', String(Xn.nNonComptees));
 
   console.log('\n── E. L’écran');
   const st = sansCommentaires(lire('ecrans/Stats.jsx'));

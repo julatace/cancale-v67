@@ -14,4 +14,5 @@ export default {
   "iaEnLigne.admin.depense": "{d} su {p}",
   "iaEnLigne.admin.arrete": "Tetto raggiunto: l’IA online è ferma",
   "iaEnLigne.admin.inhabituel": {"one": "{n} account con uso insolito", "other": "{n} account con uso insolito"},
+  "iaEnLigne.sansIa": "Il tuo piano non ha IA, nemmeno quella di Chrome",
 };

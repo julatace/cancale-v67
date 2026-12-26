@@ -16,7 +16,7 @@ export const MARGES = [
   { cle: 'p10', sorte: 'pct', v: 10 }, { cle: 'p20', sorte: 'pct', v: 20 }, { cle: 'p30', sorte: 'pct', v: 30 },
   { cle: 'e10', sorte: 'eur', v: 10 }, { cle: 'e20', sorte: 'eur', v: 20 },
 ];
-// Le même départ que la proposition de l'extension à la publication (achat + 10 %, src/prixMiniPose.js).
+// Le même départ que la proposition de l'extension à la publication (ta règle générale, src/prixMiniPose.js).
 export const MARGE_DEFAUT = 'p10';
 const MAX_CENTS = 10000000;
 

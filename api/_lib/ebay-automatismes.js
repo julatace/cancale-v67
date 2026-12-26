@@ -11,7 +11,7 @@
 //   · chaque moteur est ÉTEINT par défaut ; l'allumer exige SA confirmation (la route la vérifie) ;
 //   · L'IDENTITÉ d'une annonce = SON SKU `VRM-{n°}` lu chez eBay (traduit par la numérotation 013) ; sans SKU,
 //     rien (§5 : jamais un titre) ;
-//   · LE PLANCHER (prix mini, sinon achat + 10 %, remonté de la majoration eBay) n'est JAMAIS franchi ; sans
+//   · LE PLANCHER (prix mini, sinon ta règle générale, remonté de la majoration eBay) n'est JAMAIS franchi ; sans
 //     plancher, ou publication de plus de 72 h, RIEN ;
 //   · LE PRIX VU : l'annonce est RELUE chez eBay (GetItem) avant tout geste — prix différent de la liste, autre
 //     devise, variantes, terminée ⇒ rien ; après le geste, relue encore : « fait » seulement si eBay tient le prix ;
@@ -48,6 +48,8 @@ import { regleBaisseDe, baisseDue } from '../../src/reglesAuto.js';
 // (22 déc., bilan-vacances) Le mode vacances / « Tout arrêter » de l'app : le passage horaire ne touche pas un vendeur en pause.
 import { pauseServeur, CLE_PAUSE } from '../../src/pauseVacances.js';
 import { palierSuivant } from '../../src/negociationPaliers.js';
+// (24 déc., propositions 211 et 212) « Ne pas toucher » (par identité : le N°, ou l'annonce `ebay:id`) — la règle de l'app.
+import { gaProtege, NE_PAS_TOUCHER_CLE } from '../../src/gardesAutomatismes.js';
 import { seuilMiniEbay, jugerSeuil, seuilsARetirer, sourcesAllumees } from '../../src/ebay/automatismes.js';   // (4 déc., F1) E7 : le seuil natif = SON prix mini
 import { reglagesCompte, avecReglages, allumes, unAllume, regleBaissePour, reglagesPaliersPour, planchersDit, plancherEbay, presente, majorationDe,
   ligneMasse, MASSE_MAX, JOURNAL_MAX, PLANCHERS_CLE, MAJORATION_CLE } from '../../src/ebay/automatismes.js';
@@ -58,7 +60,8 @@ import { vveNormal, apercuStockVve, cleNumVve } from '../../src/ebay/vintedVersE
 import { randomUUID } from 'node:crypto';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { avecAppelsEbay, bilanAppels } from './ebay-appels.js';   // (22 déc., ebay-poli) le passage du cron aussi : délai ET appels comptés par vendeur (ebay-appels.js)
-import { televerserPhotoEbay } from './ebay-photo.js';   // (22 déc., lot ebay-poli) la copie marquée de la publication automatique
+import { televerserPhotoEbay } from './ebay-photo.js';
+import { ouvrirPrixRef } from './prix-reference.js';   // (23 déc.) le prix de référence de SA règle générale (ligne synchronisée)   // (22 déc., lot ebay-poli) la copie marquée de la publication automatique
 
 export const ID_AUTO = 'ebay_tokens_automatismes';
 export const JOURNAL_OFFRES = 'ebay_offres_envoyees';
@@ -313,21 +316,56 @@ export async function passageCompte(k) {
   // Relire UNE annonce chez eBay (GetItem) : la vérité au moment du geste.
   const relire = async (id) => { const g = await k.client.trading('GetItem', `<ItemID>${id}</ItemID><DetailLevel>ReturnAll</DetailLevel>`); return g.ok ? lireItemRelance(g.xml) : null; };
   const identite = (a) => { const num = numDeAnnonce(a, k.mk); return num; };
-  const plancherDe = (num) => (pd ? null : plancherEbay(k.planchers, num, k.maj));
+  // (23 déc.) `prixC` : le prix eBay affiché, la base de SA règle générale sans prix mini (l'achat + 10 % est RETIRÉ).
+  const plancherDe = (num, prixC = null) => (pd ? null : plancherEbay(k.planchers, num, k.maj, prixC));
+  // LE PRIX DE RÉFÉRENCE de SA règle générale pour CETTE annonce (`ouvrirPrixRef`, ligne synchronisée `vrm_prix_ref`, la même
+  // que l'extension) : le plus haut prix vu, jamais redescendu — la baisse, les offres et les contre-offres ont le MÊME plancher.
+  const refPrixDe = (a, deja = null) => {
+    const p = centimes(a && a.prix);
+    if (k.prixRef) return k.prixRef.de('ebay:' + String(a.itemId), Number.isInteger(p) ? p : null, deja);
+    return Math.max(Number.isInteger(p) ? p : 0, Number.isInteger(deja) ? deja : 0) || null;
+  };
+  const refEtat = (id) => { const d = obj(k.etat && k.etat.baisses && k.etat.baisses[id]); return d ? Math.max(Number(d.ref) || 0, Number(d.de) || 0) || null : null; };
+  // (24 déc., proposition 212) « NE PAS TOUCHER » : un article qu'il a sorti de tous les automatismes (son N° ou cette annonce).
+  // La liste pas lue (`undefined`) ⇒ aucun geste (« pas su » ne vaut pas « personne ») ; absente ⇒ rien de protégé.
+  const npt = Object.prototype.hasOwnProperty.call(k, 'nePasToucher') ? k.nePasToucher : null;   // le passage d'un compte la pose toujours
+  const protege = (id, num) => (npt === undefined ? 'npt-pas-su' : gaProtege(npt, { numero: num, annonces: [{ site: 'ebay', id }] }) ? 'ne-pas-toucher' : '');
 
   // 2. E1 — LA BAISSE PAR RÈGLE (la même que Vinted : `baisseDue`).
   if (R.baisse.actif) {
     const regle = regleBaisseDe(regleBaissePour(R), 'ebay');
+    // (24 déc., proposition 211) UNE OFFRE (Best Offer) EN ATTENTE ⇒ PAS DE BAISSE : l'acheteur attend la réponse, VRM ne baisse
+    // pas le prix sous son nez. Les offres actives sont lues (GetBestOffers, toutes les pages, au plus 5) ; une lecture ratée ou
+    // incomplète ⇒ `null` (pas su) ⇒ aucune baisse ce passage-ci (une baisse faite à tort ne se rattrape pas).
+    let enOffre = null;
+    if (actives.length) {
+      const ids = new Set(); let complet = true;
+      for (let p = 1; p <= 5; p++) {
+        const g = await k.client.trading('GetBestOffers', `<BestOfferStatus>Active</BestOfferStatus><Pagination><EntriesPerPage>200</EntriesPerPage><PageNumber>${p}</PageNumber></Pagination>`);
+        const root = g && g.ok ? lireXmlEbay(g.xml, 'GetBestOffers') : null;
+        if (!root) { complet = false; break; }
+        for (const o of offresEbay(root)) if (['Active', 'Pending'].includes(o.status) && !(o.expiresAt && !(Date.parse(o.expiresAt) > t))) ids.add(String(o.itemId));
+        const pages = Number(String((root.PaginationResult && root.PaginationResult.TotalNumberOfPages) || '1'));
+        if (!(Number.isFinite(pages) && pages > p)) break;
+        if (p === 5) complet = false;
+      }
+      enOffre = complet ? ids : null;
+    }
     for (const a of actives) {
       if (!peut('baisse')) break;
       const num = identite(a);
       if (!num) { await saute('baisse', a.itemId, '', 'sans-identite'); continue; }
+      { const pr = protege(a.itemId, num); if (pr) { await saute('baisse', a.itemId, num, pr); continue; } }
+      if (enOffre === null) { await saute('baisse', a.itemId, num, 'offres-pas-sues'); continue; }
+      if (enOffre.has(String(a.itemId))) { await saute('baisse', a.itemId, num, 'offre-en-attente'); continue; }
       if (pd) { await saute('baisse', a.itemId, num, 'plancher-' + pd); continue; }
-      const pl = plancherDe(num);
-      if (!pl) { await saute('baisse', a.itemId, num, 'sans-plancher'); continue; }
       if (a.devise && a.devise !== devise) continue;
       const prixC = centimes(a.prix);
       const der = obj(k.etat.baisses[a.itemId]);
+      // La base de SA règle générale : le plus haut prix vu pour cette annonce (jamais redescendu par les baisses).
+      const refC = refPrixDe(a, Math.max(Number(der && der.ref) || 0, Number(der && der.de) || 0) || null);
+      const pl = plancherDe(num, refC);
+      if (!pl) { await saute('baisse', a.itemId, num, 'sans-plancher'); continue; }
       if (der && der.etat === 'en-cours') {                               // un geste pas fini n'est jamais refait seul
         if (!(t - (Number(der.at) || 0) > EN_COURS_COUPE_MS)) { await saute('baisse', a.itemId, num, 'en-cours'); continue; }
         // Coupé : la vérité chez eBay (GetItem), jamais une nouvelle Revise dans ce passage.
@@ -335,7 +373,7 @@ export async function passageCompte(k) {
         const luC = lu && lu.itemId === a.itemId ? centimes(lu.prix) : null;
         const etat = luC != null && luC === der.a ? 'fait' : luC != null && luC === der.de ? 'refuse' : 'incertain';
         const raison = etat === 'fait' ? 'coupee-relue' : etat === 'refuse' ? 'coupee' : luC == null ? 'coupee-pas-relue' : 'coupee-ecart';
-        if (!(await noter((c, j) => { c.baisses[a.itemId] = { at: Number(der.at) || t, etat, de: der.de, a: der.a }; j({ at: t, moteur: 'baisse', itemId: a.itemId, num, devise, avantC: der.de, apresC: der.a, plancherC: pl.c, etat, raison }); }))) break;
+        if (!(await noter((c, j) => { c.baisses[a.itemId] = { at: Number(der.at) || t, etat, de: der.de, a: der.a, ref: refC }; j({ at: t, moteur: 'baisse', itemId: a.itemId, num, devise, avantC: der.de, apresC: der.a, plancherC: pl.c, etat, raison }); }))) break;
         continue;
       }
       const depuis = Math.max(Date.parse(a.debut || '') || 0, der ? Number(der.at) || 0 : 0);
@@ -350,13 +388,13 @@ export async function passageCompte(k) {
       const g = gardePrixRegle({ prixC: d.vouluC, actuelC: prixC, plancher: pl, mode: 'auto' });
       if (!g.ok || d.vouluC < pl.c) { await saute('baisse', a.itemId, num, 'garde'); continue; }
       if (k.finA - (k.horloge ? k.horloge() : Date.now()) < GESTE_RESERVE_MS) break;   // plus le temps d'un geste entier
-      if (!(await noter((c) => { c.baisses[a.itemId] = { at: t, etat: 'en-cours', de: prixC, a: d.vouluC }; }))) break;
+      if (!(await noter((c) => { c.baisses[a.itemId] = { at: t, etat: 'en-cours', de: prixC, a: d.vouluC, ref: refC }; }))) break;
       const w = await k.client.trading('ReviseInventoryStatus', `<InventoryStatus><ItemID>${a.itemId}</ItemID><StartPrice>${montantXml(d.vouluC)}</StartPrice></InventoryStatus>`, true);
       let etat, raison = '';
       if (w.ok) { const apres = await relire(a.itemId); etat = apres && centimes(apres.prix) === d.vouluC ? 'fait' : 'incertain'; if (etat === 'incertain') raison = 'pas-relu'; }
       else if (w.refus) { etat = 'refuse'; raison = w.err || 'refus'; }
       else { etat = 'incertain'; raison = 'sans-reponse'; }
-      await noter((c, j) => { c.baisses[a.itemId] = { at: t, etat, de: prixC, a: d.vouluC }; j({ at: t, moteur: 'baisse', itemId: a.itemId, num, devise, avantC: prixC, apresC: d.vouluC, plancherC: pl.c, etat, raison }); });
+      await noter((c, j) => { c.baisses[a.itemId] = { at: t, etat, de: prixC, a: d.vouluC, ref: refC }; j({ at: t, moteur: 'baisse', itemId: a.itemId, num, devise, avantC: prixC, apresC: d.vouluC, plancherC: pl.c, etat, raison }); });
       await fin('baisse', a.itemId, num, etat, raison);
     }
   }
@@ -394,8 +432,9 @@ export async function passageCompte(k) {
       if (!a) continue;
       const num = identite(a);
       if (!num) { await saute('offres', id, '', 'sans-identite'); continue; }
+      { const pr = protege(id, num); if (pr) { await saute('offres', id, num, pr); continue; } }
       if (pd) { await saute('offres', id, num, 'plancher-' + pd); continue; }
-      const pl = plancherDe(num);
+      const pl = plancherDe(num, refPrixDe(a, refEtat(a.itemId)));
       if (!pl) { await saute('offres', id, num, 'sans-plancher'); continue; }
       tente('offres');
       const lu = await relire(id);
@@ -429,8 +468,9 @@ export async function passageCompte(k) {
       if (!a) continue;
       const num = identite(a);
       if (!num) { await saute('paliers', o.itemId, '', 'sans-identite'); continue; }
+      { const pr = protege(o.itemId, num); if (pr) { await saute('paliers', o.itemId, num, pr); continue; } }
       if (pd) { await saute('paliers', o.itemId, num, 'plancher-' + pd); continue; }
-      const pl = plancherDe(num);
+      const pl = plancherDe(num, refPrixDe(a, refEtat(a.itemId)));
       if (!pl) { await saute('paliers', o.itemId, num, 'sans-plancher'); continue; }
       if (o.currency !== devise || (a.devise && a.devise !== devise)) continue;
       const prixC = centimes(a.prix), offreC = centimes(o.price);
@@ -454,7 +494,7 @@ export async function passageCompte(k) {
       const ids = [...(neg.offres || []), o.id].slice(-12);
       if (!(await noter((c) => { c.paliers[cle] = { joues, offres: ids, at: t, etat: 'en-cours' }; }))) break;
       // (22 déc., lot ebay-poli) La phrase du vendeur (`SellerResponse`, 250 car.) : SEUL le montant de la contre-offre, ≥ plancher.
-      const phrase = R.ia.actif ? phraseContreOffre({ contreC, plancherC: pl.c, finale: !!r.finale, langue: (k.marche && k.marche.langue) || 'fr', profil: R.ia.profil }) : '';
+      const phrase = R.ia.actif ? phraseContreOffre({ contreC, plancherC: pl.c, finale: !!r.finale, langue: (k.marche && k.marche.langue) || 'fr', profil: R.ia.profil, devise }) : '';   // (24 déc., point 26) la devise de l'offre
       const w = await contreOffrePalier(k.client, { itemId: o.itemId, offreId: o.id, devise, contreC, quantite: o.quantity, phrase });
       const etat = w.ok ? 'fait' : w.refus ? 'refuse' : 'incertain';
       await noter((c, j) => { c.paliers[cle] = { joues, offres: ids, at: t, etat }; j({ at: t, moteur: 'paliers', itemId: o.itemId, num, devise, avantC: offreC, apresC: contreC, plancherC: pl.c, palier: r.i + 1, finale: !!r.finale, etat, raison: etat === 'refuse' ? (w.err || 'refus') : etat === 'incertain' ? 'sans-reponse' : '' }); });
@@ -507,6 +547,7 @@ export async function passageCompte(k) {
       if (obj(k.etat.relances[a.itemId]) || a.relanceeEn) continue;
       const num = identite(a);
       if (!num) { await saute('relance', a.itemId, '', 'sans-identite'); continue; }
+      { const pr = protege(a.itemId, num); if (pr) { await saute('relance', a.itemId, num, pr); continue; } }
       const pr = presente(k.planchers, num, t);
       if (pr !== true) { await saute('relance', a.itemId, num, pr === null ? 'presence-pas-sue' : 'pas-prouvee'); continue; }
       if (enLigne.has(num)) { await saute('relance', a.itemId, num, 'deja-en-ligne'); continue; }
@@ -719,7 +760,11 @@ async function passerUnCompteBrut(deps) {
       if (reg === undefined) return undefined;
       return presenceEbay({ comptes: deps.comptesActifs(reg), jetonDe: (c) => ((c && c.suffixe || '') === suffixe ? at : accessToken(owner, c.suffixe || '')), fetcher, mk: lv.mk });
     } : undefined };
+  // (24 déc., proposition 212) « Ne pas toucher » : le TEXTE de `main->>vrm_ne_pas_toucher` (undefined = pas su ⇒ aucun geste).
+  { const tx = await lireReglageVendeur(NE_PAS_TOUCHER_CLE, owner).catch(() => undefined); if (tx === undefined) k.nePasToucher = undefined; else if (!tx) k.nePasToucher = null; else { try { k.nePasToucher = JSON.parse(tx); } catch (_) { k.nePasToucher = undefined; } } }
+  k.prixRef = await ouvrirPrixRef({ lireDonnee, modifierDonnee, owner });
   const bilan = await passageCompte(k);
+  await k.prixRef.fermer();
   await modifierDonnee(ID_AUTO, owner, surCompte(ref, (x) => { x.dernier = { at: maintenant, ...bilan }; })).catch(() => null);
   return { ref, ...bilan };
 }
@@ -785,7 +830,7 @@ export function creerAutomatismesEbay(d) {
   async function lire(b, ctx) {
     const ref = refDe(ctx.compte);
     const e = await etatDe(ctx.owner);
-    if (e === undefined) return refus(503, 'pas-su', 'Je n\'ai pas pu relire tes automatismes eBay — rien n\'a changé. Réessaie dans un moment.');
+    if (e === undefined) return refus(503, 'pas-su', 'Je n\'ai pas pu relire tes automatisations eBay — rien n\'a changé. Réessaie dans un moment.');
     const lv = await lectureVendeur({ owner: ctx.owner, lireReglageVendeur: d.lireReglageVendeur });
     const pd = lv.planchers === undefined ? 'pas-su' : planchersDit(lv.planchers);
     const maj = majorationDe(lv.majoration, ref);
@@ -798,8 +843,8 @@ export function creerAutomatismesEbay(d) {
         const ls = await c.client.trading('GetMyeBaySelling', '<ActiveList><Include>true</Include><Pagination><EntriesPerPage>200</EntriesPerPage><PageNumber>1</PageNumber></Pagination></ActiveList>');
         const l = ls.ok ? annoncesDe(ls.xml, 'ActiveList') : null;
         if (!l) raisonAnnonces = 'pas-lu';
-        else annonces = l.map((a) => { const num = lv.mk === undefined ? '' : numDeAnnonce(a, lv.mk); const pl = num && !pd && enEuros ? plancherEbay(lv.planchers, num, maj) : null;
-          return { itemId: a.itemId, titre: a.titre, prixC: centimes(a.prix), devise: a.devise || '', num, plancherC: pl ? pl.c : null, observateurs: a.observateurs, photo: a.photo, debut: a.debut, url: lienAnnonce(d.marche(), a.itemId) }; });
+        else { const pr = await ouvrirPrixRef({ lireDonnee: d.lireDonnee, owner: ctx.owner }); annonces = l.map((a) => { const num = lv.mk === undefined ? '' : numDeAnnonce(a, lv.mk); const pl = num && !pd && enEuros ? plancherEbay(lv.planchers, num, maj, pr.de('ebay:' + String(a.itemId), centimes(a.prix))) : null;
+          return { itemId: a.itemId, titre: a.titre, prixC: centimes(a.prix), devise: a.devise || '', num, plancherC: pl ? pl.c : null, observateurs: a.observateurs, photo: a.photo, debut: a.debut, url: lienAnnonce(d.marche(), a.itemId) }; }); }
       }
     }
     // (22 déc. soir) LES COMPTES SOURCES : la liste de ses comptes Vinted (uid, pseudo, lu) et, sur demande, l'APERÇU du stock
@@ -831,11 +876,11 @@ export function creerAutomatismesEbay(d) {
     const ref = refDe(ctx.compte);
     if (!obj(b.reglages)) return refus(400, 'reglages', 'Réglages illisibles — rien n\'a changé.');
     const e = await etatDe(ctx.owner);
-    if (e === undefined) return refus(503, 'pas-su', 'Je n\'ai pas pu relire tes automatismes eBay — rien n\'a changé.');
+    if (e === undefined) return refus(503, 'pas-su', 'Je n\'ai pas pu relire tes automatisations eBay — rien n\'a changé.');
     const avant = e.comptes[ref] ? e.comptes[ref].reglages : reglagesCompte(null);
     const apres = avecReglages(avant, b.reglages);
     const neufs = allumes(avant, apres);
-    if (neufs.length && b.confirme !== true) return refus(400, 'confirmation', 'Confirme pour allumer cet automatisme — rien n\'a changé.', { allumes: neufs });
+    if (neufs.length && b.confirme !== true) return refus(400, 'confirmation', 'Confirme pour allumer cette automatisation — rien n\'a changé.', { allumes: neufs });
     // (9 déc., E8) Allumé : l'heure de l'allumage est posée ICI (seules les annonces Vinted mises en ligne après comptent)
     // et la photographie des annonces déjà là est refaite au prochain passage. Ce qui a déjà été tenté reste noté.
     const allumeVinted = neufs.includes('vinted');
@@ -909,6 +954,7 @@ export function creerAutomatismesEbay(d) {
     const maj = lv ? majorationDe(lv.majoration, ref) : 0;
     const pd = lv ? planchersDit(lv.planchers) : null;
     const res = [];
+    let prRef = null;   // (23 déc.) le prix de référence de SA règle générale (ligne synchronisée)
     for (const l of lignes) {
       const id = String(l.itemId);
       if (op === 'fin') {
@@ -920,7 +966,8 @@ export function creerAutomatismesEbay(d) {
       const prixC = centimes(l.prixVu);
       if (!a) { res.push({ itemId: id, ok: false, etat: 'refuse', raison: 'plus-en-ligne' }); continue; }
       const num = numDeAnnonce(a, lv.mk);
-      const pl = num && !pd ? plancherEbay(lv.planchers, num, maj) : null;
+      if (!prRef) prRef = await ouvrirPrixRef({ lireDonnee: d.lireDonnee, modifierDonnee: d.modifierDonnee, owner: ctx.owner });
+      const pl = num && !pd ? plancherEbay(lv.planchers, num, maj, prRef.de('ebay:' + id, prixC)) : null;
       const lm = ligneMasse({ op, prixC, valeur: op === 'pct' ? b.pct : b.prix, plancher: pl });
       if (!lm.ok) { res.push({ itemId: id, num, ok: false, etat: 'refuse', raison: lm.raison, apresC: lm.apresC ?? null, plancherC: pl ? pl.c : null }); continue; }
       const r = await d.reviser({ itemId: id, price: montantXml(lm.apresC), prixVu: montantXml(prixC), confirme: true, gardeConfirmeC: lm.apresC }, ctx);
@@ -928,6 +975,7 @@ export function creerAutomatismesEbay(d) {
       res.push({ itemId: id, num, ok: okR, etat: okR ? 'fait' : r && r.status === 504 ? 'incertain' : 'refuse', raison: okR ? '' : (r && r.body && (r.body.reason || 'refus')) || 'refus', avantC: prixC, apresC: lm.apresC, plancherC: pl ? pl.c : null });
     }
     const t = Date.now();
+    if (prRef) await prRef.fermer();
     await d.modifierDonnee(ID_AUTO, ctx.owner, surCompte(ref, (c, j) => { for (const x of res) j({ at: t, moteur: 'masse', op, itemId: x.itemId, num: x.num || '', avantC: x.avantC ?? null, apresC: x.apresC ?? null, etat: x.etat, raison: x.raison }); })).catch(() => null);
     return { status: 200, body: { ok: true, op, lignes: res, faites: res.filter((x) => x.ok).length } };
   }

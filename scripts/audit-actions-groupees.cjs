@@ -77,8 +77,13 @@ const art = (n, { prix = 85, mini = null, achat = null, site = 'vinted', compte 
   // ── A. LE PLANCHER ───────────────────────────────────────────────────────────────────────────────────────────────
   const pA = G.planBaisse([art(1, { prix: 85, mini: 70 })], { mode: 'pct', valeur: '30' }, oui);
   dit(pA.length === 1 && pA[0].etat === 'part' && pA[0].versC === 7000 && pA[0].remonte === true, 'A1 −30 % sur 85 € avec un prix mini de 70 € ⇒ 70 € (remontée au prix mini, dite)', pA);
-  const pB = G.planBaisse([art(2, { prix: 60, achat: 40 })], { mode: 'pct', valeur: '50' }, oui);
-  dit(pB[0] && pB[0].etat === 'part' && pB[0].versC === 4400 && pB[0].plancher.de === 'achat', 'A2 sans prix mini, achat 40 € ⇒ jamais sous 44 € (achat + 10 %)', pB);
+  // (23 déc.) sans prix mini : SA règle générale sur le prix de référence ; le prix d'achat seul ne fait plus de plancher.
+  const RG = { v: 1, pct: 74 };
+  const pB = G.planBaisse([art(2, { prix: 60, achat: 40 })], { mode: 'pct', valeur: '50' }, oui, { regle: RG });
+  const pB0 = G.planBaisse([art(2, { prix: 60, achat: 40 })], { mode: 'pct', valeur: '50' }, oui);
+  const pBr = G.planBaisse([art(2, { prix: 60, achat: 40 })], { mode: 'pct', valeur: '50' }, oui, { regle: RG, prixRefs: { 'vinted:91000002': 10000 } });
+  dit(pB[0] && pB[0].etat === 'part' && pB[0].versC === 4500 && pB[0].plancher.de === 'regle' && pB0[0] && pB0[0].etat !== 'part' && pBr[0] && pBr[0].etat !== 'part',
+    'A2 sans prix mini : SA règle générale (74 % de 60 € ⇒ 45 €) ; l’achat seul ⇒ rien ; sur le prix de référence (100 € ⇒ 74 € ≥ 60 €) ⇒ rien', [pB[0], pB0[0] && pB0[0].raison, pBr[0] && pBr[0].raison]);
   const pC = G.planBaisse([art(3, { prix: 60 })], { mode: 'pct', valeur: '10' }, oui);
   dit(pC[0] && pC[0].etat === 'saute' && pC[0].raison === 'sans-plancher' && G.commandesBaisse(pC).length === 0, 'A3 ni prix mini ni achat ⇒ SAUTÉ (« sans plancher »), aucune commande', pC);
   const pD = G.planBaisse([art(4, { prix: 50, mini: 50 })], { mode: 'pct', valeur: '10' }, oui);
@@ -161,7 +166,7 @@ const art = (n, { prix = 85, mini = null, achat = null, site = 'vinted', compte 
     // Une commande BRUTE (sans passer par l'app) : l'empreinte calculée par l'extension elle-même.
     const brute = (c) => { const d = { v: 1, geste: c.geste, site: c.site, compte: c.compte, args: c.args, pour: '0f0e0d0c-0000-4000-8000-000000000001', demandeLe: Date.now(), expire: Date.now() + 3600e3, etat: 'attente' }; d.empreinte = f.ctx.adistEmpreinte(d); return f.ctx.adistCommande(d); };
     deposes.length = 0;
-    const p5 = G.planBaisse([art(50, { prix: 85, mini: 70 }), art(51, { prix: 60, achat: 40, site: 'leboncoin', compte: 'lbcA', annonces: [{ site: 'leboncoin', id: '2900000051', compte: 'lbc-account:lbcA', prix: 60, etat: 'enligne' }] })], { mode: 'pct', valeur: '50' }, juger);
+    const p5 = G.planBaisse([art(50, { prix: 85, mini: 70 }), art(51, { prix: 60, mini: 44, site: 'leboncoin', compte: 'lbcA', annonces: [{ site: 'leboncoin', id: '2900000051', compte: 'lbc-account:lbcA', prix: 60, etat: 'enligne' }] })], { mode: 'pct', valeur: '50' }, juger);
     await Porte.envoyerSerie('baisser', 'prix', G.commandesBaisse(p5));
     const pm = G.planMasquer([art(52)], true, juger);
     await Porte.envoyerSerie('masquer', 'masquer', G.commandesMasquer(pm));

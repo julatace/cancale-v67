@@ -20,21 +20,11 @@ export default {
   "ms.g.tes": "Your sites",
   "ms.g.autres": "Other sites",
   "ms.pourquoi": "eBay links through its official sign-in. Vinted, Leboncoin and Vestiaire link through the extension: open the site on your computer, signed in, and VRM sees it by itself. Nothing is ticked by hand.",
-  "ms.e.relie": {
-    "one": "Linked · {n} account",
-    "other": "Linked · {n} accounts"
-  },
-  "ms.e.pasrelie": "Not linked",
-  "ms.e.arouvrir": "Reopen",
-  "ms.e.arelier": "Relink",
   "ms.e.passu": "Unknown",
-  "ms.e.lecture": "Checking…",
   "ms.p.lecture": " ",
   "ms.p.passu": "Read failed, try again",
   "ms.p.ebay": "Connect your eBay account, once",
   "ms.p.ebay.delie": "The eBay sign-in must be redone",
-  "ms.p.relie.ebay": "Read through the eBay sign-in",
-  "ms.p.relie.lu": "Read {age}",
   "ms.p.relie": "VRM reads it by itself",
   "ms.p.ordinateur": "From your computer",
   "ms.p.installer": "Install the extension first",
@@ -50,7 +40,7 @@ export default {
   "ms.g.installer": "Install",
   "ms.g.relier": "Link",
   "ms.g.ouvrir": "Open",
-  "ms.g.relire": "Retry",
+  "ms.g.relire": "Try again",
   "ms.age.instant": "just now",
   "ms.age.min": "{n} min ago",
   "ms.age.h": "{n} h ago",
@@ -63,5 +53,6 @@ export default {
     "other": "Not linked yet"
   },
   "ms.vide.phrase": "{site} is not linked",
-  "ms.vide.tous": "Vinted, Leboncoin, Vestiaire, eBay"
+  "ms.vide.tous": "Vinted, Leboncoin, Vestiaire, eBay",
+  "mc.compteSite": "{site} account {n}"
 };

@@ -140,6 +140,7 @@ jobs:
           # (11 déc., vc-messages-banc) + vestiaire-messages-comptes : Messages · Vestiaire (comptes séparés, pied gardé par peutAgir) et la vente Vestiaire
           # avec le logo de son site dans Ventes (rangée visible) — rouge sur main sans que la CI le voie.
           # (12 déc., studio-ouverture) + studio-photo (part 1) : le studio s'ouvre de la fiche et en deux touchers (Menu → Photos à 390), cadre, détourage local, aucun service payant.
+          # (12 déc., onglets-justes) + ile-mis-a-jour (part 2) : « Mis à jour à … » ne cache jamais le titre ni un contrôle du haut.
           # (12 déc., ventes-ligne-etat) + ventes-ligne-etat (part 2) : la ligne d'état de Ventes se referme quand elle n'a rien à dire (plus de trou sous « Imprimer »).
           # (12 déc., notifs-iphone) + notifs-iphone (part 3) : les pop-up comme une notification d'iPhone (icône VRM, « VRM · maintenant »,
           # titre, une ligne ; part seule, glisser, toucher), aucune tête de robot, aucune place réservée — rouge sur le code d'avant.
@@ -204,7 +205,7 @@ jobs:
           # (21 déc., bancs-publier) + atelier-vente (part 2, ~7 min) : le studio — « Photo » = viseur natif au téléphone (aucun flux), dossier
           # enregistré sur SON toucher, marquage n sur N, vrac trié en paquets, IA ordinateur seul ; 390 et 1512, `--prouve` 6/6.
           # (21 déc., train app 3) + barre-sites-prouves, puces-egales, imprimer-ligne venus de la part 3 (~3 min).
-            lot: argent-pas-calcule ventes-email-annonces ligne-transport rangees-articles charge-navigateur@SCENARIOS=prouve francais-filet@ECRANS=journee,ventes,messages,achats ventes-une-voix ventes-ligne-etat apercu-net etiquetage-ecrans studio-qualite attente-levee espace-demo messages-etat-frais accessibilite@BANC_LARGEUR=1512 lectures-locales rendus-moteur ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide accessibilite-clavier chiffres-coherents ventes-ligne-propre garde-ecrans compta-export paires-dorment achats-export suivi-urssaf compta-claire morceau-rate-message choix-compte seuils-prevision iphone-reprise prix-mini-en-ligne pannes-balayage@MODES=p401,p429 pannes-balayage@MODES=api,coupe argent-ecrans traduction-rendue@LANGUES=es atelier-vente notif-choix fete-vente relier-colonnes compte-pro-siret@LARGEURS=1512 photos-nettes fiche-mini-auto apercu-cache-cache barre-sites-prouves puces-egales imprimer-ligne
+            lot: argent-pas-calcule ventes-email-annonces ligne-transport rangees-articles charge-navigateur@SCENARIOS=prouve francais-filet@ECRANS=journee,ventes,messages,achats ventes-une-voix ventes-ligne-etat apercu-net etiquetage-ecrans studio-qualite attente-levee espace-demo messages-etat-frais accessibilite@BANC_LARGEUR=1512 lectures-locales rendus-moteur ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide accessibilite-clavier chiffres-coherents ventes-ligne-propre garde-ecrans compta-export paires-dorment achats-export suivi-urssaf compta-claire morceau-rate-message choix-compte seuils-prevision iphone-reprise prix-mini-en-ligne pannes-balayage@MODES=p401,p429 pannes-balayage@MODES=api,coupe argent-ecrans traduction-rendue@LANGUES=es atelier-vente notif-choix fete-vente relier-colonnes compte-pro-siret@LARGEURS=1512 photos-nettes fiche-mini-auto apercu-cache-cache barre-sites-prouves puces-egales imprimer-ligne ebay-write ebay-relecture-cron ebay-gestion ile-mis-a-jour
           # (13 déc., annulation-email) + annulation-email (part 3, ~2 min) : la vente annulée par e-mail sort d'« à envoyer ».
           # (16 déc., vente-mail-direct) + vente-mail-annonce-direct (part 3, ~3 min) : l'e-mail de vente rangé APP OUVERTE sort SON annonce
           # (la photo exacte, 1 sur 50 identiques) d'« En ligne » sans recharger ; sans identité rien ne sort (rouge sur main : jamais).
@@ -218,6 +219,10 @@ jobs:
           # autre onglet, verrou du code), l'état VISIBLE une fois connecté (tout petit panneau, question d'accord) et la feuille d'accord
           # LISIBLE (contrastes ≥ 4,5:1, rouge sur 5.706 : titre 1,04:1, « Refuser » 1,24:1) — il pourrissait hors CI (15 rouges sur main).
           - part: 3
+          # (24 déc., bancs-ebay) + ebay-write, ebay-relecture-cron, ebay-gestion (part 2, sans navigateur, < 1 min en CI) : les routes eBay
+          # EXÉCUTÉES (publier/vérifier/réviser, relecture du cron et réponse à un message, gestion des offres et colis) ; aucun banc eBay
+          # n'était en CI et les trois étaient rouges sur main parce qu'ils servaient une forme fausse (res sans setHeader, rpc/vrm_acces en
+          # liste, GetMyeBayBuying servi en GetMyeBaySelling, offre encore « Pending » relue après la réponse).
           # (21 déc., train app 3) part 3 annulée à 45 min (≈ 46 min de bancs) : fete-vente, relier-colonnes et compte-pro-siret@LARGEURS=1512
           # passent en part 2 (31 min).
           # (21 déc., fete-robot) + fete-vente (part 2, ~3 min) : la fête du robot jouée UNE fois sur deux ventes PROUVÉES neuves (« +2 ventes »),
@@ -316,7 +321,7 @@ jobs:
     name: Vitesse d'ouverture (Ventes, non bloquant)
     needs: construire
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
@@ -342,9 +347,22 @@ jobs:
         env:
           # 12 (5 déc.) : les N° sous réseau lent (forme réelle des données) — la logique est gardée, bloquante, par
           # audit-numeros-deja-pris ; ce scénario dit si la course revient dans des conditions réelles.
-          SEUL: '11,12'
+          # 13 (20 déc., ventes-3s) : les vagues de lectures de Ventes (processeur libre, base à 1 s) — des lectures remises en
+          # série ajoutent des vagues (BANC_MUTANT=serie ⇒ rouge).
+          SEUL: '11,12,13'
           SEUILS_11: 'copie=1000,chaud=3000,froid=3000'
         run: node scripts/bancs/ouverture.cjs dist-a dist-b
+      - name: Les autres écrans (mesure seulement)
+        # (12 déc., vitesse-12dec) Le même scénario 11 pour Aujourd'hui, Annonces, Achats (les colis à retirer ; les colis à envoyer vivent dans Ventes), Messages au téléphone (390, CPU ×4,
+        # 4G lente) et pour les cinq écrans à l'ordinateur (1512, souris, sans bridage). Aucune cible : les nombres sont dans
+        # le journal à chaque passage, pour comparer une branche à main écran par écran. Le jugement reste à l'étape d'avant.
+        if: always()
+        continue-on-error: true
+        env:
+          SEUL: '11'
+        run: |
+          for e in journee annonces achats messages; do echo "── $e · 390"; BANC_ECRAN=$e node scripts/bancs/ouverture.cjs dist-a dist-b || true; done
+          for e in journee ventes annonces achats messages; do echo "── $e · 1512"; LARGEUR_11=1512 BANC_ECRAN=$e node scripts/bancs/ouverture.cjs dist-a dist-b || true; done
 
   e2e-extension:
     # (11 nov.) L'APP ET LA VRAIE EXTENSION ENSEMBLE : un vrai Chromium (nouveau

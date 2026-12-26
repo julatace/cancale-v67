@@ -141,7 +141,7 @@ if (args.includes('--prouve')) {
   dit(c2499.creer && c2499.creer.montant_centimes === 499 && c2499.creer.taux_pourcent === 20, 'C3 24,99 € payés ⇒ 4,99 €, taux 20 rangé', JSON.stringify(c2499.creer && { m: c2499.creer.montant_centimes, t: c2499.creer.taux_pourcent }));
   const cAn = dec(facture({ paye: 24990, annuel: true }));
   dit(cAn.creer && cAn.creer.montant_centimes === 4998 && cAn.creer.intervalle === 'year', 'C4 plan annuel 249,90 € ⇒ 49,98 € sur la facture annuelle, intervalle « year »', JSON.stringify(cAn.creer && { m: cAn.creer.montant_centimes, i: cAn.creer.intervalle }));
-  dit(cAn.creer && Date.parse(cAn.creer.due_le) - Date.parse(cAn.creer.paye_le) === 14 * J, 'C5 annuel : due 14 jours après le paiement');
+  dit(cAn.creer && Date.parse(cAn.creer.due_le) - Date.parse(cAn.creer.paye_le) === 30 * J, 'C5 annuel : due 30 jours après le paiement (23 déc.)');
   const cRem = dec(facture({ paye: 1749 }));
   dit(cRem.creer && cRem.creer.montant_centimes === 349, 'C6 remise −30 % (24,99 ⇒ 17,49 payés) ⇒ 3,49 € (20 % du PAYÉ)', cRem.creer && cRem.creer.montant_centimes);
   const partiel = { ...c1999.creer, rembourse_centimes: 100 };
@@ -274,8 +274,14 @@ if (args.includes('--prouve')) {
   dit(S.decisionVersementAuto({ ...base, beneficiaire: { ...ben, connect_pret: false } }).rien === 'compte-pas-pret', 'V7 compte Express pas prêt (identité pas vérifiée) ⇒ aucun euro');
   dit(S.decisionVersementAuto({ ...base, mois: null }).rien === 'pas-su' && S.decisionVersementAuto({ ...base, transferts: null }).rien === 'pas-su', 'V8 une lecture ratée ⇒ rien ne part');
   dit(['prepare', 'refuse', 'a-verifier'].every((e) => S.decisionVersementAuto({ ...base, transferts: [{ cle: 'x', etat: e }] }).rien === 'en-suspens'), 'V9 un versement en suspens (préparé, refusé, à vérifier) ⇒ rien n’est retenté');
-  dit(S.decisionVersementAuto({ ...base, transferts: [{ cle: 'x', etat: 'envoye' }] }).verser.cle !== v0.verser.cle, 'V10 après un versement envoyé, le suivant a une AUTRE clé');
-  dit(S.decisionVersementAuto({ ...base, mois: [...moisV, { mois: '2026-12', resteCentimes: -200 }] }).rien === 'trop-verse', 'V11 un mois trop versé ⇒ Julien règle, rien ne part');
+  // (23 déc., affiliation) UN versement par bénéficiaire et par mois (Paris) : la clé porte le mois.
+  const cleNov = v0.verser.cle.replace(/-(\d{6})-(\d+)$/, '-202611-1');
+  dit(S.decisionVersementAuto({ ...base, transferts: [{ cle: cleNov, etat: 'envoye' }] }).verser.cle !== cleNov, 'V10 après un versement envoyé un AUTRE mois, le suivant a une AUTRE clé');
+  dit(S.decisionVersementAuto({ ...base, transferts: [{ cle: v0.verser.cle, etat: 'envoye' }] }).rien === 'deja-ce-mois', 'V10b déjà versé ce mois-ci ⇒ rien de plus (rejoué)');
+  const net = S.decisionVersementAuto({ ...base, mois: [...moisV, { mois: '2026-12', resteCentimes: -200 }] });
+  dit(net.verser && net.verser.centimes === 5300, 'V11 un remboursement après versement (−2 €) se déduit du solde suivant (55 − 2 = 53 €)', JSON.stringify(net));
+  const neg = S.decisionVersementAuto({ ...base, mois: [{ mois: '2027-01', resteCentimes: 1000 }, { mois: '2026-12', resteCentimes: -3000 }] });
+  dit(neg.rien === 'a-reprendre' && neg.centimes === -2000, 'V11b le solde devient négatif ⇒ rien ne part, « −20 € à reprendre » dit (jamais caché)', JSON.stringify(neg));
   dit(S.decisionVersementAuto({ ...base, mois: [{ mois: '2027-01', resteCentimes: 4999 }] }).rien === 'sous-seuil', 'V12 49,99 € ⇒ sous le seuil de 50 €');
   const vp = S.decisionVersementAuto({ ...base, beneficiaire: { type: 'parrain', id: '33333333-0000-4000-8000-000000000003', connect_compte: 'acct_1P', connect_pret: true } });
   dit(vp.verser && /^vrm-pr-[A-Za-z0-9]{1,32}-[0-9]{1,6}-[0-9]{1,9}$/.test(vp.verser.cle), 'V13 un parrain : même chemin, clé « vrm-pr-… »', vp.verser && vp.verser.cle);

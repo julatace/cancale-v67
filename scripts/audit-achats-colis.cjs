@@ -134,7 +134,9 @@ async function controles(mutations) {
   const TAB = lire('src/natif/ecrans/AchatsTableau.jsx').replace(/\/\/.*$/gm, '');
   const TT = lire('src/natif/TableauTravail.jsx').replace(/\/\/.*$/gm, '');
   const CPT = lire('src/ecrans/Comptabilite.jsx');
-  dit(/data-achat-adresse=/.test(TAB) && /data-achat-adresse-manque=/.test(TAB) && /p\.adresse/.test(TAB), 'E1 la cellule du point écrit l’ADRESSE (ou « Adresse pas lue »), plus seulement le nom');
+  // (24 déc., train app 7) `PointEntier` (qui portait data-achat-adresse) n'était rendu nulle part : retiré par le nettoyage. La règle se
+  // juge sur la cellule RENDUE : l'adresse, sinon « Adresse pas lue » (`ac.adresseManque`).
+  dit(/p\.adresse \|\| tr\('ac\.adresseManque'\)/.test(TAB), 'E1 la cellule du point écrit l’ADRESSE (ou « Adresse pas lue »), plus seulement le nom');
   dit(/data-achat-manque=\{l\.manque\}[^>]*>—</.test(TAB), 'E2 « pas su » s’écrit « — » avec sa raison (`data-achat-manque`)');
   dit(/const baseVide = videVisibles \? filtrees : liste/.test(TT) && /videVisibles/.test(TAB), 'E3 une colonne vide sur les lignes MONTRÉES se replie');
   dit(/pointsDesAchats\(/.test(CPT) && /rangerAchats\(/.test(CPT) && /transporteurDAchat\(/.test(CPT), 'E4 l’écran prend le point, l’ordre et le transporteur des règles (aucune copie)');

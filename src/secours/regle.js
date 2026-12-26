@@ -37,7 +37,9 @@ const siteVinted = (s) => { const x = str(s).toLowerCase(); return x === '' || x
 
 // rows : undefined (on lit) · null (pas su) · [lignes ext_appareil_* : { id, atMs, arret, vc }].
 // Rend null, ou { code, sorte, at, appareil } — `sorte` : 'geste' | 'lecture' pour `page`, '' sinon.
-export function etatSecours({ rows, maintenant = Date.now() } = {}) {
+// (24 déc., bulle-forme-24dec) `vigie: false` : sans les écarts de LECTURE de la vigie — la pastille flottante ne les dit plus
+// (rien à faire de son côté : ils sont dits à leur place, avec leur effet concret, src/secours/vigieLecture.js).
+export function etatSecours({ rows, maintenant = Date.now(), vigie = true } = {}) {
   if (!Array.isArray(rows)) return null;
   const t0 = Number(maintenant) || Date.now();
   let meilleur = null;
@@ -60,7 +62,7 @@ export function etatSecours({ rows, maintenant = Date.now() } = {}) {
     // 2. La vigie : un écart pas revenu, revu dans les 6 h, par un navigateur vu dans les 6 h.
     const vu = ms(r.atMs);
     const vc = Array.isArray(r.vc) ? r.vc : [];
-    if (vu != null && t0 - vu < SECOURS_VIGIE_MS) {
+    if (vigie && vu != null && t0 - vu < SECOURS_VIGIE_MS) {
       for (const x of vc) {
         const e = obj(x); if (!e) continue;
         const dern = ms(e.dern);

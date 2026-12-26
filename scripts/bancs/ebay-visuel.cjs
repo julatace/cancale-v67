@@ -59,7 +59,7 @@ const ACHATS = [
   achat(9305, 'Asics Gel-Kayano 14 argent taille 44', 61.9, 'Commande finalisée', 12),
   achat(9307, 'Converse Chuck 70 noir taille 42', 29, 'Commande annulée', 15),
 ];
-const RELAIS = { 9301: { code: '012345', lieu: 'Phone Cash, 12 rue du Port, 35260 Cancale', transporteur: 'mondialrelay', at: cap } };
+const RELAIS = { 9301: { code: '012345', lieu: 'Phone Cash, 12 rue du Port, 35990 Cancale', transporteur: 'mondialrelay', at: cap } };
 const ann = (id, titre, prix, o = {}) => Object.assign({ id, title: titre, price: { amount: String(prix), currency_code: 'EUR' }, brand_title: require('./_marque-banc.cjs')(titre), size_title: (/taille ([\d,]+)/.exec(titre) || [])[1] || '', status: 'Très bon état', is_closed: false, is_hidden: false, is_draft: false, photo: ph(id), nPhotos: 6, view_count: 40, favourite_count: 3, created_at_ts: ts(6) }, o);
 const ITEMS_A = [
   ann(9101, 'Nike Air Max 1 obsidian lilac taille 42', 119, { promoted: true, created_at_ts: ts(45), favourite_count: 12, view_count: 310 }),
@@ -272,6 +272,8 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
       await essaie(`[${T}] brouillons`, async () => {
         const { ctx, pg } = await ouvrir(b, taille, ECRAN_EBAY.annonces);
         await sec('annonces')(pg);
+        // (24 déc.) « Supprimer » est derrière « ⋯ » : l'ouvrir d'abord.
+        await pg.click('[data-brouillon-plus]').catch(() => {});
         const m = await pg.evaluate(() => {
           const mod = document.querySelector('[data-brouillon-modifier]'), sup = document.querySelector('[data-brouillon-supprimer]'), cb = document.querySelector('[data-brouillon-choix]');
           if (!mod || !sup || !cb) return null;
@@ -279,7 +281,7 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
           const cible = cb.closest('label') || cb; const r = cible.getBoundingClientRect();
           return { pareil: s1.color === s2.color && s1.borderTopColor === s2.borderTopColor && s1.backgroundColor === s2.backgroundColor, cible: [Math.round(r.width), Math.round(r.height)] };
         });
-        dit(m && !m.pareil, `[${T}] Brouillons : « Supprimer » ne ressemble pas à « Modifier »`, m);
+        dit(m && !m.pareil, `[${T}] Brouillons : « Supprimer » (derrière « ⋯ ») ne ressemble pas à l'ouverture du brouillon`, m);
         if (tel) dit(m && m.cible[0] >= 44 && m.cible[1] >= 44, `[${T}] la case d'un brouillon se touche sur 44 px`, m && m.cible);
         await ctx.close();
       });

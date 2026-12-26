@@ -53,6 +53,9 @@ const ROWS = [
     { cle: 'bbbbbbbbbbbbbbbb', pseudo: 'ancien_ebay_banc', type: 'particulier', site: 'FR', ajouteLe: maintenant - 30 * 24 * H, deconnecteLe: maintenant - 24 * H },
   ] }),
   ligne('ebay_orders', { orders: [], capturedAt: maintenant - 2 * H }),
+  // E. (24 déc., compte-unique-tiers) Un compte Vinted lu chez Kops et refusé par le serveur (relié à un autre compte VRM) :
+  // le litige porte le pseudo que Kops a donné (aucune ligne de profil : ce compte n'a jamais été ouvert ici).
+  ligne('vrm_vinted_litige_7001', { vinted_user_id: '7001', at: iso(maintenant - H), source: 'kops', pseudo: 'kops_banc' }),
 ];
 
 let ko = 0;
@@ -150,6 +153,10 @@ async function venduCompta(nav, vp, exclus) {
         const etatCarte = await pg.getAttribute('[data-compte-lie="leboncoin"][data-compte-id^="faf3"]', 'data-compte-inclus');
         dit(rangé && Array.isArray(rangé.leboncoin) && rangé.leboncoin.includes('faf3bbbb-0000-4000-8000-000000000002') && etatCarte === '0', `${T} interrupteur ⇒ le compte Leboncoin sort des totaux (rangé dans vrm_comptes_exclus)`, JSON.stringify(rangé) + ' ' + etatCarte);
       }
+      // E. La carte « déjà relié » nomme le compte refusé dans les captures de Kops par le pseudo que Kops a donné.
+      await pg.waitForSelector('[data-deja-relie="7001"]', { timeout: 8000 }).catch(() => {});
+      const relie = await pg.evaluate(() => { const c = document.querySelector('[data-deja-relie="7001"]'); return c ? c.innerText : null; });
+      dit(relie && /kops_banc/.test(relie) && !/7001/.test(relie.split('\n')[0]), `${T} compte refusé dans les captures de Kops : la carte « déjà relié » le nomme par son pseudo`, String(relie));
       if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, `comptes-lies-${vp.width}${sombre ? '-sombre' : ''}.png`), fullPage: true }); }
       await ctx.close();
     }

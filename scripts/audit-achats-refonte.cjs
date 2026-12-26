@@ -34,7 +34,8 @@ function verifier(src) {
   // est UNE tuile de la rangée des sources (son nombre publié par la vitrine, par la marque de lecture), hors de « Toutes ».
   ok(!/tr\('av3\.origineKops'/.test(v3) && /voitSource\(sitesC, t\)/.test(vit) && /publierAchatsSite\('kops', 'vitrine', nKops > 0 \? nKops : null\)/.test(vit) && /t\.outil === 'kops'\)\.length/.test(vit)
     && /sites\.includes\(t\.outil\)/.test(filtre) && /OUTILS_LECTEURS\.has\(s\)/.test(src.nombres || ''), 'K2 : Kops, une tuile de la rangée des sources (son nombre, par la marque de lecture, hors « Toutes »)');
-  ok(/rangerComptesAchats\(optionsComptes\(/.test(filtre) && /ORDRE_GROUPE = \['vinted', 'kops', 'vtools'\]/.test(filtre) && /<AvatarCompte /.test(filtre), 'K3 : les comptes rangés Vinted puis Kops, chacun sa photo');
+  // (24 déc., barre-sites) dans l'espace d'un site, seuls SES comptes (`comptesDeLEspace`) — toujours rangés Vinted puis Kops.
+  ok(/rangerComptesAchats\((?:comptesDeLEspace\()?optionsComptes\(/.test(filtre) && /ORDRE_GROUPE = \['vinted', 'kops', 'vtools'\]/.test(filtre) && /<AvatarCompte /.test(filtre), 'K3 : les comptes rangés Vinted puis Kops, chacun sa photo');
   ok(/a\._via === 'kops' \? 'Kops'/.test(achatsJsx) && /\(accounts\.length>1 \|\| a\._via\)/.test(compta), 'K4 : « Relier » propose les comptes Kops');
   ok(!/data-achats-calculette/.test(app) && !/data-achats-calculette|tr\('achats\.calculette'\)/.test(compta) && !/onCalculette/.test(vit), 'C1 : plus de calculette dans Achats');
   ok(/\(!ordiAchats \|\| cle === 'hors'\)/.test(compta) && !/\['hors', 'box', tr\('achats\.achatsHorsPlateforme'\)\]/.test(app), 'C2 : une seule entrée « Achat hors plateforme »');

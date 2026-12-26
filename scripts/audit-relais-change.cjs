@@ -69,7 +69,7 @@ const CORPS = [
   'Bonjour,', '',
   'Votre colis a changé de plan !',
   'Le Point Relais® que vous aviez choisi est temporairement indisponible.', '',
-  'Point Relais® initialement prévu :', 'TABAC DE L’ESSAI', '9 RUE FICTIVE', '35260 VILLE-TEST', '',
+  'Point Relais® initialement prévu :', 'TABAC DE L’ESSAI', '9 RUE FICTIVE', '35990 VILLE-TEST', '',
   'Pas d’inquiétude : votre colis n° 87654321 sera livré dans le Point Relais® suivant :', '',
   'Votre nouveau Point Relais®', 'INTERMARCHE EXEMPLE', '4 AVENUE DE L’ESSAI', '35350 ST MELOIR DES ONDES', '',
   'Vous recevrez un e-mail dès qu’il sera disponible.',
@@ -98,7 +98,7 @@ const CORPS = [
     dit(t.label === 'Point relais changé', 'libellé « Point relais changé »', t.label);
     dit(t.relaisChange === true, 'drapeau relaisChange rangé');
     dit(/INTERMARCHE EXEMPLE/.test(t.lieu || '') && /35350/.test(t.lieu || ''), 'le NOUVEAU point lu (nom + code postal)', t.lieu);
-    dit(!/TABAC DE L|35260/.test(t.lieu || ''), 'jamais l’ancien point', t.lieu);
+    dit(!/TABAC DE L|35990/.test(t.lieu || ''), 'jamais l’ancien point', t.lieu);
     dit(t.suivi === '87654321', 'le n° de suivi (l’identité) est lu', t.suivi);
     const sansPoint = parseCarrierEmail({ subject: SUJET, text: 'Votre colis 87654321 a changé de plan : le Point Relais est temporairement indisponible.', from: 'noreply@mondialrelay.fr' }, 'mondialrelay', '2026-11-10T09:00:00.000Z');
     dit(sansPoint.status === 'transit' && !sansPoint.lieu, 'nouveau point pas écrit ⇒ aucun lieu (jamais deviné)', JSON.stringify({ s: sansPoint.status, l: sansPoint.lieu }));

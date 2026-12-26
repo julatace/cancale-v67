@@ -74,14 +74,14 @@ const faireRes = () => { const x = { code: null, corps: null, entetes: {} }; x.s
   delete process.env.VAPID_PRIVATE_KEY;
   const compte = await import('file://' + path.join(R, 'api', 'compte.js'));
   const sante = async (jeton) => { const res = faireRes(); await compte.default({ method: 'GET', query: { mode: 'sante' }, headers: jeton ? { authorization: 'Bearer ' + jeton } : {} }, res); return res; };
-  const PUBLIQUES = ['captures', 'etat', 'ok', 'owner', 'serviceKey', 'statut', 'vitrine'];   // (1er déc.) + captures : des types et des dates (sonde des captures)
+  const PUBLIQUES = ['captures', 'ebay', 'etat', 'ok', 'owner', 'serviceKey', 'statut', 'vitrine'];   // (24 déc., ebay-quota) + ebay : le quota eBay de tout VRM, des pourcentages (audit-ebay-quota)   // (1er déc.) + captures : des types et des dates (sonde des captures)
   // (18 déc., revue de lancement n°5) + vitrine : la page publique dit-elle ce que la base applique ? Trois mots, rien d'autre
   // (scripts/audit-vitrine-acces.cjs) — ce que la page publique affiche déjà à tout le monde.
   const CONFIG = ['relancesEssai', 'stripe', 'stripeWebhook'];   // (18 déc.) `detourage` retiré : plus de service tiers à clé
 
   const p = await sante(null);
   const cles = Object.keys(p.corps || {}).sort();
-  dit(p.code === 200 && JSON.stringify(cles) === JSON.stringify(PUBLIQUES), 'P1 sans session : ok, serviceKey, owner, etat, statut, captures, vitrine — rien d’autre', cles);
+  dit(p.code === 200 && JSON.stringify(cles) === JSON.stringify(PUBLIQUES), 'P1 sans session : ok, serviceKey, owner, etat, statut, captures, vitrine, ebay — rien d’autre', cles);
   const vt = p.corps && p.corps.vitrine;
   dit(vt === null || (vt && JSON.stringify(Object.keys(vt)) === JSON.stringify(['etat', 'base', 'vitrine']) && ['ok', 'diverge', 'pas-su'].includes(vt.etat) && [null, 'exige', 'offert'].includes(vt.base) && ['exige', 'offert'].includes(vt.vitrine)), 'P1 `vitrine` : trois mots (ok/diverge/pas-su, exigé/offert), rien d’autre', vt);
   dit(['ok', 'serviceKey', 'owner'].every((k) => typeof p.corps[k] === 'boolean'), 'P1 des oui/non');
@@ -95,7 +95,9 @@ const faireRes = () => { const x = { code: null, corps: null, entetes: {} }; x.s
     dit(JSON.stringify(Object.keys(a.corps).sort()) === JSON.stringify(PUBLIQUES), `P4 ${j} : comme sans session (aucune configuration)`, Object.keys(a.corps));
   }
   const q = await sante('a.jeton-julien.b');
-  dit(q.corps.config && JSON.stringify(Object.keys(q.corps.config).sort()) === JSON.stringify(CONFIG) && CONFIG.every((k) => typeof q.corps.config[k] === 'boolean'), 'P5 le propriétaire connecté reçoit ses 3 oui/non de configuration', q.corps.config);
+  // (24 déc., ebay-p0) + `jetonEbay` : l'état de la clé de chiffrement des jetons eBay en TROIS MOTS FERMÉS (actif · absente ·
+  // mal-formee, api/_lib/ebay-jeton-chiffre.js `etatChiffrement`) — jamais la clé ni un morceau d'elle.
+  dit(q.corps.config && JSON.stringify(Object.keys(q.corps.config).filter((k) => k !== 'jetonEbay').sort()) === JSON.stringify(CONFIG) && CONFIG.every((k) => typeof q.corps.config[k] === 'boolean') && ['actif', 'absente', 'mal-formee'].includes(q.corps.config.jetonEbay), 'P5 le propriétaire connecté reçoit ses 3 oui/non de configuration et l’état fermé de la clé des jetons eBay', q.corps.config);
   dit(q.corps.config && q.corps.config.stripeWebhook === true && !('ia' in q.corps.config), 'P5 qui disent vrai (variables posées ⇒ oui)', q.corps.config);
   dit(/private/.test(q.entetes['Cache-Control'] || '') && /no-store/.test(q.entetes['Cache-Control'] || ''), 'P5 jamais au cache partagé', q.entetes);
   const fq = Object.entries(SECRETS).filter(([, v]) => JSON.stringify(q.corps).includes(v)).map(([k]) => k);

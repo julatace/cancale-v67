@@ -1,5 +1,8 @@
 // de · le Stock visuel au téléphone (9 déc., maquettes v4 17a–18) — src/stockV2/StockV4.jsx
 export default {
+  // (24 déc., barre-sites) le filtre par site du Stock
+  "v4st.filtreSite": "Nach Seite filtern",
+  "v4st.filtreTous": "Alle",
   "v4st.numero": "Nr. {num}",
   "v4st.hors": "Außer Betrieb",
   "v4st.libre": "Frei",

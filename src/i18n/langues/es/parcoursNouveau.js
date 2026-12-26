@@ -18,6 +18,7 @@ export default {
   "pn.court.abonnement": "Suscripción",
   "pn.court.etiquetage": "Etiquetado",
   "pn.court.pret": "Todo listo",
+  "pn.court.ecran": "Pantalla de inicio",
   "pn.etat.fait": "Hecho",
   "pn.etat.afaire": "Por hacer",
   "pn.etat.encours": "Comprobando…",
@@ -30,7 +31,7 @@ export default {
   "pn.bienvenue.compte": "Tu cuenta está creada: lo que VRM guarda es solo tuyo.",
 
   "pn.plateformes.titre": "¿Dónde vendes?",
-  "pn.plateformes.phrase": "VRM solo muestra tus sitios. Puedes cambiarlo en Ajustes → Conexiones → Sitios mostrados.",
+  "pn.plateformes.phrase": "VRM solo muestra tus sitios. Puedes cambiarlo en Ajustes → Cuentas y sitios → Sitios mostrados.",
   "pn.plateformes.aucun": "Elige al menos un sitio.",
   "pn.plateformes.pasEcrit": "No guardado: inténtalo de nuevo en un momento.",
 
@@ -56,7 +57,7 @@ export default {
   "pn.comptes.phrase": "Abre cada sitio una vez, conectado, con la extensión: VRM lee tus anuncios y tus ventas.",
   "pn.comptes.ouvrir": "Abrir {site}",
   "pn.comptes.ebay": "Vincular eBay",
-  "pn.comptes.ebayChemin": "Ajustes → Conexiones → Cuentas de eBay",
+  "pn.comptes.ebayChemin": "Ajustes → Cuentas y sitios → Cuentas de eBay",
   "pn.comptes.fait": "Leído ✓",
   "pn.comptes.afaire": "Aún no leído",
   "pn.comptes.vu": "Cuenta vista, lectura en curso",

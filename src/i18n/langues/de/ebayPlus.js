@@ -5,7 +5,7 @@ export default {
   "eplus.reessayer": "Erneut versuchen",
   "eplus.envoi": "Wird an eBay gesendet…",
   "eplus.scope.titre": "eBay neu verbinden",
-  "eplus.scope.sous": "Einstellungen → Verbindungen → eBay-Konten → Neu verbinden: eBay fragt nach dieser Berechtigung.",
+  "eplus.scope.sous": "Einstellungen → Konten und Seiten → eBay-Konten → Neu verbinden: eBay fragt nach dieser Berechtigung.",
   "eplus.scope.court": "Nach dem Neuverbinden von eBay.",
   "eplus.ventes.titre": "Verkaufte Artikel · 90 Tage",
   "eplus.ventes.modele": "Modell",
@@ -78,7 +78,7 @@ export default {
     "other": "{remise} auf {n} Angebote setzen"
   },
   "eplus.code.fait": "Code {code} bei eBay gesetzt.",
-  "eplus.code.pourquoi": "Ein öffentlicher Code erscheint auf deinen Angeboten; VRM schickt ihn niemandem. Jedes Angebot bleibt mindestens beim Mindestpreis (sonst Einkauf + 10 %): ohne beides ausgeschlossen. Nie Gratisversand.",
+  "eplus.code.pourquoi": "Ein öffentlicher Code erscheint auf deinen Angeboten; VRM schickt ihn niemandem. Jedes Angebot bleibt mindestens beim Mindestpreis (sonst deine allgemeine Regel): ohne beides ausgeschlossen. Nie Gratisversand.",
   "eplus.exclue.pas-a-toi": "Nicht unter deinen Angeboten",
   "eplus.exclue.sans-prix": "Preis nicht gelesen",
   "eplus.exclue.sans-plancher": "Ausgeschlossen: kein Mindestpreis, kein Einkauf",

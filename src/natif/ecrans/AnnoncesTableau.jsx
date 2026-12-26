@@ -5,7 +5,9 @@
 //
 // Props : articles [{ a: article, statut }] (déjà au site et au compte choisis) · undefined · null ; filtres ; compte ; majLe ;
 // onRafraichir ; rafraichit ; actions [{ cle, libelle, pour(a), juger([a]) }] ; onAction(cle, [a]) ; onOuvrir(a) ; saisir(a, champ) ;
-// onNumero(a) ; onPrix(a) ; onRelier(a) ; onFiche(a) ; plein ; haut ; pied ; euros ; depuisTexte ; nomSite ; Icon.
+// onNumero { permis, clavier, poser, offre, fait } (le N° en place) ; onPrix(a) ; onRelier(a) ; onFiche(a) ; plein ; haut ; pied ; euros ; depuisTexte ; nomSite ; Icon.
+import NumeroEnPlace from '../../etiquetage/NumeroEnPlace.jsx';   // (24 déc., etiquetage-design) le N° se tape en place
+import { lireEspacePage } from '../../navigation/espaces.js';
 import { BadgeLectureSeule } from '../../agir/Agir.jsx';   // (24 nov., lot agir-si-connecte) « Lecture seule » par compte
 import React from 'react';
 import { tr, localeCourante } from '../../i18n/index.js';
@@ -26,7 +28,7 @@ const dateCourte = (ms) => { try { const d = new Date(ms); const o = { day: 'num
 export default function AnnoncesTableau({ articles, filtres = [], compte = '', majLe, onRafraichir = null, rafraichit = false, actions = [], onAction, onOuvrir,
   saisir, onNumero = null, onPrix = null, onRelier = null, onRelierAchat = null, onFiche = null, plein = null, haut = null, pied = '', euros = (n) => String(n) + ' €',
   depuisTexte = () => '', nomSite = (s) => s, Icon = null, sites = [], onAutomatisations = null, onPublier = null, onEcranSite = null, ecransRelies = [], liaison = null, site = 'tous', Logo = null, dortDe = null, plusVueDe = null, Photo = null,
-  recherche = undefined, onRecherche = null, triVue = undefined, onTriVue = null, actionsPlus = null, grouperActions = null, statutsVue = undefined, onStatutsVue = null, filtrer = null }) {
+  recherche = undefined, onRecherche = null, triVue = undefined, onTriVue = null, actionsPlus = null, grouperActions = null, statutsVue = undefined, onStatutsVue = null, filtrer = null, pasSu = '', actionPasSu = null }) {   // (24 déc.) pasSu/actionPasSu : « Pas encore lu » et SON geste (dressing jamais lu)
   // (20 nov.) La colonne et le filtre « Liaison » : l'état du lien de chaque article (Reliée · À relier · Que sur ce site), lu
   // dans src/liaisonEtat.js par l'écran (`liaison.de`). Un article seulement sur Vinted n'a rien à relier : « — ».
   const [filtreLien, setFiltreLien] = React.useState('tous');
@@ -42,7 +44,9 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
     for (const g of groupesParCompte(garde, site)) {
       // (23 nov., revue UX P2) Le nombre du groupe = ses lignes AFFICHÉES (filtres compris), « 36 sur 82 » quand un filtre en cache : la
       // même règle et le même mot (« annonces ») que le nombre en tête du tableau.
-      const titre = (n, total) => <span className="n-eg-compte" data-eg-compte-cle={g.cle}>{Logo && g.site ? <span className="n-eg-compte-logo" aria-hidden="true">{Logo(g.site)}</span> : null}{g.cle !== 'sans' ? <AvatarCompte pseudo={g.pseudo || ('#' + g.compte)} cle={g.cle} petit/> : null}{g.cle === 'sans' ? tr('egalite.groupe.sansCompte') : (g.pseudo || ('#' + g.compte))}<span className="n-tt-intertitre-n" data-eg-groupe-n={String(n)} data-eg-groupe-total={String(total)}>{n < total ? tr('egalite.groupe.nSur', { k: n, n: total }) : tr('egalite.groupe.n', { n })}</span>{['vinted', 'leboncoin', 'vestiaire'].includes(g.site) && g.compte ? <> <BadgeLectureSeule site={g.site} compte={g.compte}/></> : null}</span>;
+      // (24 déc., revue design 1 sur capture) « • Lecture seule » écrit sur CHAQUE compte : le cadenas seul (nom et raison au survol et au
+      // lecteur d’écran), comme l’en-tête des groupes de Messages (1er déc.) — une même phrase sur chaque ligne est UNE phrase (§7).
+      const titre = (n, total) => <span className="n-eg-compte" data-eg-compte-cle={g.cle}>{Logo && g.site ? <span className="n-eg-compte-logo" aria-hidden="true">{Logo(g.site)}</span> : null}{g.cle !== 'sans' ? <AvatarCompte pseudo={g.pseudo || ('#' + g.compte)} cle={g.cle} petit/> : null}{g.cle === 'sans' ? tr('egalite.groupe.sansCompte') : (g.pseudo || ('#' + g.compte))}<span className="n-tt-intertitre-n" data-eg-groupe-n={String(n)} data-eg-groupe-total={String(total)}>{n < total ? tr('egalite.groupe.nSur', { k: n, n: total }) : tr('egalite.groupe.n', { n })}</span>{['vinted', 'leboncoin', 'vestiaire'].includes(g.site) && g.compte ? <> <BadgeLectureSeule forme="icone" site={g.site} compte={g.compte}/></> : null}</span>;
       // (22 nov., Julien : « les filtres ne sont pas précis ») La rangée d'un COMPTE porte l'état de SON annonce (vendue sur Vinted,
       // en ligne sur Leboncoin : deux rangées, « Vendue » et « En ligne ») — le compteur de chaque statut = ses rangées.
       for (const a of g.articles) out.push({ a, statut: (g.cle !== 'sans' && statutTableau(a, { site: g.site, compte: g.compte })) || statutDe.get(a.cle), groupe: { cle: g.cle, titre } });
@@ -76,7 +80,10 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
     { cle: 'site', libelle: tr('tableau.col.site'), titreCourt: true, tri: (l) => l.a.sites.join(','),
       rendu: (l) => <span className="n-eg-logos" data-eg-logos={l.a.sites.join(',')}>{l.a.sites.map((x) => <LogoSite key={x} site={x} taille={18} nom={nomSite(x)}/>)}</span> },
     { cle: 'numero', libelle: tr('egalite.col.numero'), tri: (l) => l.a.numero || null,
-      rendu: (l) => (l.a.numero ? <Plaque numero={l.a.numero} doublon={l.a.doublon}/> : modifiable(l, 'numero', null, onNumero ? () => onNumero(l.a) : null)) },
+      // (24 déc., etiquetage-design) le N° se tape EN PLACE (src/etiquetage/NumeroEnPlace.jsx), plus de feuille
+      rendu: (l) => (onNumero && !seulementBloque(l.a) ? <NumeroEnPlace a={l.a} action={onNumero} variante="cellule" attrs={{ 'data-eg-modifier': 'numero' }}
+        repos={l.a.numero ? <Plaque numero={l.a.numero} doublon={l.a.doublon}/> : <span className="n-eg-valeur n-nep-vide">{tr('natif.plaque.prefixe')} —</span>}/>
+        : (l.a.numero ? <Plaque numero={l.a.numero} doublon={l.a.doublon}/> : null)) },
     { cle: 'prix', libelle: tr('egalite.col.prix'), num: true, tri: (l) => l.a.prix, rendu: (l) => modifiable(l, 'prix', l.a.prix != null ? euros(l.a.prix) : null, onPrix ? () => onPrix(l.a) : null) },
     { cle: 'prixMini', libelle: tr('egalite.col.prixMini'), num: true, replieVide: true, priorite: 3, tri: (l) => l.a.prixMini, rendu: (l) => modifiable(l, 'prixMini', l.a.prixMini != null ? euros(l.a.prixMini) : null, () => saisir(l.a, 'min')) },
     { cle: 'achat', libelle: tr('egalite.col.achat'), num: true, replieVide: true, priorite: 2, tri: (l) => l.a.achat, rendu: (l) => modifiable(l, 'achat', l.a.achat != null ? euros(l.a.achat) : null, () => saisir(l.a, 'buyPrice')) },
@@ -134,7 +141,9 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
   // relié reste joignable, sauf quand le tableau est filtré sur un AUTRE site qui a son écran.
   const siteE = ['ebay', 'leboncoin', 'vestiaire'].includes(siteF) || site !== 'tous' && site !== 'vinted' ? siteF
     : (Array.isArray(ecransRelies) && ecransRelies.length === 1 ? ecransRelies[0] : siteF);
-  const ecranSite = onEcranSite && ['ebay', 'leboncoin', 'vestiaire'].includes(siteE)
+  // (23 déc., navigation « comme Boursorama ») Dans l'espace d'un site, l'écran d'un AUTRE site n'a rien à faire ici (le passage est dans la tête).
+  const espPage = lireEspacePage().espace;
+  const ecranSite = onEcranSite && ['ebay', 'leboncoin', 'vestiaire'].includes(siteE) && !(espPage && espPage.site !== siteE)
     ? <button type="button" data-n-famille="second" className="n-tt-bouton" data-eg-ecran-site={siteE} aria-label={tr('egalite.ecranSite', { site: nomSite(siteE) })} title={tr('egalite.ecranSite', { site: nomSite(siteE) })} onClick={() => onEcranSite(siteE)}>{Icon ? <Icon name="tag" size={16}/> : null}<span className="n-tt-bouton-libelle">{tr('egalite.ecranSite', { site: nomSite(siteE) })}</span></button>
     : null;
   return (
@@ -146,7 +155,7 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
       filtresUnis={filtrer ? { n: filtrer.n || 0, onPlus: filtrer.onOuvrir, attrs: { 'data-af-filtrer': String(filtrer.n || 0) } } : null}
       // (21 déc., niveau Revolut) « Filtrer » entre dans le menu « Filtres » de l'ordinateur (`filtresUnis`) ; le bouton à part ne reste que sans lui.
       outilsPlus={onPublier || onAutomatisations || ecranSite ? <>{ecranSite}{onPublier ? <button type="button" data-n-famille="second" className="n-tt-bouton" data-eg-publier="" onClick={onPublier}>{Icon ? <Icon name="plus" size={16}/> : null}<span className="n-tt-bouton-libelle">{tr('egalite.publier')}</span></button> : null}{onAutomatisations ? <button type="button" data-n-famille="second" className="n-tt-bouton" data-tt-automatisations="" onClick={onAutomatisations}>{Icon ? <Icon name="spark" size={16}/> : null}<span className="n-tt-bouton-libelle">{tr('auto.titre')}</span></button> : null}</> : null}
-      vide={tr('tableau.videAnnonces')} pasSu={tr('egalite.pasSu')} Icon={Icon} attrs={{ 'data-eg-ecran': '', 'data-eg-vue': 'tableau' }}
+      vide={tr('tableau.videAnnonces')} pasSu={pasSu || tr('egalite.pasSu')} actionPasSu={actionPasSu} Icon={Icon} attrs={{ 'data-eg-ecran': '', 'data-eg-vue': 'tableau' }}
       // (4 déc., lot reprise-ecrans-natif) La recherche et le tri sont ceux de l'écran (`annonces-recherche`, `annonces-tri`, retenus pour le compte).
       recherche={recherche} onRecherche={onRecherche} triVue={triVue} onTriVue={onTriVue}
       // (15 déc., annonces-vc-parfait) Les statuts cochés sont ceux de l'écran : la rangée des sites compte les MÊMES rangées.

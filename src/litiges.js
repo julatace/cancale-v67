@@ -315,7 +315,10 @@ export const LIBELLE_GENRE = {
   probleme: 'Litige', annulation: 'Annulation demandée', retour: 'Retour', suspendue: 'Transaction suspendue',
 };
 export function gesteDe(l) {
-  if (l.plateforme === 'ebay') return { libelle: 'Répondre sur eBay', url: l.returnId ? `https://www.ebay.fr/rt/ReturnDetails?returnId=${encodeURIComponent(l.returnId)}` : 'https://www.ebay.fr/mye/myebay/v2/sold' };
+  // (24 déc., ebay-litiges) un retour eBay (son n° chez eBay) se traite DANS VRM (eBay › Clients) : `vrm` le désigne ; l'écran
+  // l'ouvre (src/ebay/gesteLitige.js) et garde `url` pour ce que VRM ne sait pas faire.
+  if (l.plateforme === 'ebay') return { libelle: 'Répondre sur eBay', url: l.returnId ? `https://www.ebay.fr/rt/ReturnDetails?returnId=${encodeURIComponent(l.returnId)}` : 'https://www.ebay.fr/mye/myebay/v2/sold',
+    ...(/^\d{1,24}$/.test(str(l.returnId)) ? { vrm: { sorte: 'retour', id: str(l.returnId), compte: str(l.compte || 'principal') } } : {}) };
   const url = l.conv ? `https://www.vinted.fr/inbox/${encodeURIComponent(l.conv)}` : (l.tx ? `https://www.vinted.fr/member/transactions/${encodeURIComponent(l.tx)}` : '');
   const libelle = l.genre === 'annulation' ? 'Accepter ou refuser sur Vinted'
     : l.genre === 'probleme' ? 'Répondre sur Vinted'
@@ -359,9 +362,15 @@ export function litigesEnCours({ ventes, achats, emails, etats, numeroDe, ebay, 
   if (ventes === null && achats === null && emails === null) return { etat: 'passu', lignes: [], manques };
   const V = Array.isArray(ventes) ? ventes : [], A = Array.isArray(achats) ? achats : [];
   const parCle = new Map();
+  // (22 déc., nouveau-fin) `captureLe` : l'heure où le litige est APPARU dans une donnée lue — la date que Vinted pose sur l'état de
+  // SA transaction (`su`), la réception de l'e-mail, la date du retour eBay. Jamais la date de la vente, jamais `updated_at`, jamais
+  // l'heure de la relecture (`cap`, qui avance à chaque lecture : la ligne se rallumerait sans rien de neuf). Rien de lu ⇒ null.
+  // Deux sources pour la même identité ⇒ la plus RÉCENTE (un nouvel e-mail sur un litige connu est une nouveauté). Sert à « Nouveau ».
+  const plusRecent = (a, b) => { const x = Date.parse(str(a)), y = Date.parse(str(b)); return !Number.isFinite(x) ? (Number.isFinite(y) ? b : null) : !Number.isFinite(y) || x >= y ? a : b; };
   const poser = (l) => {
     const p = parCle.get(l.cle);
     if (!p) { parCle.set(l.cle, l); return; }
+    l = { ...l, captureLe: plusRecent(p.captureLe, l.captureLe) };
     // Une même identité vue deux fois (la commande ET l'e-mail) : une ligne. Le
     // genre de l'e-mail est plus précis (« Litige », « Annulation ») ; une date
     // LUE l'emporte sur aucune ; jamais une date inventée.
@@ -370,7 +379,8 @@ export function litigesEnCours({ ventes, achats, emails, etats, numeroDe, ebay, 
   const ligneCommande = (o, sens, genre, extra = {}) => {
     const tx = str(o.transaction_id);
     return { cle: 'v:' + tx, plateforme: 'vinted', sens, genre, tx, conv: str(o.conversation_id), commande: o, titre: str(o.title), compte: o._acc || null,
-      num: sens === 'vente' && typeof numeroDe === 'function' ? (numeroDe(o) || null) : null, limite: null, source: 'commande', recuLe: str(o.date) || null, ...extra };
+      num: sens === 'vente' && typeof numeroDe === 'function' ? (numeroDe(o) || null) : null, limite: null, source: 'commande', recuLe: str(o.date) || null,
+      captureLe: (() => { const e = etats && o && o.transaction_id != null ? etats(str(o.transaction_id)) : null; return e && Number.isFinite(Date.parse(str(e.su))) ? str(e.su) : null; })(), ...extra };
   };
   // 1. Ce que la commande dit d'elle-même.
   const payee = (o) => typeof versee === 'function' && o && o.transaction_id != null && versee(str(o.transaction_id)) === true;
@@ -398,13 +408,14 @@ export function litigesEnCours({ ventes, achats, emails, etats, numeroDe, ebay, 
       // Une annulation demandée sur une vente déjà partie : la question est passée.
       if (e.genre === 'annulation' && RE_PARTI.test(str(o.status))) continue;
       const sens = V.includes(o) ? 'vente' : 'achat';
-      poser({ ...ligneCommande(o, sens, e.genre), aConfirmer: false, ageEtatJ: null, source: 'email', emailId: e.emailId, qui: e.qui, raison: e.raison, limite: e.limite, limiteJour: e.limiteJour || null, recuLe: e.recuLe || null, article: e.article });
+      poser({ ...ligneCommande(o, sens, e.genre), aConfirmer: false, ageEtatJ: null, source: 'email', emailId: e.emailId, qui: e.qui, raison: e.raison, limite: e.limite, limiteJour: e.limiteJour || null, recuLe: e.recuLe || null, article: e.article,
+        captureLe: plusRecent(ligneCommande(o, sens, e.genre).captureLe, e.recuLe || null) });
       continue;
     }
     const cle = e.conv ? 'c:' + e.conv : 'e:' + e.emailId;
     const ageJ = (now - (Date.parse(e.recuLe) || now)) / 86400000;
     poser({ cle, plateforme: 'vinted', sens: e.sens, genre: e.genre, tx: '', conv: e.conv, commande: null, titre: e.article, compte: null, num: null,
-      limite: e.limite, limiteJour: e.limiteJour || null, source: 'email', emailId: e.emailId, qui: e.qui, raison: e.raison, recuLe: e.recuLe || null, ancien: ageJ > LITIGE_EMAIL_MAX_J });
+      limite: e.limite, limiteJour: e.limiteJour || null, source: 'email', emailId: e.emailId, qui: e.qui, raison: e.raison, recuLe: e.recuLe || null, captureLe: e.recuLe || null, ancien: ageJ > LITIGE_EMAIL_MAX_J });
   }
   // 3. eBay : les retours ouverts (Post-Order), la date de la réponse attendue si eBay la donne.
   for (const x of (Array.isArray(ebay) ? ebay : [])) {
@@ -413,7 +424,7 @@ export function litigesEnCours({ ventes, achats, emails, etats, numeroDe, ebay, 
     if (r.rembourse || /^(CLOSED|RETURN_CLOSED|REFUND_ISSUED|CLOSED_WITH_REFUND)$/.test(e)) continue;
     const lim = r.limite && isFinite(Date.parse(r.limite)) ? new Date(Date.parse(r.limite)).toISOString() : null;
     poser({ cle: 'ebay:' + r.returnId, plateforme: 'ebay', sens: 'vente', genre: 'retour', tx: '', returnId: str(r.returnId), orderId: str(r.orderId), conv: '', commande: null,
-      titre: str(r.titre), compte: x.compte || null, num: x.num ? str(x.num) : null, limite: lim, source: 'ebay', qui: str(r.acheteur), raison: str(r.motif), recuLe: r.date || null });
+      titre: str(r.titre), compte: x.compte || null, num: x.num ? str(x.num) : null, limite: lim, source: 'ebay', qui: str(r.acheteur), raison: str(r.motif), recuLe: r.date || null, captureLe: r.date || null });
   }
   const lignes = [...parCle.values()].map((l) => {
     const lm = l.limite ? Date.parse(l.limite) : NaN;

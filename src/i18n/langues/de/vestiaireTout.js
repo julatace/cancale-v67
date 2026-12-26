@@ -6,7 +6,7 @@ export default {
   "vct.vacances": "Im Urlaub",
   "vct.oui": "Ja",
   "vct.non": "Nein",
-  "vct.toutVoir": "Alles sehen",
+  "vct.toutVoir": "Alle ansehen",
   "vct.nonLus": "Ungelesene Nachrichten",
   "vct.offres": "Erhaltene Angebote",
   "vct.enCours": "Laufende Verkäufe",

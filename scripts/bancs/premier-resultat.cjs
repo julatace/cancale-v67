@@ -13,6 +13,8 @@
 //   A  avant la lecture : « Passer » sur ses comptes ⇒ la page attend, « Continuer » ⇒ « Tout est prêt », jamais l'offre.
 //  K  un compte installé (30 j, plus « premier jour ») : ses chiffres d'abord ; « Ma configuration » (statut, régime) proposée
 //     dans Aujourd'hui en une rangée calme, jamais ouverte seule ; un toucher l'ouvre.
+//  E  (24 déc.) eBay seul : rien avant la fin de l'import, puis en ligne · à expédier · offres · N° VRM, lus sur les lignes
+//     eBay rangées (leur vraie forme) ; Vinted + eBay : les deux, « Un article, deux sites » réunis par identité.
 //  Chaque écran : un plein au plus, rien ne déborde, 44 px au doigt (390), aucune clé de traduction, aucun « undefined ».
 //  `SHOTS=<dossier>` ; `LARGEURS=390` `THEMES=clair` `PARTIES=C,R,A` `TAILLES=0,3,200` ; `BANC_DIST=<dist>` pour un autre arbre.
 // ════════════════════════════════════════════════════════════════════════════
@@ -29,7 +31,7 @@ const SHOTS = process.env.SHOTS || path.join(__dirname, 'captures', 'premier-res
 fs.mkdirSync(SHOTS, { recursive: true });
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
-const PARTIES = liste('PARTIES', 'C,R,A,K');
+const PARTIES = liste('PARTIES', 'C,R,A,K,E');
 const THEMES = liste('THEMES', 'clair,sombre');
 const TAILLES = liste('TAILLES', '0,3,200').map(Number);
 const VERSION_EXT = JSON.parse(fs.readFileSync(path.join(RAC, 'vinted-sync-extension', 'manifest.json'), 'utf8')).version;
@@ -208,6 +210,9 @@ const MESURE = (pg, sel = '[data-parcours-nouveau]') => pg.evaluate((sel) => {
   return { pleins, deborde, petits, cles: /\b(dm|pn|pres|pl|pps)\.[a-z][a-zA-Z.]+/.test(txt) || /undefined|NaN|\[object/.test(txt), texte: txt.slice(0, 240) };
 }, sel);
 const etape = (pg) => pg.getAttribute('[data-parcours-nouveau]', 'data-pn-etape').catch(() => null);
+// (24 déc., accueil-installation) Sur un appareil tactile, « VRM sur ton écran d'accueil » (une page, jamais comptée) vient avant
+// « Tout est prêt », une fois : on la traverse par son plein (banc accueil-installation.cjs la juge).
+const versPret = async (pg) => { const e = await etape(pg); if (e === 'ecran') { await pg.click('[data-pn-plein]').catch(() => {}); return 'ecran'; } return e; };
 const attendre = async (pg, fn, ms = 20000, pas = 250) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (await fn()) return true; } catch (_) {} await pg.waitForTimeout(pas); } return false; };
 async function juger(pg, etq, nom, tel) {
   await pg.waitForTimeout(450);
@@ -383,9 +388,9 @@ async function partieAvant(nav, W, sombre) {
   dit(!!(await pg.$('[data-prr-attend="attend"]')) && (await pg.$$('[data-prr-chiffre]')).length === 0, `${etq} rien de lu ⇒ « J'attends ta première lecture », aucun chiffre`);
   await juger(pg, etq, 'résultat en attente', tel);
   await shot(pg, `a-${tagT(W, sombre)}-attend`);
-  dit(await pg.getAttribute('[data-pn-plein]', 'data-prr-suite') === 'pret', `${etq} « Continuer » ⇒ « Tout est prêt » (l'offre reste au sommaire)`);
+  dit(['pret', 'ecran'].includes(await pg.getAttribute('[data-pn-plein]', 'data-prr-suite')), `${etq} « Continuer » ⇒ « Tout est prêt » (ou d'abord l'écran d'accueil, non compté ; l'offre reste au sommaire)`);
   await pg.click('[data-pn-plein]');
-  dit(await attendre(pg, async () => (await etape(pg)) === 'pret', 8000), `${etq} « Tout est prêt », sans offre poussée`, await etape(pg));
+  dit(await attendre(pg, async () => (await versPret(pg)) === 'pret', 8000), `${etq} « Tout est prêt », sans offre poussée`, await etape(pg));
   // Le sommaire : « Reprendre » ne mène pas à l'offre non plus.
   await pg.click('[data-dm-retour]').catch(() => {});
   await pg.waitForTimeout(500);
@@ -423,6 +428,133 @@ async function partieConfig(nav, W, sombre) {
   await ctx.close();
 }
 
+
+// ════════════════════════════════════════════════════════════════════════════
+// E · eBAY (24 déc., proposition 51) : le MÊME moment pour un vendeur qui n'a QUE eBay, et les deux sites regroupés par
+// article. La VRAIE forme des lignes eBay rangées : `ebay_comptes.comptes`, `ebay_listings.items` (tels qu'`extraireItem`,
+// api/ebay.js, les écrit : qty / vendus en TEXTE, sku `VRM-{n°}`, fin ISO), `ebay_orders.orders` (API Fulfillment),
+// `ebay_offres.items[itemId]` (la lecture de `lectureRegleDe` : `lu`, `offresFaites`), `import_ebay_annonces` (`fini`).
+const isoJ = (j) => new Date(MAINTENANT + j * JOUR).toISOString();
+const itemEbay = (id, o = {}) => ({ itemId: String(id), title: `Article eBay ${id} — taille 42`, price: '79.00', currency: 'EUR', qty: '1', vendus: '0', vues: '4', observateurs: 2, sku: '', photo: 'https://i.ebayimg.com/images/g/x/s-l140.jpg', depuis: isoJ(-12), fin: isoJ(18), url: '', ...o });
+const cmdEbay = (id, o = {}) => ({ orderId: `12-0000${id}-0000${id}`, creationDate: isoJ(-1), orderPaymentStatus: 'PAID', orderFulfillmentStatus: 'NOT_STARTED', cancelStatus: { cancelState: 'NONE_REQUESTED' },
+  lineItems: [{ title: 'Article vendu', sku: '', legacyItemId: '3300' + id, lineItemFulfillmentInstructions: { shipByDate: isoJ(2) } }], fulfillmentStartInstructions: [{ fulfillmentInstructionsType: 'SHIP_TO' }], ...o });
+function inventerEbay({ avecVinted = false } = {}) {
+  const items = avecVinted
+    ? [itemEbay(7001, { sku: 'VRM-3' }), itemEbay(7002), itemEbay(7003, { sku: 'VRM-12' }), itemEbay(7004), itemEbay(7005, { fin: isoJ(-3) }), itemEbay(7006, { qty: '1', vendus: '1' })]
+    : [itemEbay(7001, { sku: 'VRM-3' }), itemEbay(7002, { sku: 'VRM-4' }), itemEbay(7003), itemEbay(7004), itemEbay(7005, { fin: isoJ(-3) }), itemEbay(7006, { qty: '1', vendus: '1' })];
+  const lect = (n) => ({ lu: true, offresActives: true, accepte: null, refuse: null, devise: 'EUR', prix: 79, offresFaites: n, lueA: MAINTENANT - 3600e3, par: 'sync' });
+  const offres = { 7001: lect(1), 7002: lect(3), 7003: { lu: false, raison: 'budget', lueA: MAINTENANT - 3600e3, par: 'sync' } };
+  const orders = [cmdEbay(1), cmdEbay(2), cmdEbay(3, { orderFulfillmentStatus: 'FULFILLED' }), cmdEbay(4, { cancelStatus: { cancelState: 'CANCELED' } })];
+  const cap = new Date(MAINTENANT - 120e3).toISOString();
+  const enLigne = items.filter((x) => !(Date.parse(x.fin) < MAINTENANT) && !(Number(x.vendus) > 0 && Number(x.qty) - Number(x.vendus) <= 0));
+  return {
+    registre: { id: 'ebay_comptes', data: { comptes: [{ principal: true, cle: '', pseudo: 'boutique_ebay', ajouteLe: MAINTENANT - 864e5 }] } },
+    importEnCours: { id: 'import_ebay_annonces', data: { v: 1, type: 'import-annonces', plateforme: 'ebay', fini: false, page: 2, lues: 200, total: null, items: [] } },
+    lignes: [
+      { id: 'ebay_listings', data: { items, ack: 'Success', status: 200, complet: true, capturedAt: cap } },
+      { id: 'ebay_orders', data: { orders, capturedAt: cap } },
+      { id: 'ebay_offres', data: { items: offres, capturedAt: MAINTENANT - 3600e3 } },
+    ],
+    importFini: { id: 'import_ebay_annonces', data: { v: 1, type: 'import-annonces', plateforme: 'ebay', fini: true, complet: true, page: 1, lues: items.length, total: items.length, items: [], fin: MAINTENANT - 60e3 } },
+    // Les attendus, calculés ICI (jamais par l'app) : en ligne, à poster (payée, pas partie, pas annulée, SHIP_TO), offres lues.
+    attendu: { enLigne: enLigne.length, aExpedier: 2, offres: 4, offresAuMoins: true, ids: enLigne.map((x) => x.itemId), skuNum: enLigne.filter((x) => /^VRM-\d+$/.test(x.sku)).map((x) => x.itemId) },
+  };
+}
+const poser = (base, ligne) => { const i = base.lignes.findIndex((x) => x.id === ligne.id); if (i >= 0) base.lignes[i] = ligne; else base.lignes.push(ligne); };
+const lireTuiles = (pg, site) => pg.$$eval(`[data-prr-chiffre][data-prr-site="${site}"]`, (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-prr-chiffre'), { etat: x.getAttribute('data-prr-etat'), v: x.getAttribute('data-valeur'), sur: x.getAttribute('data-sur'), am: x.getAttribute('data-au-moins'), txt: x.innerText.replace(/\s+/g, ' ').trim() }])));
+async function partieEbayAttente(nav, W, sombre) {
+  const etq = `[E ${W}${sombre ? ' sombre' : ''} · eBay seul, import en cours]`;
+  const base = nouvelleBase();
+  base.abo = { status: 200, corps: { ok: true, proprietaire: false, plan: 'gratuit', actif: false, ouvertes: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] } };
+  const eb = inventerEbay();
+  base.lignes.push({ id: 'main', data: { vrm_parcours_nouveau: { etape: 'comptes', vues: ['plateformes', 'comptes'] }, vrm_plateformes_affichees: { sites: ['ebay'], at: new Date().toISOString() } } }, eb.registre, eb.importEnCours);
+  const { ctx, pg, journal } = await ouvrir(nav, { W, base, sombre, ext: '' });
+  await pg.goto(ORIGINE + '/?tab=journee', { waitUntil: 'domcontentloaded' });
+  const ouvert = await pg.waitForSelector('[data-parcours-nouveau][data-pn-etape="comptes"]', { timeout: 40000 }).then(() => true).catch(() => false);
+  dit(ouvert, `${etq} reprise à SES comptes`);
+  if (!ouvert) { await ctx.close(); return; }
+  await pg.waitForTimeout(800);
+  if (await pg.$('[data-dm-passer]')) await pg.click('[data-dm-passer]'); else await pg.click('[data-pn-plein]');
+  dit(await attendre(pg, async () => (await etape(pg)) === 'resultat', 8000), `${etq} « Passer » ⇒ le premier résultat, qui attend`, await etape(pg));
+  dit(!!(await pg.$('[data-prr-attend="attend"]')) && (await pg.$$('[data-prr-chiffre]')).length === 0, `${etq} import en cours ⇒ « J'attends… », aucun chiffre`);
+  const sous = await pg.evaluate(() => (document.querySelector('[data-prr-attend]') || {}).innerText || '');
+  dit(/eBay/.test(sous) && !/vinted/i.test(sous), `${etq} l'attente parle d'eBay, jamais de Vinted`, sous);
+  dit(await pg.getAttribute('[data-pn-plein]', 'data-prr-suite') === 'pret', `${etq} « Continuer » ⇒ « Tout est prêt » (jamais l'offre avant le résultat)`);
+  await juger(pg, etq, 'résultat en attente (eBay)', W < 600);
+  await shot(pg, `e-${tagT(W, sombre)}-seul-attend`);
+  dit(journal.erreurs.length === 0, `${etq} aucune erreur JS`, journal.erreurs.join(' | '));
+  await ctx.close();
+}
+async function partieEbay(nav, W, sombre, mode) {
+  const deux = mode === 'deux';
+  const etq = `[E ${W}${sombre ? ' sombre' : ''} · ${deux ? 'Vinted + eBay' : 'eBay seul'}]`;
+  const tel = W < 600;
+  const base = nouvelleBase();
+  base.abo = { status: 200, corps: { ok: true, proprietaire: false, plan: 'gratuit', actif: false, ouvertes: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] } };
+  const eb = inventerEbay({ avecVinted: deux });
+  const sites = deux ? ['vinted', 'ebay'] : ['ebay'];
+  const vuesP = deux ? ['plateformes', 'extension', 'comptes'] : ['plateformes', 'comptes'];
+  base.lignes.push({ id: 'main', data: { vrm_parcours_nouveau: { etape: 'comptes', vues: vuesP }, vrm_plateformes_affichees: { sites, at: new Date().toISOString() },
+    ...(deux ? { vinted_annonce_numeros: { 5000000: { numero: '3', title: 'Article 1' }, 5000001: { numero: '8', title: 'Article 2' }, 5000002: { numero: '9', title: 'Article 3' } }, vrm_ebay_liens: { 7002: { pairId: '5000001', at: new Date().toISOString() } } } : {}) } });
+  base.lignes.push(eb.registre);
+  if (deux) base.lignes.push(...eb.lignes, eb.importFini); else base.lignes.push(eb.importEnCours);
+  const { ctx, pg, journal } = await ouvrir(nav, { W, base, sombre, ext: deux ? 'connectee' : '' });
+  await pg.goto(ORIGINE + '/?tab=journee', { waitUntil: 'domcontentloaded' });
+  const ouvert = await pg.waitForSelector('[data-parcours-nouveau][data-pn-etape="comptes"]', { timeout: 40000 }).then(() => true).catch(() => false);
+  dit(ouvert, `${etq} reprise à SES comptes`);
+  if (!ouvert) { await shot(pg, `e-${tagT(W, sombre)}-${mode}-RATE`); await ctx.close(); return; }
+  if (!deux) {
+    // L'import des annonces tourne : RIEN n'est montré (ni « Voir mon premier résultat », ni chiffre).
+    await pg.waitForTimeout(6500);
+    dit((await etape(pg)) === 'comptes' && !(await pg.$('[data-prr-voir]')) && (await pg.$$('[data-prr-chiffre]')).length === 0, `${etq} import eBay en cours ⇒ rien n'est montré avant la fin`, await etape(pg));
+    // L'import finit : la liste est rangée, la page s'ouvre seule.
+    for (const l of eb.lignes) poser(base, l);
+    poser(base, eb.importFini);
+  } else {
+    base.comptes.push({ vinted_user_id: VINTED_UID, login: 'boutique_deux', owner: UID, created_at: new Date().toISOString() });
+    await pg.waitForTimeout(1500);
+    base.lignes.push(...inventer(3).lignes);
+  }
+  const seul = await attendre(pg, async () => (await etape(pg)) === 'resultat', 35000, 400);
+  dit(seul, `${etq} la lecture aboutit ⇒ « Ton premier résultat » s'ouvre seul`, await etape(pg));
+  if (!seul) { await shot(pg, `e-${tagT(W, sombre)}-${mode}-RATE2`); await ctx.close(); return; }
+  await attendre(pg, async () => (await pg.$$('[data-prr-chiffre][data-prr-etat="lecture"]')).length === 0 && (await pg.$$('[data-prr-chiffre][data-prr-site="ebay"]')).length === 4, 25000, 300);
+  await pg.waitForTimeout(600);
+  const ch = await lireTuiles(pg, 'ebay');
+  const a = eb.attendu;
+  const num = (k) => (ch[k] && ch[k].etat === 'lu' ? Number(ch[k].v) : NaN);
+  dit(num('enLigne') === a.enLigne, `${etq} eBay en ligne = ${a.enLigne} (terminée et épuisée écartées)`, JSON.stringify(ch.enLigne));
+  dit(num('aExpedier') === a.aExpedier, `${etq} à expédier = ${a.aExpedier} (partie et annulée écartées)`, JSON.stringify(ch.aExpedier));
+  dit(num('offres') === a.offres && ch.offres.am === '1' && /au moins/.test(ch.offres.txt), `${etq} offres reçues = « au moins ${a.offres} » (une annonce sans lecture d'offres)`, JSON.stringify(ch.offres));
+  // Le N° VRM posé : les SKU `VRM-{n°}` ; un vendeur sans Vinted peut en recevoir un de VRM pendant le banc (vrm_ebay_liens, propre).
+  const liens = (main(base).vrm_ebay_liens) || {};
+  const propres = a.ids.filter((id) => !a.skuNum.includes(id) && liens[id] && liens[id].propre && liens[id].numero).length;
+  const nAttendu = deux ? 2 : a.skuNum.length + propres;   // deux sites : VRM-3 (fiche) + le lien posé ; VRM-12 ne désigne aucune fiche
+  dit(num('numeros') === nAttendu && Number(ch.numeros.sur) === a.enLigne && ch.numeros.txt.includes(`${nAttendu} sur ${a.enLigne}`), `${etq} N° VRM posé = « ${nAttendu} sur ${a.enLigne} »`, JSON.stringify(ch.numeros) + ' propres=' + propres);
+  dit(Object.values(ch).every((c) => c.etat !== 'lu' || /\d/.test(c.txt)) && !Object.values(ch).some((c) => /NaN|undefined/.test(c.txt)), `${etq} chaque chiffre lu s'écrit en chiffres`);
+  const nVinted = (await pg.$$('[data-prr-chiffre][data-prr-site="vinted"]')).length;
+  dit(deux ? nVinted === 5 : nVinted === 0, `${etq} ${deux ? 'les tuiles Vinted ET eBay' : 'aucune tuile Vinted (il ne vend pas sur Vinted)'}`, nVinted);
+  const acts = await pg.$$eval('[data-prr-action]', (l) => l.map((x) => ({ cle: x.getAttribute('data-prr-action'), n: x.getAttribute('data-n'), txt: x.innerText.replace(/\s+/g, ' ') })));
+  const ex = acts.find((x) => x.cle === 'ebayExpedier');
+  dit(!!ex && Number(ex.n) === a.aExpedier && /2 ventes eBay à expédier/.test(ex.txt), `${etq} « 2 ventes eBay à expédier : VRM les range dans Colis »`, JSON.stringify(acts));
+  dit(deux || !acts.some((x) => x.cle === 'republier' || x.cle === 'favoris'), `${etq} eBay seul : aucun geste Vinted proposé`, JSON.stringify(acts));
+  if (deux) {
+    const art = await pg.$eval('[data-prr-articles]', (e) => ({ v: e.getAttribute('data-prr-articles'), deux: e.querySelector('[data-prr-deux]') && e.querySelector('[data-prr-deux]').getAttribute('data-prr-deux'), n: e.querySelectorAll('[data-prr-article]').length, nums: [...e.querySelectorAll('[data-prr-article]')].map((x) => x.getAttribute('data-prr-article')), txt: e.innerText.replace(/\s+/g, ' ') })).catch(() => null);
+    dit(art && art.deux === '2' && art.n === 2 && art.nums.includes('3') && /au moins 2/.test(art.txt), `${etq} « Un article, deux sites » : 2, réunis par le N° 3 et par le lien posé, « au moins » (une annonce sans identité)`, JSON.stringify(art));
+    dit(acts.some((x) => x.cle === 'ebayRelier'), `${etq} une annonce eBay sans N° est « à relier » (jamais un 2ᵉ N°)`, JSON.stringify(acts));
+  }
+  const titre = await pg.evaluate(() => (document.querySelector('[data-parcours-nouveau] .dm-phrase') || {}).textContent || '');
+  dit(deux ? /Vinted et ton eBay/.test(titre) : /eBay/.test(titre) && !/Vinted/.test(titre), `${etq} la phrase dit d'où viennent les chiffres`, titre);
+  dit(await pg.getAttribute('[data-pn-plein]', 'data-prr-suite') === 'offre', `${etq} le même geste suivant : « Continuer » ⇒ l'offre, après le résultat`);
+  await juger(pg, etq, 'premier résultat', tel);
+  await shot(pg, `e-${tagT(W, sombre)}-${mode}-resultat`);
+  if (tel) { await pg.evaluate(() => { const c = document.querySelector('.dm-corps'); if (c) c.scrollTop = c.scrollHeight; }); await pg.waitForTimeout(300); await shot(pg, `e-${tagT(W, sombre)}-${mode}-resultat-bas`); }
+  const ecritEbay = base.ecritures.filter((e) => /ebay_(listings|orders|offres)|import_ebay/.test(e));
+  dit(ecritEbay.length === 0, `${etq} le premier résultat n'écrit rien dans les lignes eBay`, ecritEbay.join(' | '));
+  dit(journal.erreurs.length === 0, `${etq} aucune erreur JS`, journal.erreurs.join(' | '));
+  await ctx.close();
+}
+
 (async () => {
   if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.error('dist absent : npm run build'); process.exit(2); }
   await new Promise((r) => srv.listen(PORT, r));
@@ -434,6 +566,7 @@ async function partieConfig(nav, W, sombre) {
       if (PARTIES.includes('R')) for (const N of TAILLES) await partieResultat(nav, W, sombre, N);
       if (PARTIES.includes('A')) await partieAvant(nav, W, sombre);
       if (PARTIES.includes('K')) await partieConfig(nav, W, sombre);
+      if (PARTIES.includes('E')) { await partieEbayAttente(nav, W, sombre); await partieEbay(nav, W, sombre, 'seul'); await partieEbay(nav, W, sombre, 'deux'); }
     }
   } catch (e) { dit(false, 'le banc a planté', e && e.stack); }
   await nav.close(); srv.close();

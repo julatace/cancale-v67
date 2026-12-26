@@ -15,7 +15,8 @@ import { LIMITES_OFFRES } from '../abonnement/offresInclus.js';
 
 // L'ordre de la page : ce que c'est, ce que ça coûte, ce que fait le gratuit, les sites, le risque, eBay seul,
 // l'ordinateur, l'URSSAF, l'arrêt.
-export const FAQ_IDS = Object.freeze(['quoi', 'prix', 'gratuit', 'sites', 'blocage', 'ebay', 'ordinateur', 'urssaf', 'arret']);
+// (23 déc., accueil-parcours) + la fin de l'essai et la sécurité des données (ce que Julien veut voir expliqué).
+export const FAQ_IDS = Object.freeze(['quoi', 'prix', 'gratuit', 'sites', 'blocage', 'ebay', 'ordinateur', 'finEssai', 'urssaf', 'arret', 'securite']);
 
 // Les phrases de la réponse (texte seul ; la page ajoute ses liens).
 export function reponsesFaq(id, t, prix) {
@@ -36,7 +37,9 @@ export function reponsesFaq(id, t, prix) {
     case 'blocage': return [t('accueil.faq.blocage.r1'), t('accueil.faq.blocage.r2')];
     case 'ebay': return [t('accueil.faq.ebay.r1'), t('accueil.faq.ebay.r2')];
     case 'ordinateur': return [t('accueil.faq.ordinateur.r')];
+    case 'finEssai': return [t('accueil.faq.finEssai.r1', { n: Number(ESSAI_JOURS) }), t('accueil.faq.finEssai.r2')];
     case 'urssaf': return [t('accueil.faq.urssaf.r1', noms), t('accueil.faq.urssaf.r2')];
+    case 'securite': return [t('accueil.faq.securite.r1')];
     case 'arret': return [t('accueil.faq.arret.r1'), t('accueil.faq.arret.r2')];
     default: return [];
   }

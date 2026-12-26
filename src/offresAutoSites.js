@@ -13,7 +13,8 @@
 //   · contrer  : entre les deux, une contre-offre par PALIERS vers le plancher (une par palier et par négociation) ;
 //   · relance  : une offre ACCEPTÉE sans achat (l'annonce LUE encore en vente APRÈS le délai) ⇒ SON message, au prix
 //                accepté (Leboncoin : par message, le vendeur n'y peut pas faire d'offre ; Vestiaire : message + offre).
-// LE PLANCHER : son prix mini, sinon l'achat + 10 % (`plancherPourGarde`, par identité) — jamais franchi ; aucun plancher ⇒
+// LE PLANCHER : son prix mini, sinon SA règle générale (`plancherPourGarde`, par identité ; 23 déc. : ta règle générale est
+// RETIRÉ) — jamais franchi ; aucun plancher ⇒
 // ni acceptation, ni contre-offre, ni relance (le refus reste permis : il ne vend rien).
 // Ce fichier est la RÈGLE seule (aucun accès réseau, aucun React). Le bloc <offres-auto-sites-regle> est recopié TEL QUEL
 // dans vinted-sync-extension/background.js (node scripts/audit-offres-auto-sites.cjs --recopie) ; l'audit exige les deux
@@ -68,15 +69,15 @@ function oasAvecReglage(v, cle, moteur, champs, confirme) {
   return { v: Object.assign({}, base, { v: 1, comptes }) };
 }
 // LA DÉCISION sur UNE offre reçue (centimes). `plancherC` : entier > 0, sinon pas de plancher ; `plancherDe` : 'mini' (SON
-// prix mini) · 'achat' (achat + 10 %) ; `tours` : contre-offres déjà faites par VRM dans CETTE négociation.
-// (F1, 4 déc.) ACCEPTER exige SON PRIX MINI (`plancherDe === 'mini'`) : « pas de prix mini ⇒ rien » — l'achat + 10 % reste
-// le plancher des contre-offres, jamais une acceptation. Rend { quoi: 'accepter'|'refuser'|'contrer'|null, prixC?, palier?, raison }.
+// prix mini) · 'regle' (SA règle générale) ; `tours` : contre-offres déjà faites par VRM dans CETTE négociation.
+// (F1, 4 déc. ; 23 déc.) ACCEPTER exige SA PROTECTION : son prix mini, sinon SA règle générale (`plancherDe` 'mini' | 'regle') ;
+// ni l'un ni l'autre ⇒ rien (l'achat + 10 % est retiré, il ne sert plus à rien). Rend { quoi: 'accepter'|'refuser'|'contrer'|null, prixC?, palier?, raison }.
 function oasDecision({ offreC, prixC, plancherC, plancherDe, R, tours = 0 } = {}) {
   const o = Number(offreC), p = Number(prixC);
   if (!R || !oasUnAllume(R)) return { quoi: null, raison: 'eteint' };
   if (!(Number.isInteger(o) && o > 0) || !(Number.isInteger(p) && p > 0)) return { quoi: null, raison: 'prix-inconnu' };
   const pl = Number.isInteger(plancherC) && plancherC > 0 ? plancherC : null;
-  if (R.accepter.actif && pl != null && plancherDe === 'mini') {
+  if (R.accepter.actif && pl != null && (plancherDe === 'mini' || plancherDe === 'regle')) {
     const seuil = Math.max(pl, Math.ceil(p * (100 - R.accepter.pct) / 100));
     if (o >= seuil) return { quoi: 'accepter', prixC: o, seuilC: seuil, raison: 'au-dessus' };
   }
@@ -97,7 +98,7 @@ function oasDecision({ offreC, prixC, plancherC, plancherDe, R, tours = 0 } = {}
     if (cible <= o) return { quoi: null, raison: 'offre-au-palier' };
     return { quoi: 'contrer', prixC: cible, palier: i + 1, paliers: pcts.length, raison: 'palier' };
   }
-  if ((R.accepter.actif) && (pl == null || plancherDe !== 'mini')) return { quoi: null, raison: 'sans-mini' };
+  if ((R.accepter.actif) && (pl == null || (plancherDe !== 'mini' && plancherDe !== 'regle'))) return { quoi: null, raison: 'sans-mini' };
   return { quoi: null, raison: 'entre-deux' };
 }
 // LA RELANCE d'une offre ACCEPTÉE sans achat. `acceptee` : { c (centimes), at (ms) } ; `enVente` : l'annonce LUE en vente

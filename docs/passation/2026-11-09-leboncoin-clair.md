@@ -49,7 +49,7 @@ Vinted qui ne sont plus sur Leboncoin ».
   annonces » (`dashboard/v1/search` filtrée sur le seul vendeur), les pages manquantes
   sont relues avec SA requête (seul `offset` change), une à la fois, 700 ms, 30 pages au
   plus, arrêt sur 401/403/429. Jamais de requête inventée : sans requête du site, rien.
-- `vrm-badge.js` : trois lignes — **Compte Leboncoin** (« Totomondu ✓ », ou ce qui se
+- `vrm-badge.js` : trois lignes — **Compte Leboncoin** (« Magasinxb ✓ », ou ce qui se
   passe), **Annonces** (« 37 lues en entier il y a 2 min ✓ »), **Ventes** (« 4 lues il y
   a 1 min ✓ ») — puis UN geste (« Recharge cette page Leboncoin » avec un bouton
   « Recharger la page », « Ouvre « Mes annonces » », « Ouvre « Mes transactions » »).
@@ -69,7 +69,7 @@ Vinted qui ne sont plus sur Leboncoin ».
 - `scripts/audit-lbc-clair.cjs` : VRAIS `lbc-inject.js` (monde page) + `lbc-relay.js`
   (monde isolé) + `background.js` (fausse base à état), Leboncoin à la forme mesurée.
   A : page chargée sans session, puis connexion ⇒ 37 annonces (2 pages : 35 + 2) rangées
-  sans recharger, compte confirmé, lecture 37/37 avec ids, carte « Totomondu ✓ / 37 lues
+  sans recharger, compte confirmé, lecture 37/37 avec ids, carte « Magasinxb ✓ / 37 lues
   en entier ✓ ». B : connecté dès le départ ⇒ confirmé sans geste. C : deux comptes dans
   l'onglet ⇒ rien attribué + UN geste. D : à retirer seulement prouvé. **12 rouges sur la
   5.331** (`--ext` = `git archive origin/main`), 6 mutations rouges (`--prouve`).

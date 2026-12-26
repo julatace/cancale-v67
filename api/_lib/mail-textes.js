@@ -19,6 +19,8 @@
 // Module PUR (deux imports, données seules : les MOTS du cycle d'abonnement, api/_lib/mail-textes-cycle.js — 1er déc. ; ceux du gabarit, api/_lib/mail-textes-gabarit.js — 24 déc.) :
 // session.js et les e-mails le lisent sans détour.
 import { TEXTES_CYCLE } from './mail-textes-cycle.js';
+import { TEXTES_ARRIVEE } from './mail-textes-arrivee.js';   // (24 déc.) bienvenue par site, « {site} est ouvert », lettre des nouveautés
+import { TEXTES_AFFILIATION } from './affiliation-mails.js';   // (23 déc.) les virements des créateurs
 // (24 déc.) Les mots du GABARIT (préentête, signature, « via », « Lien », « Gérer mes e-mails ») et la langue sûre vivent dans
 // api/_lib/mail-textes-gabarit.js : le gabarit (mail-gabarit.js) ne lit qu'eux. Avant, l'aperçu d'une facture dans l'app
 // (src/facturePro/regle.js → mail-gabarit.js) emportait TOUS les e-mails dans l'écran Argent (budget-vitesse, 2 301 > 2 300 Ko).
@@ -60,6 +62,11 @@ export function moisMail(ym, langue = 'fr') {
 // Conventions de clé : `_1` / `_n` = singulier / pluriel (`tmN`).
 export const TEXTES_MAIL = {
   fr: {
+    // (23 déc., international-ebay) le préavis aux créateurs partenaires (api/_lib/partenaires-connect.js), dans SA langue.
+    'part.j7.s': "Ton accès VRM partenaire",
+    'part.j7.p': "Ton accès VRM offert se ferme le {date} si aucun abonné payant n’est venu par ton code d’ici là.",
+    'part.j0.s': "Ton accès VRM partenaire est fermé",
+    'part.j0.p': "Ton accès VRM offert est fermé aujourd’hui : aucun abonné payant n’est venu par ton code. Ce que tu as gagné reste dû.",
     // Le gabarit (api/_lib/mail-gabarit.js) : ses mots sont dans api/_lib/mail-textes-gabarit.js (24 déc.), versés plus bas
     'v.accueil': "Trois écrans de VRM : Colis, Aujourd’hui, Ventes",
     'v.abonnement': "L’écran Abonnement de VRM",
@@ -82,6 +89,10 @@ export const TEXTES_MAIL = {
     'g.st.extension': 'Extension',
     'g.st.essai': 'Essai gratuit',
     'g.st.bienvenue': 'Bienvenue',
+    'grp.sujet': '{n} nouvelles de VRM',
+    'grp.titre': '{n} nouvelles de VRM aujourd’hui',
+    'grp.intro': 'Pour ne pas t’écrire plusieurs fois par jour, tout est réuni ici.',
+    'grp.pied': 'Ne plus recevoir ces e-mails (un clic)',
     'g.st.semaine': 'Bilan de la semaine',
     'g.st.mois': 'Bilan du mois',
     'g.st.compte': 'Ton compte',
@@ -196,6 +207,21 @@ export const TEXTES_MAIL = {
     'desinsc.semaineTitre': 'Ne plus recevoir « Ta semaine » ?',
     'desinsc.semaine': 'Un seul geste : le bouton ci-dessous. Tu pourras le réactiver dans VRM : Réglages → Notifications.',
     'desinsc.semaineFait': 'Tu ne recevras plus « Ta semaine » par e-mail. Tu peux le réactiver dans VRM : Réglages → Notifications.',
+    'desinsc.pannesTitre': "Ne plus être prévenu des pannes ?",
+    'desinsc.pannes': "Un seul geste : le bouton ci-dessous. Tu pourras le réactiver dans VRM : Réglages → Notifications.",
+    'desinsc.pannesFait': "Tu ne seras plus prévenu des pannes par e-mail. Tu peux le réactiver dans VRM : Réglages → Notifications.",
+    'statut.sujetDebut': "VRM : panne en cours ({noms})",
+    'statut.texteDebut': "Une panne touche {noms} depuis {heure}. On s’en occupe ; tu recevras un e-mail quand c’est revenu. Suivre : {page}",
+    'statut.sujetFin': "VRM : c’est revenu ({noms})",
+    'statut.texteFin': "{noms} fonctionne de nouveau depuis {heure}. Merci de ta patience. Détail : {page}",
+    'statut.desinscrire': "Ne plus être prévenu des pannes : {lien}",
+    'statut.nom.base': "la base de données",
+    'statut.nom.connexion': "la connexion",
+    'statut.nom.emails': "la réception des e-mails",
+    'statut.nom.envoi': "l’envoi des e-mails",
+    'statut.nom.notifications': "les notifications",
+    'statut.nom.extension': "l’extension",
+    'statut.et': " et ",
     // E-mail d'essai (api/_lib/mail-essai.js)
     'essaiMail.sujet': "Test de réception · VRM.center",
     'essaiMail.titre': "E-mail de test",
@@ -268,6 +294,11 @@ export const TEXTES_MAIL = {
   },
 
   en: {
+    // (23 déc., international-ebay) le préavis aux créateurs partenaires (api/_lib/partenaires-connect.js), dans SA langue.
+    'part.j7.s': "Your VRM partner access",
+    'part.j7.p': "Your free VRM access ends on {date} if no paying subscriber has come through your code by then.",
+    'part.j0.s': "Your VRM partner access has ended",
+    'part.j0.p': "Your free VRM access ended today: no paying subscriber came through your code. What you earned is still owed to you.",
     'v.accueil': "Three VRM screens: Parcels, Today, Sales",
     'v.abonnement': "The VRM Subscription screen",
     'v.paiement': "The VRM Subscription screen: payment pending",
@@ -289,6 +320,10 @@ export const TEXTES_MAIL = {
     'g.st.extension': 'Extension',
     'g.st.essai': 'Free trial',
     'g.st.bienvenue': 'Welcome',
+    'grp.sujet': '{n} updates from VRM',
+    'grp.titre': '{n} updates from VRM today',
+    'grp.intro': 'So we don’t write to you several times a day, everything is gathered here.',
+    'grp.pied': 'Stop receiving these emails (one click)',
     'g.st.semaine': 'Weekly recap',
     'g.st.mois': 'Monthly recap',
     'g.st.compte': 'Your account',
@@ -399,6 +434,21 @@ export const TEXTES_MAIL = {
     'desinsc.semaineTitre': 'Stop “Your week”?',
     'desinsc.semaine': 'One step: the button below. You can turn it back on in VRM: Settings → Notifications.',
     'desinsc.semaineFait': 'You won’t receive “Your week” by email any more. You can turn it back on in VRM: Settings → Notifications.',
+    'desinsc.pannesTitre': "Stop outage alerts?",
+    'desinsc.pannes': "One step: the button below. You can turn it back on in VRM: Settings → Notifications.",
+    'desinsc.pannesFait': "You won’t be told about outages by email any more. You can turn it back on in VRM: Settings → Notifications.",
+    'statut.sujetDebut': "VRM: outage in progress ({noms})",
+    'statut.texteDebut': "An outage has affected {noms} since {heure}. We’re on it; you’ll get an email when it’s back. Follow: {page}",
+    'statut.sujetFin': "VRM: it’s back ({noms})",
+    'statut.texteFin': "{noms} has been working again since {heure}. Thanks for your patience. Details: {page}",
+    'statut.desinscrire': "Stop outage alerts: {lien}",
+    'statut.nom.base': "the database",
+    'statut.nom.connexion': "sign-in",
+    'statut.nom.emails': "incoming emails",
+    'statut.nom.envoi': "outgoing emails",
+    'statut.nom.notifications': "notifications",
+    'statut.nom.extension': "the extension",
+    'statut.et': " and ",
     'essaiMail.sujet': "Delivery test · VRM.center",
     'essaiMail.titre': "Test email",
     'essaiMail.apercu': 'This is what the emails VRM sends you look like.',
@@ -466,6 +516,11 @@ export const TEXTES_MAIL = {
   },
 
   es: {
+    // (23 déc., international-ebay) le préavis aux créateurs partenaires (api/_lib/partenaires-connect.js), dans SA langue.
+    'part.j7.s': "Tu acceso de socio a VRM",
+    'part.j7.p': "Tu acceso gratuito a VRM termina el {date} si para entonces ningún suscriptor de pago ha llegado con tu código.",
+    'part.j0.s': "Tu acceso de socio a VRM ha terminado",
+    'part.j0.p': "Tu acceso gratuito a VRM ha terminado hoy: ningún suscriptor de pago llegó con tu código. Lo que has ganado se te sigue debiendo.",
     'v.accueil': "Tres pantallas de VRM: Paquetes, Hoy, Ventas",
     'v.abonnement': "La pantalla Suscripción de VRM",
     'v.paiement': "La pantalla Suscripción de VRM: pago pendiente",
@@ -487,6 +542,10 @@ export const TEXTES_MAIL = {
     'g.st.extension': 'Extensión',
     'g.st.essai': 'Prueba gratuita',
     'g.st.bienvenue': 'Bienvenida',
+    'grp.sujet': '{n} novedades de VRM',
+    'grp.titre': '{n} novedades de VRM hoy',
+    'grp.intro': 'Para no escribirte varias veces al día, todo está reunido aquí.',
+    'grp.pied': 'No recibir más estos correos (un clic)',
     'g.st.semaine': 'Resumen semanal',
     'g.st.mois': 'Resumen mensual',
     'g.st.compte': 'Tu cuenta',
@@ -597,6 +656,21 @@ export const TEXTES_MAIL = {
     'desinsc.semaineTitre': '¿Dejar de recibir «Tu semana»?',
     'desinsc.semaine': 'Un solo gesto: el botón de abajo. Podrás reactivarlo en VRM: Ajustes → Notificaciones.',
     'desinsc.semaineFait': 'Ya no recibirás «Tu semana» por correo. Puedes reactivarlo en VRM: Ajustes → Notificaciones.',
+    'desinsc.pannesTitre': "¿Dejar de recibir avisos de incidencias?",
+    'desinsc.pannes': "Un solo gesto: el botón de abajo. Podrás reactivarlo en VRM: Ajustes → Notificaciones.",
+    'desinsc.pannesFait': "Ya no recibirás avisos de incidencias por correo. Puedes reactivarlo en VRM: Ajustes → Notificaciones.",
+    'statut.sujetDebut': "VRM: incidencia en curso ({noms})",
+    'statut.texteDebut': "Una incidencia afecta a {noms} desde las {heure}. Estamos en ello; recibirás un correo cuando vuelva. Seguir: {page}",
+    'statut.sujetFin': "VRM: ya funciona ({noms})",
+    'statut.texteFin': "{noms} vuelve a funcionar desde las {heure}. Gracias por tu paciencia. Detalle: {page}",
+    'statut.desinscrire': "Dejar de recibir avisos de incidencias: {lien}",
+    'statut.nom.base': "la base de datos",
+    'statut.nom.connexion': "el inicio de sesión",
+    'statut.nom.emails': "la recepción de correos",
+    'statut.nom.envoi': "el envío de correos",
+    'statut.nom.notifications': "las notificaciones",
+    'statut.nom.extension': "la extensión",
+    'statut.et': " y ",
     'essaiMail.sujet': "Prueba de recepción · VRM.center",
     'essaiMail.titre': "Correo de prueba",
     'essaiMail.apercu': "Así son los correos que VRM le envía.",
@@ -664,6 +738,11 @@ export const TEXTES_MAIL = {
   },
 
   it: {
+    // (23 déc., international-ebay) le préavis aux créateurs partenaires (api/_lib/partenaires-connect.js), dans SA langue.
+    'part.j7.s': "Il tuo accesso partner a VRM",
+    'part.j7.p': "Il tuo accesso gratuito a VRM termina il {date} se nel frattempo nessun abbonato pagante è arrivato con il tuo codice.",
+    'part.j0.s': "Il tuo accesso partner a VRM è terminato",
+    'part.j0.p': "Il tuo accesso gratuito a VRM è terminato oggi: nessun abbonato pagante è arrivato con il tuo codice. Quanto hai guadagnato ti resta dovuto.",
     'v.accueil': "Tre schermate di VRM: Pacchi, Oggi, Vendite",
     'v.abonnement': "La schermata Abbonamento di VRM",
     'v.paiement': "La schermata Abbonamento di VRM: pagamento in sospeso",
@@ -685,6 +764,10 @@ export const TEXTES_MAIL = {
     'g.st.extension': 'Estensione',
     'g.st.essai': 'Prova gratuita',
     'g.st.bienvenue': 'Benvenuto',
+    'grp.sujet': '{n} novità da VRM',
+    'grp.titre': '{n} novità da VRM oggi',
+    'grp.intro': 'Per non scriverti più volte al giorno, è tutto riunito qui.',
+    'grp.pied': 'Non ricevere più queste e-mail (un clic)',
     'g.st.semaine': 'Riepilogo settimanale',
     'g.st.mois': 'Riepilogo mensile',
     'g.st.compte': 'Il tuo account',
@@ -795,6 +878,21 @@ export const TEXTES_MAIL = {
     'desinsc.semaineTitre': 'Non ricevere più «La tua settimana»?',
     'desinsc.semaine': 'Un solo gesto: il pulsante qui sotto. Potrai riattivarlo in VRM: Impostazioni → Notifiche.',
     'desinsc.semaineFait': 'Non riceverai più «La tua settimana» per e-mail. Puoi riattivarlo in VRM: Impostazioni → Notifiche.',
+    'desinsc.pannesTitre': "Non ricevere più gli avvisi di guasto?",
+    'desinsc.pannes': "Un solo gesto: il pulsante qui sotto. Potrai riattivarlo in VRM: Impostazioni → Notifiche.",
+    'desinsc.pannesFait': "Non riceverai più gli avvisi di guasto per e-mail. Puoi riattivarlo in VRM: Impostazioni → Notifiche.",
+    'statut.sujetDebut': "VRM: guasto in corso ({noms})",
+    'statut.texteDebut': "Un guasto riguarda {noms} dalle {heure}. Ce ne stiamo occupando; riceverai un’e-mail quando torna. Segui: {page}",
+    'statut.sujetFin': "VRM: è tornato ({noms})",
+    'statut.texteFin': "{noms} funziona di nuovo dalle {heure}. Grazie per la pazienza. Dettagli: {page}",
+    'statut.desinscrire': "Non ricevere più gli avvisi di guasto: {lien}",
+    'statut.nom.base': "il database",
+    'statut.nom.connexion': "l’accesso",
+    'statut.nom.emails': "la ricezione delle e-mail",
+    'statut.nom.envoi': "l’invio delle e-mail",
+    'statut.nom.notifications': "le notifiche",
+    'statut.nom.extension': "l’estensione",
+    'statut.et': " e ",
     'essaiMail.sujet': "Test di ricezione · VRM.center",
     'essaiMail.titre': "E-mail di prova",
     'essaiMail.apercu': "Ecco come sono le e-mail che VRM le invia.",
@@ -862,6 +960,11 @@ export const TEXTES_MAIL = {
   },
 
   de: {
+    // (23 déc., international-ebay) le préavis aux créateurs partenaires (api/_lib/partenaires-connect.js), dans SA langue.
+    'part.j7.s': "Dein VRM-Partnerzugang",
+    'part.j7.p': "Dein kostenloser VRM-Zugang endet am {date}, falls bis dahin kein zahlender Abonnent über deinen Code gekommen ist.",
+    'part.j0.s': "Dein VRM-Partnerzugang ist beendet",
+    'part.j0.p': "Dein kostenloser VRM-Zugang ist heute beendet: Kein zahlender Abonnent kam über deinen Code. Was du verdient hast, steht dir weiterhin zu.",
     'v.accueil': "Drei VRM-Bildschirme: Pakete, Heute, Verkäufe",
     'v.abonnement': "Der VRM-Bildschirm Abo",
     'v.paiement': "Der VRM-Bildschirm Abo: Zahlung ausstehend",
@@ -883,6 +986,10 @@ export const TEXTES_MAIL = {
     'g.st.extension': 'Erweiterung',
     'g.st.essai': 'Gratis-Test',
     'g.st.bienvenue': 'Willkommen',
+    'grp.sujet': '{n} Neuigkeiten von VRM',
+    'grp.titre': '{n} Neuigkeiten von VRM heute',
+    'grp.intro': 'Damit wir dir nicht mehrmals am Tag schreiben, ist hier alles gesammelt.',
+    'grp.pied': 'Diese E-Mails nicht mehr erhalten (ein Klick)',
     'g.st.semaine': 'Wochenbilanz',
     'g.st.mois': 'Monatsbilanz',
     'g.st.compte': 'Dein Konto',
@@ -993,6 +1100,21 @@ export const TEXTES_MAIL = {
     'desinsc.semaineTitre': 'Kein „Deine Woche“ mehr?',
     'desinsc.semaine': 'Ein Schritt: der Button unten. Du kannst es in VRM wieder einschalten: Einstellungen → Benachrichtigungen.',
     'desinsc.semaineFait': 'Du bekommst „Deine Woche“ nicht mehr per E-Mail. Du kannst es in VRM wieder einschalten: Einstellungen → Benachrichtigungen.',
+    'desinsc.pannesTitre': "Keine Störungsmeldungen mehr?",
+    'desinsc.pannes': "Ein Schritt: der Button unten. Du kannst es in VRM wieder einschalten: Einstellungen → Benachrichtigungen.",
+    'desinsc.pannesFait': "Du bekommst keine Störungsmeldungen mehr per E-Mail. Du kannst es in VRM wieder einschalten: Einstellungen → Benachrichtigungen.",
+    'statut.sujetDebut': "VRM: Störung ({noms})",
+    'statut.texteDebut': "Eine Störung betrifft {noms} seit {heure}. Wir kümmern uns darum; du bekommst eine E-Mail, wenn es wieder geht. Verfolgen: {page}",
+    'statut.sujetFin': "VRM: wieder da ({noms})",
+    'statut.texteFin': "{noms} funktioniert seit {heure} wieder. Danke für deine Geduld. Details: {page}",
+    'statut.desinscrire': "Keine Störungsmeldungen mehr: {lien}",
+    'statut.nom.base': "die Datenbank",
+    'statut.nom.connexion': "die Anmeldung",
+    'statut.nom.emails': "der E-Mail-Empfang",
+    'statut.nom.envoi': "der E-Mail-Versand",
+    'statut.nom.notifications': "die Benachrichtigungen",
+    'statut.nom.extension': "die Erweiterung",
+    'statut.et': " und ",
     'essaiMail.sujet': "Empfangstest · VRM.center",
     'essaiMail.titre': "Test-E-Mail",
     'essaiMail.apercu': "So sehen die E-Mails aus, die VRM Ihnen schickt.",
@@ -1062,8 +1184,10 @@ export const TEXTES_MAIL = {
 
 // (1er déc., lot mails-cycle) Les e-mails du cycle d'abonnement et « Ta semaine » : mêmes clés dans les cinq langues.
 for (const l of LANGUES_MAIL) Object.assign(TEXTES_MAIL[l], TEXTES_CYCLE[l]);
+for (const l of LANGUES_MAIL) Object.assign(TEXTES_MAIL[l], TEXTES_AFFILIATION[l]);
 // (24 déc.) Les mots du gabarit, mêmes clés dans les cinq langues (api/_lib/mail-textes-gabarit.js).
 for (const l of LANGUES_MAIL) Object.assign(TEXTES_MAIL[l], TEXTES_GABARIT[l]);
+for (const l of LANGUES_MAIL) Object.assign(TEXTES_MAIL[l], TEXTES_ARRIVEE[l]);
 
 // La phrase d'une clé dans la langue (repli : le français, jamais une clé brute).
 export function tm(langue, cle, vars = {}) {

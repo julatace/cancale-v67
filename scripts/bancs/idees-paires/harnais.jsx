@@ -14,7 +14,6 @@ import { histoireArticle } from '../../../src/histoireArticle.js';
 import { cleNumero } from '../../../src/numeroEcrit.js';
 import LigneDeTemps, { OngletsFiche } from '../../../src/paireHistoire/LigneDeTemps.jsx';
 import AutreTaille from '../../../src/autreTaille/AutreTaille.jsx';
-import MeilleureHeure, { useMeilleureHeure } from '../../../src/meilleureHeure/MeilleureHeure.jsx';
 
 ajouterSourceApp(fr);
 const sombre = /sombre/.test(location.hash);
@@ -85,28 +84,9 @@ function SceneBloque() {
   return <main style={{ padding: 16 }}><h1>Fiche N°7</h1><AutreTaille src={SRC} numero="7" bloque={tr('at.raison.numeroEcrit')} onFermer={() => {}}
     onCreer={async () => { window.__cree = 'NON'; return { ok: true }; }}/></main>;
 }
-function SceneHeure() {
-  const dim = new Date(2026, 10, 8, 18, 30, 0).getTime();
-  const lignes = [];
-  for (let i = 0; i < 60; i++) lignes.push({ plateforme: 'Vinted', ts: dim - (i % 20) * 7 * J, eur: 50 });
-  for (let i = 0; i < 352; i++) lignes.push({ plateforme: 'Vinted', ts: dim - (i % 40) * J - ((i * 5) % 11) * 3600e3 - 9 * 3600e3, eur: 50 });
-  for (let i = 0; i < 12; i++) lignes.push({ plateforme: 'Leboncoin', ts: new Date(2026, 10, 2, 0, 0, 0).getTime(), eur: 40, heureLue: false });
-  const r = useMeilleureHeure(lignes), peu = useMeilleureHeure(lignes.slice(0, 10));
-  const partiel = scene === 'partiel';
-  const [val, setVal] = React.useState('');
-  window.__heure = r;
-  return (
-    <main style={{ maxWidth: 560, margin: '0 auto', padding: 16 }}>
-      <h1>Programmer</h1>
-      <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>Heure de départ<input type="datetime-local" data-rp-heure="" value={val} onChange={(e) => setVal(e.target.value)} style={{ minHeight: 44, fontSize: 16 }}/></label>
-      <MeilleureHeure r={r} onChoisir={(ms) => { window.__choisi = ms; const d = new Date(ms); const p = (n) => String(n).padStart(2, '0'); setVal(`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`); }} maintenant={new Date(2026, 10, 14, 12).getTime()} incomplet={partiel}/>
-      <hr/>
-      <MeilleureHeure r={peu}/>
-    </main>
-  );
-}
+// (23 déc.) « La meilleure heure » RETIRÉE (décision de Julien) : plus de scène heure / partiel.
 
-const SCENES = { temps: SceneTemps, double: SceneDouble, taille: SceneTaille, bloque: SceneBloque, heure: SceneHeure, partiel: SceneHeure };
+const SCENES = { temps: SceneTemps, double: SceneDouble, taille: SceneTaille, bloque: SceneBloque };
 const S = SCENES[scene] || SceneTemps;
 const hote = document.createElement('div'); document.body.appendChild(hote);
 createRoot(hote).render(<S/>);

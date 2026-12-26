@@ -129,7 +129,8 @@ async function stats(nav, port, W, sombre) {
       const blocs = [...document.querySelectorAll('[data-ps-bloc]')].map((x) => x.getAttribute('data-ps-bloc'));
       const a = (k) => { const x = document.querySelector(`[data-ps-${k}]`); return x ? x.getAttribute(`data-ps-${k}`) : null; };
       // (1er déc., lot argent-simple) La période est un menu compact sur la même ligne : ses options comptent comme ses choix.
-      const segs = [...document.querySelectorAll('.n-ps-barre > *')].map((x) => x.querySelectorAll('button, [role="radio"], option').length);
+      // (17 déc.) La période est le libellé du chiffre (menu natif posé dessus, `data-ps-fenetre-choix`) : rubriques puis périodes.
+      const segs = [document.querySelectorAll('.n-ps-barre [role="radio"]').length, document.querySelectorAll('[data-ps-fenetre-choix] option').length];
       return { blocs, segs, gestes: a('gestes'), auto: a('gestes-auto'), fav: a('fav-envoyes'), favV: a('fav-ventes'), autoN: a('auto'), autoSur: a('auto-sur'), barres: a('barres'), serieV: document.querySelector('[data-ps-serie="ventes"]').getAttribute('data-ps-serie-valeurs'),
         J: window.__JOURNAL, L: window.__LIGNES, T: window.__MAINTENANT };
     });
@@ -165,14 +166,14 @@ async function stats(nav, port, W, sombre) {
       `S2c ${ou} : taux de réponse ${rel >= 3 ? Math.round(rep * 100 / rel) + ' %' : '—'} (${rep} sur ${rel} relus) et ${vend} ventes obtenues — recomptés depuis les réponses inventées`, { vue: rf.taux + ' ' + rf.rep + '/' + rf.rel + ' · ' + rf.obt, attendu: [rep, rel, vend] });
     // 7 j puis 90 j : N barres.
     for (const [lib, n] of [['7 j', 7], ['90 j', 90]]) {
-      await A.pg.locator('.n-ps-barre select').selectOption({ label: lib });
+      await A.pg.locator('[data-ps-fenetre-choix]').selectOption({ label: lib });
       await A.pg.waitForTimeout(250);
       const b = await A.pg.evaluate(() => document.querySelector('[data-ps-barres]').getAttribute('data-ps-barres'));
       dit(b === String(n), `S3b ${ou} : période ${lib} ⇒ ${n} barres`, b);
     }
     await A.pg.screenshot({ path: path.join(SHOTS, `stats-pilotage-90-${W}-${th}.png`) });
-    await A.pg.locator('.n-ps-barre > *').nth(0).getByText('Finances', { exact: true }).click();
-    await A.pg.locator('.n-ps-barre select').selectOption({ label: '30 j' });
+    await A.pg.locator('[data-ps-seg-choix="finances"]').first().click();
+    await A.pg.locator('[data-ps-fenetre-choix]').selectOption({ label: '30 j' });
     await A.pg.waitForTimeout(300);
     await A.pg.screenshot({ path: path.join(SHOTS, `stats-finances-${W}-${th}.png`), fullPage: true });
     const fz = await A.pg.evaluate(() => { const a = (k) => { const x = document.querySelector(`[data-ps-${k}]`); return x ? x.getAttribute(`data-ps-${k}`) : null; };
@@ -270,7 +271,11 @@ async function transporteurs(nav, port, W, sombre) {
   const s = await servir(); const port = s.address().port;
   const nav = await chromium.launch({ executablePath: process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
   try {
-    for (const W of LARGEURS) for (const th of THEMES) { await journee(nav, port, W, th === 'sombre'); await stats(nav, port, W, th === 'sombre'); await transporteurs(nav, port, W, th === 'sombre'); }
+    // (21 déc., argent-tuiles) « Un banc ne meurt pas, il rapporte » (CLAUDE.md §6) : une partie qui plante (Ma journée, périmée sur
+    // main : un clic qui attend 30 s un contrôle disparu) est comptée ROUGE avec son message, et les parties suivantes (Statistiques,
+    // Livreurs) tournent quand même — avant, le premier plantage arrêtait tout le banc avant les Statistiques.
+    const partie = async (nom, f, W, th) => { try { await f(nav, port, W, th === 'sombre'); } catch (e) { dit(false, `${nom} ${W} ${th} : la partie a tourné jusqu’au bout`, String(e && e.message || e).split('\n')[0].slice(0, 300)); } };
+    for (const W of LARGEURS) for (const th of THEMES) { await partie('Ma journée', journee, W, th); await partie('Statistiques', stats, W, th); await partie('Livreurs', transporteurs, W, th); }
   } finally { await nav.close(); s.close(); }
   console.log(`\n${ko ? '❌' : '✅'} banc journee-stats${MUT ? ' [MUTATION=' + MUT + ']' : ''} : ${ok} verts, ${ko} rouge(s) · captures : ${SHOTS}`);
   process.exit(ko ? 1 : 0);

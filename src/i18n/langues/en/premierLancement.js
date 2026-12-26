@@ -1,5 +1,5 @@
 // en · (21 déc. 2026, premier lancement) « Bien démarrer » en 4 étapes (compte, offre, extension, Vinted) et les places
-// des comptes Vinted d'une offre (Paramètres → Abonnement). src/parcoursNouveau/Demarrage.jsx, src/abonnement/PlacesComptes.jsx.
+// des comptes Vinted d'une offre (Paramètres → Compte et abonnement → Abonnement). src/parcoursNouveau/Demarrage.jsx, src/abonnement/PlacesComptes.jsx.
 export default {
   "pl.court.compte": "Your account",
   "pl.sommaire.compte": "Created · where you sell",
@@ -30,6 +30,8 @@ export default {
   "pl.places.geleeLe": "On {date}",
   "pl.places.passu": "Couldn’t read the places",
   "pl.places.regle": "A released place serves another account 7 days later.",
+  "pl.places.sans.groupe": "Accounts without a place",
+  "pl.places.sans.pied": "Nothing goes out for them, except shipping labels. Nothing is deleted.",
   "pl.places.conf.titre": "Free {compte}’s place?",
   "pl.places.conf.desc": "The extension will stop acting for this account: no relisting, no messages to favourites, no offers. What is already in VRM stays. Another account can take this place in 7 days.",
   "pl.places.conf.non": "Cancel",

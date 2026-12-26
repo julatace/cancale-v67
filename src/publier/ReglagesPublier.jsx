@@ -53,7 +53,10 @@ export default function ReglagesPublier({ valeur, onChange, comptes = [], abonne
             <b data-pubr-marge={String(R.marge)}>×{String(R.marge).replace('.', ',')}</b>
             <button type="button" className="sb-rond" aria-label={tr('pubr.margePlus')} disabled={R.marge >= 4} onClick={() => poser('marge', Math.min(4, Math.round((R.marge + 0.1) * 10) / 10))} data-pubr-marge-plus="">+</button>
           </span>}/>
-        <Pourquoi>{tr('pubr.seulPq')}</Pourquoi>
+        {/* (23 déc., article-pilote — Julien) « Valider le prix » : allumé par défaut ; éteint, le prix proposé SÛR est posé seul (jamais sous le plancher). */}
+        <Rangee titre={tr('pubr.validerPrix')} sousTitre={tr('pubr.validerPrixSous')}
+          interrupteur={{ actif: R.validerPrix, onChange: (v) => poser('validerPrix', !!v), libelle: tr('pubr.validerPrix'), attrs: { 'data-pubr-valider-prix': R.validerPrix ? '1' : '0' } }}/>
+        <Pourquoi>{tr('pubr.seulPq') + ' ' + tr('pubr.validerPrixPq')}</Pourquoi>
       </Groupe>
       <Groupe titre={tr('pubr.g.sites')}>
         {comptes.length ? comptes.map((c) => {

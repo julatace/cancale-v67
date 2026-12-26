@@ -59,7 +59,7 @@ son contrôle dans `retrait-parfait.cjs` (J1–J9) :
 - logo décalé ⇒ centré sur le nom (J1) ;
 - adresse coupée (« Saint-Méloir-des-Ondes ») ⇒ jamais coupée, elle passe à la ligne ; l'ouverture a sa propre ligne (J2 ;
   `retrait-point-c` K7 passe de « une ligne » à « deux lignes au plus, entière ») ;
-- « Contenu pas encore lu · ouvre vinted.fr sur shop_cancale » à côté d'une case grise ⇒ vignette neutre, « Contenu pas encore lu »,
+- « Contenu pas encore lu · ouvre vinted.fr sur vendeurx_j » à côté d'une case grise ⇒ vignette neutre, « Contenu pas encore lu »,
   le geste sous « Pourquoi ? » (J6) ;
 - pastilles « Nouveau » ⇒ un point discret avant le titre (J3) ;
 - « Transporteur pas dit · comptoir », « limite pas lue » ⇒ rien d'écrit pour ce qu'on ne sait pas (J4) ;

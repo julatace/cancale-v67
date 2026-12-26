@@ -69,7 +69,7 @@ const rows = [
   // La marque « publiée » (sa dernière écriture) : AVANT la liste complète lue il y a 72 min.
   { id: 'vinted_lbc_posted', data: { ids: ['5001', '5003'], updatedAt: ilYa(3) } },
   { id: 'lbc_listings', data: { items: ITEMS, lectures: { [MON]: { at: ilYa(0.05), total: 3, n: 3 } } } },
-  { id: 'lbc_accounts', data: { accounts: { [MON]: { id: MON, name: 'Totomondu', sessionAt: auj.toISOString(), source: 'session:messagerie' } } } },
+  { id: 'lbc_accounts', data: { accounts: { [MON]: { id: MON, name: 'Magasinxb', sessionAt: auj.toISOString(), source: 'session:messagerie' } } } },
   { id: 'lbc_ventes', data: { ventes: {} } },
 ];
 const ECRITS = [];

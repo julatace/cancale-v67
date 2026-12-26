@@ -42,7 +42,8 @@ async function juger(S) {
   const app = sansCommentaires(S['src/App.jsx']);
   dit(/const vs=vueDuSite\(t, site\);[^\n]*\n\s*\{ const sm=siteMessagesDuLien\(t, site\); if\(sm\) demanderSiteMessages\(sm\); else if\(t==='messages'\) leverSiteMessages\(\); \}/.test(app), 'M6 le lien (`goto`) pose la demande du site de Messages');
   const fils = sansCommentaires(S['src/ecrans/FilsTous.jsx']);
-  dit(/const sitesF = sitesMontresMessages\(siteLien, sitesEffectifs\(/.test(fils), 'M7 Messages filtre sur le site du lien');
+  // (24 déc., navigation par site) dans l'espace d'un site, Messages montre CE site (prop site) ; sinon, le site du lien.
+  dit(/const sitesF = (?:site \? \[site\] : )?sitesMontresMessages\(siteLien, sitesEffectifs\(/.test(fils), 'M7 Messages filtre sur le site du lien');
   dit(/useState\(\(\) => prendreSiteMessages\(\)\)/.test(fils) && /addEventListener\(EVT_SITE_MESSAGES/.test(fils), 'M8 Messages prend la demande au montage et quand il est déjà ouvert');
   dit(/const poserSites = React\.useCallback\(\(l\) => \{ leverSiteMessages\(\); setSiteLien\(''\); poserSitesRetenu\(l\); \}/.test(fils) && !/onSites=\{poserSitesRetenu\}/.test(fils), 'M9 un toucher sur la rangée des sites lève le filtre du lien');
   dit(/data-msg-site-lien=\{siteLien\}/.test(fils) && /onClick=\{\(\) => \{ leverSiteMessages\(\); setSiteLien\(''\); \}\} attrs=\{\{ 'data-msg-site-lien-tout': '' \}\}/.test(fils), 'M10 au téléphone, le filtre du lien se dit avec « Tout voir »');
@@ -58,7 +59,9 @@ async function juger(S) {
   dit(/panneBords \? tr\('v4\.imprimerPanne'\)/.test(auj) && /panneBords \? 'panne'/.test(auj), 'P2 … et dit pourquoi');
   dit(/allerBordereaux=\{[^\n]*\n\s*baseKO=\{!!baseKO\}/.test(sansCommentaires(S['src/ecrans/Comptabilite.jsx'])), 'P3 la coque passe l’état de la base à Aujourd’hui');
   dit(/<CacheSiV2 si=\{!baseKO && \(natifV \|\| lbcNatif \|\| \(designV2App && t === 'ventes' && v2VentesColis\)\) && !estListeVentes\(ongletColis\)\}>/.test(app), 'P4 Ventes ne cache plus sa ligne de panne quand la base ne répond pas');
-  dit(/data-ventes-panne=""><LignePanne>\{tr\('v4\.panneLecture'\)\}/.test(app), 'P5 la ligne de panne de Ventes est traduite');
+  // (24 déc., train app 7) Depuis etats-erreur (17 déc., audit F4), Ventes ne redit plus la panne sous le bloc de la coque :
+  // « — » et la raison courte par `PanneDiteEnHaut`, elle aussi par tr(). Les deux formes traduites sont acceptées, jamais du français en dur.
+  dit(/data-ventes-panne=""><LignePanne>\{tr\('v4\.panneLecture'\)\}/.test(app) || (/data-ventes-panne=""><PanneDiteEnHaut\/>/.test(app) && /function PanneDiteEnHaut\(\)[^\n]*\{tr\('ee\.liste\.pasLue'\)\}/.test(app)), 'P5 la ligne de panne de Ventes est traduite');
   // ── C : les noms et âges des comptes liés ──
   try {
     const c = await importer('src/comptesLies.js', S['src/comptesLies.js']);

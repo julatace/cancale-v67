@@ -8,6 +8,9 @@ require('./_porte-banc.cjs');
 //      l'écran ; l'écran n'est PAS monté ; AUCUN montant en euros dans la page hors du prix de la carte (pas un flou :
 //      le texte n'existe pas) ; pas de carte d'aperçu par-dessus ;
 //    · 19,99 €, l'ancien solo, le propriétaire : l'écran monté, des montants lus, aucune carte.
+//  (23 déc., train 7, lot achats-sans-kops) La carte fermée peut aussi être l'écran « calculs fermés » (`data-calculs-ferme`,
+//  src/abonnement/ChiffreFerme.jsx) : son bouton vise la même offre (19,99 €), ses cases sont le FAUX GABARIT constant
+//  (`GABARIT` de calculsOffre.js, « 1 234,56 € ») — retiré du texte seulement s'il vaut EXACTEMENT une valeur du gabarit.
 //  Une capture par plan, par écran, par largeur (BANC_CAPTURES). Aucune fixture : tout est inventé ici (le dépôt est public).
 //  Prouvé rouge sur le code d'avant (porte absente) et par mutation (`porteCompta` toujours « ouvert »).
 // ════════════════════════════════════════════════════════════════════════
@@ -75,7 +78,7 @@ async function ouvrir(nav, abo, tab, largeur) {
   });
   await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
   // Attendre l'état RENDU (la carte, ou l'écran avec un montant), jamais un délai seul.
-  await pg.waitForFunction(() => !!document.querySelector('[data-porte-compta="ferme"] [data-proposer-offre]') || /\d[\d\s ]*(?:[,.]\d{1,2})?\s?€/.test((document.querySelector('.vrm-main') || document.body).innerText), null, { timeout: 20000 }).catch(() => {});
+  await pg.waitForFunction(() => !!document.querySelector('[data-porte-compta="ferme"] [data-proposer-offre], [data-calculs-ferme] [data-calculs-ferme-offre]') || /\d[\d\s ]*(?:[,.]\d{1,2})?\s?€/.test((document.querySelector('.vrm-main') || document.body).innerText), null, { timeout: 20000 }).catch(() => {});
   await pg.waitForTimeout(1500);
   return { ctx, pg, erreurs };
 }
@@ -85,11 +88,22 @@ const lire = (pg, tab) => pg.evaluate((tab) => {
   const main = document.querySelector('.vrm-main') || document.body;
   const clone = main.cloneNode(true);
   clone.querySelectorAll('[data-proposer-offre]').forEach((e) => e.remove());
+  // (23 déc., offres-v3) le bouton de l'écran fermé dit le PRIX DE L'OFFRE (lu de la règle), pas une somme du vendeur : retiré
+  // seulement s'il porte ce prix et rien d'autre en euros.
+  clone.querySelectorAll('[data-calculs-ferme-offre][data-calculs-ferme-prix]').forEach((e) => { const m = (e.textContent || '').match(/\d[\d\s  ]*(?:[,.]\d{1,2})?\s?€/g) || []; const c = Number(e.getAttribute('data-calculs-ferme-prix')); if (m.length <= 1 && (!m.length || Math.round(parseFloat(m[0].replace(/[\s  ]/g, '').replace(',', '.')) * 100) === c)) e.remove(); });
+  // Le faux gabarit : retiré seulement s'il vaut une valeur CONSTANTE du gabarit (sinon il reste, et un vrai chiffre se voit).
+  const GAB = ['1 234,56 €', '12', '34 %'];
+  let gabaritFaux = 0;
+  clone.querySelectorAll('[data-calcul-gabarit]').forEach((e) => { if (GAB.includes((e.textContent || '').trim())) e.remove(); else gabaritFaux++; });
+  const ferme = document.querySelector('[data-calculs-ferme]');
+  const btnFerme = ferme && ferme.querySelector('[data-calculs-ferme-offre]');
   // Tout le texte de la page (même caché, même flouté) : textContent, pas innerText.
   const montants = (clone.textContent || '').match(/\d[\d\s  ]*(?:[,.]\d{1,2})?\s?€|€\s?\d+/g) || [];
   return {
     porte: porte ? porte.getAttribute('data-porte-compta') : null,
-    carte: carte ? { raison: carte.getAttribute('data-proposer-offre'), cible: carte.getAttribute('data-proposer-cible') } : null,
+    carte: carte ? { raison: carte.getAttribute('data-proposer-offre'), cible: carte.getAttribute('data-proposer-cible') }
+      : (btnFerme ? { raison: 'compta', cible: btnFerme.getAttribute('data-calculs-ferme-offre'), forme: 'calculs-ferme' } : null),
+    gabaritFaux,
     ecranMonte: !!document.querySelector(`[data-attente-ecran="${tab}"] [data-argent-nav], [data-attente-ecran="${tab}"] .n-v4-lab-section, [data-attente-ecran="${tab}"] [data-stats], [data-attente-ecran="${tab}"] [data-semaine]`),
     apercu: !!document.querySelector('[data-carte-apercu]'),
     montants: montants.slice(0, 4), nMontants: montants.length,
@@ -108,7 +122,7 @@ const lire = (pg, tab) => pg.evaluate((tab) => {
         const o = await lire(pg, tab);
         await pg.screenshot({ path: path.join(CAPTURES, `${plan}-${tab}-${largeur}.png`) }).catch(() => {});
         if (FERMES.has(plan)) {
-          dit(o.porte === 'ferme' && o.carte && o.carte.raison === 'compta' && o.carte.cible === 'pro', `${nom} : la carte « dès 19,99 € » à la place de l'écran`, JSON.stringify({ porte: o.porte, carte: o.carte }));
+          dit((o.porte === 'ferme' || (o.carte && o.carte.forme === 'calculs-ferme')) && o.carte && o.carte.raison === 'compta' && o.carte.cible === 'pro' && !o.ecranMonte && o.gabaritFaux === 0, `${nom} : la carte « dès 19,99 € » à la place de l'écran`, JSON.stringify({ porte: o.porte, carte: o.carte, monte: o.ecranMonte, gabaritFaux: o.gabaritFaux }));
           dit(o.nMontants === 0, `${nom} : aucun montant en euros dans la page (hors prix de la carte), même caché`, JSON.stringify(o.montants));
           dit(!o.apercu && o.deborde <= 0, `${nom} : pas de carte d'aperçu par-dessus, rien ne déborde`, JSON.stringify({ apercu: o.apercu, d: o.deborde }));
         } else {

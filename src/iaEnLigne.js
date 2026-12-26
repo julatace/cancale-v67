@@ -50,7 +50,15 @@ export function texteCompteur(etat, tr = (k, v) => k) {
   // (23 déc.) jamais « illimité » : le vrai plafond par mois (le serveur n'envoie plus `illimite`, gardé pour un ancien état).
   if (etat.illimite) return tr('iaEnLigne.illimite', { a: Number((etat.annonces || {}).total) || 2000, r: Number((etat.reponses || {}).total) || 20000 });
   const a = etat.annonces || {};
+  // (23 déc., essentiel-leger) 9,99 € : « 7 annonces IA offertes ce mois-ci » (ce qui RESTE).
+  if (etat.offertes) return tr('iaEnLigne.offertes', { n: Math.max(0, (Number(a.total) || 0) - (Number(a.utilise) || 0)) });
   return tr('iaEnLigne.compteur', { n: Number(a.utilise) || 0, total: Number(a.total) || 0 });
+}
+// (24 déc.) LES ANNONCES OFFERTES PAR L'IA DE CHROME (9,99 €) : avant d'ouvrir la session de Chrome, l'app PREND la place dans le
+// MÊME compteur que l'IA en ligne (route, action « chrome » : rien n'est envoyé au modèle, coût 0). Rend la réponse du serveur
+// ({ ok, credit, utilise, total } ou { ok: false, raison }) ; réseau ou réponse illisible ⇒ { ok: false, raison: 'pas-su' }.
+export async function prendreChrome({ sorte = 'annonce', article = '', generation, fetcher, entetes } = {}) {
+  return appeler({ action: 'chrome', sorte, article: court(article, 120), generation }, { fetcher, entetes });
 }
 export const enLigneActive = (etat) => !!(etat && etat.ok === true && etat.actif === true && etat.branche === true);
 
@@ -89,14 +97,17 @@ async function aplatir(entree) {
 // (22 déc., revue) L'IDENTITÉ d'un article pour le serveur, qui la VÉRIFIE chez CE vendeur : « num:B125 » (son N° VRM),
 // « annonce:123456 » (une annonce Vinted lue par VRM), « conv:987654 » (une conversation, pour une réponse). Tout autre
 // identifiant reste permis mais vaut « inconnu » : 1 crédit par demande, sans regroupement. '' si rien de sûr.
-export function identiteArticle({ numero = null, annonce = null, conversation = null } = {}) {
+// (23 déc., essentiel-leger) « brouillon:<id> » : l'article en création (id du brouillon, 8 à 40 lettres ou chiffres) — le
+// serveur regroupe au plus 5 générations par crédit (api/_lib/ia-en-ligne.js `IA_GENERATIONS_BROUILLON`).
+export function identiteArticle({ numero = null, annonce = null, conversation = null, brouillon = null } = {}) {
   const n = court(numero, 20).toUpperCase().replace(/[\s\-_.]/g, '');
   if (n && /^[A-Z]{0,3}\d{1,7}$/.test(n)) return 'num:' + n;
   const a = court(annonce, 20); if (/^\d{1,15}$/.test(a)) return 'annonce:' + a;
   const c = court(conversation, 20); if (/^\d{1,15}$/.test(c)) return 'conv:' + c;
+  const b = court(brouillon, 40); if (/^[a-z0-9_-]{8,40}$/i.test(b)) return 'brouillon:' + b;
   return '';
 }
-export const SORTES_EN_LIGNE = Object.freeze(['annonce', 'categorie', 'reponse']);
+export const SORTES_EN_LIGNE = Object.freeze(['annonce', 'categorie', 'prix', 'reponse']);   // (24 déc.) « prix » : src/publier/prixIA.js
 
 // L'API « comme Chrome », servie par l'IA en ligne. `sorte` : 'annonce' | 'categorie' | 'reponse' (la CONSIGNE est celle
 // du serveur pour cette sorte : les `initialPrompts` système ne partent PAS) ; `article` : `identiteArticle(...)` ;

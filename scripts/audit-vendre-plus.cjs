@@ -14,7 +14,7 @@ const fs = require('fs'), path = require('path'), os = require('os');
 const R = path.join(__dirname, '..');
 const SRC = fs.readFileSync(path.join(R, 'src', 'vendrePlus.js'), 'utf8');
 const APP = require('./_source-app.cjs').sourceAppDe(path.join(R, 'src', 'App.jsx'));
-const STATS = fs.readFileSync(path.join(R, 'src', 'ecrans', 'Stats.jsx'), 'utf8');
+const STATS = fs.readFileSync(path.join(R, 'src', 'ecrans', 'Stats.jsx'), 'utf8') + '\n' + fs.readFileSync(path.join(R, 'src', 'argent', 'releveStats.js'), 'utf8');   // (23 déc.) useReleveStats déplacé TEL QUEL
 
 const MUTATIONS = {
   favoris_pas_lu_vaut_zero: (s) => s.replace("if (v == null || v === '' || typeof v === 'boolean') return null;", "if (v === '' || typeof v === 'boolean') return null;"),
@@ -122,7 +122,10 @@ function branchements(bavard) {
   dit(/classementRapporte\(lp, 'compte'\)/.test(STATS), 'Statistiques : le brut par compte vient de `classementRapporte` (la règle du bénéfice brut)');
   // (9 déc., lot ebay-chiffres) le mapping est déplacé tel quel dans src/lignesReleve.js, que Statistiques appelle.
   const LIGNES = (() => { try { return fs.readFileSync(path.join(R, 'src', 'lignesReleve.js'), 'utf8'); } catch (_) { return ''; } })();
-  dit(/marqueLue: String\(\(it && it\.brand\) \|\| ''\)/.test(STATS) || (/marqueLue: String\(\(it && it\.brand\) \|\| ''\)/.test(LIGNES) && /lignesDuReleve\(releve, extras, autres,/.test(STATS)), 'la marque de « part vite » est celle LUE sur l’annonce (jamais devinée du titre)');
+  // (17 déc., stats-tous-sites) ou par la règle de tous les sites (src/marqueLue.js : `brand` de l'annonce, sinon le champ du site en [13]).
+  const MQ = (() => { try { return fs.readFileSync(path.join(R, 'src', 'marqueLue.js'), 'utf8'); } catch (_) { return ''; } })();
+  const lue17 = /const mq = marqueLueReleve\(r, it\);\s*return \{[^\n]*marqueLue: mq,/.test(LIGNES) && /const v = String\(\(it && it\.brand\) \|\| ''\)\.trim\(\);\s*if \(v\) return v;\s*return Array\.isArray\(r\) && typeof r\[13\] === 'string'/.test(MQ);
+  dit(/marqueLue: String\(\(it && it\.brand\) \|\| ''\)/.test(STATS) || ((/marqueLue: String\(\(it && it\.brand\) \|\| ''\)/.test(LIGNES) || lue17) && /lignesDuReleve\(releve, extras, autres,/.test(STATS)), 'la marque de « part vite » est celle LUE sur l’annonce (jamais devinée du titre)');
   return ko;
 }
 

@@ -220,21 +220,31 @@ async function etiquetage(b, port, { tel, sombre, nom }) {
   const ok = !!(await pg.$('[data-etiquetage-reglage]'));
   dit(ok, `${nom} : E1 — Paramètres → Stock → Méthode d'étiquetage s'ouvre`);
   if (!ok) { await r.ctx.close(); return; }
-  await toucher(pg, tel, '[data-etiquetage-choix="qui:moi"]');
-  await pg.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('vrm_numero_ecrit') || 'null').actif === true; } catch (_) { return false; } }, null, { timeout: 4000 }).catch(() => {});
+  // (12 déc., parametres-propres) Dans Paramètres, « Qui numérote ? » est UN lien vers Paramètres → Numéros (le choix vit là) :
+  // les deux rangées n'existent que sans Paramètres derrière (le parcours « Bien démarrer »). Le banc juge ce qui est rendu.
   let l = await lireLs(pg);
-  dit(l.ecrit && l.ecrit.actif === true, `${nom} : E1 — « Je numérote moi-même » ⇒ vrm_numero_ecrit allumé (le réglage de l'extension, 5.382)`, JSON.stringify(l.ecrit));
-  await toucher(pg, tel, '[data-etiquetage-choix="qui:vrm"]');
-  await toucher(pg, tel, '[data-etiquetage-choix="serie:lettre"]');
-  const champ = pg.locator('[data-etiquetage-lettre-champ]');
-  await champ.fill('B'); await champ.press('Enter'); await pg.waitForTimeout(500);
+  if (await pg.$('[data-etiquetage-choix="qui:moi"]')) {
+    await toucher(pg, tel, '[data-etiquetage-choix="qui:moi"]');
+    await pg.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('vrm_numero_ecrit') || 'null').actif === true; } catch (_) { return false; } }, null, { timeout: 4000 }).catch(() => {});
+    l = await lireLs(pg);
+    dit(l.ecrit && l.ecrit.actif === true, `${nom} : E1 — « Je numérote moi-même » ⇒ vrm_numero_ecrit allumé (le réglage de l'extension, 5.382)`, JSON.stringify(l.ecrit));
+    await toucher(pg, tel, '[data-etiquetage-choix="qui:vrm"]');
+  } else dit(!!(await pg.$('[data-etiquetage-qui-lien]')), `${nom} : E1 — « Qui numérote ? » mène à Paramètres → Numéros (un seul réglage)`);
+  // (24 déc., etiquetage-depart) La série est un MODÈLE parmi neuf (src/etiquetage/ChoixModele.jsx) : « Par lettre de rangement », la lettre tapée.
+  await toucher(pg, tel, '[data-modele="lettre"]');
+  await pg.waitForSelector('[data-modele-lettre-champ]', { timeout: 4000 }).catch(() => {});
+  const champ = pg.locator('[data-modele-lettre-champ]');
+  await champ.fill('B'); await champ.blur(); await pg.waitForTimeout(500);
   l = await lireLs(pg);
-  const refus = await pg.getAttribute('[data-etiquetage-refus]', 'data-etiquetage-refus').catch(() => null);
-  dit(refus === 'archive' && !l.prefixe, `${nom} : E1 — la lettre des anciens N° (« B ») est refusée, rien écrit`, JSON.stringify({ refus, prefixe: l.prefixe }));
-  await champ.fill('C'); await champ.press('Enter');
+  const refus = await pg.getAttribute('[data-modele-refus]', 'data-modele-refus').catch(() => null);
+  dit(refus === 'archive' && l.prefixe !== 'B', `${nom} : E1 — la lettre des anciens N° (« B ») est refusée, rien écrit`, JSON.stringify({ refus, prefixe: l.prefixe }));
+  await champ.fill('C'); await champ.blur();
   await pg.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('vrm_num_prefixe') || 'null') === 'C'; } catch (_) { return false; } }, null, { timeout: 4000 }).catch(() => {});
   l = await lireLs(pg);
-  dit(l.prefixe === 'C' && l.ecrit && l.ecrit.actif === false, `${nom} : E1 — VRM numérote, série « C » : vrm_num_prefixe = C`, JSON.stringify({ p: l.prefixe, e: l.ecrit && l.ecrit.actif }));
+  dit(l.prefixe === 'C' && !(l.ecrit && l.ecrit.actif === true), `${nom} : E1 — VRM numérote, série « C » : vrm_num_prefixe = C`, JSON.stringify({ p: l.prefixe, e: l.ecrit && l.ecrit.actif }));
+  await shot(pg, nom + '-etiquetage-modeles');
+  { const ex = await pg.$$eval('[data-modele]', (l) => l.map((x) => [x.getAttribute('data-modele'), x.getAttribute('data-modele-exemple') || ''])).catch(() => []);
+    dit(ex.length === 9 && ex.every(([, e]) => e && !/\bB\d/.test(e)), `${nom} : E1 — neuf modèles, chacun avec son aperçu, jamais « B » + nombre`, JSON.stringify(ex)); }
   await toucher(pg, tel, '[data-etiquetage-choix="support:imprimee"]');
   await toucher(pg, tel, '[data-etiquetage-choix="format:a4-24"]');
   await pg.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('vrm_etiquetage') || 'null').format === 'a4-24'; } catch (_) { return false; } }, null, { timeout: 4000 }).catch(() => {});

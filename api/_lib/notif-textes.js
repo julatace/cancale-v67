@@ -103,6 +103,10 @@ export const FAMILLE_DE = {
   essouffle: 'rappels',
   // (1er déc.) « Personne n'a vu cette annonce depuis N jours → baisser à X € ? » : une par annonce et par période (api/_lib/baisse-notif.js).
   baisse: 'rappels',
+  // (22 déc., finitions-22dec) « Un article dort » : le verdict de baisseConseillee / dormantes eBay, une par article, ÉTEINT par défaut (`push_prefs.dort`, api/_lib/dort-notif.js).
+  dort: 'rappels',
+  // (22 déc., finitions-22dec) « Les mêmes notifs que Vinted » : le flux de notifications de Vinted capté par l'extension (favori, abonné, évaluation…), un interrupteur par type, ÉTEINT (api/_lib/vinted-flux.js).
+  vintedflux: 'messages',
   // (15 déc., lot publier-prepare-robot) « N° 12 en ligne sur Vinted » : un article préparé VU en ligne, une fois par article et par site (api/_lib/enligne-notif.js).
   enligne: 'rappels',
   // (11 nov.) « Me le rappeler » : un rappel que le vendeur a posé LUI-MÊME (api/_lib/rappels-perso.js).

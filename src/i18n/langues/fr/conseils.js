@@ -1,14 +1,6 @@
-// fr · (23 déc., ext-conseils) meilleures heures par compte (src/meilleureHeure/HeuresCompte.jsx), « Venir d’un autre outil »
+// fr · (23 déc., ext-conseils) « Venir d’un autre outil »
 // (src/venirDe/), l'aide de l'extension (src/aideExtension/ — recopiée dans le panneau par scripts/audit-ext-conseils.cjs --recopie).
 export default {
-  "mhc.phrase": "Ventes surtout le {jour}, {debut} h–{fin} h",
-  "mhc.couv": {"one": "sur {n} vente de ce compte datée à l’heure", "other": "sur {n} ventes de ce compte datées à l’heure"},
-  "mhc.couvPeu": {"one": "{n} vente datée à l’heure ; il en faut {seuil}", "other": "{n} ventes datées à l’heure ; il en faut {seuil}"},
-  "mhc.peu": "Pas assez de ventes pour conclure",
-  "mhc.plat": "Aucun moment ne se détache",
-  "mhc.passu": "Meilleures heures : — (ventes pas lues)",
-  "mhc.aucune": "Meilleures heures : aucune vente lue sur ce compte",
-  "mhc.pourquoi": "Calculé sur tes ventes prouvées de ce compte des 12 derniers mois, à l’heure de Paris, au jour de la vente (jamais au jour de l’argent reçu). Il faut au moins 30 ventes datées à l’heure. C’est une suggestion : dans l’atelier du panneau, « Programmer à… » propose ce moment, c’est toi qui choisis.",
 
   "vdi.lib": "Venir d’un autre outil",
   "vdi.desc": "Messages types, prix mini, rythme",
@@ -100,9 +92,9 @@ export default {
   "aidext.offres.q": "Accepter les offres automatiquement",
   "aidext.offres.r": "Éteint par défaut. Allumé, il accepte une offre au moins égale à ton prix mini, après un délai tiré au hasard de 3 à 20 min, une offre à la fois. Sans prix mini, rien n’est accepté.",
   "aidext.baisse.q": "Baisse de prix automatique",
-  "aidext.baisse.r": "Éteinte par défaut, réglée par compte (−5, −10 ou −15 % après 7, 14 ou 30 jours sans vente). Jamais sous ton prix mini, sinon sous l’achat + 10 % ; sans l’un ni l’autre, aucune baisse.",
+  "aidext.baisse.r": "Éteinte par défaut, réglée par compte (−5, −10 ou −15 % après 7, 14 ou 30 jours sans vente). Jamais sous ton prix mini, sinon sous ta règle générale ; sans l’un ni l’autre, aucune baisse.",
   "aidext.passu.q": "« — » au lieu d’un chiffre",
   "aidext.passu.r": "« — » veut dire « pas lu » : la lecture n’a pas pu se faire (onglet fermé, session expirée…). Ce n’est jamais zéro. La raison est à côté ; ouvre vinted.fr pour relire.",
   "aidext.importer.q": "Venir d’un autre outil",
-  "aidext.importer.r": "Dans VRM : Paramètres → Automatismes → Venir d’un autre outil. Colle tes messages types, ou donne un fichier CSV ou JSON. Un prix mini ne vise que l’annonce désignée par son identifiant Vinted, jamais par le titre. Tu vois tout avant d’écrire ; rien de déjà posé n’est remplacé sans ton choix.",
+  "aidext.importer.r": "Dans VRM : Paramètres → Automatisations → Venir d’un autre outil. Colle tes messages types, ou donne un fichier CSV ou JSON. Un prix mini ne vise que l’annonce désignée par son identifiant Vinted, jamais par le titre. Tu vois tout avant d’écrire ; rien de déjà posé n’est remplacé sans ton choix.",
 };

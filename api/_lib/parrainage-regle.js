@@ -50,13 +50,14 @@ import {
   factureReelle, datePaiement, paiementsDeFacture, moisParis, remboursementDe, commissionNette,
   RAISONS_ANNULATION, DELAI_DUE_JOURS, RE_MOIS,
 } from './partenaires-regle.js';
+import { REGLAGES_AFFILIATION, baseHorsTaxes, dansLaDuree } from './affiliation-reglages.js';
 
-export const POURCENT_PARRAIN = 20;
+export const POURCENT_PARRAIN = REGLAGES_AFFILIATION.pourcentParrain;   // (23 déc.) le réglage unique : api/_lib/affiliation-reglages.js
 export const REMISE_FILLEUL_POURCENT = 10;
 // (22 déc., Julien : « c'est juste les 20 %, c'est déjà énorme ») La SEMAINE OFFERTE est RETIRÉE, au parrain
 // comme au filleul : plus aucun jour offert, quel que soit le paiement. `JOURS_OFFERTS` et `creditSemaine`
 // n'existent plus ; ce qui a déjà été crédité reste acquis (CGV).
-export const SEUIL_VIREMENT_CENTIMES = 5000;       // 50 € (Julien, 29 nov. : « à partir de 50 euros ») : en dessous, rien n'est « à verser »
+export const SEUIL_VIREMENT_CENTIMES = REGLAGES_AFFILIATION.seuilVersementCentimes;       // 50 € (Julien, 29 nov. : « à partir de 50 euros ») : en dessous, rien n'est « à verser »
 export const MODES_REGLEMENT = ['credit', 'virement'];
 export const MODE_DEFAUT = 'credit';
 export const RAISONS_GAIN_ANNULE = [...RAISONS_ANNULATION, 'anti-abus'];
@@ -81,13 +82,15 @@ export function decisionGain({ facture, parrainage, existantes = [], signaux = [
   const paye = datePaiement(facture);
   const inscrit = Date.parse(parrainage.inscrit || '');
   if (!Number.isFinite(inscrit) || paye < inscrit) return { rien: 'avant-rattachement' };
+  if (!dansLaDuree(paye, inscrit)) return { rien: 'duree' };   // (23 déc.) à vie par défaut (AFFILIATION_DUREE_MOIS)
   if (existantes.some((g) => g && g.facture === facture.id)) return { rien: 'deja' };
-  const montant = gainDeFacture(facture.amount_paid);
+  const base = baseHorsTaxes(facture);   // (23 déc.) le payé HORS TAXES, après réductions
+  const montant = gainDeFacture(base);
   if (!(montant > 0)) return { rien: 'zero' };
   const p = paiementsDeFacture(facture);
   const ligne = {
     facture: facture.id, parrain: parrainage.parrain, filleul: parrainage.filleul,
-    montant_centimes: montant, facture_centimes: Number(facture.amount_paid),
+    montant_centimes: montant, facture_centimes: base,
     paye_le: new Date(paye).toISOString(), mois: moisParis(paye),
     due_le: new Date(paye + DELAI_DUE_JOURS * 86400000).toISOString(),
     charge: p.charge, payment_intent: p.payment_intent,

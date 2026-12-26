@@ -41,7 +41,7 @@ y apparaît surligné « à compléter : … ». Les boutiques d'extension (éta
 exigent aussi une politique de confidentialité complète.
 
 **État aujourd'hui (lu dans le dépôt).** 1 champ rempli sur 10 : `email`
-(`vrm.vinted35+contact@gmail.com`), et `src/contact.js` porte la même adresse
+(`vrm.exemple00+contact@gmail.com`), et `src/contact.js` porte la même adresse
 (`scripts/audit-lancement.cjs` exige que les deux soient identiques). **Neuf champs
 restent à `null`.**
 

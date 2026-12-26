@@ -97,14 +97,6 @@ export default {
   "ext.pastille.vintedFerme": "Vinted non aperto",
   "ext.pastille.pause": "VRM in pausa",
 
-  "ext.etape.installer": "Estensione installata in questo browser",
-  "ext.etape.brancher": "Collegata al tuo account VRM",
-  "ext.etape.vinted": "Un account Vinted aperto su vinted.fr",
-  "ext.etape.lecture": "Prima lettura fatta",
-  "ext.etape.vu": "fatto",
-  "ext.etape.attente": "non ancora",
-  "ext.etape.encours": "controllo…",
-  "ext.etape.fini": "Tutto collegato. VRM legge i tuoi account ogni volta che apri Vinted.",
 
   "ext.g.lire": "Leggere vendite, annunci e pacchi",
   "ext.g.codes": "Leggere i codici di ritiro",
@@ -112,7 +104,7 @@ export default {
   "ext.g.repondre": "Rispondere ai messaggi",
   "ext.g.baisser": "Abbassare un prezzo",
   "ext.g.publier": "Pubblicare un annuncio",
-  "ext.g.republier": "Ripubblicare",
+  "ext.g.republier": "Ripubblica",
   "ext.g.favoris": "Scrivere ai preferiti",
   "ext.g.offres": "Rispondere da sola alle offerte",
 
@@ -167,4 +159,12 @@ export default {
   "ext.bilan.raison.ecriture-ratee": "base rifiutata",
   "ext.bilan.raison.premiere": "prima lettura qui",
   "ext.bilan.raison.lecture-ratee": "base muta",
+  "ext.etape.installer": "Estensione installata in questo browser",
+  "ext.etape.brancher": "Collegata al tuo account VRM",
+  "ext.etape.vinted": "Un account Vinted aperto su vinted.fr",
+  "ext.etape.lecture": "Prima lettura fatta",
+  "ext.etape.vu": "fatto",
+  "ext.etape.attente": "non ancora",
+  "ext.etape.encours": "controllo…",
+  "ext.etape.fini": "Tutto collegato. VRM legge i tuoi account ogni volta che apri Vinted.",
 };

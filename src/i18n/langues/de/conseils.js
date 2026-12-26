@@ -1,13 +1,5 @@
-// de · (23. Dez., ext-conseils) beste Zeiten pro Konto, „Von einem anderen Tool kommen“, die Hilfe der Erweiterung.
+// de · (23. Dez., ext-conseils) „Von einem anderen Tool kommen“, die Hilfe der Erweiterung.
 export default {
-  "mhc.phrase": "Verkäufe vor allem am {jour}, {debut}–{fin} Uhr",
-  "mhc.couv": {"one": "aus {n} Verkauf dieses Kontos mit Uhrzeit", "other": "aus {n} Verkäufen dieses Kontos mit Uhrzeit"},
-  "mhc.couvPeu": {"one": "{n} Verkauf mit Uhrzeit; {seuil} nötig", "other": "{n} Verkäufe mit Uhrzeit; {seuil} nötig"},
-  "mhc.peu": "Zu wenige Verkäufe für eine Aussage",
-  "mhc.plat": "Kein Zeitpunkt sticht heraus",
-  "mhc.passu": "Beste Zeiten: — (Verkäufe nicht gelesen)",
-  "mhc.aucune": "Beste Zeiten: kein Verkauf auf diesem Konto gelesen",
-  "mhc.pourquoi": "Berechnet aus deinen belegten Verkäufen dieses Kontos der letzten 12 Monate, in Pariser Zeit, am Verkaufstag (nie am Tag, an dem das Geld ankommt). Mindestens 30 Verkäufe mit Uhrzeit sind nötig. Es ist ein Vorschlag: in der Werkstatt des Panels schlägt „Planen für…“ diesen Zeitpunkt vor, du entscheidest.",
 
   "vdi.lib": "Von einem anderen Tool kommen",
   "vdi.desc": "Vorlagen, Mindestpreise, Tempo",
@@ -99,9 +91,9 @@ export default {
   "aidext.offres.q": "Angebote automatisch annehmen",
   "aidext.offres.r": "Standardmäßig aus. Eingeschaltet nimmt es ein Angebot an, das mindestens deinem Mindestpreis entspricht, nach einer zufälligen Wartezeit von 3 bis 20 Min., ein Angebot nach dem anderen. Ohne Mindestpreis wird nichts angenommen.",
   "aidext.baisse.q": "Automatische Preissenkung",
-  "aidext.baisse.r": "Standardmäßig aus, pro Konto eingestellt (−5, −10 oder −15 % nach 7, 14 oder 30 Tagen ohne Verkauf). Nie unter deinem Mindestpreis, sonst unter Einkauf + 10 %; ohne beides keine Senkung.",
+  "aidext.baisse.r": "Standardmäßig aus, pro Konto eingestellt (−5, −10 oder −15 % nach 7, 14 oder 30 Tagen ohne Verkauf). Nie unter deinem Mindestpreis, sonst unter deiner allgemeinen Regel; ohne beides keine Senkung.",
   "aidext.passu.q": "„—“ statt einer Zahl",
   "aidext.passu.r": "„—“ heißt „nicht gelesen“: das Lesen hat nicht geklappt (Tab geschlossen, Sitzung abgelaufen…). Es ist nie null. Der Grund steht daneben; öffne vinted.fr, um neu zu lesen.",
   "aidext.importer.q": "Von einem anderen Tool kommen",
-  "aidext.importer.r": "In VRM: Einstellungen → Automatiken → Von einem anderen Tool kommen. Füge deine Nachrichtenvorlagen ein oder gib eine CSV- oder JSON-Datei. Ein Mindestpreis zielt nur auf die Anzeige, die mit ihrer Vinted-ID genannt ist, nie über den Titel. Du siehst alles vor dem Schreiben; nichts bereits Gesetztes wird ohne deine Wahl ersetzt.",
+  "aidext.importer.r": "In VRM: Einstellungen → Automatisierungen → Von einem anderen Tool kommen. Füge deine Nachrichtenvorlagen ein oder gib eine CSV- oder JSON-Datei. Ein Mindestpreis zielt nur auf die Anzeige, die mit ihrer Vinted-ID genannt ist, nie über den Titel. Du siehst alles vor dem Schreiben; nichts bereits Gesetztes wird ohne deine Wahl ersetzt.",
 };

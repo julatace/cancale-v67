@@ -1,0 +1,59 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// 9,99 € VINTED = L'EXTENSION SEULE · 9,99 € eBAY = L'APP RESTREINTE — la porte des écrans, côté app (24 déc. 2026)
+// ═══════════════════════════════════════════════════════════════════════════
+// Julien (24 déc., écrit) : « est-ce qu'on priverait pas d'accès les personnes à l'application VRM pour 9,99 ? » — « Ouais, je pense
+// qu'on va partir là-dessus » ; « eBay garde l'app » ; « on met rien » ; « si jamais il clique sur le moindre onglet autre que son
+// profil, ça lui met : passer à l'offre à 19,99 € » ; « juste en petit pop-up, petit pop-up Dynamic Island ».
+// LA RÈGLE est `porteeApp` / `ecranAppOuvert` / `reglageAppOuvert` (api/_lib/plan-regle.js) ; ici, seulement la lire sur la
+// réponse du serveur (`/api/compte?mode=abonnement`, `abonnementPublie()`), où `droits.app` porte la portée calculée AVEC le site
+// de son offre (rangé par VRM sur l'abonnement). Rien n'est recalculé.
+//   · le propriétaire de l'installation ⇒ jamais bridé ;
+//   · `droits.app` lu ⇒ la portée du serveur ; sinon le plan lu (`porteeApp(plan, site)`, site pas su ⇒ Vinted : fermé) ;
+//   · réponse pas encore arrivée (`undefined`) ⇒ la DERNIÈRE portée lue sur cet appareil pour ce compte (aucun écran fermé ne
+//     s'ouvre une fraction de seconde), sinon « complete » comme avant ;
+//   · réponse illisible (`null`, `ok: false`) ⇒ la dernière portée lue, sinon « complete » : un hoquet du serveur ne ferme jamais
+//     l'app d'un abonné à 19,99 € (la règle « pas su ne bride pas un abonné », CLAUDE.md §5) ; le serveur, lui, refuse seul.
+// Pur, hors `memoire` (localStorage, injectable pour les audits).
+// ═══════════════════════════════════════════════════════════════════════════
+import { porteeApp, ecranAppOuvert, reglageAppOuvert, PORTEES_APP, PORTEE_COMPLETE, PORTEE_EXTENSION, PORTEE_EBAY, OFFRE_CIBLE_APP, AVANTAGES_APP } from '../../api/_lib/plan-regle.js';
+
+export { PORTEE_COMPLETE, PORTEE_EXTENSION, PORTEE_EBAY, OFFRE_CIBLE_APP, AVANTAGES_APP };
+export const CLE_PORTEE = 'vrm_portee_app';
+
+// La portée lue dans une réponse du serveur, ou `null` (pas lue).
+export function porteeDeLaReponse(x) {
+  if (!x || typeof x !== 'object' || x.ok === false) return null;
+  if (x.proprietaire === true) return PORTEE_COMPLETE;
+  const d = x.droits && typeof x.droits === 'object' ? x.droits : null;
+  if (d && PORTEES_APP.includes(d.app)) return d.app;
+  if (!('plan' in x)) return null;
+  const plan = typeof x.plan === 'string' && x.plan ? x.plan : null;
+  const ps = x.plateformeSolo;
+  const site = ps && typeof ps === 'object' ? ps.id : (typeof ps === 'string' ? ps : undefined);
+  return porteeApp(plan, site);
+}
+
+function memoireDefaut() { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch (_) { return null; } }
+export function porteeRetenue(uid, memoire = memoireDefaut()) {
+  try { const v = memoire && memoire.getItem(CLE_PORTEE + '_' + String(uid || '')); return PORTEES_APP.includes(v) ? v : null; } catch (_) { return null; }
+}
+export function retenirPortee(uid, portee, memoire = memoireDefaut()) {
+  try { if (memoire && uid && PORTEES_APP.includes(portee)) memoire.setItem(CLE_PORTEE + '_' + String(uid), portee); } catch (_) {}
+}
+
+// La portée à appliquer maintenant.
+export function porteeAppLue(x, uid = '', memoire = memoireDefaut()) {
+  const lue = porteeDeLaReponse(x);
+  if (lue) return lue;
+  return porteeRetenue(uid, memoire) || PORTEE_COMPLETE;
+}
+
+// Cet onglet est-il ouvert ? 'ouvert' · 'ferme'.
+export function porteEcranApp(portee, tab) {
+  return ecranAppOuvert(portee, tab) ? 'ouvert' : 'ferme';
+}
+// Une catégorie de Réglages est-elle ouverte ?
+export const reglageOuvertIci = (portee, categorie) => reglageAppOuvert(portee, categorie);
+// L'onglet où poser quelqu'un qui arrive sur un écran fermé : Vinted reste où il est (la carte d'accueil le remplace) ;
+// eBay part sur ses annonces (un écran ouvert).
+export const ongletDeRepli = (portee) => (portee === PORTEE_EBAY ? 'annonces' : null);

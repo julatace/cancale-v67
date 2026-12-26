@@ -266,8 +266,8 @@ const RESERVEES = ['5.169.0', '5.171.0'];   // chantier extension (wf_4d08d5c8-e
   console.log('0. LA CAPACITÉ N\'EST PROMISE QU\'À UNE EXTENSION QUI L\'A (revue du 11 octobre)');
   await essaie('capacité', () => {
     const pick = (re) => { const m = re.exec(APP); if (!m) throw new Error('introuvable ' + re); return m[0]; };
-    const src = [pick(/^const cmpVersion = [\s\S]*?\n};\n/m), pick(/^const EXT_ATTENDUE = .*$/m), pick(/^const EXT_CAPACITES = .*$/m), pick(/^const extSait = [\s\S]*?\n};\n/m)].join('\n');
-    const sait = (v) => { const ctx = { vmrExtPresent: () => true, vmrExtVersion: () => v }; vm.createContext(ctx); vm.runInContext(src + '\n;this.r = extSait("preuves");', ctx); return ctx.r; };
+    const src = [pick(/^const cmpVersion = [\s\S]*?\n};\n/m), pick(/^const EXT_ATTENDUE = .*$/m), pick(/^const EXT_CAPACITES = .*$/m), pick(/^const EXT_CAPACITES_EN_TEST = .*$/m) || 'const EXT_CAPACITES_EN_TEST = {};', pick(/^const extSait = [\s\S]*?\n};\n/m)].join('\n');   // (24 déc.) le canal test : `EXT_CAPACITES_EN_TEST` lu par extSait (22 déc.)
+    const sait = (v) => { const ctx = { vmrExtPresent: () => true, vmrExtVersion: () => v, promesseExtEnTest: () => false, canalActuel: () => null }; vm.createContext(ctx); vm.runInContext(src + '\n;this.r = extSait("preuves");', ctx); return ctx.r; };
     const att = (/const EXT_ATTENDUE = '([^']+)'/.exec(APP) || [])[1];
     const vManif = JSON.parse(fs.readFileSync(path.join(RACINE, 'vinted-sync-extension/manifest.json'), 'utf8')).version;
     dit(!!PUBLIEES_SANS_PREUVE, 'les versions PUBLIÉES se lisent dans l\'historique de main', PUB ? '' : 'historique illisible ici (clone superficiel ? git fetch --unshallow origin main) — ou relance avec VRM_GIT=<chemin du dépôt> (§6.1)');

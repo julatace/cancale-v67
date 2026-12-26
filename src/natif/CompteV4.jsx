@@ -27,7 +27,7 @@ const prevenir = () => { for (const f of abonnes) { try { f(); } catch (_) {} } 
 
 // L'app pose SA lecture : () => Promise<[{ uid, url }] | null> (`uid` = la clé de `cleAvatar`).
 export function poserLecteurAvatars(fn) { lecteur = typeof fn === 'function' ? fn : null; }
-// (20 déc., Julien : « je n'ai pas ma photo de profil sur mon compte Vinted shop_cancale ») LE RENDU d'une photo Vinted : la
+// (20 déc., Julien : « je n'ai pas ma photo de profil sur mon compte Vinted vendeurx_j ») LE RENDU d'une photo Vinted : la
 // photo de SON profil était bien captée (harvest_{uid}_profile, vignettes https), mais partait dans une <img> NUE, avec le
 // référent de vrm.center — le CDN de Vinted la refuse hors de son site (la cause des photos perdues du 11 oct.), l'<img> tombait
 // en erreur et le rond montrait l'initiale. L'app pose ici SA règle (`PhotoVinted` : sans référent, secours de l'extension) ;
@@ -127,7 +127,7 @@ export function compteLuPro(c, t = typesPro) {
   const table = site === 'ebay' ? t.ebay : site === 'vinted' ? t.vinted : null;
   return !!(table && table[ref] === 'pro');
 }
-function useComptePro(c) {
+export function useComptePro(c) {   // (23 déc.) exporté : Paramètres du compte (src/vu/LienEntreprise.jsx)
   const [, maj] = React.useReducer((n) => n + 1, 0);
   React.useEffect(() => { abonnesTypes.add(maj); chargerTypes(); return () => { abonnesTypes.delete(maj); }; }, []);
   return compteLuPro(c);

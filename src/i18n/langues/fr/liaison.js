@@ -108,11 +108,8 @@ export default {
   "glisser.masquee": "masquée",
   "glisser.pasRevue": "pas revue récemment",
   "glisser.pasEcrit": "Rien n’a été relié : relis l’écran et réessaie.",
-  "glisser.facette.site": "Plateforme",
   "glisser.facette.site.tous": "Toutes les plateformes",
-  "glisser.facette.marque": "Marque",
   "glisser.facette.marque.tous": "Toutes les marques",
-  "glisser.facette.taille": "Taille",
   "glisser.facette.taille.tous": "Toutes les tailles",
   "achats.relierA": "Relier à une vente / annonce",
   // (17 nov., lot relier-taille) La ligne « ce qu’on sait » d’un achat à relier (src/FaitsAchat.jsx).

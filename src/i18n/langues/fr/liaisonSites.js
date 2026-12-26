@@ -157,4 +157,10 @@ export default {
   "lia.vendu.ebayDesc": "L’article est vendu. eBay termine l’annonce, sans retour.",
   "lia.vendu.ebayOui": "Oui, retirer",
   "lia.vendu.ebayDeja": "Retrait d’eBay déjà demandé — regarde sur eBay.",
+  // (23 déc., ebay-complet) deux N° en jeu : celui de l’annonce qui a l’achat relié est proposé
+  "lia.q.achat": "N°{numero} a l’achat relié : on garde celui-ci ?",
+  "lia.q.deuxAchats": "Les deux ont un achat relié : choisis le N° à garder.",
+  "lia.q.aucunAchat": "Aucun achat relié : choisis le N° à garder.",
+  "lia.q.carton": "L’autre N° ne sera plus jamais donné. S’il est écrit sur un rangement, barre-le.",
+  "lia.q.propose": "Avec l’achat",
 };

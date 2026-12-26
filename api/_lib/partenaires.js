@@ -31,10 +31,12 @@ import { stripeApi, stripePret } from './stripe.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { emailCanon, verdictVinted, FILLEUL_MAX_JOURS, clientDe, memeCarte } from './parrainage.js';
 import { COUPON_FILLEUL } from './parrainage-regle.js';
+import { tauxCreateur, moisPrecedent } from './affiliation-reglages.js';
+import { codesEtChiffresDe } from './affiliation.js';   // (24 déc., prop. 96) ses codes de campagne, chacun ses chiffres   // (23 déc.) taux par lien et paliers
 import {
   codePartenaire, decisionCommission, factureReelle, paiementsDeFacture, annulationDeLEvenement, remboursementDe,
   chiffresPartenaire, csvPartenaire, RE_MOIS, DELAI_DUE_JOURS, recompenseDe, CLE_RECOMPENSE,
-  pourcentageDe, CLE_POURCENTAGE, POURCENTAGE_DECIDE, POURCENTAGE_MAX, typePartenaire,
+  pourcentageDe, CLE_POURCENTAGE, POURCENTAGE_DECIDE, POURCENTAGE_MAX, typePartenaire, moisParis, datePaiement,
 } from './partenaires-regle.js';
 import {
   suiviPartenaire, rentabilitePartenaire, statsSources, csvSuivi, etatAcces, ajouterMois, moisAccesDe, seuilDe, versementAutoAllume,
@@ -297,7 +299,21 @@ export async function commissionFacturePayee(owner, facture, maintenant = Date.n
   if (!an.ok && !an.absent) return { ok: false };
   // (16 nov.) TOUS les signaux reçus avant (remboursements partiels compris) : la commission
   // naît annulée (toute la facture rendue, litige) ou réduite au prorata.
-  const d = decisionCommission({ facture: fac, rattachement, partenaire: lp.p, existantes: ex.lignes, signaux: an.ok ? an.lignes : [], pourcentage: rec.pourcentage });
+  // (23 déc.) Le taux : celui du LIEN (Administration) ou le taux commun, relevé par le PALIER atteint le mois précédent
+  // (filleuls distincts payants ce mois-là, lus dans le registre). Pas su ⇒ rien, Stripe rejoue.
+  let taux = rec.pourcentage;
+  if (typePartenaire(lp.p) !== 'interne' && rec.pourcentage != null) {
+    const prec = moisPrecedent(moisParis(datePaiement(facture)));
+    const act = await lireT(`partenaire_commissions?partenaire=eq.${enc(rattachement.partenaire)}&mois=eq.${enc(prec)}&annulee_le=is.null&select=filleul&limit=10000`);
+    if (!act.ok) return { ok: false };
+    // Le taux du lien (072) : colonne absente ⇒ le taux commun ; lecture ratée ⇒ rien, Stripe rejoue.
+    const tl = await lireT(`partenaires?id=eq.${enc(rattachement.partenaire)}&select=pourcentage&limit=1`);
+    if (!tl.ok && !tl.absent) return { ok: false };
+    const lien = tl.ok && tl.lignes[0] ? tl.lignes[0].pourcentage : null;
+    taux = tauxCreateur({ lien, commun: rec.pourcentage, actifs: new Set(act.lignes.map((x) => String(x.filleul))).size });
+    if (taux == null) return { ok: false };
+  }
+  const d = decisionCommission({ facture: fac, rattachement, partenaire: lp.p, existantes: ex.lignes, signaux: an.ok ? an.lignes : [], pourcentage: taux });
   if (!d.creer) return { ok: true, rien: d.rien };
   // (22 déc.) PAS SOI-MÊME, revérifié au paiement (même compte, même e-mail, même carte) : la commission est rangée
   // ANNULÉE avec la raison « soi-même » (le partenaire et Julien la voient), jamais due. Pas su ⇒ rien, Stripe rejoue.
@@ -519,7 +535,11 @@ export async function vuePartenaire(jeton, maintenant = Date.now()) {
   if (!c.ok) return { http: 503, corps: { ok: false, raison: 'pas-su' } };
   const d = c.chiffres.get(String(p.id)) || vide(maintenant, true, p, reg.seuilCentimes);
   const interne = typePartenaire(p) === 'interne';
+  // (24 déc., prop. 96) Ses codes (principal, sous-codes de campagne) et les chiffres de chacun ; une lecture ratée ⇒ null
+  // (l'écran dit « — »), le reste de la page tient.
+  const codes = await codesEtChiffresDe({ sorte: 'partenaire', id: p.id }).catch(() => null);
   return { http: 200, corps: {
+    codes,
     ok: true, nom: p.nom, code: p.code, lien: lienCode(p.code), pause: !!p.pause_le, type: typePartenaire(p),
     // Le taux en vigueur (les commissions rangées gardent le leur) ; null = programme fermé.
     tauxPourcent: interne ? 0 : reg.pourcentage, ferme: !interne && reg.pourcentage == null,
@@ -666,6 +686,15 @@ export async function actionAdmin(corps, maintenant = Date.now()) {
     const w = await ecrire('PATCH', `partenaires?id=eq.${enc(id)}`, champs, 'return=representation');
     return w.ok && Array.isArray(w.json) && w.json.length === 1;
   };
+  if (a === 'taux-lien') {
+    // (23 déc.) LE TAUX D'UN LIEN créateur (1 à 50) ; vide ⇒ le taux commun. Les commissions déjà rangées gardent le leur.
+    if (typePartenaire(lp.p) === 'interne') return { http: 400, corps: { ok: false, raison: 'interne' } };
+    const t = String(corps.pourcentage == null ? '' : corps.pourcentage).replace(/[%\s]/g, '');
+    if (t !== '' && pourcentageDe(t) == null) return { http: 400, corps: { ok: false, raison: 'pourcentage' } };
+    const w = await ecrire('PATCH', `partenaires?id=eq.${enc(id)}`, { pourcentage: t === '' ? null : Number(t) }, 'return=representation');
+    if (!w.ok && w.status === 400 && COLONNE_ABSENTE.test(w.texte)) return { http: 409, corps: { ok: false, raison: 'sans-072' } };
+    return w.ok && Array.isArray(w.json) && w.json.length === 1 ? { http: 200, corps: { ok: true, tauxLien: t === '' ? null : Number(t) } } : { http: 503, corps: { ok: false, raison: 'ecriture' } };
+  }
   if (a === 'pause') {
     const ok = await patch({ pause_le: corps.pause === true ? new Date(maintenant).toISOString() : null });
     return ok ? { http: 200, corps: { ok: true, pause: corps.pause === true } } : { http: 503, corps: { ok: false, raison: 'ecriture' } };

@@ -76,6 +76,44 @@ Captures sombres : `captures-12dec/onglets-justes/{avant,apres}/np-*`.
   téléphone) ; la feuille d'une vente disait « Envoyer avant · vers le demain » (une échéance « demain » passée dans
   « vers le {date} ») — elle dit « demain ».
 
+## Deuxième passe (12 déc. soir)
+
+**⚠️ Trouvé en route : les captures du regard extérieur montraient le DOM d'AVANT le 17 nov.** La garde réseau des bancs
+(`_garde-reseau.cjs`) pose `vrm_banc_dom_ancien` sauf `BANC_DESIGN_V2=defaut` : `design-passe.cjs` lancé seul rendait donc
+l'ancien écran (`designV2App` faux). Sur le vrai design, Achats n'a ni titre doublé, ni rangée « ? / loupe / cube / ⋯ », ni
+trois choix du compte ; Messages et Favoris n'ont qu'un titre ; les chevrons bleus et le bleu pâle d'« Imprimer (6) » (P19)
+n'y sont pas ; la carte « Relancer au bon moment » (P18) n'est pas sur l'Aujourd'hui v4. `design-passe.cjs` lancé seul
+montre désormais le design de l'app (`DESIGN_PASSE_DOM_ANCIEN=1` redonne l'ancien) ; les bancs qui empruntent `ouvrir()`
+gardent leur réglage. Captures : `captures-12dec/onglets-justes/apres/p16-achats-{design-reel,dom-ancien}-390.png`.
+
+Fait (vrai design, captures sombres 390 et 1512 dans `apres/`) :
+- **P7** « N colis vendus il y a 6 j ou plus » quand aucune limite n'est lue (au lieu de « pressés ») ;
+- **P11** une liste vide n'accuse plus une recherche que personne n'a tapée ; « Tous les sites — » quand rien n'est lu ;
+- **P16** Messages à 1512 : la pastille « Extension pas joignable » ne chevauche plus la ligne du robot (la tête réserve 64 px) ;
+- **P17** la taille reste visible dans les listes (le modèle se coupe, jamais « · 42 ») — `TitreTaille` ;
+- **P20** plus de rangée « Menu » dans les « ⋯ » (la grille y mène) ; « ⋯ » de Ventes sans Rechercher ni Annulées ;
+  « Semaine passée » ; tuile à zéro non touchable ; « En attente de publication » se tait quand rien n'attend.
+- **P8** revu sur la vraie forme : la colonne N° montre les N° ; les trois compteurs se lisent (tous statuts / filtre / par compte).
+
+## Troisième passe (12 déc. soir)
+
+- **« Mis à jour à … » ne cache plus rien** (src/VeilleTempsReel.jsx `ileCouvreLeHaut`) : avant de montrer l'île, sa place
+  (zone fixe du haut, 240 × 56 centrée) est comparée aux titres, boutons, liens et champs visibles ; si elle tomberait dessus,
+  elle se tait. Partout (avant : seul Argent, #2046). Au téléphone elle se tait donc presque toujours ; à l'ordinateur elle reste
+  là où le milieu est libre (5 écrans sur 8). Banc `ile-mis-a-jour` (8 écrans × 390/1512, en CI part 2) : **8 rouges sur la tête
+  d'avant** (390 : Aujourd'hui, Annonces, Ventes, Achats, Argent, Stock, Messages ; 1512 : Aujourd'hui), 17 verts après.
+- **La tuile « Reçu · mois — ouvre Ventes / Bénéfice — pas calculé » sur 3 lignes** : n'existe que dans le DOM d'avant le 17 nov.
+  (vu sur les captures du banc) ; l'Aujourd'hui de l'app n'a pas cette tuile. Rien changé.
+- **P7** : une seule formule pour une date limite jamais lue — « Date limite à vérifier » (comme « N dates limites à vérifier »).
+- **P13** : Brut et Net du bloc Chiffres disaient tous deux « 18 prix manquants » ; le nombre n'est écrit qu'une fois (sous Brut),
+  Net garde la même porte au toucher. (15 dans le héros = la fenêtre 7 j, 18 = le mois : deux périodes, pas une contradiction.)
+- **P19 bords gauches (1512)** : groupes et cartes du tableau d'Aujourd'hui avaient 8 px de plus que le héros et le robot ;
+  un seul bord (288 px). Captures `apres/p19-aujourdhui-bords{-avant,}-1512.png`.
+- **P12 non changé** : à l'ordinateur les Chiffres s'ouvrent sur « Mois » pendant que le graphique est sur « 7 j » — voulu
+  (banc `une-frise` U3 : le vendu du jour est déjà la Une, il ne s'écrit pas deux fois). À trancher par Julien.
+- **P4/P5/P6/P14** : P6 (« À retirer 0 / — / 60 / +60 ») et la carte des chiffres d'Achats n'existent que dans le DOM d'avant ;
+  P4/P5 croisent #2015 (`claude/chiffres-alignes-12dec`, Comptabilite/App) : pas touché.
+
 ## Pas fait (et pourquoi)
 
 - **P9 Stock ⇒ « Annonces » allumé dans la barre** : décision du 9 déc. (maquette v4, `allume=tabMontre==='garage'?ID_PAIRES`),
@@ -86,3 +124,16 @@ Captures sombres : `captures-12dec/onglets-justes/{avant,apres}/np-*`.
   P4/P5/P13 croisent `claude/chiffres-alignes-12dec` (lu : il ne touche ni le reçu publié par Ventes, ni « En route »,
   ni les prix d'achat manquants). P8 (colonne N° « — » à 1512) venait très probablement de la même base `num` : à revoir
   sur les captures de la vraie forme.
+
+## P12 tranché par Julien (12 déc. soir)
+
+À l'ordinateur, avec le graphique, les **Chiffres suivent sa période** (7 j · 30 j · Mois : un seul choix, celui du graphique ;
+`Chiffres({ suit })`, src/natif/ecrans/Aujourdhui.jsx). Le bloc ne redit aucun nombre déjà écrit par la Une (vendu du jour) ou le
+graphique (vendu, ventes, bénéfice brut de la fenêtre, reçu, à venir) : il montre les AUTRES — Net (le mois seulement : aucune
+lecture du net sur 7/30 j), Panier moyen, Par jour. Titre « Chiffres · 7 j » / « Chiffres · Mois ». Téléphone inchangé.
+Banc `une-frise` U3 à 1512 : pour 7, 30 et Mois, le bloc suit (`data-v2-periode` f7/f30/mois), aucun nombre du bloc dans la Une ou
+le héros, 102 € écrit une fois — **rouge sur le code d'avant** (Mois : 968 et 21 écrits deux fois ; 7/30 : le bloc restait sur le
+mois). Les rouges U1 (1512) et « la Une est rendue » (390) existent à l'identique sur le code d'avant (banc hors CI).
+`compta-finitions` et `offres-objectif` choisissent « Mois » sur le graphique quand le bloc suit. Verts : compta-finitions 83/0,
+chiffres-coherents 25/0, aujourdhui-portes-27nov 44/0. Hors CI, non relancés : journee-stats, aujourdhui-natif,
+bugs-totale-journee (ils jugent l'ancien bloc à l'ordinateur). Captures `apres/p12-chiffres-{7j,mois}-1512.png`.

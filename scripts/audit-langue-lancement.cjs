@@ -24,6 +24,7 @@ const lire = (p) => fs.readFileSync(path.join(R, p), 'utf8');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'langue-lancement-'));
   fs.cpSync(path.join(R, 'src', 'i18n'), path.join(tmp, 'i18n'), { recursive: true });
   const pIdx = path.join(tmp, 'i18n', 'index.js');
+  require('./_i18n-copie.cjs').pointerServeurI18n(pIdx);   // (24 déc.) l'import du serveur, vers le vrai module
   if (MUTATION) fs.writeFileSync(pIdx, fs.readFileSync(pIdx, 'utf8').replace('export const CHOIX_LANGUE_OUVERT = false;', 'export const CHOIX_LANGUE_OUVERT = true;'));
   fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
   const store = { vrm_langue: '"en"' };

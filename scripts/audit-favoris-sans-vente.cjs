@@ -11,10 +11,10 @@
 //    E  à qui écrire : les favoris cochables de CETTE annonce, une personne une fois,
 //       jamais un déjà contacté (même par une autre de ses lignes) ;
 //    F  l'offre : prix − x % (x le sien), la fonction de l'extension (prixOffreFavori) ;
-//       achat connu ⇒ jamais sous l'achat + 10 % (balayage) ; achat inconnu et rien
+//       prix mini (ou règle) ⇒ jamais dessous (balayage) ; ni l'un ni l'autre et rien
 //       tapé ⇒ rien proposé ; tapé ⇒ proposé ; x invalide ⇒ rien ;
 //    G  le garde-fou d'envoi : une annonce venue d'ici dont l'offre retouchée tombe sous
-//       l'achat + 10 % ⇒ refusée ;
+//       le prix mini ⇒ refusée ;
 //    H  le câblage : FavorisVinted rend la liste, le geste pré-remplit SANS lancer
 //       (aucun appel à `lancer` dans proposerSv), « Envoyer » est refusé sous le plancher.
 //  `--prouve` : chaque mutation doit faire rougir au moins un contrôle.
@@ -88,29 +88,31 @@ async function controles(fichier, parler) {
     dit(!c1.ids.includes('d') && c1.deja === 1, 'E2 une personne déjà contactée (par une autre ligne) n’est pas recontactée', JSON.stringify(c1));
     dit(!c1.ids.includes('f') && !c1.ids.includes('g'), 'E3 ni l’autre annonce, ni une ligne « pas envoyée »', JSON.stringify(c1));
     // F
-    const o1 = M.offreSansVente({ prix: 60, achat: 30, remise: '' });
-    dit(o1.etat === 'ok' && o1.pct === 10 && o1.apres === 54, 'F1 achat connu, rien tapé ⇒ −10 % proposé (60 € ⇒ 54 €)', JSON.stringify(o1));
-    const o2 = M.offreSansVente({ prix: 60, achat: 50, remise: '20' });
-    dit(o2.etat === 'ok' && o2.apres >= 55 && o2.limitee === true && o2.pct === 8, 'F2 achat 50 € : −20 % demandé ⇒ limité à −8 % (55,20 € ≥ 55 €, achat + 10 %)', JSON.stringify(o2));
-    dit(M.offreSansVente({ prix: 60, achat: 56, remise: '5' }).etat === 'plancher', 'F3 achat 56 € sur 60 € ⇒ aucune remise possible (plancher 62 €)');
-    dit(M.offreSansVente({ prix: 60, achat: null, remise: '' }).etat === 'saisir', 'F4 achat inconnu, rien tapé ⇒ rien proposé');
-    const o5 = M.offreSansVente({ prix: 60, achat: null, remise: '25' });
+    const o1 = M.offreSansVente({ prix: 60, mini: 33, remise: '' });
+    dit(o1.etat === 'ok' && o1.pct === 10 && o1.apres === 54, 'F1 prix mini 33 €, rien tapé ⇒ −10 % proposé (60 € ⇒ 54 €)', JSON.stringify(o1));
+    const o2 = M.offreSansVente({ prix: 60, mini: 55, remise: '20' });
+    dit(o2.etat === 'ok' && o2.apres >= 55 && o2.limitee === true && o2.pct === 8, 'F2 prix mini 55 € : −20 % demandé ⇒ limité à −8 % (55,20 € ≥ 55 €)', JSON.stringify(o2));
+    dit(M.offreSansVente({ prix: 60, mini: 61.6, remise: '5' }).etat === 'plancher', 'F3 prix mini 61,60 € sur 60 € ⇒ aucune remise possible');
+    dit(M.offreSansVente({ prix: 60, achat: 30, remise: '' }).etat === 'saisir' && M.offreSansVente({ prix: 60, mini: null, regle: null, remise: '' }).etat === 'saisir', 'F4 (23 déc.) ni prix mini ni règle — même avec un prix d’achat connu — rien tapé ⇒ rien proposé');
+    const oR = M.offreSansVente({ prix: 60, regle: { v: 1, pct: 95 }, remise: '20' });
+    dit(oR.etat === 'ok' && oR.apres >= 57, 'F4b sans prix mini, SA règle générale (95 % de 60 € = 57 €) ⇒ jamais dessous', JSON.stringify(oR));
+    const o5 = M.offreSansVente({ prix: 60, mini: null, remise: '25' });
     dit(o5.etat === 'ok' && o5.apres === 45 && o5.plancher == null, 'F5 achat inconnu, sa saisie −25 % ⇒ 45 €', JSON.stringify(o5));
-    dit(['0', '100', 'abc', '5.5'].every((x) => M.offreSansVente({ prix: 60, achat: 30, remise: x }).etat === 'invalide'), 'F6 x invalide (0, 100, texte, décimal) ⇒ rien');
+    dit(['0', '100', 'abc', '5.5'].every((x) => M.offreSansVente({ prix: 60, mini: 33, remise: x }).etat === 'invalide'), 'F6 x invalide (0, 100, texte, décimal) ⇒ rien');
     const fautes = []; let n = 0;
     let prixOffre = null; try { prixOffre = (await import(pathToFileURL(path.join(path.dirname(fichier), 'favorisMessage.js')).href)).prixOffreFavori; } catch (_) {}
     for (let pc = 500; pc <= 40000; pc += 173) for (const r of [0.2, 0.5, 0.8, 0.9, 0.95]) for (const x of ['', '5', '10', '30', '60']) {
-      const prix = pc / 100, achat = Math.round(prix * r * 100) / 100;
-      const o = M.offreSansVente({ prix, achat, remise: x });
+      const prix = pc / 100, mini = Math.ceil(Math.round(prix * r * 100) * 1.1) / 100;
+      const o = M.offreSansVente({ prix, mini, remise: x });
       if (o.etat !== 'ok') continue; n++;
-      if (o.apres < Math.ceil(Math.ceil(Math.round(achat * 100) * 1.1) / 100)) fautes.push(`${prix}/${achat}/${x}: ${o.apres}`);
+      if (o.apres < Math.ceil(mini)) fautes.push(`${prix}/${mini}/${x}: ${o.apres}`);
       if (prixOffre && Number(prixOffre(prix, { mode: 'pct', valeur: o.pct })) !== o.apres) fautes.push(`${prix}: pas le prix de l’extension`);
       if (o.apres >= prix) fautes.push(`${prix}: pas une baisse`);
     }
-    dit(n > 500 && !fautes.length, `F7 balayage (${n} offres) : jamais sous l’achat + 10 %, le prix que l’extension calculera, toujours une baisse`, fautes.slice(0, 4).join(' | '));
+    dit(n > 500 && !fautes.length, `F7 balayage (${n} offres) : jamais sous le prix mini, le prix que l’extension calculera, toujours une baisse`, fautes.slice(0, 4).join(' | '));
     // G
-    const org = new Map([['1', 50]]);
-    dit(M.sousPlancherAchat([{ itemId: '1', offre: { apres: 50 } }], org).length === 1, 'G1 offre retouchée à 50 € (achat 50 €) ⇒ refusée à l’envoi');
+    const org = new Map([['1', { mini: 55 }]]);
+    dit(M.sousPlancherAchat([{ itemId: '1', offre: { apres: 50 } }], org).length === 1, 'G1 offre retouchée à 50 € (prix mini 55 €) ⇒ refusée à l’envoi');
     dit(M.sousPlancherAchat([{ itemId: '1', offre: { apres: 56 } }], org).length === 0, 'G2 offre à 56 € (plancher 55 €) ⇒ acceptée');
     dit(M.sousPlancherAchat([{ itemId: '2', offre: { apres: 1 } }], org).length === 0, 'G3 une annonce qui ne vient pas d’ici : la règle d’avant (garde de marge) seule');
   } else if (M) dit(false, 'la règle existe (annoncesSansVente)');

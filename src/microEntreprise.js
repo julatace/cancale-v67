@@ -102,6 +102,44 @@ export const caAnnee = (ligne, annee) => {
   return { ca: r2(ca), mois, partiel: raisons.length > 0, raisons, manques, aDaterSur: sur ? { n: sur.n, ca: r2(sur.ca) } : null };
 };
 
+// ── L'ANNÉE DE CRÉATION : LE PRORATA DES SEUILS (24 déc. 2026, compta-juste, proposition 155) ──────────────
+// SOURCES (lues le 24 déc. 2026 par la recherche ; les pages n'étaient pas joignables directement depuis la session) :
+//   · PLAFOND MICRO — CGI art. 50-0, 1 (https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042159220/,
+//     version issue du décret n° 2026-562 du 29 juin 2026 pour le montant de 203 100 €) : le seuil « est ajusté, s'il y
+//     a lieu, au prorata du temps d'exploitation au cours de l'année de référence ». L'année où l'activité commence,
+//     le plafond est donc ramené à : plafond × jours d'activité dans l'année / 365.
+//   · FRANCHISE DE TVA — CGI art. 293 B (les limites « sont ajustées au prorata du temps d'exploitation ») et BOFiP
+//     BOI-TVA-DECLA-40-10-10 (https://bofip.impots.gouv.fr/bofip/849-PGP.html/identifiant%3DBOI-TVA-DECLA-40-10-10-20230524),
+//     « situation de l'année de création » : l'année N elle-même se juge SANS ajustement (le seuil majoré, dépassé ⇒ TVA
+//     dès le dépassement) ; pour N+1, le CA de N est RAMENÉ À L'ANNÉE (CA × 365 / jours d'activité) et comparé au seuil
+//     de base. Exemple officiel rejoué par l'audit : création le 12 juin, 65 000 € sur 203 jours ⇒ 116 872 € ⇒ TVA en N+1.
+//   · L'ajustement ne vaut pas pour une activité saisonnière ou intermittente (BOFiP) : VRM ne le sait pas ⇒ dit dans l'aide.
+// Le JOUR de début est nécessaire (prorata en jours) : une date 'AAAA-MM' sans jour ⇒ aucun prorata, et c'est dit.
+const RE_DEBUT_ACT = /^(\d{4})-(0[1-9]|1[0-2])(?:-(0[1-9]|[12]\d|3[01]))?$/;
+// La date de début d'activité telle qu'IL l'a tapée ('AAAA-MM-JJ', ou l'ancienne forme 'AAAA-MM'). Sinon null.
+// (Propriétaire : ce module ; src/acre.js la réexporte.)
+export function lireDebut(v) {
+  const m = RE_DEBUT_ACT.exec(String(v == null ? '' : v).trim());
+  if (!m) return null;
+  const annee = Number(m[1]), mois = Number(m[2]), jour = m[3] ? Number(m[3]) : null;
+  if (annee < 1950 || annee > 2100) return null;
+  if (jour != null && jour > new Date(Date.UTC(annee, mois, 0)).getUTCDate()) return null;
+  const pad = (n) => String(n).padStart(2, '0');
+  return { annee, mois, jour, iso: jour != null ? `${annee}-${pad(mois)}-${pad(jour)}` : `${annee}-${pad(mois)}` };
+}
+export const JOURS_PRORATA = 365;   // BOFiP : « en fonction du nombre de jours d'activité par rapport à 365 »
+// Les jours d'activité de l'année `annee` : null = l'année entière (commencée avant, ou date inconnue) ;
+// { jours } l'année de création (du jour de début au 31 décembre, inclus) ; { manque: 'jour' } si seul le mois est connu.
+export function joursActiviteAnnee(debut, annee) {
+  const d = typeof debut === 'object' && debut ? debut : lireDebut(debut);
+  if (!d || d.annee !== Number(annee)) return null;
+  if (d.jour == null) return { manque: 'jour' };
+  const t0 = Date.UTC(d.annee, d.mois - 1, d.jour), t1 = Date.UTC(d.annee, 11, 31);
+  return { jours: Math.round((t1 - t0) / 86400000) + 1 };
+}
+export const seuilProratise = (seuil, jours) => Math.round(seuil * jours / JOURS_PRORATA);
+export const caRameneAnnee = (ca, jours) => Math.round(ca * JOURS_PRORATA / jours * 100) / 100;
+
 // Un seuil : où on en est, et ce que ça veut dire. `ca` est un MINIMUM quand
 // `partiel` : on n'affirme jamais « sous le seuil » sur un minimum proche.
 const position = (ca, seuil) => ({ seuil, pct: seuil > 0 ? Math.min(999, Math.round((ca / seuil) * 1000) / 10) : 0, reste: r2(Math.max(0, seuil - ca)) });
@@ -110,7 +148,7 @@ const position = (ca, seuil) => ({ seuil, pct: seuil > 0 ? Math.min(999, Math.ro
 // ou sans seuils vérifiés pour l'année. `projection` : le CA de fin d'année
 // au rythme actuel, seulement après 60 jours (avant, il ne dit rien) et jamais
 // sur un total partiel.
-export const jaugeSeuils = ({ ligne, now = new Date(), activite = 'vente' } = {}) => {
+export const jaugeSeuils = ({ ligne, now = new Date(), activite = 'vente', debut: debutActivite = null } = {}) => {
   const annee = now.getFullYear();
   const s = seuilsDe(annee, activite);
   if (!s) return null;
@@ -125,23 +163,37 @@ export const jaugeSeuils = ({ ligne, now = new Date(), activite = 'vente' } = {}
   // TVA. Le CA N-1 n'est connu que comme un MINIMUM (VRM ne voit que ce qu'il a
   // capté) : un minimum au-dessus de 85 000 € est une certitude, en dessous
   // rien n'est affirmé.
+  // (24 déc., 155) L'année de création (cette année ou la précédente) : prorata, sources ci-dessus.
+  const crea = joursActiviteAnnee(debutActivite, annee), creaPrec = joursActiviteAnnee(debutActivite, annee - 1);
+  const sPrec = seuilsDe(annee - 1, activite) || s;
+  const caPrecRamene = prec && creaPrec && creaPrec.jours ? caRameneAnnee(prec.ca, creaPrec.jours) : null;
   const tva = position(cur.ca, s.tvaBase);
   let tvaEtat;
-  if (prec && prec.ca > s.tvaBase) tvaEtat = 'due_depuis_janvier';
+  if (prec && (caPrecRamene != null ? caPrecRamene : prec.ca) > sPrec.tvaBase) tvaEtat = 'due_depuis_janvier';
   else if (cur.ca > s.tvaMajore) tvaEtat = 'majore_depasse';
   else if (cur.ca > s.tvaBase) tvaEtat = 'base_depasse';
+  else if (crea && crea.jours && caRameneAnnee(cur.ca, crea.jours) > s.tvaBase) tvaEtat = 'ramene_depasse';   // un MINIMUM ramené à l'année : certain
   else if (tva.pct >= PROCHE_PCT) tvaEtat = 'proche';
   else tvaEtat = 'ok';
   tva.etat = tvaEtat;
+  tva.ramene = crea && crea.jours ? caRameneAnnee(cur.ca, crea.jours) : null;
+  tva.rameneJours = crea && crea.jours ? crea.jours : null;
+  tva.precRamene = caPrecRamene;
   tva.majore = s.tvaMajore;
   tva.resteMajore = r2(Math.max(0, s.tvaMajore - cur.ca));
 
-  const plafond = position(cur.ca, s.plafondVente);
-  plafond.etat = cur.ca > s.plafondVente ? ((prec && prec.ca > s.plafondVente) ? 'sortie' : 'depasse')
+  // Plafond micro (CGI 50-0) : ramené au prorata l'année de création (et pour juger l'année précédente si c'était elle).
+  const plafondAn = crea && crea.jours ? seuilProratise(s.plafondVente, crea.jours) : s.plafondVente;
+  const plafondPrec = creaPrec && creaPrec.jours ? seuilProratise(sPrec.plafondVente, creaPrec.jours) : sPrec.plafondVente;
+  const plafond = position(cur.ca, plafondAn);
+  plafond.etat = cur.ca > plafondAn ? ((prec && prec.ca > plafondPrec) ? 'sortie' : 'depasse')
     : plafond.pct >= PROCHE_PCT ? 'proche' : 'ok';
+  plafond.annuel = s.plafondVente;
+  plafond.prorata = crea && crea.jours ? { jours: crea.jours, debut: typeof debutActivite === 'string' ? debutActivite : null } : null;
+  plafond.prorataManque = !!(crea && crea.manque);
 
   const projTva = projection != null && projection > s.tvaBase && (tvaEtat === 'ok' || tvaEtat === 'proche');
-  const projPlafond = projection != null && projection > s.plafondVente && (plafond.etat === 'ok' || plafond.etat === 'proche');
+  const projPlafond = projection != null && projection > plafondAn && (plafond.etat === 'ok' || plafond.etat === 'proche');
   return { annee, seuils: s, ca: cur.ca, mois: cur.mois, partiel: cur.partiel, raisons: cur.raisons, aDaterSur: cur.aDaterSur || null,
     caPrec: prec ? prec.ca : null, projection, projTva, projPlafond, tva, plafond };
 };

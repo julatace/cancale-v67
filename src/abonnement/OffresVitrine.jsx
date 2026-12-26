@@ -1,19 +1,21 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  LES OFFRES À L'ÉCRAN (Paramètres → Abonnement) — sorties telles quelles de PlansSoloPro.jsx le 21 déc.
+//  LES OFFRES À L'ÉCRAN (Paramètres → Compte et abonnement → Abonnement) — sorties telles quelles de PlansSoloPro.jsx le 21 déc.
 //  Seul Réglages (chargé à la demande) les importe : leurs textes (vitrine.*, offres20.*) arrivent avec l'écran, jamais au
 //  démarrage (audit-francais-differe). Les règles restent celles de PlansSoloPro.jsx et d'api/_lib/plan-regle.js.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { MentionTva } from './MentionTva.jsx';   // (24 déc.) « TTC » ou « TVA non applicable, art. 293 B du CGI »
 import { PRIX_ANNUEL_CENTIMES } from '../../api/_lib/plan-regle.js';   // (22 déc., 19 h 45) 99,99 / 199,99 / 249,99 €
 import { montantCourt, annuelDe } from './PlansSoloPro.jsx';
 import { OFFRES_VENDUES, PRIX_OFFRES_CENTIMES, inclusDe, cleNomOffre } from './offresInclus.js';
-import { LigneQuotas } from './LigneQuotas.jsx';   // (22 déc., D8, fusion de main) les compteurs du Gratuit sur SA rangée
+import { LigneQuotas } from './LigneQuotas.jsx';
+import { VersionsSite } from './VersionsSite.jsx';   // (24 déc., Julien) 9,99 € et 19,99 € : une version Vinted, une version eBay   // (22 déc., D8, fusion de main) les compteurs du Gratuit sur SA rangée
 import './plans.css';
 import { tr } from '../i18n/index.js';
 import { BoutonBase } from '../composants/Bouton.jsx';
 import { ESSAI_JOURS as ESSAI_JOURS_PUBLIC } from '../accueil-reglages.js';
 
-// ── LES TROIS OFFRES (Paramètres → Abonnement) — décision finale de Julien, 21 déc. ──────────────────────────────────
+// ── LES TROIS OFFRES (Paramètres → Compte et abonnement → Abonnement) — décision finale de Julien, 21 déc. ──────────────────────────────────
 // Gratuit, Extension (10 €), Tout VRM (20 €) : rien d'autre (plus d'offre à 15 €). Une liste groupée au rayon 12, une
 // rangée par offre : le nom, le prix calme à droite, puis ce qu'elle comprend en lignes courtes (les nombres viennent
 // d'api/_lib/plan-offres.js). Aucune pastille : « Ton offre » s'écrit en gris à côté du nom. Le seul bouton plein (payer,
@@ -21,18 +23,25 @@ import { ESSAI_JOURS as ESSAI_JOURS_PUBLIC } from '../accueil-reglages.js';
 // `x` : la réponse du serveur. Avant de payer (`x.plan` absent ou Gratuit) : les deux offres payantes se TOUCHENT pour
 // choisir (`choix`, `onChoix`). Abonné : sa rangée porte « Ton offre » ; l'autre, `onChanger(plan)`.
 // `quotas` : les compteurs du Gratuit (« 3/5 ce mois-ci »), posés sous sa rangée.
-export function OffresSoloPro({ x, choix, onChoix, onChanger, occupe, formule = 'mensuel', quotas = null }) {
+export function OffresSoloPro({ x, choix, onChoix, onChanger, occupe, formule = 'mensuel', quotas = null, site = '', onSite = null }) {
   const plan = x && ['pro', 'extension', 'illimite'].includes(x.plan) ? x.plan : null;   // (22 déc.) + 25 €
   const ouverte = (cle) => cle === 'gratuit' || !!(x && x.offres && x.offres[cle] && x.offres[cle].ouvert);
   const choisir = !plan && typeof onChoix === 'function';
   const gratuitActuel = !!(x && x.plan === 'gratuit');
+  // (23 déc., prix gelé) SA carte (« Ton offre ») dit SON prix, celui de son abonnement chez Stripe (au mois, en euros) — pas
+  // celui du catalogue, qui peut avoir changé depuis sa souscription. Illisible ⇒ le prix du catalogue.
+  const pa = x && x.prixAbonnement && typeof x.prixAbonnement === 'object' ? x.prixAbonnement : null;
+  const sienCentimes = pa && Number.isFinite(Number(pa.montant)) && pa.montant != null && String(pa.devise || '').toLowerCase() === 'eur' && pa.intervalle === 'month' && (pa.nIntervalles == null || pa.nIntervalles === 1)
+    ? Math.round(Number(pa.montant) * 100) : null;
   const prix = (cle) => {
-    const c = PRIX_OFFRES_CENTIMES[cle];
-    const an = cle !== 'gratuit' && formule === 'annuel' && annuelDe(x, cle);
+    const sien = plan === cle && sienCentimes != null && formule !== 'annuel';
+    const c = sien ? sienCentimes : PRIX_OFFRES_CENTIMES[cle];
+    const an = !sien && cle !== 'gratuit' && formule === 'annuel' && annuelDe(x, cle);
     return (
-      <div className="vrm-plan-offre-prix" data-prix={cle} data-prix-centimes={c} data-prix-formule={cle === 'gratuit' ? undefined : (an ? 'annuel' : 'mensuel')}>
+      <div className="vrm-plan-offre-prix" data-prix={cle} data-prix-centimes={c} data-prix-sien={sien ? '' : undefined} data-prix-formule={cle === 'gratuit' ? undefined : (an ? 'annuel' : 'mensuel')}>
         <span className="vrm-plan-montant">{montantCourt(an ? PRIX_ANNUEL_CENTIMES[cle] : c)}</span>
         {cle === 'gratuit' ? null : <span className="vrm-plan-par">{tr(an ? 'vitrine.parAn' : 'vitrine.parMois')}</span>}
+        {cle === 'gratuit' ? null : <MentionTva x={x}/>}
       </div>
     );
   };
@@ -44,7 +53,8 @@ export function OffresSoloPro({ x, choix, onChoix, onChanger, occupe, formule = 
     const props = choisir && payante && ok
       ? { role: 'radio', 'aria-checked': choisie, tabIndex: 0, onClick: () => onChoix(cle), onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onChoix(cle); } }, 'aria-label': tr('plans20.choisirOffre', { nom: tr(cleNomOffre(cle)) }) }
       : {};
-    const passer = plan && payante && !actuelle && ok && typeof onChanger === 'function'
+    const prevue = !!(x && x.prochainChangementOffre && x.prochainChangementOffre.plan === cle);   // (23 déc.) déjà prévue : « Changement prévu » le dit
+    const passer = plan && payante && !actuelle && !prevue && ok && typeof onChanger === 'function'
       ? <BoutonBase variante="secondaire" disabled={!!occupe} onClick={() => onChanger(cle)} data-passer-offre={cle}>{occupe === cle ? tr('plans20.unInstant') : tr('offres.passer', { nom: tr(cleNomOffre(cle)) })}</BoutonBase>
       : null;
     return (
@@ -59,6 +69,7 @@ export function OffresSoloPro({ x, choix, onChoix, onChanger, occupe, formule = 
           {cle === 'gratuit' && gratuitActuel ? <LigneQuotas x={x}/> : null}{/* (22 déc., D8) les compteurs sans « Pourquoi ? » */}
         </div>
         {prix(cle)}
+        {choisir && payante && ok ? <VersionsSite offre={cle} nom={tr(cleNomOffre(cle))} valeur={site} onChange={typeof onSite === 'function' ? (s) => { onSite(s); if (!choisie) onChoix(cle); } : null}/> : null}
         <ul className="vrm-plan-inclus" data-inclus={cle}>
           {inclusDe(cle).map(([k, p]) => <li key={k} data-inclus-ligne={k}><Coche/>{tr(k, p)}</li>)}
         </ul>

@@ -1,0 +1,11 @@
+/* src/litiges/LitigesSite.jsx — la feuille d'un litige ou d'un retour (24 déc., lot litiges-sites). Jetons du natif seulement. */
+@layer vrm-natif {
+  .lsi-feuille { display: flex; flex-direction: column; gap: 14px; padding: 4px 16px 20px; }
+  .lsi-tete { display: flex; align-items: center; gap: 12px; }
+  .lsi-tete-corps { min-width: 0; flex: 1; }
+  .lsi-tete-titre { margin: 0; font-weight: 600; font-size: 16px; line-height: 1.3; color: var(--n-texte); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .lsi-tete-sous { margin: 2px 0 0; font-size: 13px; color: var(--n-encre-2); }
+  .lsi-outil { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--n-carte-2); color: var(--n-texte); font-size: 14px; font-weight: 600; }
+  .lsi-prochain { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--n-encre); }
+  .lsi-note { margin: 0; font-size: 13px; color: var(--n-encre-2); }
+}

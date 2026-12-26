@@ -34,5 +34,11 @@ export default {
   "lecture.pro.type.favoris": "Favourites",
   "lecture.alerte.titre": "Vinted reads",
   "lecture.alerte.detail": "A read silent everywhere, a dead address.",
-  "lecture.ouvrir": "Open Vinted"
+  "lecture.ouvrir": "Open Vinted",
+  "litige.pro.titre": "Stripe disputes",
+  "litige.pro.pied": "A customer disputes a payment. Nothing is stopped: you decide in Stripe.",
+  "litige.pro.client": "Customer {client}",
+  "litige.pro.clientPasSu": "Customer —",
+  "litige.pro.ouvrir": "Open in Stripe",
+  "litige.pro.passu": "Stripe disputes: unknown."
 };

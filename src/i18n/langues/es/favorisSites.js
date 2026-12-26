@@ -37,6 +37,7 @@ export default {
   "fav.bilan.s.annonce_indisponible": "vendidos o no disponibles",
   "fav.bilan.s.conversation_deja_contactee": "ya en conversación",
   "fav.bilan.s.offre_sous_plancher": "oferta por debajo del precio mínimo",
+  "fav.bilan.s.offre_sans_plancher": "sin precio mínimo: ninguna oferta",
   "fav.bilan.s.conversation_refusee": "conversación rechazada por Vinted",
   "fav.bilan.s.fil_non_relu": "conversación no releída en Vinted",
   "fav.bilan.s.historique_non_verifie": "conversación no verificada",

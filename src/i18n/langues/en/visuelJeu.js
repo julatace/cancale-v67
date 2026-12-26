@@ -1,7 +1,7 @@
 // en · le langage « jeu vidéo » (24 nov., lot visuel-jeu) — src/natif/Jeu.jsx, src/natif/PopEvenements.jsx
 export default {
   "jeu.pasSu": "Not known yet",
-  "jeu.anneauPrets": "{n} ready out of {total}",
+  "jeu.anneauPrets": {"one": "{n} ready out of {total}", "other": "{n} ready out of {total}"},
   "jeu.fait": "Done",
   "jeu.restant": {
     "one": "{n} left",

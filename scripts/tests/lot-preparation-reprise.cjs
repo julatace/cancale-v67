@@ -61,7 +61,9 @@ function banc(){
 (async()=>{
  const imp=async(f)=>(await import(url.pathToFileURL(path.join(racine,f)).href));
  const ls=await imp('src/impression/lotSimple.js'),sel=await imp('src/lotSelection.js'),th=await imp('src/impression/thermique.js'),rl=await imp('src/impression/retoursLot.js');   // (16 nov.) les retours du lot : les VRAIES règles
- regles={formatRetenu:ls.formatRetenu,signatureLot:ls.signatureLot,absentsDuLot:ls.absentsDuLot,cochesParDefaut:sel.cochesParDefaut,selectionImprimable:sel.selectionImprimable,TAMPONS_IMPR:th.TAMPONS,estRetour:rl.estRetour,motsTamponRetour:rl.motsTamponRetour};
+ // (24 déc., proposition 104) l'impression relit d'abord les ventes : les vraies règles de src/relectureImpression.js.
+ const rel=await imp('src/relectureImpression.js');
+ regles={ciblesRelecture:rel.ciblesRelecture,requetesRelecture:rel.requetesRelecture,verdictRelecture:rel.verdictRelecture,sansAnnulees:rel.sansAnnulees,RELECTURE_ATTENTE_MS:rel.RELECTURE_ATTENTE_MS,lireTout:async()=>[],classifyOrderStatus:()=>'',formatRetenu:ls.formatRetenu,signatureLot:ls.signatureLot,absentsDuLot:ls.absentsDuLot,cochesParDefaut:sel.cochesParDefaut,selectionImprimable:sel.selectionImprimable,TAMPONS_IMPR:th.TAMPONS,estRetour:rl.estRetour,motsTamponRetour:rl.motsTamponRetour};
  // 1 + 2 : progression après lecture ; le 2e bordereau illisible est nommé, seul le 1er est marqué.
  {
   const f=banc();let liberer;let n=0;f.c.lireBaseRelue=()=>new Promise(r=>{liberer=r;n++;});

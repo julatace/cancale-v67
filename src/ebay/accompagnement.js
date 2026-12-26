@@ -57,6 +57,8 @@ export const AIDES = Object.freeze({
   promo: [{ cible: '[data-ebe-corps]', cle: 'eba.aide.promo' }],
   analyse: [{ cible: '[data-ebe-corps]', cle: 'eba.aide.analyse' }],   // (10 déc., fusion de ebay-analyse) la rubrique Analyse
   stats: [{ cible: '[data-ebst-tuile]', cle: 'eba.aide.stats' }],   // (22 déc. soir, train eBay) la rubrique Statistiques (ebay-stats)
+  gerer: [{ cible: '[data-ebg-groupe="prix"]', cle: 'eba.aide.gerer' }],   // (23 déc., lot ebay-gestion) eBay → Gérer
+  outils: [{ cible: '[data-ebe-corps]', cle: 'eba.aide.outils' }],   // (24 déc., train app 7) la rubrique Outils (ebay-complet) a sa bulle
 });
 export const ECRANS = Object.freeze(Object.keys(AIDES));
 // Les bulles à montrer : celles d'un écran pas encore vu, une fois SES réglages LUS (`pret`) — avant, rien (un autre appareil
@@ -72,7 +74,9 @@ export const avecMode = (reglages, mode) => ({ ...reglagesLus(reglages), mode: M
 // ── L'ASSISTANT « PREMIER ARTICLE » ─────────────────────────────────────────────────────────────────────────────────────
 export const ETAPES = Object.freeze(['photos', 'titre', 'etat', 'prix', 'livraison', 'apercu']);
 export const TITRE_MAX = 80;
-export const PHOTOS_MAX = 12;
+export const PHOTOS_MAX = 24;   // (24 déc., ebay-finitions2, point 30) la limite d'eBay, la même que la route (api/ebay.js `slice(0, 24)`)
+// (24 déc., point 29) SES défauts (ConditionDescription d'eBay, 1 000 caractères au plus ; jamais pour un article neuf, 1000).
+export const DEFAUTS_MAX = 1000;
 // Les états standards d'eBay (ConditionID) quand la catégorie n'a pas dit les siens : la liste d'eBay, jamais un mot inventé.
 export const ETATS_STANDARD = Object.freeze(['1000', '1500', '1750', '3000']);
 // Les tailles de colis proposées (grammes, cm) : SON choix ; eBay en déduit le port que paie l'acheteur (§2.8).
@@ -95,10 +99,23 @@ export function choixColis(defautsStockes) {
 
 // Un montant tapé (« 74 », « 74,50 », « 1 250 ») ⇒ nombre > 0, sinon null (jamais deviné : « 1.250 » ambigu ⇒ refusé).
 export function prixLu(s) {
-  const t = String(s == null ? '' : s).replace(/[\s  €]/g, '').replace(',', '.');
+  const t = String(s == null ? '' : s).replace(/[\s  €£$]/g, '').replace(',', '.');   // (24 déc., ebay-p0) « 45 £ » aussi
   if (!/^\d{1,6}(\.\d{1,2})?$/.test(t)) return null;
   const n = Number(t);
   return n > 0 ? Math.round(n * 100) / 100 : null;
+}
+// (24 déc., ebay-finitions3, point 28) LE PRIX MINI du « Premier article » (facultatif, en EUROS seulement : la ligne
+// `vrm_prix_mini` est en euros) : vide ⇒ rien n'est posé ; illisible ou au-dessus du prix ⇒ l'étape le dit, rien ne part.
+// Rend { etat: 'vide' | 'illisible' | 'au-dessus' | 'ok', min? (euros) }.
+export function miniLu(b) {
+  const d = b || {};
+  const t = String(d.mini == null ? '' : d.mini).trim();
+  if (!t) return { etat: 'vide' };
+  const m = prixLu(t);
+  if (m == null) return { etat: 'illisible' };
+  const p = prixLu(d.prix);
+  if (p != null && m > p) return { etat: 'au-dessus', min: m };
+  return { etat: 'ok', min: m };
 }
 // Ce qui manque à une étape (des CLÉS) ; [] = l'étape est faite. `b` : le brouillon de l'assistant.
 export function manqueEtape(b, etape) {
@@ -116,7 +133,11 @@ export function manqueEtape(b, etape) {
     for (const a of (Array.isArray(d.requis) ? d.requis : [])) if (!String(((d.aspects || {})[a]) || '').trim()) { out.push('eba.manque.detail'); break; }
     return out;
   }
-  if (etape === 'prix') return prixLu(d.prix) != null ? [] : ['eba.manque.prix'];
+  if (etape === 'prix') {
+    if (prixLu(d.prix) == null) return ['eba.manque.prix'];
+    const m = miniLu(d);
+    return m.etat === 'illisible' ? ['ebf3.manque.mini'] : m.etat === 'au-dessus' ? ['ebf3.manque.miniHaut'] : [];
+  }
   if (etape === 'livraison') return d.colis && COLIS[d.colis] || d.colis === 'mien' ? [] : ['eba.manque.colis'];
   if (etape === 'apercu') return ETAPES.slice(0, -1).flatMap((e) => manqueEtape(d, e));
   return [];
@@ -141,6 +162,7 @@ export function itemAssistant(b, defautsStockes = null, typeCompte = '') {
   return {
     title: titre, categoryId: String(b.categorie.id), price: px.toFixed(2), quantity: '1', conditionId: String(b.etat),
     description: String(b.description || '').trim() || titre, photos: b.photos.slice(0, PHOTOS_MAX), aspects, ebayGere: true,
+    ...(String(b.defauts || '').trim() && String(b.etat) !== '1000' ? { conditionDescription: String(b.defauts).trim().slice(0, DEFAUTS_MAX) } : {}),
     ...(pa ? { parametres: pa } : {}),
   };
 }

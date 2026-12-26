@@ -226,9 +226,13 @@ async function juger(racine, bavard = true) {
       const d = (plan) => M.pr.droitsIa({ abonnement: plan === undefined ? null : { plan, statut: 'active', fin_periode: fin }, maintenant: T });
       const ouvert = (x) => x.annonces > 0 || x.reponses > 0;
       dit(ouvert(d('pro')) && ouvert(d('illimite')), 'F 19,99 € et 24,99 € ont des crédits d’IA en ligne', JSON.stringify([d('pro'), d('illimite')]));
-      for (const p of ['gratuit', 'extension', 'solo', null, undefined, 'inconnu']) dit(!ouvert(d(p)), `F aucun crédit d’IA en ligne pour ${p === undefined ? '« pas su »' : JSON.stringify(p)}`, JSON.stringify(d(p)));
+      // (24 déc., décision de Julien « 10 annonces IA offertes à 9,99 € », lot essentiel-leger / ia-offertes-chrome) : 9,99 €
+      // (`extension`) a 10 ANNONCES OFFERTES (`offertes: true`), AUCUNE réponse — jamais l'IA en ligne complète.
+      { const e = d('extension'); dit(e.offertes === true && e.annonces === 10 && e.reponses === 0, 'F 9,99 € : 10 annonces IA offertes, aucune réponse', JSON.stringify(e)); }
+      for (const p of ['gratuit', 'solo', null, undefined, 'inconnu']) dit(!ouvert(d(p)), `F aucun crédit d’IA en ligne pour ${p === undefined ? '« pas su »' : JSON.stringify(p)}`, JSON.stringify(d(p)));
       const IA = M.pr.IA_EN_LIGNE || {};
-      dit(Object.keys(IA).sort().join(',') === 'illimite,pro', 'F IA_EN_LIGNE ne porte que pro et illimite', Object.keys(IA).join(','));
+      dit(Object.keys(IA).sort().join(',') === 'extension,illimite,pro' && IA.extension && IA.extension.offertes === true && !IA.pro.offertes && !IA.illimite.offertes,
+        'F IA_EN_LIGNE ne porte que pro, illimite et les annonces OFFERTES de 9,99 €', Object.keys(IA).join(','));
       const ok1 = { 'gemini-2.5-flash': { pret: true, reel: true, complet: true, consignes: M.iel.EMPREINTE_CONSIGNES } };
       dit(M.iel.iaOuverteDe(ok1, 'gemini-2.5-flash') === true && M.iel.iaOuverteDe({}, 'gemini-2.5-flash') === false && M.iel.iaOuverteDe(null, 'gemini-2.5-flash') === false
         && M.iel.iaOuverteDe({ 'gemini-2.5-flash': { ...ok1['gemini-2.5-flash'], reel: false } }, 'gemini-2.5-flash') === false,

@@ -82,7 +82,9 @@ const JEUX = [
   { nom: 'couleur hors catalogue', props: { marque: P_('Zara'), categorie: P_('Femmes > Vêtements > Robes > Robes longues', false), taille: P_('S'), couleur: P_('Fuchsia fluo'), etat: P_('Neuf sans étiquette') },
     sansChamp: ['couleur'], titre: 'Zara robe longue taille S' },
   { nom: 'état inventé', props: { marque: P_('Vans'), modele: P_('Old Skool'), categorie: P_('Hommes > Chaussures > Baskets', false), taille: P_('41'), couleur: P_('Noir'), etat: P_('Comme neuf jamais porté') },
-    sansChamp: ['etat'], titre: 'Vans Old Skool baskets taille 41 noir' },
+    // (23 déc., nouvel-article-anime) L'état inventé n'est JAMAIS gardé : la règle tolérante (src/publier/etatTolerant.js) pose
+    // « Très bon état » (décision de Julien : « mets d'office très bon état »), une valeur de la liste de Vinted.
+    etatAttendu: 'Très bon état', titre: 'Vans Old Skool baskets taille 41 noir' },
   { nom: 'défaut visible', props: { marque: P_('Converse'), modele: P_('Chuck Taylor'), categorie: P_('Femmes > Chaussures > Baskets', false), taille: P_('39'), couleur: P_('Rouge'), etat: P_('Satisfaisant'), defauts: P_('légère usure sur le talon', false) },
     titre: 'Converse Chuck Taylor baskets taille 39 rouge' },
   { nom: 'titre trop long', props: { marque: P_('Tommy Hilfiger'), modele: P_('Veste matelassée légère réversible'), categorie: P_('Hommes > Vêtements > Manteaux et vestes > Vestes', false), taille: P_('XL'), couleur: P_('Vert'), etat: P_('Très bon état'), details: P_('matelassé, zippé', false) },
@@ -114,6 +116,7 @@ async function lancer(B) {
     // B. catalogue
     for (const k of ['marque', 'etat', 'couleur', 'matiere', 'categorie', 'taille']) if (out[k]) dit(A.dansCatalogue(k, out[k].valeur, ctx), `B ${j.nom} : ${k} dans le catalogue`, out[k].valeur);
     for (const k of (j.sansChamp || [])) dit(!out[k], `B ${j.nom} : ${k} hors liste ⇒ retiré`, out[k]);
+    if (j.etatAttendu) dit(out.etat && out.etat.valeur === j.etatAttendu && out.etat.valeur !== j.props.etat.valeur, `B ${j.nom} : l'état inventé n'est pas gardé ⇒ « ${j.etatAttendu} »`, out.etat);
     // C. description
     if (!saisi.description) dit(out.description && !A.problemesDescription(out.description.valeur, f, ctx).length, `C ${j.nom} : la description ne dit rien qui ne soit dans les champs`, out.description && [out.description.valeur, A.problemesDescription(out.description.valeur, f, ctx)]);
     // D. saisie

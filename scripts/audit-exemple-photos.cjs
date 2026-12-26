@@ -104,6 +104,11 @@ async function main() {
     fs.copyFileSync(path.join(tmp, 'vide.js'), path.join(tmp, 'v', 'exemplePhotos.js'));
     fs.copyFileSync(path.join(R, 'src', 'exempleDonnees.js'), path.join(tmp, 'v', 'exempleDonnees.js'));
     fs.copyFileSync(path.join(R, 'src', 'exempleIdentite.js'), path.join(tmp, 'v', 'exempleIdentite.js'));
+    // (24 déc., train 7) exempleDonnees.js lit les sites « bientôt » chez le serveur (../api/_lib/plateformes-ouvertes.js) : dans la
+    // copie, l'import pointe sur le VRAI module (chemin absolu), rien n'est simulé.
+    for (const f of [path.join(tmp, 'exempleDonnees.js'), path.join(tmp, 'v', 'exempleDonnees.js')]) {
+      fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/(['"])\.\.\/api\/_lib\/([\w-]+\.js)\1/g, (m, q, nom) => q + pathToFileURL(path.join(R, 'api', '_lib', nom)).href + q));
+    }
     const { jeuExemple } = await import(pathToFileURL(path.join(tmp, 'exempleDonnees.js')).href);
     const ORI = 'https://vrm.center';
     const jeu = jeuExemple(1.7e12, { origine: ORI });

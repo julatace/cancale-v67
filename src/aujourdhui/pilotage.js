@@ -26,7 +26,8 @@ import { vendsMieux } from '../vendsMieux.js';
 import { attribuerVentesFavoris } from '../favorisVentes.js';
 
 const JOUR = 86400000;
-export const FENETRES = ['7', '30', '90'];
+// (17 déc., stats-tous-sites) + « 12 mois » (365 jours glissants), comme les tableaux de bord pros ; les mêmes bornes (`fenetre`).
+export const FENETRES = ['7', '30', '90', '365'];
 // (24 nov., lot gains-reels) « Gains » : Ce que tu gagnes vraiment (src/natif/ecrans/StatsGains.jsx).
 export const SEGMENTS_STATS = ['apercu', 'pilotage', 'finances', 'gains', 'transporteurs'];   // (5 déc.) « Aperçu » : les graphiques d'abord
 // Les bornes d'une fenêtre : du minuit d'il y a (n − 1) jours jusqu'à demain minuit (aujourd'hui compris en entier).

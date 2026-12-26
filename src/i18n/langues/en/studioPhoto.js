@@ -43,6 +43,7 @@ export default {
   "sp.m.illisible": "The photo couldn’t be read — nothing was saved. Try again.",
   "sp.m.lectureKo": "The database didn’t answer: I saved nothing (so as not to erase the photos already there). Try again.",
   "sp.m.ecritureKo": "The photo couldn’t be saved — try again.",
+  "sp.m.rangeeBase": "Saved in the database: storage not ready yet.",
   "sp.m.plein": "This pair already has {n} photos: remove one to save another.",
   "sp.m.plein.art": "This item already has {n} photos: remove one to save another.",
   "sp.m.rangee": "Photo saved for pair No. {num}.",

@@ -27,7 +27,8 @@
 //    V13 · en sombre, aucune grande surface d'ardoise BLEUTÉE (B − R ≥ 6) : chaque surface est sur les gris `--n-v3-*` ;
 //    V1T · (vrai téléphone) une copie d'écran d'une version d'avant rangée, la base en trois vagues : chaque bloc à sa place finale dès sa première image ;
 //    V12 · le thème choisi tient du premier rendu à la fin (la racine ne porte jamais l'autre ; le fond de la page le suit) ;
-//    V7 · la pilule ou le choix ACTIF est une tuile éclaircie + diode (20 déc. ; avant : plein d'encre), texte ≥ 4,5:1 ;
+//    V7 · la pilule ou le choix ACTIF est une tuile éclaircie + diode (20 déc. ; avant : plein d'encre), texte ≥ 4,5:1 ; la barre
+//         d'Argent (21 déc.) : sa tuile à diode, rayon ≤ 12, graisse ≥ 600, jamais un aplat (sa propre règle, voir la boucle) ;
 //    V8 · la géométrie de la v3 : barre (titre 32/700 s’il tient, sinon 26 puis 21, jamais coupé, à 16 px, SUR la ligne des icônes de 36, écart 8, dernière à 16 px du
 //         bord) ; pilules 32 de haut, rondes, 6 px entre deux ; capsule 40 (choix 32) ; héros rayon 20 ; tuiles rayon 18 ;
 //         liste groupée rayon 18 à 16 px des bords ; barre d'onglets 84 (50 + la zone du bas), icône active dans 56 × 34 ;
@@ -131,19 +132,28 @@ function juger({ W, sombre, onglet }) {
   };
 
   // V2 · au-dessus du bas de la barre : seulement la barre
+  // (23 déc., navigation « comme Boursorama ») Dans l'ESPACE d'un site, le bloc du haut est la tête de l'espace (« ‹ · Vinted · ⋯ »,
+  // collée à 0, opaque, elle porte la zone du haut) PUIS la barre du titre, collée juste dessous.
+  const bandeauV2 = tel ? [...document.querySelectorAll('[data-esp-bandeau]')].find((b) => { const r = b.getBoundingClientRect(), c = getComputedStyle(b); return r.height > 0 && c.visibility !== 'hidden' && !b.closest('[aria-hidden="true"]'); }) || null : null;
   if (tel && rb) {
     for (const y of [1, 12, 30, 46, Math.max(2, (rb.top + rb.bottom) / 2), Math.max(2, rb.bottom - 2)]) {
       if (y > rb.bottom - 1) continue;
       for (const x of [4, 60, 140, 200, 260, 330, W - 4]) {
         const e = document.elementFromPoint(x, y); if (!e) { out.dessus.push({ x, y, quoi: 'rien (trou)' }); continue; }
         if (e.closest('.n-barre-titre')) continue;
+        if (bandeauV2 && bandeauV2.contains(e)) continue;   // (23 déc.) dans un espace, la tête de l'espace fait partie du bloc du haut
         if (e.closest('.n-ile-zone,.vrm-toasts,.vrm-neuf-hote')) continue;
         out.dessus.push({ x, y: Math.round(y), quoi: nom(e) });
       }
     }
     const cs = getComputedStyle(barre); const fond = rgba(cs.backgroundColor);
     if (!fond || fond.a < 0.999) out.dessus.push({ x: 0, y: 0, quoi: `barre pas opaque (${cs.backgroundColor})` });
-    if (rb.top > 0.5) out.dessus.push({ x: 0, y: Math.round(rb.top), quoi: 'barre pas collée en haut' });
+    if (bandeauV2) {
+      const rbd = bandeauV2.getBoundingClientRect(); const fb = rgba(getComputedStyle(bandeauV2).backgroundColor);
+      if (rbd.top > 0.5) out.dessus.push({ x: 0, y: Math.round(rbd.top), quoi: 'tête de l’espace pas collée en haut' });
+      if (!fb || fb.a < 0.999) out.dessus.push({ x: 0, y: 0, quoi: `tête de l’espace pas opaque (${getComputedStyle(bandeauV2).backgroundColor})` });
+      if (Math.abs(rb.top - rbd.bottom) > 0.5) out.dessus.push({ x: 0, y: Math.round(rb.top), quoi: `barre pas collée sous la tête de l’espace (${Math.round(rb.top)} ≠ ${Math.round(rbd.bottom)})` });
+    } else if (rb.top > 0.5) out.dessus.push({ x: 0, y: Math.round(rb.top), quoi: 'barre pas collée en haut' });
   }
   // V3 · débordement, textes rognés
   if (document.scrollingElement.scrollWidth > innerWidth + 1) out.deborde.push({ quoi: 'la page défile de côté', de: document.scrollingElement.scrollWidth - innerWidth });
@@ -195,6 +205,26 @@ function juger({ W, sombre, onglet }) {
     const actif = p.getAttribute('aria-pressed') === 'true' || p.getAttribute('aria-checked') === 'true' || p.classList.contains('is-actif');
     const cs = getComputedStyle(p); const b = rgba(cs.backgroundColor), c = rgba(cs.color);
     const plein = b && b.a > 0.5;
+    // ⚠️ (21 déc., décision de Julien : « les boutons arrondis comme ça, j'aime pas trop » ; décision 2 du coordinateur) V7 « plein
+    // d'encre » RETIRÉ le 21 déc. pour la SEULE barre d'Argent (`data-arg-pilules`, `data-arg-nav-large`) : elle est devenue une tuile à
+    // diode (ordi-sobre.css 5b). À sa place, plus strict que le plein : la page prise est une tuile (rayon ≤ 12, jamais un aplat blanc
+    // ni un aplat d'encre), porte une DIODE visible (6 px, opaque), son texte est en graisse ≥ 600 et lisible (≥ 4,5:1 sur le fond de
+    // la page) ; une page au repos n'a ni diode ni aplat.
+    if (p.closest('[data-arg-pilules], [data-arg-nav-large]') && !p.matches('.n-v3-grand')) {
+      // Le rayon PEINT : B21 (boutons-parfaits.css, 20 déc.) pose 14 avec un bord transparent de 4 (la cible de 44) ⇒ 10 à l'œil ;
+      // le fond est coupé au bord intérieur (background-clip: padding-box), son rayon = rayon − bord.
+      const bordT = /rgba?\([^)]*,\s*0\)|transparent/.test(cs.borderTopColor) ? parseFloat(cs.borderTopWidth) || 0 : 0;
+      const av = getComputedStyle(p, '::before'); const rad = Math.max(0, (parseFloat(cs.borderTopLeftRadius) || 0) - (cs.backgroundClip === 'padding-box' ? bordT : 0));
+      const diode = av && av.content !== 'none' && parseFloat(av.width) >= 5 && parseFloat(av.width) <= 8 && Number(av.opacity) === 1 && (rgba(av.backgroundColor) || { a: 0 }).a > 0.5;
+      let fondPage = null; for (let x = p.parentElement; x && !fondPage; x = x.parentElement) { const f = rgba(getComputedStyle(x).backgroundColor); if (f && f.a > 0.5) fondPage = f; }
+      fondPage = fondPage || { r: 255, g: 255, b: 255, a: 1 };
+      const ratio = c ? (Math.max(lum(fondPage), lum(c)) + 0.05) / (Math.min(lum(fondPage), lum(c)) + 0.05) : 0;
+      if (actif) {
+        const blanc = b && b.a > 0.5 && lum(b) > 0.85, encre = b && b.a > 0.5 && lum(b) < 0.02;
+        if (rad > 12 || blanc || encre || !diode || Number(cs.fontWeight) < 600 || ratio < 4.5) out.encre.push({ quoi: nom(p), fond: `tuile à diode attendue : rayon ${rad}, fond ${cs.backgroundColor}, diode ${diode}, graisse ${cs.fontWeight}, texte ${ratio.toFixed(2)}:1` });
+      } else if (diode || plein || rad > 12) out.encre.push({ quoi: nom(p), fond: `page au repos : diode ${diode}, fond ${cs.backgroundColor}, rayon ${rad}` });
+      continue;
+    }
     if (actif && !p.matches('.n-v3-grand')) {
       // (20 déc., logo-extension-sites — Julien : plus de capsule pleine) l'actif est UNE TUILE ÉCLAIRCIE d'un cran (l'encre à 8–35 %
       // sur le fond) portant une DIODE (radial-gradient du fond) ; avant : pleine d'encre. Le texte reste lisible : ≥ 4,5:1 sur la tuile
@@ -236,6 +266,11 @@ function juger({ W, sombre, onglet }) {
     const t = w('borderTop'), bo = w('borderBottom'), l = w('borderLeft'), ri = w('borderRight');
     return { left: r.left + l, right: r.right - ri, top: r.top + t, bottom: r.bottom - bo, width: r.width - l - ri, height: r.height - t - bo }; };
   const ecart = (quoi, v, attendu, tol = 1) => { if (v == null || Math.abs(v - attendu) > tol) out.geo.push(`${quoi} ${v == null ? '—' : Math.round(v * 10) / 10} (v4 ${attendu})`); };
+  // (23 déc., navigation « comme Boursorama ») Dans l'ESPACE d'un site, la tête de l'espace (« ‹ · Vinted · ⋯ », `data-esp-bandeau`)
+  // est AU-DESSUS de la barre du titre : la barre se mesure sous elle (au lieu de la zone du haut), et le Menu est porté par SON « ⋯ »
+  // (aucun rond Menu dans la barre du titre). Le reste de la géométrie est le même.
+  const bandeau = [...document.querySelectorAll('[data-esp-bandeau]')].find(vis) || null;
+  const hautRef = () => (bandeau ? bandeau.getBoundingClientRect().bottom : HAUT_RENDU());
   if (tel) {
     if (!barre) out.geo.push('aucune barre du haut');
     else {
@@ -260,14 +295,15 @@ function juger({ W, sombre, onglet }) {
         if (h1.scrollWidth > h1.clientWidth + 1) out.geo.push(`titre coupé (${h1.scrollWidth} > ${h1.clientWidth})`);
         ecart('titre : gauche', tx.left, G4, 1.5);
         if (dessous) ecart('titre (sous-page) : haut, 4 sous la barre', r.top - rb.bottom, 4, 1.5);
-        else ecart('titre : haut (sous la zone du haut)', r.top - rb.top - HAUT_RENDU(), 17, 1.5);
+        else ecart('titre : haut (sous la zone du haut)', r.top - rb.top - (bandeau ? 0 : HAUT_RENDU()), 17, 1.5);
         const ics = [...barre.querySelectorAll('.n-barre-droite button')].filter(vis);
         if (!ics.length) out.geo.push('aucune icône dans la barre');
         else {
           const ri = ics.map(dessin);
           // (10 déc., Julien : « en haut, je n'ai plus l'onglet pour voir tous les onglets ») Un onglet de la barre du bas porte, en DERNIER
           // à droite, le rond qui ouvre le Menu (`data-v4-rond="grille"`) : 3 ronds au plus (les 2 de la maquette + le Menu).
-          if (!dessous && !ics[ics.length - 1].matches('[data-v4-rond="grille"]')) out.geo.push('le rond du Menu n’est pas le dernier à droite');
+          if (!dessous && !bandeau && !ics[ics.length - 1].matches('[data-v4-rond="grille"]')) out.geo.push('le rond du Menu n’est pas le dernier à droite');
+          if (bandeau && ics.some((b) => b.matches('[data-v4-rond="grille"], [data-v4-rond="menu"]'))) out.geo.push('espace : un rond Menu en double du « ⋯ » de la tête');
           if (ri.length > (dessous ? 2 : 3)) out.geo.push(`${ri.length} ronds (${dessous ? 2 : 3} au plus)`);
           for (const q of ri) { ecart('icône : côté', q.width, 38, 0.6); ecart('icône : haut', q.height, 38, 0.6); }
           if (dessous) { const rr = [...barre.querySelectorAll('.n-barre-gauche > button')].filter(vis).map(dessin)[0]; if (!rr) out.geo.push('sous-page : aucun rond de retour'); else { ecart('retour : côté', rr.width, 38, 0.6); ecart('retour : bord gauche', rr.left, G4, 0.6); ecart('retour : centre / icônes', (rr.top + rr.bottom) / 2 - (ri[0].top + ri[0].bottom) / 2, 0, 1); } }
@@ -275,15 +311,19 @@ function juger({ W, sombre, onglet }) {
           for (let i = 1; i < ri.length; i++) ecart('icônes : écart', ri[i].left - ri[i - 1].right, 10, 0.6);   // (8 déc.) 8, pas 6 : les zones de 44 ne se chevauchent pas
           ecart('dernière icône : bord droit', innerWidth - ri[ri.length - 1].right, G4, 0.6);
         }
-        ecart('barre : bas (sous la zone du haut)', rb.bottom - HAUT_RENDU(), 66, 1.5);
+        ecart(bandeau ? 'barre : bas (sous la tête de l’espace)' : 'barre : bas (sous la zone du haut)', rb.bottom - hautRef(), 66, 1.5);
       }
     }
     const tb = document.querySelector('.n-onglets');
     if (tb && vis(tb)) { const r = tb.getBoundingClientRect(); ecart('barre d’onglets : haut', r.height - BAS_RENDU(), 54, 1); ecart('barre d’onglets : bas', innerHeight - r.bottom, 0, 0.6);
       const a = tb.querySelector('.n-onglet[aria-current="page"] .n-onglet-icone'); if (a) { const q = a.getBoundingClientRect(); ecart('onglet actif : largeur (sans pastille)', q.width, 23, 1); ecart('onglet actif : haut', q.height, 23, 1);
+        // (24 déc., onglet-actif) l'icône reste sans fond : la capsule de l'onglet actif est le ::before du BOUTON (banc onglet-actif).
         const ca = getComputedStyle(a).backgroundColor; if (!/^rgba\(0, 0, 0, 0\)$|transparent/.test(ca)) out.geo.push('onglet actif : pastille de fond ' + ca); } }
+    // (21 déc.) la barre d'Argent (`data-arg-pilules`) n'est plus une pilule : son rayon (≤ 12) et sa diode sont jugés en V7 ; sa
+    // hauteur peinte (36) reste jugée ici.
     const pil = [...main.querySelectorAll('.n-v3-pilules > .n-v3-pilule')].filter(vis);
-    for (const p of pil.slice(0, 6)) { const r = dessin(p); ecart('pilule : haut', r.height, 36, 0.6); ecart('pilule : rayon', parseFloat(getComputedStyle(p).borderTopLeftRadius) >= 18 ? 18 : 0, 18, 0); }
+    for (const p of pil.filter((x) => x.closest('[data-arg-pilules], [data-arg-nav-large]')).slice(0, 6)) ecart('barre d’Argent : haut', dessin(p).height, 36, 0.6);
+    for (const p of pil.filter((x) => !x.closest('[data-arg-pilules], [data-arg-nav-large]')).slice(0, 6)) { const r = dessin(p); ecart('pilule : haut', r.height, 36, 0.6); ecart('pilule : rayon', parseFloat(getComputedStyle(p).borderTopLeftRadius) >= 18 ? 18 : 0, 18, 0); }
     const rg = [...main.querySelectorAll('.n-v3-pilules')].filter(vis)[0];
     if (rg) { const ps = [...rg.children].filter(vis); for (let i = 1; i < Math.min(ps.length, 4); i++) ecart('pilules : écart', dessin(ps[i]).left - dessin(ps[i - 1]).right, 8, 0.6);
       if (ps[0]) ecart('pilules : première à gauche', ps[0].getBoundingClientRect().left + (rg.scrollLeft || 0), G4, 0.6); }
@@ -430,7 +470,7 @@ async function jouerGraphe(pg, onglet) {
   const etat = () => pg.evaluate((s) => { const g = document.querySelector(s); const v = g.querySelector('.n-v4-touche-val'); const t = g.querySelector('.n-v4-touche-trait');
     const barres = [...g.querySelectorAll(':scope > div i, .n-v4a-gr-barres > span i')].map((i) => getComputedStyle(i).backgroundColor);
     const futur = !!g.querySelector('.n-v4a-gr-barres > span.touche.is-futur');   // (10 déc.) un jour sans donnée (à venir, pas su) n'a pas de barre à blanchir
-    return { i: g.getAttribute('data-v4-touche'), val: v ? v.textContent.trim() : null, h: v ? Math.round(v.getBoundingClientRect().height) : 0, trait: !!t, barres, futur }; }, sel);
+    return { i: g.getAttribute('data-v4-touche'), val: v && !v.hasAttribute('data-v4-val-defaut') ? v.textContent.trim() : null, h: v ? Math.round(v.getBoundingClientRect().height) : 0, trait: !!t, barres, futur }; }, sel);
   const e0 = await etat();
   if (e0.i !== '0') pb.push(`le premier point n’est pas choisi (data-v4-touche=${e0.i})`);
   if (!e0.val) pb.push('aucune valeur écrite au-dessus');
@@ -444,6 +484,8 @@ async function jouerGraphe(pg, onglet) {
   if (pendant !== avant) pb.push('un bloc a bougé pendant le toucher');
   await pg.mouse.move(r.x + r.w / 2, r.y - 200); await pg.waitForTimeout(150);
   const e2 = await etat();
+  // (24 déc., aujourdhui-finitions) Au repos, la courbe d'Aujourd'hui dit la valeur du DERNIER jour connu (`data-v4-val-defaut`) :
+  // ce n'est pas la valeur touchée — `val` ne lit que celle-ci.
   if (e2.i !== '' || e2.val) pb.push('la souris partie, la valeur reste');
   if (process.env.BANC_TRACE) console.log('   sonde avant', JSON.stringify(await pg.evaluate((s) => { const z = document.querySelector(s); return z ? { html: z.outerHTML.slice(0, 200), inert: !!z.closest('[inert]') } : null; }, sel)));
   await pg.focus(sel); await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(100);

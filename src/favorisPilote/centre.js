@@ -19,8 +19,8 @@
 //  4. LA SÉLECTION : seulement des favoris « à écrire » (cochables), d'UN compte, 15 au plus par envoi (la borne de l'extension
 //     et du serveur, `FAVORIS_CARTE_MAX`) ; « Tout sélectionner » prend les premiers du filtre et DIT combien restent.
 //  5. L'OFFRE : la règle de l'extension (`offreFavoriDetail`, background.js) recopiée ici pour la DIRE avant l'envoi : le prix au %
-//     choisi, REMONTÉ au plancher (prix mini, sinon achat + 10 %) s'il tombe dessous ; plancher ≥ prix de l'annonce ⇒ ni offre ni
-//     message pour cette personne ; sans plancher connu l'offre part au %. Jamais SOUS le plancher.
+//     choisi, REMONTÉ au plancher (prix mini, sinon SA règle générale) s'il tombe dessous ; plancher ≥ prix de l'annonce ⇒ ni offre
+//     ni message pour cette personne ; (23 déc.) sans plancher (ni prix mini ni règle générale) ⇒ pas d'offre. Jamais SOUS le plancher.
 //     `scripts/audit-favoris-centre.cjs` EXÉCUTE la vraie fonction de background.js et compare.
 //  6. LE RYTHME : SA cadence (`vinted_cadence`, défauts 20–60 s, 15/h) dite en mots, et la durée estimée par la MÊME formule que
 //     l'extension (`estimerFinSerie`, exécutée et comparée par l'audit). Rien ne change dans les plafonds ni les défauts.
@@ -213,17 +213,19 @@ export function offreDetail(prixAnnonce, offre, plancher) {
   if (!p0) return { raison: 'offre_prix_inconnu' };
   const pl = plancher && Number.isInteger(plancher.c) ? plancher : null;
   const base = Math.round(Number(p0) * 100);
+  if (!pl) return { raison: 'offre_sans_plancher', base: base / 100, de: null };
   let c = base;
-  if (pl && c < pl.c) c = pl.c;
+  if (c < pl.c) c = pl.c;
   if (c >= Math.round(Number(prixAnnonce) * 100)) return { raison: 'offre_sous_plancher', base: base / 100, de: pl ? pl.de : null };
   return { prix: (c / 100).toFixed(2), base: base / 100, remontee: c !== base, de: pl ? pl.de : null };
 }
 // </favoris-offre-plancher>
 // Le plancher d'une annonce Vinted, par SA fiche (identité : l'annonce → `vinted_annonce_numeros[itemId]`) — la règle de la
-// baisse et des favoris (`plancherBaisse` : prix mini, sinon achat + 10 %, sinon null).
-export function plancherDe(itemId, fiches, achatParNum) {
+// baisse et des favoris (`plancherBaisse` : prix mini, sinon SA règle générale sur le prix de l'annonce, sinon null).
+export function plancherDe(itemId, fiches, regle, prix) {
   const f = fiches && itemId ? fiches[str(itemId)] : null;
-  return plancherBaisse(f || {}, achatParNum || null);
+  const p = Number(String(prix == null ? '' : prix).replace(',', '.'));
+  return plancherBaisse(f || {}, { prixC: Number.isFinite(p) && p > 0 ? Math.round(p * 100) : null, regle: regle || null });
 }
 // L'offre RÉGLÉE de l'aperçu (`apercu.reglages`) : { mode, valeur, arrondi } ou null (aucune offre réglée).
 export function offreReglee(reglages) {
@@ -235,12 +237,12 @@ export function offreReglee(reglages) {
 }
 // LA FEUILLE « ÉCRIRE » : pour chaque personne choisie, ce qui partira. `taux` : le % choisi dans la feuille (1–90) ou null
 // (l'offre de SES réglages, telle quelle). Rend { lignes, partent (ids), sansMessage (ids), remontees, sansPlancher }.
-export function composer({ choisis, taux = null, reglees = null, fiches = null, achatParNum = null } = {}) {
+export function composer({ choisis, taux = null, reglees = null, fiches = null, regle = null } = {}) {
   const offre = taux != null ? { mode: 'pct', valeur: Number(taux), arrondi: false } : reglees;
   const lignes = [];
   for (const x of choisis || []) {
     if (!offre) { lignes.push({ cle: x.cle, id: x.id, part: true, offre: null }); continue; }
-    const d = offreDetail(x.prix, offre, plancherDe(x.itemId, fiches, achatParNum));
+    const d = offreDetail(x.prix, offre, plancherDe(x.itemId, fiches, regle, x.prix));
     // Le prix illisible ⇒ l'extension ne fait ni offre ni message (`offre_prix_inconnu`) ; plancher ≥ prix ⇒ idem.
     lignes.push({ cle: x.cle, id: x.id, part: !!d.prix, offre: d.prix ? Number(d.prix) : null, base: d.base != null ? d.base : null, remontee: !!d.remontee, de: d.de || null, raison: d.raison || '' });
   }
@@ -287,7 +289,7 @@ const GESTES = {
   texte_interdit: 'texte', texte_refuse: 'texte', variable_manquante: 'texte', offre_annonce_demande: 'texte',
   pause_vinted: 'attendre', vinted_frein: 'attendre', vinted_robot: 'attendre', quota_extension: 'attendre', notification_pas_trouvee: 'attendre',
   element_introuvable: 'relancer', fil_non_relu: 'relancer', ecran_inactif: 'relancer', trop_tard: 'relancer', tout_arrete: 'relancer', autorisation_expiree: 'relancer',
-  telephone_a_verifier: 'telephone', offre_sous_plancher: 'plancher', offre_prix_inconnu: 'regarder', offre_apres_message: 'offreMain',
+  telephone_a_verifier: 'telephone', offre_sous_plancher: 'plancher', offre_sans_plancher: 'plancher', offre_prix_inconnu: 'regarder', offre_apres_message: 'offreMain',
   acheteur_a_repondu: 'repondre', article_vendu: 'rien', annonce_indisponible: 'rien', conversation_refusee: 'rien', favori_trop_ancien: 'rien',
 };
 export function gesteRaison(raison) { return GESTES[str(raison)] || 'regarder'; }

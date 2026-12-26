@@ -1,0 +1,34 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// LES LIGNES DU RELEVÉ, LUES POUR LES STATISTIQUES (23 déc. 2026, lot argent-analyses)
+// ═══════════════════════════════════════════════════════════════════════════
+// Déplacé TEL QUEL de src/ecrans/Stats.jsx (`useReleveStats`, `lireStatsStock`) : Statistiques et Argent › Analyses
+// (src/argent/AnalysesArgent.jsx) lisent les MÊMES lignes, par la MÊME lecture — jamais deux copies (CLAUDE.md §5, §11).
+// Le relevé de Ventes (`vrm_stats_ventes`), le stock publié par Annonces (`vrm_stats_stock`), le bénéfice par jour
+// (`vrm_benefice_jours`), les transactions et annonces reliées (`lireExtrasRepartition`) et les dates de mise en ligne de
+// Leboncoin et Vestiaire (`lireAutresSitesStats`) ; les lignes par la règle unique `lignesDuReleve` (src/lignesReleve.js).
+// ═══════════════════════════════════════════════════════════════════════════
+import React from 'react';
+import { load, lireReleveVentes, lireBeneficeJours, lireExtrasRepartition, clesVenteStats, dateMiseEnLigneMs } from '../App.jsx';
+import { lignesDuReleve } from '../lignesReleve.js';
+import { lireAutresSitesStats } from '../lectureAutresSites.js';
+
+export const lireStatsStock = () => { try { const v = load('vrm_stats_stock', null); return v && v.dort && typeof v.dort === 'object' ? v : null; } catch (_) { return null; } };
+
+export function useReleveStats() {
+  const [releve, setReleve] = React.useState(lireReleveVentes);
+  const [stock, setStock] = React.useState(lireStatsStock);
+  const [benef, setBenef] = React.useState(lireBeneficeJours);
+  React.useEffect(() => {
+    const f = (e) => { const k = e && e.detail && e.detail.k; if (k === 'vrm_stats_ventes') setReleve(lireReleveVentes()); if (k === 'vrm_stats_stock') setStock(lireStatsStock()); if (k === 'vrm_benefice_jours') setBenef(lireBeneficeJours()); };
+    window.addEventListener('vrm:save', f); return () => window.removeEventListener('vrm:save', f);
+  }, []);
+  const [extras, setExtras] = React.useState(undefined);
+  React.useEffect(() => { let mort = false; lireExtrasRepartition().then((x) => { if (!mort) setExtras(x); }).catch(() => { if (!mort) setExtras({ txn: null, items: null, dates: null }); }); return () => { mort = true; }; }, []);
+  // (4 déc., lot parite-app) Les dates de mise en ligne de Leboncoin et Vestiaire (par l'identifiant que la vente porte,
+  // src/delaisSites.js) et le nombre d'annonces en ligne prouvé de chaque site. `undefined` en cours · objet lu.
+  const [autres, setAutres] = React.useState(undefined);
+  React.useEffect(() => { let mort = false; lireAutresSitesStats().then((x) => { if (!mort) setAutres(x); }, () => { if (!mort) setAutres({ dates: { lbc: null, vc: null }, enLigne: { Leboncoin: null, Vestiaire: null } }); }); return () => { mort = true; }; }, []);
+  // (9 déc., lot ebay-chiffres) La règle vit dans src/lignesReleve.js (pure) : « Ce qui part vite sur eBay » la lit aussi.
+  const lignes = React.useMemo(() => lignesDuReleve(releve, extras, autres, { clesVenteStats, dateMiseEnLigneMs }), [releve, extras, autres]);
+  return { releve, stock, benef, extras, lignes, autres };
+}

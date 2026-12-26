@@ -18,7 +18,7 @@ const euros = (n) => (n == null ? '—' : `${Number(n).toLocaleString(localeCour
 const TAUX = [5, 10, 15, 20];
 const VARS = ['pseudo', 'article', 'prix'];
 
-export default function FeuilleEcrire({ ouverte, onFermer, choisis = [], reglages = null, cadence = null, fiches = null, achatParNum = null, porte = '', onEnvoyer, Icon }) {
+export default function FeuilleEcrire({ ouverte, onFermer, choisis = [], reglages = null, cadence = null, fiches = null, regle = null, porte = '', onEnvoyer, Icon }) {
   const reglees = offreReglee(reglages);
   const [mode, setMode] = React.useState('modeles');     // 'modeles' · 'texte'
   const [texte, setTexte] = React.useState('');
@@ -27,7 +27,7 @@ export default function FeuilleEcrire({ ouverte, onFermer, choisis = [], reglage
   const zone = React.useRef(null);
   React.useEffect(() => { if (ouverte) { setEnvoi(null); } }, [ouverte]);
   const taux = offreChoix === 'reglage' ? null : Number(offreChoix);
-  const c = composer({ choisis, taux, reglees, fiches, achatParNum });
+  const c = composer({ choisis, taux, reglees, fiches, regle });
   const cad = cadenceAffichee(cadence);
   const n = c.partent.length;
   const minutes = dureeEnvoi(n, cadence);

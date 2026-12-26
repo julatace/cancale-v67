@@ -6,6 +6,7 @@
 import React from 'react';
 import { SELECT_JOURNAL_CAPTE } from '../capteNotif/arrivee.js';
 import { eclaterReleveLots, modeleSur } from '../ceQuiRapporte.js';
+import { marqueLueReleve } from '../marqueLue.js';   // (17 déc., stats-tous-sites) la marque LUE, tous sites
 
 // Le relevé des ventes finalisées, en lignes de Statistiques (la même construction que src/ecrans/Stats.jsx
 // `useReleveStats`) : la marque et la taille LUES de l'annonce reliée par SA transaction, la date de mise en ligne lue.
@@ -16,7 +17,8 @@ export function lignesReleve(rows, x, enLigne) {
     const itemLot = typeof r[10] === 'string' && r[10] ? r[10] : null;
     const t = plateforme === 'Vinted' && x && x.txn && id ? x.txn[String(id)] : null;
     const it = itemLot ? (x && x.items ? x.items[itemLot] || null : null) : (t && t.item && x && x.items ? x.items[t.item] : null);
-    return { plateforme, compte, id, ts, eur, achat, frais, titre, marqueLue: String((it && it.brand) || '').trim(), modele: modeleSur((it && it.brand) || '', titre),
+    const mq = marqueLueReleve(r, it);
+    return { plateforme, compte, id, ts, eur, achat, frais, titre, marqueLue: mq, modele: modeleSur(mq, titre),
       taille: String((it && it.size) || '').trim(), enLigne: it && enLigne ? enLigne(it, (x && x.dates) || null) : null,
       // (21 nov., lot rentabilite) l'identifiant de L'ANNONCE vendue (par SA transaction) : le taux de vente ne la compte qu'une fois.
       item: itemLot || (t && t.item ? String(t.item) : null),

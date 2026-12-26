@@ -6,7 +6,7 @@
 import React from 'react';
 import { Feuille, Groupe, Rangee, Vignette, Bouton, Champ, Pourquoi, ChampRecherche } from '../natif/index.js';
 import { tr, localeCourante } from '../i18n/index.js';
-import { etatAchat, achatsARelier, ecritureLien, indiceMini, verifierMini, ligneOffres } from './avantPublier.js';
+import { etatAchat, achatsARelier, ecritureLien, verifierMini, ligneOffres } from './avantPublier.js';
 import { lireOutilsAchat, ecouterOutilsAchat } from './outilsAchat.js';
 import BoutonRelie from '../natif/BoutonRelie.jsx';   // (1er déc.) « Relié » en vert quand SON lien existe
 import '../depot/preparer.css';   // (28 nov.) les styles du dépôt, étendus (aucun nouveau fichier CSS)
@@ -46,7 +46,6 @@ export function BlocAvantPublier({ fiche, prixC = null, onRelier = null, onMini 
   const [texte, setTexte] = React.useState(() => (miniLu != null ? String(miniLu / 100).replace('.', ',') : ''));
   const [dit, setDit] = React.useState('');
   React.useEffect(() => { setTexte(miniLu != null ? String(miniLu / 100).replace('.', ',') : ''); }, [miniLu]);
-  const indice = indiceMini(e.centimes);
   const R = reglages || {};
   const offres = ligneOffres({ miniC: miniLu, prixC, autoAccepte: !!R.autoAccepte, paliers: R.paliers || null, agentActif: !!R.agentActif });
   const enregistrer = async () => {
@@ -87,7 +86,6 @@ export function BlocAvantPublier({ fiche, prixC = null, onRelier = null, onMini 
       <p className="ap-offres" data-ap-offres-ligne={offres.cle}>{texteOffres(offres)}</p>
       {dit ? <p className="ap-dit" role="status" data-ap-dit="">{dit}</p> : null}
       <div className="ap-pourquoi"><Pourquoi attrs={{ 'data-ap-pourquoi': '' }}>
-        {indice != null ? <span data-ap-indice={String(indice)}>{tr('ap.mini.indice', { prix: eurC(indice) })} </span> : <span data-ap-indice="">{tr('ap.mini.sansIndice')} </span>}
         {tr('ap.mini.pourquoi')}
       </Pourquoi></div>
     </Groupe>

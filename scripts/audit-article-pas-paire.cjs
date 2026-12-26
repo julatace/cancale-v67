@@ -112,6 +112,18 @@ async function verifier(racine, { muet = false } = {}) {
   const distincts = [...new Set(dits)];
   dit(nCles > 20000 && !distincts.length, `L1 t() exécuté sur ${nCles} rendus (5 langues, Sneakers et sans source) : aucun ne dit « paire » / « pair » / « par » / « paio » / « Paar »`, distincts);
 
+  // ── L2 (24 déc., coordinateur : « “Où est-elle ?” sous-entend une paire ») le bouton « Où est… » de l'île d'une vente et de la
+  //    fiche nomme l'ARTICLE dans les cinq langues ; aucun texte ne dit « Où est-elle ? » / « Wo ist sie? » (un pronom de la paire).
+  const MOT_OU = { fr: /l[’']article/, en: /\bitem\b/, es: /\bartículo\b/, it: /l[’']articolo/, de: /\bArtikel\b/ };
+  const ouMal = [];
+  for (const l of ['fr', 'en', 'es', 'it', 'de']) {
+    if (!(await I.appliquerLangue(l))) continue;
+    for (const k of ['oe.bouton', 'vsc.ou']) { const v = String(I.t(k)); if (!MOT_OU[l].test(v)) ouMal.push(`${l}:${k} → ${v}`); }
+    for (const k of [...new Set([...cles.fr, ...cles[l]])]) { for (const v of rendus(k)) if (/Où est-elle|\bWo ist sie\b/.test(v)) ouMal.push(`${l}:${k} → ${v.slice(0, 80)}`); }
+  }
+  await I.appliquerLangue('fr');
+  dit(!ouMal.length, 'L2 « Où est l’article ? » : le bouton de l’île et de la fiche nomme l’article (5 langues), jamais « Où est-elle ? »', ouMal);
+
   // ── N : « Quoi de neuf » ──
   const N = await imp('src/nouveautes.js');
   const ctx = { inscritLe: '2020-01-01', mode: 'complet', proprietaire: true, pro: true };
@@ -148,6 +160,7 @@ async function verifier(racine, { muet = false } = {}) {
 const MUTATIONS = [
   ['la variante `.art` rebranchée sur « hors Sneakers »', 'src/i18n/index.js', (s) => s.replace("  // `poserVarianteArticle` reste (l'app la pose) mais ne choisit plus rien. Garde : audit-article-pas-paire.\n", "  if (!horsSneakers || horsSneakers() !== true) return null;\n")],
   ['l’app repose le mot du vrai profil', 'src/App.jsx', (s) => s.replace('poserSourceVend(() => MOT_DE_TOUS);', 'poserSourceVend(() => vendActuel());')],
+  ['« Où est-elle ? » remis sur le bouton de l’île', 'src/i18n/langues/fr/journee-verre.js', (s) => s.replace('"oe.bouton": "Où est l’article ?"', '"oe.bouton": "Où est-elle ?"')],
   ['une valeur anglaise remise à « pair »', 'src/i18n/langues/en/clotureSimple.js', (s) => s.replace('"one": "{n} item",', '"one": "{n} pair",')],
   ['une nouveauté remise à « paire »', 'src/nouveautes.js', (s) => s.replace("  if (!n || (!n.titreArt && !n.phraseArt)) return n;", "  if (!n || vend === 'sneakers' || (!n.titreArt && !n.phraseArt)) return n;")],
 ];

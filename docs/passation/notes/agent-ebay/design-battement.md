@@ -82,7 +82,7 @@ plafonds, et tout est écrit dans un journal. La première semaine se fait en
   - L'agent prépare tout et te donne **un** bouton qui ouvre la bonne page.
   - Il relit ensuite tout seul le numéro de suivi chez eBay, et fait le reste.
 - **Retirer une paire de Vinted.** VRM ne touche jamais une annonce Vinted (§3 du
-  dossier : c'est ce qui a fait bloquer le compte `vanessa5723`). Il te sonne,
+  dossier : c'est ce qui a fait bloquer le compte `leax5723`). Il te sonne,
   c'est tout.
 - **Un problème de transport, une réclamation, un retour.** L'agent prépare le
   message et la décision ; c'est toi qui les envoies.
@@ -1275,7 +1275,7 @@ Chacune a sa garde. **Aucune ne touche Vinted.**
 - **Masquer ou mettre en pause une annonce Vinted automatiquement**, même pour
   éviter une double vente. VRM ne touche pas Vinted (§3 du dossier et la règle
   de ce chantier). Une action d'extension sur Vinted, c'est le signal de robot
-  qui a fait bloquer `vanessa5723`.
+  qui a fait bloquer `leax5723`.
 - **Répondre seul aux questions eBay** : la décision « elle répond à tout » vaut
   pour Vinted (18 septembre), pas pour eBay ; et l'IA serveur est éteinte
   aujourd'hui. À proposer plus tard, sur ta demande.
@@ -1511,7 +1511,7 @@ correspondant soit livré**, sauf les deux premiers.
 | **Vercel Hobby** est non commercial | décision « Pro » avant les abonnés payants |
 | **le quota Trading** | garde-quota, priorités, hausse demandée tôt |
 | **la preuve de vente Vinted arrive par l'extension** : si tu ne passes pas sur un compte, ses ventes arrivent tard | `vendeur:doubles` se relance à chaque capture ; la fraîcheur est dite ; « Publier » vérifie la fraîcheur (§12-1) |
-| **les comptes d'essai** (deux propriétaires pour `angeled92`) | rien de l'agent ne lit au-delà de son `owner` |
+| **les comptes d'essai** (deux propriétaires pour `vendeurx_k`) | rien de l'agent ne lit au-delà de son `owner` |
 
 **Ce qui dépend d'APIs que personne n'a encore appelées** (non mesuré, voir
 §17) : la Notification API pour un vendeur eBay.fr, la Post-Order API sur

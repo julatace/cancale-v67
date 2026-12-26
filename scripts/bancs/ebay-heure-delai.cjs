@@ -5,12 +5,11 @@
 // On exige :
 //   D. Tableau eBay · « Délai d'envoi eBay » : les 3 commandes à poster, la plus proche d'abord (règle colisEbay),
 //      « Reste 3 h 0 min », « Reste 2 j 5 h », et « — » + « Date d'eBay pas lue » pour celle sans date ;
-//   H. « Tes heures de vente eBay » : 27 ventes, meilleure heure 20 h (Paris), meilleur jour mardi ; avec 5 ventes,
-//      « il en faut 20 » et AUCUNE heure proposée ;
+//   H. (23 déc., ebay-innov) « Tes heures de vente eBay » RETIRÉ (Julien : aucune suggestion où / quand ça se vend) :
+//      le tableau n'a plus de groupe « heures » ;
 //   V. Commandes (Ventes · eBay) : le compte à rebours sur la rangée eBay à poster (`data-vt-delai-ebay`) ;
-//   P. Vendre sur eBay : « Programmer à la meilleure heure » DÉCOCHÉE par défaut ; publier sans la cocher n'envoie
-//      AUCUN `scheduleTime` ; cochée : vérification à blanc AVEC l'heure, SA confirmation (Annuler ⇒ rien), puis
-//      `publish` avec `scheduleTime` = mardi 15 déc. 20 h Paris ; avec 5 ventes : la raison, aucune case ;
+//   P. (23 déc.) Vendre sur eBay : plus aucune case « Programmer à la meilleure heure » ; publier n'envoie AUCUN
+//      `scheduleTime` ;
 //   L. 390 : aucun défilement horizontal ; aucune erreur de page.
 const path = require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
@@ -148,22 +147,16 @@ async function tableau(b, vp, sombre, nom) {
   await essaie(`D/H tableau ${nom}`, async () => {
     await aller(pg, 'tab=plat_ebay&section=tableau');
     await attendre(pg, '[data-ebt-groupe="delai"]');
-    await attendre(pg, '[data-ebt-groupe="heures"]');
     await pg.waitForTimeout(500);
     const d = await pg.$$eval('[data-ebt-groupe="delai"] [data-ebd-rang]', (l) => l.map((x) => ({ c: x.getAttribute('data-ebd-commande'), l: x.getAttribute('data-ebd-limite'), r: x.getAttribute('data-ebd-reste'), t: x.innerText.replace(/\s+/g, ' ') })));
     dit(d.map((x) => x.c).join(',') === '07-80000-00001,07-80000-00002,07-80000-00003', `D1 ${nom}. la plus proche d'abord, la commande sans date en dernier`, d.map((x) => x.c).join(','));
     dit(d[0] && /Reste 3 h 0 min/.test(d[0].t) && d[0].r === String(3 * H), `D2 ${nom}. « Reste 3 h 0 min » (date lue chez eBay)`, d[0] && d[0].t);
     dit(d[1] && /Reste 2 j 5 h/.test(d[1].t), `D3 ${nom}. « Reste 2 j 5 h »`, d[1] && d[1].t);
     dit(d[2] && d[2].l === 'pas-lue' && d[2].r === 'pas-su' && /—/.test(d[2].t) && /Date d.eBay pas lue/.test(d[2].t) && !/Reste/.test(d[2].t), `D4 ${nom}. sans date lue : « — » et « Date d'eBay pas lue », jamais une estimation`, d[2] && d[2].t);
-    const h = await pg.$eval('[data-ebt-groupe="heures"]', (x) => ({ n: x.getAttribute('data-ebh-n'), assez: x.getAttribute('data-ebh-assez'), heure: x.getAttribute('data-ebh-heure'), jour: x.getAttribute('data-ebh-jour'), t: x.innerText.replace(/\s+/g, ' ') }));
-    dit(h.n === '27' && h.assez === '1', `H1 ${nom}. 27 ventes comptées (24 passées + 3 à poster)`, JSON.stringify(h).slice(0, 200));
-    dit(h.heure === '20' && /20 h – 21 h/.test(h.t) && /14 ventes/.test(h.t), `H2 ${nom}. meilleure heure 20 h – 21 h (Paris), 14 ventes`, h.t.slice(0, 200));
-    dit(h.jour === '2' && /mardi/i.test(h.t), `H3 ${nom}. meilleur jour : mardi`, h.t.slice(0, 200));
+    dit((await pg.locator('[data-ebt-groupe="heures"], [data-ebh-meilleure]').count()) === 0, `H0 ${nom}. aucune « meilleure heure » ni heures de vente au tableau (retirées, 23 déc.)`);
     if (vp.width < 600) dit((await horiz(pg)) <= 0, `L1 ${nom}. aucun défilement horizontal`);
     await pg.$eval('[data-ebt-groupe="delai"]', (x) => x.scrollIntoView({ block: 'start' }));
     await capt(pg, `${nom}-tableau`);
-    await pg.$eval('[data-ebt-groupe="heures"]', (x) => x.scrollIntoView({ block: 'start' }));
-    await capt(pg, `${nom}-heures`);
   });
   await essaie(`V commandes ${nom}`, async () => {
     await aller(pg, 'tab=plat_ebay&section=ventes');
@@ -182,26 +175,6 @@ async function tableau(b, vp, sombre, nom) {
     await capt(pg, `${nom}-vente`);
   });
   dit(errs.length === 0, `L2 ${nom}. aucune erreur de page`, errs.slice(0, 1).join(''));
-  await ctx.close();
-}
-
-async function peu(b) {
-  remettre(true);
-  const { ctx, pg, errs } = await ouvrir(b, { width: 390, height: 844 }, false);
-  await essaie('H peu', async () => {
-    await aller(pg, 'tab=plat_ebay&section=tableau');
-    await attendre(pg, '[data-ebt-groupe="heures"]');
-    const h = await pg.$eval('[data-ebt-groupe="heures"]', (x) => ({ n: x.getAttribute('data-ebh-n'), assez: x.getAttribute('data-ebh-assez'), peu: !!x.querySelector('[data-ebh-peu]'), meilleure: !!x.querySelector('[data-ebh-meilleure]'), t: x.innerText.replace(/\s+/g, ' ') }));
-    dit(h.n === '5' && h.assez === '0' && h.peu && !h.meilleure && /il en faut 20/.test(h.t), 'H4. 5 ventes : « il en faut 20 », aucune heure proposée', JSON.stringify(h));
-    await pg.$eval('[data-ebt-groupe="heures"]', (x) => x.scrollIntoView({ block: 'center' }));
-    await capt(pg, '390-clair-peu');
-  });
-  await essaie('P peu', async () => {
-    await ouvrirFormulaire(pg);
-    const rien = await pg.waitForSelector('[data-ebh-rien]', { timeout: 15000 }).then((e) => e.getAttribute('data-ebh-rien')).catch(() => null);
-    dit(rien === 'peu' && (await pg.locator('[data-ebh-programmer]').count()) === 0, 'P5. Vendre sur eBay avec 5 ventes : la raison, aucune case « Programmer »', String(rien));
-  });
-  dit(errs.length === 0, 'L3. aucune erreur de page (peu de ventes)', errs.slice(0, 1).join(''));
   await ctx.close();
 }
 
@@ -243,39 +216,10 @@ async function formulaire(b, vp, sombre, nom) {
   const { ctx, pg, errs } = await ouvrir(b, vp, sombre);
   await essaie(`P formulaire ${nom}`, async () => {
     await ouvrirFormulaire(pg);
-    const lab = await attendre(pg, '[data-ebh-programmer]', 15000);
-    const etat = await lab.getAttribute('data-ebh-programmer'), quand = await lab.getAttribute('data-ebh-quand');
-    const coche = await pg.$eval('[data-ebh-programmer] input', (x) => x.checked);
-    dit(etat === '0' && !coche, `P1 ${nom}. « Programmer à la meilleure heure » est DÉCOCHÉE par défaut`);
-    dit(quand === ATTENDU_PROG && /mar\.? 15 déc\.?, 20:00/i.test(await lab.innerText()) && /14 ventes à 20 h/.test(await lab.innerText()), `P2 ${nom}. l'heure proposée : mardi 15 déc. 20 h (Paris), « 14 ventes à 20 h »`, quand + ' · ' + (await lab.innerText()).replace(/\s+/g, ' '));
-    await lab.scrollIntoViewIfNeeded();
-    await capt(pg, `${nom}-programmer`);
+    await attendre(pg, '[data-publier-ebay="1"]', 15000);
+    dit((await pg.locator('[data-ebh-programmer], [data-ebh-rien]').count()) === 0, `P1 ${nom}. aucune case « Programmer à la meilleure heure » (retirée, 23 déc.)`);
+    await capt(pg, `${nom}-formulaire`);
     if (vp.width < 600) dit((await horiz(pg)) <= 0, `L4 ${nom}. formulaire : aucun défilement horizontal`);
-    if (nom !== '1512-clair') return;
-    // Cochée : vérification AVEC l'heure, puis SA confirmation ; « Annuler » n'envoie rien.
-    await pg.click('[data-ebh-programmer] input');
-    await pg.waitForTimeout(200);
-    const nPub = () => envois.filter((x) => x.action === 'publish').length;
-    const n0 = nPub();
-    await pg.click('[data-publier-ebay="1"]'); await pg.click('[data-ebay-recap-publier="1"]', { timeout: 15000 });   // (11 déc.) par le récapitulatif
-    const feuille = pg.locator('div[style*="z-index: 2000"]');
-    await feuille.waitFor({ timeout: 8000 });
-    const ft = (await feuille.innerText()).replace(/\s+/g, ' ');
-    const verif = envois.filter((x) => x.action === 'pubverify').pop();
-    dit(!!verif && verif.scheduleTime === ATTENDU_PROG, 'P3. cochée : la vérification à blanc part AVEC l\'heure (frais de CETTE heure)', verif && verif.scheduleTime);
-    dit(/Programmer pour/.test(ft) && /0,35\s*€/.test(ft) && nPub() === n0, 'P4. SA confirmation dit l\'heure et les frais d\'eBay ; rien n\'est parti avant', ft.slice(0, 160));
-    await capt(pg, `${nom}-confirmation`);
-    await feuille.getByRole('button', { name: 'Annuler' }).click();
-    await pg.waitForTimeout(500);
-    dit(nPub() === n0, 'P6. « Annuler » : AUCUN publish');
-    await pg.click('[data-publier-ebay="1"]'); await pg.click('[data-ebay-recap-publier="1"]', { timeout: 15000 });   // (11 déc.) par le récapitulatif
-    await feuille.waitFor({ timeout: 8000 });
-    await feuille.getByRole('button', { name: 'Oui, programmer' }).click();
-    const prog = await pg.waitForSelector('[data-publie-programme]', { timeout: 10000 }).then((e) => e.innerText()).catch(() => '');
-    const pub = envois.filter((x) => x.action === 'publish').pop();
-    dit(!!pub && pub.scheduleTime === ATTENDU_PROG && typeof pub.uuid === 'string' && pub.fraisVus === 0.35, 'P7. publish part avec scheduleTime, son uuid et les frais vus', pub && JSON.stringify({ s: pub.scheduleTime, u: !!pub.uuid, f: pub.fraisVus }));
-    dit(/Programmée pour/.test(prog), 'P8. après : « Programmée pour … »', prog.replace(/\s+/g, ' '));
-    await capt(pg, `${nom}-programmee`);
   });
   dit(errs.length === 0, `L5 ${nom}. aucune erreur de page (formulaire)`, errs.slice(0, 1).join(''));
   await ctx.close();
@@ -287,7 +231,7 @@ async function sansCase(b) {
   const { ctx, pg, errs } = await ouvrir(b, { width: 1512, height: 1000 }, false);
   await essaie('P sans case', async () => {
     await ouvrirFormulaire(pg);
-    await attendre(pg, '[data-ebh-programmer]', 15000);
+    await attendre(pg, '[data-publier-ebay="1"]', 15000);
     await pg.click('[data-publier-ebay="1"]'); await pg.click('[data-ebay-recap-publier="1"]', { timeout: 15000 });   // (11 déc.) par le récapitulatif
     await pg.waitForTimeout(2000);
     const pub = envois.filter((x) => x.action === 'publish').pop();
@@ -310,14 +254,14 @@ async function sansCase(b) {
       await tableau(b, { width: 1512, height: 1000 }, false, '1512-clair');
       await tableau(b, { width: 1512, height: 1000 }, true, '1512-sombre');
     }
-    await peu(b);
     await formulaire(b, { width: 390, height: 844 }, false, '390-clair');
+    await formulaire(b, { width: 360, height: 780 }, false, '360-clair');   // Samsung
     await formulaire(b, { width: 390, height: 844 }, true, '390-sombre');
     await formulaire(b, { width: 1512, height: 1000 }, true, '1512-sombre');
     await formulaire(b, { width: 1512, height: 1000 }, false, '1512-clair');
     await sansCase(b);
   } finally { await b.close(); srv.close(); }
   console.log(`\n${okc} OK, ${ko} KO`);
-  console.log(ko ? `${ko} contrôle(s) non conforme(s).` : 'Heures de vente comptées, délai d\'envoi lu chez eBay, programmation sur SON choix.');
+  console.log(ko ? `${ko} contrôle(s) non conforme(s).` : 'Délai d\'envoi lu chez eBay ; aucune « meilleure heure ».');
   process.exit(ko ? 1 : 0);
 })();

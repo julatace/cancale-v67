@@ -5,7 +5,7 @@
 // récapitulatif, ligne par ligne, puis SON « Appliquer ».
 //
 // ⚠️ LE PLANCHER (CLAUDE.md §3, la règle de `src/reglesAuto.js`) : le prix mini posé sur l'annonce, sinon le prix
-//    d'achat + 10 % ; un prix visé sous le plancher n'est JAMAIS envoyé (« sous le plancher », dit). Sans plancher
+//    d'ta règle générale ; un prix visé sous le plancher n'est JAMAIS envoyé (« sous le plancher », dit). Sans plancher
 //    connu, la ligne n'est envoyée que s'il coche « aussi celles sans plancher » dans le récapitulatif.
 // ⚠️ QUI EXÉCUTE (décision de Julien du 20 nov., `src/actionsExtension.js`, `audit-actions-app`) :
 //    · eBay : l'API (la route `revise` existante, confirmée, au prix VU — `envoisPrix(...).ebay`, src/prixPartout.js) ;
@@ -21,6 +21,7 @@
 // Module PUR. Exécuté par scripts/audit-sneakers.cjs.
 // ═════════════════════════════════════════════════════════════════════════════
 import { lienPanneau } from '../ouvrirPanneau.js';
+import { sansPrixMini } from '../plancherPrix.js';
 
 export const SITES_MASSE = ['vinted', 'ebay', 'leboncoin', 'vestiaire'];
 export const MAX_MASSE = 200;   // le panneau prend 200 ids au plus (`lienPanneau`)
@@ -30,9 +31,9 @@ const c = (e) => (e == null || !Number.isFinite(Number(e)) ? null : Math.round(N
 export function plancherDe(l) {
   const m = c(l && l.mini);
   if (m != null && m > 0) return { cents: m, source: 'mini' };
-  const a = c(l && l.achat);
-  if (a != null && a > 0) return { cents: Math.ceil(a * 1.1), source: 'achat' };
-  return null;
+  // (23 déc., Julien) sans prix mini : SA règle générale (`l.regle`) sur le prix affiché ; l'achat + 10 % est RETIRÉ.
+  const s = l && l.regle ? sansPrixMini({ prixC: c(l.prix), regle: l.regle }) : null;
+  return s ? { cents: s.c, source: 'regle' } : null;
 }
 
 // L'opération lue : { sorte: 'pct', pct: 1..90 } (une BAISSE de x %) · { sorte: 'prix', cents } · null (illisible).

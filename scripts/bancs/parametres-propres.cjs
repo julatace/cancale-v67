@@ -168,7 +168,8 @@ const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'parame
       const donnees = await ids();
       J.dit(vue, 'M Données : « Mesure du démarrage » n’est plus une rangée de la liste', !donnees.includes('mesure-demarrage'), JSON.stringify(donnees.slice(0, 20)));
 
-      // ── M · Apparence : raccourcis clavier (pas au téléphone), onglets de la barre (pas à l'ordinateur).
+      // ── M · Apparence : raccourcis clavier (pas au téléphone) ; « Onglets de la barre » partout (24 déc., coordinateur : « Modifier la
+      //       barre » joignable depuis les Réglages à l'ordinateur) — à l'ordinateur, la feuille modifie SA barre de l'ordinateur.
       etape('M');
       await categorie('apparence');
       const app1 = await ids();
@@ -176,7 +177,14 @@ const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'parame
       const app2 = await ids();
       const app = [...app1, ...app2];
       if (tel) J.dit(vue, 'M téléphone : pas de « Raccourcis clavier »', !app.includes('raccourcis-clavier'), JSON.stringify(app.slice(0, 24)));
-      else J.dit(vue, 'M ordinateur : pas d’« Onglets de la barre » (il n’y a pas de barre du bas)', !app.includes('onglets-barre'), JSON.stringify(app.slice(0, 24)));
+      else {
+        await categorie('apparence');
+        await toucher('button[data-reglage-id="onglets-barre"]').catch(() => {});
+        const f = await pg.waitForSelector('[data-esp-modifier-feuille]', { timeout: 6000 }).then((h) => h.getAttribute('data-esp-modifier-feuille')).catch(() => null);
+        J.dit(vue, 'M ordinateur : « Onglets de la barre » est là et ouvre « Modifier la barre » de l’ordinateur', app.includes('onglets-barre') && f === 'ordi', JSON.stringify({ f, app: app.slice(0, 24) }));
+        await pg.keyboard.press('Escape').catch(() => {});
+        await pg.waitForSelector('[data-esp-modifier-feuille]', { state: 'detached', timeout: 4000 }).catch(() => {});
+      }
 
       // ── B · à l'ordinateur, un réglage ouvert reste dans les deux volets.
       etape('B');

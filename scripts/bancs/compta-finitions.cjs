@@ -101,7 +101,7 @@ async function page(b, vp, sombre, errs) {
     if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(ROWS.filter((r) => re.test(r.id)).map(forme)); }
     return j([]);
   });
-  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  await pg.route('**/api/**',(r)=>/* (24 déc., train app 7) les calculs ne s'ouvrent que sur un abonnement LU (useCalculsEtat) : le banc joue le propriétaire sur mode=abonnement */ r.fulfill({status:200,contentType:'application/json',body:/[?&]mode=abonnement(&|$)/.test(r.request().url())?'{"ok":true,"proprietaire":true,"acces":true}':'{"pret":true}'}));
   return { ctx, pg, tel, etat };
 }
 const ouvrir = (pg, tab) => pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
@@ -196,7 +196,7 @@ async function mode(b, vp, sombre) {
         return;
       }
       await pg.waitForSelector('[data-v2-bloc="chiffres"][data-v2-chiffres="lu"]', { timeout: 40000 });
-      await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-v2-bloc="chiffres"] button, [data-v2-bloc="chiffres"] [role="radio"], [data-v2-bloc="chiffres"] [role="tab"]')].find((x) => /^\s*Mois\s*$/.test(x.textContent)); if (b) b.click(); });
+      await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-v2-bloc="chiffres"] button, [data-v2-bloc="chiffres"] [role="radio"], [data-v2-bloc="chiffres"] [role="tab"], [data-v2-bloc="pilotage"] [role="radio"]')].find((x) => /^\s*Mois\s*$/.test(x.textContent)); if (b) b.click(); });
       await pg.waitForFunction(() => { const e = document.querySelector('[data-v2-bloc="chiffres"]'); return e && e.getAttribute('data-v2-periode') === 'mois'; }, null, { timeout: 10000 }).catch(() => {});
       const t = await pg.evaluate(() => { const e = document.querySelector('[data-v2-stat="net"]'); return e ? e.innerText.replace(/\s+/g, ' ') : ''; });
       check(/avant tes dépenses/.test(t), `${nom} — D Aujourd'hui, Net du mois : « avant tes dépenses » (aucune dépense jamais notée)`, t);
@@ -225,7 +225,13 @@ async function mode(b, vp, sombre) {
       let nTot = 0;
       for (const q of qs) {
         if (q) await toucherQuestion(pg, q);
-        const t = await texteSegment(pg, 'resume', '[data-v2-argent-versements] .n-rangee, [data-v2-argent-versements] tr, [data-v2-argent-versements] [role="row"], [data-a-venir-ligne], [data-av-vente], .vg-av-groupe-eur');
+        // (25 déc.) La section « Analyses » (`.argan`, src/argent/AnalysesArgent.jsx, lot argent-analyses du 23-24 déc.) a REJOINT le
+        // Résumé du mois : ses constats détaillent, par mois, des montants (« 30,00 € sortis », « bénéfice brut », paniers…) qui
+        // coïncident parfois avec le résumé du mois (ici « Ce qui sort · Achats −30,00 € » = le prix d'achat du seul article vendu en
+        // octobre, le MÊME chiffre revu par le constat « ce qui est sorti du stock »). U jugeait le RÉSUMÉ DU MOIS (« la barre du mois
+        // ne redit pas l'affiche ») : on écarte `.argan` pour garder cette portée — un vrai doublon du résumé reste rouge ; la
+        // cohérence interne des Analyses est jugée par compta-claire (toute la page).
+        const t = await texteSegment(pg, 'resume', '.argan, [data-v2-argent-versements] .n-rangee, [data-v2-argent-versements] tr, [data-v2-argent-versements] [role="row"], [data-a-venir-ligne], [data-av-vente], .vg-av-groupe-eur');
         const { n, redits } = montantsRedits(t); nTot += n;
         check(redits.length === 0, `${nom} — U Argent → Mois${q ? ' · ' + q : ''} : chaque montant visible écrit une fois (${n} montants${redits.length ? ', redits : ' + redits.join(' · ') : ''})`);
       }
@@ -249,14 +255,18 @@ async function mode(b, vp, sombre) {
     await essaie(`${nom} J Déclarer`, async () => {
       await segment(pg, 'declarer');
       // (9 déc., maquette v4 14) au téléphone, le parcours d'hier est dans la feuille « Détail » de Déclarer : le « ⋯ » l'ouvre.
-      if (await pg.$('[data-arg-v4dec]') && await pg.locator('[data-v4-rond="menu"]:visible').count()) { await pg.locator('[data-v4-rond="menu"]:visible').first().click(); await pg.waitForSelector('[data-arg-v4-dec-detail]', { timeout: 10000 }).catch(() => {}); }
+      // (17 déc., urssaf-accompagne) le montant et les cotisations sont dans le guide, À L'AVANT du segment : la feuille ne s'ouvre plus.
+      if (await pg.$('[data-arg-v4dec]') && !(await pg.$('[data-argent-vue="declarer"] [data-dg]')) && await pg.locator('[data-v4-rond="menu"]:visible').count()) { await pg.locator('[data-v4-rond="menu"]:visible').first().click(); await pg.waitForSelector('[data-arg-v4-dec-detail]', { timeout: 10000 }).catch(() => {}); }
       await pg.waitForSelector('[data-urssaf-parcours]', { timeout: 30000 });
       await pg.waitForTimeout(800);
       await captures(pg, vp, `argent-declarer-${nom}`);
       const boutons = await pg.evaluate(() => [...document.querySelectorAll('[data-argent-vue="declarer"] :is(button, a, [role="button"])')].filter((e) => e.checkVisibility() && /J.ai déclaré|Noter ma déclaration|C.est déclaré/i.test(e.innerText)).map((e) => e.innerText.trim()));
       check(boutons.length === 1, `${nom} — J Déclarer : UN seul « J'ai déclaré » (${boutons.length} : ${JSON.stringify(boutons)})`);
       const t = await texteSegment(pg, 'declarer', '[data-revision-ligne], [data-v2-revision] .n-rangee, [data-revision] li');
-      const norm = t.replace(/[\u202f\u00a0]/g, ' ');
+      // (25 déc.) « Le montant à déclarer » est le GRAND chiffre : son « € » est un morceau à part (« 300,00 » puis « € » sur deux
+      // nœuds), comme le reconnaît déjà U (« le montant en morceaux », ligne 233). On recolle tout « nombre € » (saut de ligne compris)
+      // avant de compter, pour juger la RÈGLE (le montant et les cotisations une fois chacun), pas la coupe visuelle du grand chiffre.
+      const norm = t.replace(/[\u202f\u00a0]/g, ' ').replace(/(\d)\s*€/g, '$1 €');
       const compte = (x) => (norm.match(new RegExp('(?<![\\d,])(?<!\\d )' + x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || []).length;
       check(compte('300,00 €') === 1 && compte('37,20 €') === 1, `${nom} — J la période ouverte : « 300,00 € » et « 37,20 € » écrits une fois chacun (${compte('300,00 €')} · ${compte('37,20 €')})`);
       const o = await orangesRendus(pg); check(o.length === 0, `${nom} — O Argent → Déclarer : aucun orange rendu`, o);
@@ -265,6 +275,8 @@ async function mode(b, vp, sombre) {
     await essaie(`${nom} R rapport`, async () => {
       // (9 déc., maquette v4 14) au téléphone, le récap du mois est dans la feuille « Détail » de Déclarer (ouverte en J) : la même rangée.
       const sel = ':is([data-argent-vue="declarer"], [data-arg-v4-dec-detail]) [data-recap-rapport]';
+      // (17 déc., urssaf-accompagne) J ne l'ouvre plus (le montant est dans le guide) : « Documents, suivi, DAC7 » du guide l'ouvre, comme Julien.
+      if (tel && await pg.locator('[data-dg-detail]:visible').count() && !(await pg.locator('[data-arg-v4-dec-detail]:visible').count())) { await pg.locator('[data-dg-detail]:visible').first().click(); await pg.waitForSelector('[data-arg-v4-dec-detail]', { state: 'visible', timeout: 10000 }).catch(() => {}); }
       await pg.waitForSelector(sel, { timeout: 20000 });
       const r = await pg.evaluate((sel) => { const e = document.querySelector(sel); const b = e.getBoundingClientRect(); return { vis: e.checkVisibility(), h: Math.round(b.height), ym: e.getAttribute('data-recap-rapport'), t: e.innerText.trim() }; }, sel);
       check(r.vis && /Rapport comptable/.test(r.t) && (!tel || r.h >= 44), `${nom} — R « Rapport comptable » est une rangée atteignable dans Déclarer (${r.h} px)`, r);

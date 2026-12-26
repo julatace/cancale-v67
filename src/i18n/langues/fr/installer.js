@@ -11,6 +11,12 @@ export default {
   "installer.iphone.partager": "Partager",
   "installer.iphone.puis": "Puis",
   "installer.iphone.ecranAccueil": "Sur l’écran d’accueil",
+  "installer.ordinateur.texte": "Une fenêtre à elle, ouverte depuis ton Dock ou ta barre des tâches.",   // (23 déc., lancement)
+  "installer.iphone.safariFait": "Tu es dans Safari",
+  "installer.iphone.ouvre": "Ouvre VRM dans",
+  "installer.iphone.safari": "Safari",
+  "installer.iphone.copier": "Copier le lien pour Safari",
+  "installer.iphone.copie": "Lien copié : colle-le dans Safari",
   "installer.android.texte": "Une icône, et VRM s’ouvre en plein écran.",
   "installer.maj.texte": "Nouvelle version de VRM.",
   "installer.maj.oui": "Mettre à jour",

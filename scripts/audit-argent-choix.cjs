@@ -29,6 +29,7 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; if (!c || process.env.BAVARD)
 // Une copie de src/ (la mutation s'y applique, jamais au dépôt).
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-ac-'));
 fs.cpSync(path.join(R, 'src'), path.join(T, 'src'), { recursive: true, filter: (s) => !/\.(png|jpe?g|webp|mp4|onnx|woff2?)$/i.test(s) });
+require('./_i18n-copie.cjs').pointerServeurI18n(path.join(T, 'src', 'i18n', 'index.js'));   // (24 déc.) l'import du serveur, vers le vrai module
 fs.writeFileSync(path.join(T, 'package.json'), '{"type":"module"}');
 const MUTS = {
   cle: ['src/collerPrixAchat.js', 'const cle = cleNumero(numero);', 'const cle = numero.toUpperCase();'],

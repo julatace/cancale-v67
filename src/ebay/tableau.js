@@ -18,15 +18,18 @@ export const moisParis = (maintenant = Date.now()) => moisParisApp(maintenant);
 const moisParisDe = (iso) => { const t = Date.parse(iso || ''); return Number.isFinite(t) ? moisParis(t) : moisDe(iso); };
 
 // « Versé ce mois » : { eur, n, autres: [{ c, v }], enRoute: { eur, n } } ; null si pas su.
-export function verseMois(versements, maintenant = Date.now()) {
+// (23 déc., international-ebay) `devise` : celle du COMPTE (EUR par défaut, la règle d'avant) — un compte eBay.co.uk compte
+// ses versements en livres ; une autre devise reste à part (`autres`), jamais additionnée.
+export function verseMois(versements, maintenant = Date.now(), devise = 'EUR') {
+  const dev = String(devise || 'EUR').toUpperCase();
   if (!Array.isArray(versements)) return null;
   const ym = moisParis(maintenant);
   let eur = 0, n = 0, eurRoute = 0, nRoute = 0; const autres = {};
   for (const p of versements) {
     if (!p || !p.montant) continue;
-    if (p.statut === 'INITIATED') { if (p.montant.c === 'EUR') { eurRoute += p.montant.v; nRoute++; } continue; }
+    if (p.statut === 'INITIATED') { if (p.montant.c === dev) { eurRoute += p.montant.v; nRoute++; } continue; }
     if (p.statut !== 'SUCCEEDED' || moisParisDe(p.date) !== ym) continue;
-    if (p.montant.c !== 'EUR') { autres[p.montant.c] = Math.round(((autres[p.montant.c] || 0) + p.montant.v) * 100) / 100; continue; }
+    if (p.montant.c !== dev) { autres[p.montant.c] = Math.round(((autres[p.montant.c] || 0) + p.montant.v) * 100) / 100; continue; }
     eur += p.montant.v; n++;
   }
   return { eur: Math.round(eur * 100) / 100, n, autres: Object.entries(autres).map(([c, v]) => ({ c, v })), enRoute: { eur: Math.round(eurRoute * 100) / 100, n: nRoute } };
@@ -76,7 +79,7 @@ export function litigesOuverts(litiges) {
 }
 
 // « À faire » sur eBay : chaque chose avec son geste (une clé `ebt.afaire.*` et sa section).
-// Un manque de DROIT ou de SIGNATURE est un geste aussi (reconnecter / poser la clé).
+// Un manque de DROIT est un geste aussi (reconnecter) ; la SIGNATURE, qui ne dépend que de VRM, n'y est plus (24 déc.).
 export function aFaireEbay({ tableau, aExpedier }) {
   const out = [];
   if (aExpedier > 0) out.push({ cle: 'expedier', n: aExpedier, section: 'ventes' });
@@ -90,7 +93,8 @@ export function aFaireEbay({ tableau, aExpedier }) {
   if (etatSante(tableau.sante) === 'attention') out.push({ cle: 'sante', n: null, section: 'sante' });
   const raisons = new Set([tableau.argent, tableau.trafic, tableau.sante && tableau.sante.niveau, tableau.litiges && tableau.litiges.paiement].filter((p) => p && p.ko).map((p) => p.ko.raison));
   if (raisons.has('scope')) out.push({ cle: 'reconnecter', n: null, section: 'compte' });
-  if (raisons.has('signature') || raisons.has('signature-refusee')) out.push({ cle: 'signature', n: null, section: null });
+  // (24 déc., ebay-finitions2, point 40) La signature d'eBay attend une clé de VRM, « rien à faire de ton côté » : ce n'est PAS un
+  // geste, donc plus dans « À faire » (§2.10, pas de carte de reproche). La panne reste dite sur la tuile Argent (`ebt.panne.signature`).
   return out;
 }
 

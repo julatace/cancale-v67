@@ -49,6 +49,11 @@
       "permanent": false
     },
     {
+      "source": "/c/:code([A-Za-z0-9-]{3,33})",
+      "destination": "/?p=:code",
+      "permanent": false
+    },
+    {
       "source": "/p/:code([A-Za-z0-9]{3,16})",
       "destination": "/?partenaire=:code",
       "permanent": false
@@ -97,6 +102,14 @@
       "destination": "/confiance.html"
     },
     {
+      "source": "/securite",
+      "destination": "/securite.html"
+    },
+    {
+      "source": "/createurs",
+      "destination": "/createurs.html"
+    },
+    {
       "source": "/aide",
       "destination": "/aide/index.html"
     },
@@ -119,6 +132,22 @@
     {
       "source": "/combien-je-declare",
       "destination": "/combien-je-declare.html"
+    },
+    {
+      "source": "/(en|es|it|de)/?",
+      "destination": "/$1/index.html"
+    },
+    {
+      "source": "/(combien-je-touche|vrm-ou-autre-outil|kit-createur)",
+      "destination": "/$1.html"
+    },
+    {
+      "source": "/(en|es|it|de)/(combien-je-touche|vrm-ou-autre-outil|kit-createur)",
+      "destination": "/$1/$2.html"
+    },
+    {
+      "source": "/cas-clients/([a-z0-9-]+)",
+      "destination": "/cas-clients/$1.html"
     },
     {
       "source": "/apercu-nouveau",

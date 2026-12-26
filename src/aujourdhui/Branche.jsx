@@ -6,14 +6,15 @@
 import React from 'react';
 import Aujourdhui from '../natif/ecrans/Aujourdhui.jsx';
 import EnDirect from '../extension/EnDirect.jsx';
-import TeteDroite from './TeteDroite.jsx';   // (22 nov. soir) la droite de l'en-tête à l'ordinateur
+import TeteDroite from './TeteDroite.jsx';
+import { useRienLu, useGesteRienLu } from '../rienLu.js';   // (24 déc., nouvel-utilisateur)   // (22 nov. soir) la droite de l'en-tête à l'ordinateur
 import LigneOrdinateur from '../aDistance/LigneOrdinateur.jsx';   // (22 nov., ext. 5.436) « Ton ordinateur · allumé · N comptes » ⇒ Mes comptes   // (21 nov., ext. 5.428) « En direct »
 import LigneLectureAncienne from './LigneLectureAncienne.jsx';
 import LigneAVerifier from '../coherence/LigneAVerifier.jsx';   // (11 déc., lot coherence-donnees)
 import { FAMILLES as FAMILLES_COHERENCE } from '../coherence/invariants.js';
 import { AlerteGroupee } from './AlertesGroupees.jsx';   // (30 nov.) les alertes d'Aujourd'hui en une ligne   // (27 nov.) « Vestiaire pas lu depuis 5 jours », une fois
 import { poserIcone, iconePosee } from '../natif/index.js';   // les glyphes des composants = les tracés de l'app (posés ici : le morceau natif part à la demande)
-import { chiffresAujourdhui, statsPeriodes, dernieresVentes, alerteDuJour, courbe30, courbeMois, pointFenetre, bornesFenetre, chiffresFenetre, parCompteEtSite, vrmDuJour, capteDuJour, releveParPeriode } from './modele.js';
+import { chiffresAujourdhui, statsPeriodes, dernieresVentes, alerteDuJour, courbe30, courbeMois, joursSemaine, pointFenetre, bornesFenetre, chiffresFenetre, parCompteEtSite, vrmDuJour, capteDuJour, releveParPeriode } from './modele.js';
 import { useCartes } from './cartes.js';
 import { fusionner } from '../capteNotif/arrivee.js';
 import { useLectures, lignesReleve } from './lectures.js';   // (21 nov.) partagées avec Statistiques
@@ -61,6 +62,9 @@ function cartesEnPlus({ valeurSel, objectif: O, live, maintenant, regles, benefi
     const { p, pa } = bornesFen(jours);
     return chiffresFenetre({ V: valeurSel('vendu', p, SEL_TOUT), N: valeurSel('ventes', p, SEL_TOUT), Bb: valeurSel('brut', p, SEL_TOUT), A: valeurSel('vendu', pa, SEL_TOUT), raisonCourte });
   };
+  // (24 déc., semaine-alignee) La courbe sous « Vendu cette semaine » : lundi → dimanche, à partir du lundi DU CHIFFRE
+  // (`regles.debutPeriode`, la règle que `precedente` et `statsPeriodes` lisent) — une seule règle de semaine.
+  courbe.semaine = joursSemaine({ valeur: (id, p) => valeurSel(id, p, SEL_TOUT), debut: regles.debutPeriode(maintenant, 'semaine').getTime(), maintenant });
   courbe.fenetres = { 7: fen(7), 30: fen(30), mois: fen('mois') };
   courbe.joursMois = new Date(maintenant).getDate();   // le nombre de jours du mois écoulés (la fenêtre « Mois » du graphique)
   // REÇU CE MOIS (la règle d'Argent : date de VERSEMENT, `recu`) — pour le pied du héros ; pas su ⇒ « — ».
@@ -174,6 +178,9 @@ export default function AujourdhuiBranche({ calculer = null, alerte = null, vent
     return () => { window.removeEventListener(EVT_STOCK_VALEUR, publie); window.removeEventListener(EVT_VUES_FAVORIS, publie); window.removeEventListener(EVT_REPUB_PRIORITE, publie); }; }, []);
   const L = useLectures(outils);
   const [semaine, setSemaine] = React.useState(false);
+  // (24 déc., nouvel-utilisateur) Rien de lu (PROUVÉ, src/rienLu.js) : l'écran pose l'état vide et LE premier geste.
+  const rienLu = useRienLu();
+  const gesteRienLu = useGesteRienLu(reste.onNav || null);
   let plus = {};
   try { plus = typeof calculer === 'function' ? (calculer(Mo) || {}) : {}; } catch (_) { plus = {}; /* pas su ⇒ l'écran dit « — » */ }
   if (plus.plus) { try { const E = cartesEnPlus(plus.plus, { releve: L.releve, extras: L.extras, outils, onNav: reste.onNav }); plus = { ...plus, ...E, chiffres: { ...(plus.chiffres || {}), ...E.chiffresPlus } }; delete plus.chiffresPlus; } catch (_) { /* pas su ⇒ les cartes disent « — » */ } delete plus.plus; }
@@ -189,7 +196,7 @@ export default function AujourdhuiBranche({ calculer = null, alerte = null, vent
     {/* (11 déc., lot coherence-donnees) Des données qui se contredisent : UNE ligne « N données à vérifier » dans la même feuille. */}
     <AlerteGroupee cle="coherence"><LigneAVerifier famille={FAMILLES_COHERENCE} Icon={reste.Icon}/></AlerteGroupee>
     <RappelSiParti load={outils && outils.load} onOuvrir={reste.onReglage || null} Icon={reste.Icon}/>
-    <Aujourdhui {...reste} {...plus} suggestion={jourRappelBilan() && reste.onNav ? <>{reste.suggestion || null}<React.Suspense fallback={null}><RappelBilanMois onNav={reste.onNav} Icon={reste.Icon}/></React.Suspense></> : (reste.suggestion || null)} semaine={outils && typeof outils.load === 'function' ? { ouvrir: () => setSemaine(true) } : null} teteDroite={reste.Icon ? <TeteDroite Icon={reste.Icon}/> : null} enDirect={<EnDirect lieu="journee"/>} ligneOrdi={null} ligneLecture={null} alerte={a} ventes={v} capte={capte} vrm={vrm} cartes={cartes}
+    <Aujourdhui {...reste} {...plus} rienLu={rienLu} gesteRienLu={gesteRienLu} suggestion={jourRappelBilan() && reste.onNav ? <>{reste.suggestion || null}<React.Suspense fallback={null}><RappelBilanMois onNav={reste.onNav} Icon={reste.Icon}/></React.Suspense></> : (reste.suggestion || null)} semaine={outils && typeof outils.load === 'function' ? { ouvrir: () => setSemaine(true) } : null} teteDroite={reste.Icon ? <TeteDroite Icon={reste.Icon}/> : null} enDirect={<EnDirect lieu="journee"/>} ligneOrdi={null} ligneLecture={null} alerte={a} ventes={v} capte={capte} vrm={vrm} cartes={cartes}
     onDorment={outils && outils.vue ? () => { outils.vue('dorment'); if (reste.onNav) reste.onNav('cat_annonces'); } : null}
     aRepublier={(() => { const r = outils && outils.uid ? rangeeAujourdhui(lirePriorite(outils.uid())) : null;
       return r && outils.vue ? { ...r, ouvrir: () => { outils.vue('arepublier'); try { window.dispatchEvent(new CustomEvent('vrm:vue', { detail: 'arepublier' })); } catch (_) {} if (reste.onNav) reste.onNav('cat_annonces'); } } : null; })()}

@@ -34,7 +34,8 @@ import { methodeDe } from '../etiquetage/methode.js';
 export const CLE_PARCOURS_NOUVEAU = 'vrm_parcours_nouveau';
 // (22 déc., premier résultat — Julien : « donner un premier résultat avant de demander quoi que ce soit ») « resultat » : la
 // page de CE que la première lecture a ramené (src/premierResultat/regle.js), entre les comptes et l'offre ; jamais comptée.
-export const ETAPES_NOUVEAU = Object.freeze(['plateformes', 'extension', 'comptes', 'resultat', 'offre', 'etiquetage', 'historique', 'pret']);
+// (24 déc., accueil-installation) « ecran » : VRM sur l'écran d'accueil (./ecranAccueil.js) — une page, jamais comptée.
+export const ETAPES_NOUVEAU = Object.freeze(['plateformes', 'extension', 'comptes', 'resultat', 'offre', 'etiquetage', 'historique', 'ecran', 'pret']);
 // (21 déc., premier lancement) Les offres qu'il peut choisir à l'étape « offre » (api/_lib/plan-offres.js `OFFRES_VENDUES`).
 export const OFFRES_PARCOURS = Object.freeze(['gratuit', 'extension', 'pro']);
 // Les étapes du parcours du 15 nov. (huit) : une position rangée avant le 20 nov. reprend à la page qui la remplace.
@@ -142,6 +143,8 @@ export function etatsEtapes(p = {}) {
   // (22 déc.) Le premier résultat : `p.resultat` = etatResultat (src/premierResultat/regle.js) — 'lu' · 'attend' · 'passu' ·
   // 'inutile'. Absent ⇒ « on attend » (jamais « fait » sur rien).
   out.resultat = { etat: p.resultat === 'lu' ? 'fait' : p.resultat === 'passu' ? 'passu' : p.resultat === 'inutile' ? 'inutile' : 'encours' };
+  // (24 déc.) VRM sur l'écran d'accueil : `p.ecran` = etatEcranAccueil (./ecranAccueil.js). Absent ⇒ « inutile » (rien poussé).
+  out.ecran = p.ecran && typeof p.ecran === 'object' && ETATS_ETAPE.includes(p.ecran.etat) ? p.ecran : { etat: 'inutile', mode: null, pousse: false };
   out.journee = { etat: 'info' };
   out.pret = { etat: 'info' };
   const a = p.abonnement && typeof p.abonnement === 'object' ? p.abonnement : null;
@@ -228,7 +231,15 @@ export function etapesPourSites(sites) {
   return ETAPES_A_FAIRE.filter((e) => !(e === 'extension' && ebaySeul));
 }
 // La page qui suit `etape` parmi les étapes montrées ; après la dernière (ou l'import) : « Tout est prêt ».
+// (24 déc., accueil-installation) Avant « Tout est prêt », UNE fois : « VRM sur ton écran d'accueil » — seulement si la page
+// a quelque chose à montrer ICI, pas encore vue, et qu'elle se pousse (tactile ou invite native prête : `ecranDansLeParcours`).
+export const ecranAPousser = (etats) => !!(etats && etats.ecran && etats.ecran.etat === 'afaire' && etats.ecran.pousse);
 export function suivanteMontree(etape, etats) {
+  if (etape === 'ecran') return 'pret';
+  const s = suivanteSansEcran(etape, etats);
+  return s === 'pret' && ecranAPousser(etats) && etape !== 'etiquetage' && etape !== 'historique' ? 'ecran' : s;   // jamais au retour d'une page de « Tout est prêt »
+}
+function suivanteSansEcran(etape, etats) {
   const l = etapesMontrees(etats);
   // (22 déc.) Après les comptes : le premier résultat (s'il sert à ce vendeur) ; après lui : l'offre, seulement s'il a été LU.
   if (etape === 'comptes' && !(etats && etats.resultat && etats.resultat.etat === 'inutile')) return 'resultat';

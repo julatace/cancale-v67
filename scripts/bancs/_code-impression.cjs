@@ -20,7 +20,14 @@ const numerosOffre = () => { const p = path.join(RACINE, 'src', 'abonnement', 'n
   return sansExport(fs.readFileSync(p, 'utf8')).replace(/^import [^\n]*\n/gm, '')
     + '\nif (typeof globalThis.reglePlanCourante === "undefined") globalThis.reglePlanCourante = () => null;'
     + '\nif (typeof globalThis.lireNumeroEcrit === "undefined") globalThis.lireNumeroEcrit = () => ({ etat: "absent" });\n'; };
-const regles = () => { const t = lireRegle('tampons.js'); return [numerosOffre(), lireRegle('thermique.js'), lireRegle('bordereauExemple.js'), lireRegle('retoursLot.js'), 'if (typeof globalThis.tr === "undefined") globalThis.tr = null;   // les mots du RETOUR en français (`motsTamponRetour`, sans `tr`)', t, t ? 'const CIBLES_TAMPON = CIBLES;' : ''].join('\n'); };
+// (22 déc., lot extension-etiquetage) `poserBordereau` demande à src/etiquetage/numeroVendeur.js ce que le bordereau porte
+// (`numeroImprime`, le VRAI module sans ses imports) ; le choix et le droit (numeroVendeurApp.js, qui lit le réglage du
+// vendeur, absent du banc) ⇒ le défaut (imprimer le N° de VRM, pas d'étiquetage vendeur), stubs comme numerosOffre().
+const numeroVendeur = () => { const p = path.join(RACINE, 'src', 'etiquetage', 'numeroVendeur.js'); if (!fs.existsSync(p)) return '';
+  return sansExport(fs.readFileSync(p, 'utf8')).replace(/^import [^\n]*\n/gm, '')
+    + '\nif (typeof globalThis.reglageNumeroVendeurChoisi === "undefined") globalThis.reglageNumeroVendeurChoisi = () => ({ imprimer: "vrm" });'
+    + '\nif (typeof globalThis.etiquetagePermisIci === "undefined") globalThis.etiquetagePermisIci = () => false;\n'; };
+const regles = () => { const t = lireRegle('tampons.js'); return [numerosOffre(), numeroVendeur(), lireRegle('thermique.js'), lireRegle('bordereauExemple.js'), lireRegle('retoursLot.js'), 'if (typeof globalThis.tr === "undefined") globalThis.tr = null;   // les mots du RETOUR en français (`motsTamponRetour`, sans `tr`)', t, t ? 'const CIBLES_TAMPON = CIBLES;' : ''].join('\n'); };
 function impression(APP) {
   // (La fin : le bloc `poserBordereau` entier — le repère `⟦→ ecrans/…⟧` qui le suit est
   // remplacé par l'écran lui-même quand `_source-app.cjs` recolle App.jsx.)

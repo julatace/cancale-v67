@@ -187,7 +187,8 @@ export function ToutVaBien({ onComptes }) {
   // LEUR geste : « À régler » ne les répète pas ; les e-mails, la capture, les favoris et le serveur s'ajoutent au compte.
   const passuSites = ['vinted', 'leboncoin', 'vestiaire', 'ebay'].filter((p) => (passu || []).includes(p === 'vinted' ? 'Vinted' : nomPlateforme(p)));
   const sondes = calculerSondes({ etat, nav, lectures, attendue: EXT_ATTENDUE, quand: (t) => quandRelu(t, maintenant), passuSites });
-  const bs = bilanSondes(sondes.filter((s) => ['emails', 'capture', 'favoris', 'serveur'].includes(s.cle)));
+  // (24 déc., ebay-quota) + eBay côté serveur : un quota épuisé, une panne d'eBay ou un quota pas lu empêchent « Tout est à jour ».
+  const bs = bilanSondes(sondes.filter((s) => ['emails', 'capture', 'favoris', 'serveur', 'ebay-serveur'].includes(s.cle)));
   const nTout = r.n + bs.gestes;
   const DANS_SONDES = new Set(['extension', 'panne', 'compte']);
   const pointsVus = r.points.filter((pt) => !DANS_SONDES.has(pt.type));
@@ -236,7 +237,7 @@ function DetailsToutVaBien({ onComptes, etat, relire, formes }) {
   const sansAppareil = Array.isArray(appareils) && !appareils.length;
   const nFormes = formes ? formes.length : 0;
   const resume = aFaire ? (aFaire === 1 ? '1 chose à voir' : `${aFaire} choses à voir`)
-    : nFormes ? 'Vinted a changé une page'
+    : nFormes ? tr('tvb.p.forme')
     : passu.length ? 'Je n’ai pas pu tout vérifier'
     : !lignes.length ? 'Aucun compte relié'
     : sansAppareil ? 'Tes comptes sont à jour' : 'Tout est à jour';

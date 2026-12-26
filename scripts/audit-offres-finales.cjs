@@ -40,7 +40,7 @@ const MUTATIONS = [
   // (23 déc., train app 6) 11 mutations ré-ancrées sur le code actuel (9,99 / 19,99 / 24,99 €, plateformeDansOffre à 3 offres) : leur texte
   // visé n'existait plus, elles ne tournaient pas.
   // (23 déc.) les comptes de l'offre à 9,99 €
-  ['9,99 € dit « comptes illimités » (résumé fr)', 'src/i18n/langues/fr-accueil.js', '"offres.court.extension": " · une plateforme, sans IA, {n} comptes",', '"offres.court.extension": " · une plateforme, sans IA, comptes illimités",'],
+  ['9,99 € dit « comptes illimités » (résumé fr)', 'src/i18n/langues/fr-accueil.js', '"offres.court.extension": " · automatisations sans limite, {n} comptes",', '"offres.court.extension": " · automatisations sans limite, comptes illimités",'],
   ['9,99 € dit « unlimited accounts » (accueil en)', 'src/i18n/langues/en-accueil.js', '"offres.inclus.comptesJusqua": "Up to {n} Vinted accounts",', '"offres.inclus.comptesJusqua": "Unlimited Vinted accounts",'],
   ['9,99 € : ligne « comptes illimités »', 'src/abonnement/offresInclus.js', "    ['offres.inclus.comptesJusqua', { n: L.comptesVinted }],", "    ['offres.inclus.comptesIllimites', {}],"],
   ['CGV : 9,99 € comptes illimités', 'public/legal/cgv.html', 'pour <b>jusqu’à 5 comptes</b> sur cette plateforme', 'pour <b>des comptes illimités</b> sur cette plateforme'],
@@ -59,15 +59,18 @@ const MUTATIONS = [
   ['CRM eBay ouvert à tous', 'api/ebay.js', "droitsDuPlan(pCrm.plan).crm !== true", "false"],
   ['compta rouverte à 9,99 €', 'api/_lib/plan-regle.js', '  compta: PLAN_PRO,', '  compta: PLAN_EXTENSION,'],
   ['totaux montrés à 9,99 € dans le tableau des offres', 'src/abonnement/offresInclus.js', "    ['compta', ...OFFRES_VENDUES.map((c) => (L[c].compta ? oui : non))],", "    ['compta', ...OFFRES_VENDUES.map((c) => (c !== 'gratuit' ? oui : non))],"],
-  ['9,99 promet la compta sans dire 19,99 (accueil fr)', 'src/i18n/langues/fr-accueil.js', 'totaux, analyses et comptabilité à partir de 19,99 €. Sans IA, CRM ni Kops."', 'totaux, analyses et comptabilité compris. Sans IA, CRM ni Kops."'],
+  ['9,99 promet la compta sans dire 19,99 (accueil fr)', 'src/i18n/langues/fr-accueil.js', 'totaux, analyses et comptabilité à partir de 19,99 €. Sans IA, CRM ni bots d’achat."', 'totaux, analyses et comptabilité compris. Sans IA, CRM ni bots d’achat."'],
   ['CGV : la compta rendue à 9,99 €', 'public/legal/cgv.html', 'Elle ne comprend <b>ni les totaux, ni les analyses, ni la comptabilité</b>', 'Elle comprend <b>les totaux, les analyses et la comptabilité</b>'],
   ['porte des écrans d’argent toujours ouverte', 'src/abonnement/comptaOffre.js', "  return fonctionFermeeIci('compta', abo) ? 'ferme' : 'ouvert';", "  return 'ouvert';"],
   ['Statistiques montées sans porte', 'src/App.jsx', "{tab==='dashboard'&&platSub!=='prix'&&!etatStats&&<PorteArgent tab={tab}><GardeEcran nom=\"dashboard\">", "{tab==='dashboard'&&platSub!=='prix'&&!etatStats&&<GardeEcran nom=\"dashboard\">"],
   ['solo encore payable', 'api/_lib/plan-regle.js', 'export const PLANS_PAYANTS = Object.freeze(OFFRES_VENDUES.filter((p) => p !== PLAN_GRATUIT));', "export const PLANS_PAYANTS = Object.freeze(['extension', 'solo', 'pro']);"],
   ['essai retiré de l’offre à 9,99 €', 'api/_lib/plan-regle.js', 'export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO, PLAN_ILLIMITE]);', 'export const PLANS_ESSAI = Object.freeze([PLAN_PRO, PLAN_ILLIMITE]);'],
+  // (24 déc., Julien : « Toutes les offres ») l'essai de 3 jours vaut aussi pour 24,99 €.
+  ['essai retiré de 24,99 €', 'api/_lib/plan-regle.js', 'export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO, PLAN_ILLIMITE]);', 'export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO]);'],
   ['CGV à 15 €', 'public/legal/cgv.html', '9,99 €', '15,00 €'],
   // (21 déc. soir) numéros VRM, écrans de l'Extension, tableau, essai dit une fois
-  ['9,99 € : numéros VRM retirés', 'api/_lib/plan-offres.js', "crm: false, compta: false, app: 'complete', numerosVrm: true,", "crm: false, compta: false, app: 'complete', numerosVrm: false,"],
+  ['9,99 € : numéros VRM rouverts (23 déc. 22 h 30 : dès 19,99)', 'api/_lib/plan-offres.js', "crm: false, compta: false, app: 'complete', numerosVrm: false,", "crm: false, compta: false, app: 'complete', numerosVrm: true,"],
+  ['9,99 € : filigrane rouvert (23 déc. 22 h 30 : dès 19,99)', 'api/_lib/plan-offres.js', "numerosVrm: false, achatsRelies: true, filigrane: false, plateformes: 'une', ia: false", "numerosVrm: false, achatsRelies: true, filigrane: true, plateformes: 'une', ia: false"],
   ['9,99 € : Ventes floutée', 'src/abonnement/offresApp.js', "  if (plan === 'extension' && !e.lectureSeule) return { actif: false, raison: null };", "  if (plan === 'extension' && !e.lectureSeule) return { actif: tab !== 'annonces', raison: 'extension' };"],
   ['tampon : N° VRM pour tous', 'src/abonnement/numerosOffre.js', "  if (numerosVrmPermis(plan)) return { numero: n, sansNumVrm: false };", "  return { numero: n, sansNumVrm: false };"],
   ['attribution des N° sans garde de l’offre', 'src/App.jsx', "  if (!attributionPermise((reglePlanCourante() || {}).plan, { moi: numeroEcritActif() })) return false;", ''],
@@ -78,7 +81,7 @@ const MUTATIONS = [
   ['bordereau soumis aux places', 'api/_lib/offres-serveur.js', "plateformeDe(site) === 'vinted' && sorte !== 'bordereau') {", "plateformeDe(site) === 'vinted') {"],
   ['9,99 € : Stock flouté', 'src/abonnement/offresApp.js', "  if (plan === 'extension' && !e.lectureSeule) return { actif: false, raison: null };", "  if (plan === 'extension' && !e.lectureSeule) return { actif: tab === 'stock', raison: 'extension' };"],
   ['app : zones de l’Extension jamais gardées', 'src/App.jsx', "      if (zoneNette) racine.querySelectorAll(zoneNette).forEach(", "      if (false) racine.querySelectorAll(zoneNette).forEach("],
-  ['tarifs : plus de ligne « offres acceptées »', 'src/tarifs/Tarifs.jsx', "    ['offres', ...OFFRES_VENDUES.map(", "    ['offresX', ...OFFRES_VENDUES.map("],
+  ['tarifs : plus de ligne « offres acceptées »', 'src/abonnement/catalogueOffres.js', "L('offresAccepter', 'favoris', 'offre',", "L('offresAccepterX', 'favoris', 'offre',"],   // (23 déc.) le tableau de /tarifs est le comparatif commun
   ['tarifs : l’essai redit dans le haut', 'src/tarifs/Tarifs.jsx', '          <p className="vt-surtitre">', '          <p data-offre-essai="">{phraseEssaiPrix(tr, prix)}</p><p className="vt-surtitre">'],
   // (21 déc. soir) Leboncoin, Vestiaire, eBay : Tout VRM seul ; le filigrane ; l'essai d'une source ; le dégradé à sa place.
   ['Leboncoin pour toutes les offres', 'api/_lib/plan-regle.js', "  return !!L && (L.plateformes === 'toutes' || p === 'vinted');", '  return !!L;'],
@@ -91,7 +94,7 @@ const MUTATIONS = [
   ['essai : 7 jours en dur', 'src/abonnement/OffresVitrine.jsx', ': Number(ESSAI_JOURS_PUBLIC); };', ': 7; };'],
   ['dégradé des offres sur un autre écran', 'src/tarifs/tarifs.css', '.vt *, .vt *::before, .vt *::after { box-sizing: border-box; }', '.vt *, .vt *::before, .vt *::after { box-sizing: border-box; }\n.vt-h1 { color: #22D3EE; }'],
   ['dégradé hors portée dans son fichier', 'src/abonnement/choixForfait.css', '[data-offres-vtools] .vf-mot {', '.vf-mot {'],
-  ['tarifs : plus de ligne Leboncoin, Vestiaire, eBay', 'src/tarifs/Tarifs.jsx', "    ['plateformes', ...OFFRES_VENDUES.map(", "    ['plateformesX', ...OFFRES_VENDUES.map("],
+  ['tarifs : plus de ligne Leboncoin, Vestiaire, eBay', 'src/abonnement/catalogueOffres.js', "L('plateformes', 'comptes', 'plateformes', { plateformes: true }),", "L('plateformesX', 'comptes', 'plateformes', { plateformes: true }),"],
   ['filigrane : revient au lien nu', 'src/abonnement/LigneFiligraneOffre.jsx', "<ProposerOffre raison=\"filigrane\"", "<a className=\"sb-lien\" href=\"?tab=settings\">{tr('offres.passer')}</a><X raison=\"filigrane\""],
   ['deux cartes par écran', 'src/abonnement/ProposerOffre.jsx', "return !inscrite || montees.length === 0 || montees[0] === id.current;", "return true;"],
   // (22 déc., train ext 11) le texte visé suit le code actuel (la carte a pris `compact`, lot apercu-tout-flou) ; elle doit rougir encore.
@@ -153,10 +156,10 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   dit(L.gratuit.kops === false && L.extension.kops === false && L.pro.kops === true && L.gratuit.crm === false && L.extension.crm === false && L.pro.crm === true,
     'S6 Kops et CRM : Tout VRM seul', JSON.stringify(['gratuit', 'extension', 'pro'].map((p) => [L[p].kops, L[p].crm])));
   const dr = (p) => (R.droitsDuPlan ? R.droitsDuPlan(p) : {});
-  dit(dr('gratuit').app === 'apercu' && dr('extension').app === 'complete' && dr('extension').compta === false && dr('extension').totaux === false && dr('extension').statistiques === false && dr('extension').export === false && dr('extension').automatismes === true && dr('pro').compta === true && dr('pro').totaux === true && dr('pro').statistiques === true && dr('solo').compta === true && dr(null).compta === true && dr('extension').ia === false && dr('extension').crm === false && dr('extension').kops === false && dr('pro').app === 'complete' && dr('pro').kops === true,
+  dit(dr('gratuit').app === 'apercu' && dr('extension').app === 'extension' /* (24 déc.) 9,99 € Vinted = l’extension seule */ && dr('extension').compta === false && dr('extension').totaux === false && dr('extension').statistiques === false && dr('extension').export === false && dr('extension').automatismes === true && dr('pro').compta === true && dr('pro').totaux === true && dr('pro').statistiques === true && dr('solo').compta === true && dr(null).compta === true && dr('extension').ia === false && dr('extension').crm === false && dr('extension').kops === false && dr('pro').app === 'complete' && dr('pro').kops === true,
     'S7 droits (23 déc., Julien : « à partir de 19,99 la compta ») : Gratuit aperçu ; 9,99 € toutes les automatisations, sans totaux, analyses ni compta, sans IA, CRM ni Kops ; 19,99 € tout ; abonnés d’avant et « pas su » jamais bridés');
   dit(JSON.stringify(R.PLANS_PAYANTS) === JSON.stringify(['extension', 'pro', 'illimite']) && JSON.stringify(R.PLANS_ESSAI) === JSON.stringify(['extension', 'pro', 'illimite']),
-    'S8 (22 déc., 17 h 53) trois offres se paient (10, 20, 25 €) ; l’essai de 3 jours sur chacune', `${JSON.stringify(R.PLANS_PAYANTS)} · ${JSON.stringify(R.PLANS_ESSAI)}`);
+    'S8 trois offres se paient (10, 20, 25 €) ; l’essai de 3 jours sur TOUTES (9,99, 19,99 et 24,99 € — 24 déc., Julien : « Toutes les offres »)', `${JSON.stringify(R.PLANS_PAYANTS)} · ${JSON.stringify(R.PLANS_ESSAI)}`);
   const g = (p, s) => (R.decisionGeste ? R.decisionGeste(R.regleVentes({ plan: p }), 'vinted', s, { verifier: true }) : {});
   dit(g('pro', 'kops').ok === true && g('extension', 'kops').ok === false && g('gratuit', 'kops').ok === false && g('extension', 'kops').raison === 'kops',
     'S9 la porte « kops » : ouverte au seul Tout VRM');
@@ -183,6 +186,8 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
     if (u.includes('/rest/v1/comptes_offre?')) return base.muet ? rep(500, { message: 'muet' }) : rep(200, base.places.map((c, i) => ({ compte: c, rang: i + 1 })));
     if (u.includes('/rpc/vrm_quota_prendre')) return rep(200, 1);
     if (u.includes('/rest/v1/quotas_gratuits')) return rep(200, []);
+    // (23 déc., audit-compte-vinted-unique) le registre des comptes Vinted : aucun n'est relié à un autre compte VRM.
+    if (u.includes('/rest/v1/vinted_accounts?vinted_user_id=')) return rep(200, []);
     return rep(404, {});
   };
   process.env.SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY || 'cle-de-service-du-banc';
@@ -249,9 +254,11 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
       for (const [sorte, site, compte] of gestes) for (const verifier of [false, true]) r.push([sorte, site, verifier, await S.decisionServeur(OWNER, LIBRE, sorte, site, { compte, verifier })]);
       // (22 déc. soir, train eBay) Décision de Julien « VRM se lance avec Vinted seul » (api/_lib/plateformes-ouvertes.js) :
       // pour un CLIENT, Leboncoin, Vestiaire et eBay répondent « bientot » ; le PROPRIÉTAIRE de l'installation les garde tous.
-      const attendu = (site, d) => (site === 'vinted' ? d && d.ok === true : d && d.ok === false && d.raison === 'bientot');
+      // (24 déc.) Décision de Julien « Oui, ouvre eBay » : eBay passe comme Vinted ; Leboncoin et Vestiaire restent « bientot ».
+      const OUVERTS = ['vinted', 'ebay'];
+      const attendu = (site, d) => (OUVERTS.includes(site) ? d && d.ok === true : d && d.ok === false && d.raison === 'bientot');
       const ko = r.filter((x) => !attendu(x[1], x[3])).map((x) => `${x[0]}/${x[1]}${x[2] ? '/verifier' : ''}:${x[3] && x[3].raison}`);
-      dit(ko.length === 0, 'M0 prod sans abonnement obligatoire, 063/064 absentes : chaque geste Vinted passe comme sur main ; Leboncoin, Vestiaire, eBay « bientot » pour un client', ko.join(' ; '));
+      dit(ko.length === 0, 'M0 prod sans abonnement obligatoire, 063/064 absentes : chaque geste Vinted et eBay passe ; Leboncoin, Vestiaire « bientot » pour un client', ko.join(' ; '));
       const rP = [];
       for (const [sorte, site, compte] of gestes) if (site !== 'vinted') rP.push([sorte, site, await S.decisionServeur(OWNER, { proprietaire: true, obligatoire: false }, sorte, site, { compte })]);
       const koP = rP.filter((x) => !(x[2] && x[2].ok === true)).map((x) => `${x[0]}/${x[1]}:${x[2] && x[2].raison}`);
@@ -280,8 +287,10 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   const nKops = (bg.match(/await tiersKopsPermis\(outil\)/g) || []).length;
   dit(/async function tiersKopsPermis\(/.test(bg) && /permisGeste\('kops'/.test(bg) && nKops >= 3, 'P2 chaque lecture de Kops demande la porte « kops » au serveur', `appels : ${nKops}`);
   const eb = sansCommentaires(lire('api/ebay.js'));
-  dit(/if \(\/\^crm\/\.test\(action\)\)/.test(eb) && /droitsDuPlan\(pCrm\.plan\)\.crm !== true\) \{ res\.status\(403\)/.test(eb),
-    'P3 le CRM eBay (actions crm*) est refusé (403) hors Tout VRM');
+  // (23 déc., essentiel-leger) les AUTOMATISMES du CRM eBay (crmreglages, crmregler, crmpasser : messages et évaluation auto) suivent
+  // `automatismes` (9,99 € compris) ; les fiches acheteurs (le reste des crm*) restent à Tout VRM.
+  dit(/if \(\/\^crm\/\.test\(action\)\)/.test(eb) && /const crmAutomatisme = \['crmreglages', 'crmregler', 'crmpasser'\]\.includes\(action\) && pCrm\.plan && droitsDuPlan\(pCrm\.plan\)\.automatismes === true;/.test(eb) && /droitsDuPlan\(pCrm\.plan\)\.crm !== true && !crmAutomatisme\) \{ res\.status\(403\)/.test(eb),
+    'P3 le CRM eBay (fiches acheteurs) est refusé (403) hors Tout VRM ; ses automatismes suivent les automatisations (9,99 €)');
   const cpt = sansCommentaires(lire('api/compte.js'));
   const iPlan = cpt.indexOf("!PLANS_PAYANTS.includes(corps.plan)) return repondre(res, 400");
   const iMentions = cpt.indexOf('mentionsManquantes(await lireMentions())');
@@ -300,20 +309,21 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   dit(/from '\.\.\/\.\.\/api\/_lib\/plan-offres\.js'/.test(inc) && !/\b\d+\s*(comptes|republications)/.test(inc), 'E2 ce que chaque offre comprend : nombres de la source, mots de tr()');
   for (const l of ['fr', 'en', 'es', 'it', 'de']) {
     const s = lire(`src/i18n/langues/${l}-accueil.js`);
-    const cles = ['offres.nom.gratuit', 'offres.nom.extension', 'offres.nom.pro', 'offres.inclus.comptes', 'offres.inclus.comptesJusqua', 'offres.inclus.sansCrmKops', 'offres.inclus.kopsCrm', 'offres.limite.quota', 'offres.limite.comptes'];
+    const cles = ['offres.nom.gratuit', 'offres.nom.extension', 'offres.nom.pro', 'offres.inclus.comptes', 'offres.inclus.comptesJusqua', 'offres.inclus.sansCrmKops', 'offres.inclus.kopsCrm']   // (24 déc.) offres.limite.* : lues nulle part, retirées par le nettoyage;
     const manque = cles.filter((k) => !s.includes(`"${k}"`) && !s.includes(`'${k}'`));
     dit(manque.length === 0, `E3 ${l} : les textes des trois offres sont traduits`, manque.join(', '));
   }
   const cgv = lire('public/legal/cgv.html');
-  dit(/Offre à 9,99 € par mois/.test(cgv) && /Offre à 19,99 € par mois/.test(cgv) && /Offre à 24,99 € par mois/.test(cgv) && !/Offre à (10|20|25),00 €/.test(cgv) && !/15,00\s*€ par mois/.test(cgv.replace(/Un abonnement « Une plateforme » à 15,00 €/g, '')) && /22 décembre 2026/.test(cgv),
+  dit(/Offre (Essentiel )?à 9,99 € par mois/.test(cgv) && /Offre (Tout VRM )?à 19,99 € par mois/.test(cgv) && /Offre à 24,99 € par mois/.test(cgv) && !/Offre à (10|20|25),00 €/.test(cgv) && !/15,00\s*€ par mois/.test(cgv.replace(/Un abonnement « Une plateforme » à 15,00 €/g, '')) && /22 décembre 2026/.test(cgv),
     'E4 CGV du 22 décembre 2026 : 9,99 €, 19,99 €, 24,99 € ; 15,00 € seulement pour les abonnés d’avant');
   const nv = lire('src/nouveautes.js');
   dit(/id:\s*'offres-finales'/.test(nv), 'E5 « Quoi de neuf » dit les trois offres');
 
   // ── N : (21 déc. soir) numéros VRM, écrans de l'Extension, tableau des tarifs ──
-  dit(L.gratuit.numerosVrm === false && L.extension.numerosVrm === true && L.pro.numerosVrm === true && L.extension.achatsRelies === true && L.pro.achatsRelies === true && L.gratuit.offresJour === 2,
-    'N1 numéros VRM et achats reliés dès 9,99 € ; Gratuit : 2 offres acceptées par jour', JSON.stringify(['gratuit', 'extension', 'pro'].map((p) => [L[p].numerosVrm, L[p].achatsRelies, L[p].offresJour])));
-  dit(dr('extension').numerosVrm === true && dr('pro').numerosVrm === true && dr('extension').achatsRelies === true && dr('gratuit').numerosVrm === false, 'N2 droitsDuPlan rend numerosVrm et achatsRelies');
+  // (23 déc., essentiel-leger, Julien) numéros VRM et achats reliés : Tout VRM (19,99 €) seul.
+  dit(L.gratuit.numerosVrm === false && L.extension.numerosVrm === false && L.pro.numerosVrm === true && L.extension.filigrane === false && L.pro.filigrane === true && L.extension.achatsRelies === false && L.pro.achatsRelies === true && L.gratuit.offresJour === 2,
+    'N1 numéros VRM et achats reliés dès 19,99 € ; Gratuit : 2 offres acceptées par jour', JSON.stringify(['gratuit', 'extension', 'pro'].map((p) => [L[p].numerosVrm, L[p].achatsRelies, L[p].offresJour])));
+  dit(dr('extension').numerosVrm === false && dr('pro').numerosVrm === true && dr('extension').filigrane === false && dr('pro').filigrane === true && dr('extension').achatsRelies === false && dr('pro').achatsRelies === true && dr('gratuit').numerosVrm === false, 'N2 droitsDuPlan rend numerosVrm et achatsRelies');
   let NO = {};
   try { NO = await imp('src/abonnement/numerosOffre.js'); } catch (e) { dit(false, 'N3 src/abonnement/numerosOffre.js se charge', e.message); }
   if (NO.numeroDuTampon) {
@@ -321,10 +331,11 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
     // (22 déc. soir) 9,99 € = tout VRM sans IA : les N° de VRM dès 9,99 € ; le Gratuit reste sans N° (son numéro écrit, sinon rien).
     const a = t({ plan: 'pro', numero: '124' }), b = t({ plan: 'gratuit', numero: '124' }), c = t({ plan: 'gratuit', numero: '124', numeroEcrit: '57' }),
       d = t({ plan: 'gratuit', numero: '124', moi: true }), e = t({ plan: null, numero: '124' }), x = t({ plan: 'extension', numero: '124' });
-    dit(a.numero === '124' && !a.sansNumVrm && x.numero === '124' && !x.sansNumVrm && b.numero === '' && b.sansNumVrm && c.numero === '57' && d.numero === '124' && e.numero === '124',
-      'N3 tampon : 9,99 € et plus ⇒ N° de VRM ; Gratuit ⇒ SON numéro écrit (ou « je numérote moi-même »), sinon rien ; pas su ⇒ comme avant', JSON.stringify([a, x, b, c, d, e]));
-    dit(NO.attributionPermise('extension') === true && NO.attributionPermise('gratuit') === false && NO.attributionPermise('gratuit', { moi: true }) === true && NO.attributionPermise('pro') === true && NO.attributionPermise(null) === true,
-      'N3 VRM donne les N° dès 9,99 € ; jamais tout seul au Gratuit (sauf « je numérote moi-même »)');
+    const xe = t({ plan: 'extension', numero: '124', numeroEcrit: '57' });
+    dit(a.numero === '124' && !a.sansNumVrm && x.numero === '' && x.sansNumVrm && xe.numero === '57' && b.numero === '' && b.sansNumVrm && c.numero === '57' && d.numero === '124' && e.numero === '124',
+      'N3 tampon : 19,99 € et plus ⇒ N° de VRM ; Gratuit et 9,99 € ⇒ SON numéro écrit (ou « je numérote moi-même »), sinon rien ; pas su ⇒ comme avant', JSON.stringify([a, x, b, c, d, e]));
+    dit(NO.attributionPermise('extension') === false && NO.attributionPermise('extension', { moi: true }) === true && NO.attributionPermise('gratuit') === false && NO.attributionPermise('gratuit', { moi: true }) === true && NO.attributionPermise('pro') === true && NO.attributionPermise(null) === true,
+      'N3 VRM donne les N° dès 19,99 € ; jamais tout seul au Gratuit ni à 9,99 € (sauf « je numérote moi-même »)');
   }
   const app = sansCommentaires(lire('src/App.jsx'));
   const iNP = app.indexOf('const numerotationPermise = () => {');
@@ -349,7 +360,10 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   const appZ = lire('src/App.jsx');
   dit(/if \(zoneNette\) racine\.querySelectorAll\(zoneNette\)\.forEach\(\(z\) => \{ if \(!z\.hasAttribute\('data-apercu-garde'\)\) z\.setAttribute\('data-apercu-garde', 'zone'\)/.test(appZ), 'N5b l’aperçu garde la zone colis de l’Extension (nette et touchable)');
   const tf = sansCommentaires(lire('src/tarifs/Tarifs.jsx'));
-  dit(/\['offres', \.\.\.OFFRES_VENDUES/.test(tf) && /\['bordereaux', \.\.\.OFFRES_VENDUES/.test(tf) && /\['numeros', \.\.\.OFFRES_VENDUES/.test(tf),
+  // (23 déc., offres détaillées) Le tableau de /tarifs est le comparatif commun (ComparatifOffres.jsx) : ses lignes vivent dans
+  // src/abonnement/catalogueOffres.js, chaque case rejouée contre le serveur par audit-offres-detail.
+  const catN6 = lire('src/abonnement/catalogueOffres.js');
+  dit(/<ComparatifOffres\b/.test(tf) && ['offresAccepter', 'bordereau', 'numeros', 'relier', 'totaux'].every((id) => new RegExp("L\\('" + id + "'").test(catN6)),
     'N6 /tarifs « Côte à côte » : offres acceptées, bordereaux (ton numéro ou titre / N° VRM), numéros VRM + compta + achats reliés');
   dit((tf.match(/data-offre-essai=/g) || []).length === 1 && (tf.match(/phraseEssaiPrix\(/g) || []).length === 1 && /<h2 id="vt-essai"[^>]*data-offre-essai=/.test(tf) && !/tr\('tarifs\.essai\.titre'/.test(tf), 'N7 /tarifs dit l’essai UNE fois (dans sa section)');
   const inc2 = sansCommentaires(lire('src/abonnement/offresInclus.js'));
@@ -385,7 +399,8 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
     'PF5 extension : sur Leboncoin, Vestiaire hors offre, UNE ligne calme et le bouton vers les offres ; « pas su » dit une fois ; sur eBay rien (23 déc. : l’app seule va sur eBay)');
   const tf2 = sansCommentaires(lire('src/tarifs/Tarifs.jsx'));
   const inc3 = sansCommentaires(lire('src/abonnement/offresInclus.js'));
-  dit(/\['plateformes', \.\.\.OFFRES_VENDUES\.map\(\(c\) => tr\(L\[c\]\.plateformes === 'toutes' \? 'offres\.cmp\.toutes' : L\[c\]\.plateformes === 'une' \? 'offres\.cmp\.unePlateforme' : 'offres\.cmp\.vinted'\)\)\]/.test(tf2) && /\['ia', \.\.\.OFFRES_VENDUES/.test(tf2) && /\['filigrane', \.\.\.OFFRES_VENDUES/.test(tf2) && /offres\.inclus\.unePlateforme/.test(inc3) && /offres\.inclus\.deuxPlateformes/.test(inc3) && /offres\.inclus\.sansIa/.test(inc3)
+  const catPF6 = lire('src/abonnement/catalogueOffres.js');
+  dit(/<ComparatifOffres\b/.test(tf2) && /L\('plateformes', 'comptes', 'plateformes', \{ plateformes: true \}\)/.test(catPF6) && /L\('iaAnnonce', 'ia', 'ia', \{ offre: 'ia' \}\)/.test(catPF6) && /L\('filigrane', 'annonces', 'filigrane'/.test(catPF6) && /offres\.inclus\.unePlateforme/.test(inc3) && /offres\.inclus\.deuxPlateformes/.test(inc3) && /offres\.inclus\.sansIa/.test(inc3)
     && L.gratuit.plateformes === 'vinted' && L.extension.plateformes === 'une' && L.pro.plateformes === 'une' && L.illimite.plateformes === 'toutes' && L.extension.ia === false && L.pro.ia === true,
     'PF6 (22 déc.) /tarifs et les cartes : plateformes Vinted / une au choix / une au choix / Vinted et eBay ; IA dès 20 € ; « sans IA » à 10 €');
 
@@ -394,8 +409,8 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   try { FO = await imp('src/abonnement/filigraneOffre.js'); } catch (e) { dit(false, 'F1 filigraneOffre se charge', e.message); }
   if (FO.filigraneDansOffre) {
     const f = FO.filigraneDansOffre;
-    dit(f(null).ok === false && f({ ok: true, plan: 'extension', obligatoire: true }).ok === true && f({ ok: true, plan: 'gratuit', obligatoire: true }).ok === false && f({ ok: true, plan: 'pro' }).ok === true && f({ ok: true, plan: null, obligatoire: false }).ok === true && f({ ok: true, plan: null, obligatoire: true }).raison === 'pas-su',
-      'F1 filigraneDansOffre : 9,99 € et plus oui ; Gratuit non ; offre pas lue ⇒ non (dit) ; pas encore exigée ⇒ oui');
+    dit(f(null).ok === false && f({ ok: true, plan: 'extension', obligatoire: true }).ok === false && f({ ok: true, plan: 'gratuit', obligatoire: true }).ok === false && f({ ok: true, plan: 'pro' }).ok === true && f({ ok: true, plan: null, obligatoire: false }).ok === true && f({ ok: true, plan: null, obligatoire: true }).raison === 'pas-su',
+      'F1 filigraneDansOffre : 19,99 € et plus oui ; Gratuit et 9,99 € non ; offre pas lue ⇒ non (dit) ; pas encore exigée ⇒ oui');
   }
   const ou = (f, re) => re.test(sansCommentaires(lire(f)));
   dit(ou('src/enAttente/photos.js', /filigranePermis\(\)/) && ou('src/studioMarque.js', /filigranePermis\(\)/) && ou('src/sortieMarquee.js', /filigranePermis\(\)/) && ou('src/enAttente/EnAttente.jsx', /filigranePermis\(\)/) && ou('src/atelier/Atelier.jsx', /filigranePermis\(\)/)
@@ -429,7 +444,7 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   const appP = lire('src/App.jsx');   // (le retrait des commentaires avale des pans d'App.jsx : texte brut, motifs exacts)
   dit(/<ProposerOffre raison="filigrane"/.test(lfo) && !/offres\.passer/.test(lfo)
     && /<ProposerOffre raison=\{plein\}/.test(rg) && !/className="vrm-plan-limite"/.test(rg) && /fonctionFermeeIci\('numerosVrm'\) \? <ProposerOffre raison="numeros"/.test(rg)
-    && (appP.match(/<ProposerOffre key=\{signe\} raison="apercu"/g) || []).length === 2 && !/className="vrm-apercu-carte"/.test(appP)
+    && (appP.match(/<ProposerOffre key=\{signe\} raison="apercu"/g) || []).length === 3 /* (23 déc.) + la carte de la PAUSE d'abonnement */ && !/className="vrm-apercu-carte"/.test(appP)
     && /siteFermeIci\(s\)/.test(sansCommentaires(lire('src/enAttente/PublierAussi.jsx'))) && /<RangeeVerrou key=\{s\} raison="sites"/.test(sansCommentaires(lire('src/enAttente/PublierAussi.jsx')))
     && /fonctionFermeeIci\('kops'\)\) \? <RangeeVerrou/.test(sansCommentaires(lire('src/comptesMails/ComptesMails.jsx'))),
     'P3 chaque proposition passe par ProposerOffre : filigrane, limites, numéros, aperçu flouté, sites fermés à la publication, Kops');
@@ -440,7 +455,7 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
     'P4 à l’écran : un site ou Kops fermé seulement quand l’offre LUE l’exclut (« pas su » ne ferme rien, le propriétaire jamais)');
   // ── M : l'écran des offres « encore mieux » (21 déc. nuit) ──────────────────────────────────────────────────────────
   const cfx = sansCommentaires(lire('src/abonnement/ChoixForfait.jsx'));
-  dit(/<Hero cle=\{cle\}\/>/.test(cfx) && /<PrixRoule texte=\{px\.texte\}/.test(cfx) && /<Mini k=\{k\}\/>/.test(cfx) && /<Dessous\/>/.test(cfx) && /forfait\.gain\./.test(cfx)
+  dit(/<Hero cle=\{cle\}\/>/.test(cfx) && /<PrixRoule texte=\{px\.texte\}/.test(cfx) && /<Mini k=\{k\}\/>/.test(cfx) && /<Dessous\b/.test(cfx) && /forfait\.gain\./.test(cfx)
     && /Math\.round\(PRIX_ANNUEL_CENTIMES\[cle\] \/ 12\)/.test(cfx),
     'M1 les cartes : illustration, prix qui roule, mini-icônes, « ce que tu gagnes », l’annuel en prix par mois, comparer, rassurer, FAQ');
   dit(/if \(mouvementReduit\(\)\) return;\s*const c = piste\.current/.test(cfx) && /prefers-reduced-motion: reduce\) \{ \[data-offres-vtools\] \* \{ transition: none !important; animation: none !important/.test(cf),
@@ -466,7 +481,7 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
       'C1 9,99 € : « jusqu’à 5 comptes Vinted », jamais « comptes illimités » (lignes de l’offre, résumé, phrase de l’accueil, 5 langues)', JSON.stringify(fautes.slice(0, 4)));
     const libExt = (O.LIBELLES_OFFRES && O.LIBELLES_OFFRES.extension && O.LIBELLES_OFFRES.extension.phrase) || (/extension: Object\.freeze\(\{ nom: '[^']*', phrase: '([^']*)'/.exec(lire('api/_lib/plan-offres.js')) || [])[1] || '';
     const cgv = lire('public/legal/cgv.html');
-    const parExt = (/<p><b>Offre à 9,99 € par mois[^]*?<\/p>/.exec(cgv) || [''])[0];
+    const parExt = (/<p[^>]*><b>Offre (?:Essentiel )?à 9,99 € par mois[^]*?<\/p>/.exec(cgv) || [''])[0];
     dit(!!libExt && !compteIllimite.test(libExt) && /5 comptes/.test(libExt) && !!parExt && !compteIllimite.test(parExt) && /jusqu’à 5 comptes/.test(parExt),
       'C2 9,99 € : le libellé du serveur et le paragraphe des CGV disent « jusqu’à 5 comptes », jamais illimités', JSON.stringify([libExt.slice(0, 120), parExt.slice(0, 160)]));
     const dr2 = (pl) => (R.droitsDuPlan ? R.droitsDuPlan(pl) : {});
@@ -496,7 +511,7 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
       for (const k of cles4) for (const v of valeurs(t, k)) if (MOT_COMPTA.test(v) && !/19[,.]99/.test(v)) fautes5.push(`${f} ${k} : ${v}`);
     }
     if (MOT_COMPTA.test(libExt) && !/19,99/.test(libExt)) fautes5.push('api/_lib/plan-offres.js LIBELLES_OFFRES.extension');
-    if (!/ni la comptabilité/.test(parExt) || !/19,99 €/.test(parExt)) fautes5.push('public/legal/cgv.html : paragraphe 9,99 € sans « ni la comptabilité … 19,99 € »');
+    if (!/ni (?:les totaux, les analyses et )?la comptabilité/.test(parExt) || !/19,99 €/.test(parExt)) fautes5.push('public/legal/cgv.html : paragraphe 9,99 € sans « ni la comptabilité … 19,99 € »');
     const cmp = IN.lignesComparaison ? (IN.lignesComparaison((k) => k).find(([k]) => k === 'compta') || []) : [];
     const attendu = (O.OFFRES_VENDUES || []).map((c) => (['pro', 'illimite'].includes(c) ? 'offres.cmp.oui' : 'offres.cmp.non'));
     dit(fautes5.length === 0 && cmp.length > 1 && JSON.stringify(cmp.slice(1)) === JSON.stringify(attendu) && IN.inclusDe && IN.inclusDe('extension').some(([k]) => k === 'offres.inclus.sansCompta'),

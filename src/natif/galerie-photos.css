@@ -1,0 +1,71 @@
+/* ── src/natif/galerie-photos.css — toutes les photos d'une annonce (23 déc. 2026, src/natif/GaleriePhotos.jsx) ──────────────────
+   Bande carrée qui se glisse (scroll-snap), points d'index (44 px de cible, 6 px dessinés), compteur « 3/8 » en verre,
+   vignettes de 56 px à l'ordinateur. Visionneuse : fond noir, photo entière, pincer / double toucher, glisser vers le bas.
+   Mouvement : 260 ms à l'entrée depuis le point touché (--m-ox/--m-oy), 180 ms à la sortie par le même chemin, courbe de sortie ;
+   aucune opacité de départ sur la photo (règle maison) ; mouvement réduit ⇒ rien ne bouge. */
+@layer vrm-v3 {
+.gp { position: relative; display: flex; flex-direction: column; gap: 8px; }
+.gp-cadre { position: relative; border-radius: var(--gp-rayon, 24px); overflow: hidden; background: var(--n-v3-surface, var(--n-carte)); aspect-ratio: 1 / 1; }
+.gp-bande { display: flex; width: 100%; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.gp-bande::-webkit-scrollbar { display: none; }
+.gp-photo { appearance: none; flex: 0 0 100%; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: none; scroll-snap-align: center; scroll-snap-stop: always; cursor: zoom-in; }
+.gp-photo .n-v4-vig, .gp-photo .n-v4-vig img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+.gp-vide { cursor: default; display: block; }
+.gp-compteur { position: absolute; right: 12px; bottom: 12px; min-width: 40px; height: 26px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 13px; background: rgba(12, 12, 14, .58); color: #fff; font: 650 12px/1 var(--n-police, system-ui); font-variant-numeric: tabular-nums;
+  -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4); pointer-events: none; }
+.gp-points { display: flex; justify-content: center; margin-top: -6px; }
+.gp-point { appearance: none; position: relative; width: 22px; height: 44px; margin: 0; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.gp-point > span { width: 6px; height: 6px; border-radius: 3px; background: var(--n-v3-trait, rgba(127,127,127,.35)); transition: width 220ms cubic-bezier(.23,1,.32,1), background-color 220ms cubic-bezier(.23,1,.32,1); }
+.gp-point[data-gp-actif] > span { width: 16px; background: var(--n-v3-encre, currentColor); }
+.gp-vignettes { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: thin; padding: 2px; }
+.gp-vignette { appearance: none; flex: none; width: 56px; height: 56px; margin: 0; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; opacity: .72;
+  box-shadow: inset 0 0 0 1px var(--n-v3-trait, transparent); transition: opacity 200ms cubic-bezier(.23,1,.32,1), box-shadow 200ms cubic-bezier(.23,1,.32,1); }
+.gp-vignette:hover { opacity: 1; }
+.gp-vignette[data-gp-actif] { opacity: 1; box-shadow: 0 0 0 2px var(--n-v3-encre, currentColor); }
+.gp-vignette .n-v4-vig { pointer-events: none; }
+
+/* La visionneuse plein écran */
+.gp-vis { position: fixed; inset: 0; display: flex; flex-direction: column; background: #000; color: #fff;
+  transform-origin: var(--m-ox, 50%) var(--m-oy, 50%); transform: translate3d(0, var(--gp-tire, 0), 0); }
+.gp-vis[data-gp-tire] { background: rgba(0, 0, 0, .86); }
+.gp-vis-haut { position: absolute; z-index: 2; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between;
+  padding: calc(env(safe-area-inset-top, 0px) + 6px) 8px 6px 16px; pointer-events: none; }
+.gp-vis-compteur { font: 650 14px/1 var(--n-police, system-ui); font-variant-numeric: tabular-nums; }
+.gp-vis-fermer, .gp-vis-fleche { appearance: none; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 22px; display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, .14); color: #fff; cursor: pointer; pointer-events: auto; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.gp-vis-fleche { position: absolute; z-index: 2; top: 50%; margin-top: -22px; }
+.gp-vis-fleche:disabled { opacity: .3; cursor: default; }
+.gp-vis-prec { left: 12px; } .gp-vis-suiv { right: 12px; }
+.gp-vis-bande { flex: 1 1 auto; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x; }
+.gp-vis-bande::-webkit-scrollbar { display: none; }
+.gp-vis[data-gp-zoom] .gp-vis-bande { overflow-x: hidden; touch-action: none; }
+.gp-vis-page { flex: 0 0 100%; width: 100%; height: 100%; scroll-snap-align: center; scroll-snap-stop: always; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.gp-vis-cadre { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; will-change: transform; }
+.gp-vis-cadre .n-v4-vig { width: 100%; height: 100%; background: transparent; border-radius: 0; }
+.gp-vis-cadre .n-v4-vig img { width: 100%; height: 100%; object-fit: contain; border-radius: 0; -webkit-user-drag: none; user-select: none; }
+@media (hover: none) { .gp-vis-fleche { display: none; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .gp-vis:not([data-gp-tire]) { animation: gp-entree 260ms cubic-bezier(.23, 1, .32, 1); }
+  .gp-vis[data-gp-sortie] { animation: gp-sortie 180ms cubic-bezier(.23, 1, .32, 1) forwards; }
+  .gp-vis:not([data-gp-tire]):not([data-gp-sortie]) { transition: transform 260ms cubic-bezier(.32, .72, 0, 1); }
+  .gp-vis-cadre { transition: transform 200ms cubic-bezier(.23, 1, .32, 1); }
+  .gp-photo:active .n-v4-vig { transform: scale(.985); transition: transform 160ms cubic-bezier(.23, 1, .32, 1); }
+}
+@keyframes gp-entree { from { transform: scale(.92); } to { transform: none; } }
+@keyframes gp-sortie { from { transform: translate3d(0, var(--gp-tire, 0), 0); } to { transform: translate3d(0, var(--gp-tire, 0), 0) scale(.92); visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) {
+  .gp-vis, .gp-vis-cadre, .gp-point > span, .gp-vignette { animation: none !important; transition: none !important; }
+}
+}
+/* Les vignettes v4 portent des tailles en !important ailleurs (v4.css) : dans la galerie, la photo remplit sa case. */
+@layer vrm-v3 {
+  html:root:root:root body .gp .gp-photo .n-v4-vig, html:root:root:root body .gp .gp-photo .n-v4-vig img { width: 100% !important; height: 100% !important; border-radius: 0 !important; object-fit: cover !important; }
+  html:root:root:root body .gp .gp-vignette .n-v4-vig { width: 56px !important; height: 56px !important; border-radius: 10px !important; }
+  html:root:root:root body .gp-vis .gp-vis-cadre .n-v4-vig, html:root:root:root body .gp-vis .gp-vis-cadre .n-v4-vig img { width: 100% !important; height: 100% !important; border-radius: 0 !important; object-fit: contain !important; background: transparent !important; }
+  html:root:root:root body .n-v4f .gp-cadre { max-height: min(100vw, 460px); }
+}
+/* (23 déc., audit) chaque point se touche sur 44 × 44 tant que la rangée tient (jusqu'à 7 points à 360 px) ; 8 à 10 points :
+   36 px de large (la rangée reste dans un écran de 360 px), toujours 44 de haut. */
+@layer vrm-v3 { .gp-point { width: 44px; } .gp-points:is([data-gp-points="8"], [data-gp-points="9"], [data-gp-points="10"]) .gp-point { width: 34px; } }

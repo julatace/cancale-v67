@@ -41,6 +41,7 @@ export { LIGNES_MAX };
 export const refVente = (v) => { const s = String(v == null ? '' : v).toUpperCase().normalize('NFKD').replace(/[^0-9A-Z]/g, ''); return s.length >= 3 && s.length <= 40 ? s : ''; };
 export const SOURCE_IMPORT = 'importe';
 import { CLE_STOCK_IMPORTE, CLE_VENTES_IMPORTEES, CLE_IMPORTS } from './importStockCles.js';
+import { trOu } from './i18n/index.js';   // (24 déc., train app 7) texte traduit, le français en repli (serveur, bancs)
 export { CLE_STOCK_IMPORTE, CLE_VENTES_IMPORTEES, CLE_IMPORTS };
 export const TRANCHE = 250;   // lignes par passage (l'écran respire entre deux)
 
@@ -208,7 +209,11 @@ export const eurDe = (p) => { const s = String(p == null ? '' : p).trim(); if (!
 //                 refsImportees : Set des `refVente` déjà importées ;
 //                 avecSansRef : il a coché « importer aussi celles sans n° ».
 // Chaque ligne : { n, etat: 'ok'|'conflit'|'double'|'averifier'|'ecartee', raison, notes:[], rec }.
-export function creerApercu(mode, { rows, colonnes, numeroDe = null, numeroPris = null, archive = '', refsLues = null, refsImportees = null, avecSansRef = false, identitesPrises = null, numerosNeufs = false } = {}) {
+// (24 déc., lot comptes-confiance — Julien, proposition 72) `fichePrise(cle d'identité)` ⇒ { cle, prixAchat } : l'ARTICLE de VRM
+// que désigne CETTE identité (lien ou n° d'annonce, jamais un titre), ou null. Une ligne « déjà dans VRM » dont l'article
+// n'a AUCUN prix d'achat et dont le fichier en donne un lisible devient « à compléter » (`complete`) : SON clic
+// « Importer » pose ce prix-là, si le prix est toujours vide au moment d'écrire (jamais écrasé, jamais deviné).
+export function creerApercu(mode, { rows, colonnes, numeroDe = null, numeroPris = null, archive = '', refsLues = null, refsImportees = null, avecSansRef = false, identitesPrises = null, numerosNeufs = false, fichePrise = null } = {}) {
   const corps = (Array.isArray(rows) ? rows : []).slice(1, LIGNES_MAX + 1);
   const col = (champ) => (colonnes || []).indexOf(champ);
   const I = {}; for (const c of champsDe(mode)) I[c] = col(c);
@@ -229,9 +234,22 @@ export function creerApercu(mode, { rows, colonnes, numeroDe = null, numeroPris 
     if (!brut && !titre && !ids.length) return { ...L, etat: 'ecartee', raison: 'Ligne vide', apercu };
     for (const k of ids) {
       const deja = identitesPrises ? identitesPrises.get(k) : '';
-      if (deja) return { ...L, etat: 'double', raison: `Déjà dans VRM : même annonce (${deja})`, apercu };
+      if (!deja) continue;
+      const f = typeof fichePrise === 'function' ? fichePrise(k) : null;
+      if (f && f.cle && I.prix >= 0) {
+        const p = prixDuFichier(val(r, 'prix'));
+        if (p.ok && p.prix) {
+          if (String(f.prixAchat == null ? '' : f.prixAchat).trim() === '' && String(f.numero || '').trim()) {
+            if (idsFichier.has('fiche:' + f.cle)) return { ...L, etat: 'conflit', raison: trOu('t7.imp.deuxFois', 'Même annonce deux fois dans le fichier'), apercu };
+            idsFichier.add('fiche:' + f.cle);
+            return { ...L, etat: 'complete', raison: '', apercu, complete: { cle: String(f.cle), numero: String(f.numero || ''), buyPrice: p.prix } };
+          }
+          if (String(f.prixAchat == null ? '' : f.prixAchat).trim() !== '') return { ...L, etat: 'double', raison: trOu('t7.imp.dejaPrix', 'Déjà dans VRM : même annonce ({deja}), son prix d’achat est déjà saisi', { deja }), apercu, prixGarde: true };
+        }
+      }
+      return { ...L, etat: 'double', raison: trOu('t7.imp.deja', 'Déjà dans VRM : même annonce ({deja})', { deja }), apercu };
     }
-    for (const k of ids) if (idsFichier.has(k)) return { ...L, etat: 'conflit', raison: 'Même annonce deux fois dans le fichier', apercu };
+    for (const k of ids) if (idsFichier.has(k)) return { ...L, etat: 'conflit', raison: trOu('t7.imp.deuxFois', 'Même annonce deux fois dans le fichier'), apercu };
     ids.forEach((k) => idsFichier.add(k));
     // (22 déc.) Le catalogue : la fiche part EN BROUILLON ; le prix de vente est lu à part (jamais le prix d'achat, jamais `couts`).
     const pv = I.vente >= 0 ? prixDuFichier(val(r, 'vente')) : { ok: true, prix: '' };
@@ -326,6 +344,7 @@ export function resume(lignes) {
   const ok = L.filter((l) => l.etat === 'ok');
   return {
     total: L.length, ok: ok.length, conflits: c('conflit'), doubles: c('double'), averifier: c('averifier'), ecartees: c('ecartee'),
+    completes: c('complete'),   // (24 déc.) reconnues par lien ou n° d'annonce : prix d'achat à poser (vide dans VRM)
     avecNote: ok.filter((l) => l.notes && l.notes.length).length,
     aDater: ok.filter((l) => l.rec && 'versement' in l.rec && !l.rec.versement).length,
     sansPrix: ok.filter((l) => l.rec && !l.rec.prix).length,
@@ -340,7 +359,7 @@ export function resume(lignes) {
 // (1er déc.) `depart` : le premier N° NEUF (le plus haut N° servi + 1, relu par l'app) ; les lignes sans
 // N° le reçoivent dans l'ordre du fichier, à la suite, sans trou. Sans `depart`, elles ne partent pas.
 export function ecritures(mode, lignes, { nouvelId, importId, nom = '', maintenant = new Date().toISOString(), coutExiste = () => false, depart = null } = {}) {
-  const items = [], couts = {}, numeros = [], neufs = [];
+  const items = [], couts = {}, numeros = [], neufs = [], completes = [];
   let suivant = Number.isInteger(depart) && depart > 0 ? depart : null;
   // (11 déc., accueil-vendeurs) Un N° NEUF part aussi au-dessus des N° du FICHIER : « 8 » écrit sur une ligne et une ligne
   // sans N° avec un départ à 8 donnaient DEUX articles N°8 dans le même import (le seul risque irréversible, §5).
@@ -349,6 +368,7 @@ export function ecritures(mode, lignes, { nouvelId, importId, nom = '', maintena
     if (/^\d+$/.test(n) && Number(n) >= suivant) suivant = Number(n) + 1;
   }
   for (const l of Array.isArray(lignes) ? lignes : []) {
+    if (mode !== 'ventes' && l && l.etat === 'complete' && l.complete && l.complete.cle && l.complete.buyPrice) { completes.push({ ...l.complete }); continue; }
     if (!l || l.etat !== 'ok' || !l.rec) continue;
     if (l.neuf && suivant == null) continue;
     const rec = { id: nouvelId(), importId, source: SOURCE_IMPORT, createdAt: maintenant };
@@ -360,8 +380,25 @@ export function ecritures(mode, lignes, { nouvelId, importId, nom = '', maintena
       if (rec.prix && !coutExiste(rec.numero) && !(rec.numero in couts)) couts[rec.numero] = rec.prix;
     }
   }
-  const journal = { id: importId, at: maintenant, type: mode === 'ventes' ? 'ventes' : 'stock', nom: texte(nom, 80), n: items.length, ids: items.map((x) => x.id), couts, numeros, ...(neufs.length ? { neufs } : {}) };
-  return { items, couts, numeros, neufs, journal };
+  const journal = { id: importId, at: maintenant, type: mode === 'ventes' ? 'ventes' : 'stock', nom: texte(nom, 80), n: items.length + completes.length, ids: items.map((x) => x.id), couts, numeros, ...(neufs.length ? { neufs } : {}) };
+  return { items, couts, numeros, neufs, completes, journal };
+}
+
+// (24 déc.) Poser les prix d'achat « à compléter », relus au moment d'écrire : seulement là où le prix est TOUJOURS vide
+// (sur la fiche ET au N°) — une saisie arrivée entre l'aperçu et le clic gagne. Le prix est rangé AU N° de l'article
+// (`vinted_buyprice_by_num`, lu par l'app comme sa saisie) : l'import ne réécrit jamais les fiches (ni leurs N°), et
+// « Annuler » le retire comme les autres coûts de l'import (seulement s'il vaut encore ce que l'import a posé).
+export function poserCompletes(completes, { fiches = {}, couts = {} } = {}) {
+  const C = { ...(couts || {}) }, poses = {};
+  const vide = (v) => v == null || String(v).trim() === '';
+  for (const c of Array.isArray(completes) ? completes : []) {
+    const f = c && (fiches || {})[c.cle];
+    if (!f || typeof f !== 'object' || !c.buyPrice) continue;
+    const n = String(f.numero == null ? '' : f.numero).trim();
+    if (!n || !vide(f.buyPrice) || !vide(C[n]) || n in poses) continue;
+    C[n] = String(c.buyPrice); poses[n] = String(c.buyPrice);
+  }
+  return { couts: C, poses };
 }
 
 // ── Annuler un import : tout ce qu'il a créé, rien d'autre ────────────────────

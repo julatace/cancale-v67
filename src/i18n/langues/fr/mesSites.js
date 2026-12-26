@@ -20,21 +20,11 @@ export default {
   "ms.g.tes": "Tes sites",
   "ms.g.autres": "Autres sites",
   "ms.pourquoi": "eBay se relie par sa connexion officielle. Vinted, Leboncoin et Vestiaire se relient par l’extension : ouvre le site sur ton ordinateur, connecté, et VRM le voit seul. Rien n’est coché à la main.",
-  "ms.e.relie": {
-    "one": "Relié · {n} compte",
-    "other": "Relié · {n} comptes"
-  },
-  "ms.e.pasrelie": "Pas relié",
-  "ms.e.arouvrir": "À rouvrir",
-  "ms.e.arelier": "À relier",
   "ms.e.passu": "Pas su",
-  "ms.e.lecture": "Je vérifie…",
   "ms.p.lecture": " ",
   "ms.p.passu": "Lecture ratée, réessaie",
   "ms.p.ebay": "Connecte ton compte eBay, une fois",
   "ms.p.ebay.delie": "La connexion eBay est à refaire",
-  "ms.p.relie.ebay": "Lu par la connexion eBay",
-  "ms.p.relie.lu": "Lu {age}",
   "ms.p.relie": "VRM le lit seul",
   "ms.p.ordinateur": "Depuis ton ordinateur",
   "ms.p.installer": "Installe d’abord l’extension",
@@ -63,5 +53,6 @@ export default {
     "other": "Pas encore reliés"
   },
   "ms.vide.phrase": "{site} n’est pas relié",
-  "ms.vide.tous": "Vinted, Leboncoin, Vestiaire, eBay"
+  "ms.vide.tous": "Vinted, Leboncoin, Vestiaire, eBay",
+  "mc.compteSite": "Compte {site} {n}"
 };

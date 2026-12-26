@@ -19,6 +19,7 @@
 import React from 'react';
 import { tr, monnaie, nombre, date as dateTr, heure as heureTr, langueCourante } from '../../i18n/index.js';
 import { useLangue } from '../../i18n/react.js';
+import { PRIX_PRO_CENTIMES } from '../../../api/_lib/plan-offres.js';   // (24 déc., ebay-finitions2, point 42) le prix de l'offre, jamais écrit à la main
 import { appelerEbay } from '../../ebayRequetes.js';
 import { RangeePilules, Pilule, PiluleMenu } from '../../natif/v3.jsx';
 import { Pourquoi } from '../../natif/Actions.jsx';
@@ -33,6 +34,7 @@ import {
   stock as stockStats, acheteurs as acheteursStats, totalTrafic, sourcesTrafic, annoncesTrafic, sponsorisation, fraisHorsVente,
   retoursStats, offresStats, comparerSites, csvStats,
 } from './regles.js';
+import { symboleDevise } from '../justesse.js';   // (24 déc., ebay-p0) l'en-tête du CSV : la devise des chiffres (VRM compte en euros, §3)
 import '../espace-ebay.css';
 import './stats-ebay.css';
 
@@ -259,7 +261,7 @@ export default function StatsEbay({ cmdTous, comptes = null, headers = null, ach
   }, [vue, extras, donnees]);
 
   const sites = [...new Set((Array.isArray(tout) ? tout : []).map((l) => l.site).filter(Boolean))];
-  const csv = () => telechargerFichier(csvStats(L, B.de, B.a, ['date', 'commande', 'compte', 'article', 'pays', 'vente', 'recu', 'frais', 'pub', 'achat', 'benefice', 'rembourse'].map((k) => tr('ebst.csv.' + k))), `vrm-ebay-stats-${jours}j.csv`, 'text/csv;charset=utf-8');
+  const csv = () => telechargerFichier(csvStats(L, B.de, B.a, ['date', 'commande', 'compte', 'article', 'pays', 'vente', 'recu', 'frais', 'pub', 'achat', 'benefice', 'rembourse'].map((k) => tr('ebst.csv.' + k, { devise: symboleDevise('EUR') }))), `vrm-ebay-stats-${jours}j.csv`, 'text/csv;charset=utf-8');
   const aller = (x) => (onAller ? () => onAller(x) : null);
 
   // ── Les filtres : période, compte, site, catégorie ; l'export.
@@ -314,7 +316,7 @@ function BlocOffre({ onVoir }) {
   return (
     <Bloc cle="offre">
       <div className="ebst-offre" data-ebst-offre="">
-        <b>{tr('ebst.offre.titre')}</b>
+        <b>{tr('ebst.offre.titre', { prix: monnaie(PRIX_PRO_CENTIMES / 100, 'EUR') })}</b>
         <span>{tr('ebst.offre.phrase')}</span>
         <button type="button" className="ebt-lien" onClick={onVoir}>{tr('ebst.offre.voir')} ›</button>
       </div>

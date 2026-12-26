@@ -272,7 +272,11 @@ const suspendu = (url, o = {}) => new Promise((_, ko2) => { const s = o && o.sig
   const det = (ei.split('async function detectAccount')[1] || '').slice(0, 1200);
   dit(!/res\.ok\s*\?\s*await res\.json\(\)\s*:\s*\[\]/.test(det) && /acc === null/.test(ei), 'compte de l’e-mail : une lecture ratée ⇒ 503 (rejoué), jamais rangé « sans compte »');
   const re = code(lire('api/_lib/relances-essai.js'));
-  dit(/reserverMemo\(/.test(re), 'relances d’essai : l’étape est réservée par comparer-et-échanger (deux passages ⇒ un seul e-mail)');
+  // (24 déc., mails-lissage) Les relances partent par la file : l'étape y est réservée AU DÉPART (registre d'origine
+  // `relances_essai`, `reserverRegistre` = reserverMemo dans api/_lib/mails-file.js) ; chaque relance donne son registre.
+  const mf = code(lire('api/_lib/mails-file.js'));
+  const parFile = /reserverRegistre: \(owner, reg, maintenant\) => reserverMemo\(/.test(mf) && /await deps\.reserverRegistre\(owner, x\.registre, maintenant\)/.test(mf) && (re.match(/registre: \{ id: ID_ENVOIS, cle: /g) || []).length >= 2;
+  dit(/reserverMemo\(/.test(re) || parFile, 'relances d’essai : l’étape est réservée par comparer-et-échanger (deux passages ⇒ un seul e-mail)');
 
   // ── F5 IDENTIFIANTS ──────────────────────────────────────────────────────
   console.log('\nF5 — identifiants assez longs, clés déterministes');

@@ -3,7 +3,7 @@ export default {
   "egalite.titre": "Listings",
   "egalite.chercher": "No., title, account",
   "egalite.chercherNom": "Search a listing",
-  "egalite.publier": "New item",
+  "egalite.publier": "Create a new listing",
   "egalite.actions": "Actions",
   "egalite.aRegler": "To sort out",
   "egalite.aRelier": "to link",
@@ -91,7 +91,7 @@ export default {
   "egalite.action.baisser.phrase": "You choose the reduction and see each new price before sending; VRM re-reads the price on the site afterwards.",
   "egalite.action.modifier": "Edit listings",
   "egalite.action.modifier.phrase": "Title, description, price and size, edited in place; you see before → after.",
-  "egalite.action.partout": "List elsewhere…",
+  "egalite.action.partout": "Publish elsewhere",
   "egalite.action.partout.phrase": "The ticked listings to your other sites, from their sheet: same No., same purchase.",
   "egalite.action.vintedSeul": "Only for a Vinted listing",
   "egalite.action.verifVinted": "Under Vinted review",
@@ -121,13 +121,11 @@ export default {
   "egalite.d.bloque.phrase": "Last known listings of this account. Not in totals, no actions.",
   "egalite.d.bloque.phraseDate": "Last known listings ({d}). Not in totals, no actions.",
   "egalite.d.bloque.aucunGeste": "Blocked account: nothing is done on it. You can open the item sheet.",
-  "egalite.d.regler.relier": "{n} to link",
-  "egalite.d.regler.achat": "{n} purchase prices",
   "egalite.d.aReglerN": {"one": "{n} to sort out", "other": "{n} to sort out"},
   // (1er déc., lot debutant-1) le menu « Actions » rangé (src/natif/menuActionsAnnonces.js)
   "egm.g.publier": "Publish",
   "egm.g.vendre": "Sell",
-  "egm.nouvel": "New item",
+  "egm.nouvel": "Create a new listing",
   "egm.partout": "Another site",
   "egm.agent": "Publishing assistant",
   "egm.prixSites": "Price everywhere",
@@ -140,5 +138,8 @@ export default {
   "egm.mini.unParUn": "One by one",
   "egm.mini.aConfirmer": {"one": "{n} to confirm", "other": "{n} to confirm"},
   "egm.mini.pourquoi": "Why",
-  "egm.mini.aConfirmerPourquoi": "Read more than 24 h ago: neither counted nor listed. Open your wardrobe on vinted.fr to read them again."
+  "egm.mini.aConfirmerPourquoi": "Read more than 24 h ago: neither counted nor listed. Open your wardrobe on vinted.fr to read them again.",
+  "egalite.jamaisLu": "Not read yet",
+  "egalite.jamaisLu.ligne": "Open your Vinted wardrobe: the extension reads it.",
+  "egalite.jamaisLu.pied": "Not read yet: {noms}"
 };

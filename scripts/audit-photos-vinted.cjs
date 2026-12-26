@@ -208,6 +208,7 @@ if (MUTATION && !MUTER_MODULE[MUTATION] && !MUTER_APP[MUTATION]) { console.log('
       'VrmLogo :: "/logo-vrm-192.png"': 'logo de l’app (fichier du site)',
       'EbayFavoris :: a.photo': 'photo d’un article qu’il suit sur eBay (Mes favoris eBay, lot ebay-complet-lecture) : https://i.ebayimg.com seulement (filtrée par le serveur, photoAchat dans favorisEbay), referrerPolicy posé',
       'EbayAchats :: a.photo': 'photo de l’annonce eBay achetée : https://i.ebayimg.com seulement (filtrée par le serveur, photoAchat)',
+      'EbayOffres :: photo': 'photo de l’annonce eBay d’une offre reçue (repère lu par n° d’annonce, ebay-finitions2) : rendue seulement si elle vient de https://i.ebayimg.com (testé juste avant), referrerPolicy posé — jamais une photo Vinted',
       'Resultat :: x.photo': 'photo d’une annonce eBay trouvée par la recherche : https://i.ebayimg.com seulement (filtrée par le serveur, photoSure dans api/_lib/ebay-recherche.js)',
       'QrColis :: url': 'QR de retrait (adresse du transporteur, extraite de l’email)',
       'QrGarde :: src': 'QR de retrait gardé hors ligne (1er déc., lot retraits-hors-ligne) : image data: de la photo chiffrée de Ma journée, ou /hl-qr (réserve du service worker, même origine) — jamais une photo Vinted',

@@ -1,0 +1,85 @@
+/* (23 déc., lot ebay-publier-ia) « L'IA remplit l'annonce » — jetons --n-* seulement ; un seul plein par écran (aucun ici). */
+.epia { background: var(--n-carte); border: 1px solid var(--n-bord); border-radius: var(--n-r-carte); box-shadow: var(--n-ombre-carte);
+  padding: 14px 16px; margin: 0 0 16px; display: grid; gap: 12px; min-width: 0; color: var(--n-texte); }
+.epia-tete { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.epia-tete-txt { flex: 1; min-width: 0; }
+.epia-titre { margin: 0; font-size: var(--n-t-section, 15px); font-weight: 700; }
+.epia-sous { margin: 2px 0 0; font-size: var(--n-t-legende, 12px); color: var(--n-gris); overflow-wrap: anywhere; }
+.epia-robot { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 12px; background: var(--n-teinte); }
+.epia.is-hors-offre .epia-sous { color: var(--n-inactif); }
+.epia.is-hors-offre .epia-robot { opacity: .6; }
+
+/* Les étapes : chacune entre en fondu + 4 px, décalées de 60 ms (rare, état : l'IA travaille). */
+.epia-etapes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.epia-etape { display: flex; align-items: center; gap: 8px; font-size: var(--n-t-corps, 14px); color: var(--n-gris);
+  animation: epia-entree 220ms var(--n-courbe-entree) both; animation-delay: calc(var(--i, 0) * 60ms); }
+.epia-etape.is-courante { color: var(--n-texte); font-weight: 600; }
+.epia-etape-signe { width: 18px; height: 18px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--n-vert-fond); color: var(--n-vert); }
+.epia-etape.is-courante .epia-etape-signe { background: none; border: 2px solid var(--n-bord-controle); border-top-color: var(--n-encre);
+  animation: epia-tourne 900ms linear infinite; }
+@keyframes epia-entree { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes epia-tourne { to { transform: rotate(360deg); } }
+.epia.is-encours .epia-robot { animation: epia-respire 1600ms ease-in-out infinite; }
+@keyframes epia-respire { 50% { transform: translateY(-1px) scale(1.03); } }
+
+.epia-bilan { display: grid; gap: 6px; animation: epia-entree 200ms var(--n-courbe-entree) both; }
+.epia-bilan-ligne { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--n-t-corps, 14px); font-weight: 600; }
+.epia-bilan.is-echec .epia-bilan-ligne { color: var(--n-ambre); }
+.epia-note { margin: 0; font-size: var(--n-t-legende, 12px); color: var(--n-gris); }
+.epia-averifier { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.epia-puce { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 8px; border-radius: 999px; font-size: var(--n-t-legende, 12px); max-width: 100%; overflow-wrap: anywhere; }
+.epia-puce.is-ambre { background: var(--n-ambre-fond); color: var(--n-sur-ambre, var(--n-ambre)); border: 1px solid var(--n-ambre-bord); }
+.epia-puce.is-vert { background: var(--n-vert-fond); color: var(--n-vert); border: 1px solid var(--n-vert-bord); }
+
+.epia-lignes { display: grid; border-top: 1px solid var(--n-trait); }
+.epia-ligne { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--n-trait); min-width: 0; }
+.epia-ligne-lib { font-size: var(--n-t-legende, 12px); color: var(--n-gris); }
+.epia-ligne-val { display: grid; gap: 2px; font-size: var(--n-t-corps, 14px); min-width: 0; overflow-wrap: anywhere; margin: 0; padding: 0; list-style: none; }
+.epia-ligne-val small { color: var(--n-gris); font-size: var(--n-t-legende, 12px); }
+.epia-chiffre { font-variant-numeric: tabular-nums; font-size: 17px; }
+.epia-tiret { color: var(--n-gris); }
+.epia-ambre { color: var(--n-ambre) !important; font-weight: 600; }
+.epia-prix { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.epia-prix .epia-ligne-lib { grid-column: 1 / -1; }
+.epia-prix.is-accorde .epia-ligne-lib { color: var(--n-vert); }
+
+.epia-mesures-corps { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+.epia-schema { width: 72px; height: 72px; flex: none; }
+.epia-schema-contour { fill: var(--n-gris-fond); stroke: var(--n-bord-controle); stroke-width: 1.5; }
+.epia-schema-trait { stroke: var(--n-gris); stroke-width: 1.5; stroke-dasharray: 3 2; transition: stroke 160ms ease; }
+.epia-schema-trait.is-actif { stroke: var(--n-encre); stroke-width: 2.5; stroke-dasharray: none; }
+.epia-mesures-champs { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.epia-mes { display: grid; gap: 2px; font-size: var(--n-t-legende, 12px); color: var(--n-gris); min-width: 0; }
+.epia-mes-champ { display: flex; align-items: center; gap: 4px; min-height: 44px; }
+.epia-mes input { width: 100%; min-width: 0; height: 36px; border: 1px solid var(--n-bord-controle); border-radius: var(--n-r-bouton, 8px); background: var(--n-carte);
+  color: var(--n-texte); padding: 0 8px; font-size: 16px; font-variant-numeric: tabular-nums; }
+.epia-mes i { font-style: normal; }
+.epia-mes.is-verifier input { border-color: var(--n-ambre-bord); background: var(--n-ambre-fond); }
+.epia-mes small { color: var(--n-ambre); }
+.epia-photos li { font-size: var(--n-t-corps, 14px); }
+
+.epia-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.epia-action { min-height: 56px; display: grid; justify-items: center; align-content: center; gap: 4px; border: 1px solid var(--n-bord-controle); border-radius: var(--n-r-bouton, 8px);
+  background: var(--n-carte); color: var(--n-texte); font: inherit; font-size: var(--n-t-legende, 12px); cursor: pointer; padding: 6px 2px; min-width: 0;
+  transition: transform var(--n-duree-appui, 80ms) ease-out; }
+.epia-action span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.epia-action:active { transform: scale(.97); }
+.epia-action.is-ecoute { border-color: var(--n-encre); box-shadow: inset 0 0 0 1px var(--n-encre); }
+@media (hover: hover) and (pointer: fine) { .epia-action:hover { background: var(--n-teinte); } }
+
+/* La feuille « Plusieurs d'un coup » et « Mon modèle » */
+.epia-feuille { display: grid; gap: 12px; }
+.epia-choix { list-style: none; margin: 0; padding: 0; display: grid; }
+.epia-choix label { display: flex; align-items: center; gap: 10px; min-height: 52px; border-bottom: 1px solid var(--n-trait); font-size: var(--n-t-corps, 14px); min-width: 0; }
+.epia-choix label > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.epia-choix input[type=checkbox] { width: 20px; height: 20px; flex: none; }
+.epia-choix .epia-etat-ligne { flex: none; font-size: var(--n-t-legende, 12px); color: var(--n-gris); }
+.epia-modele textarea { width: 100%; min-height: 140px; border: 1px solid var(--n-bord-controle); border-radius: var(--n-r-bouton, 8px); background: var(--n-carte); color: var(--n-texte); padding: 10px; font: inherit; font-size: 16px; box-sizing: border-box; }
+
+@media (prefers-reduced-motion: reduce) {
+  .epia-etape, .epia-bilan { animation: epia-fondu 160ms ease both; animation-delay: 0ms; }
+  .epia.is-encours .epia-robot { animation: none; }
+  .epia-etape.is-courante .epia-etape-signe { animation: none; border-top-color: var(--n-bord-controle); }
+  @keyframes epia-fondu { from { opacity: 0; } to { opacity: 1; } }
+}
+@media (min-width: 900px) { .epia-ligne { grid-template-columns: 180px minmax(0, 1fr); align-items: baseline; } .epia-prix { grid-template-columns: 180px minmax(0, 1fr) auto; } .epia-prix .epia-ligne-lib { grid-column: auto; } .epia-ligne > .n-pourquoi, .epia-ligne > details { grid-column: 2 / -1; } }

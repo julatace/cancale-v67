@@ -10,8 +10,11 @@ import React from 'react';
 import { tr, monnaie } from '../i18n/index.js';
 import { Feuille, Groupe, Rangee, Bouton, Vignette, Pourquoi } from '../natif/index.js';
 import { texteAcheteur } from './ChoixLivraisonEbay.jsx';
+import GpsrEbay from './GpsrEbay.jsx';   // (24 déc., lot ebay-europe-24dec, n° 69) sécurité des produits (UE), retenue par marque
 
-const eur = (n) => (n == null ? '—' : monnaie(n, 'EUR'));
+// (24 déc., ebay-p0) La devise DU COMPTE (« £ » sur eBay.co.uk), jamais « € » écrit en dur.
+let _devise = 'EUR';
+const eur = (n) => (n == null ? '—' : monnaie(n, _devise));
 
 function valeurLigne(l) {
   const v = l.vars || {};
@@ -49,8 +52,14 @@ function phraseBlocage(b) {
 
 // recap : `recapPublication(...)` ; livraison : `choixLivraison(...)` ; revoir : [{ texte, geste }] (la vérification de VRM) ;
 // onAller(bloc) : ferme et amène au bloc du formulaire ; onPublier() ; onReessayer() : relance la vérification d'eBay.
-export default function RecapPublierEbay({ ouverte, onFermer, recap, livraison, revoir = [], reglages = [], photo = '', titre = '', colisTexte = '', occupe = false, onAller, onPublier, onReessayer }) {
+// (24 déc., audit train 7 finitions) La raison du bouton dit le GESTE (« D’abord : choisis « Couleur » »), pas « Règle d’abord : Il manque : … ».
+function raisonDe(b, p) {
+  if (b && b.cle === 'aspectManque' && b.vars && b.vars.nom) return tr('epubl.recap.raisonChoisir', { nom: b.vars.nom });
+  return tr('epubl.recap.raisonBloque', { quoi: p ? p.titre : '' });
+}
+export default function RecapPublierEbay({ ouverte, onFermer, recap, livraison, revoir = [], reglages = [], photo = '', titre = '', colisTexte = '', occupe = false, onAller, onPublier, onReessayer, devise = 'EUR', horsEbay = null, onNettoyer = null }) {
   if (!recap) return null;
+  _devise = /^[A-Z]{3}$/.test(String(devise || '')) ? devise : 'EUR';
   const nb = recap.blocages.length;
   const premier = nb ? phraseBlocage(recap.blocages[0]) : null;
   const enVerif = nb === 1 && recap.blocages[0].cle === 'verifEnCours';
@@ -59,7 +68,7 @@ export default function RecapPublierEbay({ ouverte, onFermer, recap, livraison, 
       pied={(
         <div className="vrm-eb-recap-pied">
           <Bouton variante="plein" large chargement={occupe} indisponible={!recap.pret || occupe}
-            raison={!recap.pret ? (enVerif ? tr('epubl.recap.raisonVerif') : tr('epubl.recap.raisonBloque', { quoi: premier ? premier.titre : '' })) : ''}
+            raison={!recap.pret ? (enVerif ? tr('epubl.recap.raisonVerif') : raisonDe(recap.blocages[0], premier)) : ''}
             onClick={onPublier} attrs={{ 'data-ebay-recap-publier': recap.pret ? '1' : '0' }}>
             {occupe ? tr('epubl.recap.publication') : tr('epubl.recap.publier')}
           </Bouton>
@@ -73,7 +82,7 @@ export default function RecapPublierEbay({ ouverte, onFermer, recap, livraison, 
         </div>
       </div>
       {nb ? (
-        <Groupe titre={tr('epubl.recap.bloque', { n: nb })} attrs={{ 'data-ebay-recap-groupe': 'blocages' }}>
+        <Groupe titre={tr('epubl.recap.aRegler')} attrs={{ 'data-ebay-recap-groupe': 'blocages' }}>   {/* le nombre est déjà dans la tête : écrit une fois */}
           {recap.blocages.map((b, i) => {
             const p = phraseBlocage(b);
             const reessai = b.cle === 'verifPasSu';
@@ -94,11 +103,21 @@ export default function RecapPublierEbay({ ouverte, onFermer, recap, livraison, 
             attrs={{ 'data-ebay-recap-ligne': l.cle, 'data-ebay-recap-ligne-etat': l.etat }}/>
         ))}
       </Groupe>
+      {/* (24 déc., ebay-p0) Ce qu'eBay sanctionne dans la description (vente hors eBay, mots-clés abusifs) : SIGNALÉ ici, retiré
+          seulement sur SON toucher (`onNettoyer`). */}
+      {Array.isArray(horsEbay) && horsEbay.length ? (
+        <Groupe titre={tr('ebp0.hors.titre')} attrs={{ 'data-ebay-recap-groupe': 'hors-ebay', 'data-ebay-recap-hors-n': String(horsEbay.length) }}>
+          {horsEbay.map((h) => <Rangee key={h.type} titre={tr('ebp0.hors.' + h.type)} sousTitre={(h.extraits || []).join(' · ')} sousLignes={2} lignes={2} ton="ambre" attrs={{ 'data-ebay-recap-hors': h.type }}/>)}
+          {onNettoyer ? <Rangee titre={tr('ebp0.hors.retirer')} fin="chevron" onClick={onNettoyer} attrs={{ 'data-ebay-recap-nettoyer': '' }}/> : null}
+        </Groupe>
+      ) : null}
       {/* Ce que verra l'acheteur : seulement une livraison prête (bloquée, c'est le blocage en haut qui parle). */}
       {livraison && livraison.etat === 'pret' ? <Groupe titre={tr('epubl.recap.acheteur')} attrs={{ 'data-ebay-recap-groupe': 'acheteur' }}>
         <Rangee titre={texteAcheteur(livraison && livraison.ligne, livraison && livraison.politique && livraison.politique.nom)} lignes={3} sousTitre={colisTexte || undefined}
           onClick={() => onAller && onAller('livraison')} fin="chevron" attrs={{ 'data-ebay-recap-acheteur': (livraison && livraison.ligne && livraison.ligne.cle) || '' }}/>
       </Groupe> : null}
+      {/* (24 déc., n° 69) La sécurité des produits (GPSR) de la marque : ce qui partira, à toucher pour la remplir. */}
+      <GpsrEbay recap={recap}/>
       {/* Ses réglages eBay qui partent avec l'annonce (offres, retours…) et ce qu'ils coûtent (sponsorisée) : dits ici. */}
       {reglages.length ? (
         <Groupe titre={tr('epubl.recap.reglages')} attrs={{ 'data-ebay-recap-groupe': 'reglages' }}>

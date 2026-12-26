@@ -156,7 +156,9 @@ async function couts() {
     return { fetcher, ecrits };
   };
   const envoyer = async (b) => envoyerSignalement({ utilisateur: { id: A, email: 'a@banc.test' }, corps: { texte: 'Le bouton ne marche pas', ecran: 'Ventes' }, env, fetcher: b.fetcher, maintenant });
-  { const b = banc(9); const r = await envoyer(b); dit(r.code === 200 && b.ecrits.length === 1, 'Q1 « Signaler » : le 10e du jour est rangé', `HTTP ${r.code} ${JSON.stringify(r.corps).slice(0, 120)}`); }
+  // (21 déc., emails-signaler) Rangé chez le propriétaire, plus UNE copie dans les données de celui qui signale (`copie: true`).
+  { const b = banc(9); const r = await envoyer(b); const chez = (o) => b.ecrits.filter((x) => { try { return [].concat(JSON.parse(x)).some((l) => l && l.owner === o); } catch (_) { return false; } }).length;
+    dit(r.code === 200 && chez(P) === 1 && b.ecrits.length === 1 + chez(A) && chez(A) <= 1, 'Q1 « Signaler » : le 10e du jour est rangé (chez le propriétaire, et sa copie chez lui)', `HTTP ${r.code} ${JSON.stringify(r.corps).slice(0, 120)} · ${b.ecrits.length} écrit(s)`); }
   { const b = banc(10); const r = await envoyer(b); dit(r.code === 429 && b.ecrits.length === 0 && r.corps.raison === 'jour', 'Q2 « Signaler » : le 11e du jour est refusé (429), rien rangé, rien notifié', `HTTP ${r.code} · ${b.ecrits.length} écrit(s)`); }
   { const b = banc(0, true); const r = await envoyer(b); dit(r.code === 503 && b.ecrits.length === 0, 'Q3 « Signaler » : le compte du jour pas su ⇒ rien rangé (503), jamais « permis »', `HTTP ${r.code} · ${b.ecrits.length} écrit(s)`); }
   return ko;

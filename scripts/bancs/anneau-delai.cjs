@@ -43,11 +43,11 @@ const base = () => {
   const lignes = JSON.parse(JSON.stringify(NV.JEU_LIGNES)).filter((l) => !/^email_track_/.test(l.id));
   lignes.push(
     // A2, trois dates : arrivé hier (limite J+3) · arrivé il y a 4 j (limite J+1) · arrivé avant-hier, limite à SON heure, dans 5 h.
-    track('chronopost', 'XA100000001FR', '310001', 'Tabac du Port, 1 Quai Gambetta, 35260 Cancale', { limite: jour(3) }),
-    track('chronopost', 'XA100000002FR', '310002', 'Presse du Marché, 2 Place de la Victoire, 35260 Cancale', { limite: jour(1), arriveLe: iso(4), receivedAt: iso(4), emailAt: iso(4) }),
+    track('chronopost', 'XA100000001FR', '310001', 'Tabac du Port, 1 Quai Gambetta, 35990 Cancale', { limite: jour(3) }),
+    track('chronopost', 'XA100000002FR', '310002', 'Presse du Marché, 2 Place de la Victoire, 35990 Cancale', { limite: jour(1), arriveLe: iso(4), receivedAt: iso(4), emailAt: iso(4) }),
     track('vinted', 'VG100000005FR', '310005', 'Consigne de la Gare, 5 Rue de la Gare, 35400 Saint-Malo', { limite: jour(0), limiteAt: new Date(now + 5 * H - 20 * 60e3).toISOString(), arriveLe: iso(2), receivedAt: iso(2), emailAt: iso(2) }),
     track('mondialrelay', '50000003', '310003', 'Laverie du Moulin, 3 Rue du Moulin, 35400 Saint-Malo', { limite: null, arriveLe: iso(1), receivedAt: iso(1), emailAt: iso(1) }),
-    track('chronopost', 'XA100000004FR', '310004', 'Épicerie Hier, 4 Rue Haute, 35260 Cancale', { limite: jour(-2), arriveLe: iso(5), receivedAt: iso(5), emailAt: iso(5) }),
+    track('chronopost', 'XA100000004FR', '310004', 'Épicerie Hier, 4 Rue Haute, 35990 Cancale', { limite: jour(-2), arriveLe: iso(5), receivedAt: iso(5), emailAt: iso(5) }),
   );
   // V2 : une vente à envoyer SANS bordereau (sa limite n'est qu'ESTIMÉE : vente + 7 j), vendue il y a 2 jours.
   const vs = lignes.find((l) => l.id === 'harvest_111_orders_sold');

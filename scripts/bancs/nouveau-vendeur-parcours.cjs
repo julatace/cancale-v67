@@ -398,7 +398,8 @@ async function partieProfil(nav, profil, W, sombre) {
   for (let k = 0; k < 8; k++) {
     const e = await etapeVue(pg);
     if (!e || e === 'pret' || e === 'sommaire') break;
-    if (vues[vues.length - 1] !== e) { vues.push(e); rangs.push(await rangVu(pg)); }
+    // (24 déc.) « VRM sur ton écran d'accueil » n'est pas une étape comptée : traversée, jamais listée (banc accueil-installation).
+    if (vues[vues.length - 1] !== e && e !== 'ecran') { vues.push(e); rangs.push(await rangVu(pg)); }
     const me = await juger(pg, etq, `page « ${e} »`, tel);
     await shot(pg, `${nomVue}-${profil}-12-${vues.length}-${e}`);
     if (e === 'comptes' && profil === 'ebay') {

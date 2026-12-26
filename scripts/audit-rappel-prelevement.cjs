@@ -230,7 +230,7 @@ const notifsDe = (owner) => { const j = base.get(k(owner, 'push_journal')); cons
     const dLong = dansJours(3).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long' });
     dit(new RegExp(`(?:renouvelé|se renouvelle) le ${dLong.replace(/ /g, '[ \\u00A0]')}`).test(mA.sujet) && d3, 'R2 la date LUE chez Stripe (fin de période sur l’article), en toutes lettres', mA.sujet);
     dit(/résilier/i.test(mA.texte) && /Gérer mon abonnement : https:\/\/vrm\.center\/api\/compte\?mode=stripe-lien&j=a{8}-a{4}-[0-9a-f-]+\.portail\./.test(mA.texte), 'R3 « Gérer mon abonnement » : UN bouton vers le portail Stripe de CE client (lien signé), « résilier » dit');
-    dit(aB.length === 1 && /essai (?:VRM )?se termine le/.test(mB.sujet) && /19,99\s€/.test(mB.texte) && /VRM Pro/.test(mB.texte), 'R4 fin d’essai : « ton essai se termine le … », le montant et le plan Pro', mB.sujet + ' · ' + mB.texte.slice(0, 200));
+    dit(aB.length === 1 && /essai (?:VRM )?se termine le/.test(mB.sujet) && /19,99\s€/.test(mB.texte) && /Tout VRM/.test(mB.texte), 'R4 fin d’essai : « ton essai se termine le … », le montant et le plan Pro (« Tout VRM » depuis le 21 déc.)', mB.sujet + ' · ' + mB.texte.slice(0, 200));
     const nA = notifsDe(A);
     dit(nA.length === 1 && /renouvelé le/.test(JSON.stringify(nA[0])) && /14,99/.test(JSON.stringify(nA[0])), 'R5 la notification aussi, rangée dans le centre de CE vendeur', JSON.stringify(nA).slice(0, 300));
     dit(res.corps && res.corps.rappelsPrelevement && res.corps.rappelsPrelevement.rappels === 2, 'R6 le cron compte deux rappels (A et B)', JSON.stringify(res.corps && res.corps.rappelsPrelevement));
@@ -243,7 +243,8 @@ const notifsDe = (owner) => { const j = base.get(k(owner, 'push_journal')); cons
     monde(); configurer(true); stripeOn(true);
     await lancerCron();
     dit(!recus.some((x) => /resilie\.c/.test(x.a)) && !notifsDe(C).length, 'Q1 résilié chez Stripe (la base ne le sait pas encore) : rien');
-    dit(!recus.some((x) => /proprio|test\.d/.test(x.a)) && !notifsDe(JULIEN).length && !notifsDe(D).length, 'Q2 jamais le propriétaire, jamais un abonnement en mode test');
+    // (24 déc., erreurs-du-jour) le propriétaire reçoit au matin « Erreurs du jour » (cat `signalement`) : ce n'est pas un rappel de prélèvement.
+    dit(!recus.some((x) => /proprio|test\.d/.test(x.a)) && !notifsDe(JULIEN).filter((n) => n.cat !== 'signalement').length && !notifsDe(D).length, 'Q2 jamais le propriétaire, jamais un abonnement en mode test');
     dit(!recus.some((x) => /loin\.f/.test(x.a)), 'Q3 la base dit « dans 3 jours » mais Stripe dit 10 jours : la date de Stripe décide, rien aujourd’hui');
     monde(); configurer(true); stripeOn(true);
     subs.set('sub_aaaa', { ...subs.get('sub_aaaa'), customer: 'cus_autre' });
@@ -296,6 +297,31 @@ const notifsDe = (owner) => { const j = base.get(k(owner, 'push_journal')); cons
     dit(RE.etapeDuJour({ fin: fin(3), maintenant: t0, envois: { j1: { issue: 'envoye' } } }) === null && RE.etapeDuJour({ fin: fin(4), maintenant: t0, envois: { j1: { issue: 'envoye' } } }) === 'j3', 'E3 le jour du rappel (3 jours avant) : pas d’e-mail d’essai le même jour ; « ce qui n’est pas relié » la veille');
     const src = require('fs').readFileSync(path.join(R, 'api', 'ship-reminders.js'), 'utf8').replace(/\/\/.*$/gm, '');
     dit(/passageRappelsPrelevement\(\{[^}]*jusqua:/.test(src), 'E4 la route du matin lui donne son heure limite');
+  });
+
+  // (23 déc., Julien : « Oui, 1 à 3 mois ») LA PAUSE : un renouvellement annulé par la pause n'est jamais rappelé ; le premier
+  // prélèvement APRÈS la pause l'est, 3 jours avant, avec les mots de la reprise (« Votre pause se termine »).
+  await essaie('Z — la pause', async () => {
+    const Z = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+    const posePause = (fin, repriseS) => {
+      monde(); configurer(true); stripeOn(true);
+      abonnements.push(ligne(Z, 'en_pause', fin));
+      subs.set('sub_eeee', sub(Z, 'active', fin, { pause_collection: { behavior: 'void', resumes_at: repriseS }, metadata: { vrm_pause_debut: String(ts(dansJours(-20))), vrm_pause_mois: '2' } }));
+      apercus.set('sub_eeee', { object: 'invoice', amount_due: 1399, currency: 'eur' });
+      users.set(Z, { email: 'pause.z@exemple.test', email_confirmed_at: '2026-10-01T10:00:00Z' });
+    };
+    // Le renouvellement dans 3 jours tombe PENDANT la pause (reprise dans 30 jours) : sa facture sera annulée.
+    posePause(dansJours(3), ts(dansJours(30)));
+    const r1 = await lancerCron();
+    dit(!recus.some((x) => x.a === 'pause.z@exemple.test') && !notifsDe(Z).length, 'Z1 renouvellement annulé par la pause : aucun rappel (rien ne sera prélevé)', JSON.stringify(r1.corps && r1.corps.rappelsPrelevement));
+    // Le premier prélèvement après la pause (la reprise 12 h avant lui) : rappelé, avec les mots de la reprise.
+    posePause(dansJours(3), ts(dansJours(3)) - 12 * 3600);
+    await lancerCron();
+    const mZ = recus.filter((x) => x.a === 'pause.z@exemple.test');
+    const dZ = decoder(mZ[0] ? mZ[0].brut : '');
+    dit(mZ.length === 1 && /pause se termine/i.test(dZ.sujet) && /13,99\s€/.test(dZ.texte) && /prix est gelé/.test(dZ.texte), 'Z2 la fin de la pause : rappel 3 jours avant, « Votre pause se termine », le montant lu chez Stripe, le prix gelé', dZ.sujet + ' · ' + dZ.texte.slice(0, 200));
+    const nZ = notifsDe(Z);
+    dit(nZ.length === 1 && /pause se termine/i.test(JSON.stringify(nZ[0])), 'Z3 la notification aussi (sans e-mail configuré, elle seule le dit)', JSON.stringify(nZ).slice(0, 200));
   });
 
   serveur.close();

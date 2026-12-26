@@ -28,7 +28,8 @@ const UID = '111', JETON = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
 function monter({ src, pourcentage = 10, onglets, creationComplete = true, tx = '5001', prix = { amount: '50.0', currency_code: 'EUR' }, autreArticle = false, dejaContacte = false } = {}) {
   const conv = (complet) => ({ id: 301, opposite_user: { id: 201 }, transaction: { id: tx ? Number(tx) : undefined, item_id: 101 }, allow_reply: true, ...(complet ? { messages: dejaContacte ? [{ entity_type: 'message' }] : [] } : {}) });
-  const f = faireFond({ src, connecte: UID, ...(onglets ? { onglets } : {}),
+  // (24 déc., train app 7) un PLANCHER posé (prix mini 40 €, sous l'offre de 45 €) : sans lui, rien ne part (« offre_sans_plancher »).
+  const f = faireFond({ src, connecte: UID, lignes: { main: { vinted_annonce_numeros: { 101: { numero: '180', min: '40' } } } }, ...(onglets ? { onglets } : {}),
     vinted: (e) => {
       if (e.methode === 'POST' && /\/api\/v2\/conversations$/.test(e.chemin)) return { status: 200, body: { conversation: conv(creationComplete), code: 0 } };
       if (e.methode === 'GET' && /\/api\/v2\/conversations\/301$/.test(e.chemin)) return { status: 200, body: { conversation: conv(true) } };

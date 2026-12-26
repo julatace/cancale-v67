@@ -137,10 +137,10 @@ const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.
   { const c = ['ventes', 'messages', 'achats', 'annonces'];
     dit(R.caseAction(c, { ventes: 0, achats: 2, messages: 5 }) === 'achats' && R.caseAction(c, { ventes: null, achats: undefined, messages: 0 }) === null && R.caseAction(c, { ventes: 1, messages: 4 }) === 'ventes',
       'E22 UNE case à geste au plus : envoyer, puis retirer, puis répondre ; « pas su » n’en fait jamais une'); }
-  { const T2 = new Date(2026, 11, 17, 15, 0).getTime(), un = [{ vinted_user_id: 9, login: 'shop_cancale' }], trois = [...un, { vinted_user_id: 8, login: 'b' }, { vinted_user_id: 7, login: 'c' }];
+  { const T2 = new Date(2026, 11, 17, 15, 0).getTime(), un = [{ vinted_user_id: 9, login: 'vendeurx_j' }], trois = [...un, { vinted_user_id: 8, login: 'b' }, { vinted_user_id: 7, login: 'c' }];
     const a = R.phraseCompte(un, { 9: new Date(2026, 11, 17, 13, 27).getTime() }, T2), b = R.phraseCompte(un, null, T2), c = R.phraseCompte(trois, { 8: T2 - 3 * 86400e3 }, T2), d = R.phraseCompte([], {}, T2);
-    dit(a && a.cle === 'esc.c.un.heure' && a.vars.heure === '13:27' && a.vars.login === 'shop_cancale' && b && b.cle === 'esc.c.un' && c && c.cle === 'esc.c.plusieurs.jours' && c.vars.n === 3 && c.vars.j === 3 && d === null,
-      'E23 « shop_cancale · lu à 13:27 » ; heure pas sue ⇒ le pseudo seul ; plusieurs ⇒ leur nombre', JSON.stringify({ a, b, c, d })); }
+    dit(a && a.cle === 'esc.c.un.heure' && a.vars.heure === '13:27' && a.vars.login === 'vendeurx_j' && b && b.cle === 'esc.c.un' && c && c.cle === 'esc.c.plusieurs.jours' && c.vars.n === 3 && c.vars.j === 3 && d === null,
+      'E23 « vendeurx_j · lu à 13:27 » ; heure pas sue ⇒ le pseudo seul ; plusieurs ⇒ leur nombre', JSON.stringify({ a, b, c, d })); }
   { const P = { at: T - 60e3, parSite: { vinted: [{ cle: 'Vinted:1', prix: '40 €' }, { cle: 'Vinted:2' }, { cle: 'Vinted:3' }, { cle: 'Vinted:4' }, { cle: 'Vinted:5' }], leboncoin: [] } };
     const a = R.dernieresDuSite(P, 'vinted', T), b = R.dernieresDuSite(P, 'leboncoin', T), c = R.dernieresDuSite({ ...P, at: T - 13 * 3600e3 }, 'vinted', T), d = R.dernieresDuSite(null, 'vinted', T);
     dit(a.length === 4 && b.length === 0 && c.length === 0 && d.length === 0, 'E24 « Dernières ventes » de CE site : la publication de Ma journée < 12 h, 4 au plus ; vieille ou absente ⇒ rien (bande cachée)', JSON.stringify({ a: a.length, b, c, d })); }

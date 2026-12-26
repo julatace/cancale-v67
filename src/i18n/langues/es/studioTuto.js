@@ -19,7 +19,7 @@ export default {
   "tuto.nom": "Fotografiar bien tu artículo",
   "tuto.retour": "Atrás",
   "tuto.fermer": "Cerrar",
-  "tuto.passer": "Saltar",
+  "tuto.passerCourt": "Saltar",
   "tuto.progression": "Paso {k} de {n}",
   "tuto.suivant": "Siguiente",
   "tuto.valider": "Vamos",

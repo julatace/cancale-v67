@@ -49,7 +49,7 @@ const construire = (o = {}) => [
   { id: 'vinted_item_details', data: Object.fromEntries(['5002', '5004', '5005'].map((id) => [id, { photos: [1, 2, 3].map((k) => `https://images1.vinted.net/t/banc/f800/${id}-${k}.jpeg`), description: 'Très bon état, portées deux fois. Boîte d’origine.', nPhotos: 3 }])) },
   { id: 'vinted_lbc_posted', data: { ids: ['5002', '5004', '5005'], updatedAt: ilYa(3) } },
   { id: 'lbc_listings', data: { items: Object.assign({}, ITEMS, o.items || {}), lectures: { [MON]: { at: ilYa(0.05), total: 3, n: 3 } } } },
-  { id: 'lbc_accounts', data: { accounts: { [MON]: { id: MON, name: 'Totomondu', sessionAt: auj.toISOString(), source: 'session:messagerie' } } } },
+  { id: 'lbc_accounts', data: { accounts: { [MON]: { id: MON, name: 'Magasinxb', sessionAt: auj.toISOString(), source: 'session:messagerie' } } } },
   { id: 'lbc_ventes', data: o.remise ? VENTES : { ventes: {} } },
   ...(o.appris ? [{ id: 'lbc_prix_recette', data: { appris: true, raison: '', at: ilYa(1) } }] : []),
 ];

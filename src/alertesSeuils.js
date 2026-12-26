@@ -39,7 +39,7 @@
 // Module PUR (aucun accès au navigateur) : l'app, le serveur et l'audit l'importent.
 // Exécuté par scripts/audit-argent-plus.cjs.
 // ═══════════════════════════════════════════════════════════════════════════
-import { caAnnee, seuilsDe } from './microEntreprise.js';
+import { caAnnee, seuilsDe, joursActiviteAnnee, seuilProratise } from './microEntreprise.js';
 import { dac7ParPlateforme, atteintDac7, DAC7 } from './seuilsAnnee.js';
 
 export const PALIERS = [80, 100];
@@ -58,7 +58,11 @@ const palierDe = (ratio, depasse) => (depasse ? 100 : ratio * 100 >= PALIER_PROC
 // Toutes les alertes ATTEINTES cette année (le plus haut palier de chaque seuil).
 // `ligne` : `vinted_urssaf_mois` ; `regime` : celui qu'il a choisi (ou null/undefined) ;
 // `activite` : 'vente' (défaut) | 'services' ; `now` : l'année civile (heure locale).
-export function alertesSeuils({ ligne = null, now = new Date(), regime = null, activite = 'vente' } = {}) {
+// (24 déc., compta-juste, 155) `debut` : SA date de début d'activité ('AAAA-MM-JJ'). L'année de création, le plafond micro
+// (CGI 50-0) et le seuil de base de la TVA (293 B + BOFiP BOI-TVA-DECLA-40-10-10 : le CA de N ramené à 365 jours décide
+// de N+1) sont PRORATISÉS au temps d'exploitation — la même règle que la jauge (`joursActiviteAnnee`, src/microEntreprise.js).
+// Le seuil majoré (franchise perdue dès le dépassement, l'année N elle-même) ne l'est pas. Sans jour connu ⇒ rien ne change.
+export function alertesSeuils({ ligne = null, now = new Date(), regime = null, activite = 'vente', debut = null } = {}) {
   const annee = now.getFullYear();
   const out = [];
   if (!ligne || !Array.isArray(ligne.mois)) return out;
@@ -66,14 +70,16 @@ export function alertesSeuils({ ligne = null, now = new Date(), regime = null, a
   if (regime === 'micro' && s) {
     const cur = caAnnee(ligne, annee);
     if (cur && Number.isFinite(cur.ca)) {
-      for (const [seuil, montant] of [['micro', s.plafondVente], ['tva', s.tvaBase], ['tvaMajore', s.tvaMajore]]) {
+      const crea = joursActiviteAnnee(debut, annee);
+      const pro = (m) => (crea && crea.jours ? seuilProratise(m, crea.jours) : m);
+      for (const [seuil, montant] of [['micro', pro(s.plafondVente)], ['tva', pro(s.tvaBase)], ['tvaMajore', s.tvaMajore]]) {
         if (!(montant > 0)) continue;
         // « Dépasse » : strictement au-dessus (le texte officiel), comparé en centimes.
         const depasse = Math.round(cur.ca * 100) > Math.round(montant * 100);
         const palier = palierDe(cur.ca / montant, depasse);
         if (!palier) continue;
         out.push({ cle: `${annee}:${seuil}:${palier}`, famille: `${annee}:${seuil}`, seuil, palier, annee, montant, ca: cur.ca, auMoins: !!cur.partiel,
-          pct: Math.floor((cur.ca / montant) * 100), source: SOURCES_SEUILS[seuil] });
+          pct: Math.floor((cur.ca / montant) * 100), source: SOURCES_SEUILS[seuil], prorata: seuil !== 'tvaMajore' && crea && crea.jours ? crea.jours : null });
       }
     }
   }

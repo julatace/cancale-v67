@@ -189,6 +189,8 @@ export default function LigneConseil({ ecran = 'journee', notifs, comptes, aller
   // Les règles des sites (eBay) : tant qu'elles ne sont pas chargées, rien n'est dit (un conseil eBay arrivé après coup ferait deux notifications).
   const [sites, setSites] = React.useState(undefined);
   React.useEffect(() => { let vivant = true; chargerSites().then((m) => { if (vivant) setSites(m); }); return () => { vivant = false; }; }, []);
+  // (24 déc., ebay-quota) Le quota eBay de tout VRM (/api/sante, gardé 5 min) : publié sous `ebay.quota`, lu par la règle eBay.
+  React.useEffect(() => { import('../ebay/quotaEbay.js').then((m) => m.chargerQuotaEbay(outils && outils.url ? { url: outils.url, entetes: outils.entetes } : null)).catch(() => {}); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   // (11 déc.) Les comptes que la note « Ventes de X lues le … » nomme déjà (publiés par l'écran Ventes) : le robot ne les redit pas.
   const [pasRelues, setPasRelues] = React.useState(pasReluesPublies);
   React.useEffect(() => { const f = () => setPasRelues(pasReluesPublies()); f(); window.addEventListener('vrm:ventes-pas-relues', f); return () => window.removeEventListener('vrm:ventes-pas-relues', f); }, []);

@@ -50,12 +50,12 @@ datées » (la même valeur que la phrase du propriétaire ; audit).
 ## La récupération des dates de versement : lente, pas bloquée par un bug (mesures)
 
 - Raisons publiées : 1 805 « détail pas encore relu » (`vinted-detail`), dont **1 731 sur le
-  compte Vinted 199082413** et 74 sur 147827838 ; 1 « attente », 1 Vestiaire.
-- Compte 199082413 : `orders_sold` lu le 21 nov. (2 013 commandes, **1 792 « Commande
+  compte Vinted 390000009** et 74 sur 390000002 ; 1 « attente », 1 Vestiaire.
+- Compte 390000009 : `orders_sold` lu le 21 nov. (2 013 commandes, **1 792 « Commande
   finalisée »** — le filtre `/finalis/` de l'extension les voit bien) ; seulement **81 détails
-  `harvest_199082413_txn_*`** rangés (60 avec statut 450 et date), dernier le 29 nov. 12:54,
+  `harvest_390000009_txn_*`** rangés (60 avec statut 450 et date), dernier le 29 nov. 12:54,
   **1 seul dans les 7 derniers jours** ; aucune date rangée par la conversation
-  (`harvest_199082413_versement_*` = 0) ni par le relevé. Le 11 nov., 51 détails : ≈ 30 de
+  (`harvest_390000009_versement_*` = 0) ni par le relevé. Le 11 nov., 51 détails : ≈ 30 de
   plus en 20 jours.
 - Pourquoi : l'extension ne lit ces dates que pour le compte **ouvert dans l'onglet
   vinted.fr** (garde « compte de l'onglet »), dans le budget de lecture (20/h, 18 pour l'argent
@@ -72,7 +72,7 @@ datées » (la même valeur que la phrase du propriétaire ; audit).
 - À FAIRE (pas dans ce lot, extension non touchée) : ajouter `versement_refuse_`,
   `versement_date_ecrit`, `versement_statut_` à `RE_DIAG_NAV` (background.js) pour mesurer la
   prochaine fois ; et, si Julien veut que ça avance, garder vinted.fr ouvert sur le compte
-  199082413 (le « mode ordinateur allumé » le fait par profil). Note : la lecture
+  390000009 (le « mode ordinateur allumé » le fait par profil). Note : la lecture
   `transactions/{tx}` est listée au §3 de `2026-12-01-lecture-par-page.md` comme à passer
   « par la page » — à mesurer avant de toucher.
 

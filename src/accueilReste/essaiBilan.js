@@ -1,5 +1,5 @@
 // ── CE QUE VRM A FAIT PENDANT TON ESSAI (14 nov., idée d'accueil 145) ────────
-// Dans l'app (Ma journée, en bas, et Paramètres → Abonnement) : colis suivis,
+// Dans l'app (Ma journée, en bas, et Paramètres → Compte et abonnement → Abonnement) : colis suivis,
 // bordereaux imprimés, temps gagné, jours d'essai restants.
 //
 // ⚠️ Des chiffres PROUVÉS seulement (§5) :

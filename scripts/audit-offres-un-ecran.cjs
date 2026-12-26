@@ -65,7 +65,9 @@ const dit = (c, l, d) => { if (c) { ok++; if (!process.env.SILENCE) console.log(
   const reg = lire('src/ecrans/Reglages.jsx'), cat = lire('src/parametres/categories.js'), app = lire('src/App.jsx'), nv = lire('src/nouveautes.js');
   dit(/id:'offres-auto-sites', type:'panneau'/.test(reg) && /<OffresAutoUnEcran /.test(reg) && /import\('\.\.\/offres\/OffresAutoUnEcran\.jsx'\)/.test(reg), 'U7 Réglages porte la rangée « offres-auto-sites » et monte l’écran');
   // (6 déc., Julien : « réorganise ») les offres acceptées seules sont un automatisme : « Extension et automatismes ».
-  dit(/id: 'auto', titre: 'parametres\.g\.auto', items: \[[^\]]*'offres-auto-sites'/.test(cat), 'U7b rangée dans Extension et automatismes · Automatismes (src/parametres/categories.js)');
+  // (23 déc., parametres-coherence — Julien) « Prix et offres » range ce qui décide d'un prix : les offres acceptées seules y sont,
+  // UNE fois (plus dans Automatismes : la rangée en double est retirée au train app 7).
+  dit(/id: 'prix', items: \[[^\]]*'offres-auto-sites'/.test(cat) && (cat.match(/items: \[[^\]]*'offres-auto-sites'/g) || []).length === 1, 'U7b rangée UNE fois, dans Prix et offres (src/parametres/categories.js)');
   const sk = (/const SYNC_KEYS = \[([\s\S]*?)\n\];/.exec(app) || [])[1] || '';
   dit(/'vrm_offres_auto_sites'/.test(sk) && /'vinted_offres_auto'/.test(sk), 'U7c les deux clés sont synchronisées (l’extension les lit dans main)');
   dit(/offresautosites: '5\.535\.0'/.test(app), 'U7d capacité `offresautosites` arrivée en 5.535.0 (EXT_CAPACITES)');

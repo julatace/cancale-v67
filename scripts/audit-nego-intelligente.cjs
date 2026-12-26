@@ -79,7 +79,7 @@ const T0 = Date.now(), iso = (t) => new Date(t).toISOString();
       { prix: 40, mini: 37, offre: 20, joues: [], reglages: R() },
       { prix: 89, mini: 60, offre: 50, joues: [], reglages: R() },
       { prix: 100, mini: 85, offre: 96, joues: [], reglages: R() },
-      { prix: 100, mini: null, achat: 70, offre: 50, joues: [], reglages: R() },
+      { prix: 100, mini: null, achat: 70, regle: { v: 1, pct: 77 }, offre: 50, joues: [], reglages: R() },
       { prix: 100, mini: 85, offre: 70, joues: [], reglages: R({ pas: 0.5 }) },
       { prix: 100, mini: 85, offre: 70, joues: [], reglages: R({ intelligente: false }) },
     ];
@@ -95,7 +95,7 @@ const T0 = Date.now(), iso = (t) => new Date(t).toISOString();
     dit(A.niArrondi(78.63, 60, 100, 1) === 79 && A.niArrondi(84.3, 60, 100, 1) === 85 && A.niArrondi(97.84, 85, 100, 1) === 98 && A.niArrondi(12.4, 10, 20, 1) === 12, 'arrondis naturels : 78,63 → 79 ; 84,30 → 85 ; 97,84 → 98 ; 12,40 → 12', JSON.stringify([A.niArrondi(78.63, 60, 100, 1), A.niArrondi(83.2, 60, 100, 1), A.niArrondi(12.4, 10, 20, 1)]));
     { const vb = { prix: f.ctx.niArrondi(86.3, 85.6, 100, 1) }; dit(vb.prix >= 85.6, 'un arrondi ne descend jamais sous le plancher (85,60)', JSON.stringify(vb)); }
     dit(r[10] === null, 'une contre-offre ne serait pas au-dessus de son offre (96) : rien');
-    dit(r[11] && r[11].plancher === 77 && r.every((x, i) => !x || x.accepter || (x.prix >= x.plancher && x.prix > cas[i].offre)), 'sans prix mini : plancher achat + 10 % (77) ; jamais sous le plancher, jamais ≤ l’offre', JSON.stringify(r[11]));
+    dit(r[11] && r[11].plancher === 77 && r.every((x, i) => !x || x.accepter || (x.prix >= x.plancher && x.prix > cas[i].offre)), '(23 déc.) sans prix mini : SA règle générale (77 % ⇒ 77 €, le prix d’achat ignoré) ; jamais sous le plancher, jamais ≤ l’offre', JSON.stringify(r[11]));
     dit(r[12] && r[12].prix * 2 === Math.round(r[12].prix * 2), 'arrondi 0,50 € respecté');
     dit(r[13] && r[13].prix === 93 && !r[13].raisons, 'descente intelligente non choisie : les paliers fixes, inchangés (93)', JSON.stringify(r[13]));
     // Toujours sous la contre-offre précédente, quelle que soit l'offre.

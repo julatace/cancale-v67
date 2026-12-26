@@ -34,7 +34,8 @@ import { texteArrivee, lieuCourtNotif, codeAffichable } from './_lib/notif-texte
 import { colisPerdu, normaliserSuivi, sujetHorsColis } from './_lib/etat-colis-email.js';
 import { DESTINATIONS, conversationDeLEmail } from './_lib/lien-notif.js';
 import { serveurDejaSonne } from './_lib/push-serveur.js';
-import { pushEmailDecide } from './_lib/extension-allumee.js';   // (19 déc.) l'extension allumée sur ce compte sonne déjà : l'e-mail se tait (rangé quand même)   // (28 nov., ext. 5.469) l'ordinateur allumé a déjà sonné CETTE conversation
+import { pushEmailDecide } from './_lib/extension-allumee.js';
+import { avecAvertissement } from './_lib/vinted-flux.js';   // (22 déc.) « ⚠️ Lien suspect, n’ouvre pas »   // (19 déc.) l'extension allumée sur ce compte sonne déjà : l'e-mail se tait (rangé quand même)   // (28 nov., ext. 5.469) l'ordinateur allumé a déjà sonné CETTE conversation
 import { estSuppressionLbc, lireSuppressionLbc, texteSuppressionLbc, jourParis, CAT_LBC_SUPPRESSION, FAMILLE_LBC_SUPPRESSION } from './_lib/lbc-suppression.js';
 // (5 nov.) Les textes des notifications : fabriqués là où l'aperçu de Paramètres → Notifications les lit.
 import { texteVendu, texteArgentRecu, texteVenduVestiaire, texteBordereau, texteOffre, texteMessage, texteAnnulation, texteLitige, texteRetourAchat, texteRetourDepose, texteRetourLivre, texteRembourse, texteVenduSite } from './_lib/notif-apercus.js';
@@ -106,7 +107,7 @@ import { numeroParMarqueBorne, champsMarque, numeroDesSuites, MARQUE_EMAIL_DELAI
 // (22 déc., lot emails-ia) LA LECTURE DE SECOURS PAR L'IA (les règles d'abord, une proposition « lu par l'IA », jamais une
 // identité) et LA VÉRIFICATION DE COHÉRENCE (règles déterministes, dite une fois) : api/_lib/email-ia-secours.js, api/_lib/email-coherence.js.
 import { lireParIa, propositionIa, resumeIa, deciderPlafond, deciderConsigne, ID_GABARITS, ID_PLAFONDS } from './_lib/email-ia-secours.js';
-import { fournisseurGemini, cleIaEnLigne, palierIaEnLigne, modeleIaEnLigne } from './_lib/ia-en-ligne.js';
+import { fournisseurGemini, cleIaEnLigne, palierIaEnLigne, modeleIaEnLigne, CACHE_IA } from './_lib/ia-en-ligne.js';
 import { lireVerdictsBanc } from './_lib/ia-ouverture.js';   // (22 déc., lot ia-banc-prod) éteinte tant que le banc n'a pas dit PRÊT
 import { incoherenceCode, incoherenceLieu, incoherenceLimiteTransporteur, incoherenceMontant, incoherenceSuiviDeuxVentes, incoherenceVenteAnnulee, incoherenceLimitePassee, phraseIncoherence, ajouterIncoherences, ID_INCOHERENCES } from './_lib/email-coherence.js';   // (11 déc., report de #1666) le N° d'une vente e-mail par la marque de sa photo
 
@@ -344,9 +345,9 @@ async function supabaseUpsert(rows) {
 //    comptes Vinted écrivent à la MÊME boîte (une adresse pour tous) : le premier
 //    de la liste raflait les e-mails des autres ; (2) sinon le premier pseudo
 //    trouvé N'IMPORTE OÙ dans le texte, même collé dans un autre mot (« shop »
-//    dans « shop_cancale », un pseudo d'acheteur, un titre).
+//    dans « vendeurx_j », un pseudo d'acheteur, un titre).
 //    Désormais (`compteDeLEmail`, pur) :
-//      a. le pseudo SALUÉ par Vinted (« Bonjour shop_cancale, »), mot exact,
+//      a. le pseudo SALUÉ par Vinted (« Bonjour vendeurx_j, »), mot exact,
 //         s'il désigne UN compte lié ;
 //      b. sinon l'adresse de réception, seulement si elle n'appartient qu'à UN
 //         compte ;
@@ -1058,6 +1059,7 @@ export const depsIaEmail = () => ({
   modele: modeleIaEnLigne(),
   verdictsBanc: () => lireVerdictsBanc(),
   fournisseur: (d) => fournisseurGemini(d),
+  cache: CACHE_IA,   // (24 déc., lot ia-jetons) le même e-mail rejoué : pas de 2e appel (mémoire de l'instance seulement)
   async lireAbonnement(owner) {
     if (!UUID_IA.test(String(owner || ''))) return undefined;
     const a = await lireJsonIa(`abonnements?owner=eq.${encodeURIComponent(owner)}&select=plan,statut,fin_periode&limit=1`);
@@ -1676,7 +1678,7 @@ export function parseCarrierEmail(mail, carrier, recuLe = new Date().toISOString
   // Lieu de retrait : nom/adresse du point relais ou du locker.
   let lieu = null;
   // Format réel Mondial Relay : « Point Relais » sur sa ligne, puis le nom
-  // (Maison de la Presse) et l'adresse (40 Rue du Port / 35260 Cancale)
+  // (Maison de la Presse) et l'adresse (40 Rue du Port / 35990 Cancale)
   // sur les lignes SUIVANTES.
   // ⚠️ 30 septembre : les lockers Mondial Relay (« Locker », « Locker 24/7 »,
   //    « Consigne », « Casier ») et « Adresse » seule (Vinted Go) ; (23 oct.)
@@ -1712,7 +1714,7 @@ export function parseCarrierEmail(mail, carrier, recuLe = new Date().toISOString
     if (lieu) break;
   }
   // Consigne Pickup (casier automatique) : « Consigne Pickup <enseigne> » + adresse
-  // « RUE … 35260 CANCALE ». Format réel des emails de casier (août 2026).
+  // « RUE … 35990 CANCALE ». Format réel des emails de casier (août 2026).
   if (!lieu) {
     // ⚠️ On travaille LIGNE PAR LIGNE sur le texte, pas sur `all` (qui contient le
     //    sujet et tout le HTML). Sans ça, « Votre colis est arrivé en consigne
@@ -4052,7 +4054,10 @@ export async function traiterEmail(req, res) {
       // Notif push : vente en temps réel, même app fermée et ordi éteint.
       // (9 nov.) Solo : la vente d'un compte qui n'est pas le compte vendeur est
       // rangée (rien n'est jeté) mais ne sonne pas ; pas su ⇒ elle sonne.
-      if (!(await venteHorsPlanServeur(proprietaireCourant(), acc.uid))) try { await pushOnce({ ...texteVendu({ article: data.designation, prix: data.prix, compte: acc.login, verification: !!data.verification }), tag: `sale-${key}`, url: DESTINATIONS.vente({ tx: data.transaction }), evt: 'vente', site: 'vinted', ...(data.photo ? { photo: { url: data.photo, preuve: 'meme-email' } } : {}) }, 'vente'); } catch (_) {}
+      // (22 déc., décision de Julien) L'e-mail n'est que le SECOURS de l'extension : allumée sur ce compte ⇒ il se tait
+      // (api/_lib/extension-allumee.js) ; sans transaction, il ne sonne que si l'extension est prouvée éteinte.
+      const decisionVente = await pushEmailDecide({ sorte: 'vente', uid: acc.uid, tx: data.transaction });
+      if (decisionVente && decisionVente.sonner && !(await venteHorsPlanServeur(proprietaireCourant(), acc.uid))) try { await pushOnce({ ...texteVendu({ article: data.designation, prix: data.prix, compte: acc.login, verification: !!data.verification }), tag: `sale-${key}`, url: DESTINATIONS.vente({ tx: data.transaction }), evt: 'vente', site: 'vinted', ...(data.photo ? { photo: { url: data.photo, preuve: 'meme-email' } } : {}) }, 'vente'); } catch (_) {}
       await retirerDEbayServeur({ site: 'vinted', numeroLu: numeroSuites, tx: data.transaction, uid: acc.uid || '', venteMs: Date.parse(now) });
       await notifierDoubleVente(numeroSuites, data.designation, 'vinted', { tx: data.transaction, uid: acc.uid || '', cle: /^\d{3,20}$/.test(String(data.transaction || '')) ? 'vinted-' + data.transaction : '' });
       // Vente PRO (la mention de Vinted) avec l'e-mail de l'acheteur et sa
@@ -4230,7 +4235,7 @@ export async function traiterEmail(req, res) {
       const dejaServeur = await serveurDejaSonne(conversationDeLEmail(mail), Date.now()).catch(() => false);
       const decisionMsg = dejaServeur ? null : await pushEmailDecide({ sorte: 'message', uid: acc.uid, conv: conversationDeLEmail(mail) });
       if (!dejaServeur && (!decisionMsg || decisionMsg.sonner)) try { await pushOnce({
-        ...texteMessage({ paire, qui, compte: acc.login, extrait }),
+        ...((t) => ({ ...t, body: avecAvertissement(t.body, extrait) }))(texteMessage({ paire, qui, compte: acc.login, extrait })),   // (22 déc.) lien suspect ⇒ dit en tête
         tag: cleEmail || `msg-${cleEntiere}`, url: DESTINATIONS.message({ conv: conversationDeLEmail(mail), compte: acc.uid }),
         _cat: 'message',
       }, null, aliasAncien); } catch (_) {}

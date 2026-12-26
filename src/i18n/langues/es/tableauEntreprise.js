@@ -170,7 +170,7 @@ export default {
   "adm.geste.relire-fil": "Releer el hilo",
   "adm.geste.remettre-en-stock": "Volver a poner en stock",
   "adm.geste.remise-en-stock": "Vuelta al stock",
-  "adm.geste.republier": "Republicar",
+  "adm.geste.republier": "Volver a publicar",
   "adm.geste.suivre": "Seguir",
   "adm.parrains.titre": "Debido a padrinos",
   "adm.parrains.aVerser": "a pagar · {n} listos (desde {seuil})",

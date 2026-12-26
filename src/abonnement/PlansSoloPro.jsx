@@ -8,13 +8,14 @@
 //     plateforme depuis la même carte (confirmation : une fois tous les 30 jours).
 //   · `BandeauCompteVendeur` : la ligne de la coque tant qu'un Solo n'a pas choisi
 //     sa plateforme (rien n'est bridé avant SON choix) ; porte la feuille, que
-//     Paramètres → Abonnement ouvre aussi (`ouvrirQuelCompte`).
+//     Paramètres → Compte et abonnement → Abonnement ouvre aussi (`ouvrirQuelCompte`).
 //   · `VentesHorsPlan` / `VentesAutresHorsPlan` : les ventes des plateformes hors
 //     offre en APERÇU — 3 nettes, le reste flouté, `inert`, aucun geste ; le nombre
 //     de colis à envoyer est DIT (un colis caché est un colis perdu). Rien n'est supprimé.
 // La règle : api/_lib/plan-regle.js. L'état : src/abonnement/planVentes.js.
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { MentionTva } from './MentionTva.jsx';   // (24 déc.) la mention TVA
 import { createPortal } from 'react-dom';
 import { PLATEFORMES_EXTENSION } from '../../api/_lib/plan-regle.js';   // (23 déc.) dérivées de la liste « Bientôt »
 import { comptesHorsPlan, venteHorsPlan, OFFRES, PLATEFORMES, NOMS_PLATEFORMES_SOLO, plateformeValide, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, MOIS_PAYES_ANNUEL } from '../../api/_lib/plan-regle.js';
@@ -94,7 +95,7 @@ export function Pastilles({ valeur, onChange, attendre, desactive, logos = false
   );
 }
 
-// La feuille « Ta plateforme Solo » (bandeau de la coque, Paramètres → Abonnement).
+// La feuille « Ta plateforme Solo » (bandeau de la coque, Paramètres → Compte et abonnement → Abonnement).
 export function QuellePlateforme({ enTete, onFerme }) {
   const x = useAbonnementPublie();
   const ch = plateformeChoisie(x);
@@ -159,7 +160,7 @@ function BlocHors({ cle, site, nom, lignes, aEnvoyer, plateforme, onPro, attrs }
           </li>
         ))}
       </ul>
-      <BoutonBase variante="secondaire" data-apercu-garde="" data-passer-pro="" onClick={onPro}>{tr('plans20.hors.pro', { prix: montant(PRIX_PRO_CENTIMES) })}</BoutonBase>
+      <BoutonBase variante="secondaire" data-apercu-garde="" data-passer-pro="" onClick={onPro}>{tr('plans20.hors.pro', { prix: montant(PRIX_PRO_CENTIMES) })} <MentionTva/></BoutonBase>
     </section>
   );
 }
@@ -219,7 +220,7 @@ export function VentesHorsPlan({ ventes, comptes, aEnvoyer, prix, onPro }) {
 }
 
 // (21 déc.) Les cartes des offres (`OffresSoloPro`), la vitrine (`HerosOffres`) et `phraseEssai` vivent dans ./OffresVitrine.jsx :
-// Paramètres → Abonnement les charge avec son écran ; App (les ventes hors offre, au démarrage) ne charge plus leurs textes.
+// Paramètres → Compte et abonnement → Abonnement les charge avec son écran ; App (les ventes hors offre, au démarrage) ne charge plus leurs textes.
 
 // ── (1er déc., lot formule-annuelle — Julien : « 2 mois offerts ») MENSUEL / ANNUEL ─────────────────────────────────
 // L'option annuelle d'un plan, telle que le serveur l'a rendue (`offres.<plan>.annuel`) : ouverte ⇒ { texte, moisOfferts },
@@ -250,7 +251,7 @@ export function ChoixFormule({ x, plan = 'pro', valeur, onChange, remiseMensuel 
     <div className="vrm-plan-formule" data-formule-choix={valeur}>
       <Segmente libelle={tr('formule.libelle')} valeur={valeur} onChange={onChange}
         options={[{ cle: 'mensuel', libelle: tr('formule.mensuel'), attrs: { 'data-formule': 'mensuel' } }, { cle: 'annuel', libelle: tr('formule.annuel'), attrs: { 'data-formule': 'annuel' } }]}/>
-      <div className="vrm-plan-phrase" data-formule-prix="">{tr('formule.prixAn', { prix: a.texte, n: a.moisOfferts })}</div>
+      <div className="vrm-plan-phrase" data-formule-prix="">{tr('formule.prixAn', { prix: a.texte, n: a.moisOfferts })} <MentionTva x={x}/></div>
       {valeur === 'annuel' && remiseMensuel ? <div className="vrm-plan-phrase" data-formule-remise="">{tr('formule.remiseMensuel')}</div> : null}
     </div>
   );

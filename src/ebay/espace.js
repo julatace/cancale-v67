@@ -23,6 +23,8 @@ export const RUBRIQUES = Object.freeze([
   Object.freeze({ cle: 'auto', sec: 'auto', icone: 'eclair', liste: true }),
   Object.freeze({ cle: 'analyse', sec: 'analyse', icone: 'ampoule', v3: 'stats', liste: true }),   // (9 déc., lot ebay-analyse) src/ebay/AnalyseEbay.jsx
   Object.freeze({ cle: 'stats', sec: 'stats', icone: 'chart', v3: 'stats', liste: true }),   // (22 déc., lot ebay-stats) src/ebay/stats/StatsEbay.jsx
+  Object.freeze({ cle: 'gerer', sec: 'gerer', icone: 'curseurs', liste: true }),   // (23 déc., lot ebay-gestion) src/ebay/gerer/GererEbay.jsx
+  Object.freeze({ cle: 'outils', sec: 'outils', icone: 'pile', liste: true }),      // (22 déc., lot ebay-complet) src/ebay/EbayComplet.jsx
   Object.freeze({ cle: 'offres', sec: 'offres', icone: 'offreAuto' }),
   Object.freeze({ cle: 'messages', sec: 'messages', icone: 'chat' }),
   Object.freeze({ cle: 'sante', sec: 'sante', icone: 'pulse' }),

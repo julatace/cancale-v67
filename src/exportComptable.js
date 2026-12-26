@@ -28,7 +28,11 @@ import { mentionFacture, cleFactureLigne } from './factureAchat.js';
 import { PERIODE_OK, libellePeriode, moisDePeriode, jourFr, eurosTexte } from './registres.js';
 import { moisParis, moisRecents } from './dateParis.js';
 import { valeurSue } from './sommeConnue.js';
+import { echeancesDe, montantDuMois, historiqueConnu } from './tarifsAbonnements.js';   // (24 déc., compta-restes) chaque échéance à SON tarif daté
 import { beneficeReleve } from './vraiBenefice.js';
+// francais-differe: repli dit — (24 déc., train app 7) un texte traduit par l'app (crochet `__vrmTrOu`, src/i18n/index.js) ;
+// copié seul par un audit (sans src/i18n/), le français.
+const dit = (cle, fr, v) => { const f = typeof globalThis !== 'undefined' ? globalThis.__vrmTrOu : null; return typeof f === 'function' ? f(cle, fr, v) : (v ? String(fr).replace(/\{(\w+)\}/g, (m, k) => (k in v ? String(v[k]) : m)) : fr); };
 
 export { libellePeriode };
 export const TYPES_PERIODE = [['mois', 'Mois'], ['trimestre', 'Trimestre'], ['annee', 'Année']];
@@ -208,7 +212,7 @@ export function donneesExportComptable({ periode, recettes = null, achats = null
     aDater, nADater: aDater ? aDater.length : null,
     achats: achatsL, nAchats: achatsL ? achatsL.length : null, sansCout, coutSaisi, manqueAchats: achats ? achats.manque : [],
     nonComptees,
-    depenses: dep ? dep.lignes : null, nDepenses: dep ? dep.lignes.length : null, totalDepenses: dep ? dep.total : null, fixesNonDetailles: dep ? dep.fixes : 0,
+    depenses: dep ? dep.lignes : null, nDepenses: dep ? dep.lignes.length : null, totalDepenses: dep ? dep.total : null, fixesNonDetailles: dep ? dep.fixes : 0, aboTarifActuel: dep ? dep.aboTarifActuel : 0,
     parPlateforme,
   };
 }
@@ -219,7 +223,11 @@ export function donneesExportComptable({ periode, recettes = null, achats = null
 // ponctuelles (`depenses`) et les packs (`packs`) DATÉS dans la période, tels qu'IL les a notés. Les coûts
 // fixes (sans date de début) et les abonnements ne sont pas recopiés ligne à ligne : leur historique n'est
 // pas connu (la règle de Comptabilité les compte « au tarif actuel ») — l'export le DIT (couverture), il ne
-// les invente pas. `compta` : undefined (pas passée) · null (pas lue) ⇒ null ; un objet ⇒ { lignes, total, fixes }.
+// les invente pas.
+// ⚠️ (24 déc., compta-restes, 154) LES ABONNEMENTS SONT DÉTAILLÉS, CHAQUE ÉCHÉANCE À SON TARIF DATÉ : depuis « Nouveau prix »
+// (src/tarifsAbonnements.js), le tarif d'un mois passé est CONNU. Une ligne par échéance de la période (les MÊMES mois que
+// Comptabilité, `echeancesDe`), au tarif de CE mois (`montantDuMois`). Un abonnement sans aucun nouveau prix noté est compté à son
+// seul tarif connu — l'actuel — et l'export le DIT (`aboTarifActuel`). Restent « pas détaillés » : les coûts fixes sans date. `compta` : undefined (pas passée) · null (pas lue) ⇒ null ; un objet ⇒ { lignes, total, fixes }.
 // Une ligne au montant illisible est écartée ET comptée (`illisibles`) — jamais lue « 0 ».
 // Une dépense est dans la période si son MOIS (AAAA-MM, la date qu'il a notée) en est un — la règle de `comptaChargesMois`.
 const DANS = (iso, b) => /^\d{4}-\d{2}-\d{2}/.test(String(iso || '')) && Array.isArray(b.yms) && b.yms.includes(String(iso).slice(0, 7));
@@ -235,10 +243,27 @@ export function depensesPeriode(compta, bornes) {
   };
   for (const x of (Array.isArray(compta.depenses) ? compta.depenses : [])) prendre(x, 'depense');
   for (const x of (Array.isArray(compta.packs) ? compta.packs : [])) prendre(x, 'pack');
+  let aboTarifActuel = 0, aboSansDebut = 0;
+  const yms = Array.isArray(bornes.yms) ? bornes.yms.slice().sort() : [];
+  for (const a of (Array.isArray(compta.abonnements) ? compta.abonnements : [])) {
+    if (!a || typeof a !== 'object') continue;
+    if (!/^\d{4}-\d{2}/.test(String(a.debut || ''))) { aboSansDebut++; continue; }
+    const dans = yms.length ? echeancesDe(a, yms[yms.length - 1]).filter((ym) => yms.includes(ym)) : [];
+    if (!dans.length) continue;
+    const date = !historiqueConnu(a);
+    let pris = false;
+    for (const ym of dans) {
+      const m = montantDuMois(a, ym);
+      if (m == null || !(m > 0)) { illisibles++; continue; }
+      pris = true;
+      lignes.push({ date: jourFr(Date.parse(ym + '-01T12:00:00')), iso: ym + '-01', sorte: 'abonnement', categorie: a.periode === 'an' ? 'annuel' : 'mensuel', libelle: String(a.libelle || a.nom || '').trim() + (date ? ' (tarif actuel)' : ''), montant: m, ticket: false });
+    }
+    if (pris && date) aboTarifActuel++;
+  }
   lignes.sort((a, b) => a.iso.localeCompare(b.iso));
   const total = Math.round(lignes.reduce((t, l) => t + Math.round(l.montant * 100), 0)) / 100;
-  const fixes = (Array.isArray(compta.fixes) ? compta.fixes.length : 0) + (Array.isArray(compta.abonnements) ? compta.abonnements.length : 0);
-  return { lignes, total, fixes, illisibles };
+  const fixes = (Array.isArray(compta.fixes) ? compta.fixes.length : 0) + aboSansDebut;
+  return { lignes, total, fixes, illisibles, aboTarifActuel };
 }
 
 // ── LE REÇU PAR PLATEFORME (les versements de la période) ────────────────────
@@ -276,7 +301,7 @@ export function resumeExport(d) {
   L.push(['Achats de la période', d.nAchats == null ? '—' : String(d.nAchats), 'n-achats']);
   // (11 nov.) La couverture À CÔTÉ du chiffre : « au moins 42,00 € · 1 sur 50 ».
   // (23 nov.) Les dépenses notées : pas lues ⇒ « — » (jamais 0) ; aucune notée ⇒ 0,00 € (lu : il n'en a noté aucune).
-  if (d.nDepenses !== undefined) L.push(['Dépenses notées', d.totalDepenses == null ? '—' : `${eurosTexte(d.totalDepenses)} · ${d.nDepenses} ligne${d.nDepenses > 1 ? 's' : ''}`, 'depenses']);
+  if (d.nDepenses !== undefined) L.push(['Dépenses notées et abonnements', d.totalDepenses == null ? '—' : `${eurosTexte(d.totalDepenses)} · ${d.nDepenses} ligne${d.nDepenses > 1 ? 's' : ''}`, 'depenses']);
   L.push(['Coût d’achat saisi', d.coutSaisi == null ? '—' : `${d.sansCout ? 'au moins ' : ''}${eurosTexte(d.coutSaisi)}${d.sansCout ? ` · ${d.nAchats - d.sansCout} sur ${d.nAchats}` : ''}`, 'cout']);
   return L;
 }
@@ -293,7 +318,8 @@ export function couvertureExport(d) {
   if (!d.ligneLue) L.push('CA déclaré pas encore calculé : ouvre Ventes une fois');
   for (const m of [...(d.manqueVentes || []), ...(d.manqueAchats || [])]) L.push(`pas lu : ${m}`);
   if (d.nDepenses === null) L.push('dépenses notées pas lues (Comptabilité)');
-  if (d.fixesNonDetailles) L.push(`${d.fixesNonDetailles} coût${d.fixesNonDetailles > 1 ? 's' : ''} fixe${d.fixesNonDetailles > 1 ? 's' : ''} ou abonnement${d.fixesNonDetailles > 1 ? 's' : ''} : pas détaillé${d.fixesNonDetailles > 1 ? 's' : ''} ici (historique pas connu, voir Comptabilité)`);
+  if (d.fixesNonDetailles) L.push(d.fixesNonDetailles > 1 ? dit('t7.exp.fixes.n', '{n} coûts fixes sans date : pas détaillés ici (historique pas connu, voir Comptabilité)', { n: d.fixesNonDetailles }) : dit('t7.exp.fixes.1', '{n} coût fixe sans date : pas détaillé ici (historique pas connu, voir Comptabilité)', { n: d.fixesNonDetailles }));
+  if (d.aboTarifActuel) L.push(d.aboTarifActuel > 1 ? dit('t7.exp.abo.n', '{n} abonnements au tarif actuel : aucun nouveau prix noté (Comptabilité → Abonnements)', { n: d.aboTarifActuel }) : dit('t7.exp.abo.1', '{n} abonnement au tarif actuel : aucun nouveau prix noté (Comptabilité → Abonnements)', { n: d.aboTarifActuel }));
   for (const g of (d.parPlateforme || [])) if (g.sansMontant) L.push(`${g.plateforme} : ${g.sansMontant} vente${g.sansMontant > 1 ? 's' : ''} reçue${g.sansMontant > 1 ? 's' : ''} au montant pas lu`);
   if (d.raisonUrssaf) L.push(d.raisonUrssaf);
   if (d.totalVentes != null && d.caDeclare != null && Math.round(d.totalVentes * 100) !== Math.round(d.caDeclare * 100)) L.push('Ventes listées et CA déclaré diffèrent (vente déclarée dans un autre mois, ou Ventes relu depuis)');
@@ -347,9 +373,9 @@ export function csvExportComptable(d) {
   else L.push(['—', 'achats pas lus']);
   if (d.nDepenses !== undefined) {
     L.push([]);
-    L.push(['DÉPENSES NOTÉES DE LA PÉRIODE (Comptabilité)']);
+    L.push(['DÉPENSES NOTÉES ET ABONNEMENTS DE LA PÉRIODE (Comptabilité)']);
     L.push(['Date', 'Sorte', 'Catégorie', 'Libellé', 'Montant (€)', 'Ticket joint']);
-    if (d.depenses) { for (const x of d.depenses) L.push([x.date, x.sorte === 'pack' ? 'pack' : 'dépense', x.categorie, x.libelle, nbT(x.montant), x.ticket ? 'oui' : '']); L.push(['', '', '', 'Total', nbT(d.totalDepenses), '']); }
+    if (d.depenses) { for (const x of d.depenses) L.push([x.date, x.sorte === 'pack' ? 'pack' : x.sorte === 'abonnement' ? 'abonnement' : 'dépense', x.categorie, x.libelle, nbT(x.montant), x.ticket ? 'oui' : '']); L.push(['', '', '', 'Total', nbT(d.totalDepenses), '']); }
     else L.push(['—', 'dépenses pas lues']);
   }
   return '﻿' + L.map((r) => r.map(cel).join(';')).join('\r\n') + '\r\n';

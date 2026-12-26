@@ -261,8 +261,8 @@ export default function AdminTechnique({ entetes = () => ({}), proprio = false }
 
         {!lecture && onglet === 'limites' ? <>
           <Lab>{tr('tec.l.titre')}</Lab>
-          <div className="n-tec-limites" data-tec-limites={d.limites.length}>
-            {[...d.limites].sort((x, y) => (x.casseA == null) - (y.casseA == null) || (x.casseA || 0) - (y.casseA || 0)).map((l) => (
+          <div className="n-tec-limites" data-tec-limites={(d.limites || []).length}>
+            {[...(d.limites || [])].sort((x, y) => (x.casseA == null) - (y.casseA == null) || (x.casseA || 0) - (y.casseA || 0)).map((l) => (
               <div key={l.cle} className={'n-tec-limite' + (pr && pr.cle === l.cle ? ' is-premiere' : '')} data-tec-limite={l.cle} data-casse={l.casseA == null ? '' : l.casseA}>
                 <div className="n-tec-limite-tete">
                   <span className="n-tec-limite-nom">{nomLimite(l.cle)}<small>{tr('tec.l.sorte.' + l.sorte)}</small></span>
@@ -284,10 +284,17 @@ export default function AdminTechnique({ entetes = () => ({}), proprio = false }
 
         {!lecture && onglet === 'fiabilite' ? (() => {
           const f = d.fiabilite;
-          if (!f || !f.mesures) return <PasSu raison={R.fiabilite}/>;
+          // (24 déc.) Les cassures où le VENDEUR n'a rien à faire (« On corrige ») : plus poussées chez lui, montrées ici.
+          const P = Array.isArray(d.pannesSite) ? d.pannesSite : null;
+          const pannes = d.pannesSite === undefined ? null : <>
+            <Lab>{tr('tec.f.pannes')}</Lab>
+            {P == null ? <PasSu raison={R.pannesSite}/> : P.length ? <ListeChiffres attrs={{ 'data-tec-pannes': P.length }} lignes={P.map((x) => ({ cle: x.cle, libelle: `${x.site} · ${x.flux.join(', ') || '—'}`, valeur: tr('tec.f.pannes.ligne', { n: nombre(x.vendeurs), jour: jourCourt(jourParis(Date.parse(x.depuis))) }) }))}/> : <p className="n-tec-note" data-tec-pannes="0">{tr('tec.f.pannes.vide')}</p>}
+          </>;
+          if (!f || !f.mesures) return <>{pannes}<PasSu raison={R.fiabilite}/></>;
           const tj = (f.tendance || []).filter((x) => x.partSur != null);
           const auj = tj.length ? tj[tj.length - 1] : null;
           return <>
+            {pannes}
             <GrandChiffre libelle={tr('tec.f.titre')} valeur={auj ? pctTxt(auj.partSur) : null} sous={tr('tec.f.sous', { n: nombre(f.mesures) })} attrs={{ 'data-tec-fiab-heros': auj ? String(auj.partSur) : '' }}/>
             <Lab>{tr('tec.f.notions')}</Lab>
             <Barres plafond={100} attrs={{ 'data-tec-fiab-notions': f.notions.length }} lignes={f.notions.map((o) => ({ cle: o.notion, libelle: o.notion, n: o.partSur, texte: `${pctTxt(o.partSur)} · ${nombre(o.utilisateurs)}` }))}/>

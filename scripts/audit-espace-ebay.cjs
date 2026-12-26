@@ -101,7 +101,7 @@ async function juger(racine) {
   dit(!par.E && !('E' in apart) && !par.F && !('F' in apart), 'M7 pas une vente (non payée, annulée) ⇒ ni comptée ni à part', Object.keys(par).concat(Object.keys(apart)));
   dit(rc && rc.total === 130.5 && rc.partiel === true && rc.frais === 19.5, 'M8 total 86,50 + 44 = 130,50 € « au moins » (3 à part), frais 19,50 €', rc && { total: rc.total, frais: rc.frais, partiel: rc.partiel });
   dit(E.recuParCommande(null, recu) === null && E.recuParCommande(cmd, null) === null, 'M9 commandes pas lues ⇒ null (l’écran garde sa lecture d’eBay), jamais 0');
-  dit(/const RECU_EBAY = Object\.freeze\(\{ de: \(o\) => montantRecuEbay\(o\)/.test(app) && /recu=\{opts\.aller\?RECU_EBAY:null\}/.test(app), 'M10 l’onglet passe LA règle de l’app (`montantRecuEbay`), aucune copie');
+  dit(/const RECU_EBAY = Object\.freeze\(\{ de: \(o\) => montantRecuEbay\(o\)/.test(app) && /recu=\{opts\.aller\?recuEbayDuCompte\(ref\):null\}/.test(app) && /if \(dev === 'EUR'\) return RECU_EBAY;/.test(app), 'M10 l’onglet passe LA règle de l’app (`montantRecuEbay`), aucune copie — un compte en euros garde RECU_EBAY (23 déc. : hors euro, `recuEbayEn`, égale en euros, audit-ebay-devise)');
 
   // ── E : §2.8, l'étiquette et le port ──
   const tab = (L('src/ecrans/EspaceEbay.jsx') || '').replace(/\/\/[^\n]*/g, '');
@@ -117,7 +117,7 @@ async function juger(racine) {
   const tabSrc = L('src/ecrans/EspaceEbay.jsx') || '';
   const espSrc = L('src/ebay/EspaceEbay.jsx') || '';
   const listees = Array.isArray(E.RUBRIQUES) ? E.RUBRIQUES.filter((r) => r.liste).map((r) => r.cle) : [];
-  dit(JSON.stringify(listees) === JSON.stringify(['annonces', 'commandes', 'argent', 'acheteurs', 'retours', 'auto', 'analyse', 'stats']), 'V1 la liste : Annonces, Commandes, Argent, Acheteurs, Retours, Automatismes, Analyse (lot ebay-analyse), Statistiques (lot ebay-stats)', listees);
+  dit(JSON.stringify(listees) === JSON.stringify(['annonces', 'commandes', 'argent', 'acheteurs', 'retours', 'auto', 'analyse', 'stats', 'gerer', 'outils']), 'V1 la liste : Annonces, Commandes, Argent, Acheteurs, Retours, Automatismes, Analyse (lot ebay-analyse), Statistiques (lot ebay-stats), Gérer (lot ebay-gestion, 23 déc.), Stock et outils (lot ebay-complet, 22 déc.)', listees);
   const rubSrc = (tabSrc.match(/function Rubriques\([\s\S]*?\n}\n/) || [''])[0];   // (10 déc.) la règle vaut pour la LISTE des rubriques
   dit(/<LigneListe [^>]*fin="chevron"/.test(rubSrc) && !/sousTitre=|\bsous=\{/.test(rubSrc), 'V2 une rangée = une icône, UN mot, le chevron ; aucun sous-titre');
   // (11 déc. nuit, Julien : « tu peux faire encore mieux ») Chaque nombre UNE fois (§7) : à envoyer, en ligne, offres et messages
@@ -143,10 +143,12 @@ async function juger(racine) {
   const fnCase = (accueilSrc.match(/function CaseEbay\([\s\S]*?\n}\n/) || [''])[0];
   dit(/useChoixSession\('vrm_ebe_partie', 'accueil', VUES\)/.test(tabSrc) && (fnTete.match(/variante="plein"/g) || []).length === 1 && /avecPublier && onPublier/.test(fnTete) && /\{tete\(true\)\}/.test(vAcc) && /\{tete\(false\)\}/.test(vPart) && !/tete\(true\)/.test(vPart)
     && (fnAcc.match(/variante="plein"/g) || []).length === 1 && /\{neuf && onPublier \? <div className="vrm-ebe-publier[^"]*" data-ebe-publier-plein=""><Bouton variante="plein"/.test(fnAcc) && /avecPublier && onPublier && !neufVu/.test(fnTete) && (vAcc.match(/variante="plein"/g) || []).length === 0 && (vPart.match(/variante="plein"/g) || []).length === 0
-    && /rendre\('tableau'/.test(vAcc) && /<CaseEbay /.test(fnAcc) && /data-ebe-partie-choix=\{c\.partie/.test(fnCase) && /cle: 'ventes'[^\n]*r\.aExpedier/.test(fnAcc) && /cle: 'offres'[^\n]*of\.n/.test(fnAcc) && /cle: 'messages'[^\n]*ms\.n/.test(fnAcc)
-    && (fnAcc.match(/valeur=\{/g) || []).length === 1 && /data-ebe-geste/.test(fnAcc) && !/rendre\('tableau'/.test(vPart) && /data-ebe-accueil-retour/.test(vPart),
-    'V3c l’accueil par défaut : le geste du moment, la grille des parties (chaque nombre dans SA case), UN plein « Publier » dans la tête ; une partie seule avec « ‹ eBay »', { acc: vAcc.length, fn: fnAcc.length, part: vPart.length });
-  dit(/\{!opts\.aller && \['tableau'[^\n]*<TeteSite /.test(app) && /opts\.aller\?null:<GuidesEbay ids=\{\['offre'\]\}\/>/.test(app), 'V4 dans l’onglet : ni logo ni phrase d’en-tête (TeteSite, guides), un seul titre');
+    && /rendre\('tableau'/.test(vAcc) && /<CaseEbay /.test(fnAcc) && /data-ebe-partie-choix=\{c\.partie/.test(fnCase) && /cle: 'ventes'[^\n]*partie: \['ventes'\]/.test(fnAcc) && /cle: 'offres', n: pret && t\.offres/.test(L('src/ebay/EspaceEbay.jsx') || '') && /cle: 'messages'[^\n]*ms\.n/.test(fnAcc)
+    && (fnAcc.match(/valeur=\{/g) || []).length === 1 && /data-ebe-geste/.test(fnAcc) && /rendre\('tableau'/.test(vPart) && /data-ebe-accueil-retour/.test(vPart),
+    // (23 déc., ebay « bande de chiffres ») Les nombres (à envoyer, offres, messages) sont dans la BANDE en haut de l'onglet, la même sur
+    // l'accueil et dans chaque partie (`rendre('tableau'`) ; la case « Ventes » / « Offres » ouvre sa partie (« voir »).
+    'V3c l’accueil par défaut : le geste du moment, la grille des parties, la bande de chiffres (accueil et parties), UN plein « Publier » dans la tête ; une partie seule avec « ‹ eBay »', { acc: vAcc.length, fn: fnAcc.length, part: vPart.length });
+  dit(/\{!opts\.aller && (?:!\(lireEspacePage\(\)[^\n]*?\) && )?\['tableau'[^\n]*<TeteSite /.test(app) && /opts\.aller\?null:<GuidesEbay ids=\{\['offre'\]\}\/>/.test(app), 'V4 dans l’onglet : ni logo ni phrase d’en-tête (TeteSite, guides), un seul titre');
 
   // (11 déc., choix de Julien) Le geste du haut de l'accueil eBay est « Imprimer le bordereau » : eBay fournit l'étiquette
   // PRÉPAYÉE (§2.8), VRM n'achète rien. Jugé sur la clé et sa valeur dans les 5 langues, et l'icône d'imprimante.

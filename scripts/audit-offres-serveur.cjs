@@ -44,7 +44,7 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
 const MUTATIONS = [
   ['quota ignoré au plafond', 'api/_lib/offres-serveur.js', '  if (n < 0) return { ok: false, status: 429,', '  if (false) return { ok: false, status: 429,'],
   ['compteur muet ⇒ permis', 'api/_lib/offres-serveur.js', "  if (n === null) return { ok: false, status: 503, plan: p.plan, raison: 'pas-su', message: PHRASES.pasSu };", "  if (n === null) return { ok: true, status: 200, plan: p.plan, quota: null };"],
-  ['clé du geste oubliée', 'api/_lib/offres-serveur.js', "  const n = await prendreQuota(owner, d.quota, maintenant, cle && CLE_GESTE.test(String(cle)) ? String(cle) : null);", '  const n = await prendreQuota(owner, d.quota, maintenant, null);'],
+  ['clé du geste oubliée', 'api/_lib/offres-serveur.js', '  const cleOk = cle && CLE_GESTE.test(String(cle)) ? String(cle) : null;', '  const cleOk = null;'],
   ['plan lu de la demande', 'api/_lib/offres-serveur.js', "  const d = await decisionServeur(u.id, acc, sorte, site, {", "  const d = corps && corps.plan === 'pro' ? { ok: true, status: 200 } : await decisionServeur(u.id, acc, sorte, site, {"],
   // (« deux essais sur le même compte » est tenu deux fois : la lecture ET la clé primaire de `essais_sans_carte` ;
   //  retirer l'une laisse l'autre refuser — c'est voulu. On réaffaiblit ici le marquage des AUTRES identités.)
@@ -60,6 +60,8 @@ const MUTATIONS = [
   ['facture lue à l’ancienne seulement', 'api/_lib/offres-serveur.js', '  const brutSub = (facture && facture.parent && facture.parent.subscription_details && facture.parent.subscription_details.subscription) || (facture && facture.subscription);', '  const brutSub = facture && facture.subscription;'],
   // (22 déc., 17 h 53) L'essai sur TOUTES les offres payantes, UN par compte.
   ['10 € sans essai', 'api/_lib/plan-regle.js', 'export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO, PLAN_ILLIMITE]);', 'export const PLANS_ESSAI = Object.freeze([PLAN_PRO, PLAN_ILLIMITE]);'],
+  // (24 déc., Julien : « Toutes les offres ») 24,99 € a son essai : retiré de la liste ⇒ rouge.
+  ['25 € sans essai', 'api/_lib/plan-regle.js', 'export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO, PLAN_ILLIMITE]);', 'export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO]);'],
   // (17 h 53) UN essai par compte, toutes offres confondues : trois barrières (ligne du compte, e-mail / compte Vinted marqués,
   // clé primaire `owner`). La mutation les rend TOUTES « par offre » : un second essai d'une autre offre doit être refusé.
   ['second essai possible (autre offre, même compte)', 'api/_lib/offres-serveur.js',
@@ -243,7 +245,8 @@ const req = ({ mode, jwt, corps }) => {
   // Vestiaire et eBay aux clients AVANT toute règle d'offre. Les règles d'offre ci-dessous jugent le jour où Julien les
   // ouvre : elles tournent sur une COPIE de l'arbre où l'interrupteur vaut les quatre plateformes (rien d'autre ne change).
   // La porte elle-même est jugée à part (« Vinted seul ») sur l'arbre réel, et par scripts/audit-vinted-seul.cjs.
-  const VS_AVANT = "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted']);";
+  // (24 déc., OUVERTURE d'eBay) l'arbre réel vaut ['vinted', 'ebay'] : la copie ouvre aussi Leboncoin et Vestiaire, pour juger les offres.
+  const VS_AVANT = "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted', 'ebay']);";
   let RACINE_PLANS = RACINE;
   {
     const f = path.join(RACINE, 'api', '_lib', 'plateformes-ouvertes.js');
@@ -396,7 +399,10 @@ const req = ({ mode, jwt, corps }) => {
   await essaie('E1', async () => {
     remise();
     const t0 = Date.now();
-    const r = await appel('essai-sans-carte', 'aa.bb.E', { plan: 'pro' });
+    // (24 déc., offres par site) Ici Vinted ET eBay sont ouverts : sans site choisi, l'essai est refusé (jamais deviné) — le client envoie le sien.
+    const r0 = await appel('essai-sans-carte', 'aa.bb.E', { plan: 'pro' });
+    dit(r0.code === 400 && r0.corps && r0.corps.raison === 'plateforme', '(24 déc.) deux versions ouvertes, aucun site choisi : essai refusé (le site n’est jamais deviné)', JSON.stringify([r0.code, r0.corps]));
+    const r = await appel('essai-sans-carte', 'aa.bb.E', { plan: 'pro', plateforme: 'vinted' });
     const e = base.essais[E];
     const duree = e ? Date.parse(e.fin) - Date.parse(e.debut) : 0;
     dit(r.code === 200 && r.corps.ok && e && e.plan === 'pro' && Math.abs(duree - 3 * 86400000) < 5000 && Date.parse(e.debut) >= t0 - 5000,
@@ -404,23 +410,29 @@ const req = ({ mode, jwt, corps }) => {
     dit(base.marques.includes('email:e@exemple.test') && base.marques.includes('vinted:7001'), '… son e-mail vérifié et son compte Vinted sont marqués « essai utilisé »', base.marques.join(','));
     const p1 = await permis('aa.bb.E', 'auto', 'vinted'), p2 = await permis('aa.bb.E', 'kops', 'vinted', { verifier: true }), p1b = await permis('aa.bb.E', 'auto', 'ebay');
     dit(p1.code === 200 && p1.corps.plan === 'pro' && p2.code === 200 && p1b.code === 403, 'pendant l’essai à 20 € : tout VRM sur SA plateforme (Vinted), Kops compris ; eBay non', JSON.stringify([p1.corps, p2.corps, p1b.code]));
-    const r2 = await appel('essai-sans-carte', 'aa.bb.E', { plan: 'pro' });
+    const r2 = await appel('essai-sans-carte', 'aa.bb.E', { plan: 'pro', plateforme: 'vinted' });
     dit(r2.code === 409 && r2.corps.raison === 'essai-utilise', 'un 2e essai sur le même compte : refusé', JSON.stringify([r2.code, r2.corps]));
     base.essais[E] = { ...base.essais[E], debut: '2026-12-01T00:00:00Z', fin: '2026-12-04T00:00:00Z' };
     const p3 = await permis('aa.bb.E', 'auto', 'vinted'), p4 = await permis('aa.bb.E', 'republier', 'vinted', { cle: 'r' });
     dit(p3.code === 403 && p4.code === 200 && p4.corps.plan === 'gratuit', 'essai fini : retour seul au Gratuit, rien prélevé (aucun appel à Stripe)', JSON.stringify([p3.corps, p4.corps]));
-    const r3 = await appel('essai-sans-carte', 'aa.bb.E2', { plan: 'pro' });
+    const r3 = await appel('essai-sans-carte', 'aa.bb.E2', { plan: 'pro', plateforme: 'vinted' });
     dit(r3.code === 403 && r3.corps.raison === 'email' && !base.essais[E2], 'e-mail pas confirmé : refusé', JSON.stringify([r3.code, r3.corps]));
     base.consommes.add('email:deja@exemple.test');
-    const r4 = await appel('essai-sans-carte', 'aa.bb.E3', { plan: 'pro' });
+    const r4 = await appel('essai-sans-carte', 'aa.bb.E3', { plan: 'pro', plateforme: 'vinted' });
     dit(r4.code === 409 && r4.corps.raison === 'essai-utilise' && !base.essais[E3], 'un autre compte VRM avec un e-mail déjà utilisé : refusé', JSON.stringify([r4.code, r4.corps]));
     base.consommes.add('vinted:7003');
-    const r5 = await appel('essai-sans-carte', 'aa.bb.E4', { plan: 'pro' });
+    const r5 = await appel('essai-sans-carte', 'aa.bb.E4', { plan: 'pro', plateforme: 'vinted' });
     dit(r5.code === 409 && !base.essais[E4], 'un compte Vinted déjà utilisé pour un essai (autre e-mail) : refusé', JSON.stringify([r5.code, r5.corps]));
     base.consommes.clear(); base.pannes.registre = true;
-    const r6 = await appel('essai-sans-carte', 'aa.bb.E4', { plan: 'pro' });
+    const r6 = await appel('essai-sans-carte', 'aa.bb.E4', { plan: 'pro', plateforme: 'vinted' });
     dit(r6.code === 503 && !base.essais[E4], 'registre muet : pas d’essai (jamais un faux cadeau)', JSON.stringify([r6.code, r6.corps]));
     base.pannes.registre = false;
+    // (24 déc., Julien : « Toutes les offres ») l'essai de 3 jours vaut aussi pour 24,99 € (eBay ouvert sur cette copie ;
+    // tant qu'eBay est « Bientôt », la route le dit en 409 `bientot`, jamais par `PLANS_ESSAI`).
+    const r6i = await appel('essai-sans-carte', 'aa.bb.E4', { plan: 'illimite' });
+    const ei = base.essais[E4];
+    dit(r6i.code === 200 && r6i.corps.ok === true && ei && ei.plan === 'illimite' && Math.abs(Date.parse(ei.fin) - Date.parse(ei.debut) - 3 * 86400000) < 5000,
+      'essai à 24,99 € : commence, 3 jours, rangé par le serveur (24 déc. : toutes les offres)', JSON.stringify([r6i.code, r6i.corps, ei]));
     // (22 déc., 17 h 53, décision de Julien) L'essai couvre TOUTES les offres payantes : l'offre à 10 € a SON essai.
     const r8 = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'solo', plateforme: 'leboncoin' });
     const r8b = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'gratuit' });
@@ -429,22 +441,23 @@ const req = ({ mode, jwt, corps }) => {
     // liste est refusé ici ; eBay FERMÉ à l'essai est jugé sur l'ARBRE RÉEL juste après (PLATEFORMES_EXTENSION = ['vinted']).
     const r7e = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'extension', plateforme: 'depop' });
     const PR = await import('file://' + path.join(RACINE, 'api', '_lib', 'plan-regle.js'));
-    dit(JSON.stringify(PR.PLATEFORMES_EXTENSION) === JSON.stringify(['vinted']), 'arbre réel : l’essai à 9,99 / 19,99 € ne propose que Vinted (eBay « Bientôt », refusé)', JSON.stringify(PR.PLATEFORMES_EXTENSION));
+    dit(JSON.stringify(PR.PLATEFORMES_EXTENSION) === JSON.stringify(['vinted', 'ebay']), 'arbre réel : l’essai à 9,99 / 19,99 € propose Vinted et eBay (ouverture du 24 déc.), jamais Leboncoin ni Vestiaire', JSON.stringify(PR.PLATEFORMES_EXTENSION));
     const r7 = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'extension', plateforme: 'vinted' });
     const pT = await permis('aa.bb.T', 'auto', 'vinted'), pTe = await permis('aa.bb.T', 'auto', 'ebay'), pTia = await permis('aa.bb.T', 'ia', 'vinted');
     dit(r7e.code === 400 && r7.code === 200 && base.essais[T] && base.essais[T].plan === 'extension' && base.essais[T].plateforme === 'vinted' && pT.code === 200 && pT.corps.plan === 'extension' && pTe.code === 403,
       '(17 h 53) l’offre à 9,99 € A son essai de 3 jours sans carte, sur SA plateforme (Vinted ; plateforme hors liste refusée)', JSON.stringify([r7e.code, r7.code, base.essais[T], pT.code, pTe.code, pTia.code]));
     // UN essai par compte, TOUTES offres confondues : après 10 €, ni 20 € ni 25 € ; e-mail ou compte Vinted déjà marqués : refusé.
-    const r7b = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'pro' }), r7c = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'illimite' });
-    dit(r7b.code === 409 && r7c.code === 409 && r7b.corps.raison === 'essai-utilise' && base.essais[T].plan === 'extension', 'un second essai (autre offre, même compte) : refusé, le premier reste', `${r7b.code} · ${r7c.code}`);
+    const r7b = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'pro', plateforme: 'vinted' }), r7c = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'illimite' });
+    // (24 déc., Julien : « Toutes les offres ») 24,99 € A son essai : après celui à 9,99 €, refusé comme second essai (409), plus d'office (400).
+    dit(r7b.code === 409 && r7c.code === 409 && r7b.corps.raison === 'essai-utilise' && r7c.corps.raison === 'essai-utilise' && base.essais[T].plan === 'extension', 'un second essai (19,99 € ou 24,99 €, même compte) : refusé, le premier reste', `${r7b.code} · ${r7c.code}`);
     base.consommes.add('email:deja@exemple.test');
-    const r7d = await appel('essai-sans-carte', 'aa.bb.E3', { plan: 'illimite' });
-    dit(r7d.code === 409 && !base.essais[E3], 'un second essai à 25 € par un autre compte VRM au même e-mail : refusé', `${r7d.code}`);
+    const r7d = await appel('essai-sans-carte', 'aa.bb.E3', { plan: 'pro', plateforme: 'vinted' });
+    dit(r7d.code === 409 && !base.essais[E3], 'un second essai à 19,99 € par un autre compte VRM au même e-mail : refusé', `${r7d.code}`);
     delete base.essais[T];
     base.abonnements[T] = { statut: 'active', fin_periode: null, plan: 'pro' };
-    const r9 = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'pro' });
+    const r9 = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'pro', plateforme: 'vinted' });
     dit(r9.code === 409 && !base.essais[T], 'déjà abonné : pas d’essai', `${r9.code}`);
-    const r10 = await appel('essai-sans-carte', 'aa.bb.P', { plan: 'pro' });
+    const r10 = await appel('essai-sans-carte', 'aa.bb.P', { plan: 'pro', plateforme: 'vinted' });
     dit(r10.code === 409 && !base.essais[PROP], 'le propriétaire : rien à essayer', `${r10.code}`);
   });
 
@@ -549,7 +562,7 @@ const req = ({ mode, jwt, corps }) => {
     dit((await R({})) === null, 'coupon de bienvenue absent chez Stripe : aucune remise (jamais promise sans être posée)');
     const compte = fs.readFileSync(path.join(RACINE, 'api', 'compte.js'), 'utf8');
     const nAppels = (compte.match(/await remisePremierPaiement\(\{/g) || []).length;
-    dit(nAppels === 2 && /remisePremierMois: remise1 && !remise1\.pasSu \? \{ source: remise1\.source, pourcent: remise1\.pourcent, premierMoisSeul: remise1\.premierMoisSeul \}/.test(compte) && /\n  if \(remise1\) \{\n    params\.discounts = \[\{ coupon: remise1\.coupon \}\];/.test(compte) && /codePartenaire: \(\) => remiseCodePartenaire\(u\.id\), stripeApi \}\);\n  if \(remise1 && remise1\.pasSu\) return repondre\(res, 503/.test(compte),
+    dit(nAppels === 2 && /remisePremierMois: remise1 && !remise1\.pasSu \? \{ source: remise1\.source, pourcent: remise1\.pourcent, premierMoisSeul: remise1\.premierMoisSeul \}/.test(compte) && /\n  if \(remise1\) \{\n    params\.discounts = \[\{ coupon: remise1\.coupon \}\];/.test(compte) && /codePartenaire: \(\) => remiseCodePartenaire\(u\.id\), stripeApi(?:, places: \(\) => placesLancement\(stripeApi\))? \}\);\n  if \(remise1 && remise1\.pasSu\) return repondre\(res, 503/.test(compte),
       'api/compte.js : le paiement pose le coupon de CETTE règle, et mode=abonnement la rend à l’écran (une règle, deux lecteurs)', `appels=${nAppels}`);
     const A = await import('file://' + path.join(RACINE, 'src', 'abonnement', 'recapPaiement.js'));
     const LANC = (premiers, restantes) => ({ places: 100, restantes, pourcent: 10, premiers: { places: 20, restantes: premiers, pourcent: 30 } });
@@ -587,9 +600,17 @@ const req = ({ mode, jwt, corps }) => {
     // (23 déc., option B, Julien : « c'est à partir de 19,99 la compta ») l'Argent (compta, Statistiques, Ma semaine) n'est plus
     //    un aperçu flouté au Gratuit : la carte « dès 19,99 € » le REMPLACE (porteCompta, aucun montant dans la page).
     const PORTE = ['compta', 'dashboard', 'semaine', 'comptabilite'];
-    dit(DONNEES.filter((t) => !PORTE.includes(t)).every((t) => ap(gratuit, t).actif) && SANS.every((t) => !ap(gratuit, t).actif)
-      && PORTE.every((t) => { const r = ap(gratuit, t); return !r.actif && r.raison === 'compta'; }),
-      'Gratuit : tout VRM en aperçu (Aujourd’hui, Ventes, Achats, Annonces…), l’Argent remplacé par la carte « dès 19,99 € », écrans sans donnée ouverts');
+    // (23 déc. soir, lot achats-sans-kops — Julien : « tu peux voir le détail, mais pas la somme et les calculs qui vont avec »)
+    //    le DÉTAIL du Gratuit est NET (`ECRANS_DETAIL_GRATUIT` : Aujourd'hui, Ventes, Achats, litiges, Annonces, comptes) ; les
+    //    autres écrans à données (messages, stock, colis) restent en aperçu ; ancien abonné : tout en aperçu « ancien ».
+    const DETAIL = A.ECRANS_DETAIL_GRATUIT.filter((t) => !PORTE.includes(t));
+    // (23 déc., arbitrage n° 2) + Messages (lus nets, réponses à la main) et l'impression des bordereaux (`cat_bord`).
+    dit(['journee', 'ventes', 'achats', 'annonces', 'messages', 'cat_bord'].every((t) => DETAIL.includes(t))
+      && DETAIL.every((t) => { const r = ap(gratuit, t); return !r.actif && r.raison == null; })
+      && DONNEES.filter((t) => !PORTE.includes(t) && !DETAIL.includes(t)).every((t) => ap(gratuit, t).actif) && SANS.every((t) => !ap(gratuit, t).actif)
+      && PORTE.every((t) => { const r = ap(gratuit, t); return !r.actif && r.raison === 'compta'; })
+      && ['journee', 'ventes', 'achats', 'annonces'].every((t) => ap({ ...gratuit, finAncien: '2026-12-01T00:00:00.000Z' }, t).raison === 'ancien'),
+      'Gratuit : le détail net (Aujourd’hui, Ventes, Achats, Annonces, Messages, bordereaux), l’Argent remplacé par la carte « dès 19,99 € », stock et colis en aperçu, écrans sans donnée ouverts');
     // (21 déc. soir, Julien) Extension : ses colis et l'impression de ses bordereaux nets (Colis, bordereaux, expédition,
     //    retraits) ; ventes, achats, annonces, Aujourd'hui, compta, stats, messages, stock en aperçu avec SA carte.
     // (22 déc., QA D1) Ces colis vivent dans Ventes (« À envoyer ») et Achats (« À retirer ») : deux écrans RÉELS en aperçu avec
@@ -599,8 +620,8 @@ const req = ({ mode, jwt, corps }) => {
     // (22 déc. soir, grille du 22 déc.) 9,99 € = tout VRM sans IA : AUCUN écran en aperçu, aucune carte d'offre ; la base dit
     //    « pas d'accès » (068 pas appliquée) ⇒ la règle du 8 nov. (lecture seule), jamais SA carte « Dans l'offre Tout VRM ».
     const ZONES = ['achats'];
-    dit(DONNEES.every((t) => !ap(ext, t).actif) && SANS.every((t) => !ap(ext, t).actif) && ['ventes', 'annonces'].every((t) => ap(gratuit, t).actif),
-      '9,99 € : TOUS les écrans nets (Aujourd’hui, Ventes, Achats, Argent, Annonces, Stock…), floutés au Gratuit', JSON.stringify(DONNEES.filter((t) => ap(ext, t).actif)));
+    dit(DONNEES.every((t) => !ap(ext, t).actif) && SANS.every((t) => !ap(ext, t).actif) && ['stock'].every((t) => ap(gratuit, t).actif) && !ap(gratuit, 'messages').actif,
+      '9,99 € : TOUS les écrans nets (Aujourd’hui, Ventes, Achats, Argent, Annonces…), stock en aperçu au Gratuit, messages nets', JSON.stringify(DONNEES.filter((t) => ap(ext, t).actif)));
     dit(ZONES.every((t) => !ap(gratuit, t).zoneNette), 'Gratuit : aucune zone nette');
     dit(DONNEES.every((t) => ap({ ...ext, acces: false }, t).raison !== 'extension'), '9,99 €, la base dit « pas d’accès VRM » : jamais la carte « Dans l’offre Tout VRM »');
     dit(!ap(gratuit, 'automatisations').actif && !ap(ext, 'automatisations').actif,
@@ -626,8 +647,8 @@ const req = ({ mode, jwt, corps }) => {
   if (RACINE_PLANS !== RACINE) {
     const OSr = await import('file://' + path.join(RACINE, 'api', '_lib', 'offres-serveur.js'));
     const cli = [];
-    for (const site of ['leboncoin', 'vestiaire', 'ebay']) cli.push(await OSr.decisionServeur('aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', { proprietaire: false, obligatoire: false }, 'clic', site, {}));
-    dit(cli.every((d) => d && d.ok === false && d.raison === 'bientot'), 'Vinted seul (arbre réel) : un client ⇒ « bientot » sur Leboncoin, Vestiaire, eBay', JSON.stringify(cli.map((d) => d && d.raison)));
+    for (const site of ['leboncoin', 'vestiaire']) cli.push(await OSr.decisionServeur('aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', { proprietaire: false, obligatoire: false }, 'clic', site, {}));
+    dit(cli.every((d) => d && d.ok === false && d.raison === 'bientot'), 'arbre réel : un client ⇒ « bientot » sur Leboncoin et Vestiaire (eBay ouvert le 24 déc.)', JSON.stringify(cli.map((d) => d && d.raison)));
   }
   process.exit(ko ? 1 : 0);
 })();

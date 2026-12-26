@@ -132,4 +132,10 @@ html:root:root:root:root:root:root:root:root body .dm .dm-pied .n-bouton[data-pn
   .dm-pi-vise { fill: none; stroke: var(--n-encre); stroke-width: 2.2; }
   .dm-pas-texte { margin: 0; display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.35; }
   .dm-pas-texte .dm-num { flex: none; }
+  /* (24 déc., accueil-installation) VRM sur l'écran d'accueil : la feuille du système, l'icône de VRM (à l'encre), un trait fin. */
+  .dm-pi-feuille { fill: var(--n-carte); stroke: var(--n-encre-2); stroke-width: 1.4; }
+  .dm-pi-icone { fill: var(--n-encre); }
+  .dm-pi-sur-icone { stroke: var(--n-carte); stroke-width: 2; }
+  .dm-pi-trait.dm-pi-fin, .dm-pi-boite.dm-pi-fin { stroke-width: 1.6; }
+  .dm-pas-seul { grid-template-columns: 96px 1fr; }
 }

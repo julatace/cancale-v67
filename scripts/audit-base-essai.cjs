@@ -28,7 +28,7 @@ if (process.argv.includes('--prouve')) {
     ['tout repasse à chaque fois', 'scripts/essai/appliquer-migrations.mjs', '    if (faites.has(nom)) continue;\n', ''],
     ['un échec n’arrête rien', 'scripts/essai/appliquer-migrations.mjs', "console.log(`  ${n} migration(s) appliquée(s) avant l’arrêt ; relancer reprend à ${nom}.`); return 1; }", '}'],
     ['sans les ponts', 'scripts/essai/appliquer-migrations.mjs', "const sql = (fs.existsSync(pont) ?", 'const sql = (false ?'],
-    ['l’UID de Julien gardé', 'scripts/essai/appliquer-migrations.mjs', ".replace(/74eea6e7-f060-46b6-b9c7-d500cedf4738/g, uid)", ''],
+    ['l’UID de Julien gardé', 'scripts/essai/appliquer-migrations.mjs', ".replace(/<UID_JULIEN>/g, uid)", ''],
     ['le workflow planifié', '.github/workflows/base-essai.yml', 'on:\n  workflow_dispatch:', "on:\n  push:\n    branches: [main]\n  workflow_dispatch:"],
   ];
   let rouges = 0;

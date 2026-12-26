@@ -11,7 +11,7 @@
 import React from 'react';
 import { Groupe, Rangee, Pourquoi } from './natif/index.js';
 import { tr } from './i18n/index.js';
-import { sbAuth } from './App.jsx';
+import { sbAuth, SUPABASE_URL } from './App.jsx';
 import { requeteJsonBornee } from './requeteJsonBornee.js';
 import { sondesToutVaBien } from './toutVaBienSondes.js';
 
@@ -23,16 +23,20 @@ const lireJson = async (url, init, delai = 10000) => {
 
 // `etat` : celui de `useEtatCapture({ complet: true })`. Rend { sante, reception, favoris } (trois états chacun).
 export function useLecturesSondes(etat) {
-  const [lu, setLu] = React.useState({ sante: undefined, reception: undefined, favoris: undefined });
+  const [lu, setLu] = React.useState({ sante: undefined, reception: undefined, favoris: undefined, ebayDirect: undefined });
   const tour = etat && etat.at;
   const comptes = etat ? etat.vinted : undefined;
   const cle = Array.isArray(comptes) ? comptes.filter((c) => !c.masque && !c.banni).map((c) => c.id).join(',') : String(comptes);
   React.useEffect(() => {
     if (!tour) return undefined;
     let mort = false;
-    setLu({ sante: undefined, reception: undefined, favoris: undefined });
+    setLu({ sante: undefined, reception: undefined, favoris: undefined, ebayDirect: undefined });
     const poser = (k, v) => { if (!mort) setLu((x) => ({ ...x, [k]: v })); };
-    lireJson('/api/sante').then((j) => poser('sante', j && j.ok === true ? j : null));
+    lireJson('/api/sante', { headers: sbAuth() }).then((j) => {   // (24 déc., n° 71) avec SA session (chiffrement du jeton eBay)
+      poser('sante', j && j.ok === true ? j : null); if (j && j.ok === true && j.ebay !== undefined) import('./ebay/quotaEbay.js').then((m) => m.publierQuotaEbay(j.ebay)).catch(() => {}); });
+    // (24 déc., ebay-quota) « En direct » : SA ligne `ebay_direct` (VRM, aucun appel à eBay), projetée ; ratée ⇒ null.
+    lireJson(`${SUPABASE_URL}/rest/v1/app_data?id=eq.ebay_direct&select=ab:data->abonnements,recu:data->>recuLe&limit=1`, { headers: sbAuth() })
+      .then((j) => poser('ebayDirect', !Array.isArray(j) ? null : j[0] ? { actif: Object.values((j[0].ab && typeof j[0].ab === 'object') ? j[0].ab : {}).some((a) => a && a.actif === true), recu: j[0].recu || null } : { actif: false, recu: null }));
     lireJson('/api/email-rattacher?mode=reception', { headers: sbAuth() }, 15000).then((j) => poser('reception', j && j.ok === true ? j : null));
     if (!Array.isArray(comptes)) poser('favoris', comptes === undefined ? undefined : null);
     else {
@@ -108,5 +112,5 @@ export function SondesToutVaBien({ sondes, faire, gesteDe }) {
 export function calculerSondes({ etat, nav, lectures, attendue, quand, passuSites }) {
   const contact = Array.isArray(etat.appareils) && etat.appareils.length ? Math.max(...etat.appareils.map((a) => a.at || 0)) || null : null;
   return sondesToutVaBien({ nav, contact, attendue, quand, lignes: etat.lignes, pannes: etat.pannes, passuSites, appareils: etat.appareils,
-    reception: lectures.reception, sante: lectures.sante, favoris: lectures.favoris, maintenant: etat.maintenant });
+    reception: lectures.reception, sante: lectures.sante, favoris: lectures.favoris, ebayDirect: lectures.ebayDirect, maintenant: etat.maintenant });
 }

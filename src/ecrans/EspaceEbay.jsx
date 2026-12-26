@@ -175,7 +175,9 @@ export function dernieresVentesEbay(commandes, garder, recuDe, max = 4) {
   });
 }
 
-const DEPART_REUSSIR = Object.freeze(['compte', 'politiques', 'annonce', 'conformes']);
+// (23 déc., lot ebay-bases) Relier et les règles de vente sont les étapes 1 et 2 de « Bien démarrer » (src/ebay/Demarrage.jsx) : plus
+// redites ici (les huit points dépliés les gardent).
+const DEPART_REUSSIR = Object.freeze(['annonce', 'conformes']);
 export const PARTIES = Object.freeze(['annonces', 'ventes', 'echanges', 'chiffres']);
 // (11 déc. nuit, Julien : « l'onglet eBay est nul et incompréhensible ») L'ACCUEIL d'abord : en 3 secondes ce qui est en ligne, ce
 // qu'il y a à faire, comment publier — les cases, UN bouton plein « Publier un article », puis des rangées (Annonces · Ventes ·
@@ -202,6 +204,8 @@ const PARTIE_DE_SECTION = Object.freeze({ annonces: ['annonces', 'enligne'], ven
 // `onCloudReady` : les bulles attendent le nuage (un autre appareil qui les a fermées ne les remontre pas) ; `publication` :
 // { appel, comptes, compte, defauts, typeCompte, corpsCompte } pour l'assistant (la route eBay de l'app, jamais une autre).
 import IdentiteSite, { directionIdentite } from './IdentiteSite.jsx';
+import { DemarrageEbay, FraicheurEbay, useEtatEbayDemarrage } from '../ebay/Demarrage.jsx';   // (23 déc., lot ebay-bases) 3 étapes, « eBay à jour »
+import BandeEbay from '../ebay/BandeEbay.jsx';   // (24 déc., propositions 27 et 29) UNE bande de chiffres en haut de l'onglet
 
 export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier = null, baseKO = false, load = null, save = null, onCloudReady = null, publication = null, lirePolitiques = null, compteNom = '' }) {
   const rub = rubriqueDe(sub);
@@ -230,6 +234,16 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     if (onSub && sub) onSub(null);
     try { window.scrollTo({ top: 0 }); } catch (_) {}
   }, [setPartie, onSub, sub]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (24 déc., audit train 7 I1) UN seul retour : au téléphone, le rond « ‹ » de la coque ramène d'abord à l'accueil d'eBay
+  // (une partie ou une rubrique ouverte), puis au Menu ; le lien « ‹ eBay » ne reste qu'à l'ordinateur (pas de rond là-bas).
+  React.useEffect(() => {
+    const f = (ev) => {
+      if (publier) return;
+      if (sub && String(sub).startsWith('espace:')) { ev.preventDefault(); ouvrir(null); return; }
+      if (partie && partie !== 'accueil') { ev.preventDefault(); montrerPartie('accueil'); }
+    };
+    window.addEventListener('vrm:v4-retour', f); return () => window.removeEventListener('vrm:v4-retour', f);
+  }, [publier, sub, partie, ouvrir, montrerPartie]);
   const onPublier = React.useCallback(() => {
     montrerPartie('annonces', 'brouillons');
     let n = 0;
@@ -290,6 +304,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
   // (11 déc. nuit, « 3 gros blocs au plus ») « Pour bien réussir » ne s'affiche sur l'accueil que tant qu'une étape de DÉPART reste à
   // faire (relier, règles de vente, 1re annonce, annonces conformes) ; le reste (envois, offres, messages, niveau) est dans les cases
   // et la ligne du robot.
+  const lectureDem = useEtatEbayDemarrage(relie === true && !baseKO);
   const reussir = React.useCallback(({ tableau, aExpedier, enLigne }) => { const pts = pointsReussir({ relie, politiques: lirePolitiques ? politiques : null, enLigne, tableau, aExpedier }); return !pts.some((x) => x.etat === 'afaire' && DEPART_REUSSIR.includes(x.cle)) ? null : (
     <Reussir points={pts}
       onGeste={(g) => {
@@ -333,8 +348,8 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     const argent = av || mo;
     const etatAuto = load ? (() => { try { const v = load('vrm_ebay_auto_actif', null); return v === true ? 'allumes' : v === false ? 'eteints' : 'regler'; } catch (_) { return 'regler'; } })() : 'regler';
     const cases = [
-      { cle: 'ventes', icone: 'camion', partie: ['ventes'], n: r.aExpedier === undefined ? undefined : Number.isFinite(r.aExpedier) ? r.aExpedier : null, unite: 'ebe.g.u.ventes', info: n > 0 ? r.delai || '' : '', action: n > 0 },
-      { cle: 'offres', icone: 'euro', partie: ['echanges', 'offres'], n: of === undefined ? undefined : of ? of.n : null, plus: !!(of && of.auMoins), unite: 'ebe.g.u.offres' },
+      { cle: 'ventes', icone: 'camion', partie: ['ventes'], n: 'voir', unite: 'ebe.g.u.ventes', info: n > 0 ? r.delai || '' : '', action: n > 0 },
+      { cle: 'offres', icone: 'euro', partie: ['echanges', 'offres'], n: 'voir', unite: 'ebe.g.u.offres' },
       { cle: 'messages', icone: 'message', partie: ['echanges', 'messages'], n: ms === undefined ? undefined : ms ? ms.n : null, plus: !!(ms && ms.auMoins), unite: 'ebe.g.u.messages' },
       // Annonces : le nombre « en ligne » est dans le bloc d'identité ; la case dit ses OBSERVATEURS (lus), sinon « Voir ».
       // (20 déc., coordinateur) Titrée « Observateurs · sur tes annonces » (pas « 8 Annonces », qui contredisait « 3 en ligne ») ; le nombre
@@ -349,7 +364,13 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     const ventes = dernieresVentesEbay(r.commandes, r.garder, r.recuDe);
     return (
       <>
-        {dir ? <IdentiteSite site="ebay" direction={dir} ligne={compteNom || ''} qui={compteNom || ''} enLigne={r.enLigne ? r.enLigne.n : r.enLigne}/> : null}
+        {/* (24 déc., propositions 27 et 29) LA BANDE en haut : En ligne · À envoyer · Offres · Ventes ce mois, chacun ouvre SA partie. Ces
+            nombres ne sont plus redits dessous (ni l'enseigne ni les cases) : chaque nombre UNE fois sur l'écran (§7). */}
+        <BandeEbay donnees={{ enLigne: r.enLigne, aExpedier: r.aExpedier, offres: of, commandes: r.commandes === undefined ? undefined : r.commandes, garder: r.garder }} onAller={montrerPartie}/>
+        {dir ? <IdentiteSite site="ebay" direction={dir} ligne={compteNom || ''} qui={compteNom || ''}/> : null}
+        {/* (23 déc., lot ebay-bases) « eBay à jour il y a 2 min » + Actualiser, puis les 3 étapes du départ tant qu'une reste. */}
+        <FraicheurEbay lecture={lectureDem}/>
+        <DemarrageEbay relie={relie} politiques={lirePolitiques ? politiques : null} onRelier={onRelier} lecture={lectureDem}/>
         {n > 0 ? (
           <ListeGroupee attrs={{ 'data-ebe-geste': 'envoyer' }}>
             {/* (11 déc., choix de Julien) « Imprimer le bordereau » : eBay fournit l'étiquette PRÉPAYÉE (l'acheteur a payé le
@@ -387,8 +408,12 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
         </ListeGroupee>
       </>
     );
-  }, [onPublier, ouvrirVente, montrerPartie, compteNom, ouvrir, load]);
+  }, [onPublier, ouvrirVente, montrerPartie, compteNom, ouvrir, load, lectureDem, relie, politiques, lirePolitiques, onRelier]);
   const espace = React.useMemo(() => ({ rubriques: null, mode, onCase: (k) => montrerPartie(k), reussir, conseil, accueil }), [mode, montrerPartie, reussir, conseil, accueil]);
+  // (24 déc., propositions 27 et 29) Dans une partie : la MÊME bande, lue par le même tableau (src/ebay/EspaceEbay.jsx, gardé 3 min par
+  // compte : changer de partie ne relit pas eBay) ; rien d'autre de l'accueil au-dessus de la partie.
+  const espaceBande = React.useMemo(() => ({ rubriques: null, mode, onCase: (k) => montrerPartie(k),
+    accueil: (r) => <BandeEbay actif={partie} donnees={{ enLigne: r.enLigne, aExpedier: r.aExpedier, offres: r.offres === undefined ? undefined : r.offres && Number.isFinite(r.offres.n) ? r.offres : null, commandes: r.commandes, garder: r.garder }} onAller={montrerPartie}/> }), [mode, montrerPartie, partie]);
   React.useEffect(() => { if (rub || publier) { try { window.scrollTo({ top: 0 }); } catch (_) {} } }, [rub && rub.cle, publier]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Les bulles de CET écran (la première fois seulement), posées une fois l'écran dessiné (leurs cibles existent alors).
   const ecran = publier ? 'publier' : rub ? rub.cle : 'jour';
@@ -423,7 +448,9 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
       <ListeGroupee attrs={{ 'data-ebe-etat': 'pas-relie', 'aria-label': tr('ebe.pasrelie.libelle') }}>
         {APPORTS.map((k) => <LigneListe key={k} icone={<IconeV3 nom={ICONE_PARTIE[k]}/>} titre={tr('ebe.pasrelie.' + k)} attrsCorps={{ 'data-ebe-apport': k }}/>)}
       </ListeGroupee>
-      <div className="vrm-ebe-publier" data-ebe-relier-zone=""><Bouton variante="plein" onClick={onRelier || undefined} attrs={{ 'data-ebe-relier': '', 'data-ebe-relier-plein': '' }}>{tr('ebe.relier')}</Bouton></div>
+      {/* (24 déc., audit qualité) « Relier mon compte eBay » ouvre la connexion d'eBay TOUT DE SUITE (route `authurl`, comme Réglages →
+          Connexions) ; avant, il menait à « Comptes et sites » où il fallait encore toucher « Connecter ». Repli : les réglages d'eBay. */}
+      <div className="vrm-ebe-publier" data-ebe-relier-zone=""><Bouton variante="plein" onClick={() => import('../mesSites/MesSites.jsx').then((m) => m.relierEbay()).catch(() => { if (onRelier) onRelier(); })} attrs={{ 'data-ebe-relier': '', 'data-ebe-relier-plein': '' }}>{tr('ebe.relier')}</Bouton></div>
       <Pourquoi attrs={{ 'data-ebe-relier-pourquoi': '' }}>{tr('ebe.pasrelie.pourquoi')}</Pourquoi>
     </div>
   );
@@ -464,6 +491,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
       <>
         {tete(false)}
         <PlaceRobot ecran="ebay"/>
+        {rendre ? rendre('tableau', { aller, sansSelecteur: true, bande: true, espace: espaceBande }) : null}
         {/* (20 déc., refonte) UNE rangée de navigation : « ‹ eBay » puis les quatre parties en TUILES (rayon 10, la choisie un peu plus
             claire avec sa diode — jamais une capsule blanche), comme les onglets des grands sites. */}
         <nav ref={refParties} className="vrm-ebe-parties vrm-ebe-nav" data-ebe-parties={partie} aria-label={tr('ebe.s.libelle')}>

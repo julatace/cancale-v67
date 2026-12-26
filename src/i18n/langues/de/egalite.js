@@ -3,7 +3,7 @@ export default {
   "egalite.titre": "Anzeigen",
   "egalite.chercher": "Nr., Titel, Konto",
   "egalite.chercherNom": "Eine Anzeige suchen",
-  "egalite.publier": "Neuer Artikel",
+  "egalite.publier": "Neue Anzeige erstellen",
   "egalite.actions": "Aktionen",
   "egalite.aRegler": "Zu klären",
   "egalite.aRelier": "zu verknüpfen",
@@ -91,7 +91,7 @@ export default {
   "egalite.action.baisser.phrase": "Du wählst die Senkung und siehst jeden neuen Preis vor dem Senden; VRM liest den Preis danach auf der Seite neu.",
   "egalite.action.modifier": "Artikel bearbeiten",
   "egalite.action.modifier.phrase": "Titel, Beschreibung, Preis und Größe direkt bearbeitet; du siehst vorher → nachher.",
-  "egalite.action.partout": "Woanders einstellen…",
+  "egalite.action.partout": "Woanders veröffentlichen",
   "egalite.action.partout.phrase": "Die angehakten Anzeigen zu deinen anderen Seiten, aus ihrem Datenblatt: gleiche Nr., gleicher Kauf.",
   "egalite.action.vintedSeul": "Nur für eine Vinted-Anzeige",
   "egalite.action.verifVinted": "Vinted prüft sie",
@@ -121,13 +121,11 @@ export default {
   "egalite.d.bloque.phrase": "Letzte bekannte Anzeigen dieses Kontos. Nicht in den Summen, keine Aktionen.",
   "egalite.d.bloque.phraseDate": "Letzte bekannte Anzeigen ({d}). Nicht in den Summen, keine Aktionen.",
   "egalite.d.bloque.aucunGeste": "Gesperrtes Konto: Hier wird nichts gemacht. Du kannst das Blatt öffnen.",
-  "egalite.d.regler.relier": "{n} zu verknüpfen",
-  "egalite.d.regler.achat": "{n} Einkaufspreise",
   "egalite.d.aReglerN": {"one": "{n} zu erledigen", "other": "{n} zu erledigen"},
   // (1er déc., lot debutant-1) le menu « Actions » rangé (src/natif/menuActionsAnnonces.js)
   "egm.g.publier": "Veröffentlichen",
   "egm.g.vendre": "Verkaufen",
-  "egm.nouvel": "Neuer Artikel",
+  "egm.nouvel": "Neue Anzeige erstellen",
   "egm.partout": "Andere Seite",
   "egm.agent": "Veröffentlichungs-Assistent",
   "egm.prixSites": "Preis überall",
@@ -140,5 +138,8 @@ export default {
   "egm.mini.unParUn": "Einzeln",
   "egm.mini.aConfirmer": {"one": "{n} zu bestätigen", "other": "{n} zu bestätigen"},
   "egm.mini.pourquoi": "Warum",
-  "egm.mini.aConfirmerPourquoi": "Vor mehr als 24 h gelesen: weder gezählt noch aufgeführt. Öffne deinen Kleiderschrank auf vinted.fr, um sie neu zu lesen."
+  "egm.mini.aConfirmerPourquoi": "Vor mehr als 24 h gelesen: weder gezählt noch aufgeführt. Öffne deinen Kleiderschrank auf vinted.fr, um sie neu zu lesen.",
+  "egalite.jamaisLu": "Noch nicht gelesen",
+  "egalite.jamaisLu.ligne": "Öffne deinen Vinted-Kleiderschrank: Die Erweiterung liest ihn.",
+  "egalite.jamaisLu.pied": "Noch nicht gelesen: {noms}"
 };

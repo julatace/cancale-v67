@@ -51,18 +51,6 @@ function NumeroSuivi({ suivi }) {
 const Manque = ({ l }) => (l && l.manque ? <span className="n-tt-vide-cellule" data-achat-manque={l.manque} title={tr('as.manque.' + l.manque)} aria-label={tr('as.manque.' + l.manque)}>—</span> : null);
 const joursAvant = (jour) => { const t = Date.parse(jour + 'T23:59:59'); return Number.isFinite(t) ? Math.floor((t - Date.now()) / 86400000) : null; };
 const jourCourt = (jour) => { try { return jour ? new Date(jour + 'T12:00:00').toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) : ''; } catch (_) { return ''; } };
-// Le POINT entier : son nom (gras), son adresse (rue, code postal, ville), puis son identifiant et ses horaires s'ils sont lus.
-function PointEntier({ p, compact = false }) {
-  if (!p) return null;
-  return (
-    <span className="ac-point" data-achat-point={p.cle || ''} data-achat-point-id={p.pointId || undefined}>
-      <span className="ac-point-nom">{p.nom}{p.consigne ? <span className="ac-point-sorte"> · {tr('ac.consigne')}</span> : null}</span>
-      {p.adresse ? <span className="ac-point-adresse" data-achat-adresse="">{p.adresse}</span> : <span className="ac-point-adresse" data-achat-adresse-manque="" title={tr('ac.adresseManque')}>{tr('ac.adresseManque')}</span>}
-      {!compact && (p.pointId || p.horaires) ? <span className="ac-point-plus">{[p.pointId ? tr('ac.pointId', { id: p.pointId }) : '', p.horaires || ''].filter(Boolean).join(' · ')}</span> : null}
-      {p.conflit ? <span className="ac-point-plus" data-achat-point-conflit="">{tr('ac.deuxAdresses')}</span> : null}
-    </span>
-  );
-}
 // (1er déc., coordinateur : « sous Point relais, les lignes affichent 111222 — c'est le code ») La colonne « Code » : le CODE DE RETRAIT
 // en chiffres tabulaires et la date limite LUE ; sous l'intertitre de SON point, la date du point n'est pas redite. Le POINT vit dans
 // l'intertitre, dans le filtre « Point relais » et dans la colonne « Point relais » (cachée, au choix dans « Colonnes »).

@@ -95,15 +95,18 @@ const ecouter = async (s) => { await new Promise((r) => s.listen(0, '127.0.0.1',
     });
     // (21 déc.) Les cartes des offres : Gratuit, Extension et Tout VRM (`pro`), chacune AU prix de la source, écrit sur la carte.
     const carte = (cle, P) => { const c = m.offres.find(([k]) => k === cle); return !!c && c[1] === P.virgule && new RegExp(`${P.motif}\\s?€`).test(c[2]); };
-    // (23 déc., train app 6 — grille 10 / 20 / 25 €, choix A) Quatre cartes : la 4ᵉ (24,99 €, toutes les plateformes) est au prix de la
-    // source ET dit « bientôt » sur la carte (elle ne se paie pas encore : le serveur répond « bientot »).
-    m.illimite = carte('illimite', PX.ILLIMITE) && /bient[ôo]t/i.test((m.offres.find(([k]) => k === 'illimite') || [])[2] || '');
+    // (23 déc., train app 6 — grille 10 / 20 / 25 €, choix A) Quatre cartes : la 4ᵉ (24,99 €, toutes les plateformes) est au prix de la source.
+    // (24 déc., ebay-lancement) Le « bientôt » de cette carte suit la SOURCE UNIQUE des plateformes ouvertes (PX.EBAY_OUVERT,
+    // api/_lib/plateformes-ouvertes.js) : eBay fermé ⇒ la carte dit « bientôt » (elle ne se paie pas encore) ; eBay ouvert à tous
+    // ⇒ les textes « eBay bientôt » tombent (forme `@ebayOuvert`, garde audit-ebay-ouverture-textes.cjs) et la carte NE dit PLUS « bientôt ».
+    const txtIllimite = (m.offres.find(([k]) => k === 'illimite') || [])[2] || '';
+    m.illimite = carte('illimite', PX.ILLIMITE) && (PX.EBAY_OUVERT ? !/bient[ôo]t/i.test(txtIllimite) : /bient[ôo]t/i.test(txtIllimite));
     m.solo = carte('extension', PX.EXTENSION) && new RegExp(`${PX.EXTENSION.motif}\\s?€`).test(m.texte) && m.offres.length === 4 && m.illimite;
     m.pro = carte('pro', PX.PRO) && new RegExp(`${PX.PRO.motif}\\s?€`).test(m.texte);
     assert.deepEqual(m.verts, [], 'du vert peint sur l’accueil (5 déc. : ardoise, vert = hausse seule)');
     assert.deepEqual(m.orphelines, [], 'ponctuation seule en début de ligne : ' + JSON.stringify(m.orphelines));
     assert.ok(m.deborde <= 0, `la page déborde de ${m.deborde} px`);
-    assert.ok(m.solo && m.pro, `les prix exacts (${PX.EXTENSION.virgule} €, ${PX.PRO.virgule} €, ${PX.ILLIMITE.virgule} € « bientôt », api/_lib/plan-offres.js) — cartes lues : ${JSON.stringify(m.offres.map(([k, p, t]) => [k, p, k === 'illimite' ? t.slice(0, 160) : '']))}`);
+    assert.ok(m.solo && m.pro, `les prix exacts (${PX.EXTENSION.virgule} €, ${PX.PRO.virgule} €, ${PX.ILLIMITE.virgule} € ${PX.EBAY_OUVERT ? 'sans « bientôt » (eBay ouvert)' : '« bientôt »'}, api/_lib/plan-offres.js) — cartes lues : ${JSON.stringify(m.offres.map(([k, p, t]) => [k, p, k === 'illimite' ? t.slice(0, 160) : '']))}`);
     assert.deepEqual(erreurs, []);
     await ctx.close();
   });

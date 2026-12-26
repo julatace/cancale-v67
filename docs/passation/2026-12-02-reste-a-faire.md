@@ -110,12 +110,12 @@ multi-comptes (« Cops »/Kops, ou VTools/V-Tools), l'extension pourrait, quand 
 outil, récupérer **tous les achats** de ces comptes, leurs **n° de suivi**, transporteurs, états,
 et tout ce qu'il faut pour que VRM marche (Achats, retraits, prix d'achat, Relier).
 Captures envoyées : une app web (mobile) avec « Pro », barre « Flux · Filtres · Comptes · Achats ·
-Messages · Plus » ; messages par compte (ex. `kenellecancale35`) ; commande « Payé » avec la boîte
+Messages · Plus » ; messages par compte (ex. `vendeurx_g`) ; commande « Payé » avec la boîte
 Vinted « Vérifie ta commande avant le … » ; « Suivi du colis » (BRT, n°, « Completed », frise
 datée) ; « Détails du produit » (ITEM ID, ID vendeur, prix + frais, total, catégorie, marque,
 taille, état, pays).
 ⚠️ Une de ces captures montrait un message Vinted « **Compte bloqué : Activité frauduleuse** » au
-compte `kenellecancale35` (2 jours avant le 1er déc.) — signalé à Julien.
+compte `vendeurx_g` (2 jours avant le 1er déc.) — signalé à Julien.
 
 ### 3.2 Ce qui est fait : PR #1635 (phase 1, extension 5.486.0 → à renuméroter ≥ 5.493)
 - **Domaines trouvés par recherche, non confirmés** : Kops = `getkops.com` (Trustpilot, Apify,

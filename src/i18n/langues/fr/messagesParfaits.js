@@ -33,7 +33,7 @@ export default {
   "mparf.contre.sansPlancher": "Aucun plancher connu pour cette paire (ni prix mini ni prix d’achat).",
   "mparf.contre.sansPlancher.art": "Aucun plancher connu pour cet article (ni prix mini ni prix d’achat).",
   "mparf.contre.de.mini": "ton prix mini",
-  "mparf.contre.de.achat": "achat + 10 %",
+  "mparf.contre.de.achat": "ta règle générale",
   "mparf.contre.de.aucun": "aucun",
   "mparf.contre.forcer": "Je veux quand même proposer ce prix sous mon plancher",
   "mparf.contre.forcerSans": "Je veux proposer ce prix sans plancher connu",

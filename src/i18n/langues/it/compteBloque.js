@@ -12,6 +12,13 @@ export default {
   "compteBloque.remisSansN": "{nom} è sbloccato: i suoi annunci sono ripristinati",
   "compteBloque.remisTexte": "Di nuovo nei totali; le sue azioni automatiche riprendono secondo le tue impostazioni.",
   "compteBloque.ok": "OK",
+  // (24 déc., compte-bloque-republier) republier sur un autre compte
+  "compteBloque.republierSur": "Ripubblica i miei {n} annunci su {cible}",
+  "compteBloque.republierSur1": "Ripubblica il mio annuncio su {cible}",
+  "compteBloque.republierAutre1": "Ripubblica il mio annuncio su un altro account",
+  "compteBloque.republierSurSansN": "Ripubblica i miei annunci su {cible}",
+  "compteBloque.republierAutre": "Ripubblica i miei {n} annunci su un altro account",
+  "compteBloque.republierAutreSansN": "Ripubblica i miei annunci su un altro account",
   "compteBloque.enPause": {"one": "{n} annuncio in pausa · account bloccato ({nom})", "other": "{n} annunci in pausa · account bloccato ({nom})"},
   "compteBloque.enPausePlusieurs": {"one": "{n} annuncio in pausa · account bloccati", "other": "{n} annunci in pausa · account bloccati"},
   "compteBloque.annonce": "Avviso di VRM",

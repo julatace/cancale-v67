@@ -108,8 +108,11 @@ async function main() {
   dit(MA.total === Math.round(SV.venduPeriode(sansAlice, b).eur * 100) && MA.parts.every((p) => p.ventes.every((v) => v.plateforme !== 'Vinted')), 'R6 compte écarté (retiré par la coque) : absent de toutes les parts');
   const stats = sansCom(lire('src/ecrans/Stats.jsx'));
   dit(/function RepartitionsArgentBranche[\s\S]{0,200}liveStats\.venduPasSu \? null : liveStats\.venduLignes/.test(stats), 'R6 l’écran lit LA population de la tuile (`liveStats.venduLignes`, comptes écartés déjà retirés)');
-  dit(/bornesPeriode\(periode, Date\.now\(\)\)/.test(stats) && /<RepartitionsArgentBranche[^>]*periode=\{periodeVue\}/.test(stats) && /<RepartitionsArgentBranche[^>]*periode=\{fenV4\}/.test(stats),
-    'R6 la carte et les anneaux suivent le sélecteur d’Argent (ordinateur `periodeVue`, téléphone `fenV4`)');
+  dit(/bornesPeriode\(periode, Date\.now\(\)\)/.test(stats) && /<RepartitionsArgentBranche[^>]*periode=\{periodeVue\}/.test(stats)
+    // (24 déc., stats-retouches) Depuis le 21 déc. (« Statistiques s'ouvre directement sur Ventes | Achats »), le téléphone rend la MÊME
+    // page que l'ordinateur (`return pageAvant`) : une seule carte, sur `periodeVue`. S'il revient une page à part, elle suit `fenV4`.
+    && (/<RepartitionsArgentBranche[^>]*periode=\{fenV4\}/.test(stats) || /void fenV4;[^\n]*\n\s*return pageAvant;/.test(stats)),
+    'R6 la carte et les anneaux suivent le sélecteur d’Argent (`periodeVue` ; téléphone : la même page, ou `fenV4` sur une page à part)');
 
   // R7 eBay
   const e = (d, f, cur = 'EUR') => ({ paymentSummary: { totalDueSeller: { value: String(d), currency: cur } }, totalMarketplaceFee: { value: String(f), currency: cur } });

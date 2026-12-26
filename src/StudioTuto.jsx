@@ -118,7 +118,7 @@ export default function StudioTuto({ reglage: reglage0, famille: famille0, onFin
       <ol className="vrm-tuto-points" aria-label={tr('tuto.progression', { k: i + 1, n: etapes.length })}>
         {etapes.map((e, k) => <li key={e} data-actif={k === i ? '1' : undefined} data-fait={k < i ? '1' : undefined}/>)}
       </ol>
-      {i < 5 ? <button type="button" className="sb-lien vrm-tuto-passer" data-tuto-passer="" onClick={() => setI(5)}>{tr('tuto.passer')}</button> : <span className="vrm-tuto-passer"/>}
+      {i < 5 ? <button type="button" className="sb-lien vrm-tuto-passer" data-tuto-passer="" onClick={() => setI(5)}>{tr('tuto.passerCourt')}</button> : <span className="vrm-tuto-passer"/>}
     </div>
   );
   const titre = (k) => <h2 className="vrm-tuto-titre" tabIndex={-1} ref={titreRef} data-tuto-titre="">{tr(k)}</h2>;

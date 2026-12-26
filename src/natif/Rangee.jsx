@@ -45,6 +45,7 @@ import { tr } from '../i18n/index.js';
 import { cx, mouvementReduit } from './outils.js';
 import { Glyphe } from './icones.jsx';
 import { Interrupteur } from './Interrupteur.jsx';
+import { departPermis, sensGeste, xVisuel, baseReprise, relache } from './balayage.js';   // (22 déc., finitions) le bord d'iOS, le sens, la reprise en plein vol
 
 // `image` (ajout du 19 nov.) : un nœud qui dessine la photo lui-même (l'app passe sa <PhotoVinted> : sans référent,
 // relais de l'extension quand l'adresse Vinted a expiré) ; il remplit le cadre, la photo absente reste l'icône.
@@ -87,10 +88,11 @@ export function Vignette({ src: srcRecu = '', alt = '', taille = 56, icone = nul
 // indisponible, attrs ; une case `role="switch"` comme avant).
 export { Interrupteur };
 
+// (22 déc.) Un retour léger quand l'action franche part, si l'appareil sait vibrer (Android ; iOS l'ignore sans erreur).
+const vibrer = () => { try { if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(12); } catch (_) {} };
 // Une seule rangée ouverte à la fois, dans toute la page.
 let _fermerOuverte = null;
-const SEUIL = 10;        // px avant de décider que c'est un balayage (et pas un défilement)
-const VITESSE = 0.35;    // px/ms : un coup sec ouvre ou referme, quelle que soit la position
+// (22 déc., finitions-22dec) Le seuil (10 px), le sens (|dx| > 1,4 |dy|), la vitesse (0,35 px/ms) et le bord d'iOS : src/natif/balayage.js.
 
 export function Rangee({ titre, sousTitre = '', sousLignes = 1, valeur = null, valeurForte = false, detailValeur = '', vignette = null, icone = null, plaque = null,
   pastille = null, pastilleSous = null, fin = null, interrupteur = null, lignes = 1, onClick = null, href = '', actions = null, ton = 'neutre', selectionnee = false,
@@ -160,15 +162,20 @@ export function Rangee({ titre, sousTitre = '', sousLignes = 1, valeur = null, v
 
   const bas = (e) => {
     if (!aActions || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    // (22 déc.) Le bord gauche de l'écran est au retour arrière d'iOS : un appui au doigt qui y commence n'est jamais un balayage.
+    if (!departPermis(e.clientX, e.pointerType)) return;
     geste.current = { id: e.pointerId, x0: e.clientX, y0: e.clientY, base: ouverte ? -largeur() : 0, actif: false, x: 0, pts: [{ x: e.clientX, t: e.timeStamp }] };
   };
   const bouge = (e) => {
     const g = geste.current; if (!g || g.id !== e.pointerId) return;
     const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
     if (!g.actif) {
-      if (Math.abs(dx) < SEUIL && Math.abs(dy) < SEUIL) return;
-      if (Math.abs(dy) > Math.abs(dx)) { geste.current = null; return; }   // c'est un défilement : on laisse faire
+      const sens = sensGeste(dx, dy);
+      if (!sens) return;
+      if (sens === 'v') { geste.current = null; return; }   // c'est un défilement : on laisse faire
       g.actif = true;
+      // (22 déc.) INTERRUPTIBLE : la rangée encore dans son ressort est reprise là où elle EST à l'écran (jamais un saut).
+      g.base = baseReprise(xVisuel(refCorps.current), dx);
       try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
       // (7 déc., « carte restée à moitié glissée ») LE FILET : si le « lever » n'arrive pas à la rangée (capture perdue, rangée
       // redessinée sous le doigt), la fenêtre le reçoit et la rangée se pose quand même — jamais entre deux.
@@ -200,9 +207,9 @@ export function Rangee({ titre, sousTitre = '', sousLignes = 1, valeur = null, v
     const v = b.t > a.t ? (b.x - a.x) / (b.t - a.t) : 0;            // px/ms, négatif = vers la gauche
     const w = largeur(), total = refRangee.current ? refRangee.current.offsetWidth : w;
     const franc = actions.find((x) => x.franc);
-    if (franc && e.type !== 'pointercancel' && g.x < -total * 0.6) { fermer(false); if (franc.onClick) franc.onClick(); return; }
-    const ouvre = e.type !== 'pointercancel' && (v < -VITESSE || (v <= VITESSE && g.x < -w / 2));
-    if (ouvre) ouvrir(false); else fermer(false);
+    const d = relache({ x: g.x, w, total, v, franc: !!franc, annule: e.type === 'pointercancel' });
+    if (d === 'franc') { fermer(false); vibrer(); if (franc.onClick) franc.onClick(); return; }
+    if (d === 'ouvrir') ouvrir(false); else fermer(false);
   };
   const clic = (e) => {
     if (avaleClic.current) { e.preventDefault(); e.stopPropagation(); return; }

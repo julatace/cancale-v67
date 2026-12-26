@@ -43,6 +43,15 @@ const MUTATIONS = [
   ['« Ma configuration » se rouvre seule', 'src/App.jsx', "plateformes:load(CLE_PLATEFORMES,null) })) return;", "plateformes:load(CLE_PLATEFORMES,null) })) { configAuto.current=true; setConfigSeule(null); setConfigOuverte(true); }"],
   ['la configuration passe avant ses chiffres', 'src/App.jsx', "if (mode === 'cachee') return <>{sinon}<ReprendreConfiguration/></>;", "if (mode === 'cachee') return <><ReprendreConfiguration/>{sinon}</>;"],
   ['la proposition redevient un gros bouton', 'src/App.jsx', "sousLignes={2} fin=\"chevron\"\n      onClick={() => { try { window.dispatchEvent(new Event('vrm:configuration'));", "sousLignes={2} fin={<Bouton variante=\"primaire\">Commencer</Bouton>}\n      onClick={() => { try { window.dispatchEvent(new Event('vrm:configuration'));"],
+  ['eBay seul : plus de premier résultat', 'src/premierResultat/regle.js', "    if (!s.includes('ebay')) return 'inutile';\n    return ebay === 'lu' ? 'lu' : ebay === 'passu' ? 'passu' : 'attend';", "    return 'inutile';"],
+  ['eBay « lu » pendant l’import', 'src/premierResultat/regle.js', "(l.importFini === true || l.importFini === null)", "(l.importFini !== false)"],
+  ['eBay : terminée comptée en ligne', 'src/premierResultat/regle.js', "  if (Number.isFinite(fin) && fin < maintenant) return false;\n", ""],
+  ['eBay : offres pas lues ⇒ 0', 'src/premierResultat/regle.js', "offres = items.length && !lues.length ? null :", "offres = false ? null :"],
+  ['eBay : offres partielles dites complètes', 'src/premierResultat/regle.js', "auMoins: partiel || lues.length < items.length };", "auMoins: partiel };"],
+  ['eBay : commandes pas lues ⇒ 0', 'src/premierResultat/regle.js', "  let aExpedier = e.commandes === undefined ? undefined : null;", "  let aExpedier = e.commandes === undefined ? undefined : { n: 0, auMoins: false };"],
+  ['eBay : à expédier sans la règle de Colis', 'src/premierResultat/regle.js', "aExpedier = c ? { n: c.aPoster.length,", "aExpedier = c ? { n: e.commandes.length,"],
+  ['articles réunis par le titre', 'src/premierResultat/regle.js', "A.forEach((a, i) => { for (const k of a.cles) {", "A.forEach((a, i) => { for (const k of [...a.cles, 't#' + a.titre]) {"],
+  ['la lecture eBay prend la ligne entière', 'src/App.jsx', "lireEbayParCompte('ebay_offres', 'items:data->items', comptes)", "lireEbayParCompte('ebay_offres', 'data', comptes)"],
   ['plus de proposition pour un compte installé', 'src/ecrans/Comptabilite.jsx', "{!exempleActif() ? <ReprendreConfiguration/> : null}", ""],
 ];
 if (process.argv.includes('--prouve')) {
@@ -110,8 +119,8 @@ const J = JSON.stringify;
       && ac[1].quota === L.gratuit.favoris && ac[1].gratuit === 3, '« 12 articles dorment » : ses nombres, les quotas de Gratuit LUS dans LIMITES_OFFRES', J(ac));
     dit(M.actionsPossibles({ dorment: null, favoris: { n: 0 } }).length === 0, 'aucune action sur un chiffre pas su ou nul (jamais « VRM peut republier — »)');
     // Quand le montrer.
-    dit(M.etatResultat({ etat: 'fait', annonces: 3 }) === 'lu' && M.etatResultat({ etat: 'attente' }) === 'attend' && M.etatResultat(null) === 'attend' && M.etatResultat({ etat: 'passu' }) === 'passu' && M.etatResultat({ etat: 'fait' }, ['ebay']) === 'inutile',
-      'le résultat se montre quand la 1re lecture a ABOUTI (pas sur « lecture en cours ») ; pas sur Vinted ⇒ inutile');
+    dit(M.etatResultat({ etat: 'fait', annonces: 3 }) === 'lu' && M.etatResultat({ etat: 'attente' }) === 'attend' && M.etatResultat(null) === 'attend' && M.etatResultat({ etat: 'passu' }) === 'passu' && M.etatResultat({ etat: 'fait' }, ['leboncoin']) === 'inutile',
+      'le résultat se montre quand la 1re lecture a ABOUTI (pas sur « lecture en cours ») ; ni Vinted ni eBay ⇒ inutile');
     const tout = M.premierResultat({ lu: { enLigne: null, commandes: null, wallet: null }, maintenant: now });
     dit(M.CHIFFRES_RESULTAT.every((k) => tout.chiffres[k] === null) && tout.actions.length === 0, 'tout raté ⇒ les cinq chiffres « — », aucune promesse');
   }
@@ -138,7 +147,9 @@ const J = JSON.stringify;
     const lu = base('lu');
     dit(R.suivanteMontree('comptes', lu) === 'resultat' && R.suivanteMontree('resultat', lu) === 'offre', 'résultat LU : comptes → premier résultat → offre');
     dit(R.suivanteMontree('comptes', base('attend')) === 'resultat' && R.suivanteMontree('resultat', base('attend')) === 'pret', 'pas encore lu : « Passer » mène au résultat (qui attend), puis « Tout est prêt » (l’offre reste au sommaire, à SON toucher)');
-    dit(R.suivanteMontree('comptes', base('inutile', ['ebay'])) === 'pret', 'pas sur Vinted (aucun premier résultat lu ici) : l’offre n’est jamais poussée seule');
+    dit(R.suivanteMontree('comptes', base('inutile', ['leboncoin'])) === 'pret', 'ni Vinted ni eBay (aucun premier résultat lu ici) : l’offre n’est jamais poussée seule');
+    dit(R.suivanteMontree('comptes', base('lu', ['ebay'])) === 'resultat' && R.suivanteMontree('resultat', base('lu', ['ebay'])) === 'offre' && R.suivanteMontree('resultat', base('attend', ['ebay'])) === 'pret',
+      'eBay seul (24 déc.) : le MÊME moment — comptes → premier résultat → offre, et l’offre jamais avant qu’il soit LU');
   }
 
   // ── B. LE BRANCHEMENT ─────────────────────────────────────────────────────
@@ -146,16 +157,79 @@ const J = JSON.stringify;
   const dem = sansCommentaires(lire('src/parcoursNouveau/Demarrage.jsx'));
   const feu = sansCommentaires(lire('src/ecrans/Feuilles.jsx'));
   const app = sansCommentaires(lire('src/App.jsx'));
-  dit(/etape === 'resultat' \? <PageResultat r=\{resultat\} lecture=\{lectureResultat\}\/>/.test(dem), 'la page « Ton premier résultat » est montée dans Bien démarrer');
+  dit(/etape === 'resultat' \? <PageResultat r=\{resultat\} lecture=\{lectureResultat\} sites=\{sites\}\/>/.test(dem), 'la page « Ton premier résultat » est montée dans Bien démarrer');
   dit(/const premiere = avantOffre\(/.test(dem), '« Commencer » / « Reprendre » passent par la garde (`avantOffre`)');
   dit(/etape === 'resultat'\) plein = \{ libelle: tr\('dm\.continuer'\), faire: \(\) => aller\(suivanteMontree\('resultat', etats\)\)/.test(dem), 'le plein du résultat suit la règle (offre seulement si LU)');
-  dit(/lectureResultat === 'lu' && sites\.includes\('vinted'\)\) plein = \{ libelle: tr\('pres\.voir'\)/.test(dem) && /setTimeout\(\(\) => aller\('resultat'\), 1200\)/.test(dem), 'la lecture aboutie : « Voir mon premier résultat », et la page s’ouvre seule (une fois)');
+  dit(/lectureResultat === 'lu' && \(sites\.includes\('vinted'\) \|\| sites\.includes\('ebay'\)\)\) plein = \{ libelle: tr\('pres\.voir'\)/.test(dem) && /setTimeout\(\(\) => aller\('resultat'\), 1200\)/.test(dem), 'la lecture aboutie : « Voir mon premier résultat », et la page s’ouvre seule (une fois)');
   const page = (dem.match(/function PageResultat[\s\S]*?\n}\n/) || [''])[0];
   dit(page.length > 200 && /texteChiffre\(/.test(page) && !/onPayer|ChoixForfait|abonnement|PRIX_|€/.test(page) && !/variante="plein"/.test(page), 'la page : chiffres par `texteChiffre`, AUCUNE offre, aucun prix, aucun bouton de paiement (le seul geste : le plein du bas)');
-  dit(/const resultatEtat = etatResultat\(donneesArrivees\(arrivee\), sitesChoisis\)/.test(feu) && /lirePremierResultat\(uids/.test(feu) && /resultat: resultatEtat/.test(feu), 'la coque : le résultat sur la 1re lecture ABOUTIE (`donneesArrivees`), lu sur SES comptes');
+  dit(/const resultatEtat = etatResultat\(donneesArrivees\(arrivee\), sitesChoisis, luEbay === undefined \? undefined : luEbay \? luEbay\.etat : 'passu'\)/.test(feu) && /lirePremierResultat\(uids/.test(feu) && /resultat: resultatEtat/.test(feu), 'la coque : le résultat sur la 1re lecture ABOUTIE (`donneesArrivees`), lu sur SES comptes');
   const lec = (app.match(/async function lirePremierResultat[\s\S]*?\n}\n/) || [''])[0];
   dit(lec.length > 200 && !/select=data[`&,]/.test(lec) && /lireDressings\(/.test(lec) && /lireLignesEnLigne\(/.test(lec) && /fetchWalletEscrow\(/.test(lec) && /ligneCommandes\(/.test(lec), 'la lecture : les règles de toujours (en ligne, ventes rebâties, porte-monnaie), projetée, jamais `select=data`');
   dit(/return \{ enLigne: null, commandes: null/.test(lec) && /if \(!Array\.isArray\(l\) \|\| !l\.length\) return null;/.test(lec), 'aucune ligne lue ⇒ `null` (« — »), jamais une liste vide qui ferait « 0 € »');
+
+  // ── E. eBAY : LE MÊME MOMENT (24 déc., proposition 51) ─────────────────
+  // La VRAIE forme des lignes eBay rangées : `ebay_listings{suffixe}.items` tels qu'`extraireItem` (api/ebay.js) les écrit
+  // (qty / vendus en TEXTE, sku `VRM-{n°}`, fin ISO), `ebay_orders{suffixe}.orders` de l'API Fulfillment (marquées `_compte`
+  // par `marquerEbay`), `ebay_offres{suffixe}.items[itemId]` = la lecture de `lectureRegleDe` (`lu`, `offresFaites`).
+  console.log('E · eBay : le même moment, lu sur les données eBay déjà importées');
+  if (typeof M.resumerEbay === 'function' && typeof M.etatLectureEbay === 'function' && typeof M.regrouperArticles === 'function') {
+    const now = Date.parse('2026-12-24T12:00:00Z'), iso = (j) => new Date(now + j * 864e5).toISOString();
+    const item = (id, o = {}) => ({ itemId: id, title: 'Nike Air Max 90 blanche 42', price: '89.00', currency: 'EUR', qty: '1', vendus: '0', vues: '3', observateurs: 3, sku: '', photo: 'https://i.ebayimg.com/x.jpg', depuis: iso(-40), fin: iso(20), url: '', ...o });
+    // Ce que l'app passe à la règle (App.jsx `lirePremierResultatEbay`) : la ligne rangée + le N° lu (`numEbayLu`) + la lecture d'offres.
+    const regles = { '101': { lu: true, offresActives: true, accepte: null, refuse: null, devise: 'EUR', prix: 89, offresFaites: 2, lueA: now, par: 'sync' }, '102': { lu: false, raison: 'budget', lueA: now, par: 'sync' } };
+    const vers = (x, numero = '', vintedId = '') => ({ itemId: String(x.itemId), compte: 'principal', titre: x.title, fin: x.fin, qty: x.qty, vendus: x.vendus, numero, vintedId,
+      offresFaites: regles[x.itemId] && regles[x.itemId].lu === true && Number.isFinite(regles[x.itemId].offresFaites) ? regles[x.itemId].offresFaites : null });
+    const listings = [item('101', { sku: 'VRM-12' }), item('102'), item('103', { fin: iso(-2) }), item('104', { qty: '1', vendus: '1' })];
+    const cmd = (id, o = {}) => ({ orderId: id, creationDate: iso(-1), orderPaymentStatus: 'PAID', orderFulfillmentStatus: 'NOT_STARTED', cancelStatus: { cancelState: 'NONE_REQUESTED' },
+      lineItems: [{ title: 'Nike', sku: 'VRM-7', legacyItemId: '90' + id, lineItemFulfillmentInstructions: { shipByDate: iso(2) } }], fulfillmentStartInstructions: [{ fulfillmentInstructionsType: 'SHIP_TO' }], _compte: 'principal', ...o });
+    const orders = [cmd('1'), cmd('2', { orderFulfillmentStatus: 'FULFILLED' }), cmd('3', { cancelStatus: { cancelState: 'CANCEL_REQUESTED' } }), cmd('1')];
+    const e = M.resumerEbay({ annonces: listings.map((x) => vers(x, x.sku === 'VRM-12' ? '12' : '')), annoncesPartiel: false, commandes: orders, commandesPartiel: false }, now);
+    dit(e.enLigne && e.enLigne.n === 2 && !e.enLigne.auMoins, 'en ligne : terminée (fin passée) et épuisée (vendus = quantité, lus en TEXTE) écartées', J(e.enLigne));
+    dit(e.aExpedier && e.aExpedier.n === 1, 'à expédier : LA règle de Colis (`colisEbay`) — partie, annulation demandée et doublon ne comptent pas', J(e.aExpedier));
+    dit(e.numeros && e.numeros.n === 1 && e.numeros.sur === 2, 'N° VRM posé : « 1 sur 2 » (le N° lu, jamais deviné)', J(e.numeros));
+    dit(e.offres && e.offres.n === 2 && e.offres.auMoins === true, 'offres reçues : `offresFaites` LU ; une annonce sans lecture ⇒ « au moins », jamais complet', J(e.offres));
+    const sansLecture = M.resumerEbay({ annonces: [vers(item('102'))], commandes: [] }, now);
+    dit(sansLecture.offres === null && sansLecture.aExpedier && sansLecture.aExpedier.n === 0, 'aucune lecture d’offres ⇒ « — » (jamais « 0 offre ») ; commandes lues vides ⇒ 0 lu');
+    const u = M.resumerEbay(undefined, now), nl = M.resumerEbay(null, now), cmdNull = M.resumerEbay({ annonces: [], commandes: null }, now);
+    dit(Object.values(u).every((x) => x === undefined) && Object.values(nl).every((x) => x === null) && cmdNull.aExpedier === null, 'on lit ⇒ squelettes ; pas su ⇒ « — » ; commandes pas lues ⇒ « — », jamais 0');
+    dit(M.resumerEbay({ annonces: [vers(item('101'))], annoncesPartiel: true, commandes: [], commandesPartiel: true }, now).enLigne.auMoins === true && M.resumerEbay({ annonces: [], commandes: [cmd('1')], commandesPartiel: true }, now).aExpedier.auMoins === true, 'un compte eBay pas lu sur deux ⇒ « au moins »');
+    // L'état de la lecture : rien ne s'affiche avant qu'elle soit finie.
+    const C1 = [{ ref: 'principal' }], C2 = [{ ref: 'principal' }, { ref: 'abcd' }];
+    const L = (o) => new Map(Object.entries(o));
+    dit(M.etatLectureEbay(undefined, L({})).etat === undefined && M.etatLectureEbay(null, L({})).etat === 'passu', 'registre en lecture ⇒ on lit ; registre illisible ⇒ « pas su »');
+    dit(M.etatLectureEbay(C1, L({ principal: { annonces: null, importFini: null } })).etat === 'attend', 'aucune ligne d’annonces rangée ⇒ on attend (rien d’affiché)');
+    dit(M.etatLectureEbay(C1, L({ principal: { annonces: { items: [] }, importFini: false } })).etat === 'attend', 'import des annonces EN COURS ⇒ on attend (une liste à moitié lue ne se montre pas)');
+    dit(M.etatLectureEbay(C1, L({ principal: { annonces: { items: [] }, importFini: undefined } })).etat === 'attend', 'état de l’import illisible ⇒ on attend (« pas su » ne vaut pas « fini »)');
+    const fini = M.etatLectureEbay(C1, L({ principal: { annonces: { items: [] }, importFini: true } })), sync = M.etatLectureEbay(C1, L({ principal: { annonces: { items: [] }, importFini: null } }));
+    dit(fini.etat === 'lu' && sync.etat === 'lu' && !fini.partiel, 'import fini (ou liste rangée par la synchro, sans import) ⇒ lu');
+    const p2 = M.etatLectureEbay(C2, L({ principal: { annonces: { items: [] }, importFini: true }, abcd: { annonces: null, importFini: null } }));
+    dit(p2.etat === 'lu' && p2.partiel === true && p2.lus.join() === 'principal', 'deux comptes, un lu ⇒ lu « au moins »');
+    dit(M.etatLectureEbay([{ ref: 'principal', implicite: true }, { ref: 'abcd' }], L({ principal: { annonces: null }, abcd: { annonces: { items: [] }, importFini: true } })).partiel === false, 'le principal sous-entendu jamais rangé n’est pas un compte attendu');
+    dit(M.etatResultat(null, ['ebay'], 'lu') === 'lu' && M.etatResultat(null, ['ebay'], 'attend') === 'attend' && M.etatResultat(null, ['ebay'], undefined) === 'attend' && M.etatResultat(null, ['ebay'], 'passu') === 'passu' && M.etatResultat({ etat: 'attente' }, ['vinted', 'ebay'], 'lu') === 'attend',
+      'eBay seul : le premier résultat s’ouvre quand SA lecture eBay est LUE ; Vinted et eBay : la lecture Vinted décide comme avant');
+    // Un article, deux sites : par IDENTITÉ seulement — 50 annonces au même titre ne se réunissent jamais.
+    const vint = [{ id: 111, title: 'Nike Air Max 90 blanche 42', _num: '12' }, { id: 222, title: 'Adidas Samba' }, ...Array.from({ length: 50 }, (_, i) => ({ id: 1000 + i, title: 'Nike Air Max 90 blanche 42' }))];
+    const ebA = [vers(item('101'), '12'), vers(item('105'), '', '222'), ...Array.from({ length: 50 }, (_, i) => vers(item(String(5000 + i))))];
+    const g = M.regrouperArticles(vint, ebA, now);
+    dit(g && g.deux.n === 2 && g.deux.auMoins === true && g.exemples.length === 2 && g.exemples[0].numero === '12', 'réunis par le N° (fiche Vinted ↔ N° lu eBay) et par le lien posé ; 50 titres identiques sans identité : aucun réuni, « au moins »', J(g && g.deux));
+    dit(M.regrouperArticles(null, ebA, now) === null && M.regrouperArticles(vint, undefined, now) === null, 'une des deux listes pas lue ⇒ « — »');
+    const r1 = M.premierResultat({ lu: { enLigne: null, commandes: null, wallet: null, ebay: { annonces: listings.map((x) => vers(x, x.sku === 'VRM-12' ? '12' : '')), commandes: orders } }, sites: ['ebay'], maintenant: now });
+    dit(r1.vinted === false && r1.ebay === true && r1.chiffresEbay.enLigne.n === 2 && r1.actions.some((a) => a.cle === 'ebayExpedier' && a.n === 1) && r1.actions.some((a) => a.cle === 'ebayNumeros' && a.n === 1) && !r1.actions.some((a) => a.cle === 'republier' || a.cle === 'favoris'),
+      'eBay seul : ses chiffres eBay et ses gestes eBay (Colis, N°), jamais ceux de Vinted', J(r1.actions));
+    const r2 = M.premierResultat({ lu: { enLigne: { items: vint, partiel: false }, commandes: [], wallet: null, ebay: { annonces: ebA, commandes: [] } }, sites: ['vinted', 'ebay'], maintenant: now });
+    dit(r2.vinted && r2.ebay && r2.articles && r2.articles.deux.n === 2 && r2.actions.some((a) => a.cle === 'ebayRelier'), 'Vinted et eBay : les deux, regroupés par article ; une annonce eBay sans N° est « à relier » (jamais un 2ᵉ N°)');
+    const r3 = M.premierResultat({ lu: { enLigne: { items: vint, partiel: false }, commandes: [], wallet: null, ebay: undefined }, sites: ['vinted', 'ebay'], maintenant: now });
+    dit(r3.articles === undefined && Object.values(r3.chiffresEbay).every((x) => x === undefined), 'eBay pas encore lu à côté de Vinted ⇒ « … » honnête, jamais 0');
+    const t = M.texteChiffre({ n: 12, sur: 20, auMoins: false }, { tr: (k, v) => (k === 'pres.sur' ? `${v.n} sur ${v.sur}` : k === 'pres.auMoins' ? `au moins ${v.v}` : k) });
+    dit(t.texte === '12 sur 20', '« 12 sur 20 » pour le N° VRM posé', t.texte);
+  } else dit(false, 'la règle eBay existe (resumerEbay, etatLectureEbay, regrouperArticles)');
+  const lecE = (app.match(/async function lirePremierResultatEbay[\s\S]*?\n}\n/) || [''])[0];
+  dit(lecE.length > 200 && !/select=data[`&,]/.test(lecE) && /SEL_EBAY_ANNONCES/.test(lecE) && /SEL_EBAY_COMMANDES/.test(lecE) && /'ebay_offres', 'items:data->items'/.test(lecE) && /'import_ebay_annonces', 'fini:data->>fini'/.test(lecE) && /numEbayLu\(/.test(lecE) && !/fetch\(['`]\/api\/ebay/.test(lecE),
+    'la lecture eBay : les lignes déjà importées, projetées (jamais `select=data`), le N° par `numEbayLu`, AUCUN appel à eBay');
+  dit(/lirePremierResultatEbay\(\)\.then/.test(feu) && /ebay: luEbay === undefined \? undefined/.test(feu) && /sites: sitesChoisis \}/.test(feu), 'la coque lit eBay et le passe à la règle avec SES sites');
+  dit(/const CHIFFRES_EBAY = \[\['enLigne', 'pres\.e\.enLigne'\], \['aExpedier', 'pres\.e\.aExpedier'\], \['offres', 'pres\.e\.offres'\], \['numeros', 'pres\.e\.numeros'\]\]/.test(dem) && /<TuilesChiffres liste=\{CHIFFRES_EBAY\}/.test(dem) && /pres\.art\.deux/.test(dem),
+    'la page : les tuiles eBay (même composant que Vinted) et « Un article, deux sites »');
 
   // ── K. « MA CONFIGURATION » APRÈS SES CHIFFRES (22 déc.) ────────────────
   console.log('K · « Ma configuration » : proposée après ses chiffres, jamais ouverte seule');
@@ -178,7 +252,7 @@ const J = JSON.stringify;
   const forme = (v) => (typeof v === 'string' ? 's' : v && typeof v === 'object' && v.one && v.other ? 'p' : '?');
   for (const l of langues) dit(!!cles[l] && ref.every((k) => cles[l][k] != null && forme(cles[l][k]) === forme(cles.fr[k]) && forme(cles[l][k]) !== '?'), `${l} : toutes les clés, même forme`);
   const utilisees = new Set([...dem.matchAll(/tr\('(pres\.[\w.]+)'/g)].map((m) => m[1]));
-  const fab = ['pres.a.republier', 'pres.a.favoris', 'pres.offres.republier', 'pres.offres.republierTout', 'pres.offres.favoris', 'pres.offres.favorisTout'];
+  const fab = ['pres.a.republier', 'pres.a.favoris', 'pres.a.ebayExpedier', 'pres.a.ebayNumeros', 'pres.a.ebayRelier', 'pres.a.ebayOffres', 'pres.sur', 'pres.e.enLigne', 'pres.e.aExpedier', 'pres.e.offres', 'pres.e.numeros', 'pres.phraseEbay', 'pres.phraseDeux', 'pres.offres.republier', 'pres.offres.republierTout', 'pres.offres.favoris', 'pres.offres.favorisTout'];
   const manquent = [...utilisees, ...fab].filter((k) => !k.endsWith('.') && !ref.includes(k));
   dit(manquent.length === 0, 'chaque tr(\'pres.…\') utilisé (et fabriqué) existe', manquent.join(', '));
   // (22 déc.) Une clé déjà posée par un autre module est ÉCRASÉE (ou écrase) à l'étalement : le titre affichait « Retours

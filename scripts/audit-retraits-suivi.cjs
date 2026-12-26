@@ -43,13 +43,13 @@ async function controles({ dir }, dit) {
   const maintenant = Date.parse('2026-11-06T09:00:00Z');
   const Z = (s) => `2026-${s}:00.000Z`;
   const J = JSON.stringify;
-  const ligne = (carrier, suivi, o) => ({ id: `email_track_${carrier}_${suivi}`, carrier, suivi, status: 'available', subject: `Votre colis ${suivi} est disponible`, lieu: 'MAISON TEST, 40 RUE DU PORT, 35260 CANCALE', emailAt: Z('11-05T09:00'), receivedAt: Z('11-05T09:01'), arriveLe: Z('11-05T09:00'), ...o });
+  const ligne = (carrier, suivi, o) => ({ id: `email_track_${carrier}_${suivi}`, carrier, suivi, status: 'available', subject: `Votre colis ${suivi} est disponible`, lieu: 'MAISON TEST, 40 RUE DU PORT, 35990 CANCALE', emailAt: Z('11-05T09:00'), receivedAt: Z('11-05T09:01'), arriveLe: Z('11-05T09:00'), ...o });
   const lit = (o) => T.suivisAInterroger({ maintenant, max: 50, parTransporteur: 50, ...o });
   const a = (items, k) => items.find((x) => x.suivi === k);
 
   // ── A. Quels n° le serveur interroge ──────────────────────────────────────
   { const r = a(lit({ lignes: [ligne('vinted', '83000001')] }), '83000001');
-    dit(!!r && r.carrier === 'mondialrelay' && r.cp === '35260', 'A1 e-mail rangé « vinted » (expéditeur par défaut) à n° de 8 chiffres ⇒ lu chez Mondial Relay, code postal de l’e-mail', J(r)); }
+    dit(!!r && r.carrier === 'mondialrelay' && r.cp === '35990', 'A1 e-mail rangé « vinted » (expéditeur par défaut) à n° de 8 chiffres ⇒ lu chez Mondial Relay, code postal de l’e-mail', J(r)); }
   { const r = a(lit({ lignes: [ligne('autre', 'XW300000002TS')] }), 'XW300000002TS');
     dit(!!r && r.carrier === 'chronopost', 'A2 e-mail « autre » à n° Chronopost propre (XW…TS) ⇒ lu chez Chronopost', J(r)); }
   { const r = a(lit({ lignes: [ligne('colissimo', '83000003'), ligne('dpd', 'XW300000003TS')] }), '83000003') || a(lit({ lignes: [ligne('dpd', 'XW300000003TS')] }), 'XW300000003TS');
@@ -61,7 +61,7 @@ async function controles({ dir }, dit) {
     const r2 = a(lit({ lignes: [ligne('chronopost', 'XW300000004TS')], transp: new Map([['XW300000004TS', memes]]) }), 'XW300000004TS');
     dit(!r2, 'A4b …mais SA propre ligne abandonnée (Chronopost, introuvable ×3) le ferme toujours', J(r2)); }
   { const vieil = { emailAt: Z('09-20T09:00'), receivedAt: Z('09-20T09:01'), arriveLe: Z('09-20T09:00') };
-    const t = (lu, etat = 'disponible', fini = false) => ({ suivi: '83000005', carrier: 'mondialrelay', etat, etatAt: Z('09-20T08:00'), lu, essai: lu, essaiRes: 'ok', essais: 0, cp: '35260', fini });
+    const t = (lu, etat = 'disponible', fini = false) => ({ suivi: '83000005', carrier: 'mondialrelay', etat, etatAt: Z('09-20T08:00'), lu, essai: lu, essaiRes: 'ok', essais: 0, cp: '35990', fini });
     const r = a(lit({ lignes: [ligne('mondialrelay', '83000005', vieil)], transp: new Map([['83000005', t(Z('09-28T10:00'))]]) }), '83000005');
     dit(!!r && r.raison === 'fermeture', 'A5 lu « disponible » pendant sa fenêtre, plus rien depuis 30 j ⇒ UNE dernière lecture (fermeture)', J(r));
     const r2 = a(lit({ lignes: [ligne('mondialrelay', '83000005', vieil)], transp: new Map([['83000005', t(Z('11-01T10:00'))]]) }), '83000005');

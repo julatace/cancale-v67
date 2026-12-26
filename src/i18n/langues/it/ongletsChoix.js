@@ -20,16 +20,10 @@ export default {
   "onglets.apercu": "Anteprima della barra: {liste}",
   "onglets.reglage.lib": "Schede della barra",
   "onglets.reglage.desc": "Scegli e ordina le schede in basso.",
+  "onglets.reglage.descOrdi": "Scegli e ordina le schede della colonna.",
   "onglets.site.ebay": "eBay",
   "onglets.site.leboncoin": "Leboncoin",
   "onglets.site.vestiaire": "Vestiaire",
   "onglets.site.vinted": "Vinted",
-  "onglets.espace.annonces": "Annunci",
   "onglets.espace.ventes": "Vendite",
-  "onglets.espace.achats": "Acquisti",
-  "onglets.espace.messages": "Messaggi",
-  "onglets.espace.favoris": "Preferiti",
-  "onglets.espace.republier": "Ripubblica",
-  "onglets.espace.comptes": "I miei account · online",
-  "onglets.espace.comptesEnLigne": "{n} online"
 };

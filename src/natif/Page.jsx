@@ -42,6 +42,8 @@ import { tr } from '../i18n/index.js';
 import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
 import { cx, focusables, mouvementReduit, portailNatif, useDernier, useEntree } from './outils.js';
 import { Glyphe } from './icones.jsx';
+import { BoutonIcone } from './Bouton.jsx';
+import { IconeV3 } from './v3.jsx';
 import { motsInsecables } from '../motsInsecables.jsx';
 // (15 déc., zéro défaut) Un grand titre ne se coupe jamais au trait d'union (« Import des e-/mails Vinted ») : le texte ne change pas.
 const titreInsecable = (t) => (typeof t === 'string' ? motsInsecables(t) : t);
@@ -210,7 +212,9 @@ function useTitreReduit(refBarre, refTitre) {
 // (8 déc., Julien : un titre coupé « Param… », « Mes c… » est inacceptable) `titreDessous` : la barre garde le rond de retour et TOUS
 // les boutons d'hier ; le titre ENTIER passe sur sa propre ligne, sous la barre, grand titre v3 de 32 px qui ne se resserre (28, 24,
 // 21) que s'il ne tient pas, puis passe à la ligne : jamais coupé (pages de Paramètres au téléphone).
-export function TetePage({ titre = '', grandTitre = true, gauche = null, actions = null, recherche = null, attrs = null, v3 = false, titreDessous = false }) {
+// (17 déc., accompagnement-app) `aide` : le « ? » de l'écran (src/composants/AideEcran.jsx, sa feuille chargée à la demande), posé
+// JUSTE APRÈS le grand titre, à sa place fixe — jamais un rond de plus dans la barre.
+export function TetePage({ titre = '', grandTitre = true, gauche = null, actions = null, recherche = null, attrs = null, v3 = false, titreDessous = false, aide = null }) {
   const refBarre = React.useRef(null), refTitre = React.useRef(null);
   useTitreReduit(refBarre, v3 ? refBarre : refTitre);
   // (8 déc., CI WebKit) Le titre de la v3 qui ne tient pas (une autre police, « Aujourd’hui » à côté de quatre ronds) se resserre
@@ -219,9 +223,12 @@ export function TetePage({ titre = '', grandTitre = true, gauche = null, actions
   React.useLayoutEffect(() => {
     const h = refH1.current; if (!h) return undefined;
     const ajuster = () => {
-      h.removeAttribute('data-v3-serre');
-      const paliers = titreDessous ? ['1', '2', '3', '4'] : ['1', '2'];
-      for (const p of paliers) { if (h.scrollWidth <= h.clientWidth + 1) break; h.setAttribute('data-v3-serre', p); }
+      // (24 déc.) Le palier est aussi posé sur la tête (`data-v3-serre-tete`) : la barre de droite s'y resserre sans `:has()` non-sujet.
+      const tete = h.closest('.n-v3-tete');
+      h.removeAttribute('data-v3-serre'); if (tete) tete.removeAttribute('data-v3-serre-tete');
+      // (23 déc., messages-design) Un 3ᵉ palier dans la barre : à 375 px, « Annonces » à côté de cinq ronds était encore coupé à 22 px.
+      const paliers = titreDessous ? ['1', '2', '3', '4'] : ['1', '2', '3'];
+      for (const p of paliers) { if (h.scrollWidth <= h.clientWidth + 1) break; h.setAttribute('data-v3-serre', p); if (tete) tete.setAttribute('data-v3-serre-tete', p); }
     };
     ajuster();
     let ro = null; try { ro = new ResizeObserver(() => ajuster()); ro.observe(h.parentElement); } catch (_) { ro = null; }
@@ -231,7 +238,7 @@ export function TetePage({ titre = '', grandTitre = true, gauche = null, actions
   if (v3) {
     const barre = (
       <header className="n-barre-titre n-v3-tete" ref={refBarre} data-n-tete="" data-v3-tete="" data-v3-titre-dessous={titreDessous ? '' : undefined} {...(attrs || {})}>
-        <div className="n-barre-gauche">{gauche}{titreDessous ? null : <h1 className="n-v3-titre" ref={refH1}>{titreInsecable(titre)}</h1>}</div>
+        <div className="n-barre-gauche">{gauche}{titreDessous ? null : <h1 className="n-v3-titre" ref={refH1}>{titreInsecable(titre)}</h1>}{!titreDessous && aide ? <span className="n-v3-aide" data-v3-aide="">{aide}</span> : null}</div>
         <div className="n-barre-droite">{actions}</div>
       </header>
     );
@@ -301,7 +308,9 @@ export function Page({ titre = '', actions = null, recherche = null, avantRecher
 const DUREE_SORTIE = 300;
 const BORD = 24;   // px depuis le bord gauche : la zone du balayage « retour »
 
-export function PagePoussee({ ouverte = true, titre = '', onRetour, libelleRetour = '', actions = null, plein = null, className = '', attrs = null, children }) {
+// (24 déc., audit train 7 I6) `v4` : la tête des pages v4 (le rond « ‹ » à gauche, le GRAND titre entier dessous), comme l'espace eBay
+// — au lieu de « ‹ Retour » + un titre centré. Même retour (`retour`), mêmes gestes (balayage, Échap).
+export function PagePoussee({ ouverte = true, titre = '', onRetour, libelleRetour = '', actions = null, plein = null, className = '', attrs = null, v4 = false, children }) {
   const coque = React.useContext(ContexteCoque);
   const volet = coque && coque.voletDetail ? coque.voletDetail : null;
   const ref = React.useRef(null), geste = React.useRef(null), avant = React.useRef(null);
@@ -399,7 +408,9 @@ export function PagePoussee({ ouverte = true, titre = '', onRetour, libelleRetou
       {...(attrs || {})}
     >
       {ouverte && !volet ? <FermeAuRetourUi fermer={retour}/> : null}
-      <header className="n-barre-titre" data-n-reduit="">
+      {v4 ? <TetePage v3 titreDessous titre={titre} actions={actions} attrs={{ 'data-n-poussee-v4': '' }}
+        gauche={<BoutonIcone libelle={libelleRetour ? tr('natif.retourVers', { ecran: libelleRetour }) : tr('natif.retour')} icone={<IconeV3 nom="retour" taille={16}/>} onClick={retour} attrs={{ 'data-n-poussee-retour': '' }}/>}/> : null}
+      {v4 ? null : <header className="n-barre-titre" data-n-reduit="">
         <div className="n-barre-gauche">
           <button type="button" className="n-barre-retour" onClick={retour} aria-label={libelleRetour ? tr('natif.retourVers', { ecran: libelleRetour }) : tr('natif.retour')}>
             <Glyphe nom="chevron" taille={22} className="n-barre-retour-fleche"/>
@@ -408,7 +419,7 @@ export function PagePoussee({ ouverte = true, titre = '', onRetour, libelleRetou
         </div>
         <h1 className="n-barre-centre">{titre}</h1>
         <div className="n-barre-droite">{actions}</div>
-      </header>
+      </header>}
       <ContexteCoque.Provider value={{ titreRendu: true, voletDetail: volet }}>
         <div className="n-page-contenu" onKeyDown={fleches}>{children}</div>
       </ContexteCoque.Provider>

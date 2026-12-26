@@ -49,7 +49,8 @@ const srv = http.createServer((q, r) => {
   r.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' }); r.end(fs.readFileSync(p));
 });
 
-async function ouvrir(nav, { b, largeur = 390, sombre = false, panne = false, tab = 'journee' }) {
+// (24 déc., train app 7) La carte vit dans Mes comptes (`?tab=vintedaccounts`), plus sur la coque.
+async function ouvrir(nav, { b, largeur = 390, sombre = false, panne = false, tab = 'vintedaccounts' }) {
   const mobile = largeur < 600;
   const ctx = await nav.newContext({ viewport: { width: largeur, height: mobile ? 844 : 950 }, isMobile: mobile, hasTouch: mobile, colorScheme: sombre ? 'dark' : 'light', deviceScaleFactor: 1 });
   const pg = await ctx.newPage();

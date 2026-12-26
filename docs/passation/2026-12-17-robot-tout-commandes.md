@@ -3,7 +3,7 @@
 ## Ce que Julien a vu (Orion, iPhone)
 - La pastille disait « Mis à jour : — » alors que l'extension lisait ses pages.
 - Le robot disait « Rien envoyé à VRM ».
-- Ventes et achats de shop_cancale jamais relus. La dernière lecture de la liste des commandes date du 5 nov. (`seen_urls`).
+- Ventes et achats de vendeurx_j jamais relus. La dernière lecture de la liste des commandes date du 5 nov. (`seen_urls`).
 
 ## Les causes, mesurées en lecture seule sur la base
 1. **La trace « mis à jour »** n'était nourrie que par `annoncerCapteUn` (les annonces). Les messages, versements, profil, transactions, Leboncoin et Vestiaire ne la touchaient jamais. Après un rechargement, rien n'était relu : d'où « — ».

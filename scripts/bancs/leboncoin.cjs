@@ -153,7 +153,7 @@ const PAGE = (depot) => `<!doctype html><html lang="fr"><head><meta charset="utf
       // La localisation, VRAIE forme mesurée (15 oct.) : une liste à choisir, les
       // propositions « Ville (code postal) » n'apparaissent qu'après la frappe.
       + '<label for="loc">Location</label><input id="loc" name="location" role="combobox" aria-label="Location" type="text"><div id="locmenu" role="listbox"></div>'
-      + '<scr'+'ipt>(function(){var b=document.getElementById("loc"),m=document.getElementById("locmenu");window.__villeChoisie="";b.addEventListener("input",function(){var v=b.value.toLowerCase();m.innerHTML="";if(v.indexOf("canc")<0)return;setTimeout(function(){["Route de Cancale, Saint-Malo (35400)","Cancale (35260)"].forEach(function(t){var o=document.createElement("div");o.setAttribute("role","option");o.textContent=t;o.addEventListener("click",function(){window.__villeChoisie=t;b.value=t;m.innerHTML="";});m.appendChild(o);});},250);});})();</scr'+'ipt>'
+      + '<scr'+'ipt>(function(){var b=document.getElementById("loc"),m=document.getElementById("locmenu");window.__villeChoisie="";b.addEventListener("input",function(){var v=b.value.toLowerCase();m.innerHTML="";if(v.indexOf("canc")<0)return;setTimeout(function(){["Route de Cancale, Saint-Malo (35400)","Cancale (35990)"].forEach(function(t){var o=document.createElement("div");o.setAttribute("role","option");o.textContent=t;o.addEventListener("click",function(){window.__villeChoisie=t;b.value=t;m.innerHTML="";});m.appendChild(o);});},250);});})();</scr'+'ipt>'
       + '<label for="c2">Catégorie</label><select id="c2" name="category"><option value=""></option><option value="1">Vêtements</option><option value="2">Chaussures</option><option value="3">Sacs à main</option></select>'
       + '<label for="e2">État</label><select id="e2" name="condition"><option value=""></option><option value="1">Neuf</option><option value="2">Très bon état</option><option value="3">Satisfaisant</option></select>'
       + '<label for="f2">Photos</label><input id="f2" name="images" type="file" multiple accept="image/*">'
@@ -165,9 +165,9 @@ const PAGE = (depot) => `<!doctype html><html lang="fr"><head><meta charset="utf
 
 // La file servie au panneau : les trois cas de photo, et les trois preuves.
 const QUEUE = [
-  { id: '1001', numero: '401', account: 'julatace3535', marque: 'Salomon', title: 'Salomon XT-6 blanc T40', description: 'Réf. VRM-401\n\nTrès bon état.', price: '99.00', ville: 'Cancale', category: 'Chaussures', taille: '40', etat: 'Très bon état', couleur: 'Gris', photos: ['https://ex/a1.jpg', 'https://ex/a2.jpg', 'https://ex/a3.jpg'], ref: 'VRM-401', vintedUrl: 'https://www.vinted.fr/items/1001' },
-  { id: '1002', numero: '402', account: 'julatace3535', title: 'Nike air max 1 clear jade T44', description: 'Réf. VRM-402\n\nBon état.', price: '44.00', category: 'Chaussures', photos: ['https://ex/b1.jpg'], ref: 'VRM-402', vintedUrl: 'https://www.vinted.fr/items/1002' },
-  { id: '1003', numero: '403', account: 'llloollllaa', title: 'Autry medalist blanc T36', description: 'Réf. VRM-403', price: '24.00', category: 'Chaussures', photos: [], ref: 'VRM-403', vintedUrl: 'https://www.vinted.fr/items/1003' },
+  { id: '1001', numero: '401', account: 'vendeurx_c', marque: 'Salomon', title: 'Salomon XT-6 blanc T40', description: 'Réf. VRM-401\n\nTrès bon état.', price: '99.00', ville: 'Cancale', category: 'Chaussures', taille: '40', etat: 'Très bon état', couleur: 'Gris', photos: ['https://ex/a1.jpg', 'https://ex/a2.jpg', 'https://ex/a3.jpg'], ref: 'VRM-401', vintedUrl: 'https://www.vinted.fr/items/1001' },
+  { id: '1002', numero: '402', account: 'vendeurx_c', title: 'Nike air max 1 clear jade T44', description: 'Réf. VRM-402\n\nBon état.', price: '44.00', category: 'Chaussures', photos: ['https://ex/b1.jpg'], ref: 'VRM-402', vintedUrl: 'https://www.vinted.fr/items/1002' },
+  { id: '1003', numero: '403', account: 'vendeurx_h', title: 'Autry medalist blanc T36', description: 'Réf. VRM-403', price: '24.00', category: 'Chaussures', photos: [], ref: 'VRM-403', vintedUrl: 'https://www.vinted.fr/items/1003' },
 ];
 const REMOVALS = [
   { id: '2001', numero: '501', ref: 'VRM-501', title: 'Nike p-6000 noir', etat: 'vendue' },
@@ -482,7 +482,7 @@ const dit = (c, m, d) => { if (!c) ko++; console.log((c ? 'OK  ' : 'KO  ') + m +
     //    tel quel : « 99 ».
     dit(etat.prix === '99', 'le prix est le MÊME que sur Vinted (99,00 € → « 99 »), pas des centimes',
       'champ price_cents = « ' + etat.prix + ' » (attendu 99)');
-    dit(etat.ville === 'Cancale (35260)', 'la localisation est SA ville (Réglages VRM), la commune exacte — pas « Route de Cancale, Saint-Malo »',
+    dit(etat.ville === 'Cancale (35990)', 'la localisation est SA ville (Réglages VRM), la commune exacte — pas « Route de Cancale, Saint-Malo »',
       'choisi : « ' + etat.ville + ' »');
     // Le bandeau écrit le CHIFFRE, jamais « c'est prêt ».
     dit(/3 photos attachées/.test(etat.bandeau), 'le bandeau écrit combien de photos ont été attachées',

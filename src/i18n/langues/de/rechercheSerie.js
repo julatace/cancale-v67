@@ -18,7 +18,7 @@ export default {
   "rhs.stock.etiquettes": "Etiketten",
   "rhs.stock.prix": "Preis",
   "rhs.stock.modifier": "Bearbeiten",
-  "rhs.stock.ailleurs": "Woanders einstellen",
+  "rhs.stock.ailleurs": "Woanders veröffentlichen",
   "rhs.stock.plein.deplacer": "{n} verschieben",
   "rhs.stock.plein.ranger": "{n} einräumen",
   "rhs.stock.plein.etiquettes": "{n} Etiketten drucken",

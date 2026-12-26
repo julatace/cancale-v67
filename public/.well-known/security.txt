@@ -1,0 +1,6 @@
+# Signaler une faille de sécurité de VRM — voir https://vrm.center/securite
+Contact: mailto:vrm.vinted35+contact@gmail.com
+Expires: 2027-06-24T00:00:00.000Z
+Policy: https://vrm.center/securite
+Preferred-Languages: fr, en
+Canonical: https://vrm.center/.well-known/security.txt

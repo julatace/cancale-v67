@@ -1,5 +1,6 @@
 // en · « Agir seulement si l'extension est connectée » (24 nov.) — docs/passation/2026-11-24-agir-si-connecte.md
 export default {
+  "agir.raison.offre": "Remote is included from the €9.99 plan: nothing was sent",
   "agir.raison.site": "Action not allowed here",
   "agir.raison.geste": "Action not allowed here",
   "agir.raison.compte": "Unknown account: nothing is sent",
@@ -43,10 +44,8 @@ export default {
   "agir.lbc.sansRetour": "This can't be undone: the listing disappears from Leboncoin.",
   "agir.lbc.supprimerOui": "Yes, delete from Leboncoin",
   "agir.lbc.publier": "Publish on Leboncoin",
-  "agir.favoris.lancer": "Send to favourites",
   "agir.favoris.titre": "Message {compte}'s favourites?",
   "agir.favoris.desc": "With your settings, to favourites not yet contacted.",
-  "agir.favoris.oui": "Yes, send",
   "agir.vacances.on": "Turn on holiday mode",
   "agir.vacances.off": "Turn off holiday mode",
   "agir.creer.sur": { one: "Create {n} draft on {compte}", other: "Create {n} drafts on {compte}" },
@@ -102,7 +101,7 @@ export default {
   "beau.pris": "Sending…",
   "beau.envoye": "Sent",
   "beau.echec": "Failed",
-  "beau.reessayer": "Retry",
+  "beau.reessayer": "Try again",
   "beau.doute": "Not sure · check before retrying",
   "beau.perime": "Not sent within 24 h",
   "beau.annule": "Cancelled",
@@ -114,7 +113,6 @@ export default {
   "beau.offre.acceptation": "Accepting…",
   "beau.offre.refus": "Declining…",
   "beau.offre.miniOk": "minimum reached",
-  "beau.envoi.aria": "Your message, {etat}",
   // (5 déc., ext. 5.553) compte restreint / suspendu / bloqué par Vinted — src/agir/peutAgir.js
   "agir.raison.compte-restreint": "Vinted restricted {compte} until {date}: no selling or editing",
   "agir.raison.compte-restreint-sans-date": "Vinted restricted {compte}: no selling or editing",

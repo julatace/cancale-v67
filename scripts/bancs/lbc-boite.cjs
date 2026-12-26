@@ -53,8 +53,8 @@ async function ouvrir(b, vp, { sombre = false, boite = 'ok', onglet = 'leboncoin
     if (route.request().method() !== 'GET') return j([]);
     if (/select=owner/.test(u)) return route.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"m":1}' });
     if (/id=in\.\(lbc_listings/.test(u) && /select=id(&|$)/.test(u)) return j([{ id: 'lbc_accounts' }]);
-    if (/id=eq\.lbc_messages/.test(u)) return j([{ compteurs: { [U1]: { unread: 2, at: iso(0.2) } }, comptes: { [U1]: { name: 'Totomondu', pro: false, at: iso(0) } } }]);
-    if (/id=eq\.lbc_accounts/.test(u)) return j([{ a: { ['lbc-account:' + U1]: { id: 'lbc-account:' + U1, name: 'Totomondu', type: 'particulier', sessionAt: iso(0) } } }]);
+    if (/id=eq\.lbc_messages/.test(u)) return j([{ compteurs: { [U1]: { unread: 2, at: iso(0.2) } }, comptes: { [U1]: { name: 'Magasinxb', pro: false, at: iso(0) } } }]);
+    if (/id=eq\.lbc_accounts/.test(u)) return j([{ a: { ['lbc-account:' + U1]: { id: 'lbc-account:' + U1, name: 'Magasinxb', type: 'particulier', sessionAt: iso(0) } } }]);
     if (/id=eq\.lbc_boite/.test(u)) {
       if (boite === 'panne') return route.fulfill({ status: 500, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"m":"panne"}' });
       // La forme RÉELLE de la lecture : une projection, jamais `select=data`.

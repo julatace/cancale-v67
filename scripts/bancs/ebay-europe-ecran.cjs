@@ -3,7 +3,8 @@
 // `poserremise`, `retirerremise`, `authenticite` : api/ebay.js, exécutée par scripts/audit-ebay-europe.cjs).
 // Il rend eBay → Promotion et eBay → Ventes à 390 (tactile) et 1512 px, clair et sombre, et juge les `data-*` et ce
 // qui PART vers `/api/ebay` :
-//   · Europe : seules les annonces en euros avec un N° sont proposées ; jamais eBay.co.uk ni eBay.com ; chaque site dit
+//   · Europe : seules les annonces en euros avec un N° sont proposées ; (23 déc.) eBay.co.uk au prix en LIVRES saisi par
+//     lui (rien sans saisie, jamais converti), SA règle par pays sur eBay.de (+10 % ⇒ 132 €), jamais eBay.com ; chaque site dit
 //     son état et son geste (politique absente, port offert…) ; la traduction passe par le traducteur du NAVIGATEUR
 //     (absent ⇒ dit) ; « Annuler » n'envoie rien ; la confirmation dit le prix, « l'acheteur » paie le port, « une
 //     vente sur un site retire les autres » ; ce qui part : le prix VU, `confirme:true`, aucun champ de port ;
@@ -35,9 +36,10 @@ const rows = [
 ];
 const PREP = { ok: true, source: { itemId: A1, titre: 'Nike Dunk Low Panda 42 essai', description: 'Très bon état, boîte d’origine.', prixC: 12000, devise: 'EUR', num: '12', sku: 'VRM-12', site: 'FR', langue: 'fr', photo: '', categorie: 'Baskets' },
   sites: [
-    { site: 'DE', nom: 'eBay.de', langue: 'de', etat: 'pret', politique: { id: '600000001', nom: 'Versand DE' }, aspects: [{ nom: 'Marke', requis: true, valeur: 'Nike', depuis: 'Marque' }, { nom: 'EU-Schuhgröße', requis: true, valeur: '42', depuis: 'Pointure EU' }, { nom: 'Farbe', requis: false, valeur: '', depuis: '' }] },
+    { site: 'DE', nom: 'eBay.de', langue: 'de', devise: 'EUR', regle: { mode: 'meme' }, prixC: 12000, etat: 'pret', politique: { id: '600000001', nom: 'Versand DE' }, politiques: [{ id: '600000001', nom: 'Versand DE' }, { id: '600000002', nom: 'Versand schnell' }], aspects: [{ nom: 'Marke', requis: true, valeur: 'Nike', depuis: 'Marque' }, { nom: 'EU-Schuhgröße', requis: true, valeur: '42', depuis: 'Pointure EU' }, { nom: 'Farbe', requis: false, valeur: '', depuis: '' }] },
     { site: 'IT', nom: 'eBay.it', langue: 'it', etat: 'politique-absente', politique: null, aspects: null },
-    { site: 'ES', nom: 'eBay.es', langue: 'es', etat: 'port-offert', politique: null, aspects: null }] };
+    { site: 'ES', nom: 'eBay.es', langue: 'es', etat: 'port-offert', politique: null, aspects: null },
+    { site: 'GB', nom: 'eBay.co.uk', langue: 'en', devise: 'GBP', regle: { mode: 'saisi' }, prixC: null, prixRaison: 'a-saisir', etat: 'pret', politique: { id: '600000004', nom: 'Postage buyer' }, politiques: [{ id: '600000004', nom: 'Postage buyer' }], aspects: [{ nom: 'Brand', requis: true, valeur: 'Nike', depuis: 'Marque' }] }] };
 const APERCU = (pct) => ({ ok: true, pct, lignes: [
   { itemId: A1, titre: 'Nike Dunk Low Panda 42 essai', photo: '', num: '12', prixC: 12000, apresC: Math.floor(12000 * (100 - pct) / 100), plancherC: 8000, plancherDe: 'mini', ok: true, aConfirmer: false, raison: '' },
   { itemId: A2, titre: 'Asics Gel-1130 argent 41 essai', photo: '', num: 'B7', prixC: 9500, apresC: Math.floor(9500 * (100 - pct) / 100), plancherC: 9000, plancherDe: 'achat', ok: false, aConfirmer: false, raison: 'sous-plancher' },
@@ -92,6 +94,7 @@ async function ouvrir(b, vp, { sombre, traducteur }) {
     return j([]);
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  await require('./_ebay-ouvert.cjs').ebayOuvertBanc(pg);   // (24 déc.) eBay est fermé à tous : le banc joue le propriétaire (sites ouverts)
   await pg.route('**/api/ebay**', (route) => {
     const req = route.request();
     const j = (d, st) => route.fulfill({ status: st || 200, contentType: 'application/json', body: JSON.stringify(d) });
@@ -101,8 +104,8 @@ async function ouvrir(b, vp, { sombre, traducteur }) {
     envois.push(body);
     if (a === 'status') return j({ ok: true, connected: true, comptes: [{ cle: 'aaaaaaaaaaaaaaa1', pseudo: 'paire_perso', principal: true, relie: true, site: 'FR' }] });
     if (a === 'europeprep') return j(PREP);
-    if (a === 'europeverif') return j({ ok: true, site: body.site, fraisC: 0, prixC: 12000, politique: 'Versand DE' });
-    if (a === 'europepublier') return body.confirme === true ? j({ ok: true, site: body.site, itemId: '120000000077', url: 'https://www.ebay.de/itm/120000000077', sku: 'VRM-12', prixC: 12000, range: true }) : j({ ok: false, reason: 'confirmation' }, 400);
+    if (a === 'europeverif') return j({ ok: true, site: body.site, fraisC: 0, prixC: body.prixVuC, politique: 'Versand DE' });
+    if (a === 'europepublier') return body.confirme === true ? j({ ok: true, site: body.site, itemId: body.site === 'GB' ? '120000000078' : '120000000077', url: body.site === 'GB' ? 'https://www.ebay.co.uk/itm/120000000078' : 'https://www.ebay.de/itm/120000000077', sku: 'VRM-12', prixC: body.prixVuC, devise: body.site === 'GB' ? 'GBP' : 'EUR', range: true }) : j({ ok: false, reason: 'confirmation' }, 400);
     if (a === 'remises') return j({ ok: true, remises: [{ id: 'PROMO123', nom: 'VRM soldes', etat: 'RUNNING', type: 'periode', debut: auj.toISOString(), fin: new Date(Date.now() + 5 * 86400000).toISOString() }] });
     if (a === 'soldesapercu') return j(APERCU(Number(body.pct)));
     if (a === 'poserremise') return j({ ok: true, id: 'PROMO456', type: 'periode', fin: body.fin, n: (body.listingIds || []).length });
@@ -123,7 +126,7 @@ const capteEl = async (pg, sel, nom) => { if (SHOT) { const el = await pg.$(sel)
   let b;
   try {
     b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
-    const VUES = [[{ width: 390, height: 844 }, false, false], [{ width: 1512, height: 950 }, true, true], [{ width: 390, height: 844 }, true, true], [{ width: 1512, height: 950 }, false, false]];
+    const VUES = [[{ width: 390, height: 844 }, false, false], [{ width: 1512, height: 950 }, true, true], [{ width: 390, height: 844 }, true, true], [{ width: 1512, height: 950 }, false, false], [{ width: 360, height: 780 }, false, true]];   // (23 déc.) + Samsung 360×780
     for (const [vp, sombre, traducteur] of VUES.filter((_, i) => !process.env.BANC_VUES || process.env.BANC_VUES.split(',').includes(String(i)))) {
       const tag = vp.width + (sombre ? '-sombre' : '-clair');
       console.log(`── ${tag}${traducteur ? ' · traducteur' : ' · sans traducteur'}`);
@@ -138,9 +141,10 @@ const capteEl = async (pg, sel, nom) => { if (SHOT) { const el = await pg.$(sel)
         await pg.click(`[data-europe-annonce="${A1}"]`);
         await pg.waitForSelector('[data-europe-site="DE"]', { timeout: 10000 });
         const etats = await pg.$$eval('[data-europe-site]', (l) => l.map((e) => e.getAttribute('data-europe-site') + ':' + e.getAttribute('data-europe-etat')));
-        dit(etats.join(',') === 'DE:pret,IT:politique-absente,ES:port-offert', 'chaque site de la zone euro dit son état (politique absente, port offert…)', etats.join(','));
+        dit(etats.join(',') === 'DE:pret,IT:politique-absente,ES:port-offert,GB:pret', 'chaque site dit son état (politique absente, port offert…) ; eBay.co.uk proposé', etats.join(','));
         const txt = await pg.$eval('[data-europe]', (e) => e.innerText);
-        dit(!/co\.uk|ebay\.com\b|GBP|USD|\$|£/i.test(txt), 'jamais eBay.co.uk ni eBay.com, aucune autre devise', '');
+        dit(!/ebay\.com\b|USD|\$/i.test(txt), 'jamais eBay.com ni de dollar', '');
+        dit(/Prix à poser/.test(await pg.$eval('[data-europe-site="GB"]', (e) => e.innerText)), 'eBay.co.uk : « Prix à poser » (aucun prix en livres proposé)');
         dit(/politique d’expédition/.test(txt) && /l’acheteur paie/.test(txt), 'le geste est dit : créer une politique, en choisir une où l’acheteur paie');
         await capteEl(pg, '[data-europe]', 'europe-sites-' + tag);
         await pg.click('[data-europe-preparer="DE"]');
@@ -156,6 +160,14 @@ const capteEl = async (pg, sel, nom) => { if (SHOT) { const el = await pg.$(sel)
         }
         const asp = await pg.$$eval('[data-europe-aspect]', (l) => l.map((e) => e.getAttribute('data-europe-aspect') + '=' + e.value));
         dit(asp.includes('Marke=Nike') && asp.includes('EU-Schuhgröße=42'), 'les caractéristiques du site sont pré-remplies depuis l’annonce française', asp.join(' · '));
+        // (23 déc.) SA règle pour l'Allemagne : +10 % ⇒ 132,00 €, recalculé à l'écran avec la règle du serveur.
+        await pg.click('[data-europe-mode="pourcent"]'); await pg.fill('[data-europe-ecart="DE"]', '10'); await pg.waitForTimeout(200);
+        dit(await pg.$eval('[data-europe-prix="DE"]', (e) => e.getAttribute('data-europe-prix-c')) === '13200', 'règle +10 % : 132,00 € affichés', await pg.$eval('[data-europe-prix-final]', (e) => e.innerText));
+        await pg.fill('[data-europe-ecart="DE"]', 'dix'); await pg.waitForTimeout(150);
+        dit(await pg.$eval('[data-europe-publier="DE"]', (e) => e.disabled || e.getAttribute('aria-disabled') === 'true'), 'un écart illisible : « Publier » éteint (rien deviné)');
+        await pg.fill('[data-europe-ecart="DE"]', '10'); await pg.waitForTimeout(150);
+        if ((await pg.$$('[data-europe-politique="DE"] option')).length === 2) await pg.selectOption('[data-europe-politique="DE"]', '600000002');
+        await capture(pg, 'europe-prix-de-' + tag);
         await pg.click('[data-europe-verifier="DE"]'); await pg.waitForTimeout(500);
         dit(await pg.$eval('[data-europe-frais]', (e) => e.getAttribute('data-europe-frais')) === '0', 'vérifier : les frais d’insertion dits par eBay');
         await capture(pg, 'europe-feuille-' + tag);
@@ -163,16 +175,27 @@ const capteEl = async (pg, sel, nom) => { if (SHOT) { const el = await pg.$(sel)
         await pg.click('[data-europe-publier="DE"]');
         await dialogue(pg).getByRole('button', { name: 'Annuler' }).waitFor({ timeout: 5000 });
         const conf = (await dialogue(pg).innerText()).replace(/\s+/g, ' ');
-        dit(/120,00\s*€/.test(conf) && /payé par l’acheteur/.test(conf) && /retire les autres/.test(conf) && !/gratuit/i.test(conf), 'la confirmation dit le prix, que l’acheteur paie le port, qu’une vente retire les autres', conf.slice(0, 220));
+        dit(/132,00\s*€/.test(conf) && /payé par l’acheteur/.test(conf) && /retire les autres/.test(conf) && !/gratuit/i.test(conf), 'la confirmation dit SON prix (132 €), que l’acheteur paie le port, qu’une vente retire les autres', conf.slice(0, 220));
         await capture(pg, 'europe-confirmation-' + tag);
         await dialogue(pg).getByRole('button', { name: 'Annuler' }).click(); await pg.waitForTimeout(400);
         dit(envois.filter((x) => x.action === 'europepublier').length === avant, '« Annuler » : rien n’est publié');
         await pg.click('[data-europe-publier="DE"]');
         await dialogue(pg).getByRole('button', { name: 'Publier', exact: true }).click({ timeout: 5000 }); await pg.waitForTimeout(800);
         const e = envois.filter((x) => x.action === 'europepublier').pop() || {};
-        dit(e.confirme === true && e.site === 'DE' && e.itemId === A1 && e.prixVuC === 12000, 'publier : SON toucher, le site choisi, le prix VU (le serveur le relit)', JSON.stringify({ c: e.confirme, s: e.site, p: e.prixVuC }));
-        dit(!Object.keys(e).some((k) => /ship|port|livraison|label|etiquette|free|prix$/i.test(k)), 'rien de ce qui engage le port ou le prix ne part du navigateur', Object.keys(e).join(','));
+        dit(e.confirme === true && e.site === 'DE' && e.itemId === A1 && e.prixVuC === 13200 && e.regle && e.regle.mode === 'pourcent' && e.regle.valeur === 10 && e.politiqueId === '600000002', 'publier : SON toucher, le prix VU (132 €), SA règle et SA politique (le serveur refait tout)', JSON.stringify({ c: e.confirme, s: e.site, p: e.prixVuC, r: e.regle, pol: e.politiqueId }));
+        dit(!Object.keys(e).some((k) => /ship|port|livraison|label|etiquette|free|prix$/i.test(k)), 'aucun champ de port, d’étiquette ou de livraison gratuite ne part du navigateur', Object.keys(e).join(','));
         dit(await pg.$eval('[data-europe-site="DE"]', (x) => x.getAttribute('data-europe-etat')) === 'deja', 'après : eBay.de « en ligne », avec son lien');
+        // eBay.co.uk : SON prix en livres, rien sans saisie.
+        await pg.click('[data-europe-preparer="GB"]'); await pg.waitForSelector('[data-europe-feuille="GB"]', { timeout: 8000 });
+        dit(await pg.$eval('[data-europe-publier="GB"]', (e) => e.disabled || e.getAttribute('aria-disabled') === 'true') && (await pg.$eval('[data-europe-prix="GB"]', (e) => e.innerText)).includes('Pose ton prix en livres'), 'eBay.co.uk sans saisie : « Publier » éteint, « Pose ton prix en livres »');
+        await pg.fill('[data-europe-livres="GB"]', '105'); await pg.waitForTimeout(150);
+        const fin = await pg.$eval('[data-europe-prix-final]', (e) => e.innerText);
+        dit(/£/.test(fin) && /105/.test(fin) && !/€/.test(fin), 'son prix s’affiche en livres, tel quel (105 £), aucun euro calculé', fin);
+        await capture(pg, 'europe-prix-gb-' + tag);
+        await pg.click('[data-europe-publier="GB"]');
+        await dialogue(pg).getByRole('button', { name: 'Publier', exact: true }).click({ timeout: 5000 }); await pg.waitForTimeout(800);
+        const g = envois.filter((x) => x.action === 'europepublier').pop() || {};
+        dit(g.site === 'GB' && g.prixSaisiC === 10500 && g.prixVuC === 10500 && !g.regle, 'ce qui part pour eBay.co.uk : 10 500 pence saisis, aucune règle de conversion', JSON.stringify({ s: g.site, ps: g.prixSaisiC, p: g.prixVuC, r: g.regle }));
       });
       await essaie('Soldes', async () => {
         await pg.waitForSelector('[data-soldes-encours="PROMO123"]', { timeout: 10000 });

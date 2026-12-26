@@ -134,7 +134,7 @@ const lireColis = (pg) => pg.evaluate(() => {
   let b;
   try {
     b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
-    for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }]) {
+    for (const vp of [{ width: 390, height: 844 }, { width: 360, height: 780 }, { width: 1512, height: 950 }]) {
       console.log(`── ${vp.width} px`);
       const { ctx, pg, errs } = await preparer(b, vp);
       let total = null;
@@ -153,6 +153,14 @@ const lireColis = (pg) => pg.evaluate(() => {
         dit(e1.dest === 'douane' && /Royaume-Uni/.test(e1.destTxt) && /CN22/.test(e1.destTxt), 'Colis : vente vers le Royaume-Uni ⇒ « International — Royaume-Uni », déclaration en douane', JSON.stringify([e1.dest, e1.destTxt]));
         dit(e2.dest == null, 'Colis : rien d\'international sur la vente authentifiée (centre en France)', String(e2.dest));
         dit(!/Londres|Inventé/.test(e1.destTxt), 'Colis : ni le nom ni la ville de l\'acheteur dans la ligne');
+        // (23 déc., ebay-innov chantier 12) « Que faire ? » : les étapes de l'envoi hors UE, les papiers, les sources officielles.
+        await pg.click('[data-colis-ebay-cmd="E-1"] [data-colis-ebay-envoi-ouvrir]'); await pg.waitForSelector('[data-colis-ebay-envoi="douane"]', { timeout: 6000 });
+        const et = await pg.$$eval('[data-envoi-etape]', (l) => l.map((x) => x.getAttribute('data-envoi-etape')));
+        const src = await pg.$$eval('[data-envoi-source]', (l) => l.map((x) => x.getAttribute('data-envoi-source')));
+        const feuille = await pg.$eval('[data-colis-ebay-envoi]', (x) => x.innerText);
+        dit(/^douane\.cn(22|23|-valeur)$/.test(et[0]) && et.includes('douane.facture') && et.includes('douane.gb') && src.join(',') === 'laposte,douane,uk,ebay' && !/Londres|Inventé/.test(feuille), '« Que faire ? » : déclaration, facture, règle britannique, sources officielles — sans nom ni ville', JSON.stringify({ et, src }));
+        await pg.screenshot({ path: path.join(os.tmpdir(), 'ebay-colis-horsue-' + vp.width + '.png') }).catch(() => {});
+        await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
         dit(e2.auth && !e1.auth, 'Colis : l\'authentificateur d\'eBay signalé sur E-2 seulement');
         dit(/ebay\.fr\/.*orderid=E-1/.test(e1.lien), 'Colis : le lien mène à la commande E-1 sur ebay.fr', e1.lien);
         dit(c.phrases === 1, 'Colis : la phrase « l\'étiquette se prend dans eBay » est dite UNE fois (§7)', `${c.phrases} fois`);

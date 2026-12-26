@@ -32,6 +32,11 @@ const jourParis = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/P
 const RUE = '10 Rue des Essais', VILLE = 'Villeneuve-sur-Banc';
 const LIEU_NOMME = `Relais Vinted Go, Droguerie du Banc, ${RUE}, 35400 ${VILLE}`;
 const TITRE_A = 'Air Jordan 1 Mid Chicago Banc 42', TITRE_B = 'Asics Gel-Kayano 14 Banc 43', TITRE_D = 'New Balance 550 Banc 41';
+// (25 déc.) La vitrine d'Achats affiche « titre · taille » (`titreTaille`, src/natif/v4.jsx) : une taille écrite en fin de titre
+// (« … Banc 42 ») est redonnée après « · » (« … Banc · 42 »). Pour JUGER L'IDENTITÉ du titre montré (c'est bien l'achat A, pas B,
+// pas « Sans titre »), on compare en NEUTRALISANT ce séparateur — jamais le contenu : un faux titre resterait rouge.
+const normTitre = (s) => String(s || '').replace(/\s*·\s*/g, ' ').replace(/\s+/g, ' ').trim();
+const memeTitre = (affiche, attendu) => normTitre(affiche).startsWith(normTitre(attendu));
 const DEPOSE = "La livraison n'a pas encore eu lieu - colis déposé en bureau de Poste ou point relais";
 const conv = (tx) => `0000bbbb-0000-4000-8000-${String(tx).padStart(12, '0')}`;
 const TX_A = 99500001, TX_B = 99500002, TX_C = 99500003, TX_D = 99500004, TX_E = 99500005;
@@ -120,8 +125,8 @@ const releve = () => {
           titre: ((li.querySelector('[data-av-titre]') || {}).textContent || '').trim(), photo: ((li.hasAttribute('data-av-photo') ? li : li.querySelector('[data-av-photo]')) || { getAttribute: () => '' }).getAttribute('data-av-photo') || '', pasLu: li.hasAttribute('data-av-pas-lu') || !!li.querySelector('[data-av-pas-lu]') })));   // (8 déc.) la rangée v3 porte la photo et « pas lu » sur elle-même
         const vde = (code) => v.filter((x) => x.code === code);
         const VA = vde('713080')[0] || {}, VB = vde('703693')[0] || {}, VZ = vde('555777')[0] || {};
-        dit(VA.tx === String(TX_A) && VA.titre.startsWith(TITRE_A) && VA.photo.includes(`r${TX_A}`) && !VA.pasLu, `${nom} · vitrine : 713 080 ⇒ l'achat A (titre, photo), rien « pas encore lu »`, VA);
-        dit(VB.code === '703693' && !VB.tx && !VB.titre.startsWith(TITRE_B) && !VB.photo.includes(`r${TX_B}`), `${nom} · vitrine : 703 693 sans n° commun ⇒ la carte du code, sans l'achat B`, VB);
+        dit(VA.tx === String(TX_A) && memeTitre(VA.titre, TITRE_A) && VA.photo.includes(`r${TX_A}`) && !VA.pasLu, `${nom} · vitrine : 713 080 ⇒ l'achat A (titre, photo), rien « pas encore lu »`, VA);
+        dit(VB.code === '703693' && !VB.tx && !memeTitre(VB.titre, TITRE_B) && !VB.photo.includes(`r${TX_B}`), `${nom} · vitrine : 703 693 sans n° commun ⇒ la carte du code, sans l'achat B`, VB);
         dit(VZ.code === '555777' && !VZ.tx && VZ.pasLu && !VZ.photo, `${nom} · vitrine : un colis sans identité ⇒ « Contenu pas encore lu », aucune photo`, VZ);
         dit(!v.some((x) => x.tx === String(TX_C) || x.photo.includes(`r${TX_C}`)), `${nom} · vitrine : le témoin (même titre que A) n'est jamais nommé`, v.map((x) => x.tx));
         dit(vde('246810').every((x) => !x.tx && !x.photo), `${nom} · vitrine : deux conversations au MÊME code ⇒ personne`, vde('246810'));

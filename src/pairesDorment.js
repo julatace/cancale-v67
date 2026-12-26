@@ -15,7 +15,7 @@
 //     src/courbeAnnonce.js : un point = ce que Vinted a écrit ce jour-là), sinon la lecture du dressing ; jamais interpolés,
 //     pas lus ⇒ `null` (« — »), jamais 0 ;
 //   · LES GESTES (rien n'est fait ici, chacun est SON toucher, avec les confirmations existantes) :
-//       republier (Vinted : l'atelier, `republierDansApp`) · baisser JUSQU'À SON PLANCHER (prix mini, sinon achat + 10 % —
+//       republier (Vinted : l'atelier, `republierDansApp`) · baisser JUSQU'À SON PLANCHER (prix mini, sinon ta règle générale —
 //       `gardePlancher`, la règle de src/gardePrix.js et de `plancherBaisse` ; ni l'un ni l'autre ⇒ aucune baisse) ·
 //       offre aux favoris (Vinted : la page favoris du panneau, CETTE annonce). Chacun passe d'abord par LA porte
 //       (`peutAgir`, src/agir/peutAgir.js) : non ⇒ lecture seule, le bouton éteint dit pourquoi.
@@ -25,6 +25,7 @@
 // Module PUR : aucune lecture, aucune écriture, aucune langue. Exécuté par scripts/audit-paires-dorment.cjs.
 // ═══════════════════════════════════════════════════════════════════════════
 import { gardePlancher, gardePrixRegle } from './gardePrix.js';
+import { prixReferenceDe } from './plancherPrix.js';   // (23 déc.) la base de SA règle générale
 
 export const SEUIL_PLAN_JOURS = 21;
 // (17 déc., articles-dorment) Les quatre sites (§2.11) : « Publier aussi » vise ceux où l'article n'a AUCUNE annonce présente.
@@ -70,7 +71,9 @@ export function dernierPointLu(rows, { uid, id, alias } = {}) {
 // `articles` : les articles de src/articles/modele.js. `courbes` : { rows, alias } (lu) · null (pas su) · undefined (en cours).
 // Rend null si rien n'est lu ; sinon { seuil, n, sansDate, argentC, achatsConnus, lignes }.
 // `comptesExclus` : Set des comptes qui ne vendent pas (rôle « achats », comme « À republier en priorité ») — hors plan.
-export function planPairesDorment(articles, { seuil = SEUIL_PLAN_JOURS, maintenant = Date.now(), courbes, comptesExclus = null } = {}) {
+// (23 déc.) `regleGenerale` (`vrm_regle_prix`) et `prixRefs` (ligne synchronisée `vrm_prix_ref`) : sans prix mini, le plancher est
+//    SA règle générale sur le PRIX DE RÉFÉRENCE de l'annonce (le plus haut vu) ; le prix d'achat n'en est plus un.
+export function planPairesDorment(articles, { seuil = SEUIL_PLAN_JOURS, maintenant = Date.now(), courbes, comptesExclus = null, regleGenerale = null, prixRefs = null } = {}) {
   if (!Array.isArray(articles)) return null;
   const s = Number.isFinite(Number(seuil)) && Number(seuil) > 0 ? Number(seuil) : SEUIL_PLAN_JOURS;
   const vus = new Set();
@@ -93,7 +96,7 @@ export function planPairesDorment(articles, { seuil = SEUIL_PLAN_JOURS, maintena
     vus.add(cle);
     const achatC = centimes(a.achat);
     const prixC = centimes(annonce.prix);
-    const plancher = gardePlancher(centimes(a.prixMini), achatC);
+    const plancher = gardePlancher(centimes(a.prixMini), { prixC: prixReferenceDe(prixRefs, str(annonce.site) + ':' + str(annonce.id), prixC), regle: regleGenerale });
     // La baisse jusqu'au plancher : à l'euro ENTIER au-dessus du plancher (jamais dessous), et seulement si c'est une baisse.
     const versC = plancher && prixC != null ? Math.max(100, Math.ceil(plancher.c / 100) * 100) : null;
     const baisseC = versC != null && versC < prixC ? versC : null;

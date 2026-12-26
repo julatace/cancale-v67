@@ -48,6 +48,8 @@ export const COUPON_PUBLIC = 'PUBLIC_MULTI_USE';
 export const CODE_DUREE_MAX_JOURS = 30;
 export const CODE_PCT_MIN = 5, CODE_PCT_MAX = 50, CODE_MONTANT_MIN = 1, CODE_MONTANT_MAX = 200;
 export const MESSAGE_ABSENCE_MAX = 300;
+// (23 déc.) La date où eBay a retiré GetStorePreferences / SetStorePreferences (newsletter officielle Q3 2022).
+export const ABSENCE_API_RETIREE_LE = '2022-09-30';
 
 const ID = /^\d{6,19}$/;
 const ID_PROMO = /^[0-9A-Za-z_-]{1,40}$/;
@@ -270,32 +272,18 @@ export function creerEbayPlus(deps) {
   }
 
   // 2. Mode absence.
+  // ⚠️ (23 déc., lot ebay-parite) eBay a DÉCOMMISSIONNÉ GetStorePreferences et SetStorePreferences le 30 sept. 2022
+  //    (newsletter officielle « Program news » Q3 2022 : « The following six eBay Store calls were decommissioned on 9/30/22:
+  //    SetStoreCustomPage, GetStoreCustomPage, SetStore, GetStoreOptions, SetStorePreferences, and GetStorePreferences »),
+  //    sans remplacement ; le « Time away » de Seller Hub n'a AUCUN appel public. Ces deux actions n'appellent donc PLUS eBay :
+  //    la lecture dit « pas d'API » et donne le lien Seller Hub ; le réglage refuse (410) sans rien envoyer. Le geste que l'API
+  //    permet vraiment pendant une absence reste le délai d'envoi allongé (api/_lib/ebay-vacances.js, Réglages → Mode vacances),
+  //    et l'absence Seller Hub se coche « C'est fait » dans ce même écran (SON toucher, src/vacances/VacancesPartout.jsx).
   async function absenceLire(b, ctx) {
-    const lien = lienTimeAway(marche());
-    const a = await jeton(ctx); if (!a.token) return a;
-    const s = await tradingCall(a.token, 'GetStore', '<LevelLimit>1</LevelLimit>');
-    const bq = boutiqueDe(s);
-    if (bq === undefined) return echec('Je n\'ai pas pu relire ta boutique eBay.', 503, 'pas-su', { lien });
-    if (bq === false) return succes({ boutique: false, lien });
-    const p = await tradingCall(a.token, 'GetStorePreferences', '');
-    const e = p && p.ok ? absenceDe(p.xml) : null;
-    if (!e) return echec('Je n\'ai pas pu relire ton mode absence.', 503, 'pas-su', { lien, boutique: true });
-    return succes({ boutique: true, lien, ...e });
+    return succes({ api: false, retireLe: ABSENCE_API_RETIREE_LE, lien: lienTimeAway(marche()) });
   }
   async function absenceRegler(b, ctx) {
-    if (b.confirme !== true) return echec('Geste non confirmé : rien n\'a changé.', 400, 'confirmation');
-    const d = demandeAbsence(b, maintenant());
-    if (d.err) return echec(d.err, 400, d.reason);
-    const a = await jeton(ctx); if (!a.token) return a;
-    const s = await tradingCall(a.token, 'GetStore', '<LevelLimit>1</LevelLimit>');
-    const bq = boutiqueDe(s);
-    if (bq !== true) return bq === false ? echec('Ce compte n\'a pas de boutique eBay : règle l\'absence dans Seller Hub.', 409, 'sans-boutique', { lien: lienTimeAway(marche()) }) : echec('Je n\'ai pas pu relire ta boutique eBay — rien n\'a changé.', 503, 'pas-su');
-    const w = await tradingCall(a.token, 'SetStorePreferences', xmlAbsence(d));
-    if (w.incertain || !w.status || w.status >= 500) return echec('eBay n\'a pas répondu — relis ton mode absence avant de recommencer.', 504, 'incertain');
-    if (!w.ok) return echec(String(w.err || 'eBay a refusé.').slice(0, 300), 502, 'refus');
-    const relu = await absenceLire(b, ctx);
-    if (!relu.body.ok) return echec('Envoyé à eBay, mais pas relu — relis ton mode absence.', 504, 'incertain');
-    return relu;
+    return echec('eBay ne permet plus de régler l\'absence depuis une autre application : fais-le dans Seller Hub — rien n\'a été envoyé.', 410, 'api-retiree', { lien: lienTimeAway(marche()), retireLe: ABSENCE_API_RETIREE_LE });
   }
 
   // 3. Code promo public.

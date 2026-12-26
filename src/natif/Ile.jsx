@@ -35,6 +35,7 @@ import { useLangue } from '../i18n/react.js';
 import { Glyphe } from './icones.jsx';
 import { abonnerIle, retirerIle, noterMontree, poserRessortIle } from './ile.js';
 import { annoncerDansModale } from './annonce.js';
+import { MQ_ORDINATEUR } from '../coque.js';
 // (14 déc., filigrane-dossiers) Le petit robot, SEULEMENT pour « Reconnu par VRM » (`robot: ['lit', 'relie']`, src/reconnu/annoncer.js).
 import Robot from '../robot/Robot.jsx';
 const RE_PHOTO_DUO = /^(https:\/\/[^\s"'<>]{8,600}|\/exemple\/[a-z0-9-]{3,80}\.webp|data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]{20,})$/i;
@@ -116,6 +117,7 @@ const HAUT_BOUTONS = '.n-feuille-croix, [role="dialog"] button, [data-n-poussee]
 function lettres(h) {
   try { const rg = document.createRange(); rg.selectNodeContents(h); const r = rg.getBoundingClientRect(); return r.width > 0 ? r : null; } catch (_) { return null; }
 }
+const coqueOrdinateur = () => { try { return !!(window.matchMedia && window.matchMedia(MQ_ORDINATEUR).matches); } catch (_) { return false; } };
 function libre(el, haut, mini) {
   try {
     const z = el.closest('.n-ile-zone'); const q = z.getBoundingClientRect(); const cx = (q.left + q.right) / 2, bas = q.top + haut + 4;   // seulement ce que l'île couvrirait vraiment
@@ -126,7 +128,12 @@ function libre(el, haut, mini) {
       const d = r.left >= cx ? r.left - cx : r.right <= cx ? cx - r.right : 0;
       if (d > 0) demi = Math.min(demi, d - 8);
     }
-    if (!z.hasAttribute('data-n-ile-feuille')) {
+    // ⚠️ (24 déc., Julien : « les pop-ups ne sont plus en Dynamic Island, ce sont des blocs en haut ») SEULEMENT dans la coque
+    // d'ordinateur (MQ_ORDINATEUR, la même règle que la coque) : là, l'île vit au centre de la zone de contenu et le titre est à
+    // gauche. Au TÉLÉPHONE, le grand titre est toujours dans la bande de l'île (en haut, sous l'encoche) : depuis le 14 déc., elle
+    // descendait sous lui (`bas`), au milieu des cartes — un bloc de la couleur des cartes, plus une île. Au téléphone l'île reste
+    // EN HAUT, par-dessus le titre le temps de se lire, comme celle de l'iPhone (audit-ile-en-haut, banc ile-en-haut).
+    if (!z.hasAttribute('data-n-ile-feuille') && coqueOrdinateur()) {
       for (const h of document.querySelectorAll('.vrm-main h1')) {
         const r = lettres(h); if (!r || r.top > bas || r.bottom < q.top) continue;
         const d = r.left >= cx ? r.left - cx : r.right <= cx ? cx - r.right : 0;

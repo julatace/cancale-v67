@@ -79,6 +79,8 @@ const MODES = {
   operations: ['porte', 'api/_lib/operations.js', 'Organisation (écrit pour un membre)'], catalogue: ['porte', 'api/_lib/catalogue-prive.js', 'catalogue privé'],
   // (21 déc., train 7 de main) Gratuit et Extension : la décision du serveur lit l'accès (`deps.accesDe`) et l'offre (`deps.planDe`).
   automatismes: ['porte', 'api/_lib/automatismes.js', 'réglages des automatismes (accès + offre lus)'], 'lignes-geste': ['porte', 'api/_lib/lignes-geste.js', 'lignes de travail d’un geste (accès + offre lus)'],
+  'commande-etat': ['porte', 'api/_lib/lignes-geste.js', 'prise et issue d’une commande à distance, comparer-et-échanger (accès + offre lus, 23 déc.)'],
+  'lignes-tiers': ['porte', 'api/_lib/tiers-comptes.js', 'lignes lues chez Kops / V-Tools / Souk : la porte des gestes pour chaque compte Vinted (accès + offre lus, 24 déc.)'],
   'lecture-ponctuelle': ['porte', 'api/_lib/lecture-ponctuelle.js', 'fenêtre de lecture du Gratuit (accès + offre lus, 22 déc.)'],
   'bilan-mois': ['porte', 'api/_lib/bilan-mois.js', 'e-mail du bilan'], 'bilan-semaine-mail': ['porte', 'api/_lib/bilan-semaine-mail.js', 'e-mail de la semaine'],
   // base : au nom du vendeur (RLS) ou fonction SQL qui vérifie vrm_acces_pour
@@ -87,8 +89,9 @@ const MODES = {
   // libre : permis sans abonnement, chacun sa raison
   abonnement: ['libre', null, 'lire son abonnement'], checkout: ['libre', null, 'payer'], portail: ['libre', null, 'gérer son paiement'],
   'changer-plan': ['libre', null, 'changer d’offre'], resilier: ['libre', null, 'résilier'], reprendre: ['libre', null, 'reprendre'],
+  pause: ['libre', null, 'mettre en pause (23 déc.)'], 'reprendre-pause': ['libre', null, 'reprendre après une pause'],
   factures: ['libre', null, 'ses factures VRM (Stripe)'], subscription: ['libre', null, 'abonnement (ancien nom)'], webhook: ['libre', null, 'Stripe → serveur'],
-  'stripe-lien': ['libre', null, 'lien de paiement'], parrainage: ['libre', null, 'son code de parrainage'], partenaire: ['libre', null, 'programme partenaire'],
+  'stripe-lien': ['libre', null, 'lien de paiement'], parrainage: ['libre', null, 'son code de parrainage'], affiliation: ['libre', null, 'ses codes, liens et gains de parrain ou de créateur ; tableau du propriétaire et de son délégué (23 déc.)'], partenaire: ['libre', null, 'programme partenaire'],
   partenaires: ['libre', null, 'propriétaire seulement'], 'compte-vendeur': ['libre', null, 'son compte'], supprimer: ['libre', null, 'supprimer son compte (RGPD art. 17)'],
   fermer: ['libre', null, 'fermer son compte'], 'supprimer-annuler': ['libre', null, 'annuler la suppression'], 'suppression-prevue': ['libre', null, 'suppression prévue'],
   'mes-donnees': ['libre', null, 'ses données personnelles (RGPD art. 15/20) — question posée à Julien'], 'oauth-sans-compte': ['libre', null, 'annuler un compte OAuth neuf'],
@@ -106,12 +109,25 @@ const MODES = {
   // (20 déc., branche des offres) rangés d'avance : ni l'un ni l'autre ne rend une donnée du vendeur.
   permis: ['libre', null, 'dit si un geste est permis : la décision du serveur (lit rpc/vrm_acces), aucune donnée'],
   'essai-sans-carte': ['libre', null, 'commencer l’essai de 3 jours (un par compte) : sans abonnement par définition'],
+  parcours: ['libre', null, 'l’état du parcours de démarrage (affichage seul, aucun droit) : lu et rangé aussi au Gratuit, après l’essai'],   // (23 déc., accueil-parcours)
   // (22 déc., admin-visible) « est-ce le propriétaire ? » : un booléen sur SON propre compte (vrm_acces), aucune donnée.
   proprietaire: ['libre', null, 'dit si SON compte est le propriétaire (lecture de vrm_acces), aucune donnée'],
   // (21 déc., premier lancement, train ext 11) libérer la place d'UN de SES comptes Vinted : le propriétaire est celui de la session,
   // aucune donnée rendue (le rang libéré), migration 065 absente ⇒ 503 « pas su », rien changé.
   'liberer-place': ['libre', null, 'libérer la place d’un de ses comptes Vinted (sa session, aucune donnée rendue)'],
+  // (22 déc., erreurs-rgpd) le journal des erreurs : POST = SA session range SES erreurs (re-nettoyées, bornées) ; GET = le propriétaire seul.
+  erreurs: ['libre', null, 'journal des erreurs : ses erreurs nettoyées (sa session) ; la liste, propriétaire seulement'],
   mesures: ['libre', null, 'mesures anonymes'], usage: ['libre', null, 'mesures'], visite: ['libre', null, 'mesures'], alertes: ['libre', null, 'propriétaire seulement'],
+  // (24 déc., train app 7) les modes arrivés avec les branches du 24 déc. : aucun n'agit chez un tiers ni ne rend une donnée de vente.
+  canal: ['libre', null, 'canal test : statut de testeur (sa session) ; « Valider », propriétaire seulement (22 déc.)'],
+  'compteur-public': ['libre', null, 'public : le compteur de la vitrine (nombres agrégés, prop. 94)'],
+  'essai-dessus': ['libre', null, 'l’essai de l’offre du dessus d’un abonné qui paie (une fois, lu par le serveur)'],
+  'prolonger-essai': ['libre', null, 'prolonger UNE fois un essai sans carte (080 ; sans abonnement par définition)'],
+  'passage-calculs-vu': ['libre', null, 'marque « passage à l’offre vu » sur SON compte, aucune donnée'],
+  idees: ['libre', null, 'boîte à idées : proposer et voter (support-24dec)'],
+  'statut-abonnement': ['libre', null, 'e-mail de statut de SON abonnement (comptes-confiance) : choix lu et rangé sur son compte'],
+  'statut-desabonner': ['libre', null, 'se désinscrire de ces e-mails (lien signé)'],
+  lettre: ['libre', null, 'lettre des nouveautés et « préviens-moi » : opt-in sur son compte (arrivee-client)'],
 };
 
 (async () => {

@@ -156,7 +156,14 @@ const MESURE_BRUTE = (pg, { tel, sombre }) => pg.evaluate(({ tel, sombre }) => {
   // V5 — les mots écartés (src/libelles.js), dans ce que Ventes écrit.
   const mots = (texteZones.match(/\bà poster\b|\bà expédier\b|\ben transit\b|\bexpédiés\b/gi) || []);
   // V6 — les zéros.
-  const zeros = (texteZones.match(/(?<![\d,])\d[\d\u202f\u00a0 ]*(?:,\d+)?[\u202f\u00a0 ]?€/g) || []).filter((m) => !/,\d\d[\u202f\u00a0 ]?€$/.test(m));   // (10 déc.) les prix SANS centimes
+  // (25 déc.) Le MONTANT « à expédier » (« À envoyer · N · 612 € », `[data-vq-montant-texte]`) est ARRONDI À L'EURO EXPRÈS (17 déc.,
+  // src/ventes/montantAExpedier.js `texteMontant` { centimes: 'jamais' }, scripts/audit-montant-a-expedier.cjs) : un chiffre d'affaires
+  // résumé, PAS un prix d'article. On le retire du texte jugé par V6 (les prix de chaque RANGÉE gardent leurs deux décimales, et un
+  // prix d'article sans centimes resterait rouge : la valeur du résumé — « 60 € » — n'est pas une sous-chaîne d'un « 60,00 € »).
+  const resumeMontants = [...document.querySelectorAll('[data-tache="ventes"] [data-vq-montant-texte]')].filter(vis).map((e) => (e.textContent || '').trim()).filter((s) => s && s !== '\u2014');
+  let texteV6 = texteZones;
+  for (const m of resumeMontants) texteV6 = texteV6.split(m).join('');
+  const zeros = (texteV6.match(/(?<![\d,])\d[\d\u202f\u00a0 ]*(?:,\d+)?[\u202f\u00a0 ]?€/g) || []).filter((m) => !/,\d\d[\u202f\u00a0 ]?€$/.test(m));   // (10 déc.) les prix SANS centimes
   // V7 — les composants.
   // (26 nov., natif) Une rangée de vente sans photo CHARGÉE porte la vignette vide commune (`Vignette`, `data-n-sans-photo`) —
   // jamais une image cassée ni un carré vide improvisé.
@@ -289,7 +296,15 @@ async function tournee(nav, { W, theme, scenario }) {
   const T = `[${scenario} ${W}px ${theme}]`;
   const J = JEUX[scenario];
   const base = { lignes: J.lignes(), comptes: J.comptes, ecritures: 0 };
-  const o = await NV.ouvrir(nav, { W, sombre, base, tab: 'ventes' });
+  // (25 déc.) Depuis le train app 7, les calculs d'Argent et de Statistiques ne s'ouvrent que sur un ABONNEMENT LU
+  // (useCalculsEtat : « pas su » ⇒ l'écran reste muet). Le banc joue le propriétaire abonné sur `mode=abonnement` (le reste de
+  // /api/ garde le `{}` de la base) pour mesurer « À venir » et la carte Annulations ; le route posé par `avant` prime (Playwright
+  // prend la dernière enregistrée). Sans lui, Argent et Statistiques étaient blancs (V1 muet, ANNUL en timeout).
+  const o = await NV.ouvrir(nav, { W, sombre, base, tab: 'ventes', avant: async (pg) => {
+    await pg.route('**/api/**', (route) => (/[?&]mode=abonnement(&|$)/.test(route.request().url())
+      ? route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"ok":true,"proprietaire":true,"acces":true}' })
+      : route.fallback()));
+  } });
   await o.pg.waitForSelector('[data-tache="ventes"]', { timeout: 25000 }).catch(() => {});
   await o.pg.waitForTimeout(1500);
 
@@ -340,13 +355,15 @@ async function tournee(nav, { W, theme, scenario }) {
       if (tel) dit(!v.petits.length, 'V9', `${T} ${seg} : commandes de 44 px au doigt`, v.petits.slice(0, 8).join(' ¦ '));
       dit(!v.debord, 'G', `${T} ${seg} : rien ne déborde`);
     }
-    // V1 — Argent · « À venir » d'un seul compte : une carte par ÉTAPE, aucune ligne par compte.
+    // V1 — Argent · « À venir » d'un seul compte : un total (par ÉTAPE), aucune ligne par compte.
+    // (25 déc.) La refonte Argent (« quinze constats ») montre « À venir » DIRECTEMENT sur le Résumé (`[data-a-venir]`,
+    // `[data-a-venir-total]`, `[data-a-venir-etape]` — les data-* stables, cf. src/ecrans/Compta.jsx ; les anciens `data-agv-*` et
+    // l'onglet « À venir » n'existent plus). La règle jugée est la MÊME : « À venir » présent, et AUCUNE ligne par compte
+    // (`[data-a-venir-compte]`). L'écran est désormais gardé par l'abonnement (route `avant` ci-dessus).
     await allerOnglet(o.pg, 'argent');
-    await o.pg.waitForSelector('[data-v2-argent-mois]', { timeout: 25000 }).catch(() => {});
-    await toucherQuestion(o.pg, 'attends');   // (4 déc., F9) l'argent à venir vit sous l'onglet « À venir »
-    await o.pg.waitForSelector('[data-agv-avenir]', { timeout: 25000 }).catch(() => {});
+    await o.pg.waitForSelector('[data-a-venir]', { timeout: 25000 }).catch(() => {});
     await o.pg.waitForTimeout(800);
-    const av = await o.pg.evaluate(() => ({ cartes: document.querySelectorAll('[data-agv-avenir] [data-agv-etape]').length, parCompte: [...document.querySelectorAll('[data-a-venir-compte]')].filter((e) => e.getClientRects().length).length, ici: !!document.querySelector('[data-agv-avenir]') }));
+    const av = await o.pg.evaluate(() => ({ cartes: document.querySelectorAll('[data-a-venir] [data-a-venir-etape]').length, parCompte: [...document.querySelectorAll('[data-a-venir-compte]')].filter((e) => e.getClientRects().length).length, ici: !!document.querySelector('[data-a-venir]') }));
     dit(av.ici && av.parCompte === 0, 'V1', `${T} Argent : « À venir » d’un seul compte — aucune ligne par compte`, JSON.stringify(av));
   }
 

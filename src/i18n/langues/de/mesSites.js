@@ -20,21 +20,11 @@ export default {
   "ms.g.tes": "Deine Seiten",
   "ms.g.autres": "Andere Seiten",
   "ms.pourquoi": "eBay wird über die offizielle Anmeldung verbunden. Vinted, Leboncoin und Vestiaire über die Erweiterung: Öffne die Seite am Computer, angemeldet, und VRM erkennt sie selbst. Nichts wird von Hand abgehakt.",
-  "ms.e.relie": {
-    "one": "Verbunden · {n} Konto",
-    "other": "Verbunden · {n} Konten"
-  },
-  "ms.e.pasrelie": "Nicht verbunden",
-  "ms.e.arouvrir": "Neu öffnen",
-  "ms.e.arelier": "Neu verbinden",
   "ms.e.passu": "Unbekannt",
-  "ms.e.lecture": "Ich prüfe…",
   "ms.p.lecture": " ",
   "ms.p.passu": "Lesen fehlgeschlagen",
   "ms.p.ebay": "Verbinde dein eBay-Konto, einmal",
   "ms.p.ebay.delie": "Die eBay-Anmeldung muss neu erfolgen",
-  "ms.p.relie.ebay": "Über die eBay-Anmeldung gelesen",
-  "ms.p.relie.lu": "Gelesen {age}",
   "ms.p.relie": "VRM liest sie selbst",
   "ms.p.ordinateur": "Am Computer",
   "ms.p.installer": "Installiere zuerst die Erweiterung",
@@ -48,9 +38,9 @@ export default {
   "ms.g.voir": "Ansehen",
   "ms.g.maj": "Aktualisieren",
   "ms.g.installer": "Installieren",
-  "ms.g.relier": "Verbinden",
+  "ms.g.relier": "Verknüpfen",
   "ms.g.ouvrir": "Öffnen",
-  "ms.g.relire": "Wiederholen",
+  "ms.g.relire": "Erneut versuchen",
   "ms.age.instant": "gerade eben",
   "ms.age.min": "vor {n} Min.",
   "ms.age.h": "vor {n} Std.",
@@ -63,5 +53,6 @@ export default {
     "other": "Noch nicht verbunden"
   },
   "ms.vide.phrase": "{site} ist nicht verbunden",
-  "ms.vide.tous": "Vinted, Leboncoin, Vestiaire, eBay"
+  "ms.vide.tous": "Vinted, Leboncoin, Vestiaire, eBay",
+  "mc.compteSite": "{site}-Konto {n}"
 };

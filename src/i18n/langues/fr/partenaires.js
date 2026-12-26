@@ -77,7 +77,6 @@ export default {
   "partenaires.page.bonjour": "Bonjour {nom}",
   "partenaires.page.sous": "Tes chiffres au {date}. Des nombres seulement : jamais un nom de client.",
   "partenaires.page.tonLien": "Ton lien",
-  "partenaires.page.ton.code": "Code {code}",
   "partenaires.page.regle": "{m} par mois et par client payant, à vie, tant qu’il paie, Solo ou Pro. Une commission est due {j} jours après le paiement (délai de rétractation) ; un remboursement l’annule.",
   "partenaires.page.loi": "Chaque publication qui parle de VRM porte la mention « Publicité » ou « Collaboration commerciale » (loi du 9 juin 2023 sur l’influence commerciale).",
   "partenaires.page.pause": "Ton code est en pause : il n’attache plus de nouveaux inscrits. Tes clients déjà venus comptent toujours.",
@@ -111,6 +110,7 @@ export default {
   // ── (22 déc.) créateurs : suivi détaillé, accès offert, versements, rentabilité
   "partenaires.acces.titre": "Accès VRM offert",
   "partenaires.acces.ouvert": "Accès offert. Il faut un abonné payant avant le {date}.",
+  "partenaires.acces.compte": "Accès gratuit à l’offre complète : {n}/{min} client, {j} jours restants (jusqu’au {date}).",
   "partenaires.acces.confirme": "Accès offert confirmé : un abonné payant est venu par ce code.",
   "partenaires.acces.fermePremier": "Accès fermé le {date} : aucun abonné payant le premier mois.",
   "partenaires.acces.ferme": "Accès offert fermé.",

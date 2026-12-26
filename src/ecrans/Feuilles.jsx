@@ -22,10 +22,13 @@ import { enLigneSur } from '../publierAilleurs.js';
 import { CLE_PRIX_PARTOUT, reglagePrix, CLE_PARAMS_PARTOUT, reglageParams, lignePartout, planPartout, executerPartout } from '../publierPartout.js';
 import { trancher as trancherRegistre } from '../gestesHorsLigne.js';
 import { tr } from '../i18n/index.js';
+import { useModeEcran, etatEcranAccueil } from '../parcoursNouveau/ecranAccueil.js';   // (24 déc.) VRM sur l'écran d'accueil
+import { sessionIci, ecrireCompteInstaller, noterAideVue } from '../aideInstallation.js';   // (24 déc.) « montrée » une fois par compte
+import { BASE_URL as BASE_URL_PN, BASE_CLE as BASE_CLE_PN } from '../baseSupabase.js';
 import { CLE_PARCOURS_NOUVEAU, lireParcoursNouveau, positionApres as positionParcoursNouveau, etatsEtapes as etatsParcoursNouveau, donneesArrivees, reglagePlateformes, ETAPES_NOUVEAU, installationIci, etatExtensionDirect, comptesCaptes } from '../parcoursNouveau/regle.js';
 import { CLE_MESURE_DEMARRAGE, CLE_MESURE_COUPEE, noterEtape as noterEtapeDemarrage, tempsDejaPasse as tempsDejaPasseDemarrage, mesureCoupee as mesureDemarrageCoupee } from "../mesureDemarrage.js";   // (16 nov., satisfaction-clients) les 10 premières minutes, anonymes et coupables
 import { bacASableEtape } from '../modeExemple.js';
-import { lireAbonnement, voirAbonnement, lirePremierResultat } from '../App.jsx';   // (21 déc., premier lancement) l'étape « offre » ; (22 déc.) le premier résultat
+import { lireAbonnement, voirAbonnement, lirePremierResultat, lirePremierResultatEbay } from '../App.jsx';   // (21 déc., premier lancement) l'étape « offre » ; (22 déc.) le premier résultat
 import { etatResultat, premierResultat } from '../premierResultat/regle.js';   // (22 déc.) « Ton premier résultat », avant l'offre
 import { AUTH, Bouton, C, CARTOUCHES, EXT_CAPACITES, FURN_TYPES, FermeAuRetour, Icon, LBC_ETATS, NAV, PhotoVc, PhotoVinted, SUPABASE_URL, SheetShell, Z_CONFIRMATION, __prixSuivis, __relais, __vmrJobs, _gestesHL, aLaDemande, aLaDemandeFeuille, appelEbay, archiveNumeros, askConfirm, brancherExtensionApp, cartoucheLibre, categorieLbcDe, chercherPlaceTampon, choixTamponValide, cleNum, cmpVersion, corpsCompteEbay, depPrixAttente, descriptionDeFaits, descriptionLbcDe, dessinerPdf, ebayTitre, echelleMiniTampon, ecrireCartouche, ecrireCopieLocale, extSait, extractBrand, extractColors, extractModel, faitsExtensionApp, familleArticle, fetchVintedAccounts, fmt, groupesGestesHL, isCloudReady, lbcListingsSession, lbcTitre, lireBaseRelue, lireRelais, lireTout, load, mpChoisi, numsCase, onCloudReady, oublierLbcSession, ouvrirPageExtension, placeLibreTampon, poserLocalHL, prixAchatDe, rafraichirGestesHL, raisonExtGlobale, rechercheParNumero, rejouerGestesBientot, relaisVivant, rendrePremierePage, resultatReviseEbay, save, sbAuth, sitesPrixDe, stockGestes, tailleAffichee, toast, useComptesAutresSites, useEbayPaires, useExtVivante, useParcoursArrivee, useSansSouris, useVcLocal, vcCarte, vcPoser, vendActuel, vmrCmd, vmrExtPresent, zonesCodesTampon } from '../App.jsx';
 
@@ -360,8 +363,8 @@ const Demarrage = aLaDemande(() => import('../parcoursNouveau/Demarrage.jsx'));
 import { exempleActif as exempleActifPPS } from '../modeExemple.js';
 import { CLE_PREMIERS_PAS_ANIM, aMontrer as aMontrerPPS, marquerVu as marquerVuPPS } from '../premiersPas/accueilSites.js';
 const EtiquetageReglageParcours = aLaDemande(() => import('../etiquetage/EtiquetageReglage.jsx'));
-const CLES_ETIQUETAGE_PN = ['vrm_numero_ecrit', 'vrm_num_prefixe', 'vrm_etiquetage'];
-const lireEtiquetagePN = () => ({ numeroEcrit: load('vrm_numero_ecrit', null), prefixe: load('vrm_num_prefixe', ''), etiquetage: load('vrm_etiquetage', null) });
+const CLES_ETIQUETAGE_PN = ['vrm_numero_ecrit', 'vrm_num_prefixe', 'vrm_etiquetage', 'vrm_modele_numeros', 'vrm_etiquetage_depart'];   // (24 déc.) + le modèle des N° neufs et le départ
+const lireEtiquetagePN = () => ({ numeroEcrit: load('vrm_numero_ecrit', null), prefixe: load('vrm_num_prefixe', ''), etiquetage: load('vrm_etiquetage', null), modele: load('vrm_modele_numeros', null), depart: load('vrm_etiquetage_depart', null) });
 const ecrireEtiquetagePN = (ecritures) => Promise.all((ecritures || []).filter((w) => CLES_ETIQUETAGE_PN.includes(w.cle)).map((w) => new Promise((res) => {
   if (w.cle === 'vrm_num_prefixe' && !ecrireCopieLocale('vrm_num_prefixe', w.valeur)) { res(false); return; }
   save(w.cle, w.valeur, (ok) => res(ok !== false));
@@ -432,8 +435,21 @@ function ParcoursNouveauApp({ comptes, onFermer, etapeForcee = null }) {
   const numerotation = pret ? load(CLE_NUMERO_ECRIT, null) : undefined;
   // (22 déc., premier résultat) La première lecture de Vinted a-t-elle ABOUTI ? (`donneesArrivees`, les compteurs LUS.)
   const sitesChoisis = plateformes && plateformes.sites && plateformes.sites.length ? plateformes.sites : ['vinted'];
-  const resultatEtat = etatResultat(donneesArrivees(arrivee), sitesChoisis);
-  const etats = etatsParcoursNouveau({ session: !!(AUTH.user && AUTH.user.id), plateformes, arrivee, numerotation, imports, etiquetage: pret ? lireEtiquetagePN() : undefined,
+  // (24 déc., proposition 51) eBay : SES données eBay déjà importées (`lirePremierResultatEbay`, App.jsx), relues avec la page
+  // (toutes les 5 s quand elle attend). `undefined` on lit · `null` pas su. Sans Vinted, c'est elle qui ouvre le premier résultat.
+  const ebayVoulu = sitesChoisis.includes('ebay');
+  const [luEbay, setLuEbay] = React.useState(undefined);
+  React.useEffect(() => {
+    if (!ebayVoulu || !(ici === null || ici === 'comptes' || ici === 'resultat')) return undefined;
+    let mort = false;
+    lirePremierResultatEbay().then((r) => { if (!mort) setLuEbay(r && typeof r === 'object' ? r : null); }).catch(() => { if (!mort) setLuEbay(null); });
+    return () => { mort = true; };
+  }, [ebayVoulu, ici, tour]); // eslint-disable-line react-hooks/exhaustive-deps
+  const resultatEtat = etatResultat(donneesArrivees(arrivee), sitesChoisis, luEbay === undefined ? undefined : luEbay ? luEbay.etat : 'passu');
+  // (24 déc., accueil-installation) VRM sur l'écran d'accueil : le geste de CET appareil, une fois (vue ⇒ jamais reproposée).
+  const modeEcran = useModeEcran();
+  const ecran = etatEcranAccueil(modeEcran, !!(pos && pos.vues.includes('ecran')));
+  const etats = etatsParcoursNouveau({ ecran, session: !!(AUTH.user && AUTH.user.id), plateformes, arrivee, numerotation, imports, etiquetage: pret ? lireEtiquetagePN() : undefined,
     offreServeur, offre: pos ? pos.offre : null, resultat: resultatEtat });
   // Ce qu'elle a ramené, lu sur SES comptes (`lirePremierResultat`, App.jsx), dès qu'elle a abouti, puis relu toutes les 5 s
   // pendant qu'il regarde la page (la lecture continue de remplir). `undefined` on lit · `null` pas su (chaque chiffre « — »).
@@ -445,7 +461,8 @@ function ParcoursNouveauApp({ comptes, onFermer, etapeForcee = null }) {
     return () => { mort = true; };
   }, [resultatEtat, ici, uids, ici === 'resultat' ? tour : 0]); // eslint-disable-line react-hooks/exhaustive-deps
   const resultat = resultatEtat === 'lu' && luResultat !== undefined
-    ? premierResultat({ lu: luResultat || { enLigne: null, commandes: null, wallet: null }, importEnCours: !!(etats.historique && etats.historique.etat === 'encours') }) : null;
+    ? premierResultat({ lu: { ...(luResultat || { enLigne: null, commandes: null, wallet: null }), ebay: luEbay === undefined ? undefined : luEbay && luEbay.etat === 'lu' ? luEbay.ebay : (luEbay && luEbay.etat === 'attend' ? undefined : null) },
+      importEnCours: !!(etats.historique && etats.historique.etat === 'encours'), sites: sitesChoisis }) : null;
   const navExt = (() => { try { return etatNavigateurPN(faitsExtensionApp(sansSouris)); } catch (_) { return null; } })();
   const ext = etatExtensionDirect(navExt, etats.extension);
   const sites = plateformes && plateformes.sites && plateformes.sites.length ? plateformes.sites : ['vinted'];
@@ -472,6 +489,9 @@ function ParcoursNouveauApp({ comptes, onFermer, etapeForcee = null }) {
     if (e === null) { setIci(null); return; }
     if (!ETAPES_NOUVEAU.includes(e)) return;
     setIci(e); ranger('aller', e); noterMesure(e); try { window.dispatchEvent(new Event('vrm:parcours')); } catch (_) {}
+    // (24 déc.) La page « écran d'accueil » montrée : l'aide d'après le premier geste (src/AppInstallable.jsx) ne la redira pas
+    // (la ligne `vrm_installer_app` de SON compte, la même que la sienne ; tentée, jamais bloquante).
+    if (e === 'ecran') { try { const s = sessionIci(); if (s) { noterAideVue(undefined, Date.now(), s.uid); ecrireCompteInstaller({ base: BASE_URL_PN, cle: BASE_CLE_PN, session: s, reponse: 'montree' }).catch(() => {}); } } catch (_) {} }
   };
   const ecrire = (cle, v) => new Promise((res) => save(cle, v, (ok) => res(ok !== false)));
   const prenom = String(load('vrm_prenom', '') || '').trim().slice(0, 30);
@@ -577,18 +597,6 @@ function LienVcOuvert({ cible, comptes, onFermer }) {
   return <FeuilleLienVc cible={cible} candidats={candidats} suggestions={suggestions} lecture={lecture} panne={panne} onRelier={onRelier} onFermer={onFermer} Photo={PhotoLienVc}/>;
 }
 // ⟦→ ecrans/Comptabilite.jsx #226⟧
-function HoteLienVc({ comptes }) {
-  const [cible, setCible] = React.useState(null);
-  React.useEffect(() => {
-    // (19 nov.) Le sens inverse (« Relier à Vestiaire » depuis la fiche Vinted) : LE parcours « Relier mes annonces », sur Vestiaire,
-    // cet article proposé en tête de chaque annonce (son N° tapé) — les mêmes gardes, SON toucher relie. L'ancienne feuille n'est plus ouverte.
-    const f = (e) => { const d = e && e.detail; if (!d || d.sens !== 'vinted' || d.id == null) return; ouvrirLiaison({ site: 'Vestiaire', article: { id: String(d.id), numero: String(d.num || '') } }); };   // (19 nov.) sens 'vc' : le parcours « Relier mes annonces » (LiaisonCoque)
-    window.addEventListener('vrm:lien-vc', f);
-    return () => window.removeEventListener('vrm:lien-vc', f);
-  }, []);
-  if (!cible) return null;
-  return <>{<FermeAuRetour fermer={() => setCible(null)}/>}<LienVcOuvert key={cible.sens + cible.id} cible={cible} comptes={comptes} onFermer={() => setCible(null)}/></>;
-}
 // ⟦← App.jsx #17⟧
 // ══════════════════════════════════════════════════════════════════════════════
 // PUBLIER PARTOUT — DEPUIS L'ANNONCE VINTED (11 nov., règle : src/publierPartout.js)
@@ -878,4 +886,4 @@ function PlaceurTamponFeuille({ q, fin }) {
     </div>
   </div>, document.body);
 }
-export { HotePublierPartout, HotePrixPartout, ParcoursNouveauApp, RangerSheet, FeuilleGestesHL, PlaceurTamponFeuille, HoteLienVc };
+export { HotePublierPartout, HotePrixPartout, ParcoursNouveauApp, RangerSheet, FeuilleGestesHL, PlaceurTamponFeuille, LienVcOuvert };

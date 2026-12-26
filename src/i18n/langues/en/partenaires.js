@@ -75,7 +75,6 @@ export default {
   "partenaires.page.bonjour": "Hello {nom}",
   "partenaires.page.sous": "Your figures as of {date}. Numbers only: never a customer’s name.",
   "partenaires.page.tonLien": "Your link",
-  "partenaires.page.ton.code": "Code {code}",
   "partenaires.page.regle": "{m} per month per paying customer, for life, as long as they pay, Solo or Pro. A commission is due {j} days after payment (withdrawal period); a refund cancels it.",
   "partenaires.page.loi": "Every post about VRM carries the label “Publicité” or “Collaboration commerciale” (French law of 9 June 2023 on influencer marketing).",
   "partenaires.page.pause": "Your code is paused: it links no new sign-ups. Customers who already came through you still count.",
@@ -109,6 +108,7 @@ export default {
   // ── (22 déc.) créateurs
   "partenaires.acces.titre": "Free VRM access",
   "partenaires.acces.ouvert": "Free access. One paying subscriber is needed before {date}.",
+  "partenaires.acces.compte": "Free access to the full plan: {n}/{min} client, {j} days left (until {date}).",
   "partenaires.acces.confirme": "Free access confirmed: a paying subscriber came through this code.",
   "partenaires.acces.fermePremier": "Access closed on {date}: no paying subscriber in the first month.",
   "partenaires.acces.ferme": "Free access closed.",

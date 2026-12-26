@@ -5,7 +5,7 @@ export default {
   "eplus.reessayer": "Riprova",
   "eplus.envoi": "Invio a eBay…",
   "eplus.scope.titre": "Ricollega eBay",
-  "eplus.scope.sous": "Impostazioni → Connessioni → Account eBay → Ricollega: eBay chiederà questo permesso.",
+  "eplus.scope.sous": "Impostazioni → Account e siti → Account eBay → Ricollega: eBay chiederà questo permesso.",
   "eplus.scope.court": "Dopo aver ricollegato eBay.",
   "eplus.ventes.titre": "Vendite riuscite · 90 giorni",
   "eplus.ventes.modele": "Modello",
@@ -78,7 +78,7 @@ export default {
     "other": "Applica {remise} a {n} annunci"
   },
   "eplus.code.fait": "Codice {code} pubblicato su eBay.",
-  "eplus.code.pourquoi": "Un codice pubblico appare sui tuoi annunci; VRM non lo invia a nessuno. Ogni annuncio resta almeno al suo minimo (altrimenti acquisto + 10 %): chi non ha né l’uno né l’altro è escluso. Mai spedizione gratuita.",
+  "eplus.code.pourquoi": "Un codice pubblico appare sui tuoi annunci; VRM non lo invia a nessuno. Ogni annuncio resta almeno al suo minimo (altrimenti la tua regola generale): chi non ha né l’uno né l’altro è escluso. Mai spedizione gratuita.",
   "eplus.exclue.pas-a-toi": "Non tra i tuoi annunci",
   "eplus.exclue.sans-prix": "Prezzo non letto su eBay",
   "eplus.exclue.sans-plancher": "Escluso: né minimo né acquisto",

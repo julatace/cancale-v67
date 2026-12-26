@@ -81,8 +81,12 @@ export function offresSansReponse({ vinted, confirmees = null, ouverte = (o) => 
   const nonLus = ['ebay', 'leboncoin'];
   if (vinted === undefined && (!vestiaire || vestiaire.etat === 'encours')) return { etat: 'encours', lignes: [], n: 0, nonLus };
   const lignes = [];
+  // (24 déc., proposition 202) Les annonces Vinted en NÉGOCIATION (une offre de l'acheteur encore ouverte, qu'il ait écrit ou
+  // non après elle) : clé 'vinted:id'. null = Vinted pas lu (jamais un tableau vide pour « pas su »).
+  let negos = null;
   let pasSu = false, unLu = false;
   if (vinted instanceof Map) {
+    negos = [];
     unLu = true;
     for (const [cle, off0] of vinted) {
       const m = /^(\d+)_(\d+)$/.exec(String(cle));
@@ -93,6 +97,7 @@ export function offresSansReponse({ vinted, confirmees = null, ouverte = (o) => 
       if (confirmees && typeof confirmees.has === 'function' && confirmees.has(`${uid}:${off0.tx}:${off0.oid}`)) continue;
       const off = ouverte(off0, uid);
       if (!off) continue;                                                       // l'annonce est prouvée partie
+      if (off0.item != null && /^\d{1,20}$/.test(String(off0.item))) negos.push('vinted:' + String(off0.item));
       if (off0.msgs !== undefined && aReponduApres(off0.msgs, off0.opp, off0.ts) === true) continue;
       const f = ficheDe(uid, off0.item) || null;
       lignes.push({ site: 'vinted', cle: `v:${uid}:${off0.tx}:${off0.oid}`, uid, conv, id: conv, tx: String(off0.tx), oid: String(off0.oid),
@@ -115,7 +120,7 @@ export function offresSansReponse({ vinted, confirmees = null, ouverte = (o) => 
   } else if (vestiaire && vestiaire.etat === 'passu') { pasSu = true; nonLus.push('vestiaire'); }
   lignes.sort((a, b) => (a.ts == null ? Infinity : a.ts) - (b.ts == null ? Infinity : b.ts) || String(a.cle).localeCompare(String(b.cle)));
   if (!unLu) return { etat: pasSu ? 'passu' : 'encours', lignes: [], n: 0, nonLus };
-  return { etat: 'lu', lignes, n: lignes.length, nonLus, partiel: pasSu };
+  return { etat: 'lu', lignes, n: lignes.length, nonLus, partiel: pasSu, negos: negos ? [...new Set(negos)].sort() : null };
 }
 
 // L'offre face au prix et au plancher : 'sous' (sous le prix mini ou le plancher) · 'ok' · null (rien à comparer).
@@ -135,7 +140,9 @@ export function publierOffresSansReponse(res, { owner = '', maintenant = Date.no
   // `nonLus` vaut null (pas su), jamais 0.
   const parSite = {};
   for (const site of ['vinted', 'vestiaire']) parSite[site] = (res.nonLus || []).includes(site) ? null : res.lignes.filter((l) => l && l.site === site).length;
-  const p = { owner: String(owner || ''), n: res.n, plusAncienne: res.lignes[0] ? res.lignes[0].ts : null, partiel: !!res.partiel, parSite, at: maintenant };
+  // (24 déc., proposition 202) + `negos` : les annonces Vinted où une offre attend SA réponse (clé 'vinted:id', l'identifiant LU de
+  // l'offre) — Annonces ne laisse pas cocher une annonce en pleine négociation (src/gardesAutomatismes.js `negociationsPubliees`).
+  const p = { owner: String(owner || ''), n: res.n, plusAncienne: res.lignes[0] ? res.lignes[0].ts : null, partiel: !!res.partiel, parSite, ...(Array.isArray(res.negos) ? { negos: res.negos } : {}), at: maintenant };
   try {
     const avant = JSON.parse(localStorage.getItem(CLE_PUB_OSR) || 'null');
     if (avant && JSON.stringify({ ...avant, at: 0 }) === JSON.stringify({ ...p, at: 0 })) return false;

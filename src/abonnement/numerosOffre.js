@@ -30,3 +30,17 @@ export function numeroDuTampon({ plan, numero = '', moi = false, numeroEcrit = '
   const sien = String(numeroEcrit == null ? '' : numeroEcrit).trim() || (moi === true ? n : '');
   return { numero: sien, sansNumVrm: true };
 }
+
+// ── (23 déc., lot essentiel-leger) LA DESCRIPTION LUE, PAR IDENTITÉ D'ANNONCE ────────────────────────────────────────
+// Julien : à 9,99 €, le tampon lit aussi SA description. L'extension range la LECTURE de la description (`numEcrit`, jamais le
+// texte) dans le dressing ; l'app la retient ici par l'identifiant d'annonce Vinted (`mapWardrobeItem`) ; le bordereau d'une
+// vente la retrouve par SON item_id — jamais par le titre (CLAUDE.md §5).
+const _lecturesParAnnonce = new Map();
+const idAnnonce = (v) => { const s = String(v == null ? '' : v).trim(); return /^\d{1,15}$/.test(s) ? s : ''; };
+export function noterLectureNumero(itemId, lecture) {
+  const id = idAnnonce(itemId);
+  if (!id || !lecture || typeof lecture !== 'object') return;
+  _lecturesParAnnonce.set(id, lecture);
+}
+export const lectureNumeroDe = (itemId) => { const id = idAnnonce(itemId); return id ? (_lecturesParAnnonce.get(id) || null) : null; };
+export const oublierLecturesNumero = () => _lecturesParAnnonce.clear();

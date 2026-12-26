@@ -28,8 +28,16 @@ import { BoutonExtension } from '../BoutonExtension.jsx';
 import { AUTOMATISMES, GROUPES, PANNEAU, TRACE, automatisme, etatAutomatisme, effetAutomatisme, ecrireBascule, journalAutomatismes } from './regle.js';
 import { tableauAutomatismes, depuis, resumeDuJour } from './tableau.js';
 import FeuilleGuide from './FeuilleGuide.jsx';
+import { fermeParOffre } from './offreAuto.js';
+import { abonnementPublie, suivreAbonnement } from '../abonnement/etatAbonnement.js';
+import { ouvrirOffres } from '../abonnement/ouvrirOffres.js';
+import { cleNomOffre } from '../abonnement/offresInclus.js';
 import './automatismes.css';
 
+// (23 déc., parametres-coherence) « Comment protéger tes prix ? » (lot sans-achat-10, src/protegerPrix/ProtegerPrix.jsx) en tête :
+// importé seulement s'il EXISTE dans l'arbre (import.meta.glob rend {} sinon) — l'écran ne casse jamais le build sans lui.
+const MODULE_PROTEGER = Object.values(import.meta.glob('../protegerPrix/ProtegerPrix.jsx'))[0] || null;
+const ProtegerPrix = MODULE_PROTEGER ? lazySur(MODULE_PROTEGER) : null;
 const JournalVrm = lazySur(() => import('../ecrans/Reglages.jsx').then((m) => ({ default: m.JournalVrm })));
 
 // (#2066) true/false par section `vinted_bleam` sur TOUS ses comptes Vinted ; `null` si la ligne n'est pas lue.
@@ -95,6 +103,8 @@ export function EcranAutomatismes({ load, save = null, owner = '', entetes = nul
   React.useEffect(() => { const f = () => relu((n) => n + 1); window.addEventListener('vrm:nuage-relu', f); window.addEventListener('vrm:save', f);
     return () => { window.removeEventListener('vrm:nuage-relu', f); window.removeEventListener('vrm:save', f); }; }, []);
   const [guide, setGuide] = React.useState(null);        // { cle, allumer } : la feuille ouverte
+  const [abo, setAbo] = React.useState(() => { try { return abonnementPublie(); } catch (_) { return null; } });   // l'offre LUE (pas su ⇒ rien fermé)
+  React.useEffect(() => suivreAbonnement(setAbo), []);
   const [refus, setRefus] = React.useState('');
   const [journal, setJournal] = React.useState(undefined);
   const [serveur, setServeur] = React.useState(null);    // { uid: true|false|null } — le mode automatique des favoris
@@ -177,29 +187,54 @@ export function EcranAutomatismes({ load, save = null, owner = '', entetes = nul
       <div className="n-auto-colonne">
         {n === 0 ? <Vide phrase={tr('ac.chapeau.zero')}/> : null}
         <ResumeJour jour={jour} ouvrir={setOuvert}/>
+        {ProtegerPrix && typeof save === 'function' ? (
+          <div className="n-auto-protection" data-auto-protection="">
+            <React.Suspense fallback={null}><ProtegerPrix load={load} save={save}/></React.Suspense>
+          </div>
+        ) : <div hidden data-auto-protection="absent"/>}
+        {/* (23 déc., parametres-coherence — Julien : « visuellement on doit tout comprendre ») UNE CARTE PAR AUTOMATISME, au gabarit de
+            Ma journée : son nom, ce qu'il fait en une phrase, SON interrupteur ; dessous, ce qu'il a fait (la trace lue, « Fait
+            aujourd'hui », sinon son effet en chiffres) et « Régler » (la feuille guidée). Les mêmes états, les mêmes écritures. */}
         {GROUPES.map((g) => (
-          <Groupe key={g} titre={tr(TITRES[g])} attrs={{ 'data-auto-groupe': g, ...(PANNEAU[g] ? { 'data-auto-type': PANNEAU[g], 'data-auto-etat': etatPanneau(g) || 'passu' } : {}) }}>
+          <section key={g} className="n-auto-section" aria-labelledby={'n-auto-t-' + g} data-auto-groupe={g} {...(PANNEAU[g] ? { 'data-auto-type': PANNEAU[g], 'data-auto-etat': etatPanneau(g) || 'passu' } : {})}>
+            <h2 id={'n-auto-t-' + g} className="n-auto-section-titre">{tr(TITRES[g])}</h2>
             {AUTOMATISMES.filter((a) => a.groupe === g).map((a) => {
               const e = etats[a.cle];
               const t = traceDe(a);
-              const reglable = a.sorte === 'simple' || a.sorte === 'site' || ((a.sorte === 'compte' || a.sorte === 'motif' || a.sorte === 'serveur') && uids.length > 0 && (a.sorte !== 'serveur' || e.actif !== null));
+              const fo = fermeParOffre(a.cle, a.sorte, abo);
+              const reglable = !fo.ferme && (a.sorte === 'simple' || a.sorte === 'site' || ((a.sorte === 'compte' || a.sorte === 'motif' || a.sorte === 'serveur') && uids.length > 0 && (a.sorte !== 'serveur' || e.actif !== null)));
               const ouvrir = a.sorte === 'lien' ? () => { try { window.dispatchEvent(new Event('vrm:ebay-automatismes')); } catch (_) {} } : () => setGuide({ cle: a.cle, allumer: false });
+              const nJour = t && Array.isArray(jour) ? (jour.find((x) => x.cle === t.cle) || {}).n : undefined;
+              // L'état vivant : fait aujourd'hui (trace lue) · la dernière trace (dernier geste, arrêt, rien encore) · l'effet en chiffres.
+              const vivant = fo.ferme ? tr('calculs.inclusCourt', { offre: tr(cleNomOffre(fo.cible || 'pro')) })
+                : Number(nJour) > 0 ? tr('acc.faitJour', { n: Number(nJour), nb: nombre(Number(nJour)) })
+                : (t && t.ligne) || effetTexte(a, e);
+              const geste = fo.ferme ? tr('acc.voirOffre') : a.sorte === 'lien' ? tr('acc.ouvrir') : tr('acc.regler');
+              const vivantRepete = vivant === tr('ac.a.' + a.cle + '.court');
+              const valeurEtat = a.sorte === 'fixe' ? tr('ac.v.toujours') : a.sorte === 'serveur' && e.actif === null ? '—' : a.sorte === 'suit' ? (e.actif === true ? tr('auto.e.on') : e.actif === false ? tr('auto.e.off') : '—') : null;
               return (
-                <Rangee key={a.cle} titre={tr('ac.a.' + a.cle + '.t')} sousTitre={effetTexte(a, e)}
-                  icone={Icon ? <Icon name={ICONES[a.cle] || 'automatique'} size={20}/> : null}
-                  valeur={a.sorte === 'fixe' ? tr('ac.v.toujours') : a.sorte === 'serveur' && e.actif === null ? '—' : a.sorte === 'suit' ? (e.actif === true ? tr('auto.e.on') : e.actif === false ? tr('auto.e.off') : '—') : null}
-                  fin={reglable ? null : 'chevron'}
-                  interrupteur={reglable ? { actif: e.actif === true, onChange: (v) => basculer(a, v), libelle: tr('ac.a.' + a.cle + '.t'), attrs: { 'data-auto-switch': a.cle } } : null}
-                  onClick={ouvrir}
-                  attrs={{ 'data-auto-cle': a.cle, 'data-auto-etat-a': e.actif === true ? 'on' : e.actif === false ? 'off' : 'passu', 'data-auto-sorte': a.sorte,
-                    'data-auto-trace': t ? t.cle : undefined,
-                    'data-auto-dernier': !t ? undefined : t.r.dernier === undefined ? 'lecture' : t.r.dernier === null ? 'passu' : t.r.dernier === false ? 'rien' : String(t.r.dernier.at || ''),
-                    'data-auto-arret': t && t.r.arret ? (t.r.arret.raison || 'autre') : undefined }}/>
+                <Groupe key={a.cle} className="n-auto-carte" attrs={{ 'data-auto-carte': a.cle, 'data-auto-ferme': fo.ferme ? (fo.cible || 'pro') : undefined }}>
+                  <Rangee titre={tr('ac.a.' + a.cle + '.t')} sousTitre={tr('ac.a.' + a.cle + '.court')}
+                    icone={Icon ? <Icon name={ICONES[a.cle] || 'automatique'} size={22}/> : null}
+                    valeur={fo.ferme ? tr('acc.ferme') : valeurEtat}
+                    fin={reglable || fo.ferme ? null : 'chevron'}
+                    interrupteur={reglable ? { actif: e.actif === true, onChange: (v) => basculer(a, v), libelle: tr('ac.a.' + a.cle + '.t'), attrs: { 'data-auto-switch': a.cle } } : null}
+                    onClick={fo.ferme ? () => ouvrirOffres(fo.cible || 'pro') : ouvrir}
+                    attrs={{ 'data-auto-cle': a.cle, 'data-auto-etat-a': fo.ferme ? 'off' : e.actif === true ? 'on' : e.actif === false ? 'off' : 'passu', 'data-auto-sorte': a.sorte,
+                      'data-auto-trace': t ? t.cle : undefined,
+                      'data-auto-dernier': !t ? undefined : t.r.dernier === undefined ? 'lecture' : t.r.dernier === null ? 'passu' : t.r.dernier === false ? 'rien' : String(t.r.dernier.at || ''),
+                      'data-auto-arret': t && t.r.arret ? (t.r.arret.raison || 'autre') : undefined }}/>
+                  {/* Rien de vivant à dire (l'effet = la phrase de la carte) : la rangée dit seulement son geste, sans répéter la phrase. */}
+                  <Rangee titre={vivantRepete ? geste : vivant} lignes={2} valeur={vivantRepete ? null : geste} fin="chevron"
+                    icone={Icon ? <Icon name={fo.ferme ? 'lock' : t && t.r.arret ? 'sleep' : 'curseurs'} size={18}/> : null}
+                    onClick={fo.ferme ? () => ouvrirOffres(fo.cible || 'pro') : ouvrir}
+                    className="n-auto-vivant" attrs={{ 'data-auto-regler-cle': a.cle, 'data-auto-jour-n': nJour != null ? String(nJour) : undefined }}/>
+                </Groupe>
               );
             })}
-          </Groupe>
+          </section>
         ))}
-        {refus ? <p className="n-auto-refus" role="status" data-auto-refus={refus}>{tr('ac.refus.' + (['confirmation', 'forme', 'bornes', 'lecture'].includes(refus) ? refus : 'autre'))}</p> : null}
+        {refus ? <p className="n-auto-refus" role="status" data-auto-refus={refus}>{tr('ac.refus.' + (['confirmation', 'forme', 'bornes', 'lecture', 'conflitCycle'].includes(refus === 'conflit-cycle' ? 'conflitCycle' : refus) ? (refus === 'conflit-cycle' ? 'conflitCycle' : refus) : 'autre'))}</p> : null}
         <Groupe titre={tr('ac.journal')} attrs={{ 'data-auto-journal': journal === undefined ? 'lecture' : journal === null ? 'passu' : String(journal.length) }}>
           {journal === undefined ? <Rangee titre={'\u00a0'} sousTitre={'\u00a0'} attrs={{ 'aria-hidden': 'true' }}/> : null}
           {journal === null ? <Rangee titre={tr('ac.journal.passu')} sousTitre={tr('ac.journal.passuSous')} lignes={2}/> : null}

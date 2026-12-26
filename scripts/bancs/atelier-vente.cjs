@@ -194,14 +194,14 @@ async function passeArticle(nav, { largeur, hauteur, tactile, theme }) {
     // L'ordinateur : le viseur (caméra refusée dans ce banc) se referme par « Annuler » ; la zone de dépôt reste.
     await toucher(page, tactile, '[data-stu-viseur] [data-stu-fermer]').catch(() => {});
     await page.waitForFunction(() => !document.querySelector('[data-stu-viseur]'), null, { timeout: 4000 }).catch(() => {});
-    const dep = await page.evaluate(() => { const d = document.querySelector('[data-atv-depot] input'); return { viseur: !!document.querySelector('[data-stu-viseur]'), depot: d ? { multiple: d.multiple, capture: d.getAttribute('capture') } : null }; });
+    const dep = await page.evaluate(() => { const d = document.querySelector('[data-stu-geste="importer"] [data-atv-galerie-input]'); return { viseur: !!document.querySelector('[data-stu-viseur]'), depot: d ? { multiple: d.multiple, capture: d.getAttribute('capture') } : null }; });
     dit(ins.viseur && !dep.viseur && dep.depot && dep.depot.multiple && dep.depot.capture === null, `${nom} A. ordinateur : le viseur se referme, la zone de dépôt (plusieurs photos, sans capture)`, { ins, dep });
   }
   await controlesVisuels(page, nom, 'A1');
   const art = jeu({ n: 1, min: 6, max: 6, graine: 11 });
   const liste = art.map((x, i) => ({ nom: `a0-${i}.jpg`, heure: x.heure, params: x.params }));
   // une photo par l'appareil du téléphone (le déclencheur du viseur, puis « Terminé ») ou le dépôt, puis cinq par « + » ⇒ Importer ⇒ Galerie
-  const r1 = await page.evaluate(`(${POSER})(${JSON.stringify(largeur < 1024 ? '[data-stu-viseur] [data-stu-natif-input]' : '[data-atv-depot] input')}, ${JSON.stringify(liste.slice(0, 1))})`);
+  const r1 = await page.evaluate(`(${POSER})(${JSON.stringify(largeur < 1024 ? '[data-stu-viseur] [data-stu-natif-input]' : '[data-stu-geste="importer"] [data-atv-galerie-input]')}, ${JSON.stringify(liste.slice(0, 1))})`);
   if (largeur < 1024) {
     await page.waitForSelector('[data-stu-viseur][data-stu-prises="1"]', { timeout: 6000 }).catch(() => {});
     await toucher(page, tactile, '[data-stu-viseur] [data-stu-terminer]').catch(() => {});
@@ -284,7 +284,7 @@ async function passeArticle(nav, { largeur, hauteur, tactile, theme }) {
   await p2.evaluate(() => window.__ouvrir({ appareil: true }));
   await p2.waitForSelector('[data-atv-ecran="photos"]', { timeout: 6000 });
   if (largeur < 1024) await viseurPrendre(p2, tactile, liste.slice(0, 1));
-  else { await viseurFermer(p2, tactile); await p2.evaluate(`(${POSER})('[data-atv-depot] input', ${JSON.stringify(liste.slice(0, 1))})`); }
+  else { await viseurFermer(p2, tactile); await p2.evaluate(`(${POSER})('[data-stu-geste="importer"] [data-atv-galerie-input]', ${JSON.stringify(liste.slice(0, 1))})`); }
   await p2.waitForSelector('[data-atv-plus]', { timeout: 6000 });
   await toucher(p2, tactile, '[data-atv-plus]'); await p2.waitForSelector('[data-atv-importer]', { timeout: 4000 }).catch(() => {});
   await p2.evaluate(`(${POSER})('[data-atv-imp="galerie"] input', ${JSON.stringify(liste.slice(1, 3))})`);
@@ -348,7 +348,7 @@ async function passeVrac(nav, { largeur, hauteur, tactile, theme, ia }) {
   await page.waitForSelector('[data-atv-ecran="photos"]', { timeout: 6000 });
   await viseurFermer(page, tactile);   // le vrac part de la galerie (ou du dépôt) de l'atelier, pas du viseur
   await page.evaluate(() => { window.__ecrans = []; const o = new MutationObserver(() => { const e = document.querySelector('[data-atv-ecran]'); const v = e && e.getAttribute('data-atv-ecran'); if (v && window.__ecrans[window.__ecrans.length - 1] !== v) window.__ecrans.push(v + ':' + window.__creations.length); }); o.observe(document.body, { subtree: true, childList: true, attributes: true }); });
-  await page.evaluate(`(${POSER})(${JSON.stringify(largeur < 1024 ? '[data-atv-galerie-input]' : '[data-atv-depot] input')}, ${JSON.stringify(liste)})`);
+  await page.evaluate(`(${POSER})(${JSON.stringify(largeur < 1024 ? '[data-atv-galerie-input]' : '[data-stu-geste="importer"] [data-atv-galerie-input]')}, ${JSON.stringify(liste)})`);
   await page.waitForSelector('[data-atv-ecran="tri"]', { timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(60);
   await shot('V2-tri');

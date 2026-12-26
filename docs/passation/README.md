@@ -123,7 +123,7 @@ relancer, et passe les listes de défauts en `args`.
    (ou vrm.center/VRM-extension.zip), dézippe-la en UN dossier, puis dans
    chrome://extensions **de chaque profil Chrome** supprime toute autre copie
    de VRM, charge ce dossier, clique ⟳, recharge tes onglets Vinted. Ensuite
-   passe une fois sur arthuror2 et tomj683. » Il a dit le 11 qu'il ne pouvait
+   passe une fois sur vendeurx_e et vendeurx_b. » Il a dit le 11 qu'il ne pouvait
    pas l'installer tout de suite : **ne pas insister**.
 
 ### C. AGENT 1 · Étape 2 — migration 014 (K3)
@@ -476,8 +476,8 @@ Dans l'ordre :
 
 - Installer l'extension **5.175** quand il pourra (un dossier, retirer les
   autres copies dans chaque profil Chrome, ⟳ dans chaque Chrome). Une vieille
-  copie sans session fige **arthuror2** et **tomj683**.
-- Sur angeled92, tomj606 et arthuror2 : vérifier les **notifications email de
+  copie sans session fige **vendeurx_e** et **vendeurx_b**.
+- Sur vendeurx_k, vendeurx_a et vendeurx_e : vérifier les **notifications email de
   Vinted** (aucun email n'arrive à VRM ; Réglages → Notifications le dira avec
   la 5.175).
 - Stripe : recréer le prix **12,99 €** (clé `vrm_mensuel`, transférer la clé) ;

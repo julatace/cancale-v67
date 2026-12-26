@@ -47,7 +47,7 @@ export default {
   "mail.panne.lecture": "VRM could not read your inbox.",
   "mail.vide.rechercheDetail": "Try the item name, a collection code, a tracking number or the sender.",
   "mail.vide.effacer": "Clear the search",
-  "mail.vide.voirTout": "See all",
+  "mail.vide.voirTout": "View all",
   "mail.vide.rienATraiter": "Nothing to handle",
   "mail.vide.rienATraiterDetail": "All your e-mails are filed.",
   "mail.vide.compte": "No e-mail received on {compte}",

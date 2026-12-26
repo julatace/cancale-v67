@@ -1,11 +1,11 @@
 # 23 nov. — « Vinted a agi » regroupée (`claude/moderation-carte`)
 
 **Demande** : Julien envoie une capture iPhone d'« Aujourd'hui » : « c'est moche ». La carte « Vinted a agi 5 fois »
-répétait sur CHAQUE ligne « N°132 a disparu · shop_cancale », la fenêtre « vue entre le … et le … », le même paragraphe
+répétait sur CHAQUE ligne « N°132 a disparu · vendeurx_j », la fenêtre « vue entre le … et le … », le même paragraphe
 de trois lignes et une grosse pilule ambre « Vérifie tes messages Vinted » ; un trait orange sur le bord gauche.
 
 **Fait** (`src/AlerteModeration.jsx`, `src/styles-alerte-moderation.css`, clés `modc.*` dans `src/i18n/langues/*/moderationCarte.js`) :
-- les « disparues » d'un compte forment UN groupe : en-tête « 5 annonces disparues · shop_cancale » (le titre de la carte
+- les « disparues » d'un compte forment UN groupe : en-tête « 5 annonces disparues · vendeurx_j » (le titre de la carte
   quand il n'y a que lui), la fenêtre une fois (« entre le 21 nov et le 23 nov »), l'explication une fois sous
   « Pourquoi ? » (`Pourquoi`, src/natif/Actions.jsx), UN bouton « Vérifier sur Vinted » (`Actions`, ouvre vinted.fr/inbox) ;
   plusieurs comptes ⇒ un groupe par compte, chacun avec « Tout est vu » ;

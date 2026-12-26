@@ -66,6 +66,8 @@ if (MUT && !MUTATIONS[MUT]) { console.log('❌ mutation inconnue : ' + MUT); pro
 async function charger(fichier, quoi) {
   let src = fs.readFileSync(fichier, 'utf8');
   if (MUT && MUTATIONS[MUT][0] === quoi) { const m = MUTATIONS[MUT][1](src); if (m === src) { console.log('❌ la mutation « ' + MUT + ' » ne mord pas la source : elle ne prouve rien'); process.exit(1); } src = m; }
+  // (17 déc.) Le module copié hors de l'arbre : ses imports relatifs (« ../marqueLue.js ») pointent vers les vrais fichiers.
+  src = src.replace(/from '(\.\.?\/[^']+)'/g, (_, p) => `from '${require('url').pathToFileURL(path.resolve(path.dirname(fichier), p)).href}'`);
   const f = path.join(os.tmpdir(), `${quoi}-${process.pid}-${Math.random().toString(36).slice(2)}.mjs`);
   fs.writeFileSync(f, src);
   try { return await import(f); } finally { try { fs.unlinkSync(f); } catch (_) {} }

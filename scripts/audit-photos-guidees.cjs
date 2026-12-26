@@ -110,7 +110,8 @@ async function verifier(src, ecrire) {
   dit(!/fetch\(|publier|chrome\.runtime|sendMessage/i.test(raf.replace(/onPublier|ea\.raf/g, '')), 'A. l’appareil n’envoie rien à un site');
   // ⚠️ (12 déc., studio-qualite — Julien : « arrête de supposer des chaussures », « aucun tutoriel ») : RENVERSÉ. Aucun appareil
   // n'impose plus de vues : le nouvel article ouvre l'appareil SANS guide, et le studio (src/atelier/) n'importe plus ce module.
-  dit(/guide=\{null\}/.test(ea) && !/guide=\{guideVues\}|vuesPour\(/.test(ea) && !/photosGuidees|CadreFantome|vuesPour/.test(src.studio || '') && !/photosGuidees|vuesPour/.test(src.atelier || ''),
+  // (23 déc., créer-une-annonce) Le nouvel article ouvre l'appareil du Studio (`<ViseurStudio`), sans aucun guide de vues.
+  dit((/guide=\{null\}/.test(ea) || (/<ViseurStudio /.test(ea) && !/<ViseurStudio[^>]*\bguide=/.test(ea))) && !/guide=\{guideVues\}|vuesPour\(/.test(ea) && !/photosGuidees|CadreFantome|vuesPour/.test(src.studio || '') && !/photosGuidees|vuesPour/.test(src.atelier || ''),
     'A. (12 déc.) aucun appareil n’impose de vues : nouvel article sans guide, studio sans photosGuidees');
 
   // T — textes
@@ -140,7 +141,7 @@ async function verifier(src, ecrire) {
     ['ancienne photo jetée à la reprise', (s) => ({ ...s, module: (s.module || '').replace("(v && !v.plusieurs && p.vue === cible ? { ...p, vue: VUE_EN_PLUS } : p));", "(p)).filter((p) => !(v && !v.plusieurs && p.vue === cible));") })],
     ['catégorie ignorée', (s) => ({ ...s, module: (s.module || '').replace("export const vuesPour = (profil = {}) => { const c = categorieGuidee(profil);", "export const vuesPour = (profil = {}) => { const c = 'sneakers';") })],
     ['(12 déc. soir) guide remis dans l’appareil', (s) => ({ ...s, raf: (s.raf || '') + "\nimport { ordonnerPrises } from '../photosGuidees.js';" })],
-    ['(12 déc.) vues remises au nouvel article', (s) => ({ ...s, ea: (s.ea || '').replace('guide={null}', 'guide={guideVues}') })],
+    ['(12 déc.) vues remises au nouvel article', (s) => ({ ...s, ea: (s.ea || '').includes('guide={null}') ? s.ea.replace('guide={null}', 'guide={guideVues}') : (s.ea || '').replace('<ViseurStudio ouvert ', '<ViseurStudio ouvert guide={guideVues} ') })],
     ['(12 déc.) guide remis dans le studio', (s) => ({ ...s, studio: (s.studio || '') + "\nimport { vuesPour } from '../photosGuidees.js';" })],
     ['(12 déc. soir) cadre fantôme remis', (s) => ({ ...s, raf: (s.raf || '').replace('<div className="ea-raf-vue">', '<div className="ea-raf-vue"><CadreFantome forme="semelle"/>') })],
   ];

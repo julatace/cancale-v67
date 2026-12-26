@@ -33,13 +33,22 @@ const { sourceApp } = require('./_source-app.cjs');
 
 // Les textes de chaussure PERMIS hors garde « sneakers » (fichier, motif, raison).
 const PERMIS = [
+  // (24 déc., publier-masse) « Mes modèles d'annonce » : une famille par sorte d'article (chaussures, vêtements, sacs, accessoires) —
+  // « Chaussures » est UNE famille parmi d'autres, et son exemple inventé est une chaussure.
+  ['src/i18n/langues/fr/masse.js', /^"pmasse\.mod\.f\.chaussures":/, 'la famille « Chaussures » parmi vêtements, sacs, accessoires (Mes modèles d’annonce)', true],
+  ['src/masse/modelesAnnonce.js', /^chaussures: \{ marque: 'Nike'/, 'l’exemple inventé de la famille « Chaussures » (une famille parmi d’autres)', true],
+  // (23 déc., ebay-innov) La garantie d'authenticité d'eBay : SES catégories, dites telles qu'eBay les nomme (un fait du site).
+  ['src/i18n/langues/fr/ebayEurope.js', /^"ebayAG\.pourquoi":/, 'catégories couvertes par la garantie d’authenticité d’eBay (un fait du site)', true],
+  // (23 déc.) les NOMS d'attributs d'eBay lus tels quels (jamais affichés) : la taille d'un article quand eBay l'appelle ainsi.
+  ['src/ebay/versVinted.js', /^'(?:taille de chaussures|us shoe size|eu shoe size)'$/, 'nom d’un attribut d’eBay, lu pour retrouver la taille (aucun texte affiché)'],
+  ['src/publier/deuxSites.js', /^'pointure eu'$/, 'nom d’un attribut d’eBay, lu pour retrouver la taille (aucun texte affiché)'],
   ['src/reponsesArticle.js', /^'semelle interieure'$/, 'RART_MOTS : un mot RECONNU dans la question d’un acheteur (normalisé, sans accent) pour le sujet « mesures » — jamais affiché (23 déc., ext-accueil 5.783)'],
   ['src/simulationCompte.js', /^'Sneakers · Solo · /, 'nom d’un scénario de la simulation de création de compte (propriétaire seul) : le profil « Sneakers » nommé'],
   ['src/App.jsx', /^'\^\(\?:chaussures|^'\(taille\|pointure/, 'expression de lecture d’un titre (aucun texte affiché)'],
   ['src/App.jsx', /^'Chaussures( enfants)?'$/, 'catégorie Leboncoin (le nom du site), choisie seulement pour un article chaussure'],
   ['src/publierPartout.js', /^'Chaussures( enfants)?'$/, 'LBC_CATEGORIES : les noms EXACTS des catégories Leboncoin (liste du site), proposés parmi les autres catégories (11 nov., publier-partout)'],
   // (22 déc. soir, train eBay) La réponse de la FAQ « quels sites ? » énumère les sortes d'articles (vêtements, chaussures, sacs, objets) : tout article, la chaussure parmi les autres.
-  ...['fr', 'en', 'es', 'it', 'de'].map((l) => [`src/i18n/langues/${l}-accueil.js`, /^"accueil\.faq\.sites\.r1":/, 'FAQ : la liste des sortes d’articles, chaussure parmi les autres', true]),
+  ...['fr', 'en', 'es', 'it', 'de'].map((l) => [`src/i18n/langues/${l}-accueil.js`, /^"accueil\.faq\.sites\.r1(?:@ebayOuvert)?":/, 'FAQ : la liste des sortes d’articles, chaussure parmi les autres', true]),
   ['src/Accueil.jsx', /seulement pour les baskets \?/, 'la question de l’accueil, dont la réponse est « Non : tout article »'],
   // (11 nov., lot traduction) La même question, déplacée dans les dictionnaires (clé `accueil.faq.baskets.q`).
   ...['fr', 'en', 'es', 'it', 'de'].map((l) => [`src/i18n/langues/${l}-accueil.js`, /^"accueil\.faq\.baskets\.q"/, 'la question de l’accueil (traduite), dont la réponse est « tout article »', 'ligne']),
@@ -87,6 +96,11 @@ const PERMIS = [
   ['src/publierPartout.js', /^'Pointure'$/, 'nom du champ Leboncoin, seulement quand la catégorie LBC est une catégorie chaussure (`/chaussure/` sur la même ligne)'],
   ...['fr', 'en', 'es', 'it', 'de'].map((l) => [`src/i18n/langues/${l}/publierAgent.js`, /^"agent\.(type\.[\w-]+|champ\.pointure)"/, 'nom d’une catégorie VRM (famille chaussures parmi les autres) et le champ « Pointure » d’un article de cette catégorie (PublierAgent ne le liste hors Sneakers que si l’article en porte une)', 'ligne']),
   ...['fr', 'en', 'es', 'it', 'de'].map((l) => [`src/i18n/langues/${l}/arrivee.js`, /^"arr\.cat\.baskets"/, 'une des catégories proposées à l’arrivée d’un achat (Baskets, Vêtements, Sacs, Accessoires, Autre) : un choix, comme « Sneakers » dans Réglages', 'ligne']),
+  // (24 déc., ebay-traduction) l'écran eBay traduit : « Pointure {t} » n'est montré que sous `vendActuel() === 'sneakers'` (sinon
+  // « Taille {t} ») ; « Tape le modèle (et la pointure). » est la phrase de la route pour la recherche eBay par modèle (la cote
+  // Sneakers, api/_lib/ebay-recherche.js), recopiée mot pour mot par scripts/ebay-textes-serveur.cjs.
+  ['src/i18n/langues/fr/ebayTraduction24.js', /^"ebm\.choix\.pointure"/, 'la pointure d’un article, affichée sous la garde vendActuel() === sneakers (Ebay.jsx)', 'ligne'],
+  ['src/i18n/langues/fr/ebayServeur.js', /^"ebs\.tapeModelePointure"/, 'phrase de la route eBay pour la recherche par modèle (cote Sneakers), recopiée par scripts/ebay-textes-serveur.cjs', 'ligne'],
   ['src/i18n/langues/fr/avantPublier.js', /^"fa\.champ\.pointure"/, 'nom du champ pointure que le site demande (PublierAussi, liste des champs à choisir), montré seulement quand l’annonce porte ce champ (catégorie chaussure)', 'ligne'],
   ['src/i18n/langues/fr/correspondances.js', /^"corr\.champ\.pointure(EU)?"/, 'nom du champ pointure d’une correspondance, montré seulement quand la fiche porte ce champ (catégorie chaussure)', 'ligne'],
   ['src/i18n/langues/fr/plus.js', /^"plus\.(aide\.manque\.semelle|sujet\.mesures)"/, 'clés appelées par leur nom calculé : AideReponse.jsx écarte la semelle hors Sneakers (`sn`) et dit « mesures ? » (`.neutre`)', 'ligne'],

@@ -63,7 +63,7 @@ export const previsionUrssaf = ({ regime, rythme, now = new Date(), ligne = null
     else {
       const resteC = Math.round(ca * 100) - pcIci.couvertC - pcIci.aVerifierC;
       ca = Math.max(0, resteC) / 100;
-      apayer = regle.aPayerUrssaf(ca, taux);
+      apayer = regle.aPayerUrssaf(ca, typeof taux === 'function' ? taux(yms[0]) : taux);   // (24 déc., 153) le taux de la période
       partiel = partiel || pcIci.aVerifierC > 0;
     }
   }
@@ -73,5 +73,5 @@ export const previsionUrssaf = ({ regime, rythme, now = new Date(), ligne = null
   const aDater = ligne && ligne.aDater && Number(ligne.aDater.n) > 0 ? Number(ligne.aDater.n) : 0;
   const base = { precompte: pcIci, rythme, label: due.label, dueDate: due.dueDate, daysLeft: due.daysLeft, periodStart: due.periodStart, periodEnd: due.periodEnd, mois: yms, declares, sautees, enCours };
   if (ca == null) return { etat: 'passu', ...base, ca: null, apayer: null, partiel: false, aDater };
-  return { etat: 'lu', ...base, ca, apayer, partiel, aDater: partiel ? aDater : 0 };
+  return { etat: 'lu', ...base, ca, apayer, partiel, aDater: partiel ? aDater : 0, taux: typeof taux === 'function' ? taux(yms[0]) : taux };
 };

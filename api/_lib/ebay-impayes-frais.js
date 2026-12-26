@@ -155,14 +155,15 @@ export function bilanFrais(lignes, mois) {
 }
 // Le CSV du mois : les MÊMES nombres que l'écran (une ligne par vente comptée, puis les mises à
 // part avec leur raison et des cases vides, puis le total). Séparateur « ; », virgule décimale.
-export function csvFrais(bilan, { entetes, raison = (r) => r, total = 'Total', dateTexte = (t) => new Date(t).toISOString().slice(0, 10) }) {
+// (23 déc., lot ebay-gestion) `sansTotal` : à 9,99 € la ligne de total (une somme) n'est pas écrite — Tout VRM.
+export function csvFrais(bilan, { entetes, raison = (r) => r, total = 'Total', dateTexte = (t) => new Date(t).toISOString().slice(0, 10), sansTotal = false }) {
   const n = (v) => (Number.isFinite(v) ? v.toFixed(2).replace('.', ',') : '');
   const cel = (s) => { const x = String(s == null ? '' : s); return /[;"\n\r]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
   const rangs = [entetes];
   for (const l of bilan.comptees) rangs.push([dateTexte(l.date), l.orderId, n(l.paye), n(l.fvf), n(l.fixe), n(l.pub), n(l.autres), n(l.recu), l.devise, '']);
   for (const l of bilan.aPart) rangs.push([l.date == null ? '' : dateTexte(l.date), l.orderId, '', '', '', '', '', '', '', raison(l.ecart)]);
   const t = bilan.totaux;
-  rangs.push([total, bilan.n + '/' + bilan.sur, n(t.paye), n(t.fvf), n(t.fixe), n(t.pub), n(t.autres), n(t.recu), DEVISE_FRAIS, '']);
+  if (!sansTotal) rangs.push([total, bilan.n + '/' + bilan.sur, n(t.paye), n(t.fvf), n(t.fixe), n(t.pub), n(t.autres), n(t.recu), DEVISE_FRAIS, '']);
   return '﻿' + rangs.map((r) => r.map(cel).join(';')).join('\r\n') + '\r\n';
 }
 

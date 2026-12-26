@@ -1,6 +1,6 @@
 // de · Retoucher ses photos avant de republier (20 déc., repub-photos)
 export default {
-  "rt.titre": "Bearbeiten",
+  "rt.titreRetouche": "Bearbeiten",
   "rt.annuler": "Abbrechen",
   "rt.ok": "Fertig",
   "rt.originale": "Original wiederherstellen",
@@ -25,7 +25,7 @@ export default {
   "rt.c.sat": "Sättigung",
   "rt.filmPhoto": "Foto {i}",
   "rt.filmRetiree": "Foto {i}, entfernt",
-  "rt.avant": "Früher",
+  "rt.avantRetouche": "Früher",
   "rt.apres": "Später",
   "rt.retirer": "Entfernen",
   "rt.remettre": "Zurücklegen",

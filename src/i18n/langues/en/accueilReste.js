@@ -17,7 +17,7 @@ export default {
   "vis.annonces.cherche.p": "Type a No., a title or a brand.",
   "vis.annonces.numero.t": "The storage No.",
   "vis.annonces.numero.p": "Write it on the box. Tap it to change it.",
-  "vis.annonces.republier.t": "Repost",
+  "vis.annonces.republier.t": "Relist",
   "vis.annonces.republier.p": "You pick the listings and the pace, then start.",
   "vis.annonces.aide.t": "A question?",
   "vis.annonces.aide.p": "The “?” shows this screen’s steps.",

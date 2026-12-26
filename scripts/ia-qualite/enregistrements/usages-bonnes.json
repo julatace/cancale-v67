@@ -1,0 +1,35 @@
+{
+ "_lisezmoi": "Sorties ÉCRITES À LA MAIN (aucune IA appelée) pour le mode à blanc du banc usage par usage (scripts/ia-qualite/usages.mjs). « bonnes » : ce qu'on attend ; « mauvaises » : chaque faute qu'une IA peut faire (fait d'un exemple, prix, promesse, crochet, coordonnée, nombre inventé).",
+ "u01": {
+  "description": "{\"description\": \"Baskets Adidas Stan Smith blanches en cuir, taille 42.\\nTrès bon état.\\nUn classique facile à porter au quotidien.\", \"motsCles\": [\"baskets blanches\", \"stan smith\", \"baskets cuir\", \"sneakers adidas\", \"baskets homme\"]}",
+  "style": "{\"description\": \"Adidas Stan Smith blanches en cuir, taille 42. Très bon état.\\nJe réponds vite à toutes vos questions.\\nEnvoi soigné en boîte, bien protégé.\", \"motsCles\": [\"baskets blanches\", \"stan smith\", \"baskets cuir\", \"sneakers adidas\", \"baskets homme\"]}"
+ },
+ "u02": {
+  "description": "{\"description\": \"Pull col rond Zara bleu en laine, taille M.\\nTrès bon état.\\nUne maille agréable pour les journées fraîches.\", \"motsCles\": [\"pull col rond\", \"pull laine\", \"pull bleu\", \"pull zara\", \"pull femme\"]}",
+  "style": "{\"description\": \"Joli pull col rond Zara bleu en laine, taille M. Très bon état.\\nLavé et plié avec soin, il attend sa nouvelle maison.\\nQuestions bienvenues !\", \"motsCles\": [\"pull col rond\", \"pull laine\", \"pull bleu\", \"pull zara\", \"pull femme\"]}"
+ },
+ "u03": {
+  "description": "{\"description\": \"Jean Levi's 501 bleu en coton, taille W32/L34.\\nBon état.\\nUne coupe intemporelle.\", \"motsCles\": [\"jean levis\", \"jean 501\", \"jean bleu\", \"jean homme\", \"jean coton\"]}",
+  "style": "{\"description\": \"Jean Levi's 501 bleu, W32/L34, bon état. En coton.\\nMesures à plat sur demande.\\nEnvoi le lendemain du paiement, plié sous pochette.\", \"motsCles\": [\"jean levis\", \"jean 501\", \"jean bleu\", \"jean homme\", \"jean coton\"]}"
+ },
+ "u04": {
+  "description": "{\"description\": \"Robe Gaby Sézane verte en viscose, taille S.\\nTrès bon état.\\nUne robe élégante pour toutes les occasions.\", \"motsCles\": [\"robe sezane\", \"robe verte\", \"robe viscose\", \"robe gaby\", \"robe femme\"]}",
+  "style": "{\"description\": \"Robe Gaby Sézane verte en viscose, taille S, très bon état.\\nTombé fluide et léger, idéale pour le printemps.\\nJe l'envoie emballée avec soin.\", \"motsCles\": [\"robe sezane\", \"robe verte\", \"robe viscose\", \"robe gaby\", \"robe femme\"]}"
+ },
+ "u05": {
+  "description": "{\"description\": \"Sac à main Longchamp Le Pliage noir en toile.\\nBon état.\\nPratique et léger, il se plie facilement.\", \"motsCles\": [\"sac longchamp\", \"le pliage\", \"sac noir\", \"sac toile\", \"sac à main\"]}",
+  "style": "{\"description\": \"Sac à main Longchamp Le Pliage noir en toile.\\nBon état.\\nPratique et léger, il se plie facilement.\", \"motsCles\": [\"sac longchamp\", \"le pliage\", \"sac noir\", \"sac toile\", \"sac à main\"]}"
+ },
+ "u06": {
+  "description": "{\"description\": \"Bottes Dr. Martens 1460 noires en cuir, taille 39.\\nBon état.\\nUn modèle iconique qui se porte avec tout.\", \"motsCles\": [\"dr martens\", \"bottes 1460\", \"bottes noires\", \"bottes cuir\", \"boots femme\"]}",
+  "style": "{\"description\": \"Dr. Martens 1460 noires, 39, bon état. Cuir souple et bien entretenu.\\nPhotos sans filtre, ce que vous voyez est ce que vous recevez.\", \"motsCles\": [\"dr martens\", \"bottes 1460\", \"bottes noires\", \"bottes cuir\", \"boots femme\"]}"
+ },
+ "u07": {
+  "description": "{\"description\": \"Doudoune The North Face Nuptse noire, taille L.\\nTrès bon état.\\nChaude et légère pour l'hiver.\", \"motsCles\": [\"doudoune nuptse\", \"the north face\", \"doudoune noire\", \"doudoune homme\", \"veste hiver\"]}",
+  "style": "{\"description\": \"Doudoune The North Face Nuptse noire, L, très bon état. Bien chaude, gonflant au top.\\nPressing fait avant l'envoi, prête pour l'hiver.\", \"motsCles\": [\"doudoune nuptse\", \"the north face\", \"doudoune noire\", \"doudoune homme\", \"veste hiver\"]}"
+ },
+ "u08": {
+  "description": "{\"description\": \"Polo slim Ralph Lauren blanc en coton, taille S.\\nNeuf sans étiquette.\\nUn basique chic pour toutes les saisons.\", \"motsCles\": [\"polo ralph lauren\", \"polo blanc\", \"polo slim\", \"polo coton\", \"polo homme\"]}",
+  "style": "{\"description\": \"Polo slim Ralph Lauren blanc, S, neuf sans étiquette. Coton doux, col qui tient.\\nPlié dans du papier kraft, avec un petit mot.\", \"motsCles\": [\"polo ralph lauren\", \"polo blanc\", \"polo slim\", \"polo coton\", \"polo homme\"]}"
+ }
+}

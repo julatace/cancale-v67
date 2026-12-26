@@ -1,12 +1,13 @@
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 //  PUBLIER UN GROUPE D'ANNONCES « PRÊT À PUBLIER » — TOUS LES CAS, TOUT PERSONNALISABLE (22 déc. 2026, lot ia-trois-idees)
-//  Julien (22 déc.) : « je veux plein de cas possibles, que tout soit personnalisable ». Cinq façons, dans la même feuille,
+//  Julien (22 déc.) : « je veux plein de cas possibles, que tout soit personnalisable ». Quatre façons, dans la même feuille,
 //  avec un défaut mémorisé PAR COMPTE :
 //    suite      tout de suite, l'une après l'autre, un délai AU HASARD entre chaque (bornes réglables, défaut 1 à 2 min —
 //               ceux de la publication programmée) ;
-//    meilleur   au meilleur moment (./meilleuresHeures.js) — sans conseil (moins de 20 ventes mesurées) : refusé et dit ;
-//    etaler     étaler sur N jours (7 par défaut), au plus K par jour (3 par défaut), dans ses meilleurs créneaux s'ils sont
-//               connus, sinon dans sa plage préférée, sinon répartis sur la journée ;
+//    (« au meilleur moment » RETIRÉ le 23 déc., décision de Julien : l'heure, c'est LUI qui la choisit —
+//               scripts/audit-sans-meilleure-heure.cjs) ;
+//    etaler     étaler sur N jours (7 par défaut), au plus K par jour (3 par défaut), dans sa plage préférée, sinon
+//               répartis sur la journée ;
 //    date       à une date et une heure (la publication programmée existante, `prog` de la file) ;
 //    connexion  quand l'extension se connecte (la file existante de l'accompagnement : aucune heure posée ici).
 //  Réglages communs : jours exclus (« pas le dimanche »), plage horaire préférée, ordre (comme préparé · les plus chères
@@ -19,7 +20,7 @@
 //  Module PUR (sauf lire/poser les réglages, une commodité par appareil) : scripts/audit-ia-trois-idees.cjs (section G).
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
-export const MODES = Object.freeze(['suite', 'meilleur', 'etaler', 'date', 'connexion']);
+export const MODES = Object.freeze(['suite', 'etaler', 'date', 'connexion']);
 export const ORDRES = Object.freeze(['prepare', 'prix', 'hasard']);
 export const PLAFOND_HEURE = 15;       // publications par heure glissante (une publication = plusieurs actions de l'extension)
 export const PLAFOND_JOUR = 50;        // comme REPUB_PAR_JOUR
@@ -99,11 +100,10 @@ function permis(t, R, heures, plafJour) {
   return null;
 }
 
-// LE PLAN. `articles` [{ id, prix? }] · `reglages` · `creneaux` : la sortie de `meilleuresHeures` (pour 'meilleur' et 'etaler')
-// · `maintenant` · `rnd` (injectable).
-// Rend { ok: true, mode, plan: [{ id, a (ms) | null }], resume } ou { ok: false, raison: 'rien'|'trop'|'sans-conseil'|'date'|'place', tient? }.
+// LE PLAN. `articles` [{ id, prix? }] · `reglages` · `maintenant` · `rnd` (injectable).
+// Rend { ok: true, mode, plan: [{ id, a (ms) | null }], resume } ou { ok: false, raison: 'rien'|'trop'|'date'|'place', tient? }.
 // 'connexion' : chaque `a` vaut null — la file existante les prend quand l'extension se connecte, au rythme de l'extension.
-export function planifierGroupe({ articles, reglages, creneaux = null, maintenant = Date.now(), rnd = Math.random } = {}) {
+export function planifierGroupe({ articles, reglages, maintenant = Date.now(), rnd = Math.random } = {}) {
   const R = reglagesValides(reglages);
   const l = ordonner(articles, R.ordre, rnd);
   if (!l.length) return { ok: false, raison: 'rien' };
@@ -125,19 +125,10 @@ export function planifierGroupe({ articles, reglages, creneaux = null, maintenan
       heures.push(t);
     }
   } else {
-    const ok = creneaux && creneaux.etat === 'ok' && Array.isArray(creneaux.creneaux) && creneaux.creneaux.length ? creneaux.creneaux : null;
-    if (R.mode === 'meilleur' && !ok) return { ok: false, raison: 'sans-conseil' };
-    const nJours = R.mode === 'etaler' ? R.etaler.jours : 30;
-    const parJour = Math.min(PLAFOND_JOUR, R.mode === 'etaler' ? R.etaler.parJour : PLAFOND_JOUR);
-    // La fenêtre d'UN jour : le meilleur créneau de ce jour s'il est connu, sinon (étaler) la plage préférée, sinon 9-21 h
-    // (une simple répartition, rien n'est bloqué : il peut poser 0-24 h).
-    const fenetre = (j0) => {
-      const jr = jourDe(j0 + 2 * H);
-      const c = ok ? ok.find((x) => (x.jour == null || x.jour === jr)) : null;
-      if (c) return { debut: c.debut != null ? c.debut : (R.plage ? R.plage.debut : 9), fin: c.fin != null ? c.fin : (R.plage ? R.plage.fin : 21) };
-      if (R.mode === 'meilleur') return null;
-      return R.plage || { debut: 9, fin: 21 };
-    };
+    const nJours = R.etaler.jours;
+    const parJour = Math.min(PLAFOND_JOUR, R.etaler.parJour);
+    // La fenêtre d'UN jour : la plage préférée, sinon 9-21 h (une simple répartition, rien n'est bloqué : il peut poser 0-24 h).
+    const fenetre = () => R.plage || { debut: 9, fin: 21 };
     const jours = [];
     for (let k = 0; k < nJours; k++) {
       const j0 = debutJour(maintenant + k * J + 2 * H);
@@ -150,11 +141,9 @@ export function planifierGroupe({ articles, reglages, creneaux = null, maintenan
     }
     const tient = jours.reduce((n, j) => n + j.cap, 0);
     if (tient < l.length) return { ok: false, raison: 'place', tient };
-    // Étaler : réparti régulièrement sur les jours (jamais plus de parJour) ; au meilleur moment : on remplit dans l'ordre.
+    // Étaler : réparti régulièrement sur les jours (jamais plus de parJour).
     const parJ = jours.map(() => 0);
-    if (R.mode === 'etaler') {
-      for (let i = 0; i < l.length; i++) { let k = Math.floor(i * jours.length / l.length), tours = 0; while (parJ[k] >= jours[k].cap && tours++ < jours.length) k = (k + 1) % jours.length; if (parJ[k] >= jours[k].cap) return { ok: false, raison: 'place', tient }; parJ[k]++; }
-    } else { let r = l.length; for (let k = 0; k < jours.length && r > 0; k++) { parJ[k] = Math.min(jours[k].cap, r); r -= parJ[k]; } }
+    for (let i = 0; i < l.length; i++) { let k = Math.floor(i * jours.length / l.length), tours = 0; while (parJ[k] >= jours[k].cap && tours++ < jours.length) k = (k + 1) % jours.length; if (parJ[k] >= jours[k].cap) return { ok: false, raison: 'place', tient }; parJ[k]++; }
     for (let k = 0; k < jours.length; k++) {
       const n = parJ[k]; if (!n) continue;
       const { a, z } = jours[k], pas = (z - a) / n;

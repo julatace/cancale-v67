@@ -9,9 +9,13 @@
 //                         n'émet pas encore la facture (décision du 11 nov. ; SdI en Italie ; Verifactu en Espagne).
 // Les noms des pays viennent d'Intl (dans la langue affichée) : aucun nom de pays à traduire à la main.
 import React from 'react';
-import { tr, localeCourante } from './i18n/index.js';
+import { tr, localeCourante, monnaie } from './i18n/index.js';
 import { Pourquoi } from './natif/index.js';
-import { paysOrdonnes, nomPays, champsEntreprise, verifierChamp, manquantsPays, facturePays, declarerPays, devise, sourceDac7, valeurPays } from './pays.js';
+import { paysOrdonnes, nomPays, champsEntreprise, verifierChamp, manquantsPays, facturePays, declarerPays, sourceDac7, sousDac7, valeurPays } from './pays.js';
+import { jaugesPays, fiscalitePays, pasTrouve } from './fiscalitePays.js';   // (23 déc.) les seuils vérifiés du pays
+import { totauxParDevise, manquesParDevise } from './ebay/argentDevise.js';   // (23 déc.) un total par devise, jamais mélangés
+import { caAnnee } from './microEntreprise.js';
+import { dac7ParPlateforme } from './seuilsAnnee.js';
 
 export { paysOrdonnes };
 
@@ -41,7 +45,10 @@ export function SourcesPays({ sources }) {
 }
 
 // « Déclarer » hors de France. `pays` : le code (jamais 'FR' ici).
-export function DeclarerPays({ pays, className = 'vrm-compta-carte' }) {
+// (23 déc., international-ebay) + « Cette année » (`ChiffresPays`) : le reçu en euros et dans chaque devise de compte eBay,
+// les seuils VÉRIFIÉS du pays (src/fiscalitePays.js) avec leur lien, DAC7 par plateforme, « VRM n'est pas un conseiller
+// fiscal ». Entrées LUES par l'appelant : `ligne` (la publication `vinted_urssaf_mois`), `horsEuro` (`ventesEbayHorsEuro`).
+export function DeclarerPays({ pays, className = 'vrm-compta-carte', ligne, horsEuro, now }) {
   const loc = localeCourante();
   const d = declarerPays(pays);
   const nom = nomPays(pays, loc);
@@ -55,15 +62,82 @@ export function DeclarerPays({ pays, className = 'vrm-compta-carte' }) {
           {tr('pays.declarer.statut', { statut: tr(d.statut) })} · <b data-pays-bientot="">{tr('pays.bientot')}</b>
         </div>
       ) : null}
-      <div data-pays-deja="" style={{ fontSize: 15, marginBottom: 6 }}>{tr('pays.declarer.dejaFait')}</div>
-      {devise(pays) !== 'EUR' ? <div data-pays-devise={devise(pays)} style={{ fontSize: 13, marginBottom: 6 }}>{tr('pays.declarer.gbp')}</div> : null}
+      {ligne !== undefined || horsEuro !== undefined ? <ChiffresPays pays={pays} ligne={ligne} horsEuro={horsEuro} now={now}/> : <div data-pays-deja="" style={{ fontSize: 15, marginBottom: 6 }}>{tr('pays.declarer.dejaFait')}</div>}
+      {pays === 'GB' ? <div data-pays-devise="GBP" style={{ fontSize: 13, marginBottom: 6 }}>{tr('fisc.vintedGbp')}</div> : null}
       <Pourquoi label={tr('natif.pourquoi')}>
         <div data-pays-explication="">
           {((d && d.texte) || []).map((k) => <p key={k} style={{ margin: '0 0 6px' }}>{tr(k)}</p>)}
-          <p style={{ margin: '0 0 6px' }} data-pays-dac7="">{tr('pays.declarer.dac7')}</p>
+          {sousDac7(pays) ? <p style={{ margin: '0 0 6px' }} data-pays-dac7="">{tr('pays.declarer.dac7')}</p> : null}
           <SourcesPays sources={sources}/>
         </div>
       </Pourquoi>
+    </div>
+  );
+}
+
+// ── « CETTE ANNÉE » : les chiffres du pays ─────────────────────────────────────
+// Aucun calcul ici : `caAnnee` (src/microEntreprise.js), `dac7ParPlateforme` (src/seuilsAnnee.js), `jaugesPays`
+// (src/fiscalitePays.js), `totauxParDevise` (src/ebay/argentDevise.js). Trois états partout : `undefined` en lecture
+// (rien), `null` pas su (« — »), valeur lue. Un total ne mélange jamais deux devises.
+const ETATS_JAUGE = { atteint: 'fisc.etat.atteint', auMoins: 'fisc.etat.auMoins', passu: 'fisc.etat.passu', devise: 'fisc.etat.devise', sous: 'fisc.etat.sous' };
+// (23 déc.) « £ », « $ » (symbole court) : en français, Intl écrit « £GB » et « $US ».
+const argentPays = (x, dev = 'EUR', o) => monnaie(x, dev, { currencyDisplay: 'narrowSymbol', ...o });
+export function ChiffresPays({ pays, ligne, horsEuro, now }) {
+  const t = now || Date.now();
+  const annee = new Date(t).getUTCFullYear();
+  const eurAnnee = ligne ? caAnnee(ligne, annee) : null;
+  const eurAnneePrec = ligne ? caAnnee(ligne, annee - 1) : null;
+  const lignesHE = horsEuro && Array.isArray(horsEuro.lignes) ? horsEuro.lignes : (horsEuro === null ? null : undefined);
+  const jauges = jaugesPays(pays, { eurAnnee, eurAnneePrec, horsEuro: lignesHE || null, horsEuroManques: horsEuro && horsEuro.nonComptees, now: t });
+  const b = { debut: Date.UTC(annee, 0, 1), fin: Date.UTC(annee + 1, 0, 1) };
+  const parDevise = Array.isArray(lignesHE) ? totauxParDevise(lignesHE, b.debut, b.fin) : {};
+  const manques = horsEuro && Array.isArray(horsEuro.nonComptees) ? manquesParDevise(horsEuro.nonComptees, b.debut, b.fin) : {};
+  // (23 déc., décision de Julien) Leboncoin et Vestiaire Collective sont FERMÉS aux clients (« Arrive bientôt ») : hors de France,
+  // DAC7 ne montre que les plateformes ouvertes (Vinted, eBay) — la règle `dac7ParPlateforme` est la même, seule la liste est filtrée.
+  const PLATEFORMES_OUVERTES = ['Vinted', 'eBay'];
+  const dac7Brut = sousDac7(pays) && ligne ? dac7ParPlateforme({ ligne, annee }) : null;
+  const dac7 = dac7Brut ? { ...dac7Brut, plateformes: dac7Brut.plateformes.filter((p) => PLATEFORMES_OUVERTES.includes(p.plateforme)) } : null;
+  const pt = pasTrouve(pays);
+  const f = fiscalitePays(pays);
+  const ligneChiffre = (k, libelle, valeur, attrs) => (
+    <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 15, padding: '6px 0', borderBottom: '1px solid var(--n-separateur, rgba(127,127,127,.2))' }} {...attrs}>
+      <span>{libelle}</span><b style={{ whiteSpace: 'nowrap' }}>{valeur}</b>
+    </div>
+  );
+  const seuilTexte = (j) => (j.seuil != null ? argentPays(j.seuil, j.devise, { maximumFractionDigits: 0 }) : '');
+  return (
+    <div data-pays-chiffres={pays} style={{ margin: '4px 0 8px' }}>
+      <div style={{ fontSize: 13, fontWeight: 600, opacity: 0.8, margin: '2px 0 2px' }}>{tr('fisc.titre', { annee: String(annee) })}</div>
+      {ligneChiffre('eur', tr('fisc.recuEur'), ligne === undefined ? '…' : !eurAnnee ? '—' : (eurAnnee.partiel ? tr('fisc.auMoins', { m: argentPays(eurAnnee.ca) }) : argentPays(eurAnnee.ca)),
+        { 'data-fisc-recu': 'EUR', 'data-n': eurAnnee ? eurAnnee.ca : 'pas-su', 'data-partiel': eurAnnee && eurAnnee.partiel ? '1' : '0' })}
+      {Object.entries(parDevise).map(([dev, x]) => ligneChiffre(dev, tr('fisc.recuDevise', { devise: dev }), manques[dev] ? tr('fisc.auMoins', { m: argentPays(x.montant, dev) }) : argentPays(x.montant, dev),
+        { 'data-fisc-recu': dev, 'data-n': x.montant, 'data-partiel': manques[dev] ? '1' : '0' }))}
+      {Object.entries(manques).filter(([dev]) => !parDevise[dev]).map(([dev, n]) => ligneChiffre('m' + dev, tr('fisc.recuDevise', { devise: dev }), '—', { 'data-fisc-recu': dev, 'data-n': 'pas-su', 'data-manque': n }))}
+      {jauges.length ? <div data-fisc-jauges={jauges.length} style={{ marginTop: 8 }}>
+        {jauges.map((j) => (
+          <div key={j.id} data-fisc-jauge={j.id} data-etat={j.etat} data-valeur={j.valeur == null ? 'pas-su' : j.valeur} style={{ padding: '6px 0', fontSize: 14 }}>
+            <div>{tr(j.cle, { seuil: seuilTexte(j), periode: j.periode && j.periode.anneeFiscale ? j.periode.anneeFiscale : '' })}</div>
+            {j.etat !== 'info' ? <small style={{ display: 'block', opacity: 0.8 }}>
+              <b>{tr(ETATS_JAUGE[j.etat] || 'fisc.etat.passu', { m: j.valeur == null ? '—' : argentPays(j.valeur, j.deviseVentes || j.devise), seuil: seuilTexte(j), n: j.n == null ? '—' : j.n })}</b>
+            </small> : null}
+            <small style={{ display: 'block' }}><a href={j.source.url} target="_blank" rel="noopener noreferrer" style={lien}>{j.source.nom}</a></small>
+          </div>
+        ))}
+      </div> : null}
+      {pt ? <div data-fisc-pas-trouve={pays} style={{ marginTop: 8, fontSize: 14 }}>
+        <b>{tr('fisc.pasTrouve')}</b>
+        <small style={{ display: 'block', opacity: 0.8 }}>{tr('fisc.pasTrouve.aide')}</small>
+        <small style={{ display: 'block' }}><a href={pt.lien.url} target="_blank" rel="noopener noreferrer" style={lien}>{pt.lien.nom}</a></small>
+      </div> : null}
+      {dac7 && dac7.plateformes.length ? <div data-fisc-dac7={dac7.plateformes.length} style={{ marginTop: 8 }}>
+        <div style={{ fontSize: 13, fontWeight: 600, opacity: 0.8 }}>{tr('fisc.dac7.titre')}</div>
+        {dac7.plateformes.map((p) => ligneChiffre(p.plateforme, p.plateforme,
+          p.etat === 'passu' ? '—' : p.verdict === 'atteint' ? tr('fisc.dac7.atteint') : tr(p.verdict === 'sous' ? 'fisc.dac7.sous' : 'fisc.dac7.auMoins', { n: p.n, m: argentPays(p.centimes / 100) }),
+          { 'data-fisc-dac7-plateforme': p.plateforme, 'data-verdict': p.verdict || 'aumoins' }))}
+      </div> : null}
+      {f && f.declarer ? <div style={{ marginTop: 8, fontSize: 14 }} data-fisc-declarer="">{tr('fisc.ouDeclarer')} <a href={f.declarer.url} target="_blank" rel="noopener noreferrer" style={lien}>{f.declarer.nom}</a></div> : null}
+      <Pourquoi label={tr('natif.pourquoi')}><p style={{ margin: 0 }}>{tr('fisc.pourquoi')}</p><small style={{ display: 'block', marginTop: 4, opacity: 0.75 }}>{tr('fisc.lu')}</small></Pourquoi>
+      <small data-fisc-conseiller="" style={{ display: 'block', marginTop: 6, opacity: 0.75 }}>{tr('fisc.pasConseiller')}</small>
     </div>
   );
 }

@@ -20,16 +20,10 @@ export default {
   "onglets.apercu": "Bar preview: {liste}",
   "onglets.reglage.lib": "Tab bar",
   "onglets.reglage.desc": "Choose and order the bottom tabs.",
+  "onglets.reglage.descOrdi": "Choose and order the sidebar tabs.",
   "onglets.site.ebay": "eBay",
   "onglets.site.leboncoin": "Leboncoin",
   "onglets.site.vestiaire": "Vestiaire",
   "onglets.site.vinted": "Vinted",
-  "onglets.espace.annonces": "Listings",
   "onglets.espace.ventes": "Sales",
-  "onglets.espace.achats": "Purchases",
-  "onglets.espace.messages": "Messages",
-  "onglets.espace.favoris": "Favourites",
-  "onglets.espace.republier": "Relist",
-  "onglets.espace.comptes": "My accounts · live",
-  "onglets.espace.comptesEnLigne": "{n} live"
 };

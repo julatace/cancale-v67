@@ -65,8 +65,11 @@ function verifier(src) {
   // (14 déc., filigrane-dossiers, Julien : « un dossier où on peut voir les articles qu'on a publiés ») « Mes articles » entre Publier et
   // Scanner : il ouvre le MÊME atelier (`ouvrirAtelierVente({ articles: true })`), aucun parcours de plus.
   // (22 déc., train ext 11 — publier-refonte #2394) « Publier en série » entre Galerie et Publier : il ouvre SON parcours (`ouvrirSerie`).
-  dit(plus.join() === 'photos,galerie,serie,publier,articles,scanner,relier,depense' && /cle: 'serie'[^\n]*onChoisir: \(l\) => ouvrirSerie\(\{ fichiers: l \}\)/.test(fn) && /cle: 'depense'[^\n]*onChoisir: ouvrirDepenseDepuisPlus/.test(fn) && /cle: 'articles'[^\n]*ouvrirAtelierVente\(\{ articles: true \}\)/.test(fn) && /cle: 'photos', principal: true[^\n]*ouvrirAtelierVente\(\{ appareil: true \}\)/.test(fn) && /cle: 'galerie', fichiers: true[^\n]*ouvrirAtelierVente\(\{ fichiers: l \}\)/.test(fn),
-    'P2 la feuille : Photos (l\'appareil, en grand), Depuis mes photos (la galerie, du geste), Publier en série, Publier, Mes articles, Scanner, Relier, Dépense (15 déc. : Argent, « + Dépense »)', plus);
+  // (23 déc., créer-une-annonce — Julien : « quand je fais plus, ça peut pas être plutôt Créer une annonce ? ») EN TÊTE, le plein,
+  // « Créer une nouvelle annonce » (`ouvrirPreparerPhotos`) ; « Photos » ouvre le Studio (« Studio n'apparaît que quand je fais
+  // Annuler »), jamais l'appareil seul : il s'ouvre sur SON geste « Prendre des photos ».
+  dit(plus.join() === 'creer,photos,galerie,serie,publier,articles,scanner,relier,depense' && /cle: 'creer', principal: true[^\n]*onChoisir: \(\) => ouvrirPreparerPhotos\(\)/.test(fn) && /cle: 'photos', [^\n]*onChoisir: \(\) => ouvrirAtelierVente\(\{\}\)/.test(fn) && /cle: 'serie'[^\n]*onChoisir: \(l\) => ouvrirSerie\(\{ fichiers: l \}\)/.test(fn) && /cle: 'depense'[^\n]*onChoisir: ouvrirDepenseDepuisPlus/.test(fn) && /cle: 'articles'[^\n]*ouvrirAtelierVente\(\{ articles: true \}\)/.test(fn) && /cle: 'galerie', fichiers: true[^\n]*ouvrirAtelierVente\(\{ fichiers: l \}\)/.test(fn),
+    'P2 la feuille : Créer une annonce (en tête, le plein), Photos (le Studio), Depuis mes photos (la galerie, du geste), Publier en série, Publier, Mes articles, Scanner, Relier, Dépense (15 déc. : Argent, « + Dépense »)', plus);
   dit(/onEnAttente=\{ouvrirEnAttente\}/.test(app) && (app.match(/<HoteEnAttente\/>/g) || []).length === 1, 'P2 « Mes N° en attente » : la feuille du « + » ouvre le dossier (monté une fois)');
   dit(/ouvrirRetrouver\('plus'\)/.test(fn) && /relierDepuisPlus/.test(fn), 'P2 Scanner et Relier ouvrent leurs parcours existants');
   // R1

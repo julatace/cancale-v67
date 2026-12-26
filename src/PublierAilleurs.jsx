@@ -19,7 +19,6 @@ import './styles-annonces-outils.css';
 import './styles-publier-ailleurs.css';
 import './styles-publier-ailleurs-feuille.css';   // (20 nov.) la feuille, à la demande (budget de démarrage)
 import { EncartPhotosAutresComptes } from './PhotosEntreComptes.jsx';   // (11 nov., lot photos-comptes)
-import { VitesseModele } from './VitesseSites.jsx';   // (15 déc., lot vitesse-par-site) le délai de vente de ce modèle, site par site
 import { BoutonIcone as BoutonIconeNatif } from './natif/Bouton.jsx';
 import { Glyphe as GlypheNatif } from './natif/icones.jsx';
 import { useFaitsAgir, agirMaintenant } from './agir/porte.js';
@@ -130,6 +129,8 @@ export default function PublierAilleurs({ paire = null, paires, lecture = false,
           {paire ? <span className="vrm-ao-num">N°{paire.num}</span> : null}
           <BoutonIconeNatif libelle="Fermer" icone={<GlypheNatif nom="close"/>} className="vrm-ao-x" onClick={onFermer} attrs={{ 'data-pa-fermer': "" }}/>
         </header>
+        {/* (24 déc., rendu-sites M0) Le site VISÉ se voit dès le choix de l'article (« Vers ● Leboncoin ») : la feuille ne disait pas où elle publie. */}
+        {!paire && !choix && siteDemande ? <p className="vrm-pa-vers" data-pa-vers={siteDemande}>{tr('pa.vers')}<LogoSite site={siteDemande}/>{nomPlateforme(siteDemande)}</p> : null}
         {!paire && choix ? <ChoixAnnonce annonces={choix.annonces} pasLus={choix.pasLus} cle={choix.cle} onChoisir={choix.onChoisir} Photo={Photo}/>
         : !paire ? (
           <div className="vrm-pa-choix" data-pa-choix-liste={Array.isArray(paires) ? liste.length : ''}>
@@ -157,8 +158,6 @@ export default function PublierAilleurs({ paire = null, paires, lecture = false,
             {/* (11 nov., lot photos-comptes) Une photo de cet article déjà EN LIGNE sur un AUTRE compte Vinted :
                 l'encart ambre le dit (miniature, compte) ; publier reste possible (son choix). */}
             <EncartPhotosAutresComptes sources={[{ id: paire.id, compte: paire.uid || '' }]} photos={Array.isArray(paire.photos) ? paire.photos : []} Photo={Photo}/>
-            {/* (15 déc., lot vitesse-par-site) Où ce modèle part le plus vite, d'après SES ventes (aucun prix). */}
-            <VitesseModele titre={paire.title || ''}/>
             {/* (28 nov.) AVANT de publier : relier l'achat, dire le prix minimum accepté (les contre-offres en partent). */}
             {avant ? <div className="vrm-pa-avant" data-pa-avant="">{avant}</div> : null}
             {lecture ? <p className="vrm-ao-vide" data-pa-lecture="">Je lis tes annonces sur chaque site…</p> : null}

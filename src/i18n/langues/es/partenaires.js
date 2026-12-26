@@ -75,7 +75,6 @@ export default {
   "partenaires.page.bonjour": "Hola, {nom}",
   "partenaires.page.sous": "Tus cifras al {date}. Solo números: nunca el nombre de un cliente.",
   "partenaires.page.tonLien": "Tu enlace",
-  "partenaires.page.ton.code": "Código {code}",
   "partenaires.page.regle": "{m} al mes por cliente que paga, de por vida, mientras pague, Solo o Pro. Una comisión se debe {j} días después del pago (plazo de desistimiento); un reembolso la anula.",
   "partenaires.page.loi": "Cada publicación sobre VRM lleva la mención «Publicité» o «Collaboration commerciale» (ley francesa del 9 de junio de 2023 sobre la influencia comercial).",
   "partenaires.page.pause": "Tu código está en pausa: ya no vincula nuevos inscritos. Tus clientes ya llegados siguen contando.",
@@ -109,6 +108,7 @@ export default {
   // ── (22 déc.) créateurs
   "partenaires.acces.titre": "Acceso VRM gratuito",
   "partenaires.acces.ouvert": "Acceso gratuito. Hace falta un suscriptor de pago antes del {date}.",
+  "partenaires.acces.compte": "Acceso gratuito a la oferta completa: {n}/{min} cliente, quedan {j} días (hasta el {date}).",
   "partenaires.acces.confirme": "Acceso gratuito confirmado: un suscriptor de pago llegó con este código.",
   "partenaires.acces.fermePremier": "Acceso cerrado el {date}: ningún suscriptor de pago el primer mes.",
   "partenaires.acces.ferme": "Acceso gratuito cerrado.",

@@ -16,21 +16,37 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
-import { Page, Groupe, Rangee, Segmente, Vide, Bouton, Pourquoi } from '../natif/index.js';
+import { Page, Groupe, Rangee, Vide, Bouton, Pourquoi, useContenuLarge } from '../natif/index.js';
 import { enTeteSession, useProprietaireLu, relireProprietaire, DEMANDE_REGLAGE_SOUS, Icon } from '../App.jsx';
 import { EtatPanne } from '../composants/EtatPanne.jsx';
-import { lazySur } from '../chargementSur.js';   // jamais un React.lazy nu (audit-ouverture) : un morceau raté se relance, « Mettre à jour VRM » sinon
+import { lazySur } from '../chargementSur.js';
+import './administration.css';
+import { ChoixVoirComme } from '../abonnement/VoirComme.jsx';   // (23 déc.) « Voir comme » un client d'une offre   // jamais un React.lazy nu (audit-ouverture) : un morceau raté se relance, « Mettre à jour VRM » sinon
 
 const TableauProprietaire = lazySur(() => import('../composants/TableauProprietaire.jsx').then((m) => ({ default: m.TableauProprietaire })));
 const VueEnsemble = lazySur(() => import('./VueEnsemble.jsx'));
+const RappelGrowthCheck = lazySur(() => import('./RappelGrowthCheck.jsx'));   // (24 déc., ebay-quota) le rappel « Growth Check » d'eBay
 const PilotageUsage = lazySur(() => import('../composants/PilotageUsage.jsx'));
 const AdminTechnique = lazySur(() => import('../composants/AdminTechnique.jsx'));
 const OuvrirPaiements = lazySur(() => import('../composants/OuvrirPaiements.jsx').then((m) => ({ default: m.OuvrirPaiements })));
 const Statistiques = lazySur(() => import('./Statistiques.jsx'));
+const TableauAffiliation = lazySur(() => import('../affiliation/TableauAffiliation.jsx'));   // (23 déc.) l'affiliation : parrains, créateurs, virements du mois
+const DemandesAideRecues = lazySur(() => import('../composants/EcrireSupport.jsx').then((m) => ({ default: m.DemandesAideRecues })));
 
-export const ONGLETS_ADMIN = Object.freeze(['pilotage', 'stats', 'usage', 'technique', 'paiements']);
+// (23 déc., parametres-coherence — Julien : « un onglet admin en vrai », « que tout soit clair ») Des SECTIONS nommées par ce qu'on
+// vient y voir (comme Réglages d'iPhone) au lieu de six onglets aux noms techniques : l'ordre, le nom et l'icône de chacune. Les
+// panneaux montés sont les mêmes (aucune lecture ajoutée) ; `data-admin-onglet` garde la clé d'hier (liens, bancs).
+// (23 déc., lancement) + « Demandes » : les demandes « Écrire à VRM » (texte masqué, diagnostic, capture sur SON accord).
+export const ONGLETS_ADMIN = Object.freeze(['pilotage', 'demandes', 'paiements', 'stats', 'affiliation', 'usage', 'technique']);
+const ICONE_SECTION = Object.freeze({ pilotage: 'users', demandes: 'chat', paiements: 'euro', stats: 'chart', affiliation: 'cadeau', usage: 'usage', technique: 'pulse' });
 const CLE_ONGLET = 'vrm_admin_onglet';   // une commodité de CET appareil (l'onglet rouvert), jamais une donnée
-const ongletMemorise = () => { try { const v = localStorage.getItem(CLE_ONGLET); return ONGLETS_ADMIN.includes(v) ? v : 'pilotage'; } catch (_) { return 'pilotage'; } };
+// L'onglet demandé par le lien (l'e-mail d'une demande : `?onglet=demandes`), sinon celui rouvert sur CET appareil.
+const ongletMemorise = () => {
+  try { const u = new URLSearchParams(window.location.search).get('onglet'); if (ONGLETS_ADMIN.includes(u)) return u; } catch (_) {}
+  // L'adresse est nettoyée par l'app avant que l'écran (chargé à la demande) monte : l'onglet du lien y est gardé (App.jsx).
+  try { const l = sessionStorage.getItem('vrm_admin_onglet_lien'); sessionStorage.removeItem('vrm_admin_onglet_lien'); if (ONGLETS_ADMIN.includes(l)) return l; } catch (_) {}
+  try { const v = localStorage.getItem(CLE_ONGLET); return ONGLETS_ADMIN.includes(v) ? v : 'pilotage'; } catch (_) { return 'pilotage'; }
+};
 
 function autresOutils() {
   DEMANDE_REGLAGE_SOUS.id = 'aide-admin';
@@ -41,31 +57,57 @@ function autresOutils() {
 export default function EcranAdministration() {
   useLangue();
   const proprio = useProprietaireLu();
+  const large = useContenuLarge();
   const [onglet, poserOnglet] = React.useState(ongletMemorise);
-  const choisir = (k) => { poserOnglet(k); try { localStorage.setItem(CLE_ONGLET, k); } catch (_) {} };
+  // Au téléphone : la liste des sections d'abord ; une section touchée s'ouvre seule, « ‹ Administration » y ramène.
+  // À l'ordinateur : la liste à gauche, la section à droite (la dernière ouverte sur CET appareil).
+  const [ouverte, poserOuverte] = React.useState(false);
+  const choisir = (k) => { poserOnglet(k); poserOuverte(true); try { localStorage.setItem(CLE_ONGLET, k); } catch (_) {} };
   const etat = proprio === true ? 'oui' : proprio === false ? 'non' : proprio === null ? 'pas-su' : 'lecture';
+  const montrerListe = large || !ouverte;
+  const montrerPanneau = large || ouverte;
+  const liste = (<>
+    {proprio === true ? <React.Suspense fallback={null}><RappelGrowthCheck entetes={enTeteSession}/></React.Suspense> : null}
+    <Groupe titre={tr('adm.onglets')} attrs={{ 'data-admin-sections': '' }}>
+      {ONGLETS_ADMIN.map((k) => (
+        <Rangee key={k} icone={<Icon name={ICONE_SECTION[k]} size={22}/>} titre={tr('adm.s.' + k)} sousTitre={tr('adm.s.' + k + '.sous')} fin="chevron"
+          selectionnee={large && onglet === k} onClick={() => choisir(k)}
+          attrs={{ 'data-admin-onglet': k, 'aria-current': large && onglet === k ? 'true' : undefined }}/>
+      ))}
+      <Rangee icone={<Icon name="help" size={22}/>} titre={tr('adm.autres')} sousTitre={tr('adm.autres.sous')} fin="chevron" onClick={autresOutils} attrs={{ 'data-admin-autres-ouvrir': '' }}/>
+    </Groupe>
+  </>);
+  const panneau = (
+    <div className="vrm-admin-panneau" data-admin-panneau={onglet}>
+      {!large ? (
+        <Groupe attrs={{ 'data-admin-retour': '' }}>
+          <Rangee icone={<Icon name="chevron" size={18} style={{ transform: 'scaleX(-1)' }}/>} titre={tr('adm.retour')} onClick={() => poserOuverte(false)} attrs={{ 'data-admin-retour-liste': '' }}/>
+        </Groupe>
+      ) : null}
+      <h2 className="vrm-admin-section-titre">{tr('adm.s.' + onglet)}</h2>
+      <React.Suspense fallback={<Vide phrase={tr('adm.verif')}/>}>
+        {onglet === 'pilotage' ? <TableauProprietaire entetes={enTeteSession} PanneEl={EtatPanne} sansTete/> : null}
+        {onglet === 'demandes' ? <DemandesAideRecues entetes={enTeteSession} PanneEl={EtatPanne}/> : null}
+        {onglet === 'usage' ? <><VueEnsemble entetes={enTeteSession}/><PilotageUsage entetes={enTeteSession}/></> : null}
+        {onglet === 'stats' ? <Statistiques entetes={enTeteSession}/> : null}
+        {onglet === 'affiliation' ? <TableauAffiliation entetes={enTeteSession}/> : null}
+        {onglet === 'technique' ? <AdminTechnique entetes={enTeteSession} proprio/> : null}
+        {onglet === 'paiements' ? <OuvrirPaiements entetes={enTeteSession}/> : null}
+      </React.Suspense>
+    </div>
+  );
   return (
-    <Page titre={tr('adm.titre')} className="vrm-colonne-lecture" attrs={{ 'data-admin-ecran': etat }}>
+    <Page titre={tr('adm.titre')} className={large ? '' : 'vrm-colonne-lecture'} attrs={{ 'data-admin-ecran': etat, 'data-admin-vue': large ? 'deux' : ouverte ? 'section' : 'liste' }}>
       {proprio === undefined ? <Vide icone={<Icon name="key" size={28}/>} phrase={tr('adm.verif')}/> : null}
       {proprio === null ? <Vide icone={<Icon name="key" size={28}/>} phrase={tr('adm.pasSu')}
         action={<Bouton variante="teinte" onClick={relireProprietaire} attrs={{ 'data-admin-reessayer': '' }}>{tr('adm.reessayer')}</Bouton>}/> : null}
       {proprio === false ? <Vide icone={<Icon name="key" size={28}/>} phrase={tr('adm.reserve')}/> : null}
-      {proprio === true ? (<>
-        <Segmente libelle={tr('adm.onglets')} valeur={onglet} onChange={choisir}
-          options={ONGLETS_ADMIN.map((k) => ({ cle: k, libelle: tr('adm.o.' + k), attrs: { 'data-admin-onglet': k } }))}/>
-        <div className="vrm-admin-panneau" data-admin-panneau={onglet} style={{ margin: '12px 16px 0' }}>
-          <React.Suspense fallback={<Vide phrase={tr('adm.verif')}/>}>
-            {onglet === 'pilotage' ? <TableauProprietaire entetes={enTeteSession} PanneEl={EtatPanne} sansTete/> : null}
-            {onglet === 'usage' ? <><VueEnsemble entetes={enTeteSession}/><PilotageUsage entetes={enTeteSession}/></> : null}
-            {onglet === 'stats' ? <Statistiques entetes={enTeteSession}/> : null}
-            {onglet === 'technique' ? <AdminTechnique entetes={enTeteSession} proprio/> : null}
-            {onglet === 'paiements' ? <OuvrirPaiements entetes={enTeteSession}/> : null}
-          </React.Suspense>
+      {proprio === true ? (
+        <div className={'vrm-admin-corps' + (large ? ' is-deux' : '')}>
+          {montrerListe ? <div className="vrm-admin-liste">{liste}<div style={{ marginTop: 16 }}><ChoixVoirComme ecran="admin"/></div></div> : null}
+          {montrerPanneau ? panneau : null}
         </div>
-        <Groupe attrs={{ 'data-admin-autres': '' }}>
-          <Rangee icone={<Icon name="menu" size={22}/>} titre={tr('adm.autres')} sousTitre={tr('adm.autres.sous')} fin="chevron" onClick={autresOutils} attrs={{ 'data-admin-autres-ouvrir': '' }}/>
-        </Groupe>
-      </>) : null}
+      ) : null}
       <Pourquoi>{tr('adm.pourquoi')}</Pourquoi>
     </Page>
   );

@@ -2,7 +2,7 @@
 //
 // Histoire : l'acceptation AUTOMATIQUE (un moteur dans l'extension qui accepte
 // seul à chaque visite) a été retirée les 4-5 octobre, à sa demande, parce
-// qu'un programme qui accepte ressemble à un robot (§3, `vanessa5723` bloqué).
+// qu'un programme qui accepte ressemble à un robot (§3, `leax5723` bloqué).
 // Le 27 octobre Julien la redemande (« à côté du numéro un prix mini, tout
 // au-dessus est accepté »), puis tranche la tension lui-même : « fais en sorte
 // que je ne sois pas bloqué, trouve quelque chose ». La seule voie SANS blocage
@@ -62,7 +62,7 @@ essaie('lecture du code', () => {
 //     plafond 20/h, arrêt sur une pause 429/403) AVANT d'appeler Vinted ;
 //   · les acceptations sont ESPACÉES (étalement) ; l'aléatoire est AUTORISÉ —
 //     Julien, propriétaire du compte, a dit que ce n'est pas ce qui a bloqué
-//     `vanessa5723` ; le vrai rate-limit reste le plafond 20/h + une requête à
+//     `leax5723` ; le vrai rate-limit reste le plafond 20/h + une requête à
 //     la fois, et il ne bouge pas ;
 //   · le moteur est éteint par défaut et NE tourne que si l'interrupteur est
 //     allumé ; « pas su » (base muette) ⇒ éteint ; le volume par visite est borné.
@@ -232,7 +232,13 @@ essaie('eBay', () => {
     return !/BestOfferAutoAcceptPrice/.test(hors.replace(/\/\/[^\n]*/g, '')) && /R\.seuil\.actif/.test(bloc) && /seuilMiniEbay\(k\.planchers, num, k\.maj\)/.test(bloc)
       && /<BestOfferAutoAcceptPrice currencyID="\$\{devise\}">\$\{montantXml\(voulu\)\}<\/BestOfferAutoAcceptPrice>/.test(bloc) && (bloc.match(/<BestOfferAutoAcceptPrice /g) || []).length === 1;
   };
-  const ailleurs = lus.filter((f) => !/^api[\\/]ebay\.js$/.test(f.rel) && /BestOfferAutoAcceptPrice/.test(f.code) && !e7Ok(f)).map((f) => f.rel);
+  // (24 déc., train 7) LIRE le seuil qu'eBay renvoie (GetItem : `ld.BestOfferAutoAcceptPrice`, api/_lib/ebay-gerer.js) n'est pas
+  // l'écrire : une LECTURE de propriété (jamais suivie de « = ») est retirée avant de chercher ; une balise XML, une clé d'objet ou une
+  // affectation reste interdite hors d'api/ebay.js et du bloc E7.
+  // (24 déc., ebay-finitions3) + la LECTURE d'une balise de la réponse de GetItem (`balise(details, 'BestOfferAutoAcceptPrice')`,
+  // api/_lib/ebay-relance.js) : on lit le seuil pour garder la remise en vente juste, on ne l'écrit pas.
+  const sansLectures = (c) => c.replace(/\b[A-Za-z_$][\w$]*\.BestOfferAutoAcceptPrice\b(?!\s*=[^=])/g, '').replace(/\bbalise\(\s*[A-Za-z_$][\w$.]*\s*,\s*'BestOfferAutoAcceptPrice'\s*\)/g, '');
+  const ailleurs = lus.filter((f) => !/^api[\\/]ebay\.js$/.test(f.rel) && /BestOfferAutoAcceptPrice/.test(sansLectures(f.code)) && !e7Ok(f)).map((f) => f.rel);
   dit(ailleurs.length === 0, "le seuil d'acceptation ne s'écrit que dans api/ebay.js", ailleurs.join(', '));
   const eb = (lus.find((f) => /^api[\\/]ebay\.js$/.test(f.rel)) || {}).code || '';
   dit(/BestOfferAutoAcceptPrice/.test(eb) && /ReviseFixedPriceItem/.test(eb), "l'autre sens : la route pose bien le seuil natif d'eBay (sur SON clic, par ReviseFixedPriceItem)");

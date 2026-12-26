@@ -8,12 +8,13 @@
 //  Account / Taxonomy / Marketing / Browse / Fulfillment en JSON) et une fausse base qui filtre par vendeur.
 //  Données INVENTÉES (dépôt public), à la forme d'eBay. Ce qui doit rester vrai :
 //   · rien ne part sans SON toucher (`confirme:true`) : zéro appel à eBay avant ;
-//   · jamais hors de la zone euro (GB, US refusés, rien converti) ;
+//   · (23 déc.) eBay.co.uk en LIVRES au prix SAISI par lui, jamais converti ; eBay.com refusé ; SA règle de prix par pays
+//     (euros) recalculée par le serveur ; SA politique d'expédition choisie (jamais une qui offre le port) ;
 //   · jamais d'étiquette ni de port offert : aucun <ShippingDetails>, aucune politique « livraison gratuite » ;
 //   · une copie par site, le même SKU, le même prix relu ; une vente PROUVÉE sur un site termine les autres ;
 //   · une remise ne passe JAMAIS sous le plancher (prix mini, sinon achat + 10 %) ; sans plancher ⇒ exclue et dite ;
 //   · l'authenticité n'est « garantie » que si eBay le dit ; le parcours d'une commande vient de ses statuts lus.
-//  Mutations : `plancher` · `euro` · `port` · `toucher` · `freres` · `prix`.
+//  Mutations : `plancher` · `euro` · `port` · `toucher` · `freres` · `prix` · `conversion` · `regle` · `politique`.
 // ════════════════════════════════════════════════════════════════════════════
 const path = require('path'), fs = require('fs'), os = require('os');
 let RACINE = path.join(__dirname, '..');
@@ -27,12 +28,15 @@ if (MUT) {
   fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
   const remplace = (f, a, b) => { const p = path.join(tmp, f); const s = fs.readFileSync(p, 'utf8'); if (!s.includes(a)) { console.log('mutation introuvable : ' + a); process.exit(2); } fs.writeFileSync(p, s.replace(a, b)); };
   if (MUT === 'plancher') { remplace('src/ebay/soldes.js', 'if (apresC < plancher.c) return', 'if (false) return'); remplace('src/ebay/soldes.js', "if (g.raisons.includes('plancher') || g.raisons.includes('zero'))", 'if (false)'); remplace('src/ebay/soldes.js', "if (!g.ok) return { ok: false, raison: 'a-confirmer'", "if (!g.ok && !g.raisons.includes('plancher')) return { ok: false, raison: 'a-confirmer'"); }
-  if (MUT === 'euro') { remplace('src/ebay/europe.js', "return SITES_EUROPE.includes(s) && m && m.devise === 'EUR' ? m : null;", 'return m || null;'); }
+  if (MUT === 'euro') { remplace('src/ebay/europe.js', "return SITES_EUROPE.includes(s) && m && m.devise === DEVISES_EUROPE[s] ? m : null;", 'return m || null;'); }
   if (MUT === 'port') remplace('src/ebay/europe.js', "if (s.freeShipping === true) return { ok: false, raison: 'port-offert' };", '');
   if (MUT === 'toucher') remplace('api/_lib/ebay-europe.js', "if (b.confirme !== true) return refus(400, 'confirmation'", "if (false) return refus(400, 'confirmation'");
   if (MUT === 'freres') remplace('src/ebay/europe.js', "if (!obj(o) || !PAYEE.has(String(o.orderPaymentStatus || ''))) return false;", 'if (!obj(o)) return false; return true;');
-  if (MUT === 'prix') remplace('api/_lib/ebay-europe.js', 'if (o.source.prixC !== dm.prixVuC)', 'if (false)');
-  RACINE = tmp;
+  if (MUT === 'prix') remplace('api/_lib/ebay-europe.js', 'if (px.prixC !== dm.prixVuC)', 'if (false)');
+  if (MUT === 'conversion') remplace('src/ebay/europePrix.js', "if (v == null || v <= 0) return { ok: false, raison: 'a-saisir', devise: 'GBP' };", "if (v == null || v <= 0) return { ok: true, prixC: Math.round(prixSourceC * 0.85), devise: 'GBP' };");
+  if (MUT === 'regle') remplace('src/ebay/europePrix.js', "if (r.mode === 'pourcent') c = Math.round(prixSourceC * (100 + r.valeur) / 100);", '');
+  if (MUT === 'politique') remplace('src/ebay/europePrix.js', "const p = bonnes.find((b) => b.id === v);", "const p = l.map((x) => ({ id: String(x.fulfillmentPolicyId), nom: '' })).find((b) => b.id === v);");
+  RACINE = tmp; process.on('exit', () => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (_) {} });   // (23 déc.) disque serré : la copie s'efface
 }
 
 let ko = 0, ok = 0;
@@ -67,7 +71,7 @@ const projette = (r, sel) => {
 // Les planchers publiés par l'app : 41 prix mini 80 € ; 42 achat 50 € (⇒ 55 €) ; 43 prix mini 50 € ; 99 aucun.
 const remettreBase = () => {
   lignes = [{ owner: J, id: 'ebay_tokens', data: { refresh_token: 'rt-de-J', saved_at: 1 } },
-    { owner: J, id: 'main', data: { vrm_planchers_ebay: { v: 1, at: T0 - 3600000, parNum: { 41: [8000, null], 42: [null, 5000], 43: [5000, null] }, presents: null, presentsAt: null } } },
+    { owner: J, id: 'main', data: { vrm_planchers_ebay: { v: 1, at: T0 - 3600000, parNum: { 41: [8000, null], 42: [null, 5000], 43: [5000, null] }, regle: { v: 1, pct: 92 }, presents: null, presentsAt: null } } },   // (23 déc.) SA règle générale publiée
     { owner: J, id: 'ebay_listings', data: { items: [{ itemId: '120000000001' }, { itemId: '120000000002' }, { itemId: '120000000003' }, { itemId: '120000000004' }, { itemId: '120000000005' }] } }];
 };
 
@@ -87,6 +91,7 @@ const remettreEbay = () => {
     EBAY_DE: { status: 200, data: { fulfillmentPolicies: [{ fulfillmentPolicyId: '6100000001', name: 'Versand Käufer', shippingOptions: [{ optionType: 'INTERNATIONAL', costType: 'FLAT_RATE', shippingServices: [{ shippingCost: { value: '14.90', currency: 'EUR' }, freeShipping: false }] }] }] } },
     EBAY_IT: { status: 200, data: { fulfillmentPolicies: [{ fulfillmentPolicyId: '6100000002', name: 'Spedizione gratuita', shippingOptions: [{ optionType: 'INTERNATIONAL', costType: 'FLAT_RATE', shippingServices: [{ freeShipping: true }] }] }] } },
     EBAY_ES: { status: 400, data: { errors: [{ errorId: 20403, message: 'User is not opted in to business policies.' }] } },
+    EBAY_GB: { status: 200, data: { fulfillmentPolicies: [{ fulfillmentPolicyId: '6100000004', name: 'Postage buyer', shippingOptions: [{ optionType: 'INTERNATIONAL', costType: 'FLAT_RATE', shippingServices: [{ shippingCost: { value: '12.00', currency: 'GBP' }, freeShipping: false }] }] }] } },
   };
   journal = []; browse = {}; commandes = []; neufs = 700;
 };
@@ -170,7 +175,9 @@ const tousLesCorps = [];
     const r = await app({ action: 'europeprep', itemId: '120000000001' });
     const S = Object.fromEntries((r.j.sites || []).map((s) => [s.site, s]));
     dit(r.code === 200 && r.j.source && r.j.source.prixC === 12000 && r.j.source.num === '41' && r.j.source.devise === 'EUR', 'l’annonce d’origine est relue chez eBay : 120 €, N° 41, en euros', JSON.stringify(r.j).slice(0, 300));
-    dit(Object.keys(S).sort().join(',') === 'DE,ES,IT' && !S.GB && !S.US, 'trois sites proposés, la zone euro seulement (ni eBay.co.uk ni eBay.com)', Object.keys(S).join(','));
+    dit(Object.keys(S).sort().join(',') === 'AT,BE,DE,ES,GB,IE,IT,NL' && !S.US, 'huit sites proposés : eBay.de, .it, .es, .be, .nl, .at, .ie (24 déc., ebay-finitions3, point 35) et eBay.co.uk ; jamais eBay.com, ni eBay.fr pour une annonce d’eBay.fr (24 déc., point 45)', Object.keys(S).join(','));
+    dit(S.GB && S.GB.devise === 'GBP' && S.GB.prixC === null && S.GB.prixRaison === 'a-saisir', 'eBay.co.uk : en livres, AUCUN prix proposé (à saisir par lui, rien converti)', JSON.stringify(S.GB));
+    dit(S.DE && S.DE.prixC === 12000 && S.DE.regle && S.DE.regle.mode === 'meme', 'eBay.de sans règle : le MÊME prix relu (120 €), aucun écart inventé', JSON.stringify(S.DE && S.DE.regle));
     dit(S.DE && S.DE.etat === 'pret' && S.DE.politique && S.DE.politique.id === '6100000001', 'eBay.de : prêt, la politique où l’ACHETEUR paie le port', JSON.stringify(S.DE));
     dit(S.IT && S.IT.etat === 'port-offert', 'eBay.it : la seule politique offre le port ⇒ « port-offert », le geste à faire (jamais publiée ainsi)', JSON.stringify(S.IT));
     dit(S.ES && S.ES.etat === 'politiques-off', 'eBay.es : politiques pas activées ⇒ dit, avec le geste', JSON.stringify(S.ES));
@@ -186,10 +193,10 @@ const tousLesCorps = [];
     const r = await app(pub({ confirme: undefined }));
     dit(r.code === 400 && r.j.reason === 'confirmation' && journal.length === 0, 'sans confirmation ⇒ 400, AUCUN appel à eBay', JSON.stringify({ c: r.code, n: journal.length }));
     const g = await app(pub({ site: 'GB' }));
-    dit(g.code === 400 && g.j.reason === 'hors-euro' && ecritures().length === 0, 'eBay.co.uk (GBP) ⇒ refusé « hors-euro », rien publié', JSON.stringify(g));
+    dit(g.code === 400 && g.j.reason === 'prix-livres' && ecritures().length === 0, 'eBay.co.uk sans SON prix en livres ⇒ refusé, rien publié (jamais converti)', JSON.stringify(g));
     const u = await app(pub({ site: 'US' }));
     dit(u.code === 400 && u.j.reason === 'hors-euro' && ecritures().length === 0, 'eBay.com (USD) ⇒ refusé, rien publié', JSON.stringify(u));
-    dit(!eur.siteEurope('GB') && !eur.siteEurope('US') && !eur.siteEurope('FR') && !!eur.siteEurope('DE'), 'la règle : DE, IT, ES seulement');
+    dit(!!eur.siteEurope('GB') && eur.siteEurope('GB').devise === 'GBP' && !eur.siteEurope('US') && !!eur.siteEurope('FR') && !!eur.siteEurope('DE'), 'la règle : FR (24 déc., point 45 : depuis un autre site — la route saute toujours le site d’origine), DE, IT, ES, GB ; jamais US');
     const it = await app(pub({ site: 'IT', titre: 'Paio inventato 01', aspects: {} }));
     dit(it.code === 409 && it.j.reason === 'port-offert' && ecritures().length === 0, 'eBay.it avec une politique « port offert » ⇒ refusé, rien publié (§2.8)', JSON.stringify(it));
     const px = await app(pub({ prixVuC: 11000 }));
@@ -249,13 +256,63 @@ const tousLesCorps = [];
     dit(sans.sautes.length === 1 && sans.sautes[0].raison === 'plusieurs-annonces' && avec.faire.length === 2, 'vendue sur Vinted : les copies d’une famille sont TOUTES retirées ; deux annonces hors famille restent « à vérifier »', JSON.stringify({ sans, avec }));
   });
 
+  await essaie('H. Le prix et le port PAR PAYS (23 déc.)', async () => {
+    remettreBase(); remettreEbay();
+    const px = await import('file://' + path.join(RACINE, 'src', 'ebay', 'europePrix.js'));
+    // eBay.co.uk au prix SAISI : 99,00 £, la devise GBP, le site 3 ; aucun taux, aucun calcul depuis les 120 €.
+    const g = await app(pub({ site: 'GB', titre: 'Invented item 01', aspects: {}, prixSaisiC: 9900, prixVuC: 9900 }));
+    const addG = journal.find((x) => x.appel === 'AddFixedPriceItem');
+    dit(g.code === 200 && g.j.devise === 'GBP' && g.j.prixC === 9900 && addG && addG.siteId === '3', 'eBay.co.uk : publiée sur le site 3, en livres', JSON.stringify(g.j));
+    dit(addG && /<StartPrice>99\.00<\/StartPrice>/.test(addG.corps) && /<Currency>GBP<\/Currency>/.test(addG.corps) && /<SKU>VRM-41<\/SKU>/.test(addG.corps), 'le prix envoyé est EXACTEMENT le sien (99,00 £), le même SKU', addG && addG.corps.slice(0, 260));
+    const regG = donnee('ebay_europe');
+    dit(regG && regG.familles['41'].copies.GB && regG.familles['41'].copies.GB.devise === 'GBP' && !(regG.regles || {}).GB, 'la copie rangée dit « GBP » ; un prix en livres n’est PAS gardé comme règle', JSON.stringify(regG));
+    // SA règle +10 % sur eBay.de : 132 € ; l'écran qui croit 120 € ⇒ refusé ; la règle est gardée.
+    remettreBase(); remettreEbay();
+    const r0 = await app(pub({ regle: { mode: 'pourcent', valeur: 10 } }));
+    dit(r0.code === 409 && r0.j.reason === 'prix-change' && r0.j.prixC === 13200 && ecritures().length === 0, 'règle +10 % mais prix vu 120 € ⇒ refusé, le serveur dit 132 €', JSON.stringify(r0.j));
+    const r1 = await app(pub({ regle: { mode: 'pourcent', valeur: 10 }, prixVuC: 13200 }));
+    const add1 = journal.find((x) => x.appel === 'AddFixedPriceItem');
+    dit(r1.code === 200 && add1 && /<StartPrice>132\.00<\/StartPrice>/.test(add1.corps) && /<Currency>EUR<\/Currency>/.test(add1.corps), 'règle +10 % sur eBay.de ⇒ 132,00 € envoyés', add1 && add1.corps.slice(0, 200));
+    const reg1 = donnee('ebay_europe');
+    dit(reg1 && reg1.regles && reg1.regles.DE && reg1.regles.DE.mode === 'pourcent' && reg1.regles.DE.valeur === 10 && reg1.familles['41'], 'SA règle pour l’Allemagne est gardée à côté des familles (rien d’autre perdu)', JSON.stringify(reg1));
+    const p2 = await app({ action: 'europeprep', itemId: '120000000005' });
+    const D2 = (p2.j.sites || []).find((x) => x.site === 'DE');
+    dit(D2 && D2.prixC === 22000 && D2.regle.mode === 'pourcent', 'la prochaine annonce reprend SA règle : 200 € ⇒ 220 € sur eBay.de', JSON.stringify(D2 && { p: D2.prixC, r: D2.regle }));
+    // SA politique : deux politiques sur eBay.de, il choisit la seconde ; une politique « port offert » n'est jamais prise.
+    remettreBase(); remettreEbay();
+    politiques.EBAY_DE.data.fulfillmentPolicies.push({ fulfillmentPolicyId: '6100000007', name: 'Versand schnell', shippingOptions: [{ optionType: 'INTERNATIONAL', costType: 'FLAT_RATE', shippingServices: [{ shippingCost: { value: '24.90', currency: 'EUR' } }] }] },
+      { fulfillmentPolicyId: '6100000008', name: 'Kostenlos', shippingOptions: [{ costType: 'FLAT_RATE', shippingServices: [{ freeShipping: true }] }] });
+    const pp = await app({ action: 'europeprep', itemId: '120000000001' });
+    const DP = (pp.j.sites || []).find((x) => x.site === 'DE');
+    dit(DP && Array.isArray(DP.politiques) && DP.politiques.map((x) => x.id).join(',') === '6100000001,6100000007', 'le choix proposé : les politiques où l’ACHETEUR paie (jamais « Kostenlos »)', JSON.stringify(DP && DP.politiques));
+    const c2 = await app(pub({ politiqueId: '6100000007' }));
+    const add2 = journal.find((x) => x.appel === 'AddFixedPriceItem');
+    dit(c2.code === 200 && add2 && /<ShippingProfileID>6100000007<\/ShippingProfileID>/.test(add2.corps), 'SA politique choisie part', add2 && (add2.corps.match(/<ShippingProfileID>\d+/) || [])[0]);
+    remettreBase(); remettreEbay();
+    politiques.EBAY_DE.data.fulfillmentPolicies.push({ fulfillmentPolicyId: '6100000008', name: 'Kostenlos', shippingOptions: [{ costType: 'FLAT_RATE', shippingServices: [{ freeShipping: true }] }] });
+    const c3 = await app(pub({ politiqueId: '6100000008' }));
+    dit(c3.code === 409 && c3.j.reason === 'choix-port-offert' && ecritures().length === 0, 'une politique « port offert » demandée ⇒ refusée, jamais remplacée en silence (§2.8)', JSON.stringify(c3.j));
+    // La règle pure.
+    dit(px.prixSurSite({ site: 'GB', prixSourceC: 12000 }).ok === false && px.prixSurSite({ site: 'DE', prixSourceC: 12000, regle: { mode: 'montant', valeur: -1500 } }).prixC === 10500 && px.prixSurSite({ site: 'DE', prixSourceC: 12000, regle: { mode: 'pourcent', valeur: 900 } }).prixC === 12000 && px.prixSurSite({ site: 'US', prixSourceC: 12000 }).ok === false,
+      'la règle : livres jamais calculées ; −15 € ⇒ 105 € ; un écart hors bornes retombe sur le même prix ; eBay.com refusé');
+    // Vendue sur eBay.co.uk ⇒ les autres retirées (même identité : l'ItemID de la commande).
+    remettreBase(); remettreEbay();
+    const gb = await app(pub({ site: 'GB', titre: 'Invented item 01', aspects: {}, prixSaisiC: 9900, prixVuC: 9900 }));
+    const de = await app(pub());
+    commandes = [{ orderId: '01-22222-22222', orderPaymentStatus: 'PAID', cancelStatus: { cancelState: 'NONE_REQUESTED' }, lineItems: [{ legacyItemId: gb.j.itemId, sku: 'VRM-41' }] }];
+    journal.length = 0;
+    await relecture.relireCommandesCompte({ owner: J, compte: { suffixe: '', principal: true } });
+    const fins = journal.filter((x) => x.appel === 'EndFixedPriceItem').map((x) => balise(x.corps, 'ItemID')).sort();
+    dit(fins.join(',') === ['120000000001', de.j.itemId].sort().join(','), 'vendue sur eBay.co.uk ⇒ eBay.fr ET eBay.de terminées', JSON.stringify(fins));
+  });
+
   await essaie('E. Soldes — jamais sous le plancher', async () => {
     remettreBase(); remettreEbay();
     const a = await app({ action: 'soldesapercu', pct: 20 });
     const L = Object.fromEntries((a.j.lignes || []).map((l) => [l.itemId, l]));
     dit(a.code === 200 && L['120000000001'] && L['120000000001'].ok && L['120000000001'].apresC === 9600 && L['120000000001'].plancherC === 8000, 'N° 41 à −20 % : 120 € ⇒ 96 €, au-dessus de son prix mini 80 €', JSON.stringify(L['120000000001']));
-    dit(L['120000000002'] && !L['120000000002'].ok && L['120000000002'].raison === 'sous-plancher' && L['120000000002'].plancherC === 5500, 'N° 42 : 60 € ⇒ 48 €, sous l’achat + 10 % (55 €) ⇒ exclue et dite', JSON.stringify(L['120000000002']));
-    dit(L['120000000004'] && L['120000000004'].raison === 'sans-plancher' && L['120000000003'] && L['120000000003'].raison === 'sans-plancher', 'ni prix mini ni achat (ou sans N°) ⇒ exclue « sans plancher »', JSON.stringify([L['120000000004'], L['120000000003']]));
+    dit(L['120000000002'] && !L['120000000002'].ok && L['120000000002'].raison === 'sous-plancher' && L['120000000002'].plancherC === 5600, 'N° 42 : 60 € ⇒ 48 €, sous SA règle générale (92 % ⇒ 56 €, l’achat ignoré) ⇒ exclue et dite', JSON.stringify(L['120000000002']));
+    dit(L['120000000004'] && L['120000000004'].raison === 'sous-plancher' && L['120000000004'].plancherC === 8300 && L['120000000003'] && L['120000000003'].raison === 'sans-plancher', '(23 déc.) sans prix mini : SA règle générale protège aussi le N° 99 (92 % de 90 € ⇒ 83 €) ; sans N° ⇒ exclue « sans plancher »', JSON.stringify([L['120000000004'], L['120000000003']]));
     dit(ecritures().length === 0, 'l’aperçu n’écrit rien');
     const t = (ids, plus) => ({ action: 'poserremise', strict: true, type: 'periode', listingIds: ids, remise: 20, debut: new Date(Date.now() + 60000).toISOString(), fin: new Date(Date.now() + 7 * 864e5).toISOString(), confirme: true, ...plus });
     const r1 = await app(t(['120000000001', '120000000002', '120000000004']));
@@ -283,7 +340,7 @@ const tousLesCorps = [];
     const r = await app({ action: 'authenticite', itemIds: ['120000000005', '120000000001', '120000000002', '199999999999'] });
     dit(r.code === 200 && r.j.etats['120000000005'] === true && r.j.etats['120000000001'] === false && r.j.etats['120000000002'] === null && r.j.etats['199999999999'] === null, 'eBay dit oui · non · pas su ; une annonce qui n’est pas à lui n’est pas lue', JSON.stringify(r.j));
     dit(!journal.some((x) => /legacy_item_id=199999999999/.test(x.u)), 'l’annonce d’un autre n’est jamais demandée à eBay');
-    dit(ag.propositionAG({ categorieId: '15709', prixC: 15000, devise: 'EUR' }, 'DE') === 'proposee' && ag.propositionAG({ categorieId: '15709', prixC: 9000, devise: 'EUR' }, 'DE') === 'non' && ag.propositionAG({ categorieId: '15709', prixC: 50000, devise: 'EUR' }, 'FR') === 'pas-su' && ag.propositionAG({ categorieId: '11450', prixC: 50000 }, 'DE') === 'non', 'la règle propose (catégorie + seuil), « pas su » là où le seuil n’est pas vérifié');
+    dit(ag.propositionAG({ categorieId: '15709', prixC: 15000, devise: 'EUR' }, 'DE') === 'pas-su' && ag.propositionAG({ categorieId: '15709', prixC: 9000, devise: 'EUR' }, 'DE') === 'pas-su' && ag.propositionAG({ categorieId: '15709', prixC: 50000, devise: 'EUR' }, 'FR') === 'pas-su' && ag.propositionAG({ categorieId: '11450', prixC: 50000 }, 'DE') === 'non', 'la règle : « pas su » partout où le seuil n’est pas vérifié — le seuil de presse d’eBay.de est retiré (24 déc., point 41) ; hors programme ⇒ non');
     dit(ag.etatAG(null, 'proposee') === 'a-confirmer' && ag.etatAG(true, 'non') === 'garantie' && ag.etatAG(false, 'proposee') === 'non', '« garantie » seulement si eBay le dit ; la règle seule dit « à confirmer »');
     const o = (st, lif) => ({ orderId: 'x', lineItems: [{ legacyItemId: '120000000005', lineItemFulfillmentStatus: lif, program: { authenticityVerification: { status: st, outcomeReason: st === 'FAILED' ? 'NOT_AUTHENTIC' : undefined } } }] });
     const E = (p) => p.etapes.map((e) => e.etat).join(',');

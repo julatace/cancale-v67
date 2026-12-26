@@ -9,6 +9,7 @@
 // Aucune écriture, aucun appel à eBay : des lignes de la base PROJETÉES (§4.4) et les règles de l'app.
 // Trois états partout : undefined en cours · null pas su (« — » + raison) · valeur lue. Textes : tr('ebc.*').
 // ════════════════════════════════════════════════════════════════════════════
+import { fraisEbayDuMois, ecouterFraisHorsVente } from './fraisHorsVente.js';   // (24 déc., n° 70)
 import React from 'react';
 import { tr, monnaie, nombre, date as dateTr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
@@ -23,6 +24,7 @@ import { RangeePilules, Pilule } from '../natif/v3.jsx';
 import GrapheArgent from '../natif/ecrans/ArgentGraphe.jsx';   // (10 déc.) LE graphique d'Argent, le même dessin
 import { serieJours } from '../argentGraphes.js';
 import '../natif/v4-graphe.css';   // (10 déc.) la pièce des six mois de la v4 (Argent) : un seul style de graphique
+import { fusionMarquesEbay } from '../../api/_lib/marque-lue.js';   // (17 déc., stats-tous-sites) la marque LUE des annonces eBay
 
 const eurC = (c) => (c == null ? '—' : monnaie(c / 100));
 const jours = (j) => (j == null ? '—' : tr('ebc.jours', { n: Math.round(j * 10) / 10 }));
@@ -33,6 +35,7 @@ function useLecturesEbay(cmdTous) {
   const [fin, setFin] = React.useState(undefined);      // { dates, commandes } · null
   const [deb, setDeb] = React.useState(undefined);      // { itemId: ms } · null
   const [extras, setExtras] = React.useState(undefined);
+  const [marques, setMarques] = React.useState(null);   // { n° d'annonce → marque lue } (17 déc.)
   const comptesCle = cmdTous && Array.isArray(cmdTous.comptes) ? cmdTous.comptes.map((c) => c && c.ref).join(',') : '';
   React.useEffect(() => {
     let mort = false;
@@ -46,11 +49,17 @@ function useLecturesEbay(cmdTous) {
       } catch (_) { if (!mort) setFin(null); }
     })();
     lireEbayTous('ebay_listings', 'items:data->items', 'items', cmdTous && cmdTous.comptes)
-      .then((r) => { if (!mort) setDeb(r && !r.illisibles.length ? debutsEbay([{ items: r.items }]) : null); }, () => { if (!mort) setDeb(null); });
+      .then(async (r) => {
+        // (17 déc., stats-tous-sites) La marque LUE (caractéristique « Marque ») des annonces en ligne ET de celles déjà
+        // vendues (`ebay_marques{suffixe}`), par le n° d'annonce — jamais le titre (api/_lib/marque-lue.js).
+        let mq = fusionMarquesEbay(null, r && r.items);
+        try { const rm = await lireEbayParCompte('ebay_marques', 'm:data->marques', cmdTous && cmdTous.comptes); for (const { ligne } of ((rm && rm.lignes) || [])) if (ligne && ligne.m && typeof ligne.m === 'object') mq = { ...ligne.m, ...mq }; } catch (_) { /* les marques en ligne restent */ }
+        if (!mort) { setDeb(r && !r.illisibles.length ? debutsEbay([{ items: r.items }]) : null); setMarques(mq); }
+      }, () => { if (!mort) setDeb(null); });
     lireExtrasRepartition().then((x) => { if (!mort) setExtras(x || { txn: null, items: null, dates: null }); }, () => { if (!mort) setExtras({ txn: null, items: null, dates: null }); });
     return () => { mort = true; };
   }, [comptesCle]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { fin, deb, extras };
+  return { fin, deb, extras, marques };
 }
 
 // ── 2. CE QUI PART VITE ─────────────────────────────────────────────────────
@@ -61,13 +70,13 @@ function phraseGroupe(g) {
 }
 function BlocVite({ cmdTous, lectures }) {
   const [axe, setAxe] = React.useState('modele');
-  const { deb, extras } = lectures;
+  const { deb, extras, marques } = lectures;
   const ebay = React.useMemo(() => {
     if (cmdTous === undefined || deb === undefined || extras === undefined) return undefined;
     if (!cmdTous || !Array.isArray(cmdTous.items) || (cmdTous.illisibles || []).length) return null;
     let liens = {}; try { liens = load('vrm_ebay_liens', {}) || {}; } catch (_) { liens = {}; }
-    return lignesEbayVendues(cmdTous.items, { debuts: deb || {}, liens, items: extras && extras.items, engagee: commandeEbayEngagee, cles: clesVenteStats });
-  }, [cmdTous, deb, extras]);
+    return lignesEbayVendues(cmdTous.items, { debuts: deb || {}, liens, items: extras && extras.items, engagee: commandeEbayEngagee, cles: clesVenteStats, marques });
+  }, [cmdTous, deb, extras, marques]);
   const vinted = React.useMemo(() => {
     if (extras === undefined) return undefined;
     const r = lireReleveVentes();
@@ -131,6 +140,21 @@ function useReleveMois(cmdTous, lectures, maintenant) {
   const R = React.useMemo(() => releveMoisEbay({ decl, ym, finances: fin ? fin.commandes : null, publie: partPubliee(ligneUrssaf, ym), ymDe: ymDeTs }), [decl, ym, fin, ligneUrssaf]);
   return { R, mois, ym, setYm };
 }
+// (24 déc., lot ebay-europe-24dec, n° 70) LES FRAIS eBAY LIÉS À AUCUNE VENTE du mois (abonnement Boutique, insertion,
+// publicité) — ceux que le bénéfice retire (src/ebay/fraisHorsVente.js) : lus ⇒ le montant (« au moins » si le mois n'est
+// pas couvert) ; pas lus ⇒ « — » et la raison ; aucun compte eBay ⇒ rien.
+function LigneFraisHorsVente({ ym }) {
+  const [, setT] = React.useState(0);
+  React.useEffect(() => ecouterFraisHorsVente(() => setT((t) => t + 1)), []);
+  const f = fraisEbayDuMois(ym);
+  if (f.etat === 'aucun') return null;
+  return (
+    <p className="ebc-ligne" data-ebc-frais-hors-vente={f.etat === 'lu' ? String(Math.round(f.euros * 100)) : 'pas-su'} data-ebc-frais-hv-couvert={f.couvert ? '1' : '0'}>
+      {f.etat !== 'lu' ? tr('ebv.frais.passu') : f.couvert ? tr('ebv.frais.lu', { m: eurC(Math.round(f.euros * 100)) }) : tr('ebv.frais.auMoins', { m: eurC(Math.round(f.euros * 100)) })}
+      {f.autreDevise ? ' ' + tr('ebv.frais.autreDevise', { n: f.autreDevise }) : ''}
+    </p>
+  );
+}
 function BlocReleve({ cmdTous, lectures, maintenant = Date.now() }) {
   const { R, mois, ym, setYm } = useReleveMois(cmdTous, lectures, maintenant);
   const [tout, setTout] = React.useState(false);
@@ -166,6 +190,7 @@ function BlocReleve({ cmdTous, lectures, maintenant = Date.now() }) {
           <p className="ebc-ligne" data-ebc-coherence={R.accord == null ? 'pas-su' : R.accord ? 'ok' : 'ecart'}>
             {R.accord == null ? tr('ebc.releve.accordPasSu') : R.accord ? tr('ebc.releve.accordOk') : tr('ebc.releve.accordEcart', { argent: eurC(R.publie.c) })}
           </p>
+          <LigneFraisHorsVente ym={ym}/>
           {R.aPart.length ? <p className="ebc-ligne" data-ebc-apart={R.aPart.length}>{tr('ebc.releve.aPart', { n: R.aPart.length })}</p> : null}
           {R.aPartSansMois || R.aDater ? <p className="ebc-ligne" data-ebc-sans-mois={R.aPartSansMois + R.aDater}>{tr('ebc.releve.sansMois', { n: R.aPartSansMois + R.aDater })}</p> : null}
           {R.lignes.length ? <ul className="ebc-liste" role="list" data-ebc-lignes={R.lignes.length}>
@@ -224,12 +249,13 @@ function BlocMoisV4({ cmdTous, lectures, maintenant = Date.now() }) {
       {choix.length > 1 ? <RangeePilules defile libelle={tr('ebe.c.mois')} attrs={{ 'data-ebc-mois-choix': ym }}>
         {choix.map((m) => <Pilule key={m} actif={m === ym} onClick={() => setYm(m)} attrs={{ 'data-ebc-mois-pilule': m }}>{libMois(m)}</Pilule>)}
       </RangeePilules> : null}
-      <GrapheArgent mode="mois" points={points} total={R ? R.cRecu / 100 : null} n={R ? R.n : null} montant={monnaie}
+      <GrapheArgent mode="mois" points={points} total={R ? R.cRecu / 100 : null} n={null} montant={monnaie}
         titre={tr('ebe.c.recuEn', { mois: nomMois })} vide={R === null ? tr('ebe.c.passu') : R && !R.n ? tr('ebe.c.vide') : ''}/>
       <div className="ebc-trois" data-ebc-trois="">
         <div className="ebc-trois-c" data-ebc-chiffre="ventes" data-n={R ? R.n : ''}><b>{v(R ? nombre(R.n) : null)}</b><span>{tr('ebe.c.ventes')}</span></div>
         <div className="ebc-trois-c" data-ebc-chiffre="frais" data-c={R ? R.cFrais : ''}><b>{v(R ? eurRond(R.cFrais) : null)}</b><span>{tr('ebe.c.frais')}</span></div>
-        <div className="ebc-trois-c" data-ebc-chiffre="recu" data-c={R ? R.cRecu : ''}><b>{v(R ? eurRond(R.cRecu) : null)}</b><span>{tr('ebe.c.recu')}</span></div>
+        {/* (24 déc., audit train 7 I2) « Reçu » est le gros montant du graphique (au centime) : plus de tuile qui le redit arrondi ;
+            le nombre de ventes n'est écrit qu'ici (plus dans la tête du graphique). */}
       </div>
       <p className="ebc-v4-ligne" data-ebc-couverture={ligne ? '1' : ''}>{ligne || '\u00a0'}</p>
     </section>

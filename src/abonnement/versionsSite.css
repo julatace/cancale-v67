@@ -1,0 +1,25 @@
+/* Les deux versions de chaque prix (src/abonnement/VersionsSite.jsx, 24 déc.) : neutres, dans la couleur du texte de la carte
+   (cartes sombres de /tarifs et de « Choisis ton offre », rangées claires de Paramètres). Aucune teinte : la coche suffit. */
+.vs { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 4px; text-align: start; }
+.vs-titre { font-size: 12px; font-weight: 600; letter-spacing: .01em; opacity: .7; }
+.vs-l { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.vs-v { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px; border-radius: 12px;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent); font-size: 14px; font-weight: 600; line-height: 1.2; color: inherit; }
+.vs-v .vrm-marque-site, .vs-v .n-logo-site { flex: 0 0 auto; }
+.vs-t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+button.vs-v { cursor: pointer; }
+button.vs-v:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.vs-v[data-coche] { border-color: currentColor; box-shadow: inset 0 0 0 1px currentColor; }
+.vs-v[data-version-ouverte="non"] { opacity: .62; cursor: default; }
+.vs-rond { flex: 0 0 auto; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, currentColor 45%, transparent); box-sizing: border-box; }
+.vs-rond[data-coche] { border: 5px solid currentColor; }
+.vs-bientot { flex: 0 0 auto; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: color-mix(in srgb, currentColor 12%, transparent); }
+.vs-passer { all: unset; cursor: pointer; flex: 0 0 auto; font-size: 13px; font-weight: 600; padding: 6px 10px; min-height: 32px; box-sizing: border-box; display: inline-flex; align-items: center;
+  border-radius: 10px; background: color-mix(in srgb, currentColor 12%, transparent); }
+.vs-passer:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.vs-passer:disabled { opacity: .5; cursor: default; }
+.vs-abonne .vs-l { grid-template-columns: 1fr; }
+.vs-note { font-size: 12px; opacity: .7; }
+/* (24 déc., nouveau-client D5) Au téléphone, deux colonnes rognaient le prix en « 9,… » (`.vs-t` nowrap + ellipsis sans place) :
+   une seule colonne jusqu'à 480 px (tous les téléphones courants) — le prix ENTIER « 9,99 € · Vinted » tient, pastille ≥ 44 px. */
+@media (max-width: 480px) { .vs-l { grid-template-columns: 1fr; } }

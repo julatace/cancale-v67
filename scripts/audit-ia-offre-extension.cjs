@@ -21,8 +21,9 @@ const UI = path.join(R, 'vinted-sync-extension', 'vrm-ui.js');
 const MUTATIONS = {
   'sans-porte': [BG, "  if (offre === 'non') return 'horsoffre';\n  if (offre !== 'oui') return 'offrepassu';\n", ''],
   'pas-su-vaut-oui': [BG, "  if (offre !== 'oui') return 'offrepassu';\n", ''],
-  'extension-ouverte': [BG, "  if (planTout(plan)) return 'oui';\n  if (pm && pm.ok === true && plan === null) return 'oui';",
-    "  if (planTout(plan) || plan === 'extension') return 'oui';\n  if (pm && pm.ok === true && plan === null) return 'oui';"],
+  'extension-ouverte': [BG, "  if (plan === 'solo') return 'oui';\n  if (pm && pm.ok === true && plan === null) return 'oui';",
+    "  if (plan === 'solo' || plan === 'extension') return 'oui';\n  if (pm && pm.ok === true && plan === null) return 'oui';"],
+  'solo-bride': [BG, "  if (plan === 'solo') return 'oui';\n", ''],
   // (22 déc. soir) l'IA est comprise à 19,99 € (Tout VRM, `pro`) ET à 24,99 € (`illimite`) : une porte qui ne laisse passer que
   //    « pro » doit rougir (O2).
   // (23 déc., train ext 15) le tour de Chrome lui-même garde la porte : un appel direct hors offre ne parle pas (O6).
@@ -54,7 +55,8 @@ async function juger(mutation) {
     const lu = await f.ctx.raDemanderIA('system', 'texte', null).catch(() => 'err');
     return { etat, lu, appels: appels.n };
   };
-  for (const plan of ['gratuit', 'extension', 'solo']) {
+  // (23 déc., inventaire final) l'ancien solo n'est jamais bridé : il passe en O2 (l'IA de Chrome ouverte, comme dans l'app).
+  for (const plan of ['gratuit', 'extension']) {
     const r = await essai({ status: 200, body: { ok: true, plan, quota: null } });
     dit(r.etat === 'horsoffre' && r.lu === null && r.appels === 0, `O1 plan ${plan} ⇒ « horsoffre », l'IA jamais appelée`, r);
   }
@@ -62,7 +64,7 @@ async function juger(mutation) {
     const r = await essai({ status: 403, body: { ok: false, plan: 'extension', raison: 'plan' } });
     dit(r.etat === 'horsoffre' && r.lu === null && r.appels === 0, 'O1 plan extension refusé (403) ⇒ « horsoffre »', r);
   }
-  for (const plan of ['pro', 'illimite']) {
+  for (const plan of ['pro', 'illimite', 'solo']) {
     const r = await essai({ status: 200, body: { ok: true, plan, quota: null } });
     dit(r.etat === 'disponible' && r.lu && typeof r.lu.texte === 'string' && r.appels === 1, `O2 plan ${plan} ⇒ « disponible », la réponse est lue`, r);
   }

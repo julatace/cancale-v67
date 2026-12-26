@@ -1,12 +1,8 @@
 #!/usr/bin/env node
 // ── audit-ext-conseils — « LES 8 » idées 2, 3, 7, 8 (23 déc., ext-conseils) ─────────────────────────────────────────
 // Exécute les VRAIES règles sur des données INVENTÉES dont on connaît la réponse :
-//   H  meilleures heures PAR COMPTE, à l'heure de PARIS, sur la date de VENTE (src/meilleureHeure/meilleureHeure.js) :
-//      H1 deux comptes, deux réponses (dimanche 18–21 h / mardi 9–12 h) ; H2 seuil honnête 30 (29 ⇒ « peu », couverture dite) ;
-//      H3 l'heure de Paris même si la machine est à Auckland, hiver ET été ; H4 la date de vente, jamais du versement ;
-//      H5 une vente sans heure n'entre pas dans la grille (dite) ; H6 pas su ⇒ null, en cours ⇒ undefined ;
-//      H7 (24 déc.) l’extension ne propose plus aucune « meilleure heure » (règle, message, texte, bouton) ;
-//      H8 « Programmer » garde le champ « Date et heure » (SON choix).
+//   H  (meilleures heures par compte : RETIRÉES le 23 déc., décision de Julien — scripts/audit-sans-meilleure-heure.cjs)
+//      H7 (24 déc., train ext 18) l’extension ne propose plus aucune « meilleure heure » ; H8 « Programmer » garde le champ « Date et heure ».
 //   P  « Republier » : aucune case cochée d'avance (src/natif/ecrans/RepublierPriorite.jsx `selectionParDefaut`).
 //   I  « Venir de Vintex ou Bleam » (src/venirDe/venirDe.js) : I1 un prix mini ne vise QUE l'identifiant d'annonce du fichier —
 //      un titre identique à une annonce ne relie jamais ; I2 rien de posé n'est écrasé sans SON choix ; I3 annonces pas lues ⇒
@@ -52,12 +48,6 @@ function poserBloc(ui, corps) {
 }
 
 const MUTATIONS = {
-  'heure-locale': ['src/meilleureHeure/meilleureHeure.js', "timeZone: FUSEAU, weekday", "weekday"],
-  'tous-comptes': ['src/meilleureHeure/meilleureHeure.js', "if (uid && String(l.uid || '') !== String(uid)) continue;", ''],
-  'date-versement': ['src/meilleureHeure/meilleureHeure.js', "const ts = Number(l.ts);", "const ts = Number(l.tsVersement || l.ts);"],
-  'seuil-bas': ['src/meilleureHeure/meilleureHeure.js', "export const SEUIL_VENTES = 30;", "export const SEUIL_VENTES = 10;"],
-  'sans-heure-comptee': ['src/meilleureHeure/meilleureHeure.js', "{ sansHeure += 1; continue; }", "{ sansHeure += 1; }"],
-  'passu-vide': ['src/meilleureHeure/meilleureHeure.js', "if (!Array.isArray(lignes)) return lignes === undefined ? undefined : null;", "if (!Array.isArray(lignes)) return {};"],
   'heure-revient': ['vinted-sync-extension/vrm-badge.js', "  const PROG_AVANCE_MIN = ", "  function mhLigne6(g) { return ''; }\n  const PROG_AVANCE_MIN = "],   // (24 déc.) la « meilleure heure » remise dans le panneau
   'heure-texte': ['vinted-sync-extension/vrm-ui.js', "    g6_prog_heure: {", "    mh6_choisir: { fr: 'Choisir {q}' },\n    g6_prog_heure: {"],
   'coche-tout': ['src/natif/ecrans/RepublierPriorite.jsx', "export const selectionParDefaut = () => new Set();", "export const selectionParDefaut = (l) => new Set((l || []).map((x) => x.cle));"],
@@ -73,7 +63,7 @@ const MUTATIONS = {
 
 async function charger(racine) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ext-conseils-'));
-  for (const f of ['src/meilleureHeure/meilleureHeure.js', 'src/venirDe/venirDe.js', 'src/aideExtension/aide.js', 'src/contact.js', 'src/reglagesAutoLigne.js']) {
+  for (const f of ['src/venirDe/venirDe.js', 'src/aideExtension/aide.js', 'src/contact.js', 'src/reglagesAutoLigne.js']) {
     const src = path.join(racine, f); if (!fs.existsSync(src)) continue;
     fs.mkdirSync(path.dirname(path.join(tmp, f)), { recursive: true }); fs.copyFileSync(src, path.join(tmp, f));
   }
@@ -89,48 +79,9 @@ async function controler(racine, ecrire = (m) => console.log(m)) {
   const { tmp, imp } = await charger(racine);
   const lit = (f) => { try { return fs.readFileSync(path.join(racine, f), 'utf8'); } catch (_) { return ''; } };
   try {
-    const MH = await imp('src/meilleureHeure/meilleureHeure.js');
     const has = (o, k) => o && typeof o[k] === 'function';
-    // ── H : des ventes inventées dont on connaît la réponse ──
-    const maintenant = Date.UTC(2026, 11, 23, 12, 0, 0);   // mer. 23 déc. 2026, 13 h à Paris (hiver, UTC+1)
-    const JOUR = 86400000;
-    const dimanches = (k) => Array.from({ length: k }, (_, i) => Date.UTC(2026, 11, 20, 18, 30, 0) - Math.floor(i / 3) * 7 * JOUR + (i % 3) * 1800000 + 1000);   // dim. 19 h 30 Paris
-    const mardis = (k) => Array.from({ length: k }, (_, i) => Date.UTC(2026, 11, 22, 9, 15, 0) - Math.floor(i / 3) * 7 * JOUR + (i % 3) * 600000 + 1000);      // mar. 10 h 15 Paris
-    const bruit = (uid, k) => Array.from({ length: k }, (_, i) => ({ plateforme: 'Vinted', uid, ts: Date.UTC(2026, 10, 1 + (i % 28), 1 + (i * 5) % 20, 7, 0) + 1000, eur: 50 }));
-    const A = '111', B = '222';
-    const lignes = [
-      ...dimanches(36).map((ts) => ({ plateforme: 'Vinted', uid: A, ts, tsVersement: ts + 3 * JOUR + 9 * 3600000, eur: 60 })),
-      ...bruit(A, 10),
-      ...mardis(36).map((ts) => ({ plateforme: 'Vinted', uid: B, ts, tsVersement: ts + 2 * JOUR + 5 * 3600000, eur: 40 })),
-      ...bruit(B, 10),
-      { plateforme: 'Leboncoin', uid: A, ts: Date.UTC(2026, 11, 16, 6, 0, 0), eur: 20 },
-    ];
-    if (!has(MH, 'meilleuresHeuresParCompte')) { ok('H1 meilleuresHeuresParCompte existe', false, 'absente'); }
-    else {
-      const p = MH.meilleuresHeuresParCompte(lignes, { maintenant });
-      const a = p && p[A], b = p && p[B];
-      ok('H1 compte A : dimanche 18–21 h (heure de Paris)', a && a.etat === 'ok' && a.jour === 6 && a.debut === 18 && a.fin === 21, JSON.stringify(a && { etat: a.etat, jour: a.jour, debut: a.debut }));
-      ok('H1 compte B : mardi 9–12 h, une réponse PAR COMPTE', b && b.etat === 'ok' && b.jour === 1 && b.debut === 9, JSON.stringify(b && { etat: b.etat, jour: b.jour, debut: b.debut }));
-      ok('H1 couverture dite (sur N ventes du compte, Leboncoin hors grille)', a && a.n === 46 && b && b.n === 46, `${a && a.n} / ${b && b.n}`);
-      // H2 seuil
-      const peu = MH.meilleureHeureCompte(dimanches(29).map((ts) => ({ plateforme: 'Vinted', uid: A, ts })), A, { maintenant });
-      const assez = MH.meilleureHeureCompte(dimanches(30).map((ts) => ({ plateforme: 'Vinted', uid: A, ts })), A, { maintenant });
-      ok('H2 29 ventes datées ⇒ « pas assez pour conclure » (n et seuil dits)', peu && peu.etat === 'peu' && peu.n === 29 && peu.seuil === 30, JSON.stringify(peu));
-      ok('H2 30 ventes ⇒ une réponse', assez && assez.etat === 'ok', assez && assez.etat);
-      // H3 été : 17 h 30 UTC en juillet = 19 h 30 à Paris
-      const ete = Array.from({ length: 33 }, (_, i) => ({ plateforme: 'Vinted', uid: A, ts: Date.UTC(2026, 6, 26, 17, 30, 0) - Math.floor(i / 3) * 7 * JOUR + (i % 3) * 60000 + 1000 }));
-      const e = MH.meilleureHeureCompte(ete, A, { maintenant: Date.UTC(2026, 7, 1) });
-      ok('H3 heure d’été de Paris (UTC+2) : dimanche 18–21 h, la machine à Auckland', e && e.etat === 'ok' && e.jour === 6 && e.debut === 18, JSON.stringify(e && { jour: e.jour, debut: e.debut }));
-      // H4 la date de VENTE : les versements tombent mercredi/jeudi matin — la réponse reste dimanche soir
-      ok('H4 la date de vente fait foi, jamais celle du versement', a && a.jour === 6 && b && b.jour === 1);
-      // H5 sans heure
-      const sh = MH.meilleureHeureCompte([...dimanches(30).map((ts) => ({ plateforme: 'Vinted', uid: A, ts })), ...Array.from({ length: 40 }, (_, i) => ({ plateforme: 'Vinted', uid: A, ts: Date.UTC(2026, 11, 21) - (i % 8) * 7 * JOUR, heureLue: false }))   /* 40 lundis « sans heure » : comptés, ils gagneraient */], A, { maintenant });
-      ok('H5 une vente sans heure n’entre pas dans la grille (comptée à part)', sh && sh.etat === 'ok' && sh.jour === 6 && sh.sansHeure === 40, JSON.stringify(sh && { etat: sh.etat, jour: sh.jour, sansHeure: sh.sansHeure }));
-      // H6 pas su
-      ok('H6 ventes pas sues ⇒ null, en cours ⇒ undefined (jamais {} ni 0)', MH.meilleuresHeuresParCompte(null) === null && MH.meilleuresHeuresParCompte(undefined) === undefined);
-      const res = MH.resumeHeures(p, maintenant);
-      ok('H6 la ligne publiée porte le compte, l’état et la couverture', res && res.comptes[A] && res.comptes[A].n === 46 && res.comptes[A].jour === 6 && res.seuil === 30);
-    }
+    // ── H : les meilleures heures par compte RETIRÉES le 23 déc. (décision de Julien) — leur absence dans l'app est gardée par
+    //    scripts/audit-sans-meilleure-heure.cjs ; le panneau de l'extension les retire dans le train ext 18.
     // H7 (24 déc., train ext 18 — décision de Julien du 23 déc., « oui fais tout » : plus de « meilleure heure » sur Vinted)
     //    L'extension ne propose plus d'heure sous « Programmer » : ni règle, ni message au fond, ni texte, ni bouton « Choisir ».
     //    Le champ « Date et heure » reste (SON choix). Jugé sur le code SANS ses commentaires.
@@ -246,7 +197,7 @@ async function controler(racine, ecrire = (m) => console.log(m)) {
     let tenues = 0;
     for (const [nom, [f, avant, apres]] of Object.entries(MUTATIONS)) {
       const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ext-conseils-mut-'));
-      for (const g of ['src/meilleureHeure/meilleureHeure.js', 'src/venirDe/venirDe.js', 'src/aideExtension/aide.js', 'src/contact.js', 'src/natif/ecrans/RepublierPriorite.jsx', 'vinted-sync-extension/vrm-badge.js', 'vinted-sync-extension/background.js', 'vinted-sync-extension/vrm-ui.js', ...['fr', 'en', 'es', 'it', 'de'].map((L) => `src/i18n/langues/${L}/conseils.js`)]) {
+      for (const g of ['src/venirDe/venirDe.js', 'src/aideExtension/aide.js', 'src/contact.js', 'src/natif/ecrans/RepublierPriorite.jsx', 'vinted-sync-extension/vrm-badge.js', 'vinted-sync-extension/background.js', 'vinted-sync-extension/vrm-ui.js', ...['fr', 'en', 'es', 'it', 'de'].map((L) => `src/i18n/langues/${L}/conseils.js`)]) {
         fs.mkdirSync(path.dirname(path.join(tmp, g)), { recursive: true }); fs.copyFileSync(path.join(R, g), path.join(tmp, g));
       }
       const cible = path.join(tmp, f); const s = fs.readFileSync(cible, 'utf8');

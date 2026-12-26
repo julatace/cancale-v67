@@ -16,18 +16,26 @@
 // CSP : aucun script en ligne (editeur.js est un fichier servi par VRM, `script-src 'self'`).
 // ══════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { MentionTva } from '../abonnement/MentionTva.jsx';   // (24 déc.) « TTC » ou « TVA non applicable, art. 293 B du CGI »
 import { tr, monnaie, langueCourante, ajouterTextes } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import ChoixLangue from '../i18n/ChoixLangue.jsx';
 import { PRIX_EXTENSION_MOIS, PRIX_PRO_MOIS, PRIX_ILLIMITE_MOIS, PRIX_EXTENSION_AN, PRIX_PRO_AN, MOIS_OFFERTS_AN, ESSAI_JOURS, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, montantCourt } from '../accueil-reglages.js';
 import { OFFRES_VENDUES, LIMITES_OFFRES, inclusDe } from '../abonnement/offresInclus.js';   // (21 déc.) les trois offres, de la source
 import { phraseEssaiPrix } from '../offrePublique.js';
+import ComparatifOffres from '../abonnement/ComparatifOffres.jsx';
+import { poserIcone, iconePosee } from '../natif/icones.jsx';
+import { IconeOffres } from '../abonnement/iconesOffres.jsx';
+if (!iconePosee()) poserIcone(IconeOffres);   // (24 déc.) /tarifs n'a pas l'app : les icônes des offres, tracés de l'app recopiés
+import OffresV3 from '../abonnement/OffresV3.jsx';   // (23 déc., offres-v3) les offres de l'étude, aussi sur la page publique   // (23 déc.) le comparatif détaillé, ligne par ligne
 import fr from '../i18n/langues/fr/tarifs.js';
 import en from '../i18n/langues/en/tarifs.js';
 import es from '../i18n/langues/es/tarifs.js';
 import it from '../i18n/langues/it/tarifs.js';
 import de from '../i18n/langues/de/tarifs.js';
-import { suivreVisites } from '../accueil/visite.js';   // (5 déc.) le trafic, anonyme, listes fermées
+import { suivreVisites } from '../accueil/visite.js';
+import { jetonSession } from '../aideInstallation.js';   // (23 déc., lancement) client connecté : « Gérer mon abonnement »
+export const LIEN_GERER = '/?tab=settings&reglage=abonnement';   // (5 déc.) le trafic, anonyme, listes fermées
 import './tarifs.css';
 import '../abonnement/choixForfait.css';   // (21 déc. soir) l'exception de palette de l'écran des offres, portée `data-offres-vtools`
 import '../design/studio-reste-public.css';   // (14 nov., Studio bleu clair) le bleu clair, le plein d'encre
@@ -60,13 +68,14 @@ function useEditeur() {
 // (22 déc., 17 h 55, décision de Julien) « −30 % à vie pour les 20 premiers, il en reste N » : N lu par le SERVEUR
 // (`/api/compte?mode=places-lancement`, la base et les coupons Stripe). Trois états : `undefined` en cours, `null` pas su
 // (rien ne s'affiche), un entier lu. Zéro place ⇒ rien non plus.
-function usePlacesPremiers() {
+// (24 déc., prix garanti) `garanti` : le serveur dit si le lancement continue (`prixGaranti`, api/_lib/prix-garanti.js).
+function usePlacesPremiers(setGaranti) {
   const [n, setN] = React.useState(undefined);
   React.useEffect(() => {
     let vivant = true;
     fetch('/api/compte?mode=places-lancement', { headers: { Accept: 'application/json' } })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j) => { const v = j && j.lancement && j.lancement.premiers ? j.lancement.premiers.restantes : null; if (vivant) setN(Number.isInteger(v) && v >= 0 ? v : null); })
+      .then((j) => { const v = j && j.lancement && j.lancement.premiers ? j.lancement.premiers.restantes : null; if (vivant) { setN(Number.isInteger(v) && v >= 0 ? v : null); if (setGaranti) setGaranti(!!(j && j.prixGaranti === true)); } })
       .catch(() => { if (vivant) setN(null); });
     return () => { vivant = false; };
   }, []);
@@ -76,7 +85,9 @@ function usePlacesPremiers() {
 export default function Tarifs() {
   const langue = useLangue();
   const editeur = useEditeur();
-  const premiers = usePlacesPremiers();
+  const [garanti, setGaranti] = React.useState(false);
+  const premiers = usePlacesPremiers(setGaranti);
+  const [connecte] = React.useState(() => !!jetonSession());
   // (21 déc., landing-seo) Le titre dit les offres et leurs montants (de la source), comme celui que le build écrit dans tarifs.html.
   const nomsOffres = () => ({ nomGratuit: tr('offres.nom.gratuit'), nomExt: tr('offres.nom.extension'), nomPro: tr('offres.nom.pro') });
   React.useEffect(() => { try { document.title = tr('tarifs.titrePage', { ...nomsOffres(), ext: montantCourt(PRIX_EXTENSION_CENTIMES, langue), pro: montantCourt(PRIX_PRO_CENTIMES, langue) }); } catch (_) {} }, [langue]);
@@ -85,65 +96,39 @@ export default function Tarifs() {
   const prix = (p) => (langueCourante() === 'fr' ? `${p} €` : monnaie(Number(String(p).replace(',', '.'))));
   // (21 déc., décision finale de Julien) TROIS offres — Gratuit, Extension (10 €), Tout VRM (20 €) — et rien d'autre. Ce que
   // chacune comprend : src/abonnement/offresInclus.js (nombres d'api/_lib/plan-offres.js, mots de tr()).
-  const montantDe = (cle) => (cle === 'pro' ? PRIX_PRO_MOIS : cle === 'illimite' ? PRIX_ILLIMITE_MOIS : cle === 'extension' ? PRIX_EXTENSION_MOIS : '0');   // (22 déc.) + 25 €
-  const L = LIMITES_OFFRES;
-  const oui = tr('offres.cmp.oui'), non = tr('offres.cmp.non');
-  const nb = (n) => (n == null ? tr('offres.cmp.illimite') : String(n));
-  const lignes = [
-    ['comptes', ...OFFRES_VENDUES.map((c) => nb(L[c].comptesVinted))],
-    ['republications', ...OFFRES_VENDUES.map((c) => (L[c].republications == null ? tr('offres.cmp.illimite') : tr('offres.cmp.parMois', { n: L[c].republications })))],
-    ['favoris', ...OFFRES_VENDUES.map((c) => (L[c].favoris == null ? tr('offres.cmp.illimite') : tr('offres.cmp.parMois', { n: L[c].favoris })))],
-    ['offres', ...OFFRES_VENDUES.map((c) => (L[c].offresJour == null ? tr('offres.cmp.illimite') : tr('offres.cmp.parJour', { n: L[c].offresJour })))],
-    // (21 déc. soir, Julien) À 10 € : les bordereaux à SON numéro ou au titre ; les numéros VRM, la compta, les achats reliés : 20 €.
-    ['bordereaux', ...OFFRES_VENDUES.map((c) => (L[c].app === 'apercu' ? non : tr(L[c].numerosVrm ? 'offres.cmp.bordereaux.pro' : 'offres.cmp.bordereaux.extension')))],
-    ['numeros', ...OFFRES_VENDUES.map((c) => (L[c].numerosVrm && L[c].achatsRelies ? oui : non))],
-    ['compta', ...OFFRES_VENDUES.map((c) => (L[c].compta ? oui : non))],   // (23 déc.) totaux, analyses, compta : dès l’offre Tout VRM (pro)
-    // (21 déc. soir) Le filigrane de VRM (ancienne annonce reconnue, N° suivi) : Tout VRM seul ; Republier à la main reste partout.
-    ['filigrane', ...OFFRES_VENDUES.map((c) => (L[c].filigrane ? oui : non))],
-    // (21 déc. soir, Julien) Leboncoin, Vestiaire et eBay : Tout VRM seul (`plateformes`).
-    // (22 déc., grille 10 / 20 / 25 €) une plateforme au choix à 10 et 20 €, Vinted et eBay à 25 € ; l'IA dès 20 €.
-    ['plateformes', ...OFFRES_VENDUES.map((c) => tr(L[c].plateformes === 'toutes' ? 'offres.cmp.toutes' : L[c].plateformes === 'une' ? 'offres.cmp.unePlateforme' : 'offres.cmp.vinted'))],
-    ['ia', ...OFFRES_VENDUES.map((c) => (L[c].ia ? oui : non))],
-    ['crm', ...OFFRES_VENDUES.map((c) => (L[c].crm ? oui : non))],
-    ['kops', ...OFFRES_VENDUES.map((c) => (L[c].kops ? oui : non))],
-  ];
-  const offre = (cle) => (
-    <article key={cle} className={`vt-offre vt-offre-${cle}`} data-offre={cle} data-prix-offre={montantDe(cle)}>
-      {cle === 'pro' ? <span className="vf-reco" data-plus-choisi="">{tr('offres.recommande')}</span> : null}
-      <div className="vt-offre-tete">
-        <h2>{tr('offres.nom.' + cle)}</h2>
-      </div>
-      <p className="vt-montant"><b data-montant={cle}>{prix(montantDe(cle))}</b>{cle === 'gratuit' ? null : <span>{tr('accueil.prix.parMois')}</span>}</p>
-      <ul className="vt-inclus" data-inclus={cle}>
-        {inclusDe(cle).map(([k, p]) => <li key={k} data-inclus-ligne={k}><Coche />{tr(k, p)}</li>)}
-      </ul>
-      {/* (22 déc., parcours-inconnu) Un inconnu lit une offre et veut la prendre : chaque carte porte SON geste (un contour,
-          le plein reste celui du bas). Avant, aucune carte ne se touchait : il fallait remonter au « Essayer » du haut. */}
-      <a href="/?inscription" className="vt-btn vt-btn-neutre vt-offre-cta" data-offre-cta={cle} aria-label={tr('tarifs.offre.commencerNom', { nom: tr('offres.nom.' + cle) })}>{tr('tarifs.offre.commencer')}</a>
-    </article>
-  );
+  // (23 déc., offres-v3) Les cartes sont celles de l'app (OffresV3) : leurs montants viennent de la règle du serveur
+  // (api/_lib/plan-regle.js, par ComparatifOffres `PRIX_OFFRES`), les mêmes que le comparatif ci-dessous.
+  void LIMITES_OFFRES; void OFFRES_VENDUES; void inclusDe;
   return (
     <div className="vt" data-tarifs="" data-editeur={editeur === undefined ? 'lecture' : editeur === null ? 'passu' : editeur ? 'complet' : 'incomplet'}>
       <div className="vt-lumiere" aria-hidden="true" />
       <header className="vt-nav">
         <a className="vt-marque" href="/"><img src="/vrm-logo-v5-96.png" srcSet="/vrm-logo-v5-96.png 1x, /vrm-logo-v5-192.png 2x" alt="" width="28" height="28" /><b>VRM</b></a>
         <nav className="vt-nav-droite" aria-label={tr('accueil.nav.sections')}>
+          {connecte ? <a href={LIEN_GERER} className="vt-btn vt-btn-petit vt-btn-neutre" data-cta="gerer-abonnement">{tr('tarifs.gerer')}</a> : <>
           <a href="/?connexion" className="vt-lien" data-cta-nav="connexion">{tr('auth.titre.in')}</a>
-          <a href="/?inscription" className="vt-btn vt-btn-petit vt-btn-neutre" data-cta="inscription-nav">{tr('accueil.cta.court')}</a>
+          <a href="/?inscription" className="vt-btn vt-btn-petit vt-btn-neutre" data-cta="inscription-nav">{tr('accueil.cta.essayer')}</a></>}
         </nav>
       </header>
       <main className="vt-in">
         <section className="vt-hero">
           <p className="vt-surtitre">{tr('tarifs.surtitre')}</p>
           <h1 className="vt-h1">{tr('tarifs.titre')}</h1>
-          <p className="vt-chapo">{tr('tarifs.chapo', { e: prix(PRIX_EXTENSION_MOIS), p: prix(PRIX_PRO_MOIS), i: prix(PRIX_ILLIMITE_MOIS) })}</p>
+          <p className="vt-chapo">{tr('tarifs.chapo', { e: prix(PRIX_EXTENSION_MOIS), p: prix(PRIX_PRO_MOIS), i: prix(PRIX_ILLIMITE_MOIS) })} <MentionTva/></p>
+          {/* (23 déc., Julien : « Oui ») Le prix gelé : vrai techniquement (l'abonnement garde SON prix Stripe ; CGV §2). */}
+          <p className="vt-ligne-etat" data-prix-gele="" data-prix-garanti={garanti ? '' : undefined}>{garanti ? tr('tarifs.prixGaranti') : tr('tarifs.prixGele')}</p>
           {editeur === false ? <div className="vt-ligne-etat" role="note" data-etat-paiement="ferme"><span data-paiement-ferme="">{tr('tarifs.etat.ferme')}</span></div> : null}
           {Number.isInteger(premiers) && premiers > 0 ? <p className="vt-ligne-etat" data-places-premiers={premiers}>{tr('vitrine.lancementPremiers', { n: premiers })}</p> : null}
         </section>
 
         {/* (21 déc. soir, Julien) Les cartes d’offres à la VTools : zone sombre, Tout VRM liseré et recommandé (src/abonnement/choixForfait.css, portée `data-offres-vtools`). */}
-        <section className="vt-offres" data-offres-vtools="" aria-label={tr('tarifs.offres.titre')}>
-          {OFFRES_VENDUES.map(offre)}
+        {/* (23 déc., offres-v3 — l'étude des pages de prix, décision de Julien « ça c'est parfait, applique ») Les offres de l'app
+            (src/abonnement/OffresV3.jsx), mêmes prix (règle du serveur, api/_lib/plan-regle.js) ; chaque geste est un lien vers
+            l'inscription (`lien`). Le comparatif et l'essai restent ceux de cette page (pas de doublon). */}
+        <section className="vt-offres" data-offres-vtools="" data-offres-v3-page="" aria-label={tr('tarifs.offres.titre')}>
+          {/* (24 déc., nouveau-client D3) Le lien d'une offre porte SON offre (`?offre=<cle>`) : captée à l'inscription
+              (src/abonnement/ouvrirOffres.js `capterOffreDeLAdresse`), l'écran des offres s'ouvre ensuite sur la bonne. */}
+          <OffresV3 titre={false} lien={(offre) => (connecte ? LIEN_GERER : '/?inscription' + (offre && offre !== 'gratuit' ? '&offre=' + offre : ''))} bientot={() => false} comparatif={false} bas={false} theme="sombre"/>
         </section>
         {/* (21 déc., landing-seo — conseils #67, #24) Sous les cartes, sans toucher à leur style : la réassurance (vraie) et
             l'année (MOIS_PAYES_ANNUEL × le mois, CGV « Formule annuelle »). Les mêmes clés que la page d'accueil. */}
@@ -152,16 +137,11 @@ export default function Tarifs() {
           <li data-rassure-ligne="engagement">{tr('accueil.rassure.engagement')}</li>
           <li data-rassure-ligne="resilier">{tr('accueil.risque.resiliable')}</li>
         </ul>
-        <p className="vt-note vt-an" data-prix-an="">{tr('accueil.offres.an', { n: MOIS_OFFERTS_AN, nomExt: tr('offres.nom.extension'), ext: prix(PRIX_EXTENSION_AN), nomPro: tr('offres.nom.pro'), pro: prix(PRIX_PRO_AN) })}</p>
+        <p className="vt-note vt-an" data-prix-an="">{tr('accueil.offres.an', { n: MOIS_OFFERTS_AN, nomExt: tr('offres.nom.extension'), ext: prix(PRIX_EXTENSION_AN), nomPro: tr('offres.nom.pro'), pro: prix(PRIX_PRO_AN) })} <MentionTva/></p>
 
-        <section className="vt-section" aria-labelledby="vt-cmp">
+        <section className="vt-section vt-section-cmp" aria-labelledby="vt-cmp" data-comparaison="">
           <h2 id="vt-cmp" className="vt-h2">{tr('tarifs.cmp.titre')}</h2>
-          <div className="vt-tableau" role="table" data-comparaison="">
-            <div className="vt-rangee vt-rangee-tete" role="row"><span role="columnheader" />{OFFRES_VENDUES.map((c) => <span key={c} role="columnheader">{tr('offres.nom.' + c)}</span>)}</div>
-            {lignes.map(([k, ...v]) => (
-              <div key={k} className="vt-rangee" role="row" data-cmp={k}><span role="rowheader">{tr(`offres.cmp.${k}`)}</span>{v.map((x, i) => <span key={OFFRES_VENDUES[i]} role="cell" data-cmp-offre={OFFRES_VENDUES[i]}>{x}</span>)}</div>
-            ))}
-          </div>
+          <ComparatifOffres titre={false}/>
         </section>
 
         <section className="vt-section" aria-labelledby="vt-essai">
@@ -177,8 +157,8 @@ export default function Tarifs() {
 
         <section className="vt-section" aria-labelledby="vt-apres">
           <h2 id="vt-apres" className="vt-h2">{tr('tarifs.apres.titre')}</h2>
-          <div className="vt-cartes">
-            {['resilier', 'rien', 'retract'].map((k) => (
+          <div className="vt-cartes vt-cartes-4">
+            {['resilier', 'pause', 'rien', 'retract'].map((k) => (
               <article key={k} className="vt-carte" data-apres={k}><b>{tr(`tarifs.apres.${k}.titre`)}</b><p>{tr(`tarifs.apres.${k}.texte`)}</p></article>
             ))}
           </div>

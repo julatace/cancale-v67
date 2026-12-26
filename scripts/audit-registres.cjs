@@ -139,7 +139,9 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
     // (9 nov.) Offre Solo : sans état de plan (« pas su »), aucune vente n'est hors plan — rien n'est bridé.
     venteHorsPlanUid: () => false,
     // (9 nov., suites serveur) `compteEcarte` = `compteEcarteRegle(…, reglePlanCourante())` : règle « pas sue » ⇒ rien bridé.
-    venteHorsPlan: () => false, reglePlanCourante: () => null };
+    venteHorsPlan: () => false, reglePlanCourante: () => null,
+    // (24 déc., compta-juste-2, 165) les ventes « affaire personnelle » : aucune posée dans ce jeu (null = rien n'est sorti).
+    ventesPersoLues: () => null };
   if (V) Object.assign(ctx, { vcVenteAnnulee: V.vcVenteAnnulee, montantRecuVc: V.montantRecuVc, caBrutVc: V.caBrutVc, dateVersementVc: V.dateVersementVc, etapeMotVc: V.etapeMotVc, dateVenteVc: V.dateVenteVc });
   vm.createContext(ctx);
   const absents = [];

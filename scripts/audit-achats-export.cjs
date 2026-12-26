@@ -99,6 +99,7 @@ const NM = (() => { try { return fs.realpathSync(path.join(R0, 'node_modules'));
     fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
     fs.writeFileSync(path.join(dir, 'prixAchatPropose.js'), PRIX); fs.copyFileSync(path.join(R0, 'src', 'modePaiement.js'), path.join(dir, 'modePaiement.js'));   // (11 nov.) importé par registres.js
     fs.writeFileSync(path.join(dir, 'dateParis.js'), lire('src/dateParis.js'));
+    fs.writeFileSync(path.join(dir, 'tarifsAbonnements.js'), lire('src/tarifsAbonnements.js'));   // (24 déc., compta-restes) importé par exportComptable.js (échéances datées)
     fs.writeFileSync(path.join(dir, 'sommeConnue.js'), lire('src/sommeConnue.js'));   // (11 nov.) importé par exportComptable.js   // (11 nov.) jour/mois de Paris, importé par registres.js
     fs.writeFileSync(path.join(dir, 'registres.js'), REG);
     // (12 déc., chiffres-alignes) le montant d'un achat vit dans src/achatsRetenus.js (importé par registres.js), qui lit les achats importés.
@@ -174,7 +175,9 @@ const NM = (() => { try { return fs.realpathSync(path.join(R0, 'node_modules'));
     'moisPeriodeUrssaf', 'minuitParisMs', 'montantPeriodeUrssaf', 'tauxDe', 'aPayerUrssaf', 'regimeValide', 'REGIMES_FISCAUX', 'CLES_REGIMES', 'trRegime', 'libelleRegime', 'TAUX_URSSAF_DEFAUT'];
   const ctx = { Date, Math, Number, String, Object, Array, JSON, Map, Set, Intl, isFinite, parseFloat, isNaN, console, RAISON_NON_COMPTEE: {},
     // (9 nov.) `compteEcarte` = `compteEcarteRegle(…, reglePlanCourante())` (offre Solo) : règle « pas sue » ⇒ rien bridé.
-    venteHorsPlan: () => false, reglePlanCourante: () => null };
+    venteHorsPlan: () => false, reglePlanCourante: () => null,
+    // (24 déc., compta-juste-2, 165) les ventes « affaire personnelle » : aucune posée dans ce jeu (null = rien n'est sorti).
+    ventesPersoLues: () => null };
   if (V) Object.assign(ctx, { vcVenteAnnulee: V.vcVenteAnnulee, montantRecuVc: V.montantRecuVc, caBrutVc: V.caBrutVc, dateVersementVc: V.dateVersementVc, etapeMotVc: V.etapeMotVc, dateVenteVc: V.dateVenteVc });
   vm.createContext(ctx);
   const absents = [];

@@ -1,0 +1,10 @@
+/* (24 déc.) « Comment protéger tes prix ? » — préfixe propre `vrm-protp-` (`vrm-pp-` est la page partenaire). */
+.vrm-protp-corps { display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 14px; min-width: 0; }
+.vrm-protp-corps .sb-segmente, .vrm-protp-corps [role="radiogroup"] { max-width: 100%; }
+.vrm-protp-corps [role="radiogroup"] > * { min-width: 0; white-space: normal; text-align: center; }
+.vrm-protp-note { margin: 0; font: 500 14px/1.45 var(--sb-police-texte, inherit); color: var(--sb-encre-2); overflow-wrap: anywhere; }
+.vrm-protp-regle, .vrm-protp-mini { display: flex; flex-direction: column; gap: 10px; }
+.vrm-protp-champ { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.vrm-protp-champ input { width: 5em; min-height: 44px; font: inherit; }
+.vrm-protp-gestes { display: flex; flex-wrap: wrap; gap: 8px; }
+.vrm-protp-alerte { padding: 12px 16px; }

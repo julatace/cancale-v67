@@ -17,7 +17,7 @@
 //        clic — le chemin `revise` / `terminerannonce` d'api/ebay.js, ligne par ligne.
 // Chacun est ÉTEINT par défaut, réglé par compte eBay (page eBay › Automatismes), plafonné, journalisé.
 //
-// LE PLANCHER (jamais franchi) : le prix mini posé à côté du N°, sinon l'achat + 10 % ; ni l'un ni l'autre ⇒ AUCUN
+// LE PLANCHER (jamais franchi) : le prix mini posé à côté du N°, sinon ta règle générale ; ni l'un ni l'autre ⇒ AUCUN
 // geste automatique sur cette annonce. Il est PUBLIÉ par l'app (`vrm_planchers_ebay`, synchronisé, §11 : un
 // propriétaire, des lecteurs) par N° (cleNum) — le serveur ne le recalcule jamais. L'annonce eBay désigne son N°
 // par son SKU `VRM-{n°}` lu chez eBay (traduit par la numérotation 013) : jamais un titre (§5).
@@ -27,6 +27,7 @@
 // (api/_lib/ebay-automatismes.js) l'importent. `scripts/audit-ebay-automatismes.cjs` l'exécute.
 // ════════════════════════════════════════════════════════════════════════════
 import { plancherBaisse } from '../reglesAuto.js';
+import { regleGeneralePct } from '../plancherPrix.js';
 
 // ── LES CHOIX (un toucher chacun, jamais une saisie libre) ──────────────────
 export const BAISSE_PCT = Object.freeze([5, 10, 15]);
@@ -152,7 +153,7 @@ export function prixMajore(prix, pct) {
 // « Publier sur… ») : SEULEMENT pour eBay (les autres sites gardent leur prix), sur SON réglage par compte. Rend
 // { prix, base, pct } (euros) — `pct` 0 ⇒ le prix tel quel — ou null (prix illisible). Le prix ajusté n'est jamais
 // SOUS la base (arrondi à l'euro supérieur) : un plancher que la base respecte reste respecté ; la règle du plancher
-// (`plancherBaisse` : prix mini, sinon achat + 10 %) n'est pas touchée.
+// (`plancherBaisse` : prix mini, sinon ta règle générale) n'est pas touchée.
 export function prixEbayAjuste(base, pct) {
   const b = Number(String(base == null ? '' : base).replace(',', '.'));
   if (!(Number.isFinite(b) && b > 0 && b < 100000)) return null;
@@ -170,7 +171,8 @@ const centimes = (v) => { if (v == null || typeof v === 'object' || typeof v ===
 // LA PUBLICATION (côté app). `fiches` : `vinted_annonce_numeros` ; `achatParNum` : `vinted_buyprice_by_num` ;
 // `physiques` : `vinted_nums_physiques` (les paires présentes, la liste de l'écran Annonces). Deux fiches au même N° ⇒ le
 // plancher le PLUS HAUT (jamais le plus bas : un N° porté deux fois ne fait jamais baisser plus bas que l'une d'elles).
-export function planchersAPublier(fiches, achatParNum, physiques, maintenant = Date.now()) {
+// (23 déc., Julien) `regle` : SA règle générale (`vrm_regle_prix`), publiée telle quelle ; l'achat reste un REPÈRE affiché, jamais un plancher.
+export function planchersAPublier(fiches, achatParNum, physiques, maintenant = Date.now(), regle = null) {
   const parNum = {};
   const haut = (a, b) => (a == null ? b : b == null ? a : Math.max(a, b));
   for (const f of Object.values(obj(fiches) || {})) {
@@ -196,10 +198,11 @@ export function planchersAPublier(fiches, achatParNum, physiques, maintenant = D
   // `enVente` (publié avec la liste par l'écran Annonces) ; absent ⇒ null (pas su : aucune remise en vente auto).
   const ev = p && Array.isArray(p.enVente) ? p.enVente : null;
   const presents = ev ? [...new Set(ev.map(cleNum).filter((k) => k && NUM_OK.test(k)))].sort() : null;
-  return { v: 1, at: maintenant, parNum, presents, presentsAt: ev && Number(p.at) > 0 ? Number(p.at) : null };
+  const rg = regleGeneralePct(regle) != null ? { v: 1, pct: regleGeneralePct(regle) } : null;
+  return { v: 1, at: maintenant, parNum, presents, presentsAt: ev && Number(p.at) > 0 ? Number(p.at) : null, regle: rg };
 }
 // Deux publications disent-elles la même chose (sans l'heure) ? L'app ne republie que si quelque chose change, ou après 12 h.
-export const memesPlanchers = (a, b) => !!(obj(a) && obj(b)) && JSON.stringify([a.parNum, a.presents]) === JSON.stringify([b.parNum, b.presents]);
+export const memesPlanchers = (a, b) => !!(obj(a) && obj(b)) && JSON.stringify([a.parNum, a.presents, a.regle || null]) === JSON.stringify([b.parNum, b.presents, b.regle || null]);
 // LA LECTURE (côté serveur) : null si la publication peut servir, sinon pourquoi (rien ne bouge).
 export function planchersDit(pub, maintenant = Date.now()) {
   const p = obj(pub);
@@ -208,16 +211,18 @@ export function planchersDit(pub, maintenant = Date.now()) {
   if (!Number.isFinite(at) || maintenant - at > PLANCHERS_AGE_MAX_MS || at > maintenant + 120000) return 'perime';
   return null;
 }
-// Le plancher eBay d'un N° (centimes) : la règle `plancherBaisse` (prix mini, sinon achat + 10 %, src/reglesAuto.js),
-// remonté de la majoration eBay (arrondi au centime SUPÉRIEUR). null = aucun plancher ⇒ aucun geste automatique.
-export function plancherEbay(pub, num, majPct = 0) {
+// Le plancher eBay d'un N° (centimes) : la règle `plancherBaisse` (prix mini, remonté de la majoration eBay, arrondi au
+// centime SUPÉRIEUR ; sinon SA règle générale sur le prix eBay affiché `prixC` — 23 déc. : l'achat + 10 % est RETIRÉ).
+// null = aucun plancher ⇒ aucun geste automatique.
+export function plancherEbay(pub, num, majPct = 0, prixC = null) {
   const p = obj(pub);
   const e = p && obj(p.parNum) ? p.parNum[cleNum(num)] : null;
-  if (!Array.isArray(e)) return null;
-  const pl = plancherBaisse({ min: e[0] != null ? e[0] / 100 : null, buyPrice: e[1] != null ? e[1] / 100 : null }, null);
-  if (!pl || !Number.isInteger(pl.c) || pl.c <= 0) return null;
   const k = dans(MAJORATION_PCT, majPct, 0);
-  return { c: k ? Math.ceil(pl.c * (100 + k) / 100) : pl.c, de: pl.de, majoration: k };
+  const mini = Array.isArray(e) && e[0] != null ? plancherBaisse({ min: e[0] / 100 }, null) : null;
+  if (mini && Number.isInteger(mini.c) && mini.c > 0) return { c: k ? Math.ceil(mini.c * (100 + k) / 100) : mini.c, de: mini.de, majoration: k };
+  if (!p || !p.regle || !Number.isInteger(prixC) || prixC <= 0) return null;
+  const r = plancherBaisse({}, { prixC, regle: p.regle });
+  return r && Number.isInteger(r.c) && r.c > 0 ? { c: r.c, de: r.de, majoration: 0 } : null;
 }
 // La paire est-elle prouvée chez lui (en vente ailleurs) ? true · false · null (pas su).
 export function presente(pub, num, maintenant = Date.now()) {
@@ -251,7 +256,7 @@ export const ETATS_JOURNAL = Object.freeze(['fait', 'incertain', 'refuse', 'saut
 // ── E7 (4 déc., chantier F1 « offres acceptées seules ») : LE SEUIL NATIF D'eBAY = SON PRIX MINI ──────────────────
 // Allumé (Réglages → Offres acceptées seules, SA confirmation « une offre acceptée vend la paire »), le passage pose
 // `BestOfferAutoAcceptPrice` = le prix mini du N° (SKU `VRM-{n°}`), remonté de la majoration eBay comme le plancher :
-// c'est eBAY qui accepte (§3), VRM n'appelle aucune route d'acceptation. PAS DE PRIX MINI ⇒ RIEN (l'achat + 10 % ne
+// c'est eBAY qui accepte (§3), VRM n'appelle aucune route d'acceptation. PAS DE PRIX MINI ⇒ RIEN (ta règle générale ne
 // fait jamais accepter). Une règle posée par SON clic (autre montant, pas posée par VRM) n'est JAMAIS remplacée.
 // Éteint (ou le prix mini retiré) : la règle que VRM a posée est RETIRÉE, seulement si eBay montre encore SON montant.
 // Le seuil voulu d'un N° (centimes) : null sans prix mini.

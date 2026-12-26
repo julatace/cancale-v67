@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  « CHOISIS TON OFFRE » — Paramètres → Abonnement (21 déc. soir, Julien)
+//  « CHOISIS TON OFFRE » — Paramètres → Compte et abonnement → Abonnement (21 déc. soir, Julien)
 // ════════════════════════════════════════════════════════════════════════════
 //  La STRUCTURE de l'écran de référence que Julien aime (jamais ses noms, ses mots ni son logo) :
 //    · un grand titre centré (un mot clé dans le dégradé) et UNE phrase ;
@@ -17,9 +17,12 @@
 //  Mouvement réduit : aucun défilement animé, aucune transition.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { MentionTva } from './MentionTva.jsx';   // (24 déc.) « TTC » ou « TVA non applicable, art. 293 B du CGI »
 import { PRIX_ANNUEL_CENTIMES } from '../../api/_lib/plan-regle.js';   // (22 déc., 19 h 45) 99,99 / 199,99 / 249,99 €
 import { montantCourt, annuelDe } from './PlansSoloPro.jsx';
-import { OFFRES_VENDUES, PRIX_OFFRES_CENTIMES, inclusDe, cleNomOffre, lignesComparaison } from './offresInclus.js';
+import { OFFRES_VENDUES, PRIX_OFFRES_CENTIMES, inclusDe, cleNomOffre } from './offresInclus.js';
+import ComparatifOffres from './ComparatifOffres.jsx';   // (23 déc.) le comparatif détaillé
+import { VersionsSite } from './VersionsSite.jsx';   // (24 déc., Julien) 9,99 € et 19,99 € : une version Vinted, une version eBay
 import { tr } from '../i18n/index.js';
 import './choixForfait.css';
 
@@ -57,8 +60,13 @@ const ICONE_INCLUS = { 'offres.inclus.comptes': 'comptes', 'offres.inclus.republ
   'offres.inclus.essentiel': 'colis', 'offres.inclus.sansCrmKops': 'moins', 'offres.inclus.toutVrm': 'etoile', 'offres.inclus.comptesIllimites': 'comptes',
   'offres.inclus.toutesPlateformes': 'globe', 'offres.inclus.comptaSites': 'compta', 'offres.inclus.filigrane': 'image', 'offres.inclus.kopsCrm': 'sac',
   // (22 déc., grille 10 / 20 / 25 €)
-  'offres.inclus.unePlateforme': 'etiquette', 'offres.inclus.sansIa': 'moins', 'offres.inclus.toutVrmUne': 'etoile', 'offres.inclus.iaComprise': 'etoile', 'offres.inclus.deuxPlateformes': 'globe' };
-const Mini = ({ k }) => <span className={'vf-mini' + (k === 'offres.inclus.sansCrmKops' || k === 'offres.inclus.sansIa' ? ' vf-mini-sans' : '')} aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" {...T}>{MINI[ICONE_INCLUS[k]] || MINI.etoile}</svg></span>;
+  'offres.inclus.unePlateforme': 'etiquette', 'offres.inclus.sansIa': 'moins', 'offres.inclus.iaOffertes': 'etoile', 'offres.inclus.toutVrmUne': 'etoile', 'offres.inclus.iaComprise': 'etoile', 'offres.inclus.deuxPlateformes': 'globe',
+  // (23 déc., offres détaillées) plus de ligne « Kops » ni « l'extension »
+  'offres.inclus.automatisations': 'repeat', 'offres.inclus.autoListe': 'coeur', 'offres.inclus.bordereaux': 'colis', 'offres.inclus.numerosRelies': 'etiquette',
+  'offres.inclus.compta': 'compta', 'offres.inclus.bots': 'sac', 'offres.inclus.crm': 'comptes', 'offres.inclus.retirerPartout': 'globe', 'offres.inclus.sansCompta': 'moins',
+  // (23 déc., essentiel-leger) « Stock et numéros : Tout VRM », son numéro sur ses bordereaux
+  'offres.inclus.messagesColis': 'colis', 'offres.inclus.tonNumero': 'etiquette', 'offres.inclus.sansStock': 'moins', 'offres.inclus.stockNumeros': 'etiquette' };
+const Mini = ({ k }) => <span className={'vf-mini' + (k === 'offres.inclus.sansCrmKops' || k === 'offres.inclus.sansIa' || k === 'offres.inclus.sansCompta' || k === 'offres.inclus.sansStock' ? ' vf-mini-sans' : '')} aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" {...T}>{MINI[ICONE_INCLUS[k]] || MINI.etoile}</svg></span>;
 
 // L'illustration de chaque offre : abstraite, en SVG pur, ses couleurs viennent de la feuille (variables `--vf-c*`, portée
 // `[data-offres-vtools]`). Gratuit : un orbe ; Extension : deux orbes reliés ; Tout VRM : une constellation.
@@ -104,25 +112,19 @@ const RASSURE = [
   ['resiliable', <><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></>],
   ['stripe', <><rect x="3.5" y="6" width="17" height="12" rx="2.5"/><path d="M3.5 10h17M7 14.5h3"/></>],
 ];
-function Dessous() {
+function Dessous({ bientot = null }) {
   const [ouvert, setOuvert] = React.useState(false);
   const [faq, setFaq] = React.useState(-1);
   const idTable = React.useId();
-  const lignes = lignesComparaison(tr);
   return (
     <div className="vf-dessous" data-forfait-dessous="">
       <button type="button" className="vf-comparer" aria-expanded={ouvert} aria-controls={idTable} onClick={() => setOuvert((v) => !v)} data-forfait-comparer="">
         <span>{tr(ouvert ? 'forfait.comparerMoins' : 'forfait.comparer')}</span>
         <svg className="vf-chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
       </button>
-      <div className="vf-depli" id={idTable} data-ouvert={ouvert ? '' : undefined} inert={ouvert ? undefined : ''}>
-        <div className="vf-depli-in">
-          <div className="vf-table" role="table" aria-label={tr('forfait.comparer')} data-forfait-table="">
-            <div className="vf-table-rangee vf-table-tete" role="row"><span role="columnheader"/>{OFFRES_VENDUES.map((c) => <span key={c} role="columnheader">{tr(cleNomOffre(c))}</span>)}</div>
-            {lignes.map(([k, ...v]) => <div key={k} className="vf-table-rangee" role="row" data-cmp={k}><span role="rowheader">{tr('offres.cmp.' + k)}</span>{v.map((x, i) => <span key={OFFRES_VENDUES[i]} role="cell" data-cmp-offre={OFFRES_VENDUES[i]} data-oui={x === tr('offres.cmp.oui') ? '' : undefined}>{x === tr('offres.cmp.oui') ? <Coche/> : x}</span>)}</div>)}
-          </div>
-        </div>
-      </div>
+      {/* (23 déc., Julien : « un détail énorme… un comparatif ») Le comparatif commun, ligne par ligne, chaque case lue dans la
+          règle du serveur (catalogueOffres.js). Hors du pli animé : son en-tête des offres reste collé en haut pendant la lecture. */}
+      <div id={idTable} data-forfait-table="" hidden={!ouvert}>{ouvert ? <ComparatifOffres bientot={bientot} titre={false}/> : null}</div>
       <ul className="vf-rassure" data-forfait-rassure="">
         {RASSURE.map(([k, d]) => <li key={k}><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" {...R}>{d}</svg><span>{tr('forfait.rassure.' + k)}</span></li>)}
       </ul>
@@ -143,7 +145,9 @@ function Dessous() {
 // bascule, rendue par l'appelant) ; `geste(cle, choisie)` : le pied de chaque carte ; `avant` / `apres` : lignes de l'appelant.
 // (21 déc., premier lancement) `actuelle` : l'offre que le SERVEUR montre aujourd'hui (jamais devinée ; null = pas su) — une
 // marque discrète « Ton offre actuelle » sur sa carte et sa tuile, au lieu d'une ligne à part qui redisait le nom.
-export function ChoixForfait({ x, choix, onChoix, formule = 'mensuel', formuleEl = null, geste, avant = null, apres = null, actuelle = null }) {
+// (24 déc.) `site` / `onSite` : le site choisi avant de payer (les deux versions de 9,99 € et 19,99 €, VersionsSite) ; sans
+// `onSite`, les deux versions sont seulement dites (démarrage).
+export function ChoixForfait({ x, choix, onChoix, formule = 'mensuel', formuleEl = null, geste, avant = null, apres = null, actuelle = null, site = '', onSite = null }) {
   const piste = React.useRef(null);
   const depuisDefil = React.useRef(false);
   const ouverte = (cle) => cle === 'gratuit' || !!(x && x.offres && x.offres[cle] && x.offres[cle].ouvert);
@@ -213,6 +217,8 @@ export function ChoixForfait({ x, choix, onChoix, formule = 'mensuel', formuleEl
         {actuelle === cle ? <p className="vf-actuelle" data-offre-actuelle="">{tr('forfait.actuelle')}</p> : null}
         <p className="vf-prix" data-prix={cle} data-prix-centimes={px.centimes} data-prix-formule={px.formule}><PrixRoule texte={px.texte} cle={cle}/><span>{px.par}</span></p>
         <p className="vf-an" data-prix-an={px.an ? '' : undefined}>{px.an || '\u00a0'}</p>
+        {cle !== 'gratuit' ? <p className="vf-an vf-tva"><MentionTva x={x}/></p> : null}
+        <VersionsSite offre={cle} nom={tr(cleNomOffre(cle))} valeur={site} onChange={typeof onSite === 'function' ? (s) => { onSite(s); if (!choisie && onChoix) onChoix(cle); } : null}/>
         <p className="vf-gain" data-forfait-gain={cle}>{tr('forfait.gain.' + cle)}</p>
         <p className="vf-tag" data-forfait-tag={cle}>{tr('forfait.tag.' + cle)}</p>
         <ul className="vf-inclus" data-inclus={cle}>
@@ -231,7 +237,7 @@ export function ChoixForfait({ x, choix, onChoix, formule = 'mensuel', formuleEl
       <div className="vf-tuiles" role="radiogroup" aria-label={tr('forfait.offres')}>{OFFRES_VENDUES.map(tuile)}</div>
       {formuleEl ? <div className="vf-formule">{formuleEl}</div> : null}
       <div className="vf-piste" ref={piste} data-forfait-piste="">{OFFRES_VENDUES.map(carte)}</div>
-      <Dessous/>
+      <Dessous bientot={bientot}/>
       {apres}
     </section>
   );

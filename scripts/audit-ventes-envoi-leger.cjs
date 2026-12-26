@@ -2,7 +2,7 @@
 //  LES VENTES S'ENVOIENT LÉGÈRES (extension 5.326, 8 nov.)
 //
 //  Son iPhone : « Dernier envoi refusé — la base n'a pas répondu, ça réessaie
-//  tout seul » en boucle, et les ventes de shop_cancale (~2 160) « vues par
+//  tout seul » en boucle, et les ventes de vendeurx_j (~2 160) « vues par
 //  e-mail, pas encore relues sur Vinted · relues le 6 nov. 11 h 22 ». Lu dans le
 //  code : la fusion de la 5.323 RELIT puis RÉÉCRIT la ligne `orders_sold`
 //  entière (2 000 ventes) depuis le téléphone à chaque fenêtre qui bouge.

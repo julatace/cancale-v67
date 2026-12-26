@@ -18,7 +18,7 @@
 //     « à envoyer » ; pas prouvé ⇒ la raison ; ventes Vinted pas lues ⇒ « pas su ».
 // Trois états pour la lecture des ventes : `undefined` en cours · `null` pas su · liste.
 import { preuveAcheteur, phraseRefus } from './rattachement.js';
-import { jourParis } from './regle.js';
+import { jourParis } from './regleFiche.js';   // (24 déc., vitesse) la part légère : sans le gabarit des e-mails
 import { modeEnvoiCompte } from './modeEnvoi.js';   // (11 déc., lot factures-pro-11dec) automatique / « Me demander », par compte
 
 const txt = (v) => String(v == null ? '' : v).trim();

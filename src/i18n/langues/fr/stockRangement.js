@@ -14,8 +14,6 @@ export default {
   "sr.ici.plein": "Plus aucune case libre : choisis une autre place ou ajoute un meuble.",
   "sr.ici.aucunMeuble": "Aucun meuble encore : ajoute ton premier meuble pour ranger.",
   "sr.choix.meubles": "Meubles",
-  "sr.case.prise": "N°{num} — rangée {r}, colonne {c}",
-  "sr.case.libre": "Case libre — rangée {r}, colonne {c}",
   "sr.choix.aide": "Touche la case où tu la poses. Une case prise te demande quoi faire.",
   "sr.ici.ranger": "Ranger ici",
   "sr.choix.autre": "Autre place",
@@ -58,8 +56,6 @@ export default {
   "sr.lancerCourt": "Ranger {n}",
   "sr.seg.label": "Regarder le stock",
   "sr.seg.places": "Places",
-  "sr.groupe.aRanger": "À ranger",
-  "sr.groupe.rangees": "Dans une case",
   "sr.liste.plus": "Voir {n} de plus",
   "sr.reponse.fiche": "Tout sur ce N°",
   "sr.etat.aConf": {

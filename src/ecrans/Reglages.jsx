@@ -1,4 +1,5 @@
 import { MQ_CONTENU_LARGE, MQ_TELEPHONE } from '../coque.js';
+import { useBaseKO } from '../baseJoignable.js';   // (25 déc., etats-erreur) sous la panne globale, le bloc « N réglages n'ont pas pu être lus » se tait (la carte le dit déjà, §7 une fois)
 import { revoirAideRecto } from '../impression/aideRecto.js';   // (22 déc.) « Revoir l'aide » recto verso
 import { useRangement, poserRangement } from '../natif/FiltrePlateformes.jsx';
 import { Interrupteur as InterrupteurVRM } from '../natif/Interrupteur.jsx';
@@ -10,6 +11,7 @@ import { CLE_PAYS, paysLu, nomPays } from '../pays.js';
 import { useOrdinateur as useOrdiReglages, useSansSouris as useSansSourisReglages } from '../App.jsx';   // (12 déc., parametres-propres) barre du bas / clavier
 import { lazySur, versionChargee } from '../chargementSur.js';
 // (1er déc.) « Tout supprimer » un compte Vinted : la feuille et la règle chargées à la demande.
+const CompteBloqueReglages = lazySur(() => import('../CompteBloque.jsx'));   // (24 déc.) la carte « Vinted a bloqué » dans Comptes liés seulement
 const ToutSupprimerCompte = lazySur(() => import('../ToutSupprimerCompte.jsx'), { raison: 'fond' });
 const regleToutSupprimer = () => import('../compteToutSupprimer.js');
 import { CLE_SUPPRIMES } from '../comptesSupprimes.js';
@@ -20,7 +22,11 @@ import { jourParis } from '../dateParis.js';
 const buildLisible = () => { if (BUILD_ID === 'inconnue' || langueCourante() === 'fr') return BUILD_ID; try { const d = new Date(typeof __BUILD__ !== 'undefined' ? String(__BUILD__) : ''); return isNaN(d.getTime()) ? BUILD_ID : tr('rg17.ver.le', { d: dateI18n(d, { day: 'numeric', month: 'long' }), h: heureI18n(d) }); } catch (_) { return BUILD_ID; } };
 const texteVersionApp = () => { const m = /index-([\w-]+)\.js/.exec(versionChargee() || ''); const code = m ? m[1].slice(0, 8).replace(/[-_]+$/, '') : ''; /* (15 déc.) jamais « Df66Axq- » : le code court ne finit pas par un tiret */ return BUILD_ID === 'inconnue' ? tr('version.inconnue') : code ? tr('version.desc', { date: buildLisible(), code }) : buildLisible(); };
 const EspaceDemoParesseux = lazySur(() => import('../natif/EspaceDemo.jsx'));   // (5 déc., audit-site-3) l'espace démo du propriétaire
-const OffresAutoUnEcran = lazySur(() => import('../offres/OffresAutoUnEcran.jsx'));   // (4 déc., chantier F1) « Offres acceptées seules »
+const OffresAutoUnEcran = lazySur(() => import('../offres/OffresAutoUnEcran.jsx'));
+// (23 déc., parametres-coherence) « Comment protéger tes prix ? » (lot sans-achat-10) : sa rangée vit dans « Prix et offres » dès que
+// son composant EXISTE dans l'arbre (import.meta.glob rend {} sinon : aucune rangée vide, aucun build cassé).
+const MODULE_PROTEGER_PRIX = Object.values(import.meta.glob('../protegerPrix/ProtegerPrix.jsx'))[0] || null;
+const ProtegerPrixR = MODULE_PROTEGER_PRIX ? lazySur(MODULE_PROTEGER_PRIX) : null;   // (4 déc., chantier F1) « Offres acceptées seules »
 // (23 déc., ext-conseils, idées 7 et 8 de « Les 8 ») chargés à la demande, jamais au démarrage.
 const VenirDe = lazySur(() => import('../venirDe/VenirDe.jsx'));
 const AideExtension = lazySur(() => import('../aideExtension/AideExtension.jsx'));
@@ -83,6 +89,10 @@ import { SignalerProblemeFeuille as SignalerProblemeFeuilleBase, SignalementsRec
 import { AnnonceProprietaire } from '../composants/AnnonceProprietaire.jsx';   // (18 déc., idée 3) le bandeau d'incident, propriétaire seul
 import NouveauxComptes from '../parcoursNouveau/NouveauxComptes.jsx';
 import { CLE_PARCOURS_NOUVEAU, ouJenSuis } from '../parcoursNouveau/regle.js';
+// (23 déc., audit prix-avant-paiement A2) Le prix de l'offre PRÉVUE, tel que Stripe le facturera (`montant` du prix de la phase
+// à venir, rendu par /api/compte?mode=abonnement), au MOIS seulement ; sinon null et la phrase se dit sans prix — jamais une table.
+const montantPrevu = (pc, plan) => (pc && pc.plan === plan && pc.intervalle === 'month' && Number.isInteger(pc.montant) && pc.montant > 0
+  ? (pc.montant / 100).toFixed(2).replace('.', ',') : null);
 // (11 déc., accueil-vendeurs — Julien : « l'état où j'en suis visible dans Réglages ») La sous-ligne de « Bien démarrer » dit
 // où en est le parcours, lu sur SA position rangée (`vrm_parcours_nouveau`) : pas commencé · à reprendre à X · écarté à X · fini.
 // Un état, jamais remplacé par la phrase courte de `nomme6` (ce n'est pas une chaîne).
@@ -92,7 +102,8 @@ function OuJenSuisParcours() {
   const etape = o.etape ? tr('dm.court.' + o.etape) : '';
   return <span data-pn-ou={o.cle} data-pn-ou-etape={o.etape || ''}>{tr('dm.reglage.ou.' + o.cle, { etape })}</span>;
 }   // (15 nov.) l'onglet « Nouveaux comptes » du propriétaire
-import { DemandesAideRecues, ConfigDiscordAide } from '../composants/EcrireSupport.jsx';   // (13 nov., lot 55) « Demandes d'aide » (propriétaire)
+import { DemandesAideRecues, ConfigDiscordAide } from '../composants/EcrireSupport.jsx';
+import { MesDemandesAide, BoiteIdees } from '../composants/SupportPlus.jsx';   // (24 déc.) 55 « Mes demandes » + accès du support (75) · 100 la boîte à idées   // (13 nov., lot 55) « Demandes d'aide » (propriétaire)
 import { CLE_COMPTES_EXCLUS, estExclu, basculerExclu } from '../../api/_lib/comptes-exclus.js';
 import { PLATEFORMES_COMPTES, etatCompteLie, ageLecture, nomCompteLie, LIBELLE_ETAT } from '../comptesLies.js';
 import { contactEmail, CONTACT_A_VENIR } from '../contact.js';
@@ -112,14 +123,14 @@ import EtiquetageReglage from '../etiquetage/EtiquetageReglage.jsx';   // (19 no
 import { CLE_ETIQUETAGE, CLE_PREFIXE, CLE_QUI, CLES_METHODE, methodeDe } from '../etiquetage/methode.js';
 import { appareilSansExtension } from '../appareilExtension.js';   // (13 déc., constat 29)
 import { lireNombreComptes, EVT_COMPTES_TOTAL } from '../aDistance/comptesTotal.js';   // (13 déc., constat 30)
-import { CLE_NUMERO_ECRIT, lireReglageNumeroEcrit, lireNumeroEcrit as lireNumeroEcritRegle, lireNumeroTexte, apercuNumeroEcrit, basculerOu, OU_NUMERO, NOM_OU } from '../numeroEcrit.js';
+import { CLE_NUMERO_ECRIT, lireReglageNumeroEcrit, lireNumeroEcrit as lireNumeroEcritRegle, lireNumeroTexte, apercuNumeroEcrit, basculerOu, OU_NUMERO, NOM_OU, motifValide } from '../numeroEcrit.js';
 // (9 nov.) Les sources cochées (« Où est ton numéro ? ») passent à chaque lecture.
 const lireNumeroEcritReglages = (o) => lireNumeroEcritRegle({ ou: lireReglageNumeroEcrit(load(CLE_NUMERO_ECRIT, null)).ou, ...o });
 import { CLE_AFFICHAGE, CLE_JE_VENDS, motsVendeur, lireReglageAffichage, lireReglageJeVends, SEUIL_VENTES_SIMPLE, JOURS_VENTES_SIMPLE, reglageJeVendsDepuisChoix, nomsCategories } from '../profilVendeur.js';
 import { CLE_REGLAGE_ETIQUETTE, PLACES as PLACES_ETIQUETTE, FORMES as FORMES_ETIQUETTE, QUESTIONS as QUESTIONS_ETIQUETTE, ANNONCE_EXEMPLE, lireReglageEtiquette, etiquetteDe, poserEtiquette, proposition as propositionEtiquette } from '../etiquetteNumero.js';
 import { bilanThermique } from '../App.jsx';   // (11 nov., lot thermique) ce que l'aperçu a fait
 import { CLE_MESURE_DEMARRAGE, CLE_MESURE_COUPEE, mesureCoupee as mesureCoupeeLue } from '../mesureDemarrage.js';   // (16 nov., satisfaction-clients)
-import { ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement, BUILD_ID, BlocComptesMuets, Bouton, BrandMark, C, CE_QUE_VOIT_UN_MEMBRE, CLOISONNE, CaseCgv, DEMANDE_ADRESSES, DEMANDE_REGLAGE_SOUS, DEMANDE_SAISIE_PRIX, DEMANDE_SIGNALEMENTS, DOCS_LEGAUX, EQUIPE_NON_INSTALLE_TXT, EXT_ATTENDUE, FermeAuRetour, GuideReglage, IMPR_MODES, Icon, IconeReglage, LignePanne, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MULTI_USER, NAV, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVinted, Pourquoi, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SEL_EBAY_ANNONCES, SUPABASE_KEY, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, ZOOM_KEY, _apercuEcrit, _ecoutesApercuEcrit, _failedLocalSaves, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _syncInfo, aLaDemande, aPayerUrssaf, actionEquipe, annonceLbcALui, annonceLbcEnVente, annoncesLbcVendues, appelEbay, applyZoom, archiveNumeros, askConfirm, askText, authSetPassword, authReauthDemander, authSignOut, avecRetour, bordereauFormatKey, brouillonsParametres, casesCgvCochees, choisirVueEquipe, cleNum, cloudPush, codePerime, compterReglesEbay, comptesLbcProuves, comptesLbcSession, contexteSignalement, EcrireSupportFeuille, corpsCompteEbay, dateJourFr, delaiDemandeEmail, deleteVintedAccount, dessinerPdf, ecrireLigneAccompagnement, enTeteSession, estRelaisApple, extEnRetard, extSait, fetchVintedAccounts, fetchVintedListings, harvestTs, imprMode, imprimanteChoisie, isCloudReady, lbcListingsSession, lectureEcriteLbc, lienEbay, lireAbonnement, lireAchatsLies, lireBaseRelue, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDeclarations, lireEbayTous, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireMisDeCote, lireModelesRanges, lirePdfLigne, lireReglage, lireTout, load, makeChallenge, makeVerifier, mapMailError, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, nomAppareil, numeroReprenable, numerosVcEffectifs, onCloudReady, onSyncChange, onVmrExt, ouvrirEmailsRelier, ouvrirStripe, phrasePersonne, poserBordereau, poserReglesStreamEnAttente, poserStream, prefixeNumeros, prixLisible, providerEnabled, readZoom, regimeFiscal, relierBoiteDe, save, sbAuth, signalerComptesEbay, sondeLectureSansCompte, tauxUrssaf, telechargerFichier, textePerime, texteReglesQuiRestent, toast, typeBordereau, typeCompteVinted, uidsLies, useComptesAutresSites, useComptesExclus, useEstProprietaire, useEtatEmailsComptes, useMisDeCote, useReglesStream, useSecondesRestantes, useStateCle, useStream, vcCarte, vintedDeChrome, vmrAuthEtat, vmrExtPresent, vmrExtVersion, withOwner, writeSession, zoneEtiquette, AideEcran, masquerPourEnvoi, useProfilVendeur, oauthStart, nomFournisseurOAuth, seDeconnecter, ecrireCopieLocale, poserPresentation, usePresentation, _poserVisionneuse } from '../App.jsx';
+import { ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement, BUILD_ID, BlocComptesMuets, Bouton, BrandMark, C, CE_QUE_VOIT_UN_MEMBRE, CLOISONNE, CaseCgv, DEMANDE_ADRESSES, DEMANDE_REGLAGE_SOUS, DEMANDE_SAISIE_PRIX, DEMANDE_SIGNALEMENTS, DOCS_LEGAUX, EQUIPE_NON_INSTALLE_TXT, EXT_ATTENDUE, FermeAuRetour, GuideReglage, IMPR_MODES, Icon, IconeReglage, LignePanne, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MULTI_USER, NAV, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVinted, Pourquoi, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SEL_EBAY_ANNONCES, SUPABASE_KEY, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, ZOOM_KEY, _apercuEcrit, _ecoutesApercuEcrit, _failedLocalSaves, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _syncInfo, aLaDemande, aPayerUrssaf, actionEquipe, annonceLbcALui, annonceLbcEnVente, annoncesLbcVendues, appelEbay, applyZoom, archiveNumeros, askConfirm, askText, authSetPassword, authReauthDemander, authSignOut, avecRetour, bordereauFormatKey, brouillonsParametres, casesCgvCochees, choisirVueEquipe, cleNum, cloudPush, codePerime, compterReglesEbay, comptesLbcProuves, comptesLbcSession, contexteSignalement, EcrireSupportFeuille, corpsCompteEbay, dateJourFr, delaiDemandeEmail, deleteVintedAccount, dessinerPdf, ecrireLigneAccompagnement, enTeteSession, estRelaisApple, extEnRetard, extSait, fetchVintedAccounts, fetchVintedListings, harvestTs, imprMode, imprimanteChoisie, isCloudReady, lbcListingsSession, lectureEcriteLbc, lienEbay, lireAbonnement, lireAchatsLies, lireBaseRelue, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDeclarations, lireEbayTous, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireMisDeCote, lireModelesRanges, lirePdfLigne, lireReglage, lireTout, load, makeChallenge, makeVerifier, mapMailError, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, nomAppareil, numeroReprenable, numerosVcEffectifs, onCloudReady, onSyncChange, onVmrExt, ouvrirEmailsRelier, ouvrirStripe, phrasePersonne, poserBordereau, poserReglesStreamEnAttente, poserStream, prefixeNumeros, prixLisible, providerEnabled, readZoom, regimeFiscal, relierBoiteDe, save, sbAuth, signalerComptesEbay, sondeLectureSansCompte, tauxUrssaf, telechargerFichier, textePerime, texteReglesQuiRestent, toast, typeBordereau, typeCompteVinted, uidsLies, useComptesAutresSites, useComptesExclus, useEstProprietaire, useEtatEmailsComptes, useMisDeCote, useReglesStream, useSecondesRestantes, useStateCle, useStream, vcCarte, vintedDeChrome, vmrAuthEtat, vmrExtPresent, vmrExtVersion, withOwner, writeSession, zoneEtiquette, AideEcran, masquerPourEnvoi, useProfilVendeur, oauthStart, nomFournisseurOAuth, seDeconnecter, ecrireCopieLocale, poserPresentation, usePresentation, _poserVisionneuse, askChoix } from '../App.jsx';
 
 // (8 nov.) En tête (hors des morceaux recollés) : App.jsx importe déjà ces deux noms ; recollé
 // dans le texte de l'app (`_source-app.cjs`), l'import les déclarait deux fois.
@@ -128,7 +139,9 @@ import { installerExtensionIci, boutiqueOrion } from '../navigateurExtension.js'
 import { ChoixFormule, annuelDe, choisirPlateforme, plateformeChoisie, montantCourt } from '../abonnement/PlansSoloPro.jsx';
 import { RecapPaiement } from '../abonnement/RecapPaiement.jsx';   // (23 déc.) le prix payé : UN composant pour tous les écrans de paiement
 import { OffresSoloPro, phraseEssai, joursEssai } from '../abonnement/OffresVitrine.jsx';
-import { illimiteOuvertAuxClients } from '../../api/_lib/plan-regle.js';   // (23 déc.) 24,99 « Bientôt » tant qu'eBay l'est
+import { illimiteOuvertAuxClients } from '../../api/_lib/plan-regle.js';
+import { sensChangement } from '../../api/_lib/changement-offre.js';   // (23 déc., lancement) monter tout de suite, descendre en fin de période
+import { SiteAbonne, siteParDefaut } from '../abonnement/VersionsSite.jsx';   // (24 déc., Julien) deux offres à chaque prix : Vinted et eBay
 import { ChoixForfait } from '../abonnement/ChoixForfait.jsx';   // (21 déc. soir) « Choisis ton offre »   // (21 déc.) les offres à l'écran, hors du démarrage
 import { lignesQuotas, ligneComptes, offreSuivante } from '../abonnement/offresApp.js';   // (20 déc.) « 3/5 ce mois-ci » du Gratuit ; (21 déc.) comptes Vinted, offre suivante
 import { ProposerOffre } from '../abonnement/ProposerOffre.jsx';   // (21 déc. nuit) LA proposition d'offre de l'app
@@ -139,10 +152,14 @@ import { NOMS_PLATEFORMES_SOLO } from '../../api/_lib/plan-regle.js';
 import { PRIX_PRO_MOIS, ESSAI_JOURS } from '../accueil-reglages.js';
 import { periodeEssai } from '../accueilReste/essaiBilan.js';   // (15 déc.) la durée de CET essai (3 j, ou 7 pour un essai d'avant)
 import { publierAbonnement, suivreAbonnement } from '../abonnement/etatAbonnement.js';
-import { prendreDemandeResiliation } from '../abonnement/resilierDirect.js';   // (22 déc., audit légal) « Résilier » en 3 touchers
+import { prendreDemandeResiliation } from '../abonnement/resilierDirect.js';
+import { OffreDessus, AnnuelPropose, ProlongerEssai } from '../abonnement/MonteeOffre.jsx';   // (24 déc.) l'offre du dessus, son essai, l'annuel, la prolongation
+import { offreDessous, ouvertesDe, mentionTva } from '../abonnement/montee.js';   // (24 déc.) l'offre du dessous à la résiliation, la mention TVA
+import { MentionTva } from '../abonnement/MentionTva.jsx';   // (24 déc.) la mention TVA à côté de chaque prix   // (22 déc., audit légal) « Résilier » en 3 touchers
 
 // (8 nov.) « Vérifier mon installation » : le même contrôle que le guide de démarrage (src/guideDemarrage.js).
 import { VerifierInstallationApp } from '../App.jsx';
+import { ChoixVoirComme } from '../abonnement/VoirComme.jsx';   // (23 déc.) « Voir comme », propriétaire seul
 
 // ⟦← App.jsx #1⟧
 import SuiviComptes from '../SuiviComptes.jsx';
@@ -174,6 +191,14 @@ import { etatExtensionAffichage, etatDerniereLecture } from '../etatConnexions.j
 import { filtrerReglages } from '../rechercheReglages.js';
 // (15 nov.) Paramètres rangés par ce que le vendeur veut faire : dix catégories (src/parametres/categories.js).
 import { rangerParCategorie, rangeeDuLien, VALEUR_DE_CATEGORIE, SECTIONS_PARAMETRES } from '../parametres/categories.js';
+import { usePorteeApp } from '../abonnement/usePorteeApp.js';   // (24 déc.) la portée de l'app (9,99 €)
+import { reglageOuvertIci } from '../abonnement/porteApp.js';
+// (23 déc., navigation « comme Boursorama ») Les réglages PAR SITE : une rangée de site sort du général et vit dans « Réglages Vinted »
+// / « Réglages eBay » (src/navigation/reglagesSites.js, scripts/audit-reglages-sites.cjs) ; les réponses suggérées, un interrupteur par site.
+import { estReglageDeSite, idsDuSite, SITES_REGLAGES, EVT_REGLAGES_SITE, demandeReglagesSite } from '../navigation/reglagesSites.js';
+import { SUGG_CLE, suggestionsAllumees, poserSuggestions } from '../messages/suggestionsSites.js';
+import { contexteOnglets } from '../ongletsChoix.js';
+import { sitesNiveau1 } from '../navigation/espaces.js';
 import { ORDRE_V4, VALEUR_V4, SOUS_PAGES_V4, APRES_PANNEAU_V4, PARENT_V4, NOMS_V4, dispositionV4, groupesSousPageV4 } from '../parametres/categoriesV4.js';   // (10 déc., budget de vitesse) hors du démarrage
 import '../natif/v4-parametres.css';
 import { Puce } from '../natif/Puce.jsx';   // (11 déc., intégration) la période du journal : une puce native   // (9 déc., maquettes v4 25–45 validées) le dessin des Paramètres au téléphone et à l'ordinateur
@@ -198,6 +223,7 @@ import { grouperAppareils } from '../appareilsGroupes.js';
 // ⟦← App.jsx #4⟧
 // (9 nov.) Le profil fiscal (src/profilFiscal.js) : la famille « Rappels » dit si l'URSSAF en fait partie.
 import { useExemplesVendeur, vendActuel } from '../App.jsx';   // (11 nov., lot DJ2) exemples selon ce qu'il vend
+import {TYPES_VRM as TYPES_FLUX_VRM,typeAllume as typeFluxAllume} from '../../api/_lib/vinted-flux.js';
 import {FAMILLES as FAMILLES_NOTIF,familleActive as familleNotifActive,reglageCalme,heureValide,reglageSoir,HEURES_SOIR,resumeSoirActif,reglageJours,JOURS_SEMAINE,jourCalme,CAPTE_TYPES,capteActif} from '../../api/_lib/notif-textes.js';
 import {reglageSeuilAvis,SEUILS_AVIS,SEUIL_AVIS_DEFAUT,avisTousAllume} from '../avisNegatif.js';   // (11 nov.) le seuil « avis négatif » (push_prefs.avisSeuil)
 import { useOrdreSites, poserOrdreSites, SITES_ACCUEIL } from '../accueilSites.js';   // (17 déc.) « Accueil personnalisé » : l'ordre des sites
@@ -227,6 +253,9 @@ import { lecteurPdfBordereau, lireSauvegarde, zipSauvegarde } from '../sauvegard
 // ⟦← App.jsx #11⟧
 import { MesuresTerrain } from "../composants/MesuresTerrain.jsx";
 import { PlantagesTerrain } from "../composants/PlantagesTerrain.jsx";
+import { EnTestAdmin } from "../canal/EnTestAdmin.jsx";   // (22 déc.) canal test : Administration → « En test »
+import { CanalTesteur, EssaiCanal } from "../canal/CanalTesteur.jsx";
+import { useTesteur } from "../canal/etat.js";
 import { TableauProprietaire } from "../composants/TableauProprietaire.jsx";
 import { usageAutorise } from '../usage/collecte.js';   // (18 déc.) « Aider à améliorer VRM » (src/usage/)
 import { CLE_CHOIX_USAGE, CLE_LOT_USAGE } from '../usage/regle.js';
@@ -357,7 +386,7 @@ const oauthRelier = async provider => {
 // les deux liens ne sont pas ouverts, l'ancienne reste la bonne. On le dit.
 const authSetEmail = async (email) => {
   const tok = AUTH.session && AUTH.session.access_token;
-  if (!tok) return { ok: false, error: 'Reconnecte-toi avant de changer ton email.' };
+  if (!tok) return { ok: false, error: tr('cc.email.reconnecte') };
   try {
     // Le lien de validation de la nouvelle adresse ramène sur l'app (`avecRetour`).
     const res = await fetch(`${SUPABASE_URL}/auth/v1/${avecRetour('user')}`, {
@@ -367,8 +396,52 @@ const authSetEmail = async (email) => {
     });
     const j = await res.json().catch(() => ({}));
     if (!res.ok) { const brut = j.msg || j.message || `Erreur ${res.status}`; return { ok: false, error: mapMailError(brut), attente: delaiDemandeEmail(brut) }; }
-    return { ok: true };
-  } catch (_) { return { ok: false, error: 'Pas de connexion internet.' }; }
+    // (24 déc., lot comptes-confiance) Supabase garde l'ANCIENNE adresse tant que le lien envoyé à la nouvelle n'est pas
+    // ouvert (`new_email` = l'adresse en attente) : l'écran le dit, jamais « c'est changé » avant la confirmation.
+    return { ok: true, enAttente: typeof j.new_email === 'string' && j.new_email ? j.new_email : String(email).trim().toLowerCase() };
+  } catch (_) { return { ok: false, error: tr('cc.email.reseau') }; }
+};
+// (24 déc., lot comptes-confiance) ÊTRE PRÉVENU DES PANNES (vrm.center/statut) — opt-in, par e-mail, au début et à la fin
+// d'un incident ; chaque e-mail porte « ne plus être prévenu » en un clic (api/_lib/statut-abonnes.js).
+// Trois états : undefined en cours · null pas su · true / false lu.
+function useAboStatut() {
+  const [abo, setAbo] = React.useState(undefined);
+  const [occupe, setOccupe] = React.useState(false);
+  React.useEffect(() => {
+    let vivant = true;
+    if (!AUTH.user) { setAbo(null); return undefined; }
+    fetch('/api/compte?mode=statut-abonnement', { headers: enTeteSession(), cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null)).then((j) => { if (vivant) setAbo(j && j.ok && typeof j.abonne === 'boolean' ? j.abonne : null); })
+      .catch(() => { if (vivant) setAbo(null); });
+    return () => { vivant = false; };
+  }, []);
+  const basculer = async () => {
+    if (occupe || typeof abo !== 'boolean') return;
+    const voulu = !abo;
+    setOccupe(true);
+    let ok = false;
+    try {
+      const r = await fetch('/api/compte?mode=statut-abonnement', { method: 'POST', headers: { ...enTeteSession(), 'Content-Type': 'application/json' }, body: JSON.stringify({ abonne: voulu }) });
+      const j = r.ok ? await r.json().catch(() => null) : null;
+      ok = !!(j && j.ok && j.abonne === voulu);
+    } catch (_) { ok = false; }
+    setOccupe(false);
+    if (ok) { setAbo(voulu); toast(tr(voulu ? 'cc.statut.active' : 'cc.statut.coupe')); }
+    else toast(tr('cc.statut.pasEnregistre'));
+  };
+  return { abo, occupe, basculer };
+}
+// L'adresse qui attend sa confirmation (`new_email` de Supabase) : '' aucune · null pas su (jamais « aucune » sur une lecture ratée).
+const lireEmailEnAttente = async () => {
+  const tok = AUTH.session && AUTH.session.access_token;
+  if (!tok) return null;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${tok}` }, cache: 'no-store' });
+    if (!res.ok) return null;
+    const j = await res.json().catch(() => null);
+    if (!j || typeof j !== 'object' || !j.id) return null;
+    return typeof j.new_email === 'string' ? j.new_email : '';
+  } catch (_) { return null; }
 };
 // ⟦← App.jsx #20⟧
 function SignalerProblemeFeuille({ ecran, ...props }) {
@@ -417,7 +490,7 @@ function PublierReglagesSetting({ comptes }) {
 //    choisies (`{supprime:true}`, le DELETE ne marche pas sur `app_data`, §
 //    deleteVintedAccount) ; une re-capture les réécrit (listePlusRiche repart
 //    d'un `nItems` absent → écrit). Le blocage définitif reste un geste SÉPARÉ
-//    (deleteVintedAccount), pour un compte fermé par Vinted (shop_cancale).
+//    (deleteVintedAccount), pour un compte fermé par Vinted (vendeurx_j).
 // ⚠️ GARDE DESTRUCTIVE : le `_` de PostgREST `like` est un joker 1-caractère, donc
 //    `harvest_35_*` matcherait `harvest_352_*`. On relit la liste et on filtre
 //    sur le préfixe EXACT en JS avant d'effacer quoi que ce soit.
@@ -880,7 +953,7 @@ const ecrireReglesStream = (r) => {
 // ══════════════════════════════════════════════════════════════════════════════
 // ⚠️⚠️ IL Y AVAIT DEUX ONBOARDINGS, ET ILS NE DISAIENT PAS LA MÊME CHOSE.
 // Mesuré au rendu le 16 septembre sur une installation neuve : le tableau de
-// bord récitait « 3 étapes » (installe « Shop Cancale35 – Vinted Sync », va sur
+// bord récitait « 3 étapes » (installe « Boutique Exemple – Vinted Sync », va sur
 // vinted.fr, reviens ici) — SANS lien de téléchargement, avec le nom de la
 // boutique de quelqu'un d'autre, et surtout SANS l'étape qui sépare les
 // vendeurs : se connecter à l'extension avec le même email. Ma journée, elle,
@@ -1259,7 +1332,7 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
     const evQuand = evLu && evLu.at ? (() => { try { return new Date(evLu.at).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long' }); } catch (_) { return ''; } })() : '';
     // ⚠️⚠️ UN CHOIX N'EST PAS UNE PANNE. Vu en capture le 9 septembre :
     // l'en-tête annonçait « 2 en panne » en ROUGE, et l'un des deux était
-    // `liliand653` — le compte que Julien a lui-même EXCLU de l'application
+    // `vendeurx_p` — le compte que Julien a lui-même EXCLU de l'application
     // (le bandeau juste au-dessus le dit : « 1 compte est exclu »). Sa carte
     // affichait donc « Masqué (annonces + compta) » ET « Pas capté (il y a
     // 38 j) » en rouge, avec le conseil « repasse sur vinted.fr » — c'est-à-dire
@@ -1650,6 +1723,8 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
   </>);
   const alertes = (<>
       <AlerteDejaRelie lire={lireLitigesLus} comptes={accounts} contact={contactEmail()} onChangerCompte={changerCompteVrm} ou="comptes"/>
+      {/* (24 déc.) « Vinted a bloqué {compte} » : ici seulement (plus sur la coque) — src/CompteBloque.jsx. */}
+      <React.Suspense fallback={null}><CompteBloqueReglages comptes={accounts}/></React.Suspense>
       {vintedPris && !(litigesLus && litigesLus.litiges && litigesLus.litiges.some((l) => l.vid === String(vintedPris.uid))) && <div className="vrm-cl-alerte" data-vinted-pris={vintedPris.uid}>{vintedPris.login || 'Ce compte Vinted'} est déjà relié à un autre compte VRM — ouvre Vinted sur un autre compte.</div>}
       {nbExclus > 0 && (
         <div className="vrm-cl-alerte">
@@ -1678,6 +1753,8 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
       <ScreenHead icon="link" title={tr('td.comptesLies')}
         right={<Bouton icone="sync" className="vrm-b-petit" onClick={()=>{ refreshAccounts(); relireAutres(); }}>{loading ? '…' : 'Actualiser'}</Bouton>}/>
       <AlerteDejaRelie lire={lireLitigesLus} comptes={accounts} contact={contactEmail()} onChangerCompte={changerCompteVrm} ou="comptes"/>
+      {/* (24 déc.) « Vinted a bloqué {compte} » : ici seulement (plus sur la coque) — src/CompteBloque.jsx. */}
+      <React.Suspense fallback={null}><CompteBloqueReglages comptes={accounts}/></React.Suspense>
       {vintedPris && !(litigesLus && litigesLus.litiges && litigesLus.litiges.some((l) => l.vid === String(vintedPris.uid))) && <div className="vrm-cl-alerte" data-vinted-pris={vintedPris.uid}>{vintedPris.login || 'Ce compte Vinted'} est déjà relié à un autre compte VRM — ouvre Vinted sur un autre compte.</div>}
       {nbExclus > 0 && (
         <div className="vrm-cl-alerte">
@@ -1894,6 +1971,46 @@ function BilanMoisSetting({ signaler } = {}) {
   );
 }
 
+// (24 déc., arrivee-client — 97, validé par Julien) LA LETTRE DES NOUVEAUTÉS : OPT-IN (éteinte tant qu'il ne l'allume pas),
+// une fois par mois (api/_lib/arrivee-mails.js), désinscription en un clic dans l'e-mail. Le serveur dit l'état
+// (`?mode=lettre`), jamais deviné ici : allumée · éteinte · « pas su » (l'interrupteur au milieu, rien ne se touche).
+function LettreMoisSetting({ signaler } = {}) {
+  const [r, setR] = useState(undefined);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { let mort = false;
+    (async () => {
+      try {
+        const x = await fetch('/api/compte?mode=lettre', { headers: enTeteSession(), cache: 'no-store' });
+        const j = x.ok ? await x.json() : null;
+        if (!mort) setR(j && j.ok ? j : null);
+      } catch (_) { if (!mort) setR(null); }
+    })();
+    return () => { mort = true; };
+  }, []);
+  const passu = r === null || (!!r && typeof r.lettre !== 'boolean');
+  useEffect(() => { if (signaler && r !== undefined) signaler('lettre', passu); }, [signaler, r, passu]);
+  if (r === undefined) return null;
+  const basculer = async () => {
+    if (busy || passu) return; setBusy(true);
+    try {
+      const x = await fetch('/api/compte?mode=lettre', { method: 'POST', headers: { ...enTeteSession(), 'Content-Type': 'application/json' }, body: JSON.stringify({ lettre: !r.lettre }) });
+      const j = x.ok ? await x.json() : null;
+      if (j && j.ok) setR({ ...r, lettre: j.lettre }); else toast(tr('lettre.rate'));
+    } catch (_) { toast(tr('lettre.rate')); }
+    setBusy(false);
+  };
+  const etat = passu ? 'passu' : r.lettre ? 'on' : 'off';
+  return (
+    <div data-lettre-mois={etat} style={{border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'4px 14px 10px',marginTop:12,color:C.text}}>
+      <div className="vrm-np-ligne">
+        <span className="vrm-np-lib">{tr('lettre.titre')}{signaler && passu ? null : <small>{tr('lettre.sous')}</small>}</span>
+        {passu ? <InterrupteurPasSu label={tr('lettre.titre')}/>
+          : <Interrupteur on={!!r.lettre} onClick={basculer} disabled={busy} label={tr(r.lettre ? 'lettre.on' : 'lettre.off')}/>}
+      </div>
+    </div>
+  );
+}
+
 // (1er déc., lot mails-cycle) « TA SEMAINE » PAR E-MAIL (api/_lib/bilan-semaine-mail.js) : le lundi matin, ventes,
 // vendu, bénéfice (avec sa couverture), colis à envoyer et à retirer. La même forme et les mêmes trois états que le
 // résumé du mois : allumé · éteint · « — » ; le défaut est dit par le serveur (`choixEffectif`), jamais deviné ici.
@@ -1973,7 +2090,7 @@ function CarteMails() {
     <section className="vrm-np-mails" data-np-mails="" data-np-mails-passu={unPassu ? '1' : '0'}>
       <h4 className="vrm-np-titre">{tr('v4.pm.np.mails')}</h4>
       {unPassu ? <div className="vrm-np-relance vrm-np-mails-passu">{tr('reglages.bilanMois.pasSu')}</div> : null}
-      <div className="vrm-np-mails-corps" style={{color:C.text}}><BilanMoisSetting signaler={signaler}/><SemaineMailSetting signaler={signaler}/><RelancesEssaiSetting signaler={signaler}/><MailEssaiSetting/></div>
+      <div className="vrm-np-mails-corps" style={{color:C.text}}><BilanMoisSetting signaler={signaler}/><SemaineMailSetting signaler={signaler}/><RelancesEssaiSetting signaler={signaler}/><LettreMoisSetting signaler={signaler}/><MailEssaiSetting/></div>
     </section>
   );
 }
@@ -2121,6 +2238,19 @@ function PushPrefsSetting({ comptes, onMuets }) {
             <div style={{fontSize:12,color:C.muted,lineHeight:1.4,padding:'6px 0 2px'}} data-np-capte-note=""><PourquoiNatif>{tr('reglages.push.capte.note')}</PourquoiNatif></div>
           </div>
         </section>
+        {/* (22 déc., finitions-22dec — Julien : « les mêmes notifs que Vinted ») Le flux de notifications de Vinted capté par
+            l'extension : un interrupteur par type, ÉTEINT par défaut (seul `push_prefs.vintedFlux[type] === true` allume),
+            lu par le serveur avant d'envoyer (api/_lib/vinted-flux.js). Les favoris : un résumé par heure au plus. */}
+        <section className="vrm-notif-groupe" data-notif-flux="">
+          <h4 className="vrm-notif-groupe-titre">{tr('flux.titre')}</h4>
+          <div className="vrm-notif-groupe-corps" style={{padding:'0 12px'}}>
+            {TYPES_FLUX_VRM.map(t => { const on = typeFluxAllume(prefs, t); const nom = tr(`flux.${t}`); return (
+              <div key={t} className="vrm-np-ligne" data-np-flux={t} data-np-flux-etat={on ? 'on' : 'off'}>
+                <span className="vrm-np-lib">{nom}<small>{tr(`flux.${t}.court`)}</small></span>
+                <Interrupteur on={on} onClick={() => { const v = { ...((prefs && prefs.vintedFlux) || {}) }; if (on) delete v[t]; else v[t] = true; ecrirePrefs({ ...(prefs || {}), vintedFlux: v }, `« ${nom} »`); }} disabled={!prefs || busy} label={tr(on ? 'reglages.push.capte.on' : 'reglages.push.capte.off', { quoi: nom })}/>
+              </div>); })}
+          </div>
+        </section>
         {/* (19 déc., extension-etat-visible) « Compte déconnecté » PAR COMPTE : `push_prefs.decoComptes[uid] === false` coupe
             (défaut : allumé). Une fois par panne, ne sonne que si quelque chose attend, jamais la nuit (api/_lib/deco-notif.js). */}
         <NotifDecoComptes prefs={prefs} busy={busy} ecrirePrefs={ecrirePrefs}/>
@@ -2144,6 +2274,13 @@ function PushPrefsSetting({ comptes, onMuets }) {
               <div className="vrm-np-ligne" data-np-essouffle={on ? 'on' : 'off'} style={{borderTop:0}}>
                 <span className="vrm-np-lib">{nom}<small>{tr('notifFam.court.essouffle')}</small></span>
                 <Interrupteur on={on} onClick={() => ecrirePrefs({ ...(prefs || {}), essouffle: !on }, `« ${nom} »`)} disabled={!prefs || busy} label={tr(on ? 'ess.notif.on' : 'ess.notif.off', { quoi: nom })}/>
+              </div>); })()}
+            {/* (22 déc., finitions-22dec — Julien : « alerte sur les articles qui stagnent ») « Un article dort » : ÉTEINTE par défaut
+                (seul `push_prefs.dort === true` l'allume), une par article, une par jour au plus — décidé par le serveur (api/_lib/dort-notif.js). */}
+            {(() => { const on = !!(prefs && prefs.dort === true); const nom = tr('dort.notif.titre'); return (
+              <div className="vrm-np-ligne" data-np-dort={on ? 'on' : 'off'}>
+                <span className="vrm-np-lib">{nom}<small>{tr('dort.notif.court')}</small><PourquoiNatif attrs={{ 'data-notif-pourquoi': 'dort' }}>{tr('dort.notif.desc')}</PourquoiNatif></span>
+                <Interrupteur on={on} onClick={() => { const suite = { ...(prefs || {}) }; if (on) delete suite.dort; else suite.dort = true; ecrirePrefs(suite, `« ${nom} »`); }} disabled={!prefs || busy} label={tr(on ? 'ess.notif.on' : 'ess.notif.off', { quoi: nom })}/>
               </div>); })()}
             {/* (1er déc., lot baisse-notif) « Personne n'a vu cette annonce depuis N jours → baisser à X € ? » : ALLUMÉE par défaut
                 (seul `push_prefs.baisse === false` l'éteint), une par annonce et par période — décidé par le serveur (api/_lib/baisse-notif.js). */}
@@ -2449,12 +2586,15 @@ function ActionsReglages({comptes,onOuvrir}) {
 }
 
 function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dark, toggleDark, apparence = null, onApparence = null, notifEnabled, onToggleNotif, ebayCompte = null, ouvrir = null, onOuvert }) {
+  // (24 déc.) 9,99 € Vinted : seul « Mon compte » (profil, abonnement, connexion) ; 9,99 € eBay : sans automatismes ni stock (porteeApp).
+  const porteeReg = usePorteeApp((AUTH.user && AUTH.user.id) || '');
   // (1er nov., VRM vendu à d'autres) « Import des emails Vinted · Date de début »
   // n'agit que sur la boîte du PROPRIÉTAIRE de l'installation : la réception
   // collective (le script Gmail) ne lit pas la date d'un autre vendeur
   // (docs/emails/boite-collective.md). Le montrer à un autre, c'était un réglage
   // qui s'enregistre et ne fait rien : il n'est pas proposé.
   const proprioInst = useEstProprietaire();
+  const estTesteur = useTesteur(enTeteSession);   // (22 déc., canal test) lu côté serveur ; « pas su » ⇒ false
   // (18 déc.) « Aider à améliorer VRM » : allumé sans choix posé (mesure d'audience exemptée, src/usage/regle.js), coupé d'un toucher ;
   // couper efface aussi le lot pas encore envoyé de cet appareil.
   const [usageOn, setUsageOn] = React.useState(() => usageAutorise());
@@ -2470,6 +2610,10 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // sur iPhone il s'affiche comme une alerte système au milieu de rien — c'est
   // exactement ce qui fait « page web bricolée » au lieu d'« application ».
   const [acct, setAcct] = React.useState(null);   // { mode:'email'|'pw'|'out', val, err, busy }
+  // (24 déc., lot comptes-confiance) L'adresse de connexion qui attend sa confirmation : undefined en cours · null pas su · '' aucune.
+  const [emailAttente, setEmailAttente] = React.useState(undefined);
+  const aboStatut = useAboStatut();   // (24 déc.) être prévenu des pannes
+  React.useEffect(() => { let vivant = true; if (AUTH.user) lireEmailEnAttente().then((v) => { if (vivant) setEmailAttente(v); }); return () => { vivant = false; }; }, []);
   // Fenêtre d'action sur le compte (email / mot de passe / déconnexion).
   const AcctSheet = () => {
     // 22 oct. : un changement d'adresse redemandé trop tôt (« after N seconds »)
@@ -2479,7 +2623,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     const resteCode = useSecondesRestantes((acct && acct.finCode) || 0);
     if (!acct) return null;
     const M = acct.mode;
-    const titre = M==='email' ? 'Changer mon e-mail' : M==='pw' ? 'Changer mon mot de passe' : 'Se déconnecter';
+    const titre = M==='email' ? tr('cc.email.titre') : M==='pw' ? 'Changer mon mot de passe' : 'Se déconnecter';
     const close = () => setAcct(null);
     const valider = async () => {
       setAcct(a => ({ ...a, busy:true, err:'' }));
@@ -2504,11 +2648,13 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
         close(); toast(tr('td.motPasseChange'));
         return;
       }
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(acct.val.trim())) { setAcct(a=>({...a,busy:false,err:'Adresse e-mail invalide.'})); return; }
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(acct.val.trim())) { setAcct(a=>({...a,busy:false,err:tr('pmc.err.email')})); return; }
+      if (AUTH.user && String(AUTH.user.email || '').trim().toLowerCase() === acct.val.trim().toLowerCase()) { setAcct(a=>({...a,busy:false,err:tr('cc.email.meme')})); return; }
       if (resteEmail > 0) { setAcct(a=>({...a,busy:false})); return; }
       const r = await authSetEmail(acct.val);
       if (!r.ok) { setAcct(a=>({...a,busy:false,err:r.attente?'':r.error,finAttente:r.attente?Date.now()+r.attente*1000:0})); return; }
-      close(); toast(tr('td.demandeEnvoyeeOuvreLien'));
+      setEmailAttente(r.enAttente || '');
+      close(); toast(tr('cc.email.envoye', { a: r.enAttente || acct.val.trim() }));
     };
     // ⚠️ 30 sept. (Julien) : « le bouton Se déconnecter est trop bas, la barre
     // Leboncoin/Vestiaire passe dessus ». Rendue DANS l'écran, la fenêtre était
@@ -2524,7 +2670,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     return (
       <SheetShell onClose={close} titre={titre} z={10000} data-feuille-compte={M}
         sousTitre={<span data-texte-net="" style={{color:C.muted,lineHeight:1.5,fontFeatureSettings:'"kern" 1, "cv11" 1',fontVariantNumeric:'normal'}}>
-            {M==='email' ? <>Un lien de validation t’est envoyé. <b style={{color:C.text}}>Ton adresse actuelle marche tant qu’il n’est pas ouvert.</b></>
+            {M==='email' ? <span data-email-aide="">{tr('cc.email.aide')} <b style={{color:C.text}}>{tr('cc.email.aideGras')}</b>{AUTH.user && AUTH.user.email ? <span style={{display:'block',marginTop:4}} data-email-actuelle="">{tr('cc.email.actuelle', { a: AUTH.user.email })}</span> : null}</span>
              : M==='pw'  ? <span data-mdp-aide={MDP_MIN}>{tr('reglages.mdp.aide', { n: MDP_MIN })}</span>
              : <>Tes données restent dans ton compte. Seul <b style={{color:C.text}}>ce navigateur</b> est vidé.</>}
         </span>}>
@@ -2535,7 +2681,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
             <input id="vrm-acct-champ" autoFocus type={M==='pw'?'password':'email'} inputMode={M==='email'?'email':undefined}
               autoComplete={M==='pw'?'new-password':'email'} autoCapitalize="none"
               aria-describedby="vrm-acct-vive"
-              placeholder={M==='email'?'nouvelle@adresse.com':undefined}
+              placeholder={M==='email'?tr('cc.email.exemple'):undefined}
               value={acct.val} onChange={e=>setAcct(a=>({...a,val:e.target.value,err:''}))}
               onKeyDown={e=>{ if(e.key==='Enter') valider(); }} className="vrm-fs-champ"
               style={{width:'100%',boxSizing:'border-box',marginTop:6,padding:'13px 14px',fontSize:17,minHeight:44,color:C.text,fontFamily:'inherit'}}/>
@@ -2588,8 +2734,13 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // `ongletsCompte` reste le nom de « il y a un compte VRM » (le texte « Données et conditions » le lit).
   const ongletsCompte = MULTI_USER && !!AUTH.user;
   // La catégorie ouverte (téléphone) : null = le premier écran. Le retour de Stripe ouvre l'abonnement.
-  const [cat, setCat] = React.useState(() => (RETOUR_ABONNEMENT || RETOUR_VUE === 'abonnement') ? 'compte' : RETOUR_VUE === 'compte' ? 'compte' : null);   /* (6 déc.) l'abonnement est rentré dans « Mon compte » */   // (4 déc., A4) l'abonnement a sa catégorie
+  const [cat, setCat] = React.useState(() => (RETOUR_ABONNEMENT || RETOUR_VUE === 'abonnement') ? 'compte' : RETOUR_VUE === 'compte' ? 'compte' : RETOUR_VUE === 'notifications' ? 'notifications' : null);   /* (6 déc.) l'abonnement est rentré dans « Mon compte » */   // (4 déc., A4) l'abonnement a sa catégorie
   const [catActive, setCatActive] = React.useState(null);
+  // (23 déc., navigation « comme Boursorama ») Les réglages d'UN site (`site-<site>`) : ouverts par le « ⋯ » de son espace (la demande
+  // `demandeReglagesSite`, lue au montage et sur `vrm:reglages-site`) ou par sa rangée du général.
+  const [suggReglage, setSuggReglage] = React.useState(() => load(SUGG_CLE, null));
+  const [sitesReglages, setSitesReglages] = React.useState(() => contexteOnglets().sites);
+  React.useEffect(() => { const f = () => setSitesReglages(contexteOnglets().sites); window.addEventListener('vrm:onglets-contexte', f); return () => window.removeEventListener('vrm:onglets-contexte', f); }, []);
   const [surligne, setSurligne] = React.useState(null);   // (17 nov., nouveau design) la rangée trouvée par la recherche, surlignée 2,4 s
   React.useEffect(() => {
     if (!surligne) return undefined;
@@ -2615,7 +2766,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const [autresSitesHisto, setAutresSitesHisto] = React.useState(undefined);
   React.useEffect(() => { let mort = false; lireSitesPresents(lireTout).then((r) => { if (!mort) setAutresSitesHisto(r); }, () => { if (!mort) setAutresSitesHisto(null); }); return () => { mort = true; }; }, []);
   const historiqueUtile = !(autresSitesHisto && !autresSitesHisto.leboncoin && !autresSitesHisto.vestiaire && !(autresSitesHisto.ebay || []).length);
-  const ordiR = useOrdiReglages();          // (12 déc., parametres-propres) pas de barre du bas à l'ordinateur : pas d'« Onglets de la barre »
+  const ordiR = useOrdiReglages();          // (24 déc.) à l'ordinateur, « Onglets de la barre » modifie la tête de la COLONNE (sa barre de l'ordinateur)
   const sansSourisR = useSansSourisReglages(); // ni de « Raccourcis clavier » sur un écran sans souris (téléphone)
   const streamOn = useStream();
   const presentationOn = usePresentation();
@@ -2663,18 +2814,31 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // La catégorie qui range une rangée : lue dans le rangement du DERNIER rendu (un réglage ajouté
   // ailleurs, rangé par le filet de son groupe d'avant, se trouve aussi).
   const rangementRef = React.useRef([]);
-  const categorieDeRangee = (id) => { const c = (rangementRef.current || []).find((x) => x.ids.includes(id)); return c ? c.id : null; };
+  // (24 déc.) Un réglage d'UN site (src/navigation/reglagesSites.js) n'est rendu que dans « Réglages <site> » : son lien (`?reglage=ebay`)
+  // ouvre cette catégorie-là, jamais la catégorie générale qui le nomme encore sans le rendre (banc liens-ecrans n° 34).
+  const categorieDeRangee = (id) => { const rg = rangementRef.current || []; if (estReglageDeSite(id)) { const s = rg.find((x) => x.site && x.ids.includes(id)); if (s) return s.id; } const c = rg.find((x) => x.ids.includes(id)); return c ? c.id : null; };
   // Aller à un réglage (lien profond, conseil, cloche) : sa catégorie, puis son panneau (ou sa rangée).
-  const allerAuReglage = (brut) => { const id = rangeeDuLien(brut); const c = categorieDeRangee(id) || (SOUS_PAGES_V4[id] ? SOUS_PAGES_V4[id].cat : null);   /* (22 déc., admin-visible) une sous-page v4 (« Administration ») se rejoint aussi */ setPousse({ cat: false, sous: false }); setCat(c); ouvrirSous(id, true); return id; };
+  const allerAuReglage = (brut) => { const id = rangeeDuLien(brut); const c = categorieDeRangee(id) || (SOUS_PAGES_V4[id] ? SOUS_PAGES_V4[id].cat : null);   /* (22 déc., admin-visible) une sous-page v4 (« Administration ») se rejoint aussi */ setPousse({ cat: false, sous: false }); setCat(c); if (c && String(c).startsWith('site-')) setCatActive(c); ouvrirSous(id, true); return id; };
   // (21 déc., parametres-clairs) « Voir mes connexions » (Aujourd'hui, premier lancement : src/connexions/Connexions.jsx) :
   // la catégorie demandée AVANT d'arriver ici (lue au montage), ou dite par un événement si Paramètres est déjà ouvert.
   React.useEffect(() => { const servir = () => { const c = window.__vrmCategorieDemandee; if (!c) return; window.__vrmCategorieDemandee = null; setPousse({ cat: false, sous: false }); setSous(null); setCat(c); setCatActive(c); };
     servir(); window.addEventListener('vrm:parametres-categorie', servir); return () => window.removeEventListener('vrm:parametres-categorie', servir); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const ouvrirCategorie = (c) => { setPousse({ cat: true, sous: false }); setSous(null); setCat(c); try { racine.current && racine.current.scrollIntoView({ block: 'start' }); } catch (_) {} };
+  // (23 déc.) Les réglages d'un site : au téléphone, la page de sa catégorie ; à l'ordinateur, sa catégorie dans le volet de droite.
+  // Les deux à la fois (comme `vrm:parametres-categorie`) : au premier rendu, la largeur n'est pas encore lue (`etroit` peut changer).
+  const ouvrirReglagesSite = (site) => { if (!SITES_REGLAGES.includes(site)) return; setPousse({ cat: true, sous: false }); setSous(null); setCat('site-' + site); setCatActive('site-' + site); };
+  const ouvrirSiteRef = React.useRef(ouvrirReglagesSite); ouvrirSiteRef.current = ouvrirReglagesSite;
+  React.useEffect(() => {
+    const f = () => { const s = demandeReglagesSite(true); if (s) ouvrirSiteRef.current(s); };
+    f(); window.addEventListener(EVT_REGLAGES_SITE, f); return () => window.removeEventListener(EVT_REGLAGES_SITE, f);
+  }, []);
   const fermerCategorie = () => { const c = cat; setCat(null); setSous(null); setTimeout(() => { try { const l = racine.current && racine.current.querySelector(`[data-categorie-ouvrir="${c}"]`); if (l) { l.scrollIntoView({ block: 'center' }); l.focus({ preventScroll: true }); } } catch (_) {} }, 0); };
   // (31 oct., soir) Un lien vers l'ancien « eBay → Compte » (`?tab=plat_ebay&section=compte`)
   // ouvre le panneau « Comptes eBay » — une fois, puis la demande est consommée.
-  React.useEffect(()=>{ if(ouvrir==='ebay'&&ebayCompte){ setCat('plateformes'); setSous('ebay'); if(onOuvert) onOuvert(); } /* eslint-disable-next-line */ },[ouvrir,!!ebayCompte]);
+  // ⚠️ (24 déc., réglages par site) Le panneau « ebay » a quitté les panneaux du général (c'est un réglage de SITE, src/navigation/
+  // reglagesSites.js) : `setSous('ebay')` n'ouvrait plus rien. On route vers « Réglages eBay » (site-ebay), où « Comptes eBay » est
+  // rendu — comme le lien `?tab=settings&reglage=ebay` (allerAuReglage). Banc liens-ecrans n° 34 et navigation-tache F.
+  React.useEffect(()=>{ if(ouvrir==='ebay'&&ebayCompte){ allerAuReglage('ebay'); if(onOuvert) onOuvert(); } /* eslint-disable-next-line */ },[ouvrir,!!ebayCompte]);
   // (6 nov.) Un conseil ouvre un panneau (« Voir comment ») : `DEMANDE_REGLAGE_SOUS`.
   React.useEffect(()=>{ const servir=()=>{ const id=DEMANDE_REGLAGE_SOUS.id; if(!id) return; DEMANDE_REGLAGE_SOUS.id=null; /* (15 nov.) la catégorie du réglage d'abord (src/parametres/categories.js), puis son panneau. */ const r=allerAuReglage(id); setTimeout(()=>{ try{ const el=document.querySelector(`[data-sous-ouvrir="${r}"]`)||document.querySelector(`[data-sous-panneau="${r}"]`); if(el&&el.getClientRects().length) el.scrollIntoView({block:'center'}); }catch(_){} },60); }; servir(); window.addEventListener('vrm:reglage-sous',servir); return ()=>window.removeEventListener('vrm:reglage-sous',servir); /* eslint-disable-next-line */ },[]);
   // (6 nov.) La notification « problème signalé » ouvre la liste (propriétaire seul).
@@ -2691,7 +2855,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // ── Les valeurs dites à droite des lignes : lues dans LEUR réglage, jamais
   //    recalculées (§11). Relues à chaque rendu (fermer un sous-écran en est un).
   const valNumeros = (() => { const p = prefixeNumeros(); return p ? tr('rg17.num.serie', { p }) : tr('rg17.num.chiffres'); })();
-  const lireMethodeBrute = () => ({ numeroEcrit: load(CLE_QUI, null), prefixe: load(CLE_PREFIXE, ''), etiquetage: load(CLE_ETIQUETAGE, null) });
+  const lireMethodeBrute = () => ({ numeroEcrit: load(CLE_QUI, null), prefixe: load(CLE_PREFIXE, ''), etiquetage: load(CLE_ETIQUETAGE, null), modele: load('vrm_modele_numeros', null), depart: load('vrm_etiquetage_depart', null) });
   const valEtiquetage = (() => { const m = methodeDe(lireMethodeBrute()); return tr(m.qui === 'moi' ? 'etq.resume.moi' : m.serie === 'lettre' ? 'etq.resume.lettre' : 'etq.resume.chiffres', { l: m.lettre }); })();
   // Les écritures de la méthode : la lettre passe par la copie locale (lue tout de suite par les champs N°, comme
   // NumerosSetting) ; chaque clé prévient ceux qui l'écoutent. Une clé hors CLES_METHODE n'est JAMAIS écrite.
@@ -2887,6 +3051,13 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       { id:'copieannonces', type:'panneau', ic:'save', lib:tr('reglages.copieannonces.lib'), desc:tr('reglages.copieannonces.desc'), data:{ 'data-reglage-copieannonces':'' }, el:<CopieAnnonces comptes={comptes||[]}/> },
       // (31 oct., soir) L'ancien « eBay → Compte » : connexion et comptes eBay reliés.
       ebayCompte && { id:'ebay', type:'panneau', ic:'shop', lib:tr('reglages.ebay.lib'), desc:tr('reglages.ebay.desc'), el:ebayCompte },
+      // (23 déc., navigation « comme Boursorama ») Les RÉPONSES SUGGÉRÉES, un interrupteur PAR SITE (Julien : « l'agent IA seulement sur les
+      // messages eBay et pas sur Vinted ») — la clé et le défaut d'avant (src/messages/suggestionsSites.js : Vinted allumé, eBay éteint).
+      // Rangées des réglages de leur site (src/navigation/reglagesSites.js) : jamais rendues dans le général.
+      ...['vinted', 'ebay'].map((site) => { const on = suggestionsAllumees(suggReglage, site); return { id:'suggestions-' + site, type:'switch', ic:'messages', lib:tr('esp.r.sugg.lib'), desc:tr(on ? 'esp.r.sugg.on' : 'esp.r.sugg.off'), on,
+        onClick:() => { const r = poserSuggestions(suggReglage, { site, allume: !on }); setSuggReglage(r); save(SUGG_CLE, r); }, data:{ 'data-reglage-suggestions': site, 'data-reglage-on': on ? 'on' : 'off' } }; }),
+      // Le lien du général vers les réglages de chaque site PROUVÉ (« Réglages Vinted ›, Réglages eBay › »).
+      ...sitesNiveau1(sitesReglages).map((site) => ({ id:'reglages-' + site, type:'nav', ic:'settings', lib:tr('esp.p.reglages.' + site), desc:tr('esp.r.lien.desc'), onClick:() => ouvrirReglagesSite(site), data:{ 'data-reglages-site-lien': site } })),
       // (20 nov. soir) Les rangées par plateforme ont quitté la barre de gauche : les recherches et alertes eBay s'ouvrent d'ici.
       // (28 nov., lot ebay-automatismes) eBay › Automatismes : chacun éteint par défaut, réglé par compte eBay.
       // (4 déc., A4) Les automatismes de l'extension (Vinted, Leboncoin, Vestiaire) : UNE rangée de la catégorie « Automatismes et
@@ -2941,6 +3112,11 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // quand l'app est OUVERTE (ventes comptabilisées, factures reçues).
       // (10 nov., lot H) Les échéances LUES dans le calendrier du téléphone (lien .ics secret).
       AUTH.user && { id:'agenda', type:'panneau', ic:'target', lib:tr('reglages.agenda.lib'), desc:tr('reglages.agenda.desc'), data:{ 'data-reglage-agenda':'' }, el:<AgendaEcheances enTete={enTeteSession} toast={toast} confirmer={askConfirm}/> },
+      // (24 déc., lot comptes-confiance) Être prévenu des pannes de vrm.center/statut, par e-mail (opt-in, désinscription en un clic).
+      AUTH.user && { id:'statut-abo', type:'switch', ic:'clocheSonne', lib:tr('cc.statut.lib'),
+        desc: aboStatut.abo === null ? tr('cc.statut.pasSu') : tr('cc.statut.desc'),
+        on: aboStatut.abo === true, onClick: aboStatut.basculer,
+        data:{ 'data-reglage-statut-abo': aboStatut.abo === true ? 'on' : aboStatut.abo === false ? 'off' : aboStatut.abo === null ? 'pas-su' : 'lecture' } },
       { id:'alertes', type:'switch', ic:'alert', lib:tr('reglages.alertes.lib'), desc:tr('reglages.alertes.desc'), on:!!notifEnabled, onClick:onToggleNotif, data:{ 'data-reglage-alertes': notifEnabled ? 'on' : 'off' } },
       // (14 nov., ext. 5.377) « L'extension a capté » : le petit message sur le site et ici — le même réglage que la carte du logo.
       // (11 déc., lot decisions-expliquees) « VRM a décidé » : la feuille qui dit chaque décision automatique, une fois.
@@ -2966,6 +3142,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     ], pied: <button type="button" className="vrm-lien-action vrm-set-lien" data-reglage-organisation="" onClick={()=>setTab('organisation')}>{tr('ecran.organisation')}<Icon name="chevron" size={13}/></button>},
     // (3 nov.) Les textes types insérés en un tap dans une description.
     { id:'annonces-reglages', titre:tr('reglages.groupe.annonces-reglages'), items:[
+      ProtegerPrixR && { id:'proteger-prix', type:'panneau', nu:true, ic:'prixGarde', lib:tr('pmc.l.protegerPrix'), desc:tr('pmc.d.protegerPrix'), data:{ 'data-reglage-proteger-prix':'' },
+        el:<React.Suspense fallback={null}><ProtegerPrixR load={load} save={(k, v) => { ecrireCopieLocale(k, v); save(k, v); }}/></React.Suspense> },
       // (4 déc., chantier F1) « Offres acceptées seules » : UN écran, un interrupteur par site et par compte, éteints par défaut.
       { id:'offres-auto-sites', type:'panneau', nu:true, ic:'offreAuto',   /* (6 déc.) 'prixmarche' n'est pas dans ICON_PATHS : rien n'était dessiné */ lib:tr('oas.lib'), desc:tr('oas.desc'), data:{ 'data-reglage-offres-auto':'' },
         el:<React.Suspense fallback={null}><OffresAutoUnEcran load={load} save={(k, v) => { ecrireCopieLocale(k, v); save(k, v); }} confirm={askConfirm} headers={enTeteSession} toast={toast}
@@ -3001,7 +3179,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // Ma journée (et de chaque carte qui la montre) lit CE réglage (`vrm_objectif_mois`, synchronisé).
       // (11 nov., lot journee-perso) Ma journée : montrer, cacher, ranger ses cartes (src/journeePerso.js) — synchronisé.
       // (9 déc., onglets-au-choix) Les onglets de la barre du bas (téléphone) et l'ordre de la colonne (ordinateur) : la feuille « Modifier ».
-      !ordiR && { id:'onglets-barre', type:'action', ic:'ongletsBas', lib:tr('onglets.reglage.lib'), desc:tr('onglets.reglage.desc'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:onglets-modifier')); } catch (_) {} }, data:{ 'data-onglets-modifier-ouvrir':'reglages' } },
+      // (24 déc., coordinateur : « Modifier la barre » joignable depuis les Réglages à l'ordinateur) Téléphone : la barre du bas ; ordinateur :
+      // la tête de la colonne — la même feuille, SA barre de CET appareil (App.jsx `appareilBarre`, téléphone et ordinateur séparés).
+      { id:'onglets-barre', type:'action', ic:'ongletsBas', lib:tr('onglets.reglage.lib'), desc:tr(ordiR ? 'onglets.reglage.descOrdi' : 'onglets.reglage.desc'), onClick:()=>{ try { window.dispatchEvent(new CustomEvent('vrm:barre-modifier', { detail: { barre: 'n1' } }));   /* (24 déc.) « Modifier la barre » du niveau 1 (src/navigation/espaces.js) */ } catch (_) {} }, data:{ 'data-onglets-modifier-ouvrir':'reglages' } },
       { id:'ma-journee', type:'panneau', nu:false,   /* (15 déc., zéro défaut) ses listes sont déjà des cartes : sans carte autour, le nom tient sur une ligne */ ic:'soleilLevant', lib:tr('reglages.ma-journee.lib'), desc:tr('reglages.ma-journee.desc'), data:{ 'data-reglage-journee-perso':'' }, el:<JourneePersoSetting/> },
       // (17 déc., accueil-perso) L'ordre des sites d'Aujourd'hui : automatique (là où il vend le plus, 90 jours) ou à la main (src/accueilSites.js).
       { id:'ordre-sites', type:'panneau', nu:false, ic:'plateformes', lib:tr('ordreSites.lib'), desc:tr('ordreSites.desc'), val: ordreSitesR.source === 'choix' ? tr('ordreSites.main') : tr('ordreSites.auto'), data:{ 'data-reglage-ordre-sites': ordreSitesR.source === 'choix' ? 'main' : 'auto' }, el:<OrdreSitesSetting/> },
@@ -3040,6 +3220,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       !(sansSourisR && etroit) && { id:'raccourcis-clavier', type:'action', ic:'clavier', lib:tr('reglages.raccourcis-clavier.lib'), desc:tr('reglages.raccourcis-clavier.desc'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:raccourcis-clavier')); } catch (_) {} }, data:{ 'data-reglage-raccourcis-clavier':'' } },
     ]},
     { id:'sauvegarde', avance:true, titre:tr('reglages.groupe.sauvegarde'), items:[
+      // (23 déc., Julien : « un mode gratuit, 9,99, 19,99 et 24,99 … on est que sur mon compte administrateur ») « Voir comme » : propriétaire seul (le serveur refuse tout autre compte).
+      proprioInst && { id:'voir-comme', type:'panneau', nu:true, ic:'scanEye', lib:tr('vc.titre'), desc:tr('vc.desc'), data:{ 'data-reglage-voir-comme':'' }, el:<ChoixVoirComme ecran="reglages"/> },
       { id:'securite', type:'panneau', ic:'shield', lib:tr('parametres.securiteDonnees.lib'), desc:tr('parametres.securiteDonnees.desc'), data:{ 'data-reglage-securite-donnees':'' }, el:<SecuriteSetting/> },
       { id:'donnees', type:'action', ic:'doc', lib:tr('reglages.donnees.lib'), desc:tr('reglages.donnees.desc'), onClick:exporterMesDonnees, data:{ 'data-exporter-donnees':'' } },
       // (22 déc., concurrents-vinted) « Ouvrir dans Google Sheets » : un CSV par feuille, prêt à importer, à côté de l'export.
@@ -3134,6 +3316,10 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (le serveur refuse tout autre compte).
       // (9 nov.) Le tableau de bord du PROPRIÉTAIRE (src/composants/TableauProprietaire.jsx) : lui seul
       // voit l'entrée, et la route refuse tout autre compte (403).
+      // (22 déc., canal test) Administration → « En test » : nouveautés en test, testeurs, « Valider pour tous », « Retirer » — la route refuse tout autre compte (403).
+      proprioInst && { id:'canal-en-test', type:'panneau', nu:true, ic:'fiole', lib:tr('canal.adm.lib'), desc:tr('canal.adm.desc'), data:{ 'data-reglage-canal-en-test':'' }, el:<div style={{padding:'8px 16px 12px'}}><EnTestAdmin entetes={enTeteSession} Bouton={Bouton} confirmer={askConfirm}/></div> },
+      // (22 déc., canal test) « Canal test » : aux TESTEURS seuls (le serveur l'a dit pour cette session) — le paquet de l'extension en test.
+      estTesteur && { id:'canal-testeur', type:'panneau', nu:true, ic:'eprouvette', lib:tr('canal.t.lib'), desc:tr('canal.t.desc'), data:{ 'data-reglage-canal-testeur':'' }, el:<CanalTesteur entetes={enTeteSession} versionPublique={EXT_ATTENDUE} versionInstallee={vmrExtVersion() || ''}/> },
       proprioInst && { id:'pilotage', type:'panneau', nu:true, ic:'euro', lib:tr('reglages.pilotage.lib'), desc:tr('reglages.pilotage.desc'), data:{ 'data-reglage-pilotage':'' }, el:<TableauProprietaire entetes={enTeteSession} PanneEl={EtatPanne} ouvrirReglage={(id)=>{ DEMANDE_REGLAGE_SOUS.id=id; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }}/> },
       // (18 déc.) « Pilotage » : comment VRM est utilisé (src/composants/PilotageUsage.jsx) — la route refuse tout autre compte (403).
       proprioInst && { id:'pilotage-usage', type:'panneau', nu:true, ic:'usage', lib:tr('reglages.pilotageUsage.lib'), desc:tr('reglages.pilotageUsage.desc'), data:{ 'data-reglage-pilotage-usage':'' }, el:<React.Suspense fallback={null}><VueEnsemble entetes={enTeteSession}/><PilotageUsage entetes={enTeteSession}/></React.Suspense> },
@@ -3151,6 +3337,10 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       AUTH.user && !proprioInst && { id:'mon-avis', type:'panneau', nu:true, ic:'avisBulle', lib:tr('avis.mien.lib'), desc:tr('avis.mien.desc'), data:{ 'data-reglage-mon-avis':'' }, el:<MonAvisApp/> },
       proprioInst && { id:'avis-clients', type:'panneau', nu:true, ic:'avisListe', lib:tr('avis.proprio.lib'), desc:tr('avis.proprio.desc'), data:{ 'data-reglage-avis-clients':'' }, el:<AvisProprioApp/> },
       proprioInst && { id:'demandes-aide', type:'panneau', nu:true, ic:'more', lib:tr('reglages.demandesAide.lib'), desc:tr('reglages.demandesAide.desc'), data:{ 'data-reglage-demandes-aide':'' }, el:<><ConfigDiscordAide entetes={enTeteSession}/><DemandesAideRecues entetes={enTeteSession} Bouton={Bouton} PanneEl={EtatPanne}/></> },
+      // (24 déc., 55 · 56 · 75) SES demandes, les réponses de VRM, et l'accès du support en lecture seule (30 min, journal, révocable).
+      AUTH.user && !proprioInst && { id:'mes-demandes', type:'panneau', nu:true, ic:'bulleQuestion', lib:tr('sup.mes.lib'), desc:tr('sup.mes.desc'), data:{ 'data-reglage-mes-demandes':'' }, el:<MesDemandesAide entetes={enTeteSession} Bouton={Bouton}/> },
+      // (24 déc., 100) La boîte à idées : chacun propose et vote ; le propriétaire pose un statut.
+      AUTH.user && { id:'boite-idees', type:'panneau', nu:true, ic:'vote', lib:tr('sup.id.lib'), desc:tr('sup.id.desc'), data:{ 'data-reglage-boite-idees':'' }, el:<BoiteIdees entetes={enTeteSession} Bouton={Bouton}/> },
       // (11 nov., agent2-cloisonnement) Le parcours d'un nouveau vendeur joué sur des comptes FICTIFS (src/simulationCompte.js) : propriétaire seul.
       // (15 nov.) « Ce que voit un nouveau » : l'aperçu en bac à sable et où s'arrêtent les vrais inscrits (403 à tout autre compte).
       proprioInst && { id:'nouveaux-comptes', type:'panneau', nu:true, ic:'nouveauCompte', lib:tr('nc.lib'), desc:tr('nc.desc'), data:{ 'data-reglage-nouveaux-comptes':'' }, el:<NouveauxComptes entetes={enTeteSession}/> },
@@ -3202,7 +3392,11 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       { id:'equipe', type:'panneau', ic:'invite', lib:tr('reglages.equipe.lib'), desc:tr('reglages.equipe.desc'), el:<EquipeSetting/>, bientot: !modeEquipeOuvert() },
     ]},
     { id:'connexion', titre:tr('reglages.groupe.connexion'), items:[
-      AUTH.user && { id:'email', type:'nav', ic:'arobase', lib:tr('reglages.email.lib'), onClick:()=>{ setAcct({ mode:'email', val:'', err:'', busy:false }); } },
+      AUTH.user && { id:'email', type:'nav', ic:'arobase', lib:tr('reglages.email.lib'),
+        // (24 déc., lot comptes-confiance) L'adresse en attente de confirmation est DITE (le lien part à la nouvelle adresse).
+        desc: emailAttente ? tr('cc.email.enAttente', { a: emailAttente }) : undefined,
+        data: { 'data-email-en-attente': emailAttente ? '1' : emailAttente === null ? 'pas-su' : '0' },
+        onClick:()=>{ setAcct({ mode:'email', val:'', err:'', busy:false }); } },
       AUTH.user && { id:'motdepasse', type:'nav', ic:'key', lib:tr('reglages.motdepasse.lib'), onClick:()=>{ setAcct({ mode:'pw', val:'', err:'', busy:false }); } },
       // Double vérification (TOTP) — facultative, sur SON clic (16 octobre).
       // (4 nov.) Les appareils où VRM est ouvert, et « Se déconnecter partout ».
@@ -3253,10 +3447,19 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     else if (COURTES_6.has(it.id) && typeof it.desc === 'string') o.descCourte = true;
     return o;
   };
-  const groupes = [...GROUPES_COMPTE, ...GROUPES_REGLAGES].filter(Boolean)
+  const groupesTous = [...GROUPES_COMPTE, ...GROUPES_REGLAGES].filter(Boolean)
     .map((g) => ({ ...g, items: g.items.filter(Boolean).map(nomme6) }));
+  // ⚠️ (23 déc., navigation « comme Boursorama » — Julien : « toutes les fonctionnalités d'eBay dans eBay ») UN RÉGLAGE À UN SEUL
+  // ENDROIT : une rangée de site (src/navigation/reglagesSites.js) sort du général et n'est rendue que dans les réglages de SON site
+  // (`site-<site>`), la MÊME rangée (son id, son composant, ses clés : rien n'est réécrit). Audit : audit-reglages-sites (R4).
+  const groupes = groupesTous.map((g) => ({ ...g, items: g.items.filter((it) => !estReglageDeSite(it.id)) }));
+  const catsSite = (() => {
+    const par = new Map(); for (const g of groupesTous) for (const it of g.items) if (it && estReglageDeSite(it.id) && !par.has(it.id)) par.set(it.id, it);
+    return SITES_REGLAGES.map((site) => { const items = idsDuSite(site).map((id) => par.get(id)).filter(Boolean);
+      return { id: 'site-' + site, ic: 'gear', expert: false, site, groupes: [{ id: 'site-' + site + '-g', titreCle: null, items }], ids: items.map((it) => it.id) }; });
+  })();
   const categories = rangerParCategorie(groupes);
-  rangementRef.current = categories;
+  rangementRef.current = [...categories, ...catsSite];   // (24 déc.) un lien vers un réglage de site trouve « Réglages <site> »
   // (17 nov., nouveau design — Julien : « c'est beau mais les cases sont dispersées partout ») NEUF SECTIONS, dans l'ordre des
   // Réglages d'iOS : Compte · Plateformes et comptes · Ventes et colis · Stock et numéros · Argent et compta · Apparence et
   // langue · Notifications · Sécurité et données · Aide. « Sécurité des comptes » et « Sécurité des données » (le panneau
@@ -3275,7 +3478,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     for (const [k, c] of [...par]) par.set(k, { ...c, groupes: c.groupes.map((g) => ({ ...g, items: g.items.filter((it) => it && it.id !== 'sombre').map((it) => (NOMS_V2[it.id] ? { ...it, lib: tr(NOMS_V2[it.id][0]), desc: tr(NOMS_V2[it.id][1]), descCourte: true } : it)) })) });
     const connus = ORDRE_V2.map((id) => par.get(id)).filter(Boolean);
     const restes = categories.filter((c) => !ORDRE_V2.includes(c.id) && c.id !== 'securite-comptes' && c.id !== 'donnees');
-    return [...connus, ...restes];
+    // (23 déc.) Les réglages de chaque site : joignables (page, recherche) mais jamais dans la liste du général (`ordreV4`).
+    return [...connus, ...restes, ...catsSite].filter((c) => reglageOuvertIci(porteeReg, c.id));
   })();
   const idV2 = (id) => (id === 'securite-comptes' || id === 'donnees' ? 'securite-donnees' : id);
   const sectionDeRangee = (id) => { const c = catsV2.find((x) => Array.isArray(x.ids) && x.ids.includes(id)); return c ? c.id : null; };
@@ -3283,7 +3487,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const allerARangee = (id) => { const sec = sectionDeRangee(id); setRechercheReglage(''); if (etroit) ouvrirCategorie(sec); else setCatActive(sec); setSurligne(id); };
   const TITRES_V2 = { plateformes: 'v2.pm.cat.plateformes', argent: 'v2.pm.cat.argent', 'securite-donnees': 'v2.pm.cat.securite', aide: 'v2.pm.cat.aide' };
   // (9 déc., maquettes v4 validées) Les noms des catégories sont ceux des maquettes (« Plateformes », « Extension », « Données »…).
-  const titreCat = (id) => tr(`v4.pm.cat.${idV2(id)}`);
+  const titreCat = (id) => (/^site-/.test(String(id)) ? tr('esp.p.reglages.' + String(id).slice(5)) : tr(`v4.pm.cat.${idV2(id)}`));
   // ── LA v4 (9 déc., maquettes 25–45) : les MÊMES rangées, rangées comme les maquettes (src/parametres/categories.js `PAGES_V4`),
   // avec leurs noms courts (`NOMS_V4`). Deux rangées de plus, qui ouvrent un écran déjà là : « Parrainage » (Mon compte, l'ancienne
   // tuile du Menu) et « Organisation » (Ventes et colis › Stock, l'ancien lien sous le groupe, CLAUDE.md §3).
@@ -3421,6 +3625,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // Ce qui se pose en tête d'une catégorie (et seulement là) : le profil et la double vérification dans
   // « Mon compte », ce qui reste à terminer (adresses e-mail) dans « Mes plateformes ».
   const teteCategorie = (id) => {
+    // (23 déc.) Un site sans réglage propre (Leboncoin, Vestiaire : « Bientôt ») le DIT, jamais une page vide ; et les autres renvoient au général.
+    if (/^site-/.test(String(id))) { const c = catsSite.find((x) => x.id === id); return <p className="vrm-pm-site-note" data-reglages-site-note={c && c.ids.length ? 'general' : 'vide'} style={{ color: C.muted, margin: '4px 0 12px' }}>{tr(c && c.ids.length ? 'esp.r.note' : 'esp.r.vide')}</p>; }
     if (id === 'compte') return <>{AUTH.user ? profil : null}</>;   /* (21 nov., ux-reglages, CLAUDE.md §2.10) la carte « Protège ton compte » (un reproche récurrent) n’est plus montrée : la rangée « Double vérification · Désactivée › » dit l’état */
     if (id === 'plateformes') return <div className="vrm-pf-set-afaire" data-pf-set-afaire=""><ActionsReglages comptes={comptes||[]} onOuvrir={id2=>id2==='comptes'?setTab('vintedaccounts'):id2==='adresses'?(ouvrirEmailsRelier('reception'),setTab('emails')):allerAuReglage(id2)}/></div>;
     return null;
@@ -3430,7 +3636,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // ce qu'on ouvre rarement. Les mêmes catégories, les mêmes `data-categorie-ouvrir`, le même geste — rien n'est retiré.
   const SECTIONS_PM = SECTIONS_PARAMETRES;   // src/parametres/categories.js
   // (9 déc., v4) L'ordre de la maquette 25 ; une catégorie qu'elle ne nomme pas vient à la fin (jamais perdue).
-  const ordreV4 = (liste) => [...ORDRE_V4.map((id) => liste.find((c) => idV2(c.id) === id)).filter(Boolean), ...liste.filter((c) => c.id !== 'compte' && !ORDRE_V4.includes(idV2(c.id)))];
+  const ordreV4 = (liste) => [...ORDRE_V4.map((id) => liste.find((c) => idV2(c.id) === id)).filter(Boolean), ...liste.filter((c) => c.id !== 'compte' && !/^site-/.test(c.id) && !ORDRE_V4.includes(idV2(c.id)))];
   const sectionsPm = (liste) => {
     const places = new Set(['compte', ...SECTIONS_PM.flatMap(([, ids]) => ids)]);
     const restes = liste.filter((c) => !places.has(idV2(c.id)));
@@ -3439,7 +3645,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const offreCompte = () => { const pl = (reglePlanCourante() || {}).plan; return PLANS_NOMMES.includes(pl) ? tr('offres.nom.' + pl) : ''; };
   const avatarMoi = (c, taille) => (AUTH.user ? <AvatarCompte key={AUTH.user.id} owner={AUTH.user.id} headers={enTeteSession} lettre={String(AUTH.user.email || '?').slice(0, 1).toUpperCase()}/> : <Icon name={c.ic} size={taille}/>);
   // La carte du compte : l'avatar, l'adresse de connexion, « Mon compte · Solo » (l'offre : `reglePlanCourante`, pas su ⇒ rien).
-  const texteMoi = (c) => { const o = offreCompte(); const prenom = String(load('vrm_prenom', '') || '').trim(); return <><span className="vrm-pm-moi-mail vrm-sensible" data-moi-adresse="">{AUTH.user ? (prenom || AUTH.user.email) : titreCat(c.id)}</span><span className="vrm-pm-moi-sous" data-moi-offre={o ? o.toLowerCase() : ''}>{AUTH.user ? [titreCat(c.id), o].filter(Boolean).join(' · ') : tr(`parametres.cat.${c.id}.desc`)}</span></>; };
+  // (23 déc., parametres-coherence) Sous l'adresse : le NOM de l'offre seul (« Compte et abonnement · … » coupait les deux lignes à 390).
+  const texteMoi = (c) => { const o = offreCompte(); const prenom = String(load('vrm_prenom', '') || '').trim(); return <><span className="vrm-pm-moi-mail vrm-sensible" data-moi-adresse="">{AUTH.user ? (prenom || AUTH.user.email) : titreCat(c.id)}</span><span className="vrm-pm-moi-sous" data-moi-offre={o ? o.toLowerCase() : ''}>{AUTH.user ? (o || titreCat(c.id)) : tr(`parametres.cat.${c.id}.desc`)}</span></>; };
   const rangeeMoiV2 = (c) => (
     <RangeeTouchable key={c.id} className="v2-pm-rangee vrm-pm-moi" onClick={() => ouvrirCategorie(c.id)} attrs={{ 'data-categorie-ouvrir': c.id, 'data-vue': 'compte', 'data-categorie-contient': ` ${c.ids.join(' ')} ` }}>
       <span className="v2-pm-ic v2-pm-av" aria-hidden="true" data-pm-cat={c.id}>{avatarMoi(c, 18)}</span>
@@ -3521,9 +3728,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const q = rechercheReglage.trim();
   // La recherche : dans TOUTES les catégories (avant : l'onglet « Réglages » seul) ; le nom de la
   // catégorie et celui du groupe comptent (« argent » trouve le statut, l'URSSAF, les prix d'achat).
-  const resultats = q ? filtrerReglages((designV2 ? catsV2 : categories).flatMap((c) => c.groupes.map((g) => ({ id: g.id, titre: [titreCat(c.id), g.titreCle ? tr(g.titreCle) : (g.titre || '')].filter(Boolean).join(' · '), items: g.items }))), q) : null;
+  const resultats = q ? filtrerReglages((designV2 ? catsV2 : [...categories, ...catsSite]).flatMap((c) => c.groupes.map((g) => ({ id: g.id, titre: [titreCat(c.id), g.titreCle ? tr(g.titreCle) : (g.titre || '')].filter(Boolean).join(' · '), items: g.items }))), q) : null;
   const nTrouves = resultats ? resultats.reduce((n, g) => n + g.items.length, 0) : 0;
-  const catOuverte = etroit && cat ? (designV2 ? catsV2.find((c) => c.id === idV2(cat)) : categories.find((c) => c.id === cat)) || null : null;
+  const catOuverte = etroit && cat ? (designV2 ? catsV2.find((c) => c.id === idV2(cat)) : [...categories, ...catsSite].find((c) => c.id === cat)) || null : null;
   // (22 nov., bugs-totale) La barre du haut du téléphone disait « ‹ Menu » au-dessus du « ‹ Paramètres » de la page (deux
   // retours, deux destinations). Une page de Paramètres ouverte le dit à la barre, qui porte alors SON retour (le même
   // libellé, le geste retour) ; celui de la page se tait au téléphone (styles-reglages.css).
@@ -3625,6 +3832,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
         <div className="vrm-set-tete"><h2 className="vrm-set-h1" style={{color:C.text}} aria-hidden="true" data-titre-visuel="">{tr('ecran.settings')}</h2>{PHRASES_ECRAN.settings ? <span className="vrm-pf-set-aide" data-phrase-ecran="settings" title={phraseEcranLangue('settings', null, langueCourante(), tr)}><AideEcran cle="settings"/></span> : null}<StatutSauvegardeReglages/></div>
         <ChampRecherche valeur={rechercheReglage} onChange={setRechercheReglage} placeholder={designV2 ? tr('v2.pm.chercher') : tr('parametres.recherche.placeholder')} label={tr('reglages.recherche.label')} micro voix="brut" className="vrm-set-recherche" data-recherche-reglages=""/>
         <ReglagesPasLus/>
+        {/* (22 déc., canal test) la nouveauté d'ESSAI du canal : vue des testeurs seuls (src/canal/CanalTesteur.jsx). */}
+        <EssaiCanal entetes={enTeteSession}/>
       </>)}
 
 
@@ -3678,7 +3887,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
             {sommaireBureau()}
             <div className="vrm-pm-contenu">{designV2
               ? (() => { const c = catsV2.find((x) => x.id === idV2(catActive || cat || 'compte')) || catsV2[0]; return c ? <div data-v2-pm-section={c.id}>{ecranCategorie(c, { avecTitre: true })}</div> : null; })()
-              : categories.map((c) => ecranCategorie(c, { avecTitre: true }))}</div>
+              : (/^site-/.test(String(catActive || '')) ? catsSite.filter((c) => c.id === catActive) : categories).map((c) => ecranCategorie(c, { avecTitre: true }))}</div>
           </div>
         )}
       </>}
@@ -3755,6 +3964,22 @@ async function choisirResiliation(reprendre) {
     return { ok: false, message: (j && j.message) || "Stripe n'a pas répondu. Réessaie dans un instant." };
   } catch (_) { return { ok: false, message: 'Pas de connexion. Réessaie dans un instant.' }; }
 }
+// (23 déc., Julien : « Oui, 1 à 3 mois ») LA PAUSE : la demander (1, 2 ou 3 mois) ou la retirer (« Reprendre maintenant »,
+// « Annuler la pause »). Le serveur décide tout (api/_lib/pause-abonnement.js) ; ici, la réponse seulement.
+async function demanderPause(mois) {
+  try {
+    const r = await fetch('/api/compte?mode=pause', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ mois }) });
+    const j = await r.json().catch(() => ({}));
+    return r.ok && j && j.ok ? { ok: true } : { ok: false, raison: (j && j.raison) || null, message: (j && j.message) || null };
+  } catch (_) { return { ok: false, message: null }; }
+}
+async function retirerPause() {
+  try {
+    const r = await fetch('/api/compte?mode=reprendre-pause', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: '{}' });
+    const j = await r.json().catch(() => ({}));
+    return r.ok && j && j.ok ? { ok: true, enCours: !!j.enCours } : { ok: false, message: (j && j.message) || null };
+  } catch (_) { return { ok: false, message: null }; }
+}
 const montantLisible = (n, devise) => {
   if (!Number.isFinite(Number(n))) return '—';
   try { return Number(n).toLocaleString(localeCourante(), { style: 'currency', currency: String(devise || 'eur').toUpperCase() }); }
@@ -3806,7 +4031,7 @@ function DoubleVerification({ onEtat } = {}) {
   const champ = { width:150, boxSizing:'border-box', border:`1px solid ${C.border}`, borderRadius:12, padding:'10px 12px', fontSize:17, letterSpacing:4, textAlign:'center', background:C.bg, color:C.text, outline:'none', fontFamily:'inherit', fontVariantNumeric:'tabular-nums' };
   const champNom = { width:'100%', maxWidth:260, boxSizing:'border-box', border:`1px solid ${C.border}`, borderRadius:12, padding:'10px 12px', fontSize:17, background:C.bg, color:C.text, outline:'none', fontFamily:'inherit', minHeight:44 };
   const txt = { fontSize:13, color:C.muted, lineHeight:1.55 };
-  const PASSU = "Le service de connexion ne répond pas — rien n'a changé. Réessaie dans un instant.";
+  const PASSU = tr('mfa2.passu');
   // Le champ « nom » se remplit d'une proposition libre dès qu'on sait ce qui
   // existe (jamais par-dessus ce qu'il a tapé).
   React.useEffect(() => { if (f && !nom) setNom(nomParDefaut(f.verifies, f.verifies.length > 0)); }, [f]);
@@ -3816,7 +4041,7 @@ function DoubleVerification({ onEtat } = {}) {
     if (busy || !f) return;
     const ajout = verifies.length > 0;
     const n = String(nom || '').trim().slice(0, NOM_APPAREIL_MAX) || nomParDefaut(verifies, ajout);
-    if (nomAppareilPris(n, verifies)) { setMsg({ t: `Tu as déjà un appareil nommé « ${n} » : choisis un autre nom, pour savoir lequel retirer le jour où il le faudra.`, ton: 'err' }); return; }
+    if (nomAppareilPris(n, verifies)) { setMsg({ t: tr('mfa2.nomPris', { nom: n }), ton: 'err' }); return; }
     setBusy(true); setMsg(null);
     // Un essai d'activation laissé en plan (facteur non vérifié) bloquerait le
     // suivant : on le retire d'abord (un facteur non vérifié ne protège rien).
@@ -3828,9 +4053,9 @@ function DoubleVerification({ onEtat } = {}) {
       const brut = String((r.json && (r.json.code || r.json.error_code)) || '') + ' ' + String((r.json && (r.json.msg || r.json.message)) || '');
       if (mfaInjoignable(r)) setMsg({ t: PASSU, ton: 'passu' });
       else if (r.status === 429) setMsg({ t: MFA_TROP() + ' ' + tr('cx.mfa.rienChange'), ton: 'err' });
-      else if (/name_conflict|friendly name/i.test(brut)) setMsg({ t: `Le service de connexion connaît déjà un appareil nommé « ${n} » : choisis un autre nom. Rien n'a changé.`, ton: 'err' });
-      else if (r.status === 403 || /insufficient_aal|aal2/i.test(brut)) setMsg({ t: "Pour ajouter un appareil, VRM doit d'abord revérifier ton code : déconnecte-toi, reconnecte-toi (mot de passe + code), puis réessaie. Rien n'a changé.", ton: 'err' });
-      else setMsg({ t: (r.json && (r.json.msg || r.json.message)) ? `Le service de connexion a refusé : « ${r.json.msg || r.json.message} ». Rien n'est activé.` : `Le service de connexion a refusé (erreur ${r.status}). Rien n'est activé.`, ton: 'err' });
+      else if (/name_conflict|friendly name/i.test(brut)) setMsg({ t: tr('mfa2.nomConflit', { nom: n }), ton: 'err' });
+      else if (r.status === 403 || /insufficient_aal|aal2/i.test(brut)) setMsg({ t: tr('mfa2.aal2'), ton: 'err' });
+      else setMsg({ t: (r.json && (r.json.msg || r.json.message)) ? tr('mfa2.refuseMsg', { msg: r.json.msg || r.json.message }) : tr('mfa2.refuseCode', { code: r.status }), ton: 'err' });
       return;
     }
     const qr = await import('../qrMfa.js').then((m) => m.qrMfa(t)).catch(() => '');   // (6 nov., vitesse 2) à la demande
@@ -3845,7 +4070,7 @@ function DoubleVerification({ onEtat } = {}) {
     if (busy || !cours?.id) return;
     setBusy(true); setMsg(null);
     const d = await mfaAppel('DELETE', `factors/${encodeURIComponent(cours.id)}`);
-    if (!d.ok) { setBusy(false); setMsg({t:"L’ancienne configuration n’a pas pu être annulée. Réessaie avant de créer un nouveau code QR.",ton:'err'}); return; }
+    if (!d.ok) { setBusy(false); setMsg({t:tr('mfa2.recommencerKo'),ton:'err'}); return; }
     setCours(null); setCode(''); setBusy(false);
     await creer();   // même nom : le champ le garde pendant l'étape du QR
   };
@@ -3855,13 +4080,13 @@ function DoubleVerification({ onEtat } = {}) {
     const ajout = !!cours.ajout, n = cours.nom;
     const r = await mfaVerifierCode(cours.id, code, n);
     setBusy(false);
-    const rien = ajout ? ' Cet appareil n’est pas ajouté.' : ' Rien n’est activé.';
-    if (r.passu) { setMsg({ t: "Je n'ai pas pu vérifier ce code : le service de connexion ne répond pas." + rien + ' Réessaie.', ton: 'passu' }); return; }
-    if (!r.ok) { setMsg({ t: (r.message || 'Code refusé.') + rien, ton: 'err' }); setCode(''); return; }
+    const rien = ' ' + (ajout ? tr('mfa2.rienAjout') : tr('mfa2.rienActive'));
+    if (r.passu) { setMsg({ t: tr('mfa2.pasVerifie') + rien + ' ' + tr('mfa2.reessaie'), ton: 'passu' }); return; }
+    if (!r.ok) { setMsg({ t: (r.message || tr('mfa2.codeRefuse')) + rien, ton: 'err' }); setCode(''); return; }
     setCours(null); setCode(''); setNom('');
     setMsg({ t: ajout
-      ? `« ${n} » est ajouté. À la connexion, le code de n'importe lequel de tes ${verifies.length + 1} appareils marche : si l'un est perdu, entre avec l'autre et retire le perdu ici.`
-      : 'Double vérification activée. À ta prochaine connexion, VRM te demandera le code de ton app après ton mot de passe.', ton: 'ok' });
+      ? tr('mfa2.ajoute', { nom: n, n: verifies.length + 1 })
+      : tr('mfa2.active'), ton: 'ok' });
     relire();
   };
   // Retirer UN appareil. Le code peut venir de N'IMPORTE LEQUEL : on essaie
@@ -3874,12 +4099,12 @@ function DoubleVerification({ onEtat } = {}) {
     setBusy(true); setMsg(null);
     const ordre = [...verifies.map((x) => String(x.id)).filter((x) => x !== cible), cible];
     const v = await mfaVerifierCodeParmi(ordre, code);
-    const reste = dernier ? ' La double vérification reste activée.' : ` « ${cours.nom} » reste enregistré.`;
+    const reste = ' ' + (dernier ? tr('mfa2.resteActive') : tr('mfa2.resteEnregistre', { nom: cours.nom }));
     if (!v.ok) {
       setBusy(false);
-      if (v.passu) setMsg({ t: "Je n'ai pas pu vérifier ce code : le service de connexion ne répond pas." + reste + ' Réessaie.', ton: 'passu' });
-      else if (v.introuvable) { setMsg({ t: 'La liste de tes appareils a changé entre-temps : je la relis.', ton: 'passu' }); setCours(null); relire(); }
-      else { setMsg({ t: (v.message || 'Code refusé.') + reste, ton: 'err' }); setCode(''); }
+      if (v.passu) setMsg({ t: tr('mfa2.pasVerifie') + reste + ' ' + tr('mfa2.reessaie'), ton: 'passu' });
+      else if (v.introuvable) { setMsg({ t: tr('mfa2.listeChangee'), ton: 'passu' }); setCours(null); relire(); }
+      else { setMsg({ t: (v.message || tr('mfa2.codeRefuse')) + reste, ton: 'err' }); setCode(''); }
       return;
     }
     const d = await mfaAppel('DELETE', `factors/${encodeURIComponent(cible)}`);
@@ -3895,12 +4120,12 @@ function DoubleVerification({ onEtat } = {}) {
         writeSession({ ...cur, totp: (Array.isArray(cur.totp) ? cur.totp : []).filter((x) => x !== cible), totpNoms: noms });
       }
       setCours(null); setNom('');   // la proposition de nom se refait sur la liste relue
-      if (dejaParti) setMsg({ t: `« ${cours.nom} » n'était déjà plus enregistré (retiré entre-temps) : son code ne permet plus d'entrer. Je relis la liste.`, ton: 'passu' });
-      else setMsg({ t: dernier ? 'Double vérification désactivée. Ton mot de passe suffit de nouveau pour te connecter.' : `« ${cours.nom} » est retiré : son code ne permet plus d'entrer. Tes autres appareils restent actifs.`, ton: 'ok' });
+      if (dejaParti) setMsg({ t: tr('mfa2.dejaParti', { nom: cours.nom }), ton: 'passu' });
+      else setMsg({ t: dernier ? tr('mfa2.desactivee') : tr('mfa2.retire', { nom: cours.nom }), ton: 'ok' });
     } else if (mfaInjoignable(d)) {
-      setMsg({ t: "Je ne sais pas s'il a été retiré : le service de connexion n'a pas répondu. Je relis la liste.", ton: 'passu' });
+      setMsg({ t: tr('mfa2.sansReponse'), ton: 'passu' });
     } else {
-      setMsg({ t: `Le service de connexion a refusé (erreur ${d.status}).` + reste, ton: 'err' });
+      setMsg({ t: tr('mfa2.refuseRetrait', { code: d.status }) + reste, ton: 'err' });
     }
     relire();
   };
@@ -3919,86 +4144,86 @@ function DoubleVerification({ onEtat } = {}) {
   const bandeau = msg && (
     <div data-mfa-message={msg.ton} style={{fontSize:13,lineHeight:1.5,marginTop:10,borderRadius:12,padding:'9px 11px',
       color: msg.ton === 'err' ? C.danger : C.text,
-      background: msg.ton === 'passu' ? `${C.warn}12` : msg.ton === 'err' ? `${C.danger}0f` : `${C.text}0a`,
-      border: `1px solid ${msg.ton === 'passu' ? C.warn + '44' : msg.ton === 'err' ? C.danger + '33' : C.border}`}}>{msg.t}</div>
+      background: msg.ton === 'err' ? `${C.danger}0f` : `${C.text}0a`,
+      border: `1px solid ${msg.ton === 'err' ? C.danger + '33' : C.border}`}}>{msg.t}</div>
   );
   const etatDit = f === undefined ? 'lecture' : f === null ? 'passu' : (actif ? 'active' : 'inactive');
   React.useEffect(() => { if (onEtat) onEtat(etatDit); }, [etatDit]);
   const champDuNom = (
     <label style={{display:'block',marginTop:10}}>
-      <span style={{...txt,display:'block',marginBottom:4}}>Nom de l'appareil</span>
+      <span style={{...txt,display:'block',marginBottom:4}}>{tr('mfa2.nomAppareil')}</span>
       <input data-mfa-nom="" type="text" maxLength={NOM_APPAREIL_MAX} autoComplete="off" value={nom} onChange={(e) => setNom(e.target.value)} placeholder={tr('td.exIphoneIpadAncien')} style={champNom}/>
     </label>
   );
   return (
     <div data-mfa-panneau={etatDit} data-mfa-cours={cours ? cours.etape : ''} data-mfa-nb={f ? verifies.length : ''}>
-      {f === undefined && <div style={txt}>Lecture de l'état de la double vérification…</div>}
+      {f === undefined && <div style={txt}>{tr('mfa2.lecture')}</div>}
       {f === null && (<>
-        <div style={txt}>Double vérification pas lue (connexion muette). Rien n'a changé.</div>
-        <Bouton variante="secondaire" data-mfa-relire="" onClick={relire}  style={{marginTop:10}}>Réessayer</Bouton>
+        <div style={txt}>{tr('mfa2.pasLue')}</div>
+        <Bouton variante="secondaire" data-mfa-relire="" onClick={relire}  style={{marginTop:10}}>{tr('mfa2.reessayer')}</Bouton>
       </>)}
       {f && !actif && !cours && (<>
         <div style={txt}>
-          <b style={{color:C.text}}>Désactivée.</b> Un code à 6 chiffres de ton téléphone, en plus du mot de passe. Gratuit.{' '}
-          <Pourquoi label={tr('parrain.etapes.titre')}>Après ton mot de passe, VRM demande le code affiché par une app d'authentification (Mots de passe de l'iPhone, Google Authenticator, Microsoft Authenticator, Authy). Quelqu'un qui connaîtrait ton mot de passe ne pourrait pas entrer sans ton téléphone.</Pourquoi>
+          <b style={{color:C.text}}>{tr('mfa2.etatOff')}</b> {tr('mfa2.offPhrase')}{' '}
+          <Pourquoi label={tr('parrain.etapes.titre')}>{tr('mfa2.pourquoi')}</Pourquoi>
         </div>
         {champDuNom}
-        <Bouton variante="primaire" data-mfa-activer="" disabled={busy} onClick={creer}  style={{marginTop:10}}>{busy ? 'Préparation…' : 'Activer'}</Bouton>
+        <Bouton variante="primaire" data-mfa-activer="" disabled={busy} onClick={creer}  style={{marginTop:10}}>{busy ? tr('mfa2.preparation') : tr('mfa2.activer')}</Bouton>
       </>)}
       {cours && cours.etape === 'qr' && (<>
-        {cours.ajout && <div data-mfa-ajout-consigne="" style={{...txt,marginBottom:6}}>Prends <b style={{color:C.text}}>l'autre appareil</b> (« {cours.nom} »), pas celui des codes actuels.</div>}
-        <div style={txt}><b style={{color:C.text}}>1.</b> Sur {cours.ajout ? 'cet appareil' : 'ton iPhone'}, dans <b style={{color:C.text}}>Mots de passe</b> (ou Authenticator), touche « + » et scanne :</div>
+        {cours.ajout && <div data-mfa-ajout-consigne="" style={{...txt,marginBottom:6}}>{tr('mfa2.ajoutConsigne', { nom: cours.nom })}</div>}
+        <div style={txt}><b style={{color:C.text}}>1.</b> {tr(cours.ajout ? 'mfa2.etape1Ajout' : 'mfa2.etape1')}</div>
         {cours.qr
           ? <img data-mfa-qr="" src={cours.qr} alt={tr('td.codeQrScannerApp')} width={180} height={180} style={{display:'block',margin:'10px 0',background:'#fff',borderRadius:12,padding:6}}/>
-          : <div style={{...txt,margin:'8px 0'}}>(le code QR n'a pas pu s'afficher : utilise la clé ci-dessous)</div>}
-        <details data-mfa-cle-manuelle="" style={{...txt,margin:'8px 0 12px'}}><summary style={{cursor:'pointer'}}>Configurer sans scanner le QR</summary>
-          <p>Choisis « saisir une clé ». Garde-la privée, jamais en capture.</p>
+          : <div style={{...txt,margin:'8px 0'}}>{tr('mfa2.qrKo')}</div>}
+        <details data-mfa-cle-manuelle="" style={{...txt,margin:'8px 0 12px'}}><summary style={{cursor:'pointer'}}>{tr('mfa2.sansQr')}</summary>
+          <p>{tr('mfa2.cleConsigne')}</p>
           <div data-mfa-cle="" style={{fontFamily:'ui-monospace,Menlo,monospace',fontSize:15,color:C.text,wordBreak:'break-all',userSelect:'all'}}>{cours.secret.replace(/(.{4})/g, '$1 ').trim()}</div>
         </details>
-        <Bouton variante="secondaire" data-mfa-recommencer="" disabled={busy} onClick={recommencerActivation}  style={{marginBottom:10}}>Remplacer cette configuration</Bouton>
-        <div style={txt}><b style={{color:C.text}}>2.</b> Tape le code à 6 chiffres que {cours.ajout ? 'ce nouvel appareil' : "l'app"} affiche pour VRM :</div>
+        <Bouton variante="secondaire" data-mfa-recommencer="" disabled={busy} onClick={recommencerActivation}  style={{marginBottom:10}}>{tr('mfa2.remplacer')}</Bouton>
+        <div style={txt}><b style={{color:C.text}}>2.</b> {tr(cours.ajout ? 'mfa2.etape2Ajout' : 'mfa2.etape2')}</div>
         <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',marginTop:8}}>
           <input data-mfa-code-activer="" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} style={champ}/>
-          <Bouton variante="primaire" data-mfa-confirmer="" disabled={busy || code.length !== 6} onClick={confirmerActivation}>{busy ? 'Vérification…' : 'Confirmer'}</Bouton>
-          <Bouton variante="discret" data-mfa-annuler="" disabled={busy} onClick={annulerActivation}>Annuler</Bouton>
+          <Bouton variante="primaire" data-mfa-confirmer="" disabled={busy || code.length !== 6} onClick={confirmerActivation}>{busy ? tr('mfa2.verification') : tr('mfa2.confirmer')}</Bouton>
+          <Bouton variante="discret" data-mfa-annuler="" disabled={busy} onClick={annulerActivation}>{tr('mfa2.annuler')}</Bouton>
         </div>
       </>)}
       {actif && cours && cours.etape === 'nom' && (<>
-        <div style={txt}>Un autre téléphone ou une tablette, en secours.</div>
+        <div style={txt}>{tr('mfa2.secoursPhrase')}</div>
         {champDuNom}
         <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:10}}>
-          <Bouton variante="primaire" data-mfa-ajouter-continuer="" disabled={busy} onClick={creer}>{busy ? 'Préparation…' : 'Afficher le code QR'}</Bouton>
-          <Bouton variante="discret" disabled={busy} onClick={() => { setCours(null); setMsg(null); }}>Annuler</Bouton>
+          <Bouton variante="primaire" data-mfa-ajouter-continuer="" disabled={busy} onClick={creer}>{busy ? tr('mfa2.preparation') : tr('mfa2.afficherQr')}</Bouton>
+          <Bouton variante="discret" disabled={busy} onClick={() => { setCours(null); setMsg(null); }}>{tr('mfa2.annuler')}</Bouton>
         </div>
       </>)}
       {actif && !cours && (<>
         <div style={txt}>
-          <b style={{color:C.text}}>Activée.</b> À chaque connexion, VRM demande, après ton mot de passe, le code {seul ? "de ton app d'authentification" : "de l'un de tes appareils — celui de n'importe lequel marche"}.
+          <b style={{color:C.text}}>{tr('mfa2.etatOn')}</b> {tr(seul ? 'mfa2.onSeul' : 'mfa2.onPlusieurs')}
         </div>
         <div data-mfa-liste="" style={{marginTop:10,border:`1px solid ${C.border}`,borderRadius:12,overflow:'hidden'}}>
           {verifies.map((x, i) => (
             <div key={x.id} data-mfa-appareil={String(x.id)} style={{display:'flex',alignItems:'center',gap:10,justifyContent:'space-between',flexWrap:'wrap',padding:'8px 12px',borderTop: i ? `1px solid ${C.border}` : 'none'}}>
               <div style={{minWidth:0}}>
                 <div style={{fontSize:13,fontWeight:600,color:C.text,overflowWrap:'anywhere'}}>{nomAppareil(x)}</div>
-                {x.created_at && <div style={{fontSize:12,color:C.muted}}>ajouté le {new Date(x.created_at).toLocaleDateString(localeCourante())}</div>}
+                {x.created_at && <div style={{fontSize:12,color:C.muted}}>{tr('mfa2.ajouteLe', { date: new Date(x.created_at).toLocaleDateString(localeCourante()) })}</div>}
               </div>
               {seul
-                ? <Bouton variante="secondaire" data-mfa-desactiver="" onClick={() => ouvrirRetrait(x)}>Désactiver…</Bouton>
-                : <Bouton variante="secondaire" data-mfa-retirer={String(x.id)} onClick={() => ouvrirRetrait(x)}>Retirer…</Bouton>}
+                ? <Bouton variante="secondaire" data-mfa-desactiver="" onClick={() => ouvrirRetrait(x)}>{tr('mfa2.desactiverPts')}</Bouton>
+                : <Bouton variante="secondaire" data-mfa-retirer={String(x.id)} onClick={() => ouvrirRetrait(x)}>{tr('mfa2.retirerPts')}</Bouton>}
             </div>
           ))}
         </div>
-        {seul && <div data-mfa-conseil-secours="" style={{...txt,marginTop:10}}>Un seul appareil : perdu, plus d'accès. Ajoute un secours.</div>}
-        <Bouton variante="secondaire" data-mfa-ajouter="" onClick={() => { setNom(nomParDefaut(verifies, true)); setCours({ etape: 'nom' }); setMsg(null); }}  style={{marginTop:10}}>{seul ? 'Ajouter un appareil de secours' : 'Ajouter un autre appareil'}</Bouton>
+        {seul && <div data-mfa-conseil-secours="" style={{...txt,marginTop:10}}>{tr('mfa2.unSeul')}</div>}
+        <Bouton variante="secondaire" data-mfa-ajouter="" onClick={() => { setNom(nomParDefaut(verifies, true)); setCours({ etape: 'nom' }); setMsg(null); }}  style={{marginTop:10}}>{seul ? tr('mfa2.ajouterSecours') : tr('mfa2.ajouterAutre')}</Bouton>
       </>)}
       {actif && cours && cours.etape === 'off' && (<>
         <div style={txt}>{seul
-          ? <>Tape le code actuel de ton app. Ton mot de passe suffira ensuite.</>
-          : <>Pour retirer <b style={{color:C.text}}>« {cours.nom} »</b>, tape le code actuel de <b style={{color:C.text}}>l'un</b> de tes appareils — celui d'un autre si « {cours.nom} » est perdu. Les autres restent actifs.</>}</div>
+          ? tr('mfa2.offSeul')
+          : tr('mfa2.offPlusieurs', { nom: cours.nom })}</div>
         <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',marginTop:8}}>
           <input data-mfa-code-desactiver="" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} style={champ}/>
-          <Bouton variante="primaire" data-mfa-confirmer-off="" disabled={busy || code.length !== 6} onClick={retirer}>{busy ? 'Vérification…' : seul ? 'Désactiver' : 'Retirer'}</Bouton>
-          <Bouton variante="discret" disabled={busy} onClick={() => { setCours(null); setCode(''); setMsg(null); }}>Garder</Bouton>
+          <Bouton variante="primaire" data-mfa-confirmer-off="" disabled={busy || code.length !== 6} onClick={retirer}>{busy ? tr('mfa2.verification') : seul ? tr('mfa2.desactiver') : tr('mfa2.retirer')}</Bouton>
+          <Bouton variante="discret" disabled={busy} onClick={() => { setCours(null); setCode(''); setMsg(null); }}>{tr('mfa2.garder')}</Bouton>
         </div>
       </>)}
       {bandeau}
@@ -4588,14 +4813,21 @@ function MonAbonnement() {
   const [offreChoisie, setOffreChoisie] = React.useState(() => prendreOffreDemandee() || 'pro');
   // (21 déc. nuit) Une proposition de l'app (ProposerOffre) ouvre cet écran sur SON offre, même déjà ouvert.
   React.useEffect(() => { const f = () => { const c = prendreOffreDemandee(); if (c) setOffreChoisie(c); }; window.addEventListener('vrm:offre-demandee', f); return () => window.removeEventListener('vrm:offre-demandee', f); }, []);
-  const [plateforme, setPlateforme] = React.useState('');
+  // (24 déc., Julien : « 2 offres à 10 € et 2 offres à 19,99 €, une pour Vinted et une pour eBay ») LE SITE de l'offre payée :
+  // choisi par LUI sur la carte (VersionsSite) ; une seule version ouverte ⇒ elle, d'emblée ; deux ⇒ aucune tant qu'il n'a pas choisi.
+  const [plateforme, setPlateforme] = React.useState(() => siteParDefaut());
+  const siteDe = (cle) => (['extension', 'pro'].includes(cle) ? plateforme : '');
   const cgv = casesCgvCochees(cases);
   const [e, setE] = React.useState(undefined);
   const [fx, setFx] = React.useState(undefined);
   const [occupe, setOccupe] = React.useState('');
   const [msg, setMsg] = React.useState('');
   // (21 déc., premier lancement) Après « Libérer cette place » : relire ce que le serveur dit (jamais supposer).
-  const relireAbo = () => { lireAbonnement({ frais: true }).then((x) => { if (x) setE(x); }).catch(() => {}); };
+  const relireAbo = () => { lireAbonnement({ frais: true }).then((x) => { if (x) { setE(x); publierAbonnement(x); } }).catch(() => {}); };
+  // (24 déc., proposition 61) Ses comptes Vinted lus (le fait « N comptes pas suivis ») : pas lus ⇒ le fait n'est pas dit.
+  const [comptesLus, setComptesLus] = React.useState(undefined);
+  const planLu = e && e.plan;
+  React.useEffect(() => { if (planLu !== 'extension') return undefined; let m = false; fetchVintedAccounts().then((l) => { if (!m) setComptesLus(Array.isArray(l) ? l : null); }).catch(() => { if (!m) setComptesLus(null); }); return () => { m = true; }; }, [planLu]);
   // (23 déc.) Un code partenaire rattaché au toucher « S'abonner » : la remise change, le prix affiché est relu.
   React.useEffect(() => { const f = () => relireAbo(); window.addEventListener('vrm-abonnement-relire', f); return () => window.removeEventListener('vrm-abonnement-relire', f); }, []);
   React.useEffect(() => {
@@ -4617,11 +4849,12 @@ function MonAbonnement() {
   const agir = async (mode) => {
     if (mode === 'checkout' && !cgv) { setMsg("Coche les deux cases (conditions de vente et accès immédiat) avant de payer."); return; }
     const offre = offreDe(e, offreChoisie);
+    if (mode === 'checkout' && ['extension', 'pro'].includes(offre) && !plateforme) { setMsg(tr('plans20.site.manque')); return; }
     setOccupe(mode); setMsg('');
     // (1er déc.) « formule » : la page de gestion de Stripe ouverte sur le changement d'offre (Mensuel ⇄ Annuel).
     const annuel = mode === 'checkout' && formule === 'annuel' && !!annuelDe(e, offre);
     const m = mode === 'formule' ? await ouvrirStripe('portail', { flux: 'formule' })
-      : await ouvrirStripe(mode, mode === 'checkout' ? { cgv: true, accesImmediat: true, plan: offre, ...(annuel ? { intervalle: 'annuel' } : {}) } : null);
+      : await ouvrirStripe(mode, mode === 'checkout' ? { cgv: true, accesImmediat: true, plan: offre, ...(siteDe(offre) ? { plateforme: siteDe(offre) } : {}), ...(annuel ? { intervalle: 'annuel' } : {}) } : null);
     if (m) { setMsg(m); setOccupe(''); }
   };
   // (20 déc., Julien : « 3 jours gratuits pour les 15 et 20 euros, sans engagement et sans carte bancaire ») L'essai SANS
@@ -4629,9 +4862,10 @@ function MonAbonnement() {
   const essayer = async () => {
     const offre = offreDe(e, offreChoisie);
     if (!['extension', 'pro', 'illimite'].includes(offre)) return;   // (22 déc., 17 h 53) l'essai de 3 jours : toutes les offres payantes
+    if (['extension', 'pro'].includes(offre) && !plateforme) { setMsg(tr('plans20.site.manque')); return; }   // (24 déc.) le site de l'essai : le sien
     setOccupe('essai'); setMsg('');
     try {
-      const r = await fetch('/api/compte?mode=essai-sans-carte', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ plan: offre }) });
+      const r = await fetch('/api/compte?mode=essai-sans-carte', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ plan: offre, ...(siteDe(offre) ? { plateforme: siteDe(offre) } : {}) }) });
       const j = await r.json().catch(() => ({}));
       if (r.ok && j && j.ok) { const x = await lireAbonnement({ frais: true }); if (x) { setE(x); publierAbonnement(x); } }
       else setMsg((j && j.message) || tr('offres20.essai.erreur'));
@@ -4643,10 +4877,67 @@ function MonAbonnement() {
   // (publié par elle) se relit ici tout de suite ; et les comptes des autres plateformes
   // (lus seulement en Solo) disent quelles rangées montrer.
   React.useEffect(() => suivreAbonnement((x) => { if (x && typeof x === 'object' && x.ok !== false) setE((p) => (p ? { ...p, plateformeSolo: x.plateformeSolo !== undefined ? x.plateformeSolo : p.plateformeSolo } : p)); }), []);
+  // (23 déc.) Le montant prélevé à la reprise : celui que le serveur a lu de SON abonnement (remise à vie comprise), sinon
+  // le prix de son abonnement ; jamais un montant deviné.
+  const montantReprise = (pz) => (pz && pz.montant ? montantLisible(pz.montant.centimes / 100, pz.montant.devise) : (etatAbonnement(e).prixAbonnement || '—'));
+  // « Plutôt faire une pause ? » — proposée UNIQUEMENT ici, dans le parcours de résiliation, à un abonnement qui y a droit.
+  // Rend true si une pause a été posée (la résiliation s'arrête là), false pour continuer vers « Résilier », null = rien.
+  // (24 déc., proposition 60 — Julien : « oui ») « Plutôt l'offre du dessous ? » : à côté de la pause, l'offre juste en dessous de
+  // la sienne, ouverte (src/abonnement/montee.js `offreDessous`, le rang du serveur), son prix tel que Stripe l'écrit et la mention
+  // TVA ; choisie ⇒ la descente existante (`changer-plan`, à la fin de la période payée), CGV acceptées dans la confirmation.
+  const proposerPause = async () => {
+    const pp = etatAbonnement(e).pausePossible;
+    const pauseOk = !!(pp && pp.ok && pp.propositions.length);
+    const dessous = e && e.statut === 'active' && !e.annuleFinPeriode ? offreDessous(e.plan, ouvertesDe(e)) : null;
+    const prixDessous = dessous && e.offres[dessous] && e.offres[dessous].texte ? e.offres[dessous].texte : null;
+    if (!pauseOk && !(dessous && prixDessous)) return false;
+    const optDessous = dessous && prixDessous ? [['offre:' + dessous, tr('montee.dessous.option', { nom: tr('offres.nom.' + dessous), prix: prixDessous, tva: tr('tva.mention.' + mentionTva(e)) })]] : [];
+    const choix = await askChoix({ title: tr(pauseOk ? 'abopause.offre.titre' : 'montee.dessous.titre'), desc: tr(pauseOk ? (optDessous.length ? 'montee.dessous.descPause' : 'abopause.offre.desc') : 'montee.dessous.desc'),
+      options: [...optDessous, ...(pauseOk ? pp.propositions.map((q) => [String(q.mois), tr(q.mois === 1 ? 'abopause.offre.un' : 'abopause.offre.n', { n: q.mois, date: dateLisible(q.prelevement) })]) : []), ['resilier', tr('abopause.offre.non')]],
+      cancel: tr('abopause.garder') });
+    if (choix == null) return null;
+    if (choix === 'resilier') return false;
+    if (String(choix).startsWith('offre:')) { await changerOffre(String(choix).slice(6), { depuisResiliation: true }); return null; }
+    const q = pp.propositions.find((x) => String(x.mois) === String(choix));
+    if (!q) return null;
+    const oui = await askConfirm({ title: tr(q.mois === 1 ? 'abopause.conf.titreUn' : 'abopause.conf.titre', { n: q.mois }),
+      desc: tr('abopause.conf.desc', { debut: dateLisible(q.debut), reprise: dateLisible(q.prelevement), prix: montantReprise(q) }),
+      ok: tr('abopause.conf.ok'), cancel: tr('abopause.garder') });
+    if (!oui) return null;
+    setOccupe('pause'); setMsg('');
+    const r = await demanderPause(q.mois);
+    setOccupe('');
+    if (!r.ok) { setMsg(r.message || tr('abopause.erreur')); return null; }
+    const x = await lireAbonnement({ frais: true }).catch(() => null);
+    if (x) { setE(x); publierAbonnement(x); }
+    toast(tr('abopause.posee', { date: dateLisible(q.prelevement) }));
+    return true;
+  };
+  const reprendreDePause = async () => {
+    const pz = etatAbonnement(e).pause;
+    if (!pz) return;
+    const oui = await askConfirm(pz.enCours
+      ? { title: tr('abopause.reprendre.titre'), desc: tr('abopause.reprendre.desc', { prix: montantReprise(pz) }), ok: tr('abopause.reprendre.ok'), cancel: tr('abopause.annulerGeste') }
+      : { title: tr('abopause.annuler.titre'), desc: tr('abopause.annuler.desc', { date: e && e.finPeriode ? dateLisible(e.finPeriode) : '—' }), ok: tr('abopause.annuler.ok'), cancel: tr('abopause.annulerGeste') });
+    if (!oui) return;
+    setOccupe('reprendre-pause'); setMsg('');
+    const r = await retirerPause();
+    setOccupe('');
+    if (!r.ok) { setMsg(r.message || tr('abopause.erreur')); return; }
+    const x = await lireAbonnement({ frais: true }).catch(() => null);
+    if (x) { setE(x); publierAbonnement(x); }
+    toast(tr(r.enCours ? 'abopause.reprise' : 'abopause.annulee'));
+  };
   const resilierOuReprendre = async (reprendre) => {
+    if (!reprendre && !enEssai) {
+      const p = await proposerPause();
+      if (p !== false) return;
+    }
     if (!reprendre) {
       const fin = e && e.finPeriode ? dateLisible(e.finPeriode) : 'la fin du mois payé';
-      const oui = await askConfirm({ title: enEssai ? 'Résilier ton essai ?' : 'Résilier ton abonnement ?',
+      // (23 déc.) En pause : rien n'est prélevé jusqu'à la fin, et l'abonnement s'arrête au lieu de reprendre.
+      const enPause = etatAbonnement(e).etat === 'pause';
+      const oui = await askConfirm(enPause ? { title: tr('abopause.resilierConf.titre'), desc: tr('abopause.resilierConf.desc'), ok: tr('abopause.resilier'), cancel: tr('abopause.garder'), danger: true } : { title: enEssai ? 'Résilier ton essai ?' : 'Résilier ton abonnement ?',
         desc: enEssai
           ? `Tu gardes VRM jusqu'au ${fin}, et rien ne sera prélevé : aucun autre prélèvement ne partira. Tes données restent intactes. Tu peux changer d'avis jusqu'à cette date.`
           : `Tu gardes VRM jusqu'au ${fin}, et aucun autre prélèvement ne partira. Tes données restent intactes. Tu peux changer d'avis jusqu'à cette date.`,
@@ -4671,13 +4962,20 @@ function MonAbonnement() {
   // (9 nov.) SOLO ⇄ PRO : le prix change chez Stripe (prorata), CGV cochées avant.
   // (19 déc., offres 20/25) Vers Solo : la plateforme choisie sur la carte part avec le changement.
   // (21 déc., décision finale) Extension ⇄ Tout VRM, seulement.
-  const changerOffre = async (plan) => {
+  // (23 déc., lancement — Julien : « si j'augmente, toutes les fonctionnalités payées ; si je redescends, je perds ce que j'avais »)
+  // LA MÊME règle que le serveur (api/_lib/changement-offre.js `sensChangement`) dit, AVANT la confirmation, quand ça change :
+  // monter = tout de suite (prorata payé maintenant) ; descendre = à la fin de la période payée (« tu gardes tout jusque-là »).
+  const changerOffre = async (plan, { depuisResiliation = false } = {}) => {
     if (!['pro', 'extension', 'illimite'].includes(plan)) return;   // (22 déc.) + 25 €
     if (plan === 'illimite' && !illimiteOuvertAuxClients()) { setMsg(tr('pf.bientot')); return; }   // (23 déc.) eBay « Bientôt »
-    if (!cgv) { setMsg("Coche les deux cases (conditions de vente et accès immédiat) avant de changer d'offre."); return; }
-    const oui = await askConfirm(plan !== 'extension'
-      ? { title: tr('plans20.confPro.titre'), desc: tr('plans20.confPro.desc'), ok: tr('offres.passer', { nom: tr('offres.nom.' + plan) }), cancel: tr('plans20.annuler') }
-      : { title: tr('offres.confExtension.titre'), desc: tr('offres.confExtension.desc'), ok: tr('offres.passer', { nom: tr('offres.nom.extension') }), cancel: tr('plans20.annuler') });
+    if (!cgv && !depuisResiliation) { setMsg("Coche les deux cases (conditions de vente et accès immédiat) avant de changer d'offre."); return; }
+    const nom = tr('offres.nom.' + plan);
+    const iv = e && e.prixAbonnement && e.prixAbonnement.intervalle;
+    const sens = sensChangement({ planActuel: e && e.plan, intervalleActuel: iv, planCible: plan, intervalleCible: iv });
+    const finTxt = e && e.finPeriode ? dateLisible(e.finPeriode) : '';
+    const oui = await askConfirm(sens === 'descend'
+      ? { title: tr('lc.abo.descend.titre', { nom }), desc: (finTxt ? tr('lc.abo.descend.desc', { nom, date: finTxt }) : tr('lc.abo.descend.descSans', { nom })) + (depuisResiliation ? ' ' + tr('montee.dessous.cgv') : ''), ok: tr('offres.passer', { nom }), cancel: tr('plans20.annuler') }
+      : { title: tr('lc.abo.monte.titre', { nom }), desc: tr('lc.abo.monte.desc', { nom }), ok: tr('offres.passer', { nom }), cancel: tr('plans20.annuler') });
     if (!oui) return;
     setOccupe(plan); setMsg('');
     try {
@@ -4686,7 +4984,9 @@ function MonAbonnement() {
       if (r.ok && j && j.ok) {
         const x = await lireAbonnement({ frais: true });
         if (x) { setE(x); publierAbonnement(x); }
-        toast(tr('offres.change', { nom: tr('offres.nom.' + plan) }));
+        if (j.effet === 'fin-periode') { const pcx = x && x.prochainChangementOffre; const mt = montantPrevu(pcx, plan); toast(j.prochainChangement && j.prochainChangement.le && mt ? tr('lc.abo.prevu', { nom, prix: mt, date: dateLisible(j.prochainChangement.le) }) : tr('lc.abo.prevuSans', { nom })); }
+        else if (j.effet === 'en-attente') { setMsg(tr('lc.abo.enAttente')); if (typeof j.lienPaiement === 'string' && /^https:\/\/invoice\.stripe\.com\//.test(j.lienPaiement)) { try { window.location.assign(j.lienPaiement); } catch (_) {} } }
+        else toast(tr('offres.change', { nom }));
       } else {
         setMsg((j && j.message) || "Ton offre n'a pas changé. Réessaie dans un instant.");
         // (12 déc., lot abonnement) l'écran montre l'offre RELUE (un double toucher a pu la changer quand même).
@@ -4696,13 +4996,28 @@ function MonAbonnement() {
     } catch (_) { setMsg('Pas de connexion : je ne sais pas si ton offre a changé. Regarde-la dans un instant.'); }
     setOccupe('');
   };
+  // (23 déc., lancement) « Garder mon offre » : annule la descente prévue (rien n'est prélevé, rien ne change d'ici là).
+  const garderOffre = async () => {
+    if (!e || !e.plan) return;
+    setOccupe('garder'); setMsg('');
+    try {
+      const r = await fetch('/api/compte?mode=changer-plan', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ plan: e.plan, garder: true }) });
+      const j = await r.json().catch(() => ({}));
+      const x = await lireAbonnement({ frais: true }).catch(() => null);
+      if (x) { setE(x); publierAbonnement(x); }
+      if (r.ok && j && j.ok) toast(tr('lc.abo.garde', { nom: tr('offres.nom.' + e.plan) })); else setMsg((j && j.message) || tr('lc.abo.pasChange'));
+    } catch (_) { setMsg(tr('lc.abo.pasChange')); }
+    setOccupe('');
+  };
   // (19 déc.) Changer la plateforme de SON Solo : un toucher sur une pastille, une confirmation (30 jours).
   const changerPlateforme = async (pf) => {
     const nom = NOMS_PLATEFORMES_SOLO[pf] || pf;
     const ch = plateformeChoisie(e);
-    if (ch) { const oui = await askConfirm({ title: tr('plans20.conf.titre', { nom }), desc: tr('plans20.conf.desc', { nom }), ok: tr('plans20.conf.ok', { nom }), cancel: tr('plans20.annuler') }); if (!oui) return; }
+    // (24 déc.) Une offre à UN site (9,99 / 19,99) : passer sur l'autre version se confirme toujours (le serveur l'exige, `confirme`).
+    const unSite = !!(e && ['extension', 'pro'].includes(e.plan));
+    if (ch || unSite) { const oui = await askConfirm(unSite ? { title: tr('plans20.site.conf.titre', { site: nom }), desc: tr('plans20.site.conf.desc'), ok: tr('plans20.site.conf.ok', { site: nom }), cancel: tr('plans20.annuler') } : { title: tr('plans20.conf.titre', { nom }), desc: tr('plans20.conf.desc', { nom }), ok: tr('plans20.conf.ok', { nom }), cancel: tr('plans20.annuler') }); if (!oui) return; }
     setOccupe('plateforme'); setMsg('');
-    const r = await choisirPlateforme(pf, enTeteSession);
+    const r = await choisirPlateforme(pf, enTeteSession, { confirme: unSite });
     setOccupe('');
     if (!r.ok) setMsg(r.message);
   };
@@ -4711,6 +5026,8 @@ function MonAbonnement() {
       {/* Les offres ne se montrent qu'à un plan SÛR : un ancien prix (9,99 €…) ou un prix pas lu n'affiche jamais le prix du moment à côté du sien. */}
       {/* (21 déc., décision finale) Un abonné voit les deux offres payantes : la sienne (« Ton offre ») et l'autre (« Passer à … »). */}
       {e && ['pro', 'extension', 'illimite'].includes(e.plan) && <OffresSoloPro x={e} occupe={occupe} onChanger={e.proprietaire ? null : changerOffre}/>}
+      {/* (24 déc., Julien : « une pour Vinted et une pour eBay ») 9,99 € ou 19,99 € : SON site, et passer sur l'autre version. */}
+      {e && !e.proprietaire && ['pro', 'extension'].includes(e.plan) ? <SiteAbonne x={e} occupe={!!occupe} onChanger={changerPlateforme} dateLisible={dateLisible}/> : null}
       {e && !e.proprietaire && ['pro', 'extension', 'illimite'].includes(e.plan) && e.offres && ['pro', 'extension', 'illimite'].some((k) => k !== e.plan && e.offres[k] && e.offres[k].ouvert) && <CaseCgv cases={cases} onChange={setCases}/>}
       {e && e.plan === 'extension' ? <QuotasGratuit x={e} onPasser={changerOffre} onRelire={relireAbo}/> : null}
       {e && e.plan == null && e.planRaison === 'cgv-anterieures' && <div className="vrm-ios-groupe-pied" data-plan-raison="cgv-anterieures" style={{ margin: '8px 16px 0' }}>{tr('plans20.ancienne')}</div>}
@@ -4807,7 +5124,7 @@ function MonAbonnement() {
   const groupeFormule = intervalleAbo === 'year'
     ? <GroupeIos titre={tr('formule.titre')}><RangeeIos titre={tr('formule.annuelleActuelle')} detail={tr('formule.changerDetail')} valeur={tr('formule.changer')} onClick={occupe ? undefined : () => agir('formule')} data-rangee-formule="annuel"/></GroupeIos>
     : intervalleAbo === 'month' && anPlan
-      ? <GroupeIos titre={tr('formule.titre')}><RangeeIos titre={tr('formule.passerAnnuel')} detail={tr('formule.passerAnnuelDetail', { prix: anPlan.texte, n: anPlan.moisOfferts })} onClick={occupe ? undefined : () => agir('formule')} data-rangee-formule="mensuel"/></GroupeIos>
+      ? <GroupeIos titre={tr('formule.titre')}><RangeeIos titre={tr('formule.passerAnnuel')} detail={<>{tr('formule.passerAnnuelDetail', { prix: anPlan.texte, n: anPlan.moisOfferts })} <MentionTva x={e}/></>} onClick={occupe ? undefined : () => agir('formule')} data-rangee-formule="mensuel"/></GroupeIos>
       : null;
   const groupePaiement = (
     <GroupeIos titre={tr('ia.recu.paiement')}>
@@ -4815,6 +5132,7 @@ function MonAbonnement() {
       <RangeeIos titre={occupe === 'portail' ? 'Ouverture…' : 'Gérer chez Stripe'} detail="Factures, moyen de paiement, adresse de facturation" onClick={occupe ? undefined : () => agir('portail')} data-rangee-portail=""/>
     </GroupeIos>
   );
+  const pc = e && e.prochainChangementOffre && e.prochainChangementOffre.plan && e.prochainChangementOffre.le ? e.prochainChangementOffre : null;
   if (et.etat === 'essai' || et.etat === 'essai-resilie' || et.etat === 'actif' || et.etat === 'resilie') {
     const annule = !!e.annuleFinPeriode;
     const fin = e.finPeriode ? dateLisible(e.finPeriode) : '';
@@ -4830,27 +5148,68 @@ function MonAbonnement() {
       tete = <Tete etat="Essai gratuit · résilié" titre={fin ? `Fin le ${fin}` : 'Essai résilié'} phrase={`Résilié : VRM reste ouvert jusqu'au ${fin || 'la fin de l’essai'}, et rien ne sera prélevé. ${apresFin}`}/>;
     } else if (annule) {
       tete = <Tete etat="Abonnement résilié" titre={fin ? `Fin le ${fin}` : 'Résilié'} phrase={`Résilié : VRM reste ouvert jusqu'au ${fin || 'la fin du mois payé'}, aucun autre prélèvement. ${apresFin}`}/>;
+    } else if (et.pause && !et.pause.enCours) {
+      // (23 déc.) UNE PAUSE PRÉVUE : elle commence à la fin du mois payé ; les dates et le montant de la reprise, lus du serveur.
+      tete = <Tete etat={tr('abopause.prevue.etat')} titre={<span data-pause-titre="prevue">{tr('abopause.prevue.titre', { debut: dateLisible(et.pause.debut), reprise: dateLisible(et.pause.prelevement) })}</span>}
+        phrase={<span data-pause-reprise="">{tr('abopause.prevue.phrase', { date: dateLisible(et.pause.prelevement), prix: montantReprise(et.pause) })}</span>}>
+        <div className="vrm-abo-actions"><Bouton variante="secondaire" disabled={!!occupe} onClick={reprendreDePause} data-pause-annuler="">{occupe === 'reprendre-pause' ? tr('abopause.instant') : tr('abopause.annuler.ok')}</Bouton></div>
+      </Tete>;
     } else {
       tete = <Tete etat={tr('ta17.d.abo.ton')} titre={<span data-prix-abonnement={prix ? '' : undefined}>Abonné{prix ? ` · ${prix}` : ''}</span>}
-        phrase={fin ? `Prochain prélèvement le ${fin}.` : 'Sans engagement, résiliable à tout moment.'}/>;
+        phrase={<>{fin ? `Prochain prélèvement le ${fin}.` : 'Sans engagement, résiliable à tout moment.'} {/* (24 déc., prix garanti) SON abonnement garanti (lu par le serveur, api/_lib/prix-garanti.js) ⇒ « Prix garanti à vie… ». */}{e && e.prixGaranti === true ? <span data-prix-gele="" data-prix-garanti="">{tr('prixGaranti.phrase')}</span> : <span data-prix-gele="">{tr('abopause.prixGele')}</span>}</>}/>;
     }
     return (<>
       <div data-abonnement="actif" data-abonnement-etat={et.etat} data-resilie={annule ? '' : undefined} data-essai-jours={enEssai && Number.isInteger(et.jours) ? et.jours : undefined}>
         {tete}
         {groupeOffres}
+        {!annule && !et.pause && !e.proprietaire ? <OffreDessus x={e} comptes={comptesLus} Groupe={GroupeIos} Rangee={RangeeIos} confirmer={askConfirm} dire={toast} entetes={enTeteSession} onRelire={relireAbo} occupe={occupe} setOccupe={setOccupe}/> : null}
         <IaEnLigneCompteur entetes={enTeteSession}/>
         {annule && (
           <div className="vrm-abo-actions" style={{ padding: '0 0' }}>
             <Bouton variante="primaire" plein disabled={!!occupe} onClick={() => resilierOuReprendre(true)}  style={{ marginTop: 12 }}>{occupe === 'reprendre' ? 'Un instant…' : 'Reprendre mon abonnement'}</Bouton>
           </div>
         )}
-        {!annule ? groupeFormule : null}
+        {!annule && !et.pause && !pc ? <AnnuelPropose x={e} factures={fx} annuel={anPlan} Groupe={GroupeIos} Rangee={RangeeIos} onPasser={occupe ? undefined : () => agir('formule')}/> : null}
+        {!annule && !et.pause ? groupeFormule : null}
+        {pc && !annule && !et.pause ? (
+          <GroupeIos titre={tr('lc.abo.prevuTitre')} data-abo-prevu={pc.plan} data-abo-prevu-le={pc.le}>
+            <RangeeIos titre={montantPrevu(pc, pc.plan) ? tr('lc.abo.prevuLigne', { nom: tr('offres.nom.' + pc.plan), prix: montantPrevu(pc, pc.plan), date: dateLisible(pc.le) }) : tr('lc.abo.prevuLigneSans', { nom: tr('offres.nom.' + pc.plan), date: dateLisible(pc.le) })} detail={tr('lc.abo.prevuDetail')}/>
+            <RangeeIos titre={occupe === 'garder' ? tr('plans20.unInstant') : tr('lc.abo.garder', { nom: tr('offres.nom.' + e.plan) })} onClick={occupe ? undefined : garderOffre} data-abo-garder=""/>
+          </GroupeIos>
+        ) : null}
         {groupePaiement}
         {!annule && (
           <GroupeIos titre={tr('td.t.resiliation')} pied={enEssai
             ? `Pendant l'essai : rien n'est prélevé, VRM reste ouvert jusqu'au ${fin || 'dernier jour'}. ${apresFin}`
             : `Effet à la fin de la période payée${fin ? `, le ${fin}` : ''}, plus aucun prélèvement.`}>
             <RangeeIos titre={occupe === 'resilier' ? 'Un instant…' : 'Résilier'} onClick={occupe ? undefined : () => resilierOuReprendre(false)} data-rangee-resilier=""/>
+          </GroupeIos>
+        )}
+        {rappel}
+        {erreur}
+        {test}
+        {pied}
+      </div>
+      {listeFactures}
+    </>);
+  }
+  // (23 déc., Julien : « Oui, 1 à 3 mois ») EN PAUSE : rien n'est prélevé, VRM en aperçu (comme sans abonnement), les données
+  // intactes. La date et le montant de la reprise (SON prix gelé, sa remise à vie comprise), « Reprendre maintenant », et la
+  // résiliation reste possible (aucun prélèvement ne partira).
+  if (et.etat === 'pause') {
+    const pz = et.pause;
+    const finP = e.finPeriode ? dateLisible(e.finPeriode) : '';
+    return (<>
+      <div data-abonnement="pause" data-abonnement-etat="pause" data-resilie={e.annuleFinPeriode ? '' : undefined}>
+        <Tete etat={tr('abopause.etat')} titre={<span data-pause-titre="en-cours">{pz ? tr('abopause.titre', { date: dateLisible(pz.prelevement) }) : tr('abopause.etat')}</span>}
+          phrase={<span data-pause-reprise="">{e.annuleFinPeriode ? tr('abopause.phraseResilie', { date: finP || '—' }) : pz ? tr('abopause.phrase', { date: dateLisible(pz.prelevement), prix: montantReprise(pz) }) : tr('abopause.phraseSansDate')}</span>}>
+          {pz && !e.annuleFinPeriode ? <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe} onClick={reprendreDePause} data-pause-reprendre="">{occupe === 'reprendre-pause' ? tr('abopause.instant') : tr('abopause.reprendre.ok')}</Bouton></div> : null}
+        </Tete>
+        <div className="vrm-ios-groupe-pied" data-prix-gele="" data-prix-garanti={e.prixGaranti === true ? '' : undefined} style={{ margin: '8px 16px 0' }}>{e.prixGaranti === true ? tr('prixGaranti.phrase') : tr('abopause.prixGele')}</div>
+        {groupePaiement}
+        {!e.annuleFinPeriode && (
+          <GroupeIos titre={tr('td.t.resiliation')} pied={tr('abopause.resilierPied')}>
+            <RangeeIos titre={occupe === 'resilier' ? tr('abopause.instant') : tr('abopause.resilier')} onClick={occupe ? undefined : () => resilierOuReprendre(false)} data-rangee-resilier=""/>
           </GroupeIos>
         )}
         {rappel}
@@ -4889,7 +5248,7 @@ function MonAbonnement() {
               ? <div className="vrm-abo-phrase" data-paiement-ferme="">Le paiement n'est pas encore ouvert : rien n'a été prélevé. Réessaie un peu plus tard.</div>
               : <>
                   <FormuleEtRemise x={e} plan={offreDe(e, offreChoisie)} valeur={formule} onChange={setFormule} sansCarte compact/>
-                  <OffresSoloPro x={{ ...e, plan: null }} choix={offreDe(e, offreChoisie)} onChoix={setOffreChoisie} formule={formule}/>
+                  <OffresSoloPro x={{ ...e, plan: null }} choix={offreDe(e, offreChoisie)} onChoix={setOffreChoisie} formule={formule} site={plateforme} onSite={setPlateforme}/>
                   <CaseCgv cases={cases} onChange={setCases} avecCode/>
                   <RecapPaiement x={e} offre={offreDe(e, offreChoisie)} annuel={formule === 'annuel' && !!annuelDe(e, offreDe(e, offreChoisie))}/>
                   <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe || !cgv} data-sabonner="" onClick={() => agir('checkout')}  title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe ? 'Ouverture…' : (et.ancien ? "Reprendre l'abonnement" : "S'abonner")}</Bouton></div>
@@ -4927,7 +5286,8 @@ function MonAbonnement() {
     if (!cgv) { setMsg("Coche les deux cases (conditions de vente et accès immédiat) avant de payer."); return; }
     setOccupe('checkout'); setMsg('');
     const annuel = formule === 'annuel' && !!annuelDe(e, cle);
-    const m = await ouvrirStripe('checkout', { cgv: true, accesImmediat: true, plan: cle, ...(annuel ? { intervalle: 'annuel' } : {}) });
+    if (['extension', 'pro'].includes(cle) && !plateforme) { setMsg(tr('plans20.site.manque')); setOccupe(''); return; }   // (24 déc.) jamais un site deviné
+    const m = await ouvrirStripe('checkout', { cgv: true, accesImmediat: true, plan: cle, ...(siteDe(cle) ? { plateforme: siteDe(cle) } : {}), ...(annuel ? { intervalle: 'annuel' } : {}) });
     if (m) { setMsg(m); setOccupe(''); }
   };
   const geste = (cle, choisie) => {
@@ -4948,7 +5308,7 @@ function MonAbonnement() {
   };
   return (<>
     <div data-abonnement="sans" data-abonnement-etat="sans" className="vrm-vitrine">
-      <ChoixForfait x={e} choix={vue} onChoix={setOffreChoisie} formule={formule}
+      <ChoixForfait x={e} choix={vue} onChoix={setOffreChoisie} formule={formule} site={plateforme} onSite={setPlateforme}
         formuleEl={<FormuleEtRemise x={e} plan={vue === 'gratuit' ? 'pro' : vue} valeur={formule} onChange={setFormule} compact/>}
         avant={<>
           {phrase && phrase.cle === 'libre' ? <p className="vf-note" data-essai-phrase="libre">{phrase.texte}</p> : null}
@@ -4956,6 +5316,7 @@ function MonAbonnement() {
           {e.refusPays ? <p className="vf-note" role="status" data-refus-pays={e.refusPays}>{tr('abo.refusPays')}</p>
             : RETOUR_ABONNEMENT === 'merci' ? <p className="vf-note">Paiement reçu : ton abonnement arrive ici dans quelques secondes.</p> : null}
           {e.essaiServeur && Date.parse(e.essaiServeur.fin) > Date.now() ? <p className="vf-note" data-essai-en-cours={e.essaiServeur.plan}>{tr('offres20.essai.enCours', { date: dateLisible(e.essaiServeur.fin) })} · {tr('offres20.essai.fin')}</p> : null}
+          <ProlongerEssai x={e} dire={toast} entetes={enTeteSession} onRelire={relireAbo} occupe={occupe} setOccupe={setOccupe} Bouton={Bouton}/>
           {/* (22 déc., 17 h 55) Les 20 premiers d'abord (−30 % à vie), puis les places à −10 % ; nombres lus par le serveur, pas su ⇒ rien. */}
           {e.lancement && e.lancement.premiers && Number.isInteger(e.lancement.premiers.restantes) && e.lancement.premiers.restantes > 0 ? <p className="vf-note" data-places-premiers={e.lancement.premiers.restantes}>{tr('vitrine.lancementPremiers', { n: e.lancement.premiers.restantes })}</p>
             : e.lancement && Number.isInteger(e.lancement.restantes) && e.lancement.restantes > 0 ? <p className="vf-note" data-places-lancement={e.lancement.restantes}>{tr('vitrine.lancement', { n: e.lancement.restantes })}</p> : null}
@@ -5342,6 +5703,45 @@ function VerifCoupeesSetting() {
   );
 }
 
+// ── (23 déc., lot essentiel-leger) SA RÈGLE « OÙ EST MON NUMÉRO », AVEC L'APERÇU AVANT DE L'ALLUMER ───────────────────────
+// Julien : « l'acheteur peut prédéfinir une règle : le numéro derrière le titre ; un SKU dans le titre ; dans la description ».
+// Trois choix : les marques (N°, #, Réf — le défaut), après SON préfixe, après le dernier tiret. L'APERÇU relit les titres de
+// SES annonces Vinted avec la règle choisie (rien n'est enregistré) : combien lus, combien à vérifier (deux N°), les doublons
+// (deux annonces sous un N° : rien n'est posé pour elles, `numerosAPoser`), trois exemples. « Utiliser cette règle » enregistre.
+function MotifNumero({ r, vinted, ecrire }) {
+  const actuel = r.motif || null;
+  const [type, setType] = React.useState(actuel ? actuel.type : 'marques');
+  const [prefixe, setPrefixe] = React.useState(actuel && actuel.type === 'prefixe' ? actuel.prefixe : 'SKU');
+  const candidat = type === 'marques' ? null : motifValide(type === 'prefixe' ? { type, prefixe } : { type });
+  const lignes = vinted && Array.isArray(vinted.lignes) ? vinted.lignes : null;
+  const apercu = React.useMemo(() => {
+    if (!lignes) return null;
+    return apercuNumeroEcrit(lignes.map((l) => ({ ...l, lecture: lireNumeroEcritRegle({ titre: l.titre || '', descriptionLue: l.lecture && l.lecture.source === 'description' ? l.lecture : undefined, ou: r.ou, motif: candidat }) })), { reprenable: () => true });
+  }, [lignes, type, prefixe, r.ou.join(',')]);
+  const exemples = apercu ? apercu.lignes.filter((l) => l.lu).slice(0, 3) : [];
+  const lus = apercu ? apercu.lignes.filter((l) => l.lu).length : null;
+  const amb = apercu ? apercu.comptes.ambigu : null;
+  const meme = JSON.stringify(candidat) === JSON.stringify(actuel);
+  const choix = [['marques', tr('mn.marques')], ['prefixe', tr('mn.prefixe')], ['apresTiret', tr('mn.apresTiret')]];
+  return (
+    <fieldset data-motif-numero={actuel ? actuel.type : 'marques'} data-motif-candidat={type} style={{border:'none',margin:'12px 0 0',padding:0}}>
+      <legend style={{fontSize:13,fontWeight:700,color:C.text,padding:0,marginBottom:6}}>{tr('mn.titre')}</legend>
+      <Segmente forme="pilules" label={tr('mn.titre')} plein value={type} onChange={(v) => setType(v)}
+        options={choix.map(([k, t]) => ({ v: k, l: t, data: { 'data-motif-choix': k } }))}/>
+      {type === 'prefixe' && <input type="text" value={prefixe} maxLength={12} onChange={(e) => setPrefixe(e.target.value)} aria-label={tr('mn.prefixe')} data-motif-prefixe=""
+        style={{width:'100%',boxSizing:'border-box',fontSize:16,padding:'10px 12px',borderRadius:10,border:`1px solid ${C.border}`,background:C.bg,color:C.text,margin:'4px 0 8px'}}/>}
+      <div data-motif-apercu={apercu ? 'lu' : 'pas-su'} data-motif-lus={lus == null ? undefined : lus} data-motif-ambigus={amb == null ? undefined : amb} data-motif-doublons={apercu ? apercu.doublons.length : undefined}
+        style={{marginTop:6,padding:'10px 12px',borderRadius:12,background:C.bg,border:`1px solid ${C.border}`,fontSize:13,color:C.text,lineHeight:1.55}}>
+        {!apercu ? <span style={{color:C.muted}}>{tr('mn.apercuPasSu')}</span> : <>
+          <div style={{fontVariantNumeric:'tabular-nums'}}>{tr('mn.apercuLus', { n: lus, total: apercu.total })}{amb > 0 ? ' · ' + tr('mn.apercuAmbigus', { n: amb }) : ''}</div>
+          {apercu.doublons.length > 0 && <div data-num-etat="doublon" style={{color:C.doublon,fontWeight:600}}>{tr('mn.apercuDoublons', { nums: apercu.doublons.map((d) => 'N°' + d.cle).join(', ') })}</div>}
+          {exemples.map((l) => <div key={l.id} data-motif-exemple={l.lu} style={{display:'flex',gap:8,minWidth:0}}><span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',flex:1,color:C.muted}}>{l.titre}</span><b>N°{l.lu}</b></div>)}
+        </>}
+      </div>
+      <div style={{marginTop:8}}><Bouton variante="secondaire" data-motif-utiliser="" disabled={meme || (type === 'prefixe' && !candidat)} onClick={() => ecrire(candidat)}>{tr('mn.utiliser')}</Bouton></div>
+    </fieldset>
+  );
+}
 function NumeroEcritSetting({ onAnnonces, pourquoi = null, plus = null }) {
   const exemples = useExemplesVendeur();
   const lire = () => lireReglageNumeroEcrit(load(CLE_NUMERO_ECRIT, null));
@@ -5502,6 +5902,7 @@ function NumeroEcritSetting({ onAnnonces, pourquoi = null, plus = null }) {
           </label>
         ))}
       </fieldset>}
+      {r.actif && <MotifNumero r={r} vinted={vinted} ecrire={(motif) => { touche.current = true; ecrireNe({ ...r, motif }); toast(tr('mn.toast')); }}/>}
       <div className="vrm-numeros-replis">
         <PourquoiNatif libelle={tr('nd.demo')} attrs={{ 'data-numeros-demo': '' }}>
           <div data-numero-ecrit-exemple="" style={{marginTop:12,padding:'12px 14px',borderRadius:12,background:C.bg,border:`1px solid ${C.border}`,fontSize:13,color:C.text,lineHeight:1.55}}>
@@ -6040,8 +6441,12 @@ function ReglagesPasLus() {
     _reglagesEcoute.add(f);
     return () => { _reglagesEcoute.delete(f); };
   }, []);
+  // (25 déc., etats-erreur — audit F4/F5) Base injoignable (panne globale) : la carte « Données injoignables » dit déjà tout —
+  // ce bloc nommerait une seconde fois une lecture ratée (la panne dite deux fois). Il ne sert QUE pour un échec PARTIEL (base
+  // joignable, un réglage précis manquant). § « une phrase une fois ».
+  const baseKO = useBaseKO();
   const noms = [..._reglagesRates.values()];
-  if (!noms.length) return null;
+  if (baseKO || !noms.length) return null;
   const liste = noms.length === 1 ? noms[0]
     : noms.slice(0, -1).join(', ') + ' et ' + noms[noms.length - 1];
   return (

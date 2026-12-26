@@ -36,3 +36,18 @@ export function sourcesFermeesIci(abo = undefined) {
   if (plan == null) return false;
   return deuxPlateformesDansOffre(plan, 'vinted', 'ebay') === false;
 }
+// ⚠️⚠️ (24 déc., Julien : « pour les personnes qui n'ont que Vinted, il y aura que Vinted en bas ; tu mettras eBay pour ceux qui ont
+// eBay ») LES SITES DE SON OFFRE, LUS : la barre du bas ne porte qu'eux (src/navigation/espaces.js `sitesBarreOffre`).
+// Rend null quand l'offre ne borne rien ou n'est pas sue (réponse pas lue, illisible, propriétaire, plan null) — la barre garde
+// alors la règle d'avant (les sites prouvés) ; sinon la liste, dans l'ordre des espaces, des sites que l'offre contient
+// (`plateformeDansOffre`, la règle du serveur ; plateforme de 9,99 / 19,99 € lue sur l'abonnement, absente ⇒ Vinted).
+export const SITES_OFFRE_ORDRE = Object.freeze(['vinted', 'ebay', 'leboncoin', 'vestiaire']);
+export function sitesDeLOffreIci(abo = undefined) {
+  const a = abo === undefined ? (() => { try { return abonnementPublie(); } catch (_) { return null; } })() : abo;
+  if (!a || typeof a !== 'object' || a.ok === false || a.proprietaire === true) return null;
+  const plan = typeof a.plan === 'string' && a.plan ? a.plan : null;
+  if (plan == null) return null;
+  const ps = a.plateformeSolo;
+  const pf = ps && typeof ps === 'object' ? ps.id : (typeof ps === 'string' ? ps : null);
+  return SITES_OFFRE_ORDRE.filter((s) => plateformeDansOffre({ plan, plateforme: pf }, s) === true);
+}

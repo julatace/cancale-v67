@@ -3,9 +3,9 @@
 // ET par la route (api/_lib/ebay-europe.js). Julien : « fais des trucs de ouf pour eBay ».
 //
 // Une annonce eBay.fr de SON compte peut AUSSI partir sur eBay.de, eBay.it, eBay.es :
-//   · la ZONE EURO SEULEMENT (CLAUDE.md §3 « International ») — eBay.co.uk (GBP) et eBay.com (USD) sont REFUSÉS : l'argent
-//     reste en euros, rien n'est jamais converti ;
-//   · le MÊME prix en euros que l'annonce d'origine, relu chez eBay au moment de publier (jamais un prix du navigateur) ;
+//   · ⚠️ (23 déc., ebay-innov) la zone euro ET eBay.co.uk : un prix en LIVRES saisi par lui, jamais converti ; eBay.com
+//     (USD) reste refusé ; la compta garde sa règle (une vente dans une autre devise est écartée et dite) ;
+//   · le prix d'origine en euros relu chez eBay, puis SA règle par pays (src/ebay/europePrix.js), recalculée au serveur ;
 //   · le titre et la description TRADUITS SANS CLÉ (§2.9, 28 nov.) : le traducteur intégré du navigateur
 //     (src/ebay/traduireAnnonce.js), sinon l'écran dit que ce n'est pas possible ici — puis RELUS par lui ;
 //   · le port PAYÉ PAR L'ACHETEUR (§2.8) : la politique d'expédition du site doit le faire payer ; une politique qui
@@ -15,7 +15,13 @@
 // ════════════════════════════════════════════════════════════════════════════
 import { MARCHES } from '../../api/_lib/ebay-marches-table.js';
 
-export const SITES_EUROPE = Object.freeze(['DE', 'IT', 'ES']);
+// (23 déc., ebay-innov chantier 7) eBay.co.uk REJOINT la liste : son prix est en LIVRES, SAISI par lui pour l'annonce
+// (src/ebay/europePrix.js `prixSurSite`) — jamais converti, aucun taux dans VRM. eBay.com (dollars) reste hors liste.
+// (24 déc., ebay-finitions2, point 45) eBay.fr REJOINT la liste : un compte d'origine sur eBay.de, .it ou .es peut copier vers la
+// France (la route saute toujours le site d'origine : un compte eBay.fr ne se voit jamais proposer eBay.fr).
+// (24 déc., ebay-finitions3, point 35) + eBay.be, .nl, .at, .ie : la zone euro, SA règle de prix en euros comme .de/.it/.es.
+export const SITES_EUROPE = Object.freeze(['FR', 'DE', 'IT', 'ES', 'BE', 'NL', 'AT', 'IE', 'GB']);
+export const DEVISES_EUROPE = Object.freeze({ FR: 'EUR', DE: 'EUR', IT: 'EUR', ES: 'EUR', BE: 'EUR', NL: 'EUR', AT: 'EUR', IE: 'EUR', GB: 'GBP' });
 export const LIGNE_EUROPE = 'ebay_europe';                   // + suffixe du compte eBay (une ligne par compte)
 export const TITRE_MAX = 80;
 export const DESCRIPTION_MAX = 8000;
@@ -23,11 +29,12 @@ export const ASPECTS_MAX = 30;
 const ID = /^\d{9,19}$/;
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
 
-// Un site d'arrivée permis : dans la liste ET en euros. Rend le marché ou null (GB, US, FR, inconnu ⇒ null).
+// Un site d'arrivée permis : dans la liste ET dans SA devise attendue (euros, livres pour eBay.co.uk). Rend le marché
+// ou null (US, FR, inconnu ⇒ null).
 export function siteEurope(code) {
   const s = String(code || '').toUpperCase();
   const m = MARCHES[s];
-  return SITES_EUROPE.includes(s) && m && m.devise === 'EUR' ? m : null;
+  return SITES_EUROPE.includes(s) && m && m.devise === DEVISES_EUROPE[s] ? m : null;
 }
 // Le site d'origine permis : un compte en euros (eBay.fr, .de, .it, .es). GB/US ⇒ null (rien ne part).
 export function siteOrigineOk(marche) { return !!(marche && marche.devise === 'EUR' && MARCHES[marche.site]); }
@@ -93,6 +100,9 @@ export const NOMS_ASPECTS = Object.freeze([
   Object.freeze({ FR: 'Département', DE: 'Abteilung', IT: 'Reparto', ES: 'Departamento' }),
   Object.freeze({ FR: 'Numéro de produit', DE: 'Herstellernummer', IT: 'Codice prodotto', ES: 'Número de pieza fabricante' }),
 ]);
+// (24 déc., point 35) eBay.at nomme ses caractéristiques comme eBay.de, eBay.be (version française) comme eBay.fr ; .nl et .ie : le même
+// nom seulement (aucune table inventée).
+const LANGUE_ASPECTS = Object.freeze({ AT: 'DE', BE: 'FR' });
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
 // Pré-remplit les caractéristiques du site d'arrivée. `source` : { nom: valeur } (site d'origine `de`) ; `cible` :
 // [{ nom, requis }] lues chez eBay (ou null : pas su). Rend [{ nom, requis, valeur, depuis }] — `depuis` : le nom
@@ -104,7 +114,7 @@ export function preremplirAspects(source, cible, de = 'FR', vers = 'DE') {
   return cible.slice(0, ASPECTS_MAX).map((a) => {
     const nom = String((a && a.nom) || '').slice(0, 65);
     let pris = parNorm.get(norm(nom));                                        // le même nom (« Marca » IT ⇄ ES)
-    if (!pris) { const ligne = NOMS_ASPECTS.find((l) => norm(l[vers]) === norm(nom)); if (ligne) pris = parNorm.get(norm(ligne[de])); }
+    if (!pris) { const ligne = NOMS_ASPECTS.find((l) => norm(l[LANGUE_ASPECTS[vers] || vers]) === norm(nom)); if (ligne) pris = parNorm.get(norm(ligne[LANGUE_ASPECTS[de] || de])); }
     const v = pris ? (Array.isArray(pris[1]) ? pris[1][0] : pris[1]) : '';
     return { nom, requis: !!(a && a.requis), valeur: String(v == null ? '' : v).slice(0, 65), depuis: pris ? pris[0] : '' };
   }).filter((a) => a.nom);
@@ -117,7 +127,7 @@ const propre = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u0008\u000
 export function demandeEurope(b) {
   const x = obj(b) || {};
   const site = String(x.site || '').toUpperCase();
-  if (!siteEurope(site)) return { err: 'site', raison: ['GB', 'US'].includes(site) ? 'hors-euro' : 'site' };
+  if (!siteEurope(site)) return { err: 'site', raison: site === 'US' ? 'hors-euro' : 'site' };
   const itemId = String(x.itemId || '');
   if (!ID.test(itemId)) return { err: 'annonce', raison: 'annonce' };
   const titre = propre(x.titre, 200).replace(/\s+/g, ' ');
@@ -133,7 +143,12 @@ export function demandeEurope(b) {
   }
   const prixVuC = Number(x.prixVuC);
   if (!(Number.isInteger(prixVuC) && prixVuC >= 100)) return { err: 'prix', raison: 'prix-vu' };
-  return { site, itemId, titre, description, aspects, prixVuC };
+  // (23 déc.) SA règle de prix pour ce pays (euros) ou SON prix en livres (eBay.co.uk), et la politique d'expédition
+  // qu'il a choisie : relus par la route (src/ebay/europePrix.js), jamais crus tels quels.
+  const regle = obj(x.regle) ? { mode: String(x.regle.mode || '').slice(0, 10), valeur: x.regle.valeur } : null;
+  const prixSaisiC = Number.isInteger(x.prixSaisiC) ? x.prixSaisiC : null;
+  const politiqueId = /^\d{1,19}$/.test(String(x.politiqueId || '')) ? String(x.politiqueId) : '';
+  return { site, itemId, titre, description, aspects, prixVuC, regle, prixSaisiC, politiqueId };
 }
 
 // ── L'ANNONCE D'ORIGINE, LUE CHEZ eBAY (GetItem, XML) ───────────────────────
@@ -167,9 +182,12 @@ export function lireSource(xml) {
 // le SITE est porté par l'en-tête X-EBAY-API-SITEID de l'appel. AUCUN <ShippingDetails> (jamais de port à 0, jamais de
 // « livraison gratuite ») : la politique d'expédition du site (`SellerProfiles`), choisie par `choisirPolitique`, fait
 // payer l'acheteur. Retour : la politique du site s'il y en a une, sinon 14 jours port à la charge de l'acheteur.
-export function itemXmlEurope({ source, d, politiqueId, retourId = '', paiementId = '', uuid = '', pays = 'FR', lieu = 'France' }) {
+// (23 déc.) `prixC` : le prix de CE site, en centimes de SA devise (src/ebay/europePrix.js `prixSurSite`) ; absent ⇒ le
+// prix d'origine (euros seulement : un site en livres sans prix calculé ne produit RIEN).
+export function itemXmlEurope({ source, d, politiqueId, retourId = '', paiementId = '', uuid = '', pays = 'FR', lieu = 'France', prixC }) {
   const m = siteEurope(d && d.site);
-  if (!m || !source || !Number.isInteger(source.prixC) || !politiqueId) return '';
+  if (prixC == null && m && m.devise === 'EUR' && source) prixC = source.prixC;
+  if (!m || !source || !Number.isInteger(prixC) || prixC < 100 || !politiqueId) return '';
   const pics = (source.photos || []).slice(0, 24).map((u) => `<PictureURL>${esc(u)}</PictureURL>`).join('');
   const specs = Object.entries(d.aspects || {}).map(([n, v]) => `<NameValueList><Name>${esc(n)}</Name><Value>${esc(v)}</Value></NameValueList>`).join('');
   const cdata = (s) => String(s).split(']]>').join(']]]]><![CDATA[>');
@@ -178,7 +196,7 @@ export function itemXmlEurope({ source, d, politiqueId, retourId = '', paiementI
     + `<SKU>${esc(source.sku)}</SKU>`
     + `<Description><![CDATA[${cdata(htmlDeTexte(d.description))}]]></Description>`
     + `<PrimaryCategory><CategoryID>${esc(source.categorieId)}</CategoryID></PrimaryCategory>`
-    + `<StartPrice>${(source.prixC / 100).toFixed(2)}</StartPrice>`
+    + `<StartPrice>${(prixC / 100).toFixed(2)}</StartPrice>`
     + '<Quantity>1</Quantity><ListingType>FixedPriceItem</ListingType><ListingDuration>GTC</ListingDuration>'
     + `<Currency>${m.devise}</Currency><Country>${esc(pays)}</Country><Location>${esc(lieu)}</Location>`
     + `<ConditionID>${esc(source.etatId || '3000')}</ConditionID>`
@@ -209,9 +227,21 @@ export function idsFamille(f) {
 export function copieSurSite(reg, num, site) { const f = familleDe(reg, num); const c = f && obj(f.copies) ? f.copies[site] : null; return c && ID.test(String(c.itemId)) && !c.fin ? c : null; }
 // Ajouter une copie (pure) : rend le nouveau registre.
 export function ajouterCopie(reg, num, source, site, copie) {
-  const r = { v: 1, familles: { ...familles(reg) } };
+  const r = { ...(obj(reg) || {}), v: 1, familles: { ...familles(reg) } };
   const f = familleDe(reg, num) || { source: { itemId: String(source.itemId), site: String(source.site || 'FR') }, copies: {} };
-  r.familles[num] = { ...f, copies: { ...(obj(f.copies) || {}), [site]: { itemId: String(copie.itemId), at: Number(copie.at) || Date.now(), titre: String(copie.titre || '').slice(0, TITRE_MAX) } } };
+  r.familles[num] = { ...f, copies: { ...(obj(f.copies) || {}), [site]: { itemId: String(copie.itemId), at: Number(copie.at) || Date.now(), titre: String(copie.titre || '').slice(0, TITRE_MAX),
+    ...(Number.isInteger(copie.prixC) ? { prixC: copie.prixC, devise: String(copie.devise || '').slice(0, 3) } : {}) } } };
+  return r;
+}
+// (23 déc.) SES règles de prix et SES politiques par pays, rangées à côté des familles (rien d'autre n'est touché).
+export function poserReglesEurope(reg, site, { regle, politiqueId } = {}) {
+  const r = { ...(obj(reg) || {}), v: 1, familles: { ...familles(reg) } };
+  const s = String(site || '').toUpperCase();
+  if (!SITES_EUROPE.includes(s)) return r;
+  r.regles = { ...(obj(r.regles) || {}) };
+  if (regle) r.regles[s] = regle;
+  r.politiques = { ...(obj(r.politiques) || {}) };
+  if (politiqueId) r.politiques[s] = String(politiqueId);
   return r;
 }
 // Toutes les familles de tous ses comptes ⇒ Map N° → Set(ItemID) (le retrait serveur s'en sert).

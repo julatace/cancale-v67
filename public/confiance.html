@@ -57,6 +57,7 @@ li b{display:block;font-weight:600;font-size:17px;line-height:1.35}
 li>span{display:block;color:var(--gris);font-size:15px;line-height:1.45;margin-top:3px}
 .chiffre{display:inline;font-variant-numeric:tabular-nums}
 li.jamais b::before{content:"Jamais\00a0: ";color:var(--gris);font-weight:500}
+.perm{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
 .chemin{color:var(--encre);font-weight:500}
 .pied{margin:40px 4px 0;color:var(--gris);font-size:13px;line-height:1.5}
 .liens{margin:20px 0 0;font-size:15px;display:flex;flex-wrap:wrap;gap:0 20px}
@@ -133,6 +134,33 @@ li a{color:var(--lien);text-decoration:none}
     </ul>
   </section>
 
+  <!-- autorisations:debut — écrit par le script des pages de confiance, depuis le manifeste ; ne pas modifier à la main -->
+  <section data-section="autorisations" aria-labelledby="t-autorisations">
+    <h2 id="t-autorisations">Ce que l’extension demande à Chrome</h2>
+    <p class="sous">Chaque autorisation de l’extension, et pourquoi. Lue dans l’extension elle-même (version <span data-autorisations-version="">5.804.0</span>).</p>
+    <ul>
+      <li data-autorisation="cookies"><b>Lire la session de tes sites</b><span><span class="perm">cookies</span> · Pour savoir quel compte est ouvert dans ton onglet et agir seulement en son nom. Rien n’est envoyé à un autre site.</span></li>
+      <li data-autorisation="storage"><b>Garder ses réglages</b><span><span class="perm">storage</span> · Tes réglages, ses plafonds d’actions et ce qui attend d’être envoyé à VRM, dans ton navigateur.</span></li>
+      <li data-autorisation="unlimitedStorage"><b>Ne rien perdre d’une longue lecture</b><span><span class="perm">unlimitedStorage</span> · Un historique de ventes peut être long : il reste dans ton navigateur le temps d’arriver dans VRM.</span></li>
+      <li data-autorisation="alarms"><b>Se réveiller à l’heure</b><span><span class="perm">alarms</span> · Pour relire tes ventes et respecter les pauses entre deux actions, même quand Chrome endort l’extension.</span></li>
+      <li data-autorisation="scripting"><b>Lire et remplir les pages de tes sites</b><span><span class="perm">scripting</span> · Sur Vinted, Leboncoin, eBay et Vestiaire seulement, pour lire tes annonces et remplir ce que tu lui demandes.</span></li>
+      <li data-autorisation="tabs"><b>Retrouver l’onglet de ton site</b><span><span class="perm">tabs</span> · Pour savoir quel onglet est sur Vinted ou Leboncoin, et y travailler sans toucher aux autres.</span></li>
+      <li data-autorisation="downloads"><b>Enregistrer tes bordereaux</b><span><span class="perm">downloads</span> · Les bordereaux et les fichiers que tu demandes arrivent dans tes téléchargements.</span></li>
+      <li data-autorisation="contextMenus"><b>Un menu sur son icône</b><span><span class="perm">contextMenus</span> · Les raccourcis du clic droit sur l’icône de l’extension.</span></li>
+      <li data-autorisation="power"><b>Garder l’ordinateur éveillé</b><span><span class="perm">power</span> · Seulement pendant une série que tu as lancée : l’écran peut s’éteindre, la série continue.</span></li>
+      <li data-autorisation="notifications"><b>Te prévenir</b><span><span class="perm">notifications</span> · Une vente, un captcha à passer, une série finie : un message de ton ordinateur.</span></li>
+      <li data-autorisation="offscreen"><b>L’aide à écrire de Chrome</b><span><span class="perm">offscreen</span> · Pour utiliser le modèle de langue intégré à Chrome, sur ton ordinateur, sans l’envoyer ailleurs.</span></li>
+      <li data-autorisation-site="vinted"><b>Vinted</b><span>Lire tes annonces, ventes, achats et messages, et faire ce que tu lui demandes, avec la session de ton onglet.</span></li>
+      <li data-autorisation-site="leboncoin" data-facultative=""><b>Leboncoin — facultatif</b><span>Lire tes annonces et tes ventes, et publier ce que tu lui demandes.</span></li>
+      <li data-autorisation-site="vestiaire" data-facultative=""><b>Vestiaire Collective — facultatif</b><span>Lire tes annonces, ventes et « j’aime », et préparer ce que tu lui demandes.</span></li>
+      <li data-autorisation-site="ebay" data-facultative=""><b>eBay — facultatif</b><span>Seulement si tu l’autorises : remplir sous tes yeux une annonce que tu prépares, avec ses photos.</span></li>
+      <li data-autorisation-site="images"><b>Photos et bordereaux</b><span>Les photos de tes annonces et les bordereaux PDF que ces sites rangent chez leurs hébergeurs.</span></li>
+      <li data-autorisation-site="transporteurs"><b>Transporteurs</b><span>Lire le suivi de tes colis (Mondial Relay, Chronopost, Vinted Go).</span></li>
+      <li data-autorisation-site="vrm"><b>VRM</b><span>Envoyer ce qu’elle lit dans TON espace VRM, et rien ailleurs.</span></li>
+      <li data-autorisation-site="outils" data-facultative=""><b>Autres outils de revente — facultatif</b><span>Seulement si tu l’autorises : reprendre tes achats depuis un autre outil que tu utilises. Éteint au départ.</span></li>
+    </ul>
+  </section>
+  <!-- autorisations:fin -->
   <section data-section="donnees" aria-labelledby="t-donnees">
     <h2 id="t-donnees">Tes données</h2>
     <ul>
@@ -148,6 +176,7 @@ li a{color:var(--lien);text-decoration:none}
     <a href="/">Ouvrir VRM</a>
     <a href="/etat">État de VRM</a>
     <a href="/legal/confidentialite.html">Confidentialité</a>
+    <a href="/securite">Signaler une faille</a>
     <a href="/legal/extension.html">L’extension en détail</a>
     <a href="/legal/mentions-legales.html">Mentions légales</a>
   </nav>

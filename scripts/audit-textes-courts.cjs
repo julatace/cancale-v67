@@ -100,14 +100,15 @@ function controles(lire) {
     ['src/InventaireStock.jsx', 'Aucun numéro n’est changé.'],
     // (15 déc., revue-parfaite-c) « Supprimer mon compte » passe par tr() : le témoin est la clé de « …effacerait toute la boutique… »
     ['src/ecrans/Reglages.jsx', "tr('sup.proprioPourquoi')"],
-    ['src/ecrans/Ebay.jsx', 'se choisit dans eBay, et c\'est eBay qui fixe le montant'],
+    // (24 déc., ebay-traduction) l'écran eBay passe par tr() : le témoin est la clé de « …se choisit dans eBay, et c'est eBay qui fixe le montant… »
+    ['src/ecrans/Ebay.jsx', "tr('ebx.transporteurMondialRelayChronopost')"],
     ['src/ecrans/Leboncoin.jsx', 'pour ne pas vendre le même article deux fois'],
     ['src/ConfigurerTransfert.jsx', 'c\'est ce qui prouve qu\'il est à toi'],
     ['src/CarteRelais.jsx', 'Un colis n\'est rangé sous un point que par ce qui le désigne lui'],
   ];
   // §2.8 : « Tu ne paies jamais le port » reste À L'ÉCRAN sur eBay (jamais replié).
   const eb = lire('src/ecrans/Ebay.jsx') || '';
-  { const i = eb.indexOf('Tu ne paies jamais le port.'), p = eb.lastIndexOf('<Pourquoi>', i), q = eb.lastIndexOf('</Pourquoi>', i);
+  { const i = eb.indexOf("tr('ebx.paiesJamaisPort')"),   /* (24 déc.) la clé de « Tu ne paies jamais le port. » */ p = eb.lastIndexOf('<Pourquoi>', i), q = eb.lastIndexOf('</Pourquoi>', i);
     dit(i >= 0 && !(p >= 0 && p > q), 'T2 eBay : « Tu ne paies jamais le port » reste à l’écran (pas replié)'); }
   for (const [f, t] of temoins) {
     const src = lire(f) || '';

@@ -1,13 +1,19 @@
 // ESPAÑOL — traducción de fr.js (la fuente). Mismas claves, mismas {variables}.
+import ecran_propositions101 from './es/propositions101.js';   // (24 déc.) propositions 101 à 113 : colis, impression, offres, prix
+import ecran_affiliation from './es/affiliation.js';   // (23 déc.) l'affiliation
 import ecran_adminStats from './es/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
 import ecran_plateformesBientot from './es/plateformesBientot.js';   // (22 déc.) Leboncoin, Vestiaire et eBay « Bientôt »
-import ecran_pays_22dec from './es/pays.js';   // (22 déc., international-22dec) le pays du vendeur
+import ecran_arriveeClient from './es/arriveeClient.js';   // (24 déc., arrivee-client)
+import ecran_pays_22dec from './es/pays.js';
+import ecran_fisc_23dec from './es/fisc.js';   // (23 déc., international-ebay) la compta par pays   // (22 déc., international-22dec) le pays du vendeur
 import ecran_captes_nouveaux from './es/captesNouveaux.js';   // (21 déc.) « Nouveau » : ce qui est capté et pas encore vu
 import ecran_vueEnsemble from './es/vueEnsemble.js';   // (20 déc.) Vue d'ensemble du propriétaire en tête de Pilotage (src/admin/VueEnsem
 import ecran_guidesPremiereFois from './es/guidesPremiereFois.js';   // Les guides « la première fois » (22 déc.)
 import ecran_admin_emails_ia from './es/adminEmailsIa.js';   // (22 déc., lot emails-ia) « E-mails à mieux lire »
 import ecran_admin_banc_ia from './es/adminBancIa.js';   // (22 déc., lot ia-banc-prod) « Tester l’IA »   // (22 déc., lot emails-ia) « E-mails à mieux lire »
+import ecran_erreurs_jour from './es/erreursJour.js';   // (24 déc., props 49-50) « Erreurs du jour » en tête de l'Administration
 import ecran_admin_vinted from './es/adminVinted.js';   // (22 déc.) « Vinted a changé ? » en tête de l'Administration
+import ecran_ext_pilotage from './es/extPilotage.js';   // (23 déc.) pilotage de l'extension chez les clients   // (22 déc.) « Vinted a changé ? » en tête de l'Administration
 import ecran_premiersPasSites from './es/premiersPasSites.js';   // Les premiers pas animés : la bienvenue du robot (4 sites), la visite des onglets
 import ecran_demos from './es/demos.js';   // Les démos « Voir comment ça marche » : le lecteur, ses écrans d'exemple, l'offre
 import ecran_favoris_centre from './es/favorisCentre.js';   // (17 déc., favoris-app-17dec) les favoris : tout voir, mieux choisir
@@ -24,7 +30,7 @@ import ecran_republier_main_cote from './es/republierMainCote.js';   // (14 déc
 import ecran_compte_pro_siret from './es/compteProSiret.js';   // (16 déc., lot compte-pro-siret) Bravo compte pro → SIRET → registre officiel
 import ecran_republier_simple from './es/republierSimple.js';   // (17 déc.) republier simple : confirmation, suivi, éditeur de photo
 import ecran_retouche_photos from './es/retouchePhotos.js';   // (20 déc.) retoucher ses photos avant de republier
-import ecran_vitesse_sites from './es/vitesseSites.js';   // (15 déc., lot vitesse-par-site) le délai de vente d’un modèle, site par site
+import ecran_tresorerie_cas from './es/tresorerieCas.js';   // (24 déc., lot tresorerie-cas-24dec) trésorerie et cas particuliers du micro-entrepreneur
 import ecran_reprise_rechargement from './es/repriseRechargement.js';   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_telephone_ordinateur from './es/telephoneOrdinateur.js';   // (15 déc.) l’aide « Téléphone ou ordinateur ? »
 import ecran_ordinateur_allume from './es/ordinateurAllume.js';   // (20 déc.) la ayuda «Un ordenador siempre encendido»
@@ -49,12 +55,15 @@ import ecran_bilan_dimanche from './es/bilanDimanche.js';   // (15 déc.) « Bil
 import ecran_robot_favoris_15dec from './es/robotFavoris15dec.js';   // (15 déc.) le robot de l’agent des favoris
 import ecran_robot_journal from './es/robotJournal.js';   // (16 déc., robot-infos) le robot dit tout : maintenant, pourquoi, ce qu’il a fait
 import ecran_automatismes_clairs from './es/automatismesClairs.js';   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
+import gardes_automatismes from './es/gardesAutomatismes.js';   // (24 déc., propositions 201-212)
 import ecran_robot_ia from './es/robotIA.js';   // (22 déc., robot-ia) le robot, visage de l'IA
 import ecran_ext_pratique from './es/extPratique.js';   // (23 déc., ext. 5.775) l’extension pratique
 import reponses_ia from './es/reponsesIA.js';   // (22 déc.) répondre aux acheteurs   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
 import ia_en_ligne from './es/iaEnLigne.js';   // (23 déc.) libellés de l'IA en ligne, hors des textes de résultats
+import ebay_publier_ia from './es/ebayPublierIa.js';   // (23 déc., ebay-publier-ia) l'IA aide à publier sur eBay
 import ecran_fete_vente from './es/feteVente.js';   // (21 déc., fête du robot)
 import ecran_sans_bordures from './es/sansBordures.js';   // (17 déc., sans-bordures-feuilles) le bloc des numéros périmés
+import ecran_etats_erreur_17dec from './es/etatsErreur17dec.js';   // (17 déc., etats-erreur) panne dite une fois, la bonne cause
 import ecran_une_verite from './es/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
 import ecran_lots_achetes from './es/lotsAchetes.js';   // (17 déc., lots-achetes) le suivi des lots achetés
 import ecran_concurrents from './es/concurrents.js';   // (22 déc., concurrents-vinted)
@@ -85,10 +94,12 @@ import ecran_choix_compte from './es/choixCompte.js';   // (4 déc., lot selecte
 import ecran_cloture_simple from './es/clotureSimple.js';   // (1er déc.) « Clôturer l'année » simple
 import ecran_argent_simple from './es/argentSimple.js';   // (1er déc.) Argent simple   // (1er déc.) « Clôturer l'année » simple
 import ecran_tableau_entreprise from './es/tableauEntreprise.js';   // (1er déc.) « Ton entreprise » (propriétaire)
-import ecran_admin_tout from './es/adminTout.js';   // (7 déc.) Administration lot 3
+import ecran_admin_tout from './es/adminTout.js';
+import ecran_erreurs_rgpd from './es/erreursRgpd.js';   // (22 déc.) Erreurs récentes, export RGPD   // (7 déc.) Administration lot 3
 import ecran_import_autre_outil from './es/importAutreOutil.js';   // (1er déc.) importer ses annonces d'un autre outil
 import ecran_notif_familles from './es/notifFamilles.js';   // (7 déc.) Paramètres → Notifications, les familles
 import ecran_installer from './es/installer.js';   // (1er déc.) installer VRM, puis les notifications en un toucher
+import ecran_accueil_film from './es/accueilFilm.js';   // (22 déc.) le film de 30 s de l’accueil
 import ecran_textes_restes from './es/textesRestes.js';   // (24 nov.) textes restés en dur : appareils connectés, porte, comptes liés
 import ecran_rangement from './es/rangement.js';
 import ecran_factures_acheteur from './es/facturesAcheteur.js';   // (29 nov.) « Envoyer la facture à l'acheteur »
@@ -118,6 +129,7 @@ import ecran_modelesFiche from './es/modelesFiche.js';
 import ecran_avant_publier from './es/avantPublier.js';   // (28 nov.) avant de publier ; (30 nov.) « Publier aussi » en file depuis « En attente »
 import ecran_enAttente from './es/enAttente.js';
 import ecran_ebayRetourVideo from './es/ebayRetourVideo.js';   // (9 déc., lot ebay-retour-video)
+import ecran_ebayFaq from './es/ebayFaq.js';   // (23 déc., lot idees-dix)
 import ecran_espaceEbay from './es/espaceEbay.js';   // (9 déc., lot espace-ebay)
 import ecran_ebayAccompagnement from './es/ebayAccompagnement.js';   // (9 déc., lot ebay-accompagnement)
 import ecran_ebayFicheTexte from './es/ebayFicheTexte.js';   // (9 déc., lot ebay-fiche-texte)
@@ -125,10 +137,13 @@ import ecran_notifSites from './es/notifSites.js';   // (17 déc.) « Notificati
 import ecran_notifChoix from './es/notifChoix.js';   // (20 déc.) « Tes notifications »
 import ecran_bilanPartage from './es/bilanPartage.js';   // (22 déc.) « Mon mois avec VRM »
 import ecran_pauseVacances from './es/pauseVacances.js';   // (22 déc.) « Tout en pause »
+import ecran_finitions22 from './es/finitions22.js';   // (22 déc.) finitions : question à une semaine, glisser, notifications
 import ecran_publierGuide from './es/publierGuide.js';   // (21 déc., lot publier-refonte)
 import ecran_serie from './es/serie.js';
+import ecran_masse from './es/masse.js';   // (24 déc., lot publier-masse)
 import ecran_annonce_vinted from './es/annonceVinted.js';   // (22 déc., lot annonce-complete)   // (21 déc., lot publier-serie)
 import ecran_qualite_annonces from './es/qualiteAnnonces.js';   // (23 déc., ext-qualite) photos avant de publier, annonces qui ne plaisent pas, publiée deux fois
+import ecran_republier_stagnantes from './es/republierStagnantes.js';   // (24 déc., republier-stagnantes) « Ces N annonces stagnent »
 import ecran_atelierVente from './es/atelierVente.js';   // (9 déc., lot atelier-vente)   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
 import ecran_photoPreuve from './es/photoPreuve.js';   // (9 déc., lot photo-preuve)
 import ecran_parcoursAttente from './es/parcoursAttente.js';   // (3 déc., lot photos-parcours)
@@ -145,6 +160,7 @@ import ecran_sneakers from './es/sneakers.js';   // (28 nov.) « Sneakers » : r
 import ecran_transp_depenses from './es/transpDepenses.js';   // (21 nov.) Transporteurs sur tous les sites, + Dépense
 import ecran_file_actions from './es/fileActions.js';   // (21 nov., ext. 5.433) la file d’actions en direct   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
 import ecran_a_distance from './es/aDistance.js';
+import ecran_etiquetage_vendeur from './es/etiquetageVendeur.js';   // (22 déc.) l'écran Étiquetage
 import ecran_serveur from './es/serveur.js';
 import ecran_etat_comptes from './es/etatComptes.js';   // (5 déc., sante-comptes) « État des comptes »
 import ecran_premiersPas from './es/premiersPas.js';   // (15 déc.) « Premiers pas » : le premier jour guidé
@@ -190,6 +206,7 @@ import ecran_achats_plateformes from './es/achatsPlateformes.js';   // (22 déc.
 import ecran_arrive_a from './es/arriveA.js';   // (19 déc.) la case « Arrive à » d'un achat
 import ecran_kops_messages from './es/kopsMessages.js';   // (18 déc.) Messages : Kops par compte
 import ecran_kops_retours from './es/kopsRetours.js';   // (21 déc.) Kops : litiges, retours, bordereaux de retour
+import ecran_litiges_sites from './es/litigesSites.js';   // (24 déc.) Retours et litiges dans l'espace d'un site
 import ecran_kops_capte from './es/kops.js';   // (7 déc.) Kops : comptes et achats lus
 import ecran_venteArrivee from './es/venteArrivee.js';   // (9 déc.) la vente qui arrive
 import ecran_vestiaireTout from './es/vestiaireTout.js';   // (11 déc.) le compte Vestiaire en entier
@@ -208,8 +225,11 @@ import ecran_transporteur_connu from './es/transporteurConnu.js';   // (15 nov.)
 import ecran_vendre from './es/vendre.js';   // (15 nov., vendre plus) baisses conseillées, relance des favoris, loupe
 import ecran_ebayPublication from './es/ebayPublication.js';   // (30 nov.) eBay : publication complète, livraison gérée, retrait serveur
 import ecran_ebayImport from './es/ebayImport.js';   // (9 déc.) eBay : importer de Vinted, première vente, Ma semaine
+import ecran_ebayTraduction24 from './es/ebayTraduction24.js';   // (24 déc., ebay-traduction) les anciens écrans eBay
+import ecran_ebayServeur from './es/ebayServeur.js';   // (24 déc., ebay-traduction) les échecs de la route eBay
 import ecran_ebaytableau from './es/ebaytableau.js';   // (15 nov., eBay complet 2) Tableau, Argent, Trafic, Santé
 import ecran_chiffres_ebay from './es/chiffresEbay.js';   // (9 déc., lot ebay-chiffres) eBay → Chiffres
+import ecran_ebay_bases from './es/ebayBases.js';   // (23 déc., lot ebay-bases) eBay → bien démarrer, « eBay à jour »
 import ecran_ebayParite from './es/ebayParite.js';   // (1er déc., ebay-parite) eBay comme Vinted
 import ecran_ebayAnalyse from './es/ebayAnalyse.js';   // (9 déc., ebay-analyse) entonnoir, niveau vendeur, caractéristiques
 import ecran_ebaystats from './es/ebaystats.js';   // (22 déc., ebay-stats) eBay › Statistiques
@@ -219,11 +239,13 @@ import ecran_messageVenteSource from './es/messageVenteSource.js';   // (9 déc.
 import ecran_ebayauto from './es/ebayauto.js';   // (28 nov., lot ebay-automatismes) eBay › Automatismes
 import ecran_ebayReglagesVente from './es/ebayReglagesVente.js';   // (9 déc., lot ebay-reglages-vente) Réglages de vente eBay
 import ecran_ebayDirect from './es/ebayDirect.js';   // (4 déc., lot ebay-temps-reel) eBay en direct
+import ecran_ebayLitiges24 from './es/ebayLitiges24.js';   // (24 déc., lot ebay-litiges)
 import ecran_ebayPlus from './es/ebayPlus.js';   // (9 déc., lot ebay-plus) ventes réussies, absence, code promo
 import ecran_ebayMarketing from './es/ebayMarketing.js';   // (9 déc., lot ebay-marketing) eBay → Promotion
 import ecran_textes_audit_17dec from './es/textesAudit17dec.js';   // (17 déc., textes-audit) textes sortis du code en dur
 import ecran_ebayImpayesFrais from './es/ebayImpayesFrais.js';   // (9 déc., ebay-impayes-frais)
 import ecran_ebayPub from './es/ebayPub.js';
+import ecran_ebayComplet from './es/ebayComplet.js';   // (22 déc., lot ebay-complet) eBay → Stock et outils
 import ecran_ebayPublier from './es/ebayPublier.js';   // (11 déc., lot ebay-publier) livraison choisie, récapitulatif, à compléter   // (9 déc., lot ebay-instantane) la pub eBay rapporte-t-elle ?
 import ecran_ebayToutVrm from './es/ebayToutVrm.js';   // (11 déc., ebay-tout-dans-vrm)   // (9 déc., ebay-impayes-frais)
 import ecran_serie_selection from './es/serieSelection.js';   // (16 nov.) la barre de sélection en série
@@ -241,6 +263,7 @@ import ecran_ia_trois_idees from './es/iaTroisIdees.js';   // (22 déc.) les tro
 import ecran_securite_ventes from './es/securite-ventes.js';   // (15 nov.) Sécurité des ventes : arnaque, où vendre, anneau
 import ecran_aide_decision from './es/aide-decision.js';   // (16 nov.) Aide à la décision : contre-offre, reste, envoi, argent qui dort
 import ecran_parcours_nouveau from './es/parcoursNouveau.js';   // (15 nov.) le parcours d'un nouveau, « Nouveaux comptes », le suivi d'un signalement   // (15 nov.) Paramètres rangés en dix catégories
+import ecran_signaler_capture from './es/signalerCapture.js';   // (21 déc., emails-signaler)
 import ecran_satisfaction from './es/satisfaction.js';   // (16 nov.) satisfaction des clients
 import ecran_idees29 from './es/idees29.js';   // (29 nov., lot idees-29) calculette du prix mini, Stock par pointure, « sans photo »
 import ecran_confiance_clients from './es/confiance.js';   // (16 nov.) confiance des clients
@@ -299,6 +322,7 @@ import ecran_reglagesDonnees from './es/reglagesDonnees.js';   // (7 déc.) lot 
 import ecran_assistant_litige from './es/assistantLitige.js';   // (9 déc.) lot litige-assistant
 import ecran_popupsApp from './es/popupsApp.js';   // (7 déc.) lot fix-popups-app
 import ecran_aideRecto from './es/aideRecto.js';   // (22 déc.) une seule face
+import ecran_canalTest from './es/canalTest.js';   // (22 déc.) le canal test
 import ecran_annonceIncident from './es/annonceIncident.js';   // (18 déc., idée 3) bandeau d'incident
 import ecran_relierSimple from './es/relierSimple.js';   // (12 déc.) lot relier-simple
 import ecran_vestiaireAnnonces from './es/vestiaireAnnonces.js';   // (15 déc., annonces-vc-parfait) Annonces Vestiaire, « Mettre en vente »
@@ -330,13 +354,25 @@ import ecran_menu_onglets from './es/menu.js';   // (21 nov., onglets-menu)
 import ecran_offres_photos from './es/offresPhotos.js';   // (22 nov.) offres sans réponse, photo en double, résumé du mois
 import ecran_actions_ext from './es/actionsExt.js';
 import ecran_ebay_variations from './es/ebayVariations.js';   // (9 déc.) eBay : variantes et stock
+import ecran_ebay_parite23 from './es/ebayParite23.js';   // (23 déc., ebay-parite) eBay au niveau de Vinted, suite
 import ecran_ebay_series from './es/ebaySeries.js';   // (23 nov.) eBay en série   // (20 nov.) « … dans l’extension »
 import ecran_ebay_photos_sante from './es/ebayPhotosSante.js';   // (9 déc.) eBay : ordre des photos, santé des annonces
-import ecran_ebay_europe from './es/ebayEurope.js';   // (9 déc.) eBay : Europe, soldes, authenticité
+import ecran_ebay_europe from './es/ebayEurope.js';
+import ecran_ebay_vigilance24 from './es/ebayVigilance24.js';   // (24 déc.) eBay : retirées par eBay, évaluations, GPSR, frais hors vente   // (9 déc.) eBay : Europe, soldes, authenticité
+import ecran_ebay_surveiller from './es/ebaySurveiller.js';   // (23 déc., ebay-huit) eBay : que faire pour ton compte
 import ecran_parrainage20 from './es/parrainage.js';   // (25 nov.) le parrainage à 20 %
 import ecran_une_question from './es/uneQuestion.js';   // (1er déc.) « Une question ? »
 import ecran_avis_clients from './es/avisClients.js';   // (1er déc.) avis de vrais clients
 import ecran_formule_annuelle from './es/formuleAnnuelle.js';
+import ecran_abonnement_pause from './es/abonnementPause.js';   // (23 déc.) la pause d'abonnement, le prix gelé
+import ecran_abonnement_montee from './es/abonnementMontee.js';   // (24 déc.) l'offre du dessus, l'annuel, la prolongation, la mention TVA
+import ecran_essentiel_extension from './es/essentielExtension.js';   // (24 déc.) 9,99 € Vinted = l'extension seule
+import ecran_fin_essai from './es/finEssai.js';   // (24 déc.) l'île de fin d'essai, l'aperçu de l'app complète dans l'extension
+import ecran_calculs_offre from './es/calculsOffre.js';   // (23 déc.) sommes hors offre, bots d'achat
+import ecran_passage_calculs from './es/passageCalculs.js';   // (24 déc.) le robot du passage à l'offre
+import ecran_voir_comme from './es/voirComme.js';   // (23 déc.) « Voir comme »
+import ecran_comptes_confiance from './es/comptesConfiance.js';   // (24 déc.) e-mail, pannes, économie de données, import reconnu
+import ecran_offres_detail from './es/offresDetail.js';   // (23 déc.) le détail des offres et le comparatif
 import ecran_offres_2025 from './es/offres2025.js';   // (19 déc.) offres 20 / 25   // (1er déc.) formule annuelle « 2 mois offerts »
 import ecran_ameliorations27 from './es/ameliorations27.js';   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
 import ecran_alertesGroupees from './es/alertesGroupees.js';   // (30 nov.) les alertes d'Aujourd'hui en une ligne
@@ -362,11 +398,15 @@ import ecran_ebayHeureDelai from './es/ebayHeureDelai.js';   // (9 déc., lot eb
 import ecran_ebay_lot_details from './es/ebayLotDetails.js';   // (9 déc.) eBay : lot, boîte et accessoires, défauts
 import ecran_ongletsV3 from './es/ongletsV3.js';
 import ecran_annoncesV4 from './es/annoncesV4.js';   // (9 déc.) Annonces v4 au téléphone
+import ecran_galerie from './es/galerie.js';   // (23 déc.) toutes les photos d’une annonce
 import ecran_stockV4 from './es/stockV4.js';
+import ecran_stockSansVendus from './es/stockSansVendus.js';
 import ecran_parametresV4 from './es/parametresV4.js';   // (9 déc.) Paramètres et Menu au dessin v4
 import ecran_v4Argent from './es/v4Argent.js';
 import ecran_statsQuestions from './es/statsQuestions.js';
+import ecran_declarerGuide from './es/declarerGuide.js';   // (17 déc., urssaf-accompagne) Argent → Déclarer, pas à pas
 import ecran_ongletsChoix from './es/ongletsChoix.js';   // (9 déc.) la barre d'onglets au choix
+import ecran_espaces from './es/espaces.js';   // (23 déc.) les espaces de site (navigation « comme Boursorama »)
 import ecran_ebayConnexion from './es/ebayConnexion.js';
 import ecran_urssafPrecompte from './es/urssafPrecompte.js';
 import ecran_comptePro from './es/comptePro.js';
@@ -376,15 +416,31 @@ import ecran_coherence from './es/coherence.js';   // (11 déc.) la garde de coh
 import ecran_recap_pdf_entree from './es/recapPdfEntree.js';   // (17 déc.) la rangée « Récap comptable » d’Argent
 import ecran_retrait_lieu_exact from './es/retraitLieuExact.js';   // (22 déc., retrait-lieu-exact) le lieu exact d’un point
 import ecran_retraits23 from './es/retraits23.js';   // (23 déc.) cartes à retirer : où aller, le QR, la date estimée
+import ecran_msgphoto from './es/msgphoto.js';   // (23 déc.) « + photo » dans une conversation
 import ecran_indicateur_extension from './es/indicateurExtension.js';   // (20 déc., logo-extension-sites) le voyant de l’extension
 import ecran_ext_accueil from './es/extAccueil.js';
 import ecran_ebay_plus_22 from './es/ebayPlus22.js';
+import ecran_publier_deux from './es/publierDeux.js';   // (23 déc., publier-deux-sites)
+import ecran_fiche_ebay_23 from './es/ficheEbay23.js';   // (23 déc., fiche eBay)
+import ecran_ebay_finitions2 from './es/ebayFinitions2.js';   // (24 déc., ebay-finitions2) offres, premier article, première connexion, textes
+import ecran_ebay_finitions3 from './es/ebayFinitions3.js';   // (24 déc., ebay-finitions3) prix mini du premier article, remise en vente à un autre prix
 import ecran_ebay_fini_22 from './es/ebayFini22.js';   // (22 déc., ebay-fini)   // (22 déc., ebay-plus-22dec)
 import ecran_conseils from './es/conseils.js';   // (23 déc., ext-conseils) meilleures heures, venir de Vintex/Bleam, aide de l'extension
+import ecran_argent_analyses from './es/argentAnalyses.js';   // (23 déc., lot argent-analyses) Argent › Analyses
 import ecran_gestes_23dec from './es/gestes23dec.js';   // (23 déc., ext. 5.778) « Tout mettre en pause », le plafond des actions groupées
+import ecran_proteger_prix from './es/protegerPrix.js';   // (23 déc., sans-achat-10) « Comment protéger tes prix ? »
 import ecran_retraits22 from './es/retraits22.js';
 import ecran_ia_cinq from './es/iaCinq.js';   // (22 déc., ia-cinq-idees) format de colis, relancer, vérifier, publié deux fois, lot
+import ecran_lancement23 from './es/lancement23.js';   // (23 déc., lancement)
+import ecran_ebayErreurs from './es/ebayErreurs.js';   // (23 déc., ebay-gestion) erreurs eBay en clair
+import ecran_ebayP0 from './es/ebayP0.js';   // (24 déc., ebay-p0) eBay ouvre aux clients : les finitions P0
+import ecran_ebayGerer from './es/ebayGerer.js';
+import ecran_ebayLancement from './es/ebayLancement.js';   // (24 déc., ebay-lancement)   // (23 déc., ebay-gestion) eBay → Gérer
+import ecran_support24 from './es/support24.js';   // (24 déc.) le support, suite
+import ecran_ebayFinitions from './es/ebayFinitions.js';   // (23 déc., finitions-ebay) prévues pas publiées, feuilles de Gérer
+import ecran_stats_sites from './es/statsSites.js';   // (17 déc.) statistiques de tous les sites
 import ecran_arret_visible from './es/arretVisible.js';   // (23 déc., ext. 5.794) « Tout arrêter » se voit partout
+import ecran_train_app7 from './es/trainApp7.js';   // (24 déc.) textes des modules partagés (trOu)
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -528,6 +584,7 @@ export default {
   "oa.accepterDes": "Aceptar desde",
   "oa.refuserSous": "Rechazar bajo",
   "oa.voirPlus": { one: "Ver {n} más", other: "Ver {n} más" },
+  "ms.voirPlus": { one: "Ver {n} conversación más", other: "Ver {n} conversaciones más" },
   "oa.decocher": "Desmarcar",
   "oa.enSerie": { one: "Configurar en serie · {n}", other: "Configurar en serie · {n}" },
   "oa.histo.version": "versión {n}",
@@ -647,6 +704,20 @@ export default {
   "nav.groupe.paires": "Anuncios",
   "nav.trancher": "Por decidir",
   "nav.ventes": "Ventas",
+  "aide.bouton": "Ayuda: {ecran}",
+  "aide.bouton.defaut": "Ayuda: esta pantalla",
+  "aide.ecran.journee": "Mi día",
+  "aide.ecran.annonces": "Anuncios",
+  "aide.ecran.ventes": "Ventas",
+  "aide.ecran.colis": "Paquetes",
+  "aide.ecran.messages": "Mensajes",
+  "aide.ecran.achats": "Compras",
+  "aide.ecran.emails": "Correos",
+  "aide.ecran.compta": "Contabilidad",
+  "aide.ecran.dashboard": "Estadísticas",
+  "aide.ecran.garage": "Stock",
+  "aide.ecran.settings": "Ajustes",
+  "aide.ecran.communaute": "Comunidad",
   // ── coque
   "coque.fermerMenu": "Cerrar el menú",
   "coque.monProfil": "Mi perfil",
@@ -730,6 +801,31 @@ export default {
   "paiement.recap.vieAn": "Si estás entre los {n} primeros en pagar: −{p} % de por vida, es decir {prix} al año desde el 2.º pago.",
   "porte.offre": "{nom}, sin compromiso, cancelable en cualquier momento.",
   "paiement.codeApplique": "Código aplicado: revisa el nuevo precio y vuelve a pulsar «Suscribirme».",
+  "paiement.code.ouvrir": "Tengo un código",
+  "paiement.code.champ": "Código de creador o de referido",
+  "paiement.code.exemple": "Ej. LEO o K7QM2RTA",
+  "paiement.code.verif": "Compruebo el código…",
+  "paiement.code.okCreateur": "Código de {nom} reconocido: se comprueba al pagar.",
+  "paiement.code.okCreateurSansNom": "Código de creador reconocido: se comprueba al pagar.",
+  "paiement.code.okParrain": "Código de referido reconocido: se comprueba al pagar.",
+  "paiement.code.inconnu": "Este código no existe. Revisa cómo se escribe.",
+  "paiement.code.pasSuEncore": "Aún no comprobado: se comprobará al pagar.",
+  "paiement.code.applique": "Código aplicado: el precio mostrado ya lo incluye.",
+  "paiement.code.refus.inconnu": "Este código no existe. Corrígelo o bórralo para pagar sin él.",
+  "paiement.code.refus.code": "Este código está incompleto. Corrígelo o bórralo para pagar sin él.",
+  "paiement.code.refus.soi-meme": "Es tu propio código. Bórralo para pagar sin él.",
+  "paiement.code.refus.ancien": "Los códigos valen para cuentas de menos de 30 días. Bórralo para pagar sin él.",
+  "paiement.code.refus.deja-client": "Los códigos valen para una primera suscripción. Bórralo para pagar sin él.",
+  "paiement.code.refus.deja-essaye": "Los códigos valen para una primera suscripción. Bórralo para pagar sin él.",
+  "paiement.code.refus.ferme": "Este programa aún no está abierto. Borra el código para pagar sin él.",
+  "paiement.code.refus.pause": "Este código está en pausa. Bórralo para pagar sin él.",
+  "paiement.code.refus.expire": "Este código ya no es válido. Bórralo para pagar sin él.",
+  "paiement.code.refus.vinted-deja-vu": "Tu cuenta de Vinted ya es conocida por VRM: el código no se aplica. Bórralo para pagar sin él.",
+  "paiement.code.refus.proprietaire": "La cuenta del propietario no admite código. Bórralo para pagar.",
+  "paiement.code.refus.session": "Vuelve a iniciar sesión y pulsa de nuevo «Suscribirme».",
+  "paiement.code.refus.pas-su": "Código no comprobado. Inténtalo de nuevo en un momento: no se ha cobrado nada.",
+  "paiement.code.refus.ecriture": "Código no guardado. Inténtalo de nuevo en un momento: no se ha cobrado nada.",
+  "paiement.code.refus.autre": "Este código no se aplica. Bórralo para pagar sin él.",
   "paiement.recap.suite": "El pago se confirma en la página siguiente (Stripe).",
   "auth.champ.email": "Dirección de e-mail",
   "auth.champ.emailPlaceholder": "tu@ejemplo.es",
@@ -760,6 +856,8 @@ export default {
   "exemple.bandeau.note": "Nada es tuyo, nada se envía.",
   "exemple.bandeau.creer": "Crear mi cuenta",
   "exemple.bandeau.connexion": "Ya tengo una cuenta · Iniciar sesión",
+  "exemple.bandeau.connexionCourt": "Iniciar sesión",
+  "carteTel.pasSur": "Aún no está en {site}",
   "exemple.bandeau.vraies": "Pasar a mis datos reales",
   "exemple.cadre": "Ejemplo · datos inventados",
   "exemple.mot": "ejemplo",
@@ -807,7 +905,7 @@ export default {
   "auth.lienAide.confirmer": "Confirmar con este enlace",
   "code.titre": "Revisa tu correo",
   "code.envoye": "Código enviado a",
-  "code.modifier": "Cambiar",
+  "code.modifier": "Editar",
   "code.retour": "Atrás",
   "code.champ": "Código del correo",
   "code.rienRecu": "¿No llegó nada?",
@@ -976,6 +1074,10 @@ export default {
   "reglages.import.lib": "Importar e-mails de Vinted",
   "reglages.imprimante.desc": "El papel de tu impresora, para etiquetas del tamaño correcto.",
   "reglages.imprimante.lib": "Impresora y etiquetas",
+  "a11y.interrupteur.pasSu": "{label}: aún sin leer",
+  "retro.nom": "Resumen",
+  "retro.toucheContinuer": "Toca para continuar →",
+  "retro.toucheFermer": "Toca para cerrar",
   "reglages.imprimante.normale": "Normal · A4",
   "reglages.imprimante.thermique": "Térmica · {papier}",
   "reglages.je-vends.desc": "Lo que vendes: las palabras y los ejemplos se adaptan.",
@@ -1134,8 +1236,6 @@ export default {
   "securite.propre": "Ajustado para esta cuenta",
   "securite.nuit": "También de noche: tus automatizaciones siguen, con los mismos límites y el mismo ritmo que de día.",
   "securite.repos": "Descanso nocturno",
-  "securite.repos.de": "De",
-  "securite.repos.a": "a",
   "securite.repos.aide": "Las horas cambian unos minutos cada día. Al despertar, VRM retoma despacio.",
   "securite.parJour": "Límite diario",
   "securite.parJour.aide": "0 = ninguno. Además de las 50 acciones por hora.",
@@ -1294,114 +1394,19 @@ export default {
   "favoris.actualiser": "Actualizar",
   "favoris.outils": "Más herramientas",
   "versions.uneSeule": "Una versión: si acaba de enviarse, solo cambia el saludo (Bonjour, Salut, Hello).",   // (16 nov.) une seule version : la salutation varie
-  "favoris.duree.secondes": { one: "{n} s", other: "{n} s" },
-  "favoris.duree.minutes": { one: "{n} min", other: "{n} min" },
-  "favoris.duree.heures": { one: "{n} h", other: "{n} h" },
-  "favoris.duree.heuresMinutes": "{h} h {m} min",
   "favoris.vide.compte": "Elige una cuenta de Vinted arriba.",
-  "favoris.vide.lecture": "Leyendo tus favoritos…",
-  "favoris.vide.absente": "VRM aún no ha visto tus favoritos: abre la campana de Vinted en esta cuenta.",
   "favoris.vide.aucun": "Nadie ha guardado tus anuncios todavía. Aparecerán aquí en cuanto la campana de Vinted los muestre.",
-  "favoris.vide.ouvrirCloche": "Abrir Vinted",
-  "favoris.vide.ouvrirVinted": "Abrir Vinted",
   "favoris.liste.titre": "Tus favoritos",
   "favoris.liste.aide": "Del más reciente al más antiguo. Marca a quién escribir.",
-  "favoris.liste.choisis": { one: "{n} seleccionado", other: "{n} seleccionados" },
   "favoris.liste.compte": "Cuenta Vinted",
-  "favoris.liste.compteOnglet": "Abierta en vinted.fr",
-  "favoris.liste.autreCompte": "Ábrela en vinted.fr para escribir",
-  "favoris.liste.pasSuOnglet": "Abre vinted.fr aquí para elegir",
-  "favoris.liste.nombre": { one: "{n} favorito", other: "{n} favoritos" },
   "favoris.liste.tout": "Seleccionar todo",
   "favoris.liste.rien": "Quitar todo",
-  "favoris.liste.aVerifier": "A comprobar: anuncio sin releer",
-  "favoris.liste.sansDateLigne": "Fecha desconocida",
-  "favoris.liste.sansDate": { one: "{n} favorito sin fecha, abajo.", other: "{n} favoritos sin fecha, abajo." },
-  "favoris.liste.retires": { one: "{n} favorito de un artículo vendido o retirado: oculto.", other: "{n} favoritos de artículos vendidos o retirados: ocultos." },
-  "favoris.liste.vide": "Ningún favorito en esta cuenta.",
-  "favoris.liste.autres": "Otras cuentas",
-  "favoris.liste.cocher": "Elegir favorito: {titre}",
-  "favoris.liste.lectureRatee": "No se pudo leer, reinténtalo.",
   "favoris.sansVente.titre": "Muy gustados, sin vender",
-  "favoris.sansVente.nombre": { one: "{n} anuncio", other: "{n} anuncios" },
   "favoris.sansVente.aide": "En línea desde hace al menos {j} días, sin venta, el más gustado arriba. El botón prepara la oferta: nada sale sin «Enviar».",
-  "favoris.sansVente.seuil": "Al menos",
-  "favoris.sansVente.seuilUnite": "favoritos",
-  "favoris.sansVente.seuilAria": "Número mínimo de favoritos",
-  "favoris.sansVente.favoris": { one: "{n} favorito", other: "{n} favoritos" },
   "favoris.sansVente.jours": { one: "en línea desde hace {n} d", other: "en línea desde hace {n} d" },
-  "favoris.sansVente.remise": "Descuento",
-  "favoris.sansVente.remiseAria": "Descuento en % para {titre}",
-  "favoris.sansVente.offre": "Oferta a {apres} (−{pct} %)",
-  "favoris.sansVente.offreLimitee": "Oferta a {apres} (−{pct} %): nunca bajo tu compra + 10 % ({plancher})",
-  "favoris.sansVente.achatInconnu": "Precio de compra sin introducir: VRM no propone nada, escribe tu descuento.",
-  "favoris.sansVente.auPlancher": "Ningún descuento posible: nunca bajo tu compra + 10 % ({plancher}).",
-  "favoris.sansVente.remiseInvalide": "Descuento: un número entero de 1 a 99.",
-  "favoris.sansVente.proposer": { one: "Proponer una oferta a {n} favorito", other: "Proponer una oferta a los {n} favoritos" },
-  "favoris.sansVente.personne": "Nadie a quien escribir",
-  "favoris.sansVente.tousContactes": { one: "Ya contactado: {n} favorito.", other: "Ya contactados: {n} favoritos." },
-  "favoris.sansVente.aucunConnu": "VRM aún no sabe quién: abre la campana de Vinted en esta cuenta.",
-  "favoris.sansVente.deja": { one: "{n} ya contactado: no se vuelve a contactar.", other: "{n} ya contactados: no se vuelven a contactar." },
-  "favoris.sansVente.connus": "Conocidos por VRM: {n} de {total}.",
-  "favoris.sansVente.ecFavoris": { one: "{n} anuncio no listado: favoritos no leídos", other: "{n} anuncios no listados: favoritos no leídos" },
-  "favoris.sansVente.ecDate": { one: "{n} anuncio no listado: fecha de publicación no leída", other: "{n} anuncios no listados: fecha de publicación no leída" },
-  "favoris.sansVente.ecPrix": { one: "{n} anuncio no listado: precio no leído", other: "{n} anuncios no listados: precio no leído" },
-  "favoris.sansVente.ecLecture": { one: "{n} anuncio no listado: armario no releído en 24 h", other: "{n} anuncios no listados: armario no releído en 24 h" },
-  "favoris.sansVente.ecReservee": { one: "{n} anuncio reservado: no listado", other: "{n} anuncios reservados: no listados" },
-  "favoris.sansVente.pasLu": "Anuncios no leídos: abre vinted.fr en esta cuenta.",
-  "favoris.sansVente.vide": "Ningún anuncio en línea desde hace {j} días con al menos {n} favoritos.",
-  "favoris.sansVente.prepare": { one: "Oferta preparada para {titre}: {n} favorito marcado. Revisa el mensaje y luego «Enviar».", other: "Oferta preparada para {titre}: {n} favoritos marcados. Revisa el mensaje y luego «Enviar»." },
-  "favoris.sansVente.refusPlancher": "Una oferta queda bajo tu compra + 10 % ({plancher}): súbela antes de enviar.",
   "favoris.qui.titre": "Quién",
-  "favoris.qui.resume": "{a} anuncios · {n} personas",
   "favoris.qui.aide": "Toca un anuncio para escribir a quienes les gusta. VRM nunca muestra quién.",
-  "favoris.qui.personnes": { one: "{n} persona", other: "{n} personas" },
-  "favoris.qui.aEcrire": { one: "{n} por escribir", other: "{n} por escribir" },
-  "favoris.qui.vendu": "Vendido",
-  "favoris.qui.enCours": "Enviando",
-  "favoris.qui.aVerifier": "Comprobar en Vinted",
-  "favoris.qui.dejaEcrit": "Ya escrito",
-  "favoris.qui.rienAEcrire": "Nada que escribir",
-  "favoris.qui.sansTitre": "Anuncio",
-  "favoris.qui.verifierTexte": { one: "{n} mensaje por comprobar en Vinted antes de enviar más.", other: "{n} mensajes por comprobar en Vinted antes de enviar más." },
-  "favoris.qui.verifier": "Comprobar",
-  "favoris.qui.ouvrirTexte": { one: "VRM aún no sabe a quién escribir para {n} persona.", other: "VRM aún no sabe a quién escribir para {n} personas." },
-  "favoris.qui.ouvrir": "Abrir",
-  "favoris.qui.choisis": { one: "{n} mensaje elegido", other: "{n} mensajes elegidos" },
-  "favoris.qui.tout": "Elegir todo",
-  "favoris.qui.aucune": "Ninguno",
-  "favoris.qui.toutFait": "Todos ya recibieron tu mensaje. Los próximos favoritos aparecerán aquí.",
-  "favoris.qui.autres": { one: "{n} anuncio más", other: "{n} anuncios más" },
-  "favoris.qui.nouveauxDepuis": "Favoritos nuevos desde tu último envío ({date}) · {n} más antiguos aparte.",
-  "favoris.qui.tousFavoris": "Todos los favoritos, antiguos incluidos.",
-  "favoris.qui.inclureAnciens": "Incluir antiguos",
-  "favoris.qui.nouveauxSeuls": "Solo nuevos",
-  "favoris.quoi.autreVersion": "Otra forma de decirlo",
   "favoris.quoi.titre": "Qué",
-  "favoris.quoi.message": "Tu mensaje",
-  "favoris.quoi.placeholder": "¡Hola {username}, gracias por tu favorito!",
-  "favoris.quoi.variables": "Añadir al mensaje",
-  "favoris.quoi.sonPseudo": "Su usuario",
-  "favoris.quoi.motHasard": "Hola o Buenas",
-  "favoris.quoi.variablesAide": "{username} se convierte en su usuario de Vinted; {Bonjour|Salut} elige una de las palabras al azar, mensaje a mensaje.",
-  "favoris.quoi.offre": "La oferta",
-  "favoris.quoi.offreAucune": "Sin",
-  "favoris.quoi.offrePct": "En %",
-  "favoris.quoi.offreEuros": "En €",
-  "favoris.quoi.offrePrix": "Precio fijo",
-  "favoris.quoi.valeurPct": "Descuento en porcentaje",
-  "favoris.quoi.valeurEuros": "Descuento en euros",
-  "favoris.quoi.valeurPrix": "Precio de la oferta en euros",
-  "favoris.quoi.arrondi": "Redondear al euro inferior",
-  "favoris.quoi.apercu": "Lo que verá el comprador",
-  "favoris.quoi.sonPseudoJeton": "su usuario",
-  "favoris.quoi.messageVide": "Escribe tu mensaje arriba.",
-  "favoris.quoi.ecrisMessage": "Escribe tu mensaje o elige una oferta (un mensaje corto va con ella).",
-  "favoris.quoi.sansOffre": "Sin oferta: el mensaje va solo.",
-  "favoris.quoi.prixPasLu": "Oferta: — (precio del anuncio no leído aquí; se calcula con el precio de Vinted al enviar).",
-  "favoris.quoi.offreTropHaute": "A este precio o menos, sin oferta: el mensaje va solo.",
-  "favoris.quoi.offreLigne": "Oferta a {apres} en vez de {prix} · −{remise} (−{pct} %)",
-  "favoris.quoi.extension": "Estas palabras u oferta requieren una extensión más reciente: actualízala y ⟳.",
   "favoris.quand.titre": "Cuándo",
   "favoris.quand.rythme": "Ritmo de envío",
   "favoris.quand.rapide": "Rápido (6–10 s)",
@@ -1419,65 +1424,16 @@ export default {
   "favoris.quand.unite": "min",
   "favoris.quand.auto": "Modo automático",
   "favoris.histo.titre": "Historial",
-  "favoris.histo.envoyes": { one: "mensaje enviado", other: "mensajes enviados" },
-  "favoris.histo.achats": { one: "compra tras un mensaje", other: "compras tras un mensaje" },
   "favoris.histo.ligne": "Mensaje el {message} · comprado el {achat}",
-  "favoris.histo.sansAcheteur": { one: "{n} venta de estos anuncios: comprador desconocido (conversación no leída), no contada.", other: "{n} ventas de estos anuncios: comprador desconocido (conversación no leída), no contadas." },
   "favoris.marche.titre": "Lo que funciona",
-  "favoris.marche.auto": "auto",
-  "favoris.marche.sansOffre": "sin oferta",
-  "favoris.marche.prixFixe": "a {prix}",
   "favoris.marche.ligne": "{achats} de {envoyes} compraron",
   "favoris.groupe.texte": { one: "{n} persona guardó varios de tus anuncios: una oferta de lote puede gustarle.", other: "{n} personas guardaron varios de tus anuncios: una oferta de lote puede gustarles." },
-  "favoris.groupe.prix": "Lote de {n}: {total} → {apres} con tu descuento.",
-  "favoris.groupe.surVinted": "Hazlo en Vinted: VRM aún no sabe hacer ofertas de lote.",
-  "favoris.marge.perte": "Pierdes {perte}",
-  "favoris.marge.perteAuMoins": "Pierdes al menos {perte} (gastos incompletos)",
-  "favoris.marge.reste": "Te quedan {reste} tras descuento y gastos",
-  "favoris.marge.resteAuPlus": "Te quedan como mucho {reste} (gastos incompletos)",
   "favoris.marge.passu": "Queda: — ({raison})",
-  "favoris.marge.achat": "precio de compra no introducido",
-  "favoris.marge.illisible": "precio de compra ilegible",
-  "favoris.marge.sousMini": "por debajo de tu precio mínimo",
-  "favoris.marge.aPerte": "con pérdida",
-  "favoris.marge.bloquees": { one: "{n} oferta bajo tu mínimo o con pérdida: bloqueada.", other: "{n} ofertas bajo tu mínimo o con pérdida: bloqueadas." },
-  "favoris.marge.confirmer": "Confirmo: enviar de todos modos",
   "favoris.recap.titre": "Antes de enviar",
   "favoris.recap.ligne": "{messages} · {annonces} · unos {duree}",
-  "favoris.recap.messages": { one: "{n} mensaje", other: "{n} mensajes" },
-  "favoris.recap.annonces": { one: "{n} anuncio", other: "{n} anuncios" },
-  "favoris.recap.dedans": "{n} acciones · dentro del límite de {max} acciones por hora",
-  "favoris.recap.depasse": "{n} acciones · {libres} libres esta hora: {m} mensajes esperarán a la hora siguiente y saldrán solos",
   "favoris.recap.passu": "{n} acciones · límite por hora no leído (la extensión lo aplica igual)",
-  "favoris.recap.enCours": "Hay un envío en curso.",
-  "favoris.recap.rien": "Marca un favorito arriba.",
-  "favoris.recap.verifier": "Revisar y enviar",
-  "favoris.recap.offreA": "oferta a {prix}",
-  "favoris.recap.espace": "Espaciados como elegiste; el primero sale enseguida.",
-  "favoris.recap.garantie": "Sin garantía contra un bloqueo de Vinted.",
   "favoris.recap.onglet": "Deja vinted.fr abierto en esta cuenta y VRM en pantalla hasta el final.",
-  "favoris.recap.modifier": "Modificar",
-  "favoris.recap.envoyer": { one: "Enviar {n} mensaje", other: "Enviar {n} mensajes" },
-  "favoris.recap.preparation": "Preparando…",
-  "favoris.suivi.autoAllumer": "Modo automático: activar",
-  "favoris.suivi.autoRegler": "Modo automático: ajustes",
-  "favoris.suivi.autoStop": "Modo automático: detener",
-  "favoris.suivi.autoEnvoi": "Envío al servidor",
-  "favoris.suivi.autoOk": "Confirmado ✓",
   "favoris.suivi.titre": "Mensajes a favoritos",
-  "favoris.suivi.message": "Mensaje",
-  "favoris.suivi.attente": "Espera entre dos mensajes",
-  "favoris.suivi.incertain": "Vinted no respondió claramente: el mensaje quizá salió",
-  "favoris.suivi.incertainGeste": "Mira la conversación en Vinted antes de reenviar",
-  "favoris.suivi.etape.autorisation": "Preparación",
-  "favoris.suivi.etape.conversation": "Conversación abierta",
-  "favoris.suivi.etape.verification": "Anuncio y persona comprobados",
-  "favoris.suivi.etape.historique": "Hilo releído",
-  "favoris.suivi.etape.offre": "Oferta hecha",
-  "favoris.suivi.etape.ecriture": "Tiempo de escritura",
-  "favoris.suivi.etape.attente_message": "Oferta hecha · mensaje pronto",
-  "favoris.suivi.etape.envoi": "Mensaje enviado",
-  "favoris.suivi.etape.confirmation": "Confirmado por Vinted ✓",
   "favoris.journee.titre": { one: "{n} anuncio tiene favoritos nuevos desde ayer", other: "{n} anuncios tienen favoritos nuevos desde ayer" },
   "favoris.journee.geste": "Enviar una oferta",
   // ── vestiaire-plus (11 nov.) : parcours, photos, baisse de prix, offres dans Ma journée
@@ -1549,35 +1505,19 @@ export default {
   "vcPhotos.choisirEtiquette": "Elegir la etiqueta",
   "vcPhotos.note": "VRM no ve lo que muestra una foto: «por verificar» te toca a ti. Quita el fondo en el Estudio de fotos, sin clave.",
   "vcPhotos.confirme.titre": {"one": "Falta {n} foto que pide Vestiaire", "other": "Faltan {n} fotos que pide Vestiaire"},
-  "vcPhotos.confirme.ok": "Preparar igualmente",
-  "vcPhotos.confirme.annuler": "Completar primero",
   "vcBaisse.ouvrir": "Bajar precios",
   "vcBaisse.titre": "Bajar el precio en Vestiaire",
   "vcBaisse.nAnnonces": {"one": "{n} anuncio", "other": "{n} anuncios"},
   "vcBaisse.apprendre.titre": "Hazlo una vez a mano, VRM aprenderá.",
   "vcBaisse.apprendre.texte": "En vestiairecollective.com, en este navegador, cambia tú el precio de UN anuncio. La extensión aprende el gesto y vuelve a leer el precio; luego VRM podrá bajar tus precios desde aquí.",
-  "vcBaisse.apprendre.pasSur": "Se vio tu cambio de precio, pero aún no es seguro repetirlo ({raison}). Hazlo otra vez en Vestiaire y abre «Mis artículos».",
   "vcBaisse.apprendre.passu": "No pude leer si el gesto está aprendido (no se pierde nada). Vuelve a intentarlo.",
-  "vcBaisse.apprendre.ext": "Actualiza primero la extensión ({v}) en este navegador.",
-  "vcBaisse.apprendre.ouvrir": "Abrir Vestiaire ↗",
   "vcBaisse.mode": "Bajada en euros o en porcentaje",
   "vcBaisse.valeur": "Bajada ({unite})",
   "vcBaisse.note": "Redondeado al euro. El precio cambia en Vestiaire, anuncio por anuncio, desde la pestaña abierta, y VRM lo vuelve a leer.",
   "vcBaisse.sansTitre": "Sin título leído",
   "vcBaisse.relu": "releído en Vestiaire",
-  "vcBaisse.bloque.compteInconnu": "Cuenta de este anuncio desconocida",
-  "vcBaisse.bloque.ongletPassu": "Cuenta abierta en Vestiaire aún desconocida",
-  "vcBaisse.bloque.ongletAbsent": "Abre Vestiaire con esta cuenta",
-  "vcBaisse.bloque.autreCompte": "Vestiaire está abierto con otra cuenta",
-  "vcBaisse.bloque.prixPasLu": "Precio no leído",
-  "vcBaisse.bloque.tropGrande": "Bajada mayor que el precio",
-  "vcBaisse.etat.envoi": "Enviando…",
   "vcBaisse.etat.fait": "Hecho",
-  "vcBaisse.etat.ecart": "Otro precio",
-  "vcBaisse.etat.incertain": "No releído",
-  "vcBaisse.etat.echec": "Rechazado",
   "vcBaisse.etat.refus": "No enviada",
-  "vcBaisse.etat.pasEnvoye": "No enviada",
   "vcBaisse.progres": "{i} de {n}",
   "vcBaisse.arreter": "Parar",
   "vcBaisse.bilan": "Bajados: {fait} · no releídos: {pasRelu} · no hechos: {pasFait}",
@@ -2034,7 +1974,7 @@ export default {
   "ebay.err.incertain": "No sé si el anuncio salió.",
   "ebay.err.incertain.geste": "Relee tus anuncios de eBay antes de reintentar.",
   "ebay.err.jeton": "El acceso de esta cuenta de eBay caducó.",
-  "ebay.err.jeton.geste": "Ajustes → Conexiones → Cuentas de eBay, y luego «Reconectar».",
+  "ebay.err.jeton.geste": "Ajustes → Cuentas y sitios → Cuentas de eBay, y luego «Reconectar».",
   "ebay.err.droit": "Esta cuenta no dio este permiso a VRM.",
   "ebay.err.droit.geste": "Reconéctala: eBay volverá a pedir acceso.",
   "ebay.err.deja": "Este artículo ya está en venta o programado en eBay.",
@@ -2358,7 +2298,6 @@ export default {
   "ranger.refus.vide": "Escribe el N.º de cada línea.",
   "ranger.refus.lecture": "No pude releer tu Stock: no se escribió nada.",
   "ranger.carte.detail": "N.º y hueco propuestos, un gesto",
-  "ranger.carte.action": "Guardar",
   "ranger.range": "Guardado",
   "ranger.rangeN": "Guardar los {n}",
   "ranger.carte.court": { one: "{n} compra por guardar", other: "{n} compras por guardar" },
@@ -2564,24 +2503,8 @@ export default {
   // (11 nov., lot lbc-plus) Leboncoin : baisser le prix, remise en main propre, Republier.
   "lbcplus.annuler": "Cancelar",
   "lbcplus.garder": "Conservar",
-  "lbcplus.modifier": "Modificar",
+  "lbcplus.modifier": "Editar",
   "lbcplus.baisse.titre": "Bajar el precio en Leboncoin",
-  "lbcplus.baisse.ouvrir": "Elegir anuncios…",
-  "lbcplus.baisse.proposees": {one: "{n} anuncio sin favoritos en {j} días: −5 % propuesto", other: "{n} anuncios sin favoritos en {j} días: −5 % propuesto"},
-  "lbcplus.baisse.aucune": "Ningún anuncio sin favoritos desde hace {j} días. Puedes elegir.",
-  "lbcplus.baisse.statsManquent": {one: "{n} sin estadísticas leídas", other: "{n} sin estadísticas leídas"},
-  "lbcplus.baisse.note": "Redondeado al euro. Un anuncio a la vez, en la cuenta abierta en la pestaña de Leboncoin, y VRM vuelve a leer el precio.",
-  "lbcplus.baisse.relecture": "Releyendo «Mis anuncios»…",
-  "lbcplus.baisse.pasRelu": "Aceptado por {site}, precio aún no releído",
-  "lbcplus.baisse.autrePrix": "{site} muestra otro precio",
-  "lbcplus.baisse.regarder": "Mira el anuncio en {site}",
-  "lbcplus.baisse.reluSur": "releído en Leboncoin",
-  "lbcplus.baisse.sansExt": "Sin extensión aquí: abre VRM en el ordenador donde está instalada.",
-  "lbcplus.baisse.ext": "Actualiza la extensión ({v}) para bajar un precio de Leboncoin desde VRM.",
-  "lbcplus.baisse.verif": "Compruebo la extensión…",
-  "lbcplus.baisse.pasSu": "VRM no pudo leer si la extensión sabe cambiar un precio: inténtalo de nuevo.",
-  "lbcplus.baisse.apprendre": "Cambia UN precio tú mismo en leboncoin.fr, en este navegador: la extensión aprende cómo y VRM podrá hacerlo.",
-  "lbcplus.baisse.pasRejouable": "La extensión vio tu cambio de precio, pero no es seguro repetirlo ({raison}): cambia tus precios en Leboncoin.",
   "lbcplus.remise.organiser": "Organizar la entrega",
   "lbcplus.remise.titre": "Entrega en mano",
   "lbcplus.remise.jour": "Día",
@@ -2654,49 +2577,25 @@ export default {
   "lbcplus.repub.mainFaite": "Hecho ✓",
   // ── vestiaire-plus (11 nov.) : parcours, photos, baisse de prix, offres dans Ma journée
   "vcBaisse.suivi.titre": "Bajar el precio en Vestiaire ({baisse})",
-  "vcBaisse.suivi.envoi": "Envío del nuevo precio a Vestiaire",
-  "vcBaisse.suivi.relu": "Precio releído en Vestiaire",
-  "vcBaisse.suivi.arrete": "detenido por ti",
-  "vcBaisse.suivi.regarder": "Mira el anuncio en Vestiaire",
-  "vcBaisse.suivi.pause": "Pausa entre dos anuncios",
   // ── creerVinted (lot annonce-vinted, 11 nov.)
   "creerVinted.titre": "Crear en Vinted",
   "creerVinted.fermer": "Cerrar",
   "creerVinted.intro": "Un borrador por ficha en vinted.fr. Tú publicas.",
-  "creerVinted.compte.pasSu": "Extensión aún no leída: abre vinted.fr en este navegador.",
   "creerVinted.compte.aucun": "Abre vinted.fr en este navegador, en la cuenta donde crear el anuncio.",
   "creerVinted.compte.onglet": "Cuenta de la pestaña vinted.fr: {login}",
   "creerVinted.sansTitre": "Sin título",
-  "creerVinted.photo.retirer": "Quitar la foto {n}",
-  "creerVinted.photo.lecture": "Leyendo…",
-  "creerVinted.photo.ajouter": "Añadir fotos",
-  "creerVinted.photo.studio": {one: "{n} foto de tu estudio añadida: quítala o añade más.", other: "{n} fotos de tu estudio añadidas: quítalas o añade más."},
   "creerVinted.fait": "Borrador listo en Vinted ✓",
   "creerVinted.ouvrir": "Abrir en Vinted",
   "creerVinted.aFinir": "Por elegir en Vinted: {liste}",
   "creerVinted.manque": "Falta: {liste}",
-  "creerVinted.champ.photos": "fotos",
   "creerVinted.champ.titre": "título",
-  "creerVinted.champ.prix": "precio",
-  "creerVinted.champ.numero": "N.º",
-  "creerVinted.champ.description": "descripción (5 caracteres)",
   // (intégration 11nov-g2) les champs tapés dans « Créer sur Vinted » quand la fiche ne les a pas
   "creerVinted.saisie.titre": "Título",
-  "creerVinted.saisie.prix": "Precio de venta (€)",
-  "creerVinted.saisie.description": "Descripción",
   "creerVinted.pied": "Una acción por ficha, dentro de las 50 por hora de la cuenta.",
   "creerVinted.lancer": {one:  "Crear en Vinted · {n}", other:  "Crear en Vinted · {n}"},
   "creerVinted.confirmer": {one:  "Confirmar: {n} borrador en {login}", other:  "Confirmar: {n} borradores en {login}"},
-  "creerVinted.etape.envoi": "Fotos y ficha enviadas",
-  "creerVinted.etape.brouillon": "Borrador listo en Vinted ✓",
-  "creerVinted.geste.relancer": "Vuelve a lanzar «Crear en Vinted» desde la ficha",
   "creerVinted.question.titre": "Elige {nom} del N.º {num}",
   "creerVinted.question.texte": "«{texte}» no es un valor de Vinted.",
-  "creerVinted.question.sansTexte": "VRM no lo tiene en la ficha.",
-  "creerVinted.question.chercher": "Buscar",
-  "creerVinted.question.aucune": "Ningún valor coincide.",
-  "creerVinted.question.surVinted": "Lo elegiré en Vinted",
-  "creerVinted.question.pasMaintenant": "Ahora no",
   "creerVinted.bouton": "Crear en Vinted",
   "creerVinted.cocher": "Elegir el N.º {num}",
   "creerVinted.etat.brouillon": "Borrador en Vinted",
@@ -2704,15 +2603,8 @@ export default {
   "creerVinted.publier.titre": "¿Poner el N.º {num} en línea en Vinted?",
   "creerVinted.publier.desc": "El borrador pasa en línea en tu cuenta, tal como está en Vinted.",
   "creerVinted.publier.fait": "En línea en Vinted ✓",
-  "creerVinted.publier.suivi": "Publicar en Vinted",
   "creerVinted.annuler": "Cancelar",
   // ── 5.376 (14 nov.) : Créer sur Vinted guidé, messages aux favoris accompagnés
-  "creerVinted.etapes.verifier": "Revisar",
-  "creerVinted.etapes.photos": "Fotos",
-  "creerVinted.etapes.creer": "Crear el borrador",
-  "creerVinted.etapes.publier": "Publicar en Vinted",
-  "creerVinted.etapes.label": "Pasos",
-  "creerVinted.aide.bouton": "¿Cómo funciona?",
   "creerVinted.aide.avant": "Antes: VRM revisa cada ficha (título, precio, fotos, N.º). Lo que falta se pide aquí o con las opciones de Vinted.",
   "creerVinted.aide.pendant": "Durante: un borrador por ficha, uno a uno, desde la pestaña vinted.fr de la cuenta. Nada se publica.",
   "creerVinted.aide.apres": "Después: un enlace «Abrir en Vinted» por borrador. Lo revisas y lo publicas.",
@@ -2720,13 +2612,7 @@ export default {
   "creerVinted.echec": "No creado: {raison}.",
   "creerVinted.aVerifier": "Por comprobar: {raison}.",
   "creerVinted.echecSans": "No creado: Vinted no lo confirmó.",
-  "favoris.guide.bouton": "¿Cómo funciona?",
   "favoris.guide.titre": "Los mensajes a favoritos, en 3 pasos",
-  "favoris.guide.qui": "Quién: marca a las personas que guardaron un artículo en favoritos.",
-  "favoris.guide.quoi": "Qué: escribe tu mensaje una vez; la vista previa muestra lo que leerá el comprador, con la oferta.",
-  "favoris.guide.quand": "Cuándo: toca «Enviar». VRM escribe a una persona cada vez, desde la pestaña vinted.fr, 15 por hora como máximo.",
-  "favoris.guide.carte": "En vinted.fr, el logo VRM abajo a la derecha también lanza estos mensajes, sin abrir VRM.",
-  "favoris.guide.compris": "Entendido",
   // ── republier programmé, historique des republications (lot republier-programme)
   "rp.prog.bouton": "Programar…",
   "rp.prog.titre": "Lanzar más tarde",
@@ -2779,7 +2665,7 @@ export default {
   "rp.notif.titre": "La republicación de las {heure} no salió",
   "rp.carte.attente": "Republicación programada · {quand}",
   "rp.carte.detail": {"one": "{n} anuncio · {compte}", "other": "{n} anuncios · {compte}"},
-  "rp.carte.modifier": "Modificar",
+  "rp.carte.modifier": "Editar",
   "rp.carte.annuler": "Cancelar",
   "rp.carte.annulerQ": "¿Cancelar la programación?",
   "rp.carte.annulerDesc": "No saldrá nada {quand}.",
@@ -2820,15 +2706,19 @@ export default {
   ...ecran_enAttente,
   ...ecran_ebayFicheTexte,
   ...ecran_qualite_annonces,
+  ...ecran_republier_stagnantes,
   ...ecran_atelierVente,
   ...ecran_publierGuide,
   ...ecran_serie,
+  ...ecran_masse,
   ...ecran_annonce_vinted,
   ...ecran_notifSites,
   ...ecran_notifChoix,
   ...ecran_bilanPartage,
   ...ecran_pauseVacances,
+  ...ecran_finitions22,
   ...ecran_ebayRetourVideo,
+  ...ecran_ebayFaq,
   ...ecran_photoPreuve,
   ...ecran_espaceEbay,
   ...ecran_ebayAccompagnement,
@@ -2861,7 +2751,10 @@ export default {
   ...ecran_transporteur_connu,
   ...ecran_vendre,
   ...ecran_ebaytableau,
+  ...ecran_ebayServeur,
+  ...ecran_ebayTraduction24,
   ...ecran_chiffres_ebay,
+  ...ecran_ebay_bases,
   ...ecran_ebayParite,
   ...ecran_ebayAnalyse,
   ...ecran_ebaystats,
@@ -2871,12 +2764,14 @@ export default {
   ...ecran_messageVenteSource,
   ...ecran_offres_auto_sites,
   ...ecran_ebayDirect,
+  ...ecran_ebayLitiges24,
   ...ecran_ebayPlus,
   ...ecran_ebayMarketing,
   ...ecran_textes_audit_17dec,
   ...ecran_ebayImpayesFrais,
   ...ecran_ebayToutVrm,
   ...ecran_ebayPub,
+  ...ecran_ebayComplet,
   ...ecran_ebayPublier,
   ...ecran_ebayReglagesVente,
   ...ecran_scan_retrouver,
@@ -2905,6 +2800,7 @@ export default {
   ...ecran_argent_simple,
   ...ecran_observation,
   ...ecran_a_distance,
+  ...ecran_etiquetage_vendeur,
   ...ecran_serveur,
   ...ecran_brancher,
   ...ecran_premiersPas,
@@ -2936,6 +2832,7 @@ export default {
   ...ecran_achats_hors_vinted,
   ...ecran_objectif_reste,
   ...ecran_parcours_nouveau,
+  ...ecran_signaler_capture,
   ...ecran_stock_rangement,
   ...ecran_stock_etiquetage,
   ...ecran_arrivee_scan,
@@ -2954,9 +2851,12 @@ export default {
   ...ecran_extension,
   ...ecran_actions_ext,
   ...ecran_ebay_series,
+  ...ecran_ebay_parite23,
   ...ecran_ebay_photos_sante,
   ...ecran_ebay_variations,
   ...ecran_ebay_europe,
+  ...ecran_ebay_vigilance24,
+  ...ecran_ebay_surveiller,
   ...ecran_offres_photos,
   ...ecran_satisfaction,
   ...ecran_parrainage20,
@@ -2964,6 +2864,15 @@ export default {
   ...ecran_avis_clients,
   ...ecran_formule_annuelle,
   ...ecran_offres_2025,
+  ...ecran_abonnement_pause,
+  ...ecran_abonnement_montee,
+  ...ecran_essentiel_extension,
+  ...ecran_fin_essai,
+  ...ecran_calculs_offre,
+  ...ecran_passage_calculs,
+  ...ecran_voir_comme,
+  ...ecran_comptes_confiance,
+  ...ecran_offres_detail,
   ...ecran_ameliorations27,
   ...ecran_alertesGroupees,
   ...ecran_sites_soignes,
@@ -3005,8 +2914,10 @@ export default {
   ...ecran_avis_recus,
   ...ecran_tableau_entreprise,
   ...ecran_admin_tout,
+  ...ecran_erreurs_rgpd,
   ...ecran_import_autre_outil,
   ...ecran_installer,
+  ...ecran_accueil_film,
   ...ecran_notif_familles,
   ...ecran_gestes_partout,
   ...ecran_repub_lbc_suppr_vc,
@@ -3024,11 +2935,15 @@ export default {
   ...ecran_assistant_litige,
   ...ecran_ongletsV3,
   ...ecran_annoncesV4,
+  ...ecran_galerie,
   ...ecran_stockV4,
+  ...ecran_stockSansVendus,
   ...ecran_parametresV4,
   ...ecran_v4Argent,
   ...ecran_statsQuestions,
+  ...ecran_declarerGuide,
   ...ecran_ongletsChoix,
+  ...ecran_espaces,
   ...ecran_ebayConnexion,
   ...ecran_urssafPrecompte,
   ...ecran_comptePro,
@@ -3039,6 +2954,7 @@ export default {
   ...ecran_popupsApp,
   ...ecran_aideRecto,
   ...ecran_annonceIncident,
+  ...ecran_canalTest,
   ...ecran_relierSimple,
   ...ecran_supprimer_compte,
   ...ecran_langues13dec,
@@ -3046,8 +2962,10 @@ export default {
   ...ecran_une_verite,
   ...ecran_lots_achetes,
   ...ecran_automatismes_clairs,
+  ...gardes_automatismes,
   ...reponses_ia,
   ...ia_en_ligne,
+  ...ebay_publier_ia,
   ...ecran_stats_achats,
   ...ecran_compta_estimation,
   ...ecran_comptes_mails,
@@ -3068,12 +2986,13 @@ export default {
   ...ecran_robot_favoris_15dec,
   ...ecran_robot_journal,
   ...ecran_ext_pratique,
+  ...ecran_etats_erreur_17dec,
   ...ecran_bilan_dimanche,
   ...ecran_reprise_rechargement,
   ...ecran_telephone_ordinateur,
   ...ecran_cloud_annonces,
   ...ecran_ordinateur_allume,
-  ...ecran_vitesse_sites,
+  ...ecran_tresorerie_cas,
   ...ecran_compte_pro_siret,
   ...ecran_mentor,
   ...ecran_espace_carre,
@@ -3086,6 +3005,7 @@ export default {
   ...ecran_adminTechnique,
   ...ecran_stock_a_ranger,
   ...ecran_pays_22dec,
+  ...ecran_fisc_23dec,
   ...ecran_scanner_filigrane,
   ...ecran_scanner_colis,
   ...ecran_ticket_prix_achat,
@@ -3093,23 +3013,35 @@ export default {
   ...ecran_etat_extension,
   ...ecran_kops_messages,
   ...ecran_kops_retours,
+  ...ecran_litiges_sites,
   ...ecran_sans_bordures,
   ...ecran_parametresPropres,
-  ...ecran_automatismes_clairs,
+  ...ecran_stats_sites,
+  ...gardes_automatismes,
   ...reponses_ia,
   ...ia_en_ligne,
+  ...ebay_publier_ia,
   ...ecran_vueEnsemble,
   ...ecran_adminStats,
+  ...ecran_propositions101,
+  ...ecran_affiliation,
   ...ecran_plateformesBientot,
+  ...ecran_arriveeClient,
   ...ecran_admin_vinted,
+  ...ecran_erreurs_jour,
   ...ecran_admin_emails_ia,
   ...ecran_admin_banc_ia,
+  ...ecran_ext_pilotage,
   ...ecran_premiersPasSites,
   ...ecran_guidesPremiereFois,
   ...ecran_demos,
   ...ecran_fete_vente,
   ...ecran_robot_ia,
   ...ecran_indicateur_extension,
+  ...ecran_fiche_ebay_23,
+  ...ecran_ebay_finitions2,
+  ...ecran_ebay_finitions3,
+  ...ecran_publier_deux,
   ...ecran_ia_trois_idees,
   ...ecran_ia_cinq,
   ...ecran_retrait_lieu_exact,
@@ -3117,8 +3049,19 @@ export default {
   ...ecran_ext_accueil,
   ...ecran_ebay_plus_22,
   ...ecran_ebay_fini_22,
+  ...ecran_lancement23,
   ...ecran_conseils,
   ...ecran_concurrents,
   ...ecran_gestes_23dec,
+  ...ecran_msgphoto,
+  ...ecran_ebayErreurs,
+  ...ecran_ebayP0,
+  ...ecran_ebayGerer,
+  ...ecran_ebayLancement,
+  ...ecran_argent_analyses,
+  ...ecran_proteger_prix,
+  ...ecran_support24,
+  ...ecran_ebayFinitions,
   ...ecran_arret_visible,
+  ...ecran_train_app7,
 };

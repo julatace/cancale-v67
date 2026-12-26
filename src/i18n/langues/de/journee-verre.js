@@ -106,7 +106,7 @@ export default {
   "tvb.parametres": "Alles in den Einstellungen ansehen",
   "rl.avantLe": "vor dem {d}",
   // (1er déc., lot ou-est-la-paire) « Où est-elle ? » : le N° et sa place en très grand (src/OuEstLaPaire.jsx).
-  "oe.bouton": "Wo ist sie?",
+  "oe.bouton": "Wo ist der Artikel?",
   "oe.dialogue": "Wo ist Nr. {num}",
   "oe.rangee": "Reihe",
   "oe.case": "Fach",
@@ -120,4 +120,6 @@ export default {
   "oe.fermer": "Schließen",
   "oe.plan": "Möbelplan, sein Fach hervorgehoben",
   "oe.inconnu.pasRange": "Für Nr. {num} ist im Lager kein Fach notiert (noch nicht eingeräumt oder schon herausgenommen).",
+  // (23 déc., créer-une-annonce) le même nom que la feuille (ea.nouveau), dans le paquet de CET écran (rien de vide au 1er rendu)
+  "sj.creerAnnonce": "Neue Anzeige erstellen",
 };

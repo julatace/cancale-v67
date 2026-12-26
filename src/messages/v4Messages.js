@@ -10,10 +10,26 @@ import { MQ_TELEPHONE } from '../coque.js';   // (17 déc., tablette) LA règle 
 // dessiner la conversation (aucun éclair sans style, rien ne bouge). Une seule promesse ; ratée, la suivante réessaie.
 let promesseConv = null, convPret = false;
 export function chargerCssConversationV4() {
-  if (!promesseConv) promesseConv = import('../natif/v4-conversation.css').then(() => { convPret = true; }, () => { promesseConv = null; convPret = true; });
+  // (23 déc., messages-design) + la conversation plus claire (src/messages/messages-clair-conv.css), APRÈS la v4 (même couche).
+  if (!promesseConv) promesseConv = import('../natif/v4-conversation.css').then(() => import('./messages-clair-conv.css')).then(() => { convPret = true; }, () => { promesseConv = null; convPret = true; });
   return promesseConv;
 }
+// (23 déc., messages-design) Le CLAVIER de l'iPhone réduit la zone visible (`visualViewport`), pas la fenêtre : tant qu'une
+// conversation est montée, sa hauteur et son décalage sont posés sur la racine (`--vrm-vv-h`, `--vrm-vv-y`) ; le panneau du téléphone
+// les suit (messages-clair-conv.css) — le champ reste au-dessus du clavier, rien n'est masqué. Plusieurs conversations : un compteur.
+let vvMontees = 0, vvArret = null;
+function suivreZoneVisible() {
+  vvMontees += 1;
+  if (vvMontees > 1 || typeof window === 'undefined') return;
+  const vv = window.visualViewport; if (!vv) return;
+  const racine = document.documentElement;
+  const poser = () => { racine.style.setProperty('--vrm-vv-h', Math.round(vv.height) + 'px'); racine.style.setProperty('--vrm-vv-y', Math.max(0, Math.round(vv.offsetTop)) + 'px'); };
+  poser(); vv.addEventListener('resize', poser); vv.addEventListener('scroll', poser);
+  vvArret = () => { vv.removeEventListener('resize', poser); vv.removeEventListener('scroll', poser); racine.style.removeProperty('--vrm-vv-h'); racine.style.removeProperty('--vrm-vv-y'); };
+}
+function lacherZoneVisible() { vvMontees = Math.max(0, vvMontees - 1); if (!vvMontees && vvArret) { vvArret(); vvArret = null; } }
 export function AvecCssConversationV4({ children }) {
+  React.useEffect(() => { suivreZoneVisible(); return lacherZoneVisible; }, []);
   const [pret, poserPret] = React.useState(convPret);
   React.useEffect(() => { if (pret) return undefined; let vivant = true; chargerCssConversationV4().then(() => { if (vivant) poserPret(true); }); return () => { vivant = false; }; }, [pret]);
   return pret ? children : null;

@@ -12,7 +12,7 @@
 //   useCompteNouveaux(ecran)      le nombre de nouveautés connues d'une entrée de navigation (null = pas su).
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { CLE_CAPTES_VUS, VU_APRES_MS, ECRAN_DU_GENRE, amorcer, estAmorce, estNouveau, marquerVus, compteEcran, versMs, estFort, lireRegistre } from './nouveaute.js';
+import { CLE_CAPTES_VUS, VU_APRES_MS, ECRAN_DU_GENRE, amorcer, estAmorce, estNouveau, marquerVus, compteEcran, versMs, estFort, lireRegistre, listeACacher, journalVersGenres, comptesGenres, compteEspace, genreEnVisite, comptesEnVisite, marquesFinVisite } from './nouveaute.js';
 import { planArrivee, cleArrivee } from './arrivee.js';
 import './nouveaute.css';
 
@@ -31,7 +31,7 @@ const ecrire = (r) => {
   attente = setTimeout(() => { attente = null; try { outils && outils.save(CLE_CAPTES_VUS, brut); } catch (_) { /* rien */ } }, 1200);
 };
 
-const relire = () => { if (!outils) return; try { brut = outils.load(CLE_CAPTES_VUS, null); } catch (_) { brut = undefined; } };
+const relire = () => { if (!outils) return; try { brut = outils.load(CLE_CAPTES_VUS, null); } catch (_) { brut = undefined; } listes = null; };
 // La première fois (nuage lu) : chaque genre connu est amorcé à « maintenant » — rien de ce qui existe ne s'allume.
 const amorcerTout = (maintenant = Date.now()) => {
   let r = brut === undefined ? undefined : brut;
@@ -58,17 +58,52 @@ export const registreNouveautes = () => brut;
 
 const useTick = () => { const [, maj] = React.useReducer((x) => x + 1, 0); React.useEffect(() => abonner(maj), []); };
 
-// Les nombres publiés par genre, pour le menu (mémoire de l'appareil : une commodité d'affichage).
-const comptes = {};
-const CLE_COMPTES = 'vrm_captes_n';
-try { Object.assign(comptes, JSON.parse(localStorage.getItem(CLE_COMPTES) || '{}') || {}); } catch (_) { /* rien */ }
-const publierCompte = (genre, n) => {
-  if (comptes[genre] === n) return;
-  comptes[genre] = n;
-  try { localStorage.setItem(CLE_COMPTES, JSON.stringify(comptes)); } catch (_) { /* rien */ }
+// (23 déc.) Le nombre du menu (src/vu/nouveaute.js `compteGenre`) : recalculé sur le REGISTRE synchronisé à chaque changement,
+// à partir de la LISTE que cet appareil a vue au dernier calcul de chaque écran (identité + temps, `vrm_captes_listes`, propre
+// au vendeur connecté) et du journal de l'extension (lu par la coque, ../capteNotif/FeuilleArrivee.jsx). Plus jamais un nombre
+// gardé d'hier (`vrm_captes_n`, retiré) : vu sur le téléphone ⇒ éteint ici ; nuage pas lu ⇒ aucune diode.
+const CLE_LISTES = 'vrm_captes_listes';
+try { localStorage.removeItem('vrm_captes_n'); } catch (_) { /* rien */ }
+let listes = null;   // { genre: { at, items } } du vendeur connecté (lu au branchement)
+let journal = null;  // journalVersGenres(…) ou null (pas lu)
+const proprio = () => { try { return (outils && typeof outils.proprietaire === 'function' && outils.proprietaire()) || ''; } catch (_) { return ''; } };
+const lireListes = () => {
+  try { const o = JSON.parse(localStorage.getItem(CLE_LISTES) || 'null'); const p = proprio(); return o && o.owner && o.owner === p && o.l && typeof o.l === 'object' ? o.l : {}; } catch (_) { return {}; }
+};
+const publierListe = (genre, liste) => {
+  if (brut == null) return;   // registre pas lu : rien n'est gardé (la liste se filtre sur l'amorce)
+  if (!listes) listes = lireListes();
+  const l = listeACacher(brut, genre, liste, Date.now());
+  if (!l) return;
+  const avant = listes[genre];
+  const memes = avant && avant.items.length === l.items.length && avant.items.every((x, i) => x[0] === l.items[i][0] && x[1] === l.items[i][1]);
+  if (memes && Date.now() - (Number(avant.at) || 0) < 60e3) return;
+  listes = { ...listes, [genre]: l };
+  try { const p = proprio(); if (p) localStorage.setItem(CLE_LISTES, JSON.stringify({ owner: p, l: listes })); } catch (_) { /* rien */ }
   signaler();
 };
-export function useCompteNouveaux(ecran) { useTick(); return compteEcran(comptes, ecran); }
+// Le journal de l'extension (toutes les lignes `capte_journal_*`, fusionnées, comptes retirés écartés) — null = pas lu : on garde
+// ce qu'on savait (une lecture ratée n'éteint ni n'allume rien).
+export function poserJournalCapte(entrees) {
+  const j = journalVersGenres(entrees);
+  if (!j) return;
+  journal = j; signaler();
+}
+export function comptesNouveaux() { if (brut == null) return {}; if (!listes) listes = lireListes(); return comptesEnVisite(comptesGenres(brut, listes, journal), visite); }
+// (24 déc.) LA VISITE D'UN ONGLET (la règle : ./nouveaute.js « LA VISITE D'UN ONGLET ») — posée par la coque à chaque changement
+// d'onglet ; quitter l'onglet note vu tout ce qui y était, arrivées pendant la visite comprises.
+let visite = null;
+export const visiteEnCours = () => visite;
+export function poserVisiteOnglet(cle, genres, maintenant = Date.now()) {
+  const g = Array.isArray(genres) ? genres.filter((x) => ECRAN_DU_GENRE[x]) : [];
+  const k = cle && g.length ? String(cle) : '';
+  if ((visite ? visite.cle : '') === k) return;
+  const avant = visite;
+  visite = k ? Object.freeze({ cle: k, genres: Object.freeze(g), debut: maintenant }) : null;
+  if (avant && brut != null) { if (!listes) listes = lireListes(); const r = marquesFinVisite(brut, listes, avant, maintenant); if (r) { ecrire(r); return; } }
+  signaler();
+}
+export function useCompteNouveaux(ecran) { useTick(); return compteEcran(comptesNouveaux(), ecran); }
 
 const normaliser = (items) => (Array.isArray(items) ? items.map((x) => (x ? { id: x.id == null ? '' : String(x.id), t: versMs(x.t) } : null)).filter((x) => x && x.id) : null);
 
@@ -79,7 +114,7 @@ export function useNouveautes(genre, items) {
   const ns = new Set();
   if (liste && brut != null) for (const x of liste) if (estNouveau(brut, genre, x.id, x.t)) ns.add(x.id);
   const n = liste && brut != null ? ns.size : null;
-  React.useEffect(() => { if (n != null) publierCompte(genre, n); }, [genre, n]);
+  React.useEffect(() => { if (liste && brut != null) publierListe(genre, liste); }, [genre, liste, brut]);   // eslint-disable-line react-hooks/exhaustive-deps
   return { nouveaux: ns, n, estNouveau: (id) => ns.has(String(id)) };
 }
 
@@ -91,6 +126,7 @@ export function retenirVu(genre, ids, oui = true) { for (const id of ids || []) 
 export function marquerOuvert(genre, id, t) {
   const tm = versMs(t);
   if (brut == null || tm == null || id == null) return;
+  if (genreEnVisite(visite, genre)) return;   // (24 déc.) l'onglet en visite garde sa surbrillance jusqu'à la sortie
   ecrire(marquerVus(brut, genre, [{ id: String(id), t: tm }]));
 }
 
@@ -132,6 +168,56 @@ function arriver(hote, marque, genre, id) {
     if (el && typeof el.animate === 'function') { try { el.animate(p.images, p.options); } catch (_) { /* rien */ } }
   }
 }
+// (24 déc., revue-design-3 — Julien : « une vraie surbrillance », « bien entouré ») LA SURBRILLANCE DE L'HÔTE, posée en style de
+// l'élément avec `!important` : les écrans repeignent leurs rangées dans des couches (`@layer`) dont les `!important` battaient
+// la feuille partagée (Messages : aucune teinte, aucun anneau). Les VALEURS restent dans src/vu/nouveaute.css (jetons
+// `--vrm-nouveau-*`, selon le thème) ; ici, seulement « où ». Une ligne de tableau n'est pas peinte ici : ses cellules le sont
+// par la feuille (fond sur toute la rangée, barre à gauche). Des hôtes voisins collés (une liste) : la barre à gauche au lieu de
+// l'anneau (`data-vrm-nouveau-suite`) — rien ne s'empile, rien ne double. Effacé à la fin (vu ⇒ le fondu de la feuille).
+function peindreHote(h, allume) {
+  if (!allume || !h || !h.style || h.tagName === 'TR') return () => {};
+  // Une SUITE de rangées nouvelles collées (une liste) : ni boîtes empilées ni arêtes doublées — chacune prend la barre à gauche
+  // (comme une ligne de tableau), la première aussi. Mesuré après la mise en page (l'image suivante, puis un peu après : une liste
+  // se pose en plusieurs fois) ; des cartes espacées (≥ 2 px) gardent chacune leur anneau.
+  const collee = () => {
+    try {
+      const prec = h.previousElementSibling;
+      if (!h.isConnected || !prec || !prec.hasAttribute('data-vrm-nouveau') || prec.getAttribute('data-vrm-nouveau') === 'vu') return;
+      const a = prec.getBoundingClientRect(), b = h.getBoundingClientRect();
+      if (a.height > 0 && b.height > 0 && Math.abs(b.top - a.bottom) < 1.5) { h.setAttribute('data-vrm-nouveau-suite', '1'); prec.setAttribute('data-vrm-nouveau-suite', '1'); }
+    } catch (_) { /* rien */ }
+  };
+  // Un hôte que son parent ROGNE au ras (une carte qui glisse dans sa coulisse) : le halo extérieur serait coupé en rectangle — il
+  // rayonne alors DEDANS (`data-vrm-nouveau-dedans`). Rien n'est jamais coupé.
+  const rogne = () => {
+    try {
+      const b = h.getBoundingClientRect();
+      for (let p = h.parentElement, i = 0; p && i < 3; p = p.parentElement, i++) {
+        const cs = getComputedStyle(p);
+        if (!/hidden|clip|auto|scroll/.test(cs.overflow + cs.overflowX + cs.overflowY)) continue;
+        const r = p.getBoundingClientRect();
+        if (b.left - r.left < 14 || r.right - b.right < 14 || b.top - r.top < 10 || r.bottom - b.bottom < 10) { h.setAttribute('data-vrm-nouveau-dedans', '1'); return; }
+      }
+    } catch (_) { /* rien */ }
+  };
+  const mesurer = () => { collee(); rogne(); };
+  mesurer();
+  let image = 0, minuteur = 0;
+  try { image = requestAnimationFrame(mesurer); } catch (_) { /* rien */ }
+  minuteur = setTimeout(mesurer, 400);
+  // Le fond : une IMAGE (un dégradé plein de la teinte) posée PAR-DESSUS la couleur de la carte — jamais sa couleur remplacée.
+  const avant = { bg: h.style.getPropertyValue('background-image'), bgp: h.style.getPropertyPriority('background-image'), bs: h.style.getPropertyValue('box-shadow'), bsp: h.style.getPropertyPriority('box-shadow') };
+  h.style.setProperty('background-image', 'linear-gradient(var(--vrm-nouveau-fond-hote), var(--vrm-nouveau-fond-hote))', 'important');
+  h.style.setProperty('box-shadow', 'var(--vrm-nouveau-ombre-hote)', 'important');
+  return () => {
+    try { cancelAnimationFrame(image); } catch (_) { /* rien */ }
+    clearTimeout(minuteur);
+    h.removeAttribute('data-vrm-nouveau-suite');
+    h.removeAttribute('data-vrm-nouveau-dedans');
+    if (avant.bg) h.style.setProperty('background-image', avant.bg, avant.bgp); else h.style.removeProperty('background-image');
+    if (avant.bs) h.style.setProperty('box-shadow', avant.bs, avant.bsp); else h.style.removeProperty('box-shadow');
+  };
+}
 export const _arriveesPourBanc = () => [...arrivees];
 
 export function MarqueNouveau({ genre, id, t, forte, hote, className = '' }) {
@@ -150,11 +236,13 @@ export function MarqueNouveau({ genre, id, t, forte, hote, className = '' }) {
     const h = hoteDe(el, hote);
     if (!h) return undefined;
     h.setAttribute('data-vrm-nouveau', phase === 'vu' ? 'vu' : (fort ? 'fort' : '1'));
+    const efface = peindreHote(h, phase === 'oui');   // (24 déc.) la surbrillance, en style de l'hôte (aucune couche d'écran ne la recouvre)
     if (phase === 'oui') arriver(h, el, genre, sid);   // (22 déc.) la ligne arrive en mouvement (une fois par ouverture)
     const toucher = () => marquerOuvert(genre, sid, tm);
     h.addEventListener('click', toucher);
-    return () => { h.removeEventListener('click', toucher); h.removeAttribute('data-vrm-nouveau'); };   // remis aussitôt par l'effet suivant (même image)
+    return () => { h.removeEventListener('click', toucher); efface(); h.removeAttribute('data-vrm-nouveau'); };   // remis aussitôt par l'effet suivant (même image)
   }, [phase, fort, hote, genre, sid, tm]);
+  // (24 déc.) Sur l'onglet en visite, rien n'est noté vu ici : la sortie de l'onglet note tout (`poserVisiteOnglet`).
   // Vue ≥ 1 s à l'écran (page visible) ⇒ notée ; puis le fondu. (21 déc.) Pas pendant l'arrivée d'un bordereau (« moment 8 »,
   // src/colis/ArriveeBordereau.jsx, `retenirVu`) : c'est la scène qui la note vue après sa pose.
   React.useEffect(() => {
@@ -162,7 +250,7 @@ export function MarqueNouveau({ genre, id, t, forte, hote, className = '' }) {
     let minuteur = null;
     const arreter = observer(el, (visible) => {
       if (minuteur) { clearTimeout(minuteur); minuteur = null; }
-      if (visible && !(typeof document !== 'undefined' && document.hidden) ) minuteur = setTimeout(() => { minuteur = null; if (brut != null && !retenus.has(genre + ':' + sid)) ecrire(marquerVus(brut, genre, [{ id: sid, t: tm }])); }, VU_APRES_MS);
+      if (visible && !(typeof document !== 'undefined' && document.hidden) ) minuteur = setTimeout(() => { minuteur = null; if (brut != null && !retenus.has(genre + ':' + sid) && !genreEnVisite(visite, genre)) ecrire(marquerVus(brut, genre, [{ id: sid, t: tm }])); }, VU_APRES_MS);
     });
     return () => { if (minuteur) clearTimeout(minuteur); arreter(); };
   }, [phase, genre, sid, tm]);
@@ -190,9 +278,21 @@ export function MarqueNouveau({ genre, id, t, forte, hote, className = '' }) {
 export function DiodeNouveaux({ ecran, dejaN = null, place = '' }) {
   const n = useCompteNouveaux(ecran);
   if (!(n > 0)) return null;
-  const nombre = n === dejaN ? null : (n > 99 ? '99+' : String(n));
+  // (24 déc., Julien : « comme sur iPhone, des pastilles rouges avec un 1 ») Sur un onglet (barre du bas, tête de la colonne) : « 9+ » au-delà.
+  const plafond = place === 'barre' || place === 'lat' ? 9 : 99;
+  const nombre = n === dejaN ? null : (n > plafond ? plafond + '+' : String(n));
   return <><span className={'vrm-nav-nouveaux' + (place ? ' vrm-nav-nouveaux-' + place : '')} data-nav-nouveaux={ecran} data-n={String(n)} aria-hidden="true">
     <span className="vrm-nouveau-diode"/>{nombre}</span><span className="vrm-sr-seul"> · {tr('vu.nouveauxN', { n })}</span></>;
+}
+
+// (24 déc.) La diode d'un SITE (tête de la colonne) ou d'un onglet de son espace (src/navigation/espaces.js).
+export function DiodeEspace({ site, onglet = null, place = '' }) {
+  useTick();
+  const n = compteEspace(comptesNouveaux(), site, onglet);
+  if (!(n > 0)) return null;
+  const cle = onglet ? site + ':' + onglet : site;
+  return <><span className={'vrm-nav-nouveaux' + (place ? ' vrm-nav-nouveaux-' + place : '')} data-nav-nouveaux={cle} data-n={String(n)} aria-hidden="true">
+    <span className="vrm-nouveau-diode"/>{n > (place === 'barre' || place === 'lat' ? 9 : 99) ? (place === 'barre' || place === 'lat' ? '9+' : '99+') : String(n)}</span><span className="vrm-sr-seul"> · {tr('vu.nouveauxN', { n })}</span></>;
 }
 
 // Les marques déjà vues, pour un audit qui lit l'état sans rien écrire.

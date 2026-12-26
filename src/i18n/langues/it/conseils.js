@@ -1,13 +1,5 @@
-// it · (23 dic., ext-conseils) orari migliori per account, «Arrivare da un altro strumento», l'aiuto dell'estensione.
+// it · (23 dic., ext-conseils) «Arrivare da un altro strumento», l'aiuto dell'estensione.
 export default {
-  "mhc.phrase": "Vendite soprattutto il {jour}, {debut}–{fin}",
-  "mhc.couv": {"one": "su {n} vendita di questo account con orario", "other": "su {n} vendite di questo account con orario"},
-  "mhc.couvPeu": {"one": "{n} vendita con orario; ne servono {seuil}", "other": "{n} vendite con orario; ne servono {seuil}"},
-  "mhc.peu": "Vendite insufficienti per concludere",
-  "mhc.plat": "Nessun momento spicca",
-  "mhc.passu": "Orari migliori: — (vendite non lette)",
-  "mhc.aucune": "Orari migliori: nessuna vendita letta su questo account",
-  "mhc.pourquoi": "Calcolato sulle tue vendite provate di questo account degli ultimi 12 mesi, in ora di Parigi, nel giorno della vendita (mai quello in cui arriva il denaro). Servono almeno 30 vendite con orario. È un suggerimento: nel laboratorio del pannello, «Programma alle…» propone questo momento, scegli tu.",
 
   "vdi.lib": "Arrivare da un altro strumento",
   "vdi.desc": "Messaggi tipo, prezzi minimi, ritmo",
@@ -99,9 +91,9 @@ export default {
   "aidext.offres.q": "Accettare le offerte automaticamente",
   "aidext.offres.r": "Spento di base. Acceso, accetta un’offerta almeno pari al tuo prezzo minimo, dopo un ritardo casuale da 3 a 20 min, un’offerta alla volta. Senza prezzo minimo, non si accetta niente.",
   "aidext.baisse.q": "Ribasso automatico del prezzo",
-  "aidext.baisse.r": "Spento di base, regolato per account (−5, −10 o −15 % dopo 7, 14 o 30 giorni senza vendita). Mai sotto il tuo prezzo minimo, altrimenti sotto l’acquisto + 10 %; senza nessuno dei due, nessun ribasso.",
+  "aidext.baisse.r": "Spento di base, regolato per account (−5, −10 o −15 % dopo 7, 14 o 30 giorni senza vendita). Mai sotto il tuo prezzo minimo, altrimenti sotto la tua regola generale; senza nessuno dei due, nessun ribasso.",
   "aidext.passu.q": "«—» al posto di un numero",
   "aidext.passu.r": "«—» vuol dire «non letto»: la lettura non è riuscita (scheda chiusa, sessione scaduta…). Non è mai zero. Il motivo è accanto; apri vinted.fr per rileggere.",
   "aidext.importer.q": "Arrivare da un altro strumento",
-  "aidext.importer.r": "In VRM: Impostazioni → Automatismi → Arrivare da un altro strumento. Incolla i tuoi messaggi tipo, o dai un file CSV o JSON. Un prezzo minimo vale solo per l’annuncio indicato dal suo identificativo Vinted, mai dal titolo. Vedi tutto prima di scrivere; niente di già impostato viene sostituito senza la tua scelta.",
+  "aidext.importer.r": "In VRM: Impostazioni → Automazioni → Arrivare da un altro strumento. Incolla i tuoi messaggi tipo, o dai un file CSV o JSON. Un prezzo minimo vale solo per l’annuncio indicato dal suo identificativo Vinted, mai dal titolo. Vedi tutto prima di scrivere; niente di già impostato viene sostituito senza la tua scelta.",
 };

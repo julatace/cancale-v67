@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Un compte supprimé pour de bon (shop_cancale) n'apparaît plus nulle part
+// Un compte supprimé pour de bon (vendeurx_j) n'apparaît plus nulle part
 // (29 octobre, « retire tout de ce compte »). Exécute la VRAIE règle
 // (src/comptesSupprimes.js) et vérifie que `lireTout` (App.jsx) la passe.
 //   --prouve : réaffaiblit la règle (aucun filtre) ⇒ des contrôles rougissent.
@@ -21,16 +21,16 @@ const verif = (c, m) => { if (c) { ok++; console.log('✅', m); } else { ko++; c
 
   const BASE = 'https://x.supabase.co';
   const lignes = [
-    { id: 'harvest_199082413_listings', data: 1 },
+    { id: 'harvest_390000009_listings', data: 1 },
     { id: 'harvest_111_listings', data: 2 },
     { id: 'main', data: 3 },
   ];
-  const sup = new Set(['199082413']);
+  const sup = new Set(['390000009']);
   const vrai = (rows) => async () => new Response(JSON.stringify(rows), { status: 200, headers: { 'content-type': 'application/json' } });
 
   // 1. La règle pure.
   const f = M.sansComptesSupprimes(lignes, sup);
-  verif(f.length === 2 && !f.some((r) => r.id.startsWith('harvest_199082413_')), 'les lignes du compte supprimé sortent, les autres restent');
+  verif(f.length === 2 && !f.some((r) => r.id.startsWith('harvest_390000009_')), 'les lignes du compte supprimé sortent, les autres restent');
   verif(M.sansComptesSupprimes(lignes, new Set()).length === 3, 'liste vide (pas su) ⇒ rien n\'est retiré');
   verif(M.sansComptesSupprimes(null, sup) === null, 'une réponse illisible passe telle quelle');
   verif(M.compteDeLigne('harvest_111_txn_42') === '111' && M.compteDeLigne('main') === '', 'compte d\'une ligne lu dans son identifiant');
@@ -39,9 +39,9 @@ const verif = (c, m) => { if (c) { ok++; console.log('✅', m); } else { ko++; c
   // 2. Sur fetch.
   const fe = M.creerFiltreSupprimes(vrai(lignes), BASE, () => sup);
   const r1 = await (await fe(`${BASE}/rest/v1/app_data?id=like.harvest_*_listings&select=id,data`)).json();
-  verif(r1.length === 2 && !r1.some((r) => r.id.includes('199082413')), 'une lecture de famille ne rend plus ses lignes');
-  const r2 = await (await fe(`${BASE}/rest/v1/app_data?id=eq.harvest_199082413_orders_sold&select=data`)).json();
-  verif(Array.isArray(r2) && !r2.some((r) => r.id.includes('199082413')), 'une lecture directe de ses ventes ne les rend pas');
+  verif(r1.length === 2 && !r1.some((r) => r.id.includes('390000009')), 'une lecture de famille ne rend plus ses lignes');
+  const r2 = await (await fe(`${BASE}/rest/v1/app_data?id=eq.harvest_390000009_orders_sold&select=data`)).json();
+  verif(Array.isArray(r2) && !r2.some((r) => r.id.includes('390000009')), 'une lecture directe de ses ventes ne les rend pas');
   const r3 = await (await fe(`${BASE}/rest/v1/app_data?id=like.harvest_*`, { headers: { Range: '0-999' } })).json();
   verif(r3.length === 3, 'une lecture paginée n\'est pas raccourcie (lireTout filtre après)');
   // (5 déc.) `lireTout` met sa page dans l'ADRESSE (`limit=` / `offset=`, plus `Range`) : la même page, intacte. Raccourcie, elle
@@ -52,10 +52,10 @@ const verif = (c, m) => { if (c) { ok++; console.log('✅', m); } else { ko++; c
   verif(r3c.length === 2, 'une lecture bornée SANS page (limit seul) reste filtrée');
   let methodeVue = null;
   const fw = M.creerFiltreSupprimes(async (u, i) => { methodeVue = i && i.method; return new Response('[]'); }, BASE, () => sup);
-  await fw(`${BASE}/rest/v1/app_data?id=like.harvest_199082413_*`, { method: 'DELETE' });
+  await fw(`${BASE}/rest/v1/app_data?id=like.harvest_390000009_*`, { method: 'DELETE' });
   verif(methodeVue === 'DELETE', 'une écriture (suppression) passe telle quelle');
   // La lecture de la purge doit voir ses lignes (sinon rien n'est vidé, 29 oct.).
-  const rp = await (await fe(`${BASE}/rest/v1/app_data?or=(id.like.harvest_199082413_*)&select=id`, { vrmVoirSupprimes: true })).json();
+  const rp = await (await fe(`${BASE}/rest/v1/app_data?or=(id.like.harvest_390000009_*)&select=id`, { vrmVoirSupprimes: true })).json();
   verif(rp.length === 3, 'la lecture marquée vrmVoirSupprimes (purge) voit les lignes du compte supprimé');
   const purge = app0.slice(app0.indexOf('const purgerComptesSupprimes'), app0.indexOf('const purgerComptesSupprimes') + 2500);
   // (1er nov.) La purge lit par `lireLignesDuCompte` (toutes les pages, préfixe

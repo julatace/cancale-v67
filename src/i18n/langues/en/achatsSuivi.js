@@ -1,6 +1,5 @@
 // en · Purchases: carrier, tracking, pickup point and code of each purchase (29 Nov., achats-suivi)
 export default {
-  "as.col.retrait": "Pickup · code",
   "as.limite": "by {date}",
   "as.manque.suivi-pas-lu": "Tracking not read yet",
   "as.manque.pas-expedie": "Not shipped yet",

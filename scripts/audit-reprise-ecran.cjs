@@ -147,7 +147,12 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
     // (11 nov., lot DJ3) Colis n'est plus dans la barre : le nombre « à poster » est porté par Ventes SEULE, « à retirer » par Achats seul.
     dit(/const badgesNav=\{ ventes: (?:plusRegler\('ventes',colisBadge\)|colisBadge), achats: (?:plusRegler\('achats',retraitsBadge\)|retraitsBadge),/.test(app) && !/cat_bord: colisBadge/.test(app) && !/retraits: retraitsBadge/.test(app) && (/const n=badgesBarre&&typeof badgesBarre\[t\.id\]==='number'&&badgesBarre\[t\.id\]>0\?badgesBarre\[t\.id\]:0;\s*return \{ cle:t\.id, [^\n]*pastille:n\|\|undefined/.test(app) || (/const nb=\(id\)=>badgesBarre&&typeof badgesBarre\[id\]==='number'&&badgesBarre\[id\]>0\?badgesBarre\[id\]:0;/.test(app) && (/const n=t\.id===ID_PAIRES\?0:nb\(t\.id\);\s*return \{ cle:t\.id, [^\n]*pastille:n\|\|undefined/.test(app)
         // (9 déc., onglets-au-choix) la barre au choix : la même source (`nb`), un espace de site ne porte aucun nombre
-        || /const n=t\.id===ID_PAIRES\|\|t\.site\?0:nb\(t\.id\);\s*return \{ cle, [^\n]*pastille:n\|\|undefined/.test(app)))),'dans la barre, le nombre de colis est dit une fois (Ventes à poster, Achats à retirer) (§7)');
+        || /const n=t\.id===ID_PAIRES\|\|t\.site\?0:nb\(t\.id\);\s*return \{ cle, [^\n]*pastille:n\|\|undefined/.test(app)
+        // (24 déc., navigation par site) la barre de niveau 1 : la même source (`nb`), un site n'y porte aucun nombre
+        || /const n=t\.site\?0:nb\(t\.id\);\s*return \{ cle, [^\n]*pastille:n\|\|undefined/.test(app)
+        // (24 déc., Julien : « des pastilles rouges avec un 1 … le nombre de nouveautés ») la pastille de la barre = les
+        // nouveautés seules (DiodeEspace / DiodeNouveaux) : aucun nombre de colis dans la barre, il reste dans l'écran (Ventes, Achats).
+        || /const n=0;\s*(?:\/\*[^*]*\*\/\s*)?return \{ cle, [^\n]*pastille:n\|\|undefined, [^\n]*nouveaux:n\?null:t\.site\?<DiodeEspace site=\{t\.site\}[^\n]*:<DiodeNouveaux ecran=\{t\.id\}/.test(app)))),'dans la barre, le nombre de colis est dit une fois (Ventes à poster, Achats à retirer) (§7)');
     dit(/viderParcours\(sessionStorage,garder\); viderParcours\(localStorage,garder\);/.test(app), 'à la connexion d’un autre vendeur, ses reprises seules restent');
   });
   console.log(`\n${n - ko}/${n} contrôles verts.`);

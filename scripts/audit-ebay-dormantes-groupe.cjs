@@ -71,11 +71,11 @@ const projette = (r, sel) => {
 // Planchers : N°41 prix mini 80 € ; N°42 achat 50 € (⇒ 55 €) ; N°61 rien.
 const remettreBase = (plus = {}) => {
   lignes = [{ owner: J, id: 'ebay_tokens', data: { refresh_token: 'rt-de-J', saved_at: 1 } },
-    { owner: J, id: 'main', data: { vrm_planchers_ebay: { v: 1, at: T0 - 3600000, parNum: { 41: [8000, null], 42: [null, 5000] }, presents: [], presentsAt: T0 }, ...plus } }];
+    { owner: J, id: 'main', data: { vrm_planchers_ebay: { v: 1, at: T0 - 3600000, parNum: { 41: [8000, null], 42: [null, 5000] }, regle: { v: 1, pct: 92 }, presents: [], presentsAt: T0 }   /* (23 déc.) SA règle générale ; l'achat n'est plus un plancher */, ...plus } }];
 };
 
 // ── le faux eBay ──
-let items = {}, journal = [], compteurNeuf = 500, relistRefuse = false;
+let items = {}, journal = [], compteurNeuf = 500, relistRefuse = false, fraisRelist = 0, fraisMuet = false;
 const debut = (jours) => new Date(T0 - jours * JOUR).toISOString();
 const DESC = '&lt;p&gt;Une paire inventée pour le banc.&lt;/p&gt;';
 const remettreEbay = () => {
@@ -88,7 +88,7 @@ const remettreEbay = () => {
     '130000000006': { sku: 'VRM-61', prix: '90.00', statut: 'Active', debut: debut(40), obs: 0, q: 1, vendus: 0, delai: 3, desc: DESC, gratuite: true }, // livraison gratuite
     '130000000007': { sku: 'VRM-62', prix: '80.00', statut: 'Active', debut: debut(40), obs: 0, q: 1, vendus: 0, delai: 3, desc: null },        // description pas rendue
   };
-  journal = []; compteurNeuf = 500; relistRefuse = false;
+  journal = []; compteurNeuf = 500; relistRefuse = false; fraisRelist = 0; fraisMuet = false;
 };
 const XML_OK = (appel, inner) => `<?xml version="1.0" encoding="UTF-8"?><${appel}Response xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack>${inner || ''}</${appel}Response>`;
 const XML_KO = (appel, msg) => `<?xml version="1.0" encoding="UTF-8"?><${appel}Response xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Failure</Ack><Errors><ShortMessage>${msg}</ShortMessage><LongMessage>${msg}</LongMessage><SeverityCode>Error</SeverityCode><ErrorClassification>RequestError</ErrorClassification></Errors></${appel}Response>`;
@@ -126,6 +126,10 @@ global.fetch = async (url, opts = {}) => {
       return xmlRep(XML_OK('ReviseFixedPriceItem', `<ItemID>${id}</ItemID><Fees></Fees>`));
     }
     if (appel === 'EndFixedPriceItem') { if (items[id]) items[id].statut = 'Completed'; return xmlRep(XML_OK('EndFixedPriceItem', '<EndTime>2026-12-09T10:00:00Z</EndTime>')); }
+    // (23 déc., ebay-parite) VerifyRelistFixedPriceItem : la forme officielle (FeesType — <Fees><Fee><Name>ListingFee</Name><Fee currencyID>…),
+    // frais d'insertion nuls par défaut ; `fraisRelist` (centimes) en pose d'autres.
+    if (appel === 'VerifyRelistFixedPriceItem' && fraisMuet) return xmlRep(XML_OK('VerifyRelistFixedPriceItem', '<ItemID>0</ItemID>'));
+    if (appel === 'VerifyRelistFixedPriceItem') return xmlRep(XML_OK('VerifyRelistFixedPriceItem', `<ItemID>0</ItemID><Fees><Fee><Name>InsertionFee</Name><Fee currencyID="EUR">${(fraisRelist / 100).toFixed(2)}</Fee></Fee><Fee><Name>ListingFee</Name><Fee currencyID="EUR">${(fraisRelist / 100).toFixed(2)}</Fee></Fee></Fees>`));
     if (appel === 'RelistFixedPriceItem') {
       if (relistRefuse) return xmlRep(XML_KO('RelistFixedPriceItem', 'Relist impossible pour le banc'));
       const a = items[id]; const neuf = '1300000009' + (compteurNeuf++);
@@ -244,10 +248,26 @@ const tousLesCorps = [];
     dit(r4.code === 409 && r4.j.reason === 'en-cours' && !ecrit(r4).length, 'une recréation « incertaine » de moins de 24 h ⇒ rien n’est terminé une 2e fois', JSON.stringify(r4.j));
   });
 
-  await essaie('D. aperçu : 60 € −10 % passerait sous le plancher (achat 50 € + 10 %)', async () => {
+  // (23 déc., ebay-parite, chantier 6) LES FRAIS LUS AVANT : VerifyRelistFixedPriceItem (lecture, rien n'est créé chez eBay),
+  // montrés dans SA confirmation ; sans frais par défaut (règle du 15 déc.) ; frais pas dits ⇒ arrêt après la fin, dit.
+  await essaie('C2. recréer : les frais d’eBay lus AVANT, plafond = ce qu’il a vu', async () => {
+    remettreBase(); remettreEbay(); fraisRelist = 150;
+    const f = await app({ action: 'recreerfrais', itemId: '130000000001' });
+    dit(f.code === 200 && f.j.fraisC === 150 && !ecrit(f).length, 'recreerfrais : 1,50 € lus, lecture seule (aucune écriture eBay)', JSON.stringify(f.j));
+    const rF = await app({ action: 'recreer', itemId: '130000000001', numero: '41', prixVu: '100.00', confirme: true });
+    dit(rF.code === 409 && rF.j.reason === 'frais' && !ecrit(rF).length, 'frais 1,50 € non acceptés (plafond 0 par défaut) ⇒ RIEN terminé', JSON.stringify(rF.j));
+    const rO = await app({ action: 'recreer', itemId: '130000000001', numero: '41', prixVu: '100.00', confirme: true, fraisMaxC: 150 });
+    dit(rO.code === 200 && rO.j.fraisC === 150 && rO.journal.some((x) => x.appel === 'RelistFixedPriceItem'), 'les 1,50 € vus et acceptés ⇒ remise en vente, frais rendus', JSON.stringify(rO.j));
+    remettreBase(); remettreEbay(); fraisMuet = true;
+    const rM = await app({ action: 'recreer', itemId: '130000000002', numero: '42', prixVu: '60.00', confirme: true });
+    const aM = rM.journal.map((x) => x.appel);
+    dit(rM.j.reason === 'frais-pas-lus' && rM.j.termine === true && !aM.includes('RelistFixedPriceItem'), 'frais jamais dits par eBay ⇒ arrêt APRÈS la fin (aucun Relist), « dans Inactives » dit', JSON.stringify(rM.j));
+  });
+
+  await essaie('D. aperçu : 60 € −10 % passerait sous le plancher (SA règle 92 % ⇒ 56 €)', async () => {
     remettreBase(); remettreEbay();
     const a = await app({ action: 'groupelire', itemId: '130000000002', changes: { prix: { mode: 'pct', valeur: '-10' } } });
-    dit(a.code === 200 && !a.j.ligne.ok && a.j.ligne.refus[0].raison === 'sous-plancher' && a.j.annonce.plancherC === 5500 && !ecrit(a).length, 'aperçu : 54 € < 55 € ⇒ la ligne est refusée et dite, rien envoyé', JSON.stringify(a.j));
+    dit(a.code === 200 && !a.j.ligne.ok && a.j.ligne.refus[0].raison === 'sous-plancher' && a.j.annonce.plancherC === 5600 && !ecrit(a).length, 'aperçu : 54 € < 56 € ⇒ la ligne est refusée et dite, rien envoyé', JSON.stringify(a.j));
   });
 
   await essaie('E. Modifier plusieurs (route)', async () => {

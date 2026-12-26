@@ -44,6 +44,7 @@ import { passeColisDanger } from './_lib/colis-danger.js';
 import { passeSuiviEnvoi } from './_lib/suivi-envoi.js';   // (24 nov., lot suivi-ventes) « au point », « retiré »   // (23 nov., « Colis en danger »)
 import { ID_RETOURS_DEPOSES_CHAMP } from './_lib/retour-suivi.js';
 import { modifierCas } from './_lib/suivi-vinted.js';
+import { notifierFluxVinted } from './_lib/vinted-flux-notif.js';   // (22 déc.) le flux de notifications de Vinted
 import { nomTransporteur } from './_lib/transporteurs.js';
 import { semainePassee, semaineCourante, calculerBilan, bilanAEnvoyer, texteBilan, versementsDeLignes, aucuneSourceDeVente, beneficeSemaine, gestesDuBilan } from './_lib/bilan-semaine.js';   // (15 déc.) + le bénéfice brut et les 3 gestes du dimanche
 import { notificationUrssaf, rappelVeilleUrssaf, MAIN_URSSAF } from './_lib/rappel-urssaf.js';
@@ -62,6 +63,9 @@ import { ordreStable, finALaFrontiere } from './_lib/ordre-stable.js';
 import { repondreSansCleService } from './_lib/cle-service.js';
 import { lireProjection as lireProjectionEbay, comptesActifs, normaliserRegistre, lireDonnee as lireDonneeEbay, modifierDonnee as modifierDonneeEbay, jetonApplication, oublierJetonApplication, lireComptes as lireComptesEbay, lireReglageVendeur as lireReglageEbay, accessToken as jetonEbayVendeur } from './_lib/ebay.js';
 import { passageAutomatismesEbay } from './_lib/ebay-automatismes.js';
+import { passagePrevuesEbay } from './_lib/ebay-prevues.js';   // (23 déc., finitions-ebay) l'horloge serveur des annonces eBay « Prévues »
+import { actionEbayServeur } from './ebay.js';   // (23 déc., finitions-ebay) les gestes eBay de la route, sans session, pour ce passage seul
+import { passageGererEbay } from './_lib/ebay-gerer.js';   // (23 déc., lot ebay-gestion) retour auto, suivis, enchères dans l'heure
 import { notifierGestesEbay } from './_lib/gestes-auto-notif.js';   // (23 déc., ext. 5.791) ce que VRM a fait seul sur eBay   // (28 nov., lot ebay-automatismes)
 import { passageEncoreEbay } from './_lib/ebay-encore-serveur.js';   // (11 déc., ebay-vendue-ailleurs-serveur) vendu ailleurs, encore sur eBay
 import { passageAlertesEbay, notifAlertes } from './_lib/ebay-alertes.js';
@@ -76,6 +80,8 @@ import { colisVentesEmailServeur, reqVentesEmail, txsDeCommandes } from './_lib/
 import { relireCommandesVendeur } from './_lib/ebay-relecture.js';
 import { passerCrmVendeur } from './_lib/ebay-crm.js';
 import { veilleEbayVendeur, vendeursAvecEbay, RAPIDE_COMPTES_MAX } from './_lib/ebay-veille.js';
+import { passageAutoPermis, verserCompteur as verserQuotaEbay, rafraichirLimitesEbay } from './_lib/ebay-quota.js';
+import { passageGrowthCheck, compterComptesEbay } from './_lib/ebay-growth-check.js';   // (24 déc.) le rappel « Growth Check » au propriétaire   // (24 déc., ebay-quota) le quota eBay de tout VRM : relectures auto ralenties près du plafond
 import { avecAppelsEbay, bilanAppels } from './_lib/ebay-appels.js';   // (22 déc., ebay-poli) les appels eBay comptés PAR VENDEUR, plafonnés   // (30 nov., lot ebay-complet-lecture) la veille eBay de chaque heure   // (28 nov., lot ebay-crm) les automatismes du CRM eBay, app fermée
 import { avecSuiviDuSujet, relireLigneMeta } from './_lib/suivi-colis.js';
 import { rappelsRetraitDuJour, texteRappelRetrait, nomTransporteurSuivi, lieuCourt, SELECT_SUIVI_META, txDuColis, liensDesLignes, finDesTransactions, txAchatsEnRetour, SELECT_TRANSP_META, ligneTranspDeMeta } from './_lib/suivi-colis.js';
@@ -88,10 +94,14 @@ import { accesVendeur } from './_lib/abonnement.js';
 import { relectureRetraits } from './widget.js';   // (7 déc., fix-mails-bilan-masse) la photo « à retirer » relue comme le widget
 import { passageRelances, configurationRelances, adresseDuCompte } from './_lib/relances-essai.js';
 import { passageRappelsPrelevement } from './_lib/rappel-prelevement.js';
+import { passagePauses } from './_lib/pause-abonnement.js';   // (23 déc.) la pause d'abonnement : début et fin rattrapés chaque matin
 import { passageDisponibles as passageParrainsDisponibles } from './_lib/parrainage-gains.js';   // (22 déc.) « Gain disponible » au parrain, une fois par facture
 // (1er déc., lot mails-cycle) Le cycle des e-mails d'abonnement (essai J-3/J-1, essai fini, impayé, carte) et « Ta semaine ».
 import { passageCycle } from './_lib/cycle-mails.js';
 import { passageInscrits } from './_lib/inscrits-mails.js';
+import { passageFile, enfilerMail } from './_lib/mails-file.js';   // (24 déc., mails-lissage) la file des non vitaux, au passage `groupe`
+import { passageBienvenue } from './_lib/bienvenue-mails.js';   // (23 déc., lancement) J+0, veille de fin d'essai, J+7
+import { passageNouvelles } from './_lib/arrivee-mails.js';   // (24 déc., arrivee-client) « {site} est ouvert », lettre des nouveautés (opt-in)
 import { semaineVendeur, calculerSemaine, ID_CHOIX as ID_CHOIX_SEMAINE_MAIL, ID_ENVOIS as ID_ENVOIS_SEMAINE_MAIL } from './_lib/bilan-semaine-mail.js';   // (16 nov.) abonnement sans surprise : 3 jours avant chaque prélèvement
 import { passageClientsPartis } from './_lib/clients-partis.js';
 import { passageSuppressionsPrevues } from './_lib/suppression-differee.js';   // (13 nov., lot 51) « Supprimer mon compte » : 30 jours de grâce
@@ -101,7 +111,8 @@ import { bilanMoisVendeur, partBilan, prendrePartBilan, rendrePartBilan, ID_CHOI
 // (15 nov., lot argent-plus) Le bilan de fin de mois en NOTIFICATION, et les seuils de l'année (80 % puis 100 %).
 import { passeBilanMoisPush, passeSeuilsPush, ID_BILAN_PUSH, ID_SEUILS, MAIN_ARGENT } from './_lib/argent-passes.js';
 import { envoyerSmtp } from './_lib/smtp.js';
-import { passagePartenaires } from './_lib/partenaires-connect.js';   // (22 déc.) créateurs : premier mois, versements Connect
+import { passagePartenaires, mailPartenaire } from './_lib/partenaires-connect.js';   // (22 déc.) créateurs : premier mois, versements Connect
+import { tm, eurosMail, moisMail, dateMail } from './_lib/mail-textes.js';   // (23 déc.) les e-mails des virements créateurs
 import { listeAVerser } from './_lib/parrainage-gains.js';
 import { lireMentions } from './_lib/mentions-legales.js';
 // (5 nov.) « Compte Vinted pas relu » : la règle (api/_lib/comptes-a-relire.js).
@@ -117,6 +128,8 @@ import { passeTransporteursAnciens, passeTransporteursPdf, reqPdf, avecRelus, RE
 import { pannesCapture, lireAppareils, decisionPannes, textePannes, CAT_CAPTURE, ID_MEMO_CAPTURE, SELECT_APPAREILS, PREFIXE_APPAREIL } from './_lib/garde-capture.js';
 // (1er déc.) Le chien de garde de la fraîcheur : un FLUX cassé (ventes, achats… — le 404 du 23 nov.), une fois par incident.
 import { passageFraicheur, LIGNE_FRAICHEUR } from './_lib/garde-fraicheur.js';
+import { passageLecturesPanne, REQ_APPAREILS_PL, MEMO_LECTURES } from './_lib/lectures-panne.js';   // (24 déc.) « Lecture Vinted en panne » au propriétaire
+import { estNuitParis } from './_lib/deco-notif.js';
 import { comptesLbcLies, comptesVcLies } from '../src/comptesLies.js';
 import { compteEcarte } from './_lib/ventes-regle.js';
 // (9 nov., suites serveur) L'offre Solo / Pro du vendeur (la ligne `abonnements` rangée par le
@@ -135,6 +148,7 @@ import { redigerColisMatin } from './_lib/colis-rappel-textes.js';   // (7 déc.
 import { comptesARelire, dernieresCaptures, dateCapture, texteComptesARelire, decisionRelecture, cleComptesRelecture, CAT_RELECTURE, ID_MEMO_RELECTURE, SELECT_CAPTURES } from './_lib/comptes-a-relire.js';
 // (6 nov., filet 4) La veille des plantages : le propriétaire prévenu d'un type JAMAIS VU (api/_lib/veille-plantages.js).
 import { passageVeillePlantages, ID_MEMO_VEILLE, passageVeilleLenteurs, ID_MEMO_LENTEURS } from './_lib/veille-plantages.js';
+import { passageErreursDuMatin, calculerErreursDuJour, ID_MEMO_ERREURS_MATIN } from './_lib/erreurs-du-jour.js';   // (24 déc., props 49-50) le résumé du matin au propriétaire
 // (8 nov.) Les alertes de plantage restées en attente pendant l'heure de repos : dites ici.
 import { vidangerAlertesPlantages } from './_lib/alertes-plantages.js';
 import { noterPilotageDuJour } from './_lib/pilotage.js';
@@ -152,6 +166,7 @@ import { modifierNeutre } from './_lib/neutre-cas.js';   // (11 nov., H14) le ba
 import { passageColisFrequent, MAX_LECTURES_VENDEUR, MAX_DEPARTS_VENDEUR, BUDGET_VENDEUR_MS, passageEtiquettes, MAX_PDF_VENDEUR_FREQUENT, BUDGET_ETIQUETTES_MS } from './_lib/colis-frequent.js';
 // (9 nov.) Les sondes de vrm.center/statut et leurs incidents automatiques (api/_lib/statut-sondes.js).
 import { passageSondes } from './_lib/statut-sondes.js';
+import { prevenirAbonnes, ID_ABONNEMENT as ID_STATUT_ABO } from './_lib/statut-abonnes.js';   // (24 déc.) les vendeurs prévenus des pannes
 export const BAIL_SONDES_MS = 4 * 60e3;   // (17 déc., S3-3) l'espacement minimal des passages des sondes
 // (1er déc.) La sonde des captures : un type de lecture Vinted muet partout, une adresse morte (api/_lib/sonde-captures.js).
 import { passageSondeCaptures, requetesLignes, REQ_REPONSES, REQ_DIAGS, ID_SONDE, NEUTRE as NEUTRE_SONDE, reqArretsLignes, reqArretTout } from './_lib/sonde-captures.js';
@@ -1031,6 +1046,16 @@ async function lireTransporteursDuVendeur({ max = MAX_CRON, maxDeparts = MAX_DEP
 // (12 nov., M79) Elle voyage dans le contexte du vendeur (`contexteVendeur`,
 // `compteurBilan`), plus dans une variable de module : deux passages simultanés
 // sur la même instance ne se volent plus le plafond. Sans compteur : rien.
+// (24 déc., mails-lissage) Le résumé du mois et « Ta semaine » sont NON VITAUX : ils entrent dans la FILE
+// (api/_lib/mails-file.js) au lieu de partir tout de suite — budget du jour, 1 par jour et par personne, regroupés,
+// désinscription relue au serveur (`actif: false` de SON réglage). « En file » est rendu comme parti au registre du
+// bilan (la file ne le perd jamais) ; une file pas confirmée ⇒ « refusé » (rien n'est parti, la période reste à faire).
+async function bilanEnFile(owner, nature, choixId, m, maintenant) {
+  const lu = /^<(https:\/\/[^>]+)>$/.exec(String((m && m.entetes && m.entetes['List-Unsubscribe']) || ''));
+  const f = await enfilerMail(owner, { cle: `${nature}:${new Date(maintenant).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' })}`, nature,
+    sujet: m.sujet, texte: m.texte, html: m.html, desinscription: lu ? lu[1] : '', choixId }, { maintenant });
+  return f === 'en file' || f === 'déjà en file' ? { issue: 'envoye', enFile: true } : { issue: 'refuse', etape: `file ${f}` };
+}
 async function bilanDuMoisVendeur(maintenant = Date.now(), lireDonnees = lireDonneesBilan) {
   const owner = proprietaireCourant();
   if (!owner) return null;
@@ -1057,8 +1082,7 @@ async function bilanDuMoisVendeur(maintenant = Date.now(), lireDonnees = lireDon
     colis: async () => { const d = await lireDonnees(); const n = colisAExpedier(d); return Number.isInteger(n) ? { n } : null; },
     ...retenueBilan(maintenant),
     adresse: () => adresseDuCompte(owner),
-    envoyer: (m) => envoyerSmtp({ hote: process.env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: process.env.RELANCES_SMTP_UTILISATEUR, motDePasse: process.env.RELANCES_SMTP_MOT_DE_PASSE,
-      de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', ...m }),
+    envoyer: (m) => bilanEnFile(owner, 'bilan-mois', ID_CHOIX_BILAN_MOIS, m, maintenant),
   });
 }
 // (7 déc., fix-mails-bilan-masse) La réservation d'un e-mail de bilan (mois ou semaine) : `{ [champ]: { [cle]: entree } }`
@@ -1131,8 +1155,7 @@ async function semaineMailVendeur(maintenant = Date.now(), lireDonnees = lireDon
     colis: async () => { const d = await lireDonnees(); const n = colisAExpedier(d); return Number.isInteger(n) ? { n, auMoins: colisManque(txsAExpedier(d)).length > 0 } : null; },
     ...retenueBilan(maintenant),
     adresse: () => adresseDuCompte(owner),
-    envoyer: (m) => envoyerSmtp({ hote: process.env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: process.env.RELANCES_SMTP_UTILISATEUR, motDePasse: process.env.RELANCES_SMTP_MOT_DE_PASSE,
-      de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', ...m }),
+    envoyer: (m) => bilanEnFile(owner, 'bilan-semaine', ID_CHOIX_SEMAINE_MAIL, m, maintenant),
   });
 }
 // (9 nov. au soir) La passe des étiquettes au nom du vendeur du contexte — le matin ET au passage de 15 min.
@@ -1412,14 +1435,14 @@ async function traiterVendeurApresRelecture() {
     // ── LES COLIS DU MATIN : LA RÈGLE DU SOIR, DU WIDGET ET DE L'APP (22 oct.) ──
     // ⚠️⚠️ CE RAPPEL ANNONÇAIT « RIEN À ENVOYER » À TORT. Mesuré le 22 octobre
     // sur sa base : `ship_reminder_dedup` = {total 0} le matin, alors que le
-    // rappel de la veille au soir en comptait 3 et qu'UN colis (tomj683, limite
+    // rappel de la veille au soir en comptait 3 et qu'UN colis (vendeurx_b, limite
     // le 23 à 10 h) était dû le lendemain. Deux défauts, deux règles à lui :
     //   · il sautait un bordereau IMPRIMÉ (`vinted_bords_printed`) comme si le
     //     colis était parti — l'app a décidé l'inverse (« imprimer ne suffit
-    //     pas ») : le colis de tomj683 faisait partie d'un lot imprimé le 20 ;
+    //     pas ») : le colis de vendeurx_b faisait partie d'un lot imprimé le 20 ;
     //   · il ne partait QUE des bordereaux reçus par EMAIL : une vente sans
-    //     email n'existait pas pour lui. Mesuré sur 30 jours : angeled92 0/18,
-    //     tomj606 0/8, arthuror2 1/10 — 36 ventes jamais comptées.
+    //     email n'existait pas pour lui. Mesuré sur 30 jours : vendeurx_k 0/18,
+    //     vendeurx_a 0/8, vendeurx_e 1/10 — 36 ventes jamais comptées.
     // ⇒ La LISTE est celle du soir et du widget (`txsAExpedier`), la DATE
     //   LIMITE celle de l'app (`limiteExpedition`, avec son heure — l'email du
     //   bordereau, sinon vente + 7 jours, dite estimée). Une règle, §11.
@@ -1947,8 +1970,14 @@ async function notifsVentesSites(maintenant = Date.now()) {
 // ne porte que des NOMBRES (aucun vendeur, aucun acheteur, aucun titre).
 // (4 déc., lot ebay-temps-reel) `rapide` : la relecture des 15 min — seuls les comptes PAS en direct, au plus
 // `RAPIDE_COMPTES_MAX` comptes pour tout le passage.
+// (24 déc., ebay-quota) Le versement du compteur à la fin d'un passage : 3 s au plus (une lecture ratée n'écrit rien, le panier attend).
+const verserQuotaBorne = () => Promise.race([verserQuotaEbay({ modifierDonnee: modifierDonneeEbay }).catch(() => null), new Promise((ok) => { const t = setTimeout(() => ok(null), 3000); if (t && t.unref) t.unref(); })]);
 async function passageVeilleEbay({ rapide = false } = {}) {
   const debut = Date.now();
+  // (24 déc., ebay-quota) LA VEILLE EST UNE RELECTURE AUTOMATIQUE : près du plafond d'eBay (commun à tout VRM), elle ralentit
+  // (dès 70 % plus de relecture à 15 min, dès 80 % une heure sur trois), quota épuisé elle attend le jour suivant — les gestes du vendeur passent avant elle. Dit dans la réponse.
+  const permis = await passageAutoPermis({ modifierDonnee: modifierDonneeEbay, rapide }).catch(() => ({ ok: true, niveau: 'inconnu' }));
+  if (!permis.ok) return { fait: true, ralenti: permis.raison, quota: { niveau: permis.niveau, pct: permis.pct, api: permis.api }, vendeurs: 0, comptes: 0, lus: 0, echecs: 0 };
   let places = RAPIDE_COMPTES_MAX;
   const quota = () => (places-- > 0);
   // Ids EXACTS (jamais un balayage du préfixe gardé `ebay_tokens…`, où vit aussi le compteur des recherches :
@@ -1974,7 +2003,23 @@ async function passageVeilleEbay({ rapide = false } = {}) {
       for (const c of r.comptes || []) { if (c && c.saute) { if (c.raison === 'direct') enDirect++; else enAttente++; continue; } comptes++; if (c.commandes) lus++; if (['reconnecter', 'refuse-ebay', 'refresh-failed'].includes(c.raison)) aReconnecter++; poussees += c.poussees || 0; }
     }
   }
-  return { fait: true, vendeurs: owners.length, comptes, lus, aReconnecter, poussees, echecs, budgetAtteint, appels, plafonnes, ...(rapide ? { rapide: true, enDirect, enAttente } : { direct }) };
+  await verserQuotaBorne();
+  return { fait: true, vendeurs: owners.length, comptes, lus, aReconnecter, poussees, echecs, budgetAtteint, appels, plafonnes, quota: { niveau: permis.niveau, ralenti: !!permis.ralenti }, ...(rapide ? { rapide: true, enDirect, enAttente } : { direct }) };
+}
+// (22 déc., finitions-22dec) « LES MÊMES NOTIFS QUE VINTED » : le flux de notifications capté par l'extension, type par type
+// (api/_lib/vinted-flux.js), au passage de 15 min. Seuls les vendeurs qui ont ALLUMÉ un type sont visités (le filtre est fait
+// par la base sur `push_prefs.vintedFlux`, §4.4) ; le reste ne coûte rien. Réservé avant l'envoi (api/_lib/vinted-flux-notif.js).
+async function passageFluxVinted(maintenant = Date.now(), { jusqua = Infinity } = {}) {
+  const debut = Date.now();
+  const lignes = await fetchPaginated('app_data?id=eq.push_prefs&data->vintedFlux=not.is.null&select=owner');
+  if (!lignes) return { fait: false, raison: 'pas su' };
+  const owners = [...new Set(lignes.map((x) => x && x.owner && String(x.owner)).filter((o) => o && o !== PROPRIETAIRE_NEUTRE))];
+  let envoyees = 0, echecs = 0;
+  const tour = await passerTour({ owners, cle: 'flux-vinted|' + creneauPassage(maintenant), budgetMs: Math.min(60000, jusqua - debut), parallele: VENDEURS_EN_PARALLELE, debut,
+    traiter: (o) => contexteVendeur.run({ owner: o }, async () => notifierFluxVinted({ prefs: await prefsDuVendeur().catch(() => null), lire: (chemin) => fetchPaginated(scoped(chemin)),
+      cas: (id, modif) => modifierCas(id, modif), pousser: (n) => sendPushToAll(n), maintenant })) });
+  tour.resultats.forEach((r) => { if (r && r.envoyees) envoyees += r.envoyees; if (r && r.etat === 'echec') echecs += 1; });
+  return { fait: true, vendeurs: owners.length, envoyees, echecs, budgetAtteint: tour.budgetAtteint };
 }
 async function passageVentesSites(maintenant = Date.now(), { jusqua = Infinity } = {}) {
   const debut = Date.now();
@@ -2111,6 +2156,18 @@ async function veilleDesPlantages(maintenant = Date.now()) {
   }));
 }
 
+// (24 déc., props 49-50) « ERREURS DU JOUR » : les erreurs des clients regroupées par cause et les e-mails du jour, en UNE
+// notification au propriétaire (api/_lib/erreurs-du-jour.js) ; le mémo est écrit AVANT d'envoyer.
+async function erreursDuMatin(maintenant = Date.now()) {
+  const proprietaire = (await proprietaireInstallation()) || '';
+  return contexteVendeur.run({ owner: proprietaire }, () => passageErreursDuMatin({
+    proprietaire, maintenant,
+    calculer: () => calculerErreursDuJour({ proprio: proprietaire, maintenant }),
+    reserver: (deja, nouveau) => reserverDedup(ID_MEMO_ERREURS_MATIN, deja, nouveau),
+    envoyer: (notif) => sendPushToAll({ ...notif, cat: 'signalement' }),
+  }));
+}
+
 // (6 nov., v36) LA VEILLE DES LENTEURS : les deux derniers jours d'agrégats du
 // PROPRIÉTAIRE (deux jours, éclats compris, `h` seul projeté), un p75 qui se dégrade de
 // plus de 30 % ⇒ une notification à lui (api/_lib/veille-plantages.js).
@@ -2134,7 +2191,7 @@ async function veilleDesLenteurs(maintenant = Date.now()) {
 // une fois par heure au plus. L'incident ouvert part au PROPRIÉTAIRE seul
 // (VRM_OWNER_UID ou le propriétaire rangé en base), dans SON contexte.
 // `_bancSondes.envoyer` : le banc compte les notifications sans service de push.
-export const _bancSondes = { envoyer: null };
+export const _bancSondes = { envoyer: null, courriel: null };
 async function sondesStatut(maintenant = Date.now()) {
   const proprietaire = (await proprietaireInstallation()) || '';
   const cfg = configurationRelances();
@@ -2145,6 +2202,31 @@ async function sondesStatut(maintenant = Date.now()) {
     // (11 nov.) Les incidents et les sondes muettes passent par le journal des alertes
     // de production ; à chaque passage, ce qui attendait la fin de l'heure part aussi.
     alerter: (signaux) => alerterProduction(proprietaire, { signaux }),
+    // (24 déc., lot comptes-confiance) Début et fin d'un incident : aux vendeurs qui l'ont demandé (opt-in), lien de désinscription signé.
+    prevenir: (ch) => prevenirAbonnes(ch, {
+      pret: cfg.pret, service: process.env.SUPABASE_SERVICE_KEY || '',
+      lister: async () => { const l = await fetchPaginated(`app_data?id=eq.${ID_STATUT_ABO}&data->>abonne=eq.true&select=owner`); return Array.isArray(l) ? l.map((x) => x && x.owner) : null; },
+      adresse: adresseDuCompte,
+      envoyer: (m) => (_bancSondes.courriel ? _bancSondes.courriel(m) : envoyerSmtp({ hote: process.env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: process.env.RELANCES_SMTP_UTILISATEUR, motDePasse: process.env.RELANCES_SMTP_MOT_DE_PASSE, de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', ...m })),
+    }),
+  });
+}
+// ── (24 déc.) « LECTURE VINTED EN PANNE » AU PROPRIÉTAIRE (api/_lib/lectures-panne.js) ──
+// À chaque passage `?moment=sondes` (pg_cron `vrm-sondes`, toutes les 10 min) : les pannes de lecture (`pl`) des fiches
+// `ext_appareil_*` de TOUS les vendeurs (projection, toutes les pages), regroupées sur 1 h par clé · code · chemin. 2 vendeurs
+// différents sur la même lecture ⇒ UNE notification au PROPRIÉTAIRE seul (jamais un vendeur : la cassure n'a pas de geste
+// pour eux, garde de fraîcheur du 24 déc.), mémo réservé avant l'envoi (comparer-et-échanger), une fois par incident.
+// `_bancLectures.envoyer` : le banc compte sans service de push (jamais posé en production).
+export const _bancLectures = { envoyer: null };
+async function alerteLecturesProprio(maintenant = Date.now()) {
+  const proprietaire = String((await proprietaireInstallation()) || '').toLowerCase();
+  if (!proprietaire) return { fait: false, raison: 'propriétaire inconnu — rien écrit ni envoyé' };
+  return passageLecturesPanne({
+    maintenant, horloge: instantNotif(), nuit: estNuitParis,
+    lireAppareils: () => fetchPaginated(REQ_APPAREILS_PL),
+    modifierMemo: (fn) => modifierCas(MEMO_LECTURES, fn, 6, { owner: proprietaire }),
+    envoyer: (notif) => (_bancLectures.envoyer ? _bancLectures.envoyer(notif, proprietaire)
+      : contexteVendeur.run({ owner: proprietaire }, () => sendPushToAll({ ...notif, cat: 'signalement', url: '/?tab=settings' }))),
   });
 }
 // ── (1er déc.) LA SONDE DES CAPTURES (api/_lib/sonde-captures.js) ────────────
@@ -2298,6 +2380,9 @@ export function cronAutorise(authorization, env = process.env) {
   return ok;
 }
 
+// (24 déc., moment-inconnu) les seuls `?moment=` que cette route sait servir ('' = absent = le matin).
+export const MOMENTS_CONNUS = Object.freeze(['', 'matin', 'soir', 'reveil', 'sondes', 'sauvegarde', 'colis', 'factures', 'groupe', 'alertes', 'ebayauto', 'ebayveille', 'ebayprevues']);
+
 export default async function handler(req, res) {
   // CRON_SECRET est obligatoire : un endpoint public ne doit pas déclencher des envois.
   // (Vercel envoie « Authorization: Bearer <CRON_SECRET> » sur les crons).
@@ -2305,6 +2390,13 @@ export default async function handler(req, res) {
   const autorise = cronAutorise(req.headers?.authorization);
   if (autorise === null) { res.status(503).json({ok:false,error:'cron-non-configure'});return; }
   if (!autorise) { res.status(401).json({error:'clé invalide'});return; }
+  // (24 déc., moment-inconnu) LISTE FERMÉE des `?moment=` : une valeur INCONNUE (`ebayprevues` avant sa route, une
+  // tâche pg_cron mal réglée, une faute de frappe) tombait dans le passage par défaut, celui du MATIN, qui écrit à
+  // TOUS les vendeurs — toutes les 5 min si la tâche tourne toutes les 5 min. Désormais : 400 `moment-inconnu`, et
+  // RIEN d'autre (aucun bail, aucune lecture de vendeur). Le matin ne part que pour `moment` absent ou `matin`.
+  // Ajouter un moment = l'ajouter ICI en même temps que sa branche (scripts/audit-moment-inconnu.cjs).
+  const momentDemande = String((req.query && req.query.moment) || '');
+  if (!MOMENTS_CONNUS.includes(momentDemande)) { res.status(400).json({ ok: false, raison: 'moment-inconnu' }); return; }
   // (7 nov.) Sans clé de service, la clé publique ne voit rien sous RLS : 503 dit, jamais « rien à faire ».
   if (repondreSansCleService(res)) return;
 
@@ -2324,7 +2416,10 @@ export default async function handler(req, res) {
     if (bailS.pris === false) { res.status(200).json({ ok: true, moment: 'sondes', saute: 'passage-recent', jusqua: new Date(bailS.jusqua).toISOString() }); return; }
     let s = null;
     try { s = await sondesStatut(); } catch (e) { s = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; }
-    res.status(s && s.fait ? 200 : 503).json({ ok: !!(s && s.fait), moment: 'sondes', sondes: s });
+    // (24 déc.) Les lectures Vinted en panne chez 2 vendeurs ou plus ⇒ le propriétaire prévenu (n'agit pas sur le statut).
+    let lectures = null;
+    try { lectures = await alerteLecturesProprio(); } catch (e) { lectures = { fait: false, raison: 'échec : ' + String((e && e.message) || e).slice(0, 120) }; }
+    res.status(s && s.fait ? 200 : 503).json({ ok: !!(s && s.fait), moment: 'sondes', sondes: s, lectures: lectures && { fait: !!lectures.fait, raison: lectures.raison, groupes: lectures.groupes, neufs: lectures.neufs } });
     return;
   }
   // (12 nov., agent2-fiabilite-prod) `?moment=sauvegarde` : l'export du jour, RIEN d'autre.
@@ -2431,7 +2526,14 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // (16 nov., lot plateformes-restes) « Vendu ! » Leboncoin, eBay, Vestiaire : le même passage de 15 min.
     let ventesSites = null;
     try { ventesSites = await passageVentesSites(Date.now(), { jusqua: finGroupe }); } catch (e) { ventesSites = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
-    res.status(r && r.fait ? (r.echecs ? 500 : 200) : 503).json({ ok: !!(r && r.fait) && !r.echecs, moment: 'groupe', ...r, remises, repubProg, ventesSites });
+    // (24 déc., mails-lissage) LA FILE DES E-MAILS NON VITAUX : budget du jour (VRM_MAILS_BUDGET_JOUR, 200), 1 par jour et
+    // par personne (3 par semaine), regroupés, de 8 h à 21 h de Paris. Un compteur muet ⇒ rien ne part (dit dans `mails`).
+    let mails = null;
+    try { mails = await passageFile({ maintenant: Date.now(), heure: instantNotif(), jusqua: finGroupe }); } catch (e) { mails = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
+    // (22 déc., finitions-22dec) Le flux de notifications de Vinted (éteint par défaut) : le même passage de 15 min.
+    let fluxVinted = null;
+    try { fluxVinted = await passageFluxVinted(Date.now(), { jusqua: finGroupe }); } catch (e) { fluxVinted = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
+    res.status(r && r.fait ? (r.echecs ? 500 : 200) : 503).json({ ok: !!(r && r.fait) && !r.echecs, moment: 'groupe', ...r, remises, repubProg, ventesSites, mails, fluxVinted });
     return;
   }
   // (11 nov., lot alertes-ebay) `?moment=alertes` : les ALERTES D'ACHAT eBAY, et RIEN d'autre —
@@ -2443,12 +2545,16 @@ async function passageDuCron(req, res, moment, bailEtat) {
     try {
       const cl = await cloisonnee();
       if (!cl) { res.status(503).json({ ok: false, moment: 'alertes', raison: cl === null ? 'base injoignable' : 'cloisonnement-requis' }); return; }
+      // (24 déc., ebay-quota) Les alertes d'achat relisent eBay (Browse) toutes seules : ralenties près du plafond, comme la veille.
+      const permisAl = await passageAutoPermis({ modifierDonnee: modifierDonneeEbay }).catch(() => ({ ok: true }));
+      if (!permisAl.ok) { res.status(200).json({ ok: true, moment: 'alertes', ralenti: permisAl.raison, quota: { niveau: permisAl.niveau, pct: permisAl.pct, api: permisAl.api } }); return; }
       r = await passageAlertesEbay({
         lire: fetchPaginated, lireDonnee: lireDonneeEbay, modifierDonnee: modifierDonneeEbay, jetonApplication, oublierJetonApplication,
         notifier: (o, nv) => contexteVendeur.run({ owner: o }, () => sendPushToAll(notifAlertes(nv))),
         exclus: [PROPRIETAIRE_NEUTRE], maintenant: Date.now(), budgetMs: 100000,
       });
     } catch (e) { r = { fait: false, raison: String((e && e.message) || e).slice(0, 200) }; }
+    await verserQuotaBorne();
     const { fait, ...nombres } = r || {};
     res.status(fait ? (r.echecs || r.panne ? 500 : 200) : 503).json({ ok: !!fait && !r.echecs && !r.panne, moment: 'alertes', ...nombres });
     return;
@@ -2471,6 +2577,25 @@ async function passageDuCron(req, res, moment, bailEtat) {
     res.status(fait && !v.echecs ? 200 : fait ? 500 : 503).json({ ok: !!fait && !v.echecs, moment: 'ebayveille', ...nombres });
     return;
   }
+  // (23 déc., finitions-ebay — Julien : « oui fais tout ») `?moment=ebayprevues` : LES ANNONCES eBAY « PRÉVUES » publiées à
+  // l'heure MÊME APP FERMÉE, et RIEN d'autre — pg_cron toutes les 5 min (supabase/migrations/075-prevues-ebay-cron.sql, appliquée
+  // par Julien). Seuls les vendeurs dont la ligne `ebay_brouillons` est DUE (`data.prochaine` passée) sont lus
+  // (api/_lib/ebay-prevues.js) ; sélection pas lue ⇒ 503. Jamais publiée deux fois (identifiant d'envoi rangé avant l'envoi).
+  if (moment === 'ebayprevues') {
+    let r = null;
+    try {
+      const cl = await cloisonnee();
+      if (!cl) { res.status(503).json({ ok: false, moment: 'ebayprevues', raison: cl === null ? 'base injoignable' : 'cloisonnement-requis' }); return; }
+      r = await passagePrevuesEbay({
+        lire: fetchPaginated, lireDonnee: lireDonneeEbay, modifierDonnee: modifierDonneeEbay, ebay: (o, c, a, b) => contexteVendeur.run({ owner: o }, () => actionEbayServeur(o, c, a, b)),
+        pousser: (o, n) => contexteVendeur.run({ owner: o }, () => sendPushToAll(n)),
+        uuid: () => crypto.randomUUID().replace(/-/g, '').toUpperCase(), exclus: [PROPRIETAIRE_NEUTRE], budgetMs: 200000,
+      });
+    } catch (e) { r = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
+    const { fait, ...nombres } = r || {};
+    res.status(fait ? (r.echecs ? 500 : 200) : 503).json({ ok: !!fait && !r.echecs, moment: 'ebayprevues', ...nombres });
+    return;
+  }
   if (moment === 'ebayauto') {
     const t0EbayAuto = Date.now();
     let r = null;
@@ -2487,6 +2612,17 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // (30 nov., lot ebay-complet-lecture) LA VEILLE eBAY : commandes, messages, offres, retours de CHAQUE vendeur
     // qui a un eBay relié, chaque heure, app fermée (api/_lib/ebay-veille.js). Un échec n'empêche rien d'autre ;
     // elle ne change pas le code de réponse des automatismes (sa panne se lit dans `veille`).
+    // (24 déc., ebay-quota) Le plafond RÉEL d'eBay (Developer Analytics), une fois par heure au plus : il prime sur la table documentée.
+    try { await rafraichirLimitesEbay({ jetonApplication }); } catch (_) {}
+    // (24 déc., ebay-quota) Le rappel « Application Growth Check » : 20 comptes eBay reliés ou 50 % du quota global 3 jours
+    // d'affilée ⇒ une carte dans l'espace du propriétaire et UNE notification à lui seul (api/_lib/ebay-growth-check.js).
+    let growthCheck = null;
+    try {
+      const proprioGc = await proprietaireInstallation();
+      const lignesGc = await fetchPaginated('app_data?or=(id.eq.ebay_tokens,id.eq.ebay_comptes)&select=owner,id,c:data->comptes');
+      growthCheck = await passageGrowthCheck({ lireDonnee: lireDonneeEbay, modifierDonnee: modifierDonneeEbay, comptes: compterComptesEbay(lignesGc), proprietaire: proprioGc,
+        pousser: (n) => contexteVendeur.run({ owner: proprioGc }, () => sendPushToAll(n)) });
+    } catch (e) { growthCheck = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
     let veille = null;
     try { veille = await passageVeilleEbay(); } catch (e) { veille = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
     // (11 déc., ebay-vendue-ailleurs-serveur) VENDU AILLEURS, ENCORE EN VENTE SUR eBAY, app fermée (api/_lib/ebay-encore-serveur.js) :
@@ -2501,8 +2637,23 @@ async function passageDuCron(req, res, moment, bailEtat) {
         lireComptes: lireComptesEbay, comptesActifs, lireProjection: lireProjectionEbay, acces: accesVendeur, exclus: [PROPRIETAIRE_NEUTRE], maintenant: Date.now(), budgetMs: tempsEncore,
         pousser: (o, n) => contexteVendeur.run({ owner: o }, () => sendPushToAll(n)) });
     } catch (e) { encore = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
+    // (23 déc., lot ebay-gestion) eBay → Gérer, app fermée (api/_lib/ebay-gerer.js) : retour accepté selon SA règle (éteinte par
+    // défaut), suivis connus envoyés par identité, enchères qui finissent dans l'heure. Sa panne se lit dans `gerer`, sans changer le code.
+    let gerer = null;
+    const tempsGerer = Math.min(30000, 270000 - (Date.now() - t0EbayAuto));
+    if (tempsGerer < 5000) gerer = { fait: false, raison: 'temps' };
+    else try {
+      gerer = await passageGererEbay({ lire: fetchPaginated, lireDonnee: lireDonneeEbay, modifierDonnee: modifierDonneeEbay, accessToken: jetonEbayVendeur,
+        lireComptes: lireComptesEbay, comptesActifs, lireProjection: lireProjectionEbay, acces: accesVendeur, budgetMs: tempsGerer,
+        // (24 déc., ebay-lancement) le plancher des enchères remises à prix fixe, et « fait seul » (registre vrm_auto_dit) pour
+        // les retours, annulations et enchères traités par SES règles.
+        // (24 déc.) le train ext 18 est fusionné (gestes-auto-notif.js) : la notification « fait seul » est branchée.
+        lireReglageVendeur: lireReglageEbay, notifierGestes: (o, journal) => contexteVendeur.run({ owner: o }, () => notifierGestesEbay(journal)),
+        pousser: (o, n) => contexteVendeur.run({ owner: o }, () => sendPushToAll(n)) });
+    } catch (e) { gerer = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
+    await verserQuotaBorne();
     const { fait, ...nombres } = r || {};
-    res.status(fait ? (r.echecs ? 500 : 200) : 503).json({ ok: !!fait && !r.echecs, moment: 'ebayauto', ...nombres, veille, encore });
+    res.status(fait ? (r.echecs ? 500 : 200) : 503).json({ ok: !!fait && !r.echecs, moment: 'ebayauto', ...nombres, veille, encore, gerer, growthCheck: growthCheck && { fait: growthCheck.fait, etat: growthCheck.etat || growthCheck.raison, pousse: !!growthCheck.pousse } });
     return;
   }
   const soir = moment === 'soir';
@@ -2556,6 +2707,11 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // une notification au parrain, une fois par facture (api/_lib/parrainage-suivi.js), jamais d'e-mail.
     let parrainsDisponibles = null;
     if (globales && !soir && !reveil) { try { parrainsDisponibles = await passageParrainsDisponibles(); } catch (e) { parrainsDisponibles = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    // (23 déc., Julien : « Oui, 1 à 3 mois ») LA PAUSE D'ABONNEMENT : la ligne passe `en_pause` à la fin du mois payé et
+    // revient `active` à la reprise, si le webhook du renouvellement ne l'a pas déjà fait (api/_lib/pause-abonnement.js).
+    // AVANT le rappel des prélèvements, qui lit ce statut.
+    let pauses = null;
+    if (globales && !soir && !reveil) { try { pauses = await passagePauses({ url: SUPABASE_URL, service: process.env.SUPABASE_SERVICE_KEY || '' }); } catch (e) { pauses = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     let rappelsPrelevement = null;
     if (globales && !soir && !reveil) { try { rappelsPrelevement = await passageRappelsPrelevement({ jusqua: debutCron + RELANCES_JUSQUA_MS + 30000, pousser: (owner, n) => contexteVendeur.run({ owner }, () => sendPushToAll(n)), chiffres: chiffresEssai }); } catch (e) { rappelsPrelevement = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (1er déc., lot mails-cycle) Le cycle des e-mails d'abonnement (api/_lib/cycle-mails.js) : essai J-3 résilié et
@@ -2566,18 +2722,28 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // (1er déc., lot mails-neuf) « Inscrit sans abonnement » (api/_lib/inscrits-mails.js) : un compte créé qui n'a
     // jamais démarré d'essai. ÉTEINT tant que RELANCES_INSCRITS=1 n'est pas posé (choix de Julien).
     let inscritsMails = null;
+    // (23 déc., lancement) LA BIENVENUE (api/_lib/bienvenue-mails.js) AVANT « inscrit sans abonnement » : J+0 l'extension, la
+    // veille de la fin de l'essai, J+7 ce que VRM a fait (chiffres sûrs). Allumée ; `BIENVENUE_MAILS=0` l'éteint.
+    let bienvenueMails = null;
+    if (globales && !soir && !reveil) { try { bienvenueMails = await passageBienvenue({ jusqua: debutCron + RELANCES_JUSQUA_MS + 75000, semaineDe: semaineEssai }); } catch (e) { bienvenueMails = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    let nouvellesMails = null;
+    if (globales && !soir && !reveil) { try { nouvellesMails = await passageNouvelles({ jusqua: debutCron + RELANCES_JUSQUA_MS + 80000 }); } catch (e) { nouvellesMails = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     if (globales && !soir && !reveil && process.env.RELANCES_INSCRITS === '1') { try { inscritsMails = await passageInscrits({ jusqua: debutCron + RELANCES_JUSQUA_MS + 90000, semaineDe: semaineEssai }); } catch (e) { inscritsMails = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (8 nov.) La part du plafond d'e-mails laissée au bilan du mois : 300 par jour
     // pour tout VRM (Brevo gratuit, `VRM_EMAILS_PAR_JOUR`), moins les e-mails de
     // l'essai déjà partis, 150 au plus (api/_lib/bilan-mois.js `partBilan`).
     // (14 déc., défaut 66) …TENUE EN BASE pour la journée (`prendrePartBilan`) : une relance ne repart plus à 150.
-    const partPrise = !soir && !reveil ? await partDuPassage({ maintenant: debutCron, autres: ((relances && relances.envoyes) || 0) + ((cycleMails && cycleMails.envoyes) || 0) + ((inscritsMails && inscritsMails.envoyes) || 0) }) : { jour: null, part: 0 };
+    const partPrise = !soir && !reveil ? await partDuPassage({ maintenant: debutCron, autres: ((relances && relances.envoyes) || 0) + ((cycleMails && cycleMails.envoyes) || 0) + ((inscritsMails && inscritsMails.envoyes) || 0) + ((bienvenueMails && bienvenueMails.envoyes) || 0) + ((nouvellesMails && nouvellesMails.envoyes) || 0) }) : { jour: null, part: 0 };
     const compteurBilan = { reste: partPrise.part };
     // (8 nov.) L'identité de l'éditeur au pied du bilan (public/legal/editeur.js), lue une fois.
     if (compteurBilan.reste > 0) { try { await lireMentions(); } catch (_) {} }
     // (6 nov., filet 4) La veille des plantages.
     let veille = null;
     if (globales && !soir && !reveil) { try { veille = await veilleDesPlantages(debutCron); } catch (e) { veille = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    // (24 déc., props 49-50) « Erreurs du jour » : le résumé du matin au PROPRIÉTAIRE (api/_lib/erreurs-du-jour.js), une fois par
+    // jour de Paris ; les 7 premiers matins toujours, ensuite seulement s'il y a quelque chose à dire. Aucun nouveau `moment`.
+    let erreursDuJour = null;
+    if (globales && !soir && !reveil) { try { erreursDuJour = await erreursDuMatin(debutCron); } catch (e) { erreursDuJour = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (8 nov.) Les alertes de plantage groupées encore en attente (api/_lib/alertes-plantages.js).
     let alertesPlantages = null;
     if (globales && !soir && !reveil && process.env.VRM_OWNER_UID) {
@@ -2617,15 +2783,31 @@ async function passageDuCron(req, res, moment, bailEtat) {
     if (globales && !soir && !reveil) {
       try {
         partenairesPassage = await passagePartenaires({ maintenant: debutCron,
-          envoyerMail: async (owner, sujet, texte) => {
+          envoyerMail: async (owner, sujet, texte, quoi = null) => {
             const cfg = configurationRelances(process.env);
             if (!cfg.pret) return false;
             const adr = await adresseDuCompte(owner);
             if (!adr || adr.etat !== 'ok') return false;
-            const g = gabaritMail({ titre: sujet, paras: [texte], famille: 'compte' });
+            ({ sujet, texte } = mailPartenaire({ sujet, texte, quoi, langue: adr.langue }));
+            const g = gabaritMail({ titre: sujet, paras: [texte], famille: 'compte', langue: adr.langue });
             const v = await envoyerSmtp({ hote: process.env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: process.env.RELANCES_SMTP_UTILISATEUR, motDePasse: process.env.RELANCES_SMTP_MOT_DE_PASSE,
               de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', a: adr.email, sujet, texte: g.texte, html: g.html, entetes: { 'Auto-Submitted': 'auto-generated' } });
             return !!v && (v.issue === 'envoye' || v.issue === 'incertain');
+          },
+          // (23 déc.) Le relevé d'un virement et l'échec : dans la langue du compte qui reçoit.
+          envoyerMailCle: async (owner, cleSujet, cleTexte, vars = {}) => {
+            const cfg = configurationRelances(process.env);
+            if (!cfg.pret) return false;
+            const adr = await adresseDuCompte(owner);
+            if (!adr || adr.etat !== 'ok') return false;
+            const L = adr.langue || 'fr';
+            const v = { ...vars, montant: eurosMail(Number(vars.centimes) / 100, L), mois: moisMail(vars.mois, L) || '', date: vars.date ? dateMail(Date.parse(vars.date), L) : '' };
+            const sujet = tm(L, cleSujet, v), texte = tm(L, cleTexte, v);
+            if (!sujet || !texte) return false;
+            const g = gabaritMail({ titre: sujet, paras: [texte], famille: 'compte' });
+            const e = await envoyerSmtp({ hote: process.env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: process.env.RELANCES_SMTP_UTILISATEUR, motDePasse: process.env.RELANCES_SMTP_MOT_DE_PASSE,
+              de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', a: adr.email, sujet, texte: g.texte, html: g.html, entetes: { 'Auto-Submitted': 'auto-generated' } });
+            return !!e && (e.issue === 'envoye' || e.issue === 'incertain');
           },
           listeParrains: async () => { const l = await listeAVerser(debutCron); return l && l.corps && l.corps.ok && l.corps.installe ? { ok: true, parrains: (l.corps.parrains || []).map((x) => ({ parrain: x.parrain, centimes: x.centimes })) } : { ok: false }; },
         });
@@ -2685,7 +2867,7 @@ async function passageDuCron(req, res, moment, bailEtat) {
     if (partPrise.part > 0 && compteurBilan.reste > 0) { try { await rendrePartDuPassage(partPrise, compteurBilan.reste); } catch (_) {} }
     res.status(echecs ? 500 : 200).json({ ok: !echecs, ...(bailEtat === 'pas-su' ? { bail: 'pas-su' } : {}), ...(soir ? { moment: 'soir', ...(horaire ? { passage: 'heure' } : {}) } : reveil ? { moment: 'reveil' } : {}), vendeurs: owners.length, echecs,
       lot: { traites: lot.traites, dejaFaits: lot.dejaFaits, restants: lot.restants, prioritaires: lot.prioritaires, budgetAtteint: lot.budgetAtteint, reportes: lot.reportes, curseur: lot.curseur },
-      bilans, ...(sondes ? { sondes } : {}), ...(sondeCaptures ? { sondeCaptures: { fait: !!sondeCaptures.fait, problemes: sondeCaptures.problemes || 0, envoye: !!sondeCaptures.envoye, ...(sondeCaptures.raison ? { raison: sondeCaptures.raison } : {}) } } : {}), ...(sauvegarde ? { sauvegarde } : {}), ...(relances ? { relances } : {}), ...(rappelsPrelevement ? { rappelsPrelevement } : {}), ...(parrainsDisponibles ? { parrainsDisponibles } : {}), ...(cycleMails ? { cycleMails } : {}), ...(inscritsMails ? { inscritsMails } : {}), ...(veille ? { veille } : {}), ...(alertesPlantages ? { alertesPlantages } : {}), ...(purgeErreurs ? { purgeErreurs } : {}), ...(pilotage ? { pilotage } : {}), ...(purgeHtml ? { purgeHtml } : {}), ...(lenteurs ? { lenteurs } : {}), ...(purgeMesures ? { purgeMesures } : {}), ...(clientsPartis ? { clientsPartis } : {}), ...(suppressionsPrevues ? { suppressionsPrevues } : {}), ...(effacementGratuits ? { effacementGratuits } : {}), ...(partenairesPassage ? { partenairesPassage } : {}), ...(controleInst ? { controleInstallation: controleInst } : {}) });
+      bilans, ...(sondes ? { sondes } : {}), ...(sondeCaptures ? { sondeCaptures: { fait: !!sondeCaptures.fait, problemes: sondeCaptures.problemes || 0, envoye: !!sondeCaptures.envoye, ...(sondeCaptures.raison ? { raison: sondeCaptures.raison } : {}) } } : {}), ...(sauvegarde ? { sauvegarde } : {}), ...(relances ? { relances } : {}), ...(pauses ? { pauses } : {}), ...(bienvenueMails ? { bienvenueMails } : {}), ...(nouvellesMails ? { nouvellesMails } : {}), ...(rappelsPrelevement ? { rappelsPrelevement } : {}), ...(parrainsDisponibles ? { parrainsDisponibles } : {}), ...(cycleMails ? { cycleMails } : {}), ...(inscritsMails ? { inscritsMails } : {}), ...(veille ? { veille } : {}), ...(erreursDuJour ? { erreursDuJour: { fait: !!erreursDuJour.fait, envoye: !!erreursDuJour.envoye, ...(erreursDuJour.deja ? { deja: true } : {}), ...(Number.isInteger(erreursDuJour.causes) ? { causes: erreursDuJour.causes } : {}), ...(erreursDuJour.raison ? { raison: erreursDuJour.raison } : {}), ...(erreursDuJour.erreur ? { erreur: erreursDuJour.erreur } : {}) } } : {}), ...(alertesPlantages ? { alertesPlantages } : {}), ...(purgeErreurs ? { purgeErreurs } : {}), ...(pilotage ? { pilotage } : {}), ...(purgeHtml ? { purgeHtml } : {}), ...(lenteurs ? { lenteurs } : {}), ...(purgeMesures ? { purgeMesures } : {}), ...(clientsPartis ? { clientsPartis } : {}), ...(suppressionsPrevues ? { suppressionsPrevues } : {}), ...(effacementGratuits ? { effacementGratuits } : {}), ...(partenairesPassage ? { partenairesPassage } : {}), ...(controleInst ? { controleInstallation: controleInst } : {}) });
   } catch (e) {
     // Une tâche planifiée qui répond 200 sur une panne n'apparaît nulle part :
     // le tableau de bord la compte réussie, et les rappels d'expédition
@@ -2705,4 +2887,4 @@ async function rendrePartDuPassage(prise, reste) {
 
 // (8 nov., « à envoyer » prouvé) Pour le banc seulement (scripts/audit-a-envoyer-preuves.cjs) : la
 // composition « à expédier » du soir, du bilan et du matin, exécutée sur une fausse base.
-export const _banc = { partDuPassage, rendrePartDuPassage, reserverMoisOuSemaine, semaineEssai, txsAExpedier, lireDonneesColis, lireDonneesBilan, bilanDuMoisVendeur, purgeBordereauxDuVendeur, sondeDesCaptures, gardeFraicheur, colisAExpedier, colisManque, bilanDeLaSemaine };   // (7 déc.) + la composition des colis et la notification du bilan (audit-bilan-ventes-email)   // (12 nov.) + le bilan du mois (M79, audit-revue-fin)
+export const _banc = { alerteLecturesProprio, partDuPassage, rendrePartDuPassage, reserverMoisOuSemaine, semaineEssai, txsAExpedier, lireDonneesColis, lireDonneesBilan, bilanDuMoisVendeur, purgeBordereauxDuVendeur, sondeDesCaptures, gardeFraicheur, colisAExpedier, colisManque, bilanDeLaSemaine };   // (7 déc.) + la composition des colis et la notification du bilan (audit-bilan-ventes-email)   // (12 nov.) + le bilan du mois (M79, audit-revue-fin)

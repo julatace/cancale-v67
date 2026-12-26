@@ -9,11 +9,14 @@
 // (src/ventes/modeleVentes.js range, scripts/audit-ventes-modele.cjs juge) ; `g` porte les gestes, les fonctions d'avant.
 // Aucun style en ligne, aucune classe de mise en page, aucune couleur : des composants de src/natif/.
 import React from 'react';
+// (23 déc., ebay-parite, chantier 1) Les bordereaux eBay « à la suite » : la feuille, chargée au toucher.
+const BordereauxEbaySuite = lazySur(() => import('../../ebay/BordereauxEbaySuite.jsx'));
 import { MarqueNouveau, useNouveautes } from '../../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : une vente captée pas encore vue
 import ArriveeBordereau from '../../colis/ArriveeBordereau.jsx';   // (21 déc., moment 8) l'arrivée d'un bordereau capté
 import { AnneauDelai } from '../AnneauDelai.jsx';   // (17 déc.) le délai d'envoi en anneau
 import { DELAI_EXPEDITION_J } from '../../../api/_lib/limite-envoi.js';
 import { montant } from '../../format.js';
+import { useBaseKO } from '../../baseJoignable.js';   // (17 déc., etats-erreur) base injoignable ⇒ « — », jamais un squelette sans fin
 import { tr, localeCourante, date as dateLangue } from '../../i18n/index.js';
 import { allerOnglet } from '../../guides/premiereFois.js';   // (22 déc.) un écran vide mène au geste
 import { nomFormatImpression } from '../../impression/nomFormat.js';   // (9 déc., lot thermique-imprimante) le VRAI papier
@@ -56,8 +59,10 @@ import { dateDonneesDu } from '../../fraicheurIncidents.js';
 import { jourParis } from '../../dateParis.js';
 import { GuichetDepot } from '../GuichetDepot.jsx';   // statique exprès : la feuille doit s'ouvrir HORS LIGNE au dépôt (un morceau à charger pourrait manquer)   // (9 déc., envois sans impression) le QR de dépôt, en grand   // (1er déc., garde-fraicheur) « données du 23 nov. » quand la lecture des ventes est cassée
 import { BoutonBlanc, Lab, useGlisseAction, titreTailleColle, GrandChiffre } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone
+import { montantAExpedier, texteMontant } from '../../ventes/montantAExpedier.js';   // (17 déc.) « À envoyer · 18 · 612 € »
 import { rondSelection, motChoix } from '../../ventes/choixBordereaux.js';   // (11 déc.) le rond de sélection d'« À envoyer » au téléphone
 import { chargerCssArgentV4 } from '../cssArgentV4.js';   // (9 déc.) la feuille v4 à la demande (budget de vitesse)
+import { montrerChoisi, suivreBords } from '../defileChoisi.js';   // (15 déc., ventes-iphone)
 import RembAchat from '../RembAchat.jsx';   // (16 déc., lot litiges-cout) « 20 € − 5 € remboursés = 15 € »
 import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) un compte = photo ronde + pseudo   // (9 déc., v4 07/08) la fiche d'une vente et la feuille « ⋯ » au téléphone
 import { IconeCompte } from '../RangeeArticle.jsx';   // (18 déc., rangees-articles) la silhouette du compte, comme Kops
@@ -316,6 +321,16 @@ export function BoutonImprimerLigne({ r }) {
 export const marqueVente = (r, route = false) => (!route && r.bordLe
   ? <MarqueNouveau genre="expedier" id={r.cle} t={r.bordLe}/> : <MarqueNouveau genre="ventes" id={r.cle} t={r.vendueLe ?? r.t}/>);
 export const attrsArrivee = (r) => (r && r.bordLe ? { 'data-arrivee-id': r.cle } : {});
+// (24 déc., propositions 102 et 103) La phrase courte d'une alerte d'envoi (src/envoiAlertes.js), ou null.
+export function texteAlerteEnvoi(r, brut = false) {
+  const j = r && Array.isArray(r.jumelles) ? r.jumelles : [];
+  const n = r && r.memeAcheteur > 1 ? r.memeAcheteur : 0;
+  if (!j.length && !n) return null;
+  const t = [j.length ? tr('envoi.jumelle.court', { nums: j.slice(0, 2).map((x) => tr('natif.plaque.prefixe') + x).join(', ') + (j.length > 2 ? ' +' + (j.length - 2) : '') }) : '',
+    n ? tr('envoi.memeAcheteur.court', { n }) : ''].filter(Boolean).join(' · ');
+  if (brut) return t;
+  return <span className="n-lan-indice" data-envoi-alerte={[j.length ? 'jumelle' : '', n ? 'meme-acheteur' : ''].filter(Boolean).join(' ')} data-envoi-jumelles={j.join(',')} data-envoi-meme-acheteur={n ? String(n) : undefined}>{t}</span>;
+}
 function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierEnTete = false, plusieursComptes = false }) {
   // (10 déc., bugs iPhone) Sous l'en-tête « En route · N », le « En route · » répété sur CHAQUE rangée coupait la date
   // (« En route · vendue il y a … ») : la même phrase sur chaque ligne est UNE phrase, dans l'en-tête (CLAUDE.md §7).
@@ -362,6 +377,9 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierE
   const toucheImpr = !route && r.gestes && typeof r.gestes.imprimerLigne === 'function';
     const imprimeMarque = cleMot && sel.rond && !toucheImpr ? <span className="n-v4-choix-imprime" data-vn-choix-mot="imprime" title={tr(cleMot)}><IconeV3 nom="imprimer" taille={14}/><span className="n-lu-seul">{tr(cleMot)}</span></span> : null;
   // (12 déc., revue des captures) La limite passe AVANT la raison et ne se coupe jamais ; la raison suit, en un mot court (« En attente »).
+  // (24 déc., propositions 102 et 103) UNE ligne discrète sous la vente : une jumelle présente (« Identique à N°87 ») ou le même
+  // acheteur sur deux ventes séparées (« 2 colis séparés ») — le détail (le geste) est dans les notes de SA fiche. Rien n'est relié.
+  const alerteEnvoi = !route ? texteAlerteEnvoi(r) : null;
   const etatChoix = cleMot && !sel.rond ? <span className="n-v4-choix-mot" data-vn-choix-mot={sel.raison}>{(ech || r.parEmail || (r.delai && r.delai.lu) ? ' · ' : '') + tr(cleMot)}</span> : null;
   return (
     <LigneListe image={vignette(r, Photo, 50)} titre={<>{marqueVente(r, route)}{titreV4(r)}</>} valeur={r.prix || null} onClick={() => onOuvrir(r.cle)}
@@ -374,7 +392,7 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierE
       sous={<span className="n-v3-sous-bloc" data-vr-attente={r.numPasSu ? '' : undefined} style={r.numPasSu ? { visibility: 'hidden', display: 'contents' } : { display: 'contents' }}>{r.site ? <span className="n-vt-site-tel" data-vt-logo-site={r.site}><LogoSite site={r.site} taille={16} nom={NOMS_SITE_V3[r.site] || r.site}/></span> : null}{num}{imprimeMarque}<span className="n-v3-sous-texte" data-vn-transporteur={tC || undefined} data-vn-sans-bord={sansBordereau(r) ? '1' : undefined} data-vn-par-email={r.parEmail ? '' : undefined}>{!route && r.delai && r.delai.lu ? <span className="n-v4-ech" data-vn-echeance="" data-vt-delai-ebay={String(r.delai.ms)}>{r.delai.texte}</span> : ech ? (route ? ech : <span className="n-v4-ech" data-vn-echeance="">{r.echeance && r.echeance.jours != null ? <AnneauDelai taille="grand" sorte="envoi" jours={r.echeance.jours} fenetre={DELAI_EXPEDITION_J} finMs={r.echeance.finMs} debutMs={r.echeance.debutMs} estimee={r.echeance.sorte === 'estimee'} date={r.echeance.texte} attrs={{ 'data-vt-anneau': '' }}/> : ech}</span>) : ech}{motCache ? <span className="n-lu-seul" data-vn-a-verifier-cache="">{motCache}</span> : null}{r.parEmail ? <span className="n-v4-sous-reste">{(ech || (!route && r.delai && r.delai.lu)) ? ' · ' + tr('vem.recueCourt') : tr('vem.recue')}</span> : null}{etatChoix}</span></span>}
       // (17 déc., lot-annule) Un e-mail d'annulation NON RELIÉ pourrait être celui de cette vente : UNE ligne discrète (une suggestion,
       // rien retiré) ; le geste « Vente annulée sur Vinted ? » est dans sa fiche.
-      sous2={!route && r.annulEmail ? <>{transport}<span className="n-lan-indice" data-lan-indice={r.cle}>{tr('lan.indice')}</span></> : transport}
+      sous2={!route && (r.annulEmail || alerteEnvoi) ? <>{transport}{r.annulEmail ? <span className="n-lan-indice" data-lan-indice={r.cle}>{tr('lan.indice')}</span> : null}{alerteEnvoi}</> : transport}
       className={toucheImpr ? 'n-vt-rang n-vt-rang-il' : 'n-vt-rang'}
       attrs={route ? { 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vt-statut': statutRangee(r) }
         : { ...attrsArrivee(r), 'data-vn-rang': r.cle, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '',
@@ -435,7 +453,7 @@ export function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
           </> : <Fait libelle={tr('vv.fiche.vendu')} valeur={tr('v4v.montantPasLu')} attrs={{ 'data-vn-montant': 'pas-lu' }}/>}
           {!route && r.echeance ? <Fait libelle={tr('vv.col.limite')} valeur={texteEcheance(r.echeance) || null} ton={r.echeance && r.echeance.ambre ? 'ambre' : 'neutre'} detail={r.echeance && r.echeance.sorte === 'estimee' ? tr('vv.ech.estimee') : ''}/> : null}
           {/* (9 déc., lot ebay-heure-delai) eBay : le compte à rebours jusqu'à SA date limite lue ; pas lue ⇒ « — ». */}
-          {!route && r.delai ? <Fait libelle={tr('ebd.titre')} valeur={r.delai.lu ? r.delai.texte : null} attrs={{ 'data-vn-delai-ebay': r.delai.lu ? String(r.delai.ms) : 'pas-lue' }}/> : null}
+          {!route && r.delai ? <Fait libelle={tr('ehd.titre')} valeur={r.delai.lu ? r.delai.texte : null} attrs={{ 'data-vn-delai-ebay': r.delai.lu ? String(r.delai.ms) : 'pas-lue' }}/> : null}
           {!route && textePlace(r.place) ? <Fait libelle={tr('vv.col.ou')} valeur={textePlace(r.place)} attrs={{ 'data-vn-ou': `${r.place.nom || ''}|${r.place.rangee}|${r.place.colonne}` }}/> : null}
           <Fait libelle={tr('vv.col.transport')} valeur={r.transporteur || null} detail={route ? (r.envoi ? '' : r.suivi) : texteBordereau(r.bordereau)}/>   {/* (24 nov.) la piste dit le n° (un nombre une fois, §7) */}
           {/* (11 déc., vestiaire-egalite) Vestiaire : la photo de profil de l'acheteur (sinon ses initiales) devant son pseudo, par SON identifiant. */}
@@ -646,9 +664,9 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
         {r.achat && r.achat.saisir && !r.achat.relie && !r.achat.prix && g && g.saisieSerie ? <LigneListe titre={tr('vn.g.saisieSerie')} fin="chevron" onClick={g.saisieSerie} attrs={{ 'data-vn-geste': 'saisie-serie', 'data-saisie-serie-ouvrir': 'fiche' }}/> : null}
         {r.achat && r.achat.remb ? <RembAchat remb={r.achat.remb}/> : null}
         {/* (11 déc., revue de la fiche Vestiaire) Aucune date limite lue ni estimée : la rangée se tait (jamais « — » seul). */}
-        {!route && r.echeance ? <LigneListe titre={tr('v4v.envoyerAvant')} valeur={!r.echeance ? '—' : r.echeance.sorte === 'estimee' ? tr('v2v.versLe', { date: r.echeance.texte }) : r.echeance.texte} fin="chevron" onClick={ouvrirPlus} attrs={{ 'data-vn-v4-echeance': r.echeance ? r.echeance.sorte : '' }}/> : null}
+        {!route && r.echeance ? <LigneListe titre={tr('v4v.envoyerAvant')} valeur={!r.echeance ? '—' : r.echeance.code === 'date' && r.echeance.sorte === 'estimee' ? tr('v2v.versLe', { date: r.echeance.texte }) : r.echeance.texte} fin="chevron" onClick={ouvrirPlus} attrs={{ 'data-vn-v4-echeance': r.echeance ? r.echeance.sorte : '' }}/> : null}
         {/* (9 déc., lot ebay-heure-delai) eBay : le temps qui reste avant SA date limite lue ; pas lue ⇒ « — ». */}
-        {!route && r.delai ? <LigneListe titre={tr('ebd.titre')} valeur={r.delai.lu ? r.delai.texte : '—'} attrs={{ 'data-vn-delai-ebay': r.delai.lu ? String(r.delai.ms) : 'pas-lue' }}/> : null}
+        {!route && r.delai ? <LigneListe titre={tr('ehd.titre')} valeur={r.delai.lu ? r.delai.texte : '—'} attrs={{ 'data-vn-delai-ebay': r.delai.lu ? String(r.delai.ms) : 'pas-lue' }}/> : null}
         <LigneListe titre={tr('ac.filtre.transporteur')} valeur={r.transporteur || '—'} fin="chevron" onClick={ouvrirPlus}/>
         {/* (11 déc., vestiaire-egalite — Julien : « la pp de l'acheteur n'apparaît pas ») Vestiaire : la photo de profil de l'acheteur,
             trouvée par SON identifiant (sinon ses initiales) ; acheteur inconnu ⇒ « — » sans visage, jamais deviné. */}
@@ -685,6 +703,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   if (!iconePosee()) poserIcone(Icon);
   const [q, setQ] = React.useState('');
   const [choisie, setChoisie] = React.useState(null);
+  const [feuilleBordEbay, setFeuilleBordEbay] = React.useState(false);   // (23 déc., ebay-parite) bordereaux eBay à la suite
   // (19 déc., Julien : « quand j'appuie sur imprimer, ça reste sur l'onglet imprimé et les informations ») Un bordereau qui s'imprime
   // (rangée ou fiche, `imprimerLigne`) referme la fiche : rien ne reste devant le PDF.
   React.useEffect(() => { const f = () => setChoisie(null); window.addEventListener('vrm:vn-imprime', f); return () => window.removeEventListener('vrm:vn-imprime', f); }, []);
@@ -699,10 +718,14 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const [seulSans, setSeulSans] = React.useState(false);   // (23 nov.) « N sans bordereau » filtre la liste
   const [feuilleAvant, setFeuilleAvant] = React.useState(false);
   const [cherche, setCherche] = React.useState(false);   // (8 déc., v3) au téléphone, la recherche s'ouvre par « ⋯ › Rechercher »
+  React.useEffect(() => { if (!cherche) setQ(''); }, [cherche]);   // (15 déc., ventes-iphone) recherche refermée ⇒ plus de filtre caché
   const ordinateur = useOrdinateur();
+  const refCases = React.useRef(null);   // (15 déc., ventes-iphone) la rangée des cases au téléphone (la choisie entière à l'écran)
   // (9 déc., v4) le « ⋯ » du haut ouvre la feuille de Ventes au téléphone (la maquette n'a plus de « ⋯ » dans la rangée des pilules)
   React.useEffect(() => { if (ordinateur) return undefined; const f = (e) => { if (e && e.detail && e.detail.tab === 'ventes') { e.preventDefault(); setFeuilleGestes(true); } };
-    const c = () => setCherche(true);
+    // (15 déc., ventes-iphone — revue A #2109 : la loupe touchée une 2e fois, recherche ouverte, ne faisait rien) La loupe ouvre ET
+    // referme la recherche ; refermée, la liste n'est plus filtrée en silence (le mot tapé part avec elle).
+    const c = () => setCherche((v) => !v);
     window.addEventListener('vrm:v4-plus', f); window.addEventListener('vrm:vn-chercher', c);
     return () => { window.removeEventListener('vrm:v4-plus', f); window.removeEventListener('vrm:vn-chercher', c); }; }, [ordinateur]);
   // Combien « À régler » en a pour Ventes : la MÊME publication et la même règle que le bloc (src/designV2/aRegler.js `groupesDe`).
@@ -722,7 +745,12 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const bordsE = React.useMemo(() => ((E && E.rangs) || []).filter((r) => r && r.bordLe), [E]);
   const nvBords = useNouveautes('expedier', React.useMemo(() => bordsE.map((r) => ({ id: r.cle, t: r.bordLe })), [bordsE]));
   const arrivees = m.onglet === 'envoyer' ? bordsE.filter((r) => nvBords.estNouveau(r.cle)).map((r) => ({ id: r.cle, t: r.bordLe, titre: r.titre, num: r.num, transporteur: r.transporteur,
-    photo: r.photo, suivi: r.bordSuivi, limite: r.echeance && r.echeance.code === 'date' ? echeanceCourte(r.echeance) : '' })) : [];
+    transporteurCle: r.transporteurCle, photo: r.photo, limite: r.echeance && r.echeance.code === 'date' ? echeanceCourte(r.echeance) : '' })) : [];
+  // (17 déc., etats-erreur — audit F2) Base injoignable : rien n'arrivera. Plus aucun squelette (« ça arrive ») : « — » et la
+  // raison, sans redire la panne (le bloc de la coque la dit UNE fois, §5). Une lecture RATÉE (base joignable) passe AVANT
+  // l'attente : la branche « Réessayer » était inatteignable (`!E.lu` testé d'abord, une lecture ratée laisse `lu` faux).
+  const baseKO = useBaseKO();
+  const pasLuBase = <p className="n-vt-pas-su" data-vn-pas-su="base"><b aria-hidden="true">—</b>{' '}{tr('ee.ventes.pasLu')}</p>;
   const fg = (f) => () => { setFeuilleGestes(false); if (f) f(); };
   const surEnvoyer = m.onglet === 'envoyer', surRoute = m.onglet === 'envoyes';
   // (22 déc., saisie-serie-prix — CLAUDE.md §5 « le chiffre faux est la porte pour le corriger ») « Coût d'achat · N/M renseignés »
@@ -912,7 +940,13 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   // le nombre ne dit pas — ce qui part à l'impression, ce qui attend son bordereau, ce qui presse (« au moins » si le
   // compte est partiel, §5 : un total partiel ne se présente jamais comme complet).
   const accesVu = !!avantA && (nRegler > 0 || nRetoursAvant > 0);
-  const teteListe = joint(!filtreP && m.auMoins && m.nEnv != null ? tr('vn.auMoins', { n: m.nEnv }) : '', !filtreP && m.presses > 0 ? tr('sv.presses.envoyer', { n: m.presses }) : '', ecart, phraseP) || tr('vv.seg.expedier');
+  // (24 déc.) « au moins » NOMME le compte pas lu (« shop_x pas lu · au moins ») — la page de l'onglet Vinted qui le disait est retirée.
+  const manqueEnv = Array.isArray(m.manque) ? m.manque : [];
+  // Dans l'espace Vinted (filtre « Vinted » seul, aucun compte choisi), la liste est elle aussi partielle : « au moins » s'y dit, sur SON nombre.
+  const auMoinsIci = !!(m.auMoins && m.nEnv != null && comptesP.length === 0 && (!filtreP || sitesP.includes('vinted')));
+  const nAuMoins = filtreP ? nEnvP : m.nEnv;
+  const ditManque = auMoinsIci && manqueEnv.length ? (manqueEnv.length === 1 ? tr('esc.i.auMoinsUn', { nom: manqueEnv[0] }) : tr('esc.i.auMoinsN', { n: manqueEnv.length })) : '';
+  const teteListe = joint(auMoinsIci && nAuMoins != null ? tr('vn.auMoins', { n: nAuMoins }) : '', ditManque, !filtreP && m.presses > 0 ? tr('sv.presses.envoyer', { n: m.presses }) : '', ecart, phraseP) || tr('vv.seg.expedier');
   // (8 déc.) Rien d'autre à dire que le nom de l'onglet ⇒ pas d'en-tête (le segmenté le dit déjà).
   const teteSeule = teteListe === tr('vv.seg.expedier');
   // (audit d'utilité du 19 nov.) UN bouton « Filtrer » au lieu de la rangée des sites ; les gestes rares (Préparer mes colis,
@@ -936,11 +970,24 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   // (10 déc. après-midi) Les quatre cases en DEUX rangées de deux (le nom entier de chaque case, dans les cinq langues), comme Achats.
   // (13 déc., Julien : « en route, litige, annulé, essaye de faire ça sur une seule ligne ») UNE ligne de pilules (le nom entier et
   // son nombre dans une pastille, comme les onglets de Kops) qui défile de côté si la langue est longue ; les mêmes boutons, les mêmes repères.
+  // (15 déc., ventes-iphone — captures de Julien : sous « Annulées », la case choisie coupée au bord droit ; sous « Terminées », une
+  // demi-case à gauche) La case CHOISIE est toujours entière à l'écran, la rangée posée sur le début d'une case (src/natif/defileChoisi.js) ;
+  // le fondu se pose seulement du côté où il reste des cases (`data-defile-bords`).
+  React.useLayoutEffect(() => {
+    const d = refCases.current; if (!d || ordinateur) return undefined;
+    const el = d.querySelector('[data-vq-case="' + caseActive + '"]');
+    montrerChoisi(d, el, parseFloat(getComputedStyle(d).scrollPaddingLeft) || 0);
+    return suivreBords(d);
+  }, [caseActive, comptesPrets, ordinateur, CASES_V.map((c) => c[3]).join(',')]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (15 déc., ventes-iphone — capture de Julien : « Terminées 2 173 » à côté de « Tous 2 176 · Vinted 2 172 », la pilule Vestiaire cochée
+  // hors de l'écran) Les nombres des cases sont ceux des sites COCHÉS : quand un filtre est posé, la ligne sous les cases le DIT
+  // (« Vinted, Vestiaire seulement »), jamais un écart muet entre les cases et « Tous ».
+  const texteCasesV = surListe ? ((sitesL.length || comptesL.length) && BL ? texteFiltre(sitesL, comptesL, BL.tousComptes || []) : '') : texteP;
   // « Toutes les ventes » (la somme des quatre cases) : un lien discret sous les cases, la liste entière.
   const toutesLigneV = <div className="vq-toutes-ligne"><Bouton variante="texte" className="vq-toutes" onClick={() => g.onglet && g.onglet('toutes')}
-      attrs={{ 'aria-pressed': m.onglet === 'toutes' ? 'true' : 'false', 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': nToutesV != null ? String(nToutesV) : '', 'data-vq-toutes': '', 'data-vq-au-moins': auMoinsV ? '1' : undefined }}><span>{tr('vq.toutes')}</span>{nToutesV != null && plancherV(nToutesV) != null ? <span className="vq-toutes-n">{' · ' + (auMoinsV ? tr('vq.auMoinsN', { n: nToutesV.toLocaleString(localeCourante()) }) : nToutesV.toLocaleString(localeCourante()))}</span> : null}</Bouton>{nToutesV != null ? pourquoiManque : null}</div>;
+      attrs={{ 'aria-pressed': m.onglet === 'toutes' ? 'true' : 'false', 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': nToutesV != null ? String(nToutesV) : '', 'data-vq-toutes': '', 'data-vq-au-moins': auMoinsV ? '1' : undefined }}><span>{tr('vq.toutes')}</span>{nToutesV != null && plancherV(nToutesV) != null ? <span className="vq-toutes-n">{' · ' + (auMoinsV ? tr('vq.auMoinsN', { n: nToutesV.toLocaleString(localeCourante()) }) : nToutesV.toLocaleString(localeCourante()))}</span> : null}</Bouton>{nToutesV != null ? pourquoiManque : null}{texteCasesV ? <span className="vq-toutes-filtre" data-vq-filtre={texteCasesV}>{tr('fp.seulement', { site: texteCasesV })}</span> : null}</div>;
   const tuilesCases = <>
-    <Tuiles colonnes={4} className="vq-tuiles n-cases4 vq-une-ligne" attrs={{ 'data-attente-tot': '' }}>
+    <Tuiles colonnes={4} className="vq-tuiles n-cases4 vq-une-ligne" attrs={{ ref: refCases, 'data-vq-defile': '', 'data-attente-tot': '' }}>
       {CASES_V.map(([c, o, lib, n]) => <Tuile key={c} libelle={lib} valeur={n != null ? n.toLocaleString(localeCourante()) : null} onClick={() => g.onglet && g.onglet(o)} actif={caseActive === c} attrs={attrsCaseV(c, o, n)}/>)}
     </Tuiles>
     {toutesLigneV}
@@ -985,7 +1032,11 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
       {/* (8 déc.) Tant que les nombres ne sont pas tous sus, la forme d'attente : l'entrée « Commandes annulées » et les nombres du
           segmenté arrivaient APRÈS le tableau et le poussaient de 76 px. */}
       {/* (10 déc.) Le tableau arrive avec son morceau (./VentesBureau.jsx) : la même forme d'attente pendant ce temps (rien ne saute). */}
-      {!comptesPrets ? attenteBureau
+      {/* (17 déc., etats-erreur — audit F2) Base injoignable ou lecture ratée : « — » et la raison, jamais l'attente sans fin. */}
+      {!comptesPrets && !E.rangs.length && baseKO ? <>{segment ? <div className="n-vt-segment">{segment}</div> : null}{pasLuBase}</>
+      : !comptesPrets && !E.rangs.length && E.erreur ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}
+          action={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}/>
+      : !comptesPrets ? attenteBureau
       : <React.Suspense fallback={attenteBureau}><VentesBureau m={m} g={g} Icon={Icon} Logo={Logo} Photo={Photo} Generer={Generer} segment={<div className="n-vt-segment">{segment}</div>} avant={notePrixAchat || blocQr || avantA ? <>{notePrixAchat}{blocQr}{avantA}</> : null} avantRoute={avantRoute} apresListe={apresListe} emailSites={emailSites}
         filtre={filtre} onOutils={() => setFeuilleGestes(true)} fp={fp}/>
         {/* (11 déc.) « Autres en cours » DANS le même chargement que le tableau : posé avant lui (forme d'attente plus courte), le groupe
@@ -1014,7 +1065,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
         ...(formeL === 'b' ? [] : [{ cle: 'toutes', libelle: tr('vq.toutes'), n: comptesPrets && nToutesV != null && !auMoinsV ? nToutesV : undefined, attrs: { 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': nToutesV != null ? String(nToutesV) : '', 'data-vq-toutes': '', 'data-vq-au-moins': auMoinsV ? '1' : undefined } }])]}/>
     {formeL === 'b' ? toutesLigneV : null}
   </> : tuilesCases;
-  if (surListe) return <><div className="vv-tete">{fusionL ? null : barreHaut}<div className={ordinateur ? 'n-vt-segment n-vt-segment-seul' : 'n-vt-segment n-vt-segment-tel vq-cases-tel'} data-vn="ventes" data-vn-onglet={m.onglet}>{ordinateur ? segment : segListeTel}{ordinateur ? filtre : null}{ordinateur ? <BoutonIcone libelle={tr('vn.plus')} icone={<Icon name="more" size={22}/>} onClick={() => setFeuilleGestes(true)} attrs={{ 'data-vn-plus': '' }}/> : null}</div></div>{m.onglet === 'retours' && retoursBloc ? <div className="vq-retours-bloc" data-vq-retours-bloc="">{retoursBloc}</div> : null}<DonneesDu flux={['ventes', 'commandes']}/>{momentVente}{children}{feuilles}</>;
+  if (surListe) return <><div className="vv-tete">{fusionL ? null : barreHaut}<div className={ordinateur ? 'n-vt-segment n-vt-segment-seul' : 'n-vt-segment n-vt-segment-tel vq-cases-tel'} data-vn="ventes" data-vn-onglet={m.onglet}>{ordinateur ? segment : segListeTel}{ordinateur ? filtre : null}{ordinateur ? <BoutonIcone libelle={tr('vn.plus')} icone={<Icon name="more" size={22}/>} onClick={() => setFeuilleGestes(true)} attrs={{ 'data-vn-plus': '' }}/> : null}</div>{/* (24 déc., litiges-sites) DANS `vv-tete` : sous une case de liste, la section des colis cache tout ce qui n'y est pas (src/design/ventes-verre.css, `data-vv-toutes`) — le côté litiges et les colis retour étaient montés mais jamais vus. */}{m.onglet === 'retours' && retoursBloc ? <div className="vq-retours-bloc" data-vq-retours-bloc="">{retoursBloc}</div> : null}</div><DonneesDu flux={['ventes', 'commandes']}/>{momentVente}{children}{feuilles}</>;
   // ── AU TÉLÉPHONE : LE DESSIN v3 VALIDÉ (8 déc.) ─────────────────────────────────────────────────────────────────────────────
   // « Pas relues… › » (la feuille dit tout), les pilules À envoyer · En route · Toutes · Annulées (+ « ⋯ » au bout de la rangée),
   // la carte « N avant demain » avec « Imprimer N bordereaux », la liste groupée, « À régler et retours › ». Ce que la v3 ne dessine
@@ -1072,7 +1123,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
               et à l'ordinateur (elle n'était que dans « ⋯ ») : elle filtre la liste, les nombres et le plein. */}
           {barre && !fusionSites ? <div className="n-fsc-colle" style={{ paddingLeft: 6, paddingRight: 6 }} data-fsc-haut="" data-vn-v3-barre="">{barre}</div> : null}
           {momentVente}
-          <div className="vq-cases-tel" data-vn-colle="" aria-busy={comptesPrets ? undefined : 'true'}>{segTel}</div>
+          <div className="vq-cases-tel" data-vn-colle="" aria-busy={comptesPrets || baseKO ? undefined : 'true'}>{segTel}</div>
           <NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/><NoteAnnuleesParToi lieu="ventes"/>
           {surEnvoyer && boutonImprimerVu ? <div className="n-v4-col">
             {/* (9 déc.) Le bouton est là dès la 1re image (rien ne saute) ; ses nombres n'existent qu'une fois Ventes lu (« pas su » ≠ 0). */}
@@ -1083,17 +1134,33 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
           {/* (22 déc. soir, regard revendeur — friction 3) Une vendeuse eBay seule : « À envoyer · 2 » et aucun bouton. Une étiquette gérée
               par eBay se prend chez eBay (aucune route ne rend son PDF, §2.8) : rien à imprimer ici ⇒ le bouton qui y MÈNE, avec le nombre
               de ventes eBay sans étiquette rangée (une seule : SA page d'expédition ; plusieurs : « à expédier » chez eBay). */}
-          {surEnvoyer && E.lu && !boutonImprimerVu && ebaySansEtiquette.length ? <div className="n-v4-col">
-            <BoutonBlanc icone={<IconeV3 nom="imprimer"/>} onClick={() => { try { window.open(lienEbaySansEtiquette, '_blank', 'noopener'); } catch (_) {} }}
+          {surEnvoyer && E.lu && ebaySansEtiquette.length ? <div className="n-v4-col">
+            <BoutonBlanc icone={<IconeV3 nom="imprimer"/>} onClick={() => (ebaySansEtiquette.length > 1 ? setFeuilleBordEbay(true) : (() => { try { window.open(lienEbaySansEtiquette, '_blank', 'noopener'); } catch (_) {} })())}
               attrs={{ 'data-vn-ebay-etiquettes': String(ebaySansEtiquette.length), 'data-href': lienEbaySansEtiquette }}>{tr('vn.ebayEtiquettesN', { n: ebaySansEtiquette.length })}</BoutonBlanc>
           </div> : null}
+          {feuilleBordEbay ? <React.Suspense fallback={null}><BordereauxEbaySuite rangs={liste} onFermer={() => setFeuilleBordEbay(false)}/></React.Suspense> : null}
           {surEnvoyer || surRoute ? <LigneEtatVentes rangs={surEnvoyer && E.rangs.length ? rangs : null}/> : null}
           {surEnvoyer && nEmailSites ? emailSites.noeud : null}
-          {surEnvoyer && E.rangs.length ? <div className="n-v4-col scc-lab-scan" data-vn-v4-section="envoyer" data-vq-envoyer-n={nEnvP != null ? String(nEnvP) : ''}><Lab>{tr('vq.aEnvoyer', { n: nEnvP != null ? nEnvP.toLocaleString(localeCourante()) : '—' })}{aVerifierEnTete ? <><span className="n-lu-seul">{' · '}</span><span className="n-vn-a-verifier-n" data-vn-a-verifier-n={String(nAVerifierTel)}>{tr('vt.limitesAVerifier', { n: nAVerifierTel })}</span></> : null}</Lab><BoutonScannerColis depuis="envoyer"/></div> : null}
+          {/* (17 déc., places-fixes — Julien : « quand j'ai des colis à expédier, le montant du chiffre d'affaires que j'ai à expédier »)
+              « À envoyer · 18 · 612 € » : la somme des montants des RANGÉES montrées (le même montant que chaque rangée, comptes
+              sélectionnés : src/ventes/montantAExpedier.js) — on peut la vérifier en lisant la liste. Un montant inconnu est NOMMÉ au bord
+              droit (« 2 montants inconnus »), jamais compté 0, jamais « ≥ ». La ligne est UNE ligne, ses deux bords insécables : rien
+              n'est poussé quand un nombre change (banc places-fixes). */}
+          {surEnvoyer && E.rangs.length ? (() => {
+            const mE = montantAExpedier(eRangsP);
+            const droite = [mE && mE.inconnus > 0 ? tr('vq.montantsInconnus', { n: mE.inconnus }) : '', aVerifierEnTete ? tr('vt.limitesAVerifier', { n: nAVerifierTel }) : ''].filter(Boolean).join(' · ');
+            return <div className="n-v4-col scc-lab-scan" data-vn-v4-section="envoyer" data-vq-envoyer-n={nEnvP != null ? String(nEnvP) : ''} data-vn-au-moins={auMoinsIci ? '1' : undefined} data-vn-manque={auMoinsIci && manqueEnv.length ? manqueEnv.join(',') : undefined}
+              data-vq-montant={mE && mE.centimes != null ? String(mE.centimes) : ''} data-vq-montant-inconnus={mE ? String(mE.inconnus) : ''} data-vq-montant-connus={mE ? String(mE.connus) : ''}>
+              <Lab attrs={{ className: 'n-v4-lab n-v4-lab-section n-vq-tete-env' }}>
+                <span className="n-vq-env-g">{tr('vq.aEnvoyer', { n: nEnvP != null ? nEnvP.toLocaleString(localeCourante()) : '—' })}{mE && mE.n > 0 && !auMoinsIci ? <><span aria-hidden="true">{' · '}</span><b className="n-vq-env-montant" data-vq-montant-texte="">{texteMontant(mE)}</b></> : null}{/* (24 déc.) un compte pas lu : le NOMBRE est « au moins » et le compte est NOMMÉ ; le montant se tait (un site pas lu ⇒ pas de montant, B5) */}{auMoinsIci ? <span className="n-vn-au-moins" data-vn-au-moins-dit="">{' · ' + (ditManque || tr('vn.auMoins', { n: nAuMoins }))}</span> : null}</span>
+                {droite ? <><span className="n-lu-seul">{' · '}</span><span className="n-vq-env-d" title={droite}>{aVerifierEnTete ? <span className="n-vn-a-verifier-n" data-vn-a-verifier-n={String(nAVerifierTel)}>{droite}</span> : droite}</span></> : null}
+              </Lab><BoutonScannerColis depuis="envoyer"/></div>;
+          })() : null}
           {surEnvoyer ? <>
-            {!E.lu && !E.rangs.length ? <Attente forme="rangees" n={5} vignette={50} titre/>
+            {baseKO && !E.rangs.length ? pasLuBase
               : E.erreur && !E.rangs.length ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}
                   action={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}/>
+              : !E.lu && !E.rangs.length ? <Attente forme="rangees" n={5} vignette={50} titre/>
               : !E.rangs.length ? (nEmailSites ? null : <Vide icone={<Icon name="box" size={40}/>} phrase={tr('v2v.vide.envoyer')} action={<Bouton variante="teinte" onClick={() => allerOnglet('annonces')} attrs={{ 'data-vide-geste': 'annonces' }}>{tr('gpf.vide.annonces')}</Bouton>}/>)
               : <>
                 {/* (9 déc., envois sans impression) « À présenter au dépôt · QR » : arrive AVEC la liste (même lecture), au-dessus d'elle ;
@@ -1133,7 +1200,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
           </> : null}
           {surRoute ? <>
             {avantRoute}
-            {!R || !R.lu ? (R && R.erreur ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}/> : <Attente forme="rangees" n={5} vignette={50} titre/>)
+            {!R || !R.lu ? (baseKO ? pasLuBase : R && R.erreur ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}/> : <Attente forme="rangees" n={5} vignette={50} titre/>)
               : !R.rangs.length ? <Vide icone={<Icon name="truck" size={40}/>} phrase={tr('v2v.vide.route')} action={<Bouton variante="teinte" onClick={() => allerOnglet('annonces')} attrs={{ 'data-vide-geste': 'annonces' }}>{tr('gpf.vide.annonces')}</Bouton>}/>
               : <ListeGroupee attrs={{ 'data-vn-liste': 'route', 'data-vn-n': String(rRangsP ? rRangsP.length : R.rangs.length), 'data-fp-filtre': filtreP ? effP : undefined }}>
                   <ParPaquets items={rangs} rendre={(r) => <RangeeV3Vente key={r.cle} r={r} Photo={Photo} onOuvrir={setChoisie} route plusieursComptes={plusieursComptes}/>}/>
@@ -1178,8 +1245,8 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
             {g.exporter ? <LigneListe fin="chevron" icone={<IconeV3 nom="externe" taille={18}/>} titre={tr('v4v.exporter')} onClick={fg(g.exporter)} attrs={{ 'data-vn-v4-exporter': '' }}/> : null}
           </ListeGroupee> : null}
           <ListeGroupee className="n-v4a-liste n-vn-v4-plus" attrs={{ 'data-vn-v3-outils': '', 'data-vn-outils': '' }}>
-            <LigneListe fin="chevron" icone={<IconeV3 nom="loupe" taille={18}/>} titre={tr('v2v.rechercher')} onClick={() => { setFeuilleGestes(false); setCherche(true); }} attrs={{ 'data-vn-v3-chercher': '' }}/>
-            <LigneListe fin="chevron" icone={<IconeV3 nom="retour" taille={18}/>} titre={tr('vv.seg.annulees')} valeur={NL.annulees ? NL.annulees.toLocaleString(localeCourante()) : ''} onClick={() => { setFeuilleGestes(false); g.onglet('annulees'); }} attrs={{ 'data-vn-v4-annulees': '' }}/>
+            {/* (12 déc., onglets-justes P20 — « le ⋯ de Ventes redit les boutons de l'écran ») « Rechercher » (la loupe en haut, toujours là) et
+                « Annulées » (sa tuile sur l'écran) ne sont plus redits ici. */}
             {surEnvoyer && filtreSans ? <LigneListe fin="chevron" icone={<IconeV3 nom="imprimer" taille={18}/>} titre={tr('vt.sansTout')} onClick={() => { setFeuilleGestes(false); setSeulSans(false); }} attrs={{ 'data-vn-sans-ligne': String(nSansP), 'data-vn-sans-filtre': '1' }}/> : null}
             {surEnvoyer && nSansP > 0 && !filtreSans ? <LigneListe fin="chevron" icone={<IconeV3 nom="imprimer" taille={18}/>} titre={tr('vt.sansCourt', { n: nSansP })}
               onClick={() => { setFeuilleGestes(false); setSeulSans(true); }} attrs={{ 'data-vn-sans-ligne': String(nSansP), 'data-vn-sans-filtre': '0', 'data-vn-sans-plus': '' }}/> : null}
@@ -1188,7 +1255,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
             {g.serieRelier ? <LigneListe fin="chevron" icone={<IconeV3 nom="lien" taille={18}/>} titre={tr('la.serie.entree')} valeur={g.serieRelier.n.toLocaleString(localeCourante())} onClick={fg(g.serieRelier.ouvrir)} attrs={{ 'data-vn-serie-relier': String(g.serieRelier.n) }}/> : null}
             {g.bordsFaits ? <LigneListe fin="chevron" className="vv-opt-deux" icone={<IconeV3 nom="doc" taille={18}/>} titre={tr('vn.o.bordsFaits', { n: g.bordsFaits.n })} valeur={tr(g.bordsFaits.ouvert ? 'vn.o.masquer' : 'vn.o.voir')} onClick={fg(g.bordsFaits.basculer)}
               attrs={{ 'data-bords-faits': String(g.bordsFaits.n), 'data-bords-faits-voir': '', 'aria-expanded': g.bordsFaits.ouvert ? 'true' : 'false' }}/> : null}
-            <LigneListe fin="chevron" icone={<IconeV3 nom="points" taille={18}/>} titre={tr('v4.menu')} onClick={() => { setFeuilleGestes(false); try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }} attrs={{ 'data-v4-vers-menu': '', 'data-vn-v4-menu': '' }}/>
+            {/* (12 déc., onglets-justes P20) plus de rangée « Menu » : la grille en haut à droite y mène déjà. */}
           </ListeGroupee>
         </Feuille>
         {g.sections ? <Feuille ouverte={feuilleEbay && cssV4} onFermer={() => setFeuilleEbay(false)} titre={Logo && Logo.nom ? Logo.nom('ebay') : 'eBay'} detente="moitie">
@@ -1225,16 +1292,17 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
             <div className="n-vn-acces-corps" data-vn-acces-corps="">{avantA}</div>
           </Feuille> : null}
         {surEnvoyer ? <>
-          {!E.lu && !E.rangs.length ? <Attente forme="rangees" n={5} vignette={56} titre/>
+          {baseKO && !E.rangs.length ? pasLuBase
             : E.erreur && !E.rangs.length ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}
                 action={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}/>
+            : !E.lu && !E.rangs.length ? <Attente forme="rangees" n={5} vignette={56} titre/>
             : !E.rangs.length ? <Vide icone={<Icon name="box" size={40}/>} phrase={tr('v2v.vide.envoyer')} action={<Bouton variante="teinte" onClick={() => allerOnglet('annonces')} attrs={{ 'data-vide-geste': 'annonces' }}>{tr('gpf.vide.annonces')}</Bouton>}/>
             : <>
               {blocQr}
               <NoteAConfirmer rangs={rangs}/>
               {/* (7 déc.) l'échéance commune dans la ligne d'en-tête de la liste (« 6 cochés · Date limite : à vérifier ») : aucune ligne de plus */}
               <Groupe titre={communEchTel ? joint(teteListe, tr('vt.limiteCommune', { t: communEchTel })) : pointAVerifierTel ? <>{teteSeule ? '' : teteListe + ' · '}<span className="n-vn-legende" data-vn-legende-a-verifier={String(nAVerifierTel)}><PointDit texte={tr('vn.aVerifier.point')}/>{tr('vn.aVerifier.n', { n: nAVerifierTel })}</span></> : teteSeule ? '' : teteListe}
-                niveau={teteSeule && !communEchTel && !pointAVerifierTel ? 2 : 0} action={<>{pointAVerifierTel ? <Pourquoi attrs={{ 'data-vn-pourquoi-a-verifier': '' }}>{tr('vn.aVerifier.pourquoi')}</Pourquoi> : null}<BoutonScannerColis depuis="envoyer"/></>} attrs={{ 'data-vn-limite-commune': communEchTel || undefined, 'data-vn-liste': 'envoyer', 'data-vn-n': String(eRangsP.length), 'data-vn-affiche': nEnvP == null ? '' : String(nEnvP), 'data-fp-filtre': filtreP ? effP : undefined }}>
+                niveau={teteSeule && !communEchTel && !pointAVerifierTel ? 2 : 0} action={<>{pointAVerifierTel ? <Pourquoi attrs={{ 'data-vn-pourquoi-a-verifier': '' }}>{tr('vn.aVerifier.pourquoi')}</Pourquoi> : null}<BoutonScannerColis depuis="envoyer"/></>} attrs={{ 'data-vn-limite-commune': communEchTel || undefined, 'data-vn-liste': 'envoyer', 'data-vn-n': String(eRangsP.length), 'data-vn-affiche': nEnvP == null ? '' : String(nEnvP), 'data-vn-au-moins': auMoinsIci ? '1' : undefined, 'data-vn-manque': auMoinsIci && manqueEnv.length ? manqueEnv.join(',') : undefined, 'data-fp-filtre': filtreP ? effP : undefined }}>
                 <ParPaquets items={filtreSans ? sansVus : rangs} rendre={(r) => <RangeeColis key={r.cle} r={r} g={g} Icon={Icon} Photo={Photo} choisie={!!ouverte && ouverte.cle === r.cle} onOuvrir={setChoisie} communEch={communEchTel} pointAVerifier={pointAVerifierTel} sansDit={nSansP > 0}/>}/>
                 {!rangs.length ? <Vide phrase={tr('v2v.vide.recherche', { q: q.trim() })}/> : null}
                 {retoursTel}
@@ -1245,7 +1313,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
         </> : null}
         {surRoute ? <>
           {avantRoute}
-          {!R || !R.lu ? (R && R.erreur ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}/> : <Attente forme="rangees" n={5} vignette={56} titre/>)
+          {!R || !R.lu ? (baseKO ? pasLuBase : R && R.erreur ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}/> : <Attente forme="rangees" n={5} vignette={56} titre/>)
             : !R.rangs.length ? <Vide icone={<Icon name="truck" size={40}/>} phrase={tr('v2v.vide.route')} action={<Bouton variante="teinte" onClick={() => allerOnglet('annonces')} attrs={{ 'data-vide-geste': 'annonces' }}>{tr('gpf.vide.annonces')}</Bouton>}/>
             : <Groupe titre={joint(tr('vv.seg.route'), phraseP)} action={actionPlateforme} attrs={{ 'data-vn-liste': 'route', 'data-vn-n': String(rRangsP ? rRangsP.length : R.rangs.length), 'data-fp-filtre': filtreP ? effP : undefined }}>
                 <ParPaquets items={rangs} rendre={(r) => <RangeeRoute key={r.cle} r={r} Icon={Icon} Photo={Photo} choisie={!!ouverte && ouverte.cle === r.cle} onOuvrir={setChoisie}/>}/>

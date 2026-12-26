@@ -1,13 +1,5 @@
-// en · (23 Dec., ext-conseils) best times per account, "Coming from another tool", the extension help.
+// en · (23 Dec., ext-conseils) "Coming from another tool", the extension help.
 export default {
-  "mhc.phrase": "Sales mostly on {jour}, {debut}:00–{fin}:00",
-  "mhc.couv": {"one": "from {n} sale on this account with a time", "other": "from {n} sales on this account with a time"},
-  "mhc.couvPeu": {"one": "{n} sale with a time; {seuil} needed", "other": "{n} sales with a time; {seuil} needed"},
-  "mhc.peu": "Not enough sales to tell",
-  "mhc.plat": "No time stands out",
-  "mhc.passu": "Best times: — (sales not read)",
-  "mhc.aucune": "Best times: no sale read on this account",
-  "mhc.pourquoi": "Computed from your proven sales on this account over the last 12 months, in Paris time, on the sale day (never the day the money arrives). At least 30 sales with a time are needed. It is a suggestion: in the panel workshop, “Schedule for…” offers this time, you choose.",
 
   "vdi.lib": "Coming from another tool",
   "vdi.desc": "Message templates, minimum prices, pace",
@@ -99,7 +91,7 @@ export default {
   "aidext.offres.q": "Accept offers automatically",
   "aidext.offres.r": "Off by default. When on, it accepts an offer at least equal to your minimum price, after a random delay of 3 to 20 min, one offer at a time. Without a minimum price, nothing is accepted.",
   "aidext.baisse.q": "Automatic price drop",
-  "aidext.baisse.r": "Off by default, set per account (−5, −10 or −15 % after 7, 14 or 30 days without a sale). Never below your minimum price, otherwise below purchase + 10 %; with neither, no drop.",
+  "aidext.baisse.r": "Off by default, set per account (−5, −10 or −15 % after 7, 14 or 30 days without a sale). Never below your minimum price, otherwise below your general rule; with neither, no drop.",
   "aidext.passu.q": "“—” instead of a number",
   "aidext.passu.r": "“—” means “not read”: the reading couldn’t happen (tab closed, session expired…). It is never zero. The reason is next to it; open vinted.fr to read again.",
   "aidext.importer.q": "Coming from another tool",

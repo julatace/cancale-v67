@@ -211,7 +211,7 @@ export const DEMANDES_AUTO = {
   compte_vinted_absent: 'Connecte-toi à Vinted avec ce compte dans le navigateur où est l’extension VRM : les messages automatiques partent de l’onglet de CE compte.',
   compte_vinted_different: 'Le navigateur où est l’extension VRM est connecté à un autre compte Vinted : passe sur ce compte dans l’onglet vinted.fr.',
   extension_indisponible: 'L’extension ne répond pas : recharge-la dans le navigateur où elle est installée, puis recharge VRM.',
-  extension_version: 'Installe l’extension 5.309 (Paramètres → Automatismes), puis recharge-la (⟳) : le mode automatique en a besoin.',
+  extension_version: 'Installe l’extension 5.309 (Paramètres → Automatisations), puis recharge-la (⟳) : le mode automatique en a besoin.',
   session_extension: 'Reconnecte l’extension à ton compte VRM (ouvre l’extension → Connecter).',
   get garde_absente() { return `VRM n’a pas pu vérifier ${motsVendeur().tes} vendu${motsVendeur().e}s ailleurs : ouvre l’écran Annonces de VRM une fois.`; },
   get dressing_absent() { return `Ouvre ton dressing sur vinted.fr avec ce compte : VRM doit voir ${motsVendeur().quelles} sont en vente.`; },

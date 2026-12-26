@@ -96,7 +96,7 @@
 > glisse (`vrm-case-tombe`, rien si « réduire les animations »). Changer le nombre de colonnes garde rangée et colonne
 > de chaque paire. Banc `stock-planches.cjs` (390/1512 ; mutation « planches ignorées » ⇒ 6 rouges).
 
-> **28 octobre (soir) — Stock sans shop_cancale, et vue « de loin » :** Julien : « je veux pas les annonces de shop
+> **28 octobre (soir) — Stock sans vendeurx_j, et vue « de loin » :** Julien : « je veux pas les annonces de shop
 > cancale » et « la vue d'un peu plus loin ». `comptesStockEcartes` (Mes meubles ET En photos) écarte une fiche dont
 > le compte (`accountId`) est masqué, retiré pour de bon, ou n'est plus LIÉ (`vinted_accounts` de l'appareil ; liste
 > vide ⇒ seulement masqués/retirés ; fiche sans compte ⇒ gardée). Rien n'est effacé ; c'est dit une fois
@@ -116,7 +116,7 @@
 > §11) : ceux du DRESSING de son compte, datés de cette lecture (« vu sur Vinted il y a 3 h » ; supprimé après la
 > lecture ⇒ retiré), + ceux que l'extension a vu enregistrer APRÈS cette lecture ; « Plus sur Vinted » le retire de la
 > liste (`vrm_brouillons_ecartes`, synchronisé) jusqu'à ce qu'une lecture PLUS RÉCENTE de son dressing le montre
-> encore. Mesuré : le brouillon « Air Max 1 dark teal » (tomj, 3171228253) est bien `is_draft` dans le dressing lu le
+> encore. Mesuré : le brouillon « Air Max 1 dark teal » (tomj, 3900000011) est bien `is_draft` dans le dressing lu le
 > 28 à 11 h — s'il n'est plus sur Vinted, le geste est « Plus sur Vinted » ou rouvrir ce compte sur vinted.fr.
 > Preuves : `audit-recreer.cjs` P (56 ; 6 rouges sur la 5.251), banc `republier.cjs` (menu, 3 gestes, « plus sur
 > Vinted »). `audit-commandes.cjs` rouge déjà sur main (App.jsx, Stock), pas ce chantier.
@@ -382,7 +382,7 @@ ligne**, le Tableau de bord **63**. Une notion, deux nombres (§11) — et le
 commentaire du tableau de bord affirmait pourtant, en toutes lettres, « compte
 EXACTEMENT ce que montre l'onglet Annonces ».
 ⚠️ **Et ni l'un ni l'autre n'avait tort.** La cause n'était dans aucun des deux
-calculs : le compte **`liliand653`, exclu**, est déclaré **dans le nuage**, et
+calculs : le compte **`vendeurx_p`, exclu**, est déclaré **dans le nuage**, et
 les deux écrans lisent cette liste **dans le navigateur, au MONTAGE**
 (`useState(() => load('vinted_accounts_hidden'))`). Sur un **appareil neuf** elle
 est vide — donc le compte exclu compte, jusqu'à ce qu'un second passage trouve
@@ -494,7 +494,7 @@ se sent accompagné plutôt que mis au travail. Quatre étapes sont devenues
   de Réglages (§11).
 - ⚠️⚠️ **IL Y AVAIT DEUX ONBOARDINGS, ET ILS NE DISAIENT PAS LA MÊME CHOSE.**
   Le tableau de bord récitait « 3 étapes » — **sans lien de téléchargement**,
-  en nommant « Shop Cancale35 – Vinted Sync » (**la boutique de quelqu'un
+  en nommant « Boutique Exemple – Vinted Sync » (**la boutique de quelqu'un
   d'autre**, pour un nouveau venu), et **sans l'étape qui sépare les vendeurs**
   (se connecter à l'extension avec le même email). Ma journée en disait quatre,
   mesurées. Deux écrans, deux consignes, sur les deux premières pages. §11.
@@ -642,7 +642,7 @@ ou de compte — pas les autres (§7 vaut aussi pour un diagnostic).
 - **Aucune entrée d'`EXT_CAPACITES`** : l'app ne promet rien de neuf, c'est une
   mesure. Extension en **5.78.0**, zip régénéré, `EXT_ATTENDUE` suivie.
 - ⚠️ **Ce qu'on détient DÉJÀ du compte bloqué**, mesuré : l'identifiant de
-  moisson `3170782324` porte le login **`vanessa5723`** et sa capture s'arrête
+  moisson `3170782324` porte le login **`leax5723`** et sa capture s'arrête
   net le **11 août** — 2 annonces (dont une à 49 € encore en ligne), 1 vente,
   4 achats, 10 conversations, un porte-monnaie. **132 Ko que Vinted ne lui montre
   plus**, exportés et envoyés. Ne PAS mettre cet export dans le dépôt : vrais
@@ -657,7 +657,7 @@ ou de compte — pas les autres (§7 vaut aussi pour un diagnostic).
   (`cnil.fr/fr/cnil-direct/question/1991`). *Mieux vaut un blanc qu'un faux.*
 
 ⚠️⚠️⚠️ **IL A CLIQUÉ, ET LE RELEVÉ EST ARRIVÉ VIDE — DEUX DÉFAUTS, TOUS DEUX DE MOI.**
-Mesuré dans la minute : `harvest_199082413_seen_urls` écrite par la **5.79.0**,
+Mesuré dans la minute : `harvest_390000009_seen_urls` écrite par la **5.79.0**,
 donc la liste noire ne bloquait bien rien (c'était juste). Mais **0 réponse**, et
 les 5 chemins relevés étaient ceux de son **dressing**, pas de la page de
 réglages.
@@ -692,8 +692,8 @@ réglages.
 - Extension en **5.80.0**, zip régénéré, `EXT_ATTENDUE` suivie.
 
 ⚠️⚠️ **ET C'EST LUI QUI A VU LE TROU : « le compte shop cancale devait être
-ignoré par l'extension ».** Il avait raison de demander — `shop_cancale`
-(uid **199082413**) est dans `vrm_blocked_accounts`, la liste des comptes
+ignoré par l'extension ».** Il avait raison de demander — `vendeurx_j`
+(uid **390000009**) est dans `vrm_blocked_accounts`, la liste des comptes
 supprimés DÉFINITIVEMENT, et c'est elle qui l'empêchait de « revenir tout le
 temps ». **Mesuré, en exécutant le vrai `background.js`** : cette liste ne porte
 que sur `captureDomain`, c'est-à-dire sur les **JETONS**. Ni `storeSeenUrls` ni
@@ -709,8 +709,8 @@ quel que soit le compte connecté.
   noire un jour en l'étendant au diagnostic, rendant muet le seul compte qu'on
   cherche à documenter.
 - ⚠️ **EFFET DE BORD À LUI ANNONCER, PAS À DÉCIDER POUR LUI** : comme
-  `storeHarvest` n'est pas filtré non plus, passer sur `shop_cancale` va aussi
-  **remoissonner ses annonces, ventes et messages** dans `harvest_199082413_*`.
+  `storeHarvest` n'est pas filtré non plus, passer sur `vendeurx_j` va aussi
+  **remoissonner ses annonces, ventes et messages** dans `harvest_390000009_*`.
   C'est une LECTURE sur ses propres données (§3 l'autorise), et ça peut lui
   servir pour récupérer le compte — mais des annonces d'un compte écarté peuvent
   ressortir dans certaines listes, comme le fait déjà l'orphelin `3170782324`.
@@ -931,7 +931,7 @@ assistant de baisse de prix) — on l'a **rendu visible par carte**, pas refait.
 ### ⚠️ « CAPTE TOUTES MES PHOTOS » — TROIS VOIES, ZÉRO RAFALE (3 octobre, 5.144)
 Julien : « tu peux pas tout capter d'un coup ? imagine 100 annonces ». **Non — un
 envoi de 100 requêtes à Vinted en quelques secondes = signature de robot =
-blocage** (`vanessa5723`, §3). On refuse « tout d'un coup » définitivement. Les
+blocage** (`leax5723`, §3). On refuse « tout d'un coup » définitivement. Les
 trois voies SÛRES, mesurées dans le code :
 1. **À l'affichage (gratuit, illimité, déjà là)** — `vinted-capture.js` lit photos
    + description **de la page qu'il ouvre lui-même** : **zéro requête** à Vinted
@@ -1021,8 +1021,8 @@ Julien : « j'avais supprimé mes annonces sur Vinted… il y avait encore toute
 annonces sur VRM… trois fois la même paire alors qu'il n'y a qu'une seule
 annonce. Il faut que ce soit les paires qui sont en ligne actuellement. »
 **Mesuré (lecture seule)** : le dressing d'un compte n'est relu que quand Chrome
-est CONNECTÉ dessus (un seul jeton vivant à la fois). `arthuror2` (10 annonces
-« en ligne ») et `tomj683` (6) n'avaient pas été relus depuis le 8 octobre
+est CONNECTÉ dessus (un seul jeton vivant à la fois). `vendeurx_e` (10 annonces
+« en ligne ») et `vendeurx_b` (6) n'avaient pas été relus depuis le 8 octobre
 22 h 30 : tout ce qu'il y avait supprimé ou republié depuis restait affiché.
 - **L'extension relit ses AUTRES comptes à chaque visite** — la vue PUBLIQUE de
   leur dressing (`GET /api/v2/wardrobe/{profil}/items`, ce que voit n'importe
@@ -1101,7 +1101,7 @@ est CONNECTÉ dessus (un seul jeton vivant à la fois). `arthuror2` (10 annonces
   rend pas, aucune lecture ne sera jamais « complète » et ses autres comptes
   resteront « à confirmer » (le sens sûr) ; la réaction de Vinted à 3 lectures
   publiques par visite ; le premier tour réel chez lui ; la copie de
-  l'extension sans session (§ mesure du 11 oct.) qui lit arthuror2 et tomj683.
+  l'extension sans session (§ mesure du 11 oct.) qui lit vendeurx_e et vendeurx_b.
 - **Geste de Julien** : installer la **5.170** (la revue ci-dessous — UN seul
   dossier, retirer toute autre copie de VRM dans `chrome://extensions`, dans
   chaque profil Chrome), puis ouvrir vinted.fr sur n'importe lequel de ses
@@ -4759,3 +4759,76 @@ pas la loupe : aucun conflit.
 banc onglets-v3) — la recherche n'y était joignable par aucun toucher. Ajouté : « Chercher dans VRM » en tête du Menu (le rond du
 Menu est sur chaque onglet), la même loupe que ⌘K (`vrm:recherche-ouvrir`).
 Preuves : `scripts/audit-recherche-ecrans.cjs` (`--prouve` : 10 mutations rouges) ; banc `scripts/bancs/recherche-reglages.cjs`.
+
+
+## Règle §3 « Onglets de site » du 19 déc. (déplacée de CLAUDE.md §3 le 23 déc., telle quelle — remplacée par la navigation « comme Boursorama »)
+
+| **Onglets de site** | 19 déc. (« pour les personnes qui ont que Vinted, faire un truc global ; plusieurs plateformes, des onglets de plateforme ») + audit design §1.4 : la barre est FIXE (Aujourd'hui · Annonces · Ventes · Achats · Argent), un site n'y entre JAMAIS (un site posé est retiré, Argent revient) ; 2 sites PROUVÉS ou plus ⇒ un groupe « Sites » en tête de Plus et de la colonne (`sitesEspaces`, `src/sitesUtilises.js`) ; l'écran d'un site ne recopie aucune liste, il ouvre l'écran commun filtré ; « en ligne » lu chez Annonces (`audit-onglets-sites`). |
+
+### Déplacé tel quel de CLAUDE.md §3 le 24 déc. (remplacé par la ligne « Onglets de site » du 23 déc., « comme Boursorama »)
+
+| **Onglets de site** | 19 déc. (« pour les personnes qui ont que Vinted, faire un truc global ; plusieurs plateformes, des onglets de plateforme ») + audit design §1.4 : la barre est FIXE (Aujourd'hui · Annonces · Ventes · Achats · Argent), un site n'y entre JAMAIS (un site posé est retiré, Argent revient) ; 2 sites PROUVÉS ou plus ⇒ un groupe « Sites » en tête de Plus et de la colonne (`sitesEspaces`, `src/sitesUtilises.js`) ; l'écran d'un site ne recopie aucune liste, il ouvre l'écran commun filtré ; « en ligne » lu chez Annonces (`audit-onglets-sites`). |
+
+## 24 déc. — L'onglet actif se voit (lot onglet-actif-24dec)
+
+Julien, capture iPhone en sombre (Aujourd'hui) : « Regarde, il y a encore la barre des onglets en bas sans distinction ».
+La v4 (9 déc.) avait retiré toute pastille : l'actif ne se lisait qu'à un blanc #FFF contre le gris #9A9AA1 des autres,
+même graisse 400. Mesuré sur l'arbre d'avant (banc `scripts/bancs/onglet-actif.cjs`) : fond actif / fond inactif = 1,00:1,
+graisse 400 = 400 ; la colonne de l'ordinateur posait la carte #17171A sur #0B0B0D (1,10:1, invisible).
+
+Fait :
+- jeton `--n-v3-onglet-actif` (src/natif/v3.css, jusqu'ici `transparent`) : blanc 14 % la nuit, encre #16181D 8,5 % le jour ;
+- `src/natif/v4.css` (barre du téléphone) : capsule = `::before` du bouton, en position absolue (aucune boîte ne bouge),
+  ≤ 72 × 49, rayon 14, tenue dans la barre ; libellé 600 à l'encre, icône au trait 2 ; fondu 120 ms, aucun sous mouvement réduit.
+  Les inactifs inchangés (gris ≥ 4,5:1) ;
+- `src/natif/v4-ordinateur.css` : l'entrée active de la colonne prend le même jeton (survol 6 % reste plus léger).
+- Mesuré après : fond 1,4:1 (sombre) / 1,2:1 (clair) face aux inactifs, icône et libellé ≥ 15:1, aucun décalage, cible 44.
+- Contrôle : banc `onglet-actif` (T1 fond ≥ 1,15:1, T2 contrastes et graisse, T3 un actif et aucun décalage, T4 cible et
+  capsule dans la barre ; O1 la colonne) — rouge sur l'arbre d'avant (18 ❌), vert après.
+- `onglets-v3.cjs` juge toujours que l'ICÔNE n'a pas de fond (vrai : la capsule est sur le bouton).
+## 19 déc. 2026 — Le Stock ne propose plus les vendus (lot `stock-sans-vendus`, branche `claude/stock-sans-vendus-19dec`)
+
+**Julien** : « Le stock me propose de ranger des articles qui sont vendus, c'est débile. Ça devrait proposer que des annonces en
+ligne ou des articles pris en photo pas encore postés. Les articles vendus et expédiés doivent être enlevés automatiquement de
+l'onglet stock. » Puis : « tout doit être notifié, montré visuellement, avec des animations ».
+
+**La cause (mesurée le 19 déc., lecture seule, comptes anonymisés).** Le Stock ne savait « vendu » que par `vrm_stock_vendus`,
+une clé de l'APPAREIL publiée par l'écran Annonces (`src/ecrans/Comptabilite.jsx`) : 0 ligne `main` sur 10 ne la porte (ni
+`vinted_nums_physiques`). Sur un appareil où Annonces n'a pas tourné depuis la vente, l'ensemble était vide ou vieux ; or le
+dressing lu avant la vente dit encore l'annonce « en ligne » (lecture complète la plus récente, §5) : la paire vendue repartait
+dans « À ranger ». Et la sortie automatique des cases (`sortirPartisDuStock`) ne tournait que sur l'écran Ventes. Chez le
+vendeur mesuré : 691 fiches numérotées, 447 annonces au dressing dont 260 fermées « vendue », 66 en ligne, 18 cases (2 vendues
+et absentes, 3 présentes), 4 N° portés à la fois par une annonce en ligne et une vendue.
+
+**La règle (`src/stockVenteEtat.js`, module pur, exécuté par l'écran et l'audit).** Le Stock lit la PREUVE lui-même
+(`lirePreuvesVenteVinted`, <preuve-vente-regle> : transaction → annonce, bordereau → annonce) et l'état d'envoi dans les ventes de
+la coque (`aExpedier`, `statutDitParti`, les règles uniques). Par clé de N°, jamais par titre :
+- vendue, colis à poster ⇒ jamais « à ranger » ; « À expédier » avec SON N° et SA case (plaque « B2 », 17/700) ;
+- vendue, envoi pas lu (autre site, ventes pas lues) ⇒ « À expédier · envoi pas lu », jamais retirée seule ;
+- vendue ET partie (statut de la plateforme) ⇒ hors du Stock ; sa CASE se libère seule ici aussi (`libererCasesPartis`, journal
+  `vrm_stock_sortis`, « Sortis car partis » existant), jamais une paire « Remettre », jamais si une annonce présente porte ce N° ;
+- annulée, retour, paiement échoué ⇒ rien : l'article reste / revient ;
+- vente sous ce N° par UNE AUTRE annonce, l'annonce présente publiée après ⇒ « À vérifier » (il reste) ; Vinted dit « vendue »
+  sans transaction qui le prouve ⇒ « À vérifier » ;
+- une absence ne prouve rien ; preuve pas sue ⇒ l'ancienne publication seule, rien de plus.
+« Vendu, à envoyer » de l'étagère compte les mêmes (`aExpCles` ∪ `ev.aExpedier`) : le même nombre que « À expédier ».
+
+**Ce qui se voit.** « À expédier » et « À vérifier » en tête du Stock (téléphone : sous les deux cases ; ordinateur : la forme de
+« À ranger », Groupe + Rangee). Pendant l'écran, une ligne qui part glisse de 12 px en s'effaçant puis se replie (420 ms,
+cubic-bezier(.32,.72,0,1), en gardant SA place et SA case) ; une qui revient apparaît en fondu (280 ms) ; mouvement réduit =
+fondus seuls (`src/stockV2/aexpedier.css`). UN toast (l'île n'en montre qu'un) : « Vendu et expédié · N° 5 retiré du stock »,
+ou « Stock à jour · 1 retiré, 1 revenu ». Une vente DÉFAITE avant la relecture de l'annonce est dite « revenue » (jamais
+disparue sans un mot). Ce qui a bougé pendant que l'app était fermée : UNE ligne « Depuis ta dernière visite : 3 retirés,
+1 revenu » (×), comparée à l'image gardée sur l'appareil (`vrm_stock_vu:<uid>`), jamais une carte. Aucun N° n'est changé.
+
+**Preuves.** `scripts/audit-stock-sans-vendus.cjs` (S1–S14 : en ligne, masquée, en pause Leboncoin, préparée, à poster,
+expédiée, annulée, retour, remise en ligne, Vinted sans preuve, preuve pas lue, 50 titres identiques, publication de Ventes,
+« depuis ta dernière visite », vente défaite) ; rouge sur origin/main (`AUDIT_RACINE`), 7 mutations rouges. Banc
+`scripts/bancs/stock-sans-vendus.cjs` (1512 sombre, 390 sombre, 390 clair ; images de l'animation arrêtées à 0/120/240/330/420 ms
+par Web Animations) : rouge sur le build d'origin/main (`BANC_DIST`). Reste : un RETOUR sans case dont l'annonce est fermée
+n'apparaît que par `vinted_nums_physiques` (publication d'Annonces, clé de l'appareil) — même famille de cause, pas traitée ici.
+
+### Palette (§3 de CLAUDE.md) — sous-décisions déplacées au train app 7 (24 déc.), telles quelles
+- ⚠️⚠️ **23 nov. (Julien : « j'aime pas le noir, je veux du gris clair », « pas d'orange ») : GRIS CLAIR ÉTAGÉ par défaut** (page #DFE1E5, cartes presque blanches, accent ardoise #3D4B5B rare), aucun aplat noir, aucun orange ; gris foncé de vrm.center = mode sombre optionnel.
+- ⚠️⚠️ **22 nov. (Julien : « j'aime bien en noir ») : l'ACCENT EST L'ENCRE NOIRE** (#16181D, nuit #F4F4F5 ; héros d'Aujourd'hui à l'encre, vert seulement pour un écart positif, ambre = geste) — `2026-11-22-style-clarte.md`.
+- ⚠️⚠️ **23 nov. (Julien : « le gris de l'écran d'accueil ») : le gris-ardoise de vrm.center est l'apparence PAR DÉFAUT** (sans choix posé : nuit #1C1C20 en dégradé, cartes #2A2A2F, texte blanc, héros ardoise #3D4B5B ; « Clair » reste au choix dans Apparence ; banc `contraste-gris`).

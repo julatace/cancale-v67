@@ -11,7 +11,9 @@
 //   R2 RIEN de B ne sort — la fausse base rend B dès qu'un filtre manque ;
 //   R3 aucun secret (jetons Vinted/eBay, clés de téléphone, widget, Photoroom) ;
 //   R4 les lignes lourdes (PDF, pièces jointes, transactions brutes) : leur
-//      RÉSUMÉ seulement ; aucun PDF dans le fichier ;
+//      RÉSUMÉ part ; aucune transaction brute ; (22 déc.) les PDF et pièces
+//      jointes partent EN ENTIER dans `pieces/` (un PDF de 3,4 Mo se recolle à l'octet),
+//      jamais ceux de B ;
 //   R5 chaque réponse reste sous la limite de Vercel (4,5 Mo) ;
 //   R6 une lecture ratée au milieu ⇒ 503, l'export dit « incomplet » ;
 //   R7 sans session : 401 ; un `owner` glissé dans l'adresse ne change rien ;
@@ -31,6 +33,9 @@ if (process.argv.includes('--prouve')) {
     'secrets laissés': [['api/_lib/export-rgpd.js', "export const SECRETS = ['ebay_tokens*', 'push_subs',", "export const SECRETS = ['zz_rien',"]],
     'champs de jeton laissés': [['api/_lib/export-rgpd.js', 'for (const k of Object.keys(v)) if (!CLE_SECRETE.test(k)) o[k] = sansSecrets(v[k], prof + 1);', 'for (const k of Object.keys(v)) o[k] = sansSecrets(v[k], prof + 1);']],
     'lourds en entier': [['api/_lib/export-rgpd.js', "&and=(${pas(SECRETS)},${pas(LOURDS)})", "&and=(${pas(SECRETS)})"]],
+    'PDF sautés (22 déc.)': [['api/_lib/export-rgpd.js', "const suite = lignes.length < 500 ? { p: 'pieces', a: '', m: 0 }", "const suite = lignes.length < 500 ? { p: 'compte', a: '', m: 0 }"]],
+    'PDF sans filtre owner (22 déc.)': [['api/_lib/export-rgpd.js', "app_data?${ou}&owner=eq.${o}&and=", "app_data?${ou}&and="], ['api/_lib/export-rgpd.js', "if (l.owner && l.owner !== utilisateur.id) return pasSu;", ""]],
+    'PDF coupé sans reprise (22 déc.)': [['api/_lib/export-rgpd.js', "suite = { p: 'pieces', a: c.a, cur: l.id, m: depuis + MORCEAU }", "suite = { p: 'pieces', a: l.id, m: 0 }"]],
     'morceau trop grand': [['api/_lib/export-rgpd.js', 'export const MORCEAU = 1500000;', 'export const MORCEAU = 9000000;']],
     'lecture ratée = vide': [['api/_lib/export-rgpd.js', "    if (!r.ok) return null;\n    const j = await r.json();\n    return Array.isArray(j) ? j : null;", "    if (!r.ok) return [];\n    const j = await r.json();\n    return Array.isArray(j) ? j : [];"]],
     'identité des filleuls': [['api/_lib/export-rgpd.js', "lire(url, service, `parrainages?parrain=eq.${o}&select=paye_le,credit_parrain_le`, fetcher)", "lire(url, service, `parrainages?parrain=eq.${o}&select=filleul,paye_le,credit_parrain_le`, fetcher)"], ['api/_lib/export-rgpd.js', "tes_filleuls: { inscrits: parrain.length,", "tes_filleuls: { liste: parrain, inscrits: parrain.length,"]],
@@ -49,6 +54,7 @@ const SERVICE = 'sb_secret_export';
 const JETONS = { 'aa.bb.A': { id: A, email: 'a@exemple.test', created_at: '2026-10-01T10:00:00Z' }, 'aa.bb.B': { id: B, email: 'b@exemple.test', created_at: '2026-10-02T10:00:00Z' } };
 // Un texte de 6 Mo : une capture énorme (forme d'une liste de ventes).
 const ENORME = { capturedAt: '2026-11-01T10:00:00Z', payload: Array.from({ length: 13000 }, (_, i) => ({ id: 900000 + i, title: `Article A n°${i} « guillemets » \\ ${'x'.repeat(320)}`, price: { amount: String(10 + (i % 90)) } })) };
+const GROS_PDF = Array.from({ length: 34000 }, (_, i) => (i * 7919).toString(36).padStart(100, 'Q')).join('');   // ≈ 3,4 Mo de base64 inventé
 const lignesDe = (o, m) => [
   { owner: o, id: 'main', data: { reglages: { theme: 'clair' }, marqueur: m + '-main' } },
   { owner: o, id: 'vinted_sales', data: { payload: [{ id: 1, title: m + ' vente 1', price: { amount: '42.0' } }], capturedAt: '2026-11-01T10:00:00Z' } },
@@ -57,6 +63,7 @@ const lignesDe = (o, m) => [
   { owner: o, id: 'harvest_111_txn_555', meta: { statut: 'Commande finalisée', marqueur: m + '-resume' }, data: { brut: m + '-BRUT-TRANSACTION'.repeat(10) } },
   { owner: o, id: 'harvest_111_label_555', meta: { pages: 1 }, data: { pdf: 'JVBERi0xLjQK' + m + 'PDF'.repeat(50) } },
   { owner: o, id: 'email_qpj_3', meta: { taille: 40000 }, data: { b64: 'JVBERi0xLjQK' + m + 'PJ' } },
+  { owner: o, id: 'email_bord_9', meta: { taille: 3400000 }, data: { pdf: 'JVBERi0xLjQK' + m + GROS_PDF } },
   { owner: o, id: 'ebay_tokens', data: { refresh: m + '-EBAY-SECRET' } },
   { owner: o, id: 'push_subs', data: [{ endpoint: 'https://push.exemple/' + m, keys: { p256dh: m + '-CLE', auth: m + '-AUTH' } }] },
   { owner: o, id: 'vrm_widget_token', data: { jeton: m + '-WIDGET' } },
@@ -127,7 +134,11 @@ global.fetch = async (u, o = {}) => {
   process.env.SUPABASE_SERVICE_KEY = SERVICE; delete process.env.VRM_OWNER_UID;
   let compte, assembleur, zip;
   try {
-    compte = (await import('file://' + path.join(R, 'api', 'compte.js'))).default;
+    { const brut = (await import('file://' + path.join(R, 'api', 'compte.js'))).default;
+      // (24 déc., train app 7) le frein par vendeur (api/_lib/debit-vendeur.js) compte en mémoire : le banc rejoue l'export page par
+      // page, des dizaines de fois — remis à zéro avant chaque appel (le frein a ses propres audits).
+      let vider = null; try { vider = (await import('file://' + path.join(R, 'api', '_lib', 'debit-vendeur.js')))._viderDebits; } catch (_) { vider = null; }
+      compte = (req, res) => { if (typeof vider === 'function') vider(); return brut(req, res); }; }
     assembleur = await import('file://' + path.join(R, 'src', 'exportRgpd.js'));
     zip = await import('file://' + path.join(R, 'src', 'exportDonnees.js'));
   } catch (e) { dit(false, 'les modules se chargent', e.message); return fin(); }
@@ -165,10 +176,19 @@ global.fetch = async (u, o = {}) => {
     dit(!fuites.length, 'R2 · RIEN de la vendeuse B (lignes, compte, preuve, signalement, code, client Stripe)', fuites.join(','));
     const secrets = ['JETON-SECRET', 'EBAY-SECRET', 'AAA-CLE', 'AAA-AUTH', 'AAA-WIDGET', 'VINTED-SECRET', 'PREUVE-SECRET', 'INDEX-SECRET'].filter((m) => tout.includes(m));
     dit(!secrets.length, 'R3 · aucun jeton ni clé (Vinted, eBay, téléphones, widget, preuve, index)', secrets.join(','));
-    dit(!/JVBERi0/.test(tout) && !tout.includes('BRUT-TRANSACTION'), 'R4 · aucun PDF, aucune pièce jointe, aucune transaction brute');
+    dit(!tout.includes('BRUT-TRANSACTION'), 'R4 · aucune transaction brute');
+    const pieces = new Map(res.fichiers.filter((f) => /\/pieces\//.test(f.nom)).map((f) => [f.nom.split('/').pop(), f.texte]));
+    const lu = (n) => { try { return JSON.parse(pieces.get(n)); } catch (_) { return null; } };
+    dit([...pieces.keys()].sort().join(',') === 'email_bord_9.json,email_qpj_3.json,harvest_111_label_555.json'
+      && lu('harvest_111_label_555.json').donnees.pdf === 'JVBERi0xLjQKAAA' + 'PDF'.repeat(50) && lu('email_qpj_3.json').donnees.b64 === 'JVBERi0xLjQKAAAPJ',
+      'R4 · (22 déc.) ses PDF et pièces jointes partent EN ENTIER dans pieces/', [...pieces.keys()].join(','));
+    const gros = lu('email_bord_9.json');
+    dit(gros && gros.donnees.pdf === 'JVBERi0xLjQKAAA' + GROS_PDF && pieces.get('email_bord_9.json').length > 3e6, `R4 · un PDF de ${((pieces.get('email_bord_9.json') || '').length / 1e6).toFixed(1)} Mo traverse en morceaux et se recolle à l’octet`);
+    const pageGrosse = requetes.filter((u) => /select=id,owner,updated_at,data/.test(u) && !/limit=1(&|$)/.test(u));
+    dit(!pageGrosse.length, 'R4 · une seule pièce lue par appel (jamais un lot de PDF)', pageGrosse[0]);
     const resumes = res.fichiers.filter((f) => /\/resumes\//.test(f.nom)).flatMap((f) => JSON.parse(f.texte));
     const ids = resumes.map((x) => x.id).sort().join(',');
-    dit(ids === 'email_qpj_3,harvest_111_label_555,harvest_111_txn_555' && resumes.find((x) => x.id === 'harvest_111_txn_555').resume.marqueur === 'AAA-resume', 'R4 · leur RÉSUMÉ part (id, date, meta)', ids);
+    dit(ids === 'email_bord_9,email_qpj_3,harvest_111_label_555,harvest_111_txn_555' && resumes.find((x) => x.id === 'harvest_111_txn_555').resume.marqueur === 'AAA-resume', 'R4 · leur RÉSUMÉ part (id, date, meta)', ids);
     const tailleMax = Math.max(...reponses);
     dit(tailleMax < 4.5e6, `R5 · chaque réponse < 4,5 Mo (la plus grosse : ${(tailleMax / 1e6).toFixed(2)} Mo)`);
     const sansOwner = requetes.filter((u) => /\/rest\/v1\/(app_data|vinted_accounts|abonnements|parrainage_codes)\?/.test(u) && !/owner=eq\./.test(u));

@@ -135,7 +135,10 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
   dit((app.match(/data-ms-menu/g) || []).length >= 2, 'M5c entrée dans le Menu (téléphone et ordinateur)');
   dit(/<CarteMesSitesApp\b/.test(cpt), 'M5d l’entrée discrète d’Aujourd’hui est montée');
   dit(/aller\('\?tab=messites'\)/.test(pp), 'M5e entrée dans les premiers pas');
-  dit(/espace_\(vinted\|leboncoin\|vestiaire\)[^\n]*<SiteARelier/.test(app) && /tab==='espace_ebay'[^\n]*<SiteARelier site="ebay"/.test(app), 'M5f l’onglet d’un site pas relié montre « Relier » (les 4 sites)');
+  // ⚠️ (24 déc., Julien après essai : « ça, tu dégages ») plus de page intermédiaire d'un site : `espace_<site>` part sur
+  // l'onglet d'entrée de son espace (prouvé ou non), « Relier » vit dans Mes sites et le « ⋯ » de l'espace ; seul un site
+  // FERMÉ garde l'écran « Arrive bientôt ». M5f contrôle donc la nouvelle règle (commit 0aa92be684, audit-barre-racine R4).
+  dit(/const m = \/\^espace_\(vinted\|ebay\|leboncoin\|vestiaire\)\$\/\.exec\(tab\);(?: if \(m && !estBientotIci\(m\[1\]\)\) annoncerSiteEnCours\(m\[1\]\);)? if \(m && !estBientotIci\(m\[1\]\)\) NAV_ESPACE\.aller\(m\[1\], ''\)/.test(app) && !/<SiteARelier\b/.test(app), 'M5f l’onglet d’un site (les 4) ouvre son espace sans page intermédiaire ; « Relier » reste dans Mes sites');
   dit(/\/api\/ebay/.test(ms) && /authurl/.test(ms), 'M5g eBay « Relier » ouvre la connexion officielle (comme Réglages)');
   dit(!/role="switch"/.test(ms), 'M5h aucun interrupteur écrit à la main');
   // ── M6. UN seul endroit pour relier (audit UX du 17 déc. : « Relier un compte » menait à Mes comptes, Vinted d'abord)

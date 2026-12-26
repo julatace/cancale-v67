@@ -4,17 +4,19 @@
 // l'heure ». Dans la feuille de l'automatisme, PAR COMPTE Vinted :
 //   · Essai / Réel : l'essai (par défaut) fait tout le travail et N'ENVOIE RIEN (le journal de l'extension dit « J'aurais envoyé ») ;
 //     passer en réel = SA confirmation (la règle refuse sans elle) ;
-//   · le profil (cinq), avec trois exemples ; la négociation (style, tours, plancher = achat + %) et l'exemple des marches ;
+//   · le profil (cinq), avec trois exemples ; la négociation (style, tours ; plancher = prix mini, sinon SA règle générale) et l'exemple des marches ;
 //   · « Essayer sur un message » : il colle un message, choisit un article, voit la réponse et la marche — RIEN n'est envoyé ;
 //   · l'IA de Chrome (prête, à télécharger sur SON toucher, indisponible + quoi faire), sous « Pourquoi ? ».
 // Une écriture = UNE section d'UN compte par `reglageAutoNormalise` (la même règle que le panneau). Allumer reste la feuille guidée.
 import React from 'react';
 import { Groupe, Rangee, Segmente, Bouton, Pourquoi } from '../natif/index.js';
 import { tr, langueCourante } from '../i18n/index.js';
+import { iaHorsOffreIci, BoutonIaHorsOffre } from '../abonnement/IaHorsOffre.jsx';   // (23 déc.) l'IA hors offre : visible, éteinte, la raison
 import { bleamDe, reglageAutoNormalise } from '../reglagesAutoLigne.js';
 import { RAC_PROFILS, RAC_STYLES, raReglage, raMarches, raModele, raFaits, raEuros } from '../reponseAcheteur.js';
 import { etatModele, ouvrirSession, fermerSession } from '../iaNavigateur.js';
 import { proposerReponse, iaEnLigneDe, plancherDe } from '../reponseAcheteurApp.js';
+import { regleGeneraleApp } from '../plancherPrix.js';
 import { iamTon, iamTonPhrase, IAM_CLE, iamNormalise, iamApprendre, iamRegle, iamConfirmer, iamOublier, iamEffacer, iamDeduire } from '../iaMemoire.js';
 
 // SA mémoire, lue et écrite par la même règle (cloisonnée : `owner` ; illisible ⇒ rien n'est écrit).
@@ -38,6 +40,10 @@ export function DiagnosticIA({ api = null }) {
     setProg(null); lire();
   };
   const k = etat === undefined ? 'lecture' : etat;
+  // (23 déc., parcours 9,99 €) Fermée par l'OFFRE (pas par Chrome) : le bouton reste, éteint, avec l'offre qui l'ouvre ;
+  // seules les réponses sûres partent, comme sans IA.
+  // Le bouton éteint est en tête de l'écran (une fois) : ici, rien de plus.
+  if (etat === 'absente' && iaHorsOffreIci()) return null;
   return (
     <div className="n-rac-ia" data-rac-ia={k}>
       <p>{etat === undefined ? tr('rac.ia.lecture') : etat === 'disponible' ? tr('rac.ia.ok') : etat === 'telechargeable' ? tr('rac.ia.tel')
@@ -62,9 +68,8 @@ export function EssaiReponse({ load, save = null, owner = '', R, ia = null, onAp
   const essayer = async () => {
     if (!msg.trim() || vol) return;
     setVol(true); setRes(null);
-    let achats = {}; try { achats = load('vinted_buyprice_by_num', {}) || {}; } catch (_) {}
     const article = fiche ? { titre: fiche.title, taille: fiche.size || fiche.taille || '', etat: fiche.status || '', prix: prix || fiche.price || '' } : { titre: EX.titre, taille: EX.taille, etat: EX.etat, prix: prix || EX.prix };
-    const plancherC = fiche ? plancherDe(fiche, achats) : Math.round(Number(article.prix) * 75);
+    const plancherC = fiche ? plancherDe(fiche, regleGeneraleApp(), article.prix) : Math.round(Number(article.prix) * 75);
     const iaEnLigne = entetes ? await iaEnLigneDe(entetes) : null;
     const r = await proposerReponse({ iaEnLigne, mode: 'manuel', conv: 'essai', messages: [{ deMoi: false, texte: msg }], article, pseudo: '', enLigne: true, plancherC, reglage: R, langueUi: langueCourante(), ia, memoire: lireMem(load, owner), owner });
     setRes(r); setMaVersion(r.texte || ''); setAppris(''); setVol(false);
@@ -252,6 +257,7 @@ export default function ReglagesReponses({ load, save, uids = [], nomDe = (u) =>
       </Groupe>
       <AcheteursAEviter uid={uid} R={R} ecrire={ecrire} lire={lireAEviter}/>
       {refus ? <p className="n-auto-fait" role="status" data-rac-refus="">{refus}</p> : null}
+      {iaHorsOffreIci() ? <div className="n-rac-ia" data-rac-ia="hors-offre"><BoutonIaHorsOffre ecran="reponses">{tr('iaHo.reponses')}</BoutonIaHorsOffre></div> : null}
       <EssaiReponse load={load} save={save} owner={owner} R={R} ia={ia} entetes={entetes} onAppris={() => setRev((n) => n + 1)}/>
       <MemoireIA load={load} save={save} owner={owner} uids={uids} lireMesMessages={lireMesMessages}/>
       <Pourquoi attrs={{ 'data-rac-pourquoi': '' }}>

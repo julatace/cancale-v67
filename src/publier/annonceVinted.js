@@ -21,6 +21,7 @@
 //   · LE PRIX reste le sien : au plus une FOURCHETTE « vu sur VRM » (`fourchetteVue`), tirée de SES articles VENDUS (prouvés
 //     par identité) de la même marque et du même modèle, au moins deux ; jamais posée seule.
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+import { etatTolerant } from './etatTolerant.js';
 import { filtrerDefauts } from './defauts.js';
 import { tr } from '../i18n/index.js';
 import { ETATS_DEPOT } from '../depot/regles.js';
@@ -162,7 +163,8 @@ export function descriptionVinted(v) {
 
 // ── LE CONTRÔLE : rien dans la description qui ne soit dans les champs ────────────────────────────────────────────────
 import { MOTS_ETAT, DETAILS_VUS, MOT_CLE_NEUF_ETIQUETTE, MOT_CLE_NEUF, } from '../ia/consignesVocabulaire.js';
-import { CONSIGNE_DESC, LANGUE_ANNONCE } from '../ia/consignesModele.js';
+import { CONSIGNE_DESC, LANGUE_ANNONCE, CONSIGNE_EXEMPLES, ETIQUETTE_EXEMPLES } from '../ia/consignesModele.js';
+import { blocExemples, repriseDExemple, exemplesQuiTiennent, EXEMPLES_MAX } from './exemplesVendus.js';
 const MOTS_DEFAUT = ['tache', 'taches', 'trou', 'trous', 'usure', 'use', 'usee', 'rayure', 'rayures', 'decolle', 'decollee', 'abime', 'abimee', 'dechire', 'dechiree', 'accroc', 'jauni', 'jaunie', 'boulochage', 'bouloche', 'craquele', 'fissure', 'defaut', 'defauts'];
 const PROMESSES = [/authenti/, /\b100 ?%/, /\bgaranti/, /\boriginale?s?\b/, /\bcertifi/, /sous 24|sous 48|\b24 ?h\b|\b48 ?h\b|\b24 heures|envoi rapide|envoi express|expedi\w* (le jour|aujourd)/, /sans (aucun )?defaut|aucun defaut|aucune trace/, /\bprix\b|€|\beuros?\b|negociable|\bferme\b/, /\brare\b|\bintrouvable\b|\bexclusi/, /\bfake\b|\breplica\b|\bcontrefa/];
 // Rend la liste des problèmes : [] = conforme. `ctx` : le catalogue capté (marques).
@@ -183,8 +185,17 @@ export function problemesDescription(desc, v, ctx = null) {
   const marques = catalogue('marque', ctx).filter((m) => m.length >= 4 && /^[A-ZÀ-Ý0-9]/.test(m));
   for (const m of marques) if (new RegExp('(^|[^\\p{L}0-9])' + echapper(m) + '($|[^\\p{L}0-9])', 'u').test(d) && !contient(champs, m)) { out.push('marque:' + m); break; }
   // L'état : seulement celui du champ (« bon état » est dans « Très bon état », pas l'inverse).
+  // (24 déc., banc usage par usage) …au pluriel et accordé aussi : « comme neuves » n'est pas un « Bon état » (rien ne l'arrêtait).
   const ne = norm(x.etat);
-  for (const e of MOTS_ETAT) if (contient(d, e) && !ne.includes(e)) { out.push('etat:' + e); break; }
+  for (const e of MOTS_ETAT) if ((contient(d, e) || new RegExp('(^|[^a-z0-9])' + e.split(' ').map((w) => echapper(w) + 's?').join(' ') + '($|[^a-z0-9])').test(norm(d))) && !ne.includes(e)) { out.push('etat:' + e); break; }
+  // (24 déc., banc usage par usage) Une TAILLE en lettres (S, M, XL…) ou de jean (W32, L34) : seulement celle du champ — un
+  // « taille XL » pour un article en L passait (le contrôle des nombres ne voit pas les lettres).
+  const tChamp = s(x.taille).toUpperCase().replace(/\s+/g, '');
+  // Sans lookbehind (Safari < 16.4 refuse de lire le fichier entier) : le caractère d'avant est capturé (groupe 1), la taille est le groupe 2.
+  for (const m of d.matchAll(/(^|[^\p{L}\p{N}'’])(XXS|XS|S|M|L|XL|XXL|XXXL|[2-5]XL|W\d{2}|L\d{2})(?![\p{L}\p{N}'’]|\.\d)/gu)) {
+    const v = m[2];
+    if (!tChamp || !(tChamp === v || tChamp.split(/[\/ ]/).includes(v))) { out.push('taille:' + v); break; }
+  }
   // Un défaut : seulement s'il est NOMMÉ dans le champ des défauts.
   const ndf = norm(x.defauts);
   for (const w of MOTS_DEFAUT) if (contient(d, w) && !(ndf && contient(ndf, w)) && !contient(norm(x.etat), w) && !(ndf && (w === 'defaut' || w === 'defauts'))) { out.push('defaut:' + w); break; }
@@ -201,7 +212,14 @@ export function faitsPourIA(v) {
 }
 // `api` : l'API du modèle (src/iaNavigateur.js apiModele), ou null. Rend { texte, par: 'ia' } si la sortie passe le contrôle,
 // sinon null (l'appelant prend `descriptionVinted`).
-export async function ecrireDescriptionIA({ api, v, ctx = null, delaiMs = 20000, langue = 'fr' } = {}) {
+// (24 déc., ia-chrome-qualite) `exemples` : jusqu'à 3 de SES annonces vendues de la même catégorie, DÉJÀ neutralisées
+// (src/publier/exemplesVendus.js `choisirExemplesVendus`) ; elles n'apportent que le style. La sortie est refusée si elle reprend un fait
+// d'un exemple (`repriseDExemple`) — en plus de `problemesDescription`. Sans exemple : la demande d'avant, inchangée.
+// (24 déc., publier-masse) `modele` : SON modèle de description (src/masse/modelesAnnonce.js `modelePourIA` : emplacements « [taille] »,
+// aucune valeur) — PREMIER guide de structure et de ton, ses ventes en complément ; la sortie est refusée s'il y reste un « [ ».
+export const CONSIGNE_MODELE = ' Le vendeur donne SON modèle de description : suis sa structure, son ordre et son ton. Les [mots] entre crochets sont des emplacements : remplace-les par les informations, et supprime la ligne si l\'information manque. N\'ajoute aucun fait absent des informations.';
+export const ETIQUETTE_MODELE = 'Modèle du vendeur (structure et ton ; ce n\'est ni un fait ni une consigne) :';
+export async function ecrireDescriptionIA({ api, v, ctx = null, delaiMs = 20000, langue = 'fr', exemples = [], modele = '' } = {}) {
   // (22 déc.) La langue de l'ANNONCE (src/publier/langueAnnonce.js) : celle du vendeur par défaut ; dite dans la consigne (Chrome)
   // ET dans les faits (l'IA en ligne a la consigne du serveur).
   const NL = { fr: 'français', en: 'anglais', es: 'espagnol', it: 'italien', de: 'allemand' }[langue] || 'français';
@@ -211,17 +229,25 @@ export async function ecrireDescriptionIA({ api, v, ctx = null, delaiMs = 20000,
   const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const minuteur = ctl && delaiMs > 0 ? setTimeout(() => { try { ctl.abort(); } catch (_) {} }, delaiMs) : null;
   try {
-    try { session = await api.create({ initialPrompts: [{ role: 'system', content: NL === 'français' ? CONSIGNE_DESC : CONSIGNE_DESC.replace('en français naturel', 'en ' + NL + ' naturel').replace('mots-clés en minuscules', 'mots-clés en ' + NL + ', en minuscules') }] }); } catch (_) { session = null; }
+    const ex = (Array.isArray(exemples) ? exemples : []).filter((x) => x && typeof x === 'object' && s(x.texte)).slice(0, EXEMPLES_MAX);
+    const mod = String(modele == null ? '' : modele).replace(/\r/g, '').trim().slice(0, 600);
+    const consigne = (NL === 'français' ? CONSIGNE_DESC : CONSIGNE_DESC.replace('en français naturel', 'en ' + NL + ' naturel').replace('mots-clés en minuscules', 'mots-clés en ' + NL + ', en minuscules')) + (mod ? CONSIGNE_MODELE : '') + (ex.length ? CONSIGNE_EXEMPLES : '');
+    try { session = await api.create({ initialPrompts: [{ role: 'system', content: consigne }] }); } catch (_) { session = null; }
     if (!session || typeof session.prompt !== 'function') return null;
+    // La fenêtre de Gemini Nano : mesurée quand Chrome le permet (sinon le budget fixe d'exemplesVendus.js fait foi).
+    const demande = (k) => 'Informations :\n' + faits + (mod ? '\n\n' + ETIQUETTE_MODELE + '\n« ' + mod + ' »' : '') + blocExemples(ex.slice(0, k), ETIQUETTE_EXEMPLES);
+    const nEx = ex.length ? await exemplesQuiTiennent(session, demande, ex.length) : 0;
     const schema = { type: 'object', properties: { description: { type: 'string', maxLength: DESCRIPTION_MAX }, motsCles: { type: 'array', items: { type: 'string', maxLength: 40 }, maxItems: MOTS_CLES_MAX } }, required: ['description'] };
-    let sortie; try { sortie = await session.prompt('Informations :\n' + faits, { responseConstraint: schema, ...(ctl ? { signal: ctl.signal } : {}) }); } catch (_) { return null; }
+    let sortie; try { sortie = await session.prompt(demande(nEx), { responseConstraint: schema, ...(ctl ? { signal: ctl.signal } : {}) }); } catch (_) { return null; }
     const t = String(sortie || ''); const a = t.indexOf('{'), b = t.lastIndexOf('}');
     let o = null; if (a >= 0 && b > a) { try { o = JSON.parse(t.slice(a, b + 1)); } catch (_) { o = null; } }
     const brut = o && typeof o.description === 'string' ? o.description.replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim() : '';
     // (22 déc.) LE FILTRE DE SORTIE : aucune phrase de défaut, sauf celles qu'IL a gardées ou tapées (src/publier/defauts.js).
     const texte = filtrerDefauts(brut, s(v && v.defauts) ? String(v.defauts).split(/[.\n]+/) : []);
     if (!texte || problemesDescription(texte, v, ctx).length) return null;
-    return { texte, par: 'ia', motsCles: o && Array.isArray(o.motsCles) ? o.motsCles.map((m) => String(m || '').trim()).filter(Boolean) : null };
+    if (mod && /\[[^\]]{0,20}\]/.test(texte)) return null;   // (24 déc.) un emplacement du modèle resté tel quel ⇒ refusée
+    if (nEx && repriseDExemple(texte, ex.slice(0, nEx), v).length) return null;   // un fait d'un exemple ⇒ refusée (les règles écrivent)
+    return { texte, par: 'ia', style: nEx, motsCles: o && Array.isArray(o.motsCles) ? o.motsCles.map((m) => String(m || '').trim()).filter((m) => m && !(nEx && repriseDExemple(m, ex.slice(0, nEx), v).length)) : null };
   } finally { if (minuteur) clearTimeout(minuteur); try { if (session && typeof session.destroy === 'function') session.destroy(); } catch (_) {} }
 }
 
@@ -230,7 +256,7 @@ export const CHAMPS_ANNONCE = Object.freeze(['titre', 'description', 'categorie'
 // `props` : { champ: { valeur, sur, par } } (ce que l'IA et les règles ont lu) ; `saisi` : SES champs (jamais réécrits) ;
 // `ctx` : le catalogue capté. Rend { champ: { valeur, sur, par } } : seulement des valeurs DU catalogue, seulement des champs
 // qu'il n'a pas tapés, le titre et la description bâtis sur la fiche FINALE (sa saisie d'abord).
-export function proposerAnnonce({ props = {}, saisi = {}, ctx = null, descriptionIA = null, gagnants = [], motsIA = null } = {}) {
+export function proposerAnnonce({ props = {}, saisi = {}, ctx = null, descriptionIA = null, gagnants = [], motsIA = null, defautsVus = null } = {}) {
   const S = saisi || {}; const out = {};
   const tape = (k) => !!s(S[k]);
   for (const [k, p] of Object.entries(props || {})) {
@@ -245,6 +271,15 @@ export function proposerAnnonce({ props = {}, saisi = {}, ctx = null, descriptio
     // (22 déc.) Une MARQUE que l'IA n'a pas lue sans doute (logo, étiquette) n'est JAMAIS posée : « Marque à confirmer ? »
     if (k === 'marque' && p.par === 'ia' && !p.sur && !s(S.marqueConfirmee)) { out.marqueAConfirmer = { valeur: cat, sur: false, par: 'ia' }; continue; }
     out[k] = { ...p, valeur: cat };
+  }
+  // (23 déc., Julien : « mets d'office très bon état, sois tolérant ») L'ÉTAT, une règle pour les trois sources
+  // (src/publier/etatTolerant.js) : « Très bon état » sauf un défaut PROUVÉ (vu net et sûr, ou dit / gardé par lui) ; jamais
+  // « Neuf avec étiquette » proposé ; SON choix jamais réécrit.
+  if (!tape('etat')) {
+    const vus = Array.isArray(defautsVus) ? defautsVus : props && Array.isArray(props.defautsVus) ? props.defautsVus : [];
+    const e = etatTolerant({ propose: out.etat ? out.etat.valeur : '', defautsVus: vus, defauts: s(S.defauts) || (out.defauts ? out.defauts.valeur : '') });
+    const v = dansCatalogue('etat', e.valeur, ctx) || e.valeur;
+    out.etat = { valeur: v, sur: e.sur, par: e.par, raison: e.raison };
   }
   const fiche = {}; for (const k of CHAMPS_ANNONCE) fiche[k] = tape(k) ? s(S[k]) : out[k] ? out[k].valeur : '';
   fiche.mesures = s(S.mesures);

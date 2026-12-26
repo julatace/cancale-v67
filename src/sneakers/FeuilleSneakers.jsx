@@ -17,6 +17,7 @@ import { envoyerGeste } from '../agir/porte.js';   // LA FILE que l'extension ex
 import { valeurStockCote } from './cote.js';
 import { entonnoirSites, FOURNIT } from './entonnoir.js';   // (28 nov., lot cote-entonnoir-prix) tous les sites
 import { compterTags, filtrerParTag, supprimerTag, tagsDe } from './tags.js';
+import { regleGeneraleApp } from '../plancherPrix.js';
 import { planMasse, lireOperation, resumePlan, liensPanneau, appliquerEbay, appliquerFile, SITES_MASSE } from './masse.js';
 import { sourcesSneakers, ventesPourCote, annoncesPourSneakers, prendrePreselectionSneakers, avecFiches, poserFiches, cleNumSneakers, sitesVentesCote, annoncesPartielles } from './stockage.js';
 import { CouvertureSites, texteParSite } from './Couverture.jsx';
@@ -190,7 +191,8 @@ function VueMasse({ annonces, etat, ecrire, confirmer }) {
   const cochees = enLigne.filter((a) => coches.has(a.cle));
   const champVRM = sorte === 'marque' || sorte === 'pointure' || sorte === 'ref';
   const op = champVRM ? null : lireOperation(sorte, valeur);
-  const plan = op ? planMasse(cochees, op) : [];
+  const regleP = regleGeneraleApp();
+  const plan = op ? planMasse(cochees.map((a) => (a.mini != null && a.mini !== '' ? a : { ...a, regle: regleP })), op) : [];
   const resume = resumePlan(plan, sansPlancher);
   const lisibleVRM = sorte === 'pointure' ? !!normaliserPointure(valeur) : sorte === 'ref' ? !!normaliserRef(valeur) : !!valeur.trim();
   const sansNum = cochees.filter((a) => !a.num).length;

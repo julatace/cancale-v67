@@ -335,7 +335,7 @@ export default {
   "annonces.metsJourDepuis": ". Update it from",
   "annonces.parametresEtatConnexions": "Settings → Help → All good? → Connection status",
   "annonces.cochesBougent": "— your ticks stay as they are.",
-  "annonces.publierAussiAilleurs": "Publish elsewhere too",
+  "annonces.publierAussiAilleurs": "Publish elsewhere",
   "annonces.publier2": "Publish",
   "annonces.selection": "Selection for {nom}",
   "annonces.vrmDit": "VRM says",
@@ -371,7 +371,7 @@ export default {
   "annonces.annoncesMarqueesVendues": { one: "✓ {n} listing marked sold", other: "✓ {n} listings marked sold" },
   "annonces.calculeAnnoncesDont": { one: "Calculated on the {n} listing whose date is known (out of {x}).", other: "Calculated on the {n} listings whose date is known (out of {x})." },
   "annonces.repricingArticlesBaisser": { one: "Repricing — {n} item to lower", other: "Repricing — {n} items to lower" },
-  "annonces.ligneDepuis30": "Live for 30 d · −10 % at most · never below purchase + 10 %",
-  "annonces.achat10Plancher": "= purchase + 10 % (floor)",
+  "annonces.ligneDepuis30": "Live for 30 d · −10 % at most · never below your general rule",
+  "annonces.achat10Plancher": "= your general rule (floor)",
   "annonces.annonces3": { one: "{x}/{n} listing", other: "{x}/{n} listings" },
 };

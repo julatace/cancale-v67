@@ -6,13 +6,16 @@
 // Une VUE : aucune lecture, aucune règle. Les articles viennent de src/articles/modele.js ; le conseil « dort » est calculé par
 // l'écran avec la règle du segment « Dorment » (`dortDe`) — jamais un conseil inventé : pas de donnée ⇒ pas d'étiquette.
 // Aucun geste de plateforme ici : le « ⋯ » ouvre la feuille des gestes EXISTANTS de l'écran (les mêmes que « Actions »).
+import NumeroEnPlace from '../../etiquetage/NumeroEnPlace.jsx';
+import { annonceVintedDe } from '../../etiquetage/numeroManuelApp.js';   // (24 déc.) l'identité du lien de la tuile   // (24 déc., etiquetage-design) le N° se tape en place
 import React from 'react';
-import { titreTaille, VignetteV4 } from '../v4.jsx';   // (9 déc.) « Modèle · taille »
+import { VignetteV4, titreSansTaille } from '../v4.jsx';   // (9 déc.) « Modèle · taille »
 import { tr, localeCourante } from '../../i18n/index.js';
 import { Plaque } from '../Plaque.jsx';
 import { LogoSite } from '../LogoSite.jsx';
 import { Glyphe } from '../icones.jsx';
-import { cx } from '../outils.js';
+import { cx, mouvementReduit } from '../outils.js';
+import { departPermis, sensGeste, xVisuel, baseReprise, relache } from '../balayage.js';   // (22 déc., finitions) la même règle que les rangées natives
 import { MarqueNouveau } from '../../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : une annonce lue pas encore vue
 // (20 déc., repub-reconnu-20dec — src/filigraneAttente.js) Ce que la numérotation tient, dit sur la rangée (jamais muette).
 const texteFiligrane = (f) => (!f ? '' : f.etat === 'ancienne' ? tr('egalite.filigraneAncienne', { n: f.numero }) : f.etat === 'reconnu' ? tr('egalite.filigraneReconnu', { n: f.numero }) : tr('egalite.filigranePasLu'));
@@ -98,6 +101,18 @@ export const comptesDe = (a) => {
 // VUE (banc e2e-extension « ses annonces sont visibles dans Annonces », cible d'une notification : src/cibleNotif.js).
 // Par identité seulement : la 1re annonce Vinted de l'article ; aucune ⇒ pas d'attribut.
 export const idCarteAnnonce = (a) => { const v = a && Array.isArray(a.annonces) ? a.annonces.find((x) => x && x.site === 'vinted' && x.id != null) : null; return v ? String(v.id) : undefined; };
+// (24 déc., etiquetage-depart — Julien : « un emplacement dédié pour chaque article, même s'il n'y a pas de numéro ; on peut le
+// modifier à la main en cliquant dessus ») L'EMPLACEMENT N° : toujours là sur la rangée — le N°, ou « N° — » quand il n'en a pas
+// encore. (24 déc., etiquetage-design — « directement cliquer dessus et modifier ») Le toucher le change EN PLACE en champ
+// (src/etiquetage/NumeroEnPlace.jsx) : plus de feuille. `onNumero` = l'action { permis, clavier, poser, offre, fait }.
+// En sélection (Actions) ou sans action : affiché seulement. Aucune invitation à « écrire » le N° (11 déc.) : un emplacement, pas un rappel.
+export function EmplacementN({ a, selection = null, onNumero = null, enSaisie, onSaisie }) {
+  const vide = !a.numero;
+  const corps = a.numero ? (a.doublon || selection ? <Plaque numero={a.numero} doublon={!!a.doublon}/> : <span className="n-v3-n n-ar-etiq" data-inv-n={a.numero}>{a.numero}</span>)
+    : <span className="n-v3-n n-ar-etiq n-ar-etiq-vide" data-ar-num-vide="" aria-hidden="true">{tr('natif.plaque.prefixe')} —</span>;
+  if (!onNumero || typeof onNumero !== 'object' || selection) return vide && selection ? null : corps;
+  return <NumeroEnPlace a={a} action={onNumero} repos={corps} variante="rangee" enSaisie={enSaisie} onSaisie={onSaisie}/>;
+}
 export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, euros, nomSite, dort = null, plusVue = null, Photo = null, attrs = null, Icon = null, revele = null, taillePhoto = 360, groupe = false, etatDit = null }) {   // (22 nov., choix 27) plusVue : jours mesurés (src/plusVue.js) ou null
   // (25 nov.) `etatDit` : l'état déjà dit par l'en-tête du groupe — la carte ne le répète pas (src/natif/ecrans/Annonces.jsx `etatGroupe`).
   const bandeau = etatDit && bandeauDe(a) === etatDit.cle ? '' : bandeauDe(a);
@@ -151,12 +166,7 @@ export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, e
 // dessous) ; 'b' = le prix en gras DANS la méta, le titre a toute la largeur. L'état n'est dit (étiquette douce) que s'il n'est pas
 // « en ligne » et pas déjà dit par l'en-tête du compte (« Compte bloqué »).
 // « Modèle long · 42 » : le dernier mot, « · » et la taille ne se séparent pas (une boîte `nowrap`), le texte est inchangé.
-function titreColle(t) {
-  const i = t.lastIndexOf(' · '); if (i < 0) return t;
-  const j = t.lastIndexOf(' ', i - 1);
-  return <>{t.slice(0, j + 1)}<span style={{ whiteSpace: 'nowrap' }}>{t.slice(j + 1)}</span></>;
-}
-export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selection = null, euros, depuisTexte, nomSite, Icon = null, Photo = null, plusVue = null, attrs = null, groupe = false, rapides = null, revele = null, etatDit = null, plusAuGlisse = false, v4 = false }) {
+export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selection = null, euros, depuisTexte, nomSite, Icon = null, Photo = null, plusVue = null, attrs = null, groupe = false, rapides = null, revele = null, etatDit = null, plusAuGlisse = false, v4 = false, sitesVendeur = null, onNumero = null }) {
   // (8 déc., maquette v3) `plusAuGlisse` : la maquette de Julien n'a pas de « ⋯ » sur la rangée — les gestes de l'article passent
   // dans le glissement (« Plus », à côté de Baisser et Republier) et par un appui long ; la feuille des gestes est la même.
   // (24 nov., lot visuel-annonces — Julien : « améliore le design et la praticité ») Une rangée plus nette : photo 60 (par identité),
@@ -190,33 +200,59 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
   const W = rap ? rap.length * 84 : 0;
   const [ouvert, setOuvert] = React.useState(false);
   const corpsRef = React.useRef(null), geste = React.useRef(null), avale = React.useRef(false);
+  // (24 déc., etiquetage-design) Le N° en saisie : la rangée cesse d'être un <button> (un champ n'entre pas dans un bouton) —
+  // même classe, même place ; elle redevient un bouton à la fin de la saisie.
+  const [saisieN, setSaisieN] = React.useState(false);
+  const Corps = saisieN ? 'div' : 'button';
+  // (24 déc., train ext 19 `numtuile` × etiquetage-design) Le lien de la tuile du panneau (`?annonce=<id>&numero=modifier`) : la
+  // rangée de CETTE annonce (son identifiant Vinted, jamais un titre) passe EN SAISIE, sans feuille ; l'offre relue au moment.
+  React.useEffect(() => {
+    if (!onNumero || typeof onNumero !== 'object' || selection) return undefined;
+    const f = (e) => {
+      const id = e && e.detail ? String(e.detail.vinted || '') : '';
+      if (!id || annonceVintedDe(a) !== id || !onNumero.permis) return;
+      setSaisieN(true);
+      try { if (corpsRef.current && corpsRef.current.scrollIntoView) corpsRef.current.scrollIntoView({ block: 'center' }); } catch (_) { /* rien */ }
+    };
+    window.addEventListener('vrm:numero-en-place', f);
+    return () => window.removeEventListener('vrm:numero-en-place', f);
+  }, [a, onNumero, selection]);
   React.useEffect(() => {
     if (!ouvert) return undefined;
     const fermer = (e) => { if (corpsRef.current && corpsRef.current.parentElement && !corpsRef.current.parentElement.contains(e.target)) setOuvert(false); };
     document.addEventListener('pointerdown', fermer, true); return () => document.removeEventListener('pointerdown', fermer, true);
   }, [ouvert]);
-  const pose = (x, anime) => { const el = corpsRef.current; if (!el) return; el.style.transition = anime ? '' : 'none'; el.style.transform = x ? `translateX(${x}px)` : ''; };
+  // (22 déc., finitions-22dec) La règle de src/natif/balayage.js : jamais depuis le bord gauche (retour arrière d'iOS), le sens
+  // décidé après 10 px (|dx| > 1,4 |dy|), reprise en plein vol (la rangée part de là où elle EST), un coup sec ouvre ou referme,
+  // un `pointercancel` ne laisse jamais la rangée à moitié ; mouvement réduit : posée sans glissement animé.
+  const pose = (x, anime) => { const el = corpsRef.current; if (!el) return; el.style.transition = anime && !mouvementReduit() ? '' : 'none'; el.style.transform = x ? `translateX(${x}px)` : ''; };
   React.useLayoutEffect(() => { pose(ouvert ? -W : 0, true); }, [ouvert, W]);
-  const bas = (e) => { if (!rap || e.button > 0) return; geste.current = { x: e.clientX, y: e.clientY, dx: 0, pris: false, id: e.pointerId }; };
+  const bas = (e) => { if (!rap || e.button > 0 || !departPermis(e.clientX, e.pointerType)) return; geste.current = { x: e.clientX, y: e.clientY, dx: 0, base: ouvert ? -W : 0, pris: false, id: e.pointerId, pts: [{ x: e.clientX, t: e.timeStamp }] }; };
   const bouge = (e) => {
-    const g = geste.current; if (!g) return;
+    const g = geste.current; if (!g || e.pointerId !== g.id) return;
     const dx = e.clientX - g.x, dy = e.clientY - g.y;
-    if (!g.pris) { if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy) * 1.2) { if (Math.abs(dy) > 10) geste.current = null; return; } g.pris = true; try { e.currentTarget.setPointerCapture(g.id); } catch (_) {} }
-    g.dx = dx; pose(Math.max(-W - 24, Math.min(0, (ouvert ? -W : 0) + dx)), false);
+    if (!g.pris) { const sens = sensGeste(dx, dy); if (!sens) return; if (sens === 'v') { geste.current = null; return; } g.pris = true; g.base = baseReprise(xVisuel(corpsRef.current), dx); try { e.currentTarget.setPointerCapture(g.id); } catch (_) {} }
+    g.dx = dx; g.pts.push({ x: e.clientX, t: e.timeStamp }); if (g.pts.length > 5) g.pts.shift();
+    pose(Math.max(-W - 24, Math.min(0, g.base + dx)), false);
   };
-  const haut = () => { const g = geste.current; geste.current = null; if (!g || !g.pris) return; avale.current = true; const x = (ouvert ? -W : 0) + g.dx; const o = x < -W / 2; setOuvert(o); pose(o ? -W : 0, true); };
+  const haut = (e) => {
+    const g = geste.current; geste.current = null; if (!g || !g.pris) return; avale.current = true;
+    const p0 = g.pts[0], p1 = g.pts[g.pts.length - 1]; const v = p1.t > p0.t ? (p1.x - p0.x) / (p1.t - p0.t) : 0;
+    const o = relache({ x: Math.min(0, g.base + g.dx), w: W, total: W, v, annule: !!(e && e.type === 'pointercancel') }) === 'ouvrir';
+    setOuvert(o); pose(o ? -W : 0, true);
+  };
   const clic = () => { if (avale.current) { avale.current = false; return; } if (ouvert) { setOuvert(false); return; } if (selection) { if (selection.cochable) selection.onBascule(); return; } onOuvrir(a); };
   return (
     <div {...(revele || {})} className={cx('n-ar', revele && revele.className)} style={revele ? revele.style : undefined} data-ad-forme={forme} data-ad-rangee="" data-carte-annonce={idCarteAnnonce(a)} data-ad-etat={a.etat} data-ad-grise={grise ? '1' : undefined}
-      data-inv-photo={a.photo || ''} data-ad-ouvert={ouvert ? '1' : undefined} {...(attrs || {})}>
+      data-inv-photo={a.photo || ''} data-ad-ouvert={ouvert ? '1' : undefined} data-ad-saisie={saisieN ? '1' : undefined} {...(attrs || {})}>
       {rap ? <span className="n-ar-rapides" aria-hidden={ouvert ? undefined : 'true'} style={{ width: W }}>
         {rap.map((x) => <button key={x.cle} type="button" className="n-ar-rapide" data-ad-rapide={x.cle} tabIndex={ouvert ? 0 : -1}
           {...(x.gestes ? { 'data-ad-gestes': a.cle } : {})}
           {...(x.porte ? { 'data-agir': 'lecture', 'data-agir-ligne': 'dedans', 'data-agir-raison': x.porte.code || '', 'aria-disabled': 'true', title: x.porte.long || x.porte.raison } : {})}
           onClick={(e) => { e.stopPropagation(); if (x.porte) return; setOuvert(false); x.onClick(); }}>{Icon && x.icone ? <Icon name={x.icone} size={20}/> : null}<span>{x.libelle}</span>{x.porte ? <small className="vrm-agir-pc" data-agir-pc="">{x.porte.raison}</small> : null}</button>)}
       </span> : null}
-      <span className="n-ar-glisse" ref={corpsRef} onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut}>
-        <button type="button" className="n-ar-corps" data-n-famille="rangee" onClick={clic}
+      <span className="n-ar-glisse" data-nouveau-hote="" ref={corpsRef} style={rap ? { touchAction: 'pan-y' } : undefined} onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut}>
+        <Corps {...(saisieN ? { role: 'group', 'data-ar-saisie': '' } : { type: 'button', onClick: clic })} className="n-ar-corps" data-n-famille="rangee"
           onContextMenu={plusG ? (e) => { e.preventDefault(); setOuvert(false); onGestes(a); } : undefined} aria-pressed={selection ? (selection.cochee ? 'true' : 'false') : undefined} aria-disabled={grise ? 'true' : undefined}>
           {selection ? <span className="n-ar-coche" data-ad-coche={selection.cochee ? '1' : '0'} aria-hidden="true">{selection.cochee ? <Glyphe nom="check" taille={16}/> : null}</span> : null}
           <span className="n-ar-photo">{v4 ? <VignetteV4 src={a.photo || ''} taille={50} rayon={14}/> : <PhotoCadre a={a} Photo={Photo} taille={20}/>}</span>
@@ -228,20 +264,22 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
                   nouveau-vendeur), par une boîte insécable ; le TEXTE reste le même, espaces ordinaires (banc studio-photo) */}
               {/* (17 déc., revue des actions groupées) En sélection, le titre prend toute la largeur ; la taille descend en ligne 2, après la plaque
                   (« Adidas Samba blanche ·… » coupait la taille). */}
-              <span className="n-ar-titre"><MarqueNouveau genre="annonces" id={a.cle} t={a.depuis}/>{a.titre ? (selection ? a.titre : titreColle(titreTaille(a.titre, a.taille))) : tr('egalite.sansTitre')}</span>
+              <span className="n-ar-titre"><MarqueNouveau genre="annonces" id={a.cle} t={a.depuis}/>{a.titre ? titreSansTaille(a.titre, a.taille) : tr('egalite.sansTitre')}</span>
               <span className="n-ar-meta" data-ar-attente={a.numPasSu ? '' : undefined} style={a.numPasSu ? { visibility: 'hidden' } : undefined}>
-                {a.numero ? (a.doublon || selection ? <Plaque numero={a.numero} doublon={!!a.doublon}/> : <span className="n-v3-n n-ar-etiq" data-inv-n={a.numero}>{a.numero}</span>) : null}
-                {selection && a.taille ? <span className="n-ar-v4-lieu" data-ar-taille={String(a.taille)}>{tr('listes.phrase.taille', { v: a.taille })}</span> : null}
+                <EmplacementN a={a} selection={selection} onNumero={onNumero} enSaisie={saisieN} onSaisie={setSaisieN}/>
+                {/* (23 déc., offres-v3 — Julien : « le 37 jours, j'aime pas », « le 47 favoris, mets-le en filtre ») La petite carte dit
+                    « N° · taille · logos » ; l'âge et les favoris sont des filtres et des tris (et la fiche, « Statistiques »). */}
+                {a.taille ? <span className="n-ar-v4-lieu" data-ar-taille={String(a.taille)}>{tr('listes.phrase.taille', { v: a.taille })}</span> : null}
                 {/* (14 déc., Julien : « laisse bien les logos… ces choses inutiles, tu les enlèves ») Le site est SON logo (le nom au lecteur
                     d'écran), puis l'âge : « 295 [logo] 13 j » — moins de mots, la même information. */}
                 {grise && selection.raison ? <span className="n-ar-v4-lieu" data-ad-raison="">{selection.raison}</span> : trace ? <span className="n-ar-v4-lieu">{texteTrace(trace)}</span>
-                  : <>{a.sites.map((x) => <LogoSite key={x} site={x} taille={16} nom={nomSite(x)}/>)}
-                    {a.filigrane ? <MotFiligrane f={a.filigrane}/> : a.depuis != null ? <span className="n-ar-v4-lieu" data-ad-stat="jours">{Date.now() - a.depuis < 864e5 ? tr('inv.age.jour') : depuisTexte(a.depuis)}</span> : null}</>}
+                  : <>{a.sites.map((x) => <span key={x} className="n-ar-site-plein" data-site-pastille={x + ':plein'} style={{ display: 'contents' }}><LogoSite site={x} taille={16} nom={nomSite(x)}/></span>)}
+                    {/* (23 déc.) pastille CREUSE : un site du vendeur où cet article n'est pas (encore) — la pleine dit « en ligne là-bas » */}
+                    {Array.isArray(sitesVendeur) ? sitesVendeur.filter((x) => !a.sites.includes(x)).map((x) => <span key={'creux-' + x} className="n-ar-site-creux" data-ar-site-creux={x} data-site-pastille={x + (Array.isArray(a.sitesEnCours) && a.sitesEnCours.includes(x) ? ':encours' : ':creux')} role="img" aria-label={tr('carteTel.pasSur', { site: nomSite(x) })}><LogoSite site={x} taille={16} nom=""/></span>) : null}
+                    {a.filigrane ? <MotFiligrane f={a.filigrane}/> : null}</>}
               </span>
             </span>
-            <span className="n-ar-v4-droite">{prix}<span className="n-ar-v4-fav" data-ad-stat="favoris" aria-label={a.favoris > 0 ? tr('egalite.favoris', { n: a.favoris }) : undefined}>
-              {/* (14 déc.) « ♡ 0 » sur chaque rangée était du bruit : le cœur ne se montre que s'il y a des favoris */}
-              {a.favoris > 0 ? <><svg className="n-v4a-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg><span aria-hidden="true">{a.favoris}</span></> : null}</span></span>
+            <span className="n-ar-v4-droite">{prix}</span>
           </> : <span className="n-ar-texte">
             <span className="n-ar-haut">
               <span className="n-ar-titre">{a.titre || tr('egalite.sansTitre')}</span>
@@ -251,7 +289,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
             <span className="n-ar-meta" data-ar-attente={a.numPasSu ? '' : undefined} style={a.numPasSu ? { visibility: 'hidden' } : undefined}>
               {(!groupe || a.sites.length > 1) ? a.sites.map((x) => <LogoSite key={x} site={x} taille={16} nom={nomSite(x)}/>) : null}
               {/* (8 déc., onglets v3) La plaque N° de la v3 (le chiffre seul, sans l'étiquette à encoche — « le crochet bizarre »). */}
-              {a.numero ? (a.doublon || selection ? <Plaque numero={a.numero} doublon={!!a.doublon}/> : <span className="n-v3-n n-ar-etiq" data-inv-n={a.numero}>{a.numero}</span>) : null}
+              <EmplacementN a={a} selection={selection} onNumero={onNumero} enSaisie={saisieN} onSaisie={setSaisieN}/>
               <MotFiligrane f={a.filigrane}/>
               {b && b !== 'bloque' ? <span className="n-ad-etiquette" data-ad-bandeau={b} title={b === 'verification' ? tr('egalite.verif.pourquoi') : undefined}>{tr('tableau.etat.' + b)}</span> : null}
               {grise && selection.raison ? <span className="n-ad-etiquette" data-ad-raison="">{selection.raison}</span> : null}
@@ -260,7 +298,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
               <span className="n-ar-stats">{bouts}</span>
             </span>
           </span>}
-        </button>
+        </Corps>
         {onGestes && !selection && !plusG ? <BoutonPlus a={a} onGestes={onGestes} className="n-ar-plus"/> : null}
       </span>
     </div>

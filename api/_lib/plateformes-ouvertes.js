@@ -19,7 +19,7 @@
 // `node scripts/audit-vinted-seul.cjs --recopie` : ne le modifier qu'ICI. L'app l'importe directement.
 // <plateformes-ouvertes-regle>
 const PLATEFORMES_TOUTES_PO = Object.freeze(['vinted', 'leboncoin', 'vestiaire', 'ebay']);
-const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted']);
+const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted', 'ebay']);
 // Le nom d'une plateforme, quelle que soit l'écriture (« lbc », « vc », Kops et V-Tools lisent des comptes Vinted).
 function plateformePO(site) {
   const s = String(site == null ? '' : site).trim().toLowerCase();
@@ -46,6 +46,13 @@ function plateformesBientot(user) {
 
 export { PLATEFORMES_TOUTES_PO, PLATEFORMES_POUR_TOUS, plateformePO, plateformesOuvertes, plateformeOuverte, plateformesBientot };
 
+// (24 déc., lot ebay-lancement) LES TEXTES « eBay bientôt » suivent CETTE liste, et elle seule : eBay dans
+// PLATEFORMES_POUR_TOUS ⇒ chaque clé qui porte une forme `<clé>@ebayOuvert` la rend (src/i18n/index.js `t`, et le `t` des
+// pages publiques, src/seo/pagesPubliques.js). Leboncoin et Vestiaire gardent leur « bientôt » (les formes ouvertes le disent).
+// Aucune autre constante : l'interrupteur reste l'ajout de 'ebay' ci-dessus. Garde : scripts/audit-ebay-ouverture-textes.cjs.
+export const VARIANTE_EBAY_OUVERT = '@ebayOuvert';
+export const ebayOuvertATous = () => PLATEFORMES_POUR_TOUS.includes('ebay');
+
 // ── SERVEUR SEUL : QUI EST LE PROPRIÉTAIRE DE L'INSTALLATION ? ─────────────────────────────────────────────────────
 // Deux preuves, chacune suffit (aucune ne vient du navigateur) :
 //   1. `vrm_acces` lu AU NOM du vendeur (son jeton) : la base compare `auth.uid()` à `vrm_reglages.proprietaire`
@@ -63,4 +70,14 @@ export function estProprietaireInstallation({ uid = '', acces = undefined, env =
 }
 
 // Les phrases (le texte de l'écran passe par tr() dans l'app ; celle-ci est le repli du serveur).
-export const PHRASE_BIENTOT = 'Leboncoin, Vestiaire Collective et eBay arrivent bientôt dans VRM : pour l’instant, VRM sert Vinted. Rien n’est parti.';
+// (24 déc., ebay-lancement) DÉRIVÉE de PLATEFORMES_POUR_TOUS (aucune 2e liste) : eBay ouvert ⇒ « Leboncoin et Vestiaire
+// Collective arrivent bientôt dans VRM : pour l’instant, VRM sert Vinted et eBay. »
+const NOMS_PO = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay' };
+const enListe = (l) => (l.length <= 1 ? l.join('') : l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1]);
+export function phraseBientot() {
+  const fermees = PLATEFORMES_TOUTES_PO.filter((p) => !PLATEFORMES_POUR_TOUS.includes(p)).map((p) => NOMS_PO[p]);
+  const ouvertes = PLATEFORMES_TOUTES_PO.filter((p) => PLATEFORMES_POUR_TOUS.includes(p)).map((p) => NOMS_PO[p]);
+  if (!fermees.length) return 'Cette plateforme n’est pas ouverte à ton compte. Rien n’est parti.';
+  return `${enListe(fermees)} ${fermees.length > 1 ? 'arrivent' : 'arrive'} bientôt dans VRM : pour l’instant, VRM sert ${enListe(ouvertes)}. Rien n’est parti.`;
+}
+export const PHRASE_BIENTOT = phraseBientot();

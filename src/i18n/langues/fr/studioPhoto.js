@@ -44,6 +44,7 @@ export default {
   "sp.m.illisible": "La photo n’a pas pu être lue — rien n’a été rangé. Réessaie.",
   "sp.m.lectureKo": "La base n’a pas répondu : je n’ai rien rangé (pour ne pas effacer les photos déjà là). Réessaie.",
   "sp.m.ecritureKo": "La photo n’a pas pu être enregistrée — réessaie.",
+  "sp.m.rangeeBase": "Rangée dans la base : stockage pas encore prêt.",
   "sp.m.plein": "Cette paire a déjà {n} photos : retire-en une pour en ranger une autre.",
   "sp.m.plein.art": "Cet article a déjà {n} photos : retire-en une pour en ranger une autre.",
   "sp.m.rangee": "Photo rangée pour la paire N°{num}.",

@@ -3,9 +3,9 @@
 //  (outils/ia-trois-idees/, esbuild, hors paquet de prod) sur des données INVENTÉES. 390 px tactile et 1512 px, clair et sombre.
 //   D1 faux problème de livraison ⇒ drapeau « prudence » ; D2 pression seule ⇒ « douteux » ; D3 acheteur normal ⇒ rien ;
 //   L1 litige ⇒ brouillon avec le suivi, aucune promesse de remboursement ; L2 rien n'est mis dans la réponse sans SON toucher ;
-//   M1 « Au meilleur moment » : un créneau, son toucher pose un moment DANS le créneau ; M2 12 ventes ⇒ aucun conseil, dit ;
+//   M  (24 déc.) « Au meilleur moment » RETIRÉ : M0 rien de lui n'est rendu ;
 //   P1 la photo nette est PROPOSÉE en premier ; P2 son « En premier » change l'ordre (rien avant) ;
-//   G1 cinq façons, un résumé ; G2 rien n'est lancé sans SON toucher ; G3 son toucher lance UNE fois ;
+//   G1 quatre façons, un résumé ; G2 rien n'est lancé sans SON toucher ; G3 son toucher lance UNE fois ;
 //   V  rien ne déborde, cibles ≥ 44 px ; captures dans $SHOTS (à regarder).
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -62,8 +62,7 @@ const servir = (dossier) => new Promise((ok) => { const s = http.createServer((r
         d2: document.querySelector('[data-banc-conv="pression"] [data-ia3-drapeau]')?.getAttribute('data-ia3-drapeau'),
         d3: !!document.querySelector('[data-banc-conv="normal"] [data-ia3-drapeau]'),
         lit: document.querySelector('[data-ia3-brouillon]')?.textContent || '',
-        mm: document.querySelector('[data-banc-mm="ok"] [data-ia3-mm]')?.getAttribute('data-ia3-mm'), nCren: document.querySelectorAll('[data-banc-mm="ok"] [data-ia3-creneau]').length,
-        peu: document.querySelector('[data-banc-mm="peu"] [data-ia3-mm]')?.getAttribute('data-ia3-mm'),
+        mm: document.querySelectorAll('[data-ia3-mm]').length,
         couv: document.querySelector('[data-ia3-couv]')?.getAttribute('data-ia3-couv-k'), ordre: document.querySelector('[data-banc-photos]')?.getAttribute('data-banc-photos'),
         modes: document.querySelectorAll('[data-ia3-pg-mode]').length, resume: document.querySelector('[data-ia3-pg-resume]')?.textContent || '',
         lance: window.__lance.length, reponse: window.__reponse.length, choisi: window.__choisi.length,
@@ -75,20 +74,15 @@ const servir = (dossier) => new Promise((ok) => { const s = http.createServer((r
       dit(!etat.d3, 'D3 acheteur normal ⇒ aucun drapeau');
       dit(etat.lit.includes('MR12345678') && /Aucun défaut/.test(etat.lit) && !/rembours/i.test(etat.lit), 'L1 brouillon : suivi, aucun défaut déclaré, aucune promesse', etat.lit.slice(0, 200));
       dit(etat.reponse === 0, 'L2 rien dans la réponse sans son toucher');
-      dit(etat.mm === 'ok' && etat.nCren >= 1, 'M1 au meilleur moment : un créneau proposé');
-      dit(etat.peu === 'peu', 'M2 12 ventes ⇒ aucun conseil, et c’est dit');
+      dit(etat.mm === 0, 'M1 « au meilleur moment » retiré (23 déc.) : aucun créneau proposé');
       dit(etat.couv === 'k2' && etat.ordre === 'k1,k2', 'P1 la photo nette est PROPOSÉE, l’ordre pas encore changé', etat);
-      dit(etat.modes === 5 && /20 annonces/.test(etat.resume), 'G1 cinq façons et un résumé', etat.resume);
+      dit(etat.modes === 4 && /20 annonces/.test(etat.resume), 'G1 quatre façons et un résumé', etat.resume);
       dit(etat.lance === 0 && etat.choisi === 0, 'G2 rien n’est lancé ni choisi sans son toucher');
       dit(etat.largeur <= etat.vue, 'V rien ne déborde', [etat.largeur, etat.vue]);
       dit(!etat.petits.length, 'V cibles ≥ 44 px', etat.petits);
       dit(!erreurs.length, 'aucune erreur de page', erreurs);
       await page.screenshot({ path: path.join(SHOTS, `ia3-${L}-${T}.png`), fullPage: true });
       // Les gestes.
-      await page.click('[data-banc-mm="ok"] [data-ia3-creneau]');
-      const t = await page.evaluate(() => window.__choisi[0]);
-      const d = new Date(t);
-      dit(d.getDay() === 0 && d.getHours() >= 18 && d.getHours() < 21, 'M1b son toucher pose un moment DANS le créneau (dimanche 18-21 h)', String(d));
       await page.click('[data-ia3-couv-oui]');
       dit((await page.getAttribute('[data-banc-photos]', 'data-banc-photos')) === 'k2,k1', 'P2 son « En premier » met la photo nette en premier');
       await page.click('[data-ia3-litige-utiliser]');

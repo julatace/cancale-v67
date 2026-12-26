@@ -16,18 +16,25 @@
 .vrm-ab-mail-txt small { display: block; font-size: 13px; color: var(--n-encre-2, #9A9AA2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vrm-ab-mail time { align-self: flex-start; margin-top: 14px; font-size: 12px; color: var(--n-encre-2, #9A9AA2); }
 .vrm-ab-scene { position: absolute; left: 0; right: 0; top: 34%; display: flex; justify-content: center; }
-.vrm-ab-lab { position: relative; width: min(320px, calc(100vw - 48px)); box-sizing: border-box; border-radius: 16px; padding: 14px 16px; opacity: 0;
-  background: #F6F7F8; color: #111418; box-shadow: 0 30px 60px -16px rgba(0,0,0,.6), 0 0 0 1px rgba(0,0,0,.06); will-change: transform, opacity; }
-.vrm-ab-lab-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; letter-spacing: .02em; }
-.vrm-ab-lab-tete b { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vrm-ab-lab-tete span { font-size: 11px; font-weight: 600; color: #5B636E; white-space: nowrap; }
-.vrm-ab-barres { display: block; width: 100%; height: 34px; margin: 10px 0 8px; fill: #111418; }
-.vrm-ab-lab-pied { display: flex; align-items: center; gap: 10px; border-top: 1px dashed rgba(0,0,0,.18); padding-top: 10px; }
-.vrm-ab-vignette { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; flex: none; background: #E3E6EA; }
-.vrm-ab-lab-txt { min-width: 0; flex: 1; }
-.vrm-ab-t1 { font-size: 13px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.vrm-ab-t2 { font-size: 12px; color: #5B636E; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.vrm-ab-no { margin-left: auto; white-space: nowrap; font-size: 20px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+/* (24 déc.) La carte : à gauche le MODÈLE du bordereau du transporteur (papier 10 × 15, léger relief), à droite l'article et le N°. */
+.vrm-ab-lab { position: relative; width: min(340px, calc(100vw - 40px)); box-sizing: border-box; border-radius: 18px; padding: 12px; opacity: 0;
+  display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 12px; align-items: stretch;
+  background: #F2F3F5; color: #111418; box-shadow: 0 30px 60px -16px rgba(0,0,0,.6), 0 0 0 1px rgba(0,0,0,.06); will-change: transform, opacity; }
+.vrm-ab-papier { position: relative; width: 128px; aspect-ratio: 2 / 3; border-radius: 4px; overflow: hidden; background: #FFFFFF;
+  box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 0 0 .5px rgba(0,0,0,.14), 0 6px 14px -6px rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.12); }
+/* le grain du papier : un reflet doux, la marque d'une feuille */
+.vrm-ab-papier::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(160deg, rgba(255,255,255,.18), rgba(255,255,255,0) 30%, rgba(0,0,0,.04) 100%); }
+.vrm-ab-modele { display: block; width: 100%; height: 100%; transform-origin: 50% 0; }
+.vrm-ab-info { min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 2px 0; }
+.vrm-ab-lab-tete { display: flex; align-items: center; gap: 8px; font-size: 13px; letter-spacing: .01em; min-width: 0; }
+.vrm-ab-lab-tete b { font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vrm-ab-article { display: flex; align-items: center; gap: 10px; min-width: 0; border-top: 1px dashed rgba(0,0,0,.18); padding-top: 8px; }
+.vrm-ab-vignette { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; flex: none; background: #E3E6EA; }
+.vrm-ab-t1 { font-size: 13px; font-weight: 650; line-height: 1.25; min-width: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.vrm-ab-t2 { font-size: 12px; color: #4F5761; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vrm-ab-no { margin-top: auto; white-space: nowrap; font-size: 24px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.vrm-ab-legende { font-size: 11px; color: #5B636E; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vrm-ab-plus { position: absolute; top: -10px; right: -10px; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border-radius: 14px;
   display: grid; place-items: center; font-size: 13px; font-weight: 750; font-variant-numeric: tabular-nums; color: #fff; background: var(--n-accent, #3D4B5B); }
 .vrm-ab-robot { position: absolute; left: 16px; bottom: calc(96px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 10px; opacity: 0; }

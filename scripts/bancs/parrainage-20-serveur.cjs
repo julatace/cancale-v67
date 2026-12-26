@@ -134,7 +134,7 @@ const SCH = {
   partenaires: { uniques: [['id'], ['code'], ['jeton_empreinte']], defauts: { id: () => crypto.randomUUID(), pause_le: null, coupon: null, compte: null, contact: null } },
   partenaire_filleuls: { uniques: [['filleul']] }, partenaire_commissions: { uniques: [['facture']] }, partenaire_annulations: { uniques: [['cle', 'signal']] }, partenaire_versements: {},
   parrainage_gains: { uniques: [['facture']], defauts: { credite_le: null, credit_centimes: null },
-    verifier: (l) => (l.montant_centimes * 5 > l.facture_centimes ? 'plus de 20 %' : Date.parse(l.due_le) < Date.parse(l.paye_le) + 14 * J ? 'due' : (!!l.annulee_le) !== (!!l.annulee_raison) ? 'annulee' : '') },
+    verifier: (l) => (l.montant_centimes * 5 > l.facture_centimes ? 'plus de 20 %' : Date.parse(l.due_le) < Date.parse(l.paye_le) + 30 * J ? 'due' : (!!l.annulee_le) !== (!!l.annulee_raison) ? 'annulee' : '') },
   parrainage_annulations: { uniques: [['cle', 'signal']] },
   parrainage_choix: { defauts: { id: () => crypto.randomUUID() } },
   parrainage_iban: { uniques: [['parrain']] },
@@ -198,7 +198,7 @@ const evt = (type, objet) => JSON.stringify({ id: 'evt_p20_' + (++nEvt), object:
 const S = (ms) => Math.floor(ms / 1000);
 let nFac = 0;
 const facture = (client, o = {}) => {
-  const id = o.id || 'in_p20x' + (++nFac); const le = o.le || NOW - 20 * J;
+  const id = o.id || 'in_p20x' + (++nFac); const le = o.le || NOW - 38 * J;
   return { id, object: 'invoice', status: 'paid', currency: 'eur', customer: client, amount_paid: o.montant ?? 1699, total: o.montant ?? 1699,
     billing_reason: o.motif || 'subscription_cycle', created: S(le), status_transitions: { paid_at: S(le), finalized_at: S(le) },
     parent: { type: 'subscription_details', subscription_details: { subscription: 'sub_' + client.slice(4), metadata: {} } },
@@ -251,7 +251,7 @@ const facture = (client, o = {}) => {
     dit(R.decisionGain({ facture: facture('cus_x', { motif: 'subscription_update' }), parrainage: PARR }).rien === 'motif', 'une régularisation (update) ⇒ rien');
     dit(R.decisionGain({ facture: facture('cus_x', { le: NOW - 50 * J }), parrainage: PARR }).rien === 'avant-rattachement', 'payée avant le rattachement ⇒ rien (pas rétroactif)');
     dit(R.decisionGain({ facture: facture('cus_x'), parrainage: { ...PARR, refus: 'meme-carte' } }).rien === 'refuse', 'filleul refusé par la règle anti-abus ⇒ rien');
-    dit(Date.parse(d.creer.due_le) - Date.parse(d.creer.paye_le) === 14 * J, 'dû 14 jours après le paiement');
+    dit(Date.parse(d.creer.due_le) - Date.parse(d.creer.paye_le) === 30 * J, 'dû 30 jours après le paiement (23 déc.)');
     dit(R.gainNet({ montant_centimes: 339, facture_centimes: 1699, rembourse_centimes: 1000 }) === 139, 'partiel : 3,39 × 6,99 / 16,99 = 1,39 € (inférieur)');
     dit(R.creditSemaine === undefined && R.JOURS_OFFERTS === undefined, '(22 déc.) plus de semaine offerte : ni JOURS_OFFERTS, ni creditSemaine');
     dit(R.ibanPropre('FR76 3000 6000 0112 3456 7890 189') === 'FR7630006000011234567890189' && R.ibanPropre('FR76 3000 6000 0112 3456 7890 188') === '', 'IBAN : clé mod 97 vérifiée (un chiffre faux ⇒ refusé)');
@@ -269,7 +269,7 @@ const facture = (client, o = {}) => {
     A = await couple();
     const essai = await webhook('invoice.paid', facture(A.cf, { montant: 0, motif: 'subscription_create', le: NOW - 27 * J }));
     dit(essai.code === 200 && gains().length === 0 && !(soldes[A.cf] || []).length, "la facture à 0 € de l'essai : ni gain, ni crédit");
-    const f1 = facture(A.cf, { id: 'in_a1', le: NOW - 20 * J });
+    const f1 = facture(A.cf, { id: 'in_a1', le: NOW - 38 * J });
     const w = await webhook('invoice.paid', f1);
     const g = gains((x) => x.facture === 'in_a1')[0];
     dit(w.code === 200 && g && g.montant_centimes === 339 && g.parrain === A.p && g.filleul === A.f, '1er paiement 16,99 € : un gain de 3,39 € au parrain', JSON.stringify(w.corps));
@@ -280,7 +280,7 @@ const facture = (client, o = {}) => {
     const avant = JSON.stringify([gains().length, sf.length, sp.length]);
     await webhook('invoice.paid', f1); await webhook('invoice.paid', f1);
     dit(JSON.stringify([gains().length, (soldes[A.cf] || []).length, (soldes[A.cp] || []).length]) === avant, 'le même webhook rejoué deux fois : rien de plus (ni gain, ni crédit)');
-    await webhook('invoice.paid', facture(A.cf, { id: 'in_a2', le: NOW - 16 * J, montant: 1999, motif: 'subscription_cycle' }));
+    await webhook('invoice.paid', facture(A.cf, { id: 'in_a2', le: NOW - 35 * J, montant: 1999, motif: 'subscription_cycle' }));
     dit(gains((x) => x.facture === 'in_a2')[0].montant_centimes === 399 && (soldes[A.cf] || []).length === 0, '2e facture (Pro 19,99 €) : 3,99 € au parrain, aucun crédit au filleul');
   });
 
@@ -337,7 +337,8 @@ const facture = (client, o = {}) => {
     const c = await choisir(E.p, 'virement');
     dit(c.code === 200 && c.corps.mode === 'virement', 'le parrain choisit « virement »');
     db.t.parrainage_choix.forEach((x) => { if (x.parrain === E.p) x.le = iso(NOW - 60 * J); });
-    for (let i = 1; i <= 15; i++) await webhook('invoice.paid', facture(E.cf, { id: 'in_ev' + i, le: NOW - (40 - i) * J + 3600000 }));
+    for (const l of db.t.parrainages) if (l.filleul === E.f) l.inscrit = iso(NOW - 70 * J);   // (23 déc.) dus 30 jours après
+    for (let i = 1; i <= 15; i++) await webhook('invoice.paid', facture(E.cf, { id: 'in_ev' + i, le: NOW - (60 - i) * J + 3600000 }));
     const v = await vue(E.p);
     dit(!(soldes[E.cp] || []).some((t) => /^gain:/.test(t.metadata.vrm_parrainage || '')), 'virement : rien chez Stripe');
     dit(v.gains.chiffres.aVerserCentimes === 5085 && v.gains.chiffres.virementPret, '15 × 3,39 € = 50,85 € dus, au-dessus du seuil de 50 €', JSON.stringify(v.gains.chiffres).slice(0, 200));
@@ -378,7 +379,7 @@ const facture = (client, o = {}) => {
     // Il repasse en « crédit » : seuls les gains dus APRÈS ce choix vont sur son solde.
     await choisir(E.p, 'credit');
     db.t.parrainage_choix.forEach((x) => { if (x.parrain === E.p && x.mode === 'credit') x.le = iso(NOW - 5 * J); });
-    await webhook('invoice.paid', facture(E.cf, { id: 'in_e7', le: NOW - 15 * J }));
+    await webhook('invoice.paid', facture(E.cf, { id: 'in_e7', le: NOW - 31 * J }));
     await vue(E.p);
     const ce = (soldes[E.cp] || []).filter((t) => /^gain:/.test(t.metadata.vrm_parrainage || ''));
     dit(ce.length === 1 && ce[0].metadata.vrm_parrainage === 'gain:in_e7', 'retour au crédit : seul le gain dû après le changement part sur le solde (aucun versé ne repart)', JSON.stringify(ce.map((t) => t.metadata.vrm_parrainage)));
@@ -389,7 +390,7 @@ const facture = (client, o = {}) => {
   await essaie('Q11 réglé jamais repris ; plus abonné ⇒ virement', async () => {
     const F = await couple();
     const credStripe = () => -(soldes[F.cp] || []).filter((t) => /^gain:/.test(t.metadata.vrm_parrainage || '')).reduce((s, t) => s + t.amount, 0);
-    await webhook('invoice.paid', facture(F.cf, { id: 'in_k1', pi: 'pi_k1', le: NOW - 20 * J }));
+    await webhook('invoice.paid', facture(F.cf, { id: 'in_k1', pi: 'pi_k1', le: NOW - 38 * J }));
     await vue(F.p);
     dit(credStripe() === 339 && gains((x) => x.facture === 'in_k1')[0].credite_le, 'un gain dû : 3,39 € crédités chez Stripe', credStripe());
     await webhook('refund.created', { id: 're_k1', object: 'refund', amount: 1000, charge: 'ch_k1', payment_intent: 'pi_k1', status: 'succeeded' });
@@ -407,12 +408,13 @@ const facture = (client, o = {}) => {
     dit(pur[0].etat === 'a-verser', 'la règle : en « crédit » mais plus abonné ⇒ à verser (même avant que le choix soit ajouté)', pur[0].etat);
     await webhook('invoice.paid', facture(F.cf, { id: 'in_k2', pi: 'pi_k2', le: NOW - 2 * J }));
     await webhook('charge.refunded', { id: 'ch_k2', object: 'charge', amount_refunded: 1699, payment_intent: 'pi_k2' });
-    dit(gains((x) => x.facture === 'in_k2')[0].annulee_raison === 'remboursement', 'pas encore réglé (14 j) puis remboursé : annulé');
+    dit(gains((x) => x.facture === 'in_k2')[0].annulee_raison === 'remboursement', 'pas encore réglé (30 j) puis remboursé : annulé');
     // Versé (virement) puis remboursé : reste versé, aucun « trop versé ».
     const G = await couple();
     await choisir(G.p, 'virement');
     db.t.parrainage_choix.forEach((x) => { if (x.parrain === G.p) x.le = iso(NOW - 60 * J); });
-    for (let i = 1; i <= 15; i++) await webhook('invoice.paid', facture(G.cf, { id: 'in_gv' + i, pi: 'pi_gv' + i, le: NOW - (40 - i) * J + 3600000 }));
+    for (const l of db.t.parrainages) if (l.filleul === G.f) l.inscrit = iso(NOW - 70 * J);   // (23 déc.) dus 30 jours après
+    for (let i = 1; i <= 15; i++) await webhook('invoice.paid', facture(G.cf, { id: 'in_gv' + i, pi: 'pi_gv' + i, le: NOW - (60 - i) * J + 3600000 }));
     await appel({ method: 'POST', mode: 'partenaires', headers: session(JULIEN), corps: { action: 'verse-parrain', parrain: G.p, centimes: 5085, le: iso(NOW).slice(0, 10) } });
     await webhook('charge.refunded', { id: 'ch_gv1', object: 'charge', amount_refunded: 1699, payment_intent: 'pi_gv1' });
     const vg = await vue(G.p);
@@ -420,7 +422,7 @@ const facture = (client, o = {}) => {
     // Le parrain n'est plus abonné : rien sur un solde Stripe, ses gains passent en virement, l'écran le dit.
     const H = await couple();
     abonne(H.p, H.cp, 'canceled');
-    await webhook('invoice.paid', facture(H.cf, { id: 'in_h1', le: NOW - 20 * J }));
+    await webhook('invoice.paid', facture(H.cf, { id: 'in_h1', le: NOW - 38 * J }));
     const vh = await vue(H.p);
     dit(!(soldes[H.cp] || []).some((t) => /^gain:/.test(t.metadata.vrm_parrainage || '')), 'plus abonné : aucun crédit posé sur un solde qui ne servira plus');
     dit(vh.gains.abonne === false && vh.gains.mode === 'virement' && vh.gains.chiffres.historique[0].etat === 'a-verser' && vh.gains.chiffres.aVerserCentimes === 339 && !vh.gains.chiffres.virementPret, 'ses gains passent en virement (3,39 €, sous 50 € : pas encore prêt), l’écran le dit', JSON.stringify({ a: vh.gains.abonne, m: vh.gains.mode, h: vh.gains.chiffres.historique[0] && vh.gains.chiffres.historique[0].etat }));
@@ -449,7 +451,7 @@ const facture = (client, o = {}) => {
     sousc(F[0], 'cus_q1', 'active', 'solo'); sousc(F[1], 'cus_q2', 'active', 'pro'); sousc(F[2], 'cus_q3', 'trialing', 'pro', iso(NOW + 4 * J));
     sousc(F[4], 'cus_q5', 'canceled', 'solo', iso(NOW - 5 * J));
     await webhook('invoice.paid', facture('cus_q1', { id: 'in_q1a', le: NOW - 30 * J })); await webhook('invoice.paid', facture('cus_q1', { id: 'in_q1b', le: NOW - 3 * J }));
-    await webhook('invoice.paid', facture('cus_q2', { id: 'in_q2a', montant: 1999, le: NOW - 20 * J }));
+    await webhook('invoice.paid', facture('cus_q2', { id: 'in_q2a', montant: 1999, le: NOW - 38 * J }));
     await webhook('invoice.paid', facture('cus_q5', { id: 'in_q5a', le: NOW - 35 * J }));
     const brut = (await appel({ mode: 'parrainage', headers: session(P) })).corps;
     const g = brut.gains, fl = g && g.filleuls;

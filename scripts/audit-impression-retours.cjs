@@ -86,7 +86,10 @@ const importer = (p) => import('file://' + path.join(R, p));
     dit(lt && !/Retours|retour/i.test(lt), 'W1 `lignesLotTous` (ventes : bouton, « à envoyer », `vrm_colis_prets`) ne contient aucun retour');
     dit(/v\.lot = r\.partent/.test(app) && /resumeLot\(lignesLotTous\(\)\)/.test(app), 'W2 `vrm_colis_prets.lot` reste le compte des VENTES');
     dit(/const lignesLotImpression = \(\) => \[\.\.\.lignesLotTous\(\), \.\.\.lignesRetoursImpr\(\)\];/.test(app), 'W3 le lot imprimé = les ventes PUIS les retours');
-    const li = corps('lancerImpression');
+    // (24 déc., relecture avant impression) `lancerImpression` relit d'abord les ventes puis passe la main à
+    // `lancerImpressionLu` (mêmes options, donc les retours choisis) : la règle se juge dans celle qui bâtit le lot.
+    const l0 = corps('lancerImpression'), lu = corps('lancerImpressionLu');
+    const li = lu && /lancerImpressionLu\(\w+, format, tampons, opts\)/.test(l0) ? lu : l0;
     dit(/retoursChoisis\(/.test(li) && /choisiesV/.test(li), 'W4 `lancerImpression` ajoute les retours choisis aux ventes (jamais dans leur compte)');
     dit(/if \(it\.retour\) \{ impIt\.retour = true;/.test(app) && /choisir: it\.retour \? null/.test(app), 'W5 un item de retour prend le cartouche RETOUR (ni le tampon choisi d’une vente, ni l’aperçu)');
     dit(/const cartoucheTampon = \(bold, reg, numero, titre, v, retour = false\)/.test(app) && /if \(c\.cadre\)/.test(app), 'W6 le cartouche RETOUR existe (mot en grand, cadre noir)');

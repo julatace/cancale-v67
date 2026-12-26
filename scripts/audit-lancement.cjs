@@ -44,7 +44,12 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
       // (7 déc., fix-premiere-connexion) la langue des e-mails de compte = celle affichée (src/ecrans/Connexion.jsx).
       'langueInscription'];
     const appels = [];
-    const ctx = vm.createContext({ paysLu: () => null /* (22 déc.) aucun pays confirmé ici */, AbortController, setTimeout, clearTimeout,
+    // (23 déc., train 7 — international-ebay) langueInscription passe par LA règle `langueDesMails` (src/langueCompte.js) :
+    // la VRAIE fonction, choix de langue fermé comme en production (CHOIX_LANGUE_OUVERT = false), navigateur français.
+    const LC = await import('file://' + path.join(R, 'src', 'langueCompte.js'));
+    const I18 = lire('src/i18n/index.js') || '';
+    const choixOuvert = /CHOIX_LANGUE_OUVERT\s*=\s*true/.test(I18);
+    const ctx = vm.createContext({ langueDesMails: (o) => LC.langueDesMails({ ...o, nav: 'fr-FR' }), langueChoisie: () => null, choixLangueOuvert: () => choixOuvert, paysLu: () => null /* (22 déc.) aucun pays confirmé ici */, AbortController, setTimeout, clearTimeout,
       SUPABASE_URL: 'https://base.test', SUPABASE_KEY: 'cle-publique', AUTH: { session: { access_token: 'a.b.c' } },
       writeSession: () => {}, sessionFrom: (x) => x, encodeURIComponent, JSON, String, Promise,
       // src/captcha.js tel qu'il est livré (clé de site vide : rien ne change)
@@ -125,7 +130,8 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
       return rep({}, 404);
     };
     process.env.STRIPE_SECRET_KEY = 'sk_test_banc';
-    const compte = (await import('file://' + path.join(R, 'api', 'compte.js'))).default;
+    let compte = (await import('file://' + path.join(R, 'api', 'compte.js'))).default;
+  { const __D = await import('file://' + path.join(R, 'api', '_lib', 'debit-vendeur.js')); const __c = compte; if (typeof __c === 'function') compte = (...a) => { if (__D._viderDebits) __D._viderDebits(); return __c(...a); }; }   // (train app 7, frein par vendeur de charge-24dec) le banc rejoue la route des dizaines de fois : le frein vidé avant chaque appel.
     // 22 oct. — le paiement ne s'ouvre qu'avec des mentions de l'éditeur
     // complètes (api/_lib/mentions-legales.js) : on les REMPLIT ici, avec des
     // valeurs inventées, pour juger le reste. Le refus « mentions vides » a son
@@ -139,7 +145,7 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
     dit(r0.code === 400 && r0.corps && r0.corps.erreur === 'cgv' && !appelsStripe.some((x) => x.chemin === 'checkout/sessions'),
       'sans la case « j’accepte les CGV » cochée dans VRM : 400, aucune session de paiement', `HTTP ${r0.code} · ${r0.corps && r0.corps.erreur}`);
     appelsStripe.length = 0;
-    const r1 = await faire({ cgv: true, accesImmediat: true });
+    const r1 = await faire({ cgv: true, plateforme: 'vinted', accesImmediat: true });
     const s = appelsStripe.find((x) => x.chemin === 'checkout/sessions');
     const corps = (s && s.corps) || '';
     dit(r1.code === 200 && /consent_collection\[terms_of_service\]=required/.test(corps), 'la session de paiement exige la case « j’accepte les CGV » (required)', `HTTP ${r1.code}`);
@@ -152,12 +158,12 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
     dit(/subscription_data\[metadata\]\[cgv_version\]=\d{4}-\d{2}-\d{2}/.test(corps) && /subscription_data\[metadata\]\[cgv_acceptees_le\]=\d{4}-\d{2}-\d{2}T/.test(corps) && vers === majIso,
       'l’acceptation est DATÉE et rangée dans l’abonnement, avec la version des CGV (= leur date de mise à jour)', `version ${vers} · CGV du ${majIso}`);
     refusCgv = true; appelsStripe.length = 0;
-    const r2 = await faire({ cgv: true, accesImmediat: true });
+    const r2 = await faire({ cgv: true, plateforme: 'vinted', accesImmediat: true });
     const re = appelsStripe.filter((x) => x.chemin === 'checkout/sessions');
-    // 1er appel refusé (case de Stripe impossible), 2e SANS la case : il ne
-    // reste plus refusé (le banc ne refuse que ce qui demande la case).
-    dit(r2.code === 200 && r2.corps && /checkout\.stripe\.com/.test(r2.corps.url || '') && re.length === 2 && /required/.test(re[0].corps) && !/consent_collection/.test(re[1].corps) && /cgv_acceptees_le/.test(re[1].corps),
-      'Stripe ne sait pas encore afficher sa case (adresse des CGV absente) : le paiement s’ouvre quand même, les CGV ayant été acceptées dans VRM', `${re.length} appel(s)`);
+    // (24 déc., claude/retractation-24dec) La case de Stripe porte le consentement complet (accès immédiat, part non
+    // écoulée dans les 14 jours, fin de période sans remboursement) : sans elle, AUCUN paiement (le repli sans case est retiré).
+    dit(r2.code === 503 && r2.corps && r2.corps.erreur === 'case-cgv-stripe' && !r2.corps.url && re.length === 1 && /required/.test(re[0].corps),
+      'Stripe ne sait pas encore afficher sa case (adresse des CGV absente) : le paiement est REFUSÉ, jamais ouvert sans la case', `HTTP ${r2.code} · ${re.length} appel(s)`);
   });
   // ⚠️ LE PRIX DES CGV, UNE SEULE VALEUR (11 octobre : 12,99 €). Le serveur
   //    n'ouvre le paiement que si Stripe dit `PRIX_CGV` (api/compte.js) ; l'app
@@ -172,11 +178,12 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
     // (22 déc., grille 10 / 20 / 25 €) TROIS offres payantes, chacune UN prix, écrit dans l'encadré ET dans son article :
     //    10 € (`extension`, PRIX_EXTENSION_CGV) · 20 € (`pro`, PRIX_PRO_CGV = PRIX_CGV, la référence) · 25 € (`illimite`, PRIX_ILLIMITE_CGV).
     const enEuros = (c) => (c / 100).toFixed(2).replace('.', ',');
-    const art = (motif) => [...cgv.matchAll(new RegExp('Offre à (\\d+,\\d{2}) € par mois : ' + motif, 'g'))].map((m) => m[1]);
-    const extCgv = art('une plateforme, sans intelligence artificielle'), proCgv = art('une plateforme, tout VRM'), illCgv = art('toutes les plateformes, tout VRM');
-    const tousOffre = [...cgv.matchAll(/offre à (\d+,\d{2}) € par mois/gi)].map((m) => m[1]);
+    // (23 déc., essentiel-leger, Julien) les articles portent les noms « Essentiel » (9,99 €) et « Tout VRM » (19,99 €) : « Offre Essentiel à 9,99 € par mois : Vinted ou eBay… ».
+    const art = (motif) => [...cgv.matchAll(new RegExp('Offre (?:Essentiel |Tout VRM )?à (\\d+,\\d{2}) € par mois : ' + motif, 'g'))].map((m) => m[1]);
+    const extCgv = art('(?:une plateforme, sans intelligence artificielle|Vinted ou eBay, au choix, 10 annonces)'), proCgv = art('(?:une plateforme|Vinted ou eBay, au choix), tout VRM'), illCgv = art('toutes les plateformes, tout VRM');
+    const tousOffre = [...cgv.matchAll(/offre (?:Essentiel |Tout VRM )?à (\d+,\d{2}) € par mois/gi)].map((m) => m[1]);
     const compte = (x) => tousOffre.filter((y) => y === x).length;
-    const ancienne = /[Oo]ffre (Une plateforme|Toutes les plateformes|Extension|Tout VRM)\s*(?::|à)\s*\d/.test(cgv);
+    const ancienne = /[Oo]ffre (Une plateforme|Toutes les plateformes|Extension)\s*(?::|à)\s*\d/.test(cgv);   // « Tout VRM » est redevenu un nom d'offre (23 déc., essentiel-leger)
     const [uE, uP, uI] = [extCgv[0], proCgv[0], illCgv[0]];
     const uniques = uP ? [uP] : [], uniquesPro = uniques, uniquesExt = uE ? [uE] : [];
     dit(!ancienne && extCgv.length === 1 && proCgv.length === 1 && illCgv.length === 1 && new Set([uE, uP, uI]).size === 3 && [uE, uP, uI].every((x) => compte(x) >= 2)
@@ -239,7 +246,7 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
     const cles = ['nom', 'forme', 'adresse', 'siret', 'rcs', 'tva', 'email', 'telephone', 'directeur', 'mediateur'];
     const executer = (remplace) => {
       const els = cles.map((k) => ({ k, textContent: '', className: '', innerHTML: '', enfants: [], getAttribute: (a) => (a === 'data-e' ? k : null), appendChild(x) { this.enfants.push(x); } }));
-      const ctx = vm.createContext({ window: {}, document: { querySelectorAll: () => els, createElement: (t) => ({ tag: t, href: '', textContent: '' }) } });
+      const ctx = vm.createContext({ window: {}, document: { documentElement: { getAttribute: () => 'fr' }, querySelectorAll: () => els, createElement: (t) => ({ tag: t, href: '', textContent: '' }) } });   // (24 déc., vitrine-langues) editeur.js lit la langue de la page
       vm.runInContext(remplace ? remplace(src) : src, ctx);
       return els;
     };

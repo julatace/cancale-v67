@@ -28,6 +28,7 @@ const refusPorte = (v) => ({ ok: false, porte: true, raison: texteCourt(v), code
 import { useComptesBloques } from '../compteBloqueEtat.js';
 import { etatLienLu, propositionLu, relierDepuisListe, queSurCeSite, ouvrirLiaison, abonnerLiaison, demanderLiaison } from '../liaisonEtat.js';   // (20 nov.) relier depuis la liste
 import React from 'react';
+import { lireEspacePage } from '../navigation/espaces.js';   // (23 déc.) l'espace d'un site (src/navigation/espaces.js)
 import { useEcranGardeMontre } from '../ecransGardes.jsx';
 import { etatsFiligrane, abonnerEtatsFiligrane, etatFiligraneArticle } from '../filigraneAttente.js';   // (20 déc.) la nouvelle annonce n'est jamais muette
 import { ouvrirLigne, cleLigne } from '../ficheLigne.js';   // (12 déc., onglets-justes) la fiche d'un article s'ouvre par SON identité
@@ -35,7 +36,16 @@ import { lazySur } from '../chargementSur.js';
 import { tr } from '../i18n/index.js';
 import { poserArticlesSneakers, poserPreselectionSneakers } from '../sneakers/stockage.js';   // (28 nov., lot sneakers-cote)
 import VueAnnonces, { FeuilleFait } from '../natif/ecrans/Annonces.jsx';
+// (24 déc., etiquetage-depart) L'emplacement N° de chaque article : le toucher modifie le N° (src/etiquetage/numeroManuelApp.js) ;
+// offre sans numérotation (Gratuit, 9,99 €) ⇒ la feuille propose l'offre à 19,99 € (l'écran des offres, jamais un paiement direct).
+import { poserNumeroManuel, offreNumerosOuverte, annonceVintedDe, clavierNumeroManuel } from '../etiquetage/numeroManuelApp.js';
+import { CLE_LIEN_NUMERO } from '../lienAnnonce.js';   // (24 déc., train ext 19 `numtuile`) ?annonce=<id>&numero=modifier
+import { ouvrirOffres } from '../abonnement/ouvrirOffres.js';
 import { BrouillonsAValider } from '../agir/BrouillonsAValider.jsx';   // (15 déc., republier-modes) « Brouillon prêt · à valider »
+import { prixAVerifier, marquerVu as marquerVuPrix, CLE_PRIX_VERIFIES } from '../prixAVerifier.js';   // (24 déc., proposition 113) prix à vérifier
+import PrixAVerifier from '../PrixAVerifier.jsx';
+import { CLE_PRIX_LUS } from '../historiquePrix.js';
+import { gardeCentimes as gardeCentimesPav } from '../gardePrix.js';   // (15 déc., republier-modes) « Brouillon prêt · à valider »
 // (29 nov., lot en-attente) le dossier « En attente de publication » : chargé à la demande, en tête de la liste.
 import { ouvrirPreparerPhotos } from '../enAttente/preparer.js';   // (1er déc., lot debutant-1) « Publier un article » = un nouvel article
 const DossierEnAttente = lazySur(() => import('../enAttente/EnAttente.jsx'));
@@ -45,6 +55,8 @@ import { planPairesDorment, selectCourbesPlan } from '../pairesDorment.js';
 import { EntreePairesDorment, FeuillePairesDorment } from '../natif/ecrans/PairesDorment.jsx';
 import { issueTexte as issueTexteAgir } from '../agir/Agir.jsx';
 import { BoutonBlanc } from '../natif/v4.jsx';
+import { Bouton } from '../natif/index.js';
+import { useGesteRienLu } from '../rienLu.js';   // (24 déc., nouvel-utilisateur) le geste de « Pas encore lu »
 import { useAucunCompte } from '../aucunCompte.js';   // (17 déc., vendeur-neuf) « Relier un compte » : le MÊME plein blanc que Ventes, Achats, Messages
 import { LogoSite } from '../natif/LogoSite.jsx';   // (25 nov., logo-vinted-pp) le logo du site dans l'en-tête de chaque compte : le MÊME V que sur Ventes (couleur de marque, 20 px) — l'ancien (SelecteurSites, à l'encre) sortait noir
 import { poserSourcePhotosComptes } from '../natif/visuel/photosProfil.js';   // (25 nov.) la photo de profil de chaque compte, une lecture partagée
@@ -79,17 +91,21 @@ import AnnoncesFroides from '../qualite/AnnoncesFroides.jsx';
 // (21 nov., prio-recherche) « À republier en priorité » : LA règle (src/republierPriorite.js), la vue, et ses exclusions.
 import { republierEnPriorite, lireReglagePrio, publierPriorite, CLE_SEUIL_DORMENT, CLE_PAR_JOUR } from '../republierPriorite.js';
 import RepublierPriorite, { usePrioSelection, PleinRepublier } from '../natif/ecrans/RepublierPriorite.jsx';
-// (23 déc., ext-conseils, idée 2 de « Les 8 ») Les meilleures heures PAR COMPTE (heure de Paris, ses ventes prouvées), sous chaque
-// compte de « Republier », et publiées pour le panneau (« Programmer à … ») — src/meilleureHeure/publier.js.
-import { useHeuresComptes } from '../meilleureHeure/publier.js';
-import { LiveStatsCarte as LiveStatsHeures, sbAuth as sbAuthHeures, withOwner as withOwnerHeures } from '../App.jsx';
-const DEP_HEURES = { base: SUPABASE_URL, headers: () => sbAuthHeures(), owner: () => AUTH.user?.id, withOwner: (r) => withOwnerHeures(r) };
+import Stagnantes from '../republier/Stagnantes.jsx';   // (24 déc., republier-stagnantes) « Ces N annonces stagnent » + « Republier ces N »
+import { annoncesStagnantes } from '../republier/stagnantes.js';
+import { CLE_REGLAGE as CLE_REGLAGE_STAG } from '../quoiRepublier.js';
+// (23 déc., finitions-ebay — décision de Julien) Les « meilleures heures » par compte sont RETIRÉES (src/meilleureHeure/ supprimé ;
+// `scripts/audit-sans-meilleure-heure.cjs`). L'heure de republication, c'est LUI qui la choisit.
+import { NE_PAS_TOUCHER_CLE, negociationsPubliees, raisonSelection, cleRaisonSelection, gaProtege } from '../gardesAutomatismes.js';   // (24 déc., propositions 201-212)
+import { CLE_PUB_OSR } from '../offresSansReponse.js';
 import { comptesPersonnels, CLE_ROLES_COMPTES } from '../rolesComptes.js';
 import { enLitigeConnus, abonnerLitiges } from '../litigesEnCours.js';
 import { ACTIONS_EXTENSION, PANNEAU_DE_SELECTION } from '../actionsExtension.js';
 import { plusVue, joursPlusVue, CLE_PLUS_VUE_JOURS } from '../plusVue.js';   // (22 nov., choix 27) « Plus vue depuis N j »
 import { lireRelevesEnLigne } from '../plusVueLecture.js';
 import { propositionsBaisse, noterProposees, avecJamais, CLE_BAISSE_JAMAIS, CLE_BAISSE_PROPOSEES } from '../baisseProposee.js';   // (1er déc., lot baisse-notif)
+import { regleGeneraleApp, PRIX_REF_LIGNE } from '../plancherPrix.js';   // (23 déc.) règle générale, prix de référence
+import { lireLigneVeille } from '../veilleLigne.js';
 import { REGLE_CLE as CLE_REGLE_BAISSE } from '../reglesAuto.js';
 import { BaissesProposees } from '../natif/ecrans/BaissesProposees.jsx';
 import { courbesParCompte, jourParis } from '../essoufflement.js';   // (28 nov.) « S'essouffle » : LA règle (courbes plates, gain estimé)
@@ -108,7 +124,7 @@ const ACTIONS = [
   { cle: 'versBrouillon', libelle: 'egalite.action.versBrouillon', icone: 'archive', etats: ['enligne'], robot: true },
   { cle: 'enLigne', libelle: 'egalite.action.enLigne', icone: 'play', etats: ['brouillon'], robot: true },
   // (17 déc., actions-groupees) « Baisser » : la feuille des actions groupées (src/agir/ActionsGroupees.jsx) — −x % ou −x €, sur
-  // Vinted, Leboncoin et Vestiaire (la file `prix`), le PLANCHER jamais franchi (prix mini, sinon achat + 10 % ; sans ⇒ sauté, dit).
+  // Vinted, Leboncoin et Vestiaire (la file `prix`), le PLANCHER jamais franchi (prix mini, sinon ta règle générale ; sans ⇒ sauté, dit).
   { cle: 'baisser', libelle: 'egalite.action.baisser', icone: 'tag', etats: ['enligne'], courante: true, tousSites: true, sites: ['vinted', 'leboncoin', 'vestiaire'] },
   // (17 déc., actions-groupees) « Masquer / Démasquer » (Vinted, la file `masquer` / `afficher`), réversible.
   { cle: 'masquer', libelle: 'ag.action.masquer', icone: 'eyeOff', etats: ['enligne', 'masquee'], groupe: true },
@@ -187,7 +203,7 @@ export async function lireAnnoncesEgalite(accounts, { pause = new Set(), bannis 
       const uid = String(acc.vinted_user_id);
       let r; try { r = await borneLecture(fetchVintedListings(acc, 1, {})); } catch (_) { r = null; }
       const bl = bloqueDe(uid);
-      if (!r || !r.ok) return { uid, pseudo: String(acc.login || acc.username || ''), ok: false, bloque: bl };
+      if (!r || !r.ok) return { uid, pseudo: String(acc.login || acc.username || ''), ok: false, bloque: bl, jamais: !!(r && r.jamais) };
       return { uid, pseudo: String(acc.login || acc.username || ''), ok: true, lu: Number.isFinite(r.lu) ? r.lu : null, enLigne: r.items || [], aConfirmer: r.aConfirmer || [], masquees: r.masquees || [], brouillons: r.brouillons || [],
         bloque: bl, autres: r.autres || [], capte: Number.isFinite(r.capte) ? r.capte : null, soldIds: r.soldIds || [], vendusDressing: r.vendusDressing || [],
         // (22 nov.) « Retirée » : ce que Vinted ne montre plus et qui n'est PAS une vente (fermée sans « sold », absente d'une
@@ -211,7 +227,10 @@ export async function lireAnnoncesEgalite(accounts, { pause = new Set(), bannis 
   ]);
   const journal = load('vrm_liaison_sites', {}) || {};
   const out = [];
-  if (vinted.some((c) => !c.ok && !c.bloque)) manque.push('vinted');
+  // (24 déc., nouvel-utilisateur) Un dressing JAMAIS lu (aucune ligne) n'est pas une lecture ratée : il va dans `jamais` (ses
+  // pseudos), l'écran dit « Pas encore lu » et le geste. Une seule lecture vraiment ratée ⇒ « manque », comme avant.
+  if (vinted.some((c) => !c.ok && !c.bloque && !c.jamais)) manque.push('vinted');
+  const jamais = vinted.filter((c) => !c.ok && !c.bloque && c.jamais).map((c) => c.pseudo || ('#' + c.uid));
   out.push(...annoncesVinted(vinted.map((c) => {
     if (!c.bloque) return c;
     const t = (ms) => (Number.isFinite(ms) ? ms : null);
@@ -268,7 +287,7 @@ export async function lireAnnoncesEgalite(accounts, { pause = new Set(), bannis 
   } else manque.push('vestiaire');
   // (22 nov.) Les ventes Vinted (second temps, après les preuves) : les comptes lus et leurs annonces fermées « vendue ».
   const vendusCtx = { comptes: Object.fromEntries(vinted.filter((c) => c.ok || c.bloque).map((c) => [c.uid, c.pseudo])), dressing: Object.fromEntries(vinted.map((c) => [c.uid, c.vendusDressing || []])) };
-  return { annonces: out, manque, bloques, vendusCtx };
+  return { annonces: out, manque, bloques, vendusCtx, jamais };
 }
 
 // (21 nov.) La DERNIÈRE TRACE d'un compte bloqué, second temps : SES fiches (`vinted_annonce_numeros`, même `accountId`) qu'aucune
@@ -315,6 +334,15 @@ poserSourcePhotosComptes({ lire: (q) => lireTout(q), qui: () => (AUTH.user && AU
 // fiche numérotée, `numeroDeLigne`, src/ficheLigne.js), sinon le N° que la carte de son site a trouvé par identité. La fiche
 // relit le N° au moment du toucher ; une annonce sans fiche ouvre SA carte (titre, photo) qui dit « pas de paire reliée » —
 // jamais une autre paire, jamais une fiche vide. Banc : scripts/bancs/numero-partout.cjs.
+// (24 déc., etiquetage-design) L'ACTION du N° en place, une seule (identité stable : les rangées mémorisées ne se redessinent pas) ;
+// `permis` relu à chaque toucher (la porte de l'offre `numerosVrm`).
+const actionNumero = {
+  get permis() { return offreNumerosOuverte(); },
+  clavier: (a) => clavierNumeroManuel(a),
+  poser: (a, texte) => poserNumeroManuel(a, texte),
+  offre: async () => { const voir = await askConfirm({ title: tr('edp.num.offre'), ok: tr('edp.num.voirOffres') }); if (voir) ouvrirOffres('pro'); },
+  fait: (r) => { try { toast(tr('edp.num.fait', { n: r.numero })); } catch (_) {} },
+};
 export function ouvrirFicheArticle(a) {
   if (!a) return;
   const ann = Array.isArray(a.annonces) ? a.annonces : [];
@@ -488,7 +516,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       const r = noterVuesLues(journal, modele.articles.flatMap((a) => a.annonces.filter((x) => x.etat === 'enligne')));
       if (r.ajoutes) { save(CLE_VUES_LUES, r.journal); journal = r.journal; }
     } catch (_) { /* journal illisible : la publication part sans le gagné du jour */ }
-    publierVuesFavoris(vuesFavorisEnLigne(modele.articles, journal, { manque }), { owner });
+    publierVuesFavoris(vuesFavorisEnLigne(modele.articles, journal, { manque, manqueSites: Array.isArray(lu.manque) ? lu.manque : [] }), { owner });   // (17 déc.) + par site
     publierStockValeur(valeurStockAffiche(modele.articles, { partiel: manque }), { owner });
   }, [modele, lu]);
   const opts = { seuil, maintenant: Date.now(), cle: cleNum };
@@ -596,7 +624,11 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
         n: filtrerArticles(modele.articles, { ...opts, site: c.site, compte: c.compte, etat: filtre.etat }).length };
     });
   }, [modele, comptesA, sitesP.join(','), filtre.etat, seuil, minuteRendu]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const barreSC = modele ? <BarreSitesComptes ecran="annonces" seulCache plusieursFixe={ordiAE ? null : plusieursFixe} total={ordiAE ? nRangeesSite('tous') : nSeg(comptesTous && comptesTous.tous)} sites={sitesBarre} choixSites={sitesP} onSites={poserSites} comptes={optionsComptesA} choixComptes={comptesP} onComptes={poserComptes}/>
+  // (23 déc., navigation par espaces) Dans l'ESPACE d'un site, la plateforme EST l'espace : la rangée ne propose que CE site (une
+  // pilule seule, cachée par `seulCache`) — les comptes restent. Hors espace, rien ne change.
+  const siteEspAE = (lireEspacePage().espace || {}).site || '';
+  const sitesBarreVus = siteEspAE ? sitesBarre.filter((o) => o.cle === siteEspAE) : sitesBarre;
+  const barreSC = modele ? <BarreSitesComptes ecran="annonces" seulCache plusieursFixe={ordiAE ? null : plusieursFixe} total={ordiAE ? nRangeesSite('tous') : nSeg(comptesTous && comptesTous.tous)} sites={sitesBarreVus} choixSites={sitesP} onSites={poserSites} comptes={optionsComptesA} choixComptes={comptesP} onComptes={poserComptes}/>
     // (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») Avant le modèle, la MÊME rangée (Toutes · Comptes, sans site ni
     // nombre) tient sa place : elle arrivait après la liste et poussait tout l'écran de 50 px.
     : <BarreSitesComptes ecran="annonces" total={null} sites={[]} choixSites={[]} onSites={() => {}} comptes={[]} choixComptes={[]} onComptes={() => {}}/>;
@@ -686,13 +718,17 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // ALLUMÉE sur un compte ⇒ rien ici, l'extension baisse déjà). Les NEUVES ouvrent leur période (`vrm_baisse_proposees`,
   // tous ses appareils) et sont données au serveur qui sonne une fois (api/_lib/baisse-notif.js). « Baisser » : SA confirmation
   // avant | après puis LA porte (l'extension, ses plafonds, le prix relu) — sinon le panneau ; « Ne plus proposer » : par identité.
+  // (23 déc.) la base de SA règle générale : le prix de référence de chaque annonce (ligne synchronisée `vrm_prix_ref`, la même
+  //    que l'extension et le serveur eBay). Pas lue ⇒ seul le prix affiché compte (l'extension revérifie au geste).
+  const [prixRefs, setPrixRefs] = React.useState(null);
+  React.useEffect(() => { let vivant = true; lireLigneVeille(PRIX_REF_LIGNE).then((d) => { if (vivant && d && d.refs) setPrixRefs(d.refs); }).catch(() => {}); return () => { vivant = false; }; }, []);
   const baisses = React.useMemo(() => {
     if (!modele || !releves) return [];
     const roles = load(CLE_ROLES_COMPTES, {}) || {};
     return propositionsBaisse(modele.articles, { joursDe: plusVueAnnonce, regles: load(CLE_REGLE_BAISSE, null), jamais: load(CLE_BAISSE_JAMAIS, {}) || {},
-      proposees: load(CLE_BAISSE_PROPOSEES, {}) || {}, comptesExclus: new Set(Object.keys(roles).filter((u) => roles[u] === 'achats')) });
+      proposees: load(CLE_BAISSE_PROPOSEES, {}) || {}, comptesExclus: new Set(Object.keys(roles).filter((u) => roles[u] === 'achats')), regleGenerale: regleGeneraleApp(), prixRefs });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modele, releves, joursPV, tic]);
+  }, [modele, releves, joursPV, tic, prixRefs]);
   React.useEffect(() => {
     const neuves = baisses.filter((p) => !p.deja);
     if (!neuves.length || !lectureUtile(lu) || !AUTH.user?.id) return;
@@ -711,6 +747,26 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // (1er déc., agir-connecte-partout) « Baisser à X € » éteint d'avance quand l'extension n'est pas connectée à CE compte :
   // la même porte que le geste (`agirOuPanneau` ⇒ `agirMaintenant(..., 'file')`), la ligne courte sous le bouton.
   const jugerBaisse = (p) => agirMaintenant('vinted', p.compte, 'baisser', 'file');
+  // (24 déc., proposition 113) « PRIX À VÉRIFIER » : une baisse LUE sur Vinted (journal `vrm_prix_lus`) que VRM n'a pas faite, sous le
+  // prix mini, ×10 (faute de frappe) ou sous le prix d'achat (une information, jamais un plancher) — src/prixAVerifier.js. « Remettre » :
+  // SON toucher confirmé, par la porte (commande `modifier`) ; « C'est voulu » : rangé (`vrm_prix_a_verifier_vus`, tous ses appareils).
+  const [pavVus, setPavVus] = React.useState(() => load(CLE_PRIX_VERIFIES, {}) || {});
+  const prixAVerifierListe = React.useMemo(() => {
+    if (!modele) return [];
+    const F = load('vinted_annonce_numeros', {}) || {};
+    const annonces = [], achats = {};
+    for (const a of modele.articles) for (const x of a.annonces) {
+      if (!x || x.site !== 'vinted' || x.etat !== 'enligne') continue;
+      annonces.push({ id: x.id, uid: x.compte, num: a.numero || x.numero || '', titre: a.titre, photo: x.photo || a.photo || null, prixC: Number.isFinite(x.prix) && x.prix > 0 ? Math.round(x.prix * 100) : null });
+      if (Number.isFinite(a.achat) && a.achat > 0) achats[x.id] = Math.round(a.achat * 100);
+    }
+    return prixAVerifier({ annonces, journal: load(CLE_PRIX_LUS, null), vrm: load('vinted_prix_historique', []) || [], miniDe: (id) => gardeCentimesPav((F[id] || {}).min),
+      achatDe: (id) => (achats[id] != null ? achats[id] : null), vus: pavVus || {} });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modele, pavVus, tic]);
+  const cartePrixAVerifier = prixAVerifierListe.length ? <PrixAVerifier liste={prixAVerifierListe} Photo={PhotoVinted} toast={dire}
+    confirmer={(q) => askConfirm({ title: tr('pav.confirmerTitre'), desc: q, ok: tr('pav.confirmerOk') })}
+    onVu={(x) => { const n = marquerVuPrix(load(CLE_PRIX_VERIFIES, {}) || {}, x.id, x.at); save(CLE_PRIX_VERIFIES, n); setPavVus(n); }}/> : null;
   const carteBaisses = baisses.length ? <BaissesProposees propositions={baisses} euros={(n) => fmt(n)} onBaisser={baisserPropose} onJamais={jamaisPropose}
     juger={jugerBaisse} texteRaison={texteCourt} texteLong={texteRaison}/> : null;
   // La recherche tapée s'affiche tout de suite (`q`) ; les listes suivent en arrière-plan (`qListe`, interruptible).
@@ -718,7 +774,6 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const qPrio = String(qListe || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
   const lignesPrio = prio ? (qPrio ? prio.liste.filter((l) => [l.article.titre, l.numero ? 'n' + l.numero + ' ' + l.numero : '', l.annonce.pseudo].join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(qPrio)) : prio.liste) : [];
   const selPrio = usePrioSelection(lignesPrio);
-  const heuresPrio = useHeuresComptes(React.useContext(LiveStatsHeures), DEP_HEURES);
   // SON toucher sur « Republier N » : l'atelier Republier du PANNEAU de l'extension, sur vinted.fr, ces annonces cochées. Rien ne part d'ici.
   // (24 nov., lot agir-tout) « Republier N » DEPUIS VRM (la file, UNE confirmation, au nom du compte de la sélection) ;
   // la porte dit non ⇒ le panneau (gardé lui aussi, il dit pourquoi).
@@ -727,13 +782,27 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // (1er déc., agir-connecte-partout) Republier, sur CE compte : par la file (VRM) ou par le panneau — sinon éteint d'avance.
   // (14 déc., republier-main-cote) Plus éteint d'avance : « à la main » ne demande pas l'extension ; le CHOIX dit si elle peut agir.
   const porteRepub = () => null;
+  // (24 déc., republier-stagnantes — Julien : « un bouton republier en un clic pour remonter les annonces qui stagnent ») LA règle
+  // `quoiRepublier` (ancienneté, vues, favoris LUS ; son réglage `vrm_quoi_republier`), par compte, au plus le plafond du jour de
+  // l'extension. « Republier ces N » = le MÊME chemin que « Republier N » : l'atelier (ChoixRepublier), SES réglages, SA confirmation.
+  const stagnantesRes = React.useMemo(() => {
+    if (!modele) return null;
+    const roles = load(CLE_ROLES_COMPTES, {}) || {};
+    const exclus = new Set([...Object.keys(roles).filter((u) => roles[u] === 'achats' || roles[u] === 'perso'), ...(pauseCB || []), ...(bannisCB || [])].map(String));
+    let reglage = null; try { reglage = JSON.parse(localStorage.getItem(CLE_REGLAGE_STAG) || 'null'); } catch (_) { reglage = null; }
+    return annoncesStagnantes(modele.articles, { reglage, maintenant: Date.now(), comptesExclus: exclus });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modele, cleBloques]);
+  const republierStagnantes = (sel) => { if (Array.isArray(sel) && sel.length) demanderActionAnnonces('republier', sel); };
+  const blocStagnantes = <Stagnantes res={stagnantesRes} onRepublier={republierStagnantes} Icon={Icon}
+    Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async"/>}/>;
   const priorite = {
     n: prio ? prio.liste.length : undefined,
     plein: prio && lignesPrio.length ? <PleinRepublier lignes={lignesPrio} coches={selPrio.coches} onRepublier={republierPrio} porte={porteRepub}/> : null,
-    contenu: <RepublierPriorite res={prio} lignes={lignesPrio} heures={heuresPrio} coches={selPrio.coches} onBasculer={selPrio.onBasculer} onTout={selPrio.onTout} onReglage={(r) => { if (r && r.plusVue != null) { poserJoursPV(r.plusVue); return; } poserRegPrio(r); }}
+    contenu: <>{blocStagnantes}<RepublierPriorite res={prio} lignes={lignesPrio} coches={selPrio.coches} onBasculer={selPrio.onBasculer} onTout={selPrio.onTout} onReglage={(r) => { if (r && r.plusVue != null) { poserJoursPV(r.plusVue); return; } poserRegPrio(r); }}
       onRepublierUne={(l) => republierPrio({ ids: [l.annonce.id], compte: l.annonce.compte })} porte={porteRepub}
       plusVue={{ jours: joursPV, de: (l) => plusVueAnnonce(l.article.annonces.find((x) => x.site === 'vinted' && String(x.id) === String(l.annonce.id)) || null), autres: plusVuesHorsPrio, republier: republierUne }}
-      Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>} Logo={logoDuSite} euros={(n) => fmt(n)} Icon={Icon}/>,
+      Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>} Logo={logoDuSite} euros={(n) => fmt(n)} Icon={Icon}/></>,
   };
   // ── (22 nov., Julien — choix n° 35) « PHOTO EN DOUBLE » ── deux annonces Vinted EN LIGNE (l'état que <enligne-regle> a
   // donné, jamais « à confirmer » ni masquées) au MÊME fichier photo (`photoKey`, ou la clé `photoK` de leur fiche). Un
@@ -818,6 +887,16 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const nomSite = (s) => NOM_SITE[s] || s;
   const limites = limitesDe(sites).map((l) => tr('egalite.limite.' + l.quoi, { site: nomSite(l.site) }));
   const manque = lu && lu.manque && lu.manque.length && lu.manque.some((s) => sites.includes(s) || s === 'vinted') ? tr('egalite.pasSu') : '';
+  // (24 déc., nouvel-utilisateur) Des comptes Vinted dont AUCUN dressing n'a jamais été lu, rien d'autre de lu, aucune lecture
+  // ratée : « Pas encore lu » et LE geste (`src/rienLu.js` : Ouvrir Vinted si l'extension répond ici, sinon Brancher l'extension).
+  // Quelques comptes jamais lus à côté d'une liste : nommés une fois, en pied (jamais « VRM n'a pas pu lire »).
+  const gesteJamais = useGesteRienLu();
+  const nJamais = lu && Array.isArray(lu.jamais) ? lu.jamais.length : 0;
+  const jamaisLu = nJamais > 0 && !manque && !!modele && Array.isArray(modele.articles) && modele.articles.length === 0
+    ? { phrase: tr('egalite.jamaisLu'), ligne: tr('egalite.jamaisLu.ligne'),
+      action: <Bouton variante="plein" onClick={gesteJamais.faire} attrs={{ 'data-eg-jamais-geste': gesteJamais.cle }}>{tr(gesteJamais.cle === 'ouvrir' ? 'v4.vide.rienLu.ouvrir' : 'v4.vide.rienLu.brancher')}</Bouton> }
+    : null;
+  const piedJamais = nJamais > 0 && !jamaisLu ? tr('egalite.jamaisLu.pied', { noms: lu.jamais.join(', ') }) : '';
 
   // Écrire un fait : les cartes RELUES maintenant ; `null` (pas lue) ⇒ rien n'est écrit.
   const onFait = async (article, champs) => {
@@ -827,12 +906,19 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     gesteVrm(tr('egalite.enregistre', { quoi: tr('egalite.col.' + (champs.min !== undefined ? 'prixMini' : 'achat')) }), r.ops, {}, () => setTic((t) => t + 1));
     return { ok: true };
   };
+  // (24 déc., propositions 201, 202, 212) LES GARDES d'un article (src/gardesAutomatismes.js) : sa clé de raison, ou ''.
+  const nptA = load(NE_PAS_TOUCHER_CLE, null);
+  const negosA = (() => { try { return negociationsPubliees(JSON.parse(localStorage.getItem(CLE_PUB_OSR) || 'null'), { owner: AUTH.user?.id || '' }); } catch (_) { return null; } })();
+  const gardeArticle = (a) => { const v = vintedDe(a);
+    return cleRaisonSelection(raisonSelection({ it: v ? { reservee: v.reservee === true } : null, site: v ? 'vinted' : '', id: v ? v.id : '', numero: a.numero || '', nePasToucher: nptA,
+      negociations: negosA })) || (gaProtege(nptA, { numero: a.numero || '', annonces: a.annonces }) ? 'ga.raison.nePasToucher' : ''); };
   const actions = ACTIONS.map((A) => ({
     cle: A.cle, libelle: tr(A.libelle), icone: A.icone, courante: !!A.courante, phrase: A.cle === 'agent' ? tr('agent.action.phrase') : A.cle === 'supprimer' ? tr('sm.phrase', { n: SUPPRESSION_MAX }) : A.cle === 'masquer' ? tr('ag.action.masquer.phrase') : tr('egalite.action.' + cleActionTr[A.cle] + '.phrase'),
     // (27 nov., banc annonces-actions S — règle du 5 nov., src/annoncesActions.js `raisonPasSelectionnable`) une annonce que Vinted
     // VÉRIFIE (lu, jamais deviné) ne se coche pour aucune action Vinted, et la raison est dite sur sa rangée.
-    pour: (a) => (A.sites ? a.annonces.some((x) => x.etat === 'enligne' && A.sites.includes(x.site) && !x.verif) : A.tousSites ? !!a.numero && a.annonces.some((x) => x.etat === 'enligne') : (() => { const v = vintedDe(a); return !!v && A.etats.includes(v.etat) && !v.verif; })()),
-    raisonLigne: A.tousSites ? null : (a) => { const v = vintedDe(a); return v && v.verif ? tr('egalite.action.verifVinted') + ' — ' + tr('egalite.verif.pourquoi') : ''; },
+    pour: (a) => (A.sites ? a.annonces.some((x) => x.etat === 'enligne' && A.sites.includes(x.site) && !x.verif) && !gardeArticle(a) : A.tousSites ? !!a.numero && a.annonces.some((x) => x.etat === 'enligne') : (() => { const v = vintedDe(a); return !!v && A.etats.includes(v.etat) && !v.verif && !gardeArticle(a); })()),
+    // (24 déc., propositions 201, 202, 212) réservée (lu), « Ne pas toucher », une offre qui attend : la raison sur la rangée.
+    raisonLigne: A.tousSites ? null : (a) => { const v = vintedDe(a); if (v && v.verif) return tr('egalite.action.verifVinted') + ' — ' + tr('egalite.verif.pourquoi'); const g = gardeArticle(a); return g ? tr(g) : ''; },
     juger: (sel) => {
       if (!sel.length) return { ok: false, raison: tr('egalite.selection.aucune') };
       // (25 nov., e2e-extension-vert) Un geste du panneau, et l'extension d'ici ne sait pas ouvrir le panneau : fermé, dit.
@@ -884,7 +970,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const perduesEb = (() => { try { return load('vinted_pairs_lost', {}); } catch (_) { return null; } })();
   if (_EB) actions.push(..._EB.actionsEbay({ tr, perdues: perduesEb }));
   // (28 nov., lot sneakers-cote) « Modifier en masse » : la sélection (tous sites) ouvre la feuille Sneakers · En masse, déjà cochée ;
-  // là : −x % / prix / marque / pointure ⇒ récapitulatif (plancher prix mini / achat + 10 %) ⇒ SON « Appliquer » (src/sneakers/masse.js).
+  // là : −x % / prix / marque / pointure ⇒ récapitulatif (plancher prix mini / ta règle générale) ⇒ SON « Appliquer » (src/sneakers/masse.js).
   // (28 nov., main-vert) Sneakers seulement (Julien, 11 nov. : « arrête de faire allusion à des chaussures ») : référence, pointure, cote.
   if (vendReel() === 'sneakers') actions.push({ cle: 'masse', libelle: tr('snk.action.masse'), icone: 'grid', phrase: tr('snk.action.massePhrase'),
     pour: (a) => a.annonces.some((x) => x.etat === 'enligne'),
@@ -952,7 +1038,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const tableau = {
     site: siteT,   // (20 nov.) le site du tableau : les intertitres par compte s'y rangent
     statuts: statutsT, onStatuts: (l) => setStatutsT(Array.isArray(l) ? l : []),
-    articles: lignesT, majLe, rafraichit: relit, onRafraichir: () => { setRelit(true); setTic((t) => t + 1); },
+    articles: jamaisLu ? null : lignesT, majLe: jamaisLu ? null : majLe, rafraichit: relit, onRafraichir: () => { setRelit(true); setTic((t) => t + 1); },
     compte: null,   // (5 déc.) un seul contrôle des comptes : « Comptes » de la rangée du haut
     // (20 nov., précision de Julien) Plus d'entrée « Automatisations » dans Annonces : elles vivent dans l'extension.
     filtres: [
@@ -979,7 +1065,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     const arts = modeleSC.articles;   // (5 déc.) les annonces des sites et comptes cochés (la rangée du haut) ; (17 déc.) pas les filtres Marque · Taille · Couleur
     return { arts, exclus: new Set(Object.keys(roles).filter((u) => roles[u] === 'achats')) };
   }, [modeleSC]);
-  const plan = React.useMemo(() => (planBase ? planPairesDorment(planBase.arts, { comptesExclus: planBase.exclus, courbes: courbesPlan || undefined }) : planBase), [planBase, courbesPlan]);
+  const plan = React.useMemo(() => (planBase ? planPairesDorment(planBase.arts, { comptesExclus: planBase.exclus, courbes: courbesPlan || undefined, regleGenerale: regleGeneraleApp(), prixRefs }) : planBase), [planBase, courbesPlan, prixRefs]);
   const sigCourbes = plan ? plan.lignes.filter((l) => l.site === 'vinted').map((l) => l.id).join(',') : '';
   React.useEffect(() => {
     // Les courbes ne se lisent qu'à l'OUVERTURE du plan (une requête projetée, jamais la ligne entière).
@@ -1045,10 +1131,23 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     lot: (ls) => { const cles = ls.filter((l) => l && l.prop && l.prop.niveau === 'sur').map((l) => `${l.site}:${l.id}`); if (cles.length) ouvrirLiaison({ vue: 'lot', cles }); },
     Photo: (src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>,
   };
+  // (24 déc., train ext 19) Le lien de la tuile du panneau (`?annonce=<id>&numero=modifier`, src/lienAnnonce.js) : la saisie du N°
+  // de CETTE annonce (son identifiant Vinted, jamais un titre), une fois, dès qu'elle est dans la liste lue.
+  React.useEffect(() => {
+    let id = ''; try { id = sessionStorage.getItem(CLE_LIEN_NUMERO) || ''; } catch (_) { id = ''; }
+    if (!id || !Array.isArray(liste)) return;
+    const a = liste.find((x) => x && annonceVintedDe(x) === id);
+    if (!a) return;
+    try { sessionStorage.removeItem(CLE_LIEN_NUMERO); } catch (_) {}
+    // (24 déc., etiquetage-design) plus de feuille : la rangée de CETTE annonce passe en saisie EN PLACE (AnnoncesCartes) ;
+    // offre sans numérotation ⇒ l'écran des offres, comme au toucher.
+    if (!actionNumero.permis) { actionNumero.offre(); return; }
+    setTimeout(() => { try { window.dispatchEvent(new CustomEvent('vrm:numero-en-place', { detail: { vinted: id } })); } catch (_) { /* rien */ } }, 0);
+  }, [liste]);   // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
     <VueAnnonces froides={froides} dorment={entreeDorment ? { entree: entreeDorment } : null} parMail={modele && Array.isArray(modele.articles) ? modele.articles.filter((a) => a && a.venteMail) : null} ventesMailSeules={seulesMail} priorite={priorite} photoDouble={photoDouble} plusVueDe={plusVueDe} videAction={!accounts.length ? <div className="vrm-vide-plein" data-vide-geste="relier"><BoutonBlanc onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }} attrs={{ 'data-ux-vide-geste': 'relier' }}>{tr('commun.relierCompte')}</BoutonBlanc></div> : null} sansCompte={aucunCpt === true ? <div className="vrm-vide-plein" data-vide-geste="relier"><BoutonBlanc onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }} attrs={{ 'data-ux-vide-geste': 'relier' }}>{tr('commun.relierCompte')}</BoutonBlanc></div> : null} filtreSite={false} Logo={logoDuSite} dortDe={dortDe} Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>}
-      onCompleter={(sujet) => { try { window.dispatchEvent(new CustomEvent('vrm:completer', { detail: { sujet, num: '', lot: false, at: Date.now() } })); } catch (_) {} }} liaison={liaison} travail={tableau} articles={liste} comptes={comptes} filtre={filtre} onFiltre={setFiltre} barreSites={barreSC} sites={sites} recherche={q} onRecherche={setQ}
+      onCompleter={(sujet) => { try { window.dispatchEvent(new CustomEvent('vrm:completer', { detail: { sujet, num: '', lot: false, at: Date.now() } })); } catch (_) {} }} liaison={liaison} travail={tableau} articles={liste} jamaisLu={jamaisLu} piedJamais={piedJamais} comptes={comptes} filtre={filtre} onFiltre={setFiltre} barreSites={jamaisLu ? null : barreSC} sites={sites} recherche={q} onRecherche={setQ}
       triTel={triAnnoncesVersTel(triVue)} onTriTel={(t) => setTriVue(triTelVersAnnonces(t))} triTableau={triAnnoncesVersColonne(triVue)} onTriTableau={(t) => setTriVue(triColonneVersAnnonces(t))}
       actions={actions} onAction={onAction} onFait={onFait}
       onPrix={(a) => { if (a.numero) { try { window.dispatchEvent(new CustomEvent('vrm:prix-partout', { detail: String(a.numero) })); } catch (_) {} } }}
@@ -1072,12 +1171,17 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       onPublier={ouvrirPreparerPhotos} slotTete={ordiAE && montreAE ? slotTeteAE : null}
       // (19 nov., fiche directe) Un toucher sur un article numéroté ouvre SA fiche complète (par son N°, l'identité de l'article).
       onFiche={ouvrirFicheArticle}
+      // (24 déc., etiquetage-design — « directement cliquer dessus et modifier ») Le N° se tape EN PLACE (src/etiquetage/NumeroEnPlace.jsx) :
+      // plus de feuille ; un refus se dit sous le champ, rien n'est écrit tant que ce n'est pas valide (`poserNumeroManuel`, règle inchangée).
+      // Offre sans numérotation (Gratuit, 9,99 €) ⇒ « inclus à 19,99 € » (l'écran des offres, jamais un paiement direct).
+      onNumero={actionNumero}
       // (9 déc., maquette v4 02-04) Au téléphone, les baisses proposées passent dans « ⋯ » (leur feuille) ; Filtres lit les sites et comptes.
       // (15 déc., republier-modes) « Brouillon prêt · à valider » : les brouillons « En ligne → brouillon » qui attendent SON « Valider ».
       // (17 déc., ci-vrai-design D3) « À régler » publié par Aujourd'hui pour Annonces (« Publiée sans filigrane : un N° ? », …) : l'écran
       // d'hier qui le rendait (App.jsx, `rendreTache('annonces')`) est caché derrière cette liste — la question n'était montrée nulle part.
       // Un créneau à lui (pas `enAttente`, que la page v4 du téléphone ne pose que sous « À publier »).
-      aReglerV2={<ARegler onglet="annonces" Icon={Icon} Photo={PhotoVinted}/>}
+      // (24 déc., proposition 113) « Prix à vérifier » vit dans CE créneau (posé au téléphone et à l'ordinateur, quel que soit le filtre).
+      aReglerV2={<>{cartePrixAVerifier}<ARegler onglet="annonces" Icon={Icon} Photo={PhotoVinted}/></>}
       enAttente={<>{carteBaisses}<BrouillonsAValider lireTout={lireTout} askConfirm={askConfirm} euros={(n) => fmt(n)}/><React.Suspense fallback={<PlaceDossier/>}><DossierEnAttente/></React.Suspense></>}
       sc={{ sites: sitesBarre, choixSites: sitesP, onSites: poserSites, comptes: optionsComptesA, choixComptes: comptesP, onComptes: poserComptes }} facettes={facettesVue}
       baisses={{ n: baisses.length, contenu: carteBaisses }} seuilDort={seuil}

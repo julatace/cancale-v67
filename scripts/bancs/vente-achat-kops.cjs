@@ -14,7 +14,7 @@ require('./_porte-banc.cjs');
 //    N  ouvrir la feuille ne relie rien (aucune liaison par ressemblance) ;
 //    T  SON toucher relie K1 : la vente porte l'identité (n° + clé Kops) et le prix 80,00 ; la fiche dit « Acheté via Kops · 80 € · le 12/12 » ;
 //    S  une saisie à la main (vente « Adidas spezial », 55 €) reliée à K2 garde 55 ;
-//    O  offre Extension (10 €) : K1 et K2 absents, la note « Achats Kops cachés (2) : offre Tout VRM ».
+//    O  offre sans Kops : K1 et K2 absents, la note compte 2 achats cachés et nomme l’offre qui ouvre Kops (lue dans plan-offres).
 //  `BANC_DIST=…` juge un autre build (le code d'avant : rouge attendu). `SHOTS=dossier` garde les captures.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -30,6 +30,16 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
 const attendre = async (pg, f, ms = 30000, arg) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await pg.evaluate(f, arg).catch(() => false)) return true; await pg.waitForTimeout(300); } return false; };
 const J = 86400e3;
 const T_VENTE = 'Nike Dunk Low Panda', T_SAISIE = 'Adidas spezial';
+// (23 déc., §6.4) La note juge la RÈGLE, pas un libellé : l'offre qui ouvre Kops = la PREMIÈRE offre de la grille
+// (api/_lib/plan-offres.js, `LIMITES_OFFRES`, dans l'ordre écrit) dont `kops` vaut true ; son nom, celui de l'app (fr).
+const OFFRE_KOPS = (() => {
+  const R = path.join(__dirname, '..', '..');
+  const src = fs.readFileSync(path.join(R, 'api', '_lib', 'plan-offres.js'), 'utf8');
+  const cle = ([...src.matchAll(/^\s*(\w+): Object\.freeze\(\{[^\n]*\bkops: (true|false)/gm)].find((m) => m[2] === 'true') || [])[1];
+  const nom = cle ? ((new RegExp(`"offres\\.nom\\.${cle}": "([^"]+)"`).exec(fs.readFileSync(path.join(R, 'src', 'i18n', 'langues', 'fr-accueil.js'), 'utf8')) || [])[1]) : null;
+  if (!cle || !nom) throw new Error('vente-achat-kops : l’offre qui ouvre Kops est introuvable dans plan-offres.js');
+  return { cle, nom };
+})();
 
 function baseKops({ plan = 'proprietaire' } = {}) {
   const b = base({ comptes: 1, formeReelle: true });
@@ -165,7 +175,7 @@ const mesureFeuille = () => {
       if (r3 === 'ok') { await o2.pg.locator('[data-fr-voir-tout]').first().click({ timeout: 3000 }).catch(() => {}); await o2.pg.waitForTimeout(1000); }
       const m3 = r3 === 'ok' ? await o2.pg.evaluate(mesureFeuille) : null;
       await o2.pg.screenshot({ path: path.join(SHOTS, `offre-sans-kops-${vue}.png`) });
-      dit(m3 && !m3.rangs.some((x) => x.kops === 'seul') && m3.note && m3.note.cle === 'kops-offre' && /Achats Kops cachés \(2\) : offre Tout VRM/.test(m3.note.texte)   /* (23 déc.) l'offre se nomme (19,99 €, « Tout VRM »), jamais un prix périmé */, 'O offre sans Kops (Solo, app entière) : achats Kops absents, la note dit « Achats Kops cachés (2) : offre à 20 € »', { r3, note: m3 && m3.note, kops: m3 && m3.rangs.filter((x) => x.kops) });
+      dit(m3 && !m3.rangs.some((x) => x.kops === 'seul') && m3.note && m3.note.cle === 'kops-offre' && /\(2\)/.test(m3.note.texte) && m3.note.texte.includes(OFFRE_KOPS.nom), `O offre sans Kops (Solo, app entière) : achats Kops absents, la note compte 2 achats cachés et nomme l’offre qui ouvre Kops (« ${OFFRE_KOPS.nom} », lue dans plan-offres)`, { r3, note: m3 && m3.note, kops: m3 && m3.rangs.filter((x) => x.kops) });
       await o2.ctx.close();
     }
   } catch (e) { dit(false, 'le banc a rencontré une erreur', String(e && e.stack || e)); }

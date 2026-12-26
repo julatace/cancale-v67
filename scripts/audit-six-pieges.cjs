@@ -132,7 +132,13 @@ function controles() {
     const sans = modeles.filter((m) => !/transactionnel: true/.test(m[0]) && !/desinscription: true/.test(m[0])).map((m) => m[1]);
     dit(modeles.length >= 20 && !sans.length, `P4a chaque modèle du cycle (${modeles.length}) est transactionnel ou porte « ne plus recevoir »`, sans.join(', '));
     dit(/if \(M\.desinscription && !desinscription\) return null;/.test(cy), 'P4b une relance sans lien de désinscription ne part pas');
-    const envois = { 'api/_lib/cycle-mails.js': 1, 'api/_lib/relances-essai.js': 2, 'api/_lib/bilan-semaine-mail.js': 1, 'api/_lib/bilan-mois.js': 0 };
+    // (24 déc., mails-lissage) Les relances d'essai partent par la FILE (api/_lib/mails-file.js) : l'en-tête est posé là, au
+    // départ, pour tout e-mail qui porte `desinscription` ; chaque relance le lui donne (2 envois ⇒ 2 `desinscription:`).
+    const fileLU = sansCommentaires(lire('api/_lib/mails-file.js'));
+    const parFile = /'List-Unsubscribe': `<\$\{m\.desinscription\}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'/.test(fileLU);
+    const relDes = (sansCommentaires(lire('api/_lib/relances-essai.js')).match(/await enfiler\([^\n]*\n?[^\n]*desinscription: lien/g) || []).length;
+    dit(parFile && relDes >= 2, 'P4c la file pose List-Unsubscribe + One-Click, et chaque relance d’essai lui donne son lien', `file ${parFile} · relances ${relDes}`);
+    const envois = { 'api/_lib/cycle-mails.js': 1, 'api/_lib/bilan-semaine-mail.js': 1, 'api/_lib/bilan-mois.js': 0 };
     const fautesLU = [];
     for (const f of Object.keys(envois)) {
       const t = sansCommentaires(lire(f));
@@ -168,7 +174,8 @@ function controles() {
     dit(bloc && !manque.length, 'P5a chez Stripe, juste au-dessus de « S’abonner » : « commande avec obligation de paiement », renouvellement, résiliation, 14 jours (5 langues)', manque.join(', '));
     const s = sansCommentaires(api);
     dit(/submit: \{ message: \(MESSAGE_PAIEMENT_STRIPE\[langueStripe\] \|\| MESSAGE_PAIEMENT_STRIPE\.fr\)\(!!annuel\) \}/.test(s), 'P5b la phrase part dans CHAQUE session de paiement (custom_text.submit, mensuel ou annuel)');
-    dit(/sansCase\.custom_text = \{ submit: params\.custom_text\.submit \}/.test(s) && !/delete sansCase\.custom_text/.test(s), 'P5c sans la case CGV de Stripe, la phrase reste');
+    // (24 déc., retractation) Plus de paiement sans la case de Stripe : le repli est retiré (scripts/audit-retractation.cjs).
+    dit(!/delete\s+\w+\.consent_collection/.test(s) && /erreur: 'case-cgv-stripe'/.test(s), 'P5c sans la case CGV de Stripe, aucun paiement ne s’ouvre (refus, jamais un repli sans case)');
     const reg = sansCommentaires(lire('src/ecrans/Reglages.jsx'));
     const boutons = [...reg.matchAll(/data-sabonner=""/g)].map((m) => m.index);
     const proches = boutons.filter((i) => { const avant = reg.slice(Math.max(0, i - 700), i); const r = avant.lastIndexOf('<RecapPaiement '); const entre = avant.slice(r); return r >= 0 && (entre.match(/<Bouton\b/g) || []).length === 1 && !/<\/Bouton>|<button\b/.test(entre); });
@@ -209,7 +216,7 @@ function controles() {
       if (d === 'accueil' && /^film-45s/.test(n)) return /scripts\/films\/_monde\.cjs \(inventé\)/.test(lire('public/accueil/film-45s.json')) ? 'film de VRM, monde inventé' : '';
       if (d === 'accueil') return caps[n] && caps[n].modeExemple === true ? 'capture du mode exemple' : '';
       if (d === 'exemple') { const base = n.replace(/-(?:120|400)\.webp$/, ''); return new RegExp(`^\\| ${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\|[^\\n]*\\| (?:CC0 1\\.0|Domaine public|Unsplash License|Pexels License) \\|`, 'm').test(credits) ? 'photo libre (CREDITS.md)' : ''; }
-      if (d === 'brands' || d === 'marques') return ['vinted.svg', 'ebay.svg', 'leboncoin.svg', 'vestiaire.svg'].includes(n) ? 'tracé Simple Icons CC0 ou dessiné pour VRM' : '';
+      if (d === 'brands' || d === 'marques') return ['vinted.svg', 'ebay.svg', 'leboncoin.svg', 'vestiaire.svg', 'kops.svg'].includes(n) ? 'tracé Simple Icons CC0 ou dessiné pour VRM' : '';
       if (d === 'mails' || d === 'mails/neuf') return 'scène dessinée ou capture de VRM (scripts/mails-neuf)';
       if (d === 'aide/captures' || d === 'aide/videos') return 'capture de VRM (scripts/films)';
       if (d === 'demarrage') return /^vrm2-/.test(n) ? 'écran de démarrage VRM' : '';

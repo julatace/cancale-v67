@@ -1,6 +1,6 @@
 # Fiche Chrome Web Store — les textes à coller (français)
 
-> 15 déc. 2026 (22 déc. : lancement Vinted seul — Leboncoin, Vestiaire, eBay « bientôt ») · extension **5.655.0** · paquet `public/VRM-extension-webstore.zip` (fabriqué par
+> 15 déc. 2026 (22 déc. : lancement Vinted seul — Leboncoin, Vestiaire, eBay « bientôt ») · extension **5.790.0** (24 déc. : relue contre le manifeste : 11 autorisations, 26 sites, 11 sites facultatifs) · paquet `public/VRM-extension-webstore.zip` (fabriqué par
 > `node scripts/paquet-web-store.cjs`, vérifié par `node scripts/audit-web-store.cjs`).
 > Pas à pas : `LISEZMOI.md` (ce dossier). Anglais : `fiche-en.md`.
 > ⚠️ Chaque autorisation et chaque site du manifeste a SA ligne ci-dessous, entre accents graves :
@@ -29,7 +29,7 @@ Ce qu'elle fait pour toi
 • Elle relève les codes de retrait de tes colis et leur statut chez le transporteur.
 • Sur ton clic dans VRM : remplir ou publier une annonce sur Leboncoin ou Vestiaire Collective, republier ou modifier une annonce Vinted, baisser ou remettre un prix, masquer ou afficher une annonce, poser le mode vacances, répondre à un message, accepter, refuser ou faire une offre, générer un bordereau.
 • Seulement si tu les allumes dans VRM (éteintes par défaut) : accepter les offres Vinted au-dessus du prix minimum que tu as fixé, répondre aux offres par paliers sans jamais descendre sous ton plancher, baisser un prix selon TA règle après quelques jours sans vente, masquer sur Vinted une annonce dont la vente est prouvée sur un autre site, envoyer ton message aux personnes qui mettent ton annonce en favori.
-• Pendant qu'elle agit pour toi sur le site, un écran l'indique, avec « Tout arrêter ».
+• Pour certains gestes (republier, remplir le formulaire d'une annonce), elle clique elle-même dans la page du site, à ta demande et sous tes yeux. Pendant qu'elle agit pour toi sur le site, un écran l'indique, avec « Tout arrêter ».
 
 Ses garde-fous
 • Elle n'agit qu'au nom du compte connecté dans l'onglet, jamais d'un autre.
@@ -37,7 +37,7 @@ Ses garde-fous
 • Elle ne lit jamais le mot de passe de tes comptes de revente ni ton historique de navigation.
 • Ce qu'elle lit part uniquement dans TON compte VRM. Rien n'est vendu, rien ne sert à la publicité.
 
-Il faut un compte VRM (vrm.center). Une offre gratuite permet d'utiliser l'extension sur un compte Vinted ; les offres payantes, ce qu'elles ouvrent et leurs prix sont sur https://vrm.center/tarifs. Leboncoin, Vestiaire Collective et eBay : bientôt, ils ne sont pas encore ouverts. Détail de ce que l'extension lit et envoie : https://vrm.center/legal/extension.html
+Il faut un compte VRM (vrm.center). Une offre gratuite permet d'utiliser l'extension sur un compte Vinted ; les offres payantes, ce qu'elles ouvrent et leurs prix sont sur https://vrm.center/tarifs. Vinted et eBay sont ouverts à tous ; Leboncoin et Vestiaire Collective arrivent bientôt. Détail de ce que l'extension lit et envoie : https://vrm.center/legal/extension.html
 
 VRM est un outil indépendant, ni affilié ni approuvé par Vinted, Leboncoin ou Vestiaire Collective.
 <!-- /description -->

@@ -63,6 +63,9 @@ const PERMIS = [
   // (23 déc., intégration IA) Un ÉTAT MACHINE, pas un texte : les journaux d'extension d'avant le train ext 14 ont écrit
   // « a_julien » dans la base (lignes réelles) ; « Mes automatismes » le relit comme « au_vendeur ». Jamais affiché ; ce fichier seul.
   { fichier: /src[\\/]statsAutomatismes\.js$/, texte: 'a_julien' },
+  // (24 déc., train 7) Un code de parrainage RÉSERVÉ (refusé à quiconque le choisirait pour parler au nom du propriétaire) :
+  // une entrée de liste de refus, jamais affichée ; ce fichier seul.
+  { fichier: /api[\\/]_lib[\\/]affiliation\.js$/, texte: 'JULIEN' },
 ];
 // Noms d'animation CSS internes (`cancaleFadeIn`) et commentaires CSS d'une feuille
 // de style écrite en gabarit : jamais affichés.

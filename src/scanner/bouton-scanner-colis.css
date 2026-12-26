@@ -4,4 +4,10 @@
   :root:root body .n-v4-col.scc-lab-scan { display: flex !important; align-items: center; justify-content: space-between; gap: 8px; }
   :root:root body .n-v4-col.scc-lab-scan > .n-v4-lab { flex: 1 1 auto; min-width: 0; margin-top: 0 !important; margin-bottom: 0 !important; }
   :root:root body .n-v4-col.scc-lab-scan > [data-scc-groupe] { flex: 0 0 auto; }
+  /* (24 déc., boutons-parfaits B1 et samsung-360 R1, sur capture à 390) Le bouton est dans son enveloppe `.n-bouton-bloc` : la règle
+     d'au-dessus ne le tenait pas, il se tassait en « Scan / ner » sous « 27 dates limites à vérifier » et « À envoyer · 32 » tenait sur
+     trois lignes. L'enveloppe ne se tasse plus, et le nombre à vérifier passe sous « À envoyer » quand la place manque. */
+  :root:root body .n-v4-col.scc-lab-scan > :is(.n-bouton-bloc, [data-scc-groupe]) { flex: 0 0 auto !important; }
+  :root:root body .n-v4-col.scc-lab-scan [data-scc-groupe] { white-space: nowrap !important; }
+  :root:root body [data-vn-v4-section="envoyer"] .n-v4-lab:has(.n-vn-a-verifier-n) { flex-wrap: wrap !important; row-gap: 2px !important; column-gap: 8px !important; white-space: nowrap !important; justify-content: flex-start !important; }
 }

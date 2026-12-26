@@ -3,16 +3,17 @@
 //    sur SON clic, ÉTEINTE par défaut. L'extension l'applique seule (background.js
 //    `regleBaisseTick`) : elle range une baisse dans la file des baisses en attente, exécutée par
 //    le chemin `baisserPrixVinted` (compte de l'onglet, prix lu avant / relu après, 45/h, sécurité,
-//    discrétion). Plancher : le prix mini, sinon l'achat + 10 %, sinon AUCUNE baisse.
+//    discrétion). Plancher : le prix mini, sinon SA règle générale (src/plancherPrix.js), sinon AUCUNE baisse
+//    (23 déc., Julien : l'achat + 10 % est RETIRÉ).
 // 2. VENDUE AILLEURS ⇒ MASQUÉE sur Vinted : l'app publie la liste (`vinted_masquer_ailleurs`),
 //    l'extension masque (réversible, jamais une suppression), démasque si la vente est annulée.
 // Le bloc <regles-auto-regle> est le MÊME ici et dans l'extension (audit-regles-auto --recopie).
+import { sansPrixMini } from './plancherPrix.js';   // (23 déc.) recopiée à côté dans background.js (<plancher-prix-regle>)
 // (23 déc.) « en vérification par Vinted ⇒ jamais démasquée » : la règle partagée <verification-regle> (déjà dans l'extension).
 import { demasquableLue } from './verificationVinted.js';
 // <regles-auto-regle> — la RÈGLE, recopiée telle quelle dans vinted-sync-extension/background.js (node scripts/audit-regles-auto.cjs --recopie).
 const REGLE_PCT = [3, 30];                 // % d'une baisse : bornes
 const REGLE_JOURS = [3, 90];               // jours sans vente entre deux baisses : bornes
-const REGLE_MARGE_ACHAT = 110;             // sans prix mini : jamais sous l'achat + 10 %
 const MASQ_V = 1;
 const MASQ_AGE_MAX_MS = 48 * 3600000;      // une liste plus vieille ne fait plus rien (ni masquer, ni démasquer)
 const DRESSING_AGE_MAX_MS = 24 * 3600000;  // « en ligne » : la lecture du dressing de moins de 24 h fait foi
@@ -34,17 +35,14 @@ function centimesPoses(v) {
   const n = Number(t);
   return Number.isFinite(n) && n > 0 && n < 1e6 ? Math.round(n * 100) : null;
 }
-// Le plancher en centimes : le prix mini (`fiche.min`), sinon l'achat + 10 % (`fiche.buyPrice`,
-// sinon le prix d'achat rangé sous son N°), sinon null — et null veut dire : aucune baisse.
-function plancherBaisse(fiche, achatParNum) {
+// Le plancher en centimes : le prix mini (`fiche.min`), sinon SA règle générale (`sans` = { prixC, regle } :
+// `sansPrixMini`, src/plancherPrix.js), sinon null — et null veut dire : aucune baisse. (23 déc., Julien) L'ta règle générale
+// est RETIRÉ : un second argument sans `regle` (l'ancienne table des achats par N°) ne donne AUCUN plancher.
+function plancherBaisse(fiche, sans) {
   const f = fiche && typeof fiche === 'object' ? fiche : {};
   const mini = centimesPoses(f.min);
   if (mini != null) return { c: mini, de: 'mini' };
-  const num = f.numero != null ? String(f.numero).trim() : '';
-  const brut = f.buyPrice != null && String(f.buyPrice).trim() !== '' ? f.buyPrice : (num && achatParNum && typeof achatParNum === 'object' ? achatParNum[num] : null);
-  const achat = centimesPoses(brut);
-  if (achat != null) return { c: Math.ceil(achat * REGLE_MARGE_ACHAT / 100), de: 'achat' };
-  return null;
+  return sans && typeof sans === 'object' && Object.prototype.hasOwnProperty.call(sans, 'regle') ? sansPrixMini(sans) : null;
 }
 // La baisse DUE pour une annonce : { vouluC } ou { non: raison }. `depuis` : la dernière date où le
 // prix a pu changer (mise en ligne, dernière baisse rangée). Le nouveau prix est arrondi à l'euro
@@ -119,7 +117,7 @@ function masquerAppris(rows) {
 }
 // </regles-auto-regle>
 
-export { REGLE_PCT, REGLE_JOURS, REGLE_MARGE_ACHAT, MASQ_V, MASQ_AGE_MAX_MS, regleBaisseDe, centimesPoses, plancherBaisse, baisseDue, masquerListeDit, masquerAFaire, masquerAppris };
+export { REGLE_PCT, REGLE_JOURS, MASQ_V, MASQ_AGE_MAX_MS, regleBaisseDe, centimesPoses, plancherBaisse, baisseDue, masquerListeDit, masquerAFaire, masquerAppris };
 
 // ── CÔTÉ APP ────────────────────────────────────────────────────────────────
 export const REGLE_CLE = 'vinted_baisse_regle';

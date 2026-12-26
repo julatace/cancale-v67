@@ -22,7 +22,9 @@
 export const CLE_PAYS = 'vrm_pays';
 export const PAYS_DEFAUT = 'FR';
 // Les pays où Vinted est présent et où VRM peut servir un vendeur (l'euro, sauf GB : voir `devise`).
-export const PAYS = Object.freeze(['FR', 'BE', 'LU', 'ES', 'IT', 'DE', 'AT', 'NL', 'PT', 'GB', 'IE']);
+// (23 déc., international-ebay) + les pays où VRM ouvre Vinted en euros (FI, GR, SK, LT, HR — train ext 16) et les États-Unis
+// (eBay.com : Julien, « un Américain pareil ? »).
+export const PAYS = Object.freeze(['FR', 'BE', 'LU', 'ES', 'IT', 'DE', 'AT', 'NL', 'PT', 'GB', 'IE', 'FI', 'GR', 'SK', 'LT', 'HR', 'US']);
 // Les cinq pays de la demande de Julien (en tête de la liste, dans cet ordre).
 export const PAYS_PRINCIPAUX = Object.freeze(['FR', 'GB', 'DE', 'ES', 'IT']);
 export const estPays = (p) => PAYS.includes(p);
@@ -38,7 +40,7 @@ export const valeurPays = (pays, source, at = new Date().toISOString()) => (estP
 
 // ── LA DEVINETTE (pré-remplissage seulement) ─────────────────────────────────
 // La région de la langue du navigateur d'abord (« es-ES » ⇒ ES, « de-AT » ⇒ AT, « en-GB » ⇒ GB), puis la langue
-// seule (fr ⇒ FR, es ⇒ ES, it ⇒ IT, de ⇒ DE, nl ⇒ NL, pt ⇒ PT, en ⇒ GB). « en-US », « pt-BR » : rien de la région.
+// seule (fr ⇒ FR, es ⇒ ES, it ⇒ IT, de ⇒ DE, nl ⇒ NL, pt ⇒ PT, en ⇒ GB). « pt-BR » : rien de la région ; « en-US » ⇒ US (23 déc.).
 const PAYS_DE_LANGUE = { fr: 'FR', es: 'ES', it: 'IT', de: 'DE', nl: 'NL', pt: 'PT', en: 'GB' };
 export function paysDevine(nav = (typeof navigator !== 'undefined' ? navigator : null)) {
   const liste = [];
@@ -61,7 +63,8 @@ export function paysDevine(nav = (typeof navigator !== 'undefined' ? navigator :
 export const urssafPour = (pays) => (paysLu(pays) || PAYS_DEFAUT) === 'FR';
 export const horsFrance = (pays) => !urssafPour(pays);
 // La devise des ventes : VRM ne compte qu'en euros (CLAUDE.md §3) — une vente en livres est écartée et dite.
-export const devise = (pays) => (paysLu(pays) === 'GB' ? 'GBP' : 'EUR');
+// (23 déc.) Les États-Unis comptent en dollars (eBay.com). La devise d'un compte eBay est celle de SON marché (src/ebay/argentDevise.js).
+export const devise = (pays) => (paysLu(pays) === 'GB' ? 'GBP' : paysLu(pays) === 'US' ? 'USD' : 'EUR');
 // Le nom d'un pays dans la langue affichée (Intl, aucune table à traduire) ; repli : le code.
 export function nomPays(code, locale = 'fr-FR') {
   try { const n = new Intl.DisplayNames([locale], { type: 'region' }).of(code); if (n && n !== code) return n; } catch (_) {}
@@ -110,6 +113,14 @@ export const CHAMPS_ENTREPRISE = Object.freeze({
   LU: Object.freeze([{ k: 'tvaIntra', cle: 'pays.champ.tvaIntra', obligatoire: false, forme: /^LU\d{8}$/ }]),
   AT: Object.freeze([{ k: 'tvaIntra', cle: 'pays.champ.tvaIntra', obligatoire: false, forme: /^ATU\d{8}$/ }]),
   IE: Object.freeze([{ k: 'tvaIntra', cle: 'pays.champ.tvaIntra', obligatoire: false, forme: /^IE\d{7}[A-Z]{1,2}$/ }]),
+  // (23 déc.) Les numéros de TVA intracommunautaire (formes VIES) ; aux États-Unis, l'EIN (9 chiffres, facultatif : un sole
+  // proprietor peut déclarer sous son SSN, que VRM ne demande jamais).
+  FI: Object.freeze([{ k: 'tvaIntra', cle: 'pays.champ.tvaIntra', obligatoire: false, forme: /^FI\d{8}$/ }]),
+  GR: Object.freeze([{ k: 'tvaIntra', cle: 'pays.champ.tvaIntra', obligatoire: false, forme: /^EL\d{9}$/ }]),
+  SK: Object.freeze([{ k: 'tvaIntra', cle: 'pays.champ.tvaIntra', obligatoire: false, forme: /^SK\d{10}$/ }]),
+  LT: Object.freeze([{ k: 'tvaIntra', cle: 'pays.champ.tvaIntra', obligatoire: false, forme: /^LT(\d{9}|\d{12})$/ }]),
+  HR: Object.freeze([{ k: 'tvaIntra', cle: 'pays.champ.tvaIntra', obligatoire: false, forme: /^HR\d{11}$/ }]),
+  US: Object.freeze([{ k: 'ein', cle: 'pays.champ.ein', obligatoire: false, forme: /^\d{9}$/ }]),
 });
 export const champsEntreprise = (pays) => CHAMPS_ENTREPRISE[paysLu(pays) || PAYS_DEFAUT] || [];
 // 'vide' · 'ok' · 'invalide' (la forme seulement : un numéro bien formé n'est pas pour autant vérifié au registre).
@@ -157,6 +168,12 @@ export const FACTURE_PAYS = Object.freeze({
   PT: Object.freeze({ emission: false, raison: 'pays.facture.raison.autre', mentions: null, source: null }),
   AT: Object.freeze({ emission: false, raison: 'pays.facture.raison.autre', mentions: null, source: null }),
   IE: Object.freeze({ emission: false, raison: 'pays.facture.raison.autre', mentions: null, source: null }),
+  FI: Object.freeze({ emission: false, raison: 'pays.facture.raison.autre', mentions: null, source: null }),
+  GR: Object.freeze({ emission: false, raison: 'pays.facture.raison.autre', mentions: null, source: null }),
+  SK: Object.freeze({ emission: false, raison: 'pays.facture.raison.autre', mentions: null, source: null }),
+  LT: Object.freeze({ emission: false, raison: 'pays.facture.raison.autre', mentions: null, source: null }),
+  HR: Object.freeze({ emission: false, raison: 'pays.facture.raison.autre', mentions: null, source: null }),
+  US: Object.freeze({ emission: false, raison: 'pays.facture.raison.autre', mentions: null, source: null }),
 });
 export const facturePays = (pays) => FACTURE_PAYS[paysLu(pays) || PAYS_DEFAUT];
 export const factureEmise = (pays) => !!(facturePays(pays) && facturePays(pays).emission);
@@ -186,9 +203,19 @@ export const DECLARER_PAYS = Object.freeze({
   LU: Object.freeze({ statut: null, texte: ['pays.d.ue.1', 'pays.d.autre.2'], sources: [] }),
   AT: Object.freeze({ statut: null, texte: ['pays.d.ue.1', 'pays.d.autre.2'], sources: [] }),
   IE: Object.freeze({ statut: null, texte: ['pays.d.ue.1', 'pays.d.autre.2'], sources: [] }),
+  FI: Object.freeze({ statut: null, texte: ['pays.d.ue.1', 'pays.d.autre.2'], sources: [] }),
+  GR: Object.freeze({ statut: null, texte: ['pays.d.ue.1', 'pays.d.autre.2'], sources: [] }),
+  SK: Object.freeze({ statut: null, texte: ['pays.d.ue.1', 'pays.d.autre.2'], sources: [] }),
+  LT: Object.freeze({ statut: null, texte: ['pays.d.ue.1', 'pays.d.autre.2'], sources: [] }),
+  HR: Object.freeze({ statut: null, texte: ['pays.d.ue.1', 'pays.d.autre.2'], sources: [] }),
+  US: Object.freeze({ statut: 'pays.st.us', texte: ['pays.d.us.1', 'pays.d.us.2'], sources: [
+    { nom: 'IRS — Understanding your Form 1099-K', url: 'https://www.irs.gov/businesses/understanding-your-form-1099-k' }] }),
 });
 export const declarerPays = (pays) => (horsFrance(pays) ? DECLARER_PAYS[paysLu(pays)] || null : null);
 // La source commune de DAC7 (UE) et de son équivalent britannique.
 export const SOURCE_DAC7 = Object.freeze({ nom: 'Directive (UE) 2021/514 (DAC7)', url: 'https://eur-lex.europa.eu/eli/dir/2021/514/oj' });
 export const SOURCE_DAC7_GB = Object.freeze({ nom: 'GOV.UK — Reporting rules for digital platforms', url: 'https://www.gov.uk/guidance/reporting-rules-for-digital-platforms' });
-export const sourceDac7 = (pays) => (paysLu(pays) === 'GB' ? SOURCE_DAC7_GB : SOURCE_DAC7);
+// (23 déc.) Les États-Unis n'ont pas DAC7 : leur déclaration par la plateforme est le 1099-K (src/fiscalitePays.js).
+export const SOURCE_1099K = Object.freeze({ nom: 'IRS — Understanding your Form 1099-K', url: 'https://www.irs.gov/businesses/understanding-your-form-1099-k' });
+export const sourceDac7 = (pays) => (paysLu(pays) === 'GB' ? SOURCE_DAC7_GB : paysLu(pays) === 'US' ? SOURCE_1099K : SOURCE_DAC7);
+export const sousDac7 = (pays) => paysLu(pays) !== 'US';

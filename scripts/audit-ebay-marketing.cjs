@@ -40,6 +40,7 @@ const MUTATIONS = {
   plancher: ['src/ebay/marketing.js', "if (g.raisons.includes('zero') || g.raisons.includes('plancher'))", 'if (false)'],
   defaut: ['src/ebay/marketing.js', 'promo: Object.freeze({ actif: false, plafond: null })', 'promo: Object.freeze({ actif: true, plafond: 100 })'],
   plafond: ['src/ebay/marketing.js', 'if (t > r.promo.plafond) return', 'if (false) return'],
+  campagnecoupee: ['api/_lib/ebay-marketing.js', '(hausse(b) ? await budget(ctx) : null)', '(await budget(ctx))'],
   garde: ['api/ebay.js', 'promouvoir:(ctx)=>marketingEbay.promouvoir(b,ctx),', 'promouvoir:(ctx)=>apresVenteEbay.promouvoir(b,ctx),'],
 };
 if (MUT) {
@@ -89,12 +90,14 @@ const projette = (r, sel) => {
 };
 // Les planchers PUBLIÉS par l'app : N° → [prix mini, achat] en centimes. 41 : mini 80 € ; 43 : mini 80 € et achat 50 € ;
 // 44 : achat seul 50 € (plancher 55 €).
-const planchers = (plus = {}) => ({ v: 1, at: T0 - 3600000, parNum: { 41: [8000, 5000], 43: [8000, 5000], 44: [null, 5000] }, presents: null, ...plus });
+const planchers = (plus = {}) => ({ v: 1, at: T0 - 3600000, parNum: { 41: [8000, 5000], 43: [8000, 5000], 44: [5500, 5000] }, presents: null, ...plus });   // (23 déc.) E : son prix mini 55 € (l'achat seul ne fait plus de plancher)
 const remettre = (main = {}) => {
   baseMarketingKO = false;
   lignes = [
     { owner: J, id: 'ebay_tokens', data: { refresh_token: 'rt-de-J', saved_at: 1 } },
     { owner: J, id: 'main', data: { vrm_planchers_ebay: planchers(), ...main } },
+    // (22 déc., lot ebay-complet) SON plafond de dépense pub du mois (1 000 €) : sans lui, aucune sponsorisation ne part.
+    { owner: J, id: 'ebay_pub_budget', data: { plafondC: 100000 } },
     { owner: J, id: 'ebay_listings', data: { capturedAt: T0, items: [
       { itemId: A, sku: 'VRM-41', title: 'Paire inventée A', price: '100.00', currency: 'EUR', depuis: '2026-11-20T10:00:00Z' },   // −10 % = 90 ≥ 80
       { itemId: B, sku: 'VRM-43', title: 'Paire inventée B', price: '85.00', currency: 'EUR', depuis: '2026-11-20T10:00:00Z' },    // −10 % = 76,50 < 80
@@ -157,6 +160,9 @@ global.fetch = async (url, opts = {}) => {
     if (u.endsWith(MK + 'item_price_markdown') && m === 'POST') return rep(null, 201, { location: 'https://api.ebay.com/sell/marketing/v1/item_price_markdown/5550001' });
     if (u.endsWith(MK + 'item_promotion') && m === 'POST') return rep(null, 201, { location: 'https://api.ebay.com/sell/marketing/v1/item_promotion/5550002' });
     if (u.includes('/sell/finances/v1/transaction')) {
+      // (22 déc., lot ebay-complet) la dépense pub du MOIS (fenêtre d'un mois, `fraisventes`) : les deux ventes propres.
+      const pl = /transactionDate:\[(.+?)\.\.(.+?)\]/.exec(decodeURIComponent(u));
+      if (pl && Date.parse(pl[2]) - Date.parse(pl[1]) < 40 * 864e5) return rep({ transactions: TX(), total: 3, limit: 200, offset: 0 });
       const page2 = u.includes('offset=200');
       return rep(page2 ? { transactions: TX2(), total: 9, limit: 200, offset: 200 } : { transactions: TX(), total: 9, limit: 200, offset: 0, next: 'https://apiz.ebay.com/sell/finances/v1/transaction?limit=200&offset=200' });
     }
@@ -234,12 +240,34 @@ const ecrituresMarketing = (j) => j.filter((x) => x.m === 'POST' && x.u.includes
     const r6 = await app({ action: 'promouvoir', listingId: B, taux: '5', confirme: true });
     dit(r5.code === 200 && r6.code === 409 && r6.j.reason === 'eteint', 'C5 éteindre ne demande rien ; éteinte ⇒ plus aucune promotion ne part', JSON.stringify([r5.j, r6.j]));
   });
+  await essaie('C bis. SON plafond de DÉPENSE du mois (22 déc., lot ebay-complet)', async () => {
+    reset(); await allumer('8');
+    lignes = lignes.filter((r) => r.id !== 'ebay_pub_budget');
+    const r = await app({ action: 'promouvoir', listingId: A, taux: '6', confirme: true });
+    dit(r.code === 409 && r.j.reason === 'plafond-absent' && /plafond/.test(r.j.error) && !ecrituresMarketing(r.journal).length, 'C6 sans SON plafond de dépense ⇒ 409, AUCUNE écriture chez eBay', JSON.stringify({ c: r.code, j: r.j }));
+    lignes.push({ owner: J, id: 'ebay_pub_budget', data: { plafondC: 900 } });   // 9 € ; dépensé ce mois : 6 € + 4 € = 10 €
+    const r2 = await app({ action: 'promouvoir', listingId: A, taux: '6', confirme: true });
+    dit(r2.code === 409 && r2.j.reason === 'plafond-atteint' && !ecrituresMarketing(r2.journal).length, 'C7 dépense du mois (10 €) ≥ SON plafond (9 €) ⇒ 409, rien envoyé', JSON.stringify({ c: r2.code, j: r2.j }));
+    const r3 = await app({ action: 'pubbudgetlire' });
+    dit(r3.code === 200 && r3.j.depenseC === 1000 && r3.j.plafondC === 900 && r3.j.refus === 'plafond-atteint', 'C8 la route rend la dépense lue et SON plafond', JSON.stringify(r3.j));
+  });
+  await essaie('C ter. une campagne qui tourne n’est jamais coupée faute de plafond', async () => {
+    reset(); await allumer('8');
+    const r0 = await app({ action: 'promouvoir', listingId: A, taux: '6', confirme: true });
+    lignes = lignes.filter((r) => r.id !== 'ebay_pub_budget');   // le plafond retiré APRÈS : la campagne tourne
+    const r1 = await app({ action: 'changertaux', listingId: A, taux: '5.5', tauxVu: '6', confirme: true });
+    dit(r0.code === 200 && r1.code === 200 && ads[0] && ads[0].taux === '5.5', 'C9 sans plafond, BAISSER le taux d’une campagne qui tourne passe (jamais bloquée)', JSON.stringify({ r0: r0.j, r1: r1.j, ads }));
+    const r2 = await app({ action: 'changertaux', listingId: A, taux: '7', tauxVu: '5.5', confirme: true });
+    dit(r2.code === 409 && r2.j.reason === 'plafond-absent' && !ecrituresMarketing(r2.journal).length, 'C10 sans plafond, une HAUSSE (plus de dépense) ⇒ 409, rien envoyé', JSON.stringify(r2.j));
+    const r3 = await app({ action: 'pubbudgetlire' });
+    dit(r3.code === 200 && !ecrituresMarketing(r3.journal).length && ads.length === 1, 'C11 lire le plafond absent n’arrête ni ne modifie rien chez eBay', JSON.stringify({ j: r3.j, ads }));
+  });
   await essaie('D. soldes : le plancher, jamais franchi', async () => {
     reset();
     const corps = { type: 'periode', listingIds: [A, B, C, D, E], debut: new Date(T0 + 120000).toISOString(), fin: new Date(T0 + 7 * 864e5).toISOString(), remise: 10 };
     const ap = await app({ action: 'remiseapercu', ...corps });
     const raisonDe = (id) => ((ap.j.ecartes || []).find((x) => x.itemId === id) || {}).raison;
-    dit(ap.code === 200 && JSON.stringify(ap.j.retenus) === JSON.stringify([A, E]), 'D1 aperçu −10 % : A (90 ≥ 80) et E (57,60 ≥ achat 50 + 10 % = 55) retenus', JSON.stringify(ap.j));
+    dit(ap.code === 200 && JSON.stringify(ap.j.retenus) === JSON.stringify([A, E]), 'D1 aperçu −10 % : A (90 ≥ 80) et E (57,60 ≥ son prix mini 55) retenus', JSON.stringify(ap.j));
     dit(raisonDe(B) === 'plancher' && raisonDe(C) === 'sans-numero' && raisonDe(D) === 'sans-plancher', 'D2 B (76,50 < 80) écarté « plancher » ; C sans SKU, D sans plancher : écartés et NOMMÉS', JSON.stringify(ap.j.ecartes));
     dit(!ecrituresMarketing(ap.journal).length, 'D3 l’aperçu n’envoie RIEN chez eBay', JSON.stringify(ap.journal.map((x) => x.u)));
     const r0 = await app({ action: 'poserremise', ...corps });

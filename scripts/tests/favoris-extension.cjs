@@ -123,13 +123,13 @@ const court = (f, r) => JSON.stringify({ r, v: f.j.vinted.map((x) => x.methode +
   { const c = direct(); const r = await c.versExt({ type: 'favorisEtat' });
     check(r && r.ok && r.code === JSON.parse(fs.readFileSync(path.join(scripts, '..', 'vinted-sync-extension', 'manifest.json'), 'utf8')).version, 'Chrome répond directement sans pont de page', JSON.stringify(r));
     check(!c.appels.some((u) => /vinted\./.test(u)), 'la santé directe ne contacte pas Vinted', c.appels.join(',')); }
-  { const c = direct(); const r = await c.versExt({ type: 'favorisExec', uid: '3175765377', endpoint: '/api/v2/conversations/301/replies', body: { jeton: JETON } });
+  { const c = direct(); const r = await c.versExt({ type: 'favorisExec', uid: '3900000010', endpoint: '/api/v2/conversations/301/replies', body: { jeton: JETON } });
     check(!(r && r.ok) && !c.envois.length && !c.appels.some((u) => /vinted\./.test(u)), 'le canal direct ne devient pas un relais générique', JSON.stringify(r)); }
   { const c = direct(); const r = await c.versExt({ type: 'favorisEtat' }, 'https://evil.invalid');
     check(!(r && r.ok) && !c.appels.length, 'origine étrangère refusée aussi pour la santé directe', JSON.stringify(r)); }
-  { const c = direct(); const r = await c.ctx.executerPourApp({ uid: '3175765377', method: 'POST', endpoint: '/vrm/favoris', body: { jeton: JETON } }, { origin: 'https://vrm.center.imposteur.invalid' });
+  { const c = direct(); const r = await c.ctx.executerPourApp({ uid: '3900000010', method: 'POST', endpoint: '/vrm/favoris', body: { jeton: JETON } }, { origin: 'https://vrm.center.imposteur.invalid' });
     check(!(r && r.ok) && !c.appels.length && !c.envois.length, 'origine étrangère : aucune autorisation demandée, aucun Vinted', JSON.stringify(r)); }
-  { const c = direct(); const r = await c.ctx.executerPourApp({ uid: '3175765377', method: 'POST', endpoint: '/api/v2/conversations', body: { item_id: '101', opposite_user_id: '201' } }, { origin: 'https://vrm.center' });
+  { const c = direct(); const r = await c.ctx.executerPourApp({ uid: '3900000010', method: 'POST', endpoint: '/api/v2/conversations', body: { item_id: '101', opposite_user_id: '201' } }, { origin: 'https://vrm.center' });
     check(!(r && r.ok) && !c.envois.length, 'la création de conversation générique reste hors de la liste blanche', JSON.stringify(r)); }
   console.log(controles + ' contrôles du vrai moteur extension réussis');
 })().catch((e) => { console.error(e); process.exitCode = 1; });

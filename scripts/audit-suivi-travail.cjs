@@ -61,8 +61,8 @@ async function principal() {
   }
 
   // ── J
-  const sale = S.nettoyer('Refus pour jean.dupont@mail.fr, @vanessa5723, 06 12 34 56 78, https://www.vinted.fr/member/123-x');
-  dit(!/jean\.dupont|vanessa5723|06 12 34|member\/123/.test(sale), 'J1 rien de personnel : adresse, @pseudo, téléphone, lien de profil retirés', sale);
+  const sale = S.nettoyer('Refus pour jean.dupont@mail.fr, @leax5723, 06 12 34 56 78, https://www.vinted.fr/member/123-x');
+  dit(!/jean\.dupont|leax5723|06 12 34|member\/123/.test(sale), 'J1 rien de personnel : adresse, @pseudo, téléphone, lien de profil retirés', sale);
   const sj = S.noter(s, { id: 'b', texte: 'écrit à @lepseudo' }, T0 + 61_000);
   const l = sj.journal[sj.journal.length - 1];
   dit(l.at === T0 + 61_000 && l.qui === 'N°13' && !/lepseudo/.test(l.texte), 'J2 ligne horodatée, désignée par son N°, sans pseudo', l);

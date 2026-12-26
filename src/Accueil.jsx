@@ -28,12 +28,13 @@
 // ⚠️ Les contrats `data-*` (prérequis, navigateurs, ordinateur nécessaire, accès
 //    offert, contact, confiance) sont lus par les audits et les bancs : ne pas les retirer.
 import React from 'react';
+import { MentionTva } from './abonnement/MentionTva.jsx';   // (24 déc.) « TTC » ou « TVA non applicable, art. 293 B du CGI »
 import { lazySur } from './chargementSur.js';   // (15 nov.) un morceau qui rate : relancé, puis rechargement propre ou « Mettre à jour VRM »
 import { tr, listeDansLaLangue, monnaie } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import ChoixLangue from './i18n/ChoixLangue.jsx';
 import { contactEmail, CONTACT_A_VENIR } from './contact.js';
-import { ACCES_OFFERT, SANS_CARTE_BANCAIRE, PRIX_MOIS, PRIX_PRO_MOIS, PRIX_EXTENSION_MOIS, PRIX_PRO_AN, PRIX_EXTENSION_AN, PRIX_PRO_JOUR, MOIS_OFFERTS_AN, ESSAI_JOURS, PARRAINAGE_PUBLIC, VIDEO_ACCUEIL, SIMULATIONS_ACCUEIL, MOUVEMENT_ACCUEIL, ACCUEIL_MIS_A_JOUR, PRIX_ILLIMITE_MOIS } from './accueil-reglages.js';
+import { ACCES_OFFERT, SANS_CARTE_BANCAIRE, PRIX_MOIS, PRIX_PRO_MOIS, PRIX_EXTENSION_MOIS, PRIX_PRO_AN, PRIX_EXTENSION_AN, PRIX_PRO_JOUR, MOIS_OFFERTS_AN, ESSAI_JOURS, PARRAINAGE_PUBLIC, VIDEO_ACCUEIL, SIMULATIONS_ACCUEIL, MOUVEMENT_ACCUEIL, FILM_ACCUEIL, ACCUEIL_MIS_A_JOUR, PRIX_ILLIMITE_MOIS } from './accueil-reglages.js';
 // (21 déc., landing-seo) Les questions : une liste, la même que les données structurées du build (src/seo/pagesPubliques.js).
 import { FAQ_IDS, reponsesFaq } from './accueil/faq.js';
 // (21 déc., landing-seo) La mesure des parcours (Clarity / PostHog) : préparée, ÉTEINTE, jamais sans consentement.
@@ -57,6 +58,12 @@ const AccueilVideo = lazySur(() => import('./accueil/AccueilVideo.jsx'));
 // (21 déc., landing-seo) Le bandeau de consentement : un morceau à part, demandé SEULEMENT si une mesure est configurée.
 const ConsentementMesure = lazySur(() => import('./accueil/ConsentementMesure.jsx'));
 const Simulations = lazySur(() => import('./accueil/Simulations.jsx'));
+// (23 déc., accueil-parcours) « Regarde VRM travailler » : cinq scènes animées, un morceau à part demandé à l'approche.
+const Demonstration = lazySur(() => import('./accueil/Demonstration.jsx'));
+// (23 déc.) « Installer l'extension » : la fiche du Chrome Web Store quand elle est posée (src/extensionLien.js), sinon le zip.
+import { lienAjouterExtension, ajoutParBoutique } from './extensionLien.js';
+// (22 déc., lot accueil-iphone) Le film de 30 s : un morceau à part, demandé à l'approche de sa section (rien avant de défiler).
+const FilmVente = lazySur(() => import('./accueil/FilmVente.jsx'));
 // (3 déc.) Pas d'Inter sur la page publique : la police du système (src/accueil/accueil.css, `--police`).
 import { PLATEFORMES_BIENTOT_PUBLIC } from './plateformesOuvertesApp.js';   // (22 déc.) Leboncoin, eBay, Vestiaire « Bientôt »
 import './accueil/accueil.css';               // le style de la page (1er déc. : l'identité en service)
@@ -137,8 +144,16 @@ const LIENS_FAQ = {
   blocage: () => [<a key="r" href="/aide/compte-vinted" data-lien-risque="">{tr('accueil.faq.blocage.lien')}</a>, <a key="f" href="/confiance" data-lien-confiance="">{tr('legal.confiance')}</a>],
   urssaf: () => [<a key="d" href="/combien-je-declare" data-lien-declare="">{tr('accueil.faq.urssaf.lien')}</a>],
   ordinateur: () => [<a key="x" href="/aide/extension">{tr('accueil.faq.extension.lien')}</a>],
+  // (23 déc., accueil-parcours) les données : le lien vers la politique de confidentialité.
+  securite: () => [<a key="c" href="/legal/confidentialite.html">{tr('accueil.faq.securite.lien')}</a>],
 };
 const FAQ = FAQ_IDS.map((id) => ({ id, r: (prixTexte) => [...reponsesFaq(id, tr, prixTexte), ...(LIENS_FAQ[id] ? LIENS_FAQ[id]() : [])] }));
+// (23 déc., accueil-parcours) La confiance, montrée : trois engagements que le code tient (CLAUDE.md §3 « garde-fous »).
+const CONFIANCE = [
+  { id: 'donnees', ic: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z' },
+  { id: 'plafonds', ic: 'M4 20h16M7 16V9M12 16V5M17 16v-4' },
+  { id: 'captcha', ic: 'M6 6h12v12H6zM10 10h4v4h-4z' },
+];
 
 const LEGAL = [
   ['legal.cgv', '/legal/cgv.html'], ['legal.cgu', '/legal/cgu.html'], ['legal.confidentialite', '/legal/confidentialite.html'],
@@ -199,6 +214,18 @@ export default function Accueil({ onEntrer }) {
   // (1er déc.) Les simulations : un morceau à part, demandé quand leur zone approche.
   const zoneSimulations = React.useRef(null);
   const [simulationsPretes, setSimulationsPretes] = React.useState(false);
+  // (22 déc.) Le film : demandé quand sa zone approche (même règle que les simulations).
+  const zoneFilm = React.useRef(null);
+  const [filmPret, setFilmPret] = React.useState(false);
+  React.useEffect(() => {
+    if (!FILM_ACCUEIL) return undefined;
+    let io = null;
+    try {
+      io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setFilmPret(true); io.disconnect(); } }, { rootMargin: '0px 0px 40% 0px' });
+      if (zoneFilm.current) io.observe(zoneFilm.current);
+    } catch (_) { setFilmPret(true); }
+    return () => { try { io && io.disconnect(); } catch (_) {} };
+  }, []);
   React.useEffect(() => {
     const obs = [];
     try {
@@ -206,6 +233,18 @@ export default function Accueil({ onEntrer }) {
       if (sim && zoneSimulations.current) { sim.observe(zoneSimulations.current); obs.push(sim); }
     } catch (_) { setSimulationsPretes(true); }
     return () => obs.forEach((o) => { try { o.disconnect(); } catch (_) {} });
+  }, []);
+
+  // (23 déc.) La démonstration : demandée quand sa zone approche (le fichier d'entrée ne grossit pas).
+  const zoneDemo = React.useRef(null);
+  const [demoPrete, setDemoPrete] = React.useState(false);
+  React.useEffect(() => {
+    let io = null;
+    try {
+      io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setDemoPrete(true); io.disconnect(); } }, { rootMargin: '0px 0px 60% 0px' });
+      if (zoneDemo.current) io.observe(zoneDemo.current);
+    } catch (_) { setDemoPrete(true); }
+    return () => { try { io && io.disconnect(); } catch (_) {} };
   }, []);
 
   // Le calculateur du temps gagné ne se télécharge qu'à l'ouverture de son repli (sous les offres).
@@ -257,6 +296,13 @@ export default function Accueil({ onEntrer }) {
   const exemple = (extra) => (
     <a href="/?exemple" className="av-btn av-btn-exemple" data-cta="exemple" onPointerEnter={prepare} onFocus={prepare} {...extra}>{tr('accueil.cta.voirExemple')}</a>
   );
+  // (23 déc., accueil-parcours) « Installer l'extension » : une TOUCHE (jamais un second plein). La fiche du Chrome Web Store
+  // quand elle est posée et valide (src/extensionLien.js, EXTENSION_STORE_URL) ; sinon le zip, téléchargé.
+  const lienExt = lienAjouterExtension();
+  const extension = (extra) => (
+    <a href={lienExt} className="av-btn av-btn-exemple" data-cta="extension" data-extension-lien={ajoutParBoutique() ? 'boutique' : 'zip'}
+      {...(ajoutParBoutique() ? { target: '_blank', rel: 'noopener' } : { download: '' })} {...extra}>{tr('accueil.cta.extension')}</a>
+  );
   const connexion = (extra) => (
     <a href={hrefConnexion} className="av-lien" onPointerEnter={prepare} onFocus={prepare} onClick={entrer('in')} {...extra}>{tr('auth.titre.in')}<span aria-hidden="true">›</span></a>
   );
@@ -277,6 +323,7 @@ export default function Accueil({ onEntrer }) {
             <b>VRM</b>
           </a>
           <nav className="av-liens" aria-label={tr('accueil.nav.sections')}>
+            <a href="#demo" onClick={vers('demo')}>{tr('accueil.nav.demo')}</a>
             <a href="#fonctions" onClick={vers('fonctions')}>{tr('accueil.nav.fonctions')}</a>
             <a href="#prix" onClick={vers('prix')}>{tr('accueil.nav.prix')}</a>
             <a href="#faq" onClick={vers('faq')}>{tr('accueil.nav.questions')}</a>
@@ -324,6 +371,7 @@ export default function Accueil({ onEntrer }) {
                   {OFFRES_VENDUES.map((cle) => (
                     <span key={cle} data-prix-ligne-offre={cle}><b>{tr('offres.nom.' + cle)} {cle === 'gratuit' ? tr('offres.prixGratuit') : tr('offres.prixMois', { prix: prixTexte(cle === 'pro' ? PRIX_PRO_MOIS : cle === 'illimite' ? PRIX_ILLIMITE_MOIS : PRIX_EXTENSION_MOIS) })}</b>{tr('offres.court.' + cle, { n: LIMITES_OFFRES[cle].comptesVinted })}</span>
                   ))}
+                  {' '}<MentionTva/>
                 </p>
               </div>
               {/* (1er déc., Julien : « mets les logos des plateformes ») « Marche avec » — usage nominatif : les marques telles
@@ -356,6 +404,21 @@ export default function Accueil({ onEntrer }) {
 
         {/* 2 · LA VIDÉO (éteinte : VIDEO_ACCUEIL) — ni la section ni son morceau ne sont demandés. */}
         {VIDEO_ACCUEIL && <React.Suspense fallback={<section className="av-video av-video-attente" data-section="video" />}><AccueilVideo /></React.Suspense>}
+        {/* 2 bis · LE FILM DE 30 S (22 déc.) : une vente, le bordereau, le robot qui fête — fausses données, sur SON toucher. */}
+        {FILM_ACCUEIL && <div className="av-film-zone" ref={zoneFilm} data-film-zone="">{filmPret ? <React.Suspense fallback={<div className="av-film-attente" />}><FilmVente /></React.Suspense> : <div className="av-film-attente" />}</div>}
+
+        {/* 2 bis · « REGARDE VRM TRAVAILLER » (23 déc., accueil-parcours) : cinq scènes animées, données d'exemple dites. */}
+        <section className="av-demo" id="demo" data-section="demo" ref={zoneDemo}>
+          <div className="av-in">
+            <div className="av-tete" data-reveil="">
+              <h2 className="av-h2">{tr('accueil.demo.titre')}</h2>
+              <p className="av-chapo">{tr('accueil.demo.chapo')}</p>
+            </div>
+            {demoPrete
+              ? <React.Suspense fallback={<div className="av-demo-attente" />}><Demonstration /></React.Suspense>
+              : <div className="av-demo-attente" />}
+          </div>
+        </section>
 
         {/* 3 · TROIS BÉNÉFICES (10 déc., revue du coordinateur — Julien : « trop d'écriture ») : une icône, un titre, UNE ligne
             grise de 8 mots au plus. Aucun paragraphe, aucune capture d'avant. Simulations rallumées ⇒ elles à la place. */}
@@ -393,8 +456,9 @@ export default function Accueil({ onEntrer }) {
             </div>
             <ol className="av-etapes" data-reveil="">
               <li><span className="n">1</span><div><h3>{tr('accueil.etape1.titre')}</h3><p>{tr('accueil.comment.1')}{ACCES_OFFERT && <span data-sans-carte="">{tr('accueil.etape1.sansCarte')}</span>}</p></div></li>
-              <li><span className="n">2</span><div><h3>{tr('accueil.comment.2.titre')}</h3><p>{tr('accueil.comment.2')}</p></div></li>
-              <li><span className="n">3</span><div><h3>{tr('accueil.comment.3.titre')}</h3><p>{tr('accueil.comment.3')}</p></div></li>
+              {/* (23 déc., Julien : « il faut que la personne crée le compte d'abord ») 1 compte, 2 l'extension, 3 VRM fait le reste. */}
+              <li data-etape="extension"><span className="n">2</span><div><h3>{tr('accueil.comment.ext.titre')}</h3><p>{tr('accueil.comment.ext', { navs: navsOrdi })}</p></div></li>
+              <li data-etape="reste"><span className="n">3</span><div><h3>{tr('accueil.comment.reste.titre')}</h3><p>{tr('accueil.comment.reste')}</p></div></li>
             </ol>
             <details className="av-besoin" data-besoin="">
               <summary><span className="av-besoin-q" aria-hidden="true">?</span>{tr('accueil.comment.besoin')}</summary>
@@ -413,7 +477,7 @@ export default function Accueil({ onEntrer }) {
             </details>
             <div className="av-actions av-actions-etapes">
               {creer({ ref: ctaMilieu, 'data-cta': 'inscription-milieu' })}
-              {exemple({ 'data-cta': 'exemple-milieu' })}
+              {extension({ 'data-cta': 'extension-milieu' })}
             </div>
           </div>
         </section>
@@ -431,8 +495,28 @@ export default function Accueil({ onEntrer }) {
           </section>
         )}
 
+        {/* 5 bis · LA CONFIANCE (23 déc., accueil-parcours) : trois engagements tenus par le code, une ligne chacun. */}
+        <section className="av-confiance" id="confiance" data-section="confiance">
+          <div className="av-in">
+            <div className="av-tete" data-reveil="">
+              <h2 className="av-h2">{tr('accueil.confiance.titre')}</h2>
+            </div>
+            <ul className="av-confiance-grille" data-reveil="">
+              {CONFIANCE.map((c) => (
+                <li key={c.id} className="av-confiance-tuile" data-confiance-tuile={c.id}>
+                  <svg className="av-ic" viewBox="0 0 24 24" aria-hidden="true"><path d={c.ic} /></svg>
+                  <h3>{tr(`accueil.confiance.${c.id}.titre`)}</h3>
+                  <p>{tr(`accueil.confiance.${c.id}.texte`)}</p>
+                </li>
+              ))}
+            </ul>
+            <p className="av-confiance-lien"><a className="av-lien" href="/confiance" data-lien-confiance="">{tr('legal.confiance')}<span aria-hidden="true">›</span></a></p>
+          </div>
+        </section>
+
         {/* 6 · LES OFFRES (10 déc., revue du coordinateur) : le nom, le prix, ce que chacune comprend en UNE ligne. Le détail
             (comptes d'achat, aperçu sans abonnement, paiement) vit sur /tarifs et dans les CGV, à un toucher. */}
+
         <section className="av-prix" id="prix" data-section="prix">
           <div className="av-in">
             <div className="av-tete" data-reveil="">
@@ -448,7 +532,7 @@ export default function Accueil({ onEntrer }) {
                   <article key={cle} className={`av-offre av-offre-${cle}`} data-offre={cle} data-prix-offre={prix || '0'}>
                     {cle === 'pro' ? <span className="vf-reco" data-plus-choisi="">{tr('offres.recommande')}</span> : null}
                     <h3>{tr('offres.nom.' + cle)}</h3>
-                    <div className="av-montant"><b>{prix ? prixLu(prix) : prixLu('0')}</b>{prix ? <span>{tr('accueil.prix.parMois')}</span> : null}</div>
+                    <div className="av-montant"><b>{prix ? prixLu(prix) : prixLu('0')}</b>{prix ? <span>{tr('accueil.prix.parMois')}</span> : null}{prix ? <> <MentionTva/></> : null}</div>
                     <ul className="av-inclus" data-inclus={cle}>
                       {inclusDe(cle).map(([k, p]) => <li key={k} data-inclus-ligne={k}><Coche />{tr(k, p)}</li>)}
                     </ul>
@@ -468,6 +552,7 @@ export default function Accueil({ onEntrer }) {
             <p className="av-prix-an" data-prix-an="">
               {tr('accueil.offres.an', { n: MOIS_OFFERTS_AN, nomExt: tr('offres.nom.extension'), ext: prixTexte(PRIX_EXTENSION_AN), nomPro: tr('offres.nom.pro'), pro: prixTexte(PRIX_PRO_AN) })}
               {' '}<span data-prix-jour={PRIX_PRO_JOUR}>{tr('accueil.offres.jour', { nom: tr('offres.nom.pro'), prix: prixTexte(PRIX_PRO_JOUR) })}</span>
+              {' '}<MentionTva/>
             </p>
             <details className="av-comparer" data-comparer="">
               <summary><span>{tr('accueil.offres.comparer')}</span><span className="av-temps-plus" aria-hidden="true">+</span></summary>
@@ -487,7 +572,7 @@ export default function Accueil({ onEntrer }) {
               <p><span data-essai={ESSAI_JOURS} data-offre-essai="">{phraseEssaiPrix(tr, prixTexte)}</span></p>
               {/* (1er déc.) Le parrainage : la règle d'api/_lib/parrainage-regle.js, seulement tant que le programme est ouvert. */}
               {PARRAINAGE_PUBLIC && <p className="petit" data-parrainage="">{tr('accueil.parrain.ligne')}</p>}
-              <p className="petit"><a href="/tarifs" data-lien-tarifs="">{tr('accueil.offres.tarifs')}</a> · <a href="/legal/cgv.html">{tr('legal.cgv')}</a></p>
+              <p className="petit"><a href="/tarifs" data-lien-tarifs="" data-lien-comparatif="">{tr('accueil.offres.comparer')}</a> · <a href="/tarifs">{tr('accueil.offres.tarifs')}</a> · <a href="/legal/cgv.html">{tr('legal.cgv')}</a></p>
             </div>
             {/* (11 nov., lot temps-gagne ; 1er déc. : replié sous les offres) Une ESTIMATION à partir des chiffres du
                 visiteur — jamais un résultat de client. Le calculateur ne se télécharge qu'à l'ouverture (un vrai <details>). */}
@@ -534,9 +619,9 @@ export default function Accueil({ onEntrer }) {
               <h2 className="av-h2">{tr('accueil.fondateur.titre')}</h2>
               <div className="av-actions">
                 {creer({ ref: ctaFin })}
-                {exemple({ 'data-cta': 'exemple-fin' })}
+                {extension({ 'data-cta': 'extension-fin' })}
               </div>
-              <p className="av-fin-connexion">{connexion({ 'data-cta': 'connexion' })}</p>
+              <p className="av-fin-connexion">{exemple({ 'data-cta': 'exemple-fin', className: 'av-lien' })} · {connexion({ 'data-cta': 'connexion' })}</p>
             </div>
           </div>
         </section>
@@ -574,6 +659,8 @@ export default function Accueil({ onEntrer }) {
               ? <a data-contact="" href={`mailto:${contactEmail()}`}>{tr('accueil.pied.contact')}</a>
               : <span data-contact="" data-contact-absent="">{tr('accueil.pied.contact')}{tr('commun.deuxPoints')}{CONTACT_A_VENIR}</span>}
           </nav>
+          {/* (23 déc., international-ebay) Les documents légaux sont en français : hors du français, on le dit (traduit). */}
+          {langue !== 'fr' ? <p className="petit" data-legal-fait-foi="">{tr('legal.francaisFaitFoi')}</p> : null}
           {/* (11 nov., lot traduction) La langue de la page : celle du navigateur par défaut, ou choisie ici. */}
           <ChoixLangue className="av-langue" />
         </div>

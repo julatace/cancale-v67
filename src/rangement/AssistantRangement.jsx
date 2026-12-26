@@ -18,6 +18,7 @@
 import React from 'react';
 import { tr, nombre } from '../i18n/index.js';
 import { Feuille, Groupe, Rangee, Bouton, BoutonIcone } from '../natif/index.js';
+import { iaHorsOffreIci, BoutonIaHorsOffre } from '../abonnement/IaHorsOffre.jsx';   // (23 déc.) l'IA hors offre : visible, éteinte, la raison
 import MeubleDessin from '../stockV2/MeubleDessin.jsx';
 import { demarrer, question, repondre, planDe } from './entretien.js';
 import { validerPlan, appliquerPlan, incoherences, capacite, placeDe } from './plan.js';
@@ -217,6 +218,8 @@ export default function AssistantRangement({ ouverte, fermer, meubles, slots, ar
         <span className="rgt-moteur-pastille" data-ia={moteur === 'ia' ? '' : undefined} aria-hidden="true">{Icon ? <Icon name={moteur === 'ia' ? 'spark' : 'chat'} size={16}/> : null}</span>
         <span className="rgt-moteur-texte" role="status">{ligneMoteur}</span>
       </div>
+      {/* (23 déc., parcours 9,99 €) L'assistant guidé répond ; l'IA de l'offre au-dessus reste visible, éteinte, avec sa raison. */}
+      {moteur === 'regles' && iaHorsOffreIci() ? <div className="rgt-hors-offre"><BoutonIaHorsOffre ecran="rangement">{tr('iaHo.ranger')}</BoutonIaHorsOffre></div> : null}
       {proposerModele ? (
         <Groupe pied={tr('rgt.modele.pied')} attrs={{ 'data-rgt-telecharger': progres != null ? 'en-cours' : modele }}>
           <Rangee titre={tr('rgt.modele.titre')} sousTitre={progres != null ? tr('rgt.modele.progres', { p: Math.round(progres * 100) }) : tr('rgt.modele.sous')}

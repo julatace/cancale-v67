@@ -22,9 +22,9 @@ Captures gardées hors dépôt (données réelles). Branche `claude/retrait-vint
   conversation, e-mails, transporteur, 2 notifications — disent le nouveau point). Le rendu de la même forme
   (Achats, Ma journée, mode relais) n'écrit pas Cancale. Ce qui est écrit « Cancale » sur ses captures, ce sont
   les cartes VOISINES : deux achats SANS code (« Nike trainers » à la Maison de la Presse, « Autry donna » au
-  Super U, 35260) — `code: ''` dans la conversation, n° de suivi PRÉSENTS dans `harvest_*_suivi_*` (un suivi
+  Super U, 35990) — `code: ''` dans la conversation, n° de suivi PRÉSENTS dans `harvest_*_suivi_*` (un suivi
   « disponible », un suivi arrêté à « Envoyé »), aucun e-mail ni lecture transporteur pour ces n°.
-- En base : 50 retraits lus dans les conversations, **33 sans code** (17 à un point 35260, 12 lus depuis 7 j).
+- En base : 50 retraits lus dans les conversations, **33 sans code** (17 à un point 35990, 12 lus depuis 7 j).
   Colis réacheminés : 1 e-mail Vinted Go « Nouveau relais » (celui-ci), 6 « Votre colis a changé de plan »
   (Mondial Relay, 4 en route, 2 rangés « livré » avant la règle du 10 nov.), 1 lecture transporteur « redirected ».
 
@@ -57,7 +57,7 @@ Captures gardées hors dépôt (données réelles). Branche `claude/retrait-vint
    (Ma journée, widget, cloche, mode relais) ni présentés à retirer : « À vérifier » avec la raison
    (`achats.sansCodeVinted` / `achats.sansCodeEmail`, 5 langues). Les fins prouvées étaient déjà sorties.
    ⚠️ Non expliqué : pourquoi l'en-tête de point disait « sans n° de suivi » alors que les deux n° existent en
-   base (comptes 199082413 et 3203327925) — l'index des suivis ne les relie pas à ces achats ; ces deux cartes
+   base (comptes 390000009 et 3900000006) — l'index des suivis ne les relie pas à ces achats ; ces deux cartes
    ne sont plus « à retirer » de toute façon.
 
 4. **Un litige ouvert prouve que le colis a été retiré** (Julien, sur « Autry donna » : « j'ai fait un litige

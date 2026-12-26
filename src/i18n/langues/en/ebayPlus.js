@@ -5,7 +5,7 @@ export default {
   "eplus.reessayer": "Try again",
   "eplus.envoi": "Sending to eBay…",
   "eplus.scope.titre": "Reconnect eBay",
-  "eplus.scope.sous": "Settings → Connections → eBay accounts → Reconnect: eBay will ask for this permission.",
+  "eplus.scope.sous": "Settings → Accounts and sites → eBay accounts → Reconnect: eBay will ask for this permission.",
   "eplus.scope.court": "After reconnecting eBay.",
   "eplus.ventes.titre": "Sold items · 90 days",
   "eplus.ventes.modele": "Model",
@@ -78,7 +78,7 @@ export default {
     "other": "Post {remise} on {n} listings"
   },
   "eplus.code.fait": "Code {code} posted on eBay.",
-  "eplus.code.pourquoi": "A public code shows on your listings; VRM sends it to no one. Each listing keeps at least its minimum price (else cost + 10%): one with neither is left out. Never free shipping.",
+  "eplus.code.pourquoi": "A public code shows on your listings; VRM sends it to no one. Each listing keeps at least its minimum price (else your general rule): one with neither is left out. Never free shipping.",
   "eplus.exclue.pas-a-toi": "Not among your live listings",
   "eplus.exclue.sans-prix": "Price not read from eBay",
   "eplus.exclue.sans-plancher": "Left out: no minimum, no cost",

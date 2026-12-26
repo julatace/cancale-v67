@@ -14,6 +14,7 @@
 // Deux conversations sans identité commune ne sont JAMAIS fusionnées : VRM
 // demande (« Peut-être la même paire ? »), SON clic relie, « Délier » défait.
 import React from 'react';
+import { useBaseKO } from '../baseJoignable.js';   // (17 déc., etats-erreur) base injoignable : la coque le dit, une fois
 import { motsVendeur } from '../profilVendeur.js';
 import { BarreHautSlot, AUTH, C, Icon, PhotoVinted, LigneConv, CadreFil, TeteFil, BulleConv, PiedSansEnvoi, Bouton, SUPABASE_URL, lireBaseRelue, lireProfilsVestiaire, load, save, onCloudReady, cleNum, urlPhotoVc, appelEbay, corpsCompteEbay, lireComptesEbay, lireEbayTous, numEbayLu, askConfirm, verifierMessageAvantEnvoi, useCompteVcOuvert } from '../App.jsx';
 import { risquesMessage, phraseRisqueMessage } from '../messageSur.js';
@@ -60,9 +61,10 @@ import { useTelephoneV4, chargerCssConversationV4 } from '../messages/v4Messages
 import '../natif/v4-messages.css';   // (10 déc., budget de vitesse) la liste v4 arrive AVEC cet écran (chargé à la demande), plus au démarrage
 import { MiniatureArticle } from '../messages/MiniatureArticle.jsx';   // (18 déc., rangée façon Kops) l'article en vignette, à droite
 import { ordreGroupesMessages } from '../messages/ordreMessages.js';
-import '../messages/messages-21dec.css';   // (21 déc.) un seul signal par rangée (non lu ⇒ la diode « Nouveau » se tait)   // (21 déc.) l'onglet d'abord, toujours
+import '../messages/messages-21dec.css';   // (22 déc.) un seul point par rangée : « Nouveau » ; non lu = le gras   // (21 déc.) l'onglet d'abord, toujours
 import { QuandRelatif } from '../messages/QuandRelatif.jsx';         // « il y a 6 min »
 import '../messages/rangee-kops.css';   // (18 déc.) le dessin de la rangée, arrivé avec l'écran
+import '../messages/messages-clair.css';   // (23 déc., messages-design) la liste plus claire — chargée APRÈS la rangée façon Kops
 import { Feuille } from '../natif/Feuille.jsx';
 import { Groupe as GroupeNatif } from '../natif/Groupe.jsx';
 import { Rangee as RangeeNatif } from '../natif/Rangee.jsx';
@@ -266,6 +268,7 @@ import { ouvrirFicheAcheteur } from '../crm/api.js';
 import ModelesReponse from '../crm/ModelesReponse.jsx';
 import { prendreSiteMessages, leverSiteMessages, sitesMontresMessages, EVT_SITE_MESSAGES } from '../messagesSiteLien.js';   // (19 déc., clic partout)
 import { MarqueNouveau, useNouveautes } from '../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : un fil dont le dernier message n'est pas encore vu
+import { filsMontresParCompte, MS_PAS } from '../messages/montresParCompte.js';   // (24 déc., messages-recents) chaque compte montre les siennes, « Voir plus »
 // Le fil d'un échange eBay : la question, ses réponses, et « Envoyer » sur SON clic
 // (confirmé) seulement pour une question d'acheteur sur une annonce — la route relit
 // la question chez eBay juste avant (`repondre`, AddMemberMessageRTQ).
@@ -309,7 +312,11 @@ function FilEbay({ x, onFerme, onEnvoye }) {
 }
 
 // L'initiale d'un compte (sans le « @ » ni la ponctuation de tête).
-export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, rendreVinted, lireVinted, compteOnglet = '', pairesLues = true, onFavoris = null }) {
+// (23 déc., nouvelle navigation — un espace par site, Julien) `site` : un site IMPOSÉ ('vinted', 'ebay'…) — la liste ne montre que
+// ses conversations et la puce des sites disparaît (le filtre des comptes reste) ; absent : tous les sites, filtres visibles.
+// L'écran ne suppose jamais d'où il est ouvert (rond de la tête, onglet d'un espace, barre principale).
+export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, rendreVinted, lireVinted, compteOnglet = '', pairesLues = true, onFavoris = null, site = '' }) {
+  const baseKOFils = useBaseKO();   // (17 déc., etats-erreur #2176 — audit F4) « pas pu lire » se tait sous le bloc de panne
   React.useEffect(() => { chargerCssConversationV4(); }, []);   // (10 déc.) la feuille d'une conversation, demandée d'avance
   const autres = useAutresSites();
   const [ebayTous, relireEbay] = useEbayTous();
@@ -328,11 +335,15 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   // Même règle (src/filUnique.js), mêmes entrées : seul le moment du calcul change.
   // La signature des conversations Vinted (la liste peut être complétée SUR PLACE — sa paire arrive après) :
   // le regroupement se refait dès qu'une conversation, son aperçu ou sa paire change.
-  const sigVinted = Array.isArray(vinted) ? vinted.map((x) => { const c = x.c || {}; let p = ''; try { p = JSON.stringify(x.paire || null); } catch (_) {} const u = c.opposite_user || {}; return [c.id, c.updated_at, c.unread, c.description, u.id, u.login, u.photo && u.photo.url, c._acc && c._acc.vinted_user_id, x.compte, x.offre ? x.offre.prix : '', p, x.dernier ? `${x.dernier.deMoi}|${x.dernier.texte}` : ''].join("§"); }).join('¶') : String(vinted);
+  const sigVinted = Array.isArray(vinted) ? vinted.map((x) => { const c = x.c || {}; let p = ''; try { p = JSON.stringify(x.paire || null); } catch (_) {} const u = c.opposite_user || {}; return [c.id, c.updated_at, c.unread, c.description, u.id, u.login, u.photo && u.photo.url, Array.isArray(c.item_photos) && c.item_photos[0] ? c.item_photos[0].url : '', c._acc && c._acc.vinted_user_id, x.compte, x.offre ? x.offre.prix : '', p, x.dernier ? `${x.dernier.deMoi}|${x.dernier.texte}` : ''].join("§"); }).join('¶') : String(vinted);
   const { parCle, fils, propositions } = React.useMemo(() => {
     const parCle = new Map();
     const entrees = [];
-    for (const x of (Array.isArray(vinted) ? vinted : [])) { const e = convVinted(x.c, x.paire, undefined, x.dernier); if (e) { e.compteNom = x.compte || ''; if (x.offre && Number(x.offre.prix) > 0) e.offre = { prix: Number(x.offre.prix) }; parCle.set(e.cle, { e, c: x.c }); entrees.push(e); } }
+    for (const x of (Array.isArray(vinted) ? vinted : [])) { const e = convVinted(x.c, x.paire, undefined, x.dernier); if (e) { e.compteNom = x.compte || ''; if (x.offre && Number(x.offre.prix) > 0) e.offre = { prix: Number(x.offre.prix) };
+      // (23 déc., messages-design) La photo que la BOÎTE de Vinted donne pour l'article de CETTE conversation (`item_photos`) : pour la
+      // vignette seulement, quand la paire n'est pas (encore) reliée — jamais une identité (N°, photo de la paire, relier restent ceux d'avant).
+      { const ip = x.c && Array.isArray(x.c.item_photos) ? x.c.item_photos.find((p) => p && typeof p.url === 'string' && /^https:\/\//.test(p.url)) : null; if (ip) e.photoBoite = ip.url; }
+      parCle.set(e.cle, { e, c: x.c }); entrees.push(e); } }
     for (const f of ((autres.lbc && autres.lbc.fils) || [])) { const e = convLeboncoin(f); if (e) { e.compteNom = f.nom || ''; parCle.set(e.cle, { e }); entrees.push(e); } }
     for (const v of ((autres.vc && autres.vc.fils) || [])) { const e = convVestiaire(v); if (e) { parCle.set(e.cle, { e }); entrees.push(e); } }
     for (const x of ((ebayTous && ebayTous.items) || [])) { const e = convEbay(x.m, x.compte, x.num); if (e) { parCle.set(e.cle, { e }); entrees.push(e); } }
@@ -344,6 +355,9 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   // disait « Toutes · Non lues » (banc messages-justes).
   // (16 déc., décision) « Toutes · Offres · Non lues » (ce sont des conversations), le même mot au téléphone et à l'ordinateur.
   const [vue, setVue] = React.useState('toutes');
+  // (24 déc., messages-recents) Combien de conversations chaque compte montre : MS_PAR_COMPTE d'abord, MS_PAS de plus par toucher.
+  const [plusDe, setPlusDe] = React.useState({});
+  const voirPlus = (cle) => setPlusDe((p) => ({ ...p, [cle]: (Number(p[cle]) || 0) + MS_PAS }));
   // (19 nov. soir, NATIF.md §2 bis) À l'ordinateur : « Choisir une action ▾ » et le filtre Site (sur les fils DÉJÀ lus : un fil
   // est d'un site s'il porte une conversation de ce site) ; l'avatar de la personne et la vignette de l'article sur chaque fil.
   const ordinateur = useOrdinateur();
@@ -374,7 +388,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   const poserSites = React.useCallback((l) => { leverSiteMessages(); setSiteLien(''); poserSitesRetenu(l); }, [poserSitesRetenu]);
   const [choixComptes, poserComptes] = useFiltreComptes('messages', (AUTH.user && AUTH.user.id) || '');
   const optionsSites = React.useMemo(() => { const n = {}; for (const f of fils) for (const p of f.plateformes) n[p] = (n[p] || 0) + 1; return ORDRE_FILTRE.filter((s) => n[s] > 0).map((s) => ({ cle: s, n: n[s] })); }, [fils]);
-  const sitesF = sitesMontresMessages(siteLien, sitesEffectifs(choixSites.join(','), optionsSites));
+  const sitesF = site ? [site] : sitesMontresMessages(siteLien, sitesEffectifs(choixSites.join(','), optionsSites));
   const offreDe = (f) => { const o = f.convs.filter((c) => c.offre).map((c) => c.offre); return o.length ? o[o.length - 1] : null; };
   // (28 nov.) Les nombres des vues suivent le filtre Site + Compte (un total partiel ne se présente pas comme complet, §5).
   const nOffresDe = (l) => l.filter((f) => offreDe(f)).length;
@@ -607,9 +621,9 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   const montreEcran = useEcranGardeMontre();
   const muted = { fontSize: 13, color: C.muted, lineHeight: 1.5 };
   return (
-    <div data-fils-tous={chargement ? 'charge' : String(fils.length)} data-fils-sources={sources.map(([p, s]) => p + ':' + s).join(',')}>
+    <div data-msg-clair="" data-fils-site-impose={site || undefined} data-fils-tous={chargement ? 'charge' : String(fils.length)} data-fils-sources={sources.map(([p, s]) => p + ':' + s).join(',')}>
       {telV4 ? null : fils.length ? <div className="n-fsc-colle vrm-ms-fsc" data-fsc-haut="" data-msg-site={sitesF.join(',') || 'tous'} data-msg-compte={comptesF.join(',') || 'tous'}>
-        <BarreSitesComptes ecran="messages" seulSansToutes total={fils.length} sites={optionsSites} choixSites={sitesF} onSites={poserSites}
+        <BarreSitesComptes ecran="messages" seulSansToutes total={fils.length} sites={site ? [] : optionsSites} choixSites={sitesF} onSites={poserSites}
           comptes={comptesFils.map((x) => ({ cle: x.cle, libelle: x.libelle, site: x.site, n: x.n }))} choixComptes={comptesF} onComptes={poserComptes}/>
       </div>
       // (8 déc., cases-fixes-2) Pendant la lecture, la MÊME rangée (Toutes · Comptes) tient sa place : elle naissait au-dessus
@@ -631,7 +645,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
           {/* (4 déc., audit-site-3 — capture de Julien, Safari 1440 sombre) L'EN-TÊTE DU VOLET (statut, sites, comptes,
               recherche, « À faire ») est UN bloc : à l'ordinateur il reste en haut du volet, seule la liste défile dessous —
               avant, tout le volet défilait et la rangée des sites était coupée à moitié par son bord (banc messages-etat-frais). */}
-          <div className="vrm-ms-tete-liste" data-msg-tete-liste="">
+          <div className="vrm-ms-tete-liste" data-msg-tete-liste="" data-msg-outils={(fils.length || chargement) && (!telV4 || chercheV4 || cherche) ? '1' : undefined}>
             {/* (5 déc., Messages en deux volets) À l'ordinateur, l'état de l'extension est UNE pastille dans la barre du haut de
                 l'écran (à côté de la cloche) — plus une ligne en tête de la liste. Au téléphone, il reste ici. */}
             {extInutile ? null : slotBarre ? (montreEcran ? createPortal(<StatutExtensionMessages pastille/>, slotBarre) : null) : telV4 ? null : <StatutExtensionMessages/>}
@@ -682,7 +696,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
               options={[['toutes', tr('verre2.msg.toutes')], ['offres', tr('verre2.msg.offres')], ['nonlues', tr('verre2.msg.nonLues')]].map(([k, l]) => ({ cle: k, libelle: l, attrs: { 'data-msg-vue': k, 'aria-pressed': vue === k ? 'true' : 'false' } }))}/></div>
             {/* (25 nov., chargement propre) La liste en cours de lecture : des rangées de squelette à la place du mot « Lecture… ». */}
             <div key="lecture" data-fils-lecture=""><Attente forme="rangees" n={6} vignette={44}/></div></>
-            : !fils.length ? (lbcNonLusSeuls ? <LbcNonLus n={lbcNonLusSeuls}/> : (aucunSite ? null : <div data-fils-vide="" style={{ ...muted, padding: '12px 16px' }}>{tr('messages.aucuneConversationLue')}</div>))
+            : !fils.length ? (lbcNonLusSeuls ? <LbcNonLus n={lbcNonLusSeuls}/> : (aucunSite ? null : <div data-fils-vide={site || 'tous'} className="vrm-ms-rien" style={{ ...muted, padding: '12px 16px' }}>{tr(site === 'ebay' ? 'mclair.videEbay' : site === 'vinted' ? 'mclair.videVinted' : 'messages.aucuneConversationLue')}</div>))
             : motCherche && !filsVus.length ? <div data-fils-rien="" className="vrm-ms-rien">{tr('ms.msg.rien', { x: cherche.trim() })}</div>
             : <><CompteurArnaque key="arnaque" n={fils.filter((f) => { const d = f.dernier || f.convs[f.convs.length - 1]; return d && motifDeLApercu(d.apercu, d.deMoi); }).length}/>
               {/* (8 déc., v3 — Julien : « aucun ancien design ») Les trois vues = les PILULES de la v3 (`forme="pilules"`, comme Ventes),
@@ -693,12 +707,17 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                 <Segmente forme="pilules" libelle={tr('verre2.msg.filtre')} valeur={vue} onChange={setVue}
                   options={[['toutes', tr('verre2.msg.toutes'), null], ['arepondre', tr('verre2.msg.aRepondre'), nARepondreDe(filsCompte)], ['offres', tr('verre2.msg.offres'), nOffresDe(filsCompte)], ['nonlues', tr('verre2.msg.nonLues'), nNonLuesDe(filsCompte)]].map(([k, l, n]) => ({ cle: k, libelle: l, n: n || null, attrs: { 'data-msg-vue': k, 'aria-pressed': vue === k ? 'true' : 'false' } }))}/>
               </div>
-              {!filsMontres.length ? <div data-fils-filtre-vide={vue} className="vrm-ms-rien">{tr(vue === 'offres' ? 'verre2.msg.aucuneOffre' : vue === 'nonlues' ? 'verre2.msg.aucuneNonLue' : vue === 'arepondre' ? 'rac.prop.aucune' : 'msg.aucuneIci')}</div> : null}
-              {(() => { let reste = 80; return groupesFils.map((g) => {
-                if (reste <= 0) return null;
-                const vus = g.fils.slice(0, reste); reste -= vus.length;
+              {!filsMontres.length ? <div data-fils-filtre-vide={vue} className="vrm-ms-rien">{tr(vue === 'offres' ? 'verre2.msg.aucuneOffre' : vue === 'nonlues' ? 'verre2.msg.aucuneNonLue' : vue === 'arepondre' ? 'rac.prop.aucune' : 'msg.aucuneIci')}
+                {/* (23 déc., messages-design) Un état vide dit quoi faire : revenir à toutes les conversations (la vue seule change). */}
+                {vue !== 'toutes' ? <div style={{ marginTop: 8 }}><BoutonNatif variante="texte" ajuste onClick={() => setVue('toutes')} attrs={{ 'data-fils-voir-toutes': '' }}>{tr('mclair.voirToutes')}</BoutonNatif></div> : null}</div> : null}
+              {/* (24 déc., messages-recents — Julien : « toutes les conversations soient mises dans les messages. Tout ») Plus de
+                  plafond SILENCIEUX : avant, 80 rangées pour TOUS les comptes réunis, le compte de l'onglet d'abord — ses 300
+                  conversations prenaient les 80 places et les autres comptes (leurs récentes comprises) n'étaient jamais montrés.
+                  Désormais chaque compte montre ses MS_PAR_COMPTE plus récentes, puis « Voir N conversations de plus » (rien de caché
+                  sans le dire ; `data-msg-groupe-montres` = rangées posées, `data-msg-groupe-n` = toutes). */}
+              {filsMontresParCompte(groupesFils, plusDe).map(({ g, vus, restent }) => {
                 return (
-                  <section key={g.cle} className="vg-ms-groupe" data-msg-groupe={g.cle} data-msg-groupe-onglet={g.onglet ? '1' : undefined} data-msg-groupe-n={g.fils.length}>
+                  <section key={g.cle} className="vg-ms-groupe" data-msg-groupe={g.cle} data-msg-groupe-onglet={g.onglet ? '1' : undefined} data-msg-groupe-n={g.fils.length} data-msg-groupe-montres={vus.length}>
                     <h3 className="vg-ms-groupe-h">
                       {g.plateforme ? <span className="vg-ms-logo" aria-hidden="true"><LogoSite site={g.plateforme}/></span> : null}
                       {telV4 && g.compte ? <CompteV4 compte={{ uid: String(g.compte).replace(/^lbc-account:/, ''), login: g.nom || NOM_SITE[g.plateforme] || tr('avenir.compteSans'), site: g.plateforme }} taille={22}/>
@@ -712,7 +731,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                       {vus.map((f, i) => {
                         const d = f.dernier || f.convs[f.convs.length - 1];
                         const offre = offreDe(f);
-                        const photo = (f.convs.find((c) => c.photo) || {}).photo || null;
+                        const photo = (f.convs.find((c) => c.photo) || {}).photo || (f.convs.find((c) => c.photoBoite) || {}).photoBoite || null;
                         const avatar = (f.convs.find((c) => c.avatar) || {}).avatar || null;
                         const nomF = nomDe(f);
                         const inconnu = !f.convs.some((c) => c.nom || c.avatar);   // (11 déc.) une photo de profil connue (Vestiaire : la cloche) suffit
@@ -738,15 +757,18 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                             <span className="vrm-kr-av" aria-hidden="true" data-fil-tuile={!nommee ? 'site' : avatar ? 'avatar' : 'initiale'}>
                               {!nommee ? <span className="vrm-kr-av-site"><LogoSite site={f.plateformes[0]} taille={22}/></span>
                                 : <AvatarPersonne photo={avatar} nom={nomF} taille={telV4 ? 44 : 46} Photo={PhotoVinted} sensible={sensible} deux/>}
+                              {/* (23 déc., messages-design) La pastille du site sur le coin de la personne (comme WhatsApp Business / Vinted) :
+                                  le site se lit d'un coup d'œil, l'étiquette du compte reste sous l'aperçu. */}
+                              {nommee ? <span className="vrm-kr-site" data-fil-site-pastille={f.plateformes[0]}><LogoSite site={f.plateformes[0]} taille={12}/></span> : null}
                             </span>
                             <span className="vrm-kr-mid">
                               <span className="vrm-kr-1">
-                                <MarqueNouveau genre="messages" id={f.cle} t={f.at} className={f.nonLu === true ? 'vrm-nouveau-sans-diode' : ''}/><b className={'vrm-kr-nom' + (sensible ? ' vrm-sensible' : '')} data-stream-type={sensible ? 'acheteur' : undefined} data-plein={nomF}>{nomF}</b>
+                                <MarqueNouveau genre="messages" id={f.cle} t={f.at}/><b className={'vrm-kr-nom' + (sensible ? ' vrm-sensible' : '')} data-stream-type={sensible ? 'acheteur' : undefined} data-plein={nomF}>{nomF}</b>
                                 {g.nom || NOM_SITE[g.plateforme] ? <span className="vrm-kr-compte" data-fil-compte={g.compte != null ? String(g.compte).replace(/^lbc-account:/, '') : g.plateforme} data-plein={g.nom || NOM_SITE[g.plateforme]}>
                                   {f.plateformes.length > 1 ? <Marques plateformes={f.plateformes}/> : <LogoSite site={g.plateforme || f.plateformes[0]} taille={13}/>}
                                   <span className={g.plateforme === 'vinted' ? 'vrm-sensible' : undefined} data-stream-type={g.plateforme === 'vinted' ? 'compte' : undefined}>{g.nom || NOM_SITE[g.plateforme]}</span>
                                 </span> : null}
-                                <span className="vrm-kr-quand">{f.at ? <QuandRelatif at={f.at}/> : null}{f.nonLu === true ? <i className="vrm-kr-nl" data-fil-nl="" aria-label={tr('messages.nonLu')}/> : null}</span>
+                                <span className="vrm-kr-quand">{f.at ? <QuandRelatif at={f.at}/> : null}{f.nonLu === true ? <span className="vrm-sr-seul" data-fil-nonlu-dit=""> · {tr('messages.nonLu')}</span> : null}{/* (22 déc., nouveau-fin) « non lu » = le GRAS, plus un point : le seul point de l'app veut dire « Nouveau » (src/vu/nouveaute.js) */}</span>
                               </span>
                               <span className="vrm-kr-2">
                                 <span className="vrm-kr-apercu" data-fil-apercu={d && d.apercu ? 'lu' : 'pas-lu'} data-plein={d && d.apercu ? d.apercu : undefined}>{d && d.apercu ? <>{d.deMoi === true ? <span className="vrm-kr-toi">{tr('messages.toi')} </span> : null}{d.apercu}</> : offre ? tr('verre2.msg.offreDe', { m: montantCourt(offre.prix) })
@@ -767,14 +789,17 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                         );
                       })}
                     </div>
+                    {restent > 0 ? <div className="vg-ms-plus" style={{ padding: '8px 16px' }}>
+                      <BoutonNatif variante="texte" ajuste onClick={() => voirPlus(g.cle)} attrs={{ 'data-msg-voir-plus': g.cle, 'data-msg-restent': String(restent) }}>{tr('ms.voirPlus', { n: Math.min(MS_PAS, restent) })}</BoutonNatif>
+                    </div> : null}
                   </section>
                 );
-              }); })()}
+              })}
             </>}
           {/* (22 nov.) Dit sous la liste une fois la liste là : posé pendant la lecture, il était poussé hors de la fenêtre.
               (10 déc., bugs-ordi) Avec la marge des rangées (16) : il était collé au bord gauche du volet (banc ordi-bugs-10dec M1). */}
           {fils.length && lbcNonLusSeuls ? <LbcNonLus n={lbcNonLusSeuls}/> : null}
-          {pasLus.length && !(chargement && !fils.length) ? <p data-fils-pas-lus={pasLus.join(',')} style={{ ...muted, marginTop: 8, paddingInline: 16 }}>{trj('messages.puLireRien', { x: pasLus.map((p) => NOM_SITE[p]).join(', ') })}</p> : null}
+          {pasLus.length && !baseKOFils && !(chargement && !fils.length) ? <p data-fils-pas-lus={pasLus.join(',')} style={{ ...muted, marginTop: 8, paddingInline: 16 }}>{trj('messages.puLireRien', { x: pasLus.map((p) => NOM_SITE[p]).join(', ') })}</p> : null}
           {ebayTous === undefined ? <p data-fils-ebay="charge" style={{ ...muted, marginTop: 8, paddingInline: 16 }}>{tr('ebay.fil.lecture')}</p> : null}
           </div>
         </div>
@@ -792,7 +817,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
           <RangeeNatif titre={tr('v4.menu')} icone={<Icon name="grid" size={20}/>} fin="chevron" onClick={() => { setFeuilleV4(false); try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }} attrs={{ 'data-msg-v4-menu': '' }}/>
         </GroupeNatif>
         {fils.length ? <div className="vrm-ms-fsc" data-msg-site={sitesF.join(',') || 'tous'} data-msg-compte={comptesF.join(',') || 'tous'} data-msg-v4-filtres="">
-          <BarreSitesComptes ecran="messages" seulSansToutes total={fils.length} sites={optionsSites} choixSites={sitesF} onSites={poserSites}
+          <BarreSitesComptes ecran="messages" seulSansToutes total={fils.length} sites={site ? [] : optionsSites} choixSites={sitesF} onSites={poserSites}
             comptes={comptesFils.map((x) => ({ cle: x.cle, libelle: x.libelle, site: x.site, n: x.n }))} choixComptes={comptesF} onComptes={poserComptes}/>
         </div> : null}
         <StatutExtensionMessages/>

@@ -180,7 +180,7 @@ function Galerie() {
         </Case>
         <Case g="rangee:56" legende="rangées 56 · vignette 44" nu>
           <Groupe titre="Dernières ventes">
-            <Rangee vignette={<Vignette src={PAIRES[0].ph} taille={44} alt=""/>} titre={PAIRES[0].titre} sousTitre="hier · Vinted · jujuf38" valeur="45 €" detailValeur="reçu" onClick={() => {}}/>
+            <Rangee vignette={<Vignette src={PAIRES[0].ph} taille={44} alt=""/>} titre={PAIRES[0].titre} sousTitre="hier · Vinted · vendeurx_f" valeur="45 €" detailValeur="reçu" onClick={() => {}}/>
             <Rangee vignette={<Vignette src="" taille={44} alt=""/>} titre={PAIRES[1].titre} sousTitre="lundi · Leboncoin" valeur="1 284 €" detailValeur="à dater" onClick={() => {}}/>
             <Rangee vignette={<Vignette src={PAIRES[3].ph} taille={44} alt=""/>} titre={PAIRES[3].titre} ton="ambre" sousTitre="à poster avant demain 18 h" valeur="85 €" onClick={() => {}}/>
           </Groupe>
@@ -358,7 +358,7 @@ function Fiche({ p, onRetour }) {
             </Faits>
           </Groupe>
           <Groupe titre="Sites">
-            <Rangee titre="Vinted" sousTitre="jujuf38" valeur="en ligne" fin="chevron" onClick={() => {}}/>
+            <Rangee titre="Vinted" sousTitre="vendeurx_f" valeur="en ligne" fin="chevron" onClick={() => {}}/>
             <Rangee titre="Leboncoin" valeur="à publier" fin="chevron" onClick={() => {}}/>
           </Groupe>
         </>

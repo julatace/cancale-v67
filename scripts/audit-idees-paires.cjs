@@ -19,10 +19,8 @@
 //      (cases du Stock et achats hors plateforme compris), taille changée là où elle
 //      est marquée seulement, ancienne étiquette retirée, autre N° signalé ; série à lettre ;
 //      N° en double ⇒ pas de copie ; « Je numérote moi-même » ⇒ aucun N° donné.
-//  T · 158 la meilleure heure (src/meilleureHeure/meilleureHeure.js sur `quandTuVends`) :
-//      la case la plus forte, la couverture, « pas assez », « rien ne se détache »,
-//      les ventes sans heure hors des cases, les comptes écartés hors (les lignes de
-//      Statistiques), lecture en cours / ratée / partielle, jamais un lancement.
+//  T · 158 la meilleure heure : RETIRÉE le 23 déc. (décision de Julien) ; reste T9, les lignes
+//      `venduLignes` de Statistiques (comptes écartés hors).
 //  B · les branchements (fiche, Annonces, atelier Republier) et la lecture du studio
 //      en projection scalaire (jamais `select=data`).
 //
@@ -54,10 +52,6 @@ const MUTATIONS = [
   ['src/paireHistoire/ligneDeTemps.js', "if (h.double) return { double: true, evenements: [], sansDate: [], pasSu: [] };", "", 'H8 : deux paires sous un N° mêlées en une histoire'],
   ['src/App.jsx', "outilsIdees={p && !p.ancienNumero && !p.double ?", "outilsIdees={p && !p.ancienNumero ?", 'D6 : copier une paire d’un N° en double'],
   ['src/App.jsx', "onCreerTaille={async (champs) => { if (numeroEcritActif()) return { ok: false, raison: tr('at.raison.numeroEcrit') };", "onCreerTaille={async (champs) => {", 'D6 : un N° donné alors qu’il numérote lui-même'],
-  ['src/RepubProgramme.jsx', "useMeilleureHeure(!ls || ls.venduEnAttente ? undefined :", "useMeilleureHeure(!ls ? undefined :", 'T8 : une suggestion sur une lecture en cours'],
-  ['src/meilleureHeure/meilleureHeure.js', "if (n < seuil) return { etat: 'peu', n, sansHeure, seuil };", "if (n < 1) return { etat: 'peu', n, sansHeure, seuil };", 'T2 : « dimanche 18 h » sur 20 ventes'],
-  ['src/meilleureHeure/meilleureHeure.js', "if (best.n < MIN_CASE || best.n < FACTEUR * moyenne) return { etat: 'plat', n, sansHeure, seuil };", "", 'T3 : une case tirée d’un hasard'],
-  ['src/statsVentes.js', "else { heures[d.getHours()].n += 1; grille[j][d.getHours()] += 1; }", "else heures[d.getHours()].n += 1;\n    grille[j][d.getHours()] += 1;", 'T4 : les ventes sans heure dans « 0 h »'],
 ];
 
 function prouver() {
@@ -83,10 +77,10 @@ function prouver() {
 if (PROUVE) prouver();
 
 (async () => {
-  let L, H, RN, AT, DF, MH, SV, NE;
+  let L, H, RN, AT, DF, NE;
   try {
-    [L, H, RN, AT, DF, MH, SV, NE] = await Promise.all(['paireHistoire/ligneDeTemps.js', 'histoireArticle.js', 'rechercheNumero.js',
-      'autreTaille/autreTaille.js', 'dupliquerFiche.js', 'meilleureHeure/meilleureHeure.js', 'statsVentes.js', 'numeroEcrit.js'].map(imp));
+    [L, H, RN, AT, DF, NE] = await Promise.all(['paireHistoire/ligneDeTemps.js', 'histoireArticle.js', 'rechercheNumero.js',
+      'autreTaille/autreTaille.js', 'dupliquerFiche.js', 'numeroEcrit.js'].map(imp));
   } catch (e) { dit(false, 'C0 · les règles des idées 154, 157, 158 existent', e.message); console.log(`\n❌ audit-idees-paires : ${ko} rouge(s)`); process.exit(1); }
   const cleNum = NE.cleNumero;
   const J = 86400e3, T0 = Date.parse('2026-09-01T10:00:00Z');
@@ -235,37 +229,8 @@ if (PROUVE) prouver();
     dit(!AT.copieAutreTaille(null, { nouvelle: '43' }).ok === false && AT.copieAutreTaille({}, { nouvelle: '43' }).ok && AT.copieAutreTaille({ taille: '42' }, { nouvelle: 'x'.repeat(21) }).raison === 'taille-longue', 'D7 · données manquantes : une copie sans texte ne casse pas ; taille trop longue refusée');
   }
 
-  // ════════ T · LA MEILLEURE HEURE ═════════════════════════════════════════════
+  // ════════ T · LA MEILLEURE HEURE — RETIRÉE le 23 déc. (décision de Julien ; son absence : audit-sans-meilleure-heure.cjs) ═
   {
-    const maint = new Date(2026, 10, 14, 12, 0, 0).getTime();
-    // Un dimanche de référence (heure locale), 18 h 30.
-    const dim = (() => { const d = new Date(2026, 10, 8, 18, 30, 0); return d.getTime(); })();
-    const v = (ts, extra = {}) => ({ plateforme: 'Vinted', ts, eur: 50, ...extra });
-    const lignes = [];
-    for (let i = 0; i < 60; i++) lignes.push(v(dim - (i % 20) * 7 * J));                                       // 60 le dimanche 18–21 h
-    for (let i = 0; i < 140; i++) lignes.push(v(dim - (i % 40) * J - ((i * 5) % 11) * 3600e3 - 9 * 3600e3)); // le reste, réparti
-    const Q = SV.quandTuVends(lignes, maint);
-    const r = MH.meilleureHeure(Q);
-    dit(r.etat === 'ok' && r.jour === 6 && r.debut === 18 && r.fin === 21 && r.n === 200 && r.nCase >= 60 && r.part === Math.round(r.nCase / 200 * 100),
-      'T1 · la case la plus forte (dimanche 18–21 h), avec la couverture (sur 200 ventes datées à l’heure)', r);
-    const peu = MH.meilleureHeure(SV.quandTuVends(lignes.slice(0, 20), maint));
-    dit(peu.etat === 'peu' && peu.n === 20 && peu.seuil === MH.SEUIL_VENTES && MH.SEUIL_VENTES === 30, 'T2 · sous 30 ventes datées à l’heure : « pas assez de ventes »', peu);
-    const plat = []; for (let j = 0; j < 7; j++) for (let c = 0; c < 8; c++) for (let k = 0; k < 3; k++) plat.push(v(new Date(2026, 10, 3 + j, c * 3 + 1, 0, 0).getTime() - k * 7 * J));
-    const rp = MH.meilleureHeure(SV.quandTuVends(plat, maint));
-    dit(rp.etat === 'plat' && rp.n === 168, 'T3 · ventes réparties également : « aucun moment ne se détache » (jamais un hasard présenté comme une règle)', rp);
-    const minuit = []; for (let i = 0; i < 100; i++) minuit.push(v(new Date(2026, 10, 2, 0, 0, 0).getTime() - (i % 10) * 7 * J, { plateforme: 'Leboncoin', heureLue: false }));
-    const rm = MH.meilleureHeure(SV.quandTuVends([...minuit, ...lignes.slice(0, 60), ...lignes.slice(60, 100)], maint));
-    dit(rm.etat === 'ok' && rm.n === 100 && rm.sansHeure === 100 && !(rm.jour === 0 && rm.debut === 0), 'T4 · une vente sans heure lue n’entre dans AUCUNE case (comptée « sans heure »)', rm);
-    dit(MH.meilleureHeure(undefined).etat === 'encours' && MH.meilleureHeure(null).etat === 'passu', 'T5 · en cours / pas su');
-    const p = MH.prochainMoment(6, 18, maint); const dp = new Date(p);
-    dit(dp.getDay() === 0 && dp.getHours() === 18 && p > maint && p - maint < 7 * J, 'T6 · le prochain dimanche 18 h, dans le futur', dp.toString());
-    const COMP = fs.readFileSync(path.join(RACINE, 'src', 'meilleureHeure', 'MeilleureHeure.jsx'), 'utf8') + fs.readFileSync(path.join(RACINE, 'src', 'meilleureHeure', 'meilleureHeure.js'), 'utf8');
-    const RP = fs.readFileSync(path.join(RACINE, 'src', 'RepubProgramme.jsx'), 'utf8');
-    dit(!/vmrCmd|programmer\(|creerProgramme|poserProgramme|setTimeout/.test(COMP) && /<MeilleureHeure r=\{mh\} incomplet=\{mhIncomplet\} onChoisir=\{\(ms\) => setVal\(valeurLocale\(ms\)\)\}\/>/.test(RP),
-      'T7 · une SUGGESTION : le lien met le moment dans le champ, « Programmer » reste SON clic (aucun lancement)');
-    dit(/useMeilleureHeure\(!ls \|\| ls\.venduEnAttente \? undefined : ls\.venduPasSu \? null : \(Array\.isArray\(ls\.venduLignes\) \? ls\.venduLignes : undefined\)\)/.test(RP)
-      && /incomplet=\{mhIncomplet\}/.test(RP) && /const mhIncomplet = !!\(ls && Array\.isArray\(ls\.venduManque\) && ls\.venduManque\.length\);/.test(RP),
-      'T8 · les lignes de Statistiques (comptes écartés hors) ; lecture en cours ⇒ rien, ratée ⇒ « pas su », partielle ⇒ dite');
     const APPt = require(path.join(__dirname, '_source-app.cjs')).sourceAppCode(RACINE);
     dit(/const cachee = \(o\) => hTx\.has\(String\(o && o\.transaction_id\)\) \|\| ecarte\(o && o\._acc && o\._acc\.vinted_user_id\);\s*const v = ventesFaites\(\{ vinted: ventesCoqueEmail,[^\n]*cachee, excluAutre: excluAutreCoque/.test(APPt),
       'T9 · `venduLignes` : ventes des comptes écartés et ventes cachées exclues (`cachee`, `excluAutre`)');

@@ -179,9 +179,9 @@ const ARTICLES = [
   },
   {
     slug: 'abonnement', titre: 'L’abonnement',
-    resume: 'Gratuit ; 9,99 € une plateforme sans IA ; 19,99 € une plateforme, tout VRM ; 24,99 € Vinted et eBay ; 3 jours d’essai sans carte.',
+    resume: 'Gratuit ; 9,99 € : Vinted dans l’extension, eBay restreint dans l’app ; 19,99 € une plateforme, tout VRM ; 24,99 € Vinted et eBay ; 3 jours d’essai sans carte.',
     mots: 'abonnement prix payer carte stripe essai gratuit résilier facture sans engagement remboursement extension plateforme solo pro flou extrait quota lancement remise',
-    chapo: '**Gratuit** : l’extension sur 1 compte Vinted (5 republications et 10 messages aux favoris par mois, 2 offres acceptées seules par jour), tes annonces actuelles lues quand tu ouvres VRM, l’écran Automatismes et un aperçu de VRM. **9,99 € par mois** (99,99 € par an) : une plateforme au choix (Vinted, ou eBay quand il ouvre), jusqu’à 5 comptes, l’extension sans limite, tes ventes, annonces et bordereaux, sans IA. **19,99 € par mois** (199,99 € par an) : une plateforme au choix, tout VRM, IA, CRM, Kops et compta compris. **24,99 € par mois** (249,99 € par an) : Vinted et eBay ensemble, tout VRM. **3 jours d’essai gratuit, sans carte**, sur chaque offre payante, un seul essai par compte. **Lancement** : −30 % à vie pour les 20 premiers abonnés payants, −10 % à vie du 21e au 100e. Sans engagement.',
+    chapo: '**Gratuit** : l’extension sur 1 compte Vinted (5 republications et 10 messages aux favoris par mois, 2 offres acceptées seules par jour), tes annonces actuelles lues quand tu ouvres VRM, l’écran Automatisations et un aperçu de VRM. **9,99 € par mois** (99,99 € par an) : une plateforme au choix, jusqu’à 5 comptes, sans IA (10 annonces IA offertes par mois). **Vinted** : tout se gère dans l’extension, sans limite ; dans l’app, seulement ton compte et ton abonnement. **eBay** : l’app pour tes annonces, ventes, offres et bordereaux, sans automatisations. **19,99 € par mois** (199,99 € par an) : une plateforme au choix, tout VRM, IA, CRM, Kops et compta compris. **24,99 € par mois** (249,99 € par an) : Vinted et eBay ensemble, tout VRM. **3 jours d’essai gratuit, sans carte**, sur chaque offre payante, un seul essai par compte. **Lancement** : −30 % à vie pour les 20 premiers abonnés payants, −10 % à vie du 21e au 100e. Sans engagement. Prix {{mention-tva}}.',
     blocs: [
       'Tant que VRM est offert sur ton installation, l’écran **Paramètres → Mon compte → Mon abonnement** le dit : rien à payer.',
       { liste: [
@@ -242,6 +242,54 @@ const ARTICLES = [
     voir: ['extension', 'compte-vinted', 'abonnement'],
   },
   {
+    // (24 déc., ebay-ouvert) eBay ouvert à tous (décision de Julien « Oui, ouvre eBay ») : relier, importer, publier, les
+    // étiquettes prépayées d'eBay (CLAUDE.md §2.8 : l'acheteur paie le port, VRM n'achète jamais d'étiquette, jamais
+    // « livraison gratuite »), les offres (le seuil d'eBay lui-même, sur ton clic ; VRM n'accepte jamais seul). Chaque
+    // libellé entre guillemets est copié de l'écran (fr : ecx.connecter, ebl.br.enregistrer, epubl.recap.titre, ebp23.bord.*).
+    slug: 'ebay', titre: 'Premiers pas sur eBay',
+    resume: 'Relier ton compte, importer tes annonces, publier, les étiquettes prépayées, les offres.',
+    mots: 'ebay relier connecter compte importer annonces publier brouillon programmer étiquette bordereau prépayée livraison gérée port acheteur offre directe seuil contre-offre observateurs seller hub sku',
+    chapo: 'VRM se relie à eBay par **l’API officielle d’eBay**, sur **la page de connexion d’eBay** : aucun mot de passe donné à VRM, et pas besoin de l’extension. Tes annonces, tes ventes et tes colis eBay arrivent à côté de ceux de Vinted.',
+    blocs: [
+      { titre: '1. Relier ton compte', id: 'relier' },
+      { etapes: [
+        'Ouvre **Paramètres → Mes plateformes** (« Comptes et sites »), puis **Connexions** : dans « Sites de vente », rangée **eBay**, touche **Connecter**. (Dans l’onglet eBay, **Relier mon compte eBay** fait la même chose.)',
+        'La page d’eBay s’ouvre : connecte-toi, puis touche **J’accepte**.',
+        'De retour dans VRM, tu vois ton pseudo eBay et son site (eBay.fr, en euros). Plusieurs comptes eBay ? Relie-les un par un.',
+      ] },
+      { titre: '2. Importer tes annonces', id: 'importer' },
+      'Ouvre **eBay → Annonces** : VRM lit tes annonces chez eBay. Quand la lecture est finie, il écrit le nombre lu avec le mot **complète** — le même total que **Annonces → Actives** dans ton Seller Hub. Une lecture coupée n’est jamais présentée comme complète.',
+      'Le numéro de rangement d’un article voyage dans son **SKU** (`VRM-` puis le N°) : c’est lui qui relie l’annonce eBay à l’article, jamais le titre.',
+      { titre: '3. Publier', id: 'publier' },
+      { etapes: [
+        '**eBay → Annonces → Brouillons → Vendre sur eBay** : choisis l’article, ajoute ses photos.',
+        'Écris ton prix, puis **Enregistrer en brouillon** : rien ne part chez eBay.',
+        '**Publier sur eBay** ouvre **Avant de publier** : ce qui manque est listé, une ligne t’amène au champ. Puis **Publier**.',
+      ] },
+      { liste: [
+        '**Remplir** rédige l’annonce avec l’IA : comprise dans Tout VRM (19,99 €), 10 annonces offertes par mois avec Essentiel (9,99 €).',
+        '**Programmer la sélection** met tes brouillons en ligne à l’heure choisie ; ils apparaissent dans **Programmées sur eBay**.',
+        'La livraison est **celle de ta politique eBay** : l’acheteur paie le port. VRM ne pose jamais « livraison gratuite ».',
+      ] },
+      { titre: '4. Les étiquettes prépayées d’eBay', id: 'etiquettes' },
+      'Sur eBay, **c’est l’acheteur qui paie le port**. Avec la livraison gérée par eBay, eBay fournit l’étiquette **prépayée** : VRM n’achète jamais d’étiquette avec ton argent, et le port n’entre ni dans tes recettes ni dans tes charges.',
+      { liste: [
+        'L’étiquette arrive par e-mail d’eBay ? VRM la range : elle part dans **Imprimer**, avec tes bordereaux Vinted, en un seul PDF.',
+        'Sinon, **Ventes → À envoyer** : le bouton ouvre l’étiquette chez eBay (**Ouvrir la suivante**, une par une), ou **Toutes sur eBay** (la liste « à expédier » de Seller Hub).',
+        'Le point relais choisi par l’acheteur s’écrit sur la ligne du colis quand eBay le dit ; sinon, rien n’est deviné.',
+      ] },
+      { titre: '5. Les offres', id: 'offres' },
+      'À la publication, **Offre directe** pose le seuil **d’eBay lui-même** : « vendu seul dès une offre de… », « refusée sous… ». C’est eBay qui accepte, sur ton réglage ; VRM n’accepte jamais une offre à ta place. Une offre acceptée vend l’article.',
+      { liste: [
+        'Les offres reçues se tranchent dans **eBay → Tous les outils eBay → Gérer → Prix et offres**.',
+        'Dans **Automatisations eBay**, tout est **éteint par défaut** : offre aux observateurs, contre-offre par paliers, baisse par règle, remise en vente des invendus. Chacun s’allume par ton toucher, avec une confirmation.',
+        'Aucune automatisation ne descend sous ton **plancher** : ton prix mini, sinon ta règle générale. Plancher inconnu : rien n’est fait.',
+      ] },
+      { note: 'Une vente eBay prouvée retire l’article de tes autres sites, selon tes réglages — voir [Vendue ? La retirer des autres sites](/aide/retirer-ailleurs).', titreNote: 'Vendu sur eBay.' },
+    ],
+    voir: ['premiers-pas', 'bordereau', 'retirer-ailleurs', 'abonnement'],
+  },
+  {
     slug: 'compte-vinted', titre: 'Est-ce risqué pour mon compte Vinted ?',
     resume: 'Ce que VRM fait, ce qu’il ne fait jamais, et ce qui reste un risque — honnêtement.',
     mots: 'risque compte vinted bloqué suspendu banni sécurité extension automatique robot captcha limite actions conditions',
@@ -261,7 +309,7 @@ const ARTICLES = [
         'Demander ou garder ton mot de passe Vinted.',
       ] },
       { titre: 'Ce qui reste un risque', id: 'risque' },
-      'Les automatismes (messages aux favoris, offres acceptées seules, baisses de prix, republication) sont **éteints par défaut**. Si tu les allumes, ce sont des gestes faits en ton nom : garde des cadences calmes, n’allume que ce qui te sert, et arrête au moindre avertissement de Vinted. VRM ne peut **rien garantir** sur la décision de Vinted.',
+      'Les automatisations (messages aux favoris, offres acceptées seules, baisses de prix, republication) sont **éteintes par défaut**. Si tu les allumes, ce sont des gestes faits en ton nom : garde des cadences calmes, n’allume que ce qui te sert, et arrête au moindre avertissement de Vinted. VRM ne peut **rien garantir** sur la décision de Vinted.',
       { note: 'Tu vends seulement sur eBay ? VRM passe par l’**API officielle d’eBay**, sur la page de connexion d’eBay : rien de tout ceci ne te concerne.', titreNote: 'eBay.' },
     ],
     voir: ['extension', 'premiers-pas'],
@@ -424,7 +472,7 @@ const ARTICLES = [
       { titre: "7. Gérer ou résilier mon abonnement", id: "q-reglages-abonnement" },
       { liste: ["Paramètres → Mon compte → Abonnement.", "Touche « Résilier » : tes données restent."] },
       { titre: "8. Télécharger toutes mes données", id: "q-faq-donnees" },
-      { liste: ["Paramètres → Sécurité des données → Exporter mes données.", "Touche « Exporter mes données ».", "Un fichier zip arrive, même sans abonnement."] },
+      { liste: ["Paramètres → Données et sécurité → Exporter mes données.", "Touche « Exporter mes données ».", "Un fichier zip arrive, même sans abonnement."] },
       { titre: "9. Supprimer mon compte", id: "q-faq-supprimer" },
       { liste: ["Paramètres → Mon compte, tout en bas.", "Tape SUPPRIMER, puis ton mot de passe.", "30 jours pour annuler, puis tout est effacé sauf tes factures."] },
       { titre: "10. J’ai un problème : prévenir VRM", id: "q-faq-probleme" },
@@ -496,7 +544,7 @@ const ETAPES_ECRANS = {
     'Donne le N° de la paire : son prix devient son coût.',
   ],
   emails: [
-    'Paramètres → Connexions → Mon adresse VRM : prends-la.',
+    'Paramètres → Comptes et sites → Mon adresse VRM : prends-la.',
     'Dans ta messagerie, fais suivre les e-mails de tes plateformes.',
     'Ils arrivent ici rangés : codes, bordereaux, ventes.',
   ],

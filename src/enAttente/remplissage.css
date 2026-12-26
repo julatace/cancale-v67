@@ -1,0 +1,78 @@
+/* (23 déc. 2026, lot nouvel-article-anime) Le robot qui remplit — jetons natifs (src/natif/jetons.css) ; transform et opacité
+   seuls ; aucune pilule, ni orange ni rouge ; mouvement réduit : fondus seuls. */
+
+/* ── La galerie : la principale en grand (2 × 2), les autres autour ─────────────────────────── */
+.na-galerie { margin: 0 var(--n-marge); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.na-galerie-p { position: relative; grid-column: span 2; grid-row: span 2; margin: 0; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--n-carte-2); }
+.na-galerie.is-seule .na-galerie-p { grid-column: 1 / -1; aspect-ratio: 4 / 3; }
+.na-galerie-p img, .na-galerie-v img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.na-galerie.is-lecture .na-galerie-p img { filter: saturate(.85) brightness(.97); transition: filter 400ms ease-out; }
+.na-galerie-v { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--n-carte-2); cursor: pointer;
+  animation: na-v-entre var(--n-anim-entree) var(--n-courbe-entree) both; transition: transform var(--n-duree-appui) ease-out; }
+.na-galerie-v:active { transform: scale(.97); }
+.na-galerie-v:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+@keyframes na-v-entre { from { opacity: 0; transform: translateY(6px); } }
+.na-galerie-p .na-balayage { animation-duration: var(--n-anim-balayage); }
+.na-galerie-p .na-badge { max-width: calc(100% - 20px); }
+/* La gravure « VRM » du filigrane en bas à droite : jamais sous le badge du haut. */
+.na-galerie-p .na-tampon { top: auto; right: 10px; bottom: 10px; padding: 5px 9px; font-size: 14px; }
+/* La ligne de progression de l'analyse, alignée sur la fiche. */
+[data-na-flux] > .na-analyse-dit { margin: -4px var(--n-marge) 0; }
+
+/* ── La barre du robot : collée en haut pendant qu'il écrit ─────────────────────────────────── */
+.na-rb { position: sticky; top: 0; z-index: 3; margin: 0 var(--n-marge); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  padding: 10px 12px 12px; border-radius: 12px; background: var(--n-carte); border: 1px solid var(--n-bord); box-shadow: 0 6px 18px rgb(0 0 0 / .06); }
+.na-rb-phrase { margin: 0; min-width: 0; font: 650 15px/1.3 var(--n-police); color: var(--n-encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.na-rb-phrase span { display: inline-block; animation: na-rb-mot var(--n-anim-entree) var(--n-courbe-entree) both; }
+@keyframes na-rb-mot { from { opacity: 0; transform: translateY(4px); } }
+.na-rb.is-regarde .na-rb-phrase span { background: linear-gradient(90deg, var(--n-encre) 0 40%, var(--n-encre-3) 50%, var(--n-encre) 60% 100%); background-size: 250% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: na-rb-mot var(--n-anim-entree) var(--n-courbe-entree) both, na-reflet 1600ms linear infinite; }
+.na-rb-n { font: 600 13px/1 var(--n-police); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+.na-rb.is-fini .n-glyphe { color: var(--n-vert); }
+.na-rb-barre { position: absolute; left: 12px; right: 12px; bottom: 5px; height: 3px; border-radius: 2px; background: var(--n-bord); overflow: hidden; }
+.na-rb-barre i { position: absolute; inset: 0; background: var(--n-encre); transform-origin: left center; transition: transform 320ms var(--n-courbe-entree); }
+.na-rb.is-fini .na-rb-barre i { background: var(--n-vert); }
+
+/* ── Le champ que le robot écrit : un liseré à l'encre, le curseur au bout ────────────────────── */
+.na-champ.is-robot { box-shadow: inset 3px 0 0 var(--n-encre); background: color-mix(in srgb, var(--n-encre) 4%, var(--n-carte)); transition: background-color 200ms ease-out; }
+.na-champ.is-robot .na-saisie { caret-color: transparent; }
+.na-champ.is-pause { box-shadow: inset 3px 0 0 var(--n-encre-3); }
+.na-refaire { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; margin: -12px -8px -12px 0; padding: 0 8px; border: 0; border-radius: 10px;
+  background: none; color: var(--n-encre-2); font: 600 13px/1 var(--n-police); cursor: pointer; }
+.na-refaire:focus-visible { outline: 2px solid var(--n-encre); outline-offset: -4px; }
+
+/* ── « Brouillon repris » : une ligne, « Recommencer » ─────────────────────────────────────── */
+.na-reprise { margin: 0 var(--n-marge); display: flex; align-items: center; gap: 8px; min-height: 44px; font: var(--n-t-second); color: var(--n-encre-2); }
+.na-reprise span { flex: 1; min-width: 0; }
+.na-reprise button { min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--n-encre); font: 600 14px/1 var(--n-police); border-radius: 10px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.na-plusieurs { align-self: flex-start; margin: -4px var(--n-marge) 0; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--n-encre-2); font: 600 14px/1 var(--n-police); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* L'ordinateur : la principale sur 3 colonnes sur 5, les autres en deux colonnes à côté (la coque d'ordinateur, MQ_ORDINATEUR de src/coque.js, mot pour mot). */
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
+  .na-galerie { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .na-galerie-p { grid-column: span 3; grid-row: span 3; }
+  .na-galerie.is-seule .na-galerie-p { grid-column: span 3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .na-galerie-v, .na-rb-phrase span { animation: none !important; }
+  .na-rb.is-regarde .na-rb-phrase span { background: none !important; color: var(--n-encre) !important; }
+  .na-rb-barre i, .na-champ.is-robot { transition: none; }
+}
+.na-champ-droite { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+
+/* ── (23 déc., créer-une-annonce) Les trois sources : trois tuiles égales, une tuile entière se touche ─────────────────── */
+.na-sources { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.na-source { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; min-height: 132px; padding: 16px 8px 12px; border: 1px solid var(--n-bord);
+  border-radius: 14px; background: var(--n-carte); color: var(--n-encre); text-align: center; cursor: pointer; font: inherit;
+  transition: transform var(--n-duree-appui) ease-out; animation: na-v-entre var(--n-anim-entree) var(--n-courbe-entree) both; }
+.na-source:nth-child(2) { animation-delay: var(--n-anim-decalage); }
+.na-source:nth-child(3) { animation-delay: calc(var(--n-anim-decalage) * 2); }
+.na-source:active { transform: scale(.97); }
+.na-source:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+.na-source-ic { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--n-carte-2); color: var(--n-encre); }
+.na-source b { font: 650 14px/1.25 var(--n-police); }
+.na-source small { font: 400 12px/1.3 var(--n-police); color: var(--n-encre-2); }
+.na-deja { display: flex; flex-direction: column; gap: 8px; }
+.na-deja-vide { margin: 0; font: var(--n-t-legende); color: var(--n-encre-2); }
+@media (prefers-reduced-motion: reduce) { .na-source { animation: none !important; } }

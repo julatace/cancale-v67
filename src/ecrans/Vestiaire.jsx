@@ -130,8 +130,6 @@ function etatAnnonceVc(it, vendueParVente, capturedAt) {
   return f ? { etat: f[0], label: f[2], brut } : { etat: 'autre', label: `Vestiaire : « ${brut} »`, brut };
 }
 // ⟦← App.jsx #8⟧
-// (11 nov.) La vignette d'une ligne de baisse : la photo Vestiaire entière, à la taille de la case.
-const PhotoBaisseVc = ({ src, className }) => <span className={className}><PhotoVc src={src} style={{ width: '100%', height: '100%' }}/></span>;
 // La liste d'annonces Vestiaire d'après `vc_listings` projeté et la réponse de `vc_ventes` projeté (`rv` : un tableau de
 // lignes `{ ventes }` ; autre chose = ventes pas lues).
 // Les ventes ne servent qu'à PROUVER « vendue » ; illisibles ⇒ on n'en tire rien.
@@ -273,7 +271,7 @@ function AnnoncesVestiaire() {
               <li key={id} {...flVc} {...avVc} className="vrm-vcx sb-rangee-site" data-vc-annonce={id} data-vc-annonce-num={num || ''} data-vc-annonce-etat={etat} data-vcx-ton={ton} data-vc-depuis={dVc ? (dVc.exacte ? 'exacte' : 'au-moins') : ''} data-flou={flou ? '1' : '0'} style={flou ? STYLE_FLOU : undefined}>
                 <span className="vrm-vcx-photo" data-vcx-photo="" aria-hidden="true"><PhotoVc src={it.photo}/></span>
                 <div className="vrm-vcx-corps">
-                  <strong className="vrm-vcx-titre" data-vcx-titre="" title={it.titre || undefined}><MarqueNouveau genre="vestiaire" id={id} t={dVc && dVc.exacte ? dVc.t : null}/>{it.titre || tr('vcx.sansTitre')}</strong>
+                  <strong className="vrm-vcx-titre" data-vcx-titre="" title={it.titre || undefined}><MarqueNouveau genre="vestiaire" id={id} t={dVc && dVc.exacte ? dVc.t : null}/><button type="button" className="vrm-pf-titre-ouvrir" data-fiche-ligne-ouvre="" data-vc-ouvrir={id} aria-haspopup="dialog"><span>{it.titre || tr('vcx.sansTitre')}</span></button></strong>
                   <span className="vrm-vcx-ligne">
                     {num ? <Plaque numero={num}/> : <span className="vrm-vcx-num-attente" data-vcx-num-attente="">{etat === 'retiree' ? tr('vcx.numRetiree') : tr('vcx.numAttente')}</span>}
                     <span className="vrm-vcx-etat" data-vcx-etat={etat} data-vcx-ton={ton} data-vc-moderation={mod || undefined} data-vc-moderation-geste={corriger ? '1' : undefined} title={titreEtat}>{court}</span>
@@ -1026,7 +1024,7 @@ function MessagesVestiaire() {
     const offresDu = (garder) => (offresEtat.etat === 'lu' ? { ...offresEtat, aTrancher: offresEtat.aTrancher.filter((o) => garder(o.produit)), enAttente: offresEtat.enAttente.filter((o) => garder(o.produit)) } : offresEtat);
     const propsOffres = { recettes: d.recettesOffres, cap: extSait('vcoffrerepondre'), apprisContre: d.apprisContre, numDe: (pid) => cleNum((pid && d.liens[pid]) || ''),
       envoyer: async (m) => { const r = await vmrCmd(m, 45000); relire(); return r; }, Photo: PhotoOffreVc,
-      // (30 nov., 5.467) SON plancher, par le N° de l'article (identité) : prix mini, sinon achat + 10 % — dit avant d'accepter.
+      // (30 nov., 5.467) SON plancher, par le N° de l'article (identité) : prix mini, sinon ta règle générale — dit avant d'accepter.
       plancherDe: (pid) => plancherOffreVc(cleNum((pid && d.liens[pid]) || ''), load('vinted_annonce_numeros', {}) || {}, load('vinted_buyprice_by_num', {}) || {}) };
     const offreFil = pidOuvert && offresEtat.etat === 'lu' && (offresEtat.aTrancher.some((o) => o.produit === pidOuvert) || offresEtat.enAttente.some((o) => o.produit === pidOuvert))
       ? <OffresVestiaire etat={offresDu((p) => p === pidOuvert)} {...propsOffres}/> : null;

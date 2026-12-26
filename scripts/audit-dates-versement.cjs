@@ -93,7 +93,10 @@ const lire = (f) => { try { return fs.readFileSync(path.join(RACINE, f), 'utf8')
   const ligneC0 = () => sans(lire('src/composants/LigneDatesVersement.jsx')) + sans(lire('src/versementRaisons.js'));
   const comp = ligneC0();
   const ligneC = sans(lire('src/composants/LigneDatesVersement.jsx')) + sans(lire('src/versementRaisons.js'));
-  dit(/<LigneDatesVersement [^>]*ad=\{ligne && ligne\.aDater/.test(carte) && /ligneDatesVersement\(ad\)/.test(ligneC), '« Déclarer » LIT la ligne publiée (aucun second calcul), par la ligne discrète');
+  // (24 déc., train app 7) Déclarer est le GUIDE en cinq étapes (urssaf-accompagne) : à l'étape 2, chaque site « à dater » vient de
+  // `ligne.aDater` (la ligne publiée, aucun second calcul), une rangée par site, sans geste de datation à la main.
+  const guideDec = (compta.split('function GuideDeclarerCompta(')[1] || '').split('\nfunction ')[0];
+  dit((/<LigneDatesVersement [^>]*ad=\{ligne && ligne\.aDater/.test(carte) && /ligneDatesVersement\(ad\)/.test(ligneC)) || (/const ad = ligne && ligne\.aDater && Number\(ligne\.aDater\.n\) > 0 \? ligne\.aDater : null;/.test(guideDec) && /titre: tr\('dg\.m\.aDater', \{ n, site:/.test(guideDec)), '« Déclarer » LIT la ligne publiée (aucun second calcul), par la ligne discrète');
   dit(compta.indexOf('function ADaterRaisons(') < 0 && !/data-adater-geste|data-urssaf-dater/.test(compta), 'plus aucun geste de datation (ni « Ouvrir Vinted », ni « Dater à la main », ni « Les dater »)');
   dit(!/<button|<a |Bouton|onClick/.test(ligneC), 'la ligne n’a ni bouton ni lien');
   dit(!/encaiss/i.test(comp) && !/Date\.now|new Date\(/.test(comp), 'jamais « encaissé », aucune date fabriquée à l’écran');

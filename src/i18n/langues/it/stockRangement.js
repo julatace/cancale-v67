@@ -14,8 +14,6 @@ export default {
   "sr.ici.plein": "Nessuno scomparto libero: scegli un altro posto o aggiungi un mobile.",
   "sr.ici.aucunMeuble": "Ancora nessun mobile: aggiungi il primo per riporre.",
   "sr.choix.meubles": "Mobili",
-  "sr.case.prise": "N. {num} — fila {r}, colonna {c}",
-  "sr.case.libre": "Scomparto libero — fila {r}, colonna {c}",
   "sr.choix.aide": "Tocca lo scomparto dove lo metti. Uno scomparto occupato ti chiede cosa fare.",
   "sr.ici.ranger": "Riponi qui",
   "sr.choix.autre": "Altro posto",
@@ -58,8 +56,6 @@ export default {
   "sr.lancerCourt": "Riponi {n}",
   "sr.seg.label": "Guarda il magazzino",
   "sr.seg.places": "Posti",
-  "sr.groupe.aRanger": "Da riporre",
-  "sr.groupe.rangees": "In uno scomparto",
   "sr.liste.plus": "Mostra altri {n}",
   "sr.reponse.fiche": "Tutto su questo n.",
   "sr.etat.aConf": {

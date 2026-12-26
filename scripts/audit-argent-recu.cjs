@@ -38,7 +38,9 @@ const INTERDIT = {
 // Le terme fiscal, retiré avant de chercher (il nomme une option de l'URSSAF, pas une date).
 const LIBERATOIRE = /versements?\s+lib[ée]ratoires?|versamento\s+liberatorio|(?:Pauschal|Abgeltungs)\w*|pago\s+liberatorio|payment\s+in\s+full\s+discharge|flat[- ]rate\s+(?:tax\s+)?payment\w*/giu;
 // Le panneau « Sécurité des données » garde son vocabulaire technique (CLAUDE.md §5).
-const CLE_EXEMPTE = /^(securite|secu\.|sdd\.)/;
+// (24 déc., train 7) Et le parrainage (`affa.`) : les commissions VERSÉES par VRM aux créateurs — un vrai versement de VRM,
+// pas la date où l'argent d'une vente est reçu.
+const CLE_EXEMPTE = /^(securite|secu\.|sdd\.|affa\.)/;
 // Les textes en dur (hors dictionnaires) des écrans d'argent, des exports et des e-mails.
 const FICHIERS = [
   'src/accueil/simulationsTextes.js', 'src/accueil/tempsGagne.js', 'src/bilanMois.js', 'src/rapportMois.js', 'src/exportUrssaf.js',

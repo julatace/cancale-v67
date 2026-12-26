@@ -13,12 +13,17 @@
 // `N` : le compteur de la dernière lecture du dressing (`meta->>nItems`, scalaire).
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { load, save, SUPABASE_URL, sbAuth } from './App.jsx';
+import { load, save, SUPABASE_URL, sbAuth, questionPosee, noterQuestion } from './App.jsx';
 import { tr, date as dateLangue } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import { CLE_COMPTES_BLOQUES, cartesComptesBloques, choixPose, choixClos } from './compteBloque.js';
 import { useComptesBloques, choixComptesBloquesChange } from './compteBloqueEtat.js';
 import { cartesRestriction } from './compteRestreint.js';
+// (24 déc., compte-bloque-republier) « Republier mes N annonces sur X » : la règle (src/enAttente/republierAilleurs.js), le dossier
+// En attente ouvert sur la reprise pré-remplie (src/enAttente/preparer.js). Aucun autre compte vendeur relié ⇒ pas de geste.
+import { ciblesRepublier, demanderRepublierAilleurs } from './enAttente/republierAilleurs.js';
+import { ouvrirEnAttente } from './enAttente/preparer.js';
+import { CLE_ROLES_COMPTES } from './rolesComptes.js';
 import './styles-compte-bloque.css';
 
 // (5 déc., ext. 5.553) « Vinted a restreint / suspendu X » et « restriction levée » : UNE carte, dite une fois (OK la range
@@ -50,15 +55,17 @@ export default function CompteBloque({ comptes = [] }) {
   const [maintenant, setMaintenant] = React.useState(() => Date.now());
   React.useEffect(() => { const t = setInterval(() => setMaintenant(Date.now()), 10 * 60 * 1000); return () => clearInterval(t); }, []);
   const cartes = React.useMemo(() => cartesComptesBloques({ choix, etats, comptes, annonces, maintenant }), [choix, etats, comptes, annonces, maintenant]);
-  const aLire = cartes.filter((c) => c.phase === 'question').map((c) => c.uid).sort().join(',');
+  const [vues, setVues] = React.useState(lireVues);
+  // (23 déc.) « OK » vaut sur tous ses appareils : la réponse vit aussi dans le registre synchronisé (src/questionsPosees.js).
+  const cartesR = React.useMemo(() => cartesRestriction({ etats, comptes, vues, maintenant }).filter((c) => !questionPosee('restriction:' + c.cle)), [etats, comptes, vues, maintenant]);
+  // Les nombres lus servent aussi au geste « Republier mes N annonces » d'un compte restreint ou suspendu.
+  const aLire = [...new Set([...cartes.filter((c) => c.phase === 'question').map((c) => c.uid), ...cartesR.filter((c) => c.phase === 'encours').map((c) => c.uid)])].sort().join(',');
   React.useEffect(() => {
     if (!aLire) return undefined;
     let mort = false;
     lireNombresAnnonces(aLire.split(',')).then((v) => { if (!mort && v) setAnnonces((a) => ({ ...a, ...v })); });
     return () => { mort = true; };
   }, [aLire]);
-  const [vues, setVues] = React.useState(lireVues);
-  const cartesR = React.useMemo(() => cartesRestriction({ etats, comptes, vues, maintenant }), [etats, comptes, vues, maintenant]);
   if (!cartes.length && !cartesR.length) return null;
   const labels = load('vinted_account_labels', {}) || {};
   const nomDe = (uid) => labels[uid] || ((comptes || []).find((a) => String(a && a.vinted_user_id) === uid) || {}).login || `n° ${uid}`;
@@ -71,7 +78,19 @@ export default function CompteBloque({ comptes = [] }) {
   };
   const choisir = (c, quoi) => ecrire(c.uid, choixPose(quoi, etats && etats[c.uid], c.n, Date.now()));
   const clore = (c) => ecrire(c.uid, choixClos((load(CLE_COMPTES_BLOQUES, {}) || {})[c.uid], Date.now()));
-  const vu = (c) => { poserVue(c.cle); setVues(lireVues()); };
+  // Le geste : une seule cible ⇒ « sur <son nom> » (pré-choisie dans la feuille) ; plusieurs ⇒ « sur un autre compte ». Rien ne part :
+  // la feuille « Reprendre ses annonces » s'ouvre, c'est SON toucher qui choisit et lance.
+  const comptesNommes = (comptes || []).map((a) => ({ uid: String((a && a.vinted_user_id) || ''), nom: nomDe(String((a && a.vinted_user_id) || '')) }));
+  const gesteRepublier = (uid, plein) => {
+    const cibles = ciblesRepublier({ uid, etats, comptes: comptesNommes, caches: load('vinted_accounts_hidden', []) || [], roles: load(CLE_ROLES_COMPTES, {}) || {} });
+    if (!cibles.length) return null;
+    const nLu = Number(annonces[uid]); const n = annonces[uid] != null && Number.isFinite(nLu) && nLu >= 0 ? nLu : null;
+    const un = cibles.length === 1;
+    const cle = 'compteBloque.republier' + (un ? 'Sur' : 'Autre') + (n == null ? 'SansN' : n === 1 ? '1' : '');
+    return <button type="button" className={'vrm-cb-btn' + (plein ? ' vrm-cb-plein' : '')} data-cb-republier-ailleurs={uid} data-cb-ailleurs-cible={un ? cibles[0].uid : '*'} data-cb-ailleurs-n={n == null ? '' : String(n)}
+      onClick={() => { demanderRepublierAilleurs(uid, un ? cibles[0].uid : ''); ouvrirEnAttente(); }}>{tr(cle, un ? { n, cible: cibles[0].nom } : { n })}</button>;
+  };
+  const vu = (c) => { poserVue(c.cle); noterQuestion('restriction:' + c.cle, 'vu'); setVues(lireVues()); };
   return <div className="vrm-cb" data-compte-bloque-cartes={cartes.length} data-compte-restreint-cartes={cartesR.length}>
     {cartesR.map((c) => {
       const nom = nomDe(c.uid);
@@ -84,7 +103,8 @@ export default function CompteBloque({ comptes = [] }) {
           {!leve && <p className="vrm-cb-sur">{tr('compteBloque.annonce')}</p>}
           <p className="vrm-cb-titre">{titre}</p>
           <p className="vrm-cb-texte">{leve ? tr('compteRestreint.leveTexte') : tr('compteRestreint.texte')}</p>
-          <div className="vrm-cb-gestes"><button type="button" className="vrm-cb-btn vrm-cb-plein" data-compte-restreint-geste="ok" onClick={() => vu(c)}>{tr('compteBloque.ok')}</button></div>
+          {(() => { const g = leve ? null : gesteRepublier(c.uid, true);
+            return <div className="vrm-cb-gestes">{g}<button type="button" className={'vrm-cb-btn' + (g ? '' : ' vrm-cb-plein')} data-compte-restreint-geste="ok" onClick={() => vu(c)}>{tr('compteBloque.ok')}</button></div>; })()}
         </div>
       </section>;
     })}
@@ -115,6 +135,7 @@ export default function CompteBloque({ comptes = [] }) {
             <button type="button" className="vrm-cb-btn" data-compte-bloque-geste="garder" onClick={() => choisir(c, 'garder')}>{tr('compteBloque.garder')}</button>
             <button type="button" className="vrm-cb-btn vrm-cb-lien" data-compte-bloque-geste="plus_tard" onClick={() => choisir(c, 'plus_tard')}>{tr('compteBloque.plusTard')}</button>
           </div>
+          {(() => { const g = gesteRepublier(c.uid, false); return g ? <div className="vrm-cb-gestes">{g}</div> : null; })()}
         </div>
       </section>;
     })}

@@ -64,7 +64,12 @@ const rows = (complets) => complets
 // Prix d'achat : `complets` ⇒ les quatre finalisées ; sinon une seule (partiels).
 const main = (sombre, complets) => ({
   vinted_dark: sombre, vinted_regime: 'micro', vinted_urssaf_taux: 12.4, vinted_urssaf_freq: 'mensuel', vinted_urssaf_mois: LIGNE,
-  vinted_sale_overrides: complets ? { 9301: { buyPrice: '40' }, 9302: { buyPrice: '30' }, 9303: { buyPrice: '50' }, 9304: { buyPrice: '30' } } : { 9301: { buyPrice: '40' } },
+  // (25 déc.) En `partiel`, le prix d'achat connu est 35 € (et non 40 €) : avec une vente 9301 à 100 €, le bénéfice BRUT par article
+  // vaut alors 65 € — DISTINCT du CA « Reçu » d'octobre (60 €). À 40 €, le brut tombait pile sur 60 € : la refonte Argent (« quinze
+  // constats ») montre les DEUX sur le Résumé, et U (« chaque montant écrit une fois ») prenait cette COÏNCIDENCE de données pour un
+  // doublon. Deux chiffres DIFFÉRENTS (brut par article ≠ CA reçu) : le banc les sépare par les données, sans toucher sa règle (un vrai
+  // montant redit resterait rouge). Le `complet` garde ses quatre prix (son bénéfice net −2,93 € est jugé ailleurs).
+  vinted_sale_overrides: complets ? { 9301: { buyPrice: '40' }, 9302: { buyPrice: '30' }, 9303: { buyPrice: '50' }, 9304: { buyPrice: '30' } } : { 9301: { buyPrice: '35' } },
   vrm_compta: { depenses: [{ id: 'd1', date: '2026-10-03', libelle: 'cartons', cat: 'Emballage', montant: 12.5 }, { id: 'd2', date: '2026-08-14', libelle: 'scotch', cat: 'Emballage', montant: 4.2 }], abonnements: [{ id: 'a1', libelle: 'VRM', montant: 12.99, periode: 'mois', debut: '2026-09-01', fin: '' }], fixes: [], packs: [] },
   vrm_urssaf_declare: { '2026-09': { ids: ['vinted:9301', 'vinted:9302', 'vinted:9303'], n: 3, ca: 300, montant: 300, regle: 'versement', at: Date.parse('2026-10-12T09:00:00Z') } },
   vrm_micro_options: { liberatoire: 'non', acre: false, at: Date.parse('2026-10-20T09:00:00Z') },
@@ -111,7 +116,9 @@ async function page(b, vp, sombre, complets, errs) {
     if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(rows(complets).filter((r) => re.test(r.id)).map(forme)); }
     return j([]);
   });
-  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  // (24 déc., train app 7) Les calculs ne s'ouvrent que sur un abonnement LU (« pas su » ⇒ ni l'écran ni sa porte, useCalculsEtat) :
+  // le banc joue le propriétaire de l'installation sur `mode=abonnement`, le reste de /api/ comme avant.
+  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: /[?&]mode=abonnement(&|$)/.test(r.request().url()) ? '{"ok":true,"proprietaire":true,"acces":true}' : '{"pret":true}' }));
   return { ctx, pg, tel };
 }
 const ouvrir = (pg, tab) => pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });

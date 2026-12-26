@@ -38,6 +38,8 @@ const VERSION_EXTENSION_HTML = '<b data-version-extension="">la plus récente</b
 // Un texte d'article : **gras**, `code`, [lien](url) — rien d'autre (aucun HTML brut).
 const enLigne = (s) => esc(s)
   .replace(/\{\{version-extension\}\}/g, VERSION_EXTENSION_HTML)
+  // (24 déc., abonnement-montee, prop. 65) « TTC » par défaut ; aide.js la remplace par la franchise lue dans editeur.js.
+  .replace(/\{\{mention-tva\}\}/g, '<span data-mention-tva="ttc">TTC</span>')
   .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
   .replace(/`([^`]+)`/g, '<code>$1</code>')
   .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, t, u) => u === '@extension'

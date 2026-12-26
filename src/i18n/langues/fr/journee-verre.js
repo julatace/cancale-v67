@@ -106,7 +106,7 @@ export default {
   "tvb.parametres": "Tout voir dans Paramètres",
   "rl.avantLe": "avant le {d}",
   // (1er déc., lot ou-est-la-paire) « Où est-elle ? » : le N° et sa place en très grand (src/OuEstLaPaire.jsx).
-  "oe.bouton": "Où est-elle ?",
+  "oe.bouton": "Où est l’article ?",
   "oe.dialogue": "Où est le N°{num}",
   "oe.rangee": "Rangée",
   "oe.case": "Case",
@@ -115,9 +115,11 @@ export default {
   "oe.depuisBas": "depuis le bas",
   "oe.voirStock": "Voir dans le Stock",
   "oe.ranger": "Ranger dans le Stock",
-  "oe.pasRangee": "Pas rangée",
+  "oe.pasRangee": "Pas rangé",
   "oe.rienRange": "Ton Stock n’a encore aucun meuble : range tes articles pour les retrouver d’un toucher.",
   "oe.fermer": "Fermer",
   "oe.plan": "Plan du meuble, sa case allumée",
   "oe.inconnu.pasRange": "Aucune case n’est notée pour le N°{num} dans le Stock (pas encore rangé, ou déjà sorti).",
+  // (23 déc., créer-une-annonce) le même nom que la feuille (ea.nouveau), dans le paquet de CET écran (rien de vide au 1er rendu)
+  "sj.creerAnnonce": "Créer une nouvelle annonce",
 };

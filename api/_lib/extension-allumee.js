@@ -24,7 +24,7 @@ const cle = () => process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY |
 export const PRESENCE_TOLERANCE_MS = 3 * 60000 + 60000;
 export const IDENTITE_FENETRE_MS = 45 * 60000;
 const RE_N = /^\d{1,20}$/;
-const SORTE_CAPTE = { offre: 'offres', message: 'messages' };
+const SORTE_CAPTE = { offre: 'offres', message: 'messages', vente: 'ventes' };
 const CHAMP_REGISTRE = { offre: 'capteOffreAt', message: 'capteMsgAt' };
 
 // PUR. true = une extension allumée porte CE compte · false = aucune · null = pas su.
@@ -41,7 +41,21 @@ export function extensionPorteCompte(presences, uid, maintenant = Date.now()) {
 
 // PUR. `registre` : l'entrée `push_serveur_vu.c.k{conv}` (undefined = absente, null = pas su).
 // Rend { sonner: bool, raison }.
-export function decisionPushEmail({ sorte, uid, presences, prefs, registre, maintenant = Date.now() }) {
+export function decisionPushEmail({ sorte, uid, presences, prefs, registre, tx, maintenant = Date.now() }) {
+  // (22 déc., décision de Julien : « on se base sur les mails si l'extension est éteinte ») UNE VENTE AUSSI. L'e-mail
+  // n'est que le SECOURS : extension allumée sur ce compte (et SON réglage « ventes » allumé) ⇒ l'e-mail se tait ;
+  // éteinte ou pas su ⇒ il sonne, sous la clé de SA transaction (`sale-tx{tx}`, la même que l'extension : jamais deux).
+  // Sans n° de transaction (identité inconnue) : il ne sonne QUE si l'extension est PROUVÉE éteinte (rien ne pourrait
+  // alors sonner deux fois) ; allumée ou pas su ⇒ rien (la vente est rangée, l'écran la montre).
+  if (sorte === 'vente') {
+    const porte = extensionPorteCompte(presences, uid, maintenant);
+    const aTx = /^\d{3,20}$/.test(String(tx || ''));
+    if (!aTx) return porte === false ? { sonner: true, raison: 'sans transaction, extension éteinte — l’e-mail sonne' } : { sonner: false, raison: 'sans transaction et extension pas prouvée éteinte — rien' };
+    if (porte !== true) return { sonner: true, raison: porte === null ? 'présence pas sue — l’e-mail sonne' : 'extension éteinte sur ce compte' };
+    if (!prefs || typeof prefs !== 'object') return { sonner: true, raison: 'réglages pas sus — l’e-mail sonne' };
+    if (!capteActif(prefs, 'ventes')) return { sonner: true, raison: 'l’extension ne sonne pas les ventes' };
+    return { sonner: false, raison: 'extension allumée sur ce compte — elle sonne' };
+  }
   const champ = CHAMP_REGISTRE[sorte];
   if (!champ) return { sonner: true, raison: 'sorte non concernée' };
   const at = registre && typeof registre === 'object' ? Number(registre[champ]) || 0 : 0;
@@ -65,7 +79,7 @@ async function lire(chemin) {
 }
 
 // Les faits (projections scalaires, §4.4), puis la décision. Toute erreur ⇒ l'e-mail sonne.
-export async function pushEmailDecide({ sorte, uid, conv, maintenant = Date.now() }) {
+export async function pushEmailDecide({ sorte, uid, conv, tx, maintenant = Date.now() }) {
   try {
     const c = String(conv || '');
     const [presences, reg, prefs] = await Promise.all([
@@ -74,6 +88,6 @@ export async function pushEmailDecide({ sorte, uid, conv, maintenant = Date.now(
       prefsDuVendeur().catch(() => null),
     ]);
     const registre = reg === null ? null : reg[0] && reg[0].v && typeof reg[0].v === 'object' ? reg[0].v : undefined;
-    return decisionPushEmail({ sorte, uid, presences, prefs, registre, maintenant });
+    return decisionPushEmail({ sorte, uid, presences, prefs, registre, tx, maintenant });
   } catch (_) { return { sonner: true, raison: 'erreur — l’e-mail sonne' }; }
 }

@@ -37,7 +37,10 @@ const TB = require('./tous-boutons.cjs');
           assert.ok(col.every(Boolean),`${width} : les trois colonnes de Ma journée sont rendues`);
           assert.ok(col[0].right<=col[1].left+1&&col[1].right<=col[2].left+1,`${width} : tâches à côté du résumé, sans chevauchement`);
           if(!(col[0].top<475) && process.env.BANC_CAPTURES) await pg.screenshot({path:require('path').join(process.env.BANC_CAPTURES,`bureau-${width}-journee.png`)}).catch(()=>{});
-          assert.ok(Math.abs(col[1].top-col[0].top)<35&&Math.abs(col[2].top-col[0].top)<35&&col[0].top-(box.hero.top)<120&&col[0].top<475,`${width} : actions visibles en haut (${JSON.stringify({col,hero:box.hero})})`);
+          // (24 déc.) « Créer une nouvelle annonce » (23 déc., Julien : « je vois pas où est l'endroit pour publier ») est une ligne
+          // posée AU-DESSUS des colonnes : sa hauteur rendue (+ ses marges) s'ajoute au plafond, rien d'autre.
+          const creer=await pg.evaluate(()=>{const e=document.querySelector('.vrm-main .n-creer-ligne');if(!e)return 0;const r=e.getBoundingClientRect(),cs=getComputedStyle(e);return r.height?r.height+parseFloat(cs.marginBottom||'0')+parseFloat(cs.marginTop||'0'):0;});
+          assert.ok(Math.abs(col[1].top-col[0].top)<35&&Math.abs(col[2].top-col[0].top)<35&&col[0].top-(box.hero.top)<120+creer&&col[0].top<475,`${width} : actions visibles en haut (${JSON.stringify({col,hero:box.hero})})`);
           if(box.tasks) assert.ok(box.tasks.left>=col[2].left-1,`${width} : « À faire » dans la colonne des gestes`);
         }
         if(tab==='messages' && width>=1024 && box.chat) {

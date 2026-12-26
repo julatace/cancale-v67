@@ -42,7 +42,7 @@ export { UID_EXEMPLE };
 const HOTE_BASE = (() => { try { const u = import.meta.env && import.meta.env.VITE_SUPABASE_URL; return u ? new URL(u).host : 'lgonxzrzjcqthjtbdpzo.supabase.co'; } catch (_) { return 'lgonxzrzjcqthjtbdpzo.supabase.co'; } })();
 // Les réglages d'AFFICHAGE de l'appareil que l'exemple reprend (thème, zoom) :
 // ce ne sont pas des données, et l'exemple doit ressembler à SON écran.
-const AFFICHAGE = ['vinted_dark', 'vrm_apparence', 'vrm_zoom', 'vrm_densite'];
+const AFFICHAGE = ['vinted_dark', 'vrm_apparence', 'vrm_zoom', 'vrm_densite', 'vrm_carte_annonce'];
 
 let ETAT = null;
 

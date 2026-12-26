@@ -347,7 +347,7 @@ function ctxAvec(numeros, txns, lbcItems, exclus, quiEchoue, bloquesDef) {
 
   // ── ⚠️⚠️ UN COMPTE QU'IL A EXCLU N'ALIMENTE AUCUNE FILE ────────────────────
   // Mesuré le 13 septembre sur sa vraie base : la file du panneau contenait la
-  // **N°118, qui vient de `liliand653`** — le compte que Julien a lui-même mis
+  // **N°118, qui vient de `vendeurx_p`** — le compte que Julien a lui-même mis
   // de côté dans l'app. `buildEbayData` filtrait, l'APP filtrait (`offAcc`),
   // seule la file Leboncoin du panneau ne le faisait pas : **l'app annonçait 39
   // et le panneau 40**, sur exactement la même donnée (§11).
@@ -357,7 +357,7 @@ function ctxAvec(numeros, txns, lbcItems, exclus, quiEchoue, bloquesDef) {
       '202': { numero: '202', title: 'B', mp: { lbc: true, ebay: true } },
       '303': { numero: '303', title: 'C', mp: { lbc: true, ebay: true } },
     };
-    // 303 vit sur le compte 9002 : on l'exclut, comme `liliand653`.
+    // 303 vit sur le compte 9002 : on l'exclut, comme `vendeurx_p`.
     const ctxE = ctxAvec(tous, [], null, ['9002']);
     const rl = await ctxE.buildLbcData();
     const nl = (rl.queue || []).map(a => String(a.numero)).sort();
@@ -378,7 +378,7 @@ function ctxAvec(numeros, txns, lbcItems, exclus, quiEchoue, bloquesDef) {
   }
 
   // ── ⚠️⚠️ UN COMPTE SUPPRIMÉ DÉFINITIVEMENT N'ALIMENTE AUCUNE FILE ──────────
-  // Mesuré le 19 septembre : `shop_cancale` (199082413) est dans
+  // Mesuré le 19 septembre : `vendeurx_j` (390000009) est dans
   // `vrm_blocked_accounts` — une TROISIÈME liste, que ni `vinted_accounts_hidden`
   // ni `vinted_accounts_blocked` ne recouvrent. Ses 96 paires numérotées en
   // ligne entraient dans la file Leboncoin (panneau ET app), alors que l'app
@@ -583,7 +583,7 @@ function ctxAvec(numeros, txns, lbcItems, exclus, quiEchoue, bloquesDef) {
       dit(false, 'l\'extension sait fabriquer une annonce Leboncoin', '`buildLbcAd` introuvable');
     } else {
       const raw = { id: '9001', title: 'nike air max 1 taille 42', brand_title: 'Nike', size_title: '42', price: { amount: '45.0' }, photo: { url: 'https://ex/1.jpg' } };
-      const a1 = ctxD.buildLbcAd(raw, { description: PUB }, '601', 'julatace3535');
+      const a1 = ctxD.buildLbcAd(raw, { description: PUB }, '601', 'vendeurx_c');
       dit(!/communauté|Prêt à te lancer|comment ça marche/i.test(a1.description),
         'le texte publicitaire de Vinted ne part JAMAIS comme description',
         /communaut/i.test(a1.description) ? 'il partirait tel quel sur son annonce Leboncoin' : '');

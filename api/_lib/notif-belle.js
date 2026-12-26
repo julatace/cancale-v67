@@ -134,7 +134,10 @@ export function texteGroupe(n, genre, k, langue = 'fr') {
 
 // La photo : seulement prouvée (même e-mail que la vente) et servie par Vinted.
 export const RE_PHOTO_SURE = /^https:\/\/images\d*\.vinted\.net\/tc?\/[^\s"'<>]{8,480}$/i;
-export const imageSure = (photo) => (photo && typeof photo === 'object' && photo.preuve === 'meme-email' && RE_PHOTO_SURE.test(String(photo.url || '')) ? String(photo.url) : null);
+// (24 déc., arrivee-client — 77) Deux preuves : le même e-mail que la vente, ou la même COMMANDE lue dans sa liste de ventes
+// (api/_lib/push-capte.js `photoCommandeVinted`). Une photo sans preuve ne part jamais.
+export const PREUVES_PHOTO = Object.freeze(['meme-email', 'meme-commande']);
+export const imageSure = (photo) => (photo && typeof photo === 'object' && PREUVES_PHOTO.includes(photo.preuve) && RE_PHOTO_SURE.test(String(photo.url || '')) ? String(photo.url) : null);
 
 export { echeancePressante } from './notif-textes.js';
 

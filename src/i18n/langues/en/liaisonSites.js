@@ -149,4 +149,10 @@ export default {
   "lia.vendu.ebayDesc": "The item is sold. eBay ends the listing, no undo.",
   "lia.vendu.ebayOui": "Yes, end it",
   "lia.vendu.ebayDeja": "eBay removal already requested — check on eBay.",
+  // (23 déc., ebay-complet) deux N° en jeu : celui de l’annonce qui a l’achat relié est proposé
+  "lia.q.achat": "No. {numero} has the linked purchase: keep this one?",
+  "lia.q.deuxAchats": "Both have a linked purchase: choose the No. to keep.",
+  "lia.q.aucunAchat": "No linked purchase: choose the No. to keep.",
+  "lia.q.carton": "The other No. will never be given again. If it is written on a box, cross it out.",
+  "lia.q.propose": "With the purchase",
 };

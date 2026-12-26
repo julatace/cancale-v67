@@ -123,7 +123,7 @@ function monde(b, maintenant, { favoris, reglages = true, dressing } = {}) {
     { id: 105, title: 'Puma Suede 40', price: { amount: '45.0', currency_code: 'EUR' } },
   ];
   b.poser(`harvest_${UID}_listings`, { capturedAt: new Date(maintenant - H).toISOString(), payload: { pagination: { total_entries: items.length }, items } });
-  b.poser('main', { vinted_offres_garde: { v: 1, at: maintenant - H, items: [], complet: true, manques: [], ambigus: 0 }, vrm_securite_comptes: { plateformes: { vinted: { repos: { actif: false } } } } });
+  b.poser('main', { vrm_regle_prix: { v: 1, pct: 80 }, vinted_offres_garde: { v: 1, at: maintenant - H, items: [], complet: true, manques: [], ambigus: 0 }, vrm_securite_comptes: { plateformes: { vinted: { repos: { actif: false } } } } });
 }
 // La route, appelée comme Vercel l'appelle.
 function appelRoute(handler) {
@@ -144,12 +144,15 @@ async function principal() {
   const { faireFond } = require(path.join(RACINE, 'scripts', '_fond-vm.cjs'));
   const mod = await import(path.join(RACINE, 'api', 'compte.js'));
   const route = appelRoute(mod.default);
+  // (train app 7, frein par vendeur de charge-24dec) chaque monde neuf repart avec le frein vide.
+  const DEB = await import(path.join(RACINE, 'api', '_lib', 'debit-vendeur.js'));
   process.env.SUPABASE_SERVICE_KEY = 'sb_secret_banc';
   const SRC = path.join(RACINE, 'vinted-sync-extension', 'background.js');
   const conv = (item, user, login) => ({ id: 300 + Number(user) - 200, opposite_user: { id: user, login }, transaction: { id: 5000 + Number(item) - 100, item_id: item, item_title: 'Article ' + item }, allow_reply: true, messages: [] });
 
   // Un fond + un monde, la fausse base branchée sur `fetch` (la route) et la route sur vrm.center.
   const monter = ({ connecte = UID, vinted, actionsDeja = 0, onglets, store = {} } = {}) => {
+    if (DEB._viderDebits) DEB._viderDebits();
     const b = faireBase(); global.fetch = b.fetch;
     monde(b, Date.now());
     const login = { 201: 'camille_b', 202: 'lea.vintage', 205: 'tom_75' };
@@ -164,7 +167,7 @@ async function principal() {
     const t = Date.now();
     const f = faireFond({ src: SRC, connecte, onglets: onglets || [{ id: 7, url: 'https://www.vinted.fr/member/111', status: 'complete' }],
       store: Object.assign({ vrmActions: { [UID]: Array.from({ length: actionsDeja }, (_, i) => t - 1000 - i) } }, store),
-      lignes: { main: { capturedAt: new Date().toISOString(), vrm_securite_comptes: { plateformes: { vinted: { repos: { actif: false } } } } } },
+      lignes: { main: { capturedAt: new Date().toISOString(), vrm_regle_prix: { v: 1, pct: 80 }, vrm_securite_comptes: { plateformes: { vinted: { repos: { actif: false } } } } } },   // (23 déc.) SA règle générale : sans elle (ni prix mini), aucune offre ne part
       vinted: vinted || vintedDefaut, vrm: async (e) => (e.mode === 'favoris' ? route(e) : null) });
     f.ctx.authToken = async () => ({ access_token: 'session', user_id: U });
     // (22 nov.) la session rangée est la MÊME (sinon `sbGet` rend « pas su » et la garde du prix, 5.432, ne relit pas `main`).

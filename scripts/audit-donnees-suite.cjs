@@ -166,7 +166,9 @@ function course(base) {
     const b = baseFaussee({ ebay_brouillons: { items: { b0: { titre: 'ancien' } }, majAt: 1 } });
     const f = course(b);
     const lireB = async () => { const r = await f('http://b/rest/v1/app_data?id=eq.ebay_brouillons&select=items:data->items', {}); const rows = await r.json(); const it = rows[0] && rows[0].items; return it && typeof it === 'object' ? it : {}; };
-    const ctx = { fetch: f, SUPABASE_URL: 'http://b', SB_CONFLICT: 'id', sbAuth: (x) => ({ ...(x || {}) }), withOwner: (o) => o, modifierLigneCas: C ? C.modifierLigneCas : undefined, lireBrouillonsEbay: lireB, Date, console };
+    // (24 déc., train app 7) ebay-port : la ligne garde aussi la prochaine échéance des prévues (src/ebay/prevuesHorloge.js).
+    const PH = await import('file://' + path.join(R, 'src', 'ebay', 'prevuesHorloge.js'));
+    const ctx = { prochaineEcheanceEbay: PH.prochaineEcheanceEbay, codeEchec: PH.codeEchec, fetch: f, SUPABASE_URL: 'http://b', SB_CONFLICT: 'id', sbAuth: (x) => ({ ...(x || {}) }), withOwner: (o) => o, modifierLigneCas: C ? C.modifierLigneCas : undefined, lireBrouillonsEbay: lireB, Date, console };
     let r = null; const fetch0 = globalThis.fetch; globalThis.fetch = f;
     try {
       vm.createContext(ctx);

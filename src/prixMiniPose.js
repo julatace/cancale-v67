@@ -13,8 +13,8 @@
 // l'est pas : un prix mini d'avant ce lot) et les entrées de la ligne pour SON identifiant et SON N°.
 // L'app ABSORBE ensuite une entrée plus récente dans sa fiche (`pmAbsorber` : `min` + `minAt`), une fois, sans rien
 // écraser de plus récent ; une saisie dans l'app (minAt = maintenant) gagne ensuite.
-// LA PROPOSITION (`pmProposition`) : le prix mini déjà connu pour ce N°, sinon l'achat + 10 % arrondi à l'euro du
-// dessus (jamais sous le plancher absolu), sinon RIEN (jamais deviné sans base). « Passer » n'écrit rien.
+// LA PROPOSITION (`pmProposition`) : le prix mini déjà connu pour ce N°, sinon RIEN (jamais deviné). (23 déc., Julien :
+// « Prix d'achat plus 10 %, tu enlèves totalement cette règle ») l'achat + 10 % n'est plus proposé. « Passer » n'écrit rien.
 // Module PUR, recopié tel quel dans vinted-sync-extension/background.js (node scripts/audit-prix-mini-pose.cjs --recopie).
 // <prix-mini-pose-regle>
 const PM_CLE = 'vrm_prix_mini';
@@ -112,11 +112,9 @@ function pmAbsorber(numeros, ligne, cleNumF) {
   return { numeros: ids.length ? out : src, ids };
 }
 // LA PROPOSITION du champ « Prix minimum » avant de publier : { valeur (euros | null), de: 'connu' | 'achat' | null }.
-function pmProposition({ connu, achat } = {}) {
+function pmProposition({ connu } = {}) {
   const c = pmMontant(connu);
   if (Number.isFinite(c) && c > 0) return { valeur: c, de: 'connu' };
-  const a = pmMontant(achat);
-  if (Number.isFinite(a) && a > 0) return { valeur: Math.ceil(Math.round(a * 110) / 100 - 1e-9), de: 'achat' };
   return { valeur: null, de: null };
 }
 // </prix-mini-pose-regle>

@@ -23,6 +23,8 @@
 // fichier d'entrée a un budget de poids (banc accueil). Les autres langues : leurs deux
 // parties chargées à la demande, ensemble.
 import frAccueil from './langues/fr-accueil.js';
+import { VARIANTE_EBAY_OUVERT, ebayOuvertATous } from '../../api/_lib/plateformes-ouvertes.js';   // (24 déc.) « eBay bientôt » suit la liste ouverte
+const EBAY_OUVERT_TOUS = ebayOuvertATous();
 const fr = { ...frAccueil };
 
 export const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
@@ -311,8 +313,17 @@ const variante = (cle) => {
   // une langue qui a la clé mais pas sa forme « article » garde SA phrase (jamais du français au milieu)
   return dict !== fr && dict[cle] != null ? null : fr[cle + '.art'];
 };
+// (24 déc., ebay-lancement) eBay ouvert à tous ⇒ la forme `<clé>@ebayOuvert` (sans « bientôt » pour eBay), dans la langue,
+// sinon en français si la langue n'a pas la clé de base (jamais du français au milieu d'une langue qui a SA phrase).
+const formeEbayOuvert = (cle) => {
+  if (!EBAY_OUVERT_TOUS || typeof cle !== 'string') return null;
+  const k = cle + VARIANTE_EBAY_OUVERT;
+  if (dict[k] != null) return dict[k];
+  return dict !== fr && dict[cle] != null ? null : fr[k];
+};
 export function t(cle, vars) {
-  let e = variante(cle);
+  let e = formeEbayOuvert(cle);
+  if (e == null) e = variante(cle);
   if (e == null) e = dict[cle];
   if (e == null) e = fr[cle];
   if (e == null) { cleEnAttente(cle); return cle; }
@@ -343,6 +354,9 @@ export const tr = t;
 // En français, le français écrit dans le code fait foi (le même texte que le dictionnaire) : rien n'est lu — la clé peut
 // rester hors du démarrage (scripts/_francais-differe.cjs saute le premier argument de `trOu`).
 export const trOu = (cle, repli, vars) => { if (langue === 'fr') return remplir(repli, vars); const v = t(cle, vars); return v === cle ? remplir(repli, vars) : v; };
+// (24 déc., train app 7) Les modules PURS qu'un audit copie seuls (registres, livre de police, export comptable : sans ce
+// fichier à côté) traduisent par ce crochet quand l'app l'a posé (`dit` de ces modules) ; sans lui, leur français.
+try { if (typeof globalThis !== 'undefined') globalThis.__vrmTrOu = trOu; } catch (_) { /* rien */ }
 // (17 déc., squelette-a-sa-place) La clé est-elle DÉJÀ là (sans rien charger ni rien noter) ? La forme d'attente (src/Squelette.jsx)
 // écrit les noms des onglets d'état avant l'arrivée du dictionnaire de l'app : elle ne doit jamais montrer une clé.
 export const connu = (cle) => variante(cle) != null || dict[cle] != null || fr[cle] != null;

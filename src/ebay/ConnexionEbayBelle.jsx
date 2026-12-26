@@ -24,9 +24,10 @@ import { LogoSite } from '../natif/LogoSite.jsx';
 import { cx } from '../natif/outils.js';
 import { etatCompte, raisonConnexion } from './parametres.js';
 import { MOTEURS, reglagesCompte } from './automatismes.js';
+import EnDirectEbay from './EnDirectEbay.jsx';   // (24 déc., ebay-litiges) « Ventes eBay en direct » proposé dès la connexion
 import './connexion-ebay.css';   // le dessin (section « La connexion eBay, belle »)
 import {
-  refCompte, cleType, marcheLu, initiales, compteDefaut, compteDuRetour, ETAPES, departDepuis, avecEtape, etapeSuivante,
+  refCompte, cleType, marcheLu, initiales, compteDefaut, compteDuRetour, ETAPES, etapesDe, departDepuis, avecEtape, etapeSuivante,
   etapesReglees, reprendreVisible, nbAnnonces, annoncesReliees, politiquesLues, resumePolitiques,
 } from './connexionBelle.js';
 
@@ -119,7 +120,7 @@ const depuisLe = (c) => { const t = Number((c && c.jeton && c.jeton.enregistreLe
 
 // ═══ AU RETOUR D'eBAY : la feuille ══════════════════════════════════════════
 // `retour` : { statut, raison, compte, nouveau } lu dans l'adresse ; `comptes` : la route `status` (undefined en lecture).
-export function RetourEbay({ retour, comptes, onReessayer, onFermer, onCommencer, guideAOuvrir = false, listings = null }) {
+export function RetourEbay({ retour, comptes, onReessayer, onFermer, onCommencer, guideAOuvrir = false, listings = null, headers = null }) {
   const code = raisonConnexion(retour && retour.statut, retour && retour.raison);
   const ok = code === 'connecte';
   const pseudo = (retour && retour.compte) || '';
@@ -157,11 +158,15 @@ export function RetourEbay({ retour, comptes, onReessayer, onFermer, onCommencer
             <div className="ecx-r"><span>{tr('efi.cx.annonces')}</span><b>{nbRetour == null ? '—' : nombre(nbRetour)}</b></div>
           </div>
         ) : null}
+        {/* (24 déc., ebay-litiges) « VENTES eBAY EN DIRECT » PROPOSÉ ICI, juste après la connexion (avant : seulement dans Réglages →
+            eBay) : l'état RELU chez eBay pour CE compte et SON interrupteur (src/ebay/EnDirectEbay.jsx, « fait » seulement relu).
+            Serveur pas prêt (clé de signature absente) ⇒ rien n'est montré (jamais un interrupteur qui ne fait rien). */}
+        {ok && lu && headers ? <div className="ecx-direct" data-ecx-direct={refCompte(lu)}><EnDirectEbay compte={refCompte(lu)} headers={headers} titre={tr('elit.direct.titre')} sansDerniers/></div> : null}
         {!ok && code === 'autre' && retour && retour.raison ? <Pourquoi><p>{tr('ebay.cx.err.detail', { detail: String(retour.raison).slice(0, 120) })}</p></Pourquoi> : null}
         <div className="ecx-geste ecx-geste-feuille">
           {ok ? (
             <BoutonBlanc onClick={guideAOuvrir ? onCommencer : onFermer} attrs={{ 'data-ecx-retour-suite': guideAOuvrir ? 'guide' : 'fermer' }}>{tr(guideAOuvrir ? 'ecx.ok.commencer' : 'ecx.ok.continuer')}</BoutonBlanc>
-          ) : code !== 'cles' && onReessayer ? (
+          ) : code !== 'cles' && code !== 'un-seul-compte' && onReessayer ? (   /* (24 déc., ebay-p0) réessayer n'y changerait rien */
             <BoutonBlanc onClick={onReessayer} attrs={{ 'data-ebay-retour-reessayer': '' }}>{tr('ebay.cx.reessayer')}</BoutonBlanc>
           ) : null}
           {(ok && guideAOuvrir) || !ok ? <button type="button" className="sb-lien ecx-lien" onClick={onFermer} data-ebay-retour-fermer="">{tr(ok ? 'ecx.plusTard' : 'ecx.fermer')}</button> : null}
@@ -282,13 +287,16 @@ function FeuilleCompte({ compte, plusieurs, estDefaut, busy, enCours, onFermer, 
 // `depart` : l'état synchronisé (connexionBelle.js) ; `onDepart(nouveau)` le range. Les lectures viennent de l'écran :
 // `listings` (les annonces lues, `_compte`), `comptes`, `onImporter()` (la relecture d'eBay, Promise), `lirePolitiques()`
 // et `lireAutomatismes()` (Promise d'un objet, ou null = pas su), `onAnnonces()`, `onAutomatismes()`.
-export function GuideEbay({ depart, onDepart, onFermer, comptes, listings, syncing = false, onImporter, lirePolitiques, lireAutomatismes, onAnnonces, onAutomatismes }) {
-  const [etape, setEtape] = React.useState(() => etapeSuivante(depart));
+// (24 déc., ebay-p0) `activerPolitiques()` : SON toucher confirmé active les règles de vente chez eBay (`politiquesactiver`) — rend la réponse.
+export function GuideEbay({ depart, onDepart, onFermer, comptes, listings, syncing = false, onImporter, lirePolitiques, lireAutomatismes, onAnnonces, onAutomatismes, activerPolitiques = null, vintedRelie = false, onImporterVinted = null }) {
+  const L = etapesDe(vintedRelie === true && !!onImporterVinted);   // (24 déc., point 31) l'étape Vinted, seulement Vinted relié
+  const [etape, setEtape] = React.useState(() => etapeSuivante(depart, L));
+  const [activation, setActivation] = React.useState(null);   // null · 'confirmer' · 'envoi' · { etat } · { erreur }
   const [sens, setSens] = React.useState(1);
   const [lu, setLu] = React.useState(false);
   const [pol, setPol] = React.useState(undefined);
   const [auto, setAuto] = React.useState(undefined);
-  const i = ETAPES.indexOf(etape);
+  const i = L.indexOf(etape);
   React.useEffect(() => {
     let stop = false;
     if (etape === 'politiques' && pol === undefined && lirePolitiques) Promise.resolve(lirePolitiques()).then((v) => { if (!stop) setPol(v === undefined ? null : v); }, () => { if (!stop) setPol(null); });
@@ -299,7 +307,7 @@ export function GuideEbay({ depart, onDepart, onFermer, comptes, listings, synci
   const regler = (etat) => {
     const n = avecEtape(depart, etape, etat);
     onDepart(n);
-    aller(ETAPES[Math.min(ETAPES.length - 1, i + 1)]);
+    aller(L[Math.min(L.length - 1, i + 1)]);
   };
   const terminer = () => { onDepart(avecEtape(depart, 'fini')); onFermer(); };
   const d = departDepuis(depart);
@@ -323,12 +331,17 @@ export function GuideEbay({ depart, onDepart, onFermer, comptes, listings, synci
     principal = lu
       ? <BoutonBlanc onClick={() => regler('fait')} attrs={{ 'data-ecx-suivant': 'annonces' }}>{tr('ecx.suivant')}</BoutonBlanc>
       : <BoutonBlanc icone={syncing ? <span className="ecx-roue" aria-hidden="true"/> : <Ic nom="liste" taille={19}/>} onClick={syncing ? null : async () => { try { await onImporter(); } catch (_) { /* la relecture dit son échec à l'écran */ } setLu(true); }} attrs={{ 'data-ecx-importer': '' }}>{tr(syncing ? 'ecx.annonces.lecture' : 'ecx.annonces.lire')}</BoutonBlanc>;
+  } else if (etape === 'vinted') {
+    corps = <p className="ecx-note" data-ecx-vinted="">{tr('ebf2.ecx.vinted.note')}</p>;
+    principal = <BoutonBlanc icone={<Ic nom="liste" taille={19}/>} onClick={() => { onDepart(avecEtape(depart, 'vinted', 'fait')); onImporterVinted(); }} attrs={{ 'data-ecx-importer-vinted': '' }}>{tr('ebf2.ecx.vinted.bouton')}</BoutonBlanc>;
   } else if (etape === 'numeros') {
     const r = annoncesReliees(listings);
     corps = <DuoCases attrs={{ 'data-ecx-numeros': r ? r.relies + '/' + r.total : '' }} cases={[
       { cle: 'relies', valeur: r ? nombre(r.relies) : null, libelle: tr('ecx.numeros.relies') },
       { cle: 'sans', valeur: r ? nombre(r.total - r.relies) : null, libelle: tr('ecx.numeros.sans') },
     ]}/>;
+    // (24 déc., ebay-finitions2, point 32) Des annonces sans SKU « VRM-n° » : VRM le pose lui-même (« Relier » dans Annonces).
+    if (r && r.total > r.relies && onAnnonces) corps = <>{corps}<button type="button" className="sb-lien ecx-lien" onClick={() => { onFermer(); onAnnonces(); }} data-ecx-relier="">{tr('ebf2.ecx.relier')}</button></>;
     principal = <BoutonBlanc onClick={() => regler('fait')} attrs={{ 'data-ecx-suivant': 'numeros' }}>{tr('ecx.suivant')}</BoutonBlanc>;
   } else if (etape === 'politiques') {
     const p = pol === undefined ? undefined : politiquesLues(pol);
@@ -339,6 +352,21 @@ export function GuideEbay({ depart, onDepart, onFermer, comptes, listings, synci
           {['paiement', 'retour', 'expedition'].map((pol) => <div className="ecx-r" key={pol} data-ecx-pol={pol}><span>{tr('ecx.politiques.' + pol)}</span><b className="ecx-r-long">{val(pol)}</b></div>)}
         </div>
         {p && p.activees === false ? <p className="ecx-note" data-ecx-pol-inactives="">{tr('ecx.politiques.inactives')}</p> : null}
+        {/* (24 déc., ebay-p0) Les ACTIVER en un toucher, confirmé (eBay peut mettre 24 h) — jamais au montage, jamais seul. */}
+        {p && p.activees === false && activerPolitiques ? (
+          activation === 'confirmer' ? (
+            <div className="ecx-note" data-ecx-pol-activer="confirmer">
+              <p>{tr('ebp0.pol.conf')}</p>
+              <BoutonBlanc onClick={async () => { setActivation('envoi'); let r = null; try { r = await activerPolitiques(); } catch (_) { r = null; }
+                if (r && r.ok) { setActivation({ etat: r.etat || 'demande' }); setPol(undefined); setTimeout(() => { if (lirePolitiques) Promise.resolve(lirePolitiques()).then((v) => setPol(v === undefined ? null : v), () => setPol(null)); }, 0); }
+                else setActivation({ erreur: (r && r.error) || tr('ebp0.pol.passu') }); }} attrs={{ 'data-ecx-pol-oui': '' }}>{tr('ebp0.pol.oui')}</BoutonBlanc>
+              <button type="button" className="sb-lien ecx-lien" onClick={() => setActivation(null)} data-ecx-pol-non="">{tr('ecx.fermer')}</button>
+            </div>
+          ) : activation === 'envoi' ? <p className="ecx-note" data-ecx-pol-activer="envoi">{tr('ebp0.pol.envoi')}</p>
+            : activation && activation.erreur ? <p className="ecx-note" data-ecx-pol-activer="erreur">{activation.erreur}</p>
+            : <BoutonBlanc onClick={() => setActivation('confirmer')} attrs={{ 'data-ecx-pol-activer': 'bouton' }}>{tr('ebp0.pol.activer')}</BoutonBlanc>
+        ) : null}
+        {activation && activation.etat ? <p className="ecx-note" data-ecx-pol-activer={activation.etat}>{tr(activation.etat === 'demande' ? 'ebp0.pol.demande' : 'ebp0.pol.fait')}</p> : null}
       </>
     );
     principal = <BoutonBlanc onClick={() => regler('fait')} attrs={{ 'data-ecx-suivant': 'politiques' }}>{tr('ecx.suivant')}</BoutonBlanc>;
@@ -355,7 +383,7 @@ export function GuideEbay({ depart, onDepart, onFermer, comptes, listings, synci
     );
     principal = <BoutonBlanc onClick={() => { onDepart(avecEtape(depart, 'automatismes', 'fait')); onAutomatismes(); }} attrs={{ 'data-ecx-auto-choisir': '' }}>{tr('ecx.auto.choisir')}</BoutonBlanc>;
   } else {
-    const faites = ETAPES.filter((k) => k !== 'fini');
+    const faites = L.filter((k) => k !== 'fini');
     corps = (
       <ul className="ecx-recap" data-ecx-recap={faites.map((etape) => d.etapes[etape] || '').join(',')}>
         {faites.map((etape) => (
@@ -373,8 +401,8 @@ export function GuideEbay({ depart, onDepart, onFermer, comptes, listings, synci
   return (
     <Feuille ouverte onFermer={onFermer} titre="" attrs={{ 'data-ecx-feuille': 'guide', 'data-ecx-etape': etape, 'aria-label': tr('ecx.guide.titre') }}>
       <div className="ecx-guide">
-        <div className="ecx-progres" role="progressbar" aria-valuemin={1} aria-valuemax={ETAPES.length} aria-valuenow={i + 1} aria-label={tr('ecx.guide.etape', { n: i + 1, total: ETAPES.length })}>
-          {ETAPES.map((etp, j) => <i key={etp} className={cx(j < i && 'is-passe', j === i && 'is-ici')}/>)}
+        <div className="ecx-progres" role="progressbar" aria-valuemin={1} aria-valuemax={L.length} aria-valuenow={i + 1} aria-label={tr('ecx.guide.etape', { n: i + 1, total: L.length })}>
+          {L.map((etp, j) => <i key={etp} className={cx(j < i && 'is-passe', j === i && 'is-ici')}/>)}
         </div>
         <div key={etape} className={cx('ecx-pas', sens < 0 && 'is-retour')} data-ecx-pas={etape}>
           <span className={cx('ecx-pas-ic', etape === 'fini' && 'is-fini')} aria-hidden="true">
@@ -389,7 +417,7 @@ export function GuideEbay({ depart, onDepart, onFermer, comptes, listings, synci
           <div className="ecx-geste ecx-geste-feuille">
             {principal}
             <div className="ecx-liens">
-              {i > 0 ? <button type="button" className="sb-lien ecx-lien" onClick={() => aller(ETAPES[i - 1], -1)} data-ecx-precedent="">{tr('ecx.precedent')}</button> : <span/>}
+              {i > 0 ? <button type="button" className="sb-lien ecx-lien" onClick={() => aller(L[i - 1], -1)} data-ecx-precedent="">{tr('ecx.precedent')}</button> : <span/>}
               {etape === 'numeros' && onAnnonces ? <button type="button" className="sb-lien ecx-lien" onClick={() => { onFermer(); onAnnonces(); }} data-ecx-voir-annonces="">{tr('ecx.numeros.voir')}</button> : null}
               {etape !== 'fini' ? <button type="button" className="sb-lien ecx-lien" onClick={() => regler('passe')} data-ecx-passer={etape}>{tr('ecx.passer')}</button> : <span/>}
             </div>

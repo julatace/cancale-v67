@@ -1,6 +1,7 @@
 import {etatCommandeEbay} from './ebay-etat-commande.js';
 import { XMLParser, XMLValidator } from 'fast-xml-parser';
-import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
+import { fetchAvecDelai } from './fetch-delai.js';
+import { groupesOffres } from './ebay-offres-forme.js';   // (24 déc., ebay-finitions3) BestOfferArray (documenté) ou BestOffers   // (11 nov.) chaque appel sortant a un délai
 
 const parser=new XMLParser({ignoreAttributes:false,attributeNamePrefix:'@_',textNodeName:'#text',parseTagValue:false,trimValues:false,removeNSPrefix:true});
 const liste=v=>v==null?[]:Array.isArray(v)?v:[v];
@@ -26,8 +27,14 @@ export function messagesEbay(root) {
   }).filter(m=>m.id);
 }
 export function offresEbay(root) {
-  const groupes=[...liste(root?.ItemBestOffers),...liste(root?.ItemBestOffersArray?.ItemBestOffers)];
-  return groupes.flatMap(g=>liste(g.BestOffers?.BestOffer).map(o=>({id:texte(o.BestOfferID),itemId:texte(g.Item?.ItemID),titre:texte(g.Item?.Title),buyer:texte(o.Buyer?.UserID),price:texte(o.Price),currency:o.Price?.['@_currencyID'] || null,quantity:Number(texte(o.Quantity)),status:texte(o.Status),expiresAt:texte(o.ExpirationTime),message:texte(o.BuyerMessage)}))).filter(o=>o.id && o.itemId);
+  // (24 déc., ebay-finitions3) La forme DOCUMENTÉE (`BestOfferArray`, et à la racine avec un ItemID) ET l'ancienne (`BestOffers`).
+  const groupes=groupesOffres(root);
+  // (24 déc., ebay-finitions2, points 19 et 21) Le prix de l'ANNONCE (Item.BuyItNowPrice, sinon SellingStatus.CurrentPrice —
+  // champs que GetBestOffers rend avec l'Item) et le nombre d'évaluations de l'acheteur (Buyer.FeedbackScore) : lus, jamais
+  // devinés ; absents ou illisibles ⇒ null (l'écran n'en dit rien).
+  const prixAnnonce=it=>{for(const v of [it?.BuyItNowPrice,it?.SellingStatus?.CurrentPrice,it?.StartPrice]){const t=texte(v).trim();if(/^\d{1,9}(?:\.\d{1,2})?$/.test(t) && Number(t)>0)return {prix:t,devise:(v && typeof v==='object' && v['@_currencyID']) || null};}return {prix:null,devise:null};};
+  const score=v=>{const t=texte(v).trim();return /^-?\d{1,9}$/.test(t)?Number(t):null;};
+  return groupes.flatMap(g=>{const pa=prixAnnonce(g.item);return g.offres.map(o=>({id:texte(o.BestOfferID),itemId:texte(g.item?.ItemID),titre:texte(g.item?.Title),buyer:texte(o.Buyer?.UserID),buyerScore:score(o.Buyer?.FeedbackScore),price:texte(o.Price),currency:o.Price?.['@_currencyID'] || null,prixAnnonce:pa.prix,deviseAnnonce:pa.devise,quantity:Number(texte(o.Quantity)),status:texte(o.Status),expiresAt:texte(o.ExpirationTime),message:texte(o.BuyerMessage)}));}).filter(o=>o.id && o.itemId);
 }
 // (17 octobre) Les ÉVALUATIONS à laisser à tes acheteurs (Trading
 // `GetItemsAwaitingFeedback`). On ne garde que les ventes (un acheteur nommé) ;
@@ -155,6 +162,8 @@ export function creerGestionEbay({accessToken,ebayJson,tradingCall,apiOrigin,fet
   async function repondreOffre(b,owner){
     if(b.confirme!==true)return echec('Confirme la réponse à cette offre.',400,'confirmation');
     if(!id(b.itemId) || !id(b.offerId) || !['Accept','Decline','Counter'].includes(b.decision) || (b.decision==='Counter' && !argent(b.price)))return echec('Offre ou prix invalide.');
+    const mot=typeof b.message==='string'?b.message.trim():'';
+    if(mot.length>250)return echec('Ton message fait plus de 250 caractères.');
     const a=await jeton(owner);if(!a.token)return a;
     const r=await lire('GetBestOffers',`<BestOfferID>${b.offerId}</BestOfferID>`,a.token);if(!r.root)return r;
     const offer=offresEbay(r.root).find(o=>o.id===String(b.offerId) && o.itemId===String(b.itemId));
@@ -162,6 +171,9 @@ export function creerGestionEbay({accessToken,ebayJson,tradingCall,apiOrigin,fet
     if((!argent(b.expectedPrice) || !argent(offer.price) || Math.round(Number(String(b.expectedPrice).replace(',','.'))*100)!==Math.round(Number(offer.price)*100)) || b.currency!==offer.currency || !/^[A-Z]{3}$/.test(offer.currency || '') || !Number.isInteger(offer.quantity) || offer.quantity<1)return echec('L’offre a changé ou ses montants ne sont pas lisibles. Actualise-la.',409);
     let inner=`<ItemID>${offer.itemId}</ItemID><BestOfferID>${offer.id}</BestOfferID><Action>${b.decision}</Action>`;
     if(b.decision==='Counter')inner+=`<CounterOfferPrice currencyID="${offer.currency}">${Number(String(b.price).replace(',','.')).toFixed(2)}</CounterOfferPrice><CounterOfferQuantity>${offer.quantity}</CounterOfferQuantity>`;
+    // (24 déc., ebay-finitions2, point 23) SON mot avec la contre-offre ou le refus (SellerResponse, 250 caractères au plus,
+    // le champ prévu par eBay pour ces deux réponses) : jamais avec une acceptation, jamais inventé.
+    if(mot && b.decision!=='Accept')inner+=`<SellerResponse>${xml(mot)}</SellerResponse>`;
     const w=await ecrire('RespondToBestOffer',inner,a.token);
     if(!w.body || !w.body.ok)return w;
     // (15 nov., eBay complet 3) RELU APRÈS : l'offre ne doit plus être « en attente ». Encore en

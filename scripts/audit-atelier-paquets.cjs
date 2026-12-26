@@ -64,6 +64,9 @@ async function charger(mutation) {
   if (!dv) throw new Error('DETAILS_VUS introuvable dans src/ia/consignesVocabulaire.js');
   fs.writeFileSync(path.join(tmp, 'publier', 'annonceVinted.js'), dv[0] + '\n');
   fs.writeFileSync(path.join(tmp, 'publier', 'defauts.js'), fs.readFileSync(path.join(R, 'src', 'publier', 'defauts.js'), 'utf8'));   // module pur, sans import
+  // (24 déc., ia-chrome-qualite) iaFiche.js neutralise SES exemples de style (src/publier/exemplesVendus.js, module pur : il lit le vocabulaire).
+  fs.writeFileSync(path.join(tmp, 'publier', 'exemplesVendus.js'), fs.readFileSync(path.join(R, 'src', 'publier', 'exemplesVendus.js'), 'utf8'));
+  fs.writeFileSync(path.join(tmp, 'ia', 'consignesVocabulaire.js'), fs.readFileSync(path.join(R, 'src', 'ia', 'consignesVocabulaire.js'), 'utf8'));
   // iaNavigateur.js lit etatEnLigne (pack-ia) : ici « pas su » (null), ce banc ne juge que l'IA de Chrome (faux modèle).
   fs.writeFileSync(path.join(tmp, 'iaEnLigne.js'), 'export const etatEnLigne = () => null;\n');
   fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
@@ -214,8 +217,8 @@ async function passe(mutation) {
     const fin = new Date(Date.now() + 864e5).toISOString();
     const dr = (plan) => PR.droitsIa({ abonnement: { plan, statut: 'active', fin_periode: fin } });
     const plans = { gratuit: dr('gratuit'), extension: dr('extension'), pro: dr('pro'), illimite: dr('illimite') };
-    dit(sansPorteAppareil && plans.pro.annonces > 0 && plans.illimite.annonces > 0 && plans.extension.annonces === 0 && plans.extension.reponses === 0 && plans.gratuit.annonces === 0,
-      'P9 IA en ligne : aucune porte d’appareil dans le navigateur (téléphone compris) ; le serveur l’ouvre à 20 € et 25 €, jamais à 10 € ni au gratuit', { sansPorteAppareil, plans });
+    dit(sansPorteAppareil && plans.pro.annonces > 0 && plans.illimite.annonces > 0 && plans.extension.annonces === 10 && plans.extension.offertes === true && plans.extension.reponses === 0 && plans.gratuit.annonces === 0,
+      'P9 IA en ligne : aucune porte d’appareil dans le navigateur (téléphone compris) ; le serveur l’ouvre à 20 € et 25 €, à 10 € seulement ses 10 annonces offertes (23 déc.), jamais au gratuit', { sansPorteAppareil, plans });
   }
   {
     const st = { m: {}, getItem(k) { return this.m[k] || null; }, setItem(k, v) { this.m[k] = v; } };

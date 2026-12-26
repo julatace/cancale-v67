@@ -11,7 +11,8 @@
 // pastille « offre 180 € » de la liste reste neutre. Les offres VINTED n'expirent pas :
 // rien de tel pour elles. Vignette vide = `PhotoVide`, N° = `Numero`, liens au style du pied.
 import { BoutonExtension } from './BoutonExtension.jsx';
-import { BoutonAgir, issueTexte, LigneSuivi, texteRaison, GesteContreOffre, PasConnectee } from './agir/Agir.jsx';   // (24 nov., lot agir-tout)   // (30 nov., 5.472) la contre-offre par la page
+import { BoutonAgir, issueTexte, LigneSuivi, texteRaison, GesteContreOffre, PasConnectee, useOffresAcceptees, poserOffreTranchee, LigneOffreCroisee, NOMS_SITES_OFFRE } from './agir/Agir.jsx';
+import { useCroisees, enGarde } from './offresCroisees.js';   // (24 déc., proposition 108) la même offre sur deux sites   // (24 nov., lot agir-tout)   // (30 nov., 5.472) la contre-offre par la page
 import { usePeutAgir, envoyerGeste } from './agir/porte.js';   // (20 nov.) « Répondre à l'offre dans l'extension »
 import React from 'react';
 import { GESTES_OFFRE, etatGeste, prixContre, euros, resteAvant, etiquetteOffre, expireBientot, ecartOffreVc } from './offresVestiaire.js';
@@ -55,9 +56,16 @@ function GestesAccepterVc({ o, plancher, compte }) {
   const prixC = Number.isInteger(o.offre) ? o.offre : null;
   const garde = prixC != null ? jugerPrixMain({ prixC, actuelC: Number.isInteger(o.initial) ? o.initial : null, plancher }) : null;
   const aConfirmer = !!(garde && !garde.ok && garde.aConfirmer === true);
-  const surVue = React.useCallback((v) => { if (v === undefined || v === null) return; setVue(v); if (['fait', 'refuse', 'incertain', 'perimee', 'annulee'].includes(v.etat)) setEnCours(false); }, []);
+  // (24 déc., proposition 108) La même offre en attente sur Vinted (même N°) : dit ; l'une acceptée ici ⇒ celle-ci en garde, et
+  // celle-ci acceptée (relue « fait ») met l'autre en garde (`poserOffreTranchee`).
+  const dernierRef = React.useRef('');
+  const autresSites = useCroisees('vc:' + String(o.id));
+  const accepteeDe = useOffresAcceptees();
+  const gardeSite = enGarde(autresSites, accepteeDe);
+  const surVue = React.useCallback((v) => { if (v === undefined || v === null) return; setVue(v); if (['fait', 'refuse', 'incertain', 'perimee', 'annulee'].includes(v.etat)) setEnCours(false); if (v.etat === 'fait' && dernierRef.current) poserOffreTranchee(String(o.id), dernierRef.current); }, [o.id]);
   const partir = async (geste, plus = {}) => {
     if (enCours) return;
+    dernierRef.current = geste === 'accepter' || geste === 'refuser' ? geste : '';
     setFeuille(''); setEnCours(true); setVue(undefined);
     const args = Object.assign({ nego: String(o.id), geste }, prixC != null ? { vuC: prixC } : {}, geste === 'accepter' && aConfirmer ? { confirmeC: prixC } : {}, plus);
     const r = await envoyerGeste({ site: 'vestiaire', compte, geste: 'accepter', distGeste: 'offre', args, confirme: geste === 'accepter' });
@@ -73,9 +81,10 @@ function GestesAccepterVc({ o, plancher, compte }) {
     <div className="vrm-agir-offre vrm-mp-gestes" data-vc-offre-ui={o.id}>
       <div className="vrm-mp-gestes-l">
         <BoutonAgir {...base} variante="teinte" className="vrm-mp-refuser" onClick={enCours ? undefined : () => setFeuille('refuser')} attrs={{ 'data-vc-offre-refuser': o.id }}>{tr('agir.offre.refuser')}</BoutonAgir>
-        <BoutonAgir {...base} variante="plein" className="vrm-mp-accepter" icone={<Glyphe nom="check" taille={17}/>} onClick={enCours || prixC == null ? undefined : () => setFeuille('accepter')}
+        <BoutonAgir {...base} variante="plein" className="vrm-mp-accepter" icone={<Glyphe nom="check" taille={17}/>} bloque={!!gardeSite} onClick={enCours || prixC == null || gardeSite ? undefined : () => setFeuille('accepter')}
           attrs={{ 'data-vc-offre-accepter': prixC == null ? '' : String(prixC), ...(enCours ? { 'aria-busy': 'true', 'data-agir-en-cours': '' } : {}) }}>{tr('agir.offre.accepter', { prix: euros(prixC) })}</BoutonAgir>
       </div>
+      <LigneOffreCroisee autres={autresSites} garde={gardeSite}/>
       {!porte.ok ? <p className="vrm-agir-issue" id={idRaison} data-vc-offre-raison={porte.raison || ''}><PasConnectee verdict={porte}/></p> : null}
       {issue ? (issue.ok && issue.id ? <LigneSuivi id={issue.id} onVue={surVue} cles={CLES_SUIVI_VC}/> : <p className="vrm-agir-issue" role="status" data-agir-issue={issue.raison || 'non'}>{issueTexte(issue)}</p>) : null}
       {avis && !enCours ? <Bouton variante="texte" onClick={() => partir('accepter', { avisVu: true })} attrs={{ 'data-vc-offre-avis-vu': o.id }}>{tr('vcAo.verifie', { prix: euros(prixC) })}</Bouton> : null}
@@ -83,6 +92,7 @@ function GestesAccepterVc({ o, plancher, compte }) {
         pied={<Bouton variante="plein" onClick={() => partir('accepter')} attrs={{ 'data-vc-offre-oui': 'accepter', ...(aConfirmer ? { 'data-vc-offre-garde': String(prixC) } : {}) }}>{aConfirmer ? tr('agir.offre.ouiA', { prix: euros(prixC) }) : tr('agir.offre.confirmerOui')}</Bouton>}>
         <p className="vrm-agir-feuille-p" data-vc-offre-vend={String(prixC)}><b>{tr('agir.offre.vend.art', { prix: euros(prixC) })}</b></p>
         {aConfirmer ? <p className="vrm-agir-feuille-p" data-vc-offre-garde-raison={garde.raisons.join(' ')}>{garde.raisons.includes('plancher') && garde.plancherC ? tr('agir.offre.sousPlancher', { plancher: euros(garde.plancherC) }) : tr('agir.offre.chute', { n: garde.chutePct != null ? garde.chutePct : '—' })}</p> : null}
+        {autresSites && autresSites.length ? <p className="vrm-agir-feuille-p" data-agir-croisee={autresSites.map((a) => a.site).join(',')}><b>{tr('ofc.confirmer', { sites: [...new Set(autresSites.map((a) => NOMS_SITES_OFFRE[a.site] || a.site))].join(', ') })}</b></p> : null}
         <p className="vrm-agir-feuille-p" data-vc-offre-fait-par="">{tr('vcAo.faitPar')}</p>
       </Feuille> : null}
       {feuille === 'refuser' ? <Feuille ouverte titre={tr('vcAo.refuserTitre')} onFermer={() => setFeuille('')}

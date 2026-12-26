@@ -141,8 +141,10 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
     const b = stock(); L.accepterCodePartenaire(b, 'LEO', NOW);
     L.garderCodePartenaire(b, '', '/p/NINA', NOW + 40 * J);
     const vb = L.arriveeCodePartenaire(b, NOW + 40 * J);
-    dit(vb && vb.code === 'NINA' && vb.arrive_le === new Date(NOW + 40 * J).toISOString(), 'G6 le DERNIER lien cliqué gagne (date remise au jour du clic)', JSON.stringify(vb));
-    dit(L.codePartenaireGarde(b, NOW + 95 * J) === 'NINA', 'G6b et ses 60 jours partent de ce clic');
+    // (23 déc., Julien) LE PREMIER LIEN GAGNE : un second lien dans les 60 jours ne remplace pas le premier.
+    dit(vb && vb.code === 'LEO' && vb.arrive_le === new Date(NOW).toISOString(), 'G6 le PREMIER lien cliqué gagne (un second ne l’écrase pas)', JSON.stringify(vb));
+    L.garderCodePartenaire(b, '', '/p/NINA', NOW + 61 * J);
+    dit(L.codePartenaireGarde(b, NOW + 61 * J) === 'NINA', 'G6b après les 60 jours du premier, un nouveau lien est gardé');
     const old = stock({ [CLE]: 'LEO' });
     dit(L.codePartenaireGarde(old, NOW) === '' && !old.m.has(CLE), 'G7 l’ancien format (code seul, sans accord ni date) ⇒ effacé');
     const fut = stock(); L.accepterCodePartenaire(fut, 'LEO', NOW);
@@ -177,13 +179,13 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
     const pres = sansCommentaires(lire('src/partenaires/presenter.js'));
     dit(/arrive_le: arriveLe/.test(pres), 'S9 le code gardé part avec sa date d’arrivée');
     const cpt = sansCommentaires(lire('api/compte.js'));
-    dit(/rattacherPartenaire\(corps\.code, \{[^}]*arriveLe/.test(cpt), 'S10 la route passe la date au serveur');
+    dit(/rattacherPartenaire\((?:corps\.code|await codeCanonique\(corps\.code, 'partenaire'\)), \{[^}]*arriveLe/.test(cpt), 'S10 la route passe la date au serveur');
   }
   // ── P. les pages
   {
     const main = sansCommentaires(lire('src/main.jsx'));
-    dit(/<BandeauCodePartenaire \/><Accueil/.test(main), 'P1 le bandeau est monté sur l’accueil');
-    dit(/return <>\s*<BandeauCodePartenaire \/>\s*<React\.Suspense fallback=\{<FondApp \/>\}><App \/>/.test(main), 'P2 le bandeau est monté sur l’app');
+    dit(/<BandeauCodePartenaire \/>(?:<React\.Suspense fallback=\{<FondApp \/>\}>)?<Accueil/.test(main), 'P1 le bandeau est monté sur l’accueil');
+    dit(/return <>\s*(?:<NavigateurIntegre \/>\s*)?<BandeauCodePartenaire \/>\s*(?:<BandeVoirComme \/>\s*)?<React\.Suspense fallback=\{<FondApp \/>\}><App \/>/.test(main), 'P2 le bandeau est monté sur l’app');
     const b = sansCommentaires(lire('src/partenaires/BandeauCode.jsx'));
     const boutons = b.match(/<button[^>]*>/g) || [];
     const formes = boutons.map((x) => x.replace(/onClick=\{[^}]*\}\}?/, '').replace(/data-[a-z-]+=""/g, '').replace(/\s+/g, ' ').trim());

@@ -201,6 +201,6 @@ reconnaît déjà les formats **Postmark**, **SendGrid** et **Mailgun**.
 ```bash
 curl -X POST "https://usevrm.com/api/email-inbound?key=SECRET" \
   -H "Content-Type: application/json" \
-  -d '{"subject":"Ton article s'\''est vendu","text":"acheteur a acheté Nike Air Max N°142 44,00 €\nAdresse : Jean, 12 rue X, 35260 Cancale\nAdresse e-mail : jean@icloud.com"}'
+  -d '{"subject":"Ton article s'\''est vendu","text":"acheteur a acheté Nike Air Max N°142 44,00 €\nAdresse : Jean, 12 rue X, 35990 Cancale\nAdresse e-mail : jean@icloud.com"}'
 # -> { "ok": true, "type": "vente", "pseudo": "acheteur", "prix": "44.00", "numero": "142" }
 ```

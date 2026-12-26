@@ -1,0 +1,47 @@
+/* ═══ « + photo » dans une conversation (23 déc., ext. 5.784 `photomessage`) — src/messages/PhotosComposer.jsx ═══
+   Le rond « + » à gauche du champ (dessiné à 36, zone de 44), la bande des photos choisies au-dessus du champ (vignettes 64,
+   rayon 10, « ✕ » dans une zone de 44), la feuille (deux sources en tuiles, la grille des photos de l'article), la bulle
+   envoyée (photo arrondie comme une bulle à soi). Couleurs : les jetons seulement ; aucun accent (l'accent reste le rond d'envoi). */
+.vrm-mph-plus-l { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; }
+.vrm-mph-plus { box-sizing: border-box; width: 44px; height: 44px; margin: 0; padding: 0; display: inline-grid; place-items: center; border: 0; border-radius: 50%;
+  background: transparent; color: var(--n-encre); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.vrm-mph-plus::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; border: 1px solid var(--n-bord-controle, var(--n-bord)); background: var(--n-carte); pointer-events: none; }
+.vrm-mph-plus > .n-glyphe { position: relative; }
+.vrm-mph-plus[aria-disabled="true"] { color: var(--n-encre-3, var(--n-encre-2)); }
+.vrm-mph-plus:active:not([aria-disabled="true"])::before { transform: scale(.94); transition: transform var(--n-duree-appui, 90ms) ease-out; }
+.vrm-mph-plus:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 0; }
+.vrm-mph-note { position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 3; display: inline-flex; align-items: center; gap: 6px; width: max-content; max-width: min(78vw, 320px);
+  padding: 8px 12px; border-radius: 12px; background: var(--n-inverse, #16181D); color: var(--n-sur-inverse, #fff); font-weight: 500; font-size: 13px; line-height: 18px; box-shadow: var(--n-ombre-carte);
+  animation: vrm-mph-apparait 160ms cubic-bezier(.32,.72,0,1) both; }
+.vrm-mph-note-a { min-height: 32px; padding: 0 6px; border: 0; background: none; color: inherit; font-weight: 600; font-size: 13px; line-height: 18px; text-decoration: underline; cursor: pointer; }
+.vrm-mph-bande { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 4px; scrollbar-width: none; overscroll-behavior-x: contain; }
+.vrm-mph-bande::-webkit-scrollbar { display: none; }
+.vrm-mph-bande-p { position: relative; flex: none; width: 64px; height: 64px; border-radius: 10px; overflow: visible; animation: vrm-mph-apparait 180ms cubic-bezier(.32,.72,0,1) both; }
+.vrm-mph-bande-p > img, .vrm-mph-vide { display: block; width: 64px; height: 64px; border-radius: 10px; object-fit: cover; background: var(--n-gris-fond); box-shadow: inset 0 0 0 1px var(--n-contour-vignette, var(--n-bord)); }
+.vrm-mph-retirer { position: absolute; top: -10px; right: -10px; width: 44px; height: 44px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; color: var(--n-sur-inverse, #fff); }
+.vrm-mph-retirer::before { content: ''; position: absolute; top: 12px; right: 12px; width: 20px; height: 20px; border-radius: 50%; background: var(--n-inverse, #16181D); box-shadow: 0 0 0 2px var(--n-carte); }
+.vrm-mph-retirer > .n-glyphe { position: relative; top: -2px; right: -2px; }
+.vrm-mph-erreur { margin: 0; padding: 0 4px; font-size: 13px; line-height: 18px; color: var(--n-encre-2); }
+.vrm-mph-choix { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 4px 0 8px; }
+.vrm-mph-source { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 92px; padding: 12px; border: 1px solid var(--n-bord); border-radius: 14px;
+  background: var(--n-carte-2); color: var(--n-encre); font-weight: 600; font-size: 15px; line-height: 20px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.vrm-mph-source:active { transform: scale(.97); transition: transform var(--n-duree-appui, 90ms) ease-out; }
+.vrm-mph-source:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+.vrm-mph-source-ic { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--n-gris-fond); }
+.vrm-mph-sous { margin: 14px 2px 8px; font-weight: 600; font-size: 15px; line-height: 20px; color: var(--n-encre); }
+.vrm-mph-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; padding-bottom: 8px; }
+.vrm-mph-vignette { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--n-gris-fond); cursor: pointer; }
+.vrm-mph-vignette > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.vrm-mph-vignette[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--n-encre); }
+.vrm-mph-vignette:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+.vrm-mph-coche { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--n-encre); color: var(--n-carte); }
+/* La bulle envoyée : la photo seule (rayon de bulle à soi), plusieurs ⇒ une grille 2 colonnes. */
+.vrm-mph-envoi-p { display: grid; grid-template-columns: 1fr; gap: 3px; width: min(62vw, 240px); margin-bottom: 4px; border-radius: 20px 20px 6px 20px; overflow: hidden; }
+.vrm-mph-envoi-p.is-plusieurs { grid-template-columns: 1fr 1fr; }
+.vrm-mph-envoi-p > img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--n-gris-fond); }
+.vrm-mb-envoi[data-mb-ton="file"] .vrm-mph-envoi-p { opacity: .72; }
+@keyframes vrm-mph-apparait { from { opacity: 0; transform: translateY(4px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .vrm-mph-note, .vrm-mph-bande-p { animation: vrm-mph-fondu 120ms linear both; } .vrm-mph-plus:active::before, .vrm-mph-source:active { transform: none; } }
+@keyframes vrm-mph-fondu { from { opacity: 0; } to { opacity: 1; } }
+/* Au téléphone (v4) : le pied aligne déjà le champ 52 et le rond 52 ; le « + » se cale au centre. */
+:root:root body .vrm-chat-panel .vrm-chat-foot .vrm-mp-compose-l > .vrm-mph-plus-l { align-self: center; }

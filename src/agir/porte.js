@@ -77,6 +77,10 @@ const enVol = new Set();
 // un geste décidé sur un état de plusieurs minutes. Sans fonction posée (bancs purs) : rien ne change.
 let reverif = null;
 export function poserReverifAgir(fn) { reverif = typeof fn === 'function' ? fn : null; }
+// (23 déc., « À distance est inclus à 9,99 €, pas au Gratuit ») Le serveur a refusé le dépôt : hors de l'offre. Le refus porte un
+// `verdict` comme ceux de la porte : chaque écran qui dit `texteRaison(r.verdict)` (issueTexte, PrixPartout, PiloteFavoris…) dit
+// la phrase de l'offre (`agir.raison.offre`), jamais « la base n'a pas répondu ».
+export const refusOffre = () => ({ ok: false, raison: 'offre', verdict: { ok: false, lecture: true, raison: 'offre', cle: 'agir.raison.offre', vars: {}, geste: null } });
 export async function envoyerGeste({ site, compte, geste, distGeste, args, confirme = false, num = '', avant = null, lot = '' }) {
   if (reverif && site !== 'ebay') { try { await Promise.race([reverif(), new Promise((r) => setTimeout(r, 3000))]); } catch (_) {} }
   const v = agirMaintenant(site, compte, geste, 'file');
@@ -88,9 +92,41 @@ export async function envoyerGeste({ site, compte, geste, distGeste, args, confi
   try {
     const r = await depsEnvoi.deposer({ geste: distGeste, site, compte: String(compte), args, confirme, num, avant, ...(lot ? { lot } : {}) });
     if (r && r.deja) return { ok: false, raison: 'deja', id: r.deja };
+    if (r && r.refus) return refusOffre();   // (23 déc.) hors de l'offre (Gratuit) : rien n'est parti, la phrase de l'offre dite
     return r && r.id ? { ok: true, id: r.id, voie: v.voie } : { ok: false, raison: 'base' };
   } catch (_) { return { ok: false, raison: 'base' }; }
   finally { enVol.delete(cle); }
+}
+
+// (23 déc., ext. 5.784 `photomessage` — Julien : « envoyer une photo, absolument tout ») SES PHOTOS dans UNE conversation :
+//    `photos` = [{ b64, t, n, h }] (compressées dans le navigateur, src/messages/photoMessage.js) ou [{ url }] (une photo de SON
+//    annonce, vinted.net). La porte du geste `photo` d'abord (extension qui sait le faire, CE compte dans un onglet) ; les photos
+//    du téléphone sont rangées le temps de l'envoi dans des lignes `cmd_photo_*` (jamais `main`, jamais dans la commande), la
+//    commande `photo` les nomme par leur empreinte. Un refus de la porte ou de la base ⇒ rien n'est déposé, les lignes effacées.
+//    L'extension les efface quand la commande finit (envoyée, refusée, périmée). Rend l'issue de `envoyerGeste`.
+export const PHOTOS_MESSAGE_MAX = 4;
+export async function envoyerPhotosGeste({ site, compte, conv, texte = '', photos }) {
+  const l = (Array.isArray(photos) ? photos : []).slice(0, PHOTOS_MESSAGE_MAX);
+  if (!l.length) return { ok: false, raison: 'arguments' };
+  if (reverif && site !== 'ebay') { try { await Promise.race([reverif(), new Promise((r) => setTimeout(r, 3000))]); } catch (_) {} }
+  const v = agirMaintenant(site, compte, 'photo', 'file');
+  if (!v.ok) return { ok: false, raison: v.raison, verdict: v };
+  if (!depsEnvoi || typeof depsEnvoi.poserPhotos !== 'function') return { ok: false, raison: 'envoi-absent' };
+  const t36 = Date.now().toString(36);
+  let alea = ''; try { const b = new Uint8Array(5); crypto.getRandomValues(b); alea = Array.from(b, (x) => x.toString(36).padStart(2, '0')).join('').slice(0, 8); } catch (_) { alea = Math.random().toString(36).slice(2, 10); }
+  const lignes = [], args = [];
+  l.forEach((p, i) => {
+    if (p && typeof p.url === 'string') { args.push({ url: p.url }); return; }
+    const id = `cmd_photo_${t36}${alea}${i}`.toLowerCase().replace(/[^a-z0-9_]/g, '');
+    lignes.push({ id, data: { v: 1, b64: p.b64, t: p.t, n: p.n, h: p.h, expire: Date.now() + 24 * 3600000 } });
+    args.push({ ref: id, h: p.h, n: p.n });
+  });
+  const ids = lignes.map((x) => x.id);
+  if (lignes.length) { let ok = false; try { ok = await depsEnvoi.poserPhotos(lignes); } catch (_) { ok = false; } if (!ok) { try { await depsEnvoi.effacerPhotos(ids); } catch (_) {} return { ok: false, raison: 'base' }; } }
+  const t = String(texte || '').trim();
+  const r = await envoyerGeste({ site, compte, geste: 'photo', distGeste: 'photo', args: Object.assign({ conv: String(conv), photos: args }, t ? { texte: t } : {}) });
+  if (!r.ok && ids.length && typeof depsEnvoi.effacerPhotos === 'function') { try { await depsEnvoi.effacerPhotos(ids); } catch (_) {} }
+  return r;
 }
 
 // (1er déc., 5.483 `repubmain` — Julien : « je supprime moi-même, ou VRM le fait la prochaine fois que j'ouvre et que
@@ -110,6 +146,7 @@ export async function deposerSuppressionDifferee({ compte, id, numero = '', titr
   try {
     const r = await depsEnvoi.deposer({ geste: 'supprimer', site: 'vinted', compte: String(compte), args: { id: String(id), numero: String(numero || ''), titre: String(titre || '') }, confirme: true, num: String(numero || '') });
     if (r && r.deja) return { ok: true, id: r.deja, deja: true };
+    if (r && r.refus) return refusOffre();
     return r && r.id ? { ok: true, id: r.id } : { ok: false, raison: 'base' };
   } catch (_) { return { ok: false, raison: 'base' }; }
   finally { enVol.delete(cle); }

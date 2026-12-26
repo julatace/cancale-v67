@@ -80,7 +80,7 @@ async function sectionV() {
     && q({ lue: { dispo: 5 }, cleVente: 'v', dejaComptee: true }).rien === 'deja-comptee' && q({ lue: { dispo: 5 }, cleVente: 'v', dejaComptee: null }).raison === 'lot-pas-su',
     'V8 exemplaires : 5 ⇒ 4 · le dernier ⇒ retrait d\'avant · stock pas lu, vente sans identité, journal pas lu ⇒ rien · déjà comptée ⇒ rien');
   const qp = V.quantitePublication;
-  dit(qp('3').quantite === 3 && !qp('0').ok && !qp('1000').ok && !qp('2,5').ok && qp('6', 5).raison === 'plus-que-stock' && qp('5', 5).ok, 'V9 quantité : 1 à 999, jamais plus que le compte posé sur ce N°');
+  dit(qp('3').quantite === 3 && !qp('0').ok && qp('1000').quantite === 1000 && qp('250000').quantite === 250000 && !qp('2,5').ok && !qp('99999999999999999').ok && qp('6', 5).raison === 'plus-que-stock' && qp('5', 5).ok, 'V9 quantité : un entier ≥ 1 sans plafond VRM (22 déc., Julien), jamais plus que le compte posé sur ce N°');
 }
 
 async function sectionA() {

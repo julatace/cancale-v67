@@ -10,7 +10,7 @@
 //       « remise en vente des invendus » (E4) ne couvre que les annonces DÉJÀ terminées, pas celles en ligne.
 //   2 · MODIFIER PLUSIEURS annonces : prix (un montant ou un %), quantité, délai d'envoi, un texte ajouté en fin
 //       de description ; aperçu avant/après par annonce, puis une par une, résultat ligne par ligne.
-//       Le prix passe TOUJOURS par la garde (src/gardePrix.js) : sous le plancher (prix mini, sinon achat + 10 %)
+//       Le prix passe TOUJOURS par la garde (src/gardePrix.js) : sous le plancher (prix mini, sinon ta règle générale)
 //       ⇒ refusé, même confirmé ; une chute ou un ×10 ⇒ à confirmer au centime près.
 // Ce module ne fait AUCUN appel : l'écran (src/ebay/DormantesGroupeEbay.jsx) et le serveur
 // (api/_lib/ebay-dormantes.js) l'importent ; scripts/audit-ebay-dormantes-groupe.cjs l'exécute.
@@ -23,7 +23,7 @@ export const DELAIS_ENVOI = Object.freeze([1, 2, 3, 5, 10]);   // jours ouvrés 
 export const GROUPE_MAX = 25;                                   // annonces par modification
 export const RECREER_MAX = 25;                                  // annonces par recréation (une requête chacune)
 export const TEXTE_MAX = 1000;
-export const QUANTITE_MAX = 999;
+export const QUANTITE_MAX = null;   // (22 déc.) aucun plafond VRM : seule la limite d'eBay compte
 export const PCT_BORNES = Object.freeze([-90, 100]);
 const JOUR = 86400000;
 
@@ -123,7 +123,7 @@ export function ligneGroupe({ lu, changes, plancher = null, plancherEtat = 'ok',
   }
   if (c.quantite != null) {
     const q = entier(c.quantite);
-    if (q == null || q < 1 || q > QUANTITE_MAX) refus.push({ champ: 'quantite', raison: 'quantite' });
+    if (q == null || !Number.isSafeInteger(q) || q < 1 || (QUANTITE_MAX != null && q > QUANTITE_MAX)) refus.push({ champ: 'quantite', raison: 'quantite' });
     else if (!Number.isInteger(lu.quantite)) refus.push({ champ: 'quantite', raison: 'quantite-pas-lue' });
     else if (q !== lu.quantite) { apres.quantite = q; champs.push('quantite'); }
   }

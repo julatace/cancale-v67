@@ -10,7 +10,7 @@
 //     choisi par la RÈGLE, jamais par l'IA), ou « à Julien » (lot, litige, retour, message agressif, hors Vinted, info
 //     absente, plancher inconnu) ; une seule action par message d'acheteur (`cle`) ;
 //   · LA NÉGOCIATION PAR PALIERS (`raMarches`, `raNegocier`) : prix affiché → palier 1 → … → plancher (« dernier prix »),
-//     strictement décroissante, jamais sous le plancher (prix mini, sinon achat + X %, sinon AUCUNE négociation), jamais
+//     strictement décroissante, jamais sous le plancher (prix mini, sinon SA règle générale, sinon AUCUNE négociation — 23 déc. : l'achat + X % est RETIRÉ), jamais
 //     sous la proposition de l'acheteur (52 proposé quand le palier est 51 ⇒ 52), jamais de refus sec ; au plus N tours
 //     au-dessus du plancher ; un montant écrit par l'acheteur n'est RETENU que lu IDENTIQUE par l'IA et par la règle
 //     (`raMontantRetenu`) ;
@@ -33,6 +33,7 @@ import { RAC_MOTS_REMISE_L, RAC_MOTS_MESURES_L, RAC_HORS_VINTED_L, RAC_DELAIS_L,
 // (train ext 14) SON RÉGLAGE (constantes, raReglage, raEviter) : bloc <reponse-acheteur-reglage> de src/reponseAcheteurReglage.js, recopié
 // lui aussi avant la règle — léger, pour que l'app le lise au démarrage sans charger toute la règle.
 import { RAC_PROFILS, RAC_STYLES, RAC_LANGUES, RAC_TOURS_DEFAUT, RAC_TOURS_MIN, RAC_TOURS_MAX, RAC_PCT_DEFAUT, RAC_TEXTE_MAX, raEnt, raReglage, raEviter, RAC_EVITER_SEUIL, RAC_EVITER_MIN_AVIS, RAC_EVITER_PARDON_MAX } from './reponseAcheteurReglage.js';
+import { sansPrixMini } from './plancherPrix.js';   // (23 déc.) dans background.js : <plancher-prix-regle>
 // <reponse-acheteur-regle> — la RÈGLE, recopiée telle quelle dans background.js (node scripts/audit-reponse-acheteur.cjs --recopie).
 // La décision pour UN acheteur (identité exacte : son id) : { raison: 'eviter_litige' | 'eviter_note', note } ou null.
 // Note non lue (null) ⇒ null : on ne bloque pas.
@@ -45,12 +46,13 @@ function eviterDecision({ opp, note, litige, R }) {
 const raC = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; };
 // « 54 € » · « 47,50 € » (centimes ⇒ texte).
 function raEuros(c) { const n = Math.round(Number(c)); if (!(n > 0)) return ''; return (n % 100 ? (n / 100).toFixed(2).replace('.', ',') : String(n / 100)) + ' €'; }
-// LE PLANCHER, en centimes : UN SEUL, celui de la garde du prix (revue du 22 déc.) — SON prix mini, sinon achat + 10 %
-// (arrondi au-dessus), sinon null (AUCUNE négociation). Aucun réglage ne le baisse.
-function raPlancher(mini, achat) {
+// LE PLANCHER, en centimes : UN SEUL, celui de la garde du prix (revue du 22 déc.) — SON prix mini, sinon SA règle générale
+// (`regle` = vrm_regle_prix, sur le prix affiché `prix` en euros : `sansPrixMini`), sinon null (AUCUNE négociation).
+// (23 déc., Julien) L'achat + 10 % est RETIRÉ ; aucun réglage de cette règle ne le baisse.
+function raPlancher(mini, regle, prix) {
   const m = raC(mini); if (m) return m;
-  const a = raC(achat); if (!a) return null;
-  return Math.ceil(a * (100 + RAC_PCT_DEFAUT) / 100);
+  const s = regle && typeof regle === 'object' ? sansPrixMini({ prixC: raC(prix), regle }) : null;
+  return s ? s.c : null;
 }
 // LES MARCHES (centimes), strictement décroissantes, toutes < prix et > plancher : au plus `tours`, puis le plancher (à part).
 // La forme : Souple (grandes marches d'abord), Équilibré (régulières), Ferme (petites marches d'abord) ; les signaux réels

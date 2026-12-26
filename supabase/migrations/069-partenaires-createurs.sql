@@ -7,7 +7,7 @@
 -- ════════════════════════════════════════════════════════════════════════════
 -- Décisions de Julien du 22 déc. :
 --   · un créateur a un ACCÈS VRM GRATUIT (tout, comme « Toutes les plateformes »), décidé par le serveur ET par la base :
---     `vrm_acces_pour` (063) gagne une branche, `vrm_partenaire_acces(u)` ;
+--     `vrm_acces_pour` (068) gagne une branche, `vrm_partenaire_acces(u)` ;
 --   · la règle du premier mois : à l'échéance (rangée par le serveur à la création : création + 1 mois par défaut),
 --     sans abonné PAYANT venu par son code (une commission rangée, pas annulée, nette > 0, payée AVANT l'échéance),
 --     l'accès s'arrête — la base le fait d'elle-même à l'heure dite, le passage du matin le note et met le code en pause ;
@@ -23,7 +23,7 @@
 --   parrainage_connect       le compte Express d'un parrain (« les petits », mode virement).
 --   parrainage_transferts    leurs versements automatiques.
 -- RLS activée ET forcée, aucune policy, aucun droit pour anon ni authenticated ; le serveur sans DELETE.
--- Se rejoue sans erreur. Retour arrière (à la main, si Julien le décide) : recoller `vrm_acces_pour` de la 063,
+-- Se rejoue sans erreur. Retour arrière (à la main, si Julien le décide) : recoller `vrm_acces_pour` de la 068,
 --   drop function public.vrm_partenaire_acces(uuid) ; les colonnes et tables ajoutées peuvent rester (inertes).
 -- ════════════════════════════════════════════════════════════════════════════
 
@@ -168,7 +168,7 @@ $$;
 revoke all on function public.vrm_partenaire_acces(uuid) from public, anon, authenticated;
 grant execute on function public.vrm_partenaire_acces(uuid) to service_role;
 
--- `vrm_acces_pour` : la définition de la 063, telle quelle, plus la branche du créateur.
+-- `vrm_acces_pour` : la définition de la 068 (en production), telle quelle, plus la branche du créateur.
 create or replace function public.vrm_acces_pour(u uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select (public.vrm_regle_acces(
@@ -176,9 +176,10 @@ returns boolean language sql stable security definer set search_path = '' as $$
       u is not null and u::text = coalesce((select r.valeur from public.vrm_reglages r where r.cle = 'proprietaire'), ''),
       (select a.statut from public.abonnements a where a.owner = u),
       (select a.impaye_depuis from public.abonnements a where a.owner = u))
-    and not (coalesce((select r.valeur from public.vrm_reglages r where r.cle = 'abonnement_obligatoire'), '0') = '1'
-             and coalesce((select a.plan from public.abonnements a where a.owner = u), '') = 'extension'
-             and not (u is not null and u::text = coalesce((select r.valeur from public.vrm_reglages r where r.cle = 'proprietaire'), ''))))
+    -- (23 déc., lot essentiel-leger) PAS la clause « Extension = aperçu » de la 063 : la 068 (appliquée en production) l'a
+    -- retirée — l'offre à 9,99 € écrit elle-même ses lignes comme les autres offres payantes. La recoller ici refermerait
+    -- toute écriture directe d'un abonné à 9,99 € (réglages, numéros, liens) dès l'abonnement obligatoire.
+    )
   or (u is not null and exists (select 1 from public.essais_sans_carte e
         where e.owner = u and e.debut <= now() and now() < least(e.fin, e.debut + interval '3 days')))
   or public.vrm_partenaire_acces(u)

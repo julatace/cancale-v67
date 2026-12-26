@@ -11,6 +11,7 @@ import { Bouton, BoutonIcone } from '../natif/Bouton.jsx';
 import { messageAutoPermis } from '../messageSur.js';
 import { MODELES_MAX, MODELE_TEXTE_MAX, VARIABLES_MODELE, modelesInitiaux, insererVariable, apercuModele, verifierModeles, variablesDe, nouvelIdModele } from '../favorisModeles.js';
 import { lireModelesFavoris, rangerModelesFavoris } from '../favorisModelesLigne.js';
+import { iaOuverte } from '../abonnement/porteIa.js';   // (24 déc., favoris-ia) 19,99 € et plus : chaque message écrit par l'IA
 
 const sur = (t) => messageAutoPermis(t, 'vinted');
 const euros = (n) => (Number(n) > 0 ? `${Number(n).toLocaleString(localeCourante(), { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 })} €` : '');
@@ -95,6 +96,8 @@ export default function ModelesFavoris({ uid = '', favori = null }) {
       <div className="vfp-tete">
         <span className="vfp-pilule vfp-compteur" data-fpm-compteur={pleins}><Icon name="chat" size={14}/>{tr('fpm.compteur', { n: pleins })}</span>
         {pleins >= 2 ? <span className="vfp-pilule" data-fpm-hasard=""><Icon name="sync" size={14}/>{tr('fpm.hasard')}</span> : null}
+        {/* (24 déc., favoris-ia) Tout VRM : l'IA écrit chaque message pour CE favori, ses modèles donnent le ton ; sinon rien ne change */}
+        {iaOuverte() ? <span className="vfp-pilule" data-fpm-ia="" title={tr('fpm.iaPourquoi')}><Icon name="spark" size={14}/>{tr('fpm.ia')}</span> : null}
       </div>
       <ol className="vfm-liste">
         {modeles.map((v, i) => (

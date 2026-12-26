@@ -335,7 +335,7 @@ export default {
   "annonces.metsJourDepuis": ". Aktualisiere sie über",
   "annonces.parametresEtatConnexions": "Einstellungen → Hilfe → Alles okay? → Verbindungsstatus",
   "annonces.cochesBougent": "— deine Häkchen bleiben.",
-  "annonces.publierAussiAilleurs": "Auch anderswo veröffentlichen",
+  "annonces.publierAussiAilleurs": "Woanders veröffentlichen",
   "annonces.publier2": "Veröffentlichen",
   "annonces.selection": "Auswahl für {nom}",
   "annonces.vrmDit": "VRM sagt",
@@ -371,7 +371,7 @@ export default {
   "annonces.annoncesMarqueesVendues": { one: "✓ {n} Anzeige als verkauft markiert", other: "✓ {n} Anzeigen als verkauft markiert" },
   "annonces.calculeAnnoncesDont": { one: "Berechnet auf {n} Anzeige mit bekanntem Datum (von {x}).", other: "Berechnet auf {n} Anzeigen mit bekanntem Datum (von {x})." },
   "annonces.repricingArticlesBaisser": { one: "Repricing — {n} Artikel zu senken", other: "Repricing — {n} Artikel zu senken" },
-  "annonces.ligneDepuis30": "Seit 30 T online · höchstens −10 % · nie unter Einkauf + 10 %",
-  "annonces.achat10Plancher": "= Einkauf + 10 % (Untergrenze)",
+  "annonces.ligneDepuis30": "Seit 30 T online · höchstens −10 % · nie unter deiner allgemeinen Regel",
+  "annonces.achat10Plancher": "= deine allgemeine Regel (Untergrenze)",
   "annonces.annonces3": { one: "{x}/{n} Anzeige", other: "{x}/{n} Anzeigen" },
 };

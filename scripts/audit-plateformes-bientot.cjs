@@ -40,7 +40,7 @@ const FICHIERS = [
 ];
 
 const MUTATIONS = [
-  ['règle : Leboncoin ouvert à tous', 'api/_lib/plateformes-ouvertes.js', "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted']);", "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted', 'leboncoin']);"],
+  ['règle : Leboncoin ouvert à tous', 'api/_lib/plateformes-ouvertes.js', "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted', 'ebay']);", "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted', 'ebay', 'leboncoin']);"],
   ['règle : pas su = propriétaire', 'api/_lib/plateformes-ouvertes.js', "  if (user && typeof user === 'object' && user.proprietaire === true) return PLATEFORMES_TOUTES_PO.slice();", "  if (!user || user.proprietaire !== false) return PLATEFORMES_TOUTES_PO.slice();"],
   ['serveur : plus de porte « bientôt » aux gestes', 'api/_lib/offres-serveur.js', "  if (plateformeOuverte({ proprietaire: estProprietaireInstallation({ uid: owner, acces: acc }) }, site)) return null;", "  return null;"],
   ['serveur : la route saute la porte', 'api/_lib/offres-serveur.js', "  if (porte) { const { status: st, ...corpsP } = porte; return repondre(res, st, corpsP); }", ""],
@@ -55,7 +55,7 @@ const MUTATIONS = [
   ['offres : Tout VRM promet les plateformes', 'src/i18n/langues/fr-accueil.js', '"offres.inclus.toutesPlateformes": "Vinted ; Leboncoin, Vestiaire et eBay bientôt",', '"offres.inclus.toutesPlateformes": "Vinted, Leboncoin, Vestiaire et eBay",'],
   ['accueil (anglais) : eBay disponible', 'src/i18n/langues/en-accueil.js', '"accueil.faq.ebay.r1": "Not yet: eBay is coming soon to VRM.",', '"accueil.faq.ebay.r1": "Yes. eBay links through its own sign-in page.",'],
   ['tarifs : plateformes toutes disponibles', 'src/i18n/langues/fr/tarifs.js', '"tarifs.cmp.sites.valeur": "Vinted · Leboncoin, eBay, Vestiaire : bientôt",', '"tarifs.cmp.sites.valeur": "Vinted, Leboncoin, eBay, Vestiaire",'],
-  ['index.html : titre multi-plateformes', 'index.html', '<title>VRM — tes ventes Vinted au même endroit</title>', '<title>VRM — tes ventes Vinted, Leboncoin, eBay et Vestiaire au même endroit</title>'],
+  ['index.html : titre multi-plateformes', 'index.html', '<title>VRM — tes ventes Vinted, colis et compta au même endroit</title>', '<title>VRM — tes ventes Vinted, Leboncoin, eBay et Vestiaire au même endroit</title>'],
   ['accueil : « Bientôt » retiré des marques', 'src/Accueil.jsx', "<span className=\"av-marques-bientot-mot\">{tr('accueil.marques.bientot')}</span>", ''],
 ];
 
@@ -84,6 +84,7 @@ const cles = (rel) => { const o = {}; const re = /^\s*"([\w.]+)":\s*"((?:[^"\\]|
 const AUTRES = /leboncoin|vestiaire|ebay/i;
 const BIENTOT = { fr: /bientôt|pas encore|à leur ouverture|ouverte/i, en: /coming soon|not yet|as it opens|as soon as it opens|open platform/i, es: /pronto|próximamente|todavía no|en cuanto abran|abierta/i, it: /presto|in arrivo|non ancora|appena aprono|aperta/i, de: /bald|demnächst|noch nicht|sobald sie öffnen|offenen/i };
 // Les phrases qui NOMMENT une plateforme sans rien promettre : marques des propriétaires, la question de la FAQ.
+const EBAY_VERSION = new Set(['offres.inclus.appEbay', 'offres.cmp.app.extension']);
 const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.ebay.q', 'accueil.faq.vestiaire.q', 'offres.nomCourt.illimite']);   // (23 déc.) le nom court de la tuile, rendu SEULEMENT avec « Bientôt » dessous (contrôle O ci-dessous)
 
 (async () => {
@@ -92,10 +93,10 @@ const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.e
   let R = null;
   try { R = await imp('api/_lib/plateformes-ouvertes.js'); } catch (e) { dit(false, 'R la règle se charge', e.message); }
   if (R) {
-    dit(JSON.stringify(R.plateformesOuvertes({ proprietaire: false })) === '["vinted"]', 'R un client : Vinted seul', JSON.stringify(R.plateformesOuvertes({ proprietaire: false })));
-    dit(JSON.stringify(R.plateformesOuvertes(undefined)) === '["vinted"]' && JSON.stringify(R.plateformesOuvertes({})) === '["vinted"]', 'R « pas su » : Vinted seul (jamais ouvert à un client)');
+    dit(JSON.stringify(R.plateformesOuvertes({ proprietaire: false })) === '["vinted","ebay"]', 'R un client : Vinted et eBay (ouverture du 24 déc.)', JSON.stringify(R.plateformesOuvertes({ proprietaire: false })));
+    dit(JSON.stringify(R.plateformesOuvertes(undefined)) === '["vinted","ebay"]' && JSON.stringify(R.plateformesOuvertes({})) === '["vinted","ebay"]', 'R « pas su » : Vinted et eBay (jamais Leboncoin ni Vestiaire)');
     dit(R.plateformesOuvertes({ proprietaire: true }).length === 4, 'R le propriétaire garde les quatre');
-    dit(['leboncoin', 'vestiaire', 'ebay'].every((p) => R.plateformesBientot({ proprietaire: false }).includes(p)), 'R Leboncoin, Vestiaire et eBay « Bientôt » pour un client');
+    dit(['leboncoin', 'vestiaire'].every((p) => R.plateformesBientot({ proprietaire: false }).includes(p)) && !R.plateformesBientot({ proprietaire: false }).includes('ebay'), 'R Leboncoin et Vestiaire « Bientôt » pour un client ; eBay ouvert');
     dit(R.estProprietaireInstallation({ uid: 'a', acces: undefined, env: '' }) === undefined, 'R base muette, aucune variable : « pas su »');
   }
 
@@ -104,7 +105,8 @@ const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.e
   try {
     const O = await imp('api/_lib/offres-serveur.js');
     const owner = '11111111-2222-4333-8444-555555555555';
-    for (const site of ['leboncoin', 'vestiaire', 'ebay']) {
+    dit(O.porteBientot(owner, { proprietaire: false, obligatoire: true }, 'ebay') === null && O.porteBientot(owner, undefined, 'ebay') === null, 'S eBay ouvert à un client et au « pas su » (ouverture du 24 déc.)');
+    for (const site of ['leboncoin', 'vestiaire']) {
       const d = O.porteBientot(owner, { proprietaire: false, obligatoire: true }, site);
       dit(d && d.ok === false && d.raison === 'bientot' && d.status === 403, `S porteBientot EXÉCUTÉE : un client n'a aucun geste ${site} (« bientot »)`, JSON.stringify(d));
       const pasSu = O.porteBientot(owner, undefined, site);
@@ -133,7 +135,8 @@ const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.e
   const app = sansCommentaires(lire('src/App.jsx'));
   dit(/const o=filtrerOuvertes\(s, proprioPf\);/.test(app), 'A les sites présents (filtres, colonne) sans plateforme fermée');
   dit(/return filtrerOuvertes\(r\.filter/.test(app), 'A « Plus » : pas de rangée pour une plateforme fermée');
-  dit(/\{siteBientot \? <PlateformeBientot site=\{siteBientot\}\/> :\s*\n\s*<EcransGardes/.test(app), 'A l’écran d’un site fermé : « Bientôt », rien du site monté');
+  // (24 déc., essentiel-extension) entre les deux, la porte de l'app à 9,99 € (un écran fermé n'est pas monté non plus).
+  dit(/\{siteBientot \? <PlateformeBientot site=\{siteBientot\}\/> :\s*(?:porteEcranApp\(porteeCoque, tab\)==='ferme' \? <GardeEcran nom="offre-app-ferme">[^\n]*\n)?\s*<EcransGardes/.test(app), 'A l’écran d’un site fermé : « Bientôt », rien du site monté');
   dit(/const proprioPf = !MULTI_USER \|\| proprioLuPf === true \? true : proprioLuPf === false \? false : \(proprietaireMemorise\(\(authState\.user && authState\.user\.id\) \|\| ''\) === true \? true : undefined\);/.test(app), 'A « propriétaire » à l’écran : lu, sinon la dernière réponse lue ici ; rien ⇒ client');
   const pb = sansCommentaires(lire('src/natif/PlateformeBientot.jsx'));
   dit(/<MarqueSite/.test(pb) && /tr\('pf\.bientot'\)/.test(pb) && !/onClick|<button|<Bouton|href=/.test(pb), 'A l’écran « Bientôt » : la marque, le mot, aucun geste');
@@ -156,7 +159,11 @@ const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.e
   console.log('\n── P. aucune promesse publique de Leboncoin, Vestiaire ou eBay disponible');
   for (const l of ['fr', 'en', 'es', 'it', 'de']) {
     const k = { ...cles(`src/i18n/langues/${l}-accueil.js`), ...cles(`src/i18n/langues/${l}/tarifs.js`) };
-    const fautes = Object.entries(k).filter(([c, t]) => AUTRES.test(t) && !NOMME_SANS_PROMETTRE.has(c) && !BIENTOT[l].test(t)).map(([c]) => c);
+    // (24 déc., offres-par-site + ebay-ouvert) Les phrases de la VERSION eBAY d'une offre ne s'affichent que là où eBay est ouvert
+    // (la version n'existe pas autrement) et les formes `@ebayOuvert` aussi : eBay y est nommé sans « bientôt », Leboncoin et
+    // Vestiaire jamais.
+    const fermesSeuls = (c) => /@ebayOuvert$/.test(c) || EBAY_VERSION.has(c);
+    const fautes = Object.entries(k).filter(([c, t]) => (fermesSeuls(c) ? /leboncoin|vestiaire/i : AUTRES).test(t) && !NOMME_SANS_PROMETTRE.has(c) && !BIENTOT[l].test(t)).map(([c]) => c);
     dit(Object.keys(k).length > 50 && fautes.length === 0, `P accueil et /tarifs (${l}) : chaque phrase qui nomme Leboncoin, Vestiaire ou eBay dit « bientôt »`, fautes.join(', '));
     dit(k['accueil.marques.bientot'] && BIENTOT[l].test(k['accueil.marques.bientot']), `P le mot « Bientôt » des marques (${l})`);
   }
@@ -200,8 +207,9 @@ const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.e
   } catch (e) { dit(false, 'O les règles d’offre se chargent', e.message); }
   const idx = lire('index.html');
   const meta = [...idx.matchAll(/<title>([^<]*)<\/title>|content="([^"]*)"|"description":"([^"]*)"/g)].map((x) => x[1] || x[2] || x[3] || '');
-  const metaFautes = meta.filter((t) => AUTRES.test(t) && !BIENTOT.fr.test(t));
-  dit(meta.length > 3 && metaFautes.length === 0, 'P index.html (titre, description, Open Graph, JSON-LD) : rien de disponible ailleurs que Vinted', metaFautes.join(' | '));
+  // (24 déc., OUVERTURE d'eBay) eBay est disponible : seuls Leboncoin et Vestiaire doivent rester « bientôt ».
+  const metaFautes = meta.filter((t) => /leboncoin|vestiaire/i.test(t) && !BIENTOT.fr.test(t) && !/puis Leboncoin et Vestiaire/.test(t));   // « puis » = à venir
+  dit(meta.length > 3 && metaFautes.length === 0, 'P index.html (titre, description, Open Graph, JSON-LD) : rien de disponible ailleurs que Vinted et eBay', metaFautes.join(' | '));
   const conf = lire('public/confiance.html');
   const lu = /data-affirmation="lu-comptes">([\s\S]*?)<\/li>/.exec(conf);
   dit(lu && BIENTOT.fr.test(lu[1]), 'P confiance : « les comptes que tu relies » dit Leboncoin, eBay, Vestiaire « bientôt »');

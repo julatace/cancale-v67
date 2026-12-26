@@ -1,5 +1,6 @@
 // es · « Agir seulement si l'extension est connectée » (24 nov.) — docs/passation/2026-11-24-agir-si-connecte.md
 export default {
+  "agir.raison.offre": "A distancia está incluido desde la oferta de 9,99 €: no se ha enviado nada",
   "agir.raison.site": "Acción no permitida aquí",
   "agir.raison.geste": "Acción no permitida aquí",
   "agir.raison.compte": "Cuenta desconocida: no se envía nada",
@@ -43,10 +44,8 @@ export default {
   "agir.lbc.sansRetour": "No se puede deshacer: el anuncio desaparece de Leboncoin.",
   "agir.lbc.supprimerOui": "Sí, borrar de Leboncoin",
   "agir.lbc.publier": "Publicar en Leboncoin",
-  "agir.favoris.lancer": "Enviar a los favoritos",
   "agir.favoris.titre": "¿Escribir a los favoritos de {compte}?",
   "agir.favoris.desc": "Con tus ajustes, a los favoritos aún no contactados.",
-  "agir.favoris.oui": "Sí, enviar",
   "agir.vacances.on": "Activar vacaciones",
   "agir.vacances.off": "Quitar vacaciones",
   "agir.creer.sur": { one: "Crear {n} borrador en {compte}", other: "Crear {n} borradores en {compte}" },
@@ -114,7 +113,6 @@ export default {
   "beau.offre.acceptation": "Aceptando…",
   "beau.offre.refus": "Rechazando…",
   "beau.offre.miniOk": "mínimo alcanzado",
-  "beau.envoi.aria": "Tu mensaje, {etat}",
   // (5 déc., ext. 5.553) compte restreint / suspendu / bloqué par Vinted — src/agir/peutAgir.js
   "agir.raison.compte-restreint": "Vinted restringió {compte} hasta el {date}: ni vender ni modificar",
   "agir.raison.compte-restreint-sans-date": "Vinted restringió {compte}: ni vender ni modificar",

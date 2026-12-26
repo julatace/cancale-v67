@@ -166,7 +166,7 @@ const UI = {
 };
 const lignes = () => ({
   lbc_listings: { items: { [ID]: { id: ID, subject: 'Nike shox TL noir', account: MON, status: 'active', price: 120, ref: '18' } } },
-  lbc_accounts: { accounts: { ['lbc-account:' + MON]: { id: MON, name: 'Totomondu' }, ['lbc-account:' + AUTRE]: { id: AUTRE, name: 'ShopAutre' } } },
+  lbc_accounts: { accounts: { ['lbc-account:' + MON]: { id: MON, name: 'Magasinxb' }, ['lbc-account:' + AUTRE]: { id: AUTRE, name: 'ShopAutre' } } },
   ['lbc_fil_' + CONV]: { v: 1, conv: CONV, compte: MON, messages: [{ id: 'm1', t: 'Bonjour', deMoi: false, at: '2026-11-21T08:00:00Z' }], n: 1 },
 });
 function fond({ ui = UI, compteTravail = MON, reponse = () => ({ ok: true, statut: 200, confirme: true, geste: true }), store = {} } = {}) {

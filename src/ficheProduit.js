@@ -372,6 +372,6 @@ export function articleFiche(p, o = {}) {
     // (21 nov., fiche-sites) « Sur les sites » : une rangée par site (src/ficheSites.js) — les entrées d'avant (en ligne, vendue)
     // + les annonces encore là mais pas en ligne (`o.sitesAutres` : masquée, pas revue, retirée), jamais mêlées aux règles d'au-dessus.
     rangeesSites: rangeesSitesFiche(sites.concat(Array.isArray(o.sitesAutres) ? o.sitesAutres.filter(Boolean) : []),
-      { pasLus: o.sitesPasLus, montres: o.sitesMontres || null, publier: !!o.peutPublier, double: !!q.double, maintenant: o.maintenant }),
+      { pasLus: o.sitesPasLus, montres: o.sitesMontres || null, publier: !!o.peutPublier, double: !!q.double, maintenant: o.maintenant, fermes: o.sitesFermes || [] }),
   };
 }

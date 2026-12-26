@@ -66,7 +66,7 @@ typography:
   second: { jeton: "--n-t-second", fontSize: "13px", fontWeight: 400, lineHeight: "18px" }
   groupe: { jeton: "--n-t-groupe", fontSize: "13px", fontWeight: 600, lineHeight: "18px" }
   legende: { jeton: "--n-t-legende", fontSize: "12px", fontWeight: 400, lineHeight: "16px" }
-  onglet: { jeton: "--n-t-onglet", fontSize: "10.5px", fontWeight: 500, lineHeight: "12px" }
+  onglet: { jeton: "--n-t-onglet", fontSize: "11px", fontWeight: 500, lineHeight: "12px" }
 rounded:
   carte: "12px"
   bouton: "8px"
@@ -163,7 +163,7 @@ Chiffres tabulaires (`--n-chiffres` = `tabular-nums`) pour les montants, les N°
 | `--n-t-second` (`-fort` 600) | 13 / 18 | 400 | légende : la ligne grise sous un titre | 15 ÷ 1,15 : sous le corps sans le concurrencer |
 | `--n-t-groupe` | 13 / 18 | 600 | en-tête d'un groupe (gris, minuscules) | la légende, en semi-gras : un repère, pas un titre |
 | `--n-t-legende` (`-fort` 600) | 12 / 16 | 400 | méta : date, compteur, étiquette | le plus petit texte de l'app ; gris `--n-encre-2` ≥ 5,8:1, donc 12 suffit (13 inutile) |
-| `--n-t-onglet` | 10,5 / 12 | 500 | barre d'onglets seulement | hors échelle : cinq libellés sous leurs icônes, comme iOS (10) |
+| `--n-t-onglet` | 11 / 12 (24 déc. ; 10,5 avant) | 500 | barre d'onglets seulement | hors échelle : cinq libellés sous leurs icônes, comme iOS (10) |
 
 **Une exception, nommée** : la rangée compacte d'une vente au téléphone (`.n-vr`, `src/natif/ventes-lisibles.css`) garde son
 titre 14/19 semi-gras — à 390 sa colonne (case, photo 56, prix) ne tient pas un titre courant en 15 et la rangée passait de

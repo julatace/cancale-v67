@@ -3,6 +3,7 @@
 // (src/fichePaire.js) l'a lu PAR IDENTITÉ. Une étape lue : à l'encre, pastille
 // pleine. Pas su : « — » et la raison. Pas (encore) arrivée : grisée — jamais
 // inventée. Aucune couleur (§7) sauf le rouge de deux paires sous ce N° (§5).
+import { useCalculsOuverts, ChiffreFerme } from './abonnement/ChiffreFerme.jsx';   // (23 déc.) « ni les analyses » : la courbe hors offre
 import React from 'react';
 import { MQ_ORDINATEUR } from './coque.js';   // (17 déc., tablette) LA règle de coque, src/coque.js
 import { montant } from './format.js';
@@ -21,6 +22,8 @@ import LigneDeTemps, { OngletsFiche, useVueFiche, useLigneDeTemps, lignesFrise }
 import { friseFiche } from './paireHistoire/friseFiche.js';   // (1er déc., lot frise) la fiche EST sa frise : tout ce qui est prouvé, le plus récent en haut   // (14 nov., idée 154) « Dans l'ordre »
 // (15 nov., direction D « fiche produit ») la règle de rangement (pure) et sa matière.
 import { articleFiche, RARES } from './ficheProduit.js';
+import { appliquerRetireesEbay, useAnnoncesEbayRetirees } from './ebay/annoncesRetirees.js';
+import { usePlateformesOuvertes } from './plateformesOuvertesApp.js';   // (23 déc., fiche) un site fermé à ce compte : « Bientôt », jamais « Publier »   // (23 déc., fiche eBay) une annonce que VRM vient de supprimer : « retirée » sur la rangée comme dans le bloc
 import { demanderOuEst } from './ouEstLaPaire.js';   // (1er déc., lot ou-est-la-paire)
 import { calculMini as calculerMini, calculetteVisible, texteAPoser, margeDe, MARGES } from './idees29/prixMiniCalcul.js';   // (29 nov., idees-29) la calculette du prix mini
 import Fiche from './natif/ecrans/Fiche.jsx';
@@ -37,7 +40,8 @@ const lireAutreAnnonce = async (site, id) => {
   return null;
 };
 import GestesPartout from './GestesPartout.jsx';   // (3 déc., lot gestes-partout) « Partout » : un geste, chaque site à sa façon
-import BlocFicheSneakers from './sneakers/BlocFiche.jsx';   // (28 nov., lot sneakers-cote) référence fabricant, pointure, étiquettes du N°
+import BlocFicheSneakers from './sneakers/BlocFiche.jsx';
+import BlocDeCote from './argent/BlocDeCote.jsx';   // (24 déc., lot constats-decisions)   // (28 nov., lot sneakers-cote) référence fabricant, pointure, étiquettes du N°
 const lireCourbe = (q) => lireTout(q, { strict: true });   // (19 nov.) la vue « VRM natif » de la fiche
 import { Herite, Bouton, Vignette, Rangee, Groupe, Glyphe, poserIcone, iconePosee } from './natif/index.js';   // (20 déc.) Groupe : « Accepter seul les offres »
 // (19 nov.) « Vendu ailleurs » sur la fiche : son bouton d'ouverture est une RANGÉE de la grille des gestes (icône + libellé,
@@ -175,7 +179,8 @@ const dateFd = (t) => { const d = new Date(t); if (!Number.isFinite(d.getTime())
 const ICONE_TUILE = { note: 'pencil', photos: 'camera', certificat: 'doc', prix: 'tag', publier: 'shop', republier: 'sync', dupliquer: 'copy', taille: 'grid', bordereau: 'printer', numero: 'journal' };
 const ATTRS_TUILE = { prix: { 'data-fiche-prix': '' }, publier: { 'data-fiche-publier-ailleurs': '' }, republier: { 'data-fiche-republier': '' }, dupliquer: { 'data-fiche-dupliquer': '' } };
 
-export default function FichePaire({ owner = '', p, etat = null, histoNum = null, lecture = false, num, onFermer, onRetour, onBordereau, onPrix, onPrixAchat = null, onDupliquer, onPublierAilleurs, onRepublier = null, onSource, neuve = null, onCopier, Photo, Icon, note = null, plus = null, sites = null, sitesManques = undefined, sitesAutres = null, sitesPasLus = undefined, sitesMontres = null, onPublierSur = null, taille: tailleLue = '', photos = null, edits = null, calculMini = null, achatParNum = null, siVendue = null, relier = null, achatRelie = null, onRelierAchat = null, ligne = null, ligneRes = null, onChoisirNum = null, extraTemps = null, outilsIdees = null , forfait = null, coutVente = null, retraits = null, facture = null, partout = null, offresAuto = null }) {
+export default function FichePaire({ owner = '', p, etat = null, histoNum = null, lecture = false, num, onFermer, onRetour, onBordereau, onPrix, onPrixAchat = null, onDupliquer, onPublierAilleurs, onRepublier = null, onSource, neuve = null, onCopier, Photo, Icon, note = null, plus = null, sites = null, sitesManques = undefined, sitesAutres = null, sitesPasLus = undefined, sitesMontres = null, onPublierSur = null, taille: tailleLue = '', photos = null, edits = null, calculMini = null, achatParNum = null, siVendue = null, relier = null, achatRelie = null, onRelierAchat = null, ligne = null, ligneRes = null, onChoisirNum = null, extraTemps = null, outilsIdees = null , forfait = null, coutVente = null, retraits = null, facture = null, partout = null, offresAuto = null, nePasToucher = null }) {
+  const calculsOuverts = useCalculsOuverts();   // (23 déc.) gratuit et 9,99 € : la courbe (vues, favoris) est une analyse
   const [vueFiche, setVueFiche] = useVueFiche();
   const slotCtx = React.useCallback((el) => poserSlot('contexte', el), []);
   const slotAct = React.useCallback((el) => poserSlot('actions', el), []);
@@ -192,8 +197,10 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
   const fileLbc = useEnFile({ site: 'leboncoin', ids: onPublierSur ? [...new Set(idsVinted)] : [], base: `${SUPABASE_URL}/rest/v1`, entetes: sbAuth });
   const enFile = fileLbc && Object.values(fileLbc).length ? { leboncoin: Object.values(fileLbc).includes('pris') ? 'pris' : 'attente' } : null;
   React.useEffect(() => { if (Icon && !iconePosee()) poserIcone(Icon); }, [Icon]);
+  useAnnoncesEbayRetirees();
+  const { bientot: sitesFermes } = usePlateformesOuvertes();
   if (typeof document === 'undefined') return null;
-  const lignesSites = Array.isArray(sites) ? sites : [];
+  const lignesSites = appliquerRetireesEbay(Array.isArray(sites) ? sites : []);
   const depuis = ligne && ligne.cle ? ligne : null;
   const ctx = depuis ? depuis.contexte : '';
   // (16 déc., lot litiges-cout) Une vente Vinted sans N° : l'achat de CETTE vente par SON n° de transaction (`RELIER_VENTES.de`, la
@@ -225,7 +232,7 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
   // L'ARTICLE (src/ficheProduit.js, `articleFiche`) : tout ce que la fiche montre, rangé une fois — la vue ne calcule rien.
   // (16 nov.) Ouverte depuis une ligne de COLIS, la fiche porte déjà SON geste du bordereau (les actions de la ligne).
   const A = p ? articleFiche(p, { sites: lignesSites, sitesManques: lecture ? [] : sitesManques, sitesAutres: Array.isArray(sitesAutres) ? sitesAutres : [],
-    sitesPasLus: lecture ? undefined : sitesPasLus, sitesMontres, peutPublier: !!onPublierSur && !neuve && !(p && p.ancienNumero), etat, taille, photos, neuve, achatParNum, siVendue, relie: !!achatRelie, dateCourte: dateFd,
+    sitesPasLus: lecture ? undefined : sitesPasLus, sitesMontres, sitesFermes, peutPublier: !!onPublierSur && !neuve && !(p && p.ancienNumero), etat, taille, photos, neuve, achatParNum, siVendue, relie: !!achatRelie, dateCourte: dateFd,
     peut: { achat: !!portes.achat, relier: !!portes.relier, prix: !!portes.prix, mini: !!portes.mini, place: !!portes.place },
     action: { proposition: relier ? relier.proposition : undefined, peutRelier: !!(relier && (relier.onRelier || relier.onAutre)), peutBordereau: !!onBordereau, peutBaisser: !!onPrix && !neuve, peutSaisir: !!saisir },
     dispo: { neuve, note: !!((plus && plus.note) || note), atelier: !!(plus && plus.atelier), onPrix, onPublierAilleurs, onRepublier, onDupliquer, outilsIdees, onBordereau: ctx === 'colis' ? null : onBordereau, histoNum } }) : null;
@@ -260,6 +267,22 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
     </Groupe>;
     // Au téléphone, la fiche v4 le montre sur sa page même (sous les sites), pas derrière « ⋯ » : les mêmes faits, sa rangée v4.
     return { groupe, v4: { titre: tr('oaf.titre'), sous, actif: offresAuto.actif, onChange: (v) => offresAuto.onChange(v), aria: tr('oaf.interrupteur'), mini: fm.cents == null ? '' : String(fm.cents) } };
+  })();
+  // (24 déc., proposition 212) « NE PAS TOUCHER » : l'interrupteur qui sort l'article de TOUS les automatismes (baisse, cycle, offres
+  // auto, offre aux favoris, republication en série, automatismes eBay) ; posé par l'hôte (identités de l'article, SYNC_KEYS).
+  // L'état ÉCRIT (l'hôte rend true après l'écriture) se montre tout de suite ; la valeur lue reprend la main quand elle change.
+  const [nptIci, setNptIci] = React.useState(null);
+  const nptLu = nePasToucher ? nePasToucher.actif : null;
+  React.useEffect(() => { setNptIci(null); }, [nptLu, numCle]);
+  const npt = (() => {
+    if (!nePasToucher || typeof nePasToucher.actif !== 'boolean' || double) return null;
+    const actif = typeof nptIci === 'boolean' ? nptIci : nePasToucher.actif;
+    const changer = (v) => { Promise.resolve(nePasToucher.onChange(v)).then((r) => { if (r === true) setNptIci(v === true); }, () => {}); };
+    const sous = actif ? tr('ga.npt.sousOn') : tr('ga.npt.sousOff');
+    const groupe = <Groupe attrs={{ 'data-fd-npt': actif ? 'on' : 'off' }}>
+      <Rangee titre={tr('ga.npt.titre')} sousTitre={sous} interrupteur={{ actif, onChange: changer, attrs: { 'data-fd-npt-interrupteur': '', 'aria-label': tr('ga.npt.titre') } }}/>
+    </Groupe>;
+    return { groupe, v4: { titre: tr('ga.npt.titre'), sous, actif, onChange: changer } };
   })();
   // (15 nov., rouges-connus) La paire lue sans titre prend celui de la LIGNE touchée (la même annonce, par identité).
   const titre = A ? (A.titre || (A.p.etat === 'rien' ? 'N° jamais servi' : (depuis && depuis.titre) || 'Sans titre')) : ((depuis && depuis.titre) || tr('fiche.sansTitre'));
@@ -372,7 +395,7 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
     // (21 nov., fiche-sites) L'état de CHAQUE site (src/ficheSites.js) : la date de vente est dans sa colonne, l'état ne la redit pas.
     etatSite: (s) => (['attente', 'corriger', 'refusee'].includes(s.etat) ? tr('vcmod.' + s.etat) : s.etat === 'vendue' ? tr('fd.sites.vendue') : s.etat === 'en-ligne' ? tr('fd.sites.enLigne') : s.etat === 'publiee' ? tr('fd.sites.publiee') : s.etat === 'en-pause' ? tr('fd.sites.enPause') : s.etat === 'hors-ligne' ? tr('fd.sites.horsLigne') : s.etat === 'verification' ? tr('fd.sites.verification') : s.etat === 'masquee' ? tr('fd.sites.masquee')
       : s.etat === 'pas-revue' ? (s.jours != null && s.jours >= 1 ? tr('fd.sites.pasRevueJ', { n: s.jours }) : tr('fd.sites.pasRevue')) : s.etat === 'retiree' ? tr('fd.sites.retiree')
-      : s.etat === 'pas-publiee' ? tr('fd.sites.pasPubliee') : '—'),
+      : s.bientot ? tr('pf.bientot') : s.etat === 'pas-publiee' ? tr('fd.sites.pasPubliee') : '—'),
     raisonSite: (s) => (s.raison === 'lecture' ? tr('fd.sites.raisonLecture') : tr('fd.sites.raisonPasLu')),
     dateSite: (s) => (s.dateSorte === 'vente' ? tr('fd.sites.dateVente', { date: dateFd(s.date) }) : tr('fd.sites.dateMise', { date: dateFd(s.date) })),
     partager: tr('v4a.partager'), casePrix: tr('v4a.prix'), caseAchat: tr('v4a.achat'),   // (9 déc., maquette v4 05)
@@ -424,12 +447,15 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
         // les étiquettes. Jamais une identité (§5) ; pas de cote ici (§3 : la fiche montre une annonce en ligne).
         // (28 nov., main-vert) Sneakers seulement (Julien, 11 nov. : « arrête de faire allusion à des chaussures ») : référence, pointure, cote.
         modele: vendReel() === 'sneakers' && p && !double && p.num ? <BlocFicheSneakers num={p.num} titre={titre} taille={taille} load={chargerCle} save={ecrireCle}/> : null,
-        courbe: (() => { const v = lignesSites.find((x) => x && x.site === 'vinted' && x.etat === 'en-ligne' && /^\d{4,15}$/.test(String(x.id || ''))); return v ? <CourbeAnnonce id={String(v.id)} lire={lireCourbe}/> : null; })(),
+        // (24 déc., lot constats-decisions) « Mis de côté » : présent, pas à vendre (défaut, à réparer, retour abîmé) — SON toucher, par le N°.
+        deCote: p && !double && p.num ? <BlocDeCote num={p.num} load={chargerCle} save={ecrireCle}/> : null,
+        courbe: !calculsOuverts ? <ChiffreFerme type="n" attrs={{ 'data-analyse-fermee': 'courbe' }}/> : (() => { const v = lignesSites.find((x) => x && x.site === 'vinted' && x.etat === 'en-ligne' && /^\d{4,15}$/.test(String(x.id || ''))); return v ? <CourbeAnnonce id={String(v.id)} lire={lireCourbe}/> : null; })(),
         // (4 déc., lot parite-app) Leboncoin et Vestiaire EN LIGNE : à la place de la courbe, ce qui a été relevé (jamais inventé).
         courbeAutre: (() => { const l = lignesSites.filter((x) => x && (x.site === 'leboncoin' || x.site === 'vestiaire') && x.etat === 'en-ligne' && x.id != null && String(x.id).trim() !== '').slice(0, 2);
           return l.length ? <>{l.map((x) => <CourbeAutreSite key={x.site + ':' + x.id} site={x.site} id={String(x.id)} lire={lireAutreAnnonce}/>)}</> : null; })(),
         lecture: p && lecture ? <Herite nu attrs={{ 'data-fiche-lecture': '' }}>{tr('fpx.lectureEnCours')}</Herite> : null,
         miniAuto: miniAuto ? miniAuto.groupe : null, miniAutoV4: miniAuto ? miniAuto.v4 : null,
+        nePasToucher: npt ? npt.groupe : null, nePasToucherV4: npt ? npt.v4 : null,
       }}/>
   );
 }

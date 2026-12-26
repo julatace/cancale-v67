@@ -52,3 +52,19 @@
   function demarrer() { brancher(); versionServie(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer); else demarrer();
 })();
+
+// (24 déc. 2026, proposition 65) « TTC » ou « TVA non applicable, art. 293 B du CGI » à côté des prix : lu dans
+// public/legal/editeur.js (`tva`), la même règle que l'app (api/_lib/mention-tva.js) ; pas su ⇒ « TTC » reste.
+(function () {
+  if (typeof document === 'undefined') return;
+  var cibles = document.querySelectorAll('[data-mention-tva]');
+  if (!cibles.length) return;
+  var poser = function () {
+    var E = window.VRM_EDITEUR || {};
+    var t = typeof E.tva === 'string' ? E.tva : '';
+    var franchise = /293\s*B/i.test(t) && /non\s+applicable/i.test(t);
+    for (var i = 0; i < cibles.length; i++) { cibles[i].textContent = franchise ? 'TVA non applicable, art. 293 B du CGI' : 'TTC'; cibles[i].setAttribute('data-mention-tva', franchise ? 'franchise' : 'ttc'); }
+  };
+  if (window.VRM_EDITEUR) return poser();
+  var s = document.createElement('script'); s.src = '/legal/editeur.js'; s.async = true; s.onload = poser; document.head.appendChild(s);
+})();

@@ -114,7 +114,8 @@
   .n-tt-pilule-n { font: var(--n-t-second); opacity: .7; font-variant-numeric: tabular-nums; }
   /* (8 déc.) Une boîte de largeur fixe, son texte à gauche : « Lecture en cours… » puis « À l’instant » ne déplacent plus rien (rien ne bouge au chargement). */
   .n-tt-maj-bloc { display: inline-flex; align-items: center; gap: 8px; min-width: 12em; margin-right: 4px; }
-  .n-tt-maj-bloc > .n-tt-maj { flex: 1 1 auto; text-align: left; }
+  /* (24 déc., revue design 1 sur capture) « À l’instant » flottait seul, 100 px avant le ⟳ qu'il qualifie : collé à sa droite. */
+  .n-tt-maj-bloc > .n-tt-maj { flex: 1 1 auto; text-align: right; }
   .n-tt-vues { display: inline-flex; gap: 4px; padding: 2px; border-radius: var(--n-r-bouton); background: var(--n-carte-2); }
   .n-tt-vues .n-tt-bouton { border-color: transparent; background: transparent; }
   .n-tt-vues .n-tt-bouton[aria-pressed="true"] { background: var(--n-carte); color: var(--n-encre); }
@@ -390,3 +391,9 @@
    colle sous la barre ; l'en-tête de la liste (comptes, Filtres, outils) se colle SOUS elle (sa hauteur, `--n-fsc-h`), jamais
    derrière — au téléphone comme à l'ordinateur (à 1512 px, « Tous les comptes · mis à jour » passait dessous au défilé). */
 html:root:root body .vrm-main[data-ecran="achats"] .n-tt-colle { top: calc(var(--n-h-barre) + var(--n-haut-sur) + var(--n-fsc-h, 50px)) !important; }
+
+/* (17 déc., etats-erreur — audit F2) Base injoignable : « — » et la raison à la place de la liste (jamais un squelette sans fin). */
+@layer vrm-natif {
+  .n-tt-pas-su { margin: 12px 16px; padding: 14px 16px; font-size: 15px; line-height: 1.4; color: var(--n-encre-2); }
+  .n-tt-pas-su > b { color: var(--n-encre); font-weight: 700; }
+}

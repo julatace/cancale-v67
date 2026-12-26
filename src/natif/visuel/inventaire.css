@@ -127,8 +127,9 @@
   /* (3 déc., lot gestes-partout) Le filtre par site PASSE À LA LIGNE : à 390 px la cinquième puce (« Leboncoin — pas lu »)
      était coupée au bord sans rien qui dise que la rangée défile. Tous les sites restent visibles. */
   .n-ad-puces.n-fp { flex-wrap: wrap; overflow-x: visible; row-gap: 0; }
-  /* Le logo à l'encre (Vestiaire) sur la puce choisie (fond plein) prend la couleur du texte de la puce : visible en clair et en sombre. */
-  .n-ad-puce[aria-pressed="true"] .n-logo-site[data-site="vestiaire"] { background: currentColor; }
+  /* Le logo sur la puce choisie (fond plein) prend la couleur du texte de la puce : visible en clair et en sombre.
+     (17 déc.) Par `color`, jamais par un fond : le fond « currentColor » de l'ancien masque peignait un rectangle noir. */
+  .n-ad-puce[aria-pressed="true"] .n-logo-site { color: currentColor; }
   .n-ad-puce { appearance: none; border: 0; background: none; padding: 0; margin: 0; flex: none; min-height: var(--n-cible); display: inline-flex; align-items: center; cursor: pointer; color: var(--n-encre); font: inherit; touch-action: manipulation; }
   .n-ad-puce-pilule { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 16px; background: var(--n-carte); box-shadow: inset 0 0 0 .5px var(--n-trait);
     font: 500 14px/1 var(--n-police); white-space: nowrap; }
@@ -183,6 +184,19 @@
   @media (prefers-reduced-motion: reduce) { .n-ar-glisse { transition: none; } }
 }
 
+/* (15 déc., ventes-iphone) Une rangée de pilules qui défile : le fondu du côté où il reste à défiler, rien de l'autre (src/natif/defileChoisi.js
+   `suivreBords`). Sous la règle « milieu » d'avant (fondu à droite) : un fondu à gauche quand la rangée a défilé. */
+.n-fsc > .n-fsc-defile[data-defile-bords="g"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px); mask-image: linear-gradient(to right, transparent, #000 28px); }
+.n-fsc > .n-fsc-defile[data-defile-bords="gd"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+.vq-une-ligne[data-defile-bords="g"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 22px); mask-image: linear-gradient(to right, transparent, #000 22px); }
+.vq-une-ligne[data-defile-bords="d"] { -webkit-mask-image: linear-gradient(to left, transparent, #000 22px); mask-image: linear-gradient(to left, transparent, #000 22px); }
+.vq-une-ligne[data-defile-bords="gd"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 22px, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(to right, transparent, #000 22px, #000 calc(100% - 22px), transparent); }
+
+/* (15 déc., ventes-iphone) La rangée des sites ne défile que de côté, à toute largeur (à 1512 aussi, ses pilules débordaient de 6 px en
+   hauteur) ; 6 px de marge rendus par la marge négative : rien ne bouge. */
+.n-fsc > .n-fsc-defile { padding-top: 6px; padding-bottom: 6px; margin-top: -6px; margin-bottom: -6px; overflow-y: hidden; overscroll-behavior: contain; }
+/* (15 déc., ventes-iphone) Sous une case de Ventes, une rangée qui dit un état autre que celui de la case passe sur deux lignes (jamais « Suspen… »). */
+@layer vrm-v3 { :root:root:root body .n-v3-sous-texte.n-vt-meta-deux.n-vt-meta-deux { white-space: normal !important; display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; overflow: hidden !important; } }
 /* ── (14 déc., revue des captures : « clair, net, précis ») LA RANGÉE DES SITES, SECONDAIRE (`.n-fsc-sec`, BarreSitesComptes) ──
    Sous elle viennent les pilules d'état (En ligne · Brouillons, En cours · Terminées…) : elle se lit en second. Le LOGO et le
    nombre seulement, sans contour au repos, plus serrée ; la pilule CHOISIE reste pleine d'encre (la règle v3 de l'actif,
@@ -201,7 +215,6 @@ html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:not([aria-pressed="tru
 html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour .n-ad-puce-n { font-size: 13px !important; min-width: 0 !important; }
 html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:not([aria-pressed="true"]):not(.is-actif)::before { border-color: transparent !important; }
 html:root:root body .n-fsc-sec .n-ad-puce-n.n-fsc-n-site, html:root:root body .n-fsc-sec .n-ad-puce-n.n-fsc-n-toutes { min-width: 0 !important; }
-html:root:root body .n-fsc-sec .n-fsc-defile .n-logo-site { opacity: .9; }
 html:root:root body .n-fsc-sec > .n-fsc-b { padding: 0 9px !important; }
 /* « Tous » sans son nombre : c'est la somme des sites montrés juste à côté (dit dans `aria-label`, jamais deux fois à l'écran, §7). */
 html:root:root body .n-fsc-sec .n-fsc-n-toutes { display: none !important; }

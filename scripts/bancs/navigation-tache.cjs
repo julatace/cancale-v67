@@ -134,7 +134,12 @@ const ouvrir = async (b, tel, tab, options = {}) => {
   await pg.clock.install({ time: maintenant });
   // (9 nov., lot Z) La pastille de l'icône : on écoute ce que l'app demande au navigateur (API Badging).
   await pg.addInitScript(() => { window.__pastille = []; try { navigator.setAppBadge = (n) => { window.__pastille.push(n); return Promise.resolve(); }; navigator.clearAppBadge = () => { window.__pastille.push(null); return Promise.resolve(); }; } catch (_) {} });
-  await pg.addInitScript((loc) => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_prenom', JSON.stringify('Julien')); localStorage.setItem('vrm_bascule_mineral_v1', '1'); for (const [k, v] of Object.entries(loc || {})) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } catch (_) {} }, options.local || {});
+  // §5 : un vendeur a ses annonces NUMÉROTÉES (`vinted_annonce_numeros`, src/App.jsx `fichesPourEbay`). Sans ces fiches, l'app est en
+  // « pas su » et ne peut pas dire qu'un SKU eBay (« VRM-12 ») ne désigne personne : elle rend alors le N° du SKU tel quel (`numEbayLu`,
+  // ligne « !porteurs.length && Object.keys(fiches).length »). Le banc sert donc la VRAIE forme (quatre annonces numérotées 1–4, aucune
+  // « 12 ») : la garde §5 s'applique et le SKU VRM-12, qu'AUCUNE fiche ne porte, reste un blanc. (Les ventes gardent leur N° par identité.)
+  const FICHES_NUM = Object.fromEntries(ANNONCES.map((a, k) => [String(a.id), { numero: String(k + 1), title: a.title }]));
+  await pg.addInitScript((loc) => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_prenom', JSON.stringify('Julien')); localStorage.setItem('vrm_bascule_mineral_v1', '1'); for (const [k, v] of Object.entries(loc || {})) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } catch (_) {} }, { 'vinted_annonce_numeros': FICHES_NUM, ...(options.local || {}) });
   const LIGNES = [...LIGNES_BASE];
   if (!options.sansVestiaire) LIGNES.push({ id: 'vc_ventes', data: { ventes: { 'vc-1': { ref: '80', etat: 'Expédiée', date: il(5).toISOString(), montant: { valeur: 120, devise: 'EUR', cle: 'price' } } }, lectures: {} } }, { id: 'vc_listings', data: { capturedAt: cap, complet: true, liens: { P81: '81' }, items: { P81: { statut: 'on_sale', vuAt: cap, titre: 'Converse Run Star blanche taille 39', compte: 'vcA', prix: 95 } } } });   // (26 nov.) une annonce Vestiaire : Annonces a deux sites, donc son filtre
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
@@ -177,7 +182,9 @@ const ouvrir = async (b, tel, tab, options = {}) => {
     if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(LIGNES.filter((r) => re.test(r.id)).map(forme)); }
     return j([]);
   });
-  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  // (24 déc., train app 7) Les calculs ne s'ouvrent que sur un abonnement LU (« pas su » ⇒ ni l'écran ni sa porte, useCalculsEtat) :
+  // le banc joue le propriétaire de l'installation sur `mode=abonnement`, le reste de /api/ comme avant.
+  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: /[?&]mode=abonnement(&|$)/.test(r.request().url()) ? '{"ok":true,"proprietaire":true,"acces":true}' : '{"pret":true}' }));
   await pg.goto(`http://localhost:${PORT}/${tab ? '?tab=' + tab : ''}`, { waitUntil: 'domcontentloaded' });
   await pg.waitForFunction(() => document.querySelector('.vrm-main') || /pas pu s'afficher/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {});
   // (6 nov., « de vrais écrans de chargement ») L'écran attend ses données derrière son
@@ -228,7 +235,7 @@ const terminees = async (pg, tel) => {
 };
 const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-toutes-vente]')].filter((r) => r.getClientRects().length).map((r) => ({
   site: r.getAttribute('data-toutes-vente'), id: r.getAttribute('data-toutes-id'), texte: r.innerText || '',
-  num: (r.querySelector('.n-plaque-numero, [data-vn-plaque]') || { textContent: '' }).textContent.trim() })));   // (10 déc.) la rangée v4 : la plaque `data-vn-plaque`
+  num: (() => { const p = r.querySelector('.n-plaque-numero, [data-vn-plaque]'); if (!p) return ''; const a = p.getAttribute('data-vt-num'); return a != null ? a : p.textContent.trim(); })() })));   // (15 déc., ventes-iphone) « N° ? » = `data-vt-num="?"` (pas connu par identité, dit)   // (10 déc.) la rangée v4 : la plaque `data-vn-plaque`
 
 (async () => {
   await new Promise((res) => srv.listen(PORT, res));
@@ -251,25 +258,23 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
           return !!e && e.textContent.trim() === String(p); }, tel, { timeout: 10000 }).catch(() => {});
         let pub = await lirePub();
         if (tel) {
-          // ⚠️ (26 nov., bancs natifs) LA BARRE NATIVE (NATIF.md §2 ; 21 nov., Julien : « garde les onglets ») : Aujourd'hui ·
-          // Annonces · Ventes · Achats · Argent — plus de « Plus » (le Menu s'ouvre par la photo du compte, en haut à droite).
-          const barre = await pg.evaluate(() => [...document.querySelectorAll('nav[data-n-onglets] > .n-onglet')].map((x) => ({ lib: (x.querySelector('.n-onglet-libelle') || x).innerText.trim(), h: Math.round(x.getBoundingClientRect().height), entree: x.getAttribute('data-nav-entree') || '', n: (x.querySelector('.n-onglet-pastille') || { textContent: '' }).textContent.trim() })));
-          // Les libellés passent par tr() : jugés contre le dictionnaire de la langue ACTIVE (src/i18n/langues/<lang>.js).
+          // ⚠️⚠️ (23 déc., navigation « comme Boursorama ») LA BARRE DU NIVEAU 1 : Ma journée · les sites PROUVÉS · Stock · Argent
+          // (src/navigation/espaces.js). Ce jeu a Vinted + un compte eBay relié ⇒ Ma journée · Vinted · eBay · Stock · Argent ;
+          // Leboncoin/Vestiaire (3ᵉ/4ᵉ sites) restent dans le Menu (groupe « Sites »). Les onglets mélangés (Annonces, Ventes,
+          // Achats…) ne sont plus au niveau 1 : ils vivent dans l'espace d'un site (banc navigation-sites). On lit `data-n-onglet`.
+          const barre = await pg.evaluate(() => [...document.querySelectorAll('nav[data-n-onglets] > .n-onglet')].map((x) => ({ lib: (x.querySelector('.n-onglet-libelle') || x).innerText.trim(), h: Math.round(x.getBoundingClientRect().height), entree: x.getAttribute('data-n-onglet') || x.getAttribute('data-nav-entree') || '', n: (x.querySelector('.n-onglet-pastille') || { textContent: '' }).textContent.trim() })));
           const langue = await pg.evaluate(() => (document.documentElement.getAttribute('lang') || 'fr').slice(0, 2));
-          const dico = await dicoLangue(langue);
-          // ⚠️ (10 déc., Julien : « tu n'as pas fait un onglet dédié pour eBay ») CE JEU A UN COMPTE eBAY RELIÉ (`ebay_comptes`) et rien
-          // de posé : la barre par défaut est celle de src/ongletsChoix.js `ONGLETS_DEFAUT_EBAY` — eBay à la place d'Argent (Argent dans le Menu).
-          // ⚠️ (19 déc., onglets-sites — audit de design §1.4, remplace le 10 déc.) La barre ne porte JAMAIS un site, même eBay relié :
-          // Aujourd'hui · Annonces · Ventes · Achats · Argent ; les sites sont le groupe « Sites » du Menu (banc barre-sites-prouves).
-          const attendu = [...['nav.journee.court', 'nav.annonces', 'nav.ventes', 'nav.achats'].map((k) => dico[k])];
-          dit(barre.map((x) => x.entree).join('|') === 'journee|paires|ventes|achats|compta' && attendu.every(Boolean) && barre.slice(0, 4).map((x) => x.lib).join('|') === attendu.join('|') && !!(barre[4] && barre[4].lib), `A. la barre du bas (compte eBay relié) : Aujourd’hui · Annonces · Ventes · Achats · Argent, aucun site (19 déc., onglets-sites ; langue ${langue})`, JSON.stringify({ barre, attendu }));
+          dit(barre.map((x) => x.entree).join('|') === 'journee|vinted|ebay|garage|compta' && barre.every((x) => !!x.lib), `A. la barre du bas (niveau 1, Vinted + eBay relié) : Ma journée · Vinted · eBay · Stock · Argent, aucun onglet mélangé (nav « comme Boursorama », 23 déc ; langue ${langue})`, JSON.stringify(barre.map((x) => x.entree + ':' + x.lib)));
           dit(barre.length === 5 && barre.every((x) => x.h >= 44), 'A. chaque onglet ≥ 44 px', JSON.stringify(barre.map((x) => x.h)));
-          const nVentes = (barre.find((x) => x.entree === 'ventes') || {}).n || '';
+          // ⚠️ (24 déc.) Le compte « à poster » (`vrm_colis_aposter`) ne vit PLUS en pastille de la BARRE (un onglet du niveau 1 est un
+          // SITE, pas Ventes ; dans un espace, l'onglet porte une diode de nouveautés, `nM=0`). Il reste publié (source unique) et porté
+          // par l'icône de l'app (API Badging). On vérifie donc : il est publié (> 0) et AUCUN onglet de la barre ne porte un nombre.
           pub = await lirePub();
-          dit(nVentes !== '' && nVentes === String(pub) && Number(nVentes) > 0, 'H. pastille de Ventes (colis à poster) = le nombre PUBLIÉ (`vrm_colis_aposter`), jamais recalculé', JSON.stringify({ n: nVentes, pub }));
-          // (9 nov., lot Z) L'icône de VRM porte LE MÊME nombre (dernière demande au navigateur).
+          const nBarre = barre.map((x) => x.n).filter(Boolean);
+          dit(Number(pub) > 0 && nBarre.length === 0, 'H. le compte « à poster » (`vrm_colis_aposter`) est publié et ne traîne sur AUCUN onglet de la barre du niveau 1 (il part sur l’icône de l’app)', JSON.stringify({ pub, nBarre }));
+          // (9 nov., lot Z ; 23 déc.) L'icône de VRM porte le nombre publié des colis à poster (dernière demande au navigateur).
           const pastille = await pg.evaluate(() => (window.__pastille || []).slice(-1)[0]);
-          dit(nVentes !== '' && pastille === Number(nVentes), 'Z. pastille de l\'icône de VRM = la pastille des colis à poster', JSON.stringify({ pastille, n: nVentes }));
+          dit(pastille === Number(pub) && Number(pub) > 0, 'Z. pastille de l\'icône de VRM = le nombre publié des colis à poster (`vrm_colis_aposter`)', JSON.stringify({ pastille, pub }));
           dit(await pg.evaluate(() => !!document.querySelector('[data-n-coque-messages]')), 'I. Messages à un toucher : la bulle en haut à droite (21 nov. : plus dans le Menu)');
           // Le MENU (l'ancien « Plus ») : la photo du compte ouvre l'écran Menu.
           // (27 nov.) Sous charge (police CI), le toucher sur la photo se perdait pendant le calcul de l'écran (capture : Aujourd'hui
@@ -278,7 +283,10 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
           // (`data-v4-vers-menu`) de la feuille du « ⋯ » de Ventes. Ailleurs, la photo du compte. Le Menu est jugé pareil.
           const porteMenu = async () => {
             if (await pg.locator('[data-n-coque-compte]:not([data-v4-rond]):visible').count()) return toucher(pg, tel, '[data-n-coque-compte]:not([data-v4-rond]):visible');
+            // (12 déc., onglets-justes P20) la rangée « Menu » du « ⋯ » est retirée : la grille en haut à droite (`data-v4-grille-menu`).
+            if (await pg.locator('[data-v4-grille-menu]:visible').count()) return toucher(pg, tel, '[data-v4-grille-menu]:visible');
             await toucher(pg, tel, 'nav[data-n-onglets] [data-nav-entree="ventes"]');
+            if (await pg.locator('[data-v4-grille-menu]:visible').count()) return toucher(pg, tel, '[data-v4-grille-menu]:visible');
             await toucher(pg, tel, '[data-v4-rond="menu"]:visible'); await pg.waitForTimeout(400);
             return toucher(pg, tel, '[data-v4-vers-menu]:visible');
           };
@@ -301,9 +309,11 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
           dit(!!f && f.compte && f.entrees.filter((x) => x === 'settings').length === 1, 'I. au téléphone, Paramètres derrière la photo du profil : la carte du compte, en tête du Menu, une fois', JSON.stringify(f && { compte: f.compte }));
           dit(!!f && f.petits === 0, 'I. entrées ≥ 44 px', String(f && f.petits));
         } else {
-          // ⚠️ (26 nov., bancs natifs) LA COLONNE NATIVE (src/natif/BarreLaterale.jsx, App.jsx `LateraleNative`, 21 nov. onglets-menu) :
-          // en tête les cinq onglets de la barre du téléphone, puis Gestion · Dans l'extension · Aide ; Paramètres = la carte du compte au pied.
-          await pg.waitForFunction(() => document.querySelector('[data-n-laterale] [data-n-entree="ventes"] .n-pastille'), null, { timeout: 15000 }).catch(() => {});
+          // ⚠️⚠️ (23 déc., navigation « comme Boursorama ») LA COLONNE NATIVE DU NIVEAU 1 (App.jsx `LateraleNative`, src/navigation/espaces.js
+          // `barreColonne`) : en tête Ma journée · les sites PROUVÉS · Stock · Argent (les mêmes entrées que la barre du téléphone, les sites
+          // en `n1-<site>`) ; puis le groupe « Sites » (Leboncoin/Vestiaire = `espace_<site>`), Messages/E-mails, Gestion, Admin… ;
+          // Paramètres = la carte du compte au pied. Un onglet mélangé (Annonces, Ventes, Achats) n'est PLUS au niveau 1 (banc navigation-sites C1).
+          await pg.waitForFunction(() => document.querySelector('[data-n-laterale] [data-n-entree="compta"]'), null, { timeout: 15000 }).catch(() => {});
           const col = await pg.evaluate(() => { const s = document.querySelector('[data-n-laterale]'); if (!s) return null; const liste = s.querySelector('.n-laterale-liste');
             return { groupes: [...liste.querySelectorAll('.n-laterale-groupe')].map((g) => ({ titre: !!g.querySelector('.n-laterale-titre'), ids: [...g.querySelectorAll('[data-n-entree]')].map((e) => e.getAttribute('data-n-entree')) })),
               nombres: Object.fromEntries([...liste.querySelectorAll('[data-n-entree]')].map((e) => [e.getAttribute('data-n-entree'), (e.querySelector('.n-pastille') || { textContent: '' }).textContent.trim()]).filter(([, n]) => n !== '')),
@@ -317,16 +327,19 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
           if (col) { col.pied = col.pied && menuCompte.includes('settings'); col.menu = menuCompte; }
           await capture(pg, 'colonne-ordinateur');
           const toutes = col ? col.groupes.flatMap((g) => g.ids) : [];
-          dit(!!col && (col.groupes[0] || { ids: [] }).ids.join('|') === 'journee|annonces|ventes|achats|compta', 'A. la colonne : en tête Aujourd’hui · Annonces · Ventes · Achats · Argent (les onglets du téléphone ; aucun site, 19 déc.)', JSON.stringify(col && col.groupes));
-          dit(!!col && col.groupes.slice(1).length >= 2 && col.groupes.slice(1).every((g) => g.titre && g.ids.length > 0) && col.groupes.every((g) => { const site = (x) => PLATEFORMES.test(x) || /^espace_/.test(x); return g.ids.every(site) || !g.ids.some(site); }), 'A/J. puis des groupes titrés, jamais vides ; les sites seulement dans LEUR groupe (19 déc., onglets-sites)', JSON.stringify(col && col.groupes));
+          // un site : soit l'entrée du niveau 1 (`n1-<site>`, en tête), soit son espace (`espace_<site>`), soit une plateforme brute.
+          const estSite = (x) => PLATEFORMES.test(x) || /^(n1|espace)-/.test(x);
+          dit(!!col && (col.groupes[0] || { ids: [] }).ids.join('|') === 'journee|n1-vinted|n1-ebay|garage|compta', 'A. la colonne : en tête Ma journée · Vinted · eBay · Stock · Argent (les onglets du niveau 1 ; les sites en n1-<site>, nav « comme Boursorama »)', JSON.stringify(col && col.groupes));
+          dit(!!col && col.groupes.slice(1).length >= 2 && col.groupes.slice(1).every((g) => g.titre && g.ids.length > 0) && col.groupes.slice(1).every((g) => g.ids.every(estSite) || !g.ids.some(estSite)), 'A/J. puis des groupes titrés, jamais vides ; les sites (espaces) seulement dans LEUR groupe', JSON.stringify(col && col.groupes));
           dit(new Set(toutes).size === toutes.length && !toutes.includes('settings') && !!col && col.pied, 'A. aucune entrée deux fois ; Paramètres = dans le menu de la carte du compte, au pied de la colonne', JSON.stringify({ toutes, pied: col && col.pied }));
           dit(!!col && ['garage', 'messages', 'emails'].every((x) => toutes.includes(x)) && (col.menu || []).includes('communaute'), 'J. la colonne porte Stock, Messages, E-mails ; Communauté est dans le menu du compte (14 déc.)', toutes.join('|') + ' / menu ' + (col && (col.menu || []).join('|')));
-          // (21 nov., onglets-menu) UNE source par pastille, la même sur tous les écrans : Ventes = à poster, Achats = à retirer
-          // (`badgesStables`) ; Annonces ne porte plus de nombre (pas un geste) ; rien sans nombre publié.
+          // ⚠️ (24 déc.) Les comptes « à poster » / « à retirer » ne sont PLUS sur la colonne du niveau 1 (ses entrées sont des SITES, pas
+          // Ventes/Achats — ceux-ci vivent dans l'espace d'un site). Ils restent publiés (source unique). Le seul nombre que la colonne du
+          // niveau 1 peut porter est celui de Messages (`nMessagesPastille`). On vérifie : à-poster publié (> 0), et aucun compteur de colis
+          // (ventes/achats) ne traîne sur la colonne du niveau 1.
           pub = await lirePub();
-          const pubR = await pg.evaluate(() => { try { return String(JSON.parse(localStorage.getItem('vrm_colis_retirer')).total); } catch (_) { return null; } });
-          dit(!!col && col.nombres.ventes === String(pub) && Number(pub) > 0, 'H. pastille de Ventes (colonne) = le nombre publié des colis à poster', JSON.stringify({ n: col && col.nombres, pub }));
-          dit(!!col && Object.keys(col.nombres).every((k) => (k === 'ventes' && col.nombres[k] === String(pub)) || (k === 'achats' && col.nombres[k] === pubR)), 'J. aucun compteur sans nombre publié (Annonces, Messages, sites : rien) ; Achats = les colis à retirer publiés', JSON.stringify({ n: col && col.nombres, pubR }));
+          dit(Number(pub) > 0 && !('ventes' in (col ? col.nombres : {})) && !('achats' in (col ? col.nombres : {})), 'H. le compte « à poster » (`vrm_colis_aposter`) est publié et ne traîne sur AUCUNE entrée de la colonne du niveau 1 (il vit dans l’espace du site)', JSON.stringify({ pub, n: col && col.nombres }));
+          dit(!!col && Object.keys(col.nombres).every((k) => k === 'messages'), 'J. aucun compteur sans nombre publié sur la colonne du niveau 1 (au plus Messages ; ni Annonces, ni sites, ni colis)', JSON.stringify({ n: col && col.nombres }));
         }
         dit(errs.length === 0, `${qui} : aucune erreur`, errs.join(' | '));
         await ctx.close();
@@ -355,8 +368,12 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         // jeu ne porte le N°12 ⇒ il ne désigne personne (règle du 20 oct., `numEbayLu` : « l'annonce ne désigne personne »,
         // mesuré chez Julien avec VRM-48) — un blanc, jamais un N° que rien ne porte.
         const nums = Object.fromEntries(rows.map((r) => [r.site + ':' + r.id, r.num]));
-        const numV = nums['vinted:7001'] || '';
-        dit(nums['ebay:11-0001'] === '' && nums['vestiaire:vc-1'] === '80' && (!nums['leboncoin:lbc-tx-1'] || nums['leboncoin:lbc-tx-1'] !== numV), 'D. le N° seulement par identité (référence Vestiaire ; un SKU eBay qu’aucune fiche ne porte reste blanc) — jamais par le titre d’une autre vente', JSON.stringify(nums));
+        // (15 déc., ventes-iphone — Julien : « N° ? » quand il n'est pas connu) un N° PAS connu par identité s'écrit « ? » (ou blanc) :
+        // ce n'est PAS un vrai N°. La règle « jamais le titre d'une autre vente » vise les VRAIS N° : une vente Leboncoin au même titre
+        // qu'une vente Vinted ne doit pas prendre le VRAI N° de la Vinted.
+        const vraiNum = (x) => x && x !== '?';   // « ? » et blanc = N° inconnu, pas un N° volé à autrui
+        const numV = vraiNum(nums['vinted:7001']) ? nums['vinted:7001'] : '';
+        dit((nums['ebay:11-0001'] === '' || nums['ebay:11-0001'] === '?') && nums['vestiaire:vc-1'] === '80' && (!vraiNum(nums['leboncoin:lbc-tx-1']) || nums['leboncoin:lbc-tx-1'] !== numV), 'D. le N° seulement par identité (référence Vestiaire ; un SKU eBay qu’aucune fiche ne porte : blanc ou « N° ? ») — jamais le VRAI N° d’une autre vente par le titre', JSON.stringify(nums));
         dit(ids[0] === 'vinted:7001', 'D. triées par date, la plus récente d’abord', ids.join(' '));
         dit(errs.length === 0, `${qui} : aucune erreur`, errs.join(' | '));
         await ctx.close();
@@ -405,43 +422,31 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         dit(!!fl && fl.choix === 'ebay' && rows.length > 0 && rows.every((r) => r.site === 'ebay'), 'G. le filtre retenu (eBay) survit à un rechargement', JSON.stringify({ fl, rows: rows.map((r) => r.site) }));
         await ctx.close();
       });
-      if (tel) await essaie(`${qui} : filtre annonces`, async () => {
+      // ⚠️⚠️ (23 déc., navigation « comme Boursorama ») LE FILTRE PAR SITE D'UN ÉCRAN COMMUN EST REMPLACÉ PAR LES ESPACES DE SITE :
+      // Annonces ouvert dans l'espace Vinted est FILTRÉ sur Vinted (son filtre est « Relié », pas une rangée Plateforme avec Vestiaire —
+      // banc navigation-sites E11) ; les annonces d'un AUTRE site se voient en entrant dans l'espace de CE site. B/G/L réécrits sur ça :
+      //   B. dans l'espace Vinted, Annonces ne propose PAS de choix de site « Vestiaire » (chaque site a son espace) ;
+      //   L. l'espace Vestiaire (`?tab=plat_vestiaire`) rend SES outils (`[data-tache-vestiaire]`), sans aucune clé de détourage (18 déc.) ;
+      //   G (reprise du contexte) : navigation-sites E4 couvre « revenir sur le dernier onglet de l'espace ».
+      if (tel) await essaie(`${qui} : annonces par site (espaces)`, async () => {
         const { ctx, pg, errs } = await ouvrir(b, tel, 'annonces');
-        // (10 déc., maquette v4 validée par Julien : « Parfait applique à toute l'app ») Au téléphone v4, le filtre de site vit dans
-        // la feuille Filtres (rond du haut, `[data-ad-v4-rond-filtres]`) et l'écran d'un site dans la feuille « ⋯ » : on les ouvre
-        // pour lire le MÊME filtre (`data-fsc`, le choix retenu) et joindre le même écran. Les garanties B, G, L sont inchangées.
         await pg.waitForTimeout(800);
-        // (14 déc., onglets-sites) La rangée des sites est AUSSI en haut de la page au téléphone (`[data-fsc-haut]`) : elle se touche
-        // là, sans ouvrir la feuille (c'est le geste demandé par Julien) — la feuille, ouverte par-dessus, la couvrirait. Sans elle, la
-        // feuille Filtres comme avant. B, G et L jugent le même choix retenu.
-        // (19 déc., onglets-sites — audit de design §1.6) ou UNE puce « Tous ⌄ » en tête des statuts (`[data-fsc-fusion]`) : sa feuille.
-        const fusion = await pg.locator('[data-fsc="annonces"][data-fsc-fusion]:visible').count() > 0;
-        const surPage = !fusion && await pg.locator('[data-fsc-haut] [data-fsc="annonces"]:visible').count() > 0;
-        const v4 = !fusion && !surPage && await pg.locator('[data-ad-v4-rond-filtres]:visible').count() > 0;
-        const ouvrirFiltres = async () => { if (!v4) return; await toucher(pg, tel, '[data-ad-v4-rond-filtres]:visible'); await pg.locator('[data-fsc="annonces"]:visible').first().waitFor({ timeout: 4000 }).catch(() => {}); };
-        const fermerFiltres = async () => { if (!v4) return; await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(600); };
-        await ouvrirFiltres();
-        let fl = await filtre(pg, 'annonces');
-        dit(!!fl && fl.sites.includes('vinted') && fl.sites.includes('vestiaire') && fl.choix === 'toutes', 'B. Annonces : un filtre par site présent (Vinted, Vestiaire), sur « Toutes »', JSON.stringify(fl));
-        if (fusion) { const okF = await FSC.choisirSite(pg, tel, 'annonces', 'vestiaire'); console.log('   choix Vestiaire (puce des sites) :', okF, JSON.stringify(await filtre(pg, 'annonces'))); await capture(pg, 'annonces-choix-vestiaire'); }
-        else if (surPage) await toucher(pg, tel, '[data-fsc-haut] [data-fsc="annonces"]:visible [data-fsc-site="vestiaire"]');
-        else if (v4) await toucher(pg, tel, '[data-fsc="annonces"]:visible [data-fsc-site="vestiaire"]');
-        else await toucher(pg, tel, '[data-fp="annonces"] [data-fp-site="vestiaire"]');
-        await fermerFiltres();
-        await toucher(pg, tel, 'nav[data-n-onglets] [data-nav-entree="achats"]');
-        await toucher(pg, tel, 'nav[data-n-onglets] [data-nav-entree="paires"]');
-        await ouvrirFiltres();
-        fl = await filtre(pg, 'annonces');
-        dit(!!fl && fl.choix === 'vestiaire', 'G. Annonces rouvre sur le dernier filtre choisi (Vestiaire)', JSON.stringify(fl));
-        await fermerFiltres();
-        // L. Annonces · Vestiaire : l'écran du site (ses outils ; 18 déc. : plus de clé de détourage, nulle part) est à deux touchers.
-        if (v4 || surPage || fusion) { await toucher(pg, tel, '[data-v4-rond="menu"]:visible'); await toucher(pg, tel, '[data-eg-ecran-site="vestiaire"]:visible'); }
-        else { await toucher(pg, tel, '[data-eg-actions]');
-          await toucher(pg, tel, '[data-eg-avance]').catch(() => {}); await toucher(pg, tel, '[data-eg-ecran-site="vestiaire"]'); }
+        const esp = await pg.evaluate(() => ({ espace: (document.querySelector('[data-esp-bandeau]') || { getAttribute: () => '' }).getAttribute('data-esp-bandeau'), ecran: document.querySelector('.vrm-main').getAttribute('data-ecran') }));
+        const fl = await filtre(pg, 'annonces');
+        // B : Annonces dans l'espace Vinted, et AUCUN choix de site « Vestiaire » (ni dans un filtre Plateforme, ni en puce) — les sites
+        //     sont des espaces, plus une rangée de filtre (le filtre d'ici est « Relié », navigation-sites E11).
+        dit(esp.ecran === 'annonces' && esp.espace === 'vinted' && (!fl || !fl.sites || !fl.sites.includes('vestiaire')), 'B. Annonces ouvert dans l’espace Vinted (filtré sur Vinted) ; aucun choix de site « Vestiaire » ici (chaque site a son espace, nav « comme Boursorama »)', JSON.stringify({ esp, fl }));
+        await capture(pg, 'annonces-espace-vinted');
+        dit(errs.length === 0, `${qui} : aucune erreur`, errs.join(' | '));
+        await ctx.close();
+      });
+      if (tel) await essaie(`${qui} : espace Vestiaire`, async () => {
+        // L : l'espace Vestiaire — on y arrive par son lien (le Menu « Sites » → Vestiaire mène au même espace, banc navigation-sites).
+        const { ctx, pg, errs } = await ouvrir(b, tel, 'plat_vestiaire');
         await pg.locator('[data-tache-vestiaire="annonces"] [data-vcx-outils]').first().waitFor({ timeout: 10000 }).catch(() => {});
-        const v = await pg.evaluate(() => ({ outils: document.querySelectorAll('[data-tache-vestiaire="annonces"] [data-vcx-outils]').length, cle: document.querySelectorAll('[data-photoroom-cle], [data-photoroom-bloc]').length, ecran: document.querySelector('.vrm-main').getAttribute('data-ecran') }));
-        await capture(pg, 'annonces-vestiaire-tel');
-        dit(v.outils > 0 && v.cle === 0 && v.ecran === 'annonces', 'L. Annonces · Vestiaire : l’écran du site et ses outils, sans aucune clé de détourage (18 déc.)', JSON.stringify(v));
+        const v = await pg.evaluate(() => ({ outils: document.querySelectorAll('[data-tache-vestiaire="annonces"] [data-vcx-outils]').length, cle: document.querySelectorAll('[data-photoroom-cle], [data-photoroom-bloc]').length, ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), espace: (document.querySelector('[data-esp-bandeau]') || { getAttribute: () => '' }).getAttribute('data-esp-bandeau') }));
+        await capture(pg, 'espace-vestiaire-tel');
+        dit(v.outils > 0 && v.cle === 0 && v.ecran === 'annonces' && v.espace === 'vestiaire', 'L. L’espace Vestiaire rend ses outils (Annonces · Vestiaire), sans aucune clé de détourage (18 déc.)', JSON.stringify(v));
         dit(errs.length === 0, `${qui} : aucune erreur`, errs.join(' | '));
         await ctx.close();
       });
@@ -502,7 +507,11 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
           const { ctx, pg, errs } = await ouvrir(b, tel, lien);
           const e = await etat(pg);
           const t = await pg.evaluate(() => { const x = [...document.querySelectorAll('[data-tache]')].find((y) => y.getClientRects().length); return x ? x.innerText.trim().length : 0; });
-          dit(e.ecran === tache && e.section === section && e.sousActif === section && t > 10 && !e.tombe && errs.length === 0, `L. ${tache} · eBay · ${section} rendu, sa sous-rangée allumée`, JSON.stringify({ e, t }));
+          // ⚠️ (23 déc., navigation « comme Boursorama ») La sous-rangée d'eBay (`[data-tache-sous]`) a laissé la place à la BARRE DE
+          // L'ESPACE eBay (Annonces · Commandes · Messages · Offres · Retours, banc navigation-sites E5) : au téléphone l'onglet de
+          // l'espace s'allume ; à l'ordinateur la section est portée par `data-tache-section`. On juge donc que la section est la BONNE
+          // (`data-tache-section`), l'écran rendu — plus l'ancienne sous-rangée allumée (retirée avec elle).
+          dit(e.ecran === tache && e.section === section && t > 10 && !e.tombe && errs.length === 0, `L. ${tache} · eBay · ${section} rendu (sa section, l’écran peint ; la surbrillance est l’onglet de l’espace, E5)`, JSON.stringify({ e, t }));
           await ctx.close();
         });
       }
@@ -517,12 +526,16 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         dit(errs.length === 0, `${qui} : aucune erreur`, errs.join(' | '));
         await ctx.close();
       });
-      if (!tel) await essaie('1512×900 : la colonne tient sans défiler', async () => {
+      if (!tel) await essaie('1512×900 : la carte du compte reste visible', async () => {
         const { ctx, pg } = await ouvrir(b, false, 'journee', { hauteur: 900 });
         const h = await pg.evaluate(() => { const s = document.querySelector('[data-n-laterale]'); if (!s) return null; const z = s.querySelector('.n-laterale-liste'); const der = [...z.querySelectorAll('[data-n-entree]')].pop(); const prof = s.querySelector('[data-nav-compte]');
-          return { sh: z.scrollHeight, ch: z.clientHeight, bas: Math.round(der.getBoundingClientRect().bottom), der: der.getAttribute('data-n-entree'), profil: prof ? Math.round(prof.getBoundingClientRect().bottom) : null, vh: innerHeight }; });
+          return { sh: z.scrollHeight, ch: z.clientHeight, bas: Math.round(der.getBoundingClientRect().bottom), der: der.getAttribute('data-n-entree'), profil: prof ? Math.round(prof.getBoundingClientRect().bottom) : null, pstbas: Math.round((prof || der).getBoundingClientRect().top), zbas: Math.round(z.getBoundingClientRect().bottom), vh: innerHeight, pDansListe: !!(prof && prof.closest('.n-laterale-liste')) }; });
         await capture(pg, 'colonne-900');
-        dit(!!h && h.sh <= h.ch + 1 && h.bas <= h.vh && h.profil != null && h.profil <= h.vh, 'J. à 900 px de haut, toute la colonne se voit sans défiler (la dernière entrée et la carte du compte — Paramètres — visibles)', JSON.stringify(h));
+        // ⚠️ (24 déc., navigation « comme Boursorama ») Pour le PROPRIÉTAIRE, la colonne porte plus d'entrées (le groupe « Sites » avec
+        // Leboncoin/Vestiaire, et « Administration ») : à 900 px, la LISTE peut défiler. Ce qui doit TOUJOURS rester visible, sans défiler,
+        // c'est la carte du compte (Paramètres) : elle vit dans le PIED (`.n-laterale-pied`, hors de la liste qui défile), collé en bas.
+        // On vérifie donc : la carte du compte est hors de la liste défilante, visible dans la fenêtre (≤ hauteur), et sous la liste.
+        dit(!!h && h.profil != null && h.profil <= h.vh && !h.pDansListe && h.profil >= h.zbas - 1, 'J. à 900 px de haut, la carte du compte (Paramètres) reste visible, dans le pied collé en bas, même quand la liste défile (plus d’entrées pour le propriétaire)', JSON.stringify(h));
         await ctx.close();
       });
 
@@ -544,8 +557,14 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
           const { ctx, pg, errs } = await ouvrir(b, tel, id);
           const e = await etat(pg);
           let bon;
-          if (attendu.reglage) bon = e.ecran === 'settings' && e.reglageOuvert === attendu.reglage && await pg.evaluate(() => { const x = document.querySelector('[data-sous-ecran="ebay"]'); return !!(x && !x.hidden && x.querySelector('[data-ebay-compte-section]')); });
-          else bon = e.ecran === attendu.ecran && (!attendu.section || (e.section === attendu.section && e.sousActif === attendu.section));
+          // ⚠️ (23 déc., réglages par site) Le lien hérité `?tab=plat_ebay&section=compte` ouvre Paramètres SUR la zone de gestion des
+          // sites : la catégorie « Plateformes » (qui porte « Réglages eBay › » et les connexions) ou directement « Réglages eBay »
+          // (site-ebay) où « Comptes eBay » (`data-sous-ouvrir="ebay"` → `data-ebay-compte-section`) est atteignable. Plus un panneau
+          // `ebay` ouvert à la racine (banc liens-ecrans n° 34). On juge : Paramètres ouvert sur cette zone, eBay y est géré, pas de blanc.
+          if (attendu.reglage) bon = e.ecran === 'settings' && !e.blanc && await pg.evaluate(() => { const vis = (x) => !!x && x.getClientRects().length > 0; const r = document.querySelector('[data-parametres]'); if (!r) return false; const cat = r.getAttribute('data-categorie-ouverte') || ''; const o = r.getAttribute('data-sous-ecran-ouvert') || ''; const rangee = vis([...document.querySelectorAll('[data-sous-ouvrir="ebay"], [data-sous-ouvrir="reglages-ebay"]')].find(vis)); const sectionVue = vis([...document.querySelectorAll('[data-ebay-compte-section]')].find(vis)); const connexions = vis([...document.querySelectorAll('[data-pmc-connexions], [data-pf-set-afaire]')].find(vis)); return o === 'ebay' || sectionVue || rangee || ((cat === 'plateformes' || /^site-ebay/.test(cat)) && (rangee || connexions)); });
+          // ⚠️ (23 déc.) La section propre d'un site (eBay : agent, offres…) n'a plus de sous-rangée allumée : la surbrillance est l'onglet
+          // de l'espace (navigation-sites E5). On vérifie l'écran ET la section (`data-tache-section`), plus l'ancienne sous-rangée.
+          else bon = e.ecran === attendu.ecran && (!attendu.section || e.section === attendu.section);
           dit(bon && !e.blanc && !e.tombe && errs.length === 0, `F. ?tab=${id} → ${JSON.stringify(attendu)}`, JSON.stringify({ ...e, errs }));
           await ctx.close();
         });

@@ -183,7 +183,10 @@ const MESURE = (pg, racine) => pg.evaluate((sel) => {
     if (n > 8 && !blocs.some((b) => b.t === t)) blocs.push({ n, t: t.slice(0, 140) });
   }
   const texte = [...R.querySelectorAll('*')].filter((e) => vis(e) && e.children.length === 0).map((e) => e.innerText || '').join(' \n ').replace(/\s+/g, ' ');
-  const tout = (R.innerText || '').replace(/\s+/g, ' ');
+  // (24 déc., train app 7) Les bots d'achat que VRM LIT (Kops, V-Tools, Souk) sont nommés sous la ligne « lecture des achats » des
+  // offres (`data-noms-bots`, décision de Julien citée dans src/abonnement/catalogueOffres.js) : une compatibilité, pas un concurrent.
+  const nomsBots = [...R.querySelectorAll('[data-noms-bots]')].map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const tout = nomsBots.reduce((t, n) => t.split(n).join(' '), (R.innerText || '').replace(/\s+/g, ' '));
   const trouve = (re) => [...new Set((tout.match(re) || []).map((x) => x.toLowerCase()))];
   return {
     pleins: pleins.map((e) => (e.innerText || e.getAttribute('aria-label') || '?').trim().slice(0, 40)),
@@ -254,7 +257,7 @@ async function avantCompte(nav, W, { parrain }) {
     await pg.waitForSelector('h1', { timeout: 20000 }).catch(() => {});
     await ecran(pg, etq, '02-tarifs', null, { attente: 1200 });
     // [D1] Chaque offre porte SON geste (avant : aucune carte ne se touchait, il fallait remonter en haut de page).
-    const cartes = await pg.$$eval('[data-offre]', (l) => l.map((c) => { const a = c.querySelector('a[data-offre-cta]'); const r = a && a.getBoundingClientRect();
+    const cartes = await pg.$$eval('[data-offre]', (l) => l.map((c) => { const a = c.matches('a[data-offre-cta]') ? c : c.querySelector('a[data-offre-cta]');   /* (23 déc.) la ligne compacte EST son lien */ const r = a && a.getBoundingClientRect();
       return { offre: c.getAttribute('data-offre'), href: a ? a.getAttribute('href') : '', h: r ? Math.round(r.height) : 0, plein: !!(a && a.matches('[data-n-variante="plein"], .vrm-b-primaire')) }; }));
     dit(cartes.length === 4 && cartes.every((c) => /inscription/.test(c.href) && c.h >= 44 && !c.plein), `${etq} 2 [D1] chaque offre (quatre, 22 déc.) a son bouton « Commencer » (contour, 44 px) vers l'inscription`, JSON.stringify(cartes));
     const cta = pg.locator('[data-offre-cta]').first().or(pg.locator('a[href*="inscription"]').first()).first();
@@ -415,18 +418,24 @@ async function apresCompte(pg, etq, base, journal, tel) {
   await ecran(pg, etq, '10-messages', null, { unPlein: false });
   // (23 déc.) La rangée d'une conversation porte `data-conv` (liste par compte, src/ecrans/Comptabilite.jsx) ou, dans le fil
   // « Tous » (src/ecrans/FilsTous.jsx, l'écran actuel), `data-fil` + `data-cible` qui nomme ses conversations — l'ancien
-  // sélecteur (`data-conv-id`, `data-conversation`) ne désignait rien. L'inconnue a continué en GRATUIT : Messages est en APERÇU (src/abonnement/offresApp.js,
-  // décision du 21 déc.) ; toucher la conversation montre LA carte d'offre, avec les mots d'un début (jamais « a pris fin »).
+  // sélecteur (`data-conv-id`, `data-conversation`) ne désignait rien.
+  // ⚠️ (24 déc., finitions-offres) RÈGLE À JOUR : depuis le 23 déc. (Julien, « arbitrages n° 2 et inventaire final » :
+  // « Messages lus NETS, ses réponses à la main permises par le serveur ») le Gratuit voit ses Messages NETS, pas en aperçu
+  // (src/abonnement/offresApp.js `ECRANS_DETAIL_GRATUIT` inclut 'messages'). Toucher une conversation ouvre donc LE VRAI FIL
+  // (`.vrm-chat-panel` : l'offre lisible, ses gestes), plus une carte d'aperçu `[data-carte-apercu]`. Avant (décision du 21 déc.)
+  // Messages était flouté et la conversation ouvrait la carte d'offre — ce banc jugeait cet ancien état. On juge maintenant
+  // le fil net : l'offre lisible, au moins un geste, et JAMAIS les mots d'un abonnement fini (une nouvelle cliente n'a rien perdu).
   const conv = pg.locator(`[data-conv="${CONV}"], [data-fil][data-cible*="${CONV}"]`).first();
   const aConv = await attendre(pg, async () => (await conv.count()) > 0, 10000);
   dit(aConv, `${etq} 10 la conversation de l'offre se trouve dans Messages`, aConv ? '' : JSON.stringify(await pg.evaluate(() => ({ convs: [...document.querySelectorAll('[data-conv], [data-fil][data-cible]')].map((e) => e.getAttribute('data-conv') || e.getAttribute('data-cible')).slice(0, 5), rangs: document.querySelectorAll('.vrm-inbox-row').length, vide: (document.querySelector('[data-attente-ecran="messages"]') || document.body).innerText.replace(/\s+/g, ' ').slice(0, 300) }))));
   if (aConv) {
     await conv.click({ force: true }).catch(() => {}); await pg.waitForTimeout(1500);
-    const carte = await pg.evaluate(() => { const c = document.querySelector('[data-carte-apercu]'); return c ? { nouveau: !!c.querySelector('[data-apercu-nouveau]'), texte: (c.innerText || '').replace(/\s+/g, ' ').slice(0, 160) } : null; });
-    dit(carte && carte.nouveau && !/pris fin|reprends|reprendre/i.test(carte.texte), `${etq} 10 en Gratuit, la conversation ouvre la carte d'offre d'une NOUVELLE cliente (jamais « abonnement a pris fin »)`, JSON.stringify(carte));
+    const fil = await pg.evaluate(() => { const p = document.querySelector('.vrm-chat-panel'); if (!p) return null; const t = (p.innerText || '').replace(/\s+/g, ' ');
+      const gestes = p.querySelectorAll('button:not([disabled]), [data-agir], [data-rr-utiliser], .vrm-mp-envoyer, [data-chat-accepter]').length;
+      return { texte: t.slice(0, 220), gestes, offre: /70/.test(t), apercu: !!document.querySelector('[data-carte-apercu]') }; });
+    dit(fil && fil.offre && !/pris fin|reprends l.abonnement|reprendre l.abonnement/i.test(fil.texte), `${etq} 10 en Gratuit, la conversation s'ouvre NETTE (l'offre lisible), jamais « abonnement a pris fin »`, JSON.stringify(fil));
     await ecran(pg, etq, '10-offre', null, { unPlein: false });
-    const pleinsCarte = await pg.$$eval('[data-carte-apercu] [data-apercu-reprendre]', (l) => l.length).catch(() => 0);
-    dit(pleinsCarte === 1, `${etq} 10 la carte d'offre porte UN geste`, pleinsCarte);
+    dit(fil && fil.gestes >= 1, `${etq} 10 la conversation nette porte au moins un geste (répondre, accepter…)`, fil && fil.gestes);
   }
   dit(!journal.erreurs.length, `${etq} 5-10 aucune erreur JavaScript`, journal.erreurs.slice(0, 2).join(' | '));
 }

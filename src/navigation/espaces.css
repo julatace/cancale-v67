@@ -1,0 +1,91 @@
+/* ── src/navigation/espaces.css — les espaces de site (23 déc. 2026, navigation « comme Boursorama ») ─────────────────────────────
+   La couleur d'un site est un REPÈRE (pastille 10 px, filet de 2 px qui s'éteint vers la droite), jamais un aplat. Nuit : les teintes
+   des maquettes validées (teal Vinted #5EC8CF, eBay #8FA8D6) ; jour : les mêmes, foncées pour tenir 3:1 sur le gris clair. */
+@layer vrm-natif {
+  :root {
+    --vrm-site-vinted: #0E8E97; --vrm-site-ebay: #4E6CA6; --vrm-site-leboncoin: var(--n-encre-2, #555555);   /* (24 déc., Julien : aucun orange, « lbc » monochrome) */ --vrm-site-vestiaire: #7A746B;
+  }
+  :root[data-theme="dark"] {
+    --vrm-site-vinted: #5EC8CF; --vrm-site-ebay: #8FA8D6; --vrm-site-leboncoin: var(--n-encre-2, #A1A1A6); --vrm-site-vestiaire: #B9B4AC;
+  }
+  .vrm-esp-point { display: inline-block; flex: none; border-radius: 50%; }
+
+  /* La tête d'un espace (téléphone). ⚠️ (24 déc., Julien : « pas de petit onglet Vinted, pas de pilules des autres sites ; en haut : ‹
+     + le titre de l'écran ») : ‹ · (ressort) · ⋯ ; le filet (seul repère de site) dessous. Le nom du site et les pilules des autres
+     sites (`.vrm-esp-nom`, `.vrm-esp-autre`) sont RETIRÉS — le titre est le grand titre de la coque (TeteNative). Ne pas les remettre. */
+  .vrm-esp-bandeau { position: relative; padding: calc(env(safe-area-inset-top, 0px) + 6px) 22px 0;   /* la gouttière du téléphone (22, onglets-v3 V10) */ background: var(--n-fond); }
+  .vrm-esp-ligne { display: flex; align-items: center; gap: 8px; min-height: 48px; }
+  .vrm-esp-retour, .vrm-esp-plus { flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
+    border: 0; background: transparent; color: var(--n-encre); border-radius: 22px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .vrm-esp-plus { border: 1px solid var(--n-bord-controle); width: 44px; height: 44px; margin: 0; }
+  .vrm-esp-retour:active, .vrm-esp-plus:active { transform: scale(.96); }
+  .vrm-esp-ressort { flex: 1 1 auto; }
+  .vrm-esp-filet { height: 2px; margin: 4px -22px 0; background: linear-gradient(90deg, var(--vrm-esp-couleur), transparent 70%); }
+  .vrm-esp-bandeau[data-esp-bandeau="vinted"] { --vrm-esp-couleur: var(--vrm-site-vinted); }
+  .vrm-esp-bandeau[data-esp-bandeau="ebay"] { --vrm-esp-couleur: var(--vrm-site-ebay); }
+  .vrm-esp-bandeau[data-esp-bandeau="leboncoin"] { --vrm-esp-couleur: var(--vrm-site-leboncoin); }
+  .vrm-esp-bandeau[data-esp-bandeau="vestiaire"] { --vrm-esp-couleur: var(--vrm-site-vestiaire); }
+
+  /* L'entrée dans un espace : une poussée latérale courte (la tête et la barre), l'écran en fondu. Mouvement réduit : fondu seul. */
+  @keyframes vrm-esp-pousse { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes vrm-esp-revient { from { transform: translateX(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes vrm-esp-fondu { from { opacity: 0; } to { opacity: 1; } }
+  .vrm-esp-bandeau[data-esp-sens="entree"] .vrm-esp-ligne, [data-barre-espace][data-esp-sens="entree"] { animation: vrm-esp-pousse 220ms cubic-bezier(.2,.8,.2,1) both; }
+  [data-barre-n1][data-esp-sens="sortie"] { animation: vrm-esp-revient 220ms cubic-bezier(.2,.8,.2,1) both; }
+  @media (prefers-reduced-motion: reduce) {
+    .vrm-esp-bandeau[data-esp-sens="entree"] .vrm-esp-ligne, [data-barre-espace][data-esp-sens="entree"], [data-barre-n1][data-esp-sens="sortie"] { animation: vrm-esp-fondu 160ms linear both; }
+  }
+
+  /* Les onglets d'un site au niveau 1 : la pastille de sa couleur sous l'icône (un repère). */
+  [data-n1-site] { position: relative; }
+  /* La colonne de l'ordinateur, dans un espace : « ‹ · pastille · nom ». */
+  .vrm-esp-lat-retour { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px; margin: 2px 0 0;   /* la tête de l’espace a la hauteur de celle du niveau 1 (rien ne saute, onglets-v3 V1) */ border: 0; border-radius: 10px;
+    background: transparent; color: var(--n-encre); font: 700 17px/1.2 var(--n-police); text-align: left; cursor: pointer; }
+  .vrm-esp-lat-retour:hover { background: var(--n-appui); }
+  .vrm-esp-lat-retour .vrm-esp-lat-f { font-size: 22px; line-height: 1; color: var(--n-encre-2); }
+  .vrm-esp-lat-filet { height: 2px; margin: 0 12px 6px; background: linear-gradient(90deg, var(--vrm-esp-couleur), transparent 70%); }
+}
+@layer vrm-natif {
+  .vrm-n1-site-ic { position: relative; display: inline-flex; }
+  .vrm-n1-site-ic > .vrm-esp-point { position: absolute; right: -3px; bottom: 0; box-shadow: 0 0 0 2px var(--n-barre, var(--n-fond)); }
+}
+@layer vrm-natif {
+  /* Dans un espace, la tête de la colonne est le retour seul (la marque revient au niveau 1). */
+  [data-esp-lat] { flex: 1 1 auto; min-width: 0; }
+  [data-n-reduite="1"] .vrm-esp-lat-retour > span:last-child { display: none; }
+}
+@layer vrm-natif {
+  /* À 3 onglets, le « − » se voit éteint (il ne retire plus rien : jamais moins de 3). */
+  [data-mb-seul] > .n-ordre-rond { opacity: .35; pointer-events: none; }
+}
+@layer vrm-natif {
+  /* (23 déc., retour du coordinateur) « ‹ • Vinted » et le « + » ne se touchent jamais : 12 px entre eux, le « + » en disque seul. */
+  .vrm-esp-lat-tete { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; }
+  .vrm-esp-lat-tete .vrm-esp-lat-plus { flex: 0 0 auto; width: 44px; min-width: 44px; padding: 0; justify-content: center; }
+}
+@layer vrm-natif {
+  /* (23 déc.) La barre du niveau 1 en attente des sites prouvés (premier chargement sur un appareil) : sa place est tenue, ses onglets
+     ne se montrent qu'une fois connus — rien ne saute de 3 à 5 places sous le doigt. */
+  [data-barre-attente] > .n-onglet { visibility: hidden !important; }
+}
+@layer vrm-natif {
+  /* (23 déc.) La colonne du niveau 1 en attente des sites prouvés : les entrées (tête et groupes) se montrent une fois, à leur place. */
+  [data-lat-attente] .n-laterale-entree, [data-lat-attente] .n-laterale-groupe { visibility: hidden !important; }
+}
+@layer vrm-v3 {
+  /* (23 déc.) La zone sûre du haut est dans la tête de l'espace (au-dessus) : la barre du titre ne la reprend pas (onglets-v3 V8).
+     Dans la couche vrm-v3 (déclarée AVANT vrm-natif, index.html) : son !important est celui de v4.css, la spécificité départage. */
+  :root:root:root[data-vrm-espace] body .n-barre-titre.n-v3-tete { height: 66px !important; padding-top: 17px !important; }
+  /* Page défilée : la barre du titre (collante) ne porte plus la zone sûre — la tête de l'espace RESTE en haut (collante, au-dessus)
+     et la barre se colle juste dessous (tête = zone sûre + 6 + 54 de contenu). Sans ça, la barre défilée passait sous l'encoche. */
+  :root:root:root[data-vrm-espace] body .vrm-esp-bandeau { position: sticky !important; top: 0 !important; z-index: 31 !important; }
+  :root:root:root[data-vrm-espace] body .n-barre-titre.n-v3-tete { top: calc(env(safe-area-inset-top, 0px) + 60px) !important; }
+}
+
+/* (24 déc., barre-sites — Julien : « dans le Plus, tous les autres onglets, tu les mettras floutés ») Le logo d'un site hors de SON
+   offre ou « Arrive bientôt » : flouté, éteint ; la tuile reste lisible (son nom) et touchable (feuille de montée / écran Bientôt). */
+.vrm-site-floute { display: inline-grid; filter: blur(1.6px) saturate(.35); opacity: .6; }
+@media (prefers-reduced-transparency: reduce) { .vrm-site-floute { filter: saturate(.35); } }
+.vrm-montee-pied { display: grid; justify-items: center; gap: 4px; margin-top: 12px; }
+.vrm-montee-pied .sb-lien { color: #FFFFFF; }   /* la carte de la proposition est toujours sombre (choixForfait.css) */
+.vrm-montee-sous { font-size: 12px; color: rgba(255, 255, 255, .62); }

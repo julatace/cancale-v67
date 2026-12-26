@@ -110,6 +110,7 @@ async function m1(sources, etiquette) {
     fs.mkdirSync(path.join(dir, 'i18n', 'langues'), { recursive: true });
     fs.writeFileSync(path.join(dir, 'format.js'), sources['src/format.js']);
     fs.writeFileSync(path.join(dir, 'i18n', 'index.js'), sources['src/i18n/index.js']);
+    require('./_i18n-copie.cjs').pointerServeurI18n(path.join(dir, 'i18n', 'index.js'));   // (24 déc.) l'import du serveur, vers le vrai module
     for (const f of fs.readdirSync(path.join(R, 'src/i18n/langues'))) if (/-accueil\.js$/.test(f)) fs.copyFileSync(path.join(R, 'src/i18n/langues', f), path.join(dir, 'i18n', 'langues', f));
     for (const l of ['en', 'es', 'it', 'de']) fs.writeFileSync(path.join(dir, 'i18n', 'langues', l + '.js'), 'export default {};');
     // un dossier neuf par jugement : les deux modules sont neufs (aucune requête `?x`, sinon format.js lirait une AUTRE instance d'i18n)

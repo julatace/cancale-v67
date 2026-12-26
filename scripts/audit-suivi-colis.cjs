@@ -40,7 +40,7 @@ const MUTATIONS = {
   'retire-ignore': ['api/_lib/suivi-colis.js', "    if (f.retire) return 'retire';", ''],
   'retour-avant-arrivee': ['api/_lib/suivi-colis.js', "d == null || d >= arriveeMs)) reparti = true;", "d == null || true)) reparti = true;"],
   'chrono-mort': ['api/_lib/suivi-colis.js', 'tracking-no-cms/suivi-page', 'tracking-no-cdn/suivi-page'],
-  'cp-devine': ['api/_lib/suivi-colis.js', "const cp = normaliserCodePostal(codePostal);", "const cp = normaliserCodePostal(codePostal) || '35260';"],
+  'cp-devine': ['api/_lib/suivi-colis.js', "const cp = normaliserCodePostal(codePostal);", "const cp = normaliserCodePostal(codePostal) || '35990';"],
   'cle-retire-commune': ['api/email-inbound.js', "  if (t.status === 'delivered' && t.sens !== 'sortant') return `retire-${id}`;", ''],
   'notif-ailleurs-ignoree': ['api/email-inbound.js', 'if (!sortiAilleurs) try { await pushOnce({', 'try { await pushOnce({'],
   'sujet-pas-range': ['api/email-inbound.js', "  if (!suivi) { suivi = suiviDuSujet(mail.subject) || null; suiviDuSujetSeul = !!suivi; }", ''],
@@ -247,8 +247,8 @@ function chargeApp(noms, injecte) {
       'S10 : « …FR » ⇒ aucun transporteur deviné ; « CP…IE » ⇒ « Colis international (Irlande) » (6 nov.)');
     const lc = S.lienSuivi('chronopost', 'XW123456789FR');
     dit(lc && /chronopost\.fr\/tracking-no-cms\/suivi-page\?listeNumerosLT=XW123456789FR$/.test(lc.url) && lc.site, 'Chronopost : « tracking-no-cms » (l\'adresse « tracking-no-cdn » est morte), n° pré-rempli', lc && lc.url);
-    const lm = S.lienSuivi('mondialrelay', '30000060', '35260'), lm2 = S.lienSuivi('mondialrelay', '30000060', ''), lm3 = S.lienSuivi('mondialrelay', '30000060', 'Cancale');
-    dit(lm && /numeroExpedition=30000060&codePostal=35260$/.test(lm.url) && lm2 && !/codePostal/.test(lm2.url) && lm3 && !/codePostal/.test(lm3.url), 'Mondial Relay : le code postal LU s\'ajoute ; absent ou illisible ⇒ rien (jamais deviné)', `${lm && lm.url} · ${lm2 && lm2.url}`);
+    const lm = S.lienSuivi('mondialrelay', '30000060', '35990'), lm2 = S.lienSuivi('mondialrelay', '30000060', ''), lm3 = S.lienSuivi('mondialrelay', '30000060', 'Cancale');
+    dit(lm && /numeroExpedition=30000060&codePostal=35990$/.test(lm.url) && lm2 && !/codePostal/.test(lm2.url) && lm3 && !/codePostal/.test(lm3.url), 'Mondial Relay : le code postal LU s\'ajoute ; absent ou illisible ⇒ rien (jamais deviné)', `${lm && lm.url} · ${lm2 && lm2.url}`);
     const lg = S.lienSuivi('dpd', '30000061');
     dit(lg && lg.site === false && /google\.com\/search\?q=30000061/.test(lg.url) && S.lienSuivi('mondialrelay', '') === null, 'transporteur sans page connue ⇒ une RECHERCHE du n°, dite comme telle ; sans n° ⇒ aucun lien');
     dit(S.codePostalLu({ lieu: "TABA'TEST, 12 Rue Exemple, 56000 Vannes" }) === '56000' && S.codePostalLu({ lieu: 'Consigne Vinted Go' }) === '', 'le code postal se LIT dans le lieu de l\'e-mail — sinon rien');
@@ -290,7 +290,7 @@ function chargeApp(noms, injecte) {
     const retireAilleurs = { status: 'delivered', suivi: 'VGS12345678056', subject: 'Ton colis a été retiré', carrier: 'vinted' };
     dit(app.colisRetireAilleurs(dispo, app.suivisRetires([dispo, retireAilleurs], null)), 'app : le colis dont le n° n\'est QUE dans le sujet sort de « à retirer » quand un « retiré » au même n° arrive sous une autre clé');
     dit(app.colisKey(dispo) === 'Ton colis est arrivé à la consigne #VGS12345678056', 'app : un n° lu dans le sujet ne change pas la clé de la coche « J\'ai retiré » (posée avant ce jour sur le sujet)', app.colisKey(dispo));
-    dit(/tracking-no-cms/.test(app.trackUrl('chronopost', 'XW123456789FR')) && /codePostal=35260/.test(app.trackUrl('mondialrelay', '30000060', '35260')), 'app : le lien de suivi passe par la règle partagée (Chronopost « no-cms », code postal Mondial Relay)');
+    dit(/tracking-no-cms/.test(app.trackUrl('chronopost', 'XW123456789FR')) && /codePostal=35990/.test(app.trackUrl('mondialrelay', '30000060', '35990')), 'app : le lien de suivi passe par la règle partagée (Chronopost « no-cms », code postal Mondial Relay)');
     const src = fs.readFileSync(path.join(R, 'src/App.jsx'), 'utf8');
     dit(/avecSuiviDuSujet\(reclassifyTrack\(r\.data\)\)/.test(src) && /avecSuiviDuSujet\(reclassifyTrack\(r && r\.data\)\)/.test(src), 'app : le n° du sujet est relu pour Achats/Ma journée ET pour l\'écran d\'équipe');
     dit(!/tracking_code|tracking_number/.test(src.replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '')), 'app : plus aucune lecture de `tracking_code` / `tracking_number` (0 transaction sur 1 290 en porte)');
@@ -443,7 +443,7 @@ function chargeApp(noms, injecte) {
     const w = (await importer('api/widget.js')).default;
     const T0 = Date.parse('2026-10-23T07:00:00Z');
     resetBase();
-    base.set(`${A}|main`, { vrm_widget_token: '', vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_sales_hidden: [], vinted_bords_hidden: {}, vrm_colis_collected: [],
+    base.set(`${A}|main`, { vrm_widget_token: 'JetonBancWidget0123456789abcd', vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_sales_hidden: [], vinted_bords_hidden: {}, vrm_colis_collected: [],
       vrm_colis_retirer: { total: 3, aVerifier: 0, urgents: 0, at: T0, colis: [['2099-01-01', T0, 'mondialrelay', 'e:30000031'], ['2099-01-01', T0, 'chronopost', 'e:XW000000032FR'], ['2099-01-01', T0, 'mondialrelay', 'e:30000033']], vus: ['30000031', 'XW000000032FR', '30000033'], vusTx: [] } });
     const tr = (cle, o) => base.set(`${A}|email_track_${cle}`, { status: 'available', subject: 'Votre colis est disponible', receivedAt: '2026-10-21T13:00:00Z', limite: '2099-01-01', ...o });
     tr('mondialrelay_30000031', { suivi: '30000031', carrier: 'mondialrelay' });
@@ -453,7 +453,7 @@ function chargeApp(noms, injecte) {
     tr('mondialrelay_30000033', { suivi: '30000033', carrier: 'mondialrelay' });
     const vraiNow = Date.now; Date.now = () => Date.parse('2026-10-24T10:00:00Z');
     let c = {};
-    try { const res = faireRes(); await w({ method: 'GET', headers: {}, query: {} }, res); c = res.corps || {}; } finally { Date.now = vraiNow; }
+    try { const res = faireRes(); await w({ method: 'GET', headers: {}, query: { k: 'JetonBancWidget0123456789abcd' } }, res); c = res.corps || {}; } finally { Date.now = vraiNow; }
     dit(c.pickup === 1, 'widget : un « retiré » au n° du SUJET (autre clé) et un retiré NL (« info » relue) sortent du compte ; le colis toujours là reste', `pickup=${c.pickup} sortis=${c.pickupSortis}`);
   });
 
@@ -491,7 +491,7 @@ function chargeApp(noms, injecte) {
     const w = (await importer('api/widget.js')).default;
     const T = Date.parse('2026-10-27T08:00:00Z');
     resetBase(); await oublis();
-    base.set(`${A}|main`, { vrm_colis_collected: [], vrm_widget_token: '', vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_sales_hidden: [], vinted_bords_hidden: {},
+    base.set(`${A}|main`, { vrm_colis_collected: [], vrm_widget_token: 'JetonBancWidget0123456789abcd', vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_sales_hidden: [], vinted_bords_hidden: {},
       vrm_colis_retirer: { total: 0, aVerifier: 0, urgents: 0, finis: [], at: T - 6 * 86400000, colis: [], vus: [], vusTx: [] } });
     // La forme MESURÉE des lignes Chronopost « Information sur votre colis » du 22-23 oct. (valeurs inventées).
     const ligne = { type: 'suivi', carrier: 'chronopost', suivi: 'XW000000101FR', status: 'available', statusLabel: 'Arrivé au point de retrait', subject: 'Information sur votre colis XW000000101FR',
@@ -505,7 +505,7 @@ function chargeApp(noms, injecte) {
       // Le widget le lendemain de l'e-mail (dans la garde Chronopost : un colis
       // vraiment arrivé y serait « à retirer ») — sinon le contrôle serait vacant.
       Date.now = () => Date.parse('2026-10-23T12:00:00Z');
-      const res = faireRes(); await w({ method: 'GET', headers: {}, query: {} }, res); wc = res.corps || {};
+      const res = faireRes(); await w({ method: 'GET', headers: {}, query: { k: 'JetonBancWidget0123456789abcd' } }, res); wc = res.corps || {};
     } finally { Date.now = vraiNow; }
     const retraitP = pushes.filter((p) => /^retrait-/.test(p.tag || ''));
     const etat = await importer('api/_lib/etat-colis-email.js'), retrait = await importer('api/_lib/retrait-colis.js'), cr = await importer('api/_lib/code-retrait-email.js');

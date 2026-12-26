@@ -473,6 +473,37 @@ async function eteint(nav, { mobile, sombre, nom }) {
   } finally { arret(); await ctx.close().catch(() => {}); }
 }
 
+// (23 déc., « À distance est inclus à 9,99 €, pas au Gratuit ») Le Gratuit : la carte de l'offre sur l'écran, un geste ne dépose
+// RIEN (la base refuserait, le serveur dirait « offre ») ; le même vendeur, l'offre lue du serveur (`mode=abonnement`).
+async function gratuit(nav, { mobile, sombre, nom }) {
+  console.log(`\n── ${nom}`);
+  ext.allume = true; ext.vus.clear(); semer(); presence();
+  const ctx = await contexte(nav, { mobile, sombre });
+  await ctx.route('**/api/compte?mode=abonnement*', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, proprietaire: false, acces: true, lecture: true, statut: null, configure: true, plan: 'gratuit' }) }));
+  const tentes = [];
+  await ctx.route('**/api/compte?mode=lignes-geste*', (route) => { tentes.push('route'); route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ ok: false, raison: 'offre', phrase: 'À distance est inclus dès l’offre à 9,99 €' }) }); });
+  const pg = await ctx.newPage();
+  const arret = diffuseur(pg);
+  try {
+    const avant = cmdsBase().length;
+    await pg.goto('https://vrm.center/?tab=adistance', { waitUntil: 'domcontentloaded' });
+    const carte = await pg.waitForSelector('[data-adist-offre]', { timeout: 30000 }).then(() => true, () => false);
+    await attendre(600);
+    await photo(pg, nom + '-1-offre');
+    const vue = await pg.evaluate(() => { const c = document.querySelector('[data-adist-offre]'); return c ? { texte: (c.innerText || '').replace(/\s+/g, ' '), cible: (c.querySelector('[data-proposer-cible]') || c).getAttribute('data-proposer-cible') || '' } : null; });
+    dit(carte && !!vue && /9,99/.test(vue.texte), 'Gratuit : la carte de l’offre (« À distance » dès 9,99 €) sur l’écran', JSON.stringify(vue));
+    await versComptes(pg);
+    await attendreEcran(pg, (x) => x.liste === 'liste' && x.comptes.length >= 1, 30000, 200);
+    await ouvrirCompte(pg, `vinted:${A}`).catch(() => {});
+    await pg.click(`[data-adist-relire="vinted:${A}"]`, { timeout: 8000 }).catch(() => {});
+    await attendre(1500);
+    await photo(pg, nom + '-2-geste');
+    dit(cmdsBase().length === avant && !tentes.length, 'Gratuit : un geste ne dépose RIEN (aucune ligne, aucun appel)', JSON.stringify({ avant, apres: cmdsBase().length, tentes }));
+    const e = await lireEcran(pg);
+    dit(!!e && e.deborde <= 0, 'Gratuit : rien ne déborde', JSON.stringify(e && e.deborde));
+  } finally { arret(); await ctx.close().catch(() => {}); }
+}
+
 (async () => {
   if (!pw) { console.log('❌ Playwright introuvable'); process.exit(1); }
   if (!fs.existsSync(path.join(DIST0, 'index.html'))) { console.log(`❌ pas de build dans ${DIST0} — lance npm run build`); process.exit(1); }
@@ -490,6 +521,7 @@ async function eteint(nav, { mobile, sombre, nom }) {
     if (!MUT && !process.env.UN) await parcours(nav, { mobile: true, sombre: true, nom: '390-sombre' });
     if (!process.env.UN) await parcours(nav, { mobile: false, sombre: false, nom: '1512-clair' });
     if (!process.env.UN) await eteint(nav, { mobile: true, sombre: false, nom: '390-eteint' });
+    if (!process.env.UN || process.env.UN === 'gratuit') { await gratuit(nav, { mobile: true, sombre: false, nom: '390-gratuit' }); if (!MUT) { await gratuit(nav, { mobile: true, sombre: true, nom: '390-gratuit-sombre' }); await gratuit(nav, { mobile: false, sombre: false, nom: '1512-gratuit' }); } }
     if (!process.env.UN || process.env.UN === 'miroir') await miroir(nav, { mobile: true, sombre: false, nom: '390-miroir' });
     if (!process.env.UN && !MUT) await miroir(nav, { mobile: false, sombre: false, nom: '1512-miroir' });
   } finally { await nav.close().catch(() => {}); try { M.fermer && M.fermer(); } catch (_) {} try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (_) {} }

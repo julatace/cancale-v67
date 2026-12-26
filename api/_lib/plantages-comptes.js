@@ -50,21 +50,28 @@ export function plantagesParComptes(lignes, depuis, proprio = '') {
   })).sort((a, b) => b.comptes - a.comptes || b.fois - a.fois || b.dernier.localeCompare(a.dernier)).slice(0, TYPES_MAX);
 }
 
-export async function listerPlantagesComptes({ env = process.env, fetcher = fetchAvecDelai, maintenant = Date.now(), proprio = '' } = {}) {
+// (24 déc., erreurs-du-jour) Les lignes brutes projetées des `jours` derniers jours (la carte « Erreurs du jour » les relit
+// sur 24 h ET 7 j) : un tableau · `null` (pas su — une page ratée, jamais une liste partielle).
+export async function lirePlantagesLignes({ env = process.env, fetcher = fetchAvecDelai, maintenant = Date.now(), jours = JOURS_COMPTES } = {}) {
   const { url, service } = cfg(env);
   if (!service) return null;
-  const depuis = maintenant - JOURS_COMPTES * 864e5;
+  const depuis = maintenant - jours * 864e5;
   const chemin = `app_data?id=like.${prefixeLike('plantage_')}&meta->>at=gte.${encodeURIComponent(new Date(depuis).toISOString())}&select=owner,message:data->>message,ecran:data->>ecran,origine:data->>origine,navigateur:data->>navigateur,version:data->>version,n:data->>nAppareil,at:meta->>at&order=owner.asc,id.asc`;
   const lignes = [];
   for (let p = 0; p < PAGES_MAX; p++) {
     let r;
     try { r = await fetcher(ordreStable(`${url}/rest/v1/${chemin}`), { headers: { ...sbCle(service), 'Range-Unit': 'items', Range: `${p * PAGE}-${(p + 1) * PAGE - 1}` } }); } catch (_) { return null; }
-    if (finALaFrontiere(r, p * PAGE)) return plantagesParComptes(lignes, depuis, proprio);   // 416 à une frontière exacte = fin de liste
+    if (finALaFrontiere(r, p * PAGE)) return lignes;   // 416 à une frontière exacte = fin de liste
     if (!r || !r.ok) return null;
     const j = await r.json().catch(() => null);
     if (!Array.isArray(j)) return null;
     lignes.push(...j);
-    if (j.length < PAGE) return plantagesParComptes(lignes, depuis, proprio);
+    if (j.length < PAGE) return lignes;
   }
   return null;   // plus de 20 000 lignes : on ne présente pas une partie comme le tout
+}
+
+export async function listerPlantagesComptes({ env = process.env, fetcher = fetchAvecDelai, maintenant = Date.now(), proprio = '' } = {}) {
+  const lignes = await lirePlantagesLignes({ env, fetcher, maintenant });
+  return Array.isArray(lignes) ? plantagesParComptes(lignes, maintenant - JOURS_COMPTES * 864e5, proprio) : null;
 }

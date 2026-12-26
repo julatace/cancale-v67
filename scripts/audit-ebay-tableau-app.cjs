@@ -65,7 +65,7 @@ async function verifier(racine) {
   const tab = { trafic: { ko: { raison: 'scope' } }, argent: { ko: { raison: 'signature' } }, sante: { niveau: { niveau: 'BELOW_STANDARD' }, aCorriger: [{ itemId: '1' }] }, litiges: { paiement: [{ id: '1', etat: 'ACTION_NEEDED' }], reclamations: [], cas: [] } };
   const af = T.aFaireEbay({ tableau: tab, aExpedier: 2 });
   const cles = af.map((x) => x.cle + ':' + (x.section || ''));
-  dit(cles.join() === 'expedier:ventes,litiges:sante,corriger:sante,sante:sante,reconnecter:compte,signature:', 'F1. à expédier (Commandes), litige, annonce à corriger, niveau, reconnecter (droit), signature (dite, sans section)', cles.join());
+  dit(cles.join() === 'expedier:ventes,litiges:sante,corriger:sante,sante:sante,reconnecter:compte', 'F1. à expédier (Commandes), litige, annonce à corriger, niveau, reconnecter (droit) — la signature (rien à faire de son côté) n’est plus dans « À faire » (24 déc., point 40)', cles.join());
   dit(T.aFaireEbay({ tableau: null, aExpedier: null }).length === 0, 'F2. rien su ⇒ rien inventé');
 
   // ── D. dates de versement

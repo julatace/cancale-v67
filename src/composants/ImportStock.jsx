@@ -24,6 +24,9 @@ const nomEtat = (e) => tr('pp17.imp.etat.' + e);   // conflit · double · averi
 const nouvelId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 function MetaLigne({ mode, l }) {
+  // (24 déc., lot comptes-confiance) Reconnue par son lien ou son n° d'annonce : le prix d'achat est posé (il manquait), rien d'autre.
+  if (l.etat === 'complete') return <span className="vrm-imps-meta" data-imps-reconnue="">{tr('cc.imp.reconnue')}</span>;
+  if (l.prixGarde) return <span className="vrm-imps-meta" data-imps-prix-garde="">{tr('cc.imp.prixGarde')}</span>;
   if (l.etat !== 'ok' && l.etat !== 'averifier') return <span className="vrm-imps-meta">{l.raison}</span>;
   const r = l.rec || {};
   const morceaux = mode === 'ventes'
@@ -115,17 +118,19 @@ export function ImportStockReglage({ outils, Bouton, Segmente }) {
     if (fichier) setColonnes(reconnaitreColonnes(m, fichier.rows[0]));
   };
   const res = resume(lignes || []);
+  const aFaire = res.ok + (res.completes || 0);   // (24 déc.) les lignes à créer + les articles reconnus dont le prix d'achat manque
   const importer = async () => {
-    if (!res.ok || ecriture || !lignes) return;
+    if (!aFaire || ecriture || !lignes) return;
     setEcriture(true);
     try {
       const importId = nouvelId('imp_');
       const w = ecritures(mode, lignes, { nouvelId: () => nouvelId(mode === 'ventes' ? 'vi_' : 'si_'), importId, nom: fichier.nom, coutExiste: outils.coutExiste, depart: servis && Number.isInteger(servis.depart) ? servis.depart : null });
       const r = await outils.ecrire(mode, w);
       if (r && r.ok) {
-        outils.toast(tr(mode === 'ventes' ? 'pp17.imp.toast.ventes' : 'pp17.imp.toast.stock', { n: w.items.length }));
+        if (w.items.length || !(w.completes && w.completes.length)) outils.toast(tr(mode === 'ventes' ? 'pp17.imp.toast.ventes' : 'pp17.imp.toast.stock', { n: w.items.length }));
+        if (w.completes && w.completes.length) outils.toast(tr('cc.imp.toastCompletes', { n: Number.isInteger(r.poses) ? r.poses : 0, sur: w.completes.length }));
         if (w.neufs && w.neufs.length) outils.toast(w.neufs.length === 1 ? tr('imps.neufsToast1', { n: w.neufs[0] }) : tr('imps.neufsToast', { de: w.neufs[0], a: w.neufs[w.neufs.length - 1] }));
-        setFichier(null); setLignes(null); setEtat(outils.lireEtat()); setDernier({ id: importId, n: w.items.length });
+        setFichier(null); setLignes(null); setEtat(outils.lireEtat()); setDernier({ id: importId, n: w.items.length + (Number.isInteger(r.poses) ? r.poses : 0) });
       } else { setErreur((r && r.raison) || tr('pp17.imp.rienEcrit')); setRelire((x) => x + 1); }
     } finally { setEcriture(false); }
   };
@@ -212,6 +217,7 @@ export function ImportStockReglage({ outils, Bouton, Segmente }) {
             <>
               <div className="vrm-imps-resume" data-imps-ok={res.ok} data-imps-conflits={res.conflits} data-imps-doubles={res.doubles} data-imps-averifier={res.averifier} data-imps-ecartees={res.ecartees} data-imps-adater={res.aDater}>
                 <span className="vrm-imps-pastille"><b>{res.ok.toLocaleString(localeCourante())}</b>{tr('pp17.imp.aImporter')}</span>
+                {res.completes > 0 && <span className="vrm-imps-pastille" data-imps-completes={res.completes}><b>{res.completes.toLocaleString(localeCourante())}</b>{tr('cc.imp.aCompleter')}</span>}
                 {res.neufs > 0 && <span className="vrm-imps-pastille" data-imps-neufs={res.neufs}>{tr('imps.neufs', { n: res.neufs })}</span>}
                 {res.conflits > 0 && <span className="vrm-imps-pastille vrm-imps-ambre"><b>{res.conflits.toLocaleString(localeCourante())}</b>{tr('pp17.imp.enConflit')}</span>}
                 {res.doubles > 0 && <span className="vrm-imps-pastille"><b>{res.doubles}</b>{tr('pp17.imp.dejaLa')}</span>}
@@ -234,7 +240,7 @@ export function ImportStockReglage({ outils, Bouton, Segmente }) {
                       <span className="vrm-imps-titre">{mode === 'stock' && l.neuf ? <b className="vrm-imps-num" data-imps-neuf="">{tr('imps.neuf')}</b> : null}{mode === 'stock' && (l.numero || (l.rec && l.rec.numero)) ? <b className="vrm-imps-num">N°{l.numero || l.rec.numero}</b> : null}{(l.rec && l.rec.titre) || l.apercu || '—'}</span>
                       <MetaLigne mode={mode} l={l}/>
                     </span>
-                    <span className="vrm-imps-prix" data-imps-prix={l.rec ? (l.rec.prix || '') : ''}>{l.etat === 'ok' ? prixTexte(l.rec.prix) : nomEtat(l.etat)}</span>
+                    <span className="vrm-imps-prix" data-imps-prix={l.rec ? (l.rec.prix || '') : l.complete ? l.complete.buyPrice : ''}>{l.etat === 'ok' ? prixTexte(l.rec.prix) : l.etat === 'complete' ? prixTexte(l.complete.buyPrice) : nomEtat(l.etat)}</span>
                   </li>
                 ))}
               </ul>
@@ -246,7 +252,7 @@ export function ImportStockReglage({ outils, Bouton, Segmente }) {
       <input ref={entree} type="file" accept=".csv,.xlsx,.json,text/csv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={choisir} style={{ display: 'none' }} data-imps-fichier=""/>
       <div className="vrm-imps-pied">
         {fichier && lignes && !manque.length
-          ? <Bouton variante="primaire" plein disabled={!res.ok || ecriture} onClick={importer} data-imps-importer={res.ok}>{ecriture ? tr('pp17.imp.ecriture') : res.ok ? tr('pp17.imp.importer', { n: res.ok }) : tr('pp17.imp.rienAImporter')}</Bouton>
+          ? <Bouton variante="primaire" plein disabled={!aFaire || ecriture} onClick={importer} data-imps-importer={aFaire}>{ecriture ? tr('pp17.imp.ecriture') : res.completes > 0 ? tr('cc.imp.importer', { n: aFaire }) : res.ok ? tr('pp17.imp.importer', { n: res.ok }) : tr('pp17.imp.rienAImporter')}</Bouton>
           : null}
         <Bouton variante={fichier ? 'discret' : 'primaire'} plein={!fichier} disabled={lecture || ecriture} onClick={() => entree.current && entree.current.click()} data-imps-choisir="">
           {lecture ? tr('pp17.imp.lecture') : fichier ? tr('pp17.imp.autreFichier') : tr('pp17.imp.choisirFichier')}

@@ -401,7 +401,7 @@ function PageMesChiffres({ onFermer, lignes, releve, extras, stock, benef, objec
               <Batons k="jours" serie={(Q ? Q.jours : []).map((x) => ({ ...x, v: x.n, lettre: JOURS_SEM(x.i).slice(0, 2) }))} lib={tr('svd.parJour')} hauteur={72}
                 on={(x) => Q && x.i === Q.meilleurJour} titre={(x) => JOURS_SEM(x.i) + ' · ' + tr('svd.ventes', { n: x.n })}/>
               <Batons k="heures" serie={(Q ? Q.heures : []).map((x) => ({ ...x, v: x.n, lettre: x.h % 6 === 0 ? String(x.h) : '' }))} lib={tr('svd.parHeure')} hauteur={56}
-                on={(x) => Q && x.h === Q.meilleureHeure} titre={(x) => tr('svd.heure', { h: x.h }) + ' · ' + tr('svd.ventes', { n: x.n })}
+                titre={(x) => tr('svd.heure', { h: x.h }) + ' · ' + tr('svd.ventes', { n: x.n })}
                 attrs={{ 'data-svd-sans-heure': Q ? String(Q.sansHeure) : '' }}/>
             </>}
           </Bloc>

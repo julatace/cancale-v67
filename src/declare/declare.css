@@ -16,7 +16,7 @@
   font: 15px/1.47 var(--n-police); -webkit-font-smoothing: antialiased;
 }
 :root[data-theme="dark"] .cd {
-  --n-fond: #0B0B0D; --n-carte: #17171A; --n-carte-2: #202024; --n-bord: #26262B; --n-trait: #26262B; --n-bord-controle: #5C5C63;
+  --n-fond: #0B0B0D; --n-carte: #17171A; --n-carte-2: #202024; --n-bord: #26262B; --n-trait: #26262B; --n-bord-controle: #6E6E76;
   --n-encre: #F5F5F7; --n-texte: #E9EDEA; --n-encre-2: #A1A1A8; --n-encre-3: #8E8E95;
   --n-plein: #F5F5F7; --n-sur-plein: #0B0B0D; --n-pilule-actif: #F5F5F7; --n-sur-pilule-actif: #0B0B0D; --n-appui: #202024;
   --n-gris: #D0D0D7; --n-gris-fond: #202024; --n-gris-bord: #303036;
@@ -24,7 +24,7 @@
   --n-heros-reflet: radial-gradient(120% 90% at 100% 0%, rgb(255 255 255 / .05), transparent 60%);
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme]) .cd {
-  --n-fond: #0B0B0D; --n-carte: #17171A; --n-carte-2: #202024; --n-bord: #26262B; --n-trait: #26262B; --n-bord-controle: #5C5C63;
+  --n-fond: #0B0B0D; --n-carte: #17171A; --n-carte-2: #202024; --n-bord: #26262B; --n-trait: #26262B; --n-bord-controle: #6E6E76;
   --n-encre: #F5F5F7; --n-texte: #E9EDEA; --n-encre-2: #A1A1A8; --n-encre-3: #8E8E95;
   --n-plein: #F5F5F7; --n-sur-plein: #0B0B0D; --n-pilule-actif: #F5F5F7; --n-sur-pilule-actif: #0B0B0D; --n-appui: #202024;
   --n-gris: #D0D0D7; --n-gris-fond: #202024; --n-gris-bord: #303036;

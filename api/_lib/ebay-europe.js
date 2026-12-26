@@ -15,8 +15,11 @@
 // ════════════════════════════════════════════════════════════════════════════
 import { MARCHES, siteDeEbay, lienAnnonce } from './ebay-marches-table.js';
 import { clientEbay, numDeAnnonce, lectureVendeur } from './ebay-automatismes.js';
-import { SITES_EUROPE, LIGNE_EUROPE, siteEurope, siteOrigineOk, choisirPolitique, preremplirAspects, demandeEurope, lireSource,
-  itemXmlEurope, copieSurSite, ajouterCopie, familleDe, freresARetirer } from '../../src/ebay/europe.js';
+import { SITES_EUROPE, LIGNE_EUROPE, siteEurope, siteOrigineOk, preremplirAspects, demandeEurope, lireSource,
+  itemXmlEurope, copieSurSite, ajouterCopie, familleDe, freresARetirer, poserReglesEurope } from '../../src/ebay/europe.js';
+// (23 déc., ebay-innov chantier 7) Le prix et le port PAR PAYS : SA règle (euros), SON prix en livres (eBay.co.uk), SA
+// politique d'expédition — recalculés ici, jamais crus de l'écran.
+import { prixSurSite, reglePays, politiqueDuPays } from '../../src/ebay/europePrix.js';
 
 const ID = /^\d{9,19}$/;
 const UUID = /^[0-9A-F]{32}$/;
@@ -70,7 +73,7 @@ export function creerEuropeEbay(d) {
   const lireRegistre = (ctx) => d.lireDonnee(LIGNE_EUROPE + (ctx.compte.suffixe || ''), ctx.owner);
 
   // La politique d'expédition, de retour et de paiement du site (Account API).
-  async function politiques(token, cible) {
+  async function politiques(token, cible, voulue) {
     const base = `${origine}/sell/account/v1`;
     const q = `?marketplace_id=${encodeURIComponent(cible.marketplace)}`;
     const f = await rest(`${base}/fulfillment_policy${q}`, token, cible);
@@ -79,7 +82,7 @@ export function creerEuropeEbay(d) {
     if (!f.ok && errs.some((e) => Number(e.errorId) === 20403 || /opt(ed)?[ -]?in|business polic|politiques/i.test(String(e.message || e.longMessage || '')))) return { etat: 'politiques-off' };
     if (f.status === 403) return { etat: 'scope' };
     if (!f.ok) return { etat: 'pas-su' };
-    const c = choisirPolitique(f.data);
+    const c = politiqueDuPays(f.data, voulue);
     if (c.etat !== 'ok') return c;
     const [r, p] = await Promise.all([rest(`${base}/return_policy${q}`, token, cible), rest(`${base}/payment_policy${q}`, token, cible)]);
     const premier = (x, l, k) => (x.ok && x.data && Array.isArray(x.data[l]) && x.data[l][0] && /^\d{1,19}$/.test(String(x.data[l][0][k])) ? String(x.data[l][0][k]) : '');
@@ -104,16 +107,21 @@ export function creerEuropeEbay(d) {
     const a = await jeton(ctx); if (a.ko) return a.ko;
     const o = await lireOrigine(ctx, a.token, itemId); if (o.ko) return o.ko;
     const reg = await lireRegistre(ctx);
+    const regles = reg && reg.regles && typeof reg.regles === 'object' ? reg.regles : {};
+    const voulues = reg && reg.politiques && typeof reg.politiques === 'object' ? reg.politiques : {};
     const sites = [];
     for (const code of SITES_EUROPE) {
       if (code === o.source.site) continue;
       const cible = siteEurope(code);
       const copie = reg === undefined ? undefined : copieSurSite(reg, o.source.num, code);
-      if (copie) { sites.push({ site: code, nom: cible.nom, etat: 'deja', itemId: copie.itemId, url: lienAnnonce(cible, copie.itemId) }); continue; }
-      const pol = await politiques(a.token, cible);
+      if (copie) { sites.push({ site: code, nom: cible.nom, devise: cible.devise, etat: 'deja', itemId: copie.itemId, url: lienAnnonce(cible, copie.itemId) }); continue; }
+      const pol = await politiques(a.token, cible, voulues[code]);
       const asp = pol.etat === 'ok' ? await aspectsDuSite(a.token, cible, o.source.categorieId) : null;
       const etat = pol.etat !== 'ok' ? pol.etat : asp === 'absente' ? 'categorie-absente' : reg === undefined ? 'pas-su' : 'pret';
-      sites.push({ site: code, nom: cible.nom, langue: cible.langue.slice(0, 2), etat, politique: pol.etat === 'ok' ? { id: pol.id, nom: pol.nom } : null,
+      const regle = reglePays(code, regles[code]);
+      const px = prixSurSite({ site: code, prixSourceC: o.source.prixC, regle });
+      sites.push({ site: code, nom: cible.nom, langue: cible.langue.slice(0, 2), devise: cible.devise, etat, politique: pol.etat === 'ok' ? { id: pol.id, nom: pol.nom } : null,
+        politiques: Array.isArray(pol.choix) ? pol.choix : null, regle, prixC: px.ok ? px.prixC : null, prixRaison: px.ok ? '' : px.raison,
         aspects: Array.isArray(asp) ? preremplirAspects(o.source.aspects, asp, o.source.site, code) : null });
     }
     const s = o.source;
@@ -123,12 +131,15 @@ export function creerEuropeEbay(d) {
   // La demande relue + tout ce qui doit être vrai avant d'écrire (vérifier ET publier).
   async function preparer(b, ctx, token, { publier }) {
     const dm = demandeEurope(b);
-    if (dm.err) return { ko: refus(400, dm.raison, dm.raison === 'hors-euro' ? 'eBay.co.uk et eBay.com ne sont pas en euros : VRM ne vend en Europe que dans la zone euro (rien n\'est converti).' : 'Demande incomplète — rien n\'a été envoyé.') };
+    if (dm.err) return { ko: refus(400, dm.raison, dm.raison === 'hors-euro' ? 'eBay.com (dollars) n\'est pas proposé : VRM vend en Europe (rien n\'est converti).' : 'Demande incomplète — rien n\'a été envoyé.') };
     const cible = siteEurope(dm.site);
     const o = await lireOrigine(ctx, token, dm.itemId); if (o.ko) return o;
     if (dm.site === o.source.site) return { ko: refus(400, 'site', 'C\'est déjà le site de cette annonce.') };
-    if (o.source.prixC !== dm.prixVuC) return { ko: refus(409, 'prix-change', `Le prix a changé sur eBay (${(o.source.prixC / 100).toFixed(2).replace('.', ',')} €) — relis-le, rien n'a été envoyé.`, { prixC: o.source.prixC }) };
-    const pol = await politiques(token, cible);
+    // (23 déc.) LE prix de CE site : SA règle sur le prix RELU (euros) ou SON prix en livres ; jamais converti, jamais conseillé.
+    const px = prixSurSite({ site: dm.site, prixSourceC: o.source.prixC, regle: dm.regle, saisiC: dm.prixSaisiC });
+    if (!px.ok) return { ko: refus(400, px.raison === 'a-saisir' ? 'prix-livres' : 'prix-' + px.raison, px.raison === 'a-saisir' ? 'Pose ton prix en livres pour eBay.co.uk — VRM ne convertit jamais.' : 'Ce prix ne peut pas partir sur ' + cible.nom + ' — rien n\'a été envoyé.') };
+    if (px.prixC !== dm.prixVuC) return { ko: refus(409, 'prix-change', `Le prix a changé sur eBay (${(o.source.prixC / 100).toFixed(2).replace('.', ',')} €) — relis-le, rien n'a été envoyé.`, { prixC: px.prixC, devise: px.devise }) };
+    const pol = await politiques(token, cible, dm.politiqueId);
     if (pol.etat !== 'ok') return { ko: refus(409, pol.etat, 'Pas de politique d\'expédition utilisable sur ' + cible.nom + ' — rien n\'a été envoyé.') };
     let reg;
     if (publier) {
@@ -152,19 +163,20 @@ export function creerEuropeEbay(d) {
         if (site === dm.site) return { ko: refus(409, 'deja', `Cet article est déjà sur ${cible.nom} — rien n'a été envoyé.`, { itemId: String(x.itemId) }) };
       }
     }
-    return { dm, cible, o, pol, reg };
+    return { dm, cible, o, pol, reg, px };
   }
 
   // ── europeverif (à blanc) ─────────────────────────────────────────────────
   async function verifier(b, ctx) {
     const a = await jeton(ctx); if (a.ko) return a.ko;
     const p = await preparer(b, ctx, a.token, { publier: false }); if (p.ko) return p.ko;
-    const xml = itemXmlEurope({ source: p.o.source, d: p.dm, politiqueId: p.pol.id, retourId: p.pol.retourId, paiementId: p.pol.paiementId });
+    const xml = itemXmlEurope({ source: p.o.source, d: p.dm, politiqueId: p.pol.id, retourId: p.pol.retourId, paiementId: p.pol.paiementId, prixC: p.px.prixC });
     const r = await client(a.token, p.cible).trading('VerifyAddFixedPriceItem', xml, true);
     if (r.status === 0 || !r.ack) return refus(504, 'incertain', 'eBay n\'a pas répondu — réessaie.');
     if (!r.ok) return refus(422, gesteRefusEbay(r.err), r.err || 'eBay a refusé la vérification.');
-    const fee = (/<Fee>\s*<Name>ListingFee<\/Name>\s*<Fee[^>]*>([\d.]+)<\/Fee>/.exec(r.xml) || [])[1];
-    return { status: 200, body: { ok: true, site: p.dm.site, fraisC: fee != null && Number.isFinite(Number(fee)) ? Math.round(Number(fee) * 100) : null, prixC: p.o.source.prixC, politique: p.pol.nom } };
+    const fm = /<Fee>\s*<Name>ListingFee<\/Name>\s*<Fee(?:[^>]*currencyID="([A-Z]{3})")?[^>]*>([\d.]+)<\/Fee>/.exec(r.xml) || [];
+    const fee = fm[2];
+    return { status: 200, body: { ok: true, site: p.dm.site, fraisC: fee != null && Number.isFinite(Number(fee)) ? Math.round(Number(fee) * 100) : null, fraisDevise: fm[1] || p.px.devise, prixC: p.px.prixC, devise: p.px.devise, politique: p.pol.nom } };
   }
 
   // ── europepublier (SON toucher) ───────────────────────────────────────────
@@ -173,14 +185,18 @@ export function creerEuropeEbay(d) {
     const a = await jeton(ctx); if (a.ko) return a.ko;
     const p = await preparer(b, ctx, a.token, { publier: true }); if (p.ko) return p.ko;
     const uuid = UUID.test(String(b.uuid || '')) ? String(b.uuid) : '';
-    const xml = itemXmlEurope({ source: p.o.source, d: p.dm, politiqueId: p.pol.id, retourId: p.pol.retourId, paiementId: p.pol.paiementId, uuid });
+    const xml = itemXmlEurope({ source: p.o.source, d: p.dm, politiqueId: p.pol.id, retourId: p.pol.retourId, paiementId: p.pol.paiementId, uuid, prixC: p.px.prixC });
     const r = await client(a.token, p.cible).trading('AddFixedPriceItem', xml, true);
     if (r.status === 0 || !r.ack) return refus(504, 'incertain', 'eBay n\'a pas répondu clairement — je ne sais pas si la copie a été créée. Relis tes annonces avant de recommencer.');
     const neuf = balise(r.xml, 'ItemID');
     if (!r.ok || !ID.test(neuf)) return refus(422, gesteRefusEbay(r.err), r.err || 'eBay a refusé la publication.');
     const t = Date.now();
-    const w = await d.modifierDonnee(LIGNE_EUROPE + (ctx.compte.suffixe || ''), ctx.owner, (reg) => ajouterCopie(reg, p.o.source.num, p.o.source, p.dm.site, { itemId: neuf, at: t, titre: p.dm.titre }));
-    return { status: 200, body: { ok: true, site: p.dm.site, itemId: neuf, url: lienAnnonce(p.cible, neuf), sku: p.o.source.sku, prixC: p.o.source.prixC, range: w === true } };
+    // SA règle (euros) et SA politique sont gardées pour la prochaine fois ; un prix en livres reste propre à l'annonce.
+    const regleGardee = p.px.devise === 'EUR' ? reglePays(p.dm.site, p.dm.regle) : null;
+    const w = await d.modifierDonnee(LIGNE_EUROPE + (ctx.compte.suffixe || ''), ctx.owner, (reg) => poserReglesEurope(
+      ajouterCopie(reg, p.o.source.num, p.o.source, p.dm.site, { itemId: neuf, at: t, titre: p.dm.titre, prixC: p.px.prixC, devise: p.px.devise }),
+      p.dm.site, { regle: regleGardee, politiqueId: p.pol.id }));
+    return { status: 200, body: { ok: true, site: p.dm.site, itemId: neuf, url: lienAnnonce(p.cible, neuf), sku: p.o.source.sku, prixC: p.px.prixC, devise: p.px.devise, range: w === true } };
   }
 
   return { prep, verifier, publier };

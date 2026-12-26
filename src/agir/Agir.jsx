@@ -8,11 +8,12 @@
 //   <GesteContreOffre site compte offre …/>                 la contre-offre (5.472), trois sites
 // Un bouton éteint ne cache RIEN et n'envoie RIEN : le toucher ne fait que dire la raison (lecteur d'écran compris).
 // Tout ce qui part passe par `envoyerGeste` (src/agir/porte.js) ⇒ la file `cmd_dist_*` exécutée par l'extension.
+import { useCroisees, enGarde, useRetenue } from '../offresCroisees.js';   // (24 déc., proposition 108) la même offre sur deux sites
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { Bouton, Feuille, Glyphe } from '../natif/index.js';
 import { phraseSuivi, suiviTermine } from './suivi.js';
-import { usePeutAgir, useCompteAgir, envoyerGeste, useSuiviCommande, agirOuPanneau, useFaitsAgir as useFaitsAgirA, envoyerSerie as envoyerSerieA, agirMaintenant as agirMaintenantA, faitsAgir as faitsAgirA, useJugerCibles as useJugerCiblesA } from './porte.js';
+import { usePeutAgir, useCompteAgir, envoyerGeste, envoyerPhotosGeste, useSuiviCommande, agirOuPanneau, useFaitsAgir as useFaitsAgirA, envoyerSerie as envoyerSerieA, agirMaintenant as agirMaintenantA, faitsAgir as faitsAgirA, useJugerCibles as useJugerCiblesA } from './porte.js';
 import { NOMS_SITES_AGIR } from './peutAgir.js';
 import { motsNavigateur } from '../navigateurExtension.js';
 import { ouvrirPanneau } from '../ouvrirPanneau.js';   // (28 nov., messages-parfaits) l'extension ne sait pas recevoir le geste d'ici ⇒ son panneau, sur CETTE conversation
@@ -210,22 +211,32 @@ function BulleEnvoi({ e, onVue, onReessayer, desactive }) {
   const surVue = React.useCallback((v) => { if (v === undefined) return; setTon(etatCourt(v).ton); onVue(e, v); }, [e, onVue]);
   const t = e.issue && !e.issue.ok ? 'echec' : ton;
   return (
-    <div className="vrm-mb-envoi" data-mb-envoi={e.issue && e.issue.id ? String(e.issue.id) : 'non'} data-mb-ton={t}>
-      <div className="vrm-mb-envoi-b vrm-sensible">{e.texte}</div>
+    <div className="vrm-mb-envoi" data-mb-envoi={e.issue && e.issue.id ? String(e.issue.id) : 'non'} data-mb-ton={t} {...(e.photos ? { 'data-mph-envoi': e.photos.length } : {})}>
+      {e.photos && e.photos.length ? <div className={'vrm-mph-envoi-p' + (e.photos.length > 1 ? ' is-plusieurs' : '')}>{e.photos.map((src) => <img key={src} src={src} alt="" decoding="async"/>)}</div> : null}
+      {e.texte ? <div className="vrm-mb-envoi-b vrm-sensible">{e.texte}</div> : null}
       <IssueOuSuivi issue={e.issue} onVue={surVue} beau={{ apres }}/>
     </div>
   );
 }
-export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = null, puces = null, decrit = '', lien = '', dejaDansFil = null }) {
+// (23 déc., ext. 5.784 `photomessage`) « + photo » : le rond, la feuille et la bande vivent dans src/messages/PhotosComposer.jsx,
+// chargé avec le champ d'une conversation Vinted (jamais au démarrage).
+const BoutonPhotoDiffere = lazySur(() => import('../messages/PhotosComposer.jsx').then((m) => ({ default: m.BoutonPhoto })));
+const BandePhotosDiffere = lazySur(() => import('../messages/PhotosComposer.jsx').then((m) => ({ default: m.BandePhotos })));
+export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = null, puces = null, decrit = '', lien = '', dejaDansFil = null, photosArticle = null }) {
   const [texte, setTexte] = React.useState('');
   const [envois, setEnvois] = React.useState([]);   // (3 déc.) [{ k, texte, issue }] : SES envois de cette visite, chacun son état
   const [enCours, setEnCours] = React.useState(false);   // déposé, issue pas encore écrite : pas de second envoi
   const [pourquoi, setPourquoi] = React.useState(false);   // (1er déc., debutant-2) la raison entière, sous « ? »
   // Échec, pas sûr, périmé : le texte reste dans SA bulle, avec « Réessayer » (rien n'est perdu ; rien ne repart seul).
   const surVue = React.useCallback((e, v) => { if (v === undefined || v === null) return; setEnCours(!suiviTermine(v)); }, []);
-  React.useEffect(() => { setEnvois([]); setEnCours(false); }, [site, compte, conv]);
+  // (23 déc., `photomessage`) SES photos choisies (aperçu local) ; une phrase courte si l'une ne se prépare pas.
+  const [photos, setPhotos] = React.useState([]);
+  const [notePh, setNotePh] = React.useState('');
+  React.useEffect(() => { setEnvois([]); setEnCours(false); setPhotos([]); setNotePh(''); }, [site, compte, conv]);
   const champ = React.useRef(null);
   const v = usePeutAgir(site, compte, 'repondre', 'file');
+  const vPh = usePeutAgir(site, compte, 'photo', 'file');
+  const avecPhoto = site === 'vinted' && conv != null && String(conv) !== '';
   // (28 nov., messages-parfaits) La file refuse, mais l'extension de CE navigateur a CE compte dans son onglet (une extension
   // qui ne sait pas recevoir ce geste depuis l'app) : son PANNEAU, ouvert sur CETTE conversation — c'est dit, rien ne part d'ici.
   const vp = usePeutAgir(site, compte, 'repondre', 'panneau');
@@ -252,11 +263,24 @@ export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = nul
       try { window.dispatchEvent(new CustomEvent('vrm:agir-envoye', { detail: { site, conv: String(conv), texte: t } })); } catch (_) {}
     }
   };
-  const envoyer = () => deposer(texte.trim());
-  const reessayer = (e) => { setEnvois((l) => l.filter((x) => x !== e)); setTexte((x) => (x.trim() === e.texte ? '' : x)); deposer(e.texte); };
+  // (23 déc., `photomessage`) SES photos (+ SON texte) : UNE commande `photo` ; la bulle dit l'état réel (envoi… / envoyé relu / pas parti).
+  const deposerPhotos = async (t) => {
+    if (enCours || !photos.length) return;
+    setEnCours(true); setNotePh('');
+    const lot = photos.slice();
+    let prep = null; try { prep = await (await import('../messages/PhotosComposer.jsx')).preparerPhotos(lot); } catch (_) { prep = { erreur: tr('msgph.illisible', { n: 1 }) }; }
+    if (!prep || prep.erreur) { setNotePh((prep && prep.erreur) || ''); setEnCours(false); return; }
+    const r = await envoyerPhotosGeste({ site, compte, conv: String(conv), texte: t, photos: prep.photos });
+    setEnvois((l) => [...l.slice(-4), { k: Date.now() + ':' + l.length, texte: t, photos: lot.map((p) => p.src), lot, issue: r }]);
+    if (!r.ok) setEnCours(false);
+    else { setPhotos([]); setTexte((x) => (x.trim() === t ? '' : x)); if (onEnvoye) { try { onEnvoye(r); } catch (_) {} } }
+  };
+  const envoyer = () => (photos.length ? deposerPhotos(texte.trim()) : deposer(texte.trim()));
+  // Une photo pas partie : SES photos reviennent dans la bande et SON texte dans le champ — rien ne repart sans SON toucher.
+  const reessayer = (e) => { setEnvois((l) => l.filter((x) => x !== e)); if (e.lot) { setPhotos(e.lot); if (e.texte) setTexte(e.texte); return; } setTexte((x) => (x.trim() === e.texte ? '' : x)); deposer(e.texte); };
   // Une bulle faite dont le texte est arrivé dans le fil relu n'est plus montrée deux fois.
   // Les deux derniers seulement : le pied ne mange pas le fil.
-  const visibles = envois.filter((e) => !(dejaDansFil && e.fait && dejaDansFil(e.texte))).slice(-2);
+  const visibles = envois.filter((e) => !(dejaDansFil && e.fait && !e.photos && dejaDansFil(e.texte))).slice(-2);
   const surVueBulle = React.useCallback((e, v) => { if (v && v.etat === 'fait') e.fait = true; surVue(e, v); }, [surVue]);
   const nom = NOMS_SITES_AGIR[site] || '';
   const attrs = { 'data-agir-composer': site, 'data-agir-compte': String(compte == null ? '' : compte), 'data-agir': v.ok ? 'ok' : 'lecture' };
@@ -296,11 +320,15 @@ export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = nul
         {visibles.map((e) => <BulleEnvoi key={e.k} e={e} onVue={surVueBulle} onReessayer={reessayer} desactive={enCours}/>)}
       </div> : null}
       {puces}
+      {avecPhoto && photos.length ? <React.Suspense fallback={null}><BandePhotosDiffere photos={photos} desactive={enCours} onRetirer={(k) => setPhotos((l) => l.filter((p) => p.k !== k))}/></React.Suspense> : null}
+      {notePh ? <p className="vrm-mph-erreur" role="alert" data-mph-erreur="">{notePh}</p> : null}
       <div className="vrm-mp-compose-l">
+        {avecPhoto ? <React.Suspense fallback={<span className="vrm-mph-plus-l" aria-hidden="true"/>}><BoutonPhotoDiffere verdict={vPh} raison={phraseCourteRo(vPh, site)} nb={photos.length} photosArticle={photosArticle} desactive={enCours}
+          onAjouter={(l) => { setNotePh(''); setPhotos((x) => [...x, ...l].slice(0, 4)); }} onAllerExtension={() => allerA('?tab=extension')}/></React.Suspense> : null}
         <textarea ref={champ} value={texte} onChange={(e) => setTexte(e.target.value.slice(0, max))} rows={1} maxLength={max} className="vrm-mp-champ"
           aria-label={tr('agir.repondre.place', { site: nom })} placeholder={telV4 ? tr('v4.msg.message') : tr('agir.repondre.place', { site: nom })}/>
         <BoutonAgir site={site} compte={compte} geste="repondre" par="file" variante="plein" className="vrm-mp-envoyer" icone={<Glyphe nom="send" taille={18}/>}
-          onClick={texte.trim() ? envoyer : undefined} attrs={{ 'data-agir-envoyer': site, 'aria-label': tr('agir.repondre.envoyer'), 'data-mp-vide': texte.trim() ? undefined : '1', ...(enCours ? { 'aria-busy': 'true', 'data-agir-en-cours': '' } : {}) }}><span className="vrm-sr">{tr('agir.repondre.envoyer')}</span></BoutonAgir>
+          onClick={texte.trim() || photos.length ? envoyer : undefined} attrs={{ 'data-agir-envoyer': site, 'aria-label': tr('agir.repondre.envoyer'), 'data-mp-vide': texte.trim() || photos.length ? undefined : '1', ...(enCours ? { 'aria-busy': 'true', 'data-agir-en-cours': '' } : {}) }}><span className="vrm-sr">{tr('agir.repondre.envoyer')}</span></BoutonAgir>
       </div>
     </div>
   );
@@ -327,7 +355,7 @@ export function BoutonPanneauConv({ site, compte, conv, action, libelle }) {
 }
 
 // (28 nov., messages-parfaits — Julien : « faire une contre-offre DEPUIS L'APP », « jamais sous le plancher sauf si je le force »)
-// `plancher` : { c (centimes), de: 'mini' | 'achat' } — le prix mini, sinon l'achat + 10 % (src/reglesAuto.js `plancherBaisse`,
+// `plancher` : { c (centimes), de: 'mini' | 'achat' } — le prix mini, sinon ta règle générale (src/reglesAuto.js `plancherBaisse`,
 // la règle de la baisse) ; null = aucun plancher connu. « Autre prix » : un montant SAISI par lui, jugé par `prixContreOffre`
 // (src/messages/contreOffre.js) ; sous le plancher (ou sans plancher connu) ⇒ rien ne part sans SA case « je le veux quand
 // même » ET sa confirmation. `affiche` : le prix de l'annonce (une contre-offre au-dessus n'a pas de sens : refusée, dite).
@@ -358,6 +386,20 @@ export function useOffreTranchee(oid) {
   React.useEffect(() => { ABONNES_TRANCHEES.add(maj); return () => { ABONNES_TRANCHEES.delete(maj); }; }, []);
   return oid != null ? TRANCHEES.get(String(oid)) || null : null;
 }
+// (24 déc., proposition 108) Toutes les offres tranchées ici, pour CE rendu : rend `(oid) => true` si elle a été ACCEPTÉE (relue
+// « fait »). Une offre acceptée met en garde la même offre d'un autre site (src/offresCroisees.js).
+export function useOffresAcceptees() {
+  const [, maj] = React.useReducer((n) => n + 1, 0);
+  React.useEffect(() => { ABONNES_TRANCHEES.add(maj); return () => { ABONNES_TRANCHEES.delete(maj); }; }, []);
+  return React.useCallback((oid) => ((TRANCHEES.get(String(oid == null ? '' : oid)) || {}).geste === 'accepter'), [TRANCHEES.size]);   // eslint-disable-line react-hooks/exhaustive-deps
+}
+// La même offre en attente sur un autre site : « aussi en attente » ; une autre acceptée ici : « en garde ». Une ligne, ou rien.
+export function LigneOffreCroisee({ autres, garde }) {
+  if (garde) return <p className="vrm-mp-offre-raison" data-offre-en-garde={garde.site}>{tr('ofc.enGarde', { site: NOMS_SITES_OFFRE[garde.site] || garde.site })}</p>;
+  if (Array.isArray(autres) && autres.length) return <p className="vrm-mp-offre-raison" data-offre-croisee={autres.map((a) => a.site).join(',')}>{tr('ofc.aussi', { sites: [...new Set(autres.map((a) => NOMS_SITES_OFFRE[a.site] || a.site))].join(', ') })}</p>;
+  return null;
+}
+export const NOMS_SITES_OFFRE = { vinted: 'Vinted', vestiaire: 'Vestiaire', leboncoin: 'Leboncoin', ebay: 'eBay' };
 // Rendu conditionnel dans une boucle (le fil) : `children(t)` reçoit l'offre tranchée ici, sinon null.
 export function OffreTrancheeIci({ oid, children }) { const t = useOffreTranchee(oid); return children(t); }
 // (7 déc., revue n° 51) LE FILET : l'extension a refusé le geste par SA garde du prix (« garde-confirmer » : un seuil ou
@@ -390,14 +432,21 @@ export function GestesOffreVinted({ compte, tx, oid, conv, prix, contre = null, 
   const aConfirmer = !gardeA.ok && gardeA.aConfirmer === true;
   const ecartPct = Number(affiche) > 0 && Number(prix) > 0 && Number(prix) < Number(affiche) ? Math.round((1 - Number(prix) / Number(affiche)) * 100) : null;
   const ids = { tx: String(tx), oid: String(oid), ...(conv != null ? { conv: String(conv) } : {}) };
+  // (24 déc., proposition 108) La même offre en attente sur un autre site (même N°) : dit ; l'une acceptée ici ⇒ celle-ci en garde.
+  const autresSites = useCroisees(`v:${compte}:${tx}:${oid}`);
+  const accepteeDe = useOffresAcceptees();
+  const gardeSite = fini ? null : enGarde(autresSites, accepteeDe);
+  const retenue = useRetenue(item);   // (24 déc., proposition 109) en enchère sur eBay avec enchérisseurs : dit (l'automatique s'arrête)
   return (
     <div className="vrm-agir-offre vrm-mp-gestes" data-agir-offre={String(oid)} data-mb-tranchee={fini ? dernier : undefined} data-mp-contre={!fini && (vContre.ok || vOffre.ok) ? '' : undefined}>
       {fini ? null : <div className="vrm-mp-gestes-l">
         <BoutonAgir {...base} par="file" variante="teinte" className="vrm-mp-refuser" onClick={() => partir('refuser', ids)} attrs={{ 'data-agir-refuser': '' }}>{tr('agir.offre.refuser')}</BoutonAgir>
-        <BoutonAgir {...base} geste="accepter" decrit={vOffre.ok ? '' : decrit} par="file" variante="plein" className="vrm-mp-accepter" icone={<Glyphe nom="check" taille={17}/>} onClick={enCours ? undefined : () => setConfirmer(true)} attrs={{ 'data-agir-accepter': String(prix), ...(ecartPct != null ? { 'data-agir-ecart': String(ecartPct) } : {}), ...(enCours ? { 'aria-busy': 'true', 'data-agir-en-cours': '' } : {}) }}>{tr('agir.offre.accepter', { prix: eur(prix) })}</BoutonAgir>
+        <BoutonAgir {...base} geste="accepter" decrit={vOffre.ok ? '' : decrit} par="file" variante="plein" className="vrm-mp-accepter" icone={<Glyphe nom="check" taille={17}/>} bloque={!!gardeSite} onClick={enCours || gardeSite ? undefined : () => setConfirmer(true)} attrs={{ 'data-agir-accepter': String(prix), ...(ecartPct != null ? { 'data-agir-ecart': String(ecartPct) } : {}), ...(enCours ? { 'aria-busy': 'true', 'data-agir-en-cours': '' } : {}) }}>{tr('agir.offre.accepter', { prix: eur(prix) })}</BoutonAgir>
       </div>}
       {/* (16 déc., repris de #2031) Gestes éteints par la porte (extension pas à jour, pas connectée…) ⇒ UNE ligne SUR la carte
           dit pourquoi : la raison du champ de réponse est en bas de l'écran, loin des boutons gris (banc messages-justes). */}
+      {!fini ? <LigneOffreCroisee autres={autresSites} garde={gardeSite}/> : null}
+      {!fini && retenue ? <p className="vrm-mp-offre-raison" data-offre-retenue={retenue.motif} data-offre-retenue-n={String(retenue.n)}>{tr('ofc.enchere', { n: retenue.n })}</p> : null}
       {!fini && !vOffre.ok ? <p className="vrm-mp-offre-raison" data-agir-offre-raison={vOffre.raison || 'passu'}><PasConnectee verdict={vOffre}/></p> : null}
       {/* (30 nov., 5.472 `contreoffrepage`) La contre-offre : CETTE offre (`oid`), son prix VU (`vuC`), l'article, SA confirmation du
           chiffre sous la garde — l'extension relit le fil, tape SON prix, touche « Proposer », la VOIT partie. */}
@@ -412,6 +461,8 @@ export function GestesOffreVinted({ compte, tx, oid, conv, prix, contre = null, 
         <p className="vrm-agir-feuille-p" data-agir-vend={String(prixC)}><b>{tr('agir.offre.vend', { prix: eur(prix) })}</b></p>
         {aConfirmer ? <p className="vrm-agir-feuille-p" data-agir-garde-raison={gardeA.raisons.join(' ')}>{gardeA.raisons.includes('plancher') && gardeA.plancherC ? tr('agir.offre.sousPlancher', { plancher: eur(gardeA.plancherC / 100) }) : tr('agir.offre.chute', { n: gardeA.chutePct != null ? gardeA.chutePct : '—' })}</p> : null}
         {avisNote}
+        {retenue ? <p className="vrm-agir-feuille-p" data-agir-retenue={retenue.motif}><b>{tr('ofc.enchere', { n: retenue.n })}</b></p> : null}
+        {autresSites && autresSites.length ? <p className="vrm-agir-feuille-p" data-agir-croisee={autresSites.map((a) => a.site).join(',')}><b>{tr('ofc.confirmer', { sites: [...new Set(autresSites.map((a) => NOMS_SITES_OFFRE[a.site] || a.site))].join(', ') })}</b></p> : null}
         <p className="vrm-agir-feuille-p" data-agir-fait-par="">{tr('agir.offre.faitPar')}</p>
       </Feuille> : null}
     </div>

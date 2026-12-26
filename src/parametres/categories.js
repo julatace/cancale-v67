@@ -41,13 +41,21 @@ export const CATEGORIES = [
     { id: 'supprimer', items: ['fermer'] },
   ] },
   { id: 'plateformes', ic: 'grid', groupes: [
-    { id: 'comptes', items: ['messites', 'liens', 'mes-plateformes', 'ebay', 'ebay-compte-ebay', 'historique'] },   // (17 déc.) « Mes sites » en tête
+    // (23 déc., navigation « comme Boursorama ») + un lien par site vers SES réglages (« Réglages Vinted › ») ; les rangées de site
+    // (eBay, ses automatismes…) restent nommées ici mais ne sont rendues que dans les réglages de leur site (src/navigation/reglagesSites.js).
+    { id: 'comptes', items: ['messites', 'reglages-vinted', 'reglages-ebay', 'reglages-leboncoin', 'reglages-vestiaire', 'liens', 'mes-plateformes', 'ebay', 'ebay-compte-ebay', 'historique'] },   // (17 déc.) « Mes sites » en tête
     { id: 'lectures', titre: 'parametres.g.lectures', items: ['adresse-vrm', 'ventes-email', 'adresses', 'sms-colis', 'import'] },
   ] },
   { id: 'extension', ic: 'spark', groupes: [
     { id: 'extension', titre: 'parametres.g.extension', items: ['connexionsext', 'adistance', 'capte', 'venir-de'] },   // (23 déc.) venir de Vintex ou Bleam
-    { id: 'auto', titre: 'parametres.g.auto', items: ['automatismes-ecran', 'automatisations-ext', 'ebay-automatismes', 'ebay-vente', 'offres-auto-sites', 'ebay-recherches'] },
+    { id: 'auto', titre: 'parametres.g.auto', items: ['automatismes-ecran', 'automatisations-ext', 'ebay-automatismes', 'ebay-vente', 'ebay-recherches'] },
     { id: 'prudence', titre: 'parametres.g.prudence', items: ['securite-comptes', 'discretion', 'membresexclus', 'vacances', 'santecomptes'] },
+  ] },
+  // (23 déc., parametres-coherence — Julien : « des cohérences entre les boutons pour les paramètres ») « Prix et offres » : ce qui
+  // décide d'un PRIX de vente (« Comment protéger tes prix ? » : prix mini, sinon règle générale ; les offres acceptées seules), rangé
+  // ensemble. Le prix d'achat (coût, bénéfice) reste dans « Argent » : il ne protège plus aucun prix (décision du 23 déc., sans-achat-10).
+  { id: 'prix', ic: 'tag', groupes: [
+    { id: 'prix', items: ['proteger-prix', 'offres-auto-sites'] },
   ] },
   // (21 déc., parametres-clairs — Julien : « dans les paramètres c'est assez brouillon, on comprend pas trop ») « Ventes et colis »
   // mélangeait l'imprimante, les numéros et la mise en ligne : DEUX catégories, « Colis et bordereaux » (id `ventes` gardé : liens,
@@ -64,7 +72,7 @@ export const CATEGORIES = [
     { id: 'compta', items: ['pays', 'regime', 'objectif-mois', 'prixachat', 'masques'] },
   ] },
   { id: 'notifications', ic: 'bell2', groupes: [
-    { id: 'notifications', items: ['choix-notifs', 'push', 'decisions', 'alertes', 'centre-notifs', 'rappels', 'agenda'] },
+    { id: 'notifications', items: ['choix-notifs', 'push', 'decisions', 'alertes', 'centre-notifs', 'rappels', 'agenda', 'statut-abo'] },
   ] },
   { id: 'apparence', ic: 'palette', groupes: [
     { id: 'langue', items: ['langue', 'apparence', 'sombre', 'taille-texte', 'zoom', 'onglets-par-site'] },
@@ -82,10 +90,10 @@ export const CATEGORIES = [
   ] },
   { id: 'aide', ic: 'help', groupes: [
     { id: 'etat', titre: 'parametres.g.etat', items: ['toutvabien', 'verifier', 'connexions', 'sante', 'statut'] },
-    { id: 'aide', titre: 'reglages.groupe.aide', items: ['aide-extension', 'depannage', 'telephone-ordinateur', 'ordinateur-allume', 'centre-aide', 'robot-guide', 'support', 'signaler', 'mes-signalements'] },
-    { id: 'nouveautes', titre: 'parametres.g.nouveautes', items: ['quoi-de-neuf', 'mon-avis', 'version'] },
+    { id: 'aide', titre: 'reglages.groupe.aide', items: ['aide-extension', 'depannage', 'telephone-ordinateur', 'ordinateur-allume', 'centre-aide', 'robot-guide', 'support', 'mes-demandes', 'boite-idees', 'signaler', 'mes-signalements'] },
+    { id: 'nouveautes', titre: 'parametres.g.nouveautes', items: ['quoi-de-neuf', 'mon-avis', 'version', 'canal-testeur'] },
     { id: 'revoir', titre: 'parametres.g.revoir', items: ['configuration', 'bien-demarrer', 'premiers-pas-anim', 'demos', 'visite', 'bilan-minute', 'guides-revoir', 'premier-colis', 'aides-accueil', 'conseils', 'conseils-revoir'] },
-    { id: 'proprietaire', titre: 'parametres.g.proprietaire', items: ['pilotage', 'pilotage-usage', 'admin-technique', 'admin-stats', 'nouveaux-comptes', 'paiements', 'annonce-incident', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'galerie-pops', 'demo'] },
+    { id: 'proprietaire', titre: 'parametres.g.proprietaire', items: ['pilotage', 'canal-en-test', 'pilotage-usage', 'admin-technique', 'admin-stats', 'nouveaux-comptes', 'paiements', 'annonce-incident', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'voir-comme', 'galerie-pops', 'demo'] },
   ] },
 ];
 
@@ -151,12 +159,16 @@ export const LIENS_PROFONDS = [
   'mes-plateformes', 'mes-signalements', 'nouveaux-comptes', 'presentation', 'onglets-par-site', 'telephone-ordinateur', 'ordinateur-allume',
   // (15 déc., publier-prepare-robot) Réglages → Mise en ligne (brouillon d'abord, sites par défaut, description type).
   'publier-reglages',
+  // (23 déc., parametres-coherence) « Comment protéger tes prix ? » (lot sans-achat-10).
+  'proteger-prix', 'offres-auto-sites',
   // (23 déc., ext-conseils) « Aide de l'extension » et « Venir de Vintex ou Bleam ».
   'aide-extension', 'venir-de',
   // `DEMANDE_REGLAGE_SOUS` posé ailleurs (cloche, conseils, ligne de fraîcheur, santé, MFA, sections)
   'sante', 'santecomptes', 'discretion', 'membresexclus', 'rappels', 'importer', 'demandes-aide', 'fermer', 'signalements', 'ebay', 'securite-comptes', 'historique', 'copieannonces', 'journal-vrm', 'tes-donnees', 'quoi-de-neuf',
   // (13 déc., fix-liens-13dec) les « Voir » du contrôle de nuit (src/controleNuit.js) : Sécurité des données, Pilotage.
   'securite', 'pilotage',
+  // (22 déc., canal test) Administration → « En test » (propriétaire) et « Canal test » (testeurs) : docs/passation/2026-12-22-canal-test.md.
+  'canal-en-test', 'canal-testeur',
 ];
 // Deux noms pour la même rangée : l'ancienne ligne « Mon abonnement » (un renvoi vers l'onglet) et la section.
 export const ALIAS_LIENS = { 'abonnement-ouvrir': 'abonnement', notifications: 'push' };
@@ -172,7 +184,7 @@ export const rangeeDeSection = (section) => { const k = String(section || ''); i
 // (6 déc., Paramètres 3/4) Le premier écran : trois rubriques, dans l'ordre — ce qui sert chaque jour, l'affichage,
 // ce qu'on ouvre rarement (« Mon compte » est la carte du haut, hors rubrique). Banc parametres-haut.
 export const SECTIONS_PARAMETRES = [
-  ['quotidien', ['plateformes', 'extension', 'ventes', 'rangement', 'argent', 'notifications']],
+  ['quotidien', ['plateformes', 'extension', 'prix', 'ventes', 'rangement', 'argent', 'notifications']],
   ['affichage', ['apparence']],
   ['rarement', ['securite-donnees', 'aide']],
 ];

@@ -226,8 +226,6 @@ export default {
   "v2.style.lib": "Style",
   "v2.style.apple": "Apple",
   "v2.style.apple.desc": "Fond gris clair, cartes blanches, police et réglages d'iPhone.",
-  "v2.style.studio": "Studio bleu",
-  "v2.style.studio.desc": "Le fond bleu et le verre d'avant.",
   // (19 nov.) « Aujourd’hui » refait (les chiffres, les dernières ventes) et « À régler » dans chaque onglet.
   "v2.jour.pasSu": "ventes pas encore lues",
   "v2.envoyer.titre": "À envoyer",
@@ -427,6 +425,8 @@ export default {
   "v2.stats.beneficeBrut": "Bénéfice brut",
   "v2.stats.ventes": "Ventes",
   "v2.stats.panier": "Prix moyen d’une vente",
+  "v2.stats.parJour": "Par jour",
+  "v2.stats.titreFen": "Chiffres · {fen}",
   "v2.stats.auMoinsSur": "au moins · achats {c}",
   "v2.stats.aucune": "aucune vente",
   "v2.stats.pasTout": "pas tout lu",
@@ -543,5 +543,7 @@ export default {
   "retraits.bd.autres": "Autres points",
   "retraits.bd.aria": "{titre} · {mots} · ouvrir le détail",
   "retraits.bd.lot": "×{n}",
-  "v2.obj.fixerCourt": "Fixer un objectif"
+  "v2.obj.fixerCourt": "Fixer un objectif",
+  // (23 déc., créer-une-annonce) le même nom que la feuille (ea.nouveau), dans le paquet de CET écran (rien de vide au 1er rendu)
+  "v2.creerAnnonce": "Créer une nouvelle annonce",
 };

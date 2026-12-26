@@ -191,8 +191,10 @@ const GESTES = [
 ];
 // ⚠️ `clic` (son geste à la main dans l'extension : répondre, accepter ou contre-offrir à la main, marquer envoyé) est
 // REFUSÉ au Gratuit (règle du 12 déc. « sans abonnement, aucune action, même un clic », reprise par `decisionGeste`) :
-// la grille du 21 déc. ne le dit pas — question posée à Julien (docs/qa/matrice.md, Q1). Le banc tient la règle en place.
-const GRATUIT_ATT = { republier: 'quota', favori: 'quota', offreAuto: 'quota', refusAuto: 'ok', contreAuto: 'offre', baisse: 'offre', repubAuto: 'offre', relierAchat: 'offre', bordereau: 'ok', clic: 'offre', lbcRepub: 'offre', lbcBord: 'offre', vcFavori: 'offre', ebayClic: 'offre' };
+// la grille du 21 déc. ne le dit pas — question posée à Julien (docs/qa/matrice.md, Q1).
+// ⚠️ (23 déc., arbitrage n° 2 de Julien, lot essentiel-leger, `decisionGeste` d'api/_lib/plan-regle.js) : au Gratuit, les gestes
+// FAITS À LA MAIN sont PERMIS, sans quota ; seules les automatisations restent fermées. `clic` : 'ok'.
+const GRATUIT_ATT = { republier: 'quota', favori: 'quota', offreAuto: 'quota', refusAuto: 'ok', contreAuto: 'offre', baisse: 'offre', repubAuto: 'offre', relierAchat: 'offre', bordereau: 'ok', clic: 'ok', lbcRepub: 'offre', lbcBord: 'offre', vcFavori: 'offre', ebayClic: 'offre' };
 const VINTED_SEUL = Object.fromEntries(GESTES.map((g) => [g.k, g.site === 'vinted' ? 'ok' : 'offre']));
 const TOUT = Object.fromEntries(GESTES.map((g) => [g.k, 'ok']));
 // (22 déc.) 20 € : SA plateforme seule, mais le BORDEREAU d'une vente faite ailleurs reste permis (obligation d'envoi, la
@@ -291,7 +293,7 @@ const categorie = (r) => (r.code === 200 && r.corps.ok === true ? (r.corps.quota
       const s = SITUATIONS.gratuit, qG = PR.QUOTAS_GRATUIT;
       const rep5 = []; for (let i = 1; i <= qG.republication.plafond + 1; i++) rep5.push(await permis(s, { sorte: 'republier', site: 'vinted', cle: 'repub:77' + i }));
       const der = rep5[rep5.length - 1];
-      dit(rep5.slice(0, -1).every((r) => r.code === 200) && der.code === 429 && der.corps.raison === 'quota' && /Extension/.test(der.corps.message), `republications : ${qG.republication.plafond} passent, la suivante 429 « quota » qui nomme l’offre Extension`, JSON.stringify(rep5.map((r) => r.code)));
+      dit(rep5.slice(0, -1).every((r) => r.code === 200) && der.code === 429 && der.corps.raison === 'quota' && /Essentiel \(9,99 €\)/.test(der.corps.message), `republications : ${qG.republication.plafond} passent, la suivante 429 « quota » qui nomme l’offre Essentiel (9,99 €)`, JSON.stringify(rep5.map((r) => r.code)));
       const of = []; for (let i = 1; i <= qG.offre.plafond + 1; i++) of.push((await permis(s, { sorte: 'offre', site: 'vinted', cle: 'accepte:55' + i })).code);
       dit(of.slice(0, -1).every((c) => c === 200) && of[of.length - 1] === 429 && qG.offre.periode === 'jour', `offres acceptées seules : ${qG.offre.plafond} par JOUR, la suivante refusée`, of.join(','));
       const fav = []; for (let i = 1; i <= qG.favori.plafond + 1; i++) fav.push((await permis(s, { sorte: 'favori', site: 'vinted', cle: 'fav:' + i })).code);
@@ -344,7 +346,7 @@ const categorie = (r) => (r.code === 200 && r.corps.ok === true ? (r.corps.quota
       const vendues = PO.OFFRES_VENDUES || Object.keys(PO.OFFRES || {});
       grille(JSON.stringify(vendues) === JSON.stringify(['gratuit', 'extension', 'pro', 'illimite']), '(22 déc.) quatre offres vendues : Gratuit, 10 €, 20 €, 25 € (plus d’offre à 15 €)', 'lu ' + JSON.stringify(vendues) + (PO.PRIX_SOLO_CENTIMES ? `, PRIX_SOLO_CENTIMES = ${PO.PRIX_SOLO_CENTIMES}` : ''));
       grille(PO.PRIX_EXTENSION_CENTIMES === 999 && PO.PRIX_PRO_CENTIMES === 1999, 'prix : 9,99 € et 19,99 € par mois (22 déc., Julien : « tous les prix un centime de moins »)', JSON.stringify([PO.PRIX_EXTENSION_CENTIMES, PO.PRIX_PRO_CENTIMES]));
-      grille(JSON.stringify(PR.PLANS_ESSAI) === JSON.stringify(['extension', 'pro', 'illimite']), '(22 déc., 17 h 53) essai de 3 jours sans carte sur chaque offre payante', 'lu ' + JSON.stringify(PR.PLANS_ESSAI));
+      grille(JSON.stringify(PR.PLANS_ESSAI) === JSON.stringify(['extension', 'pro', 'illimite']), '(24 déc., Julien : « Toutes les offres ») essai de 3 jours sans carte sur 9,99, 19,99 et 24,99 €', 'lu ' + JSON.stringify(PR.PLANS_ESSAI));
       const g = SITUATIONS.gratuit, x = SITUATIONS.extension;
       const c1 = await permis(g, { sorte: 'republier', site: 'vinted', cle: 'repub:61' }, { compte: '70001' });
       const c2 = await permis(g, { sorte: 'republier', site: 'vinted', cle: 'repub:62' }, { compte: '70002' });
@@ -407,11 +409,13 @@ const categorie = (r) => (r.code === 200 && r.corps.ok === true ? (r.corps.quota
         const net = (g) => vu.find((v) => v.geste === g).apercu === false;
         if (nomS === 'pro' || nomS === 'pasOuvert') dit(vu.every((v) => !v.apercu), `${nomS} : chaque écran est net`, JSON.stringify(vu.filter((v) => v.apercu)));
         if (nomS === 'gratuit' || nomS === 'essaiFini' || nomS === 'resilie') {
+          // (23 déc. soir, lot achats-sans-kops — Julien : « tu peux voir le détail, mais pas la somme ») le DÉTAIL du Gratuit
+          //    (Ventes, Achats, Annonces, Aujourd'hui) est NET ; l'ancien abonné (finAncien) garde son aperçu.
           // (23 déc., option B) l'Argent du Gratuit n'est plus un aperçu : la carte « dès 19,99 € » le remplace (raison 'compta') ;
           //    l'ancien abonné (finAncien) garde son aperçu de l'Argent.
           const argent = OA.apercuDeLEcran(rep, vers('compta'));
           const argentOk = rep.finAncien ? argent.actif === true : (argent.actif === false && argent.raison === 'compta');
-          dit(net('changer d’offre (Paramètres)') && net('régler ses automatismes') && !net('voir ses ventes') && argentOk, `${nomS} : Paramètres et Automatismes nets, Ventes en aperçu, l’Argent ${rep.finAncien ? 'en aperçu (ancien abonné)' : 'remplacé par la carte « dès 19,99 € »'}`, JSON.stringify(vu.map((v) => [v.t, v.apercu])));
+          dit(net('changer d’offre (Paramètres)') && net('régler ses automatismes') && (rep.finAncien ? !net('voir ses ventes') : net('voir ses ventes')) && argentOk, `${nomS} : Paramètres et Automatismes nets, Ventes ${rep.finAncien ? 'en aperçu' : 'nettes (le détail, 23 déc. soir)'}, l’Argent ${rep.finAncien ? 'en aperçu (ancien abonné)' : 'remplacé par la carte « dès 19,99 € »'}`, JSON.stringify(vu.map((v) => [v.t, v.apercu])));
         }
         if (nomS === 'extension') {
           { const argent = OA.apercuDeLEcran(rep, vers('compta'));   // (23 déc., option B) l'Argent : la carte « dès 19,99 € », pas un aperçu
@@ -519,7 +523,8 @@ async function partieRendu() {
           const sansErreur = erreurs.length === 0 && !v.porte && v.ecran;
           // (22 déc. soir, grille du 22 déc.) 9,99 € = tout VRM sans IA : Ventes nette comme à 19,99 €, aucune carte d'offre.
           if (nom === 'pro' || nom === 'essai' || nom === 'illimite' || nom === 'extension') dit(sansErreur && !v.apercu && !v.carte, `${nom} : Ventes nettes, aucune carte d’offre`, JSON.stringify({ v, erreurs: erreurs.slice(0, 2) }));
-          if (nom === 'gratuit' || nom === 'resilie') dit(sansErreur && v.apercu && v.floutes > 0 && v.carte.length > 0 && ecritures.length === 0, `${nom} : Ventes en aperçu (extrait net, reste flouté), une carte d’offre, aucune écriture`, JSON.stringify({ v, ecritures: ecritures.slice(0, 2), erreurs: erreurs.slice(0, 2) }));
+          if (nom === 'gratuit') dit(sansErreur && !v.apercu && ecritures.length === 0, `gratuit : Ventes nettes (le détail, 23 déc. soir), aucune écriture`, JSON.stringify({ v, ecritures: ecritures.slice(0, 2), erreurs: erreurs.slice(0, 2) }));
+          if (nom === 'resilie') dit(sansErreur && v.apercu && v.floutes > 0 && v.carte.length > 0 && ecritures.length === 0, `${nom} : Ventes en aperçu (extrait net, reste flouté), une carte d’offre, aucune écriture`, JSON.stringify({ v, ecritures: ecritures.slice(0, 2), erreurs: erreurs.slice(0, 2) }));
           await ctx.close();
         });
       }

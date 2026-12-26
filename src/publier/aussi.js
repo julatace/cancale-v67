@@ -16,7 +16,7 @@
 //     n'a AUCUNE conversion exacte sans le guide de la marque ⇒ « à choisir », jamais convertie ;
 //   · la MARQUE et la COULEUR lues sur Vinted mais absentes de la liste du site ⇒ « à choisir » (bloquant) ;
 //   · le PRIX : le même, ou « +N % » (son réglage par site), à l'euro supérieur (les deux sites ne prennent pas les
-//     centimes), JAMAIS sous son plancher (prix mini, sinon achat + 10 %) ;
+//     centimes), JAMAIS sous son plancher (prix mini, sinon ta règle générale) ;
 //   · la référence « Réf. VRM-{N°} » dans la description (l'identité qui relie la vente plus tard) ;
 //   · « déjà publiée sur ce site » (relu par identité) ⇒ rien ne repart ;
 //   · la RELECTURE du formulaire (`relireFormulaire`) : chaque champ attendu doit avoir été RELU sur la page, égal.
@@ -25,6 +25,7 @@
 import { ficheArticle, planSite, envoiPour, retenirReponses, titrePour, refVrm, PHOTOS_MAX } from './agent.js';
 import { pointureEU, cheminVinted, CATEGORIES_VRM, norm } from './tables.js';
 import { LBC_VALEURS } from '../correspondances.js';
+import { sansPrixMini } from '../plancherPrix.js';
 
 const str = (v) => String(v == null ? '' : v).trim();
 const arr = (a) => (Array.isArray(a) ? a : []);
@@ -56,11 +57,12 @@ export const POINTURES_CHOIX = Object.freeze(LBC_VALEURS.shoe_size.filter((x) =>
 // ── LE PRIX ────────────────────────────────────────────────────────────────
 // prix : euros (le prix Vinted lu) ; pct : son réglage (0, 5, 10, 15, 20) ; plancher : euros ou null.
 // Rend { ok, prix (euros entiers), arrondi, plancher } · { ok: false, code } — jamais sous le plancher.
-export function plancherAussi(prixMini, achat) {
-  const m = Number(prixMini), a = Number(achat);
+// (23 déc., Julien) Prix mini, sinon SA règle générale sur le prix lu ; l'achat + 10 % est RETIRÉ.
+export function plancherAussi(prixMini, regle = null, prix = null) {
+  const m = Number(prixMini);
   if (Number.isFinite(m) && m > 0) return { valeur: Math.round(m * 100) / 100, de: 'mini' };
-  if (Number.isFinite(a) && a > 0) return { valeur: Math.round(a * 110) / 100, de: 'achat' };
-  return null;
+  const s = regle && typeof regle === 'object' ? sansPrixMini({ prixC: Math.round(Number(prix) * 100), regle }) : null;
+  return s ? { valeur: s.c / 100, de: 'regle' } : null;
 }
 export function prixAussi(prix, pct, plancher) {
   const p = Number(prix);
@@ -127,8 +129,8 @@ export function feuilleAussi(entree, ctx = {}) {
   if (repL.length) memoire = retenirReponses(memoire, f0, repL);
   const fiche = ficheArticle(article, lectures, memoire);
   const out = { ok: true, source: s, memoire, sites: {}, pret: true };
-  // Le plancher : celui que le fond a lu par SA règle (`plancherBaisse` : prix mini, sinon achat + 10 %), sinon le même calcul ici.
-  const pl = obj(ctx.plancher) && Number(ctx.plancher.valeur) > 0 ? { valeur: Number(ctx.plancher.valeur), de: str(ctx.plancher.de) } : plancherAussi(s.prixMini, s.achat);
+  // Le plancher : celui que le fond a lu par SA règle (`plancherBaisse` : prix mini, sinon ta règle générale), sinon le même calcul ici.
+  const pl = obj(ctx.plancher) && Number(ctx.plancher.valeur) > 0 ? { valeur: Number(ctx.plancher.valeur), de: str(ctx.plancher.de) } : plancherAussi(s.prixMini, ctx.regle || null, s.prix);
   for (const site of sites) {
     const r = feuilleSite(site, s, fiche, memoire, ctx, pl);
     out.sites[site] = r;

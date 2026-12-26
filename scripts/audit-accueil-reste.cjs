@@ -79,7 +79,8 @@ async function verifier(racine, { muet = false, mutation = null } = {}) {
   // (14 déc., numeros-partout — Julien : « on ne doit pas retrouver une annonce sans numéro ») la retenue garde 24 h au plus
   // (`echuQ`, src/numeroPartout.js) : la ligne peut porter `&& !echuQ(it)`, jamais disparaître.
   const iRet = Math.max(appC.indexOf('if (!num && retenueCartons) continue;'), appC.indexOf('if (!num && retenueCartons && !echuQ(it)) continue;'));
-  const iProch = appC.indexOf('if (!num) num = prochainLibre(taken, takenK, prefNum);');
+  // (24 déc., etiquetage-depart) le N° neuf passe par SON modèle (`neufModele`, qui retombe sur `prochainLibre`) : même place.
+  const iProch = Math.max(appC.indexOf('if (!num) num = prochainLibre(taken, takenK, prefNum);'), appC.indexOf('if (!num) num = neufModele(it);'));
   dit(iEff > 0 && iRet > iEff && iProch > iRet, 'N16 App.jsx : sous la retenue, la numérotation saute le N° NEUF (avant `prochainLibre`)');
   // (16 nov., audits-vert-main) Depuis le 15 nov. (<republie-telephone>), le N° écrit d'une fiche du MÊME compte
   // qui vient de DISPARAÎTRE (republiée dans l'app Vinted) est repris : la seule exception, toutes les autres fiches

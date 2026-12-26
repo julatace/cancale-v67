@@ -12,6 +12,13 @@ export default {
   "compteBloque.remisSansN": "{nom} is unblocked: its listings are restored",
   "compteBloque.remisTexte": "Back in the totals; its automatic actions resume with your settings.",
   "compteBloque.ok": "OK",
+  // (24 déc., compte-bloque-republier) republier sur un autre compte
+  "compteBloque.republierSur": "Repost my {n} listings on {cible}",
+  "compteBloque.republierSur1": "Repost my listing on {cible}",
+  "compteBloque.republierAutre1": "Repost my listing on another account",
+  "compteBloque.republierSurSansN": "Repost my listings on {cible}",
+  "compteBloque.republierAutre": "Repost my {n} listings on another account",
+  "compteBloque.republierAutreSansN": "Repost my listings on another account",
   "compteBloque.enPause": {"one": "{n} listing paused · account blocked ({nom})", "other": "{n} listings paused · account blocked ({nom})"},
   "compteBloque.enPausePlusieurs": {"one": "{n} listing paused · accounts blocked", "other": "{n} listings paused · accounts blocked"},
   "compteBloque.annonce": "Notice from VRM",

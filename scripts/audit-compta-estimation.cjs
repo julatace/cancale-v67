@@ -124,9 +124,11 @@ const ok = (cond, msg) => { if (cond) { verts += 1; console.log('✅ ' + msg); }
       ok(b != null && !interdit.test(b) && !/aDater\.(ca|annees|estMois|parMois|parMoisCa)\b|aDater\[/.test(b), `E7 ${nom} (App.jsx) n’additionne ni l’estimation ni le montant des ventes à dater`);
     }
     const compta = sansCommentaires(lire('src/ecrans/Compta.jsx') || '');
-    ok(/data-urssaf-estime-c/.test(compta) && /est: P\.etat === 'lu' \|\| P\.etat === 'passu' \? estimeSurMois\(ligne, mois\)/.test(compta), 'E7 Déclarer dit l’estimation de la période À CÔTÉ (data-urssaf-estime-c, D.est)');
-    const v4 = sansCommentaires(lire('src/natif/ecrans/ArgentV4.jsx') || '');
-    ok(/data-arg-v4-estime-c/.test(v4) && /data-prevision-ca-v4': cents\(D && D\.ca\)/.test(v4), 'E7 téléphone : le montant reste D.ca (strict), l’estimation sur sa propre ligne');
+    // (17 déc., urssaf-accompagne) Le guide « Déclarer » : l'estimation est dite sur la ligne des ventes à dater (étape 2),
+    // jamais additionnée au montant (étape 1 = P.ca strict).
+    ok(/data-urssaf-estime-c/.test(compta) && /const est = mesure \? estimeSurMois\(ligne, mois\) : null/.test(compta) && /const ca = P\.etat === 'lu' \? P\.ca : null/.test(compta), 'E7 Déclarer dit l’estimation de la période À CÔTÉ (data-urssaf-estime-c, sur la ligne à dater)');
+    const v4 = sansCommentaires(lire('src/natif/ecrans/DeclarerGuide.jsx') || '');
+    ok(/data-prevision-ca-v4=\{cts\(D\.ca\)\}/.test(v4) && /data-dg-ca=\{cts\(D\.ca\)\}/.test(v4) && !/est\b[^\n]*\+\s*D\.ca|D\.ca\s*\+/.test(v4), 'E7 guide : le montant reste D.ca (strict), l’estimation sur sa propre ligne');
   }
   // E8 — publication et écran.
   {

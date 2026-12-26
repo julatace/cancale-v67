@@ -142,7 +142,7 @@ const contexte = async (b, vp, sombre) => {
     const a = body.action;
     // (30 nov., lot ebay-complet-lecture) + « favoris » : la WatchList (GetMyeBayBuying, LECTURE seule, hors des gestes qui
     // engagent de la route — audit-ebay-lecture G3), lue avec « achats » par Achats · eBay. Toute autre action reste une écriture.
-    if (!['messages', 'message', 'status', 'agent', 'achats', 'favoris', 'crmreglages', 'litiges'].includes(a)) ebayEcrits.push(body);   // (11 déc., ebay-apres-vente) « litiges » : la LECTURE des litiges (api/_lib/ebay-tableau.js litiges(), aucune écriture)
+    if (!['messages', 'message', 'status', 'agent', 'achats', 'favoris', 'crmreglages', 'litiges', 'vigilance'].includes(a)) ebayEcrits.push(body);   // (24 déc., ebay-europe) « vigilance » : la LECTURE des annonces retirées par eBay et des avis (src/ebay/VigilanceEbay.jsx), aucune écriture   // (11 déc., ebay-apres-vente) « litiges » : la LECTURE des litiges (api/_lib/ebay-tableau.js litiges(), aucune écriture)
       // les LECTURES (dont « achats », Achats · eBay, et « crmreglages », la lecture des modèles du CRM eBay — api/_lib/ebay-crm.js reglages(), aucune écriture) ne sont pas des écritures
     let j = { ok: true, connected: true, ready: true };
     if (a === 'status') j = { ok: true, connected: true, comptes: [{ cle: '', ref: 'principal', principal: true, pseudo: 'Compte de banc', relie: true }] };
@@ -227,8 +227,11 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
             await aller(pg, 'tab=journee', '[data-v4-journee], [data-v2-bloc="chiffres"][data-v2-chiffres="lu"] [role="radiogroup"] [role="radio"]');
             if (await pg.$('[data-v4-journee]') && !(await pg.$('[data-v2-bloc="chiffres"] [role="radiogroup"]'))) { telJ = true; await pg.waitForTimeout(1200); return; }
           }
-          await aller(pg, 'tab=journee', '[data-v2-bloc="chiffres"][data-v2-chiffres="lu"] [role="radiogroup"] [role="radio"]');
-          await pg.locator('[data-v2-bloc="chiffres"] [role="radiogroup"] [role="radio"]').nth(1).click();
+          // (12 déc., décision de Julien) À l'ordinateur, avec le graphique, les Chiffres SUIVENT sa période : « Mois » se choisit
+          // sur le graphique (le bloc n'a plus son propre choix) ; sans graphique, le choix du bloc comme avant.
+          await aller(pg, 'tab=journee', '[data-v2-bloc="chiffres"][data-v2-chiffres="lu"] [role="radiogroup"] [role="radio"], [data-v2-bloc="chiffres"][data-v2-suit]');
+          if (await pg.$('[data-v2-bloc="chiffres"][data-v2-suit]')) await pg.locator('[data-v2-bloc="pilotage"] [role="radio"]').filter({ hasText: /^\s*Mois\s*$/ }).first().click();
+          else await pg.locator('[data-v2-bloc="chiffres"] [role="radiogroup"] [role="radio"]').nth(1).click();
           await pg.locator('[data-v2-bloc="chiffres"][data-v2-periode="mois"]').first().waitFor({ timeout: 10000 });
           if (!telJ) await pg.locator('[data-v2-objectif]').first().waitFor({ timeout: 10000 });
           else await pg.waitForTimeout(1200);

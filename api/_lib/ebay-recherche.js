@@ -26,6 +26,7 @@
 //
 // Rien n'est acheté : la route ne fait que LIRE. Le geste est « Voir sur eBay ».
 
+import { fetchAvecDelai } from './fetch-delai.js';   // (24 déc., ebay-quota) le seul fetch du serveur : délai, frein et compteur eBay
 import { erreurCriteresEbay } from '../../src/operations/metier.js';
 
 export const PLAFOND_VRM_JOUR = 200;
@@ -68,7 +69,7 @@ export function criteresRecherche(b) {
   const maximum = x.maximum == null || x.maximum === '' ? null : x.maximum;
   const minimum = x.minimum == null || x.minimum === '' ? null : x.minimum;
   if (maximum !== null && !centimesOk(maximum)) return { ok: false, error: 'Prix maximum illisible : rien n’a été envoyé à eBay.' };
-  if (minimum !== null && !centimesOk(minimum)) return { ok: false, error: 'Prix minimum illisible : rien n’a été envoyé à eBay.' };
+  if (minimum !== null && !centimesOk(minimum)) return { ok: false, error: 'Prix mini illisible : rien n’a été envoyé à eBay.' };
   if (minimum !== null && maximum !== null && minimum > maximum) return { ok: false, error: 'Le minimum dépasse le maximum.' };
   const etat = ['tous', 'neuf', 'occasion'].includes(x.etat) ? x.etat : 'tous';
   const pays = PAYS.includes(x.pays) ? x.pays : 'tous';
@@ -205,7 +206,7 @@ export async function requeteBrowse({ origine, c, jeton, fetcher }) {
   return { r, txt };
 }
 
-export function creerRechercheEbay({ jetonApplication, oublierJetonApplication = () => {}, modifierDonnee, origine = 'https://api.ebay.com', fetcher = (...a) => globalThis.fetch(...a), maintenant = () => Date.now() }) {
+export function creerRechercheEbay({ jetonApplication, oublierJetonApplication = () => {}, modifierDonnee, origine = 'https://api.ebay.com', fetcher = (...a) => fetchAvecDelai(...a), maintenant = () => Date.now() }) {
   async function quotaEbay(jeton) {
     const t = maintenant();
     if (_quota && t - _quota.at < 10 * 60 * 1000) return _quota.v;

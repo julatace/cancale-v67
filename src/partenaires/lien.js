@@ -7,7 +7,7 @@
 // (`?code=` est pris par le retour d'une connexion Google : jamais utilisé ici.)
 // ═══════════════════════════════════════════════════════════════════════════
 export const CLE_PARTENAIRE = 'vrm_partenaire_code';
-export const CODE_PARTENAIRE_RE = /^[A-Z0-9]{3,16}$/;
+export const CODE_PARTENAIRE_RE = /^[A-Z0-9]{3,20}$/;   // (23 déc.) un code choisi va jusqu'à 20
 export const canon = (c) => { const t = String(c == null ? '' : c).trim().toUpperCase(); return CODE_PARTENAIRE_RE.test(t) ? t : ''; };
 
 export function codePartenaireDe(search) {
@@ -25,7 +25,7 @@ export function codePartenaireDuChemin(chemin) {
 //    jamais de bandeau sans code ;
 //  · « Accepter » ⇒ { code, arrive_le } rangé ; « Refuser » ⇒ RIEN n'est rangé (sauf le choix lui-même, 6 mois) ;
 //  · le code est oublié 60 jours après l'arrivée (`ATTRIBUTION_JOURS`, le serveur revérifie la date) ;
-//  · le DERNIER lien cliqué gagne ; un compte déjà rattaché ne change jamais (le serveur, `ignore-duplicates`) ;
+//  · (23 déc., Julien) le PREMIER lien cliqué gagne (60 jours) ; un compte déjà rattaché ne change jamais (le serveur) ;
 //  · l'ancien format (le code seul, rangé sans accord ni date) est effacé à la première lecture ;
 //  · sans traceur, le code se tape à la main à l'inscription ou dans Abonnement (« Code créateur »).
 export const ATTRIBUTION_JOURS = 60;
@@ -68,9 +68,9 @@ export function codePartenaireGarde(stock, maintenant = Date.now()) {
   const a = arriveeCodePartenaire(stock, maintenant);
   return a ? a.code : '';
 }
-const ranger = (stock, code, maintenant) => { try { stock.setItem(CLE_PARTENAIRE, JSON.stringify({ code, arrive_le: new Date(maintenant).toISOString() })); } catch (_) {} };
+const ranger = (stock, code, maintenant) => { if (arriveeCodePartenaire(stock, maintenant)) return; try { stock.setItem(CLE_PARTENAIRE, JSON.stringify({ code, arrive_le: new Date(maintenant).toISOString() })); } catch (_) {} };
 
-// L'arrivée par un lien : rangé SEULEMENT si l'accord est déjà donné (dernier lien cliqué = ce code, date remise à
+// L'arrivée par un lien : rangé SEULEMENT si l'accord est déjà donné (le PREMIER lien gardé reste, 23 déc. ; sinon ce code, daté d’
 // aujourd'hui). Sinon rien n'est rangé : le bandeau demande. Rend le code du lien (l'app ouvre l'inscription).
 export function garderCodePartenaire(stock, search, chemin, maintenant = Date.now()) {
   const c = codePartenaireDe(search) || codePartenaireDuChemin(chemin);

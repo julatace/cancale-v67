@@ -281,7 +281,7 @@ export function creerVeille({ uid, lireDepuis, diffuser, surLue = null, maintena
 // ne laisse entrer que SON sujet) et le battement. Toute erreur ⇒ le canal se
 // ferme et se retente plus tard ; la veille par sondage, elle, continue.
 export function ouvrirCanal({ url, cleApi, jeton, uid, surLigne, surEtat = () => {}, WS = (typeof WebSocket !== 'undefined' ? WebSocket : null), minuteur = setTimeout, annuler = clearTimeout, intervalle = setInterval, arretIntervalle = clearInterval }) {
-  if (!WS || !url || !cleApi || !uid) return { fermer() {}, etat: () => 'absent' };
+  if (!WS || !url || !cleApi || !uid) return { fermer() {}, etat: () => 'absent', essais: () => 0 };
   const sujet = `realtime:${SUJET_CANAL}${uid}`;
   let ws = null, ref = 0, battement = null, reprise = null, ferme = false, refuse = false, etat = 'ferme', essais = 0, jonction = null;
   const poser = (e) => { if (etat !== e) { etat = e; try { surEtat(e); } catch (_) {} } };
@@ -316,6 +316,9 @@ export function ouvrirCanal({ url, cleApi, jeton, uid, surLigne, surEtat = () =>
         if (m.payload && m.payload.status === 'ok') { poser('joint'); essais = 0; }
         // Refusé (la migration 040 n'est pas posée, ou le sujet n'est pas le sien) :
         // on ne réessaie plus pendant cette ouverture ; le sondage suffit.
+        // (24 déc., capacité) …sauf « plein » (trop de connexions) : ce n'est pas un refus définitif, on réessaie plus tard
+        // (attente croissante), et la veille sonde à 60 s ± 20 % en attendant.
+        else if (RE_PLEIN.test(JSON.stringify((m.payload && m.payload.response) || m.payload || ''))) { poser('plein'); try { ws.onclose = null; ws.close(); } catch (_) {} nettoyer(); ws = null; relancer(); }
         else { refuse = true; poser('refuse'); try { ws.close(); } catch (_) {} }
         return;
       }
@@ -328,7 +331,7 @@ export function ouvrirCanal({ url, cleApi, jeton, uid, surLigne, surEtat = () =>
       if (!r || r.id == null || String(r.owner || '') !== String(uid)) return;
       try { surLigne(r); } catch (_) {}
     };
-    ws.onclose = () => { nettoyer(); ws = null; if (!ferme && !refuse) { poser('ferme'); relancer(); } };
+    ws.onclose = () => { nettoyer(); ws = null; if (!ferme && !refuse) { if (etat !== 'plein') poser('ferme'); relancer(); } };
     ws.onerror = () => { try { ws && ws.close(); } catch (_) {} };
   }
   ouvrir();
@@ -347,6 +350,7 @@ export function ouvrirCanal({ url, cleApi, jeton, uid, surLigne, surEtat = () =>
     },
     fermer() { ferme = true; nettoyer(); if (reprise) { annuler(reprise); reprise = null; } try { if (ws) ws.close(); } catch (_) {} ws = null; poser('ferme'); },
     etat: () => etat,
+    essais: () => essais,
   };
 }
 
@@ -380,4 +384,27 @@ export function veilleVivante(t = Date.now()) { const a = Number(_derniereLue); 
 // encore au-delà de 10 min). Temps réel prouvé et prise jointe : 2 min, comme avant.
 export const PERIODE_REPOS_MS = 30000;
 export const REPOS_APRES_MS = 2 * 60000;
-export function periodeVeille({ realtime = false, depuisGeste = 0 } = {}) { return realtime ? PERIODE_REALTIME_MS : (Number(depuisGeste) >= REPOS_APRES_MS ? PERIODE_REPOS_MS : PERIODE_MS); }
+// (24 déc., capacité — le temps réel de Supabase est plafonné à 500 connexions simultanées sur l'offre Pro) Prise REFUSÉE
+// par la base ou PLEINE (trop de connexions : la jonction est refusée pour cette raison, ou la prise retombe sans jamais
+// se joindre) : chaque onglet sondait toutes les 15 s — au-delà de 500 onglets, c'est la base qui prend. Désormais : 60 s
+// avec un écart au hasard (± 20 %, tiré à chaque sonde : les onglets ne retombent pas ensemble), et 15 s seulement juste
+// après un geste (`GESTE_RECENT_MS`). La prise simplement coupée (iPhone en arrière-plan, réseau changé) garde 15 s.
+export const PERIODE_SANS_RT_MS = 60000;
+export const ECART_SANS_RT = 0.2;
+export const GESTE_RECENT_MS = 30000;
+export function periodeVeille({ realtime = false, depuisGeste = 0, indisponible = false, alea = 0.5 } = {}) {
+  if (realtime) return PERIODE_REALTIME_MS;
+  if (indisponible) {
+    if (Number(depuisGeste) < GESTE_RECENT_MS) return PERIODE_MS;
+    const a = Number.isFinite(Number(alea)) ? Math.min(1, Math.max(0, Number(alea))) : 0.5;
+    return Math.round(PERIODE_SANS_RT_MS * (1 - ECART_SANS_RT + 2 * ECART_SANS_RT * a));
+  }
+  return Number(depuisGeste) >= REPOS_APRES_MS ? PERIODE_REPOS_MS : PERIODE_MS;
+}
+// La prise dit-elle que le temps réel est refusé ou plein ? (`etat` : celui d'`ouvrirCanal`.)
+export const PLEIN_APRES_ESSAIS = 2;
+export function tempsReelIndisponible(canal) {
+  try { const e = canal && canal.etat ? canal.etat() : 'absent'; if (e === 'refuse' || e === 'plein') return true; return e !== 'joint' && !!(canal.essais && canal.essais() >= PLEIN_APRES_ESSAIS); } catch (_) { return false; }
+}
+// Une réponse de jonction qui dit « trop de connexions » (Supabase : too_many_connections, limite de canaux/connexions).
+export const RE_PLEIN = /too[_ ]many|\blimit|quota|capacity|exceeded|\brate[_ ]limit/i;

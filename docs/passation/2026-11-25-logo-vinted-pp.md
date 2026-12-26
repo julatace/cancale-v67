@@ -3,7 +3,7 @@
 ## La demande
 
 Julien (iPhone, style Monochrome, écran Annonces), sur ses captures : chaque groupe de compte commence par
-« V (S) shop_cancale · 27 ⌄ » — un « V » penché tout NOIR puis un rond coloré à l'initiale.
+« V (S) vendeurx_j · 27 ⌄ » — un « V » penché tout NOIR puis un rond coloré à l'initiale.
 « corrige le logo compte Vinted » ; « le logo de Vinted, mais pour le compte la pp du compte Vinted ».
 Puis, capture de Ventes → À envoyer : « Mets ce logo Vinted » (le V turquoise à gauche de la plaque N°).
 

@@ -1,6 +1,6 @@
 # À faire au passage en société (SAS ou SASU), décisions de Julien du 22 déc. 2026
 
-Aujourd'hui, VRM est vendu sous la micro-entreprise de David Fournier (franchise de TVA, art. 293 B du CGI).
+Aujourd'hui, VRM est vendu sous la micro-entreprise de Paul Exemple (franchise de TVA, art. 293 B du CGI).
 Julien prévoit de passer en SAS ou en SASU. Ce jour-là :
 
 1. **Mentions légales et CGV** : remplacer l'identité dans `public/legal/editeur.js` (nom, forme, adresse, SIRET, RCS, TVA, directeur de la publication). Les 7 pages légales lisent ce seul fichier.

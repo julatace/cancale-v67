@@ -9,7 +9,7 @@ import React from 'react';
 import { tr, nombre } from '../../i18n/index.js';
 import { cx } from '../outils.js';
 import { MarqueSite } from '../../plateformes/MarqueSite.jsx';
-import { NON, teinteCouleur } from '../../articles/facettes.js';
+import { NON, teinteCouleur, facetteUtile } from '../../articles/facettes.js';
 import { useRelusVinted } from '../../etatExtension/relus.js';
 import { AvatarCompte } from '../CompteV4.jsx';   // (21 déc., niveau Revolut) le compte se reconnaît à sa photo
 import './annonces-facettes.css';
@@ -56,7 +56,7 @@ function Section({ titre, cle, n, children }) {
 
 // `choix` { marque, taille, couleur } · `onChoix(c)` · `options` { marque: [{ cle, libelle, n, non }], … } ;
 // `sites` [{ cle, n, pasLu }] · `choixSites` · `onSites(l)` ; `comptes` [{ cle, site, libelle, n }] · `choixComptes` · `onComptes(l)`.
-export default function SectionsFiltres({ choix, onChoix, options, sites = [], choixSites = [], onSites, comptes = [], choixComptes = [], onComptes }) {
+export default function SectionsFiltres({ choix, onChoix, options, sites = [], choixSites = [], onSites, comptes = [], choixComptes = [], onComptes, relie = null }) {
   const [qMarque, setQMarque] = React.useState('');
   const [toutesMarques, setToutesMarques] = React.useState(false);
   const basculer = (s, k) => { const l = (choix && choix[s]) || []; onChoix({ ...choix, [s]: l.includes(k) ? l.filter((x) => x !== k) : [...l, k] }); };
@@ -77,7 +77,8 @@ export default function SectionsFiltres({ choix, onChoix, options, sites = [], c
   const cachees = !q && !toutesMarques && marquesMontrees.length > MAX_MARQUES ? marquesMontrees.length - MAX_MARQUES : 0;
   if (cachees) marquesMontrees = [...marquesMontrees.slice(0, MAX_MARQUES), ...marquesMontrees.slice(MAX_MARQUES).filter((o) => on('marque', o.cle))];
   // (21 déc., niveau Revolut) Un site sans annonce (« Vestiaire 0 ») n'est pas un choix : caché, sauf s'il est coché.
-  const sitesVus = sites.filter((s) => (!s.pasLu && Number(s.n) > 0) || choixSites.includes(s.cle));
+  // (23 déc.) Dans l'espace d'un site, la plateforme EST l'espace : pas de choix de plateforme (« Relié » le remplace, plus bas).
+  const sitesVus = relie ? [] : sites.filter((s) => (!s.pasLu && Number(s.n) > 0) || choixSites.includes(s.cle));
   const nSel = (s) => ((choix && choix[s]) || []).length;
   // Les comptes montrés : ceux des plateformes cochées ; aucune cochée (et plusieurs plateformes) ⇒ aucun (la plateforme d'abord).
   const relus = useRelusVinted();   // (21 déc.) Map(uid → « Relu il y a … »), vide tant que rien n'est su
@@ -107,7 +108,13 @@ export default function SectionsFiltres({ choix, onChoix, options, sites = [], c
             attrs={{ 'data-af-compte': c.cle, 'data-fsc-compte': c.cle, 'data-af-compte-site': c.site || undefined }}/>)}
         </div> : null}
       </Section> : null}
-      <Section titre={tr('v4a.f.marque')} cle="marque" n={nSel('marque')}>
+      {relie ? <Section titre={tr('esp.f.relie')} cle="relie" n={relie.choix ? 1 : 0}>
+        <div className="n-af-puces" data-af-relie={relie.choix || 'tous'}>
+          <Puce libelle={tr('esp.f.seul', { site: NOMS_SITE[relie.site] || relie.site })} n={relie.n.seul} on={relie.choix === 'seul'} onClick={() => relie.onChoix(relie.choix === 'seul' ? '' : 'seul')} attrs={{ 'data-af-relie-choix': 'seul' }}/>
+          <Puce libelle={relie.autres.length === 1 ? tr('esp.f.deux', { site: NOMS_SITE[relie.autres[0]] || relie.autres[0] }) : tr('esp.f.ailleurs')} n={relie.n.deux} on={relie.choix === 'deux'} onClick={() => relie.onChoix(relie.choix === 'deux' ? '' : 'deux')} attrs={{ 'data-af-relie-choix': 'deux' }}/>
+        </div>
+      </Section> : null}
+      {facetteUtile(opt.marque, nSel('marque')) ? <Section titre={tr('v4a.f.marque')} cle="marque" n={nSel('marque')}>
         {cherche ? <label className="n-af-cherche">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4.5-4.5"/></svg>
           <input type="search" value={qMarque} onChange={(e) => setQMarque(e.target.value)} placeholder={tr('v4a.f.chercherMarque')} aria-label={tr('v4a.f.chercherMarque')} enterKeyHint="search" autoComplete="off" data-af-cherche-marque=""/>
@@ -119,8 +126,8 @@ export default function SectionsFiltres({ choix, onChoix, options, sites = [], c
         {q && !marquesMontrees.length ? <p className="n-af-vide">{tr('v4a.f.aucuneMarque')}</p> : null}
         {cachees || (toutesMarques && !q && marquesV.length > MAX_MARQUES) ? <button type="button" className="n-af-lien" onClick={() => setToutesMarques((v) => !v)} data-af-toutes="">
           <span>{cachees ? tr('v4a.f.voirMarques', { n: nombre(marquesV.length) }) : tr('v4a.f.moins')}</span><span className="n-af-lien-chevron" aria-hidden="true" data-af-ouvert={cachees ? undefined : ''}>›</span></button> : null}
-      </Section>
-      <Section titre={tr('v4a.f.taille')} cle="taille" n={nSel('taille')}>
+      </Section> : null}
+      {facetteUtile(opt.taille, nSel('taille')) ? <Section titre={tr('v4a.f.taille')} cle="taille" n={nSel('taille')}>
         {opt.taille.length ? <div data-af-liste="taille">
           {groupesTailles(opt.taille).map(([g, l], k, T) => <div key={g} className="n-af-sous" data-af-tailles={g}>
             {T.length > 1 ? <p className="n-af-sous-titre">{tr('v4a.f.tailles.' + g)}</p> : null}
@@ -129,13 +136,13 @@ export default function SectionsFiltres({ choix, onChoix, options, sites = [], c
           </div>)}
           {!groupesTailles(opt.taille).length ? <div className="n-af-puces">{opt.taille.map((o) => <Puce key={o.cle} non libelle={libNon} n={o.n} on={on('taille', o.cle)} onClick={() => basculer('taille', o.cle)} attrs={{ 'data-af-valeur': o.cle, 'data-af-n': String(o.n) }}/>)}</div> : null}
         </div> : <p className="n-af-vide">{tr('v4a.f.aucunChamp')}</p>}
-      </Section>
-      <Section titre={tr('v4a.f.couleur')} cle="couleur" n={nSel('couleur')}>
+      </Section> : null}
+      {facetteUtile(opt.couleur, nSel('couleur')) ? <Section titre={tr('v4a.f.couleur')} cle="couleur" n={nSel('couleur')}>
         {opt.couleur.length ? <div className="n-af-puces" data-af-liste="couleur">
           {opt.couleur.map((o) => <Puce key={o.cle} non={!!o.non} libelle={o.non ? libNon : o.libelle} n={o.n} on={on('couleur', o.cle)} onClick={() => basculer('couleur', o.cle)}
             avant={o.non ? null : <Pastille nom={o.libelle}/>} attrs={{ 'data-af-valeur': o.cle, 'data-af-n': String(o.n) }}/>)}
         </div> : <p className="n-af-vide">{tr('v4a.f.aucunChamp')}</p>}
-      </Section>
+      </Section> : null}
     </div>
   );
 }

@@ -36,6 +36,7 @@
 import { ListeChoixCompte } from './ChoixCompte.jsx';   // (4 déc., lot selecteur-comptes)
 import GrilleInventaire from './visuel/GrilleInventaire.jsx';   // (24 nov., lot visuel-annonces)
 import React from 'react';
+import { useBaseKO } from '../baseJoignable.js';   // (17 déc., etats-erreur) base injoignable : « — », jamais « Lecture en cours… »
 import { tr } from '../i18n/index.js';
 import { useAucunCompte } from '../aucunCompte.js';   // (16 déc., onboarding) aucun site relié : le tableau vide mène à « Relier un compte »
 import { Page, ChampRecherche } from './Page.jsx';
@@ -60,6 +61,9 @@ const lireMemo = (id) => { try { const v = JSON.parse(localStorage.getItem(MEMO(
 const ecrireMemo = (id, v) => { try { localStorage.setItem(MEMO(id), JSON.stringify(v)); } catch (_) { /* navigation privée : rien gardé */ } };
 const sansAccent = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const saisie = (t) => { const g = t && t.tagName; return g === 'INPUT' || g === 'TEXTAREA' || g === 'SELECT' || !!(t && t.isContentEditable); };
+
+// Les statuts cochés sont-ils exactement ceux du départ (`statutsDefaut`) ?
+const memeStatuts = (sel, defaut) => { const d = new Set(defaut || []); if (!sel || sel.size !== d.size) return false; for (const x of sel) if (!d.has(x)) return false; return true; };
 
 // « Mis à jour il y a 3 min » — la phrase de la fraîcheur, recalculée toutes les 30 s.
 export function depuisMaj(majLe, maintenant = Date.now()) {
@@ -196,6 +200,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   // { n, libellePlus, onPlus } : à l'ordinateur, Statut et les `filtres` de l'écran vont dans UN menu « Filtres · N » (une section
   // chacun, les MÊMES choix, les MÊMES data-tt-*), plus une entrée vers la feuille de l'écran (Plateforme · Comptes · Marque…).
   // N = les statuts cochés + les filtres posés ici + `n` (ceux de la feuille). Le téléphone ne change pas.
+  const baseKOTT = useBaseKO();   // (17 déc., etats-erreur #2176)
   // (8 déc., prix mini à l'ordinateur) `actionsPlus({ fermer, Choix })` : un bloc posé EN TÊTE du menu « Choisir une action » (une chose à faire : vue sans défiler)
   // (l'écran en donne le contenu ; `Choix` = la même rangée de menu ; `fermer` referme le menu).
   // (7 déc., tableaux-de-bord, maquettes « style Vintex ») `statutsPilules` : à l'ordinateur, le filtre Statut est une rangée de PILULES
@@ -431,7 +436,8 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
     <>
       {/* (14 déc., simplifier 2) Rien lu (`lignes === null`) : l'état vide le DIT déjà (« Favoris pas lus. ») — la fraîcheur se tait, une
           seule phrase ; « Colonnes » se tait aussi (aucun tableau à régler). Le ⟳ reste. */}
-      {lignes === null ? null : <span className="n-tt-maj" data-copie-vide="" data-tt-maj={majLe === undefined ? 'lecture' : majLe == null ? 'passu' : 'lu'}>{depuisMaj(majLe, maintenant)}</span>}
+      {/* (17 déc., etats-erreur — audit F4) Base injoignable : rien n'est en lecture, « — » (le bloc de la coque dit pourquoi). */}
+      {lignes === null ? null : <span className="n-tt-maj" data-copie-vide="" data-tt-maj={majLe === undefined ? (baseKOTT ? 'base' : 'lecture') : majLe == null ? 'passu' : 'lu'}>{majLe === undefined && baseKOTT ? '—' : depuisMaj(majLe, maintenant)}</span>}
       {onRafraichir ? <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" data-tt-rafraichir="" aria-label={tr('tableau.rafraichir')} title={tr('tableau.rafraichir')}
         disabled={rafraichit} aria-busy={rafraichit ? 'true' : undefined} data-tt-ajour={aJour ? '' : undefined} onClick={() => onRafraichir()}>{aJour ? <svg className="n-tt-coche" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M5 12.5l4.2 4.2L19 7"/></svg> : ic('sync', 18)}</button> : null}
       {aJour ? <span className="n-tt-ajour" role="status">{tr('tableau.aJour')}</span> : null}
@@ -732,6 +738,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   // (24 nov., lot visuel-annonces) En grille d'inventaire, le squelette a la FORME des cartes (rien ne saute à l'arrivée).
   const corps = lignes === undefined ? (ordinateur && vue === 'grille' && carteGrille && carteCorps
       ? <GrilleInventaire items={undefined} attente={12} corps={carteCorps} min={200} gap={16} className="n-tt-grille-ecran" attrs={{ 'data-tt-grille': '' }}/>
+      : baseKOTT ? <p className="n-tt-pas-su" data-tt-pas-su="base"><b aria-hidden="true">—</b>{' '}{tr('ee.liste.pasLue')}</p>   /* (17 déc., audit F2) rien n'arrivera */
       : <Attente forme="rangees" n={6} vignette={ordinateur ? 0 : 56} titre/>)
     : lignes === null ? <Vide icone={ic('cloudOff', 40)} phrase={pasSu || tr('tableau.pasSu')} action={actionPasSu}/>
     // (16 déc., onboarding) AUCUNE ligne du tout : ce n'est pas la recherche ni le filtre (les statuts cochés par défaut
@@ -739,8 +746,11 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
     //   Aucun site relié (prouvé, src/aucunCompte.js) : LE geste « Relier un compte », comme au téléphone.
     : !lignes.length ? <div data-tt-vide={aucunSite ? 'relier' : 'aucune'}><Vide icone={ic(aucunSite ? 'link' : iconeVide, 40)} phrase={vide || tr('tableau.vide')}
         action={aucunSite ? <Bouton variante={ordinateur ? "plein" : "teinte"} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=messites' })); } catch (_) {} }} attrs={{ 'data-tt-relier': '' }}>{tr('commun.relierCompte')}</Bouton> : null}/></div>
-    : !affichees.length ? <Vide icone={ic(q || nStatuts ? 'search' : iconeVide, 40)} phrase={q || nStatuts ? (videRecherche || tr('tableau.videRecherche')) : (vide || tr('tableau.vide'))}
-        action={q || nStatuts ? <Bouton variante="texte" onClick={() => { setQ(''); setStatutsSel(new Set()); }} attrs={{ 'data-tt-effacer': '' }}>{tr('tableau.effacerFiltres')}</Bouton> : null}/>
+    // (12 déc., onglets-justes P11 — « Rien ne correspond à ta recherche » alors que personne n'a rien tapé) Les statuts cochés AU
+    // DÉPART ne sont pas un filtre de l'utilisateur, et une liste VIDE n'est jamais la faute d'un filtre : la phrase du vide.
+    : !affichees.length ? (() => { const filtreLui = lignes.length > 0 && (!!q || (nStatuts > 0 && !memeStatuts(statutsSel, statutsDefaut)));
+      return <Vide icone={ic(filtreLui ? 'search' : iconeVide, 40)} phrase={filtreLui ? (videRecherche || tr('tableau.videRecherche')) : (vide || tr('tableau.vide'))}
+        action={filtreLui ? <Bouton variante="texte" onClick={() => { setQ(''); setStatutsSel(new Set()); }} attrs={{ 'data-tt-effacer': '' }}>{tr('tableau.effacerFiltres')}</Bouton> : null}/>; })()
     : !ordinateur ? listeTel : vue === 'grille' ? grilleVue : tableau;
 
   const feuilleTel = (cle, titreF, contenu) => <Feuille ouverte={!ordinateur && menu === cle} onFermer={fermerMenu} titre={titreF} attrs={{ 'data-tt-feuille': cle }}>{contenu}</Feuille>;

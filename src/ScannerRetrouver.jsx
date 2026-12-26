@@ -33,6 +33,7 @@ import { achatDuRetraitScan } from './arriveeAchat.js';
 import { achatParIdentite } from './scanAchatSuite.js';
 import { cleLigne, ouvrirLigne } from './ficheLigne.js';
 import { reconnaitre } from './scanUniversel.js';
+import { roleScan, verdictBonColis } from './bonColis.js';   // (24 déc., proposition 101) le bon colis en deux scans
 import { codeAPrendre } from './lecteurCodesOptions.js';
 import './design/scanner-retrouver.css';
 
@@ -119,6 +120,7 @@ const I_LOUPE = <><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></>
 const I_CHEVRON = <path d="M9 6l6 6-6 6"/>;
 const I_COPIER = <><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></>;
 const I_BOITE = <><path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5L12 12l8.5-4.5M12 12v9"/></>;
+const I_CONTROLE = <><path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></>;
 const I_RAFALE = <><rect x="7" y="3.5" width="13" height="13" rx="2.5"/><path d="M4 7.5v10A2.5 2.5 0 0 0 6.5 20h10"/></>;
 // (24 nov.) Le genre de ce qui a été lu (le bandeau d'une seconde) : l'identité qui a répondu, sinon le transporteur.
 const genreLu = (r) => {
@@ -337,6 +339,31 @@ function FicheAchat({ e, lu, Photo, onOuvrir, onRanger, onPasCa, onRelierVente, 
 // (20 nov., lot arrivee-scan) `arrivee` : le scanner de l'ARRIVÉE (« j'ai un colis en main, lequel est-ce ? ») — seuls les
 // ACHATS répondent (`achatDuScan`, src/arriveeAchat.js : n° de suivi exact) ; un seul ⇒ `onArrivee(achat, lu)` (l'écran
 // d'arrivée s'ouvre), plusieurs ⇒ la liste (SON toucher choisit), aucun ⇒ dit. Les étiquettes de VENTES ne sont pas fouillées.
+// (24 déc., proposition 101) Le bloc du contrôle « bon colis » : l'étape (« Scanne le N° du carton… »), puis le verdict en grand.
+function BlocControle({ ctl, Photo, onSuivant }) {
+  const C = ctl || {};
+  const v = C.verdict;
+  if (v) {
+    const env = v.envoi && v.envoi.envois && v.envoi.envois.length === 1 ? v.envoi.envois[0] : null;
+    const carton = v.carton && v.carton.cles ? v.carton.cles.join(' / ') : '';
+    return (
+      <section className={'vrm-rtv-feuille vrm-bon-colis is-' + v.etat} role="alert" aria-live="assertive" data-bon-colis={v.etat} data-bon-colis-raison={v.raison || ''} data-bon-colis-carton={carton} data-bon-colis-vente={v.numVente || (env ? env.num || '' : '')}>
+        <p className="vrm-bon-colis-mot" data-bon-colis-mot="">{tr('bonColis.' + v.etat)}</p>
+        <p className="vrm-rtv-msg-sous">{v.etat === 'pasSu' ? tr('bonColis.pasSu.' + (v.raison || 'incomplet')) : (v.etat === 'doute' ? tr('bonColis.doute.sous') + ' · ' : '') + tr('bonColis.detail', { carton: carton || '—', vente: v.numVente || '—' })}</p>
+        {env ? <div className="vrm-bon-colis-vente"><Vignette e={env} Photo={Photo}/><span className="vrm-rtv-rangee-txt"><small>{tr('bonColis.laVente')}</small><b>{env.num ? <span className="vrm-rtv-plaque is-petite"><small>N°</small>{env.num}</span> : null}{env.titre || tr('scan.r.sansTitre')}</b></span></div> : null}
+        <button type="button" className="vrm-rtv-plein" data-bon-colis-suivant="" onClick={onSuivant}>{tr('bonColis.suivant')}</button>
+      </section>
+    );
+  }
+  const etape = C.premier ? (C.premier.role.role === 'carton' ? 'bordereau' : 'carton') : 'debut';
+  return (
+    <p className="vrm-rtv-aide-txt vrm-bon-colis-etape" role="status" aria-live="polite" data-bon-colis-etape={etape} data-bon-colis-msg={C.msg || undefined}>
+      {C.msg === 'ni' ? tr('bonColis.ni') + ' · ' : C.msg === 'deuxCartons' || C.msg === 'deuxEnvois' ? tr('bonColis.pasSu.' + C.msg) + ' · ' : ''}
+      {tr('bonColis.etape.' + etape, { n: C.premier && C.premier.role.role === 'carton' ? C.premier.role.cles.join(' / ') : '' })}
+    </p>
+  );
+}
+
 export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = null, onAttendreSources = null, onRelier = null, codeInitial = '', zIndex = 18000, children = null, arrivee = false, onArrivee = null, indexHorsLigne = null, depuis = '', onAbandon = null }) {
   React.useEffect(() => { noterUsage('scan-ouvert'); }, []);   // (18 déc., pilotage-admin) parcours du scanner : ouvert
   // (20 déc., demos-anim) la première ouverture propose sa démo une fois (src/demos/offrir.js, à la demande).
@@ -365,12 +392,32 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
   const [bandeau, setBandeau] = React.useState(null);   // { code, at } : le code lu, montré 1 s
   const [reste, setReste] = React.useState(false);      // il a touché la fiche : elle ne s'ouvre plus seule
   const auto = !arrivee && ENTREES_UNIVERSELLES.has(String(depuis || ''));
+  // (24 déc., proposition 101) LE CONTRÔLE « BON COLIS » : deux lectures (le N° du carton, le bordereau — dans l'ordre qu'il veut)
+  // comparées par src/bonColis.js : OUI · STOP · doute · pas su. Rien n'est ouvert ni écrit ; « Suivant » recommence.
+  const [controle, setControle] = React.useState(false);
+  const [ctl, setCtl] = React.useState(null);   // { premier: { role, r } } · { verdict, a, b } · { msg }
+  const ctlRef = React.useRef(null); ctlRef.current = controle && !arrivee ? (ctl || {}) : null;
   // (21 déc., scanner-colis — revue) Ouvert depuis les VENTES : le « que faire » d'un achat (ouvrir l'achat sur vinted.fr) ne s'y dit pas.
   const scanVente = depuis === 'envoyer' || depuis === 'ventes';
   // Le résultat posé : à la feuille, ou — en rafale — à la liste (la caméra reprend aussitôt).
   const poser = React.useCallback((r) => {
     // Le code lu reste montré 1 s À PARTIR du résultat (une lecture qui a attendu ses sources le remontre).
     if (r && r.etat !== 'attente' && r.brut) setBandeau({ code: String(r.brut), at: Date.now() });
+    if (r && r.etat !== 'attente' && ctlRef.current) {
+      const C = ctlRef.current;
+      if (C.verdict) return;
+      let regles = null; try { regles = lireSourcesColis().regles || null; } catch (_) { regles = null; }
+      const o = regles && typeof regles.cleNum === 'function' ? { cleNum: regles.cleNum } : {};
+      const role = roleScan(r, o);
+      setRes(null);
+      if (!role) { setCtl({ ...C, msg: 'ni', brut: String(r.brut || '') }); return; }
+      if (!C.premier) { setCtl({ premier: { role, r } }); return; }
+      const v = verdictBonColis(C.premier.role, role, o);
+      if (v.etat === 'pasSu' && (v.raison === 'deuxCartons' || v.raison === 'deuxEnvois')) { setCtl({ premier: { role, r }, msg: v.raison }); return; }
+      vibrer(v.etat === 'oui' ? 40 : [90, 60, 90, 60, 90]); try { bip.current(v.etat === 'oui'); } catch (_) {}
+      setCtl({ verdict: v, a: C.premier, b: { role, r } });
+      return;
+    }
     if (r && r.etat !== 'attente' && rafaleRef.current) {
       setListe((L) => {
         const cle = r.etat === 'un' && r.trouve ? `${r.trouve.sorte}:${r.trouve.cle}` : 'code:' + normaliserN(r.brut);
@@ -529,6 +576,7 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
   // La caméra lit en continu ; une fiche montrée, elle ne remplace plus rien tant qu'il ne rescanne pas.
   const traiter = React.useCallback((brut) => {
     if (resRef.current) return;   // une fiche, une liste, un message ou une attente est montré
+    if (ctlRef.current && ctlRef.current.verdict) return;   // (24 déc., proposition 101) le verdict reste devant tant qu'il ne touche pas « Suivant »
     setLuAt(Date.now());
     setBandeau({ code: String(brut), at: Date.now() });
     resoudre(brut);
@@ -714,6 +762,7 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
     const t = setTimeout(() => { try { ouvrirRef.current(aOuvrir); } catch (_) {} }, OUVERTURE_MS);
     return () => { clearTimeout(t); if (r0 && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(r0); };
   }, [aOuvrir]);
+  const basculerControle = () => { const v = !controle; setControle(v); setCtl(null); setRes(null); setChoisi(null); };
   const basculerRafale = () => { const v = !rafale; setRafale(v); ecrireRafale(v); if (v) { setRes(null); setChoisi(null); } };
   const ouvrirDeListe = (x) => {
     if (!x) return;
@@ -880,7 +929,9 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
               </ul>
             </section>
           ) : null}
+          {controle && !arrivee ? <BlocControle ctl={ctl} Photo={Photo} onSuivant={() => setCtl(null)}/> : null}
           <div className="vrm-rtv-outils">
+            {!arrivee ? <button type="button" className={'vrm-rtv-rond' + (controle ? ' is-actif' : '')} data-bon-colis-bouton={controle ? '1' : '0'} aria-pressed={controle ? 'true' : 'false'} aria-label={tr('bonColis.bouton')} title={tr('bonColis.bouton')} onClick={basculerControle}><span className="vrm-rtv-pil" aria-hidden="true"><Icone d={I_CONTROLE} taille={16}/></span></button> : null}
             {!arrivee ? <button type="button" className={'vrm-rtv-rond' + (rafale ? ' is-actif' : '')} data-scan-u-rafale-bouton={rafale ? '1' : '0'} aria-pressed={rafale ? 'true' : 'false'} aria-label={tr('scan.u.rafale')} title={tr('scan.u.rafale')} onClick={basculerRafale}><span className="vrm-rtv-pil" aria-hidden="true"><Icone d={I_RAFALE} taille={16}/></span></button> : null}
             {lampe != null ? <button type="button" className={'vrm-rtv-rond' + (lampe ? ' is-actif' : '')} data-scan-r-lampe={lampe ? '1' : '0'} aria-pressed={lampe ? 'true' : 'false'} aria-label={tr('scan.r.lampe')} onClick={basculerLampe}><span className="vrm-rtv-pil" aria-hidden="true"><Icone d={I_LAMPE} taille={16}/></span></button> : null}
             {zoom != null ? <button type="button" className={'vrm-rtv-rond vrm-rtv-zoom' + (zoom >= ZOOM_LOIN ? ' is-actif' : '')} data-scan-r-zoom={String(zoom)} aria-pressed={zoom >= ZOOM_LOIN ? 'true' : 'false'} aria-label={tr('scan.r.zoom')} onClick={basculerZoom}><span className="vrm-rtv-pil" aria-hidden="true">{zoom >= ZOOM_LOIN ? '2×' : '1×'}</span></button> : null}

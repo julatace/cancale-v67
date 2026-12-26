@@ -20,7 +20,8 @@
 // exact (il vit dans la requête). Tenu par scripts/audit-ebay-appels.cjs (exécuté, mutations).
 // ════════════════════════════════════════════════════════════════════════════
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { brancherAppelsEbay } from './fetch-delai.js';
+import { brancherAppelsEbay, brancherReponsesEbay } from './fetch-delai.js';
+import { noterAppel, noterReponse } from './ebay-quota.js';   // (24 déc., ebay-quota) le compteur de TOUT VRM, par jour et par API
 import { contexteVendeur } from './owner.js';
 
 export const PLAFONDS_APPELS_EBAY = Object.freeze({
@@ -89,8 +90,14 @@ export function reponsePlafond(d) {
 }
 
 // Le branchement : fetchAvecDelai demande ici avant chaque appel ; `null` = l'appel part.
+// (24 déc., ebay-quota) Un appel qui PART est ajouté au compteur de tout VRM (api/_lib/ebay-quota.js), vendeur connu ou non ;
+// un appel refusé ici n'est jamais parti : il ne compte pas.
 export function gardeAppelEbay(url) {
   const d = prendreAppelEbay(url);
-  return d.ok ? null : reponsePlafond(d);
+  if (!d.ok) return reponsePlafond(d);
+  try { noterAppel(url); } catch (_) {}
+  return null;
 }
 brancherAppelsEbay(gardeAppelEbay);
+// (24 déc., ebay-quota) Ce qu'eBay a répondu (succès, panne, 429) : l'état de chaque API, pour « Tout va bien ? ».
+brancherReponsesEbay((url, statut) => { try { noterReponse(url, statut); } catch (_) {} });

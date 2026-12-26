@@ -64,14 +64,16 @@ export function rapprocher({ releve, versements, achats }) {
   const lignes = (releve && Array.isArray(releve.lignes) ? releve.lignes : []).filter((l) => l && l.id && Number.isSafeInteger(l.centimes) && l.centimes !== 0);
   const liens = releve && releve.liens && typeof releve.liens === 'object' ? releve.liens : {};
   const V = Array.isArray(versements) ? versements.filter(valide) : null;
-  const A = Array.isArray(achats) ? achats.filter(valide) : null;
+  // (24 déc., 163) Un achat payé tout au porte-monnaie n'est jamais sur le relevé : compté à part, jamais proposé.
+  const horsBanque = Array.isArray(achats) ? achats.filter((a) => a && a.horsBanque === true) : [];
+  const A = Array.isArray(achats) ? achats.filter((a) => a && a.horsBanque !== true).filter(valide) : null;
   const vParId = new Map((V || []).map((v) => [v.id, v]));
   const aParId = new Map((A || []).map((a) => [a.id, a]));
   const dejaV = new Set(), dejaA = new Set();
   for (const [, l] of Object.entries(liens)) { if (l && l.versement) dejaV.add(l.versement); if (l && l.achat) dejaA.add(l.achat); }
 
   const recettes = { relies: [], proposes: [], plusieurs: [], sansVersement: [], nonReconnus: [], liensOrphelins: [], versementsSansVirement: [], versementsPasSus: V == null };
-  const depenses = { relies: [], proposes: [], plusieurs: [], sansAchat: [], liensOrphelins: [], achatsPasSus: A == null };
+  const depenses = { relies: [], proposes: [], plusieurs: [], sansAchat: [], liensOrphelins: [], achatsPasSus: A == null, horsBanque };
   const encaissements = new Map();
 
   const credits = lignes.filter((l) => l.centimes > 0), debits = lignes.filter((l) => l.centimes < 0);
@@ -225,11 +227,21 @@ export function versementsAutresDe(lignesDeclarables) {
     .map((l) => ({ id: String(l.id), plateforme: l.plateforme, centimes: Math.round(Number(l.eur) * 100), jour: jourParisDe(l.ts), libelle: String(l.titre || ''), dateeAu: l.dateeAu || '' }))
     .filter((v) => v.centimes > 0 && v.jour);
 }
+// (24 déc., compta-juste-2, proposition 163) Un achat dont le reçu dit le moyen de paiement (`l.moyen`, src/moyenPaiementAchat.js) :
+// seule la part payée PAR CARTE peut apparaître sur le relevé — c'est elle qui est cherchée ; tout au porte-monnaie ⇒ `horsBanque`,
+// jamais proposé en face d'un débit (il ne sera jamais sur le relevé). Moyen pas lu ⇒ le montant entier, comme avant.
 export function achatsConnusDe(registre) {
   if (!registre || !Array.isArray(registre.lignes)) return null;
   return registre.lignes.filter((l) => l && l.id && l.montant != null && l.ts)
-    .map((l) => ({ id: String(l.id), centimes: Math.round(Number(l.montant) * 100), jour: jourParisDe(l.ts), fournisseur: String(l.fournisseur || ''), titre: String(l.titre || ''), plateforme: String(l.plateforme || '') }))
-    .filter((a) => a.centimes > 0 && a.jour);
+    .map((l) => {
+      const m = l.moyen && Number.isSafeInteger(l.moyen.banque) && Number.isSafeInteger(l.moyen.porteMonnaie) ? l.moyen : null;
+      const total = Math.round(Number(l.montant) * 100);
+      const base = { id: String(l.id), centimes: total, jour: jourParisDe(l.ts), fournisseur: String(l.fournisseur || ''), titre: String(l.titre || ''), plateforme: String(l.plateforme || '') };
+      if (!m) return base;
+      if (m.banque === 0 && !(m.autre > 0)) return { ...base, horsBanque: true, porteMonnaie: m.porteMonnaie };
+      return m.porteMonnaie > 0 ? { ...base, centimes: m.banque, porteMonnaie: m.porteMonnaie, total } : base;
+    })
+    .filter((a) => (a.centimes > 0 || a.horsBanque) && a.jour);
 }
 function jourParisDe(t) {
   try {

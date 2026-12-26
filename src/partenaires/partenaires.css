@@ -193,3 +193,9 @@ html[data-vrm-d24] body::before { content: ""; position: fixed; inset: 0; z-inde
 @media (min-width: 900px) { .vrm-pr-chiffres { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .vrm-pr-chiffres span { display: flex; flex-direction: column; gap: 2px; min-width: 0; font: 500 12px/1.25 var(--sb-police-texte, inherit); color: var(--sb-encre-2); }
 .vrm-pr-chiffres b { font: 650 14.5px/1.2 var(--sb-police-texte, inherit); font-feature-settings: var(--sb-chiffres); color: var(--sb-encre); overflow-wrap: anywhere; }
+
+/* (24 déc., prop. 96) une vidéo = un code : une rangée par code, ses clics et ses inscrits */
+.vrm-pp-codes{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.vrm-pp-codes li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-height:44px;border-bottom:1px solid var(--n-separateur, rgb(128 128 128 / .2))}
+.vrm-pp-codes code{font-weight:600}
+.vrm-pp-codes-n{margin-left:auto;font-variant-numeric:tabular-nums}

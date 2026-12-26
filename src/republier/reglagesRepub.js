@@ -4,7 +4,7 @@
 // Julien (20 déc.) : le panneau Republier de l'app est COMPLET, comme celui de l'extension (l'atelier « comme Vintex »,
 // 2026-12-07-republier-vintex.md) : SES photos retouchées une à une (src/republier/PhotosArticles.jsx), puis « Modifier le
 // titre » (au début · à la fin · remplacer), « Modifier le prix » (− / + N %, jamais sous son plancher : l'extension le pose,
-// comme l'atelier — prix mini, sinon achat + 10 %), et le délai avant la mise en ligne (« brouillon puis en ligne »).
+// comme l'atelier — prix mini, sinon ta règle générale), et le délai avant la mise en ligne (« brouillon puis en ligne »).
 // Par défaut RIEN ne change : sans geste de sa part, aucune option ne voyage (titre, prix et délai de l'annonce, tels quels).
 // Les bornes sont celles de l'extension (`optionsAtelier`) et de la règle des commandes (src/aDistance.js `adistOptionsRepub`) :
 // titre 80 caractères, prix −50 à +50 %, délai 1 à 240 min. Module PUR : la feuille et scripts/audit-repub-panneau.cjs l'exécutent.
@@ -59,7 +59,7 @@ export function titreApres(base, op) {
   return t.replace(/\s{2,}/g, ' ').trim();
 }
 
-// Le prix tel qu'il partira AVANT le plancher (l'extension l'arrête à son prix mini / achat + 10 % sur une baisse).
+// Le prix tel qu'il partira AVANT le plancher (l'extension l'arrête à son prix mini / ta règle générale sur une baisse).
 export const prixApres = (prix, pct) => { const p = Number(prix), c = Number(pct); return Number.isFinite(p) && p > 0 ? Math.round(p * (1 + (Number.isFinite(c) ? c : 0) / 100) * 100) / 100 : null; };
 
 // Ce qu'il a changé (la ligne courte de la feuille) : { titre, pct, delai } — chacun seulement s'il est changé.

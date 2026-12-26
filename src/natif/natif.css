@@ -620,6 +620,20 @@
   :root[data-theme="dark"] .n-laterale-plus-disque { background: rgb(0 0 0 / .08); }
   .n-laterale-plus:active { transform: scale(.96); }
   .n-laterale-plus:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  /* (23 déc., créer-une-annonce) « Créer une nouvelle annonce » sur sa ligne, sous la marque : contour fin, nommé, 44 px. */
+  [data-n-marque] { flex-wrap: wrap; row-gap: 10px; }
+  /* (24 déc.) border-box : 100 % + padding + bord débordait de la colonne à 1512 (le bouton coupé net par son bord). */
+  .n-laterale-creer { appearance: none; -webkit-appearance: none; box-sizing: border-box; max-width: 100%; min-width: 0; flex: 1 0 100%; order: 10; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 8px;
+    border: 1px solid var(--n-bord); border-radius: 12px; background: var(--n-carte); color: var(--n-encre); font: 600 14px/1.2 var(--n-police); cursor: pointer; transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .n-laterale-creer > span { min-width: 0; text-align: center; font-size: 13px; letter-spacing: -.15px; }   /* (24 déc. soir) 13 px : le nom tient sur une ligne dans la colonne (216 px) ; sinon il passe à la ligne, jamais coupé */
+  .n-laterale-creer:active { transform: scale(.97); }
+  .n-laterale-creer:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  /* (23 déc.) La même ligne sur Aujourd'hui : nommée, pleine largeur, contour fin, 48 px. */
+  .n-creer-ligne { appearance: none; -webkit-appearance: none; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 0 0 12px; padding: 0 14px;
+    border: 1px solid var(--n-bord); border-radius: 12px; background: var(--n-carte); color: var(--n-encre); font: 600 15px/1.2 var(--n-police); text-align: start; cursor: pointer; transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .n-creer-ligne > span { flex: 1; }
+  .n-creer-ligne:active { transform: scale(.98); }
+  .n-creer-ligne:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
   .n-onglet-plus {
     appearance: none; -webkit-appearance: none; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
     width: 100%; min-width: 0; height: var(--n-h-onglets); margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer;
@@ -789,6 +803,12 @@
     .n-laterale-groupe { margin-bottom: 10px; }
     .n-laterale-entree { margin-bottom: 1px; }
   }
+  /* (24 déc., nouvel-utilisateur — audit : l'appareil photo coupé en haut de la colonne à 1512 × 950) Sur une seule ligne, « Créer
+     une nouvelle annonce » (flex 100 %) ne pouvait pas passer dessous : il débordait de la colonne. Sous 961 px de haut, c'est un
+     carré de 44 px au bout de la ligne (l'appareil photo), son nom gardé pour les lecteurs d'écran et dans la bulle.
+     ⚠️ (24 déc. soir, design-restes — revue des captures : « une barre appareil photo VIDE en tête de colonne ») Retiré : le train 7
+     (src/natif/ordi-sobre.css, `!important`, couche vrm-v3) pose ce bouton sur SA ligne à 100 % ; la règle d'ici cachait encore son
+     texte ⇒ une barre de 216 px avec l'icône seule. Le bouton a sa ligne : il dit son nom, à toute hauteur (banc design-restes). */
   /* Fenêtre basse (Safari en demi-écran, ~1000 × 650) : tout se serre d'un cran, la liste entière se voit ou presque. */
   @media (max-height: 820px) {
     .n-laterale { padding-block: 8px; }

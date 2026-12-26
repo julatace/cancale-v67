@@ -16,6 +16,11 @@ poserToucherJuste();
 // erreur que le navigateur, sans requête refusée ni plantage noté (src/lisibleParLaPage.js `poserGardeConnexion`).
 import { poserGardeConnexion } from './lisibleParLaPage.js';
 poserGardeConnexion();
+// (23 déc., « Voir comme ») Le propriétaire regarde VRM comme un client : la vue part dans l'en-tête de nos appels /api/
+// (src/abonnement/voirComme.js), le serveur décide (api/_lib/voir-comme.js).
+import { installerVoirComme } from './abonnement/voirComme.js';
+installerVoirComme();
+import { BandeVoirComme } from './abonnement/VoirComme.jsx';
 import { poserFormatsRapides } from './formatsRapides.js';
 poserFormatsRapides();
 // (20 nov., bugs-terrain) Les comparaisons de textes avec langue/options par un comparateur gardé (src/comparaisonsRapides.js).
@@ -27,6 +32,8 @@ import './natif/saisie.js';   // (17 déc., lot boutons-propres) le doigt ou le 
 import './natif/clavierMenus.js';   // (12 déc., lot accessibilite) les menus se parcourent aux flèches
 import './natif/fondInerte.js';   // (13 déc., cibles-entete) sous une feuille ou une page modale, la coque est inert + aria-hidden
 import { garderCodePartenaire, envoyerClicPartenaire } from './partenaires/lien.js';
+import { resoudreLienUniversel, garderUtm, codeUniverselDe } from './affiliation/lienUniversel.js';   // (23 déc.) `?p=CODE` et les sources
+import NavigateurIntegre from './NavigateurIntegre.jsx';   // (24 déc., arrivee-client) TikTok, Instagram, Facebook, Messenger : « ouvre dans Safari / Chrome »
 import BandeauCodePartenaire from './partenaires/BandeauCode.jsx';   // (22 déc.) l'accord avant de garder un code
 // (8 nov.) Les 30 dernières requêtes de la page (famille, code, durée — jamais une
 // adresse ni un contenu), pour « Signaler un problème » (src/lecturesRecentes.js).
@@ -36,7 +43,11 @@ import { installerLecturesAvance } from './lecturesAvance.js';   // (19 déc., v
 import { cleVapid, abonnementAJour } from './vapid.js';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import Accueil from './Accueil.jsx';
+// (24 déc., vitesse) La page d'accueil publique est un morceau à part : l'app (une session) ne la télécharge plus à chaque
+// ouverture. Ses deux feuilles restent importées ICI, à sa place d'avant : la feuille d'entrée (index.css) ne bouge pas, octet
+// pour octet (la cascade est la même). Un visiteur la reçoit dès index.html (public/demarrage-app.js, `data-js-accueil`).
+import './accueil/accueil.css';
+import './abonnement/choixForfait.css';
 import { lienEntree } from './accueil/lienEntree.js';
 // (11 nov., lot traduction) La langue est prête AVANT le premier rendu (src/i18n/index.js) ;
 // la racine se redessine quand elle change (Paramètres → Langue, ou relue du nuage).
@@ -205,6 +216,7 @@ const App = lazySur(() => Promise.all([import('./App.jsx'), completerLangueCoura
 // Le film de la page d'accueil (`?film`, export MP4) est un morceau à part : un
 // visiteur de la page ne le télécharge jamais, et `?film` ne charge pas l'app.
 const Film = lazySur(() => import('./AccueilFilm.jsx'));
+const Accueil = lazySur(() => import('./Accueil.jsx'));
 // (20 déc., demos-anim) `?demo-video=<id>` : le film d'une démo seul (src/demos/DemoVideo.jsx), ce que scripts/demos-video.cjs
 // enregistre — un morceau à part, sans l'app ni session, comme `?film`.
 const DemoVideo = lazySur(() => import('./demos/videoSeule.js').then((m) => m.chargerDemoVideo()));
@@ -296,6 +308,10 @@ const veutLApp = () => {
 // (15 nov.) Le code d'un partenaire est GARDÉ sur l'appareil dès l'arrivée (même règle que l'app : src/partenaires/lien.js),
 // pour survivre à un détour par la vitrine ou par « Découvrir avec des exemples » avant l'inscription.
 // (22 déc.) SEULEMENT si l'accord est déjà rangé ; sinon le bandeau (BandeauCode.jsx) le demande.
+// (23 déc., affiliation) Les sources (utm_*) gardées au premier passage ; `?p=CODE` (et `/c/CODE`) résolu par le serveur
+// puis l'adresse remplacée par celle que l'app connaît (`?parrain=` / `?partenaire=`). Inconnu ou pas su ⇒ l'accueil.
+try { garderUtm(localStorage, window.location.search); } catch (_) {}
+try { if (codeUniverselDe(window.location.search, window.location.pathname)) resoudreLienUniversel({ search: window.location.search, chemin: window.location.pathname, stock: localStorage }); } catch (_) {}
 try { garderCodePartenaire(localStorage, window.location.search, window.location.pathname); } catch (_) {}
 // (1er déc.) Et l'arrivée par ce lien est comptée : une fois par appareil et par jour, le nombre seulement.
 try { envoyerClicPartenaire(localStorage, window.location.search, window.location.pathname); } catch (_) {}
@@ -373,16 +389,18 @@ function Racine() {
   if (pageTarifs()) return <React.Suspense fallback={<FondApp />}><Tarifs /></React.Suspense>;
   if (pageDeclare()) return <React.Suspense fallback={<FondApp />}><CombienDeclare /></React.Suspense>;
   if (vue === 'accueil') {
-    return <><BandeauCodePartenaire /><Accueil onEntrer={(mode) => {
+    return <><NavigateurIntegre /><BandeauCodePartenaire /><React.Suspense fallback={<FondApp />}><Accueil onEntrer={(mode) => {
       // (15 nov., lot site-public) La suite de l'adresse (code d'un partenaire, utm…) passe intacte
       // jusqu'au formulaire (src/accueil/lienEntree.js) : on ne la lit pas ici.
       try { window.history.pushState({}, '', lienEntree(mode === 'up' ? 'inscription' : 'connexion')); } catch (_) {}
       window.scrollTo(0, 0);
       setVue('app');
-    }} /></>;
+    }} /></React.Suspense></>;
   }
   return <>
+    <NavigateurIntegre />
     <BandeauCodePartenaire />
+    <BandeVoirComme />
     <React.Suspense fallback={<FondApp />}><App /></React.Suspense>
     <PorteInstallation>{(p) => <>{p.maj ? <PiluleMiseAJour /> : null}{p.aide ? <AideInstallation actif={aUneSession()} /> : null}{p.installee ? <PushInstallee actif={aUneSession()} /> : null}</>}</PorteInstallation>
   </>;

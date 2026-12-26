@@ -50,7 +50,7 @@ const ANNONCES = [annonce(9101, 'Nike Air Max 1 obsidian lilac taille 42', 119, 
 const achat = (tx, titre, prix, j, statut) => ({ transaction_id: tx, title: titre, price: { amount: String(prix), currency_code: 'EUR' }, status: statut, transaction_user_status: 'completed', date: iso(j), photo: photo('b' + tx) });
 const ACHATS = [achat(801, 'Nike Air Max 1 lilac taille 42', 45, 25, 'Commande finalisée'), achat(802, 'Adidas Samba noir taille 38,5', 30, 40, 'Commande finalisée')];
 for (let k = 0; k < 70; k++) ACHATS.push(achat(900 + k, `Achat de remplissage ${k}`, 20, 1 + (k % 20) / 10, 'Commande finalisée'));
-const ACCS = [{ id: 1, vinted_user_id: '111', login: 'julatace35260', domain: 'www.vinted.fr', updated_at: cap }];
+const ACCS = [{ id: 1, vinted_user_id: '111', login: 'vendeurx_d', domain: 'www.vinted.fr', updated_at: cap }];
 const EBAY_COMMANDES = [
   { orderId: '07-001', creationDate: iso(1), orderPaymentStatus: 'PAID', orderFulfillmentStatus: 'NOT_STARTED', lineItems: [{ sku: 'VRM-44', title: 'New Balance 550 blanc vert taille 43', legacyItemId: '110000000044', lineItemFulfillmentInstructions: { shipByDate: new Date(maintenant.getTime() + 2 * 86400000).toISOString() } }], fulfillmentStartInstructions: [{ fulfillmentInstructionsType: 'SHIP_TO' }], paymentSummary: { totalDueSeller: { value: '80.00', currency: 'EUR' } }, totalMarketplaceFee: { value: '9.00', currency: 'EUR' }, pricingSummary: { total: { value: '89.00', currency: 'EUR' } } },
 ];

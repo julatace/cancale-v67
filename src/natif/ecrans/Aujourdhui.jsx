@@ -19,10 +19,13 @@
 import { AnneauDelai } from '../AnneauDelai.jsx';   // (21 déc.) le délai d'envoi : l'anneau qui se remplit, comme Ventes
 import { DELAI_EXPEDITION_J } from '../../../api/_lib/limite-envoi.js';
 import React from 'react';
+import { useBaseKO } from '../../baseJoignable.js';
 import { PlaceRobot } from '../../robot/ici.jsx';   // (11 déc., robot-conseiller) la ligne du robot sous le titre
 import { Anneau, TuilePaire, CaseInventaire, useArrive } from '../Jeu.jsx';   // (24 nov., visuel-jeu) l'anneau des colis prêts, les ventes en tuiles
 import { LogoSite } from '../LogoSite.jsx';   // (20 nov. soir) le logo du site de chaque colis
+const NOM_SITE_VUES = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
 import { tr, nombre, localeCourante } from '../../i18n/index.js';
+import { texteGesteRienLu } from '../../rienLu.js';   // (24 déc., nouveau-client) les mots/l'icône du geste « rien lu » (eBay compris)
 import { Pourquoi, Actions, Glyphe, Page, Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Vide, Segmente, Colonnes, Colonne, Carte, Tuiles, Tuile, TuileUne, Pastille, Faits, Fait, Feuille, Courbe, Progression, Champ, ListeOrdonnee, Editable, Toast, useOrdinateur, GrapheJours, Etincelle, Repartition, Heros, ActionsRondes, CasesChiffres, LienEntete } from '../index.js';
 import { CARTES_AUJOURDHUI, CARTES_DEFAUT, cartesChoisies } from '../../aujourdhui/modele.js';
 import { lignesCeMatin } from '../../aujourdhui/ceMatin.js';
@@ -44,6 +47,7 @@ import IndicateursPeriodes from './IndicateursJournee.jsx';   // (13 déc.) jour
 import { indicateursPeriodes, seriesBatons } from '../../aujourdhui/indicateurs.js';
 import { useAucunCompte } from '../../aucunCompte.js';
 import { lazySur } from '../../chargementSur.js';
+import { ouvrirPreparerPhotos } from '../../enAttente/preparer.js';   // (23 déc., créer-une-annonce)
 import { horsLigneActif, suivreHorsLigne } from '../../porteHorsLigne.js';   // (17 déc., hors-ligne-pareil) hors ligne : « — » tout de suite
 import { demanderRepliArgent } from '../../argentRepli.js';   // (13 déc., n° 15) le porte-monnaie d'Argent s'ouvre depuis ses cases
 // (11 déc., urgence ventes) « Ventes de … lues le … · ouvre Mes ventes » sous « Dernières ventes » : chargée seulement s'il y a à dire.
@@ -51,7 +55,12 @@ const ZoneRobot = lazySur(() => import('../../robot/assistant/ZoneRobot.jsx'), {
 const NoteVentesPasRelues = lazySur(() => import('../../ventes/NoteVentesPasRelues.jsx'));
 const AujourdhuiV4Plus = lazySur(() => import('./AujourdhuiV4Plus.jsx'), { raison: 'fond' });   // (9 déc.) Ce mois, bénéfice, par site, la liste   // (9 déc.) la maquette v4 au téléphone   // (7 déc., telephone-moins-texte) la même échéance UNE fois
 const AchatsJournee = lazySur(() => import('./AchatsJournee.jsx'), { raison: 'fond' });   // (15 déc. soir) la section « Achats » (coefficient, coût moyen, marques)
+import { lireMontantPublie, texteMontant } from '../../ventes/montantAExpedier.js';   // (17 déc.) le chiffre d'affaires à expédier
+import { publicationColisFraiche } from '../../design/carteChiffres.js';
 import { PlaceAchats } from './AchatsJourneePlace.jsx';   // sa place, tenue avant l'arrivée (rien ne saute)
+// Le morceau ne se charge que si la question PEUT se poser (aucun N° au pool, aucune réponse rangée) : un vendeur qui numérote déjà ne le charge jamais.
+const departPossible = () => { try { const p = JSON.parse(localStorage.getItem('vinted_used_numeros') || '[]'); const d = JSON.parse(localStorage.getItem('vrm_etiquetage_depart') || 'null'); return !(Array.isArray(p) && p.length) && !(d && d.choix); } catch (_) { return false; } };
+const DepartEtiquetage = lazySur(() => import('../../accueilReste/AccueilReste.jsx').then((m) => ({ default: m.DepartEtiquetageJournee })));   // (24 déc.) le départ de l'étiquetage   // sa place, tenue avant l'arrivée (rien ne saute)
 
 const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
 // « 1 107 € » ⇒ [« 1 107 », « € »] : l'unité est posée à côté du chiffre par <Affiche>.
@@ -103,6 +112,8 @@ export function nomsManque(m) {
 }
 export const auMoinsCourt = (texte) => <><span aria-hidden="true">{'≥ '}</span><span className="n-lu-seul">{tr('journee.moins') + ' '}</span>{texte}</>;
 // « il y a 3 h » dans la langue (Intl) ; pas de date ⇒ rien.
+
+
 export function ilYaCourt(ts, maintenant = Date.now()) {
   if (!Number.isFinite(Number(ts))) return '';
   const min = Math.max(0, Math.round((maintenant - Number(ts)) / 60000));
@@ -136,7 +147,8 @@ const PERIODES_JOURNEE = ['jour', 'mois'];
 // « Mardi 25 novembre » : la date du jour, la majuscule en tête (maquettes de Julien).
 const dateLongue = () => { const t = new Date().toLocaleDateString(localeCourante(), { weekday: 'long', day: 'numeric', month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); };
 const NOTE = { aucune: 'v2.stats.aucune', partiel: 'v2.stats.pasTout' };
-function Chiffres({ chiffres, p, setP, objectif = null, onSaisirPrix = null, onVentes = null, courbe = null, v3 = false }) {
+function Chiffres({ chiffres, p, setP, objectif = null, onSaisirPrix = null, onVentes = null, courbe = null, v3 = false, suit = null }) {
+  if (suit && suit.f === 'mois') p = 'mois';   // (12 déc., P12) le bloc suit le graphique : « Mois » lit la tuile du mois
   // (22 nov., style-clarte) La forme des 7 derniers jours sous chaque chiffre qui en a une (vendu, ventes, bénéfice brut).
   const sept = courbe && Array.isArray(courbe.jours) ? courbe.jours.slice(-7) : null;
   // (8 déc., maquette v3 — « rien ne bouge ») Au téléphone, la place de la petite courbe est TENUE sous Vendu, Ventes et Brut
@@ -183,7 +195,10 @@ function Chiffres({ chiffres, p, setP, objectif = null, onSaisirPrix = null, onV
     // (14 déc., chiffres-coherents) « prix manquants » est UNE notion (ventes finalisées sans prix d'achat) comptée sur la PÉRIODE de
     // l'écran : la tuile dit laquelle (« · décembre », « · aujourd'hui »), à côté du héros qui compte sa fenêtre (« · 7 j »).
     const perPrix = p === 'mois' ? (mois && mois.nom ? mois.nom.toLowerCase() : '') : tr('jour.periode.jour');
-    return <Tuile libelle={lib} valeur={null} detail={achats ? (nPrix ? (perPrix ? tr('jour.prixManquantsP', { n: nPrix, p: perPrix }) : tr('jour.prixManquantsN', { n: nPrix })) : tr('v2.ben.prixManquentGeste')) : tr('v2.ben.seCalculeGeste')} ton={achats ? 'ambre' : 'neutre'} onClick={porte}
+    // (12 déc., onglets-justes P13) Brut et Net sans valeur pour la MÊME raison : « 18 prix manquants » n'est écrit qu'une fois (sous
+    // Brut) ; Net garde la même porte au toucher (§7 : le même nombre ne s'écrit jamais deux fois sur un écran).
+    const redit = cle === 'net' && achats && ((suit && suit.f === 'mois') || (Br && Br.valeur == null && (Br.raison === 'achats' || /achat/.test(String(Br.note || '')) || (Number.isFinite(Br.prixManquants) && Br.prixManquants > 0))));
+    return <Tuile libelle={lib} valeur={null} detail={redit ? trait : achats ? (nPrix ? (perPrix ? tr('jour.prixManquantsP', { n: nPrix, p: perPrix }) : tr('jour.prixManquantsN', { n: nPrix })) : tr('v2.ben.prixManquentGeste')) : tr('v2.ben.seCalculeGeste')} ton={achats && !redit ? 'ambre' : 'neutre'} onClick={porte}
       attrs={{ ...attrs, 'data-v2-porte': achats ? 'prix' : 'ventes', 'data-v2-prix-manquants': achats && nPrix ? String(nPrix) : undefined }}/>;
   };
   // Ce que le banc lit (les nombres, jamais un libellé) : chaque période, chaque chiffre, en centimes ; « » = pas su.
@@ -195,6 +210,28 @@ function Chiffres({ chiffres, p, setP, objectif = null, onSaisirPrix = null, onV
   // sont toujours là (une espace insécable quand il n'y a rien à dire) — rien ne saute quand le chiffre arrive.
   // (8 déc., maquette v3) au téléphone, la tuile Vendu dit sa valeur et sa courbe, comme les autres (l'écart vit dans Argent).
   const detailV = !V ? '' : V.valeur == null ? (raison || V.note || '') : [V.partiel ? tr('journee.moins') : '', v3 ? '' : ecart].filter(Boolean).join(' · ');
+  // ⚠️ (12 déc., décision de Julien — onglets-justes P12) À L'ORDINATEUR, AVEC LE GRAPHIQUE, LES CHIFFRES SUIVENT SA PÉRIODE
+  // (7 j · 30 j · Mois : le segmenté du graphique, un seul choix sur l'écran). Le graphique dit déjà le vendu, les ventes, le bénéfice
+  // brut de la fenêtre et le reçu du mois, et la Une le vendu du jour : le bloc ne redit AUCUN de ces nombres (§7 ; banc une-frise
+  // U3). Il montre les AUTRES chiffres de la même période : le bénéfice net du mois (les dépenses), le panier moyen, le vendu
+  // moyen par jour de la fenêtre. Pas su ⇒ « — » (jamais 0).
+  if (suit) {
+    const f = suit.f, W = suit.W || null;
+    const Sm = f === 'mois' ? S : null;   // la tuile du mois (`stats.mois`) : la même période que le graphique
+    const nV = W && W.vendu != null && !W.partiel ? W.vendu : null, nN = W && W.ventes != null ? W.ventes : null;
+    const panier = f === 'mois' ? (Sm && Sm.panier && Sm.panier.valeur != null ? Sm.panier.valeur : null) : (nV != null && nN > 0 ? Math.round((nV / nN) * 100) / 100 : null);
+    const nJours = f === 'mois' ? (courbe && Number.isFinite(courbe.joursMois) && courbe.joursMois > 0 ? courbe.joursMois : null) : f;
+    const parJour = nV != null && nJours ? Math.round((nV / nJours) * 100) / 100 : null;
+    const tuileMontant = (cle, lib, v) => { const [a1, b1] = v != null ? coupe(montant(v)) : [null, '']; return <Tuile libelle={lib} valeur={a1} unite={b1} detail={etat === 'encours' ? tr('v2.jour.lecture') : ''} onClick={ouvrir} enCours={etat === 'encours'} attrs={{ 'data-v2-stat': cle, 'data-v2-stat-cents': cents(v) }}/>; };
+    return (
+      <Tuiles titre={tr('v2.stats.titreFen', { fen: f === 'mois' ? tr('pil.mois') : tr('pil.jours', { n: f }) })} pied={objectif && f === 'mois' ? <ObjectifLigne objectif={objectif} montant={montant}/> : null}
+        attrs={{ 'data-v2-bloc': 'chiffres', 'data-v2-chiffres': etat, 'data-v2-periode': f === 'mois' ? 'mois' : 'f' + f, 'data-v2-suit': String(f), 'data-v2-stats': resume, 'aria-busy': etat === 'encours' ? 'true' : undefined, 'aria-label': tr('v2.stats.titre') }}>
+        {f === 'mois' ? benef('net', Nt, tr('jour.t.net'), detailNt) : null}
+        {tuileMontant('panier', tr('v2.stats.panier'), panier)}
+        {tuileMontant('par-jour', tr('v2.stats.parJour'), parJour)}
+      </Tuiles>
+    );
+  }
   // (19 nov., « entre Vintex et celui-là ») QUATRE TUILES à filet : CA vendu · Bénéfice · Ventes · Panier moyen, l'écart en
   // petit sous le CA ; le segmenté Jour · Semaine · Mois au-dessus (à droite à l'ordinateur). Même hauteur dans tous les états.
   return (
@@ -292,7 +329,7 @@ function Pilotage({ courbe, chiffres = null, f, setF, jour, setJour, montant, on
       // (23 nov., iPhone) au téléphone, la porte est une puce courte « Saisis 5 prix › » (le nombre de ventes sans prix d'achat
       // de la fenêtre, quand il est su) — plus de bouton pleine largeur dans le héros.
       // (27 nov., Julien : « Bénéfice — ») Le NOMBRE de prix d'achat manquants de la fenêtre, quand il est su : « 3 prix manquants ».
-      ...(benefFen == null && (manquePrix || nPrixFen > 0) && onSaisirPrix ? { pourquoi: nPrixFen > 0 ? tr('jour.prixManquantsP', { n: nPrixFen, p: f === 'mois' ? (nomMois || moisCourt) : tr('pil.jours', { n: f }) }) : telephone ? (W && W.manque > 0 ? tr('pil.t.saisisN', { n: W.manque }) : tr('pil.t.saisis')) : tr('pil.t.prixManquants'), onClick: onSaisirPrix,
+      ...(benefFen == null && (manquePrix || nPrixFen > 0) && onSaisirPrix ? { pourquoi: nPrixFen > 0 ? tr('jour.prixManquantsP', { n: nPrixFen, p: f === 'mois' ? (nomMois || moisCourt) : tr('pil.joursCourt', { n: f }) }) : telephone ? (W && W.manque > 0 ? tr('pil.t.saisisN', { n: W.manque }) : tr('pil.t.saisis')) : tr('pil.t.prixManquants'), onClick: onSaisirPrix,
         attrs: { 'data-pil-benef-fen': W ? cents(W.brut) : '', 'data-pil-couv': W && W.brutCouv ? W.brutCouv : undefined, 'data-pil-prix-manquants': nPrixFen > 0 ? String(nPrixFen) : undefined } } : {}) },
     // (25 nov., captures de Julien : « Reçu · novembre au moins 1… » coupé) « au moins » en forme courte « ≥ » (auMoinsCourt).
     { cle: 'recu', libelle: tr('pil.t.recu', { mois: moisCourt }), valeur: Rc && Rc.valeur != null ? (Rc.partiel ? auMoinsCourt(montant(Rc.valeur)) : montant(Rc.valeur)) : null, attrs: { 'data-pil-recu': Rc ? cents(Rc.valeur) : '', 'data-pil-recu-partiel': Rc && Rc.partiel ? '1' : undefined } },
@@ -302,7 +339,7 @@ function Pilotage({ courbe, chiffres = null, f, setF, jour, setJour, montant, on
   if (benefFen == null && !trio[0].pourquoi) trio[0].pourquoi = '\u00a0';
   return (
     <Heros titre={titreH} valeur={hn} unite={hu} sous={sousFen}
-      action={<Segmente libelle={tr('pil.fenetre')} valeur={String(f)} onChange={(v) => { setF(v === 'mois' ? 'mois' : Number(v)); setJour(null); }} options={FENETRES.map((x) => ({ cle: String(x), libelle: x === 'mois' ? tr('pil.mois') : tr('pil.jours', { n: x }) }))}/>}
+      action={<Segmente libelle={tr('pil.fenetre')} valeur={String(f)} onChange={(v) => { setF(v === 'mois' ? 'mois' : Number(v)); setJour(null); }} options={FENETRES.map((x) => ({ cle: String(x), libelle: x === 'mois' ? tr('pil.mois') : tr('pil.joursCourt', { n: x }) }))}/>}
       trio={trio}
       // (24 nov., livrable-2) Plus de bouton « Saisir les prix d'achat » sous le héros à l'ordinateur : le « — prix d'achat
       // manquants » du trio ouvre DÉJÀ la saisie (un geste, une fois), et le bouton arrivait après les chiffres (le héros
@@ -434,7 +471,7 @@ function ParSite({ courbe, f, montant, nomMois = '' }) {
   const parts = L.map((x, i) => ({ cle: x.site, nom: NOM_SITE[x.site] || x.site, icone: <LogoSite site={x.site} taille={18}/>, valeur: x.v, ton: i + 1,
     texte: (x.vp ? tr('journee.moins') + ' ' : '') + montant(x.v) }));
   return (
-    <Carte titre={f === 'mois' ? tr('pil.sitesMois', { mois: nomMois }) : tr('pil.sites', { n: f })} attrs={{ 'data-v2-bloc': 'sites', 'data-pil-sites': L.map((x) => x.site + ':' + cents(x.v)).join(',') }}>
+    <Carte titre={f === 'mois' ? tr('pil.sitesMois', { mois: nomMois }) : tr('pil.sitesJours', { n: f })} attrs={{ 'data-v2-bloc': 'sites', 'data-pil-sites': L.map((x) => x.site + ':' + cents(x.v)).join(',') }}>
       <Repartition parts={parts} libelle={parts.map((p) => p.nom + ' ' + p.texte).join(', ')}/>
     </Carte>
   );
@@ -449,12 +486,44 @@ function ParSite({ courbe, f, montant, nomMois = '' }) {
 // Avec un retour, la forme courte (« Imprimer 4 · dont 1 retour ») : la longue était coupée au téléphone (« … dont 1 ret… »).
 const texteImprimer = (plein) => { const nR = Number(plein && plein.nRetours) || 0; return libelleImprimer(tr, nR > 0 ? 'v2v.imprimerCourt' : 'v2.imprimer', Math.max(0, (Number(plein && plein.n) || 0) - nR), nR); };
 
-export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true, affiche, colis = [], retraits = null, groupes = [], plein = null, Photo = null, Icon, onColis, onRetraits,
+// (17 déc., places-fixes — Julien : « quand j'ai des colis à expédier, le montant du chiffre d'affaires que j'ai à expédier ») LA
+// PUBLICATION « à envoyer » (`vrm_colis_aposter`, publiée par l'écran qui a toutes les sources, §11) : son nombre et son MONTANT
+// (src/ventes/montantAExpedier.js). Rien n'est recalculé ici ; une publication de plus de 12 h ne se croit pas (`publicationColisFraiche`).
+const CLE_PUB_ENVOYER = 'vrm_colis_aposter';
+const lirePubEnvoyer = () => { try { const v = JSON.parse(localStorage.getItem(CLE_PUB_ENVOYER) || 'null'); return v && typeof v === 'object' && publicationColisFraiche(v) ? v : null; } catch (_) { return null; } };
+function usePubEnvoyer() {
+  const [v, setV] = React.useState(lirePubEnvoyer);
+  React.useEffect(() => {
+    const f = () => setV(lirePubEnvoyer());
+    window.addEventListener('vrm:colis', f); window.addEventListener('storage', f);
+    return () => { window.removeEventListener('vrm:colis', f); window.removeEventListener('storage', f); };
+  }, []);
+  return v;
+}
+// La ligne « Montant des articles à envoyer · 612 € » sous la courbe, dans la place du geste (28 px, toujours là : rien ne bouge
+// quand elle arrive). Le NOMBRE n'y est pas : la section « À envoyer » plus bas le dit déjà (un nombre ne s'écrit qu'une fois par écran).
+// Rien à envoyer, ou pas su ⇒ la place reste vide (le bouton dit déjà « Aucun bordereau à imprimer »). Un montant inconnu est nommé.
+export function LigneAEnvoyer({ pub }) {
+  const nT = pub && Number.isFinite(pub.total) ? pub.total : null;
+  const m = pub ? lireMontantPublie(pub.montant) : null;
+  const dit = nT != null && nT > 0 && m != null;
+  return (
+    <div className="n-v4-espace-geste n-v4-a-envoyer" data-v4-a-envoyer={dit ? String(nT) : ''} data-v4-montant={dit && m.centimes != null ? String(m.centimes) : ''} data-v4-montant-inconnus={dit ? String(m.inconnus) : ''}
+      aria-hidden={dit ? undefined : 'true'}>
+      {dit ? <p className="n-v4-a-envoyer-l">
+        <span>{tr('vq.montantEnvoyer')}</span><span aria-hidden="true">{' · '}</span><b className="n-v4-a-envoyer-m">{texteMontant(m)}</b>
+        {m.inconnus > 0 ? <><span aria-hidden="true">{' · '}</span><span className="n-v4-a-envoyer-i">{tr('vq.montantsInconnus', { n: m.inconnus })}</span></> : null}
+      </p> : null}
+    </div>
+  );
+}
+export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = null, enDirect = null, pret: pretLu = true, affiche, colis = [], retraits = null, groupes = [], plein = null, Photo = null, Icon, onColis, onRetraits,
   onScanner = null, chiffres = null, alerte = null, ventes = null, aVenir = null, onVentes = null,
   objectif = null, courbe = null, comptes = null, capte = null, vrm = null, cartes = null, onMessages = null, onJournal = null,
   stats2 = null, onDorment = null, onAVenir = null, onNav = null, onSaisirPrix = null, haut = null, premiersPas = null, retrait = null, bas = null, suggestion = null, teteDroite = null, onRelier = null, porteMonnaie = undefined, ligneOrdi = null, ligneLecture = null, aRepublier = null, offresSR = null, photoDouble = null, ceMatin = undefined, semaine = null, pretsSu = undefined, allerBordereaux = null, baseKO = false, envoisQr = null }) {   // (22 nov., choix n° 33 et 35) offresSR : { n, age, ouvrir } · photoDouble : { n, groupes, ouvrir } | null   // (21 nov., prio-recherche) aRepublier : { n, jours, ouvrir } | null   // (21 nov., ux-reglages) haut : « Bien démarrer », en tête
   const ordinateur = useOrdinateur();
   const aucunCpt = useAucunCompte();   // (10 déc., bugs iPhone) true = aucun compte relié sur aucun site (PROUVÉ), sinon rien ne change
+  const pubEnvoyer = usePubEnvoyer();   // (17 déc.) « À envoyer · 18 · 612 € »
   // (11 déc., décision de Julien : « iPad (760–1023) = écrans du téléphone dans la coque ordinateur, UN seuil cohérent ») La coque
   // de l'ordinateur ne pose pas le grand titre du téléphone : sous 1 024 px, dans cette coque, l'écran du téléphone porte la MÊME
   // tête qu'à l'ordinateur (titre + île, la cloche dedans) — plus d'Aujourd'hui sans titre ni cloche sur iPad.
@@ -465,6 +534,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
   const [defait, setDefait] = React.useState(null);   // le choix d'avant « Remettre par défaut » (annulable 10 s)
   const [pChoisi, setP] = React.useState(null);
   const [fen, setFen] = React.useState(7);   // (22 nov., style-clarte) la fenêtre du graphique : 7 ou 30 jours
+  const baseKOJ = useBaseKO();   // (17 déc., etats-erreur) base injoignable : « Vendu cette semaine » dit « — », jamais un squelette sans fin
   const [jourPil, setJourPil] = React.useState(null);
   const aPilotage = !!(courbe && Array.isArray(courbe.jours));
   const [jour, setJour] = React.useState(null);
@@ -522,7 +592,8 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
   const proprio = (() => { try { return localStorage.getItem('vrm_local_owner') || ''; } catch (_) { return ''; } })();
   if (lignesVLues.length) LIGNES_V_VUES = { proprio, lignes: lignesVLues };
   const lignesV = lignesVLues.length ? lignesVLues : tenirPlace && LIGNES_V_VUES && LIGNES_V_VUES.proprio === proprio ? LIGNES_V_VUES.lignes : [];
-  const ventesAttente = tenirPlace && !lignesV.length && (!ventes || ventes.etat === 'encours' || ventes.etat === undefined);
+  // (17 déc., etats-erreur) Base injoignable : les dernières ventes ne viendront pas — pas de quatre cases d'attente pour toujours.
+  const ventesAttente = !baseKOJ && tenirPlace && !lignesV.length && (!ventes || ventes.etat === 'encours' || ventes.etat === undefined);
   const ventesArrivent = useArrive(lignesV.length > 0, 'journee-ventes');   // (24 nov., « sans latence ») déjà connues au montage ⇒ là d'un coup
   // « Argent à venir » : seulement s'il est lu ET qu'il y en a (« 0 € à venir » n'apprend rien).
   const aVenirLu = !!aVenir && aVenir.valeur != null && aVenir.valeur > 0;
@@ -640,7 +711,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
       <Carte titre={tr('v2.dv.titre')} action={onVentes ? <LienEntete onClick={onVentes} attrs={{ 'data-v3-tout': 'ventes' }}>{tr('v3.tout')}</LienEntete> : null} attrs={{ 'data-v2-bloc': 'ventes', 'data-v2-dernieres': String(lignesV.length) }}>
         {/* (24 nov., visuel-jeu — « comme un inventaire ») Les dernières ventes en TUILES : la photo (celle que la source a trouvée
             par identité), l'étiquette du N°, le prix et « il y a » dessous ; défilement de côté au téléphone. */}
-        {lignesV.length ? <div className="n-inventaire" data-n-jeu="ventes" role="group">
+        {lignesV.length ? <div className="n-inventaire" data-n-jeu="ventes" role="group" aria-label={tr('v2.dv.titre')}>
           {lignesV.map((l, k) => (
             <CaseInventaire key={l.cle} i={k} arrive={ventesArrivent} onClick={l.ouvrir || onVentes} attrs={{ 'data-v2-vente': l.cle, 'data-n-vente-tx': l.tx || undefined,
               'aria-label': [l.titre || tr('v2.dv.vente', { site: l.site }), l.num ? 'N°' + l.num : '', l.prix, ilYaCourt(l.ts)].filter(Boolean).join(' · ') }}>
@@ -777,6 +848,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
           {L.length ? L.map((x) => <Rangee key={x.k} titre={x.k} sousTitre={tr('v2.comptes.ventes', { n: x.n })} valeur={montant(x.ca)} valeurForte onClick={onNav ? () => onNav('stats') : null}/>)
             : <Rangee titre={!P ? tr('v2.st.raison.releve') : tr('v2.st.marques.aucune')}/>}
           {Q && Q.sansMarque ? <Rangee titre={tr('v2.st.marques.sans', { n: Q.sansMarque })}/> : null}
+          {Q && Array.isArray(Q.nonFournie) && Q.nonFournie.length ? <div data-v2-marques-non-fournie={Q.nonFournie.join(',')}><Rangee titre={tr('sts.marqueNonFournie', { sites: Q.nonFournie.join(', ') })}/></div> : null}
         </Carte>
       );
     },
@@ -819,6 +891,25 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
             {fait('vues', W && W.vues)}
             {fait('favoris', W && W.favoris)}
           </Faits>
+          {/* (17 déc., lot stats-tous-sites) PAR SITE : les vues de chaque site lu ; un site qui ne les donne pas le dit (« pas
+              fourni par Vestiaire »), un site pas lu dit « pas lu » — jamais 0. Même publication (`parSite`), même somme. */}
+          {W && W.parSite ? (
+            <ul className="n-v2-vues-sites" aria-label={tr('sts.parSite')} data-v2-vues-sites="">
+              {['vinted', 'leboncoin', 'ebay', 'vestiaire'].filter((s) => (W.parSite[s] && W.parSite[s].n > 0) || (W.manqueSites || []).includes(s)).map((s) => {
+                const X = W.parSite[s];
+                const pasLu = !X;
+                const fourni = !pasLu && X.vuesFournies !== false;
+                const v = !pasLu && fourni && X.vues && X.vues.total != null ? X.vues.total : null;
+                return (
+                  <li key={s} data-v2-vues-site={s} data-v2-vues-site-total={v == null ? '' : String(v)}>
+                    <LogoSite site={s} taille={16}/>
+                    <span className="n-v2-vues-site-val">{v != null ? nombre(v) : '—'}</span>
+                    <span className="n-v2-vues-site-dit">{pasLu ? tr('sts.pasLu') : !fourni ? tr('sts.pasFourni', { site: NOM_SITE_VUES[s] }) : v == null ? tr('sts.pasLu') : tr('sts.vues.sur', { n: X.n })}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
         </Carte>
       );
     },
@@ -903,7 +994,6 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
     return (
       <Page titre={titre} attrs={{ 'data-v2-ecran': 'aujourdhui', 'data-espace': 'journee', 'data-v3-journee': '', 'data-v4-journee': '', 'data-v4-sans-compte': '' }}>
         <div className="n-v4-journee">
-          {haut || null}
           {/* (12 déc., premier-contact — revue) Avec « Bien démarrer » au-dessus, le titre et la ligne de l'état vide redisaient
               « Relie ton premier compte » : il ne reste que LE plein. Sans la liste (fermée par sa croix), l'état vide entier.
               (17 déc., banc bugs-iphone-10dec B9) `haut` est un fragment toujours posé (retraits, reprise, Bien démarrer), même
@@ -921,29 +1011,68 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
   // PhotosQuatre, AujourdhuiV4Plus), posés en deux colonnes (le chiffre, la courbe et LE bouton blanc à gauche ; le porte-monnaie
   // et les dernières ventes à droite). L'ancienne grille de cartes de l'ordinateur ne se montre plus (elle reste plus bas, pour
   // l'état sans compte). Les nombres viennent des mêmes sources : rien n'est recalculé.
+  // (24 déc., nouvel-utilisateur — audit du parcours d'un compte neuf) DES COMPTES, MAIS RIEN DE LU (aucun dressing, aucune vente,
+  // aucun achat rangé, aucun autre site : src/rienLu.js, PROUVÉ) : « — » partout, deux graphiques vides, des cases sans valeur et
+  // « Imprimer les bordereaux » avec 0 bordereau ne disaient rien d'utile. L'état vide v4, comme sans compte : un titre, une ligne,
+  // LE plein = le premier geste utile (Brancher l'extension, ou Ouvrir Vinted si elle répond ici), et « Créer une nouvelle
+  // annonce » (créer ne dépend d'aucune lecture). La 1re lecture rangée ramène l'écran habituel (rienLu relu au signal).
+  if (rienLu === true && aucunCpt !== true) {
+    return (
+      <Page titre={titre} attrs={{ 'data-v2-ecran': 'aujourdhui', 'data-espace': 'journee', 'data-v3-journee': '', 'data-v4-journee': '', 'data-v4-rien-lu': '' }}>
+        <div className="n-v4-journee" data-v4-rien-lu-corps="">
+          {coqueOrdi ? <header className="n-tb-tete" data-tb-tete-tablette=""><div className="n-tb-gauche"><h1 className="n-tb-titre">{titre}</h1></div>{teteDroite}</header> : null}
+          {ordinateur ? <div data-tb="alertes"><LigneAlertes Icon={Icon}/></div> : null}
+          {(() => { const g = texteGesteRienLu(gesteRienLu ? gesteRienLu.cle : ''); return (
+          <VideV4 titre={tr('v4.vide.rienLu.titre')} ligne={tr(g.ligne)}
+            bouton={tr(g.bouton)}
+            icone={<Icon name={g.icone} size={19}/>}
+            onClick={gesteRienLu ? gesteRienLu.faire : null} attrs={{ 'data-v4-vide': 'rien-lu', 'data-v4-rien-lu-geste': gesteRienLu ? gesteRienLu.cle : '' }}/>
+          ); })()}
+          <Groupe><Rangee icone={<Icon name="camera" size={22}/>} titre={tr('v2.creerAnnonce')} fin="chevron" onClick={() => ouvrirPreparerPhotos()} attrs={{ 'data-na-creer': 'aujourdhui' }}/></Groupe>
+        </div>
+      </Page>
+    );
+  }
   if (!ordinateur || aucunCpt !== true) {
     const v4 = lignesV.slice(0, 4);
     const lu = !!(chiffres && chiffres.etat === 'lu' && chiffres.stats && chiffres.stats.semaine);
     const S = lu ? chiffres.stats.semaine : null;
     const V = S ? S.vendu : null;
     const [nV, uV] = V && V.valeur != null ? coupe(montant(V.valeur)) : [null, ''];
-    const valeurV = chiffres && chiffres.etat === 'encours' && !lu ? undefined : nV;
+    const valeurV = baseKOJ && !lu ? null : chiffres && chiffres.etat === 'encours' && !lu ? undefined : nV;
     const nbV = S && S.ventes && S.ventes.valeur != null ? S.ventes.valeur : null;
     // (17 déc., finitions — Julien : « fais pas le inférieur ou égal ») Un vendu partiel : la somme CONNUE en grand, le libellé
     // inchangé, et ce qui manque NOMMÉ dessous (« 3 ventes sans montant », « second_compte pas lu ») — plus « pas tout lu » (§5).
     const manqueV = V && V.partiel ? texteManque(V.manque) : '';
     const signe = (x) => (x > 0 ? '+' : x < 0 ? '\u2212' : '\u00b1') + nombre(Math.abs(x)) + ' %';
-    const ecart = S && S.ecart != null ? { texte: signe(S.ecart), bon: S.ecart > 0 } : null;
-    const joursC = courbe && Array.isArray(courbe.jours) ? courbe.jours.slice(-7) : null;
+    // (24 déc., aujourdhui-finitions — capture de Julien : « 6 ventes · −59 % », −59 % par rapport à quoi ?) L'écart DIT à quoi il
+    // se compare : la semaine passée coupée au MÊME MOMENT (`statsPeriodes`, `precedente`) — « vs sem. passée » à l'œil, la phrase
+    // entière au lecteur d'écran. Un chiffre qu'on ne peut pas vérifier est invendable (CLAUDE.md §2.7).
+    const ecart = S && S.ecart != null ? { texte: signe(S.ecart), bon: S.ecart > 0, suite: <>{tr('v4.ecart.vsSem')}<span className="n-lu-seul">{' ' + tr('v4.ecart.memeMoment')}</span></> } : null;
+    // (24 déc., semaine-alignee) La courbe suit la semaine DU CHIFFRE (lundi → dimanche, `courbe.semaine`, src/aujourdhui/modele.js
+    // `joursSemaine`) : avant, les 7 derniers jours (V S D L M M J) sous « Vendu cette semaine », qui compte depuis lundi.
+    const joursC = courbe && Array.isArray(courbe.semaine) ? courbe.semaine : null;
     const pm = porteMonnaie || null;
     const pmPartiel = !!pm && pm.m != null && pm.n < pm.m;
     // (10 déc., bugs iPhone) Jamais « ≥ » devant un montant : la couverture est NOMMÉE dans le libellé (« En attente · 2/3 comptes »).
-    const valPm = (v) => (!pret && !pm ? undefined : !pm || v == null ? null : montant(v));
+    // (24 déc., aujourdhui-finitions — capture de Julien : « 2 447 € » à côté de « 0,00 € ») Les deux cases s'écrivent dans le MÊME
+    // format : la règle des montants d'Aujourd'hui (`chiffres.montant`, Comptabilite.jsx : sans centimes dès 1 000 €) décide pour la
+    // PAIRE — une case à 1 000 € ou plus ⇒ les deux sans centimes (« 2 447 € · 0 € »), sinon les deux avec.
+    const pmEntier = !!pm && [pm.attente, pm.dispo].some((v) => v != null && Math.abs(Number(v)) >= 1000);
+    const valPm = (v) => (!pret && !pm ? undefined : !pm || v == null ? null : montant(v, pmEntier ? { entier: true } : undefined));
     // (17 déc., finitions) Le libellé reste COURT (« En attente », « Disponible ») et la couverture passe en 2ᵉ ligne, discrète
     // (« 1 compte sur 2 ») : à 390 px, « En attente · 1/2 comptes » sur une ligne était coupé (« 1/2 co… »). La case garde sa
     // hauteur (97 px) : rien ne bouge en dessous quand la ligne arrive.
     const libPm = (cle) => tr(cle);
     const sousPm = pmPartiel ? tr('v4.pm.surComptes', { n: pm.n, m: pm.m }) : undefined;
+    // (24 déc., aujourdhui-finitions — « 0,00 € Disponible ») Un disponible à 0 LU chez Vinted (le solde `balance`/`main` de chaque
+    // porte-monnaie lu, src/App.jsx `fetchWalletEscrow`) n'est pas un « pas su » (lui s'écrit « — ») : la case dit d'où vient le 0
+    // (« Solde lu chez Vinted », ou « lu il y a 3 j » quand la plus vieille lecture date). La case voisine garde sa ligne vide : même
+    // hauteur, rien ne bouge. Une couverture partielle (« 1 compte sur 2 ») passe avant.
+    const dispoZero = !!pm && pm.dispo != null && Number(pm.dispo) === 0;
+    const sousZero = dispoZero ? (Number.isFinite(pm.jours) && pm.jours >= 1 ? tr('v4.pm.zeroIlYa', { n: pm.jours }) : tr('v4.pm.zeroLu')) : undefined;
+    const sousAttente = sousPm !== undefined ? sousPm : sousZero !== undefined ? '' : undefined;
+    const sousDispo = sousPm !== undefined ? sousPm : sousZero;
     // (13 déc., chiffres incohérents n° 15) Ces deux cases sont le PORTE-MONNAIE lu chez Vinted : « En attente » et « Disponible », les
     // noms du porte-monnaie d'Argent (sur Argent, « En attente » nommait AUSSI l'argent à venir des ventes en cours : renommé là-bas
     // « Argent à venir »). Toucher ouvre ce porte-monnaie, où les deux montants se retrouvent compte par compte (src/argentRepli.js).
@@ -980,6 +1109,8 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
               prouvée encore en ligne ailleurs : SA carte, en tête, seulement tant qu'il y a quelque chose à retirer (connue dès la
               première image : rien ne pousse l'écran après coup). Sinon, rien de plus que la maquette. */}
           {retrait}
+          {/* (24 déc., etiquetage-depart) « Commencer avec l’étiquetage VRM ? » : une fois, ≥ 19,99 €, aucun N° encore (rien sinon). */}
+          {departPossible() ? <React.Suspense fallback={null}><DepartEtiquetage/></React.Suspense> : null}
           <div className="n-v4-j-gauche">
           <GrandChiffre libelle={tr('v4.vendu.semaine')} valeur={valeurV} unite={uV} coin={<PastilleMontants Icon={Icon}/>}
             sous={[nbV != null ? tr('v4.ventes', { n: nbV }) : '', manqueV].filter(Boolean).join(' · ')} ecart={manqueV ? null : ecart}
@@ -987,7 +1118,9 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
           {/* (17 déc., lot-annule) « Peut-être faux » sous le vendu de la semaine : le chiffre ne change pas, la ligne le dit. */}
           <AvertAnnulation debut={debutSemaineLocale()} lieu="journee"/>
           {manqueV && nomsManque(V.manque).length ? <Pourquoi attrs={{ 'data-v4-manque-pourquoi': nomsManque(V.manque).length }}><span className="vrm-sensible">{tr('v4.manque.pourquoi', { noms: nomsManque(V.manque).join(', ') })}</span></Pourquoi> : null}
-          <CourbeSept jours={joursC} libelle={tr('v4.courbe')}/>
+          {/* (17 déc., etats-erreur #2176) Base injoignable et rien de lu : pas de graphique vide (un grand trou noir sous « — »). */}
+          {baseKOJ && !lu ? null : <CourbeSept jours={joursC} libelle={tr('v4.courbe.semaine')} valeurDefaut semaine/>}
+          <LigneAEnvoyer pub={pubEnvoyer}/>
           <div className="n-v4-espace-geste" aria-hidden="true"/>
           {qrSeul ? <BoutonBlanc icone={<Icon name="qr" size={19}/>} onClick={() => setDepotQr({ depart: envoisQr[0].cle })}
             attrs={{ 'data-v2-geste-jour': 'qr', 'data-v2-qr': String(envoisQr.length), 'data-v2-qr-ouvrir': '', 'data-v2-qr-rien': '1', 'aria-label': tr('envoiQr.montrer') + ' · ' + tr('envoiQr.rien', { n: envoisQr.length }) }}>
@@ -997,24 +1130,26 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
             attrs={{ 'data-v2-geste-jour': 'ebay-expedier', 'data-v2-ebay-expedier': String(nEbayExp) }}>
             {tr('v4.ebayExpedier', { n: nEbayExp })}
           </BoutonBlanc>
-          : <BoutonBlanc icone={<Icon name="printer" size={19}/>} onClick={peutImprimer ? plein.faire : versBordereaux}
+          : <BoutonBlanc icone={<Icon name="printer" size={19}/>} onClick={peutImprimer ? plein.faire : versBordereaux} etat={rienSu}
             attrs={{ 'data-v2-geste-jour': peutImprimer ? 'imprimer' : panneBords ? 'panne' : rienSu ? 'rien' : versBordereaux ? 'passu' : 'lecture', 'data-v2-principal': peutImprimer ? String(plein.n) : undefined, 'data-v2-principal-exact': peutImprimer ? (plein.exact === false ? '0' : '1') : undefined }}>
             {peutImprimer ? texteImprimer(plein) : panneBords ? tr('v4.imprimerPanne') : rienSu ? tr('v4.rienImprimer') : tr('v4.imprimer')}
           </BoutonBlanc>}
+          {/* (23 déc., créer-une-annonce) Au téléphone aussi : une rangée sous le geste du jour, jamais une carte de reproche. */}
+          <Groupe className="n-v4-creer"><Rangee icone={<Icon name="camera" size={22}/>} titre={tr('v2.creerAnnonce')} fin="chevron" onClick={() => ouvrirPreparerPhotos()} attrs={{ 'data-na-creer': 'aujourdhui' }}/></Groupe>
           </div>
           <div className="n-v4-j-droite">
           {sansPm ? null : <DuoCases attrs={{ 'data-v2-bloc': pm || pret ? 'portemonnaie' : undefined, 'data-v2-bloc-attente': !pm && !pret ? 'portemonnaie' : undefined, 'data-pm-attente': pm && pm.attente != null ? cents(pm.attente) : '', 'data-pm-dispo': pm && pm.dispo != null ? cents(pm.dispo) : '' }} cases={[
-            { cle: 'attente', valeur: valPm(pm ? pm.attente : null), libelle: libPm('pm.attente'), sous: sousPm, onClick: versPorteMonnaie || undefined, attrs: { 'data-pm-case': 'attente', 'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': versPorteMonnaie ? 'compta-porte-monnaie' : undefined } },
-            { cle: 'dispo', valeur: valPm(pm ? pm.dispo : null), libelle: libPm('pm.dispo'), sous: sousPm, onClick: versPorteMonnaie || undefined, attrs: { 'data-pm-case': 'dispo', 'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': versPorteMonnaie ? 'compta-porte-monnaie' : undefined } },
+            { cle: 'attente', valeur: valPm(pm ? pm.attente : null), libelle: libPm('pm.attente'), sous: sousAttente, onClick: versPorteMonnaie || undefined, attrs: { 'data-pm-case': 'attente', 'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': versPorteMonnaie ? 'compta-porte-monnaie' : undefined } },
+            { cle: 'dispo', valeur: valPm(pm ? pm.dispo : null), libelle: libPm('pm.dispo'), sous: sousDispo, onClick: versPorteMonnaie || undefined, attrs: { 'data-pm-case': 'dispo', 'data-pm-zero': dispoZero ? '1' : undefined, 'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': versPorteMonnaie ? 'compta-porte-monnaie' : undefined } },
           ]}/>}
-          <Lab>{tr('v2.dv.titre')}</Lab>
-          <PhotosQuatre attente={ventesAttente} pied={v4.map((l) => l.prix || '')} attrs={{ 'data-v2-bloc': 'ventes', 'data-v2-dernieres': String(v4.length), 'data-v3-photos': '' }}>
+          {baseKOJ && !v4.length ? null : <><Lab>{tr('v2.dv.titre')}</Lab>
+          <PhotosQuatre attente={ventesAttente} pied={v4.map((l) => l.prix || '')} attrs={{ 'data-v2-bloc': 'ventes', 'data-v2-dernieres': String(v4.length), 'data-v3-photos': '', 'aria-label': tr('v2.dv.titre') }}>
             {v4.map((l, k) => (
               <CaseInventaire key={l.cle} i={k} arrive={false} onClick={l.ouvrir || onVentes || undefined} attrs={{ className: 'n-inventaire-case n-v4-ph', 'data-v2-vente': l.cle, 'data-n-vente-tx': l.tx || undefined,
                 'aria-label': [l.titre || tr('v2.dv.vente', { site: l.site }), l.num ? 'N°' + l.num : '', l.prix, ilYaCourt(l.ts)].filter(Boolean).join(' · ') }}>
                 <VignetteVenteV4 l={l} Photo={Photo}/>
               </CaseInventaire>))}
-          </PhotosQuatre>
+          </PhotosQuatre></>}
           </div>
           {ventes && Array.isArray(ventes.pasRelues) && ventes.pasRelues.length ? <React.Suspense fallback={null}><NoteVentesPasRelues liste={ventes.pasRelues} lieu="journee"/></React.Suspense> : null}
           {/* (11 déc., lot ebay-apres-vente) Au téléphone « Ce matin » n'est plus sur Aujourd'hui (maquette v3) : ses deux lignes eBay
@@ -1101,6 +1236,8 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
             attrs={{ 'data-v2-qr-ouvrir': '', 'data-v2-qr-rien': plein && plein.n > 0 ? '0' : '1' }}/>
         </Groupe></Colonne> : null}
         {haut ? <Colonne pleine>{haut}</Colonne> : null}
+        {/* (23 déc., créer-une-annonce — Julien : « je vois pas où est l'endroit pour publier ») Une rangée, jamais une carte de reproche. */}
+        <Colonne pleine attrs={{ 'data-tb': 'creer' }}><Groupe><Rangee icone={<Icon name="camera" size={22}/>} titre={tr('v2.creerAnnonce')} fin="chevron" onClick={() => ouvrirPreparerPhotos()} attrs={{ 'data-na-creer': 'aujourdhui' }}/></Groupe></Colonne>
         {/* (27 nov., lot scan-ce-matin) « Ce matin », en tête : la liste ordonnée de ce qui attend (src/aujourdhui/ceMatin.js). */}
         {/* (1er déc., lot une) LA UNE : le seul grand chiffre du jour, avant tout le reste (src/aujourdhui/une.js). */}
         <Colonne pleine attrs={{ 'data-tb': 'une' }}><Une une={une} montant={montant}/></Colonne>
@@ -1171,7 +1308,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
           // venait remplir le trou à sa droite et poussait les chiffres vers le bas (banc journee-stats J3 à 1512).
           <Colonne key={k} pleine={k === 'chiffres' || (k === 'colis' && !aPilotage)} large={k === 'ventes'}>
             <Editable cle={k} actif={modifier && ordinateur} libelleRetirer={tr('v2.perso.retirerX', { x: tr('v2.perso.carte.' + k) })} onRetirer={() => basculer(k)} onDeposer={deposer}>
-              {k === 'chiffres' ? <Chiffres chiffres={chiffres} p={p} setP={setP} objectif={obj} onSaisirPrix={onSaisirPrix} onVentes={onVentes} courbe={courbe}/> : BLOCS[k]()}
+              {k === 'chiffres' ? <Chiffres chiffres={chiffres} p={p} setP={setP} objectif={obj} onSaisirPrix={onSaisirPrix} onVentes={onVentes} courbe={courbe} suit={ordinateur && aPilotage ? { f: fen, W: courbe.fenetres ? courbe.fenetres[fen] || null : null } : null}/> : BLOCS[k]()}
             </Editable>
           </Colonne>))}
         {modifier && ordinateur ? <Colonne><button type="button" className="n-ajout-carte" onClick={() => setPerso(true)} data-v2-ajout-carte="">{'+ ' + tr('v2.perso.ajouter')}</button></Colonne> : null}

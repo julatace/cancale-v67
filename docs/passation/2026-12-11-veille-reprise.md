@@ -3,7 +3,7 @@
 Julien : « J'ai reçu un bordereau par mail d'une vente que j'ai faite … ça ne se met pas à jour, je peux pas l'imprimer sur VRM. »
 
 ## Mesuré sur sa base (lecture seule)
-- `email_bord_25090145006` écrit à 16:20 UTC (compte tomj683, PDF + tampon, `meta` complet, transaction = la vente n° 250 lue dans `harvest_3171228253_orders_sold`, `needs_action`).
+- `email_bord_25090145006` écrit à 16:20 UTC (compte vendeurx_b, PDF + tampon, `meta` complet, transaction = la vente n° 250 lue dans `harvest_3900000011_orders_sold`, `needs_action`).
 - Rien de masqué, rien de marqué imprimé pour cette transaction : la règle (`bordsParTransaction`, `expeditionsCalc`, `rangeeEnvoyer`) la rend imprimable dès que la liste des bordereaux est relue.
 - Au passage : n° 280 et n° 300 sont marqués imprimés (10 et 4 déc.) — d'où « Imprimer 1 bordereau » (le n° 297).
 

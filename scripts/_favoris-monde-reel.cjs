@@ -35,7 +35,12 @@ function appel(handler, b, url, op) {
 //   active, envoi incertain…) · vinted(e) : une réponse de Vinted à substituer (null ⇒ celle par défaut).
 async function monde(racine, opts = {}) {
   const S = path.join(racine, 'scripts');
-  const { default: handler } = await import(path.join(racine, 'api', 'compte.js') + '?r=' + Math.random());
+  const { default: handler0 } = await import(path.join(racine, 'api', 'compte.js') + '?r=' + Math.random());
+  // (train app 7, frein par vendeur de charge-24dec) l'horloge de ce monde est FIGÉE (Date.now = h.t) : le frein par vendeur y
+  // compterait toutes les demandes d'une scène comme simultanées. Il est vidé avant chaque appel — le frein lui-même est jugé
+  // par audit-debit-routes ; ici, ce sont les favoris.
+  const D = await import(path.join(racine, 'api', '_lib', 'debit-vendeur.js'));
+  const handler = (...a) => { if (D._viderDebits) D._viderDebits(); return handler0(...a); };
   process.env.SUPABASE_SERVICE_KEY = 'sb_secret_banc';
   const T0 = Date.parse('2026-11-28T11:00:00Z');
   const h = { t: T0 };
@@ -51,7 +56,7 @@ async function monde(racine, opts = {}) {
   const call = (action, extra = {}) => appel(handler, b, 'https://vrm.center/api/compte?mode=favoris&uid=' + UID + (action ? '' : '&carte=1'), action ? { method: 'POST', body: JSON.stringify(Object.assign({ action }, extra, { carte: true })) } : { method: 'GET' });
   if (opts.avant) await opts.avant({ b, call, h, UID, ITEMS, ACH });
   const { faireFond } = require(path.join(S, '_fond-vm.cjs'));
-  const ACC = { vinted_user_id: UID, login: 'jujuf38', domain: 'www.vinted.fr', access_token: 'jeton' };
+  const ACC = { vinted_user_id: UID, login: 'vendeurx_f', domain: 'www.vinted.fr', access_token: 'jeton' };
   const vintedDefaut = (e) => {
     if (e.methode === 'POST' && e.chemin === '/messaging/main/inquiries') { const c = JSON.parse(e.corps || '{}'); const i = ACH.indexOf(String(c.receiver_id)); return i < 0 ? { status: 422, body: {} } : { status: 201, body: { inquiry_id: 'q' + i, transaction_id: TX[i], conversation_id: UUIDS[i], read_after_write_token: 'eyJhbGc.x.y' } }; }
     const mc = /^\/messaging\/main\/conversations\/([0-9a-f-]{36})$/.exec(e.chemin.split('?')[0]);
@@ -75,7 +80,7 @@ async function monde(racine, opts = {}) {
     ...(opts.onglets ? { onglets: opts.onglets } : {}),
     // (19 déc., train 2, ext. 5.706 `accordjetons`) le vendeur de ce monde a déjà répondu « Autoriser » : sans réponse, la question de
     // SON accord remplace le panneau (vrm-badge.js `rendreJetons`) — elle a son propre audit (audit-accord-jetons).
-    store: { ...(opts.store || {}), __commeBleamDefaut: true, __favorisVintex: true, vrmChoixComptes: { [UID]: { choix: 'oui', login: 'jujuf38', at: 1 } }, vrmAccordJetons: { choix: 'oui', at: 1 }, vrmSession: { access_token: 'jeton.banc.defaut', refresh_token: 'r', user_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', email: 'banc@vrm.test', expires_at: Date.now() + 365 * 864e5 } },
+    store: { ...(opts.store || {}), __commeBleamDefaut: true, __favorisVintex: true, vrmChoixComptes: { [UID]: { choix: 'oui', login: 'vendeurx_f', at: 1 } }, vrmAccordJetons: { choix: 'oui', at: 1 }, vrmSession: { access_token: 'jeton.banc.defaut', refresh_token: 'r', user_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', email: 'banc@vrm.test', expires_at: Date.now() + 365 * 864e5 } },
     vinted: (e) => (opts.vinted && opts.vinted(e)) || vintedDefaut(e) });
   vm.runInContext('Date.now = () => __h();', Object.assign(f.ctx, { __h: () => h.t }));
   const fetchFond = f.ctx.fetch;

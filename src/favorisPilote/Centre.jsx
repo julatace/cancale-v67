@@ -206,7 +206,7 @@ export default function Centre({ personnes, autres, lecture = false, pasSu = fal
     <div className="vfc-outils" data-fc-outils="">
       <ChampRecherche valeur={f.q} onChange={(q) => poser({ q })} placeholder={tr('fc.chercher')} micro={false} attrs={{ 'data-fc-chercher': '' }}/>
       <div className="vfc-outils-rang">
-        <Segmente libelle={tr('fc.vue')} valeur={vue} onChange={(v) => { setVue(v); setMontre(PAGE); }}
+        <Segmente libelle={tr('fc.vueAfficher')} valeur={vue} onChange={(v) => { setVue(v); setMontre(PAGE); }}
           options={[{ cle: 'personnes', libelle: tr('fc.vue.personnes'), attrs: { 'data-fc-vue': 'personnes' } }, { cle: 'articles', libelle: tr('fc.vue.articles'), attrs: { 'data-fc-vue': 'articles' } }]}/>
         {!ordinateur ? <button type="button" className="sb-touche vfc-filtrer" data-fc-ouvrir-filtres="" aria-expanded={filtresOuverts} onClick={() => setFiltresOuverts(true)}><Icon name="filter" size={18}/><span>{tr('fc.filtres')}</span></button> : null}
       </div>

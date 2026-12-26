@@ -83,9 +83,9 @@ function poserFetch({ ebay = 'ok', vinted = true }) {
     }
     if (/select=owner&limit=1/.test(u)) return R([]);
     if (/id=eq\.main&select=owner/.test(u)) return R((opts.headers?.Range&&!/^0-/.test(opts.headers.Range))?[]:[{owner:'vendeur_banc'}]);
-    if (/vinted_accounts/.test(u)) return R([{ vinted_user_id: '111', login: 'compte_a' }]);
+    if (/rest\/v1\/vinted_accounts/.test(u)) return R([{ vinted_user_id: '111', login: 'compte_a' }]);
     if (/id=eq\.main/.test(u) && /select=data/.test(u)) return R([{ data: { vinted_ship_done: {} } }]);
-    if (/id=eq\.main/.test(u)) return R([{ vrm_widget_token: '', vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_sales_hidden: [], vinted_bords_printed: {} }]);
+    if (/id=eq\.main/.test(u)) return R([{ owner: 'vendeur_banc', vrm_widget_token: 'JetonBancWidget0123456789abcd', vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_sales_hidden: [], vinted_bords_printed: {} }]);
     if (/id=eq\.push_subs/.test(u)) return R([{ data: { subs: [{ endpoint: 'https://fcm.googleapis.com/A', keys: { p256dh: 'x', auth: 'y' } }] } }]);
     if (/id=eq\.push_prefs/.test(u)) return R([{ data: {} }]);
     if (/id=eq\.ebay_comptes/.test(u)) return ebay === 'panne' ? new Response('<html>522</html>', { status: 522 }) : R([]);
@@ -105,7 +105,7 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
 async function widget(opts) {
   poserFetch(opts);
   const mod = await import('file://' + path.join(RACINE, 'api', 'widget.js') + '?t=' + Math.random());
-  const r = res(); await mod.default({ method: 'GET', headers: {}, query: {} }, r); return r;
+  const r = res(); await mod.default({ method: 'GET', headers: {}, query: { k: 'JetonBancWidget0123456789abcd' } }, r); return r;
 }
 async function rappel(opts) {
   process.env.CRON_SECRET='cle-banc-ebay';

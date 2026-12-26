@@ -77,3 +77,17 @@ export function fusionnerTournant(a, b) {
   const cles = { ...(fy.jour === jour ? fy.cles : {}), ...(fx.jour === jour ? fx.cles : {}) };
   return { v: 1, vus, absents, faits: { jour, cles } };
 }
+
+// (24 déc., compta-juste, 167) L'ÉCART EN EUROS des N° « à chercher » : la somme de leurs prix d'achat SAISIS (`prixDe(numero)`,
+// la lecture `achatDuNumeroLu` de l'app — jamais devinée), et combien n'ont pas de prix (comptés à part, jamais 0).
+// Rend { n, centimes, sansPrix } ; `centimes` null quand AUCUN prix n'est connu (« — »).
+export function valeurEcarts(cles, { numDe = (c) => c, prixDe = () => null } = {}) {
+  let n = 0, centimes = 0, connus = 0, sansPrix = 0;
+  for (const c of Array.isArray(cles) ? cles : []) {
+    n += 1;
+    let p = null; try { p = prixDe(numDe(c)); } catch (_) { p = null; }
+    if (p == null || !Number.isFinite(Number(p))) { sansPrix += 1; continue; }
+    centimes += Math.round(Number(p) * 100); connus += 1;
+  }
+  return { n, centimes: connus ? centimes : null, sansPrix };
+}

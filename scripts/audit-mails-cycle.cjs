@@ -124,7 +124,8 @@ async function controles(CY, SM) {
     dit(!/\/i\/b$/.test(r3.location), 'C4 la facture d’un AUTRE client n’est jamais ouverte');
     dit(r4.location === CY.LIEN_ABONNEMENT && /^https:\/\/vrm\.center\/\?tab=settings&vue=abonnement&reprendre=1$/.test(r5.location), 'C4 lien faux ⇒ page Abonnement ; « reprendre » ⇒ page Abonnement (les deux cases de la loi)');
     for (const type of Object.keys(CY.MODELES)) {
-      const m = CY.mailCycle(type, { lien: CY.lienStripe(A, 'portail', { service: SERVICE }), desinscription: 'https://vrm.center/api/compte?mode=relances&d=x', montant: 1699, date: T0 + 5 * J, mois: T0, semaine: { lundi: '2026-11-23', dimanche: '2026-11-29', vendu: { etat: 'su', n: 1, eur: 10 }, benefice: { etat: 'pas-su' }, aEnvoyer: { etat: 'su', n: 1 }, aRetirer: { etat: 'su', n: 0 } } });
+      // (24 déc., arrivee-client) « ouvert-site » nomme le site ouvert, la lettre du mois porte ses lignes : des données complètes les ont.
+      const m = CY.mailCycle(type, { site: 'leboncoin', liste: ['Une nouveauté du mois inventée.'], lien: CY.lienStripe(A, 'portail', { service: SERVICE }), desinscription: 'https://vrm.center/api/compte?mode=relances&d=x', montant: 1699, date: T0 + 5 * J, mois: T0, semaine: { lundi: '2026-11-23', dimanche: '2026-11-29', vendu: { etat: 'su', n: 1, eur: 10 }, benefice: { etat: 'pas-su' }, aEnvoyer: { etat: 'su', n: 1 }, aRetirer: { etat: 'su', n: 0 } } });
       if (!m) { f.push(`C4 ${type} : aucun e-mail rendu sur des données complètes`); continue; }
       const hrefs = [...m.html.matchAll(/href="([^"]+)"/g)].map((x) => x[1].replace(/&amp;/g, '&'));
       const etrangers = hrefs.filter((h) => !/^https:\/\/vrm\.center(\/|$)/.test(h));

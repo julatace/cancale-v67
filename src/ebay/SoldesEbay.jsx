@@ -1,5 +1,5 @@
 // ── src/ebay/SoldesEbay.jsx — « Soldes eBay » : le prix barré (Marketing API, markdown), sur SA sélection (9 déc.) ─────
-// Il choisit le pourcentage, la durée et les annonces. JAMAIS sous le plancher : son prix mini, sinon achat + 10 % ; ni
+// Il choisit le pourcentage, la durée et les annonces. JAMAIS sous le plancher : son prix mini, sinon ta règle générale ; ni
 // l'un ni l'autre ⇒ la paire est EXCLUE et c'est dit (la règle : src/ebay/soldes.js `ligneSolde`, la même que
 // src/reglesAuto.js ; la garde des prix src/gardePrix.js). Les prix viennent du SERVEUR, relus chez eBay (`soldesapercu`) ;
 // à l'envoi (`poserremise`) le serveur relit tout encore et refuse si un prix a bougé (`vus`).
@@ -8,7 +8,7 @@
 import React from 'react';
 import { Groupe, Rangee, Bouton, Segmente, Pourquoi, Vignette, Plaque, Champ } from '../natif/index.js';
 import { tr, monnaie, date as dateTr } from '../i18n/index.js';
-import { SOLDES_JOURS, pctSoldes } from './soldes.js';
+import { SOLDES_JOURS, pctSoldes, DUREE_WEEKEND, fenetreSoldes, toutesSoldables } from './soldes.js';
 import './espace-ebay.css';
 
 const eur = (c) => (Number.isInteger(c) ? monnaie(c / 100, 'EUR') : '—');
@@ -38,16 +38,21 @@ export default function SoldesEbay({ appel, corpsCompte = () => ({}), confirmer 
   const lignes = apercu && Array.isArray(apercu.lignes) ? apercu.lignes : [];
   const ok = lignes.filter((l) => l.ok), exclues = lignes.filter((l) => !l.ok);
   const ids = ok.filter((l) => choisies[l.itemId]).map((l) => l.itemId);
-  const j7 = Number(jours);
+  // (23 déc., lot idees-dix) « Ce week-end » et « Tout cocher » : « −10 % ce week-end sur tout » en deux touchers.
+  const fenetre = fenetreSoldes(jours);
+  const dureeTexte = jours === DUREE_WEEKEND ? tr('ebaySoldes.weekend') : tr('ebaySoldes.jours', { n: Number(jours) });
+  const tout = toutesSoldables(ok);
+  const toutCoche = ok.length > 0 && tout.ids.every((id) => choisies[id]);
   const solder = async () => {
     setMsg('');
     const L = ok.filter((l) => choisies[l.itemId]);
     const desc = [...L.slice(0, 6).map((l) => (l.num ? tr('natif.plaque.prefixe') + l.num + ' · ' : '') + eur(l.prixC) + ' → ' + eur(l.apresC)),
       ...(L.length > 6 ? [tr('ebaySoldes.conf.plus', { n: L.length - 6 })] : []), tr('ebaySoldes.conf.pied')].join('\n');
-    const oui = await confirmer({ title: tr('ebaySoldes.conf.titre', { pct: apercu.pct, jours: tr('ebaySoldes.jours', { n: j7 }) }), desc, ok: tr('ebaySoldes.conf.ok'), cancel: tr('ebayEurope.annuler') });
+    const oui = await confirmer({ title: tr('ebaySoldes.conf.titre', { pct: apercu.pct, jours: dureeTexte }), desc, ok: tr('ebaySoldes.conf.ok'), cancel: tr('ebayEurope.annuler') });
     if (!oui) return;
-    const debut = Date.now() + 60000;
-    const { j } = await appel({ action: 'poserremise', strict: true, type: 'periode', listingIds: ids, remise: apercu.pct, debut: new Date(debut).toISOString(), fin: new Date(debut + j7 * 86400000).toISOString(),
+    const f = fenetreSoldes(jours);
+    if (!f) return;
+    const { j } = await appel({ action: 'poserremise', strict: true, type: 'periode', listingIds: ids, remise: apercu.pct, debut: new Date(f.debut).toISOString(), fin: new Date(f.fin).toISOString(),
       vus: Object.fromEntries(L.map((l) => [l.itemId, l.apresC])), confirme: true, ...corpsCompte() });
     if (j && j.ok) { setMsg(tr('ebaySoldes.posee', { date: dateTr(Date.parse(j.fin), { day: 'numeric', month: 'long' }) })); setApercu(null); setChoisies({}); relireEnCours(); }
     else setMsg(j && j.reason === 'plancher' ? tr('ebaySoldes.refus.plancher') : (j && j.error) || tr('ebaySoldes.refus.autre'));
@@ -72,12 +77,17 @@ export default function SoldesEbay({ appel, corpsCompte = () => ({}), confirmer 
         <div className="ebt-soldes-reglages">
           <Champ libelle={tr('ebaySoldes.remise')} valeur={pctTxt} inputMode="numeric" suffixe="%" onChange={(v) => { setPctTxt(v); setApercu(null); }} attrs={{ 'data-soldes-pct': '' }}/>
           <Segmente libelle={tr('ebaySoldes.duree')} valeur={jours} onChange={setJours}
-            options={SOLDES_JOURS.map((n) => ({ cle: String(n), libelle: tr('ebaySoldes.jours', { n }) }))}/>
+            options={[{ cle: DUREE_WEEKEND, libelle: tr('ebaySoldes.weekend') }, ...SOLDES_JOURS.map((n) => ({ cle: String(n), libelle: tr('ebaySoldes.jours', { n }) }))]}/>
           <Bouton variante="teinte" onClick={voir} indisponible={pct == null} raison={pct == null ? tr('ebaySoldes.pctErr') : ''} attrs={{ 'data-soldes-voir': '' }}>{tr('ebaySoldes.voir')}</Bouton>
         </div>
         {apercu === undefined ? <Rangee titre={tr('ebaySoldes.lecture')}/> : null}
         {apercu === false ? <Rangee titre={tr('ebaySoldes.passu')} attrs={{ 'data-soldes-passu': '' }}/> : null}
         {apercu && !lignes.length ? <Rangee titre={tr('ebaySoldes.aucune')}/> : null}
+        {ok.length > 1 ? (
+          <Rangee titre={tr(toutCoche ? 'ebaySoldes.toutDecocher' : 'ebaySoldes.toutCocher', { n: tout.ids.length })} sousTitre={tout.laissees ? tr('ebaySoldes.toutLimite', { n: tout.laissees }) : ''}
+            onClick={() => setChoisies(toutCoche ? {} : Object.fromEntries(tout.ids.map((id) => [id, true])))} attrs={{ 'data-soldes-tout': toutCoche ? '1' : '0' }}/>
+        ) : null}
+        {fenetre && jours === DUREE_WEEKEND ? <Rangee titre={tr('ebaySoldes.weekendDates', { debut: dateTr(fenetre.debut, { weekday: 'long', day: 'numeric', month: 'long' }), fin: dateTr(fenetre.fin, { weekday: 'long', day: 'numeric', month: 'long' }) })} attrs={{ 'data-soldes-weekend': '' }}/> : null}
         {ok.map((l) => (
           <Rangee key={l.itemId} titre={l.titre || l.itemId} plaque={l.num ? <Plaque numero={l.num}/> : null}
             sousTitre={tr('ebaySoldes.plancher', { plancher: eur(l.plancherC) }) + (l.aConfirmer ? ' · ' + tr('ebaySoldes.grosse') : '')}

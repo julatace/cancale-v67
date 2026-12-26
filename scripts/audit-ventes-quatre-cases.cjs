@@ -67,11 +67,12 @@ async function main() {
       { cle: 'ebay:3', site: 'ebay', etat: 'Expédiée' }, { cle: 'ebay:4', site: 'ebay', etat: 'Retour demandé', annul: { motif: 'retour', sorte: 'retour' } },
       { cle: 'vestiaire:5', site: 'vestiaire', etat: 'Non réclamée', annul: { motif: 'non-reclamee', sorte: 'retour' } }, { cle: 'vestiaire:6', site: 'vestiaire', etat: 'À envoyer' },
       { cle: 'vinted:7', site: 'vinted', etat: 'Remboursée', annul: { motif: 'litige', sorte: 'retour' } },
+      { cle: 'vinted:8', site: 'vinted', etat: 'Suspendue', annul: { motif: 'suspendue', sorte: 'annulee' } },
     ];
     const P = Q.quatreCases(L);
-    const att = { 'leboncoin:1': 'terminees', 'leboncoin:2': 'annulees', 'ebay:3': 'cours', 'ebay:4': 'retours', 'vestiaire:5': 'retours', 'vestiaire:6': 'cours', 'vinted:7': 'retours' };
+    const att = { 'leboncoin:1': 'terminees', 'leboncoin:2': 'annulees', 'ebay:3': 'cours', 'ebay:4': 'retours', 'vestiaire:5': 'retours', 'vestiaire:6': 'cours', 'vinted:7': 'retours', 'vinted:8': 'retours' };
     const faux = Object.entries(att).filter(([k, c]) => JSON.stringify(ou(P, k)) !== JSON.stringify([c])).map(([k, c]) => k + ' ⇒ ' + ou(P, k) + ' (attendu ' + c + ')');
-    dit(!faux.length, 'V4 les quatre plateformes, chacune par SON mot et SA preuve ; un litige remboursé reste dans Retours et litiges', faux);
+    dit(!faux.length, 'V4 les quatre plateformes, chacune par SON mot et SA preuve ; un litige remboursé reste dans Retours et litiges ; une transaction suspendue (430, un litige) aussi, jamais Annulées', faux);
   }
   // ── V5 ──
   {
@@ -109,7 +110,8 @@ async function main() {
     // le reste sous « autres » : rien n'est caché, rien n'est compté deux fois (somme des cases = Toutes : banc ventes-tableau Q).
     dit(/autresTousSC = React\.useMemo\(\(\) => Q\.cours\s*\.map\(/.test(VT) && /const autresSC = enCours \? null : autresTousSC;/.test(VT) && /autresPub\.filter\(\(x\) => !montresV\.has\(String\(x\.cle\)\) && !x\.emailBloc\)/.test(VN) && /groupeAutres\(false\)/.test(VN), 'B5 toute vente en cours qui n’est pas déjà une rangée est dite sous En cours, jamais cachée, jamais comptée deux fois');
     dit(/useState\(\(\)=>\(reprise0&&reprise0\.colis\)\|\|ongletVentesDepart\(\)\)/.test(AP) && /ecrireCaseVentes\(caseDOnglet\(v\)\)/.test(AP) && !/ongletVentesDepart\(\)[^;]*nEnv/.test(AP), 'B6 la case de départ = SON choix ou « En cours » ; aucun nombre ne la choisit');
-    dit(/route: routeNatif\(\)[,}]/.test(CO) && /retoursBloc=\{retoursN\}/.test(CO), 'B7 En cours reçoit les ventes en route ; Retours et litiges reçoit le bloc des retours (mêmes gestes)');
+    // (24 déc., litiges-sites) le bloc des retours est précédé des litiges du site (côté vente), mêmes gestes.
+    dit(/route: routeNatif\(\)[,}]/.test(CO) && /retoursBloc=\{(?:retoursN|<>\{!baseKO \? blocLitigesSites\('vente', [^}]*\) : null\}\{retoursN\}<\/>)\}/.test(CO), 'B7 En cours reçoit les ventes en route ; Retours et litiges reçoit le bloc des retours (mêmes gestes)');
     const argent = ['src/registres.js', 'api/_lib/urssaf-regle.js', 'api/_lib/ventes-regle.js'].map(lire).join('\n');
     dit(!/quatreCases|caseVente/.test(argent), 'B8 l’argent (vendu, reçu, URSSAF) ne lit PAS ces cases : sa règle des annulées reste la sienne');
     { const mem = { vrm_ventes_case: 'retours' }; global.localStorage = { getItem: (k) => (k in mem ? mem[k] : null), setItem: () => {} };
@@ -123,7 +125,8 @@ async function main() {
 function prouver() {
   const MUT = [
     ['src/ventes/quatreCases.js', "  if (cat === 'litige') return { c: 'retours', aVerifier: false };\n", ''],
-    ['src/ventes/quatreCases.js', "a.sorte === 'retour' || MOTIFS_RETOUR.includes(a.motif) ? 'retours' : 'annulees'", "'annulees'"],
+    ['src/ventes/quatreCases.js', "a.sorte === 'retour' || MOTIFS_RETOUR.includes(a.motif) || a.motif === MOTIF_SUSPENDUE ? 'retours' : 'annulees'", "'annulees'"],
+    ['src/ventes/quatreCases.js', " || a.motif === MOTIF_SUSPENDUE ? 'retours'", " ? 'retours'"],
     ['src/ventes/quatreCases.js', "  if (cat === 'annulee') return { c: 'cours', aVerifier: true };", "  if (cat === 'annulee') return { c: 'annulees', aVerifier: false };"],
     ['src/ventes/quatreCases.js', "if (!l || l.cle == null || vus.has(String(l.cle))) continue;", 'if (!l) continue;'],
     ['src/ventes/quatreCases.js', "  if (cat === 'terminee') return { c: 'terminees', aVerifier: false };", "  if (cat === 'terminee') return { c: 'cours', aVerifier: false };"],

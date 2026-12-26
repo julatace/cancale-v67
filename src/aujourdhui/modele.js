@@ -16,6 +16,8 @@
 
 const JOUR_MS = 86400000;
 
+import { marquesNonFournies } from '../marqueLue.js';   // (17 déc., stats-tous-sites) « marque non fournie par <site> »
+
 // Les sept derniers jours (heure locale, minuit → minuit), le plus ancien d'abord, aujourd'hui en dernier.
 // Par dates (jamais +24 h) : un passage à l'heure d'hiver ne décale aucun jour.
 export function septJours(maintenant = Date.now()) {
@@ -259,6 +261,32 @@ export function courbe30({ valeur, maintenant = Date.now(), jours = 30 }) {
   return trenteJours(maintenant, jours).map((j) => ({ ...j, ...pointFenetre(valeur, { de: j.de, a: j.a, label: '' }) }));
 }
 
+// (24 déc., semaine-alignee — Julien : « fais au mieux ») LES 7 JOURS DE LA SEMAINE DU CALENDRIER, lundi → dimanche, pour la courbe
+// sous « Vendu cette semaine » : avant, la courbe montrait les 7 DERNIERS jours (V S D L M M J) sous un chiffre qui compte du lundi
+// 0 h à maintenant. `debut` est le lundi 0 h DU CHIFFRE (la règle de période de l'app, `regles.debutPeriode(maintenant, 'semaine')`,
+// la même que `statsPeriodes` lit) : aucune deuxième règle de semaine. Chaque jour passé (et aujourd'hui) est DEMANDÉ au même
+// propriétaire que le chiffre (`pointFenetre`, `valeur('vendu', { de, a })`) ; un jour À VENIR n'est demandé à personne :
+// `avenir: true`, v null — ni 0, ni « pas su » (la courbe ne le dessine pas). `va` : le vendu du MÊME jour de la semaine passée
+// (un repère discret), lui aussi demandé au propriétaire ; pas su ⇒ null.
+export function joursSemaine({ valeur, debut, maintenant = Date.now() }) {
+  const d0 = new Date(debut);
+  if (!Number.isFinite(d0.getTime())) return null;
+  const cle = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const out = [];
+  for (let k = 0; k < 7; k++) {
+    const d = new Date(d0); d.setDate(d0.getDate() + k);
+    const f = new Date(d); f.setDate(f.getDate() + 1);
+    const avenir = d.getTime() > maintenant;
+    const auj = !avenir && maintenant < f.getTime();
+    const da = new Date(d); da.setDate(da.getDate() - 7);
+    const fa = new Date(f); fa.setDate(fa.getDate() - 7);
+    const pa = pointFenetre(valeur, { de: da.getTime(), a: fa.getTime(), label: '' });
+    const pt = avenir ? { v: null, partiel: false, n: null, b: null, bp: false } : pointFenetre(valeur, { de: d.getTime(), a: f.getTime(), label: '' });
+    out.push({ de: d.getTime(), a: f.getTime(), cle: cle(d), auj, avenir, ...pt, va: pa.v });
+  }
+  return out;
+}
+
 // (7 déc., jour-ventes) LES JOURS DU MOIS du graphique « Mois » : du 1er à aujourd'hui, TOUS (le 31 d'un mois de 31 jours, les
 // 30 jours de `courbe30` commençaient le 2 : la vente du 1er comptée dans le grand chiffre manquait aux barres et à la moyenne).
 export function courbeMois({ valeur, maintenant = Date.now() }) {
@@ -421,7 +449,7 @@ export function releveParPeriode({ lignes, bornes, delaisPar, margesPar, periode
       n: L.length,
       vitesse: D ? { mediane: D.mediane, nDelai: D.nDelai, n: D.n } : null,
       marge: g ? { pct: g.marge, brut: g.brut, nCout: g.nCout, n: g.n } : { pct: null, brut: null, nCout: 0, n: L.length },
-      marques: parMarque ? { top: [...parMarque.groupes].sort((a, b) => b.ca - a.ca || b.n - a.n).slice(0, 5).map((x) => ({ k: x.k, n: x.n, ca: x.ca })), sansMarque: parMarque.sansCle } : null,
+      marques: parMarque ? { top: [...parMarque.groupes].sort((a, b) => b.ca - a.ca || b.n - a.n).slice(0, 5).map((x) => ({ k: x.k, n: x.n, ca: x.ca })), sansMarque: parMarque.sansCle, nonFournie: marquesNonFournies(L) } : null,
       // (21 nov., lot journee-stats) Les modèles (`modeleSur` : la marque LUE + un mot de modèle du titre, sinon rien) et les
       // tailles (la taille LUE de l'annonce reliée par SA transaction) — même règle de groupe que les marques.
       modeles: top5(margesPar(L, (l) => (l.modele && typeof l.modele === 'object' ? l.modele.nom : l.modele) || '')),

@@ -11,7 +11,7 @@
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 'use strict';
 const fs = require('fs'), path = require('path');
-const { spawnSync } = require('child_process');
+const { spawnSync } = require('child_process');   // (24 déc.) la barre : src/navigation/espaces.js (l'ancienne barre au choix et src/onglets/edition.js sont retirées)
 const { pathToFileURL } = require('url');
 
 const MUTATIONS = {
@@ -19,12 +19,9 @@ const MUTATIONS = {
   'un-site-onglets': ['src/ongletsChoix.js', "return s.length >= 2 ? 'parSite' : 'aucun';", "return s.length >= 1 ? 'parSite' : 'aucun';"],
   'site-pas-utilise': ['src/ongletsChoix.js', "(regleOngletsSites(ctx) === 'parSite' ? [...ctx.sites] : [])", "(regleOngletsSites(ctx) === 'parSite' ? [...SITES_ONGLETS] : [])"],
   'passu-promet': ['src/ongletsChoix.js', "(regleOngletsSites(ctx) === 'parSite' ? [...ctx.sites] : [])", "(regleOngletsSites(ctx) !== 'aucun' ? [...(ctx.sites || SITES_ONGLETS)] : [])"],
-  'site-dans-barre': ['src/ongletsChoix.js', 'export const ongletPermis = (id) => !SITES_ONGLETS.includes(id);', 'export const ongletPermis = (id, ctx = contexte) => !SITES_ONGLETS.includes(id) || regleOngletsSites(ctx) !== \'aucun\';'],
-  'place-perdue': ['src/ongletsChoix.js', '  if (retire) for (const id of ONGLETS_DEFAUT) if (!vus.includes(id)) vus.push(id);\n', ''],
-  'pose-garde': ['src/ongletsChoix.js', 'if (ongletPermis(id)) vus.push(id); else retire = true;', 'vus.push(id);'],
-  'catalogue-tout': ['src/ongletsChoix.js', '!ids.includes(id) && ongletPermis(id));', '!ids.includes(id));'],
-  'ebay-chasse-argent': ['src/ongletsChoix.js', 'export const defautDe = (ctx = contexte) => (void ctx, ONGLETS_DEFAUT);', 'export const defautDe = (ctx = contexte) => (ctx && ctx.ebay === true ? ONGLETS_DEFAUT_EBAY : ONGLETS_DEFAUT);'],
-  'modifier-ajoute': ['src/onglets/edition.js', "  if (!ongletConnu(id) || !ongletPermis(id) || ids.includes(id)) return false;", "  if (!ongletConnu(id) || ids.includes(id)) return false;"],
+  // (24 déc., un seul catalogue) la barre du niveau 1 (src/navigation/espaces.js) : les sites PROUVÉS seulement
+  'n1-site-pas-prouve': ['src/navigation/espaces.js', "export const sitesNiveau1 = (sites) => (Array.isArray(sites) ? SITES_ESPACE.filter((s) => sites.includes(s)) : []);", "export const sitesNiveau1 = (sites) => (Array.isArray(sites) ? [...SITES_ESPACE] : []);"],
+  'n1-passu-promet': ['src/navigation/espaces.js', "export const sitesNiveau1 = (sites) => (Array.isArray(sites) ? SITES_ESPACE.filter((s) => sites.includes(s)) : []);", "export const sitesNiveau1 = (sites) => (Array.isArray(sites) ? SITES_ESPACE.filter((s) => sites.includes(s)) : [...SITES_ESPACE]);"],
   'sites-ecrases': ['src/ongletsChoix.js', "Object.prototype.hasOwnProperty.call(c, 'sites')\n    ?", "true\n    ?"],
   // les preuves
   'souhait-preuve': ['src/sitesUtilises.js', "    if (lus[site] === true) s.push(site);\n    else if (lus[site] !== false) return null;", '    s.push(site);'],
@@ -60,9 +57,9 @@ const fin = () => { for (const f of tmp) { try { fs.unlinkSync(f); } catch (_) {
 
 (async () => {
   const src = {};
-  for (const f of ['src/sitesUtilises.js', 'src/ongletsChoix.js', 'src/onglets/edition.js', 'src/annoncesEnLignePub.js']) src[f] = lire(f);
+  for (const f of ['src/sitesUtilises.js', 'src/ongletsChoix.js', 'src/navigation/espaces.js', 'src/annoncesEnLignePub.js']) src[f] = lire(f);
   const manque = Object.keys(src).filter((f) => src[f] == null);
-  dit(!manque.length, 'les règles existent (preuves des sites, barre, « Modifier », publication « en ligne »)', manque);
+  dit(!manque.length, 'les règles existent (preuves des sites, contexte, barre du niveau 1, publication « en ligne »)', manque);
   if (manque.length) fin();
   if (mut) {
     const m = MUTATIONS[mut]; if (!m) { console.log('mutation inconnue'); process.exit(2); }
@@ -76,12 +73,12 @@ const fin = () => { for (const f of tmp) { try { fs.unlinkSync(f); } catch (_) {
   const ecr = (f, txt) => { const p = nom(f); fs.writeFileSync(p, txt); tmp.push(p); return p; };
   const pS = ecr('src/sitesUtilises.js', src['src/sitesUtilises.js']);
   const pO = ecr('src/ongletsChoix.js', src['src/ongletsChoix.js']);
-  const pE = ecr('src/onglets/edition.js', src['src/onglets/edition.js'].replace("from '../ongletsChoix.js'", `from '../${path.basename(cOnglets)}'`));
+  const pE = ecr('src/navigation/espaces.js', src['src/navigation/espaces.js']);
   const pA = ecr('src/annoncesEnLignePub.js', src['src/annoncesEnLignePub.js']);
   let S, O, E, A;
   try { [S, O, E, A] = await Promise.all([pS, pO, pE, pA].map((p) => import(pathToFileURL(p).href))); }
   catch (e) { dit(false, 'les règles se chargent', String(e && e.message)); fin(); }
-  dit(typeof S.sitesUtilises === 'function' && typeof O.regleOngletsSites === 'function' && typeof O.ongletPermis === 'function' && typeof O.sitesEspaces === 'function', 'la règle des onglets de site existe (`sitesUtilises`, `regleOngletsSites`, `ongletPermis`)');
+  dit(typeof S.sitesUtilises === 'function' && typeof O.regleOngletsSites === 'function' && typeof E.catalogueBarre === 'function' && typeof O.sitesEspaces === 'function', 'la règle des onglets de site existe (`sitesUtilises`, `regleOngletsSites`, `ongletPermis`)');
   if (typeof S.sitesUtilises !== 'function' || typeof O.regleOngletsSites !== 'function') fin();
 
   // ── LA MATRICE DES PROFILS ──
@@ -103,7 +100,6 @@ const fin = () => { for (const f of tmp) { try { fs.unlinkSync(f); } catch (_) {
     { nom: 'pas su (registre eBay pas lu, aucune donnée eBay)', in: { vinted: acc(1), lus: rien, ebay: undefined }, sites: null, regle: 'passu', ebay: false },
   ];
   const SITES = ['ebay', 'leboncoin', 'vestiaire', 'vinted'];
-  const POSEE = (ids) => ({ v: 1, barre: ids, rev: 1, at: 1 });
   for (const p of PROFILS) {
     const T = `[${p.nom}]`;
     const sites = S.sitesUtilises(p.in);
@@ -115,26 +111,20 @@ const fin = () => { for (const f of tmp) { try { fs.unlinkSync(f); } catch (_) {
     const espaces = O.sitesEspaces(ctx);
     const attEsp = p.regle === 'parSite' ? p.sites : [];
     dit(JSON.stringify(espaces) === JSON.stringify(attEsp), `${T} P3 groupe « Sites » : ${JSON.stringify(attEsp)}`, espaces);
-    const attendus = [];   // les sites permis DANS LA BARRE : aucun
-    dit(SITES.every((x) => !O.ongletPermis(x, ctx)), `${T} P3b aucun site dans la barre`);
-    // La barre par défaut (rien posé) : la même pour tous, Argent compris.
-    const d = O.barreDe(null, ctx);
-    const dAtt = ['journee', 'paires', 'ventes', 'achats', 'compta'];
-    dit(JSON.stringify(d.ids) === JSON.stringify(dAtt) && !d.plus, `${T} P4 barre par défaut ${dAtt.join(' · ')}`, d);
-    // La barre de Julien (posée avec Vinted) : gardée seulement si Vinted est permis ; sinon la barre d'aujourd'hui, sans « Plus ».
-    const b = O.barreDe(POSEE(['journee', 'paires', 'ventes', 'vinted']), ctx);
-    const bAtt = attendus.includes('vinted') ? { ids: ['journee', 'paires', 'ventes', 'vinted'], plus: true } : { ids: ['journee', 'paires', 'ventes', 'achats', 'compta'], plus: false };
-    dit(JSON.stringify(b.ids) === JSON.stringify(bAtt.ids) && b.plus === bAtt.plus, `${T} P5 barre posée « … · Vinted » ⇒ ${bAtt.ids.join(' · ')}${bAtt.plus ? ' + Plus' : ''}`, b);
-    // Une barre posée avec deux sites : chacun gardé seulement s'il est permis.
-    const b2 = O.barreDe(POSEE(['journee', 'leboncoin', 'vinted', 'ebay']), ctx);
-    const gardes = ['leboncoin', 'vinted', 'ebay'].filter((s) => attendus.includes(s));
-    dit(['leboncoin', 'vinted', 'ebay'].every((s) => b2.ids.includes(s) === gardes.includes(s)) && b2.ids.length >= 4, `${T} P6 barre posée avec trois sites ⇒ gardés : ${gardes.join(', ') || 'aucun'}`, b2);
-    // « Plus » et « Modifier » n'offrent que les sites permis.
-    const hb = O.horsBarre(['journee', 'paires', 'ventes', 'achats'], ctx).filter((id) => SITES.includes(id));
-    dit(hb.length === 0, `${T} P7 « Modifier » n’offre aucun site`, hb);
-    O.poserContexteOnglets({ ebay: p.ebay, sites });
-    const ajout = E.peutAjouter(['journee', 'paires', 'ventes'], 'vinted');
-    dit(ajout === attendus.includes('vinted'), `${T} P8 « Modifier » ${attendus.includes('vinted') ? 'peut' : 'ne peut pas'} ajouter Vinted`, ajout);
+    // ⚠️ (23 déc., navigation « comme Boursorama » ; 24 déc., un seul catalogue : src/navigation/espaces.js) La barre du NIVEAU 1 :
+    // Ma journée · chaque site PROUVÉ · Stock · Argent (24 déc. : rien d'autre de mélangé) ; un site non prouvé n'y est jamais (ni par défaut, ni posé, ni proposé),
+    // « pas su » ⇒ aucun site promis.
+    // l'ordre fixe des sites du niveau 1 (Vinted d'abord) ; au-delà de 5 places, Stock cède, puis les sites en trop — jamais Argent.
+    const ORDRE_N1 = ['vinted', 'ebay', 'leboncoin', 'vestiaire'];
+    const prouves = Array.isArray(sites) ? ORDRE_N1.filter((x) => sites.includes(x)) : [];
+    const d = E.barreN1Defaut(sites);
+    // (24 déc., Julien) Ma journée · sites · Stock · Argent, 5 places au plus : les sites en trop au Menu (Stock et Argent restent).
+    const dAtt = ['journee', ...prouves.slice(0, 2), 'garage', 'compta'];
+    dit(JSON.stringify(d) === JSON.stringify(dAtt), `${T} P4 barre du niveau 1 par défaut ${dAtt.join(' · ')}`, d);
+    const cat = E.catalogueBarre('n1', sites).filter((id) => SITES.includes(id));
+    dit(JSON.stringify(cat) === JSON.stringify(prouves), `${T} P5 « Modifier la barre » n’offre que les sites prouvés (${prouves.join(', ') || 'aucun'})`, cat);
+    const b2 = E.barreDe({ v: 1, tel: { n1: { ids: ['journee', 'leboncoin', 'vinted', 'ebay'], connus: SITES } } }, { sites }).ids;
+    dit(['leboncoin', 'vinted', 'ebay'].every((x) => b2.includes(x) === prouves.includes(x)) && b2.length >= Math.min(3, dAtt.length), `${T} P6 barre posée avec trois sites ⇒ gardés : ${['leboncoin', 'vinted', 'ebay'].filter((x) => prouves.includes(x)).join(', ') || 'aucun'}`, b2);
   }
   // Le contexte : chaque champ se pose seul (eBay ne remet pas les sites à « pas su », et l'inverse).
   O.poserContexteOnglets({ ebay: false, sites: null });

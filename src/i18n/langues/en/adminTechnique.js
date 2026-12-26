@@ -195,6 +195,9 @@ export default {
   "tec.f.raisons": "Why it is not reliable",
   "tec.f.tendance": "Reliable figures per day",
   "tec.f.faibles": "Least reliable accounts",
+  "tec.f.pannes": "Breakages to fix (the seller isn’t notified)",
+  "tec.f.pannes.ligne": "{n} sellers · since {jour}",
+  "tec.f.pannes.vide": "No breakage right now.",
   "tec.c.t.fiabilite": "Reliability",
   "tec.raison.fiabilite-absente": "Not measured yet"
 };

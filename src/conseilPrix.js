@@ -9,8 +9,8 @@
 //   · jamais plus d'UNE proposition par paire tous les 14 jours : la date de la
 //     dernière baisse LUE (journal des prix lus, prix changés par VRM) ou de la
 //     dernière proposition (`vrm_conseil_prix`) ;
-//   · jamais sous le prix d'achat + 10 % ; prix d'achat inconnu ⇒ AUCUNE
-//     proposition (il le saisit lui-même, CLAUDE.md §2.5 : jamais deviné) ;
+//   · jamais sous SON prix mini, sinon sous SA règle générale (src/plancherPrix.js) ;
+//     ni l'un ni l'autre ⇒ AUCUNE proposition (23 déc., Julien : l'achat + 10 % est RETIRÉ) ;
 //   · une SUGGESTION : « Baisser à 92 € ? » + la raison courte (« en ligne depuis
 //     45 j · 3 favoris »). Jamais imposée, jamais rouge, rien n'est envoyé.
 // Aucun prix conseillé à la MISE EN LIGNE (refusé le 11 oct.) : une paire neuve
@@ -20,10 +20,11 @@
 // « Repricing », baisse eBay en proportion) et scripts/audit-conseil-mesure.cjs
 // exécutent les MÊMES fonctions.
 
+import { sansPrixMini } from './plancherPrix.js';
+
 export const AGE_MIN_J = 30;          // « en ligne depuis au moins 30 jours »
 export const BAISSE_MAX_PCT = 10;     // au plus −10 % par proposition
 export const ECART_J = 14;            // une proposition par paire tous les 14 jours
-export const MARGE_PLANCHER_PCT = 10; // jamais sous le prix d'achat + 10 %
 export const CLE_CONSEIL_PRIX = 'vrm_conseil_prix';
 export const MAX_MEMO = 3000;
 
@@ -38,11 +39,14 @@ export function centimes(v) {
   return Math.round(n * 100);
 }
 
-// Le plancher : prix d'achat + 10 %, arrondi à l'euro AU-DESSUS (euros entiers), ou null.
-export function plancherConseil(achat) {
-  const a = centimes(achat);
-  if (a == null) return null;
-  return Math.ceil(Math.ceil(a * (100 + MARGE_PLANCHER_PCT) / 100) / 100);
+// Le plancher (euros entiers, arrondi AU-DESSUS) : SON prix mini, sinon SA règle générale sur `prix` (`sansPrixMini`), sinon
+// null. (23 déc., Julien) L'achat + 10 % est RETIRÉ : un nombre seul (l'ancien prix d'achat) ne donne AUCUN plancher.
+export function plancherConseil(o) {
+  if (!o || typeof o !== 'object') return null;
+  const m = centimes(o.mini);
+  if (m != null) return Math.ceil(m / 100);
+  const s = sansPrixMini({ prixC: centimes(o.prix), regle: o.regle });
+  return s ? Math.ceil(s.c / 100) : null;
 }
 
 // La plus petite valeur (euros entiers) qu'une proposition peut atteindre depuis `prix` :
@@ -89,19 +93,19 @@ export function derniereBaisseLue(itemId, journal, historique) {
 // (euros entiers pour `sugg`) — ou { sugg: null, pourquoi } : rien n'est proposé.
 //  prix            prix actuel lu (euros, « 49,90 », { amount })
 //  ageJours        jours en ligne LUS (null ⇒ rien)
-//  achat           prix d'achat SAISI (null ⇒ rien)
+//  mini, regle     SON prix mini, SA règle générale (ni l'un ni l'autre ⇒ rien ; 23 déc.)
 //  vendue          une preuve de vente (bordereau…) ⇒ rien
 //  favoris         nombre de favoris lu (ou null)
 //  derniereBaisse  ms de la dernière baisse lue (ou null)
 //  memo            la dernière proposition { at, prix, sugg } (ou null)
-export function conseilBaisse({ prix, ageJours, achat, vendue = false, favoris = null, derniereBaisse = null, memo = null, maintenant = Date.now() } = {}) {
+export function conseilBaisse({ prix, ageJours, mini = null, regle = null, vendue = false, favoris = null, derniereBaisse = null, memo = null, maintenant = Date.now() } = {}) {
   const pC = centimes(prix);
   if (pC == null) return { sugg: null, pourquoi: 'prix' };
   if (vendue) return { sugg: null, pourquoi: 'vendue' };
   const age = ageJours == null || ageJours === '' ? NaN : Number(ageJours);
   if (!Number.isFinite(age) || age < AGE_MIN_J) return { sugg: null, pourquoi: 'age' };
-  const plancher = plancherConseil(achat);
-  if (plancher == null) return { sugg: null, pourquoi: 'achat' };
+  const plancher = plancherConseil({ mini, regle, prix: pC / 100 });
+  if (plancher == null) return { sugg: null, pourquoi: 'sans-plancher' };
   const fenetre = ECART_J * JOUR;
   if (derniereBaisse != null && Number.isFinite(Number(derniereBaisse)) && maintenant - Number(derniereBaisse) < fenetre) return { sugg: null, pourquoi: 'baisse-recente' };
   const raison = raisonConseil(Math.floor(age), favoris);
@@ -123,12 +127,12 @@ export function conseilBaisse({ prix, ageJours, achat, vendue = false, favoris =
 
 // La même baisse, en proportion, sur un AUTRE prix (eBay) : jamais plus de −10 %, jamais
 // sous le plancher, jamais un prix égal ou supérieur. null : rien à proposer.
-export function baisseProportion(prixAutre, conseil, achat) {
+export function baisseProportion(prixAutre, conseil, { mini = null, regle = null } = {}) {
   const p = centimes(prixAutre);
   if (p == null || !conseil || conseil.sugg == null || !(conseil.prix > 0)) return null;
   let s = Math.round((p / 100) * (conseil.sugg / conseil.prix));
   s = Math.max(s, prixMiniPalier(p / 100));
-  const pl = plancherConseil(achat);
+  const pl = plancherConseil({ mini, regle, prix: p / 100 });
   if (pl == null) return null;
   if (s < pl) s = pl;
   return s * 100 < p ? s : null;

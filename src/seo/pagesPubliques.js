@@ -24,18 +24,40 @@ import fr from '../i18n/langues/fr-accueil.js';
 import frTarifs from '../i18n/langues/fr/tarifs.js';
 import frDeclare from '../i18n/langues/fr/declare.js';
 import {
-  PRIX_EXTENSION_MOIS, PRIX_PRO_MOIS, PRIX_EXTENSION_AN, PRIX_PRO_AN, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES,
-  MOIS_PAYES_ANNUEL, ESSAI_JOURS, ACCUEIL_MIS_A_JOUR, montantCourt,
+  PRIX_EXTENSION_MOIS, PRIX_PRO_MOIS, PRIX_ILLIMITE_MOIS, PRIX_EXTENSION_AN, PRIX_PRO_AN, PRIX_ILLIMITE_AN,
+  PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, MOIS_PAYES_ANNUEL, ESSAI_JOURS, ACCUEIL_MIS_A_JOUR, montantCourt,
 } from '../accueil-reglages.js';
 import { FAQ_IDS, reponsesFaq } from '../accueil/faq.js';
+import { VARIANTE_EBAY_OUVERT, ebayOuvertATous } from '../../api/_lib/plateformes-ouvertes.js';
 import { OFFRES_VENDUES, inclusDe } from '../abonnement/offresInclus.js';
+import { GOOGLE_SITE_VERIFICATION, BING_MSVALIDATE, valeurVerification } from './verificationMoteurs.js';
+// (24 déc., vitrine-langues) Les langues de la vitrine statique (src/seo/vitrine.js) et des documents légaux traduits.
+export const LANGUES_PUBLIQUES = Object.freeze(['fr', 'en', 'es', 'it', 'de']);
+export const PAGES_MULTILINGUES = Object.freeze(['/combien-je-touche', '/vrm-ou-autre-outil', '/kit-createur']);
+export const LEGAUX_TRADUITS = Object.freeze(['cgv', 'cgu', 'confidentialite']);
+const prefixe = (l, chemin) => (l === 'fr' ? chemin : `/${l}${chemin}`);
 
 export const SITE = 'https://vrm.center';
+// (24 déc., prix-public) Le mois et l'année de CHAQUE offre vendue, lus de la source (api/_lib/plan-offres.js par
+// src/accueil-reglages.js). Avant : un `cle === 'pro' ? … : cle === 'extension' ? … : '0,00'` oubliait `illimite`
+// (24,99 €) ⇒ « 0.00 » dans le JSON-LD et « Illimité (0 €) » dans llms.txt. Une offre absente de cette table ⇒ erreur au
+// build (jamais un 0 inventé) ; seule `gratuit` vaut 0.
+const MONTANTS = Object.freeze({
+  gratuit: { mois: null, an: null },
+  extension: { mois: PRIX_EXTENSION_MOIS, an: PRIX_EXTENSION_AN },
+  pro: { mois: PRIX_PRO_MOIS, an: PRIX_PRO_AN },
+  illimite: { mois: PRIX_ILLIMITE_MOIS, an: PRIX_ILLIMITE_AN },
+});
+export function montantsOffre(cle) {
+  const m = MONTANTS[cle];
+  if (!m) throw new Error(`pagesPubliques : offre sans montant ${cle}`);
+  return m;
+}
 const DICO = { ...fr, ...frTarifs, ...frDeclare };
 
 // Le `tr` du build : la phrase française, ses {variables}, le pluriel (`one` / `other`) comme src/i18n.
 export function t(cle, p = {}) {
-  let v = DICO[cle];
+  let v = ebayOuvertATous() && DICO[cle + VARIANTE_EBAY_OUVERT] != null ? DICO[cle + VARIANTE_EBAY_OUVERT] : DICO[cle];   // (24 déc.) la même source que l'app
   if (v == null) throw new Error(`pagesPubliques : clé absente ${cle}`);
   if (typeof v === 'object') v = (Number(p.n) === 1 || Number(p.n) === 0) && v.one ? v.one : v.other;
   return String(v).replace(/\{(\w+)\}/g, (m, k) => (p[k] == null ? m : String(p[k])));
@@ -71,8 +93,8 @@ export function tetes() {
 export function donneesStructurees() {
   const t0 = tetes()['/'];
   const offre = (cle) => {
-    const mois = cle === 'pro' ? PRIX_PRO_MOIS : cle === 'extension' ? PRIX_EXTENSION_MOIS : '0,00';
-    const an = cle === 'pro' ? PRIX_PRO_AN : cle === 'extension' ? PRIX_EXTENSION_AN : null;
+    const { mois: m, an } = montantsOffre(cle);
+    const mois = m || '0,00';
     const o = {
       '@type': 'Offer',
       name: t('offres.nom.' + cle),
@@ -131,14 +153,32 @@ export function teteAccueil(html) {
   // TOUS les blocs qui se suivent sont remplacés d'un coup (sinon chaque passage en ajouterait un).
   let h = remplacer(html, /<script type="application\/ld\+json">[\s\S]*?<\/script>(?:\s*<script type="application\/ld\+json">[\s\S]*?<\/script>)*/, donneesStructurees().map(blocJsonLd).join('\n  '), 'le bloc JSON-LD');
   h = poserTete(h, T, '/');
+  h = poserBlocLangues(h);
   return h;
+}
+// (24 déc., props 80 et 88) Les adresses de l'accueil dans les autres langues (hreflang) et les balises de vérification de
+// Google Search Console et Bing (src/seo/verificationMoteurs.js : vides ⇒ aucune balise). UN bloc, refait à chaque passage.
+export function blocLangues() {
+  const lignes = [
+    ...LANGUES_PUBLIQUES.map((l) => `<link rel="alternate" hreflang="${l}" href="${SITE}${l === 'fr' ? '/' : `/${l}/`}" />`),
+    `<link rel="alternate" hreflang="x-default" href="${SITE}/" />`,
+  ];
+  const g = valeurVerification(GOOGLE_SITE_VERIFICATION), b = valeurVerification(BING_MSVALIDATE);
+  if (g) lignes.push(`<meta name="google-site-verification" content="${g}" />`);
+  if (b) lignes.push(`<meta name="msvalidate.01" content="${b}" />`);
+  return `<!-- vrm:langues (scripts/seo-pages-publiques.mjs) -->\n  ${lignes.join('\n  ')}\n  <!-- /vrm:langues -->`;
+}
+function poserBlocLangues(html) {
+  const re = /<!-- vrm:langues[\s\S]*?<!-- \/vrm:langues -->/;
+  if (re.test(html)) return html.replace(re, blocLangues());
+  return remplacer(html, /<\/head>/, `  ${blocLangues()}\n</head>`, '</head>');
 }
 // Une page publique = index.html avec SA tête (titre, description, canonique, og/twitter). Ni le JSON-LD de l'app
 // (il décrit l'accueil et sa FAQ), ni rien d'autre ne change : mêmes scripts, même app.
 export function pagePublique(html, chemin) {
   const T = tetes()[chemin];
   if (!T) throw new Error(`pagesPubliques : page inconnue ${chemin}`);
-  let h = poserTete(html, T, chemin);
+  let h = poserTete(html, T, chemin).replace(/\s*<!-- vrm:langues[\s\S]*?<!-- \/vrm:langues -->/, '');   // (24 déc.) les hreflang de l'accueil ne valent que pour lui
   if (chemin === '/tarifs') {
     // La page des tarifs porte, elle, les offres seules (SoftwareApplication + offres) — pas la FAQ de l'accueil.
     h = remplacer(h, /(<script type="application\/ld\+json">[\s\S]*?<\/script>\s*)+/, blocJsonLd({ ...donneesStructurees()[0], url: T.canonique }) + '\n  ', 'le bloc JSON-LD');
@@ -168,7 +208,7 @@ function poserTete(html, T, chemin) {
 // à jour » visible (lue par scripts/seo-pages-publiques.mjs). Une date inconnue n'est jamais inventée (rien plutôt que faux).
 // Les fiches d'aide publiques (`aide`) : leurs noms, lus dans public/aide/.
 export const PAGES_LEGALES = Object.freeze(['mentions-legales', 'cgv', 'cgu', 'confidentialite', 'cookies', 'retractation', 'extension']);
-export function planDuSite({ dates = {}, aide = [] } = {}) {
+export function planDuSite({ dates = {}, aide = [], casClients = [] } = {}) {
   const pages = [
     ['/', ACCUEIL_MIS_A_JOUR, '1.0'],
     ['/tarifs', ACCUEIL_MIS_A_JOUR, '0.9'],
@@ -177,11 +217,31 @@ export function planDuSite({ dates = {}, aide = [] } = {}) {
     ...aide.map((nom) => [`/aide/${nom}`, null, '0.5']),
     ['/nouveautes', null, '0.5'],
     ['/confiance', null, '0.5'],
+    ['/securite', null, '0.3'],   // (24 déc., comptes-confiance) « signaler une faille »
     ['/statut', null, '0.3'],
     ...PAGES_LEGALES.map((n) => [`/legal/${n}.html`, dates[`/legal/${n}.html`] || null, '0.3']),
+    // (24 déc., props 79, 80, 88, 90, 91, 95) la vitrine en cinq langues, le kit, les documents légaux traduits, les cas clients
+    ['/createurs', null, '0.4'],
+    ...LANGUES_PUBLIQUES.filter((l) => l !== 'fr').map((l) => [`/${l}/`, ACCUEIL_MIS_A_JOUR, '0.8']),
+    ...PAGES_MULTILINGUES.flatMap((c) => LANGUES_PUBLIQUES.map((l) => [prefixe(l, c), null, '0.5'])),
+    ...LEGAUX_TRADUITS.flatMap((n) => LANGUES_PUBLIQUES.filter((l) => l !== 'fr').map((l) => [`/legal/${l}/${n}.html`, dates[`/legal/${n}.html`] || null, '0.3'])),
+    ...casClients.map((slug) => [`/cas-clients/${slug}`, null, '0.4']),
   ];
-  const url = ([loc, mod, prio]) => `  <url><loc>${SITE}${loc}</loc>${mod ? `<lastmod>${mod}</lastmod>` : ''}<priority>${prio}</priority></url>`;
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(url).join('\n')}\n</urlset>\n`;
+  // Les autres langues d'une adresse (hreflang dans le plan du site : utile aux pages légales françaises, écrites à la main).
+  const groupe = (loc) => {
+    if (loc === '/' || /^\/(en|es|it|de)\/$/.test(loc)) return LANGUES_PUBLIQUES.map((l) => [l, l === 'fr' ? '/' : `/${l}/`]);
+    const m = /^(?:\/(en|es|it|de))?(\/[a-z-]+)$/.exec(loc);
+    if (m && PAGES_MULTILINGUES.includes(m[2])) return LANGUES_PUBLIQUES.map((l) => [l, prefixe(l, m[2])]);
+    const g = /^\/legal\/(?:(en|es|it|de)\/)?([a-z-]+)\.html$/.exec(loc);
+    if (g && LEGAUX_TRADUITS.includes(g[2])) return LANGUES_PUBLIQUES.map((l) => [l, l === 'fr' ? `/legal/${g[2]}.html` : `/legal/${l}/${g[2]}.html`]);
+    return null;
+  };
+  const url = ([loc, mod, prio]) => {
+    const g = groupe(loc);
+    const alt = g ? [...g, ['x-default', g[0][1]]].map(([l, h]) => `<xhtml:link rel="alternate" hreflang="${l}" href="${SITE}${h}"/>`).join('') : '';
+    return `  <url><loc>${SITE}${loc}</loc>${mod ? `<lastmod>${mod}</lastmod>` : ''}<priority>${prio}</priority>${alt}</url>`;
+  };
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${pages.map(url).join('\n')}\n</urlset>\n`;
 }
 // « Dernière mise à jour : 21 décembre 2026 » ⇒ '2026-12-21' (null si absente ou illisible).
 const MOIS_FR = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -197,8 +257,7 @@ export function dateVisible(html) {
 export function llmsTxt() {
   const T = tetes();
   const ligneOffre = (cle) => {
-    const mois = cle === 'pro' ? PRIX_PRO_MOIS : cle === 'extension' ? PRIX_EXTENSION_MOIS : null;
-    const an = cle === 'pro' ? PRIX_PRO_AN : cle === 'extension' ? PRIX_EXTENSION_AN : null;
+    const { mois, an } = montantsOffre(cle);
     const montant = mois ? `${prix(mois)} par mois ou ${prix(an)} par an` : '0 €';
     return `- **${t('offres.nom.' + cle)}** (${montant}) : ${inclusDe(cle).map(([k, p]) => t(k, p)).join(' ; ')}.`;
   };
@@ -213,7 +272,7 @@ export function llmsTxt() {
     '',
     ...OFFRES_VENDUES.map(ligneOffre),
     '',
-    `L'année = ${MOIS_PAYES_ANNUEL} mois payés. ${reponsesFaq('prix', t, prix)[1]}`,
+    `L'année : environ ${12 - MOIS_PAYES_ANNUEL} mois offerts, aux montants écrits ci-dessus. ${reponsesFaq('prix', t, prix)[1]}`,
     '',
     '## Questions fréquentes',
     '',

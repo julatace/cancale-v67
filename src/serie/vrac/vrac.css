@@ -1,0 +1,77 @@
+/* « Photos en vrac » (23 déc., photos-en-vrac) — jetons --n-* seulement, le langage de mouvement de « Nouvel article »
+   (--n-anim-balayage 900 ms, --n-anim-entree 220 ms, --n-courbe-entree, --n-anim-decalage 30 ms ; repli sur les mêmes valeurs).
+   Aucun orange, aucun violet, aucun rouge ; « à vérifier » = ambre en TEXTE + point. Cibles ≥ 44 px. Mouvement réduit : fondus seuls. */
+@layer vrm-natif {
+.vr { gap: 12px; }
+.vr-tete { margin: 0 var(--n-marge); display: flex; align-items: center; gap: 12px; min-height: 56px; }
+.vr-robot { flex: none; }
+.vr-tete-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vr-phrase { margin: 0; font-size: 15px; font-weight: 650; color: var(--n-texte); }
+.vr-compteur { margin: 0; font-size: 13px; color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+.vr-barre { margin: 0 var(--n-marge); height: 6px; border-radius: 3px; background: var(--n-gris-fond); overflow: hidden; }
+.vr-barre span { display: block; height: 100%; background: var(--n-encre); border-radius: 3px; transition: width var(--n-anim-entree, 220ms) var(--n-courbe-entree, cubic-bezier(.2,.8,.2,1)); }
+
+/* La pellicule (pendant l'analyse : ce qui n'est pas encore rangé ; ensuite : ce qui est mis de côté) */
+.vr-pellicule, .vr-photos { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.vr-pellicule { padding: 0 var(--n-marge); grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (min-width: 700px) { .vr-pellicule { grid-template-columns: repeat(10, minmax(0, 1fr)); } }
+.vr-photos { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (min-width: 700px) { .vr-photos { grid-template-columns: repeat(10, minmax(0, 1fr)); } }
+.vr-photo { position: relative; aspect-ratio: 3 / 4; border-radius: 8px; overflow: hidden; background: var(--n-gris-fond);
+  animation: vr-entre var(--n-anim-entree, 220ms) var(--n-courbe-entree, cubic-bezier(.2,.8,.2,1)) both; }
+.vr-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vr-photo .vr-vide { position: absolute; inset: 0; background: var(--n-gris-fond); }
+.vr-photo.is-fait img { opacity: 1; }
+[data-vrac="lecture"] .vr-photo:not(.is-fait):not(.is-lu) img { opacity: .55; }
+.vr-photo.is-lu, .vr-photo.is-ia { box-shadow: inset 0 0 0 2px var(--n-encre); }
+.vr-photo-btn { all: unset; position: absolute; inset: 0; cursor: pointer; display: block; min-width: 44px; min-height: 44px; }
+.vr-photo-btn:focus-visible { outline: 2px solid var(--n-encre); outline-offset: -2px; }
+.vr-photo.is-choisie { box-shadow: inset 0 0 0 3px var(--n-encre); }
+.vr-photo.is-choisie img { opacity: .82; }
+.vr-principale, .vr-num, .vr-err { position: absolute; display: grid; place-items: center; background: var(--n-carte); color: var(--n-texte); box-shadow: var(--n-ombre-xs); font-size: 10px; font-weight: 700; }
+.vr-principale { top: 4px; left: 4px; width: 20px; height: 20px; border-radius: 10px; }
+.vr-num { bottom: 4px; left: 4px; padding: 0 5px; height: 18px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+.vr-err { top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 10px; }
+/* Le balayage : pendant QUE la photo est lue (ou regardée par l'IA), jamais après */
+.vr-balai { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--n-carte) 55%, transparent) 48%, transparent 52%, transparent 100%);
+  background-size: 100% 220%; animation: vr-balai var(--n-anim-balayage, 900ms) linear infinite; }
+@keyframes vr-balai { from { background-position: 0 120%; } to { background-position: 0 -120%; } }
+@keyframes vr-entre { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+
+/* Les articles */
+.vr-groupes { list-style: none; margin: 0; padding: 0 var(--n-marge); display: flex; flex-direction: column; gap: 10px; }
+.vr-groupe { padding: 10px; border-radius: 14px; background: var(--n-carte); border: 1px solid var(--n-bord); display: flex; flex-direction: column; gap: 8px;
+  animation: vr-entre var(--n-anim-entree, 220ms) var(--n-courbe-entree, cubic-bezier(.2,.8,.2,1)) both; }
+.vr-groupe.is-doute { border-color: var(--n-ambre-bord); }
+.vr-groupe.is-cible { border-style: dashed; border-color: var(--n-encre); }
+.vr-groupe-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; }
+.vr-groupe-titre { margin: 0; display: flex; align-items: baseline; gap: 8px; font-size: 15px; }
+.vr-groupe-titre b { font-weight: 700; }
+.vr-groupe-titre span { font-size: 13px; color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+.vr-doute { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; color: var(--n-ambre); }
+.vr-doute::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.vr-raison { margin: 0; font-size: 13px; color: var(--n-encre-2); }
+.vr-gestes, .vr-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.vr-geste, .vr-ici { min-height: 44px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; border: 1px solid var(--n-bord-controle);
+  background: var(--n-carte); color: var(--n-texte); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.vr-ici { width: 100%; justify-content: center; border-style: dashed; }
+.vr-geste:focus-visible, .vr-ici:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+.vr-actions { position: sticky; bottom: 8px; z-index: 2; margin: 0 var(--n-marge); padding: 8px; border-radius: 14px; background: var(--n-carte); border: 1px solid var(--n-bord); box-shadow: var(--n-ombre-carte); }
+.vr-cote-titre { margin: 0 var(--n-marge); font-size: 13px; font-weight: 650; color: var(--n-encre-2); }
+.vr-pellicule.is-cote .vr-photo { opacity: .8; }
+
+/* Le prix dans la grille finale (src/serie/Serie.jsx) */
+.se-art-prix { display: flex; align-items: center; gap: 6px; padding: 0 6px 6px; }
+.se-art-prix input { flex: 1; min-width: 0; min-height: 44px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--n-bord-controle); background: var(--n-carte); color: var(--n-texte); font: inherit; font-size: 16px; font-variant-numeric: tabular-nums; }
+.se-art-prix input:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 1px; }
+.se-art-prix span { font-size: 14px; color: var(--n-encre-2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .vr-photo, .vr-groupe { animation: vr-fondu 160ms ease both; }
+  .vr-balai { animation: none; background: color-mix(in srgb, var(--n-carte) 30%, transparent); }
+  @keyframes vr-fondu { from { opacity: 0; } to { opacity: 1; } }
+}
+[data-vrac-calme] .vr-photo, [data-vrac-calme] .vr-groupe { animation: vr-fondu 160ms ease both; }
+[data-vrac-calme] .vr-balai { animation: none; }
+@keyframes vr-fondu { from { opacity: 0; } to { opacity: 1; } }
+}

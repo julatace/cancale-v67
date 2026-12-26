@@ -121,7 +121,7 @@ export default {
   "arr.numero.donner": "Donner ce N°",
   "arr.numero.donnerN": "Donner ces {n} N°",
   "arr.case.ranger": "Ranger ici",
-  "arr.sous.aNumeroter": "Nouvel article",
+  "arr.sous.aNumeroter": "Nouvelle annonce",
   "arr.geste.case": "N°{num} rangé dans sa case",
   "acc.arrivee.ranger.avant": "Le N° entre dans ta liste et la fiche « À publier » de l’article est créée.",
   "acc.arrivee.ranger.pas": "Ni case ni prix ne sont écrits ici : chacun a son étape.",

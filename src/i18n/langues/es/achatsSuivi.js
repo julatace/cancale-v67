@@ -1,6 +1,5 @@
 // es · Compras: transportista, seguimiento, punto y código de cada compra (29 nov., achats-suivi)
 export default {
-  "as.col.retrait": "Punto · código",
   "as.limite": "antes del {date}",
   "as.manque.suivi-pas-lu": "Seguimiento aún no leído",
   "as.manque.pas-expedie": "Aún no enviado",

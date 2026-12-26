@@ -46,7 +46,7 @@ function Dessin({ m, boiteL, boiteH }) {
   );
 }
 
-// Props : site, taille (sur l'échelle), forme ('seule' | 'serree' | 'tuile'), ton ('doux' : l'encre secondaire, défaut | 'encre'),
+// Props : site, taille (sur l'échelle), forme ('seule' | 'serree' | 'tuile'), ton ('doux' : l'encre secondaire, défaut | 'encre' | 'herite' : l'encre du parent, une icône de navigation),
 // nom (lu par le lecteur d'écran ; sans nom la marque est décorative), className, attrs (posés sur la boîte).
 export function MarqueSite({ site, taille = 16, forme = 'seule', ton = 'doux', nom = '', className = '', attrs = null, style }) {
   const m = marque(site);

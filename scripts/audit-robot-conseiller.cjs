@@ -11,6 +11,8 @@
 //   · les INTERDITS de CLAUDE.md §3 : aucune règle livrée n'en porte un ; une règle qui en porte un est refusée ;
 //   · les sources : une publication vieille de plus de 12 h n'est pas crue ; absente = en cours puis pas sue ;
 //   · chaque phrase et chaque geste a sa clé en français ; « article », jamais « paire » (décision du 11 déc.) ;
+//   · (23 déc., nouvel-article-anime — Julien : « une animation avec le robot qui remplit tout ») la barre du robot de « Créer une
+//     nouvelle annonce » (src/enAttente/Remplissage.jsx) est permise, comme la fiche guidée.
 //   · (12 déc., notifs-iphone — Julien : « Le robot, ce n'est pas du tout ce que je veux ») AUCUNE tête de robot dans l'app :
 //     ni composant, ni dessin, ni classe `vrm-robot` sous src/ ; ce que le moteur dit arrive comme une notification (src/natif/Ile.jsx).
 // `--prouve` : chaque MUTATION du code (copié dans un dossier temporaire, réaffaibli) doit rendre la suite ROUGE.
@@ -182,7 +184,12 @@ function tetesDeRobot(ajout = {}) {
   // comme ça autour de l'écran. Et après exploser tu vois en confetti. ») Son « oui » au robot pour les VENTES : la fête d'une vente
   // prouvée (src/ecrans/FeteVente.jsx) le porte aussi — ce fichier seul ; ses styles vivent sous src/robot/ (fete.css).
   // (21 déc., moment 8 choisi par Julien) l'arrivée d'un bordereau : le robot dit UNE fois « Bordereau capté · N° … ».
-  const PERMIS = /^src\/(enAttente\/FicheGuidee\.jsx$|enAttente\/fiche-guidee\.css$|robot\/|reconnu\/|mentor\/|premiersPas\/|demos\/|colis\/ArriveeBordereau\.jsx$|natif\/Ile\.jsx$|natif\/ile\.css$|atelier\/Studio\.jsx$|atelier\/Articles\.jsx$|atelier\/atelier-vente\.css$|ecrans\/FeteVente\.jsx$)/;
+  // (23 déc., parcours d'essai et publier-ia eBay) Deux fichiers de plus, mêmes décisions : le parcours des premiers gestes
+  // (Julien : « il faut faire un parcours pour l'utilisateur dès le début… avec le robot, tu fais une animation pas mal ») et
+  // « L'IA remplit l'annonce » d'eBay (le même usage que Remplissage.jsx : « une animation avec le robot qui remplit tout »).
+  // (24 déc., train app 7) le film d'accueil de 30 s (src/accueil/FilmVente.jsx, fusionné le 24 déc. avec « iPhone : film d'accueil ») montre
+  // l'app telle qu'elle est — la fête d'une vente avec le robot (le même usage que src/ecrans/FeteVente.jsx).
+  const PERMIS = /^src\/(accueil\/FilmVente\.jsx$|serie\/vrac\/Vrac\.jsx$|parcoursEssai\/PremiersGestes\.jsx$|ebay\/publierIa\/AidesIaEbay\.jsx$|enAttente\/FicheGuidee\.jsx$|enAttente\/fiche-guidee\.css$|enAttente\/Remplissage\.jsx$|enAttente\/remplissage\.css$|robot\/|reconnu\/|mentor\/|premiersPas\/|demos\/|colis\/ArriveeBordereau\.jsx$|natif\/Ile\.jsx$|natif\/ile\.css$|atelier\/Studio\.jsx$|atelier\/Articles\.jsx$|atelier\/atelier-vente\.css$|ecrans\/FeteVente\.jsx$)/;
   for (const [f, t] of Object.entries(fichiers)) { if (PERMIS.test(f) && !(f in ajout)) continue; const sans = t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"])\/\/.*$/gm, '$1'); if (RE.test(sans)) out.push(f); }
   return out;
 }

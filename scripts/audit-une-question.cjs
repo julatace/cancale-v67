@@ -60,6 +60,7 @@ async function serveur() {
     const u = String(url);
     appels.push({ u, o });
     if (u.startsWith('https://discord.com/api/webhooks/')) return new Response(null, { status: discordKo ? 500 : 204 });
+    if (u.includes('/rest/v1/app_data') && !o.body) return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });   // (23 déc.) le compte du jour
     if (u.includes('/rest/v1/app_data')) { const rows = JSON.parse(o.body); return new Response(JSON.stringify(rows), { status: 201, headers: { 'content-type': 'application/json' } }); }
     return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
   };

@@ -4,7 +4,7 @@ export default {
     "one": "{n} Preissenkung vorgeschlagen",
     "other": "{n} Preissenkungen vorgeschlagen"
   },
-  "baisseProp.pied": "Nie unter deiner Untergrenze (Mindestpreis, sonst Einkauf + 10 %). Nichts geht ohne dein „Ja“ raus.",
+  "baisseProp.pied": "Nie unter deiner Untergrenze (Mindestpreis, sonst deine allgemeine Regel). Nichts geht ohne dein „Ja“ raus.",
   "baisseProp.autres": {
     "one": "Und {n} weitere. Nie unter deiner Untergrenze; nichts geht ohne dein „Ja“ raus.",
     "other": "Und {n} weitere. Nie unter deiner Untergrenze; nichts geht ohne dein „Ja“ raus."

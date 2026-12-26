@@ -27,7 +27,7 @@ const DOSSIER = path.join(RAC, 'public', 'aide', 'videos');
 const POIDS_MAX = 1.5 * 1024 * 1024, DUREE_MAX = 30, APERCU_MAX = 80 * 1024;
 const PRINCIPAUX = ['journee', 'ventes', 'colis', 'achats', 'annonces', 'garage', 'compta', 'messages', 'emails', 'settings'];
 // Des pseudos RÉELS qui ne doivent jamais paraître (les comptes de Julien cités dans l'historique).
-const INTERDITS = ['julatace', 'vanessa5723', 'tomj606'];
+const INTERDITS = ['julatace', 'leax5723', 'vendeurx_a'];
 
 // ── Mutations : chaque défaut remis exprès doit rendre l'audit ROUGE. ──
 const MUTATIONS = {
@@ -41,7 +41,7 @@ const MUTATIONS = {
   'sw-video': (x) => { x.sw += "\nconst PRECHARGE = ['/aide/videos/journee.mp4'];"; },
   'demarrage': (x) => { x.sources['src/App.jsx'] += "\nconst V = '/aide/videos/journee.mp4';"; },
   'video-toujours': (x) => { x.sources['src/composants/AideVideo.jsx'] = x.sources['src/composants/AideVideo.jsx'].replace('{v ? (', '{true ? ('); },
-  'pseudo-reel': (x) => { x.vtt.journee += '\nvanessa5723'; },
+  'pseudo-reel': (x) => { x.vtt.journee += '\nleax5723'; },
 };
 
 // ── Le MP4, boîte par boîte (ISO/IEC 14496-12) ──
@@ -157,7 +157,9 @@ function juger(x) {
   const CONST_ACCUEIL = path.join('src', 'accueil', 'video.js');
   const lecteurOk = (f, t) => (f === CONST_ACCUEIL && !/\/aide\/videos/.test(t) && (t.match(/\.mp4['"`]/g) || []).length === 1)
     || (f === LECTEUR_ACCUEIL && !/\/aide\/videos/.test(t) && !/\.mp4['"`]/.test(t) && /src=\{VIDEO\.mp4\}/.test(t) && /preload="none"/.test(t) && !/preload="(?:auto|metadata)"/.test(t));
-  const ecrivent = Object.entries(x.sources).filter(([f, s]) => f !== path.join('src', 'aideVideos.js') && /\/aide\/videos|\.mp4['"`]/.test(s) && !lecteurOk(f, s)).map(([f]) => f);
+  // (24 déc.) Un NOM de fichier sans chemin (`video-vrm.mp4`, la vidéo qu'eBay reçoit, fabriquée dans le navigateur à partir de
+  // SES photos : src/ebay/videoDepuisPhotos.js) n'est pas une vidéo publiée : seule une ADRESSE (avec « / ») en est une.
+  const ecrivent = Object.entries(x.sources).filter(([f, s]) => f !== path.join('src', 'aideVideos.js') && /\/aide\/videos|\/[^'"`\s/]*\.mp4['"`]/.test(s) && !lecteurOk(f, s)).map(([f]) => f);
   dit(!ecrivent.length, `/aide/videos n'est écrit que dans src/aideVideos.js${ecrivent.length ? ' — aussi : ' + ecrivent.join(', ') : ''}`);
   const importent = Object.entries(x.sources).filter(([, s]) => /from ['"][./]*aideVideos\.js['"]/.test(s)).map(([f]) => f);
   dit(importent.length === 1 && importent[0] === path.join('src', 'composants', 'AideVideo.jsx'), `seul AideVideo.jsx importe la table (${importent.join(', ')})`);

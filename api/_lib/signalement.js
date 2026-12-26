@@ -44,7 +44,17 @@ export const SIGNALEMENTS_PAR_HEURE = 5;
 // (22 déc., securite-rls-22dec) ET 10 par jour au plus (UTC) : 5 par heure laissait 120 signalements par jour à un seul
 // compte (une ligne rangée et une notification sur le téléphone du propriétaire à chacun). Compté en base, par les ids
 // du jour de CE vendeur (`signalement_AAAAMMJJHH_<uid>_k`) ; pas su compter ⇒ rien n'est rangé (503), jamais « permis ».
+// (21 déc., emails-signaler) Chaque signalement part AUSSI par e-mail à l'éditeur (avec sa capture), dans ces 10 par jour.
 export const SIGNALEMENTS_PAR_JOUR = 10;
+// (21 déc., emails-signaler) LA CAPTURE DE L'ÉCRAN (src/signalementCapture.js, html-to-image dans SON navigateur, aucun
+// service payant) : une image JPEG, ce que l'app lui MONTRE avant l'envoi, qu'il peut retirer ; les éléments marqués
+// sensibles (`.vrm-sensible`, `[data-stream-type]` : pseudos, comptes) y sont des rectangles pleins. Bornée à ~450 Ko.
+export const CAPTURE_MAX = 600000;
+const CAPTURE_FORME = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/;
+export const captureValide = (v) => (typeof v === 'string' && v.length <= CAPTURE_MAX && v.length > 200 && CAPTURE_FORME.test(v) ? v : null);
+// L'offre de SON abonnement et l'état de l'extension ICI, en mots fermés (aucune chaîne libre).
+export const OFFRES_SIG = ['gratuit', 'extension', 'pro', 'solo'];
+export const ETATS_EXT = ['absente', 'muette', 'retard', 'ok'];
 export const REGROUPER_AU_DELA = 3;
 // (8 nov., « Signaler un problème » enrichi) les 50 dernières erreurs de CET
 // appareil (src/plantages.js, `erreursRecentes`), pas seulement 5 plantages.
@@ -84,7 +94,7 @@ export function masquer(texte) {
 // Les écrans de l'app (les `tab` d'App.jsx : `ONGLETS_LIENS` et chaque `tab==='…'`).
 // Un nom hors de cette liste n'est pas un écran — il pourrait être une donnée
 // (un pseudo) : il devient « ». audit-signalement tient la liste à jour.
-export const ECRANS = ['menu', 'administration', 'cloud', 'adistance', 'serveur', 'connexions', 'ventes', 'annonces', 'messages', 'achats', 'retraits', 'journee', 'collectif', 'plat_vinted', 'plat_leboncoin', 'plat_ebay', 'plat_vestiaire', 'prixmarche', 'dashboard', 'compta', 'comptabilite', 'cat_annonces', 'cat_ventes', 'cat_achats', 'cat_bord', 'colis', 'cat_msg', 'cat_expedition', 'garage', 'organisation', 'communaute', 'emails', 'invoices', 'masques', 'settings', 'vintedaccounts', 'catalog', 'sales', 'stockvinted', 'leboncoin', 'ebay_annonces', 'ebay_ventes', 'ebay_agent', 'ebay_messages', 'vinted_annonces', 'inventory', 'trancher', 'semaine', 'litiges', 'republier', 'favoris', 'parrainage', 'extension', 'automatisations', 'ebay', 'espace_ebay', 'espace_vinted', 'espace_leboncoin', 'espace_vestiaire', 'premierspas', 'messites'];   // (16 déc., premier-jour) + premierspas : la page « Premiers pas » (menu du compte)   // (9 déc.) + ebay : l'onglet eBay (src/ecrans/EspaceEbay.jsx) ; + espace_ebay (onglet eBay de la barre au choix) ;   // (20 nov., chasse-bugs) + extension, automatisations (écrans du 19 nov.) ; // (11 nov.) + litiges, republier, favoris : des écrans de l'app (audit-signalement) ; (16 nov.) + parrainage (lien qui ouvre la feuille puis Paramètres)
+export const ECRANS = ['menu', 'administration', 'cloud', 'adistance', 'etiquetage', 'serveur', 'connexions', 'ventes', 'annonces', 'messages', 'achats', 'retraits', 'journee', 'collectif', 'plat_vinted', 'plat_leboncoin', 'plat_ebay', 'plat_vestiaire', 'prixmarche', 'dashboard', 'compta', 'comptabilite', 'cat_annonces', 'cat_ventes', 'cat_achats', 'cat_bord', 'colis', 'cat_msg', 'cat_expedition', 'garage', 'organisation', 'communaute', 'emails', 'invoices', 'masques', 'settings', 'vintedaccounts', 'catalog', 'sales', 'stockvinted', 'leboncoin', 'ebay_annonces', 'ebay_ventes', 'ebay_agent', 'ebay_messages', 'vinted_annonces', 'inventory', 'trancher', 'semaine', 'litiges', 'republier', 'favoris', 'parrainage', 'extension', 'automatisations', 'ebay', 'espace_ebay', 'espace_vinted', 'espace_leboncoin', 'espace_vestiaire', 'premierspas', 'messites', 'ebay_litige'];   // (16 déc., premier-jour) + premierspas : la page « Premiers pas » (menu du compte)   // (9 déc.) + ebay : l'onglet eBay (src/ecrans/EspaceEbay.jsx) ; + espace_ebay (onglet eBay de la barre au choix) ;   // (20 nov., chasse-bugs) + extension, automatisations (écrans du 19 nov.) ; // (11 nov.) + litiges, republier, favoris : des écrans de l'app (audit-signalement) ; (16 nov.) + parrainage (lien qui ouvre la feuille puis Paramètres)
 // La version de l'app telle que l'app l'écrit (`BUILD_ID` : « 6 novembre à 14:32 »).
 const VERSION_APP = /^(\d{1,2} (janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) à \d{2}:\d{2}|inconnue)$/;
 const ORIGINES = ['ecran', 'feuille', 'page', 'promesse', 'csp', 'retour'];
@@ -143,7 +153,7 @@ const lecturesValides = (l) => (Array.isArray(l) ? l : []).slice(-LECTURES_MAX).
 }));
 // (8 nov.) Ce qui a la FORME d'un pseudo dans le message tapé : un mot avec un
 // « _ » ou un point intérieur (marie_dupont, julie.b), ou des lettres suivies de
-// deux chiffres ou plus (julatace3535, lea75). Un pseudo que l'écran ne connaît
+// deux chiffres ou plus (pseudox3535, lea75). Un pseudo que l'écran ne connaît
 // pas (aucun jeton du mode stream) ne part pas non plus. Seulement le TEXTE tapé :
 // un message d'erreur garde ses noms de code (nettoyés par ailleurs).
 export const masquerPseudos = (t) => String(t == null ? '' : t)
@@ -184,6 +194,9 @@ export function normaliserSignalement(c, opts = {}) {
     etatEcran: etatDomValide(c.etatEcran),
     lectures: lecturesValides(c.lectures),
     plan: planValide(c.plan),
+    offre: OFFRES_SIG.includes(c.offre) ? c.offre : null,
+    extEtat: ETATS_EXT.includes(c.extEtat) ? c.extEtat : null,
+    capture: captureValide(c.capture),
   };
 }
 
@@ -202,7 +215,9 @@ export function lignesApercu(s) {
     ['Taille d’écran', s.ecranTaille ? `${s.ecranTaille.largeur} × ${s.ecranTaille.hauteur}` : '—'],
     ['Appareil', [{ telephone: 'téléphone', tablette: 'tablette', ordinateur: 'ordinateur' }[s.appareil], s.systeme].filter(Boolean).join(' · ') || '—'],
     ['Connexion', s.enLigne === true ? 'en ligne' : s.enLigne === false ? 'hors connexion' : '—'],
-    ['Capture de l’écran', s.plan ? `schéma, ${s.plan.b.length} blocs, sans texte` : 'pas prise'],
+    ['Capture de l’écran', s.capture ? 'image jointe (zones sensibles masquées)' : s.plan ? `schéma, ${s.plan.b.length} blocs, sans texte` : 'pas prise'],
+    ['Offre', s.offre || '—'],
+    ['État de l’extension', s.extEtat || '—'],
     ['État de l’écran', s.etatEcran ? `${s.etatEcran.boutons} boutons · ${s.etatEcran.champs} champs${s.etatEcran.gardeFou ? ' · écran tombé' : ''}${s.etatEcran.squelettes ? ' · en chargement' : ''}` : '—'],
     ['Requêtes récentes', s.lectures.length ? `${s.lectures.length}${(() => { const n = s.lectures.filter((x) => !(x.s >= 200 && x.s < 400)).length; return n ? `, dont ${n} en échec` : ', toutes réussies'; })()}` : 'aucune notée'],
     ['Erreurs de cet appareil', s.plantages.length ? `${s.plantages.length}` : 'aucune notée'],
@@ -280,12 +295,12 @@ export function notifSignalement({ id, s, n }) {
 }
 
 export function resumeDe(s) {
-  return { plantages: s.plantages.length, lectures: s.lectures.length, echecs: s.lectures.filter((x) => !(x.s >= 200 && x.s < 400)).length, plan: s.plan ? s.plan.b.length : 0, gardeFou: !!(s.etatEcran && s.etatEcran.gardeFou) };
+  return { plantages: s.plantages.length, lectures: s.lectures.length, echecs: s.lectures.filter((x) => !(x.s >= 200 && x.s < 400)).length, plan: s.plan ? s.plan.b.length : 0, gardeFou: !!(s.etatEcran && s.etatEcran.gardeFou), capture: !!s.capture };
 }
 const resumeValide = (r) => {
   const o = r && typeof r === 'object' && !Array.isArray(r) ? r : {};
   const n = (v) => (Number.isInteger(Number(v)) && Number(v) >= 0 && Number(v) < 10000 ? Number(v) : 0);
-  return { plantages: n(o.plantages), lectures: n(o.lectures), echecs: n(o.echecs), plan: n(o.plan), gardeFou: o.gardeFou === true };
+  return { plantages: n(o.plantages), lectures: n(o.lectures), echecs: n(o.echecs), plan: n(o.plan), gardeFou: o.gardeFou === true, capture: o.capture === true };
 };
 // Ce que la liste projette : des scalaires et le résumé, jamais `data` entier.
 const SELECT_LISTE = ['id', 'texte:data->>texte', 'ecran:data->>ecran', 'ecranAvant:data->>ecranAvant', 'version:data->>version', 'extension:data->>extension', 'navigateur:data->>navigateur', 'appareil:data->>appareil', 'systeme:data->>systeme', 'largeur:data->ecranTaille->>largeur', 'hauteur:data->ecranTaille->>hauteur', 'de:data->>de', 'at:data->>at', 'traite:data->>traite', 'traiteLe:data->>traiteLe', 'resume:data->resume', 'repondre:data->>repondre', 'reponse:data->>reponse', 'reponduLe:data->>reponduLe', 'etat:data->>etat', 'mot:data->>mot', 'etatLe:data->>etatLe'].join(',');
@@ -297,7 +312,7 @@ export const adresseReponse = (corps, utilisateur) => (corps && corps.repondreA 
 const reponseLue = (x) => (FORME_EMAIL.test(String(x || '')) ? String(x) : null);
 
 // POST (session) : envoyer. `utilisateur` = SA session (api/_lib/session.js).
-export async function envoyerSignalement({ utilisateur, corps, env = process.env, fetcher = fetchAvecDelai, pousser = null, maintenant = Date.now() }) {
+export async function envoyerSignalement({ utilisateur, corps, env = process.env, fetcher = fetchAvecDelai, pousser = null, maintenant = Date.now(), mailer = null }) {
   if (!cfg(env).service) return { code: 503, corps: { ok: false, raison: 'non-configure' } };
   const s = normaliserSignalement(corps);
   if (!s) return { code: 400, corps: { ok: false, raison: 'texte' } };
@@ -330,7 +345,30 @@ export async function envoyerSignalement({ utilisateur, corps, env = process.env
       notifie = !!(r && r.sent > 0);
     } catch (_) { notifie = false; }
   }
-  return { code: 200, corps: { ok: true, id, notifie, restant: SIGNALEMENTS_PAR_HEURE - Number(id.slice(id.lastIndexOf('_') + 1)) } };
+  // (21 déc., emails-signaler) UNE COPIE DANS SES DONNÉES (`app_data` de SON compte, `mon_<id>`) : rien ne se perd si
+  // l'e-mail ne part pas, l'export RGPD la rend, « Supprimer mon compte » l'efface. Écrite « si absente » (même id = même
+  // signalement : un rejeu ne double rien). Son issue est dite, jamais une raison de dire « pas envoyé ».
+  const copie = await ecrireCopie({ env, fetcher, uid: utilisateur.id, id, data, t: maintenant });
+  // L'E-MAIL À L'ÉDITEUR : une fois par id rangé (le mailer est appelé APRÈS la réservation, jamais avant) ;
+  // SMTP pas configuré ⇒ « non-configure », rien ne part (api/_lib/signalement-mail.js).
+  let mail = null;
+  if (mailer) { try { mail = await mailer({ id, s: { ...s, de: String(utilisateur.id), at }, proprio }); } catch (_) { mail = 'incertain'; } }
+  return { code: 200, corps: { ok: true, id, notifie, copie, mail: typeof mail === 'string' ? mail : null, restant: SIGNALEMENTS_PAR_HEURE - Number(id.slice(id.lastIndexOf('_') + 1)) } };
+}
+
+export const PREFIXE_COPIE = 'mon_signalement_';
+export const idCopie = (id) => `mon_${id}`;
+async function ecrireCopie({ env, fetcher, uid, id, data, t }) {
+  const { url, service } = cfg(env);
+  if (!UUID.test(String(uid || ''))) return false;
+  try {
+    const r = await fetcher(`${url}/rest/v1/app_data?on_conflict=owner,id`, {
+      method: 'POST',
+      headers: { ...sbCle(service), 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates,return=minimal' },
+      body: JSON.stringify([{ owner: String(uid).toLowerCase(), id: idCopie(id), data: { ...data, copieDe: id }, updated_at: new Date(t).toISOString() }]),
+    });
+    return !!(r && r.ok);
+  } catch (_) { return false; }
 }
 
 // GET (session, PROPRIÉTAIRE seulement) : la liste. Les lignes sont légères
@@ -524,13 +562,14 @@ export async function posterSignalement(signalement, { entetes = {}, fetcher = (
   try {
     const r = await fetcher('/api/compte?mode=signalement', { method: 'POST', headers: { 'Content-Type': 'application/json', ...entetes }, body: JSON.stringify(repondreA === true ? { ...signalement, repondreA: true } : signalement) });
     const j = await r.json().catch(() => null);
-    if (r.ok && j && j.ok === true && typeof j.id === 'string' && j.id.startsWith(PREFIXE)) return { envoye: true, id: j.id, notifie: j.notifie === true };
+    if (r.ok && j && j.ok === true && typeof j.id === 'string' && j.id.startsWith(PREFIXE)) return { envoye: true, id: j.id, notifie: j.notifie === true, copie: j.copie === true, mail: typeof j.mail === 'string' ? j.mail : null };
     return { envoye: false, raison: (j && j.raison) || (r.status === 401 ? 'session' : 'serveur'), reessayerDans: j && j.reessayerDans };
   } catch (_) { return { envoye: false, raison: 'reseau' }; }
 }
 export const PHRASES_REFUS = {
   trop: (m) => `Pas envoyé : 5 signalements par heure au plus.${m ? ` Réessaie dans ${m} min.` : ''}`,
   jour: (m) => `Pas envoyé : 10 signalements par jour au plus.${m ? ` Réessaie dans ${m >= 90 ? Math.round(m / 60) + ' h' : m + ' min'}.` : ''}`,
+  'trop-jour': () => 'Pas envoyé : 10 signalements par jour au plus. Réessaie demain.',
   session: () => 'Pas envoyé : connecte-toi à VRM, puis réessaie.',
   texte: () => 'Pas envoyé : écris en quelques mots ce qui ne va pas.',
   reseau: () => 'Pas envoyé : pas de connexion. Ton texte est gardé, réessaie.',

@@ -205,7 +205,14 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
         // (9 déc., v4 — maquette 23 validée par Julien) Au téléphone, le Menu est une page sans barre du bas, fermée par sa croix :
         // on la ferme (navigation de l'app, sans recharger), puis on touche l'onglet Ventes.
         if (W < 600 && await pg.locator('[data-n-menu-fermer]').count()) { await pg.click('[data-n-menu-fermer]'); await attendre(500); }
-        await pg.locator(W < 600 ? '[data-n-onglet="ventes"]' : '[data-n-laterale] [data-n-entree="ventes"], [data-n-laterale] [data-nav-entree="ventes"]').first().click();
+        // (24 déc., nav « comme Boursorama ») Ventes vit DANS l'espace du site : fermer le Menu ramène au niveau 1 (Ma journée),
+        // d'où l'on entre dans l'espace Vinted (niveau 1 → Vinted) PUIS on touche l'onglet Ventes — navigation de l'app, sans recharger.
+        const espVinted = () => pg.evaluate(() => { const b = document.querySelector('[data-esp-bandeau]') || document.querySelector('[data-esp-lat]'); return b ? (b.getAttribute('data-esp-bandeau') || b.getAttribute('data-esp-lat') || '') : ''; });
+        if ((await espVinted()) !== 'vinted') {
+          await pg.locator('[data-n1-site="vinted"], nav[data-n-onglets] [data-nav-entree="vinted"], [data-n-laterale] [data-nav-entree="vinted"]').first().click().catch(() => {});
+          await pg.waitForFunction(() => { const b = document.querySelector('[data-esp-bandeau]') || document.querySelector('[data-esp-lat]'); return b && (b.getAttribute('data-esp-bandeau') || b.getAttribute('data-esp-lat')) === 'vinted'; }, null, { timeout: 8000 }).catch(() => {});
+        }
+        await pg.locator('nav[data-n-onglets] [data-n-onglet="ventes"], nav[data-n-onglets] [data-nav-entree="ventes"], [data-n-laterale] [data-nav-entree="ventes"], [data-n-laterale] [data-n-entree="ventes"]').first().click();
         await pg.waitForSelector('[data-tache="ventes"]', { timeout: 15000 }).catch(() => {}); await attendre(2200);
         const rendu = await MONTANTS(pg);
         dit(rendu.n > 0, `B ${tag} : « Stream » éteint rend les montants`, JSON.stringify(rendu));

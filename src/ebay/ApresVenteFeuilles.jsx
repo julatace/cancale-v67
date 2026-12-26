@@ -4,7 +4,8 @@
 //  Récit : docs/passation/2026-12-11-ebay-apres-vente.md.
 //
 //  · « À répondre sur eBay » : chaque retour / litige où eBay attend le vendeur, avec la date LUE chez eBay (« Délai non lu »
-//    sinon). Le toucher ouvre LA page de ce retour / cette commande chez eBay : VRM ne répond à rien à sa place.
+//    sinon). (24 déc., ebay-litiges) Le toucher ouvre l'écran de VRM pour CE retour / CE litige quand VRM sait y répondre
+//    (src/ebay/litigeCible.js) ; un « cas » eBay garde LA page d'eBay. VRM ne répond à rien à sa place : SON geste, confirmé.
 //  · « Vendues ailleurs, encore sur eBay » : une annonce de la liste prouvée (`vrm_retirer_partout`, identité seulement)
 //    encore achetable dans la DERNIÈRE lecture d'eBay. SON toucher ⇒ confirmation ⇒ la route `retirer` (`pause: true` :
 //    quantité 0 si « en rupture » est lue activée chez eBay, sinon fin — la règle du 9 déc.). « Pas sûr » : un lien, jamais
@@ -17,6 +18,7 @@ import { tr, nombre, localeCourante } from '../i18n/index.js';
 import { appelerEbay } from '../ebayRequetes.js';
 import { Groupe, Rangee, Feuille, Vignette, Plaque } from '../natif/index.js';
 import { lienRepondre } from './apresVente.js';
+import { vrmSaitRepondre, ouvrirLitigeEbay } from './litigeCible.js';   // (24 déc., ebay-litiges) ce que VRM sait traiter s'ouvre DANS VRM
 
 const dateLue = (iso) => { try { return new Date(iso).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
 const ouvrir = (url) => (url ? () => { try { window.open(url, '_blank', 'noopener'); } catch (_) {} } : null);
@@ -33,8 +35,9 @@ export function FeuilleARepondreEbay({ donnees, onFermer, domaine = 'www.ebay.fr
           <Rangee key={l.sorte + ':' + l.id} titre={tr('eav.rep.sorte.' + l.sorte) + (l.titre ? ' · ' + l.titre : '')}
             plaque={l.num ? <Plaque numero={l.num}/> : null}
             sousTitre={l.limite ? tr('eav.rep.avant', { date: dateLue(l.limite) }) : tr('eav.rep.delaiNonLu')}
-            onClick={ouvrir(lienRepondre(l, domaine))} fin="chevron"
-            attrs={{ 'data-eav-ligne': l.sorte, 'data-eav-id': l.id, 'data-eav-limite': l.limite ? l.limite.slice(0, 10) : '', 'data-eav-num': l.num || '', 'aria-label': tr('eav.rep.ouvrir') + ' · ' + tr('eav.rep.sorte.' + l.sorte) }}/>
+            onClick={vrmSaitRepondre(l) ? () => { if (ouvrirLitigeEbay(l) && onFermer) onFermer(); } : ouvrir(lienRepondre(l, domaine))} fin="chevron"
+            valeur={vrmSaitRepondre(l) ? tr('elit.repondre') : tr('elit.surEbay')}
+            attrs={{ 'data-eav-ligne': l.sorte, 'data-eav-id': l.id, 'data-eav-ou': vrmSaitRepondre(l) ? 'vrm' : 'ebay', 'data-eav-limite': l.limite ? l.limite.slice(0, 10) : '', 'data-eav-num': l.num || '', 'aria-label': (vrmSaitRepondre(l) ? tr('elit.repondreVrm') : tr('eav.rep.ouvrir')) + ' · ' + tr('eav.rep.sorte.' + l.sorte) }}/>
         ))}
       </Groupe>
     </Feuille>

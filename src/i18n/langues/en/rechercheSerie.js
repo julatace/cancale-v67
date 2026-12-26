@@ -18,7 +18,7 @@ export default {
   "rhs.stock.etiquettes": "Labels",
   "rhs.stock.prix": "Price",
   "rhs.stock.modifier": "Edit",
-  "rhs.stock.ailleurs": "List elsewhere",
+  "rhs.stock.ailleurs": "Publish elsewhere",
   "rhs.stock.plein.deplacer": "Move {n}",
   "rhs.stock.plein.ranger": "Store {n}",
   "rhs.stock.plein.etiquettes": "Print {n} labels",

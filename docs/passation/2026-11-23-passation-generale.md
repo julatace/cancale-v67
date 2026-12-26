@@ -67,7 +67,7 @@ Agents encore actifs le 23 au soir (leur travail est poussé ; reprendre depuis 
 ## 4. Points ouverts / à vérifier
 
 1. **Point relais « pas encore connu »** (Vinted Go) — diagnostic en cours (agent retours-suivi).
-2. **Compte shop_cancale signalé « modéré par Vinted »** ce matin + 5 annonces disparues (21→23 nov.) : Julien doit lire ses messages Vinted ; ne pas relancer favoris/republication sur ce compte avant.
+2. **Compte vendeurx_j signalé « modéré par Vinted »** ce matin + 5 annonces disparues (21→23 nov.) : Julien doit lire ses messages Vinted ; ne pas relancer favoris/republication sur ce compte avant.
 3. Favoris 5.440/5.441 jamais essayés sur vrai compte : à faire avec Julien, ligne par ligne.
 4. Republication : plan dans `claude/republication-intelligente` (`docs/passation/2026-11-23-republication-plan.md`, débogueur RETIRÉ) ; aucune republication réelle depuis le 1er nov. ; formulaire jamais essayé en vrai.
 5. 7 e-mails en quarantaine (propriétaire neutre) à réclamer par Julien.

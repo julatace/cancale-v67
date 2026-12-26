@@ -104,7 +104,7 @@ export default {
   "td.numCroise.aucun": "aucun",
   "td.pasComprisRienN": "Pas compris — rien n’a été noté.",
   "td.maJourneeColisPoster": "« Aujourd’hui » : colis à poster et à retirer, messages et offres, sur tous tes comptes",
-  "td.rafraichir": "Rafraîchir",
+  "td.rafraichir": "Actualiser",
   "td.fermerRecherche": "Fermer la recherche",
   "td.notificationsBloqueesAutoriseSite": "Notifications bloquées : autorise le site dans les réglages du navigateur.",
   "td.pasNotificationsIciBandeau": "Pas de notifications ici : le bandeau de l’app reste.",
@@ -695,7 +695,7 @@ export default {
   "td.t.bienPlacerTonN": "Bien placer ton N°",
   "td.t.tesAnnoncesVestiaire": "Tes annonces Vestiaire",
   // (13 déc., fix-liens-13dec) src/ChoixPlateformes.jsx
-  "cp.note.ou": "Tu pourras en ajouter dans Paramètres → Connexions → Sites affichés.",
+  "cp.note.ou": "Tu pourras en ajouter dans Paramètres → Comptes et sites → Sites affichés.",
   "cp.note.reste": "Connecter un compte avec l’extension l’affiche aussi automatiquement. Masquer une plateforme ne supprime aucune donnée et ne change aucun total.",
   "aideF.aide": "Aide",
   "aideF.gestes": "En quelques gestes",

@@ -69,4 +69,10 @@ export default {
   "cnx.pourquoi.sante": "The last stop and each site's health are only reported from extension {v}. Before that, VRM doesn't know: it shows nothing rather than “ok”.",
   "cl.ouvrir": "Open",
   "ops.description": "As a team: tasks, items set aside, bulk purchases, packing.",
+  "cnx.version.aMettre": "Update needed",
+  "cnx.version.ancienneMot": "Old",
+  "cnx.ici.titre": "This browser",
+  "cnx.ici.bientot": "The extension is here. It will show up in VRM within a few minutes.",
+  "cnx.ici.relier": "The extension is here. Link it to your VRM account.",
+  "cnx.lecture.pourquoi": "A padlock: VRM reads this account without acting for it. To act, open this account on the site, in a browser where the extension is up to date and linked to VRM."
 };

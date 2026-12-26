@@ -124,7 +124,7 @@ dit(!!(srcCode && srcCmp && srcSait), 'codePerime, cmpVersion et extSait sont ex
 const monte = (etat, version) => {
   const ctx = { __vmrEtat: etat, __vmrPerimePont: null, Date, String, Number, Object, JSON };
   vm.createContext(ctx);
-  vm.runInContext(`${srcCmp}\nconst CODE_DANS_ETAT = ${JSON.stringify(CODE_DANS_ETAT)};\nconst EXT_CAPACITES = ${capsSrc};\nconst EXT_ATTENDUE = ${JSON.stringify(MANIF)};\nconst vmrExtPresent = () => true;\nconst vmrExtVersion = () => ${JSON.stringify(version)};\n${srcCode}\n${srcSait}\nthis.codePerime = codePerime; this.extSait = extSait;`, ctx);
+  vm.runInContext(`${srcCmp}\nconst CODE_DANS_ETAT = ${JSON.stringify(CODE_DANS_ETAT)};\nconst EXT_CAPACITES = ${capsSrc};\nconst EXT_CAPACITES_EN_TEST = {};\nconst promesseExtEnTest = () => false;\nconst canalActuel = () => null;\nconst EXT_ATTENDUE = ${JSON.stringify(MANIF)};\nconst vmrExtPresent = () => true;\nconst vmrExtVersion = () => ${JSON.stringify(version)};\n${srcCode}\n${srcSait}\nthis.codePerime = codePerime; this.extSait = extSait;`, ctx);
   return ctx;
 };
 if (srcCode && srcCmp && srcSait && CODE_DANS_ETAT && capsSrc) {

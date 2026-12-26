@@ -30,7 +30,7 @@ export default {
   "pp.court.panneau": "In der Erweiterung",
   "pp.court.aFaire": "Auf {site} ändern",
   "gp.titre": "Überall",
-  "gp.lecture": "Websites werden gelesen…",
+  "gp.lectureSites": "Websites werden gelesen…",
   "gp.aucune": "Auf keiner Website im Verkauf.",
   "gp.pasLus": "Nicht gelesen: {sites}",
   "gp.annuler": "Abbrechen",

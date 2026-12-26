@@ -1,7 +1,7 @@
 # Chrome Web Store — publier l'extension VRM 5.409.0 (20 novembre 2026)
 
 > ⚠️ **15 déc. 2026 : remplacé par `docs/web-store/LISEZMOI.md`** (paquet `public/VRM-extension-webstore.zip`, 5.655.0,
-> 10 autorisations, textes `docs/web-store/fiche-fr.md` / `fiche-en.md`, audit `audit-web-store.cjs`). Ce qui suit est
+> 10 autorisations à l'époque ; **24 déc. : le manifeste 5.790.0 en porte 11** (`cookies`, `storage`, `unlimitedStorage`, `alarms`, `scripting`, `tabs`, `downloads`, `contextMenus`, `power`, `notifications`, `offscreen`), 26 sites et 11 sites facultatifs — les chiffres « 7 » et « 10 » plus bas sont ceux de novembre ; textes `docs/web-store/fiche-fr.md` / `fiche-en.md`, audit `audit-web-store.cjs`). Ce qui suit est
 > gardé tel quel pour l'historique.
 
 > Mis à jour le 20 nov. 2026 pour la **5.409.0** (paquet, autorisations, politique, captures au style
@@ -29,7 +29,7 @@ Tout se fait sur https://chrome.google.com/webstore/devconsole, connecté au com
 ### Étape 1 — créer le compte développeur (une fois, 5 $)
 1. Ouvre https://chrome.google.com/webstore/devconsole → accepte le contrat développeur.
 2. Paye les **frais uniques de 5 $** (carte bancaire). C'est tout : pas d'abonnement.
-3. Onglet **Compte** : nom d'éditeur `VRM` ; e-mail de contact `vrm.vinted35+contact@gmail.com`.
+3. Onglet **Compte** : nom d'éditeur `VRM` ; e-mail de contact `vrm.exemple00+contact@gmail.com`.
 4. **Vérifie l'e-mail** : Google t'envoie un lien, clique-le. Tant que ce n'est pas fait, le bouton
    « Envoyer pour examen » reste gris.
 5. Toujours dans **Compte** : VRM est vendu par abonnement ⇒ coche **« professionnel » (trader)** et remplis
@@ -172,7 +172,7 @@ ci-dessous viennent de la lecture du 8 nov., `docs/boutiques/README.md` §1, et 
    `public/legal/editeur.js` n'a que l'e-mail : remplir le reste (nom, forme, adresse, SIRET, RCS,
    TVA, téléphone, directeur, médiateur) — sinon les mentions légales disent « à compléter ».
 2. https://chrome.google.com/webstore/devconsole → contrat, 5 $ → onglet **Compte** : éditeur `VRM`,
-   e-mail de contact `vrm.vinted35+contact@gmail.com` **vérifié** (sans lui, « Envoyer » reste grisé),
+   e-mail de contact `vrm.exemple00+contact@gmail.com` **vérifié** (sans lui, « Envoyer » reste grisé),
    statut professionnel rempli.
 3. **+ Nouvel élément** → `VRM-chromium.zip`.
 4. **Fiche** : description, catégorie (Productivité → Outils), langue (Français), icône 128,

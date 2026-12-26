@@ -122,6 +122,7 @@ const DUREES_CI = {
 // ses morceaux). Sans elles, sans-feuille-seule (486 s), onglets-v3, navigation-tache… comptaient 120 s, partaient en dernier et
 // allongeaient leur part. Toujours l'ORDRE de départ seulement. ventes-ligne-propre et ventes-ligne-etat : après ci-sante (36 et 49 s ici).
 Object.assign(DUREES_CI, {
+  'ebay-write': 30, 'ebay-relecture-cron': 30, 'ebay-gestion': 15,   // (24 déc., bancs-ebay) routes eBay exécutées, aucun navigateur
   'parcours-offres': 30,   // (22 déc., qa-matrice) serveur exécuté + règle d'écran, aucun navigateur, ~20 s ici
   'fiche-mini-auto': 30,   // (21 déc., offres-auto-message) la fiche au téléphone, ~11 s ici
   'carte-orion-sans-onglet': 120,   // (21 déc., orion-connexion) Orion + Chrome, ~80 s ici
@@ -152,6 +153,7 @@ Object.assign(DUREES_CI, {
   'cloture-portes': 120, 'studio-photo': 118, 'journee-coherence': 105, 'morceau-perime': 100, 'retrait-contenu-code': 94,
   'colis-retirer-propre': 90, 'argent-mois': 84, 'feuille-intacte': 105, 'ventes-ligne-propre': 60, 'ventes-ligne-etat': 80,
   'imprimer-ligne': 150,   // (19 déc., clic-partout) 390 et 1512, clair et sombre : le bouton de la ligne ouvre le PDF
+  'ile-mis-a-jour': 200,   // (16 déc., #2142, reporté le 24 déc.) l'île « Mis à jour à … » se tait si elle cacherait un titre ou un bouton
 });
 // Les bancs ROUGES CONNUS (scripts/audits-exceptions.json, clé `bancs`) : chacun dit
 // SES lignes rouges connues (`rouges`, une expression régulière sur la ligne). Le banc
@@ -181,7 +183,10 @@ function lancer(nom, port) {
   return new Promise((resolve) => {
     const debut = Date.now();
     const { banc, env: envMorceau } = morceau(nom);
-    const fichier = path.join(RACINE, 'scripts', 'bancs', banc + '.cjs');
+    // (24 déc., bancs-ebay) Un banc en module ES (`.mjs`, ex. ebay-gestion) se lance de la même façon quand il n'a pas de `.cjs`.
+    const fichierCjs = path.join(RACINE, 'scripts', 'bancs', banc + '.cjs');
+    const fichierMjs = path.join(RACINE, 'scripts', 'bancs', banc + '.mjs');
+    const fichier = fs.existsSync(fichierCjs) || !fs.existsSync(fichierMjs) ? fichierCjs : fichierMjs;
     if (!fs.existsSync(fichier)) { resolve({ nom, code: 2, ms: 0, sortie: 'banc introuvable : ' + fichier }); return; }
     const enfant = spawn(process.execPath, [fichier], {
       cwd: RACINE, env: avecGarde(Object.assign({}, process.env, envMorceau, { BANC_PORT: String(port), PORT: String(port) })), stdio: ['ignore', 'pipe', 'pipe'], detached: true,

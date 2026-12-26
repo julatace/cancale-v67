@@ -3,7 +3,7 @@ export default {
   "egalite.titre": "Annonces",
   "egalite.chercher": "N°, titre, compte",
   "egalite.chercherNom": "Chercher une annonce",
-  "egalite.publier": "Nouvel article",
+  "egalite.publier": "Créer une nouvelle annonce",
   "egalite.actions": "Actions",
   "egalite.aRegler": "À régler",
   "egalite.aRelier": "à relier",
@@ -91,7 +91,7 @@ export default {
   "egalite.action.baisser.phrase": "Tu choisis la baisse, tu vois chaque nouveau prix avant l'envoi ; VRM relit le prix sur le site après.",
   "egalite.action.modifier": "Modifier les articles",
   "egalite.action.modifier.phrase": "Titre, description, prix et taille, modifiés sur place ; tu vois avant → après.",
-  "egalite.action.partout": "Publier ailleurs…",
+  "egalite.action.partout": "Publier ailleurs",
   "egalite.action.partout.phrase": "Les annonces cochées vers tes autres sites, depuis leur fiche : même N°, même achat.",
   "egalite.action.vintedSeul": "Seulement pour une annonce Vinted",
   "egalite.action.verifVinted": "Vinted la vérifie",
@@ -121,13 +121,11 @@ export default {
   "egalite.d.bloque.phrase": "Dernières annonces connues de ce compte. Hors des totaux, aucun geste.",
   "egalite.d.bloque.phraseDate": "Dernières annonces connues ({d}). Hors des totaux, aucun geste.",
   "egalite.d.bloque.aucunGeste": "Compte bloqué : rien n’est fait sur ce compte. Tu peux ouvrir la fiche.",
-  "egalite.d.regler.relier": "{n} à relier",
-  "egalite.d.regler.achat": "{n} prix d’achat",
   "egalite.d.aReglerN": {"one": "{n} à régler", "other": "{n} à régler"},
   // (1er déc., lot debutant-1) le menu « Actions » rangé (src/natif/menuActionsAnnonces.js)
   "egm.g.publier": "Publier",
   "egm.g.vendre": "Vendre",
-  "egm.nouvel": "Nouvel article",
+  "egm.nouvel": "Créer une nouvelle annonce",
   "egm.partout": "Autre site",
   "egm.agent": "Assistant de publication",
   "egm.prixSites": "Prix partout",
@@ -140,5 +138,8 @@ export default {
   "egm.mini.unParUn": "Un par un",
   "egm.mini.aConfirmer": {"one": "{n} à confirmer", "other": "{n} à confirmer"},
   "egm.mini.pourquoi": "Pourquoi",
-  "egm.mini.aConfirmerPourquoi": "Lues il y a plus de 24 h : ni comptées ni listées. Ouvre ton dressing sur vinted.fr pour les relire."
+  "egm.mini.aConfirmerPourquoi": "Lues il y a plus de 24 h : ni comptées ni listées. Ouvre ton dressing sur vinted.fr pour les relire.",
+  "egalite.jamaisLu": "Pas encore lu",
+  "egalite.jamaisLu.ligne": "Ouvre ton dressing Vinted : l’extension le lit.",
+  "egalite.jamaisLu.pied": "Pas encore lu : {noms}"
 };

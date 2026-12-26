@@ -21,28 +21,43 @@
 // ⚠️ Les catégories : 15709 (baskets homme), 95672 (baskets femme), 155202 (baskets unisexe) — identifiants de l'arbre
 //   US/UK, REPRIS sur les sites européens sans mesure : NON MESURÉ. Une catégorie absente ⇒ « pas éligible » (jamais oui).
 // ════════════════════════════════════════════════════════════════════════════
-export const SEUILS_AG = Object.freeze({
-  DE: Object.freeze({ seuilC: 10000, source: 'presse-2021' }),
-  FR: Object.freeze({ seuilC: null, source: 'pas-su' }),
-  IT: Object.freeze({ seuilC: null, source: 'pas-su' }),
-  ES: Object.freeze({ seuilC: null, source: 'pas-su' }),
+// ⚠️⚠️ (23 déc., ebay-huit — Julien : « les vendeurs vendent des ARTICLES de tout type ») LE PROGRAMME COUVRE PLUSIEURS FAMILLES
+//   (chaussures, sacs, montres…) : la règle les connaît TOUTES, chacune avec SES catégories et SON seuil PAR SITE. Seul le seuil
+//   chaussures d'eBay.de (100 €) a une source ; tout autre couple (famille, site) est `null` = PAS SU ⇒ « pas su », jamais
+//   « éligible ». Catégories (arbre US/UK, NON MESURÉES sur les sites européens) : sacs 169291 (sacs et sacs à main femme),
+//   montres 31387 (montres-bracelets). Le badge, lui, ne vient QUE de la réponse d'eBay (Browse), quelle que soit la famille.
+export const FAMILLES_AG = Object.freeze({
+  chaussures: Object.freeze(['15709', '95672', '155202']),
+  sacs: Object.freeze(['169291']),
+  montres: Object.freeze(['31387']),
 });
-export const CATEGORIES_BASKETS = Object.freeze(['15709', '95672', '155202']);
+export const SEUILS_AG = Object.freeze({
+  // (24 déc., ebay-finitions2, point 41) Le seuil chaussures d'eBay.de (100 €, presse de 2021, jamais vérifié dans une page d'eBay)
+  // est RETIRÉ : un chiffre qu'on ne peut pas vérifier ne se dit pas (§2.7). Tous les seuils sont « pas su » ; seul eBay dit oui.
+  DE: Object.freeze({ chaussures: null, sacs: null, montres: null }),
+  FR: Object.freeze({ chaussures: null, sacs: null, montres: null }),
+  IT: Object.freeze({ chaussures: null, sacs: null, montres: null }),
+  ES: Object.freeze({ chaussures: null, sacs: null, montres: null }),
+});
+export const CATEGORIES_AG = Object.freeze(Object.values(FAMILLES_AG).flat());
+export const familleAG = (categorieId) => Object.keys(FAMILLES_AG).find((f) => FAMILLES_AG[f].includes(String(categorieId || ''))) || null;
 const ID = /^\d{9,19}$/;
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
 
 // La proposition de la RÈGLE pour une annonce. `a` : { categorieId, prixC, devise } ; `site` : FR/DE/IT/ES.
-// Rend 'proposee' (catégorie + seuil franchi) · 'non' (catégorie autre, ou sous le seuil) · 'pas-su' (seuil inconnu
-// sur ce site, prix ou catégorie pas lus, autre devise). Jamais « oui » : c'est eBay qui dit oui.
+// Rend 'proposee' (catégorie du programme + seuil de CE site et de CETTE famille franchi) · 'non' (catégorie hors programme,
+// ou sous le seuil) · 'pas-su' (seuil inconnu, prix ou catégorie pas lus, autre devise). Jamais « oui » : c'est eBay qui dit oui.
 export function propositionAG(a, site) {
-  const s = SEUILS_AG[String(site || '').toUpperCase()];
-  if (!s || !a) return 'pas-su';
+  const parSite = SEUILS_AG[String(site || '').toUpperCase()];
+  if (!parSite || !a) return 'pas-su';
   const cat = String(a.categorieId || '');
   if (!cat) return 'pas-su';
-  if (!CATEGORIES_BASKETS.includes(cat)) return 'non';
+  const fam = familleAG(cat);
+  if (!fam) return 'non';
   if (a.devise && a.devise !== 'EUR') return 'pas-su';
   if (!Number.isInteger(a.prixC) || a.prixC <= 0) return 'pas-su';
-  if (s.seuilC == null) return 'pas-su';
+  const s = parSite[fam];
+  if (!s || s.seuilC == null) return 'pas-su';
   return a.prixC >= s.seuilC ? 'proposee' : 'non';
 }
 

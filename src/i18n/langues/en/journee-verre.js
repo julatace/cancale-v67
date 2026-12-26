@@ -106,7 +106,7 @@ export default {
   "tvb.parametres": "See everything in Settings",
   "rl.avantLe": "before {d}",
   // (1er déc., lot ou-est-la-paire) « Où est-elle ? » : le N° et sa place en très grand (src/OuEstLaPaire.jsx).
-  "oe.bouton": "Where is it?",
+  "oe.bouton": "Where is the item?",
   "oe.dialogue": "Where is No.{num}",
   "oe.rangee": "Row",
   "oe.case": "Slot",
@@ -120,4 +120,6 @@ export default {
   "oe.fermer": "Close",
   "oe.plan": "Furniture plan, its slot highlighted",
   "oe.inconnu.pasRange": "No slot is recorded for No.{num} in the Stock (not stored yet, or already taken out).",
+  // (23 déc., créer-une-annonce) le même nom que la feuille (ea.nouveau), dans le paquet de CET écran (rien de vide au 1er rendu)
+  "sj.creerAnnonce": "Create a new listing",
 };

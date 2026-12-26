@@ -181,12 +181,16 @@ const GESTE_AUTRE = {
 const nombreLu = (v) => { if (v == null || v === '') return null; const n = Number(v); return Number.isInteger(n) && n >= 0 ? n : null; };
 // Rend [{ id, titre, etat, n, texte, geste }]. `depuis` : quand le compte a été vu
 // relié (le geste n'est dit qu'après ATTENTE_ETAPE_MS).
-export function etapesPremiereLecture({ plateforme, uid = '', lignes, lu = undefined, passu = false, depuis = null, maintenant = Date.now() }) {
+// (23 déc., essentiel-leger) `comptaHorsOffre` : l'offre LUE n'a pas la compta (Gratuit, 9,99 € — `droits.compta === false`
+// rendu par le serveur) ⇒ le porte-monnaie n'est pas envoyé (extension 5.796, migration 076) : l'étape dit « Hors offre »,
+// comptée finie, jamais « En cours » pour toujours. « Pas su » ⇒ comme avant.
+export function etapesPremiereLecture({ plateforme, uid = '', lignes, lu = undefined, passu = false, depuis = null, maintenant = Date.now(), comptaHorsOffre = false }) {
   const attendu = depuis != null && maintenant - depuis >= ATTENTE_ETAPE_MS;
   if (plateforme === 'vinted') {
     const parId = new Map();
     if (Array.isArray(lignes)) for (const r of lignes) if (r && r.id) parId.set(String(r.id), r);
     return ETAPES_VINTED.map((e) => {
+      if (e.id === 'portemonnaie' && comptaHorsOffre === true) return { id: e.id, titre: e.titre, etat: 'hors-offre', n: null, texte: 'Hors offre', geste: '' };
       if (!Array.isArray(lignes)) return { id: e.id, titre: e.titre, etat: 'pas-su', n: null, texte: 'Pas su — je réessaie', geste: '' };
       let r = parId.get(`harvest_${uid}_${e.suffixe}`);
       if (e.id === 'portemonnaie' && !(r && ms(r.cap))) r = [...parId.values()].find((x) => new RegExp(`^harvest_${uid}_releve_`).test(String(x.id)) && ms(x.cap)) || null;
@@ -204,5 +208,5 @@ export function etapesPremiereLecture({ plateforme, uid = '', lignes, lu = undef
   if (ms(lu)) return [{ id: 'lecture', titre: 'Première lecture', etat: 'lu', n: null, texte: 'Lu', geste: '' }];
   return [{ id: 'lecture', titre: 'Première lecture', etat: 'en-cours', n: null, texte: 'En cours', geste: attendu ? (GESTE_AUTRE[plateforme] || '') : '' }];
 }
-export const lectureFinie = (etapes) => Array.isArray(etapes) && etapes.length > 0 && etapes.every((e) => e.etat === 'lu');
+export const lectureFinie = (etapes) => Array.isArray(etapes) && etapes.length > 0 && etapes.every((e) => e.etat === 'lu' || e.etat === 'hors-offre');
 

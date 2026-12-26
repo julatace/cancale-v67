@@ -44,7 +44,8 @@ export function venteRecente(data, maintenant = Date.now()) {
 export const FAMILLES_PLAN = Object.freeze({
   // (22 déc., QA D2/D4 de main) Le BORDEREAU est une obligation d'envoi : rangé pour toutes les offres, Gratuit compris.
   [PLAN_GRATUIT]: Object.freeze(['coffre', 'brouillon', 'repub-trace', 'categorie', 'favoris', 'conversation', 'favoris-reglages', 'presence', 'vente', 'bordereau']),
-  [PLAN_EXTENSION]: Object.freeze(['coffre', 'brouillon', 'repub-trace', 'categorie', 'favoris', 'conversation', 'favoris-reglages', 'presence', 'ventes', 'vente', 'bordereau', 'achats', 'achat']),
+  // (23 déc., « À distance est inclus à 9,99 €, pas au Gratuit ») + 'commande' (`cmd_dist_*`, api/_lib/lignes-geste.js).
+  [PLAN_EXTENSION]: Object.freeze(['coffre', 'brouillon', 'repub-trace', 'categorie', 'favoris', 'conversation', 'favoris-reglages', 'presence', 'ventes', 'vente', 'bordereau', 'achats', 'achat', 'commande']),
 });
 // Les familles d'HISTORIQUE (jamais pour un Gratuit) : `audit-gratuits-legers` vérifie qu'aucune n'est dans sa liste.
 export const FAMILLES_HISTORIQUE = Object.freeze(['ventes', 'achats', 'achat']);

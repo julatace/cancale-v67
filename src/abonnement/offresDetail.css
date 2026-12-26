@@ -1,0 +1,179 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   LES OFFRES EN DÉTAIL (23 déc. soir, Julien : « tu respectes pas du tout le style actuel de VRM… trop brouillon, pas
+   clair… sur iPhone tu peux faire 10 fois mieux ») — src/abonnement/OffresDetail.jsx et ComparatifOffres.jsx.
+   Le style de SON app (Aujourd'hui sur iPhone) : noir profond, cartes anthracite très arrondies, gros chiffres blancs très
+   gras, libellés gris, contrôle segmenté en pilule, AUCUN aplat de couleur : le blanc est l'accent (l'encre en clair).
+   Pas de vert, pas d'orange, pas de violet ; aucun titre en capitales. Cibles 44 px.
+   ════════════════════════════════════════════════════════════════════════════ */
+.od {
+  --od-fond: #F2F2F4; --od-carte: #FFFFFF; --od-carte-2: #E9E9EC; --od-pilule: #FFFFFF;
+  --od-encre: #000000; --od-texte: #1C1C1E; --od-gris: #6B6B72; --od-gris-3: #AEAEB4; --od-trait: #E4E4E8;
+  --od-plein: #000000; --od-sur-plein: #FFFFFF; --od-bouton: #E4E4E8; --od-sur-bouton: #000000;
+  --od-ombre: 0 1px 2px rgb(0 0 0 / .04), 0 8px 24px rgb(0 0 0 / .06);
+  --od-voile: rgb(242 242 244 / .86);
+  color: var(--od-texte); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; text-align: left;
+}
+:root[data-theme="dark"] .od, .od[data-od-theme="sombre"] {
+  --od-fond: #0B0B0D; --od-carte: #1A1A1D; --od-carte-2: #232327; --od-pilule: #34343A;
+  --od-encre: #FFFFFF; --od-texte: #F2F2F4; --od-gris: #8E8E93; --od-gris-3: #55555B; --od-trait: #2A2A2F;
+  --od-plein: #F5F5F7; --od-sur-plein: #0B0B0D; --od-bouton: #3A3A3F; --od-sur-bouton: #FFFFFF;
+  --od-ombre: none; --od-voile: rgb(11 11 13 / .86);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .od:not([data-od-theme="clair"]) {
+    --od-fond: #0B0B0D; --od-carte: #1A1A1D; --od-carte-2: #232327; --od-pilule: #34343A;
+    --od-encre: #FFFFFF; --od-texte: #F2F2F4; --od-gris: #8E8E93; --od-gris-3: #55555B; --od-trait: #2A2A2F;
+    --od-plein: #F5F5F7; --od-sur-plein: #0B0B0D; --od-bouton: #3A3A3F; --od-sur-bouton: #FFFFFF;
+    --od-ombre: none; --od-voile: rgb(11 11 13 / .86);
+  }
+}
+.od[data-od-theme="clair"] {
+  --od-fond: #F2F2F4; --od-carte: #FFFFFF; --od-carte-2: #E9E9EC; --od-pilule: #FFFFFF;
+  --od-encre: #000000; --od-texte: #1C1C1E; --od-gris: #6B6B72; --od-gris-3: #AEAEB4; --od-trait: #E4E4E8;
+  --od-plein: #000000; --od-sur-plein: #FFFFFF; --od-bouton: #E4E4E8; --od-sur-bouton: #000000;
+  --od-ombre: 0 1px 2px rgb(0 0 0 / .04), 0 8px 24px rgb(0 0 0 / .06); --od-voile: rgb(242 242 244 / .86);
+}
+.od *, .od *::before, .od *::after { box-sizing: border-box; }
+.od button { font: inherit; }
+.od [hidden] { display: none !important; }
+.od-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ── Les communs ── */
+.od-titre { margin: 0 0 4px; font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -.02em; color: var(--od-encre); }
+.od-h { margin: 28px 4px 10px; font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -.01em; color: var(--od-encre); }
+.od-g { margin: 22px 4px 8px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--od-gris); }
+.od-carte { background: var(--od-carte); border-radius: 22px; box-shadow: var(--od-ombre); }
+.od-liste { list-style: none; margin: 0; padding: 4px 0; }
+.od-rang { position: relative; }
+.od-rang + .od-rang::before { content: ""; position: absolute; top: 0; left: 52px; right: 0; height: 1px; background: var(--od-trait); }
+.od-rang-b { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; column-gap: 14px; width: 100%; min-height: 52px; padding: 10px 16px; -webkit-tap-highlight-color: transparent; }
+.od-rang-b:focus-visible { outline: 2px solid var(--od-encre); outline-offset: -2px; border-radius: 16px; }
+.od-rang-b:active { background: var(--od-carte-2); }
+.od-rang-l { font-size: 16px; line-height: 21px; color: var(--od-texte); min-width: 0; }
+.od-rang-l small { display: block; margin-top: 1px; font-size: 13px; line-height: 17px; color: var(--od-gris); }
+.od-rang-l small.od-rang-vl { margin-top: 3px; font-size: 14px; font-weight: 600; color: var(--od-encre); }
+.od-rang-v { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--od-encre); white-space: nowrap; }
+.od-rang-d { display: block; padding: 0 16px 14px 54px; font-size: 14px; line-height: 20px; color: var(--od-gris); }
+.od-rang[data-pas] .od-rang-l { color: var(--od-gris); }
+.od-ic { display: inline-flex; width: 24px; height: 24px; align-items: center; justify-content: center; border-radius: 999px; }
+.od-ic-oui { background: var(--od-encre); color: var(--od-carte); }
+.od-ic-non { color: var(--od-gris-3); box-shadow: inset 0 0 0 1.5px var(--od-gris-3); }
+.od-plus { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px; font-size: 11.5px; line-height: 17px; font-weight: 600; color: var(--od-encre); box-shadow: inset 0 0 0 1px var(--od-gris-3); vertical-align: 1px; }
+.od-ouvrir { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; padding: 0 18px; font-size: 16px; font-weight: 600; color: var(--od-encre); }
+.od-ouvrir span { color: var(--od-gris); font-weight: 400; }
+.od-ouvrir:focus-visible { outline: 2px solid var(--od-encre); outline-offset: -2px; border-radius: 22px; }
+.od-btn-plein { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; padding: 0 20px; border-radius: 16px; background: var(--od-plein); color: var(--od-sur-plein); font-size: 17px; font-weight: 600; text-align: center; transition: transform 90ms ease-out; }
+.od-btn-plein:active { transform: scale(.98); }
+.od-btn-plein:focus-visible { outline: 2px solid var(--od-encre); outline-offset: 3px; }
+.od-btn { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; padding: 0 20px; border-radius: 18px; background: var(--od-bouton); color: var(--od-sur-bouton); font-size: 17px; font-weight: 600; transition: transform 90ms ease-out; }
+.od-btn:active { transform: scale(.98); }
+.od-btn:focus-visible { outline: 2px solid var(--od-encre); outline-offset: 3px; }
+.od-etq { display: inline-flex; align-items: center; min-height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--od-carte-2); color: var(--od-gris); }
+.od-etq[data-fort] { background: var(--od-encre); color: var(--od-carte); }
+.od-prix { display: flex; align-items: baseline; gap: 2px; color: var(--od-encre); font-weight: 800; letter-spacing: -.035em; }
+.od-prix small { font-size: .4em; font-weight: 600; letter-spacing: 0; color: var(--od-gris); }
+
+/* ── Proposition A : les offres en cartes à faire glisser ── */
+.od-a { padding: 0 0 24px; }
+.od-piste { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 14px 11% 6px; margin: 0 -16px; overscroll-behavior-x: contain; }
+.od-piste::-webkit-scrollbar { display: none; }
+.od-offre { flex: 0 0 78%; scroll-snap-align: center; display: flex; flex-direction: column; gap: 6px; min-height: 236px; padding: 20px 20px 18px; border-radius: 26px; background: var(--od-carte); box-shadow: var(--od-ombre); transition: transform 220ms cubic-bezier(.2,.8,.2,1), opacity 220ms ease-out; transform: scale(.94); opacity: .62; }
+.od-offre[data-choisie] { transform: none; opacity: 1; box-shadow: var(--od-ombre), inset 0 0 0 1.5px var(--od-gris-3); }
+.od-offre-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; font-size: 15px; font-weight: 600; color: var(--od-gris); }
+.od-offre .od-prix { font-size: 54px; line-height: 58px; margin-top: 6px; }
+.od-offre-p { margin: 2px 0 14px; font-size: 15px; line-height: 20px; color: var(--od-gris); min-height: 40px; }
+.od-offre .od-btn-plein { margin-top: auto; }
+.od-offre:not([data-choisie]) .od-btn-plein { background: var(--od-carte-2); color: var(--od-gris); }
+.od-points { display: flex; justify-content: center; gap: 4px; margin: 8px 0 0; }
+.od-point { all: unset; cursor: pointer; display: inline-flex; width: 22px; height: 44px; align-items: center; justify-content: center; }
+.od-point::after { content: ""; width: 7px; height: 7px; border-radius: 999px; background: var(--od-gris-3); transition: width 200ms ease-out, background 200ms; }
+.od-point[aria-current="true"]::after { width: 18px; background: var(--od-encre); }
+
+/* ── Proposition B : contrôle segmenté + chiffre d'affiche ── */
+.od-b { padding: 0 0 24px; }
+.od-seg { position: sticky; top: var(--od-haut, 0px); z-index: 4; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding: 4px; margin: 4px 0 0; border-radius: 999px; background: var(--od-carte); }
+.od-seg-b { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 4px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--od-gris); white-space: nowrap; transition: background 180ms ease-out, color 180ms; }
+.od-seg-b[aria-pressed="true"] { background: var(--od-pilule); color: var(--od-encre); font-weight: 700; box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
+.od-seg-b:focus-visible { outline: 2px solid var(--od-encre); outline-offset: -2px; }
+.od-heros { padding: 26px 4px 6px; }
+.od-heros-n { display: flex; align-items: center; gap: 8px; font-size: 17px; line-height: 22px; color: var(--od-gris); }
+.od-heros .od-prix { font-size: 76px; line-height: 80px; margin: 6px 0 4px; }
+.od-heros-p { margin: 0 0 20px; font-size: 17px; line-height: 23px; color: var(--od-gris); }
+.od-tuiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+.od-tuile { padding: 18px 18px 16px; border-radius: 22px; background: var(--od-carte); box-shadow: var(--od-ombre); }
+.od-tuile b { display: block; font-size: 34px; line-height: 40px; font-weight: 800; letter-spacing: -.03em; color: var(--od-encre); }
+.od-tuile span { display: block; margin-top: 4px; font-size: 15px; line-height: 20px; color: var(--od-gris); }
+
+/* ── La feuille « Comparer toutes les offres » ── */
+.od-feuille-voile { position: fixed; inset: 0; z-index: 2147483000; background: rgb(0 0 0 / .5); display: flex; align-items: flex-end; justify-content: center; }
+.od-feuille { width: 100%; max-width: 980px; height: calc(100% - 28px); display: flex; flex-direction: column; border-radius: 22px 22px 0 0; background: var(--od-fond); overflow: hidden; }
+.od-feuille-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 6px 8px 6px 20px; border-bottom: 1px solid var(--od-trait); }
+.od-feuille-h b { font-size: 17px; font-weight: 600; color: var(--od-encre); }
+.od-fermer { all: unset; cursor: pointer; min-width: 44px; min-height: 44px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 600; color: var(--od-encre); border-radius: 12px; }
+.od-feuille-c { flex: 1; overflow-y: auto; padding: 0 0 32px; }
+
+/* ── Le tableau (ComparatifOffres) : ordinateur sobre, téléphone dans la feuille ── */
+.od.oc { --oc-haut: 0px; position: relative; }
+.oc-intro { padding: 0 4px 12px; }
+.oc-sous { margin: 0; font-size: 15px; line-height: 21px; color: var(--od-gris); }
+.oc-table { position: relative; }
+.oc-entete { position: sticky; top: var(--oc-haut); z-index: 3; background: var(--od-voile); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid var(--od-trait); }
+.oc-entete-r, .oc-ligne { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 4px; padding: 0 12px; }
+.oc-coin { display: none; }
+.oc-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1px; min-height: 66px; padding: 8px 2px 10px; text-align: center; }
+.oc-col-b { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 1px; width: 100%; border-radius: 12px; }
+.oc-col-b:focus-visible { outline: 2px solid var(--od-encre); outline-offset: 2px; }
+.oc-reco, .oc-bientot { display: inline-flex; align-items: center; min-height: 18px; padding: 0 7px; margin-bottom: 4px; border-radius: 999px; font-size: 10.5px; font-weight: 700; letter-spacing: .01em; }
+.oc-reco { background: var(--od-encre); color: var(--od-carte); }
+.oc-reco-vide { visibility: hidden; }
+.oc-bientot { background: var(--od-carte-2); color: var(--od-gris); }
+.oc-nom { font-size: 13px; line-height: 17px; font-weight: 600; color: var(--od-gris); }
+.oc-col .oc-prix { display: flex; align-items: baseline; gap: 1px; justify-content: center; }
+.oc-col .oc-prix b { font-size: 17px; line-height: 22px; font-weight: 800; letter-spacing: -.02em; color: var(--od-encre); }
+.oc-col .oc-prix small { display: none; font-size: 11px; color: var(--od-gris); }
+.oc-groupe { margin: 0; }
+.oc-g { padding: 22px 16px 6px; }
+.oc-g-t { font-size: 13px; line-height: 18px; font-weight: 600; color: var(--od-gris); }
+.oc-ligne { row-gap: 2px; padding-top: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--od-trait); }
+.oc-lib, .oc-g { grid-column: 1 / -1; }
+.oc-lib-b { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 0 4px; }
+.oc-lib-b:focus-visible { outline: 2px solid var(--od-encre); outline-offset: -2px; border-radius: 10px; }
+.oc-lib-t { font-size: 15px; line-height: 20px; color: var(--od-texte); }
+.oc-noms { display: block; font-size: 12.5px; line-height: 17px; color: var(--od-gris); }
+.oc-chev { flex: none; color: var(--od-gris-3); transition: transform 180ms ease-out; }
+.oc-lib-b[aria-expanded="true"] .oc-chev { transform: rotate(180deg); }
+.oc-detail { display: block; padding: 0 4px 8px; font-size: 13.5px; line-height: 19px; color: var(--od-gris); }
+.oc-case { display: flex; align-items: center; justify-content: center; min-height: 34px; text-align: center; color: var(--od-encre); }
+.oc-case[data-reco] { background: var(--od-carte); border-radius: 10px; }
+.oc-texte { font-size: 13px; line-height: 16px; font-weight: 600; }
+.oc-coche { color: var(--od-encre); }
+.oc-tiret { color: var(--od-gris-3); }
+.oc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* (23 déc.) la règle de coque (src/coque.js MQ_ORDINATEUR), recopiée mot pour mot */
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
+  .oc-entete-r, .oc-ligne { grid-template-columns: minmax(0, 1fr) repeat(4, minmax(120px, 160px)); column-gap: 0; padding: 0 24px; }
+  .oc-col .oc-prix small { display: inline; }
+  .oc-lib-b { padding-right: 20px; }
+  .oc-coin { display: flex; align-items: flex-end; padding: 0 4px 12px; }
+  .oc-legende { font-size: 13px; color: var(--od-gris); }
+  .oc-lib { grid-column: 1; }
+  .oc-g { padding: 30px 28px 8px; }
+  .oc-g-t { font-size: 15px; font-weight: 700; color: var(--od-encre); }
+  .oc-ligne { padding-top: 0; padding-bottom: 0; align-items: stretch; border-bottom: 0; }
+  .oc-ligne .oc-lib { border-bottom: 1px solid var(--od-trait); }
+  .oc-lib-b { min-height: 52px; }
+  .oc-lib-t { font-size: 15.5px; }
+  .oc-case { min-height: 52px; border-bottom: 1px solid var(--od-trait); }
+  .oc-case[data-reco] { border-radius: 0; }
+  .oc-col { min-height: 92px; padding: 14px 6px 14px; }
+  .oc-col[data-reco] { background: var(--od-carte); border-radius: 18px 18px 0 0; }
+  .oc-col .oc-prix b { font-size: 24px; line-height: 30px; }
+  .oc-nom { font-size: 14px; }
+  .oc-groupe:last-child .oc-ligne:last-child .oc-case[data-reco] { border-radius: 0 0 18px 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .od * { transition: none !important; }
+  .od-piste { scroll-behavior: auto; }
+}

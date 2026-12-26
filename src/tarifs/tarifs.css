@@ -7,7 +7,7 @@
   --vt-accent: #16181D; --vt-lien: #16181D; --vt-teinte: rgba(22, 24, 29,.09); 
   --vt-lumiere: radial-gradient(70% 55% at 12% 0%, rgba(22, 24, 29,.22), transparent 70%), radial-gradient(60% 45% at 92% 6%, rgba(244, 244, 245,.20), transparent 70%), radial-gradient(50% 40% at 55% 0%, rgba(52,190,137,.10), transparent 70%);
   --vt-encre-carte: linear-gradient(155deg, #1D1D1F 0%, #26262B 62%, #303036 100%);
-  position: relative; min-height: 100vh; overflow-x: hidden; background: var(--vt-fond); color: var(--vt-encre);
+  position: relative; min-height: 100vh; overflow-x: hidden; overflow-x: clip; /* (23 déc.) clip : pas de conteneur de défilement, l’en-tête du comparatif reste collé */ background: var(--vt-fond); color: var(--vt-encre);
   font: 17px/1.47 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased;
 }
 :root[data-theme="dark"] .vt {
@@ -43,6 +43,7 @@
 .vt-offres { display: grid; grid-template-columns: 1fr; gap: 16px; }
 @media (min-width: 640px) { .vt-offres { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } }
 @media (min-width: 1100px) { .vt-offres { grid-template-columns: repeat(4, minmax(0, 1fr)); } }   /* (22 déc.) quatre offres : 0, 10, 20, 25 € */
+.vt-offres[data-offres-v3-page] { display: block; }   /* (23 déc., offres-v3) les offres de l’app posent leur propre grille */
 .vt-offre { position: relative; border-radius: 12px; padding: 28px 24px 26px; background: var(--vt-carte); box-shadow: none; display: flex; flex-direction: column; animation: vt-monte .5s cubic-bezier(.2,.8,.2,1) both; }
 .vt-offre-pro { background: var(--vt-encre-carte); color: #F5F5F7; --vt-gris: rgba(235,235,245,.68); --vt-filet: rgba(255,255,255,.14); overflow: hidden; }   /* (18 déc.) plus de décalage de 80 ms : les deux offres montent ENSEMBLE (src/CLAUDE.md : stagger ≤ 15 ms ; banc accueil-nouveaux T2 « côte à côte ») */
 .vt-offre-pro::after { content: ""; position: absolute; inset: auto -20% -40% auto; width: 70%; height: 70%; background: radial-gradient(circle, rgba(244, 244, 245,.35), transparent 70%); pointer-events: none; }
@@ -90,6 +91,7 @@
 .vt-frise p, .vt-carte p { margin: 6px 0 0; font-size: 15px; line-height: 1.42; color: var(--vt-gris); }
 .vt-cartes { display: grid; gap: 12px; }
 @media (min-width: 744px) { .vt-cartes { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 744px) { .vt-cartes-4 { grid-template-columns: repeat(2, 1fr); } }   /* (23 déc.) « Et ensuite ? » : quatre cartes, la pause comprise */
 .vt-carte { background: var(--vt-carte); border-radius: 22px; box-shadow: none; padding: 18px; }
 .vt-fin { padding: 72px 0 24px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .vt-pied { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; padding-top: 24px; padding-bottom: max(32px, env(safe-area-inset-bottom)); border-top: .5px solid var(--vt-filet); margin-top: 32px; }
@@ -112,3 +114,12 @@
 .vt-rassure { list-style: none; margin: 24px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 0; font-size: 15px; font-weight: 600; color: var(--vt-encre, inherit); }
 .vt-rassure li + li::before { content: "·"; margin: 0 10px; color: var(--vt-gris); font-weight: 400; }
 .vt-an { text-align: center; }
+/* (24 déc., audit) à 390 et en 360 × 780, « Essayer VRM gratuitement » restait coupé au bord droit : le bouton du haut se resserre
+   et ne passe jamais à la ligne ; la marque garde sa place. */
+@media (max-width: 420px) {
+  .vt-nav { gap: 8px; }
+  .vt-nav-droite { gap: 10px; min-width: 0; }
+  .vt-nav-droite .vt-btn-petit { white-space: nowrap; padding-inline: 12px; font-size: 13px; }
+  .vt-nav-droite .vt-lien { white-space: nowrap; font-size: 13px; }
+}
+@media (max-width: 370px) { .vt-marque b { display: none; } }

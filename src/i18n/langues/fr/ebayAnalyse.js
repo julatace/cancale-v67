@@ -22,7 +22,7 @@ export default {
   "eban.pourquoi.aucun": "Aucune annonce comptée par eBay.",
   "eban.pourquoi.rien": "Rien à revoir : tes annonces se voient.",
   "eban.pourquoi.pied": "Le seul geste utile, jamais un prix.",
-  "eban.pourquoi.regle": "Peu affichée (moins de 100 fois en 30 jours) : il manque des caractéristiques, ou le titre ne dit pas marque, modèle et taille. Affichée mais peu cliquée (moins d’1 clic pour 100 affichages, à partir de 200) : la photo de couverture n’attire pas. Vue au moins 30 fois sans vente : revois ton prix — VRM ne propose aucun montant. En ligne depuis moins de 7 jours : trop tôt pour juger.",
+  "eban.pourquoi.regle": "Peu affichée (moins de 100 fois en 30 jours) : il manque des caractéristiques, ou le titre ne dit pas marque, modèle et taille. Affichée mais peu cliquée (moins d’1 clic pour 100 affichages, à partir de 200) : la photo de couverture n’attire pas. Vue au moins 30 fois sans vente : revois ton prix — VRM ne propose aucun montant. En ligne depuis moins de 7 jours : trop tôt pour juger. Ces seuils sont ceux de VRM, pas une mesure d’eBay.",
   "eban.pourquoi.source": "Chiffres d’eBay du {debut} au {fin} · {n} annonces",
   "eban.pourquoi.absentes": "{n} sans chiffres chez eBay",
   "eban.ent.aria": "Entonnoir de tes annonces sur 30 jours",

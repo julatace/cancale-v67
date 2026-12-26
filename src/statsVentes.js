@@ -82,7 +82,7 @@ export const quandTuVends = (lignes, maintenant = Date.now()) => {
   const de = minuitLocal(maintenant, -364), a = minuitLocal(maintenant, 1);
   const jours = Array.from({ length: 7 }, (_, i) => ({ i, n: 0, eur: 0 }));   // 0 = lundi
   const heures = Array.from({ length: 24 }, (_, h) => ({ h, n: 0 }));
-  // (14 nov., idée 158) Le croisement jour × heure (lundi = 0), pour « la meilleure heure » (src/meilleureHeure/).
+  // (14 nov., idée 158) Le croisement jour × heure (lundi = 0), pour Statistiques (la « meilleure heure » de republication, src/meilleureHeure/, retirée le 23 déc.).
   const grille = Array.from({ length: 7 }, () => Array(24).fill(0));
   let n = 0, sansHeure = 0, c = Array(7).fill(0);
   for (const l of lignes) {
@@ -90,10 +90,10 @@ export const quandTuVends = (lignes, maintenant = Date.now()) => {
     const d = new Date(l.ts); n += 1;
     const j = (d.getDay() + 6) % 7; jours[j].n += 1; c[j] += Math.round(Number(l.eur) * 100);
     if (l.heureLue === false || (d.getHours() === 0 && d.getMinutes() === 0 && d.getSeconds() === 0 && d.getMilliseconds() === 0)) sansHeure += 1;
-    else { heures[d.getHours()].n += 1; grille[j][d.getHours()] += 1; }
+    else heures[d.getHours()].n += 1;
   }
   jours.forEach((x, i) => { x.eur = c[i] / 100; });
-  return { n, jours, heures, grille, avecHeure: n - sansHeure, sansHeure };
+  return { n, jours, heures, avecHeure: n - sansHeure, sansHeure };
 };
 
 // ── BÉNÉFICE ET MARGE PAR GROUPE ───────────────────────────────────────────
@@ -232,7 +232,7 @@ export const bornesPeriode = (type, maintenant = Date.now()) => {
   // (5 déc., Argent lisible) La FENÊTRE glissante de Statistiques natif (« 7 · 30 · 90 j », src/aujourdhui/pilotage.js `fenetre`) :
   // 'j7' | 'j30' | 'j90' ⇒ de minuit (aujourd'hui compris) − n jours jusqu'à demain minuit, les mêmes bornes que `fenetre` ; la
   // période d'avant = les n jours juste avant, ENTIERS (même longueur ⇒ comparable, pas de coupe). Aucune règle de somme ne change.
-  const fj = /^j(7|30|90)$/.exec(String(type || ''));
+  const fj = /^j(7|30|90|365)$/.exec(String(type || ''));
   if (fj) { const n = Number(fj[1]), a = minuitLocal(maintenant, 1), de = minuitLocal(a, -n), prevDe = minuitLocal(de, -n); return { type: 'j' + n, de, a, prevDe, prevA: de, prevCoupe: de, jours: n }; }
   const m0 = minuitLocal(maintenant), d = new Date(m0);
   const ty = PERIODES[type] ? type : 'mois';

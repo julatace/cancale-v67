@@ -23,6 +23,21 @@ export function lignesPlaces(x, comptes) {
   return { places, gelees };
 }
 
+// (23 déc., parcours 9,99 € — « avec 7 comptes au retour à 9,99 € : rien n'est supprimé, et ce qui se passe est DIT ») LES COMPTES
+// SANS PLACE : quand toutes les places de l'offre sont tenues (ou gelées 7 jours après une libération), un compte Vinted relié qui
+// n'en a pas est refusé par le serveur à chaque geste (`decisionServeur`, raison 'comptes'), bordereaux exceptés. L'écran les NOMME.
+// Places pas toutes prises ⇒ [] (le compte prendra une place libre à son premier geste : rien n'est refusé). « Pas su » ⇒ [].
+// `l` : ce que rend `lignesPlaces` ; `plafond` : celui du serveur.
+export function comptesSansPlace(l, comptes, plafond) {
+  if (!l || !Array.isArray(l.places) || !Array.isArray(l.gelees) || !Number.isInteger(plafond) || plafond < 1) return [];
+  if (l.places.length + l.gelees.length < plafond) return [];
+  const pris = new Set(l.places.map((p) => p.compte));
+  const vus = new Set();
+  return (Array.isArray(comptes) ? comptes : []).filter((a) => a && UID.test(String(a.vinted_user_id)))
+    .map((a) => ({ compte: String(a.vinted_user_id), nom: String(a.login || a.username || '').trim() }))
+    .filter((a) => !pris.has(a.compte) && !vus.has(a.compte) && vus.add(a.compte));
+}
+
 // Ce que la route a répondu à « Libérer » : 'ok' (avec la date où la place resservira) · 'aucune' (ce compte n'avait
 // pas de place : rien n'a changé) · 'ko' (pas su, refus, réseau : rien n'a changé).
 export function issueLiberation(status, corps) {

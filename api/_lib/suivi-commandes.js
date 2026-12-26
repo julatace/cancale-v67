@@ -67,7 +67,7 @@ const ageCourt = (ms) => { if (!Number.isFinite(ms) || ms < 0) return ''; const 
 const joursEntre = (a, b) => Math.max(0, Math.floor((b - a) / J));
 
 // La ville d'un lieu de transporteur : « VANNES - FR - … » ⇒ « Vannes » ;
-// « 35260 CANCALE » ⇒ « Cancale ». Rien de lisible ⇒ ''.
+// « 35990 CANCALE » ⇒ « Cancale ». Rien de lisible ⇒ ''.
 export function villeCourte(lieu) {
   let s = propre(lieu, 120);
   if (!s) return '';

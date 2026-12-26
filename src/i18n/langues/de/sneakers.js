@@ -90,7 +90,7 @@ export default {
   "snk.masse.valeur.marque": "Marke (in VRM)",
   "snk.masse.valeur.pointure": "Größe (in VRM)",
   "snk.masse.valeur.ref": "Nummer (in VRM)",
-  "snk.masse.notePrix": "Nie unter der Untergrenze: Mindestpreis, sonst Einkauf + 10 %. eBay über die API; Vinted, Leboncoin und Vestiaire über die Erweiterung, für das Konto jeder Anzeige.",
+  "snk.masse.notePrix": "Nie unter der Untergrenze: Mindestpreis, sonst deine allgemeine Regel. eBay über die API; Vinted, Leboncoin und Vestiaire über die Erweiterung, für das Konto jeder Anzeige.",
   "snk.masse.noteVRM": "Nur auf dem Blatt der N° in VRM gespeichert (Statistik, Kurs): auf den Seiten ändert sich nichts.",
   "snk.masse.choisir": {
     "one": "{n} Anzeige ausgewählt",
@@ -137,7 +137,7 @@ export default {
   "snk.masse.etat.devise": "andere Währung: geht nicht raus",
   "snk.masse.etat.sans-num": "ohne N°: nichts geschrieben",
   "snk.masse.plancher.mini": "Grenze {m} (Mindestpreis)",
-  "snk.masse.plancher.achat": "Grenze {m} (Einkauf + 10 %)",
+  "snk.masse.plancher.achat": "Grenze {m} (deine allgemeine Regel)",
   "snk.masse.res.envoi": "senden…",
   "snk.masse.res.fait": "erledigt",
   "snk.masse.res.refuse": "abgelehnt",

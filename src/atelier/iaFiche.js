@@ -16,6 +16,7 @@ import { ETATS_DEPOT } from '../depot/regles.js';
 import { MATIERES_FICHE } from '../enAttente/remplirFiche.js';
 import { DETAILS_VUS } from '../publier/annonceVinted.js';
 import { TYPES_NETS, defautsProposes } from '../publier/defauts.js';
+import { neutraliserExemple } from '../publier/exemplesVendus.js';
 
 // (21 déc., publier-refonte) + la CATÉGORIE (un chemin de Vinted, rapporté ensuite à un VRAI nœud de l'arbre lu —
 // src/publier/categorieIA.js : sinon rejetée) et la MATIÈRE (dans la liste de la fiche, sinon vide).
@@ -75,15 +76,17 @@ const SCHEMA = {
 const CONSIGNE = 'You fill in the sale listing of a second-hand item for Vinted France. '
   + 'For each field give the value and "sur": true only if it is written or visible beyond doubt; otherwise an empty value or "sur": false. '
   + 'Never invent a size or a brand. "etat" must be exactly one of these French labels: ' + ETATS_DEPOT.join(', ') + '. "matiere" must be exactly one of these French labels: ' + MATIERES_FICHE.join(', ') + '. '
-  + '"categorie": the Vinted path in French, from general to precise, separated by " > ". "description": 2 sentences in French, no price.'
+  + '"categorie": the Vinted path in French, from general to precise, separated by " > ". "description": 2 sentences in French, no price, never a defect, wear or mark.'
+  + ' "etat": be tolerant, "Très bon état" by default; lower only for a clear defect listed in "defautsVus"; never "Neuf avec étiquette".'
   + ' Defects: leave the field "defauts" empty. In "defautsVus", ONLY a CLEAR and IMPORTANT defect (visible stain, hole, tear, very worn sole, strong discolouration, snag), never a small mark nor the normal wear of a second-hand item; for each one: the photo (index, the first = 0) where it shows, its zone (x, y, w, h between 0 and 1), a short sentence in French ("Petite tache sur la manche gauche") and your confidence from 0 to 1. No clear defect => empty list. '
   + 'Brand: read it on the logo, the label, the lettering or the text; "sur": true only if it is readable there, otherwise "sur": false (never a brand guessed from the shape). '
   + 'Details: only those clearly VISIBLE, separated by commas, among these French labels: ' + DETAILS_VUS.join(', ') + '; otherwise empty.';
 export const LANGUES_FICHE = Object.freeze({ texte: [{ type: 'text', languages: ['en'] }], sortie: [{ type: 'text', languages: ['en'] }] });
 // SON style : quelques descriptions de SES annonces (jamais celles d'un autre), pour écrire comme lui.
 const consigneAvec = (exemples) => {
-  const l = (Array.isArray(exemples) ? exemples : []).map((x) => court(x, 280)).filter((x) => x.length > 20).slice(0, 3);
-  return l.length ? CONSIGNE + ' Write the description in the style of these descriptions by the seller: ' + l.map((x) => '"' + x + '"').join('; ') + '.' : CONSIGNE;
+  // (24 déc., ia-chrome-qualite) chaque exemple NEUTRALISÉ (faits, nombres, prix, défauts masqués ou retirés) : seulement le style.
+  const l = (Array.isArray(exemples) ? exemples : []).map((x) => neutraliserExemple(x)).filter((x) => x.length > 20).slice(0, 3);
+  return l.length ? CONSIGNE + ' Write the description in the style of these descriptions by the seller (their facts are hidden in brackets: copy none of them, never write brackets): ' + l.map((x) => '"' + x + '"').join('; ') + '.' : CONSIGNE;
 };
 
 const court = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);

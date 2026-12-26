@@ -50,7 +50,7 @@ const MAIN = { vinted_annonce_numeros: {
   '5004': { numero: '15', title: ITEMS[1].title, mp: { lbc: true } },
   '5006': { numero: '17', title: ITEMS[2].title, mp: { lbc: true } },
 } };
-const lbc = (id, ref, titre, j, stats) => ({ id, subject: titre, price: 80, ref, account: MON, accountName: 'Totomondu', platform: 'leboncoin', status: 'active', seenAt: iso(MAINTENANT), publieeLe: iso(ilya(j)), url: 'https://www.leboncoin.fr/ad/chaussures/' + id, images: [], ...(stats ? { stats: { ...stats, at: iso(MAINTENANT) } } : {}) });
+const lbc = (id, ref, titre, j, stats) => ({ id, subject: titre, price: 80, ref, account: MON, accountName: 'Magasinxb', platform: 'leboncoin', status: 'active', seenAt: iso(MAINTENANT), publieeLe: iso(ilya(j)), url: 'https://www.leboncoin.fr/ad/chaussures/' + id, images: [], ...(stats ? { stats: { ...stats, at: iso(MAINTENANT) } } : {}) });
 const LBC = {
   '3290000013': lbc('3290000013', '13', 'Nike Air Max 1 Treeline T42', 60, { favoris: 0, vues: 8 }),
   '3290000015': lbc('3290000015', '15', 'Salomon XT-6 blanc T40', 50, null),
@@ -62,7 +62,7 @@ const rows = [
   { id: 'vinted_listing_dates', data: {} },
   { id: 'vinted_lbc_posted', data: { ids: ['5002', '5004', '5006'], updatedAt: iso(ilya(3)) } },
   { id: 'lbc_listings', data: { items: LBC, lectures: { [MON]: { at: iso(new Date(MAINTENANT.getTime() - 60000)), total: 3, n: 3 } } } },
-  { id: 'lbc_accounts', data: { accounts: { [MON]: { id: MON, name: 'Totomondu', type: 'particulier', sessionAt: iso(MAINTENANT), source: 'session:messagerie' } } } },
+  { id: 'lbc_accounts', data: { accounts: { [MON]: { id: MON, name: 'Magasinxb', type: 'particulier', sessionAt: iso(MAINTENANT), source: 'session:messagerie' } } } },
   { id: 'lbc_ventes', data: { ventes: {} } },
   { id: 'ebay_orders', data: { orders: [] } },
 ];

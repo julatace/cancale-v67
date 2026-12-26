@@ -82,8 +82,11 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   const abonnement = async (qui) => (await route(qui, 'abonnement')).corps;
   const sessionDe = (url) => (/\/pay\/(cs_\d+)/.exec(url || '') || [])[1];
   // Un abonnement complet par la route (pour le parrain et la cliente Pro).
+  // (24 déc., finitions-offres) Le serveur exige le CHOIX DU SITE avant de payer une offre à une plateforme (Tout VRM / Essentiel)
+  // dès qu'il y a deux sites ouverts — eBay ouvert aux clients depuis le train (api/_lib/plateformes-ouvertes.js) : sans site,
+  // `siteAuPaiement` répond 400 « plateforme/choisir ». Le parcours choisit donc Vinted avant de payer (extra peut l'écraser).
   const abonner = async (qui, extra = {}, carte) => {
-    const r = await route(qui, 'checkout', { cgv: true, accesImmediat: true, ...extra });
+    const r = await route(qui, 'checkout', { cgv: true, accesImmediat: true, plateforme: 'vinted', ...extra });
     if (r.code !== 200) throw new Error('checkout ' + r.code + ' ' + JSON.stringify(r.corps));
     const p = M.payer(sessionDe(r.corps.url), carte ? { empreinte: carte } : {});
     await livrer(compte, M, p.evenements);
@@ -172,7 +175,10 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   await essaie('E1 aperçu', async () => {
     if (!rendu) return;
     // Abonnement obligatoire, jamais abonnée : un DÉBUT (« Bienvenue »), pas « a pris fin ».
-    const { ctx, pg } = await ouvrir({ tab: 'ventes', vue: 'reglages', largeur: 1512 });
+    // (24 déc., finitions-offres) Depuis le 23 déc. (ECRANS_DETAIL_GRATUIT) Ventes, Achats, Annonces… sont LUS NETS pour un
+    // Gratuit : la carte d'aperçu n'y apparaît plus. On la lit sur le Stock (hors liste de détail), toujours en aperçu : une
+    // nouvelle cliente y voit « Bienvenue sur VRM », jamais « a pris fin ».
+    const { ctx, pg } = await ouvrir({ tab: 'garage', largeur: 1512 });
     await pg.waitForTimeout(1200);
     const c = await pg.evaluate(() => { const k = document.querySelector('[data-carte-apercu]'); return k ? { t: k.innerText, nouveau: !!k.querySelector('[data-apercu-nouveau]') } : null; });
     dit(c && c.nouveau && /Bienvenue sur VRM/.test(c.t) && !/a pris fin/.test(c.t), 'E1 (app, 1512) · nouvelle cliente : la carte dit « Bienvenue sur VRM », jamais « a pris fin »', c && c.t.replace(/\n/g, ' · '));
@@ -198,7 +204,11 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
     const bouton = pg.locator('[data-offre="pro"] [data-sabonner]');
     dit(await bouton.isDisabled(), '  le bouton reste fermé tant que les deux cases ne sont pas cochées');
     await pg.locator('[data-offre="pro"] [data-case-cgv] input').check(); await pg.locator('[data-offre="pro"] [data-case-acces-immediat] input').check();   // la CASE (le libellé porte un lien vers les CGV)
-    dit(!(await bouton.isDisabled()), '  les deux cases cochées : « S’abonner » s’ouvre (Vinted, seule plateforme ouverte : rien à choisir)');
+    dit(!(await bouton.isDisabled()), '  les deux cases cochées : « S’abonner » s’ouvre');
+    // (24 déc., finitions-offres) Deux sites ouverts (Vinted + eBay) : le site se CHOISIT avant de payer (VersionsSite,
+    // src/abonnement/VersionsSite.jsx ; sans lui le clic ne part pas, « choisis ton site »). On choisit la version Vinted.
+    const siteVinted = pg.locator('[data-offre="pro"] [data-version-offre="pro:vinted"]');
+    if (await siteVinted.count()) await siteVinted.click().catch(() => {});
     await bouton.click(); await pg.waitForTimeout(1800);
     const sid = sessionDe(stripe[0]);
     const s = sid && M.stripe.sessions[sid];
@@ -271,17 +281,23 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   });
 
   await essaie('E4', async () => {
-    // (22 déc., grille 9,99 / 19,99 / 24,99 €) Tout VRM = UNE plateforme, parmi celles ouvertes aux clients (Vinted seul tant
-    // qu'eBay est « Bientôt ») : tous ses comptes Vinted vendent, Leboncoin et eBay sont hors offre ; 24,99 € (toutes) ne se
-    // paie pas encore ; le propriétaire a tout.
+    // (22 déc., grille 9,99 / 19,99 / 24,99 €) Tout VRM = UNE plateforme, parmi celles ouvertes aux clients : tous ses comptes de
+    // CETTE plateforme vendent, les autres sites sont hors offre ; le propriétaire a tout.
+    // (24 déc., finitions-offres) F a choisi Vinted (abonner). Leboncoin reste fermé aux clients (hors PLATEFORMES_POUR_TOUS) ⇒ 409.
     const choix = await route(F, 'compte-vendeur', { plateforme: 'leboncoin' });
     const a = await abonnement(F);
     const regle = plan.regleVentes(a);
     dit(choix.code === 409 && a.plan === 'pro' && (a.plateformeSolo || {}).id === 'vinted' && regle.bride === true && regle.plateforme === 'vinted', 'E4 · Tout VRM : Vinted, la plateforme ouverte ; Leboncoin refusé tant qu’il n’est pas ouvert', JSON.stringify({ http: choix.code, plan: a.plan, pf: a.plateformeSolo, bride: regle.bride }));
     dit(plan.venteHorsPlan(regle, '111') === false && plan.venteHorsPlan(regle, '222') === false && plan.venteAutreHorsPlan(regle, 'leboncoin', 'lbc1') === true && plan.venteAutreHorsPlan(regle, 'ebay', 'principal') === true && plan.achatHorsPlan() === false,
       '  Tout VRM sur Vinted : ses comptes Vinted (111, 222) vendent, Leboncoin et eBay hors offre, les achats jamais limités');
+    // (24 déc., finitions-offres) L'offre 24,99 € (Vinted + eBay) suit la règle du serveur : fermée (« Bientôt ») tant que les
+    // deux sites ne sont pas ouverts aux clients, PAYABLE quand ils le sont (eBay ouvert sur ce train ⇒ 200 + session). On lit la
+    // règle de la source (plan.illimiteOuvertAuxClients) pour rester juste quel que soit l'état d'ouverture — sans affaiblir la garde.
+    const illOuvert = plan.illimiteOuvertAuxClients();
     const ill = await route(H, 'checkout', { cgv: true, accesImmediat: true, plan: 'illimite' });
-    dit(ill.code === 409 && ill.corps.raison === 'bientot' && !Object.values(M.stripe.sessions).some((x) => x.f.client_reference_id === H.id), '  24,99 € (Vinted + eBay) : « Bientôt », aucune session de paiement', `HTTP ${ill.code}`);
+    const sessionH = () => Object.values(M.stripe.sessions).some((x) => x.f.client_reference_id === H.id);
+    if (illOuvert) dit(ill.code === 200 && !!ill.corps.url && sessionH(), '  24,99 € (Vinted + eBay) ouvert : la session de paiement s’ouvre', `HTTP ${ill.code}`);
+    else dit(ill.code === 409 && ill.corps.raison === 'bientot' && !sessionH(), '  24,99 € (Vinted + eBay) : « Bientôt », aucune session de paiement', `HTTP ${ill.code}`);
     const O = personne(uuid(9), 'proprio@exemple.test');
     const rb = plan.regleVentes(await abonnement(O));
     dit(rb.bride === false && plan.venteHorsPlan(rb, '555') === false && plan.venteAutreHorsPlan(rb, 'leboncoin', 'lbc1') === false, '  le propriétaire : toutes ses plateformes vendent', JSON.stringify(rb));
@@ -305,8 +321,14 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
       await rangeeResilier.click(); await pg.waitForTimeout(500);   // (23 déc.) la rangée « Résilier » (liste iOS)
       const avant = appels.filter((a) => a.mode === 'resilier').length;
       dit(avant === 0, 'E6 (app) · clic 1 : rien ne part avant la confirmation');
+      // (24 déc., finitions-offres) Le parcours de résiliation propose d'abord « plutôt l'offre du dessous / une pause »
+      // (src/ecrans/Reglages.jsx `proposerPause`, décisions des 23-24 déc.) : on la décline (« Non, résilier »), rien ne part
+      // encore ; PUIS la confirmation « Résilier » part la route. Avant : un seul clic de confirmation.
+      const decliner = pg.locator('button', { hasText: /Non, résilier|Non : résilier/ });
+      if (await decliner.count()) { await decliner.last().click().catch(() => {}); await pg.waitForTimeout(400); }
+      dit(appels.filter((a) => a.mode === 'resilier').length === 0, '  décliner l’offre du dessous / la pause n’envoie rien');
       const confirmResilier = pg.locator('button', { hasText: /Confirmer la résiliation|Oui, résilier|^Résilier$/ }).last();
-      await confirmResilier.waitFor({ state: 'visible', timeout: 15000 });   // la confirmation affichée avant de cliquer
+      await confirmResilier.waitFor({ state: 'visible', timeout: 15000 });   // la confirmation affichée avant de cliquer (robustesse sous charge CI)
       await confirmResilier.click(); await pg.waitForTimeout(1500);
       dit(appels.some((a) => a.mode === 'resilier' && a.m === 'POST'), '  clic 2 : la VRAIE route de résiliation est appelée', JSON.stringify(appels.filter((a) => /resil/.test(a.mode))));
       const p = await lirePage(pg);

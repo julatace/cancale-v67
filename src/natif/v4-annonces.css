@@ -55,7 +55,7 @@
 @media (max-width: 1023px) {
   /* le champ : 40, rayon 20, fond carte, la loupe 17 grise ; 18 sous lui, puis les pilules */
   :root:root body [data-ad-v4] .n-page-recherche { padding: 24px 22px 18px !important; margin: 0 !important; }
-  :root:root body [data-ad-v4] .n-page-recherche .n-recherche { height: 40px !important; min-height: 40px !important; border: 0 !important; border-radius: 20px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; padding: 0 15px !important; gap: 9px !important; }
+  :root:root body [data-ad-v4] .n-page-recherche .n-recherche { height: 40px !important; min-height: 40px !important; border: 0 !important; border-radius: 20px !important; background: var(--n-v3-surface) !important; box-shadow: inset 0 0 0 1px var(--n-v3-gt) !important; padding: 0 15px !important; gap: 9px !important; }   /* (17 déc., F2) limite ≥ 3:1 */
   :root:root body [data-ad-v4] .n-page-recherche .n-recherche input { font: 400 16px/20px var(--n-police) !important; /* (10 déc.) 16 px : sous 16, Safari zoome au toucher (scripts/tests/iphone.cjs) */ color: var(--n-v3-encre) !important; }
   :root:root body [data-ad-v4] .n-page-recherche .n-recherche input::placeholder { color: var(--n-v3-faible) !important; opacity: 1 !important; }
   :root:root body [data-ad-v4] .n-page-recherche .n-recherche svg { width: 17px !important; height: 17px !important; color: var(--n-v3-gris) !important; }
@@ -418,3 +418,22 @@
   /* (polish) l'anneau de focus suit la forme : rond pour « Filtrer » et « × ». */
   :root:root body .n-af-filtrer:focus-visible, :root:root body .n-af-effacer:focus-visible { outline-offset: 0 !important; border-radius: 50% !important; }
 }
+
+/* (22 déc., lot accueil-iphone — gestes à une main) La fiche v4 au téléphone : le geste du moment et « ⋯ » EN BAS, à portée du pouce,
+   au-dessus de la barre de l'iPhone (le `plein` de PagePoussee, collé en bas). Le plein prend la largeur, « ⋯ » à droite (pouce droit) ;
+   sans geste du moment, « ⋯ » seul, à droite. Fond de la page sous la barre : rien ne se lit au travers. */
+@layer vrm-v3 {
+@media (max-width: 1023px) {
+  :root:root body .n-v4f > .n-page-plein { background: var(--n-v3-fond) !important; box-shadow: 0 -1px 0 var(--n-v3-filet, rgb(255 255 255 / .06)) !important; padding-top: 10px !important; }
+  :root:root body .n-v4f .n-v4f-pouce { display: flex !important; align-items: center !important; justify-content: flex-end !important; gap: 10px !important; }
+  :root:root body .n-v4f .n-v4f-pouce-plein { flex: 1 1 auto !important; min-width: 0 !important; min-height: 50px !important; }
+  :root:root body .n-v4f .n-v4f-pouce .n-v4f-pouce-plus { width: 50px !important; height: 50px !important; flex: none !important; }
+}
+}
+
+/* (24 déc., etiquetage-depart) L'EMPLACEMENT N° toujours visible : sans N°, une plaque en pointillés « N° — » (pas une couleur
+   de reproche, pas d'ambre) ; le toucher ouvre la saisie — la zone de toucher s'étend au-delà de la plaque (44 px de haut). */
+:root:root body .n-ar-emplacement { display: inline-flex; align-items: center; position: relative; cursor: pointer; flex: none; border-radius: 6px; }
+:root:root body .n-ar-emplacement::after { content: ""; position: absolute; inset: -14px -6px; }
+:root:root body .n-ar-emplacement:focus-visible { outline: 2px solid var(--n-v3-encre, currentColor); outline-offset: 2px; }
+:root:root body .n-ar-etiq-vide.n-v3-n { background: transparent !important; box-shadow: inset 0 0 0 1px currentColor !important; opacity: .55; font-weight: 500 !important; border: 0; outline: 1px dashed transparent; }

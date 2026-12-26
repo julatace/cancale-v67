@@ -1,0 +1,22 @@
+// de · Finitions du 22 déc. (glisser, notifications ; la question à une semaine du lot n’est pas reprise : celle du lot admin-stats existe) — src/natif/balayage.js.
+export default {
+  "bal.surSite": "Auf {site}",
+  "dort.notif.titre": "Ein Artikel liegt still",
+  "dort.notif.court": "Einmal pro Artikel, standardmäßig aus.",
+  "dort.notif.desc": "Seit 30 Tagen oder länger online ohne Verkauf: VRM nennt dir den schon empfohlenen Schritt (auf X € senken, nie unter deine Untergrenze; ein Angebot an die Favoriten; neu einstellen). Nur einmal pro Artikel, außer er liegt nach einer Senkung weiter still. Höchstens eine Benachrichtigung pro Tag, gebündelt. Vinted und eBay.",
+  "flux.titre": "Die Vinted-Benachrichtigungen",
+  "flux.favoriRecu": "Favoriten",
+  "flux.favoriRecu.court": "Höchstens eine Zusammenfassung pro Stunde.",
+  "flux.abonne": "Follower",
+  "flux.abonne.court": "Jemand folgt deinem Profil.",
+  "flux.evaluation": "Erhaltene Bewertungen",
+  "flux.evaluation.court": "Ein Käufer hat dich bewertet.",
+  "flux.suiviEnLigne": "Gefolgte Mitglieder",
+  "flux.suiviEnLigne.court": "Eine neue Anzeige eines gefolgten Mitglieds.",
+  "flux.baisseFavori": "Preissenkung eines Favoriten",
+  "flux.baisseFavori.court": "Ein Artikel, den du magst, ist günstiger.",
+  "flux.favoriVendu": "Favorit verkauft",
+  "flux.favoriVendu.court": "Ein Artikel, den du magst, ist weg.",
+  "fin22.colis.anciens": {"one": "{n} Paket vor über 7 Tagen verkauft", "other": "{n} Pakete vor über 7 Tagen verkauft"},
+  "fin22.colis.anciensGeste": "Noch nicht verschickt · Pakete ansehen",
+};

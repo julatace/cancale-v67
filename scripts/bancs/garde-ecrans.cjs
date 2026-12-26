@@ -90,6 +90,13 @@ const aller = async (pg, tel, id) => {
     const plus = pg.locator('.vrm-tabbar button[aria-label^="Plus"]').first();
     if (await plus.count()) { await plus.click(); await pg.waitForTimeout(400); b = pg.locator(`[data-nav-entree="${id}"]:visible`).first(); }
   }
+  // (24 déc., barre-sites) Ventes, Annonces… vivent dans l'espace d'un site : toucher le site (Vinted), puis SON onglet.
+  // Dans un espace, « ‹ » ramène au niveau 1 (Ma journée, sites, Stock, Argent).
+  if (!(await b.count())) { const ret = pg.locator('[data-esp-retour]').locator('visible=true').first(); if (await ret.count()) { await ret.click(); await pg.waitForTimeout(700); b = pg.locator(sel).locator('visible=true').first(); } }
+  if (!(await b.count())) {
+    const site = pg.locator('[data-nav-entree="vinted"]').locator('visible=true').first();
+    if (await site.count()) { await site.click(); await pg.waitForTimeout(900); b = pg.locator(`[data-espace-onglet="${id}"]`).locator('visible=true').first(); }
+  }
   if (!(await b.count())) return false;
   await b.click(); await pg.waitForTimeout(1500); return true;
 };

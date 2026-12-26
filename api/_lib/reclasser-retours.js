@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  RECLASSER LES E-MAILS DE RETOUR GARDÉS « INCONNU » (15 nov., lot retours)
 // ════════════════════════════════════════════════════════════════════════════
-// Julien : « j'ai un retour sur shop_cancale, je te laisse regarder ». Mesuré (lecture
+// Julien : « j'ai un retour sur vendeurx_j, je te laisse regarder ». Mesuré (lecture
 // seule, 15 nov.) : le bordereau de retour reçu le 8 nov. est gardé ENTIER dans
 // `email_inconnu_*` (« aucune règle ne le reconnaît » : la règle est arrivée le 11 nov.,
 // mise en ligne le 12) — le PDF est dans son corps gardé, mais aucune carte ne l'imprime.

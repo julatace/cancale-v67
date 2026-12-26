@@ -23,7 +23,9 @@ import { LogoSite } from '../natif/LogoSite.jsx';
 import { vendReel } from '../profilVendeur.js';
 import { numeroVoisin, lettresMeubles, libelleCase, dimsMeuble, estPortant, placesLibres, casesLibres, caseLibreSuivante } from './casesV4.js';
 import { caseUtilisable } from '../stockPlaces.js';
+import { lireEspacePage, SITES_ESPACE } from '../navigation/espaces.js';   // (24 déc.) le filtre par site du Stock : les sites de SA barre
 import '../natif/v4-stock.css';
+import { AExpedierStock, AVerifierStock, DepuisVisite, ArriveesStock } from './AExpedier.jsx';   // (19 déc., stock-sans-vendus)
 
 const RES_PAR_PAGE = 30;
 // La teinte d'une paire : stable pour SON N° (une distinction entre les articles, jamais une information).
@@ -241,11 +243,17 @@ export function ARangerApart({ apart, className = '' }) {
   return <p className={className} data-ar-apart="" {...Object.fromEntries(morceaux.map(([k, n]) => ['data-ar-apart-' + k.toLowerCase(), String(n)]))}>
     {tr('ar.apart', { liste: morceaux.map(([k, n]) => tr('ar.apart.' + k, { n: nombre(n) })).join(' · ') })}</p>;
 }
-function ARangerGroupes({ s, ar, pasSu, onRanger }) {
+// ⚠️ (24 déc., Julien : « on peut mettre Stock, et là on met le filtre eBay, Leboncoin… pour les deux plateformes à chaque fois ») LE
+// FILTRE PAR SITE : « Tous » puis les sites de SA barre (ceux de son offre, src/navigation/espaces.js), seulement s'il y en a deux ou
+// plus. Un article EN LIGNE sur un site (ses annonces lues, `scSites` : par identité, jamais par titre) apparaît sous ce site — sur
+// les deux, il apparaît sous chacun. Les fiches à poster (aucune annonce) ne sont sous aucun site : « Tous » seulement.
+export const filtrerLignesSite = (lignes, site) => (!site ? lignes : lignes.filter((l) => String(l.scSites || '').split(',').includes(site)));
+export function sitesFiltreStock() { try { const n1 = lireEspacePage().n1 || []; const l = SITES_ESPACE.filter((x) => n1.includes(x)); return l.length >= 2 ? l : []; } catch (_) { return []; } }
+function ARangerGroupes({ s, ar, pasSu, onRanger, site = '' }) {
   const [ouverts, setOuverts] = React.useState({});
   if (!ar) return null;
   if (pasSu) return <p className="v4st-ar-passu" data-ar-passu="">{tr('ar.passu')}</p>;
-  const lignes = Array.isArray(ar.lignes) ? ar.lignes : [];
+  const lignes = filtrerLignesSite(Array.isArray(ar.lignes) ? ar.lignes : [], site);
   const apart = <ARangerApart apart={ar.apart} className="v4st-ar-apart"/>;
   if (!lignes.length) return apart;
   return (
@@ -320,6 +328,7 @@ function Ranger({ s, file, lettres, fermer, publierTitre }) {
 export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirPlus, vueDemandee = null }) {
   const [vue, setVue] = React.useState(null);            // null = vue d'ensemble · { m: id } = un meuble ouvert · { ranger: [...] }
   const [choisie, setChoisie] = React.useState(null);    // la case touchée du meuble ouvert
+  const [siteFiltre, setSiteFiltre] = React.useState('');   // (24 déc.) le filtre par site (« Tous » par défaut)
   const lettres = React.useMemo(() => lettresMeubles(s.meubles), [s.meubles]);
   React.useEffect(() => { if (vueDemandee) setVue(vueDemandee); }, [vueDemandee]);
   // Le titre, le retour et le « ⋯ » de la tête du téléphone (src/App.jsx `TeteNative`, onglet garage).
@@ -443,6 +452,7 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
   const arAttr = arPasSu ? 'passu' : String(aRangerCles.length);
   const memeNombre = !lit && !arPasSu && !(ar && ar.auMoins) && nAffiche != null && nAffiche > 0 && nAffiche === aRangerCles.length;
   const rangerDepuis = (k) => setVue({ ranger: [k, ...aRangerCles.filter((x) => x !== k)] });
+  const sitesFiltre = sitesFiltreStock();
   return (
     <section className="v4st" data-v4st-vue="ensemble" data-v4st-meubles={String(s.meubles.length)}>
       {/* (13 déc., chiffres incohérents n° 22 — §7 : le même nombre ne s'écrit jamais deux fois sur un écran) Tout est à ranger :
@@ -453,7 +463,16 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
         { cle: 'paires', valeur: lit ? undefined : (nAffiche == null ? null : nombre(nAffiche)), libelle: s.mots.Noms, attrs: { 'data-v4st-paires': nAffiche == null ? '' : String(nAffiche) } },
         { cle: 'aranger', valeur: arValeur, libelle: tr('v4st.aRanger'), onClick: aRangerCles.length ? lancerRanger : null, attrs: { 'data-v4st-a-ranger': lit ? '' : arAttr } },
       ]}/>
-      {!lit ? <ARangerGroupes s={s} ar={ar} pasSu={arPasSu} onRanger={rangerDepuis}/> : null}
+      {!lit && sitesFiltre.length ? (
+        <RangeePilules libelle={tr('v4st.filtreSite')} className="v4st-pilules" attrs={{ 'data-stock-filtre-site': siteFiltre || 'tous' }}>
+          {['', ...sitesFiltre].map((x) => <Pilule key={x || 'tous'} actif={siteFiltre === x} onClick={() => setSiteFiltre(x)} attrs={{ 'data-stock-filtre': x || 'tous' }}>{x ? NOM_SITE_AR[x] : tr('v4st.filtreTous')}</Pilule>)}
+        </RangeePilules>) : null}
+      {!lit ? <ARangerGroupes s={s} ar={ar} pasSu={arPasSu} onRanger={rangerDepuis} site={siteFiltre}/> : null}
+      {/* (19 déc., stock-sans-vendus) Depuis la dernière visite (UNE ligne) ; « À expédier » : SA case en grand, un toucher l'ouvre allumée. */}
+      <DepuisVisite d={s.depuisVisite} oublier={s.oublierDepuis}/>
+      <ArriveesStock cles={s.arrivants}/>
+      <AExpedierStock lignes={s.aExpedier} meubles={s.meubles} onVoir={(l) => { const f = { numero: l.numero, title: l.titre }; if (s.ouEst(f)) montrerPaire(f); }}/>
+      <AVerifierStock lignes={s.aVerifier} meubles={s.meubles} onVoir={(l) => { const f = { numero: l.numero, title: l.titre }; if (s.ouEst(f)) montrerPaire(f); }}/>
       {/* (10 déc., bugs iPhone) Aucun meuble : rien sous les deux cases (ni phrase ni geste). L'état vide v4 et SON geste. */}
       {!s.meubles.length && typeof s.creerMeuble === 'function' ? <VideV4 titre={tr('v4st.vide.titre')} ligne={tr('v4st.vide.ligne')} bouton={tr('v4st.vide.creer')}
         icone={<IconeV3 nom="plus" taille={18}/>} onClick={s.creerMeuble} attrs={{ 'data-v4-vide': 'stock', 'data-creer-meuble': '' }}/> : null}

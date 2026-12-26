@@ -61,6 +61,11 @@ export function articleVendu(l) {
     enLigne: fini(l.enLigne) && Number(l.enLigne) > 0 ? Number(l.enLigne) : null, item: l.item == null ? '' : String(l.item),
     acheteur: l.acheteur == null ? '' : String(l.acheteur), favoris: fini(l.favoris) && Number(l.favoris) >= 0 ? Math.round(Number(l.favoris)) : null,
     pays, paysSource: pLu ? 'lu' : pays ? 'site' : '', heureLue: SITES_HEURE.has(plateforme),
+    // (24 déc., lot constats-decisions) la date de l'achat RELIÉ, la date de versement lue (Vinted) et le modèle SÛR (catalogue
+    // fermé, `modeleSur`) — pour src/argent/constatsDecisions.js ; absents ⇒ null.
+    lot: l.lot === true,   // (24 déc., compta-restes) l'article d'une vente en lot (sa part du prix)
+    achatTs: fini(l.achatTs) && Number(l.achatTs) > 0 ? Number(l.achatTs) : null, verse: fini(l.verse) && Number(l.verse) > 0 ? Number(l.verse) : null,
+    modele: l.modeleSur && typeof l.modeleSur === 'object' && l.modeleSur.cle ? { cle: String(l.modeleSur.cle), nom: String(l.modeleSur.nom || l.modeleSur.cle) } : null,
   };
 }
 export const articlesVendus = (lignes) => (Array.isArray(lignes) ? lignes.map(articleVendu).filter(Boolean) : null);
@@ -231,8 +236,9 @@ export function quandJeVends(arts) {
   }
   const n = arts.length, avecHeure = n - sansHeure;
   const top = (L) => { const m = Math.max(0, ...L.map((x) => x.n)); const t = L.filter((x) => x.n === m); return m > 0 && t.length === 1 ? t[0] : null; };
-  const meilleurJour = n >= MIN_CLASSER ? top(jours) : null, meilleureHeure = avecHeure >= MIN_CLASSER ? top(heures) : null;
-  return { n, jours, heures, avecHeure, sansHeure, meilleurJour: meilleurJour ? meilleurJour.i : null, meilleureHeure: meilleureHeure ? meilleureHeure.h : null };
+  // (24 déc.) Plus de « meilleure heure » (décision de Julien du 23 déc.) : les heures se montrent, aucune n'est désignée.
+  const meilleurJour = n >= MIN_CLASSER ? top(jours) : null;
+  return { n, jours, heures, avecHeure, sansHeure, meilleurJour: meilleurJour ? meilleurJour.i : null };
 }
 
 // ── OÙ JE VENDS : PAYS, ET CE QUI S'Y VEND ──────────────────────────────────

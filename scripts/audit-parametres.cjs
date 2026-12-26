@@ -76,17 +76,29 @@ const dit = (bon, quoi, detail) => { n++; if (!bon) ko++; console.log(`${bon ? '
   const R = src.reg;
   const bloc = (debut, fin) => { const i = R.indexOf(debut), j = R.indexOf(fin, i + 1); return i >= 0 && j > i ? R.slice(i, j) : ''; };
   const bReg = bloc('const GROUPES_REGLAGES = [', 'const GROUPES_COMPTE');
-  const bCompte = bloc('const GROUPES_COMPTE = ', '  const groupes = [');
-  const ids = (b) => [...b.matchAll(/\{\s*id:\s*'([a-z0-9-]+)',\s*type:\s*'(panneau|nav|action|switch|el)'/g)].map((m) => m[1]);
+  // (24 déc.) Le bloc de Mon compte finit à `const groupesTous` depuis navigation-sites (les rangées de site sortent du général).
+  const bCompte = bloc('const GROUPES_COMPTE = ', R.includes('  const groupes = [') ? '  const groupes = [' : '  const groupesTous = ');
+  // Une rangée par site écrite une fois (`id:'reglages-' + site`) : une rangée par site de navigation-sites.
+  const SITES_R = ['vinted', 'ebay', 'leboncoin', 'vestiaire'];
+  const ids = (b) => [...b.matchAll(/\{\s*id:\s*'([a-z0-9-]+)',\s*type:\s*'(panneau|nav|action|switch|el)'/g)].map((m) => m[1])
+    .concat([...b.matchAll(/\{\s*id:\s*'(reglages-)'\s*\+\s*site,\s*type:\s*'(panneau|nav|action|switch|el)'/g)].flatMap((m) => SITES_R.map((x) => m[1] + x)));
   const rangees = [...new Set([...ids(bReg), ...ids(bCompte)])];
   dit(rangees.length >= 80, `les rangées de Paramètres sont lues dans le source (${rangees.length})`, rangees.length);
   const nommees = new Map();
   for (const c of C.CATEGORIES) for (const g of c.groupes) for (const id of g.items) nommees.set(id, (nommees.get(id) || 0) + 1);
-  const absentes = rangees.filter((id) => !nommees.has(id));
+  // Une rangée DE SITE nouvelle (src/navigation/reglagesSites.js `RANGEES_NOUVELLES`) n'est rendue que dans les réglages de SON site,
+  // jamais dans une catégorie générale (audit-reglages-sites R4) : elle n'a pas à y être nommée.
+  let nouvellesSite = [];
+  try { const fs2 = path.join(tmp, 'reglagesSites.mjs'); fs.writeFileSync(fs2, fs.readFileSync(path.join(RACINE, 'src/navigation/reglagesSites.js'), 'utf8')); nouvellesSite = [...((await import(pathToFileURL(fs2).href)).RANGEES_NOUVELLES || [])]; } catch (_) { nouvellesSite = []; }
+  const absentes = rangees.filter((id) => !nommees.has(id) && !nouvellesSite.includes(id));
   dit(!absentes.length, 'chaque rangée est NOMMÉE dans une catégorie', absentes);
   const doubles = [...nommees].filter(([, k]) => k > 1).map(([id]) => id);
   dit(!doubles.length, 'une rangée n’est nommée qu’une fois', doubles);
-  const fantomes = [...nommees.keys()].filter((id) => !rangees.includes(id) && id !== 'abonnement-ouvrir');
+  // (23 déc.) « proteger-prix » n'existe que si src/protegerPrix/ProtegerPrix.jsx existe (lot sans-achat-10, import.meta.glob) : la
+  // rangée est écrite `ProtegerPrixR && { id:'proteger-prix', … }` ; quand le fichier existe, elle DOIT être lue dans le source.
+  const protegerExiste = fs.existsSync(path.join(RACINE, 'src/protegerPrix/ProtegerPrix.jsx'));
+  dit(!protegerExiste || rangees.includes('proteger-prix'), '« Comment protéger tes prix ? » a sa rangée dès que son composant existe', protegerExiste);
+  const fantomes = [...nommees.keys()].filter((id) => !rangees.includes(id) && id !== 'abonnement-ouvrir' && !(id === 'proteger-prix' && /ProtegerPrixR && \{ id:'proteger-prix'/.test(bReg)));
   dit(!fantomes.length, 'chaque nom d’une catégorie désigne une rangée qui existe', fantomes);
 
   // Une icône par rangée DANS une catégorie (deux rangées voisines au même dessin se confondent).
@@ -136,7 +148,8 @@ const dit = (bon, quoi, detail) => { n++; if (!bon) ko++; console.log(`${bon ? '
   const catDe = (id) => C.categorieDe(id);
   // (21 déc., parametres-clairs — Julien : « brouillon, on comprend pas trop ») « Ventes et colis » coupé en « Colis et bordereaux »
   // (`ventes`) et « Stock et numéros » (`rangement`) : neuf catégories + Mon compte.
-  dit(C.CATEGORIES.length === 10 && !['abonnement', 'emails', 'automatismes', 'stock', 'securite-comptes'].some((id) => C.CATEGORIES.some((c) => c.id === id)) && catDe('abonnement') === 'compte' && catDe('adresse-vrm') === 'plateformes' && catDe('adresses') === 'plateformes' && catDe('automatisations-ext') === 'extension' && catDe('offres-auto-sites') === 'extension' && catDe('numeros') === 'rangement' && catDe('imprimante') === 'ventes' && catDe('discretion') === 'extension' && catDe('verifier') === 'aide', 'huit catégories + Mon compte : abonnement, e-mails, automatismes et stock rangés par geste', C.CATEGORIES.map((c) => c.id));
+  // (23 déc., parametres-coherence) + « Prix et offres » (`prix`) : « Comment protéger tes prix ? » et les offres acceptées seules.
+  dit(C.CATEGORIES.length === 11 && C.CATEGORIES.some((c) => c.id === 'prix') && catDe('offres-auto-sites') === 'prix' && !['abonnement', 'emails', 'automatismes', 'stock', 'securite-comptes'].some((id) => C.CATEGORIES.some((c) => c.id === id)) && catDe('abonnement') === 'compte' && catDe('adresse-vrm') === 'plateformes' && catDe('adresses') === 'plateformes' && catDe('automatisations-ext') === 'extension' && catDe('numeros') === 'rangement' && catDe('imprimante') === 'ventes' && catDe('discretion') === 'extension' && catDe('verifier') === 'aide', 'huit catégories + Mon compte : abonnement, e-mails, automatismes et stock rangés par geste', C.CATEGORIES.map((c) => c.id));
   const ics = C.CATEGORIES.map((c) => c.ic);
   dit(new Set(ics).size === ics.length, 'une icône par catégorie', ics);
   const icones = (() => { const i = src.app.indexOf('const ICON_PATHS = {'); const j = src.app.indexOf('\n};', i); return src.app.slice(i, j); })();

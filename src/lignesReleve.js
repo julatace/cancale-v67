@@ -9,6 +9,7 @@
 // Pur : `clesVenteStats` et `dateMiseEnLigneMs` (App.jsx) arrivent en paramètres.
 // ═══════════════════════════════════════════════════════════════════════════
 import { modeleSur, eclaterReleveLots } from './ceQuiRapporte.js';
+import { marqueLueReleve } from './marqueLue.js';
 
 export function lignesDuReleve(releve, extras, autres, { clesVenteStats, dateMiseEnLigneMs }) {
   if (!releve) return null;
@@ -25,13 +26,22 @@ export function lignesDuReleve(releve, extras, autres, { clesVenteStats, dateMis
       const src = plateforme === 'Leboncoin' ? da.lbc : da.vc;
       const k = String(id || '');
       const t2 = titre || (src && src.titres[k]) || '';
-      return { plateforme, compte, id, ts, eur, achat, frais, titre: t2, ...clesVenteStats(t2, null), marqueLue: '', modeleSur: modeleSur('', t2), enLigne: src && Number.isFinite(src.dates[k]) ? src.dates[k] : null, numero: String(r[8] || '') };
+      const mq2 = marqueLueReleve(r, null);
+      return { plateforme, compte, id, ts, eur, achat, frais, titre: t2, ...clesVenteStats(t2, null), marque: mq2, marqueLue: mq2, modeleSur: modeleSur(mq2, t2), enLigne: src && Number.isFinite(src.dates[k]) ? src.dates[k] : null, numero: String(r[8] || ''), achatTs: null, verse: null };
     }
     // (19 déc., lot stats-vendeur) + ce que la ligne PORTE par identité, pour « Mes chiffres » (src/statsVendeur.js) : l'annonce
     // (`item`, par SA transaction), le pays et l'identifiant de l'acheteur LUS sur la transaction, les favoris LUS sur l'annonce,
     // le N° de la fiche. Rien n'est deviné : absent ⇒ '' / null.
-    return { plateforme, compte, id, ts, eur, achat, frais, titre, ...clesVenteStats(titre, it), marqueLue: String((it && it.brand) || '').trim(), modeleSur: modeleSur((it && it.brand) || '', titre), enLigne: it ? dateMiseEnLigneMs(it, x.dates || null) : null,
-      numero: String(r[8] || ''), item: itemLot || (t && t.item ? String(t.item) : ''), pays: t && t.cc ? String(t.cc) : '', acheteur: t && t.acheteur ? String(t.acheteur) : '',
-      favoris: it && it.favourites != null && Number.isFinite(Number(it.favourites)) ? Number(it.favourites) : null };
+    // (17 déc., stats-tous-sites) La marque d'une ligne = la marque LUE (Vinted : l'annonce reliée par SA transaction ;
+    // eBay : [13], le champ « Marque » de SON annonce) — `marque` aussi : plus jamais devinée du titre (src/marqueLue.js).
+    const mq = marqueLueReleve(r, it);
+    return { plateforme, compte, id, ts, eur, achat, frais, titre, ...clesVenteStats(titre, it), marque: mq, marqueLue: mq, modeleSur: modeleSur(mq, titre), enLigne: it ? dateMiseEnLigneMs(it, x.dates || null) : null,
+      numero: String(r[8] || ''), item: itemLot || (t && t.item ? String(t.item) : ''), lot: !!itemLot,   // (24 déc., compta-restes) un article d'un lot : SA part du prix, jamais comparée à une offre
+      pays: t && t.cc ? String(t.cc) : '', acheteur: t && t.acheteur ? String(t.acheteur) : '',
+      favoris: it && it.favourites != null && Number.isFinite(Number(it.favourites)) ? Number(it.favourites) : null,
+      // (24 déc., lot constats-decisions) la date de l'achat RELIÉ ([13]) et, pour Vinted SEULEMENT, la date de VERSEMENT lue ([9]) :
+      // sur les autres lignes, [9] est la date de la vente (la règle du CA), jamais un versement.
+      achatTs: Number.isFinite(Number(r[13])) && Number(r[13]) > 0 ? Number(r[13]) : null,
+      verse: plateforme === 'Vinted' && r[9] && Number.isFinite(Date.parse(r[9])) ? Date.parse(r[9]) : null };
   });
 }

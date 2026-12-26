@@ -116,7 +116,7 @@ const TEMOIN = (k) => '⟦' + k + '⟧';
   // ── S. L'inscription ──────────────────────────────────────────────────────
   console.log('── S. Inscription : langue affichée, prénom, parrain');
   const signup = entre(CX, '// ⟦← App.jsx #4⟧', 'const authReset');
-  const { LANGUES_COMPTE, langueNavigateur } = await import(path.join(RACINE, 'src', 'langueCompte.js'));
+  const { LANGUES_COMPTE, langueNavigateur, langueDesMails } = await import(path.join(RACINE, 'src', 'langueCompte.js'));
   const inscrire = async (langueAffichee, prenom, stock) => {
     let corps = null;
     const ls = stockage(stock || {});
@@ -124,6 +124,8 @@ const TEMOIN = (k) => '⟦' + k + '⟧';
       paysLu: () => null, localStorage: ls, noterLienDemande: () => {}, avecRetour: (p) => p,
       codeParrainGarde: () => { const c = String(ls.getItem('vrm_parrain_code') || ''); return /^[A-HJ-NP-Z2-9]{8}$/.test(c) ? c : ''; },
       codePartenaireGarde: () => '', LANGUES_COMPTE, langueCourante: () => langueAffichee,
+      // (23 déc., international-ebay) la vraie règle `langueDesMails` (src/langueCompte.js), choix de langue OUVERT : la langue affichée.
+      langueDesMails, choixLangueOuvert: () => true, langueChoisie: () => null,
       // Un navigateur réglé en italien : l'ancienne règle n'en tirait que 'fr'.
       langueNavigateur: () => langueNavigateur({ languages: ['it-IT'], language: 'it-IT' }),
       tr: TEMOIN, erreurAuthLisible: () => TEMOIN('cx.inconnu'), delaiDemandeEmail: () => 0, texteDelaiEmail: (x) => String(x), MAIL_QUOTA: 'quota',
@@ -218,7 +220,7 @@ const TEMOIN = (k) => '⟦' + k + '⟧';
       ]) {
         await essaie('T up ' + quoi, async () => {
           const ctx = vm.createContext({ paysLu: () => null /* (22 déc.) aucun pays confirmé : jugé par inscription-parcours et pays-inscription */, localStorage: stockage({}), noterLienDemande: () => {}, avecRetour: (p) => p, codeParrainGarde: () => '', codePartenaireGarde: () => '',
-            LANGUES_COMPTE, langueCourante: () => 'fr', langueNavigateur: () => 'fr', tr: TEMOIN, erreurAuthLisible: () => TEMOIN('cx.inconnu'), delaiDemandeEmail: () => 0, texteDelaiEmail: String, MAIL_QUOTA: '⟦quota⟧',
+            LANGUES_COMPTE, langueCourante: () => 'fr', langueNavigateur: () => 'fr', langueDesMails, choixLangueOuvert: () => true, langueChoisie: () => null, tr: TEMOIN, erreurAuthLisible: () => TEMOIN('cx.inconnu'), delaiDemandeEmail: () => 0, texteDelaiEmail: String, MAIL_QUOTA: '⟦quota⟧',
             writeSession: () => {}, sessionFrom: (j) => j, String, JSON, authCall: async () => rep });
           vm.runInContext(signup + ';globalThis.__f = authSignUp;', ctx);
           juge('inscription/' + quoi, await ctx.__f('a@b.c', 'Secret123x', ''));

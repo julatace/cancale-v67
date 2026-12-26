@@ -9,7 +9,6 @@ export default {
   "equipe.bientot.aria": "In arrivo",
   "pp.l.equipe-aide": "Squadra e aiutanti",
   "pp.l.obtenir-aide": "Ottieni aiuto",
-  "pp.menu.groupe.vendeurs": "Tra venditori",
   "pp.menu.compte.sous": "Profilo, abbonamento, impostazioni",
   "pp.aidesAccueil.lib": "Aiuti per iniziare",
   "pp.impr.aChoisir": "Scegli il formato: varrà ovunque.",

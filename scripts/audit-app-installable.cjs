@@ -82,13 +82,19 @@ const pub = (u) => path.join(R, 'public', u.replace(/^\//, ''));
   const CRIOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/130.0 Mobile/15E148 Safari/604.1';
   const IPAD = 'Mozilla/5.0 (iPad; CPU OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
   dit(A.plateformeInstallation({ ua: SAF }) === 'iphone' && A.plateformeInstallation({ ua: SAF, installee: true }) === null, 'iPhone Safari ⇒ aide ; installée ⇒ rien');
-  dit(A.plateformeInstallation({ ua: CRIOS }) === null && A.plateformeInstallation({ ua: IPAD }) === null, 'Chrome sur iPhone, iPad ⇒ rien (menus différents)');
-  dit(A.plateformeInstallation({ ua: 'Android Chrome', invitePrete: true, tactile: true }) === 'android' && A.plateformeInstallation({ ua: 'Android Chrome', invitePrete: false, tactile: true }) === null && A.plateformeInstallation({ ua: 'X11 Chrome', invitePrete: true, tactile: false }) === null, 'Android : seulement si le navigateur offre l\'invite, au doigt');
-  dit(!A.aideInstallationVisible({ plateforme: 'iphone', etat: { visites: 1 } }) && A.aideInstallationVisible({ plateforme: 'iphone', etat: { visites: 2 } }), 'pas à la 1re ouverture, oui à la 2e');
-  dit(!A.aideInstallationVisible({ plateforme: 'iphone', etat: { visites: 5, vue: '2026-11-11' } }) && !A.aideInstallationVisible({ plateforme: 'iphone', etat: { visites: 5 }, guideFerme: true }), 'déjà vue, ou guide fermé ⇒ jamais');
+  // (22 déc., lot accueil-iphone) Chrome sur iPhone : l'aide en 3 étapes, la 1re (« Ouvre VRM dans Safari ») à faire ; iPad ⇒ rien.
+  dit(A.plateformeInstallation({ ua: CRIOS }) === 'iphone-autre' && A.plateformeInstallation({ ua: CRIOS, installee: true }) === null && A.plateformeInstallation({ ua: IPAD }) === null, 'Chrome sur iPhone ⇒ aide « ouvre dans Safari » ; installée ⇒ rien ; iPad ⇒ rien');
+  const et = (p) => A.etapesInstallation(p).map((e) => e.cle + (e.fait ? ':fait' : '')).join(',');
+  dit(et('iphone') === 'safari:fait,partager,ecranAccueil' && et('iphone-autre') === 'safari,partager,ecranAccueil' && et('android') === '' && et(null) === '', 'trois étapes : Safari (fait dans Safari) → Partager → Sur l\'écran d\'accueil');
+  // (23 déc., lancement — Julien : « une fois, ça ne revient jamais ») l'ordinateur aussi (le bouton du navigateur) ; après SON
+  // premier geste réussi ; UNE fois par COMPTE (sa ligne `vrm_installer_app`, écrite AVANT d'être montrée). Banc : installer-vrm.
+  dit(A.plateformeInstallation({ ua: 'Android Chrome', invitePrete: true, tactile: true }) === 'android' && A.plateformeInstallation({ ua: 'Android Chrome', invitePrete: false, tactile: true }) === null && A.plateformeInstallation({ ua: 'X11 Chrome', invitePrete: true, tactile: false }) === 'ordinateur' && A.plateformeInstallation({ ua: 'X11 Chrome', invitePrete: false }) === null, 'Android et ordinateur : seulement si le navigateur offre l\'invite');
+  dit(!A.aideInstallationVisible({ plateforme: 'iphone', compte: {}, geste: false }) && A.aideInstallationVisible({ plateforme: 'iphone', compte: {}, geste: true }), 'jamais avant un geste réussi, oui après');
+  dit(!A.aideInstallationVisible({ plateforme: 'iphone', compte: { vue: '2026-11-11' }, geste: true }) && !A.aideInstallationVisible({ plateforme: 'iphone', compte: {}, geste: true, guideFerme: true }), 'déjà montrée à CE compte, ou guide fermé ⇒ jamais');
+  dit(!A.aideInstallationVisible({ plateforme: 'iphone', compte: null, geste: true }) && !A.aideInstallationVisible({ plateforme: 'iphone', compte: undefined, geste: true }), 'sa ligne pas lue ou pas sue ⇒ rien');
   const mem = (() => { const d = {}; return { getItem: (k) => (k in d ? d[k] : null), setItem: (k, v) => { d[k] = String(v); } }; })();
-  A.compterVisite(mem); A.compterVisite(mem); A.noterAideVue(mem); const e = A.compterVisite(mem);
-  dit(e.visites === 2 && !!e.vue && !A.aideInstallationVisible({ plateforme: 'iphone', etat: e }), 'stockage : visites comptées, « vue » définitif');
+  A.noterAideVue(mem, Date.now(), 'u1');
+  dit(A.dejaVueIci('u1', mem) && !A.dejaVueIci('u2', mem), 'le souvenir de l’appareil est PAR COMPTE (un autre compte sur ce téléphone n’est pas « déjà vu »)');
   // 5. sw.js dans un bac à sable
   const SW = fs.readFileSync(path.join(R, 'public', 'sw.js'), 'utf8');
   const bac = (fenetres) => {

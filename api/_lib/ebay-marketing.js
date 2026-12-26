@@ -104,7 +104,7 @@ export function numDeVente({ sku, itemId, debut }, mk) {
   return tot === tard ? tot : '';
 }
 
-export function creerMarketingEbay({ lireDonnee, modifierDonnee, lireReglageVendeur, lireProjetee, accessToken, apresVente, apizOrigin = 'https://apiz.ebay.com',
+export function creerMarketingEbay({ refusBudget = null, lireDonnee, modifierDonnee, lireReglageVendeur, lireProjetee, accessToken, apresVente, apizOrigin = 'https://apiz.ebay.com',
   marketplace = 'EBAY_FR', devise = () => 'EUR', signe = () => null, fetcher = (...a) => fetchAvecDelai(...a), maintenant = () => Date.now() }) {
   const mk = () => (typeof marketplace === 'function' ? marketplace() : marketplace);
   // SES réglages pour CE compte : undefined = pas su (base injoignable).
@@ -148,8 +148,13 @@ export function creerMarketingEbay({ lireDonnee, modifierDonnee, lireReglageVend
     if (j.raison === 'plafond') return echec(`Taux au-dessus de ton plafond (${String(j.plafond).replace('.', ',')} %) — rien n'a été envoyé.`, 409, 'plafond');
     return echec('Taux de promotion entre 2 et 100 % (une décimale).', 400, 'taux');
   }
-  async function promouvoir(b, ctx) { return (await garde(b, ctx)) || apresVente.promouvoir(b, ctx); }
-  async function changerTaux(b, ctx) { return (await garde(b, ctx)) || apresVente.changerTaux(b, ctx); }
+  // (22 déc., lot ebay-complet) puis SON plafond de DÉPENSE du mois (`refusBudget`, api/_lib/ebay-complet.js).
+  const budget = async (ctx) => (refusBudget ? refusBudget(ctx) : null);
+  async function promouvoir(b, ctx) { return (await garde(b, ctx)) || (await budget(ctx)) || apresVente.promouvoir(b, ctx); }
+  // (22 déc., coordinateur) Une campagne qui tourne déjà chez eBay n'est JAMAIS arrêtée ni modifiée parce que le plafond manque :
+  // baisser son taux (ou l'arrêter, `arreterpromo`) passe toujours ; seule une HAUSSE (plus de dépense) demande SON plafond.
+  const hausse = (b) => Number(String(b && b.taux).replace(',', '.')) > Number(String(b && b.tauxVu).replace(',', '.'));
+  async function changerTaux(b, ctx) { return (await garde(b, ctx)) || (hausse(b) ? await budget(ctx) : null) || apresVente.changerTaux(b, ctx); }
 
   // ── « Promotion eBay rentable ? » (lecture seule) ───────────────────────
   async function json(url, token) {

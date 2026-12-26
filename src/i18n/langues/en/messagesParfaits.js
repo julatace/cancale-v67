@@ -33,7 +33,7 @@ export default {
   "mparf.contre.sansPlancher": "No floor known for this pair (no minimum price, no purchase price).",
   "mparf.contre.sansPlancher.art": "No floor known for this item (no minimum price, no purchase price).",
   "mparf.contre.de.mini": "your minimum price",
-  "mparf.contre.de.achat": "purchase + 10%",
+  "mparf.contre.de.achat": "your general rule",
   "mparf.contre.de.aucun": "none",
   "mparf.contre.forcer": "I still want to propose this price below my floor",
   "mparf.contre.forcerSans": "I want to propose this price with no known floor",

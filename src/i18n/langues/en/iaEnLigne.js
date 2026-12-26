@@ -14,4 +14,5 @@ export default {
   "iaEnLigne.admin.depense": "{d} of {p}",
   "iaEnLigne.admin.arrete": "Cap reached: online AI is stopped",
   "iaEnLigne.admin.inhabituel": {"one": "{n} account with unusual use", "other": "{n} accounts with unusual use"},
+  "iaEnLigne.sansIa": "Your plan has no AI, not even Chrome’s",
 };

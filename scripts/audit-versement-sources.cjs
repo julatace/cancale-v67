@@ -209,7 +209,8 @@ function regle(nom, f) {
     dit(!/veille\.versement\./.test(vj) && !/versement-30j/.test(vj), '4. (5.390) Ma journée ne dit plus « ventes à dater » ni son geste');
     const tout = Object.values(F).map((x) => (typeof x === 'object' ? Object.values(x).join(' ') : x)).join(' ');
     dit(!/encaiss/i.test(tout), '4. jamais « encaissé » (§5)');
-    dit(['en', 'es', 'it', 'de'].every((l) => { const t = lire(`src/i18n/langues/${l}/journee.js`) + lire(`src/i18n/langues/${l}/compta.js`); return ['veille.versement.titre', 'veille.versement.pourquoiN', 'compta.dontConversation', 'compta.environHeuresVinted', 'compta.releveAVerifier', 'compta.releveDesaccord'].every((k) => t.includes(`"${k}"`)); }), '4. les textes neufs existent dans les 5 langues');
+    // (24 déc., train app 7) « veille.versement.pourquoiN » n'était lue nulle part : retirée par le nettoyage des clés.
+    dit(['en', 'es', 'it', 'de'].every((l) => { const t = lire(`src/i18n/langues/${l}/journee.js`) + lire(`src/i18n/langues/${l}/compta.js`); return ['veille.versement.titre', 'compta.dontConversation', 'compta.environHeuresVinted', 'compta.releveAVerifier', 'compta.releveDesaccord'].every((k) => t.includes(`"${k}"`)); }), '4. les textes neufs existent dans les 5 langues');
   });
 
   // ── 5. Le câblage ──

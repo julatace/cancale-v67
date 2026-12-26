@@ -12,11 +12,12 @@
 //     une zone `role="status"`/`aria-live` de la feuille porte son texte, et l'arbre d'accessibilité de Chrome (CDP) le contient.
 //  I. LES GESTES PRINCIPAUX AU CLAVIER SEUL (1512) : depuis le haut de la page, Tab atteint puis Entrée FAIT : imprimer les
 //     bordereaux (Colis), ouvrir un article (Annonces), republier (Annonces, filtre « à republier »), ouvrir une conversation
-//     (Messages) — et le focus suit (dans l'aperçu, la fiche, le fil).
+//     (Messages) — et le focus suit (dans l'aperçu, la fiche, le fil). ⚠️ (23 déc.) Leboncoin et Vestiaire sont « Arrive bientôt »
+//     (fermés, aucune annonce) : leurs gestes d'ouverture au clavier sont retirés jusqu'à leur réouverture.
 //  J. MOUVEMENT RÉDUIT (WCAG 2.3.3, `prefers-reduced-motion: reduce`) : une fois l'écran posé, aucune animation sans fin
 //     visible (reflet, roue, pulsation) ne tourne, sur chaque écran principal et dans une feuille ouverte.
 //  BANC_MUTATION=nom|piege|retour|annonce : la PREUVE que le contrôle sait échouer (la page est sabotée après son ouverture).
-//  BANC_PORT, BANC_DIST, BANC_CAPTURES, BANC_LARGEUR=390|1512, BANC_SEUL=G,H,I,J (une ou plusieurs), BANC_CPU=n (H ralenti).
+//  BANC_PORT, BANC_DIST, BANC_CAPTURES, BANC_LARGEUR=390|1512, BANC_SEUL=G,H,I,J (une ou plusieurs), BANC_CPU=n (H ralenti), BANC_GESTES=id,id (I : quelques gestes).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const A = require('./_a11y.cjs');
@@ -158,6 +159,11 @@ async function main() {
         suite: async (pg) => { await pg.waitForTimeout(500); for (let k = 0; k < 12; k++) { if (await pg.evaluate(() => !!(document.activeElement && document.activeElement.matches('[data-tt-filtre-choix="dort:arepublier"]')))) break; await pg.keyboard.press('ArrowDown'); } await pg.keyboard.press('Enter'); await pg.waitForTimeout(1200); },
         // Le choix fait (la vue « à republier ») et le focus PAS perdu sur <body> (le menu fermé par le choix le rend).
         fait: () => { const a = document.activeElement; return { fait: !!document.querySelector('[data-eg-ecran][data-eg-etat="arepublier"]'), focus: !!(a && a !== document.body && a.getClientRects().length), actif: a ? a.tagName + '.' + String(a.className).slice(0, 30) : '' }; } },
+      // ⚠️ (23 déc., navigation « comme Boursorama » — CLAUDE.md §3 « Leboncoin, Vestiaire ») Leboncoin et Vestiaire sont FERMÉS aux
+      // vendeurs (« Arrive bientôt » : l'écran Bientôt, aucune liste d'annonces, `audit-sites-bientot`). Le parcours « ouvrir une annonce
+      // Leboncoin/Vestiaire au clavier » n'existe donc plus : il n'y a aucune annonce de ces sites à atteindre. On l'a RETIRÉ ici (plutôt
+      // que d'affirmer une fiche qui ne s'ouvre pas) ; l'ouverture d'une annonce au clavier reste prouvée par le geste Vinted « article »
+      // ci-dessus. À rétablir le jour où ces sites rouvrent (une annonce de nouveau publiable).
       // Messages (ordinateur, liste + fil côte à côte) : Entrée ouvre le fil, et le Tab suivant entre DANS le fil (son en-tête, ses gestes).
       { id: 'conversation', nom: 'ouvrir une conversation (Messages)', tab: 'messages', attente: 8000, cible: '.vrm-main button', texte: 'acheteur_banc',
         suite: async (pg) => { await pg.keyboard.press('Tab'); await pg.waitForTimeout(300); },
@@ -165,8 +171,9 @@ async function main() {
     ];
     for (const G of GESTES) {
       if (saute('I') || (process.env.BANC_LARGEUR && process.env.BANC_LARGEUR !== '1512')) break;
+      if (process.env.BANC_GESTES && !process.env.BANC_GESTES.split(',').includes(G.id)) continue;   // (17 déc.) BANC_GESTES=leboncoin,vestiaire : quelques gestes seulement (par défaut : tous)
       await essaie(`🖥️ I ${G.nom}`, async () => {
-        const { pg, ctx, errs } = await A.ouvrir(b, { largeur: 1512, sombre: true, tab: G.tab, attente: G.attente || 7000 });
+        const { pg, ctx, errs } = await A.ouvrir(b, { largeur: 1512, sombre: true, tab: G.tab, url: G.url, attente: G.attente || 7000 });
         // (24 déc.) L'écran Colis (bordereaux + PDF, le plus lourd) peut mettre jusqu'à ~12 s à monter sa barre quand la CI
         // lance 3 bancs à la fois (mesuré : le bouton « Imprimer » présent à 8–12 s) : la marche au clavier partait, à l'`attente`
         // FIXE de 8 s, AVANT que le bouton soit dans le DOM — un faux « pas atteint en 120 Tab ». On ATTEND donc que la cible

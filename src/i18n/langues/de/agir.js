@@ -1,5 +1,6 @@
 // de · « Agir seulement si l'extension est connectée » (24 nov.) — docs/passation/2026-11-24-agir-si-connecte.md
 export default {
+  "agir.raison.offre": "Aus der Ferne ist ab dem Angebot für 9,99 € enthalten: nichts wurde gesendet",
   "agir.raison.site": "Aktion hier nicht erlaubt",
   "agir.raison.geste": "Aktion hier nicht erlaubt",
   "agir.raison.compte": "Unbekanntes Konto: nichts wird gesendet",
@@ -43,10 +44,8 @@ export default {
   "agir.lbc.sansRetour": "Nicht rückgängig: die Anzeige verschwindet von Leboncoin.",
   "agir.lbc.supprimerOui": "Ja, von Leboncoin löschen",
   "agir.lbc.publier": "Auf Leboncoin veröffentlichen",
-  "agir.favoris.lancer": "An Favoriten senden",
   "agir.favoris.titre": "Den Favoriten von {compte} schreiben?",
   "agir.favoris.desc": "Mit deinen Einstellungen, an noch nicht kontaktierte Favoriten.",
-  "agir.favoris.oui": "Ja, senden",
   "agir.vacances.on": "Urlaubsmodus an",
   "agir.vacances.off": "Urlaubsmodus aus",
   "agir.creer.sur": { one: "{n} Entwurf auf {compte} erstellen", other: "{n} Entwürfe auf {compte} erstellen" },
@@ -102,7 +101,7 @@ export default {
   "beau.pris": "Wird gesendet…",
   "beau.envoye": "Gesendet",
   "beau.echec": "Fehlgeschlagen",
-  "beau.reessayer": "Erneut senden",
+  "beau.reessayer": "Erneut versuchen",
   "beau.doute": "Unsicher · vor Wiederholung prüfen",
   "beau.perime": "In 24 h nicht gesendet",
   "beau.annule": "Abgebrochen",
@@ -114,7 +113,6 @@ export default {
   "beau.offre.acceptation": "Wird angenommen…",
   "beau.offre.refus": "Wird abgelehnt…",
   "beau.offre.miniOk": "Minimum erreicht",
-  "beau.envoi.aria": "Deine Nachricht, {etat}",
   // (5 déc., ext. 5.553) compte restreint / suspendu / bloqué par Vinted — src/agir/peutAgir.js
   "agir.raison.compte-restreint": "Vinted hat {compte} bis {date} eingeschränkt: kein Verkauf, keine Änderung",
   "agir.raison.compte-restreint-sans-date": "Vinted hat {compte} eingeschränkt: kein Verkauf, keine Änderung",

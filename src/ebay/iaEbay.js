@@ -19,7 +19,7 @@
 //   · un LITIGE (retour, remboursement, pas reçu, faux, cassé…) ou une conversation SUSPECTE (lien, e-mail, téléphone,
 //     paiement hors eBay) ⇒ AUCUNE réponse automatique : à Julien, raison dite ;
 //   · une mesure, un défaut, une matière, une date ne sont dits que s'ils sont ÉCRITS dans la fiche ; sinon à Julien ;
-//   · un montant n'est jamais sous le plancher (prix mini, sinon achat + 10 %, `plancherEbay`) ; la phrase d'une
+//   · un montant n'est jamais sous le plancher (prix mini, sinon ta règle générale, `plancherEbay`) ; la phrase d'une
 //     contre-offre ne dit QUE le montant de la contre-offre ; celle d'une offre aux observateurs, aucun montant (eBay
 //     affiche la remise lui-même) ;
 //   · jamais Accept ni Decline : la contre-offre reste l'Action « Counter » (api/_lib/ebay-automatismes.js) ;
@@ -161,11 +161,15 @@ const CONTRE = {
   palier: { fr: 'Je peux vous la laisser à {m}.', en: 'I can let it go for {m}.', es: 'Puedo dejárselo en {m}.', it: 'Posso lasciarlo a {m}.', de: 'Ich kann ihn Ihnen für {m} lassen.' },
   finale: { fr: 'Je peux descendre à {m}, ce sera mon minimum.', en: 'I can go down to {m}, that will be my minimum.', es: 'Puedo bajar a {m}, será mi mínimo.', it: 'Posso scendere a {m}, sarà il mio minimo.', de: 'Ich kann auf {m} runtergehen, das ist mein Minimum.' },
 };
-const montantTexte = (c, l) => { const e = c / 100; const t = Number.isInteger(e) ? String(e) : e.toFixed(2); return (l === 'en' ? '€' + t : (l === 'fr' || l === 'de' || l === 'es' || l === 'it' ? t.replace('.', ',') + ' €' : t + ' €')); };
-export function phraseContreOffre({ contreC, plancherC, finale = false, langue = 'fr', profil = 'cordial' } = {}) {
+// (24 déc., ebay-finitions2, point 26) Le symbole de la DEVISE de l'offre (« £90 » pour l'acheteur d'eBay.co.uk) : euros et
+// livres seulement ; une autre devise ⇒ aucune phrase (jamais un montant faux à ses yeux).
+const SYMBOLE = { EUR: '€', GBP: '£' };
+const montantTexte = (c, l, devise = 'EUR') => { const e = c / 100; const t = Number.isInteger(e) ? String(e) : e.toFixed(2); const sy = SYMBOLE[devise]; return (l === 'en' ? sy + t : (l === 'fr' || l === 'de' || l === 'es' || l === 'it' ? t.replace('.', ',') + ' ' + sy : t + ' ' + sy)); };
+export function phraseContreOffre({ contreC, plancherC, finale = false, langue = 'fr', profil = 'cordial', devise = 'EUR' } = {}) {
   if (!(Number.isInteger(contreC) && contreC > 0 && Number.isInteger(plancherC) && plancherC > 0 && contreC >= plancherC)) return '';
+  if (!SYMBOLE[devise]) return '';
   const l = langueDe(langue);
-  const s = (SALUT[l] + ', ' + CONTRE[finale ? 'finale' : 'palier'][l].replace('{m}', montantTexte(contreC, l)) + (profilDe(profil) === 'chaleureux' ? ' ' + MERCI.chaleureux[l] : '')).trim();
+  const s = (SALUT[l] + ', ' + CONTRE[finale ? 'finale' : 'palier'][l].replace('{m}', montantTexte(contreC, l, devise)) + (profilDe(profil) === 'chaleureux' ? ' ' + MERCI.chaleureux[l] : '')).trim();
   const e = contreC / 100;
   return filtreSortieEbay(s, { nombres: [Number.isInteger(e) ? String(e) : e.toFixed(2)], max: PHRASE_CONTRE_MAX }) || '';
 }

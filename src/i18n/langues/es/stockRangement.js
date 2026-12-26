@@ -14,8 +14,6 @@ export default {
   "sr.ici.plein": "No queda ningún hueco libre: elige otro sitio o añade un mueble.",
   "sr.ici.aucunMeuble": "Aún no hay muebles: añade el primero para guardar.",
   "sr.choix.meubles": "Muebles",
-  "sr.case.prise": "N.º {num} — fila {r}, columna {c}",
-  "sr.case.libre": "Hueco libre — fila {r}, columna {c}",
   "sr.choix.aide": "Toca el hueco donde lo dejas. Un hueco ocupado te pregunta qué hacer.",
   "sr.ici.ranger": "Guardar aquí",
   "sr.choix.autre": "Otro sitio",
@@ -58,8 +56,6 @@ export default {
   "sr.lancerCourt": "Guardar {n}",
   "sr.seg.label": "Ver el stock",
   "sr.seg.places": "Sitios",
-  "sr.groupe.aRanger": "Por guardar",
-  "sr.groupe.rangees": "En un hueco",
   "sr.liste.plus": "Ver {n} más",
   "sr.reponse.fiche": "Todo sobre este n.º",
   "sr.etat.aConf": {

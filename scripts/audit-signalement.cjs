@@ -87,7 +87,7 @@ const JETONS = { 'j.julien.x': { id: JULIEN, email: 'editeur@vrm.exemple.test' }
 
 // ── Le jeu inventé RICHE : tout ce qui ne doit JAMAIS sortir ─────────────────
 const SECRETS = {
-  pseudo: 'julatace3535', acheteur: 'marie_dupont75', emailCorps: 'vendeuse.secrete@exemple.test', emailTexte: 'perso.julien@exemple.test',
+  pseudo: 'vendeurx_c', acheteur: 'marie_dupont75', emailCorps: 'vendeuse.secrete@exemple.test', emailTexte: 'perso.julien@exemple.test',
   emailSession: 'client.a@exemple.test', titre: 'Nike Dunk Low Panda T42', prix: '87,50', tx: '18273645501', iban: 'FR7630006000011234567890189',
   jwt: 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJiYW5jLXNlY3JldCJ9.c2lnbmF0dXJlLWJhbmM', tel: '06 12 34 56 78', adresse: '12 rue des Lilas', code: 'RETRAIT-9F3K',
   uuidAutre: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', cle: 'sk_live_bancbancbancbanc',
@@ -106,7 +106,7 @@ const corpsRiche = () => ({
   main: { vinted_account_labels: { 1: SECRETS.pseudo } },
 });
 // (8 nov.) + l'appareil, la connexion, l'état de l'écran, les lectures et la capture schématique (audit-aide-signalement).
-const CHAMPS = ['texte', 'ecran', 'ecranAvant', 'version', 'extension', 'navigateur', 'ecranTaille', 'plantages', 'appareil', 'systeme', 'enLigne', 'theme', 'etatEcran', 'lectures', 'plan'];
+const CHAMPS = ['texte', 'ecran', 'ecranAvant', 'version', 'extension', 'navigateur', 'ecranTaille', 'plantages', 'appareil', 'systeme', 'enLigne', 'theme', 'etatEcran', 'lectures', 'plan', 'offre', 'extEtat', 'capture']   // (21 déc., emails-signaler) + l'offre, l'état de l'extension (mots fermés), la capture (image bornée);
 
 // ── La fausse base (forme PostgREST) ─────────────────────────────────────────
 let rows, reglages, journal, pannes;
@@ -361,7 +361,11 @@ const lignesSignalements = () => rows.filter((r) => /^signalement_/.test(r.id));
     // dit-elle ce que la base applique ? (api/_lib/vitrine-acces.js, gardé 30 s comme le reste.)
     const reglage = lu0.filter((j) => /\/rest\/v1\/vrm_reglages\?cle=eq\.abonnement_obligatoire&select=valeur&limit=1$/.test(j.url));
     dit(reglage.length <= 1, 'le réglage de l’accès : une fois au plus, une valeur', reglage.map((x) => x.url));
-    const lu = lu0.filter((j) => !sondes.includes(j) && !captures.includes(j) && !reglage.includes(j));
+    // (24 déc., ebay-quota) et le compteur du quota eBay de tout VRM (`ebay_tokens_quota_app`, neutre, limit=1, PROJETÉ) : aucune
+    // donnée d'un vendeur, une ligne bornée.
+    const quota = lu0.filter((j) => /[?&]id=eq\.ebay_tokens_quota_app(&|$)/.test(j.url));
+    dit(quota.length <= 1 && quota.every((j) => j.url.includes(`owner=eq.${NEUTRE}`) && /[?&]limit=1(&|$)/.test(j.url) && !/select=data(&|$)/.test(decodeURIComponent(j.url))), 'le compteur du quota eBay : une fois au plus, chez le neutre, une ligne, projetée', quota.map((x) => x.url));
+    const lu = lu0.filter((j) => !sondes.includes(j) && !captures.includes(j) && !reglage.includes(j) && !quota.includes(j));
     dit(sondes.length <= 1 && sondes.every((j) => j.url.includes(`owner=eq.${NEUTRE}`) && /[?&]limit=1(&|$)/.test(j.url)), 'la ligne des sondes : une fois au plus, chez le neutre, une ligne', sondes.map((x) => x.url));
     dit(lu.length === 1 && lu[0].url.includes(`owner=eq.${NEUTRE}`) && /select=id,at:data->>at,etat:data->>etat/.test(lu[0].url) && !/select=data(&|$)/.test(lu[0].url), 'UNE lecture courte : deux scalaires du collecteur, chez le neutre (jamais `select=data`)', lu.map((x) => x.url));
     const fuite = Object.entries(SECRETS).filter(([, v]) => JSON.stringify(c).includes(v));

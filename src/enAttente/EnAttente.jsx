@@ -16,6 +16,8 @@ import { tr } from '../i18n/index.js';
 import { dossierEnAttente, descriptionAvecReference, texteReference, itemIdDuLien, repondre, CLE_FICHES, CLE_REPONSES, CLE_MARQUER,
   produitVcDuLien, lienVcEnAttente, propositionsAutresSites, etatsSitesFiche, SITES_EA, fichesOuvertes, liaisonsParMarque } from '../enAttente.js';
 import { originesReprise, annoncesAReprendre, fichesDeReprise, annoncesEnDouble } from './reprise.js';
+import { propositionsRepublier, libelleRepublier, prendreRepublierAilleurs } from './republierAilleurs.js';   // (24 déc.) republier sur un autre compte
+import { CLE_ROLES_COMPTES } from '../rolesComptes.js';
 import { useComptesBloques } from '../compteBloqueEtat.js';   // (29 nov., en-attente-3) les comptes bloqués PROUVÉS (src/compteBloque.js)
 import { LogoSite } from '../natif/LogoSite.jsx';   // (29 nov., en-attente-2) le logo de chaque site sur la fiche
 import { lireAConfirmer, ecouterAConfirmer } from './store.js';
@@ -35,7 +37,14 @@ import { partir, issueTache, NOM_SITE_VOYAGE } from '../natif/voyage.js';   // (
 import { relierDeux } from '../natif/relier-anim.js';   // (3 déc., animations-voyage) deux articles qui se relient, après l'écriture
 import './en-attente.css';
 // (21 déc., nouvel-article) le parcours guidé de « Nouvel article » : étapes, analyse animée, tous les champs.
-import { Etapes, Analyse, ChampsDetails, ChampsPrix, Proposition } from './FicheGuidee.jsx';
+import { Etapes, ChampsDetails, ChampsPrix } from './FicheGuidee.jsx';
+// (23 déc., nouvel-article-anime) le robot qui remplit sous ses yeux, la galerie de toutes les photos, le brouillon qui reprend.
+import SourcesPhotos from './SourcesPhotos.jsx';
+import { NePlusDemander, ConfirmerPrix } from './QuestionPrix.jsx';   // (23 déc., article-pilote) ; (24 déc., ia-prix-propose) « Publier à ce prix ? »
+import { validerPrixIA, confirmationPrix, publicationPermise } from '../publier/prixIA.js';   // (24 déc.) le prix choisi par l'IA, confirmé avant de publier
+import { Galerie, BarreRobot } from './Remplissage.jsx';
+import { fileRobot, prochainChamp, rythme } from './robotRemplit.js';
+import { lireBrouillon, ecrireBrouillon, effacerBrouillon, brouillonUtile, garderPhotos, lirePhotos } from './brouillonNa.js';
 import { fourchetteVue, texteAPublier, motsDeLigne } from '../publier/annonceVinted.js';
 import PublierMain from '../publier/PublierMain.jsx';
 import FinPublication from '../publier/FinPublication.jsx';   // (22 déc.) « dès que mon ordinateur est connecté », programmer, à la main
@@ -47,7 +56,9 @@ import { deciderDefaut, incoherenceEtat, defautsEnAttente, phrasesGardees } from
 import { planAnnonce, vueApresAnalyse } from '../publier/autonomie.js';
 import { prixDepart } from '../publier/prixDepart.js';
 import { publierSeulDansOffre, publierSeulAllume, decisionPublierSeul, provenances, noterJournalSeul, CLE_JOURNAL_SEUL } from '../publier/publierSeul.js';   // (22 déc. soir) « Publier tout seul »
-import { lireReglagesPublier, CLE_PUBLIER_REGLAGES } from '../publier/reglagesPublier.js';
+import { lireReglagesPublier, changerReglagePublier, CLE_PUBLIER_REGLAGES } from '../publier/reglagesPublier.js';
+import { noterAccordPrix, proposerNePlusDemander, prixPoseSeulPermis, ouiVautPour } from '../publier/prixAccord.js';   // (23 déc., article-pilote) « Tu es d'accord avec ce prix ? »
+import { reglageDetourage, detourerPhoto } from './detourParcours.js';   // (23 déc., article-pilote) le détourage local, SON choix
 import { abonnementPublie } from '../abonnement/etatAbonnement.js';
 import { conseilPhoto, mesurerImage } from '../publier/guidePhoto.js';
 import { CLE_ACCOMPAGNEMENT, premiereFois as premiereFoisAcc, noterAccVu } from '../publier/publierMain.js';
@@ -186,6 +197,10 @@ export default function DossierEnAttente({ deps = null, seul = false, onFermerSe
   const sous = enAttenteConf.length ? tr('ea.rangee.aConfirmer', { n: enAttenteConf.length }) : nBloques ? tr('ea.rangee.bloque', { n: nBloques })
     : d['pas-vue'].length ? tr('ea.rangee.pasVues', { n: d['pas-vue'].length }) : total ? tr('ea.rangee.aPoster', { n: d['a-poster'].length }) : '';   // (8 déc., moins-de-phrases) vide ⇒ le titre seul (avant : « Crée l’article, poste-le du téléphone »)
   if (seul) return <Dossier M={M} ouvert={ouvert} onFermer={() => { setOuvert(false); if (onFermerSeul) onFermerSeul(); }} d={d} conf={enAttenteConf} etat={etat} maj={maj}/>;
+  // (12 déc., onglets-justes P20 — « En attente de publication › » au-dessus de « Rien à publier ») Rien en attente, rien à
+  // confirmer, aucun compte bloqué : la rangée ne dit rien et n'ouvre qu'un dossier vide — elle se tait (le nouvel article
+  // se crée par « Publier un article » et le « + »).
+  if (!total && !nBloques && !enAttenteConf.length && !ouvert) return null;
   // (8 déc., maquette v3 de Julien) Au téléphone : UNE ligne d'alerte v3 — « 4 en attente · compte bloqué · Voir › » — à la place de
   // la rangée ; le dossier (la feuille) est le même. L'ordinateur garde la rangée.
   if (!ordiEA) return (
@@ -216,13 +231,32 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj, rouvrir = '', onRouv
   // des reprises (« Annonces en double »). Pas su ⇒ rien.
   const cb = (M.useComptesBloques || useComptesBloques)();
   const [reprise, setReprise] = React.useState('');
+  const [ouInit, setOuInit] = React.useState(null);   // (24 déc., compte-bloque-republier) la cible pré-remplie de la reprise
   const [noms, setNoms] = React.useState({});
+  const [comptesL, setComptesL] = React.useState(undefined);   // les comptes Vinted reliés : undefined en cours · null pas su · liste
   React.useEffect(() => { if (!ouvert) return undefined; let vivant = true;
-    import('./sites.js').then((m) => m.lireComptesVintedEA(M)).then((l) => { if (vivant && Array.isArray(l)) setNoms(Object.fromEntries(l.map((c) => [String(c.uid), c.nom]))); }, () => {});
+    import('./sites.js').then((m) => m.lireComptesVintedEA(M)).then((l) => { if (!vivant) return; setComptesL(Array.isArray(l) ? l : null); if (Array.isArray(l)) setNoms(Object.fromEntries(l.map((c) => [String(c.uid), c.nom]))); }, () => { if (vivant) setComptesL(null); });
     return () => { vivant = false; }; }, [ouvert]); // eslint-disable-line react-hooks/exhaustive-deps
   const labels = M.load('vinted_account_labels', {}) || {};
   const nomDe = (uid) => labels[uid] || noms[uid] || tr('ea.bloque.compteN', { uid });
   const bloques = [...(cb && cb.bloques instanceof Set ? cb.bloques : [])].sort();
+  // (24 déc., compte-bloque-republier — Julien : « quand ton compte est bloqué, propose de republier toutes les annonces sur un autre
+  // compte ») Bloqué, restreint ou suspendu ET un autre compte vendeur relié ⇒ UN geste « Republier mes N annonces sur X » qui ouvre
+  // la reprise pré-remplie (src/enAttente/republierAilleurs.js). Aucun autre compte ⇒ pas de geste (un bloqué garde « Reprendre »).
+  const props = propositionsRepublier({ etats: cb && cb.etats, comptes: Array.isArray(comptesL) ? comptesL.map((c) => ({ ...c, nom: labels[c.uid] || c.nom })) : comptesL,
+    caches: M.load('vinted_accounts_hidden', []) || [], roles: M.load(CLE_ROLES_COMPTES, {}) || {} });
+  const propDe = Object.fromEntries(props.map((p) => [p.uid, p]));
+  const horsService = [...new Set([...bloques, ...props.map((p) => p.uid)])].sort();
+  const [nAilleurs, setNAilleurs] = React.useState({});   // { [uid]: nombre d'articles repris (même règle que la feuille) | null pas su }
+  const cleProps = props.map((p) => p.uid).join(',');
+  React.useEffect(() => { if (!ouvert || !cleProps) return undefined; let vivant = true;
+    import('./sites.js').then((m) => Promise.all(cleProps.split(',').map((uid) => m.lireAnnoncesCompteEA(M, uid, { pages: false }).then((x) => [uid, x], () => [uid, null]))))
+      .then((l) => { if (!vivant) return; const ouv = fichesOuvertes(M.load(CLE_FICHES, {}) || {}); const nums = M.load('vinted_annonce_numeros', {}) || {};
+        setNAilleurs(Object.fromEntries(l.map(([uid, x]) => [uid, x && Array.isArray(x.presentes) ? annoncesAReprendre({ annonces: x.presentes, numeros: nums, pages: null, ouvertes: ouv }).filter((a) => !a.raison).length : null]))); }, () => {});
+    return () => { vivant = false; }; }, [ouvert, cleProps]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Le geste de la carte de la coque (src/CompteBloque.jsx) : la reprise s'ouvre seule, pré-remplie, une fois.
+  React.useEffect(() => { if (!ouvert) return; const dm = prendreRepublierAilleurs(); if (dm) { setOuInit(dm.cible ? { site: 'vinted', compte: dm.cible } : null); setReprise(dm.uid); } }, [ouvert]);
+  const ouvrirReprise = (uid) => { const p = propDe[uid]; setOuInit(p && p.cible ? { site: 'vinted', compte: p.cible } : null); setReprise(uid); };
   const repris = new Set(Object.values(etat.neuves).filter((f) => f && f.reprise && f.reprise.uid).map((f) => String(f.reprise.uid)));
   const actifs = Object.entries((cb && cb.etats) || {}).filter(([uid, e]) => e && e.etat === 'actif' && repris.has(String(uid))).map(([uid]) => uid).sort();
   const [fiche, setFiche] = React.useState(null);
@@ -275,7 +309,7 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj, rouvrir = '', onRouv
       valeur={f.prix ? eur(f.prix) : null} vignette={<Vignette src={vig(f)} taille={44}/>} fin="chevron" onClick={() => (pe && !pe.prete ? ouvrirSurChamp(f, pe.premier) : setFiche(f))}
       attrs={{ 'data-ea-fiche': f.numero, 'data-ea-etat': f._etat || '', 'data-ea-publication': rs || undefined, 'data-ea-pret': pe ? (pe.prete ? '1' : pe.premier) : undefined }}/>
   ); };
-  const dossierVide = !conf.length && !toutes.length && !bloques.length;
+  const dossierVide = !conf.length && !toutes.length && !horsService.length;
   return (
     <>
       {/* (14 déc., audit visuel #16) Dossier VIDE : la feuille prend la hauteur de son contenu (« Aucun article en attente » + « Nouvel
@@ -283,11 +317,15 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj, rouvrir = '', onRouv
       <Feuille key={dossierVide ? 'vide' : 'plein'} ouverte={ouvert} onFermer={onFermer} titre={tr('ea.titre')} detente={dossierVide ? 'auto' : 'pleine'} attrs={{ 'data-ea-feuille': '', 'data-ea-vide': dossierVide ? '' : undefined }}
         pied={<>{dit ? <p className="ea-dit" role="status" key={dit.id} data-ea-dit="">{dit.message}</p> : null}
           <Bouton variante="plein" large icone={<Glyphe nom="plus" taille={20}/>} onClick={() => setCreer(true)} attrs={{ 'data-ea-nouveau': '' }}>{tr('ea.nouveau')}</Bouton></>}>
-        {bloques.length ? <>
-          <Groupe titre={tr('ea.bloque.titre')} attrs={{ 'data-ea-bloques': String(bloques.length) }}>
-            {bloques.map((uid) => <Rangee key={uid} icone={<Glyphe nom="lock" taille={22}/>} titre={tr('ea.bloque.reprendreCourt', { nom: nomDe(uid) })} sousTitre={tr('ea.bloque.sousCourt')} ton="ambre" fin="chevron"
-              onClick={() => setReprise(uid)} attrs={{ 'data-ea-reprendre': uid }}/>)}
-          <Pourquoi>{tr('ea.bloque.pied')}</Pourquoi></Groupe>
+        {horsService.length ? <>
+          <Groupe titre={tr(props.length ? 'ea.autreCompte.groupe' : 'ea.bloque.titre')} attrs={{ 'data-ea-bloques': String(horsService.length) }}>
+            {horsService.map((uid) => { const p = propDe[uid];
+              if (!p) return <Rangee key={uid} icone={<Glyphe nom="lock" taille={22}/>} titre={tr('ea.bloque.reprendreCourt', { nom: nomDe(uid) })} sousTitre={tr('ea.bloque.sousCourt')} ton="ambre" fin="chevron"
+                onClick={() => ouvrirReprise(uid)} attrs={{ 'data-ea-reprendre': uid }}/>;
+              const n = nAilleurs[uid]; const lib = libelleRepublier({ n: typeof n === 'number' ? n : null, cibles: p.cibles });
+              return <Rangee key={uid} icone={<Glyphe nom="restore" taille={22}/>} titre={tr(lib.cle, lib.params)} sousTitre={tr('ea.autreCompte.sous.' + p.sorte, { nom: nomDe(uid) })} ton="ambre" fin="chevron"
+                onClick={() => ouvrirReprise(uid)} attrs={{ 'data-ea-reprendre': uid, 'data-ea-republier-ailleurs': uid, 'data-ea-autre-cible': p.cible || '*', 'data-ea-autre-n': typeof n === 'number' ? String(n) : '' }}/>; })}
+          <Pourquoi>{tr(props.length ? 'ea.autreCompte.pied' : 'ea.bloque.pied')}</Pourquoi></Groupe>
         </> : null}
         {ouvert && actifs.length ? <EnDouble M={M} uids={actifs} etats={cb.etats} nomDe={nomDe}/> : null}
         {conf.length ? <Groupe titre={tr('ea.g.aConfirmer')} attrs={{ 'data-ea-g': 'a-confirmer' }}>
@@ -312,7 +350,7 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj, rouvrir = '', onRouv
         {dossierVide ? <Vide icone={<Glyphe nom="box" taille={40}/>} phrase={tr('ea.vide')} detail={tr('ea.videDetailCourt')}/> : null}
       </Feuille>
       <Creer M={M} ouverte={creer} onFermer={() => setCreer(false)} onCree={(f) => { setCreer(false); maj(); setFiche(f); }}/>
-      <Reprendre M={M} uid={reprise} nom={reprise ? nomDe(reprise) : ''} onFermer={() => setReprise('')} onFait={(n) => { setReprise(''); maj(); setDit({ id: Date.now(), message: tr('ea.reprise.fait', { n }) }); }}/>
+      <Reprendre M={M} uid={reprise} ouInitial={ouInit} nom={reprise ? nomDe(reprise) : ''} onFermer={() => setReprise('')} onFait={(n) => { setReprise(''); maj(); setDit({ id: Date.now(), message: tr('ea.reprise.fait', { n }) }); }}/>
       <Article M={M} f={fiche ? (etat.neuves[fiche.id] || fiche) : null} vignette={fiche ? vig(fiche) : ''} etat={etat} onFermer={() => setFiche(null)} maj={maj}
         aConfirmerVinted={!!(fiche && conf.some((x) => (x.candidats || []).some((c) => String(c.fiche.id) === String(fiche.id))))}/>
     </>
@@ -325,10 +363,12 @@ const lireVignettes = (M, numeros) => lireVignettesStudio(M.STUDIO_BASE, M.cleNu
 // ── « REPRENDRE SES ANNONCES » D'UN COMPTE BLOQUÉ (29 nov., en-attente-3, src/enAttente/reprise.js) ──────────────────
 // Chaque annonce encore présente ⇒ un article « En attente » : N° INCHANGÉ, photos d'origine (adresses, telles quelles,
 // aucune marque), titre, description, prix. Il choisit où republier. Rien n'est écrit avant SON toucher (le plein).
-function Reprendre({ M, uid, nom, onFermer, onFait }) {
+// (24 déc., compte-bloque-republier) `ouInitial` : la cible pré-remplie par « Republier mes N annonces sur X » — un choix
+// proposé, qu'il peut changer ; rien n'est écrit avant SON toucher.
+function Reprendre({ M, uid, nom, onFermer, onFait, ouInitial = null }) {
   const [lu, setLu] = React.useState(undefined);
   const [ou, setOu] = React.useState({ site: '', compte: '' });
-  React.useEffect(() => { if (!uid) return undefined; let vivant = true; setLu(undefined); setOu({ site: '', compte: '' });
+  React.useEffect(() => { if (!uid) return undefined; let vivant = true; setLu(undefined); setOu(ouInitial && ouInitial.site ? { site: ouInitial.site, compte: String(ouInitial.compte || '') } : { site: '', compte: '' });
     import('./sites.js').then((m) => m.lireAnnoncesCompteEA(M, uid)).then((x) => { if (vivant) setLu(x || { presentes: null }); }, () => { if (vivant) setLu({ presentes: null }); });
     return () => { vivant = false; }; }, [uid]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!uid) return <Feuille ouverte={false} onFermer={onFermer} titre=""/>;
@@ -429,6 +469,11 @@ export function ChoixOu({ M, ou, onChange, actif = true, sauf = '', titre = '', 
 // « Prendre » ouvre l'appareil de VRM (src/enAttente/Rafale.jsx, repli : l'entrée fichier de l'appareil du téléphone) ; la grille
 // range, retire, met en couverture ; chaque photo montre SON état réel (analyse, marque, enregistrement) jusqu'à la fiche.
 export const marquerActif = (M) => { if (!filigranePermis()) return false; const r = M.load(CLE_MARQUER, null); return r && typeof r === 'object' && 'actif' in r ? !!r.actif : true; };
+// (23 déc., créer-une-annonce) La prise de vue de l'onglet Photos (le Studio, src/atelier/Studio.jsx `Viseur`) — la MÊME, jamais une
+// seconde caméra : chargée au geste seulement.
+const ViseurStudio = lazySur(() => import('../atelier/Studio.jsx').then((m) => ({ default: m.Viseur })));
+const SEUIL_VRAC = 12;   // (23 déc.) au-delà : « Photos en vrac » (plusieurs articles)
+const CHAMPS_CHOIX = ['etat', 'couleur', 'couleur2', 'matiere', 'taille', 'colis'];
 export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil = false, fichiers = null }) {
   // [{ cle, source (Blob/File), apercu (URL), etat, img, empreinte, essai }] — l'état de CHAQUE photo (src/enAttente/Rafale.jsx `GrillePhotos`)
   const [photos, setPhotos] = React.useState([]);
@@ -445,6 +490,15 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const AN0 = { etat: 'avant', mode: 'regles', trouves: [], montres: 0, bilan: null, dit: '', progres: null };
   const [an, setAn] = React.useState(AN0);
   const refAn = React.useRef(0);
+  // (23 déc., nouvel-article-anime — Julien : « le robot qui remplit tout, en continuité », « qu'on puisse interrompre et qu'après
+  // il puisse reprendre ») LE ROBOT : la file des VRAIES valeurs de l'analyse (src/enAttente/robotRemplit.js), écrites une à une
+  // sous ses yeux. `touches` : les champs qu'IL a écrits (jamais réécrits) ; `pause` : il a touché un champ, le robot l'attend.
+  const RB0 = { etat: 'attente', cle: '', texte: '', fait: 0, total: 0, pauseSur: '' };
+  const [rb, setRb] = React.useState(RB0);
+  const refRb = React.useRef({ id: 0, file: [], touches: new Set(), faits: new Set(), refaire: new Set(), ecrits: [], pause: false, pauseSur: '', court: false, fin: null });
+  const refProps = React.useRef({});          // ce que l'analyse a proposé, champ par champ (« Refaire ce champ »)
+  const [reprise, setReprise] = React.useState(false);   // un brouillon a été repris à l'ouverture
+  const refRestaure = React.useRef(false);
   // (22 déc., coût) LA 2e requête de l'IA en ligne (src/iaEnLigne.js `completer`) : gardée ici, lancée seulement par SON toucher.
   const refCompleter = React.useRef(null);
   const [compl, setCompl] = React.useState(null);
@@ -460,6 +514,25 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const [seul, setSeul] = React.useState(null);
   const [seulGo, setSeulGo] = React.useState(false);
   const refEstime = React.useRef(null);
+  // (24 déc., ia-prix-propose — Julien : « l'IA choisit le prix et après ça demande confirmation, juste avant de publier ») `refPrixIA` :
+  // l'estimation de l'IA (src/publier/prixIA.js : { estimation, stats }) ; `confPrix` : la feuille « Publier à ce prix ? » ouverte.
+  const refPrixIA = React.useRef(null);
+  const [confPrix, setConfPrix] = React.useState(false);
+  // (23 déc., article-pilote — Julien : « sauf pour le prix : l'IA demandera "Tu es d'accord avec ce prix ?" ») `refPrixOui` : le prix
+  // sur lequel il a dit « Oui » (un autre prix redemande) ; `refPrixSeul` : le prix posé par VRM sans question (« Valider le prix »
+  // éteint par LUI), noté au journal et sur la fiche ; `nePlus` : « Ne plus te demander ? » proposé (une fois, après 12 accords).
+  const refPrixOui = React.useRef(null);
+  const refPlanSeul = React.useRef(null);
+  const [prixOuvert, setPrixOuvert] = React.useState(false);
+  // (23 déc., article-pilote) L'IDENTITÉ du brouillon pour la porte des annonces IA offertes (une génération par article : la reprise,
+  // « Refaire ce champ », SA saisie ne recomptent pas) — tirée une fois par article, gardée dans le brouillon.
+  const refBid = React.useRef('');
+  const bid = () => { if (!refBid.current) { const a = new Uint8Array(10); try { crypto.getRandomValues(a); } catch (_) { for (let i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256); } refBid.current = [...a].map((x) => x.toString(36).padStart(2, '0')).join('').slice(0, 20); } return refBid.current; };
+  const refPrixSeul = React.useRef(false);
+  const [nePlus, setNePlus] = React.useState(false);
+  // (23 déc., article-pilote) LE DÉTOURAGE, SON choix (interrupteur) : chaque photo détourée ICI, l'original gardé.
+  const [detour, setDetour] = React.useState({ on: false, encours: false, rates: 0 });
+  const refDetour = React.useRef(detour); refDetour.current = detour;
   // (22 déc., Julien : « l'IA fait TOUT seule et ne demande que quand elle bute ») L'ANNONCE AUTONOME : le plan (double lecture),
   // les défauts VUS (jamais écrits sans « Garder »), la vue (« Prêt à publier » sauf la 1re fois ou sur demande), le guide photo.
   const [auto, setAuto] = React.useState({ plan: null, defauts: [], vue: 'pas-a-pas', question: null });
@@ -471,6 +544,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const [fait, setFait] = React.useState(null);      // (global) l'article réservé : { numero, fiche, photosOk }
   const [raison, setRaison] = React.useState('');
   const [sortie, setSortie] = React.useState('');
+  const refExistant = React.useRef(null);              // l'article du Studio repris : SA fiche (son N°, ses photos) — jamais un autre
+  const [existant, setExistant] = React.useState(null);
   const [cam, setCam] = React.useState(false);       // (1er déc., rafale-plus) l'appareil photo de VRM, ouvert
   // (1er déc., rafale-plus — Julien : « une animation où ça analyse et ça modifie les photos jusqu'à la fin du processus ») La
   // préparation montrée pas à pas, sur les VRAIS évènements : `phase` photos → traitement → fin ; `etapes` = le dossier (N°
@@ -493,15 +568,70 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const refPhotos = React.useRef(photos); refPhotos.current = photos;
   const urls = React.useRef(new Set());
   const libererApercus = () => { for (const u of urls.current) { try { URL.revokeObjectURL(u); } catch (_) {} } urls.current.clear(); };
-  const vider = () => { libererApercus(); refFile.current = []; setPhotos([]); setV({ titre: '', marque: '', modele: '', categorie: '', catalogId: '', taille: '', etat: '', couleur: '', couleur2: '', matiere: '', description: '', prix: '', colis: '', sites: {} }); setEtape('photos'); setMarques({}); refAn.current += 1; setAn(AN0); setRaison(''); setOu({ site: '', compte: '' }); setFait(null); setSortie('');
+  // (23 déc.) Le robot s'arrête (fermeture, nouvel article) : sa file se vide, l'analyse qui l'attendait est libérée.
+  const arreterRobot = () => { const R = refRb.current; R.id += 1; R.file = []; R.faits = new Set(); R.touches = new Set(); R.refaire = new Set(); R.ecrits = []; R.pause = false; R.pauseSur = '';
+    const f = R.fin; R.fin = null; if (f) f('annule'); refProps.current = {}; setRb(RB0); };
+  const reinit = () => { refBid.current = ''; refPrixOui.current = null; refPrixIA.current = null; setConfPrix(false); setPrixOuvert(false); refPrixSeul.current = false; setNePlus(false); setDetour({ on: false, encours: false, rates: 0 }); libererApercus(); arreterRobot(); setReprise(false); refExistant.current = null; setExistant(null); refFile.current = []; setPhotos([]); setV({ titre: '', marque: '', modele: '', categorie: '', catalogId: '', taille: '', etat: '', couleur: '', couleur2: '', matiere: '', description: '', prix: '', colis: '', sites: {} }); setEtape('photos'); setMarques({}); refAn.current += 1; setAn(AN0); setRaison(''); setOu({ site: '', compte: '' }); setFait(null); setSortie('');
     setPhase('photos'); setEtapes(null); setAttendMarque(false); refCree.current = null; const r = refReponse.current; refReponse.current = null; if (r) r('ferme'); };
-  React.useEffect(() => { if (!ouverte) { vider(); setCam(false); } }, [ouverte]); // eslint-disable-line react-hooks/exhaustive-deps
+  // `vider` : un NOUVEL article — le brouillon rangé est effacé ; `reinit` (la feuille se ferme) le garde.
+  const vider = () => { reinit(); if (global) effacerBrouillon(); };
+  React.useEffect(() => { if (!ouverte) { reinit(); setCam(false); } }, [ouverte]); // eslint-disable-line react-hooks/exhaustive-deps
   // « Photos » du « + » : l'appareil s'ouvre tout de suite (sinon, sans appareil, la feuille reste sur ses deux gestes).
   React.useEffect(() => { if (ouverte && appareil && cameraPossible()) setCam(true); }, [ouverte, appareil]);
   React.useEffect(() => () => libererApercus(), []); // eslint-disable-line react-hooks/exhaustive-deps
   // « Depuis mes photos » du « + » : les photos choisies arrivent avec l'ouverture (une fois par choix) et la préparation part.
   const refFichiersVus = React.useRef(null);
-  React.useEffect(() => { if (ouverte && Array.isArray(fichiers) && fichiers.length && refFichiersVus.current !== fichiers) { refFichiersVus.current = fichiers; ajouter(fichiers); } }, [ouverte, fichiers]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { if (ouverte && Array.isArray(fichiers) && fichiers.length && refFichiersVus.current !== fichiers) { refFichiersVus.current = fichiers; if (global) effacerBrouillon(); ajouter(fichiers); } }, [ouverte, fichiers]); // eslint-disable-line react-hooks/exhaustive-deps
+  // ── (23 déc., nouvel-article-anime) LE BROUILLON : rangé sur CET appareil à chaque changement (src/enAttente/brouillonNa.js),
+  // repris à l'ouverture de « Nouvel article » (sans nouvelles photos) — les photos, les champs, SES saisies, la file du robot.
+  const refEtat = React.useRef({}); refEtat.current = { etape, marques, an, ou, auto };
+  const refPhotosGardees = React.useRef('');
+  const restaurer = async () => {
+    const b = lireBrouillon(); if (!brouillonUtile(b)) return false;
+    refRestaure.current = true;
+    try {
+      const ph = await lirePhotos(); const par = new Map((ph || []).map((x) => [x.cle, x.blob]));
+      const neuves = (b.ordre || []).filter((cle) => par.get(cle)).map((cle) => { const blob = par.get(cle); const u = URL.createObjectURL(blob); urls.current.add(u); return { cle, source: blob, apercu: u, etat: 'file', essai: 1 }; });
+      refPhotosGardees.current = neuves.map((p) => p.cle).join(',');
+      refPhotos.current = neuves; setPhotos(neuves); refFile.current.push(...neuves.map((p) => ({ cle: p.cle, essai: 1 })));
+      const vv = { ...refV.current, ...(b.v || {}) }; refV.current = vv; setV(vv); setMarques(b.marques || {}); if (typeof b.bid === 'string' && /^[a-z0-9]{8,40}$/.test(b.bid)) refBid.current = b.bid;
+      const R = refRb.current; R.touches = new Set(b.touches || []); R.faits = new Set(b.faits || []); R.file = Array.isArray(b.file) ? b.file : []; R.ecrits = Array.isArray(b.ecrits) ? b.ecrits : [];
+      R.pause = !!b.pause; R.pauseSur = b.pauseSur || ''; R.fin = null;
+      refProps.current = b.props || {};
+      if (b.existant) { const f = (M.load(CLE_FICHES, {}) || {})[b.existant]; if (f) { refExistant.current = f; setExistant(f); } }
+      if (b.ou) setOu(b.ou); if (b.auto) setAuto((o) => ({ ...o, ...b.auto }));
+      setEtape(['photos', 'details', 'prix', 'ou'].includes(b.etape) ? b.etape : 'photos');
+      setReprise(true); setCam(false);
+      const a = b.an || {};
+      if (a.etat === 'fini' || R.file.length) {
+        // L'analyse avait rendu sa file : le robot reprend où il en était (en pause s'il l'était).
+        setAn({ ...AN0, etat: 'fini', mode: a.mode || 'regles', bilan: a.bilan || null, dit: a.dit || '', trouves: R.file });
+        if (R.pause) etatRb({ etat: 'pause', pauseSur: R.pauseSur }); else avancer();
+        traiter();
+      } else if (a.etat === 'encours') { refRestaure.current = false; lancerAnalyse(); }   // l'analyse n'avait rien rendu : elle repart
+      else traiter();
+    } catch (_) { /* un brouillon illisible ne bloque rien : la feuille s'ouvre vide */ } finally { refRestaure.current = false; }
+    return true;
+  };
+  const refOuvert = React.useRef(false);
+  React.useEffect(() => {
+    if (!ouverte) { refOuvert.current = false; return; }
+    if (refOuvert.current) return; refOuvert.current = true;
+    if (global && !(Array.isArray(fichiers) && fichiers.length)) restaurer();
+  }, [ouverte]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => {
+    if (!global || !ouverte || fait || phase !== 'photos') return undefined;
+    const t = setTimeout(() => {
+      if (refRestaure.current) return;
+      const R = refRb.current; const E = refEtat.current;
+      const b = { etape: E.etape, v: refV.current, marques: E.marques, touches: [...R.touches], faits: [...R.faits], file: R.file, ecrits: R.ecrits, pause: R.pause, pauseSur: R.pauseSur, props: refProps.current,
+        an: { etat: E.an.etat, mode: E.an.mode, bilan: E.an.bilan, dit: E.an.dit }, ou: E.ou, auto: { defauts: E.auto.defauts, vue: E.auto.vue, question: E.auto.question }, ordre: refPhotos.current.map((p) => p.cle), existant: refExistant.current ? String(refExistant.current.id) : '', bid: refBid.current };
+      if (!brouillonUtile(b)) { if (lireBrouillon()) effacerBrouillon(); refPhotosGardees.current = ''; return; }
+      ecrireBrouillon(b);
+      const cles = b.ordre.join(','); if (cles !== refPhotosGardees.current) { refPhotosGardees.current = cles; garderPhotos(refPhotos.current); }
+    }, 250);
+    return () => clearTimeout(t);
+  }, [global, ouverte, fait, phase, etape, v, marques, rb.etat, rb.fait, rb.pauseSur, an.etat, ou, photos]); // eslint-disable-line react-hooks/exhaustive-deps
   const poser = (k) => (x) => setV((o) => ({ ...o, [k]: typeof x === 'string' ? x : (x && x.target ? x.target.value : '') }));
   const changer = (cle, champs) => setPhotos((o) => o.map((p) => (p.cle === cle ? { ...p, ...champs } : p)));
   const tous = (etat, sauf = null) => setPhotos((o) => o.map((p) => (sauf && sauf.has(p.etat) ? p : { ...p, etat })));
@@ -524,12 +654,14 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       }
     } finally { refTourne.current = false; }
   };
-  const ajouter = (liste) => {
+  const ajouter = (liste, { sansVrac = false } = {}) => {
     const fichiers = [...(liste || [])].filter((f) => f && (/^image\//.test(f.type || '') || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name || '')));
     // (1er déc., fusion étagère) AUCUN plafond pour le dossier : toutes ses photos, rangées par pages de PHOTOS_MAX_PAR_PAIRE
     // (src/studioPhoto.js `ajouterPhotosDossier`) ; la préparation les montre TOUTES.
     const pris = fichiers; setRaison('');
     if (!pris.length) return;
+    // (23 déc., Photos en vrac) Plus de 12 photos : VRM PROPOSE « Photos en vrac » (src/serie/) au-dessus de la grille — jamais
+    // d'office (une rafale de 15 photos d'UN article reste ici, décision du 1er déc.).
     const neuves = pris.map((f) => { const u = URL.createObjectURL(f); urls.current.add(u); return { cle: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), source: f, apercu: u, etat: 'file', essai: 1 }; });
     refPhotos.current = [...refPhotos.current, ...neuves];
     setPhotos((o) => [...o, ...neuves]);
@@ -559,7 +691,25 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     refV.current = { ...refV.current, ...r.champs }; setV((o) => ({ ...o, ...r.champs })); setMarques((o) => ({ ...o, ...r.marques }));
     if (r.question) setAuto((o) => ({ ...o, question: { type: 'marque-dite', champ: 'marque', propositions: r.question.choix } }));
   };
+  const versVrac = (plus = []) => { const tout = [...refPhotos.current.map((p) => p.source).filter(Boolean), ...plus];
+    import('../serie/ouvrir.js').then((m) => m.ouvrirSerie({ fichiers: tout })).catch(() => {}); vider(); if (onFermer) onFermer(); return ''; };
   const choisir = (e) => { const l = [...((e.target && e.target.files) || [])]; e.target.value = ''; ajouter(l); };
+  // (23 déc., créer-une-annonce — Julien : « les articles qu'on a déjà pris en photo dans VRM ») Un article du Studio, par SON
+  // identité (sa fiche, son N°) : ses photos du dossier, ses champs déjà saisis (les siens : le robot ne les réécrit jamais) ;
+  // le robot complète le reste. À la fin, SA fiche est complétée : aucun nouveau N°, aucune photo réécrite.
+  const prendreExistant = async (f, blobs = []) => {
+    if (!f || !f.id) return;
+    setRaison('');
+    refExistant.current = f; setExistant(f);
+    const t = (v) => String(v == null ? '' : v).trim();
+    const siens = {}; const mettre = (k, v) => { if (t(v)) siens[k] = t(v); };
+    mettre('titre', f.titre); mettre('marque', f.marque); mettre('modele', f.modele); mettre('taille', f.taille); mettre('etat', f.etat); mettre('categorie', f.categorie); mettre('catalogId', f.catalogId);
+    mettre('couleur', Array.isArray(f.couleurs) ? f.couleurs[0] : ''); mettre('couleur2', Array.isArray(f.couleurs) ? f.couleurs[1] : ''); mettre('matiere', Array.isArray(f.matieres) ? f.matieres[0] : '');
+    mettre('description', f.description); if (f.prix != null && t(f.prix)) siens.prix = t(f.prix); if (['petit', 'moyen', 'grand'].includes(f.colis)) siens.colis = f.colis;
+    if (Object.keys(siens).length) poserPlusieurs(siens);
+    if (blobs && blobs.length) ajouter(blobs, { sansVrac: true }); else setRaison(tr('na.src.sansPhotos'));
+    return '';
+  };
   const prendre = () => { if (cameraPossible()) { setCam(true); return ''; } if (refPrise.current) refPrise.current.click(); return ''; };
   const reessayer = (cle) => {
     const p = refPhotos.current.find((x) => x.cle === cle); if (!p) return;
@@ -573,8 +723,78 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
 
   // ── (21 déc., nouvel-article) LA FICHE GUIDÉE ─────────────────────────────────────────────────────────────────────────
   // SA saisie retire la marque « Rempli par VRM » du champ (la valeur est à lui) ; toucher un champ « à vérifier » l'éteint.
-  const poserChamp = (k, x) => { setV((o) => ({ ...o, [k]: x })); setMarques((o) => { if (!(k in o)) return o; const n = { ...o }; delete n[k]; return n; }); };
-  const poserPlusieurs = (obj) => { setV((o) => ({ ...o, ...obj })); setMarques((o) => { const n = { ...o }; for (const k of Object.keys(obj)) delete n[k]; return n; }); };
+  // (23 déc.) SA saisie : le champ est à LUI — le robot ne le réécrira jamais (sauf « Refaire ce champ ») ; un CHOIX fait pendant la
+  // pause sur ce champ vaut la sortie du champ : le robot reprend.
+  const toucherRb = (k) => { const R = refRb.current; R.touches.add(k); R.refaire.delete(k);
+    if (R.pause && R.pauseSur === k && CHAMPS_CHOIX.includes(k)) setTimeout(() => { const Q = refRb.current; const a = typeof document !== 'undefined' ? document.activeElement : null; if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return; if (Q.pause && Q.pauseSur === k) reprendre(); }, 450); };
+  const poserChamp = (k, x) => { toucherRb(k); refV.current = { ...refV.current, [k]: x }; setV((o) => ({ ...o, [k]: x })); setMarques((o) => { if (!(k in o)) return o; const n = { ...o }; delete n[k]; return n; }); };
+  const poserPlusieurs = (obj) => { for (const k of Object.keys(obj)) toucherRb(k); refV.current = { ...refV.current, ...obj }; setV((o) => ({ ...o, ...obj })); setMarques((o) => { const n = { ...o }; for (const k of Object.keys(obj)) delete n[k]; return n; }); };
+  // ── LE ROBOT (23 déc.) ─────────────────────────────────────────────────────────────────────────────────────────────
+  const dormir = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  // Pose UNE valeur du robot : jamais dans un champ qu'il a touché ni dans un champ déjà rempli (sauf « Refaire »).
+  const poserRobot = (x) => {
+    const R = refRb.current; const k = x.cle;
+    R.faits.add(k);
+    if (R.touches.has(k)) return false;
+    if (String(refV.current[k] || '').trim() && !R.refaire.has(k)) return false;
+    R.refaire.delete(k);
+    refV.current = { ...refV.current, [k]: x.valeur, ...(x.extra || {}) };
+    setV((o) => ({ ...o, [k]: x.valeur, ...(x.extra || {}) }));
+    setMarques((o) => ({ ...o, [k]: x.marque || (x.sur ? 'sur' : 'verifier') }));
+    R.ecrits = [...R.ecrits.filter((y) => y.cle !== k), x];
+    return true;
+  };
+  const etatRb = (o) => setRb((p) => ({ ...p, ...o, fait: refRb.current.faits.size, total: refRb.current.file.length }));
+  // La boucle : le prochain champ, écrit lettre à lettre (un choix posé d'un coup) ; une pause le termine d'un coup et attend.
+  const avancer = async () => {
+    const R = refRb.current; if (R.court) return; R.court = true; const id = R.id;
+    try {
+      for (;;) {
+        if (id !== R.id) return;
+        if (R.pause) { etatRb({ etat: 'pause', cle: '', texte: '', pauseSur: R.pauseSur }); return; }
+        const x = prochainChamp(R.file, { touches: R.touches, faits: R.faits, v: refV.current, refaire: R.refaire });
+        if (!x) {
+          etatRb({ etat: 'fini', cle: '', texte: '', pauseSur: '' });
+          const ec = R.ecrits; setAn((o) => (o.etat === 'fini' && !R.fin ? { ...o, bilan: { remplis: ec.length, verifier: ec.filter((y) => !y.sur).length } } : o));
+          const f = R.fin; R.fin = null; if (f) f('fini');
+          return;
+        }
+        const calme = mouvementReduit();
+        const { pas, battements } = rythme(x.cle, x.valeur, calme);
+        for (let b = 1; b <= battements; b++) {
+          if (id !== R.id || R.pause || R.touches.has(x.cle)) break;
+          etatRb({ etat: 'ecrit', cle: x.cle, texte: x.valeur.slice(0, b * pas), pauseSur: '' });
+          await dormir(16);
+        }
+        if (id !== R.id) return;
+        if (!battements) etatRb({ etat: 'ecrit', cle: x.cle, texte: x.valeur, pauseSur: '' });
+        poserRobot(x);
+        etatRb({ etat: R.pause ? 'pause' : 'ecrit', cle: R.pause ? '' : x.cle, texte: x.valeur, pauseSur: R.pauseSur });
+        // Mouvement réduit : posé d'un coup, sans lettre à lettre, mais un champ après l'autre (il voit où en est VRM).
+        if (!R.pause) await dormir(calme ? 60 : battements ? 140 : 260);
+      }
+    } finally { R.court = false; }
+  };
+  // `items` : la file ; rend une promesse tenue quand la file est écrite (ou le parcours fermé).
+  const jouerRobot = (items) => new Promise((ok) => { const R = refRb.current; R.file = items; R.faits = new Set(); R.ecrits = []; R.fin = ok; avancer(); });
+  // Il touche un champ : le robot s'arrête (sur CE champ) ; « Continuer » ou la sortie du champ le relance.
+  const pauser = (k) => { const R = refRb.current; if (!(an.etat === 'encours' || rb.etat === 'ecrit' || rb.etat === 'pause')) return; if (R.pause && R.pauseSur === k) return; R.pause = true; R.pauseSur = k; etatRb({ etat: 'pause', pauseSur: k }); };
+  const reprendre = () => { const R = refRb.current; if (!R.pause) return; R.pause = false; R.pauseSur = ''; if (an.etat === 'encours' && !R.file.length) { etatRb({ etat: 'regarde', pauseSur: '' }); return; } avancer(); };
+  const sortieChamp = (k) => { setTimeout(() => { const R = refRb.current; if (!R.pause || R.pauseSur !== k) return; const a = typeof document !== 'undefined' ? document.activeElement : null;
+    if (a && a.closest && a.closest('[data-na-champ]')) return; reprendre(); }, 220); };
+  // « Refaire ce champ » : la proposition de VRM rebâtie sur la fiche ACTUELLE (titre, description) ou celle de l'analyse ; ce
+  // champ seul, réécrit sous ses yeux. C'est SON toucher : il remplace sa saisie de CE champ, rien d'autre.
+  const valeurRefaire = (k) => { const vv = refV.current; if (k === 'titre') return String(titreRegle(vv) || '').trim(); if (k === 'description') return String(descriptionRegle(vv) || '').trim(); const p = refProps.current[k]; return p && String(p.valeur || '').trim() ? String(p.valeur).trim() : ''; };
+  const refaire = (k) => {
+    const valeur = valeurRefaire(k); if (!valeur) return;
+    const R = refRb.current; const p = refProps.current[k] || {};
+    R.touches.delete(k); R.faits.delete(k); R.refaire.add(k);
+    const x = { cle: k, valeur, sur: !!p.sur, marque: p.marque || (p.sur ? 'sur' : 'verifier'), ...(p.extra ? { extra: p.extra } : {}) };
+    R.file = [x, ...R.file.filter((y) => y.cle !== k)];
+    refV.current = { ...refV.current, [k]: '' }; setV((o) => ({ ...o, [k]: '' }));
+    R.pause = false; R.pauseSur = ''; avancer();
+  };
+  const rbChamps = { cle: rb.cle, texte: rb.texte, etat: rb.etat, pauseSur: rb.pauseSur, onToucher: pauser, onSortie: sortieChamp, refaire, peutRefaire: (k) => (rb.etat === 'pause' || rb.etat === 'fini') && !!valeurRefaire(k) };
   const vu = (k) => setMarques((o) => (o[k] === 'verifier' ? { ...o, [k]: 'sur' } : o));
   // L'ANALYSE : annoncée à l'étape des photos, lancée par SON « Continuer » (le geste qu'exige le téléchargement du modèle).
   // Chrome d'ordinateur avec le modèle : l'IA du navigateur (src/atelier/iaFiche.js) lit la couverture ; partout ailleurs, les
@@ -585,14 +805,16 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     // (22 déc., revue) LA porte unique (src/publier/moteurIA.js) : Chrome PRÊT, sinon l'IA en ligne de SON abonnement (téléphone
     // compris), sinon le modèle de Chrome à télécharger (SON « Continuer » est le geste), sinon les règles.
     let mo = { moteur: 'regles', api: null, image: false, abonne: false };
-    try { const A = await import('../serie/analyse.js'); mo = await A.moteurAnalyse(refV.current && refV.current.numero ? refV.current.numero : null); } catch (_) {}
+    try { const A = await import('../serie/analyse.js'); mo = await A.moteurAnalyse(refV.current && refV.current.numero ? refV.current.numero : null, bid()); } catch (_) {}
     if (mo.api) mode = 'ia';
     // Sans IA ici et sans abonnement : « L'IA marche sur Chrome pour ordinateur. » dite UNE fois, clairement (puis sous « Pourquoi ? »).
     try { const MI = await import('../publier/moteurIA.js'); const memo = M.load(CLE_SUGGESTION_CHROME, null);
-      if (MI.phraseSansIA({ moteur: mo.moteur, abonne: mo.abonne, memo, mobile: await import('../atelier/iaFiche.js').then((F) => F.appareilMobile()).catch(() => true) }) === 'dire') { dit = tr('na.ia.absente'); M.save(CLE_SUGGESTION_CHROME, MI.noterPhraseDite(memo)); } } catch (_) {}
+      const horsOffre = await import('../abonnement/IaHorsOffre.jsx').then((H) => H.iaHorsOffre()).catch(() => false);   // (23 déc.) l'offre, pas l'appareil : le bouton éteint le dit
+      // (24 déc.) 9,99 € : les 10 annonces IA offertes du mois sont faites ⇒ « dès 19,99 € », une ligne (porteIaOffertes.js).
+      if (mo.offerte === 'epuise') dit = await import('../abonnement/IaHorsOffre.jsx').then((H) => H.phraseOffertesFinies()).catch(() => dit);
+      else if (!horsOffre && MI.phraseSansIA({ moteur: mo.moteur, abonne: mo.abonne, memo, mobile: await import('../atelier/iaFiche.js').then((F) => F.appareilMobile()).catch(() => true) }) === 'dire') { dit = tr('na.ia.absente'); M.save(CLE_SUGGESTION_CHROME, MI.noterPhraseDite(memo)); } } catch (_) {}
     if (id !== refAn.current) return;
-    setAn({ ...AN0, etat: 'encours', mode, dit, moteur: mo.moteur }); refCompleter.current = null; setCompl(null); refEstime.current = null; refSeul.current = null; setSeul(null); setSeulGo(false);
-    const t0 = Date.now();
+    setAn({ ...AN0, etat: 'encours', mode, dit, moteur: mo.moteur }); { const R = refRb.current; R.file = []; R.faits = new Set(); R.ecrits = []; etatRb({ etat: R.pause ? 'pause' : 'regarde', cle: '', texte: '', pauseSur: R.pauseSur }); } refCompleter.current = null; setCompl(null); refEstime.current = null; refPrixIA.current = null; refSeul.current = null; setSeul(null); setSeulGo(false);
     try { await traiter(); } catch (_) {}
     const couv = refPhotos.current.find((p) => p.img);
     // (21 déc., publier-refonte) SES fiches : SON style (descriptions) pour l'IA, SES habitudes pour les règles ; l'arbre de
@@ -606,7 +828,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       // (22 déc., coût) L'IA EN LIGNE : UNE requête pour toute l'annonce (src/publier/annonceEnLigne.js) ; les règles vérifient ensuite.
       try { const AE = await import('../publier/annonceEnLigne.js'); const MI = await import('../publier/moteurIA.js');
         const blobs = []; for (const ph of refPhotos.current.filter((p) => p.img)) { try { blobs.push(await (await fetch(ph.img)).blob()); } catch (_) {} }
-        const r = await AE.annonceEnLigneIci({ images: blobs, texte: [refV.current.marque, refV.current.taille, refV.current.etat].filter(Boolean).join(', '), numero: refV.current && refV.current.numero, feuilles,
+        const r = await AE.annonceEnLigneIci({ images: blobs, texte: [refV.current.marque, refV.current.taille, refV.current.etat].filter(Boolean).join(', '), numero: refV.current && refV.current.numero, brouillon: bid(), feuilles,
           marquesSiennes: fiches.map((f) => f && f.marque).filter(Boolean), entetes: MI.entetesSession });
         if (r) { ia = r.ia; descEnLigne = r.descriptionIA; refCompleter.current = r.completer; refEstime.current = r.annonce && Number.isInteger(r.annonce.prixEstime) ? r.annonce.prixEstime : null; } else dit = tr('na.ia.pasLu');
       } catch (_) { dit = tr('na.ia.pasLu'); }
@@ -629,7 +851,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     if (tout) { const { fusionnerIA } = await import('../publier/iaPublier.js'); const f = fusionnerIA(props, tout, refV.current, titreRegle); props = f.props; choixVinted = Object.keys(f.choixVinted).length ? f.choixVinted : null; }
     // (22 déc., annonce-complete) L'ANNONCE COMPLÈTE : chaque valeur DANS le catalogue de Vinted (sinon retirée), le titre au format
     // Vinted, la description courte et fidèle (l'IA du navigateur la réécrit, gardée seulement si rien n'y est inventé) ; SA saisie d'abord.
-    try { const L = await import('../publier/annonceLecture.js'); const ann = await L.annonceComplete({ M, props, saisi: { ...refV.current }, feuilles, ia: !!ia, moteur: mo, descriptionDonnee: descEnLigne });
+    try { const L = await import('../publier/annonceLecture.js'); const ann = await L.annonceComplete({ M, props, saisi: { ...refV.current }, feuilles, ia: !!ia, moteur: mo, descriptionDonnee: descEnLigne, defautsVus: ia && Array.isArray(ia.defautsVus) ? ia.defautsVus : null });
       const garde = {}; for (const k of Object.keys(props)) if (!['marque', 'etat', 'couleur', 'couleur2', 'matiere', 'categorie', 'taille', 'titre', 'description', 'defauts', 'details', 'motsCles', 'marqueAConfirmer'].includes(k)) garde[k] = props[k];
       props = { ...garde, ...ann }; setMarqueAC(ann.marqueAConfirmer ? ann.marqueAConfirmer.valeur : ''); } catch (_) {}
     if (id !== refAn.current) return;
@@ -655,31 +877,28 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       defautsVus = ia && Array.isArray(ia.defautsVus) ? ia.defautsVus : [];
       plan = planAnnonce({ lectures, defauts: defautsVus });
     } catch (_) { plan = null; }
-    const trouves = ORDRE_ANALYSE.filter((k) => props[k] && !String(refV.current[k] || '').trim()).map((k) => ({ cle: k, valeur: props[k].valeur, sur: props[k].sur }));
-    const calme = mouvementReduit();
-    const reste = calme ? 0 : Math.max(0, 900 - (Date.now() - t0));
-    if (reste) await new Promise((ok) => setTimeout(ok, reste));
+    const trouves = ORDRE_ANALYSE.filter((k) => props[k] && !String(refV.current[k] || '').trim() && !refRb.current.touches.has(k)).map((k) => ({ cle: k, valeur: props[k].valeur, sur: props[k].sur }));
     if (id !== refAn.current) return;
-    setAn((o) => ({ ...o, trouves }));
-    const poses = [];
+    setAn((o) => ({ ...o, trouves, montres: trouves.length }));
     const vuePrevue = plan ? vueApresAnalyse({ plan, premiereFois: premiereFoisAcc(M.load(CLE_ACCOMPAGNEMENT, null)) }) : 'pas-a-pas';
-    for (let k = 0; k < trouves.length; k++) {
-      if (!calme) await new Promise((ok) => setTimeout(ok, 170));
-      if (id !== refAn.current) return;
-      const x = trouves[k];
-      if (String(refV.current[x.cle] || '').trim()) { setAn((o) => ({ ...o, montres: k + 1 })); continue; }   // il l'a écrit entre-temps
-      // (22 déc.) un doute n'est JAMAIS posé : la question le demande — (23 déc., intégration) seulement quand la vue POSE la
-      // question (« Prêt à publier ») ; au pas à pas (1re fois), aucune question n'est montrée : le doute se pose « À vérifier »
-      // (règle du 21 déc., banc nouvel-article), jamais « sûr ».
-      if (plan && plan.doutes.includes(x.cle) && vuePrevue !== 'pas-a-pas') { setAn((o) => ({ ...o, montres: k + 1 })); continue; }
-      const extra = x.cle === 'categorie' && props.categorie.catalogId ? { catalogId: props.categorie.catalogId } : {};
-      refV.current = { ...refV.current, [x.cle]: x.valeur, ...extra };
-      setV((o) => (String(o[x.cle] || '').trim() ? o : { ...o, [x.cle]: x.valeur, ...extra }));
-      setMarques((o) => ({ ...o, [x.cle]: !(plan && plan.doutes.includes(x.cle)) && (x.sur || (plan && plan.champs[x.cle] && plan.champs[x.cle].sur)) ? 'sur' : 'verifier' }));
-      poses.push(x);
-      setAn((o) => ({ ...o, montres: k + 1 }));
-    }
-    setAn((o) => ({ ...o, etat: 'fini', bilan: { remplis: poses.length, verifier: poses.filter((x) => !x.sur).length }, dit }));
+    // (23 déc., nouvel-article-anime) LE ROBOT écrit chaque VRAIE valeur, une à une, sous ses yeux (src/enAttente/robotRemplit.js) ;
+    // ce qu'il a écrit entre-temps n'est jamais touché ; il peut l'arrêter et le relancer. (22 déc.) un doute n'est JAMAIS posé
+    // quand la vue POSE la question (« Prêt à publier ») ; au pas à pas, le doute se pose « À vérifier », jamais « sûr ».
+    const items = fileRobot(trouves.filter((x) => !(plan && plan.doutes.includes(x.cle) && vuePrevue !== 'pas-a-pas')).map((x) => ({ ...x,
+      extra: x.cle === 'categorie' && props.categorie.catalogId ? { catalogId: props.categorie.catalogId } : null })))
+      .map((x) => ({ ...x, marque: !(plan && plan.doutes.includes(x.cle)) && (x.sur || (plan && plan.champs[x.cle] && plan.champs[x.cle].sur)) ? 'sur' : 'verifier' }));
+    refProps.current = Object.fromEntries(items.map((x) => [x.cle, x]));
+    await jouerRobot(items);
+    if (id !== refAn.current) return;
+    // (24 déc., ia-prix-propose) LE PRIX CHOISI PAR L'IA : UNE demande compacte (l'article + au plus 8 de SES comparables déjà lus +
+    // le calcul fait en code), seulement si l'IA en ligne lui est permise (19,99 €, ou les annonces offertes à 9,99 €) ; aucune requête
+    // vers Vinted ni eBay ; la même entrée ⇒ le cache. Pas su ⇒ rien (la règle de SES ventes reste) ; jamais sous SON prix minimum.
+    try { const PL = await import('../publier/prixIALecture.js'); const vv = refV.current;
+      const r = await PL.prixIAIci({ M, article: { marque: vv.marque, modele: vv.modele, taille: vv.taille, etat: vv.etat, categorie: vv.categorie, defauts: vv.defauts }, prixMini: plancherIci(vv), numero: vv.numero || null, brouillon: bid() });
+      if (id === refAn.current) refPrixIA.current = r && r.estimation ? r : null; } catch (_) {}
+    if (id !== refAn.current) return;
+    const poses = refRb.current.ecrits;
+    setAn((o) => ({ ...o, etat: 'fini', bilan: { remplis: poses.length, verifier: poses.filter((x) => x.marque === 'verifier').length }, dit }));
     // (22 déc., coût) Un champ obligatoire encore vide après la requête unique ⇒ « Compléter avec l'IA » est PROPOSÉ (jamais lancé seul).
     { const manque = ['categorie', 'marque', 'taille', 'etat'].filter((k) => !String(refV.current[k] || '').trim());
       setCompl(refCompleter.current && manque.length ? { etat: 'pret', manquants: manque } : null); }
@@ -689,37 +908,22 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     setAuto({ plan, defauts: defautsVus, vue, question: plan ? plan.question : null });
     if (premiereFoisAcc(memoAcc)) { try { M.save(CLE_ACCOMPAGNEMENT, noterAccVu(memoAcc)); } catch (_) {} }
     if (vue !== 'pas-a-pas') {
-      for (const k of ['description', 'titre']) if (!String(refV.current[k] || '').trim()) accepter(k);
-      const pd = prixPour(refV.current); if (pd && pd.prix != null && !String(refV.current.prix || '').trim()) { refV.current = { ...refV.current, prix: String(pd.prix) }; setV((o) => (String(o.prix || '').trim() ? o : { ...o, prix: String(pd.prix) })); setMarques((o) => ({ ...o, prix: pd.aVerifier ? 'verifier' : 'sur' })); }
-      allerA('ou');
+      for (const k of ['description', 'titre']) if (!String(refV.current[k] || '').trim() && !refRb.current.touches.has(k)) accepter(k);
+      const pd = prixPour(refV.current); if (pd && pd.prix != null && !String(refV.current.prix || '').trim() && !refRb.current.touches.has('prix')) { refV.current = { ...refV.current, prix: String(pd.prix) }; setV((o) => (String(o.prix || '').trim() ? o : { ...o, prix: String(pd.prix) })); setMarques((o) => ({ ...o, prix: pd.aVerifier ? 'verifier' : 'sur' })); }
+      allerA('ou');   // (24 déc., ia-prix-propose) le prix proposé se confirme JUSTE AVANT de publier (« Publier à ce prix ? », sur SON « Créer »)
     }
     // (22 déc. soir) « PUBLIER TOUT SEUL » : SON réglage pour CE compte (ou le seul compte Vinted où il l'a allumé), l'offre à 20 €,
     // tous les champs obligatoires, aucun doute, un prix de SES ventes ou de SA marge ⇒ VRM crée et met en file, sans toucher.
     // Sinon : un brouillon, UN champ à compléter, dit. Éteint ou hors offre ⇒ rien ne change.
-    try {
-      const R = lireReglagesPublier(M.load(CLE_PUBLIER_REGLAGES, null));
-      const seuls = R.seul.filter((k) => k.startsWith('vinted:'));
-      const o2 = refOu.current && refOu.current.site ? refOu.current : seuls.length === 1 ? { site: 'vinted', compte: seuls[0].slice(7) } : null;
-      if (o2 && publierSeulAllume(R, o2.site, o2.compte)) {
-        const pd = prixPour(refV.current);
-        if (pd && pd.prix != null && !String(refV.current.prix || '').trim()) { refV.current = { ...refV.current, prix: String(pd.prix) }; setV((x) => (String(x.prix || '').trim() ? x : { ...x, prix: String(pd.prix) })); setMarques((x) => ({ ...x, prix: pd.aVerifier ? 'verifier' : 'sur' })); }
-        const vv = refV.current;
-        const ficheS = { titre: String(vv.titre || '').trim() || titreRegle(vv), description: String(vv.description || '').trim() || descriptionRegle(vv), categorie: vv.categorie, marque: vv.marque, taille: vv.taille, etat: vv.etat,
-          couleurs: [vv.couleur, vv.couleur2].filter(Boolean), colis: vv.colis, prix: vv.prix };
-        const manque = manquesDepot(ficheS, refPhotos.current.filter((p) => p.img).length, 'publier', null).manque;
-        const d = decisionPublierSeul({ offre: publierSeulDansOffre((() => { try { return abonnementPublie(); } catch (_) { return null; } })()), allume: true, manque, doute: plan ? plan.question : null, prix: pd });
-        if (d.geste !== 'rien' && id === refAn.current) {
-          refSeul.current = { ...d, ou: o2, prixSource: pd ? pd.source : null };
-          setSeul({ ...d }); setOu(o2); if (d.geste === 'brouillon') setTimeout(() => noterSeul('brouillon', '', d.champ), 0);
-          if (d.geste === 'publier') { allerA('ou'); setSeulGo(true); }
-        }
-      }
-    } catch (_) {}
+    refPlanSeul.current = plan; deciderSeul(id);
   };
   // (22 déc., décision de Julien — remplace le refus du 11 oct.) LE PRIX DE DÉPART : la RÈGLE sur SES ventes comparables
   // (src/publier/prixDepart.js) — (22 déc. soir) SES ventes (5 datées, même modèle sûr sinon même marque), sinon achat × SA marge,
-  // sinon l'estimation de l'IA « à vérifier » (jamais seule pour publier) ; jamais sous le plancher (prix mini, sinon achat + 10 %).
-  const prixPour = (vv) => { try { const cleN0 = M.cleNum || ((x) => String(x == null ? '' : x).trim().toUpperCase()); return prixDepart({ marque: vv.marque, categorie: vv.categorie, taille: vv.taille, etat: vv.etat, modele: vv.modele }, ventesPourPrix(M.load, cleN0), { prixAchat: Number(vv.prixAchat) > 0 ? Number(vv.prixAchat) : null, prixMini: Number(vv.prixMini) > 0 ? Number(vv.prixMini) : null, marge: lireReglagesPublier(M.load(CLE_PUBLIER_REGLAGES, null)).marge, estimationIA: refEstime.current }); } catch (_) { return null; } };
+  // sinon l'estimation de l'IA « à vérifier » (jamais seule pour publier) ; jamais sous le plancher (prix mini, sinon ta règle générale).
+  // (24 déc., ia-prix-propose) L'ESTIMATION DE L'IA, quand elle existe, EST la proposition (source 'ia', « à vérifier », jamais
+  // autonome : la feuille « Publier à ce prix ? » la confirme toujours) — remontée à SON prix minimum s'il l'a posé depuis.
+  const prixPour = (vv) => { const e = refPrixIA.current && refPrixIA.current.estimation; if (e) { const pl = plancherIci(vv); const x = pl != null && e.prix < pl ? validerPrixIA(e, { plancher: pl, nComparables: e.n }) : e; return x ? { ...x, stats: refPrixIA.current.stats } : null; } return prixDepartPour(vv); };
+  const prixDepartPour = (vv) => { try { const cleN0 = M.cleNum || ((x) => String(x == null ? '' : x).trim().toUpperCase()); return prixDepart({ marque: vv.marque, categorie: vv.categorie, taille: vv.taille, etat: vv.etat, modele: vv.modele }, ventesPourPrix(M.load, cleN0), { prixAchat: Number(vv.prixAchat) > 0 ? Number(vv.prixAchat) : null, prixMini: Number(vv.prixMini) > 0 ? Number(vv.prixMini) : null, marge: lireReglagesPublier(M.load(CLE_PUBLIER_REGLAGES, null)).marge, estimationIA: refEstime.current }); } catch (_) { return null; } };
   // SON toucher sur un défaut : « Garder » l'ajoute aux défauts (la description le dira), « Retirer » l'écarte.
   const deciderUnDefaut = (idD, statut) => {
     setAuto((o) => {
@@ -738,7 +942,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     let out = null; try { out = await f({ dejaLa: { ...refV.current } }); } catch (_) { out = null; }
     if (id !== refAn.current) return;
     refCompleter.current = null;
-    const poses = {}; for (const [k, x] of Object.entries(out || {})) if (x && !String(refV.current[k] || '').trim()) poses[k] = x;
+    const poses = {}; for (const [k, x] of Object.entries(out || {})) if (x && !String(refV.current[k] || '').trim() && !refRb.current.touches.has(k)) poses[k] = x;
     if (Object.keys(poses).length) { refV.current = { ...refV.current, ...poses }; setV((o) => { const n = { ...o }; for (const [k, x] of Object.entries(poses)) if (!String(n[k] || '').trim()) n[k] = x; return n; });
       setMarques((o) => { const n = { ...o }; for (const k of Object.keys(poses)) n[k] = 'verifier'; return n; }); }
     const reste = ['categorie', 'marque', 'taille', 'etat'].filter((k) => !String(refV.current[k] || '').trim());
@@ -748,18 +952,112 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const allerA = (e) => { setEtape(e); setRaison(''); try { const d = refDefile.current && refDefile.current.closest('.n-feuille-corps'); if (d) d.scrollTop = 0; } catch (_) {} };
   // (21 déc., publier-refonte) LE PARCOURS QUE JULIEN DÉCRIT : photos → analyse → description → titre → champs → prix → où.
   // Rien de proposé n'est posé sans lui : « Accepter » pose la proposition (marquée « Rempli par VRM »), « Modifier » ouvre la saisie.
-  const SUITE_NA = { photos: 'analyse', analyse: 'description', description: 'titre', titre: 'details', details: 'prix', prix: 'ou' };
-  const AVANT_NA = { analyse: 'photos', description: 'analyse', titre: 'description', details: 'titre', prix: 'details', ou: 'prix' };
+  // (23 déc., nouvel-article-anime) UN parcours continu : photos → les détails (le robot remplit sous ses yeux) → prix → où → prêt.
+  const SUITE_NA = { photos: 'details', details: 'prix', prix: 'ou' };
+  const AVANT_NA = { details: 'photos', prix: 'details', ou: 'prix' };
   const proposeDe = (k) => { const x = String(v[k] || '').trim(); if (x) return x; return String((k === 'titre' ? titreRegle(v) : descriptionRegle(v)) || '').trim(); };
   const parDe = (k) => (!proposeDe(k) ? '' : String(v[k] || '').trim() && marques[k] && an.mode === 'ia' && !estIOS() ? 'ia' : 'regles');
   const accepter = (k) => { const x = proposeDe(k); if (x) { refV.current = { ...refV.current, [k]: x }; setV((o) => ({ ...o, [k]: x })); setMarques((o) => ({ ...o, [k]: 'sur' })); } };
   const continuer = () => {
-    if (etape === 'photos') { allerA('analyse'); if (an.etat === 'avant' && refPhotos.current.length) lancerAnalyse(); return ''; }
-    if (etape === 'analyse' && an.etat === 'encours') return '';
-    if ((etape === 'description' || etape === 'titre') && !edite[etape]) accepter(etape);
+    if (etape === 'photos') { allerA('details'); if (an.etat === 'avant' && refPhotos.current.length) lancerAnalyse(); return ''; }
+    if (etape === 'details' && rb.etat === 'pause') { reprendre(); return ''; }
+    if (etape === 'details' && (an.etat === 'encours' || rb.etat === 'ecrit')) return '';
+    if (etape === 'prix') return continuerPrix();
     if (SUITE_NA[etape]) { allerA(SUITE_NA[etape]); return ''; }
     return '';
   };
+  // (23 déc., article-pilote) SON « Oui » au prix (ou « Continuer » sur SON prix tapé) : le prix vaut pour CE prix ; le compteur
+  // d'accords monte (même prix que proposé) ou repart de zéro (changé) ; 12 d'affilée ⇒ « Ne plus te demander ? » UNE fois.
+  // « Publier tout seul » en attente de ce oui ⇒ l'annonce part (la file existante, les plafonds de l'extension inchangés).
+  // La décision « Publier tout seul » (après l'analyse, et de nouveau sur SON « Oui » au prix : rien n'est figé).
+  // Une question du plan (catégorie, étiquette…) est réglée quand IL a lui-même rempli ce(s) champ(s) depuis : elle ne bloque plus.
+  const questionOuverte = (plan) => { const q = plan && plan.question; if (!q) return null;
+    const ch = Array.isArray(q.champs) && q.champs.length ? q.champs : q.champ ? [q.champ] : [];
+    return ch.length && ch.every((k) => refRb.current.touches.has(k) && String(refV.current[k] || '').trim()) ? null : q; };
+  const deciderSeul = (id) => {
+    const plan = refPlanSeul.current;
+    try {
+      const R = lireReglagesPublier(M.load(CLE_PUBLIER_REGLAGES, null));
+      const seuls = R.seul.filter((k) => k.startsWith('vinted:'));
+      const o2 = refOu.current && refOu.current.site ? refOu.current : seuls.length === 1 ? { site: 'vinted', compte: seuls[0].slice(7) } : null;
+      if (o2 && publierSeulAllume(R, o2.site, o2.compte)) {
+        const pd = prixPour(refV.current);
+        if (pd && pd.prix != null && !String(refV.current.prix || '').trim() && !refRb.current.touches.has('prix')) { refV.current = { ...refV.current, prix: String(pd.prix) }; setV((x) => (String(x.prix || '').trim() ? x : { ...x, prix: String(pd.prix) })); setMarques((x) => ({ ...x, prix: pd.aVerifier ? 'verifier' : 'sur' })); }
+        const vv = refV.current;
+        const ficheS = { titre: String(vv.titre || '').trim() || titreRegle(vv), description: String(vv.description || '').trim() || descriptionRegle(vv), categorie: vv.categorie, marque: vv.marque, taille: vv.taille, etat: vv.etat,
+          couleurs: [vv.couleur, vv.couleur2].filter(Boolean), colis: vv.colis, prix: vv.prix };
+        const manque = manquesDepot(ficheS, refPhotos.current.filter((p) => p.img).length, 'publier', null).manque;
+        // (23 déc., article-pilote) Rien ne part sans SON « Oui » sur CE prix — sauf « Valider le prix » éteint par LUI, prix sûr, au-dessus de SON plancher.
+        const prixSeul = !refRb.current.touches.has('prix') && prixPoseSeulPermis({ validerPrix: R.validerPrix, prix: pd, plancher: plancherIci(refV.current) });
+        const d = decisionPublierSeul({ offre: publierSeulDansOffre((() => { try { return abonnementPublie(); } catch (_) { return null; } })()), allume: true, manque, doute: questionOuverte(plan), prix: pd,
+          prixOui: refPrixOui.current, prixActuel: vv.prix, prixSeul });
+        if (d.geste !== 'rien' && (id == null || id === refAn.current)) {
+          refSeul.current = { ...d, ou: o2, prixSource: pd ? pd.source : null };
+          setSeul({ ...d }); setOu(o2); if (d.geste === 'brouillon') setTimeout(() => noterSeul('brouillon', '', d.champ), 0);
+          if (d.geste === 'publier') { refPrixSeul.current = d.raison === 'prix-seul' || (d.raison === 'oui' && refPrixSeul.current === true); allerA('ou'); setSeulGo(true); }
+          if (d.geste === 'prix') { allerA('ou'); setConfPrix(true); }   // (24 déc.) la confirmation juste avant de publier
+        }
+      }
+    } catch (_) {}
+  };
+  // (24 déc., ia-prix-propose) L'ÉTAT DE LA CONFIRMATION pour le prix du champ (src/publier/prixIA.js `confirmationPrix`).
+  const etatPrix = () => { try {
+    const vv = refV.current; const pd = prixPour(vv); const x = String(vv.prix || '').trim();
+    const touche = refRb.current.touches.has('prix') || !pd || pd.prix == null || (!!x && !ouiVautPour(pd.prix, x));
+    const poseSeul = !touche && prixPoseSeulPermis({ validerPrix: lireReglagesPublier(M.load(CLE_PUBLIER_REGLAGES, null)).validerPrix, prix: pd, plancher: plancherIci(vv) });
+    return confirmationPrix({ prixActuel: x || (pd && pd.prix), touche, oui: refPrixOui.current, poseSeul, source: pd && pd.source });
+  } catch (_) { return { etat: 'demander' }; } };
+  // « Continuer » à l'étape du prix : la proposition posée dans un champ VIDE (marquée « proposé »), puis « Où » — la confirmation
+  // vient sur « Créer ».
+  const continuerPrix = () => {
+    const pd = prixPour(refV.current);
+    if (!String(refV.current.prix || '').trim() && pd && pd.prix != null && !refRb.current.touches.has('prix')) { const f = String(pd.prix); refV.current = { ...refV.current, prix: f }; setV((o) => ({ ...o, prix: f })); setMarques((o) => ({ ...o, prix: pd.aVerifier ? 'verifier' : 'sur' })); }
+    allerA('ou'); return '';
+  };
+  // « Publier » dans la feuille : SON accord vaut pour CE prix ; l'annonce part (ou « Publier tout seul » reprend sa décision).
+  const publierAuPrix = () => { setConfPrix(false); const avant = refSeul.current; direOuiPrix(); if (refSeul.current && refSeul.current.geste === 'publier' && refSeul.current !== avant) return ''; return reserver(); };   // « Publier tout seul » repris ⇒ c'est lui qui crée (une fois)
+  // « Changer le prix » : la saisie du prix, ouverte ; son prix tapé sera le sien (aucune 2e confirmation).
+  const changerPrixFeuille = () => { setConfPrix(false); try { const R0 = lireReglagesPublier(M.load(CLE_PUBLIER_REGLAGES, null)); M.save(CLE_PUBLIER_REGLAGES, changerReglagePublier(R0, 'accords', 0)); } catch (_) {} allerA('prix'); setPrixOuvert(true); setTimeout(() => changerPrix0(), 60); return ''; };   // un prix changé : la série d'accords repart de zéro
+  const direOuiPrix = () => {
+    const pd = prixPour(refV.current);
+    let final = String(refV.current.prix || '').trim();
+    if (!final && pd && pd.prix != null) { final = String(pd.prix); refV.current = { ...refV.current, prix: final }; setV((o) => ({ ...o, prix: final })); setMarques((o) => ({ ...o, prix: 'sur' })); }
+    if (!final) { allerA('ou'); return ''; }
+    const R0 = lireReglagesPublier(M.load(CLE_PUBLIER_REGLAGES, null));
+    const touche = refRb.current.touches.has('prix');
+    // « Valider le prix » éteint par LUI : le prix proposé SÛR, au-dessus de SON plancher, est posé sans question (noté) ; sinon on demande.
+    const seulIci = !touche && prixPoseSeulPermis({ validerPrix: R0.validerPrix, prix: pd, plancher: plancherIci(refV.current) }) && ouiVautPour(pd.prix, final);
+    refPrixOui.current = final; refPrixSeul.current = seulIci;
+    if (!seulIci && pd && pd.prix != null) { try {
+      const n = noterAccordPrix(R0.accords, { propose: touche ? null : pd.prix, final });
+      const R1 = changerReglagePublier(R0, 'accords', n); M.save(CLE_PUBLIER_REGLAGES, R1);
+      if (proposerNePlusDemander(R1)) setNePlus(true);
+    } catch (_) {} }
+    allerA('ou');
+    if (refSeul.current && refSeul.current.geste !== 'publier') deciderSeul(null);   // SON oui ⇒ la décision refaite sur la fiche d'AUJOURD'HUI
+    return '';
+  };
+  // « Ne plus te demander ? » : Oui ⇒ « Valider le prix » éteint (réversible dans Réglages) ; « Continuer à demander » ⇒ zéro.
+  const repondreNePlus = (oui) => { try { const R0 = lireReglagesPublier(M.load(CLE_PUBLIER_REGLAGES, null)); M.save(CLE_PUBLIER_REGLAGES, oui ? changerReglagePublier(R0, 'validerPrix', false) : changerReglagePublier(R0, 'accords', 0)); } catch (_) {} setNePlus(false); return ''; };
+  // LE DÉTOURAGE : allumé, chaque photo pas encore détourée l'est ICI, une à la fois (l'analyse et le robot continuent) ; éteint,
+  // les originaux reviennent (rien n'est effacé). Une photo ratée garde son original, et c'est dit.
+  const basculerDetour = async (on) => {
+    setDetour((o) => ({ ...o, on: !!on })); if (!on || refDetour.current.encours) return;
+    setDetour((o) => ({ ...o, encours: true, rates: 0 }));
+    const reg = await reglageDetourage(M.STUDIO_BASE); let rates = 0;
+    for (;;) {
+      if (!refDetour.current.on) break;
+      const p = refPhotos.current.find((x) => x.img && !x.detoure && !x.detourKo); if (!p) break;
+      const r = await detourerPhoto(p.img, reg);
+      if (r && r.ok && r.img) changer(p.cle, { detoure: r.img }); else { rates++; changer(p.cle, { detourKo: true }); }
+      await new Promise((ok) => setTimeout(ok, 0));
+    }
+    setDetour((o) => ({ ...o, encours: false, rates }));
+  };
+  // (23 déc., lot sans-achat-10) Le plancher d'un prix posé seul : SON prix minimum (la règle générale arrive par src/gardePrix.js) —
+  // JAMAIS l'achat + 10 % ; aucun ⇒ null ⇒ la question revient.
+  const plancherIci = (vv) => (Number(vv && vv.prixMini) > 0 ? Number(vv.prixMini) : null);
+  const srcPhoto = (p) => (detour.on && p.detoure ? p.detoure : p.img || p.apercu);
   const retour = AVANT_NA[etape] ? () => allerA(AVANT_NA[etape]) : null;
   // Ce qui part avec la fiche : TOUS les champs (les mêmes clés que l'atelier, src/atelier/Atelier.jsx `enregistrer`).
   const champsFiche = () => {
@@ -768,6 +1066,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     return { modele: t(v.modele), marque: t(v.marque), taille: t(v.taille), etat: t(v.etat), couleurs, matieres: t(v.matiere) ? [t(v.matiere)] : [], categorie: t(v.categorie),
       catalogId: t(v.catalogId), ...(['petit', 'moyen', 'grand'].includes(v.colis) ? { colis: v.colis } : {}),
       ...(t(v.defauts) ? { defauts: t(v.defauts) } : {}), ...(t(v.motsCles) ? { motsCles: t(v.motsCles) } : {}), ...(t(v.mesures) ? { mesures: t(v.mesures) } : {}),   // (22 déc.) ce que dit la description
+      ...(refPrixSeul.current ? { prixPar: 'vrm' } : {}),   // (23 déc., article-pilote) « prix posé par VRM » (sans sa question), visible sur la fiche
       ...(v.choixVinted && typeof v.choixVinted === 'object' ? { choixVinted: v.choixVinted } : {}), sites: v.sites && typeof v.sites === 'object' ? v.sites : {},
       // (21 déc., publier-refonte) Ce que VRM a rempli (et qu'il n'a pas réécrit) : « Publier » le marque encore, champ par champ.
       remplisVRM: Object.fromEntries(Object.entries(marques).filter(([, m]) => m === 'sur' || m === 'verifier')), parIA: an.mode === 'ia' };
@@ -787,7 +1086,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     try { await carte.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.025)' }, { transform: 'scale(1)' }], { duration: 220, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }).finished; } catch (_) {}
   };
   const finir = async (r, photosOk) => {
-    setPhase('fin');
+    setPhase('fin'); if (global) effacerBrouillon();   // (23 déc.) l'article existe : le brouillon n'a plus lieu d'être
     if (photosOk) await ranger();
     if (global) { setFait({ numero: r.numero, fiche: r.fiche, photosOk }); try { window.dispatchEvent(new Event('vrm:en-attente')); } catch (_) {} }
     else onCree(r.fiche);
@@ -817,6 +1116,9 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // ⇒ retour à la grille, dit (« Une photo est à reprendre ») : rien n'est réservé avec une photo en moins sans qu'il le voie.
   const reserver = async () => {
     setRaison('');
+    // (24 déc., ia-prix-propose) RIEN NE PART sans SA confirmation du prix proposé (« Publier à ce prix ? ») ; un prix qu'IL a tapé
+    // est le sien (aucune 2e confirmation) ; sans prix, l'article reste un brouillon (rien n'est publié).
+    if (!publicationPermise(etatPrix()) && etatPrix().etat === 'demander') { setConfPrix(true); return ''; }
     // La préparation s'ouvre en haut de la feuille (l'étape « Où » a pu défiler) : rien ne saute en changeant de vue.
     try { const d = refDefile.current && refDefile.current.closest('.n-feuille-corps'); if (d) d.scrollTop = 0; } catch (_) {}
     if (refFile.current.length || refTourne.current) {
@@ -824,8 +1126,21 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       try { await traiter(); } catch (_) {}
     }
     if (refPhotos.current.some((p) => p.etat === 'erreur')) { setPhase('photos'); setEtapes(null); const t = tr('ea.trt.reprendre'); setRaison(t); return t; }
+    // (23 déc., créer-une-annonce) Un article du Studio repris : SA fiche est complétée (par SON id), son N° gardé, ses photos sont
+    // déjà dans son dossier — rien n'est recréé ni réécrit.
+    if (refExistant.current && typeof M.modifierArticleEnAttente === 'function') {
+      const f0 = refExistant.current; const ch = champsFiche();
+      const maj = { ...ch, titre: String(v.titre || '').trim() || titreRegle(v), description: texteAPublier(String(v.description || '').trim() || descriptionRegle(v), motsDeLigne(v.motsCles)),
+        ...(String(v.prix || '').trim() ? { prix: v.prix } : {}), site: ou.site, compte: ou.compte };
+      let ok = false; try { ok = !!M.modifierArticleEnAttente(f0.id, maj); } catch (_) { ok = false; }
+      if (!ok) { const t = tr('ea.refus.numeros'); setRaison(t); return t; }
+      const fiche = { ...f0, ...maj };
+      await finir({ ok: true, numero: f0.numero, fiche }, true);
+      if (refPrixSeul.current && !(refSeul.current && refSeul.current.geste === 'publier')) noterSeul('prix', f0.numero);
+      return tr('ea.cree', { n: f0.numero });
+    }
     const prets = refPhotos.current.filter((p) => p.etat === 'pret');
-    let imgs = prets.map((p) => p.img);
+    let imgs = prets.map((p) => (refDetour.current.on && p.detoure ? p.detoure : p.img));   // (23 déc.) SES photos détourées s'il l'a choisi
     // (21 déc., publier-serie) « Fond propre » allumé : chaque photo traitée ICI (lumière, netteté, 3:4, fond du préréglage) ;
     // une photo que le traitement ne rend pas garde son image ; les ORIGINAUX sont gardés dans le dossier après la réservation.
     const originaux = imgs.slice();
@@ -891,6 +1206,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     if (!r.photosOk) { tous('erreur-enreg'); setEtapes((e) => ({ ...e, enreg: 'erreur' })); return ''; }
     tous('enregistre'); setEtapes((e) => ({ ...e, enreg: 'fait' }));
     await finir(r, true);
+    if (refPrixSeul.current && !(refSeul.current && refSeul.current.geste === 'publier')) noterSeul('prix', r.numero);   // (23 déc.) le prix posé par VRM, au journal
     return tr('ea.cree', { n: r.numero });
   };
   const sansMarque = () => { const r = refReponse.current; refReponse.current = null; if (r) r('sans'); };
@@ -900,8 +1216,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const noterSeul = (geste, numero, champ) => { try {
     const c = refSeul.current; const vv = refV.current;
     const champs = provenances({ champs: { categorie: vv.categorie, marque: vv.marque, taille: vv.taille, etat: vv.etat, couleur: vv.couleur, titre: vv.titre, description: vv.description, prix: vv.prix },
-      marques, saisis: new Set(Object.keys(edite || {}).filter((k) => edite[k])), prixSource: c && c.prixSource });
-    M.save(CLE_JOURNAL_SEUL, noterJournalSeul(M.load(CLE_JOURNAL_SEUL, []), { geste, numero, champ, compte: c && c.ou ? c.ou.compte : '', champs }));
+      marques, saisis: new Set([...Object.keys(edite || {}).filter((k) => edite[k]), ...refRb.current.touches]), prixSource: c && c.prixSource });
+    M.save(CLE_JOURNAL_SEUL, noterJournalSeul(M.load(CLE_JOURNAL_SEUL, []), { geste, numero, champ, prixSeul: refPrixSeul.current, compte: c && c.ou ? c.ou.compte : '', champs }));
   } catch (_) {} };
   const continuerSansPhotos = async () => { const c = refCree.current; if (!c) return ''; await finir({ numero: c.numero, fiche: c.fiche }, false); return ''; };
   const enregistrer = async () => {
@@ -914,6 +1230,12 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     setSortie(x === 'sansMarque' ? tr('ea.sortie.sansMarque') : x === 'partage' || x === 'telecharge' ? tr('ea.photosSorties', { n: imgs.length }) + (r.marquee ? '' : ' · ' + tr('ea.sortie.reglage')) : x === 'annule' ? '' : tr('ea.photosPasSorties')); return '';
   };
   const basculerMarque = (actif) => { setMarquerIci(!!actif); M.save(CLE_MARQUER, { actif: !!actif, at: new Date().toISOString() }); M.emettreClesRelues([CLE_MARQUER]); };
+  // (Loi des hooks : AVANT tout retour anticipé — #300 « moins de hooks » à la fermeture.) Le champ que le robot écrit vient sous ses yeux (sans saut : au plus près ; mouvement réduit : sans glisser).
+  React.useEffect(() => {
+    if (rb.etat !== 'ecrit' || !rb.cle) return;
+    const el = refDefile.current && refDefile.current.querySelector(`[data-na-champ="${rb.cle}"]`);
+    if (el && typeof el.scrollIntoView === 'function') { try { el.scrollIntoView({ block: 'nearest', behavior: mouvementReduit() ? 'auto' : 'smooth' }); } catch (_) {} }
+  }, [rb.etat, rb.cle]);
   if (fait) {
     // (21 déc., nouvel-article — « jamais un cul-de-sac ») ÉTAPE 5 : l'article, ce qui lui manque encore, et LA suite en vue :
     // « Publier » (le seul plein), « Relier à un achat » (le prix d'achat vient de là), les photos, « Article suivant ».
@@ -923,7 +1245,9 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     const manque = manquesDepot(ficheVue, photos.length, 'publier', null).manque;
     // (22 déc.) « Publier à la main » : les photos ÉCRITES dans SON dossier (dans l'ordre, la couverture d'abord), relues.
     const ouvrirMain = async () => { let imgs = []; try { const { lireStudioTout } = await import('../studioPhoto.js'); const st = await lireStudioTout(M.STUDIO_BASE, M.cleNum(ff.numero || fait.numero)); imgs = st && Array.isArray(st.photos) ? st.photos.map((p) => p.img).filter(Boolean) : []; } catch (_) { imgs = []; } setMain({ photos: imgs }); };
-    const publier = async () => { try { const { ouvrirAtelierVente } = await import('../atelier/ouvrir.js'); ouvrirAtelierVente({ ficheId: ff.id, vue: 'publier' }); } catch (_) { return tr('ea.publierPasOuvert'); } if (onFermer) onFermer(); return ''; };
+    // (23 déc., publier-deux-sites — Julien : « publier à la fois en même temps sur eBay et sur Vinted ») « Publier » ouvre le formulaire à
+    // deux colonnes (src/publier/PublierDeuxSites.jsx) sur CET article : même N°, même fiche ; eBay « Bientôt » pour un client.
+    const publier = async () => { try { const { ouvrirPublication } = await import('../publier/ouvrirPublication.js'); ouvrirPublication({ article: ff, sites: ['vinted', 'ebay'], depuis: 'creer' }); } catch (_) { return tr('ea.publierPasOuvert'); } if (onFermer) onFermer(); return ''; };
     return (<>
       <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-fait': String(fait.numero), 'data-ea-global': global ? '1' : undefined }}
         pied={<div className="na-pied na-pied-deux">
@@ -934,6 +1258,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
           <EnteteArticle photo={premiere ? <img src={premiere.img} alt=""/> : null} plaque={<Plaque numero={fait.numero} grand/>} titre={ficheVue.titre || tr('ea.sansTitre')}
             etat={manque.length ? tr('ea.pret.manque', { l: manque.map((k) => tr('ea.pret.champ.' + k)).join(', ') }) : tr('ea.pret.prete')} ton={manque.length ? 'ambre' : 'vert'} className="ea-tete" attrs={{ 'data-ea-numero': fait.numero, 'data-na-manque': manque.join(',') }}/>
         </div>
+        {nePlus ? <NePlusDemander onRepondre={repondreNePlus}/> : null}
+        {ff.prixPar === 'vrm' ? <p className="na-note na-prix-par" role="status" data-na-prix-par="vrm"><Glyphe nom="spark" taille={14}/><span>{tr('na.qp.poseParVrm', { prix: String(ff.prix != null ? ff.prix : v.prix).replace('.', ',') })}</span></p> : null}
         {/* (22 déc.) Préparé ici, publié dès que l'extension est connectée, ou programmé, ou à la main — la file EXISTANTE. */}
         {ou && ou.site === 'vinted' ? <FinPublication M={M} fiche={{ ...ff, numero: ff.numero || fait.numero }} compte={ou.compte} onMain={ouvrirMain}
           auto={!!(seul && seul.geste === 'publier')} onAuto={() => noterSeul('publier', ff.numero || fait.numero)} onModifier={() => { publier(); }}/> : null}
@@ -950,7 +1276,9 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const total = photos.length;
   const nPrets = photos.filter((p) => p.etat === 'pret').length;
   // (12 déc., studio-qualite — Julien : « arrête de supposer des chaussures ») AUCUNE vue imposée : l'appareil prend, c'est tout.
-  const appareilPhoto = <Appareil ouvert={cam && ouverte} reste={Infinity} guide={null} onFermer={() => setCam(false)} onTerminer={(l) => { setCam(false); ajouter(l); }}/>;
+  // (23 déc., créer-une-annonce) La prise de vue de l'onglet Photos (le Studio), plusieurs prises à la suite ; « Annuler » revient ici.
+  const appareilPhoto = cam && ouverte ? <React.Suspense fallback={null}><ViseurStudio ouvert etiquette={tr('ea.nouveau')} onFermer={() => setCam(false)}
+    onTerminer={(l) => { setCam(false); if (l && l.length) ajouter(l.map((x) => x.blob).filter(Boolean)); }}/></React.Suspense> : null;
   if (phase !== 'photos') {
     const e = etapes || {};
     const mq = e.marque;
@@ -976,18 +1304,34 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const ficheOu = { titre: String(v.titre || '').trim() || titreRegle(v), description: String(v.description || '').trim() || descriptionRegle(v), marque: v.marque, taille: v.taille, etat: v.etat, couleurs: [v.couleur, v.couleur2].filter(Boolean), categorie: v.categorie, colis: v.colis, prix: v.prix };
   const manqueOu = manquesDepot(ficheOu, total, 'publier', null).manque;
   const etapeDe = (k) => (k === 'photos' ? 'photos' : k === 'prix' || k === 'colis' ? 'prix' : 'details');
+  // (23 déc.) L'état du robot montré : il REGARDE tant que l'analyse court (et qu'il n'est ni en pause ni en train d'écrire).
+  // Le mot « IA » seulement à l'ordinateur (jamais sur un téléphone, décision du 21 déc.).
+  const motIA = an.mode === 'ia' && !estIOS() && !(typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches) ? 'ia' : 'regles';
+  const rbEtat = rb.etat === 'pause' ? 'pause' : an.etat === 'encours' && rb.etat !== 'ecrit' ? 'regarde' : rb.etat === 'ecrit' ? 'ecrit' : an.etat === 'fini' ? 'fini' : 'attente';
   const phrase = etape === 'photos' ? (total ? tr('na.phrase.photosPretes') : tr('na.phrase.photos'))
-    : etape === 'analyse' ? (an.etat === 'encours' ? tr('na.phrase.detailsLecture') : tr('na.phrase.analyseFini'))
-      : etape === 'description' || etape === 'titre' ? (proposeDe(etape) && !edite[etape] ? (etape === 'titre' ? tr('na.phrase.titrePropose') : tr('na.phrase.descriptionPropose')) : (etape === 'titre' ? tr('na.phrase.titreEcris') : tr('na.phrase.descriptionEcris')))
-        : etape === 'details' ? (an.bilan && an.bilan.verifier ? tr('na.phrase.detailsVerifier') : tr('na.phrase.details'))
-          : etape === 'prix' ? tr('na.phrase.prix') : tr('na.phrase.ou');
-  const prop = (etape === 'description' || etape === 'titre') && proposeDe(etape) && !edite[etape];
+    : etape === 'details' ? (rbEtat === 'pause' ? tr('na.phrase.detailsPause') : rbEtat === 'regarde' || rbEtat === 'ecrit' ? tr('na.phrase.detailsLecture') : an.bilan && an.bilan.verifier ? tr('na.phrase.detailsVerifier') : tr('na.phrase.details'))
+      : etape === 'prix' ? tr('na.phrase.prix') : tr('na.phrase.ou');
+  const recommencer = () => { vider(); return ''; };
+  const pauseBouton = () => { const R = refRb.current; R.pause = true; R.pauseSur = ''; etatRb({ etat: 'pause', pauseSur: '' }); return ''; };
   const cleN = M.cleNum || ((x) => String(x == null ? '' : x).trim().toUpperCase());
   const prixProp = etape === 'prix' || etape === 'ou' ? prixPour(v) : null;   // (22 déc.) la règle sur SES ventes comparables, « proposé »
-  const boutonSuite = etape === 'ou'
+  // (23 déc.) Le pied de « Les détails » : « Pause » (teinte) pendant que le robot lit ou écrit ; en pause, « Continuer » (le plein)
+  // le relance ; fini, « Continuer » (le plein) va au prix. Un seul plein, toujours.
+  // (23 déc., article-pilote) LA question du prix : un prix proposé par VRM (pas tapé par lui), sans SON « Oui » sur ce prix.
+  // (24 déc., ia-prix-propose) Plus de question à l'étape du prix : la confirmation est la feuille « Publier à ce prix ? », sur « Créer ».
+  const qPrix = false;
+  const changerPrix0 = () => { const el = refDefile.current && refDefile.current.querySelector('[data-na-saisie="prix"]'); if (el) { try { el.focus(); el.select(); } catch (_) {} } };
+  const detourRangee = total ? <Groupe><Rangee icone={<Glyphe nom="image" taille={20}/>} titre={tr('na.detour.titre')}
+    sousTitre={detour.encours ? tr('na.detour.encours') : detour.on && detour.rates ? tr('na.detour.rates', { n: detour.rates }) : tr('na.detour.sous')}
+    interrupteur={{ actif: detour.on, onChange: basculerDetour }} attrs={{ 'data-na-detour': detour.on ? 'oui' : 'non', 'data-na-detour-encours': detour.encours ? '1' : '0',
+      'data-na-detourees': String(photos.filter((p) => p.detoure).length), 'data-na-detour-rates': String(detour.rates) }}/></Groupe> : null;
+  const boutonSuite = qPrix
+    ? <Bouton variante="plein" large icone={<Glyphe nom="check" taille={18}/>} onClick={direOuiPrix} attrs={{ 'data-na-prix-oui': String(prixProp.prix) }}>{tr('na.qp.oui', { prix: String(prixProp.prix).replace('.', ',') })}</Bouton>
+    : etape === 'ou'
     ? <Bouton variante="plein" large icone={<Glyphe nom="check" taille={18}/>} onClick={reserver} attrs={{ 'data-ea-reserver': '', 'data-na-continuer': 'reserver' }}>{tr('na.creer')}</Bouton>
-    : prop ? <Bouton variante="plein" large icone={<Glyphe nom="check" taille={18}/>} onClick={continuer} attrs={{ 'data-na-continuer': etape, 'data-na-accepter': etape }}>{tr('na.prop.accepter')}</Bouton>
-      : <Bouton variante="plein" large onClick={continuer} indisponible={etape === 'analyse' && an.etat === 'encours'} raison={etape === 'analyse' && an.etat === 'encours' ? tr('na.phrase.detailsLecture') : ''} attrs={{ 'data-na-continuer': etape, 'data-na-allume': etape === 'analyse' && an.etat === 'fini' ? '1' : undefined }}>{tr('na.continuer')}</Bouton>;
+    : etape === 'details' && rbEtat === 'pause' ? <Bouton variante="plein" large onClick={reprendre} attrs={{ 'data-na-reprendre': '' }}>{tr('na.continuer')}</Bouton>
+      : etape === 'details' && (rbEtat === 'regarde' || rbEtat === 'ecrit') ? <Bouton variante="teinte" large onClick={pauseBouton} attrs={{ 'data-na-pause': '' }}>{tr('na.rb.pauseBouton')}</Bouton>
+        : <Bouton variante="plein" large onClick={continuer} attrs={{ 'data-na-continuer': etape, 'data-na-allume': etape === 'details' && an.etat === 'fini' ? '1' : undefined }}>{tr('na.continuer')}</Bouton>;
   return (
     <>
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-global': global ? '1' : undefined, 'data-na-etape-courante': etape }}
@@ -996,16 +1340,22 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       <Etapes etape={etape} phrase={phrase} onRetour={retour}/>
       {etape === 'photos' ? (<>
         <Groupe titre={tr('ea.photos')} pied={total > 1 ? tr('ea.grille.pied') : ''} attrs={{ 'data-ea-photos': String(nPrets), 'data-ea-photos-total': String(total) }}>
-          {total ? <GrillePhotos photos={photos} onDeplacer={deplacer} onRetirer={retirer} onCouverture={couverture} onReessayer={reessayer}/> : null}
-          <Actions elements={[
+          {total ? <GrillePhotos photos={detour.on ? photos.map((p) => (p.detoure ? { ...p, img: p.detoure, apercu: p.detoure } : p)) : photos} onDeplacer={deplacer} onRetirer={retirer} onCouverture={couverture} onReessayer={reessayer}/> : null}
+          {/* (23 déc., créer-une-annonce — Julien) TROIS SOURCES, trois tuiles égales : la galerie, la prise de vue du Studio, ce qui a
+              déjà été pris dans Photos (par article). Une tuile entière se touche. */}
+          {/* (23 déc., créer-une-annonce — Julien) TROIS SOURCES, trois tuiles égales (src/enAttente/SourcesPhotos.jsx, partagé avec eBay). */}
+          {!total ? <SourcesPhotos M={M} site={ou && ou.site ? ou.site : 'vinted'} avecVrm={global} onPhotos={(l) => ajouter(l)} onArticle={prendreExistant}/> : null}
+          {existant ? <p className="ea-compte" role="status" data-na-existant={String(existant.numero)}>{tr('na.src.repris', { n: existant.numero })}</p> : null}
+          {total ? <Actions elements={[
             { cle: 'prendre', icone: <Glyphe nom="camera" taille={18}/>, libelle: tr('ea.prep.prendre'), onClick: prendre, attrs: { 'data-ea-prendre': '' } },
             { cle: 'choisir', icone: <Glyphe nom="image" taille={18}/>, libelle: tr('ea.prep.choisir'), onClick: () => { if (refFichier.current) refFichier.current.click(); return ''; }, attrs: { 'data-ea-choisir': '' } },
-          ]}/>
+          ]}/> : null}
           <p className="ea-compte" role="status" aria-live="polite" data-ea-compte-photos="" data-ea-prets={String(nPrets)}>
-            {total ? tr('ea.trt.prets', { n: nPrets, total }) : tr('ea.photosChoisirSous')}</p>
+            {total ? tr('ea.trt.prets', { n: nPrets, total }) : null /* (23 déc.) les tuiles le disent déjà */}</p>
           <input ref={refPrise} type="file" accept="image/*" capture="environment" multiple hidden onChange={choisir} data-ea-prise=""/>
           <input ref={refFichier} type="file" accept="image/*" multiple hidden onChange={choisir} data-ea-fichiers=""/>
         </Groupe>
+        {detourRangee}
         {/* (23 déc., ext-qualite, idée 5) Chaque photo mesurée DANS le navigateur, sans IA (sombre, floue, petite) : un conseil nommé par photo,
             jamais bloquant ; le code de mesure arrive à la demande (src/qualite/PhotosAvantPublier.jsx). */}
         {total ? <PhotosAvantPublier photos={photos.map((p) => (p && (p.img || p.apercu)) || '').filter((x) => typeof x === 'string' && x)}/> : null}
@@ -1017,22 +1367,28 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         {guide ? <p className="na-guide" role="status" aria-live="polite" data-na-guide={guide}><Glyphe nom="camera" taille={14}/><span>{tr(guide)}</span></p> : null}
         <BoutonDictee onTexte={dicter}/>
         {total ? <p className="na-annonce" data-na-annonce=""><Glyphe nom="spark" taille={14}/><span>{tr('na.annonce')}</span></p> : null}
+        {global ? <button type="button" className="na-plusieurs" onClick={() => versVrac()} data-na-vrac={total > SEUIL_VRAC ? 'propose' : ''}>{total > SEUIL_VRAC ? tr('na.vrac.propose', { n: total }) : tr('na.rb.plusieurs')}</button> : null}
       </>) : null}
-      {etape === 'analyse' ? (an.etat !== 'avant' ? <Analyse grand filigrane={marquer} numero={fait && fait.numero ? fait.numero : ''} photo={nCouv ? (nCouv.img || nCouv.apercu) : null} etat={an.etat} mode={an.mode} trouves={an.trouves} montres={an.montres} bilan={an.bilan} dit={an.dit} progres={an.progres}/>
-        : <p className="na-annonce" data-na-annonce="sans-photo"><Glyphe nom="info" taille={14}/><span>{tr('na.an.sansPhoto')}</span></p>) : null}
-      {etape === 'description' ? <CarteDefauts defauts={auto.defauts} photos={photos.map((p) => p.apercu || p.img)} onDecider={deciderUnDefaut} incoherence={incoherenceEtat(v.etat, auto.defauts, '')}/> : null}
-      {etape === 'description' || etape === 'titre' ? <Proposition cle={etape} long={etape === 'description'} propose={proposeDe(etape)} par={parDe(etape)} valeur={v[etape] || ''} edite={!!edite[etape]}
-        onEditer={() => { const x = proposeDe(etape); setEdite((o) => ({ ...o, [etape]: true })); if (x && !String(v[etape] || '').trim()) setV((o) => ({ ...o, [etape]: x })); }}
-        onChange={(x) => poserChamp(etape, x)}/> : null}
       {etape === 'details' ? (<>
+        {reprise ? <p className="na-reprise" data-na-reprise=""><span>{tr('na.rb.repris')}</span><button type="button" onClick={recommencer} data-na-recommencer="">{tr('na.rb.recommencer')}</button></p> : null}
+        {total ? <Galerie photos={photos.filter((p) => p.img || p.apercu).map((p) => ({ cle: p.cle, src: srcPhoto(p) }))} lecture={rbEtat === 'regarde'} filigrane={!!marquer && filigraneIci().ok}
+          nom={an.etat === 'encours' ? '' : [v.marque, v.modele].map((x) => String(x || '').trim()).filter(Boolean).join(' ')} mode={motIA} onPrincipale={couverture}/>
+          : <p className="na-annonce" data-na-annonce="sans-photo"><Glyphe nom="info" taille={14}/><span>{tr('na.an.sansPhoto')}</span></p>}
+        {detourRangee}
+        {an.etat !== 'avant' ? <BarreRobot etat={rbEtat} mode={motIA} champ={rb.cle || rb.pauseSur} fait={rb.fait} total={rb.total} verifier={an.bilan ? an.bilan.verifier : 0} bilan={an.bilan}/> : null}
+        {rbEtat === 'regarde' && an.progres && an.progres.k ? <p className="na-analyse-dit" role="status" data-na-ia-prog={an.progres.k}>{tr('na.ia.prog.' + an.progres.k, { c: an.progres.c || '…' })}</p> : null}
+        {an.dit ? <p className="na-analyse-dit" data-na-sans-ia="">{an.dit}</p> : null}
+        {rbEtat === 'fini' ? <CarteDefauts defauts={auto.defauts} photos={photos.map((p) => p.apercu || p.img)} onDecider={deciderUnDefaut} incoherence={incoherenceEtat(v.etat, auto.defauts, '')}/> : null}
         {compl ? <CompleterIA etat={compl.etat} manquants={compl.manquants} onCompleter={completerIA}/> : null}
-        <ChampsDetails M={M} v={v} poser={poserChamp} poserPlusieurs={poserPlusieurs} marques={marques} vu={vu} actif={ouverte} marqueAConfirmer={marqueAC}/>
+        <ChampsDetails M={M} v={v} poser={poserChamp} poserPlusieurs={poserPlusieurs} marques={marques} vu={vu} actif={ouverte} marqueAConfirmer={marqueAC} rb={an.etat === 'avant' ? null : rbChamps} ordre="robot"/>
+        {an.etat === 'fini' ? <Pourquoi attrs={{ 'data-na-pourquoi-ia': motIA }}>{tr(motIA === 'ia' ? 'av.pourquoi' : 'av.pourquoiSans')}</Pourquoi> : null}
       </>) : null}
-      {etape === 'prix' ? <><PrixPropose p={prixProp} tape={!!String(v.prix || '').trim()} onPrendre={(x) => { poserChamp('prix', String(x)); setMarques((o) => ({ ...o, prix: 'sur' })); }}/><ChampsPrix v={v} poser={poserChamp} marques={marques} vu={vu} propose={null}/></> : null}
+      {etape === 'prix' ? <>{qPrix ? null : <PrixPropose p={prixProp} tape={!!String(v.prix || '').trim()} onPrendre={(x) => { poserChamp('prix', String(x)); setMarques((o) => ({ ...o, prix: 'sur' })); }}/>}<ChampsPrix sansPrix={qPrix && !prixOuvert} v={v} poser={poserChamp} marques={marques} vu={vu} propose={null}/></> : null}
       {etape === 'ou' ? (<>
-        {seul && seul.geste === 'brouillon' ? <p className="na-note na-seul" role="status" data-na-seul="brouillon" data-na-seul-champ={seul.champ}>{tr('na.seul.brouillon', { champ: tr('ea.pret.champ.' + (seul.champ === 'defauts' || seul.champ === 'prix' || seul.champ === 'photos' || seul.champ === 'categorie' || seul.champ === 'marque' || seul.champ === 'taille' || seul.champ === 'etat' || seul.champ === 'titre' || seul.champ === 'description' || seul.champ === 'couleurs' || seul.champ === 'colis' ? seul.champ : 'prix')) })}</p> : null}
+        {nePlus ? <NePlusDemander onRepondre={repondreNePlus}/> : null}
+        {seul && seul.geste === 'brouillon' ? <p className="na-note na-seul" role="status" data-na-seul="brouillon" data-na-seul-champ={seul.champ}>{tr(seul.raison === 'doute' ? 'na.seul.brouillonDoute' : 'na.seul.brouillon', { champ: tr('ea.pret.champ.' + (seul.champ === 'defauts' || seul.champ === 'prix' || seul.champ === 'photos' || seul.champ === 'categorie' || seul.champ === 'marque' || seul.champ === 'taille' || seul.champ === 'etat' || seul.champ === 'titre' || seul.champ === 'description' || seul.champ === 'couleurs' || seul.champ === 'colis' ? seul.champ : 'prix')) })}</p> : null}
         {auto.vue !== 'pas-a-pas' ? (<>
-          <PretAPublier question={auto.question} onModifier={() => { setAuto((o) => ({ ...o, vue: 'pas-a-pas' })); allerA('description'); }}
+          <PretAPublier question={auto.question} onModifier={() => { setAuto((o) => ({ ...o, vue: 'pas-a-pas' })); allerA('details'); }}
             onRepondre={repondre1} onEtiquette={() => { allerA('photos'); prendre(); }}
             resume={[['titre', tr('na.etape.titre')], ['marque', tr('atvp.champ.marque')], ['taille', tr('atvp.champ.taille')], ['etat', tr('atvp.champ.etat')], ['categorie', tr('atvp.champ.categorie')]].map(([k, l]) => ({ cle: k, libelle: l, valeur: v[k] }))
               .concat(String(v.prix || '').trim() ? [{ cle: 'prix', libelle: tr('na.champ.prix'), valeur: v.prix + ' €' + (marques.prix === 'sur' && prixProp && String(prixProp.prix) === String(v.prix) ? ' · ' + tr('na.prix.proposeCourt') : '') }] : [])}/>
@@ -1042,7 +1398,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
           <BoutonDictee onTexte={dicter}/>
         </>) : null}
         <Groupe><Rangee titre={tr('na.langueSite')} sousTitre={tr('na.langueSiteSous')} interrupteur={{ actif: M.load(CLE_LANGUE_SITE, false) === true, onChange: (x) => { M.save(CLE_LANGUE_SITE, !!x); setAuto((o) => ({ ...o })); } }} attrs={{ 'data-na-langue-site': M.load(CLE_LANGUE_SITE, false) === true ? 'oui' : 'non' }}/></Groupe>
-        <ChoixOu M={M} ou={ou} onChange={setOu} actif={ouverte}/>
+        <ChoixOu M={M} ou={ou} onChange={setOu} actif={ouverte} titre={tr('ea.ou.compte')}/>
         <div className="na-carte na-sites" data-na-groupe="sites" data-na-manque={manqueOu.join(',')}>
           <SectionSites M={M} sites={v.sites} onSites={(site, part) => setV((o) => ({ ...o, sites: { ...(o.sites || {}), [site]: part } }))}
             vinted={{ pret: !manqueOu.length, manque: manqueOu, nom: manqueOu.length ? tr('atvp.champ.' + manqueOu[0]) : '' }} onVinted={() => { if (manqueOu.length) allerA(etapeDe(manqueOu[0])); }}/>
@@ -1052,6 +1408,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       {raison ? <p className="ea-raison" role="status" data-ton="ambre">{raison}</p> : null}
       </div>
     </Feuille>
+    {/* (24 déc., ia-prix-propose) « Prix : 68 € — Publier à ce prix ? » : juste avant de publier, sur SON « Créer ». */}
+    <ConfirmerPrix ouverte={confPrix && ouverte} p={confPrix ? prixPour(v) : null} prix={v.prix} onPublier={publierAuPrix} onChanger={changerPrixFeuille} onFermer={() => setConfPrix(false)}/>
     {appareilPhoto}
     </>
   );

@@ -19,14 +19,16 @@
 // N'IMPORTE quel compte eBay (« en cours », « fait », « incertain », « refusé », « déjà là »), n'est plus jamais
 // publié seul ; un N° déjà sur eBay (SKU `VRM-{n°}`, en ligne ou programmé, tous ses comptes) est laissé tel quel.
 // LE PRIX : le prix Vinted, tel quel ou + x % (SON choix, à l'euro supérieur) ; LE PLANCHER (prix mini, sinon
-// achat + 10 %, publié par l'app) n'est jamais franchi — la garde commune `gardePrixRegle` (src/gardePrix.js) juge ;
+// ta règle générale, publié par l'app) n'est jamais franchi — la garde commune `gardePrixRegle` (src/gardePrix.js) juge ;
 // sans plancher, ou planchers pas relus, RIEN.
 // « PAS SU » NE VAUT PAS « OUI » : une lecture ratée (dressings, fiches, présence sur eBay, ventes) ⇒ rien ne part.
 // ════════════════════════════════════════════════════════════════════════════
 import { gardePrixRegle } from '../gardePrix.js';
+import { prixReferenceDe } from '../plancherPrix.js';   // (23 déc.) la base de SA règle générale
 import { planchersDit, plancherEbay, VINTED_PCT } from './automatismes.js';
 import { prixSelonChoix, modeleDesFraisPublies } from './prixMemeNet.js';   // (22 déc., ebay-plus-22dec) SON choix de prix eBay, UN réglage
 
+import { estTailleVetement, valeurTailleVetement } from './taillesVetements.js';
 export const VVE_PCT = VINTED_PCT;
 export const VVE_PAR_PASSAGE = 3;            // publications au plus par compte eBay et par passage
 export const VVE_PAR_JOUR = 20;              // publications au plus par compte eBay sur 24 h
@@ -97,7 +99,10 @@ export function aspectsDepuisFiche(attributs, faits = {}) {
     const nl = plat(a.nom);
     let voulu = '';
     if (/marque|brand/.test(nl)) voulu = String(faits.marque || '');
-    else if (/pointure|shoe size|^taille|^size/.test(nl) && !/\b(us|uk)\b/.test(nl)) voulu = String(faits.taille || '').replace('.', ',');
+    // (23 déc., ebay-huit) un VÊTEMENT (« Taille », « Size », « Größe »…, pas une pointure) : la lettre ou le jean tels quels,
+    // un chiffre seulement dans SON système — jamais converti (./taillesVetements.js) ; la pointure garde sa règle d'avant.
+    else if (estTailleVetement(a.nom)) voulu = valeurTailleVetement(a, faits.taille, { sysTaille: faits.sysTaille || '' }).valeur;
+    else if (/pointure|shoe size/.test(nl) && !/\b(us|uk)\b/.test(nl)) voulu = String(faits.taille || '').replace('.', ',');
     else if (/couleur|colou?r/.test(nl)) voulu = String(faits.couleur || '');
     else if (/departement|department|genre|gender/.test(nl)) {
       const liste = GENRES[plat(faits.genre)] || [];
@@ -262,13 +267,15 @@ export function apercuStockVve({ res, fiches, presEbay, vves = [], parNum = null
 // publication à la main — pas deux réglages). Posé ⇒ il gagne : 'meme' le prix Vinted, 'pct' + X %, 'net' le même net
 // (frais LUS publiés par l'app ; pas publiés ou trop vieux ⇒ rien ne part), 'choisir' ⇒ rien ne part seul (il choisit à
 // chaque fois). Pas encore posé ⇒ le + x % du moteur (`pct`, comme avant).
-export function prixPourEbay({ prix, pct = 0, planchers, num, maintenant = Date.now(), choix = null } = {}) {
+// (23 déc.) sans prix mini, SA règle générale (publiée dans `planchers.regle`) sur le PRIX DE RÉFÉRENCE de l'annonce Vinted
+// (`prixRefs[cleRef]`, ligne `vrm_prix_ref`, jamais sous le prix vu) ; l'achat n'est plus un plancher.
+export function prixPourEbay({ prix, pct = 0, planchers, num, maintenant = Date.now(), choix = null, prixRefs = null, cleRef = '' } = {}) {
   const pd = planchersDit(planchers, maintenant);
   if (pd) return { ok: false, raison: 'plancher-' + pd };
   const pv = prixVinted(prix);
   if (pv.c == null) return { ok: false, raison: 'prix-pas-lu' };
   if (pv.devise && pv.devise !== 'EUR') return { ok: false, raison: 'devise' };
-  const pl = plancherEbay(planchers, num, 0);
+  const pl = plancherEbay(planchers, num, 0, cleRef ? prixReferenceDe(prixRefs, cleRef, pv.c) : pv.c);
   if (!pl) return { ok: false, raison: 'sans-plancher' };
   let prixC = prixVve(pv.c, pct);
   if (choix && choix.pose) {

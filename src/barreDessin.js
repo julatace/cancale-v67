@@ -6,11 +6,23 @@
 // (App.jsx, changement de vendeur) : sa barre se note à sa première ouverture. Lecture et écriture sous try/catch : un stockage
 // refusé n'écrit rien et ne casse rien. Le tracé est relu (liste blanche) par la forme d'attente, jamais injecté tel quel.
 export const CLE_BARRE_DESSIN = 'vrm_barre_dessin';
+// (24 déc., navigation « comme Boursorama ») La copie dit POUR QUELLES barres elle a été notée : `b` = SES barres du téléphone
+// (`vrm_barres`.tel, src/navigation/espaces.js `CLE_BARRES`) telles que l'appareil les gardait. La forme d'attente ne la redessine
+// que si elles n'ont pas changé depuis (ici ou sur un autre appareil, « Rétablir ») ; une copie v1 (notée avant la navigation à deux
+// niveaux : Annonces · Ventes · Achats) n'est plus redessinée — jamais l'ancienne barre qui clignote avant la nouvelle.
+// La MÊME lecture que public/demarrage-titres.js (fabriqué par scripts/audit-demarrage-titres.cjs, E6 la juge exécutée).
+export const VERSION_DESSIN = 2;
+export function signatureBarres(stockage) {
+  try {
+    const bx = JSON.parse((stockage && stockage.getItem('vrm_barres')) || 'null');
+    return JSON.stringify(bx && typeof bx === 'object' && bx.v === 1 && bx.tel && typeof bx.tel === 'object' ? bx.tel : null);
+  } catch (_) { return ''; }
+}
 const ATTRS_SVG = ['viewBox', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'fill-rule', 'clip-rule'];
 let derniere = null;
 
 // La barre rendue (le <nav> de `BarreOnglets`) ⇒ ce que la forme d'attente sait redessiner. `null` si elle n'est pas lisible.
-export function lireBarreDessinee(nav, langue) {
+export function lireBarreDessinee(nav, langue, barres = 'null') {
   if (!nav || typeof nav.querySelectorAll !== 'function') return null;
   const boutons = [...nav.querySelectorAll(':scope > button.n-onglet')];
   if (boutons.length < 2 || boutons.length > 6) return null;
@@ -23,13 +35,16 @@ export function lireBarreDessinee(nav, langue) {
   });
   // Un libellé vide ou encore une clé (dictionnaire pas arrivé) : pas une barre à redessiner.
   if (cases.some((c) => !c.l || /^[a-z0-9]+(\.[a-zA-Z0-9]+)+$/.test(c.l))) return null;
-  return { v: 1, L: langue || '', cases };
+  return { v: VERSION_DESSIN, L: langue || '', b: barres, cases };
 }
 
 // Écrit la copie si elle a changé (une écriture par changement, pas par rendu). Rend true si elle a été écrite.
 export function noterBarreDessinee(nav, langue, stockage = (typeof localStorage !== 'undefined' ? localStorage : null)) {
-  const d = lireBarreDessinee(nav, langue);
-  if (!d || !stockage) return false;
+  if (!stockage) return false;
+  const sig = signatureBarres(stockage);
+  if (!sig) return false;   // SES barres illisibles : rien de noté (la forme d'attente restera grise)
+  const d = lireBarreDessinee(nav, langue, sig);
+  if (!d) return false;
   let texte; try { texte = JSON.stringify(d); } catch (_) { return false; }
   if (texte === derniere) return false;
   try {

@@ -24,6 +24,9 @@
 //   • « Pas su » ne vaut pas « non » : `null` reste `null` jusqu'à l'écran.
 // ════════════════════════════════════════════════════════════════════════════
 
+import { PAYS_OBJET } from './justesse.js';   // (24 déc., ebay-p0) le pays de l'objet
+import { erreurEbayClaire } from './erreursClaires.js';   // (24 déc., ebay-p0) LA table des codes d'eBay, la seule
+
 export const CLE_DEFAUTS_EBAY = 'vrm_ebay_publication_defaut';
 export const CLE_GUIDE_VU = 'vrm_ebay_guide_vu';
 
@@ -50,6 +53,7 @@ export const DEFAUTS_USINE = Object.freeze({
   delaiEnvoi: 3,
   lieu: '',
   codePostal: '',
+  pays: '',   // (24 déc., ebay-p0) le pays de l'OBJET (vide = celui du site, comme avant)
   retours: Object.freeze({ acceptes: true, jours: 14, payePar: 'Buyer' }),
   politiques: Object.freeze({ paiement: '', retour: '', expedition: '' }),
   sponsorisee: false,
@@ -125,6 +129,7 @@ export function defautsDepuis(stocke) {
     delaiEnvoi: DELAIS_ENVOI.includes(Number(s.delaiEnvoi)) && s.delaiEnvoi !== '' && s.delaiEnvoi != null ? Number(s.delaiEnvoi) : u.delaiEnvoi,
     lieu: typeof s.lieu === 'string' ? s.lieu.trim().slice(0, 45) : '',
     codePostal: typeof s.codePostal === 'string' && /^[A-Za-z0-9 -]{0,12}$/.test(s.codePostal.trim()) ? s.codePostal.trim() : '',
+    pays: PAYS_OBJET.includes(String(s.pays || '').trim().toUpperCase()) ? String(s.pays).trim().toUpperCase() : '',
     retours: (() => {
       const x = s.retours && typeof s.retours === 'object' ? s.retours : {};
       if (x.acceptes === false) return { acceptes: false, jours: u.retours.jours, payePar: u.retours.payePar };
@@ -179,6 +184,9 @@ export function parametresServeur(r0, compte = {}) {
   const cp = String((r0 && r0.codePostal) || r.codePostal || '').trim();
   if (lieu) p.lieu = lieu;
   if (cp) p.codePostal = cp;
+  // (24 déc., ebay-p0) Le pays de l'objet : part seulement s'il est posé (sinon la route garde le pays du site).
+  const pays = String((r0 && r0.pays) || r.pays || '').trim().toUpperCase();
+  if (PAYS_OBJET.includes(pays)) p.pays = pays;
   const pol = {};
   for (const k of ['paiement', 'retour', 'expedition']) if (ID_PROFIL.test(String((r.politiques || {})[k] || ''))) pol[k] = String(r.politiques[k]);
   // §2.8 : la politique d'EXPÉDITION ne part jamais (livraison gérée par eBay).
@@ -329,18 +337,11 @@ export function questions(p = {}) {
 // `ebay.err.<cle>.geste` (quoi faire). Le message d'eBay reste montré tel quel
 // sous « Pourquoi ? ». Les codes viennent de la documentation Trading (non
 // mesurés sur son compte) ; à défaut, le sens se lit sur le message.
-const CODES = new Map([
-  [931, 'jeton'], [932, 'jeton'], [17470, 'jeton'], [16110, 'jeton'], [21916984, 'jeton'],
-  [87, 'categorie'], [107, 'categorie'], [21919136, 'categorie'],
-  [21919303, 'caracteristique'], [21919301, 'caracteristique'], [21919308, 'caracteristique'],
-  [21916884, 'etat'], [21917091, 'etat'], [21919189, 'etat'],
-  [21919144, 'photo'], [21916589, 'photo'], [10007, 'injoignable'],
-  [21919188, 'limite'], [21919165, 'limite'], [21916829, 'limite'],
-  [21920214, 'politique'], [21919151, 'politique'],
-  // (30 nov., ebay-publication-complete) Annonce en double (politique « Duplicate Listings » d'eBay) — code de la
-  // documentation Trading, NON mesuré sur son compte ; le sens se lit aussi sur le message (SENS).
-  [21919067, 'doublon'],
-]);
+// (24 déc., ebay-p0) UNE table des codes : celle de src/erreursClaires.js (`TABLE`), qui se dit « la seule ». La table
+// `CODES` d'ici (ebay.err.*) divergeait : un même code se lisait autrement dans Gérer et dans Publier. Un code connu de la
+// table rend sa clé `eec` (son texte ET son geste, les mêmes partout) ; la clé `ebay.err.*` voisine reste le repli des
+// écrans qui n'ont que celle-là, par cette correspondance FIXE.
+const ERR_DE_EEC = Object.freeze({ jeton: 'jeton', droit: 'droit', quota: 'injoignable', panne: 'injoignable', doublon: 'doublon', doublonUuid: 'deja', categorie: 'categorie', aspects: 'caracteristique', champsManquants: 'caracteristique', etat: 'etat', prix: 'prix', photo: 'photo', politique: 'politique', politiqueExpedition: 'expedition', politiquePaiement: 'politique', politiqueRetour: 'retours', colis: 'colis', limite: 'limite' });
 const SENS = [
   ['jeton', /(auth(entication)? token|IAF|hard expired|token is invalid|jeton|reconnect)/i],
   // (30 nov.) Avant « catégorie » et « politique » : ces messages-là parlent aussi de catégorie ou de profil.
@@ -365,8 +366,8 @@ export function traduireErreur(j) {
   if (/^deja-/.test(String(r.reason || ''))) return { cle: 'deja' };
   const es = Array.isArray(r.erreurs) ? r.erreurs.filter((e) => e && String(e.severite || 'Error') !== 'Warning') : [];
   for (const e of es) {
-    const k = CODES.get(Number(e.code));
-    if (k) return { cle: k, ...(k === 'caracteristique' && Array.isArray(e.params) && e.params[0] ? { nom: String(e.params[0]) } : {}) };
+    const c = erreurEbayClaire(e && e.code != null ? String(e.code) : null);
+    if (c) { const k = ERR_DE_EEC[c.cle] || 'autre'; return { cle: k, eec: c.cle, ...(k === 'caracteristique' && Array.isArray(e.params) && e.params[0] ? { nom: String(e.params[0]) } : {}) }; }
   }
   const texte = [r.error, ...es.map((e) => e.message)].filter(Boolean).join(' · ');
   const s = SENS.find(([, re]) => re.test(texte));
@@ -375,6 +376,13 @@ export function traduireErreur(j) {
     return { cle: s[0] };
   }
   return { cle: 'autre' };
+}
+
+// Les CLÉS de texte d'une erreur traduite : le texte de LA table (`eec.*`, le même dans Gérer et dans Publier) quand eBay a
+// donné un code connu, sinon `ebay.err.*` (raison de VRM, sens lu sur le message). `{ phrase, geste }` — des clés, jamais du texte.
+export function clesErreur(t) {
+  const x = t || {};
+  return x.eec ? { phrase: 'eec.' + x.eec, geste: 'eec.' + x.eec + '.geste' } : { phrase: 'ebay.err.' + (x.cle || 'autre'), geste: 'ebay.err.' + (x.cle || 'autre') + '.geste' };
 }
 
 // ── LES RETOURS DE CONNEXION (adresse `?ebay=…&raison=…`), TRADUITS ───────────
@@ -387,7 +395,8 @@ export function raisonConnexion(statut, raison) {
   if (/expir|autre navigateur/i.test(r)) return 'navigateur';
   if (/^aucun code/i.test(r)) return 'code';
   if (/cl[ée]s absentes/i.test(r)) return 'cles';
-  if (['identite-illisible', 'principal-inconnu', 'comptes-pas-su', 'registre-ko', 'store-failed'].includes(r)) return r;
+  // (24 déc., ebay-p0) `un-seul-compte` : réessayer n'y changera rien — sa phrase et son geste (plus « Réessaie »).
+  if (['identite-illisible', 'principal-inconnu', 'comptes-pas-su', 'registre-ko', 'store-failed', 'un-seul-compte'].includes(r)) return r;
   if (/echange|exchange/i.test(r)) return 'echange';
   return 'autre';
 }

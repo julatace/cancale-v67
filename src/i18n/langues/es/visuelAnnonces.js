@@ -7,7 +7,7 @@ export default {
   "inv.lienCopie": "Enlace copiado",
   "inv.lienPasCopie": "Enlace no copiado",
   "inv.rapide.baisser": "Bajar",
-  "inv.rapide.republier": "Republicar",
+  "inv.rapide.republier": "Volver a publicar",
   "inv.puces": "Ordenar y filtrar",
   "inv.tri.titre": "Ordenar",
   "inv.tri.recent": "Más recientes",

@@ -3,7 +3,7 @@
 //  Dans Ventes › « À envoyer », pour les bordereaux captés depuis la dernière fois qu'il a regardé (« Nouveau », genre
 //  « expedier » du registre partagé src/vu/nouveaute.js — jamais une autre règle) :
 //   1. l'e-mail tombe du haut, l'enveloppe s'ouvre ;
-//   2. le bordereau en sort (transporteur, code-barres, article, N°), net, au centre ;
+//   2. le bordereau en sort, net, au centre : le MODÈLE du transporteur (données floutées, 24 déc.), l'article et le N° ;
 //   3. il file dans la liste et se réduit sur SA rangée (`[data-arrivee-id]`), qui s'allume (teinte, diode 6 px, « Nouveau ») ;
 //      le nombre « À envoyer » roule ;
 //   4. le robot le dit UNE fois : « Bordereau capté · N° 214 » (plusieurs à la fois : UNE animation, « 3 bordereaux captés »).
@@ -15,6 +15,8 @@ import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import Robot from '../robot/Robot.jsx';
 import { marquerOuvert, retenirVu } from '../vu/Nouveaute.jsx';
+import ModeleBordereau, { modeleDe } from './modelesBordereaux.jsx';
+import { LogoTransporteur, LogoInconnu } from '../PastilleTransporteur.jsx';
 import './arrivee-bordereau.css';
 
 const CLE_JOUES = 'vrm_arrivees_jouees';   // commodité d'affichage (appareil) : une arrivée ne se rejoue pas
@@ -22,15 +24,6 @@ const lireJoues = () => { try { const o = JSON.parse(localStorage.getItem(CLE_JO
 const ecrireJoues = (ids) => { try { localStorage.setItem(CLE_JOUES, JSON.stringify([...new Set([...lireJoues(), ...ids])].slice(-300))); } catch (_) { /* rien */ } };
 const _jouesPage = new Set();
 const sansMouvement = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
-
-// Les barres d'un code-barres DESSINÉ (décor, pas un vrai code : il ne se scanne pas, aria-hidden), stables pour un même n°.
-export function barres(graine = '7', largeur = 262) {
-  let s = 7; for (const c of String(graine)) s = (s * 31 + c.charCodeAt(0)) % 2147483647; if (s <= 0) s = 7;
-  const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const out = []; let x = 0;
-  while (x < largeur) { const w = 1 + ((r() * 3) | 0); out.push([x, w]); x += w + 1 + ((r() * 3) | 0); }
-  return out;
-}
 
 // Quels bordereaux jouer : les nouveaux pas encore joués (page et appareil), dans l'ordre de la liste.
 export function aJouer(nouveaux, joues = []) {
@@ -41,24 +34,33 @@ export function aJouer(nouveaux, joues = []) {
 const attendre = (ms) => new Promise((res) => setTimeout(res, ms));
 const anim = (el, k, o) => { try { return el.animate(k, { fill: 'forwards', ...o }).finished.catch(() => {}); } catch (_) { return Promise.resolve(); } };
 
-function Etiquette({ x, plus }) {
+// (24 déc., Julien : « un modèle par type de bordereau, pas le vrai, données floutées ») Le bordereau qui sort : le MODÈLE du
+// transporteur (src/colis/modelesBordereaux.jsx), choisi par la clé MACHINE `transporteurCle` — il ne reçoit QUE cette clé (aucun
+// nom, aucune adresse, aucun n° du vrai bordereau). À côté, net, ce que VRM relie par la transaction : la photo, le titre, le N°.
+export function Etiquette({ x, plus }) {
+  const nom = x.transporteur || (x.transporteurCle ? '' : tr('ab.bordereau'));
   return (
-    <div className="vrm-ab-lab" data-ab-etiquette="">
-      <div className="vrm-ab-lab-tete"><b>{(x.transporteur || tr('ab.bordereau')).toUpperCase()}</b><span>{tr('ab.pdf')}</span></div>
-      <svg className="vrm-ab-barres" viewBox="0 0 262 34" preserveAspectRatio="none" aria-hidden="true">
-        {barres(x.suivi || x.id).map(([bx, w]) => <rect key={bx} x={bx} y="0" width={w} height="34"/>)}
-      </svg>
-      <div className="vrm-ab-lab-pied">
-        {x.photo ? <img className="vrm-ab-vignette" src={x.photo} alt="" decoding="async"/> : <span className="vrm-ab-vignette" aria-hidden="true"/>}
-        <div className="vrm-ab-lab-txt"><div className="vrm-ab-t1">{x.titre || tr('ab.article')}</div>{x.limite ? <div className="vrm-ab-t2">{x.limite}</div> : null}</div>
+    <div className="vrm-ab-lab" data-ab-etiquette="" data-ab-transporteur={modeleDe(x.transporteurCle)}>
+      <div className="vrm-ab-papier"><ModeleBordereau cle={x.transporteurCle}/></div>
+      <div className="vrm-ab-info">
+        <div className="vrm-ab-lab-tete">
+          {x.transporteurCle ? <LogoTransporteur cle={x.transporteurCle} taille={22} repli={<LogoInconnu taille={22}/>}/> : <LogoInconnu taille={22}/>}
+          <b>{nom || tr('ab.bordereau')}</b>
+        </div>
+        <div className="vrm-ab-article">
+          {x.photo ? <img className="vrm-ab-vignette" src={x.photo} alt="" decoding="async"/> : <span className="vrm-ab-vignette" aria-hidden="true"/>}
+          <div className="vrm-ab-t1">{x.titre || tr('ab.article')}</div>
+        </div>
+        {x.limite ? <div className="vrm-ab-t2">{x.limite}</div> : null}
         {x.num ? <div className="vrm-ab-no">{tr('ab.numero', { n: x.num })}</div> : null}
+        <div className="vrm-ab-legende">{tr('ab.modele')}</div>
       </div>
       {plus > 0 ? <span className="vrm-ab-plus" data-ab-plus={plus}>{'+' + plus}</span> : null}
     </div>
   );
 }
 
-// `nouveaux` : [{ id, titre, num, transporteur, photo, limite, suivi }] — les rangées « Nouveau » de la liste, dans son ordre.
+// `nouveaux` : [{ id, titre, num, transporteur, transporteurCle, photo, limite }] — les rangées « Nouveau » de la liste, dans son ordre.
 export default function ArriveeBordereau({ nouveaux = [] }) {
   const [scene, setScene] = React.useState(null);   // { lot, phrase }
   const racine = React.useRef(null);
@@ -104,7 +106,8 @@ export default function ArriveeBordereau({ nouveaux = [] }) {
       const dx0 = m.left + 30 - (L.left + L.width / 2), dy0 = m.top + 30 - (L.top + L.height / 2);
       anim(lueur, [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 700, easing: 'ease-out' });
       await anim(lab, [{ transform: `translate(${dx0}px,${dy0}px) scale(.12) rotate(-6deg)`, opacity: 0 }, { transform: `translate(${dx0 * .2}px,${dy0 * .2}px) scale(.9) rotate(-1deg)`, opacity: 1, offset: .55 }, { transform: 'none', opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.16,1,.3,1)' });
-      anim(lab.querySelector('.vrm-ab-barres'), [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 520, easing: 'ease-out' });
+      // Le modèle « sort de l'imprimante » : il descend de sa fente, ligne après ligne (≤ 600 ms).
+      anim(lab.querySelector('.vrm-ab-modele'), [{ clipPath: 'inset(0 0 100% 0)', transform: 'translateY(-10%)' }, { clipPath: 'inset(0 0 0 0)', transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.3,.7,.2,1)' });
       await attendre(1050);
       // 3. il file dans la liste et se réduit sur SA rangée
       anim(ml, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-120px)', opacity: 0 }], { duration: 480, easing: 'cubic-bezier(.55,0,1,.45)' });

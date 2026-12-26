@@ -1,10 +1,12 @@
 // (22 déc., Julien : « Leboncoin et Vestiaire Collective s'affichent “Bientôt”, pour donner envie : vrai logo, mention
 // “Bientôt”, pas de geste ; eBay reste fermé tant qu'il n'est pas validé ») L'écran d'une plateforme FERMÉE à ce compte
-// (src/plateformesOuvertesApp.js ← api/_lib/plateformes-ouvertes.js) : sa marque, « Bientôt », une phrase. AUCUN bouton.
+// (src/plateformesOuvertesApp.js ← api/_lib/plateformes-ouvertes.js) : sa marque, « Bientôt », une phrase. AUCUN geste du site ;
+// (24 déc., 78) pour Leboncoin et Vestiaire, « Préviens-moi quand … ouvre » (src/attente/Previens.jsx).
 // La coque le montre à la place de l'écran du site (un lien, une notification, un ancien onglet) : rien du site n'est monté.
 import React from 'react';
 import { MarqueSite, nomMarqueSite } from '../plateformes/MarqueSite.jsx';
 import { tr } from '../i18n/index.js';
+import { PreviensMoi } from '../attente/Previens.jsx';   // (24 déc., arrivee-client — 78) « Préviens-moi quand … ouvre »
 
 export default function PlateformeBientot({ site }) {
   const nom = nomMarqueSite(site) || site;
@@ -14,6 +16,8 @@ export default function PlateformeBientot({ site }) {
       <span className="n-plateforme-bientot-mot">{tr('pf.bientot')}</span>
       <h2 id="n-pf-bientot-titre">{tr('pf.bientot.titre', { site: nom })}</h2>
       <p>{tr('pf.bientot.phrase', { site: nom })}</p>
+      {/* (24 déc., Julien — 78) Leboncoin et Vestiaire : un toucher, un e-mail le jour J (remplace « aucun bouton » pour eux seuls). */}
+      <PreviensMoi site={site} nom={nom}/>
     </section>
   );
 }

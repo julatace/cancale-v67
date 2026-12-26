@@ -17,13 +17,15 @@
 //
 // VUE PURE : elle ne lit aucune donnée et ne porte aucune règle — elle dessine l'objet de `articleFiche`
 // (src/ficheProduit.js) et les gestes que lui passe `FichePaire.jsx`. Aucun style en ligne : src/natif/fiche.css.
+import AlerteSansMini from '../../protegerPrix/AlerteSansMini.jsx';
 import React from 'react';
-import { PagePoussee, Groupe, Rangee, Plaque, Bouton, BoutonIcone, Feuille, Photos, Herite, Glyphe, useContenuLarge } from '../index.js';
+import { PagePoussee, Groupe, Rangee, Plaque, Bouton, BoutonIcone, Feuille, Herite, Glyphe, useContenuLarge } from '../index.js';
 import { poserZoneMessages, retirerZoneMessages } from '../zoneMessages.js';
 import '../fiche.css';
 import { EtatSite, etatVisuelSite } from '../../plateformes/MarqueSite.jsx';   // (15 déc., rendu-sites) l'état d'un site dit par un mot et un point
 import { GroupeV4, RangV4, FeuilleV4, LettreSite, IcoV4, useCssAnnoncesV4 } from './AnnoncesV4.jsx';   // (10 déc.) sa feuille v4 à l'ouverture (budget de vitesse)
 import { DuoCases, titreTaille, VignetteV4 } from '../v4.jsx';
+import GaleriePhotos, { VisionneusePhotos } from '../GaleriePhotos.jsx';   // (23 déc., Julien) toutes les photos de l'annonce, plein écran au toucher
 import { AvatarCompte } from '../CompteV4.jsx';
 import { IconeV3 } from '../v3.jsx';   // (17 déc.) le « ⋯ » de la fiche, le même que celui de la vente ouverte
 import BoutonRelie from '../BoutonRelie.jsx';   // (1er déc.) « Relié » en vert
@@ -233,9 +235,14 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
                   <span className="n-i29-pilule">{x.lib}</span></Puce>)}
               </div>
             </div> : null}
+            {/* (23 déc., Julien) Ni prix minimum ni règle générale : VRM le dit ICI, sur l'article (« Poser » ouvre le champ). */}
+            {fait('mini') && edition !== 'mini' && porteDe(fait('mini')) === 'mini' ? <AlerteSansMini miniC={Number.isInteger(fait('mini').cents) ? fait('mini').cents : null}
+              onPoser={() => setEdition('mini')} onRegle={typeof portes.regleGenerale === 'function' ? portes.regleGenerale : null}/> : null}
             {/* (20 déc.) « Accepter seul les offres » : l'interrupteur et ce qu'il fait pour CE prix mini (rangé par FichePaire.jsx). */}
             {blocs.miniAuto && edition !== 'mini' && (ordi || !blocs.miniAutoV4) ? blocs.miniAuto : null}
           </section> : null}
+          {/* (24 déc., proposition 212) « Ne pas toucher » : l'article sorti de tous les automatismes (rangé par FichePaire.jsx). */}
+          {blocs.nePasToucher && (ordi || !blocs.nePasToucherV4) ? blocs.nePasToucher : null}
   </>;
   // (10 déc.) Le détail d'une LIGNE (la place « contexte » et ses gestes, src/DansFiche.jsx) : à l'écran de la fiche v4
   // du téléphone, il est DANS le corps (touchée depuis un colis, une vente, un retrait, on le voit) — jamais derrière « Plus ».
@@ -316,6 +323,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
 
           {/* (21 nov., ext. 5.428, choix 58) la courbe vues / favoris de son annonce Vinted, jour après jour. */}
           {blocs.modele || null}
+          {blocs.deCote || null}
           {blocs.courbe ? <section className="nf-section" data-fd-courbe="">{blocs.courbe}</section> : null}
           {/* (4 déc., lot parite-app) Leboncoin et Vestiaire : vues et favoris relevés (src/natif/CourbeAutreSite.jsx). */}
           {blocs.courbeAutre ? <section className="nf-section" data-fd-courbe-autre="">{blocs.courbeAutre}</section> : null}
@@ -324,9 +332,8 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
           {blocs.lecture || null}
   </>;
   const feuillesFiche = <>
-      <Feuille ouverte={grand != null && photos.length > 0} onFermer={() => setGrand(null)} titre={A ? T.titre : ''} detente="pleine" attrs={{ 'data-fd-visionneuse': photos.length }}>
-        <Photos sources={grand ? photos.slice(grand).concat(photos.slice(0, grand)) : photos} rendre={rendre.photo}/>
-      </Feuille>
+      {/* (23 déc.) la visionneuse plein écran commune (pincer, glisser vers le bas, compteur) : src/natif/GaleriePhotos.jsx */}
+      {grand != null && photos.length > 0 ? <VisionneusePhotos photos={photos} depart={grand} onFermer={() => setGrand(null)} attrs={{ 'data-fd-visionneuse': photos.length }}/> : null}
       <Feuille ouverte={menu} onFermer={() => setMenu(false)} titre={T.choisirAction} attrs={{ 'data-fd-plus': menu ? '1' : '0', 'data-fd-actions': menu ? '1' : '0' }}>
         {tousGestes.length ? <Groupe attrs={{ 'data-fd-tuiles': tousGestes.map((g) => g.cle).join(',') }}>{tousGestes.map(rangeeGeste)}</Groupe> : null}
         {blocs.vendueAilleurs ? <Herite nu attrs={{ 'data-fd-gestes': '' }}>{blocs.vendueAilleurs}</Herite> : null}
@@ -358,7 +365,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
     const rangees = A && !A.double && Array.isArray(A.rangeesSites) ? A.rangeesSites : [];
     const lienPartage = (rangees.find((r) => r.lien) || {}).lien || '';
     const partager = lienPartage ? () => { try { if (typeof navigator.share === 'function') navigator.share({ title: titreBrut, url: lienPartage }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(lienPartage).catch(() => {}); } catch (_) { /* rien */ } } : null;
-    const aReste = !!(proposition || blocs.noteLue || blocs.sansPaire || blocs.facture || blocs.questions || blocs.partout || blocs.retraits || blocs.modele || blocs.courbe || blocs.courbeAutre || blocs.lecture || blocs.vendueAilleurs || ligneSeule);
+    const aReste = !!(proposition || blocs.noteLue || blocs.sansPaire || blocs.facture || blocs.questions || blocs.partout || blocs.retraits || blocs.modele || blocs.deCote || blocs.courbe || blocs.courbeAutre || blocs.lecture || blocs.vendueAilleurs || ligneSeule);
     const ouvrirV4 = (f) => { setV4Plus(false); setV4F(f); };
     // (10 déc., bugs iPhone) UNE LIGNE SANS PAIRE (un achat « Sans N° ») : la fiche disait « — » sous Prix et Achat alors que la
     // liste touchée écrivait 28,00 €. Sans article, la case prend le prix de CETTE ligne (le même texte que la rangée, posé par
@@ -369,17 +376,22 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
     // (16 déc., lot litiges-cout) Une VENTE sans paire : son achat par identité (`achatVente`, posé par l'hôte : le même prix que la
     // carte de l'indemnisation ; appliqué ⇒ le net, et « 20,00 € − 5,00 € » dessous). Pas connu ⇒ « — », et la carte ne cite rien.
     const achatVente = !A && sans && sans.contexte !== 'achat' && sans.achatVente ? sans.achatVente : null;
+    // (22 déc., lot accueil-iphone — gestes à une main) En haut : le retour et « Partager » seulement. Le geste du moment (le plein)
+    // et « ⋯ » (tous les gestes) descendent EN BAS, à portée du pouce, collés au-dessus de la barre de l'iPhone (`plein` de
+    // PagePoussee) ; le plein n'est plus répété dans la feuille « ⋯ » (un bouton, une place). Les mêmes fonctions, les mêmes
+    // confirmations : rien n'est plus rapide ni plus risqué, seulement plus près du pouce.
     const rondsV4 = <span className="n-v4f-ronds">
       <BoutonIcone className="n-v4f-rond" libelle={T.partager} icone={<IcoV4 nom="partager" taille={18}/>} onClick={partager} indisponible={!partager} attrs={{ 'data-fd-v4-partager': '' }}/>
-      <BoutonIcone className="n-v4f-rond" libelle={T.choisirAction} icone={<IconeV3 nom="points" taille={18}/>} onClick={() => setV4Plus(true)} attrs={{ 'aria-haspopup': 'dialog', 'data-fd-actions-ouvrir': '', 'data-fd-v4-plus': '' }}/>
     </span>;
+    const pouceV4 = <div className="n-v4f-pouce" data-fd-pouce={plein ? 'plein' : 'gestes'}>
+      {plein ? <Bouton variante="plein" className="n-v4f-pouce-plein" icone={plein.icone ? rendre.icone(plein.icone, 20) : null} onClick={plein.onClick} attrs={{ 'data-fd-plein': '', ...(plein.attrs || {}) }}>{plein.libelle}</Bouton> : null}
+      <BoutonIcone className="n-v4f-rond n-v4f-pouce-plus" libelle={T.choisirAction} icone={<IconeV3 nom="points" taille={20}/>} onClick={() => setV4Plus(true)} attrs={{ 'aria-haspopup': 'dialog', 'data-fd-actions-ouvrir': '', 'data-fd-v4-plus': '' }}/>
+    </div>;
     return (
-      <PagePoussee ouverte titre="" libelleRetour={libelleRetour} onRetour={onRetour} className="n-fiche n-v4f" attrs={{ 'aria-label': [marque, modele].filter(Boolean).join(' ') || titre, ...(attrs || {}) }} actions={rondsV4}>
+      <PagePoussee ouverte titre="" libelleRetour={libelleRetour} onRetour={onRetour} className="n-fiche n-v4f" attrs={{ 'aria-label': [marque, modele].filter(Boolean).join(' ') || titre, ...(attrs || {}) }} actions={rondsV4} plein={pouceV4}>
         <div className="nf-messages" ref={zone} data-fiche-messages=""/>
         <div className="nf n-v4f-corps" data-nf-v4="">
-          <Bouton variante="discret" large className="n-v4f-photo" onClick={photos.length ? () => setGrand(0) : undefined} attrs={{ 'aria-label': photos.length ? T.agrandir : T.sansTitre, 'data-fd-photo-agrandir': photos.length, 'data-fiche-heros-photo': photos.length ? '1' : '0' }}>
-            <VignetteV4 src={photos[0] || ''} taille={0} rayon={24}/>
-          </Bouton>
+          <GaleriePhotos photos={photos} ordi={ordi} rayon={24} attrs={{ 'data-fd-photo-agrandir': photos.length, 'data-fiche-heros-photo': photos.length ? '1' : '0' , 'data-fd-galerie': photos.length }}/>
           <div className="n-v4f-tete">
             <div className="n-v4f-tete-t">
               <h2 className="n-v4f-titre" data-fd-titre="">{modele}</h2>
@@ -415,7 +427,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
               return <RangV4 key={s.site + i} av={lead} t={s.compte ? <span className="n-v4f-site-t" aria-label={T.site(s.site) + ' · ' + s.compte}><span aria-hidden="true">{T.site(s.site)}</span><small aria-hidden="true" data-fd-site-compte="">{s.compte}</small></span> : T.site(s.site)}
                 val={fileMot ? <span className="n-v4f-en-file" data-fiche-en-file={s.site}>{fileMot}</span> : publier ? <span className="n-v4f-publier">{T.publier}</span> : (etatVisuelSite(s.etat) ? <EtatSite site={s.site} etat={s.etat} mot={T.etatSite(s)} avecMarque={false}/> : T.etatSite(s))}
                 onClick={publier ? () => publierSur(s.site) : s.lien ? () => { try { window.open(s.lien, '_blank', 'noopener'); } catch (_) { /* rien */ } } : null}
-                attrs={{ 'data-fiche-site': s.site, 'data-fiche-site-etat': s.etat, ...(publier ? { 'data-fiche-publier-sur': s.site } : {}), ...(s.lien ? { 'data-fiche-site-lien': '' } : {}) }}/>;
+                attrs={{ 'data-fiche-site': s.site, 'data-fiche-site-etat': s.etat, ...(s.bientot ? { 'data-fiche-site-bientot': '' } : {}), ...(publier ? { 'data-fiche-publier-sur': s.site } : {}), ...(s.lien ? { 'data-fiche-site-lien': '' } : {}) }}/>;
             })}
           </GroupeV4> : null}
           {/* (20 déc.) « Accepter seul les offres » sur la page même de la fiche (pas derrière « ⋯ ») : SON prix mini, l'interrupteur. */}
@@ -423,11 +435,14 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
             <RangV4 t={<span className="n-v4f-site-t"><span>{blocs.miniAutoV4.titre}</span><small>{blocs.miniAutoV4.sous}</small></span>} sw={blocs.miniAutoV4.actif}
               onClick={() => blocs.miniAutoV4.onChange(!blocs.miniAutoV4.actif)} attrs={{ 'data-fd-mini-auto-interrupteur': '', 'aria-label': blocs.miniAutoV4.aria }}/>
           </GroupeV4> : null}
+          {blocs.nePasToucherV4 ? <GroupeV4 attrs={{ 'data-fd-npt': blocs.nePasToucherV4.actif ? 'on' : 'off' }}>
+            <RangV4 t={<span className="n-v4f-site-t"><span>{blocs.nePasToucherV4.titre}</span><small>{blocs.nePasToucherV4.sous}</small></span>} sw={blocs.nePasToucherV4.actif}
+              onClick={() => blocs.nePasToucherV4.onChange(!blocs.nePasToucherV4.actif)} attrs={{ 'data-fd-npt-interrupteur': '', 'aria-label': blocs.nePasToucherV4.titre }}/>
+          </GroupeV4> : null}
           {blocLigne}
         </div>
         <FeuilleV4 ouverte={v4Plus} onFermer={() => setV4Plus(false)} titre={modele || T.sansTitre} attrs={{ 'data-fd-plus': v4Plus ? '1' : '0', 'data-fd-actions': v4Plus ? '1' : '0' }}>
-          {plein || tousGestes.length ? <GroupeV4 attrs={{ 'data-fd-tuiles': tousGestes.map((g) => g.cle).join(',') }}>
-            {plein ? <RangV4 t={plein.libelle} onClick={() => { setV4Plus(false); plein.onClick(); }} attrs={{ 'data-fd-plein': '', ...(plein.attrs || {}) }}/> : null}
+          {tousGestes.length ? <GroupeV4 attrs={{ 'data-fd-tuiles': tousGestes.map((g) => g.cle).join(',') }}>
             {tousGestes.map((g) => <RangV4 key={g.cle} t={g.libelle} onClick={() => toucher(g) || setV4Plus(false)} attrs={{ 'data-fd-tuile': g.cle, ...(g.attrs || {}) }}/>)}
           </GroupeV4> : null}
           <GroupeV4>

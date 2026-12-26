@@ -95,9 +95,10 @@ async function verifier(dossier, { silencieux = false, sansIdentite = false } = 
   const op = M.lireOperation('pct', '10');
   const plan = M.planMasse(lignes, op), etatDe = (k) => plan.find((l) => l.cle === k).etat;
   dit(etatDe('vinted:1') === 'ok' && plan[0].apresC === 9000 && plan[0].plancher.source === 'mini', 'M1 −10 % sur 100 € au mini 85 € ⇒ 90 €, part');
-  dit(etatDe('ebay:2') === 'sous-plancher' && plan[1].plancher.cents === 11000, 'M2 achat 100 € ⇒ plancher 110 € ; 108 € ne part pas');
+  // (24 déc., train app 7) décision de Julien du 23 déc. : « achat + 10 % » RETIRÉ — le prix d'achat seul ne fait plus de plancher.
+  dit(etatDe('ebay:2') === 'sans-plancher' && plan[1].plancher === null, 'M2 achat 100 € sans prix mini ni règle ⇒ « sans plancher » (l’achat + 10 % est retiré, 23 déc.)');
   dit(etatDe('vinted:3') === 'sans-plancher' && etatDe('leboncoin:4') === 'sous-plancher' && etatDe('ebay:5') === 'devise', 'M3 sans plancher, sous le plancher, autre devise : dits');
-  dit(M.lignesAEnvoyer(plan).map((l) => l.cle).join() === 'vinted:1' && M.lignesAEnvoyer(plan, true).map((l) => l.cle).join() === 'vinted:1,vinted:3', 'M4 « sans plancher » ne part que sur SON choix');
+  dit(M.lignesAEnvoyer(plan).map((l) => l.cle).join() === 'vinted:1' && M.lignesAEnvoyer(plan, true).map((l) => l.cle).join() === 'vinted:1,ebay:2,vinted:3', 'M4 « sans plancher » ne part que sur SON choix');
   const hausse = M.planMasse([{ cle: 'vinted:1', site: 'vinted', id: '12345', compte: '9', prix: 50, mini: 40 }], M.lireOperation('prix', '60'));
   dit(hausse[0].etat === 'hausse' && hausse[0].voie === 'panneau' && M.lignesAEnvoyer(hausse, true).length === 0, 'M5 une hausse ne passe jamais par la file (le panneau)');
   dit(M.lireOperation('pct', '95') === null && M.lireOperation('prix', '0,5') === null && M.lireOperation('pct', 'abc') === null, 'M6 une valeur illisible ou hors bornes ⇒ rien');

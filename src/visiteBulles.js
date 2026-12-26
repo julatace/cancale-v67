@@ -62,6 +62,25 @@ export function elementVisible(sel, doc = typeof document !== 'undefined' ? docu
   return null;
 }
 
+// (24 déc.) Sur une PAGE LONGUE (la page du créateur) : l'élément existe et se voit, SANS le ramener à l'écran — compter
+// les étapes ou chercher la suivante ne doit pas faire défiler la page (seule l'étape montrée y est amenée).
+export function elementPresent(sel, doc = typeof document !== 'undefined' ? document : null) {
+  if (!doc) return null;
+  let liste = [];
+  try { liste = [...doc.querySelectorAll(sel)]; } catch (_) { return null; }
+  for (const el of liste) {
+    if (!el.getClientRects || !el.getClientRects().length) continue;
+    if (el.closest('[hidden], [inert], [aria-hidden="true"]')) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4) continue;
+    const vue = doc.defaultView;
+    const cs = vue ? vue.getComputedStyle(el) : null;
+    if (cs && (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0)) continue;
+    return el;
+  }
+  return null;
+}
+
 // La prochaine étape montrable à partir de `i` (incluse) dans `sens` (+1 / -1) ;
 // -1 si aucune. Une étape sans élément visible est sautée.
 export function etapeMontrable(etapes, i, sens = 1, trouver = elementVisible) {
