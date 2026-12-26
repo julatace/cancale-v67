@@ -23,6 +23,7 @@ import { Rangee } from './Rangee.jsx';
 import { ChampRecherche } from './Page.jsx';
 import { LogoSite } from './LogoSite.jsx';
 import { useOrdinateur } from './Coque.jsx';
+import { AvatarCompte, cleAvatar, useComptesConnectes } from './CompteV4.jsx';   // (26 déc.) à l'ordinateur : la photo carrée du compte, en surbrillance s'il est connecté
 import { etiquetteKopsSeulDe, abonnerKopsSeul } from '../comptesKopsSeul.js';
 
 const Chevron = () => <svg className="n-contour-menu" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>;
@@ -35,6 +36,7 @@ export const titreCompte = (c) => (c.titre ? c.titre : tr('cc.sansPseudo', { sit
 // `onChoisir(valeur)` ; `attrsChoix(c)` : les attributs d'une ligne (les bancs d'avant gardent les leurs).
 export function ListeChoixCompte({ comptes = [], nonRelies = [], valeur = '', onChoisir, tous = true, libelleTous = '', onRelier = null, nonReliesChoisissables = true, attrsChoix = null, attrsTous = null, autoFocus = false }) {
   const [q, setQ] = React.useState('');
+  const ordinateur = useOrdinateur(), connectes = useComptesConnectes();
   // (11 déc., ext. 5.619 `kopsbilan`) Un compte vu par Kops SEULEMENT (src/comptesKopsSeul.js, décidé sur les listes lues,
   // jamais deviné ; pas su ⇒ rien) porte « Kops · achats » en sous-titre : un compte d'achat, sans connexion directe.
   const [, setKs] = React.useState(0);
@@ -58,9 +60,11 @@ export function ListeChoixCompte({ comptes = [], nonRelies = [], valeur = '', on
           {g.comptes.map((c) => {
             const oui = c.valeur === v;
             const ke = c.site === 'vinted' ? etiquetteKopsSeulDe({ id: c.id, nom: c.titre }) : null, ks = ke ? ke.via : null;   // l'étiquette dit ce qui a été CAPTÉ
-            return <Rangee key={c.cle} titre={titreCompte(c)} sousTitre={[c.connecte ? tr('cc.onglet') : '', ks ? tr(ks === 'vtools' ? 'kseul.etiqVtools' : ks === 'souk' ? 'kseul.etiqSouk' : 'kseul.etiq') : '', c.sousTitre].filter(Boolean).join(' · ')}
+            const cv = { uid: String(c.id == null ? '' : c.id).split(':').pop(), login: titreCompte(c), site: c.site };
+            const co = !!c.connecte || connectes.has(cleAvatar(cv));
+            return <Rangee key={c.cle} icone={ordinateur && c.site !== 'autre' ? <AvatarCompte compte={cv} taille={32} site={false}/> : null} titre={titreCompte(c)} sousTitre={[ordinateur ? (co ? tr('aj.co.connecte') : '') : c.connecte ? tr('cc.onglet') : '', ks ? tr(ks === 'vtools' ? 'kseul.etiqVtools' : ks === 'souk' ? 'kseul.etiqSouk' : 'kseul.etiq') : '', c.sousTitre].filter(Boolean).join(' · ')}
               valeur={c.n != null ? String(c.n) : null} fin={oui ? 'coche' : null} onClick={() => onChoisir && onChoisir(c.valeur)}
-              attrs={{ 'aria-pressed': oui ? 'true' : 'false', 'data-cc-choix': c.cle, 'data-cc-site': c.site, 'data-cc-actif': c.actif ? '1' : '0', 'data-cc-connecte': c.connecte ? '1' : undefined, 'data-cc-titre': c.titre || '', 'data-kops-seul': ks || undefined, translate: 'no', ...((attrsChoix && attrsChoix(c)) || {}) }}/>;
+              attrs={{ 'aria-pressed': oui ? 'true' : 'false', 'data-cc-choix': c.cle, 'data-cc-site': c.site, 'data-cc-actif': c.actif ? '1' : '0', 'data-cc-connecte': c.connecte ? '1' : undefined, 'data-compte-connecte': ordinateur && co ? '1' : undefined, 'data-cc-titre': c.titre || '', 'data-kops-seul': ks || undefined, translate: 'no', ...((attrsChoix && attrsChoix(c)) || {}) }}/>;
           })}
         </Groupe>
       ))}

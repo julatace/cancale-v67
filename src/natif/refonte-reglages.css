@@ -586,5 +586,48 @@
   .vrm-main .vrm-set .vrm-pt-vide > b { font: 500 13.5px/19px var(--n-police) !important; }
   .vrm-main .vrm-set [data-connexions-panneau] { background: transparent !important; border: 0 !important; box-shadow: none !important; }
   .vrm-main .vrm-set [data-connexions-panneau] details > summary { box-sizing: border-box !important; display: flex !important; justify-content: space-between !important; align-items: center !important; width: 100% !important; }
+
+  /* ════ F · LE COMPTE : une vignette CARRÉE avec sa photo, le compte connecté en SURBRILLANCE (Julien) ════ */
+  .n-v4-av, .n-v4-av > img, .n-v4-av img { border-radius: calc(var(--v4-av, 28px) * .28) !important; }
+  .n-v4-av { background: var(--ro-3) !important; border: 0 !important; }
+  .n-voyant-av { border-radius: 7px !important; }
+  .n-v4-av > b { color: var(--ro-t) !important; }
+  .n-v4-av[data-v4-connecte="1"] { box-shadow: 0 0 0 1.5px var(--ro-teal), 0 0 12px 0 color-mix(in srgb, var(--ro-teal) 45%, transparent) !important; }
+  html { --ro-teal: var(--vrm-nouveau-lumiere, #6ED6D6); }
+  [data-compte-connecte="1"] .n-rangee-sous, [data-compte-connecte="1"] .n-rangee-sous-texte { color: var(--ro-teal) !important; font-weight: 500 !important; }
+  .n-groupe-carte > .n-rangee[data-compte-connecte="1"] { background: color-mix(in srgb, var(--ro-teal) 8%, transparent) !important; box-shadow: inset 0 0 0 1px var(--ro-teal) !important; border-radius: 10px !important; }
+  .n-feuille .n-rangee-corps:has(.n-v4-av) { min-height: 52px !important; }
+  .n-rangee-icone:has(.n-v4-av) { flex: none !important; width: auto !important; min-width: 0 !important; overflow: visible !important; }
+
+  /* F2 · Mes comptes : une grille de cartes carrées — la photo en grand, le pseudo, l'état ; « Dans les totaux » et son interrupteur dessous */
+  .vrm-main [data-ecran-comptes="liste"] [data-v4-comptes] > .n-groupe-carte:has(> [data-v4-compte-rangee]) { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)) !important; gap: 12px !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; overflow: visible !important; }
+  .vrm-main [data-v4-comptes] > .n-groupe-carte > :not([data-v4-compte-rangee]) { grid-column: 1 / -1 !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; }
+  .vrm-main [data-v4-comptes] .n-rangee[data-v4-compte-rangee] { box-sizing: border-box !important; margin: 0 !important; padding: 0 !important; border: 1px solid var(--ro-filet) !important; border-radius: 14px !important; overflow: hidden !important; background: transparent !important; box-shadow: none !important; }
+  .vrm-main [data-v4-comptes] .n-rangee[data-v4-compte-rangee]:hover { border-color: var(--ro-filet-2) !important; }
+  .vrm-main [data-v4-comptes] .n-rangee[data-v4-compte-rangee][data-compte-connecte="1"] { border-color: var(--ro-teal) !important; background: color-mix(in srgb, var(--ro-teal) 7%, transparent) !important; box-shadow: 0 0 18px 0 color-mix(in srgb, var(--ro-teal) 28%, transparent) !important; }
+  .vrm-main [data-v4-comptes] [data-v4-compte-rangee] > .n-rangee-actions { display: none !important; }
+  .vrm-main [data-v4-comptes] [data-v4-compte-rangee] > .n-rangee-corps { box-sizing: border-box !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: flex-start !important; gap: 10px !important; width: 100% !important; height: 100% !important; min-height: 0 !important; padding: 18px 12px 12px !important; text-align: center !important; }
+  .vrm-main [data-v4-comptes] [data-v4-compte-rangee] .n-rangee-ouvre { display: flex !important; flex-direction: column !important; align-items: center !important; gap: 10px !important; width: 100% !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important; text-align: center !important; }
+  .vrm-main [data-v4-comptes] [data-v4-compte-rangee] :is(.n-rangee-icone, .n-v4-compte-rond) { width: 64px !important; height: 64px !important; margin: 0 !important; border-radius: 18px !important; background: transparent !important; }
+  .vrm-main [data-v4-comptes] [data-v4-compte-rangee] .n-v4-av { --v4-av: 64px !important; }
+  .vrm-main [data-v4-comptes] [data-v4-compte-rangee] .n-v4-av-site { transform: scale(1.35) !important; transform-origin: 100% 100% !important; }
+  .vrm-main [data-v4-comptes] [data-v4-compte-rangee] .n-rangee-bloc { display: flex !important; flex-direction: column !important; align-items: center !important; width: 100% !important; min-width: 0 !important; flex: none !important; gap: 2px !important; padding: 0 !important; }
+  .vrm-main [data-v4-comptes] [data-v4-compte-rangee] .n-rangee-titre { max-width: 100% !important; text-align: center !important; font: 600 14px/20px var(--n-police) !important; }
+  .vrm-main [data-v4-comptes] [data-v4-compte-rangee] .n-rangee-sous { order: 1; justify-content: center !important; text-align: center !important; }
+  .vrm-main [data-v4-comptes] [data-v4-compte-rangee] .n-rangee-valeurs { order: 2; margin: 12px 0 0 !important; padding: 0 !important; width: 100% !important; justify-content: flex-start !important; }
+  .vrm-main [data-v4-comptes] [data-v4-compte-rangee]:has(.n-rangee-bascule) > .n-rangee-corps { padding-bottom: 0 !important; gap: 0 !important; }
+  .vrm-main [data-v4-comptes] [data-v4-compte-rangee]:has(.n-rangee-bascule) .n-rangee-valeurs { box-sizing: border-box !important; height: 44px !important; margin: 14px -12px 0 !important; width: calc(100% + 24px) !important; padding: 0 56px 0 14px !important; display: flex !important; align-items: center !important; border-top: 1px solid var(--ro-filet) !important; }
+  .vrm-main [data-v4-comptes] [data-v4-compte-rangee] .n-rangee-valeur { font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main [data-v4-comptes] [data-v4-compte-rangee] .n-rangee-bascule { position: absolute !important; right: 8px !important; bottom: 0 !important; width: 44px !important; height: 44px !important; margin: 0 !important; padding: 0 !important; display: grid !important; place-items: center !important; }
+  .vrm-main [data-v4-comptes] [data-v4-compte-rangee] .n-rangee-fin { display: none !important; }
+
+  /* F3 · le voyant de la colonne : des carrés, la diode au coin */
+  .n-laterale .n-voyant-pile .n-voyant-av { border-radius: 7px !important; }
+
+  /* B18 · sans abonnement : la même ligne de titre ; Paramètres : son état à droite du titre, sur une ligne */
+  .vrm-main .vrm-stock-ferme { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+  .vrm-main .vrm-stock-ferme-titre { box-sizing: border-box !important; display: flex !important; align-items: center !important; height: 60px !important; margin: 0 calc(-1 * var(--ro-marge)) 18px !important; padding: 0 var(--ro-marge) !important; border-bottom: 1px solid var(--ro-filet) !important; font: 600 17px/24px var(--n-police) !important; letter-spacing: -.01em !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-set > .vrm-set-tete { flex-direction: row !important; flex-wrap: nowrap !important; justify-content: flex-start !important; gap: 16px !important; }
+  .vrm-main .vrm-set > .vrm-set-tete > .vrm-settings-status { flex: 0 1 auto !important; width: auto !important; margin: 0 !important; padding: 2px 0 0 !important; font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
 }
 }

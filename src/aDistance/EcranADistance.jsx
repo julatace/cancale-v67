@@ -19,7 +19,8 @@ import { manqueVinted } from '../colisCouverture.js';
 import { regleGeneraleApp, PRIX_REF_LIGNE } from '../plancherPrix.js';   // (23 déc.) règle générale, prix de référence
 import React from 'react';
 import { tr, heure as heureLoc, date as dateLoc, dateRelative, monnaie } from '../i18n/index.js';
-import { Page, Groupe, Rangee, Vignette, Bouton, Attente, Segmente, Feuille, Toast, PagePoussee, Champ, LogoSite, poserIcone, iconePosee, AvatarCompte } from '../natif/index.js';
+import { Page, Groupe, Rangee, Vignette, Bouton, Attente, Segmente, Feuille, Toast, PagePoussee, Champ, LogoSite, poserIcone, iconePosee, AvatarCompte, useOrdinateur } from '../natif/index.js';
+import { cleAvatar, useComptesConnectes } from '../natif/CompteV4.jsx';
 import { Pourquoi } from '../natif/Actions.jsx';
 import LienEntreprise from '../vu/LienEntreprise.jsx';   // (23 déc.) relier un compte pro à son entreprise, dans Paramètres du compte
 import { Pilule } from '../natif/v3.jsx';   // (8 déc., v3) « Ajouter un compte » : le grand bouton de la v3, à la même place (le bas de l'écran)
@@ -506,6 +507,7 @@ function PageCompte({ compte, ordis, maintenant, envoyer, demanderAccepter, onRe
 
 // `comptesVinted` : la table `vinted_accounts` du vendeur (undefined = on lit) ; `ecarte(uid)` : un compte retiré de ses totaux.
 export default function EcranADistance({ comptesVinted, ecarte = () => false, onNav = null, setComptesVinted = null, baseKO = false, vue = '', portee = '' }) {
+  const ordinateurLarge = useOrdinateur(), connectesV4 = useComptesConnectes();
   // (24 déc., Julien : « Ah oui, bien sûr, ouais, on fait ça, hein. ») À 9,99 € Vinted (portée `extension`, api/_lib/plan-regle.js
   // `ECRANS_APP_EXTENSION`), « À distance » s'ouvre RÉDUIT : ce qu'il faut pour AGIR (l'extension de l'ordinateur, Tout mettre en
   // pause, la file des gestes, ses comptes Vinted ⇒ leurs messages et offres, leurs annonces à republier) ; rien de Ventes, Stock,
@@ -797,6 +799,8 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     const nom = aPseudoLu(brut) ? String(brut).trim() : rangsNoms.has(r.site + ':' + r.id) ? tr('mc.compteSite', { site: nomMarqueSite(r.site), n: rangsNoms.get(r.site + ':' + r.id) }) : (brut || r.id || '—');
     const achats = r.site === 'vinted' && roleCompte(load(CLE_ROLES_COMPTES, {}), r.id) === 'achats';
     const sous = r.statut !== 'connecte' ? null : achats ? tr('v4.comptes.achats') : r.site === 'vinted' ? (c && c.luSu && c.lu ? tr('adist.miroir.lu', { age: ilYa(c.lu, maintenant) }) : '') : (NOMS_SITES[r.site] || 'eBay');
+    // (26 déc., refonte de l'ordinateur) À l'ordinateur : une carte carrée par compte (src/natif/refonte-reglages.css), « Connecté » dit d'abord.
+    const co = ordinateurLarge && connectesV4.has(cleAvatar({ uid: r.id, site: r.site }));
     const rond = <span className="n-v4-compte-rond" data-compte-rond="" data-site={r.site}><AvatarCompte compte={{ uid: r.id, login: nom, site: r.site }} taille={28}/></span>;
     const ouvrir = () => (c ? setOuvert(c) : r.statut === 'connecte' ? setOuvert({ site: r.site, id: r.id, nom: r.nom, lu: null, luSu: false, aEnvoyer: null }) : setAConnecter(r));
     // (12 déc., une-verite) La liste unique garde ce que l'ancienne liste d'« À distance » savait : la coche quand l'extension
@@ -810,14 +814,15 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     const eBr = c ? etatDe(c.site, c.id) : null;
     const aj = { 'data-aj-cle': r.cle, 'data-aj-statut': r.statut, 'data-aj-fete': fete ? '1' : '0', 'data-adist-compte': `${r.site}:${r.id}`, 'data-v4-compte-rangee': '',
       ...(c ? { 'data-adist-etat-compte': eBr || '', 'data-adist-vieux': vieux ? '1' : '0', 'data-adist-ouvert': pOrdi && pOrdi.ouvert ? '1' : '0', 'data-adist-note-rangee': nt ? String(nt.n) : '' } : {}) };
-    const sousE = r.statut === 'connecte' && ['aouvrir', 'verif', 'delie'].includes(eBr) ? <Etiquette etat={eBr}/> : null;
+    if (co) aj['data-compte-connecte'] = '1';
+    const sousE = r.statut === 'connecte' && ['aouvrir', 'verif', 'delie'].includes(eBr) ? <Etiquette etat={eBr}/> : co ? tr('aj.co.connecte') : null;
     const coche = fete ? <Coche joue taille={22} attrs={{ 'data-aj-coche': r.cle }}/> : null;
     const ks = kopsSeulDe(r);
     if (ks) return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sousKopsSeul(r, ks)} valeur={etiqKopsSeul(r, ks)} fin="chevron" onClick={ouvrir} attrs={{ ...aj, 'data-kops-seul': ks }}/>;
     if (r.statut !== 'connecte' || achats || coche) return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sousE || sous || ''} valeur={coche || (r.statut !== 'connecte' ? <EtiquetteAjout statut={r.statut} aConfirmer={r.aConfirmer}/> : null)} fin="chevron" onClick={ouvrir} attrs={aj}/>;
     // (12 déc., décision de Julien) Un toucher de la rangée OUVRE le compte ; l'interrupteur à droite, seul, le compte ou non
     // « dans mes chiffres » (un toucher de la rangée ne le change jamais). « Ouvrir » reste aussi derrière le balayage.
-    return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sousE || sous || ''} onClick={ouvrir} actions={[{ cle: 'ouvrir', libelle: tr('v4.comptes.ouvrir'), onClick: ouvrir }]}
+    return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sousE || sous || ''} valeur={ordinateurLarge ? tr('v4.comptes.totaux') : null} onClick={ouvrir} actions={[{ cle: 'ouvrir', libelle: tr('v4.comptes.ouvrir'), onClick: ouvrir }]}
       interrupteur={{ actif: dansTotaux(r.site, r.id), onChange: () => basculerTotaux(r.site, r.id), libelle: tr('uv.comptes.totaux', { nom }), attrs: { 'data-compte-totaux': `${r.site}:${r.id}` } }} attrs={aj}/>;
   };
   const groupesComptesV4 = () => {
