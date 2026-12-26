@@ -400,7 +400,8 @@
   .ro-mc-photo > :not(.ro-mc-img) { transform: scale(1.5); }
   .ro-mc-droite { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; text-align: center; min-width: 0; }
   .ro-mc-droite b { font: 700 38px/40px var(--n-police); letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-  .ro-mc-droite b[data-long] { font: 700 22px/28px var(--n-police); }
+  .ro-mc-droite b[data-large="m"] { font: 700 32px/40px var(--n-police); white-space: nowrap; } .ro-mc-droite b[data-large="p"] { font: 700 20px/26px var(--n-police); }
+  .ro-mc:not([data-photo]) > .ro-mc-code { grid-template-columns: 104px 1fr; height: 112px !important; }
   .ro-mc-droite small { font: 500 13px/18px var(--n-police); color: var(--rg-t2); }
   .ro-mc-code[data-copie] small, .ro-mc-code:active b { color: var(--vrm-vif); }
   .ro-mc > .ro-mc-pied { display: grid !important; gap: 2px; align-content: center; width: 100% !important; min-height: 60px !important; padding: 10px 14px !important; border: 0 !important; border-top: 1px solid var(--rg-trait) !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; text-align: left; }
@@ -414,7 +415,9 @@
     :is(.v4st .ro-ts, .ro-fav.ro-ts) > .ro-c { flex: 0 0 auto; scroll-snap-align: start; padding: 12px 14px; }
     .v4st .ro-ts-art { width: 148px; } .v4st .ro-ts-meu { width: 272px; } .v4st .ro-ts-tai { width: auto; min-width: 236px; }
     .v4st .ro-ts .ro-col { min-width: 0 !important; } .v4st .ro-ts-tai .ro-cols { grid-template-columns: repeat(var(--ro-n), 30px); gap: 4px; }
-    .v4st .ro-ts-art .ro-legende { margin: 0 -8px -6px; } .v4st button.ro-leg { min-height: 44px !important; } .ro-legende .ro-leg.is-lu { cursor: default; }
+    .v4st .ro-ts-art { display: flex; flex-direction: column; } .v4st .ro-ts-art .ro-legende { margin: auto -14px -12px; border-top: 1px solid var(--rg-trait); }
+    .v4st .ro-ts-art .ro-leg { grid-template-columns: minmax(0, 1fr) !important; gap: 0 !important; padding: 12px 14px !important; border-radius: 0 0 10px 10px !important; } .v4st .ro-ts-art .ro-leg > i { display: none; }
+    .v4st .ro-ts-art .ro-leg > span { font: 500 14px/20px var(--n-police); } .v4st .ro-ts-art .ro-leg > b { font: 650 28px/36px var(--n-police); letter-spacing: -.025em; } .v4st button.ro-leg { min-height: 44px !important; }
     .v4st .ro-barres { max-height: 132px; overflow-y: auto; } .v4st .ro-barre { min-height: 44px !important; }
     .v4st .ro-cols { height: 160px; }
     .v4st[data-v4st-vue="ensemble"] { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 24px !important; padding: 8px 0 32px !important; margin: 0 !important; }
@@ -450,9 +453,13 @@
     /* E-mails : le titre entier sur deux lignes ; le code et le geste sous lui, jamais à sa place */
     .vrm-main[data-ecran="emails"] .n-mail-boite[data-mail-v4] .n-mail-sujet { white-space: normal !important; display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden !important; overflow-wrap: anywhere; font: 500 15px/20px var(--n-police) !important; }
     .vrm-main[data-ecran="emails"] .n-mail-boite[data-mail-v4] .n-mail-v4-2 { white-space: normal !important; font: 400 13px/18px var(--n-police) !important; }
-    .vrm-main[data-ecran="emails"] .n-mail-boite[data-mail-v4] .n-mail-item { flex-wrap: wrap !important; }
-    .vrm-main[data-ecran="emails"] .n-mail-boite[data-mail-v4] .n-mail-item > .n-mail-ligne { flex: 1 0 100% !important; }
-    .vrm-main[data-ecran="emails"] .n-mail-boite[data-mail-v4] .n-mail-item > :is(.n-mail-code, .n-mail-action) { margin: 0 14px 12px 66px !important; }
+    .vrm-main[data-ecran="emails"] .n-mail-boite[data-mail-v4] .n-mail-item:has(> .n-mail-code) { flex-wrap: wrap !important; }
+    .vrm-main[data-ecran="emails"] .n-mail-boite[data-mail-v4] .n-mail-item:has(> .n-mail-code) > .n-mail-ligne { flex: 1 0 100% !important; }
+    .vrm-main[data-ecran="emails"] .n-mail-boite[data-mail-v4] .n-mail-item > .n-mail-code { margin: 0 14px 12px 58px !important; }
+    .vrm-main[data-ecran="emails"] .n-mail-boite[data-mail-v4] .n-mail-item > .n-mail-action { flex: none !important; margin: 0 !important; border: 0 !important; }
+    .vrm-main[data-ecran="emails"] .n-mail-boite[data-mail-v4] :is(.n-mail-jour, .n-mail-ranges) > ul { margin: 0 !important; padding: 0 !important; overflow: hidden !important; }
+    .vrm-main[data-ecran="emails"] .n-mail-boite[data-mail-v4] .n-mail-item { margin: 0 !important; padding: 0 14px !important; }
+    .vrm-main[data-ecran="emails"] .n-mail-jour-titre { margin: 0 0 10px !important; padding: 0 !important; font: 600 17px/24px var(--n-police) !important; color: var(--rg-t) !important; } .vrm-main[data-ecran="emails"] .n-mail-jour-titre > span { font: inherit !important; color: inherit !important; } .vrm-main[data-ecran="emails"] .n-mail-jour-titre > .n-mail-famille-n { font: 400 15px/24px var(--n-police) !important; color: var(--rg-t2) !important; } .vrm-main[data-ecran="emails"] .n-mail-famille-ic { display: none !important; }
     .n-mail-boite.n-mail-boite[data-mail-v4] { padding-inline: 16px !important; margin-inline: 0 !important; }
     .vrm-main[data-ecran="emails"] .n-mail { padding-inline: 0 !important; margin-inline: 0 !important; }
     .vrm-main[data-ecran="emails"] .n-mail-natures.n-mail-natures { margin: 0 -16px 14px !important; padding: 8px 16px 0 !important; height: auto !important; min-height: 52px !important; }
@@ -463,6 +470,8 @@
     .vrm-main[data-ecran="emails"] :is(.n-mail-etat, .n-mail-v4-boite .n-groupe-carte) { border: 1px solid var(--rg-bord) !important; border-radius: 10px !important; background: transparent !important; box-shadow: none !important; }
     .vrm-main[data-ecran="emails"] .n-mail-etat .n-bouton { border-radius: 8px !important; }
 
+    .vrm-main .vrm-fav-tous { padding: 0 !important; }
+    .ro-fav .ro-col { min-width: 0 !important; } .ro-fav .ro-col > i { width: 72% !important; }
     [data-favoris-panneau][data-favoris-v4] { padding-inline: 16px !important; margin-inline: 0 !important; }
     [data-favoris-panneau][data-favoris-v4] :is(.vfp, .vmf) { padding-inline: 0 !important; margin-inline: 0 !important; }
     .vmf .vmf-comptes { margin: 0 -16px !important; padding: 0 16px !important; }
@@ -477,5 +486,14 @@
     .vrm-main:is([data-ecran="adistance"], [data-ecran="extension"], [data-ecran="automatisations"], [data-ecran="performances"], [data-ecran="messites"], [data-ecran="etiquetage"], [data-ecran="connexions"]) .n-page-contenu :is(.n-groupe, .n-br-tete, .n-br-progression) { margin-inline: 0 !important; }
     .vrm-main:is([data-ecran="messites"], [data-ecran="connexions"], [data-ecran="extension"], [data-ecran="etiquetage"], [data-ecran="adistance"]) :is(.n-page-contenu, .cnx-pourquoi, .etqv-plein) > .n-pourquoi.n-pourquoi { margin-inline: 0 !important; }
     .vrm-main[data-ecran="litiges"] .vrm-lit :is(.vrm-lit-vide, .n-vide) { min-height: 0 !important; padding-block: 24px !important; }
+    .vrm-main .vrm-cl-global .vrm-cl-alerte { border: 1px solid var(--rg-bord) !important; border-radius: 10px !important; background: transparent !important; color: var(--rg-t) !important; }
+    .vrm-main:is([data-ecran="adistance"], [data-ecran="extension"], [data-ecran="connexions"]) .n-bouton { border-radius: 8px !important; }
+    .vrm-main[data-ecran="extension"] .n-tc { margin-inline: 0 !important; padding-inline: 0 !important; }
+    .vrm-main[data-ecran="extension"] .n-tc-tete { margin-inline: 0 !important; padding-inline: 0 !important; }
+    .vrm-main[data-ecran="extension"] .n-tc-geste { padding: 0 14px 12px 60px !important; }
+    .vrm-main[data-ecran="connexions"] .vrm-gestes-auto { border: 1px solid var(--rg-bord) !important; border-radius: 10px !important; background: transparent !important; margin-bottom: 16px !important; }
+    .vrm-main[data-ecran="connexions"] .vrm-gestes-auto > * { background: transparent !important; }
+    .vrm-main[data-ecran="connexions"] .n-rangee-pied { padding: 0 14px 12px !important; background: transparent !important; }
+    .vrm-main[data-ecran="automatisations"] .n-auto-section-titre { padding-inline: 0 !important; margin-inline: 0 !important; }
   }
 }

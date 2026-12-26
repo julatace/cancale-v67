@@ -9,7 +9,7 @@ export default {
   "ro.voirAutres": "Voir les {n} autres",
   "ro.replier": "Replier",
   "ro.fav.nouveaux": "Nouveaux",
-  "ro.fav.ecrits": "Message envoyé",
+  "ro.fav.ecrits": "Envoyés",
   "ro.fav.aEcrire": "À écrire",
   "ro.fav.parJour": "Par jour",
   "ro.fav.jours": "{n} jours",

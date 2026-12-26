@@ -9,7 +9,7 @@ export default {
   "ro.voirAutres": "See {n} more",
   "ro.replier": "Collapse",
   "ro.fav.nouveaux": "New",
-  "ro.fav.ecrits": "Message sent",
+  "ro.fav.ecrits": "Sent",
   "ro.fav.aEcrire": "To message",
   "ro.fav.parJour": "Per day",
   "ro.fav.jours": "{n} days",

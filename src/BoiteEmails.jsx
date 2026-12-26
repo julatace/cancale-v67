@@ -431,10 +431,10 @@ function CarteCode({ x, photo, onOuvrir }) {
   useEffect(() => { if (!copie) return undefined; const t = setTimeout(() => setCopie(false), 1600); return () => clearTimeout(t); }, [copie]);
   const brut = String(code).replace(/\s+/g, '');
   const lieu = h.lieu && h.lieu.nom ? h.lieu.nom : expediteurLisible(e.from);
-  return <div className="ro-mc" data-ro-code={e.id}>
+  return <div className="ro-mc" data-ro-code={e.id} data-photo={photo ? '' : undefined}>
     <button type="button" className="ro-mc-code" onClick={async () => setCopie(await copier(brut))} data-boite-code-copier={brut} data-copie={copie ? '1' : undefined} aria-label={copie ? tr('emails.codeCopie', { code: String(code) }) : tr('emails.copierCodeRetrait', { code: String(code) })}>
       <span className="ro-mc-photo" aria-hidden="true">{photo ? <PhotoPaire className="ro-mc-img" src={photo}/> : <Avatar from={e.from} grande type={rubriqueEmail(e)}/>}</span>
-      <span className="ro-mc-droite"><b className="vrm-sensible" data-stream-type="code" data-long={brut.length > 8 ? '' : undefined}>{code}</b><small>{copie ? tr('emails.copie') : tr('mail.copierCode')}</small></span>
+      <span className="ro-mc-droite"><b className="vrm-sensible" data-stream-type="code" data-large={((l) => (l <= 4 ? 'g' : l <= 7 ? 'm' : 'p'))(Math.max(...String(code).split(/\s+/).map((y) => y.length)))}>{code}</b><small>{copie ? tr('emails.copie') : tr('mail.copierCode')}</small></span>
     </button>
     <button type="button" className="ro-mc-pied" onClick={() => onOuvrir(e)} data-ro-code-ouvrir={e.id} aria-label={tr('ro.mail.ouvrir') + ' · ' + lieu}>
       <b>{lieu}</b>{h.limite && h.limite.date ? <span>{tr('ro.mail.jusquau', { d: enClair(h.limite.date) })}</span> : null}</button>
@@ -693,6 +693,8 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
   const actionLigne = useCallback((g) => (g.k === 'num' ? onNum && onNum(g.num) : onAller && onAller(g.url)), [onNum, onAller]);
   // (26 déc.) Au téléphone, sans recherche ni filtre étranger aux colis : les codes à retirer, avant la liste.
   const enTete = !large && pages && !cherche && !motLocal && !nonLus && !aVerif && (!rubrique || rubrique === 'colis' || rubrique === 'codes') ? codesEnTete(pages.emails, delies, maintenant) : [];
+  // Un e-mail montré en tête n'est pas redit dans la liste (sauf pendant une sélection : tout s'y coche).
+  const dejaEnTete = (it) => !serie.actif && it.k !== 'pile' && enTete.some((x) => x.e.id === it.e.id);
   const rendreEmail = (e) => <Ligne key={e.id} e={e} delies={delies} ouvert={ouvert === e.id} lu={luDe(e)} photo={photoLigne(e)} onOuvrir={ouvrir} onLu={onLu} maintenant={maintenant}
     attrsSerie={serie.ligne(String(e.id))} caseSerie={serie.actif ? <CaseSerie serie={serie} cle={String(e.id)} etiquette={e.subject || tr('emails.eMailSans')}/> : null}
     range={estRange(ranges, e.id)} onRanger={onRanger} onAction={actionLigne} codeEnTete={enTete.some((x) => x.e.id === e.id)}/>;
@@ -812,7 +814,7 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
             <div className="ro-rail">{enTete.map((x) => <CarteCode key={x.code} x={x} photo={photoLigne(x.e)} onOuvrir={ouvrir}/>)}</div>
           </section> : null}
           {groupes.length > 0 ? <div key={segActif || rubrique || (nonLus ? 'nonlus' : 'tout')} className="n-mail-liste" data-boite-liste="" data-n-fondu="">
-            {groupesV.map((g) => (g.items.length ? <section key={g.cle} className={'n-mail-jour' + (g.famille ? ' n-mail-famille' : '')} data-boite-jour={g.famille ? undefined : g.mot} data-mail-famille={g.famille || undefined}
+            {groupesV.map((g0) => { const items = enTete.length ? g0.items.filter((it) => !dejaEnTete(it)) : g0.items; return items === g0.items ? g0 : { ...g0, items, emails: items.flatMap((it) => (it.k === 'pile' ? it.emails : [it.e])) }; }).map((g) => (g.items.length ? <section key={g.cle} className={'n-mail-jour' + (g.famille ? ' n-mail-famille' : '')} data-boite-jour={g.famille ? undefined : g.mot} data-mail-famille={g.famille || undefined}
               data-mail-famille-n={g.famille ? String(g.emails.length) : undefined} aria-label={enClair(g.mot)}>
               {g.famille ? <h2 className="n-mail-jour-titre n-mail-famille-titre" data-ambre={g.famille === 'averifier' ? '1' : undefined}>
                 <span className="n-mail-famille-ic" aria-hidden="true"><Glyphe nom={ICONE_FAMILLE[g.famille] || 'mail'} taille={15}/></span>
