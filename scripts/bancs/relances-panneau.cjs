@@ -349,13 +349,13 @@ const lireR = (pg) => pg.evaluate(() => {
       await clic(t.pg, '.side6 [data-onglet-b="messages"]'); await t.pg.waitForTimeout(400);
       c = await lireR(t.pg);
       const n = (k) => (c.tri || []).find((x) => x.startsWith(k + ':')) || '';
-      dit(c.tri && /^tout:7\*/.test(n('tout')) && n('repondre') === 'repondre:2' && n('offre') === 'offre:1' && n('litige') === 'litige:1' && n('attente') === 'attente:2' && n('traite') === 'traite:1', `${T} T1 — Messagerie : groupes et compteurs (Toutes 7 · À répondre 2 · Offre 1 · Litige 1 · En attente 2 · Traité 1)`, JSON.stringify(c.tri));
+      dit(c.tri && /^tout:7\*/.test(n('tout')) && n('repondre') === 'repondre:3' && n('offre') === 'offre:1' && c.tri.length === 3, `${T} T1 — Messagerie : trois filtres et leurs compteurs (12 déc. : À répondre 3 — le litige compris — · Offres 1 · Tout 7)`, JSON.stringify(c.tri));
       dit(c.convs.length === 7 && /^60003\|.*\|u$/.test(c.convs[0]) && /^60000\|Offre de 48.*5 h\|u$/.test(c.convs[1]) && /^60002\|Colis au point relais\|u$/.test(c.convs[2]), `${T} T1 — les urgentes d’abord (litige, offre de 48 € depuis 5 h, colis au point), la raison en petit`, JSON.stringify(c.convs.slice(0, 4)));
       await cap(t.pg, N('5-messagerie-tri'));
       await clic(t.pg, '[data-tc-g="repondre"]');
       c = await lireR(t.pg);
-      dit(c.convs.length === 2 && c.convs.every((x) => /^6000[14]\|/.test(x)), `${T} T2 — « À répondre » : seulement ses 2 conversations`, JSON.stringify(c.convs));
-      const ecritsTri = await t.pg.evaluate(() => window.__envoyes.slice(window.__avantTri || 0).filter((m) => !['etat', 'carteListes', 'triConversations', 'capteLot', 'relancesCarte', 'panneauEtat'].includes(m.action)).map((m) => m.action));
+      dit(c.convs.length === 3 && /^60003\|.*\|u$/.test(c.convs[0]) && c.convs.slice(1).every((x) => /^6000[14]\|/.test(x)), `${T} T2 — « À répondre » : seulement ses 3 conversations, le litige en tête`, JSON.stringify(c.convs));
+      const ecritsTri = await t.pg.evaluate(() => window.__envoyes.slice(window.__avantTri || 0).filter((m) => !['etat', 'carteListes', 'triConversations', 'capteLot', 'relancesCarte', 'panneauEtat', /* les LECTURES du rendu : pause, file, état de la republication, observation (lue, jamais lancée) */ 'pauseToutVue', 'fileLire', 'commeBleamLire'].includes(m.action) && !(m.action === 'observation' && m.quoi === 'etat')).map((m) => m.action));
       dit(!ecritsTri.length, `${T} T3 — le tri est en lecture seule (aucune action nouvelle)`, JSON.stringify(ecritsTri));
       dit(!c.petits.length, `${T} G — cibles ≥ 44 px (tri)`, c.petits.slice(0, 8).join(' · '));
       dit(!c.debord, `${T} G — rien ne déborde (tri)`);

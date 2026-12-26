@@ -78,6 +78,9 @@ function nouveauFond() {
   return f;
 }
 const recus = [];
+let depuisImp = 0;
+// 5.450 : les fichiers demandés au service worker (`telecharger`) — nom, et « oui » si le contenu est bien le PDF du fond.
+const telechargesFond = () => recus.slice(depuisImp).filter((m) => m.action === 'telecharger').map((m) => m.nom + ':' + (String(m.url).split(',')[1] === PDF_B64 ? 'oui' : 'NON'));
 async function repondre(msg, url, tabId) {
   recus.push(msg);
   if (fondMuet) return { __erreur: 'Could not establish connection. Receiving end does not exist.' };
@@ -131,6 +134,7 @@ const lire = (pg) => pg.evaluate(() => {
     accVente: Array.from(r.querySelectorAll('[data-accueil-vente]')).map((x) => ({ tx: x.getAttribute('data-accueil-vente'), logo: !!x.querySelector('.tr-l6 svg, .tr-l6 img'), suivi: !!x.querySelector('[data-suivi]'), imp: !!x.querySelector('[data-imprimer]') })),
     revue: Array.from(r.querySelectorAll('[data-pas-revue]')).filter(vis).length,
     petitsImp: Array.from(r.querySelectorAll('[data-imprimer],[data-imprimer-n]')).filter(vis).filter((b) => b.offsetHeight < 44).length,
+    accImp: Array.from(r.querySelectorAll('[data-accueil-geste="imprimer"] [data-imprimer-n]')).map((b) => b.getAttribute('data-imprimer-n')),
     telecharges: window.__telecharges, ouverts: window.__ouverts };
 });
 const clic = async (pg, sel) => { await pg.evaluate((s) => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector(s); if (b) b.click(); }, sel); await pg.waitForTimeout(250); };
@@ -241,11 +245,12 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
         s = await lire(pg);
         dit(s.on && s.page === 'ventes', `${T} : 6. souris hors de la fenêtre, clic sur le voile, toucher sur la page ⇒ toujours ouvert`, JSON.stringify({ on: s.on }));
         // ── 8 (suite). Imprimer
+        depuisImp = recus.length;
         await clic(pg, `[data-imprimer="${VEN[0].tx}"]`);
         await pg.waitForTimeout(400);
         s = await lire(pg);
         const demandes = recus.filter((m) => (m.action === 'bordereauCarte' || m.action === 'bordereauxUnPdf'));
-        dit(demandes.length >= 1 && JSON.stringify(demandes[demandes.length - 1].txs) === JSON.stringify([VEN[0].tx]) && s.telecharges.some((t) => t.nom === 'bordereau-200.pdf' && t.href === 'blob:'), `${T} : 8. « Imprimer le bordereau » ⇒ le PDF du fond (fichier « bordereau-200.pdf ») — onglet bloqué ⇒ téléchargé`, JSON.stringify({ d: demandes.slice(-1), t: s.telecharges }));
+        dit(demandes.length >= 1 && JSON.stringify(demandes[demandes.length - 1].txs) === JSON.stringify([VEN[0].tx]) && telechargesFond().join() === 'bordereau-200.pdf:oui' && !s.telecharges.length, `${T} : 8. « Imprimer le bordereau » ⇒ le PDF du fond (fichier « bordereau-200.pdf ») — onglet bloqué ⇒ téléchargé par le service worker, jamais un clic simulé dans la page (5.450)`, JSON.stringify({ d: demandes.slice(-1), t: telechargesFond() }));
         dit(/téléchargé/.test(s.impEtat), `${T} : 8. dit ce qui s'est passé`, s.impEtat);
         await pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; r.querySelectorAll('[data-ven-sel]').forEach((c) => { if (c.checked) { c.checked = false; c.dispatchEvent(new Event('change')); } }); });
         await pg.waitForTimeout(250);
@@ -253,12 +258,12 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
         dit(s.impN && s.impN.txs === `${VEN[0].tx},${VEN[1].tx}` && /2 bordereaux/.test(s.impN.texte), `${T} : 8. sans sélection : « Imprimer les 2 bordereaux » (les prêts seulement)`, JSON.stringify(s.impN));
         await clic(pg, '[data-imprimer-n]'); await pg.waitForTimeout(400);
         s = await lire(pg);
-        dit(s.telecharges.filter((t) => /^bordereau-20[01]\.pdf$/.test(t.nom)).length >= 3, `${T} : 8. « Imprimer les 2 » ⇒ deux fichiers`, JSON.stringify(s.telecharges));
+        dit(telechargesFond().slice(1).sort().join() === 'bordereau-200.pdf:oui,bordereau-201.pdf:oui' && !s.telecharges.length && /2/.test(s.impEtat), `${T} : 8. « Imprimer les 2 », assembleur absent ⇒ deux fichiers, dit (le fichier unique : banc `commandes-selection`)`, JSON.stringify([telechargesFond(), s.impEtat]));
         // ── Accueil : la vente captée
         await clic(pg, '[data-onglet-b="accueil"]'); await pg.waitForTimeout(300);
         s = await lire(pg);
         await cap(pg, `accueil-${largeur}`);
-        dit(s.accVente.length === 1 && s.accVente[0].tx === VEN[0].tx && s.accVente[0].logo && s.accVente[0].suivi && s.accVente[0].imp, `${T} : 8. Accueil « Depuis ta dernière visite » : la vente dit son livreur, son suivi, et s'imprime`, JSON.stringify(s.accVente));
+        dit(s.accVente.length === 1 && s.accVente[0].tx === VEN[0].tx && s.accVente[0].logo && s.accVente[0].suivi && (s.accVente[0].imp ? 1 : 0) + s.accImp.filter((x) => x.split(',').includes(VEN[0].tx)).length === 1, `${T} : 8. Accueil « Depuis ta dernière visite » : la vente dit son livreur, son suivi, et s'imprime d'UN bouton (5.746 : « Imprimer » en tête)`, JSON.stringify([s.accVente, s.accImp]));
         // ── 9. Articles : jamais « à confirmer »
         await clic(pg, '[data-onglet-b="annonces"]'); await pg.waitForTimeout(300);
         s = await lire(pg);

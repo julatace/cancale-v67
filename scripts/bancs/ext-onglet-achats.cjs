@@ -54,6 +54,10 @@ async function panneau(nav, { scheme, largeur, hauteur, mobile, rep, nom, repApr
   if (mobile) await clic('[data-vx-plus]');
   const tab = await clic('[data-onglet-b="achats"]');
   await t.pg.waitForTimeout(300);
+  // 26 déc. (5.806) : Achats en ONGLETS. « À retirer » s'ouvre d'abord s'il y a un colis au point : son code y est ; la liste entière est sous « Tous ».
+  const retirer = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; const v = r.querySelector('[data-achats]'), c = r.querySelector('[data-achat-retirer="5001001"] [data-achat-code]'); return { vue: v ? v.getAttribute('data-ac9-vue') : null, code: c ? c.getAttribute('data-achat-code') : null, onglets: [...r.querySelectorAll('[data-ac9-onglet]')].map((x) => x.getAttribute('data-ac9-onglet')) }; });
+  await t.pg.screenshot({ path: path.join(SORTIE, `${nom}-a-retirer.png`) });
+  await clic('[data-ac9-onglet="tous"]');
   // SON toucher (scénario « relier ») : « Relier » sur la suggestion, la réponse d'après est celle du VRAI fond après `achatsLier`.
   let avantGeste = null;
   if (geste) {
@@ -80,7 +84,7 @@ async function panneau(nav, { scheme, largeur, hauteur, mobile, rep, nom, repApr
   await t.pg.waitForTimeout(200);
   await t.pg.screenshot({ path: path.join(SORTIE, `${nom}-bas.png`) });
   await t.ctx.close();
-  return { bandeau, tab, lu, erreurs: t.erreurs, avantGeste };
+  return { bandeau, tab, lu, retirer, erreurs: t.erreurs, avantGeste };
 }
 
 (async () => {
@@ -102,6 +106,7 @@ async function panneau(nav, { scheme, largeur, hauteur, mobile, rep, nom, repApr
       dit(p.lu.page === 'achats', `${nom} : la page Achats s’ouvre`, p.lu.page);
       dit(p.lu.groupes.map((g) => g[0]).join(',') === '111,222,333' && p.lu.groupes[0][2] === 'oui', `${nom} : le compte de l’onglet d’abord, puis chaque autre compte`, p.lu.groupes);
       dit(p.lu.groupes[2] && p.lu.groupes[2][1] === 'jamais' && p.lu.geste === 1 && p.lu.vide333 === 0, `${nom} : « jamais lu » dit le geste, jamais « aucun achat »`, p.lu);
+      dit(p.retirer.vue === 'retirer' && p.retirer.code === '482913' && p.retirer.onglets.join(',') === 'retirer,route,relier,tous', `${nom} : s’ouvre sur « À retirer », le colis au point avec SON code`, p.retirer);
       dit(p.lu.etat1 === 'relais' && p.lu.code === '482913', `${nom} : le point relais montre SON code`, p.lu);
       dit(p.lu.relies.sort().join(',') === '5001002,5002001' && p.lu.kopsBloc === 1 && p.lu.kopsSeuls.includes('id:444'), `${nom} : Kops relié par identité sur 2 rangées, un compte vu seulement par Kops`, p.lu);
       dit(p.lu.sugg.join(',') === '5001004' && p.lu.boutonsSugg.join(',') === 'relier,non' && !p.lu.relies.includes('5001004'), `${nom} : « Même achat que celui au-dessus ? » (Relier / Non) sur la ligne Kops qui ressemble à UN achat, rien de relié avant son toucher`, p.lu);

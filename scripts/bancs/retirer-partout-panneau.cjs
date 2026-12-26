@@ -83,7 +83,7 @@ const lire = (pg) => pg.evaluate(() => {
     detail: !!q('[data-rp-detail]') && vis(q('[data-rp-detail]')),
     reglages: Array.from(r.querySelectorAll('[data-rp-reglage]')).map((x) => x.getAttribute('data-rp-reglage') + ':' + ((x.querySelector('[data-rp-bascule]') && x.querySelector('[data-rp-bascule]').getAttribute('aria-pressed')) || (x.querySelector('[data-etat]') && x.querySelector('[data-etat]').getAttribute('data-etat')) || '')),
     confirme: q('[data-rp-confirme]') ? q('[data-rp-confirme]').getAttribute('data-rp-confirme') + ':' + q('[data-rp-confirme]').textContent.trim().slice(0, 120) : '',
-    vcNote: q('[data-rp-reglage="vestiaire"] small') ? q('[data-rp-reglage="vestiaire"] small').textContent : '',
+    vcNote: Array.from(r.querySelectorAll('[data-automatisations] .pq7-c')).map((x) => x.textContent).join(' '),   // l'explication est sous « Pourquoi ? » (23 nov.)
     petits: Array.from(r.querySelectorAll('[data-rp-bascule], [data-rp-oui], [data-rp-non], [data-auto-choix="retirer"]')).filter(vis).filter((b) => b.getBoundingClientRect().height < 44).map((b) => b.outerHTML.slice(0, 60) + ':' + Math.round(b.getBoundingClientRect().height)),
     debord: document.documentElement.scrollWidth > window.innerWidth || (carte && carte.scrollWidth > carte.clientWidth + 1),
     envoyes: window.__envoyes.filter((m) => m.action === 'reglageAuto'),
@@ -103,13 +103,12 @@ const lire = (pg) => pg.evaluate(() => {
         await t.pg.waitForTimeout(250);
         let a = await lire(t.pg);
         await t.pg.screenshot({ path: path.join(SORTIE, `${largeur}-${site}-${scheme}-accueil.png`) });
-        dit(a.accueil && a.rangs.join(' | ') === '17=leboncoin:attente!,vestiaire:a-faire!,ebay:ebay | 23=vinted:retiree | B125=leboncoin:attente!,vinted:hors-ligne', `${T} : Accueil — une rangée par paire, une étiquette par site, ambre = encore à retirer`, JSON.stringify(a.rangs));
+        dit(a.accueil && a.rangs.join(' | ') === '17=leboncoin:attente!,vestiaire:a-faire! | 23=vinted:retiree | B125=leboncoin:attente!,vinted:hors-ligne', `${T} : Accueil — une rangée par paire, une étiquette par site, ambre = encore à retirer, eBay jamais montré (23 déc. : c’est l’app)`, JSON.stringify(a.rangs));
         dit(a.attente.length === 1 && /^leboncoin:2:2 retrait\(s\) en attente : ouvre Leboncoin$/.test(a.attente[0]) && /30 min/.test(a.retard), `${T} : « 2 retrait(s) en attente : ouvre Leboncoin » et le retard de plus de 30 min, dits`, JSON.stringify({ at: a.attente, r: a.retard }));
-        await clic(t.pg, '[data-onglet-b="automatisations"]');
-        await clic(t.pg, '[data-auto-choix="retirer"]');
+        await require('./_panneau-chemin.cjs').ouvrirAuto(t.pg, 'retirer');
         a = await lire(t.pg);
         await t.pg.screenshot({ path: path.join(SORTIE, `${largeur}-${site}-${scheme}-automatisations.png`) });
-        dit(a.detail && a.reglages.join(',') === 'vinted:on,leboncoin:false,vestiaire:true,ebay:on', `${T} : « Retirer partout » — Vinted activé, Leboncoin éteint, Vestiaire allumé, eBay lu`, JSON.stringify(a.reglages));
+        dit(a.detail && a.reglages.join(',') === 'vinted:on,leboncoin:false,vestiaire:true', `${T} : « Retirer partout » — Vinted activé, Leboncoin éteint, Vestiaire allumé, eBay réglé dans l’app seule`, JSON.stringify(a.reglages));
         dit(/ne permet pas de mettre UNE annonce en pause/.test(a.vcNote), `${T} : Vestiaire dit qu’il ne sait pas mettre UNE annonce en pause (rien n’est cliqué)`, a.vcNote);
         await clic(t.pg, '[data-rp-bascule="leboncoin"]');
         a = await lire(t.pg);
