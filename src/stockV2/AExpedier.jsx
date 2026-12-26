@@ -88,8 +88,8 @@ export function AExpedierStock({ lignes, meubles, onVoir, ordi = false }) {
   const n = L.filter((l) => !l.partant).length;
   const rangs = L.map((l) => {
     const { adr, mots } = adresseDe(l.ou, lettres);
-    return { cle: l.cle, photo: l.photo, titre: l.titre, adr, numero: String(l.numero || ''), sansNumero: [l.partant ? tr('stx.parti') : tr('stx.sansCase'), !l.partant && l.etat === 'vendue' ? tr('stx.envoiPasLu') : ''].filter(Boolean).join(' · '), attrsGros: { 'data-stx-case': adr || '', 'aria-label': adr ? tr('stx.caseAria', { c: adr }) : tr('stx.sansCase') },
-      sous: [tr('v4st.num', { num: String(l.numero) }), l.partant ? tr('stx.parti') : (mots || tr('stx.sansCase')), !l.partant && l.etat === 'vendue' ? tr('stx.envoiPasLu') : ''].filter(Boolean).join(' · '),
+    return { cle: l.cle, photo: l.photo, titre: l.titre, adr, numero: String(l.numero || ''), sansNumero: l.partant ? tr('stx.parti') : tr('stx.sansCase'), attrsGros: { 'data-stx-case': adr || '', 'aria-label': adr ? tr('stx.caseAria', { c: adr }) : tr('stx.sansCase') },
+      sous: [tr('v4st.num', { num: String(l.numero) }), l.partant ? tr('stx.parti') : (mots || tr('stx.sansCase'))].filter(Boolean).join(' · '),
       className: cx('stx-ligne', l.partant && 'is-sort', l.arrivant && 'is-entre'),
       fin: <span className={cx('v4st-plaque', 'stx-case', !adr && 'is-vide')} data-stx-case={adr || ''} aria-label={adr ? tr('stx.caseAria', { c: adr }) : tr('stx.sansCase')}>{adr || '—'}</span>,
       onClick: l.partant || !onVoir || !l.ou ? null : () => onVoir(l),

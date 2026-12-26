@@ -557,6 +557,8 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   }, [preuvesStock, coqueVentes.ventes, lecture, numeros, vendusPublies, aExpCles]);
   const vendus = ev.vendus;
   const estVendu = (f) => vendus.has(cleNum(f.numero));
+  // Vendu mais l'envoi pas lu : ni « en ligne », ni « vendu, à envoyer » (« pas su » ne compte dans aucun des deux) — il est dans « À vérifier ».
+  const statutDe = (k) => (ev.envoiPasLu.has(k) ? null : statutEtagere(k, { actuelles: actuellesCles || new Set(), vendus, aPoster: aPosterCles }));
   const etatVenteDe = (k) => { const d = ev.etat.get(cleNum(k)); return d ? d.etat : null; };
   const memoV2 = React.useRef(null);   // (22 déc., stock-rapide) les rangées du Stock, gardées (plus bas)
   // ── (22 déc., stock-rapide — Julien : « rapide même avec 1000 articles ») LE MODÈLE DU STOCK, CALCULÉ UNE FOIS ──────────
@@ -813,18 +815,18 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const ficheDeCle = (k) => ficheParCle[k] || (fichesParCle[k] || []).map((f) => ({ ...f, title: f.title || '' }))[0] || null;
   const lignesAExpedier = ev.su || aExpCles.size ? [...ev.aExpedier].map((k) => { const f = ficheDeCle(k); if (!f) return null; const d = ev.etat.get(k);
     return { cle: k, numero: String(f.numero || k), titre: f.title || '', photo: f.photo || null, ou: ouEst({ numero: f.numero || k }), etat: d ? d.etat : 'vendue' }; }).filter(Boolean).sort((a, b) => triNum(a.numero, b.numero)) : [];
-  const lignesAVerifier = [...ev.aVerifier].filter(([k]) => presentesVinted.has(k) || slots[k]).map(([k, raison]) => { const f = ficheDeCle(k); if (!f) return null;
+  const lignesAVerifier = [...[...ev.aVerifier].filter(([k]) => presentesVinted.has(k) || slots[k]), ...[...ev.envoiPasLu].map((k) => [k, 'envoi-pas-lu'])].map(([k, raison]) => { const f = ficheDeCle(k); if (!f) return null;
     return { cle: k, numero: String(f.numero || k), titre: f.title || '', photo: f.photo || null, ou: ouEst({ numero: f.numero || k }), raison }; }).filter(Boolean).sort((a, b) => triNum(a.numero, b.numero));
   const pretImage = !!(ev.su && aa && aa.su && lecture && Array.isArray(coqueVentes.ventes));
   const presentsCles = pretImage ? [...new Set([...aRanger.map(cleDeFiche), ...Object.keys(slots).filter((k) => ficheParCle[k] && !vendus.has(k)), ...aPosterCles].filter((k) => k && !vendus.has(k)))] : [];
-  const imgCle = pretImage ? presentsCles.slice().sort().join(',') + '|' + [...ev.aExpedier].sort().join(',') + '|' + [...ev.expedies].sort().join(',') : '';
+  const imgCle = pretImage ? presentsCles.slice().sort().join(',') + '|' + [...ev.restants].sort().join(',') + '|' + [...ev.expedies].sort().join(',') : '';
   const [depuisVisite, setDepuisVisite] = React.useState(null);
   const [mouvements, setMouvements] = React.useState({ partants: [], arrivants: [] });
   const imgRef = React.useRef(null);
   const aExpVusRef = React.useRef([]);   // les lignes « À expédier » du dernier rendu (la case d'une ligne qui part)
   React.useEffect(() => {
     if (!imgCle) return undefined;
-    const img = imageStock({ presents: presentsCles, expedies: ev.expedies, vendus: ev.aExpedier });
+    const img = imageStock({ presents: presentsCles, expedies: ev.expedies, vendus: ev.restants });
     const cleVu = 'vrm_stock_vu:' + String((AUTH.user && AUTH.user.id) || '');
     if (!imgRef.current) {
       let avant = null; try { avant = JSON.parse(localStorage.getItem(cleVu) || 'null'); } catch (_) { avant = null; }
@@ -1906,13 +1908,13 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
         taille: vendReel() === 'sneakers' ? extractSize(a.titre) : null, double: !!(a.cle && doublonsStock.has(a.cle)),
         // (29 nov., idees-29) « Par pointure » : la pointure d'un CHAMP (annonce, sinon une fiche de SON N°) — jamais du titre.
         pointure: pointureArticle(a, a.cle ? (fichesParCle[a.cle] || []) : []),
-        statut: a.cle ? statutEtagere(a.cle, { actuelles: actuellesCles || new Set(), vendus, aPoster: aPosterCles }) : 'enligne', ...reperesSC(a) };
+        statut: a.cle ? statutDe(a.cle) : 'enligne', ...reperesSC(a) };
     }).concat(!designV2 || !(aa && aa.su) ? [] : fiches.filter((f) => (f.aPoster || rangeeEtat(f) === 'vendue') && !f.doublure && correspondFiltre(f)).map((f) => {
       // (1er déc., lot etagere-a-poster) Les fiches PRÉPARÉES « À poster » (rangées ou pas) et les VENDUES encore sur l'étagère
       // (« Vendu, à expédier ») : la même rangée, leur statut à côté (src/etagereStatut.js). Aucun N° n'est écrit ici.
       const k = cleDeFiche(f);
       return { key: 'st:' + k, cle: k, numero: f.numero, titre: f.title, photo: f.photo || null, ou: ouEst(f), taille: vendReel() === 'sneakers' ? extractSize(f.title) : null,
-        double: doublonsStock.has(k), pointure: pointureArticle({ titre: f.title }, fichesParCle[k] || []), statut: statutEtagere(k, { actuelles: actuellesCles || new Set(), vendus, aPoster: aPosterCles }), ...reperesSC(f) };
+        double: doublonsStock.has(k), pointure: pointureArticle({ titre: f.title }, fichesParCle[k] || []), statut: statutDe(k), ...reperesSC(f) };
     })).concat([]);
     // (13 déc., chiffres incohérents n° 18) « VENDU, À EXPÉDIER » SUIT LA RÈGLE UNIQUE `aExpedier` : les N° des ventes à expédier
     // publiés par Ventes (`vrm_colis_aposter`, sa liste par N° — la même publication que la cloche, le widget et Aujourd'hui),
@@ -1981,7 +1983,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       // photo, son état), `places` (combien la case tient, src/caseCapacite.js). Les champs d'hier décrivent le premier.
       const decrire = (k0) => { const o = ficheParCle[k0]; if (!o) return { num: String(k0), cle: String(k0), etat: '', double: false, notee: true, photo: null };
         const k = cleDeFiche(o); const e = rangeeEtat(o); return { num: String(o.numero), cle: k, etat: estVendu(o) ? 'vendue' : e === 'plusenligne' ? 'plusenligne' : e === 'aposter' || (o.aPoster && !o.actuelle) ? 'aposter' : '', double: doublonsStock.has(k), photo: o.photo || null, titre: o.title || '',
-          statut: statutEtagere(k, { actuelles: actuellesCles || new Set(), vendus, aPoster: aPosterCles }) }; };
+          statut: statutDe(k) }; };
       const kc = String(mid) + ':' + Number(i);
       if (cacheCases.has(kc)) return cacheCases.get(kc);
       const tous = tousCase.get(kc) || [];
