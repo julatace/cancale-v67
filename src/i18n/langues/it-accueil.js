@@ -366,7 +366,7 @@ export default {
   "offres.inclus.toutVrmUne": "Tutto VRM, su una piattaforma",
   "offres.inclus.iaComprise": "IA: annunci e risposte, su Chrome (computer)",
   "offres.inclus.deuxPlateformes": "Vinted ed eBay insieme",
-  "offres.inclus.deuxPlateformes@ebayOuvert": "Vinted ed eBay insieme, poi Leboncoin e Vestiaire",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
+  "offres.inclus.deuxPlateformes@ebayOuvert": "Vinted ed eBay insieme",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.cmp.plateformes": "Piattaforme",
   "offres.cmp.unePlateforme": "Vinted o eBay (presto)",
   "offres.cmp.unePlateforme@ebayOuvert": "Vinted o eBay",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)

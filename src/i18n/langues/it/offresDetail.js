@@ -23,7 +23,7 @@ export default {
   "od.l.comptes": "Account venditore Vinted",
   "od.d.comptes": "Gli account serviti da VRM, i primi visti per primi.",
   "od.l.plateformes": "Piattaforme di vendita",
-  "od.d.plateformes": "Vinted oggi; Leboncoin, Vestiaire ed eBay in arrivo.",
+  "od.d.plateformes": "Vinted oggi; eBay in arrivo.",
   "od.d.plateformes@ebayOuvert": "Una a scelta, oppure Vinted ed eBay insieme con Elite.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "od.l.favoris": "Scrivere a chi mette preferito su Vinted",
   "od.d.favoris": "Un messaggio, e la tua offerta se vuoi, a ogni nuovo preferito.",

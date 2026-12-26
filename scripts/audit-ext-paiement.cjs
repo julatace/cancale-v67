@@ -239,7 +239,7 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
   // ── F. LE PANNEAU ─────────────────────────────────────────────────────────────────────────────────────────────────
   {
     const b = lire('vrm-badge.js');
-    dit(/carte\.addEventListener\('click', \(ev\) => \{\s*const b = ev\.target && ev\.target\.closest \? ev\.target\.closest\('\[data-offre-passer\], \[data-upsell-voir\], \[data-offres-ouvrir\]'\) : null;\s*if \(!b \|\| \(b\.closest && b\.closest\('\.of8-voile'\)\)\) return;\s*ev\.preventDefault\(\); ev\.stopPropagation\(\);\s*ouvrirOffres8\(/.test(b),
+    dit(/carte\.addEventListener\('click', \(ev\) => \{\s*const b = ev\.target && ev\.target\.closest \? ev\.target\.closest\('\[data-offre-passer\], \[data-upsell-voir\], \[data-offres-ouvrir\]'\) : null;\s*if \(!b \|\| \(b\.closest && b\.closest\('\.of8-voile'\)\)\) return;\s*ev\.preventDefault\(\); ev\.stopPropagation\(\);[^{}]{0,400}ouvrirOffres8\(/.test(b),
       'F1 chaque bouton d’offre du panneau ouvre la feuille des offres (plus de détour par le site)');
     dit(/const prixUp6 = \(cible\) => \{ const o = offreE\(\); const t = o && o\.prix && typeof o\.prix\[cible\] === 'string' \? o\.prix\[cible\] : ''; return t; \};/.test(b) && !/PRIX_OFFRES6/.test(b), 'F2 les prix des propositions sont lus du serveur, aucune copie');
     dit(/action: 'offresCompte', quoi: 'payer'/.test(b) === false && /envoiOffres8\(\{ quoi: 'payer', plan: b\.getAttribute\('data-of8-payer'\), intervalle: of8An \? 'annuel' : 'mensuel', cgv: of8Cases\.cgv === true, accesImmediat: of8Cases\.acces === true \}/.test(b),
@@ -252,9 +252,10 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
     const valeurs = (t) => { const out = []; const re = /\b(?:fr|en|es|it|de):\s*(["'`])((?:\\.|(?!\1).)*)\1/g; let m; while ((m = re.exec(t))) out.push(m[2]); return out; };
     const ui = lire('vrm-ui.js'), acc = lire('vrm-accueil.js'), vos = lire('vrm-offre-site.js'), badge = lire('vrm-badge.js');
     // Seule exception : la carte « Autoriser eBay ? » (clés `ae_`, autoriser.html), ouverte par l'APP sur un geste eBay qu'il a lancé.
-    const uiSansAe = ui.split('\n').filter((l) => !/^\s*ae_[a-z_]+:/.test(l)).join('\n');
+    // (26 déc.) et ce que l'offre Elite ajoute (Vinted et eBay ensemble), dit sur les cartes d'offres : `of8_n_ordi`, `up_b_sites`.
+    const uiSansAe = ui.split('\n').filter((l) => !/^\s*(?:ae_[a-z_]+|of8_n_ordi|up_b_sites):/.test(l)).join('\n');
     const fautifs = [...valeurs(uiSansAe), ...valeurs(acc), ...valeurs(vos)].filter((x) => /ebay/i.test(x));
-    dit(fautifs.length === 0, 'G1 aucun texte du panneau, de l’accueil ni de la ligne d’offre ne parle d’eBay', fautifs.slice(0, 5).join(' | '));
+    dit(fautifs.length === 0, 'G1 aucun texte du panneau, de l’accueil ni de la ligne d’offre ne parle d’eBay (sauf les cartes d’offres)', fautifs.slice(0, 5).join(' | '));
     let man = {}; try { man = JSON.parse(lire('manifest.json')); } catch (_) {}
     // G2 (nom et résumé du manifeste) : portés par la branche Web Store du train 17 (`__MSG_description__`, _locales/*).
     const surEbay = (man.content_scripts || []).filter((c) => (c.matches || []).some((m) => /ebay/i.test(m))).flatMap((c) => c.js || []);

@@ -278,8 +278,9 @@ async function principal() {
   // (11 nov., lot DJ3 intégré) l'entrée Colis a quitté la navigation (Ventes · À expédier, Achats · À retirer) : 9 entrées.
   dit(idsNav.length >= 9 && groupes.length >= 3 && !navKo.length, `C2 chaque entrée de navigation a sa clé (${idsNav.length} entrées, ${groupes.length} groupes)`, navKo);
   // (26 déc.) Les fonctions de l'accueil sont des cartes (src/abonnement/CeQueVrmFait.jsx) : chacune a son titre et sa ligne.
+  const o3 = (await import(pathToFileURL(path.join(R, 'src/i18n/langues/fr/offresV3.js')).href)).default;
   const cartesF = [...lire('src/abonnement/CeQueVrmFait.jsx').matchAll(/\['(\w+)', '\w+', '\w+', '([\w.]+)', '([\w.]+)'\]/g)];
-  const momKo = cartesF.flatMap((m) => [m[2], m[3]]).filter((k) => !(k in fr));
+  const momKo = cartesF.flatMap((m) => [m[2], m[3]]).filter((k) => !(k in fr) && !(k in o3));
   dit(cartesF.length >= 6 && !momKo.length, `C3 les ${cartesF.length} fonctions de l'accueil ont leur titre et leur ligne`, momKo);
 
   // ── C4-C7 (4 déc., correctifs-traductions) LES CLÉS FABRIQUÉES ──

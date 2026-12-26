@@ -122,6 +122,7 @@ function DeuxTemps({ t }) {
   return <>{m.slice(0, -n).join(' ')} <em>{m.slice(-n).join(' ')}</em></>;
 }
 // (1er déc.) Une coche fine (décor), et les trois peurs levées sous le héros.
+const SITE_VRM = new URL('https://vrm.center').host;   // l'adresse écrite dans la fenêtre dessinée (un nom, pas une phrase)
 const Coche = () => <svg className="av-coche" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>;
 
 // ── Les questions : une question (h3), sa réponse. Une réponse ne promet que
@@ -389,7 +390,7 @@ export default function Accueil({ onEntrer }) {
               {/* (10 déc., revue du coordinateur) L'aperçu : UN téléphone droit, entier, avec le vrai Aujourd'hui v4 (mode exemple,
                   scripts/accueil-captures.cjs). Ni inclinaison, ni ordinateur derrière, rien de rogné. */}
               <span className="av-scene-plateau">
-                <span className="av-fenetre"><span className="av-fenetre-barre" aria-hidden="true"><i /><i /><i /><b>{'vrm.center'}</b></span><Capture nom="bureau" sombre taille={BUREAU} paresseuse={false} alt={tr('accueil.capture.bureau')} /></span>
+                <span className="av-fenetre"><span className="av-fenetre-barre" aria-hidden="true"><i /><i /><i /><b>{SITE_VRM}</b></span><Capture nom="bureau" sombre taille={BUREAU} paresseuse={false} alt={tr('accueil.capture.bureau')} /></span>
                 <span className="av-tel av-tel-haut"><Capture nom="journee" sombre paresseuse={false} prioritaire alt={tr('accueil.capture.iphone')} /></span>
               </span>
               <figcaption className="av-legende">{tr('accueil.capture.legende')}</figcaption>

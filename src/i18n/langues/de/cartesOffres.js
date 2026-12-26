@@ -67,4 +67,5 @@ export default {
   "co.note.ordi": "Vinted: Computer an, Vinted geöffnet. eBay: nichts muss offen bleiben.",
   "co.note.limites": "Zum Schutz deines Kontos, standardmäßig: 30-mal neu einstellen pro Tag, 15 Nachrichten pro Stunde.",
   "co.note.ia": "Die Online-KI beginnt mit dem Abo, nicht im Test.",
+  "co.sujet.stock": "Nummern, automatisch von VRM vergeben",
 };

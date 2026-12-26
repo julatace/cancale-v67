@@ -67,4 +67,5 @@ export default {
   "co.note.ordi": "Vinted : ordinateur allumé, Vinted ouvert. eBay : rien à laisser ouvert.",
   "co.note.limites": "Pour protéger ton compte, par défaut : 30 republications par jour, 15 messages par heure.",
   "co.note.ia": "L’IA en ligne commence avec l’abonnement, pas pendant l’essai.",
+  "co.sujet.stock": "Numéros attribués automatiquement par VRM",
 };

@@ -67,4 +67,5 @@ export default {
   "co.note.ordi": "Vinted: computer on, Vinted open. eBay: nothing to leave open.",
   "co.note.limites": "To protect your account, by default: 30 reposts a day, 15 messages an hour.",
   "co.note.ia": "Online AI starts with the subscription, not during the trial.",
+  "co.sujet.stock": "Numbers assigned automatically by VRM",
 };

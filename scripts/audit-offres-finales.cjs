@@ -436,7 +436,7 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
 
   // ── P : LA proposition d'offre de l'app (21 déc. nuit, Julien : « c'est moche ») — un composant, une par écran ──────
   const po = sansCommentaires(lire('src/abonnement/ProposerOffre.jsx'));
-  dit(/data-offres-vtools=""/.test(po) && /data-proposer-offre=\{raison\}/.test(po) && /ouvrirOffres\(cible\)/.test(po) && !/#[0-9a-f]{6}/i.test(po),
+  dit(/data-offres-vtools=""/.test(po) && /data-proposer-offre=\{raison\}/.test(po) && /ouvrirOffres\(cible, \{ tuto:/.test(po) && !/#[0-9a-f]{6}/i.test(po),
     'P1 ProposerOffre : la carte sous [data-offres-vtools], son bouton ouvre l’écran des offres sur SON offre, aucune couleur en dur');
   dit(/return !inscrite \|\| montees\.length === 0 \|\| montees\[0\] === id\.current;/.test(po) && /if \(!seule && !principale\)[\s\S]{0,80}<RangeeVerrou/.test(po),
     'P2 jamais deux cartes par écran : la première montée est la carte, les suivantes une rangée au cadenas (feuille)');

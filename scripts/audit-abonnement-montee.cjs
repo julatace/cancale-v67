@@ -194,11 +194,12 @@ async function controles() {
   dit(tva.mentionTvaDe(null) === 'ttc' && tva.mentionTvaDe({ tva: null }) === 'ttc' && tva.mentionTvaDe({ tva: 'FR12345678901' }) === 'ttc', '65 pas su, vide ou un n° de TVA ⇒ « TTC » (jamais une franchise devinée)');
   const cle5 = ['fr', 'en', 'es', 'it', 'de'].every((l) => { const t = lire(`src/i18n/langues/${l}-accueil.js`); return /"tva\.mention\.ttc"/.test(t) && /"tva\.mention\.franchise"/.test(t); });
   dit(cle5, '65 les deux mentions en 5 langues (dictionnaire public : pages sans l’app)');
+  // (26 déc.) Accueil, /tarifs, Paramètres et inscription montrent les mêmes cartes (CartesOffres.jsx) : la mention y est, une fois.
   const ecrans = {
-    'src/abonnement/ChoixForfait.jsx': /<MentionTva x=\{x\}\/>/, 'src/abonnement/OffresVitrine.jsx': /<MentionTva x=\{x\}\/>/, 'src/abonnement/ProposerOffre.jsx': /<MentionTva\/>/,
-    'src/abonnement/RecapPaiement.jsx': /<MentionTva x=\{x\}\/>/, 'src/abonnement/OffresV3.jsx': /<MentionTva\/>/, 'src/abonnement/OffresDetail.jsx': /<MentionTva\/>/,
+    'src/abonnement/CartesOffres.jsx': /<MentionTva x=\{x\}\/>/, 'src/abonnement/OffresVitrine.jsx': /<MentionTva x=\{x\}\/>/, 'src/abonnement/ProposerOffre.jsx': /<MentionTva\/>/,
+    'src/abonnement/RecapPaiement.jsx': /<MentionTva x=\{x\}\/>/, 'src/abonnement/OffresDetail.jsx': /<MentionTva\/>/,
     'src/abonnement/ComparatifOffres.jsx': /<MentionTva\/>/, 'src/abonnement/PlansSoloPro.jsx': /<MentionTva x=\{x\}\/>/, 'src/abonnement/IaHorsOffre.jsx': /texteMentionTva\(\)/,
-    'src/abonnement/ChiffreFerme.jsx': /texteMentionTva\(\)/, 'src/tarifs/Tarifs.jsx': /<MentionTva\/>/, 'src/Accueil.jsx': /<MentionTva\/>/, 'src/abonnement/MonteeOffre.jsx': /<MentionTva x=\{x\}\/>/,
+    'src/abonnement/ChiffreFerme.jsx': /texteMentionTva\(\)/, 'src/Accueil.jsx': /<MentionTva\/>/, 'src/abonnement/MonteeOffre.jsx': /<MentionTva x=\{x\}\/>/,
     'src/ecrans/Reglages.jsx': /<MentionTva x=\{e\}\/>/,
   };
   const manquent = Object.entries(ecrans).filter(([f, re]) => !re.test(sansCom(lire(f)))).map(([f]) => f);

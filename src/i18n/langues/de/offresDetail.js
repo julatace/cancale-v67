@@ -23,7 +23,7 @@ export default {
   "od.l.comptes": "Vinted-Verkäuferkonten",
   "od.d.comptes": "Die Konten, die VRM bedient, die zuerst gesehenen zuerst.",
   "od.l.plateformes": "Verkaufsplattformen",
-  "od.d.plateformes": "Heute Vinted; Leboncoin, Vestiaire und eBay kommen bald.",
+  "od.d.plateformes": "Heute Vinted; eBay kommt bald.",
   "od.d.plateformes@ebayOuvert": "Eine nach Wahl, oder Vinted und eBay zusammen mit Elite.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "od.l.favoris": "Vinted-Nutzern mit Favorit schreiben",
   "od.d.favoris": "Eine Nachricht, und dein Angebot, wenn du willst, bei jedem neuen Favoriten.",

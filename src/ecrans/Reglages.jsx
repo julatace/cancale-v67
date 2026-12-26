@@ -147,7 +147,8 @@ import { SiteAbonne, siteParDefaut } from '../abonnement/VersionsSite.jsx';   //
 import { ChoixForfait } from '../abonnement/ChoixForfait.jsx';   // (21 déc. soir) « Choisis ton offre »   // (21 déc.) les offres à l'écran, hors du démarrage
 import { lignesQuotas, ligneComptes, offreSuivante } from '../abonnement/offresApp.js';   // (20 déc.) « 3/5 ce mois-ci » du Gratuit ; (21 déc.) comptes Vinted, offre suivante
 import { ProposerOffre } from '../abonnement/ProposerOffre.jsx';   // (21 déc. nuit) LA proposition d'offre de l'app
-import { prendreOffreDemandee } from '../abonnement/ouvrirOffres.js';
+import SujetOffre from '../abonnement/SujetOffre.jsx';   // (26 déc.) ce qui a mené ici, le tuto à côté
+import { prendreOffreDemandee, prendreSujetDemande } from '../abonnement/ouvrirOffres.js';
 import { fonctionFermeeIci } from '../abonnement/plateformeOffre.js';   // (21 déc. nuit) l'offre demandée par une proposition
 import { BoutonBase } from '../composants/Bouton.jsx';
 import { NOMS_PLATEFORMES_SOLO } from '../../api/_lib/plan-regle.js';
@@ -4814,7 +4815,8 @@ function MonAbonnement() {
   // (19 déc., offres 20/25) Avant de payer : l'offre (Solo / Pro) et la plateforme de Solo, choisies par LUI (jamais devinées).
   const [offreChoisie, setOffreChoisie] = React.useState(() => prendreOffreDemandee() || '');   // (26 déc.) '' : aucune carte allumée tant qu'il n'a pas choisi
   // (21 déc. nuit) Une proposition de l'app (ProposerOffre) ouvre cet écran sur SON offre, même déjà ouvert.
-  React.useEffect(() => { const f = () => { const c = prendreOffreDemandee(); if (c) setOffreChoisie(c); }; window.addEventListener('vrm:offre-demandee', f); return () => window.removeEventListener('vrm:offre-demandee', f); }, []);
+  const [sujetOffre, setSujetOffre] = React.useState(() => prendreSujetDemande());
+  React.useEffect(() => { const f = () => { const c = prendreOffreDemandee(); if (c) setOffreChoisie(c); setSujetOffre(prendreSujetDemande()); }; window.addEventListener('vrm:offre-demandee', f); return () => window.removeEventListener('vrm:offre-demandee', f); }, []);
   // (24 déc., Julien : « 2 offres à 10 € et 2 offres à 19,99 €, une pour Vinted et une pour eBay ») LE SITE de l'offre payée :
   // choisi par LUI sur la carte (VersionsSite) ; une seule version ouverte ⇒ elle, d'emblée ; deux ⇒ aucune tant qu'il n'a pas choisi.
   const [plateforme, setPlateforme] = React.useState(() => siteParDefaut());
@@ -5053,7 +5055,7 @@ function MonAbonnement() {
     <div data-groupe-offres="">
       {/* Les offres ne se montrent qu'à un plan SÛR : un ancien prix (9,99 €…) ou un prix pas lu n'affiche jamais le prix du moment à côté du sien. */}
       {/* (21 déc., décision finale) Un abonné voit les deux offres payantes : la sienne (« Ton offre ») et l'autre (« Passer à … »). */}
-      {e && ['pro', 'extension', 'illimite'].includes(e.plan) && <OffresSoloPro x={e} occupe={occupe} onChanger={e.proprietaire ? null : changerOffre}/>}
+      {e && ['pro', 'extension', 'illimite'].includes(e.plan) && <SujetOffre sujet={sujetOffre}><OffresSoloPro x={e} occupe={occupe} voulue={offreChoisie} onChanger={e.proprietaire ? null : changerOffre}/></SujetOffre>}
       {/* (24 déc., Julien : « une pour Vinted et une pour eBay ») 9,99 € ou 19,99 € : SON site, et passer sur l'autre version. */}
       {e && !e.proprietaire && ['pro', 'extension'].includes(e.plan) ? <SiteAbonne x={e} occupe={!!occupe} onChanger={changerPlateforme} dateLisible={dateLisible}/> : null}
       {e && !e.proprietaire && ['pro', 'extension', 'illimite'].includes(e.plan) && e.offres && ['pro', 'extension', 'illimite'].some((k) => k !== e.plan && e.offres[k] && e.offres[k].ouvert) && <CaseCgv cases={cases} onChange={setCases}/>}
@@ -5344,6 +5346,7 @@ function MonAbonnement() {
   };
   return (<>
     <div data-abonnement="sans" data-abonnement-etat="sans" className="vrm-vitrine">
+      <SujetOffre sujet={sujetOffre}>
       <ChoixForfait x={e} choix={vue} onChoix={setOffreChoisie} formule={formule} site={plateforme} onSite={setPlateforme}
         actuelle={gratuitActuel && !e.essaiServeur ? 'gratuit' : null} essai={essaiPossible} payer={payerIci}
         formuleEl={<FormuleEtRemise x={e} plan={vue || 'pro'} valeur={formule} onChange={setFormule} compact/>}
@@ -5360,6 +5363,7 @@ function MonAbonnement() {
         </>}
         geste={geste}
         apres={<div className="vf-apres"><QuotasGratuit x={e} contour onPasser={(p) => setOffreChoisie(p)} onRelire={relireAbo}/>{erreur}{test}{pied}</div>}/>
+      </SujetOffre>
     </div>
     {listeFactures}
   </>);

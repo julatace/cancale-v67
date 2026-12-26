@@ -29,14 +29,18 @@ export const gainsMontee = (cle, etat) => (cle === 'pro' ? ['co.gain.pro.1', neg
 // choisir (`choix`, `onChoix`). Abonné : sa rangée porte « Ton offre » ; l'autre, `onChanger(plan)`.
 // (26 déc.) Les mêmes cartes que partout (CartesOffres.jsx). Abonné : SA carte le dit en toutes lettres et montre SON prix (celui de son
 // abonnement chez Stripe, au mois, en euros ; illisible ⇒ le catalogue), les autres « Passer à … » (`onChanger`). Sans plan : il choisit.
-export function OffresSoloPro({ x, choix, onChoix, onChanger, occupe, formule = 'mensuel', site = '', onSite = null }) {
+export function OffresSoloPro({ x, choix, onChoix, onChanger, occupe, formule = 'mensuel', site = '', onSite = null, voulue = '' }) {
   const plan = x && ['pro', 'extension', 'illimite'].includes(x.plan) ? x.plan : null;
   const ouverte = (cle) => cle === 'gratuit' || !!(x && x.offres && x.offres[cle] && x.offres[cle].ouvert);
   const pa = x && x.prixAbonnement && typeof x.prixAbonnement === 'object' ? x.prixAbonnement : null;
   const sienCentimes = pa && Number.isFinite(Number(pa.montant)) && pa.montant != null && String(pa.devise || '').toLowerCase() === 'eur' && pa.intervalle === 'month' && (pa.nIntervalles == null || pa.nIntervalles === 1)
     ? Math.round(Number(pa.montant) * 100) : null;
   const prevue = x && x.prochainChangementOffre && x.prochainChangementOffre.plan;   // (23 déc.) déjà prévue : « Changement prévu » le dit
-  const [vue, setVue] = React.useState('');
+  // (26 déc.) L'offre demandée par ce qu'il vient de toucher arrive déjà choisie ; la sienne n'est jamais proposée : un abonné Pro mené vers
+  // « Pro » voit Elite (la même règle que le panneau de l'extension).
+  const cibleDe = (v) => (!plan || !v || v === 'gratuit' ? '' : v !== plan && !(plan === 'illimite') && !(plan === 'pro' && v === 'extension') ? v : plan === 'pro' ? 'illimite' : '');
+  const [vue, setVue] = React.useState(() => cibleDe(voulue));
+  React.useEffect(() => { const c = cibleDe(voulue); if (c) setVue(c); }, [voulue, plan]);
   const geste = (cle) => {
     if (plan) {
       if (cle === plan) return <BoutonBase className="co-btn" variante="secondaire" disabled>{tr('offres.tonOffre')}</BoutonBase>;

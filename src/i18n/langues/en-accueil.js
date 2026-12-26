@@ -366,7 +366,7 @@ export default {
   "offres.inclus.toutVrmUne": "All of VRM, on one platform",
   "offres.inclus.iaComprise": "AI: listings and replies, in Chrome (computer)",
   "offres.inclus.deuxPlateformes": "Vinted and eBay together",
-  "offres.inclus.deuxPlateformes@ebayOuvert": "Vinted and eBay together, then Leboncoin and Vestiaire",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
+  "offres.inclus.deuxPlateformes@ebayOuvert": "Vinted and eBay together",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.cmp.plateformes": "Platforms",
   "offres.cmp.unePlateforme": "Vinted or eBay (coming soon)",
   "offres.cmp.unePlateforme@ebayOuvert": "Vinted or eBay",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
