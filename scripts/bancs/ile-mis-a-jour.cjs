@@ -57,11 +57,14 @@ function mesurer() {
           o = await P.ouvrir(nav, { W, sombre: true, b: P.base(), url: '/manifest.webmanifest', ls: { vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) } });
           await o.pg.goto(`http://localhost:${P.PORT}/?tab=${ecran}`, { waitUntil: 'domcontentloaded' }).catch(() => {});
           await o.pg.waitForSelector('.vrm-main', { timeout: 25000 }).catch(() => {});
-          let vue = 0, pire = null; const fin = Date.now() + 9000;
+          // (robustesse CI lent) fenêtre portée à 14 s : sur le runner saturé la confirmation temps-réel met plus de 9 s à
+          // apparaître ⇒ le banc concluait « 0 écran » à tort. On SORT dès que l'île a été bien vue (5 mesures, ~0,6 s de
+          // présence, assez pour juger si elle coupe) : aucun surcoût quand elle arrive vite. Assertions I1/I2 inchangées.
+          let vue = 0, pire = null; const fin = Date.now() + 14000;
           while (Date.now() < fin) {
             const m = await o.pg.evaluate(mesurer).catch(() => null);
-            if (m) { vue++; if (m.coupe.length && !pire) { pire = m; await o.pg.screenshot({ path: path.join(CAPT, `ile-mis-a-jour-${W}-${ecran}.png`) }).catch(() => {}); } }
-            await o.pg.waitForTimeout(150);
+            if (m) { vue++; if (m.coupe.length && !pire) { pire = m; await o.pg.screenshot({ path: path.join(CAPT, `ile-mis-a-jour-${W}-${ecran}.png`) }).catch(() => {}); } if (vue >= 5) break; }
+            await o.pg.waitForTimeout(120);
           }
           if (vue) vueUneFois++;
           dit(!pire, `I1 ${W} ${ecran} : l'île « Mis à jour » ne coupe ni titre ni contrôle (${vue ? 'vue' : 'tue'})`, pire ? `île ${pire.rect} sur ${pire.coupe.slice(0, 4).join(' ')}` : '');

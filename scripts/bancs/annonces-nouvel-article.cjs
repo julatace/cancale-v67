@@ -120,8 +120,10 @@ const fermerFeuilles = async (pg) => { for (let i = 0; i < 3; i++) { await pg.ke
             await pg.waitForTimeout(400);
             const avant = await pg.evaluate(() => location.href + '|' + document.querySelectorAll('[data-fd-actions-ouvrir], [data-fiche-ecran], [data-fd-v4-plus]').length);
             await pg.locator(`[data-tt-plus-choix="${cle}"]`).filter({ visible: true }).first().click({ timeout: 5000 }).catch(() => {});
-            await pg.waitForTimeout(1500);
-            const fiche = await pg.evaluate(() => [...document.querySelectorAll('[data-fd-actions-ouvrir], [data-fd-v4-plus]')].some((e) => e.getClientRects().length));
+            // (robustesse CI lent) on ATTEND vraiment que la fiche s'ouvre (jusqu'à 4 s) au lieu d'un délai fixe de 1,5 s :
+            // sur le runner lent, le rendu de la fiche dépassait 1,5 s ⇒ le banc voyait « 0 ». L'assertion (une seule entrée
+            // ouvre la fiche) est inchangée : une entrée qui N'ouvre PAS la fiche rend `false` au bout du délai, comme avant.
+            const fiche = await pg.waitForFunction(() => [...document.querySelectorAll('[data-fd-actions-ouvrir], [data-fd-v4-plus]')].some((e) => e.getClientRects().length), null, { timeout: 4000, polling: 120 }).then(() => true).catch(() => false);
             vues.push(cle + (fiche ? '→fiche' : ''));
             if (fiche) versFiche++;
             if (cle === (cles || [])[0]) await pg.screenshot({ path: path.join(CAPT, `annonces-nouvel-article-${vue}-ligne.png`) });
