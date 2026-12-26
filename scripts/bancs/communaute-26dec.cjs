@@ -16,6 +16,7 @@ const DIST = path.join(RACINE, 'dist'), CAPTURES = process.env.CAPTURES || '';
 const VITE = Number(process.env.BANC_PORT) || 0;
 const veut = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const SCENES = veut('SCENES', 'carte,classement,groupes,annuaire,etape,lien,reglage,argent'), FORMATS = veut('FORMATS', '1440s,1280s,1440c,390s');
+const NOUV = [...fs.readFileSync(path.join(RACINE, 'src/nouveautes.js'), 'utf8').matchAll(/\bid: '([a-z0-9-]+)'/g)].map((m) => m[1]);   // déjà vues : l'île « Nouveau » ne couvre pas les captures
 let PORT = VITE, ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d !== undefined && !c ? ' — ' + String(d).slice(0, 260) : '')); };
 let PAGE = null, ERREURS = [];
@@ -94,7 +95,7 @@ async function ouvrir(nav, f, { url = '/?tab=communaute', serv = {}, parrain = p
   const pg = await ctx.newPage(); const erreurs = [], ecrits = []; PAGE = pg; ERREURS = erreurs;
   pg.on('pageerror', (e) => erreurs.push(String(e.message).slice(0, 200))); pg.on('dialog', (d) => d.accept());
   const at = '2026-11-01T10:00:00.000Z';
-  const DONNEES = { vrm_bienvenue_vue: { at }, vrm_visite_vue: { at }, vrm_je_vends: { choix: 'sneakers', at, vu: at }, vrm_configuration: { etat: 'fait', at, statut: null, version: 1 }, vrm_parcours: { etat: 'fini', at }, vrm_parcours_nouveau: { etape: 'fin', fini: true, at }, vrm_plateformes_affichees: { sites: ['vinted', 'ebay'], at }, vrm_bilan_annee_vu: { at }, vrm_prenom: 'Camille', ...main };
+  const DONNEES = { vrm_bienvenue_vue: { at }, vrm_visite_vue: { at }, vrm_je_vends: { choix: 'sneakers', at, vu: at }, vrm_configuration: { etat: 'fait', at, statut: null, version: 1 }, vrm_parcours: { etat: 'fini', at }, vrm_parcours_nouveau: { etape: 'fin', fini: true, at }, vrm_plateformes_affichees: { sites: ['vinted', 'ebay'], at }, vrm_bilan_annee_vu: { at }, vrm_prenom: 'Camille', vrm_nouveautes_vues: { vues: Object.fromEntries(NOUV.map((n) => [n, at])) }, ...main };
   await pg.addInitScript(([s, d, sombre, stock]) => { try {
     if (sessionStorage.getItem('banc_init')) return; sessionStorage.setItem('banc_init', '1');
     if (s) { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_local_owner', s.user.id); localStorage.setItem('vrm_mfa_plus_tard_' + s.user.id, String(Date.now())); for (const k of Object.keys(d)) localStorage.setItem(k, JSON.stringify(d[k])); }
@@ -227,7 +228,7 @@ const SCENE = {
     await o.ctx.close();
     o = await ouvrir(nav, f, { serv: { role: 'membre' } });
     await essaie(`${f} accords`, async () => { const { pg, S, tel } = o;
-      await versGroupes(pg); await attend(pg, '[data-gp-rejoint-ouvrir]'); await pg.click('[data-gp-rejoint-ouvrir]'); await attend(pg, '[data-gp-onglet="partage"]'); await pg.click('[data-gp-onglet="partage"]'); await attend(pg, '[data-ann-accord]'); await vue(pg, `accords-${f}`, { entier: tel });
+      await versGroupes(pg); await attend(pg, '[data-gp-rejoint-ouvrir]'); await pg.click('[data-gp-rejoint-ouvrir]'); await attend(pg, '[data-gp-onglet="partage"]'); await pg.click('[data-gp-onglet="partage"]'); await attend(pg, '[data-ann-accord]'); await lire(pg, () => document.querySelector('[data-ann-accord]').scrollIntoView({ block: 'center' })); await vue(pg, `accords-${f}`);
       dit((await pg.getAttribute('[data-ann-accord]', 'data-ann-accord')) === 'non' && (await pg.getAttribute('[data-gp-vitrine-classement]', 'data-gp-vitrine-classement')) === 'non', `${f} accords : deux réponses séparées, éteintes au départ`);
       await pg.click('[data-ann-accord] input'); await attend(pg, '[data-ann-accord="oui"]', 8000);
       dit(S.etat.appels.some((a) => a.action === 'ann-accord' && a.tous === true) && !S.etat.appels.some((a) => a.action === 'pro-vitrine'), `${f} accords : « pour tout le monde » n'allume pas « dans mon groupe »`); });
@@ -235,6 +236,7 @@ const SCENE = {
     o = await ouvrir(nav, f);
     await essaie(`${f} fiche du propriétaire`, async () => { const { pg, tel } = o;
       await versGroupes(pg); await attend(pg, '[data-gp-groupe-ouvrir]'); await pg.click('[data-gp-groupe-ouvrir]'); await attend(pg, '[data-gp-fiche-regler]'); await pg.waitForTimeout(500); await vue(pg, `groupe-fiche-${f}`, { entier: tel });
+      const t = await lire(pg, () => { const h = document.querySelector('.gp-page-titre h2'), l = parseFloat(getComputedStyle(h).lineHeight); return { lignes: Math.round(h.getBoundingClientRect().height / l), d: document.documentElement.scrollWidth - innerWidth }; }); dit(t.lignes === 1 && t.d <= 1, `${f} page du groupe : son nom tient sur une ligne, rien ne déborde`, JSON.stringify(t));
       await pg.click('[data-gp-fiche-regler]'); await attend(pg, '[data-ann-regler]'); await vue(pg, `fiche-regler-${f}`);
       await pg.fill('[data-ann-lien-champ]', 'http://exemple.test'); await pg.click('[data-ann-enregistrer]'); dit(!!(await pg.$('[data-ann-regler] [role="alert"]')), `${f} fiche : un lien http est refusé et dit`); });
     await o.ctx.close();
@@ -254,7 +256,7 @@ const SCENE = {
       if (tel) dit(e.h.every((h) => h >= 44), `${f} étape : cibles de 44 px`, e.h.join());
       dit(!S.etat.appels.some((a) => ['rejoindre', 'inscrire', 'partage'].includes(a.action)), `${f} étape : rien envoyé avant son geste`);
       await pg.click('[data-rc-classement]'); await pg.waitForTimeout(300); await pg.fill('[data-rc-ville-q]', 'Lyon'); await attend(pg, '[data-rc-ville-choix="Lyon"]', 8000); await vue(pg, `etape-ville-${f}`);
-      await pg.click('[data-rc-ville-choix="Lyon"]'); await pg.waitForTimeout(200); await vue(pg, `etape-prete-${f}`); await pg.click('[data-rc-valider]'); await pg.waitForSelector('[data-rc-etape]', { state: 'detached', timeout: 10000 });
+      await pg.click('[data-rc-ville-choix="Lyon"]'); await pg.waitForTimeout(200); await vue(pg, `etape-prete-${f}`); { const c = await lire(pg, () => [...document.querySelectorAll('[data-rc-ville] input')].map((x) => { const b = x.getBoundingClientRect(); return [Math.round(b.height), Math.round(b.left), Math.round(innerWidth - b.right), parseFloat(getComputedStyle(x).paddingLeft)]; })); dit(c.length === 2 && c.every((x) => x[0] >= 44 && x[1] >= 12 && x[2] >= 12 && x[3] >= 12), `${f} étape : deux champs de 44 px, jamais collés aux bords`, JSON.stringify(c)); } await pg.click('[data-rc-valider]'); await pg.waitForSelector('[data-rc-etape]', { state: 'detached', timeout: 10000 });
       const a = S.etat.appels.map((x) => x.action + (x.oui === true ? '+' : '')).filter((x) => /rejoindre|inscrire|partage/.test(x)).join();
       dit(a === 'rejoindre,inscrire+,partage+', `${f} étape : carte, classement, partage — dans cet ordre`, a);
       await pg.reload({ waitUntil: 'domcontentloaded' }); await attend(pg, '.vrm-main'); await pg.waitForTimeout(9000);

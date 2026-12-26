@@ -4,7 +4,7 @@
 .rc-alerte { margin: 0 0 12px; font: var(--n-t-second-fort); color: var(--n-encre); }
 .rc-ville { display: grid; gap: 12px; margin: 0 0 12px; }
 .rc-champ { display: grid; gap: 6px; font: var(--n-t-second-fort); color: var(--n-encre-2); }
-.rc-champ input { box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 14px !important; border-radius: 12px; border: 1px solid var(--n-bord); background: var(--n-carte-2); color: var(--n-encre); font: 400 17px/22px var(--n-police); }
+.rc-champ input.rc-champ-saisie { box-sizing: border-box !important; width: 100% !important; height: 48px !important; min-height: 48px !important; padding: 0 14px !important; border-radius: 10px !important; border: 1px solid var(--n-bord) !important; background: var(--n-carte-2) !important; color: var(--n-encre) !important; font: 400 17px/22px var(--n-police); }
 .rc-champ input:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 1px; }
 .rc-villes { list-style: none; margin: 0; padding: 0; border: 1px solid var(--n-bord); border-radius: 12px; overflow: hidden; }
 .rc-villes li + li { border-top: 1px solid var(--n-bord); }
@@ -13,6 +13,7 @@
 .rc-villes button:focus-visible { outline: 2px solid var(--n-accent); outline-offset: -2px; }
 .rc-pied { display: grid; gap: 4px; width: 100%; }
 .n-feuille [data-rc-choix] { margin-left: 0; margin-right: 0; }
+.n-feuille-corps > :is(.rc-note, .rc-alerte, .rc-ville, [data-rc-choix]):not(#_) { margin-left: 16px; margin-right: 16px; }
 .rc-reglage { padding: 4px 0 12px; }
 .rc-reglage > :is(.rc-note, .rc-alerte, .rc-ville, .rc-pied) { margin-left: var(--n-marge, 16px); margin-right: var(--n-marge, 16px); width: auto; }
 @media (min-width: 760px) { .n-feuille .rc-pied { display: flex; flex-direction: row-reverse; justify-content: flex-start; gap: 8px; } }

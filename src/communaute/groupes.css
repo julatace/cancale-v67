@@ -313,6 +313,7 @@
 .gp-page-actions { display: flex; gap: 8px; align-items: center; }
 @media (max-width: 560px) {
   .gp-page-tete { gap: 10px; } .gp-page-tete .gp-logo-l { width: 44px; height: 44px; border-radius: 12px; font-size: 16px; }
+  .gp-page-tete { grid-template-columns: auto minmax(0, 1fr); } .gp-page-tete > .gp-page-actions { grid-column: 1 / -1; } .gp-page-actions > .gp-btn { flex: 1 1 auto; }
   .gp-page-titre h2 { font-size: 19px; } .vrm-communaute .gp-page-actions .gp-btn-2 { padding: 0 12px; }
   .gp-page-description { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; margin-top: 8px; color: var(--gp-encre-2); }
 }

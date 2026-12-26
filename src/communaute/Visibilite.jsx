@@ -22,9 +22,9 @@ import './visibilite.css';
 function MaVille({ v, pseudo, setPseudo }) {
   return <div className="rc-ville" data-rc-ville="">
     <label className="rc-champ"><span>{tr('l13.cm.tonPseudo')}</span>
-      <input value={pseudo} maxLength={30} onChange={(e) => setPseudo(e.target.value)} placeholder={tr('td.nomRevendeur')} data-rc-pseudo=""/></label>
+      <input className="rc-champ-saisie" value={pseudo} maxLength={30} onChange={(e) => setPseudo(e.target.value)} placeholder={tr('td.nomRevendeur')} data-rc-pseudo=""/></label>
     <label className="rc-champ"><span>{tr('l13.cm.taVille')}</span>
-      <input value={v.q} maxLength={80} autoComplete="off" onChange={(e) => v.taper(e.target.value)} placeholder={tr('td.commenceTaperLyonNantes')} data-rc-ville-q=""/></label>
+      <input className="rc-champ-saisie" value={v.q} maxLength={80} autoComplete="off" onChange={(e) => v.taper(e.target.value)} placeholder={tr('td.commenceTaperLyonNantes')} data-rc-ville-q=""/></label>
     {v.cherche ? <p className="rc-note" role="status">{tr('l13.cm.recherche')}</p> : null}
     {v.villes && v.villes.length > 0 && !v.choix ? <ul className="rc-villes" role="listbox" aria-label={tr('td.villesTrouvees')}>
       {v.villes.slice(0, 5).map((x) => <li key={`${x.nom}|${x.lat}|${x.lon}`}><button type="button" role="option" aria-selected="false" onClick={() => v.choisir(x)} data-rc-ville-choix={x.nom}>
