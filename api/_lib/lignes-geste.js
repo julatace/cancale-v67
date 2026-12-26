@@ -199,7 +199,8 @@ export async function routeLignesGeste(req, res, corps, deps) {
   const S = process.env.SUPABASE_SERVICE_KEY || '';
   // (22 déc.) La fenêtre de lecture : lue seulement pour un Gratuit (les autres n'en ont pas).
   const fenetreJusqua = p.plan === PLAN_GRATUIT ? await (deps.lireFenetre || ((o) => lireFenetreServeur(o, S)))(u.id) : undefined;
-  const d = decisionLignesGeste({ acc, plan: p.plan, lignes: corps.lignes, fenetreJusqua, owner: u.id, offre: p });
+  const d = decisionLignesGeste({ acc, plan: p.plan, lignes: corps.lignes, fenetreJusqua, owner: u.id,
+    offre: p.regle && p.regle.plan ? p.regle : p });   // (26 déc., acces-matrice) la RÈGLE (plan + SON site) : `p` seul n'a pas le site, une offre eBay y passait pour Vinted
   if (!d.ok) return repondre(d.status, { ok: false, raison: d.raison });
   // (23 déc.) Le Gratuit qui dépose une commande à distance : 403 DIT, avec la phrase de l'offre (rien d'écrit pour elles).
   const cmdHorsOffre = d.refusees.filter((id) => RE_COMMANDE.test(id) && d.raisons[id] === 'famille');

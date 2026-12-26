@@ -262,11 +262,17 @@ const repondre = (res, code, corps) => { res.status(code).json(corps); };
 // La ligne d'abonnement du vendeur. Lue avec SON jeton (RLS : il ne voit que la
 // sienne) — aucune clé de service n'est nécessaire pour ça. `undefined` = pas
 // su (lecture ratée), `null` = aucune ligne, sinon la ligne.
+// (26 déc., acces-matrice) + `comptes_vendeurs` (030) : LE SITE de son offre (Vinted ou eBay) et sa pause. Sans elle, la réponse
+// de `mode=abonnement` retombait sur Vinted pour un abonné eBay (app fermée, eBay « pas dans ton offre ») alors que la porte
+// des gestes disait eBay. 030 absente (400) ⇒ relue sans la colonne, comme avant.
 async function ligneDe(req) {
+  const lire = (cols) => fetchAvecDelai(`${SUPABASE_URL}/rest/v1/abonnements?select=${cols}&limit=1`, {
+    headers: { apikey: ANON, Authorization: `Bearer ${jetonDe(req)}` },
+  });
+  const COLS = 'statut,plan,client_stripe,abonnement_stripe,fin_periode,annule_fin_periode,mode_test,impaye_depuis';
   try {
-    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/abonnements?select=statut,plan,client_stripe,abonnement_stripe,fin_periode,annule_fin_periode,mode_test,impaye_depuis&limit=1`, {
-      headers: { apikey: ANON, Authorization: `Bearer ${jetonDe(req)}` },
-    });
+    let r = await lire(COLS + ',comptes_vendeurs');
+    if (r.status === 400) r = await lire(COLS);
     if (!r.ok) return undefined;
     const j = await r.json();
     if (!Array.isArray(j)) return undefined;
@@ -594,7 +600,10 @@ export const conditionStatut = (avant) => `evenement_ts=eq.${encodeURIComponent(
 //    AVANT la réponse (S), la route écrivait S+1, et le webhook de S était « plus-ancien » ⇒ l'e-mail de
 //    résiliation (sa seule voie d'envoi, art. L215-1-1) ne partait jamais. La ligne garde l'`evenement_ts` déjà
 //    rangé : le webhook de S passe ensuite (`ignore` absent) et envoie la confirmation.
-export async function ecrireStatut(owner, ligne, evenementTs, { essais = 5, provisoire = false } = {}) {
+// (26 déc., acces-matrice) `relire` : deux événements de la MÊME SECONDE (Stripe date à la seconde) qui se contredisent sur le
+//    statut — « incomplete » puis « active » à la souscription — arrivent dans n'importe quel ordre : aucun des deux ne fait
+//    foi, on range l'état RELU chez Stripe. Pas relu ⇒ rien d'écrit, `ok: false` (Stripe rejoue).
+export async function ecrireStatut(owner, ligne, evenementTs, { essais = 5, provisoire = false, relire = null } = {}) {
   const SERVICE = process.env.SUPABASE_SERVICE_KEY || '';
   if (!SERVICE) return { ok: false, code: 'sans-cle' };
   const h = { ...sbCle(SERVICE), 'Content-Type': 'application/json' };
@@ -612,6 +621,12 @@ export async function ecrireStatut(owner, ligne, evenementTs, { essais = 5, prov
       if (avant && !provisoire && Number(avant.evenement_ts) > evenementTs) return { ok: true, ignore: 'plus-ancien' };
       if (evenementDUnAncienAbonnement(avant, ligne)) return { ok: true, ignore: 'ancien-abonnement' };
     } catch (_) { return { ok: false, code: 'lecture' }; }
+    if (avant && !provisoire && typeof relire === 'function' && Number(avant.evenement_ts) === evenementTs
+      && avant.abonnement_stripe && avant.abonnement_stripe === ligne.abonnement_stripe && String(avant.statut || '') !== String(ligne.statut || '')) {
+      const fraiche = await relire().catch(() => null);
+      if (!fraiche) return { ok: false, code: 'meme-seconde' };
+      ligne = fraiche; relire = null;
+    }
     // Depuis quand le prélèvement échoue : la base laisse 14 jours (Stripe
     // réessaie pendant ce temps), puis coupe. On garde la PREMIÈRE date d'échec —
     // chaque nouvel essai raté de Stripe ne doit pas relancer les 14 jours — et on
@@ -1032,7 +1047,9 @@ async function webhook(req, res) {
   const owner = await proprietaireDe(sub, client);
   if (owner === undefined) return repondre(res, 503, { erreur: 'propriétaire pas su', reessayer: true });
   if (!owner) { console.warn('[stripe] abonnement sans propriétaire VRM', sub.id); return repondre(res, 200, { recu: true, ignore: 'sans-proprietaire' }); }
-  const ecrit = await ecrireStatut(owner, ligneDeLAbonnement(sub, !!ev.livemode), ts);
+  const relire = type.startsWith('customer.subscription.') && sub.id
+    ? async () => { const r = await stripeApi('GET', `subscriptions/${encodeURIComponent(sub.id)}`); return r.ok && r.data && r.data.id === sub.id ? ligneDeLAbonnement(r.data, !!ev.livemode) : null; } : null;
+  const ecrit = await ecrireStatut(owner, ligneDeLAbonnement(sub, !!ev.livemode), ts, { relire });
   // ⚠️ Tant que le statut n'est pas RANGÉ, on ne dit pas « reçu » : un 5xx fait
   //    réessayer Stripe (la leçon d'api/email-inbound, §5).
   if (!ecrit.ok) return repondre(res, 503, { erreur: 'statut non enregistré', detail: ecrit.code, reessayer: true });
@@ -1123,7 +1140,7 @@ async function abonnement(req, res) {
   const lu = sub ? planDeLAbonnement(sub, optsPlan()) : null;
   // (20 déc., offres 10/15/20) LE PLAN EFFECTIF : abonnement vivant ⇒ son prix Stripe ; sinon l'essai sans carte en
   // cours ; sinon Gratuit (seulement quand l'abonnement est obligatoire — `vrm_acces`). Tout lu ICI, jamais du navigateur.
-  const ps = await planServeur(u.id, { proprietaire: acc.proprietaire, obligatoire: acc.obligatoire, planStripe: lu ? lu.plan : undefined, ligne, simule: acc.voirComme });
+  const ps = await planServeur(u.id, { proprietaire: acc.proprietaire, obligatoire: acc.obligatoire, planStripe: lu ? lu.plan : undefined, plateformeStripe: lu ? lu.plateforme : undefined, ligne, simule: acc.voirComme });
   const plan = acc.proprietaire ? PLAN_ILLIMITE : ps.plan;   // (22 déc., grille) le propriétaire : tout, toutes plateformes
   const quotas = acc.voirComme ? quotasSimules(plan) : await quotasDe(u.id, plan);   // la vue : affichés, jamais lus ni décomptés
   // (21 déc., décision finale) Les comptes Vinted de l'offre (« 1/1 compte Vinted ») : places prises (064) et plafond ;
@@ -1686,6 +1703,9 @@ async function compteVendeur(req, res) {
   if (!r.ok || !r.data) return repondre(res, 502, { erreur: 'stripe', message: `Stripe n'a pas enregistré ${nomP} : rien n'a changé. Réessaie dans un instant.` });
   const relu = planDeLAbonnement(r.data, optsPlan());
   if (relu.plateforme !== plateforme) return repondre(res, 502, { erreur: 'stripe', message: `Stripe n'a pas enregistré ${nomP} : rien n'a changé. Réessaie dans un instant.` });
+  // (26 déc., acces-matrice) Rangé tout de suite, comme Résilier : l'écran dit eBay, la porte des gestes aussi (sans attendre le
+  // webhook, qui le refera ; raté ici ⇒ sans gravité).
+  await ecrireStatut(u.id, ligneDeLAbonnement(r.data, !!r.data.livemode), Math.floor(Date.now() / 1000), { provisoire: true }).catch(() => {});
   return repondre(res, 200, { ok: true, plateformeSolo: plateformeApp(relu) });
 }
 
@@ -1772,6 +1792,8 @@ async function changerPlan(req, res) {
     if (lu2 && lu2.prixId === prix.id) return repondre(res, 200, { ok: true, plan: lu2.plan || cible, dejaFait: true, effet: 'immediat' });
     const doublon = ch.status === 409 || (ch.data && ch.data.error && ch.data.error.type === 'idempotency_error');
     if (doublon || !lu2) return repondre(res, 409, { erreur: 'en-cours', message: "Ton changement d'offre est peut-être déjà en cours : regarde ton offre dans un instant avant de réessayer." });
+    // (26 déc., acces-matrice) Un changement PRÉVU a été levé avant la montée refusée : le dire (sinon il croit descendre et paie plein).
+    if (ch.descenteAnnulee) return repondre(res, 502, { erreur: 'stripe', descenteAnnulee: true, message: "Stripe n'a pas changé ton offre et rien n'a été prélevé, mais ton changement prévu en fin de période est annulé : redemande-le si tu le veux toujours." });
     return repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas changé ton offre : rien n'a changé, rien n'a été prélevé. Réessaie dans un instant." });
   }
   if (ch.effet === 'inchange') return repondre(res, 200, { ok: true, inchange: true, plan: cible, effet: 'inchange' });
@@ -1779,6 +1801,9 @@ async function changerPlan(req, res) {
   if (ch.effet === 'fin-periode') return repondre(res, 200, { ok: true, plan: lu.plan, effet: 'fin-periode', prochainChangement: { plan: cible, le: ch.le } });
   if (ch.effet === 'en-attente') return repondre(res, 202, { ok: true, plan: lu.plan, effet: 'en-attente', lienPaiement: ch.lienPaiement || null, message: "Ton paiement doit être confirmé : ta nouvelle offre s'ouvre dès qu'il est passé." });
   const relu = planDeLAbonnement(ch.sub, optsPlan());
+  // (26 déc., acces-matrice) La montée est PAYÉE : ce qu'il vient de payer s'ouvre tout de suite à la porte des gestes aussi,
+  // sans attendre le webhook (la même écriture que Résilier, depuis la réponse de Stripe).
+  await ecrireStatut(u.id, ligneDeLAbonnement(ch.sub, !!ch.sub.livemode), Math.floor(Date.now() / 1000), { provisoire: true }).catch(() => {});
   return repondre(res, 200, { ok: true, plan: relu.plan || cible, effet: 'immediat' });
 }
 
