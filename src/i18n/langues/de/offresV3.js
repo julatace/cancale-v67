@@ -50,7 +50,7 @@ export default {
   "o3.gain.repub.t": "Deine Anzeigen rutschen nach oben",
   "o3.gain.repub.s": "Zur Uhrzeit deiner Wahl.",
   "o3.gain.benef.t": "Du siehst, was jeder Artikel bringt",
-  "o3.gain.benef.s": "Kauf, Gebühren, Verkauf: automatisch verknüpft.",
+  "o3.gain.benef.s": "Kauf, Gebühren, Verkauf: alles an einem Ort.",
   "o3.gain.achats.t": "Deine Käufe kommen von allein",
   "o3.gain.achats.s": "Aus deinen Kauf-Bots gelesen.",
   "o3.gain.urssaf.t": "Dein zu meldender Umsatz, fertig",

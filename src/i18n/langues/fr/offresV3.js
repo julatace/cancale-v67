@@ -50,7 +50,7 @@ export default {
   "o3.gain.repub.t": "Tes annonces remontent",
   "o3.gain.repub.s": "À l’heure que tu choisis.",
   "o3.gain.benef.t": "Tu vois ce que chaque article rapporte",
-  "o3.gain.benef.s": "Achat, frais, vente : relié seul.",
+  "o3.gain.benef.s": "Achat, frais, vente : tout au même endroit.",
   "o3.gain.achats.t": "Tes achats arrivent seuls",
   "o3.gain.achats.s": "Lus depuis tes bots d’achat.",
   "o3.gain.urssaf.t": "Ton chiffre à déclarer, prêt",

@@ -50,7 +50,7 @@ export default {
   "o3.gain.repub.t": "Tus anuncios vuelven a subir",
   "o3.gain.repub.s": "A la hora que elijas.",
   "o3.gain.benef.t": "Ves lo que deja cada artículo",
-  "o3.gain.benef.s": "Compra, gastos, venta: enlazados solos.",
+  "o3.gain.benef.s": "Compra, gastos, venta: todo en un sitio.",
   "o3.gain.achats.t": "Tus compras llegan solas",
   "o3.gain.achats.s": "Leídas desde tus bots de compra.",
   "o3.gain.urssaf.t": "Tu cifra a declarar, lista",

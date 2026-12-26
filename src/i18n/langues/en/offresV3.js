@@ -50,7 +50,7 @@ export default {
   "o3.gain.repub.t": "Your listings move back up",
   "o3.gain.repub.s": "At the time you choose.",
   "o3.gain.benef.t": "See what each item earns",
-  "o3.gain.benef.s": "Purchase, fees, sale: linked for you.",
+  "o3.gain.benef.s": "Purchase, fees, sale: all in one place.",
   "o3.gain.achats.t": "Your purchases arrive on their own",
   "o3.gain.achats.s": "Read from your buying bots.",
   "o3.gain.urssaf.t": "Your revenue to declare, ready",
