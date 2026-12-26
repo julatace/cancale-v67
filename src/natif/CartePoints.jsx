@@ -43,7 +43,7 @@ export function CartePoints({ reperes = [], onPoint = null, label = '', fige = f
           reps.current.set(r.cle, { el, r });
           new ml.Marker({ element: el }).setLngLat([Number(r.lon), Number(r.lat)]).addTo(carte);
         }
-        const cadrer = () => { if (reperes.length > 1) carte.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: refs.current.marge, maxZoom: 15, duration: 0 }); };
+        const cadrer = () => { if (reperes.length > 1) carte.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: typeof refs.current.marge === 'object' ? refs.current.marge : Number(refs.current.marge), maxZoom: 15, duration: 0 }); };
         cadrer(); doigt(carte, refs.current.fige);
         vue.current = { carte, cadrer };
         poser('dessine');
@@ -53,7 +53,7 @@ export function CartePoints({ reperes = [], onPoint = null, label = '', fige = f
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cle]);
   // Agrandie ou réduite : la carte reprend sa taille, se recadre, et ne se déplace au doigt que grande.
-  React.useEffect(() => { const v = vue.current; if (!v) return; try { v.carte.resize(); v.cadrer(); doigt(v.carte, fige); } catch (_) {} }, [fige, marge]);
+  React.useEffect(() => { const v = vue.current; if (!v) return; try { v.carte.resize(); v.cadrer(); doigt(v.carte, fige); } catch (_) {} }, [fige]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Le point qu'on regarde dans la liste : son repère se marque, la carte glisse vers lui.
   React.useEffect(() => { for (const [k, x] of reps.current) x.el.classList.toggle('is-actif', k === actif); const v = vue.current, x = reps.current.get(actif); if (!v || !x || reps.current.size < 2) return;
     try { let doux = true; try { doux = !window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) {} v.carte.easeTo({ center: [Number(x.r.lon), Number(x.r.lat)], duration: doux ? 300 : 0 }); } catch (_) {} }, [actif, etat]);

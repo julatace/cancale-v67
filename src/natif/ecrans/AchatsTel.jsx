@@ -184,7 +184,7 @@ export function GroupePoint({ g, children }) {
   return (
     <section className="apt-point" data-av-arrivee={g.cle} data-av-arrivee-n={String(g.n)} aria-label={nom}>
       <EntetePoint logo={g.sorte === 'domicile' ? <IcMaison/> : cles.length === 1 && x ? <LogoTransporteur cle={cles[0]} taille={36}/> : <IcPoint/>}
-        nom={<b data-av-relais={x && x.nom ? '' : undefined}>{nom}</b>} etiquette={<i className={'apt-etiquette' + (g.arrive ? ' est-arrive' : '')}>{tr(g.arrive ? 'av3.cr.arrives' : 'atel.enRouteN', { n: g.n })}</i>} gestes={<>{x ? <Itineraire lieu={x}/> : null}{x && x.lieu ? <PlusDuPoint cle={g.cle} nom={nom} adresse={x.lieu}/> : null}</>}>
+        nom={<b data-av-relais={x && x.nom ? '' : undefined}>{nom}</b>} etiquette={<i className={'apt-etiquette' + (g.arrive ? ' est-arrive' : '') + (g.n > 1 ? '' : ' vrm-sr')}>{g.n > 1 ? g.n : tr(g.arrive ? 'av3.cr.arrives' : 'atel.enRouteN', { n: g.n })}</i>} gestes={<>{x ? <Itineraire lieu={x}/> : null}{x && x.lieu ? <PlusDuPoint cle={g.cle} nom={nom} adresse={x.lieu}/> : null}</>}>
         {x ? <Adresse x={x}/> : null}</EntetePoint>
       <div className={'apt-rail' + (g.l.length === 1 ? ' apt-rail-seul' : '')} role="list" data-noswipe="1">{children}</div>
     </section>

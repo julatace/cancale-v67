@@ -803,7 +803,7 @@ function LieuDuPoint({ gp, nomTransp = null, ordi = false, entete = null, commer
     const adresse = [L.rue, L.cpVille].filter(Boolean).join(', ');
     return (
       <EntetePoint attrs={gp.inconnu ? { 'data-av-lieu-inconnu': '' } : { 'data-av-lieu': '', 'data-av-lieu-source': L.source || 'aucune', 'data-av-lieu-manque': L.manque.join(' ') || undefined }}
-        logo={cles.length === 1 ? <LogoTransporteur cle={cles[0]} taille={36}/> : <IconeV3 nom="epingle" taille={20}/>} onOuvrir={onCodes} nom={entete} etiquette={n ? <i className="apt-etiquette est-arrive" data-av-point-n={n}>{tr('av3.cr.arrives', { n })}</i> : null}
+        logo={cles.length === 1 ? <LogoTransporteur cle={cles[0]} taille={36}/> : <IconeV3 nom="epingle" taille={20}/>} onOuvrir={onCodes} nom={entete} etiquette={n ? <i className={'apt-etiquette est-arrive' + (n > 1 ? '' : ' vrm-sr')} data-av-point-n={n}>{n > 1 ? n : tr('av3.cr.arrives', { n })}</i> : null}
         gestes={<>{itineraire}<PlusDuPoint cle={gp.cle} nom={commerce || L.nom} adresse={gp.inconnu ? '' : adresse}><>
           {adresse || gp.inconnu ? null : <p data-av-lieu-adresse="pas-lu">{tr('r23.adressePasRecue')}</p>}
           <p data-av-lieu-src={L.source || undefined}>{[L.source ? tr('rle.src.' + L.source) : '', L.horaires || gp.inconnu ? '' : tr('rle.horairesPasLus')].filter(Boolean).join(' · ')}</p>
