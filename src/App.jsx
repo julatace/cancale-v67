@@ -1340,7 +1340,7 @@ import { sitesBarreOffre, sitesAutres } from './navigation/espaces.js';   // (24
 import { sitesDeLOffreIci } from './abonnement/plateformeOffre.js';
 import { plateformesOuvertesIci } from './plateformesOuvertesApp.js';
 import { HoteMonteeSite, ouvrirMonteeSite } from './navigation/MonteeSite.jsx';
-import { catalogueBarre, sectionsSousOnglet, titreOngletEspace, espaceCourant, poserEspacePage, annoncerEspacePage, lireEspacePage, ongletMessagesVisible, barreDe as barreEspaceDe, ongletsEspace, ongletEspace, PLUS_ESPACE, SITES_ESPACE, sitesNiveau1, zoneDe, entreeEspace, dernierOnglet, noterDernierOnglet, ongletEntree, CLE_BARRES, idsNiveau1, horsBarreNiveau1, barreColonne } from "./navigation/espaces.js";
+import { catalogueBarre, sectionsSousOnglet, siteImpose, sitesColonne, SITES_HORS_COLONNE, titreOngletEspace, espaceCourant, poserEspacePage, annoncerEspacePage, lireEspacePage, ongletMessagesVisible, barreDe as barreEspaceDe, ongletsEspace, ongletEspace, PLUS_ESPACE, SITES_ESPACE, sitesNiveau1, zoneDe, entreeEspace, dernierOnglet, noterDernierOnglet, ongletEntree, CLE_BARRES, idsNiveau1, horsBarreNiveau1, barreColonne } from "./navigation/espaces.js";
 import { BandeauEspace, FeuillePlusEspace, PointSite, useGlisserBord, FeuilleModifierBarre, useArcPublication } from "./navigation/EspaceUI.jsx";
 import { useSitesN1, useSitesAuMoins, useBarres } from "./navigation/hooks.js";
 import { demanderReglagesSite } from "./navigation/reglagesSites.js";
@@ -9986,7 +9986,9 @@ function useVentesEmailSites({ vc, lbc, ebay } = {}) {
     if (!regle || rows === undefined) return undefined;
     if (rows === null) return null;
     const l = regle.ventesEmailSites({ lignes: rows, vc: vcG, lbc: lbcG, ebay: ebayG });
-    return { ...l, vendu: regle.pourVendu(l.sures), nMontrer: regle.aMontrer(l).length };
+    // (26 déc.) `pourSite` : la part d'UN site (l'espace d'un site impose le sien, src/navigation/espaces.js `siteImpose`).
+    const tout = { ...l, vendu: regle.pourVendu(l.sures), nMontrer: regle.aMontrer(l).length };
+    return { ...tout, pourSite: (site) => regle.ventesEmailDuSite(tout, site) };
   }, [regle, rows, vcG, lbcG, ebayG]);
 }
 // (12 déc., lot chiffres-alignes) L'entrée `importees` de VENDU (`ventesFaites`), UNE pour Aujourd'hui, Ventes et Argent : les
@@ -19759,14 +19761,15 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   const [plis, poserPlis] = React.useState(() => { try { return JSON.parse(localStorage.getItem('vrm_lat_plis') || '{}') || {}; } catch (_) { return {}; } });
   const groupesRefonte = (() => {
     const idsBase = String(idsBase0 || '').split(',').filter(Boolean);
-    const sitesLat = SITES_ESPACE.filter((s) => idsBase.includes(s) || s === espSite);
+    const sitesLat = sitesColonne(idsBase, espSite);   // (26 déc.) sans Leboncoin ni Vestiaire (src/navigation/espaces.js)
     if (!sitesLat.length) return null;
     const toutes = groupes.flatMap((g) => g.entrees); const prise = new Set();
     const prendre = (cle) => { const e = toutes.find((x) => x.cle === cle); if (!e || prise.has(cle)) return null; prise.add(cle); return e; };
-    // Deux sites ou plus : la boîte de TOUS les sites reste à un clic (elle n'est dans aucun groupe de site). Un seul : son nombre sur SA ligne.
-    const general = ['journee', 'garage', 'compta', ...(sitesLat.length > 1 ? ['messages'] : []), 'emails'].map(prendre).filter(Boolean);
+    // ⚠️ (26 déc., Julien : « laisser email et stock ; tu enlèves messages et favoris, c'est déjà dans chaque plateforme ») Ni Messages ni Favoris
+    // ici : ils sont sous chaque site. Un seul site : le nombre de Messages est sur SA ligne.
+    const general = ['journee', 'garage', 'compta', 'emails'].map(prendre).filter(Boolean);
     const messagesLu = sitesLat.length === 1 ? toutes.find((x) => x.cle === 'messages') : null;
-    const dejaSite = (e) => { const id = e.attrs && (e.attrs['data-n1-site'] || e.attrs['data-onglet-site'] || e.attrs['data-groupe-sites']); return id && sitesLat.includes(id); };
+    const dejaSite = (e) => { const id = e.attrs && (e.attrs['data-n1-site'] || e.attrs['data-onglet-site'] || e.attrs['data-groupe-sites']); return !!id && (sitesLat.includes(id) || SITES_HORS_COLONNE.includes(id)); };
     const melanges = new Set(['messages', 'favoris-ext', 'annonces', 'ventes', 'achats']);   // leurs onglets sont dans le groupe du site
     const parSite = sitesLat.map((site, i) => {
       const cur = espSite === site; const ouvert = cur || (plis[site] === undefined ? i === 0 : !plis[site]);
@@ -19837,6 +19840,8 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
             attrs={{ 'data-nav-entree': 'premierspas', 'data-pp-menu': '', 'aria-current': tab === 'premierspas' ? 'page' : undefined }}/>
           <LigneMenuLat icone={<Icon name="sites" size={20}/>} libelle={tr('ms.titre')} onClick={() => { revenirSurOnglet(); setTab('messites'); }}
             attrs={{ 'data-nav-entree': 'messites', 'data-ms-menu': '', 'aria-current': tab === 'messites' ? 'page' : undefined }}/>
+          {/* (26 déc.) Leboncoin et Vestiaire RELIÉS : leur espace, ici (ils ne sont plus dans la colonne). */}
+          {sitesEspaces().filter((s) => SITES_HORS_COLONNE.includes(s)).map((s) => <LigneMenuLat key={s} icone={<Natif.LogoSite site={s} taille={18}/>} libelle={tr('onglets.site.' + s)} onClick={() => { poserMenu(false); revenirSurOnglet(); allerEspace(s, ''); }} attrs={{ 'data-menu-site': s }}/>)}
           {ligneNav('settings', tr('menu.parametres'), <Icon name="gear" size={20}/>)}
           {resiliationDirecteVisible(abo) ? <LigneMenuLat icone={<Icon name="close" size={20}/>} libelle={tr('abo.resilierDirect')} onClick={() => { revenirSurOnglet(); ouvrirResiliation(setTab); }}
             attrs={{ 'data-resilier-direct': 'ordi' }}/> : null}
@@ -20291,7 +20296,9 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
   ].map((g) => (sansExtension ? { ...g, tuiles: g.tuiles.filter((t) => t && t.cle !== 'favoris-ext' && t.cle !== 'automatisations-ext') } : g));
   // Rien en double : à l'ordinateur, un écran mis dans la tête de la colonne quitte son groupe.
   const groupes = reste.map((g) => ({ ...g, tuiles: g.tuiles.filter((t) => !(t && tete[0] && tete[0].tuiles.some((x) => x.cle === t.cle))) }));
-  return [...tete, ...groupeSites, ...groupes, ...groupeBientot].filter((g) => g.tuiles.length);
+  // (26 déc.) La COLONNE ne porte plus Leboncoin ni Vestiaire « Arrive bientôt » (Julien, à l'ordinateur seul) ; un autre site fermé y reste.
+  const bientotCol = groupeBientot.map((g) => ({ ...g, tuiles: g.tuiles.filter((t) => !SITES_HORS_COLONNE.includes(t.attrs['data-plateforme-bientot'] || t.attrs['data-site-offre'])) }));
+  return [...tete, ...groupeSites, ...groupes, ...bientotCol].filter((g) => g.tuiles.length);
 }
 // ⚠️⚠️ (21 nov., onglets-menu) L'ÉCRAN « MENU » (téléphone : ouvert par la photo du compte en haut à droite — il remplace le menu du profil) : la carte du
 // compte (⇒ Paramètres), puis Gestion · Dans l'extension · Aide en tuiles de deux colonnes, puis les deux interrupteurs
@@ -26408,6 +26415,17 @@ const INVENTAIRE_FEUILLE = { ouverte: false };
 // (19 oct.) Colis → « Suivi et message à l'acheteur » d'une vente eBay : la
 // commande à ouvrir dans eBay → Ventes. Au niveau MODULE (l'écran eBay n'est pas
 // monté au moment du clic) ; lue une fois, valable 30 s.
+// (26 déc.) Sous le tableau des commandes eBay (ordinateur) : UNE ligne qui ouvre l'écran complet d'eBay (coûts, suivi, synchronisation par
+// compte, bénéfice), monté seulement ouvert.
+function CommandesEbayDetail({ children }) {
+  const [ouvert, setOuvert] = useState(false);
+  return <div className="ro-ebay-detail" data-ebay-detail={ouvert ? '1' : '0'}>
+    <button type="button" className="ro-ebay-detail-ligne" aria-expanded={ouvert} onClick={() => setOuvert((v) => !v)} data-ebay-detail-ouvrir=""><span>{tr('verre2.eb.outils')}</span><Icon name="chevron" size={14}/></button>
+    {ouvert ? <div className="ro-ebay-detail-corps">{children()}</div> : null}
+  </div>;
+}
+// (26 déc.) L'espace d'un site : la liste commune réduite à CE site (des ensembles stables : ils sont une clé de calcul de la liste).
+const SEUL_SITE = Object.freeze({ vinted: new Set(['vinted']), ebay: new Set(['ebay']), leboncoin: new Set(['leboncoin']), vestiaire: new Set(['vestiaire']) });
 const DEMANDE_EBAY_CIBLE = { compte: null, id: null, at: 0 };
 // (21 nov., lot rentabilite) LE NET DE CHAQUE VENTE pour la colonne « Net » du tableau (src/natif/ecrans/VentesTableau.jsx) :
 // posé par Ventes (Comptabilite), qui détient les fiches — Vinted par SON n° de transaction (`coutReelVente`, la règle du
@@ -36997,6 +37015,7 @@ function AppCoeur() {
   // (10 déc., ventes-email-plateformes) Les ventes Leboncoin / eBay / Vestiaire connues PAR E-MAIL seulement : dans VENDU (la
   // même entrée que les ventes importées, identité `plateforme:n°`), jamais dans le CA déclaré (daté au versement, §5).
   const ventesEmailSitesCoque = useVentesEmailSites({ vc: ventesVcCoque, lbc: lbcCoqueLu === true ? ((lbcVentes && lbcVentes.ventes) || []) : null, ebay: ebayCommandes });
+  const ventesEmailEbayCoque = React.useMemo(() => (ventesEmailSitesCoque && ventesEmailSitesCoque.pourSite ? ventesEmailSitesCoque.pourSite('ebay') : ventesEmailSitesCoque), [ventesEmailSitesCoque]);
   const venduEmailSitesCoque = (ventesEmailSitesCoque && ventesEmailSitesCoque.vendu) || [];
   const liveStatsVus = useMemo(() => {
     // (11 nov., états vides) Les ventes n'ont PAS PU être lues (`null`) et rien d'autre n'a posé `liveStats`
@@ -38142,14 +38161,15 @@ function AppCoeur() {
   // codes, QR, Mode relais, hors ligne, Scanner, et ses outils : à confirmer, à vérifier, e-mails,
   // argent à vérifier…) celle d'Achats. Les MÊMES composants (`Comptabilite only="bordereaux"`,
   // `colisDans`), aucune copie ; les anciens chemins (`cat_bord`, `retraits`…) mènent ici (`setTab`).
-  const rendreColisSection=(t,site,effA='toutes')=>{   // (25 nov.) effA : le filtre par plateforme d'Achats (src/achats/FiltreAchats.jsx)
+  // (26 déc.) `impose` : le site de l'espace (src/navigation/espaces.js `siteImpose`), '' sinon.
+  const rendreColisSection=(t,site,effA='toutes',impose='')=>{   // (25 nov.) effA : le filtre par plateforme d'Achats (src/achats/FiltreAchats.jsx)
     if(baseKO) return null;
     if(t==='ventes'&&site==='leboncoin') return (
       <section className="vrm-colis-section" data-colis-hote="ventes" data-colis-site="leboncoin" aria-label={L.aEnvoyer}>
         {/* (20 nov.) Le segment « À envoyer · En route » de la liste (comme Ventes · Vinted) dit où on est : plus d'intertitre.
             L'ancre de la section reste (les liens « À envoyer » y descendent). */}
         <div data-colis-section="ventes" id={ID_SECTION_COLIS.ventes}/>
-        <div data-colis-leboncoin=""><LeboncoinColis lbcVentes={lbcVentes} enSection onglet={ongletColis} onOnglet={choisirOngletColis} avant={<ARegler onglet="ventes" Icon={Icon} Photo={PhotoVinted}/>}/></div>
+        <div data-colis-leboncoin=""><LeboncoinColis lbcVentes={lbcVentes} enSection onglet={ongletColis} onOnglet={choisirOngletColis} avant={<ARegler onglet="ventes" Icon={Icon} Photo={PhotoVinted} site={impose}/>}/></div>
       </section>);
     const commun={accounts:vintedAccounts,liveStats:liveStatsVus,accountsReady:accountsLoaded,baseKO,onNav:setTab,garageGrid,onLocate:(n)=>{setGarageLocate(String(n));setTab('garage');},onStore:(n)=>{setGaragePlace(String(n));setTab('garage');},onFreeNum:freeGarageNum};
     if(t==='ventes') return (
@@ -38157,10 +38177,11 @@ function AppCoeur() {
         <AFaireHote><GardeEcran nom="ventes:colis"><Comptabilite key="colis_ventes" {...commun} only="bordereaux" colisDans="ventes"
           /* (21 nov., ventes-lisibles — capture iPhone de Julien : un groupe « EBAY · Tableau · À traiter · Offres » au milieu de Ventes)
              Ce qu'eBay a EN PLUS est rangé dans le menu « ⋯ » de Ventes (rien n'est perdu, chacune ouvre sa section). */
-          sectionsAutres={site==='toutes' && (SITES_RELIES_COQUE.v||[]).includes('ebay') && sousSections('ventes','ebay') ? sousSections('ventes','ebay').filter(([id])=>id!=='ventes').map(([id,l])=>({ cle: id, site: 'ebay', libelle: aCleTr('nav.sous.ebay.'+id) ? tr('nav.sous.ebay.'+id) : l, onClick: ()=>{ setEbayCible(null); setPlatSub(subDeTache('ebay',id)); } })) : null}
+          /* (26 déc.) Dans l'espace eBay : les sections rangées sous Commandes (Tableau, Clients, Argent, Chiffres) ; jamais dans l'espace Vinted. */
+          sectionsAutres={(impose==='ebay' || (site==='toutes' && !impose && (SITES_RELIES_COQUE.v||[]).includes('ebay'))) && sousSections('ventes','ebay') ? ((impose==='ebay' ? sectionsSousOnglet('ebay','commandes',sousSections('ventes','ebay')) : null) || sousSections('ventes','ebay')).filter(([id])=>id!=='ventes').map(([id,l])=>({ cle: id, site: 'ebay', libelle: aCleTr('nav.sous.ebay.'+id) ? tr('nav.sous.ebay.'+id) : l, onClick: ()=>{ setEbayCible(null); setPlatSub(subDeTache('ebay',id)); } })) : null}
           /* (20 nov.) La plateforme de Ventes natif est le sélecteur global : plus de filtre local (`filtreNatif` nul). */
           filtreNatif={null}
-          siteColisDemande={site==='toutes'?null:site} sitesPresents={sitesPresents}
+          siteColisDemande={site==='toutes'?null:site} siteImpose={impose} sitesPresents={sitesPresents}
           ongletColis={ongletColis} onOngletColis={choisirOngletColis} onOngletVu={setOngletColisMontre}/></GardeEcran></AFaireHote>
       </section>);
     if(t==='achats') return (
@@ -38189,7 +38210,11 @@ function AppCoeur() {
     // Le site demandé (`vueSite`) GARDE l'écran sur ce site (`libre`) ; seul le bandeau est retiré dans un espace (`bandeauVueSite`).
     const vueSiteIci = !!(vueSite && siteDeTache(t, platSub) === vueSite.site);
     const bandeauVueSite = vueSiteIci && !(lireEspacePage().espace && lireEspacePage().espace.site);
-    const libre = libre0 || vueSiteIci;
+    // ⚠️⚠️ (26 déc., Julien : « dans commandes, dans eBay, j'ai les commandes de Vinted ») L'ESPACE IMPOSE SON SITE (`siteImpose`,
+    // src/navigation/espaces.js), quel que soit le chemin : `vueSite` seul se perdait au retour du navigateur, au changement d'onglet et au
+    // rechargement, et Ventes redevenait « tous les sites ». Vinted garde l'écran commun (« toutes »), réduit à Vinted par `impose`.
+    const impose = t === 'ventes' ? siteImpose({ sub: platSub, espace: lireEspacePage().espace, sitesLus: Array.isArray(sitesN1) }) : '';
+    const libre = libre0 || vueSiteIci || (!!impose && impose !== 'vinted');
     // (20 nov. soir, plus de sélecteur de plateforme) Une tâche montre TOUJOURS tous ses sites (le défaut de `siteDeTache`) ;
     // seule une SOUS-SECTION propre à un site (eBay : Tableau, À traiter, Offres…) garde son site, et l'écran d'un site
     // ouvert exprès (« Tout l'écran Leboncoin », `libre`). Un lien `&site=…` d'hier ne fige plus personne sur un site.
@@ -38376,7 +38401,7 @@ function AppCoeur() {
             ouvrent l'écran ; la bande du mois passe JUSTE SOUS les colis (en tête de « Toutes », qui replie les colis). */}
         {/* (4 déc., chantier A2) En vitrine, la section « À retirer » reste MONTÉE (elle publie ses points à la vitrine,
             src/achats/vitrineRetraits.js) mais n'est pas montrée : la vitrine dit ses colis, une fois. « Tableau détaillé » la rend. */}
-        {t==='achats' ? <>{/* (9 déc., v4, maquette 09) au téléphone, « À jour » et la rangée Sites · Comptes vont dans le « ⋯ » d'Achats : les cases sont tout de suite sous le titre */}{designV2App && vitrineAchatsCoque && !ordi ? null : <FiltreAchats bord={designV2App && vitrineAchatsCoque && ordi}/>}{/* (20 déc., Julien : « laisse en liste tout le temps, mais pas de photo ») plus de « Photos · Liste », ni au bout de la rangée ni au-dessus du tableau d'avant */}<div hidden={vitrineAchatsCoque} data-achats-section-retirer={vitrineAchatsCoque ? 'vitrine' : 'montree'}>{rendreColisSection(t,site,effAchats)}</div></> : (t==='ventes' && (!sous || sec==='ventes')) ? rendreColisSection(t,site) : null}
+        {t==='achats' ? <>{/* (9 déc., v4, maquette 09) au téléphone, « À jour » et la rangée Sites · Comptes vont dans le « ⋯ » d'Achats : les cases sont tout de suite sous le titre */}{designV2App && vitrineAchatsCoque && !ordi ? null : <FiltreAchats bord={designV2App && vitrineAchatsCoque && ordi}/>}{/* (20 déc., Julien : « laisse en liste tout le temps, mais pas de photo ») plus de « Photos · Liste », ni au bout de la rangée ni au-dessus du tableau d'avant */}<div hidden={vitrineAchatsCoque} data-achats-section-retirer={vitrineAchatsCoque ? 'vitrine' : 'montree'}>{rendreColisSection(t,site,effAchats)}</div></> : (t==='ventes' && (!sous || sec==='ventes')) ? rendreColisSection(t,site,'toutes',impose) : null}
         {/* (20 nov., Julien : « tu dois appliquer les mêmes dispositions sur toutes les plateformes ») Ventes · eBay ouvre la MÊME
             liste que Ventes · Vinted (l'écran natif : À envoyer · En route · Terminées) ; ce qu'eBay a EN PLUS (tableau, à traiter,
             offres, argent, santé) est un groupe de rangées sous la liste, chacune ouvre sa section (rien n'est perdu, §4.11). */}
@@ -38408,7 +38433,7 @@ function AppCoeur() {
         {site==='toutes' && t==='messages' ? <>{!baseKO ? <OffresVestiaireMessages/> : null}{rendreVinted('messages', true)}</>
           : site==='toutes'
           ? (baseKO ? <div style={{padding:16}} data-ventes-panne=""><PanneDiteEnHaut/></div>
-            : <><VentesToutes sites={sitesPresents} ventesEmail={ventesEmailSitesCoque} ventesVinted={ventesCoqueEmail} ventesKO={ventesKO} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={lbcVentes} lbcLu={lbcCoqueLu} ebayTous={ebayCmdTous} onPro={()=>voirAbonnement(setTab)} caseListe={t==='ventes' && (ongletColis==='annulees' || ongletColis==='terminees' || ongletColis==='retours') ? ongletColis : ''}
+            : <><VentesToutes sites={impose ? SEUL_SITE[impose] : sitesPresents} ventesEmail={impose ? null : ventesEmailSitesCoque} ventesVinted={ventesCoqueEmail} ventesKO={ventesKO} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={lbcVentes} lbcLu={lbcCoqueLu} ebayTous={ebayCmdTous} onPro={()=>voirAbonnement(setTab)} caseListe={t==='ventes' && (ongletColis==='annulees' || ongletColis==='terminees' || ongletColis==='retours') ? ongletColis : ''}
                 onOuvrir={(l)=>{ if(l.site==='ebay'){ DEMANDE_EBAY_CIBLE.compte=l.compteRef||null; DEMANDE_EBAY_CIBLE.id=l.id; DEMANDE_EBAY_CIBLE.at=Date.now(); setTab('ebay_ventes'); return; } setPlatSub(l.site); }}/>
           {/* (9 nov.) Solo : les ventes des comptes d'achat, en aperçu sous la liste (jamais supprimées). */}
           {t==='ventes' && <div style={{padding:'0 16px'}}><VentesHorsPlan ventes={Array.isArray(ventesCoque) ? ventesCoque.filter(o => o && classifyOrderStatus(o.status) !== 'cancelled') : null}
@@ -38418,7 +38443,16 @@ function AppCoeur() {
           : (sitesPresents && !sitesPresents.has(site)) ? <OngletManque site={site} onglet={t} onNav={setTab}/>
           : site==='vinted' ? (t==='achats' && !libre ? <MorceauSite site="vinted" aussi={['kops', 'vtools', 'souk']} sites={choixAchats.sites} comptes={choixAchats.comptes} toujours={vitrineAchatsCoque}>{rendreVinted(sec)}</MorceauSite> : rendreVinted(sec))
           : site==='leboncoin' ? rendreLeboncoin(sec)
-          : site==='ebay' ? rendreEbay(sec)
+          : site==='ebay' && ordi && t==='ventes' && impose==='ebay' && !baseKO && (!sous || sec==='ventes') && !(ebayCible && ebayCible.section==='ventes') ? (
+            /* (26 déc., Julien : « commandes, le même tableau que Vinted ») À l'ordinateur, eBay · Commandes est LE tableau commun, réduit à eBay ;
+               l'écran propre à eBay (coûts, étiquette, suivi, synchronisation par compte) s'ouvre sur UNE commande (« Suivi, étiquette et coûts »
+               de sa fiche) ou en entier par la ligne sous le tableau. Rien n'est retiré. */
+            <><VentesToutes sites={SEUL_SITE.ebay} ventesEmail={ventesEmailEbayCoque} ventesVinted={null} ventesKO={false} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={null} lbcLu={lbcCoqueLu} ebayTous={ebayCmdTous} onPro={()=>voirAbonnement(setTab)} caseListe={ongletColis==='annulees' || ongletColis==='terminees' || ongletColis==='retours' ? ongletColis : ''}
+              onOuvrir={()=>{}} onGererEbay={(l)=>{ setEbayVue(l.compteRef||'principal'); setEbayCible({ compte: l.compteRef||'principal', section: 'ventes', id: String(l.id), itemId: null }); }}/>
+              <CommandesEbayDetail>{()=>rendreEbay(sec)}</CommandesEbayDetail></>)
+          : site==='ebay' ? <>{rendreEbay(sec)}{/* (26 déc.) Les nombres des onglets (Terminées, Annulées, Retours, Toutes) sont publiés par la liste
+              commune : dans l'espace eBay elle est montée hors écran, réduite à eBay — avant, les onglets gardaient les nombres de Vinted. */}
+              {t==='ventes' && impose==='ebay' && !baseKO && (!sous || sec==='ventes') ? <div hidden aria-hidden="true" data-ventes-nombres="ebay"><VentesToutes sites={SEUL_SITE.ebay} ventesEmail={ventesEmailEbayCoque} ventesVinted={null} ventesKO={false} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={null} lbcLu={lbcCoqueLu} ebayTous={ebayCmdTous} onPro={()=>voirAbonnement(setTab)} caseListe="" onOuvrir={()=>{}}/></div> : null}</>
           : rendreVestiaire(t)}
         {/* (20 nov. soir, plus de sélecteur de plateforme) Achats mélange ses sites : sous les achats Vinted (et TOUS les colis à
             retirer, déjà mêlés), les achats de chaque autre site relié, chacun sous son nom et son logo. */}
@@ -38532,20 +38566,11 @@ function AppCoeur() {
         </section>); };
   // (9 déc., lot espace-ebay) `opts.aller(sec, autre)` : l'onglet eBay mène une section demandée à SA rubrique ; `opts.espace` : le
   // tableau du jour de l'onglet (observateurs, rubriques). Sans `opts` : exactement comme avant.
-  const rendreEbay=(sec,opts={})=>{ const allerAvant=(x)=>allerSection('plat_ebay',x); const allerSec=opts.aller?((x)=>opts.aller(x,allerAvant)):allerAvant; return (<section className="vrm-market-space" aria-label="eBay">
-          {/* (28 nov., sites soignés) La tête des pages propres à eBay : la tuile du logo, le titre, UNE ligne (src/sites/SiteSoigne.jsx).
-              Pas sur les listes (Commandes, Annonces, Achats) : la liste d'abord. */}
-          {/* (9 déc., espace-ebay v4) Dans l'onglet eBay : UN titre (celui de l'onglet), ni logo ni phrase. */}
-          {/* (23 déc., navigation « comme Boursorama ») Dans l'espace eBay, le grand titre EST l'onglet et la tête dit déjà « eBay » : pas de 2e titre. */}
-          {!opts.aller && !(lireEspacePage().espace&&lireEspacePage().espace.site==='ebay') && ['tableau','agent','offres','argent','chiffres','sante','trafic','promo','messages','auto','clients'].includes(sec) && <div className="ss-tete-hote"><TeteSite site="ebay" section={sec}/></div>}
-          {/* Julien : « eBay, je veux tout pareil que Vinted — les onglets achats,
-              ventes ». Même structure, dans le skin eBay (noir). Aperçu garde la
-              connexion + la publication ; Ventes liste les commandes captées ;
-              Achats dit honnêtement qu'ils ne sont pas encore récupérés. */}
-          {/* (9 octobre) PLUSIEURS COMPTES eBAY : le résumé porte sur le compte
-              choisi, ou sur TOUS — et dit alors sur combien. Un compte illisible
-              est NOMMÉ, jamais un total partiel présenté comme complet (§5). */}
-          {(() => {
+  const rendreEbay=(sec,opts={})=>{ const allerAvant=(x)=>allerSection('plat_ebay',x); const allerSec=opts.aller?((x)=>opts.aller(x,allerAvant)):allerAvant;
+    // (26 déc., refonte de l'ordinateur) Annonces : « Ventes payées », « Relier », « liens à vérifier », « À faire » et « Importer » tiennent dans
+    // UNE barre (`tete` d'EbayAnnonces) au lieu de quatre cadres empilés ; mêmes composants, mêmes gestes.
+    const teteAnn = ordi && sec==='annonces' && !baseKO && !opts.partie;
+    const resumeEbay = (() => {
             const plusieurs = Array.isArray(comptesEbay) && comptesEbay.length >= 2;
             const tous = ebayCmdTous && Array.isArray(ebayCmdTous.items);
             const illVue = ebayCmdTous ? ebayCmdTous.illisibles.filter((c) => ebayVueEff === '*' || c.ref === ebayVueEff) : [];
@@ -38563,7 +38588,21 @@ function AppCoeur() {
             // Tableau et repoussait la page (une chose principale par écran) ; il reste sur le Tableau et dans Argent.
             if (sec === 'agent' || sec === 'offres' || sec === 'promo' || sec === 'auto' || sec === 'clients' || sec === 'analyse' || sec === 'stats') return null;
             return <PlatResume dark baseKO={baseKO} note={note} cases={[[lib, ca != null ? fmt(ca) : null]]}/>;
-          })()}
+          })();
+    return (<section className="vrm-market-space" aria-label="eBay">
+          {/* (28 nov., sites soignés) La tête des pages propres à eBay : la tuile du logo, le titre, UNE ligne (src/sites/SiteSoigne.jsx).
+              Pas sur les listes (Commandes, Annonces, Achats) : la liste d'abord. */}
+          {/* (9 déc., espace-ebay v4) Dans l'onglet eBay : UN titre (celui de l'onglet), ni logo ni phrase. */}
+          {/* (23 déc., navigation « comme Boursorama ») Dans l'espace eBay, le grand titre EST l'onglet et la tête dit déjà « eBay » : pas de 2e titre. */}
+          {!opts.aller && !(lireEspacePage().espace&&lireEspacePage().espace.site==='ebay') && ['tableau','agent','offres','argent','chiffres','sante','trafic','promo','messages','auto','clients'].includes(sec) && <div className="ss-tete-hote"><TeteSite site="ebay" section={sec}/></div>}
+          {/* Julien : « eBay, je veux tout pareil que Vinted — les onglets achats,
+              ventes ». Même structure, dans le skin eBay (noir). Aperçu garde la
+              connexion + la publication ; Ventes liste les commandes captées ;
+              Achats dit honnêtement qu'ils ne sont pas encore récupérés. */}
+          {/* (9 octobre) PLUSIEURS COMPTES eBAY : le résumé porte sur le compte
+              choisi, ou sur TOUS — et dit alors sur combien. Un compte illisible
+              est NOMMÉ, jamais un total partiel présenté comme complet (§5). */}
+          {teteAnn ? null : resumeEbay}
           {/* Le SÉLECTEUR DE COMPTE : seulement à partir de deux comptes reliés
               (un seul compte : rien ne change). La même forme que la liste des
               comptes Vinted (§11). Il ne change que ce qu'on VOIT. */}
@@ -38630,8 +38669,8 @@ function AppCoeur() {
           {sec==='retours'&&<div className="vrm-ebay-panneau" style={{padding:16}}>
             <Natif.Groupe><Natif.Rangee titre={tr('ebe.litiges')} fin="chevron" onClick={()=>{ setSiteLitiges('ebay'); setTab('litiges'); }} attrs={{ 'data-ebe-litiges': '' }}/></Natif.Groupe>
             <EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><EbayRetours key={'rt-'+ref} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref} onReconnecter={allerComptesEbay}/>}</EbayActionCompte></div>}
-          {sec==='annonces'&&!baseKO&&(!opts.partie||opts.partie==='enligne')&&<div className="vrm-liae-gouttiere"><LigneLiaison site="eBay"/></div>}
-          {sec==='annonces'&&<EbayAnnonces baseKO={baseKO} comptes={vintedAccounts} vue={ebayVueEff} comptesEbay={comptesEbay} partie={opts.partie||''} pilules={opts.pilules||null}/>}
+          {sec==='annonces'&&!baseKO&&!teteAnn&&(!opts.partie||opts.partie==='enligne')&&<div className="vrm-liae-gouttiere"><LigneLiaison site="eBay"/></div>}
+          {sec==='annonces'&&<EbayAnnonces baseKO={baseKO} comptes={vintedAccounts} vue={ebayVueEff} comptesEbay={comptesEbay} partie={opts.partie||''} pilules={opts.pilules||null} tete={teteAnn ? <>{resumeEbay}<LigneLiaison site="eBay"/></> : null}/>}
         </section>); };
   // Compte eBay : un panneau des Paramètres (« Comptes eBay »), dans le skin eBay.
   const ebayCompteReglage=(
