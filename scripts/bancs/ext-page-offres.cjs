@@ -5,7 +5,7 @@ const path = require('path'), fs = require('fs'); const { chromium } = require('
 const { fondOffres, ecrit, UID } = require('../_page-offres-fond.cjs');
 const EXT = process.env.BANC_EXT || path.join(__dirname, '..', '..', 'vinted-sync-extension'), lire = (f) => fs.readFileSync(path.join(EXT, f), 'utf8');
 const GP = fs.readFileSync(path.join(__dirname, 'grand-panneau.cjs'), 'utf8');
-const JS = ['vrm-vrac-regles.js', 'vrm-annonce-form.js', 'vrm-vrac.js', 'vrm-parrainage.js', 'vrm-offres.js', 'vrm-accueil.js', 'vrm-badge.js'].filter((f) => fs.existsSync(path.join(EXT, f))).map(lire).join('\n;\n');
+const JS = ['vrm-vrac-regles.js', 'vrm-annonce-form.js', 'vrm-vrac.js', 'vrm-parrainage.js', 'vrm-pages.js', 'vrm-cloud.js', 'vrm-tuto.js', 'vrm-offres.js', 'vrm-accueil.js', 'vrm-badge.js'].filter((f) => fs.existsSync(path.join(EXT, f))).map(lire).join('\n;\n');
 const { ouvrir, LISTES } = new Function('require', 'BADGE', 'UI', 'LOGO', GP.slice(GP.indexOf('const MIN = 60000'), GP.indexOf('const lire = (pg)')) + '\nreturn { ouvrir, LISTES };')(require('module').createRequire(path.join(__dirname, 'x.cjs')), JS, lire('vrm-ui.js'), fs.readFileSync(path.join(EXT, 'logo-vrm-96.png')));
 const DOS = process.argv[2] || ''; let ko = 0; const dit = (ok, nom, det) => { if (!ok) ko++; console.log((ok ? '✅ ' : '❌ ') + nom + (ok ? '' : '  → ' + JSON.stringify(det).slice(0, 700))); };
 const ART = [['7001', 'Baskets montantes blanches 42', 50, 'chaussures'], ['7002', 'Manteau en laine gris M', 60], ['7003', 'Robe midi à fleurs S', 24], ['7004', 'Sac bandoulière cuir marron', 35], ['7005', 'Veste en jean L', 28], ['7006', 'Baskets basses noires 40', 85]].map(([id, titre, prix]) => ({ id: Number(id), titre, prix, photo: `https://images1.vinted.net/banc/${id}.jpg` }));

@@ -2947,7 +2947,7 @@ function vrmVerifVisible(sel) {
   /* Une messagerie : les deux colonnes défilent chacune, la réponse reste en bas sans défiler. */
   @media (min-width: 1024px) {
     .carte[data-grand] .vx6[data-page="messages"] .corps6.corps6.corps6 { overflow: hidden !important; display: flex !important; flex-direction: column !important; padding-bottom: 0 !important; }
-    .carte[data-grand] .vx6[data-page="messages"] .corps6 > * { flex: none; } .carte[data-grand] .vx6[data-page="messages"] .corps6 :is(.panneau, .listes5):has(.msg8) { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; } .carte[data-grand] .vx6[data-page="messages"] .panneau > * { flex: none; }
+    .carte[data-grand] .vx6[data-page="messages"] .corps6 > * { flex: none; } .carte[data-grand] .vx6[data-page="messages"] .corps6 :has(.msg8) { flex: 1 1 0 !important; min-height: 0 !important; height: auto !important; display: flex !important; flex-direction: column !important; } .carte[data-grand] .vx6[data-page="messages"] .panneau > * { flex: none; }
     .carte[data-grand] .vx6[data-page="messages"] .deux5.msg8.msg8 { flex: 1 1 0; min-height: 0 !important; grid-template-rows: minmax(0, 1fr); } .carte[data-grand] .vx6[data-page="messages"] .msg8 > .gauche5 { overflow-y: auto; overscroll-behavior: contain; }
     .carte[data-grand] .vx6[data-page="messages"] .msg8 > .volet5 { min-height: 0; overflow: hidden; } .carte[data-grand] .msg8 > .volet5 > .msg8-f { flex: 1 1 0; min-height: 0; } .carte[data-grand] .msg8 > .volet5 .msg8-f > * { flex: none; }
     .carte[data-grand] .msg8 > .volet5 .msg8-f > .msg8-m { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; } .carte[data-grand] .msg8 > .volet5 .msg8-m > * { flex: none; } .carte[data-grand] .msg8 > .volet5 .msg8-m .msg8-fil { max-height: none; }
@@ -7167,7 +7167,8 @@ function vrmVerifVisible(sel) {
     const vus = trier5(toutes.filter((x) => fsGarde(choisis, x.statut || 'a_confirmer') && (!q || String(x.titre).toLowerCase().includes(q) || String(x.num || '').toLowerCase() === q)), annTri);
     for (const id of [...annSel]) if (!toutes.some((x) => x.id === id)) annSel.delete(id);
     const nSel = [...annSel].length;
-    const cols = COLS6.filter((c) => annCols.has(c));
+    // (26 déc.) Une fenêtre étroite : ce qui tiendrait mal se retire dans cet ordre, plutôt que d'être coupé au bord (SON choix de colonnes reste rangé).
+    const cols = COLS6.filter((c) => annCols.has(c)); if (!LISTES && window.innerWidth >= 1024) { const place = window.innerWidth - (vxReduit ? 72 : 232) - 56, faut = () => 44 + 220 + 96 + 44 + 36 + cols.reduce((s, c) => s + parseInt(W6[c] || 96, 10) + 12, 0); for (const c of ['vues', 'favoris', 'place', 'achat', 'date', 'mini']) if (faut() > place && cols.includes(c)) cols.splice(cols.indexOf(c), 1); }
     const site = (e && e.plateforme) || 'vinted';
     if (site === 'vestiaire') chargerVcSuppr6(false);
     if (site === 'leboncoin') chargerLbcRepub6(false);
