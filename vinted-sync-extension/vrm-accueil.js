@@ -379,7 +379,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
     // 1. LES SIX NOMBRES
     const K = d.nombres;
     const nombre = (k, ico, n, page2) => `<button type="button" class="mz-k" data-onglet-b="${page2}" data-accueil="${k}" data-n="${n == null ? '' : n}"><span>${ico}${esc(TU(k.startsWith('v6_') ? k : 'mz_' + k))}</span><b>${nb(n)}</b></button>`;
-    const nombres = `<div class="mz-ks">${nombre('v6_ventes_jour', I.ventes, K.ventesJour, 'ventes')}${nombre('v6_a_expedier', I.colis, K.aExpedier, 'ventes')}${nombre('v6_non_lus', I.message, K.nonLus, 'messages')}${nombre('offres', I.offre, K.offres, 'messages')}${nombre('retirer', I.retirer, K.aRetirer, 'achats')}${nombre('v6_en_vente', I.annonce, K.enVente, 'annonces')}</div>`;
+    const nombres = `<div class="mz-ks">${nombre('v6_ventes_jour', I.ventes, K.ventesJour, 'ventes')}${nombre('v6_a_expedier', I.colis, K.aExpedier, 'ventes')}${nombre('v6_non_lus', I.message, K.nonLus, 'messages')}${nombre('offres', I.offre, K.offres, G.VRM_OFFRES ? 'offres' : 'messages')}${nombre('retirer', I.retirer, K.aRetirer, 'achats')}${nombre('v6_en_vente', I.annonce, K.enVente, 'annonces')}</div>`;
 
     // 2. LES VENTES, JOUR PAR JOUR
     const pj = parJour(d.ventes, d.jours, d.maintenant), max = pj ? Math.max(1, ...pj.jours.map((j) => j.n)) : 1;
@@ -395,7 +395,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
     const lignes = [
       F.prets.length ? geste('imprimer', I.imprimer, T(F.prets.length > 1 ? 'f_imprimer' : 'f_imprimer_1', { n: F.prets.length }), H.ecrit ? esc(H.ecrit) : '', `<span class="mz-duo"><button type="button" class="vu-btn vu-plein" data-imprimer-n="${esc(F.prets.slice(0, 10).join(','))}"${H.enVol ? ' disabled' : ''}>${T('imprimer')}</button><button type="button" class="mz-ic" data-etq-ouvrir title="${esc(TU('et_reglage'))}" aria-label="${esc(TU('et_reglage'))}">${I.reglage}</button></span>`) : '',
       F.sansBordereau ? geste('bordereau', I.colis, T(F.sansBordereau > 1 ? 'f_bordereau' : 'f_bordereau_1', { n: F.sansBordereau }), F.arretes ? T(F.arretes > 1 ? 'f_arretes' : 'f_arrete', { n: F.arretes }) : H.auto === true ? T('f_auto_oui') : H.auto === false ? T('f_auto_non') : '', voir('ventes')) : '',
-      F.offres ? geste('offres', I.offre, T(F.offres > 1 ? 'f_offres' : 'f_offre', { n: F.offres }), F.offreDit ? esc(F.offreDit) : '', voir('messages')) : '',
+      F.offres ? geste('offres', I.offre, T(F.offres > 1 ? 'f_offres' : 'f_offre', { n: F.offres }), F.offreDit ? esc(F.offreDit) : '', voir(G.VRM_OFFRES ? 'offres' : 'messages')) : '',
       F.nonLus ? geste('messages', I.message, T(F.nonLus > 1 ? 'f_messages' : 'f_message', { n: F.nonLus }), F.messageDit ? esc(F.messageDit) : '', voir('messages')) : '',
       F.aRetirer ? geste('retirer', I.retirer, T(F.aRetirer > 1 ? 'f_retirer' : 'f_retirer_1', { n: F.aRetirer }), F.pointDit ? esc(F.pointDit) : '', voir('achats')) : '',
       ...(F.rappels || []).map((r) => geste('rappel', I.colis, T('f_rappel'), esc(r.titre || ''), voir('ventes'))),

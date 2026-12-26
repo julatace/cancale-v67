@@ -1163,6 +1163,7 @@ function vrmVerifVisible(sel) {
   .cel6 { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .th6-fixe { cursor: default; }
   .cel6[data-col="bordereau"] { white-space: normal; } .cel6 .pas6 { display: block; line-height: 16px; }
+  .pl9 { appearance: none; position: relative; display: inline-flex; flex-direction: column; align-items: flex-end; justify-content: center; width: 100%; min-height: 40px; margin: 0; padding: 2px 8px; border: 1px solid var(--n-trait); border-radius: 8px; background: transparent; color: var(--n-encre); font: inherit; cursor: pointer; } .pl9::before { content: ""; position: absolute; inset: -2px; } .pl9 b { font-weight: 600; } .pl9 small { font: 400 12px/15px var(--n-police, system-ui); color: var(--n-encre-2); white-space: nowrap; } .pl9:hover { border-color: var(--n-encre-2); } .pl9:active, .pl9:focus-visible { outline: 0; border-color: #5EC8CF; box-shadow: 0 0 0 1px #5EC8CF; }
   .th6r { min-height: 44px; background: var(--n-carte); border-bottom: .5px solid var(--n-trait); }
   .th6 { appearance: none; border: 0; background: transparent; display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; min-height: 44px; padding: 0; font: 500 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); cursor: pointer; text-align: right; }
   .th6r > .th6 { justify-content: flex-start; }
@@ -5338,7 +5339,7 @@ function vrmVerifVisible(sel) {
   // Ventes […] Tu peux faire des Paramètres dans l'extension ») : cinq onglets ; « Messages » d'abord.
   // 5.473 (Julien, 1er déc. : « non enlève ») : la page « Notifications » est RETIRÉE du panneau (le journal capté et les
   // notifications du téléphone restent) ; un onglet rangé, un lien ou un état d'avant qui la nomme retombe sur Accueil.
-  const ONGLETS5 = ['accueil', 'messages', 'annonces', 'publier', 'favoris', 'ventes', 'achats', 'automatisations', 'file', 'sante', 'parrainage', 'parametres'];   // 5.574 : « File d’actions » (absente, son bouton ramenait à l’Accueil)
+  const ONGLETS5 = ['accueil', 'messages', 'offres', 'annonces', 'publier', 'favoris', 'ventes', 'achats', 'automatisations', 'file', 'sante', 'parrainage', 'parametres'];   // 5.574 : « File d’actions » (absente, son bouton ramenait à l’Accueil)
   let ficheOuverte = '';   // 'a:{id}' (une annonce) ou 'v:{tx}' (une vente) dépliée — une à la fois
   let menuCompteOuvert = false, ongletListe = 'accueil', porteeTous = false, listes = null, listesAt = 0, listesEnVol = false, listesErreur = '';
   // 12 déc. (Julien : « cinq onglets ») — PANNEAU SIMPLE : la barre a Accueil · Favoris · Annonces · Ventes · Messages (+ Paramètres en
@@ -5352,6 +5353,7 @@ function vrmVerifVisible(sel) {
   function pageMontree6(k, e) {
     const site = e && e.plateforme;
     if (k === 'publier') return !LISTES && (!site || site === 'vinted') && !tel10() && !!globalThis.VRM_VRAC;   // (26 déc.) photos en vrac : l'ordinateur, vinted
+    if (k === 'offres') return !LISTES && (!site || site === 'vinted') && !!globalThis.VRM_OFFRES;   // (26 déc.) la règle des offres, vinted
     if (k === 'parrainage') return !LISTES && !!globalThis.VRM_PARRAINAGE;   // (26 déc.) toutes les offres
     if (k === 'achats') return !site || site === 'vinted';   // 5.744 (`ongletachats`) : les achats de ses comptes VINTED
     if (!site || site === 'vinted' || LISTES || !['favoris', 'annonces', 'ventes', 'messages'].includes(k)) return true;
@@ -5502,12 +5504,12 @@ function vrmVerifVisible(sel) {
   //    « Colonnes ▾ » mémorisé (chrome.storage.local), cases + « tout ». Rien ne part d'ici : une action ouvre le
   //    geste gardé (VRM, ou le parcours des favoris de la carte).
   const COLS5 = ['num', 'prix', 'mini', 'achat', 'date', 'vues', 'favoris', 'place', 'statut'];
-  const COLS5_DEFAUT = ['prix', 'date', 'vues', 'favoris', 'statut'];
+  const COLS5_DEFAUT = ['prix', 'mini', 'date', 'vues', 'favoris', 'statut'];
   // 5.410 (comme Vintex) : le N° est la plaque devant le titre, plus une colonne ; les colonnes de Vintex d'abord.
-  const COLS6 = ['prix', 'date', 'vues', 'favoris', 'statut', 'mini', 'achat', 'place'];
+  const COLS6 = ['prix', 'mini', 'date', 'vues', 'favoris', 'statut', 'achat', 'place'];
   // 5.410.2 (passe de finition) : des colonnes de LARGEUR FIXE — chaque rangée était sa propre grille, les valeurs
   // glissaient d'une ligne à l'autre et les en-têtes ne tombaient pas au-dessus de leur colonne.
-  const W6 = { prix: '76px', date: '148px', vues: '60px', favoris: '72px', statut: '150px', mini: '84px', achat: '84px', place: '140px' };
+  const W6 = { prix: '76px', date: '148px', vues: '60px', favoris: '72px', statut: '150px', mini: '116px', achat: '84px', place: '140px' };
   const W6V = { prix: '72px', date: '96px', transporteur: '156px', limite: '112px', statut: '216px', bordereau: '128px' };   // 5.545 : statut 216 px (« À vérifier · date limite passée » entier)
   const STATUTS5 = ['en_vente', 'brouillon', 'verification', 'masque', 'reserve', 'vendu', 'ferme', 'a_confirmer'];   // 5.748 : « En vérification » (Vinted la vérifie, lu)
   // ══ 5.691 (17 déc., `filtrestatut`) — LE FILTRE DE STATUT : RIEN DE COCHÉ D'OFFICE, LE MÊME SUR CHAQUE SITE ══════════════
@@ -5974,7 +5976,7 @@ function vrmVerifVisible(sel) {
     const mp = R.querySelector('[data-mini-poser]'); if (mp) mp.addEventListener('click', () => {
       const g = geste6; if (!g || g.k !== 'mini' || geste6EnVol) return;
       const toutes = (listes && listes.annonces && listes.annonces.toutes) || [];
-      const arts = g.ids.map((id) => { const x = toutes.find((y) => y.id === id) || {}; return { num: x.num || '', item: id, titre: x.titre || '', prix: x.prix }; }).filter((a) => a.num);
+      const arts = g.ids.map((id) => { const x = toutes.find((y) => y.id === id) || {}; return { num: x.num || '', item: id, titre: x.titre || '', prix: x.prix }; });
       const rep = PM6 ? PM6.reponses(arts, g.pmProps, g.pm || {}) : [];
       if (!rep.length) { geste6Etat = { ok: false, texte: TU('mi_rien_change') }; rendre(); return; }
       envoyer6({ action: 'prixMiniCarte', quoi: 'poser', articles: rep, confirme: true }, (r) => {
@@ -6015,27 +6017,26 @@ function vrmVerifVisible(sel) {
     const of = listes.automatisations && listes.automatisations.offres;
     const moteur = of && typeof of.actif === 'boolean' ? of.actif : null;
     const ligneMoteur = `<div class="rg6" data-oa-moteur="${moteur == null ? '' : moteur ? 'on' : 'off'}"><span><b>${esc(moteur == null ? '—' : TU(moteur ? 'oa_moteur_on' : 'oa_moteur_off'))}</b></span><button type="button" class="vu-btn" data-oa-regler>${esc(TU('oa_moteur_regler'))}</button></div>`;
-    if (!x.num) return `<section class="sec6" data-oa-mini-ici="${esc(x.id)}" data-oa-mini-num=""><h3>${esc(TU('oa_mini_titre'))}</h3><p class="note5">${esc(TU('oa_sans_numero'))}</p>${ligneMoteur}</section>`;
     const v = oaMini6.brouillon != null ? oaMini6.brouillon : (Number(x.mini) > 0 ? String(x.mini).replace('.', ',') : '');
     const etat = oaMini6.etat ? `<p class="note5" role="status" data-oa-mini-etat="${oaMini6.etat.ok ? 'ok' : 'ko'}">${esc(oaMini6.etat.texte)}</p>` : '';
-    return `<section class="sec6" data-oa-mini-ici="${esc(x.id)}" data-oa-mini-num="${esc(x.num)}" data-oa-mini="${Number(x.mini) > 0 ? esc(String(x.mini)) : ''}"><h3>${esc(TU('oa_mini_titre'))}</h3><p class="note5">${esc(TU('oa_mini_explique'))}</p>`
+    return `<section class="sec6" data-oa-mini-ici="${esc(x.id)}" data-oa-mini-num="${esc(x.num || '')}" data-oa-mini="${Number(x.mini) > 0 ? esc(String(x.mini)) : ''}"><h3>${esc(TU('oa_mini_titre'))}</h3><p class="note5">${esc(TU('oa_mini_explique'))}</p>`
       + `<div class="rg6"><input type="text" inputmode="decimal" class="prix6" data-oa-mini-champ value="${esc(v)}" placeholder="— €" aria-label="${esc(TU('oa_mini_titre'))}"><button type="button" class="vu-btn" data-oa-mini-poser${oaMini6.enVol ? ' disabled' : ''}>${esc(TU('oa_mini_poser'))}</button></div>${etat}${ligneMoteur}</section>`;
   }
   function brancherMiniIci6(R) {
     const sec = R.querySelector('[data-oa-mini-ici]'); if (!sec) return;
     const c = sec.querySelector('[data-oa-mini-champ]'); if (c) c.addEventListener('input', () => { oaMini6.brouillon = c.value; });
     const pz = sec.querySelector('[data-oa-mini-poser]'); if (pz) pz.addEventListener('click', () => {
-      const x = annonceIci6(); if (!x || !x.num || oaMini6.enVol) return;
+      const x = annonceIci6(); if (!x || oaMini6.enVol) return;
       const t = String(oaMini6.brouillon != null ? oaMini6.brouillon : (c ? c.value : '')).trim();
       oaMini6.enVol = true; oaMini6.etat = null; rendre();
-      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'prixMiniCarte', quoi: 'poser', articles: [{ num: x.num, item: x.id, min: t ? t : null, prix: Number(x.prix) }], confirme: true }, (r) => {
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'prixMiniCarte', quoi: 'poser', articles: [{ num: x.num || '', item: x.id, min: t ? t : null, prix: Number(x.prix) }], confirme: true }, (r) => {
         void chrome.runtime.lastError; oaMini6.enVol = false;
         oaMini6.etat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : ((r && r.raison) || TU('ra_ko')) };
         if (r && r.ok) { oaMini6.brouillon = null; chargerListes(true); }
         rendre();
       }); } catch (_) { oaMini6.enVol = false; oaMini6.etat = { ok: false, texte: TU('ra_ko') }; rendre(); }
     });
-    const rg = sec.querySelector('[data-oa-regler]'); if (rg) rg.addEventListener('click', () => { ongletListe = 'automatisations'; autoGroupe = 'offres'; autoChoisie = 'offres'; autoDetail = true; ranger({ vrmCarteOnglet: ongletListe }); chargerListes(false); rendre(); });
+    const rg = sec.querySelector('[data-oa-regler]'); if (rg) rg.addEventListener('click', () => { ongletListe = 'offres'; ranger({ vrmCarteOnglet: ongletListe }); chargerListes(false); rendre(); });
   }
   function aussiIciHtml6() {
     const x = listes && listes.plateforme === 'vinted' ? annonceIci6() : null;
@@ -6073,10 +6074,10 @@ function vrmVerifVisible(sel) {
     if (geste6.k === 'mini') {
       const g = geste6;
       const arts = g.ids.map((id) => { const x = de(id); return { num: x.num || '', item: id, titre: x.titre || '', prix: x.prix }; });
-      const avec = arts.filter((a) => a.num), sansN = arts.length - avec.length;
+      const avec = arts;   // (26 déc.) sans N° aussi : le plancher se range sous l'identifiant de l'annonce, et le moteur l'y lit
       if (avec.length) pmCharger6(g, avec);
       const corps = avec.length && PM6 ? PM6.html(avec, g.pmProps === undefined ? undefined : g.pmProps, g.pm || {}) : `<p class="note5" data-mini-rien>${esc(TU('mi_rien'))}</p>`;
-      return `<section class="geste6" data-geste="mini" data-mini-n="${avec.length}" data-mini-sans-num="${sansN}"><h3>${esc(TU('oa_mini_titre'))}</h3>${etat}${corps}${sansN ? `<p class="note5" data-mini-sans-num-note>${esc(TU(sansN === 1 ? 'mi_sans_num_1' : 'mi_sans_num', { n: sansN }))}</p>` : ''}<div class="pied6">${fermer}${avec.length ? `<button type="button" class="vu-btn vu-plein" data-mini-poser${geste6EnVol ? ' disabled' : ''}>${esc(TU('mi_enregistrer'))}</button>` : ''}</div></section>`;
+      return `<section class="geste6" data-geste="mini" data-mini-n="${avec.length}"><h3>${esc(TU('oa_mini_titre'))}</h3>${etat}${corps}<div class="pied6">${fermer}${avec.length ? `<button type="button" class="vu-btn vu-plein" data-mini-poser${geste6EnVol ? ' disabled' : ''}>${esc(TU('mi_enregistrer'))}</button>` : ''}</div></section>`;
     }
     if (geste6.k === 'modif') return tiroirMo6Html(geste6, de);
     if (geste6.k === 'atelier') return atelierHtml6(geste6, de, etat, fermer);
@@ -6489,19 +6490,24 @@ function vrmVerifVisible(sel) {
   // Les OFFRES en attente (Messagerie, Commandes) : accepter (vend la paire : confirmation, garde anti double-vente),
   // contre-offre (au-dessus de son offre, jamais sous ton plancher), refuser.
   const etoiles6 = (e) => { try { return new Intl.NumberFormat(U.langue ? U.langue() : 'fr', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(e)); } catch (_) { return String(e); } };
+  // Les gestes d'UNE offre (Accepter, Contre-offre, Refuser, et SA confirmation sous garde) : les mêmes partout (Messages, Ventes, page « Offres »).
+  function offreGestes6(o, k) {
+    const c = offreConf && offreConf.k === k ? offreConf : null;
+    const garde = c && c.garde ? c.garde : null;
+    const avisGardeTxt = garde && c.quoi === 'contre' ? gardeOffre6(garde) : garde ? (garde.plancherC && garde.prixC < garde.plancherC ? TU('g6_garde_q', { pl: euroTxt(garde.plancherC / 100), p: euroTxt(garde.prixC / 100) }) : TU('g6_garde_chute', { p: euroTxt(garde.prixC / 100), n: garde.chutePct != null ? garde.chutePct : '?' })) : '';
+    return (c ? `<span class="conf5" role="alertdialog" data-offre-confirme="${esc(c.quoi)}"${garde ? ` data-offre-garde="${esc(String(garde.prixC))}"` : ''}><span>${esc(avisGardeTxt || c.avis || (c.quoi === 'accept' ? TU('g6_accepter_vend', { p: euroTxt(o.prix) }) : TU('g6_refuser_q', { p: euroTxt(o.prix) })))}</span>${c.bloque ? '' : `<button type="button" class="vu-btn vu-plein" data-offre-oui${c.noteAvis ? ' data-offre-note-avis' : ''}${geste6EnVol || c.enVol ? ' disabled' : ''}>${esc(garde ? TU(c.quoi === 'contre' ? 'op_garde_oui' : 'g6_garde_oui', { p: euroTxt(garde.prixC / 100) }) : TU(c.noteAvis ? 'na_accepter_quand_meme' : c.avis ? 'g6_verifie_accepter' : c.quoi === 'accept' ? 'g6_accepter' : 'g6_refuser'))}</button>`}<button type="button" class="vu-btn" data-offre-non>${esc(TU('ra_annuler'))}</button>${c.enVol && c.quoi === 'accept' ? `<small role="status" data-offre-en-cours>${esc(TU('g6_en_cours'))}</small>` : ''}</span>`
+          : `<button type="button" class="vu-btn" data-offre-quoi="accept">${esc(TU('g6_accepter'))}</button><span class="contre6"><span class="contre6-c"><input type="text" inputmode="decimal" class="prix6" data-offre-contre-prix="${esc(k)}" value="${esc(offreContre[k] || '')}" placeholder="${esc(TU('g6_contre_prix'))}" aria-label="${esc(TU('g6_contre_prix'))}"><span class="contre6-e" aria-hidden="true">€</span></span><button type="button" class="vu-btn" data-offre-quoi="contre">${esc(TU('g6_contre'))}</button></span><button type="button" class="vu-btn" data-offre-quoi="reject">${esc(TU('g6_refuser'))}</button>`);
+  }
   function offresHtml(conv) {
     const l = listes && Array.isArray(listes.offres) ? listes.offres.filter((o) => !conv || String(o.conv) === String(conv)) : [];
     if (!l.length) return '';
     const etat = offreEtat ? `<p class="note5" role="status" data-offre-etat="${offreEtat.ok ? 'ok' : 'ko'}">${esc(offreEtat.texte)}</p>` : '';
-    return `<section class="geste6" data-offres="${l.length}"><h3>${esc(TU('g6_offres', { n: l.length }))}</h3>${etat}${l.map((o) => { const k = o.tx + ':' + o.oid; const c = offreConf && offreConf.k === k ? offreConf : null;
+    return `<section class="geste6" data-offres="${l.length}"><h3>${esc(TU('g6_offres', { n: l.length }))}</h3>${etat}${l.map((o) => { const k = o.tx + ':' + o.oid;
       // 5.463 (`accepteroffre`) : l'écart au prix affiché (−N %) et SON prix mini, lus par l'extension (jamais devinés : absents ⇒ rien).
       const pct = Number(o.affiche) > 0 && Number(o.prix) > 0 && o.prix < o.affiche ? Math.round((1 - o.prix / o.affiche) * 100) : null;
       const chiffres = [pct != null ? TU('g6_sous_prix', { n: pct, p: euroTxt(o.affiche) }) : '', Number(o.mini) > 0 ? TU('g6_mini', { p: euroTxt(o.mini) }) : ''].filter(Boolean).join(' · ');
-      const garde = c && c.garde ? c.garde : null;
-      const avisGardeTxt = garde && c.quoi === 'contre' ? gardeOffre6(garde) : garde ? (garde.plancherC && garde.prixC < garde.plancherC ? TU('g6_garde_q', { pl: euroTxt(garde.plancherC / 100), p: euroTxt(garde.prixC / 100) }) : TU('g6_garde_chute', { p: euroTxt(garde.prixC / 100), n: garde.chutePct != null ? garde.chutePct : '?' })) : '';
       return `<div class="rg6 offre6" data-offre="${esc(k)}"${o.incertaine ? ' data-offre-incertaine' : ''}><span><b>${esc(euroTxt(o.prix))} · ${esc(o.pseudo || '')}</b>${exclureBouton6('offre', k, o.pseudo)}${exclureChoixHtml6('offre', k, o.pseudo)}${exclu6EtatHtml('offre', k)}${U.noteAcheteur && o.note ? U.noteAcheteur(o.note) : ''}<small>${esc(o.titre || '')}</small>${chiffres ? `<small data-offre-chiffres${pct != null ? ` data-offre-pct="${pct}"` : ''}${Number(o.mini) > 0 ? ` data-offre-mini="${esc(String(o.mini))}"` : ''}>${esc(chiffres)}</small>` : ''}</span><span class="outils">`
-        + (c ? `<span class="conf5" role="alertdialog" data-offre-confirme="${esc(c.quoi)}"${garde ? ` data-offre-garde="${esc(String(garde.prixC))}"` : ''}><span>${esc(avisGardeTxt || c.avis || (c.quoi === 'accept' ? TU('g6_accepter_vend', { p: euroTxt(o.prix) }) : TU('g6_refuser_q', { p: euroTxt(o.prix) })))}</span>${c.bloque ? '' : `<button type="button" class="vu-btn vu-plein" data-offre-oui${c.noteAvis ? ' data-offre-note-avis' : ''}${geste6EnVol || c.enVol ? ' disabled' : ''}>${esc(garde ? TU(c.quoi === 'contre' ? 'op_garde_oui' : 'g6_garde_oui', { p: euroTxt(garde.prixC / 100) }) : TU(c.noteAvis ? 'na_accepter_quand_meme' : c.avis ? 'g6_verifie_accepter' : c.quoi === 'accept' ? 'g6_accepter' : 'g6_refuser'))}</button>`}<button type="button" class="vu-btn" data-offre-non>${esc(TU('ra_annuler'))}</button>${c.enVol && c.quoi === 'accept' ? `<small role="status" data-offre-en-cours>${esc(TU('g6_en_cours'))}</small>` : ''}</span>`
-          : `<button type="button" class="vu-btn" data-offre-quoi="accept">${esc(TU('g6_accepter'))}</button><span class="contre6"><span class="contre6-c"><input type="text" inputmode="decimal" class="prix6" data-offre-contre-prix="${esc(k)}" value="${esc(offreContre[k] || '')}" placeholder="${esc(TU('g6_contre_prix'))}" aria-label="${esc(TU('g6_contre_prix'))}"><span class="contre6-e" aria-hidden="true">€</span></span><button type="button" class="vu-btn" data-offre-quoi="contre">${esc(TU('g6_contre'))}</button></span><button type="button" class="vu-btn" data-offre-quoi="reject">${esc(TU('g6_refuser'))}</button>`)
+        + offreGestes6(o, k)
         + `</span></div>`; }).join('')}</section>`;
   }
   // ══ 5.621 (`repubclair`, Julien, 12 déc. : « je veux republier un article le bouton marche pas … on ne comprend rien … on
@@ -6644,7 +6650,7 @@ function vrmVerifVisible(sel) {
     try { brancherOffreAch(R); } catch (_) {}   // 5.474
     try { const dv = depotVue(); if (dv) dv.lier(R); } catch (_) {}   // 5.429
     try { const pv = publierVue(); if (pv) pv.lier(R); } catch (_) {}   // 5.656
-    try { if (ongletListe === 'publier' && vracVue()) vracVue().lier(R); if (ongletListe === 'parrainage' && parrainageVue()) parrainageVue().lier(R); } catch (e) { try { console.warn('[VRM] page', e); } catch (_) {} }   // (26 déc.)
+    try { if (ongletListe === 'offres' && offresVue9()) offresVue9().lier(R); if (ongletListe === 'publier' && vracVue()) vracVue().lier(R); if (ongletListe === 'parrainage' && parrainageVue()) parrainageVue().lier(R); } catch (e) { try { console.warn('[VRM] page', e); } catch (_) {} }   // (26 déc.)
     R.querySelectorAll('[data-repub-direct-b]').forEach((b) => b.addEventListener('click', () => republierDirect6([b.getAttribute('data-repub-direct-b')])));   // 5.429
     try { brancherModif6(R); } catch (_) {}
     try { brancherAussi6(R); } catch (_) {}
@@ -6797,7 +6803,9 @@ function vrmVerifVisible(sel) {
   const celluleAnn = (x, c) => {
     if (c === 'num') return x.num ? plaque(x.num) : '—';
     if (c === 'prix') return esc(eurosL(x.prix));
-    if (c === 'mini') return Number(x.mini) > 0 ? esc(eurosL(x.mini)) : '—';
+    // (26 déc.) LE PRIX PLANCHER, d'un toucher : son montant et d'où il vient (posé par lui · SA règle · aucun ⇒ rien ne part seul).
+    if (c === 'mini') { const de = x.plDe || (Number(x.mini) > 0 ? 'mini' : null), v = Number(x.plC) > 0 ? x.plC / 100 : Number(x.mini) > 0 ? x.mini : null, l = TU(de === 'mini' ? 'of9_de_mini' : de === 'regle' ? 'of9_de_regle' : 'of9_de_aucun');
+      return siteIci6() === 'vinted' || !siteIci6() ? `<button type="button" class="pl9" data-plancher-un="${esc(x.id)}" data-pl-de="${de || 'aucun'}" aria-label="${esc(TU('c5_mini') + ' · ' + (v ? eurosL(v) + ' · ' : '') + l)}">${v ? `<b>${esc(eurosL(v))}</b>` : ''}<small>${esc(l)}</small></button>` : v ? esc(eurosL(v)) : '—'; }
     if (c === 'achat') return Number(x.achat) > 0 ? esc(eurosL(x.achat)) : '—';
     if (c === 'date') return x.jours != null ? esc(TU('p_jours', { n: x.jours })) : '—';
     if (c === 'vues') return x.vues != null ? esc(String(x.vues)) : '—';
@@ -6813,7 +6821,7 @@ function vrmVerifVisible(sel) {
   const dateCourte5 = (t) => { const n = Number(t); if (!(n > 0)) return '—'; try { const d = new Date(n); const p = (x) => String(x).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`; } catch (_) { return '—'; } };
   const jourCourt5 = (t) => dateCourte5(t).split(' ')[0];
   let annStatutOuvert = false, annTri = { col: 'date', sens: -1 };
-  const valeurTri5 = (x, c) => (c === 'prix' ? Number(x.prix) || 0 : c === 'date' ? Number(x.depuis) || 0 : c === 'vues' ? Number(x.vues) || 0 : c === 'favoris' ? Number(x.favoris) || 0 : c === 'mini' ? Number(x.mini) || 0 : c === 'achat' ? Number(x.achat) || 0 : c === 'statut' ? String(x.statut || '') : c === 'num' ? String(x.num || '') : String(x.titre || '').toLowerCase());
+  const valeurTri5 = (x, c) => (c === 'prix' ? Number(x.prix) || 0 : c === 'date' ? Number(x.depuis) || 0 : c === 'vues' ? Number(x.vues) || 0 : c === 'favoris' ? Number(x.favoris) || 0 : c === 'mini' ? Number(x.plC) / 100 || Number(x.mini) || 0 : c === 'achat' ? Number(x.achat) || 0 : c === 'statut' ? String(x.statut || '') : c === 'num' ? String(x.num || '') : String(x.titre || '').toLowerCase());
   const trier5 = (l, tri) => l.slice().sort((a, b) => { const va = valeurTri5(a, tri.col), vb = valeurTri5(b, tri.col); return (va > vb ? 1 : va < vb ? -1 : 0) * tri.sens; });
   // 5.748 : « En vérification » dit son « Pourquoi ? » au survol et aux lecteurs d'écran (neutre, jamais une alerte).
   const etiquette5 = (k, texte, ton) => `<span class="et6" data-statut="${esc(k)}"${ton ? ` data-ton="${ton}"` : ''}${k === 'verification' ? ` title="${esc(TU('ev_pourquoi'))}" aria-label="${esc(texte + ' — ' + TU('ev_pourquoi'))}"` : ''}>${esc(texte)}</span>`;
@@ -6835,6 +6843,7 @@ function vrmVerifVisible(sel) {
     republier: '<path d="M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5"/>',
     baisser: '<path d="M4 5h7l9 9-6 6-9-9z"/><circle cx="8.5" cy="8.5" r="1.3"/>',
     modifier: '<path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 7.5l3 3"/>',
+    plancher: '<path d="M4 19h16M12 4v10M8 10.5l4 4 4-4"/>',
     masquer: '<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><path d="M4 4l16 16"/>',
     afficher: '<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.6"/>',
     cloud: '<path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z"/>',
@@ -6854,11 +6863,11 @@ function vrmVerifVisible(sel) {
     const sel = toutes.filter((x) => annSel.has(x.id));
     // Masquer OU Afficher : « Afficher » quand toute la sélection est masquée, sinon « Masquer » (un seul bouton).
     const tousMasques = sel.length > 0 && sel.every((x) => x.statut === 'masque');
-    const principaux = ['republier', 'republier_lbc', 'modifier', 'baisser', tousMasques ? 'afficher' : 'masquer', 'cloud', 'supprimer'].filter((k) => gestes.includes(k));
+    const principaux = ['republier', 'republier_lbc', 'modifier', 'baisser', 'plancher', tousMasques ? 'afficher' : 'masquer', 'cloud', 'supprimer'].filter((k) => gestes.includes(k));
     // Un geste ouvert (l'atelier de republication, une feuille) porte SON plein : la barre n'en pose alors aucun (un plein par écran).
     const plein = typeof geste6 !== 'undefined' && geste6 ? '' : principaux.includes('republier') ? 'republier' : principaux.includes('republier_lbc') ? 'republier_lbc' : '';
     const autres = gestes.filter((k) => !principaux.includes(k) && k !== (tousMasques ? 'masquer' : 'afficher'));
-    const lib = (k) => TU(k === 'republier' || k === 'republier_lbc' ? 'ann6_republier' : k === 'modifier' ? 'ann6_modifier' : k === 'baisser' ? 'ann6_prix' : k === 'supprimer' ? 'ann6_supprimer' : k === 'cloud' ? 'ann6_cloud' : k === 'masquer' ? 'ann6_masquer' : k === 'afficher' ? 'ann6_afficher' : k === 'favoris' ? 'ann6_voir_favoris' : k === 'supprimer' && site === 'vestiaire' ? 'ac_supprimer_vc' : 'ac_' + k);
+    const lib = (k) => TU(k === 'republier' || k === 'republier_lbc' ? 'ann6_republier' : k === 'modifier' ? 'ann6_modifier' : k === 'baisser' ? 'ann6_prix' : k === 'plancher' ? 'of9_plancher_court' : k === 'supprimer' ? 'ann6_supprimer' : k === 'cloud' ? 'ann6_cloud' : k === 'masquer' ? 'ann6_masquer' : k === 'afficher' ? 'ann6_afficher' : k === 'favoris' ? 'ann6_voir_favoris' : k === 'supprimer' && site === 'vestiaire' ? 'ac_supprimer_vc' : 'ac_' + k);
     const ico = (k) => icoAnn6(k === 'republier_lbc' ? 'republier' : k);
     const bouton = (k, dansPlus) => {
       const pas = pasAnn6(k, nSel, site, vcApprisOk);
@@ -7033,7 +7042,7 @@ function vrmVerifVisible(sel) {
     if (site === 'vestiaire') chargerVcSuppr6(false);
     if (site === 'leboncoin') chargerLbcRepub6(false);
     const vcApprisOk = !!(vcSuppr6 && vcSuppr6.appris === true);
-    const gestes = site === 'leboncoin' ? ['baisser', 'republier_lbc', 'supprimer', 'ouvrir'] : site === 'vestiaire' ? ['baisser', 'supprimer', 'ouvrir'] : avecGestesRepub6(['republier', 'baisser', 'aussi', 'masquer', 'afficher', 'favoris', 'supprimer', 'ouvrir']);   /* 5.571 : « Publier les brouillons » et « Sauvegarder dans le cloud » ajoutés après « Republier » */   // 5.470 : « Supprimer » UNE annonce Vinted (SA confirmation « sans retour »)
+    const gestes = site === 'leboncoin' ? ['baisser', 'republier_lbc', 'supprimer', 'ouvrir'] : site === 'vestiaire' ? ['baisser', 'supprimer', 'ouvrir'] : avecGestesRepub6(['republier', 'baisser', 'plancher', 'aussi', 'masquer', 'afficher', 'favoris', 'supprimer', 'ouvrir']);   /* 5.571 : « Publier les brouillons » et « Sauvegarder dans le cloud » ajoutés après « Republier » */   // 5.470 : « Supprimer » UNE annonce Vinted (SA confirmation « sans retour »)
     // 12 déc. (Julien : « les actions en boutons ») — plus de menu « Choisir une action » : une barre sous la sélection, des
     //    boutons icône + verbe (Republier en plein, le seul ; Prix ; Masquer ou Afficher ; Cloud ; Supprimer) et « Plus » pour le
     //    reste. Un bouton qui ne peut pas servir est éteint ET dit pourquoi à côté (jamais un gris muet). Les gestes eux-mêmes
@@ -7697,6 +7706,7 @@ function vrmVerifVisible(sel) {
     racine.querySelectorAll('[data-q-export]').forEach((b) => b.addEventListener('click', () => { if (!b.disabled) demanderExport6(b.getAttribute('data-q-export')); }));
     { const pl = racine.querySelector('[data-ann-plus]'); if (pl) pl.addEventListener('toggle', () => { annPlusOuvert = pl.open; }); }
     { const rn = racine.querySelector('[data-ann-rien]'); if (rn) rn.addEventListener('click', () => { annSel.clear(); annConfirme = null; rendre(); }); }
+    racine.querySelectorAll('[data-plancher-un]').forEach((b) => b.addEventListener('click', (ev) => { ev.stopPropagation(); geste6 = { k: 'mini', ids: [b.getAttribute('data-plancher-un')], pm: {} }; geste6Etat = null; rendre(); }));
     racine.querySelectorAll('[data-ann-geste]').forEach((b) => b.addEventListener('click', () => { if (b.disabled) return; annPlusOuvert = false; gesteAnn6(b.getAttribute('data-ann-geste')); }));
     function gesteAnn6(k) {
       annActionPre = '';
@@ -7720,6 +7730,7 @@ function vrmVerifVisible(sel) {
         return;
       }
       if (k === 'modifier' && ids.length === 1) { ouvrirTiroirMo6(ids[0]); return; }
+      if (k === 'plancher') { geste6 = { k: 'mini', ids: ids.slice(0, 50), pm: {} }; geste6Etat = null; rendre(); return; }
       if (k === 'baisser') { geste6 = { k: 'prix', ids: ids.slice(0, 20), prix: {} }; geste6Etat = null; rendre(); return; }
       if (k === 'aussi' && ids.length <= 10) { ouvrirAussi6(ids); return; }
       if (k === 'publier' && ids.length === 1) { geste6 = { k: 'publier', id: ids[0], site: 'leboncoin', questions: [], problemes: [], reponses: {} }; geste6Etat = null; rendre(); return; }
@@ -9384,6 +9395,7 @@ function vrmVerifVisible(sel) {
   const PLUS6 = ['annonces', 'achats', 'automatisations', 'parrainage', 'parametres'];   // 12 déc. : « Automatisations » est une page de Paramètres   // 5.478 : au téléphone, Favoris est dans la barre, Articles dans « Plus »
   try { chrome.storage.local.get(['vrmPanneauReduit'], (g) => { try { void chrome.runtime.lastError; } catch (_) {} vxReduit = !!(g && g.vrmPanneauReduit === true); }); } catch (_) {}
   const ICO6 = {
+    offres: '<path d="M4 12V5a1 1 0 0 1 1-1h7l8 8-8 8z"/><circle cx="8.500" cy="8.500" r="1.300"/>',
     publier: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M12 8.5v7M8.5 12h7"/>',
     parrainage: '<rect x="4" y="10" width="16" height="10" rx="1.5"/><path d="M3 7h18v3H3zM12 7v13M12 7c-2 0-5-.6-5-2.6C7 2.300 11 2.600 12 7c1-4.400 5-4.700 5-2.600C17 6.400 14 7 12 7z"/>',
     accueil: '<path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>',
@@ -9398,7 +9410,7 @@ function vrmVerifVisible(sel) {
     parametres: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
   };
   const ico6 = (k) => `<svg class="ico6" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICO6[k] || ''}</svg>`;
-  const PAGES6 = { accueil: 'v6_accueil', annonces: 'v6_articles', ventes: 'v6_commandes', achats: 'v6_achats', messages: 'v6_messagerie', favoris: 'c_favoris', automatisations: 'c_automatisations', file: 'q7_titre', sante: 'sa_titre', parametres: 'c_parametres', publier: 'v6_publier', parrainage: 'v6_parrainage' };
+  const PAGES6 = { accueil: 'v6_accueil', annonces: 'v6_articles', ventes: 'v6_commandes', achats: 'v6_achats', messages: 'v6_messagerie', offres: 'of9_page', favoris: 'c_favoris', automatisations: 'c_automatisations', file: 'q7_titre', sante: 'sa_titre', parametres: 'c_parametres', publier: 'v6_publier', parrainage: 'v6_parrainage' };
   // 10 déc. soir (Julien, sur ses captures : « l'extension iPhone doit donc être différente », « comme d'hab ») — L'IPHONE :
   //    la barre garde ses noms d'origine (Commandes, Messagerie, Articles) ; la page LIT et MONTRE ; les séries longues (favoris,
   //    republication, gestes en masse) sont laissées à l'ordinateur et dites (VRM_UI.telephone : la preuve est le paquet).
@@ -9905,6 +9917,8 @@ function vrmVerifVisible(sel) {
   }
   // Une automatisation touchée sur l'Accueil ⇒ SA page de réglage.
   function autoOuvrir9(id) {
+    // (26 déc.) les offres se règlent sur LEUR page (la règle, les messages, l'IA) ; les réglages fins des paliers restent dans Automatisations.
+    if (id === 'offres' && offresVue9()) { ongletListe = 'offres'; ranger({ vrmCarteOnglet: ongletListe }); rendre(); return; }
     autoGroupe = AUTO_GROUPES_ORDRE6.find((g) => AUTO_GROUPES6[g].includes(id)) || autoGroupe;
     ongletListe = 'automatisations'; autoChoisie = id; autoDetail = true; bmBrouillon = {}; bmConfirme = null; bmEtat = null; raConfirme = null; raEtat = null;
     ranger({ vrmCarteOnglet: ongletListe }); chargerListes(false); rendre();
@@ -9925,7 +9939,7 @@ function vrmVerifVisible(sel) {
   // à l'ordinateur la feuille se fond dans la barre latérale (display: contents) et « Plus » ne se montre pas.
   function barreTelephone6(cle, nav, e) {
     return `<button type="button" class="nav6 plusb6" data-vx-plus aria-expanded="${vxPlus ? 'true' : 'false'}" aria-current="${PLUS6.includes(cle) ? 'page' : 'false'}" title="${esc(TU('v6_plus'))}"><svg class="ico6" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg><span>${esc(TU('v6_plus'))}</span></button>
-        <div class="plus6g" data-vx-plus-feuille role="group" aria-label="${esc(TU('v6_plus_titre'))}"><b class="plus6t">${esc(TU('v6_plus_titre'))}</b>${pageMontree6('annonces', e) ? nav('annonces', 'tel7') : ''}${pageMontree6('achats', e) ? nav('achats', 'tel7') : ''}
+        <div class="plus6g" data-vx-plus-feuille role="group" aria-label="${esc(TU('v6_plus_titre'))}"><b class="plus6t">${esc(TU('v6_plus_titre'))}</b>${pageMontree6('annonces', e) ? nav('annonces', 'tel7') : ''}${pageMontree6('achats', e) ? nav('achats', 'tel7') : ''}${pageMontree6('offres', e) ? nav('offres', 'tel7') : ''}
         <div class="bas6">${pageMontree6('parrainage', e) ? nav('parrainage') : ''}${nav('parametres')}</div></div>
       </nav>${vxPlus ? '<div class="voile6" data-vx-plus-voile aria-hidden="true"></div>' : ''}`;
   }
@@ -10700,7 +10714,7 @@ function vrmVerifVisible(sel) {
       <nav class="side6" aria-label="VRM">
         <div class="marque6"><img src="${esc(chrome.runtime.getURL('logo-vrm-96.png'))}" alt="" width="24" height="24"><b>VRM</b></div>
         <div class="grp6">${esc(TU('v6_general'))}</div>${nav('accueil')}
-        ${['favoris', 'annonces', 'ventes', 'messages'].some((k) => pageMontree6(k, e)) ? `<div class="grp6" data-grp6-site>${esc(NOM_SITE[e.plateforme] || TU('v6_plateforme'))}</div>` : ''}${pageMontree6('favoris', e) ? nav('favoris') : ''}${pageMontree6('annonces', e) ? nav('annonces', 'ordi7') : ''}${pageMontree6('publier', e) ? nav('publier', 'ordi7') : ''}${pageMontree6('ventes', e) ? nav('ventes') : ''}${pageMontree6('achats', e) ? nav('achats', 'ordi7') : ''}${pageMontree6('messages', e) ? nav('messages') : ''}${!LISTES && (!e || e.plateforme === 'vinted') && !tel10() ? nav('automatisations', 'ordi7') : ''}${barreTelephone6(cle, nav, e)}
+        ${['favoris', 'annonces', 'ventes', 'messages'].some((k) => pageMontree6(k, e)) ? `<div class="grp6" data-grp6-site>${esc(NOM_SITE[e.plateforme] || TU('v6_plateforme'))}</div>` : ''}${pageMontree6('favoris', e) ? nav('favoris') : ''}${pageMontree6('annonces', e) ? nav('annonces', 'ordi7') : ''}${pageMontree6('publier', e) ? nav('publier', 'ordi7') : ''}${pageMontree6('ventes', e) ? nav('ventes') : ''}${pageMontree6('achats', e) ? nav('achats', 'ordi7') : ''}${pageMontree6('messages', e) ? nav('messages') : ''}${pageMontree6('offres', e) ? nav('offres', 'ordi7') : ''}${!LISTES && (!e || e.plateforme === 'vinted') && !tel10() ? nav('automatisations', 'ordi7') : ''}${barreTelephone6(cle, nav, e)}
       <div class="main6">
         <header class="tete6"><button type="button" class="rond6" data-vx-reduire aria-label="${esc(TU('v6_reduire'))}" title="${esc(TU('v6_reduire'))}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button>
           <h1 data-vx-titre>${esc(cle === 'automatisations' && AUTO_GROUPES6[autoGroupe] ? TU('ag6_' + autoGroupe) : cle === 'parametres' && parSous && parTitre9 ? parTitre9 : nomPage6(cle))}</h1>${puce8()}${pastille9(e, nom, hors6)}${comptesMenuHtml(e, nom)}
@@ -10720,6 +10734,7 @@ function vrmVerifVisible(sel) {
     let panneau;
     if (ongletListe === 'accueil' && !LISTES && carte.hasAttribute('data-grand')) panneau = accueilHtml(e);
     else if (ongletListe === 'publier') panneau = vracVue() ? vracVue().html() : '';
+    else if (ongletListe === 'offres') panneau = offresVue9() ? offresVue9().html() : '';
     else if (ongletListe === 'parrainage') panneau = parrainageVue() ? parrainageVue().html() : '';
     else if (ongletListe === 'sante' && carte.hasAttribute('data-grand')) panneau = santeHtml();
     else if (ongletListe === 'file' && carte.hasAttribute('data-grand')) panneau = fileHtml();
@@ -12585,7 +12600,9 @@ function vrmVerifVisible(sel) {
   //    L'IA et la lecture d'une catégorie prennent plus de 20 s : une réponse attendue 2 min, puis « pas su ».
   function demanderLong(m, cb) { let fini = false; const fin = (r) => { if (!fini) { fini = true; clearTimeout(t); cb(r); } }, t = setTimeout(() => fin(null), 130000); try { chrome.runtime.sendMessage(m, (r) => { try { void chrome.runtime.lastError; } catch (_) {} fin(r || null); }); } catch (_) { fin(null); } }
   const rendreVue = () => { try { if (carte.classList.contains('on')) rendre(); } catch (_) {} };
-  var _vracV, _parrainV, _formMo6;
+  var _vracV, _parrainV, _formMo6, _offresV9;
+  // (26 déc.) LA PAGE « OFFRES » (vrm-offres.js) : UN point de montage. Accepter, contre-offre, refuser : les gestes gardés d'ici (`offreGestes6`).
+  function offresVue9() { if (_offresV9 === undefined) _offresV9 = !CADRE && !LISTES && globalThis.VRM_OFFRES ? globalThis.VRM_OFFRES.creer({ demander: demanderLong, rendre: rendreVue, gestes: (k) => { const o = ((listes && listes.offres) || []).find((x) => x.tx + ':' + x.oid === k); return o ? offreGestes6(o, k) : ''; }, etat: () => offreEtat, voirOffre: () => ouvrirOffres8('pro') }) : null; return _offresV9; }
   function vracVue() { if (_vracV === undefined) _vracV = !CADRE && !LISTES && globalThis.VRM_VRAC ? globalThis.VRM_VRAC.creer({ demander: demanderLong, rendre: rendreVue, compte: () => (listes && listes.compte && listes.compte.nom) || (etat && etat.site && etat.site.nom) || 'Vinted' }) : null; return _vracV; }
   function parrainageVue() { if (_parrainV === undefined) _parrainV = !CADRE && !LISTES && globalThis.VRM_PARRAINAGE ? globalThis.VRM_PARRAINAGE.creer({ demander: demanderLong, rendre: rendreVue }) : null; return _parrainV; }
   function depotVue() { if (_depotV === undefined) _depotV = !CADRE && !LISTES && globalThis.VRM_DEPOT ? globalThis.VRM_DEPOT.creer({ demander: (m, cb) => demanderAuFond(m, (r) => cb(r)), rendre: () => { try { if (carte.classList.contains('on')) rendre(); } catch (_) {} } }) : null; return _depotV; }

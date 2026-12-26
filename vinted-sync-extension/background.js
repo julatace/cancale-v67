@@ -67436,6 +67436,9 @@ async function reglageAutoCarte(msg, sender) {
   if (avant === null) return { ok: false, code: 'lecture', raison: 'Lecture impossible : rien n’a changé.' };
   const n = reglageAutoNormalise(cle, msg.valeur, avant[cle], msg.confirme === true, Date.now());
   if (!n.ok) return n;
+  // (26 déc., Julien) La négociation par paliers et l'IA des offres sont dans Pro : le SERVEUR le dit avant de les allumer (éteindre et régler restent libres).
+  if (cle === 'vinted_offres_paliers' && n.valeur.actif === true && !(avant[cle] && avant[cle].actif === true)) { const u = await compteVintedDeLOnglet(sender); if (!(await negociationPermise(u && u.uid))) return { ok: false, code: 'horsoffre', raison: PHRASES_PERMIS.negocier }; }
+  if (cle === 'vinted_bleam' && msg.valeur && msg.valeur.section === 'offresIA' && msg.valeur.valeur && msg.valeur.valeur.actif === true && (await iaDansOffre().catch(() => 'pas-su')) !== 'oui') return { ok: false, code: 'horsoffre', raison: PHRASES_PERMIS.plan };
   const r = await modifierLigneCas(REGLAGES_AUTO_ID, (d) => ligneAvecReglage(d, cle, n.valeur, 'extension', Date.now()));
   if (r !== true) return { ok: false, code: 'ecriture', raison: 'Écriture impossible : rien n’a changé.' };
   const apres = await lireMain([cle]);
