@@ -61,13 +61,13 @@ const V4 = {
     ...[22, 82, 141, 201, 261, 320].map((x) => ['barre', 347, x, 48, 60, 12]),
     ['repartition', 437, 22, 346, 216, 22], ['repli', 685, 22, 346, 56, 16],
   ] },
-  journee: { h: 800, blocs: [
+  journee: { h: 850, blocs: [
     ['lab', 27, 22, 120, 13, 6], ['gros', 59, 22, 150, 52, 12], ['sous', 129, 22, 130, 14, 7],
-    ['graphe', 165, 22, 346, 115, 16], ['plein', 308, 22, 346, 54, 27],
-    ['case', 396, 22, 167, 97, 22], ['case', 396, 201, 167, 97, 22],
-    ['lab', 530, 22, 120, 13, 6], ...[0, 1, 2, 3].map((i) => ['photo', 556, 22 + i * 88, 81, 81, 14]),
+    ['graphe', 165, 22, 346, 115, 16], ['plein', 336, 22, 346, 54, 12], ['jcreer', 424, 22, 346, 50, 25],   // (26 déc.) remesuré : « Créer une nouvelle annonce » est entrée sous le bouton blanc, tout ce qui suit descend
+    ['case', 502, 22, 167, 97, 12], ['case', 502, 201, 167, 97, 12],
+    ['lab', 636, 22, 120, 13, 6], ...[22, 111, 199, 288].map((x) => ['photo', 659, x, 81, 81, 14]),
     // (17 déc., squelette-a-sa-place) sous les photos, le choix Jour · Semaine · Mois des indicateurs (plus deux cases : mesuré)
-    ['indseg', 692, 22, 346, 38, 19],
+    ['indseg', 795, 22, 346, 38, 19],
   ] },
 };
 // « Retirée partout » (Aujourd'hui) : quand une liste est rangée sur l'appareil, l'écran réserve sa rangée de 72 px en tête
