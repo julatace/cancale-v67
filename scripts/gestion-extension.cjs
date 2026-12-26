@@ -58,7 +58,7 @@ async function fabriquer() {
   const r = await esbuild.build({ entryPoints: [path.join(RACINE, 'src/gestionExt/modele.js')], absWorkingDir: RACINE, bundle: true, format: 'iife', globalName: '__vrmGestionRegles', write: false, legalComments: 'none', charset: 'utf8', target: 'es2019', treeShaking: true, metafile: true, minifySyntax: true, minifyWhitespace: true, define: { localStorage: 'undefined' },
     plugins: [{ name: 'app-regles', setup(b) { b.onResolve({ filter: /^app-regles$/ }, () => ({ path: 'app-regles', namespace: 'app-regles' })); b.onLoad({ filter: /.*/, namespace: 'app-regles' }, () => ({ contents: R.texte, resolveDir: path.join(RACINE, 'src'), loader: 'jsx' })); } }] });
   if (process.argv.includes('--dit')) console.log(Object.entries(Object.values(r.metafile.outputs)[0].inputs).sort((a, b) => b[1].bytesInOutput - a[1].bytesInOutput).slice(0, 30).map(([k, v]) => `${v.bytesInOutput} ${k}`).join('\n'));
-  return '// vrm-gestion-regles.js — COPIE REFABRIQUÉE de src/gestionExt/modele.js et des règles de l’app qu’il importe, par\n// scripts/gestion-extension.cjs --recopie. NE PAS MODIFIER ICI (§5 : une règle, un propriétaire).\n' + r.outputFiles[0].text;
+  return '// vrm-gestion-regles.js — COPIE REFABRIQUÉE de src/gestionExt/modele.js et des règles de l’app qu’il importe, par\n// scripts/gestion-extension.cjs --recopie. NE PAS MODIFIER ICI (§5 : une règle, un propriétaire).\n' + r.outputFiles[0].text + 'globalThis.__vrmGestionRegles = __vrmGestionRegles;\n';
 }
 // Le même module « deltas » dans le fond (il écrit la ligne) : un bloc entre deux balises de background.js.
 const FOND = path.join(RACINE, 'vinted-sync-extension', 'background.js'), BLOC = /(\/\/ <gestion-deltas>[^\n]*\n)([\s\S]*?)(\/\/ <\/gestion-deltas>)/;
