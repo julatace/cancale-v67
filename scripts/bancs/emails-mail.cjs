@@ -267,10 +267,10 @@ const MESURE_QUALITE = (racineSel) => {
         await r.locator('[data-copier-adresse]').click();
         await pg.waitForTimeout(200);
         const copie = await r.locator('[data-copier-adresse]').getAttribute('data-copie');
-        dit(adr === 'vendeuse-k7p2@recu-vrm.exemple' && prog === '1/6' && copie === 'ok', `${nom} : F — l'adresse VRM de la route, copiée d'UN toucher ; « Étape 1 sur 6 »`, JSON.stringify({ adr, prog, copie }));
+        dit(adr === 'vendeuse-k7p2@recu-vrm.exemple' && prog === '1/9' && copie === 'ok', `${nom} : F — l'adresse VRM de la route, copiée d'UN toucher ; « Étape 1 sur 9 »`, JSON.stringify({ adr, prog, copie }));
         await pg.waitForTimeout(350); await pg.screenshot({ path: path.join(CAPT, `relier-1-${nom}.png`) });
         const vus = [];
-        for (let k = 0; k < 5; k++) {
+        for (let k = 0; k < 8; k++) {
           const suiv = r.locator('[data-suivant]');
           const vers = await suiv.getAttribute('data-suivant');
           await suiv.click();
