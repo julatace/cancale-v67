@@ -22,6 +22,7 @@ import { jourParis } from '../dateParis.js';
 const buildLisible = () => { if (BUILD_ID === 'inconnue' || langueCourante() === 'fr') return BUILD_ID; try { const d = new Date(typeof __BUILD__ !== 'undefined' ? String(__BUILD__) : ''); return isNaN(d.getTime()) ? BUILD_ID : tr('rg17.ver.le', { d: dateI18n(d, { day: 'numeric', month: 'long' }), h: heureI18n(d) }); } catch (_) { return BUILD_ID; } };
 const texteVersionApp = () => { const m = /index-([\w-]+)\.js/.exec(versionChargee() || ''); const code = m ? m[1].slice(0, 8).replace(/[-_]+$/, '') : ''; /* (15 déc.) jamais « Df66Axq- » : le code court ne finit pas par un tiret */ return BUILD_ID === 'inconnue' ? tr('version.inconnue') : code ? tr('version.desc', { date: buildLisible(), code }) : buildLisible(); };
 const EspaceDemoParesseux = lazySur(() => import('../natif/EspaceDemo.jsx'));   // (5 déc., audit-site-3) l'espace démo du propriétaire
+const Retractation = lazySur(() => import('../abonnement/Retractation.jsx'));   // (26 déc.) « Renoncer au contrat ici », 14 jours
 const OffresAutoUnEcran = lazySur(() => import('../offres/OffresAutoUnEcran.jsx'));
 // (23 déc., parametres-coherence) « Comment protéger tes prix ? » (lot sans-achat-10) : sa rangée vit dans « Prix et offres » dès que
 // son composant EXISTE dans l'arbre (import.meta.glob rend {} sinon : aucune rangée vide, aucun build cassé).
@@ -153,6 +154,7 @@ import { PRIX_PRO_MOIS, ESSAI_JOURS } from '../accueil-reglages.js';
 import { periodeEssai } from '../accueilReste/essaiBilan.js';   // (15 déc.) la durée de CET essai (3 j, ou 7 pour un essai d'avant)
 import { publierAbonnement, suivreAbonnement } from '../abonnement/etatAbonnement.js';
 import { prendreDemandeResiliation } from '../abonnement/resilierDirect.js';
+import { lignePermise } from '../abonnement/retractationVue.js';
 import { OffreDessus, AnnuelPropose, ProlongerEssai } from '../abonnement/MonteeOffre.jsx';   // (24 déc.) l'offre du dessus, son essai, l'annuel, la prolongation
 import { offreDessous, ouvertesDe, mentionTva } from '../abonnement/montee.js';   // (24 déc.) l'offre du dessous à la résiliation, la mention TVA
 import { MentionTva } from '../abonnement/MentionTva.jsx';   // (24 déc.) la mention TVA à côté de chaque prix   // (22 déc., audit légal) « Résilier » en 3 touchers
@@ -5186,6 +5188,8 @@ function MonAbonnement() {
             <RangeeIos titre={occupe === 'resilier' ? 'Un instant…' : 'Résilier'} onClick={occupe ? undefined : () => resilierOuReprendre(false)} data-rangee-resilier=""/>
           </GroupeIos>
         )}
+        {/* (26 déc., art. L221-21) Une ligne sobre, à sa place, pendant les 14 jours SEULEMENT (le serveur le dit : `retractation`). */}
+        {lignePermise(e) ? <React.Suspense fallback={null}><Retractation limite={e.retractation.limite} entetes={enTeteSession}/></React.Suspense> : null}
         {rappel}
         {erreur}
         {test}

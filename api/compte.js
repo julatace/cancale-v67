@@ -114,6 +114,8 @@ import { prendreDebit } from './_lib/debit-vendeur.js';
 import { servirLienFacture } from './_lib/facture-lien.js';   // (29 nov., lot factures-acheteur) le PDF d'une facture par son lien signé
 import { traiterComptable } from './_lib/comptable-lien.js';   // (14 nov., lot argent-prix — 115) le lien lecture seule pour son comptable                 // (10 nov., lot H)
 import { PROPRIETAIRE_NEUTRE } from './_lib/proprietaire-email.js';
+import { routeRetractation, etatDelai } from './_lib/retractation.js';   // (26 déc.) « Renoncer au contrat ici » : 14 jours, consommateur
+import { depsRetractation } from './_lib/retractation-deps.js';
 import { verifierConfirmation, verifierMotDePasse, inventaire, lireProprietaire, noterJournal, mailSuppression, FENETRE_RECENTE_MS, MOT_CONFIRMATION } from './_lib/suppression-compte.js';
 import { effacerCompte } from './_lib/effacer-compte.js';
 import { lirePrevue, poserPrevue, retirerPrevue, arreterAbonnement, reprendreAbonnement, compteVide, mailDemande, jourLong, DELAI_GRACE_JOURS } from './_lib/suppression-differee.js';   // (13 nov., lot 51) 30 jours de grâce
@@ -1226,6 +1228,8 @@ async function abonnement(req, res) {
     // (24 déc., proposition 65) LA MENTION À CÔTÉ DE CHAQUE PRIX, lue dans public/legal/editeur.js (`tva`) : 'franchise'
     // (« TVA non applicable, art. 293 B du CGI ») ou 'ttc' — pas su ⇒ 'ttc', jamais une franchise devinée.
     mentionTva: mentionTvaDe(lues && lues.editeur),
+    // (26 déc.) « Renoncer au contrat ici » : montré pendant les 14 jours SEULEMENT ({ limite }), lu de SON abonnement ; sinon null.
+    retractation: (() => { if (!sub || acc.proprietaire) return null; const d = etatDelai(sub); return d.possible ? { limite: d.limite } : null; })(),
     passageCalculs,
     ok: true,
     voirComme: acc.voirComme || null,   // (23 déc.) la vue « client de ce plan » que le serveur applique, ou null
@@ -3420,6 +3424,9 @@ export default async function handler(req, res) {
   if (mode === 'affiliation') return (m === 'GET' || m === 'POST') ? routeAffiliation(req, res, depsAffiliation) : repondre(res, 405, { erreur: 'GET ou POST' });   // (23 déc.) tableau, codes, candidatures
   if (mode === 'partenaires') return (m === 'GET' || m === 'POST') ? partenairesAdmin(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'factures') return m === 'GET' ? factures(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
+  // (26 déc., art. L221-21) La rétractation en ligne d'un consommateur, 14 jours ; le remboursement reste le geste du propriétaire.
+  if (mode === 'retractation') return (m === 'GET' || m === 'POST') ? routeRetractation(req, res, m === 'POST' ? await lireCorpsJson(req) : null, depsRetractation({ utilisateurDe, accesDe, ligneDe, stripeApi, ecrireStatut, ligneDeLAbonnement,
+    prevenir: async (d) => { const p = await proprioAlertes().catch(() => null); if (p) await contexteVendeur.run({ owner: p }, () => sendPushToAll({ title: 'Une rétractation à rembourser', body: d.calcul ? `${(d.calcul.rendre / 100).toFixed(2).replace('.', ',')} €, sous 14 jours.` : 'Montant à calculer, sous 14 jours.', url: '/?tab=administration&onglet=demandes', cat: 'abonnement', tag: `retractation-${d.id}` })); } })) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'resilier') return m === 'POST' ? resilier(req, res, false) : repondre(res, 405, { erreur: 'POST seulement' });
   // (23 déc., Julien : « Oui, 1 à 3 mois ») La pause d'abonnement (api/_lib/pause-abonnement.js) : la même fonction, pas une 13e.
   // (24 déc., passage-1999) Le robot du passage a été montré jusqu'au bout : le serveur ne le rend plus (api/_lib/passage-calculs.js).

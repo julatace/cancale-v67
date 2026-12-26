@@ -58,6 +58,7 @@ export const VITAUX = new Set([
   'recu-premier', 'bienvenue-payee', 'offre-changee',   // cycle-mails.js : reçu de la 1re facture (accord au paiement), offre changée (train app 7)
   'essai-j3', 'renouvellement-j3', 'reprise-j3', 'essai-j3-resilie', 'essai-j1-resilie', 'essai-j1', 'essai-fini',
   'impaye-j0', 'impaye-j3', 'impaye-j7', 'impaye-apercu', 'carte-expire', 'resiliation',   // l'état de SON abonnement
+  'retractation',            // cycle-mails.js : l'accusé de réception d'une rétractation (L221-21)
   'renouvellement-annuel',   // cycle-mails.js : l'avis légal avant un renouvellement annuel (L215-1)
   'rappel-prelevement',      // rappel-prelevement.js (3 jours avant un prélèvement)
   'appareil-nouveau',        // appareil-nouveau.js (sécurité)

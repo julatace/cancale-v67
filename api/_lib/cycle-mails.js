@@ -205,6 +205,9 @@ export const MODELES = {
   // sans montant ; l'ancienne offre seulement si elle est sue (`p2sans`). Une clé par ÉVÉNEMENT Stripe (rejeu = rien).
   'offre-changee': { k: 'oc', bouton: 'c.gerer', action: 'portail', p2: 'oc.p2', p2sans: 'oc.p2nu', pied: 'abo', transactionnel: true, visuel: 'abonnement', sansMontant: 'oc.p1nu', parIntervalle: { month: 'oc.p1', year: 'oc.p1an', autre: 'oc.p1nu' } },
   'resiliation': { k: 'rs', bouton: 'c.garder', action: 'portail', p2: 'rs.p2', pied: 'abo', transactionnel: true, variante: 'rs.p1essai' , visuel: 'abonnement' },
+  // (26 déc.) L'ACCUSÉ DE RÉCEPTION D'UNE RÉTRACTATION (art. L221-21) : le contenu de la déclaration, la date et l'HEURE, le montant
+  // calculé (ou « sera calculé »). Support durable ; rien de facultatif (api/_lib/retractation.js).
+  'retractation': { k: 'rt', bouton: 'c.gerer', action: 'reprendre', p2: 'rt.p2', pied: 'abo', transactionnel: true, recap: ['nom', 'contrat', 'commande', 'recue', 'montant'], visuel: 'abonnement' },
   'essai-inactif': { k: 'in', bouton: 'c.ouvrir', action: 'app', p2: 'in.p2', pied: 'relance', semaine: true, desinscription: true , visuel: 'accueil' },
   'parti-j30': { k: 'p30', bouton: 'c.reprendre', action: 'reprendre', pied: 'relance', desinscription: true , visuel: 'accueil', chap: ['numeros'] },
   // (1er déc., lot mails-neuf) « Inscrit sans abonnement » : un compte créé qui n'a JAMAIS démarré d'essai
@@ -244,7 +247,7 @@ export const intervallePrix = (sub) => {
   const i = (it && it.price && it.price.recurring && it.price.recurring.interval) || (sub && sub.plan && sub.plan.interval) || '';
   return i === 'month' || i === 'year' ? i : null;
 };
-export function mailCycle(type, { langue = 'fr', date = null, montant = null, offre = 'VRM', mois = null, chiffres = null, semaine = null, essai = false, carte = null, lien = '', desinscription = '', intervalle = null, sansMontants = false, site = '', liste = null, ancienne = '' } = {}) {
+export function mailCycle(type, { langue = 'fr', date = null, montant = null, offre = 'VRM', mois = null, chiffres = null, semaine = null, essai = false, carte = null, lien = '', desinscription = '', intervalle = null, sansMontants = false, site = '', liste = null, ancienne = '', recap = null } = {}) {
   const M = MODELES[type];
   if (!M) return null;
   const L = langueMail(langue), T = (k, v) => tm(L, k, v);
@@ -268,7 +271,8 @@ export function mailCycle(type, { langue = 'fr', date = null, montant = null, of
   // « Pendant ton absence » : les lignes de « Ta semaine », seulement sur des chiffres sûrs — sinon AUCUN e-mail.
   if (M.semaine && !chiffresSurs(semaine)) return null;
   // (26 déc.) L'encadré de la date limite (L215-1) : le dernier jour AVANT le renouvellement, jamais le jour même.
-  const lignes = M.encadreLimite ? [[T(M.encadreLimite), dateMail(date - JOUR, L, { day: 'numeric', month: 'long', year: 'numeric' }), '']] : M.semaine ? lignesSemaine(semaine, L, { sansMontants: sansMontants === true }) : M.chiffres ? lignesChiffres(chiffres, L) : [];
+  if (M.recap && !(recap && recap.nom && recap.recue)) return null;
+  const lignes = M.recap ? M.recap.filter((k) => recap[k]).map((k) => [T('rt.l.' + k), String(recap[k]), '']) : M.encadreLimite ? [[T(M.encadreLimite), dateMail(date - JOUR, L, { day: 'numeric', month: 'long', year: 'numeric' }), '']] : M.semaine ? lignesSemaine(semaine, L, { sansMontants: sansMontants === true }) : M.chiffres ? lignesChiffres(chiffres, L) : [];
   const p2 = M.p2 ? (M.p2sans && /\{ancienne\}/.test(brut(M.p2)) && !vars.ancienne ? T(M.p2sans, vars) : T(M.p2, vars)) : '';
   if (M.p2 && /\{date\}/.test(brut(M.p2)) && !vars.date) return null;
   const piedTexte = M.pied === 'abo' ? T('c.piedAbo') : M.pied === 'essai' ? T('c.piedEssai') : M.pied === 'inscrit' ? T('c.piedInscrit') : M.pied === 'nouvelles' ? T('c.piedNouvelles') : T('c.piedRelance');
