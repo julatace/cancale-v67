@@ -8,7 +8,6 @@
 // Le dessin : src/natif/refonte-modifier.css.
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { Glyphe } from '../natif/icones.jsx';
 import { TITRE_MAX, DESCRIPTION_MAX } from '../modifierAnnonces.js';
 
 const Ligne = ({ nom, pour, compte = '', children }) => (
@@ -38,7 +37,7 @@ export function ArticleTiroir({ a, ini, cur, grille, plus, couleurs, chemin, fig
           return <figure key={p.url + i} className={'vmo-photo' + (sortie ? ' is-sortie' : '')} data-vmo-photo={i + 1}>
             <img src={p.url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}/>
             {possible ? <button type="button" className="vmo-croix" disabled={!sortie && cur.retirer != null} title={!sortie && cur.retirer != null ? tr('modif.photoUne') : undefined}
-              aria-label={tr(sortie ? 'modif.photoGarder' : 'modif.photoRetirer', { n: i + 1 })} aria-pressed={!!sortie} onClick={() => poser('retirer', sortie ? null : p.id)} data-vmo-retirer={i + 1}><Glyphe nom={sortie ? 'back' : 'close'} taille={12}/></button> : null}
+              aria-label={tr(sortie ? 'modif.photoGarder' : 'modif.photoRetirer', { n: i + 1 })} aria-pressed={!!sortie} onClick={() => poser('retirer', sortie ? null : p.id)} data-vmo-retirer={i + 1}><span aria-hidden="true">{sortie ? '+' : '×'}</span></button> : null}
           </figure>; })}
       </div>
     </section> : null}

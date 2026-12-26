@@ -35,3 +35,11 @@
 ## Ses captures de 18 h 14 – 18 h 44 (l'outil de référence) : à reprendre en noir
 - « Tâches N » en bas à droite : deux ronds par article (brouillon, mise en ligne), l'étape en clair (« Envoi de la photo 14/15 », « Après 4 brouillons », « Après 2 publications », « Fait »), barre 11/19, filtre par statut avec son nombre, « Annuler les N en attente » puis « Effacer les N terminées ».
 - « Modifier » : tiroir à droite, photos en grille avec × et « Ajouter », une ligne par champ (titre 70/100, description 467/2000, prix, catégorie, marque, taille, état, couleur), Annuler · Enregistrer.
+
+## « Modifier » en tiroir et favoris en tableau (branche `claude/ro-modifier`, ordinateur seul)
+- App : `src/agir/ModifierTiroir.jsx` (dessin) + `ModifierAnnonces.jsx` (valeurs, gardes, envoi inchangés) ; CSS `src/natif/refonte-modifier.css`. L'article reste entouré derrière (`data-vmo-ouverte`). Le téléphone garde sa feuille.
+- Panneau : bouton « Modifier » (une annonce choisie) ⇒ `modifierLire` (la page « Modifier » lue chez Vinted) puis `modifierCarte` ⇒ `modifierAnnonceVinted`, toutes ses gardes. Aucune règle neuve (`audit-modifier-tiroir`, `--prouve`).
+- Modifiable : titre, description, prix, taille, couleurs (liste lue), UNE photo retirée par enregistrement (jamais la première). Catégorie, marque, état : du texte. « Ajouter une photo » : l'extension ne sait pas le faire, donc pas montré.
+- Favoris : `src/messages/FavorisTableau.jsx` (app), `favorisGrandHtml` (panneau) : phrase, statut, reçue le, « ⋯ », période, barre flottante. Les mots d'état restent « Pas encore écrit / contacté », « Envoyé 18:04 » : « Répondu » serait faux (c'est nous qui écrivons).
+- Quota du Gratuit plus petit que le choix : avant, refus ENTIER (`refusSerieOffre`, choix de session du 21 déc., aucune phrase de Julien) ; le panneau demande « Continuer avec N ? », garde les N plus récents et rouvre la même confirmation ; le fond et le serveur comptent comme avant.
+- ⚠️ Deux `function` du même nom dans `vrm-badge.js` : la dernière gagne sans erreur (`node --check` muet). Chercher le nom avant d'en créer un.

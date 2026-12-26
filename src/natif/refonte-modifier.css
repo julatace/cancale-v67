@@ -36,8 +36,8 @@
   .vmo-photo { position: relative; margin: 0; aspect-ratio: 3 / 4; border-radius: 9px; overflow: hidden; background: var(--ro-2); }
   .vmo-photo:first-child { grid-column: span 2; grid-row: span 2; aspect-ratio: auto; min-height: 220px; }
   .vmo-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .15s; }
-  .vmo-photo.is-sortie img { opacity: .25; }
-  .vmo-croix { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 99px; background: rgb(10 10 11 / .78); color: #fff; cursor: pointer; }
+  .vmo-photo.is-sortie img { opacity: .25 !important; }
+  .vmo-croix { position: absolute; top: 6px; right: 6px; width: 24px !important; height: 24px !important; min-width: 0 !important; min-height: 0 !important; font: 500 15px/1 var(--n-police); padding: 0 !important; display: grid; place-items: center; border: 0; border-radius: 99px; background: rgb(10 10 11 / .78); color: #fff; cursor: pointer; }
   .vmo-croix::after { content: ""; position: absolute; inset: -6px; }
   .vmo-croix:hover:not(:disabled) { background: #000; }
   .vmo-croix:disabled { opacity: .35; cursor: default; }
@@ -105,13 +105,14 @@
   .vrm-main .vft-menu > summary::-webkit-details-marker { display: none; }
   .vrm-main .vft-menu > summary:hover, .vrm-main .vft-menu[open] > summary { background: var(--ro-3); color: var(--ro-t); }
   .vrm-main .vft-menu-liste { position: absolute; right: 0; top: 36px; z-index: 30; min-width: 210px; padding: 4px; border: 1px solid var(--ro-filet-2); border-radius: 10px; background: var(--ro-menu); box-shadow: 0 16px 48px rgb(0 0 0 / .5); }
-  .vrm-main .vft-menu-liste > :is(a, button) { display: flex; align-items: center; width: 100%; height: 36px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--ro-t); font: 400 13.5px/20px var(--n-police); text-decoration: none; text-align: left; cursor: pointer; }
-  .vrm-main .vft-menu-liste > :is(a, button):hover { background: var(--ro-3); }
+  .vrm-main .vft-menu-liste > :is(a, button) { display: flex; align-items: center; width: 100%; height: 36px; box-sizing: border-box; padding: 0 10px; border: 0 !important; border-radius: 7px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; font: 400 13.5px/20px var(--n-police) !important; text-decoration: none !important; text-align: left; justify-content: flex-start !important; cursor: pointer; }
+  .vrm-main .vft-menu-liste > :is(a, button):is(:hover, :focus-visible) { background: var(--ro-3) !important; }
   .vrm-main .vft-pied { margin: 0; padding: 12px 16px; border-top: 1px solid var(--ro-filet); font: 400 13px/18px var(--n-police); color: var(--ro-t3); }
   /* La barre flottante : rien de choisi et aucun envoi ⇒ elle n’est pas là. */
-  .vrm-main .vmf-barre[data-vft-flotte] { position: fixed !important; z-index: 60 !important; left: calc(50% + 116px) !important; right: auto !important; bottom: 24px !important; top: auto !important; translate: -50% 0; width: auto !important; margin: 0 !important; padding: 8px 8px 8px 18px !important; min-height: 0 !important; display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center !important; gap: 8px !important; border-radius: 14px !important; background: var(--ro-menu) !important; border: 1px solid var(--ro-filet-2) !important; box-shadow: 0 16px 48px rgb(0 0 0 / .55) !important; }
+  .vrm-main .vmf-barre[data-vft-flotte] { position: fixed !important; z-index: 60 !important; left: calc(50% + 116px) !important; right: auto !important; bottom: 24px !important; top: auto !important; translate: -50% 0; width: max-content !important; max-width: calc(100vw - 280px) !important; margin: 0 !important; padding: 8px 8px 8px 18px !important; min-height: 0 !important; display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center !important; gap: 8px !important; border-radius: 14px !important; background: var(--ro-menu) !important; border: 1px solid var(--ro-filet-2) !important; box-shadow: 0 16px 48px rgb(0 0 0 / .55) !important; }
+  .vrm-main .vmf-barre[data-vft-flotte] :is(.n-bouton, .n-bouton-bloc, .vmf-envoyer, .n-bouton-libelle, .vmf-env-lab) { white-space: nowrap !important; width: auto !important; max-width: none !important; flex: none !important; }
   .vrm-main .vmf-barre[data-vft-flotte="non"] { display: none !important; }
-  .vrm-main .vmf-barre[data-vft-flotte] .vmf-barre-sel { order: -2 !important; white-space: nowrap; margin-right: 8px; color: var(--ro-t) !important; }
+  .vrm-main .vmf-barre[data-vft-flotte] .vmf-barre-sel { order: -2 !important; flex: none !important; overflow: visible !important; max-width: none !important; width: auto !important; white-space: nowrap; margin-right: 8px; color: var(--ro-t) !important; }
   .vrm-main .vmf-barre[data-vft-flotte] .vmf-envoyer { order: -1 !important; }
 }
 }
