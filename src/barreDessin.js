@@ -19,7 +19,7 @@ export function signatureBarres(stockage) {
   } catch (_) { return ''; }
 }
 const ATTRS_SVG = ['viewBox', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'fill-rule', 'clip-rule'];
-let derniere = null;
+const dernieres = {};
 
 // La barre rendue (le <nav> de `BarreOnglets`) ⇒ ce que la forme d'attente sait redessiner. `null` si elle n'est pas lisible.
 export function lireBarreDessinee(nav, langue, barres = 'null') {
@@ -31,7 +31,7 @@ export function lireBarreDessinee(nav, langue, barres = 'null') {
     const svg = b.querySelector('.n-onglet-icone svg');
     const a = {};
     if (svg) for (const k of ATTRS_SVG) { const v = svg.getAttribute(k); if (v != null) a[k] = v; }
-    return { l: lib ? String(lib.textContent || '').trim() : '', t: b.getAttribute('data-nav-cible') || '', a, s: svg ? svg.innerHTML : '' };
+    return { l: lib ? String(lib.textContent || '').trim() : '', t: b.getAttribute('data-nav-cible') || b.getAttribute('data-espace-onglet') || '', a, s: svg ? svg.innerHTML : '' };
   });
   // Un libellé vide ou encore une clé (dictionnaire pas arrivé) : pas une barre à redessiner.
   if (cases.some((c) => !c.l || /^[a-z0-9]+(\.[a-zA-Z0-9]+)+$/.test(c.l))) return null;
@@ -41,15 +41,20 @@ export function lireBarreDessinee(nav, langue, barres = 'null') {
 // Écrit la copie si elle a changé (une écriture par changement, pas par rendu). Rend true si elle a été écrite.
 export function noterBarreDessinee(nav, langue, stockage = (typeof localStorage !== 'undefined' ? localStorage : null)) {
   if (!stockage) return false;
+  // (26 déc., chargement à sa place) La barre d'un ESPACE et celle du niveau 1 ont chacune leur copie : la forme d'attente redessine
+  // celle de l'écran qui s'ouvre, jamais l'autre remplacée d'un bloc ensuite.
+  const site = nav && typeof nav.getAttribute === 'function' ? nav.getAttribute('data-barre-espace') || '' : '';
+  if (nav && typeof nav.hasAttribute === 'function' && nav.hasAttribute('data-barre-attente')) return false;   // pas encore sue
+  const cle = CLE_BARRE_DESSIN + (site ? ':' + site : '');
   const sig = signatureBarres(stockage);
   if (!sig) return false;   // SES barres illisibles : rien de noté (la forme d'attente restera grise)
   const d = lireBarreDessinee(nav, langue, sig);
   if (!d) return false;
   let texte; try { texte = JSON.stringify(d); } catch (_) { return false; }
-  if (texte === derniere) return false;
+  if (texte === dernieres[cle]) return false;
   try {
-    if (stockage.getItem(CLE_BARRE_DESSIN) !== texte) stockage.setItem(CLE_BARRE_DESSIN, texte);
-    derniere = texte;
+    if (stockage.getItem(cle) !== texte) stockage.setItem(cle, texte);
+    dernieres[cle] = texte;
     return true;
   } catch (_) { return false; }
 }

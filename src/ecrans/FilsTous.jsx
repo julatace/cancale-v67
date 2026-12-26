@@ -316,6 +316,17 @@ function FilEbay({ x, onFerme, onEnvoye }) {
 // (23 déc., nouvelle navigation — un espace par site, Julien) `site` : un site IMPOSÉ ('vinted', 'ebay'…) — la liste ne montre que
 // ses conversations et la puce des sites disparaît (le filtre des comptes reste) ; absent : tous les sites, filtres visibles.
 // L'écran ne suppose jamais d'où il est ouvert (rond de la tête, onglet d'un espace, barre principale).
+// (26 déc., chargement à sa place) Combien de chiffres portait chaque vue la dernière fois sur cet appareil (une commodité d'affichage) :
+// pendant la lecture, la case du nombre est tenue VIDE à cette largeur (espaces d'un chiffre) — « Offres » et « Non lues » ne sont plus
+// poussées par « À répondre 3 ». La forme d'attente d'avant l'app lit la même clé (public/demarrage-titres.js).
+const CLE_CH_PILULES = 'vrm_msg_pilules_ch';
+let chVus = null;
+const chPilules = () => { if (!chVus) { try { chVus = JSON.parse(localStorage.getItem(CLE_CH_PILULES) || 'null') || {}; } catch (_) { chVus = {}; } } return chVus; };
+const noterChPilules = (vues) => {
+  const o = {}; for (const [k, , n] of vues) o[k] = n > 0 ? String(n).length : 0;
+  if (JSON.stringify(o) === JSON.stringify(chVus)) return;
+  chVus = o; setTimeout(() => { try { localStorage.setItem(CLE_CH_PILULES, JSON.stringify(o)); } catch (_) { /* rien */ } }, 0);
+};
 export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, rendreVinted, lireVinted, compteOnglet = '', pairesLues = true, onFavoris = null, site = '', ligneOffre = null }) {
   const baseKOFils = useBaseKO();   // (17 déc., etats-erreur #2176 — audit F4) « pas pu lire » se tait sous le bloc de panne
   React.useEffect(() => { chargerCssConversationV4(); }, []);   // (10 déc.) la feuille d'une conversation, demandée d'avance
@@ -694,8 +705,8 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
               Messages au 2e toucher : 0,3 s « vide » entre la copie et la liste). */}
           {/* (8 déc., cases-fixes-2) Des CLÉS : la même rangée des vues reste le même nœud quand la liste arrive, et l'attente ne
               devient pas la rangée des vues (React réutilisait son <div>, qui « remontait » de 50 px — banc cases-fixes, froid). */}
-          {chargement && !fils.length ? <><div key="vues" className="vg-ms-vues" data-msg-vues={vue}><Segmente forme="pilules" libelle={tr('verre2.msg.filtre')} valeur={vue} onChange={setVue} enAttente
-              options={[['toutes', tr('verre2.msg.toutes')], ['offres', tr('verre2.msg.offres')], ['nonlues', tr('verre2.msg.nonLues')]].map(([k, l]) => ({ cle: k, libelle: l, attrs: { 'data-msg-vue': k, 'aria-pressed': vue === k ? 'true' : 'false' } }))}/></div>
+          {chargement && !fils.length ? <><div key="vues" className="vg-ms-vues" data-msg-vues={vue}><Segmente forme="pilules" libelle={tr('verre2.msg.filtre')} valeur={vue} onChange={setVue}
+              options={[['toutes', tr('verre2.msg.toutes')], ['arepondre', tr('verre2.msg.aRepondre')], ['offres', tr('verre2.msg.offres')], ['nonlues', tr('verre2.msg.nonLues')]].map(([k, l]) => ({ cle: k, libelle: l, n: chPilules()[k] > 0 ? '\u2007'.repeat(Math.min(5, chPilules()[k])) : null, attrs: { 'data-msg-vue': k, 'aria-pressed': vue === k ? 'true' : 'false' } }))}/></div>
             {/* (25 nov., chargement propre) La liste en cours de lecture : des rangées de squelette à la place du mot « Lecture… ». */}
             <div key="lecture" data-fils-lecture=""><Attente forme="rangees" n={6} vignette={44}/></div></>
             : !fils.length ? (lbcNonLusSeuls ? <LbcNonLus n={lbcNonLusSeuls}/> : (aucunSite ? null : <div data-fils-vide={site || 'tous'} className="vrm-ms-rien" style={{ ...muted, padding: '12px 16px' }}>{tr(site === 'ebay' ? 'mclair.videEbay' : site === 'vinted' ? 'mclair.videVinted' : 'messages.aucuneConversationLue')}</div>))
@@ -707,7 +718,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                   aria-pressed reste posé à côté d'aria-checked (les bancs d'hier désignent la vue choisie par lui). */}
               <div key="vues" className="vg-ms-vues" data-msg-vues={vue}>
                 <Segmente forme="pilules" libelle={tr('verre2.msg.filtre')} valeur={vue} onChange={setVue}
-                  options={[['toutes', tr('verre2.msg.toutes'), null], ['arepondre', tr('verre2.msg.aRepondre'), nARepondreDe(filsCompte)], ['offres', tr('verre2.msg.offres'), nOffresDe(filsCompte)], ['nonlues', tr('verre2.msg.nonLues'), nNonLuesDe(filsCompte)]].map(([k, l, n]) => ({ cle: k, libelle: l, n: n || null, attrs: { 'data-msg-vue': k, 'aria-pressed': vue === k ? 'true' : 'false' } }))}/>
+                  options={[['toutes', tr('verre2.msg.toutes'), null], ['arepondre', tr('verre2.msg.aRepondre'), nARepondreDe(filsCompte)], ['offres', tr('verre2.msg.offres'), nOffresDe(filsCompte)], ['nonlues', tr('verre2.msg.nonLues'), nNonLuesDe(filsCompte)]].map(([k, l, n], i, tous) => { if (i === 0) noterChPilules(tous); return { cle: k, libelle: l, n: n || null, attrs: { 'data-msg-vue': k, 'aria-pressed': vue === k ? 'true' : 'false' } }; })}/>
               </div>
               {!filsMontres.length ? <div data-fils-filtre-vide={vue} className="vrm-ms-rien">{tr(vue === 'offres' ? 'verre2.msg.aucuneOffre' : vue === 'nonlues' ? 'verre2.msg.aucuneNonLue' : vue === 'arepondre' ? 'rac.prop.aucune' : 'msg.aucuneIci')}
                 {/* (23 déc., messages-design) Un état vide dit quoi faire : revenir à toutes les conversations (la vue seule change). */}
