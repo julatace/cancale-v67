@@ -982,6 +982,12 @@ function vrmVerifVisible(sel) {
   .grille5 li[data-coche] > .case5 { background: rgb(255 255 255/.92); }
   .carte5 img { background: var(--n-carte-2); }
   .grille5 .num5 { position: absolute; top: 4px; right: 4px; z-index: 1; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; min-width: 56px; justify-content: center; padding: 0 10px; border-radius: 10px; background: rgb(255 255 255/.92); color: #16181D; font: 700 14px/1 -apple-system, Inter, system-ui, sans-serif; text-decoration: none; }
+  .carte[data-grand] .num5-v { appearance: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 0; border-radius: 6px; font: 600 13px/18px Inter, -apple-system, system-ui, sans-serif; cursor: pointer; transition: color 160ms ease, background-color 160ms ease, box-shadow 160ms ease; }
+  .num5-v i { font-style: normal; font-weight: 500; font-size: 12px; } .num5-v svg { flex: 0 0 auto; color: #5EC8CF; }
+  .cel6 .num5-v { min-width: 64px; min-height: 32px; padding: 0 8px; background: transparent; color: var(--n-encre-2); box-shadow: inset 0 0 0 1px var(--n-filet, rgb(128 128 128 / .3)); }
+  .carte[data-grand] .grille5 .num5-v { min-height: 44px; color: var(--n-encre-2); }
+  .carte[data-grand] .num5-v:focus-visible, .carte[data-grand] .num5-v:active { color: var(--n-encre); background: rgb(94 200 207 / .14); box-shadow: inset 0 0 0 1.5px #5EC8CF; outline: none; }
+  @media (hover: hover) and (pointer: fine) { .carte[data-grand] .num5-v:hover { color: var(--n-encre); background: rgb(94 200 207 / .10); box-shadow: inset 0 0 0 1.5px #5EC8CF; } }
   .grille5 .num5 i { font-style: normal; font-weight: 500; font-size: 11px; opacity: .7; }
   .carte5 { appearance: none; border: 0; width: 100%; padding: 0; background: var(--n-carte-2); border-radius: 12px; overflow: hidden; text-align: left; color: var(--n-encre); cursor: pointer; display: grid; }
   .carte5 img, .carte5 .vig { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
@@ -5474,11 +5480,18 @@ function vrmVerifVisible(sel) {
   //    toujours là — le N° lu, sinon « N° — » (pas encore lu ou pas encore donné). Le toucher ouvre la fiche de CET article dans
   //    VRM (`annonce=<id>&numero=modifier`) : le N° se change là, par la règle de l'app (jamais un N° déjà servi, jamais un
   //    ancien « B », doublon par `cleNum`) — l'extension n'écrit JAMAIS un N° (ni la ligne `main`). Offre sans N° de VRM
-  //    (9,99 € : `numerosVrm` faux) ⇒ le N° lu seulement, sans lien (l'écran est fermé à cette offre). </num-tuile-regle>
+  //    (9,99 € : `numerosVrm` faux) ⇒ la case verrouillée, vers l'offre (<num-case-verrou>). </num-tuile-regle>
+  // (26 déc., Julien : « sur les articles […] attribuer une case avec un numéro VRM. Et si les gens cliquent dessus et sont à
+  //    l'abonnement à 9,99, ça leur propose d'upgrader ») <num-case-verrou> Offre lue SANS N° de VRM ⇒ la case est là, avec un
+  //    cadenas (et le N° déjà lu s'il existe) ; la toucher ouvre l'écran des offres, Pro choisi, et le tuto sur CET article.
+  //    Aucun N° n'est donné ni réservé ; offre pas lue ⇒ la case d'avant. </num-case-verrou>
+  const sansNum6 = () => { const o = offreE(); return !!(o && o.etat === 'lu' && o.droits && o.droits.numerosVrm === false); };
+  const numVerrou6 = (x) => `<button type="button" class="num5 num5-v" data-num-tuile="${esc(x.num || '')}" data-num-verrou="${esc(String(x.id || ''))}" data-offres-ouvrir="pro" data-offres-sujet="stock" data-offres-article="${esc(String(x.id || ''))}" aria-label="${esc((x.num ? 'N° ' + x.num + ' · ' : '') + TU('tu_num_case'))}"><i>N°</i>${x.num ? esc(x.num) : ''}<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="10" height="6.5" rx="1.2"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg></button>`;
+  let annNumCache = false;   // SON choix : la colonne « N° » verrouillée masquée (liste)
   function numTuile6(x) {
-    const o = offreE(); const sansNum = !!(o && o.etat === 'lu' && o.droits && o.droits.numerosVrm === false);
     const vu = x.num ? `<i>N°</i>${esc(x.num)}` : `<i>N°</i>—`;
-    if (sansNum || !/^\d{4,15}$/.test(String(x.id || ''))) return x.num ? `<span class="num5" data-num-tuile="${esc(x.num)}">${vu}</span>` : '';
+    if (sansNum6()) return numVerrou6(x);
+    if (!/^\d{4,15}$/.test(String(x.id || ''))) return x.num ? `<span class="num5" data-num-tuile="${esc(x.num)}">${vu}</span>` : '';
     return `<a class="num5" href="https://vrm.center/?tab=annonces&site=vinted&annonce=${encodeURIComponent(String(x.id))}&numero=modifier" target="_blank" rel="noopener" data-num-tuile="${esc(x.num || '')}" data-num-modifier="${esc(String(x.id))}" aria-label="${esc(TU(x.num ? 'nt_modifier' : 'nt_poser', { n: x.num || '' }))}">${vu}</a>`;
   }
   const debutN = (avecN, n) => (avecN ? (n ? plaque(n) : '<span class="sans-n" aria-hidden="true"></span>') : '');
@@ -5494,7 +5507,7 @@ function vrmVerifVisible(sel) {
   const COLS6 = ['prix', 'date', 'vues', 'favoris', 'statut', 'mini', 'achat', 'place'];
   // 5.410.2 (passe de finition) : des colonnes de LARGEUR FIXE — chaque rangée était sa propre grille, les valeurs
   // glissaient d'une ligne à l'autre et les en-têtes ne tombaient pas au-dessus de leur colonne.
-  const W6 = { prix: '76px', date: '148px', vues: '60px', favoris: '72px', statut: '150px', mini: '84px', achat: '84px', place: '140px' };
+  const W6 = { num: '84px', prix: '76px', date: '148px', vues: '60px', favoris: '72px', statut: '150px', mini: '84px', achat: '84px', place: '140px' };
   const W6V = { prix: '72px', date: '96px', transporteur: '156px', limite: '112px', statut: '216px', bordereau: '128px' };   // 5.545 : statut 216 px (« À vérifier · date limite passée » entier)
   const STATUTS5 = ['en_vente', 'brouillon', 'verification', 'masque', 'reserve', 'vendu', 'ferme', 'a_confirmer'];   // 5.748 : « En vérification » (Vinted la vérifie, lu)
   // ══ 5.691 (17 déc., `filtrestatut`) — LE FILTRE DE STATUT : RIEN DE COCHÉ D'OFFICE, LE MÊME SUR CHAQUE SITE ══════════════
@@ -6748,10 +6761,10 @@ function vrmVerifVisible(sel) {
         else { offreConf = null; offreEtat = { ok: false, texte: (r && r.raison) || TU('ra_ko') }; } }); });
   }
   let annStatut = 'en_vente', annVue = 'liste', annCols = new Set(COLS5_DEFAUT), annSel = new Set(), annCherche = '', annColsOuvert = false;
-  try { chrome.storage.local.get(['vrmPanneauAnnonces'], (g) => { try { void chrome.runtime.lastError; } catch (_) {} const v = g && g.vrmPanneauAnnonces; if (v && typeof v === 'object') { if (v.vue === 'grille' || v.vue === 'liste') annVue = v.vue; if (Array.isArray(v.cols)) annCols = new Set(v.cols.filter((c) => COLS6.includes(c))); } }); } catch (_) {}
-  const garderAnn = () => ranger({ vrmPanneauAnnonces: { vue: annVue, cols: [...annCols] } });
+  try { chrome.storage.local.get(['vrmPanneauAnnonces'], (g) => { try { void chrome.runtime.lastError; } catch (_) {} const v = g && g.vrmPanneauAnnonces; if (v && typeof v === 'object') { if (v.vue === 'grille' || v.vue === 'liste') annVue = v.vue; annNumCache = v.numCache === true; if (Array.isArray(v.cols)) annCols = new Set(v.cols.filter((c) => COLS6.includes(c))); } }); } catch (_) {}
+  const garderAnn = () => ranger({ vrmPanneauAnnonces: { vue: annVue, cols: [...annCols], ...(annNumCache ? { numCache: true } : {}) } });
   const celluleAnn = (x, c) => {
-    if (c === 'num') return x.num ? plaque(x.num) : '—';
+    if (c === 'num') return sansNum6() ? numVerrou6(x) : x.num ? plaque(x.num) : '—';
     if (c === 'prix') return esc(eurosL(x.prix));
     if (c === 'mini') return Number(x.mini) > 0 ? esc(eurosL(x.mini)) : '—';
     if (c === 'achat') return Number(x.achat) > 0 ? esc(eurosL(x.achat)) : '—';
@@ -6978,7 +6991,7 @@ function vrmVerifVisible(sel) {
     const vus = trier5(toutes.filter((x) => fsGarde(choisis, x.statut || 'a_confirmer') && (!q || String(x.titre).toLowerCase().includes(q) || String(x.num || '').toLowerCase() === q)), annTri);
     for (const id of [...annSel]) if (!toutes.some((x) => x.id === id)) annSel.delete(id);
     const nSel = [...annSel].length;
-    const cols = COLS6.filter((c) => annCols.has(c));
+    const verrou6 = sansNum6(), cols = [...(verrou6 && !annNumCache ? ['num'] : []), ...COLS6.filter((c) => annCols.has(c))];
     const site = (e && e.plateforme) || 'vinted';
     if (site === 'vestiaire') chargerVcSuppr6(false);
     if (site === 'leboncoin') chargerLbcRepub6(false);
@@ -7001,7 +7014,7 @@ function vrmVerifVisible(sel) {
     const outils = `<div class="barre5 barre6"><input type="search" class="cherche5" data-ann-cherche placeholder="${esc(TU('a_chercher'))}" aria-label="${esc(TU('a_chercher'))}" value="${esc(annCherche)}">${statutMenu}</div>`
       + (st ? '' : `<div class="val gris" data-statuts-pas-su>${esc(TU('a_statuts_pas_su'))}</div>`) + noteRevue5(a);
     const ligneN = `<div class="n6"><span data-ann-n="${vus.length}">${esc(TU(vus.length === 1 ? 'a_n_articles_1' : 'a_n_articles', { n: vus.length }))}</span><span class="n6-d"><span class="vu-seg vue5" role="group" aria-label="${esc(TU('a_vue'))}"><button type="button" data-ann-vue="liste" aria-pressed="${annVue === 'liste'}" aria-label="${esc(TU('a_liste'))}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button><button type="button" data-ann-vue="grille" aria-pressed="${annVue === 'grille'}" aria-label="${esc(TU('a_grille'))}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></button></span>`
-      + `<details class="cols5" data-ann-cols${annColsOuvert ? ' open' : ''}><summary>${esc(TU('a_colonnes'))}</summary><div class="cols5-l">${COLS6.map((c) => `<label><input type="checkbox" data-ann-col="${c}"${annCols.has(c) ? ' checked' : ''}> ${esc(TU('c5_' + c))}</label>`).join('')}</div></details></span></div>`;
+      + `<details class="cols5" data-ann-cols${annColsOuvert ? ' open' : ''}><summary>${esc(TU('a_colonnes'))}</summary><div class="cols5-l">${[...(verrou6 ? ['num'] : []), ...COLS6].map((c) => `<label><input type="checkbox" data-ann-col="${c}"${cols.includes(c) ? ' checked' : ''}> ${esc(TU('c5_' + c))}</label>`).join('')}</div></details></span></div>`;
     // 5.410 : supprimer sur Leboncoin — LA confirmation de l'app (recopiée dans le fond : titre, l'annonce, ce qui reste,
     //    « sans retour »), rendue par le fond lui-même ; « Oui, supprimer de Leboncoin » renvoie avec `sansRetour`.
     const cs = annConfirme && (annConfirme.k === 'supprimer' || annConfirme.k === 'republier_lbc') && annConfirme.conf ? annConfirme.conf : null;
@@ -7545,7 +7558,7 @@ function vrmVerifVisible(sel) {
     // (20 nov., intégration 5.410) Un menu Colonnes / Statut ouvert se ferme quand on touche ailleurs : resté ouvert, il
     // couvrait la colonne Statut et la table pendant « Changer le prix » ou « Publier sur… » (planche du panneau).
     if (!racine.__vrmMenusFerme) { racine.__vrmMenusFerme = true; racine.addEventListener('pointerdown', (e) => { racine.querySelectorAll('details.cols5[open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; }); }, true); }
-    racine.querySelectorAll('[data-ann-col]').forEach((c) => c.addEventListener('change', () => { const k = c.getAttribute('data-ann-col'); if (c.checked) annCols.add(k); else annCols.delete(k); garderAnn(); rendre(); }));
+    racine.querySelectorAll('[data-ann-col]').forEach((c) => c.addEventListener('change', () => { const k = c.getAttribute('data-ann-col'); if (k === 'num') annNumCache = !c.checked; else if (c.checked) annCols.add(k); else annCols.delete(k); garderAnn(); rendre(); }));
     racine.querySelectorAll('[data-ann-sel]').forEach((c) => c.addEventListener('change', () => { const k = c.getAttribute('data-ann-sel'); if (c.checked) annSel.add(k); else annSel.delete(k); rendre(); }));
     const t = racine.querySelector('[data-ann-tout]'); if (t) t.addEventListener('change', () => { racine.querySelectorAll('[data-ann-sel]').forEach((c) => { const k = c.getAttribute('data-ann-sel'); if (t.checked) annSel.add(k); else annSel.delete(k); }); rendre(); });
     const ch = racine.querySelector('[data-ann-cherche]'); if (ch) ch.addEventListener('input', () => { annCherche = ch.value; const pos = ch.selectionStart; rendre(); const n = carte.querySelector('[data-ann-cherche]'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (_) {} } });
@@ -7770,7 +7783,7 @@ function vrmVerifVisible(sel) {
     const lien = x.url ? String(x.url) : ici + '/items/' + encodeURIComponent(x.id);
     return `<div class="fiche5" data-fiche="a:${esc(x.id)}" role="region" aria-label="${esc(x.titre || '')}">`
       + (photos.length ? `<div class="ph5" data-photos="${photos.length}">${photos.map((u) => `<img src="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`).join('')}</div>` : '')
-      + `<div class="g5">${fait5('p_num', x.num || null, 'num')}${fait5('p_prix', Number(x.prix) > 0 ? eurosL(x.prix) : null, 'prix')}${fait5('p_mini', Number(x.mini) > 0 ? eurosL(x.mini) : null, 'mini')}${fait5('p_achat', Number(x.achat) > 0 ? eurosL(x.achat) : null, 'achat')}`
+      + `<div class="g5">${sansNum6() ? `<div class="f5" data-fait="num"><span>${esc(TU('p_num'))}</span><b>${numVerrou6(x)}</b></div>` : fait5('p_num', x.num || null, 'num')}${fait5('p_prix', Number(x.prix) > 0 ? eurosL(x.prix) : null, 'prix')}${fait5('p_mini', Number(x.mini) > 0 ? eurosL(x.mini) : null, 'mini')}${fait5('p_achat', Number(x.achat) > 0 ? eurosL(x.achat) : null, 'achat')}`
       + `${fait5('p_ecart', ecart5(x.prix, x.achat), 'ecart')}${fait5('p_taille', x.taille, 'taille')}${fait5('p_marque', x.marque, 'marque')}${fait5('p_etat', x.etat, 'etat')}`
       + `${fait5('p_depuis', x.jours != null ? TU('p_jours', { n: x.jours }) : null, 'depuis')}${fait5('p_favoris', x.favoris != null ? String(x.favoris) : null, 'favoris')}${fait5('p_vues', x.vues != null ? String(x.vues) : null, 'vues')}${fait5('p_place', x.place || null, 'place')}</div>`
       + (x.description ? `<p class="desc5" data-desc>${esc(x.description)}</p>` : '')
