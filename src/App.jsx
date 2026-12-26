@@ -19755,13 +19755,15 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
     if (!sitesLat.length) return null;
     const toutes = groupes.flatMap((g) => g.entrees); const prise = new Set();
     const prendre = (cle) => { const e = toutes.find((x) => x.cle === cle); if (!e || prise.has(cle)) return null; prise.add(cle); return e; };
-    const general = ['journee', 'garage', 'compta', 'emails'].map(prendre).filter(Boolean);
+    // Deux sites ou plus : la boîte de TOUS les sites reste à un clic (elle n'est dans aucun groupe de site). Un seul : son nombre sur SA ligne.
+    const general = ['journee', 'garage', 'compta', ...(sitesLat.length > 1 ? ['messages'] : []), 'emails'].map(prendre).filter(Boolean);
+    const messagesLu = sitesLat.length === 1 ? toutes.find((x) => x.cle === 'messages') : null;
     const dejaSite = (e) => { const id = e.attrs && (e.attrs['data-n1-site'] || e.attrs['data-onglet-site'] || e.attrs['data-groupe-sites']); return id && sitesLat.includes(id); };
     const melanges = new Set(['messages', 'favoris-ext', 'annonces', 'ventes', 'achats']);   // leurs onglets sont dans le groupe du site
     const parSite = sitesLat.map((site, i) => {
       const cur = espSite === site; const ouvert = cur || (plis[site] === undefined ? i === 0 : !plis[site]);
       return { titre: tr('onglets.site.' + site), cle: 'site-' + site, site, pli: { ouvert, basculer: () => poserPlis((v) => { const n = { ...v, [site]: ouvert }; try { localStorage.setItem('vrm_lat_plis', JSON.stringify(n)); } catch (_) {} return n; }) },
-        entrees: ongletsEspace(site).map((o) => ({ cle: 'esp-' + site + '-' + o.id, libelle: tr(o.cle), icone: <Icon name={o.icone} size={18}/>, nouveaux: <DiodeEspace site={site} onglet={o.id} place="lat"/>,
+        entrees: ongletsEspace(site).map((o) => ({ cle: 'esp-' + site + '-' + o.id, libelle: tr(o.cle), icone: <Icon name={o.icone} size={18}/>, nouveaux: o.id === 'messages' && messagesLu && messagesLu.nouveaux ? messagesLu.nouveaux : <DiodeEspace site={site} onglet={o.id} place="lat"/>, ...(o.id === 'messages' && messagesLu ? { pastille: messagesLu.pastille, libellePastille: messagesLu.libellePastille } : {}),
           onChoisir: () => { revenirSurOnglet(); allerEspace(site, o.id); }, attrs: { 'data-nav-entree': o.id, 'data-espace-onglet': o.id, 'data-espace-site': site } })) };
     });
     // Le « Plus » de chaque site (Comptes, Performances) : dans son groupe, sauf ses réglages (Paramètres → le site, dans le menu du compte).
@@ -19769,6 +19771,10 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
     const reste = groupes.map((g) => ({ ...g, entrees: g.entrees.filter((e) => !prise.has(e.cle) && !dejaSite(e) && !melanges.has(e.cle)) })).filter((g) => g.entrees.length);
     const sansTitre = reste.filter((g) => !g.titre).flatMap((g) => g.entrees);
     if (sansTitre.length) general.push(...sansTitre);
+    // « Comptes » et « Réglages <site> » (le « Plus » de l'espace) : Comptes dans les Outils, les réglages sur la roue du titre du groupe.
+    parSite.forEach((g) => { const o = (PLUS_ESPACE[g.site] || []).find((x) => x.id === 'reglages'); if (o) g.fin = { libelle: tr(o.cle), icone: <Icon name="gear" size={14}/>, onChoisir: () => { revenirSurOnglet(); allerEspace(g.site, 'reglages'); } }; });
+    const outilsLat = reste.find((g) => g.entrees.some((e) => e.cle === 'automatisations')) || reste.find((g) => g.titre);
+    if (outilsLat && !toutes.some((e) => e.cle === 'vintedaccounts')) outilsLat.entrees = [...outilsLat.entrees, { cle: 'vintedaccounts', libelle: tr('v4.pm.l.mes-comptes'), icone: <Icon name="users" size={18}/>, onChoisir: () => { revenirSurOnglet(); setTab('vintedaccounts'); }, attrs: { 'data-lat-comptes': '' } }];
     return [{ titre: tr('ro.general'), cle: 'general', entrees: general }, ...parSite, ...reste.filter((g) => g.titre)];
   })();
   const actifRefonte = espSite ? 'esp-' + espSite + '-' + espOnglet : actif;

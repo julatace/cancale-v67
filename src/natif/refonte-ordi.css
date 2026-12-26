@@ -28,6 +28,10 @@
   .n-laterale .n-laterale-pli:hover { color: var(--ro-t) !important; }
   .n-laterale .n-laterale-pli svg { transition: transform .2s; }
   .n-laterale .n-laterale-pli[aria-expanded="false"] svg { transform: rotate(-90deg); }
+  .n-laterale .n-laterale-pli-rang { display: flex; align-items: center; position: relative; }
+  .n-laterale .n-laterale-fin { position: absolute; right: 24px; top: 50%; transform: translateY(-42%); display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent; color: var(--ro-t3); cursor: pointer; }
+  .n-laterale .n-laterale-fin:hover { background: var(--ro-2); color: var(--ro-t); }
+  .n-laterale[data-n-reduite] .n-laterale-pli-rang { display: none !important; }
   .n-laterale .n-laterale-groupe { margin: 0 !important; gap: 1px !important; }
   .n-laterale[data-n-reduite] :is(.n-laterale-titre, .n-laterale-pli) { display: none !important; }
   .n-laterale .n-laterale-creer { border: 1px solid var(--ro-filet-2) !important; background: transparent !important; border-radius: 8px !important; font: 500 13px/18px var(--n-police) !important; color: var(--ro-t) !important; box-shadow: none !important; white-space: nowrap !important; padding-inline: 8px !important; }
