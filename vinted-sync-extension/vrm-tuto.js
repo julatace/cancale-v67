@@ -34,9 +34,18 @@
   };
 
   const ICONE = '<svg viewBox="0 0 48 48" width="40%" height="40%" style="margin-top:12%" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M17 8 6 14l4 9 5-2v19h18V21l5 2 4-9-11-6c-1 4-4 6-7 6s-6-2-7-6Z"/></svg>';
-  // L'empreinte : un cadre, un aplat, le numéro. Le filtre mange un peu d'encre et tremble le bord : la même usure aux trois endroits.
-  const empreinte = ([w, h]) => `<svg class="emp" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" data-tuto-numero="${NUMERO}"><g filter="url(#encre)"><rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${h * .11}" fill="none" stroke="#5EC8CF" stroke-width="${h * .055}"/><rect x="${h * .13}" y="${h * .13}" width="${w - h * .26}" height="${h * .74}" rx="${h * .05}" fill="#5EC8CF"/></g><text x="${w / 2}" y="${h / 2}" dy=".355em" text-anchor="middle" font-size="${h * .53}" font-weight="750" fill="#07191B">N° ${NUMERO}</text></svg>`;
-  const ENCRE = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="encre" x="-5%" y="-10%" width="110%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="2" seed="7" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -10 7.9" result="m"/><feTurbulence type="fractalNoise" baseFrequency=".16" numOctaves="1" seed="3" result="b"/><feDisplacementMap in="SourceGraphic" in2="b" scale="1.5" xChannelSelector="R" yChannelSelector="G" result="d"/><feComposite in="d" in2="m" operator="in"/></filter></svg>`;
+  // L'empreinte : un cadre, un aplat, le numéro. L'encre a manqué par endroits et les bords tremblent : tout est tracé (aucun filtre,
+  // qui coûterait des secondes au premier dessin) à partir d'une graine fixe, donc la même usure aux trois endroits.
+  const hasard = (g) => () => { g = (g * 16807) % 2147483647; return g / 2147483647; };
+  function bord(x, y, w, h, tremble, r) {   // un rectangle au bord irrégulier, coins à peine coupés
+    const p = [], c = h * .07, pas = h * .16, v = () => (r() - .5) * 2 * tremble, ligne = (x1, y1, x2, y2) => { const n = Math.max(2, Math.round(Math.hypot(x2 - x1, y2 - y1) / pas)); for (let i = 0; i < n; i++) p.push(`${(x1 + (x2 - x1) * i / n + v()).toFixed(2)} ${(y1 + (y2 - y1) * i / n + v()).toFixed(2)}`); };
+    ligne(x + c, y, x + w - c, y); ligne(x + w, y + c, x + w, y + h - c); ligne(x + w - c, y + h, x + c, y + h); ligne(x, y + h - c, x, y + c); return `M${p.join('L')}Z`;
+  }
+  const empreinte = ([w, h]) => {
+    const r = hasard(4711), t = h * .022, e = h * .06, cadre = bord(0, 0, w, h, t, r) + bord(e, e, w - 2 * e, h - 2 * e, t, r), plein = bord(h * .13, h * .13, w - h * .26, h * .74, t, r); let trous = '';
+    for (let i = 0; i < 95; i++) { const x = r() * w, y = r() * h, a = h * (.008 + r() * r() * .034); trous += `<ellipse cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" rx="${a.toFixed(2)}" ry="${(a * (.5 + r() * .7)).toFixed(2)}"/>`; }
+    return `<svg class="emp" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" data-tuto-numero="${NUMERO}"><mask id="m" maskUnits="userSpaceOnUse" x="-2" y="-2" width="${w + 4}" height="${h + 4}"><rect x="-2" y="-2" width="${w + 4}" height="${h + 4}" fill="#fff"/><g fill="#000">${trous}</g></mask><g mask="url(#m)" fill="#5EC8CF"><path fill-rule="evenodd" d="${cadre}"/><path d="${plein}"/></g><text x="${w / 2}" y="${h / 2}" dy=".355em" text-anchor="middle" font-size="${h * .53}" font-weight="750" fill="#07191B">N° ${NUMERO}</text></svg>`;
+  };
   // Le tampon, vu de face : pommeau, col, socle. Le socle couvre exactement l'empreinte, qui se pose dessous.
   const OUTIL = '<svg viewBox="0 0 108 132" width="108" height="132"><defs><linearGradient id="bois" x1="0" x2="1"><stop offset="0" stop-color="#2A2F36"/><stop offset=".32" stop-color="#565E68"/><stop offset=".6" stop-color="#343A42"/><stop offset="1" stop-color="#1A1D22"/></linearGradient><linearGradient id="socle" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B424B"/><stop offset=".12" stop-color="#2A2F36"/><stop offset="1" stop-color="#1B1F24"/></linearGradient></defs><g transform="translate(0 15.1) scale(1 .82)"><path d="M54 3c13 0 22 8 22 19 0 9-6 15-10 22-3 6-4 14-4 26H46c0-12-1-20-4-26-4-7-10-13-10-22C32 11 41 3 54 3Z" fill="url(#bois)" stroke="#4A515B" stroke-width="1"/><path d="M40 70h28l6 14H34Z" fill="url(#bois)" stroke="#4A515B" stroke-width="1"/></g><rect x="1.5" y="84" width="105" height="43" rx="3" fill="url(#socle)" stroke="#4F5762" stroke-width="1"/><rect x="2" y="122" width="104" height="5" rx="1.5" fill="#5EC8CF"/></svg>';
   // Un faux code-barres : des largeurs choisies pour l'œil, il ne code rien.
@@ -150,7 +159,7 @@
     const depuis = c.anims.length ? Number(c.anims[0].currentTime) || 0 : 0, S = c.S, F = FORMATS[nom];
     c.anims.forEach((a) => a.cancel()); c.anims = []; c.nom = nom; c.F = F;
     const calme = c.calme;
-    c.racine.innerHTML = `<style>${CSS}</style>${ENCRE}<section class="t" data-tuto-scene="${c.sujet}" data-format="${nom}" data-calme="${calme ? 1 : 0}" data-fin="0">
+    c.racine.innerHTML = `<style>${CSS}</style><section class="t" data-tuto-scene="${c.sujet}" data-format="${nom}" data-calme="${calme ? 1 : 0}" data-fin="0">
       <p class="lu">${esc(T('tu_exemple'))}. ${S.phrases.map(([k]) => esc(T(k))).join(' ')}</p>
       <header class="h"><span class="ex" data-tuto-exemple>${esc(T('tu_exemple'))}</span><button type="button" class="re" data-tuto-revoir tabindex="-1"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.8-4.1L2.5 5.6M2.5 2.4v3.2h3.2"/></svg>${esc(T('tu_revoir'))}</button></header>
       <div class="z" aria-hidden="true"><div class="s" style="width:${F.W}px;height:${F.H}px">${S.dessin(nom, F, c.art)}</div></div>
