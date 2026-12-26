@@ -34,12 +34,14 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   // ── F1 · le fond, exécuté avec ses gardes ─────────────────────────────────
   const corps = fonction(BG, 'lireClocheParPage'), pns = fonction(BG, 'pageNotificationsSure');
   dit(!!corps, 'F0 le fond a une lecture de la liste des notifications par la page (`lireClocheParPage`)');
-  const essai = async ({ budget = null, autre = false, page = { ok: true, fin: 'fin', lu: { pages: 3, plusHaute: 3, totalPages: 3 } } } = {}) => {
-    const j = { lectures: [], diag: [] };
+  const essai = async ({ budget = null, autre = false, cloche = null, page = { ok: true, fin: 'fin', lu: { pages: 3, plusHaute: 3, totalPages: 3 } } } = {}) => {
+    const j = { lectures: [], diag: [], req: [] };
     const ctx = vm.createContext({
       getStoredAccounts: async () => [{ vinted_user_id: '900111', domain: 'www.vinted.fr' }],
       gardeLecture: async () => budget, gardeStricte: async () => autre,
       pageNotifsConnue: async () => '', noterDiag: (x) => j.diag.push(x), wait: async () => {},
+      pauseLecture: () => 1, freinVinted: (x) => x === 403 || x === 429,
+      vintedPage: async (acc, m, u) => { j.req.push(m + ' ' + u); return cloche ? cloche(Number(/page=(\d+)/.exec(u)[1])) : { ok: false, status: 0 }; },
       lirePageVinted: async (acc, geste, d) => { j.lectures.push({ geste, d }); return page; },
     });
     if (!corps) return { j, r: null };
@@ -55,12 +57,17 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
     const l = j.lectures[0] || {};
     dit(j.lectures.length === 1 && l.geste === 'lireNotifs' && l.d && l.d.page === '/member/notifications' && l.d.recharger === true, 'F1c sinon UNE étape `lireNotifs` par la page, sur la page des notifications, rechargée', JSON.stringify(j.lectures));
     dit(r && r.ok === true && r.fin === 'fin' && r.totalPages === 3, 'F1d le résultat dit jusqu’où la liste a été lue', JSON.stringify(r)); }
+  // 5.806 (mesuré le 26 déc.) : la cloche par SA requête, depuis la page (`vintedPage`) ; l'ancienne lecture (la page ouverte) n'est plus que le repli.
+  { const { j, r } = await essai({ cloche: (p) => ({ ok: true, status: 200, json: { notifications: [{ id: 'n' + p }], pagination: { total_pages: 3 } } }) });
+    dit(r && r.ok && r.fin === 'fin' && r.pages === 3 && j.req.length === 3 && j.req.every((x) => /^GET https:\/\/api\.vinted\.fr\/inbox-notifications\/v1\/notifications\?page=\d+&per_page=20$/.test(x)) && !j.lectures.length, 'F1f la liste lue jusqu’à sa dernière page par la requête de la page, AUCUNE page ouverte', JSON.stringify({ r, j })); }
+  { const { j, r } = await essai({ cloche: () => ({ ok: false, status: 403 }) });
+    dit(r && !r.ok && r.code === 'pause' && j.req.length === 1 && !j.lectures.length, 'F1g un 403 arrête tout : ni page suivante, ni repli', JSON.stringify({ r, j })); }
   { const { r } = await essai({ page: { ok: false, rienParti: true, raison: 'La page n’est pas la bonne.' } });
     dit(r && r.ok === false && /page/.test(String(r.raison)), 'F1e une page pas lue ⇒ « pas lu », dit, jamais « fini »', JSON.stringify(r)); }
 
   // ── F2 · aucune requête de VRM ────────────────────────────────────────────
   const c = sansCommentaires(corps);
-  dit(!!c && !/\b(?:vintedGet|vintedSend|vintedPage|fetch|requeteVinted)\s*\(/.test(c), 'F2 aucune requête de VRM vers Vinted dans ce chemin (la page seule)');
+  dit(!!c && !/\b(?:vintedGet|vintedGetCookie|vintedSend|fetch|requeteVinted)\s*\(/.test(c) && !/vintedPage\(acc, '(?!GET')/.test(c), 'F2 aucune requête hors de la page, aucune écriture (vintedPage GET seulement)');
 
   // ── F3 · branchements ─────────────────────────────────────────────────────
   dit(/const ETAPES_LECTURE_FORM = new Set\(\[[^\]]*'lireNotifs'/.test(BG), 'F3a `lireNotifs` est une LECTURE (aucune file d’écriture, aucun geste appris)');

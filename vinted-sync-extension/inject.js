@@ -2047,7 +2047,7 @@ function livraisonDomicile(ex) {
     const origSend = XHR.prototype.send;
     const origSetHeader = XHR.prototype.setRequestHeader;
     XHR.prototype.open = commeNatif(function (method, url) {
-      try { this.__cancaleUrl = adresseReference(typeof url==='string'?url:String(url||'')); this.__cancaleMethod = method; } catch (_) {}
+      try { this.__cancaleUrl = adresseReference(typeof url==='string'?url:String(url||'')); this.__cancaleMethod = method; this.__vrmUrl = String(url || ''); } catch (_) {}
       return origOpen.apply(this, arguments);
     }, origOpen);
     XHR.prototype.setRequestHeader = commeNatif(function (name, value) {
@@ -2055,6 +2055,8 @@ function livraisonDomicile(ex) {
       return origSetHeader.apply(this, arguments);
     }, origSetHeader);
     XHR.prototype.send = commeNatif(function (bodyArg) {
+      // 5.806 (mesuré le 26 déc.) : une écriture de VRM porte les en-têtes de la page — `locale` partout, `platform` et `x-next-app` sur l'API.
+      if (this.__vrm) try { const v = commeLaPage(this.__vrmUrl, { headers: { accept: 'application/json, text/plain, */*' } }); if (v) for (const k of ['locale', 'platform', 'x-next-app']) if (v[1].headers[k]) origSetHeader.call(this, k, v[1].headers[k]); } catch (_) {}
       try {
         const url = this.__cancaleUrl || '';
         // Capte aussi le csrf/anon posé via setRequestHeader (déjà relayé plus

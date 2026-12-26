@@ -25604,7 +25604,7 @@ async function vintedPageFavori(acc, adresse, corps, options = {}) {
         return await new Promise((fin) => {
           let fait = false; const finir = (o) => { if (!fait) { fait = true; fin(o); } };
           try {
-            const x = new XMLHttpRequest();
+            const x = new XMLHttpRequest(); x.__vrm = 1;   // 5.806 : inject.js y ajoute les en-têtes de la page (locale, platform, x-next-app)
             x.open(meth, adr, true);
             x.withCredentials = true;
             x.timeout = delai || 30000;
@@ -43364,13 +43364,13 @@ async function vintedPagePhotoMsg(acc, adresse, corps, options = {}) {
           const fd = new FormData();
           fd.append('photo[type]', json.__photo.ptype || 'message');
           fd.append('photo[file]', new Blob([u8], { type: json.__photo.type || 'image/jpeg' }), json.__photo.nom || 'photo.jpg');
-          fd.append('photo[temp_uuid]', json.__photo.temp || '');
+          if (json.__photo.temp) fd.append('photo[temp_uuid]', json.__photo.temp);
           b = fd;
         } else { h['content-type'] = 'application/json'; b = JSON.stringify(json); }
         return await new Promise((fin) => {
           let fait = false; const finir = (o) => { if (!fait) { fait = true; fin(o); } };
           try {
-            const x = new XMLHttpRequest();
+            const x = new XMLHttpRequest(); x.__vrm = 1;   // 5.806 : inject.js y ajoute les en-têtes de la page (locale, platform, x-next-app)
             x.open('POST', adr, true);
             x.withCredentials = true;
             x.timeout = delai || 60000;
@@ -43440,14 +43440,16 @@ async function envoyerPhotosConversation(uid, a) {
     if (i > 0) await new Promise((ok) => setTimeout(ok, 800 + Math.round(Math.random() * 800)));
     const p = lu.photos[i]; let s = '';
     for (let k = 0; k < p.u8.length; k += 0x8000) s += String.fromCharCode.apply(null, p.u8.subarray(k, k + 0x8000));
-    const temp = uuidRecreer();
-    const rp = await vintedPagePhotoMsg(acc, '/api/v2/photos', { __photo: { b64: btoa(s), type: p.type, nom: `photo-${i + 1}.jpg`, temp, ptype } }, { timeoutMs: 60000 });
+    const rp = await vintedPagePhotoMsg(acc, '/api/v2/photos', { __photo: { b64: btoa(s), type: p.type, nom: `photo-${i + 1}.jpg`, ptype } }, { timeoutMs: 60000 });
     if (frein(rp)) return pauseDit(rp, `photo ${i + 1}`);
     if (!rp || rp.rienParti) return { accepte: false, rienParti: true, code: (rp && rp.sansPage === 'onglet') ? 'onglet-vinted' : (rp && rp.sansPage === 'compte') ? 'vinted-autre' : 'refus', raison: (rp && rp.raison) || `Photo ${i + 1} : rien n’est parti.` };
     const st = Number(rp.status) || 0;
     if (st >= 400 && st < 500) { noterDiag('photo_msg_televersement_' + st); return { accepte: false, rienParti: true, code: 'photo-refusee', raison: `Vinted a refusé la photo ${i + 1} (téléversement${st === 413 ? ', trop lourde' : ''}) : rien n’est parti. Essaie une autre photo.` }; }
     if (!rp.ok) return { accepte: false, rienParti: true, code: 'photo-refusee', raison: `La photo ${i + 1} n’a pas été prise par Vinted : rien n’est parti. Réessaie.` };
-    temps.push(tempPhotoReponse(rp.json, temp));
+    // 5.806 (mesuré le 26 déc., sa page ET l'outil de référence) : la photo d'un message part sans `temp_uuid` ; c'est Vinted qui le rend.
+    const tv = tempPhotoReponse(rp.json, '');
+    if (!tv) return { accepte: false, rienParti: true, code: 'photo-refusee', raison: `La photo ${i + 1} n’a pas été rendue par Vinted : rien n’est parti. Réessaie.` };
+    temps.push(tv);
   }
   // 4. LA réponse qui porte les photos (et SON texte).
   await new Promise((ok) => setTimeout(ok, 600 + Math.round(Math.random() * 900)));

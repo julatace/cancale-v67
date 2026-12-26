@@ -23,10 +23,10 @@ function fausseInjection(hote, { lang = 'fr', perf = [] } = {}) {
   w.document = { documentElement: Object.assign(noeud(), { lang }), scripts: [], cookie: '', readyState: 'complete', querySelector: () => null, querySelectorAll: () => [], addEventListener: rien, removeEventListener: rien, dispatchEvent: rien, createElement: noeud, getElementById: () => null, head: noeud(), body: noeud(), visibilityState: 'visible' };
   w.navigator = { userAgent: 'banc', language: 'fr-FR' }; w.history = { pushState: rien, replaceState: rien }; w.performance = { now: () => 0, getEntriesByType: () => perf.map((name) => ({ name })) };
   w.addEventListener = rien; w.removeEventListener = rien; w.dispatchEvent = rien; w.MutationObserver = class { observe() {} disconnect() {} }; w.CustomEvent = class { constructor(t, o) { this.type = t; this.detail = o && o.detail; } }; w.Event = w.CustomEvent; w.MessageChannel = class { constructor() { const p = () => ({ postMessage: (d) => postes.push(d), start: rien, addEventListener: rien, close: rien }); this.port1 = p(); this.port2 = p(); } };
-  w.postMessage = (d) => postes.push(d); w.XMLHttpRequest = class { open() {} send() {} setRequestHeader() {} addEventListener() {} getResponseHeader() { return ''; } };
+  w.postMessage = (d) => postes.push(d); const xhrs = []; w.XMLHttpRequest = class { constructor() { this.h = {}; xhrs.push(this); } open(m, u) { this.m = m; this.u = u; } send() {} setRequestHeader(k, v) { this.h[k] = v; } addEventListener() {} getResponseHeader() { return ''; } };
   w.fetch = async (u, o) => { partis.push({ url: String(u && u.url ? u.url : u), h: (o && o.headers) || {} , m: (o && o.method) || 'GET' }); return new Response('{"conversations":[],"pagination":{}}', { status: 200, headers: { 'content-type': 'application/json' } }); };
   vm.createContext(w); vm.runInContext(fs.readFileSync(path.join(EXT, 'inject.js'), 'utf8'), w);
-  return { w, partis, postes };
+  return { w, partis, postes, xhrs };
 }
 const VRM = { accept: 'application/json, text/plain, */*', 'x-csrf-token': 'jeton-banc-jeton-banc', 'x-anon-id': 'anon-banc' };
 const PAGE = { accept: '*/*', 'x-csrf-token': 'jeton-banc-jeton-banc', 'x-next-app': 'marketplace-web', platform: 'web', locale: 'fr-FR' };
@@ -50,6 +50,12 @@ const PAGE = { accept: '*/*', 'x-csrf-token': 'jeton-banc-jeton-banc', 'x-next-a
     dit(c.partis[0].url.startsWith('https://api.www.vinted.fr/') && c.partis[0].m === 'POST', 'H6. la page avait déjà parlé avant VRM (performance) : suivie aussi, une écriture comprise', c.partis[0]);
     await c.w.fetch('https://www.leboncoin.fr/api/x', { headers: VRM });
     dit(c.partis[1].url === 'https://www.leboncoin.fr/api/x' && !c.partis[1].h['x-next-app'], 'H7. un autre site : rien n’est changé', c.partis[1]);
+  });
+  await essaie('X', async () => {
+    const a = fausseInjection('www.vinted.fr'), env = (u, vrm) => { const x = new a.w.XMLHttpRequest(); if (vrm) x.__vrm = 1; x.open('POST', u); x.setRequestHeader('accept', 'application/json, text/plain, */*'); x.send('{}'); return x.h; };
+    const api = env('https://api.www.vinted.fr/messaging/main/conversations/x/replies', true), www = env('/api/v2/transactions/1/offers', true), page = env('/api/v2/x', false);
+    dit(api['x-next-app'] && api.platform === 'web' && api.locale === 'fr-FR' && www.locale === 'fr-FR' && !www['x-next-app'], 'X1 une écriture de VRM (XHR) porte les en-têtes mesurés : les trois sur l’API, `locale` seule sur www', { api, www });
+    dit(!page.locale, 'X2 un XHR de la PAGE n’est jamais touché', page);
   });
   console.log('\n── F. Le fond (background.js)');
   await essaie('F', async () => {

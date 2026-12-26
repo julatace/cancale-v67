@@ -154,7 +154,8 @@ function monter(o = {}) {
   f.ctx.compteOngletCapte = async () => ({ p: 'vinted', id: UID });
   f.ctx.lienVrmRobot = async () => ({ relie: true });
   let depuis = 0;
-  const visite = async () => { depuis = reqs.length; f.ctx.__decalage += 25 * 60000; await f.ctx.runActiveUnPassage(); await attendre(150); };
+  const calme = async () => { let n = -1, t = Date.now(); const fin = Date.now() + 12000; while (Date.now() < fin) { if (reqs.length !== n) { n = reqs.length; t = Date.now(); } else if (Date.now() - t > 450) return; await attendre(40); } };
+  const visite = async () => { depuis = reqs.length; f.ctx.__decalage += 25 * 60000; await f.ctx.runActiveUnPassage(); await calme(); };   // la visite est finie quand plus aucune requête ne part (les attentes sont au hasard depuis la 5.806)
   const pagesDe = (type) => reqs.slice(depuis).filter((x) => !x.jetee && x.chemin && x.chemin.startsWith(CH + '?') && new URL('https://x' + x.chemin).searchParams.get('type') === type).map((x) => Number(new URL('https://x' + x.chemin).searchParams.get('page')));
   const dressingLu = () => reqs.slice(depuis).some((x) => !x.jetee && /\/api\/v2\/wardrobe\//.test(String(x.chemin || '')));
   const rangees = (type) => ((((f.lignes[`harvest_${UID}_orders_${type}`] || {}).payload || {}).my_orders) || []);
