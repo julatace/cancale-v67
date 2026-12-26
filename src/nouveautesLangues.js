@@ -348,6 +348,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Prezzo abbassato per errore? Ripristinalo', 'Sotto il minimo, ÷10 o in perdita: un tocco.'],
     de: ['Preis versehentlich gesenkt? Zurücksetzen', 'Unter Mindestpreis, ÷10 oder mit Verlust: ein Tipp.'],
   },
+  'telephone-refonte': {
+    en: ['Listings and Sales redesigned on phone', 'One line at the top, one card per item, more items in view.'],
+    es: ['Anuncios y Ventas renovados en el móvil', 'Una línea arriba, una tarjeta por artículo, más artículos a la vista.'],
+    it: ['Annunci e Vendite rifatti sul telefono', 'Una riga in alto, una scheda per articolo, più articoli visibili.'],
+    de: ['Anzeigen und Verkäufe neu am Handy', 'Eine Zeile oben, eine Karte je Artikel, mehr Artikel sichtbar.'],
+  },
   'modifier-tiroir': {
     en: ['Edit: everything in a side panel', 'Photos, title, price, size, colour. On a computer.'],
     es: ['Editar: todo en un panel lateral', 'Fotos, título, precio, talla, color. En el ordenador.'],

@@ -68,5 +68,30 @@
   .n-v4a-feuille .n-af { padding: 0 16px !important; margin: 0 !important; }
   .n-v4a-feuille .n-af-titre { font: 600 14px/20px var(--n-police) !important; color: var(--ro-t2) !important; }
   .n-v4a-feuille .n-af-puce :is(.n-af-puce-t, .n-af-puce-n) { font-size: 14px !important; }
+
+  /* « Créer une nouvelle annonce » : la feuille entière au même dessin, les trois sources en tuiles encadrées, l'action au pouce. */
+  .n-feuille[data-ea-creer] { border-radius: 14px 14px 0 0 !important; background: var(--ro-page) !important; }
+  .n-feuille[data-ea-creer] :is(.n-feuille-croix, .n-feuille-croix > *) { border: 0 !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
+  .n-feuille[data-ea-creer] .na-frise-pas.is-ici, .n-feuille[data-ea-creer] .na-frise-pas.is-fait { background: var(--vrm-vif) !important; }
+  .n-feuille[data-ea-creer] .na-frise-pas.is-ici::before, .n-feuille[data-ea-creer] .na-frise-pas.is-ici::after { background: var(--vrm-vif) !important; }
+  .n-feuille[data-ea-creer] .n-groupe-carte { border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; background: var(--ro-1) !important; box-shadow: none !important; }
+  .n-feuille[data-ea-creer] .n-groupe-carte:has(> .na-sources) { border: 0 !important; background: none !important; }
+  .n-feuille[data-ea-creer] .na-sources { gap: 8px !important; }
+  .n-feuille[data-ea-creer] .na-source { border: 1px solid var(--ro-filet-2) !important; border-radius: 10px !important; background: var(--ro-1) !important; box-shadow: none !important; }
+  .n-feuille[data-ea-creer] .na-source:active { border-color: var(--vrm-vif) !important; background: var(--vrm-vif-fond) !important; }
+  .n-feuille[data-ea-creer] .na-source-ic { border-radius: 8px !important; background: var(--ro-2) !important; box-shadow: none !important; }
+  .n-feuille[data-ea-creer] .n-bouton { border-radius: 8px !important; }
+  .n-feuille[data-ea-creer] .n-bouton:not([data-n-variante="plein"]):not([data-n-variante="texte"]) { border: 1px solid var(--ro-filet-2) !important; background: transparent !important; box-shadow: none !important; }
+
+  /* L'impression (papier, tampons). */
+  .vrm-fs[data-impr-papier-feuille] { border-radius: 14px 14px 0 0 !important; background: var(--ro-page) !important; border-top: 1px solid var(--ro-filet-2) !important; }
+  .vrm-fs[data-impr-papier-feuille] .vrm-fs-titre { font: 700 20px/26px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-fs[data-impr-papier-feuille] .vrm-fs-croix, .vrm-fs[data-impr-papier-feuille] .vrm-fs-croix-rond { border: 0 !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
+  .vrm-fs[data-impr-papier-feuille] .vrm-impr-papier { border: 1px solid var(--ro-filet-2) !important; border-radius: 10px !important; background: var(--ro-1) !important; box-shadow: none !important; }
+  .vrm-fs[data-impr-papier-feuille] .vrm-impr-papier:active { border-color: var(--vrm-vif) !important; background: var(--vrm-vif-fond) !important; }
+  .vrm-fs[data-impr-papier-feuille] .vrm-impr-papier-dit { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-fs[data-impr-papier-feuille] .vrm-etiq-tuile { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
+  .vrm-fs[data-impr-papier-feuille] .vrm-etiq-tuile[data-coche="1"] { border-color: var(--vrm-vif) !important; background: var(--vrm-vif-fond) !important; }
+  .vrm-fs[data-impr-papier-feuille] .vrm-etiq-tuile[data-coche="1"] .vrm-etiq-diode { background: var(--vrm-vif) !important; }
 }
 }
