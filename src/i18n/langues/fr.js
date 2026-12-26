@@ -373,6 +373,7 @@ import ecran_avis_clients from './fr/avisClients.js';   // (1er déc.) avis de v
 import ecran_formule_annuelle from './fr/formuleAnnuelle.js';
 import ecran_abonnement_pause from './fr/abonnementPause.js';   // (23 déc.) la pause d'abonnement, le prix gelé
 import ecran_abonnement_montee from './fr/abonnementMontee.js';   // (24 déc.) l'offre du dessus, l'annuel, la prolongation, la mention TVA
+import ecran_apercu_prorata from './fr/apercuProrata.js';   // (26 déc.) ce que tu paies en changeant d'offre
 import ecran_essentiel_extension from './fr/essentielExtension.js';   // (24 déc.) 9,99 € Vinted = l'extension seule
 import ecran_fin_essai from './fr/finEssai.js';   // (24 déc.) l'île de fin d'essai, l'aperçu de l'app complète dans l'extension
 import ecran_calculs_offre from './fr/calculsOffre.js';   // (23 déc.) sommes hors offre, bots d'achat
@@ -380,7 +381,9 @@ import ecran_passage_calculs from './fr/passageCalculs.js';   // (24 déc.) le r
 import ecran_voir_comme from './fr/voirComme.js';   // (23 déc.) « Voir comme »
 import ecran_comptes_confiance from './fr/comptesConfiance.js';   // (24 déc.) e-mail, pannes, économie de données, import reconnu
 import ecran_offres_detail from './fr/offresDetail.js';   // (23 déc.) le détail des offres et le comparatif
+import ecran_cartes_offres from './fr/cartesOffres.js';   // (26 déc.) les cartes d'offres
 import ecran_offres_2025 from './fr/offres2025.js';   // (19 déc.) offres 20 / 25   // (1er déc.) formule annuelle « 2 mois offerts »
+import retractation26 from './fr/retractation.js';   // (26 déc.) la rétractation en ligne
 import ecran_ameliorations27 from './fr/ameliorations27.js';   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
 import ecran_alertesGroupees from './fr/alertesGroupees.js';   // (30 nov.) les alertes d'Aujourd'hui en une ligne
 import ecran_sites_soignes from './fr/sitesSoignes.js';   // (28 nov.) les pages des sites soignées
@@ -967,7 +970,7 @@ export default {
   "auth.pied": "Aucun mot de passe Vinted demandé.",
   "auth.point1.texte": ", dans le bon ordre, avec leur bordereau.",
   "auth.point1.titre": "Tes colis du jour",
-  "auth.point2.texte": " : Vinted, Leboncoin, eBay et Vestiaire au même endroit.",
+  "auth.point2.texte": " : Vinted ou eBay, les deux avec Elite.",
   "auth.point2.titre": "Vendu ici, à retirer ailleurs",
   "auth.point3.texte": ", prêts pour l’URSSAF, mois par mois.",
   "auth.point3.titre": "Tes chiffres",
@@ -2872,16 +2875,17 @@ export default {
   ...ecran_une_question,
   ...ecran_avis_clients,
   ...ecran_formule_annuelle,
-  ...ecran_offres_2025,
+  ...ecran_offres_2025, ...retractation26,
   ...ecran_abonnement_pause,
   ...ecran_abonnement_montee,
+  ...ecran_apercu_prorata,
   ...ecran_essentiel_extension,
   ...ecran_fin_essai,
   ...ecran_calculs_offre,
   ...ecran_passage_calculs,
   ...ecran_voir_comme,
   ...ecran_comptes_confiance,
-  ...ecran_offres_detail,
+  ...ecran_cartes_offres, ...ecran_offres_detail,
   ...ecran_ameliorations27,
   ...ecran_alertesGroupees,
   ...ecran_sites_soignes,

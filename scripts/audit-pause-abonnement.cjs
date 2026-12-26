@@ -366,12 +366,12 @@ const form = (s) => { const o = {}; for (const [k, v] of new URLSearchParams(s |
     const avecArticle = [];
     for (const fic of ['compte.js', ...fs.readdirSync(path.join(RACINE, 'api', '_lib')).filter((x) => x.endsWith('.js')).map((x) => path.join('_lib', x))]) {
       const t = fs.readFileSync(path.join(RACINE, 'api', fic), 'utf8').replace(/\/\/.*$/gm, '');
-      for (const m of t.matchAll(/\('POST', `subscriptions\/[\s\S]*?\);/g)) if (/\bitems\s*:/.test(m[0])) avecArticle.push(fic + ' ' + m[0].slice(0, 80));
+      for (const m of t.matchAll(/\('POST', `subscriptions\/[\s\S]*?\);/g)) if (/\bitems\s*:|\.\.\.parametresMontee/.test(m[0])) avecArticle.push(fic + ' ' + m[0].slice(0, 80));
     }
     // (23 déc., lancement) Le changement d'offre confirmé vit dans api/_lib/changement-offre.js (`appliquerChangement`,
     // appelé par la route `changer-plan`) : c'est LUI, et lui seul, qui change l'article.
     const srcCh = fs.readFileSync(path.join(RACINE, 'api', '_lib', 'changement-offre.js'), 'utf8').replace(/\/\/.*$/gm, '');
-    dit(avecArticle.length === 1 && /^_lib\/changement-offre\.js/.test(avecArticle[0]) && /items: \[\{ id: actuel\.articleId, price: cible\.prixId/.test(srcCh)
+    dit(avecArticle.length === 1 && /^_lib\/changement-offre\.js/.test(avecArticle[0]) && /parametresMontee\(\{ articleId: actuel\.articleId, prixId: cible\.prixId/.test(srcCh)
       && /appliquerChangement\(\{/.test(src),
       'Z6 un seul appel du serveur change l’article d’un abonnement : le changement d’offre qu’il a confirmé', JSON.stringify(avecArticle));
   });

@@ -19,7 +19,7 @@ import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // chaque appel sortant a un délai
 
 // Rend 'exige' | 'offert' | null (pas su).
-export async function lireAccesBase({ url, cle, fetcher = fetchAvecDelai } = {}) {
+export async function lireAccesBase({ url, cle, fetcher = fetchAvecDelai, strict = false } = {}) {
   if (!url || !cle) return null;
   let r;
   try {
@@ -29,6 +29,7 @@ export async function lireAccesBase({ url, cle, fetcher = fetchAvecDelai } = {})
   let j;
   try { j = await r.json(); } catch (_) { return null; }
   if (!Array.isArray(j)) return null;
+  if (strict && !(j[0] && ['0', '1'].includes(String(j[0].valeur)))) return null;   // (26 déc.) ouvrir des droits demande la ligne LUE
   // Même règle que la base (vrm_acces) : seul '1' exige l'abonnement.
   return j.length && j[0] && String(j[0].valeur == null ? '0' : j[0].valeur) === '1' ? 'exige' : 'offert';
 }

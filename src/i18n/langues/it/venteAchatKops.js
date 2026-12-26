@@ -5,6 +5,6 @@ export default {
   "vak.prix.incertain": "Importo incerto su Kops",
   "vak.prix.absent": "Importo non letto su Kops",
   "vak.prix.lot": "Lotto: prezzo da inserire",
-  "vak.cache.offre": "Acquisti Kops nascosti ({n}): piano Tutto VRM",
+  "vak.cache.offre": "Acquisti Kops nascosti ({n}): piano Pro",
   "vak.cache.pasSu": "Acquisti Kops nascosti ({n}): piano non letto",
 };

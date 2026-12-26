@@ -2841,7 +2841,7 @@ async function handleApp(req, res) {
     // leurs réglages et leur passage (`crmreglages`, `crmregler`, `crmpasser`) suivent `automatismes` ; les fiches acheteurs,
     // l'historique d'un acheteur, écrire, les avis et les litiges restent le CRM (19,99 €).
     const crmAutomatisme = ['crmreglages', 'crmregler', 'crmpasser'].includes(action) && pCrm.plan && droitsDuPlan(pCrm.plan).automatismes === true;
-    if (pCrm.plan && droitsDuPlan(pCrm.plan).crm !== true && !crmAutomatisme) { res.status(403).json({ ok: false, reason: 'offre-crm', error: 'Le CRM est dans l’offre Tout VRM (19,99 €). Change d’offre dans Paramètres → Compte et abonnement → Abonnement.' }); return; }
+    if (pCrm.plan && droitsDuPlan(pCrm.plan).crm !== true && !crmAutomatisme) { res.status(403).json({ ok: false, reason: 'offre-crm', error: 'Le CRM est dans l’offre Pro (19,99 €). Change d’offre dans Paramètres → Compte et abonnement → Abonnement.' }); return; }
   }
   // (23 déc., lot ebay-gestion — Julien : « 9,99, c'est toutes les automatisations sans IA » ; « ni les analyses ») LES ANALYSES
   // eBay (courbe d'une annonce, temps de réponse, statistiques) : Tout VRM (19,99 €) et plus — `droitsDuPlan(plan).compta`, la
@@ -2850,7 +2850,7 @@ async function handleApp(req, res) {
     const accC = await accesDeRequete(req);
     const pC = accC ? await planServeur(owner, { proprietaire: accC.proprietaire, obligatoire: accC.obligatoire }) : null;
     if (!pC || pC.pasSu) { res.status(503).json({ ok: false, reason: 'pas-su', error: "Je n'ai pas pu lire ton offre : rien n'a été lu. Réessaie dans un instant." }); return; }
-    if (pC.plan && droitsDuPlan(pC.plan).compta !== true) { res.status(403).json({ ok: false, reason: 'offre-compta', error: 'Les analyses sont dans l’offre Tout VRM (19,99 €). Change d’offre dans Paramètres → Compte et abonnement → Abonnement.' }); return; }
+    if (pC.plan && droitsDuPlan(pC.plan).compta !== true) { res.status(403).json({ ok: false, reason: 'offre-compta', error: 'Les analyses sont dans l’offre Pro (19,99 €). Change d’offre dans Paramètres → Compte et abonnement → Abonnement.' }); return; }
   }
   // (21 déc. soir, Julien : « oui eBay aussi à 20 € ») eBAY DANS L'OFFRE : Tout VRM seul (`plateformeDansOffre`, la même règle
   // que l'extension et l'écran). Hors offre, rien de neuf ne part (connexion, publication, prix, promotions, messages…) ;

@@ -780,3 +780,71 @@
 }
 @media (max-width:360px){.fl-tel{width:244px}}
 .av-film-attente{min-height:720px}
+
+/* ══ REFONTE DU 26 DÉC. (Julien : « un truc comme ça, en noir avec le bleu ») ═══════════════════════════════════════
+   Tout est centré, fin, carré (rayon 10), sur un fond à fins points ; les titres en deux temps (la fin en italique, plus douce) ;
+   une vraie vue de l'app sous le titre ; un seul accent, le bleu-vert, pour l'action. */
+.av{--vif:#5EC8CF;--sur-vif:#08181A;--vif-fond:rgb(94 200 207 / .13);--serif:"Instrument Serif","Iowan Old Style",Palatino,Georgia,serif;--accent:var(--vif)}
+.av .av-h2 em,.av .av-h1-suite{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:-.02em;color:var(--gris)}
+.av .av-h2 em{font-size:1.1em}
+.av .av-h2{font-size:clamp(34px,4.2vw,56px);line-height:1.06;letter-spacing:-.035em}
+.av .av-tete{max-width:820px;margin-left:auto;margin-right:auto;text-align:center}
+.av .av-tete .av-chapo{margin-left:auto;margin-right:auto}
+.av .av-btn:not(.av-btn-neutre):not(.neutre){border-radius:9px}
+
+/* Le haut */
+.av .av-hero{padding-top:56px;overflow:visible}
+.av .av-hero:before{content:"";position:absolute;z-index:-1;inset:-64px 0 auto;height:760px;pointer-events:none;background:radial-gradient(circle,rgb(255 255 255 / .16) 1px,transparent 1.4px) 50% 0/22px 22px;-webkit-mask-image:radial-gradient(56% 70% at 50% 30%,#000,transparent);mask-image:radial-gradient(56% 70% at 50% 30%,#000,transparent)}
+.av .av-hero-grille{display:flex;flex-direction:column;align-items:center;gap:56px;min-height:0;padding-top:0}
+.av .av-hero-texte{align-items:center;text-align:center;max-width:980px}
+.av .av-hero .av-h1{font-size:clamp(46px,7vw,92px);line-height:1.02;letter-spacing:-.045em}
+.av .av-vrm{color:inherit}
+.av .av-h1-suite{display:block;font-size:1.06em}
+.av .av-hero .av-actions,.av .av-hero .av-risque,.av .av-marques{justify-content:center}
+.av .av-hero .av-prix-ligne{align-items:center}
+.av .av-prix-puis{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:2px 18px;font-size:14px;color:var(--gris)}
+.av .av-prix-puis b{font-weight:500;color:var(--gris)}
+.av .av-prix-puis small{flex-basis:100%;font-size:13px}
+.av .av-marques{border-top:0;padding-top:0}
+.av .av-scene{width:100%;max-width:1120px;padding:0}
+.av .av-scene-plateau{display:block;position:relative;width:100%}
+.av .av-fenetre{display:block;border:1px solid var(--filet);border-radius:12px;overflow:hidden;background:var(--fond2);-webkit-mask-image:linear-gradient(#000 62%,transparent 100%);mask-image:linear-gradient(#000 62%,transparent 100%)}
+.av .av-fenetre .av-ecran{display:block;border-radius:0;max-height:none}
+.av .av-fenetre img{display:block;width:100%;height:auto}
+.av-fenetre-barre{display:flex;align-items:center;gap:7px;height:42px;padding:0 16px;border-bottom:1px solid var(--filet);position:relative}
+.av-fenetre-barre i{width:10px;height:10px;border-radius:50%;background:#34343A}
+.av-fenetre-barre b{position:absolute;left:50%;transform:translateX(-50%);padding:3px 44px;border-radius:6px;background:var(--fond);border:1px solid var(--filet);font-size:12.5px;line-height:18px;font-weight:500;color:var(--gris)}
+.av .av-scene .av-tel-haut{position:absolute;right:28px;left:auto;top:96px;width:232px;max-width:232px;margin:0;border-radius:34px;padding:6px;box-shadow:0 0 0 1px var(--filet),0 30px 60px -20px rgb(0 0 0 / .9)}
+.av .av-scene .av-tel-haut .av-ecran{border-radius:28px}
+.av .av-scene .av-legende{margin-top:-28px;position:relative}
+@media (max-width:759px){
+  .av .av-hero{padding-top:28px}
+  .av .av-hero-grille{gap:36px}
+  .av .av-fenetre{display:none}
+  .av .av-scene .av-tel-haut{position:relative;right:auto;top:auto;width:min(264px,72vw);max-width:none;margin:0 auto}
+  .av .av-scene .av-legende{margin-top:14px}
+}
+
+/* Les sections */
+.av .cf{margin-top:48px}
+.av .av-etapes{gap:16px}
+.av .av-etapes:before{display:none}
+.av .av-etapes li{padding:24px;border:1px solid var(--filet);border-radius:10px;background:#111113}
+.av .av-etapes .n{width:38px;height:38px;border-radius:8px;font-size:17px;background:var(--vif-fond);color:var(--vif);box-shadow:none}
+.av .av-etapes h3{margin-top:18px;font-size:19px}
+.av .av-etapes p{font-size:15px;max-width:none}
+.av .av-actions-etapes{justify-content:center}
+.av .av-besoin{margin-left:auto;margin-right:auto;max-width:760px}
+.av .av-besoin>summary{justify-content:center}
+.av .av-confiance-tuile{border-radius:10px;background:#111113}
+.av .av-confiance-lien{text-align:center}
+.av .av-offres{display:block;margin-top:0;max-width:none}
+.av .av-comparer,.av .av-temps{border:1px solid var(--filet);border-radius:10px;background:#111113}
+.av .av-comparer{margin-top:40px}
+.av .av-comparer-cadre{overflow:visible}
+.av .av-prix-pied{margin-left:auto;margin-right:auto;text-align:center;align-items:center}
+.av .av-faq-grille{display:block;max-width:860px}
+.av .av-faq-grille>.av-h2{text-align:center;margin-bottom:36px}
+.av .av-fin-plaque{position:relative;isolation:isolate;overflow:hidden;border-radius:12px;border:1px solid var(--filet);background:#111113}
+.av .av-fin-plaque:before{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(circle,rgb(255 255 255 / .14) 1px,transparent 1.4px) 50% 0/22px 22px;-webkit-mask-image:radial-gradient(60% 90% at 50% 40%,#000,transparent);mask-image:radial-gradient(60% 90% at 50% 40%,#000,transparent)}
+@media (max-width:759px){.av .av-etapes li{padding:20px;grid-template-columns:38px minmax(0,1fr);gap:4px 16px}.av .av-etapes h3{margin-top:6px}.av .cf{margin-top:28px}}

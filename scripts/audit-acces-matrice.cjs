@@ -80,7 +80,7 @@ function monde() {
   const m = B.monde(), base = m.fetch;
   Object.assign(m, { vinted: [], essais: {}, quotas: {}, ligneKO: new Set(), monteeKO: false, moteur: [] });
   const acces = (id) => {
-    if (id === B.PROP) return true;
+    if (id === B.PROP || m.obligatoire === false) return true;
     const a = m.abos[id], e = m.essais[id];
     if (e && Date.parse(e.debut) <= Date.now() && Date.now() < Date.parse(e.fin)) return true;
     if (!a) return false;
@@ -91,6 +91,7 @@ function monde() {
     const qui = m.jetons[String(h.Authorization || h.authorization || '').replace('Bearer ', '')];
     const corps = () => { try { return JSON.parse(o.body || '{}'); } catch (_) { return {}; } };
     const owner = (/owner=eq\.([0-9a-f-]{36})/.exec(u) || [])[1];
+    if (u.includes('/rest/v1/vrm_reglages?cle=eq.abonnement_obligatoire')) return m.reglageKO ? rep('<html>522</html>', 522) : rep([{ valeur: m.obligatoire === false ? '0' : '1' }]);
     if (u.includes('/rpc/vrm_acces_pour')) return rep(acces(corps().u));
     if (u.includes('/rpc/vrm_acces')) return qui ? rep({ obligatoire: m.obligatoire, proprietaire: qui.id === B.PROP, acces: acces(qui.id), lecture: true }) : rep({}, 401);
     if (u.includes('/rpc/vrm_compte_offre_prendre')) return rep(1);
@@ -103,7 +104,19 @@ function monde() {
     if (u.includes('/rest/v1/abonnements') && meth === 'GET' && (m.ligneKO.has(owner) || (qui && m.ligneKO.has(qui.id)))) return rep('<html>522</html>', 522);
     if (u.startsWith('https://api.stripe.com/v1/prices?')) { const k = (/lookup_keys\[\]=([a-z_]+)/.exec(u) || [])[1]; const p = Object.keys(CLES).find((x) => CLES[x] === k); return rep({ data: p ? [prix(p)] : [] }); }
     const s = /v1\/subscriptions\/([^/?]+)$/.exec(u);
-    if (s && meth === 'POST') { const np = new URLSearchParams(o.body || '').get('items[0][price]'); if (np) { if (m.monteeKO) return rep({ error: { message: 'Your card was declined.' } }, 402); m.subs[s[1]].items.data[0].price = prix(np.replace('price_', '')); return rep(m.subs[s[1]]); } }
+    if (s && meth === 'POST') { const np = new URLSearchParams(o.body || '').get('items[0][price]'); if (np) { // (26 déc., ro-prorata) la FORME de Stripe : une carte refusée sous `pending_if_incomplete` rend 200 + `pending_update` (rien appliqué).
+      if (m.monteeKO) return rep({ ...m.subs[s[1]], pending_update: { expires_at: T + 82800 }, latest_invoice: { id: 'in_refusee', status: 'open', hosted_invoice_url: 'https://invoice.stripe.com/i/banc' } }); m.subs[s[1]].items.data[0].price = prix(np.replace('price_', '')); return rep(m.subs[s[1]]); } }
+    if (/v1\/invoice_payments/.test(u)) return rep({ data: [{ id: 'inpay_1', status: 'open', payment: { type: 'payment_intent', payment_intent: { id: 'pi_1', status: 'requires_payment_method' } } }] });
+    if (/v1\/invoices\/in_refusee\/void/.test(u)) { m.annulee = true; return rep({ id: 'in_refusee', status: 'void' }); }
+    // Les calendriers (descente prévue) : lus, créés depuis l'abonnement, puis leurs phases posées.
+    const lc = /v1\/subscription_schedules(?:\/([^/?]+))?(?:\?.*)?$/.exec(u);
+    if (lc && (lc[1] || meth === 'POST')) {
+      const P = new URLSearchParams(o.body || ''); m.cal = m.cal || {};
+      if (!lc[1]) { const id = 'sub_sched_remise', de = P.get('from_subscription'); m.subs[de].schedule = id; m.cal[id] = { id, subscription: de, status: 'active', current_phase: { start_date: T - JOUR, end_date: T + 20 * JOUR }, phases: [{ start_date: T - JOUR, end_date: T + 20 * JOUR, items: [{ price: m.subs[de].items.data[0].price.id }] }] }; return rep(m.cal[id]); }
+      const cal = m.cal[lc[1]]; if (!cal) return rep({ error: { message: 'No such schedule' } }, 404);
+      if (meth === 'POST' && P.get('phases[1][items][0][price]')) cal.phases = [cal.phases[0], { start_date: T + 20 * JOUR, items: [{ price: P.get('phases[1][items][0][price]') }], metadata: {} }];
+      return rep(cal);
+    }
     const c = /v1\/subscription_schedules\/([^/?]+)\/release/.exec(u);
     if (c) { for (const x of Object.values(m.subs)) if (x.schedule === c[1]) x.schedule = null; return rep({ id: c[1], status: 'released' }); }
     return base(url, o);
@@ -117,7 +130,7 @@ function client(m, plan, site, plus = {}) {
   m.jetons[j] = { id, email: `client${n}@exemple.test`, email_confirmed_at: '2026-12-01T00:00:00Z' };
   const c = { id, j, n, compte: String(700000 + n) };
   if (plan) c.sub = m.subs[`sub_${n}`] = { id: `sub_${n}`, object: 'subscription', customer: `cus_${n}`, status: 'active', current_period_end: T + 20 * JOUR, items: { data: [{ id: `si_${n}`, quantity: 1, price: prix(plan) }] },
-    metadata: { owner: id, cgv_version: '2026-12-24.10', ...(CLES[plan] ? { vrm_plan: plan } : {}), ...(site ? { vrm_plateforme_solo: site } : {}) }, ...(plus.sub || {}) };
+    metadata: { owner: id, cgv_version: '2026-12-26.11', ...(CLES[plan] ? { vrm_plan: plan } : {}), ...(site ? { vrm_plateforme_solo: site } : {}) }, ...(plus.sub || {}) };
   return c;
 }
 const essai = (plan, plateforme) => ({ plan, plateforme, debut: new Date(Date.now() - 3600e3).toISOString(), fin: new Date(Date.now() + 40 * 3600e3).toISOString() });
@@ -271,13 +284,16 @@ const importer = (f) => import('file://' + path.join(RACINE, f));
     await webhook({ type: 'customer.subscription.deleted', objet: { ...c.sub, status: 'canceled' }, created: T + 10 });
     dit(JSON.stringify({ ...m.abos[c.id], maj: 0 }) === avant, 'T4 le même événement en double ne change rien');
   }
-  { // T5 : montée payée ⇒ ouverte avant le webhook ; T6 : montée refusée ⇒ rien d'ouvert, la descente levée est dite.
+  { // T5 : montée payée ⇒ ouverte avant le webhook ; T6 : montée refusée ⇒ rien d'ouvert, la descente prévue est REMISE (26 déc.).
     const c = await abonne('extension', 'vinted');
     const r = await appel({ method: 'POST', mode: 'changer-plan', headers: H(c), corps: { plan: 'pro', cgv: true } });
     dit(r.code === 200 && r.corps.effet === 'immediat' && await demande(c, 'filigrane', 'vinted'), 'T5 9,99 → 19,99 payé : ouvert tout de suite, sans attendre le webhook', JSON.stringify(r.corps));
     const c2 = await abonne('pro', 'vinted', { sub: { schedule: 'sub_sched_banc' } });
+    m.cal = { sub_sched_banc: { id: 'sub_sched_banc', subscription: c2.sub.id, status: 'active', current_phase: { start_date: T - JOUR, end_date: T + 20 * JOUR }, phases: [{ start_date: T - JOUR, end_date: T + 20 * JOUR, items: [{ price: 'price_pro' }] }, { start_date: T + 20 * JOUR, items: [{ price: 'price_extension' }], metadata: {} }] } };
     m.monteeKO = true; const r2 = await appel({ method: 'POST', mode: 'changer-plan', headers: H(c2), corps: { plan: 'illimite', cgv: true } }); m.monteeKO = false;
-    dit(r2.code === 502 && r2.corps.descenteAnnulee === true && !(await demande(c2, 'plateforme', 'ebay')), 'T6 montée refusée par la banque : rien d’ouvert, et le changement prévu annulé est dit', JSON.stringify(r2.corps));
+    const remise = m.cal.sub_sched_remise;
+    dit(r2.code === 402 && r2.corps.descenteRemise === true && m.annulee === true && !(await demande(c2, 'plateforme', 'ebay')), 'T6 montée refusée par la banque : rien d’ouvert, la facture annulée', JSON.stringify(r2.corps));
+    dit(!!remise && c2.sub.schedule === remise.id && remise.phases.length === 2 && remise.phases[1].items[0].price === 'price_extension', 'T6b … et la descente qu’il avait demandée est de nouveau prévue', JSON.stringify(remise || r2.corps));
   }
   { // T7 : changement de site ⇒ les portes suivent ; un second changement avant 30 jours est refusé.
     const c = await abonne('pro', 'vinted');
@@ -314,6 +330,27 @@ const importer = (f) => import('file://' + path.join(RACINE, f));
     const r = await appel({ method: 'POST', mode: 'permis', headers: H(g), corps: { sorte: 'auto', site: 'vinted', compte: g.compte, plan: 'illimite', proprietaire: true, plateforme: 'ebay' } });
     dit(r.corps.ok === false && r.corps.plan === 'gratuit', 'T10 un plan écrit dans la demande n’ouvre rien', JSON.stringify(r.corps));
   }
+  { // T12 (26 déc., promesses n° 2) : abonnement PAS exigé (réglage à 0, la production) ⇒ un abonné ou un essai n'a JAMAIS moins qu'un
+    // compte sans abonnement, porte par porte ; son offre reste dite (`planPaye`) et ses annonces IA payées restent.
+    const ob = await importer('api/_lib/offres-serveur.js'), oublier = () => { if (ob.oublierAccesBase) ob.oublierAccesBase(); pv.oublierPlans(); ab.oublierAcces(); };
+    m.obligatoire = false; oublier();
+    const rang = { '-': 0, x: 0, '?': 1, q: 2, o: 3 };
+    const sans = (await jouer(client(m, null))).R, moins = [], dits = [];
+    for (const s of ['essai-999-vinted', 'essai-1999-ebay', '999-vinted', '999-ebay', '1999-vinted', '1999-ebay', '2499', 'impaye', 'resilie-paye']) {
+      const { R, x } = await jouer(await poser(m, webhook, s));
+      for (const k of Object.keys(sans)) if (rang[R[k]] < rang[sans[k]]) moins.push(`${s} ${k} : ${R[k]} au lieu de ${sans[k]}`);
+      const veut = /999-|^999/.test(s) && !/1999/.test(s) ? 'extension' : s === '2499' ? 'illimite' : 'pro';
+      if (!x || x.plan !== null || x.planPaye !== veut || (/ebay/.test(s) && !(x.plateformeSolo && x.plateformeSolo.id === 'ebay'))) dits.push(`${s} : ${JSON.stringify(x && { plan: x.plan, paye: x.planPaye, pf: x.plateformeSolo })}`);
+      if (/^(999|1999|2499)/.test(s) && R['ia.annonce'] !== 'o') dits.push(s + ' : ses annonces IA');
+    }
+    dit(!moins.length, 'T12 réglage à 0 : aucune porte plus fermée pour un abonné que pour un compte sans abonnement', moins.slice(0, 12).join(' · ') + (moins.length > 12 ? ` … (${moins.length})` : ''));
+    dit(!dits.length, 'T12b … et l’app sait toujours quelle offre est payée', dits.join(' · '));
+    m.obligatoire = true; oublier();
+    const c = await abonne('extension', 'vinted');
+    const sienne = async () => { oublier(); const r = await pv.regleDuVendeur(c.id); return !!r && r.plan === 'extension'; };   // les moteurs de fond n'ont pas l'accès du vendeur : ils LISENT le réglage
+    m.reglageKO = true; const ferme = !(await demande(c, 'filigrane', 'vinted')) && await sienne(); m.reglageKO = false; const lu1 = await sienne(); oublier();
+    dit(ferme && lu1 && !(await demande(c, 'filigrane', 'vinted')), 'T12c réglage à 1, ou pas lu : les droits de SON offre, comme décidé');
+  }
   console.log(`${ko ? '❌' : '✅'} audit-acces-matrice : ${ok} vert(s), ${ko} rouge(s) (${SITUATIONS.length} situations × ${Object.keys(MATRICE).length} lignes)`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.error('❌ audit-acces-matrice : le banc a cassé —', e && e.stack || e); process.exit(1); });
@@ -327,6 +364,8 @@ function muter() {
     ['un vieil événement écrase le récent', C, rem('if (avant && !provisoire && Number(avant.evenement_ts) > evenementTs)', 'if (false)')],
     ['la montée payée attend le webhook', C, rem('await ecrireStatut(u.id, ligneDeLAbonnement(ch.sub', 'if (0) await ecrireStatut(u.id, ligneDeLAbonnement(ch.sub')],
     ['le Gratuit reçoit les automatisations', R, rem("return q ? Object.freeze({ ok: true, quota: q, raison: null }) : Object.freeze({ ok: false, quota: null, raison: 'plan' });", 'return Object.freeze({ ok: true, quota: q || null, raison: null });')],
+    ['un abonné bridé quand VRM est ouvert à tous', R, rem("&& base === 'offert'; }", '&& false; }')],
+    ['tout ouvert sur un réglage pas lu', R, rem("&& base === 'offert'; }", "&& base !== 'jamais'; }")],
     ['9,99 € ouvre les fiches acheteurs, le stock et la compta', R, (t) => t.replace('crm: PLAN_PRO,', 'crm: PLAN_EXTENSION,').replace('stock: PLAN_PRO,', 'stock: PLAN_EXTENSION,').replace('calculs: PLAN_PRO,', 'calculs: PLAN_EXTENSION,')],
     ['9,99 € et 19,99 € ouvrent les deux sites', R, rem('return p === plateformeExtension(plan.plateforme);', 'return true;')],
     ['l’impayé garde l’accès sans fin', R, rem('maintenant - d < IMPAYE_ACCES_MS', 'true')],

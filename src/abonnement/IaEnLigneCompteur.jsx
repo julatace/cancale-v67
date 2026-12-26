@@ -15,7 +15,7 @@ import { iaAuBout, LimiteIa } from './IaHorsOffre.jsx';   // (26 déc.) à la li
 import { iaOuverte } from './porteIa.js';   // (23 déc., parcours 9,99 €) la porte unique de l'IA (iaPermise)
 
 const euros = (micro) => (Number.isFinite(micro) ? monnaie(micro / 1e6) : '—');
-const fraction = (c) => (c && Number.isFinite(c.utilise) && Number.isFinite(c.total) ? `${c.utilise}/${c.total}` : '—');
+const fraction = (c) => (c && Number.isFinite(c.utilise) && Number.isFinite(c.total) ? `${Math.min(c.utilise, c.total)}/${c.total}` : '—');
 
 export function IaEnLigneCompteur({ entetes }) {
   const [etat, setEtat] = React.useState(undefined);

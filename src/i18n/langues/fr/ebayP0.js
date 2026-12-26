@@ -43,7 +43,7 @@ export default {
   "ebp0.rupture.envoi": "Envoi à eBay…",
   "ebp0.rupture.passu": "eBay ne l’a pas dit.",
   "ebay.cx.err.trop-de-comptes": "Ton offre s’arrête à 5 comptes eBay.",
-  "ebay.cx.err.trop-de-comptes.geste": "Déconnecte un compte, ou passe à Tout VRM.",
+  "ebay.cx.err.trop-de-comptes.geste": "Déconnecte un compte, ou passe à Pro.",
   "ebay.cx.err.un-seul-compte": "Un seul compte eBay pour l’instant.",
   "ebay.cx.err.un-seul-compte.geste": "Garde ton premier compte : réessayer n’y changera rien."
 };
