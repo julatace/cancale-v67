@@ -652,6 +652,113 @@
   .vrm-main .vrm-statistiques-premium :is(.vrm-cv-vide, .vrm-sv-annul-mois, .vrm-cv-pq > summary, .vrm-cv p, .vrm-sv-notes-pied) { font: 400 13px/19px var(--n-police) !important; }
   .vrm-main .n-arg-v4 .n-bouton-icone-seule[data-arg-v4-plus] { margin-bottom: 2px !important; }
 
+  .vrm-main .v2-stats-ligne { padding-bottom: 16px !important; }
+  .vrm-main .n-ps > .n-colonnes > .n-colonne:is(:has([data-pt-bloc]), :has(> [data-ps-bloc="activite"]), :has(> [data-ps-bloc="journal-vide"]), :has(> [data-ps-bloc="mieux"])) { grid-column: 1 / -1 !important; }
+  .vrm-main .n-ps > .n-colonnes > .n-colonne > p, .vrm-main .n-ps > .n-colonnes > p { max-width: none !important; margin: 0 !important; padding: 13px 16px !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .n-ps > .n-colonnes > .n-colonne:has(> p) { grid-column: 1 / -1 !important; max-width: none !important; }
+  .vrm-main .n-ps { --n-graphe-barre: var(--ro-c1) !important; --n-graphe-barre-fort: var(--ro-c1) !important; }
+  .vrm-main [data-espace="argent"] .n-segmente-choix .n-segmente-libelle * { color: inherit !important; }
+  .vrm-main [data-espace="argent"] .n-segmente { justify-self: start !important; align-self: flex-start !important; flex: 0 1 auto !important; }
+  .vrm-main .vrm-statistiques-premium .vrm-cv .vrm-cv-carte, .vrm-main .vrm-statistiques-premium .vrm-cv [class*="vrm-cv-porte"] { background: var(--ro-1) !important; border: 1px solid var(--ro-filet) !important; border-radius: 8px !important; box-shadow: none !important; }
+  .vrm-main .vrm-statistiques-premium .vrm-cv > button, .vrm-main .vrm-statistiques-premium .vrm-cv > details > summary { font: 500 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; padding-inline: 0 !important; }
+  .vrm-main .vrm-statistiques-premium .n-carte-action { align-self: flex-start !important; margin-top: -6px !important; }
+  .vrm-main .vrm-statistiques-premium .n-arg-sc { padding: 0 !important; margin: 0 !important; }
+  .vrm-main .n-dg-ordi { margin-bottom: 0 !important; }
+  .vrm-main .n-ps-courbe .n-courbe-plein { background: var(--ro-c1) !important; border-radius: 3px 3px 0 0 !important; }
+  /* ── 10 · LES VOLETS OUVERTS (dépenses, porte-monnaie, trésorerie), « PRIX QUI MARCHE » ── */
+  .vrm-main .vrm-attente-pret > [data-espace="argent"] { padding: 0 !important; }
+  .vrm-main :is(.vrm-compta-repli, [data-espace="argent"]) :is(.vrm-set-groupe, .vrm-set-liste) { background: transparent !important; box-shadow: none !important; border-radius: 12px !important; }
+  .vrm-main .vrm-compta-groupe { border: 1px solid var(--ro-filet) !important; padding: 0 !important; overflow: hidden !important; }
+  .vrm-main .vrm-compta-groupe .vrm-compta-groupe { border: 1px solid var(--ro-filet) !important; }
+  .vrm-main .vrm-compta-groupe:has(> .vrm-compta-groupe), .vrm-main .vrm-compta-groupe:has(> div > .vrm-compta-groupe) { border: 0 !important; border-radius: 0 !important; overflow: visible !important; }
+  .vrm-main .vrm-compta-groupe > .vrm-set-liste { border-width: 1px 0 0 !important; border-color: var(--ro-filet) !important; border-radius: 0 !important; }
+  .vrm-main .vrm-compta-groupe > .vrm-set-liste:first-child { border-top: 0 !important; }
+  .vrm-main .vrm-compta-groupe > :is(h3, h4, .vrm-set-titre, .vrm-set-groupe-titre) { font: 600 14px/20px var(--n-police) !important; padding: 12px 16px !important; margin: 0 !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-compta-groupe .vrm-set-ligne { padding: 8px 16px !important; min-height: 48px !important; }
+  .vrm-main .vrm-pm-case { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 8px !important; box-shadow: none !important; }
+  .vrm-main [data-espace="argent"] .vrm-seg[data-segment]:not(.vrm-platform-tabs) { background: transparent !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; padding: 2px !important; box-shadow: none !important; flex: 0 0 auto !important; width: auto !important; }
+  .vrm-main [data-espace="argent"] .vrm-seg[data-segment]:not(.vrm-platform-tabs) > .vrm-seg-btn { background: transparent !important; box-shadow: none !important; border: 0 !important; border-radius: 6px !important; color: var(--ro-t2) !important; font: 500 13px/18px var(--n-police) !important; padding: 0 12px !important; min-height: 32px !important; height: 32px !important; }
+  .vrm-main [data-espace="argent"] .vrm-seg[data-segment]:not(.vrm-platform-tabs) > .vrm-seg-btn[aria-pressed="true"] { background: var(--ro-3) !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-compta-carte { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 8px 0 !important; }
+  .vrm-main .vrm-compta-carte .vrm-compta-phrase { font: 400 13.5px/20px var(--n-police) !important; max-width: none !important; padding: 0 !important; color: var(--ro-t2) !important; }
+  .vrm-main .vrm-compta-repli-corps > .vrm-surface { padding: 0 !important; border: 0 !important; }
+  .vrm-main .vrm-compta-sous-replis { border-radius: 12px !important; }
+  .vrm-main [data-argent-vue] :is(.vrm-bilan-ligne, .vrm-pm-ligne, .vrm-tc-rangee) { border-top: 1px solid var(--ro-filet) !important; padding-block: 9px !important; min-height: 48px !important; box-sizing: border-box !important; font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-main [data-argent-vue] :is(.vrm-bilan-ligne, .vrm-pm-ligne, .vrm-tc-rangee) :is(b, strong) { font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-main [data-argent-vue] .vrm-tc-rangee small, .vrm-main [data-argent-vue] .vrm-tc-rangee span > span { font-size: 12.5px !important; line-height: 18px !important; }
+  .vrm-main .vrm-tc-titre { font: 600 13.5px/20px var(--n-police) !important; }
+  .vrm-main .argcd-budget { display: flex !important; align-items: flex-end !important; gap: 8px !important; margin: 10px 0 0 !important; }
+  .vrm-main .argcd-budget-l { flex: 1 1 auto !important; display: flex !important; flex-direction: column !important; gap: 6px !important; min-width: 0 !important; font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .argcd-budget-l input { width: 100% !important; height: 36px !important; padding: 0 10px !important; box-sizing: border-box !important; }
+  .vrm-main .n-pm-tete { padding: 16px !important; background: transparent !important; }
+  .vrm-main .n-pm-v, .vrm-main .n-pm-v * { font: 600 22px/28px var(--n-police) !important; letter-spacing: -.02em !important; }
+  .vrm-main .n-pm-lib, .vrm-main .n-pm-sur { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .n-pm-graphe-titre, .vrm-main .n-pm-section { font: 600 14px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .n-pm-graphe-piste { height: 8px !important; background: var(--ro-2) !important; }
+  .vrm-main .n-pm-graphe-plein { height: 8px !important; background: color-mix(in srgb, var(--ro-c1) 55%, var(--ro-page)) !important; }
+  .vrm-main .n-pm-graphe-plein.is-fort { background: var(--ro-c1) !important; }
+  .vrm-main .n-pm-graphe-nom, .vrm-main .n-pm-graphe-n { font: 500 13px/18px var(--n-police) !important; }
+  .vrm-main .n-pm-top-carte, .vrm-main .n-pm-modeles { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; }
+  .vrm-main .n-pm-top-prix { font: 600 18px/24px var(--n-police) !important; }
+  .vrm-main .n-pm-pastille { background: transparent !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 6px !important; box-shadow: none !important; font: 500 12px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .n-pm-modele-nom { font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-main .n-pm .n-recherche { border-radius: 8px !important; }
+
+  /* ── 11 · LES FENÊTRES d'Argent : un cadre, une ligne de titre de 58, le contenu en lignes à filet. ── */
+  :is(.n-feuille, .vrm-fs):is([data-feuille-plus="argent"], [data-fac-menu], [data-registres-vue], [data-fe-feuille], [data-arg-v4-feuille], [data-arg-v4-dec-detail], [data-fac-v4-electronique-feuille], [data-fac-v4-recues-feuille], [data-fac-v4-fiche-feuille], [data-feuille-tvb], :has(.n-arg-aide-texte), :has([data-registre-export]), :has(> .vrm-fs-corps > .vrm-fiche-menu)) { background: var(--ro-1) !important; background-image: none !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 14px !important; box-shadow: 0 30px 90px rgb(0 0 0 / .6) !important; outline: 0 !important; overflow: hidden !important; }
+  .vrm-fs[data-fac-menu], .vrm-fs[data-registres-vue] { margin-block: auto !important; }
+  .n-feuille[data-arg-v4-feuille] .n-feuille-tete, .n-feuille[data-fe-feuille] .n-feuille-tete, .n-feuille:has(.n-arg-aide-texte) .n-feuille-tete, .vrm-fs:is([data-fac-menu], [data-registres-vue]) .vrm-fs-tete { min-height: 56px !important; height: auto !important; padding: 0 !important; margin: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; background: transparent !important; display: flex !important; align-items: center !important; }
+  .n-feuille:is([data-arg-v4-feuille], [data-fe-feuille], :has(.n-arg-aide-texte)) .n-feuille-barre { width: 100% !important; padding: 0 12px 0 20px !important; display: flex !important; align-items: center !important; justify-content: space-between !important; min-height: 56px !important; box-sizing: border-box !important; }
+  .n-feuille:is([data-arg-v4-feuille], [data-fe-feuille], :has(.n-arg-aide-texte)) .n-feuille-titre, .vrm-fs:is([data-fac-menu], [data-registres-vue]) .vrm-fs-titre { font: 600 15px/20px var(--n-police) !important; letter-spacing: 0 !important; text-align: left !important; margin: 0 !important; position: static !important; transform: none !important; color: var(--ro-t) !important; }
+  .n-feuille:is([data-arg-v4-feuille], [data-fe-feuille], :has(.n-arg-aide-texte)) .n-feuille-droite { margin-left: auto !important; width: auto !important; flex: 0 0 auto !important; }
+  .n-feuille:is([data-arg-v4-feuille], [data-fe-feuille], :has(.n-arg-aide-texte)) .n-feuille-croix, .vrm-fs:is([data-fac-menu], [data-registres-vue]) :is(.vrm-fs-croix, .vrm-fs-croix-rond) { background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 8px !important; color: var(--ro-t2) !important; }
+  .n-feuille:is([data-arg-v4-feuille], [data-fe-feuille], :has(.n-arg-aide-texte)) .n-feuille-croix:hover, .vrm-fs:is([data-fac-menu], [data-registres-vue]) .vrm-fs-croix:hover { background: var(--ro-2) !important; color: var(--ro-t) !important; }
+  .vrm-fs:is([data-fac-menu], [data-registres-vue]) .vrm-fs-poignee-zone { display: none !important; }
+  .vrm-fs:is([data-fac-menu], [data-registres-vue]) .vrm-fs-tete { padding: 0 12px 0 20px !important; }
+  .vrm-fs[data-fac-menu] .vrm-fs-corps { padding: 6px !important; }
+  .vrm-fs[data-fac-menu] .vrm-fiche-menu > button { min-height: 44px !important; height: 44px !important; padding: 0 14px !important; border: 0 !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-fs[data-fac-menu] .vrm-fiche-menu > button:hover { background: var(--ro-3) !important; }
+  .n-feuille[data-arg-v4-feuille] .n-feuille-corps { padding: 16px 20px 20px !important; }
+  .n-feuille[data-arg-v4-feuille] .n-groupe { margin: 0 0 12px !important; padding: 0 !important; }
+  .n-feuille[data-arg-v4-feuille] .n-groupe-carte { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; padding: 0 !important; overflow: hidden !important; }
+  .n-feuille[data-arg-v4-feuille] .n-rangee { margin: 0 !important; border: 0 !important; border-top: 1px solid var(--ro-filet) !important; }
+  .n-feuille[data-arg-v4-feuille] .n-rangee:first-child { border-top: 0 !important; }
+  .n-feuille[data-arg-v4-feuille] .n-rangee-corps { min-height: 48px !important; padding: 6px 16px !important; align-items: center !important; }
+  .n-feuille[data-arg-v4-feuille] .n-rangee-corps:hover { background: var(--ro-2) !important; }
+  .n-feuille[data-arg-v4-feuille] .n-rangee-icone { background: transparent !important; box-shadow: none !important; width: 20px !important; height: 20px !important; color: var(--ro-t2) !important; }
+  .n-feuille[data-arg-v4-feuille] .n-rangee-titre { font: 500 13.5px/20px var(--n-police) !important; }
+  .n-feuille .n-arg-aide-texte { padding: 16px 20px 20px !important; font: 400 13.5px/21px var(--n-police) !important; }
+  .n-feuille .n-arg-aide-texte p { font: inherit !important; padding: 0 !important; color: var(--ro-t2) !important; }
+  .n-feuille[data-fe-feuille] .n-feuille-corps { padding: 0 20px 20px !important; }
+  .n-feuille[data-fe-feuille] .ars-fe-corps { width: auto !important; }
+  .n-feuille[data-fe-feuille] .ars-fe-titre { font: 600 14px/20px var(--n-police) !important; }
+  .vrm-fs[data-registres-vue] :is(select, input), .n-feuille[data-fe-feuille] select { background-color: transparent !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; height: 36px !important; font: 400 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-fs[data-registres-vue] .n-segmente { width: auto !important; height: auto !important; padding: 2px !important; gap: 2px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
+  .vrm-fs[data-registres-vue] .n-segmente::before { display: none !important; }
+  .vrm-fs[data-registres-vue] .n-segmente-choix { height: 30px !important; min-height: 30px !important; padding: 0 12px !important; margin: 0 !important; width: auto !important; border-radius: 6px !important; background: transparent !important; }
+  .vrm-fs[data-registres-vue] .n-segmente-libelle { background: transparent !important; box-shadow: none !important; font: 500 13px/18px var(--n-police) !important; padding: 0 !important; height: auto !important; min-height: 0 !important; }
+  .vrm-fs[data-registres-vue] .n-segmente-choix[aria-checked="true"] { background: var(--ro-3) !important; }
+
+  /* ── 12 · LE BILAN DE L'ANNÉE, plein écran : noir, le grand chiffre au centre, trois cases à filet. ── */
+  .vrm-an.vrm-an-bilan { background: var(--ro-page) !important; background-image: none !important; }
+  .vrm-an-bilan .vrm-an-lumiere { display: none !important; }
+  .vrm-an-bilan .vrm-an-cadre { width: min(760px, 92vw) !important; max-width: none !important; padding: 0 20px !important; box-sizing: border-box !important; display: flex !important; flex-direction: column !important; }
+  .vrm-an-bilan .vrm-an-corps { flex: 1 1 auto !important; display: flex !important; flex-direction: column !important; justify-content: center !important; align-items: center !important; text-align: center !important; height: auto !important; gap: 0 !important; }
+  .vrm-an-bilan .vrm-an-surtitre { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t3) !important; margin: 0 !important; }
+  .vrm-an-bilan .vrm-an-titre { font: 600 17px/24px var(--n-police) !important; letter-spacing: 0 !important; margin: 4px 0 12px !important; color: var(--ro-t) !important; }
+  .vrm-an-bilan .vrm-an-affiche { margin: 0 !important; display: flex !important; flex-direction: column !important; align-items: center !important; }
+  .vrm-an-bilan .vrm-an-chiffre { font: 600 72px/80px var(--n-police) !important; letter-spacing: -.035em !important; color: var(--ro-t) !important; }
+  .vrm-an-bilan .vrm-an-sous { font: 400 15px/22px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-an-bilan .vrm-an-courbe-hote { width: 100% !important; margin: 36px 0 32px !important; color: var(--ro-c1) !important; }
+  .vrm-an-bilan .vrm-an-tuiles { width: 100% !important; display: grid !important; grid-auto-flow: column !important; grid-auto-columns: minmax(0, 1fr) !important; grid-template-columns: none !important; gap: 0 !important; margin: 0 !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; }
+  .vrm-an-bilan .vrm-an-tuiles > * + * { border-left: 1px solid var(--ro-filet) !important; }
+  .vrm-an-bilan .vrm-an-tuile { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 16px 14px !important; text-align: center !important; height: auto !important; min-height: 0 !important; display: flex !important; flex-direction: column-reverse !important; gap: 4px !important; align-items: center !important; }
+  .vrm-an-bilan .vrm-an-tuile > b { font: 600 22px/28px var(--n-police) !important; letter-spacing: -.02em !important; }
+  .vrm-an-bilan .vrm-an-tuile > span { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-an-bilan .vrm-an-pied { margin: 28px 0 0 !important; padding: 0 !important; width: auto !important; position: static !important; display: flex !important; justify-content: center !important; }
+  .vrm-an-bilan .vrm-an-principal { width: auto !important; min-width: 160px !important; height: 40px !important; min-height: 40px !important; padding: 0 20px !important; border-radius: 8px !important; background: var(--ro-t) !important; color: var(--ro-sur) !important; font: 600 13.5px/20px var(--n-police) !important; box-shadow: none !important; }
+  .vrm-an-bilan .vrm-an-passer { font: 500 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+
   /* ── 9 · LES GRAPHIQUES (26 déc., Julien : « garde les camemberts, de vraies couleurs, et un petit carré de couleur avec ce que ça
      veut dire ») — la palette (--ro-c1…6) est validée contre le daltonisme et le contraste, sombre et clair (validateur dataviz) : ni
      violet, ni orange, ni rouge ; « Autres » et « non renseigné » en gris. Ventes = glacier, achats = sable, partout. ── */
