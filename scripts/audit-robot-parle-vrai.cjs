@@ -17,7 +17,7 @@ const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.a
 const R = arg('--arbre') ? path.resolve(arg('--arbre')) : path.join(__dirname, '..');
 const MUTATIONS = {
   langue: ['fond', "if (a && b && a !== b) g = b === \"finie\"", "if (e0 && e1 && e0 !== e1) g = b === \"finie\""],
-  annulee: ['fond', 'if (rcVivante(sorte, it.e)) ch.push', 'if (true) ch.push'],
+  annulee: ['fond', 'rcVivante = (sorte, etat) => !(', 'rcVivante = (sorte, etat) => true || !('],
   vieille: ['fond', 'nouveaux.filter((id) => GARDES_APP.rcRecent(parId.get(id), now) && ', 'nouveaux.filter((id) => '],
   etatvieux: ['fond', 'const vieux = !(now - Number(', 'const vieux = false && !(now - Number('],
   comptes: ['fond', 'if (!cx && jamaisVu && avant && avant !== c)', 'if (!cx && avant && avant !== c)'],

@@ -46103,10 +46103,8 @@ async function robotPourPresence(comptes) {
 // </robot-lu-regle>
 const ROBOT_LUS = 'vrmRobotLus';
 const ROBOT_LUS_MS = 2 * 60000;
-const ROBOT_LUS_DITS = 'vrmRobotLusDits';      // 5.728 : la dernière lecture DITE par site|compte|sorte ({lus, at: dite, vu: lue})
-const ROBOT_LUS_VISITE_MS = 30 * 60000;       // 30 min sans lecture de cette sorte ⇒ nouvelle visite (redite une fois)
-// 26 déc. : les sortes dont une nouveauté se DIT (une vente, une offre, un bordereau, un code de retrait) — le reste se lit, sans bruit.
-const ROBOT_LUS_DIRE = ['ventes', 'offres', 'bordereaux', 'codes'];
+// 26 déc. : les sortes dont une nouveauté se DIT (une vente, une offre, un bordereau, un code de retrait, une personne intéressée) — le reste se lit, sans bruit.
+const ROBOT_LUS_DIRE = ['ventes', 'offres', 'bordereaux', 'codes', 'aimes'];
 const ROBOT_LUS_SORTES = ['ventes', 'achats', 'bordereaux', 'codes', 'versements', 'messages', 'offres', 'annonces', 'numerotes', 'aimes'];
 // 20 déc. (`robotdiff`, <robot-changements-regle>) : l'état RANGÉ de chaque identité lue, par site:compte puis sorte
 //   ({ id: [état, prix] }) — la mémoire qui permet de dire « 2 annonces passées en pause : … ». chrome.storage.local (§4.9).
@@ -46133,15 +46131,7 @@ function robotLu(plateforme, compte, sorte, lus, nv, ch) {
       if (!/^[\w:.-]{1,80}$/.test(c) || !(Number.isSafeInteger(lus) && lus > 0)) return false;
       if (await capteCoupe()) return false;
       const t = Date.now();
-      // 5.728 (20 déc., Julien sur vinted.fr : « 49 annonces lues » redit toutes les quelques secondes) : la même lecture
-      //  (même site, compte, sorte, même nombre, rien de nouveau) n'est plus redite — mémoire dans chrome.storage.local
-      //  (§4.9 : elle survit au fond tué, vaut pour TOUS les onglets et chaque nouvelle page). Dite une fois par VISITE (une
-      //  visite = des lectures sans trou de 30 min : `vu` avance à chaque lecture, même tue), puis seulement quand quelque
-      //  chose change : un nombre qui bouge (+N, −N) ou des nouveaux (nv > 0). Mémoire illisible ⇒ on parle (jamais muet sur « pas su »).
       const nvOk = Number.isSafeInteger(nv) && nv >= 0 ? nv : null;
-      let dits = null;
-      try { dits = (await chrome.storage.local.get(ROBOT_LUS_DITS))[ROBOT_LUS_DITS]; } catch (_) { dits = null; }
-      if (!dits || typeof dits !== 'object' || Array.isArray(dits)) dits = {};
       // 26 déc. (<robot-parle-vrai>) : rien de neuf ⇒ RIEN. « Tout est à jour » se disait après la lecture d'UNE liste d'UN compte
       //   (les autres pas lues depuis des semaines) ; « Lu : 176 annonces (+—) » n'apprenait rien. Ce qui a été lu reste dans la fiche
       //   du robot (son toucher : « Pourquoi ? », « Ce qu'il a fait ») et dans le petit panneau.
@@ -46155,15 +46145,6 @@ function robotLu(plateforme, compte, sorte, lus, nv, ch) {
         return true;
       }
       if (!(nvOk > 0) || !ROBOT_LUS_DIRE.includes(sorte)) return false;
-      const kd = plateforme + '|' + c + '|' + sorte;
-      const avant = dits[kd];
-      const taire = !(nvOk > 0) && avant && Number(avant.lus) === lus && t - Number(avant.vu || avant.at || 0) >= 0 && t - Number(avant.vu || avant.at || 0) < ROBOT_LUS_VISITE_MS;
-      dits[kd] = taire ? { lus, at: Number(avant.at || 0), vu: t } : { lus, at: t, vu: t };
-      // 20 déc. (`robotdiff`) : une lecture dite en nombres compte comme « le robot a parlé de ce compte » (pas de « à jour » ensuite).
-      if (!taire) dits[plateforme + '|' + c + '|*calme'] = { lus: 0, at: t, vu: t };
-      const kds = Object.keys(dits); if (kds.length > 80) for (const k of kds.sort((x, y) => Number(dits[x].at || 0) - Number(dits[y].at || 0)).slice(0, kds.length - 80)) delete dits[k];
-      try { await chrome.storage.local.set({ [ROBOT_LUS_DITS]: dits }); } catch (_) {}
-      if (taire) return false;
       const l = (await chrome.storage.local.get(ROBOT_LUS))[ROBOT_LUS];
       const liste = (Array.isArray(l) ? l : []).filter((x) => x && t - Number(x.at || 0) < ROBOT_LUS_MS).slice(-19);
       liste.push({ id: 'l' + t.toString(36) + Math.random().toString(36).slice(2, 6), at: t, p: plateforme, c, s: sorte, lus: Math.min(lus, 99999), nv: Number.isSafeInteger(nv) && nv >= 0 ? Math.min(nv, 99999) : null });
@@ -62718,7 +62699,7 @@ ${desc}`);
     return Number.isFinite(n) && n > 0 && maintenant - n < RC_NEUF_MS && n - maintenant < 36e5;
   };
   var rcVivante = (sorte, etat) => !((sorte === "ventes" || sorte === "achats") && ["annulee", "litige"].includes(rcEtape(etat)));
-  var RC_VOIX = { ventes: ["nouv", "finie", "annulee"], achats: ["relais", "annulee"], offres: ["nouv"], annonces: [], messages: [], aimes: [] };
+  var RC_VOIX = { ventes: ["nouv", "finie", "annulee"], achats: ["relais", "annulee"], offres: ["nouv"], annonces: [], messages: [], aimes: ["nouv"] };
   var rcAVoix = (ph) => !!ph && (RC_VOIX[ph.s] || []).includes(ph.g);
   var RE_ID = /^[\w:.@+-]{1,120}$/;
   function rcTexteDonnee(x, max = 60) {
@@ -62773,7 +62754,8 @@ ${desc}`);
           else if (e1 === "reservee" && e0 && e0 !== "reservee") g = "reservee";
         } else if (sorte === "achats") {
           const a = rcEtape(e0), b = rcEtape(e1);
-          if (a && b && a !== b) g = b === "relais" ? "relais" : b === "annulee" ? "annulee" : "etat";
+          if (e0 && b === "relais" && a !== "relais") g = "relais";
+          else if (a && b && a !== b) g = b === "annulee" ? "annulee" : "etat";
         } else if (sorte === "ventes") {
           const a = rcEtape(e0), b = rcEtape(e1);
           if (a && b && a !== b) g = b === "finie" ? "finie" : b === "annulee" ? "annulee" : "etat";

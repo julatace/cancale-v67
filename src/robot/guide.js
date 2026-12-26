@@ -34,7 +34,7 @@ import { raisonTaire, noterSujet } from './parole.js';
 export const LIGNE_GUIDE = 'vrm_robot_guide';
 export const PLUS_TARD_MS = 7 * 86400e3;
 export const PLAFOND_JOUR = 1;            // conseils (hors anomalies) par jour
-export const PLAFOND_ANOMALIES = 2;       // anomalies par jour
+// (les anomalies : le plafond commun à toutes ses voix, src/robot/parole.js PAROLES_JOUR — 2 par jour)
 export const NUIT = Object.freeze({ debut: 22, fin: 8 });
 export const SORTES = Object.freeze(['anomalie', 'explique', 'bravo', 'suggere', 'astuce']);
 const RANG = { anomalie: 0, explique: 1, bravo: 2, suggere: 3, astuce: 4 };
@@ -185,7 +185,7 @@ export function raisonSilence(msg, { memoire, ecran, maintenant, calme = true } 
   if (msg.grace > 0) { const vu = Number(m.vu[cle]); if (!Number.isFinite(vu) || maintenant - vu < msg.grace) return 'grace'; }
   const j = jourParis(maintenant);
   const jr = m.jour.j === j ? m.jour : { n: 0, na: 0 };
-  if (msg.sorte === 'anomalie' ? (jr.na || 0) >= PLAFOND_ANOMALIES : (jr.n || 0) >= PLAFOND_JOUR) return 'plafond';
+  if (msg.sorte !== 'anomalie' && (jr.n || 0) >= PLAFOND_JOUR) return 'plafond';
   // LA PORTE (src/robot/parole.js) : utile, frais, pas déjà dit par une autre voix aujourd'hui, deux messages par jour au plus.
   return raisonTaire(msg, { memoire: m, maintenant });
 }

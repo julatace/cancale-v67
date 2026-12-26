@@ -61,7 +61,7 @@ export const rcRecent = (t, maintenant) => { const n = Number(t); return Number.
 // Une commande qui n'en est plus une (annulée, remboursée, litige) n'est jamais annoncée comme neuve.
 export const rcVivante = (sorte, etat) => !((sorte === 'ventes' || sorte === 'achats') && ['annulee', 'litige'].includes(rcEtape(etat)));
 // Ce que le robot dit À VOIX HAUTE ; le reste (prix, pause, étapes d'un colis…) est noté dans son journal, à sa demande.
-const RC_VOIX = { ventes: ['nouv', 'finie', 'annulee'], achats: ['relais', 'annulee'], offres: ['nouv'], annonces: [], messages: [], aimes: [] };
+const RC_VOIX = { ventes: ['nouv', 'finie', 'annulee'], achats: ['relais', 'annulee'], offres: ['nouv'], annonces: [], messages: [], aimes: ['nouv'] };
 export const rcAVoix = (ph) => !!ph && (RC_VOIX[ph.s] || []).includes(ph.g);
 const RE_ID = /^[\w:.@+-]{1,120}$/;
 // Un texte de donnée (titre, taille, statut) remis propre : sans caractère de contrôle, espaces resserrés, borné.
@@ -117,7 +117,9 @@ export function rcComparer(sorte, avant, items, nouveaux) {
       } else if (sorte === 'achats') {
         // Deux ÉTAPES connues et différentes : la même étape dite autrement (langue, tournure) n'est pas un changement.
         const a = rcEtape(e0), b = rcEtape(e1);
-        if (a && b && a !== b) g = b === 'relais' ? 'relais' : b === 'annulee' ? 'annulee' : 'etat';
+        // « relais » est jugé par la règle AT_RELAY sur SON statut (le code `relais`) : l'étape d'avant n'a pas besoin d'être connue.
+        if (e0 && b === 'relais' && a !== 'relais') g = 'relais';
+        else if (a && b && a !== b) g = b === 'annulee' ? 'annulee' : 'etat';
       } else if (sorte === 'ventes') {
         const a = rcEtape(e0), b = rcEtape(e1);
         if (a && b && a !== b) g = b === 'finie' ? 'finie' : b === 'annulee' ? 'annulee' : 'etat';

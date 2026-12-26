@@ -459,7 +459,7 @@
 
   // ── CE QUE DIT LE FOND ─────────────────────────────────────────────────────────────────────────────────────────────────
   let gardeAvant = null, lotDit = '', ici = null;
-  const DIT_NOMBRE = new Set(['ventes', 'bordereaux', 'offres', 'codes']);
+  const DIT_NOMBRE = new Set(['ventes', 'bordereaux', 'offres', 'codes', 'aimes']);
   // Une chose dite UNE fois par `ms` (partagé par tous les onglets) ; stockage muet ⇒ rien n'est dit (jamais deux fois).
   async function uneFois(cle, ms) {
     try {
@@ -741,7 +741,7 @@
       lireLus.t = null;
       const g = lusAttente; lusAttente = null;
       // 26 déc. : ce qui est NEUF seulement (« 2 bordereaux récupérés »), jamais le nombre de lignes relues ni « (+—) ».
-      const morceaux = LUS_ORDRE.filter((s) => g && g[s] && g[s].nv > 0 && DIT_NOMBRE.has(s)).map((s) => T(s, { n: g[s].nv }));
+      const morceaux = LUS_ORDRE.filter((s) => g && g[s] && g[s].nv > 0 && DIT_NOMBRE.has(s)).map((s) => T(s === 'aimes' ? 'lu_aimes' : s, { n: g[s].nv }));
       if (!morceaux.length) return;
       coin.setAttribute('data-lu', LUS_ORDRE.filter((s) => g[s]).map((s) => `${s}:${g[s].lus}:${g[s].nv == null ? '-' : g[s].nv}`).join(','));
       if (g.bordereaux && !g.bordereaux.trace) marquerBordsDits();
