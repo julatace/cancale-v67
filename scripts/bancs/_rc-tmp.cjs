@@ -1,0 +1,288 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  BANC : LA COMMUNAUTÉ DU 26 DÉC. — classement par catégorie, carte au hasard, étape d'arrivée, lien de groupe, porte-monnaie
+//    npx vite --port 5317 &  puis  BANC_PORT=5317 node scripts/bancs/communaute-26dec.cjs     (serveur de développement)
+//    ou, après `npm run build` :  node scripts/bancs/communaute-26dec.cjs                       (dist/)
+//    CAPTURES=dossier · SCENES=carte,classement,groupes,etape,reglage,argent · FORMATS=1440s,1280s,1440c,390s
+//  Serveur INVENTÉ (pseudos, villes, montants, photos dessinées) ; réseau fermé ; rien n'est écrit nulle part.
+// ════════════════════════════════════════════════════════════════════════════
+'use strict';
+require('../_horloge-notif.cjs');
+const path = require('path'), http = require('http'), fs = require('fs');
+const RACINE = path.join(__dirname, '..', '..');
+const { chromium } = require(path.join(RACINE, 'node_modules', 'playwright'));
+const { fixtureCarte } = require('./_carte-fond.cjs');
+let FIX = null;
+const DIST = path.join(RACINE, 'dist'), CAPTURES = process.env.CAPTURES || '';
+const VITE = Number(process.env.BANC_PORT) || 0;
+const veut = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
+const SCENES = veut('SCENES', 'carte,classement,groupes,etape,lien,reglage,argent'), FORMATS = veut('FORMATS', '1440s,1280s,1440c,390s');
+let PORT = VITE, ok = 0, ko = 0;
+const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d !== undefined && !c ? ' — ' + String(d).slice(0, 260) : '')); };
+let PAGE = null, ERREURS = [];
+const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom, String(e && e.message || e).split('\n').slice(0, 3).join(' ') + ' ' + ERREURS.join(' | ')); if (CAPTURES && PAGE) await PAGE.screenshot({ path: path.join(CAPTURES, 'ECHEC-' + nom.replace(/\W+/g, '-') + '.png') }).catch(() => {}); } };
+
+const UID = '7a1e0c55-2b1d-4c3e-9f00-0000000000c6', H64 = 'ab'.repeat(32);
+const pid = (n) => `c6000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const photo = (n) => `/api/compte?mode=avatar-public&pid=${pid(n)}&v=${H64}&exp=1799999999999&signature=${H64}`;
+const VILLES = [['Lyon', 45.75, 4.85], ['Nantes', 47.2, -1.55], ['Paris', 48.85, 2.35], ['Bordeaux', 44.85, -0.6], ['Rennes', 48.1, -1.7], ['Marseille', 43.3, 5.35], ['Lille', 50.65, 3.05], ['Lyon', 45.75, 4.85]];
+const NOMS = ['banc_moi', 'atelier.nord', 'lea_revend', 'cuir&co', 'miko_shop', 'la petite cave', 'rue42', 'sofia.r', 'drop_banc', 'vestiaire bis', 'tom_vend', 'nina'];
+const PROFILS = NOMS.map((nom, i) => { const v = VILLES[i % VILLES.length]; return { pid: pid(i), pseudo: nom, ville: v[0], pays: 'FR', lat: v[1], lon: v[2], moi: i === 0, premier: i === 1, discord: null, avatar: i % 3 === 2 ? '' : photo(i) }; });
+const dessin = (n) => { const g = [38, 62, 86, 110, 134, 158][n % 6]; return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="rgb(${g + 60},${g + 66},${g + 74})"/><circle cx="48" cy="37" r="17" fill="rgb(${g},${g + 4},${g + 10})"/><path d="M12 96c3-25 18-34 36-34s33 9 36 34z" fill="rgb(${g},${g + 4},${g + 10})"/></svg>`; };
+const G1 = 'aaaaaaaa-1111-4111-8111-00000000c601';
+const CODE_GROUPE = 'BCDF2345', CODE_PARRAIN = 'K7MQ4RZP';
+
+function serveur(o) {
+  const etat = { moi: o.moi !== false, inscrit: o.inscrit !== false, partage: o.partage !== false, cree: false, appels: [] };
+  const profils = () => PROFILS.filter((p) => etat.moi || !p.moi);
+  const valeurs = { vendu: [3120, 8450.5, 6210, 5104.2, 3920, 2980, 2511, 2210, 1804, 1320, 990, null], panier_vente: [41.5, 96.4, 81, 77.2, 64, 58, 49.9, 44, 38, 32, 29, null], depense: [1480, 4310, 3890, 2904, 2210, 1980, 1511, 1210, 904, 720, 410, 0], panier_achat: [22, 61.4, 52, 47, 38, 34, 31, 27, 19, 17, 14, null], achats: [66, 141, 122, 98, 71, 62, 54, 41, 33, 28, 19, 4], ventes: [74, 188, 161, 140, 96, 71, 60, 52, 44, 31, 18, 6] };
+  const lignes = (cle) => { const l = profils().filter((p) => !p.moi || etat.inscrit).map((p) => ({ pid: p.pid, pseudo: p.pseudo, ville: p.ville, pays: 'FR', avatar: p.avatar, moi: p.moi, valeur: valeurs[cle][NOMS.indexOf(p.pseudo)], manque: cle === 'vendu' && p.pseudo === 'miko_shop' ? 3 : 0 }));
+    l.sort((a, b) => (b.valeur ?? -1) - (a.valeur ?? -1)); let r = 0; return l.map((x) => ({ ...x, rang: x.valeur === null ? null : ++r })); };
+  const G = { id: G1, nom: 'Atelier du banc', code: CODE_GROUPE, description: 'Quatre semaines pour vendre régulièrement.', visibilite: 'invitation', regles: 'Respect. Un bilan par semaine.', plafond: 5000, membres: 24, attente: 2, coachs: 1, partagent: 17, silencieux: 7, role: 'proprietaire', createur_moi: true, cree_le: '2026-12-01T00:00:00Z' };
+  const repondre = (c) => {
+    etat.appels.push(c || { action: '(lecture)' });
+    const a = c && c.action;
+    if (!a) return { ok: true, discordConnexion: true, carte: { moi: etat.moi ? PROFILS[0] : null, profils: profils(), groupes: [] } };
+    if (a === 'discord-compte') return { ok: true, discord: '' };
+    if (a === 'dd-lire') return { ok: true, demandes: { acces: true, plafond: 10, envoyees24h: 1, recues: [{ id: pid(901), pid: pid(7), pseudo: 'sofia.r', ville: 'Lyon' }], envoyees: [], contacts: [], bloques: [] } };
+    if (a === 'ville') return { ok: true, villes: [{ nom: 'Lyon', pays: 'FR', region: 'Rhône, Auvergne-Rhône-Alpes', lat: 45.75, lon: 4.85 }, { nom: 'Lyons-la-Forêt', pays: 'FR', region: 'Eure, Normandie', lat: 49.4, lon: 1.5 }] };
+    if (a === 'rejoindre') { etat.moi = true; etat.inscrit = false; etat.partage = false; return { ok: true, pid: pid(0), pseudo: c.pseudo }; }
+    if (a === 'quitter') { etat.moi = false; etat.inscrit = false; etat.partage = false; return { ok: true, retire: true }; }
+    if (a === 'inscrire') { if (!etat.moi) return { ok: false, erreur: 'invisible', message: 'Mets-toi sur la carte.' }; etat.inscrit = c.oui; return { ok: true, classement: c.oui }; }
+    if (a === 'partage') { etat.partage = c.oui; return { ok: true, partage: c.oui }; }
+    if (a === 'classement') { const l = lignes('ventes').map((x) => ({ ...x, ventes: x.valeur })); const m = l.find((x) => x.moi); return { ok: true, classement: { periode: c.periode, n: l.length, inscrit: etat.moi && etat.inscrit, visible: etat.moi, moi: m || null, lignes: l } }; }
+    if (a === 'palmares') { const l = lignes(c.critere); const m = l.find((x) => x.moi); return { ok: true, palmares: { periode: c.periode, critere: c.critere, n: l.length, masques: 4, inscrit: etat.moi && etat.inscrit, visible: etat.moi, partage: etat.partage, moi: m || null, lignes: l } }; }
+    if (a === 'pro-lire') return { ok: true, pro: { equipe: o.sansGroupe && !etat.cree ? [] : [G], rejoints: [], niveau: 0, analyses: false, publie: null } };
+    if (a === 'pro-creer') { etat.cree = true; return { ok: true, id: G1, code: CODE_GROUPE, nom: c.nom }; }
+    if (a === 'pro-apercu') return { ok: true, nom: G.nom, createur: 'Camille', membres: 24, description: G.description, regles: '', visibilite: 'invitation', statut: null, createur_moi: false };
+    if (a === 'pro-demander') return { ok: true, nom: G.nom, statut: 'attente' };
+    if (a === 'pro-membres') return { ok: true, total: 6, page: 0, taille: 50, compte: { accepte: 24, attente: 2, coachs: 1, partagent: 17 }, lignes: ['Inès', 'Hugo', 'Maël', 'Zoé', 'Amina', 'Paul'].map((nom, i) => ({ id: pid(700 + i), nom, statut: i < 2 ? 'attente' : 'accepte', role: i === 2 ? 'coach' : 'membre', partage: i === 5 ? 'rien' : 'chiffres', demande_le: '2026-12-20T00:00:00Z', actif_le: i < 2 ? null : '2026-12-25T00:00:00Z' })) };
+    if (a === 'pro-classement') return { ok: true, classement: { membres: 24, partagent: 17, lignes: [] } };
+    if (a === 'accomp-coucou-lire') return { ok: false, erreur: 'non-installe' };
+    return { ok: false, erreur: 'non-installe', message: 'Bientôt.' };
+  };
+  return { etat, repondre };
+}
+const REGLE = { pourcent: 20, remise: 10, seuilCentimes: 5000, delaiJours: 14 };
+function parrainage({ dispo = 0, attente = 0, deduit = 0, verse = 0, mode = 'virement', lu = true } = {}) {
+  const parMois = Array.from({ length: 12 }, (_, i) => ({ mois: i === 11 ? '2026-12' : `2026-${String(i + 1).padStart(2, '0')}`, centimes: i * 210, n: i }));
+  return { ok: true, installe: true, ouvert: true, code: CODE_PARRAIN, modeTest: false, regle: REGLE, nom: 'Camille', filleul: null, suivi: { inscrits: 3, payes: 2, moisOfferts: 0, enAttente: 0 },
+    filleuls: [{ rang: 1, inscritLe: '2026-10-02', etat: 'paye' }],
+    gains: lu ? { installe: true, mode, abonne: true, filleuls: [], chiffres: { filleulsPayants: 2, moisCentimes: 880, totalCentimes: dispo + attente + deduit + verse, attenteCentimes: attente, crediteCentimes: deduit, aCrediterCentimes: mode === 'virement' ? 0 : dispo, verseCentimes: verse, aVerserCentimes: mode === 'virement' ? dispo : 0, seuilCentimes: 5000, virementPret: mode === 'virement' && dispo >= 5000, parMois, historique: [] },
+      cagnotte: { totalCentimes: dispo + attente + deduit + verse, disponibleCentimes: dispo, attenteCentimes: attente, deduitCentimes: deduit, verseCentimes: verse }, courbe: [], prochains: null, evenements: [], versements: [] } : { installe: false } };
+}
+
+async function ouvrir(nav, f, { url = '/?tab=communaute', serv = {}, parrain = parrainage({ dispo: 3240, attente: 840, verse: 5085 }), cree = '2026-10-01T00:00:00Z', session = true, stock = {}, main = {} } = {}) {
+  const W = parseInt(f, 10), sombre = !/c$/.test(f), tel = W < 600, S = serveur(serv);
+  const user = { id: UID, email: 'banc@exemple.test', created_at: cree, user_metadata: {}, identities: [] };
+  const sess = { access_token: 'jeton-banc', refresh_token: 'r', expires_at: Date.now() + 3600e3, user };
+  const ctx = await nav.newContext({ viewport: { width: W, height: tel ? 844 : 900 }, isMobile: tel, hasTouch: tel, deviceScaleFactor: 1, colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris', serviceWorkers: 'block' });
+  const pg = await ctx.newPage(); const erreurs = [], ecrits = []; PAGE = pg; ERREURS = erreurs;
+  pg.on('pageerror', (e) => erreurs.push(String(e.message).slice(0, 200))); pg.on('dialog', (d) => d.accept());
+  const at = '2026-11-01T10:00:00.000Z';
+  const DONNEES = { vrm_bienvenue_vue: { at }, vrm_visite_vue: { at }, vrm_je_vends: { choix: 'sneakers', at, vu: at }, vrm_configuration: { etat: 'fait', at, statut: null, version: 1 }, vrm_parcours: { etat: 'fini', at }, vrm_parcours_nouveau: { etape: 'fin', fini: true, at }, vrm_plateformes_affichees: { sites: ['vinted', 'ebay'], at }, vrm_bilan_annee_vu: { at }, vrm_prenom: 'Camille', ...main };
+  await pg.addInitScript(([s, d, sombre, stock]) => { try {
+    if (sessionStorage.getItem('banc_init')) return; sessionStorage.setItem('banc_init', '1');
+    if (s) { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_local_owner', s.user.id); localStorage.setItem('vrm_mfa_plus_tard_' + s.user.id, String(Date.now())); for (const k of Object.keys(d)) localStorage.setItem(k, JSON.stringify(d[k])); }
+    localStorage.setItem('vinted_dark', sombre ? 'true' : 'false'); localStorage.setItem('vrm_aide_installation_vue', '1');
+    for (const k of Object.keys(stock)) localStorage.setItem(k, stock[k]);
+  } catch (_) {} }, [session ? sess : null, DONNEES, sombre, stock]);
+  const J = (r, o, status = 200) => r.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'content-range': '0-0/1' }, body: JSON.stringify(o) });
+  await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => {
+    const u = decodeURIComponent(r.request().url()), m = r.request().method();
+    if (/\/auth\/v1\/settings/.test(u)) return J(r, { external: { email: true, google: true }, disable_signup: false });
+    if (/\/auth\/v1\/user/.test(u)) return session ? J(r, user) : J(r, {}, 401);
+    if (/\/auth\/v1\//.test(u)) return session ? J(r, { ...sess, expires_in: 3600 }) : J(r, {}, 401);
+    if (/\/rpc\/vrm_acces$/.test(u)) return J(r, { obligatoire: false, proprietaire: false, acces: true });
+    if (/\/rest\/v1\/rpc\//.test(u)) return J(r, null);
+    if (/\/vinted_accounts/.test(u)) return J(r, [{ vinted_user_id: '1', login: 'banc', owner: UID }]);
+    if (/\/app_data/.test(u) && m !== 'GET' && m !== 'HEAD') { ecrits.push(r.request().postData() || ''); return J(r, m === 'PATCH' ? [{ id: 'main' }] : [], m === 'POST' ? 201 : 200); }
+    if (/\/app_data/.test(u) && /id=eq\.main/.test(u)) return J(r, [{ id: 'main', owner: UID, data: DONNEES, updated_at: at }]);
+    if (/^https:\/\/tiles\.openfreemap\.org\//.test(u)) {   // le fond servi par le banc (_carte-fond.cjs), jamais le réseau
+      const c = new URL(u).pathname, H = { 'access-control-allow-origin': '*' };
+      const st = c.match(/^\/styles\/([a-z]+)$/), t = c.match(/^\/planet\/[^/]+\/(\d+)\/(\d+)\/(\d+)\.pbf$/), g = c.match(/^\/fonts\/([^/]+)\/(\d+-\d+)\.pbf$/);
+      if (!FIX) return r.abort();
+      if (st) return J(r, FIX.style(st[1] === 'dark'));
+      if (c === '/planet') return J(r, FIX.tilejson());
+      if (t) return r.fulfill({ status: 200, contentType: 'application/x-protobuf', headers: H, body: FIX.tuile(+t[1], +t[2], +t[3]) || Buffer.alloc(0) });
+      if (g) { const b = FIX.glyphe(decodeURIComponent(g[1]), g[2]); if (b) return r.fulfill({ status: 200, contentType: 'application/x-protobuf', headers: H, body: b }); }
+      if (/\.json$/.test(c)) return J(r, {});
+      return r.fulfill({ status: 404, headers: H, body: '' });
+    }
+    if (/\/rest\/v1\//.test(u)) return J(r, []);
+    return r.abort();
+  });
+  await pg.route((u) => u.pathname.startsWith('/api/'), async (r) => {
+    const u = new URL(r.request().url()); if (/_lib/.test(u.pathname)) return r.continue();
+    const mode = u.searchParams.get('mode'); let c = null; try { c = r.request().postData() ? JSON.parse(r.request().postData()) : null; } catch (_) {}
+    if (mode === 'avatar-public') return r.fulfill({ status: 200, contentType: 'image/svg+xml', body: dessin(Number(u.searchParams.get('pid').slice(-3))) });
+    if (mode === 'confidentialite') return J(r, { ok: true, uid: UID });
+    if (mode === 'communaute') return J(r, S.repondre(c));
+    if (mode === 'parrainage') { if (c) { S.etat.appels.push({ parrainage: c }); return J(r, { ok: true }); } return u.searchParams.has('code') ? J(r, { ok: true, ouvert: true, connu: true, nom: 'Camille' }) : parrain ? J(r, parrain) : J(r, { ok: false }, 503); }
+    if (mode === 'abonnement') return J(r, { ok: true, proprietaire: false, configure: true, obligatoire: true, statut: 'active', actif: true, acces: true, lecture: true, lectureSeule: false, plan: 'pro', offre: 'pro' });
+    return J(r, { ok: true });
+  });
+  await pg.goto(`http://localhost:${PORT}${url}`, { waitUntil: 'domcontentloaded' });
+  if (session) await pg.waitForSelector('.vrm-main', { timeout: 120000 }).catch(() => {});
+  if (session && W >= 1000) await pg.waitForFunction(() => [...document.styleSheets].some((s) => { try { return [...s.cssRules].some((r) => /rc-tableau/.test(r.cssText) && /vrm-ordi/.test(r.cssText)); } catch (_) { return false; } }), null, { timeout: 60000 }).catch(() => console.log('  (feuille ordinateur pas chargée)'));
+  return { ctx, pg, erreurs, ecrits, S, tel };
+}
+const vue = async (pg, nom, { entier = false } = {}) => { if (!CAPTURES) return; fs.mkdirSync(CAPTURES, { recursive: true }); await pg.waitForTimeout(700); await pg.screenshot({ path: path.join(CAPTURES, nom + '.png'), fullPage: entier }); };
+const attend = (pg, s, t = 60000) => pg.waitForSelector(s, { timeout: t });
+const lire = (pg, f, a) => pg.evaluate(f, a);
+
+const SCENE = {
+  async carte(nav, f) {
+    for (const [cas, moi] of [['membre', true], ['visiteur', false]]) {
+      const { ctx, pg, erreurs, tel } = await ouvrir(nav, f, { serv: { moi } });
+      await essaie(`${f} carte ${cas}`, async () => {
+        await attend(pg, '[data-cm-carte="prete"], [data-cm-liste-secours]'); await pg.waitForTimeout(1200);
+        await vue(pg, `carte-${cas}-${f}`, { entier: tel });
+        const e = await lire(pg, () => ({ pins: [...document.querySelectorAll('[data-cm-pin]')].reduce((s, b) => s + Number(b.getAttribute('data-cm-pin')), 0), hasard: (document.querySelector('[data-cm-hasard]') || {}).textContent || '', activer: !!document.querySelector('[data-cm-apparaitre]'), ligne: document.documentElement.scrollWidth - innerWidth }));
+        dit(e.pins === (moi ? 12 : 11), `${f} ${cas} : tous les membres visibles sur la carte (${e.pins})`, e.pins);
+        dit(/hasard/.test(e.hasard) && /jamais ton adresse/.test(e.hasard), `${f} ${cas} : « Point au hasard dans la ville, jamais ton adresse »`, e.hasard);
+        dit(e.activer === !moi, `${f} ${cas} : « Activer ma position » seulement quand on n'y est pas`);
+        dit(e.ligne <= 1, `${f} ${cas} : rien ne déborde`, e.ligne);
+        dit(!erreurs.length, `${f} ${cas} : aucune erreur`, erreurs[0]);
+        // Toucher un point : photo, pseudo, ville, et le geste existant.
+        for (let i = 0; i < 6 && !(await pg.$('[data-cm-personnes]')); i++) { await lire(pg, () => { const b = [...document.querySelectorAll('[data-cm-pin]')].filter((x) => !x.classList.contains('moi')); const un = b.find((x) => x.getAttribute('data-cm-pin') === '1') || b[0]; if (un) un.click(); }); await pg.waitForTimeout(900); }
+        await vue(pg, `point-${cas}-${f}`);
+        const p = await lire(pg, () => { const d = document.querySelector('[data-cm-personnes]'); return d ? { avatar: d.querySelectorAll('.vrm-cm-avatar').length, n: d.querySelectorAll('li').length } : null; });
+        dit(p && p.n >= 1 && p.avatar === p.n, `${f} ${cas} : toucher un point montre la photo, le pseudo et la ville`, JSON.stringify(p));
+      });
+      await ctx.close();
+    }
+  },
+  async classement(nav, f) {
+    const { ctx, pg, erreurs, tel } = await ouvrir(nav, f);
+    await essaie(`${f} classement`, async () => {
+      await attend(pg, '[data-cm-vue="classement"]'); await pg.click('[data-cm-vue="classement"]'); await attend(pg, '[data-cm-ligne]');
+      await vue(pg, `classement-ventes-${f}`, { entier: tel });
+      const cats = await lire(pg, () => Object.fromEntries([...document.querySelectorAll('[data-rc-cat]')].map((c) => [c.getAttribute('data-rc-cat'), [...c.querySelectorAll('[data-pm-critere]')].map((b) => b.getAttribute('data-pm-critere')).join()])));
+      dit(cats.vendeurs === 'vendu,ventes,panier_vente' && cats.acheteurs === 'depense,achats,panier_achat', `${f} : deux catégories, trois critères chacune`, JSON.stringify(cats));
+      for (const k of ['vendu', 'panier_vente', 'depense', 'achats', 'panier_achat']) {
+        await pg.click(`[data-pm-critere="${k}"]`); await attend(pg, `[data-pm="lu"][data-pm-de="${k}"]`, 15000);
+        if (k === 'vendu' || k === 'depense') await vue(pg, `classement-${k}-${f}`, { entier: tel });
+      }
+      await pg.click('[data-pm-critere="vendu"]'); await attend(pg, '[data-pm="lu"][data-pm-de="vendu"]');
+      const e = await lire(pg, () => { const r = (s) => { const x = document.querySelector(s); if (!x) return null; const b = x.getBoundingClientRect(), c = getComputedStyle(x); return { w: Math.round(b.width), h: Math.round(b.height), rayon: parseFloat(c.borderTopLeftRadius) }; };
+        return { un: r('.place-1 .vrm-cm-avatar'), deux: r('.place-2 .vrm-cm-avatar'), pasSu: (document.querySelector('[data-pm-rang="sans"] .vrm-pm-valeur b') || {}).textContent, auMoins: !!document.querySelector('.vrm-pm-aumoins'), masques: document.querySelector('[data-pm]').getAttribute('data-pm-masques'), moi: !!document.querySelector('[data-pm-moi]'), dit: !!document.querySelector('[data-pm-masques-dit]') }; });
+      if (!tel) dit(e.un && e.un.w >= 150 && e.un.w === e.un.h && e.un.rayon <= 12 && e.un.w > 2 * e.deux.w, `${f} : la photo du premier est grande et carrée (${e.un && e.un.w} px)`, JSON.stringify(e.un));
+      dit(e.pasSu === '—' && e.auMoins && e.masques === '4' && e.dit && e.moi, `${f} : « — », « au moins », membres masqués comptés, ma place`, JSON.stringify(e));
+      dit(!erreurs.length, `${f} classement : aucune erreur`, erreurs[0]);
+      if (!tel) { await lire(pg, () => { const m = document.querySelector('.vrm-main'); const l = [...document.querySelectorAll('[data-pm-ligne]')].pop(); l.scrollIntoView({ block: 'end' }); if (m) m.scrollTop += 0; }); await vue(pg, `classement-bas-${f}`);
+        const y = await lire(pg, () => { const b = document.querySelector('[data-pm-moi]').getBoundingClientRect(); return b.top >= -1 && b.bottom <= innerHeight + 1; }); dit(y, `${f} : ma place reste visible en bas du tableau`); }
+    });
+    await ctx.close();
+  },
+  async groupes(nav, f) {
+    const { ctx, pg, erreurs, S, tel } = await ouvrir(nav, f, { serv: { sansGroupe: true } });
+    await essaie(`${f} groupes`, async () => {
+      await attend(pg, '[data-cm-portee-choix="groupes"]'); await pg.click('[data-cm-portee-choix="groupes"]'); await attend(pg, '[data-gp-creer]');
+      await vue(pg, `groupes-vide-${f}`, { entier: tel });
+      await pg.click('[data-gp-creer]'); await attend(pg, '[data-gp-champ="gp-nom"]'); await pg.fill('[data-gp-champ="gp-nom"]', 'Atelier du banc'); await vue(pg, `groupe-creer-${f}`);
+      await pg.click('[data-gp-creer-direct]'); await attend(pg, '[data-gp-cree]');
+      await pg.waitForFunction((c) => { const l = document.querySelector('[data-gp-lien]'); return l && l.textContent.includes('parrain=' + c); }, CODE_PARRAIN, { timeout: 8000 }).catch(() => {});
+      await vue(pg, `groupe-cree-${f}`);
+      const e = await lire(pg, () => ({ lien: document.querySelector('[data-gp-lien]').textContent, com: (document.querySelector('[data-gp-commission]') || {}).textContent || '' }));
+      dit(e.lien.includes(`groupe=${CODE_GROUPE}`) && e.lien.includes(`parrain=${CODE_PARRAIN}`), `${f} : créé en un nom, le lien porte le groupe ET le parrainage`, e.lien);
+      dit(/20/.test(e.com), `${f} : la commission du créateur est dite`, e.com);
+      dit(S.etat.appels.some((a) => a.action === 'pro-creer'), `${f} : une seule création envoyée`);
+      await pg.click('[data-gp-ouvrir]'); await attend(pg, '[data-gp-page]'); await pg.waitForTimeout(1200); await vue(pg, `groupe-page-${f}`, { entier: tel });
+      await pg.click('[data-gp-inviter]'); await attend(pg, '[data-gp-feuille="inviter"]'); await vue(pg, `groupe-inviter-${f}`);
+      dit(!erreurs.length, `${f} groupes : aucune erreur`, erreurs[0]);
+    });
+    await ctx.close();
+    const m = await ouvrir(nav, f); await essaie(`${f} groupe plein`, async () => { await attend(m.pg, '[data-cm-portee-choix="groupes"]'); await m.pg.click('[data-cm-portee-choix="groupes"]'); await attend(m.pg, '[data-gp-groupe]'); await vue(m.pg, `groupes-${f}`, { entier: tel }); }); await m.ctx.close();
+  },
+  async etape(nav, f) {
+    const cree = '2026-12-28T00:00:00Z';
+    const { ctx, pg, S, erreurs, tel } = await ouvrir(nav, f, { url: '/?tab=journee', cree, serv: { moi: false } });
+    await essaie(`${f} étape`, async () => {
+      await attend(pg, '[data-rc-etape]', 90000); await vue(pg, `etape-${f}`);
+      const e = await lire(pg, () => ({ c: document.querySelector('[data-rc-carte]').getAttribute('data-rc-carte'), k: document.querySelector('[data-rc-classement]').getAttribute('data-rc-classement'), h: [...document.querySelectorAll('[data-rc-etape] button')].map((b) => Math.round(b.getBoundingClientRect().height)), vu: JSON.parse(localStorage.getItem('vrm_communaute_accueil') || 'null') }));
+      dit(e.c === 'non' && e.k === 'non', `${f} étape : les deux choix éteints au départ`, JSON.stringify(e));
+      dit(e.vu && e.vu.vu, `${f} étape : marquée vue dès l'ouverture (réglage synchronisé)`, JSON.stringify(e.vu));
+      if (tel) dit(e.h.every((h) => h >= 44), `${f} étape : cibles de 44 px`, e.h.join());
+      dit(!S.etat.appels.some((a) => ['rejoindre', 'inscrire', 'partage'].includes(a.action)), `${f} étape : rien envoyé avant son geste`);
+      await pg.click('[data-rc-classement]'); await pg.waitForTimeout(300); await pg.fill('[data-rc-ville-q]', 'Lyon'); await attend(pg, '[data-rc-ville-choix="Lyon"]', 8000); await vue(pg, `etape-ville-${f}`);
+      await pg.click('[data-rc-ville-choix="Lyon"]'); await pg.waitForTimeout(200); await vue(pg, `etape-prete-${f}`); await pg.click('[data-rc-valider]'); await pg.waitForSelector('[data-rc-etape]', { state: 'detached', timeout: 10000 });
+      const a = S.etat.appels.map((x) => x.action + (x.oui === true ? '+' : '')).filter((x) => /rejoindre|inscrire|partage/.test(x)).join();
+      dit(a === 'rejoindre,inscrire+,partage+', `${f} étape : carte, classement, partage — dans cet ordre`, a);
+      await pg.reload({ waitUntil: 'domcontentloaded' }); await attend(pg, '.vrm-main'); await pg.waitForTimeout(9000);
+      dit(!(await pg.$('[data-rc-etape]')), `${f} étape : jamais remontrée`);
+      dit(!erreurs.length, `${f} étape : aucune erreur`, erreurs[0]);
+    });
+    await ctx.close();
+    if (f === FORMATS[0]) { const v = await ouvrir(nav, f, { url: '/?tab=journee', cree: '2026-12-01T00:00:00Z', serv: { moi: false } }); await essaie('ancien compte', async () => { await v.pg.waitForTimeout(12000); dit(!(await v.pg.$('[data-rc-etape]')), `${f} : un compte existant ne la voit pas`); }); await v.ctx.close(); }
+  },
+  async lien(nav, f) {
+    const url = `/?tab=communaute&groupe=${CODE_GROUPE}&parrain=${CODE_PARRAIN}`;
+    const n = await ouvrir(nav, f, { url, session: false });
+    await essaie(`${f} lien, nouveau`, async () => {
+      await attend(n.pg, '[data-parrain-offert]', 60000); await vue(n.pg, `lien-inscription-${f}`);
+      const e = await lire(n.pg, () => ({ g: localStorage.getItem('vrm_groupe_lien'), p: localStorage.getItem('vrm_parrain_code'), t: (document.querySelector('[data-parrain-groupe]') || {}).textContent || '' }));
+      dit(e.p === CODE_PARRAIN && /BCDF2345/.test(e.g || ''), `${f} lien : un nouveau garde le parrainage ET le groupe`, JSON.stringify(e));
+      dit(/commission/.test(e.t), `${f} lien : la commission du créateur est dite avant de s'inscrire`, e.t);
+    });
+    await n.ctx.close();
+    const c = await ouvrir(nav, f, { url, serv: { sansGroupe: true } });
+    await essaie(`${f} lien, déjà client`, async () => {
+      await attend(c.pg, '[data-gp-rejoindre="' + CODE_GROUPE + '"]', 60000); await vue(c.pg, `lien-client-${f}`);
+      const e = await lire(c.pg, () => ({ p: localStorage.getItem('vrm_parrain_code'), com: !!document.querySelector('[data-gp-rej-commission]') }));
+      dit(!e.p && !e.com && !c.S.etat.appels.some((a) => a.parrainage && a.parrainage.action === 'rattacher'), `${f} lien : un client connecté rejoint le groupe, sans parrainage`, JSON.stringify(e));
+      await c.pg.click('[data-gp-rej-demander]'); await c.pg.waitForTimeout(800);
+      dit(c.S.etat.appels.some((a) => a.action === 'pro-demander') && !(await lire(c.pg, () => localStorage.getItem('vrm_groupe_lien'))), `${f} lien : sa demande part, le lien est oublié`);
+    });
+    await c.ctx.close();
+    const a = await ouvrir(nav, f, { url: '/?tab=journee', cree: '2026-12-28T00:00:00Z', serv: { sansGroupe: true, moi: false }, stock: { vrm_groupe_lien: JSON.stringify({ code: CODE_GROUPE, parraine: true, le: new Date().toISOString() }) } });
+    await essaie(`${f} lien, après l'inscription`, async () => {
+      await attend(a.pg, '[data-gp-rejoindre="' + CODE_GROUPE + '"]', 90000); await vue(a.pg, `lien-apres-${f}`);
+      dit(!!(await a.pg.$('[data-gp-rej-commission]')), `${f} lien : inscrit, son groupe s'ouvre seul et la commission est redite`);
+    });
+    await a.ctx.close();
+  },
+  async reglage(nav, f) {
+    const { ctx, pg, S, erreurs } = await ouvrir(nav, f, { url: '/?tab=settings&reglage=communaute-visible', serv: { moi: false } });
+    await essaie(`${f} réglage`, async () => {
+      await attend(pg, '.vrm-main'); await pg.waitForTimeout(2500);
+      if (!(await pg.$('[data-rc-reglage]'))) { await lire(pg, () => { const c = document.querySelector('[data-reglage-communaute]'); if (c) (c.closest('button') || c.querySelector('button') || c).click(); }); }
+      await attend(pg, '[data-rc-reglage="lu"]', 20000); await vue(pg, `reglage-${f}`);
+      dit((await pg.getAttribute('[data-rc-carte]', 'data-rc-carte')) === 'non' && (await pg.getAttribute('[data-rc-classement]', 'data-rc-classement')) === 'non', `${f} réglage : les mêmes deux interrupteurs, éteints`);
+      await pg.click('[data-rc-carte]'); await pg.fill('[data-rc-ville-q]', 'Lyon'); await attend(pg, '[data-rc-ville-choix="Lyon"]', 8000); await pg.click('[data-rc-ville-choix="Lyon"]'); await vue(pg, `reglage-ville-${f}`); await pg.click('[data-rc-valider]'); await attend(pg, '[data-rc-ou]', 10000);
+      dit(!S.etat.appels.some((a) => a.action === 'inscrire'), `${f} réglage : la carte seule n'inscrit pas au classement`);
+      await pg.click('[data-rc-classement]'); await attend(pg, '[data-rc-classement="oui"]', 10000); await vue(pg, `reglage-oui-${f}`);
+      dit(S.etat.inscrit && S.etat.partage, `${f} réglage : le classement s'allume avec le partage`);
+      dit(!erreurs.length, `${f} réglage : aucune erreur`, erreurs[0]);
+    });
+    await ctx.close();
+  },
+  async argent(nav, f) {
+    const cas = f === FORMATS[0] ? [['32', { dispo: 3240, attente: 840, verse: 5085 }], ['0', {}], ['4999', { dispo: 4999 }], ['50', { dispo: 5000, attente: 300 }], ['pas-su', { lu: false }]] : [['32', { dispo: 3240, attente: 840, verse: 5085 }], ['50', { dispo: 5000, attente: 300 }]];
+    for (const [nom, p] of cas) {
+      const { ctx, pg, erreurs, tel } = await ouvrir(nav, f, { url: '/?tab=parrainage', parrain: parrainage(p) });
+      await essaie(`${f} porte-monnaie ${nom}`, async () => {
+        await attend(pg, '[data-parrainage-portemonnaie]'); await pg.waitForTimeout(1500); console.log(JSON.stringify(await lire(pg,()=>{const o=[];let e=document.querySelector('[data-parrainage-portemonnaie]');while(e){const r=e.getBoundingClientRect();o.push([e.tagName,(e.className||'').toString().slice(0,50),Math.round(r.top),Math.round(r.height),e.scrollTop]);e=e.parentElement;}return {o,h1:[...document.querySelectorAll('h1')].map(h=>[h.textContent,h.className,h.getBoundingClientRect().top,getComputedStyle(h).display]),y:scrollY}}),null,1)); await vue(pg, `portemonnaie-${nom}-${f}`, { entier: false });
+        const e = await lire(pg, () => { const s = document.querySelector('[data-parrainage-portemonnaie]'); return { etat: s.getAttribute('data-parrainage-portemonnaie'), v: s.querySelector('.vrm-pr-pm-valeur').textContent.replace(/\s/g, ' '), pct: s.getAttribute('data-pct'), retirer: !!s.querySelector('[data-parrainage-retirer]'), n: document.querySelectorAll('[data-parrainage-retirer]').length, d: document.documentElement.scrollWidth - innerWidth }; });
+        const att = { 32: ['en-cours', '32,40 €', '64', false], 0: ['en-cours', '0,00 €', '0', false], 4999: ['en-cours', '49,99 €', '99', false], 50: ['atteint', '50,00 €', '100', true], 'pas-su': ['pas-su', '—', '', false] }[nom];
+        dit(e.etat === att[0] && e.v === att[1] && e.pct === att[2] && e.retirer === att[3] && e.n <= 1 && e.d <= 1, `${f} porte-monnaie ${nom} : ${att[1]}, ${att[2] || '—'} %`, JSON.stringify(e));
+        dit(!erreurs.length, `${f} porte-monnaie ${nom} : aucune erreur`, erreurs[0]);
+      });
+      await ctx.close();
+    }
+  },
+};
+(async () => {
+  let srv = null;
+  if (!VITE) {
+    if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.log('❌ pas de dist/ (npm run build, ou BANC_PORT=<port de vite>)'); process.exit(1); }
+    const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+    srv = http.createServer((q, r) => { let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html'; const p = path.join(DIST, f); if (!p.startsWith(DIST) || !fs.existsSync(p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' }); r.end(fs.readFileSync(p)); });
+    await new Promise((res) => srv.listen(0, res)); PORT = srv.address().port;
+  }
+  if (SCENES.includes('carte')) FIX = await fixtureCarte();
+  if (FIX && !FIX.pret) console.log('  (fond de carte indisponible hors ligne : la liste de secours sera montrée)');
+  const nav = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
+  for (const s of SCENES) for (const f of FORMATS) { console.log(`\n── ${s} · ${f}`); await SCENE[s](nav, f); }
+  await nav.close(); if (srv) srv.close();
+  console.log(`\n${ok} vert(s), ${ko} rouge(s)`); process.exit(ko ? 1 : 0);
+})().catch((e) => { console.log('❌ ' + (e && e.stack || e)); process.exit(1); });

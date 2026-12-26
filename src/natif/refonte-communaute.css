@@ -46,8 +46,11 @@
   .vrm-communaute .vrm-cm-ctrl { border-radius: 8px !important; border: 1px solid #D4D4D9 !important; background: #FFFFFF !important; }
   .vrm-main .vrm-communaute .vrm-cm-ctrl button { background: #FFFFFF !important; color: #131316 !important; border: 0 !important; border-radius: 0 !important; width: 36px !important; height: 36px !important; min-height: 36px !important; box-shadow: none !important; }
   .vrm-main .vrm-communaute .vrm-cm-ctrl button + button { border-top: 1px solid #E7E7EA !important; }
-  .vrm-main .vrm-communaute .vrm-cm-ctrl button:hover, .vrm-main .vrm-communaute .vrm-cm-recentrer.vrm-cm-recentrer:not(.vrm-cm-lien):hover { background: #F4F4F5 !important; }
-  .vrm-main .vrm-communaute button.vrm-cm-recentrer:not(.vrm-cm-primaire):not(.vrm-cm-lien):not(.vrm-cm-onglet):not(.vrm-pm-critere) { background: #FFFFFF !important; color: #131316 !important; border: 1px solid #D4D4D9 !important; }
+  .vrm-main .vrm-communaute .vrm-cm-ctrl button:hover, .vrm-main .vrm-communaute .vrm-cm-carte button.vrm-cm-recentrer:not(.vrm-cm-primaire):not(.vrm-cm-lien):not(.vrm-cm-onglet):not(.vrm-pm-critere):not(.vrm-cm-pin):not(.vrm-aide-bouton):not([class*="gp-"]):not([data-cm-zoom]):hover { background: #F4F4F5 !important; }
+  .vrm-main .vrm-communaute .vrm-cm-carte button.vrm-cm-recentrer:not(.vrm-cm-primaire):not(.vrm-cm-lien):not(.vrm-cm-onglet):not(.vrm-pm-critere):not(.vrm-cm-pin):not(.vrm-aide-bouton):not([class*="gp-"]):not([data-cm-zoom]) { background: #FFFFFF !important; color: #131316 !important; border: 1px solid #D4D4D9 !important; }
+  .vrm-main .vrm-communaute .vrm-cm-carte .maplibregl-ctrl-attrib { background: rgb(255 255 255 / .86) !important; color: #55555E !important; }
+  .vrm-main .vrm-communaute .vrm-cm-carte .maplibregl-ctrl-attrib a { color: #131316 !important; }
+  .vrm-main .vrm-communaute .vrm-cm-carte .maplibregl-ctrl-attrib-button { filter: none !important; }
   /* Les épingles : la photo carrée du membre, la sienne cerclée d'encre. Le fond de la carte est toujours clair. */
   .vrm-main .vrm-communaute .vrm-cm-pin { border-radius: 8px !important; background: #FFFFFF !important; color: #131316 !important; border: 1px solid #131316 !important; box-shadow: 0 2px 6px rgb(0 0 0 / .22) !important; font: 700 12.5px/1 var(--n-police) !important; overflow: hidden !important; }
   .vrm-main .vrm-communaute .vrm-cm-pin.groupe { background: #131316 !important; color: #FFFFFF !important; font-size: 14px !important; }
@@ -162,6 +165,8 @@
   .vrm-main .vrm-communaute .gp-kpi { margin: 0 0 16px !important; border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; background: transparent !important; }
   .vrm-main .vrm-communaute .gp-kpi dt, .vrm-main .vrm-communaute .gp-kpi small { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
   .vrm-main .vrm-communaute .gp-kpi dd { font: 600 22px/30px var(--n-police) !important; color: var(--ro-t) !important; text-decoration: none !important; }
+  .vrm-main .vrm-communaute .gp-kpi > div { background: transparent !important; box-shadow: none !important; padding: 12px 16px !important; }
+  .vrm-main .vrm-communaute .gp-kpi > div + div { border-left: 1px solid var(--ro-filet) !important; }
   .vrm-main .vrm-communaute .gp-onglet { font: 500 13.5px/20px var(--n-police) !important; padding: 0 !important; margin: 0 22px -1px 0 !important; color: var(--ro-t2) !important; }
   .vrm-main .vrm-communaute .gp-onglet.pris { color: var(--ro-t) !important; }
   .vrm-main .vrm-communaute .gp-onglets { gap: 0 !important; margin: 0 0 14px !important; border-bottom: 1px solid var(--ro-filet) !important; }
@@ -195,7 +200,7 @@
 
   /* ── 4 · LE PARRAINAGE : le porte-monnaie en tête, tout encadré ── */
   .vrm-main .vrm-pr { gap: 16px !important; padding: 0 0 24px !important; }
-  .vrm-main .vrm-pr[data-parrainage="ouvert"] { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; max-width: none !important; align-items: start !important; }
+  .vrm-main .vrm-pr[data-parrainage="ouvert"] { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; max-width: none !important; align-items: stretch !important; }
   .vrm-main .vrm-pr > * { margin: 0 !important; min-width: 0 !important; }
   .vrm-main .vrm-pr[data-parrainage="ouvert"] > .vrm-pr-pm { grid-column: 1 / -1 !important; }
   .vrm-main .vrm-pr :is(.vrm-pr-carte, .vrm-pr-filleul, .vrm-pr-bientot, .vrm-pr-heros) { background: transparent !important; background-image: none !important; border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; box-shadow: none !important; padding: 18px 20px !important; }
@@ -218,6 +223,12 @@
   .vrm-main .vrm-pr .vrm-pr-lien { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; min-height: 44px !important; }
   .vrm-main .vrm-pr .vrm-pr-lien-texte { font: 500 14px/20px var(--n-police) !important; }
   .vrm-main .vrm-pr :is(.vrm-pr-etape-ic, .vrm-pr-heros-ic, .vrm-pr-filleul-ic) { border-radius: 8px !important; background: transparent !important; border: 1px solid var(--ro-filet-2) !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-pr .vrm-pr-carte > .n-actions-rondes { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+  .vrm-main .vrm-pr .n-segmente { display: inline-flex !important; align-self: flex-start !important; width: auto !important; padding: 2px !important; gap: 2px !important; height: auto !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
+  .vrm-main .vrm-pr .n-segmente::before, .vrm-main .vrm-pr .n-segmente-choix::before, .vrm-main .vrm-pr .n-segmente-choix::after { display: none !important; }
+  .vrm-main .vrm-pr .n-segmente-choix { border: 0 !important; border-radius: 6px !important; padding: 0 14px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t2) !important; font: 500 13px/18px var(--n-police) !important; }
+  .vrm-main .vrm-pr .n-segmente-choix:is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]) { background: var(--ro-3) !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-pr .vrm-pr-etape-n { border-radius: 4px !important; background: var(--ro-t) !important; color: var(--ro-sur) !important; }
   .vrm-main .vrm-pr .vrm-pr-etape-t { font: 400 13.5px/20px var(--n-police) !important; }
 
   /* À la souris : les contrôles font 36, comme partout. Au doigt (iPad), 44. */
