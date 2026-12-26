@@ -487,7 +487,7 @@
   .vrm-recherche[data-recherche-ouverte="1"] .vrm-recherche-champ { height: 44px !important; border: 0 !important; background: transparent !important; box-shadow: none !important; outline: 0 !important; font: 400 14px/20px var(--n-police) !important; color: var(--ro-t) !important; }
   .vrm-recherche[data-recherche-ouverte="1"] .vrm-recherche-panneau { position: absolute !important; top: 47px !important; left: 0 !important; right: 0 !important; width: auto !important; max-width: none !important; max-height: calc(100dvh - 180px) !important; overflow: auto !important; border-radius: 0 0 12px 12px !important; }
   .vrm-recherche-panneau .vrm-recherche-ligne { background: transparent !important; border: 0 !important; box-shadow: none !important; }
-  .vrm-recherche-panneau .vrm-recherche-ligne [data-recherche-titre] { font: 500 13.5px/19px var(--n-police) !important; }
+  .vrm-recherche-panneau .vrm-recherche-ligne [data-recherche-titre] { font: 500 13.5px/19px var(--n-police) !important; color: var(--ro-t) !important; }
 
   /* D5 · le menu du compte */
   .n-lat-menu .n-lat-menu-ligne { border-radius: 6px !important; gap: 10px !important; padding: 0 10px !important; }
@@ -566,5 +566,25 @@
   .vrm-main .vrm-admin-panneau section > p { margin: 0 !important; }
   .vrm-main .vrm-lit { display: flex !important; flex-direction: column !important; gap: 0 !important; }
   .vrm-main .n-groupe-carte > .n-rangee > .n-rangee-corps[data-n-a-part] { padding-left: 4px !important; }
+
+  /* B17 · un réglage ouvert : son contenu est un cadre à filet ; s'il contient déjà des groupes encadrés, il n'a pas de cadre en plus */
+  .vrm-main .vrm-set :is(.vrm-set-carte, .vrm-set-panneau, .vrm-sec-liste, .vrm-sd-tete, .vrm-abo-tete, [data-supprimer-compte]) { background: transparent !important; background-image: none !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; }
+  .vrm-main .vrm-set :is(.vrm-set-carte, .vrm-set-panneau):has(.n-groupe, .vrm-ios-groupe, .vrm-sec-liste, .vrm-set-liste) { border: 0 !important; border-radius: 0 !important; padding: 0 !important; }
+  .vrm-main .vrm-set :is(.vrm-set-carte, .vrm-set-panneau) :is(.vrm-set-carte, .vrm-set-panneau) { margin-bottom: 14px !important; }
+  .vrm-main .vrm-set .vrm-set-carte .n-groupe, .vrm-main .vrm-set .vrm-set-panneau .n-groupe { margin-left: 0 !important; margin-right: 0 !important; margin-bottom: 18px !important; }
+  .vrm-main .vrm-set .vrm-ios-groupe { margin: 0 0 18px !important; padding: 0 !important; }
+  .vrm-main .vrm-set .vrm-ios-groupe-pied { margin: 8px 0 0 !important; padding: 0 !important; font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .vrm-set .vrm-abo-tete { margin: 0 0 18px !important; padding: 14px 16px !important; }
+  .vrm-main .vrm-set .vrm-abo-etat { font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .vrm-set .vrm-abo-titre { font: 600 15px/22px var(--n-police) !important; letter-spacing: 0 !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-set .vrm-abo-phrase { font: 400 13px/19px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .vrm-set .vrm-sec-bouton { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-main .vrm-set .vrm-sec-bouton:hover { background: var(--ro-2) !important; }
+  .vrm-main .vrm-set [data-sous-ecran] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]), select, textarea) { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; font-size: 13.5px !important; }
+  .vrm-main .vrm-set [data-sous-ecran] h3 { font: 600 14px/20px var(--n-police) !important; letter-spacing: 0 !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-set .vrm-connexion-source { border-color: var(--ro-filet) !important; }
+  .vrm-main .vrm-set .vrm-pt-vide > b { font: 500 13.5px/19px var(--n-police) !important; }
+  .vrm-main .vrm-set [data-connexions-panneau] { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+  .vrm-main .vrm-set [data-connexions-panneau] details > summary { box-sizing: border-box !important; display: flex !important; justify-content: space-between !important; align-items: center !important; width: 100% !important; }
 }
 }
