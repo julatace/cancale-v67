@@ -17,7 +17,9 @@
   if (globalThis.VRM_MAILS) return;
   const U = globalThis.VRM_UI, M = globalThis.__vrmMailsRegles;
   if (!U || !M) return;
-  const esc = U.esc, tr = M.tr, E = M.enClair;
+  const esc = U.esc, E = M.enClair;
+  // Un guillemet ou un « : » ne part jamais seul à la ligne.
+  const tr = (k, v) => M.tr(k, v).replace(/« /g, '«\u00a0').replace(/ ([»:;?!])/g, '\u00a0$1');
   // Les mots de CET onglet (ceux des règles viennent de l'app, avec la copie).
   const MOTS = {
     tout: ['Tout', 'All', 'Todo', 'Tutto', 'Alle'], retirer: ['À retirer', 'To pick up', 'Por recoger', 'Da ritirare', 'Abholbereit'], ventes: ['Ventes', 'Sales', 'Ventas', 'Vendite', 'Verkäufe'],
@@ -33,7 +35,7 @@
     lecture: ['Lecture de tes e-mails…', 'Reading your emails…', 'Leyendo tus correos…', 'Lettura delle tue e-mail…', 'Deine E-Mails werden gelesen…'],
     vide: ['Rien ici pour l’instant', 'Nothing here for now', 'Nada por ahora', 'Niente per ora', 'Hier ist gerade nichts'], choisir: ['Choisis un e-mail', 'Choose an email', 'Elige un correo', 'Scegli un’e-mail', 'Wähle eine E-Mail'],
     choisirSous: ['Il s’ouvre ici, en entier.', 'It opens here, in full.', 'Se abre aquí, completo.', 'Si apre qui, per intero.', 'Sie öffnet sich hier, vollständig.'],
-    relier: ['Relier une boîte', 'Connect a mailbox', 'Conectar un buzón', 'Collega una casella', 'Postfach verbinden'], retourBoite: ['Mes e-mails', 'My emails', 'Mis correos', 'Le mie e-mail', 'Meine E-Mails'],
+    relier: ['Relier ma boîte', 'Connect my mailbox', 'Conectar mi buzón', 'Collega la mia casella', 'Mein Postfach verbinden'], retourBoite: ['Mes e-mails', 'My emails', 'Mis correos', 'Le mie e-mail', 'Meine E-Mails'],
     aRelier: ['À relier', 'Not linked', 'Sin vincular', 'Da collegare', 'Nicht zugeordnet'],
     aRelierSous: ['Aucun numéro lu dans cet e-mail : VRM ne devine pas.', 'No number found in this email: VRM does not guess.', 'Ningún número leído en este correo: VRM no adivina.', 'Nessun numero letto in questa e-mail: VRM non indovina.', 'Keine Nummer in dieser E-Mail gefunden: VRM rät nicht.'],
     pasIci: ['Pas dans ce qui a été lu pour ce compte.', 'Not in what was read for this account.', 'No está en lo leído para esta cuenta.', 'Non è tra i dati letti per questo account.', 'Nicht in den gelesenen Daten dieses Kontos.'],
@@ -50,7 +52,7 @@
   const RL = { fr: 0, en: 1, es: 2, it: 3, de: 4 }, LOC = ['fr-FR', 'en-GB', 'es-ES', 'it-IT', 'de-DE'];
   const li = () => RL[U.langue()] || 0, T = (k) => (MOTS[k] ? MOTS[k][li()] || MOTS[k][0] : k);
   const I = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-  const IC = { copier: I('<rect x="8.500" y="8.500" width="11" height="11" rx="2"/><path d="M15.500 5.500a2 2 0 0 0-2-2h-7a3 3 0 0 0-3 3v7a2 2 0 0 0 2 2"/>'), coche: I('<path d="m5 12.500 4.500 4.500L19 7.500"/>'), relire: I('<path d="M20 12a8 8 0 1 1-2.300-5.600M20 4v5h-5"/>'), retour: I('<path d="m14.500 6-6 6 6 6"/>'),
+  const IC = { plus: I('<path d="M12 5.500v13M5.500 12h13"/>'), copier: I('<rect x="8.500" y="8.500" width="11" height="11" rx="2"/><path d="M15.500 5.500a2 2 0 0 0-2-2h-7a3 3 0 0 0-3 3v7a2 2 0 0 0 2 2"/>'), coche: I('<path d="m5 12.500 4.500 4.500L19 7.500"/>'), relire: I('<path d="M20 12a8 8 0 1 1-2.300-5.600M20 4v5h-5"/>'), retour: I('<path d="m14.500 6-6 6 6 6"/>'),
     dehors: I('<path d="M14 5h5v5M19 5l-8 8M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4"/>'), mail: I('<rect x="3.500" y="5.500" width="17" height="13" rx="2"/><path d="m4 7 8 6 8-6"/>'), lieu: I('<path d="M12 20.500s6.500-5.700 6.500-11a6.500 6.500 0 0 0-13 0c0 5.300 6.500 11 6.500 11Z"/><circle cx="12" cy="9.500" r="2.300"/>'), heure: I('<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>'), verrou: I('<rect x="5" y="10.500" width="14" height="9" rx="2"/><path d="M8.500 10.500V8a3.500 3.500 0 0 1 7 0v2.500"/>') };
   const CSS = `
   :host { display: block; all: initial; --f: color-mix(in srgb, var(--n-encre) 12%, transparent); --f2: color-mix(in srgb, var(--n-encre) 22%, transparent); --s1: color-mix(in srgb, var(--n-encre) 4%, transparent); --s2: color-mix(in srgb, var(--n-encre) 8%, transparent); --p: var(--n-police, -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif); }
@@ -63,6 +65,7 @@
   .on { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--f); flex: none; } .on::-webkit-scrollbar { display: none; }
   .on button { flex: none; min-height: 44px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--n-encre-2); font: 500 14px/20px var(--p); white-space: nowrap; } .on button:hover { color: var(--n-encre); } .on button[aria-pressed="true"] { color: var(--vif); border-bottom-color: var(--vif); } .on b { margin-left: 6px; font: 500 12px/16px var(--p); font-variant-numeric: tabular-nums; opacity: .8; }
   .ou { display: flex; gap: 8px; align-items: center; flex: none; flex-wrap: wrap; } .ou input { flex: 1 1 200px; min-width: 0; min-height: 44px; padding: 0 14px; border: 1px solid var(--f2); border-radius: 6px; background: var(--s1); color: var(--n-encre); font-size: 14px; } .ou input::placeholder { color: var(--n-encre-2); opacity: 1; } .ou select { min-height: 44px; max-width: 220px; padding: 0 12px; border: 1px solid var(--f2); border-radius: 6px; background: var(--n-carte); color: var(--n-encre); font-size: 14px; }
+  .ou .bt > svg:has(+ .lb) { display: none; }
   .ou [aria-pressed="true"] { border-color: var(--vif); color: var(--vif); }
   .de { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); border: 1px solid var(--f); border-radius: 8px; overflow: hidden; background: var(--n-fond); }
   .ga { min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-right: 1px solid var(--f); } .dr { min-height: 0; min-width: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; }
@@ -89,7 +92,8 @@
   .mo { display: flex; flex-wrap: wrap; gap: 8px; } .pi { display: flex; gap: 10px; justify-content: space-between; margin-top: 4px; } .pi [data-r="suivant"] { flex: 1; } .no { color: var(--n-encre-2); font: 400 13px/19px var(--p); display: flex; gap: 8px; align-items: center; } .no svg { width: 16px; height: 16px; flex: none; }
   .av2 { flex: none; } .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   @container (max-width: 820px) { .de { grid-template-columns: minmax(0, 1fr); } .ga { border-right: 0; } .de[data-ouvert] .ga, .de:not([data-ouvert]) .dr { display: none; } .te .re { display: inline-flex; } }
-  @container (max-width: 520px) { .te { padding: 12px 16px; flex-wrap: wrap; } .te .nl { width: 100%; } .cp, .ms { margin-left: 12px; margin-right: 12px; } .tu { grid-template-columns: 1fr; } .tu button { min-height: 60px; } .rl-i { padding: 20px 16px 24px; } .cp-c strong { font-size: 26px; } .ou select { flex: 1 1 100%; max-width: none; } }
+  @container (max-width: 820px) { .x:has(.de[data-ouvert]) > :is(.on, .ou) { display: none; } }
+  @container (max-width: 520px) { .ou .lb { display: none; } .ou .bt > svg:has(+ .lb) { display: block; } .ou [data-exm-relier] { width: 44px; padding: 0; } .ou input { flex-basis: 100%; } .ou > span { flex: 1; } .ou > span select { width: 100%; } .te { padding: 12px 16px; flex-wrap: wrap; } .te .nl { width: 100%; } .cp, .ms { margin-left: 12px; margin-right: 12px; } .tu { grid-template-columns: 1fr; } .tu button { min-height: 60px; } .rl-i { padding: 20px 16px 24px; } .cp-c strong { font-size: 26px; } .ou select { max-width: none; } }
   @media (max-width: 600px) { .x { padding: 10px 10px 12px; } }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }`;
   const heure = (v) => { const t = Date.parse(v || ''); return Number.isFinite(t) ? new Date(t).toLocaleTimeString(LOC[li()], { hour: '2-digit', minute: '2-digit' }) : ''; };
@@ -140,7 +144,7 @@
     function peindreBoite() {
       S.querySelector('.x').innerHTML = `<div class="on" role="group" aria-label="${esc(T('retourBoite'))}" data-exm-rangs></div>
         <div class="ou"><input type="search" data-exm-cherche placeholder="${esc(T('chercher'))}" aria-label="${esc(tr('emails.chercherEMail'))}" value="${esc(cherche)}" enterkeyhint="search"><span data-exm-comptes hidden></span>
-          <button type="button" class="bt" data-exm-nonlus aria-pressed="${nonlus}">${esc(T('nonlus'))}</button><button type="button" class="bt ic" data-exm-relire title="${esc(T('relire'))}" aria-label="${esc(T('relire'))}">${IC.relire}</button><button type="button" class="bt" data-exm-relier>${esc(T('relier'))}</button></div>
+          <button type="button" class="bt" data-exm-nonlus aria-pressed="${nonlus}">${esc(T('nonlus'))}</button><button type="button" class="bt ic" data-exm-relire title="${esc(T('relire'))}" aria-label="${esc(T('relire'))}">${IC.relire}</button><button type="button" class="bt" data-exm-relier aria-label="${esc(T('relier'))}" title="${esc(T('relier'))}">${IC.plus}<span class="lb">${esc(T('relier'))}</span></button></div>
         <div class="de" data-exm-de><div class="ga" data-exm-liste></div><div class="dr" data-exm-lecture aria-live="off"></div></div>`;
       let t = 0; const c = q('[data-exm-cherche]');
       c.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { const v = c.value.trim(); const n = v.length >= 2 ? v : ''; if (n !== cherche) { cherche = n; ouvrirRien(); lire(0); } }, 350); });
@@ -340,9 +344,14 @@
       if (!hote) commencer(); else if (porte && !hote.isConnected) { porte = ''; vue = 'boite'; peindre(); lire(0); }   // revenu sur l'onglet : l'offre ou la connexion a pu changer
       const r = a.getRootNode();
       if (!garage || garage.getRootNode() !== r) { garage = document.createElement('div'); garage.style.cssText = 'position:absolute;left:-99999px;top:0;height:900px;overflow:hidden;visibility:hidden;'; garage.setAttribute('aria-hidden', 'true'); (r.appendChild ? r : document.body).appendChild(garage); }
-      const mesurer = () => { try { const t = a.getBoundingClientRect().top; hote.style.setProperty('--exm-h', Math.max(420, Math.round(window.innerHeight - t - 8)) + 'px'); } catch (_) {} };
+      const mesurer = () => { try {
+        const n = hote.parentNode; if (!n || !n.hasAttribute('data-exm-ancre')) return;
+        const d = n.closest('.corps6'), bas = d ? d.getBoundingClientRect().bottom - (window.innerWidth <= 760 ? parseFloat(getComputedStyle(d).paddingBottom) || 0 : 0) : window.innerHeight;
+        const haut = n.getBoundingClientRect().top + (d ? d.scrollTop : 0);
+        hote.style.setProperty('--exm-h', Math.max(420, Math.round(Math.min(bas, window.innerHeight) - haut - (window.innerWidth <= 760 ? 0 : 8))) + 'px');
+      } catch (_) {} };
       try { if (hote.isConnected && typeof a.moveBefore === 'function') a.moveBefore(hote, null); else throw 0; } catch (_) { a.appendChild(hote); }
-      mesurer(); if (!lier.pose) { lier.pose = true; window.addEventListener('resize', () => { const n = hote.parentNode; if (n && n.hasAttribute && n.hasAttribute('data-exm-ancre')) hote.style.setProperty('--exm-h', Math.max(420, Math.round(window.innerHeight - n.getBoundingClientRect().top - 8)) + 'px'); }); }
+      mesurer(); if (!lier.pose) { lier.pose = true; window.addEventListener('resize', mesurer); }
     }
     return { html, lier };
   }

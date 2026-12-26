@@ -161,7 +161,7 @@ async function scenarioA(nav, W, theme) {
   dit(c && /^https:\/\/mail-settings\.google\.com\//.test(c.href) && c.cible === '_blank' && /noopener/.test(c.rel) && o.google.length === 0, `${T} « Confirmer dans Gmail » : le lien de l'e-mail, nouvel onglet, rien n'est suivi tout seul`, JSON.stringify({ c, google: o.google }));
   if (!tel) { await pg.locator('[data-copier-code]').click(); dit(await pg.evaluate(() => navigator.clipboard.readText().catch(() => '')) === '482913765', `${T} « Copier le code » copie les chiffres seuls`); }
   await capture(pg, `a2-code-${tag}`);
-  await suivant(pg); await suivant(pg);   // gmail.4 → essai
+  for (let k = 0; k < 5; k++) await suivant(pg);   // (26 déc.) gmail.4 (garder « Désactiver le transfert ») → 5 → 6 → 7 (le filtre) → essai
   // Reprise : rechargée, la page revient à l'écran de l'essai.
   await pg.reload({ waitUntil: 'domcontentloaded' });
   await versRelier(pg);

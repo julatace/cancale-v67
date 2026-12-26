@@ -169,7 +169,7 @@ const chapitre = (pg) => pg.locator('[data-tuto-boite]').getAttribute('data-tuto
         await pg.waitForTimeout(2900);   // l'effet joué (frappe comprise), avant le passage seul (≥ 4,1 s)
         const Q = await pg.evaluate(QUALITE);
         quals.push({ ch, ...Q });
-        if (['gmail.2', 'gmail.3', 'gmail.4', 'essai'].includes(ch)) await pg.screenshot({ path: path.join(CAPT, `5-${ch}-${nom}.png`) });
+        if (['gmail.2', 'gmail.3', 'gmail.4', 'gmail.6', 'gmail.7', 'essai'].includes(ch)) await pg.screenshot({ path: path.join(CAPT, `5-${ch}-${nom}.png`) });
       }
       const mauvais = quals.filter((q) => q.bas.length || q.petits.length || q.coupes.length || q.cibles.length || q.cote || q.pleins !== 0);
       dit(!mauvais.length && quals.length >= 4, `${nom} : T7 — chaque chapitre : contrastes ≥ 4,5, ≥ 13 px, cibles ≥ 44, rien de coupé, aucun plein avant la fin`, JSON.stringify(mauvais.slice(0, 2)));
