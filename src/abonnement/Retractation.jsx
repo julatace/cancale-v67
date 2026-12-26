@@ -24,7 +24,7 @@ export default function Retractation({ limite, entetes, onFait }) {
   const ouvrir = () => { setOuverte(true); setConfirme(false); setMsg(''); setR(undefined); appeler().then(setR).catch(() => setR(null)); };
   const confirmer = async () => {
     if (occupe) return; setOccupe(true); setMsg('');
-    try { const j = await appeler({ action: 'confirmer', nom: nom.trim(), consommateur: true }); if (j && j.ok) { setR(j); if (onFait) onFait(); } else setMsg((j && j.message) || tr(j && j.raison === 'fini' ? 'retr.fini' : 'retr.erreur')); }
+    try { const j = await appeler({ action: 'confirmer', nom: nom.trim(), consommateur: true }); if (j && j.ok) { setR(j); } else setMsg((j && j.message) || tr(j && j.raison === 'fini' ? 'retr.fini' : 'retr.erreur')); }
     catch (_) { setMsg(tr('retr.erreur')); }
     setOccupe(false);
   };
@@ -38,7 +38,7 @@ export default function Retractation({ limite, entetes, onFait }) {
     <Groupe titre={tr('retr.titre')} attrs={{ 'data-groupe-retractation': '' }}>
       <Rangee titre={tr('retr.ligne')} sousTitre={tr('retr.detail', { date: jour(limite) })} fin="chevron" onClick={ouvrir} attrs={{ 'data-rangee-retractation': '' }}/>
     </Groupe>
-    <Feuille ouverte={ouverte} onFermer={() => setOuverte(false)} titre={tr('retr.titre')} detente="auto" attrs={{ 'data-retr-etape': e }}>
+    <Feuille ouverte={ouverte} onFermer={() => { setOuverte(false); if (r && r.demande && onFait) onFait(); }} titre={tr('retr.titre')} detente="auto" attrs={{ 'data-retr-etape': e }}>
       {e === 'lecture' ? <Attente/> : null}
       {e === 'panne' || e === 'non' ? <p role="alert" style={{ margin: '12px 16px' }}>{tr(e === 'non' ? 'retr.fini' : 'retr.erreur')}</p> : null}
       {e === 'demande' ? (<>

@@ -5189,7 +5189,7 @@ function MonAbonnement() {
           </GroupeIos>
         )}
         {/* (26 déc., art. L221-21) Une ligne sobre, à sa place, pendant les 14 jours SEULEMENT (le serveur le dit : `retractation`). */}
-        {lignePermise(e) ? <React.Suspense fallback={null}><Retractation limite={e.retractation.limite} entetes={enTeteSession}/></React.Suspense> : null}
+        {lignePermise(e) ? <React.Suspense fallback={null}><Retractation limite={e.retractation.limite} entetes={enTeteSession} onFait={relireAbo}/></React.Suspense> : null}
         {rappel}
         {erreur}
         {test}
