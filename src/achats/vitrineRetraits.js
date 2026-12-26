@@ -17,8 +17,10 @@ const VIDE_CONFIRME_MS = 1500;
 
 export function poserRetraitsVitrine(v) {
   const n = v ? { points: Array.isArray(v.points) ? v.points : [], aides: v.aides || null, Photo: v.Photo || null, Logo: v.Logo || null, lu: v.lu !== false, at: Date.now() } : undefined;
+  // (26 déc.) + l'article du colis (relié par SON toucher, photo lue après) : avant, la carte restait « sans article » jusqu'à la prochaine ouverture.
+  const article = (c) => { const k = c && c.contenu; return k ? '~' + [k.titre, typeof k.photo === 'string' ? k.photo : !!k.photo, k.prix, c.txLie, c.limite && (c.limite.jour || c.limite.at)].map((v) => String(v == null ? '' : v)).join('/') : ''; };
   // Même liste (mêmes identités, mêmes codes) ⇒ rien ne bouge (évite une boucle de rendus).
-  const sig = (x) => (x ? (x.lu ? '1' : '0') + '|' + x.points.map((p) => (p.cle || p.numero || '') + ':' + (p.arrives || []).map((c) => (c && (c.cle || c.id)) + '=' + (c && c.code || '') + (c && c.aVerifier ? '?' : '')).join(',')).join(';') : '');
+  const sig = (x) => (x ? (x.lu ? '1' : '0') + '|' + x.points.map((p) => (p.cle || p.numero || '') + ':' + (p.arrives || []).map((c) => (c && (c.cle || c.id)) + '=' + (c && c.code || '') + (c && c.aVerifier ? '?' : '') + article(c)).join(',')).join(';') : '');
   // Les aides (fonctions recréées à chaque rendu) sont mises à jour sans prévenir personne.
   if (sig(n) === sig(etat)) { if (n && etat) etat = { ...etat, aides: n.aides, Photo: n.Photo, Logo: n.Logo }; if (n && n.lu) { clearTimeout(videEnAttente); videEnAttente = 0; videPropose = null; } return; }
   // (10 déc., train-10dec-b — banc onglets-v3 « rien ne bouge », Achats 1512 : « En route » remontait de 363 px puis redescendait
