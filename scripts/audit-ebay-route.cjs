@@ -432,6 +432,7 @@ global.fetch = async (url, opts = {}) => {
     let qui = ''; try { qui = JSON.parse(opts.body || '{}').u; } catch (_) {}
     return rep(qui !== C);
   }
+  if (mode.abo && u.includes('/rest/v1/abonnements')) return rep([mode.abo]);
   if (u.includes('/rest/v1/app_data')) {
     const q = decodeURIComponent(u);
     if (/select=owner&limit=1/.test(q)) return NON_CLOISONNEE ? rep({ message: 'column app_data.owner does not exist' }, 400) : rep([]);
@@ -1625,6 +1626,23 @@ const RA = {};
     const reg2 = registre(J) || [];
     dit(/ebay=connecte/.test(r2.loc) && reg2.length === 2 && jetons(J, 'ebay_tokens') === 'rt-neuf-de-J' && jetons(J, 'ebay_tokens_' + CLE_A2) === 'rt-A2',
       'le premier compte (julien_part), même par « connecter un autre compte », retrouve SA ligne — pas de doublon, A2 intact', `${reg2.length} compte(s) · A1=${jetons(J, 'ebay_tokens')}`);
+  });
+  // (26 déc., relecture des accès) LES PLACES DE L'OFFRE : 5 comptes eBay à 9,99 € (CGV), le 6e n'est pas rangé ; à 19,99 € pas de limite ;
+  // un compte déjà connu se relie toujours ; offre pas lue ⇒ pas de limite.
+  await essaie('places : 5 comptes eBay à 9,99 €', async () => {
+    const prep = async (plan) => { remettre(); lignes = []; mode.getuser = 'ok'; await connecter(JWT_B, 'code-de-B', false);
+      const l = lignes.find((x) => String(x.owner) === B && x.data && Array.isArray(x.data.comptes)); const un = l.data.comptes[0];
+      for (let i = 1; i < 5; i++) l.data.comptes.push({ ...un, cle: String(un.cle).slice(0, -1) + 'abcdefgh'.replace(String(un.cle).slice(-1), '')[i], pseudo: 'banc_' + i, principal: false });
+      mode.abo = plan ? { statut: 'active', plan, comptes_vendeurs: { plateforme: 'ebay' } } : null; };
+    await prep('extension'); const avant = JSON.stringify(lignes); const r = await connecter(JWT_B, 'code-A2', true);
+    dit(/trop-de-comptes/.test(r.loc) && JSON.stringify(lignes) === avant, '9,99 € : le 6e compte eBay est refusé, rien rangé', r.loc);
+    const r1 = await connecter(JWT_B, 'code-de-B', true);
+    dit(/ebay=connecte/.test(r1.loc), '9,99 € : relier à nouveau un de ses 5 comptes passe', r1.loc);
+    await prep('pro'); const r2 = await connecter(JWT_B, 'code-A2', true);
+    dit(/ebay=connecte/.test(r2.loc) && (registre(B) || []).length === 6, '19,99 € : pas de limite', r2.loc);
+    await prep(null); const r3 = await connecter(JWT_B, 'code-A2', true);
+    dit(/ebay=connecte/.test(r3.loc), 'offre pas lue : pas de limite', r3.loc);
+    mode.abo = null;
   });
   await essaie('multi : identité illisible ⇒ refus, rien rangé', async () => {
     await avecDeuxComptes();
