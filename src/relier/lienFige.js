@@ -163,7 +163,8 @@ export function completerChaines(reg, { ventes = [], annonces = {}, reprises = {
       }
     }
     for (const porteur of Object.keys(x.p)) { const v = porteur[0] === 'v' ? parTx.get(porteur.slice(2)) : null; if (!v || !plein(v.etat)) continue;
-      const cur = x.e && x.e[porteur]; if (!cur || cur.v !== v.etat) x = { ...x, e: { ...(x.e || {}), [porteur]: { v: String(v.etat), at } } }; }
+      const cur = x.e && x.e[porteur]; // Deux écrans dont les lectures ne disent pas la même chose : au plus un changement par minute (jamais un aller-retour sans fin).
+      if (!cur || (cur.v !== v.etat && at - nb(cur.at) >= 60000)) x = { ...x, e: { ...(x.e || {}), [porteur]: { v: String(v.etat), at } } }; }
     if (x !== x0) l = { ...l, [cle]: x };
   }
   return l === base.l ? base : { v: 1, l };

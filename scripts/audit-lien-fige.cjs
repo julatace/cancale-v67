@@ -129,16 +129,17 @@ const J = (x) => JSON.parse(JSON.stringify(x));
   // ── T4. annulée puis revendue ──
   { const ov = { 80: { numero: '12', ...lien(700) } }; let x = noter(null, 'vinted_sale_overrides', {}, ov, 100);
     x = L.completerChaines(x, { ventes: [{ tx: '80', idf: '1', etat: 'ok' }], at: 200 });
-    x = L.completerChaines(x, { ventes: [{ tx: '80', idf: '1', etat: 'annulee' }], at: 300 });
+    x = L.completerChaines(x, { ventes: [{ tx: '80', idf: '1', etat: 'annulee' }], at: 90300 });
     dit(L.estActif(une(x)) && L.chaineDe(une(x)).vente === null && L.chaineDe(une(x)).annulee.id === '80', 'T4a annulée : l’état change, le lien reste', L.chaineDe(une(x)));
-    x = L.completerChaines(x, { ventes: [{ tx: '80', idf: '1', etat: 'annulee' }, { tx: '81', idf: '1', etat: 'ok', prix: '50' }], at: 400 });
+    x = L.completerChaines(x, { ventes: [{ tx: '80', idf: '1', etat: 'annulee' }, { tx: '81', idf: '1', etat: 'ok', prix: '50' }], at: 90400 });
     dit(L.chaineDe(une(x)).vente && L.chaineDe(une(x)).vente.id === '81', 'T4b revendue : la chaîne montre la nouvelle vente');
     const pose = L.liensAReposer(x, { fiches: {}, ventesOv: ov });
     dit(pose.length === 1 && pose[0].id === '81' && pose[0].champs.buyFromId === '700' && pose[0].champs.buyPrice === '20', 'T4c le lien va sur la nouvelle vente, avec son prix d’achat', pose);
     const tous = { ...ov, 81: { ...pose[0] && pose[0].champs } };
     dit(G.liensParAchat({}, tous, x).get('700') === 1, 'T4d l’article compte UNE fois (l’annulée ne double pas)', [...G.liensParAchat({}, tous, x)]);
     dit(L.liensAReposer(x, { fiches: {}, ventesOv: { ...ov, 81: { buyPrice: '9' } } }).length === 0, 'T4e un prix saisi sur la nouvelle vente n’est jamais écrasé');
-    const deux = L.completerChaines(x, { ventes: [{ tx: '82', idf: '1', etat: 'ok' }], at: 500 }); dit(L.chaineDe(une(deux)).vente === null && L.chaineDe(une(deux)).plusieurs, 'T4f deux bonnes ventes pour une annonce : aucune choisie'); }
+    const deux = L.completerChaines(x, { ventes: [{ tx: '82', idf: '1', etat: 'ok' }], at: 90500 }); { const y = L.completerChaines(deux, { ventes: [{ tx: '80', idf: '1', etat: 'ok' }], at: 90600 }); dit(une(y).e['v:80'].v === 'annulee', 'T4g deux écrans qui se contredisent : pas d’aller-retour sans fin'); }
+    dit(L.chaineDe(une(deux)).vente === null && L.chaineDe(une(deux)).plusieurs, 'T4f deux bonnes ventes pour une annonce : aucune choisie'); }
 
   // ── T9. délier, annuler, perdu ──
   { const sans = { 1: { ...fiche(12), buyFromId: null, buyFrom: null, buyPrice: '' } }; const d = noter(r, 'vinted_annonce_numeros', base, sans, 1000);
