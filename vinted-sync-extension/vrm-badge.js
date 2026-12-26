@@ -9801,40 +9801,64 @@ function vrmVerifVisible(sel) {
       </div></section>
       ${l.retraits && l.retraits.lu && (l.retraits.lignes || []).length ? `<section class="sec6" data-accueil-retraits><h3>${esc(TU('rp_tableau'))}</h3>${retraitsTableHtml(l.retraits, 8)}</section>` : ''}
     </div>`;
-    // 12 déc. (Julien : « l'Accueil simple ») — l'état (lien + sites), UN geste plein quand il y a des bordereaux prêts, la santé en
-    //    UNE ligne, puis ce qui est arrivé. Les tuiles qui répétaient la barre (ventes, à expédier, non lus, en vente) sont retirées :
-    //    leurs nombres sont sur la barre (pastilles) et dans leurs pages ; « Ici, je peux » reste sur l'iPhone seulement.
-    // (26 déc., maquette validée ; « Ça j'aime pas » sur l'Accueil presque vide) Les quatre chiffres reviennent en tête, deux colonnes dessous.
-    const prets6 = l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.filter(imprimable) : [];
-    const geste6 = prets6.length ? `<section class="sec6 acc6-geste" data-accueil-geste="imprimer"><button type="button" class="vu-btn vu-plein" data-imprimer-n="${esc(prets6.slice(0, 10).map((x) => x.tx).join(','))}"${impEnVol ? ' aria-busy="true"' : ''}>${esc(TU(prets6.length === 1 ? 'imp_un' : 'v9_imp', { n: Math.min(10, prets6.length) }))}</button></section>` : '';
+    // (26 déc., Julien : « l'accueil de l'extension… beaucoup trop moche ») LA PAGE : dessinée par vrm-accueil.js (`page`) ; ici, seulement
+    //    ce qu'elle montre. Rien n'est inventé : pas lu ⇒ null ⇒ « — ». Les blocs d'avant (état du lien, offre, santé, retraits,
+    //    lundi, premiers pas) y ont tous leur carreau.
+    if (e && e.plateforme === 'vinted' && (achatsV === undefined || Date.now() - achatsAt > 60000)) chargerAchats(false);
+    const vl = l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste : null;
+    const prets6 = vl ? vl.filter(imprimable) : [], sansB = vl ? vl.filter((x) => x.etat === 'a_expedier' && !x.depose && !imprimable(x)) : [];
+    const o = offreE(), pro = !!(o && (o.etat === 'libre' || o.proprietaire === true || (o.etat === 'lu' && toutPlan(o.plan))));
+    const offresL = Array.isArray(l.offres) ? l.offres : null, msgs = l.messages && Array.isArray(l.messages.liste) ? l.messages.liste : null;
+    const gs = achatsV && achatsV.ok && Array.isArray(achatsV.groupes) && achatsV.groupes.some((g) => g.lecture && ['lu', 'en-cours'].includes(g.lecture.etat)) ? achatsV.groupes : null;
+    const tousAchats = gs ? gs.flatMap((g) => g.achats || []) : null, relais = tousAchats ? tousAchats.filter((a) => a.etat === 'relais') : null;
     const rep19 = e && e.site && Array.isArray(e.site.reparation) && e.site.reparation.length ? `<p class="note5" role="status" data-lecture-reparation="${esc(e.site.reparation.join(' '))}">${esc(TU('rp19_reparation'))}</p>` : '';   // 5.802 (<reapprendre-regle>) une ligne, rien d'alarmant
-    return `<div class="acc6" data-accueil-page>${rep19}${restrictionsAccueilHtml()}${aussiIciHtml6()}${miniIciHtml6()}${e && e.plateforme === 'vinted' ? progVerifHtml() + moderationHtml() : ''}
-      ${premiersPasHtml()}
-      <div class="tuiles6 aa9-tu">${tuile('v6_a_expedier', aExpedier, 'ventes')}${tuile('v6_non_lus', nonLus, 'messages')}${tuile('v6_en_vente', enVente, 'annonces')}${tuile('v6_ventes_jour', ventesJour, 'ventes')}</div>
-      ${geste6}
-      ${comptesAccueil9(e)}
-      <div class="aa9-2"><div>
-      ${l.retraits && l.retraits.lu && (l.retraits.lignes || []).length ? `<section class="sec6" data-accueil-retraits><h3>${esc(TU('rp_tableau'))}</h3>${retraitsTableHtml(l.retraits, 8)}</section>` : ''}
-      ${capte === null || (!capte.length && !impEtat) ? '' : `<section class="sec6" data-accueil-capte-sec><h3>${esc(TU('v6_capte'))}</h3>${impEtat ? `<p class="note5 imp-etat6" role="status" data-imp-etat${impEtat.ton ? ` data-ton="${impEtat.ton}"` : ''}>${esc(impEtat.texte)}</p>` : ''}${capte === null ? `<p class="note5">—</p>` : capte.length ? capte.map((x) => { const vt = (x.s === 'ventes' || x.s === 'bordereaux') && l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.find((y) => y.tx === String(x.id || '').split(':')[0]) : null;
-        // 5.410.2 : une vente captée dit son livreur, son n° de suivi, sa date limite et s'imprime d'ici.
-        return vt ? `<div class="rg6 vte6" data-accueil-capte="${esc(x.s)}" data-accueil-vente="${esc(vt.tx)}"><span><b>${esc(TU('ns_' + x.s))} · <span data-donnee>${esc(vt.titre || '')}</span></b><small>${esc(depuis(x.t) || '')}${vt.limite ? ' · ' + esc(TU('v_avant', { d: limiteCourte6(vt.limite) })) : ''}</small><span class="env6">${transpHtml6(vt, 16)}</span></span>${prets6.slice(0, 10).some((p) => p.tx === vt.tx) ? '' : `<span class="v6">${boutonImp6(vt)}</span>`}</div>`   /* 5.746 : déjà dans « Imprimer » en tête ⇒ pas un second bouton pour la même vente */
-          : x.s === 'refus' ? `<div class="rg6" data-accueil-capte="refus" data-refus="${esc(x.q || '')}"><span><b>${esc(TU(['pause', 'prudence', 'captcha', 'moderation', 'deconnecte'].includes(x.q) ? 'nq_' + x.q : 'ns_refus'))}</b><small>${esc(depuis(x.t) || '')}${['pause', 'prudence', 'captcha', 'moderation', 'deconnecte'].includes(x.q) ? ' · ' + esc(TU('nq_' + x.q + '_quoi')) : ''}</small></span></div>`
-          : `<div class="rg6" data-accueil-capte="${esc(x.s)}"><span><b>${esc(TU('ns_' + x.s))}</b><small>${esc(depuis(x.t) || '')}</small></span></div>`; }).join('') : `<p class="note5">${esc(TU('v6_rien_capte'))}</p>`}</section>`}
-      </div><div>
-      ${lundiHtml6(e)}
-      ${accueilEtatHtml(e)}
-      ${offreAccueilHtml()}
-      ${e && e.plateforme === 'vinted' ? `<section class="sec6" data-accueil-sante>${noteAccueilHtml()}${(() => {
-        // 5.775 (`resteheure`, demande du 23 déc.) : À LA PLACE de la jauge, « Encore N actions cette heure · M en file, prochaine vers
-        //   HH:MM » (les nombres du fond, `site.heure`) ; « — » s'ils manquent. Un fond qui ne rend pas `heure` garde l'ancienne jauge.
-        const st = e.site || {};
-        const hr = st.id && st.heure && typeof st.heure === 'object' ? phraseReste(st.heure) : null;
-        if (hr) return `<p class="note5" data-accueil-jauge data-q4="jauge" data-q4-reste="${hr.reste}" data-q4-file="${hr.file}">${esc(hr.t)}</p>` + semaineHtml(st.semaine);
-        return semaineHtml(st.semaine) + (j ? `<p class="note5" data-accueil-jauge>${esc(TU(j.complet ? 'c_heure' : 'c_heure_min', { n: nbFr(j.h), max: nbFr(j.maxH) }))} · ${esc(TU('c_jour', { n: nbFr(j.j), max: j.maxJ ? nbFr(j.maxJ) : '—' }))}</p>` : '');
-      })()}</section>` : ''}
-      </div></div>
-    </div>`;
+    const avis = `${rep19}${restrictionsAccueilHtml()}${aussiIciHtml6()}${miniIciHtml6()}${e && e.plateforme === 'vinted' ? progVerifHtml() + moderationHtml() : ''}${premiersPasHtml()}${lundiHtml6(e)}`;
+    const suite = `${l.retraits && l.retraits.lu && (l.retraits.lignes || []).length ? `<section class="sec6" data-accueil-retraits><h3>${esc(TU('rp_tableau'))}</h3>${retraitsTableHtml(l.retraits, 8)}</section>` : ''}${refusAccueil9(capte)}${accueilEtatHtml(e)}${pro || (o && o.etat === 'lu' && o.plan === 'extension') ? '' : offreAccueilHtml()}`;
+    const PG = globalThis.VRM_ACCUEIL;
+    if (!PG || typeof PG.page !== 'function') return `<div class="acc6" data-accueil-page>${avis}<div class="tuiles6 aa9-tu">${tuile('v6_a_expedier', aExpedier, 'ventes')}${tuile('v6_non_lus', nonLus, 'messages')}${tuile('v6_en_vente', enVente, 'annonces')}${tuile('v6_ventes_jour', ventesJour, 'ventes')}</div>${comptesAccueil9(e)}${suite}</div>`;
+    if (pro) lireChiffres9();
+    const tt = l.annonces && Array.isArray(l.annonces.toutes) && !l.annonces.aConfirmer ? l.annonces.toutes.filter((x) => x.statut === 'en_vente') : null, avecA = tt ? tt.filter((x) => Number(x.achat) > 0) : [];
+    const autos = l.automatisations ? autoItems6(l.automatisations).filter((x) => ['favoris', 'lot', 'offres', 'baisse', 'av-bordereau', 'agent'].includes(x.id)).slice(0, 5).map((x) => ({ id: x.id, titre: TU(x.titre), on: x.on })) : null;
+    const st = (e && e.site) || {};
+    const d = { maintenant: Date.now(), langue: LANGUE_P(), jours: accJours9, pro, essentiel: o && o.etat === 'lu' && o.plan === 'extension' && !pro ? { nom: TU(NOM_OFFRE.extension), comptes: o.comptes || null, ancien: !!o.ancien } : null, ventes: l.ventes || null,
+      nombres: { ventesJour, aExpedier, nonLus, enVente, offres: offresL ? offresL.length : null, aRetirer: relais ? relais.length : null },
+      afaire: { su: !!vl, prets: prets6.map((x) => String(x.tx)), sansBordereau: sansB.length, arretes: sansB.filter((x) => x.garde).length, offres: offresL ? offresL.length : 0, offreDit: offresL && offresL[0] ? `${euroTxt(offresL[0].prix)} · ${offresL[0].titre || ''}` : '',
+        nonLus: nonLus || 0, messageDit: msgs ? (() => { const m = msgs.find((x) => x.nonlu); return m ? `${m.qui || ''} : ${m.texte || ''}` : ''; })() : '', aRetirer: relais ? relais.length : 0, pointDit: relais && relais[0] ? relais[0].relais || '' : '', rappels: vl ? vl.filter((x) => x.rappel && x.rappel.du) : [] },
+      jauge: j, semaine: st.semaine || null, automatisations: autos,
+      lus: [['ventes', PAGES6.ventes, l.ventes && l.ventes.lu, 'ventes'], ['messages', PAGES6.messages, l.messages && l.messages.lu, 'messages'], ['annonces', PAGES6.annonces, l.annonces && l.annonces.lu, 'annonces'], ['achats', PAGES6.achats, gs ? Math.max(0, ...gs.map((g) => Number(g.lecture && g.lecture.at) || 0)) : 0, 'achats']].map(([k, titre, at, page]) => ({ k, titre, at: Number(at) || null, page })),
+      chiffres: pro ? { benefice: chiffres9 && chiffres9.benefice ? chiffres9.benefice : null, stock: tt ? { n: tt.length, num: tt.filter((x) => x.num).length, cout: avecA.reduce((s, x) => s + Number(x.achat), 0), nCout: avecA.length } : null,
+        achats: tousAchats ? { route: tousAchats.filter((a) => AC9_ROUTE.includes(a.etat)).length, relais: relais.length, relies: tousAchats.filter((a) => a.kops).length } : null,
+        acheteurs: msgs ? (() => { const vus = new Set(); return msgs.filter((m) => { const k = m.acheteur || m.qui; if (!k || vus.has(k)) return false; vus.add(k); return true; }).slice(0, 3).map((m) => ({ qui: m.qui, photo: m.avatar, nonlu: m.nonlu, note: m.note && Number(m.note.note) > 0 ? `${Number(m.note.note).toLocaleString(LANGUE_P(), { maximumFractionDigits: 1 })} ★` : '' })); })() : null } : null };
+    const H = { avis, suite, enVol: impEnVol, ecrit: etqDit9(), auto: bmLu('bordereau') ? bmLu('bordereau').actif === true : null, comptes: comptesAccueil9(e), sante: e && e.plateforme === 'vinted' ? noteAccueilHtml() : '',
+      etatImpression: impEtat ? `<p class="note5 imp-etat6" role="status" data-imp-etat${impEtat.ton ? ` data-ton="${impEtat.ton}"` : ''}>${esc(impEtat.texte)}</p>` : '',
+      vignette, avatar: (x) => vig9({ nom: x.qui, photo: x.photo }), depuis, euros: eurosL, transporteur: (x) => (x.transporteur ? transpHtml6(x, 16) : ''), etat: (x) => esc(x.cmd ? TU('cmd_' + x.cmd) : x.depose ? deposeTxt7(x) : TU((ETAT_V6[x.etat] || ETAT_V6.pas_su)[0])), bouton: (x) => (imprimable(x) ? boutonImp6(x, true) : '') };
+    return `<style>${PG.CSS_PAGE}</style><div class="acc6" data-accueil-page>${PG.page({ TU, esc, d, H })}</div>`;
   }
+  // Un frein de Vinted vu depuis la dernière visite (pause, prudence, captcha…) : une ligne, sa phrase.
+  const etqDit9 = () => '';
+  function refusAccueil9(capte) {
+    const r = (capte || []).filter((x) => x.s === 'refus'); if (!r.length) return '';
+    const S = ['pause', 'prudence', 'captcha', 'moderation', 'deconnecte'];
+    return `<section class="sec6" data-accueil-capte-sec><h3>${esc(TU('v6_capte'))}</h3>${r.map((x) => `<div class="rg6" data-accueil-capte="refus" data-refus="${esc(x.q || '')}"><span><b>${esc(TU(S.includes(x.q) ? 'nq_' + x.q : 'ns_refus'))}</b><small>${esc(depuis(x.t) || '')}${S.includes(x.q) ? ' · ' + esc(TU('nq_' + x.q + '_quoi')) : ''}</small></span></div>`).join('')}</section>`;
+  }
+  // Une automatisation touchée sur l'Accueil ⇒ SA page de réglage.
+  function autoOuvrir9(id) {
+    autoGroupe = AUTO_GROUPES_ORDRE6.find((g) => AUTO_GROUPES6[g].includes(id)) || autoGroupe;
+    ongletListe = 'automatisations'; autoChoisie = id; autoDetail = true; bmBrouillon = {}; bmConfirme = null; bmEtat = null; raConfirme = null; raEtat = null;
+    ranger({ vrmCarteOnglet: ongletListe }); chargerListes(false); rendre();
+  }
+  // La période du graphique (retenue) et les chiffres de l'app (19,99 € et plus : le bénéfice qu'elle a publié, jamais recalculé ici).
+  let accJours9 = 7, chiffres9, chiffres9At = 0;
+  try { chrome.storage.local.get('vrmAccueilJours', (g) => { void chrome.runtime.lastError; if (g && Number(g.vrmAccueilJours) === 30) accJours9 = 30; }); } catch (_) {}
+  function lireChiffres9() {
+    if (Date.now() - chiffres9At < 60000) return; chiffres9At = Date.now();
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'accueilChiffres' }, (r) => { void chrome.runtime.lastError; chiffres9 = r && r.ok ? r : null; if (ongletListe === 'accueil') rendre(); }); } catch (_) {}
+  }
+  carte.addEventListener('click', (ev) => {
+    const c = ev.target && ev.target.closest ? ev.target.closest('[data-mz-jours], [data-mz-auto-voir]') : null; if (!c) return; ev.stopPropagation();
+    if (c.hasAttribute('data-mz-jours')) { accJours9 = Number(c.getAttribute('data-mz-jours')) === 30 ? 30 : 7; ranger({ vrmAccueilJours: accJours9 }); rendre(); return; }
+    autoOuvrir9(c.getAttribute('data-mz-auto-voir'));
+  }, true);
   // 5.413 (`panneautelephone`) : la fin de la barre — au téléphone « Plus » + sa feuille du bas (les quatre autres pages) ;
   // à l'ordinateur la feuille se fond dans la barre latérale (display: contents) et « Plus » ne se montre pas.
   function barreTelephone6(cle, nav, e) {
@@ -9874,7 +9898,7 @@ function vrmVerifVisible(sel) {
     lireComptesPanneau();
     const l = comptesVus9(e, (listes && listes.compte && listes.compte.nom) || '');
     if (!l.length) return '';
-    return `<section class="sec6 cpt9" data-comptes-accueil="${l.length}"><h3>${esc(TU('cpt9_titre'))}</h3><div class="cpt9-g">${l.map((c) => { const ici = estIci7(c, e); return `<button type="button" class="cpt9-c" data-compte-voir="${esc(c.site + '|' + c.id)}" data-ici="${ici ? 'oui' : 'non'}">${vig9(c)}<b>${esc(c.nom || c.id)}</b><small>${esc(ici ? TU('cpt9_ici') : NOM_SITE[c.site] || '')}</small></button>`; }).join('')}</div></section>`;
+    return `<section class="${globalThis.VRM_ACCUEIL && globalThis.VRM_ACCUEIL.page ? 'mz-cp' : 'sec6 cpt9'}" data-comptes-accueil="${l.length}"><h3>${esc(TU('cpt9_titre'))}</h3><div class="cpt9-g">${l.map((c) => { const ici = estIci7(c, e); return `<button type="button" class="cpt9-c" data-compte-voir="${esc(c.site + '|' + c.id)}" data-ici="${ici ? 'oui' : 'non'}">${vig9(c)}<b>${esc(c.nom || c.id)}</b><small>${esc(ici ? TU('cpt9_ici') : NOM_SITE[c.site] || '')}</small></button>`; }).join('')}</div></section>`;
   }
   function comptesMenuHtml(e, nomIci) {
     if (!comptesOuvert) return '';
@@ -9915,7 +9939,7 @@ function vrmVerifVisible(sel) {
         achatsV = r && typeof r === 'object' ? r : { ok: false };
         // Le compte de l'onglet est relu dans le budget de lecture : la liste est redemandée quand elle a eu le temps d'arriver.
         if (achatsV.ok && Array.isArray(achatsV.groupes) && achatsV.groupes.some((g) => g.lecture && g.lecture.etat === 'en-cours') && !LISTES) setTimeout(() => { if (ongletListe === 'achats' && carte.classList.contains('on')) chargerAchats(true); }, 25000);
-        if (ongletListe === 'achats') { if (LISTES) rendreListesSeules(); else rendre(); }
+        if (ongletListe === 'achats') { if (LISTES) rendreListesSeules(); else rendre(); } else if (ongletListe === 'accueil' && !LISTES) rendre();   // 26 déc. : l'Accueil montre les colis à retirer
       });
     } catch (_) { achatsEnVol = false; achatsV = { ok: false }; }
   }

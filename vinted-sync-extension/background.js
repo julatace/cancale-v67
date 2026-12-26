@@ -7349,6 +7349,11 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       bordereauxUnPdf(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
     }
+    // (26 déc.) L'Accueil à 19,99 € et plus : le bénéfice des 30 derniers jours, celui que l'app a publié.
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'accueilChiffres') {
+      accueilChiffres().then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
+      return true;
+    }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'bordereauxCommander') {
       bordereauxCommanderCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
@@ -45703,6 +45708,22 @@ function accueilResteLocal(site, lus, pages) {
     const lu = lus && Number(lus[f]) > 0 ? Number(lus[f]) : null;
     return { site, famille: f, etat: lus === null ? null : !lu ? 'jamais' : Date.now() - lu > ACCUEIL_ANCIEN_MS ? 'ancien' : 'ok', lu, url: pages[f] };
   });
+}
+// (26 déc.) LES CHIFFRES DE L'ACCUEIL (19,99 € et plus, l'offre LUE au serveur). Le bénéfice n'est PAS calculé ici : l'écran Ventes de
+// l'app publie ses cumuls par jour (`vrm_benefice_jours`, un seul propriétaire, §11) ; on additionne les 30 derniers jours, en
+// centimes (l'ordre des champs : BENEF_CHAMPS de l'app). Frais pas sus ⇒ net null (« — »). Offre pas lue ⇒ rien.
+async function accueilChiffres() {
+  const o = await offrePanneau().catch(() => null);
+  if (!o || !(o.etat === 'libre' || o.proprietaire === true || (o.etat === 'lu' && planTout(o.plan)))) return { ok: false, code: 'offre' };
+  const m = await lireMain(['vrm_benefice_jours']);
+  if (m === null) return { ok: false, code: 'lecture' };
+  const jours = m.vrm_benefice_jours && m.vrm_benefice_jours.jours;
+  if (!jours || typeof jours !== 'object') return { ok: true, benefice: null };
+  const clef = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  const de = clef(Date.now() - 29 * 864e5), a = clef(Date.now()), C = ['n', 'ca', 'frais', 'nCout', 'cout', 'caCouvert', 'fraisCouverts', 'fraisInconnus'], acc = {};
+  for (const [k, b] of Object.entries(jours)) if (k >= de && k <= a) C.forEach((c, i) => { acc[c] = (acc[c] || 0) + (Number(Array.isArray(b) ? b[i] : b && b[c]) || 0); });
+  if (!acc.n) return { ok: true, benefice: { n: 0, nCout: 0, net: null } };
+  return { ok: true, benefice: { n: acc.n, nCout: acc.nCout, net: acc.nCout && !(acc.fraisInconnus > 0) ? (acc.caCouvert - acc.cout - acc.fraisCouverts) / 100 : null } };
 }
 async function accueilEtat() {
   const t = Date.now();

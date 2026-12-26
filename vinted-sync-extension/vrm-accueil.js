@@ -325,3 +325,186 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
   const lien = (e) => `<div class="ac" data-ac-accueil data-ac-charge aria-busy="true">${lienHtml(e)}<div style="min-height:300px"></div></div>`;
   G.VRM_ACCUEIL = { html, lien, apres, peux, CSS, T, MOTS, LOGOS, SITES };
 })();
+
+// ══ (26 déc.) LA PAGE D'ACCUEIL DU GRAND PANNEAU ═══════════════════════════════════════════════════════════════════════
+// Julien (26 déc.) : « améliore aussi l'accueil de l'extension, c'est beaucoup trop moche » ; une version pour 9,99 €, une pour
+// 19,99 €. DESSIN SEUL : tout arrive du panneau (vrm-badge.js), rien n'est lu ni calculé ailleurs qu'ici ; pas lu ⇒ « — ».
+// Une grille de 12 colonnes, chaque carreau encadré, bord à bord : les six nombres du jour · les ventes et ce qu'il y a à faire ·
+// (19,99 € : bénéfice, stock, achats, acheteurs) · les dernières ventes et les comptes · l'activité · ce que l'extension a lu.
+// À 9,99 €, ce qui n'est pas compris tient dans UNE carte en bas de page.
+(() => {
+  'use strict';
+  const A = (typeof globalThis !== 'undefined' ? globalThis : window).VRM_ACCUEIL;
+  if (!A || A.page) return;
+  const trait = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const I = {
+    ventes: trait('<path d="M4 19V9m5.3 10V5m5.4 14v-7M20 19V8"/>'),
+    colis: trait('<path d="M12 3 4 7v10l8 4 8-4V7zM4 7l8 4 8-4M12 11v10"/>'),
+    message: trait('<path d="M4 5h16v11H9l-5 4z"/>'),
+    offre: trait('<path d="M12.6 3.5H20v7.4l-8.6 8.6a1.4 1.4 0 0 1-2 0l-5.4-5.4a1.4 1.4 0 0 1 0-2z"/><path d="M16 7.6h.01"/>'),
+    retirer: trait('<path d="M12 21s7-6 7-11.2A7 7 0 0 0 5 9.800C5 15 12 21 12 21z"/><path d="M9.500 9.800h5"/>'),
+    annonce: trait('<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>'),
+    imprimer: trait('<path d="M7 8V3.500h10V8M7 17H4.500V8h15v9H17M7 13.500h10v7H7z"/>'),
+    reglage: trait('<path d="M4 7h9m5 0h2M4 17h2m5 0h9M15.500 4.500v5M8.500 14.500v5"/>'),
+    fleche: trait('<path d="m9 6 6 6-6 6"/>'),
+    fait: trait('<path d="m5 12.500 4.500 4.500L19 7.500"/>'),
+    benefice: trait('<path d="M4 17 10 11l3.500 3.500L20 8M15 8h5v5"/>'),
+    acheteurs: trait('<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-3.500 2.700-5.500 6-5.500s6 2 6 5.500M16 5a3.500 3.500 0 0 1 0 6.500M18 14.800c1.900.700 3 2.500 3 5.200"/>'),
+    achats: trait('<path d="M5 8h14l-1 12H6zM9 8V6.500a3 3 0 0 1 6 0V8"/>'),
+  };
+  const JOUR = 86400000;
+  const minuit = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d; };
+
+  // Les ventes par jour, sur les `n` derniers jours (une vente annulée ne compte pas). La liste lue ne remonte pas jusque-là ⇒ `auMoins`.
+  function parJour(ventes, n, maintenant) {
+    if (!ventes || !Array.isArray(ventes.liste)) return null;
+    const fin = minuit(maintenant), jours = [];
+    for (let i = n - 1; i >= 0; i--) { const d = new Date(fin); d.setDate(d.getDate() - i); jours.push({ d, n: 0, eur: 0 }); }
+    const de = jours[0].d.getTime(); let plusVieille = Infinity;
+    for (const x of ventes.liste) {
+      const t = Number(x.date); if (!(t > 0)) continue; plusVieille = Math.min(plusVieille, t);
+      if (t < de || x.etat === 'annulee') continue;
+      const k = minuit(t).getTime(), j = jours.find((y) => y.d.getTime() === k); if (j) { j.n++; j.eur += Number(x.prix) || 0; }
+    }
+    return { jours, n: jours.reduce((s, j) => s + j.n, 0), eur: jours.reduce((s, j) => s + j.eur, 0), auMoins: Number(ventes.total) > ventes.liste.length && plusVieille > de };
+  }
+
+  function page({ TU, esc, d, H }) {
+    const T = (k, v) => esc(TU('mz_' + k, v));
+    const nb = (n) => (n == null ? '—' : Number(n).toLocaleString(d.langue || 'fr-FR'));
+    const eur = (n) => (n == null ? '—' : Number(n).toLocaleString(d.langue || 'fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }));
+    const carreau = (cl, titre, droite, corps, attrs = '') => `<section class="mz-c ${cl}" ${attrs}><header><h3>${titre}</h3>${droite || ''}</header>${corps}</section>`;
+    const lien = (page2, texte) => `<button type="button" class="mz-lien" data-onglet-b="${page2}">${texte}${I.fleche}</button>`;
+
+    // 1. LES SIX NOMBRES
+    const K = d.nombres;
+    const nombre = (k, ico, n, page2) => `<button type="button" class="mz-k" data-onglet-b="${page2}" data-accueil="${k}" data-n="${n == null ? '' : n}"><span>${ico}${esc(TU(k.startsWith('v6_') ? k : 'mz_' + k))}</span><b>${nb(n)}</b></button>`;
+    const nombres = `<div class="mz-ks">${nombre('v6_ventes_jour', I.ventes, K.ventesJour, 'ventes')}${nombre('v6_a_expedier', I.colis, K.aExpedier, 'ventes')}${nombre('v6_non_lus', I.message, K.nonLus, 'messages')}${nombre('offres', I.offre, K.offres, 'messages')}${nombre('retirer', I.retirer, K.aRetirer, 'achats')}${nombre('v6_en_vente', I.annonce, K.enVente, 'annonces')}</div>`;
+
+    // 2. LES VENTES, JOUR PAR JOUR
+    const pj = parJour(d.ventes, d.jours, d.maintenant), max = pj ? Math.max(1, ...pj.jours.map((j) => j.n)) : 1;
+    const court = (j, i) => (d.jours === 7 ? j.d.toLocaleDateString(d.langue || 'fr-FR', { weekday: 'short' }).replace('.', '') : i % 5 === 4 || i === 0 ? j.d.toLocaleDateString(d.langue || 'fr-FR', { day: 'numeric', month: 'numeric' }) : '');
+    const choix = `<span class="mz-choix" role="group" aria-label="${T('periode')}">${[7, 30].map((n) => `<button type="button" data-mz-jours="${n}" aria-pressed="${d.jours === n}">${T('jours', { n })}</button>`).join('')}</span>`;
+    const graphe = pj ? `<div class="mz-g" data-mz-graphe="${d.jours}" data-n="${pj.n}"><p class="mz-gros"><b>${pj.auMoins ? T('au_moins', { n: nb(pj.n) }) : nb(pj.n)}</b> ${T(pj.n > 1 ? 'ventes_n' : 'ventes_1')}${d.pro && pj.n ? `<i>${esc(eur(pj.eur))}</i>` : ''}</p>
+      <div class="mz-barres" role="img" aria-label="${T(pj.n > 1 ? 'ventes_n' : 'ventes_1')} : ${pj.jours.map((j) => j.n).join(', ')}">${pj.jours.map((j, i) => `<span class="mz-b" title="${esc(j.d.toLocaleDateString(d.langue || 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))} : ${j.n}"${i === pj.jours.length - 1 ? ' data-auj' : ''}><em>${j.n && (d.jours === 7 || j.n === max) ? j.n : ''}</em><i style="height:${j.n ? Math.max(6, Math.round(j.n / max * 100)) : 0}%"></i><small>${esc(court(j, i))}</small></span>`).join('')}</div></div>` : `<p class="mz-vide">— ${T('pas_lu')}</p>`;
+
+    // 3. À FAIRE MAINTENANT
+    const F = d.afaire;
+    const geste = (k, ico, titre, sous, bouton) => `<li data-mz-faire="${k}">${ico}<span><b>${titre}</b>${sous ? `<small>${sous}</small>` : ''}</span>${bouton}</li>`;
+    const voir = (p) => `<button type="button" class="vu-btn" data-onglet-b="${p}">${T('voir')}</button>`;
+    const lignes = [
+      F.prets.length ? geste('imprimer', I.imprimer, T(F.prets.length > 1 ? 'f_imprimer' : 'f_imprimer_1', { n: F.prets.length }), H.ecrit ? esc(H.ecrit) : '', `<span class="mz-duo"><button type="button" class="vu-btn vu-plein" data-imprimer-n="${esc(F.prets.slice(0, 10).join(','))}"${H.enVol ? ' disabled' : ''}>${T('imprimer')}</button><button type="button" class="mz-ic" data-etq-ouvrir title="${esc(TU('et_reglage'))}" aria-label="${esc(TU('et_reglage'))}">${I.reglage}</button></span>`) : '',
+      F.sansBordereau ? geste('bordereau', I.colis, T(F.sansBordereau > 1 ? 'f_bordereau' : 'f_bordereau_1', { n: F.sansBordereau }), F.arretes ? T(F.arretes > 1 ? 'f_arretes' : 'f_arrete', { n: F.arretes }) : H.auto === true ? T('f_auto_oui') : H.auto === false ? T('f_auto_non') : '', voir('ventes')) : '',
+      F.offres ? geste('offres', I.offre, T(F.offres > 1 ? 'f_offres' : 'f_offre', { n: F.offres }), F.offreDit ? esc(F.offreDit) : '', voir('messages')) : '',
+      F.nonLus ? geste('messages', I.message, T(F.nonLus > 1 ? 'f_messages' : 'f_message', { n: F.nonLus }), F.messageDit ? esc(F.messageDit) : '', voir('messages')) : '',
+      F.aRetirer ? geste('retirer', I.retirer, T(F.aRetirer > 1 ? 'f_retirer' : 'f_retirer_1', { n: F.aRetirer }), F.pointDit ? esc(F.pointDit) : '', voir('achats')) : '',
+      ...(F.rappels || []).map((r) => geste('rappel', I.colis, T('f_rappel'), esc(r.titre || ''), voir('ventes'))),
+    ].filter(Boolean);
+    const aFaire = (lignes.length ? `<ul class="mz-f">${lignes.join('')}</ul>` : `<p class="mz-vide">${F.su ? I.fait + T('rien_a_faire') : '— ' + T('pas_lu')}</p>`) + (H.etatImpression || '');
+
+    // 4. À 19,99 € ET PLUS : LES CHIFFRES
+    const P = d.chiffres || {};
+    const chiffre = (k, ico, titre, valeur, sous, bas) => `<section class="mz-c mz-3" data-mz-pro="${k}"><header><h3>${ico}${titre}</h3></header><p class="mz-gros"><b>${valeur}</b></p><p class="mz-s">${sous}</p>${bas || ''}</section>`;
+    const pct = (n, sur) => `<i class="mz-j" aria-hidden="true"><i style="width:${sur > 0 ? Math.round(n / sur * 100) : 0}%"></i></i>`;
+    const b = P.benefice, s = P.stock, ac = P.achats, cl = P.acheteurs;
+    const pro = !d.pro ? '' : chiffre('benefice', I.benefice, T('benefice'), b && b.nCout && b.net != null ? esc(eur(b.net)) : '—', b ? T('benefice_sur', { n: b.nCout, m: b.n }) : T('pas_lu'), b ? pct(b.nCout, b.n) : '')
+      + chiffre('stock', I.annonce, T('stock'), s ? nb(s.num) : '—', s ? T('stock_sous', { m: nb(s.n) }) + (s.nCout ? ' · ' + T('stock_cout', { v: eur(s.cout), n: s.nCout }) : '') : T('pas_lu'), s ? pct(s.num, s.n) : '')
+      + chiffre('achats', I.achats, T('achats'), ac ? nb(ac.route) : '—', ac ? T('achats_sous', { r: nb(ac.relais), k: nb(ac.relies) }) : T('pas_lu'), '')
+      + `<section class="mz-c mz-3" data-mz-pro="acheteurs"><header><h3>${I.acheteurs}${T('acheteurs')}</h3></header>${cl && cl.length ? `<ul class="mz-a">${cl.slice(0, 3).map((x) => `<li><button type="button" data-onglet-b="messages">${H.avatar(x)}<b>${esc(x.qui || '—')}</b>${x.note ? `<small>${esc(x.note)}</small>` : ''}${x.nonlu ? '<i class="mz-pt"></i>' : ''}</button></li>`).join('')}</ul>` : `<p class="mz-vide">— ${T('pas_lu')}</p>`}</section>`;
+
+    // 5. LES DERNIÈRES VENTES
+    const vs = d.ventes && Array.isArray(d.ventes.liste) ? d.ventes.liste.slice().sort((x, y) => (Number(y.date) || 0) - (Number(x.date) || 0)).slice(0, 5) : null;
+    const dernieres = vs === null ? `<p class="mz-vide">— ${T('pas_lu')}</p>` : !vs.length ? `<p class="mz-vide">${T('aucune_vente')}</p>` : `<ul class="mz-v">${vs.map((x) => `<li data-accueil-vente="${esc(x.tx)}">${H.vignette(x.photo)}<span class="mz-vt"><b>${esc(x.titre || '—')}</b><small>${esc(H.depuis(x.date) || '')}</small></span><span class="mz-vl">${H.transporteur(x)}</span><span class="mz-ve">${H.etat(x)}</span><span class="mz-vp">${esc(H.euros(x.prix))}</span><span class="mz-vb">${H.bouton(x)}</span></li>`).join('')}</ul>`;
+
+    // 6. L'ACTIVITÉ
+    const j = d.jauge, ma = d.semaine;
+    const mesure = (titre, n, m, moins) => `<div class="mz-m"><span>${titre}</span><b>${n == null ? '—' : (moins ? T('au_moins', { n: nb(n) }) : nb(n))}${m ? `<small> / ${nb(m)}</small>` : ''}</b>${pct(n || 0, m || 0)}</div>`;
+    const activite = (j ? mesure(T('a_heure'), j.h, j.maxH, !j.complet) + mesure(T('a_jour'), j.j, j.maxJ, !j.complet) : mesure(T('a_heure'), null, 0) + mesure(T('a_jour'), null, 0))
+      + (ma ? `<dl class="mz-dl"><div><dt>${T('a_repub')}</dt><dd>${nb(ma.republications)}</dd></div><div><dt>${T('a_msg')}</dt><dd>${nb(ma.messages)}</dd></div></dl>` : '') + (H.sante || '');
+    // 7. LES AUTOMATISATIONS ; ce que l'extension a lu
+    const autos = Array.isArray(d.automatisations) ? `<ul class="mz-o">${d.automatisations.map((x) => `<li data-mz-auto="${esc(x.id)}" data-on="${x.on === true ? 'oui' : x.on === false ? 'non' : 'pas-su'}"><button type="button" data-mz-auto-voir="${esc(x.id)}"><span>${esc(x.titre)}</span><i>${x.on === true ? T('allume') : x.on === false ? T('eteint') : '—'}</i></button></li>`).join('')}</ul>` : `<p class="mz-vide">— ${T('pas_lu')}</p>`;
+    const lus = `<ul class="mz-o" data-mz-lus>${d.lus.map((x) => `<li data-mz-lu="${x.k}"><button type="button" data-onglet-b="${x.page}"><span>${esc(TU(x.titre))}</span><i>${x.at ? esc(H.depuis(x.at) || '') : '—'}</i></button></li>`).join('')}</ul>`;
+
+    // 8. À 9,99 € : SON offre, et UNE carte pour ce que l'offre au-dessus ajoute (jamais éparpillé dans la page).
+    const E = d.essentiel, cp = E && E.comptes;
+    const offre = !E ? '' : carreau('mz-4', T('t_offre'), `<b class="mz-nom" data-offre-nom>${esc(E.nom)}</b>`, mesure(T('o_comptes'), cp ? cp.utilises : null, cp ? cp.plafond : 0) + `<p class="mz-s mz-o1">${T('o_compris')}</p><button type="button" class="mz-pied" data-offres-ouvrir="">${esc(TU('of8_voir'))}${I.fleche}</button>`, 'data-offre="extension"')
+      + `<section class="mz-c mz-8 mz-avec" data-mz-avec><header><h3>${T('avec')}</h3><button type="button" class="vu-btn" data-offres-ouvrir="pro">${T('avec_voir')}</button></header><ul>${[['benefice', I.benefice], ['stock', I.annonce], ['achats', I.achats], ['acheteurs', I.acheteurs]].map(([k, ico]) => `<li>${ico}<b>${T('avec_' + k)}</b><small>${T('avec_' + k + '_quoi')}</small></li>`).join('')}</ul></section>`;
+    return `<div class="mz" data-mz data-mz-offre="${d.pro ? 'pro' : E ? 'essentiel' : 'autre'}">
+      ${H.avis || ''}
+      ${nombres}
+      ${carreau('mz-8', T('t_ventes'), choix, graphe)}
+      ${carreau('mz-4', T('t_afaire'), '', aFaire, 'data-mz-afaire')}
+      ${pro}
+      ${carreau('mz-8', T('t_dernieres'), lien('ventes', T('toutes')), dernieres)}
+      ${carreau('mz-4', esc(TU('cpt9_titre')), '', H.comptes || `<p class="mz-vide">— ${T('pas_lu')}</p>`, 'data-mz-comptes')}
+      ${carreau('mz-4', T('t_activite'), '', activite, 'data-accueil-sante')}
+      ${carreau('mz-4', T('t_autos'), lien('parametres', T('regler')), autos)}
+      ${carreau('mz-4', T('t_lus'), '', lus)}
+      ${offre}
+      ${H.suite || ''}
+    </div>`;
+  }
+
+  const CSS_PAGE = `
+.mz{--mz-a:#5EC8CF;--mz-f:color-mix(in srgb,var(--n-encre) 12%,transparent);--mz-f2:color-mix(in srgb,var(--n-encre) 8%,transparent);display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;padding:16px;font:400 13.5px/19px var(--n-police,system-ui);color:var(--n-encre);font-variant-numeric:tabular-nums;container-type:inline-size}
+.vx6[data-theme-vu="clair"] .mz,:host([data-theme="clair"]) .mz{--mz-a:#0B7A82}
+@media (prefers-color-scheme:light){:host([data-theme="auto"]) .mz,:host(:not([data-theme])) .mz{--mz-a:#0B7A82}}
+.mz>*{grid-column:1/-1;min-width:0}.mz>.mz-8{grid-column:span 8}.mz>.mz-4{grid-column:span 4}.mz>.mz-3{grid-column:span 3}
+.mz-c,.mz-ks{border:1px solid var(--mz-f);border-radius:10px;overflow:hidden}
+.mz-c{display:flex;flex-direction:column}
+.mz-c>header{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0 16px;border-bottom:1px solid var(--mz-f2)}
+.mz-c h3,.mz .mz-c h3{margin:0!important;padding:0!important;display:flex;align-items:center;gap:8px;font:600 14px/20px var(--n-police,system-ui)!important;color:var(--n-encre)!important;letter-spacing:0!important;text-transform:none!important}
+.mz-c h3 svg{color:var(--n-encre-2)}
+.mz button{font:inherit;color:inherit}
+.mz-ks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.mz-k{appearance:none;border:0;border-left:1px solid var(--mz-f2);background:transparent;text-align:left;padding:14px 16px 12px;cursor:pointer;min-width:0}
+.mz-k:first-child{border-left:0}
+.mz-k span{display:flex;align-items:center;gap:8px;color:var(--n-encre-2);font:400 13px/18px var(--n-police,system-ui)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mz-k span svg{flex:none}
+.mz-k b{display:block;margin-top:6px;font:600 28px/34px var(--n-police,system-ui);letter-spacing:-.02em}
+.mz-k:hover,.mz-o button:hover,.mz-a button:hover{background:var(--mz-f2)}
+.mz-k:active,.mz .vu-btn:active,.mz-ic:active,.mz-choix button:active{box-shadow:inset 0 0 0 1.5px var(--mz-a)!important}
+.mz :is(button,a):focus-visible{outline:2px solid var(--mz-a);outline-offset:-2px}
+.mz-choix{display:inline-flex;border:1px solid var(--mz-f);border-radius:8px;overflow:hidden}
+.mz-choix button{appearance:none;border:0;background:transparent;min-height:30px;padding:0 12px;cursor:pointer;color:var(--n-encre-2);font:500 12.5px/16px var(--n-police,system-ui)}
+.mz-choix button+button{border-left:1px solid var(--mz-f)}.mz-choix button[aria-pressed="true"]{color:var(--mz-a);background:color-mix(in srgb,var(--mz-a) 12%,transparent)}
+.mz-gros{margin:0;color:var(--n-encre-2)}.mz-gros b{font:600 28px/34px var(--n-police,system-ui);letter-spacing:-.02em;color:var(--n-encre)}.mz-gros i{float:right;font:600 16px/34px var(--n-police,system-ui);font-style:normal;color:var(--n-encre)}
+.mz-g{flex:1;display:flex;flex-direction:column;padding:14px 16px 12px}
+.mz-barres{flex:1;display:flex;gap:clamp(3px,1cqw,12px);min-height:172px;margin-top:10px;background:linear-gradient(var(--mz-f2),var(--mz-f2)) 0 calc(100% - 22px)/100% 1px no-repeat}
+.mz-b{flex:1;min-width:0;display:grid;grid-template-rows:18px minmax(0,1fr) 22px;justify-items:center}
+.mz-b em{font:600 12px/18px var(--n-police,system-ui);font-style:normal;align-self:end}.mz-b i{grid-row:2;align-self:end;width:100%;max-width:44px;border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--mz-a) 45%,transparent)}
+.mz-b em{grid-row:1}.mz-b small{grid-row:3;align-self:end;font:400 12px/16px var(--n-police,system-ui);color:var(--n-encre-2);white-space:nowrap}
+.mz-b[data-auj] i,.mz-b:hover i{background:var(--mz-a)}.mz-b[data-auj] small{color:var(--n-encre);font-weight:600}
+.mz-vide{margin:0;padding:22px 16px;color:var(--n-encre-2);display:flex;align-items:center;gap:8px}
+.mz ul{list-style:none;margin:0;padding:0}
+.mz-f{flex:1;display:flex;flex-direction:column}
+.mz-f li{flex:1 1 0;display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 12px 8px 16px}.mz-f li+li,.mz-v li+li,.mz-o li+li{border-top:1px solid var(--mz-f2)}
+.mz-f li>svg{flex:none;color:var(--n-encre-2)}.mz-f li>span:nth-child(2){flex:1;min-width:0}
+.mz-f b{display:block;font:500 13.5px/18px var(--n-police,system-ui)}.mz-f small,.mz-vt small{display:block;font:400 12.5px/17px var(--n-police,system-ui);color:var(--n-encre-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mz-f .vu-btn{flex:none;min-width:88px;min-height:36px!important;justify-content:center}
+.mz-duo{display:flex;gap:6px;flex:none}.mz-f .mz-duo .vu-btn{width:auto!important}.mz-ic{appearance:none;width:36px;min-height:36px;display:grid;place-items:center;border:1px solid var(--mz-f);border-radius:9px;background:transparent;cursor:pointer}
+.mz-3 .mz-gros{padding:12px 16px 0}.mz-s{margin:0;padding:2px 16px 12px;color:var(--n-encre-2);font-size:12.5px;line-height:17px;flex:1}
+.mz-j{display:block;height:3px;background:var(--mz-f2)}.mz-j>i{display:block;height:100%;background:var(--mz-a)}
+.mz-a button{appearance:none;width:100%;display:flex;align-items:center;gap:10px;min-height:38px;padding:3px 16px;border:0;background:transparent;text-align:left;cursor:pointer}.mz-a b{flex:1;min-width:0;font:500 13px/18px var(--n-police,system-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mz-a small{color:var(--n-encre-2);font-size:12.5px}.mz-a .cpt9-v{width:28px;height:28px;border-radius:7px}
+.mz-pt{width:7px;height:7px;border-radius:50%;background:var(--mz-a)}
+.mz-v li{display:grid;grid-template-columns:44px minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.1fr) 60px 116px;align-items:center;gap:0 14px;min-height:60px;padding:7px 12px 7px 16px}
+.mz-v .vig{width:44px;height:44px;border-radius:7px;object-fit:cover}.mz-vt b{display:block;font:500 13.5px/18px var(--n-police,system-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mz-vl,.mz-ve{color:var(--n-encre-2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mz-vl .suivi6{display:none}.mz-vp{text-align:right;font-weight:600}.mz-vb{text-align:right}.mz-vb .imp6{margin:0!important}
+.mz-lien{appearance:none;border:0;background:transparent;display:inline-flex;align-items:center;gap:2px;min-height:36px;padding:0;color:var(--n-encre-2);cursor:pointer;font:500 13px/18px var(--n-police,system-ui)}.mz-lien:hover{color:var(--mz-a)}.mz-lien svg{width:15px;height:15px}
+.mz-m{display:grid;grid-template-columns:1fr auto;gap:8px 12px;padding:14px 16px 0}.mz-m>span{color:var(--n-encre-2)}.mz-m b{font-weight:600}.mz-m b small{font:inherit;font-weight:400;color:var(--n-encre-2)}.mz-m .mz-j{grid-column:1/-1;height:5px;border-radius:3px;overflow:hidden}
+.mz-dl{margin:14px 0 0;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--mz-f2)}.mz-dl>div{padding:11px 16px}.mz-dl>div+div{border-left:1px solid var(--mz-f2)}.mz-dl dt{color:var(--n-encre-2);font-size:12.5px}.mz-dl dd{margin:2px 0 0;font:600 18px/24px var(--n-police,system-ui)}
+.mz-o{flex:1;display:flex;flex-direction:column}.mz-o li{flex:1;display:flex}.mz-o button{appearance:none;flex:1;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:42px;padding:0 16px;border:0;background:transparent;text-align:left;cursor:pointer}.mz-o span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mz-o i{flex:none;font-style:normal;color:var(--n-encre-2)}.mz-o li[data-on="oui"] i{color:var(--mz-a);font-weight:600}
+.mz-avec ul{flex:1;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))}.mz-avec li{padding:16px;border-left:1px solid var(--mz-f2)}.mz-avec li:first-child{border-left:0}.mz-avec li svg{display:block;margin-bottom:10px;color:var(--mz-a)}.mz-avec li b{display:block;font:600 13.5px/18px var(--n-police,system-ui)}.mz-avec li small{display:block;margin-top:2px;font:400 12.5px/17px var(--n-police,system-ui);color:var(--n-encre-2)}.mz-avec header .vu-btn{min-height:32px!important;width:auto!important;flex:none}.mz-nom{font:600 13px/18px var(--n-police,system-ui);color:var(--mz-a)}.mz-o1{padding-top:12px}.mz-pied{appearance:none;display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 16px;border:0;border-top:1px solid var(--mz-f2);background:transparent;cursor:pointer;text-align:left;font:500 13.5px/18px var(--n-police,system-ui)}.mz-pied:hover{background:var(--mz-f2)}
+.mz-cp{flex:1;min-width:0}.mz-cp>h3{display:none!important}
+.mz .cpt9-g{margin:0!important;padding:0!important;border:0!important;border-radius:0!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:0!important;height:100%}.mz .cpt9-c{border:0!important;border-radius:0!important;padding:16px 8px 14px!important;justify-content:center;box-shadow:inset 0 0 0 .5px var(--mz-f2)!important}.mz .cpt9-c[data-ici="oui"]{box-shadow:inset 0 0 0 1.5px var(--mz-a)!important;background:color-mix(in srgb,var(--mz-a) 9%,transparent)!important}.mz .cpt9-c[data-ici="oui"] small{color:var(--mz-a)!important}
+.mz .imp-etat6{margin:0!important;padding:10px 16px!important;border-top:1px solid var(--mz-f2)!important}
+.mz [data-accueil-note]{margin:14px 0 0!important;padding:10px 16px!important;border:0!important;border-top:1px solid var(--mz-f2)!important}.mz [data-accueil-sante] .pq7{padding:0 16px 10px!important;margin:0!important}
+.mz .ac{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0;margin:0!important;border:1px solid var(--mz-f);border-radius:10px;overflow:hidden}
+.mz .ac>*{padding:14px 16px;box-shadow:0 0 0 .5px var(--mz-f2);border-radius:0;background:transparent}.mz .ac h3{padding:0;margin:0 0 6px;font:600 14px/20px var(--n-police,system-ui)!important;color:var(--n-encre)!important}
+.mz .ac :is(.ac-groupe,.ac-note,.ac-tu,.ac-lien){background:transparent;border-radius:0}.mz .ac .ac-note{padding:4px 0;font-size:13px}.mz .ac .ac-rg{padding:8px 0;min-height:44px}.mz .ac .ac-rg+.ac-rg::before{left:0;background:var(--mz-f2)}.mz .ac .ac-rg-m b,.mz .ac-lien-t b{font-size:13.5px;line-height:19px}.mz .ac .ac-av-site{border-radius:8px}.mz .ac .ac-tuiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:0}.mz .ac .ac-tu{min-height:0;padding:6px 0}.mz .ac .ac-tu-n{font-size:20px}.mz .ac .ac-visite{margin:0 0 6px}.mz .ac .ac-rg-m small{line-height:17px;font-size:12.5px}
+.mz .ac .ac-touche{min-height:36px;padding:0 16px;border:1px solid var(--mz-f);border-radius:9px;background:transparent;font-size:13.5px}
+.mz>.sec6{margin:0!important;border:1px solid var(--mz-f)!important;border-radius:10px!important;padding:0 16px 12px!important;background:transparent!important;box-shadow:none!important}
+@media (max-width:1180px){.mz>:is(.mz-8,.mz-4){grid-column:span 6}.mz>.mz-3{grid-column:span 6}.mz-v li{grid-template-columns:44px minmax(0,1fr) auto}.mz-vl,.mz-ve{display:none}.mz-vb{grid-column:3;grid-row:1/3}.mz-vp{grid-column:2;grid-row:2;text-align:left}.mz-v li .vig{grid-row:1/3}.mz-vt small{display:none}.mz-ks{grid-template-columns:repeat(3,minmax(0,1fr))}.mz-k:nth-child(4){border-left:0}.mz-k:nth-child(n+4){border-top:1px solid var(--mz-f2)}}
+@media (max-width:760px){.mz{gap:10px;padding:12px}.mz>:is(.mz-8,.mz-4,.mz-3){grid-column:1/-1}.mz-k{padding:12px 10px 10px 12px}.mz-k span{font-size:12px!important;gap:0;white-space:normal;line-height:15px!important;min-height:30px}.mz-k span svg{display:none}.mz-k b{font-size:24px;line-height:28px;margin-top:2px}.mz-barres{min-height:132px}.mz-f .vu-btn,.mz-ic,.mz-o button,.mz-choix button,.mz-lien{min-height:44px!important}.mz-ic{width:44px}.mz-avec ul{grid-template-columns:repeat(2,minmax(0,1fr))}.mz-avec li:nth-child(3){border-left:0}.mz-avec li:nth-child(n+3){border-top:1px solid var(--mz-f2)}.mz-avec header .vu-btn{min-height:44px!important}}
+`;
+  A.page = page; A.parJour = parJour; A.CSS_PAGE = CSS_PAGE; A.ICO_PAGE = I;
+})();
