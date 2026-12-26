@@ -112,6 +112,30 @@ const PAGE = { accept: '*/*', 'x-csrf-token': 'jeton-banc-jeton-banc', 'x-next-a
     const bg = fs.readFileSync(path.join(EXT, 'background.js'), 'utf8'), bd = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
     dit(/msg\.action === 'panneauOuvert'\) \{\s*if \(sender && sender\.tab && plateformeDe\(sender\.tab\.url\) === 'vinted'\) visiteVinted\(\);/.test(bg) && /action: 'panneauOuvert'/.test(bd), 'P4 le panneau ouvert sur Vinted lance la visite (ses gardes), jamais sur un autre site');
   });
+  console.log('\n── M. Répondre : la requête de la page, sans ouvrir la conversation');
+  await essaie('M', async () => {
+    const UID = '515151', U = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+    const jouer = async ({ statut = 201, relu = true, connu = true } = {}) => {
+      let parti = false; const req = [];
+      const f = faireFond({ src: path.join(EXT, 'background.js'), lignes: {}, connecte: UID, store: connu ? { vrmFilsVinted: { [UID]: { 9001: { a: 1, u: U } } } } : {}, comptes: [{ vinted_user_id: UID, login: 'banc', domain: 'www.vinted.fr' }], onglets: [{ id: 7, url: 'https://www.vinted.fr/', status: 'complete' }],
+        vinted: (r) => { const o = { m: r.methode || r.method || 'GET', u: r.hote + r.chemin, c: r.corps || r.body }; req.push(o); if (/replies$/.test(r.chemin)) { parti = statut < 300; return { status: statut, body: { id: 'r1' } }; }
+          return { status: 200, body: { id: U, core_id_deprecated: 9001, allow_reply: true, opposite_users: [], messages: parti && relu ? [{ id: 'r1', sender_id: UID, data: { id: 1, entity_type: 'message', entity: { user_id: Number(UID), body: 'Bonjour banc' } } }] : [] } }; } });
+      f.ctx.wait = async () => {};
+      f.ctx.lastCsrfByDomain && (f.ctx.lastCsrfByDomain['www.vinted.fr'] = 'jeton-banc-jeton-banc');
+      vm.runInContext("lastCsrfByDomain['www.vinted.fr'] = 'jeton-banc-jeton-banc';", f.ctx);
+      const acc = { vinted_user_id: UID, domain: 'www.vinted.fr', login: 'banc' };
+      const u = await f.ctx.uuidDuFil(UID, 9001);
+      const r = connu ? await f.ctx.interfaceVinted(acc, 'message', { conv: '9001', texte: 'Bonjour banc' }) : null;
+      return { r, req, u, f };
+    };
+    const a = await jouer(), ec = a.req.filter((x) => x.m === 'POST');
+    let corps = ec[0] && ec[0].c; try { if (typeof corps === 'string') corps = JSON.parse(corps); } catch (_) {}
+    dit(ec.length === 1 && ec[0].u === `api.vinted.fr/messaging/main/conversations/${U}/replies` && corps && corps.content === 'Bonjour banc' && corps.is_personal_data_sharing_check_skipped === false && corps.photo_temp_uuids === null && Object.keys(corps).length === 3, 'M1 UNE écriture, l’adresse et le corps mesurés', a.req.map((x) => x.m + ' ' + x.u));
+    dit(a.r && a.r.ok && a.r.vu === true && a.req[0].m === 'GET' && a.req[a.req.length - 1].m === 'GET', 'M2 la conversation lue avant, relue après : « vu » parce que NOTRE texte y est', a.r);
+    const b = await jouer({ relu: false }); dit(b.r && b.r.ok && b.r.vu === false && b.req.filter((x) => x.m === 'POST').length === 1, 'M3 pas relu ⇒ « pas vu », jamais renvoyé', b.r);
+    const c = await jouer({ statut: 403 }); dit(c.r && !c.r.ok && c.r.pause && !!(await c.f.ctx.pauseVinted()), 'M4 403 ⇒ pause posée, rien dit parti', c.r);
+    const d = await jouer({ connu: false }); dit(d.u === '', 'M5 uuid pas su ⇒ jamais deviné (l’ancien chemin sert)');
+  });
   console.log(`\n${ko ? '❌' : '✅'} audit-hote-api-26dec : ${ok} verts, ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
 })();

@@ -4554,7 +4554,7 @@ async function lireFilsNonLus(uid) {
     const f = ((await chrome.storage.local.get(FILS_VINTED))[FILS_VINTED] || {})[String(uid)] || {};
     const l = Object.keys(f).filter((k) => f[k].n === 1 && Number(f[k].a) > Date.now() - 30 * 864e5 && !(Number(f[k].l) >= Number(f[k].a))).sort((a, b) => f[b].a - f[a].a).slice(0, FILS_AUTO_PAR_VISITE);
     for (const k of l) {
-      if (n) await wait(700 + Math.floor(Math.random() * 1100));
+      if (n) await wait(pauseLecture(1200, 6000));
       const r = await lireFilVinted(uid, k, 'enligne');
       if (!r.ok) { if (r.code === 'vinted' && r.status === 404) { await majFils(uid, (x) => { if (x[k]) x[k].l = Date.now(); }); continue; } break; }
       n++;
@@ -6175,7 +6175,7 @@ async function lireClocheParPage(uid, opts = {}) {
       pages = p; const tp = Number(r1.json.pagination && r1.json.pagination.total_pages); if (Number.isFinite(tp) && tp > 0) total = tp;
       if (!l.length || (total && p >= total)) { fin = 'fin'; break; }
       if (connus.size && l.some((n) => n && connus.has(String(n.id)))) { fin = 'connu'; break; }
-      await wait(600 + Math.floor(Math.random() * 700));
+      await wait(pauseLecture());
     }
     if (pages) { noterDiag('lirecloche_requete_' + (fin || 'borne')); await wait(1200); return { ok: true, fin: fin || 'borne', pages, plusHaute: pages, totalPages: total }; }
     noterDiag('lirecloche_requete_rate');
@@ -18799,7 +18799,7 @@ async function fetchAllOrders(acc, type, maxPages = 8, suivi, inc = null) {
     if (dernierePageCommandes(r.json, page, 40)) { if (suivi) suivi.finNaturelle = true; break; }
     // 5.370 : compte déjà capté en entier ⇒ on s'arrête dès qu'on retombe sur le connu.
     if (assezLuCommandes(r.json.my_orders, inc, vus)) { if (suivi) suivi.assezLu = true; noterDiag(`commandes_nouveau_seul_${type}`); break; }
-    await wait(1200); // pause entre pages (discret)
+    await wait(pauseLecture()); // pause entre pages (discret)
   }
   return { my_orders: all, pagination };
 }
@@ -18875,6 +18875,9 @@ async function profilIdRange(uid) {
 async function lastProfileId(uid) {
   try { const v = await profilIdRange(uid); return v || null; } catch (_) { return null; }
 }
+// 5.806 (26 déc., Julien : « tout doit être fait beaucoup plus aléatoirement ») : jamais deux fois la même attente entre deux lectures — surtout
+//  courte, parfois longue (le carré du hasard), comme quelqu'un qui lit. Les plafonds et les pauses de Vinted ne changent pas.
+function pauseLecture(min = 800, max = 4200) { return Math.round(min + (Math.random() ** 2) * (max - min)); }
 async function vintedGetCookie(domain, endpoint) {
   // 5.676 (`boiteapprise`) : une adresse ABSOLUE (la boîte apprise, sur l'hôte de l'API de Vinted) part telle quelle, comptée
   //    pour le compte de `domain` (pause, prudence, compte de l'onglet) ; seul un hôte de Vinted est accepté.
@@ -18914,7 +18917,7 @@ async function fetchAllOrdersCookie(domain, type, maxPages = 8) {
     all = all.concat(r.json.my_orders);
     pagination = r.json.pagination || pagination;
     if (dernierePageCommandes(r.json, page, 40)) break;   // 5.362 (moyenne 46)
-    await wait(1200);
+    await wait(pauseLecture());
   }
   return { my_orders: all, pagination };
 }
@@ -19310,7 +19313,7 @@ async function pageActiveFetch() {
             const tp = Number(r.pagination && r.pagination.total_pages);
             if (!lot.length || (Number.isFinite(tp) && tp > 0 ? pg >= tp : lot.length < 100)) { fin[type] = 'fin'; break; }
             if (assez(lot)) { fin[type] = 'connu'; break; }
-            await new Promise(res => setTimeout(res, 700));
+            await new Promise(res => setTimeout(res, 700 + Math.floor(Math.random() ** 2 * 3300)));
           }
           return out;
         };
@@ -19436,12 +19439,12 @@ async function pageActiveFetch() {
                   phase = 2; e.rattrapage = true;
                   pg = Math.max(pg + 1, Number.isInteger(ni.reprise) ? ni.reprise : 0);
                   e.depuis = pg;
-                  await new Promise(res => setTimeout(res, 700));
+                  await new Promise(res => setTimeout(res, 700 + Math.floor(Math.random() ** 2 * 3300)));
                   continue;
                 }
               }
               pg++;
-              await new Promise(res => setTimeout(res, 700));
+              await new Promise(res => setTimeout(res, 700 + Math.floor(Math.random() ** 2 * 3300)));
             }
             // La tête n'a pas atteint le connu (1re lecture ici) : c'est un rattrapage aussi, repris à la page suivante.
             if (toutes && phase === 1 && !e.connu && !e.fin && out) { e.rattrapage = true; if (e.reprise == null) e.reprise = pg; }
@@ -19714,22 +19717,22 @@ async function activeFetchActiveAccount() {
       return stored;
     };
     await range('profile', prof.json);
-    await wait(1200);
+    await wait(pauseLecture());
     if (profileId && !change) {
       const suivi = {};
       const w = await fetchAllWardrobe((path) => vintedGetCookie(domain, path), profileId, undefined, suivi, domain);
       // Lu en entier par son propriétaire (5.165) : vide ou plus court fait foi.
       if (w && Array.isArray(w.items) && (w.items.length || suivi.complet)) await range('listings', w, suivi.complet ? { complet: true } : undefined);
-      await wait(1200);
+      await wait(pauseLecture());
     }
     if (change || await pauseVinted()) return fin();   // 5.162 : Vinted a freiné en route — on s'arrête là
     const sold = await fetchAllOrdersCookie(domain, 'sold');
     if (sold && sold.my_orders.length) await range('orders_sold', sold);
-    await wait(1200);
+    await wait(pauseLecture());
     if (change || await pauseVinted()) return fin();
     const bought = await fetchAllOrdersCookie(domain, 'purchased');
     if (bought && bought.my_orders.length) await range('orders_purchased', bought);
-    await wait(1200);
+    await wait(pauseLecture());
     if (change || await pauseVinted()) return fin();
     // 5.676 (`boiteapprise`) : la boîte à l'adresse apprise de SA page (sinon l'ancienne ; morte et rien d'appris ⇒ rien ne part).
     // 5.718 (`routesadaptatives`) : par la couche des routes — l'adresse morte ⇒ UNE autre (apprise de SA page, ou de la table).
@@ -25536,7 +25539,7 @@ const RAISON_JETON_FAVORI = "VRM n'a pas trouvé le jeton de la page vinted.fr :
 //    compare à ce que la page de Vinted envoie quand Julien le fait lui-même (`recettesVrm`).
 function corpsDemandeFavori(itemId, recipientId) { return { item_ids: [itemId], receiver_id: recipientId }; }
 function corpsOffreFavori(prix) { return { offer: { currency: 'EUR', price: prixOffrePage(prix) } }; }
-function corpsReplyFavori(texte) { return { content: String(texte == null ? '' : texte), is_personal_data_sharing_check_skipped: false }; }
+function corpsReplyFavori(texte) { return { content: String(texte == null ? '' : texte), is_personal_data_sharing_check_skipped: false, photo_temp_uuids: null }; }   // 5.806 : 12 réponses sur 12 portent `photo_temp_uuids: null` (26 déc.)
 async function vintedPageFavori(acc, adresse, corps, options = {}) {
   if (!ecritureFavoriPermise(adresse)) { noterDiag(options.message === true ? 'message_req_adresse_refusee' : 'favori_req_adresse_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
   const estMsg = options.message === true;   // 5.583 : un message ordinaire, SUR SON CLIC : en plus, SA conversation seulement (liste des messages)
@@ -29094,6 +29097,46 @@ function resultatInterface(o, geste) {
 // UN geste par l'interface, dans la file Vinted (un à la fois), depuis l'onglet de travail du compte de l'onglet.
 // 5.433 (`filevisible`) : chaque geste d'interface entre dans la file (une étape de l'action en cours, ou une action à lui).
 const SORTE_GESTE_FILE = { 'messageDemande': 'message', 'trouverConv': 'favori', 'lireConversation': 'favori', 'lireArticle': 'favori', 'lireNotifs': 'favori', 'message': 'message', 'offre': 'offre', 'favoriOuvrir': 'favori', 'favoriLien': 'favori', 'favoriListe': 'favori', 'favoriAccueil': 'favori', 'ouvrir': 'message', 'repondreOffre': 'reponse', 'masquer': 'masquer', 'supprimer': 'supprimer', 'prix': 'prix', 'bordereau': 'bordereau', 'evaluation': 'evaluation', 'vacances': 'vacances' };
+// <message-requete-regle> 5.806 (26 déc., Julien : « on fait exactement pareil, mais juste nous on rajoute un délai aléatoire ») — UN MESSAGE
+//  ORDINAIRE par les requêtes MESURÉES de sa page : `GET api…/messaging/main/conversations/{uuid}` (la preuve qu'elle est à CE compte), puis
+//  `POST …/{uuid}/replies {content, is_personal_data_sharing_check_skipped:false, photo_temp_uuids:null}` (201), puis la conversation relue.
+//  L'attente au hasard, les plafonds et la garde stricte sont ceux des appelants (`attendreEcriture`, `garde`), inchangés. « Vu » seulement
+//  quand NOTRE texte est relu ; 403/429 ⇒ pause et rien n'est dit parti ; pas de réponse ⇒ « incertain », jamais renvoyé.
+async function uuidDuFil(uid, conv) {
+  const c = String(conv == null ? '' : conv).toLowerCase();
+  if (RE_UUID_CONV.test(c)) return c;
+  if (!/^[1-9]\d{0,19}$/.test(c)) return '';
+  try { const f = ((await chrome.storage.local.get(FILS_VINTED))[FILS_VINTED] || {})[String(uid)] || {}; const u = f[c] && f[c].u; return RE_UUID_CONV.test(String(u || '')) ? String(u).toLowerCase() : ''; } catch (_) { return ''; }
+}
+async function messageParRequete(acc, uid, conv, uuid, texte) {
+  const dom = (acc && acc.domain) || 'www.vinted.fr', base = { sansRequete: false, conv: /^\d+$/.test(String(conv)) ? String(conv) : '', route: uuid };
+  const frein = (r) => !!(r && (r.pause || r.robot || freinVinted(Number(r.status))));
+  const pauseDit = (r) => ({ ...base, status: Number(r && r.status) || 0, ok: false, json: null, pause: true, rienParti: true, ...(r && r.robot ? { robot: true } : {}), raison: (r && r.raison) || 'Vinted demande une pause : rien n’est parti.' });
+  const lire = () => vintedPage(acc, 'GET', adresseMessagerieVinted(dom, uuid), null, { timeoutMs: 12000, travail: false });
+  const r1 = await lire();
+  if (frein(r1)) return pauseDit(r1);
+  if (r1 && r1.sansPage) return { ...base, status: 0, ok: false, json: null, rienParti: true, sansPage: r1.sansPage };
+  const cv = r1 && r1.ok ? convMessagerieLue(r1.json, uuid) : null;
+  if (!cv) { noterDiag('message_req_conv_pas_lue'); return { ...base, status: 0, ok: false, json: null, rienParti: true, sansPage: 'identite', raison: 'Cette conversation n’a pas été relue sur ce compte : rien n’est parti.' }; }
+  if (cv.allow_reply === false) return { ...base, status: 0, ok: false, json: null, rienParti: true, sansPage: 'element', manque: 'reponse', raison: 'Vinted ne permet plus de répondre dans cette conversation : rien n’est parti.' };
+  const r = await vintedPageFavori(acc, adresseMessagerieApi(dom, `conversations/${uuid}/replies`), { content: texte, is_personal_data_sharing_check_skipped: false, photo_temp_uuids: null }, { message: true, conv: uuid });
+  if (frein(r)) return pauseDit(r);
+  if (!r || r.rienParti) return { ...base, status: 0, ok: false, json: null, rienParti: true, sansPage: (r && r.sansPage) || 'onglet', raison: (r && r.raison) || 'Rien n’est parti.' };
+  const st = Number(r.status) || 0;
+  if (st >= 400 && st < 500) { noterDiag('message_req_refus_' + st); return { ...base, status: st, ok: false, json: r.json }; }
+  if (!r.ok || r.incertain || !st) return { ...base, status: 0, ok: false, json: null, incertain: true, code: 'perdu' };
+  let vu = false;
+  for (let k = 0; k < 2 && !vu; k++) {
+    await wait(1200 + Math.round(Math.random() * 1300));
+    const l = await lire(); if (frein(l)) break;
+    const c2 = l && l.ok ? convMessagerieLue(l.json, uuid) : null;
+    vu = !!(c2 && messageFavoriDans(c2, uid, texte, idMessageReponse(r.json)));
+  }
+  noterDiag(vu ? 'message_req_ok' : 'message_req_pas_vu');
+  if (!vu) noterCarnet(uid, 'pasvu');
+  return { ...base, status: 200, ok: true, json: null, vu, envoye: true };
+}
+// </message-requete-regle>
 async function interfaceVinted(acc, geste, d, opts = {}) {
   // 5.571 (`repubrequetes`) : une écriture de la republication PAR LA PAGE (`vintedPageRepub`, ses cinq adresses seulement,
   //    `ECRITURES_REPUB`) entre dans la MÊME file des gestes que les gestes d'interface, puis une requête à la fois.
@@ -29117,6 +29160,11 @@ async function interfaceVinted(acc, geste, d, opts = {}) {
   const ids = ['conv', 'tx', 'oid', 'itemId', 'receiverId'].filter((k) => x[k] != null);
   if (!g || !/^\d{1,20}$/.test(uid) || ids.some((k) => !ID_INTERFACE.test(String(x[k]))) || (x.id != null && !/^\d{4,15}$/.test(String(x.id)))) return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'element', manque: 'geste', raison: PHRASE_ELEMENT('geste') };
   const domaine = (acc && acc.domain) || 'www.vinted.fr';
+  // 5.806 (<message-requete-regle>) : répondre = LA requête de la page, sans ouvrir la conversation (rapport du 26 déc.) ; uuid pas su ⇒ comme avant.
+  if (geste === 'message' && !x.favori && !x.taper && x.conv != null && typeof x.texte === 'string' && x.texte.trim()) {
+    const u = RE_UUID_CONV.test(String(x.route || '')) ? String(x.route).toLowerCase() : await uuidDuFil(uid, x.conv);
+    if (u) return auPassageFile({ sorte: 'message', site: 'vinted', uid, itemId: x.itemId || '', num: x.num || '' }, () => messageParRequete(acc, uid, String(x.conv), u, x.texte));
+  }
   // 5.433 (`filevisible`) : le geste entre dans la file AVANT la file des requêtes (une étape de l'action en cours, ou une
   //    action à lui) — jamais l'inverse : attendre la file en tenant celle des requêtes bloquerait l'action en cours.
   return auPassageFile({ sorte: SORTE_GESTE_FILE[geste] || 'autre', site: 'vinted', uid, itemId: x.id || x.itemId || '', num: x.num || '' }, () => requeteVinted('page', async () => {
@@ -33601,6 +33649,10 @@ async function attendreApresLu(t0) {
 }
 async function marquerLuCommeBleam(acc, conv) {
   if (!/^[1-9]\d{0,19}$/.test(String(conv || ''))) return null;
+  // 5.806 (<message-requete-regle>) : la conversation est LUE par la requête de la page, sans l'ouvrir ; l'attente d'écriture qui suit reste.
+  { const uidL = String((acc && acc.vinted_user_id) || ''), u = await uuidDuFil(uidL, conv);
+    if (u) { const r = await vintedPage(acc, 'GET', adresseMessagerieVinted(acc.domain || 'www.vinted.fr', u), null, { timeoutMs: 12000, travail: false });
+      return { ok: !!(r && r.ok), status: Number(r && r.status) || 0, ...(r && r.pause ? { pause: true } : {}), ...(r && r.sansPage ? { sansPage: r.sansPage } : {}), luAt: r && r.ok ? Date.now() : 0 }; } }
   // 5.414 (`toutinterface`) : plus de `PUT mark_as_read` fabriqué — la conversation est OUVERTE dans l'onglet de travail,
   //    comme le ferait sa main ; c'est la page de Vinted qui la marque lue. Rien d'écrit par VRM.
   const r = await ouvrirConversationTravail(acc, conv);
@@ -43277,7 +43329,7 @@ const RAISON_PHOTO_PAS_RELUE = 'Partie, mais pas encore relue dans la conversati
 // L'ENVOI. Rend la forme que `distSens` juge : { accepte: true } (relue) · { accepte: true, pasVu } (partie, pas relue) ·
 //    { accepte: false, rienParti, code, raison } (rien n'est parti — un code d'attente repart seul, sinon refusé et DIT).
 async function envoyerPhotosConversation(uid, a) {
-  const conv = String((a && a.conv) || '').toLowerCase(), texte = typeof (a && a.texte) === 'string' ? a.texte : '';
+  const conv = (await uuidDuFil(uid, a && a.conv)) || String((a && a.conv) || '').toLowerCase(), texte = typeof (a && a.texte) === 'string' ? a.texte : '';
   const estUuid = RE_UUID_CONV.test(conv);
   if (!estUuid && !/^[1-9]\d{0,19}$/.test(conv)) return { accepte: false, rienParti: true, code: 'arguments', raison: 'Conversation illisible : rien n’est parti.' };
   const accts = await getStoredAccounts({ ouNull: true });
