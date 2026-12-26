@@ -28,6 +28,17 @@ export const LECTURE_ARRETEE_MS = 2 * J;         // aucun compte relu depuis 48 
 export const lectureFraiche = (lu, ms, maintenant) => { const t = Number(lu); return Number.isFinite(t) && t > 0 && maintenant - t < ms && t - maintenant < 3600e3; };
 export const evenementRecent = (t, maintenant) => lectureFraiche(t, FRAIS_EVENEMENT_MS, maintenant);
 
+// LES COLIS À ENVOYER DONT L'ÉTAT EST SÛR. La liste publiée par Ventes est recalculée à chaque ouverture, mais l'état de chaque vente
+// date de la dernière lecture de SON compte : une liste de ventes pas relue depuis 5 jours faisait dire « 2 colis en retard » pour des
+// colis peut-être partis. `ventesFraiches(uid)` : la liste des ventes de CE compte a été relue depuis moins de 24 h (pas su ⇒ non).
+export const FRAIS_VENTES_MS = 24 * 3600e3;
+export function colisSurs(pub, ventesFraiches) {
+  const l = pub && Array.isArray(pub.liste) ? pub.liste : [];
+  return l.filter((x) => { try { return !!x && !!x.uid && ventesFraiches(String(x.uid)) === true; } catch (_) { return false; } });
+}
+// La même chose à partir des comptes à relire (`comptesARelireDe`, src/aTrancher.js : les ventes de plus d'un jour) ; pas su ⇒ aucun n'est sûr.
+export const ventesFraichesSauf = (aRelire) => { if (!Array.isArray(aRelire) || aRelire.some((c) => c && !c.uid)) return () => false; const v = new Set(aRelire.map((c) => String(c && c.uid))); return (uid) => !v.has(uid); };
+
 // Le SUJET d'un message : « colis à envoyer » se disait par trois voix (la notification, l'île, le conseil du jour).
 const SUJETS = { 'colis-envoyer': 'envoyer', 'colis-demain': 'envoyer', 'vente-sans-bordereau': 'envoyer', 'ebay-envoyer': 'envoyer', 'colis-retirer': 'retirer', 'colis-garde': 'retirer',
   'offres-attente': 'offres', 'ebay-offres': 'offres', 'lecture-arretee': 'lecture', 'compte-a-relire': 'lecture', extension: 'lecture' };

@@ -17,6 +17,7 @@
 //    extensionPosee,  // la coque a eu le temps d'entendre l'extension (sinon « absente » n'est pas encore su)
 //  }
 // ══════════════════════════════════════════════════════════════════════════════
+import { colisSurs, ventesFraichesSauf } from '../robot/parole.js';
 export const FRAIS_MS = 12 * 3600e3;
 const fini = (x) => Number.isFinite(Number(x));
 const frais = (pub, maintenant) => !!pub && typeof pub === 'object' && fini(pub.at) && maintenant - Number(pub.at) < FRAIS_MS && maintenant - Number(pub.at) > -FRAIS_MS;
@@ -32,7 +33,13 @@ export function sourceColisEnvoyer(pub, ing, maintenant) {
   const lues = (Array.isArray(pub.liste) ? pub.liste : []).filter((x) => x && jourIso(x.jour) && !x.estimee)
     .sort((a, b) => `${a.jour}${a.heure || '99'}`.localeCompare(`${b.jour}${b.heure || '99'}`));
   const p = lues[0] || null;
-  return { n: pub.total, enRetard: Number.isInteger(pub.enRetard) ? pub.enRetard : 0, premier: p ? { jour: jourIso(p.jour), heure: p.heure || '', estimee: false } : null };
+  // (26 déc., <robot-parle-vrai>) ce qui PRESSE à coup sûr : les colis des comptes dont les ventes sont relues du jour. eBay et les
+  // autres sites ne sont pas dans la liste (leur retard est lu chez eux) : ce qui reste de `enRetard` une fois la liste retirée.
+  const surs = colisSurs(pub, ventesFraichesSauf(ing.comptes));
+  const presse = surs.filter((x) => jourIso(x.jour) && !x.estimee).sort((a, b) => jourIso(a.jour).localeCompare(jourIso(b.jour)))[0] || null;
+  const retardListe = (Array.isArray(pub.liste) ? pub.liste : []).filter((x) => x && x.retard === true).length;
+  const enRetardSur = Math.max(0, (Number.isInteger(pub.enRetard) ? pub.enRetard : 0) - retardListe) + surs.filter((x) => x.retard === true).length;
+  return { n: pub.total, enRetardSur, jourSur: presse ? jourIso(presse.jour) : null, enRetard: Number.isInteger(pub.enRetard) ? pub.enRetard : 0, premier: p ? { jour: jourIso(p.jour), heure: p.heure || '', estimee: false } : null };
 }
 
 export function sourceColisRetirer(pub, ing, maintenant) {

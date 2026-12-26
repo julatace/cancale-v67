@@ -33,7 +33,8 @@ export const REGLES = [
       return {
         urgence: 'presse', phrase, phraseSansN,
         // <robot-parle-vrai> : dit seulement quand ça presse (en retard, ou limite LUE aujourd'hui / demain) ; « 5 colis à envoyer » est déjà à l'écran.
-        utile: retard || quand === 'aujourdhui' || quand === 'demain' ? 'geste' : '',
+        //   Et seulement pour des ventes relues du jour (`enRetardSur`, `jourSur`) : un vieil état « à envoyer » n'est pas un retard.
+        utile: (entier(v.enRetardSur) && v.enRetardSur > 0) || ['aujourdhui', 'demain'].includes(v.jourSur ? quandDe(v.jourSur, maintenant) : null) ? 'geste' : '',
         geste: { cle: 'rc.geste.voirColis', tab: 'cat_bord', onglet: 'envoyer' },
         preuve: { n: v.n, ouvre: { tab: 'cat_bord', onglet: 'envoyer' } },
         fait: `${v.n}|${retard}|${p ? p.jour : ''}`,

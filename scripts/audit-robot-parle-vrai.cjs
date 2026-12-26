@@ -169,8 +169,9 @@ const unSeul = ecouter((t) => ({ comptes: comptes(0, 6).map((c, i) => (i ? c : {
   const g2 = ecouter((t) => ({ retirer: colis([['P2', T0 - 29 * J]], t) }), { t0: T0 + 2 * J, m0: g1.m });
   dit(g1.out.length === 1 && !g2.out.length, 'G5 un colis de moins dans la liste ne redit pas les autres', { avant: g1.out, apres: g2.out });
   const jourIso = (n) => new Date(T0 + n * J).toISOString().slice(0, 10);
-  const post = (n, at) => ({ aposter: { at, liste: [{ num: '12', jour: jourIso(n), bord: false, estimee: false }] } });
+  const post = (n, at, ventes = T0 - H) => ({ aposter: { at, liste: [{ num: '12', uid: '101', jour: jourIso(n), bord: false, estimee: false }] }, comptes: [{ uid: '101', lu: T0 - H, achats: T0 - H, ventes }] });
   dit(!A.anomaliesDe(post(-5, T0), T0).length && !A.anomaliesDe(post(0, T0 - 2 * J), T0).length && A.anomaliesDe(post(1, T0), T0).length === 1, 'G6 « à envoyer bientôt » : aujourd’hui ou demain, d’après la liste du jour — pas une date passée ni une liste de deux jours');
+  dit(!A.anomaliesDe(post(1, T0, T0 - 5 * J), T0).length, 'G7 … et jamais d’après des ventes pas relues depuis 5 jours (le colis est peut-être parti)');
 
   console.log('\nC · Les notifications du robot qui conseille');
   const pub = (o) => ({ at: T0, ...o });
@@ -182,8 +183,10 @@ const unSeul = ecouter((t) => ({ comptes: comptes(0, 6).map((c, i) => (i ? c : {
   const prix = { pubs: { 'achats-sans-prix': { n: 184, at: T0 } } };
   dit(!conseil(prix).length, 'C1 « 184 articles sans prix d’achat » : plus poussé (reproche récurrent)', conseil(prix));
   dit(!conseil({ chiffres: { 'annonces.prixMini': { offresAuto: true, nbMini: 2, total: 40 }, 'coque.extension': 'absente' }, comptes: [{ uid: '102', login: 'b', jours: 6 }] }).length, 'C2 prix mini, extension absente de CE navigateur, compte pas relu : à sa demande', conseil({ chiffres: { 'annonces.prixMini': { offresAuto: true, nbMini: 2, total: 40 }, 'coque.extension': 'absente' } }));
-  dit(!conseil({ aposter: pub({ total: 5, enRetard: 0, liste: [{ jour: jourIso(4) }] }) }).length, 'C3 « 5 colis à envoyer », le premier dans 4 jours : l’écran le montre, il se tait');
-  dit(conseil({ aposter: pub({ total: 5, enRetard: 0, liste: [{ jour: jourIso(1) }] }) }).join() === 'colis-envoyer', 'C4 le premier est pour demain ⇒ il le dit', conseil({ aposter: pub({ total: 5, enRetard: 0, liste: [{ jour: jourIso(1) }] }) }));
+  dit(!conseil({ aposter: pub({ total: 5, enRetard: 0, liste: [{ uid: '101', jour: jourIso(4) }] }) }).length, 'C3 « 5 colis à envoyer », le premier dans 4 jours : l’écran le montre, il se tait');
+  dit(conseil({ aposter: pub({ total: 5, enRetard: 0, liste: [{ uid: '101', jour: jourIso(1) }] }) }).join() === 'colis-envoyer', 'C4 le premier est pour demain ⇒ il le dit', conseil({ aposter: pub({ total: 5, enRetard: 0, liste: [{ uid: '101', jour: jourIso(1) }] }) }));
+  const vieilles2 = { aposter: pub({ total: 2, enRetard: 1, liste: [{ uid: '102', jour: jourIso(-9), retard: true }, { uid: '102', jour: jourIso(1) }] }), comptes: [{ uid: '102', login: 'b', jours: 12 }] };
+  dit(!conseil(vieilles2).length, 'C4b « 2 colis en retard » d’après des ventes pas relues depuis 12 jours : peut-être partis, il se tait', conseil(vieilles2));
   dit(!conseil({ donnees: { offres: { n: 12, recentes: 0, sig: 'x' } } }).length, 'C5 « 12 offres attendent » dont aucune de moins de 48 h : expirées, il se tait', conseil({ donnees: { offres: { n: 12, recentes: 0, sig: 'x' } } }));
   dit(!conseil({ notifs: [{ dv: true, n: 3, tab: 'leboncoin', vieux: true }] }).length && conseil({ notifs: [{ dv: true, n: 3, tab: 'leboncoin' }] }).join() === 'vendu-en-ligne', 'C6 « encore en ligne ailleurs » : seulement si l’autre site a été relu depuis moins de 3 jours', conseil({ notifs: [{ dv: true, n: 3, tab: 'leboncoin', vieux: true }] }));
   const tout = { aposter: pub({ total: 2, enRetard: 1, liste: [] }), retirer: pub({ total: 2, urgents: 1, colis: [] }), notifs: [{ dv: 'num', n: 1 }] };
@@ -212,9 +215,12 @@ const unSeul = ecouter((t) => ({ comptes: comptes(0, 6).map((c, i) => (i ? c : {
   for (let k = 0; k < 24; k++) { const nike = k < 8, t = T0 - (2 + k) * J; items['i' + k] = { brand: nike ? 'Marque A' : 'Marque B', size: '40', createdTs: t - (nike ? 0.4 : 20) * J }; txn['t' + k] = { item: 'i' + k }; releve.push(['Vinted', '', 't' + k, t]); if (nike) fiches['i' + k] = { numero: String(k), recreeDe: 'v' + k }; }
   const vitesse = (o) => PB.partentTropVite(VR.ventesPourRobot({ releve, extras: { txn, items }, famDe: () => ({ famille: 'vetements' }), enLigneDe: (x) => x.createdTs, ...o }), T0);
   dit(vitesse({ fiches }) === null && (vitesse({ fiches: {} }) || {}).marque === 'Marque A', 'P1 des articles REPUBLIÉS la veille de leur vente ne « partent pas en moins d’un jour » ; de vraies ventes rapides, si', vitesse({ fiches }));
-  const dc = { colis: pub({ liste: [{ jour: jourIso(1), estimee: false }] }) };
+  const dc = { ventesFraiches: () => true, colis: pub({ liste: [{ uid: '101', jour: jourIso(1), estimee: false }] }) };
   const cj = (dejaDits) => (JR.choisirConseil({ donnees: dc, memoire: null, maintenant: T0, dejaDits }).conseil || {}).id;
   dit(cj(null) === 'colis-demain' && cj(new Set(['envoyer'])) === undefined, 'P2 « à déposer avant demain » : pas redit par le conseil du jour si l’île l’a dit', [cj(null), cj(new Set(['envoyer']))]);
+  const choisi = JR.choisirConseil({ donnees: dc, memoire: null, maintenant: T0 }).memoire;
+  const apresDepot = JR.choisirConseil({ donnees: { ...dc, colis: pub({ liste: [] }) }, memoire: choisi, maintenant: T0 + 3 * H }).conseil;
+  dit(apresDepot === null, 'P3 le colis déposé à midi : « à déposer avant demain » disparaît', apresDepot);
   console.log(`\n${ok} verts, ${ko} rouges`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('  ❌ l’audit tombe : ' + (e && e.stack || e)); process.exit(1); });

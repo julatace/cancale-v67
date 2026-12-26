@@ -18,7 +18,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 import { jourParis, jourDecale } from '../../dateParis.js';
 import { gestesSemaine } from '../../gestesSemaine.js';
-import { sujetDe } from '../parole.js';
+import { sujetDe, colisSurs } from '../parole.js';
 
 export const LIGNE_CONSEIL_JOUR = 'vrm_robot_conseil_jour';
 export const PLUS_TARD_JOURS = 7;
@@ -38,11 +38,11 @@ const frais = (p, ms, t) => !!p && typeof p === 'object' && Number.isFinite(Numb
 //               prixBas: partentTropVite(…) }
 export const CONSEILS_JOUR = Object.freeze([
   // Des colis à déposer avant demain : la date limite LUE (l'e-mail du bordereau), jamais une estimation (§5).
-  { id: 'colis-demain', geste: 'cat_bord', juger: (d, t) => {
+  { id: 'colis-demain', geste: 'cat_bord', vif: true, juger: (d, t) => {
     const p = d.colis;
     if (!frais(p, FRAIS_COLIS_MS, t) || !Array.isArray(p.liste)) return null;
     const demain = jourDecale(jourParis(t), 1);
-    const n = p.liste.filter((c) => c && !c.estimee && String(c.jour || '').slice(0, 10) === demain).length;
+    const n = colisSurs(p, d.ventesFraiches || (() => false)).filter((c) => !c.estimee && String(c.jour || '').slice(0, 10) === demain).length;
     return n > 0 ? { ev: demain + ':' + n, v: { n } } : null;
   } },
   // La saison mesurée de SES ventes (./saison.js) : rien sans un écart net sur un an de données.
@@ -59,12 +59,12 @@ export const CONSEILS_JOUR = Object.freeze([
     return { ev: `${g.cle}:${g.taille || ''}`, v: { marque: g.marque, famille: g.famille, taille: g.taille || '', n: g.n, mediane: g.mediane, medianeVendeur: g.medianeVendeur, hausse: g.hausse } };
   } },
   // Des articles que la règle « à republier » propose (Annonces, `quoiRepublier`, publiée `vrm_republier_proposees`).
-  { id: 'republier', geste: 'republier', juger: (d, t) => {
+  { id: 'republier', geste: 'republier', vif: true, juger: (d, t) => {
     const p = d.republier; const n = p ? entier(p.n) : null;
     return frais(p, FRAIS_2J, t) && n >= 3 ? { ev: 'n' + Math.min(n, 99), v: { n } } : null;
   } },
   // En ligne depuis 60 jours ou plus (`stockQuiDort`, publiée `vrm_stats_stock`) : « au moins » si des dates manquent.
-  { id: 'dorment-60', geste: 'annonces', juger: (d, t) => {
+  { id: 'dorment-60', geste: 'annonces', vif: true, juger: (d, t) => {
     const p = d.stock;
     const s = frais(p, FRAIS_3J, t) && p.dort && p.dort.seuils ? p.dort.seuils[60] : null;
     const n = s ? entier(s.n) : null;
@@ -100,6 +100,13 @@ export function choisirConseil({ donnees = {}, memoire, maintenant = Date.now(),
     const id = m.jour.id;
     const faitAuj = !!m.m[id] && m.m[id].etat === 'fait' && jourParis(Number(m.m[id].at)) === j;
     if (!id || id === 'lundi' || LISTE_NOIRE.includes(id) || barre(m, id, maintenant) || faitAuj) return { conseil: null, memoire: m };
+    // (26 déc., <robot-parle-vrai>) … tant qu'il est VRAI : les colis déposés à midi, « 3 colis à déposer avant demain » restait affiché
+    // toute la journée. Une règle qui lit une publication (`vif`) est rejugée ; plus vraie ⇒ rien, et le nombre suit.
+    const regle = (Array.isArray(catalogue) ? catalogue : []).find((c) => c && c.id === id);
+    if (regle && regle.vif) {
+      let r = null; try { r = regle.juger(donnees || {}, maintenant); } catch (_) { r = null; }
+      return { conseil: r ? { id, geste: m.jour.geste, v: obj(r.v), ev: m.jour.ev } : null, memoire: m };
+    }
     return { conseil: { id, geste: m.jour.geste, v: obj(m.jour.v), ev: m.jour.ev }, memoire: m };
   }
   if (lundi) return { conseil: null, memoire: { ...m, jour: { j, id: 'lundi' } } };

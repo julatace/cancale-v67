@@ -13,14 +13,14 @@
 //  entree = {
 //    retirer  : la ligne `vrm_colis_retirer` (Achats) · null
 //    aposter  : la ligne `vrm_colis_aposter` (Ventes) · null
-//    comptes  : [{ uid, login, lu, achats }] — ses comptes Vinted reliés et leurs DERNIÈRES lectures (`lireCapturesDetail` :
+//    comptes  : [{ uid, login, lu, achats, ventes }] — ses comptes Vinted reliés et leurs DERNIÈRES lectures (`lireCapturesDetail` :
 //               `by` = toute lecture, `achats` = la liste des achats ; jamais `updated_at`) · undefined · null
 //  }
 // ══════════════════════════════════════════════════════════════════════════════
 import { colisGardeDepassee, GARDE_MAX_MS } from '../fiabilite/verdict.js';
 import { A_RELIRE_MS } from '../comptesLies.js';
 import { jourParis, jourDecale } from '../dateParis.js';
-import { lectureFraiche, FRAIS_COLIS_MS, LECTURE_ARRETEE_MS } from './parole.js';
+import { lectureFraiche, colisSurs, FRAIS_COLIS_MS, FRAIS_VENTES_MS, LECTURE_ARRETEE_MS } from './parole.js';
 
 export const GRACE_COMPTE_MS = 30 * 60000;        // un onglet fermé une demi-heure n'est pas une coupure
 export const ACHATS_JOURS = 4;                    // « des achats pas relus depuis des jours » : 4 jours
@@ -65,7 +65,8 @@ export function anomaliesDe(entree = {}, maintenant = Date.now()) {
   // A4 · une vente à envoyer dont la date limite LUE tombe aujourd'hui ou demain et qui n'a PAS de bordereau (champ `bord`
   //      posé par Ventes : `false` prouvé ; absent = pas su ⇒ rien). La liste de Ventes doit être du jour, la date pas déjà passée.
   const auj = jourParis(maintenant), demain = jourDecale(auj, 1);
-  const L = e.aposter && Array.isArray(e.aposter.liste) && lectureFraiche(e.aposter.at, FRAIS_COLIS_MS, maintenant) ? e.aposter.liste : [];
+  const L = e.aposter && Array.isArray(e.aposter.liste) && lectureFraiche(e.aposter.at, FRAIS_COLIS_MS, maintenant)
+    ? colisSurs(e.aposter, (u) => { const c = (Array.isArray(e.comptes) ? e.comptes : []).find((x) => x && String(x.uid) === u); return !!c && lectureFraiche(ts(c.ventes), FRAIS_VENTES_MS, maintenant); }) : [];
   const proches = L.filter((x) => x && x.bord === false && !x.estimee && [auj, demain].includes(String(x.jour || '').slice(0, 10)));
   if (proches.length) {
     const ids = proches.map((x) => String(x.tx || x.num || x.jour)).sort();

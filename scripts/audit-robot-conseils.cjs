@@ -153,8 +153,8 @@ async function verifier(racine, { bavard = true } = {}) {
   dit(!A.anomaliesDe({ comptes: [{ uid: '9301', login: 'neuf', lu: null }] }, MAINT).length, 'jamais lu : pas une coupure (Mes sites le dit)');
   const av = A.anomaliesDe({ comptes: comptesLus(MAINT - 3600e3, MAINT - 5 * J) }, MAINT).find((a) => a.id === 'achats-vieux');
   dit(!!av && av.vars.j === 5, 'compte lu mais achats pas relus depuis 5 jours : dit');
-  const liste = [{ num: '12', jour: '2026-12-18', bord: false, estimee: false }, { num: '13', jour: '2026-12-18', estimee: false }, { num: '14', jour: '2026-12-25', bord: false }];
-  const vsb = A.anomaliesDe({ aposter: { total: 3, vinted: 3, liste, at: MAINT } }, MAINT).find((a) => a.id === 'vente-sans-bordereau');
+  const liste = [{ num: '12', uid: '9300', jour: '2026-12-18', bord: false, estimee: false }, { num: '13', uid: '9300', jour: '2026-12-18', estimee: false }, { num: '14', uid: '9300', jour: '2026-12-25', bord: false }];
+  const vsb = A.anomaliesDe({ aposter: { total: 3, vinted: 3, liste, at: MAINT }, comptes: [{ uid: '9300', login: 'julie', lu: MAINT - 3600e3, achats: MAINT - 3600e3, ventes: MAINT - 3600e3 }] }, MAINT).find((a) => a.id === 'vente-sans-bordereau');
   dit(!!vsb && vsb.vars.n === 1 && vsb.evenement === '12', 'une vente sans bordereau PROUVÉE (bord:false) qui doit partir demain : dite ; « pas su » et la semaine prochaine : rien', JSON.stringify(vsb));
   // Une fois par événement, la grâce, « Ignorer », une nouvelle coupure.
   const prof4 = P.profilVendeur(PROFILS.vinted4, MAINT);

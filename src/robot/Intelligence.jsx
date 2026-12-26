@@ -175,7 +175,7 @@ function useGuide({ ecran, faits }) {
         inscritLe: Date.parse(String((AUTH.user && AUTH.user.created_at) || '')) || null,
         prixAchat: couvertureDe(load('vrm_benefice_jours', null), maintenant), plateformes: plat ? plat.sites : null, fermes: ['leboncoin', 'vestiaire', 'ebay'].filter((s) => { try { return estBientotIci(s); } catch (_) { return true; } }), langue: langueCourante(), usage: m0.u.f,
       }, maintenant);
-      const comptes = Array.isArray(f.vinted) && f.captures ? f.vinted.map((c) => ({ uid: c.uid, login: c.login, lu: f.captures.by && f.captures.by[c.uid], achats: f.captures.achats && f.captures.achats[c.uid] })) : undefined;
+      const comptes = Array.isArray(f.vinted) && f.captures ? f.vinted.map((c) => ({ uid: c.uid, login: c.login, lu: f.captures.by && f.captures.by[c.uid], achats: f.captures.achats && f.captures.achats[c.uid], ventes: f.captures.ventes && f.captures.ventes[c.uid] })) : undefined;
       const cs = candidats({ profil, anomaliesEntree: { retirer: load('vrm_colis_retirer', null), aposter: load('vrm_colis_aposter', null), comptes }, maintenant });
       const m1 = noterVu(m0, cs, maintenant);
       if (m1 !== m0) poserMemo(m1);

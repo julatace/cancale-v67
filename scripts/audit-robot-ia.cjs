@@ -131,8 +131,9 @@ async function verifier(racine, { bavard = true } = {}) {
   dit(notifs.length === 1, 'gravité « info » : le journal seul, aucune notification');
 
   // ── D. LE CONSEIL DU JOUR ─────────────────────────────────────────────────────────────────────────────────────────
-  const colisDemain = { at: MAINT - 3600e3, liste: [{ jour: '2026-12-18', estimee: false }, { jour: '2026-12-18', estimee: false }, { jour: '2026-12-18', estimee: true }] };
-  const D0 = { colis: colisDemain, republier: { n: 5, at: MAINT - 3600e3 }, stock: { at: MAINT - 3600e3, dort: { total: 9, datesConnues: 9, seuils: { 60: { n: 4 } } } } };
+  const colisDemain = { at: MAINT - 3600e3, liste: [{ uid: '7', jour: '2026-12-18', estimee: false }, { uid: '7', jour: '2026-12-18', estimee: false }, { uid: '7', jour: '2026-12-18', estimee: true }] };
+  // (26 déc.) `ventesFraiches` : les ventes de ce compte sont relues du jour (sinon l'état « à envoyer » est vieux).
+  const D0 = { ventesFraiches: () => true, colis: colisDemain, republier: { n: 5, at: MAINT - 3600e3 }, stock: { at: MAINT - 3600e3, dort: { total: 9, datesConnues: 9, seuils: { 60: { n: 4 } } } } };
   const c1 = JR.choisirConseil({ donnees: D0, memoire: {}, maintenant: MAINT });
   dit(c1.conseil && c1.conseil.id === 'colis-demain' && c1.conseil.v.n === 2, 'colis à déposer avant demain : 2 (l’estimée ne compte pas)', JSON.stringify(c1.conseil));
   const c2 = JR.choisirConseil({ donnees: D0, memoire: c1.memoire, maintenant: MAINT + 3 * 3600e3 });
@@ -143,11 +144,11 @@ async function verifier(racine, { bavard = true } = {}) {
   const c4 = JR.choisirConseil({ donnees: D0, memoire: m3, maintenant: MAINT + 2 * J });
   dit(c4.conseil && c4.conseil.id !== 'colis-demain', '« Plus tard » : pas avant 7 jours (un autre conseil le surlendemain)', JSON.stringify(c4.conseil && c4.conseil.id));
   const T8 = MAINT + 8 * J;
-  const D8 = { colis: { at: T8 - 3600e3, liste: [{ jour: '2026-12-26', estimee: false }] } };
+  const D8 = { colis: { at: T8 - 3600e3, liste: [{ uid: '7', jour: '2026-12-26', estimee: false }] }, ventesFraiches: () => true };
   const c5 = JR.choisirConseil({ donnees: D8, memoire: { ...m3, jour: {} }, maintenant: T8 });
   dit(c5.conseil && c5.conseil.id === 'colis-demain', '« Plus tard » + 8 jours : il revient', JSON.stringify(c5.conseil));
   // Des colis frais pour un jour donné (la limite = le lendemain de ce jour).
-  const colisDu = (t) => ({ colis: { at: t - 3600e3, liste: [{ jour: new Date(t + J).toISOString().slice(0, 10), estimee: false }] } });
+  const colisDu = (t) => ({ ventesFraiches: () => true, colis: { at: t - 3600e3, liste: [{ uid: '7', jour: new Date(t + J).toISOString().slice(0, 10), estimee: false }] } });
   const c6 = JR.choisirConseil({ donnees: colisDu(MAINT + 3 * J), memoire: { ...m3, jour: {} }, maintenant: MAINT + 3 * J });
   dit(c6.conseil === null, '« Plus tard » : pas le revoir 3 jours après, même avec de nouveaux colis', JSON.stringify(c6.conseil));
   const mj = JR.repondreConseil(c1.memoire, 'colis-demain', 'jamais', MAINT);
