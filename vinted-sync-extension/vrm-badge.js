@@ -2944,6 +2944,7 @@ function vrmVerifVisible(sel) {
   .carte .msg8 .msg8-art.msg8-art { border: 1px solid var(--ro-f, color-mix(in srgb, var(--n-encre) 9%, transparent)); background: transparent; border-radius: 8px; } .carte .msg8 .msg8-art > span { flex: 1 1 auto; } .carte .msg8 .msg8-art > em { flex: none; font: 600 18px/24px var(--n-police, system-ui); font-variant-numeric: tabular-nums; color: var(--n-encre); }
   .carte .msg8 .msg8-m { display: flex; flex-direction: column; gap: 12px; min-width: 0; } .carte .msg8 .msg8-m > :empty { display: none; } .carte .msg8 .msg8-m > .ah9 { margin: 0; } .carte .msg8 .msg8-t .conv5-note { margin: 0 !important; flex: none; }
   .carte .msg8 .msg8-f .rep5 .ge5 { display: flex; flex-wrap: wrap; gap: 8px; }
+  .carte .msg8 .or9.or9 > .outils { max-width: none; }
   /* Une messagerie : les deux colonnes défilent chacune, la réponse reste en bas sans défiler. */
   @media (min-width: 1024px) {
     .carte[data-grand] .vx6[data-page="messages"] .corps6.corps6.corps6 { overflow: hidden !important; display: flex !important; flex-direction: column !important; padding-bottom: 0 !important; }

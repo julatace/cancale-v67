@@ -10,9 +10,12 @@ const path = require('path'), fs = require('fs'), { spawnSync } = require('child
 const EXT = process.env.BANC_EXT || path.join(__dirname, '..', '..', 'vinted-sync-extension'), lire = (f) => fs.readFileSync(path.join(EXT, f), 'utf8'), existe = (f) => fs.existsSync(path.join(EXT, f));
 const MUTATIONS = {
   verrou: ["o.proprietaire === true || toutPlan(o.plan)) return false;\n    const d", "o.proprietaire === true || o.plan) return false;\n    const d"],
-  choix: ["ouvrirOffres8('pro', k); rendre(); return;", "ouvrirOffres8(null, k); rendre(); return;"],
-  caseN: ["if (sansNum && !x.num && !LISTES) return caseVide9();", ''],
+  choix: ["ouvrirOffres8('pro', { sujet: k }); rendre(); return;", "ouvrirOffres8(null, { sujet: k }); rendre(); return;"],
+  caseN: ["if (sansNum && !x.num && !LISTES) return caseVide9(x.id);", ''],
   raccourci: ["NAV9[ici9] ? nomPage6(ici9)", "NAV9[ici9] ? nomPage6(ongletListe)"],
+  acheteurs: ["GESTION9 = PAGES9.slice(0, 3)", "GESTION9 = PAGES9.slice(0, 3).concat('acheteurs')"],
+  annonces: ["Math.max(a.toutes.length, Number(a.nTous) || 0)", "a.toutes.filter((x) => x.statut === 'en_vente').length"],
+  reponse: [".msg8-m { flex: 1 1 0; min-height: 0; overflow-y: auto;", ".msg8-m { flex: none; min-height: 1200px;"],
   sortir: ["s('[data-pg9-sortir]', () => { sortir9 = true; rendre(); });", "s('[data-pg9-sortir]', () => { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'seDeconnecter', confirme: true }); });"],
 };
 if (process.argv.includes('--prouve')) {
