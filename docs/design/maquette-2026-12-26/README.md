@@ -1,0 +1,1 @@
+Maquette de la refonte ordinateur (noir, sobre) demandée par Julien le 26 déc. AVANT toute application : 191 écrans cliquables, données inventées. RIEN n'est appliqué tant qu'il n'a pas validé. iPhone inchangé ; Annonces et Republication de l'extension déjà validées (captures).
