@@ -762,7 +762,8 @@ const poserBordereau = async (PL, out, src, { numero: numeroVrm, title, pos, the
   if (!imp.retour) {
     const nv = numeroImprime({ choix: reglageNumeroVendeurChoisi().imprimer, numeroVrm: numero, numeroVendeur: imp.numeroVendeur, permis: etiquetagePermisIci() });
     // (26 déc.) SA règle « derniers mots » choisie : ce sont eux qui s'écrivent, son numéro ne les remplace pas.
-    if (nv.quoi === 'vendeur' && !(imp.etiq && imp.ts.contenu.sku && /^mots_/.test(String(imp.tampons && imp.tampons.etiquetage && imp.tampons.etiquetage.regle)))) { imp.etiq = { etat: 'lu', sku: nv.valeur, ou: 'vendeur' }; imp.ts = { ...imp.ts, contenu: { ...imp.ts.contenu, sku: true, num: false } }; imp.numeroImprime = nv; }
+    const sesMots = !!(imp.etiq && imp.ts.contenu.sku && /^mots_/.test(String(imp.tampons && imp.tampons.etiquetage && imp.tampons.etiquetage.regle)));
+    if (nv.quoi === 'vendeur') { if (!sesMots) { imp.etiq = { etat: 'lu', sku: nv.valeur, ou: 'vendeur' }; imp.ts = { ...imp.ts, contenu: { ...imp.ts.contenu, sku: true, num: false } }; imp.numeroImprime = nv; } }
   }
   const etiquetage = imp.etiq ? { sku: imp.etiq.etat, texte: imp.etiq.sku || '', raison: imp.etiq.raison || '' } : null;
   const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille, sansNum: sansNumTampon(imp.site, title), sku: imp.etiq });
