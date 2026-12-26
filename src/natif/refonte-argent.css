@@ -3,6 +3,10 @@
    Résumé · Statistiques · Déclarer · Factures, leurs feuilles et le bilan de l'année. Chargée après refonte-ordi.css, à l'ordinateur
    seulement. Aucun chiffre ne change, aucune carte ne disparaît : bande de chiffres, cartes à filet fin, trois colonnes.
    ════════════════════════════════════════════════════════════════════════════ */
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
+  html:root:root:root[data-theme="dark"] { --ro-c1: #4BA3CE; --ro-c2: #B8994B; --ro-c3: #009B8E; --ro-c4: #3C639E; --ro-c5: #6EAF78; --ro-c6: #636914; --ro-cn: #5E6066; }
+  html:root:root:root:not([data-theme="dark"]) { --ro-c1: #2A9BCB; --ro-c2: #9A7C2B; --ro-c3: #1CA597; --ro-c4: #2E558E; --ro-c5: #50A460; --ro-c6: #555B00; --ro-cn: #868A90; }
+}
 @layer vrm-ordi {
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   /* ── 0 · COMMUN : l'en-tête d'Argent (titre et aide sur la ligne de 60, onglets dessous), les surfaces, les champs ── */
@@ -622,6 +626,116 @@
   .vrm-main .vrm-argent-partie[data-argent-vue="declarer"][hidden], .vrm-main .vrm-argent-partie[hidden] { display: none !important; }
   .vrm-main .vrm-argent-partie[data-argent-vue="declarer"] .vrm-compta-carte { padding: 0 !important; border: 0 !important; background: transparent !important; }
   .vrm-main .vrm-argent-partie[data-argent-vue="factures"]:not([hidden]) { padding: 0 !important; margin: 0 !important; }
+
+  /* Le bouton blanc : son contenu au centre, dans le flux. */
+  .vrm-main .n-v4-plein .n-v4-plein-centre { translate: none !important; left: auto !important; top: auto !important; }
+  .vrm-main .vrm-argent-partie[data-argent-vue="resume"] .n-v4a-choix { top: 12px !important; }
+  .vrm-main .n-v4-journee > .n-v4-ind-tout ~ :is(.n-v4-rep, .n-v4-pp, .rbia-zone) { align-self: stretch !important; }
+  .vrm-main .n-v4-journee > .n-v4-pp > .n-groupe, .vrm-main .n-v4-journee > .n-v4-pp > .n-groupe > .n-groupe-carte, .vrm-main .n-v4-journee > .rbia-zone > .rbia-demander { height: 100% !important; box-sizing: border-box !important; }
+  .vrm-main .v2-fac { gap: 0 !important; display: block !important; }
+  .vrm-main .v2-stats-ligne { margin-bottom: 0 !important; }
+  .vrm-main .vrm-stats-vitrine > .svd-entree { margin-top: 0 !important; }
+  .vrm-main .vrm-statistiques-premium > .vrm-screen-head { margin-bottom: 16px !important; }
+  .vrm-main .vrm-statistiques-premium .vrm-rep-achats, .vrm-main .vrm-statistiques-premium > .vrm-stats-repli { margin-top: 16px !important; }
+  .vrm-main .n-ps-mois { text-align: right !important; }
+  .vrm-main .n-ps-mois > * { text-align: right !important; }
+  .vrm-main [data-espace="argent"] :is(.n-pourquoi, .argan-pourquoi) > summary { margin-inline: 0 !important; }
+  .vrm-main [data-espace="argent"] .n-pourquoi > .n-pourquoi-texte { margin-inline: 0 !important; }
+  .vrm-main .argan { display: block !important; }
+  .vrm-main .argan-pile { margin-bottom: 8px !important; }
+  .vrm-main .argan-liste { margin-top: 8px !important; }
+  .vrm-main .n-dg-ordi > .n-dg { display: block !important; }
+  .vrm-main .n-dg-ordi { padding: 0 !important; }
+  .vrm-main .vrm-cl-tete > .vrm-cl-anneau { flex: 0 0 36px !important; min-width: 0 !important; }
+  .vrm-main .n-sa-parcours-gestes .n-sa-parcours-lien { border: 1px solid var(--ro-filet-2) !important; color: var(--ro-t) !important; background: transparent !important; }
+  .vrm-main .n-sa-parcours-gestes .n-sa-parcours-lien:hover { background: var(--ro-2) !important; }
+  .vrm-main .vrm-statistiques-premium :is(.vrm-cv-vide, .vrm-sv-annul-mois, .vrm-cv-pq > summary, .vrm-cv p, .vrm-sv-notes-pied) { font: 400 13px/19px var(--n-police) !important; }
+  .vrm-main .n-arg-v4 .n-bouton-icone-seule[data-arg-v4-plus] { margin-bottom: 2px !important; }
+
+  /* ── 9 · LES GRAPHIQUES (26 déc., Julien : « garde les camemberts, de vraies couleurs, et un petit carré de couleur avec ce que ça
+     veut dire ») — la palette (--ro-c1…6) est validée contre le daltonisme et le contraste, sombre et clair (validateur dataviz) : ni
+     violet, ni orange, ni rouge ; « Autres » et « non renseigné » en gris. Ventes = glacier, achats = sable, partout. ── */
+  .n-donut, .n-donut[data-donut-gamme] { --n-donut-1: var(--ro-c1) !important; --n-donut-2: var(--ro-c2) !important; --n-donut-3: var(--ro-c3) !important; --n-donut-4: var(--ro-c4) !important; --n-donut-5: var(--ro-c5) !important; --n-donut-6: var(--ro-c6) !important; --n-donut-n: var(--ro-cn) !important; }
+  .vrm-repartition-anneau { --n-anneau-1: var(--ro-c1); --n-anneau-2: var(--ro-c2); --n-anneau-3: var(--ro-c3); --n-anneau-4: var(--ro-c4); --n-anneau-5: var(--ro-c5); --n-anneau-6: var(--ro-c6); --n-anneau-n: var(--ro-cn); }
+  .n-pr { --pr-d0: var(--ro-c1) !important; --pr-d1: var(--ro-c2) !important; --pr-d2: var(--ro-c3) !important; --pr-d3: var(--ro-c4) !important; --pr-d4: var(--ro-c5) !important; --pr-paslu: var(--ro-3) !important; }
+  .n-donut-part { stroke-width: 11 !important; }
+  .n-donut { display: flex !important; flex-flow: row wrap !important; align-items: center !important; justify-content: center !important; gap: 16px 28px !important; }
+  .n-donut-anneau { flex: 0 0 156px !important; width: 156px !important; height: 156px !important; }
+  .n-donut-centre b { font: 600 20px/26px var(--n-police) !important; }
+  .n-donut-legende { flex: 1 1 230px !important; width: auto !important; min-width: 0 !important; max-width: none !important; }
+  .vrm-main .n-aj-marques-vue .n-donut { flex-direction: row !important; }
+  .n-donut-ligne { grid-template-columns: 12px minmax(0, 1fr) minmax(44px, auto) 48px !important; gap: 10px !important; min-height: 34px !important; padding: 6px 0 !important; }
+  .n-donut-ligne:hover { background: var(--ro-1) !important; }
+  .n-donut-legende li + li .n-donut-ligne { border-top: 1px solid var(--ro-filet) !important; }
+  .n-donut-pastille { width: 12px !important; height: 12px !important; border-radius: 3px !important; }
+  .n-donut-pastille[data-donut-ton="n"] { background: var(--ro-cn) !important; }
+  .n-donut-nom { font: 500 13px/18px var(--n-police) !important; white-space: normal !important; }
+  .n-donut-val { font: 500 13px/18px var(--n-police) !important; }
+  .n-donut-pct { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .n-pr-part { stroke: var(--ro-page) !important; stroke-width: 2 !important; }
+  .n-pr-part-0 { fill: var(--ro-c1); }
+  .n-pr-pastille { width: 12px !important; height: 12px !important; border-radius: 3px !important; box-shadow: none !important; }
+  .n-pr-rang { min-height: 44px !important; }
+  .n-pr-nom, .n-pr-n { font: 500 13px/18px var(--n-police) !important; }
+  .n-pr-ville, .n-pr-pct { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .vrm-statistiques-premium .vrm-analyse-mini { grid-template-columns: 116px minmax(0, 1fr) !important; background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 8px !important; }
+  .vrm-main .vrm-analyse-mini .vrm-repartition-anneau { width: 116px !important; margin: 0 !important; }
+  .vrm-main .vrm-analyse-mini h4 { font: 600 13.5px/20px var(--n-police) !important; }
+  .vrm-main .vrm-analyse-mini li { font: 400 13px/18px var(--n-police) !important; margin: 0 !important; padding: 6px 0 !important; border-top: 1px solid var(--ro-filet) !important; }
+  .vrm-main .vrm-analyse-mini li:first-child { border-top: 0 !important; }
+  .vrm-main .vrm-analyse-mini li > span::before { width: 12px !important; height: 12px !important; border-radius: 3px !important; margin-right: 9px !important; vertical-align: -1px !important; background: var(--ro-c1) !important; }
+  .vrm-main .vrm-analyse-mini li:nth-child(2) > span::before { background: var(--ro-c2) !important; }
+  .vrm-main .vrm-analyse-mini li:nth-child(3) > span::before { background: var(--ro-c3) !important; }
+  .vrm-main .vrm-analyse-mini li:nth-child(4) > span::before { background: var(--ro-c4) !important; }
+  .vrm-main .vrm-analyse-mini li:nth-child(5) > span::before { background: var(--ro-c5) !important; }
+  .vrm-main .vrm-analyse-mini li:nth-child(6) > span::before { background: var(--ro-cn) !important; }
+  .vrm-main .vrm-analyses-duo { grid-template-columns: 1fr !important; }
+
+  /* Deux séries : la même couleur dans le graphique et dans son petit carré. */
+  .vrm-main .n-ps, .vrm-main .n-ps * { --n-bt-serie: var(--ro-c1) !important; --n-bt-courant: var(--ro-t) !important; }
+  .vrm-main .n-ps [data-st2-cote="achats"], .vrm-main .n-ps [data-st2-cote="achats"] * { --n-bt-serie: var(--ro-c2) !important; }
+  .vrm-main .n-st2-qui-pastille { width: 12px !important; height: 12px !important; border-radius: 3px !important; box-shadow: none !important; }
+  .vrm-main .n-st2-qui-pastille[data-st2-ton="ventes"] { background: var(--ro-c1) !important; }
+  .vrm-main .n-st2-qui-pastille[data-st2-ton="achats"] { background: var(--ro-c2) !important; }
+  .vrm-main .n-bt-repere-v, .vrm-main .n-sg-repere-v, .vrm-main .n-sg-axe-x { color: var(--ro-t3) !important; font-size: 12px !important; }
+  .vrm-main .n-v4-journee, .vrm-main .n-v4-journee * { --n-v4-ind-ca: var(--ro-c1) !important; }
+  .vrm-main .n-v4-ind-cles i { width: 12px !important; height: 12px !important; border-radius: 3px !important; }
+  .vrm-main .n-v4-ind-cles span { gap: 7px !important; }
+  .vrm-main .n-v4-ind-cles i.is-ca { background: var(--ro-c1) !important; }
+  .vrm-main .n-aj .n-v4-ind-cles i.is-benef { background: var(--ro-c2) !important; }
+  .vrm-main .n-aj-batons .n-v4-ind-col-zone > i.n-aj-v:not(.is-partiel) { background: var(--ro-c1) !important; }
+  .vrm-main .n-aj-batons .n-v4-ind-col-zone > i.n-aj-a:not(.is-partiel) { background: var(--ro-c2) !important; }
+  .vrm-main .n-aj-batons .n-v4-ind-col-zone > i.n-aj-a.is-partiel { background: repeating-linear-gradient(135deg, var(--ro-c2) 0 3px, color-mix(in srgb, var(--ro-c2) 35%, transparent) 3px 6px) !important; }
+  .vrm-main .n-v4-j-gauche > .n-v4-graphe { color: var(--ro-c1) !important; }
+  .vrm-main .n-v4-j-gauche .n-v4-courbe-avant { stroke: var(--ro-t2) !important; stroke-opacity: .8 !important; }
+  .vrm-main .n-v4-legende { position: absolute !important; top: -62px !important; right: 0 !important; display: flex !important; gap: 14px !important; margin: 0 !important; padding: 0 !important; list-style: none !important; }
+  .vrm-main .n-v4-legende li, .vrm-main .n-sg-legende li { display: inline-flex !important; align-items: center !important; gap: 7px !important; font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .n-v4-legende i, .vrm-main .n-sg-trait { width: 12px !important; height: 12px !important; border-radius: 3px !important; border: 0 !important; background: var(--ro-c1) !important; box-sizing: border-box !important; }
+  .vrm-main .n-v4-legende i.is-avant, .vrm-main .n-sg-trait.is-avant { background: transparent !important; border: 1.5px dashed var(--ro-t2) !important; }
+  .vrm-main .n-sg-ligne:not(.is-avant) { stroke: var(--ro-c1) !important; }
+  .vrm-main .n-sg-point { background: var(--ro-c1) !important; }
+  .vrm-main .n-sg-repere { border-top-color: var(--ro-filet) !important; }
+  .vrm-main .n-sg-ecart { background: var(--ro-page) !important; box-shadow: inset 0 0 0 1px var(--ro-filet-2) !important; border-radius: 6px !important; }
+  .vrm-main .vrm-pano, .vrm-main .vrm-pano * { --pano-vendu: var(--ro-c1) !important; --pano-recu: var(--ro-c4) !important; --n-graphe-ligne: var(--ro-t) !important; }
+  .vrm-main .vrm-pano .vrm-pano-cle { width: 12px !important; height: 12px !important; border-radius: 3px !important; vertical-align: -1px !important; }
+  .vrm-main .argan-cols .argan-col:not([data-vide]) .argan-col-piste i { background: color-mix(in srgb, var(--ro-c1) 55%, var(--ro-page)) !important; }
+  .vrm-main .argan-cols .argan-col[aria-pressed="true"]:not([data-vide]) .argan-col-piste i { background: var(--ro-c1) !important; }
+  .vrm-main .argan-cols .argan-col:hover:not([data-vide]) .argan-col-piste i { background: var(--ro-c1) !important; }
+  .vrm-main .argan-barre-piste > i { background: var(--ro-c1) !important; }
+  .vrm-main .argan-legende i { width: 12px !important; height: 12px !important; border-radius: 3px !important; }
+  .vrm-main .argan-pile-0 { background: color-mix(in srgb, var(--ro-c1) 35%, var(--ro-page)) !important; }
+  .vrm-main .argan-pile-1 { background: color-mix(in srgb, var(--ro-c1) 60%, var(--ro-page)) !important; }
+  .vrm-main .argan-pile-2 { background: var(--ro-c1) !important; }
+  .vrm-main .argan-pile-3 { background: color-mix(in srgb, var(--ro-c1) 45%, var(--ro-t)) !important; }
+  .vrm-main .vrm-statistiques-premium :is(.vrm-sv-piste, .vrm-ve-piste, .vrm-mp-piste) > span { background: var(--ro-c1) !important; }
+  .vrm-main .n-sa .n-v4-graphe { color: var(--ro-c2) !important; }
+  .vrm-main .n-sa .n-v4-barres > div > i { background: color-mix(in srgb, var(--ro-c2) 55%, var(--ro-page)) !important; border-radius: 3px 3px 0 0 !important; }
+  .vrm-main .n-sa .n-v4-barres > div.on > i { background: var(--ro-c2) !important; }
+  .vrm-main .vrm-ms-barre::after { background: color-mix(in srgb, var(--ro-c1) 55%, var(--ro-page)) !important; }
+  .vrm-main .vrm-ms-jour[data-auj] .vrm-ms-barre::after, .vrm-main .vrm-ms-jour:hover .vrm-ms-barre::after { background: var(--ro-c1) !important; }
+
+  /* LA SURBRILLANCE « NOUVEAU » (décision de Julien, 24 déc.) passe avant tout habillage de cette feuille. */
+  html body [data-vrm-nouveau="1"]:not(tr):not(#ro):not(#ro2), html body [data-vrm-nouveau="fort"]:not(tr):not(#ro):not(#ro2) { background-image: linear-gradient(var(--vrm-nouveau-fond-hote), var(--vrm-nouveau-fond-hote)) !important; box-shadow: var(--vrm-nouveau-ombre-hote) !important; }
 
   @media (hover: hover) and (pointer: fine) {
     .vrm-main :is(.n-v4-ind-seg-c, .n-st2-choix-c, .argan-axe) { height: 30px !important; min-height: 30px !important; }

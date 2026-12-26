@@ -237,5 +237,7 @@ export default {
   "v4.pm.zeroIlYa": {"one": "Balance read {n} day ago", "other": "Balance read {n} days ago"},
   "v4.courbe.auj": "today",
   "v4.courbe.semaine": "Sold per day, this week, Monday to Sunday",
+  "v4.courbe.cette": "This week",
+  "v4.courbe.passee": "Last week",
   "v4.courbe.avant": "dotted line: last week"
 };
