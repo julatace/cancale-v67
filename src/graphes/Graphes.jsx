@@ -36,7 +36,7 @@ const maj = (t) => (t ? t.charAt(0).toLocaleUpperCase(localeCourante()) + t.slic
 const nomMois = (t, o = { month: 'long', year: 'numeric' }) => dateLoc(t, o);
 const moisCourt = (m) => dateLoc(new Date(2024, m, 1), { month: 'short' }).replace(/\.$/, '');
 const jourCourt = (t) => dateLoc(t, { day: 'numeric', month: 'short' }).replace(/\.$/, '');
-const moisAn = (t) => dateLoc(t, { month: 'short', year: 'numeric' }).replace('.', '');
+const moisAn = (t) => dateLoc(t, { month: 'short', year: 'numeric' });
 const nomJour = (j, o = 'long') => dateLoc(new Date(2024, 0, 1 + j), { weekday: o }).replace(/\.$/, '');   // le 1er janv. 2024 est un lundi
 const nomPays = (cc) => { try { return new Intl.DisplayNames([localeCourante()], { type: 'region' }).of(cc) || cc; } catch (_) { return cc; } };
 const nomCompte = (k) => { const i = k.indexOf('|'), s = k.slice(0, i), c = k.slice(i + 1); return s === 'Vinted' ? c : `${c.length > 14 ? '…' + c.slice(-4) : c} · ${nomSite(s)}`; };
@@ -97,7 +97,7 @@ const BLOCS = {
   colonnes(x) {
     const T = K.colonnesPeriode(x.V, x.P, x.now); if (!T.C.some((c) => c.n)) return passu('colonnes', x);
     const S = SITES.filter((s) => T.C.some((c) => c.sites[s] > 0)), autres = [...new Set(T.C.flatMap((c) => Object.keys(c.sites)))].filter((s) => !SITES.includes(s)), tous = [...S, ...autres], jour = T.grain === 'jour';
-    const nomC = (c) => (jour ? dateLoc(c.de, { weekday: 'short', day: 'numeric', month: 'short' }) : maj(moisAn(c.de)));
+    const nomC = (c) => (jour ? dateLoc(c.de, { weekday: 'short', day: 'numeric', month: 'short' }) : (moisAn(c.de)));
     const long = !jour && T.C.length > 14;
     const lib = (c, i) => { const d = new Date(c.de); return jour ? String(d.getDate()) : long ? (d.getMonth() === 0 || (i === 0 && d.getMonth() < 8) ? String(d.getFullYear()) : '') : moisCourt(d.getMonth()); };
     const f = T.fort;
@@ -120,9 +120,9 @@ const BLOCS = {
   matrice(x) {
     const A = K.parAnnee(x.V, x.now); if (!A.some((a) => a.n)) return passu('matrice', x);
     const f = K.meilleurMois(A);
-    return lu('matrice', { nom: nomDe('matrice', x), val: f ? maj(moisAn(f.de)) : '—', couv: f ? mC(f.c) : '', aide: [f ? tr('gx.matrice.best', { q: nomMois(f.de) }) : ''], mini: { t: 'grille', v: A.map((a) => a.mois.map((m) => m.c)) },
+    return lu('matrice', { nom: nomDe('matrice', x), val: f ? (moisAn(f.de)) : '—', couv: f ? mC(f.c) : '', aide: [f ? tr('gx.matrice.best', { q: nomMois(f.de) }) : ''], mini: { t: 'grille', v: A.map((a) => a.mois.map((m) => m.c)) },
       corps: (h) => <Grille aria={tr('gx.matrice.titre')} hCase={Math.max(26, Math.min(96, Math.round((h - 50) / A.length)))} lignes={A.map((a) => String(a.annee))} colonnes={Array.from({ length: 12 }, (_, m) => dateLoc(new Date(2024, m, 1), { month: 'narrow' }))} attrs={{ 'data-gx-matrice': '' }}
-        cases={A.map((a) => a.mois.map((m) => (m.futur || (m.avant && !m.n) ? null : { v: m.c, lire: lie(maj(moisAn(m.de)), mC(m.c), nV(m.n)) })))}/> });
+        cases={A.map((a) => a.mois.map((m) => (m.futur || (m.avant && !m.n) ? null : { v: m.c, lire: lie((moisAn(m.de)), mC(m.c), nV(m.n)) })))}/> });
   },
   calendrier(x) {
     const an = x.P.type === 'tout' ? new Date(x.now).getFullYear() : x.P.annee, R = K.calendrier(x.V, an, x.now); if (!R.n) return passu('calendrier', x);
