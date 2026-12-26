@@ -86,6 +86,7 @@
   /* ═══ 3 · VENTES ═══ */
   .vrm-main .vq-cases-tel { padding: 8px 0 0 !important; margin: 0 !important; height: auto !important; min-height: 0 !important; }
   .vrm-main :is(.vrm-colis-section, [data-colis-dans="ventes"], [data-colis-section="ventes"], .vv-tete, .vrm-ventes-toutes, .vrm-toutes-liste) { margin: 0 !important; padding: 0 !important; width: auto !important; }
+  .vrm-main .vv-tete { padding-top: 4px !important; }
   .vrm-main .vrm-toutes-repli { margin: 0 !important; padding: 0 16px !important; }
   .vrm-main .vrm-toutes-repli .vrm-toutes-repli-txt { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
   .vrm-main .vq-cases-tel > .stc-b { margin: 0 !important; }
@@ -100,7 +101,7 @@
   .vrm-main [data-vn="ventes"] .scc-lab-scan { display: flex !important; align-items: center !important; justify-content: space-between !important; min-height: 44px !important; }
   .vrm-main [data-vn="ventes"] .scc-lab-scan .n-bouton { height: 44px !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
   .vrm-main [data-vn="ventes"] .scc-lab-scan .n-bouton-libelle { font: 500 14px/20px var(--n-police) !important; }
-  .vrm-main :is([data-vn-liste], [data-vt-liste-tel]).n-v3-liste { margin: 0 16px !important; padding: 0 !important; width: auto !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; overflow: visible !important; }
+  .vrm-main :is([data-vn-liste], [data-vt-liste-tel]).n-v3-liste { gap: 0 !important; margin: 0 16px !important; padding: 0 !important; width: auto !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; overflow: visible !important; }
   /* Une carte par vente : la case à cocher, la photo, le titre et le prix sur la première ligne, l'échéance et le N° dessous. */
   .vrm-main .n-v3-liste > .n-vt-rang { position: relative !important; box-sizing: border-box !important; display: flex !important; align-items: stretch !important; margin: 0 0 8px !important; padding: 0 !important; border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; background: var(--ro-1) !important; box-shadow: none !important; overflow: hidden !important; }
   .vrm-main .n-v3-liste > .n-vt-rang::before, .vrm-main .n-v3-liste > .n-vt-rang::after { display: none !important; }
