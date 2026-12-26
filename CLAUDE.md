@@ -463,7 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **26 déc. · Julien : « refonte totale dans le style de Vintex, en noir, sobre, minimaliste », app ET extension** ; fenêtre Republication refaite, vinted.com, IA (modèle retiré), Observateur 2.3 · `2026-12-26-vintex-et-pannes.md` · geste : installer 5.805.0, envoyer le rapport de l'Observateur.
+- **26 déc. · Julien : « refonte totale dans le style de Vintex, en noir, sobre, minimaliste », app ET extension** ; ⚠️ **puis : « Ne modifie pas sur iPhone, mais sur l'ordi »** ⇒ refonte à l'ORDINATEUR seul, l'iPhone garde son design ; fenêtre Republication refaite, vinted.com, IA (modèle retiré), Observateur 2.3 · `2026-12-26-vintex-et-pannes.md` · geste : installer 5.805.0, envoyer le rapport de l'Observateur.
 - **24 déc. · « À distance » à 9,99 € Vinted** · `2026-12-24-adistance-999.md` · geste : version des CGV.
 - **24 déc. · Train app 7 (PR #2418)** : récits `docs/passation/2026-12-24-*.md`.
 - **24 déc. · Décisions de Julien du jour** : surbrillance « Nouveau » LUMINEUSE teal VALIDÉE = exception assumée à « une seule couleur d'accent » (§7) ; ROUGE permis pour les pastilles de nouveautés ; offre **9,99 €** = Vinted dans l'extension seule, eBay en app restreinte, 10 annonces IA offertes, Parrainage ouvert (son argent) ; avis clients proposés à TOUS (`NOTE_MIN_AVIS_PUBLIC = 0`) ; essai 3 j partout ; prix garanti à vie au lancement ; CGV v10.
