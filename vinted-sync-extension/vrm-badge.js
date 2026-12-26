@@ -2946,6 +2946,7 @@ function vrmVerifVisible(sel) {
   .f5 .num5 { align-self: flex-start; }
   @media (pointer: coarse) { .carte[data-grand].carte[data-grand] .num5 { min-height: 44px; } }
   @media (max-width: 760px) { .tr6.tr6:has(> .case9) { grid-template-columns: 44px minmax(0, 1fr) 44px; } .tr6 > .case9 { grid-column: 2 / 4; grid-row: 3; justify-self: start; padding: 0 0 10px 60px; } .carte[data-grand].carte[data-grand] .num5 { min-height: 44px; } }
+  .oa9 { display: flex; gap: 22px; margin: 0; padding: 0 16px; border-bottom: 1px solid var(--ro-f, color-mix(in srgb, var(--n-encre) 9%, transparent)); } .oa9 button { appearance: none; min-height: 44px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--n-encre-2); font: 500 14px/20px var(--n-police, system-ui); cursor: pointer; } .oa9 button[aria-pressed="true"] { color: var(--vif, #5EC8CF); border-bottom-color: var(--vif, #5EC8CF); } .oa9 b { margin-left: 6px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .tv9 { min-width: 0; display: flex; flex-direction: column; }
   .vb9 { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 16px 4px; } .vb9 .ve9 { flex: 1 1 220px; max-width: 420px; }
   .ve9 { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; min-height: 44px; margin: 0; padding: 8px 14px; border: 1px solid var(--ro-f2, color-mix(in srgb, var(--n-encre) 17%, transparent)); border-radius: 8px; background: transparent; color: var(--n-encre); font: 500 13.5px/20px var(--n-police, system-ui); text-align: left; } button.ve9 { cursor: pointer; color: var(--n-encre-2); } button.ve9:hover { border-color: var(--vif, #5EC8CF); } .ve9 > span { flex: 1 1 auto; min-width: 0; } .ve9 > b { font: 600 17px/22px var(--n-police, system-ui); font-variant-numeric: tabular-nums; } .ve9 > small { flex: 1 1 100%; color: var(--n-encre-2); font: 400 12.5px/17px var(--n-police, system-ui); } .ve9 .cad9, .num9 .cad9 { flex: none; color: var(--n-encre-2); opacity: .8; } .f5 .ve9 { min-width: 72px; min-height: 36px; justify-content: center; padding: 4px 8px; } .rqv-b > .ve9 { width: 100%; }
@@ -5417,7 +5418,7 @@ function vrmVerifVisible(sel) {
     aide: { base: 'parametres', ok: () => parSous === 'aide', aller: () => { parSous = 'aide'; } },
   };
   let annMenu9 = false, annDit9 = '';
-  const actif9 = () => ongletListe === 'publier' ? 'annonces' : (NAV9[nav9] && NAV9[nav9].base === ongletListe && NAV9[nav9].ok() ? nav9 : ongletListe);
+  const actif9 = () => ongletListe === 'publier' || ongletListe === 'cloud' ? 'annonces' : (NAV9[nav9] && NAV9[nav9].base === ongletListe && NAV9[nav9].ok() ? nav9 : ongletListe);
   // Hors de SON offre ? L'offre LUE au serveur, jamais une supposition : pas lue ⇒ rien n'est verrouillé ni montré faux.
   // (26 déc., Julien : « un cadenas à chaque fois, un peu partout […] comme ça, les gens se rendent compte ») CE QUE PRO AJOUTE, à la place où
   //    il s'affiche : le libellé, un cadenas fin, AUCUN chiffre (ni vrai, ni flou, ni inventé). Une bande au plus par page. Le toucher ouvre
@@ -9522,7 +9523,7 @@ function vrmVerifVisible(sel) {
     parametres: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
   };
   const ico6 = (k) => `<svg class="ico6" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICO6[k] || ''}</svg>`;
-  const PAGES6 = { accueil: 'v6_accueil', annonces: 'v6_articles', ventes: 'v6_commandes', achats: 'v6_achats', messages: 'v6_messagerie', favoris: 'c_favoris', automatisations: 'c_automatisations', file: 'q7_titre', sante: 'sa_titre', parametres: 'c_parametres', publier: 'v6_publier', parrainage: 'v6_parrainage', activite: 'pg9_activite', emails: 'pg9_emails', cloud: 'cl9_nom', statistiques: 'pg9_statistiques', comptabilite: 'pg9_comptabilite', stock: 'pg9_stock', acheteurs: 'pg9_acheteurs', moncompte: 'pg9_moncompte', abonnement: 'pg9_abonnement' };
+  const PAGES6 = { accueil: 'v6_accueil', annonces: 'v6_articles', ventes: 'v6_commandes', achats: 'v6_achats', messages: 'v6_messagerie', favoris: 'c_favoris', automatisations: 'c_automatisations', file: 'q7_titre', sante: 'sa_titre', parametres: 'c_parametres', publier: 'v6_publier', parrainage: 'v6_parrainage', activite: 'pg9_activite', emails: 'pg9_emails', cloud: 'v6_articles', statistiques: 'pg9_statistiques', comptabilite: 'pg9_comptabilite', stock: 'pg9_stock', acheteurs: 'pg9_acheteurs', moncompte: 'pg9_moncompte', abonnement: 'pg9_abonnement' };
   const TITRES9 = { republier: 'pg9_republier', bordereaux: 'pg9_bordereaux', retirer: 'pg9_retirer', offres: 'pg9_offres', aide: 'pg9_aide' };
   // 10 déc. soir (Julien, sur ses captures : « l'extension iPhone doit donc être différente », « comme d'hab ») — L'IPHONE :
   //    la barre garde ses noms d'origine (Commandes, Messagerie, Articles) ; la page LIT et MONTRE ; les séries longues (favoris,
@@ -10051,7 +10052,7 @@ function vrmVerifVisible(sel) {
   const montrer9 = (k, e) => (NAV9[k] ? (k === 'aide' || !e || e.plateforme === 'vinted') && !LISTES && pageMontree6(NAV9[k].base, e) : pageMontree6(k, e));
   function barreTelephone6(cle, nav, e) {
     return `<button type="button" class="nav6 plusb6" data-vx-plus aria-expanded="${vxPlus ? 'true' : 'false'}" aria-current="${PLUS6.includes(cle) ? 'page' : 'false'}" title="${esc(TU('v6_plus'))}"><svg class="ico6" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg><span>${esc(TU('v6_plus'))}</span></button>
-        <div class="plus6g" data-vx-plus-feuille role="group" aria-label="${esc(TU('v6_plus_titre'))}"><b class="plus6t">${esc(TU('v6_plus_titre'))}</b>${['activite', 'emails', 'annonces', 'cloud', 'bordereaux', 'achats', 'retirer', 'offres'].map((k) => montrer9(k, e) ? nav(k, 'tel7') : '').join('')}
+        <div class="plus6g" data-vx-plus-feuille role="group" aria-label="${esc(TU('v6_plus_titre'))}"><b class="plus6t">${esc(TU('v6_plus_titre'))}</b>${['activite', 'emails', 'annonces', 'bordereaux', 'achats', 'retirer', 'offres'].map((k) => montrer9(k, e) ? nav(k, 'tel7') : '').join('')}
         ${pageMontree6('stock', e) ? `<div class="grp6" data-grp6-gestion>${esc(TU('pg9_gestion'))}</div>${GESTION9.map((k) => nav(k)).join('')}` : ''}
         <div class="bas6">${pageMontree6('moncompte', e) ? `<div class="grp6">${esc(TU('pg9_compte'))}</div>` : ''}${['moncompte', 'abonnement', 'parrainage'].map((k) => pageMontree6(k, e) ? nav(k) : '').join('')}${nav('parametres')}${LISTES ? '' : nav('aide')}</div></div>
       </nav>${vxPlus ? '<div class="voile6" data-vx-plus-voile aria-hidden="true"></div>' : ''}`;
@@ -10841,7 +10842,7 @@ function vrmVerifVisible(sel) {
       <nav class="side6" aria-label="VRM" data-defil="colonne">
         <div class="marque6"><img src="${esc(chrome.runtime.getURL('logo-vrm-96.png'))}" alt="" width="24" height="24"><b>VRM</b>${badgePlan9()}</div>
         <div class="grp6">${esc(TU('v6_general'))}</div>${nav('accueil')}${['activite', 'emails'].map((k) => pageMontree6(k, e) ? nav(k, 'ordi7') : '').join('')}
-        ${['favoris', 'annonces', 'ventes', 'messages'].some((k) => pageMontree6(k, e)) ? `<div class="grp6" data-grp6-site>${esc(NOM_SITE[e.plateforme] || TU('v6_plateforme'))}</div>` : ''}${['annonces', 'cloud', 'ventes', 'bordereaux', 'achats', 'retirer', 'messages', 'offres', 'favoris'].map((k) => montrer9(k, e) ? nav(k, ['ventes', 'messages', 'favoris'].includes(k) ? '' : 'ordi7') : '').join('')}${!LISTES && (!e || e.plateforme === 'vinted') && !tel10() ? nav('automatisations', 'ordi7') : ''}${barreTelephone6(cle, nav, e)}
+        ${['favoris', 'annonces', 'ventes', 'messages'].some((k) => pageMontree6(k, e)) ? `<div class="grp6" data-grp6-site>${esc(NOM_SITE[e.plateforme] || TU('v6_plateforme'))}</div>` : ''}${['annonces', 'ventes', 'bordereaux', 'achats', 'retirer', 'messages', 'offres', 'favoris'].map((k) => montrer9(k, e) ? nav(k, ['ventes', 'messages', 'favoris'].includes(k) ? '' : 'ordi7') : '').join('')}${!LISTES && (!e || e.plateforme === 'vinted') && !tel10() ? nav('automatisations', 'ordi7') : ''}${barreTelephone6(cle, nav, e)}
       <div class="main6">
         <header class="tete6"><button type="button" class="rond6" data-vx-reduire aria-label="${esc(TU('v6_reduire'))}" title="${esc(TU('v6_reduire'))}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button>
           <h1 data-vx-titre>${esc(ici9 !== 'aide' && NAV9[ici9] ? nomPage6(ici9) : cle === 'automatisations' && AUTO_GROUPES6[autoGroupe] ? TU('ag6_' + autoGroupe) : cle === 'parametres' && parSous && parTitre9 ? parTitre9 : ongletListe === 'publier' ? TU('ann9_creer') : nomPage6(ici9 === ongletListe ? cle : ici9))}</h1>${puce8()}${pastille9(e, nom, hors6)}${comptesMenuHtml(e, nom)}
@@ -10915,7 +10916,7 @@ function vrmVerifVisible(sel) {
     if (ongletListe === 'accueil' && !LISTES && carte.hasAttribute('data-grand')) panneau = accueilHtml(e);
     else if (ongletListe === 'publier') panneau = `<div class="par5" style="padding:12px 16px 0"><button type="button" class="vu-lien" data-onglet-b="annonces" data-retour9>‹ ${esc(TU('v6_articles'))}</button></div>` + (vracVue() ? vracVue().html() : '');
     else if (ongletListe === 'activite') panneau = activiteHtml9(e);
-    else if (ongletListe === 'cloud') panneau = cloudVue9() ? cloudVue9().html() : '';
+    else if (ongletListe === 'cloud') panneau = ongAnnonces9() + (cloudVue9() ? cloudVue9().html() : '');
     else if (ongletListe === 'emails') panneau = mailsVue() ? mailsVue().html() : `<div class="val gris" role="status" data-emails9="absent">— ${esc(TU('sa_pas_su'))}</div>`;
     else if (PAGES9.includes(ongletListe)) panneau = page9(ongletListe, e);
     else if (ongletListe === 'parrainage') panneau = parrainageVue() ? parrainageVue().html() : '';
@@ -10936,6 +10937,7 @@ function vrmVerifVisible(sel) {
     else if (ongletListe === 'automatisations') panneau = !vinted ? `<div class="val gris">${esc(TU('m_site', { site: nomSite }))}</div>` : (fileVue6(e), automatisationsHtml());
     else if (ongletListe === 'messages') panneau = !vinted && !(carte.hasAttribute('data-grand') && listes && listes.plateforme === e.plateforme && listes.messages) ? `<div class="val gris" data-liste-site="${esc(e.plateforme)}">${esc(TU('m_site', { site: nomSite }))}</div>` : messagesHtml();
     else panneau = ongletListe === 'annonces' ? annoncesHtml(e) : ventesHtml(e);
+    if (vinted && ongletListe === 'annonces' && carte.hasAttribute('data-grand')) panneau = ongAnnonces9() + panneau;
     // 5.746 (`offresplan`) : ce qui reste à l'offre Gratuit, en tête de la page où ça compte ; « N° suivi » verrouillé sous les annonces.
     if (vinted && !LISTES && carte.hasAttribute('data-grand')) { const qa = ongletListe === 'automatisations' ? { favoris: 'favori', offres: 'offre', baisse: 'republication' }[autoGroupe] : { favoris: 'favori', annonces: 'republication' }[ongletListe]; const tq = qa ? quotaOffreHtml(qa) : ''; if (tq) panneau = `<div class="of6-tete">${tq}</div>` + panneau; const vf = ongletListe === 'annonces' ? verrouOffreHtml('filigrane') : ''; if (vf) panneau += `<div class="of6-tete of6-bas">${vf}</div>`; }
     const tab = (k, t) => `<button role="tab" data-onglet-b="${k}" aria-selected="${ongletListe === k ? 'true' : 'false'}"${ongletListe === k ? ' data-actif' : ''}>${t}${badge8(k)}</button>`;
@@ -12787,6 +12789,12 @@ function vrmVerifVisible(sel) {
   var _vracV, _parrainV, _formMo6;
   function vracVue() { if (_vracV === undefined) _vracV = !CADRE && !LISTES && globalThis.VRM_VRAC ? globalThis.VRM_VRAC.creer({ demander: demanderLong, rendre: rendreVue, compte: () => (listes && listes.compte && listes.compte.nom) || (etat && etat.site && etat.site.nom) || 'Vinted' }) : null; return _vracV; }
   // « E-mails » (vrm-mails.js) : même contrat que Parrainage — `VRM_MAILS.creer({ demander, rendre })` ⇒ { html(), lier(R) }.
+  // (26 déc., Julien : « Cloud va dans Annonces ») deux onglets en haut d'Annonces, chacun avec SON nombre s'il est lu (jamais un 0 inventé).
+  function ongAnnonces9() {
+    if (!pageMontree6('cloud', etat)) return '';
+    const a = listes && listes.annonces, n = a && a.statuts && !a.aConfirmer ? a.statuts.en_vente : null, c = _cloudV ? _cloudV.nombre() : null;
+    return `<div class="oa9" role="group" aria-label="${esc(TU('v6_articles'))}">${[['annonces', 's_enligne9', n], ['cloud', 'cl9_nom', c]].map(([k, t, x]) => `<button type="button" data-onglet-b="${k}" aria-pressed="${ongletListe === k}">${esc(TU(t))}${x == null ? '' : `<b>${Number(x).toLocaleString('fr-FR')}</b>`}</button>`).join('')}</div>`;
+  }
   let _cloudV; function cloudVue9() { if (_cloudV === undefined) _cloudV = !CADRE && !LISTES && globalThis.VRM_CLOUD ? globalThis.VRM_CLOUD.creer({ demander: demanderLong, rendre: rendreVue, telephone: tel10, recreer: recreer9 }) : null; return _cloudV; }
   function recreer9(fiche, photo, fin) { const V = vracVue(); if (!V || !V.preremplir) { fin(false); return; } V.preremplir(fiche, photo, (ok) => { fin(ok); if (ok) { ongletListe = 'publier'; ranger({ vrmCarteOnglet: ongletListe }); rendre(); } }); }
   let _mailsV; function mailsVue() { if (_mailsV === undefined) _mailsV = !CADRE && !LISTES && globalThis.VRM_MAILS ? globalThis.VRM_MAILS.creer({ demander: demanderLong, rendre: rendreVue }) : null; return _mailsV; }

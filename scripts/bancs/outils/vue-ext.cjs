@@ -46,7 +46,7 @@ const { ouvrir, LISTES } = new Function('require', 'BADGE', 'UI', 'LOGO', GP.sli
     const [page, js] = p.split('~');
     if (mobile && page !== "accueil") { await R(() => { const e = document.getElementById("vrm-badge").shadowRoot.querySelector("[data-vx-plus]"); if (e) e.click(); }); await t.pg.waitForTimeout(300); }
     await R(() => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-of8-fermer]'); if (e) e.click(); });
-    await R((s) => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector(`.side6 .nav6:not(.tel7)[data-onglet-b="${s}"], .side6 [data-nav9="${s}"]`); if (e) e.click(); }, page); await t.pg.waitForTimeout(700);
+    await R((s) => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector(`.side6 .nav6:not(.tel7)[data-onglet-b="${s}"], .side6 [data-nav9="${s}"], .oa9 [data-onglet-b="${s}"]`); if (e) e.click(); }, page); await t.pg.waitForTimeout(700);
     if (js) { await R((s) => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector(s); if (e) e.click(); else console.log('absent', s); }, js); await t.pg.waitForTimeout(600); }
     const nom = page + (js ? '-' + js.replace(/\W+/g, '').slice(0, 20) : ''); if (process.env.ENTIER) { const h = await R(() => { const c = document.getElementById('vrm-badge').shadowRoot.querySelector('.corps6'); return c ? c.scrollHeight - c.clientHeight : 0; }); await t.pg.setViewportSize({ width: W, height: Math.min(4200, (mobile ? 844 : 900) + h) }); await t.pg.waitForTimeout(300); }   // ENTIER=1 : la page entière
     await t.pg.screenshot({ path: path.join(dos, nom + '.png') });

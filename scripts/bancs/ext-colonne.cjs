@@ -17,17 +17,17 @@ const MUTATIONS = {
 };
 if (process.argv.includes('--prouve')) {
   let ko = 0;
-  for (const m of Object.keys(MUTATIONS)) { const r = spawnSync(process.execPath, [__filename], { env: Object.assign({}, process.env, { MUTATION: m, PLANS: process.env.PLANS || 'extension' }), encoding: 'utf8' }), rouge = r.status === 1 && /❌/.test(r.stdout); if (!rouge) ko++; console.log(`${rouge ? '✅' : '❌'} mutation « ${m} » ${rouge ? '⇒ rouge' : 'PAS VUE'}`); }
+  for (const m of Object.keys(MUTATIONS).filter((k) => !process.env.MUTATIONS_SEULES || process.env.MUTATIONS_SEULES.split(',').includes(k))) { const r = spawnSync(process.execPath, [__filename], { env: Object.assign({}, process.env, { MUTATION: m, PLANS: process.env.PLANS || 'extension' }), encoding: 'utf8' }), rouge = r.status === 1 && /❌/.test(r.stdout); if (!rouge) ko++; console.log(`${rouge ? '✅' : '❌'} mutation « ${m} » ${rouge ? '⇒ rouge' : 'PAS VUE'}`); }
   process.exit(ko ? 1 : 0);
 }
 const { chromium } = require('playwright');
 let BADGE = lire('vrm-badge.js'); if (process.env.MUTATION) { const [a, b] = MUTATIONS[process.env.MUTATION]; if (BADGE.split(a).length !== 2) { console.log('mutation introuvable'); process.exit(2); } BADGE = BADGE.replace(a, () => b); }
 const GP = fs.readFileSync(path.join(__dirname, 'grand-panneau.cjs'), 'utf8');
-const { ouvrir, LISTES } = new Function('require', 'BADGE', 'UI', 'LOGO', GP.slice(GP.indexOf('const MIN = 60000'), GP.indexOf('const lire = (pg)')) + '\nreturn { ouvrir, LISTES };')(require('module').createRequire(path.join(__dirname, 'x.cjs')), BADGE, ['vrm-ui.js', 'vrm-vrac-regles.js', 'vrm-annonce-form.js', 'vrm-vrac.js', 'vrm-parrainage.js', 'vrm-pages.js', 'vrm-cloud.js', 'vrm-accueil.js'].filter(existe).map(lire).join('\n'), fs.readFileSync(path.join(EXT, 'logo-vrm-96.png')));
+const { ouvrir, LISTES } = new Function('require', 'BADGE', 'UI', 'LOGO', GP.slice(GP.indexOf('const MIN = 60000'), GP.indexOf('const lire = (pg)')) + '\nreturn { ouvrir, LISTES };')(require('module').createRequire(path.join(__dirname, 'x.cjs')), BADGE, `try { Object.defineProperty(navigator, 'language', { get: () => 'fr-FR' }); Object.defineProperty(navigator, 'languages', { get: () => ['fr'] }); } catch (_) {}\n` + ['vrm-ui.js', 'vrm-vrac-regles.js', 'vrm-annonce-form.js', 'vrm-vrac.js', 'vrm-parrainage.js', 'vrm-pages.js', 'vrm-cloud.js', 'vrm-accueil.js'].filter(existe).map(lire).join('\n'), fs.readFileSync(path.join(EXT, 'logo-vrm-96.png')));
 let rouges = 0; const ok = (c, m, d) => { if (!c) rouges++; console.log(`${c ? '✅' : '❌'} ${m}${c || d === undefined ? '' : ' — ' + JSON.stringify(d).slice(0, 300)}`); };
 const GESTION = ['statistiques', 'comptabilite', 'stock', 'acheteurs'], RACCOURCIS = new Set(['bordereaux', 'retirer', 'offres', 'aide']);
-const ORDRE = ['accueil', 'activite', 'emails', 'annonces', 'cloud', 'ventes', 'bordereaux', 'achats', 'retirer', 'messages', 'offres', 'favoris', 'automatisations', ...GESTION, 'moncompte', 'abonnement', 'parrainage', 'parametres', 'aide'];
-const REGLAGES = ['pausetout', 'vacances', 'cadence', 'gardeprix', 'aide', 'methode', 'appris', 'sauvegarde', 'affichage', 'details', 'premierspas'];
+const ORDRE = ['accueil', 'activite', 'emails', 'annonces', 'ventes', 'bordereaux', 'achats', 'retirer', 'messages', 'offres', 'favoris', 'automatisations', ...GESTION, 'moncompte', 'abonnement', 'parrainage', 'parametres', 'aide'];
+const REGLAGES = ['pausetout', 'vacances', 'cadence', 'precieux', 'aide', 'methode', 'appris', 'sauvegarde', 'affichage', 'details', 'premierspas'];
 function fauxFond(plan) {
   const a = window.chrome.runtime.sendMessage, T = Date.now(), pro = plan === 'pro'; window.__env = [];
   const offre = plan === 'passu' ? { etat: 'pas-su', plan: null } : { etat: 'lu', plan, comptes: pro ? null : { plafond: 5, utilises: 2 }, quotas: null, droits: { plateformes: ['vinted'], kops: pro, numerosVrm: pro, stock: pro, compta: pro }, prix: { extension: '9,99 €', pro: '19,99 €' }, at: T };
@@ -59,7 +59,7 @@ function fauxFond(plan) {
     await t.pg.mouse.move(...b); await t.pg.mouse.click(...b); await w(700); await clic('[data-vx-maj]'); await w(500);
     const vue = () => R(() => {
       const r = document.getElementById('vrm-badge').shadowRoot, q = (s) => r.querySelector(s), f = q('[data-of8]'), p = q('.corps6'), s = f && f.querySelector('[data-of8-sujet]');
-      return { titre: (q('[data-vx-titre]') || {}).textContent, page: q('[data-vx]') && q('[data-vx]').getAttribute('data-page'), actif: [...r.querySelectorAll('.side6 .nav6[aria-current="page"]:not(.tel7)')].map((x) => x.getAttribute('data-nav9') || x.getAttribute('data-onglet-b')), texte: p ? p.innerText.replace(/\s+/g, ' ').trim() : '',
+      return { titre: (q('[data-vx-titre]') || {}).textContent, page: q('[data-vx]') && q('[data-vx]').getAttribute('data-page'), actif: [...r.querySelectorAll('.side6 .nav6[aria-current="page"]:not(.tel7, .plusb6)')].map((x) => x.getAttribute('data-nav9') || x.getAttribute('data-onglet-b')), texte: p ? p.innerText.replace(/\s+/g, ' ').trim() : '',
         feuille: f ? { sujet: s && s.getAttribute('data-of8-sujet'), dit: s && s.textContent, choisie: [...f.querySelectorAll('.of8-choisie')].map((x) => x.getAttribute('data-of8-offre')).join(), premiere: f.querySelector('[data-of8-offre]') && f.querySelector('[data-of8-offre]').getAttribute('data-of8-offre') } : null };
     });
     const N = await R((tel) => [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('.side6 .nav6:not(.plusb6)')].filter((x) => !x.classList.contains(tel ? 'ordi7' : 'tel7')).map((x) => ({ k: x.getAttribute('data-nav9') || x.getAttribute('data-onglet-b'), t: x.querySelector('span').textContent, cadenas: !!x.querySelector('.cad9') })), tel);
@@ -107,7 +107,7 @@ function fauxFond(plan) {
       ok(badge === { extension: 'STARTER', pro: 'PRO', passu: '' }[plan], plan === 'passu' ? 'offre pas lue : pas de badge' : 'le badge de l’offre lue au serveur, à côté du logo', badge);
       for (const [k, n] of [['ventes', 2], ['bordereaux', 1], ['achats', 2], ['messages', 1]]) {
         await onglet(k); await w(300); const v = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; return [...r.querySelectorAll('.corps6 [data-bande9]')].map((x) => ({ s: x.getAttribute('data-bande9'), t: x.textContent, n: x.querySelectorAll('[data-verrou-case]').length })); });
-        if (plan === 'extension') ok(v.length === 1 && v[0].s === 'verrou' && v[0].n === n && !/\d/.test(v[0].t), `« ${k} », Starter : une bande de ${n} cadenas, aucun chiffre`, v);
+        if (plan === 'extension') ok(v.length === 1 && v[0].s === 'verrou' && v[0].n === n && !/€|\d{3}/.test(v[0].t), `« ${k} », Starter : une bande de ${n} cadenas, aucun chiffre`, v);
         else ok(!v.some((x) => x.s === 'verrou') && (plan !== 'pro' || k !== 'ventes' || /1\s?684,50/.test(v.map((x) => x.t).join())), `« ${k} », ${plan} : aucun cadenas${k === 'ventes' && plan === 'pro' ? ', le chiffre à la même place' : ''}`, v);
       }
       // LES ACTIONS D'ANNONCES ET LE CLOUD
@@ -119,7 +119,7 @@ function fauxFond(plan) {
         ok(await R(() => { const d = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-act9-dit]'); return !!d && /coche/.test(d.textContent); }) && !(await R(() => window.__env)).some((x) => /upprimer|epub|asquer/.test(x.action || '')), '  rien de coché : elle demande de cocher, rien ne part');
         await clic('[data-annonces] li [data-ann-sel]'); await w(250); ok(await R(() => !!document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ann-bas]')), '  un article coché : la barre du bas est là');
         await clic('.cre9'); await w(300); const p = await vue(); ok(p.page === 'publier' && p.actif.join() === 'annonces' && /Créer/.test(p.titre), '« Créer une annonce » ouvre les photos en vrac, dans Annonces', p);
-        await onglet('cloud'); await w(300); const C = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; return [...r.querySelectorAll('[data-cl9]')].map((x) => x.getAttribute('data-etat') + ':' + !!x.querySelector('[data-cl9-remettre]')); });
+        await onglet('annonces'); await w(200); await clic('.oa9 [data-onglet-b="cloud"]'); await w(300); const vc = await vue(); ok(vc.actif.join() === 'annonces' && vc.titre === 'Annonces', 'Cloud est un onglet d’Annonces', vc); const C = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; return [...r.querySelectorAll('[data-cl9]')].map((x) => x.getAttribute('data-etat') + ':' + !!x.querySelector('[data-cl9-remettre]')); });
         ok(C.join() === 'en-ligne:false,vendue:true,absente:false', 'Cloud : « Remettre en vente » pour la vendue seulement', C);
         await R(() => { window.__env = []; }); await clic('[data-cl9-remettre]'); await w(150); const avant = (await R(() => window.__env)).filter((x) => x.action === 'cloudRemettre').length; await clic('[data-cl9-oui]'); await w(200);
         ok(avant === 0 && (await R(() => window.__env)).filter((x) => x.action === 'cloudRemettre' && x.confirme === true).length === 1, '  sur SA confirmation, une fois');

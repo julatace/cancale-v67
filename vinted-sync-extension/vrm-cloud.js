@@ -59,7 +59,7 @@
       sur('[data-cl9-oui]', () => { if (vol) return; vol = confirme; rendre(); dem({ action: 'cloudRemettre', id: confirme, confirme: true }, (r) => { vol = ''; confirme = ''; dit = r && r.ok ? { ok: true, texte: T(r.etape === 'fait' ? 'cl9_remise' : 'cl9_partie') } : { ok: false, texte: (r && r.raison) || T('cl9_pas_su') }; charger(true); rendre(); }); });
       sur('[data-cl9-tout]', () => { if (vol) return; vol = 'tout'; dit = null; rendre(); dem({ action: 'cloudTout' }, (r) => { vol = ''; dit = r && r.ok ? { ok: true, texte: T('cl9_tout_ok', { n: r.n }) } : { ok: false, texte: (r && r.raison) || T('cl9_pas_su') }; charger(true); rendre(); }); });
     }
-    return { html, lier };
+    return { html, lier, nombre: () => (v && !v.ko && v.lignes ? v.lignes.length : null) };
   }
   globalThis.VRM_CLOUD = Object.freeze({ creer });
 })();

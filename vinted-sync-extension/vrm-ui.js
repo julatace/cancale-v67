@@ -741,6 +741,7 @@
     cl9_photos_lit: { fr: "Photos…", en: "Photos…", es: "Fotos…", it: "Foto…", de: "Fotos…" },
     cl9_recreer_ko: { fr: "Les photos n’ont pas pu être reprises : rien n’a été créé.", en: "The photos couldn’t be retrieved: nothing was created.", es: "No se pudieron recuperar las fotos: no se creó nada.", it: "Impossibile recuperare le foto: non è stato creato nulla.", de: "Die Fotos konnten nicht geladen werden: nichts wurde erstellt." },
     ve9_ia_epuise: { fr: "{a} sur {b} ce mois", en: "{a} of {b} this month", es: "{a} de {b} este mes", it: "{a} su {b} questo mese", de: "{a} von {b} diesen Monat" },
+    s_enligne9: { fr: "En ligne", en: "Online", es: "En línea", it: "Online", de: "Online" },
     pg9_aide: { fr: "Aide", en: "Help", es: "Ayuda", it: "Aiuto", de: "Hilfe" },
     pg9_verrou: { fr: "{nom} : avec Pro", en: "{nom}: with Pro", es: "{nom}: con Pro", it: "{nom}: con Pro", de: "{nom}: mit Pro" },
     pg9_s_statistiques: { fr: "Statistiques : tes ventes et ton bénéfice, en courbes", en: "Statistics: your sales and profit, in charts", es: "Estadísticas: tus ventas y tu beneficio, en gráficos", it: "Statistiche: le tue vendite e il tuo utile, in grafici", de: "Statistik: deine Verkäufe und dein Gewinn als Grafik" },
