@@ -49,7 +49,9 @@ export function BandeauEspace({ site, onRetour, onPlus, plusOuvert = false, Icon
         </button>
         <span className="vrm-esp-ressort"/>
         <button type="button" className="vrm-esp-plus" onClick={onPlus} aria-label={site ? tr('esp.plus', { site: nomSite(site) }) : undefined} aria-haspopup="dialog" aria-expanded={plusOuvert ? 'true' : 'false'} data-esp-plus="">
-          {Icone ? <Icone name="more" size={20}/> : '⋯'}
+          {/* (26 déc., refonte du téléphone) Sur la même ligne que le « ⋯ » de l'écran : trois traits (les pages et réglages du site), jamais
+              deux « ⋯ » côte à côte. */}
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
         </button>
       </div>
       <div className="vrm-esp-filet" aria-hidden="true"/>

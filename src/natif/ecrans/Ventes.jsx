@@ -42,6 +42,7 @@ import { LogoSite } from '../LogoSite.jsx';   // (20 nov. soir) tout est mélang
 import { celluleAchat, GestesAchat } from './celluleAchat.jsx';
 import { morceauxMarqueTaille } from '../../ventes/marqueTaille.js';
 import '../ventes-lisibles.css';
+import '../refonte-tel.css';   // (26 déc.) la refonte du téléphone : arrive avec l'écran
 import { useARegler } from '../../designV2/useARegler.js';
 import { groupesDe, atelierCompleter } from '../../designV2/aRegler.js';   // (21 nov.) vignettes lisibles, titre entier, gestes de l'achat
 import { ParPaquets } from '../../composants/ParPaquets.jsx';
