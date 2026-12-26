@@ -34819,7 +34819,9 @@ function AppCoeur() {
       if(t==='settings'&&section==='appareils'){ DEMANDE_APPAREIL.session=sessionValide(p.get('session')); DEMANDE_REGLAGE_SOUS.id='appareils'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }
       // (13 nov., lot 55) La notification d'une demande d'aide : Réglages → Aide → « Demandes d'aide » (propriétaire).
       // (11 nov., lot centre-aide) « M'y emmener » d'une fiche d'aide : le panneau de Réglages nommé (liste fermée, src/aideFiches.js).
-      { const rg=p.get('reglage'); if(t==='settings'&&rg&&(REGLAGES_AIDE.includes(rg)||LIENS_REGLAGES.includes(rg))){ DEMANDE_REGLAGE_SOUS.id=rg; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} } }
+      { const rg=p.get('reglage')||(vue==='abonnement'?'abonnement':'');   // (26 déc.) les e-mails d'abonnement disent `vue=abonnement` : la page Abonnement, plus la racine des Paramètres
+        if(t==='settings'&&rg==='abonnement'&&p.get('resilier')==='1') demanderResiliation();   // l'avis annuel : la confirmation s'ouvre, rien n'est résilié sans elle
+        if(t==='settings'&&rg&&(REGLAGES_AIDE.includes(rg)||LIENS_REGLAGES.includes(rg))){ DEMANDE_REGLAGE_SOUS.id=rg; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} } }
       // (11 nov., lot suppression-oauth) Retour de « Me reconnecter avec … » : Supprimer mon compte.
       // (8 nov.) « Gérer mes e-mails » au pied des e-mails de VRM (api/_lib/mail-gabarit.js) : Paramètres → Notifications.
       if(vue==='achats'){ demanderVue('achats'); } else if(vue==='retraits'){ demanderVue('retraits'); } else if(vue==='favoris') demanderVue('favoris'); else if(vue==='republier') demanderVue('republier'); else if(vue==='arepublier') demanderVue('arepublier'); else if(vue==='dorment') demanderVue('dorment'); else if(vue==='ebaydormantes') setTimeout(()=>{ try{ window.dispatchEvent(new CustomEvent('vrm:ebay-dormantes',{detail:{vue:'dormantes'}})); }catch(_){} },400);   /* (22 déc.) la notification « Un article dort » (src/articleDort.js `vueDort`) */   /* (28 nov.) la notification « s'essoufflent » */

@@ -12,6 +12,13 @@
 
 export const TEXTES_CYCLE = {
   fr: {
+    'c.resilier': "Résilier",
+    'ra.sujet': "Votre abonnement annuel se renouvelle le {date}",
+    'ra.titre': "Votre abonnement annuel se renouvelle bientôt",
+    'ra.p1': "Le {date}, {offre} se renouvelle pour un an : {montant}.",
+    'ra.p1sans': "Le {date}, {offre} se renouvelle pour un an, au même prix.",
+    'ra.p2': "Pour ne pas renouveler, résiliez avant cette date : Paramètres → Abonnement → Résilier. Vous gardez l’accès jusqu’à la fin de l’année payée. Sinon, rien à faire. (Article L215-1 du Code de la consommation.)",
+    'ra.limite': "Dernier jour pour ne pas renouveler",
     // (23 déc., lancement) la bienvenue — api/_lib/bienvenue-mails.js
     "b0.sujet": "Bienvenue sur VRM : branchez l’extension",
     "b0.titre": "Bienvenue sur VRM",
@@ -198,6 +205,13 @@ export const TEXTES_CYCLE = {
     'sem.desinscrire': 'ne plus recevoir',
   },
   en: {
+    'c.resilier': "Cancel",
+    'ra.sujet': "Your yearly subscription renews on {date}",
+    'ra.titre': "Your yearly subscription renews soon",
+    'ra.p1': "On {date}, {offre} renews for one year: {montant}.",
+    'ra.p1sans': "On {date}, {offre} renews for one year, at the same price.",
+    'ra.p2': "To stop the renewal, cancel before that date: Settings → Subscription → Cancel. You keep access until the end of the paid year. Otherwise, nothing to do. (Article L215-1 of the French Consumer Code.)",
+    'ra.limite': "Last day to stop the renewal",
     // (23 déc., lancement) la bienvenue — api/_lib/bienvenue-mails.js
     "b0.sujet": "Welcome to VRM: connect the extension",
     "b0.titre": "Welcome to VRM",
@@ -376,6 +390,13 @@ export const TEXTES_CYCLE = {
     'sem.desinscrire': 'unsubscribe',
   },
   es: {
+    'c.resilier': "Cancelar",
+    'ra.sujet': "Su suscripción anual se renueva el {date}",
+    'ra.titre': "Su suscripción anual se renueva pronto",
+    'ra.p1': "El {date}, {offre} se renueva por un año: {montant}.",
+    'ra.p1sans': "El {date}, {offre} se renueva por un año, al mismo precio.",
+    'ra.p2': "Para no renovar, cancele antes de esa fecha: Ajustes → Suscripción → Cancelar. Conserva el acceso hasta el final del año pagado. Si no, nada que hacer. (Artículo L215-1 del Código de consumo francés.)",
+    'ra.limite': "Último día para no renovar",
     // (23 déc., lancement) la bienvenue — api/_lib/bienvenue-mails.js
     "b0.sujet": "Bienvenido a VRM: conecte la extensión",
     "b0.titre": "Bienvenido a VRM",
@@ -554,6 +575,13 @@ export const TEXTES_CYCLE = {
     'sem.desinscrire': 'darse de baja',
   },
   it: {
+    'c.resilier': "Disdici",
+    'ra.sujet': "Il suo abbonamento annuale si rinnova il {date}",
+    'ra.titre': "Il suo abbonamento annuale si rinnova presto",
+    'ra.p1': "Il {date}, {offre} si rinnova per un anno: {montant}.",
+    'ra.p1sans': "Il {date}, {offre} si rinnova per un anno, allo stesso prezzo.",
+    'ra.p2': "Per non rinnovare, disdica prima di quella data: Impostazioni → Abbonamento → Disdici. Mantiene l’accesso fino alla fine dell’anno pagato. Altrimenti, niente da fare. (Articolo L215-1 del Codice del consumo francese.)",
+    'ra.limite': "Ultimo giorno per non rinnovare",
     // (23 déc., lancement) la bienvenue — api/_lib/bienvenue-mails.js
     "b0.sujet": "Benvenuto su VRM: colleghi l’estensione",
     "b0.titre": "Benvenuto su VRM",
@@ -732,6 +760,13 @@ export const TEXTES_CYCLE = {
     'sem.desinscrire': 'annulla iscrizione',
   },
   de: {
+    'c.resilier': "Kündigen",
+    'ra.sujet': "Ihr Jahresabo verlängert sich am {date}",
+    'ra.titre': "Ihr Jahresabo verlängert sich bald",
+    'ra.p1': "Am {date} verlängert sich {offre} um ein Jahr: {montant}.",
+    'ra.p1sans': "Am {date} verlängert sich {offre} um ein Jahr, zum gleichen Preis.",
+    'ra.p2': "Wenn Sie nicht verlängern möchten, kündigen Sie vor diesem Datum: Einstellungen → Abo → Kündigen. Der Zugang bleibt bis zum Ende des bezahlten Jahres. Sonst ist nichts zu tun. (Artikel L215-1 des französischen Verbrauchergesetzbuchs.)",
+    'ra.limite': "Letzter Tag, um nicht zu verlängern",
     // (23 déc., lancement) la bienvenue — api/_lib/bienvenue-mails.js
     "b0.sujet": "Willkommen bei VRM: Erweiterung verbinden",
     "b0.titre": "Willkommen bei VRM",
