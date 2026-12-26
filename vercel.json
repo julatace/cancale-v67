@@ -134,7 +134,7 @@
       "destination": "/combien-je-declare.html"
     },
     {
-      "source": "/(en|es|it|de)/?",
+      "source": "/(en|es|it|de)",
       "destination": "/$1/index.html"
     },
     {
