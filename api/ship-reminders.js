@@ -682,7 +682,11 @@ async function rappelsColisRetrait(maintenant = Date.now()) {
   // (3 nov.) « Colis à vérifier » ne sonne plus : un délai dépassé ne dit pas où
   // est le colis (mesuré le 29 oct. : 5 sur 5 avaient été retirés) — ce n'est
   // pas un fait. Il reste dans Colis → « à vérifier ». Seul « dernier jour » sonne.
-  for (const x of nouveaux.filter((y) => y.etat === 'dernier' || y.etat === 'demain')) {
+  // (26 déc., Julien) UNE par point et par jour : les colis du même point au même dernier jour sonnent ensemble (le premier nommé, « + 2 »).
+  const parPoint = new Map();
+  for (const y of nouveaux.filter((z) => z.etat === 'dernier' || z.etat === 'demain')) { const k = y.lieu ? [y.etat, y.limite || '', String(y.lieu).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()].join('|') : y.cle; if (!parPoint.has(k)) parPoint.set(k, []); parPoint.get(k).push(y); }
+  for (const groupe of parPoint.values()) {
+    const x = groupe.length > 1 ? { ...groupe[0], article: `${groupe[0].article || 'Colis ' + nomTransporteurSuivi(groupe[0].transporteur)} + ${groupe.length - 1}`, code: '' } : groupe[0];
     const t = texteRappelRetrait(x);
     // (7 déc., lot notifs-serveur) L'ÉCHÉANCE est toujours dite : l'heure LUE, sinon la fin du jour limite (Paris).
     // Sans elle, un jour calme rangeait « Dernier jour » jusqu'au lendemain (colis reparti). Le texte se refait dans

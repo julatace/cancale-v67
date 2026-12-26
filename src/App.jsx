@@ -7895,9 +7895,13 @@ function HoteRappels() {
   React.useEffect(() => {
     const ouvrirFeuille = (e) => { const d = e && e.detail; if (d && d.cible) setFeuille(d); };
     const ouvrirBandeau = () => { const id = DEMANDE_RAPPEL.id; DEMANDE_RAPPEL.id = null; if (id) setBandeau({ id, ouvert: false }); };
+    // (26 déc.) Colis retiré ⇒ son rappel est fait : il ne sonnera pas (par SON n° de suivi ou SA transaction).
+    const retire = (e) => { const d = (e && e.detail) || {}; const c0 = lireCarteRappels();
+      for (const c of [cibleRappel({ sorte: 'colis', suivi: d.suivi }), cibleRappel({ sorte: 'achat', tx: d.tx })]) { const x = c && rappelDeCible(lireRappels(c0), c); if (x && (x.sorte === 'colis' || /retirer/i.test(x.note || ''))) { const n = marquerFait(c0, x.id); if (n) gesteRappel(tr('rt.rappel.fait'), x.id, n[x.id]); } } };
+    window.addEventListener('vrm:colis-retire', retire);
     window.addEventListener('vrm:rappel-feuille', ouvrirFeuille); window.addEventListener('vrm:rappel-ouvrir', ouvrirBandeau);
     ouvrirBandeau();
-    return () => { window.removeEventListener('vrm:rappel-feuille', ouvrirFeuille); window.removeEventListener('vrm:rappel-ouvrir', ouvrirBandeau); };
+    return () => { window.removeEventListener('vrm:colis-retire', retire); window.removeEventListener('vrm:rappel-feuille', ouvrirFeuille); window.removeEventListener('vrm:rappel-ouvrir', ouvrirBandeau); };
   }, []);
   const rB = bandeau ? lireRappels(carte).find((x) => x.id === bandeau.id) || null : null;
   const etatB = rB ? etatCibleRappel(rB) : null;
@@ -38314,6 +38318,10 @@ function AppCoeur() {
                         <ComptesAchatsRangee icone={<Icon name="users" size={22}/>}/>
                         {gesteA('chercher', 'search', tr('v4.chercher'), () => { try { window.dispatchEvent(new Event('vrm:av4-chercher')); } catch (_) {} }, { 'data-av4-chercher': '' })}
                         {gesteA('trier', 'filter', tr('av.trierPar'), () => { try { window.dispatchEvent(new Event('vrm:av4-trier')); } catch (_) {} }, { 'data-av4-trier': '' })}
+                      </Natif.Groupe> : null}
+                      {/* (26 déc., Julien : « trop de cadres ») À confirmer, Terminés, Annulés, Retours : ici, avec leur nombre. */}
+                      {vitrineAchatsCoque && !ordi && ((window.__vrmAv4 || {}).cases || []).length ? <Natif.Groupe attrs={{ 'data-av4-cases': '' }}>
+                        {window.__vrmAv4.cases.map((c) => gesteA('case-' + c.cle, { confirmer: 'check', termines: 'box', annules: 'close', retours: 'sync' }[c.cle] || 'box', c.libelle + (c.n == null ? '' : ' · ' + Number(c.n).toLocaleString(localeCourante())), () => { try { window.dispatchEvent(new CustomEvent('vrm:av4-case', { detail: { cle: c.cle } })); } catch (_) {} }, { 'data-av4-case': c.cle }))}
                       </Natif.Groupe> : null}
                       {/* (22 déc., achats-plateformes) Les filtres en TUILES (période, montant, article relié), sous Chercher · Trier. */}
                       {/* (22 déc., Julien : « seulement Kops… mets ça dans le filtre, mieux ») Les SOURCES (Vinted · Leboncoin · Vestiaire · Kops) en tête

@@ -329,6 +329,8 @@ import {etatColisDepuisTexte,normaliserSuivi} from '../../api/_lib/etat-colis-em
 import { sorteRetrait } from "../retraitSorte.js";
 import { transporteurDAchat, pointsDesAchats, rangerAchats, categorieAchat } from '../achatsColis.js';
 import { destinationAchat, gesteDestination } from '../destinationAchat.js';
+import { pretsVinted } from '../colis/pretsVinted.js';   // (26 déc.) « Prêts, d'après Vinted »
+import { preuveDuRetrait } from '../achats/achatsRetires.js';   // (26 déc.) les achats retirés, prouvés
 import { ArriveAFiche } from '../natif/ArriveAFiche.jsx';   // (19 déc.) « Arrive à » dans la fiche d'un achat
 import { litigesParTx } from '../kopsRetours.js';   // (21 déc., ext. `kopsretours`)
 import { ongletAchat } from '../achatsKops.js';   // (2 déc.) Achats comme Kops : onglets de statut   // (1er déc.) Achats : point exact, transporteur, ordre
@@ -8107,7 +8109,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // identité seulement (`achatDuColis` : son n° de suivi ou de transaction, jamais le titre) ; sans achat
   // relié, la feuille part du colis lui-même (son n° de suivi, ce que son e-mail dit). Au comptoir (scanner,
   // mode relais), la feuille attend leur fermeture : les achats retirés y passent alors en série.
-  const retraitsANumeroter = React.useRef([]);
+  const retraitsANumeroter = React.useRef([]), sansAtelier = React.useRef(false);
   const entreeArriveeColis = (t) => {
     let a = null; try { a = achatDuColis(t, buysBase, indexSuivisAchats); } catch (_) { a = null; }
     const su = (() => { try { return suiviDeLigne(t) || ''; } catch (_) { return ''; } })();
@@ -8117,7 +8119,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const apresRetraitAtelier = (e) => {
     if (!e) return;
     noterArrivees([e]);
-    try { if (scanOuvert || relaisOuvert) { retraitsANumeroter.current.push(e); return; } } catch (_) {}
+    try { window.dispatchEvent(new CustomEvent('vrm:colis-retire', { detail: { tx: e.tx || '', suivi: e.suivi || '' } })); } catch (_) {}
+    if (sansAtelier.current) return;
+    try { if (scanOuvert || relaisOuvert || window.__vrmComptoir) { retraitsANumeroter.current.push(e); return; } } catch (_) {}
     ouvrirAtelierArrivee([e]);
   };
   const markCollected = (t) => { const id = gesteCollecte(t, true); try { apresRetraitAtelier(entreeArriveeColis(t)); } catch (_) {} return id; };
@@ -10402,11 +10406,27 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       for (const f of regle21.finis) for (const m of f.membres) if (m.kind === 'email') noterFini(m.ref); }
     const urgents21 = emailList.filter(t => { const e = etatColisEmail(t, maintenant); return Number.isFinite(e.jours) && e.jours <= 1; }).length
       + extra.filter(o => { const e = etatColisVinted(o, maintenant, tpm); return Number.isFinite(e.jours) && e.jours <= 1; }).length;
+    // ══ (26 déc., Julien : « dans les achats, on voit jamais les à retirer ») « PRÊTS, D'APRÈS VINTED » (src/colis/pretsVinted.js) : un achat
+    // que Vinted dit au point, sans n° ni code lu, n'a pas de carte (règle ci-dessus) mais il se voit et se COMPTE, une fois, par SON n°
+    // de transaction. Un colis compté que rien ne relie à un achat peut être l'un d'eux : compté une seule fois, et dit.
+    const achatDe21 = (t) => cmdParColis.get(colisKey(t)) || commandeDuColis(t) || null;
+    const auPoint21 = new Set(vintedToPickup.map((o) => String(o.transaction_id)));
+    const montres21 = new Set([...emailList.map(achatDe21), ...extra].filter(Boolean).map((o) => String(o.transaction_id)));
+    const finis21 = new Set([...txFinis, ...txRepartis.keys(), ...txCoches].map(String));
+    for (const f of regle21.finis) for (const m of f.membres) if (m.tx) finis21.add(String(m.tx));
+    const convDe21 = new Map(); for (const t of (trackingRetrait || [])) if (t && t.conv && t.status === 'available') convDe21.set(String(t.conv), t);
+    const prets21 = pretsVinted({ finis: finis21, montres: montres21, maintenant,
+      // TOUS les achats que Vinted dit au point (avant : seulement ceux qu'aucun e-mail ne citait ; « Commande mise à jour », sans n°, les
+      // retirait des deux listes à la fois). Le point et l'arrivée : l'e-mail de SA conversation (`conv` = la conversation de l'achat).
+      achats: vintedToPickup.map((o) => { const e = etatColisVinted(o, maintenant, tpm), m = convDe21.get(String(o.conversation_id || '')) || null;
+        return { o, tx: String(o.transaction_id), uid: o._acc ? String(o._acc.vinted_user_id) : '', nom: o.title || '', lieu: (m && m.lieu) || '', achatMs: quandCommandeVinted(o) || null, arriveeMs: e.arriveeSure || (m && Date.parse(m.arriveLe || m.emailAt || '')) || null, borneMs: e.borneMs, luMs: e.capMs }; }),
+      orphelins: emailList.filter((t) => !achatDe21(t) && !relierColis.has(colisKey(t))).map((t) => ({ uid: uidDuColisEmail(t) || '', lieu: t.lieu || '', nom: t.artTitle || '' })) });
+    for (const x of prets21.prets) txAVerifier.delete(x.tx);
     const lieux21 = [...new Set(emailList.map(t => (cleanLieu(t.lieu).nom || '').trim()).filter(Boolean))];
-    return { emailList, extra, aConfirmer, attente, attenteMail, aVerifier, txAVerifier, fantomes, enDouble, repartis, txRepartis, txRepartisAt, sortis, horsDelai, urgents: urgents21, sansCode, sansCodeEmail, comptesSansCode, lieux: lieux21, cmdParColis, txFinis, finis: [...finis].sort().slice(0, 300),
+    return { emailList, extra, aConfirmer, attente, attenteMail, aVerifier, txAVerifier, fantomes, enDouble, repartis, txRepartis, txRepartisAt, sortis, horsDelai, urgents: urgents21, sansCode: prets21.n, sansCodeEmail, pretsVinted: prets21, comptesSansCode, lieux: lieux21, cmdParColis, txFinis, finis: [...finis].sort().slice(0, 300),
              relierColis, ecartes21: regle21.ecartes.length, finis21: regle21.finis.length,
              prets: (emailList.length - sansCodeEmail) + (extra.length - sansCode),
-             total: emailList.length + extra.length };
+             total: emailList.length + extra.length + prets21.n };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trackingRetrait, transp, collected, collectedAt, vintedToPickup, buysBase, pickupDone, colisRelais, indexSuivisAchats, suivisVinted, suivisEnvoyes, txSuivisColis, suivisManuels, txRetourAchat], 'pickupUnion', ecranCalcul);
   // (13 nov., lot 7 — Julien : « chaque colis à retirer porte le nom de la paire qui est dedans ») L'ACHAT D'UNE
@@ -10773,7 +10793,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const tupleVinted = o => { const e = etatColisVinted(o, Date.now(), transpMap);
           const nums = suivisAchat(o, indexSuivisAchats).map(normaliserSuivi).filter(Boolean).join(',');
           return [e.limite || '', e.arriveeMs || 0, e.carrier || '', identRetraitVinted(o), e.arriveeSure != null ? 1 : 0, nums, e.limiteAt || '', titreDuColis(o, '')]; };
-      const colis = pickupUnion.emailList.map(tupleEmail).concat(pickupUnion.extra.map(tupleVinted));
+      // (26 déc.) + les « prêts, d'après Vinted » COMPTÉS : ni limite ni transporteur, l'arrivée pas sue (0) ; [8] = l'instant où ils
+      // passent « à vérifier » (`finPret`), que le widget applique seul, app fermée.
+      const tuplePret = x => ['', 0, '', identRetraitVinted(x.o), 0, '', '', titreDuColis(x.o, ''), x.fin || 0];
+      const colis = pickupUnion.emailList.map(tupleEmail).concat(pickupUnion.extra.map(tupleVinted), pickupUnion.pretsVinted.prets.filter((x) => x.compte).map(tuplePret));
       // (tour 2 n° 7) Les « à vérifier » avec leur IDENTITÉ (même forme) : le
       // widget les relit chez le transporteur (`retirerPublie`, `verif`).
       const verif = pickupUnion.aVerifier.map(x => (x.kind === 'vinted' ? tupleVinted(x.o) : tupleEmail(x.t)));
@@ -16431,6 +16454,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (19 déc.) La fraîcheur d'un « au point » : la lecture la plus récente de SON compte, ou du transporteur (SES n°) qui le
   // dit encore « disponible » — passée à la règle (`etapeAchat`, `luMs`) ; rien lu ⇒ null (rien ne change).
   const luAuPointDe = (o) => {
+    // (26 déc.) « prêt, d'après Vinted » (src/colis/pretsVinted.js) : c'est cette règle (20 jours) qui dit quand il n'est plus à retirer.
+    if (o && pickupUnion.pretsVinted && pickupUnion.pretsVinted.prets.some((x) => x.tx === String(o.transaction_id))) return null;
     const uid = o && o._acc ? String(o._acc.vinted_user_id) : '';
     const cap = uid ? Number(_harvestSeen[`${uid}_orders_purchased`]) : NaN;
     let lu = Number.isFinite(cap) && cap > 0 ? cap : null;
@@ -23353,6 +23378,19 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return out;
   };
   const retirerRelais = (x) => { const t = (x && x.src && x.src.t) || null, o = (x && x.src && x.src.o) || null; if (t) return markCollected(t); if (o) return markPickupDone(o); return null; };
+  // (26 déc., Julien : « plus de fonctionnalités pour retrait ») « TOUT RETIRÉ ICI » : les colis d'un point en UN geste, annulable d'un toucher (les mêmes
+  // écritures que « Retiré », par colis). Les achats attendent dans Ma journée (`noterArrivees`), sans ouvrir une feuille par colis.
+  const retirerTousRelais = (xs) => {
+    const at = new Date().toISOString(), ops = [], vus = new Set();
+    for (const x of xs || []) { const t = (x && x.src && x.src.t) || null, o = (x && x.src && x.src.o) || (x && x.transaction_id != null ? x : null);
+      if (t) for (const k of clesDuColis(t)) { if (vus.has(k)) continue; vus.add(k); ops.push({ k: 'vrm_colis_collected', type: 'ensemble', id: k, apres: true, avant: collected.has(k) }, { k: 'vrm_colis_collected_at', type: 'cle', id: k, apres: at, avant: collectedAt[k] }); }
+      else if (o && o.transaction_id != null && !vus.has('v:' + o.transaction_id)) { const k = String(o.transaction_id); vus.add('v:' + k); ops.push({ k: 'vinted_pickup_done', type: 'cle', id: k, apres: at, avant: pickupDone[k] }); }
+      try { const e = t ? entreeArriveeColis(t) : o ? entreeAvecPaye(o) : null; if (e) { noterArrivees([e]); window.dispatchEvent(new CustomEvent('vrm:colis-retire', { detail: { tx: e.tx || '', suivi: e.suivi || '' } })); } } catch (_) {} }
+    if (!ops.length) return null;
+    return gesteVrm(tr('gr.tousRetires', { n: (xs || []).length }), ops, { vrm_colis_collected: setCollected, vrm_colis_collected_at: setCollectedAt, vinted_pickup_done: setPickupDone }, null, 'colis.retire');
+  };
+  // Le comptoir (src/natif/Guichet.jsx) refermé : les achats retirés un par un passent alors à la suite, comme après le mode relais.
+  useEffect(() => { const f = () => { if (!retraitsANumeroter.current.length) return; const l = retraitsANumeroter.current; retraitsANumeroter.current = []; ouvrirAtelierArrivee(l); }; window.addEventListener('vrm:comptoir-ferme', f); return () => window.removeEventListener('vrm:comptoir-ferme', f); }, []);
   const [preparerOuvert, setPreparerOuvert] = useState(false);
   // (14 nov., lot colis-plus 97, 101) Les « Colis fait » datés (le stock de fournitures, comme au Stock) et le
   // bénéfice de chaque colis lu dans le relevé de Ventes, PAR SA TRANSACTION (src/tempsColis.js) — rien d'écrit.
@@ -23368,9 +23406,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (16 nov., lot relier-glisser) « Relier en glissant » depuis Achats.
   const boutonGlisser = <Bouton variante="secondaire" icone="link" data-glisser-ouvrir="achats" onClick={()=>ouvrirGlisser()}>{tr('glisser.entree')}</Bouton>;
   // (24 nov., vitesse-ecran-montre) Une fonction : lue par la tête d'Achats seulement (elle forçait `pickupUnion` partout).
-  const gestesRetraitAchats = () => pickupUnion.total > 0
+  const gestesRetraitAchats = () => pickupUnion.prets > 0
     ? <div className="vrm-achats-gestes" data-achats-gestes="" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>{boutonScanRetrait}
-        <Bouton variante="secondaire" icone="qr" data-relais-ouvrir={pickupUnion.total} data-achats-relais="" aria-label={tr('td.modeRelaisCodesRetrait')} onClick={() => setRelaisOuvert(true)}>Mode relais</Bouton></div>
+        <Bouton variante="secondaire" icone="qr" data-relais-ouvrir={pickupUnion.prets} data-achats-relais="" aria-label={tr('td.modeRelaisCodesRetrait')} onClick={() => setRelaisOuvert(true)}>Mode relais</Bouton></div>
     : boutonScanRetrait;
   const ouvrirLot = () => {
     const L = lignesLotImpression();
@@ -24920,7 +24958,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // Même calcul, même résultat (le code est celui d'avant, déplacé tel quel) : seulement moins souvent refait.
   const cleLignesAchats = useRef(null);
   const lignesAchats = () => {
-    const cle = /* ⟦cle-achats⟧ */ [retourParTx, litigeOutilParTx, ouvrirRetourRef, achEmails, buyNumByTxn, buys, buysBase, colisParTx, colisRelais, detailsAchats, filtreAchatsT, imgMortes, indexRecusAchat, indexSuivisAchats, photosTxAchats, pickupUnion, recusAchat, tracking, transpMap, txRetourAchat, C, boiteRecus.boite, boiteRecus.emails, JSON.stringify(choixAchatsSC.comptes), versionMemoire(), langueCourante(), Math.floor(Date.now() / 10000)] /* ⟦/cle-achats⟧ */;
+    const cle = /* ⟦cle-achats⟧ */ [achEmails, buyNumByTxn, buys, buysBase, colisParTx, colisRelais, collected, collectedAt, detailsAchats, filtreAchatsT, finsSuivis, imgMortes, indexRecusAchat, indexSuivisAchats, litigeOutilParTx, ouvrirRetourRef, photosTxAchats, pickupDone, pickupUnion, recusAchat, retourParTx, tracking, transpMap, txRetourAchat, C, boiteRecus.boite, boiteRecus.emails, JSON.stringify(choixAchatsSC.comptes), versionMemoire(), langueCourante(), Math.floor(Date.now() / 10000)] /* ⟦/cle-achats⟧ */;
     const m = cleLignesAchats.current;
     if (m && m.cle.length === cle.length && m.cle.every((x, i) => Object.is(x, cle[i])) && stockageInchange(m.lu)) return m.r;
     const { r, lu } = suivreStockage(lignesAchatsCalc);
@@ -24931,6 +24969,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const nomsCpt = new Map();
     const nomCpt = (acc) => { const k = String(acc.vinted_user_id) + '\u0001' + String(acc.login || ''); if (!nomsCpt.has(k)) nomsCpt.set(k, accNameOf(acc)); return nomsCpt.get(k); };
     const depuis = { tout: null, j7: 7, j30: 30 }[filtreAchatsT.periode];
+    // Les retraits datés, par n° de suivi : l'e-mail du transporteur (`retireLe`), et SES touchers « Retiré » (la clé d'un colis est son n°).
+    const retraitsEmail = new Map(); for (const t of (Array.isArray(tracking) ? tracking : [])) if (t && t.retireLe && t.status === 'delivered') { const k = suiviDeLigne(t); if (k && !retraitsEmail.has(k)) retraitsEmail.set(k, t.retireLe); }
+    const retraitsCoches = new Map(); for (const c of (collected || [])) { const k = suiviValide(c) ? normaliserSuivi(c) : ''; if (k) retraitsCoches.set(k, (collectedAt && collectedAt[c]) || true); }
     const detA = detailsAchats || null;
     return buys.error && !buysBase.length ? null : !Array.isArray(buys.items) ? undefined : buysBase.filter((o) => (!filtreAchatsT.compte || (o._acc && nomCpt(o._acc) === filtreAchatsT.compte)) && compteAchatVu(o)
               && (depuis == null || ((quandCommandeVinted(o) || 0) >= Date.now() - depuis * 86400000))).map((o) => {
@@ -24983,6 +25024,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 arrivee: e && e.relais && e.relais.nom ? { nom: String(e.relais.nom), rue: String(e.relais.rue || ''), ville: String(e.relais.ville || ''), cp: String(e.relais.cp || ''), sorte: e.relais.sorte === 'consigne' || e.relais.sorte === 'relais' ? e.relais.sorte : '' } : null,
                 livraison: e && (e.livraison === 'domicile' || e.livraison === 'point') ? e.livraison : '',
                 detailLu: !!(e && (e.relais || e.livraison || e.transporteur || e.suivi)),
+                // (26 déc.) LE RETRAIT PROUVÉ de CET achat (src/achats/achatsRetires.js) : SES n° de suivi chez le transporteur ou dans son
+                // e-mail, la règle des retraits (`txFinis`), SON toucher « Retiré » ; la date quand elle est lue. null = pas prouvé.
+                retrait: st.step === 0 || st.retour || st.nonRetire ? null : preuveDuRetrait({ suivis: [su, ...suivisAchat(o, indexSuivisAchats)].map(normaliserSuivi).filter(Boolean), fins: finsSuivis, transp: transpMap, emails: retraitsEmail,
+                  fini: !!(pickupUnion.txFinis && pickupUnion.txFinis.has(tx)), clic: pickupDone[tx] || null, collecte: retraitsCoches, livraison: (e && e.livraison) || '' }),
+                pretVinted: (() => { const x = pickupUnion.pretsVinted.prets.find((p) => p.tx === tx); return x ? { compte: x.compte, dejaVu: !!x.dejaVu, luMs: x.luMs || null, arriveeMs: x.arriveeMs || null, lieu: x.lieu || '' } : null; })(),   // « Prêts, d'après Vinted »
+                periode: (e && e.periode) || null,   // l'arrivée écrite par Vinted (« 28 déc. - 30 déc. »), dite telle quelle
                 estimee: (e && e.estimee) || null,   // (9 déc., v4 10) l'arrivée LUE (AAAA-MM-JJ, src/relaisPrevision.js) : « Arrivent demain », jamais devinée
                 transporteur: ls && ls.nom ? { cle: car, nom: ls.nom, logo: ls.logo, cleStat: trA.cleStat } : trA.dit ? { cle: trA.cle || car, nom: trA.nom, logo: trA.cle ? <LogoTransporteur cle={trA.cle} taille={18}/> : <LogoInconnu taille={18}/>, cleStat: trA.cleStat }
                   : trC && trC.cle && trC.nom ? { cle: trC.cle, nom: trC.nom, logo: <LogoTransporteur cle={trC.cle} taille={18}/> }
@@ -26354,7 +26401,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // (13 nov., lot 7) LE NOM DES PAIRES qui attendent (l'achat relié par IDENTITÉ, `commandeRetrait`, ou
           // l'article que l'e-mail de CE colis nomme) : la ligne de la case les dit, deux au plus. Sans identité,
           // un colis n'a pas de nom ici (« Colis Mondial Relay » se lit dans Colis) — jamais un nom deviné (§5).
-          const nomsRet = [...(pickupUnion.emailList||[]).map(t=>titreDuColis(commandeRetrait(t), t.artTitle)), ...(pickupUnion.extra||[]).map(o=>titreDuColis(o, ''))];
+          const nomsRet = [...(pickupUnion.emailList||[]).map(t=>titreDuColis(commandeRetrait(t), t.artTitle)), ...(pickupUnion.extra||[]).map(o=>titreDuColis(o, '')), ...pickupUnion.pretsVinted.prets.filter((x) => x.compte).map((x) => titreDuColis(x.o, ''))];
           tuiles.retirer = { n: pickupCount, sub, alerte: hd>0, noms: nomsRet.filter(Boolean) };
         }
         // (29 oct.) Les achats « au point relais » en cours de vérification (peut-
@@ -31028,7 +31075,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               const lectureV = { complet: luV && !buys.loading && koV === 0, enCours: !!buys.loading, nLus: luV ? buysBase.length : 0, comptesKo: koV };
               return <><MentorRecuFiche lignes={lignesP}/><ArriveAFiche lignes={lignesP} Icon={Icon}/><AchatsVitrine owner={String((AUTH.user && AUTH.user.id) || '')} lecture={lectureV} retoursLitiges={baseKO ? null : retoursLitigesAchats} mois={{ libelle: libMois, montant: montantV, auMoins: partielV, n: nPaires }} lignes={lignesP} aRelier={aRelierV} liens={liensAchats} onRelierAchat={(id) => setRelierDepuis({ tx: String(id) })} aucunAchat={!!(buys && buys.items && !buys.error && buysBase.length === 0 && !buys.items.length)}
                 onOuvrir={ouvrirA} Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async"/>} Icon={Icon} ordi={!!ordiAchats}
-                onRelier={() => ouvrirGlisser()}
+                onRelier={() => ouvrirGlisser()} onRetirePret={(l) => { if (!l || !l.o) return; poserDureeProchainGeste(6000); sansAtelier.current = true; try { markPickupDone(l.o); } finally { sansAtelier.current = false; } }}
                 onAjouter={() => { try { window.dispatchEvent(new Event('vrm:v2-ajouter-achat')); } catch (_) {} }}
                 onPoints={baseKO || achatsVidePur ? null : () => { try { window.dispatchEvent(new Event('vrm:points-relais-ouvrir')); } catch (_) {} }}
                 txHors={annulesRetoursD && !baseKO ? new Set(annulesRetoursD.lignes.map((l) => l.tx)) : null}
@@ -33820,7 +33867,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 {notes.retirer && !(designV2 && colisDans === 'achats') ? <p className="vrm-colis-note" data-cc-note="retirer">{notes.retirer}</p> : null}
                 {/* (9 nov., lot AD) Le MODE RELAIS : au comptoir, chaque code en très grand, un par écran. */}
                 {/* (21 nov.) Achats natif : plus de pilule « Mode relais » — toucher le code d'un colis l'ouvre en plein écran (le même geste). */}
-                {!(designV2 && colisDans === 'achats') && (chRet.filtre ? (chRet.n || 0) : pickupUnion.total) > 0 ? <div className="vrm-pas-a-pas-rangee" data-cc-relais=""><Bouton variante="secondaire" icone="qr" data-relais-ouvrir={pickupUnion.total} onClick={() => setRelaisOuvert(true)} style={{ minHeight: 44 }}>Mode relais</Bouton></div> : null}
+                {!(designV2 && colisDans === 'achats') && (chRet.filtre ? (chRet.prets || 0) : pickupUnion.prets) > 0 ? <div className="vrm-pas-a-pas-rangee" data-cc-relais=""><Bouton variante="secondaire" icone="qr" data-relais-ouvrir={pickupUnion.prets} onClick={() => setRelaisOuvert(true)} style={{ minHeight: 44 }}>Mode relais</Bouton></div> : null}
                 {(() => { // (9 nov., Julien : « le statut doit être regardé très souvent ») QUAND le suivi a été lu chez
                   // le transporteur pour la dernière fois (la plus récente lecture réussie, `lu` des lignes `transp_`) —
                   // discret, une ligne ; rien lu ⇒ rien dit (jamais « à l'instant » inventé).
@@ -33914,10 +33961,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                           return { etat: e ? (e.ouvert ? 'ouvert' : 'ferme') : '', phrase: phraseOuverture(e) || (e ? '' : texteHoraires(h)), jour }; },
                         // (24 nov., retrait-parfait) Au comptoir : « Retiré » sur SON toucher = le geste d'avant (`retirerRelais` : markCollected /
                         // markPickupDone, annulable — il rend l'identifiant du geste), « Annuler », et « Détails » = la feuille d'avant (openQrView).
-                        retirer: (x) => retirerRelais(x),
+                        // (26 déc.) Glissé sur sa carte : « Annuler » 6 s, et l'atelier d'arrivée ne s'ouvre pas par-dessus la liste (l'achat attend dans Ma journée).
+                        retirer: (x) => { poserDureeProchainGeste(6000); if (window.__vrmComptoir) return retirerRelais(x); sansAtelier.current = true; try { return retirerRelais(x); } finally { sansAtelier.current = false; } }, retirerTous: (xs) => retirerTousRelais(xs),
+                        // (26 déc.) Après « Retiré » : la commande sur Vinted (tout est bon, un problème) et l'atelier (mettre en vente), seulement pour un achat RELIÉ.
+                        apresRetrait: (x) => { const t = (x && x.src && x.src.t) || null, o = (x && x.src && x.src.o) || (t ? commandeRetrait(t) : null); if (!o) return null;
+                          return { lien: lienConv(o) || '', vendre: () => { retraitsANumeroter.current = retraitsANumeroter.current.filter((e) => String(e.tx) !== String(o.transaction_id)); ouvrirAtelierArrivee([entreeAvecPaye(o)]); } }; },
                         annuler: (id) => { try { _gestes.annuler(id); } catch (_) {} },
                         details: (x) => { const t = (x.src && x.src.t) || null, o = (x.src && x.src.o) || null; if (!t && !o) return null;
                           return () => openQrView(t ? (x.code && codeRetrait(t.code) !== x.code ? { ...t, code: x.code } : t) : ligneRetraitVinted(o)); },
+                        pointsVinted, entetes: sbAuth,   // (26 déc.) « Voir l'e-mail » d'un colis sans code lu (src/VoirEmailColis.jsx)
                         qrSrc: (x) => { const t = (x.src && x.src.t) || null; return t ? qrVivant(t) : ''; },
                         enGrand: (x) => { const f = qrRetrait(x); if (f) return f; const t = (x.src && x.src.t) || null, o = (x.src && x.src.o) || null;
                           if (!x.code) return null; return () => openQrView(t ? (codeRetrait(t.code) !== x.code ? { ...t, code: x.code } : t) : ligneRetraitVinted(o)); } };
