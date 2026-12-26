@@ -170,6 +170,15 @@ export function chaleur(V) {
   return { grille: G, n, sansHeure, max: Math.max(0, ...G.flat()), fort };
 }
 
+// LE JOUR DE LA SEMAINE : chaque vente dans SON jour (la date suffit, l'heure n'est pas demandée).
+export function semaineVentes(V) {
+  if (!Array.isArray(V)) return null;
+  const jours = Array.from({ length: 7 }, (_, j) => ({ j, n: 0, c: 0 })); let n = 0;
+  for (const l of V) { if (!valide(l)) continue; const d = jours[(new Date(l.ts).getDay() + 6) % 7]; d.n += 1; d.c += cents(l.eur); n += 1; }
+  const T = jours.slice().sort((x, y) => y.n - x.n);
+  return { jours, n, fort: n >= MIN_PHRASE && T[0].n > T[1].n ? T[0] : null };
+}
+
 // ── HISTOGRAMMES : LE PRIX DE VENTE, LE DÉLAI DE VENTE ──────────────────────
 export const BORNES_PRIX = [0, 10, 20, 30, 40, 50, 75, 100, 150, 200, Infinity];
 export const BORNES_DELAI = [0, 1, 3, 7, 14, 30, 60, 90, Infinity];

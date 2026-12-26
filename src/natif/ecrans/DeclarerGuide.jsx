@@ -21,6 +21,9 @@ import { BoutonBlanc, Lab } from '../v4.jsx';
 import { ListeGroupee, LigneListe, IconeV3 } from '../v3.jsx';
 import { MarqueSite } from '../../plateformes/MarqueSite.jsx';   // (17 déc.) la tuile du logo, celle de « Mes sites » (contraste 3:1 au minimum, banc declarer-guide)
 import { cx } from '../outils.js';
+import { nombre, date as dateLoc } from '../../i18n/index.js';
+import { Colonnes, Barres, LectureCtx, Legende } from '../../graphes/pieces.jsx';
+import '../../graphes/graphes.css';
 
 const NOM_SITE = { Vinted: 'Vinted', eBay: 'eBay', Leboncoin: 'Leboncoin', Vestiaire: 'Vestiaire Collective' };
 const LOGO_SITE = { Vinted: 'vinted', eBay: 'ebay', Leboncoin: 'leboncoin', Vestiaire: 'vestiaire' };
@@ -80,6 +83,44 @@ function Plus({ D }) {
   </>;
 }
 
+// ── LE TABLEAU DE L'ANNÉE (26 déc.) : la disposition de la Comptabilité de l'extension. Des nombres reçus tels quels, aucun calcul de règle. ──
+const court = (v) => (Math.abs(v) >= 1000 ? `${nombre(v / 1000, { maximumFractionDigits: 1 })}\u00a0k€` : `${nombre(v, { maximumFractionDigits: 0 })}\u00a0€`);
+function CadreT({ titre, droite = null, classe = '', attrs = null, children }) {
+  return <section className={cx('gx-carte n-dg-cadre', classe)} {...(attrs || {})}><header className="n-dg-cadre-tete"><h3>{titre}</h3>{droite}</header>{children}</section>;
+}
+function AnneeRecue({ T, montant }) {
+  const [an, setAn] = React.useState(T.an), [lu, setLu] = React.useState('');
+  const M = T.annees[an] || [], P = T.annees[an - 1] || null, som = (L) => (L ? L.reduce((s, m) => s + (m.c || 0), 0) : 0), tot = som(M), part = M.some((m) => m.partiel), eur = (c) => montant(c / 100), nomM = (m) => dateLoc(new Date(m.ym + '-15T12:00'), { month: 'long', year: 'numeric' });
+  const connu = M.some((m) => m.c != null), prec = P && som(P) > 0;
+  return <CadreT titre={tr('dg.t.recu', { a: String(an) })} classe="is-large" attrs={{ 'data-dg-annee-recue': connu ? String(tot) : '' }}
+    droite={<span className="gx-seg">{[T.an, T.an - 1].map((a) => <button key={a} type="button" className="gx-choix" aria-pressed={a === an ? 'true' : 'false'} onClick={() => { setAn(a); setLu(''); }}>{a}</button>)}</span>}>
+    <p className="gx-val" aria-live="polite">{lu ? <span className="gx-lu">{lu}</span> : <><b>{connu && tot > 0 ? eur(tot) : '—'}</b>{part ? <span className="gx-couv">{tr('gx.partielC')}</span> : null}</>}</p>
+    <LectureCtx.Provider value={setLu}><Colonnes h={250} aria={tr('dg.t.recu', { a: String(an) })} court={court} groupes={M.map((m, i) => ({ k: m.ym, m, p: prec ? P[i] : null, lib: dateLoc(new Date(2024, i, 1), { month: 'short' }).replace(/\.$/, ''), fort: m.courant, sous: m.declare ? '✓' : '',
+      barres: [...(prec ? [{ k: 'p', v: (P[i].c || 0) / 100, couleur: 'var(--gx-avant)' }] : []), { k: 'c', v: (m.c || 0) / 100, couleur: m.courant ? 'var(--vrm-vif)' : 'var(--gx-doux)', hachure: m.partiel }] }))}
+      lire={(g) => [nomM(g.m), g.m.c == null ? '—' : eur(g.m.c), g.m.declare ? tr('dg.t.declare') : '', g.m.partiel ? tr('gx.partielC') : ''].filter(Boolean).join(' · ')}/></LectureCtx.Provider>
+    <Legende L={[{ k: 'c', nom: String(an), couleur: 'var(--gx-doux)' }, ...(prec ? [{ k: 'p', nom: `${an - 1} · ${eur(som(P))}`, couleur: 'var(--gx-avant)' }] : []), ...(part ? [{ k: 'h', nom: tr('dg.t.partiel'), couleur: 'repeating-linear-gradient(135deg, var(--gx-doux) 0 2px, transparent 2px 4px)' }] : [])]}/>
+  </CadreT>;
+}
+function Reste({ T, montant }) {
+  const R = T.reste, C = (v) => Math.round(Number(v || 0) * 100), eur = (c) => `${c < 0 ? '−' : ''}${montant(Math.abs(c) / 100)}`, titre = tr('dg.t.reste', { a: String(T.an) });
+  const prix = R && R.n > R.nCout ? <button type="button" className="gx-choix" onClick={T.onPrix} data-dg-prix="">{tr('dg.t.prix', { k: nombre(R.nCout), n: nombre(R.n) })}</button> : null;
+  if (!R || R.valeur == null || R.base == null) return <CadreT titre={titre} classe="is-reste" droite={prix}><p className="gx-val"><b>—</b></p></CadreT>;
+  const ca = C(R.ca), base = C(R.base), fin = C(R.valeur), L = [{ k: 'recu', t: tr('dg.t.recuC'), v: ca, sous: tr('dg.site.ventes', { n: R.n }), a: 0, b: ca }];
+  let x = ca; const moins = (k, t, v, sous = '') => { if (!(v > 0)) return; L.push({ k, t, v: -v, sous, a: x - v, b: x }); x -= v; };
+  moins('sans', tr('dg.t.sansPrix'), ca - base, tr('dg.site.ventes', { n: R.n - R.nCout })); moins('achats', tr('dg.t.achats'), C(R.cout));
+  // Les retraits détaillés ne sont montrés que s'ils retombent, au centime, sur LE montant affiché ; sinon une seule ligne les réunit.
+  const det = [C(R.frais), C(R.charges), C(R.cotis)], juste = Math.abs(base - C(R.cout) - det.reduce((s, v) => s + v, 0) - fin) <= 1;
+  if (juste) { moins('frais', tr('dg.t.frais'), det[0]); moins('depenses', tr('dg.t.depenses'), det[1]); moins('cotis', tr('dg.t.cotis'), det[2]); } else moins('autres', tr('dg.t.autres'), base - C(R.cout) - fin);
+  L.push({ k: 'reste', t: tr('dg.t.resteC'), v: fin, a: Math.min(0, fin), b: Math.max(0, fin) });
+  const mx = Math.max(1, ca), p = (c) => `${Math.max(0, Math.min(100, (c / mx) * 100))}%`;
+  return <CadreT titre={titre} classe="is-reste" droite={prix} attrs={{ 'data-dg-reste': String(fin) }}><ul className="gx-reste">{L.map((l) => <li key={l.k} data-r={l.k}><span>{l.t}{l.sous ? <small>{l.sous}</small> : null}</span><i aria-hidden="true"><u style={{ left: p(l.a), width: p(l.b - l.a) }}/></i><b>{eur(l.v)}</b></li>)}</ul></CadreT>;
+}
+function Seuils({ T, montant }) {
+  const S = T.seuils; if (!S) return null;
+  const rond = (v) => montant(v).replace(/[.,]\d\d(?=\s*€|\u00a0€|\u202f€)/, ''), l = (k, q) => ({ k, nom: tr('dg.t.' + k), v: Math.min(100, Math.max(0, q.pct || 0)), ecrit: `${nombre(q.pct || 0, { maximumFractionDigits: 1 })}\u00a0%`, sous: `${rond(S.ca)} / ${rond(q.max)}${S.partiel ? ' · ' + tr('gx.partielC') : ''}` });
+  return <CadreT titre={tr('dg.t.seuils', { a: String(S.an) })} classe="is-seuils" attrs={{ 'data-dg-seuils': '' }}><Barres aria={tr('dg.t.seuils', { a: String(S.an) })} max={100} L={[l('plafond', S.plafond), l('tva', S.tva)]}/></CadreT>;
+}
+
 export default function DeclarerGuide({ D, montant }) {
   const [copie, setCopie] = React.useState(false);
   const [sitesOuverts, setSitesOuverts] = React.useState(false);
@@ -92,10 +133,12 @@ export default function DeclarerGuide({ D, montant }) {
   const manque = Array.isArray(D.manque) ? D.manque : [];
   const sites = Array.isArray(D.sites) ? D.sites : [];
   const copier = async () => { if (D.copier && (await D.copier.faire())) setCopie(true); };
+  const T = D.tableau || null, declares = T ? (D.historique || []).filter((h) => h.ym.slice(0, 4) === String(T.an)).reduce((t, h) => t + Math.round((h.ca || 0) * 100), 0) : 0;
   let n = 0;
   const num = () => { n += 1; return n; };
   return (
     <div className="n-dg" data-dg={D.etat} data-prevision-ca-v4={cts(D.ca)} data-arg-partiel={D.partiel ? '1' : undefined} {...(D.racine || {})}>
+      <div className="n-dg-tableau gx"><div className="n-dg-cadre is-declarer">
       {/* La période et sa date limite, une ligne. */}
       <header className="n-dg-periode" data-dg-periode={D.yms ? D.yms.join(',') : ''}>
         <p className="n-dg-periode-nom">{D.periodeTitre}</p>
@@ -147,22 +190,6 @@ export default function DeclarerGuide({ D, montant }) {
         </> : null}
       </Etape>
 
-      {/* 2 · CE QUI MANQUE — absente quand rien ne manque. */}
-      {manque.length ? (
-        <Etape n={num()} cle="manque" titre={tr('dg.e2.titre')} phrase={tr('dg.e2.phrase')} pourquoi={tr('dg.e2.pq')} attrs={{ 'data-urssaf-manque': String(manque.length) }}>
-          <ul className="n-dg-manques">
-            {manque.map((m) => (
-              <li key={m.cle} className="n-dg-manque" {...(m.attrs || {})}>
-                <span className="n-dg-manque-txt"><b>{m.titre}</b>{m.sous ? <small>{m.sous}</small> : null}</span>
-                {m.geste ? (m.geste.href
-                  ? <a className="sb-touche n-dg-touche" href={m.geste.href} target="_blank" rel="noopener noreferrer" data-dg-geste={m.cle}>{m.geste.libelle}</a>
-                  : <button type="button" className="sb-touche n-dg-touche" onClick={m.geste.onClick} data-dg-geste={m.cle}>{m.geste.libelle}</button>) : null}
-              </li>
-            ))}
-          </ul>
-        </Etape>
-      ) : null}
-
       {/* 3 · LES COTISATIONS ESTIMÉES */}
       <Etape n={num()} cle="cotis" titre={tr('dg.e3.titre')} phrase={tr('dg.e3.phrase')} pourquoi={D.pqCotis}>
         <div className="n-dg-ligne-cotis" data-dg-cotis={cts(D.cotis)}>
@@ -184,12 +211,35 @@ export default function DeclarerGuide({ D, montant }) {
         {D.confirme && !confTete ? <p className="n-dg-confirme" data-dg-confirme={D.confirme.ym}><IconeV3 nom="coche" taille={16}/><span>{D.confirme.texte}</span></p> : null}
         {D.declarer ? <div className="n-dg-geste"><BoutonBlanc icone={<IconeV3 nom="coche" taille={18}/>} onClick={D.declarer.onClick}
           attrs={{ 'data-dg-declare': D.declarer.ym, 'data-urssaf-cest-declare': D.declarer.ym, 'data-fu-geste': '' }}>{D.declarer.libelle}</BoutonBlanc></div> : null}
-        {Array.isArray(D.historique) && D.historique.length ? <ul className="n-dg-hist" data-dg-historique={String(D.historique.length)}>
-          {D.historique.map((h) => <li key={h.ym} data-dg-hist={h.ym}><span>{h.libelle}</span><span className="n-dg-hist-val">{h.ca == null ? '—' : montant(h.ca)}</span><span className="n-dg-hist-coche" aria-hidden="true"><IconeV3 nom="coche" taille={14}/></span></li>)}
-        </ul> : null}
       </Etape>
 
-      <Plus D={D}/>
+      </div>
+      <CadreT titre={tr('dg.t.declarations')} classe="is-declarations" droite={T && declares > 0 ? <span className="gx-couv">{tr('dg.t.declares', { m: montant(declares / 100), a: String(T.an) })}</span> : null}>
+        {Array.isArray(D.historique) && D.historique.length ? <ul className="n-dg-hist" data-dg-historique={String(D.historique.length)}>
+          {D.historique.map((h) => <li key={h.ym} data-dg-hist={h.ym}><span>{h.libelle}</span><span className="n-dg-hist-val">{h.ca == null ? '—' : montant(h.ca)}</span><span className="n-dg-hist-coche" aria-hidden="true"><IconeV3 nom="coche" taille={14}/></span></li>)}
+        </ul> : <p className="gx-val"><span className="gx-couv">{tr('dg.t.aucune')}</span></p>}
+      </CadreT>
+      {T ? <AnneeRecue T={T} montant={montant}/> : null}
+      {T ? <Reste T={T} montant={montant}/> : null}
+      {T ? <Seuils T={T} montant={montant}/> : null}
+      {/* 2 · CE QUI MANQUE — absente quand rien ne manque. */}
+      {manque.length ? (
+        <Etape n={num()} cle="manque" titre={tr('dg.e2.titre')} phrase={tr('dg.e2.phrase')} pourquoi={tr('dg.e2.pq')} attrs={{ 'data-urssaf-manque': String(manque.length) }}>
+          <ul className="n-dg-manques">
+            {manque.map((m) => (
+              <li key={m.cle} className="n-dg-manque" {...(m.attrs || {})}>
+                <span className="n-dg-manque-txt"><b>{m.titre}</b>{m.sous ? <small>{m.sous}</small> : null}</span>
+                {m.geste ? (m.geste.href
+                  ? <a className="sb-touche n-dg-touche" href={m.geste.href} target="_blank" rel="noopener noreferrer" data-dg-geste={m.cle}>{m.geste.libelle}</a>
+                  : <button type="button" className="sb-touche n-dg-touche" onClick={m.geste.onClick} data-dg-geste={m.cle}>{m.geste.libelle}</button>) : null}
+              </li>
+            ))}
+          </ul>
+        </Etape>
+      ) : null}
+
+      <div className="n-dg-docs"><Plus D={D}/></div>
+      </div>
     </div>
   );
 }

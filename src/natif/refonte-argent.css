@@ -584,7 +584,21 @@
   .vrm-main .n-v4a-haut .n-v4a-b-graphe { grid-column: 1 !important; grid-row: 2 / span 2 !important; margin: 0 !important; min-width: 0 !important; align-self: stretch !important; }
   .vrm-main .n-v4a-haut .n-v4a-b-avenir { grid-column: 2 !important; grid-row: 2 !important; margin: 0 !important; min-width: 0 !important; }
   .vrm-main .n-v4a-haut .n-v4a-b-site { grid-column: 2 !important; grid-row: 3 !important; margin: 0 !important; min-width: 0 !important; }
-  .vrm-main .n-v4a-haut { grid-template-rows: auto auto 1fr !important; }
+  /* (26 déc., Julien : « applique exactement ça ») Le grand graphique, sa liste, LA GRILLE ; puis les chiffres du mois et leurs détails : à gauche
+     les jours, à droite à venir · ce qui sort · annulées ; les comptes dessous, sur toute la largeur. Les parts en teintes de l'accent. */
+  .vrm-main .n-v4a-vue { display: flex !important; flex-direction: column !important; }
+  .vrm-main .n-v4a-vue > * { order: 0; width: 100% !important; box-sizing: border-box !important; }
+  .vrm-main .n-v4a-vue > .n-v4a-choix { width: auto !important; }
+  .vrm-main .n-v4a-vue > .n-v4a-gx.is-bas { order: 1; margin: 0 0 16px !important; }
+  .vrm-main .n-v4a-vue > .n-v4a-haut { order: 2; grid-template-rows: auto auto auto 1fr auto !important; }
+  .vrm-main .n-v4a-haut .n-v4a-b-graphe { grid-row: 2 / 5 !important; }
+  .vrm-main .n-v4a-haut .n-v4a-b-sorties { grid-column: 2 !important; grid-row: 3 !important; }
+  .vrm-main .n-v4a-haut .n-v4a-b-annulees { grid-column: 2 !important; grid-row: 4 !important; align-self: start !important; }
+  .vrm-main .n-v4a-haut .n-v4a-b-site { grid-column: 1 / -1 !important; grid-row: 5 !important; }
+  .vrm-main .n-v4a-b-site .n-v4a-ps { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)) !important; }
+  .vrm-main .n-v4a-b-site .n-v4a-ps > :not(.n-v4a-ps-r) { grid-column: 1 / -1 !important; }
+  .vrm-main .n-v4a-b-site .n-v4a-ps-r { border: 0 !important; }
+  .vrm-main .n-v4a-b-site .n-v4a-ps-marge > i { background: var(--vrm-vif, #5EC8CF) !important; }
   .vrm-main .n-v4a-gr-tete { margin: 0 !important; padding: 0 !important; }
   .vrm-main .n-v4a-tete2 .n-v4-r > b [data-v4-tiret] { font: inherit !important; }
 
@@ -612,8 +626,10 @@
 
   /* Résumé : l'en-tête d'un groupe et ses cartes, au même pas. */
   .vrm-main .argan-carte { display: block !important; }
-  .vrm-main .argan-carte > .argan-ligne { margin: 0 !important; }
-  .vrm-main .argan-carte > .argan-chiffre { margin: 2px 0 !important; min-height: 0 !important; display: block !important; }
+  .vrm-main .argan .argan-carte[data-argan-vide-carte] { padding: 0 16px !important; }
+  .vrm-main .argan .argan-carte[data-argan-vide-carte="ouverte"] { padding-bottom: 12px !important; }
+  .vrm-main .argan-corps > .argan-ligne { margin: 0 !important; }
+  .vrm-main .argan-corps > .argan-chiffre { margin: 2px 0 !important; min-height: 0 !important; display: block !important; }
   .vrm-main .argan-axes { display: inline-flex !important; gap: 2px !important; padding: 2px !important; margin: 10px 0 6px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; }
   .vrm-main .argan-axe { padding: 0 12px !important; border: 0 !important; border-radius: 6px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t2) !important; font: 500 13px/18px var(--n-police) !important; }
   .vrm-main .argan-axe:hover { color: var(--ro-t) !important; }
@@ -941,8 +957,8 @@
   .vrm-main .os-cr-axes { height: auto !important; min-height: 0 !important; overflow: visible !important; }
   .vrm-main .os-cr-axes .n-segmente { flex-wrap: wrap !important; height: auto !important; max-width: 100% !important; overflow: visible !important; box-sizing: border-box !important; }
   .vrm-main .n-v4a-b-graphe[data-arg-graphe-rien] .n-v4a-gr-plot { background: transparent !important; }
-  .vrm-main .vrm-cl .vrm-cl-barre { background: color-mix(in srgb, var(--ro-c1) 55%, var(--ro-page)) !important; }
-  .vrm-main .vrm-cl .vrm-cl-col[data-max] .vrm-cl-barre { background: var(--ro-c1) !important; }
+  .vrm-main .vrm-cl .vrm-cl-barre { background: color-mix(in srgb, var(--vrm-vif, #5EC8CF) 55%, var(--ro-page)) !important; }
+  .vrm-main .vrm-cl .vrm-cl-col[data-max] .vrm-cl-barre { background: var(--vrm-vif, #5EC8CF) !important; }
   .vrm-main .vrm-cl .vrm-cl-val { white-space: nowrap !important; letter-spacing: -.2px !important; font: 500 10.5px/16px var(--n-police) !important; }
   .vrm-main .vrm-cl .vrm-cl-ca, .vrm-main .vrm-cl .vrm-cl-meilleur { margin-left: 0 !important; padding-left: 0 !important; }
   .vrm-main .n-sa .n-sa-barre > i { background: var(--ro-c2) !important; }
@@ -952,4 +968,8 @@
     .vrm-main [data-espace="argent"] :is(.n-segmente-choix, .argan-periode, .argan-puce, .vrm-stats-sous-nav > .vrm-seg-cadre .vrm-seg-btn, [data-fac-zones] .vrm-seg-btn) { height: 30px !important; min-height: 30px !important; }
   }
 }
+}
+/* (26 déc.) Dans Argent, une part se lit à sa teinte d'accent, jamais à un arc-en-ciel : la palette de l'écran entier en dégradés de teal. */
+@layer vrm-ordi {
+  html:root:root:root .vrm-argent-partie, html:root:root:root .vrm-statistiques-premium { --ro-c1: var(--vrm-vif) !important; --ro-c2: color-mix(in srgb, var(--vrm-vif) 68%, var(--ro-page)) !important; --ro-c3: color-mix(in srgb, var(--vrm-vif) 50%, var(--ro-page)) !important; --ro-c4: color-mix(in srgb, var(--vrm-vif) 38%, var(--ro-page)) !important; --ro-c5: color-mix(in srgb, var(--vrm-vif) 28%, var(--ro-page)) !important; --ro-c6: var(--ro-cn) !important; }
 }
