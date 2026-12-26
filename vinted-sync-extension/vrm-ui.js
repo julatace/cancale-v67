@@ -791,7 +791,7 @@
     pg9_utilise: { fr: "Utilisé", en: "Used", es: "Usado", it: "Usato", de: "Verbraucht" },
     pg9_q_ia: { fr: "Annonces IA ce mois", en: "AI listings this month", es: "Anuncios con IA este mes", it: "Annunci IA questo mese", de: "KI-Anzeigen diesen Monat" },
     pg9_q_comptes: { fr: "Comptes Vinted", en: "Vinted accounts", es: "Cuentas de Vinted", it: "Account Vinted", de: "Vinted-Konten" },
-    pg9_mails_app: { fr: "Relier et trier mes e-mails", en: "Link and sort my emails", es: "Vincular y ordenar mis correos", it: "Collega e ordina le mie e-mail", de: "E-Mails verbinden und sortieren" },
+    ann9_prix: { fr: "Changer le prix", en: "Change the price", es: "Cambiar el precio", it: "Cambia il prezzo", de: "Preis ändern" },
     v6_parrainage: { fr: "Parrainage", en: "Referrals", es: "Recomendar", it: "Inviti", de: "Empfehlen" },
     fo9_photos: { fr: "Photos", en: "Photos", es: "Fotos", it: "Foto", de: "Fotos" },
     fo9_photo_n: { fr: "Photo {n}", en: "Photo {n}", es: "Foto {n}", it: "Foto {n}", de: "Foto {n}" },

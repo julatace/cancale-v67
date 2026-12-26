@@ -3,7 +3,7 @@
 //  fond aux données INVENTÉES, en Starter, en Pro, offre pas lue, au téléphone :
 //   · chaque onglet ouvre un écran non vide, à SON titre ; tous les réglages d'avant restent atteignables ;
 //   · Starter : les quatre onglets de Gestion ⇒ les offres, Pro choisi, le sujet dit ; aucun paiement ; « Fermer » ramène où l'on était ;
-//   · la case de chaque article (liste, grille, fiche) : vide et touchable en Starter, le numéro ou le geste de l'app en Pro.
+//   · la case de chaque article (liste, grille, fiche) : un cadenas, touchable, en Starter, le numéro ou le geste de l'app en Pro.
 //  node scripts/bancs/ext-colonne.cjs    PLANS=extension,pro,passu,tel    --prouve : chaque mutation ⇒ rouge
 'use strict';
 const path = require('path'), fs = require('fs'), { spawnSync } = require('child_process');
@@ -23,10 +23,10 @@ if (process.argv.includes('--prouve')) {
 const { chromium } = require('playwright');
 let BADGE = lire('vrm-badge.js'); if (process.env.MUTATION) { const [a, b] = MUTATIONS[process.env.MUTATION]; if (BADGE.split(a).length !== 2) { console.log('mutation introuvable'); process.exit(2); } BADGE = BADGE.replace(a, () => b); }
 const GP = fs.readFileSync(path.join(__dirname, 'grand-panneau.cjs'), 'utf8');
-const { ouvrir, LISTES } = new Function('require', 'BADGE', 'UI', 'LOGO', GP.slice(GP.indexOf('const MIN = 60000'), GP.indexOf('const lire = (pg)')) + '\nreturn { ouvrir, LISTES };')(require('module').createRequire(path.join(__dirname, 'x.cjs')), BADGE, ['vrm-ui.js', 'vrm-vrac-regles.js', 'vrm-annonce-form.js', 'vrm-vrac.js', 'vrm-parrainage.js', 'vrm-pages.js', 'vrm-accueil.js'].filter(existe).map(lire).join('\n'), fs.readFileSync(path.join(EXT, 'logo-vrm-96.png')));
+const { ouvrir, LISTES } = new Function('require', 'BADGE', 'UI', 'LOGO', GP.slice(GP.indexOf('const MIN = 60000'), GP.indexOf('const lire = (pg)')) + '\nreturn { ouvrir, LISTES };')(require('module').createRequire(path.join(__dirname, 'x.cjs')), BADGE, ['vrm-ui.js', 'vrm-vrac-regles.js', 'vrm-annonce-form.js', 'vrm-vrac.js', 'vrm-parrainage.js', 'vrm-pages.js', 'vrm-cloud.js', 'vrm-accueil.js'].filter(existe).map(lire).join('\n'), fs.readFileSync(path.join(EXT, 'logo-vrm-96.png')));
 let rouges = 0; const ok = (c, m, d) => { if (!c) rouges++; console.log(`${c ? '✅' : '❌'} ${m}${c || d === undefined ? '' : ' — ' + JSON.stringify(d).slice(0, 300)}`); };
-const GESTION = ['statistiques', 'comptabilite', 'stock', 'acheteurs'], RACCOURCIS = new Set(['republier', 'bordereaux', 'retirer', 'offres', 'aide']);
-const ORDRE = ['accueil', 'activite', 'emails', 'annonces', 'publier', 'republier', 'ventes', 'bordereaux', 'achats', 'retirer', 'messages', 'offres', 'favoris', 'automatisations', ...GESTION, 'moncompte', 'abonnement', 'parrainage', 'parametres', 'aide'];
+const GESTION = ['statistiques', 'comptabilite', 'stock', 'acheteurs'], RACCOURCIS = new Set(['bordereaux', 'retirer', 'offres', 'aide']);
+const ORDRE = ['accueil', 'activite', 'emails', 'annonces', 'cloud', 'ventes', 'bordereaux', 'achats', 'retirer', 'messages', 'offres', 'favoris', 'automatisations', ...GESTION, 'moncompte', 'abonnement', 'parrainage', 'parametres', 'aide'];
 const REGLAGES = ['pausetout', 'vacances', 'cadence', 'gardeprix', 'aide', 'methode', 'appris', 'sauvegarde', 'affichage', 'details', 'premierspas'];
 function fauxFond(plan) {
   const a = window.chrome.runtime.sendMessage, T = Date.now(), pro = plan === 'pro'; window.__env = [];
@@ -40,6 +40,8 @@ function fauxFond(plan) {
       if (m.action === 'accueilChiffres') r = pro ? { ok: true, ia: { reste: 20, total: 25 }, benefice: { n: 26, ca: 1684.5, avant: { n: 20, ca: 1500 }, nCout: 21, net: 612.4, jours: [{ j: '25/12', ca: 40, net: 10 }, { j: '26/12', ca: 70, net: 22 }] } } : { ok: true, ia: { reste: 7, total: 10 } };
       if (m.action === 'comptaChiffres') r = { ok: true, compta: { at: T, aDater: 2, mois: [{ ym: '2026-12', ca: 1284.5, partiel: true }, { ym: '2026-11', ca: null, partiel: true }] } };
       if (m.action === 'parrainageEtat') r = { ok: false };
+      if (m.action === 'cloudVue') r = { ok: true, uid: '111', n: { total: 3, 'en-ligne': 1, vendue: 1, absente: 1, revenue: 0, republiee: 0 }, lignes: [['5001', 'en-ligne', null], ['5002', 'vendue', 'auto'], ['5003', 'absente', 'main']].map(([id, etat, voie]) => ({ id, etat, voie, titre: 'Article ' + id, prix: 30, marque: '', taille: '', etatArticle: '', photo: '', nPhotos: 2, majLe: T, num: '' })) };
+      if (m.action === 'cloudRemettre') r = m.confirme === true ? { ok: true, etape: 'fait' } : { ok: false, code: 'confirmation' };
       if (m.action === 'offresCompte' && (!m.quoi || m.quoi === 'lire')) r = { ok: true, connecte: true, plan, actif: true, peutGerer: true, statut: 'active', finPeriode: '2027-01-14', paiementOuvert: true, droits: offre.droits, grille: { gratuit: { limites: {} }, extension: G('9,99 € par mois'), pro: G('19,99 € par mois', { compta: true, numerosVrm: true, ia: true }), illimite: G('24,99 € par mois') } };
       cb(r);
     } : undefined);
@@ -93,12 +95,34 @@ function fauxFond(plan) {
           await clic(`[data-ann-vue="${vu}"]`); await w(300);
           const C = await R(() => [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-annonces] li')].map((l) => { const c = l.querySelector('.num5'), x = c && c.getBoundingClientRect(); return c ? { tag: c.tagName, verrou: c.hasAttribute('data-num-verrou'), t: c.textContent.trim(), nom: c.getAttribute('aria-label') || '', svg: !!c.querySelector('svg'), w: Math.round(x.width), h: Math.round(x.height), n: l.querySelectorAll('.num5').length } : null; }));
           ok(C.length > 3 && C.every((c) => c && c.n === 1 && c.w >= 56 && c.h >= 34), `${vu} : une case « N° VRM » par article`, C);
-          if (plan === 'extension') ok(C.filter((c) => c && c.verrou).length === C.length - 1 && C.every((c) => c && (c.verrou ? c.t === '' && !c.svg && c.tag === 'BUTTON' && /Pro/.test(c.nom) : /77/.test(c.t))), `${vu}, Starter : vide, sans numéro ni cadenas ; un N° déjà là reste montré`, C.slice(0, 4));
+          if (plan === 'extension') ok(C.filter((c) => c && c.verrou).length === C.length - 1 && C.every((c) => c && (c.verrou ? c.t === '' && c.svg && c.tag === 'BUTTON' && /Pro/.test(c.nom) : /77/.test(c.t))), `${vu}, Starter : un cadenas, aucun numéro ; un N° déjà là reste montré`, C.slice(0, 4));
           else ok(C.every((c) => c && !c.verrou && c.tag === 'A') && C.filter((c) => /—/.test(c.t)).length === 1, `${vu}, Pro : le numéro, ou « — » et le geste de VRM pour en donner un`, C.slice(0, 5));
         }
         await clic('[data-ann-vue="liste"]'); await w(200); await clic('[data-annonces] li [data-fiche-b]'); await w(300);
         ok(await R((p) => { const c = document.getElementById('vrm-badge').shadowRoot.querySelector('.fiche5 .num5'); return !!c && c.hasAttribute('data-num-verrou') === (p === 'extension'); }, plan), 'la fiche de l’article porte la même case');
-        if (plan === 'extension') { await clic('[data-annonces] li [data-num-verrou]'); await w(350); const v = await vue(); ok(v.feuille && v.feuille.sujet === 'stock' && v.feuille.choisie === 'pro' && /automatiquement par VRM/.test(v.feuille.dit), 'toucher la case vide ⇒ ce qu’on débloque, Pro choisi', v.feuille); await clic('[data-of8-fermer]'); await w(200); }
+        if (plan === 'extension') { await clic('[data-annonces] li [data-num-verrou]'); await w(350); const v = await vue(); ok(v.feuille && v.feuille.sujet === 'stock' && v.feuille.choisie === 'pro' && /automatiquement par VRM/.test(v.feuille.dit), 'toucher la case ⇒ ce qu’on débloque, Pro choisi', v.feuille); await clic('[data-of8-fermer]'); await w(200); }
+      }
+      // LES CADENAS (Starter) ET LE BADGE DE L'OFFRE
+      const badge = await R(() => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector('.pl9'); return b ? b.textContent : ''; });
+      ok(badge === { extension: 'STARTER', pro: 'PRO', passu: '' }[plan], plan === 'passu' ? 'offre pas lue : pas de badge' : 'le badge de l’offre lue au serveur, à côté du logo', badge);
+      for (const [k, n] of [['ventes', 2], ['bordereaux', 1], ['achats', 2], ['messages', 1]]) {
+        await onglet(k); await w(300); const v = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; return [...r.querySelectorAll('.corps6 [data-bande9]')].map((x) => ({ s: x.getAttribute('data-bande9'), t: x.textContent, n: x.querySelectorAll('[data-verrou-case]').length })); });
+        if (plan === 'extension') ok(v.length === 1 && v[0].s === 'verrou' && v[0].n === n && !/\d/.test(v[0].t), `« ${k} », Starter : une bande de ${n} cadenas, aucun chiffre`, v);
+        else ok(!v.some((x) => x.s === 'verrou') && (plan !== 'pro' || k !== 'ventes' || /1\s?684,50/.test(v.map((x) => x.t).join())), `« ${k} », ${plan} : aucun cadenas${k === 'ventes' && plan === 'pro' ? ', le chiffre à la même place' : ''}`, v);
+      }
+      // LES ACTIONS D'ANNONCES ET LE CLOUD
+      if (plan === 'extension') {
+        await onglet('annonces'); await w(200); await clic('[data-act9] summary'); await w(200);
+        const K = await R(() => [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-act9-k]')].map((x) => x.getAttribute('data-act9-k')));
+        ok(['republier', 'modifier', 'publier_brouillons', 'cloud', 'baisser', 'aussi', 'masquer', 'afficher', 'favoris', 'supprimer', 'ouvrir'].every((k) => K.includes(k)), 'Annonces : « Choisir une action » porte toutes les actions', K);
+        await R(() => { window.__env = []; }); await clic('[data-act9-k="supprimer"]'); await w(200);
+        ok(await R(() => { const d = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-act9-dit]'); return !!d && /coche/.test(d.textContent); }) && !(await R(() => window.__env)).some((x) => /upprimer|epub|asquer/.test(x.action || '')), '  rien de coché : elle demande de cocher, rien ne part');
+        await clic('[data-annonces] li [data-ann-sel]'); await w(250); ok(await R(() => !!document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ann-bas]')), '  un article coché : la barre du bas est là');
+        await clic('.cre9'); await w(300); const p = await vue(); ok(p.page === 'publier' && p.actif.join() === 'annonces' && /Créer/.test(p.titre), '« Créer une annonce » ouvre les photos en vrac, dans Annonces', p);
+        await onglet('cloud'); await w(300); const C = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; return [...r.querySelectorAll('[data-cl9]')].map((x) => x.getAttribute('data-etat') + ':' + !!x.querySelector('[data-cl9-remettre]')); });
+        ok(C.join() === 'en-ligne:false,vendue:true,absente:false', 'Cloud : « Remettre en vente » pour la vendue seulement', C);
+        await R(() => { window.__env = []; }); await clic('[data-cl9-remettre]'); await w(150); const avant = (await R(() => window.__env)).filter((x) => x.action === 'cloudRemettre').length; await clic('[data-cl9-oui]'); await w(200);
+        ok(avant === 0 && (await R(() => window.__env)).filter((x) => x.action === 'cloudRemettre' && x.confirme === true).length === 1, '  sur SA confirmation, une fois');
       }
       if (plan === 'extension') {
         await onglet('parametres'); await w(250); const P = await R(() => [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-par-sous-b], [data-auto-groupe]')].map((x) => x.getAttribute('data-par-sous-b') || 'auto:' + x.getAttribute('data-auto-groupe')));
