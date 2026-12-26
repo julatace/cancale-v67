@@ -3042,6 +3042,27 @@ function vrmVerifVisible(sel) {
   .vx6 .nv8 { background: var(--nv9) !important; color: var(--n-fond) !important; border-radius: 999px !important; box-shadow: 0 0 10px 1px color-mix(in srgb, var(--nv9) 55%, transparent) !important; }
   .vx6 .nv8::before { content: none !important; }
   .vx6 .nv8n { background: #FF3B30 !important; color: #FFFFFF !important; }
+  /* Les comptes : une vignette carrée, sa photo ; le compte connecté dans cet onglet est en lumière. */
+  .cpt9-v { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; overflow: hidden; background: color-mix(in srgb, var(--n-encre) 11%, transparent); }
+  .carte[data-grand] .cpt7-r > .cpt9-v { display: grid !important; place-items: center !important; }
+  .carte[data-grand] .compte7 > .cpt9-v { max-width: none !important; }
+  .cpt9-v.pt9 { width: 26px; height: 26px; border-radius: 7px; }
+  .cpt9-v > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cpt9-v > i { font: 600 15px/1 var(--n-police); font-style: normal; color: var(--n-encre); } .cpt9-v.pt9 > i { font-size: 12px; }
+  .acc6 .cpt9 { margin: 0 16px 12px !important; padding: 0 16px 16px !important; border: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; border-radius: 14px !important; background: transparent !important; box-shadow: none !important; }
+  .acc6 .cpt9 > h3 { margin: 0 !important; padding: 14px 0 10px !important; font: 600 15px/22px var(--n-police) !important; color: var(--n-encre) !important; }
+  .cpt9-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; }
+  .cpt9-c { appearance: none; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 14px 8px 12px; border: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); border-radius: 12px; background: transparent; color: var(--n-encre); cursor: pointer; text-align: center; }
+  .cpt9-c:hover { background: color-mix(in srgb, var(--n-encre) 5%, transparent); }
+  .cpt9-c .cpt9-v { width: 60px; height: 60px; border-radius: 14px; margin-bottom: 8px; } .cpt9-c .cpt9-v > i { font-size: 22px; }
+  .cpt9-c b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13.5px/18px var(--n-police); }
+  .cpt9-c small { font: 400 12px/16px var(--n-police); color: var(--n-encre-2); }
+  .cpt9-c[data-ici="oui"] { border-color: var(--nv9); background: color-mix(in srgb, var(--nv9) 8%, transparent); box-shadow: 0 0 16px 0 color-mix(in srgb, var(--nv9) 30%, transparent); }
+  .cpt9-c[data-ici="oui"] small { color: var(--nv9); font-weight: 600; }
+  .cpt7-r[data-ici="oui"] { box-shadow: inset 0 0 0 1.5px var(--nv9) !important; background: color-mix(in srgb, var(--nv9) 8%, transparent) !important; }
+  .cpt7-r[data-ici="oui"] small { color: var(--nv9) !important; font-weight: 600 !important; }
+  .cpt9-c:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  @media (max-width: 760px) { .acc6 .cpt9 { margin: 0 12px 12px !important; padding: 0 12px 12px !important; background: var(--n-carte) !important; border-color: transparent !important; border-radius: 18px !important; } .cpt9-g { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .cpt9-c { padding: 12px 6px 10px; } .cpt9-c .cpt9-v { width: 52px; height: 52px; } }
   /* Une page de réglage : des groupes encadrés, des lignes entières à toucher. */
   .par5[data-par-sous] { padding: 0 8px !important; }
   [data-par-sous] .grp5 { display: flex !important; flex-direction: column !important; margin: 0 0 14px !important; padding: 0 16px !important; border: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; border-radius: 14px !important; background: transparent !important; overflow: hidden !important; }
@@ -3149,7 +3170,7 @@ function vrmVerifVisible(sel) {
     .vx6[data-sous9] .tete6 { flex-wrap: nowrap !important; min-height: 56px !important; align-items: center !important; }
     .vx6[data-sous9] .tete6 h1 { font: 700 17px/24px var(--n-police) !important; }
     .vx6[data-sous9] .compte7 { flex: none !important; padding: 0 4px !important; }
-    .vx6[data-sous9] .compte7 > :is(span, svg) { display: none !important; }
+    .vx6[data-sous9] .compte7 > :is(span:not(.cpt9-v), svg) { display: none !important; }
     .vx6[data-sous9] .tete6 .esp6 { flex: 1 1 0 !important; min-width: 0 !important; }
     .vx6[data-sous9] .tete6 :is(.maj6, .fermer) { flex: none !important; }
     [data-par-sous] .grp5 { background: var(--n-carte) !important; border-color: transparent !important; border-radius: 18px !important; }
@@ -3160,7 +3181,7 @@ function vrmVerifVisible(sel) {
   }
 @media (max-width: 760px) {
   .tete6 h1 { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; flex: 0 1 auto !important; }
-  .compte7 > span { max-width: 84px !important; }
+  .compte7 > span:not(.cpt9-v) { max-width: 84px !important; }
   .par5 .au6-haut { padding: 0 !important; }
   [data-par-sous] .par6-retour { padding-inline: 0 !important; }
   .au6-d [data-rp-detail], .au6-d [data-rr-detail] { padding: 12px 16px !important; }
@@ -9609,6 +9630,7 @@ function vrmVerifVisible(sel) {
       ${premiersPasHtml()}
       <div class="tuiles6 aa9-tu">${tuile('v6_a_expedier', aExpedier, 'ventes')}${tuile('v6_non_lus', nonLus, 'messages')}${tuile('v6_en_vente', enVente, 'annonces')}${tuile('v6_ventes_jour', ventesJour, 'ventes')}</div>
       ${geste6}
+      ${comptesAccueil9(e)}
       <div class="aa9-2"><div>
       ${l.retraits && l.retraits.lu && (l.retraits.lignes || []).length ? `<section class="sec6" data-accueil-retraits><h3>${esc(TU('rp_tableau'))}</h3>${retraitsTableHtml(l.retraits, 8)}</section>` : ''}
       ${capte === null || (!capte.length && !impEtat) ? '' : `<section class="sec6" data-accueil-capte-sec><h3>${esc(TU('v6_capte'))}</h3>${impEtat ? `<p class="note5 imp-etat6" role="status" data-imp-etat${impEtat.ton ? ` data-ton="${impEtat.ton}"` : ''}>${esc(impEtat.texte)}</p>` : ''}${capte === null ? `<p class="note5">—</p>` : capte.length ? capte.map((x) => { const vt = (x.s === 'ventes' || x.s === 'bordereaux') && l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.find((y) => y.tx === String(x.id || '').split(':')[0]) : null;
@@ -9656,15 +9678,28 @@ function vrmVerifVisible(sel) {
     const cs = santeV && santeV.ok && Array.isArray(santeV.comptes) ? santeV.comptes : [];
     return new Set(cs.filter((c) => c && c.sante && c.sante.raison === 'bloque' && c.uid != null).map((c) => String(c.uid)));
   }
+  // 26 déc. (`photocomptes`) : LA vignette d'un compte — un carré arrondi, SA photo de profil déjà captée, sinon son initiale.
+  const vig9 = (c, cl) => `<span class="cpt9-v${cl ? ' ' + cl : ''}" aria-hidden="true">${c && /^https:\/\//.test(String(c.photo || '')) ? `<img src="${esc(c.photo)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : `<i>${esc(String((c && c.nom) || '?').charAt(0).toUpperCase())}</i>`}</span>`;
+  // Les comptes à montrer : celui de l'onglet d'abord, puis les autres (un compte bloqué sort du quotidien).
+  function comptesVus9(e, nomIci) {
+    const i = compteIci7(e); let l = Array.isArray(comptesV) ? comptesV.slice() : [];
+    if (i.id && !l.some((c) => estIci7(c, e))) l.unshift({ site: i.site, id: i.id, nom: nomIci || i.id });
+    { const bl = comptesBloques8(); if (bl.size) l = l.filter((c) => !(c.site === 'vinted' && bl.has(String(c.id)) && !estIci7(c, e))); }
+    return l.filter((c) => ['vinted', 'vestiaire', 'leboncoin'].includes(c.site)).sort((a, b) => Number(estIci7(b, e)) - Number(estIci7(a, e)));   // eBay se règle dans VRM (23 déc.)
+  }
+  // L'Accueil : tous ses comptes en vignettes ; le compte connecté dans cet onglet est en lumière ; toucher un autre = voir ses données.
+  function comptesAccueil9(e) {
+    lireComptesPanneau();
+    const l = comptesVus9(e, (listes && listes.compte && listes.compte.nom) || '');
+    if (!l.length) return '';
+    return `<section class="sec6 cpt9" data-comptes-accueil="${l.length}"><h3>${esc(TU('cpt9_titre'))}</h3><div class="cpt9-g">${l.map((c) => { const ici = estIci7(c, e); return `<button type="button" class="cpt9-c" data-compte-voir="${esc(c.site + '|' + c.id)}" data-ici="${ici ? 'oui' : 'non'}">${vig9(c)}<b>${esc(c.nom || c.id)}</b><small>${esc(ici ? TU('cpt9_ici') : NOM_SITE[c.site] || '')}</small></button>`; }).join('')}</div></section>`;
+  }
   function comptesMenuHtml(e, nomIci) {
     if (!comptesOuvert) return '';
     lireComptesPanneau();
-    const i = compteIci7(e);
-    let l = Array.isArray(comptesV) ? comptesV.slice() : [];
-    if (i.id && !l.some((c) => estIci7(c, e))) l.unshift({ site: i.site, id: i.id, nom: nomIci || i.id });
-    { const bl = comptesBloques8(); if (bl.size) l = l.filter((c) => !(c.site === 'vinted' && bl.has(String(c.id)) && !estIci7(c, e))); }   // 5.802 : un compte bloqué sort du menu du quotidien
+    const l = comptesVus9(e, nomIci);
     const ligne = (c) => { const ici = estIci7(c, e), vu = compteVu && compteVu.site === c.site && String(compteVu.id) === String(c.id);
-      return `<button type="button" role="option" class="cpt7-r" data-compte-voir="${esc(c.site + '|' + c.id)}" data-ici="${ici ? 'oui' : 'non'}" aria-selected="${vu || (!compteVu && ici) ? 'true' : 'false'}"><i aria-hidden="true">${esc((c.nom || '?').charAt(0).toUpperCase())}</i><span><b>${esc(c.nom || c.id)}</b><small>${esc(ici ? TU('cpt7_ici') : TU('cpt7_lecture'))}</small></span></button>`; };
+      return `<button type="button" role="option" class="cpt7-r" data-compte-voir="${esc(c.site + '|' + c.id)}" data-ici="${ici ? 'oui' : 'non'}" aria-selected="${vu || (!compteVu && ici) ? 'true' : 'false'}">${vig9(c)}<span><b>${esc(c.nom || c.id)}</b><small>${esc(ici ? TU('cpt7_ici') : TU('cpt7_lecture'))}</small></span></button>`; };
     const groupes = ['vinted', 'vestiaire', 'leboncoin'].map((site) => { const g = l.filter((c) => c.site === site); return g.length ? `<div class="cpt7-g" data-cpt7-site="${site}"><b class="cpt7-gt">${esc(NOM_SITE[site])}</b>${g.map(ligne).join('')}</div>` : ''; }).join('');
     return `<div class="cpt7" role="listbox" aria-label="${esc(TU('cpt7_titre'))}" data-comptes-menu="${comptesV == null ? 'lecture' : Array.isArray(comptesV) ? l.length : 'pas-su'}">${groupes}${comptesV == null ? `<p class="note5" role="status">${esc(TU('m_charge'))}</p>` : !Array.isArray(comptesV) ? `<p class="note5">— ${esc(TU('cpt7_pas_su'))}</p>` : ''}</div><div class="voile7" data-comptes-voile aria-hidden="true"></div>`;
   }
@@ -10392,7 +10427,7 @@ function vrmVerifVisible(sel) {
         ${['favoris', 'annonces', 'ventes', 'messages'].some((k) => pageMontree6(k, e)) ? `<div class="grp6" data-grp6-site>${esc(NOM_SITE[e.plateforme] || TU('v6_plateforme'))}</div>` : ''}${pageMontree6('favoris', e) ? nav('favoris') : ''}${pageMontree6('annonces', e) ? nav('annonces', 'ordi7') : ''}${pageMontree6('ventes', e) ? nav('ventes') : ''}${pageMontree6('achats', e) ? nav('achats', 'ordi7') : ''}${pageMontree6('messages', e) ? nav('messages') : ''}${barreTelephone6(cle, nav, e)}
       <div class="main6">
         <header class="tete6"><button type="button" class="rond6" data-vx-reduire aria-label="${esc(TU('v6_reduire'))}" title="${esc(TU('v6_reduire'))}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button>
-          <h1 data-vx-titre>${esc(cle === 'automatisations' && AUTO_GROUPES6[autoGroupe] ? TU('ag6_' + autoGroupe) : cle === 'parametres' && parSous && parTitre9 ? parTitre9 : nomPage6(cle))}</h1>${puce8()}${!hors6 && (nom || compteVu) ? `<button type="button" class="compte6 compte7" data-vx-compte data-vx-comptes aria-haspopup="listbox" aria-expanded="${comptesOuvert ? 'true' : 'false'}" aria-label="${esc(TU('cpt7_titre'))}"><i aria-hidden="true">${esc(((compteVu && compteVu.nom) || nom).charAt(0).toUpperCase())}</i><span>${esc((compteVu && compteVu.nom) || nom)}</span>${compteVu ? `<small class="lect7-p">${esc(TU('cpt7_lecture_court'))}</small>` : ''}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg></button>` : ''}${comptesMenuHtml(e, nom)}
+          <h1 data-vx-titre>${esc(cle === 'automatisations' && AUTO_GROUPES6[autoGroupe] ? TU('ag6_' + autoGroupe) : cle === 'parametres' && parSous && parTitre9 ? parTitre9 : nomPage6(cle))}</h1>${puce8()}${!hors6 && (nom || compteVu) ? `<button type="button" class="compte6 compte7" data-vx-compte data-vx-comptes aria-haspopup="listbox" aria-expanded="${comptesOuvert ? 'true' : 'false'}" aria-label="${esc(TU('cpt7_titre'))}">${(() => { lireComptesPanneau(); const c = compteVu || comptesVus9(e, nom).find((x) => estIci7(x, e)); return vig9(c ? Object.assign({ photo: ((Array.isArray(comptesV) ? comptesV : []).find((x) => x.site === c.site && String(x.id) === String(c.id)) || {}).photo }, c, { nom: (compteVu && compteVu.nom) || nom }) : { nom }, 'pt9'); })()}<span>${esc((compteVu && compteVu.nom) || nom)}</span>${compteVu ? `<small class="lect7-p">${esc(TU('cpt7_lecture_court'))}</small>` : ''}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg></button>` : ''}${comptesMenuHtml(e, nom)}
           <span class="esp6"></span>${hors6 ? '' : `<button type="button" class="maj6" data-vx-maj data-lu="${lu || ''}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg><span>${esc(lu ? TU('v6_mis_a_jour', { quand: depuis(lu) || '' }) : TU('v6_mettre_a_jour'))}</span></button>`}
           <button class="fermer rond6" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button></header>
         <div class="corps6" data-defil="corps6">${compteVu ? compteVuHtml(e) : (extras || '') + corps}</div>

@@ -566,6 +566,8 @@
     dep7_transporteur: { fr: "le transporteur", en: "the carrier", es: "el transportista", it: "il corriere", de: "der Versanddienst" },
     cpt7_titre: { fr: "Choisir un compte", en: "Choose an account", es: "Elegir una cuenta", it: "Scegli un account", de: "Konto wählen" },
     cpt7_ici: { fr: "Connecté ici · tu peux agir", en: "Signed in here · you can act", es: "Conectada aquí · puedes actuar", it: "Connesso qui · puoi agire", de: "Hier angemeldet · du kannst handeln" },
+    cpt9_titre: { fr: "Mes comptes", en: "My accounts", es: "Mis cuentas", it: "I miei account", de: "Meine Konten" },
+    cpt9_ici: { fr: "Connecté ici", en: "Signed in here", es: "Conectada aquí", it: "Connesso qui", de: "Hier angemeldet" },
     cpt7_lecture: { fr: "Lecture seule", en: "Read only", es: "Solo lectura", it: "Sola lettura", de: "Nur lesen" },
     cpt7_lecture_court: { fr: "Lecture seule", en: "Read only", es: "Solo lectura", it: "Sola lettura", de: "Nur lesen" },
     cpt7_bandeau: { fr: "Lecture seule · ouvre ce compte pour agir", en: "Read only · open this account to act", es: "Solo lectura · abre esta cuenta para actuar", it: "Sola lettura · apri questo account per agire", de: "Nur lesen · öffne dieses Konto, um zu handeln" },

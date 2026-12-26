@@ -44077,6 +44077,17 @@ async function comptesPanneau() {
       if (r.id === 'ebay_comptes' && r.c) { const l = Array.isArray(r.c) ? r.c : Object.entries(r.c).map(([k, a]) => Object.assign({ id: k }, a || {})); for (const a of l.slice(0, 20)) { if (!a || a.actif === false || a.deconnecte === true) continue; const id = String(a.id || a.userId || a.username || ''); if (id) out.push({ site: 'ebay', id: id.slice(0, 80), nom: nomDe(a, id) }); } }
     }
   }
+  // 26 déc. (`photocomptes`, Julien : « les photos de profil de chaque compte ») : la photo DÉJÀ captée (la ligne de son profil Vinted dans
+  // VRM, les vignettes seulement ; Leboncoin et Vestiaire : lue au passage). Aucune requête à un site ; pas lue ⇒ l'initiale.
+  try {
+    const ids = out.filter((c) => c.site === 'vinted').map((c) => `harvest_${c.id}_profile`).slice(0, 60);
+    const [pr, av] = await Promise.all([
+      ids.length ? sbGet(`app_data?id=in.(${ids.join(',')})&select=id,th:data->payload->user->photo->thumbnails`).catch(() => null) : null,
+      chrome.storage.local.get(['vrmAvatarsSites']).then((x) => x.vrmAvatarsSites || {}, () => ({})) ]);
+    const de = {};
+    for (const l of Array.isArray(pr) ? pr : []) { const th = Array.isArray(l && l.th) ? l.th : []; const x = th.find((y) => y && y.type === 'thumb150') || th.find((y) => y && y.type === 'thumb310') || th.find((y) => y && y.type === 'thumb100'); if (x && /^https:\/\/(?:[a-z0-9-]+\.)*vinted\.net\//i.test(String(x.url || ''))) de['harvest_' + (/^harvest_(\d+)_/.exec(String(l.id)) || [])[1]] = String(x.url); }
+    for (const c of out) { if (c.site === 'vinted') { if (de['harvest_' + c.id]) c.photo = de['harvest_' + c.id]; } else { const m = av[c.site + ':' + String(c.id).replace(/^lbc-account:/, '')]; if (m && /^https:\/\//.test(String(m.url || ''))) c.photo = String(m.url); } }
+  } catch (_) {}
   const vus = new Set();
   return { ok: true, pasSu: !Array.isArray(rows), comptes: out.filter((c) => { const k = c.site + ':' + c.id; if (vus.has(k)) return false; vus.add(k); return true; }).slice(0, 60) };
 }
