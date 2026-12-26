@@ -25,6 +25,9 @@ const EXT = (() => { const i = process.argv.indexOf('--ext'); return i > 0 ? pat
 const lire = (f) => fs.readFileSync(path.join(EXT, f), 'utf8');
 
 const MUTATIONS = {
+  'changer-sans-les-cases': ['background.js', "if (confirme && (msg.cgv !== true || msg.accesImmediat !== true)) return { ok: false, code: 'cases' };", ''],
+  'montant-pas-lu-confirmable': ['background.js', "!ENTIER_CENT(a.aujourdhui)) return false;", "false) return false;"],
+  'reponse-perdue-dite-ratee': ['background.js', "if (confirme && !r.status) return { ok: false, code: 'inconnu' };", ''],
   'cases-pas-exigees': ['background.js', "    if (msg.cgv !== true || msg.accesImmediat !== true) return { ok: false, code: 'cases' };\n", ''],
   'stripe-url-libre': ['background.js', "if (!r.ok || !RE_CHECKOUT_STRIPE.test(url)) return", "if (!r.ok || !url) return"],
   'portail-url-libre': ['background.js', "if (!r.ok || !RE_PORTAIL_STRIPE.test(url)) return", "if (!r.ok || !url) return"],
@@ -99,6 +102,7 @@ function fauxVrm(etat) {
     if (e.mode === 'checkout') return { status: 200, body: { url: etat.urlCheckout || 'https://checkout.stripe.com/c/pay/cs_test_banc#fid' } };
     if (e.mode === 'portail') return { status: 200, body: { url: etat.urlPortail || 'https://billing.stripe.com/p/session/test_banc' } };
     if (e.mode === 'essai-sans-carte') { etat.plan = 'pro'; return { status: 200, body: { ok: true } }; }
+    if (e.mode === 'changer-plan') { (etat.chg = etat.chg || []).push(e.corps || {}); const x = etat.fileChg && etat.fileChg.shift(); if (x === 'coupe') throw new Error('reseau'); return x || { status: 200, body: { ok: true } }; }
     if (e.mode === 'parrainage') return { status: 200, body: { ok: true } };
     if (e.mode === 'permis') {
       const c = e.corps || {};
@@ -235,6 +239,24 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
     const f2 = faireFond({ src, connecte: '111', vrm: fauxVrm(etat2) });
     const t2 = await f2.ctx.tiersDansOffreLu();
     dit(t2 && t2.etat === 'oui', 'E4 à 19,99 € (Tout VRM) : Kops ouvert');
+  }
+  // ── H. CHANGER D'OFFRE DANS LE PANNEAU (26 déc.) : le montant exact d'abord ────────────────────────────────────────────
+  {
+    const AP = { sens: 'monte', plan: 'pro', planActuel: 'extension', dateProrata: 1000, valideS: 600, aujourdhui: 643, montantVu: 643, prochain: { centimes: 1999, le: '2027-01-14T10:00:00Z' } }, ok200 = (b) => ({ status: 200, body: b });
+    const jouer = async (file, m) => { const etat = { plan: 'extension', fileChg: file }; const f = faireFond({ src, connecte: '111', vrm: fauxVrm(etat) }); return { r: await f.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'changer', plan: 'pro', ...m }, ONGLET), chg: etat.chg || [] }; };
+    let x = await jouer([ok200({ ok: true, apercu: AP })], {});
+    dit(x.r && x.r.ok && x.r.apercu && x.r.apercu.aujourdhui === 643 && x.chg.length === 1 && x.chg[0].apercu === true && !x.chg[0].cgv, 'H1 sans confirmation : l’aperçu seul est demandé, rien n’est écrit', JSON.stringify(x));
+    x = await jouer([ok200({ ok: true, apercu: { ...AP, aujourdhui: null } })], {});
+    dit(x.r && x.r.ok === false && x.r.code === 'illisible', 'H2 un montant pas lu : rien à confirmer', JSON.stringify(x.r));
+    x = await jouer([], { confirme: true, cgv: true });
+    dit(x.r && x.r.code === 'cases' && x.chg.length === 0, 'H3 sans SES deux cases, rien ne part', JSON.stringify(x));
+    const oui = { confirme: true, cgv: true, accesImmediat: true, sens: 'monte', dateProrata: 1000, montantVu: 643 };
+    x = await jouer([ok200({ ok: true, effet: 'immediat' })], oui);
+    dit(x.r && x.r.ok && x.chg.length === 1 && x.chg[0].dateProrata === 1000 && x.chg[0].montantVu === 643 && x.chg[0].cgv === true && x.chg[0].accesImmediat === true && !x.chg[0].apercu, 'H4 confirmé : à la date et au montant de l’aperçu montré', JSON.stringify(x));
+    x = await jouer([{ status: 409, body: { erreur: 'montant-change', apercu: { ...AP, aujourdhui: 700, montantVu: 700 } } }], oui);
+    dit(x.r && x.r.apercu && x.r.apercu.aujourdhui === 700 && x.r.note === 'montant-change' && !('effet' in x.r), 'H5 montant changé : le nouveau est rendu, jamais accepté à sa place', JSON.stringify(x.r));
+    x = await jouer(['coupe'], oui);
+    dit(x.r && x.r.ok === false && x.r.code === 'inconnu', 'H6 réponse perdue après le départ : « inconnu », jamais « rien n’a changé »', JSON.stringify(x.r));
   }
   // ── F. LE PANNEAU ─────────────────────────────────────────────────────────────────────────────────────────────────
   {
