@@ -67,15 +67,17 @@ async function verifier(racine, { bavard = true } = {}) {
   const v4 = c4.find((c) => c.id === 'vinted-n');
   dit(!!v4 && v4.vars.n === 4 && v4.evenement === 'n4', '4 comptes Vinted : « bravo, 4 comptes » (nombre LU, événement n4)', JSON.stringify(v4));
   dit(['relier-leboncoin', 'relier-vestiaire', 'relier-ebay'].every((i) => c4.some((c) => c.id === i)), '4 comptes, Vinted seul, un habitué : les autres sites proposés (facultatif)');
-  dit((choix(PROFILS.vinted4) || {}).id === 'vinted-n', '4 comptes : le bravo passe avant les suggestions', JSON.stringify(choix(PROFILS.vinted4)));
+  // (26 déc., <robot-parle-vrai>) Trouvé vrai ⇒ lisible dans « Demander au robot » ; POUSSÉ seulement si c'est utile (src/robot/parole.js).
+  dit(choix(PROFILS.vinted4) === null, '4 comptes, un habitué : ni bravo ni suggestion poussés', JSON.stringify(choix(PROFILS.vinted4)));
+  const neuf = (p) => ({ ...p, inscritLe: MAINT - 2 * J });
   const cpro = cand(PROFILS.pro);
   dit(cpro.some((c) => c.id === 'pro' && c.vars.compte === 'boutique' && c.geste && c.geste.tab === 'invoices'), 'compte pro LU : « tes factures se préparent » (le compte nommé, geste Factures)');
   dit(!cpro.some((c) => c.id === 'particulier'), 'compte pro : aucun conseil de particulier');
   dit(!cpro.some((c) => /^relier-/.test(c.id)), 'les sites qu’il a choisis dans « Où vends-tu ? » : pas reproposés (Mes sites les dit déjà)');
-  dit((choix(PROFILS.pro, { ecran: 'compta' }) || {}).id === 'pro', 'pro : dit sur Compta');
+  dit(choix(PROFILS.pro, { ecran: 'compta' }) === null && (choix(neuf(PROFILS.pro), { ecran: 'compta' }) || {}).id === 'pro', 'pro : dit sur Compta la première semaine, plus ensuite');
   const ck = cand(PROFILS.kops);
   dit(ck.some((c) => c.id === 'kops' && c.geste && c.geste.tab === 'achats') && !ck.some((c) => c.id === 'vtools'), 'Kops lu : « tes achats Kops arrivent dans Achats », pas VTools');
-  dit((choix(PROFILS.kops, { ecran: 'achats' }) || {}).id === 'kops', 'Kops : dit sur Achats (explique avant les astuces)');
+  dit(choix(PROFILS.kops, { ecran: 'achats' }) === null && (choix(neuf(PROFILS.kops), { ecran: 'achats' }) || {}).id === 'kops', 'Kops : dit sur Achats la première semaine, plus ensuite');
   const cl = cand(PROFILS.lbcSeul);
   dit(!cl.some((c) => /vinted|republier|favoris|relier-/.test(c.id)), 'Leboncoin seul : rien sur Vinted (ni bravo, ni republier, ni favoris)', JSON.stringify(ids(cl)));
   const ct = cand(PROFILS.tous);
@@ -102,14 +104,17 @@ async function verifier(racine, { bavard = true } = {}) {
   dit(cand(base({ vinted: comptes(1), sites: vintedSeul, outils: { kops: { etat: 'marche', achats: 0 }, vtools: { etat: 'passu' } } })).every((c) => c.id !== 'kops'), 'Kops installé mais aucun achat lu : pas « relié »');
 
   titre('── 3. Le rythme : un seul, au calme, ni la nuit, un par jour, « Non merci », « Plus tard »');
-  const un = choix(PROFILS.vinted4);
+  // Le rythme se juge sur des messages UTILES (la porte des autres est jugée par audit-robot-parle-vrai).
+  const utiles = c4.map((c) => ({ ...c, utile: 'evenement' }));
+  const choix3 = ({ ecran = 'journee', t = MAINT, memoire = null, calme = true } = {}) => G.choisir({ candidats: utiles, memoire, ecran, maintenant: t, calme });
+  const un = choix3();
   dit(un && !Array.isArray(un) && typeof un.id === 'string', 'choisir rend UN message (jamais une liste)');
-  dit(choix(PROFILS.vinted4, { calme: false }) === null, 'pendant un geste (pas calme) : rien');
-  dit(choix(PROFILS.vinted4, { t: NUIT }) === null && G.estNuit(NUIT) && !G.estNuit(MAINT), 'la nuit (23 h 30 à Paris) : rien');
-  dit(choix(PROFILS.vinted4, { ecran: 'parametres' }) === null, 'un écran sans rapport : rien');
+  dit(choix3({ calme: false }) === null, 'pendant un geste (pas calme) : rien');
+  dit(choix3({ t: NUIT }) === null && G.estNuit(NUIT) && !G.estNuit(MAINT), 'la nuit (23 h 30 à Paris) : rien');
+  dit(choix3({ ecran: 'parametres' }) === null, 'un écran sans rapport : rien');
   let m = G.repondre(null, un, 'dit', MAINT);
-  dit(choix(PROFILS.vinted4, { memoire: m, t: MAINT + 3600e3 }) === null, 'un conseil dit aujourd’hui : plus rien aujourd’hui (plafond 1)');
-  const lendemain = choix(PROFILS.vinted4, { memoire: m, t: MAINT + J });
+  dit(choix3({ memoire: m, t: MAINT + 3600e3 }) === null, 'un conseil dit aujourd’hui : plus rien aujourd’hui (plafond 1)');
+  const lendemain = choix3({ memoire: m, t: MAINT + J });
   dit(lendemain && lendemain.id !== un.id, 'le lendemain : le suivant, jamais le même redit', lendemain && lendemain.id);
   dit(G.raisonSilence(un, { memoire: m, ecran: 'journee', maintenant: MAINT + 30 * J }) === 'deja-dit', 'un message dit : plus jamais pour le même événement');
   const cinq = { ...un, evenement: 'n5', vars: { n: 5 } };
@@ -118,7 +123,7 @@ async function verifier(racine, { bavard = true } = {}) {
   dit(G.raisonSilence(un, { memoire: m, ecran: 'journee', maintenant: MAINT + 400 * J }) === 'non' && G.raisonSilence(cinq, { memoire: m, ecran: 'journee', maintenant: MAINT + J }) === 'non', '« Non merci » : jamais, même un an après, même pour un événement neuf');
   m = G.repondre(null, un, 'plustard', MAINT);
   dit(G.raisonSilence(un, { memoire: m, ecran: 'journee', maintenant: MAINT + 6 * J }) === 'plustard' && G.raisonSilence(un, { memoire: m, ecran: 'journee', maintenant: MAINT + 400 * J }) === 'plustard', '« Plus tard » : plus jamais pour cet événement (23 déc. : une fois, pas tout le temps)');
-  const rl = c4.find((c) => c.id === 'relier-leboncoin'), rv = c4.find((c) => c.id === 'relier-vestiaire'), re = c4.find((c) => c.id === 'relier-ebay');
+  const [rl, rv, re] = ['leboncoin', 'vestiaire', 'ebay'].map((s) => utiles.find((c) => c.id === 'relier-' + s));
   m = G.repondre(G.repondre(null, rl, 'non', MAINT), rv, 'non', MAINT);
   dit(G.raisonSilence(re, { memoire: m, ecran: 'annonces', maintenant: MAINT + J }) === 'freine' && G.raisonSilence(re, { memoire: m, ecran: 'journee', maintenant: MAINT + J }) === null, 'deux « Non merci » sur une sorte : elle ne parle plus que sur Ma journée');
   const coupe = { ...G.normaliserGuide(null), coupe: true };
@@ -141,37 +146,38 @@ async function verifier(racine, { bavard = true } = {}) {
   dit(!!cg && cg.vars.n === 1 && cg.vars.j === 25 && cg.evenement === 'MR111' && cg.geste && cg.geste.tab === 'cat_bord', 'un colis « à retirer » arrivé il y a 25 jours : dit, avec son geste (Colis → à retirer)', JSON.stringify(cg));
   dit(!A.anomaliesDe({ retirer: retirer([tuple(MAINT - 20 * J, 'MR3')]) }, MAINT).length, 'arrivé il y a 20 jours (dans la garde) : rien');
   const comptesLus = (lu, achats = lu) => [{ uid: '9300', login: 'julie', lu, achats }];
-  const coupee = A.anomaliesDe({ comptes: comptesLus(MAINT - 30 * 3600e3) }, MAINT).find((a) => a.id === 'compte-coupe');
-  dit(!!coupee && coupee.vars.compte === 'julie' && coupee.vars.h === 30 && coupee.grace > 0, 'un compte pas lu depuis 30 h : la coupure, le compte nommé');
+  const coupee = A.anomaliesDe({ comptes: comptesLus(MAINT - 75 * 3600e3) }, MAINT).find((a) => a.id === 'lecture-arretee');
+  dit(!!coupee && coupee.vars.j === 3 && coupee.grace > 0 && coupee.utile === 'geste', 'plus aucun compte lu depuis 75 h : l’arrêt de la lecture (3 jours)');
+  dit(!A.anomaliesDe({ comptes: [...comptesLus(MAINT - 75 * 3600e3), { uid: '9302', login: 'autre', lu: MAINT - 3600e3, achats: MAINT - 3600e3 }] }, MAINT).length, 'un compte pas ouvert alors qu’un autre est lu : pas une coupure');
   dit(!A.anomaliesDe({ comptes: comptesLus(MAINT - 20 * 3600e3) }, MAINT).length, 'lu il y a 20 h : rien');
   dit(!A.anomaliesDe({ comptes: [{ uid: '9301', login: 'neuf', lu: null }] }, MAINT).length, 'jamais lu : pas une coupure (Mes sites le dit)');
   const av = A.anomaliesDe({ comptes: comptesLus(MAINT - 3600e3, MAINT - 5 * J) }, MAINT).find((a) => a.id === 'achats-vieux');
   dit(!!av && av.vars.j === 5, 'compte lu mais achats pas relus depuis 5 jours : dit');
-  const liste = [{ num: '12', jour: '2026-12-18', bord: false, estimee: false }, { num: '13', jour: '2026-12-18', estimee: false }, { num: '14', jour: '2026-12-25', bord: false }];
-  const vsb = A.anomaliesDe({ aposter: { total: 3, vinted: 3, liste } }, MAINT).find((a) => a.id === 'vente-sans-bordereau');
+  const liste = [{ num: '12', uid: '9300', jour: '2026-12-18', bord: false, estimee: false }, { num: '13', uid: '9300', jour: '2026-12-18', estimee: false }, { num: '14', uid: '9300', jour: '2026-12-25', bord: false }];
+  const vsb = A.anomaliesDe({ aposter: { total: 3, vinted: 3, liste, at: MAINT }, comptes: [{ uid: '9300', login: 'julie', lu: MAINT - 3600e3, achats: MAINT - 3600e3, ventes: MAINT - 3600e3 }] }, MAINT).find((a) => a.id === 'vente-sans-bordereau');
   dit(!!vsb && vsb.vars.n === 1 && vsb.evenement === '12', 'une vente sans bordereau PROUVÉE (bord:false) qui doit partir demain : dite ; « pas su » et la semaine prochaine : rien', JSON.stringify(vsb));
   // Une fois par événement, la grâce, « Ignorer », une nouvelle coupure.
   const prof4 = P.profilVendeur(PROFILS.vinted4, MAINT);
-  const entree = { comptes: comptesLus(MAINT - 30 * 3600e3) };
+  const entree = { comptes: comptesLus(MAINT - 75 * 3600e3) };
   let mem = G.normaliserGuide(null);
   const tourA = (t, ecran = 'journee') => { const cs = G.candidats({ profil: prof4, anomaliesEntree: entree, maintenant: t }); mem = G.noterVu(mem, cs, t); const x = G.choisir({ candidats: cs, memoire: mem, ecran, maintenant: t }); if (x) mem = G.repondre(mem, x, 'dit', t); return x; };
   const t0 = tourA(MAINT);
-  dit(!t0 || t0.id !== 'compte-coupe', 'la coupure vue à l’instant : pas dite (grâce de 30 min)', t0 && t0.id);
+  dit(!t0 || t0.id !== 'lecture-arretee', 'la coupure vue à l’instant : pas dite (grâce de 30 min)', t0 && t0.id);
   const memGrace = G.normaliserGuide(null);
   const cs1 = G.candidats({ profil: prof4, anomaliesEntree: entree, maintenant: MAINT });
   const m1 = G.noterVu(memGrace, cs1, MAINT);
   const x1 = G.choisir({ candidats: cs1, memoire: m1, ecran: 'journee', maintenant: MAINT + 31 * 60e3 });
-  dit(!!x1 && x1.id === 'compte-coupe', 'après la grâce : la coupure passe AVANT tout conseil', x1 && x1.id);
+  dit(!!x1 && x1.id === 'lecture-arretee', 'après la grâce : la coupure passe AVANT tout conseil', x1 && x1.id);
   let m2 = G.repondre(m1, x1, 'dit', MAINT + 31 * 60e3);
   let redit = 0;
-  for (let h = 1; h < 72; h++) { const t = MAINT + 31 * 60e3 + h * 3600e3; const y = G.choisir({ candidats: G.candidats({ profil: prof4, anomaliesEntree: entree, maintenant: t }), memoire: m2, ecran: 'journee', maintenant: t }); if (y && y.id === 'compte-coupe') redit++; if (y) m2 = G.repondre(m2, y, 'dit', t); }
+  for (let h = 1; h < 72; h++) { const t = MAINT + 31 * 60e3 + h * 3600e3; const y = G.choisir({ candidats: G.candidats({ profil: prof4, anomaliesEntree: entree, maintenant: t }), memoire: m2, ecran: 'journee', maintenant: t }); if (y && y.id === 'lecture-arretee') redit++; if (y) m2 = G.repondre(m2, y, 'dit', t); }
   dit(redit === 0, 'la même coupure : dite UNE fois en trois jours (jamais redite)', 'redite ' + redit + ' fois');
-  const reco = { comptes: comptesLus(MAINT + 4 * J - 30 * 3600e3) };
+  const reco = { comptes: comptesLus(MAINT + 4 * J - 60 * 3600e3) };
   const tR = MAINT + 4 * J;
   const csR = G.candidats({ profil: prof4, anomaliesEntree: reco, maintenant: tR });
   const mR = G.noterVu(m2, csR, tR);
   const xR = G.choisir({ candidats: csR, memoire: mR, ecran: 'journee', maintenant: tR + 31 * 60e3 });
-  dit(!!xR && xR.id === 'compte-coupe' && xR.evenement !== x1.evenement, 'reconnecté puis recoupé : une NOUVELLE coupure, dite une fois', xR && xR.evenement);
+  dit(!!xR && xR.id === 'lecture-arretee' && xR.evenement !== x1.evenement, 'reconnecté puis recoupé : une NOUVELLE coupure, dite une fois', xR && xR.evenement);
   const mI = G.repondre(m1, x1, 'ignore', MAINT + 31 * 60e3);
   dit(G.raisonSilence(x1, { memoire: mI, ecran: 'journee', maintenant: MAINT + 10 * J }) === 'ignore', '« Ignorer » : cet événement, pour de bon');
   dit(G.choisir({ candidats: [x1], memoire: m1, ecran: 'journee', maintenant: NUIT + 3600e3 }) === null, 'une anomalie la nuit : attend le matin');
@@ -194,7 +200,7 @@ async function verifier(racine, { bavard = true } = {}) {
   const dicos = {};
   for (const l of LANGUES) { try { dicos[l] = (await imp(`src/i18n/langues/${l}/robotGuide.js`)).default; } catch (e) { dicos[l] = null; } }
   dit(LANGUES.every((l) => dicos[l]), 'robotGuide.js existe dans les 5 langues');
-  const idsMsg = [...G.IDS_CATALOGUE, 'colis-garde', 'compte-coupe', 'achats-vieux', 'vente-sans-bordereau'];
+  const idsMsg = [...G.IDS_CATALOGUE, 'colis-garde', 'lecture-arretee', 'achats-vieux', 'vente-sans-bordereau'];
   const formes = (v) => (v && typeof v === 'object' ? Object.values(v) : [v]).map((s) => String(s || '').replace(/\{\w+\}/g, '9'));
   const mots = (s) => s.trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
   for (const l of LANGUES) {
@@ -227,7 +233,7 @@ const MUTATIONS = [
   ['src/robot/guide.js', "if (estNuit(maintenant)) return 'nuit';", '', 'la nuit'],
   ['src/robot/guide.js', "if (!calme) return 'pas-calme';", '', 'pendant un geste'],
   ['src/robot/guide.js', 'export const PLAFOND_JOUR = 1;', 'export const PLAFOND_JOUR = 9;', 'plafond du jour'],
-  ['src/robot/guide.js', 'export const PLAFOND_ANOMALIES = 2;', 'export const PLAFOND_ANOMALIES = 9;', 'plafond des anomalies'],
+  ['src/robot/parole.js', 'export const PAROLES_JOUR = 2;', 'export const PAROLES_JOUR = 9;', 'plafond des anomalies'],
   ['src/robot/guide.js', "if (m.coupe && msg.sorte !== 'anomalie') return 'coupe';", "if (m.coupe) return 'coupe';", 'coupé ⇒ anomalies tues'],
   ['src/robot/guide.js', "else return 'deja-dit';", '', 'redit'],
   ['src/robot/guide.js', 'p.outils.kops === true', 'p.outils.kops !== false', 'Kops sans preuve'],
@@ -235,8 +241,8 @@ const MUTATIONS = [
   ['src/robot/profil.js', 'p.every((x) => x === false) ? false : null', 'false', 'pro pas su = particulier'],
   ['src/robot/guide.js', "!(p.plateformes || []).includes(s)", 'true', 'site choisi reproposé'],
   ['src/robot/anomalies.js', 'export const GRACE_COMPTE_MS = 30 * 60000;', 'export const GRACE_COMPTE_MS = 0;', 'sans grâce'],
-  ['src/robot/anomalies.js', 'evenement: `${c.uid}:${lu}`', 'evenement: `${c.uid}`', 'nouvelle coupure jamais redite'],
-  ['src/robot/anomalies.js', 'if (lu == null) continue;', 'if (lu == null) { out.push({ id: "compte-coupe", sorte: "anomalie", ecrans: ["journee"], grace: 0, evenement: c.uid, vars: {}, geste: null }); continue; }', 'jamais lu = coupure'],
+  ['src/robot/anomalies.js', 'evenement: String(dernier)', "evenement: 'x'", 'nouvelle coupure jamais redite'],
+  ['src/robot/anomalies.js', '.filter((x) => x != null);', '.map((x) => x || 1);', 'jamais lu = coupure'],
   ['src/robot/anomalies.js', 'x.bord === false', 'x.bord !== true', 'bordereau pas su = manquant'],
   ['src/conseils/regles.js', '!dejaDit(c) && !ditGuide(c)', '!dejaDit(c)', 'deux voix sur une coupure'],
   ['src/fiabilite/verdict.js', 'maintenant - c.arrivee > GARDE_MAX_MS', 'maintenant - c.arrivee > 0', 'garde ignorée'],

@@ -463,18 +463,18 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **26 déc. · Le robot ne parle que vrai, frais, prouvé, utile, une fois** (`src/robot/parole.js`, `audit-robot-parle-vrai`) · `2026-12-26-robot-parle-vrai.md`.
+- **26 déc. · Promesses rendues vraies** (« corrige tout alors ») : abonné jamais moins que sans abonnement, masquage Vinted sans geste appris, avis annuel, « Renoncer au contrat ici » (jamais de remboursement automatique) · `2026-12-26-promesses-tenues.md` · geste : 043, 069, 072 puis `AFFILIATION_IBAN_CLE`.
 - **26 déc. · Qui a le droit à quoi** : matrice jouée et figée (`audit-acces-matrice`), 7 défauts corrigés (site eBay, webhook) · `2026-12-26-acces-matrice.md`.
 - **26 déc. · Julien : « refonte totale dans le style de Vintex, en noir, sobre, minimaliste », app ET extension** ; ⚠️ **puis : « Ne modifie pas sur iPhone, mais sur l'ordi »** ⇒ refonte à l'ORDINATEUR seul, l'iPhone garde son design ; fenêtre Republication refaite, vinted.com, IA (modèle retiré), Observateur 2.3 · `2026-12-26-vintex-et-pannes.md` · geste : installer 5.805.0, envoyer le rapport de l'Observateur.
 - **24 déc. · « À distance » à 9,99 € Vinted** · `2026-12-24-adistance-999.md` · geste : version des CGV.
 - **24 déc. · Train app 7 (PR #2418)** : récits `docs/passation/2026-12-24-*.md`.
 - **24 déc. · Décisions de Julien du jour** : surbrillance « Nouveau » LUMINEUSE teal VALIDÉE = exception assumée à « une seule couleur d'accent » (§7) ; ROUGE permis pour les pastilles de nouveautés ; offre **9,99 €** = Vinted dans l'extension seule, eBay en app restreinte, 10 annonces IA offertes, Parrainage ouvert (son argent) ; avis clients proposés à TOUS (`NOTE_MIN_AVIS_PUBLIC = 0`) ; essai 3 j partout ; prix garanti à vie au lancement ; CGV v10.
-- **24 déc. · Serveur** : e-mails non vitaux en FILE ; frein par vendeur (429 dit) ; erreurs du jour ; support ; export du jour par pg_cron (077).
 - **24 déc. · Offres** : versions Vinted / eBay à 9,99 et 19,99 €, site choisi avant de payer ; montée, prolongation d'essai (080), fin d'essai, créateurs, vitrine en 5 langues.
 - **24 déc. · IA** : jetons économisés, IA de Chrome d'abord, prix proposé par l'IA (confirmé avant publication), messages aux favoris écrits par l'IA dès 19,99 € ; ⚠️ « prix » et « favori » changent l'empreinte ⇒ l'IA en ligne reste FERMÉE aux clients jusqu'à ce que Julien relance le banc qualité (Administration)
 - **24 déc. · eBay** : Europe (GPSR, .be/.nl/.at/.ie), prix mini au 1er article, autre prix gardé au serveur, quota compté, litiges dans VRM, écran refait et traduit, ouvert à tous · `2026-12-24-ebay-*.md` · geste : `EBAY_JETON_CLE` sur Vercel, appliquer la 075.
-- **24 déc. · Compta et interface** : compta juste, trésorerie, restes ; Déclarer = guide en 5 étapes ; Messages 60 par compte + « Voir plus » ; nettoyage (659 clés).
+- 24 déc. (Serveur, Compta et interface, Reportés) : `historique-divers.md`, fin.
 - **24 déc. · Migrations** : 077 sauvegarde-cron · **078 studio-stockage APPLIQUÉE le 24 déc.** (seau `studio` ; une photo n'y part que si l'extension a `studiostockage`) · 079 consentement-paiement · 080 essai-prolongé (après la 076) — les autres PAS appliquées.
-- **24 déc. · Reportés** : coffre v2 et durcissement du 12 déc. (boîte collective, clé en en-tête, widget) tant que manquent `VRM_COFFRE_CLE` / `VITE_VRM_BOITE_COLLECTIVE` (`2026-12-24-*-reporte.patch`, `2026-12-12-nettoyage-durcissement.md`).
 - **24 déc. · Extension 5.804.0** = 5.803 (ventes/messages « comme Vintex », IA) + gardes de prix du train app · `historique-vinted-extension.md`, `2026-12-24-ventes-403-vintex.md`, `2026-12-24-vieilles-pr-ext.md` · geste : installer 5.804.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier

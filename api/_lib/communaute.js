@@ -31,6 +31,7 @@
 //   POST { action: 'accomp-…' }               (025 — les groupes d'accompagnement :
 //                                               api/_lib/accompagnement.js)
 //   POST { action: 'pro-…' }                  (051 — groupes pro : api/_lib/groupesPro.js)
+//   POST { action: 'ann-…' }                  (081 — annuaire des groupes : api/_lib/annuaire-groupes.js)
 //   POST { action: 'form-…' }                 (032 — l'espace formateur :
 //                                               api/_lib/formateur.js)
 // TROIS ÉTATS, JAMAIS DEUX :
@@ -51,6 +52,7 @@ export const MESSAGES_RETIRES_TEXTE = 'Les messages se font sur Discord : VRM n�
 import { routeFormateur, effacerFormateur } from './formateur.js';
 import { routeDemandeDiscord, effacerDemandesDiscord } from './demande-discord.js';
 import { routeGroupesPro, effacerGroupesPro } from './groupesPro.js';
+import { routeAnnuaire, effacerAnnuaire } from './annuaire-groupes.js';
 import { discordConfigure, lirePreuve } from './discord.js';
 import {lireIdentiteDiscord,signerAvatarPublic,avatarPublicVerifie,ajouterAvatars,urlAvatarDiscord,signerIdDiscord} from './avatar-discord.js';
 import { roleEcran, roleApresReponse } from './discord-role.js';   // (26 déc.) le rôle « Abonné » sur le serveur Discord
@@ -268,6 +270,8 @@ export async function routeCommunaute(req, res, { utilisateur, corps }) {
   if (action.startsWith('form-')) return routeFormateur(req, res, { corps, qui, action });
   // (1er déc.) Les groupes « pro » (051) : rôles, règles, membres paginés, classement, analyses.
   if (action.startsWith('pro-')) return routeGroupesPro(req, res, { corps, qui, action });
+  // (26 déc.) L'annuaire, la fiche et la somme d'un groupe (081) : leur propre fichier, la même session.
+  if (action.startsWith('ann-')) return routeAnnuaire(req, res, { corps, qui, action });
   if (action === 'ville') {
     const g = await geocoderVille({ q: corps.q, lat: corps.lat, lon: corps.lon });
     if (!g.ok) return dire(503, { ok: false, erreur: 'geocodage', message: "Je n'ai pas pu chercher la ville (le service de carte ne répond pas). Réessaie dans un instant." });
@@ -501,9 +505,12 @@ export async function effacerCommunaute(owner, SERVICE) {
   // (18 déc.) + les demandes Discord (066) : détachées, jamais effacées.
   const dd = await effacerDemandesDiscord(owner, SERVICE, sbCle);
   if (dd === null) return null;
+  // (26 déc.) + l'annuaire (081) : accords éteints, fiches vidées, images retirées — AVANT la 025, qui détache les groupes.
+  const an = await effacerAnnuaire(owner, SERVICE);
+  if (an === null) return null;
   // (1er déc.) + les groupes « pro » (051) : AVANT la 025 (ses ajouts se relisent par le compte).
   const gp = await effacerGroupesPro(owner, SERVICE);
   if (gp === null) return null;
   const a = await effacerAccompagnement(owner, SERVICE);
-  return a === null ? null : n + f + k + kc + dd + gp + a;
+  return a === null ? null : n + f + k + kc + dd + an + gp + a;
 }

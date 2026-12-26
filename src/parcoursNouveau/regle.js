@@ -163,7 +163,7 @@ export function etatsEtapes(p = {}) {
 export function etatOffre(abo, choix = null) {
   if (abo === undefined) return { etat: 'encours', actuelle: null, voulue: choix || null };
   if (!abo || typeof abo !== 'object') return { etat: 'passu', actuelle: null, voulue: choix || null };
-  const plan = OFFRES_PARCOURS.includes(abo.plan) ? abo.plan : null;
+  const plan = OFFRES_PARCOURS.includes(abo.plan) ? abo.plan : (OFFRES_PARCOURS.includes(abo.planPaye) ? abo.planPaye : null);   // (26 déc.) `planPaye` : son offre, VRM encore ouvert à tous
   const vivant = abo.actif === true || !!(abo.essaiServeur && abo.essaiServeur.plan);
   if ((plan === 'extension' || plan === 'pro') && vivant && !abo.proprietaire) return { etat: 'fait', actuelle: plan, voulue: choix || plan };
   const actuelle = plan === 'gratuit' || !plan ? 'gratuit' : plan;

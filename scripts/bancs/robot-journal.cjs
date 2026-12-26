@@ -126,14 +126,10 @@ const VUES = [{ nom: '1512', largeur: 1512, hauteur: 900 }, { nom: '390-orion', 
           await m.f.ctx.poserPauseVinted(429, 'api');
           const p = (await m.f.ctx.chrome.storage.local.get('vrmPauseVinted')).vrmPauseVinted || {};
           const attendu = `Vinted : trop de requêtes · pause jusqu’à ${hm(p.jusqua)} · rien à faire, ça reprend seul`;
-          const e = await attendre(t.pg, (x) => x.dit === attendu, 8000);
-          dit(!!e && e.dit === attendu, `R2 ${V.nom} : 429 ⇒ il le dit : « ${attendu} »`, e && e.dit);
-          await t.pg.waitForTimeout(250); await photo(t.pg, `r2-${V.nom}-pause-dite`);
-          await attendre(t.pg, (x) => !x.parle, 9000);
           // Le même refus : la pause est déjà posée (rien ne monte), et rien ne se redit.
           await m.f.ctx.poserPauseVinted(429, 'api');
           const vus = await ecouter(t.pg, 2500);
-          dit(!vus.some((x) => /trop de requêtes/.test(x)), `R2 ${V.nom} : le même refus ne se redit pas`, JSON.stringify(vus));
+          dit(!vus.some((x) => /trop de requêtes/.test(x)), `R2 ${V.nom} : « rien à faire, ça reprend seul » ⇒ pas dit à voix haute (26 déc.), lu dans la fiche`, JSON.stringify(vus));
           // R3 une action de la file refusée PENDANT la pause (la porte répond « plafond » : la raison dite est la pause)
           await m.f.ctx.dansFile({ sorte: 'republier', site: 'vinted', uid: P.UID, num: 'B12' }, async () => ({ ok: false, code: 'plafond', error: '50 actions sur ce compte dans l’heure' }));
           const vus3 = await ecouter(t.pg, 2000);
@@ -155,9 +151,8 @@ const VUES = [{ nom: '1512', largeur: 1512, hauteur: 900 }, { nom: '390-orion', 
           await toucher(t.pg, '[data-rj-fermer]'); await t.pg.waitForTimeout(300);
           // R4 Tout arrêter
           await m.f.ctx.poserToutArrete(true);
-          const e4 = await attendre(t.pg, (x) => x.dit === 'Tout arrêté (ton choix)', 8000);
-          dit(!!e4, `R4 ${V.nom} : « Tout arrêter » ⇒ il le dit`, e4 && e4.dit);
-          await attendre(t.pg, (x) => !x.parle, 9000);
+          const v4 = await ecouter(t.pg, 2500);
+          dit(!v4.some((x) => /Tout arrêté/.test(x)), `R4 ${V.nom} : « Tout arrêter » est SON geste ⇒ pas redit`, JSON.stringify(v4));
           await toucherRobot(t.pg);
           const f4 = await attendre(t.pg, (x) => x.fiche && x.cle === 'm_arrete', 8000);
           dit(!!f4 && f4.maintenant === 'Tout est arrêté : touche Reprendre', `R4 ${V.nom} : la fiche ⇒ « Tout est arrêté : touche Reprendre »`, f4 && f4.maintenant);

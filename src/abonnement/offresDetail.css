@@ -177,3 +177,5 @@
   .od * { transition: none !important; }
   .od-piste { scroll-behavior: auto; }
 }
+
+.oc-note { margin: 16px auto 0; max-width: 46em; padding: 0 12px; font-size: 14px; line-height: 20px; text-align: center; text-wrap: balance; opacity: .72; }

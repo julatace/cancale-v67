@@ -43,7 +43,7 @@ export function candidatsVinted(paires, ventes) {
     if (!p || p.item == null || p.tx == null) continue;
     const item = String(p.item).trim();
     if (!/^\d+$/.test(item)) continue;
-    out.push({ cle: `vinted:${item}`, t: dates.get(String(p.tx)) || 0 });
+    out.push({ cle: `vinted:${item}`, t: dates.get(String(p.tx)) || 0, tx: String(p.tx) });
   }
   return out;
 }

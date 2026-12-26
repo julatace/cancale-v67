@@ -30,6 +30,7 @@ import { repondre, phraseReponse, QUESTIONS_PROPOSEES } from './outils.js';
 import { etatMoteurRobot } from '../ia/moteur.js';
 import { lireJournalIA, abonnerJournalIA } from '../ia/robotDit.js';
 import { useConseilJour, BulleConseil } from './ZoneRobot.jsx';
+import { lireVus, abonnerVus } from '../parole.js';   // (26 déc., <robot-parle-vrai>) ce qu'il voit, dit ou pas
 import '../robot.css';
 
 const SEL = { site: 'toutes', compte: null, periode: null };
@@ -54,6 +55,25 @@ function useJournal() {
   const [j, setJ] = React.useState(() => lireJournalIA());
   React.useEffect(() => abonnerJournalIA(setJ), []);
   return j;
+}
+
+// CE QUE LE ROBOT VOIT (26 déc.) : tout ce que ses règles trouvent vrai maintenant — même ce qu'il ne dit plus de lui-même.
+// `sauf` : le conseil du jour, déjà au-dessus.
+function CeQuIlVoit({ sauf = '', fermer }) {
+  const [l, setL] = React.useState(lireVus);
+  React.useEffect(() => abonnerVus(() => setL(lireVus())), []);
+  const vus = l.filter((x) => x.id !== sauf);
+  const ouvrir = (g) => { fermer(); if (g.aller) { g.aller(); return; } try { window.dispatchEvent(new CustomEvent('vrm:sante-aller', { detail: g.sante })); } catch (_) {} };
+  return (
+    <details className="rbia-journal" data-robot-vus={vus.length}>
+      <summary>{tr('rbia.vus.titre')}{vus.length ? ' · ' + nombre(vus.length) : ''}</summary>
+      {vus.length ? <ul>{vus.map((x) => (
+        <li key={x.id} data-robot-vu={x.id}>
+          <span>{x.titre ? <b>{x.titre} · </b> : null}{x.texte}</span>
+          {x.geste ? <Bouton variante="texte" onClick={() => ouvrir(x.geste)} attrs={{ 'data-robot-vu-geste': x.id }}>{x.geste.libelle}</Bouton> : null}
+        </li>))}</ul> : <p className="rbia-doux">{tr('rbia.vus.vide')}</p>}
+    </details>
+  );
 }
 
 const RAISONS = { publication: 'rbia.raison.publication', colis: 'rbia.raison.colis', partiel: 'rbia.raison.partiel' };
@@ -156,6 +176,7 @@ export default function DemanderRobot({ ouverte, onFermer, vend = null }) {
           </div>
         ) : null}
         {conseil ? <BulleConseil conseil={conseil} memoire={memoire} apresGeste={fermer}/> : null}
+        <CeQuIlVoit sauf={conseil ? conseil.id : ''} fermer={fermer}/>
         <details className="rbia-journal" data-robot-ia-journal={journal.length}>
           <summary>{tr('rbia.journal.titre')}</summary>
           {journal.length ? <ul>{journal.slice(0, 20).map((f) => (

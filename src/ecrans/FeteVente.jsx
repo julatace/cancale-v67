@@ -21,6 +21,7 @@ import { instantVenteVc, CLE_VENTES_MONTREES } from '../venteArrivee.js';
 import { CLE_VENTES_FETEES, CLE_FETE_REGLAGE, feteActive, memoNe, amorcerMemo, candidatsVinted, ventesAFeter, marquerFetees, pointDuTour } from '../feteVente.js';
 import { AUTH, isCloudReady, load, onCloudReady, save, useVentesVestiaireBrut, ventesVcDeMemo } from '../App.jsx';
 import { demoOuverte, surFinDemo } from '../demos/enCours.js';
+import { noterVentesDites } from '../robot/parole.js';   // (26 déc.) fêtée ici ⇒ ni l'île « capté » ni la bulle de Ventes ne la redisent
 import '../robot/fete.css';
 
 const DISQUE_TEL = 64, DISQUE_ORDI = 80, ROBOT_TEL = 46, ROBOT_ORDI = 58;
@@ -178,6 +179,7 @@ export default function FeteVenteCoque({ preuves, ventes }) {
     try { save(CLE_VENTES_FETEES, marquerFetees(memo, cles, maintenant)); } catch (_) {}
     let actif = true; try { actif = feteActive(load(CLE_FETE_REGLAGE, null)); } catch (_) {}
     if (!actif) return;
+    noterVentesDites(candidats.filter((c) => c.tx && cles.includes(c.cle)).map((c) => c.tx));
     setFete({ n: cles.length, cles, reduit: mouvementReduit(), at: maintenant });
   }, [pret, owner, preuvesLues, preuves, ventes, vc, fete, finDemo]);
   if (!fete || fete.fini) return null;

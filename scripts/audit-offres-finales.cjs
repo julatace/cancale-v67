@@ -314,7 +314,7 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
     dit(manque.length === 0, `E3 ${l} : les textes des trois offres sont traduits`, manque.join(', '));
   }
   const cgv = lire('public/legal/cgv.html');
-  dit(/Offre (Essentiel )?à 9,99 € par mois/.test(cgv) && /Offre (Tout VRM )?à 19,99 € par mois/.test(cgv) && /Offre à 24,99 € par mois/.test(cgv) && !/Offre à (10|20|25),00 €/.test(cgv) && !/15,00\s*€ par mois/.test(cgv.replace(/Un abonnement « Une plateforme » à 15,00 €/g, '')) && /22 décembre 2026/.test(cgv),
+  dit(/Offre Starter à 9,99 € par mois/.test(cgv) && /Offre Pro à 19,99 € par mois/.test(cgv) && /Offre Elite à 24,99 € par mois/.test(cgv) && !/Offre à (10|20|25),00 €/.test(cgv) && !/15,00\s*€ par mois/.test(cgv.replace(/Un abonnement « Une plateforme » à 15,00 €/g, '')) && /22 décembre 2026/.test(cgv),
     'E4 CGV du 22 décembre 2026 : 9,99 €, 19,99 €, 24,99 € ; 15,00 € seulement pour les abonnés d’avant');
   const nv = lire('src/nouveautes.js');
   dit(/id:\s*'offres-finales'/.test(nv), 'E5 « Quoi de neuf » dit les trois offres');
@@ -400,7 +400,7 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   const tf2 = sansCommentaires(lire('src/tarifs/Tarifs.jsx'));
   const inc3 = sansCommentaires(lire('src/abonnement/offresInclus.js'));
   const catPF6 = lire('src/abonnement/catalogueOffres.js');
-  dit(/<ComparatifOffres\b/.test(tf2) && /L\('plateformes', 'comptes', 'plateformes', \{ plateformes: true \}\)/.test(catPF6) && /L\('iaAnnonce', 'ia', 'ia', \{ offre: 'ia' \}\)/.test(catPF6) && /L\('filigrane', 'annonces', 'filigrane'/.test(catPF6) && /offres\.inclus\.unePlateforme/.test(inc3) && /offres\.inclus\.deuxPlateformes/.test(inc3) && /offres\.inclus\.sansIa/.test(inc3)
+  dit(/<ComparatifOffres\b/.test(tf2) && /L\('plateformes', 'comptes', 'plateformes', \{ plateformes: true \}\)/.test(catPF6) && /L\('iaAnnonce', 'ia', 'iaAnnonce', \{ iaAnnonce: true \}\)/.test(catPF6) && /L\('filigrane', 'annonces', 'filigrane'/.test(catPF6) && /offres\.inclus\.unePlateforme/.test(inc3) && /offres\.inclus\.deuxPlateformes/.test(inc3) && /offres\.inclus\.sansIa/.test(inc3)
     && L.gratuit.plateformes === 'vinted' && L.extension.plateformes === 'une' && L.pro.plateformes === 'une' && L.illimite.plateformes === 'toutes' && L.extension.ia === false && L.pro.ia === true,
     'PF6 (22 déc.) /tarifs et les cartes : plateformes Vinted / une au choix / une au choix / Vinted et eBay ; IA dès 20 € ; « sans IA » à 10 €');
 
@@ -436,7 +436,7 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
 
   // ── P : LA proposition d'offre de l'app (21 déc. nuit, Julien : « c'est moche ») — un composant, une par écran ──────
   const po = sansCommentaires(lire('src/abonnement/ProposerOffre.jsx'));
-  dit(/data-offres-vtools=""/.test(po) && /data-proposer-offre=\{raison\}/.test(po) && /ouvrirOffres\(cible\)/.test(po) && !/#[0-9a-f]{6}/i.test(po),
+  dit(/data-offres-vtools=""/.test(po) && /data-proposer-offre=\{raison\}/.test(po) && /ouvrirOffres\(cible, \{ tuto:/.test(po) && !/#[0-9a-f]{6}/i.test(po),
     'P1 ProposerOffre : la carte sous [data-offres-vtools], son bouton ouvre l’écran des offres sur SON offre, aucune couleur en dur');
   dit(/return !inscrite \|\| montees\.length === 0 \|\| montees\[0\] === id\.current;/.test(po) && /if \(!seule && !principale\)[\s\S]{0,80}<RangeeVerrou/.test(po),
     'P2 jamais deux cartes par écran : la première montée est la carte, les suivantes une rangée au cadenas (feuille)');
@@ -455,11 +455,13 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
     'P4 à l’écran : un site ou Kops fermé seulement quand l’offre LUE l’exclut (« pas su » ne ferme rien, le propriétaire jamais)');
   // ── M : l'écran des offres « encore mieux » (21 déc. nuit) ──────────────────────────────────────────────────────────
   const cfx = sansCommentaires(lire('src/abonnement/ChoixForfait.jsx'));
-  dit(/<Hero cle=\{cle\}\/>/.test(cfx) && /<PrixRoule texte=\{px\.texte\}/.test(cfx) && /<Mini k=\{k\}\/>/.test(cfx) && /<Dessous\b/.test(cfx) && /forfait\.gain\./.test(cfx)
-    && /Math\.round\(PRIX_ANNUEL_CENTIMES\[cle\] \/ 12\)/.test(cfx),
-    'M1 les cartes : illustration, prix qui roule, mini-icônes, « ce que tu gagnes », l’annuel en prix par mois, comparer, rassurer, FAQ');
-  dit(/if \(mouvementReduit\(\)\) return;\s*const c = piste\.current/.test(cfx) && /prefers-reduced-motion: reduce\) \{ \[data-offres-vtools\] \* \{ transition: none !important; animation: none !important/.test(cf),
-    'M2 mouvement réduit : ni bascule 3D, ni animation dans la zone des offres');
+  // (26 déc., Julien : « c'est ça que je veux… en noir avec le bleu ») les cartes communes : CartesOffres.jsx ; ici, le paiement, comparer, la FAQ.
+  const cox = sansCommentaires(lire('src/abonnement/CartesOffres.jsx')), cocss = lire('src/abonnement/cartesOffres.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  dit(/<CartesOffres /.test(cfx) && /<Dessous\b/.test(cfx) && /<ComparatifOffres /.test(cfx) && /forfait\.faq\./.test(cfx) && /<Lignes plan=\{cle\} etat=\{etat\}\/>/.test(cox) && /data-rassure=/.test(cox) && /role="radio"/.test(cox)
+    && /Math\.round\(PRIX_ANNUEL_CENTIMES\[cle\] \/ 12\)/.test(cox),
+    'M1 les cartes : mêmes lignes partout, choix annoncé (radio), l’annuel en prix par mois, comparer, rassurer, FAQ');
+  dit(/prefers-reduced-motion: reduce\) \{ \.co \*/.test(cocss) && !/@keyframes|transform:\s*(scale|rotate3d|perspective)/.test(cocss) && /prefers-reduced-motion: reduce\) \{ \[data-offres-vtools\] \* \{ transition: none !important; animation: none !important/.test(cf),
+    'M2 mouvement réduit : rien ne bouge dans la zone des offres');
   // ── C : LES COMPTES (23 déc., décision de Julien : « oui pour la limite de 5 comptes ») ──────────────────────────
   // L'offre à 9,99 € (`extension`) ne dit NULLE PART « comptes illimités » : « jusqu'à 5 comptes Vinted », dans l'app, /tarifs,
   // les CGV et les 5 langues. « Illimité » (comptes) n'est permis qu'aux offres dont le serveur ne pose AUCUNE limite
@@ -479,9 +481,9 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
     }
     dit(IN.inclusDe && !IN.inclusDe('extension').some(([k]) => k === 'offres.inclus.comptesIllimites') && IN.inclusDe('extension').some(([k, pa]) => k === 'offres.inclus.comptesJusqua' && pa && pa.n === 5) && fautes.length === 0,
       'C1 9,99 € : « jusqu’à 5 comptes Vinted », jamais « comptes illimités » (lignes de l’offre, résumé, phrase de l’accueil, 5 langues)', JSON.stringify(fautes.slice(0, 4)));
-    const libExt = (O.LIBELLES_OFFRES && O.LIBELLES_OFFRES.extension && O.LIBELLES_OFFRES.extension.phrase) || (/extension: Object\.freeze\(\{ nom: '[^']*', phrase: '([^']*)'/.exec(lire('api/_lib/plan-offres.js')) || [])[1] || '';
+    const libExt = (O.LIBELLES_OFFRES && O.LIBELLES_OFFRES.extension && O.LIBELLES_OFFRES.extension.phrase) || (/extension: Object\.freeze\(\{ nom: (?:'[^']*'|NOMS_OFFRES\.extension), phrase: '([^']*)'/.exec(lire('api/_lib/plan-offres.js')) || [])[1] || '';
     const cgv = lire('public/legal/cgv.html');
-    const parExt = (/<p[^>]*><b>Offre (?:Essentiel )?à 9,99 € par mois[^]*?<\/p>/.exec(cgv) || [''])[0];
+    const parExt = (/<p[^>]*><b>Offre Starter à 9,99 € par mois[^]*?<\/p>/.exec(cgv) || [''])[0];
     dit(!!libExt && !compteIllimite.test(libExt) && /5 comptes/.test(libExt) && !!parExt && !compteIllimite.test(parExt) && /jusqu’à 5 comptes/.test(parExt),
       'C2 9,99 € : le libellé du serveur et le paragraphe des CGV disent « jusqu’à 5 comptes », jamais illimités', JSON.stringify([libExt.slice(0, 120), parExt.slice(0, 160)]));
     const dr2 = (pl) => (R.droitsDuPlan ? R.droitsDuPlan(pl) : {});

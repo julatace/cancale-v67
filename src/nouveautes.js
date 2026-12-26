@@ -43,6 +43,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 export const NOUVEAUTES = Object.freeze([
   // (24 déc., semaine-alignee) La courbe sous « Vendu cette semaine » montrait les 7 derniers jours : elle suit la semaine du chiffre.
   { id: 'relier-fige', date: '2026-12-26', titre: 'Relier : un toucher, puis le suivant', phrase: 'Achat, annonce, vente et bénéfice. Figé dans le temps.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'communaute-classement-carre', date: '2026-12-26', titre: 'Classement vendeurs et acheteurs, carte refaite', phrase: 'Six catégories, un podium, ton point au hasard dans ta ville.', tab: 'communaute', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (26 déc., robot-parle-vrai) Julien : « il dit beaucoup de la merde, le petit robot » — une porte unique (src/robot/parole.js).
+  { id: 'robot-parle-moins', date: '2026-12-26', titre: 'Le robot parle moins, et juste', phrase: 'Une vraie nouvelle ou un geste. Le reste : « Ce que je vois ».', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-robot-ia-zone]' },
   { id: 'modifier-tiroir', date: '2026-12-26', titre: 'Modifier : tout dans un volet à droite', phrase: 'Photos, titre, prix, taille, couleur. À l’ordinateur.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'panneau-annonces-grille', date: '2026-12-26', titre: 'Panneau : tes annonces en grandes cartes', phrase: 'Photo, vues, favoris, et les actions en bas. Extension 5.805.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'republier-fenetre', date: '2026-12-26', titre: 'Republier : tous les réglages dans une fenêtre', phrase: 'Photo en grand, prix en euros, reprise seule. Extension 5.805.', tab: 'republier', pour: 'tous', mode: 'tous', sites: ['vinted'] },
@@ -107,9 +110,9 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'essentiel-extension-seule', date: '2026-12-24', titre: 'À 9,99 €, ton VRM est dans l’extension', phrase: 'Passe à 19,99 € pour l’app complète.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (24 déc., ia-offertes-chrome) Julien : « l'IA de Chrome, elle peut [l']utiliser pour les 10 annonces gratuites ». 9,99 € : l'IA de
   // Chrome crée les 10 annonces offertes (même compteur que l'IA en ligne) ; sans Chrome, l'IA en ligne. src/abonnement/porteIaOffertes.js.
-  { id: 'ia-offertes-chrome', date: '2026-12-24', titre: 'Tes 10 annonces IA offertes, aussi sur Chrome', phrase: 'Essentiel : l’IA de Chrome écrit tes annonces offertes.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'ia-offertes-chrome', date: '2026-12-24', titre: 'Tes 10 annonces IA offertes, aussi sur Chrome', phrase: 'Starter : l’IA de Chrome écrit tes annonces offertes.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (24 déc., passage-1999) Julien : « quand il passe à 19,99, on va tout recalculer depuis le début… avec une animation du robot ».
-  { id: 'passage-calculs-robot', date: '2026-12-24', titre: 'Passage à Tout VRM : tout recalculé', phrase: 'Le robot refait tes chiffres, étape par étape.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'passage-calculs-robot', date: '2026-12-24', titre: 'Passage à Pro : tout recalculé', phrase: 'Le robot refait tes chiffres, étape par étape.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (24 déc., fin-essai) La veille ou le jour de la fin de l'essai : SES ventes faites pendant l'essai (src/abonnement/finEssaiIle.js).
   { id: 'fin-essai-ventes', date: '2026-12-24', titre: 'Tes ventes pendant l’essai, avant la fin', phrase: 'La veille ou le jour de la fin, une fois.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (24 déc., createur-kit) Julien : « que mon pote puisse comprendre absolument tout ». « J'ai un code » au paiement (créateur ou parrain).
@@ -117,7 +120,7 @@ export const NOUVEAUTES = Object.freeze([
   // (24 déc., ia-prix-propose) Julien : « l'IA choisit le prix et après ça demande confirmation, juste avant de publier ».
   { id: 'ia-prix-propose', date: '2026-12-24', titre: 'Le prix choisi pour toi, confirmé', phrase: 'Juste avant de publier : Publier ou Changer le prix.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (24 déc., favoris-ia) Julien : « à 19,99 l'IA booste les messages aux favoris ; à 9,99 c'est une template ». src/favorisIa.js
-  { id: 'favoris-ia', date: '2026-12-24', titre: 'Messages aux favoris écrits par l’IA', phrase: 'Tout VRM : un message pour chaque favori, dans ton ton.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-fpm-ia]' },
+  { id: 'favoris-ia', date: '2026-12-24', titre: 'Messages aux favoris écrits par l’IA', phrase: 'Pro : un message pour chaque favori, dans ton ton.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-fpm-ia]' },
   // (24 déc., ebay-p0-24dec) Les 18 finitions P0 d'eBay : N° et SKU au premier article, état exigé, pays et langue du site, devise.
   { id: 'ebay-p0-justesse', date: '2026-12-24', titre: 'eBay : chaque annonce juste', phrase: 'Son N°, son état, ton pays, ta devise.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (24 déc., ebay-finitions2) Julien a validé toutes les finitions eBay : la carte d'offre dit le prix de l'annonce, l'écart, les évaluations ; puces de contre-offre, un mot.
@@ -213,7 +216,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'changer-offre-soi-meme', date: '2026-12-23', titre: 'Changer d’offre toi-même', phrase: 'Monter tout de suite ; descendre à la fin du mois.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-abonnement]' },
   { id: 'ecrire-vrm-capture', date: '2026-12-23', titre: 'Écrire à VRM, avec une capture', phrase: 'Touche « ? », puis « Écrire à VRM ».', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'annonces-petites-cartes', date: '2026-12-23', titre: 'Tes annonces en petites cartes séparées', phrase: 'Favoris en filtre ; la sélection dit ce qu’elle laisse.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ad-puce="avecfav"]' },
-  { id: 'essentiel-ia-offertes', date: '2026-12-23', titre: '10 annonces IA offertes chaque mois', phrase: 'Dans l’offre Essentiel, sur Vinted ou eBay.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'essentiel-ia-offertes', date: '2026-12-23', titre: '10 annonces IA offertes chaque mois', phrase: 'Dans l’offre Starter, sur Vinted ou eBay.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'regle-numero', date: '2026-12-23', titre: 'Ta règle pour lire ton numéro', phrase: 'Préfixe ou dernier tiret, avec l’aperçu avant.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'robot-remplit-article', date: '2026-12-23', titre: 'Créer une annonce : le robot remplit tout', phrase: 'Touche un champ pour l’arrêter, il reprend ensuite.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'parcours-premiers-gestes', date: '2026-12-23', titre: 'Tes premiers gestes, guidés pas à pas', phrase: 'Chaque geste coché seul, et ce que VRM a fait.', tab: 'premierspas', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-pe-gestes]' },
@@ -230,7 +233,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'photos-en-vrac', date: '2026-12-23', titre: 'Photos en vrac : VRM range par article', phrase: 'Cent photos d’un coup, tu valides, tout part.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-n-plus]' },
   { id: 'parrainage-iban-code', date: '2026-12-23', titre: 'Parrainage : ton IBAN, ton code', phrase: 'Virement dès 50 €, un lien par réseau.', tab: 'parrainage', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-parrainage-choix]' },
   { id: 'design-partout-23dec', date: '2026-12-23', titre: 'Écrans plus nets : rien de coupé', phrase: 'Argent, Ventes, Statistiques, Aujourd’hui : alignés et lisibles.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  { id: 'achats-detail-net', date: '2026-12-23', titre: 'Tes achats et ventes, un par un', phrase: 'Les sommes et analyses : dans Tout VRM.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'achats-detail-net', date: '2026-12-23', titre: 'Tes achats et ventes, un par un', phrase: 'Les sommes et analyses : dans l’offre Pro.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'retraits-ou-aller', date: '2026-12-23', titre: 'À retirer : où aller, le QR', phrase: 'Itinéraire, suivi, « Afficher le QR », date estimée.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-av-lieu]' },
   // (23 déc., ext. 5.791) Julien : « quand je fais des envois de messages aux favoris […] je voudrais bien une petite notif » :
   // UNE notification par lot fini (favoris, série de republications), les nombres du bilan serveur.
@@ -551,7 +554,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'vente-achat-kops', date: '2026-12-21', titre: 'Relier une vente à un achat Kops', phrase: 'Tes achats Kops dans « Relier un achat », marqués Kops.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-fr-kops]' },
   // (21 déc., offres-finales) Julien : « l'offre gratuite… 10 € l'extension avec absolument tout… 20 € absolument tout ».
   // (24 déc., train 7) Ligne perdue dans une fusion (09f85f26e1), remise aux prix de la grille Essentiel (9,99 / 19,99).
-  { id: 'offres-finales', date: '2026-12-21', titre: 'Trois offres : Gratuit, Essentiel, Tout VRM', phrase: 'Gratuit, 9,99 € l’Essentiel, 19,99 € tout VRM.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres-n]' },
+  { id: 'offres-finales', date: '2026-12-21', titre: 'Trois offres : Gratuit, Starter, Pro', phrase: 'Gratuit, 9,99 € Starter, 19,99 € tout VRM.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres-n]' },
   // (21 déc., porte-entete-argent) Julien : « répartition par marque en camembert », « la carte plus haut, un camembert par pays »,
   // « les statistiques d'achat dans Argent » (src/RepartitionsArgent.jsx).
   { id: 'argent-marques-pays', date: '2026-12-21', titre: 'Argent : par marque et par pays', phrase: 'Touche une part pour voir ses ventes.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'], cible: '[data-rep-marques]' },

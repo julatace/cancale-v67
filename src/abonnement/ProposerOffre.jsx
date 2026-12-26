@@ -55,8 +55,9 @@ export const AVANTAGES = Object.freeze({
 });
 export const cibleDe = (raison, plan) => {
   const r = RAISONS_OFFRE[raison] || RAISONS_OFFRE.apercu;
-  if (r.cible) return r.cible;
-  return plan === 'gratuit' || plan == null ? 'extension' : 'pro';
+  // (26 déc.) Un abonné Pro n'est jamais renvoyé vers son offre : ce qui la dépasse, c'est Elite (même règle que l'extension).
+  if (r.cible) return plan === 'pro' && r.cible === 'pro' ? 'illimite' : r.cible;
+  return plan === 'gratuit' || plan == null ? 'extension' : plan === 'pro' ? 'illimite' : 'pro';
 };
 export const avantagesDe = (raison, cible) => (AVANTAGES[raison] || AVANTAGES[cible] || AVANTAGES.pro).slice(0, 3);
 
@@ -128,7 +129,7 @@ export function ProposerOffre({ raison = 'apercu', plan = null, cible: cibleForc
   }
   const prix = montantCourt(PRIX_OFFRES_CENTIMES[cible] || 0);
   const icone = (RAISONS_OFFRE[raison] || RAISONS_OFFRE.apercu).icone;
-  const geste = action || { libelle: tr('offres.passer', { nom: nomOffre }), onClick: () => ouvrirOffres(cible) };
+  const geste = action || { libelle: tr('offres.passer', { nom: nomOffre }), onClick: () => ouvrirOffres(cible, { tuto: raison === 'stock' || raison === 'numeros' ? 'stock' : '' }) };
   return (
     <section ref={seule ? undefined : setEl} className={'po-carte' + (className ? ' ' + className : '')} data-offres-vtools="" data-proposer-offre={raison} data-proposer-cible={cible} data-proposer-compact={compact ? '' : undefined} aria-label={titreDit} {...(attrs || {})}>
       <div className="po-tete">

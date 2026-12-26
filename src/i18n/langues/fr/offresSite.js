@@ -9,4 +9,10 @@ export default {
   "os.ton": "Ton site : {site}",
   "os.passer": "Passer sur {site}",
   "os.prochain": "Prochain changement le {date}",
+  "os.deux": "Les deux sites ensemble",
+  "os.ou": "ou",
+  "os.auChoix": "au choix",
+  "os.et": "et",
+  "os.ensemble": "ensemble",
+  "os.un": "Un site, au choix",
 };
