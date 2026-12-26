@@ -110,9 +110,7 @@ function PagePlateformes({ choix, setChoix, erreur, email = '' }) {
 function PageOffre({ offre, choix, setChoix, abo }) {
   const actuelle = offre.etat === 'fait' || offre.etat === 'afaire' || offre.etat === 'attente' ? (offre.actuelle || null) : null;
   const geste = (cle, choisie) => {
-    if (actuelle === cle) return null;   // la marque « Ton offre actuelle » le dit déjà (jamais deux fois)
-    if (!choisie) return <button type="button" className="vf-btn" data-pl-choisir={cle} onClick={() => setChoix(cle)}>{tr('plans20.choisirOffre', { nom: tr(cleNomOffre(cle)) })}</button>;
-    return null;
+    return <button type="button" className="co-btn" data-pl-choisir={cle} aria-pressed={choisie} onClick={() => setChoix(cle)}>{tr(choisie ? 'co.choisie' : 'plans20.choisirOffre', { nom: tr(cleNomOffre(cle)) })}</button>;
   };
   const note = offre.etat === 'passu' ? tr('pl.offre.passu')
     : offre.etat === 'attente' && offre.voulue ? tr('pl.offre.attente', { nom: tr(cleNomOffre(offre.voulue)) }) : '';

@@ -56,7 +56,7 @@ export default {
   "o3.gain.urssaf.t": "Dein zu meldender Umsatz, fertig",
   "o3.gain.urssaf.s": "Am Tag der Auszahlung datiert.",
   "o3.des.extension": "Ab 9,99 €",
-  "o3.des.pro": "Ganz VRM",
+  "o3.des.pro": "Pro",
   "o3.ill.offre": "Angebot gesendet",
   "o3.ill.favori": "3 Favoriten",
   "o3.ill.republiee": "Neu eingestellt",

@@ -104,7 +104,19 @@ function monde() {
     if (u.includes('/rest/v1/abonnements') && meth === 'GET' && (m.ligneKO.has(owner) || (qui && m.ligneKO.has(qui.id)))) return rep('<html>522</html>', 522);
     if (u.startsWith('https://api.stripe.com/v1/prices?')) { const k = (/lookup_keys\[\]=([a-z_]+)/.exec(u) || [])[1]; const p = Object.keys(CLES).find((x) => CLES[x] === k); return rep({ data: p ? [prix(p)] : [] }); }
     const s = /v1\/subscriptions\/([^/?]+)$/.exec(u);
-    if (s && meth === 'POST') { const np = new URLSearchParams(o.body || '').get('items[0][price]'); if (np) { if (m.monteeKO) return rep({ error: { message: 'Your card was declined.' } }, 402); m.subs[s[1]].items.data[0].price = prix(np.replace('price_', '')); return rep(m.subs[s[1]]); } }
+    if (s && meth === 'POST') { const np = new URLSearchParams(o.body || '').get('items[0][price]'); if (np) { // (26 déc., ro-prorata) la FORME de Stripe : une carte refusée sous `pending_if_incomplete` rend 200 + `pending_update` (rien appliqué).
+      if (m.monteeKO) return rep({ ...m.subs[s[1]], pending_update: { expires_at: T + 82800 }, latest_invoice: { id: 'in_refusee', status: 'open', hosted_invoice_url: 'https://invoice.stripe.com/i/banc' } }); m.subs[s[1]].items.data[0].price = prix(np.replace('price_', '')); return rep(m.subs[s[1]]); } }
+    if (/v1\/invoice_payments/.test(u)) return rep({ data: [{ id: 'inpay_1', status: 'open', payment: { type: 'payment_intent', payment_intent: { id: 'pi_1', status: 'requires_payment_method' } } }] });
+    if (/v1\/invoices\/in_refusee\/void/.test(u)) { m.annulee = true; return rep({ id: 'in_refusee', status: 'void' }); }
+    // Les calendriers (descente prévue) : lus, créés depuis l'abonnement, puis leurs phases posées.
+    const lc = /v1\/subscription_schedules(?:\/([^/?]+))?(?:\?.*)?$/.exec(u);
+    if (lc && (lc[1] || meth === 'POST')) {
+      const P = new URLSearchParams(o.body || ''); m.cal = m.cal || {};
+      if (!lc[1]) { const id = 'sub_sched_remise', de = P.get('from_subscription'); m.subs[de].schedule = id; m.cal[id] = { id, subscription: de, status: 'active', current_phase: { start_date: T - JOUR, end_date: T + 20 * JOUR }, phases: [{ start_date: T - JOUR, end_date: T + 20 * JOUR, items: [{ price: m.subs[de].items.data[0].price.id }] }] }; return rep(m.cal[id]); }
+      const cal = m.cal[lc[1]]; if (!cal) return rep({ error: { message: 'No such schedule' } }, 404);
+      if (meth === 'POST' && P.get('phases[1][items][0][price]')) cal.phases = [cal.phases[0], { start_date: T + 20 * JOUR, items: [{ price: P.get('phases[1][items][0][price]') }], metadata: {} }];
+      return rep(cal);
+    }
     const c = /v1\/subscription_schedules\/([^/?]+)\/release/.exec(u);
     if (c) { for (const x of Object.values(m.subs)) if (x.schedule === c[1]) x.schedule = null; return rep({ id: c[1], status: 'released' }); }
     return base(url, o);
@@ -118,7 +130,7 @@ function client(m, plan, site, plus = {}) {
   m.jetons[j] = { id, email: `client${n}@exemple.test`, email_confirmed_at: '2026-12-01T00:00:00Z' };
   const c = { id, j, n, compte: String(700000 + n) };
   if (plan) c.sub = m.subs[`sub_${n}`] = { id: `sub_${n}`, object: 'subscription', customer: `cus_${n}`, status: 'active', current_period_end: T + 20 * JOUR, items: { data: [{ id: `si_${n}`, quantity: 1, price: prix(plan) }] },
-    metadata: { owner: id, cgv_version: '2026-12-24.10', ...(CLES[plan] ? { vrm_plan: plan } : {}), ...(site ? { vrm_plateforme_solo: site } : {}) }, ...(plus.sub || {}) };
+    metadata: { owner: id, cgv_version: '2026-12-26.11', ...(CLES[plan] ? { vrm_plan: plan } : {}), ...(site ? { vrm_plateforme_solo: site } : {}) }, ...(plus.sub || {}) };
   return c;
 }
 const essai = (plan, plateforme) => ({ plan, plateforme, debut: new Date(Date.now() - 3600e3).toISOString(), fin: new Date(Date.now() + 40 * 3600e3).toISOString() });
@@ -272,13 +284,16 @@ const importer = (f) => import('file://' + path.join(RACINE, f));
     await webhook({ type: 'customer.subscription.deleted', objet: { ...c.sub, status: 'canceled' }, created: T + 10 });
     dit(JSON.stringify({ ...m.abos[c.id], maj: 0 }) === avant, 'T4 le même événement en double ne change rien');
   }
-  { // T5 : montée payée ⇒ ouverte avant le webhook ; T6 : montée refusée ⇒ rien d'ouvert, la descente levée est dite.
+  { // T5 : montée payée ⇒ ouverte avant le webhook ; T6 : montée refusée ⇒ rien d'ouvert, la descente prévue est REMISE (26 déc.).
     const c = await abonne('extension', 'vinted');
     const r = await appel({ method: 'POST', mode: 'changer-plan', headers: H(c), corps: { plan: 'pro', cgv: true } });
     dit(r.code === 200 && r.corps.effet === 'immediat' && await demande(c, 'filigrane', 'vinted'), 'T5 9,99 → 19,99 payé : ouvert tout de suite, sans attendre le webhook', JSON.stringify(r.corps));
     const c2 = await abonne('pro', 'vinted', { sub: { schedule: 'sub_sched_banc' } });
+    m.cal = { sub_sched_banc: { id: 'sub_sched_banc', subscription: c2.sub.id, status: 'active', current_phase: { start_date: T - JOUR, end_date: T + 20 * JOUR }, phases: [{ start_date: T - JOUR, end_date: T + 20 * JOUR, items: [{ price: 'price_pro' }] }, { start_date: T + 20 * JOUR, items: [{ price: 'price_extension' }], metadata: {} }] } };
     m.monteeKO = true; const r2 = await appel({ method: 'POST', mode: 'changer-plan', headers: H(c2), corps: { plan: 'illimite', cgv: true } }); m.monteeKO = false;
-    dit(r2.code === 502 && r2.corps.descenteAnnulee === true && !(await demande(c2, 'plateforme', 'ebay')), 'T6 montée refusée par la banque : rien d’ouvert, et le changement prévu annulé est dit', JSON.stringify(r2.corps));
+    const remise = m.cal.sub_sched_remise;
+    dit(r2.code === 402 && r2.corps.descenteRemise === true && m.annulee === true && !(await demande(c2, 'plateforme', 'ebay')), 'T6 montée refusée par la banque : rien d’ouvert, la facture annulée', JSON.stringify(r2.corps));
+    dit(!!remise && c2.sub.schedule === remise.id && remise.phases.length === 2 && remise.phases[1].items[0].price === 'price_extension', 'T6b … et la descente qu’il avait demandée est de nouveau prévue', JSON.stringify(remise || r2.corps));
   }
   { // T7 : changement de site ⇒ les portes suivent ; un second changement avant 30 jours est refusé.
     const c = await abonne('pro', 'vinted');

@@ -5894,7 +5894,7 @@ function ConfirmHost() {
   // en texte. Les mêmes réponses (`true` / `false`), au-dessus de toute feuille (Z_CONFIRMATION).
   if (V4_CONFIRMATION) return <Suspense fallback={null}><V4DialogueDiff ouverte onFermer={() => close(false)} z={Z_CONFIRMATION} className="vrm-confirmation" titre={String(titre)} texte={corps.join('\n')}
     principal={{ libelle: q.ok || tr('rt.ask.confirmer'), onClick: () => close(true), attrs: { 'data-confirmer-ok': '' } }} secondaire={{ libelle: q.cancel || tr('rt.annuler'), onClick: () => close(false) }}
-    attrs={{ 'data-confirmation': q.irreversible ? 'irreversible' : 'v4' }}/></Suspense>;
+    attrs={{ 'data-confirmation': q.irreversible ? 'irreversible' : 'v4' }}>{q.contenu || null}</V4DialogueDiff></Suspense>;   // (26 déc.) `contenu` : un bloc de plus (ce qu'on paie en changeant d'offre)
   return createPortal(
     <SheetShell onClose={() => close(false)} z={Z_CONFIRMATION} className="vrm-confirmation" aria-label={String(titre)} data-confirmation={q.irreversible ? 'irreversible' : undefined}>
       {/* (9 nov., DA4) `irreversible: true` (supprimer chez Leboncoin, terminer chez eBay) :

@@ -76,7 +76,8 @@ import {verifierConfidentialite} from './_lib/confidentialite.js';
 import { utilisateurDe, jetonDe, vendeurExige, baseCloisonnee, lireCommeVendeur } from './_lib/session.js';
 import { routeAnnonce } from './_lib/annonce-incident.js';   // (18 déc., idée 3) le bandeau d'incident posé par Julien
 import { stripeApi, stripePret, stripeModeTest, signatureValide, finPeriode } from './_lib/stripe.js';
-import { appliquerChangement, assurerConfigurationPortail, phaseAVenir, idSchedule } from './_lib/changement-offre.js';   // (23 déc., lancement) changer d'offre, portail (la pause : pause-regle.js)
+import { apercuMontee, prochainMontant, avoirClient, dateProrataValide, APERCU_VALIDE_S } from './_lib/apercu-changement.js';   // (26 déc., ro-prorata) « tu paies X aujourd'hui, puis Y le … »
+import { appliquerChangement, assurerConfigurationPortail, phaseAVenir, idSchedule, sensChangement, finPeriodeS, leverDescentePerimee } from './_lib/changement-offre.js';   // (23 déc., lancement) changer d'offre, portail (la pause : pause-regle.js)
 import { configurationRappel } from './_lib/rappel-prelevement.js';
 import { statutVrm, pauseDe, pauseEnCours, pausePossible, propositionsPause, montantReprise, STATUT_EN_PAUSE } from './_lib/pause-regle.js';   // (23 déc., Julien : « Oui, 1 à 3 mois ») la pause d'abonnement
 import { routePause, routeReprendrePause } from './_lib/pause-abonnement.js';
@@ -84,6 +85,8 @@ import { passageCalculsDe, marquerPassageVu } from './_lib/passage-calculs.js'; 
 import { lireMentions, mentionsManquantes } from './_lib/mentions-legales.js';
 import { etatOuverture, lireWebhooksStripe, EVENEMENTS_ANNULATION } from './_lib/ouverture-paiements.js';   // (12 nov.) « Ouvrir les paiements »
 import { sbCle } from './_lib/cle.js';
+import { iaOuverteAuxClients } from './_lib/ia-ouverture.js';   // (26 déc.) les cartes ne promettent l'IA en ligne que quand elle répond
+import { proLePlusUtilise } from './_lib/plus-utilise.js';   // (26 déc.) « Le plus utilisé » seulement quand c'est vrai
 import { octetsUneFace } from '../src/impression/uneFace.js';   // (22 déc.) le bordereau du lien d'aide : une seule face
 import { concordanceVitrineMemo } from './_lib/vitrine-acces.js';   // (18 déc.) la vitrine (ACCES_OFFERT) = la base (abonnement_obligatoire)
 import { lirePhoto } from './_lib/photos.js';
@@ -188,7 +191,7 @@ import { rattacherPartenaire, commissionFacturePayee, annulerCommissions, vuePar
 import { lienConnectCreateur, lienConnectParrain, etatConnectParrain, reglerTransfertSuspens } from './_lib/partenaires-connect.js';   // (22 déc.) Stripe Connect
 // (9 nov.) Solo et Pro : la règle (api/_lib/plan-regle.js, la même que l'app).
 // (19 déc., offres 20/25) Solo = UNE plateforme (`META_PLATEFORME`), Pro = toutes ; le compte de plus n'existe plus.
-import { illimiteOuvertAuxClients, planDeLAbonnement, plateformeDansOffre, prochainChangement, PLAN_PRO, PLAN_SOLO, PLAN_EXTENSION, PLAN_GRATUIT, CLE_PRIX_SOLO, CLE_PRIX_PRO, CLE_PRIX_SOLO_ANNUEL, CLE_PRIX_PRO_ANNUEL, CLE_PRIX_EXTENSION, CLE_PRIX_EXTENSION_ANNUEL, MOIS_PAYES_ANNUEL, NOMS_PLATEFORMES_SOLO, META_PLATEFORME, plateformeValide, PRIX_PRO_CENTIMES, PRIX_EXTENSION_CENTIMES, PLATEFORMES_EXTENSION, droitsDuPlan, PLANS_PAYANTS, LIMITES_OFFRES, PLANS_UNE_PLATEFORME, siteAuPaiement, PLAN_ILLIMITE, CLE_PRIX_ILLIMITE, CLE_PRIX_ILLIMITE_ANNUEL, PRIX_ILLIMITE_CENTIMES, PRIX_ANNUEL_CENTIMES } from './_lib/plan-regle.js';
+import { illimiteOuvertAuxClients, planDeLAbonnement, plateformeDansOffre, prochainChangement, PLAN_PRO, PLAN_SOLO, PLAN_EXTENSION, PLAN_GRATUIT, CLE_PRIX_SOLO, CLE_PRIX_PRO, CLE_PRIX_SOLO_ANNUEL, CLE_PRIX_PRO_ANNUEL, CLE_PRIX_EXTENSION, CLE_PRIX_EXTENSION_ANNUEL, MOIS_PAYES_ANNUEL, NOMS_PLATEFORMES_SOLO, META_PLATEFORME, plateformeValide, PRIX_PRO_CENTIMES, PRIX_EXTENSION_CENTIMES, PLATEFORMES_EXTENSION, droitsDuPlan, iaEnLigneDuPlan, PLANS_PAYANTS, LIMITES_OFFRES, PLANS_UNE_PLATEFORME, siteAuPaiement, PLAN_ILLIMITE, CLE_PRIX_ILLIMITE, CLE_PRIX_ILLIMITE_ANNUEL, PRIX_ILLIMITE_CENTIMES, PRIX_ANNUEL_CENTIMES } from './_lib/plan-regle.js';
 // (20 déc., offres 10/15/20) Le plan effectif, les quotas du Gratuit, l'essai sans carte, l'offre de lancement : api/_lib/offres-serveur.js.
 import { routeAutomatismes } from './_lib/automatismes.js';   // (21 déc.) Gratuit et Extension : les réglages des automatismes, par le serveur
 import { routeLignesGeste, routeCommandeEtat } from './_lib/lignes-geste.js';
@@ -514,7 +517,7 @@ async function offreAnnuelle(plan) {
   const p = await lirePrixAnnuel(plan);
   if (!p) return { ouvert: false, raison: 'sans-prix-stripe', texte: null };
   if (!prixAnnuelConforme(p, plan)) return { ouvert: false, raison: 'prix-different', texte: null, texteStripe: prixTexte(p) };
-  return { ouvert: true, raison: null, texte: prixTexte(p), id: p.id };
+  return { ouvert: true, raison: null, texte: prixTexte(p), id: p.id, centimes: p.centimes, devise: p.devise };
 }
 // Les options de la règle : quel prix est Pro, quelle clé est Solo.
 const optsPlan = () => ({ prixPro: prixProCle(), cleSolo: CLE_PRIX_SOLO });   // `cleSolo` : reconnaître un ANCIEN abonnement à 15 €
@@ -994,6 +997,16 @@ async function webhook(req, res) {
     // sous verrou, une fois par compte. Pas rangée ⇒ 503 (Stripe rejoue ; la place déjà prise est rendue à l'identique).
     const lc = await remiseLancement(owner, obj, stripeApi);
     if (!lc.ok) return repondre(res, 503, { erreur: 'offre de lancement non rangée', reessayer: true });
+    // (26 déc., ro-prorata) Le prorata d'une montée est PAYÉ : l'abonnement relu chez Stripe est rangé tout de suite (ses droits
+    // s'ouvrent même si l'événement d'abonnement tarde). Jamais bloquant : cet événement-là le refera.
+    if (String(obj.billing_reason || '') === 'subscription_update') {
+      try {
+        const brut = (obj.parent && obj.parent.subscription_details && obj.parent.subscription_details.subscription) || obj.subscription;
+        const id = typeof brut === 'string' ? brut : (brut && brut.id);
+        const r = id ? await stripeApi('GET', `subscriptions/${encodeURIComponent(id)}`) : null;
+        if (r && r.ok && r.data && r.data.id === id && r.data.customer === client) { await leverDescentePerimee(r.data, stripeApi); await ecrireStatut(owner, ligneDeLAbonnement(r.data, !!ev.livemode), ts, { provisoire: true }); }
+      } catch (_) {}
+    }
     // Ce qui est dû (à ce vendeur comme parrain, et à son parrain) part sur un solde Stripe : jamais bloquant.
     try { await reglerGains(owner); const pp = await parrainDe(owner); if (pp) await reglerGains(pp); } catch (_) {}
     // (1er déc.) « C'est réglé » (payée après un échec) ou le reçu — UNE clé par facture : jamais les deux.
@@ -1049,6 +1062,8 @@ async function webhook(req, res) {
   const owner = await proprietaireDe(sub, client);
   if (owner === undefined) return repondre(res, 503, { erreur: 'propriétaire pas su', reessayer: true });
   if (!owner) { console.warn('[stripe] abonnement sans propriétaire VRM', sub.id); return repondre(res, 200, { recu: true, ignore: 'sans-proprietaire' }); }
+  // (26 déc., ro-prorata) Une montée confirmée après coup (3-D Secure) : la descente gardée d'ici là est levée. Pas confirmé ⇒ Stripe rejoue.
+  if (!(await leverDescentePerimee(sub, stripeApi))) return repondre(res, 503, { erreur: 'calendrier non levé', reessayer: true });
   const relire = type.startsWith('customer.subscription.') && sub.id
     ? async () => { const r = await stripeApi('GET', `subscriptions/${encodeURIComponent(sub.id)}`); return r.ok && r.data && r.data.id === sub.id ? ligneDeLAbonnement(r.data, !!ev.livemode) : null; } : null;
   const ecrit = await ecrireStatut(owner, ligneDeLAbonnement(sub, !!ev.livemode), ts, { relire });
@@ -1119,10 +1134,11 @@ async function routeLibererPlace(req, res) {
   return repondre(res, r.status, r.corps);
 }
 // (22 déc., 17 h 55) Les places de l'offre de lancement, sans session (page /tarifs) : un nombre, jamais un nom ni un compte.
+// (26 déc.) `proLePlusUtilise` : un oui / non mesuré (api/_lib/plus-utilise.js), jamais un nombre d'abonnés.
 async function routePlacesLancement(req, res) {
   const l = stripePret() ? await placesLancement(stripeApi).catch(() => null) : null;
   try { res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300'); } catch (_) {}
-  return repondre(res, 200, { ok: true, prixGaranti: lancementEnCours(), lancement: l === null ? null : {
+  return repondre(res, 200, { ok: true, prixGaranti: lancementEnCours(), proLePlusUtilise: await proLePlusUtilise({ url: SUPABASE_URL }), iaEnLigne: await iaOuverteAuxClients(), lancement: l === null ? null : {
     premiers: { places: PLACES_PREMIERS, restantes: l.restantesPremiers, pourcent: REMISE_PREMIERS_POURCENT },
     suivants: { places: PLACES_LANCEMENT, restantes: l.restantes, pourcent: REMISE_LANCEMENT_POURCENT } } });
 }
@@ -1312,6 +1328,9 @@ async function abonnement(req, res) {
     comptesVinted,
     // (21 déc.) Les offres vendues et leurs limites, de la source (api/_lib/plan-offres.js) : l'écran n'en recopie aucune.
     limites: LIMITES_OFFRES,
+    // (26 déc.) Ce que les cartes d'offres du panneau peuvent promettre AUJOURD'HUI : l'IA en ligne répond-elle aux clients, la porte de la
+    // négociation est-elle posée, et les quantités d'IA de chaque offre (IA_EN_LIGNE). Les mêmes états que l'app (src/abonnement/mentionPro.js).
+    etatOffres: { iaEnLigne: await iaOuverteAuxClients(), negociation: typeof droitsDuPlan(PLAN_PRO).negociation === 'boolean', ia: Object.fromEntries(['extension', 'pro', 'illimite'].map((k) => { const q = iaEnLigneDuPlan(k); return [k, q ? { annonces: q.annonces, reponses: q.reponses } : null]; })) },
     essaiServeur: ps.essai ? { plan: ps.essai.plan, plateforme: ps.essai.plateforme || null, debut: ps.essai.debut, fin: ps.essai.fin } : null,
     // (23 déc.) En pause : la coupure est le DÉBUT de la pause (api/_lib/offres-serveur.js `finAncienDe`).
     finAncien: ps.finAncien,
@@ -1358,7 +1377,7 @@ async function abonnement(req, res) {
 // 13 novembre (lot 56) : option Solo « compte Vinted vendeur de plus » (3 € / mois, à confirmer).
 // 19 décembre (Julien : « on peut faire 20, et 25 ») : Solo 20,00 € = une plateforme, tous ses comptes ; Pro 25,00 € =
 //   toutes les plateformes ; à l'année 200,00 € / 250,00 € ; plus de compte vendeur de plus — `CGV_PLANS_DEPUIS`.
-const CGV_VERSION = '2026-12-24.10';   // (24 déc., version 10, claude/retractation-24dec) rétractation et résiliation : accès immédiat demandé ⇒ dans les 14 jours, remboursement de la seule part non écoulée (L221-25) ; ensuite résiliation en fin de période, sans remboursement (décision de Julien du 24 déc.) ; + l'essai de 3 jours vaut pour les trois offres payantes (claude/essai-toutes-offres-24dec)  //   // (23 déc., version 9, claude/ebay-complet-23dec) numérotation de VRM et filigrane à partir de 19,99 € (plus à 9,99 €), sur Vinted comme sur eBay — décision de Julien du 23 déc., 22 h 30   // (23 déc., version 8, claude/offre-999-parcours-23dec) + les places de l’offre à 9,99 € (§ « places » : les comptes qui l’avaient la gardent, les autres en lecture, gel de 7 jours, rien supprimé ; décision de Julien « Ceux qui les avaient »)   // (23 déc., version 7) le prix gelé (§2 « prix-gele ») et la pause de 1 à 3 mois (§4 « pause »)   // (23 déc., version 6) totaux, analyses et comptabilité à partir de 19,99 € (le détail reste à 9,99 €)   // (23 déc., version 5) + l'IA en ligne des offres à 19,99 € et 24,99 € (crédits, fournisseur, données)   // (23 déc., train 6) 24,99 souscrit seulement à l'ouverture d'eBay ; eBay « lorsqu'il est ouvert ». // (22 déc. soir, 3e version : 9,99 € = tout VRM sans IA) (22 déc., 19 h 45, 2e version du jour) prix à un centime de moins : 9,99 / 19,99 / 24,99 € ; annuel 99,99 / 199,99 / 249,99 € ; lancement 6,99 / 13,99 / 17,49 €. La chaîne reste ≥ CGV_GRILLE_DEPUIS ('2026-12-22' < '2026-12-22.2'). (22 déc.) grille 10 / 20 / 25 € : 10 € une plateforme (Vinted ou eBay) sans IA, 20 € une plateforme tout VRM, 25 € toutes ; annuel 100/200/250 €. (20 déc.) offres 10/15/20 : Gratuit sous quotas, Extension 10,00 €, Une plateforme 15,00 €, Toutes 20,00 € ; annuel 100/150/200 € ; essai de 3 jours sans carte ; offre de lancement −10 %. (19 déc.) offres 20/25 : Solo 20,00 € une plateforme, Pro 25,00 € toutes ; annuel 200,00 € / 250,00 €. (15 déc.) essai gratuit de 3 jours (décision de Julien ; un essai commencé garde sa fin). (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)   // + (lancement, même version) « Changer d'offre » : montée immédiate au paiement confirmé, descente en fin de période payée ‖ (23 déc., version 8, aussi claude/affiliation-23dec) affiliation : gain dû à 30 jours, hors taxes après remise, premier lien 60 jours, une seule remise, virement mensuel sur IBAN chiffré
+const CGV_VERSION = '2026-12-26.11';   // (26 déc., version 11, claude/ro-offres) les NOMS des offres : Starter (9,99 €), Pro (19,99 €), Elite (24,99 €) ; 10 annonces IA de test par mois à 9,99 € (décisions de Julien). Les acceptations d’avant gardent leur version : rien n’y est réécrit.   // (24 déc., version 10, claude/retractation-24dec) rétractation et résiliation : accès immédiat demandé ⇒ dans les 14 jours, remboursement de la seule part non écoulée (L221-25) ; ensuite résiliation en fin de période, sans remboursement (décision de Julien du 24 déc.) ; + l'essai de 3 jours vaut pour les trois offres payantes (claude/essai-toutes-offres-24dec)  //   // (23 déc., version 9, claude/ebay-complet-23dec) numérotation de VRM et filigrane à partir de 19,99 € (plus à 9,99 €), sur Vinted comme sur eBay — décision de Julien du 23 déc., 22 h 30   // (23 déc., version 8, claude/offre-999-parcours-23dec) + les places de l’offre à 9,99 € (§ « places » : les comptes qui l’avaient la gardent, les autres en lecture, gel de 7 jours, rien supprimé ; décision de Julien « Ceux qui les avaient »)   // (23 déc., version 7) le prix gelé (§2 « prix-gele ») et la pause de 1 à 3 mois (§4 « pause »)   // (23 déc., version 6) totaux, analyses et comptabilité à partir de 19,99 € (le détail reste à 9,99 €)   // (23 déc., version 5) + l'IA en ligne des offres à 19,99 € et 24,99 € (crédits, fournisseur, données)   // (23 déc., train 6) 24,99 souscrit seulement à l'ouverture d'eBay ; eBay « lorsqu'il est ouvert ». // (22 déc. soir, 3e version : 9,99 € = tout VRM sans IA) (22 déc., 19 h 45, 2e version du jour) prix à un centime de moins : 9,99 / 19,99 / 24,99 € ; annuel 99,99 / 199,99 / 249,99 € ; lancement 6,99 / 13,99 / 17,49 €. La chaîne reste ≥ CGV_GRILLE_DEPUIS ('2026-12-22' < '2026-12-22.2'). (22 déc.) grille 10 / 20 / 25 € : 10 € une plateforme (Vinted ou eBay) sans IA, 20 € une plateforme tout VRM, 25 € toutes ; annuel 100/200/250 €. (20 déc.) offres 10/15/20 : Gratuit sous quotas, Extension 10,00 €, Une plateforme 15,00 €, Toutes 20,00 € ; annuel 100/150/200 € ; essai de 3 jours sans carte ; offre de lancement −10 %. (19 déc.) offres 20/25 : Solo 20,00 € une plateforme, Pro 25,00 € toutes ; annuel 200,00 € / 250,00 €. (15 déc.) essai gratuit de 3 jours (décision de Julien ; un essai commencé garde sa fin). (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)   // + (lancement, même version) « Changer d'offre » : montée immédiate au paiement confirmé, descente en fin de période payée ‖ (23 déc., version 8, aussi claude/affiliation-23dec) affiliation : gain dû à 30 jours, hors taxes après remise, premier lien 60 jours, une seule remise, virement mensuel sur IBAN chiffré
 // (7 déc., accueil-parfait) La case des CGV chez Stripe, dans la langue de la page de paiement (le lien mène aux CGV de VRM).
 // ⚠️⚠️ (24 déc., claude/retractation-24dec — Julien : « on ne fait pas de remboursement ; on peut juste résilier, et il
 //    s'arrête à la fin de la période » ; « tu fais comme eux ») LA CASE PORTE TROIS ÉLÉMENTS, chacun exigé par
@@ -1699,12 +1718,20 @@ async function compteVendeur(req, res) {
   // (jamais par le navigateur), mêmes 30 jours entre deux changements.
   const unePf = PLANS_UNE_PLATEFORME.includes(lu.plan);
   if (unePf && !PLATEFORMES_EXTENSION.includes(plateforme)) return repondre(res, 409, { erreur: 'extension', message: `Ton offre couvre une plateforme au choix parmi : ${PLATEFORMES_EXTENSION.map((x) => NOMS_PLATEFORMES_SOLO[x]).join(', ')}. ${RIEN_CHANGE}. Pour plusieurs plateformes : l'offre à 24,99 €.` });
-  if (unePf && corps.confirme !== true) return repondre(res, 400, { erreur: 'confirmation', message: `Confirme le passage à ${nomP} : ${RIEN_CHANGE}.` });
+  if (unePf && corps.confirme !== true && corps.apercu !== true) return repondre(res, 400, { erreur: 'confirmation', message: `Confirme le passage à ${nomP} : ${RIEN_CHANGE}.` });
   if (lu.plan !== PLAN_SOLO && !unePf) return repondre(res, 409, { erreur: 'plan', message: `Ton abonnement a été souscrit avant cette offre : toutes tes plateformes vendent, ${RIEN_CHANGE}.` });
   if (lu.plateforme === plateforme) return repondre(res, 200, { ok: true, inchange: true, plateformeSolo: plateformeApp(lu) });
   const attendre = lu.plateforme ? prochainChangement(lu.plateformeLe) : null;
   if (attendre) return repondre(res, 429, { erreur: 'trop-tot', prochainChangement: attendre, message: `Tu as changé de plateforme il y a moins de 30 jours : prochain changement possible le ${new Date(attendre).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })}. Pour vendre partout dès maintenant : Pro.` });
   const le = new Date().toISOString();
+  // (26 déc., ro-prorata) L'aperçu d'un changement de site : rien à payer, le même prix à la même date ; rien n'est écrit.
+  if (corps.apercu === true) {
+    const it = sub.items && sub.items.data && sub.items.data[0], f = finPeriodeS(sub), leF = f ? new Date(f * 1000).toISOString() : null, arrete = !!(sub.cancel_at_period_end || sub.cancel_at);
+    const p = prochainMontant(sub, it && it.price, leF);
+    return repondre(res, 200, { ok: true, apercu: { sens: 'site', plan: lu.plan, site: plateforme, siteActuel: lu.plateforme || null, aujourdhui: 0, prochain: arrete || !leF ? null : { centimes: p.centimes, le: leF, remise: p.remise }, arretLe: arrete ? leF : null,
+      // Le premier choix reste libre ; un CHANGEMENT bloque le suivant 30 jours.
+      suivantLe: lu.plateforme ? prochainChangement(le) : null } });
+  }
   // Le premier choix (aucune plateforme rangée) ne pose pas de date : il reste libre ; chaque CHANGEMENT la pose.
   const meta = lu.plateforme ? { [META_PLATEFORME]: plateforme, [META_PLATEFORME + '_le']: le, [META_PLATEFORME + '_avant']: lu.plateforme } : { [META_PLATEFORME]: plateforme };
   const r = await stripeApi('POST', `subscriptions/${encodeURIComponent(sub.id)}`, { metadata: meta }, `vrm-pf-${u.id}-${plateforme}-${Math.floor(Date.now() / 60000)}`);
@@ -1736,16 +1763,19 @@ async function changerPlan(req, res) {
   // (23 déc., lancement) `garder: true` : GARDER son offre actuelle (annuler une descente prévue) — rien de nouveau n'est accepté
   // ni prélevé, la case des CGV n'est pas redemandée ; seulement vers SON plan actuel (vérifié plus bas).
   const garder = !!(corps && corps.garder === true);
-  if (!corps || (corps.cgv !== true && !garder)) return repondre(res, 400, { erreur: 'cgv', message: "Coche « J'accepte les conditions générales de vente » avant de changer d'offre." });
+  // (26 déc., ro-prorata — Julien : « mets aussi le prorata, si une personne change l'abonnement ») `apercu: true` : COMBIEN ÇA COÛTE,
+  // lu de Stripe avec les paramètres du vrai changement — rien n'est écrit, aucune case à cocher pour regarder.
+  const apercu = !!(corps && corps.apercu === true && !garder);
+  if (!corps || (corps.cgv !== true && !garder && !apercu)) return repondre(res, 400, { erreur: 'cgv', message: "Coche « J'accepte les conditions générales de vente » avant de changer d'offre." });
   let prix;
   if (cible === PLAN_PRO) {
     const pro = await offrePro();
-    if (!pro.ouvert) return repondre(res, 503, { erreur: 'pro-ferme', message: "L'offre Tout VRM n'est pas encore ouverte : rien n'a changé, rien n'a été prélevé." });
+    if (!pro.ouvert) return repondre(res, 503, { erreur: 'pro-ferme', message: "L'offre Pro n'est pas encore ouverte : rien n'a changé, rien n'a été prélevé." });
     prix = await lirePrixPro();
-    if (!prix || !prixProConforme(prix)) return repondre(res, 503, { erreur: 'pro-ferme', message: "L'offre Tout VRM n'est pas encore ouverte : rien n'a changé, rien n'a été prélevé." });
+    if (!prix || !prixProConforme(prix)) return repondre(res, 503, { erreur: 'pro-ferme', message: "L'offre Pro n'est pas encore ouverte : rien n'a changé, rien n'a été prélevé." });
   } else if (cible === PLAN_EXTENSION) {
     prix = await lirePrixExtension();
-    if (!prix || !prixExtensionConforme(prix)) return repondre(res, 503, { erreur: 'extension-ferme', message: "L'offre Extension n'est pas encore ouverte : rien n'a changé, rien n'a été prélevé." });
+    if (!prix || !prixExtensionConforme(prix)) return repondre(res, 503, { erreur: 'extension-ferme', message: "L'offre Starter n'est pas encore ouverte : rien n'a changé, rien n'a été prélevé." });
   } else if (cible === PLAN_ILLIMITE) {
     if (!illimiteOuvertAuxClients()) return repondre(res, 409, { erreur: 'bientot', raison: 'bientot', message: "L'offre à 24,99 € (Vinted et eBay) arrive avec eBay, bientôt : rien n'a été prélevé." });
     // (22 déc., grille) 25 € : Vinted et eBay.
@@ -1760,11 +1790,19 @@ async function changerPlan(req, res) {
   if (!lu.articleId) return repondre(res, 409, { erreur: 'article', message: "Ton abonnement a une forme que je ne sais pas changer : rien n'a changé. Écris-nous." });
   // (1er déc., lot formule-annuelle) Un abonnement À L'ANNÉE change d'offre en restant à l'année (le prix annuel du plan
   // visé, s'il est ouvert) — jamais basculé en mensuel en silence.
+  // (26 déc., ro-prorata) `intervalle: 'annuel' | 'mensuel'` : changer de RYTHME en gardant son offre (l'un ou l'autre, jamais les deux
+  // à la fois : le montant doit rester lisible). Au mois → à l'année : tout de suite, au prorata ; à l'année → au mois : à la fin de
+  // l'année payée (la règle de changement-offre.js).
   const actuel = prixDeLAbonnement(sub);
-  if (actuel && actuel.intervalle === 'year') {
+  const ivActuel = (actuel && actuel.intervalle) || 'month';
+  const ivDemande = corps.intervalle === 'annuel' ? 'year' : corps.intervalle === 'mensuel' ? 'month' : null;
+  if (corps.intervalle != null && !ivDemande) return repondre(res, 400, { erreur: 'intervalle', message: 'Formule inconnue.' });
+  if (ivDemande && ivDemande !== ivActuel && lu.plan !== cible) return repondre(res, 400, { erreur: 'intervalle', message: "Change d'abord d'offre, puis de rythme (au mois, à l'année) : rien n'a changé." });
+  const intervalleCible = ivDemande || ivActuel;
+  if (intervalleCible === 'year') {
     const an = await offreAnnuelle(cible);
     if (!an.ouvert) return repondre(res, 503, { erreur: 'annuel-ferme', message: "Cette offre n'existe pas encore à l'année : rien n'a changé, rien n'a été prélevé." });
-    prix = { id: an.id };
+    prix = { id: an.id, centimes: an.centimes, devise: an.devise };
   }
   const le = new Date().toISOString();
   // (19 déc., offres 20/25) Vers Solo : la plateforme choisie par LUI dans la même feuille (`corps.plateforme`),
@@ -1788,10 +1826,56 @@ async function changerPlan(req, res) {
       pfUne = s.plateforme;
     }
   }
-  const intervalleCible = actuel && actuel.intervalle === 'year' ? 'year' : (actuel && actuel.intervalle) || 'month';
+  const sens = sensChangement({ planActuel: lu.plan, intervalleActuel: actuel && actuel.intervalle, planCible: cible, intervalleCible }) || (lu.prixId && lu.prixId === prix.id ? 'meme' : 'monte');
+  // Un abonnement déjà résilié (il s'arrête à la fin de la période) ne « descend » pas : la descente le ferait repartir.
+  const arrete = !!(sub.cancel_at_period_end || sub.cancel_at);
+  if (arrete && sens === 'descend') return repondre(res, 409, { erreur: 'resilie', message: "Ton abonnement est résilié : reprends-le d'abord, puis change d'offre. Rien n'a changé." });
+  const finS = finPeriodeS(sub), debutS = Number(sub.items && sub.items.data && sub.items.data[0] && sub.items.data[0].current_period_start) || 0;
+  const prixCible = { id: prix.id, unit_amount: prix.centimes, currency: prix.devise }, autreRythme = !!(actuel && actuel.intervalle) && actuel.intervalle !== intervalleCible;
+  const lireMontee = (date) => apercuMontee({ sub, actuel: { articleId: lu.articleId }, prixCible, date, autreRythme, finEnCours: finS, stripeApi });
+  const APERCU_RATE = { erreur: 'apercu', message: "Je n'ai pas pu lire chez Stripe ce que tu paierais : rien n'a changé, rien n'a été prélevé. Réessaie dans un instant." };
+  // Ce que l'écran montre : payé aujourd'hui, crédit du temps non utilisé, puis le prochain prélèvement (sa remise comprise).
+  const vueApercu = async (a, date) => {
+    const garde = lu.plan || null, finIso = finS ? new Date(finS * 1000).toISOString() : null;
+    const base = { sens, plan: cible, planActuel: garde, intervalle: intervalleCible, intervalleActuel: ivActuel, dateProrata: date, valideS: APERCU_VALIDE_S, prixGaranti: prixGaranti(sub).garanti === true };
+    if (sens === 'monte') {
+      const p = prochainMontant(sub, prixCible, a.le);
+      return { ...base, aujourdhui: a.aujourdhui, reporte: a.reporte, credit: a.credit, nouveau: a.nouveau, solde: a.solde, soldeReste: a.soldeReste, montantVu: a.du,
+        prochain: arrete ? null : { centimes: p.centimes, le: a.le, remise: p.remise }, arretLe: arrete ? finIso : null };
+    }
+    const p = prochainMontant(sub, prixCible, finIso);
+    return { ...base, aujourdhui: 0, gardeJusquau: finIso, soldeReste: await avoirClient(ligne.client_stripe, stripeApi), prochain: { centimes: p.centimes, le: finIso, remise: p.remise }, arretLe: null };
+  };
+  if (apercu) {
+    if (sens === 'meme') return repondre(res, 200, { ok: true, apercu: { sens: 'meme', plan: cible, aujourdhui: 0, prevu: !!idSchedule(sub) } });
+    const date = Math.floor(Date.now() / 1000);
+    if (!finS) return repondre(res, 502, APERCU_RATE);
+    const a = sens === 'monte' ? await lireMontee(date) : null;
+    if (sens === 'monte' && !a) return repondre(res, 502, APERCU_RATE);
+    return repondre(res, 200, { ok: true, apercu: await vueApercu(a, date) });
+  }
+  // LE VRAI CHANGEMENT, À LA DATE DE L'APERÇU qu'il a vu : le montant prélevé est celui affiché. Aperçu de plus de 10 minutes, ou montant
+  // qui n'est plus le même (un avoir arrivé entre-temps…) ⇒ rien n'est fait, le nouvel aperçu repart avec la réponse.
+  let dateProrata = Math.floor(Date.now() / 1000);
+  if (corps.dateProrata != null && sens === 'monte') {
+    const dv = dateProrataValide(corps.dateProrata, { debutPeriode: debutS });
+    const relire = async (erreur, message) => { const d = Math.floor(Date.now() / 1000), a = await lireMontee(d); return a ? repondre(res, 409, { erreur, message, apercu: await vueApercu(a, d) }) : repondre(res, 502, APERCU_RATE); };
+    if (!dv.ok) return relire('apercu-perime', "Le montant affiché datait de plus de 10 minutes : je l'ai relu. Rien n'a été prélevé.");
+    if (corps.montantVu != null) {
+      const a = await lireMontee(dv.date);
+      if (!a) return repondre(res, 502, APERCU_RATE);
+      if (a.du !== Number(corps.montantVu)) return relire('montant-change', "Le montant a changé depuis l'aperçu : je l'ai relu. Rien n'a été prélevé.");
+    }
+    dateProrata = dv.date;
+  }
   const meta = { cgv_version: CGV_VERSION, cgv_acceptees_le: le, vrm_plan: cible, vrm_plan_change_le: le, ...(pfSolo ? { [META_PLATEFORME]: pfSolo } : {}), ...(pfUne ? { [META_PLATEFORME]: pfUne } : {}) };
   const ch = await appliquerChangement({ sub, actuel: { plan: lu.plan, prixId: lu.prixId, articleId: lu.articleId, intervalle: actuel && actuel.intervalle },
-    cible: { plan: cible, prixId: prix.id }, intervalleCible, meta, stripeApi, cle: `vrm-plan-${u.id}-${cible}-${Math.floor(Date.now() / 60000)}` });
+    cible: { plan: cible, prixId: prix.id }, intervalleCible, meta, stripeApi, dateProrata,
+    // Un double toucher porte la même date d'aperçu : la même clé, un seul changement (sans aperçu : la minute, comme avant).
+    cle: `vrm-plan-${u.id}-${cible}-${intervalleCible}-${corps.dateProrata != null && sens === 'monte' ? 'd' + dateProrata : Math.floor(Date.now() / 60000)}` });
+  // (26 déc., ro-prorata) LA BANQUE A REFUSÉ : rien n'a changé, la facture est annulée ; la descente prévue avant est de nouveau prévue.
+  if (!ch.ok && ch.erreur === 'banque') return repondre(res, 402, { erreur: 'banque', descenteRemise: !!ch.descenteRemise, ...(ch.descenteAnnulee ? { descenteAnnulee: true } : {}),
+    message: "Ta banque a refusé le paiement : ton offre n'a pas changé et rien n'a été prélevé." + (ch.descenteRemise ? ' Ton changement prévu en fin de période reste prévu.' : ch.descenteAnnulee ? " Ton changement prévu en fin de période est annulé : redemande-le si tu le veux toujours." : '') + ' Mets ta carte à jour, puis réessaie.' });
   if (!ch.ok) {
     // (12 déc., lot abonnement) DOUBLE TOUCHER : la 2e demande porte la même clé d'idempotence (même minute) — alors que la
     // 1re a peut-être CHANGÉ l'offre. Dire « rien n'a changé » serait faux : on RELIT l'abonnement et on dit ce qui est vrai.
@@ -1807,12 +1891,12 @@ async function changerPlan(req, res) {
   if (ch.effet === 'inchange') return repondre(res, 200, { ok: true, inchange: true, plan: cible, effet: 'inchange' });
   if (ch.effet === 'annule-prevu') return repondre(res, 200, { ok: true, plan: lu.plan, effet: 'annule-prevu' });
   if (ch.effet === 'fin-periode') return repondre(res, 200, { ok: true, plan: lu.plan, effet: 'fin-periode', prochainChangement: { plan: cible, le: ch.le } });
-  if (ch.effet === 'en-attente') return repondre(res, 202, { ok: true, plan: lu.plan, effet: 'en-attente', lienPaiement: ch.lienPaiement || null, message: "Ton paiement doit être confirmé : ta nouvelle offre s'ouvre dès qu'il est passé." });
+  if (ch.effet === 'en-attente') return repondre(res, 202, { ok: true, plan: lu.plan, effet: 'en-attente', lienPaiement: ch.lienPaiement || null, ...(ch.descenteAnnulee ? { descenteAnnulee: true } : {}), message: "Ton paiement doit être confirmé : ta nouvelle offre s'ouvre dès qu'il est passé." });
   const relu = planDeLAbonnement(ch.sub, optsPlan());
   // (26 déc., acces-matrice) La montée est PAYÉE : ce qu'il vient de payer s'ouvre tout de suite à la porte des gestes aussi,
   // sans attendre le webhook (la même écriture que Résilier, depuis la réponse de Stripe).
   await ecrireStatut(u.id, ligneDeLAbonnement(ch.sub, !!ch.sub.livemode), Math.floor(Date.now() / 1000), { provisoire: true }).catch(() => {});
-  return repondre(res, 200, { ok: true, plan: relu.plan || cible, effet: 'immediat' });
+  return repondre(res, 200, { ok: true, plan: relu.plan || cible, effet: 'immediat', preleve: ch.preleve == null ? null : ch.preleve });
 }
 
 // ── LE PARRAINAGE (8 nov.) ──────────────────────────────────────────────────
@@ -2071,7 +2155,9 @@ async function resilier(req, res, reprendre) {
     if (!rel.ok) return repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas pu enregistrer ton choix. Réessaie dans un instant." });
   }
   const r = await stripeApi('POST', `subscriptions/${encodeURIComponent(ligne.abonnement_stripe)}`,
-    { cancel_at_period_end: reprendre ? 'false' : 'true' },
+    // (26 déc., ro-prorata) Résilié depuis la page de Stripe : en facturation « flexible », elle pose une DATE d'arrêt (`cancel_at`), pas
+    // `cancel_at_period_end` — « Reprendre » doit effacer celle-là, sinon l'abonnement s'arrêterait quand même.
+    reprendre ? (lu.data.cancel_at && !lu.data.cancel_at_period_end ? { cancel_at: '' } : { cancel_at_period_end: 'false' }) : { cancel_at_period_end: 'true' },
     `vrm-${reprendre ? 'rep' : 'res'}-${u.id}-${Math.floor(Date.now() / 60000)}`);
   if (!r.ok || !r.data || !r.data.id) return repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas pu enregistrer ton choix. Réessaie dans un instant." });
   // Le webhook mettra la ligne à jour ; on l'écrit aussi tout de suite, depuis

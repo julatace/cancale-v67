@@ -51178,12 +51178,12 @@ const SITES_PERMIS = { vinted: 'vinted', lbc: 'leboncoin', vc: 'vestiaire', lebo
 //    `audit-prix-extension` interdit « 10 € », « 20 € », « 25 € » écrits en dur dans vinted-sync-extension/.
 const PHRASES_PERMIS = {
   plateforme: 'Cette plateforme n’est pas dans ton offre VRM : rien n’est parti. Change d’offre dans VRM (Paramètres → Abonnement).',
-  plan: 'Pas compris dans ton offre : rien n’est parti. C’est dans Tout VRM (VRM → Paramètres → Abonnement).',
+  plan: 'Pas compris dans ton offre : rien n’est parti. C’est dans Pro (VRM → Paramètres → Abonnement).',
   quota: 'Tu as utilisé tes gestes gratuits du mois : rien n’est parti. Les offres payantes les ouvrent sans limite (VRM → Paramètres → Abonnement).',
   // (21 déc., offres finales) Les comptes Vinted de l'offre (Gratuit 1, Essentiel 5) et Kops (Tout VRM seul).
   comptes: 'Ce compte Vinted dépasse ceux de ton offre : rien n’est parti. Change d’offre dans VRM (Paramètres → Abonnement).',
-  kops: 'La lecture de Kops est dans Tout VRM : rien n’est lu. Change d’offre dans VRM (Paramètres → Abonnement).',
-  filigrane: 'Avec Tout VRM : l’ancienne annonce reconnue et ton N° suivi. Change d’offre dans VRM (Paramètres → Abonnement).',
+  kops: 'La lecture de Kops est dans Pro : rien n’est lu. Change d’offre dans VRM (Paramètres → Abonnement).',
+  filigrane: 'Avec Pro : l’ancienne annonce reconnue et ton N° suivi. Change d’offre dans VRM (Paramètres → Abonnement).',
   'compte-inconnu': 'Je ne sais pas quel compte Vinted agit : rien n’est parti. Ouvre Vinted sur ce compte, puis réessaie.',
   'pas-su': 'VRM ne répond pas (réseau ou serveur), je ne sais pas si ton offre le permet : rien n’est parti. Vérifie ta connexion, puis réessaie dans une minute.',
   // (décision 3 de Julien, 20 déc.) chaque refus « pas su » dit POURQUOI et QUOI FAIRE, en une ligne.
@@ -63806,7 +63806,7 @@ ${desc}`);
     "e_saute_compte": "Lecture sautée · {l} · pas le compte de l’onglet · ouvre le bon compte",
     "e_saute_prudence": "Lecture sautée · {l} · prudence 24 h · reprend seul",
     "e_saute_stockage": "Lecture sautée · {l} · stockage illisible · relance le navigateur",
-    "e_saute_offre": "Envoi sauté · {l} · la compta est dans Tout VRM · rien à faire",
+    "e_saute_offre": "Envoi sauté · {l} · la compta est dans Pro · rien à faire",
     "e_rien": "Lu · {l} · rien de neuf",
     "e_forme": "Pas lu · {l} · le site a changé · rien d’écrit",
     "e_nouveau_ventes_1": "1 nouvelle vente Leboncoin · {e} €",
@@ -64108,7 +64108,7 @@ ${desc}`);
     "e_saute_compte": "Read skipped · {l} · not the tab’s account · open the right account",
     "e_saute_prudence": "Read skipped · {l} · 24 h caution · resumes on its own",
     "e_saute_stockage": "Read skipped · {l} · storage unreadable · restart the browser",
-    "e_saute_offre": "Send skipped · {l} · accounting is in All of VRM · nothing to do",
+    "e_saute_offre": "Send skipped · {l} · accounting is in Pro · nothing to do",
     "e_rien": "Read · {l} · nothing new",
     "e_forme": "Not read · {l} · the site changed · nothing written",
     "e_nouveau_ventes_1": "1 new Leboncoin sale · €{e}",
@@ -64410,7 +64410,7 @@ ${desc}`);
     "e_saute_compte": "Lectura omitida · {l} · no es la cuenta de la pestaña · abre la cuenta correcta",
     "e_saute_prudence": "Lectura omitida · {l} · prudencia 24 h · sigue solo",
     "e_saute_stockage": "Lectura omitida · {l} · almacenamiento ilegible · reinicia el navegador",
-    "e_saute_offre": "Envío omitido · {l} · la contabilidad está en Todo VRM · nada que hacer",
+    "e_saute_offre": "Envío omitido · {l} · la contabilidad está en Pro · nada que hacer",
     "e_rien": "Leído · {l} · nada nuevo",
     "e_forme": "No leído · {l} · el sitio cambió · nada escrito",
     "e_nouveau_ventes_1": "1 venta nueva en Leboncoin · {e} €",
@@ -64712,7 +64712,7 @@ ${desc}`);
     "e_saute_compte": "Lettura saltata · {l} · non è l’account della scheda · apri l’account giusto",
     "e_saute_prudence": "Lettura saltata · {l} · prudenza 24 h · riprende da sola",
     "e_saute_stockage": "Lettura saltata · {l} · archivio illeggibile · riavvia il browser",
-    "e_saute_offre": "Invio saltato · {l} · la contabilità è in Tutto VRM · niente da fare",
+    "e_saute_offre": "Invio saltato · {l} · la contabilità è in Pro · niente da fare",
     "e_rien": "Letto · {l} · niente di nuovo",
     "e_forme": "Non letto · {l} · il sito è cambiato · niente scritto",
     "e_nouveau_ventes_1": "1 nuova vendita Leboncoin · {e} €",
@@ -65014,7 +65014,7 @@ ${desc}`);
     "e_saute_compte": "Lesen übersprungen · {l} · nicht das Konto des Tabs · richtiges Konto öffnen",
     "e_saute_prudence": "Lesen übersprungen · {l} · 24 h Vorsicht · geht von selbst weiter",
     "e_saute_stockage": "Lesen übersprungen · {l} · Speicher unlesbar · Browser neu starten",
-    "e_saute_offre": "Senden übersprungen · {l} · Buchhaltung gibt es mit Ganz VRM · nichts zu tun",
+    "e_saute_offre": "Senden übersprungen · {l} · Buchhaltung gibt es mit Pro · nichts zu tun",
     "e_rien": "Gelesen · {l} · nichts Neues",
     "e_forme": "Nicht gelesen · {l} · Seite geändert · nichts geschrieben",
     "e_nouveau_ventes_1": "1 neuer Leboncoin-Verkauf · {e} €",
@@ -81012,11 +81012,12 @@ async function offresCompteLire() {
   const j = r.j;
   let retour = null;
   try { const v = (await chrome.storage.local.get(PAIEMENT_RETOUR))[PAIEMENT_RETOUR]; if (v && v.owner === r.owner && Date.now() - Number(v.at) < 30 * 60000) retour = { etat: v.etat, plan: v.plan || null, vu: v.vu || null }; } catch (_) {}
-  return { ok: true, connecte: true, plan: typeof j.plan === 'string' ? j.plan : null, actif: j.actif === true, statut: j.statut || null, finPeriode: j.finPeriode || null,
+  // `planPaye` : l'offre PAYÉE d'un abonné tant que l'abonnement n'est pas exigé (`plan` est alors vide : tout est ouvert) — c'est SON offre.
+  return { ok: true, connecte: true, plan: typeof j.plan === 'string' ? j.plan : OFFRES_PAYANTES_EXT.includes(j.planPaye) ? j.planPaye : null, actif: j.actif === true, statut: j.statut || null, finPeriode: j.finPeriode || null,
     annuleFinPeriode: j.annuleFinPeriode === true, peutGerer: j.peutGerer === true, proprietaire: j.proprietaire === true, configure: j.configure === true,
     paiementOuvert: j.configure === true && j.mentionsCompletes === true && j.prixConforme !== false,
     essaiDispo: j.essaiDispo === true, essaiJours: Number.isInteger(j.essaiJours) ? j.essaiJours : null, essai: j.essaiServeur || null, finEssai: j.finEssai || null,
-    lancement: j.lancement || null, grille: grilleDe(j), droits: j.droits || null, places: await placesDe(j), mentionTva: mentionTvaExt(j), portee: porteeAppDe(j), apercuApp: porteeAppDe(j) === 'extension' ? apercuAppDe(j) : null, retour };
+    lancement: j.lancement || null, grille: grilleDe(j), etatOffres: j.etatOffres && typeof j.etatOffres === 'object' ? j.etatOffres : null, droits: j.droits || null, places: await placesDe(j), mentionTva: mentionTvaExt(j), portee: porteeAppDe(j), apercuApp: porteeAppDe(j) === 'extension' ? apercuAppDe(j) : null, retour };
 }
 // ══ (23 déc., ext-autonome) LES PLACES DES COMPTES VINTED, DANS LE PANNEAU <places-panneau-regle> ═══════════════════════════
 //  La MÊME règle que l'app (src/abonnement/places.js `lignesPlaces` / `issueLiberation`, recopiées ici à l'identique et
@@ -81080,6 +81081,37 @@ async function parrainLienExt() {
   const code = typeof r.j.code === 'string' && CODE_PARRAIN_RE_EXT.test(r.j.code) ? r.j.code : null;
   return { ok: true, code, lien: code ? `https://vrm.center/r/${code}` : null };
 }
+// (26 déc., Julien : « mets aussi le prorata, si une personne change l'abonnement ») CHANGER D'OFFRE depuis le panneau, par la MÊME route
+//    que l'app (`changer-plan`, src/abonnement/apercuProrata.js) <changer-offre-panneau-regle> :
+//    1) sans `confirme` : l'aperçu, rien n'est écrit (montants lus chez Stripe par le serveur) ; un montant pas lu ⇒ « illisible », rien à confirmer ;
+//    2) avec `confirme` ET ses deux cases : le changement part à la date et au montant de CET aperçu ; montant changé ou aperçu trop vieux ⇒ le
+//    nouvel aperçu est rendu et redemandé ; réponse perdue après le départ ⇒ « inconnu », jamais « rien n'a changé ».
+// </changer-offre-panneau-regle>
+const ENTIER_CENT = (n) => Number.isInteger(n) && n >= 0;
+function apercuLisibleExt(a) {
+  if (!a || typeof a !== 'object' || !ENTIER_CENT(a.aujourdhui)) return false;
+  if (a.sens === 'monte') return ENTIER_CENT(a.montantVu) && Number.isInteger(a.dateProrata) && (a.prochain ? ENTIER_CENT(a.prochain.centimes) && !!a.prochain.le : !!a.arretLe);
+  return a.sens === 'descend' && a.aujourdhui === 0 && !!a.gardeJusquau && !!a.prochain && ENTIER_CENT(a.prochain.centimes);
+}
+async function changerOffreExt(msg) {
+  const plan = String((msg && msg.plan) || '');
+  if (!OFFRES_PAYANTES_EXT.includes(plan)) return { ok: false, code: 'plan' };
+  const confirme = msg.confirme === true;
+  if (confirme && (msg.cgv !== true || msg.accesImmediat !== true)) return { ok: false, code: 'cases' };
+  // 9,99 € et 19,99 € depuis Elite : un seul site ; ce panneau est l'outil de Vinted (la version Vinted, comme au paiement).
+  const corps = { plan, ...(plan !== 'illimite' && msg.de === 'illimite' ? { plateforme: 'vinted' } : {}) };
+  let r;
+  try { r = await routeCompteVrm('changer-plan', 'POST', confirme ? { ...corps, cgv: true, accesImmediat: true, ...(msg.sens === 'monte' ? { dateProrata: msg.dateProrata, montantVu: msg.montantVu } : {}) } : { ...corps, apercu: true }); }
+  catch (_) { return { ok: false, code: confirme ? 'inconnu' : 'illisible' }; }
+  if (r.code === 'pas-connecte' || r.code === 'voir-comme') return { ok: false, code: r.code };
+  const j = r.j || {};
+  if (confirme && ['apercu-perime', 'montant-change'].includes(j.erreur)) return apercuLisibleExt(j.apercu) ? { ok: true, apercu: j.apercu, note: j.erreur } : { ok: false, code: 'illisible' };
+  if (confirme && !r.status) return { ok: false, code: 'inconnu' };
+  if (!r.ok || j.ok !== true) return { ok: false, code: j.erreur === 'banque' ? 'banque' : confirme ? (j.erreur || r.code || 'serveur') : (j.message ? 'refus' : 'illisible'), message: typeof j.message === 'string' ? j.message.slice(0, 300) : '' };
+  if (!confirme) return apercuLisibleExt(j.apercu) ? { ok: true, apercu: j.apercu } : { ok: false, code: 'illisible' };
+  await oublierOffrePanneau(); _tiersOffreMemo = null;
+  return { ok: true, effet: j.effet || null, le: j.effet === 'fin-periode' && j.prochainChangement ? j.prochainChangement.le || null : null };
+}
 async function offresCompteCarte(msg) {
   const quoi = String((msg && msg.quoi) || 'lire');
   if (quoi === 'lire') return offresCompteLire();
@@ -81104,6 +81136,7 @@ async function offresCompteCarte(msg) {
     try { await chrome.tabs.create({ url, active: true }); } catch (_) { return { ok: false, code: 'onglet' }; }
     return { ok: true, ouvert: 'checkout' };
   }
+  if (quoi === 'changer') return changerOffreExt(msg);   // (26 déc.) le montant exact, puis SON accord
   if (quoi === 'gerer') {
     const r = await routeCompteVrm('portail', 'POST', msg && msg.flux === 'formule' ? { flux: 'formule' } : {});
     const url = String((r.j && r.j.url) || '');
