@@ -506,7 +506,7 @@ export async function routeIaEnLigne(req, res, corps, deps) {
     const ctl = new AbortController();
     const minuteur = setTimeout(() => { try { ctl.abort(); } catch (_) {} }, IA_BORNES.delaiMs);
     try {
-      sortie = await deps.fournisseur({ cle: deps.cle, modele, systeme: d.systeme, texte: d.texte, images: d.images, schema: d.schema, sortieMax: d.sortieMax, signal: ctl.signal, secours: estProprio });
+      sortie = await deps.fournisseur({ cle: deps.cle, modele, systeme: d.systeme, texte: d.texte, images: d.images, schema: d.schema, sortieMax: d.sortieMax, signal: ctl.signal, ...(estProprio ? { secours: true } : {}) });
     } catch (_) { sortie = null; } finally { clearTimeout(minuteur); }
     if (!sortie || sortie.ok !== true || typeof sortie.texte !== 'string') {
       if (pris.data.credit === true) await Promise.resolve(deps.rpc('vrm_ia_rendre', { p_owner: u.id, p_periode: periode, p_generation: generation })).catch(() => null);

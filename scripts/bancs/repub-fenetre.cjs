@@ -104,6 +104,8 @@ const capture = async (pg, nom) => { fs.mkdirSync(SORTIE, { recursive: true }); 
       const m = await mesures();
       dit(m.blocs === 'photos,titreOn,prixOn,cloud,publier' && m.photos === 1 && !m.avant && m.onglets === 4, `${T} F1 cinq blocs, UNE photo, quatre onglets`, JSON.stringify(m));
       dit(m.ordre === 3 && m.quand && m.min && m.delai && !m.lancer, `${T} F3 ordre, programmer, délais gardés ; le bouton est ouvert`, JSON.stringify(m));
+      const fen = await v(`const f=q('[data-rq8]').getBoundingClientRect(), o=q('[role=tablist]').getBoundingClientRect(), x=q('[data-rqv-croix]').getBoundingClientRect(), h=r.elementFromPoint(x.left+22,x.top+22); return { plein: f.width >= innerWidth*.9 && f.height >= innerHeight*.9, outils: o.bottom <= innerHeight, croix: !!h && h.hasAttribute('data-rqv-croix') }`);
+      dit(fen.plein && fen.outils && fen.croix, `${T} F1 une vraie fenêtre : les outils visibles SANS défiler, la croix se touche`, JSON.stringify(fen));
       await capture(t.pg, T + '-1');
       await clic(t.pg, '[data-atelier-flip="flipV"]');
       const e = await v(`const i=q('[data-rqv-direct]'), b=q('[data-atelier-flip="flipV"]'); return { s:i&&i.style.transform, t:b&&b.innerText, p:b&&b.getAttribute('aria-pressed') }`);
@@ -122,11 +124,14 @@ const capture = async (pg, nom) => { fs.mkdirSync(SORTIE, { recursive: true }); 
       await v(`q('[data-rqv-bloc="prixOn"]').scrollIntoView({block:'start'})`); await t.pg.waitForTimeout(200);
       dit((await mesures()).pied, `${T} F3 « Republier » reste visible au milieu de la fenêtre`);
       await capture(t.pg, T + '-2');
+      { const a0 = await v(`return q('[data-rq8]').scrollTop`); await clic(t.pg, '[data-atelier-prix-sens="plus"]'); await clic(t.pg, '[data-atelier-prix-sens="moins"]'); const b0 = await v(`return q('[data-rq8]').scrollTop`); dit(a0 > 50 && Math.abs(a0 - b0) < 3, `${T} F3 un réglage ne fait pas sauter la fenêtre`, a0 + ' → ' + b0); }
       await clic(t.pg, '[data-atelier-lancer]');
       const env = await R(t.pg, () => window.__envoyes.filter((x) => x.action === 'atelierLancer'));
       dit(env.length === 1 && env[0].ids.length === 3 && env[0].photo.bright === 1.2 && !env[0].photo.flipV && env[0].options.prix.eur === -1 && env[0].options.delai === 15 && env[0].espacement.mode === 'aleatoire', `${T} F2 ce qui part = ce qui est réglé`, JSON.stringify(env));
       dit(!t.erreurs.length, `${T} aucune erreur de page`, t.erreurs.join());
       await t.ctx.close();
+      const t2 = await ouvrir(nav, { ...o, url: 'https://www.vinted.fr/catalog?vrm=panneau&page=republier&action=republier-direct&ids=7000' });
+      await clic(t2.pg, '[data-rqv-croix]'); dit(await R(t2.pg, () => !document.getElementById('vrm-badge').shadowRoot.querySelector('[data-rq8]') && !window.__envoyes.some((x) => x.action === 'atelierLancer')), `${T} F1 la croix ferme, rien n’est parti`); await t2.ctx.close();
     }));
   } finally { await nav.close(); }
   console.log(`\n${ko ? '❌' : '✅'} banc repub-fenetre : ${ok} verts, ${ko} rouge(s)`);

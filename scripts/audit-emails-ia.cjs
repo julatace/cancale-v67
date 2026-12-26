@@ -88,7 +88,7 @@ const essaie = async (n, fn) => { try { await fn(); } catch (e) { dit(false, `${
       return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(sortie) }] } }], usageMetadata: { promptTokenCount: 300, candidatesTokenCount: 40 } }), { status: 200, headers: { 'content-type': 'application/json' } });
     }
     // (22 déc., lot ia-banc-prod) le banc qualité a dit PRÊT pour le modèle en service (la porte : scripts/audit-ia-banc-prod.cjs)
-    if (/\/rest\/v1\/app_data\?owner=eq\.[0-9a-f-]{36}&id=eq\.vrm_ia_banc&select=verdicts/.test(u)) return new Response(JSON.stringify([{ verdicts: { 'gemini-2.5-flash': { pret: true, reel: true, complet: true, consignes: EMPREINTE } } }]), { status: 200, headers: { 'content-type': 'application/json' } });
+    if (/\/rest\/v1\/app_data\?owner=eq\.[0-9a-f-]{36}&id=eq\.vrm_ia_banc&select=verdicts/.test(u)) return new Response(JSON.stringify([{ verdicts: { 'gemini-3.5-flash-lite': { pret: true, reel: true, complet: true, consignes: EMPREINTE } } }]), { status: 200, headers: { 'content-type': 'application/json' } });
     if (/\/rest\/v1\/abonnements/.test(u)) return new Response(JSON.stringify(abonnement ? [abonnement] : []), { status: 200, headers: { 'content-type': 'application/json' } });
     return f.fauxFetch(url, o);
   };

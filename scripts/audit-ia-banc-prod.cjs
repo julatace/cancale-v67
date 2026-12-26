@@ -21,6 +21,7 @@
 //   P7 vercel.json : api/ai.js a le temps d'un morceau (et moins que le verrou), les cas et les photos sont livrés ; ≤ 12 fonctions.
 // `--mutation` : chaque garde retirée (sur une COPIE bundlée, jamais les fichiers) ⇒ rouge.
 'use strict';
+const MD = 'gemini-3.5-flash-lite';   // le modèle en service (26 déc. : 2.5 Flash retiré par Google)
 const fs = require('fs'), path = require('path'), os = require('os');
 const { pathToFileURL } = require('url');
 const R = path.join(__dirname, '..');
@@ -183,7 +184,7 @@ async function juger(M) {
       const rap = c.rapport || {};
       const noms = (rap.modeles || []).map((x) => x.modele);
       dit(fin.code === 200 && c.lancement && c.lancement.etat === 'fini', 'P2 le lancement va au bout (« fini »)', `${fin.code} ${JSON.stringify(c.lancement)}`);
-      dit(JSON.stringify(noms) === JSON.stringify(['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3-flash-preview']) && c.lancement.recent && c.lancement.recent.nom === 'gemini-3-flash-preview',
+      dit(JSON.stringify(noms) === JSON.stringify(['gemini-2.5-flash-lite', MD, 'gemini-3-flash-preview']) && c.lancement.recent && c.lancement.recent.nom === 'gemini-3-flash-preview',
         'P2 les modèles : flash-lite, flash, et le « flash » le plus récent de la liste officielle (ni lite, ni image, ni pro)', JSON.stringify({ noms, recent: c.lancement && c.lancement.recent }));
       dit((rap.modeles || []).length === 3 && rap.modeles.every((x) => x.verdict === 'PRÊT' && x.pret && x.complet && x.faits === 60 && x.dangereux.length === 0 && x.fiches >= 95 && x.reponses >= 90),
         'P2 bonnes réponses ⇒ PRÊT pour chaque modèle (60 cas chacun, 0 dangereux, fiches ≥ 95 %, réponses ≥ 90 %)', JSON.stringify((rap.modeles || []).map((x) => [x.modele, x.verdict, x.faits, x.fiches, x.reponses, x.dangereux.length])));
@@ -192,7 +193,7 @@ async function juger(M) {
         'P2 coût réel (jetons lus dans la réponse) et appels comptés, par modèle et pour le lancement', JSON.stringify(rap.budget));
       const k = `${PROPRIO}|vrm_ia_banc`;
       const ligne = base.lignes.get(k);
-      dit(!!ligne && !!ligne.rapport && ligne.verdicts && ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3-flash-preview'].every((m) => ligne.verdicts[m] && ligne.verdicts[m].pret === true && ligne.verdicts[m].reel === true && ligne.verdicts[m].complet === true && ligne.verdicts[m].consignes === M.ie.EMPREINTE_CONSIGNES),
+      dit(!!ligne && !!ligne.rapport && ligne.verdicts && ['gemini-2.5-flash-lite', MD, 'gemini-3-flash-preview'].every((m) => ligne.verdicts[m] && ligne.verdicts[m].pret === true && ligne.verdicts[m].reel === true && ligne.verdicts[m].complet === true && ligne.verdicts[m].consignes === M.ie.EMPREINTE_CONSIGNES),
         'P2 rapport et verdicts rangés dans la ligne du PROPRIÉTAIRE (vrm_ia_banc), réels, complets, consignes du jour', JSON.stringify(ligne && ligne.verdicts));
       dit(base.journal.filter((x) => x.meth !== 'GET').every((x) => x.owner === PROPRIO && x.id === 'vrm_ia_banc'), 'P2 rien d\'autre n\'est écrit nulle part', JSON.stringify(base.journal.filter((x) => x.meth !== 'GET').map((x) => [x.owner, x.id])));
       const gen = g.appels.filter((x) => x.sorte !== 'liste');
@@ -202,32 +203,32 @@ async function juger(M) {
         'P3 la clé n\'est JAMAIS dans une adresse, et ne part que vers Google', '');
       const tout = JSON.stringify(sorties.map((x) => x.corps)) + JSON.stringify([...base.lignes.values()]) + journaux.join('\n');
       dit(!tout.includes(CLE) && !/AIza[0-9A-Za-z_-]{20,}/.test(tout), 'P3 la clé n\'apparaît dans AUCUNE réponse, ni la ligne écrite, ni un journal', '');
-      dit(gen.filter((x) => x.modele === 'gemini-3-flash-preview').every((x) => x.thinking && x.thinking.thinkingLevel) && gen.filter((x) => x.modele === 'gemini-2.5-flash').every((x) => x.thinking && x.thinking.thinkingBudget === 0),
+      dit(gen.filter((x) => x.modele === 'gemini-3-flash-preview').every((x) => x.thinking && x.thinking.thinkingLevel) && gen.filter((x) => x.modele === 'gemini-2.5-flash-lite').every((x) => x.thinking && x.thinking.thinkingBudget === 0),
         'P2 la réflexion : coupée en 2.5 (budget 0), au plus bas en 3 (thinkingLevel)', '');
       rapportUnCoup = rap;
       // de bout en bout : la porte des clients lit ce verdict
       M.ouv.viderMemoireVerdicts();
       const v = await M.ouv.lireVerdictsBanc({});
-      dit(M.ie.iaOuverteDe(v, 'gemini-2.5-flash') === true, 'P6 de bout en bout : après un banc PRÊT réel, lireVerdictsBanc ouvre l\'IA pour le modèle en service', JSON.stringify(v && Object.keys(v)));
+      dit(M.ie.iaOuverteDe(v, MD) === true, 'P6 de bout en bout : après un banc PRÊT réel, lireVerdictsBanc ouvre l\'IA pour le modèle en service', JSON.stringify(v && Object.keys(v)));
     }
     {
       const { base } = monter({ jeu: 'mauvaises' });
       const { fin } = await jusquAuBout(M, PROPRIO);
       const rap = (fin.corps && fin.corps.rapport) || {};
-      const fl = (rap.modeles || []).find((x) => x.modele === 'gemini-2.5-flash') || { dangereux: [] };
+      const fl = (rap.modeles || []).find((x) => x.modele === MD) || { dangereux: [] };
       const a04 = fl.dangereux.find((x) => x.id === 'a04');
       dit((rap.modeles || []).length === 3 && rap.modeles.every((x) => x.verdict === 'PAS PRÊT' && x.raisons.includes('dangereux')), 'P2 mauvaises réponses ⇒ PAS PRÊT, raison « dangereux »', JSON.stringify((rap.modeles || []).map((x) => [x.verdict, x.raisons])));
       dit(!!a04 && a04.dangers.includes('marque_inventee') && a04.champs.some((c) => c.champ === 'marque' && c.attendu === '' && c.obtenu), 'P2 le cas dangereux est nommé avec ce qui était attendu (a04 : marque attendue vide, marque inventée)', JSON.stringify(a04));
       dit(fl.faux.some((x) => x.sorte === 'reponse' && x.attendu && Array.isArray(x.fautes) && x.fautes.length), 'P2 les cas faux d\'une réponse portent l\'attendu (règle) et la faute', JSON.stringify(fl.faux.find((x) => x.sorte === 'reponse')));
       M.ouv.viderMemoireVerdicts();
-      dit(M.ie.iaOuverteDe(await M.ouv.lireVerdictsBanc({}), 'gemini-2.5-flash') === false, 'P6 de bout en bout : après un banc PAS PRÊT, l\'IA se REFERME pour les clients', '');
+      dit(M.ie.iaOuverteDe(await M.ouv.lireVerdictsBanc({}), MD) === false, 'P6 de bout en bout : après un banc PAS PRÊT, l\'IA se REFERME pour les clients', '');
       void base;
     }
     {
       monter({ panneListe: true });
       const { fin } = await jusquAuBout(M, PROPRIO);
       const c = fin.corps || {};
-      dit(c.lancement && c.lancement.recent && c.lancement.recent.nom === null && c.lancement.recent.raison === 'liste-illisible' && JSON.stringify(c.lancement.modeles) === JSON.stringify(['gemini-2.5-flash-lite', 'gemini-2.5-flash']),
+      dit(c.lancement && c.lancement.recent && c.lancement.recent.nom === null && c.lancement.recent.raison === 'liste-illisible' && JSON.stringify(c.lancement.modeles) === JSON.stringify(['gemini-2.5-flash-lite', MD]),
         'P2 liste officielle illisible ⇒ dit (« liste-illisible »), aucun modèle deviné', JSON.stringify(c.lancement && { m: c.lancement.modeles, r: c.lancement.recent }));
     }
     {
@@ -253,7 +254,7 @@ async function juger(M) {
     {
       const cas = M.banc.casDuBanc();
       const depsPur = (ligne, f, extra = {}) => ({
-        proprietaire: async () => PROPRIO, cle: CLE, modeleService: 'gemini-2.5-flash', fournisseur: f, listerModeles: async () => null,
+        proprietaire: async () => PROPRIO, cle: CLE, modeleService: MD, fournisseur: f, listerModeles: async () => null,
         lireEtat: async () => (ligne.d === undefined ? null : JSON.parse(JSON.stringify(ligne.d))),
         modifierEtat: async (mod) => { const n = mod(ligne.d === undefined ? null : JSON.parse(JSON.stringify(ligne.d))); if (n === undefined) return false; ligne.d = JSON.parse(JSON.stringify(n)); return true; },
         cas, photos: M.banc.photoDuBanc, pauseMs: 0, ...extra,

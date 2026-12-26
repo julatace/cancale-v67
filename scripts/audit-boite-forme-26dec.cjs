@@ -59,9 +59,12 @@ const BOITE = /messaging\/main\/inbox/;
     dit(f(conv(1)) === true, 'B2. inject.js (la page) reconnaît la même forme');
     dit(f({ id: 7, last_message: {} }) === false && f({ id: U(1), opposite_users: [{ type: 'user', data: {} }], last_message: {} }) === false, 'B3. sans personne identifiée : toujours refusée');
   });
-  console.log('\n── C. 403 sur vinted.com : une fois, pas à chaque visite');
+  console.log('\n── C. vinted.com : jamais demandée ; ailleurs refusée : une fois, pas à chaque visite');
   await essaie('C', async () => {
-    const m = monter('www.vinted.com', () => ({ status: 403, body: { code: 'FORBIDDEN', message: 'Access denied.' } }));
+    { const c = monter('www.vinted.com', () => ({ status: 403, body: { code: 'FORBIDDEN', message: 'Access denied.' } }));
+      await c.f.ctx.runActiveUnPassage();
+      dit(c.n(BOITE) === 0 && c.f.j.vinted.length > 0 && !(await c.f.ctx.pauseVinted()), 'C0. vinted.com : la boîte n’est pas demandée, le reste est lu, AUCUNE pause (sa republication ne s’arrête plus)', c.n(BOITE)); }
+    const m = monter('www.vinted.fr', () => ({ status: 403, body: { code: 'FORBIDDEN', message: 'Access denied.' } }));
     await m.f.ctx.runActiveUnPassage();
     const n1 = m.n(BOITE);
     dit(n1 === 1 && !!(await m.f.ctx.pauseVinted()), 'C1. demandée une fois ; la pause de CE 403 est posée comme avant', n1);
@@ -70,8 +73,8 @@ const BOITE = /messaging\/main\/inbox/;
     await m.f.ctx.runActiveUnPassage();
     dit(m.n(BOITE) === n1 && m.f.j.vinted.length > av, 'C2. visite suivante : le reste est lu, la boîte refusée n’est PAS redemandée', { boite: m.n(BOITE), lus: m.f.j.vinted.length - av });
     dit(!(await m.f.ctx.pauseVinted()), 'C3. aucune nouvelle pause : favoris, colis, versements ne sont plus bloqués par elle');
-    const a = await m.f.ctx.adresseBoite('www.vinted.fr', 1, 30);
-    dit(!!(a && a.chemin), 'C4. la même boîte sur vinted.fr reste demandable', a);
+    const a = await m.f.ctx.adresseBoite('www.vinted.be', 1, 30);
+    dit(!!(a && a.chemin), 'C4. la même boîte sur un autre domaine reste demandable', a);
   });
   console.log('\n── D. Les ventes par la boîte, conversations en uuid');
   await essaie('D', async () => {

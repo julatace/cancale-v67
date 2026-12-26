@@ -348,6 +348,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Prezzo abbassato per errore? Ripristinalo', 'Sotto il minimo, ÷10 o in perdita: un tocco.'],
     de: ['Preis versehentlich gesenkt? Zurücksetzen', 'Unter Mindestpreis, ÷10 oder mit Verlust: ein Tipp.'],
   },
+  'republier-fenetre': {
+    en: ['Relisting: every setting in one window', 'Large photo, price in euros, resumes by itself. Extension 5.805.'],
+    es: ['Republicar: todos los ajustes en una ventana', 'Foto grande, precio en euros, se reanuda sola. Extensión 5.805.'],
+    it: ['Ripubblicare: tutto in una finestra', 'Foto grande, prezzo in euro, riprende da sola. Estensione 5.805.'],
+    de: ['Neu einstellen: alles in einem Fenster', 'Großes Foto, Preis in Euro, macht allein weiter. Erweiterung 5.805.'],
+  },
   'messages-vinted-relus': {
     en: ['Your Vinted messages are read again', 'New inbox understood. Install extension 5.805.'],
     es: ['Tus mensajes de Vinted se leen de nuevo', 'Nueva bandeja comprendida. Instala la extensión 5.805.'],

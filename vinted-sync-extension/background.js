@@ -36619,6 +36619,10 @@ async function atelierRepubTick(maintenant = Date.now()) {
       await atelierDireFin(a);
       return { etat: 'interrompue', id };
     }
+    // 5.805 (26 déc., « réessayer, ça marche pas ») : Vinted a demandé une pause et RIEN n'est parti pour cette annonce ⇒ la série
+    //    ATTEND la fin de la pause et repart seule (avant : elle s'arrêtait, 0 sur 3, et chaque « Réessayer » échouait). La pause
+    //    elle-même n'est ni raccourcie ni contournée : aucune requête ne part avant son heure.
+    { const ps = await pauseVinted(); if (ps) { a.prochain = Number(ps.jusqua) + 20000; a.pauseJusqua = Number(ps.jusqua); await chrome.storage.local.set({ [ATELIER_CLE]: a }); return { etat: 'pause-vinted' }; } delete a.pauseJusqua; }
     // 5.438 (`precieux`) : il a dit « compte précieux » PENDANT la série ⇒ la paire suivante ne part pas (celle en cours est finie).
     if (a.ids.length > 1 && a.i > 0) { const pb = await precieuxBloque(a.uid, 'repub-serie'); if (pb) { a.etat = 'arretee'; a.finLe = maintenant; a.arret = { id, code: 'precieux', raison: pb.raison }; await chrome.storage.local.set({ [ATELIER_CLE]: a }); await atelierDireFin(a); return { etat: 'precieux' }; } }
     let m = null; try { m = await lireMain(['vinted_annonce_numeros', REGLE_PRIX_CLE]); } catch (_) { m = null; }
@@ -36685,6 +36689,12 @@ async function atelierReprendre(msg, sender) {
   const a = await atelierEtat();
   const id = String(msg && msg.id || '');
   if (!a || !a.paires[id] || a.paires[id].etape !== 'arret') return { ok: false, code: 'rien', raison: 'Rien à reprendre pour cette annonce.' };
+  // 5.805 : arrêtée AVANT tout geste, et Vinted en pause ⇒ remise dans la série, qui repart seule à la fin de la pause.
+  { const ps = await pauseVinted(); const p0 = a.paires[id];
+    if (ps && !p0.derniere && !p0.cachee && a.etat === 'arretee' && String(a.ids[a.i]) === id) {
+      delete a.paires[id]; delete a.arret; delete a.finLe; a.etat = 'cours'; a.prochain = Number(ps.jusqua) + 20000; a.pauseJusqua = Number(ps.jusqua);
+      await chrome.storage.local.set({ [ATELIER_CLE]: a }); return { ok: true, attente: Number(ps.jusqua), atelier: a };
+    } }
   // 5.464 : la paire arrêtée se REPREND (relue chez Vinted, depuis son étape prouvée) ; arrêtée avant tout geste, elle se relance
   //    entière avec SES réglages de la série (`relancer`). Un second toucher pendant la première ne change rien à l'état.
   let m = null; try { m = await lireMain(['vinted_annonce_numeros', REGLE_PRIX_CLE]); } catch (_) { m = null; }
@@ -46177,6 +46187,8 @@ async function retourGeste(msg, sender, ecouteur) {
   if (msg.geste === 'reessayer' && x.refaire && RETOUR_PANNEAU[x.refaire.action] && Date.now() - x.at < 15 * 60000) {
     return await new Promise((ok) => { const g = ecouteur(Object.assign({}, x.refaire.msg, { from: 'vrm-badge', action: x.refaire.action }), sender, ok); if (g !== true) setTimeout(() => ok({ ok: false }), 50); });
   }
+  // 5.805 : « Réessayer » d'une série de republications (aucun message d'origine rangé : le bouton ne faisait RIEN) ⇒ sa reprise.
+  if (msg.geste === 'reessayer' && x.action === 'republier' && /^\d{4,15}$/.test(String(x.cible || ''))) return atelierReprendre({ id: x.cible, confirme: true }, sender);
   if (msg.geste === 'reprendre' && x.action === 'republier' && /^\d{4,15}$/.test(String(x.cible || ''))) return repubReprendrePanneau({ id: x.cible, confirme: true }, sender);
   return { ok: false, code: 'geste' };
 }
