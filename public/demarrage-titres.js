@@ -3,23 +3,13 @@
 // reçoit, avant le premier dessin, le VRAI titre de l'écran du lien, ses ronds et la barre d'onglets du téléphone (quand elle
 // est sûre). Les textes viennent des dictionnaires de l'app (mêmes clés que la tête et la barre). Rien n'est lu de la session.
 (function () {
-  var TEXTES = {"fr":{"a3.annules":"Annulés","a3.cours":"En cours","a3.finalises":"Finalisés","a3.retoursCourt":"Retours","egalite.etat.enligne":"En ligne","fsc.toutesCourt":"Tous","menu.favorisCourt":"Favoris","nav.achats":"Achats","nav.annonces":"Annonces","nav.compta":"Argent","nav.emails":"E-mails","nav.garage":"Stock","nav.journee.court":"Aujourd’hui","nav.messages":"Messages","nav.ventes":"Ventes","v4a.brouillons":"Brouillons","v4a.toutes":"Toutes","vq.annulees":"Annulées","vq.cours":"En cours","vq.retours":"Retours et litiges","vq.terminees":"Terminées"},"en":{"a3.annules":"Cancelled","a3.cours":"In progress","a3.finalises":"Completed","a3.retoursCourt":"Returns","egalite.etat.enligne":"Live","fsc.toutesCourt":"All","menu.favorisCourt":"Favorites","nav.achats":"Purchases","nav.annonces":"Listings","nav.compta":"Money","nav.emails":"Emails","nav.garage":"Stock","nav.journee.court":"Today","nav.messages":"Messages","nav.ventes":"Sales","v4a.brouillons":"Drafts","v4a.toutes":"All","vq.annulees":"Cancelled","vq.cours":"In progress","vq.retours":"Returns and disputes","vq.terminees":"Completed"},"es":{"a3.annules":"Canceladas","a3.cours":"En curso","a3.finalises":"Finalizadas","a3.retoursCourt":"Devoluciones","egalite.etat.enligne":"En línea","fsc.toutesCourt":"Todos","menu.favorisCourt":"Favoritos","nav.achats":"Compras","nav.annonces":"Anuncios","nav.compta":"Dinero","nav.emails":"E-mails","nav.garage":"Stock","nav.journee.court":"Hoy","nav.messages":"Mensajes","nav.ventes":"Ventas","v4a.brouillons":"Borradores","v4a.toutes":"Todas","vq.annulees":"Canceladas","vq.cours":"En curso","vq.retours":"Devoluciones y disputas","vq.terminees":"Terminadas"},"it":{"a3.annules":"Annullati","a3.cours":"In corso","a3.finalises":"Conclusi","a3.retoursCourt":"Resi","egalite.etat.enligne":"Online","fsc.toutesCourt":"Tutti","menu.favorisCourt":"Preferiti","nav.achats":"Acquisti","nav.annonces":"Annunci","nav.compta":"Soldi","nav.emails":"E-mail","nav.garage":"Magazzino","nav.journee.court":"Oggi","nav.messages":"Messaggi","nav.ventes":"Vendite","v4a.brouillons":"Bozze","v4a.toutes":"Tutti","vq.annulees":"Annullate","vq.cours":"In corso","vq.retours":"Resi e controversie","vq.terminees":"Concluse"},"de":{"a3.annules":"Storniert","a3.cours":"Laufend","a3.finalises":"Abgeschlossen","a3.retoursCourt":"Retouren","egalite.etat.enligne":"Online","fsc.toutesCourt":"Alle","menu.favorisCourt":"Favoriten","nav.achats":"Einkäufe","nav.annonces":"Anzeigen","nav.compta":"Finanzen","nav.emails":"E-Mails","nav.garage":"Lager","nav.journee.court":"Heute","nav.messages":"Nachrichten","nav.ventes":"Verkäufe","v4a.brouillons":"Entwürfe","v4a.toutes":"Alle","vq.annulees":"Storniert","vq.cours":"Laufend","vq.retours":"Rücksendungen und Streitfälle","vq.terminees":"Abgeschlossen"}};
-  var ECRANS = {"journee":{"k":"nav.journee.court","b":["scan","message","grille"],"o":{"y":35.5,"c":1180,"p":40,"d":-16,"e":32}},"ventes":{"k":"nav.ventes","b":["loupe","plus","grille"],"o":{"y":28,"c":1180}},"achats":{"k":"nav.achats","b":["scan","plus","grille"],"o":{"y":23.5,"c":880}},"annonces":{"k":"nav.annonces","b":["filtre","plus","grille"],"o":{"y":28,"c":1180}},"compta":{"k":"nav.compta","b":["plus","grille"],"o":{"y":27.5,"c":880}},"messages":{"k":"nav.messages","d":70,"b":["loupe","points"],"o":{"y":28,"c":1180}},"favoris":{"k":"menu.favorisCourt","d":70,"b":["points"],"o":{"y":28,"c":1180}},"emails":{"k":"nav.emails","d":70,"b":["points"],"o":null},"garage":{"k":"nav.garage","d":68,"b":["loupe","plus"],"o":{"y":28,"c":880}}};
-  var TRACES = {"retour":"<path d=\"M15 5l-7 7 7 7\"/>","loupe":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M20 20l-4-4\"/>","points":"<circle cx=\"5\" cy=\"12\" r=\"1\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/>","scan":"<path d=\"M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M12 9v6M16 9v6\"/>","message":"<path d=\"M4 5h16v11H9l-5 4z\"/>","filtre":"<path d=\"M4 7h16M7 12h10M10 17h4\"/>","grille":"<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/>"};
+  var TEXTES = {"fr":{"a3.annules":"Annulés","a3.o.confirmer":"À confirmer","a3.o.retirer":"À retirer","a3.o.route":"En route","a3.o.termines":"Terminés","av3.filtres":"Filtres","ea.nouveau":"Créer une nouvelle annonce","egalite.etat.enligne":"En ligne","fsc.toutesCourt":"Tous","menu.favorisCourt":"Favoris","nav.achats":"Achats","nav.annonces":"Annonces","nav.compta":"Argent","nav.emails":"E-mails","nav.garage":"Stock","nav.journee.court":"Aujourd’hui","nav.messages":"Messages","nav.ventes":"Ventes","onglets.site.ebay":"eBay","onglets.site.vinted":"Vinted","v4.chercher":"Chercher","v4.imprimer":"Imprimer les bordereaux","v4a.brouillons":"Brouillons","v4a.chercher":"N°, modèle, taille","v4a.f.avecFav":"Avec favoris","v4a.f.sansFav":"Sans favoris","v4a.toutes":"Toutes","v4a.tri.recent":"Plus récentes","verre2.msg.aRepondre":"À répondre","verre2.msg.nonLues":"Non lues","verre2.msg.offres":"Offres","verre2.msg.toutes":"Toutes","vq.annulees":"Annulées","vq.cours":"En cours","vq.retours":"Retours et litiges","vq.terminees":"Terminées","vq.toutes":"Toutes","vv.seg.label":"Ventes : à envoyer, en route ou toutes"},"en":{"a3.annules":"Cancelled","a3.o.confirmer":"To confirm","a3.o.retirer":"To collect","a3.o.route":"On the way","a3.o.termines":"Completed","av3.filtres":"Filters","ea.nouveau":"Create a new listing","egalite.etat.enligne":"Live","fsc.toutesCourt":"All","menu.favorisCourt":"Favorites","nav.achats":"Purchases","nav.annonces":"Listings","nav.compta":"Money","nav.emails":"Emails","nav.garage":"Stock","nav.journee.court":"Today","nav.messages":"Messages","nav.ventes":"Sales","onglets.site.ebay":"eBay","onglets.site.vinted":"Vinted","v4.chercher":"Search","v4.imprimer":"Print labels","v4a.brouillons":"Drafts","v4a.chercher":"No., model, size","v4a.f.avecFav":"With favourites","v4a.f.sansFav":"No favourites","v4a.toutes":"All","v4a.tri.recent":"Most recent","verre2.msg.aRepondre":"To answer","verre2.msg.nonLues":"Unread","verre2.msg.offres":"Offers","verre2.msg.toutes":"All","vq.annulees":"Cancelled","vq.cours":"In progress","vq.retours":"Returns and disputes","vq.terminees":"Completed","vq.toutes":"All","vv.seg.label":"Sales: to send, on the way or all"},"es":{"a3.annules":"Canceladas","a3.o.confirmer":"Por confirmar","a3.o.retirer":"Por recoger","a3.o.route":"En camino","a3.o.termines":"Terminados","av3.filtres":"Filtros","ea.nouveau":"Crear un nuevo anuncio","egalite.etat.enligne":"En línea","fsc.toutesCourt":"Todos","menu.favorisCourt":"Favoritos","nav.achats":"Compras","nav.annonces":"Anuncios","nav.compta":"Dinero","nav.emails":"E-mails","nav.garage":"Stock","nav.journee.court":"Hoy","nav.messages":"Mensajes","nav.ventes":"Ventas","onglets.site.ebay":"eBay","onglets.site.vinted":"Vinted","v4.chercher":"Buscar","v4.imprimer":"Imprimir etiquetas","v4a.brouillons":"Borradores","v4a.chercher":"N.º, modelo, talla","v4a.f.avecFav":"Con favoritos","v4a.f.sansFav":"Sin favoritos","v4a.toutes":"Todas","v4a.tri.recent":"Más recientes","verre2.msg.aRepondre":"Por responder","verre2.msg.nonLues":"Sin leer","verre2.msg.offres":"Ofertas","verre2.msg.toutes":"Todas","vq.annulees":"Canceladas","vq.cours":"En curso","vq.retours":"Devoluciones y disputas","vq.terminees":"Terminadas","vq.toutes":"Todas","vv.seg.label":"Ventas: por enviar, en camino o todas"},"it":{"a3.annules":"Annullati","a3.o.confirmer":"Da confermare","a3.o.retirer":"Da ritirare","a3.o.route":"In arrivo","a3.o.termines":"Conclusi","av3.filtres":"Filtri","ea.nouveau":"Crea un nuovo annuncio","egalite.etat.enligne":"Online","fsc.toutesCourt":"Tutti","menu.favorisCourt":"Preferiti","nav.achats":"Acquisti","nav.annonces":"Annunci","nav.compta":"Soldi","nav.emails":"E-mail","nav.garage":"Magazzino","nav.journee.court":"Oggi","nav.messages":"Messaggi","nav.ventes":"Vendite","onglets.site.ebay":"eBay","onglets.site.vinted":"Vinted","v4.chercher":"Cerca","v4.imprimer":"Stampa le etichette","v4a.brouillons":"Bozze","v4a.chercher":"N°, modello, taglia","v4a.f.avecFav":"Con preferiti","v4a.f.sansFav":"Senza preferiti","v4a.toutes":"Tutti","v4a.tri.recent":"Più recenti","verre2.msg.aRepondre":"Da rispondere","verre2.msg.nonLues":"Non lette","verre2.msg.offres":"Offerte","verre2.msg.toutes":"Tutte","vq.annulees":"Annullate","vq.cours":"In corso","vq.retours":"Resi e controversie","vq.terminees":"Concluse","vq.toutes":"Tutte","vv.seg.label":"Vendite: da spedire, in viaggio o tutte"},"de":{"a3.annules":"Storniert","a3.o.confirmer":"Bestätigen","a3.o.retirer":"Abholen","a3.o.route":"Unterwegs","a3.o.termines":"Abgeschlossen","av3.filtres":"Filter","ea.nouveau":"Neue Anzeige erstellen","egalite.etat.enligne":"Online","fsc.toutesCourt":"Alle","menu.favorisCourt":"Favoriten","nav.achats":"Einkäufe","nav.annonces":"Anzeigen","nav.compta":"Finanzen","nav.emails":"E-Mails","nav.garage":"Lager","nav.journee.court":"Heute","nav.messages":"Nachrichten","nav.ventes":"Verkäufe","onglets.site.ebay":"eBay","onglets.site.vinted":"Vinted","v4.chercher":"Suchen","v4.imprimer":"Etiketten drucken","v4a.brouillons":"Entwürfe","v4a.chercher":"Nr., Modell, Größe","v4a.f.avecFav":"Mit Favoriten","v4a.f.sansFav":"Ohne Favoriten","v4a.toutes":"Alle","v4a.tri.recent":"Neueste","verre2.msg.aRepondre":"Zu beantworten","verre2.msg.nonLues":"Ungelesen","verre2.msg.offres":"Angebote","verre2.msg.toutes":"Alle","vq.annulees":"Storniert","vq.cours":"Laufend","vq.retours":"Rücksendungen und Streitfälle","vq.terminees":"Abgeschlossen","vq.toutes":"Alle","vv.seg.label":"Verkäufe: zu versenden, unterwegs oder alle"}};
+  var ECRANS = {"journee":{"k":"nav.journee.court","a":1,"b":["scan","message","grille"],"o":{"y":35.5,"c":1180,"p":40,"d":-16,"e":32}},"ventes":{"k":"nav.ventes","a":1,"b":["loupe","plus","grille"],"e":["loupe"],"o":{"y":28,"c":1180}},"achats":{"k":"nav.achats","a":1,"b":["scan","plus","grille"],"e":["scan"],"o":{"y":23.5,"c":880}},"annonces":{"k":"nav.annonces","a":1,"b":["ordi","plus","grille"],"e":["ordi","plus"],"o":{"y":28,"c":1180}},"compta":{"k":"nav.compta","a":1,"b":["plus","grille"],"o":{"y":27.5,"c":880}},"messages":{"k":"nav.messages","d":70,"b":["loupe","points"],"e":["loupe","points"],"o":{"y":28,"c":1180}},"favoris":{"k":"menu.favorisCourt","d":70,"b":["points"],"e":["points"],"o":{"y":28,"c":1180}},"emails":{"k":"nav.emails","d":70,"b":["points"],"o":null},"garage":{"k":"nav.garage","d":68,"b":["loupe","plus"],"o":{"y":28,"c":880}}};
+  var TRACES = {"retour":"<path d=\"M15 5l-7 7 7 7\"/>","loupe":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M20 20l-4-4\"/>","points":"<circle cx=\"5\" cy=\"12\" r=\"1\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/>","scan":"<path d=\"M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M12 9v6M16 9v6\"/>","message":"<path d=\"M4 5h16v11H9l-5 4z\"/>","filtre":"<path d=\"M4 7h16M7 12h10M10 17h4\"/>","ordi":"<path d=\"M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16\"/>","croix":"<path d=\"M12 5v14M5 12h14\"/>","tri":"<path d=\"M7 4v16M3.5 7.5 7 4l3.5 3.5M17 20V4M13.5 16.5 17 20l3.5-3.5\"/>","chevron":"<path d=\"M6 9l6 6 6-6\"/>","entonnoir":"<path d=\"M4 5h16l-6 8v6l-4-2v-4z\"/>","imprimer":"<path d=\"M7 9V4h10v5M7 17H4v-7h16v7h-3M7 14h10v6H7z\"/>","alerte":"<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/>","suite":"<path d=\"m9 18 6-6-6-6\"/>","vinted":"M19.316 0c-.258 0-.571.217-1.415.953-.3.108-.627.027-1.008.613-2.15 3.09-3.825 14.648-5.255 17.984-.286-1.444-.885-10.837-1.116-13.41-.028-.477.027-1.076.027-1.43 0-2.368-.516-3.567-2.886-3.567-1.198 0-2.382.436-3.008 1.226-.299.408-.409.708-.409 1.443 0 4.915 1.171 12.973 2.478 18.228C7.132 23.688 8.603 24 9.99 24c.654 0 1.307-.081 2.233-.544 3.212-1.567 4.07-5.84 4.9-9.993.15-.749.899-4.37 1.253-6.275.476-2.6 1.02-5.54 1.347-6.617C19.833.245 19.63 0 19.317 0z","grille":"<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/>"};
   var ORDI = "(min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none)";
-  var ONGLETS_ETAT = ["vq.cours","vq.terminees","vq.annulees","vq.retours","a3.cours","a3.finalises","a3.annules","a3.retoursCourt","egalite.etat.enligne","v4a.brouillons","v4a.toutes","fsc.toutesCourt"];
-  var poser = function () {
-  var h = document.documentElement;
-  if (!h.hasAttribute('data-vrm-boot-forme')) return;
-  var sq = document.querySelector('#vrm-demarrage .vrm-boot-sq');
-  if (!sq) return;
-  var q; try { q = new URLSearchParams(location.search || ''); } catch (e) { return; }
-  var tab = q.get('tab') || 'journee';
-  var E = ECRANS[tab]; if (!E) return;
   var ls = null; try { ls = window.localStorage; } catch (e) { ls = null; }
   var lire = function (k) { try { return ls ? ls.getItem(k) : null; } catch (e) { return null; } };
   var ok = { fr: 1, en: 1, es: 1, it: 1, de: 1 };
-  // La langue (src/i18n/index.js `langueDepart`, sans jamais rien écrire) : choisie, puis notée, puis celle du navigateur.
   var L = (function () {
     var v = lire('vrm_langue'); if (v != null) { try { v = JSON.parse(v); } catch (e) {} if (ok[v] === 1) return v; }
     try { var d = JSON.parse(lire('vrm_langue_detectee') || 'null'); if (d && ok[d.l] === 1) return d.l; } catch (e) {}
@@ -27,9 +17,76 @@
     return 'fr';
   })();
   var D = TEXTES[L] || TEXTES.fr;
-  // Les noms des onglets d'état, aussi pour la forme d'attente de l'APP (src/Squelette.jsx) : le dictionnaire de l'app arrive
-  // après elle (src/i18n/index.js, `fr.js` avec l'app) — elle les prend ici, dans la même langue.
-  try { var et0 = {}; for (var t0 = 0; t0 < ONGLETS_ETAT.length; t0++) et0[ONGLETS_ETAT[t0]] = D[ONGLETS_ETAT[t0]] || TEXTES.fr[ONGLETS_ETAT[t0]]; window.__vrmTextesEtats = et0; } catch (e) {}
+  // La forme des écrans d'un site : posée ci-dessous avant l'app, puis lue par le squelette de l'app (src/Squelette.jsx).
+  var forme = (function () {
+  var ech = function (x) { return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+  var T = function (k) { return ech(D[k] || TEXTES.fr[k] || ''); };
+  var js = function (k) { try { var o = JSON.parse(lire(k) || 'null'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
+  var svg = function (nom, t, trait) { return '<svg width="' + t + '" height="' + t + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + trait + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + TRACES[nom] + '</svg>'; };
+  var px = function (o) { var s = ''; for (var k in o) s += k + ':' + o[k] + (typeof o[k] === 'number' ? 'px' : '') + ';'; return s; };
+  var bloc = function (cl, repere, o, dedans) { return '<div class="' + cl + '"' + (repere ? ' data-sq-repere="' + repere + '"' : '') + ' style="' + px(o) + '">' + (dedans || '') + '</div>'; };
+  var os = function (repere, x, y, w, h, r) { return '<i' + (repere ? ' data-sq-repere="' + repere + '"' : '') + ' style="' + px({ left: x, top: y, width: w, height: h, 'border-radius': r }) + '"></i>'; };
+  var pilule = function (repere, nom, ch, on, avant, apres) { return '<span class="fe-p' + (on ? ' fe-on' : '') + '" data-sq-repere="' + repere + '">' + (avant || '') + '<em>' + nom + '</em>' + (ch ? '<b style="width:' + ch + 'ch"></b>' : '') + (apres || '') + '</span>'; };
+  var nb = function (v, d, min) { v = Number(v); return v > 0 && v < 8 ? Math.max(min || 1, v) : d; };
+  var plusieurs = function () { var c = js('vrm_comptes_lies'); return !(c.uids && c.uids.length !== undefined) || c.uids.length > 1; };
+  var vue = function (tab) { var v = js('vrm_formes_vues')[tab]; return v && typeof v === 'object' ? v : {}; };
+  var liste = function (V, def, rangee) {
+    var l = [], q = V.r && V.r.length ? V.r : def, i;
+    for (i = 0; i < q.length && i < 9; i++) { var y = Number(q[i][0]), h = Number(q[i][1]); if (!(y >= 0 && y < 1200 && h > 20 && h < 600)) return ''; l.push([y, h]); }
+    var d = l[l.length - 1], pas = l.length > 1 ? d[0] - l[l.length - 2][0] : d[1] + 8;
+    while (pas > 20 && l.length < 9 && l[l.length - 1][0] + pas < 760) l.push([l[l.length - 1][0] + pas, d[1]]);
+    var s = ''; for (i = 0; i < l.length; i++) s += rangee(l[i][0], l[i][1], i); return s;
+  };
+  var labs = function (V, def) { var l = V.l && V.l.length !== undefined ? V.l : def, s = ''; for (var i = 0; i < l.length && i < 4; i++) { var y = Number(l[i]); if (y >= 0 && y < 900) s += os('lab', 16, y + 3, i % 2 ? 110 : 120, 12, 6); } return s; };
+  var F = {};
+  F.annonces = function (site) {
+    var C = js('vrm_annonces_pilules_ch'), V = vue('annonces'), s = '';
+    s += bloc('fe-ch', 'recherche', { top: 8, left: 16, right: 68, height: 44 }, svg('loupe', 17, 1.6) + '<em>' + T('v4a.chercher') + '</em>');
+    s += bloc('fe-rd', 'rfiltre', { top: 8, right: 16 }, svg('filtre', 18, 1.8));
+    s += bloc('fe-plein fe-15', 'creer', { top: 60, left: 16, right: 16 }, svg('croix', 18, 1.7) + '<em>' + T('ea.nouveau') + '</em>');
+    var nom = site ? T('onglets.site.' + site) : '';
+    var puce = plusieurs() ? pilule('spuce', nom || T('fsc.toutesCourt'), 0, 0, site === 'vinted' ? '<u><svg viewBox="4.25 0 15.51 24" width="8.7" height="13.4" fill="currentColor"><path d="' + TRACES.vinted + '"/></svg></u>' : site ? '<u></u>' : '', svg('chevron', 12, 2.4)) : '';
+    s += '<div class="fe-l fe-seg' + (puce ? '' : ' fe-toute') + '" data-sq-onglets="" style="top:116px">' + puce + pilule('segment', T('egalite.etat.enligne'), nb(C.enligne, 2, 2), 1) + pilule('segment', T('v4a.brouillons'), nb(C.apublier, 2, 1)) + pilule('segment', T('v4a.toutes'), nb(C.toutes, 2, 2)) + '</div>';
+    var af = C.af === undefined ? 3 : nb(C.af, 0), sf = C.sf === undefined ? 2 : nb(C.sf, 0);
+    if (af || sf) s += '<div class="fe-l fe-fav" style="top:164px">' + (af ? pilule('fav', T('v4a.f.avecFav'), af) : '') + (sf ? pilule('fav', T('v4a.f.sansFav'), sf) : '') + '</div>';
+    s += bloc('fe-tri', 'tri', { top: 164, right: 16 }, svg('tri', 16, 1.8) + '<em>' + T('v4a.tri.recent') + '</em>');
+    var def = []; for (var k = 0; k < 7; k++) def.push([216 + 76 * k, 68]);
+    return s + liste(V.r && V.r.length && V.r[0][0] === 216 ? V : {}, def, function (y0, h) { return bloc('fe-c', 'rangee', { top: y0, height: h }) + os('vignette', 17, y0 + 1, 68, h - 2, '9px 0 0 9px') + os('rtitre', 97, y0 + 15, 140, 12, 4) + os('rsous', 97, y0 + 36, 40, 22, 5) + os('', 145, y0 + 42, 52, 10, 4) + '<i style="' + px({ right: 31, top: y0 + 28, width: 56, height: 12, 'border-radius': 4 }) + '"></i>'; });
+  };
+  F.ventes = function () {
+    var C = js('vrm_stc_chiffres')[D['vv.seg.label'] || TEXTES.fr['vv.seg.label']] || {}, V = vue('ventes'), s = '';
+    s += '<div class="fe-l fe-stc" data-sq-onglets="" data-sq-repere="statuts" style="top:8px">' + (plusieurs() ? pilule('spuce', T('fsc.toutesCourt'), 0, 0, '', svg('chevron', 10, 2.4)) : '')
+      + pilule('spuce', T('vq.cours'), nb(C.envoyer, 3), 1) + pilule('spuce', T('vq.terminees'), nb(C.terminees, 3)) + pilule('spuce', T('vq.annulees'), nb(C.annulees, 3)) + pilule('spuce', T('vq.retours'), nb(C.retours, 3)) + '</div>';
+    s += bloc('fe-t', 'filtre', { top: 65, left: 16 }, '<em>' + T('vq.toutes') + '</em>');
+    s += bloc('fe-plein', 'plein', { top: 96, left: 16, right: 16 }, svg('imprimer', 19, 1.7) + '<em>' + T('v4.imprimer') + '</em>');
+    return s + labs(V, [164, 204]) + liste(V, [[233, 115], [356, 115], [479, 115]], function (y0, h) { return bloc('fe-c', 'rangee', { top: y0, height: h }) + os('vignette', 17, y0 + 1, 84, h - 2, '9px 0 0 9px') + os('rtitre', 113, y0 + 17, 150, 12, 4) + os('', 113, y0 + 38, 120, 18, 5) + os('', 113, y0 + h - 34, 100, 14, 4); });
+  };
+  F.achats = function () {
+    var V = vue('achats'), s = '', N = [['a3.o.retirer', 1], ['a3.o.route'], ['a3.o.confirmer'], ['a3.o.termines'], ['a3.annules']];
+    s += '<div class="fe-g" data-sq-onglets="" style="top:12px">'; for (var i = 0; i < N.length; i++) s += '<span class="fe-k' + (N[i][1] ? ' fe-on' : '') + '" data-sq-repere="acase"><em>' + T(N[i][0]) + '</em><b></b></span>'; s += '</div>';
+    s += '<div class="fe-l fe-stc fe-plate" style="top:128px"><span class="fe-p" data-sq-repere="apuce">' + svg('entonnoir', 16, 1.7) + '<em>' + T('av3.filtres') + '</em>' + svg('chevron', 12, 2.2) + '</span><span class="fe-p" data-sq-repere="apuce">' + svg('loupe', 16, 1.7) + '<em>' + T('v4.chercher') + '</em></span></div>';
+    return s + labs(V, [200]) + liste(V, [[239, 115], [362, 115], [485, 115]], function (y0, h) { return bloc('fe-c', 'rangee', { top: y0, height: h }) + os('', 28, y0 + 16, 60, 60, 12) + os('', 104, y0 + 24, 150, 12, 6) + os('', 104, y0 + 48, 100, 11, 6); });
+  };
+  var alertes = bloc('fe-c fe-al', 'alertes', { top: 4, left: 16, right: 16, height: 44 }, svg('alerte', 22, 1.5) + '<i></i>' + svg('suite', 16, 1.5));
+  F.messages = function () {
+    var V = vue('messages'), C = js('vrm_msg_pilules_ch'), s = alertes;
+    s += '<div class="fe-l fe-vues" style="top:74px">' + pilule('vues', T('verre2.msg.toutes'), 0, 1) + pilule('vues', T('verre2.msg.aRepondre'), nb(C.arepondre, 0)) + pilule('vues', T('verre2.msg.offres'), nb(C.offres, 0)) + pilule('vues', T('verre2.msg.nonLues'), C.nonlues === undefined ? 1 : nb(C.nonlues, 0)) + '</div>';
+    s += os('', 16, 131, 22, 22, 5) + os('', 45, 136, 96, 11, 4);
+    s += '<div class="fe-c fe-fond" style="top:161px;height:640px"></div>';
+    return s + liste(V, [[161, 82], [243, 83], [326, 83], [409, 83], [492, 83], [575, 83]], function (y0, h) { var m = y0 + h / 2; return bloc('fe-nu', 'mrangee', { top: y0, height: h }) + os('', 29, m - 22, 44, 44, 8) + os('', 85, m - 19, 130, 12, 4) + os('', 85, m + 6, 190, 11, 4) + '<i style="' + px({ right: 29, top: m - 23, width: 46, height: 46, 'border-radius': 6 }) + '"></i>'; });
+  };
+  F.favoris = function () { return alertes + os('', 16, 68, 200, 26, 8) + os('', 16, 120, 125, 12, 4) + bloc('fe-c', '', { top: 144, height: 51 }) + os('', 16, 216, 136, 12, 4) + bloc('fe-c', '', { top: 240, height: 51 }); };
+  return function (tab, site) { try { return Object.prototype.hasOwnProperty.call(F, tab) ? '<div class="fe">' + F[tab](site || '') + '</div>' : ''; } catch (e) { return ''; } };
+  })();
+  try { window.__vrmFormeEcran = forme; } catch (e) {}
+  var poser = function () {
+  var h = document.documentElement;
+  if (!h.hasAttribute('data-vrm-boot-forme')) return;
+  var sq = document.querySelector('#vrm-demarrage .vrm-boot-sq');
+  if (!sq) return;
+  var q; try { q = new URLSearchParams(location.search || ''); } catch (e) { return; }
+  var tab = h.getAttribute('data-vrm-boot-ecran') || q.get('tab') || 'journee';
+  var E = ECRANS[tab]; if (!E) return;
   var mm = function (m) { try { return !!(window.matchMedia && window.matchMedia(m).matches); } catch (e) { return false; } };
   var svg = function (nom, t, trait) { return '<svg width="' + t + '" height="' + t + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + trait + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + TRACES[nom] + '</svg>'; };
   var tete = document.createElement('div');
@@ -38,35 +95,42 @@
   titre.className = 'bs-t';
   titre.textContent = D[E.k] || TEXTES.fr[E.k];
   if (mm('(max-width: 759px)')) {
-    // Les noms des onglets d'état (Ventes, Achats, Annonces) : leur texte, dans la langue de l'app.
-    var et = sq.querySelectorAll('[data-bs-texte]');
-    for (var t = 0; t < et.length; t++) { var kt = et[t].getAttribute('data-bs-texte'); et[t].textContent = D[kt] || TEXTES.fr[kt] || ''; }
-    // La rangée reste invisible tant que ses noms ne sont pas écrits (une image peinte avant ce script les montrerait vides, plus
-    // étroites) : elle apparaît d'un coup, à sa largeur.
-    if (et.length) h.setAttribute('data-vrm-boot-etats', '');
-    // (21 déc., niveau Revolut) Ventes : la puce des sites « Tous ⌄ » en tête des statuts, même règle que l'écran (plusieurs comptes
-    // liés sur cet appareil, ou pas encore su ⇒ elle est là ; src/natif/FiltrePlateformes.jsx `fusion`).
-    try { var cl = JSON.parse(localStorage.getItem('vrm_comptes_lies') || 'null'); if (!(cl && cl.uids && cl.uids.length !== undefined) || cl.uids.length > 1) h.setAttribute('data-vrm-boot-tous', ''); } catch (e) { h.setAttribute('data-vrm-boot-tous', ''); }
+    var esp = null;
+    if (E.e) {
+      esp = '?';
+      try {
+        var sub = h.getAttribute('data-vrm-boot-sub') || '', s0 = sub.split('.')[0];
+        var site0 = /^(vinted|ebay|leboncoin|vestiaire)$/.test(s0) ? s0 : (s0 === 'toutes' && (tab === 'ventes' || tab === 'messages')) || tab === 'ventes' || tab === 'messages' ? 'toutes' : 'vinted';
+        var tv = JSON.parse(lire('vrm_tetes_vues') || 'null'), v0 = tv ? tv[tab === 'favoris' ? 'favoris' : tab + ':' + site0] : null;
+        if (typeof v0 === 'string' && /^(|vinted|ebay|leboncoin|vestiaire)$/.test(v0)) esp = v0;
+      } catch (e) {}
+    }
+    var une = !!(E.e && (esp || tab !== 'achats'));
     var html = '';
-    var rond = function (pos, nom) { return '<span class="bs-rond" style="' + pos + '">' + (nom === 'plus' ? svg('points', 34, 1.5) : svg(nom, nom === 'retour' ? 15 : 18, 1.5)) + '</span>'; };
-    if (E.d) html += rond('left:19px', 'retour');
-    for (var j = 0; j < E.b.length; j++) html += rond('right:' + (19 + 48 * (E.b.length - 1 - j)) + 'px', E.b[j]);
+    if (esp) html += '<span class="bs-egauche" data-sq-repere="espretour"><svg width="12" height="20" viewBox="0 0 12 20"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="bs-edroite" data-sq-repere="espplus">' + '<svg width="20" height="20" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>' + '</span><span class="bs-efilet" data-bs-site="' + (esp === '?' ? '' : esp) + '"></span>';
+    var rond = function (pos, nom) { return '<span class="bs-rond" data-sq-repere="rond" style="' + pos + '">' + (une ? svg(nom === 'plus' ? 'points' : nom, nom === 'retour' ? 15 : 20, 1.5) : nom === 'plus' ? svg('points', 34, 1.5) : svg(nom, nom === 'retour' ? 15 : 18, 1.5)) + '</span>'; };
+    if (E.d && !esp) html += rond(une ? 'left:8px' : 'left:19px', 'retour');
+    var ronds = esp ? E.e : E.b;
+    for (var j = 0; j < ronds.length; j++) html += rond('right:' + (une ? (esp ? 52 : 6) + 44 * (ronds.length - 1 - j) : 19 + 48 * (ronds.length - 1 - j)) + 'px', ronds[j]);
     tete.innerHTML = html;
-    titre.style.top = (E.d ? E.d : 21) + 'px';
+    if (une) { titre.style.top = '16px'; titre.style.left = (esp || E.d ? 54 : 16) + 'px'; h.setAttribute('data-vrm-boot-une', ''); } else titre.style.top = (E.d ? E.d : 21) + 'px';
     tete.appendChild(titre);
     sq.appendChild(tete);
+    if (!E.d) {
+      var place = (window.innerWidth || 390) - 19 - 48 * ronds.length + 4 - 22 - (E.a ? 44 : 0);
+      if (titre.offsetWidth > place) { titre.style.fontSize = '28px'; titre.style.letterSpacing = '-.6px'; if (titre.offsetWidth > place) { titre.style.fontSize = '21px'; titre.style.letterSpacing = '-.4px'; } }
+    }
+    titre.innerHTML = '<span data-sq-repere="titre">' + titre.innerHTML + '</span>';
+    if (E.a) { titre.innerHTML += '<svg class="bs-aide" data-sq-repere="aide" width="20" height="20" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.4 8.6a2.7 2.7 0 0 1 5.2.9c0 1.8-2.6 2.1-2.6 3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="11" cy="15.7" r="1.05" fill="currentColor"/></svg>'; }
     h.setAttribute('data-vrm-boot-entete', E.d ? 'd' : 'o');
-    // La barre d'onglets (24 déc., navigation « comme Boursorama ») : SÛRE seulement d'après la copie que l'app a notée, et pour SES
-    // barres du téléphone d'aujourd'hui (`vrm_barres`.tel, src/navigation/espaces.js `CLE_BARRES` ; la même lecture que
-    // src/barreDessin.js `signatureBarres`). Sans copie juste : grise (« pas su ») — la barre par défaut dépend des sites prouvés.
+    if (esp) h.setAttribute('data-vrm-boot-espace', esp === '?' ? 'attente' : esp);
+    var fe = E.e ? forme(tab, esp === '?' ? 'vinted' : esp) : '', boite = fe && sq.querySelector('.bs-corps');
+    if (boite) { var fb = document.createElement('div'); fb.className = 'bs-fe'; fb.innerHTML = fe; boite.appendChild(fb); h.setAttribute('data-vrm-boot-fe', ''); }
     var sigBarres = 'null';
     try { var bx = JSON.parse(lire('vrm_barres') || 'null'); sigBarres = JSON.stringify(bx && typeof bx === 'object' && bx.v === 1 && bx.tel && typeof bx.tel === 'object' ? bx.tel : null); } catch (e) { sigBarres = ''; }
     var cases = sq.querySelectorAll('.bs-onglets > span');
-    // SA barre telle que l'app l'a dessinée la dernière fois sur cet appareil (src/barreDessin.js, `vrm_barre_dessin`) : la même
-    // langue, de 2 à 6 onglets, chaque libellé un texte ; le traceIcone de chaque icône relu par une liste blanche (balises et
-    // attributs de dessin, valeurs sans guillemet ni parenthèse ni deux-points), jamais injecté tel quel — sinon l'icône reste grise.
     var vue = null;
-    try { var dv = JSON.parse(lire('vrm_barre_dessin') || 'null'); if (dv && dv.v === 2 && dv.L === L && sigBarres && dv.b === sigBarres && Array.isArray(dv.cases) && dv.cases.length >= 2 && dv.cases.length <= 6) { vue = dv.cases; for (var q0 = 0; q0 < vue.length; q0++) { var c0 = vue[q0]; if (!c0 || typeof c0.l !== 'string' || !c0.l || c0.l.length > 40) { vue = null; break; } } } } catch (e) { vue = null; }
+    try { var dv = JSON.parse(lire('vrm_barre_dessin' + (esp && esp !== '?' ? ':' + esp : '')) || 'null'); if (esp !== '?' && dv && dv.v === 2 && dv.L === L && sigBarres && dv.b === sigBarres && Array.isArray(dv.cases) && dv.cases.length >= 2 && dv.cases.length <= 6) { vue = dv.cases; for (var q0 = 0; q0 < vue.length; q0++) { var c0 = vue[q0]; if (!c0 || typeof c0.l !== 'string' || !c0.l || c0.l.length > 40) { vue = null; break; } } } } catch (e) { vue = null; }
     var sur = function (v) { return typeof v === 'string' && v.length <= 2000 && /^[-#0-9a-zA-Z .,%]*$/.test(v); };
     var traceIcone = function (c) {
       var ATT = { viewBox: 1, fill: 1, stroke: 1, 'stroke-width': 1, 'stroke-linecap': 1, 'stroke-linejoin': 1, 'fill-rule': 1, 'clip-rule': 1 };
@@ -102,14 +166,13 @@
           var dessin = traceIcone(vue[v1]);
           cases[v1].innerHTML = (dessin || '<i></i>') + '<em></em>';
           cases[v1].lastChild.textContent = vue[v1].l;
-          if (vue[v1].t && vue[v1].t === tab) cases[v1].setAttribute('data-bs-actif', '');
+          if (vue[v1].t && (vue[v1].t === tab || (tab === 'ventes' && vue[v1].t === 'commandes'))) cases[v1].setAttribute('data-bs-actif', '');
         }
         h.setAttribute('data-vrm-boot-barre', 'vue');
       }
     }
   } else if (E.o && mm(ORDI)) {
     var vw = window.innerWidth || document.documentElement.clientWidth || 0;
-    // La colonne de l'écran (barre latérale 240, marges 32 / 28 de la coque) : centrée à sa largeur c, puis son retrait.
     var x = 272 + (E.o.d || 0) + Math.max(0, (vw - 300 + (E.o.e || 0) - E.o.c) / 2) + (E.o.p || 0);
     titre.style.left = x + 'px';
     titre.style.top = E.o.y + 'px';

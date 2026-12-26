@@ -57,6 +57,8 @@ import './annonces.css';
 import '../v4-annonces.css';
 import '../carte-article-tel.css';   // (23 déc., design-partout) la carte d'article au téléphone, forme « rangee » ou « grille »   // (10 déc., budget de vitesse) la feuille v4 arrive AVEC cet écran (AnnoncesV4.jsx ne l'importe plus)
 import '../annonces-v5.css';   // (23 déc., offres-v3) les petites cartes du téléphone, les pastilles à nombre
+import '../refonte-tel.css';   // (26 déc.) la refonte du téléphone : arrive avec l'écran
+import '../refonte-tel-fiches.css';
 import AnnoncesTableau from './AnnoncesTableau.jsx';   // (19 nov. soir) l'ordinateur : le tableau de travail
 import { Glyphe } from '../icones.jsx';
 import { groupesParCompte, articlesAffiches, lireReplis, ecrireReplis } from './annoncesComptes.js';
@@ -109,8 +111,8 @@ function BarreActifs({ facettes, tri = null, onTri = null, attrs = null, gauche 
       {/* (23 déc., offres-v3 — Julien : « le 47 favoris, mets-le en filtre ») les pastilles de filtre AVEC leur nombre (favoris
           connus seulement : un nombre pas lu n'entre dans aucune). Toucher = filtrer, retoucher = retirer. */}
       {Array.isArray(pastilles) && pastilles.length ? <div className="n-af-pastilles" role="group" aria-label={tr('v4a.f.pastilles')}>
-        {pastilles.map((p) => <Puce key={p.cle} tuile presse={!!p.presse} className="n-af-pastille" onClick={p.onClick} attrs={{ 'data-ad-puce': p.cle, 'data-ad-puce-n': String(p.n) }}>
-          <span className="n-af-pastille-t">{p.lib}</span><span className="n-af-pastille-c">{nombreI18n(p.n)}</span></Puce>)}
+        {pastilles.map((p) => <Puce key={p.cle} tuile presse={!!p.presse} className="n-af-pastille" onClick={p.attente ? () => {} : p.onClick} attrs={p.attente ? { 'data-ad-puce-attente': p.cle, 'aria-disabled': 'true' } : { 'data-ad-puce': p.cle, 'data-ad-puce-n': String(p.n) }}>
+          <span className="n-af-pastille-t">{p.lib}</span><span className="n-af-pastille-c">{p.attente ? <span style={{ display: 'inline-block', width: p.ch + 'ch' }}/> : nombreI18n(p.n)}</span></Puce>)}
       </div> : null}
       {/* (19 déc., extension-etat-visible) la ligne calme « Relu il y a … » prend la place vide à gauche du tri (même ligne de 44, rien ne bouge). */}
       {gauche && !puces.length && !(Array.isArray(pastilles) && pastilles.length) ? gauche : null}
@@ -267,6 +269,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   const actions = actionLot && (Array.isArray(actionsEcran) ? actionsEcran : []).every((x) => x.cle !== 'relierSurs') ? [...(actionsEcran || []), actionLot] : (actionsEcran || []);
   const onAction = (cle, sel) => { if (cle === 'relierSurs' && liaison) { liaison.lot(sel.map((a) => lienDe(a)).filter(Boolean)); return; } if (onActionEcran) onActionEcran(cle, sel); };
   const [reglerOuvert, setReglerOuvert] = React.useState(false);
+  const [mailOuvert, setMailOuvert] = React.useState(false);   // (26 déc.) au téléphone, « Vendue · par e-mail » : une ligne et son nombre, ses ventes au toucher (elles repoussaient les annonces de 500 px)
   const [menuSites, setMenuSites] = React.useState(false);
   const [menuActions, setMenuActions] = React.useState(false);
   const [action, setAction] = React.useState(null);          // l'action choisie ⇒ la liste est en SÉLECTION
@@ -585,7 +588,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
       </div>
     </DansFiche>; };
   const nMail = lesMail.length + seulesM.length;
-  const parMailHaut = nMail && ['enligne', 'toutes', 'vendue'].includes(filtre.etat) && !A ? <Groupe titre={tr('vm.statut')} attrs={{ 'data-vm-annonces': String(nMail), 'data-vem-seules': String(seulesM.length) }}>
+  const parMailHaut = nMail && ['enligne', 'toutes', 'vendue'].includes(filtre.etat) && !A ? <Groupe titre={tr('vm.statut')} repli={!ordinateur ? { ouvert: mailOuvert, onBascule: () => setMailOuvert((o) => !o), n: nMail } : undefined} attrs={{ 'data-vm-annonces': String(nMail), 'data-vem-seules': String(seulesM.length) }}>
     {lesMail.map((a) => { const an = (a.annonces || []).find((x) => x && x.site === 'vinted' && x.venteMail) || (a.annonces || [])[0] || {};
       return <Rangee key={a.cle} vignette={<Vignette src={a.photo || ''} alt="" taille={44} image={a.photo && Photo ? Photo(a.photo) : null}/>} titre={a.titre || tr('egalite.sansTitre')} lignes={2}
       plaque={a.numero ? <Plaque numero={a.numero}/> : null} sousTitre={[(a.annonces || []).map((x) => x.pseudo).filter(Boolean)[0] || '', an.venduLe ? dateVente(an.venduLe) : ''].filter(Boolean).join(' · ')} fin="chevron"
@@ -820,6 +823,8 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   const chiffresVus = (() => { try { const o = JSON.parse(vusTxt || 'null'); return o && typeof o === 'object' ? o : {}; } catch (_) { return {}; } })();
   if (listeSue && PILULES_V4.every((e) => nCompte(e) != null)) {
     const o = {}; for (const e of PILULES_V4) o[e] = String(nombreI18n(nCompte(e))).replace(/\D/g, '').length;
+    // (26 déc., chargement à sa place) la rangée « Avec favoris · Sans favoris » et la largeur de ses nombres (0 : pastille absente)
+    if (!A) { const nf = (t) => { const k = liste.filter(t).length; return k ? String(nombreI18n(k)).replace(/\D/g, '').length : 0; }; o.af = nf((a) => Number.isFinite(a.favoris) && a.favoris > 0); o.sf = nf((a) => a.favoris === 0); }
     const j = JSON.stringify(o); if (j !== vusTxt) { try { localStorage.setItem('vrm_annonces_pilules_ch', j); } catch (_) {} }
   }
   const pilV4 = (e, libelle) => { const k = nCompte(e); const ch = Math.max(2, Math.min(5, Number(chiffresVus[e]) || 2));
@@ -858,7 +863,9 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   // (23 déc., offres-v3) « Avec favoris 12 · Sans favoris 30 » : les nombres de la liste affichée (avant cette pastille), favoris LUS.
   const nAvecFav = Array.isArray(articles) ? liste.filter((a) => Number.isFinite(a.favoris) && a.favoris > 0).length : 0;
   const nSansFav = Array.isArray(articles) ? liste.filter((a) => a.favoris === 0).length : 0;
-  const pastillesFav = A || !Array.isArray(articles) ? null : [
+  // (26 déc., chargement à sa place) Pendant la lecture, la rangée est DÉJÀ là (ses noms, la case de leur nombre vide, inertes) : elle
+  // arrivait avec la liste et poussait « Plus récentes » de 44 px. Absente la dernière fois ⇒ pas réservée.
+  const pastillesFav = A ? null : articles === undefined ? [['avecfav', 'v4a.f.avecFav', chiffresVus.af === undefined ? 3 : chiffresVus.af], ['sansfav', 'v4a.f.sansFav', chiffresVus.sf === undefined ? 2 : chiffresVus.sf]].filter((x) => x[2] > 0).map(([cle, lib, ch]) => ({ cle, lib: tr(lib), ch: Math.min(5, ch), attente: true })) : !Array.isArray(articles) ? null : [
     nAvecFav || puce === 'avecfav' ? { cle: 'avecfav', lib: tr('v4a.f.avecFav'), n: nAvecFav, presse: puce === 'avecfav', onClick: () => setPuce((p) => (p === 'avecfav' ? '' : 'avecfav')) } : null,
     nSansFav || puce === 'sansfav' ? { cle: 'sansfav', lib: tr('v4a.f.sansFav'), n: nSansFav, presse: puce === 'sansfav', onClick: () => setPuce((p) => (p === 'sansfav' ? '' : 'sansfav')) } : null,
   ].filter(Boolean);

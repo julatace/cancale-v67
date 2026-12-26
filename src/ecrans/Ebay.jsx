@@ -110,6 +110,7 @@ const SourcesPhotosL = lazySur(() => import('../enAttente/SourcesPhotos.jsx'));
 const BASE_PHOTOS_VRM = { url: SUPABASE_URL, auth: (e) => sbAuth(e), get owner() { return (AUTH.user && AUTH.user.id) || ''; } };
 import { SOURCE_EBAY_COMPTE } from '../ebay/conseils.js';
 import '../ebay/conseil-ebay.css';   // le rond « Actualiser » de « eBay relié »
+import '../ebay/refonte-tel-ebay.css';   // (26 déc.) la refonte du téléphone
 function ConseilEbay(props) { return <React.Suspense fallback={null}><ConseilEbayL {...props}/></React.Suspense>; }
 import VendreEurope from '../ebay/VendreEurope.jsx';   // (9 déc.) eBay « de ouf » : vendre en Europe, soldes, authenticité
 import SoldesEbay from '../ebay/SoldesEbay.jsx';

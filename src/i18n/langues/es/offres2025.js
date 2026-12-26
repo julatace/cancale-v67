@@ -92,7 +92,7 @@ export default {
   "po.titre.quota": "Has alcanzado el límite del mes",
   "po.titre.comptes": "Añade más cuentas de Vinted",
   "po.titre.filigrane": "Tu marca de agua en cada foto",
-  "po.titre.numeros": "Números VRM, artículo por artículo",
+  "po.titre.numeros": "Números asignados automáticamente por VRM",
   "po.titre.compta": "Tu contabilidad hecha por ti",
   "po.titre.kops": "Vincula tus bots de compra a tus ventas",
   "po.titre.sites": "Vende también fuera de Vinted",

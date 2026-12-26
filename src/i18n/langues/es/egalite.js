@@ -9,7 +9,7 @@ export default {
   "egalite.aRelier": "por vincular",
   "egalite.achatRelie": "compra vinculada",
   "egalite.sansTitre": "Anuncio sin título",
-  "egalite.filigranePasLu": "Marca de agua aún sin leer",
+  "egalite.filigranePasLu": "Marca de agua sin leer",
   "egalite.filigraneAncienne": "N.º {n} · antiguo aún en línea",
   "egalite.filigraneReconnu": "N.º {n} reconocido",
   "egalite.taille": "T. {t}",

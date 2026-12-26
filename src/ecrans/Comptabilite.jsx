@@ -103,7 +103,7 @@ import { suivreReceptionLeboncoin } from '../rafraichissementLeboncoin.js';
 import { STYLE_FLOU } from '../flouCompte.js';
 import { TeteGroupeCompte, useDepliesComptes } from '../GroupesComptes.jsx';
 import { useEssentiel, useEcranMontre, useLectureEcran } from '../AttenteEcran.jsx';
-import { SqLignes } from '../Squelette.jsx';
+import { SqLignes, Squelette } from '../Squelette.jsx';
 import { usePreparation, useEnPreparation } from '../preparations.js';
 import { souvenir, retenir } from '../memoireEcrans.js';
 import { TeteStudio, BoutonPlein, Rond, TuilesFiltres } from '../design/StudioVentes.jsx';
@@ -25159,7 +25159,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     publierSiNeuf('vrm_favoris_nouveaux', { n: nouveauxFav.annonces, at: Date.now() });
   }, [nouveauxFav]);
   const ventesFavorisHisto = useMemo(() => ventesPourHistorique({ ventes: sales.items || [], txnItem, conversations: convs.items || [], uid: favorisUid, annulee: (v) => classifyOrderStatus(v.status) === 'cancelled' }), [sales.items, txnItem, convs.items, favorisUid]);
-  const [zoneMessages,setZoneMessages]=React.useState('conversations');
+  const [zoneMessages,setZoneMessages]=React.useState(()=>{ try{ return only==='messages'&&window.__vrmMsgZoneEspace==='favoris'?'favoris':'conversations'; }catch(_){ return 'conversations'; } });   // (26 déc.) `?tab=favoris` : la zone dès le premier rendu (App.jsx `ongletLienSimple`), jamais « Messages » puis « Favoris »
   // (23 déc., navigation « comme Boursorama ») L'espace Vinted a DEUX onglets sur cet écran : « Messages » (les conversations) et « Favoris
   // et offres » (la zone Favoris) — la barre de l'espace pose la zone par `vrm:msg-zone-poser` (src/navigation/espaces.js).
   React.useEffect(() => { const f = (e) => { const z = e && e.detail; if (z === 'favoris' || z === 'conversations') setZoneMessages(z); }; window.addEventListener('vrm:msg-zone-poser', f); return () => window.removeEventListener('vrm:msg-zone-poser', f); }, []);
@@ -31059,6 +31059,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             const exporterA = (L) => agirA('exporter', L);
             // (4 déc., chantier A2 — refonte Achats, Julien : « Le c est bien ») LA VITRINE : le mois, les pastilles, « À retirer » (les points
             // publiés par la section, src/achats/vitrineRetraits.js), les paires en grille. Le tableau reste derrière « Tableau détaillé ».
+            // ⚠️ (26 déc., Julien : « les boutons ont une place précise ») Au téléphone, tant que les achats ne sont pas lus (`lignesP` nul), c'est
+            // le TABLEAU détaillé qui se montrait (« Rechercher un achat… », « Choisir une action », Trier, Filtres), puis la vitrine le
+            // remplaçait d'un bloc. L'attente a la forme de la vitrine (la même qu'avant l'app) ; une lecture RATÉE garde le tableau, qui la dit.
+            if (vitrineAchats && !ordiAchats && !Array.isArray(lignesP) && !baseKO && !(buys && buys.error)) return <Squelette ecran="achats"/>;
             if (vitrineAchats && Array.isArray(lignesP)) {
               const m0v = new Date(); m0v.setDate(1);
               const luV = Array.isArray(buys.items);

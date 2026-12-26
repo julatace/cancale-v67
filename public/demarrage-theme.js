@@ -48,12 +48,28 @@
     var chemin = location.pathname || '/';
     var q = new URLSearchParams(location.search || '');
     var t = q.get('tab') || '';
+    // (26 déc., chargement à sa place — Julien : « les boutons ont une place précise ») SANS LIEN, l'app rouvre l'écran de la dernière
+    // fois (moins de 12 h : src/repriseSynchro.js `ecranAOuvrir`, le plus frais de l'appareil et du compte) : la forme d'attente est la
+    // sienne, plus celle d'Aujourd'hui remplacée d'un bloc. Seulement les écrans qui ont leur forme ; rien de sûr ⇒ Aujourd'hui.
+    var sub = '';
+    if (!t && !(location.search || '')) {
+      try {
+        var ow = ls.getItem('vrm_local_owner') || '', maint = Date.now(), cand = [];
+        try { ow = JSON.parse(ow); } catch (e1) {}
+        var loc = ow ? lire('vrm_parcours:' + encodeURIComponent(ow) + ':reprise') : null, car = ow ? lire('vrm_reprise_ecrans') : null;
+        if (loc && loc.owner === ow && loc.valeur) cand.push({ tab: loc.valeur.tab, sub: loc.valeur.sub, vue: loc.valeur.vue, at: loc.at });
+        if (car && (!car.owner || car.owner === ow) && car.ecran) cand.push(car.ecran);
+        cand = cand.filter(function (c) { return typeof c.tab === 'string' && c.at > 0 && c.at <= maint && maint - c.at < 12 * 3600000; }).sort(function (a, b) { return b.at - a.at; });
+        if (cand[0] && !cand[0].vue && /^(annonces|ventes|achats|messages|garage|emails|compta)$/.test(cand[0].tab)) { t = cand[0].tab; sub = typeof cand[0].sub === 'string' && /^[a-z_]{2,20}(\.[a-z_]{2,20})?$/.test(cand[0].sub) ? cand[0].sub : ''; }
+      } catch (e2) {}
+    }
     var autresLiens = /[?&](connexion|inscription|code|error|error_description|type|lier-extension|confirmer-adresse|parrain|film|exemple|print|achat|ebay|discord)(=|&|$)/.test(location.search || '');
     var forme = !t || t === 'journee' ? 'journee' : t === 'compta' ? 'compta' : /^(annonces|ventes|achats|messages|favoris|garage|emails)$/.test(t) ? 'liste' : '';
     if (session && forme && !autresLiens && (chemin === '/' || chemin === '/index.html')) document.documentElement.setAttribute('data-vrm-boot-forme', forme);
     // (17 déc., squelette-entete) L'écran du lien, AVANT le premier dessin : la forme d'attente réserve la place de son vrai titre
     // (index.html), que public/demarrage-titres.js écrit ensuite — rien ne bouge quand il arrive (CLS 0).
     if (session && forme && !autresLiens && (chemin === '/' || chemin === '/index.html')) document.documentElement.setAttribute('data-vrm-boot-ecran', t || 'journee');
+    if (session && forme && sub && !autresLiens) document.documentElement.setAttribute('data-vrm-boot-sub', sub);
     if (session && forme === 'liste' && /^(ventes|achats|annonces)$/.test(t)) document.documentElement.setAttribute('data-vrm-boot-tab', t);   // (10 déc.) leur forme v4
     // (10 déc., chargement-rapide) Aujourd'hui réserve la rangée « Retirée partout » quand une liste est rangée sur l'appareil
     // (src/ecrans/Comptabilite.jsx `CarteRetraits`) : la forme d'attente la réserve aussi (index.html `.bs-v4-retraits`).

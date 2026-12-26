@@ -354,6 +354,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Collega: un tocco, poi il prossimo', 'Acquisto, annuncio, vendita e guadagno. Per sempre.'],
     de: ['Verknüpfen: ein Tipp, dann weiter', 'Kauf, Anzeige, Verkauf und Gewinn. Für immer.'],
   },
+  'telephone-refonte': {
+    en: ['Listings and Sales redesigned on phone', 'One line at the top, one card per item, more items in view.'],
+    es: ['Anuncios y Ventas renovados en el móvil', 'Una línea arriba, una tarjeta por artículo, más artículos a la vista.'],
+    it: ['Annunci e Vendite rifatti sul telefono', 'Una riga in alto, una scheda per articolo, più articoli visibili.'],
+    de: ['Anzeigen und Verkäufe neu am Handy', 'Eine Zeile oben, eine Karte je Artikel, mehr Artikel sichtbar.'],
+  },
   'communaute-classement-carre': {
     en: ['Seller and buyer rankings, new map', 'Six categories, a podium, your random point in your town.'],
     es: ['Clasificación de vendedores y compradores, nuevo mapa', 'Seis categorías, un podio, tu punto al azar en tu ciudad.'],
