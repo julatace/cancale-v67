@@ -132,6 +132,14 @@ export function regleFiltre(messagerie, ids) {
 // (26 déc.) LA CHAÎNE À COLLER DANS LE CHAMP « DE » DU FILTRE GMAIL : tous les expéditeurs que VRM sait ranger, et eux seuls.
 export const FILTRE_VENTE = regleFiltre('gmail', EXPEDITEURS.map((x) => x.id)).texte;
 
+// CET EXPÉDITEUR PASSE-T-IL LE FILTRE ? La même lecture que Gmail (des mots entiers, à la suite), sur l'ADRESSE seule : un nom affiché
+// « Vinted » ne prouve rien. L'alias d'un relais d'Apple (« x_at_vinted_fr_… ») se lit comme l'adresse qu'il porte.
+export function dansLeFiltre(de) {
+  const a = (String(de || '').match(/[^\s<>"'()]+@[^\s<>"'()]+/) || [''])[0].toLowerCase().replace(/_at_/g, '@').replace(/_/g, '.');
+  const mots = (s) => ' ' + s.split(/[^a-z0-9]+/).filter(Boolean).join(' ') + ' ', d = a.indexOf('@') < 0 ? '' : mots(a.slice(a.indexOf('@') + 1));
+  return !!d && FILTRE_VENTE.split(' OR ').some((x) => d.includes(mots(x)));
+}
+
 // (6 nov., onglets C) Les mots de la scène animée selon la façon dont la messagerie
 // fait suivre : `filtre` (Gmail : adresse de transfert, code, filtre), `transfert`
 // (Yahoo : toute la boîte), `relais` (Apple : « Transférer à »), `regles` (une règle

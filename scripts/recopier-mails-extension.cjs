@@ -30,13 +30,15 @@ async function dictionnaires() {
 }
 async function fabriquer() {
   const entree = [
-    "export { dateEmail, groupesParJour, ligneEmail, gesteAmbre, carteHeros, gestesEmail, lireCorps, codeSurLigne, adresseLisible, enClair, expediteurLisible, monogramme, ceQueVrmAFait, titreSimple, jourCourt } from './src/boiteEmails.js';",
+    "export { dateEmail, groupesParJour, ligneEmail, gesteAmbre, carteHeros, gestesEmail, lireCorps, codeSurLigne, adresseLisible, enClair, expediteurLisible, monogramme, ceQueVrmAFait, titreSimple, jourCourt, lieuLisible, siteExpediteur } from './src/boiteEmails.js';",
     "export { RANGS_TRI, rangEmail } from './api/_lib/boite-email.js';",
     "export { TUILES, AUTRES, NOM_MESSAGERIE, filDuParcours, ecranCourant, compteEtapes, repriseLue, varianteDe } from './src/relierMaBoite.js';",
-    "export { NOM_FOURNISSEUR, codeAMontrer, lienConfirmationSur, nouveauCodeEssai, sujetEssai, lienEssai, etatEssai } from './src/adresseReception.js';",
+    "export { NOM_FOURNISSEUR, codeAMontrer, lienConfirmationSur, nouveauCodeEssai, sujetEssai, lienEssai, etatEssai, etatFiltre, parFiltre } from './src/adresseReception.js';",
     "export { FILTRE_VENTE } from './src/relierBoite.js';",
     "export { videoTuto } from './src/tutoVideo.js';",
-    "export { MOTS_EN_PLUS } from './src/tutoBoite.js';",
+    "export { REGLES_A_POSER, reglesLues, basculerRegle } from './src/tutoBoite.js';",
+    "export { marque } from './src/plateformes/marques.js';",
+    "export { cleTransporteur } from './src/transporteursVisuels.js';",
     "export { documentCadre } from './src/cadreEmail.js';",
     "export { tr } from './src/i18n/index.js';",
   ].join('\n');
@@ -51,7 +53,7 @@ export const tr = (cle, v) => { let e = D[langueCourante()][cle]; if (e == null)
 export const trOu = (cle, repli, v) => { if (langueCourante() === 'fr') return remplir(repli, v); const t = tr(cle, v); return t === cle ? remplir(repli, v) : t; };`;
   const esbuild = require(path.join(__dirname, '..', 'node_modules', 'esbuild'));
   const r = await esbuild.build({ stdin: { contents: entree, resolveDir: RACINE, sourcefile: 'mails-regles-entree.js', loader: 'js' },
-    absWorkingDir: RACINE, bundle: true, format: 'iife', globalName: '__vrmMailsRegles', write: false, legalComments: 'none', charset: 'utf8', target: 'es2019', minifyWhitespace: false, treeShaking: true,
+    absWorkingDir: RACINE, bundle: true, format: 'iife', globalName: '__vrmMailsRegles', write: false, legalComments: 'none', charset: 'utf8', target: 'es2019', minifyWhitespace: false, treeShaking: true, pure: ['Object.freeze', 'Object.defineProperties'],
     plugins: [{ name: 'langue', setup(b) { b.onResolve({ filter: /i18n\/index\.js$/ }, () => ({ path: 'langue', namespace: 'vrm' })); b.onLoad({ filter: /.*/, namespace: 'vrm' }, () => ({ contents: I18N, loader: 'js' })); } }] });
   return '// vrm-mails-regles.js — COPIE REFABRIQUÉE de src/boiteEmails.js, src/journalEmail.js, src/relierMaBoite.js, src/adresseReception.js,\n'
     + '// src/cadreEmail.js et api/_lib/boite-email.js (et de leurs mots, src/i18n) par scripts/recopier-mails-extension.cjs --recopie.\n'

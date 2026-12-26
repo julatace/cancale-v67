@@ -71,7 +71,7 @@
   .ga { min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-right: 1px solid var(--f); } .dr { min-height: 0; min-width: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; }
   .jo { position: sticky; top: 0; z-index: 1; padding: 10px 16px 6px; background: var(--n-fond); color: var(--n-encre-2); font: 500 12.5px/16px var(--p); }
   .ra { position: relative; display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--f); cursor: pointer; } .ra:hover { background: var(--s1); } .ra[data-ouvert] { background: var(--s2); box-shadow: inset 2px 0 0 var(--vif); }
-  .ra > button.vo { position: absolute; inset: 0; border: 0; background: transparent; z-index: 0; } .av { width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--f2); border-radius: 6px; color: var(--n-encre-2); font: 600 13px/1 var(--p); }
+  .ra > button.vo { position: absolute; inset: 0; border: 0; background: transparent; z-index: 0; } .av { width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--f2); border-radius: 6px; color: var(--n-encre-2); font: 600 13px/1 var(--p); } .av[data-logo] { color: var(--n-encre); } .av.lo { border: 0; overflow: hidden; } .av.lo > * { display: block; }
   .l1 { display: flex; gap: 8px; align-items: baseline; } .ti { flex: 1; min-width: 0; font: 500 14.5px/20px var(--p); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .he { flex: none; color: var(--n-encre-2); font: 400 12.5px/16px var(--p); font-variant-numeric: tabular-nums; } .l2 { color: var(--n-encre-2); font: 400 13.5px/19px var(--p); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ra[data-lu="0"] .ti { font-weight: 700; } .ra[data-lu="0"] .l2 { color: var(--n-encre); } .pt { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--vif); align-self: center; }
   .l3 { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: center; } .co { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: -6px 0; padding: 0; border: 0; background: transparent; } .co span { display: inline-flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 10px; border: 1px solid var(--vif); border-radius: 6px; color: var(--vif); font: 600 14px/18px var(--p); font-variant-numeric: tabular-nums; letter-spacing: .02em; } .co svg { width: 15px; height: 15px; }
@@ -89,7 +89,7 @@
   .ad { border: 1px solid var(--vif); border-radius: 8px; padding: 18px; display: grid; gap: 14px; } .ad output { font: 600 17px/24px var(--p); overflow-wrap: anywhere; } .ad output span { color: var(--n-encre-2); font-weight: 400; } .cd { text-align: center; } .cd output { font: 600 40px/48px var(--p); letter-spacing: .08em; font-variant-numeric: tabular-nums; color: var(--vif); }
   .at { display: flex; align-items: center; gap: 12px; padding: 16px; border: 1px solid var(--f); border-radius: 8px; } .at b { display: block; font-weight: 600; } .at span span { color: var(--n-encre-2); font: 400 13px/18px var(--p); } .pq { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--vif); animation: pq 1.6s ease-in-out infinite; } @keyframes pq { 50% { opacity: .25; } }
   .sc { border: 1px solid var(--f); border-radius: 8px; overflow: hidden; } .sc > p { padding: 9px 14px; border-bottom: 1px solid var(--f); color: var(--n-encre-2); font: 400 12.5px/16px var(--p); } .sc > div { padding: 16px; display: grid; gap: 8px; } .sc span { padding: 9px 12px; border: 1px solid var(--f); border-radius: 6px; color: var(--n-encre-2); font: 400 13.5px/18px var(--p); } .sc [data-la] { border-color: var(--vif); color: var(--n-encre); font-weight: 600; } .sc .bo { justify-self: end; } .sc .ca { display: flex; gap: 6px; border: 0; padding: 0; } .sc .ca i { flex: 0 0 34px; height: 40px; border: 1px solid var(--vif); border-radius: 6px; }
-  .mo { display: flex; flex-wrap: wrap; gap: 8px; } .pi { display: flex; gap: 10px; justify-content: space-between; margin-top: 4px; } .pi [data-r="suivant"] { flex: 1; } .no { color: var(--n-encre-2); font: 400 13px/19px var(--p); display: flex; gap: 8px; align-items: center; } .no svg { width: 16px; height: 16px; flex: none; }
+  .rg { border: 1px solid var(--f); border-radius: 8px; } .rg li { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 8px 0 14px; } .rg li + li { border-top: 1px solid var(--f); } .rg label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; font: 500 14.5px/20px var(--p); } .rg input { width: 20px; height: 20px; accent-color: var(--vif); } .pi { display: flex; gap: 10px; justify-content: space-between; margin-top: 4px; } .pi [data-r="suivant"] { flex: 1; } .no { color: var(--n-encre-2); font: 400 13px/19px var(--p); display: flex; gap: 8px; align-items: center; } .no svg { width: 16px; height: 16px; flex: none; }
   .av2 { flex: none; } .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   @container (max-width: 820px) { .de { grid-template-columns: minmax(0, 1fr); } .ga { border-right: 0; } .de[data-ouvert] .ga, .de:not([data-ouvert]) .dr { display: none; } .te .re { display: inline-flex; } }
   @container (max-width: 820px) { .x:has(.de[data-ouvert]) > :is(.on, .ou) { display: none; } }
@@ -103,6 +103,14 @@
 
   //  demander(message, cb) : le fond · offres(plan) : la feuille des offres du panneau · aller({ k, tx, suivi }) : ouvre la vente ou le
   //  colis du panneau PAR SON NUMÉRO, `false` s'il n'est pas dans ce qui a été lu · hauteur() : la place sous la barre du panneau.
+  // LA MARQUE de l'expéditeur : celle de l'app — le logo du transporteur (vrm-ui.js, copie), celui du site à l'encre, sinon deux lettres.
+  function marqueHtml(from) {
+    const site = M.siteExpediteur(from), nom = M.expediteurLisible(from), tp = site && nom !== 'Vinted Go' ? '' : M.cleTransporteur(nom), logo = tp && U.logoTransp ? U.logoTransp(tp, 38) : '';
+    if (logo) return `<span class="av lo" data-logo="${esc(tp)}" aria-hidden="true">${logo}</span>`;
+    const m = site && M.marque(site); if (!m) return `<span class="av" aria-hidden="true">${esc(M.monogramme(nom))}</span>`;
+    const h = Math.min(20 * m.echelle, (26 * m.vb[3]) / m.vb[2]);
+    return `<span class="av" data-logo="${site}" aria-hidden="true"><svg viewBox="${m.vb.join(' ')}" height="${h.toFixed(1)}" width="${((h * m.vb[2]) / m.vb[3]).toFixed(1)}">${m.elements.map((x) => (x.trait ? `<path d="${x.d}" fill="${x.plein ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="${x.trait}" stroke-linecap="round" stroke-linejoin="round"/>` : `<path d="${x.d}" fill="currentColor"/>`)).join('')}</svg></span>`;
+  }
   function creer({ demander, offres, aller }) {
     let hote = null, S = null, garage = null, vue = '', rang = 'tout', adresse = '', cherche = '', nonlus = false, gen = 0;
     let pages, panne = null, enVol = false, suiteKo = false, adresses = [], comptes = {}, ouvert = '', lu, luPanne = null, lus = new Map(), avis = '', images = false, texteSeul = false, porte = '';
@@ -172,12 +180,12 @@
       z.firstChild.addEventListener('change', (ev) => { adresse = ev.target.value; ouvrirRien(); lire(0); });
     }
     function rangeeHtml(e) {
-      const l = M.ligneEmail(e), code = M.codeSurLigne(e), v = estLu(e), art = l.essentiel.filter((x) => !(code && /^code /.test(x))).map(E);
+      const l = M.ligneEmail(e), code = M.codeSurLigne(e), v = estLu(e), lieu = e.resume && e.resume.lieu, propre = (x) => { const y = x === lieu ? M.lieuLisible(lieu) : null; return y ? [y.nom, y.adresse].filter(Boolean).join(', ') : E(x); }, art = l.essentiel.filter((x) => !(code && /^code /.test(x))).map(propre);
       const sous = art.length ? art.join(' · ') : e.subject || tr('emails.eMailSans');
       const p = []; if (code) p.push(`<button type="button" class="co" data-exm-code="${esc(code)}" aria-label="${esc(tr('mail.copierCode'))} ${esc(code)}"><span>${esc(code)}${IC.copier}</span></button>`);
       if (l.geste) p.push(`<span class="pu"${l.geste.proche ? ' data-fort' : ''}>${esc(E(l.geste.mot))}</span>`);
       if (e.compte && e.compte.nom && adresses.length > 1) p.push(`<span class="g he">${esc(e.compte.nom)}</span>`);
-      return `<button type="button" class="vo" aria-label="${esc(`${v === false ? T('nonlus') + '. ' : ''}${E(l.titre)}. ${sous}`)}"></button><span class="av" aria-hidden="true">${esc(M.monogramme(M.expediteurLisible(e.from)))}</span><div><div class="l1">${v === false ? '<i class="pt"></i>' : ''}<span class="ti">${esc(E(l.titre))}</span><time class="he">${esc(heure(M.dateEmail(e)))}</time></div><p class="l2">${esc(sous)}</p>${p.length ? `<div class="l3">${p.join('')}</div>` : ''}</div>`;
+      return `<button type="button" class="vo" aria-label="${esc(`${v === false ? T('nonlus') + '. ' : ''}${E(l.titre)}. ${sous}`)}"></button>${marqueHtml(e.from)}<div><div class="l1">${v === false ? '<i class="pt"></i>' : ''}<span class="ti">${esc(E(l.titre))}</span><time class="he">${esc(heure(M.dateEmail(e)))}</time></div><p class="l2">${esc(sous)}</p>${p.length ? `<div class="l3">${p.join('')}</div>` : ''}</div>`;
     }
     const attrs = (e) => { const v = estLu(e); return `data-exm-email="${esc(e.id)}" data-lu="${v === false ? 0 : v === true ? 1 : ''}"${ouvert === e.id ? ' data-ouvert' : ''}`; };
     function peindreRang(e) { const n = q(`[data-exm-email="${e.id}"]`); if (n) { const v = estLu(e); n.setAttribute('data-lu', v === false ? 0 : v === true ? 1 : ''); const f = n.contains(S.activeElement); n.innerHTML = rangeeHtml(e); if (f) n.querySelector('.vo').focus({ preventScroll: true }); } }
@@ -257,14 +265,14 @@
     }
 
     // ── RELIER SA BOÎTE ─────────────────────────────────────────────────────
-    let A, aPanne = null, messagerie = '', voulu = 'messagerie', autres = false, essai = null, minut = 0, repris = false, dessine = '';
+    let A, aPanne = null, messagerie = '', voulu = 'messagerie', autres = false, essai = null, regles = [], minut = 0, repris = false, dessine = '';
     const REPRISE = 'vrmRelierBoite';
-    const garder = () => { try { chrome.storage.local.set({ [REPRISE]: { adresse: A && A.adresse, messagerie, ecran: voulu, essai } }); } catch (_) {} };
+    const garder = () => { try { chrome.storage.local.set({ [REPRISE]: { adresse: A && A.adresse, messagerie, ecran: voulu, essai, regles } }); } catch (_) {} };
     function lireAdresse(cb) {
       dem('mailsAdresse', {}, (r) => {
         if (refus(r)) { vue = ''; return peindre(); }
         if (r && r.ok) { A = r; aPanne = null; } else if (!A) { A = null; aPanne = r; } else aPanne = r;
-        if (A && A.pret && !repris) { repris = true; try { chrome.storage.local.get(REPRISE, (g) => { const x = g && g[REPRISE], y = M.repriseLue(x, A.adresse); if (y) { messagerie = y.messagerie; voulu = y.ecran; const s = x.essai; if (s && /^[A-Z2-9]{4}$/.test(s.code || '')) essai = s; } peindreRelier(); }); return; } catch (_) {} }
+        if (A && A.pret && !repris) { repris = true; try { chrome.storage.local.get(REPRISE, (g) => { const x = g && g[REPRISE], y = M.repriseLue(x, A.adresse); if (y) { regles = M.reglesLues(x.regles); messagerie = y.messagerie; voulu = y.ecran; const s = x.essai; if (s && /^[A-Z2-9]{4}$/.test(s.code || '')) essai = s; } peindreRelier(); }); return; } catch (_) {} }
         if (cb) cb(); peindreRelier();
       });
     }
@@ -286,7 +294,7 @@
       if (A === undefined) { pose(`<p role="status" class="g">${esc(tr('relier.lecture'))}</p>`); return; }
       if (A === null) { if (pose(etat(IC.mail, T('pasLuAdresse'), raison(aPanne), `<button type="button" class="bt" data-r="relire">${esc(T('reessayer'))}</button>`, 'panne'))) q('[data-r="relire"]').addEventListener('click', () => { A = undefined; peindreRelier(); lireAdresse(); }); return; }
       if (!A.pret) { pose(etat(IC.mail, tr('relier.ferme.titre'), tr('relier.ferme.phrase'), '', 'ferme')); return; }
-      const e = M.etatEssai(A, essai), recu = e.etat === 'recu', fil = M.filDuParcours(messagerie), i = M.ecranCourant({ fil, voulu, recu }), x = fil[i], pas = M.compteEtapes(fil, i), nom = M.NOM_MESSAGERIE[messagerie] || tr('relier.taMessagerie');
+      const filtre = M.etatFiltre(A), e = M.etatEssai(A, essai), recu = e.etat === 'recu', fil = M.filDuParcours(messagerie), i = M.ecranCourant({ fil, voulu, recu }), x = fil[i], pas = M.compteEtapes(fil, i), nom = M.NOM_MESSAGERIE[messagerie] || tr('relier.taMessagerie');
       const code = M.codeAMontrer(A) ? A.code : null, bouton = (r, t, c = '', ic = '') => `<button type="button" class="bt ${c}" data-r="${r}">${ic}<span>${esc(t)}</span></button>`, tete = (k, v) => `<div><h2 tabindex="-1">${esc(tr(k + '.titre', v))}</h2><p class="ph">${esc(tr(k + '.phrase', v))}</p></div>`;
       const adr = () => { const n = A.adresse.indexOf('@'); return `<div class="ad"><output data-exm-adresse>${esc(A.adresse.slice(0, n))}<span>${esc(A.adresse.slice(n))}</span></output>${bouton('copier', tr('relier.copierAdresse'), 'pl', IC.copier)}</div>`; };
       const pied = (suiv, ok = true) => `<div class="pi">${i > 0 ? bouton('retour', tr('relier.retour')) : ''}${suiv ? `<button type="button" class="bt${h.includes('bt pl') ? '' : ' pl'}" data-r="suivant"${ok ? '' : ' disabled'}>${esc(suiv)}</button>` : ''}</div>`;
@@ -296,7 +304,7 @@
         h += tete(autres ? 'relier.autres' : 'relier.messagerie') + `<div class="tu" role="radiogroup" aria-label="${esc(tr('relier.messagerie.titre'))}">${l.map((id) => `<button type="button" role="radio" aria-checked="${id === messagerie}" data-messagerie="${id}"><span class="av" aria-hidden="true">${esc(id === 'autre' || id === 'inconnue' ? '@' : M.NOM_MESSAGERIE[id][0])}</span>${esc(id === 'autre' ? tr('relier.autre') : id === 'inconnue' ? tr('relier.inconnue') : M.NOM_MESSAGERIE[id])}</button>`).join('')}</div>${autres ? `<div class="pi">${bouton('tuiles', tr('relier.retour'))}</div>` : ''}<p class="no">${IC.verrou}${esc(T('sansMdp'))}</p>`;
       } else if (x.k === 'adresse') { h += tete('relier.adresse', { nom: nom[0].toUpperCase() + nom.slice(1) }) + adr() + (A.actif === false ? `<p class="g" role="status">${esc(tr('relier.adresse.off'))}</p>` : ''); h += pied(tr('relier.suivant')); }
       else if (x.k === 'messagerie-etape') {
-        h += tete(x.cle) + (x.geste === 'ouvrir' && x.lien ? `<a class="bt pl" href="${esc(x.lien)}" target="_blank" rel="noopener noreferrer" data-exm-lien>${esc(tr('relier.ouvrir', { nom }))}${IC.dehors}</a>` : x.geste === 'copier' ? adr() : x.geste === 'filtre' ? `<div class="ad"><output data-exm-filtre style="font-size:14px;line-height:21px" translate="no">${esc(M.FILTRE_VENTE)}</output>${bouton('filtre', tr('relier.copierFiltre'), 'pl', IC.copier)}</div>` : x.geste === 'vinted' ? `<div class="ad"><output>vinted</output>${bouton('vinted', tr('relier.copierVinted'), 'pl', IC.copier)}</div>` : x.geste === 'mots' ? `<div class="mo">${M.MOTS_EN_PLUS.map((m) => `<button type="button" class="bt" data-mot="${esc(m)}">${IC.copier}<span>${esc(m)}</span></button>`).join('')}</div>` : '');
+        h += tete(x.cle) + (x.geste === 'ouvrir' && x.lien ? `<a class="bt pl" href="${esc(x.lien)}" target="_blank" rel="noopener noreferrer" data-exm-lien>${esc(tr('relier.ouvrir', { nom }))}${IC.dehors}</a>` : x.geste === 'copier' ? adr() : x.geste === 'filtre' ? `<div class="ad"><output data-exm-filtre style="font-size:14px;line-height:21px" translate="no">${esc(M.FILTRE_VENTE)}</output>${bouton('filtre', tr('relier.copierFiltre'), 'pl', IC.copier)}</div>` : x.geste === 'vinted' ? `<div class="ad"><output>vinted</output>${bouton('vinted', tr('relier.copierVinted'), 'pl', IC.copier)}</div>` : x.geste === 'mots' ? adr() + `<p class="g" role="status" data-exm-regles="${regles.length}">${esc(tr('relier.regles.faites', { n: regles.length, total: M.REGLES_A_POSER.length }))}</p><ul class="rg">${M.REGLES_A_POSER.map((m) => `<li><label><input type="checkbox" data-regle="${esc(m)}"${regles.includes(m) ? ' checked' : ''}><span translate="no">${esc(m)}</span></label><button type="button" class="bt" data-mot="${esc(m)}" aria-label="${esc(tr('relier.mots.copier', { mot: m }))}">${IC.copier}<span>${esc(tr('relier.copier'))}</span></button></li>`).join('')}</ul><p class="no">${IC.heure}${esc(tr('relier.regles.delai'))}</p>` : '');
         if (x.geste === 'code') {
           const lien = code ? M.lienConfirmationSur(code) : '';
           h += code ? `<div class="ad cd" data-exm-confirmation="recu" role="status">${code.code ? `<output>${esc(String(code.code).replace(/(\d{3})(?=\d)/g, '$1 '))}</output>${bouton('code', tr('relier.code.copier'), 'pl', IC.copier)}` : ''}${lien ? `<a class="bt" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">${esc(tr('relier.code.confirmer', { nom: M.NOM_FOURNISSEUR[code.fournisseur] || nom }))}${IC.dehors}</a>` : ''}${code.source ? `<p class="g">${esc(tr('relier.code.pour', { source: code.source }))}</p>` : ''}</div>`
@@ -308,11 +316,12 @@
         const c = essai && essai.code, sujet = c ? M.sujetEssai(c) : '';
         h += tete('relier.essai') + `<div class="ad"><span class="g">${esc(tr('relier.essai.objet'))} · ${esc(T('essaiSujet'))}</span><output data-exm-sujet>${esc(sujet)}</output>${bouton('sujet', tr('relier.essai.copierObjet'), '', IC.copier)}<a class="bt pl" href="${esc(M.lienEssai(A.adresse, c))}" target="_blank" rel="noopener" data-exm-essai>${esc(tr('relier.essai.envoyer'))}${IC.dehors}</a></div>`
           + (e.etat === 'trop-long' ? `<div class="at" role="status" data-exm-essai-etat="long"><span><b>${esc(tr('relier.essai.long'))}</b><span>${esc(tr('relier.essai.longPhrase'))}</span></span></div>${bouton('nouveau', tr('relier.essai.nouveau'))}` : `<div class="at" role="status" data-exm-essai-etat="attente"><i class="pq"></i><span><b>${esc(tr('relier.essai.attente'))}</b><span>${esc(aPanne || e.etat === 'passu' ? raison(aPanne) : T('guette'))}</span></span></div>`) + pied('');
-      } else h += `<div class="et" data-exm-recu><span class="vif">${IC.coche}</span><h2 tabindex="-1">${esc(tr('relier.recu.titre'))}</h2><p class="ph">${esc(tr('relier.recu.phrase'))}</p>${bouton('voir', tr('relier.recu.voir'), 'pl')}${bouton('autre', tr('relier.recu.autre'), 'li')}</div>`;
+      } else h += `<div class="et" data-exm-recu><span class="vif">${IC.coche}</span><h2 tabindex="-1">${esc(tr('relier.recu.titre'))}</h2><p class="ph">${esc(tr('relier.recu.phrase'))}</p><p class="no" role="status" data-exm-filtre-etat="${filtre}">${filtre === 'verifie' ? `<span class="vif">${IC.coche}</span>` : '<i class="pq"></i>'}${esc(tr(`relier.${M.parFiltre(messagerie) || !messagerie ? 'filtre' : 'transfert'}.${filtre}`))}</p>${bouton('voir', tr('relier.recu.voir'), 'pl')}${bouton('autre', tr('relier.recu.autre'), 'li')}</div>`;
       if (pose(h)) {
         const suis = (id) => { voulu = id; autres = false; if (id === 'essai' && !essai) essai = { code: M.nouveauCodeEssai(), depuis: Date.now() }; garder(); peindreRelier(); const t = q('h2'); if (t) t.focus({ preventScroll: true }); const r = q('.rl'); if (r) r.scrollTop = 0; };
         const on = (r, f) => { const b = z.querySelector(`[data-r="${r}"]`); if (b) b.addEventListener('click', () => f(b.querySelector('span') || b)); };
         z.querySelectorAll('[data-messagerie]').forEach((b) => b.addEventListener('click', () => { const id = b.getAttribute('data-messagerie'); if (id === 'autre') { autres = true; return peindreRelier(); } messagerie = id; suis('adresse'); }));
+        z.querySelectorAll('[data-regle]').forEach((c) => c.addEventListener('change', () => { const m = c.getAttribute('data-regle'), y = q('.rl').scrollTop; regles = M.basculerRegle(regles, m); garder(); peindreRelier(); q('.rl').scrollTop = y; const n = q(`[data-regle="${m}"]`); if (n) n.focus({ preventScroll: true }); }));
         z.querySelectorAll('[data-mot]').forEach((b) => b.addEventListener('click', () => copier(b.getAttribute('data-mot'), b.querySelector('span'))));
         on('tuiles', () => { autres = false; peindreRelier(); }); on('copier', (n) => copier(A.adresse, n)); on('vinted', (n) => copier('vinted', n)); on('filtre', (n) => copier(M.FILTRE_VENTE, n)); on('variante', () => { const v = M.varianteDe(x); messagerie = v.messagerie; suis(v.ecran); }); on('code', (n) => copier(String(code.code), n)); on('sujet', (n) => copier(M.sujetEssai(essai.code), n));
         on('retour', () => suis(fil[i - 1].id)); on('suivant', () => suis(fil[i + 1].id)); on('nouveau', () => { essai = { code: M.nouveauCodeEssai(), depuis: Date.now() }; garder(); peindreRelier(); });
@@ -320,6 +329,7 @@
       }
       // En direct : l'essai et le code se relisent seuls toutes les 5 s, onglet visible et page montrée ; rien ailleurs.
       if (!recu && (x.k === 'essai' || x.geste === 'code')) minut = setTimeout(function relire() { if (vue !== 'relier') return; if (montree()) lireAdresse(); else minut = setTimeout(relire, 5000); }, 5000);
+      else if (recu && filtre !== 'verifie') minut = setTimeout(function relire() { if (vue !== 'relier') return; if (montree()) lireAdresse(); else minut = setTimeout(relire, 15000); }, 15000);
     }
 
     // ── LE MONTAGE ──────────────────────────────────────────────────────────
@@ -346,9 +356,9 @@
       if (!garage || garage.getRootNode() !== r) { garage = document.createElement('div'); garage.style.cssText = 'position:absolute;left:-99999px;top:0;height:900px;overflow:hidden;visibility:hidden;'; garage.setAttribute('aria-hidden', 'true'); (r.appendChild ? r : document.body).appendChild(garage); }
       const mesurer = () => { try {
         const n = hote.parentNode; if (!n || !n.hasAttribute('data-exm-ancre')) return;
-        const d = n.closest('.corps6'), bas = d ? d.getBoundingClientRect().bottom - (window.innerWidth <= 760 ? parseFloat(getComputedStyle(d).paddingBottom) || 0 : 0) : window.innerHeight;
+        const d = n.closest('.corps6'), bas = d ? d.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(d).paddingBottom) || 0) : window.innerHeight;
         const haut = n.getBoundingClientRect().top + (d ? d.scrollTop : 0);
-        hote.style.setProperty('--exm-h', Math.max(420, Math.round(Math.min(bas, window.innerHeight) - haut - (window.innerWidth <= 760 ? 0 : 8))) + 'px');
+        hote.style.setProperty('--exm-h', Math.max(420, Math.round(Math.min(bas, window.innerHeight) - haut)) + 'px');
       } catch (_) {} };
       try { if (hote.isConnected && typeof a.moveBefore === 'function') a.moveBefore(hote, null); else throw 0; } catch (_) { a.appendChild(hote); }
       mesurer(); if (!lier.pose) { lier.pose = true; window.addEventListener('resize', mesurer); }

@@ -221,7 +221,7 @@ const chapitre = (pg) => pg.locator('[data-tuto-boite]').getAttribute('data-tuto
         const r = await versTuto(ic.pg, 'icloud');
         for (const v of ['icloud.1', 'icloud.2', 'icloud.3', 'icloud.4']) { await r.locator('[data-suivant]').click(); await r.locator(`[data-relier-ecran="${v}"]`).waitFor(); }
         const mots = await r.locator('[data-copier-mots] [data-mot]').evaluateAll((l) => l.map((n) => n.dataset.mot));
-        dit(mots.join() === 'mondialrelay,chronopost,relaiscolis,leboncoin,ebay,vestiairecollective', `${nom} : T8 — iCloud : l'étape des transporteurs, six mots`, mots.join());
+        dit(mots.join() === 'vinted,mondialrelay,chronopost,relaiscolis,leboncoin,ebay,vestiairecollective,colissimo,laposte.fr,dpd,gls-,ups.com', `${nom} : T8 — iCloud : l'étape des transporteurs, une règle par mot`, mots.join());
         await r.locator('[data-mot="mondialrelay"]').click();
         await ic.pg.waitForTimeout(200);
         const presse = await ic.pg.evaluate(() => navigator.clipboard.readText()).catch(() => '');

@@ -68,4 +68,10 @@ export function frappe(texte, ecoule, reduit = false) {
 // Les expéditeurs que la règle d'iCloud doit aussi faire suivre (13 déc. : « relier les messages des
 // transporteurs ») : « vinted » couvre aussi Vinted Go (vintedgo.com contient « vinted ») ; les transporteurs
 // et les autres sites ont chacun leur mot (src/relierBoite.js EXPEDITEURS, `mot`).
-export const MOTS_EN_PLUS = Object.freeze(['mondialrelay', 'chronopost', 'relaiscolis', 'leboncoin', 'ebay', 'vestiairecollective']);
+export const MOTS_EN_PLUS = Object.freeze(['mondialrelay', 'chronopost', 'relaiscolis', 'leboncoin', 'ebay', 'vestiairecollective',
+  'colissimo', 'laposte.fr', 'dpd', 'gls-', 'ups.com']);   // (26 déc.) les autres transporteurs que VRM range ; « laposte.fr » : laposte.net est personnel
+// (26 déc.) UNE RÈGLE PAR MOT (iCloud) : la liste que l'on coche. « vinted » est la première, posée aux étapes d'avant.
+export const REGLES_A_POSER = Object.freeze(['vinted', ...MOTS_EN_PLUS]);
+export const CLE_REGLES = 'vrm_relier_regles';   // un confort sur CET appareil ; la preuve est l'e-mail reçu
+export const reglesLues = (brut) => { try { const x = typeof brut === 'string' ? JSON.parse(brut) : brut; return Array.isArray(x) ? REGLES_A_POSER.filter((m) => x.includes(m)) : []; } catch (_) { return []; } };
+export const basculerRegle = (faites, mot) => REGLES_A_POSER.filter((m) => (m === mot ? !faites.includes(m) : faites.includes(m)));
