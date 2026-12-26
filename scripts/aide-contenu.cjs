@@ -181,7 +181,7 @@ const ARTICLES = [
     slug: 'abonnement', titre: 'L’abonnement',
     resume: 'Gratuit ; Starter 9,99 € : Vinted dans l’extension, eBay restreint dans l’app ; Pro 19,99 € une plateforme, tout VRM ; Elite 24,99 € Vinted et eBay ; 3 jours d’essai sans carte.',
     mots: 'abonnement prix payer carte stripe essai gratuit résilier facture sans engagement remboursement extension plateforme solo pro flou extrait quota lancement remise',
-    chapo: '**Gratuit** : l’extension sur 1 compte Vinted (5 republications et 10 messages aux favoris par mois, 2 offres acceptées seules par jour), tes annonces actuelles lues quand tu ouvres VRM, l’écran Automatisations et un aperçu de VRM. **Starter, 9,99 € par mois** (99,99 € par an) : une plateforme au choix, jusqu’à 5 comptes, sans IA (10 annonces IA offertes par mois). **Vinted** : tout se gère dans l’extension, sans limite ; dans l’app, seulement ton compte et ton abonnement. **eBay** : l’app pour tes annonces, ventes, offres et bordereaux, sans automatisations. **Pro, 19,99 € par mois** (199,99 € par an) : une plateforme au choix, tout VRM, IA, CRM, Kops et compta compris. **Elite, 24,99 € par mois** (249,99 € par an) : Vinted et eBay ensemble, tout VRM. **3 jours d’essai gratuit, sans carte**, sur chaque offre payante, un seul essai par compte. **Lancement** : −30 % à vie pour les 20 premiers abonnés payants, −10 % à vie du 21e au 100e. Sans engagement. Prix {{mention-tva}}.',
+    chapo: '**Gratuit** : l’extension sur 1 compte Vinted (5 republications et 10 messages aux favoris par mois, 2 offres acceptées seules par jour), tes annonces actuelles lues quand tu ouvres VRM, l’écran Automatisations et un aperçu de VRM. **Starter, 9,99 € par mois** (99,99 € par an) : une plateforme au choix, jusqu’à 5 comptes, 10 annonces IA par mois, pour tester. **Vinted** : tout se gère dans l’extension, sans quota ; dans l’app, seulement ton compte et ton abonnement. **eBay** : l’app pour tes annonces, ventes, offres et bordereaux, sans automatisations. **Pro, 19,99 € par mois** (199,99 € par an) : une plateforme au choix, tout VRM : stock, compta, fiches des acheteurs eBay, Kops, IA (sur Chrome, ordinateur). **Elite, 24,99 € par mois** (249,99 € par an) : Vinted et eBay ensemble, tout VRM. **3 jours d’essai gratuit, sans carte**, sur chaque offre payante, un seul essai par compte. **Lancement** : −30 % à vie pour les 20 premiers abonnés payants, −10 % à vie du 21e au 100e. Sans engagement. Prix {{mention-tva}}.',
     blocs: [
       'Tant que VRM est offert sur ton installation, l’écran **Paramètres → Mon compte → Mon abonnement** le dit : rien à payer.',
       { liste: [
@@ -196,9 +196,9 @@ const ARTICLES = [
       ] },
       'Tu gardes VRM jusqu’à la fin du mois payé, et aucun autre prélèvement ne part. Tes données restent intactes, et tu peux changer d’avis jusqu’à cette date.',
       { titre: 'Sans abonnement', id: 'sans' },
-      'Sans abonnement, VRM montre **un extrait net** (les titres, les trois premières lignes de chaque liste) et **floute le reste**. Aucun geste, aucun export — et **rien n’est supprimé** : tout revient dès que tu t’abonnes.',
+      'Sans abonnement, VRM s’ouvre en **aperçu flouté**. **Rien n’est supprimé** : tout revient dès que tu t’abonnes.',
       'Après une résiliation, **tes données d’avant la fin de ta période payée restent lisibles** ; celles arrivées après, ou sans date connue, sont floutées jusqu’à ton retour.',
-      { note: 'Les fonctions qui coûtent à l’usage (un détourage de photo, par exemple) passent par **ta** clé, rangée côté serveur — jamais par celle d’un autre. Sans clé, la fonction se tait et dit pourquoi.', titreNote: 'Rien de caché.' },
+      { note: 'Aucune clé à fournir, pour aucune fonction. **Vinted** : tes automatisations tournent quand ton ordinateur est allumé, avec Vinted ouvert. **eBay** : rien à laisser ouvert.', titreNote: 'Rien de caché.' },
     ],
     voir: ['compta-urssaf'],
   },

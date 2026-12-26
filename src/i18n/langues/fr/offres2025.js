@@ -163,7 +163,7 @@ export default {
   "op.cgv.pro": "le prix Pro ({p} €)",
   "op.cgv.illimite": "le prix Vinted et eBay ({p} €)",
   "forfait.gain.illimite": "Vinted et eBay, tout compris",
-  "forfait.tag.illimite": "Toutes tes plateformes au même endroit",
+  "forfait.tag.illimite": "Vinted et eBay ensemble",
   "abo.case.cgv.avant": "J’accepte les",
   "abo.case.cgv.lien": "conditions générales de vente",
   "abo.case.cgv.apres": "de VRM.",

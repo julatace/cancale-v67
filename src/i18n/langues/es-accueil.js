@@ -388,10 +388,10 @@ export default {
   "offres.inclus.extensionTout": "Todas las automatizaciones, sin límite",
   // (21 déc., landing-seo) Les questions factuelles (src/accueil/faq.js), l'année et le jour, la réassurance, la mesure consentie.
   "accueil.meta.description": "Para revendedores de Vinted: paquetes y etiquetas, números de almacén y contabilidad en un solo lugar. Leboncoin, eBay y Vestiaire llegan pronto.",
-  "accueil.meta.description@ebayOuvert": "Para revendedores de Vinted y eBay: paquetes y etiquetas, números de almacén y contabilidad en un solo lugar. Leboncoin y Vestiaire llegan pronto.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
+  "accueil.meta.description@ebayOuvert": "Para revendedores de Vinted o eBay: paquetes y etiquetas, números de almacén y contabilidad en un solo sitio. Los dos sitios juntos con Elite.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.faq.quoi.q": "¿Qué es VRM?",
   "accueil.faq.quoi.r1": "VRM es la herramienta de gestión de los revendedores de Vinted: ventas, paquetes, etiquetas, números de almacén y contabilidad, en un solo lugar. Leboncoin, eBay y Vestiaire Collective llegan pronto.",
-  "accueil.faq.quoi.r1@ebayOuvert": "VRM es la herramienta de gestión de los revendedores de Vinted y eBay: ventas, paquetes, etiquetas, números de almacén y contabilidad, en un solo lugar. Leboncoin y Vestiaire Collective llegan pronto.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
+  "accueil.faq.quoi.r1@ebayOuvert": "VRM es la herramienta de gestión para revendedores de Vinted o eBay: ventas, paquetes, etiquetas, números de almacén y contabilidad, en un solo sitio.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.faq.quoi.r2": "Se abre en el navegador, en el ordenador y en el móvil. Una extensión conecta tus cuentas desde tu ordenador.",
   "accueil.faq.prix.r1": "Cuatro ofertas: {nomGratuit} (0 €), {nomExt} ({ext} al mes o {extAn} al año), {nomPro} ({pro} al mes o {proAn} al año) y {nomIll} ({ill} al mes).",
   "accueil.faq.prix.r2": { one: "{n} día gratis en cada oferta de pago para empezar. Sin compromiso mensual, cancelable desde la app.", other: "{n} días gratis en cada oferta de pago para empezar. Sin compromiso mensual, cancelable desde la app." },

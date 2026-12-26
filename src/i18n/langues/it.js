@@ -961,7 +961,7 @@ export default {
   "auth.pied": "Nessuna password Vinted richiesta.",
   "auth.point1.texte": ", nell’ordine giusto, con la loro etichetta.",
   "auth.point1.titre": "I pacchi del giorno",
-  "auth.point2.texte": ": Vinted, Leboncoin, eBay e Vestiaire nello stesso posto.",
+  "auth.point2.texte": ": Vinted o eBay, entrambi con Elite.",
   "auth.point2.titre": "Venduto qui, da togliere altrove",
   "auth.point3.texte": ", pronti per l’URSSAF, mese per mese.",
   "auth.point3.titre": "I tuoi numeri",

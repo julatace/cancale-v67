@@ -10219,10 +10219,11 @@ function vrmVerifVisible(sel) {
   const CROIX8 = '<svg class="of8-croix" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="m4 4 8 8M12 4l-8 8"/></svg>';
   const ORDRE8 = ['gratuit', 'extension', 'pro', 'illimite'];
   let of8 = null, of8Ouverte = false, of8Choix = null, of8An = false, of8Cases = { cgv: false, acces: false }, of8Etat = null, of8EnVol = false, of8Essai = false, of8RetourVu = false;
+  let of8Arrivee = false;   // à l'ouverture seulement : l'offre lue du serveur corrige le choix d'arrivée (jamais SON toucher)
   let of8Sujet = '', of8Article = null, of8Tuto = null, of8Chg = null;   // le sujet (et l'article touché) qui a mené ici ; l'hôte du tuto ; le changement d'offre en cours
   function of8Lire() {
     of8 = undefined;
-    try { chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action: 'offresCompte', quoi: 'lire' }, (r) => { void chrome.runtime.lastError; of8 = r && r.ok ? r : { ok: false }; poserFeuilleOffres8(); }); } catch (_) { of8 = { ok: false }; }
+    try { chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action: 'offresCompte', quoi: 'lire' }, (r) => { void chrome.runtime.lastError; of8 = r && r.ok ? r : { ok: false }; if (of8.plan === 'pro' && of8Arrivee && (of8Choix === 'pro' || of8Choix === 'extension')) of8Choix = 'illimite'; of8Arrivee = false; poserFeuilleOffres8(); }); } catch (_) { of8 = { ok: false }; }
   }
   // OUVRIR L'ÉCRAN DES OFFRES <offres-ouvrir-regle> (26 déc.) `choix` : la carte déjà choisie ('extension' Starter · 'pro' · 'illimite' Elite) ;
   //  `sujet` (ex. 'stock') : l'emplacement `data-tuto` s'affiche À CÔTÉ des offres et `vrm-tuto.js` le remplit s'il sait ce sujet ;
@@ -10236,7 +10237,7 @@ function vrmVerifVisible(sel) {
     if (of8Sujet && !choix) choix = 'pro';
     of8Ouverte = true; of8Choix = OFFRES_PAYABLES8.includes(choix) ? choix : null; of8Etat = null; of8Essai = false; of8Cases = { cgv: false, acces: false }; of8Res = false; of8Delier = false; of8Cpt = undefined; of8Lien = undefined; of8LienCopie = false; of8FxOuvert = false; of8Fx = undefined;
     upsellOuvert6 = null; try { carte.querySelectorAll(':scope > .vt6-voile').forEach((x) => x.remove()); } catch (_) {}
-    of8Lire(); poserFeuilleOffres8();
+    of8Arrivee = true; of8Lire(); poserFeuilleOffres8();
   }
   const OFFRES_PAYABLES8 = ['extension', 'pro', 'illimite'];
   function fermerOffres8() {
@@ -10309,7 +10310,7 @@ function vrmVerifVisible(sel) {
       if (r.ok) { of8Chg = null; of8Choix = null; of8Etat = { ok: true, texte: r.le ? TU('of8_c_prevu', { date: dateRepart(String(r.le).slice(0, 10)) }) : TU('of8_c_fait', { nom: TU(NOMS_OFFRE8[id]) }) }; of8Lire(); lireOffreApres8(); return; }
       of8Chg = null; of8Etat = { ok: false, texte: r.code === 'illisible' ? TU('of8_c_illisible') : r.code === 'banque' ? TU('of8_c_banque') : r.code === 'inconnu' ? TU('of8_c_inconnu') : raisonOffre8(r) };
     };
-    envoiOffres8({ quoi: 'changer', plan: id, ...(vu ? { confirme: true, cgv: of8Cases.cgv === true, accesImmediat: of8Cases.acces === true, dateProrata: vu.dateProrata, montantVu: vu.montantVu, sens: vu.sens } : {}) }, fini);
+    envoiOffres8({ quoi: 'changer', plan: id, de: (of8 && of8.plan) || '', ...(vu ? { confirme: true, cgv: of8Cases.cgv === true, accesImmediat: of8Cases.acces === true, dateProrata: vu.dateProrata, montantVu: vu.montantVu, sens: vu.sens } : {}) }, fini);
   }
   function offresFeuilleHtml() {
     const o = of8;

@@ -388,10 +388,10 @@ export default {
   "offres.inclus.extensionTout": "Toutes les automatisations, sans limite",
   // (21 déc., landing-seo) Les questions factuelles (src/accueil/faq.js), l'année et le jour, la réassurance, la mesure consentie.
   "accueil.meta.description": "Pour les revendeurs Vinted : colis et bordereaux, numéros de rangement, compta URSSAF au même endroit. Leboncoin, eBay et Vestiaire arrivent bientôt.",
-  "accueil.meta.description@ebayOuvert": "Pour les revendeurs Vinted et eBay : colis et bordereaux, numéros de rangement, compta URSSAF au même endroit. Leboncoin et Vestiaire arrivent bientôt.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
+  "accueil.meta.description@ebayOuvert": "Pour les revendeurs Vinted ou eBay : colis et bordereaux, numéros de rangement, compta URSSAF au même endroit. Les deux sites ensemble avec Elite.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.faq.quoi.q": "Qu’est-ce que VRM ?",
   "accueil.faq.quoi.r1": "VRM est l’outil de gestion des revendeurs Vinted : ventes, colis, bordereaux, numéros de rangement et compta URSSAF, au même endroit. Leboncoin, eBay et Vestiaire Collective arrivent bientôt.",
-  "accueil.faq.quoi.r1@ebayOuvert": "VRM est l’outil de gestion des revendeurs Vinted et eBay : ventes, colis, bordereaux, numéros de rangement et compta URSSAF, au même endroit. Leboncoin et Vestiaire Collective arrivent bientôt.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
+  "accueil.faq.quoi.r1@ebayOuvert": "VRM est l’outil de gestion des revendeurs Vinted ou eBay : ventes, colis, bordereaux, numéros de rangement et compta URSSAF, au même endroit.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.faq.quoi.r2": "Il s’ouvre dans le navigateur, sur ordinateur et sur téléphone. Une extension relie tes comptes depuis ton ordinateur.",
   "accueil.faq.prix.r1": "Quatre offres : {nomGratuit} (0 €), {nomExt} ({ext} par mois ou {extAn} par an), {nomPro} ({pro} par mois ou {proAn} par an) et {nomIll} ({ill} par mois).",
   "accueil.faq.prix.r2": { one: "{n} jour gratuit sur chaque offre payante pour commencer. Sans engagement au mois, résiliable depuis l’app.", other: "{n} jours gratuits sur chaque offre payante pour commencer. Sans engagement au mois, résiliable depuis l’app." },

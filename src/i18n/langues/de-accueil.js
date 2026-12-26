@@ -388,10 +388,10 @@ export default {
   "offres.inclus.extensionTout": "Alle Automatisierungen, unbegrenzt",
   // (21 déc., landing-seo) Les questions factuelles (src/accueil/faq.js), l'année et le jour, la réassurance, la mesure consentie.
   "accueil.meta.description": "Für Vinted-Wiederverkäufer: Pakete und Etiketten, Lagernummern und Buchhaltung an einem Ort. Leboncoin, eBay und Vestiaire kommen bald.",
-  "accueil.meta.description@ebayOuvert": "Für Vinted- und eBay-Wiederverkäufer: Pakete und Etiketten, Lagernummern und Buchhaltung an einem Ort. Leboncoin und Vestiaire kommen bald.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
+  "accueil.meta.description@ebayOuvert": "Für Wiederverkäufer auf Vinted oder eBay: Pakete und Etiketten, Lagernummern und Buchhaltung an einem Ort. Beide Seiten zusammen mit Elite.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.faq.quoi.q": "Was ist VRM?",
   "accueil.faq.quoi.r1": "VRM ist das Verwaltungstool für Vinted-Wiederverkäufer: Verkäufe, Pakete, Etiketten, Lagernummern und Buchhaltung an einem Ort. Leboncoin, eBay und Vestiaire Collective kommen bald.",
-  "accueil.faq.quoi.r1@ebayOuvert": "VRM ist das Verwaltungstool für Vinted- und eBay-Wiederverkäufer: Verkäufe, Pakete, Etiketten, Lagernummern und Buchhaltung an einem Ort. Leboncoin und Vestiaire Collective kommen bald.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
+  "accueil.faq.quoi.r1@ebayOuvert": "VRM ist das Verwaltungswerkzeug für Wiederverkäufer auf Vinted oder eBay: Verkäufe, Pakete, Etiketten, Lagernummern und Buchhaltung, an einem Ort.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.faq.quoi.r2": "Es öffnet sich im Browser, auf Computer und Handy. Eine Erweiterung verbindet deine Konten von deinem Computer aus.",
   "accueil.faq.prix.r1": "Vier Angebote: {nomGratuit} (0 €), {nomExt} ({ext} pro Monat oder {extAn} pro Jahr), {nomPro} ({pro} pro Monat oder {proAn} pro Jahr) und {nomIll} ({ill} pro Monat).",
   "accueil.faq.prix.r2": { one: "{n} kostenloser Tag bei jedem bezahlten Angebot zum Start. Monatlich kündbar, direkt in der App.", other: "{n} kostenlose Tage bei jedem bezahlten Angebot zum Start. Monatlich kündbar, direkt in der App." },

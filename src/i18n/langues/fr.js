@@ -966,7 +966,7 @@ export default {
   "auth.pied": "Aucun mot de passe Vinted demandé.",
   "auth.point1.texte": ", dans le bon ordre, avec leur bordereau.",
   "auth.point1.titre": "Tes colis du jour",
-  "auth.point2.texte": " : Vinted, Leboncoin, eBay et Vestiaire au même endroit.",
+  "auth.point2.texte": " : Vinted ou eBay, les deux avec Elite.",
   "auth.point2.titre": "Vendu ici, à retirer ailleurs",
   "auth.point3.texte": ", prêts pour l’URSSAF, mois par mois.",
   "auth.point3.titre": "Tes chiffres",

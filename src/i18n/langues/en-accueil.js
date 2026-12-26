@@ -388,10 +388,10 @@ export default {
   "offres.inclus.extensionTout": "Every automation, unlimited",
   // (21 déc., landing-seo) Les questions factuelles (src/accueil/faq.js), l'année et le jour, la réassurance, la mesure consentie.
   "accueil.meta.description": "For Vinted resellers: parcels and labels, storage numbers, tax bookkeeping in one place. Leboncoin, eBay and Vestiaire are coming soon.",
-  "accueil.meta.description@ebayOuvert": "For Vinted and eBay resellers: parcels and labels, storage numbers, tax bookkeeping in one place. Leboncoin and Vestiaire are coming soon.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
+  "accueil.meta.description@ebayOuvert": "For Vinted or eBay resellers: parcels and labels, storage numbers, accounts in one place. Both sites together with Elite.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.faq.quoi.q": "What is VRM?",
   "accueil.faq.quoi.r1": "VRM is the management tool for Vinted resellers: sales, parcels, labels, storage numbers and tax bookkeeping, in one place. Leboncoin, eBay and Vestiaire Collective are coming soon.",
-  "accueil.faq.quoi.r1@ebayOuvert": "VRM is the management tool for Vinted and eBay resellers: sales, parcels, labels, storage numbers and tax bookkeeping, in one place. Leboncoin and Vestiaire Collective are coming soon.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
+  "accueil.faq.quoi.r1@ebayOuvert": "VRM is the management tool for Vinted or eBay resellers: sales, parcels, labels, storage numbers and accounts, in one place.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.faq.quoi.r2": "It opens in the browser, on computer and phone. An extension links your accounts from your computer.",
   "accueil.faq.prix.r1": "Four plans: {nomGratuit} (€0), {nomExt} ({ext} a month or {extAn} a year), {nomPro} ({pro} a month or {proAn} a year) and {nomIll} ({ill} a month).",
   "accueil.faq.prix.r2": { one: "{n} free day on every paid plan to start. No monthly commitment, cancel from the app.", other: "{n} free days on every paid plan to start. No monthly commitment, cancel from the app." },

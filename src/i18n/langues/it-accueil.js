@@ -388,10 +388,10 @@ export default {
   "offres.inclus.extensionTout": "Tutte le automazioni, senza limiti",
   // (21 déc., landing-seo) Les questions factuelles (src/accueil/faq.js), l'année et le jour, la réassurance, la mesure consentie.
   "accueil.meta.description": "Per i rivenditori Vinted: pacchi ed etichette, numeri di magazzino e contabilità in un solo posto. Leboncoin, eBay e Vestiaire in arrivo.",
-  "accueil.meta.description@ebayOuvert": "Per i rivenditori Vinted ed eBay: pacchi ed etichette, numeri di magazzino e contabilità in un solo posto. Leboncoin e Vestiaire in arrivo.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
+  "accueil.meta.description@ebayOuvert": "Per chi rivende su Vinted o eBay: pacchi ed etichette, numeri di magazzino e contabilità in un solo posto. I due siti insieme con Elite.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.faq.quoi.q": "Che cos’è VRM?",
   "accueil.faq.quoi.r1": "VRM è lo strumento di gestione dei rivenditori Vinted: vendite, pacchi, etichette, numeri di magazzino e contabilità, in un solo posto. Leboncoin, eBay e Vestiaire Collective in arrivo.",
-  "accueil.faq.quoi.r1@ebayOuvert": "VRM è lo strumento di gestione dei rivenditori Vinted ed eBay: vendite, pacchi, etichette, numeri di magazzino e contabilità, in un solo posto. Leboncoin e Vestiaire Collective in arrivo.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
+  "accueil.faq.quoi.r1@ebayOuvert": "VRM è lo strumento di gestione per chi rivende su Vinted o eBay: vendite, pacchi, etichette, numeri di magazzino e contabilità, in un solo posto.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.faq.quoi.r2": "Si apre nel browser, su computer e telefono. Un’estensione collega i tuoi account dal tuo computer.",
   "accueil.faq.prix.r1": "Quattro offerte: {nomGratuit} (0 €), {nomExt} ({ext} al mese o {extAn} all’anno), {nomPro} ({pro} al mese o {proAn} all’anno) e {nomIll} ({ill} al mese).",
   "accueil.faq.prix.r2": { one: "{n} giorno gratis su ogni offerta a pagamento per iniziare. Senza vincolo mensile, disdici dall’app.", other: "{n} giorni gratis su ogni offerta a pagamento per iniziare. Senza vincolo mensile, disdici dall’app." },

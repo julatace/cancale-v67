@@ -961,7 +961,7 @@ export default {
   "auth.pied": "Wir fragen nie nach deinem Vinted-Passwort.",
   "auth.point1.texte": ", in der richtigen Reihenfolge, mit Etikett.",
   "auth.point1.titre": "Deine Pakete von heute",
-  "auth.point2.texte": ": Vinted, Leboncoin, eBay und Vestiaire an einem Ort.",
+  "auth.point2.texte": ": Vinted oder eBay, beide mit Elite.",
   "auth.point2.titre": "Hier verkauft, dort entfernen",
   "auth.point3.texte": ", bereit für die URSSAF, Monat für Monat.",
   "auth.point3.titre": "Deine Zahlen",

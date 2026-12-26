@@ -80871,7 +80871,8 @@ async function offresCompteLire() {
   const j = r.j;
   let retour = null;
   try { const v = (await chrome.storage.local.get(PAIEMENT_RETOUR))[PAIEMENT_RETOUR]; if (v && v.owner === r.owner && Date.now() - Number(v.at) < 30 * 60000) retour = { etat: v.etat, plan: v.plan || null, vu: v.vu || null }; } catch (_) {}
-  return { ok: true, connecte: true, plan: typeof j.plan === 'string' ? j.plan : null, actif: j.actif === true, statut: j.statut || null, finPeriode: j.finPeriode || null,
+  // `planPaye` : l'offre PAYÉE d'un abonné tant que l'abonnement n'est pas exigé (`plan` est alors vide : tout est ouvert) — c'est SON offre.
+  return { ok: true, connecte: true, plan: typeof j.plan === 'string' ? j.plan : OFFRES_PAYANTES_EXT.includes(j.planPaye) ? j.planPaye : null, actif: j.actif === true, statut: j.statut || null, finPeriode: j.finPeriode || null,
     annuleFinPeriode: j.annuleFinPeriode === true, peutGerer: j.peutGerer === true, proprietaire: j.proprietaire === true, configure: j.configure === true,
     paiementOuvert: j.configure === true && j.mentionsCompletes === true && j.prixConforme !== false,
     essaiDispo: j.essaiDispo === true, essaiJours: Number.isInteger(j.essaiJours) ? j.essaiJours : null, essai: j.essaiServeur || null, finEssai: j.finEssai || null,
@@ -80957,8 +80958,7 @@ async function changerOffreExt(msg) {
   const confirme = msg.confirme === true;
   if (confirme && (msg.cgv !== true || msg.accesImmediat !== true)) return { ok: false, code: 'cases' };
   // 9,99 € et 19,99 € depuis Elite : un seul site ; ce panneau est l'outil de Vinted (la version Vinted, comme au paiement).
-  const o = await offrePanneau({ frais: false }).catch(() => null);
-  const corps = { plan, ...(plan !== 'illimite' && o && o.plan === 'illimite' ? { plateforme: 'vinted' } : {}) };
+  const corps = { plan, ...(plan !== 'illimite' && msg.de === 'illimite' ? { plateforme: 'vinted' } : {}) };
   let r;
   try { r = await routeCompteVrm('changer-plan', 'POST', confirme ? { ...corps, cgv: true, accesImmediat: true, ...(msg.sens === 'monte' ? { dateProrata: msg.dateProrata, montantVu: msg.montantVu } : {}) } : { ...corps, apercu: true }); }
   catch (_) { return { ok: false, code: confirme ? 'inconnu' : 'illisible' }; }
