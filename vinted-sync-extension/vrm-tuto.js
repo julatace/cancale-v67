@@ -42,7 +42,7 @@
     ligne(x + c, y, x + w - c, y); ligne(x + w, y + c, x + w, y + h - c); ligne(x + w - c, y + h, x + c, y + h); ligne(x, y + h - c, x, y + c); return `M${p.join('L')}Z`;
   }
   const empreinte = ([w, h]) => {
-    const r = hasard(4711), t = h * .022, e = h * .06, cadre = bord(0, 0, w, h, t, r) + bord(e, e, w - 2 * e, h - 2 * e, t, r), plein = bord(h * .13, h * .13, w - h * .26, h * .74, t, r); let trous = '';
+    const r = hasard(4711), t = h * .012, e = h * .06, cadre = bord(0, 0, w, h, t, r) + bord(e, e, w - 2 * e, h - 2 * e, t, r), plein = bord(h * .13, h * .13, w - h * .26, h * .74, t, r); let trous = '';
     for (let i = 0; i < 95; i++) { const x = r() * w, y = r() * h, a = h * (.008 + r() * r() * .034); trous += `<ellipse cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" rx="${a.toFixed(2)}" ry="${(a * (.5 + r() * .7)).toFixed(2)}"/>`; }
     return `<svg class="emp" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" data-tuto-numero="${NUMERO}"><mask id="m" maskUnits="userSpaceOnUse" x="-2" y="-2" width="${w + 4}" height="${h + 4}"><rect x="-2" y="-2" width="${w + 4}" height="${h + 4}" fill="#fff"/><g fill="#000">${trous}</g></mask><g mask="url(#m)" fill="#5EC8CF"><path fill-rule="evenodd" d="${cadre}"/><path d="${plein}"/></g><text x="${w / 2}" y="${h / 2}" dy=".355em" text-anchor="middle" font-size="${h * .53}" font-weight="750" fill="#07191B">N° ${NUMERO}</text></svg>`;
   };

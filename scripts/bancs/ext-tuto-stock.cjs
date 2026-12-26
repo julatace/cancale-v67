@@ -72,6 +72,7 @@ async function tuto(nav, S, tout) {
   if (S.tuto) { await p.evaluate(() => vrmTuto.monter(document.getElementById('h'), 'stock')); const s = await p.evaluate(etat); dit(s.jeu.join() === 'finished' && s.vus.every((x) => x > .99) && s.fin === '1' && s.outilVu < .01, 'mouvement réduit : l’état final, fixe, tout de suite', [s.jeu, s.vus]); } await c.close();
 }
 async function panneau(nav, S) {
+  const acc = lire('vrm-accueil.js'); dit(/data-offres-ouvrir="pro" data-offres-sujet="\$\{\{[^}]*stock: 'stock', achats: 'stock'/.test(acc), 'accueil : « Stock » et « Achats » d’« Avec Pro » portent le sujet du tuto');
   const B = __dirname, GP = fs.readFileSync(path.join(B, 'grand-panneau.cjs'), 'utf8');
   const { ouvrir, LISTES } = new Function('require', 'BADGE', 'UI', 'LOGO', GP.slice(GP.indexOf('const MIN = 60000'), GP.indexOf('const lire = (pg)')) + '\nreturn { ouvrir, LISTES };')(require('module').createRequire(path.join(B, 'x.cjs')), S.badge, S.ui + '\n' + lire('vrm-accueil.js') + '\n' + S.tuto, '');
   for (const plan of ['extension', 'pro']) for (const vue of ['liste', 'grille']) {
