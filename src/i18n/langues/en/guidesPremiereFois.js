@@ -39,7 +39,7 @@ export default {
   "gpf.offre.accepter.y": "VRM always asks you to confirm before accepting.",
   "gpf.offre.contre.t": "Other price",
   "gpf.offre.contre.p": "Suggest your price, never below your floor.",
-  "gpf.offre.contre.y": "The floor is your minimum price, otherwise the purchase price plus 10%. You can override it by confirming.",
+  "gpf.offre.contre.y": "The floor is your minimum price, otherwise your rule. You can override it by confirming.",
   "gpf.argent.vendu.t": "Sold",
   "gpf.argent.vendu.p": "Counted on the day of the sale.",
   "gpf.argent.vendu.y": "All your sales, on all your sites, on the date the buyer paid.",

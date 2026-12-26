@@ -7293,6 +7293,11 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       reglageAutoCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
     }
+    // (26 déc.) la page « Offres » du panneau (vrm-offres.js).
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'offresPage') {
+      offresPage(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
+      return true;
+    }
     // 5.425 : relancer les acheteurs (lecture des deux listes ; envoi sur SON toucher confirmé) · tri des conversations.
     if (msg && msg.from === 'vrm-badge' && msg.action === 'relancesCarte') {
       relancesAcheteursCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
@@ -9354,7 +9359,7 @@ function infosDuCompte(d, uid, ids) {
     else if (d.ecrit && it && it.numEcrit && it.numEcrit.etat === 'lu' && it.numEcrit.cle) { o.numero = String(it.numEcrit.cle); o.ecrit = true; }
     if (f && f.buyPrice != null && String(f.buyPrice).trim() !== '') o.buyPrice = String(f.buyPrice);
     // 5.409 (le grand panneau) : le prix mini d'acceptation posé à côté du N° (`vinted_annonce_numeros[id].min`) ; pas posé ⇒ rien.
-    if (f && Number(f.min) > 0 && Number(f.min) < 1e6) o.mini = Math.round(Number(f.min) * 100) / 100;
+    { const mn = f ? seuilOffreLu(f.min) : null; if (mn != null && mn < 1e6) o.mini = Math.round(mn * 100) / 100; }   // (26 déc.) « 45,5 » se lit comme le moteur le lit
     if (num && d.buyByNum[num] != null && String(d.buyByNum[num]).trim() !== '') o.buyNum = String(d.buyByNum[num]);
     // La date de mise en ligne, dans l'ordre de l'écran Annonces (`listedAgeDays`) :
     // « Ajouté il y a… » lu sur la page, puis la date Vinted du dressing.
@@ -21529,7 +21534,7 @@ async function offreAutoReglages() {
   const mins = {}, refuses = {}, numeros = {};
   // (23 déc., Julien) Sans prix mini, SA règle générale (`vrm_regle_prix`) ; l'achat + 10 % est RETIRÉ.
   const regle = regleGeneralePct(m[REGLE_PRIX_CLE]) != null ? m[REGLE_PRIX_CLE] : null;
-  for (const k in nums) {
+  for (const k of Object.getOwnPropertyNames(nums)) {   // + les planchers posés sans fiche (`planchersSansFiche`, non énumérables)
     // 20 déc. : le N° de la fiche de CETTE annonce (par son identifiant), pour que le robot dise « N° 12 » — jamais deviné.
     if (nums[k] && nums[k].numero != null && String(nums[k].numero).trim()) numeros[String(k)] = String(nums[k].numero).trim().slice(0, 12);
     // (5.342, P4) « 45,5 » (clavier français) se lit 45,5 comme à l'écran — avant : NaN, mini ignoré sans un mot.
@@ -22152,6 +22157,22 @@ async function jugerOffre(uid, o, reg, nego) {
   // Les paliers allumés SANS l'acceptation (réglage d'avant) : une offre au-dessus du plancher se négocie aussi, comme avant.
   return { it, prixC: pC, S, D: D.quoi === 'accept' && !reg.actif && nego ? { quoi: 'contre', raison: 'paliers' } : D };
 }
+// Le palier suivant d'UNE offre ({ prix, i… } | { accepter } | null) : la même réponse pour le moteur et pour la page « Offres ».
+async function palierPourOffre(uid, o, reg, J, ia) {
+  const min = J.S.plancherC ? J.S.plancherC / 100 : null;
+  const it = J.it, prixAnn = it ? prixCarte(it.price) : null;
+  const jouesTout = (await chrome.storage.local.get('vrmContreOffres')).vrmContreOffres || {};
+  // (revue du 22 déc.) les offres déjà faites à CETTE transaction, par n'importe quel moteur ou Chrome, et dans le fil.
+  const histN = await offresHistLire(uid).catch(() => null);
+  const filN = o.conv ? await filVintedRange(String(uid), String(o.conv)).catch(() => null) : null;
+  const dejaN = histN ? offresDejaC(histN, o.tx, filN && filN.brut, filN && filN.opp) : null;
+  // 5.437 : ce que la descente intelligente lit (l'annonce du dressing capté : favoris, vues, date ; la note rangée de
+  //    l'acheteur ; la contre-offre précédente de CETTE négociation) — rien n'est lu chez Vinted pour ça.
+  const ctxN = it ? { favoris: Number(it.favourite_count != null ? it.favourite_count : it.favourites_count), vues: Number(it.view_count), jours: Number(it.created_at_ts) > 0 ? (Date.now() - (Number(it.created_at_ts) < 1e12 ? Number(it.created_at_ts) * 1000 : Number(it.created_at_ts))) / 86400000 : NaN } : {};
+  ctxN.dernier = Number((jouesTout[String(o.tx)] || {}).p) || null;
+  ctxN.note = o.noteBrute ? naNote({ rep: o.noteBrute.rep, n: o.noteBrute.rc }) : null;
+  return prixAnn && dejaN ? palierContreOffre({ dejaC: dejaN, prix: prixAnn, mini: min, regle: null, nArticles: o.nArticles, offre: o.prix, joues: (jouesTout[String(o.tx)] || {}).i || [], reglages: Object.assign({}, ia ? roPaliers(reg.paliers) : reg.paliers, { actif: true }), ctx: ctxN }) : null;
+}
 async function regleOffreTient(uid, o, quoi, palier) {
   const reg = await offreAutoReglages().catch(() => null); if (!reg) return false;
   const nego = !!(reg.paliers && reg.paliers.actif) && await negociationPermise(uid);
@@ -22226,6 +22247,108 @@ async function rendreMainOffre(uid, o, raison) {
   const ok = await raNoter(uid, ligneOffreIA(o, { nouveau: true, id: 'm:' + o.oid, geste: 'au_vendeur', etat: 'au_vendeur', raison }));
   if (ok === true && !['tu_as_ecrit', 'auteur_pas_su'].includes(raison)) await raPrevenir(uid, { conv: o.conv }, raResume({ raison: { litige: 'litige', hors_plateforme: 'litige', colere: 'insulte', lot: 'lot', hors_annonce: 'info_absente' }[raison] || 'dernier_refuse', langue: langueFond(), titre: o.article }));
 }
+// ══ (26 déc., Julien : « comment on applique la règle prix plancher, offre acceptée… je veux que ça soit mis dans l'extension »)
+//    LA PAGE « OFFRES » DU PANNEAU (vrm-offres.js) — `offresPage` : `lire` (la règle, les planchers, ce que VRM fera de chaque offre et quand,
+//    ce qu'il a fait), `apercu` (le texte que l'IA écrirait : rien n'est envoyé) et `laisser` (cette offre reste au vendeur). Les réglages
+//    s'écrivent par `reglageAuto`, les planchers par `prixMiniCarte`, les gestes par `offreCarte` : aucun autre chemin. Compte de l'onglet.
+async function planchersAnnonces(items, infos) {
+  const m = await lireMain([REGLE_PRIX_CLE]); if (m === null) return null;
+  const refs = await prixRefsOuvrir(), out = {};
+  for (const it of items) {
+    const id = String(it.id), pC = centimesPoses(prixCarte(it.price)), mini = Number((infos[id] || {}).mini);
+    const S = roSeuils({ prixC: pC ? refs.de('vinted:' + id, pC) : null, miniC: mini > 0 ? Math.round(mini * 100) : null, regle: m[REGLE_PRIX_CLE] });
+    out[id] = { plC: S.plancherC, plDe: S.de };
+  }
+  await refs.fermer();
+  return out;
+}
+// Ce que l'offre VRM permet, demandé au SERVEUR (jamais supposé) : 'oui' · 'non' · 'pas-su'.
+async function portesOffres(uid) {
+  let pm = null; try { pm = await permisGeste('negocier', 'vinted', { verifier: true, compte: uid }); } catch (_) { pm = null; }
+  const nego = !pm || pm.raison === 'pas-su' ? 'pas-su' : pm.ok === true && pm.plan !== 'extension' && pm.plan !== 'gratuit' ? 'oui' : 'non';
+  return { nego, ia: await iaDansOffre().catch(() => 'pas-su') };
+}
+const OFFRES_PAGE_JOURNAL = { offre_acceptee: 'accept', offre_refusee: 'reject', contre_offre: 'contre' };
+async function offresPage(msg, sender) {
+  const o = await compteVintedDeLOnglet(sender);
+  if (!o) return { ok: false, code: 'onglet' };
+  const uid = o.uid, quoi = String((msg && msg.quoi) || 'lire'), maintenant = Date.now();
+  const reg = await offreAutoReglages().catch(() => null), B = await bleamCompte(uid).catch(() => null);
+  if (!reg || !B) return { ok: false, code: 'lecture' };
+  const porte = await portesOffres(uid), IA = roReglageIA(B.offresIA), ia = porte.ia === 'oui' && IA.actif ? IA : null;
+  const offres = await offresCarteVisibles(uid, await offresEnAttente(uid));
+  const trouver = () => offres.find((x) => String(x.tx) === String(msg.tx) && String(x.oid) === String(msg.oid));
+  if (quoi === 'laisser') {
+    const x = trouver(); if (!x) return { ok: false, code: 'offre' };
+    const g = await chrome.storage.local.get(['vrmOffresFaites', 'vrmOffresPrevues']), st = g.vrmOffresFaites || {}, pv = g.vrmOffresPrevues || {};
+    st[x.oid] = maintenant; delete pv[x.oid];
+    await chrome.storage.local.set({ vrmOffresFaites: st, vrmOffresPrevues: pv });
+    return { ok: true };
+  }
+  if (quoi === 'regler') return offresPageRegler(uid, msg, porte);
+  const nego = porte.nego === 'oui' && !!(reg.paliers && reg.paliers.actif);
+  if (quoi === 'apercu') {
+    // La porte d'abord : à 9,99 € (ou « pas su »), aucun texte n'est demandé à l'IA.
+    if (porte.ia !== 'oui') return { ok: false, code: porte.ia === 'non' ? 'horsoffre' : 'offrepassu' };
+    const x = trouver(); if (!x) return { ok: false, code: 'offre' };
+    const J = await jugerOffre(uid, x, reg, nego), pal = J.D.quoi === 'contre' ? await palierPourOffre(uid, x, reg, J, IA) : null;
+    const q = J.D.quoi === 'contre' && (!pal || pal.accepter) ? (pal ? 'accept' : 'laisser') : J.D.quoi;
+    if (q === 'laisser') return { ok: true, geste: q, raison: J.D.raison };
+    const red = await redigerOffreIA(uid, x, IA, q, q === 'contre' ? Math.round(pal.prix * 100) : null, J, null);
+    return { ok: true, geste: q, prix: q === 'contre' ? pal.prix : x.prix, texte: red.texte || '', source: red.source, raison: red.raison || '' };
+  }
+  const d = await donneesInfosPage(uid).catch(() => null);
+  let articles = null, sans = null;
+  if (d) {
+    const enVente = Object.values(d.parId || {}).filter((it) => it && it.id != null && ouverteSurVinted(it));
+    const pl = await planchersAnnonces(enVente, infosDuCompteTous(d, uid, enVente)).catch(() => null);
+    articles = pl && enVente.map((it) => Object.assign({ id: String(it.id), titre: String(it.title || '').slice(0, 120), prix: prixCarte(it.price), photo: photoCarte(it) }, pl[String(it.id)]));
+    sans = articles && articles.filter((x) => !x.plC).length;
+  }
+  const g = await chrome.storage.local.get(['vrmOffresFaites', 'vrmOffresPrevues', 'vrmJournal']), st = g.vrmOffresFaites || {}, pv = g.vrmOffresPrevues || {};
+  const lues = [];
+  for (const x of offres.slice(0, 40)) {
+    const J = await jugerOffre(uid, x, reg, nego), ch = J.it ? { titre: String(J.it.title || '').slice(0, 120), photo: photoCarte(J.it) } : {};
+    let q = J.D.quoi, prixC = null;
+    if (q === 'contre') { const pal = await palierPourOffre(uid, x, reg, J, ia); if (!pal) q = 'laisser'; else if (pal.accepter) q = 'accept'; else prixC = Math.round(pal.prix * 100); }
+    else if (!reg.actif) q = 'laisser';
+    const p = pv[x.oid];
+    lues.push(Object.assign({ tx: x.tx, oid: x.oid, conv: x.conv, item: x.item, prix: x.prix, pseudo: String(x.pseudo || '').slice(0, 40), titre: String(x.article || '').slice(0, 120), affiche: J.prixC ? J.prixC / 100 : null, plC: J.S.plancherC, plDe: J.S.de,
+      quoi: st[x.oid] ? 'laisser' : q, raison: st[x.oid] ? 'traitee' : !reg.actif && !nego ? 'eteint' : J.D.raison, prixC, at: !st[x.oid] && q !== 'laisser' && p && p.quoi === q && Number(p.at) > 0 ? Number(p.at) : null, ...(x.incertaine ? { incertaine: true } : {}) }, ch));
+  }
+  const j = await raJournal(uid), parId = (d && d.parId) || {};
+  const journal = [
+    ...(Array.isArray(g.vrmJournal && g.vrmJournal[uid]) ? g.vrmJournal[uid] : []).filter((e) => e && e.auto === true && OFFRES_PAGE_JOURNAL[e.s]).map((e) => ({ at: Number(e.t), quoi: OFFRES_PAGE_JOURNAL[e.s], prix: Number(e.p) || null, vers: Number(e.vers) || null, titre: parId[String(e.a)] ? String(parId[String(e.a)].title || '').slice(0, 120) : '' })),
+    ...(Array.isArray(j) ? j : []).filter((e) => e && e.sorte === 'offre' && (e.etat === 'essai' || e.etat === 'au_vendeur')).map((e) => ({ at: Number(e.at), quoi: e.etat === 'au_vendeur' ? 'main' : e.geste, essai: e.etat === 'essai', prix: e.recue > 0 ? e.recue / 100 : null, vers: e.offre && e.geste === 'contre' ? e.offre.prixC / 100 : null, titre: e.titre || '', texte: String(e.texte || '').slice(0, 500), raison: e.raison || '' })),
+  ].filter((e) => e.at > 0).sort((a, b) => b.at - a.at).slice(0, 30);
+  const enLigne = porte.ia === 'oui' ? await raEnLigneActive().catch(() => false) : false;
+  const R = roRegle(reg.R);
+  return { ok: true, uid, at: maintenant, porte, actif: reg.actif === true, regle: Object.assign({}, R, { at: Number(reg.R && reg.R.at) || null, par: (reg.R && reg.R.par) || null }), paliers: !!(reg.paliers && reg.paliers.actif),
+    ia: IA, iaEtat: porte.ia === 'oui' ? (enLigne ? 'disponible' : await raEtatIA(langueFond())) : porte.ia, quota: porte.ia === 'oui' ? _raEnLigne.reponses || null : null, epuise: porte.ia === 'oui' && _raEnLigne.epuise === true,
+    messages: { accepte: reg.accepte ? reg.accepte.texte : '', nonEngagee: !(reg.accepte && reg.accepte.siNonEngagee === false), refus: reg.msgRefus || '' }, articles, sans, offres: lues, journal, journalLu: Array.isArray(j) };
+}
+// SON interrupteur et SON mode, en UNE écriture (accepter · paliers · l'IA de ce compte) : jamais à moitié allumé. La porte du SERVEUR d'abord :
+// à 9,99 € (ou « pas su »), ni paliers ni IA ne s'allument, même si le message vient d'ailleurs que de la page. Allumer = SA confirmation.
+async function offresPageRegler(uid, msg, porte) {
+  const actif = msg.actif === true, mode = msg.mode === 'paliers' ? 'paliers' : 'simple', iaV = ['essai', 'oui'].includes(msg.ia) ? msg.ia : 'non';
+  if (actif && mode === 'paliers' && porte.nego !== 'oui') return { ok: false, code: porte.nego === 'non' ? 'horsoffre' : 'offrepassu' };
+  if (actif && iaV !== 'non' && porte.ia !== 'oui') return { ok: false, code: porte.ia === 'non' ? 'horsoffre' : 'offrepassu' };
+  const cles = ['vinted_offres_auto', 'vinted_offres_paliers', 'vinted_bleam'], av = await lireMain(cles);
+  if (av === null) return { ok: false, code: 'lecture' };
+  const t = Date.now(), pa = av.vinted_offres_paliers && typeof av.vinted_offres_paliers === 'object' ? av.vinted_offres_paliers : {};
+  const B = (((av.vinted_bleam || {}).comptes || {})[uid] || {}).offresIA, ia0 = roReglageIA(B), tours = Number(msg.tours) || ia0.tours;
+  const demandes = [['vinted_offres_auto', actif], ['vinted_offres_paliers', Object.assign({}, pa, { actif: actif && mode === 'paliers' })]];
+  // L'IA reste telle qu'il l'a réglée quand il éteint tout (rien ne part de toute façon) ; hors de son offre, son réglage n'est pas touché.
+  if (porte.ia === 'oui') demandes.push(['vinted_bleam', { uid, section: 'offresIA', valeur: { actif: iaV !== 'non', essai: iaV !== 'oui', tours } }]);
+  const valeurs = [];
+  for (const [cle, v] of demandes) { const n = reglageAutoNormalise(cle, v, av[cle], msg.confirme === true, t); if (!n.ok) return n; valeurs.push([cle, n.valeur]); }
+  const r = await modifierLigneCas(REGLAGES_AUTO_ID, (d) => valeurs.reduce((l, [cle, v]) => ligneAvecReglage(l, cle, v, 'extension', t), d));
+  if (r !== true) return { ok: false, code: 'ecriture' };
+  try { noterJournal(uid, 'reglage_auto', { k: 'vinted_offres_auto' }); } catch (_) {}
+  try { const st = (await chrome.storage.local.get(EVEIL_CLE))[EVEIL_CLE] || {}; st.lu = 0; await chrome.storage.local.set({ [EVEIL_CLE]: st }); eveilTick().catch(() => {}); } catch (_) {}
+  return { ok: true };
+}
+function infosDuCompteTous(d, uid, items) { const out = {}, ids = items.map((it) => String(it.id)); for (let i = 0; i < ids.length; i += 400) Object.assign(out, infosDuCompte(d, uid, ids.slice(i, i + 400))); return out; }
 const PORTES_ATTENTE_OFFRES = ['ouverture', 'calme', 'sorte', 'file-pause'];
 async function autoAccepterOffresUnPassage(uid, verrou) {
   try {
@@ -22271,18 +22394,7 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
       if (reg.actif && (J.D.quoi === 'accept' || J.D.quoi === 'reject')) quoi = J.D.quoi;
       // 5.409 : la contre-offre du palier suivant (une par palier et par négociation, jamais sous le plancher).
       else if (J.D.quoi === 'contre' && o.tx) {
-        const it = J.it, prixAnn = it ? prixCarte(it.price) : null;
-        const jouesTout = (await chrome.storage.local.get('vrmContreOffres')).vrmContreOffres || {};
-        // (revue du 22 déc.) les offres déjà faites à CETTE transaction, par n'importe quel moteur ou Chrome, et dans le fil.
-        const histN = await offresHistLire(uid).catch(() => null);
-        const filN = o.conv ? await filVintedRange(String(uid), String(o.conv)).catch(() => null) : null;
-        const dejaN = histN ? offresDejaC(histN, o.tx, filN && filN.brut, filN && filN.opp) : null;
-        // 5.437 : ce que la descente intelligente lit (l'annonce du dressing capté : favoris, vues, date ; la note rangée de
-        //    l'acheteur ; la contre-offre précédente de CETTE négociation) — rien n'est lu chez Vinted pour ça.
-        const ctxN = it ? { favoris: Number(it.favourite_count != null ? it.favourite_count : it.favourites_count), vues: Number(it.view_count), jours: Number(it.created_at_ts) > 0 ? (Date.now() - (Number(it.created_at_ts) < 1e12 ? Number(it.created_at_ts) * 1000 : Number(it.created_at_ts))) / 86400000 : NaN } : {};
-        ctxN.dernier = Number((jouesTout[String(o.tx)] || {}).p) || null;
-        ctxN.note = o.noteBrute ? naNote({ rep: o.noteBrute.rep, n: o.noteBrute.rc }) : null;
-        palier = prixAnn && dejaN ? palierContreOffre({ dejaC: dejaN, prix: prixAnn, mini: isFinite(min) && min > 0 ? min : null, regle: null, nArticles: o.nArticles, offre: o.prix, joues: (jouesTout[String(o.tx)] || {}).i || [], reglages: Object.assign({}, ia ? roPaliers(reg.paliers) : reg.paliers, { actif: true }), ctx: ctxN }) : null;
+        palier = await palierPourOffre(uid, o, reg, J, ia);
         // 5.410.4 « rester flexible » : l'offre est à ≤ N € du palier et au-dessus du plancher ⇒ ACCEPTÉE (mêmes gardes que l'acceptation).
         if (palier && palier.accepter) quoi = 'accept';
         else if (palier) quoi = 'contre';
@@ -45819,7 +45931,9 @@ async function carteListes(msg, sender) {
     const tousIds = items.map((it) => String(it.id));
     const infosTous = infosDuCompte(d, u, tousIds);
     for (const k of Object.keys(infosTous)) if (!infos[k]) infos[k] = infosTous[k];
-    const toutes = items.map((it) => Object.assign(ligne(it), { statut: statutDe(it) })).sort((a, b) => (Number(b.depuis) || 0) - (Number(a.depuis) || 0));
+    // (26 déc.) Le PRIX PLANCHER de chaque annonce et d'où il vient (`plDe` : 'mini' posé par lui · 'regle' SA règle · null aucun), la règle du moteur.
+    const plR = await planchersAnnonces(items, infos).catch(() => null);
+    const toutes = items.map((it) => Object.assign(ligne(it), { statut: statutDe(it) }, plR ? plR[String(it.id)] : {})).sort((a, b) => (Number(b.depuis) || 0) - (Number(a.depuis) || 0));
     const statuts = { en_vente: 0, brouillon: 0, verification: 0, masque: 0, reserve: 0, vendu: 0, ferme: 0, a_confirmer: 0 };
     for (const x of toutes) statuts[x.statut]++;
     annonces.toutes = toutes.slice(0, CARTE_TOUTES_MAX); annonces.statuts = statuts; annonces.nTous = toutes.length;
@@ -67287,6 +67401,13 @@ async function lireClesReglagesAuto() {
     return Array.isArray(l) && l[0] ? [{ cles: l[0].cles }] : [];
   });
 }
+// (26 déc.) À 9,99 € une annonce n'a pas de N° dans VRM, donc pas de fiche : son prix plancher posé dans le panneau (par identifiant d'annonce)
+// n'était lu par AUCUN moteur. Il se lit maintenant sous son identifiant, NON énumérable : tout ce qui parcourt les fiches (N°, stock) ne le voit pas.
+function planchersSansFiche(fiches, pm) {
+  const out = fiches && typeof fiches === 'object' ? fiches : {}, L = pmLigne(pm).parItem;
+  for (const id of Object.keys(L)) if (L[id].min != null && !Object.prototype.hasOwnProperty.call(out, id)) Object.defineProperty(out, id, { value: { min: L[id].min, minDe: 'pose' }, enumerable: false, configurable: true, writable: true });
+  return out;
+}
 // 5.410 — LA LECTURE DE `main` PASSE PAR LA LIGNE DES RÉGLAGES quand elle en demande un (une seule règle :
 // `superposerReglagesAuto`, la même que l'app). Ligne illisible ⇒ null : le moteur ne fait rien (« pas su »).
 async function lireMain(cles) {
@@ -67299,7 +67420,7 @@ async function lireMain(cles) {
   const l = cles.some((k) => REGLAGES_AUTO_CLES.includes(k)) ? await lireClesReglagesAuto() : await sbGet(`app_data?id=eq.${REGLAGES_AUTO_ID}&select=pm:data->cles->${PM_CLE}`);
   if (l === null) return null;
   const out = cles.some((k) => REGLAGES_AUTO_CLES.includes(k)) ? superposerReglagesAuto(m, l && l[0] ? { cles: l[0].cles } : null) : m;
-  if (avecPm) { const pm = l && l[0] ? (l[0].pm !== undefined ? l[0].pm : l[0].cles && l[0].cles[PM_CLE]) : null; if (pm) out.vinted_annonce_numeros = pmSuperposer(out.vinted_annonce_numeros, pm, cleNum); }
+  if (avecPm) { const pm = l && l[0] ? (l[0].pm !== undefined ? l[0].pm : l[0].cles && l[0].cles[PM_CLE]) : null; if (pm) out.vinted_annonce_numeros = planchersSansFiche(pmSuperposer(out.vinted_annonce_numeros, pm, cleNum), pm); }
   return out;
 }
 // 5.410 — ÉCRIRE UN RÉGLAGE D'AUTOMATISATION DEPUIS LE PANNEAU (Julien, 20 nov. : « toute action doit être faite dans
@@ -67321,7 +67442,8 @@ async function reglageAutoCarte(msg, sender) {
   const relu = apres && JSON.stringify(apres[cle]) === JSON.stringify(n.valeur);
   try { const uid = await compteConnecte('www.vinted.fr'); if (uid) noterJournal(String(uid), 'reglage_auto', { k: cle }); } catch (_) {}
   try { const st = (await chrome.storage.local.get(EVEIL_CLE))[EVEIL_CLE] || {}; st.lu = 0; await chrome.storage.local.set({ [EVEIL_CLE]: st }); eveilTick().catch(() => {}); } catch (_) {}   // 5.437 : l'éveil suit tout de suite
-  return { ok: true, relu: relu === true, valeur: n.valeur };
+  // (26 déc.) une valeur DATÉE (la règle des offres) : la page dit si elle venait d'être changée ailleurs — le dernier choix gagne.
+  return { ok: true, relu: relu === true, valeur: n.valeur, avantAt: Number(avant[cle] && avant[cle].at) || null, avantPar: (avant[cle] && avant[cle].par) || null };
 }
 
 // ══ 5.437 (`prixminipublier`) — LA CARTE DU PRIX MINI : `proposer` (lecture seule) et `poser` (SON toucher) ═════════════
@@ -67373,6 +67495,7 @@ async function prixMiniCarte(msg, sender) {
       return ligneAvecReglage(d, PM_CLE, v, 'extension', t);
     });
     if (r !== true) return { ok: false, code: 'ecriture', raison: 'Écriture impossible : rien n’a changé.' };
+    _infosPage = null;   // (26 déc.) le panneau relit les planchers tout de suite
     const relu = await prixMiniPoseLu().catch(() => null);
     const L = pmLigne(relu);
     const tous = aPoser.every((a) => { const e = a.num ? L.parNum[cleNum(a.num)] : L.parItem[a.item]; return e && (a.min === null ? e.min === null : Math.abs(Number(e.min) - pmMontant(a.min)) < 0.005); });
