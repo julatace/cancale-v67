@@ -40,6 +40,9 @@ export function decisionLigne(clesLigne, { cles, lireLocal, enCours, attente }) 
   const at = attente || {};
   for (const k of cles) {
     if (Object.prototype.hasOwnProperty.call(at, k)) {
+      // (26 déc.) Une valeur DATÉE (`at`, la règle des offres) : la ligne plus récente gagne sur la copie en attente ici.
+      const lg = clesLigne && clesLigne[k], n = (x) => (x && typeof x === 'object' && Number(x.at) > 0 ? Number(x.at) : 0);
+      if (n(at[k]) && n(lg) > n(at[k]) && !(enCours && enCours(k))) { aPoser.push([k, JSON.stringify(lg)]); aLever.push([k, at[k]]); continue; }
       const dansLigne = clesLigne && Object.prototype.hasOwnProperty.call(clesLigne, k) ? JSON.stringify(clesLigne[k]) : undefined;
       if (dansLigne !== JSON.stringify(at[k])) aRenvoyer.push([k, at[k]]); else aLever.push([k, at[k]]);
       continue;

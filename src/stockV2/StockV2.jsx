@@ -55,6 +55,7 @@ import { ouvrirCompleter, useCompteursCompleter } from '../completer/porte.js';
 import { useSelectionSerie, BarreSerie } from '../composants/SelectionSerie.jsx';   // (11 déc., recherche-historique) gestes en série du Stock
 import { trierSerie, portee as porteeSerie, resumeSerie } from '../selectionSerie.js';
 import { gestesStock } from './serieStock.js';
+import { TableauStock } from './TableauStock.jsx';   // (26 déc.) les chiffres du stock : trois cadres, qui filtrent et ouvrent
 import { AExpedierStock, AVerifierStock, DepuisVisite, ArriveesStock } from './AExpedier.jsx';   // (19 déc., stock-sans-vendus)   // sans couche : rend aux pièces natives du Stock ce que dit la couche natif
 // (7 déc., lot stock-portants) Le compte d'un meuble : un portant se compte en ARTICLES PENDUS sur ses places (3 pulls et une paire
 // dans une case = 4), les autres meubles en cases prises — la même règle que le dessin (`comptePortant`).
@@ -1003,18 +1004,9 @@ export default function StockV2({ s }) {
   const imprimer = etiq && etiq.support === 'imprimee' && nonRangees.length
     ? <Bouton variante="texte" attrs={{ 'data-sm-imprimer': nonRangees.length }} onClick={() => s.imprimerEtiquettes(nonRangees.map((l) => ({ num: l.numero, titre: l.titre })))}>{tr('sm.imprimer', { n: nonRangees.length })}</Bouton>
     : null;
-  const corps = (<>
-      {/* (11 déc., décision de Julien) Plus de « À écrire sur tes cartons » ici : le N° s'affiche sur l'article, c'est tout. */}
-      {/* (5 déc., ligne-plateforme-partout) La rangée Plateformes · Comptes de Ventes, Annonces et Messages (`BarreSitesComptes`, posée
-          par src/ecrans/Stock.jsx), juste sous le titre : remplace le menu « Toutes · Tous » d'avant (un site, un compte Vinted). */}
-      {/* (14 déc., simplifier 2) La rangée des sites dit déjà le nombre d'articles (« Vinted 1 024 ») : « Articles » ne le redit pas
-          (sauf « au moins », la couverture). */}
-      {s.barreSC || null}
-      <ARegler onglet="stock" Icon={Icon}/>
-
-      {s.blocs.horsLigne}
-
-      {/* « Où est… » : le champ (photo et voix dedans). */}
+  // (26 déc., refonte des onglets) Les morceaux de l'écran, posés dans l'ordre du téléphone (la feuille « Tout le stock ») ou dans la
+  // grille de l'ordinateur : les chiffres, les outils, puis l'étagère et, à côté, ce qui attend un geste.
+  const champ = (
       <div className="sr-cherche-ligne">
         <div className="sr-cherche" data-sr-recherche="">
           <span className="sr-cherche-ic" aria-hidden="true"><Icon name="search" size={18}/></span>
@@ -1025,37 +1017,17 @@ export default function StockV2({ s }) {
             : <>{s.dicteeOk ? <Mic nu titre={vendReel() === 'sneakers' ? tr('stock.chercherVoixNumero') : tr('stock.chercherVoixNumero2')} onText={(t) => s.setQ(requeteDeLaVoix(t).requete)}/> : null}
               <button type="button" className="sr-rond is-petit" aria-label={tr('stock.trouverPhoto')} title={tr('stock.trouverPhoto')} data-sr-photo="" data-stock-recherche-photo="" onClick={s.ouvrirPhoto}><Icon name="camera" size={20}/></button></>}</span>
         </div>
-      </div>
-
-      {!chercheVide ? (
-        <div className="sm-bloc" data-stock-resultats={s.resultats.length} data-stock-q={s.qRendu == null ? undefined : s.qRendu}>
-          {un ? <Groupe><div className="sm-carte-pad"><Reponse s={s} f={un} onVoir={() => voir(un)} onDeplacer={() => lancer([s.cleDe(un)], true)} onRanger={() => rangerA(s.cleDe(un))}/></div></Groupe> : null}
-          {!un && s.resultats.length === 0 ? <p className="sm-sans" data-stock-rien="">{s.qEstNum ? tr('sr.cherche.rienNum', { num: s.q.trim() }) : tr('sr.cherche.rien', { q: s.q.trim() })}</p> : null}
-          {!un && s.resultats.length === 0 && voisinV2 ? <p className="sm-sans" data-stock-voisin={voisinV2}>{tr('v4st.voisin.ligne', { a: s.q.trim().toUpperCase(), b: voisinV2 })} <Bouton variante="texte" attrs={{ 'data-stock-voisin-voir': voisinV2 }} onClick={() => s.setQ(voisinV2)}>{tr('v4st.voisin.voir', { n: voisinV2 })}</Bouton></p> : null}
-          {!un && s.resultats.length > 1 ? (
-            <Groupe titre={tr('v4st.resultats', { n: nombre(s.resultats.length) })} attrs={{ 'data-stock-res-total': String(s.resultats.length) }}>
-              {s.resultats.slice(0, nResV2).map((f) => { const ou = s.ouEst(f); const k = s.cleDe(f); const dbl = s.estDouble(k); return (
-                <Rangee key={f.id} vignette={<Vignette src={f.photo || ''} alt="" reduire/>} titre={f.title || '—'} lignes={2} plaque={<Plaque numero={f.numero} doublon={dbl}/>}
-                  sousTitre={(dbl ? tr('sm.case.double') + ' · ' : '') + (ou ? s.placeEnMots(ou) : tr('sr.reponse.pasRangee'))} fin="chevron" onClick={() => setChoisi(k)} attrs={{ 'data-stock-res': k, 'data-stock-res-doublon': dbl ? '' : undefined }}/>); })}
-            </Groupe>) : null}
-          {!un && s.resultats.length > nResV2 ? <Bouton variante="texte" attrs={{ 'data-stock-res-plus': String(s.resultats.length - nResV2) }} onClick={() => setNResV2((n) => n + RES_PAR_PAGE_V2)}>{tr('sr.liste.plus', { n: nombre(Math.min(RES_PAR_PAGE_V2, s.resultats.length - nResV2)) })}</Bouton> : null}
-        </div>
-      ) : null}
-      {chercheVide && s.cibles.length ? (
-        <Groupe titre={tr('stock.allerChercher')} action={<Bouton variante="texte" onClick={() => s.setCibles([])}>{tr('creerVinted.fermer')}</Bouton>} attrs={{ 'data-stock-cibles': s.cibles.length }}>
-          {s.cibles.map((k) => { const f = s.ficheDe(k); const ou = f && s.ouEst(f); return (
-            <Rangee key={k} vignette={<Vignette src={(f && f.photo) || ''} alt="" reduire/>} titre={(f && f.title) || ''} plaque={<Plaque numero={f ? f.numero : k}/>}
-              sousTitre={ou ? s.placeEnMots(ou) : tr('sr.reponse.pasRangee')} onClick={() => { if (f && ou) voir(f); }} attrs={{ 'data-aller-chercher': k }}/>); })}
-        </Groupe>) : null}
-
-      {/* (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») Tant que les annonces se lisent, le squelette SEUL : rien n'est
-          posé dessous (les statuts, les meubles, le segment arrivaient puis glissaient de 248 px quand le squelette partait). */}
-      {chercheVide && litStock ? <div data-stock-actuelles={s.nombres.etat} aria-busy="true" aria-label={tr('stock.jeLisAnnonces')}><Attente forme="rangees" n={A_RANGER_MONTRES} vignette={56} titre/></div> : null}
-      {chercheVide && !litStock ? <>
-        {/* (20 nov., lot arrivee-scan) Les ACHATS arrivés (pas encore d'article) : leur N° et leur case, un toucher. */}
-        {/* (1er déc., etagere-a-poster) Un nombre par statut, EN TÊTE : un toucher filtre l'étagère et la liste. */}
-        {s.lignes.length ? <Statuts n={nStatuts} statut={statut} setStatut={setStatut}/> : null}
-        {/* (19 déc., stock-sans-vendus) Ce qui a bougé depuis la dernière visite (UNE ligne) ; les vendus encore là, avec SA case ; les ventes pas sûres. */}
+      </div>);
+  const segment = (
+        <div className="sm-bloc" data-sr-segment={vue}>
+          <Segmente libelle={tr('sr.seg.label')} valeur={vueVue} onChange={(v) => { setVue(v); setZoom(null); }}
+            options={[...(s.meubles.length ? [{ cle: 'etagere', libelle: tr('et.vue.etagere') }] : []), { cle: 'meubles', libelle: tr('sm.seg.meubles'), n: s.meubles.length ? nombre(s.meubles.length) : null },
+              { cle: 'articles', libelle: mots.Noms, n: s.nombres.enLigne != null && (s.nombres.auMoins || (!statutsVus && !s.barreSC)) ? (s.nombres.auMoins ? tr('ru.stock.auMoins', { n: nombre(s.nombres.enLigne) }) : nombre(s.nombres.enLigne)) : null }]}/>
+        </div>);
+  const tableau = litStock || !s.lignes.length && !s.meubles.length ? null : <TableauStock statuts={statutsVus ? statutsMontres(nStatuts, statut) : []} n={nStatuts} statut={statut} setStatut={setStatut}
+    meubles={s.meubles.map((m) => { const c = s.compteMeuble(m); if (m.type === 'portant') { const q = comptePortant(m, (i) => s.caseInfo(m.id, i)); return { id: String(m.id), nom: m.name, n: q.n, t: q.t }; } return { id: String(m.id), nom: m.name, n: c.pleines, t: c.total }; })}
+    ouvrirMeuble={(id) => { s.setQ(''); setVue('meubles'); setZoom(id); setVise(null); }} tailles={groupesP} taille={vueVue === 'articles' ? pointureVue : ''} setTaille={(t) => { if (t) { s.setQ(''); setVue('articles'); } setPointure(t); }}/>;
+  const file = (<>
         <DepuisVisite d={s.depuisVisite} oublier={s.oublierDepuis}/>
         <ArriveesStock cles={s.arrivants}/>
         <AExpedierStock ordi={ordinateur} lignes={s.aExpedier} meubles={s.meubles} onVoir={(l) => { const f = { numero: l.numero, title: l.titre }; if (s.ouEst(f)) voir(f); }}/>
@@ -1089,13 +1061,8 @@ export default function StockV2({ s }) {
           </button>) : null}
         <AllerChercher s={s} cles={chercherCles} ouverte={chercher} fermer={() => setChercher(false)}/>
         <SortisCarPartis s={s}/>
-        {/* Meubles · Articles : les deux façons de regarder le stock. (23 nov., revue UX P2) Un nombre partiel s'écrit « 36+ » (au moins 36),
-            plus « ≥ 36 » que personne ne lisait. */}
-        <div className="sm-bloc" data-sr-segment={vue}>
-          <Segmente libelle={tr('sr.seg.label')} valeur={vueVue} onChange={(v) => { setVue(v); setZoom(null); }}
-            options={[...(s.meubles.length ? [{ cle: 'etagere', libelle: tr('et.vue.etagere') }] : []), { cle: 'meubles', libelle: tr('sm.seg.meubles'), n: s.meubles.length ? nombre(s.meubles.length) : null },
-              { cle: 'articles', libelle: mots.Noms, n: s.nombres.enLigne != null && (s.nombres.auMoins || (!statutsVus && !s.barreSC)) ? (s.nombres.auMoins ? tr('ru.stock.auMoins', { n: nombre(s.nombres.enLigne) }) : nombre(s.nombres.enLigne)) : null }]}/>
-        </div>
+  </>);
+  const vueStock = (<>
         {vueVue === 'etagere' ? <Etagere s={s} statut={statut}/> : vueVue === 'meubles' ? <Meubles s={s} ouvrirInstallation={() => setInstallation(true)} zoom={zoom} setZoom={(z) => { setZoom(z); setVise(null); }} vise={vise} ouvrirAssistant={() => setAssistant(true)}/> : <>
           {pucesPointure}
           {pointureVue ? (
@@ -1122,6 +1089,51 @@ export default function StockV2({ s }) {
               AU-DESSUS d'elle par sa couche (stock-v2.css, `data-serie-barre="stock-articles"`), sinon invisible (banc recherche-historique, 390). */}
           {ordreSerie.length ? barreSerie : null}
         </>}
+  </>);
+  const aCote = !!((s.aExpedier || []).length || (s.aVerifier || []).length || nonRangees.length || (s.aSortir || []).length);
+  const corps = (<>
+      {/* (11 déc., décision de Julien) Plus de « À écrire sur tes cartons » ici : le N° s'affiche sur l'article, c'est tout. */}
+      {/* (5 déc., ligne-plateforme-partout) La rangée Plateformes · Comptes de Ventes, Annonces et Messages (`BarreSitesComptes`, posée
+          par src/ecrans/Stock.jsx), juste sous le titre : remplace le menu « Toutes · Tous » d'avant (un site, un compte Vinted). */}
+      {/* (14 déc., simplifier 2) La rangée des sites dit déjà le nombre d'articles (« Vinted 1 024 ») : « Articles » ne le redit pas
+          (sauf « au moins », la couverture). */}
+      {s.barreSC || null}
+      <ARegler onglet="stock" Icon={Icon}/>
+
+      {s.blocs.horsLigne}
+
+      {ordinateur ? <>{tableau}<div className="ro-outils" data-ro-outils="">{segment}{champ}</div></> : champ}
+
+      {!chercheVide ? (
+        <div className="sm-bloc" data-stock-resultats={s.resultats.length} data-stock-q={s.qRendu == null ? undefined : s.qRendu}>
+          {un ? <Groupe><div className="sm-carte-pad"><Reponse s={s} f={un} onVoir={() => voir(un)} onDeplacer={() => lancer([s.cleDe(un)], true)} onRanger={() => rangerA(s.cleDe(un))}/></div></Groupe> : null}
+          {!un && s.resultats.length === 0 ? <p className="sm-sans" data-stock-rien="">{s.qEstNum ? tr('sr.cherche.rienNum', { num: s.q.trim() }) : tr('sr.cherche.rien', { q: s.q.trim() })}</p> : null}
+          {!un && s.resultats.length === 0 && voisinV2 ? <p className="sm-sans" data-stock-voisin={voisinV2}>{tr('v4st.voisin.ligne', { a: s.q.trim().toUpperCase(), b: voisinV2 })} <Bouton variante="texte" attrs={{ 'data-stock-voisin-voir': voisinV2 }} onClick={() => s.setQ(voisinV2)}>{tr('v4st.voisin.voir', { n: voisinV2 })}</Bouton></p> : null}
+          {!un && s.resultats.length > 1 ? (
+            <Groupe titre={tr('v4st.resultats', { n: nombre(s.resultats.length) })} attrs={{ 'data-stock-res-total': String(s.resultats.length) }}>
+              {s.resultats.slice(0, nResV2).map((f) => { const ou = s.ouEst(f); const k = s.cleDe(f); const dbl = s.estDouble(k); return (
+                <Rangee key={f.id} vignette={<Vignette src={f.photo || ''} alt="" reduire/>} titre={f.title || '—'} lignes={2} plaque={<Plaque numero={f.numero} doublon={dbl}/>}
+                  sousTitre={(dbl ? tr('sm.case.double') + ' · ' : '') + (ou ? s.placeEnMots(ou) : tr('sr.reponse.pasRangee'))} fin="chevron" onClick={() => setChoisi(k)} attrs={{ 'data-stock-res': k, 'data-stock-res-doublon': dbl ? '' : undefined }}/>); })}
+            </Groupe>) : null}
+          {!un && s.resultats.length > nResV2 ? <Bouton variante="texte" attrs={{ 'data-stock-res-plus': String(s.resultats.length - nResV2) }} onClick={() => setNResV2((n) => n + RES_PAR_PAGE_V2)}>{tr('sr.liste.plus', { n: nombre(Math.min(RES_PAR_PAGE_V2, s.resultats.length - nResV2)) })}</Bouton> : null}
+        </div>
+      ) : null}
+      {chercheVide && s.cibles.length ? (
+        <Groupe titre={tr('stock.allerChercher')} action={<Bouton variante="texte" onClick={() => s.setCibles([])}>{tr('creerVinted.fermer')}</Bouton>} attrs={{ 'data-stock-cibles': s.cibles.length }}>
+          {s.cibles.map((k) => { const f = s.ficheDe(k); const ou = f && s.ouEst(f); return (
+            <Rangee key={k} vignette={<Vignette src={(f && f.photo) || ''} alt="" reduire/>} titre={(f && f.title) || ''} plaque={<Plaque numero={f ? f.numero : k}/>}
+              sousTitre={ou ? s.placeEnMots(ou) : tr('sr.reponse.pasRangee')} onClick={() => { if (f && ou) voir(f); }} attrs={{ 'data-aller-chercher': k }}/>); })}
+        </Groupe>) : null}
+
+      {/* (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») Tant que les annonces se lisent, le squelette SEUL : rien n'est
+          posé dessous (les statuts, les meubles, le segment arrivaient puis glissaient de 248 px quand le squelette partait). */}
+      {chercheVide && litStock ? <div data-stock-actuelles={s.nombres.etat} aria-busy="true" aria-label={tr('stock.jeLisAnnonces')}><Attente forme="rangees" n={A_RANGER_MONTRES} vignette={56} titre/></div> : null}
+      {chercheVide && !litStock ? <>
+        {/* (20 nov., lot arrivee-scan) Les ACHATS arrivés (pas encore d'article) : leur N° et leur case, un toucher. */}
+        {/* (1er déc., etagere-a-poster) Un nombre par statut, EN TÊTE : un toucher filtre l'étagère et la liste. */}
+        {s.lignes.length && !ordinateur ? <Statuts n={nStatuts} statut={statut} setStatut={setStatut}/> : null}
+        {/* (19 déc., stock-sans-vendus) Ce qui a bougé depuis la dernière visite (UNE ligne) ; les vendus encore là, avec SA case ; les ventes pas sûres. */}
+        {ordinateur ? <div className="ro-deux" data-ro-deux={aCote ? '' : undefined}><div className="ro-deux-vue">{vueStock}</div>{aCote ? <aside className="ro-deux-file">{file}</aside> : file}</div> : <>{file}{segment}{vueStock}</>}
       </> : null}
   </>);
   const feuilles = (<>
@@ -1137,7 +1149,8 @@ export default function StockV2({ s }) {
       <Seance key={seance ? seance.id : 'aucune'} s={s} seance={seance} ouverte={seanceOuverte && !!seance} fermer={fermerSeance}/>
   </>);
   if (!ordinateur) return <StockTelephoneV4 s={s} aRangerCles={aRangerCles} lireLigneDe={lireLigneDe} dansFiche={dansFiche} corps={corps} feuilles={feuilles}
-    setPlus={setPlus} liste={liste} setListe={setListe} mesMeubles={mesMeubles} setMesMeubles={setMesMeubles} ouvrirAssistant={() => setAssistant(true)}/>;
+    setPlus={setPlus} liste={liste} setListe={setListe} mesMeubles={mesMeubles} setMesMeubles={setMesMeubles} ouvrirAssistant={() => setAssistant(true)}
+    tailles={groupesP} ouvrirTaille={(t) => { s.setQ(''); setVue('articles'); setPointure(t); setListe(true); }}/>;
   return (
     <div className="sr-ecran sm-ecran" data-sr-ecran="" data-sr-vue={vue} data-sm-vue={zoom && vue === 'meubles' ? 'zoom' : vue}>
       {s.blocs.inventaire}{s.blocs.annuel}
@@ -1164,13 +1177,13 @@ export default function StockV2({ s }) {
 // statuts, arrivés, à ranger, à sortir, sortis, à écrire sur les cartons, plateformes, listes, outils) et « Mes meubles » (le réglage
 // des meubles en liste groupée : niveaux, cases, crochets, ordre, ajouter — les pages d'hier, `Personnaliser`, `ChoixForme`,
 // `LaPiece`). Les feuilles d'hier (séance « Déplacer », aide, assistant, installation…) restent montées. Aucun N° n'est écrit ici.
-function StockTelephoneV4({ s, aRangerCles, lireLigneDe, dansFiche, corps, feuilles, setPlus, liste, setListe, mesMeubles, setMesMeubles, ouvrirAssistant }) {
+function StockTelephoneV4({ s, aRangerCles, lireLigneDe, dansFiche, corps, feuilles, setPlus, liste, setListe, mesMeubles, setMesMeubles, ouvrirAssistant, tailles, ouvrirTaille }) {
   const [fiche, setFiche] = React.useState(null);
   const ouvrirFiche = (k) => { const f = s.ficheDe(k); if (!f) return; const l = { key: 'v4:' + k, cle: k, numero: f.numero, photo: f.photo || null, titre: f.title || '' }; setFiche(l); ouvrirLigne(lireLigneDe(l)); };
   return (
     <div className="sr-ecran sm-ecran" data-sr-ecran="" data-sm-v4="">
       {s.blocs.inventaire}{s.blocs.annuel}
-      <StockV4 s={s} aRangerCles={aRangerCles} nAffiche={s.nombres.enLigne} ouvrirFiche={ouvrirFiche} ouvrirPlus={() => setPlus(true)}/>
+      <StockV4 s={s} aRangerCles={aRangerCles} nAffiche={s.nombres.enLigne} ouvrirFiche={ouvrirFiche} ouvrirPlus={() => setPlus(true)} tailles={tailles} ouvrirTaille={ouvrirTaille}/>
       {fiche ? dansFiche(fiche) : null}
       <Feuille ouverte={liste} onFermer={() => setListe(false)} titre={tr('v4st.toutStock')} detente="pleine" className="sr-feuille sm-feuille" attrs={{ 'data-v4st-liste': '' }}>
         {liste ? <div className="sr-ecran sm-ecran" data-sr-ecran="">{corps}</div> : null}

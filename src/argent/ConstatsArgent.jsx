@@ -197,7 +197,7 @@ function CartePremierPrix({ C }) {
 function CarteAchatModele({ C }) {
   const P = C.achatModele;
   return (
-    <Carte id="cd-achat-modele" question={tr('argcd.amod.q')}
+    <Carte id="cd-achat-modele" sansRien={!P || !P.modeles.length} question={tr('argcd.amod.q')}
       chiffre={null}
       ligne={P ? tr('argcd.amod.ligne', { k: P.k, n: P.n }) : tr('argcd.pasSu')}
       pourquoi={<p>{tr('argcd.amod.pourquoi', { min: MIN_CAS })}</p>}>
@@ -222,7 +222,7 @@ function CarteParJour({ C }) {
 function CarteParCompte({ C }) {
   const P = C.parCompte;
   return (
-    <Carte id="cd-par-compte" question={tr('argcd.pc.q')}
+    <Carte id="cd-par-compte" sansRien={!P || !P.lignes.length} question={tr('argcd.pc.q')}
       chiffre={null}
       ligne={P ? tr('argcd.pc.ligne', { k: P.nPrix, n: P.n }) : tr('argcd.pc.pasSu')}
       pourquoi={<p>{tr('argcd.pc.pourquoi')}</p>}>

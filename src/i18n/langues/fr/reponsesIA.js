@@ -117,5 +117,5 @@ export default {
   "rac.mem.ton": "Ton appris de tes messages",
   "rac.mem.tonNeutre": "Ton neutre : pas encore assez de tes messages.",
   "iaEnLigne.offertes": {"one": "{n} annonce IA de test restante", "other": "{n} annonces IA de test restantes"},
-  "iaEnLigne.offertesPied": "Au-delà, et pour les réponses : Tout VRM",
+  "iaEnLigne.offertesPied": "Au-delà, et pour les réponses : Pro",
 };

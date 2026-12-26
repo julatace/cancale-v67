@@ -2,7 +2,7 @@
 // les FRICTIONS (où l'on perd le plus de monde), classées. Règle : src/admin/statsRegles.js (`etapesEntonnoir`, `entonnoir`).
 import React from 'react';
 import { tr, date as dateLoc } from '../../i18n/index.js';
-import { Lab } from '../../natif/v4.jsx';
+import { Mur, Cadre, BarresH } from '../cadres.jsx';
 import { entonnoir, etapesEntonnoir } from '../statsRegles.js';
 import { nb, pct, auMoins } from './commun.jsx';
 import { champ } from './sources.js';
@@ -14,27 +14,15 @@ export default function OngletEntonnoir({ src }) {
   const vis = champ(src.s, 'visites');
   return (
     <div data-adst-onglet-contenu="entonnoir">
-      <ol className="n-adst-entonnoir" data-adst-entonnoir="" aria-busy={lecture ? 'true' : undefined}>
-        {r.etapes.map((e, k) => (
-          <li key={e.cle} className="n-adst-etape" data-adst-etape={e.cle} data-n={e.n == null ? '' : e.n}>
-            <span className="n-adst-etape-l">{tr('adst.f.' + e.cle)}</span>
-            <span className="n-adst-etape-t" aria-hidden="true"><i style={{ width: (e.partDuDebut == null ? 0 : Math.max(e.n > 0 ? 2 : 0, Math.min(100, e.partDuDebut))) + '%' }}/></span>
-            <b className="n-adst-etape-v">{e.n == null ? '—' : auMoins(nb(e.n), !!etapes[k].auMoins)}</b>
-            <small className="n-adst-etape-s">{e.tauxPassage == null ? '\u00a0' : tr('adst.f.passent', { p: pct(e.tauxPassage) })}</small>
-          </li>
-        ))}
-      </ol>
-      {vis && vis.depuis ? <p className="n-adst-note">{tr('adst.f.depuis', { date: dateLoc(vis.depuis + 'T12:00:00Z', { day: 'numeric', month: 'long' }) })}</p> : null}
-      <Lab>{tr('adst.f.frictions')}</Lab>
-      {r.frictions.length ? (
-        <ol className="n-adst-frictions" data-adst-frictions={r.frictions.length}>
-          {r.frictions.map((f, k) => (
-            <li key={f.vers} data-adst-friction={f.vers} data-rang={k + 1}>
-              <b>{k + 1}</b><span>{tr('adst.f.perte', { de: tr('adst.f.' + f.de), vers: tr('adst.f.' + f.vers) })}</span><b>{tr('adst.f.perdus', { n: nb(f.perte) })}</b>
-            </li>
-          ))}
-        </ol>
-      ) : <p className="n-adst-vide">{lecture ? '\u00a0' : tr('adst.f.pasDeFriction')}</p>}
+      <Mur>
+        <Cadre titre={tr('adst.o.entonnoir')} aide={vis && vis.depuis ? tr('adst.f.depuis', { date: dateLoc(vis.depuis + 'T12:00:00Z', { day: 'numeric', month: 'long' }) }) : null}>
+          <BarresH max={100} attrs={{ 'data-adst-entonnoir': '', 'aria-busy': lecture ? 'true' : undefined }} lignes={r.etapes.map((e, k) => ({ cle: e.cle, libelle: tr('adst.f.' + e.cle), n: e.partDuDebut == null ? 0 : e.partDuDebut,
+            valeur: (e.n == null ? '—' : auMoins(nb(e.n), !!etapes[k].auMoins)) + (e.tauxPassage == null ? '' : ' · ' + pct(e.tauxPassage)), attrs: { 'data-adst-etape': e.cle, 'data-n': e.n == null ? '' : e.n } }))}/>
+        </Cadre>
+        <Cadre titre={tr('ad.pertes')} aide={tr('adst.f.frictions')}>
+          <BarresH vide={lecture ? '\u00a0' : tr('adst.f.pasDeFriction')} attrs={{ 'data-adst-frictions': r.frictions.length }} lignes={r.frictions.map((f, k) => ({ cle: f.vers, libelle: tr('adst.f.perte', { de: tr('adst.f.' + f.de), vers: tr('adst.f.' + f.vers) }), n: f.perte, valeur: tr('adst.f.perdus', { n: nb(f.perte) }), attrs: { 'data-adst-friction': f.vers, 'data-rang': k + 1 } }))}/>
+        </Cadre>
+      </Mur>
     </div>
   );
 }

@@ -208,7 +208,7 @@ export default {
   "ebt.evidentes.desc": "Nur von eBay vorgeschlagene Werte. Nichts bereits Ausgefülltes wird ersetzt.",
   "ebt.evidentes.ok": "Vervollständigen",
   "ebt.evidentes.groupe": "Mit einem Tippen vervollständigen",
-  "ebt.evidentes.pied": "Artikelmerkmale, für die eBay nur einen Wert vorschlägt.",
+  "ebt.evidentes.pied": "Nur ein Wert von eBay vorgeschlagen",
   "ebt.evidentes.bouton": {"one": "{n} Angebot vervollständigen", "other": "{n} Angebote vervollständigen"},
   "ebt.evidentes.resultat": "{n} von {total} erledigt, bei eBay nachgelesen",
   "ebt.diag.titre": "Warum es nicht gesehen wird",

@@ -59,7 +59,10 @@ export const RJ_AUTO_ISSUES = ['acceptee', 'refusee', 'faite'];
 export const RJ_POURQUOI = ['plancher', 'paliers', 'seuil', 'regle', 'ailleurs', 'ailleurs_annulee', 'atelier', 'stock', 'cycle', 'favori_lance', 'favori_auto'];
 export const RJ_AUTO_MSG = ['envoye', 'engagee', 'passu', 'pas_parti', 'tonmsg'];
 // Ce que le robot dit à voix haute (les arrêts et leurs levées ; depuis le 20 déc., ce qu'il a fait SEUL et pourquoi).
-export const RJ_PARLE = ['pause', 'prudence', 'verification', 'moderation', 'deconnecte', 'verif_passee', 'arret', 'reprise', 'restreint', 'plafond', 'plafond_jour', 'auto', 'coupee', 'sante'];
+// 26 déc. (Julien : « il dit beaucoup de la merde ») : à voix haute, SEULEMENT ce qui attend un geste de lui (vérification, compte
+//   déconnecté ou restreint, fonction arrêtée, bilan de santé) et ce que VRM a fait SEUL. Une pause ou une limite « reprend seule »,
+//   « Tout arrêté (ton choix) » vient de lui : tout ça se lit dans la fiche, plus à voix haute.
+export const RJ_PARLE = ['verification', 'moderation', 'deconnecte', 'restreint', 'auto', 'coupee', 'sante'];
 const rjEnt = (x) => { const n = Number(x); return Number.isSafeInteger(n) && n >= 0 ? n : null; };
 const rjMs = (x) => { const n = Number(x); return Number.isFinite(n) && n > 1e12 && n < 1e13 ? Math.round(n) : null; };
 const rjNum = (x) => (/^[A-Za-z]{0,3}\d{1,7}$/.test(String(x == null ? '' : x)) ? String(x) : '');
@@ -157,7 +160,13 @@ export function rjNoter(journal, ev, maintenant, id) {
   }
   return { journal: [f, ...l].slice(0, RJ_MAX), fait: f, neuf: true };
 }
-export const rjParle = (e) => !!e && RJ_PARLE.includes(e.k);
+export const rjParle = (e) => {
+  if (!e || !RJ_PARLE.includes(e.k)) return false;
+  const v = e.v || {};
+  if (e.k === 'coupee') return v.r === 'forme';                       // coupée par VRM : « ça revient seul », rien à faire
+  if (e.k === 'auto') return !['favori', 'lot'].includes(v.s) && v.pq !== 'atelier';   // lancé par lui : la série et le retour le disent déjà
+  return true;
+};
 // 16 déc. (revue #2128) : la raison d'un refus, de la MÊME source que la pause. Pendant une pause posée par Vinted (429/403),
 // rien ne peut partir : un refus y est dit « pause Vinted », jamais « limite de l'heure » (le compteur de l'heure peut être à 0).
 // Les raisons qui ne dépendent pas de la pause (son geste, un arrêt, une vérification, le compte de l'onglet) restent les siennes.

@@ -19,7 +19,7 @@ export default {
   "kops.lecteur.personne": "No extension is reading Kops right now",
   "kops.lecteur.dernier": "Last sign at {quand}",
   "kops.petite.installer": "Install VRM Kops",
-  "kops.petite.pourquoi": "It copies everything Kops shows, to send it",
+  "kops.petite.pourquoi": "Copies what Kops shows",
   "kseul.etiq": "Kops · purchases",
   "kseul.etiqVtools": "VTools · purchases",
   "kseul.etiqSouk": "Souk · purchases",

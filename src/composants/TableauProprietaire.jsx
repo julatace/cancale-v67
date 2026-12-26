@@ -14,6 +14,8 @@ import { tr, localeCourante } from '../i18n/index.js';
 import { lazySur } from '../chargementSur.js';
 import { useLangue } from '../i18n/react.js';
 import { AdminComptes } from './AdminComptes.jsx';
+import { Segmente } from '../natif/index.js';
+import { Mur, Cadre, Chiffres, Serie, BarresH, Lignes, Table } from '../admin/cadres.jsx';   // (26 déc.) des cadres, des chiffres, des graphiques
 import { BlocErreursDuJour } from '../admin/BlocErreursDuJour.jsx';   // (24 déc., props 49-50) « Erreurs du jour » : en tête, propriétaire seul (la route refuse tout autre compte)
 import { BlocVinted } from '../admin/BlocVinted.jsx';   // (22 déc.) « Vinted a changé ? » : en tête, propriétaire seul (la route refuse tout autre compte)
 import { BlocEmailsIa } from '../admin/BlocEmailsIa.jsx';
@@ -46,18 +48,19 @@ const jourLong = (j) => { try { return new Date(j + 'T12:00:00Z').toLocaleDateSt
 const dateHeure = (iso) => { try { return new Date(iso).toLocaleString(localeCourante(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
 const pasSu = (raisons, cle) => { const r = (raisons || {})[cle]; return tr('tp.pasSu', { raison: tr(RAISONS.includes(r) ? 'tp.raison.' + r : 'tp.raison.pasLu') }); };
 
-function Tuile({ cle, lib, valeur, sous, alerte = false }) {
-  const inconnu = valeur == null;
+// Une case de chiffres (src/admin/cadres.jsx) : la valeur, sa précision courte ; « — » et sa raison quand ce n'est pas lu.
+const tuile = (cle, libelle, valeur, sous, plus = null) => ({ cle, libelle, valeur: valeur == null ? null : valeur, sous: sous || '', attrs: { 'data-pilotage-tuile': cle, 'data-valeur': valeur == null ? '' : String(valeur), title: sous || undefined }, ...(plus || {}) });
+const jourAxe = (x) => jourCourt(x.cle);
+// Une courbe dans son cadre : des points { jour, n } ; moins de deux points ⇒ la raison, jamais une ligne inventée.
+export function CadreCourbe({ cle, titre, points, valeur, couv = '', format = nombre, vide, forme = 'aire', taille = 1, aide = null, tuileCle = '', tuileValeur = '' }) {
+  const L = Array.isArray(points) ? points : [];
   return (
-    <div style={S.carte} data-pilotage-tuile={cle} data-valeur={inconnu ? '' : String(valeur)}>
-      <p style={S.lib}>{lib}</p>
-      <p style={{ ...S.chiffre, color: inconnu ? 'var(--vrm-muted)' : 'var(--vrm-ink)' }}>{inconnu ? '—' : valeur}</p>
-      {sous ? <p style={{ ...S.muet, color: alerte ? 'var(--vrm-warn)' : 'var(--vrm-muted)' }}>{alerte ? <span aria-hidden="true">● </span> : null}{sous}</p> : null}
-    </div>
+    <Cadre titre={titre} valeur={valeur} couv={couv} taille={taille} aide={aide} attrs={{ 'data-pilotage-courbe': cle, 'data-points': L.length, 'data-pilotage-tuile': tuileCle || undefined, 'data-valeur': tuileCle ? tuileValeur : undefined }}>
+      {L.length > 1 ? <Serie forme={forme} serie={L.map((p) => ({ cle: p.jour, n: p.n }))} titre={titre} etiquette={jourAxe} format={format}/> : <p className="ad-vide">{vide}</p>}
+    </Cadre>
   );
 }
 
-// Une courbe, une série. `points` : [{ jour, n }] ; `format(n)` pour la valeur.
 export function Courbe({ cle, titre, points, format = nombre, vide }) {
   useLangue();
   const n = Array.isArray(points) ? points.length : 0;
@@ -131,6 +134,7 @@ export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'func
   useLangue();
   const [d, setD] = React.useState(undefined);
   const [raison, setRaison] = React.useState('');
+  const [vue, poserVue] = React.useState('essentiel');   // (26 déc.) l'essentiel d'abord, le détail à un toucher ; tout reste monté
   const lire = React.useCallback(async () => {
     setD(undefined);
     try {
@@ -155,15 +159,6 @@ export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'func
           <p style={S.muet}>{tr('tp.sous')}</p>
         </header>
       )}
-      {/* (24 déc., props 49-50) « Erreurs du jour » EN TÊTE : les erreurs des clients par cause et les e-mails du jour / 300. */}
-      <BlocErreursDuJour entetes={entetes} fetcher={fetcher}/>
-      {/* (22 déc.) « Vinted a changé ? » EN TÊTE : « Tout est normal » ou les changements en cours (api/_lib/admin-vinted.js). */}
-      <BlocVinted entetes={entetes} fetcher={fetcher}/>
-      {/* (22 déc., lot emails-ia) « E-mails à mieux lire » : ce que les règles n'ont pas su lire, le plus fréquent d'abord. */}
-      <BlocEmailsIa entetes={entetes} fetcher={fetcher}/>
-      {/* (22 déc., lot ia-banc-prod) « Tester l’IA » : verdict PRÊT / PAS PRÊT par modèle ; l’IA en ligne s’ouvre aux clients après un PRÊT. */}
-      <BlocBancIa entetes={entetes} fetcher={fetcher}/>
-      <React.Suspense fallback={null}><BlocExtension entetes={entetes} fetcher={fetcher}/></React.Suspense>
       {/* (22 déc.) Pilotage et Technique et statistiques, joignables d'ici (deux rubriques voisines de Paramètres). */}
       {ouvrirReglage ? (
         <nav aria-label={tr('vig.aller')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }} data-adm-aller="">
@@ -174,8 +169,26 @@ export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'func
       ) : null}
     </>
   );
-  if (d === undefined) return <div data-pilotage="lecture">{tete}<p style={{ ...S.muet, marginTop: 12 }}>{tr('tp.lecture')}</p></div>;
-  if (d === null) return <div data-pilotage="pas-su">{tete}{PanneEl ? <PanneEl quoi={tr('tp.titre')} raison={raison} onReessayer={lire}/> : <p style={S.muet}>{tr('tp.pasSuInstant')} {raison} <button type="button" className="vrm-lien-action" onClick={lire}>{tr('tp.reessayer')}</button></p>}</div>;
+  // « Aujourd'hui » : les erreurs, Vinted, les e-mails, l'IA, l'extension — montés dès la lecture, à la même place dans les trois états.
+  const blocs = (
+    <div hidden={vue !== 'jour'} data-pilotage-vue="jour"><Mur>
+      {/* (24 déc., props 49-50) « Erreurs du jour » EN TÊTE : les erreurs des clients par cause et les e-mails du jour / 300. */}
+      <BlocErreursDuJour entetes={entetes} fetcher={fetcher}/>
+      {/* (22 déc.) « Vinted a changé ? » EN TÊTE : « Tout est normal » ou les changements en cours (api/_lib/admin-vinted.js). */}
+      <BlocVinted entetes={entetes} fetcher={fetcher}/>
+      {/* (22 déc., lot emails-ia) « E-mails à mieux lire » : ce que les règles n'ont pas su lire, le plus fréquent d'abord. */}
+      <BlocEmailsIa entetes={entetes} fetcher={fetcher}/>
+      {/* (22 déc., lot ia-banc-prod) « Tester l’IA » : verdict PRÊT / PAS PRÊT par modèle ; l’IA en ligne s’ouvre aux clients après un PRÊT. */}
+      <BlocBancIa entetes={entetes} fetcher={fetcher}/>
+      <React.Suspense fallback={null}><BlocExtension entetes={entetes} fetcher={fetcher}/></React.Suspense>
+    </Mur></div>
+  );
+  const onglets = (
+    <Segmente forme="pilules" libelle={tr('tp.titre')} valeur={vue} onChange={poserVue}
+      options={['essentiel', 'jour', 'comptes', 'activite', 'avis'].map((k) => ({ cle: k, libelle: tr('ad.p.' + k), attrs: { 'data-pilotage-onglet': k } }))}/>
+  );
+  if (d === undefined) return <div className="ad-pilotage" data-pilotage="lecture">{tete}{onglets}{blocs}{vue === 'jour' ? null : <p style={{ ...S.muet, marginTop: 12 }}>{tr('tp.lecture')}</p>}</div>;
+  if (d === null) return <div className="ad-pilotage" data-pilotage="pas-su">{tete}{onglets}{blocs}{PanneEl ? <PanneEl quoi={tr('tp.titre')} raison={raison} onReessayer={lire}/> : <p style={S.muet}>{tr('tp.pasSuInstant')} {raison} <button type="button" className="vrm-lien-action" onClick={lire}>{tr('tp.reessayer')}</button></p>}</div>;
 
   const R = d.raisons || {};
   const ins = d.inscrits, act = d.actifs, ab = d.abonnes, es = d.essais, rev = d.revenus || {}, des = d.desabonnements, inc = d.incidents, pl = d.plantages, sat = d.satisfaction, h = d.historique, mv = d.mouvements;
@@ -186,121 +199,87 @@ export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'func
     : rev.etat === 'base' ? [tr('tp.rev.auMoins'), tr('tp.rev.base.' + (rev.pourquoi === 'stripe-muet' ? 'muet' : 'absent')), tr('tp.rev.abonnements', { n: rev.abonnements }), rev.sansPlan ? tr('tp.rev.sansPlan', { n: rev.sansPlan }) : '', rev.modeTest ? tr('tp.rev.testEcartes', { n: rev.modeTest }) : ''].filter(Boolean).join(' · ')
     : [tr('tp.rev.abonnements', { n: rev.abonnements }), rev.modeTest ? tr('tp.rev.modeTest') : '', rev.avecRemise ? tr('tp.rev.remise', { n: rev.avecRemise }) : '', rev.ecartes ? tr('tp.rev.ecartes', { n: rev.ecartes }) : ''].filter(Boolean).join(' · ');
   const depuis = h && h.depuis ? tr('tp.depuis', { jour: jourLong(h.depuis) }) : tr('tp.depuisAujourdhui');
-  const mvSous = (bloc) => (mv ? tr('tp.surSept', { n: mv[bloc].j7 }) : pasSu(R, 'mouvements'));
+
+  const quand = tr('tp.luLe', { quand: dateHeure(d.at) });
+  const plans = ab && Array.isArray(ab.parPlan) ? [...ab.parPlan].sort((x, y) => y.n - x.n) : null;
+  const nomPlan = (k) => (['extension', 'pro', 'illimite', 'gratuit'].includes(k) ? tr('offres.nom.' + k) : k === 'solo' ? tr('adst.vue.offre.solo') : k);
+  const incidents = !inc ? pasSu(R, 'incidents')
+    : inc.ouverts.length ? inc.ouverts.map((o) => tr('tp.incidentDepuis', { quoi: composant(o.composant), quand: dateHeure(o.debut) })).join(' · ')
+    : inc.sondesArretees ? tr('tp.sondesArretees')
+    : [tr('tp.fermes30', { n: inc.fermes30 }), inc.dernier ? tr('tp.dernier', { quoi: composant(inc.dernier.composant), min: inc.dernier.dureeMin || '?' }) : ''].filter(Boolean).join(' · ');
+  const plantages = pl ? (pl.n ? [tr('tp.sortes', { n: pl.types }), pl.tombes ? tr('tp.tombes', { n: pl.tombes }) : '', tr('tp.detailSecurite')].filter(Boolean).join(' · ') : tr('tp.aucunPlantage')) : pasSu(R, 'plantages');
 
   return (
-    <div data-pilotage="lu" data-pilotage-at={d.at}>
+    <div className="ad-pilotage" data-pilotage="lu" data-pilotage-at={d.at}>
       {tete}
-      <p style={{ ...S.muet, marginTop: 2 }}>{tr('tp.luLe', { quand: dateHeure(d.at) })} · <button type="button" data-pilotage-relire="" onClick={lire} style={{ minHeight: 44, padding: '0 4px', background: 'none', border: 0, color: 'var(--vrm-accent)', fontSize: 13, cursor: 'pointer' }}>{tr('tp.relire')}</button></p>
+      <div className="ad-barre">{onglets}<button type="button" className="ad-bouton" data-pilotage-relire="" title={quand} onClick={lire}>{tr('tp.relire')}</button></div>
+      {blocs}
+
+      <div hidden={vue !== 'essentiel'} data-pilotage-vue="essentiel">
+        <Mur>
+          <Chiffres cases={[
+            tuile('revenus', tr('adst.a.mensuel'), revValeur, rev.etat === 'base' ? tr('tp.rev.auMoins') : revLue ? '' : revSous, { fort: true, attrs: { 'data-pilotage-tuile': 'revenus', 'data-valeur': revValeur == null ? '' : String(revValeur), title: revSous } }),
+            tuile('abonnes', tr('tp.abonnes'), ab ? nombre(ab.total) : null, ab ? (ab.impayes ? tr('tp.impayes', { n: ab.impayes }) : '') : pasSu(R, 'abonnes')),
+            tuile('essais', tr('tp.essais'), es ? nombre(es.enCours) : null, es ? '' : pasSu(R, 'essais')),
+            tuile('inscrits-30', tr('tp.inscrits30'), ins ? nombre(ins.nouveaux30) : null, ins ? '' : pasSu(R, 'inscrits')),
+            tuile('actifs7', tr('tp.actifs7'), act ? nombre(act.j7) : null, act ? (ins ? tr('tp.surInscrits', { n: nombre(ins.total) }) : '') : pasSu(R, 'actifs')),
+            tuile('actifs30', tr('tp.actifs30'), act ? nombre(act.j30) : null, act ? '' : pasSu(R, 'actifs')),
+          ]}/>
+          <CadreCourbe cle="inscrits" tuileCle="inscrits" tuileValeur={ins ? nombre(ins.total) : ''} taille={2} titre={tr('tp.inscrits')} valeur={ins ? nombre(ins.total) : null} points={ins ? ins.courbe : []} vide={pasSu(R, 'inscrits')}/>
+          <Cadre titre={tr('ad.p.offres')} taille="petit" attrs={{ 'data-pilotage-plans': plans ? plans.length : '' }}>
+            {plans ? <BarresH lignes={plans.map((p) => ({ cle: p.plan, libelle: nomPlan(p.plan), n: p.n }))}/> : <p className="ad-vide">{pasSu(R, 'abonnes')}</p>}
+            <Lignes lignes={[tuile('conversion', tr('tp.conversion'), es && es.taux != null ? pourcent(es.taux) + (es.finis ? ' · ' + nombre(es.convertis) + ' / ' + nombre(es.finis) : '') : null, es ? '' : pasSu(R, 'essais')), tuile('partiront', tr('ad.p.partiront'), ab ? nombre(ab.resiliationsProgrammees || 0) : null, ''), tuile('desabonnements', tr('tp.desabMois'), des ? nombre(des.n) : null, des ? '' : pasSu(R, 'desabonnements'))]}/>
+          </Cadre>
+          <CadreCourbe cle="passages" tuileCle="passages" tuileValeur={mv ? nombre(mv.passages.j30) : ''} forme="colonnes" titre={tr('tp.courbe.passages')} valeur={mv ? nombre(mv.passages.j30) : null} couv={mv ? tr('ad.p.plus7', { n: nombre(mv.passages.j7) }) : ''} points={mv ? mv.passages.courbe : []} vide={pasSu(R, 'mouvements')}/>
+          <CadreCourbe cle="departs" tuileCle="departs" tuileValeur={mv ? nombre(mv.departs.j30) : ''} forme="colonnes" titre={tr('tp.courbe.departs')} valeur={mv ? nombre(mv.departs.j30) : null} couv={mv ? tr('ad.p.plus7', { n: nombre(mv.departs.j7) }) : ''} points={mv ? mv.departs.courbe : []} vide={pasSu(R, 'mouvements')}/>
+          <CadreCourbe cle="actifs7" aide={tr('tp.actifsQuoi')} titre={tr('tp.actifs7')} points={h ? h.actifs7 : []} vide={h ? depuis : pasSu(R, 'historique')}/>
+          <CadreCourbe cle="abonnes" titre={tr('tp.abonnes')} points={h ? h.abonnes : []} vide={h ? depuis : pasSu(R, 'historique')}/>
+          {rev.etat === 'ok' || (h && h.mensuelCentimes && h.mensuelCentimes.length) ? <CadreCourbe cle="revenus" taille="plein" titre={tr('adst.a.mensuel')} points={h && h.mensuelCentimes ? h.mensuelCentimes.map((x) => ({ jour: x.jour, n: x.n / 100 })) : []} format={(v) => euros(Math.round(v * 100))} vide={h ? depuis : pasSu(R, 'historique')}/> : null}
+          <Chiffres cases={[
+            tuile('inscrits-jour', tr('tp.inscritsJour'), ins && ins.aujourdhui != null ? nombre(ins.aujourdhui) : null, ins ? '' : pasSu(R, 'inscrits')),
+            tuile('inscrits-7', tr('tp.inscrits7'), ins && ins.j7 != null ? nombre(ins.j7) : null, ins ? '' : pasSu(R, 'inscrits')),
+          ]}/>
+        </Mur>
+      </div>
+
+      <div hidden={vue !== 'jour'}>
+        <Mur>
+          <Chiffres cases={[
+            tuile('incidents', tr('tp.incidents'), inc ? nombre(inc.ouverts.length) : null, incidents, { fort: !!(inc && inc.ouverts.length) }),
+            tuile('plantages', tr('tp.plantages'), pl ? nombre(pl.n) : null, plantages, { fort: !!(pl && pl.tombes) }),
+          ]}/>
+        </Mur>
+        <ErreursRecentes entetes={entetes} fetcher={fetcher}/>
+      </div>
 
       {/* (5 déc., Administration lot 1) la liste des comptes et la santé : sa propre lecture, la même porte serveur. */}
-      <AdminComptes entetes={entetes} fetcher={fetcher}/>
-      <React.Suspense fallback={<p style={{ ...S.muet, marginTop: 24 }} data-adm3-etat="chargement">{tr('tp.lecture')}</p>}>
-        <AdminActivite entetes={entetes} fetcher={fetcher}/>
-      </React.Suspense>
-
-      <h3 style={S.titre}>{tr('tp.g.vendeurs')}</h3>
-      <div style={S.grille}>
-        <Tuile cle="inscrits" lib={tr('tp.inscrits')} valeur={ins ? nombre(ins.total) : null} sous={ins ? null : pasSu(R, 'inscrits')}/>
-        <Tuile cle="inscrits-jour" lib={tr('tp.inscritsJour')} valeur={ins && ins.aujourdhui != null ? nombre(ins.aujourdhui) : null} sous={ins ? null : pasSu(R, 'inscrits')}/>
-        <Tuile cle="inscrits-7" lib={tr('tp.inscrits7')} valeur={ins && ins.j7 != null ? nombre(ins.j7) : null} sous={ins ? null : pasSu(R, 'inscrits')}/>
-        <Tuile cle="inscrits-30" lib={tr('tp.inscrits30')} valeur={ins ? nombre(ins.nouveaux30) : null} sous={ins ? null : pasSu(R, 'inscrits')}/>
-        <Tuile cle="actifs7" lib={tr('tp.actifs7')} valeur={act ? nombre(act.j7) : null} sous={act ? (ins ? tr('tp.surInscrits', { n: nombre(ins.total) }) : null) : pasSu(R, 'actifs')}/>
-        <Tuile cle="actifs30" lib={tr('tp.actifs30')} valeur={act ? nombre(act.j30) : null} sous={act ? tr('tp.actifsQuoi') : pasSu(R, 'actifs')}/>
+      <div hidden={vue !== 'comptes'} data-pilotage-vue="comptes"><AdminComptes entetes={entetes} fetcher={fetcher}/></div>
+      <div hidden={vue !== 'activite'} data-pilotage-vue="activite">
+        <React.Suspense fallback={<p style={{ ...S.muet, marginTop: 24 }} data-adm3-etat="chargement">{tr('tp.lecture')}</p>}><AdminActivite entetes={entetes} fetcher={fetcher}/></React.Suspense>
       </div>
 
-      <h3 style={S.titre}>{tr('tp.g.abonnements')}</h3>
-      <div style={S.grille}>
-        <Tuile cle="revenus" lib={tr('tp.revenus')} valeur={revValeur} sous={revSous}/>
-        <Tuile cle="essais" lib={tr('tp.essais')} valeur={es ? nombre(es.enCours) : null} sous={es ? null : pasSu(R, 'essais')}/>
-        <Tuile cle="passages" lib={tr('tp.passages')} valeur={mv ? nombre(mv.passages.j30) : null} sous={mvSous('passages')}/>
-        <Tuile cle="departs" lib={tr('tp.departs')} valeur={mv ? nombre(mv.departs.j30) : null} sous={mvSous('departs')}/>
-        <Tuile cle="conversion" lib={tr('tp.conversion')} valeur={es && es.taux != null ? pourcent(es.taux) : null}
-          sous={!es ? pasSu(R, 'essais') : es.finis ? tr('tp.conversionSur', { n: es.finis, c: nombre(es.convertis) }) : tr('tp.conversionAucun')}/>
-        <Tuile cle="abonnes" lib={tr('tp.abonnes')} valeur={ab ? nombre(ab.total) : null} alerte={!!(ab && ab.impayes)}
-          sous={ab ? [ab.impayes ? tr('tp.impayes', { n: ab.impayes }) : '', ab.resiliationsProgrammees ? tr('tp.partiront', { n: ab.resiliationsProgrammees }) : ''].filter(Boolean).join(' · ') || tr('tp.aucunImpaye') : pasSu(R, 'abonnes')}/>
-        <Tuile cle="desabonnements" lib={tr('tp.desabMois')} valeur={des ? nombre(des.n) : null} sous={des ? tr(des.source === 'stripe' ? 'tp.luStripe' : 'tp.luVrm') : pasSu(R, 'desabonnements')}/>
+      <div hidden={vue !== 'avis'} data-pilotage-vue="avis">
+        <Mur>
+          <Cadre titre={tr('tp.g.satisfaction')} valeur={sat && sat.moyenne != null ? `${new Intl.NumberFormat(localeCourante()).format(sat.moyenne)} / 5` : null} couv={sat ? (sat.n ? tr('tp.sat.reponses', { n: sat.n }) : tr('tp.sat.aucune')) : pasSu(R, 'satisfaction')} aide={tr('tp.sat.question')}
+            attrs={{ 'data-pilotage-satisfaction': sat ? sat.n : 'pas-su', 'data-moyenne': sat && sat.moyenne != null ? sat.moyenne : '' }}>
+            {sat && sat.n ? <BarresH attrs={{ 'data-pilotage-repartition': sat.repartition.join(',') }} lignes={[5, 4, 3, 2, 1].map((note) => ({ cle: String(note), libelle: note + ' / 5', n: sat.repartition[note - 1] || 0 }))}/> : null}
+          </Cadre>
+          <Cadre titre={tr('ad.p.mots')}>
+            {sat && sat.commentaires && sat.commentaires.length ? (
+              <ul className="ad-mots" data-pilotage-commentaires={sat.commentaires.length}>
+                {sat.commentaires.map((c, k) => <li key={(c.jour || '') + k}><p>« {c.mot} »</p><small>{c.note} / 5{c.jour ? ` · ${jourCourt(c.jour)}` : ''}</small></li>)}
+              </ul>
+            ) : <p className="ad-vide">{tr('tp.sat.aucune')}</p>}
+          </Cadre>
+          <Cadre taille="plein" titre={tr('tp.g.usage')} valeur={d.usage && d.usage.octetsTotal != null ? mo(d.usage.octetsTotal) : null} couv={d.usage ? (d.usage.vendeurs == null ? '' : tr('ad.vendeurs', { n: nombre(d.usage.vendeurs) })) : pasSu(R, 'usage')}
+            attrs={{ 'data-pilotage-usage': d.usage ? d.usage.lignes.length : 'pas-su', 'data-usage-vendeurs': d.usage && d.usage.vendeurs != null ? d.usage.vendeurs : '' }}>
+            {d.usage && d.usage.lignes.length ? <Table libelle={tr('tp.g.usage')} limite={10} tetes={['tp.usage.vendeur', 'tp.usage.lignes', 'tp.usage.stocke', 'tp.usage.part'].map((t) => tr(t))}
+              lignes={d.usage.lignes.map((u) => ({ cle: u.vendeur, titre: u.vendeur, attrs: { 'data-usage-ligne': u.vendeur, 'data-usage-octets': u.octets == null ? '' : u.octets },
+                c: [u.vendeur, u.lignes == null ? '—' : nombre(u.lignes), u.octets == null ? '—' : mo(u.octets), u.octets == null || !d.usage.octetsTotal ? '—' : `${Math.round((u.octets / d.usage.octetsTotal) * 100)} %`] }))}/>
+              : d.usage ? <p className="ad-vide">{tr('tp.usage.aucun')}</p> : null}
+          </Cadre>
+        </Mur>
       </div>
-      {ab && Array.isArray(ab.parPlan) && ab.parPlan.length ? (
-        <ul style={{ listStyle: 'none', padding: 0, margin: '10px 0 0', ...S.carte }} data-pilotage-plans={ab.parPlan.length}>
-          {ab.parPlan.map((p, k) => <li key={p.plan} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '6px 0', borderTop: k ? '.5px solid var(--vrm-line)' : 0, fontSize: 15, color: 'var(--vrm-ink)' }}><span style={{ overflowWrap: 'anywhere' }}>{p.plan}</span><b style={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{nombre(p.n)}</b></li>)}
-        </ul>
-      ) : null}
-
-      <h3 style={S.titre}>{tr('tp.g.courbes')}</h3>
-      <div style={{ ...S.grille, gridTemplateColumns: 'repeat(auto-fill,minmax(260px,1fr))' }}>
-        <Courbe cle="inscrits" titre={tr('tp.inscrits')} points={ins ? ins.courbe : []} vide={pasSu(R, 'inscrits')}/>
-        <Courbe cle="passages" titre={tr('tp.courbe.passages')} points={mv ? mv.passages.courbe : []} vide={pasSu(R, 'mouvements')}/>
-        <Courbe cle="departs" titre={tr('tp.courbe.departs')} points={mv ? mv.departs.courbe : []} vide={pasSu(R, 'mouvements')}/>
-        <Courbe cle="actifs7" titre={tr('tp.actifs7')} points={h ? h.actifs7 : []} vide={h ? depuis : pasSu(R, 'historique')}/>
-        <Courbe cle="abonnes" titre={tr('tp.abonnes')} points={h ? h.abonnes : []} vide={h ? depuis : pasSu(R, 'historique')}/>
-        {rev.etat === 'ok' || (h && h.mensuelCentimes && h.mensuelCentimes.length) ? <Courbe cle="revenus" titre={tr('tp.revenus')} points={h ? h.mensuelCentimes : []} format={euros} vide={h ? depuis : pasSu(R, 'historique')}/> : null}
-      </div>
-
-      <h3 style={S.titre}>{tr('tp.g.fiabilite')}</h3>
-      <div style={S.grille}>
-        <Tuile cle="incidents" lib={tr('tp.incidents')} valeur={inc ? nombre(inc.ouverts.length) : null} alerte={!!(inc && inc.ouverts.length)}
-          sous={!inc ? pasSu(R, 'incidents')
-            : inc.ouverts.length ? inc.ouverts.map((o) => tr('tp.incidentDepuis', { quoi: composant(o.composant), quand: dateHeure(o.debut) })).join(' · ')
-            : inc.sondesArretees ? tr('tp.sondesArretees')
-            : [tr('tp.fermes30', { n: inc.fermes30 }), inc.dernier ? tr('tp.dernier', { quoi: composant(inc.dernier.composant), min: inc.dernier.dureeMin || '?' }) : ''].filter(Boolean).join(' · ')}/>
-        <Tuile cle="plantages" lib={tr('tp.plantages')} valeur={pl ? nombre(pl.n) : null} alerte={!!(pl && pl.tombes)}
-          sous={pl ? (pl.n ? [tr('tp.sortes', { n: pl.types }), pl.tombes ? tr('tp.tombes', { n: pl.tombes }) : '', tr('tp.detailSecurite')].filter(Boolean).join(' · ') : tr('tp.aucunPlantage')) : pasSu(R, 'plantages')}/>
-      </div>
-      <ErreursRecentes entetes={entetes} fetcher={fetcher}/>
-
-      <h3 style={S.titre}>{tr('tp.g.usage')}</h3>
-      {!d.usage ? <p style={S.muet} data-pilotage-usage="pas-su">— {pasSu(R, 'usage')}</p> : (
-        <div style={S.carte} data-pilotage-usage={d.usage.lignes.length} data-usage-vendeurs={d.usage.vendeurs == null ? '' : d.usage.vendeurs}>
-          <p style={S.lib}>{tr('tp.usage.tete', { n: d.usage.vendeurs == null ? '—' : nombre(d.usage.vendeurs), total: d.usage.octetsTotal == null ? '—' : mo(d.usage.octetsTotal) })}</p>
-          {d.usage.lignes.length ? (
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 15, fontVariantNumeric: 'tabular-nums', marginTop: 6 }}>
-              <thead><tr>{['tp.usage.vendeur', 'tp.usage.lignes', 'tp.usage.stocke', 'tp.usage.part'].map((t, k) => <th key={t} style={{ textAlign: k ? 'right' : 'left', fontWeight: 600, color: 'var(--vrm-muted)', padding: '4px 0' }}>{tr(t)}</th>)}</tr></thead>
-              <tbody>{d.usage.lignes.map((u) => (
-                <tr key={u.vendeur} data-usage-ligne={u.vendeur} data-usage-octets={u.octets == null ? '' : u.octets} style={{ borderTop: '.5px solid var(--vrm-line)' }}>
-                  <td style={{ padding: '6px 0', color: 'var(--vrm-ink)' }}>{u.vendeur}</td>
-                  <td style={{ padding: '6px 0', textAlign: 'right', color: 'var(--vrm-ink)' }}>{u.lignes == null ? '—' : nombre(u.lignes)}</td>
-                  <td style={{ padding: '6px 0', textAlign: 'right', color: 'var(--vrm-ink)' }}>{u.octets == null ? '—' : mo(u.octets)}</td>
-                  <td style={{ padding: '6px 0', textAlign: 'right', color: 'var(--vrm-muted)' }}>{u.octets == null || !d.usage.octetsTotal ? '—' : `${Math.round((u.octets / d.usage.octetsTotal) * 100)} %`}</td>
-                </tr>))}</tbody>
-            </table>
-          ) : <p style={S.muet}>{tr('tp.usage.aucun')}</p>}
-        </div>
-      )}
-
-      <h3 style={S.titre}>{tr('tp.g.satisfaction')}</h3>
-      {!sat ? <p style={S.muet} data-pilotage-satisfaction="pas-su">— {pasSu(R, 'satisfaction')}</p> : (
-        <div style={S.carte} data-pilotage-satisfaction={sat.n} data-moyenne={sat.moyenne == null ? '' : sat.moyenne}>
-          <p style={S.lib}>{tr('tp.sat.question')}</p>
-          <p style={S.chiffre}>{sat.moyenne == null ? '—' : `${new Intl.NumberFormat(localeCourante()).format(sat.moyenne)} / 5`}</p>
-          <p style={S.muet}>{sat.n ? tr('tp.sat.reponses', { n: sat.n }) : tr('tp.sat.aucune')}</p>
-          {sat.n ? (
-            <div style={{ marginTop: 10 }} data-pilotage-repartition={sat.repartition.join(',')}>
-              {[5, 4, 3, 2, 1].map((note) => {
-                const k = sat.repartition[note - 1] || 0;
-                const max = Math.max(1, ...sat.repartition);
-                return (
-                  <div key={note} style={{ display: 'grid', gridTemplateColumns: '16px 1fr 32px', alignItems: 'center', gap: 8, fontSize: 13, fontVariantNumeric: 'tabular-nums', color: 'var(--vrm-muted)', margin: '3px 0' }}>
-                    <span>{note}</span>
-                    <span style={{ height: 8, borderRadius: 4, background: 'var(--vrm-line)', overflow: 'hidden' }}><span style={{ display: 'block', height: '100%', width: `${(k / max) * 100}%`, background: 'var(--vrm-accent)', borderRadius: 4 }}/></span>
-                    <span style={{ textAlign: 'right', color: 'var(--vrm-ink)' }}>{k}</span>
-                  </div>
-                );
-              })}
-            </div>
-          ) : null}
-          {sat.commentaires && sat.commentaires.length ? (
-            <ul style={{ listStyle: 'none', padding: 0, margin: '12px 0 0' }} data-pilotage-commentaires={sat.commentaires.length}>
-              {sat.commentaires.map((c, k) => (
-                <li key={k} style={{ padding: '8px 0', borderTop: '.5px solid var(--vrm-line)' }}>
-                  <p style={{ margin: 0, fontSize: 15, lineHeight: 1.45, color: 'var(--vrm-ink)', overflowWrap: 'anywhere' }}>« {c.mot} »</p>
-                  <p style={{ ...S.muet, marginTop: 2 }}>{c.note} / 5{c.jour ? ` · ${jourCourt(c.jour)}` : ''}</p>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-      )}
     </div>
   );
 }

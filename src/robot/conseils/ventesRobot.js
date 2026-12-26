@@ -4,9 +4,13 @@
 //   · la marque et la taille = celles de L'ANNONCE reliée par SA transaction (`extras.txn[tx].item` → `extras.items`),
 //     jamais le titre ;
 //   · le délai = vente − mise en ligne, par `enLigneDe(annonce)` = `dateMiseEnLigneMs` de l'app (la date Vinted, puis la date
-//     lue sur la page) ; inconnu ⇒ null (la vente compte pour la saison, pas pour la vitesse).
+//     lue sur la page) ; inconnu ⇒ null (la vente compte pour la saison, pas pour la vitesse) ;
+//   · (26 déc., <robot-parle-vrai>) une annonce REPUBLIÉE a la date de sa dernière mise en ligne : en vente depuis deux mois, elle
+//     « partait en moins d'un jour » et le robot proposait de monter les prix. Sa fiche dit qu'elle en remplace une autre
+//     (`recreeDe`, `repriseDe`, `repriseAt` — par identité) ⇒ le délai n'est pas su.
 const J = 86400e3;
-export function ventesPourRobot({ releve, extras, famDe, enLigneDe = () => null }) {
+const remplace = (f) => !!f && !!(f.recreeDe || f.repriseDe || f.repriseAt || f.recreeAt);
+export function ventesPourRobot({ releve, extras, famDe, enLigneDe = () => null, fiches = null }) {
   if (!Array.isArray(releve)) return null;
   const out = [];
   for (const r of releve) {
@@ -20,7 +24,7 @@ export function ventesPourRobot({ releve, extras, famDe, enLigneDe = () => null 
       const x = it ? extras.items[it] : null;
       if (x) {
         marque = String(x.brand || ''); taille = String(x.size || '');
-        let dm = null; try { dm = enLigneDe(x); } catch (_) { dm = null; }
+        let dm = null; try { dm = remplace(fiches && fiches[it]) ? null : enLigneDe(x); } catch (_) { dm = null; }
         if (dm != null && Number.isFinite(Number(dm)) && Number(ts) >= Number(dm)) jours = (Number(ts) - Number(dm)) / J;
       }
     }

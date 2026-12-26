@@ -7,7 +7,7 @@
 // La décision elle-même est `iaOuverteDe` (api/_lib/ia-en-ligne.js) : verdict « PRÊT », réel, complet, consignes du jour.
 // Mémoire d'une minute par instance (une lecture de plus par demande serait inutile) ; « pas su » n'est jamais gardé.
 // ═══════════════════════════════════════════════════════════════════════════
-import { ID_BANC } from './ia-en-ligne.js';
+import { ID_BANC, cleIaPosee, palierIaEnLigne, palierPayantConfirme, modeleIaEnLigne, iaOuverteDe } from './ia-en-ligne.js';
 import { proprietaireInstallation } from './signalement.js';
 import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';
@@ -31,4 +31,14 @@ export async function lireVerdictsBanc({ env = process.env, fetcher = fetchAvecD
     memoire = { t: maintenant, v };
     return v;
   } catch (_) { return undefined; }
+}
+
+// (26 déc.) L'IA en ligne est-elle ouverte aux CLIENTS, en ce moment ? Un oui / non PUBLIC (`mode=places-lancement`) : les cartes d'offres
+// ne promettent l'IA en ligne que quand elle répond. Les mêmes quatre portes que la route (clé, palier payant, banc PRÊT du modèle en
+// service) ; pas su, erreur ⇒ non. Aucun détail rendu.
+export async function iaOuverteAuxClients({ env = process.env, lire = lireVerdictsBanc } = {}) {
+  try {
+    if (!cleIaPosee(env) || !palierPayantConfirme(palierIaEnLigne(env))) return false;
+    return iaOuverteDe(await lire({ env }), modeleIaEnLigne(env)) === true;
+  } catch (_) { return false; }
 }

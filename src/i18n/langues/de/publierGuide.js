@@ -22,7 +22,7 @@ export default {
   "pg.pas.brouillon": "Entwurf",
   "pg.pas.enligne": "Online",
   "pg.horsOffreCompte": "Nicht in deinem Tarif",
-  "pg.avecToutVrm": "Mit Tout VRM",
+  "pg.avecToutVrm": "Mit dem Tarif Pro",
   "pg.voirOffres": "Tarife ansehen",
   "pg.c.categorie": "Kategorie",
   "pg.c.categorieOptions": "Kategorie und Optionen",

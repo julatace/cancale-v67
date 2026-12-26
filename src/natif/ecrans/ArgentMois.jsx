@@ -33,7 +33,7 @@ import './argent.css';
 // (8 déc., v3) La question choisie, partagée avec la rangée de pilules de la tête d'Argent.
 import { QUESTIONS_ARGENT, useQuestionArgent, useArgentLarge } from './argentQuestion.js';
 import { GrandChiffre, BarresMois, ListeChiffres } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone
-import { PilulesArgentV4, AnneeV4, useVueArgentV4, ParSiteLazy, LabBaseVentes, valeurBenefice, lignesBenefice, couvrir, LigneCouverture, VueArgentV4, chiffreHeros } from './ArgentV4.jsx';   // (9 déc.) la maquette 13 (Année), en place
+import { PilulesArgentV4, AnneeV4, useVueArgentV4, ParSiteLazy, LabBaseVentes, valeurBenefice, lignesBenefice, couvrir, LigneCouverture, VueArgentV4, VueArgentTout, chiffreHeros } from './ArgentV4.jsx';   // (9 déc.) la maquette 13 (Année), en place
 import { Feuille, Groupe, Rangee } from '../index.js';
 import { comparerMois, textePct } from '../../argentComparaison.js';   // (5 déc.) l'écart au mois d'avant, une règle
 import { useFeuilleEtat } from '../../reprise/useReprise.js';   // (15 déc., reprise-partout)
@@ -452,7 +452,7 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
   const v4Large = !!vues && (ordi || large);
   // (9 déc., maquette 13) « Année » s'ouvre EN PLACE (plus Statistiques) : la vue est partagée avec les pilules de Déclarer.
   const [vueV4, poserVueV4] = useVueArgentV4();
-  useFeuilleEtat('argent-vue', vueV4 === 'annee' ? { v: 'annee' } : null, () => { poserVueV4('annee'); return true; });   // (15 déc., reprise-partout) « Année » revient
+  useFeuilleEtat('argent-vue', vueV4 !== 'mois' ? { v: vueV4 } : null, (e) => { poserVueV4(e && e.v === 'tout' ? 'tout' : 'annee'); return true; });   // (15 déc., reprise-partout) « Année » revient
   // Le « ⋯ » n'est pris que si Mois est À L'ÉCRAN (la partie Déclarer, montée à côté et cachée, a SA feuille).
   React.useEffect(() => { if (!v4) return undefined; const f = (e) => { if (racine.current && racine.current.closest('[hidden]')) return; if (e && e.detail && e.detail.tab === 'argent') { e.preventDefault(); setFeuilleV4(true); } };
     window.addEventListener('vrm:v4-plus', f); return () => window.removeEventListener('vrm:v4-plus', f); }, [v4]);
@@ -499,11 +499,11 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
             chiffres qui attendaient pour toujours (« — », « ouvre Ventes une fois », le paragraphe de l'ancien design). */}
         {sansCompte ? <div className="n-v4-col" data-arg-v4-sans-compte="">{sansCompte}</div> : <>
         <div className="n-v4a-barre" data-arg-v4-barre="">
-          <PilulesArgentV4 avecPages={v4Large} valeur={vueV4 === 'annee' ? 'annee' : 'mois'} onChange={(k) => { if (k === 'declarer') { if (allerDeclarer) allerDeclarer(); } else if (k === 'stats') { if (allerStats) allerStats(); } else if (k === 'factures') { if (allerFactures) allerFactures(); } else poserVueV4(k); }}/>
+          <PilulesArgentV4 avecPages={v4Large} valeur={vueV4} onChange={(k) => { if (k === 'declarer') { if (allerDeclarer) allerDeclarer(); } else if (k === 'stats') { if (allerStats) allerStats(); } else if (k === 'factures') { if (allerFactures) allerFactures(); } else poserVueV4(k); }}/>
           {/* (10 déc. après-midi) À l'ordinateur, la tête d'Argent n'a pas le « ⋯ » du téléphone : le même rond, à droite des pilules. */}
           {v4Large ? <BoutonIcone libelle={tr('v4.argent')} icone={<IconeV3 nom="points" taille={18}/>} onClick={() => setFeuilleV4(true)} attrs={{ 'data-arg-v4-plus': '' }}/> : null}
         </div>
-        {vues ? <VueArgentV4 key={vueV4} V={vueV4 === 'annee' ? vues.annee : vues.mois} montant={montant}/>
+        {vues && vueV4 === 'tout' ? <VueArgentTout gx={vues.mois.gx}/> : vues ? <VueArgentV4 key={vueV4} V={vueV4 === 'annee' ? vues.annee : vues.mois} montant={montant}/>
           : vueV4 === 'annee' ? <AnneeV4 A={annee} montant={montant}/> : <div className="n-v4-col">
           <GrandChiffre libelle={tr('v4.recu', { mois: moisLong })} valeur={!lu ? undefined : valeur == null ? null : chiffreHeros(valeur)} unite="€"
             sous={lu && valeur != null && partiel ? <LigneCouverture texte={couvertureRecu || tr('v4ns.partiel')}/> : ''} ecart={vsMois && vsMois.texte ? { texte: vsMois.texte, suite: vsMois.suite, bon: vsMois.bon } : null}

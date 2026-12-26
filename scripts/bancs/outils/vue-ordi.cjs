@@ -44,6 +44,7 @@ const vignette = (graine) => {
 };
 
 function base({ neuve = false } = {}) {
+  const reelle = require('./_base-reelle.cjs').baseReelle(); if (reelle) return reelle;   // REEL=… : sa base, telle quelle
   const b = fabriquer({ comptes: 3 });
   const m = b.main[0].data;
   const at = '2026-11-01T10:00:00.000Z';
@@ -115,7 +116,8 @@ async function rest(route, b) {
   if (/\/rest\/v1\/vinted_accounts/.test(u)) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b.accounts.map((a) => ({ ...a, owner: UID }))) });
   if (!/\/rest\/v1\/app_data/.test(u)) return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
   const lignes = [...b.main, ...b.rows].map((l) => ({ owner: UID, updated_at: new Date().toISOString(), ...l }));
-  const r = servir(lignes, decodeURIComponent(metaVersData(req.url())), req.headers());
+  const t0 = Date.now(); const r = servir(require('./_base-reelle.cjs').lignesUtiles(lignes, req.url()), decodeURIComponent(metaVersData(req.url())), req.headers());
+  if (process.env.LENT && Date.now() - t0 > 300) console.log(Date.now() - t0, 'ms', u.slice(0, 220));
   return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'content-range': r.range || '0-0/0' }, body: JSON.stringify(r.body) });
 }
 
@@ -164,7 +166,7 @@ const prendrePlace = async () => { fs.mkdirSync(DOSSIER_V, { recursive: true });
 (async()=>{ await prendrePlace(); const nav=await chromium.launch({executablePath:'/opt/pw-browsers/chromium',args:['--use-angle=swiftshader','--no-sandbox']});
  const [,,dos,...L]=process.argv; fs.mkdirSync(dos,{recursive:true}); const W=Number(process.env.W)||1440;
  await Promise.all(L.map(async(x)=>{ const i=x.indexOf('='); const nom=x.slice(0,i); let [url,js]=x.slice(i+1).split('~');
-  try{ const b=base(); b.main[0].data.vrm_bilan_annee_vu={at:'2026-12-20T10:00:00.000Z'}; b.main[0].data.vrm_plateformes_affichees={sites:['vinted','ebay'],at:'2026-11-01T10:00:00.000Z'}; if(process.env.PREP) eval(process.env.PREP);
+  try{ const b=base(); if(!process.env.REEL) b.main[0].data.vrm_plateformes_affichees={sites:['vinted','ebay'],at:'2026-11-01T10:00:00.000Z'}; b.main[0].data.vrm_bilan_annee_vu={at:'2026-12-20T10:00:00.000Z'}; if(process.env.PREP) eval(process.env.PREP);
    const o=await ouvrir(nav,{W,sombre:process.env.CLAIR?false:true,b,url}); await o.pg.setViewportSize({width:W,height:Number(process.env.H)||900}); await o.pg.waitForSelector('.vrm-main',{timeout:60000}).catch(()=>{}); await o.pg.waitForFunction(()=>document.querySelector('.vrm-app-shell nav.n-laterale, nav.n-onglets, .n-onglets'),{timeout:110000}).catch(()=>console.log(nom,'pas de colonne')); await o.pg.waitForTimeout(Number(process.env.ATT)||8000); await cliquerTexte(o.pg,/^Passer/); await o.pg.waitForTimeout(1200);
    if(js){ await o.pg.evaluate(js).catch(e=>console.log(nom,'JS',e.message)); await o.pg.waitForTimeout(1500);} 
    await o.pg.screenshot({path:dos+'/'+nom+'.png'}); if(process.env.ARBRE){ fs.writeFileSync(dos+'/'+nom+'.txt', await o.pg.evaluate(()=>{ const out=[]; const f=(e,n)=>{ if(n>22||out.length>420) return; const r=e.getBoundingClientRect(); if((r.width<2||r.height<2)&&!e.children.length||r.top>900) return; const c=(e.getAttribute('class')||'').trim().replace(/\s+/g,'.'); const d=[...e.attributes].map(a=>a.name).filter(a=>/^data-/.test(a)).slice(0,3).join(','); const enf=[...e.children]; const t=!enf.length?(e.textContent||'').trim().slice(0,30):''; out.push(' '.repeat(n)+e.tagName.toLowerCase()+(c?'.'+c.slice(0,90):'')+(d?'['+d+']':'')+' '+[r.left,r.top,r.width,r.height].map(Math.round).join(',')+(t?' « '+t+' »':'')); let k=0; const vus={}; for(const x of enf){ if(x.tagName==='svg')continue; const s=x.tagName+x.className; vus[s]=(vus[s]||0)+1; if(vus[s]>2&&enf.length>5&&!/^(TD|TH|BUTTON)$/.test(x.tagName))continue; f(x,n+1);} }; f(document.querySelector('.vrm-main'),0); for(const x of document.body.children) if(x.id!=='root'&&getComputedStyle(x).position==='fixed') f(x,0); return out.join('\n'); })); }

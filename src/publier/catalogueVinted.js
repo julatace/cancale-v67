@@ -17,6 +17,8 @@
 // AUCUN identifiant n'est écrit à la main : une forme inconnue rend null (« pas su »), jamais une liste inventée.
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
+import { mesureLue, estMesure, formulaireCategorie } from './champsCategorie.js';   // (26 déc.) le formulaire suit la catégorie : une seule règle
+
 const texte = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
 export const normVinted = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
 const idNum = (v) => { const n = Number(v); return Number.isSafeInteger(n) && n > 0 && n < 1e12 ? n : 0; };
@@ -174,7 +176,7 @@ const champDe = (champs, codes) => (Array.isArray(champs) ? champs.find((c) => c
 export function champsFiche(champs) {
   if (!Array.isArray(champs)) return null;
   const taille = champDe(champs, ['size']), etat = champDe(champs, ['status', 'condition']), matiere = champDe(champs, ['material']);
-  const autres = champs.filter((c) => !['size', 'status', 'condition', 'material', 'color', 'brand'].includes(c.code));
+  const autres = champs.filter((c) => !['size', 'status', 'condition', 'material', 'color', 'brand'].includes(c.code) && !estMesure(c.code));   // (26 déc.) les mesures : `formulaireCategorie`
   return { taille, etat, matiere, couleur: champDe(champs, ['color']), marque: champDe(champs, ['brand']), autres };
 }
 // La fiche ⇒ { catalog_id, brand_id, brand, size_id, status_id, color_ids, attributs: { code: [ids] } } : seulement ce qui
@@ -195,6 +197,10 @@ export function idsVintedFiche(f, ctx = {}) {
     if (F.taille && texte(fiche.taille)) { const id = idExact(F.taille.options, fiche.taille); if (id) out.size_id = id; }
     if (F.etat && texte(fiche.etat)) { const id = idExact(F.etat.options, fiche.etat); if (id) out.status_id = id; }
     if (F.matiere && Array.isArray(fiche.matieres) && fiche.matieres.length) { const ids = fiche.matieres.map((m) => idExact(F.matiere.options, m)).filter(Boolean); if (ids.length === fiche.matieres.length) out.attributs = { ...(out.attributs || {}), material: ids }; }
+    // (26 déc.) Les mesures : seulement celles que CETTE catégorie propose (champsCategorie.js) ; sinon gardées sur la fiche, jamais envoyées.
+    const prop = formulaireCategorie(ctx.champs).mesures; const mc = fiche.mesuresCm && typeof fiche.mesuresCm === 'object' ? fiche.mesuresCm : {};
+    const mes = {}; for (const k of prop) { const n = mesureLue(mc[k]); if (n != null) mes[k] = n; }
+    if (Object.keys(mes).length) out.mesures = mes;
     const a = choix.attributs && typeof choix.attributs === 'object' ? choix.attributs : {};
     for (const c of F.autres) {
       const ids = (Array.isArray(a[c.code]) ? a[c.code] : []).map(idNum).filter((x) => x && c.options.some((o) => o.id === x));
@@ -251,6 +257,7 @@ export function idsPourDepot(fiche) {
   if (idNum(v.size_id) && n(L.taille, f.taille)) out.size_id = idNum(v.size_id);
   if (idNum(v.status_id) && n(L.etat, f.etat)) out.status_id = idNum(v.status_id);
   if (Array.isArray(v.color_ids) && v.color_ids.length && n(L.couleurs, coul)) out.color_ids = v.color_ids.map(idNum).filter(Boolean).slice(0, 2);
+  if (v.mesures && typeof v.mesures === 'object') { const m = {}; for (const k of ['longueur', 'largeur']) { const n = mesureLue(v.mesures[k]); if (n != null) m[k] = n; } if (Object.keys(m).length) out.mesures = m; }
   if (v.attributs && typeof v.attributs === 'object') {
     const a = {};
     for (const [k, ids] of Object.entries(v.attributs)) { if (!/^[a-z][a-z0-9_]{1,39}$/.test(k) || !Array.isArray(ids)) continue; if (k === 'material' && !n(L.matieres, (Array.isArray(f.matieres) ? f.matieres : []).map(texte).join('|'))) continue; const l = ids.map(idNum).filter(Boolean).slice(0, 10); if (l.length) a[k] = l; }

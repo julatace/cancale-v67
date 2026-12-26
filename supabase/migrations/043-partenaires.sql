@@ -1,6 +1,6 @@
 -- ════════════════════════════════════════════════════════════════════════════
 -- 043 — LE PROGRAMME PARTENAIRE (15 novembre 2026)
---       ÉCRITE, PAS APPLIQUÉE : geste de Julien (pas à pas sans terminal dans
+--       APPLIQUÉE le 26 déc. 2026 : geste de Julien (pas à pas sans terminal dans
 --       docs/passation/2026-11-15-partenaires.md). Règle : api/_lib/partenaires-regle.js.
 -- ════════════════════════════════════════════════════════════════════════════
 -- Décision de Julien (15 nov.) : un ami influenceur fait la promotion de VRM ;

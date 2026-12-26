@@ -48,6 +48,7 @@ import { modifierCas } from './_lib/suivi-vinted.js';
 import { notifierFluxVinted } from './_lib/vinted-flux-notif.js';   // (22 déc.) le flux de notifications de Vinted
 import { nomTransporteur } from './_lib/transporteurs.js';
 import { semainePassee, semaineCourante, calculerBilan, bilanAEnvoyer, texteBilan, versementsDeLignes, aucuneSourceDeVente, beneficeSemaine, gestesDuBilan } from './_lib/bilan-semaine.js';   // (15 déc.) + le bénéfice brut et les 3 gestes du dimanche
+import { superposerDeltas, LIGNE_EXT, CLE_LU } from '../src/gestionExt/deltas.js';   // (26 déc., ro-gestion)
 import { notificationUrssaf, rappelVeilleUrssaf, MAIN_URSSAF } from './_lib/rappel-urssaf.js';
 import { rappelVeilleFiscal, MAIN_FISCAL } from './_lib/rappel-fiscal.js';   // (16 nov., confiance-clients) CFE, impôt : la veille
 // « À expédier » : la règle du widget (elle-même jugée identique à celle de
@@ -95,6 +96,8 @@ import { accesVendeur } from './_lib/abonnement.js';
 import { relectureRetraits } from './widget.js';   // (7 déc., fix-mails-bilan-masse) la photo « à retirer » relue comme le widget
 import { passageRelances, configurationRelances, adresseDuCompte } from './_lib/relances-essai.js';
 import { passageRappelsPrelevement } from './_lib/rappel-prelevement.js';
+import { reprendreRetractations } from './_lib/retractation.js';   // (26 déc.) une rétractation reçue : l'arrêt ou l'accusé qui a manqué est repris
+import { depsRetractation } from './_lib/retractation-deps.js';
 import { passagePauses } from './_lib/pause-abonnement.js';   // (23 déc.) la pause d'abonnement : début et fin rattrapés chaque matin
 import { passageDisponibles as passageParrainsDisponibles } from './_lib/parrainage-gains.js';   // (22 déc.) « Gain disponible » au parrain, une fois par facture
 // (1er déc., lot mails-cycle) Le cycle des e-mails d'abonnement (essai J-3/J-1, essai fini, impayé, carte) et « Ta semaine ».
@@ -1321,6 +1324,14 @@ async function traiterVendeur() {
   const rappels = await rappelsPersoSur();
   return { ...out, rappels, retoursAchat, colisDanger, suiviEnvoi, ...(bilanMois ? { bilanMois } : {}), ...(semaineMail ? { semaineMail } : {}), ...(bilanMoisPush ? { bilanMoisPush } : {}), seuils, ebayRelu: resumeRelecture(relu), crmEbay, transporteurs: transp, transporteursAnciens, transporteursPdf, purgeBordereaux, controle };
 }
+// (26 déc., ro-gestion) Ce qu'il a noté depuis l'extension (« J'ai déclaré », statut, rythme) compte tout de suite : plus de rappel d'un mois
+// déjà déclaré parce que l'app n'a pas été rouverte. Ligne illisible ⇒ `main` seul.
+async function mainUrssaf() {
+  const m = await getRowProjete('main', [...MAIN_URSSAF, CLE_LU]);
+  if (!m || typeof m !== 'object') return m;
+  const e = await getRow(LIGNE_EXT).catch(() => undefined);
+  return e ? superposerDeltas(m, e) : m;
+}
 async function traiterVendeurApresRelecture() {
     const today = parisDate(0);
 
@@ -1341,7 +1352,7 @@ async function traiterVendeurApresRelecture() {
         const deja = await getRow('urssaf_reminder_dedup');
         if (deja === undefined) urssaf = 'mémo illisible — rien';
         else if ((deja || {}).mois !== mois && await pushCategorieActive('urssaf')) {
-          const n = notificationUrssaf({ today, main: await getRowProjete('main', MAIN_URSSAF), comptesEbay: await lireRegistreComptesEbay(), profilsVinted: await lireProfilsVinted() });
+          const n = notificationUrssaf({ today, main: await mainUrssaf(), comptesEbay: await lireRegistreComptesEbay(), profilsVinted: await lireProfilsVinted() });
           let res = { reserve: false, raison: '' };
           if (n.envoyer) {
             res = await reserverDedup('urssaf_reminder_dedup', (d) => !!d && d.mois === mois, (d) => ({ ...(d || {}), mois }));
@@ -1356,7 +1367,7 @@ async function traiterVendeurApresRelecture() {
         // carte « Déclarer » (où vit « Copier »). Une fois par échéance : son identité
         // (`veilleEcheance` dans le même mémo), réservée AVANT l'envoi. Famille
         // « Rappels » ; heures calmes ⇒ rangée dans la cloche, dite au réveil (`sendPushToAll`).
-        const n = rappelVeilleUrssaf({ today, main: await getRowProjete('main', MAIN_URSSAF), comptesEbay: await lireRegistreComptesEbay(), profilsVinted: await lireProfilsVinted() });
+        const n = rappelVeilleUrssaf({ today, main: await mainUrssaf(), comptesEbay: await lireRegistreComptesEbay(), profilsVinted: await lireProfilsVinted() });
         if (!n.envoyer) urssaf = n.raison;
         else {
           const deja = await getRow('urssaf_reminder_dedup');
@@ -2722,6 +2733,9 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // AVANT le rappel des prélèvements, qui lit ce statut.
     let pauses = null;
     if (globales && !soir && !reveil) { try { pauses = await passagePauses({ url: SUPABASE_URL, service: process.env.SUPABASE_SERVICE_KEY || '' }); } catch (e) { pauses = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    // (26 déc.) Les rétractations en ligne : jamais un remboursement ici ; seulement l'arrêt chez Stripe et l'accusé pas encore partis.
+    let retractations = null;
+    if (globales && !soir && !reveil && stripePret()) { try { retractations = await reprendreRetractations(depsRetractation({ stripeApi, ecrireStatut: async () => {}, ligneDeLAbonnement: () => null })); } catch (e) { retractations = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     let rappelsPrelevement = null;
     if (globales && !soir && !reveil) { try { rappelsPrelevement = await passageRappelsPrelevement({ jusqua: debutCron + RELANCES_JUSQUA_MS + 30000, pousser: (owner, n) => contexteVendeur.run({ owner }, () => sendPushToAll(n)), chiffres: chiffresEssai }); } catch (e) { rappelsPrelevement = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (1er déc., lot mails-cycle) Le cycle des e-mails d'abonnement (api/_lib/cycle-mails.js) : essai J-3 résilié et

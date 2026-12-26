@@ -208,7 +208,7 @@ export default {
   "ebt.evidentes.desc": "Seulement les valeurs proposées par eBay. Rien de déjà rempli n’est remplacé.",
   "ebt.evidentes.ok": "Compléter",
   "ebt.evidentes.groupe": "Compléter en un toucher",
-  "ebt.evidentes.pied": "Les caractéristiques pour lesquelles eBay ne propose qu’une valeur.",
+  "ebt.evidentes.pied": "Une seule valeur proposée par eBay",
   "ebt.evidentes.bouton": {"one": "Compléter {n} annonce", "other": "Compléter {n} annonces"},
   "ebt.evidentes.resultat": "{n} sur {total} faites, relues chez eBay",
   "ebt.diag.titre": "Pourquoi elle ne se voit pas",

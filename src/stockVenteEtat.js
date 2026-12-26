@@ -16,7 +16,8 @@
 //   · 'aexpedier' — vente PROUVÉE, le colis reste à poster (`aExpedier`, ou la publication fraîche de Ventes) : l'article est
 //                   encore là, à emballer. Jamais « à ranger » ; montré dans « À expédier », avec SON N° et SA case.
 //   · 'vendue'    — vente PROUVÉE, l'état d'envoi pas lu (ventes de la coque pas lues, autre site) : jamais « à ranger » ;
-//                   montrée dans « À expédier » avec « envoi pas lu ». Jamais retirée seule.
+//                   montrée dans « À vérifier » avec « envoi pas lu » (26 déc. : « pas su » n'est jamais « à expédier », le nombre
+//                   du Stock est celui de Colis). Jamais retirée seule.
 //   · 'expedie'   — vente PROUVÉE et le colis PARTI selon le statut de la plateforme : retirée du Stock toute seule.
 //   · une vente annulée, un retour, un paiement échoué (`annulee`) ⇒ RIEN : l'article revient (`revenus`).
 //   · une vente sous ce N° par UNE AUTRE annonce, alors que l'annonce en ligne qui le porte a été publiée APRÈS la vente ⇒
@@ -94,7 +95,8 @@ export function etatsVenteStock({ preuves, ventes, numeros, publies, aExpPub, ac
   for (const id of aSet(fermeesVendues)) { const k = numDe(id); if (k && !etat.has(k) && !aVerifier.has(k) && !revenus.has(k)) aVerifier.set(k, 'vinted-sans-preuve'); }
   const vendus = new Set(etat.keys());
   const de = (e) => [...etat].filter(([, v]) => v.etat === e).map(([k]) => k);
-  return { su, etat, vendus, aExpedier: new Set([...de('aexpedier'), ...de('vendue')]), expedies: new Set(de('expedie')), revenus, aVerifier };
+  // `aExpedier` : la règle unique, la même que Colis et Aujourd'hui. `envoiPasLu` : vendus dont l'envoi n'est pas su. `restants` : les deux.
+  return { su, etat, vendus, aExpedier: new Set(de('aexpedier')), envoiPasLu: new Set(de('vendue')), restants: new Set([...de('aexpedier'), ...de('vendue')]), expedies: new Set(de('expedie')), revenus, aVerifier };
 }
 
 // ── « DEPUIS TA DERNIÈRE VISITE » ──────────────────────────────────────────────────────────────────────────────────────

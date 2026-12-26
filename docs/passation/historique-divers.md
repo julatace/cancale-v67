@@ -4751,3 +4751,8 @@ Une ligne par chantier.
 - **24 déc. · Barre par site EN LIGNE ; litiges par site** · `2026-12-24-barre-sites.md`, `…-litiges-sites.md`
 - **24 déc. · Étiquetage** : un N° par article, tapé EN PLACE, 9 modèles · `2026-12-24-etiquetage-*.md`.
 - **24 déc. · Propositions 101-113, vitesse** · `2026-12-24-propositions-101.md`, `…-vitesse.md`.
+
+## Lignes de §9 de CLAUDE.md déplacées telles quelles le 26 déc.
+- **24 déc. · Serveur** : e-mails non vitaux en FILE ; frein par vendeur (429 dit) ; erreurs du jour ; support ; export du jour par pg_cron (077).
+- **24 déc. · Compta et interface** : compta juste, trésorerie, restes ; Déclarer = guide en 5 étapes ; Messages 60 par compte + « Voir plus » ; nettoyage (659 clés).
+- **24 déc. · Reportés** : coffre v2 et durcissement du 12 déc. (boîte collective, clé en en-tête, widget) tant que manquent `VRM_COFFRE_CLE` / `VITE_VRM_BOITE_COLLECTIVE` (`2026-12-24-*-reporte.patch`, `2026-12-12-nettoyage-durcissement.md`).

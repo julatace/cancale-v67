@@ -29,6 +29,7 @@ import BilansLecture from './BilansLecture.jsx';   // (8 déc., ext. 5.584 `bila
 import EnDirect from './EnDirect.jsx';   // (21 nov., ext. 5.428) « En direct »
 import ObservationVinted from './ObservationVinted.jsx';   // (24 nov., ext. 5.440.3) « Observer Vinted (10 min) »
 import './extension.css';
+import '../natif/refonte-onglets.css';   // (26 déc.) les onglets refaits
 
 const NOMS_SITES = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective' };
 

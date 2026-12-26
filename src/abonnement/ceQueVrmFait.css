@@ -1,0 +1,44 @@
+/* « Ce que VRM fait pour toi » : src/abonnement/CeQueVrmFait.jsx (26 déc.). Noir, fin, rayon 10 ; un petit écran coupé en bas de sa
+   carte, comme une page qui dépasse. Un seul accent (bleu-vert) : ce que VRM vient de faire. */
+.cf {
+  --cf-carte: #FFFFFF; --cf-fond: #F4F4F6; --cf-page: #FFFFFF; --cf-encre: #0B0B0D; --cf-gris: #65656D; --cf-trait: #E2E2E6; --cf-vif: #0B7A82; --cf-vif-fond: rgb(14 142 151 / .10);
+  list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; text-align: start; font-variant-numeric: tabular-nums;
+}
+:root[data-theme="dark"] .cf, [data-co-theme="sombre"] .cf, .cf[data-co-theme="sombre"] {
+  --cf-carte: #111113; --cf-fond: #0B0B0D; --cf-page: #17171A; --cf-encre: #F5F5F7; --cf-gris: #9A9AA2; --cf-trait: #27272B; --cf-vif: #5EC8CF; --cf-vif-fond: rgb(94 200 207 / .13);
+}
+.cf *, .cf *::before { box-sizing: border-box; }
+.cf i { font-style: normal; }
+.cf-c { display: flex; flex-direction: column; border: 1px solid var(--cf-trait); border-radius: 10px; background: var(--cf-carte); overflow: hidden; padding-bottom: 22px; }
+.cf-ecran { height: 176px; padding: 22px 0 0 22px; background: var(--cf-fond); border-bottom: 1px solid var(--cf-trait); overflow: hidden; }
+.cf-page { height: 100%; padding: 6px 16px 0; border: 1px solid var(--cf-trait); border-width: 1px 0 0 1px; border-radius: 9px 0 0 0; background: var(--cf-page); overflow: hidden; }
+.cf-r { display: flex; align-items: center; gap: 11px; min-height: 50px; border-bottom: 1px solid var(--cf-trait); }
+.cf-r[data-pale] { opacity: .5; }
+.cf-v { flex: none; width: 32px; height: 32px; border-radius: 6px; background: linear-gradient(150deg, color-mix(in srgb, var(--cf-encre) 20%, transparent), color-mix(in srgb, var(--cf-encre) 7%, transparent)); }
+.cf-l { flex: 1; min-width: 0; display: grid; }
+.cf-l b { font-size: 13.5px; line-height: 18px; font-weight: 600; color: var(--cf-encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cf-l i, .cf-h { font-size: 12.5px; line-height: 17px; color: var(--cf-gris); }
+.cf-n { flex: none; display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border: 1px solid var(--cf-trait); border-radius: 6px; font-size: 12.5px; font-weight: 650; color: var(--cf-encre); }
+.cf-p { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px; border-radius: 6px; font-size: 12.5px; font-weight: 600; color: var(--cf-vif); background: var(--cf-vif-fond); white-space: nowrap; }
+.cf-bord { position: relative; margin-top: 12px; height: 110px; padding: 14px; border-radius: 6px; background: #F5F5F7; }
+.cf-barres { display: block; width: 58%; height: 34px; background: repeating-linear-gradient(90deg, #0B0B0D 0 2px, transparent 2px 4px, #0B0B0D 4px 5px, transparent 5px 9px, #0B0B0D 9px 12px, transparent 12px 14px); }
+.cf-lignes { display: grid; gap: 6px; margin-top: 10px; }
+.cf-lignes i { height: 5px; border-radius: 2px; background: #C9C9CF; width: 50%; }
+.cf-lignes i:nth-child(2) { width: 38%; }
+.cf-bord .cf-n { position: absolute; right: 14px; top: 14px; height: 34px; padding: 0 11px; font-size: 17px; font-weight: 700; color: #0B0B0D; border: 1.5px solid #0B0B0D; }
+.cf-chiffre { padding: 12px 0; }
+.cf-chiffre small { display: block; font-size: 13px; line-height: 18px; color: var(--cf-gris); }
+.cf-chiffre > b { display: block; font-size: 34px; line-height: 42px; font-weight: 700; letter-spacing: -.04em; color: var(--cf-encre); }
+.cf-calc { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--cf-trait); }
+.cf-calc span { display: grid; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--cf-encre); }
+.cf-calc i { font-size: 12.5px; line-height: 17px; font-weight: 400; color: var(--cf-gris); }
+.cf-hist { display: flex; align-items: flex-end; gap: 8px; height: 58px; margin-top: 12px; padding-right: 4px; }
+.cf-hist i { flex: 1; border-radius: 3px 3px 0 0; background: color-mix(in srgb, var(--cf-encre) 16%, transparent); }
+.cf-hist i:last-child { background: var(--cf-vif); }
+.cf-t { display: flex; align-items: center; gap: 12px; margin: 22px 22px 0; }
+.cf-ic { flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; color: var(--cf-vif); background: var(--cf-vif-fond); }
+.cf .cf-t h3 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 650; letter-spacing: -.015em; color: var(--cf-encre); text-wrap: balance; }
+.cf .cf-c > p { margin: 10px 22px 0; font-size: 15px; line-height: 22px; color: var(--cf-gris); }
+.cf-o { margin: auto 22px 0; padding-top: 14px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--cf-gris); }
+@media (min-width: 680px) { .cf { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } }
+@media (min-width: 1000px) { .cf { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

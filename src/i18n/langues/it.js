@@ -2,6 +2,7 @@
 import ecran_propositions101 from './it/propositions101.js';   // (24 déc.) propositions 101 à 113 : colis, impression, offres, prix
 import ecran_affiliation from './it/affiliation.js';   // (23 déc.) l'affiliation
 import ecran_adminStats from './it/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
+import ecran_parametresRefaits from './it/parametresRefaits.js';   // (26 déc.) Paramètres et Administration refaits
 import ecran_plateformesBientot from './it/plateformesBientot.js';   // (22 déc.) Leboncoin, Vestiaire et eBay « Bientôt »
 import ecran_arriveeClient from './it/arriveeClient.js';   // (24 déc., arrivee-client)
 import ecran_pays_22dec from './it/pays.js';
@@ -109,6 +110,7 @@ import ecran_groupes from './it/groupes.js';   // (17 nov.) Communauté → Grou
 import ecran_groupesPro from './it/groupesPro.js';   // (1er déc.) Communauté → Groupes « pro » : création en quatre étapes, membres, classement, analyses
 import ecran_demandeDiscord from './it/demandeDiscord.js';   // (18 déc.) Communauté : « Veux-tu m’ajouter sur Discord ? »
 import ecran_communauteSuite from './it/communauteSuite.js';   // (18 déc.) Communauté : palmarès, groupe créé
+import ecran_communaute26 from './it/communaute26.js';   // (26 déc.) Communauté : la carte, le classement, le porte-monnaie
 import ecran_suivi_vente from './it/suiviVente.js';
 import ecran_aidant from './it/aidant.js';   // (16 nov.) partager le stock avec un aidant
 import ecran_envois from './it/envois.js';   // (24 nov.) le suivi d’un envoi, « Mes envois »   // (16 nov.) le suivi des colis vendus
@@ -286,6 +288,7 @@ import ecran_fiche from './it/fiche.js';
 import ecran_ergonomie from './it/ergonomie.js';
 import ecran_tarifs from './it/tarifs.js';
 import ecran_argent_par_site from './it/argentParSite.js';   // (10 déc., argent-benefice) Argent « Par site »
+import ecran_graphes from './it/graphes.js';   // (26 déc.) les graphiques d’Argent et des Statistiques
 import ecran_dac7_ecran from './it/dac7Ecran.js';   // (12 déc., argent-ecrans) DAC7 compte par compte
 import ecran_nouveaux from './it/nouveaux.js';
 import ecran_plus from './it/plus.js';
@@ -367,6 +370,7 @@ import ecran_avis_clients from './it/avisClients.js';   // (1er déc.) avis de v
 import ecran_formule_annuelle from './it/formuleAnnuelle.js';
 import ecran_abonnement_pause from './it/abonnementPause.js';   // (23 déc.) la pause d'abonnement, le prix gelé
 import ecran_abonnement_montee from './it/abonnementMontee.js';   // (24 déc.) l'offre du dessus, l'annuel, la prolongation, la mention TVA
+import ecran_apercu_prorata from './it/apercuProrata.js';   // (26 déc.) ce que tu paies en changeant d'offre
 import ecran_essentiel_extension from './it/essentielExtension.js';   // (24 déc.) 9,99 € Vinted = l'extension seule
 import ecran_fin_essai from './it/finEssai.js';   // (24 déc.) l'île de fin d'essai, l'aperçu de l'app complète dans l'extension
 import ecran_calculs_offre from './it/calculsOffre.js';   // (23 déc.) sommes hors offre, bots d'achat
@@ -374,7 +378,9 @@ import ecran_passage_calculs from './it/passageCalculs.js';   // (24 déc.) le r
 import ecran_voir_comme from './it/voirComme.js';   // (23 déc.) « Voir comme »
 import ecran_comptes_confiance from './it/comptesConfiance.js';   // (24 déc.) e-mail, pannes, économie de données, import reconnu
 import ecran_offres_detail from './it/offresDetail.js';   // (23 déc.) le détail des offres et le comparatif
+import ecran_cartes_offres from './it/cartesOffres.js';   // (26 déc.) les cartes d'offres
 import ecran_offres_2025 from './it/offres2025.js';   // (19 déc.) offres 20 / 25   // (1er déc.) formule annuelle « 2 mois offerts »
+import retractation26 from './it/retractation.js';   // (26 déc.) la rétractation en ligne
 import ecran_ameliorations27 from './it/ameliorations27.js';   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
 import ecran_alertesGroupees from './it/alertesGroupees.js';   // (30 nov.) les alertes d'Aujourd'hui en une ligne
 import ecran_sites_soignes from './it/sitesSoignes.js';   // (28 nov.) les pages des sites soignées
@@ -401,6 +407,7 @@ import ecran_ongletsV3 from './it/ongletsV3.js';
 import ecran_annoncesV4 from './it/annoncesV4.js';   // (9 déc.) Annonces v4 au téléphone
 import ecran_galerie from './it/galerie.js';   // (23 déc.) toutes les photos d’une annonce
 import ecran_stockV4 from './it/stockV4.js';
+import ecran_ongletsRefaits from './it/ongletsRefaits.js';
 import ecran_stockSansVendus from './it/stockSansVendus.js';
 import ecran_parametresV4 from './it/parametresV4.js';   // (9 déc.) Paramètres et Menu au dessin v4
 import ecran_v4Argent from './it/v4Argent.js';
@@ -467,6 +474,7 @@ export default {
   ...ecran_groupesPro,
   ...ecran_demandeDiscord,
   ...ecran_communauteSuite,
+  ...ecran_communaute26,
   ...ecran_aidant,
   ...ecran_perso,
   ...ecran_ventesVerre,
@@ -486,6 +494,7 @@ export default {
   ...ecran_fraiscarte,
   ...ecran_tarifs,
   ...ecran_argent_par_site,
+  ...ecran_graphes,
   ...ecran_dac7_ecran,
   ...ecran_nouveaux,
   ...ecran_atelier,
@@ -959,7 +968,7 @@ export default {
   "auth.pied": "Nessuna password Vinted richiesta.",
   "auth.point1.texte": ", nell’ordine giusto, con la loro etichetta.",
   "auth.point1.titre": "I pacchi del giorno",
-  "auth.point2.texte": ": Vinted, Leboncoin, eBay e Vestiaire nello stesso posto.",
+  "auth.point2.texte": ": Vinted o eBay, entrambi con Elite.",
   "auth.point2.titre": "Venduto qui, da togliere altrove",
   "auth.point3.texte": ", pronti per l’URSSAF, mese per mese.",
   "auth.point3.titre": "I tuoi numeri",
@@ -2864,16 +2873,17 @@ export default {
   ...ecran_une_question,
   ...ecran_avis_clients,
   ...ecran_formule_annuelle,
-  ...ecran_offres_2025,
+  ...ecran_offres_2025, ...retractation26,
   ...ecran_abonnement_pause,
   ...ecran_abonnement_montee,
+  ...ecran_apercu_prorata,
   ...ecran_essentiel_extension,
   ...ecran_fin_essai,
   ...ecran_calculs_offre,
   ...ecran_passage_calculs,
   ...ecran_voir_comme,
   ...ecran_comptes_confiance,
-  ...ecran_offres_detail,
+  ...ecran_cartes_offres, ...ecran_offres_detail,
   ...ecran_ameliorations27,
   ...ecran_alertesGroupees,
   ...ecran_sites_soignes,
@@ -2939,6 +2949,7 @@ export default {
   ...ecran_galerie,
   ...ecran_stockV4,
   ...ecran_stockSansVendus,
+  ...ecran_ongletsRefaits,
   ...ecran_parametresV4,
   ...ecran_v4Argent,
   ...ecran_statsQuestions,
@@ -3024,6 +3035,7 @@ export default {
   ...ebay_publier_ia,
   ...ecran_vueEnsemble,
   ...ecran_adminStats,
+  ...ecran_parametresRefaits,
   ...ecran_propositions101,
   ...ecran_affiliation,
   ...ecran_plateformesBientot,

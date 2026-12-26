@@ -22,7 +22,7 @@ export default {
   "pg.pas.brouillon": "Draft",
   "pg.pas.enligne": "Live",
   "pg.horsOffreCompte": "Not in your plan",
-  "pg.avecToutVrm": "With Tout VRM",
+  "pg.avecToutVrm": "With the Pro plan",
   "pg.voirOffres": "See plans",
   "pg.c.categorie": "Category",
   "pg.c.categorieOptions": "Category and options",
