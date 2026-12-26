@@ -52,7 +52,7 @@ export { defautsFavorisSansOffre } from './src/favorisDefauts.js';
 export { rfSuivante, rfPhrases, rfLue, rfCodeArret, rfDans, RF_ECART_MIN, RF_MAINTENANT_MS, RF_PREMIER_S, RF_CODES_ARRET } from './src/robotFavoris.js';
 export { rjNoter, rjLu, rjFait, rjPhrase, rjParle, rjRaisonRefus, rjMaintenant, rjDetails, rjTexte, rjHeure, RJ_VUS, RJ_MAX, RJ_SITES, RJ_AUTO_SORTES, RJ_POURQUOI } from './src/robotJournal.js';
 export { SOLIDE_FONCTIONS, fonctionDeSorte, FORME_DEPENDANCES, formeCoupe, coupeesLues, coupeePour, crDeFait, crListe, crPhrases, santeVerdict, santeADire, santeDue, SANTE_CODES, SITES_COUPABLES, COUPABLES, PANNE_LOT_MAX, PANNE_HEURE_MAX, PANNE_PAUSE_MS, panneCle, ligneDePanne } from './src/extSolide.js';   // (23 déc., 5.774) porte de forme, fonctions coupées, « Que s'est-il passé ? », bilan de santé
-export { rcComparer, rcPhrases, rcPhraseLue, rcTexte, rcPrix, rcTexteDonnee, RC_SORTES } from './src/robotChangements.js';   // (20 déc., robotdiff) le robot nomme chaque changement
+export { rcComparer, rcPhrases, rcPhraseLue, rcTexte, rcPrix, rcTexteDonnee, RC_SORTES, rcEtape, rcRecent, rcVivante, rcAVoix, RC_ETAT_FRAIS_MS } from './src/robotChangements.js';   // (20 déc., robotdiff) le robot nomme chaque changement
 export { default as RJ_FR } from './src/i18n/langues/fr/robotJournal.js';
 export { default as RJ_EN } from './src/i18n/langues/en/robotJournal.js';
 export { default as RJ_ES } from './src/i18n/langues/es/robotJournal.js';
