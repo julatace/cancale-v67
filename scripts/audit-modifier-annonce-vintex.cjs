@@ -37,7 +37,7 @@ const MUTATIONS = {
   'corps-premiere-lecture': ["const b = corpsModifPage(it2, id, ch, uuid,", "const b = corpsModifPage(it1, id, ch, uuid,"],
   'sans-relecture-prix': ["if (o.prixAvantC != null && lue2 && !lue2.autreDevise && Math.round(lue2.prix * 100) !== Number(o.prixAvantC))", "if (false)"],
   'fait-sans-relu': ["if (m.ecarts.length) { noterDiag('modif_page_ecart');", "if (false) {"],
-  'sans-attributs': ["  const ra = await vintedPageModif(acc, 'POST', '/api/v2/item_upload/attributes', { attributes: [{ code: 'category', value: [Number(it1.catalog_id)] }] }, { timeoutMs: 20000, itemId: id, sorte: sorteModif, num: o.num });", "  const ra = { ok: true, json: null };"],
+  'sans-attributs': ["  const ra = await vintedPageModif(acc, 'POST', '/api/v2/item_upload/attributes', { attributes: [{ code: 'category', value: [Number(ch.categorie || it1.catalog_id)] }] }, { timeoutMs: 20000, itemId: id, sorte: sorteModif, num: o.num });", "  const ra = { ok: true, json: null };"],
   'taille-devinee': ["if (grille !== undefined && !(Array.isArray(grille) && grille.some((o) => o && Number(o.id) === c.taille))) return { refus: 'taille' };", ""],
   'sans-billet': ["if (b.apres.prix != null && !ticketGardeValide(o.garde, 'vinted', Math.round(b.apres.prix * 100)))", "if (false)"],
   'chemin-ignore': ["async function cheminModif() { try { const v = (await chrome.storage.local.get('vrmModifChemin')).vrmModifChemin; return v === 'interface' ? 'interface' : 'requetes'; } catch (_) { return 'requetes'; } }", "async function cheminModif() { return 'requetes'; }"],
