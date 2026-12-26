@@ -7,7 +7,7 @@
 //  Rien de lu ⇒ `null` : l'écran n'écrit RIEN pour cet achat, et dit une fois en tête combien sont connus (`couverturePoints`).
 // ════════════════════════════════════════════════════════════════════════════
 import { pointsDesAchats } from '../achatsColis.js';
-import { nomRelaisPropre } from '../relaisColis.js';
+import { nomRelaisPropre, adresseGeocodable } from '../relaisColis.js';
 import { lisibleVille } from '../colis/enteteRetrait.js';
 import { itineraireDestination } from '../destinationAchat.js';
 
@@ -53,6 +53,19 @@ export function parPointDArrivee(liste) {
     if (poses.has(k)) { poses.get(k).l.push(t); continue; }
     const g = { cle: 'point:' + k, lieu, l: [t], groupe: true }; poses.set(k, g); out.push(g);
   }
+  return out;
+}
+// (26 déc., la carte et les groupes) TOUS les achats en route, par point d'arrivée : un groupe par point (même pour un seul achat), puis « à
+// domicile », puis « point pas encore connu ». L'ordre reçu est gardé ; chaque achat une fois. `geo` : l'adresse à placer sur la carte.
+export function groupesArrivee(liste) {
+  const out = [], maison = [], inconnus = [];
+  for (const g of parPointDArrivee(liste)) {
+    const s = g.lieu ? g.lieu.sorte : '';
+    if (!s) inconnus.push(...g.l); else if (s === 'domicile') maison.push(...g.l);
+    else out.push({ ...g, sorte: 'point', geo: { nom: g.lieu.nom, rue: g.lieu.rue, cp: g.lieu.cp, ville: g.lieu.ville, geocode: adresseGeocodable(g.lieu) } });
+  }
+  if (maison.length) out.push({ cle: 'domicile', lieu: { sorte: 'domicile' }, l: maison, groupe: true, sorte: 'domicile' });
+  if (inconnus.length) out.push({ cle: 'inconnu', lieu: null, l: inconnus, groupe: true, sorte: 'inconnu' });
   return out;
 }
 // Au plus `max` achats affichés (« Voir plus ») ; `n` reste le nombre du groupe entier.

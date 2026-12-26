@@ -15,7 +15,7 @@
 export const ONGLETS_ACHATS = Object.freeze(['retirer', 'route', 'confirmer', 'termines', 'annules', 'retours']);
 // (26 déc., Julien : « les achats retirés, je veux bien les voir aussi ») Au téléphone, « Retirés » est montré en plus, entre À confirmer et
 // Terminés. C'est une VUE sur les mêmes achats (preuve de retrait, src/achats/achatsRetires.js) : `n.retires` n'entre pas dans `total`.
-export const ONGLETS_TELEPHONE = Object.freeze(['retirer', 'route', 'confirmer', 'retires', 'termines', 'annules', 'retours']);
+export const ONGLETS_TELEPHONE = Object.freeze(['retirer', 'route', 'retires', 'confirmer', 'termines', 'annules', 'retours']);
 export const CASE_DE_L_ONGLET = Object.freeze({ retirer: 'cours', route: 'cours', confirmer: 'finalises', termines: 'finalises', annules: 'annules', retours: 'retours' });
 
 export const attendValidation = (t) => !!(t && t.ligne && t.ligne.etape && t.ligne.etape.step === 4 && !t.ligne.etape.valide);

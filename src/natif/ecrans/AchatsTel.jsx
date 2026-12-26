@@ -17,6 +17,7 @@ import { arriveePrevue } from '../../relaisPrevision.js';
 import { mentionRecu } from '../../mentor/mention.js';
 import { lieuDArrivee, itineraireArrivee, friseAchat } from '../../achats/arriveeAchat.js';
 import { ageLecture } from '../../colis/pretsVinted.js';
+import { copierCode } from '../../copier.js';
 import './achats-tel.css';
 
 const apple = () => { try { return /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent || ''); } catch (_) { return false; } };
@@ -49,7 +50,7 @@ function texteArrivee(l) {
 }
 
 const Itineraire = ({ lieu, texte = '' }) => { const url = itineraireArrivee(lieu, { apple: apple() });
-  return url ? <a className="apt-itineraire sb-touche" href={url} target="_blank" rel="noopener noreferrer" data-av-itineraire="" aria-label={[tr('rle.itineraire'), texte || lieu.nom].join(' · ')}><IcItineraire/><span>{tr('rle.itineraire')}</span></a> : null; };
+  return url ? <a className="apt-itineraire apt-rond sb-touche" title={tr('rle.itineraire')} href={url} target="_blank" rel="noopener noreferrer" data-av-itineraire="" aria-label={[tr('rle.itineraire'), texte || lieu.nom].join(' · ')}><IcItineraire/><span>{tr('rle.itineraire')}</span></a> : null; };
 
 // La rue, puis le code postal et la ville : une ligne chacun.
 const Adresse = ({ x }) => (x && x.lignes && x.lignes.length ? <span data-av-relais-adresse="">{x.lignes.map((y) => <span key={y}>{y}</span>)}</span> : null);
@@ -79,7 +80,52 @@ function PiedLieu({ l, lieu, sansLieu = false, geste = true }) {
 // Le compte, la date d'achat, l'outil, la mention du reçu : une ligne qui passe à la ligne, jamais coupée.
 const Meta = ({ children }) => <span className="apt-meta" data-tt-meta="">{children}</span>;
 
+// LE « ⋯ » D'UN POINT : ce qui n'a pas besoin d'être sous les yeux (copier l'adresse, les codes en grand, d'où vient le lieu, le suivi).
+export function PlusDuPoint({ adresse = '', nom = '', children = null, cle = '' }) {
+  const [ouvert, setOuvert] = React.useState(false), [ok, setOk] = React.useState(false);
+  const m = React.useRef(null); React.useEffect(() => () => clearTimeout(m.current), []);
+  if (!adresse && !children) return null;
+  const copier = async () => { const r = await copierCode([nom, adresse].filter(Boolean).join(', ')); setOk(r); clearTimeout(m.current); m.current = setTimeout(() => setOk(false), 1600); };
+  return (<>
+    <button type="button" className="sb-touche apt-rond apt-plus" aria-expanded={ouvert ? 'true' : 'false'} aria-label={tr('atel.plus') + (nom ? ' · ' + nom : '')} data-av-point-plus={cle} onClick={() => setOuvert((o) => !o)}><IconeV3 nom="points" taille={18}/></button>
+    {ouvert ? <div className="apt-point-plus" data-av-point-plus-ouvert="">
+      {children}
+      {adresse ? <button type="button" className="sb-touche apt-touche" data-av-copier-adresse="" onClick={copier}><span aria-live="polite">{ok ? tr('retraits.v.copie') : tr('atel.copierAdresse')}</span></button> : null}
+    </div> : null}
+  </>);
+}
+const Vendeur = ({ nom }) => (nom ? <span className="apt-vendeur" data-av-vendeur="">{tr('atel.vendeur', { nom })}</span> : null);
+// UN ACHAT EN ROUTE, dans le groupe de son point : la grande photo en gris, le logo du transporteur, l'arrivée lue (sinon l'étape), le titre,
+// le vendeur, le prix et le compte, la frise. Les mêmes valeurs et le même toucher que la carte entière.
+export function CarteEnRoute({ t, Photo, onToucher, attrs = {}, titre, plusieursComptes = false, avatar = null, marques = null }) {
+  const l = t.ligne || null, frise = friseAchat(l), arrivee = texteArrivee(l), lieu = lieuDArrivee(l);
+  const tp = l && l.transporteur && !l.transporteur.raison && l.transporteur.nom ? l.transporteur : null;
+  const suivi = l && l.suivi && l.suivi.n ? String(l.suivi.n) : '';
+  const mention = l ? mentionRecu(l.recuEtat) : null, quand = quandRelatif(t.t);
+  const etat = arrivee || (frise ? tr('atel.f.' + frise.courant) : t.etat || '');
+  return (
+    <article role="listitem" className="apt-carte apt-colis apt-en-route" data-av-tuile={t.cle} data-av-cat={t.cat} data-av-tuile-site={t.site || 'vinted'} data-av-tuile-compte={t.compteCle || ''} data-av-etat={t.etat || undefined} data-av-dest={lieu ? lieu.brut || lieu.sorte : undefined} data-mentor-mention={mention ? l.recuEtat : undefined} data-av-transport={tp ? tp.cle || '' : ''} {...attrs}>
+      <div className="apt-colis-photo"><PhotoCarre src={t.photo} Photo={Photo}/>
+        {tp && tp.cle ? <span className="apt-colis-logo" role="img" aria-label={tp.nom}><LogoTransporteur cle={tp.cle} taille={28}/></span> : null}
+        {etat ? <span className="apt-pastille" data-av-arrivee-prevue={arrivee ? '' : undefined}>{etat}</span> : null}</div>
+      <div className="apt-colis-textes">
+        {onToucher ? <button type="button" className="apt-ouvrir" onClick={onToucher}><span className="apt-titre n-v3-ligne-titre">{titre}</span></button> : <span className="apt-titre n-v3-ligne-titre">{titre}</span>}
+        <Vendeur nom={l && l.vendeur}/>
+        <span className="apt-prix"><b className="n-tt-article-prix" data-tt-prix-article={t.prix ? '' : 'pas-su'}>{t.prix || '—'}</b>{marques}</span>
+        <Meta>
+          {plusieursComptes && t.compte ? <span className="n-tt-article-qui" data-tt-compte-article={t.compte}>{avatar}<span className="n-tt-article-qui-nom">{t.compte}</span></span> : null}
+          {quand ? <time className="n-tt-quand" data-tt-quand={String(Math.round(Number(t.t)))} dateTime={new Date(Number(t.t)).toISOString()}>{quand}</time> : null}
+          {mention ? <span className="apt-mention" data-av-mention-ligne="">{mention}</span> : null}
+        </Meta>
+      </div>
+      {frise ? <div className="apt-suivi"><Frise f={frise}/></div> : null}
+      {suivi ? <p className="apt-suivi-n" data-av-suivi={suivi}>{groupesDe4(suivi)}</p> : null}
+    </article>
+  );
+}
+
 // UN ACHAT. `mode` : 'route' (frise et lieu) · 'retire' (la date du retrait, l'état) · '' (À confirmer, Terminés, Annulés…).
+export { Vendeur };
 export function CarteAchat({ t, Photo, onToucher, attrs = {}, titre, mode = '', groupe = false, plusieursComptes = false, avatar = null, marques = null }) {
   const l = t.ligne || null;
   const quand = quandRelatif(t.t);
@@ -114,16 +160,16 @@ export function CarteAchat({ t, Photo, onToucher, attrs = {}, titre, mode = '', 
 
 // LE POINT où arrivent plusieurs achats : dit une fois (nom, rue, ville, « Itinéraire »), puis ses achats.
 export function GroupePoint({ g, children }) {
-  const x = g.lieu;
+  const x = g.lieu, nom = g.sorte === 'inconnu' ? tr('atel.inconnu') : g.sorte === 'domicile' ? tr('av.dest.domicile') : x.nom;
   const cles = [...new Set(g.l.map((t) => (t.ligne && t.ligne.transporteur && !t.ligne.transporteur.raison && t.ligne.transporteur.cle) || '').filter(Boolean))];
   return (
-    <section className="apt-point" data-av-arrivee={g.cle} data-av-arrivee-n={String(g.n)} aria-label={x.nom}>
+    <section className="apt-point" data-av-arrivee={g.cle} data-av-arrivee-n={String(g.n)} aria-label={nom}>
       <header className="apt-point-tete">
-        <span className="apt-pied-logo" aria-hidden="true">{cles.length === 1 ? <LogoTransporteur cle={cles[0]} taille={36}/> : <IcPoint/>}</span>
-        <span className="apt-pied-texte"><b>{x.nom}</b><Adresse x={x}/><span className="apt-point-n">{tr('atel.point.n', { n: g.n })}</span></span>
-        <Itineraire lieu={x}/>
+        <span className="apt-pied-logo" aria-hidden="true">{g.sorte === 'domicile' ? <IcMaison/> : cles.length === 1 && x ? <LogoTransporteur cle={cles[0]} taille={36}/> : <IcPoint/>}</span>
+        <span className="apt-pied-texte"><span className="apt-point-nom"><b data-av-relais={x && x.nom ? '' : undefined}>{nom}</b><i className="apt-etiquette">{tr('atel.enRouteN', { n: g.n })}</i></span>{x ? <Adresse x={x}/> : null}</span>
+        <span className="apt-point-gestes">{x ? <Itineraire lieu={x}/> : null}{x && x.lieu ? <PlusDuPoint cle={g.cle} nom={nom} adresse={x.lieu}/> : null}</span>
       </header>
-      {children}
+      <div className={'apt-rail' + (g.l.length === 1 ? ' apt-rail-seul' : '')} role="list" data-noswipe="1">{children}</div>
     </section>
   );
 }
