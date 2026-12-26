@@ -20,7 +20,8 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '
 function base(neuf) {
   const b = fabriquer({ comptes: 3 }), at = '2026-11-01T10:00:00.000Z', m = b.main[0].data;
   Object.assign(m, { vrm_bienvenue_vue: { at }, vrm_visite_vue: { at }, vrm_bilan_annee_vu: { at }, vrm_plateformes_affichees: { sites: ['vinted', 'ebay'], at } });
-  if (neuf) { b.rows = []; b.accounts = []; b.main[0].data = { vrm_bienvenue_vue: { at }, vrm_visite_vue: { at }, vrm_bilan_annee_vu: { at } }; return b; }
+  // Un compte relié, son dressing et ses ventes LUS, vides (sans aucun compte, Statistiques montre l'accueil « relier » : `etatStatsNouveau`).
+  if (neuf) { b.accounts = b.accounts.slice(0, 1); const u = String(b.accounts[0].vinted_user_id || b.accounts[0].id); b.rows = b.rows.filter((r) => r.id.startsWith(`harvest_${u}_`) && /_orders_/.test(r.id)); for (const r of b.rows) { r.data.nItems = 0; r.data.payload.my_orders = []; } b.main[0].data = { vrm_bienvenue_vue: { at }, vrm_visite_vue: { at }, vrm_bilan_annee_vu: { at } }; return b; }
   let g = 11; const al = () => { g = (g * 1103515245 + 12345) & 0x7fffffff; return g / 0x7fffffff; };
   const V = b.rows.filter((r) => /^harvest_\d+_orders_sold$/.test(r.id)), debut = new Date(2024, 4, 6).getTime(), J = 864e5; let tx = 31000000000; const imp = [];
   for (let t = debut; t < Date.now() - 80 * J; t += J) for (let k = Math.floor(al() * 2.6); k > 0; k--) { const d = new Date(t), h = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 8 + Math.floor(al() * 15), 7), prix = Math.round(12 + al() * al() * 170);
