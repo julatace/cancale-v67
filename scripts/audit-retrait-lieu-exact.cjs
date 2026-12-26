@@ -128,7 +128,7 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
 
   console.log('§L6 l’écran');
   const av = sansCommentaires(fs.readFileSync(path.join(R, 'src/natif/ecrans/AchatsV3.jsx'), 'utf8'));
-  dit(/<LieuDuPoint gp=\{gp\}( ordi=\{ordi\})?( nomTransp=\{nomTransp\})?\/>/.test(av) && /lieuExactDuPoint\(gp/.test(av), 'L6 chaque point « À retirer » monte `LieuDuPoint` sous son en-tête');
+  dit(/<LieuDuPoint gp=\{gp\}( ordi=\{ordi\})?( nomTransp=\{nomTransp\})?( entete=[^\n]*)?\/>/.test(av) && /lieuExactDuPoint\(gp/.test(av), 'L6 chaque point « À retirer » monte `LieuDuPoint` sous son en-tête');
   dit(/tr\('(rle\.adressePasLue|r23\.adressePasRecue)'\)/.test(av) && /tr\('rle\.horairesPasLus'\)/.test(av) && /tr\('rle\.src\.'/.test(av) && /tr\('rle\.ecart\.'/.test(av), 'L6 « pas lu », la source et l’écart s’écrivent par tr()');
   const cles = ['rle.adressePasLue', 'rle.horairesPasLus', 'rle.src.transporteur', 'rle.src.email', 'rle.src.vinted', 'rle.ecart.lieu', 'rle.ecart.limite', 'rle.garde.transporteur', 'rle.garde.email', 'rle.itineraire'];
   const manquantes = [];
