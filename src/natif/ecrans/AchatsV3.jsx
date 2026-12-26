@@ -42,6 +42,8 @@ import { Attente } from '../Attente.jsx';
 import { quandRelatif, IconeCompte } from '../RangeeArticle.jsx';   // (18 déc., rangees-articles) le moment et la silhouette du compte, comme Kops
 import { AvatarCompte } from '../CompteV4.jsx';   // (21 déc., refonte d'Achats) la photo du compte sur la rangée, son initiale sinon
 import { LogoTransporteur } from '../../PastilleTransporteur.jsx';
+import { copierCode } from '../../copier.js';   // (26 déc.) toucher le code = le copier (la carte de l'ordinateur)
+const CarteRetraitsOrdi = React.lazy(() => import('./CarteRetraitsOrdi.jsx').catch(() => ({ default: () => null })));   // la carte n'est jamais indispensable
 import { nomDuTransporteur, cleTransporteur } from '../../transporteursVisuels.js';
 import { demanderRelierColis } from '../../retrouverColis.js';   // (23 déc.) « Relier » : la feuille d'Achats, sur CE n°, ces achats seulement   // (23 déc.) le nom et la clé d'un transporteur, depuis SON colis   // (9 déc.) la maquette v4 au téléphone
 import { MarqueNouveau, useNouveautes } from '../../vu/Nouveaute.jsx';
@@ -186,6 +188,27 @@ const MENTION_COURT = { depasse: 'retraits.mc.depasse', 'trop-long': 'retraits.m
 const GESTE_VERIF = { depasse: 'r22.g.depasse', 'trop-long': 'r22.g.retire', 'sans-code': 'r22.g.code', transporteur: 'r22.g.suivi', doute: 'r22.g.doute', 'sms-inconnu': 'r22.g.sms', 'sans-suivi': 'r22.g.retire', autre: 'r22.g.retire' };
 const MENTION_VERIF = { depasse: 'retraits.m.depasse', 'trop-long': 'retraits.m.tropLong', 'sans-code': 'retraits.m.sansCode', transporteur: 'retraits.m.transporteur', doute: 'retraits.m.doute', 'sms-inconnu': 'retraits.m.smsInconnu', 'sans-suivi': 'retraits.m.sansSuivi', autre: 'retraits.m.autre' };
 
+// (26 déc.) « Arrivé aujourd'hui / hier / il y a N j » : seulement une ARRIVÉE lue (`dateRangeColis` source « arrivee ») ; sinon « Arrivé ».
+const jourLocal = (ms) => { const d = new Date(ms); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };
+const texteArrive = (a) => {
+  if (!a || a.source !== 'arrivee' || a.ms == null) return tr('tableau.achat.arrive');
+  const n = Math.round((jourLocal(Date.now()) - jourLocal(a.ms)) / 86400000);
+  return n <= 0 ? tr('av3.cr.auj') : n === 1 ? tr('av3.cr.hier') : tr('av3.cr.jours', { n });
+};
+// Le code en grand : un toucher le copie (src/copier.js) et le dit.
+function CodeACopier({ code, texte }) {
+  const [etat, setEtat] = React.useState('');
+  const m = React.useRef(null);
+  React.useEffect(() => () => clearTimeout(m.current), []);
+  const copier = async () => { const ok = await copierCode(code); setEtat(ok ? 'ok' : ''); clearTimeout(m.current); m.current = setTimeout(() => setEtat(''), 1600); };
+  return (
+    <button type="button" className="av3-cr-copier" data-av-copier={code} data-av-copie={etat || undefined} title={tr('retraits.v.copierAria', { code })} aria-label={tr('retraits.v.copierAria', { code })} onClick={copier}>
+      <span className="av3-code-lib" aria-live="polite">{etat === 'ok' ? tr('retraits.v.copie') : tr('retraits.b.code')}</span>
+      <span className="av3-plaque vrm-sensible" data-stream-type="code" data-av-code={code}>{texte}</span>
+    </button>
+  );
+}
+
 // Une rangée « à retirer » : la vignette (l'achat relié par identité, sinon le logo du transporteur), le titre, « Jusqu'au … » (la
 // date LUE sur SA ligne), le code en plaque. Toute la rangée ouvre le comptoir des codes (le QR en grand, « Retiré »).
 function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = null }) {
@@ -260,7 +283,7 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
   // (22 déc.) le VRAI logo du transporteur aussi à l'ordinateur (src/transporteursVisuels.js), en tête du talon, comme au téléphone.
   const logoO = transp && nomT ? <span className="av3-talon-logo" data-av-logo={transp} role="img" aria-label={nomT}><LogoTransporteur cle={transp} taille={22}/></span> : null;
   const qrO = plaque ? qr : (qrBouton || qrOu);
-  const valeur = ordi ? (plaque || qrO || blocDate ? <span className="av3-code-bloc av3-talon" data-av-talon="">{logoO}{blocDate}{plaque}{qrO}</span> : null) : (plaque || qrBouton || qrOu);
+  const valeur = ordi ? (plaque || qrO || blocDate ? <span className="av3-code-bloc av3-talon" data-av-talon="">{logoO}{blocDate}{plaque ? <span className="av3-code-case"><span className="av3-code-lib">{tr('retraits.b.code')}</span>{plaque}</span> : null}{qrO}</span> : null) : (plaque || qrBouton || qrOu);
   // Pas de photo prouvée (aucun achat relié par identité) : la case neutre à la chaussure (comme le Stock), jamais un logo vif.
   // (21 déc., achats-design) la GRANDE photo de l'achat relié par identité (72 px au téléphone, 64 à l'ordinateur) ; sinon une case
   // calme (le colis au trait, à peine marqué) — jamais la photo d'un achat au même titre.
@@ -329,10 +352,30 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
         attrs={{ 'data-av-rangee': c.cle, 'data-av-rangee-code': c.code || '', 'data-av-rangee-tx': c.tx || '', 'data-av-compte': c.compte ? '1' : '0', 'data-av-photo': photo ? String(photo) : '', 'data-av-date': c.compte && c.limite ? String(c.limite) : undefined, 'data-av-pas-lu': l || c.contenuLu ? undefined : '', 'data-av-verif-colis': c.compte ? undefined : c.cle, 'data-av-verif-raison': raison || undefined }}/>
     );
   }
+  // (26 déc., refonte de l'ordinateur — le dessin validé par Julien) LA CARTE D'UN COLIS : la photo carrée (le logo du transporteur en haut à
+  // gauche, le QR FOURNI en haut à droite, « Arrivé il y a N j » en bas), puis le titre, le compte, le code en grand (toucher = copier),
+  // la date limite, « Retiré ». Les mêmes valeurs et les mêmes gestes que la rangée d'avant ; ce qui n'est pas lu n'est pas écrit.
+  const arrCarte = c.compte && c.x ? dateRangeColis(c.x) : null;
   return (
-    // (17 déc., revue) À l'ordinateur, « Contenu pas encore lu » sur SA ligne : collé à la date, il était coupé (« Contenu pas encor… »).
-    <LigneListe className={'av3-carte-retrait av3-carte-retrait-ordi' + (valeur ? ' av3-avec-talon' : '')} image={image} titre={<>{neuf}<span data-av-titre="">{titre}</span></>} sous={sous} sous2={pasLu || ligneReach ? <>{ligneReach}{ligneReach && pasLu ? ' · ' : ''}{pasLu ? <span data-av-pas-lu-texte="">{tr('retraits.c.pasLuCourt')}</span> : null}</> : null} onClick={onOuvrir} valeur={valeur} fin={fin}
-      attrs={{ 'data-av-rangee': c.cle, 'data-av-rangee-code': c.code || '', 'data-av-rangee-tx': c.tx || '', 'data-av-compte': c.compte ? '1' : '0', 'data-av-photo': photo ? String(photo) : '', 'data-av-date': c.compte && c.limite ? String(c.limite) : undefined, 'data-av-pas-lu': l || c.contenuLu ? undefined : '', 'data-av-verif-colis': c.compte ? undefined : c.cle, 'data-av-verif-raison': raison || undefined }}>{pourquoiDate}{boutonRelier}</LigneListe>
+    <div className="av3-cr" role="listitem" data-av-rangee={c.cle} data-av-rangee-code={c.code || ''} data-av-rangee-tx={c.tx || ''} data-av-compte={c.compte ? '1' : '0'} data-av-photo={photo ? String(photo) : ''} data-av-date={c.compte && c.limite ? String(c.limite) : undefined}
+      data-av-pas-lu={l || c.contenuLu ? undefined : ''} data-av-verif-colis={c.compte ? undefined : c.cle} data-av-verif-raison={raison || undefined}>
+      <div className="av3-cr-photo">
+        <button type="button" className="av3-cr-ouvrir" onClick={onOuvrir || undefined} aria-label={titre}>{image}</button>
+        {transp && nomT ? <span className="av3-cr-logo" data-av-logo={transp} role="img" aria-label={nomT}><LogoTransporteur cle={transp} taille={24}/></span> : null}
+        {c.qr && !qrKo ? <button type="button" className="av3-cr-qr" data-av-qr="" aria-label={tr('r23.afficherQr') + ' · ' + titre} title={tr('r23.afficherQr')} onClick={onOuvrir || undefined}><img src={c.qr} alt="" decoding="async" onError={() => setQrKo(true)}/></button> : null}
+        {arrCarte ? <span className="av3-cr-arrive" data-av-arrive={arrCarte.source}>{texteArrive(arrCarte)}</span> : null}
+      </div>
+      <button type="button" className="av3-cr-titre" title={titre} onClick={onOuvrir || undefined}>{neuf}<span data-av-titre="">{titre}</span></button>
+      <span className="av3-cr-qui">{l && l.compte ? <><AvatarCompte compte={{ uid: String(l.compteCle || '').startsWith('vinted:') ? String(l.compteCle).slice(7) : '', site: 'vinted', login: l.compte }} taille={18} site={false}/><span className="av3-cr-compte">{l.compte}</span></> : null}
+        {pasLu ? <span data-av-pas-lu-texte="" title={tr('retraits.c.pasLuCourt')}>{tr('retraits.c.pasLuCourt')}</span> : null}{prix ? <span className="av3-cr-prix">{prix}</span> : null}</span>
+      {ligneReach}
+      {!c.compte ? <span className="av3-limite">{[tr(MENTION_VERIF[raison] || MENTION_VERIF.autre), tr(GESTE_VERIF[raison] || GESTE_VERIF.autre)].join(' · ')}</span> : null}
+      <div className="av3-cr-code">{code ? <CodeACopier code={String(c.code)} texte={code}/>
+        : qrBouton ? <button type="button" className="sb-touche av3-cr-qr-seul" data-av-qr-afficher="" onClick={onOuvrir || undefined}>{tr('r23.afficherQr')}</button>
+        : qrOu || <><span className="av3-code-lib">{tr('retraits.b.code')}</span><span className="av3-cr-sans">{tr('retraits.mc.sansCode')}</span></>}</div>
+      {blocDate}{pourquoiDate}{boutonRelier}
+      {fin}
+    </div>
   );
 }
 
@@ -572,17 +615,30 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
     return { e, pq, texte: texteEntete(gp) };
   };
   const blocPoints = points.map(({ g: gp, l: lc, n, nom }) => { if (!lc.length) return null; const E = enteteGroupe(gp); const attrsEnt = { 'data-av-ent': '', 'data-av-ent-ville': E.e.ville, 'data-av-ent-commerce': E.e.commerce, 'data-av-ent-manque': E.e.manque || undefined }; return (
-    <div key={gp.cle} className={'av3-groupe' + (gp.memeAdresse ? ' av3-groupe-meme' : '')} data-av-point={gp.cle} data-av-point-nom={nom} data-av-meme-adresse={gp.memeAdresse || undefined}>
+    <div key={gp.cle} className={'av3-groupe' + (gp.memeAdresse ? ' av3-groupe-meme' : '')} data-av-point={gp.cle} data-av-point-nom={nom} data-av-meme-adresse={gp.memeAdresse || undefined} data-av-sans-codes={lc.some((c) => c && c.compte) ? undefined : ''}>
       {ordi ? <>
-        <div className="av3-point" {...attrsEnt}><IconeV3 nom="epingle" taille={15}/><span className="av3-point-nom">{E.texte}</span>{gp.memeAdresse ? <span className="av3-point-meme">{tr('av3.memeAdresse')}</span> : null}<span className="av3-point-n">{n}</span></div>
+        <div className="av3-point" {...attrsEnt}><span className="av3-point-logo" aria-hidden="true">{(gp.transporteurs || []).length === 1 && gp.transporteurs[0].transp ? <LogoTransporteur cle={gp.transporteurs[0].transp} taille={36}/> : <IconeV3 nom="epingle" taille={18}/>}</span><span className="av3-point-nom">{E.texte}</span>{gp.memeAdresse ? <span className="av3-point-meme">{tr('av3.memeAdresse')}</span> : null}{n ? <span className="av3-point-n" data-av-point-n={n}>{tr('av3.cr.arrives', { n })}</span> : null}
+          {/* (26 déc., refonte de l'ordinateur) les codes de CE point, en grand : le même comptoir que « Codes » et que la rangée. */}
+          {lc.some((c) => c && c.compte) ? <button type="button" className="sb-touche av3-point-codes" data-av-point-codes={gp.cle} aria-label={tr('av3.tete.codes') + ' · ' + nom} onClick={() => ouvrirGuichet(lc.find((c) => c && c.compte))}><IconeV3 nom="scan" taille={15}/><span>{tr('av3.tete.codes')}</span></button> : null}</div>
         {sousPoint(gp, nomTransp) ? <p className="av3-point-sous" data-av-point-sous="">{sousPoint(gp, nomTransp)}</p> : null}
       </> : <div className="n-v4-col av3-ent" {...attrsEnt}><Lab>{[E.texte, gp.memeAdresse ? tr('av3.memeAdresse') : ''].filter(Boolean).join(' · ')}</Lab></div>}
       {E.pq ? <div className="av3-ent-pq">{E.pq}</div> : null}
-      <LieuDuPoint gp={gp} nomTransp={nomTransp}/>
+      <LieuDuPoint gp={gp} ordi={ordi} nomTransp={nomTransp}/>
       {estAgenceChronopost(nom) ? <p className="av3-point-sous av3-point-agence" data-av-point-agence="">{tr('av3.tete.agence')}</p> : null}
-      <ListeGroupee attrs={{ 'data-av3-liste': 'retirer' }}>
+      {ordi ? (() => {
+        // Deux transporteurs dans le même magasin : deux groupes, chacun son logo et son nombre. Aucun colis n'est regroupé autrement.
+        const carte1 = (c) => <RangeeCode key={c.cle} c={c} l={ligneDe(c)} Photo={Photo} nomTransp={nomTransp} onOuvrir={() => ouvrirGuichet(c)} ordi retirer={retirer}/>;
+        const parT = (gp.transporteurs || []).map((t) => ({ t: t.transp, l: lc.filter((c) => t.colis.includes(c.x)) })).filter((t) => t.l.length);
+        const seuls = lc.filter((c) => !parT.some((t) => t.l.includes(c)));
+        return <div className="av3-cartes-hote" data-av3-liste="retirer">
+          {parT.map((t) => <React.Fragment key={t.t || '?'}>
+            {parT.length > 1 ? <div className="av3-cr-transp" data-av-sous-groupe={t.t || ''}>{t.t ? <LogoTransporteur cle={t.t} taille={24}/> : null}<b>{t.t ? nomTransp(t.t) || t.t : tr('retraits.p.pointRelais')}</b><span>{tr('av3.cr.arrives', { n: t.l.filter((c) => c.compte).length })}</span></div> : null}
+            <div className="av3-cartes" role="list">{t.l.map(carte1)}</div>
+          </React.Fragment>)}
+          {seuls.length ? <div className="av3-cartes" role="list">{seuls.map(carte1)}</div> : null}
+        </div>; })() : <ListeGroupee attrs={{ 'data-av3-liste': 'retirer' }}>
         {lc.map((c) => <RangeeCode key={c.cle} c={c} l={ligneDe(c)} Photo={Photo} nomTransp={nomTransp} onOuvrir={() => ouvrirGuichet(c)} ordi={ordi} retirer={retirer}/>)}
-      </ListeGroupee>
+      </ListeGroupee>}
     </div>
   ); });
   const ligneVerif = verif.length ? <LigneAlerte icone={<IconeV3 nom="colis"/>} texte={tr('av.aVerifier', { n: verif.length })} lien={verifOuvert ? '' : 'voir'} className="av3-verif"
@@ -596,7 +652,9 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   // (10 déc., bugs iPhone) l'attente SANS `n-v4-col` : son groupe porte déjà la gouttière de 22 — avec la colonne, le squelette
   // était peint à 44 px du bord puis la liste arrivait à 22 (le bloc bougeait au chargement).
   const attenteBloc = <div data-av-attente="" aria-busy="true"><Attente forme="rangees" n={6} vignette={50} titre/></div>;
+  const versPoint = (cle) => { try { const el = document.querySelector(`[data-av-point="${String(cle).replace(/["\\]/g, '')}"]`); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) { /* rien */ } };
   const contenuRetirer = attente ? attenteBloc : (<>
+    {ordi && points.some((p) => p.n > 0 && p.g && !p.g.inconnu) ? <React.Suspense fallback={null}><CarteRetraitsOrdi points={points.filter((p) => p.n > 0 && p.g && !p.g.inconnu).map((p) => ({ cle: p.g.cle, n: p.n, nom: p.nom, p: p.g.p }))} onPoint={versPoint}/></React.Suspense> : null}
     {nRetirerVu ? <TeteRetraits retirer={P.retirer} points={points} ouvrirGuichet={ouvrirGuichet} nb={nb}/> : null}
     {nRetirerVu && !(P.retirer || []).some((c) => c && c.compte) ? lab(tr('a3.aRetirer', { n: nb(nRetirerVu) }), { 'data-av4-groupe': 'retirer' }) : null}
     {blocPoints}
@@ -733,16 +791,16 @@ const jourParis = (iso) => { try { return new Date(String(iso).slice(0, 10) + 'T
 // ambiguïté (`lienItineraireNomVille`). Un point dont rien n'est lu : le geste seul (l'en-tête dit déjà « lieu pas lu »).
 const BoutonSuivi = ({ suivi, nomTransp }) => (suivi ? <a className="sb-touche av3-lieu-suivi" href={suivi.url} target="_blank" rel="noopener noreferrer" data-av-lieu-suivi={suivi.transporteur}>
   <IconeV3 nom="colis" taille={15}/><span>{tr('r23.voirSuivi', { t: (nomTransp && nomTransp(suivi.transporteur)) || nomDuTransporteur(suivi.transporteur) || suivi.transporteur })}</span></a> : null);
-function LieuDuPoint({ gp, nomTransp = null }) {
+function LieuDuPoint({ gp, nomTransp = null , ordi = false }) {
   const L = lieuExactDuPoint(gp, { horaires: horairesLusDuPoint(gp), apple: appareilApple() });
   if (gp.inconnu) return L.suivi ? <div className="av3-lieu av3-lieu-inconnu" data-av-lieu-inconnu=""><BoutonSuivi suivi={L.suivi} nomTransp={nomTransp}/></div> : null;
   const src = L.source ? tr('rle.src.' + L.source) : '';
   return (
     <div className="av3-lieu" data-av-lieu="" data-av-lieu-source={L.source || 'aucune'} data-av-lieu-manque={L.manque.join(' ') || undefined}>
       {L.nom ? <p className="av3-lieu-nom" data-av-lieu-nom="">{L.nom}</p> : null}
-      {L.rue || L.cpVille ? <p className="av3-lieu-adresse" data-av-lieu-adresse="">{L.rue}{L.rue && L.cpVille ? <br/> : null}{L.cpVille}</p>
+      {L.rue || L.cpVille ? <p className="av3-lieu-adresse" data-av-lieu-adresse="">{L.rue}{L.rue && L.cpVille ? (ordi ? ', ' : <br/>) : null}{L.cpVille}</p>
         : <p className="av3-lieu-adresse av3-lieu-pas-lu" data-av-lieu-adresse="pas-lu">{tr('r23.adressePasRecue')}</p>}
-      <p className={'av3-lieu-horaires' + (L.horaires ? '' : ' av3-lieu-pas-lu')} data-av-lieu-horaires={L.horaires ? '' : 'pas-lu'}>{L.horaires || tr('rle.horairesPasLus')}</p>
+      {ordi && !L.horaires ? null : <p className={'av3-lieu-horaires' + (L.horaires ? '' : ' av3-lieu-pas-lu')} data-av-lieu-horaires={L.horaires ? '' : 'pas-lu'}>{L.horaires || tr('rle.horairesPasLus')}</p>}
       {src ? <p className="av3-lieu-source" data-av-lieu-src={L.source}>{src}</p> : null}
       {L.ecarts.map((e) => <p key={e.sorte} className="av3-lieu-ecart" data-av-lieu-ecart={e.sorte} data-av-lieu-gagne={e.gagne}>
         {tr('rle.ecart.' + e.sorte, { email: e.sorte === 'limite' ? jourParis(e.email) : e.email, transporteur: e.sorte === 'limite' ? jourParis(e.transporteur) : e.transporteur })} {tr('rle.garde.' + e.gagne)}</p>)}
