@@ -44,11 +44,11 @@ const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 //       titre et sa colonne (largeur max c, centrée dans la coque ; p retrait, d/e décalage de la page — Aujourd'hui) ;
 //       mesuré à 1100, 1280 et 1512. E-mails : son titre porte sa phrase d'aide (une donnée de mise en page à part), non posé.
 const ECRANS = {
-  journee: { k: 'nav.journee.court', b: ['scan', 'message', 'grille'], o: { y: 35.5, c: 1180, p: 40, d: -16, e: 32 } },
+  journee: { k: 'nav.journee.court', a: 1, b: ['scan', 'message', 'grille'], o: { y: 35.5, c: 1180, p: 40, d: -16, e: 32 } },
   ventes: { k: 'nav.ventes', a: 1, b: ['loupe', 'plus', 'grille'], e: ['loupe'], o: { y: 28, c: 1180 } },
   achats: { k: 'nav.achats', a: 1, b: ['scan', 'plus', 'grille'], e: ['scan'], o: { y: 23.5, c: 880 } },
   annonces: { k: 'nav.annonces', a: 1, b: ['ordi', 'plus', 'grille'], e: ['ordi', 'plus'], o: { y: 28, c: 1180 } },
-  compta: { k: 'nav.compta', b: ['plus', 'grille'], o: { y: 27.5, c: 880 } },
+  compta: { k: 'nav.compta', a: 1, b: ['plus', 'grille'], o: { y: 27.5, c: 880 } },
   messages: { k: 'nav.messages', d: 70, b: ['loupe', 'points'], e: ['loupe', 'points'], o: { y: 28, c: 1180 } },
   favoris: { k: 'menu.favorisCourt', d: 70, b: ['points'], e: ['points'], o: { y: 28, c: 1180 } },
   emails: { k: 'nav.emails', d: 70, b: ['points'], o: null },
@@ -228,9 +228,15 @@ function corps() {
     tete.innerHTML = html;
     titre.style.top = (E.d ? E.d : 21) + 'px';
     titre.setAttribute('data-sq-repere', 'titre');
-    if (E.a) { titre.innerHTML += '<svg class="bs-aide" data-sq-repere="aide" width="20" height="20" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.4 8.6a2.7 2.7 0 0 1 5.2.9c0 1.8-2.6 2.1-2.6 3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="11" cy="15.7" r="1.05" fill="currentColor"/></svg>'; }
     tete.appendChild(titre);
     sq.appendChild(tete);
+    // Le titre qui ne tient pas à côté de ses ronds se resserre AVANT d'être peint (28 puis 21 px), la règle de la tête vraie
+    // (src/natif/Page.jsx `ajuster`) : « Aujourd’hui » s'écrivait en 34 puis rapetissait à l'arrivée de l'écran.
+    if (!E.d) {
+      var place = (window.innerWidth || 390) - 19 - 48 * ronds.length + 4 - 22 - (E.a ? 44 : 0);
+      if (titre.offsetWidth > place) { titre.style.fontSize = '28px'; titre.style.letterSpacing = '-.6px'; if (titre.offsetWidth > place) { titre.style.fontSize = '21px'; titre.style.letterSpacing = '-.4px'; } }
+    }
+    if (E.a) { titre.innerHTML += '<svg class="bs-aide" data-sq-repere="aide" width="20" height="20" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.4 8.6a2.7 2.7 0 0 1 5.2.9c0 1.8-2.6 2.1-2.6 3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="11" cy="15.7" r="1.05" fill="currentColor"/></svg>'; }
     h.setAttribute('data-vrm-boot-entete', E.d ? 'd' : 'o');
     if (esp) h.setAttribute('data-vrm-boot-espace', esp === '?' ? 'attente' : esp);
     // La forme de l'écran (`formes`, la même que le squelette de l'app) à la place de la liste générique.
