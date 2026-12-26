@@ -137,7 +137,7 @@ export default function CartesOffres({ lien = null, geste = null, annuel: annuel
   };
   return (
     <section className="co" data-cartes-offres="" data-offres="" data-choix={choix || undefined} aria-label={tr('co.offres')}>
-      <div className="co-points" aria-hidden="true"/>
+      
       {titre ? <Titre className="co-titre" data-co-titre="">{tr('co.titre1')} <em>{tr('co.titre2')}</em></Titre> : null}
       {avant}
       {periodeEl === undefined ? <BasculePeriode annuel={annuel} onChange={onAnnuel || setAnnuelIci}/> : periodeEl}
