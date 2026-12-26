@@ -7145,6 +7145,8 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     // 5.571 (`repubrequetes`, « comme Vintex ») : le menu Articles — « Publier les brouillons » (SA confirmation) et
     //    « Sauvegarder dans le cloud » (le coffre VRM, rien chez Vinted).
     if (msg && msg.from === 'vrm-badge' && msg.action === 'brouillonsCarte') { brouillonsCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
+    // (26 déc.) L'onglet « Cloud » du panneau.
+    if (msg && msg.from === 'vrm-badge' && Object.prototype.hasOwnProperty.call(GESTES_CLOUD, String(msg.action))) { GESTES_CLOUD[msg.action](msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'cloudCarte') { cloudCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'masquerCarte') {
       masquerCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
@@ -44713,6 +44715,169 @@ async function cloudCarte(msg, sender) {
   if (!n && !manque) return { ok: false, code: 'ecriture', raison: 'La base VRM n’a pas enregistré : réessaie dans un moment.' };
   return { ok: true, n, manque };
 }
+// ══ (26 déc., Julien : « ajoute le cloud ») L'ONGLET « CLOUD » DU PANNEAU ═══════════════════════════════════════════════════
+//    Les annonces du compte de L'ONGLET gardées dans le coffre (`coffre_{uid}_{item}`), lues par la règle de l'app (bloc ci-dessous).
+//    L'état se décide par IDENTITÉ : présente = lecture complète de moins de 24 h (`enLigneProuveDe`) ou annonce pas fermée du dressing ;
+//    vendue = vente PROUVÉE (`lireVentesProuvees`). L'un des deux pas su ⇒ « pas su » partout, aucun geste. Rien n'est lu chez Vinted.
+// <cloud-ext-regle> COPIE de src/cloud/cloud.js (règles pures), refabriquée par `node scripts/audit-ext-cloud.cjs --recopie` : ne pas modifier ici.
+const CLOUD_REGLE = (() => {
+const SELECT_CLOUD = 'id,t:data->>title,p:data->>price,b:data->>brand,s:data->>size,e:data->>etat,np:data->>nPhotos,ph:data->photos->>0,sv:data->>savedAt,fs:data->>firstSavedAt,r:meta->>recreeDe';
+const REQUETE_CLOUD = `id=like.coffre_*&meta->>supprime=is.null&select=${SELECT_CLOUD}`;
+const requeteDescription = (compte, id) => `id=eq.coffre_${compte}_${id}&select=d:data->>desc,photos:data->photos`;
+const ETATS_CLOUD = Object.freeze(['passu', 'en-ligne', 'republiee', 'revenue', 'vendue', 'absente']);
+const FILTRES_CLOUD = Object.freeze(['remettre', 'tout', 'en-ligne']);
+const ID = /^\d{4,15}$/;
+const COMPTE = /^\d{1,20}$/;
+function ligneCloud(r) {
+  const m = /^coffre_(\d{1,20})_(\d{4,15})$/.exec(String((r && r.id) || ''));
+  if (!m) return null;
+  const prix = Number(String(r.p == null ? '' : r.p).replace(',', '.'));
+  const n = Number(r.np);
+  const photo = typeof r.ph === 'string' && /^https:\/\//i.test(r.ph) ? r.ph : '';
+  return {
+    cle: m[0], compte: m[1], id: m[2],
+    titre: String(r.t || '').replace(/\s+/g, ' ').trim().slice(0, 140),
+    prix: Number.isFinite(prix) && prix > 0 ? Math.round(prix * 100) / 100 : null,
+    marque: String(r.b || '').trim().slice(0, 60), taille: String(r.s || '').trim().slice(0, 40), etatArticle: String(r.e || '').trim().slice(0, 60),
+    nPhotos: Number.isFinite(n) && n > 0 ? Math.round(n) : (photo ? 1 : 0), photo,
+    gardeeLe: Date.parse(r.fs || r.sv || '') || 0, majLe: Date.parse(r.sv || '') || 0,
+    recreeDe: ID.test(String(r.r || '')) ? String(r.r) : '',
+  };
+}
+function ventesParAnnonce(ventes, { identite, vendue, revenue, revenus = null } = {}) {
+  const out = new Map();
+  if (!Array.isArray(ventes) || typeof identite !== 'function') return out;
+  const l = ventes.filter((o) => o && o.transaction_id != null).slice().sort((a, b) => (Date.parse(a.date || '') || 0) - (Date.parse(b.date || '') || 0));
+  for (const o of l) {
+    let id = ''; try { id = String(identite(o) || ''); } catch (_) { id = ''; }
+    if (!ID.test(id)) continue;
+    let rev = false, vend = false;
+    try { rev = typeof revenue === 'function' && revenue(o) === true; } catch (_) { rev = false; }
+    try { vend = !rev && typeof vendue === 'function' && vendue(o) === true; } catch (_) { vend = false; }
+    if (rev) out.set(id, 'revenue'); else if (vend) out.set(id, 'vendue');
+  }
+  for (const x of revenus instanceof Set ? revenus : Array.isArray(revenus) ? revenus : []) { const id = String(x || ''); if (ID.test(id) && out.get(id) === 'vendue') out.set(id, 'revenue'); }
+  return out;
+}
+function republications(lignes) {
+  const out = new Map();
+  for (const l of Array.isArray(lignes) ? lignes : []) if (l && l.recreeDe && l.recreeDe !== l.id) out.set(l.recreeDe, l.id);
+  return out;
+}
+function etatCloud(l, { presentes = null, ventes = null, recrees = null } = {}) {
+  if (!l || !ID.test(String(l.id || ''))) return 'passu';
+  if (!(presentes instanceof Set)) return 'passu';
+  if (presentes.has(l.id)) return 'en-ligne';
+  const v = ventes instanceof Map ? ventes.get(l.id) : undefined;
+  if (recrees instanceof Map && recrees.has(l.id) && v !== 'revenue') return 'republiee';
+  if (v === 'revenue') return 'revenue';
+  if (v === 'vendue') return 'vendue';
+  return 'absente';
+}
+function remiseDe(etat) {
+  if (etat === 'revenue') return { voie: 'auto', avertir: false };
+  if (etat === 'vendue') return { voie: 'auto', avertir: true };
+  if (etat === 'absente') return { voie: 'main', avertir: false };
+  if (etat === 'en-ligne') return { voie: 'republier', avertir: false };
+  return { voie: null, avertir: false };
+}
+function listeCloud(lignes, { presentes = null, ventes = null, recrees = null, filtre = 'remettre', cherche = '', ecarte = null, numeroDe = null } = {}) {
+  const q = String(cherche || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  const mots = q ? q.split(/\s+/) : [];
+  const out = [];
+  const vus = new Set();
+  for (const l of Array.isArray(lignes) ? lignes : []) {
+    if (!l || !COMPTE.test(String(l.compte || '')) || vus.has(l.cle)) continue;
+    vus.add(l.cle);
+    if (typeof ecarte === 'function' && ecarte(l.compte)) continue;
+    const etat = etatCloud(l, { presentes, ventes, recrees });
+    if (filtre === 'remettre' && !['revenue', 'vendue', 'absente'].includes(etat)) continue;
+    if (filtre === 'en-ligne' && etat !== 'en-ligne') continue;
+    let num = ''; try { num = typeof numeroDe === 'function' ? String(numeroDe(l.id) || '') : ''; } catch (_) { num = ''; }
+    if (mots.length) {
+      const foin = [l.titre, l.marque, l.taille, l.id, num].join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      if (!mots.every((m) => foin.includes(m))) continue;
+    }
+    out.push({ ...l, etat, num, remise: remiseDe(etat) });
+  }
+  const rang = { revenue: 0, vendue: 1, absente: 2, 'en-ligne': 3, republiee: 4, passu: 5 };
+  return out.sort((a, b) => (filtre === 'remettre' ? (rang[a.etat] - rang[b.etat]) : 0) || (b.majLe - a.majLe) || (a.cle < b.cle ? -1 : 1));
+}
+function parCompte(liste) {
+  const m = new Map();
+  for (const l of Array.isArray(liste) ? liste : []) { if (!m.has(l.compte)) m.set(l.compte, []); m.get(l.compte).push(l); }
+  return [...m].map(([compte, lignes]) => ({ compte, lignes }));
+}
+function comptesCloud(lignes, ctx = {}) {
+  if (!(ctx.presentes instanceof Set)) return null;
+  const n = { total: 0, 'en-ligne': 0, republiee: 0, revenue: 0, vendue: 0, absente: 0 };
+  for (const l of Array.isArray(lignes) ? lignes : []) {
+    if (!l || (typeof ctx.ecarte === 'function' && ctx.ecarte(l.compte))) continue;
+    const e = etatCloud(l, ctx); n.total++; if (n[e] != null) n[e]++;
+  }
+  return n;
+}
+function commandeRemise(l) {
+  if (!l || !COMPTE.test(String(l.compte || '')) || !ID.test(String(l.id || ''))) return null;
+  if (remiseDe(l.etat).voie !== 'auto') return null;
+  return { site: 'vinted', compte: String(l.compte), geste: 'remettreEnVente', distGeste: 'republier', args: { id: String(l.id), mode: 'remise' }, num: String(l.num || '').slice(0, 12) };
+}
+return { REQUETE_CLOUD, SELECT_CLOUD, requeteDescription, ligneCloud, republications, listeCloud, comptesCloud, etatCloud, remiseDe };
+})();
+// </cloud-ext-regle>
+async function cloudCompte(sender) {
+  const o = ongletCarte(sender);
+  if (!o || o.fenetre || plateformeDe(o.url) !== 'vinted') return { refus: { ok: false, code: 'origine', raison: 'Le Cloud s’ouvre depuis l’onglet vinted.fr.' } };
+  let dom = 'www.vinted.fr'; try { dom = new URL(o.url).hostname || dom; } catch (_) {}
+  const uid = String((await compteConnecte(dom)) || '');
+  return /^\d{1,20}$/.test(uid) ? { uid } : { refus: { ok: false, code: 'vinted-absent', raison: 'Aucun compte Vinted connecté dans cet onglet.' } };
+}
+async function cloudLignes(uid) {
+  const rows = await sbGetTout(`app_data?id=like.${prefixeLike(`coffre_${uid}_`)}&meta->>supprime=is.null&select=${CLOUD_REGLE.SELECT_CLOUD}`);
+  if (!Array.isArray(rows)) return null;
+  const [d, enl, vp] = await Promise.all([donneesInfosPage(uid).catch(() => null), enLigneProuveDe(uid).catch(() => null), lireVentesProuvees().catch(() => null)]);
+  const lignes = rows.map(CLOUD_REGLE.ligneCloud).filter((l) => l && l.compte === uid), su = enl instanceof Set && !!vp && !vp.echec && vp.vendus instanceof Set;
+  const presentes = su ? new Set([...enl].map(String)) : null;
+  if (presentes && d) for (const it of Object.values(d.parId || {})) if (it && it.is_closed !== true && it.is_draft !== true) presentes.add(String(it.id));
+  const ctx = { presentes, ventes: su ? new Map([...vp.vendus].map((id) => [String(id), 'vendue'])) : null, recrees: CLOUD_REGLE.republications(lignes) };
+  const fiches = (d && d.fiches) || {}, numeroDe = (id) => { const f = fiches[id]; return f && f.numero != null && String(f.accountId == null ? uid : f.accountId) === uid ? String(f.numero) : ''; };
+  return { liste: CLOUD_REGLE.listeCloud(lignes, Object.assign({ filtre: 'tout', numeroDe }, ctx)), n: CLOUD_REGLE.comptesCloud(lignes, ctx) };
+}
+async function cloudVue(msg, sender) {
+  const c = await cloudCompte(sender); if (c.refus) return c.refus;
+  const r = await cloudLignes(c.uid); if (!r) return { ok: false, code: 'pas-su', raison: 'La base VRM n’a pas répondu : réessaie dans un moment.' };
+  return { ok: true, uid: c.uid, n: r.n, lignes: r.liste.map((l) => ({ id: l.id, titre: l.titre, prix: l.prix, marque: l.marque, taille: l.taille, etatArticle: l.etatArticle, photo: l.photo, nPhotos: l.nPhotos, majLe: l.majLe, num: l.num, etat: l.etat, voie: l.remise.voie === 'republier' ? null : l.remise.voie })) };
+}
+// UNE sauvegarde ouverte : son texte et ses photos, pour CETTE annonce du compte de l'onglet.
+async function cloudFiche(msg, sender) {
+  const c = await cloudCompte(sender); if (c.refus) return c.refus;
+  const id = String((msg && msg.id) || ''); if (!/^\d{4,15}$/.test(id)) return { ok: false, code: 'invalide' };
+  const r = await sbGet(`app_data?${CLOUD_REGLE.requeteDescription(c.uid, id)}`); if (!Array.isArray(r) || !r[0]) return { ok: false, code: 'pas-su' };
+  return { ok: true, desc: typeof r[0].d === 'string' ? r[0].d.slice(0, 6000) : '', photos: (Array.isArray(r[0].photos) ? r[0].photos : []).filter((u) => typeof u === 'string' && /^https:\/\//i.test(u)).slice(0, 20) };
+}
+// « Remettre en vente » : SA confirmation ; l'état relu ICI (jamais celui du message) ; le moteur de republication en `dupliquer` + `remise`
+//    (`gardeRemiseEnVente`, compte de l'onglet, plafonds, captcha, pause, permis du serveur) : rien n'est supprimé.
+async function cloudRemettre(msg, sender) {
+  if (!msg || msg.confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’est parti : confirme d’abord.' };
+  if (prTelephone()) return { ok: false, code: 'telephone', raison: 'Remettre en vente part de l’ordinateur.' };
+  const c = await cloudCompte(sender); if (c.refus) return c.refus;
+  const id = String(msg.id || ''), r = /^\d{4,15}$/.test(id) ? await cloudLignes(c.uid) : { liste: [] };
+  if (!r) return { ok: false, code: 'pas-su', raison: 'La base VRM n’a pas répondu : rien n’est parti.' };
+  const l = r.liste.find((x) => x.id === id);
+  if (!l || l.remise.voie !== 'auto') return { ok: false, code: 'etat', raison: l && l.etat === 'en-ligne' ? 'Cette annonce est encore en ligne : rien n’est parti.' : 'Sa vente n’est pas prouvée : rien n’est parti.' };
+  const x = await executerCommande(commandeRepubMode(c.uid, { id, mode: 'remise' }, l.num ? { num: l.num } : null)).catch(() => null);
+  return x && x.accepte ? { ok: true, etape: x.etape || null } : { ok: false, code: (x && x.code) || 'pas-su', raison: String((x && x.raison) || 'Pas de réponse : regarde ton dressing avant de réessayer.').slice(0, 300) };
+}
+// « Tout sauvegarder » : les annonces du dressing LU, en un lot (la même écriture qu'à chaque lecture ; un texte plus riche n'est jamais écrasé).
+async function cloudTout(msg, sender) {
+  const c = await cloudCompte(sender); if (c.refus) return c.refus;
+  const d = await donneesInfosPage(c.uid); const tous = d ? Object.values(d.parId || {}) : null;
+  if (!tous) return { ok: false, code: 'pas-su', raison: 'Ton dressing n’a pas pu être lu : rien n’a été enregistré.' };
+  const items = tous.filter((it) => it && it.is_closed !== true && it.is_draft !== true); if (!items.length) return { ok: false, code: 'vide', raison: 'Aucune annonce en ligne dans la dernière lecture.' };
+  for (let i = 0; i < items.length; i += 300) if ((await archiverLot(c.uid, items.slice(i, i + 300), i ? [] : tous)) === false) return { ok: false, code: 'ecriture', raison: 'La base VRM n’a pas enregistré : réessaie dans un moment.' };
+  return { ok: true, n: items.length };
+}
+const GESTES_CLOUD = Object.freeze({ cloudVue, cloudFiche, cloudRemettre, cloudTout });
 async function masquerCarte(msg, sender) {
   const o = ongletCarte(sender);
   // 12 déc. (panneau simple) : le refus d'« Afficher » dit « Afficher », jamais le mot de « Masquer ».
@@ -82049,8 +82214,8 @@ const SCRIPTS_SITES = [   // <scripts-sites>  (JSON strict ; marqueurs en commen
   { "id": "vrm-vc-inject", "site": "vestiaire", "matches": ["https://*.vestiairecollective.com/*"], "js": ["vc-inject.js"], "run_at": "document_start", "world": "MAIN", "all_frames": false },
   { "id": "vrm-vc-relais", "site": "vestiaire", "matches": ["https://*.vestiairecollective.com/*"], "js": ["vc.js"], "run_at": "document_start", "all_frames": false },
   { "id": "vrm-vc-page", "site": "vestiaire", "matches": ["https://*.vestiairecollective.com/*"], "js": ["vrm-ui.js", "vrm-mots.js", "vrm-action.js", "vc-depot.js", "vc-ecrire.js", "vrm-appris.js", "vc-offre-ui.js", "vc-suppr-ui.js", "vrm-depot-aussi.js", "vc-favoris-panneau.js", "vc-infos.js", "vrm-offre-site.js"], "run_at": "document_idle", "all_frames": false },
-  { "id": "vrm-lbc-panneau", "site": "leboncoin", "matches": ["https://*.leboncoin.fr/*"], "js": ["vrm-ui.js", "vrm-mots.js", "vrm-depot.js", "vrm-publier.js", "vrm-parrainage.js", "vrm-pages.js", "vrm-accueil.js", "vrm-capte.js", "vrm-badge.js", "vrm-offre-site.js"], "run_at": "document_idle", "all_frames": false },
-  { "id": "vrm-vc-panneau", "site": "vestiaire", "matches": ["https://*.vestiairecollective.com/*"], "js": ["vrm-ui.js", "vrm-mots.js", "vrm-depot.js", "vrm-publier.js", "vrm-parrainage.js", "vrm-pages.js", "vrm-accueil.js", "vrm-capte.js", "vrm-badge.js", "vrm-offre-site.js"], "run_at": "document_idle", "all_frames": false }
+  { "id": "vrm-lbc-panneau", "site": "leboncoin", "matches": ["https://*.leboncoin.fr/*"], "js": ["vrm-ui.js", "vrm-mots.js", "vrm-depot.js", "vrm-publier.js", "vrm-parrainage.js", "vrm-pages.js", "vrm-cloud.js", "vrm-accueil.js", "vrm-capte.js", "vrm-badge.js", "vrm-offre-site.js"], "run_at": "document_idle", "all_frames": false },
+  { "id": "vrm-vc-panneau", "site": "vestiaire", "matches": ["https://*.vestiairecollective.com/*"], "js": ["vrm-ui.js", "vrm-mots.js", "vrm-depot.js", "vrm-publier.js", "vrm-parrainage.js", "vrm-pages.js", "vrm-cloud.js", "vrm-accueil.js", "vrm-capte.js", "vrm-badge.js", "vrm-offre-site.js"], "run_at": "document_idle", "all_frames": false }
 ];   // </scripts-sites>
 const SITES_CARTE_MAJ = 'vrmSitesCarteMaj';
 // Le manifeste de CE paquet déclare-t-il déjà les scripts de ces sites (Orion, Firefox, Safari) ? Alors rien à enregistrer.
