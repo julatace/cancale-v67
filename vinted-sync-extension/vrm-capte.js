@@ -526,8 +526,8 @@
       const r2 = await envoyer('capteLien');
       if (r2 && r2.ok && (r2.relie === true || r2.relie === false)) { ici.relie = r2.relie; ici.lien = r2.lien; } else { lireFavorisRobot(true); return; }
     }
-    // 26 déc. (<robot-parle-vrai>) : UN message au plus à l'arrivée, le plus utile — le lien à refaire ; un geste que VRM attend ; la
-    //   nouvelle version (une fois par version) ; une liste jamais lue (une fois par jour) ; « Allumé sur … » la toute 1re fois du compte.
+    // 26 déc. (<robot-parle-vrai>) : UN message au plus à l'arrivée, le plus utile — le lien à refaire ; un geste que VRM attend ; « Allumé
+    //   sur … » la toute 1re fois du compte ; la nouvelle version (une fois par version) ; une liste jamais lue (une fois par jour).
     //   Une pause ou une limite reprend seule : elle se lit en touchant le robot, elle ne se dit plus.
     coin.setAttribute('data-reveil', '');
     let etapes = [];
@@ -539,6 +539,7 @@
         etapes = [{ texte: e.maintenant.texte, humeur: humeurRj(e.maintenant.ton), ms: 3600 }];
       }
     }
+    if (!etapes.length && ici.relie === true && await uneFois('allume:' + r.site + ':' + String(r.compte || ''), 3650 * 86400000)) etapes = [etapeLien(ici, 2400)];
     if (!etapes.length) {
       // 5.613 : plus ancienne que la version servie, ou dite trop ancienne par la configuration distante ⇒ « Mettre à jour » (le
       // paquet SERVI seulement, jamais une adresse reçue). Venue d'une boutique ⇒ rien. Les 3 lignes d'installation suivent.
@@ -557,7 +558,6 @@
       const m = a && Array.isArray(a.reste) ? a.reste.find((x) => x.site === r.site && x.etat === 'jamais') : null;
       if (m && await uneFois('reste:' + r.site + ':' + String(r.compte || '') + ':' + m.famille, 86400000)) etapes = [{ texte: T('reste', { f: T('f_' + m.famille) }), actes: [bouton(T('ouvrir'), () => { try { location.href = m.url; } catch (_) {} })], ms: 3800 }];
     }
-    if (!etapes.length && ici.relie === true && await uneFois('allume:' + r.site + ':' + String(r.compte || ''), 3650 * 86400000)) etapes = [etapeLien(ici, 2400)];
     if (etapes.length) await dire(etapes);
     coin.removeAttribute('data-reveil');
     lireFavorisRobot(true);
