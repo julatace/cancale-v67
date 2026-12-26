@@ -6,12 +6,12 @@
 //  src/publier/moteurIA.js), le serveur (route api/ai.js?mode=en-ligne, action « chrome ») et l'extension (messages seuls,
 //  `iaDansOffre` : fermée à 9,99 €, inchangée).
 //  Ce banc EXÉCUTE les vrais modules (import ESM) et prouve :
-//    A. la règle : Gratuit fermé · 9,99 € ouvert pour une annonce jusqu'à 10, fermé à la 11e, fermé pour un message ·
+//    A. la règle : Gratuit fermé · 9,99 € ouvert pour une annonce jusqu'à 10, fermé à la 21e, fermé pour un message ·
 //       19,99 € (et 24,99 €) ouvert · « pas su » fermé ; `iaPermise` (la porte globale) reste fermée à 9,99 € ;
 //    B. le serveur : l'action « chrome » prend la place dans le MÊME compteur que l'IA en ligne (`vrm_ia_prendre`, sorte
 //       « annonce », coût 0, total 10), refuse la 11e, refuse un message, le Gratuit, l'essai, « pas su » ; 19,99 € sans compteur ;
 //    C. l'app : à 9,99 € le moteur d'une ANNONCE est Chrome (place prise au serveur UNE fois, avant toute session), fermé pour
-//       une réponse, fermé à la 11e (« epuise »), fermé si le serveur refuse ; Gratuit et « pas su » fermés ; 19,99 € ouvert
+//       une réponse, fermé à la 21e (« epuise »), fermé si le serveur refuse ; Gratuit et « pas su » fermés ; 19,99 € ouvert
 //       sans compteur ; sans l'IA de Chrome, l'IA en ligne reprend les 10 annonces (la promesse reste vraie partout).
 //  `--racine <dossier>` : jouer sur un autre arbre (le code d'avant doit être ROUGE). `--mutations` : chaque garde affaiblie
 //  doit rendre le banc rouge.
@@ -93,13 +93,14 @@ async function jouer(racine) {
       return S;
     };
     let nG = 0;
+    const vraieHeure = Date.now.bind(Date); Date.now = () => vraieHeure() + nG * 4000;   // (26 déc.) 20 par minute au plus (`prendreDebit`) : les demandes s'espacent
     const gen = () => 'gench' + String(++nG).padStart(8, '0');
     const appeler = async (owner, ab, sql, corps, fournisseur = async () => { throw new Error('jamais'); }) => {
       const r = { code: 0, corps: null, setHeader() {}, status(c) { r.code = c; return r; }, json(o) { r.corps = o; return r; } };
       let fournisseurAppele = false;
       await M.routeIaEnLigne({ method: 'POST', headers: {} }, r, corps, {
         utilisateurDe: async () => ({ id: owner }), lireAbonnement: async () => ab, lireCompteurs: async () => ({ annonce: sql.n, reponse: 0 }),
-        lireGlobal: async () => 0, rpc: sql.rpc, articleConnu: async () => false, proprietaire: async () => null, maintenant: () => T,
+        lireGlobal: async () => 0, rpc: sql.rpc, articleConnu: async () => false, proprietaire: async () => null, maintenant: () => T + nG * 4000,   // 20 par minute au plus : les demandes s’espacent
         fournisseur: async (...a) => { fournisseurAppele = true; return fournisseur(...a); }, cle: '', palier: '', verdictsBanc: async () => null,
       });
       r.fournisseurAppele = fournisseurAppele;
@@ -208,7 +209,7 @@ async function jouer(racine) {
 (async () => {
   const ko = await jouer(RACINE);
   if (ko.length) console.log('ROUGE audit-ia-offertes-chrome :\n  - ' + ko.join('\n  - '));
-  else console.log('VERT audit-ia-offertes-chrome : Gratuit fermé ; 9,99 € = Chrome pour une annonce jusqu’à 10 (même compteur, serveur), fermé à la 11e et pour un message ; 19,99 € ouvert ; « pas su » fermé ; sans Chrome, l’IA en ligne.');
+  else console.log('VERT audit-ia-offertes-chrome : Gratuit fermé ; 9,99 € = Chrome pour une annonce jusqu’à 20 (même compteur, serveur), fermé à la 21e et pour un message ; 19,99 € ouvert ; « pas su » fermé ; sans Chrome, l’IA en ligne.');
   if (!MUTER) process.exit(ko.length ? 1 : 0);
   if (ko.length) process.exit(1);
   let survivantes = 0;

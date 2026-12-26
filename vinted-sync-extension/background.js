@@ -32854,7 +32854,7 @@ async function gardeLectureBrute(uid, acc, classe = 'photos', plafondMax = LECTU
   }
   const part = lecturesAPart()[classe];
   if (part) {
-    const cp = await compterLecture(part.cle + String(uid), Math.min(part.max, Number(plafondMax) || part.max));
+    const cp = await compterLecture(part.cle + String(uid), plafondMax !== LECTURES_MAX_HEURE && Number(plafondMax) > 0 ? Math.min(part.max, Number(plafondMax)) : part.max);
     if (cp.ok) return null;
     return cp.code === 'stockage' ? { ok: false, code: 'stockage', error: RAISON_STOCKAGE } : { ok: false, code: 'trop-de-lectures', error: `${part.max} lectures de cette sorte dans l'heure : la suite au prochain passage.` };
   }
