@@ -53,7 +53,8 @@
   .vrm-main .n-v4-j-gauche > .n-v4-plein { flex: 0 0 auto !important; width: auto !important; }
   .vrm-main .n-v4-j-gauche > .n-v4-creer { flex: 0 0 auto !important; width: auto !important; border: 0 !important; }
   .vrm-main .n-v4-creer .n-groupe-carte { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; overflow: hidden !important; background: transparent !important; }
-  .vrm-main .n-v4-creer .n-rangee, .vrm-main .n-v4-creer .n-rangee-corps { min-height: 34px !important; height: 34px !important; }
+  /* (26 déc.) plus fort que la rangée native (56 px) : son texte était coupé en bas du cadre. */
+  html:root:root:root:root:root:root body .vrm-main .n-groupe.n-v4-creer :is(.n-rangee, .n-rangee-corps) { min-height: 34px !important; height: 34px !important; margin: 0 !important; }
   .vrm-main .n-v4-creer .n-rangee-corps { padding: 0 12px 0 10px !important; gap: 8px !important; align-items: center !important; }
   .vrm-main .n-v4-creer .n-rangee-icone, .vrm-main .n-v4-creer .n-rangee-icone svg { width: 16px !important; height: 16px !important; margin: 0 !important; }
   .vrm-main .n-v4-creer .n-rangee-fin { display: none !important; }
