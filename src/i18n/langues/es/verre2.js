@@ -36,4 +36,13 @@ export default {
   "verre2.fiche.histoire": "Historial",
   "verre2.fiche.toutVoir": "Ver todo",
   "verre2.msg.aRepondre": "Por responder",
+  "verre2.eb.gerer": "Seguimiento, etiqueta y costes",
+  "verre2.eb.outils": "Pedidos en detalle: seguimiento, costes, sincronización",
+  "verre2.eb.obs": "Seguidores",
+  "verre2.eb.prix": "Precio",
+  "verre2.fil.offre": "Hacer una oferta",
+  "verre2.fil.traduire": "Traducir la conversación",
+  "verre2.fil.instant": "ahora mismo",
+  "verre2.fil.min": "hace {n} min",
+  "verre2.fil.h": "hace {n} h",
 };

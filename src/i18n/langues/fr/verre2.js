@@ -36,4 +36,13 @@ export default {
   "verre2.fiche.histoire": "Historique",
   "verre2.fiche.toutVoir": "Tout voir",
   "verre2.msg.aRepondre": "À répondre",
+  "verre2.eb.gerer": "Suivi, étiquette et coûts",
+  "verre2.eb.outils": "Commandes en détail : suivi, coûts, synchronisation",
+  "verre2.eb.obs": "Observateurs",
+  "verre2.eb.prix": "Prix",
+  "verre2.fil.offre": "Faire une offre",
+  "verre2.fil.traduire": "Traduire la conversation",
+  "verre2.fil.instant": "à l’instant",
+  "verre2.fil.min": "il y a {n} min",
+  "verre2.fil.h": "il y a {n} h",
 };

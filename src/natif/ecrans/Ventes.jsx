@@ -752,6 +752,8 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const baseKO = useBaseKO();
   const pasLuBase = <p className="n-vt-pas-su" data-vn-pas-su="base"><b aria-hidden="true">—</b>{' '}{tr('ee.ventes.pasLu')}</p>;
   const fg = (f) => () => { setFeuilleGestes(false); if (f) f(); };
+  // (26 déc.) Dans l'espace d'un AUTRE site que Vinted (`m.site`), les notes sur les lectures de Vinted se taisent.
+  const autreSite = !!m.site && m.site !== 'vinted';
   const surEnvoyer = m.onglet === 'envoyer', surRoute = m.onglet === 'envoyes';
   // (22 déc., saisie-serie-prix — CLAUDE.md §5 « le chiffre faux est la porte pour le corriger ») « Coût d'achat · N/M renseignés »
   // ouvre la saisie en série des prix d'achat (`g.saisieSerie`, la feuille de src/ecrans/Comptabilite.jsx). Compté par la règle
@@ -1124,7 +1126,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
           {barre && !fusionSites ? <div className="n-fsc-colle" style={{ paddingLeft: 6, paddingRight: 6 }} data-fsc-haut="" data-vn-v3-barre="">{barre}</div> : null}
           {momentVente}
           <div className="vq-cases-tel" data-vn-colle="" aria-busy={comptesPrets || baseKO ? undefined : 'true'}>{segTel}</div>
-          <NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/><NoteAnnuleesParToi lieu="ventes"/>
+          <NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/>{autreSite ? null : <NoteAnnuleesParToi lieu="ventes"/>}
           {surEnvoyer && boutonImprimerVu ? <div className="n-v4-col">
             {/* (9 déc.) Le bouton est là dès la 1re image (rien ne saute) ; ses nombres n'existent qu'une fois Ventes lu (« pas su » ≠ 0). */}
             <BoutonBlanc icone={<IconeV3 nom="imprimer"/>} onClick={peutImprimer ? (fp.imprimer || g.imprimer) : null}
@@ -1275,8 +1277,8 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
         recherche={!surListe ? <ChampRecherche valeur={q} onChange={setQ} placeholder={tr('v2v.rechercher')} libelle={tr('v2v.rechercher')} onScanner={g.retrouver} attrs={{ 'data-vn-champ': '' }}/> : null}>
         {/* (20 nov.) Le segmenté reste collé sous la barre de titre, sur un fond opaque : jamais caché, rien ne passe dessus. */}
         <div className="n-vn-colle" data-vn-colle="">{segment}</div>
-        <DonneesDu flux={['ventes', 'commandes']}/>{momentVente}
-        <NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/><NoteAnnuleesParToi lieu="ventes"/>
+        {autreSite ? null : <DonneesDu flux={['ventes', 'commandes']}/>}{momentVente}
+        <NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/>{autreSite ? null : <NoteAnnuleesParToi lieu="ventes"/>}
         {/* (21 nov., capture iPhone de Julien : « À RÉGLER · 2 », « RETOURS ET LITIGES · 10 », « RETOURS À IMPRIMER » en titres empilés)
             Au téléphone : UNE ligne d'accès discrète, qui ouvre une feuille avec « À régler » et « Retours et litiges » (les mêmes blocs,
             les mêmes gestes, ouverts). Les retours à IMPRIMER rejoignent la liste des colis (ils partent avec le même plein). */}
