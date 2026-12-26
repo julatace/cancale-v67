@@ -759,6 +759,8 @@ const BoutonSuivi = ({ suivi, nomTransp }) => (suivi ? <a className="sb-touche a
   <IconeV3 nom="colis" taille={15}/><span>{tr('r23.voirSuivi', { t: (nomTransp && nomTransp(suivi.transporteur)) || nomDuTransporteur(suivi.transporteur) || suivi.transporteur })}</span></a> : null);
 function LieuDuPoint({ gp, nomTransp = null, ordi = false, entete = null, commerce = '' }) {
   const L = lieuExactDuPoint(gp, { horaires: horairesLusDuPoint(gp), apple: appareilApple() });
+  const itineraire = L.itineraire ? <a className={ordi ? 'sb-touche av3-lieu-itineraire' : 'sb-touche apt-itineraire'} href={L.itineraire} target="_blank" rel="noopener noreferrer" data-av-itineraire="" data-av-itineraire-sur={L.itineraireSur}>
+    {ordi ? <IconeV3 nom="epingle" taille={15}/> : <IcItineraire/>}<span>{tr('rle.itineraire')}</span></a> : null;
   if (!ordi) {
     const cles = (gp.transporteurs || []).map((t) => t.transp).filter(Boolean);
     const lu = [L.source ? tr('rle.src.' + L.source) : '', L.horaires || gp.inconnu ? '' : tr('rle.horairesPasLus')].filter(Boolean).join(' · ');
@@ -772,7 +774,7 @@ function LieuDuPoint({ gp, nomTransp = null, ordi = false, entete = null, commer
             {L.horaires ? <span className="apt-horaires" data-av-lieu-horaires="">{L.horaires}</span> : null}
           </>}
         </div>
-        {L.itineraire ? <a className="apt-itineraire sb-touche" href={L.itineraire} target="_blank" rel="noopener noreferrer" data-av-itineraire="" data-av-itineraire-sur={L.itineraireSur}><IcItineraire/><span>{tr('rle.itineraire')}</span></a> : null}
+        {itineraire}
       </header>
       {lu || L.ecarts.length || L.suivi ? <div className="apt-point-notes">
         {lu ? <p data-av-lieu-src={L.source || undefined} data-av-lieu-horaires={L.horaires ? undefined : 'pas-lu'}>{lu}</p> : null}
@@ -793,8 +795,7 @@ function LieuDuPoint({ gp, nomTransp = null, ordi = false, entete = null, commer
       {L.ecarts.map((e) => <p key={e.sorte} className="av3-lieu-ecart" data-av-lieu-ecart={e.sorte} data-av-lieu-gagne={e.gagne}>
         {tr('rle.ecart.' + e.sorte, { email: e.sorte === 'limite' ? jourParis(e.email) : e.email, transporteur: e.sorte === 'limite' ? jourParis(e.transporteur) : e.transporteur })} {tr('rle.garde.' + e.gagne)}</p>)}
       {L.itineraire || L.suivi ? <div className="av3-lieu-gestes">
-        {L.itineraire ? <a className="sb-touche av3-lieu-itineraire" href={L.itineraire} target="_blank" rel="noopener noreferrer" data-av-itineraire="" data-av-itineraire-sur={L.itineraireSur}>
-          <IconeV3 nom="epingle" taille={15}/><span>{tr('rle.itineraire')}</span></a> : null}
+        {itineraire}
         <BoutonSuivi suivi={L.suivi} nomTransp={nomTransp}/>
       </div> : null}
     </div>

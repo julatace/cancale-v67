@@ -16424,13 +16424,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (19 déc.) La fraîcheur d'un « au point » : la lecture la plus récente de SON compte, ou du transporteur (SES n°) qui le
   // dit encore « disponible » — passée à la règle (`etapeAchat`, `luMs`) ; rien lu ⇒ null (rien ne change).
   const luAuPointDe = (o) => {
+    // (26 déc.) « prêt, d'après Vinted » (src/colis/pretsVinted.js) : c'est cette règle (20 jours) qui dit quand il n'est plus à retirer.
+    if (o && pickupUnion.pretsVinted && pickupUnion.pretsVinted.prets.some((x) => x.tx === String(o.transaction_id))) return null;
     const uid = o && o._acc ? String(o._acc.vinted_user_id) : '';
     const cap = uid ? Number(_harvestSeen[`${uid}_orders_purchased`]) : NaN;
     let lu = Number.isFinite(cap) && cap > 0 ? cap : null;
     if (transpMap) for (const k of suivisAchat(o, indexSuivisAchats).map(normaliserSuivi)) { const t = k ? transpMap.get(k) : null; const v = t && t.etat === 'disponible' ? Date.parse(t.lu || t.etatAt || '') : NaN; if (Number.isFinite(v) && (lu == null || v > lu)) lu = v; }
     return lu;
   };
-  const achatStage = (o, tk) => etapeAchat(o, tk && tk.horsRetrait ? { ...tk, status: 'fini' } : tk, { fini: !!(o && pickupUnion.txFinis && pickupUnion.txFinis.has(String(o.transaction_id))), aVerifier: !!(o && pickupUnion.txAVerifier && pickupUnion.txAVerifier.has(String(o.transaction_id))), retour: achatEnRetour(o, txRetourAchat), reparti: (o && pickupUnion.txRepartis && pickupUnion.txRepartis.get(String(o.transaction_id))) && !(achatAnnule(o) && pickupUnion.txRepartis.get(String(o.transaction_id)) === 'vinted' && !statutRetourneExpediteur(String(o.status || ''))) ? pickupUnion.txRepartis.get(String(o.transaction_id)) : '', luMs: pickupUnion.pretsVinted && pickupUnion.pretsVinted.prets.some((x) => x.tx === String(o.transaction_id)) ? null : luAuPointDe(o), gardeJ: 7 /* la garde la plus longue mesurée (GARDE_MAX_J, api/_lib/retrait-colis.js), écrite ici : règle mémorisée, audit-cle-verifier */ });   // la règle : niveau module (§11)
+  const achatStage = (o, tk) => etapeAchat(o, tk && tk.horsRetrait ? { ...tk, status: 'fini' } : tk, { fini: !!(o && pickupUnion.txFinis && pickupUnion.txFinis.has(String(o.transaction_id))), aVerifier: !!(o && pickupUnion.txAVerifier && pickupUnion.txAVerifier.has(String(o.transaction_id))), retour: achatEnRetour(o, txRetourAchat), reparti: (o && pickupUnion.txRepartis && pickupUnion.txRepartis.get(String(o.transaction_id))) && !(achatAnnule(o) && pickupUnion.txRepartis.get(String(o.transaction_id)) === 'vinted' && !statutRetourneExpediteur(String(o.status || ''))) ? pickupUnion.txRepartis.get(String(o.transaction_id)) : '', luMs: luAuPointDe(o), gardeJ: 7 /* la garde la plus longue mesurée (GARDE_MAX_J, api/_lib/retrait-colis.js), écrite ici : règle mémorisée, audit-cle-verifier */ });   // la règle : niveau module (§11)
   // (1er déc., lot achats-suivi-complet — « fais vraiment le suivi du retour, ainsi que de l'argent dont je vais me faire rembourser »)
   // CHAQUE achat reparti chez le vendeur (LA règle `etatColisNonRetire`, par identité : statut, SA transaction, la ligne du
   // transporteur de SON n°, la preuve de la règle des retraits) et son argent (payé lu, remboursement LU par e-mail sous SON n°).

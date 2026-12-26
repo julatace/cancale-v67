@@ -137,6 +137,10 @@ const JOUR = 86400000, MAINTENANT = Date.parse('2026-12-19T12:00:00Z');
   { const av = lireSrc('src/natif/ecrans/AchatsV3.jsx') || '', le = lireSrc('src/colis/lieuExact.js') || '';
     dit((av.match(/data-av-itineraire=/g) || []).length === 1 && /lieuExactDuPoint\(/.test(av) && /export function lienItineraireLieu\(/.test(le) && /adresseLue \?/.test(le) && /export function lienItineraireNomVille\(/.test(le) && /ecartsDuPoint\(g\)\.some/.test(le),
       'I1c une seule exception : « Itinéraire » sur l’en-tête d’un point à retirer (src/colis/lieuExact.js : adresse lue, ou commerce + ville lus sans ambiguïté — 23 déc.)'); }
+  // (26 déc., cartes du téléphone) SECONDE EXCEPTION, demandée avec le point d'arrivée d'un achat en route : le lien de SON point, bâti par
+  // `itineraireDestination` (adresse LUE exigée, jamais un domicile), à un seul endroit (src/natif/ecrans/AchatsTel.jsx `Itineraire`).
+  { const at = lireSrc('src/natif/ecrans/AchatsTel.jsx') || '', ar = lireSrc('src/achats/arriveeAchat.js') || '';
+    dit((at.match(/data-av-itineraire=/g) || []).length === 1 && /x\.sorte !== 'domicile' && x\.rue \? itineraireDestination\(/.test(ar), 'I1d « Itinéraire » d’un achat en route : son point, adresse lue, un seul endroit'); }
   const rp = lireSrc('src/natif/RetraitsPoints.jsx') || '';
   dit((rp.match(/const lien = '';/g) || []).length >= 2, 'I1 les cartes de points n’ont aucun lien de trajet');
   const su = lireSrc('src/natif/ecrans/AchatsSuivi.jsx') || '';
