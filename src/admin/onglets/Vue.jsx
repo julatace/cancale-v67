@@ -93,6 +93,11 @@ export default function OngletVue({ src, magasin }) {
         <Cadre taille="petit" titre={tr('adst.vue.parOffre')}>
           {rv ? <BarresH attrs={{ 'data-adst-liste': 'offres' }} vide={tr('adst.vue.aucunPayant')} lignes={rv.parOffre.map((o) => ({ cle: o.offre, libelle: tr('adst.vue.offre.' + o.offre) + ' · ' + nb(o.n), n: o.mrr, valeur: euros(o.mrr) }))}/> : f === null ? passu(raisonDe(src.s, 'fondateur')) : null}
           {rv && rv.parPeriode.length ? <Lignes attrs={{ 'data-adst-liste': 'periodes' }} lignes={rv.parPeriode.map((p) => ({ cle: p.periode, libelle: tr('adst.vue.periode.' + p.periode) + ' · ' + nb(p.n), valeur: euros(p.mrr), attrs: { 'data-adst-barre': p.periode, 'data-n': p.mrr } }))}/> : null}
+          {rv ? <Lignes attrs={{ 'data-adst-liste': 'remises' }} lignes={[
+            { cle: 'arpu', libelle: tr('ad.v.parAbonne'), valeur: rv.arpuCentimes != null ? euros(rv.arpuCentimes) : null, attrs: { 'data-adst-case': 'arpu', 'data-n': rv.arpuCentimes != null ? rv.arpuCentimes : '' } },
+            ...rv.remises.map((r) => ({ cle: r.cle, libelle: (r.pct != null ? '−' + nombre(r.pct) + ' %' : '−' + euros(r.offCentimes)) + (r.nom ? ' · ' + r.nom : '') + ' · ' + nb(r.n), valeur: '−' + euros(r.perteMois), attrs: { 'data-adst-remise': r.cle, 'data-n': r.n } })),
+            ...(rv.remises.length > 1 ? [{ cle: 'total', total: true, libelle: tr('ad.v.remises'), valeur: '−' + euros(rv.remiseMoisCentimes) }] : []),
+          ]}/> : null}
         </Cadre>
 
         {/* 3. LES OUVERTURES DE COMPTE ET LE CHEMIN JUSQU'AU PAIEMENT */}
@@ -104,15 +109,20 @@ export default function OngletVue({ src, magasin }) {
         </Cadre>
 
         {/* 4. L'USAGE */}
-        <Cadre titre={tr('ad.v.actifs')} valeur={act === undefined ? '' : act ? nb(act.j30) : null} couv={act && ins && ins.total ? tr('adst.vue.surInscrits', { p: pct(Math.round((act.j30 / ins.total) * 1000) / 10) }) : ''} attrs={{ 'data-adst-vue': 'usage', 'data-adst-case': 'mau' }}>
-          <Chiffres cases={[
-            { cle: 'dau', libelle: tr('ad.v.jour'), valeur: src.t === undefined ? undefined : dau != null ? nb(dau) : null, attrs: { 'data-adst-case': 'dau' } },
-            { cle: 'wau', libelle: tr('ad.v.semaine'), valeur: act === undefined ? undefined : act ? nb(act.j7) : null, attrs: { 'data-adst-case': 'wau' } },
+        <Cadre taille="petit" titre={tr('ad.v.actifs')} valeur={act === undefined ? '' : act ? nb(act.j30) : null} couv={act && ins && ins.total ? tr('adst.vue.surInscrits', { p: pct(Math.round((act.j30 / ins.total) * 1000) / 10) }) : ''} attrs={{ 'data-adst-vue': 'usage', 'data-adst-case': 'mau' }}>
+          <Lignes lignes={[
+            { cle: 'dau', libelle: tr('ad.v.jour'), valeur: dau != null ? nb(dau) : null, attrs: { 'data-adst-case': 'dau' } },
+            { cle: 'wau', libelle: tr('ad.v.semaine'), valeur: act ? nb(act.j7) : null, attrs: { 'data-adst-case': 'wau' } },
+            { cle: 'nv', libelle: tr('adst.u.nouveaux7'), valeur: ins ? nb(ins.j7) : null },
           ]}/>
           {Array.isArray(activite) && activite.length > 1 ? <Serie h={120} serie={activite.slice(-30).map((x) => ({ cle: x.jour, n: x.vendeurs }))} titre={tr('ad.v.actifs')} etiquette={jourCle}/> : null}
         </Cadre>
-        <Cadre titre={tr('ad.v.plateformes')} valeur={src.t === undefined ? '' : extInstallee == null ? null : nb(extInstallee)} couv={tr('ad.v.extensions')}>
+        <Cadre taille="petit" titre={tr('ad.v.plateformes')} valeur={src.t === undefined ? '' : extInstallee == null ? null : nb(extInstallee)} couv={tr('ad.v.extensions')}>
           {Array.isArray(vendeurs) ? <BarresH attrs={{ 'data-adst-liste': 'plateformes' }} lignes={sites.map((s) => ({ cle: s.cle, libelle: tr('adst.vue.site.' + s.cle), n: s.n || 0, valeur: s.n == null ? '—' : nb(s.n) }))}/> : src.t === undefined ? null : passu(raisonDe(src.t, 'comptes'))}
+        </Cadre>
+
+        <Cadre titre={tr('ad.v.versions')} taille="petit">
+          {versions ? <BarresH limite={4} attrs={{ 'data-adst-liste': 'versions' }} vide={tr('adst.vue.aucuneExtension')} lignes={versions.slice(0, 6).map((v) => ({ cle: v.version, libelle: v.version === 'inconnue' ? tr('adst.vue.versionInconnue') : v.version, n: v.comptes }))}/> : src.t === undefined ? null : passu(raisonDe(src.t, 'comptes'))}
         </Cadre>
 
         {/* 5. LA FIDÉLITÉ */}
@@ -125,7 +135,7 @@ export default function OngletVue({ src, magasin }) {
             { cle: 'duree', libelle: tr('ad.v.dureeEstimee'), valeur: f && f.duree.estimeeMois != null ? tr('adst.vue.moisN', { n: nombre(f.duree.estimeeMois, { maximumFractionDigits: 1 }) }) : null, attrs: { 'data-adst-case': 'duree-estimee' } },
             { cle: 'mesuree', libelle: tr('ad.v.dureeMesuree') + (f ? ' · ' + nb(f.duree.departsMesures) : ''), valeur: f && f.duree.mesureeMois != null ? tr('adst.vue.moisN', { n: nombre(f.duree.mesureeMois, { maximumFractionDigits: 1 }) }) : null, attrs: { 'data-adst-case': 'duree-mesuree' } },
             { cle: 'ltv', libelle: tr('adst.vue.valeurClient'), valeur: f && f.duree.valeurClientCentimes != null ? '≈ ' + euros(f.duree.valeurClientCentimes) : null, attrs: { 'data-adst-case': 'valeur-client', 'data-n': f && f.duree.valeurClientCentimes != null ? f.duree.valeurClientCentimes : '' } },
-            { cle: 'arpu', libelle: tr('ad.v.parAbonne'), valeur: rv && rv.arpuCentimes != null ? euros(rv.arpuCentimes) : null, attrs: { 'data-adst-case': 'arpu', 'data-n': rv && rv.arpuCentimes != null ? rv.arpuCentimes : '' } },
+            { cle: 'departs', libelle: tr('adst.vue.c.departs'), valeur: ce ? nb(ce.departs) : null },
             { cle: 'nouveaux', libelle: tr('adst.vue.nouveaux'), valeur: ce ? nb(ce.nouveaux) : null, attrs: { 'data-adst-case': 'nouveaux', 'data-n': ce ? ce.nouveaux : '' } },
           ]}/>
         </Cadre>
@@ -134,11 +144,9 @@ export default function OngletVue({ src, magasin }) {
             lignes={f.cohortes.slice().reverse().map((c) => ({ cle: c.ym, attrs: { 'data-adst-cohorte': c.ym, 'data-taux': c.tauxPayant == null ? '' : c.tauxPayant }, c: [moisCourt(c.ym), nb(c.inscrits), c.tauxPayant == null ? '—' : pct(c.tauxPayant), c.tauxGarde == null ? '—' : pct(c.tauxGarde)] }))}/>
             : f === undefined ? null : passu(f ? raisonDe(src.s, 'fondateurCohortes') : raisonDe(src.s, 'fondateur'))}
         </Cadre>
-        <Cadre titre={tr('ad.v.remises')} taille="petit" valeur={rv ? (rv.remiseMoisCentimes ? '−' + euros(rv.remiseMoisCentimes) : euros(0)) : f === undefined ? '' : null} couv={tr('adst.vue.parMois')}>
-          {rv ? <Lignes attrs={{ 'data-adst-liste': 'remises' }} lignes={rv.remises.map((r) => ({ cle: r.cle, libelle: (r.pct != null ? '−' + nombre(r.pct) + ' %' : '−' + euros(r.offCentimes)) + (r.nom ? ' · ' + r.nom : '') + ' · ' + nb(r.n), valeur: '−' + euros(r.perteMois), attrs: { 'data-adst-remise': r.cle, 'data-n': r.n } }))}/> : null}
-        </Cadre>
 
-        {/* 6. LES COÛTS, LA SANTÉ, LES VERSIONS */}
+        {/* 6. LES COÛTS ET LA SANTÉ, l'un sous l'autre à côté des cohortes */}
+        <div className="ad-pile">
         <Cadre titre={tr('adst.vue.couts')} taille="petit" aide={bilan ? tr('adst.vue.coutsNote') : null}>
           {bilan ? <Lignes attrs={{ 'data-adst-vue': 'couts' }} lignes={[
             { cle: 'rec', libelle: tr('ad.v.recettes'), valeur: bilan.rec.centimes == null ? '—' : euros(bilan.rec.centimes), attrs: { 'data-adst-ligne': 'recettes', title: moisLong(bilan.b.mois) } },
@@ -153,9 +161,7 @@ export default function OngletVue({ src, magasin }) {
             { cle: 'em', libelle: tr('ad.v.emails'), valeur: emailsErreurs != null ? nb(emailsErreurs) + ' / ' + nb(emailsRecus) : '—', attrs: { 'data-adst-sante': 'emails' } },
           ]}/>
         </Cadre>
-        <Cadre titre={tr('ad.v.versions')} taille="petit">
-          {versions ? <BarresH limite={4} attrs={{ 'data-adst-liste': 'versions' }} vide={tr('adst.vue.aucuneExtension')} lignes={versions.slice(0, 6).map((v) => ({ cle: v.version, libelle: v.version === 'inconnue' ? tr('adst.vue.versionInconnue') : v.version, n: v.comptes }))}/> : src.t === undefined ? null : passu(raisonDe(src.t, 'comptes'))}
-        </Cadre>
+        </div>
       </Mur>
 
       {/* 7. PARTENAIRES : RENTABILITÉ — un autre lot, un composant à part : sa place est ici. */}

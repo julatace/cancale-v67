@@ -93,7 +93,7 @@ export function Serie({ serie, etiquette = (x) => x.cle, format = (v) => nombre(
             <circle cx={X(i != null && L[i].n != null ? i : P[P.length - 1].k)} cy={Y(i != null && L[i].n != null ? L[i].n : P[P.length - 1].x.n)} r="4.5" className="ad-point"/>
           </>) : P.map(({ x, k }) => { const l = Math.max(2, Math.min(28, pas * 0.68)), hh = x.n > 0 ? Math.max(2, Y(0) - Y(x.n)) : 0;
             return hh ? <rect key={x.cle} x={X(k) - l / 2} y={Y(0) - hh} width={l} height={hh} rx={Math.min(2, l / 2)} className={cx('ad-colonne', i != null && i !== k && 'is-eteint')} data-n={x.n}/> : null; })}
-          {L.map((x, k) => ((L.length - 1 - k) % tous === 0 && X(k) > g + 14 && (k === L.length - 1 || w - X(k) > 62) ? <text key={x.cle} x={Math.min(w, X(k) + (k === L.length - 1 ? pas / 2 : 0))} y={h - 4} textAnchor={k === L.length - 1 ? 'end' : 'middle'} className="ad-axe" aria-hidden="true">{etiquette(x)}</text> : null))}
+          {L.map((x, k) => ((L.length - 1 - k) % tous === 0 && X(k) > g + 14 && (k === L.length - 1 || w - X(k) > 80) ? <text key={x.cle} x={Math.min(w, X(k) + (k === L.length - 1 ? pas / 2 : 0))} y={h - 4} textAnchor={k === L.length - 1 ? 'end' : 'middle'} className="ad-axe" aria-hidden="true">{etiquette(x)}</text> : null))}
         </svg>
       ) : null}
     </div>

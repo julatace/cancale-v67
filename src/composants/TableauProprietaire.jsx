@@ -15,7 +15,7 @@ import { lazySur } from '../chargementSur.js';
 import { useLangue } from '../i18n/react.js';
 import { AdminComptes } from './AdminComptes.jsx';
 import { Segmente } from '../natif/index.js';
-import { Mur, Cadre, Chiffres, Serie, BarresH, Table } from '../admin/cadres.jsx';   // (26 déc.) des cadres, des chiffres, des graphiques
+import { Mur, Cadre, Chiffres, Serie, BarresH, Lignes, Table } from '../admin/cadres.jsx';   // (26 déc.) des cadres, des chiffres, des graphiques
 import { BlocErreursDuJour } from '../admin/BlocErreursDuJour.jsx';   // (24 déc., props 49-50) « Erreurs du jour » : en tête, propriétaire seul (la route refuse tout autre compte)
 import { BlocVinted } from '../admin/BlocVinted.jsx';   // (22 déc.) « Vinted a changé ? » : en tête, propriétaire seul (la route refuse tout autre compte)
 import { BlocEmailsIa } from '../admin/BlocEmailsIa.jsx';
@@ -52,10 +52,10 @@ const pasSu = (raisons, cle) => { const r = (raisons || {})[cle]; return tr('tp.
 const tuile = (cle, libelle, valeur, sous, plus = null) => ({ cle, libelle, valeur: valeur == null ? null : valeur, sous: sous || '', attrs: { 'data-pilotage-tuile': cle, 'data-valeur': valeur == null ? '' : String(valeur), title: sous || undefined }, ...(plus || {}) });
 const jourAxe = (x) => jourCourt(x.cle);
 // Une courbe dans son cadre : des points { jour, n } ; moins de deux points ⇒ la raison, jamais une ligne inventée.
-export function CadreCourbe({ cle, titre, points, valeur, couv = '', format = nombre, vide, forme = 'aire', taille = 1, aide = null }) {
+export function CadreCourbe({ cle, titre, points, valeur, couv = '', format = nombre, vide, forme = 'aire', taille = 1, aide = null, tuileCle = '', tuileValeur = '' }) {
   const L = Array.isArray(points) ? points : [];
   return (
-    <Cadre titre={titre} valeur={valeur} couv={couv} taille={taille} aide={aide} attrs={{ 'data-pilotage-courbe': cle, 'data-points': L.length }}>
+    <Cadre titre={titre} valeur={valeur} couv={couv} taille={taille} aide={aide} attrs={{ 'data-pilotage-courbe': cle, 'data-points': L.length, 'data-pilotage-tuile': tuileCle || undefined, 'data-valeur': tuileCle ? tuileValeur : undefined }}>
       {L.length > 1 ? <Serie forme={forme} serie={L.map((p) => ({ cle: p.jour, n: p.n }))} titre={titre} etiquette={jourAxe} format={format}/> : <p className="ad-vide">{vide}</p>}
     </Cadre>
   );
@@ -199,7 +199,6 @@ export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'func
     : rev.etat === 'base' ? [tr('tp.rev.auMoins'), tr('tp.rev.base.' + (rev.pourquoi === 'stripe-muet' ? 'muet' : 'absent')), tr('tp.rev.abonnements', { n: rev.abonnements }), rev.sansPlan ? tr('tp.rev.sansPlan', { n: rev.sansPlan }) : '', rev.modeTest ? tr('tp.rev.testEcartes', { n: rev.modeTest }) : ''].filter(Boolean).join(' · ')
     : [tr('tp.rev.abonnements', { n: rev.abonnements }), rev.modeTest ? tr('tp.rev.modeTest') : '', rev.avecRemise ? tr('tp.rev.remise', { n: rev.avecRemise }) : '', rev.ecartes ? tr('tp.rev.ecartes', { n: rev.ecartes }) : ''].filter(Boolean).join(' · ');
   const depuis = h && h.depuis ? tr('tp.depuis', { jour: jourLong(h.depuis) }) : tr('tp.depuisAujourdhui');
-  const mvSous = (bloc) => (mv ? tr('tp.surSept', { n: mv[bloc].j7 }) : pasSu(R, 'mouvements'));
 
   const quand = tr('tp.luLe', { quand: dateHeure(d.at) });
   const plans = ab && Array.isArray(ab.parPlan) ? [...ab.parPlan].sort((x, y) => y.n - x.n) : null;
@@ -226,24 +225,19 @@ export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'func
             tuile('actifs7', tr('tp.actifs7'), act ? nombre(act.j7) : null, act ? (ins ? tr('tp.surInscrits', { n: nombre(ins.total) }) : '') : pasSu(R, 'actifs')),
             tuile('actifs30', tr('tp.actifs30'), act ? nombre(act.j30) : null, act ? '' : pasSu(R, 'actifs')),
           ]}/>
-          <CadreCourbe cle="inscrits" taille={2} titre={tr('tp.inscrits')} valeur={ins ? nombre(ins.total) : null} couv={ins && ins.j7 != null ? tr('ad.p.plus7', { n: nombre(ins.j7) }) : ''} points={ins ? ins.courbe : []} vide={pasSu(R, 'inscrits')}/>
+          <CadreCourbe cle="inscrits" tuileCle="inscrits" tuileValeur={ins ? nombre(ins.total) : ''} taille={2} titre={tr('tp.inscrits')} valeur={ins ? nombre(ins.total) : null} points={ins ? ins.courbe : []} vide={pasSu(R, 'inscrits')}/>
           <Cadre titre={tr('ad.p.offres')} taille="petit" attrs={{ 'data-pilotage-plans': plans ? plans.length : '' }}>
             {plans ? <BarresH lignes={plans.map((p) => ({ cle: p.plan, libelle: nomPlan(p.plan), n: p.n }))}/> : <p className="ad-vide">{pasSu(R, 'abonnes')}</p>}
+            <Lignes lignes={[tuile('conversion', tr('tp.conversion'), es && es.taux != null ? pourcent(es.taux) + (es.finis ? ' · ' + nombre(es.convertis) + ' / ' + nombre(es.finis) : '') : null, es ? '' : pasSu(R, 'essais')), tuile('partiront', tr('ad.p.partiront'), ab ? nombre(ab.resiliationsProgrammees || 0) : null, ''), tuile('desabonnements', tr('tp.desabMois'), des ? nombre(des.n) : null, des ? '' : pasSu(R, 'desabonnements'))]}/>
           </Cadre>
-          <CadreCourbe cle="passages" forme="colonnes" titre={tr('tp.courbe.passages')} valeur={mv ? nombre(mv.passages.j30) : null} couv={mv ? tr('ad.p.plus7', { n: nombre(mv.passages.j7) }) : ''} points={mv ? mv.passages.courbe : []} vide={pasSu(R, 'mouvements')}/>
-          <CadreCourbe cle="departs" forme="colonnes" titre={tr('tp.courbe.departs')} valeur={mv ? nombre(mv.departs.j30) : null} couv={mv ? tr('ad.p.plus7', { n: nombre(mv.departs.j7) }) : ''} points={mv ? mv.departs.courbe : []} vide={pasSu(R, 'mouvements')}/>
+          <CadreCourbe cle="passages" tuileCle="passages" tuileValeur={mv ? nombre(mv.passages.j30) : ''} forme="colonnes" titre={tr('tp.courbe.passages')} valeur={mv ? nombre(mv.passages.j30) : null} couv={mv ? tr('ad.p.plus7', { n: nombre(mv.passages.j7) }) : ''} points={mv ? mv.passages.courbe : []} vide={pasSu(R, 'mouvements')}/>
+          <CadreCourbe cle="departs" tuileCle="departs" tuileValeur={mv ? nombre(mv.departs.j30) : ''} forme="colonnes" titre={tr('tp.courbe.departs')} valeur={mv ? nombre(mv.departs.j30) : null} couv={mv ? tr('ad.p.plus7', { n: nombre(mv.departs.j7) }) : ''} points={mv ? mv.departs.courbe : []} vide={pasSu(R, 'mouvements')}/>
           <CadreCourbe cle="actifs7" aide={tr('tp.actifsQuoi')} titre={tr('tp.actifs7')} points={h ? h.actifs7 : []} vide={h ? depuis : pasSu(R, 'historique')}/>
           <CadreCourbe cle="abonnes" titre={tr('tp.abonnes')} points={h ? h.abonnes : []} vide={h ? depuis : pasSu(R, 'historique')}/>
           {rev.etat === 'ok' || (h && h.mensuelCentimes && h.mensuelCentimes.length) ? <CadreCourbe cle="revenus" taille="plein" titre={tr('adst.a.mensuel')} points={h && h.mensuelCentimes ? h.mensuelCentimes.map((x) => ({ jour: x.jour, n: x.n / 100 })) : []} format={(v) => euros(Math.round(v * 100))} vide={h ? depuis : pasSu(R, 'historique')}/> : null}
           <Chiffres cases={[
-            tuile('inscrits', tr('tp.inscrits'), ins ? nombre(ins.total) : null, ins ? '' : pasSu(R, 'inscrits')),
             tuile('inscrits-jour', tr('tp.inscritsJour'), ins && ins.aujourdhui != null ? nombre(ins.aujourdhui) : null, ins ? '' : pasSu(R, 'inscrits')),
             tuile('inscrits-7', tr('tp.inscrits7'), ins && ins.j7 != null ? nombre(ins.j7) : null, ins ? '' : pasSu(R, 'inscrits')),
-            tuile('conversion', tr('tp.conversion'), es && es.taux != null ? pourcent(es.taux) : null, !es ? pasSu(R, 'essais') : es.finis ? nombre(es.convertis) + ' / ' + nombre(es.finis) : tr('tp.conversionAucun')),
-            tuile('passages', tr('tp.passages'), mv ? nombre(mv.passages.j30) : null, mvSous('passages')),
-            tuile('departs', tr('tp.departs'), mv ? nombre(mv.departs.j30) : null, mvSous('departs')),
-            tuile('desabonnements', tr('tp.desabMois'), des ? nombre(des.n) : null, des ? '' : pasSu(R, 'desabonnements')),
-            tuile('partiront', tr('ad.p.partiront'), ab ? nombre(ab.resiliationsProgrammees || 0) : null, ''),
           ]}/>
         </Mur>
       </div>

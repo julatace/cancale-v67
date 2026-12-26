@@ -78,6 +78,7 @@ import { preparerLiaisonOAuth } from '../auth/liaisonOAuth.js';
 import { planDelier, refusDelier } from '../auth/delierOAuth.js';
 import { nouvelIdEssai } from '../auth/essaisPkce.js';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { ChampRecherche } from '../composants/ChampRecherche.jsx';
 import { EtatPanne } from '../composants/EtatPanne.jsx';
 import { L, PAS_SU } from '../libelles.js';
@@ -2529,6 +2530,12 @@ function OrdreSitesSetting() {
 const _gesteReglages={at:0};
 if(typeof window!=='undefined'){ try{ const g=()=>{ const m=document.querySelector('.vrm-main'); if(m&&m.getAttribute('data-ecran')==='settings') _gesteReglages.at=Date.now(); };
   for(const t of ['pointerdown','keydown','change']) window.addEventListener(t,g,true); }catch(_){} }
+// (26 déc.) Au téléphone, l'état de l'enregistrement se dit DANS la bande du titre (`data-v3-bande`, App.jsx) ; sans elle, à sa place d'hier.
+function StatutDansLaBande() {
+  const [ou, poser] = React.useState(null);
+  React.useEffect(() => { try { poser(document.querySelector('[data-v3-bande] .n-barre-droite')); } catch (_) {} }, []);
+  return ou && ou.isConnected ? createPortal(<StatutSauvegardeReglages/>, ou) : <StatutSauvegardeReglages/>;
+}
 function StatutSauvegardeReglages() {
   // (21 nov., ux-reglages — « Enregistrement… » restait affiché en permanence, audit design n° 33) « Enregistrement… »
   // n'est dit QUE pendant une écriture RÉELLE (l'envoi au nuage en vol : `_syncInfo.etat === 'saving'`), puis
@@ -3875,7 +3882,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
         <h2 className="vrm-set-h1 vrm-set-sous-h vrm-pm-cat-titre ux-pm-titre" data-ux-pm-titre="">{titreCat(catOuverte.id)}</h2></>
       ) : (<>
         {/* (14 nov., refonte visible — AJOUT 3.8) Le titre et son « ? ». Puis la RECHERCHE, en haut, comme les Réglages d'iOS. */}
-        <div className="vrm-set-tete"><h2 className="vrm-set-h1" style={{color:C.text}} aria-hidden="true" data-titre-visuel="">{tr('ecran.settings')}</h2>{PHRASES_ECRAN.settings ? <span className="vrm-pf-set-aide" data-phrase-ecran="settings" title={phraseEcranLangue('settings', null, langueCourante(), tr)}><AideEcran cle="settings"/></span> : null}<StatutSauvegardeReglages/></div>
+        <div className="vrm-set-tete"><h2 className="vrm-set-h1" style={{color:C.text}} aria-hidden="true" data-titre-visuel="">{tr('ecran.settings')}</h2>{PHRASES_ECRAN.settings ? <span className="vrm-pf-set-aide" data-phrase-ecran="settings" title={phraseEcranLangue('settings', null, langueCourante(), tr)}><AideEcran cle="settings"/></span> : null}{etroit ? <StatutDansLaBande/> : <StatutSauvegardeReglages/>}</div>
         <ChampRecherche valeur={rechercheReglage} onChange={setRechercheReglage} placeholder={designV2 ? tr('v2.pm.chercher') : tr('parametres.recherche.placeholder')} label={tr('reglages.recherche.label')} micro voix="brut" className="vrm-set-recherche" data-recherche-reglages=""/>
         <ReglagesPasLus/>
         {/* (22 déc., canal test) la nouveauté d'ESSAI du canal : vue des testeurs seuls (src/canal/CanalTesteur.jsx). */}

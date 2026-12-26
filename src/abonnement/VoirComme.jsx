@@ -3,7 +3,7 @@
 import React from 'react';
 import { trOu } from '../i18n/index.js';
 // La bande se dessine avant le dictionnaire de l'app : le français écrit ici fait foi (même texte que fr/voirComme.js).
-const FR = {"vc.titre": "Voir comme un client", "vc.desc": "L’app comme un client de chaque offre", "vc.pied": "Rien n’est payé ni changé. Arrêt seul après 2 h.", "vc.bande": "Vue : {vue}", "vc.revenir": "Revenir à mon compte", "vc.vue.gratuit": "client Gratuit", "vc.vue.extension": "client 9,99 €", "vc.vue.pro": "client 19,99 €", "vc.vue.illimite": "client 24,99 €", "vc.vue.createur": "créateur partenaire", "vc.vue.ancien": "ancien abonné"};
+const FR = {"vc.titre": "Voir comme un client", "vc.desc": "L’app comme un client de chaque offre", "vc.pied": "Rien n’est payé ni changé. Arrêt seul après 2 h.", "vc.bande": "Vue : {vue}", "vc.revenir": "Revenir à mon compte", "vc.vue.gratuit": "client Gratuit", "vc.vue.extension": "client Starter", "vc.vue.pro": "client Pro", "vc.vue.illimite": "client Elite", "vc.vue.createur": "créateur partenaire", "vc.vue.ancien": "ancien abonné"};
 const tr = (k, v) => trOu(k, FR[k] || k, v);
 import { useLangue } from '../i18n/react.js';
 import { Groupe, Rangee } from '../natif/index.js';

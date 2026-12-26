@@ -108,7 +108,7 @@
 }
 /* ── « COMPTES ET SITES » : les groupes côte à côte ; une ligne pas reliée dit son geste, sa phrase est sous le « ? » ── */
 @layer vrm-ordi {
-:root:root:root body .vrm-set[data-pr-aide-on="0"] .cxt .cxt-rangee.is-estompe .n-rangee-sous { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%) !important; }
+:root:root:root body .vrm-set[data-pr-aide-on="0"] .cxt .cxt-rangee.is-estompe:not([data-cxt-etat="bientot"]) .n-rangee-sous { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%) !important; }
 :root:root:root body .vrm-set[data-reglages-disposition="telephone"] .cxt .n-groupe { margin-inline: 0 !important; padding: 0 !important; }
 :root:root:root body .vrm-set[data-reglages-disposition="telephone"] .cxt .n-groupe-carte { margin-inline: 0 !important; }
 @media (min-width: 1024px) {
@@ -136,3 +136,20 @@ html body .vrm-set .pr-etapes > li::before { content: counter(pr); color: var(--
 :root:root:root body .vrm-set[data-reglages-disposition="telephone"] [data-sous-ecran] :is(.n-bouton, .vrm-b, .vrm-sec-bouton):not(.n-bouton-icone-seule) { border-radius: 8px !important; }
 :root:root:root body .vrm-set[data-reglages-disposition="telephone"] .vrm-etat-panne { border: 1px solid var(--pr-bord) !important; border-radius: 10px !important; background: var(--pr-carte) !important; }
 }
+/* téléphone : le retour, le titre et l'état de l'enregistrement sur UNE bande, puis la page */
+@layer vrm-ordi {
+:root:root:root body .n-v3-tete[data-v3-bande]:not([data-v3-titre-dessous]) .n-v3-titre { font: 700 21px/28px var(--n-police) !important; letter-spacing: -.02em !important; }
+:root:root:root body .n-v3-tete[data-v3-bande] .n-barre-droite .vrm-settings-status { display: flex !important; align-items: center !important; gap: 8px !important; margin: 0 4px 0 0 !important; padding: 0 !important; max-width: 176px; font: 400 12px/15px var(--n-police) !important; }
+:root:root:root body .n-v3-tete[data-v3-bande] .n-barre-droite .vrm-settings-status > span:not(.vrm-settings-status-pt) { max-width: 82px; text-align: right; }
+:root:root:root body .n-v3-tete[data-v3-bande] .n-barre-droite .vrm-settings-status button { min-height: 44px !important; padding: 0 10px !important; font: 600 13px/18px var(--n-police) !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] > .vrm-set-tete { min-height: 0 !important; height: auto !important; margin: 0 !important; padding: 0 !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] > .vrm-set-tete > .vrm-set-h1 { display: none !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] > .vrm-set-recherche { margin-top: 8px !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] .vrm-pm-racine { margin-top: 0 !important; padding-top: 0 !important; }
+}
+@layer vrm-ordi { @media (min-width: 1024px) {
+  /* « Comptes et sites » : les cadres des connexions et ceux des réglages dans la MÊME colonne, 16 entre deux, aucun trou */
+  html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-cat:has(> .pmc-connexions) { columns: 2; column-gap: 16px; }
+  html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-cat:has(> .pmc-connexions) > .pr-tete { column-span: all; }
+  html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-cat:has(> .pmc-connexions) :is(.pmc-connexions, .cxt, .pr-groupes) { display: contents !important; columns: auto !important; margin: 0 !important; }
+} }
