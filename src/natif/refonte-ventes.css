@@ -16,9 +16,8 @@
   .vrm-main[data-ecran="ventes"] :is([data-colis-section], .vv-tete) { padding-top: 0 !important; margin-top: 0 !important; }
   .vrm-main .n-fsc-colle .n-fsc-defile { overflow: visible !important; padding: 0 !important; margin: 0 !important; }
   .vrm-main .n-fsc-colle .n-ad-puce-n { color: var(--ro-t3) !important; font: 400 12px/20px var(--n-police) !important; background: transparent !important; }
-  .vrm-main[data-ecran="annonces"] .n-af-publier-tete { position: absolute !important; top: 80px !important; right: 24px !important; background: var(--ro-t) !important; border-color: var(--ro-t) !important; color: var(--ro-sur) !important; font-weight: 600 !important; z-index: 21 !important; width: max-content !important; }
-  .vrm-main[data-ecran="annonces"] .vrm-barre-haut { overflow: visible !important; }
-  .vrm-main[data-ecran="annonces"] .n-tt-outils { padding-right: 280px !important; }
+  .vrm-main .n-tt-outils .n-tt-bouton.n-tt-bouton[data-eg-publier][data-eg-publier] { background: var(--ro-t) !important; border-color: var(--ro-t) !important; color: var(--ro-sur) !important; font-weight: 600 !important; }
+  .vrm-main .n-tt-outils .n-tt-bouton[data-eg-publier] :is(svg, .n-tt-bouton-libelle) { color: inherit !important; font: inherit !important; }
   .vrm-main .n-tt-outils > .n-tt-recherche { flex: 0 1 340px !important; min-width: 180px !important; max-width: 340px !important; }
 
   /* ── 2 · LES ONGLETS DE VENTES : la même ligne sur chaque onglet ; « À envoyer · En route » est le détail d'« En cours ». ── */
@@ -34,7 +33,7 @@
   /* ── 3 · LE TABLEAU : N° en filet, statut = un point et un mot, cases nues, vignettes de 44. ── */
   :is(.vrm-main, .n-poussee, .n-feuille, .n-vt-volet) .n-plaque { background: transparent !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 5px !important; box-shadow: none !important; padding: 0 6px !important; color: var(--ro-t) !important; }
   :is(.vrm-main, .n-poussee, .n-feuille) .n-plaque :is(.n-plaque-prefixe, .n-plaque-numero) { color: inherit !important; font: 600 12px/18px var(--n-police) !important; font-variant-numeric: tabular-nums; }
-  :is(.vrm-main, .n-poussee, .n-feuille) .n-plaque[data-n-doublon] { border-color: var(--n-rouge, #F0616D) !important; color: var(--n-rouge, #F0616D) !important; }
+  :is(.vrm-main, .n-poussee, .n-feuille) .n-plaque[data-n-doublon] { border-color: var(--n-doublon) !important; color: var(--n-doublon) !important; }
   .vrm-main .n-tt-etiquette { display: inline-flex !important; align-items: center !important; gap: 7px !important; height: auto !important; padding: 0 !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; font: 500 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; white-space: nowrap; }
   .vrm-main .n-tt-etiquette::before { content: ""; width: 6px; height: 6px; border-radius: 9px; background: var(--ro-t3); flex: none; opacity: .75; }
   .vrm-main .n-tt-etiquette:is([data-tt-ton="vert"], [data-tt-ton="ambre"]) { color: var(--ro-t) !important; }
@@ -103,7 +102,7 @@
   .vrm-main .n-ad-carte.n-inv .n-etiq { background: rgb(10 10 11 / .82) !important; border: 1px solid rgb(255 255 255 / .18) !important; border-radius: 5px !important; clip-path: none !important; box-shadow: none !important; padding: 0 6px !important; height: 20px !important; min-height: 0 !important; color: #F4F4F5 !important; }
   .vrm-main .n-ad-carte.n-inv .n-etiq::before, .vrm-main .n-ad-carte.n-inv .n-etiq::after, .vrm-main .n-ad-carte.n-inv .n-etiq-trou { display: none !important; }
   .vrm-main .n-ad-carte.n-inv :is(.n-etiq-n, .n-etiq-pre) { color: inherit !important; font: 600 12px/18px var(--n-police) !important; }
-  .vrm-main .n-ad-carte.n-inv .n-etiq:is([data-n-doublon], [data-doublon]) { border-color: #F0616D !important; color: #F0616D !important; }
+  .vrm-main .n-ad-carte.n-inv .n-inv-plaque .n-plaque { background: rgb(10 10 11 / .85) !important; }
   .vrm-main .n-ad-carte.n-inv .n-inv-stat { color: #F4F4F5 !important; }
 
   /* ── 5 · LES MENUS DÉROULANTS ── */
@@ -119,7 +118,7 @@
 
   /* ── 6 · LA BARRE DE SÉLECTION : elle flotte au milieu, sur une ligne. ── */
   .vrm-main .n-tt-ordi .n-page-plein:has(> .n-tt-barre-sel) { justify-content: center !important; background: transparent !important; box-shadow: none !important; border: 0 !important; bottom: 14px !important; padding: 8px 16px !important; pointer-events: none; }
-  .vrm-main .n-tt-barre-sel { pointer-events: auto; width: max-content !important; max-width: 100% !important; gap: 4px 6px !important; padding: 6px 6px 6px 16px !important; background: var(--ro-menu) !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 12px !important; box-shadow: 0 20px 60px rgb(0 0 0 / .8) !important; }
+  .vrm-main .n-tt-barre-sel { pointer-events: auto; width: max-content !important; max-width: 100% !important; gap: 4px 6px !important; padding: 6px 6px 6px 16px !important; background: var(--ro-menu) !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 12px !important; box-shadow: 0 14px 40px rgb(0 0 0 / .35) !important; }
   .vrm-main .n-tt-barre-texte { font: 600 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; margin-right: 6px; }
   .vrm-main .n-tt-barre-sel .n-tt-lien { font: 500 13px/20px var(--n-police) !important; color: var(--ro-t2) !important; background: transparent !important; border: 0 !important; border-radius: 8px !important; padding: 0 10px !important; text-decoration: none !important; white-space: nowrap; }
   .vrm-main .n-tt-barre-sel .n-tt-lien:hover { background: var(--ro-2) !important; color: var(--ro-t) !important; }
@@ -147,7 +146,7 @@
   .n-poussee.n-fiche .nf .nf-defile { width: 124px !important; height: 124px !important; max-height: none !important; aspect-ratio: 1 / 1 !important; border-radius: 10px !important; }
   .n-poussee.n-fiche .nf .nf-plaque { left: 6px !important; bottom: 6px !important; filter: none !important; }
   .n-poussee.n-fiche .nf .nf-plaque .n-plaque { background: rgb(10 10 11 / .82) !important; border-color: rgb(255 255 255 / .18) !important; color: #F4F4F5 !important; }
-  .n-poussee.n-fiche .nf .nf-plaque .n-plaque[data-n-doublon] { border-color: #F0616D !important; color: #F0616D !important; }
+  .n-poussee.n-fiche .nf .nf-plaque .n-plaque[data-n-doublon] { border-color: var(--n-doublon) !important; color: var(--n-doublon) !important; }
   .n-poussee.n-fiche .nf .nf-miniatures { grid-row: 2; margin: 10px 0 0 !important; padding: 0 !important; display: flex !important; gap: 6px !important; overflow-x: auto !important; scrollbar-width: none; }
   .n-poussee.n-fiche .nf .nf-miniature { width: 44px !important; height: 44px !important; flex: 0 0 44px !important; border-radius: 7px !important; }
   .n-poussee.n-fiche .nf .nf-tete { grid-column: 2 !important; grid-row: 1 !important; min-width: 0; padding: 0 !important; margin: 0 !important; }
@@ -260,8 +259,6 @@
   .vrm-main .n-tt-table .n-tt-bouton.n-tt-plus:is(:hover, [aria-expanded="true"]) { background: var(--ro-3) !important; }
   .vrm-main .n-tt-vues .n-tt-bouton.n-tt-bouton-icone { border: 0 !important; box-shadow: none !important; }
   .vrm-main .n-tt-vues .n-tt-bouton[aria-pressed="true"] { background: var(--ro-3) !important; color: var(--ro-t) !important; }
-  .vrm-main[data-ecran="annonces"] .vrm-barre-haut { z-index: 31 !important; pointer-events: none; }
-  .vrm-main[data-ecran="annonces"] .vrm-barre-haut :is(button, a) { pointer-events: auto; }
   .vrm-main .n-tt-table .n-tt-article { min-height: 0 !important; padding-block: 0 !important; }
   /* Terminées, Retours, Toutes : « Vestiaire : pas encore lu » et « Délais et preuves » sont des lignes d'un cadre. */
   .vrm-main .vrm-ventes-toutes .vrm-toutes-repli { margin: 0 0 12px !important; border: 1px solid var(--ro-filet) !important; border-radius: 8px !important; }
@@ -371,6 +368,77 @@
   .n-poussee.n-fiche .nf-infos > .n-herite[data-n-nu] { margin: 16px 0 0 !important; }
   .n-poussee.n-fiche .n-herite[data-n-nu] .n-bouton[data-n-variante="texte"] { border: 1px solid var(--ro-filet-2) !important; color: var(--ro-t) !important; }
   .n-poussee.n-fiche .nf-plaque[data-fiche-sans-num] { font: 500 12px/18px var(--n-police) !important; color: #F4F4F5 !important; background: rgb(10 10 11 / .82) !important; border-radius: 5px; padding: 1px 6px !important; }
+
+  /* La fenêtre « Publier partout » : le même cadre que les autres, le geste manquant en gras (jamais orange). */
+  .vrm-ao-voile { background: rgb(0 0 0 / .62) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  .vrm-ao-voile > .vrm-ao-feuille { background: var(--ro-sur-panneau) !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 14px !important; box-shadow: 0 40px 120px rgb(0 0 0 / .9) !important; width: 760px !important; max-width: calc(100vw - 80px) !important; padding: 0 0 20px !important; }
+  .vrm-ao-feuille > * { margin-inline: 20px !important; }
+  .vrm-ao-feuille > .vrm-ao-tete { margin-inline: 0 !important; padding: 0 12px 0 20px !important; min-height: 58px !important; border-bottom: 1px solid var(--ro-filet) !important; background: var(--ro-sur-panneau) !important; display: flex !important; align-items: center !important; }
+  .vrm-ao-feuille > .vrm-ao-tete h2 { font: 600 15px/22px var(--n-police) !important; letter-spacing: 0 !important; color: var(--ro-t) !important; margin: 0 !important; }
+  .vrm-ao-feuille .vrm-ao-num { font: 600 12px/18px var(--n-police) !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 5px !important; padding: 0 6px !important; color: var(--ro-t) !important; }
+  .vrm-ao-feuille > .vrm-pp-source { margin-block: 14px 12px !important; font: 400 13px/19px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-ao-feuille :is(.vrm-pp-reglage, .vrm-pp-article) { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; }
+  .vrm-ao-feuille .vrm-pp-reglage h3 { font: 600 14px/20px var(--n-police) !important; }
+  .vrm-ao-feuille :is(.vrm-pp-reglage-ligne, .vrm-pp-case) { border-color: var(--ro-filet) !important; }
+  .vrm-ao-feuille .vrm-pp-corr { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 8px !important; box-shadow: none !important; margin-left: 0 !important; }
+  .vrm-ao-feuille .vrm-pp-manques > li { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 8px !important; box-shadow: none !important; }
+  .vrm-ao-feuille .vrm-pp-manques > li[data-bloque="1"] { border-color: var(--ro-t3) !important; }
+  .vrm-ao-feuille .vrm-pp-manques > li :is(b, small) { color: var(--ro-t) !important; }
+  .vrm-ao-feuille .vrm-pp-manques > li small { color: var(--ro-t2) !important; }
+  .vrm-ao-feuille .vrm-ao-second { background: transparent !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; box-shadow: none !important; color: var(--ro-t) !important; font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-ao-feuille .vrm-ao-second:is(:disabled, [aria-disabled="true"]) { color: var(--ro-t3) !important; }
+  .vrm-ao-feuille select { background-color: transparent !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; box-shadow: none !important; color: var(--ro-t) !important; font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-ao-feuille select option { background: var(--ro-menu); color: var(--ro-t); }
+
+  /* Créer et publier en série : toutes les cartes en filet, aucun aplat ; la même largeur du début à la fin. */
+  .n-feuille-couche .n-feuille:has(:is(.ms-frise, .ea-dossier, .se-corps)) { width: 860px !important; max-width: calc(100vw - 80px) !important; }
+  .n-feuille :is(.na-carte, .vrm-pap, .se-carte, .ea-dossier) { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; }
+  .n-feuille .na-carte .na-champ { border-color: var(--ro-filet) !important; }
+  .n-feuille .na-rb { background: var(--ro-2) !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 10px !important; box-shadow: none !important; }
+  .n-feuille .na-saisie { background: transparent !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; box-shadow: none !important; font: 400 14px/20px var(--n-police) !important; }
+  .n-feuille .na-saisie:focus { border-color: var(--ro-t3) !important; }
+  .n-feuille .na-champ-lib { font: 500 12.5px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .n-feuille .na-case { background: transparent !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; box-shadow: none !important; font: 500 13px/18px var(--n-police) !important; }
+  .n-feuille .na-case[aria-checked="true"] { border-color: var(--ro-t) !important; background: var(--ro-2) !important; }
+  .n-feuille .na-galerie { display: flex !important; justify-content: flex-start !important; }
+  .n-feuille .na-galerie.is-seule .na-galerie-p { width: 220px !important; height: 220px !important; border-radius: 10px !important; overflow: hidden !important; }
+  .n-feuille .na-galerie.is-seule .na-galerie-p img { width: 100% !important; height: 100% !important; object-fit: cover !important; }
+  .n-feuille .na-sites .atv-ligne { border-color: var(--ro-filet) !important; }
+  .n-feuille .na-sites .atv-ligne b, .n-feuille .na-achat b, .n-feuille :is(.vrm-pap, .se-carte) b { font: 500 13.5px/19px var(--n-police) !important; }
+  .n-feuille .fs-titre { font: 600 14px/20px var(--n-police) !important; }
+  .n-feuille .se-note { margin: 12px 16px 0 !important; padding: 10px 14px !important; border: 1px solid var(--ro-filet) !important; border-radius: 8px !important; font: 400 13px/19px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .n-feuille .se-choisir { background: transparent !important; border-color: var(--ro-filet-2) !important; border-radius: 12px !important; }
+  .n-feuille .se-choisir:hover { border-color: var(--ro-t3) !important; background: var(--ro-1) !important; }
+  .n-feuille .ms-frise { margin-block: 12px 14px !important; }
+  .n-feuille .ea-etapes { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; padding: 0 14px !important; margin: 8px 0 12px !important; }
+  .n-feuille .ea-etape { border-color: var(--ro-filet) !important; }
+  .n-feuille .ea-etape-titre { font: 500 13.5px/20px var(--n-police) !important; }
+  .n-feuille .ea-tuile-reessayer { border-radius: 8px !important; font: 600 13px/18px var(--n-police) !important; min-height: 36px !important; height: 36px !important; }
+
+  /* Un écran vide : un cadre, le mot au milieu. Dans les panneaux, aucune icône teintée. */
+  .vrm-main :is([data-ecran="annonces"], .n-tt) .n-vide, .vrm-main .n-tt .n-vide { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; margin: 12px var(--n-marge) 0 !important; padding-block: 44px !important; }
+  :is(.n-poussee.n-fiche, .vrm-main .n-vt-volet, .n-feuille) .n-rangee-icone, :is(.n-poussee.n-fiche, .vrm-main .n-vt-volet, .n-feuille) .n-rangee-icone > * { background: transparent !important; box-shadow: none !important; color: var(--ro-t2) !important; border-color: transparent !important; }
+  .vrm-main .n-vt-volet .n-rangee :is(input) { background: transparent !important; box-shadow: none !important; }
+  .n-poussee.n-fiche .nf-infos > .n-herite:not(:has(:is(p, b, button, a, input, img, span))) { display: none !important; }
+
+  @media (max-width: 1179px) {
+    .vrm-main[data-ecran="annonces"] .n-fsc-colle { right: calc(var(--vrm-ile, 60px) + 275px) !important; }
+  }
+
+  .vrm-main .n-tt-table :is(.n-tt-td, .n-tt-th):not(.n-tt-td-case, .n-tt-th-case, .n-tt-td-menu, .n-tt-th-menu) { padding-inline: 10px !important; }
+  .vrm-main .n-tt-table thead .n-tt-tri { padding-inline: 0 !important; }
+  .vrm-main .n-tt-table :is(.n-tt-td, .n-tt-th):is([data-tt-col="statut"], [data-tt-th="statut"], [data-tt-col="limite"], [data-tt-th="limite"], [data-tt-col="transporteur"], [data-tt-th="transporteur"]) { padding-left: 22px !important; }
+  .vrm-main .n-tt-carte { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; box-shadow: none !important; }
+  .vrm-main .n-tt-carte:hover { border-color: var(--ro-t3) !important; }
+  .vrm-main .n-tt-carte :is(.n-tt-carte-titre, .n-tt-carte-prix) { font: 500 13px/18px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .n-tt-carte .n-tt-carte-prix { font-weight: 600 !important; }
+  .vrm-main .n-tt-carte .n-tt-carte-case { background: rgb(10 10 11 / .6) !important; border-radius: 6px !important; }
+  .vrm-main .n-tt-carte:has(.n-tt-coche:checked) { border-color: var(--ro-t) !important; }
+  .n-feuille .ea-etapes { margin-inline: 16px !important; width: auto !important; }
+  .n-feuille .se-pied-duo { display: flex !important; justify-content: flex-end !important; gap: 8px !important; }
+  .n-feuille .se-pied-duo > .n-bouton-bloc, .n-feuille .se-pied-duo .n-bouton { width: auto !important; flex: 0 0 auto !important; }
+  .n-feuille-couche .n-feuille-pied > .n-bouton-bloc, .n-feuille-couche .n-feuille-pied > .n-bouton-bloc > .n-bouton { min-width: 0; }
+  .vrm-ao-feuille .vrm-pp-coche { gap: 12px !important; }
 
   @media (hover: hover) and (pointer: fine) {
     .n-tt-pop :is(.n-tt-case, .n-tt-choix) { min-height: 34px !important; }
