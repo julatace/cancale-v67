@@ -26,7 +26,7 @@ import { caseUtilisable } from '../stockPlaces.js';
 import { lireEspacePage, SITES_ESPACE } from '../navigation/espaces.js';   // (24 déc.) le filtre par site du Stock : les sites de SA barre
 import '../natif/v4-stock.css';
 import { TableauStock } from './TableauStock.jsx';
-import { EtagerePhotos } from './EtagerePhotos.jsx';   // (26 déc.) l'étagère en photos, 4 par ligne
+import { EtagerePhotos, nomMeuble } from './EtagerePhotos.jsx';   // (26 déc.) l'étagère en photos, 4 par ligne
 import { AExpedierStock, AVerifierStock, DepuisVisite, ArriveesStock, CarteRail } from './AExpedier.jsx';   // (19 déc., stock-sans-vendus)
 
 const RES_PAR_PAGE = 30;
@@ -420,7 +420,6 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
   const arAttr = arPasSu ? 'passu' : String(aRangerCles.length);
   const memeNombre = !lit && !arPasSu && !(ar && ar.auMoins) && nAffiche != null && nAffiche > 0 && nAffiche === aRangerCles.length;
   const rangerDepuis = (k) => setVue({ ranger: [k, ...aRangerCles.filter((x) => x !== k)] });
-  const memesNoms = new Set(s.meubles.map((m) => m.name)).size < s.meubles.length;   // deux meubles du même nom : leur lettre (celle des cases) les distingue
   const sitesFiltre = sitesFiltreStock();
   return (
     <section className="v4st" data-v4st-vue="ensemble" data-v4st-meubles={String(s.meubles.length)}>
@@ -434,10 +433,10 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
           {!lit && !memeNombre && nAffiche > 0 && !arPasSu ? <span className="ro-pile" aria-hidden="true"><i data-ton="enligne" style={{ width: (Math.max(0, nAffiche - aRangerCles.length) / nAffiche * 100).toFixed(2) + '%' }}/>{aRangerCles.length ? <i style={{ width: (Math.min(nAffiche, aRangerCles.length) / nAffiche * 100).toFixed(2) + '%' }}/> : null}</span> : null}
           <div className="ro-legende">
             {memeNombre ? <button type="button" className="ro-leg" onClick={lancerRanger} data-v4-case="paires"><i aria-hidden="true"/><span>{tr('v4st.aucunRange')}</span><b aria-hidden="true">›</b></button>
-              : <button type="button" className="ro-leg" onClick={aRangerCles.length ? lancerRanger : undefined} disabled={!aRangerCles.length} data-v4-case="aranger" data-v4st-a-ranger={lit ? '' : arAttr}><i aria-hidden="true"/><span>{tr('v4st.aRanger')}</span><b>{lit ? '' : arValeur == null ? '—' : arValeur}</b></button>}
+              : <>{!lit && nAffiche > 0 && !arPasSu && !(ar && ar.auMoins) ? <p className="ro-leg is-lu"><i data-ton="enligne" aria-hidden="true"/><span>{tr('ro.stock.ranges')}</span><b>{nombre(Math.max(0, nAffiche - aRangerCles.length))}</b></p> : null}<button type="button" className="ro-leg" onClick={aRangerCles.length ? lancerRanger : undefined} disabled={!aRangerCles.length} data-v4-case="aranger" data-v4st-a-ranger={lit ? '' : arAttr}><i aria-hidden="true"/><span>{tr('v4st.aRanger')}</span><b>{lit ? '' : arValeur == null ? '—' : arValeur}</b></button></>}
           </div>
         </section>}
-        meubles={lit ? [] : s.meubles.map((m) => { const { cols, rows } = dimsMeuble(m); const libres = casesLibres(m, nArtDe(m.id)); let t = 0; for (let i = 0; i < cols * rows; i++) if (caseUtilisable(m, i)) t += 1; return { id: String(m.id), nom: (memesNoms ? lettres.get(String(m.id)) + ' · ' : '') + String(m.name || ''), n: Math.max(0, t - libres), t }; })}
+        meubles={lit ? [] : s.meubles.map((m) => { const { cols, rows } = dimsMeuble(m); const libres = casesLibres(m, nArtDe(m.id)); let t = 0; for (let i = 0; i < cols * rows; i++) if (caseUtilisable(m, i)) t += 1; return { id: String(m.id), nom: nomMeuble(s.meubles, m, lettres), n: Math.max(0, t - libres), t }; })}
         ouvrirMeuble={(id) => setVue({ m: id })} tailles={lit ? [] : tailles} setTaille={ouvrirTaille}/>
       {/* (19 déc., stock-sans-vendus) Depuis la dernière visite : UNE ligne. */}
       <DepuisVisite d={s.depuisVisite} oublier={s.oublierDepuis}/>

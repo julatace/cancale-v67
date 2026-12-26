@@ -14,6 +14,9 @@ const PETIT = 24;      // jusque-là, un meuble se montre entier, cases libres c
 const VUS = 16;        // quatre lignes, puis « Voir les N autres »
 const PAS = 40;
 
+// Deux meubles du même nom : leur lettre (celle de leurs cases) les distingue.
+export const nomMeuble = (meubles, m, lettres) => (meubles.filter((x) => x.name === m.name).length > 1 ? lettres.get(String(m.id)) + ' · ' : '') + String(m.name || '—');
+
 export function placesDuMeuble(s, m, lettre) {
   const { cols, rows } = dimsMeuble(m); const L = [];
   const petit = cols * rows <= PETIT;
@@ -37,8 +40,7 @@ export function EtagerePhotos({ s, lettres, ouvrirMeuble, ouvrirFiche, Forme }) 
   // Un article en double au-delà des premières lignes est montré quand même.
   const vus = g.L.filter((p, k) => k < max || (p.a && p.a.double));
   const reste = g.L.length - vus.length;
-  const meme = new Set(s.meubles.map((m) => m.name)).size < s.meubles.length;   // deux meubles du même nom : leur lettre les distingue
-  const nom = (m) => (meme ? lettres.get(String(m.id)) + ' · ' : '') + String(m.name || '—');
+  const nom = (m) => nomMeuble(s.meubles, m, lettres);
   return (
     <section className="ro-ep" data-ro-etagere={g.id} data-ro-etagere-n={String(g.L.filter((p) => p.a).length)} data-v4st-type={estPortant(g.m) ? 'portant' : 'etagere'} aria-label={nom(g.m)}>
       <div className="ro-ep-tete">

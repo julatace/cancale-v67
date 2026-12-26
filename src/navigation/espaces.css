@@ -129,6 +129,8 @@
   .vrm-main > .vrm-esp-bandeau + .n-v3-bloc > .n-barre-titre.n-v3-tete { padding-right: 52px !important; }
   :is(.vrm-main:not([data-ecran="journee"]) > .n-v3-bloc, .vrm-esp-bandeau + .n-v3-bloc) > .n-v3-titre-ligne { position: absolute !important; left: 16px !important; right: 110px !important; top: calc(env(safe-area-inset-top, 0px) + 8px) !important; height: 44px !important; margin: 0 !important; padding: 0 !important; display: flex !important; align-items: center !important; pointer-events: none !important; }
   .n-v3-bloc > .n-v3-tete > .n-barre-gauche button { width: 44px !important; height: 44px !important; margin: 0 !important; border: 0 !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; }
+  .n-v3-bloc > .n-v3-tete > .n-barre-gauche button::before, .n-v3-bloc > .n-v3-tete > .n-barre-gauche button::after { content: none !important; display: none !important; }
+  .n-v3-bloc > .n-v3-tete > .n-barre-gauche button :is(.n-bouton-icone, .n-bouton-icone > *) { background: transparent !important; border: 0 !important; box-shadow: none !important; }
   .n-v3-bloc > .n-v3-tete > .n-barre-gauche button svg { width: 20px !important; height: 20px !important; }
   .n-v3-bloc > .n-v3-tete:has(.n-barre-gauche button) + .n-v3-titre-ligne.n-v3-titre-ligne.n-v3-titre-ligne { left: 54px !important; }
   .vrm-main > .vrm-esp-bandeau + .n-v3-bloc > .n-v3-titre-ligne { left: 54px !important; right: 150px !important; }

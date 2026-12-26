@@ -9,6 +9,9 @@
 //       toucher un meuble l'ouvre ; « Voir les N autres » montre tout ; le total des tailles = les articles dont la taille est lue ;
 //    F  LES FAVORIS : à écrire + écrits et « par jour » disent les mêmes nombres que la liste ;
 //    E  LES PERFORMANCES : une barre par mesure qui a un seuil, le trait du seuil dans la barre.
+//    T  AU TÉLÉPHONE : le titre et les gestes de la tête sur UNE ligne de 60 px ; tout cadre commence à 16 px du bord ; l'étagère en photos,
+//       quatre par ligne, SON N° et SA case ; « À expédier » en cartes ≥ 150 px ; les codes de retrait avant la liste des e-mails, aucun
+//       titre coupé ; la barre d'envoi des Favoris seulement quand quelqu'un est choisi.
 //    node scripts/bancs/onglets-refaits.cjs                 (après npm run build ; BANC_DIST=… ou BANC_PORT=… d'un serveur déjà lancé)
 //    node scripts/bancs/onglets-refaits.cjs --relever       (réécrit l'inventaire : seulement depuis l'arbre d'AVANT)
 //    ECRANS=stock,menu LARGEURS=390 THEMES=sombre : une partie.
@@ -40,8 +43,24 @@ const RELEVE = () => {
 const clic = (pg, sel) => pg.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => x.getClientRects().length); if (!e) return false; e.click(); return true; }, sel);
 const nb = (pg, sel) => pg.evaluate((s) => [...document.querySelectorAll(s)].filter((x) => x.getClientRects().length).length, sel);
 
+const TETE = () => { const t = [...document.querySelectorAll('.vrm-main h1')].find((e) => e.getClientRects().length); const r = t && t.getBoundingClientRect();
+  const cadres = [...document.querySelectorAll('.vrm-main :is(.ro-c, .n-groupe-carte, .ro-ep-grille, .vmf-groupe, .ro-mc)')].filter((e) => { const q = e.getBoundingClientRect(); return q.width > 200 && q.top < 1200 && !e.parentElement.closest('.n-groupe-carte, .ro-c, .ro-ts, .ro-rail, .n-br-details, .vrm-pr'); }).map((e) => Math.round(e.getBoundingClientRect().left));
+  return { titre: t ? t.textContent.trim() : '', haut: r && Math.round(r.top), bas: r && Math.round(r.bottom), marges: [...new Set(cadres)] }; };
+async function gestesTel(pg, e, nom) {
+  if (e !== 'menu') { const t = await pg.evaluate(TETE); dit(t.titre && t.haut >= 0 && t.bas <= 60, `${nom} T. la tête sur une ligne`, JSON.stringify(t)); dit(t.marges.every((x) => x === 16), `${nom} T. les cadres à 16 px du bord`, JSON.stringify(t.marges)); }
+  if (e === 'stock') {
+    const g = await pg.evaluate(() => { const L = [...document.querySelectorAll('.ro-ep-place')]; const r = L.map((x) => x.getBoundingClientRect()); return { n: L.length, ligne: r.filter((q) => Math.abs(q.top - r[0].top) < 2).length, haut: r[0] && r[0].top, dits: L.every((x) => x.querySelector('.ro-ep-case').textContent.trim() && (x.classList.contains('is-libre') || x.querySelector('.ro-ep-num').textContent.trim())), carte: (document.querySelector('[data-stx="aexpedier"] .ro-rc') || document.body).getBoundingClientRect().width }; });
+    dit(g.ligne === 4 && g.dits && g.haut < 480, `${nom} T. l’étagère en photos : quatre par ligne, N° et case, au premier écran`, JSON.stringify(g));
+    dit(g.carte >= 150 && g.carte < 200, `${nom} T. « À expédier » en grandes cartes`, String(g.carte));
+    const p = await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-ro-ep-meuble]')]; if (b.length < 2) return null; const a = document.querySelector('[data-ro-etagere]').getAttribute('data-ro-etagere'); const x = b.find((y) => y.getAttribute('data-ro-ep-meuble') !== a); x.click(); return x.getAttribute('data-ro-ep-meuble'); });
+    await pg.waitForTimeout(300); dit(!p || await pg.evaluate((p) => document.querySelector('[data-ro-etagere]').getAttribute('data-ro-etagere') === p, p), `${nom} T. une pastille montre son meuble`);
+  }
+  if (e === 'emails') { const m = await pg.evaluate(() => { const c = document.querySelector('.ro-mc'), l = document.querySelector('[data-boite-liste]'); const cp = [...document.querySelectorAll('.n-mail-sujet')].filter((x) => x.getClientRects().length && (x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 4)).map((x) => x.textContent); return { code: !!c && c.getBoundingClientRect().top < l.getBoundingClientRect().top, taille: c ? parseFloat(getComputedStyle(c.querySelector('b')).fontSize) : 0, cp }; });
+    dit(m.code && m.taille >= 22, `${nom} T. les codes de retrait d’abord, en gros`, JSON.stringify(m)); dit(!m.cp.length, `${nom} T. aucun titre coupé`, m.cp.join(' ⏎ ')); }
+  if (e === 'favoris') { const v0 = await nb(pg, '[data-vmf-barre]'); await clic(pg, '[data-vmf-section="nouveaux"] label.vmf-cochable'); await pg.waitForTimeout(400); const v1 = await nb(pg, '[data-vmf-barre]'); dit(v0 === 0 && v1 === 1, `${nom} T. la barre d’envoi seulement quand quelqu’un est choisi`, v0 + ' → ' + v1); }
+}
 async function gestesStock(pg, ordi, nom) {
-  if (!ordi) { dit(await nb(pg, '[data-ro-stock] .ro-c') >= 2, `${nom} S. les cadres « Places libres » et « Tailles »`); const n0 = await nb(pg, '[data-stx-article]'); await clic(pg, '[data-stx-suite="aexpedier"]'); await pg.waitForTimeout(400); dit(await nb(pg, '[data-stx-article]') > n0, `${nom} S. « Voir les autres » montre tout`); return; }
+  if (!ordi) { dit(await nb(pg, '[data-ro-stock] .ro-c') === 3, `${nom} S. trois cadres`); const n0 = await nb(pg, '[data-stx-article]'); await clic(pg, '[data-stx-suite="aexpedier"]'); await pg.waitForTimeout(400); dit(await nb(pg, '[data-stx-article]') > n0, `${nom} S. « Voir les autres » montre tout`); return; }
   dit(await nb(pg, '[data-ro-stock] .ro-c') === 3, `${nom} S. trois cadres`);
   const total = await pg.evaluate(() => [...document.querySelectorAll('[data-ro-taille] b')].reduce((s, b) => s + Number(b.textContent.replace(/\D/g, '')), 0));
   const lu = await pg.evaluate(() => { const s = document.querySelector('.ro-ts-tai .ro-c-nom small'); return s ? Number(s.textContent.split('/')[0].replace(/\D/g, '')) : Number(document.querySelector('.ro-ts-art .ro-val').textContent.replace(/\D/g, '')); });
@@ -77,6 +96,7 @@ async function gestesStock(pg, ordi, nom) {
       dit(r.deborde <= 0 && r.main <= 1, `${nom} D. rien ne déborde`, JSON.stringify([r.deborde, r.main]));
       if (e === 'stock') await gestesStock(o.pg, W > 600, nom);
       if (e === 'favoris') dit(await o.pg.evaluate(() => { const f = document.querySelector('[data-ro-favoris]'); if (!f) return false; const n = Number(f.querySelector('.ro-val').textContent.replace(/\D/g, '')); const l = document.querySelectorAll('[data-vmf-section="nouveaux"] input[type=checkbox]').length; return n === l; }), `${nom} F. « À écrire » = les cases de la liste`);
+      if (W < 600) await gestesTel(o.pg, e, nom);
       if (e === 'performances') dit(await o.pg.evaluate(() => { const j = [...document.querySelectorAll('[data-ebt-metrique] .ro-jauge')]; return j.length >= 5 && j.every((x) => { const t = parseFloat(x.querySelector('b').style.left); return t > 0 && t <= 100; }); }), `${nom} E. une barre et son seuil par mesure`);
       dit(!o.erreurs.length, `${nom} · aucune erreur`, o.erreurs.join(' ⏎ '));
     } catch (x) { dit(false, `${nom} · l’écran s’ouvre`, x && x.message); }

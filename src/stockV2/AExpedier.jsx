@@ -61,8 +61,8 @@ function Liste({ ordi, titre, quoi, n, lignes: toutes }) {
     <section className="stx" data-stx={quoi} data-stx-n={String(n)}>
       <h2 className="ro-titre" data-stx-titre={quoi}>{titre}</h2>
       <div className="ro-rail" data-stx-liste={quoi}>
-        {lignes.map((l) => <CarteRail key={l.cle} className={l.className} photo={l.photo || ''} titre={l.titre ? titreTaille(l.titre, null) : '—'} gros={l.adr || '—'} attrsGros={l.attrsGros}
-          vide={!l.adr} sous={l.sous} onClick={l.onClick} attrs={l.attrs}/>)}
+        {lignes.map((l) => <CarteRail key={l.cle} className={l.className} photo={l.photo || ''} titre={l.titre ? titreTaille(l.titre, null) : '—'} gros={l.adr || l.numero || '—'} avant={l.adr ? '' : tr('ro.numero')} attrsGros={l.attrsGros}
+          sous={l.adr ? l.sous : l.sansNumero} onClick={l.onClick} attrs={l.attrs}/>)}
         {suite ? React.cloneElement(suite, { className: 'ro-rail-suite' }) : null}
       </div>
     </section>);
@@ -88,7 +88,7 @@ export function AExpedierStock({ lignes, meubles, onVoir, ordi = false }) {
   const n = L.filter((l) => !l.partant).length;
   const rangs = L.map((l) => {
     const { adr, mots } = adresseDe(l.ou, lettres);
-    return { cle: l.cle, photo: l.photo, titre: l.titre, adr, attrsGros: { 'data-stx-case': adr || '', 'aria-label': adr ? tr('stx.caseAria', { c: adr }) : tr('stx.sansCase') },
+    return { cle: l.cle, photo: l.photo, titre: l.titre, adr, numero: String(l.numero || ''), sansNumero: [l.partant ? tr('stx.parti') : tr('stx.sansCase'), !l.partant && l.etat === 'vendue' ? tr('stx.envoiPasLu') : ''].filter(Boolean).join(' · '), attrsGros: { 'data-stx-case': adr || '', 'aria-label': adr ? tr('stx.caseAria', { c: adr }) : tr('stx.sansCase') },
       sous: [tr('v4st.num', { num: String(l.numero) }), l.partant ? tr('stx.parti') : (mots || tr('stx.sansCase')), !l.partant && l.etat === 'vendue' ? tr('stx.envoiPasLu') : ''].filter(Boolean).join(' · '),
       className: cx('stx-ligne', l.partant && 'is-sort', l.arrivant && 'is-entre'),
       fin: <span className={cx('v4st-plaque', 'stx-case', !adr && 'is-vide')} data-stx-case={adr || ''} aria-label={adr ? tr('stx.caseAria', { c: adr }) : tr('stx.sansCase')}>{adr || '—'}</span>,
@@ -104,7 +104,7 @@ export function AVerifierStock({ lignes, meubles, onVoir, ordi = false }) {
   if (!L.length) return null;
   const rangs = L.map((l) => {
     const { adr } = adresseDe(l.ou, lettres);
-    return { cle: l.cle, photo: l.photo, titre: l.titre, adr, attrsGros: adr ? { 'data-stx-case': adr } : null, sous: tr('v4st.num', { num: String(l.numero) }) + ' · ' + tr('stx.raison.' + l.raison), className: 'stx-ligne',
+    return { cle: l.cle, photo: l.photo, titre: l.titre, adr, numero: String(l.numero || ''), sansNumero: tr('stx.raison.' + l.raison), attrsGros: adr ? { 'data-stx-case': adr } : null, sous: tr('v4st.num', { num: String(l.numero) }) + ' · ' + tr('stx.raison.' + l.raison), className: 'stx-ligne',
       fin: adr ? <span className="v4st-plaque stx-case" data-stx-case={adr}>{adr}</span> : null,
       onClick: onVoir && l.ou ? () => onVoir(l) : null, attrs: { 'data-stx-article': l.cle, 'data-stx-etat': 'averifier', 'data-stx-raison': l.raison } };
   });
