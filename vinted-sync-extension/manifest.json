@@ -240,6 +240,7 @@
         "vrm-parrainage.js",
         "vrm-mails-regles.js",
         "vrm-mails.js",
+        "vrm-pages.js",
         "vrm-accueil.js",
         "vrm-capte.js",
         "vrm-badge.js",
