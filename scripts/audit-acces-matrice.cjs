@@ -28,6 +28,7 @@ const MATRICE = {
   'vinted.republier':                 'q o - o - o - o o q o q o ? o',
   'vinted.favori':                    'q o - o - o - o o q o q o ? o',
   'vinted.offre-acceptee-seule':      'q o - o - o - o o q o q o ? o',
+  'vinted.negocier-par-paliers':      '- - - - - o - o o - o - o ? o',
   'vinted.baisse-de-prix':            '- o - o - o - o o - o - o ? o',
   'vinted.automatisation':            '- o - o - o - o o - o - o ? o',
   'vinted.geste-a-la-main':           'o o - o - o - o o o o o o ? o',
@@ -169,6 +170,7 @@ const importer = (f) => import('file://' + path.join(RACINE, f));
     R['vinted.republier'] = await permis('republier', 'vinted', 'repub:1');
     R['vinted.favori'] = await permis('favori', 'vinted', 'fav:1');
     R['vinted.offre-acceptee-seule'] = await permis('offre', 'vinted', 'accepte:1');
+    R['vinted.negocier-par-paliers'] = await permis('negocier', 'vinted');   // (26 déc., Julien) la contre-offre AUTOMATIQUE : 19,99 € et +
     R['vinted.baisse-de-prix'] = await permis('baisse_prix', 'vinted');
     R['vinted.automatisation'] = await permis('auto', 'vinted');
     R['vinted.geste-a-la-main'] = await permis('clic', 'vinted');
@@ -329,6 +331,7 @@ function muter() {
     ['le Gratuit reçoit les automatisations', R, rem("return q ? Object.freeze({ ok: true, quota: q, raison: null }) : Object.freeze({ ok: false, quota: null, raison: 'plan' });", 'return Object.freeze({ ok: true, quota: q || null, raison: null });')],
     ['9,99 € ouvre les fiches acheteurs, le stock et la compta', R, (t) => t.replace('crm: PLAN_PRO,', 'crm: PLAN_EXTENSION,').replace('stock: PLAN_PRO,', 'stock: PLAN_EXTENSION,').replace('calculs: PLAN_PRO,', 'calculs: PLAN_EXTENSION,')],
     ['9,99 € et 19,99 € ouvrent les deux sites', R, rem('return p === plateformeExtension(plan.plateforme);', 'return true;')],
+    ['9,99 € négocie par paliers', R, rem('negociation: PLAN_PRO,', 'negociation: PLAN_EXTENSION,')],
     ['l’impayé garde l’accès sans fin', R, rem('maintenant - d < IMPAYE_ACCES_MS', 'true')],
     ['une ligne pas lue vaut « libre »', O, rem('const pasSu = obligatoire === true && statut === undefined;', 'const pasSu = false;')],
     ['l’essai ne compte plus pour le widget et les moteurs', 'api/_lib/plan-vendeur.js', rem('v = p.plan ? p.regle : regleVentes(null);', 'v = p.ligne ? p.regle : regleVentes(null);')],

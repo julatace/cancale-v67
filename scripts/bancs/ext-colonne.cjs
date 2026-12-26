@@ -23,9 +23,9 @@ if (process.argv.includes('--prouve')) {
 const { chromium } = require('playwright');
 let BADGE = lire('vrm-badge.js'); if (process.env.MUTATION) { const [a, b] = MUTATIONS[process.env.MUTATION]; if (BADGE.split(a).length !== 2) { console.log('mutation introuvable'); process.exit(2); } BADGE = BADGE.replace(a, () => b); }
 const GP = fs.readFileSync(path.join(__dirname, 'grand-panneau.cjs'), 'utf8');
-const { ouvrir, LISTES } = new Function('require', 'BADGE', 'UI', 'LOGO', GP.slice(GP.indexOf('const MIN = 60000'), GP.indexOf('const lire = (pg)')) + '\nreturn { ouvrir, LISTES };')(require('module').createRequire(path.join(__dirname, 'x.cjs')), BADGE, `try { Object.defineProperty(navigator, 'language', { get: () => 'fr-FR' }); Object.defineProperty(navigator, 'languages', { get: () => ['fr'] }); } catch (_) {}\n` + ['vrm-ui.js', 'vrm-vrac-regles.js', 'vrm-annonce-form.js', 'vrm-vrac.js', 'vrm-parrainage.js', 'vrm-pages.js', 'vrm-cloud.js', 'vrm-accueil.js'].filter(existe).map(lire).join('\n'), fs.readFileSync(path.join(EXT, 'logo-vrm-96.png')));
+const { ouvrir, LISTES } = new Function('require', 'BADGE', 'UI', 'LOGO', GP.slice(GP.indexOf('const MIN = 60000'), GP.indexOf('const lire = (pg)')) + '\nreturn { ouvrir, LISTES };')(require('module').createRequire(path.join(__dirname, 'x.cjs')), BADGE, `try { Object.defineProperty(navigator, 'language', { get: () => 'fr-FR' }); Object.defineProperty(navigator, 'languages', { get: () => ['fr'] }); } catch (_) {}\n` + ['vrm-ui.js', 'vrm-vrac-regles.js', 'vrm-annonce-form.js', 'vrm-vrac.js', 'vrm-parrainage.js', 'vrm-pages.js', 'vrm-cloud.js', 'vrm-offres.js', 'vrm-tuto.js', 'vrm-accueil.js'].filter(existe).map(lire).join('\n'), fs.readFileSync(path.join(EXT, 'logo-vrm-96.png')));
 let rouges = 0; const ok = (c, m, d) => { if (!c) rouges++; console.log(`${c ? '✅' : '❌'} ${m}${c || d === undefined ? '' : ' — ' + JSON.stringify(d).slice(0, 300)}`); };
-const GESTION = ['statistiques', 'comptabilite', 'stock'], RACCOURCIS = new Set(['bordereaux', 'retirer', 'offres', 'aide']);
+const GESTION = ['statistiques', 'comptabilite', 'stock'], RACCOURCIS = new Set(['bordereaux', 'retirer', 'aide']);
 const ORDRE = ['accueil', 'activite', 'emails', 'annonces', 'ventes', 'bordereaux', 'achats', 'retirer', 'messages', 'offres', 'favoris', 'automatisations', ...GESTION, 'moncompte', 'abonnement', 'parrainage', 'parametres', 'aide'];
 const REGLAGES = ['pausetout', 'vacances', 'cadence', 'exclus', 'precieux', 'aide', 'methode', 'appris', 'sauvegarde', 'affichage', 'details', 'premierspas'];
 function fauxFond(plan) {
@@ -38,6 +38,7 @@ function fauxFond(plan) {
       if (m.action === 'etat') r.offre = offre;
       if (m.action === 'carteListes' && r.annonces) (r.annonces.toutes || []).forEach((x, i) => { x.num = pro ? (i === 3 ? '' : String(120 + i)) : i === 1 ? '77' : ''; });
       if (m.action === 'accueilChiffres') r = pro ? { ok: true, ia: { reste: 20, total: 25 }, benefice: { n: 26, ca: 1684.5, avant: { n: 20, ca: 1500 }, nCout: 21, net: 612.4, jours: [{ j: '25/12', ca: 40, net: 10 }, { j: '26/12', ca: 70, net: 22 }] } } : { ok: true, ia: { reste: 7, total: 10 } };
+      if (m.action === 'offresPage') r = { ok: false };
       if (m.action === 'comptaChiffres') r = { ok: true, compta: { at: T, aDater: 2, mois: [{ ym: '2026-12', ca: 1284.5, partiel: true }, { ym: '2026-11', ca: null, partiel: true }] } };
       if (m.action === 'parrainageEtat') r = { ok: false };
       if (m.action === 'acheteursVue') r = { ok: true, sansPersonne: 0, parTx: {}, parConv: new Proxy({}, { get: () => '700' }), gens: { 700: { n: 3, c: 14200, partiel: false, dernier: T, litiges: 0, note: null } } };
@@ -105,7 +106,7 @@ function fauxFond(plan) {
         if (plan === 'extension') { await clic('[data-annonces] li [data-num-verrou]'); await w(350); const v = await vue(); ok(v.feuille && v.feuille.sujet === 'stock' && v.feuille.choisie === 'pro' && /automatiquement par VRM/.test(v.feuille.dit), 'toucher la case ⇒ ce qu’on débloque, Pro choisi', v.feuille); await clic('[data-of8-fermer]'); await w(200); }
       }
       // LES CADENAS (Starter) ET LE BADGE DE L'OFFRE
-      const badge = await R(() => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector('.pl9'); return b ? b.textContent : ''; });
+      const badge = await R(() => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector('.plan9'); return b ? b.textContent : ''; });
       ok(badge === { extension: 'STARTER', pro: 'PRO', passu: '' }[plan], plan === 'passu' ? 'offre pas lue : pas de badge' : 'le badge de l’offre lue au serveur, à côté du logo', badge);
       for (const [k, n] of [['ventes', 2], ['bordereaux', 1], ['achats', 2], ['messages', 1]]) {
         await onglet(k); await w(300); const v = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; return [...r.querySelectorAll('.corps6 [data-bande9]')].map((x) => ({ s: x.getAttribute('data-bande9'), t: x.textContent, n: x.querySelectorAll('[data-verrou-case]').length })); });
