@@ -367,7 +367,7 @@
   .ro-rc-gros { display: flex; align-items: baseline; gap: 5px; padding: 10px 12px 0; font: 700 28px/32px var(--n-police); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
   .ro-rc-gros small { font: 400 14px/20px var(--n-police); letter-spacing: 0; color: var(--rg-t2); }
   .ro-rc-gros.is-vide { color: var(--rg-t2); }
-  .ro-rc.is-doublon { border-color: var(--n-rouge, #E5484D) !important; } .ro-rc.is-doublon .ro-rc-gros { color: var(--n-rouge, #E5484D); }
+  .ro-rc.is-doublon { border-color: var(--n-doublon) !important; } .ro-rc.is-doublon .ro-rc-gros { color: var(--n-doublon); }
   .ro-rc-titre { padding: 4px 12px 0; font: 600 14px/19px var(--n-police); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   .ro-rc-sous { padding: 4px 12px 0; font: 400 13px/18px var(--n-police); color: var(--rg-t2); }
   .ro-rail-suite.ro-rail-suite { all: unset; box-sizing: border-box; display: grid !important; place-items: center; align-self: stretch; width: 112px !important; padding: 12px !important; border: 1px solid var(--rg-bord) !important; border-radius: 10px !important; background: transparent !important; text-align: center; font: 500 14px/20px var(--n-police) !important; color: var(--rg-t) !important; cursor: pointer; }
@@ -386,7 +386,7 @@
   .ro-ep-num { position: absolute; left: 4px; bottom: 4px; min-width: 12px; padding: 1px 6px; border-radius: 5px; background: rgb(10 10 11 / .84); color: #F4F4F5; font: 600 13px/18px var(--n-police); font-variant-numeric: tabular-nums; }
   .ro-ep-case { display: block; font: 500 12px/20px var(--n-police); color: var(--rg-t2); font-variant-numeric: tabular-nums; }
   .ro-ep-place.is-libre .ro-ep-photo { border-style: dashed; background: transparent; }
-  .ro-ep-place.is-doublon .ro-ep-photo { border: 2px solid var(--n-rouge, #E5484D); } .ro-ep-place.is-doublon .ro-ep-num { background: var(--n-rouge, #E5484D); }
+  .ro-ep-place.is-doublon .ro-ep-photo { border: 2px solid var(--n-doublon); } .ro-ep-place.is-doublon .ro-ep-num { background: var(--n-doublon); }
   .ro-ep-place:active .ro-ep-photo { border-color: var(--vrm-vif); }
   .ro-ep-vide { margin: 0; padding: 20px 0; text-align: center; font: 400 14px/20px var(--n-police); color: var(--rg-t2); }
 
