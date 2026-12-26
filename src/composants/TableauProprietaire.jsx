@@ -203,7 +203,7 @@ export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'func
 
   const quand = tr('tp.luLe', { quand: dateHeure(d.at) });
   const plans = ab && Array.isArray(ab.parPlan) ? [...ab.parPlan].sort((x, y) => y.n - x.n) : null;
-  const nomPlan = (k) => (['extension', 'pro', 'illimite', 'gratuit'].includes(k) ? tr('offres.nom.' + k) : k);
+  const nomPlan = (k) => (['extension', 'pro', 'illimite', 'gratuit'].includes(k) ? tr('offres.nom.' + k) : k === 'solo' ? tr('adst.vue.offre.solo') : k);
   const incidents = !inc ? pasSu(R, 'incidents')
     : inc.ouverts.length ? inc.ouverts.map((o) => tr('tp.incidentDepuis', { quoi: composant(o.composant), quand: dateHeure(o.debut) })).join(' · ')
     : inc.sondesArretees ? tr('tp.sondesArretees')
@@ -219,7 +219,7 @@ export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'func
       <div hidden={vue !== 'essentiel'} data-pilotage-vue="essentiel">
         <Mur>
           <Chiffres cases={[
-            tuile('revenus', tr('tp.revenus'), revValeur, rev.etat === 'base' ? tr('tp.rev.auMoins') : revLue ? '' : revSous, { fort: true, attrs: { 'data-pilotage-tuile': 'revenus', 'data-valeur': revValeur == null ? '' : String(revValeur), title: revSous } }),
+            tuile('revenus', tr('adst.a.mensuel'), revValeur, rev.etat === 'base' ? tr('tp.rev.auMoins') : revLue ? '' : revSous, { fort: true, attrs: { 'data-pilotage-tuile': 'revenus', 'data-valeur': revValeur == null ? '' : String(revValeur), title: revSous } }),
             tuile('abonnes', tr('tp.abonnes'), ab ? nombre(ab.total) : null, ab ? (ab.impayes ? tr('tp.impayes', { n: ab.impayes }) : '') : pasSu(R, 'abonnes')),
             tuile('essais', tr('tp.essais'), es ? nombre(es.enCours) : null, es ? '' : pasSu(R, 'essais')),
             tuile('inscrits-30', tr('tp.inscrits30'), ins ? nombre(ins.nouveaux30) : null, ins ? '' : pasSu(R, 'inscrits')),
@@ -234,7 +234,7 @@ export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'func
           <CadreCourbe cle="departs" forme="colonnes" titre={tr('tp.courbe.departs')} valeur={mv ? nombre(mv.departs.j30) : null} couv={mv ? tr('ad.p.plus7', { n: nombre(mv.departs.j7) }) : ''} points={mv ? mv.departs.courbe : []} vide={pasSu(R, 'mouvements')}/>
           <CadreCourbe cle="actifs7" titre={tr('tp.actifs7')} points={h ? h.actifs7 : []} vide={h ? depuis : pasSu(R, 'historique')}/>
           <CadreCourbe cle="abonnes" titre={tr('tp.abonnes')} points={h ? h.abonnes : []} vide={h ? depuis : pasSu(R, 'historique')}/>
-          {rev.etat === 'ok' || (h && h.mensuelCentimes && h.mensuelCentimes.length) ? <CadreCourbe cle="revenus" taille="plein" titre={tr('tp.revenus')} points={h ? h.mensuelCentimes : []} format={euros} vide={h ? depuis : pasSu(R, 'historique')}/> : null}
+          {rev.etat === 'ok' || (h && h.mensuelCentimes && h.mensuelCentimes.length) ? <CadreCourbe cle="revenus" taille="plein" titre={tr('adst.a.mensuel')} points={h ? h.mensuelCentimes : []} format={euros} vide={h ? depuis : pasSu(R, 'historique')}/> : null}
           <Chiffres cases={[
             tuile('inscrits', tr('tp.inscrits'), ins ? nombre(ins.total) : null, ins ? '' : pasSu(R, 'inscrits')),
             tuile('inscrits-jour', tr('tp.inscritsJour'), ins && ins.aujourdhui != null ? nombre(ins.aujourdhui) : null, ins ? '' : pasSu(R, 'inscrits')),

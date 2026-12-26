@@ -123,7 +123,7 @@ function Usage({ u, R }) {
   return (
     <div data-admin-usage="">
       <h3 style={S.titre}>{tr('adm.usage.titre')}</h3>
-      <p style={{ ...S.muet, marginBottom: 8 }}>{tr('adm.usage.sous')}</p>
+      <details><summary style={{ ...S.muet, minHeight: 32, cursor: 'pointer' }}>{tr('natif.pourquoi')}</summary><p style={{ ...S.muet, marginBottom: 8 }}>{tr('adm.usage.sous')}</p></details>
       <div style={S.grille}>
         <div style={S.carte} data-admin-accueil={a ? a.totaux.vues : ''}>
           <p style={tete}>{tr('adm.usage.accueil', { n: a ? a.jours.length : 14 })}</p>

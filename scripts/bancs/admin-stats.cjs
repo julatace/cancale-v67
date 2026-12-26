@@ -76,6 +76,8 @@ const USAGE = (variante) => {
     fonctions: ['favoris', 'republier', 'scanner', 'compta', 'colis', 'stock', 'litiges'].map((cle, k) => ({ cle, vendeurs: Math.max(0, 104 - k * 17) })),
     boutons: { plusTouches: [{ cle: 'action:imprimer', n: 1840 }, { cle: 'geste:republier', n: 912 }, { cle: 'plus:favoris-ext', n: 455 }], jamais: ['reglage:organisation', 'action:exporter-un-nom-de-bouton-vraiment-tres-long-pour-voir', 'plus:agenda'], total: 186 },
     ecrans: [{ cle: 'journee', vendeurs: 110 }, { cle: 'ventes', vendeurs: 97 }, { cle: 'settings', vendeurs: 41 }],
+    parcours: [{ cle: 'favoris', etapes: [{ cle: 'fav_ouvert', n: 90 }, { cle: 'fav_lance', n: 58 }] }, { cle: 'republier', etapes: [{ cle: 'republier', n: 80 }, { cle: 'repub_lance', n: 66 }] }],
+    appareils: [{ cle: 'telephone', vendeurs: 71 }, { cle: 'ordinateur', vendeurs: 64 }], langues: [{ cle: 'fr', vendeurs: 104 }], sites: [{ site: 'vinted', vendeurs: 108 }, { site: 'ebay', vendeurs: 19 }], erreurs: { total: 12, vendeurs: 5 },
     versions: [{ version: '5.706.0', vendeurs: 33 }, { version: '5.684.0', vendeurs: 14 }, { version: 'aucune', vendeurs: 11 }],
   } };
 };
@@ -151,13 +153,13 @@ async function ouvrir(nav, { W, H = 950, sombre, tab, proprio, variante = 'plein
     // (22 déc., admin-visible fusionné) la lecture légère du propriétaire, même réponse que l'abonnement
     if (/mode=proprietaire\b/.test(u)) return ok(r, { ok: true, proprietaire: proprio });
     if (/mode=abonnement/.test(u)) return ok(r, { ok: true, proprietaire: proprio, actif: true, acces: true, configure: false, statut: proprio ? null : 'active', finPeriode: null, ...(abo || {}) });
-    if (api) { const c = api(u, r.request()); if (c) return ok(r, c); }
+    if (api) { const c = api(u, r.request()); if (c) return r.fulfill({ status: c.__status || 200, contentType: 'application/json', body: JSON.stringify(c) }); }
     if (/mode=pilotage/.test(u)) {
       if (!proprio || variante === 'refus') return refus(r);
       if (/quoi=usage/.test(u)) return ok(r, USAGE(variante));
       if (/quoi=technique/.test(u)) return ok(r, TECHNIQUE());
       if (/quoi=stats/.test(u)) { const c = STATS(); if (/noms=1/.test(u)) c.bilan.noms = { 'V-3fa9c2': 'pseudo_banc_long_nom' }; return ok(r, c); }
-      if (/quoi=/.test(u)) return ok(r, { ok: false, raison: 'base' });
+      if (/quoi=/.test(u)) return r.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ ok: false, raison: 'base' }) });
       return ok(r, PILOTAGE());
     }
     return ok(r, {});
@@ -169,7 +171,7 @@ async function ouvrir(nav, { W, H = 950, sombre, tab, proprio, variante = 'plein
 async function capture(pg, nom, plein = false) { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, nom + '.png'), fullPage: plein }); }
 const attendre = async (pg, f, ms = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await f()) return true; await pg.waitForTimeout(250); } return false; };
 const visible = (pg, sel) => pg.evaluate((s) => [...document.querySelectorAll(s)].some((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; }), sel);
-const cliquerVisible = (pg, sel) => pg.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => { const b = x.getBoundingClientRect(); return b.width > 0 && b.height > 0; }); if (!e) return false; e.scrollIntoView({ block: 'center' }); e.click(); return true; }, sel);
+const cliquerVisible = (pg, sel) => pg.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => { const b = x.getBoundingClientRect(); return b.width > 0 && b.height > 0; }); if (!e) return false; e.scrollIntoView({ block: 'center' }); (e.matches('button, a, input, summary') ? e : e.querySelector('button, a') || e).click(); return true; }, sel);
 async function entrer(o) {
   // (22 déc., reprise) Les statistiques vivent dans l'Administration (menu ⋯, `?tab=administration`), onglet « Stats ».
   await attendre(o.pg, () => visible(o.pg, '[data-admin-onglet="stats"], [data-admin-stats]'), 60000);
@@ -303,7 +305,7 @@ async function vendeur(nav, W, theme) {
 }
 
 // (26 déc., parametres-refaits) Les formes servies et l'ouverture servent aussi à l'autre banc : il ne les recopie pas.
-module.exports = { PORT, UID, iso, ouvrir, attendre, visible, cliquerVisible, fabriquerFondateur, preparer: async () => { try { VUES = [...fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'nouveautes.js'), 'utf8').matchAll(/\bid:\s*'([^']+)'/g)].map((m) => m[1]); } catch (_) {} await fabriquerFondateur(); } };
+module.exports = { PILOTAGE, PORT, UID, iso, ouvrir, attendre, visible, cliquerVisible, fabriquerFondateur, preparer: async () => { try { VUES = [...fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'nouveautes.js'), 'utf8').matchAll(/\bid:\s*'([^']+)'/g)].map((m) => m[1]); } catch (_) {} await fabriquerFondateur(); } };
 if (require.main === module) (async () => {
   if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.log('KO  dist/ absent : npm run build'); process.exit(1); }
   try { VUES = [...fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'nouveautes.js'), 'utf8').matchAll(/\bid:\s*'([^']+)'/g)].map((m) => m[1]); } catch (_) {}

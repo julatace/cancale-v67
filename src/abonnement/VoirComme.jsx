@@ -16,7 +16,7 @@ export function ChoixVoirComme({ ecran = 'admin' }) {
   useLangue();
   const active = vueVoirComme();
   return (
-    <Groupe titre={tr('vc.titre')} pied={tr('vc.pied')} attrs={{ 'data-voir-comme-choix': ecran }}>
+    <Groupe titre={tr('vc.titre')} attrs={{ 'data-voir-comme-choix': ecran, title: tr('vc.pied') }}>
       {VUES_VOIR_COMME.map((v) => (
         <Rangee key={v} titre={libelleVue(v)} fin={active === v ? 'coche' : 'chevron'} selectionnee={active === v}
           onClick={() => poserVoirComme(v)} attrs={{ 'data-voir-comme': v }}/>

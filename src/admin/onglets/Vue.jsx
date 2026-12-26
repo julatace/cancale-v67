@@ -26,7 +26,7 @@ export function texteEcart(c, avantYm, { enPoints = false, euro = false, inverse
   const v = enPoints ? tr('adst.vue.points', { v: nombre(Math.abs(c.delta), { maximumFractionDigits: 1 }) })
     : c.pct != null ? nombre(Math.abs(c.pct), { maximumFractionDigits: 1 }) + ' %'
       : euro ? euros(Math.abs(c.delta)) : nombre(Math.abs(c.delta));
-  return { texte: signe + v, suite: tr('adst.vue.vs', { mois: avantYm ? dateLoc(avantYm + '-15T12:00:00Z', { month: 'long' }) : '' }), bon: inverse ? c.delta < 0 : c.delta > 0 };
+  return { texte: signe + v, suite: tr('adst.vue.vs', { mois: avantYm ? moisCourt(avantYm) : '' }), bon: inverse ? c.delta < 0 : c.delta > 0 };
 }
 const ecartCourt = (e) => (e ? e.texte + ' ' + e.suite : '');
 
@@ -100,7 +100,7 @@ export default function OngletVue({ src, magasin }) {
           {insJours ? <Serie serie={insJours} titre={tr('adst.u.inscriptions30')} etiquette={jourCle}/> : null}
         </Cadre>
         <Cadre titre={tr('adst.vue.entonnoir')} aide={tr('ad.v.entonnoirAide')}>
-          <BarresH attrs={{ 'data-adst-vue': 'entonnoir' }} max={ent.etapes[0].n || null} lignes={ent.etapes.map((e) => ({ cle: e.cle, libelle: tr('adst.vue.f.' + e.cle), n: e.n || 0, valeur: (e.n == null ? '—' : nb(e.n)) + (e.taux == null ? '' : ' · ' + pct(e.taux)), attrs: { 'data-adst-etape': e.cle, 'data-n': e.n == null ? '' : e.n } }))}/>
+          <BarresH attrs={{ 'data-adst-vue': 'entonnoir' }} max={ent.etapes[0].n || null} lignes={ent.etapes.map((e) => ({ cle: e.cle, libelle: tr('adst.vue.f.' + e.cle), n: e.n || 0, valeur: (e.n == null ? '—' : nb(e.n)) + (e.taux == null || e.taux > 100 ? '' : ' · ' + pct(e.taux)), attrs: { 'data-adst-etape': e.cle, 'data-n': e.n == null ? '' : e.n } }))}/>
         </Cadre>
 
         {/* 4. L'USAGE */}
@@ -129,12 +129,12 @@ export default function OngletVue({ src, magasin }) {
             { cle: 'nouveaux', libelle: tr('adst.vue.nouveaux'), valeur: ce ? nb(ce.nouveaux) : null, attrs: { 'data-adst-case': 'nouveaux', 'data-n': ce ? ce.nouveaux : '' } },
           ]}/>
         </Cadre>
-        <Cadre titre={tr('adst.vue.cohortes')}>
+        <Cadre titre={tr('adst.vue.cohortes')} taille={2}>
           {f && f.cohortes ? <Table libelle={tr('adst.vue.cohortes')} attrs={{ 'data-adst-vue': 'cohortes' }} tetes={['c.inscription', 'c.inscrits', 'c.payants', 'c.gardes'].map((k) => tr('adst.vue.' + k))}
             lignes={f.cohortes.slice().reverse().map((c) => ({ cle: c.ym, attrs: { 'data-adst-cohorte': c.ym, 'data-taux': c.tauxPayant == null ? '' : c.tauxPayant }, c: [moisCourt(c.ym), nb(c.inscrits), c.tauxPayant == null ? '—' : pct(c.tauxPayant), c.tauxGarde == null ? '—' : pct(c.tauxGarde)] }))}/>
             : f === undefined ? null : passu(f ? raisonDe(src.s, 'fondateurCohortes') : raisonDe(src.s, 'fondateur'))}
         </Cadre>
-        <Cadre titre={tr('ad.v.remises')} valeur={rv ? (rv.remiseMoisCentimes ? '−' + euros(rv.remiseMoisCentimes) : euros(0)) : f === undefined ? '' : null} couv={tr('adst.vue.parMois')}>
+        <Cadre titre={tr('ad.v.remises')} taille="petit" valeur={rv ? (rv.remiseMoisCentimes ? '−' + euros(rv.remiseMoisCentimes) : euros(0)) : f === undefined ? '' : null} couv={tr('adst.vue.parMois')}>
           {rv ? <Lignes attrs={{ 'data-adst-liste': 'remises' }} lignes={rv.remises.map((r) => ({ cle: r.cle, libelle: (r.pct != null ? '−' + nombre(r.pct) + ' %' : '−' + euros(r.offCentimes)) + (r.nom ? ' · ' + r.nom : '') + ' · ' + nb(r.n), valeur: '−' + euros(r.perteMois), attrs: { 'data-adst-remise': r.cle, 'data-n': r.n } }))}/> : null}
         </Cadre>
 
