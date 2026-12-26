@@ -16,7 +16,6 @@ import { texteRaison, IssueOuSuivi } from './Agir.jsx';
 import { bilanSerie } from './issueSerie.js';   // (11 déc., recherche-historique) l'issue de CHAQUE article, « fait » seulement relu
 import { CHAMPS_EDITION, ACTIONS_EDITION, appliquerATout, changementsDe, lireFichesModif, lireGrilles, lireFichesPlus, lireCouleursVinted, TITRE_MAX, DESCRIPTION_MAX } from '../modifierAnnonces.js';
 import { useOrdinateur } from '../natif/Coque.jsx';
-import { extSait, EXT_CAPACITES } from '../App.jsx';
 import { lireFeuillesVinted } from '../publier/categoriesVinted.js';
 import { ArticleTiroir } from './ModifierTiroir.jsx';   // (26 déc.) à l'ordinateur : le tiroir de droite ; le téléphone garde sa feuille
 
@@ -37,7 +36,6 @@ export default function ModifierAnnonces({ annonces = [], onFermer }) {
   const [plus, setPlus] = React.useState(null);       // photos et couleurs lues (ordinateur seul)
   const [couleurs, setCouleurs] = React.useState(null);
   const [feuilles, setFeuilles] = React.useState(null);
-  const retraitSu = Object.prototype.hasOwnProperty.call(EXT_CAPACITES || {}, 'retirerphotoetiquette') && extSait('retirerphotoetiquette') === 'ok';
   const initial = React.useMemo(() => {
     const o = {};
     for (const a of l) { const f = fiches && fiches[String(a.id)]; o[cleA(a)] = { titre: a.titre || '', description: (f && f.description) || '', prix: a.prix != null ? String(a.prix).replace('.', ',') : '', taille: (f && f.taille) || '', couleurs: (plus && plus[String(a.id)] && plus[String(a.id)].couleurs) || null, retirer: null }; }
@@ -62,9 +60,12 @@ export default function ModifierAnnonces({ annonces = [], onFermer }) {
     if (!ordinateur || !l.length) return undefined;
     const h = document.documentElement; h.setAttribute('data-vrm-modif', '');
     const id = CSS.escape(String(l[0].id));
+    // La sélection est vidée quand la feuille s'ouvre : la rangée est marquée ici (identifiant d'annonce, jamais un titre).
+    const rangs = l.map((a) => document.querySelector(`.vrm-main [data-tt-ligne][data-eg-article="vinted#${CSS.escape(String(a.id))}"]`)).filter(Boolean);
+    rangs.forEach((r) => r.setAttribute('data-vmo-ouverte', ''));
     const el = document.querySelector(`.vrm-main [data-tt-ligne][data-eg-article="vinted#${id}"], .vrm-main [data-eg-article="vinted#${id}"]`);
     if (el) { try { el.scrollIntoView({ block: 'center' }); } catch (_) {} }
-    return () => h.removeAttribute('data-vrm-modif');
+    return () => { h.removeAttribute('data-vrm-modif'); rangs.forEach((r) => r.removeAttribute('data-vmo-ouverte')); };
   }, [ordinateur]);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => {
     let vivant = true;
@@ -153,7 +154,7 @@ export default function ModifierAnnonces({ annonces = [], onFermer }) {
       {ordinateur ? <div className="vmo-articles">{lignes.map((x) => { const { a, k, grille, ini, cur, v, ch } = x; const d = issue && issue.parArticle ? issue.parArticle.find((y) => y.cle === k) : null;
         return <article key={k} className="vmo-article vrm-modif-article" data-modif-article={a.id} data-agir={v.ok ? 'ok' : 'lecture'}>
           <header className="vmo-qui">{!seul && a.photo ? <img src={a.photo} alt="" width={36} height={36}/> : null}<span className="vmo-qui-t">{a.numero ? <b className="vmo-num">N°{a.numero}</b> : null}<span>{a.compte || ''}</span></span>{!v.ok ? <span className="vmo-lecture" data-modif-lecture="">{texteRaison(v)}</span> : null}</header>
-          <ArticleTiroir a={a} ini={ini} cur={cur} grille={grille} plus={plus && plus[String(a.id)]} couleurs={couleurs} chemin={x.chemin} fige={!v.ok || !!issue} retraitSu={retraitSu} descInconnue={!!(fiches && !ini.description)} poser={(q, val) => poser(k, q, val)}
+          <ArticleTiroir a={a} ini={ini} cur={cur} grille={grille} plus={plus && plus[String(a.id)]} couleurs={couleurs} chemin={x.chemin} fige={!v.ok || !!issue} retraitSu={ordinateur && agirMaintenant('vinted', a.uid, 'retirerPhoto', 'file').ok} descInconnue={!!(fiches && !ini.description)} poser={(q, val) => poser(k, q, val)}
             enfants={<>{apresNoeud(x)}{ch.erreur ? <div role="alert" className="vmo-faute" data-modif-faute={ch.erreur}>{tr('modif.faute.' + ch.erreur)}</div> : null}{d ? <div data-rh-article={k}><IssueOuSuivi issue={d} onVue={(vu) => setVues((o) => (o[k] === vu ? o : { ...o, [k]: vu }))}/></div> : null}</>}/>
         </article>; })}</div> : null}
       {ordinateur ? null : <div style={{ display: 'grid', gap: 12, margin: '0 var(--n-marge, 16px) 16px' }}>

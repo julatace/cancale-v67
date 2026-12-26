@@ -100,7 +100,7 @@ export async function lireGrilles(cats) {
 
 // (26 déc., tiroir de l'ordinateur) CE QUE LA FICHE LUE MONTRE EN PLUS : ses photos (et leurs identifiants), ses couleurs. Projetées
 // clé par clé, par lots, jamais la ligne entière (§4.4) ; une lecture ratée ⇒ null (« pas su »).
-const clePlus = (id, i) => { const k = `data->${encodeURIComponent('"' + id + '"')}`; return `p${i}:${k}->photos,n${i}:${k}->photoIds,k${i}:${k}->codes->color_ids`; };
+const clePlus = (id, i) => { const k = `data->${encodeURIComponent('"' + id + '"')}`; return `p${i}:${k}->photos,n${i}:${k}->photoIds,k${i}:${k}->codes->color_ids,t${i}:${k}->>couleur`; };
 export async function lireFichesPlus(ids) {
   const uniq = [...new Set((ids || []).map(String).filter((x) => /^\d{4,15}$/.test(x)))].slice(0, 60);
   if (!uniq.length) return {};
@@ -112,7 +112,7 @@ export async function lireFichesPlus(ids) {
       if (!r.ok) return null;
       const j = await r.json(); const row = Array.isArray(j) ? j[0] : null;
       if (!row) continue;
-      l.forEach((id, i) => { out[id] = photosEtCouleurs(row['p' + i], row['n' + i], row['k' + i]); });
+      l.forEach((id, i) => { out[id] = { ...photosEtCouleurs(row['p' + i], row['n' + i], row['k' + i]), couleurTexte: typeof row['t' + i] === 'string' ? row['t' + i] : '' }; });
     }
     return out;
   } catch (_) { return null; }

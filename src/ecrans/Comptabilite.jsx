@@ -13662,7 +13662,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return { id: String(it.id), uid, compte: it._acc ? accNameOf(it._acc) : (uid ? `compte ${uid}` : ''), numero: e.numero ? String(e.numero) : '',
       titre: it.title || '', photo: photoArticle(it) || '', prix: dev === 'EUR' && isFinite(n) && n > 0 ? n : null,
       // (26 déc., tiroir « Modifier ») ce que le dressing dit d'elle, tel que Vinted l'affiche (lu, jamais deviné).
-      marque: String(it.brand_title || (typeof it.brand === 'string' ? it.brand : '') || ''), tailleTexte: String(it.size_title || it.size || ''), etat: typeof it.status === 'string' ? it.status : '', couleurTexte: String((it.color1 && typeof it.color1 === 'object' ? it.color1.title : it.color1) || ''), categorieId: it.catalog_id != null ? String(it.catalog_id) : '' };
+      marque: String(it.brand_title || (typeof it.brand === 'string' ? it.brand : '') || ''), tailleTexte: String(it.size_title || it.size || ''), etat: String(it.condition || (typeof it.status === 'string' ? it.status : '') || ''), couleurTexte: String((it.color1 && typeof it.color1 === 'object' ? it.color1.title : it.color1) || ''), categorieId: it.catalog_id != null ? String(it.catalog_id) : '' };
   };
   // (14 nov., « Studio bleu clair » — src/paires/PaireAvant.jsx) LA PAIRE QUI MONTE AU PREMIER PLAN, au téléphone :
   // la rangée touchée devient une carte À SA PLACE. Elle porte quatre chiffres LUS (prix affiché, acheté — la même

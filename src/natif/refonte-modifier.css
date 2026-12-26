@@ -15,10 +15,10 @@
   .n-feuille.vrm-modif-tiroir .n-feuille-pied .n-bouton { min-width: 104px !important; min-height: 38px !important; height: 38px !important; }
   .n-feuille.vrm-modif-tiroir .n-feuille-pied .n-bouton-bloc { display: flex !important; flex-direction: row-reverse !important; align-items: center !important; gap: 12px !important; }
   .n-feuille.vrm-modif-tiroir .n-feuille-pied .n-bouton-raison { margin: 0 !important; font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
-  html[data-vrm-modif] .vrm-main [data-tt-ligne]:is([aria-selected="true"], .is-sel, .is-coche, [data-tt-choisie="oui"]), html[data-vrm-modif] .vrm-main [data-tt-ligne]:has(input:checked) { outline: 2px solid var(--ro-t) !important; outline-offset: -2px !important; border-radius: 10px !important; background: var(--ro-2) !important; }
+  html[data-vrm-modif] .vrm-main [data-tt-ligne][data-vmo-ouverte] { outline: 2px solid var(--ro-t) !important; outline-offset: -2px !important; border-radius: 10px !important; background: var(--ro-2) !important; }
 
-  .vrm-modif-tiroir .vrm-modif-sous, .vrm-modif-tiroir .vrm-agir-feuille-p { margin: 0 !important; padding: 14px 24px 0 !important; font: 500 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; text-align: left !important; }
-  .vrm-modif-tiroir .n-feuille-pied .vrm-agir-feuille-p { padding: 0 !important; }
+  .n-feuille.vrm-modif-tiroir.vrm-modif-tiroir .n-feuille-corps > .vrm-agir-feuille-p { margin: 0 !important; padding: 14px 24px 0 !important; font: 500 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; text-align: left !important; }
+  .vrm-modif-tiroir .n-feuille-pied .vrm-agir-feuille-p { padding: 0 !important; margin: 0 !important; font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
   .vrm-modif-tiroir .vrm-modif-tout { display: grid !important; grid-template-columns: 1fr 1fr 1.4fr auto !important; gap: 8px !important; align-items: end !important; margin: 0 !important; padding: 10px 24px 18px !important; border-bottom: 1px solid var(--ro-filet) !important; }
   .vrm-modif-tiroir .vrm-modif-tout .n-champ-libelle { font: 400 12px/16px var(--n-police) !important; color: var(--ro-t3) !important; margin: 0 0 4px !important; padding: 0 !important; }
   .vrm-modif-tiroir .vrm-modif-tout :is(input, select), .vrm-modif-tiroir .vrm-modif-tout .n-bouton { height: 38px !important; min-height: 38px !important; padding: 0 12px !important; font-size: 13.5px !important; }

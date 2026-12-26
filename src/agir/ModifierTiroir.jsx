@@ -36,7 +36,7 @@ export function ArticleTiroir({ a, ini, cur, grille, plus, couleurs, chemin, fig
         {photos.map((p, i) => { const sortie = p.id && String(cur.retirer || '') === p.id;
           const possible = retraitSu && !fige && i > 0 && !!p.id;
           return <figure key={p.url + i} className={'vmo-photo' + (sortie ? ' is-sortie' : '')} data-vmo-photo={i + 1}>
-            <img src={p.url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"/>
+            <img src={p.url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}/>
             {possible ? <button type="button" className="vmo-croix" disabled={!sortie && cur.retirer != null} title={!sortie && cur.retirer != null ? tr('modif.photoUne') : undefined}
               aria-label={tr(sortie ? 'modif.photoGarder' : 'modif.photoRetirer', { n: i + 1 })} aria-pressed={!!sortie} onClick={() => poser('retirer', sortie ? null : p.id)} data-vmo-retirer={i + 1}><Glyphe nom={sortie ? 'back' : 'close'} taille={12}/></button> : null}
           </figure>; })}
@@ -69,7 +69,7 @@ export function ArticleTiroir({ a, ini, cur, grille, plus, couleurs, chemin, fig
       <Ligne nom={tr('modif.categorie')}><Lu quoi="categorie">{niveaux.length ? <span title={chemin}>{niveaux.slice(0, -1).map((n) => n + ' › ').join('')}<b>{niveaux[niveaux.length - 1]}</b></span> : ''}</Lu></Ligne>
       <Ligne nom={tr('modif.marque')}><Lu quoi="marque">{a.marque}</Lu></Ligne>
       <Ligne nom={tr('modif.etat')}><Lu quoi="etat">{a.etat}</Lu></Ligne>
-      {!couleurSue ? <Ligne nom={tr('modif.couleur')}><Lu quoi="couleur">{a.couleurTexte}</Lu></Ligne> : null}
+      {!couleurSue ? <Ligne nom={tr('modif.couleur')}><Lu quoi="couleur">{(plus && plus.couleurTexte) || a.couleurTexte}</Lu></Ligne> : null}
     </section>
     {enfants}
   </>;
