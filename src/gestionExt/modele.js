@@ -6,7 +6,7 @@
 //  `vrm_gestion` (src/gestionExt/publication.js) pour le détail des ventes. L'égalité écran de l'app = panneau est jugée par
 //  scripts/audit-gestion-egalite.cjs. « Pas su » ⇒ null (l'écran écrit « — »), jamais 0.
 // ════════════════════════════════════════════════════════════════════════════
-import { poserDonnees, beneficeDe, beneficeDuMoisPub, beneficePeriode, joursAuVersement, tauxUrssaf, regimeFiscal, urssafConcerne, montantPeriodeUrssaf, nextUrssafDeadline, moisPeriodeUrssaf, moisDeclare, aPayerUrssaf, suiviUrssaf } from 'app-regles';
+import { poserDonnees, beneficeDe, beneficeDuMoisPub, beneficePeriode, joursAuVersement, tauxUrssaf, regimeFiscal, comptaChargesAnnee, urssafConcerne, montantPeriodeUrssaf, nextUrssafDeadline, moisPeriodeUrssaf, moisDeclare, aPayerUrssaf, suiviUrssaf } from 'app-regles';
 import { previsionUrssaf } from '../previsionUrssaf.js';
 import { precomptePour, lireReleve } from '../urssafPrecompte.js';
 import { jaugeSeuils, caAnnee } from '../microEntreprise.js';
@@ -17,8 +17,10 @@ import { CLE_PAYS } from '../pays.js';
 import { finDuMois } from '../beneficeNoms.js';
 import { livreDesRecettes } from '../registres.js';
 import { donneesExportComptable, csvExportComptable, csvImportComptable, nomFichierExport, nomFichierImport, bornesPeriode } from '../exportComptable.js';
+import { favorisEtVente } from '../statsVendeur.js';
+import { delaisPar } from '../statsVentes.js';
 import { superposerDeltas } from './deltas.js';
-import { declDuMois, relevesDuMois, ventesDeStats, triTop } from './publication.js';
+import { declDuMois, relevesDuMois, ventesDeStats, triTop, triMarge } from './publication.js';
 import * as K from '../graphes/calculs.js';
 
 const deuxChiffres = (n) => String(n).padStart(2, '0');
@@ -74,10 +76,14 @@ export function modeleCompta({ main, pub, ext, maintenant = Date.now(), annee = 
   const J = regime === 'micro' ? jaugeSeuils({ ligne, now, activite: m.vrm_micro_options && m.vrm_micro_options.activite === 'services' ? 'services' : 'vente', debut: m.vrm_debut_activite || null }) : null;
   const D = dac7ParPlateforme({ ligne, annee: now.getFullYear() });
   const cadences = ligneDatesVersement(ad ? { ...ad, total: ad.datees && Number.isInteger(ad.datees.n) ? ad.datees.n + Number(ad.n) : undefined } : null);
+  // LES DÉPENSES DE L'ANNÉE PAR TYPE : les morceaux de `comptaChargesAnnee`, dont la somme est la ligne « Dépenses » de la cascade.
+  const ch = m.vrm_compta && an <= now.getFullYear() ? comptaChargesAnnee(m.vrm_compta, an, maintenant) : null, dep = new Map(), aj = (k, v) => { if (v > 0) dep.set(k, Math.round(((dep.get(k) || 0) + v) * 100) / 100); };
+  if (ch) { for (const x of ch.depLignes) aj('=' + (String(x.cat || '').trim() || '?'), Number(x.montant) || 0); aj('packs', ch.packTotal); aj('abos', ch.aboTotal); aj('fixes', ch.fixesTotal); aj('ebay', ch.ebayTotal); }
   const at = ligne ? (typeof ligne.at === 'number' ? ligne.at : Date.parse(ligne.at || '') || null) : null;
   return { lu: !!ligne, at, annee: an, annees: ligne ? [...new Set([now.getFullYear(), ...ligne.mois.map((x) => Number(String(x && x.ym).slice(0, 4)))])].filter((y) => y > 2000).sort((a, b) => b - a) : [now.getFullYear()],
     regime, rythme, micro, taux: micro ? tauxUrssaf() : null, prevision: prev, suivi, mois: mois(an), avant: ligne && ligne.mois.some((x) => x && String(x.ym).startsWith(String(an - 1))) ? mois(an - 1) : null,
     total: tot, totalAvant: totAvant && totAvant.mois ? totAvant : null, cascade: cascadeDe(bAn), cascadeRaison: !B ? 'publication' : !pubV ? 'versements' : '',
+    depenses: ch ? { total: Math.round(ch.total * 100) / 100, L: [...dep].map(([k, v]) => ({ k, v })).sort((x, y) => y.v - x.v) } : null,
     seuils: J, dac7: D ? { ventes: DAC7.ventes, centimes: DAC7.centimes, L: D.plateformes } : null, aDater: ad && Number(ad.n) > 0 ? { n: Number(ad.n), ca: nombre(ad.ca), ligne: cadences } : null };
 }
 
@@ -128,19 +134,32 @@ export function noterDeclares({ main, pub, ext, mois, maintenant = Date.now() } 
   if (pcp && pcp.concerne) return { ok: false, code: 'precompte' };
   return { ok: true, declare: out };
 }
-export { cleMois } from './publication.js';
+
 
 // ── STATISTIQUES : les calculs de l'app (src/graphes/calculs.js), sur les lignes publiées. `P` : { type:'mois'|'annee'|'tout', annee, mois }. ──
-export function modeleStats({ s, P, site = '', maintenant = Date.now() } = {}) {
+export function modeleStats({ s, P, site = '', main = null, ext = null, pub = null, maintenant = Date.now() } = {}) {
   const T = ventesDeStats(s); if (!T) return null;
   const V = K.ventesValides(T, site), b = K.bornesG(P, V, maintenant), L = K.dansG(V, b), A = L.map((l) => ({ ...l }));
   const ch = K.chaleur(L), sem = ch ? ch.grille.map((r) => r.reduce((x, y) => x + y, 0)) : [];
   const Y = K.annees(V, maintenant), an = P.type === 'tout' ? Y[Y.length - 1] : P.annee, som = K.somme(L), pr = K.prixClasses(L), dl = K.delaisClasses(A), cas = K.cascade(A);
-  const top = Array.isArray(s.top) ? triTop(s.top.filter((t) => t[0] >= b.de && t[0] < b.a && (!site || t[5] === site))) : null;
+  const TP = Array.isArray(s.top) ? s.top.filter((t) => t[0] >= b.de && t[0] < b.a && (!site || t[5] === site)) : null, D = delaisPar(L, (a) => a.marque), vues = L.map((l) => l.vues).filter((x) => x != null).sort((x, y) => x - y);
+  // Les acheteurs LUS sur la transaction (un rang, jamais leur nom) : combien ont acheté plus d'une fois sur la période.
+  const parAch = new Map(); for (const l of L) if (l.acheteur != null) parAch.set(l.acheteur, (parAch.get(l.acheteur) || 0) + 1);
+  const fois = [...parAch.values()], ymsP = moisDeBornes(b, maintenant), off = s.off ? ymsP.map((ym) => s.off[ym]).filter(Boolean) : [], so = (i) => off.reduce((t, x) => t + (Number(x[i]) || 0), 0);
+  // Le bénéfice et les annulations, mois par mois : les publications de l'app (tous sites, daté au versement ; annulées : Vinted).
+  const m = main ? preparer({ main, pub, ext }) : null, ligne = m ? ligneDe(m) : null, regime = m ? regimeFiscal() : null, ann = m && benefDe(m) ? m.vrm_benefice_jours.annulees || null : null;
+  const benef = m && benefDe(m) && !site ? ymsP.map((ym) => { const B = beneficeDuMoisPub({ pub: benefDe(m), compta: m.vrm_compta || null, ligneUrssaf: ligne, regime }, ym, finDuMois(ym) > maintenant ? maintenant : null); return { ym, v: B ? (B.netFinal != null ? B.netFinal : B.netConnu) : null, k: B ? B.nCout : 0, n: B ? B.n : 0 }; }) : null;
   return { n: som.n, c: som.c, b, sites: s.d.site.slice(), periode: P, precedente: K.voisine(P, -1, V, maintenant), suivante: K.voisine(P, 1, V, maintenant), annees: Y, depuis: K.premiereVente(V),
     cumul: V.length ? K.cumul(V, P, maintenant) : null, colonnes: V.length ? K.colonnesPeriode(V, P, maintenant) : null, comparer: an ? K.comparerAnnees(V, an, maintenant) : null,
     chaleur: ch, semaine: sem, prix: pr, delai: dl, marque: K.rangs(A, (a) => a.marque, 6), categorie: K.rangs(A, (a) => a.cat, 6), taille: K.rangs(A, (a) => a.taille, 6), pays: K.rangs(A, (a) => a.pays, 6),
     comptes: K.parts(L, (l) => (l.compte ? l.plateforme + '|' + l.compte : ''), 6), cascade: cas,
-    top, points: s.pts || null };
+    top: TP ? triTop(TP) : null, topMarge: TP ? triMarge(TP) : null, points: s.pts || null, transporteurs: s.tr || null, envoi: s.env || null,
+    margeMarque: K.margeParMarque(A, 6), margeAchat: K.margeParAchat(A), delaiMarque: D ? D.groupes.filter((g) => g.k && g.mediane != null && g.nDelai >= 3).sort((x, y) => x.mediane - y.mediane).slice(0, 6) : [], favoris: favorisEtVente(L), vues: vues.length ? { n: vues.length, mediane: vues.length % 2 ? vues[(vues.length - 1) / 2] : (vues[vues.length / 2 - 1] + vues[vues.length / 2]) / 2 } : null,
+    acheteurs: { lus: fois.reduce((x, y) => x + y, 0), gens: fois.length, reviennent: fois.filter((x) => x > 1).length, C: [1, 2, 3, 4].map((n) => fois.filter((x) => (n === 4 ? x >= 4 : x === n)).length) },
+    offres: off.length ? { recues: so(0), acceptees: so(1), parOffre: so(2), cout: so(3) } : null, calendrier: K.calendrier(V, P.type === 'tout' ? new Date(maintenant).getFullYear() : P.annee, maintenant),
+    benefice: benef, annulations: ann && (!site || site === 'Vinted') ? ymsP.map((ym) => ({ ym, n: Array.isArray(ann[ym]) ? Number(ann[ym][0]) || 0 : 0 })) : null };
 }
+// Les mois civils d'une période, jusqu'au mois en cours (24 au plus).
+const moisDeBornes = (b, maintenant) => { const out = []; for (let d = new Date(b.de); d.getTime() < b.a && d.getTime() <= maintenant; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) out.push(`${d.getFullYear()}-${deuxChiffres(d.getMonth() + 1)}`); return out.slice(-24); };
 export const echelle = K.gradues;
+export { cleMois } from './publication.js';

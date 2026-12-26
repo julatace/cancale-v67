@@ -10912,7 +10912,7 @@ function vrmVerifVisible(sel) {
     const o = offreE();
     if (verrou9(k)) { ongletListe = 'accueil'; return accueilHtml(e); }   // l'offre a changé pendant que la page était ouverte : jamais un chiffre
     if (GESTION9.includes(k) && !(o && (o.etat === 'libre' || o.etat === 'lu'))) return `<div class="val gris" role="status">— ${esc(TU('of_pas_su'))}</div>`;
-    const VG = globalThis.VRM_GESTION; if (GESTION9.includes(k)) return VG ? VG.page(k, outilsGestion9()) : '';   // (26 déc., ro-gestion) Comptabilité, Statistiques, Stock : vrm-gestion.js
+    const VG = globalThis.VRM_GESTION; if (GESTION9.includes(k)) return VG ? VG.page(k, outilsGestion9(e)) : '';   // (26 déc., ro-gestion) Comptabilité, Statistiques, Stock : vrm-gestion.js
     if (k === 'moncompte') { lireComptesPanneau(); if (achatsV === undefined) chargerAchats(false); return P.moncompte({ jamais: new Set(((achatsV && achatsV.ok && achatsV.groupes) || []).filter((g) => g.lecture && g.lecture.etat === 'jamais').map((g) => String(g.id))), vrm: e && e.vrm, comptes: comptesV, plafond: o && o.comptes ? o.comptes.plafond : null, ici: listes && listes.compte ? listes.compte.id : '', version: e && e.version, offre: offreMini9(o), mails: mails9(), vignette: (c) => vig9(c), sortir: sortir9, enVol: sortirVol9 }); }
     lireChiffres9(); if (of8 === null) of8Lire();
     const g = of8 && of8.ok && of8.connecte !== false ? of8 : null, plan = o && o.etat === 'lu' ? o.plan : null;
@@ -10934,7 +10934,7 @@ function vrmVerifVisible(sel) {
     return mails9V;
   }
   // Ce que les pages « Gestion » demandent au panneau : se redessiner (si la page est encore là), le fond, le dressing déjà lu.
-  const outilsGestion9 = () => ({ rendre: () => { if (GESTION9.includes(ongletListe)) rendre(); }, stock: stockCalc9, listes: () => listes, compte: () => (listes && listes.compte ? listes.compte.id : ''),
+  const outilsGestion9 = (e) => ({ rendre: () => { if (GESTION9.includes(ongletListe)) rendre(); }, stock: stockCalc9, listes: () => listes, semaine: () => (e && e.site && e.site.semaine) || null, etroit: () => window.innerWidth < 760,
     demander: (m, cb) => { try { chrome.runtime.sendMessage({ from: 'vrm-badge', ...m }, (r) => { void chrome.runtime.lastError; cb(r || null); }); } catch (_) { cb(null); } } });
   function brancherPages9(R) {
     if (globalThis.VRM_GESTION) globalThis.VRM_GESTION.brancher(R);

@@ -239,6 +239,14 @@ export function cascade(A) {
   return { k: L.length, n: A.length, vente: v, achat: h, frais: f, fraisInconnus: sansFrais, reste: v - h - f, sur100: v > 0 ? Math.round(((v - h - f) / v) * 100) : null };
 }
 
+// Le bénéfice d'ARGENT découpé, en centimes : la base (les ventes au prix d'achat connu) − leurs achats − tout ce que SA règle retire encore
+// (frais, dépenses, URSSAF) = LE montant affiché, au centime. `null` si les morceaux ne se recomposent pas (jamais un graphique faux).
+export function etapesBenefice(H) {
+  if (!H || H.valeur == null || H.base == null || H.cout == null) return null;
+  const vente = cents(H.base), achat = cents(H.cout), reste = cents(H.valeur), autres = vente - achat - reste;
+  return [vente, achat, reste].every(Number.isFinite) && vente > 0 && achat >= 0 && autres >= 0 ? { vente, achat, autres, reste } : null;
+}
+
 // ── L'ENTONNOIR : MISES EN LIGNE → EN FAVORI → VENDUES ───────────────────────
 // Les annonces Vinted LUES (`items` : { id, uid, favourites, createdTs }) ; vendue = l'annonce d'une vente (par SA transaction,
 // `a.item`), jamais un titre. La troisième marche = vendues PARMI celles mises en favori ; les vendues sans favori sont dites à part.
@@ -257,9 +265,58 @@ export function entonnoir(items, A, b, ecarte = null) {
   return { enLigne, favori, vendues, sansFavori, pasLues };
 }
 
+// ── (26 déc., « propose en plus pour Argent ») LES SUJETS D'ARGENT ───────────────────────────────────────────────────────────────────
+const medianeDe = (xs) => { if (!xs.length) return null; const s = xs.slice().sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const brutC = (a) => (a.eur == null || a.achat == null ? null : cents(a.eur) - cents(a.achat) - (a.frais == null ? 0 : cents(a.frais)));
+// Les articles vendus au prix d'achat RELIÉ, du plus gros bénéfice brut au plus petit (la règle de la cascade, article par article).
+export function classerArticles(A) {
+  if (!Array.isArray(A)) return null;
+  const L = A.map((a) => ({ a, brut: brutC(a), marge: brutC(a) != null && a.eur > 0 ? Math.round((brutC(a) / cents(a.eur)) * 100) : null })).filter((x) => x.brut != null).sort((x, y) => y.brut - x.brut || y.a.ts - x.a.ts);
+  return { L, k: L.length, n: A.length };
+}
+// La marge par tranche de PRIX D'ACHAT : bénéfice brut ÷ vendu de la tranche ; sous 3 ventes la tranche ne dit pas de marge.
+export const BORNES_ACHAT = [0, 10, 20, 30, 50, 80, Infinity];
+export const MIN_MARGE = 3;
+export function margeParAchat(A) {
+  if (!Array.isArray(A)) return null;
+  const C = classes(BORNES_ACHAT).map((c) => ({ ...c, vente: 0, brut: 0 })); let k = 0;
+  for (const a of A) { const b = brutC(a); if (b == null || a.achat < 0) continue; const i = C.findIndex((c) => a.achat >= c.de && a.achat < c.a); if (i < 0) continue; C[i].n += 1; C[i].vente += cents(a.eur); C[i].brut += b; k += 1; }
+  const T = C.map((c) => ({ ...c, marge: c.n >= MIN_MARGE && c.vente > 0 ? Math.round((c.brut / c.vente) * 100) : null })), S = T.filter((c) => c.marge != null).sort((x, y) => y.marge - x.marge);
+  return { classes: sansQueue(T), k, n: A.length, fort: S.length >= 2 && S[0].marge > S[1].marge ? S[0] : null };
+}
+// La marge par marque, de la plus rentable en euros à la moins ; `sans` = ventes reliées sans marque lue.
+export function margeParMarque(A, max = 8) {
+  if (!Array.isArray(A)) return null;
+  const m = new Map(); let k = 0, sans = 0;
+  for (const a of A) { const b = brutC(a); if (b == null) continue; k += 1; const q = String(a.marque || '').trim(); if (!q) { sans += 1; continue; } const g = m.get(q) || { k: q, n: 0, vente: 0, brut: 0 }; g.n += 1; g.vente += cents(a.eur); g.brut += b; m.set(q, g); }
+  const L = [...m.values()].map((g) => ({ ...g, marge: g.n >= MIN_MARGE && g.vente > 0 ? Math.round((g.brut / g.vente) * 100) : null })).sort((x, y) => y.brut - x.brut || y.n - x.n);
+  return { L: L.slice(0, max), reste: L.length - Math.min(L.length, max), k, n: A.length, sans };
+}
+// PAYER AU PLUS : pour une marque (et, quand il est sûr, un modèle) vendue au moins 5 fois : la médiane de SES prix de vente, moins SES frais
+// lus, moins SA marge (le bénéfice brut ÷ le vendu de ses ventes au prix d'achat relié, 5 au moins). Au-dessus, il gagne moins que d'habitude :
+// toujours « au plus », arrondi à l'euro du dessous. Pas assez de cas ⇒ rien.
+export const MIN_AU_PLUS = 5;
+export function payerAuPlus(A) {
+  if (!Array.isArray(A)) return null;
+  const rel = A.filter((a) => brutC(a) != null), v = rel.reduce((s, a) => s + cents(a.eur), 0), b = rel.reduce((s, a) => s + brutC(a), 0), marge = rel.length >= MIN_AU_PLUS && v > 0 ? b / v : null;
+  if (marge == null || marge < 0) return { marge: null, k: rel.length, n: A.length, L: [] };
+  const m = new Map(); const poser = (k, nom, a) => { const g = m.get(k) || { k, nom, xs: [] }; g.xs.push(cents(a.eur) - (a.frais == null ? 0 : cents(a.frais))); m.set(k, g); };
+  for (const a of A) { if (a.eur == null) continue; const q = String(a.marque || '').trim(); if (q) poser('m|' + q, q, a); if (a.modele) poser('o|' + a.modele.cle, a.modele.nom, a); }
+  const L = [...m.values()].filter((g) => g.xs.length >= MIN_AU_PLUS).map((g) => { const med = medianeDe(g.xs); return { k: g.k, nom: g.nom, n: g.xs.length, mediane: Math.round(med), max: Math.floor((med * (1 - marge)) / 100) * 100 }; }).filter((g) => g.max > 0).sort((x, y) => y.n - x.n || y.max - x.max);
+  return { marge: Math.round(marge * 100), k: rel.length, n: A.length, L };
+}
+// LES COMPTES CÔTE À CÔTE : ventes et panier sur le VENDU ; délai (médiane, 3 ventes datées au moins) et bénéfice brut sur le relevé.
+export function comparerComptes(V, A) {
+  if (!Array.isArray(V)) return null;
+  const m = new Map(), g = (k) => m.get(k) || m.set(k, { k, n: 0, c: 0, d: [], brut: 0, kb: 0 }).get(k), cle = (l) => `${l.plateforme || ''}|${l.compte || ''}`;
+  for (const l of V) { if (!valide(l)) continue; const x = g(cle(l)); x.n += 1; x.c += cents(l.eur); }
+  for (const a of Array.isArray(A) ? A : []) { const x = m.get(cle(a)); if (!x) continue; if (a.enLigne != null && a.ts >= a.enLigne) x.d.push((a.ts - a.enLigne) / J); const b = brutC(a); if (b != null) { x.brut += b; x.kb += 1; } }
+  return [...m.values()].map((x) => ({ k: x.k, n: x.n, c: x.c, panier: Math.round(x.c / x.n), delai: x.d.length >= MIN_MARGE ? medianeDe(x.d) : null, brut: x.kb ? x.brut : null, kb: x.kb })).sort((x, y) => y.c - x.c);
+}
+
 // Une échelle ronde : [0, pas, 2 pas…] jusqu'au-dessus du max, 3 à 5 traits.
 export function gradues(max) {
   if (!(max > 0)) return [0, 1];
-  const e = 10 ** Math.floor(Math.log10(max / 4)); const p = [1, 2, 2.5, 5, 10].map((x) => x * e).find((x) => x * 4 >= max) || e * 10;
+  const e = 10 ** Math.floor(Math.log10(max / 4)); const p = [1, 2, 2.5, 5, 10].map((x) => x * e).find((x) => x * 5 >= max) || e * 10;
   const out = []; for (let v = 0; v < max + p * 0.999; v += p) out.push(Math.round(v * 100) / 100); return out;
 }

@@ -11,6 +11,7 @@ import { fabriqueFamDe, lireTableFamilles } from '../categoriesLecture.js';
 import { CLE_CATEGORIES_MAIN } from '../statsCategories.js';
 import { statsPointsRelais } from '../statsPointsRelais.js';
 import { reunirPubTransp } from '../statsTransporteurs.js';
+import { statsTransporteurs, delai } from '../statsTransporteurs.js';
 import { beneficeReleve } from '../vraiBenefice.js';
 
 const PAUSE_MS = 10 * 60000, ATTENTE_MS = 4000;
@@ -19,18 +20,27 @@ const lireLocal = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'n
 const hacher = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36) + '.' + t.length; };
 
 // Le détail et les statistiques, à partir de ce que l'écran Ventes a déjà calculé. Pur, sauf la lecture des points relais (cet appareil).
-export function construire({ lignes, vendus, releve, compteDe, extras, table, choixCat, outils, pc, fe, pays, stock, points, annee }) {
+export function construire({ lignes, vendus, releve, compteDe, extras, table, choixCat, outils, pc, fe, pays, stock, points, transp, envoi, offres, annee }) {
   const m = publicationMois({ lignes, releve, compteDe, depuis: `${annee - 1}-01` }); if (!m) return null;
   let s = null;
   if (extras) {
     const A = lignesDuReleve({ l: releve }, extras, null, outils) || [], famDe = fabriqueFamDe({ extras, fiches: null, table, main: choixCat }), R = new Map(releve.map((r) => [r[0] === 'Vinted' ? 'Vinted|' + r[2] : r[0] + '|' + String(r[2]).replace(/^\w+:/, ''), r]));
+    const items = extras.items || {}, lusSur = (id) => { const it = id ? items[id] : null; return { favoris: it && it.favourites != null ? it.favourites : null, vues: it && it.views != null ? it.views : null }; };
+    const photoDe = (tx) => { const t = extras.txn ? extras.txn[tx] : null, it = t && t.item ? items[t.item] : null; return it && /^https:/.test(it.photo || '') ? it.photo : ''; };
     const V = vendus.filter((l) => l && Number.isFinite(l.ts) && l.eur != null), P = articlesDuVendu(V, A, extras, outils.dateMiseEnLigneMs);
-    const L = P.length === V.length ? V.map((l, i) => { const r = R.get(l.plateforme + '|' + l.tx), f = l.tx ? famDe(l.plateforme, l.tx) : ''; return { ...P[i], ...l, cat: (f && f.famille) || '', achat: r ? r[5] : null, frais: r ? r[6] : null }; }) : null;
-    s = statsPubliees({ L, points, stock, top: releve.filter((r) => r[4] != null).map((r) => [r[3], Math.round(r[4] * 100), String(r[7] || ''), String(r[8] || ''), beneficeReleve(r) == null ? null : Math.round(beneficeReleve(r) * 100), r[0]]) });
+    const L = P.length === V.length ? V.map((l, i) => { const r = R.get(l.plateforme + '|' + l.tx), f = l.tx ? famDe(l.plateforme, l.tx) : ''; return { ...P[i], ...l, cat: (f && f.famille) || '', achat: r ? r[5] : null, frais: r ? r[6] : null, ...lusSur(P[i].item), acheteur: l.plateforme === 'Vinted' && extras.txn && extras.txn[l.tx] ? extras.txn[l.tx].acheteur || '' : '' }; }) : null;
+    s = statsPubliees({ L, points, stock, transp, envoi, offres, top: releve.filter((r) => r[4] != null).map((r) => [r[3], Math.round(r[4] * 100), String(r[7] || ''), String(r[8] || ''), beneficeReleve(r) == null ? null : Math.round(beneficeReleve(r) * 100), r[0], r[0] === 'Vinted' ? photoDe(String(r[2])) : '']) });
   }
   return { v: 1, pays, pc, fe: fe || null, m, s };
 }
 
+// LES OFFRES : lues par l'écran Statistiques (jamais relues ici) ; il dépose ses totaux par mois (`statsOffres`, sa règle).
+const CLE_OFFRES = 'vrm_gestion_offres';
+export function deposerOffres({ owner, calculer, maintenant = Date.now() }) {
+  const m = {}, d = new Date(maintenant);
+  for (let k = 0; k < 24; k++) { const de = new Date(d.getFullYear(), d.getMonth() - k, 1), a = new Date(d.getFullYear(), d.getMonth() - k + 1, 1), t = calculer(de.getTime(), a.getTime()); if (t && (t.recues || t.parOffre)) m[`${de.getFullYear()}-${String(de.getMonth() + 1).padStart(2, '0')}`] = [t.recues, t.acceptees, t.parOffre, t.cout == null ? null : Math.round(t.cout * 100)]; }
+  try { if (owner && Object.keys(m).length) localStorage.setItem(CLE_OFFRES, JSON.stringify({ owner, m, at: maintenant })); } catch (_) { /* plein : rien */ }
+}
 export function planifierGestion(entree) {
   if (minuteur) clearTimeout(minuteur);
   minuteur = setTimeout(() => { minuteur = null; envoyer(entree).catch(() => {}); }, Math.max(ATTENTE_MS, derniere + PAUSE_MS - Date.now()));
@@ -45,7 +55,13 @@ async function envoyer({ ctx, lireExtras, ...e }) {
     const { L: colis } = reunirPubTransp('achats', (k) => { const v = lireLocal(k); return v && v.owner === c.owner && Array.isArray(v.L) ? v.L : null; });
     const PR = colis ? statsPointsRelais({ lignes: colis }) : null;
     const points = PR && PR.points.length ? { total: PR.total, lus: PR.identifies, L: PR.points.slice(0, 8).map((q) => [q.nom || q.rue || '', q.ville || q.cp || '', q.n, q.acheminement && q.acheminement.mediane != null ? q.acheminement.mediane : null]) } : null;
-    const st = lireLocal('vrm_stats_stock'), d = construire({ ...e, releve: rel.l, extras, table, choixCat: lireLocal(CLE_CATEGORIES_MAIN) || {}, fe: lireLocal('vrm_ebay_frais_hv'), points, stock: st && st.dort ? { dort: st.dort, at: st.at } : null, annee: new Date().getFullYear() });
+    // Les transporteurs et le délai d'envoi : la règle de Statistiques, sur les colis des 4 derniers mois de CET appareil.
+    const { L: departs } = reunirPubTransp('ventes', (k) => { const v = lireLocal(k); return v && v.owner === c.owner && Array.isArray(v.L) ? v.L : null; });
+    const TR = departs ? statsTransporteurs({ ventes: departs, de: 0, a: Date.now() + 864e5 }) : null, dep = departs ? delai(departs.map((x) => [x.venteAt, x.depotAt])) : null;
+    const transp = TR && TR.ventes && TR.ventes.total ? { total: TR.ventes.total, L: TR.ventes.transporteurs.slice(0, 7).map((t) => [t.nom, t.n]) } : null;
+    const jD = (departs || []).filter((x) => x.venteAt && x.depotAt && x.depotAt >= x.venteAt).map((x) => (x.depotAt - x.venteAt) / 864e5), envoi = dep && dep.jours != null ? { jours: dep.jours, mode: dep.mode, n: jD.length, sur: departs.length, C: [1, 2, 3, 4, 5, 7, Infinity].map((fin, i, B) => jD.filter((j) => j < fin && j >= (i ? B[i - 1] : 0)).length) } : null;
+    const of = lireLocal(CLE_OFFRES), offres = of && of.owner === c.owner ? of.m : null;
+    const st = lireLocal('vrm_stats_stock'), d = construire({ ...e, releve: rel.l, extras, table, transp, envoi, offres, choixCat: lireLocal(CLE_CATEGORIES_MAIN) || {}, fe: lireLocal('vrm_ebay_frais_hv'), points, stock: st && st.dort ? { dort: st.dort, at: st.at } : null, annee: new Date().getFullYear() });
     if (!d) return;
     const h = c.owner + hacher(JSON.stringify(d)); if (h === empreinte) return;
     const c2 = ctx(); if (c2.owner !== c.owner) return;

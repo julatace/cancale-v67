@@ -36,20 +36,22 @@ export const relevesDuMois = (pub, ym) => { const x = pub && pub.m ? pub.m[cleMo
 //   mise en ligne (s) | 0, achat (centimes) | null, frais (centimes) | null]], top: [[…]], pts: les points relais, stock }
 // `L` : les lignes VENDU portant marque, taille, pays, mise en ligne (`articlesDuVendu`, src/graphes/calculs.js) et `cat`, `achat`, `frais`.
 export const MAX_VENTES = 6000, MAX_TOP = 10;
-// Une ligne de `top` : [ms, centimes, titre, N°, marge (centimes) | null, site].
+// Une ligne de `top` : [ms, centimes, titre, N°, marge (centimes) | null, site, photo].
+export const triMarge = (X) => X.filter((t) => t[4] != null).sort((a, b) => b[4] - a[4] || b[0] - a[0]).slice(0, MAX_TOP);
 export const triTop = (X) => X.slice().sort((a, b) => b[1] - a[1] || b[0] - a[0]).slice(0, MAX_TOP);
-export function statsPubliees({ L, top = [], points = null, stock = null }) {
+export function statsPubliees({ L, top = [], points = null, stock = null, transp = null, envoi = null, offres = null }) {
   if (!Array.isArray(L)) return null;
-  const D = { site: [], cpt: [], mq: [], tl: [], cat: [], pays: [] }, I = {}, idx = (k, v) => { const s = String(v || '').trim(); const m = I[k] || (I[k] = new Map()); if (!m.has(s)) { m.set(s, D[k].length); D[k].push(s); } return m.get(s); };
+  const D = { site: [], cpt: [], mq: [], tl: [], cat: [], pays: [], ach: [] }, I = {}, idx = (k, v) => { const s = String(v || '').trim(); const m = I[k] || (I[k] = new Map()); if (!m.has(s)) { m.set(s, D[k].length); D[k].push(s); } return m.get(s); };
   const T = L.slice().sort((a, b) => b.ts - a.ts), c = (x) => (x == null || !Number.isFinite(Number(x)) ? null : Math.round(Number(x) * 100));
-  const v = T.slice(0, MAX_VENTES).map((l) => [Math.floor(l.ts / 1000), c(l.eur), idx('site', l.plateforme), idx('cpt', l.compte), l.heureLue === false ? 0 : 1, idx('mq', l.marque), idx('tl', l.taille), idx('cat', l.cat), idx('pays', l.pays), l.enLigne ? Math.floor(l.enLigne / 1000) : 0, c(l.achat), c(l.frais)]);
+  const v = T.slice(0, MAX_VENTES).map((l) => [Math.floor(l.ts / 1000), c(l.eur), idx('site', l.plateforme), idx('cpt', l.compte), l.heureLue === false ? 0 : 1, idx('mq', l.marque), idx('tl', l.taille), idx('cat', l.cat), idx('pays', l.pays), l.enLigne ? Math.floor(l.enLigne / 1000) : 0, c(l.achat), c(l.frais), l.favoris == null ? -1 : Number(l.favoris), l.vues == null ? -1 : Number(l.vues), l.acheteur ? idx('ach', l.acheteur) : -1]);
   // Les plus belles ventes de CHAQUE mois (10) : celles d'une année ou de toujours sont forcément parmi elles.
   const parMois = {}; for (const t of top) { const d = new Date(t[0]), k = d.getFullYear() * 12 + d.getMonth(); (parMois[k] || (parMois[k] = [])).push(t); }
-  return { d: D, v, coupe: T.length > MAX_VENTES ? T.length - MAX_VENTES : 0, top: Object.values(parMois).flatMap((X) => triTop(X)), pts: points, stock };
+  delete D.ach;   // les acheteurs : un rang, jamais leur identifiant
+  return { d: D, v, coupe: T.length > MAX_VENTES ? T.length - MAX_VENTES : 0, top: Object.values(parMois).flatMap((X) => [...new Set([...triTop(X), ...triMarge(X)])]), pts: points, stock, tr: transp, env: envoi, off: offres };
 }
 // Le retour : les lignes telles que les calculs de l'app les attendent.
 export function ventesDeStats(s) {
   if (!s || !Array.isArray(s.v) || !s.d) return null;
   const D = s.d, e = (x) => (x == null ? null : x / 100);
-  return s.v.map((t) => ({ ts: t[0] * 1000, eur: t[1] / 100, plateforme: D.site[t[2]], compte: D.cpt[t[3]], heureLue: t[4] !== 0, marque: D.mq[t[5]] || '', taille: D.tl[t[6]] || '', cat: D.cat[t[7]] || '', pays: D.pays[t[8]] || '', enLigne: t[9] ? t[9] * 1000 : null, achat: e(t[10]), frais: e(t[11]) }));
+  return s.v.map((t) => ({ ts: t[0] * 1000, eur: t[1] / 100, plateforme: D.site[t[2]], compte: D.cpt[t[3]], heureLue: t[4] !== 0, marque: D.mq[t[5]] || '', taille: D.tl[t[6]] || '', cat: D.cat[t[7]] || '', pays: D.pays[t[8]] || '', enLigne: t[9] ? t[9] * 1000 : null, achat: e(t[10]), frais: e(t[11]), favoris: t[12] >= 0 ? t[12] : null, vues: t[13] >= 0 ? t[13] : null, acheteur: t[14] >= 0 ? t[14] : null }));
 }
