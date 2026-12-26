@@ -60,6 +60,9 @@ const eur = (c) => (Number.isInteger(c) ? (c / 100).toFixed(2).replace('.', ',')
     S.avancer(4 / 1440);   // quatre minutes de réflexion
     const r = await confirmer(v, { plan: 'pro' }, p.a);
     dit(r.code === 200 && r.corps.effet === 'immediat' && r.corps.preleve === p.a.aujourdhui && S.derniereFacture(v.sub).amount_paid === p.a.aujourdhui, `A3 (facture ${forme}) 4 minutes après, le montant prélevé est EXACTEMENT celui affiché`, `affiché ${p.a.aujourdhui}, prélevé ${S.derniereFacture(v.sub).amount_paid}`);
+    // Quatre minutes pèsent moins d'un centime : la date envoyée est jugée aussi, sinon ce contrôle ne pourrait pas échouer.
+    const env = S.ecritures.filter((e) => e.corps && e.corps.payment_behavior).pop();
+    dit(env && Number(env.corps.proration_date) === p.a.dateProrata, `A3b (facture ${forme}) … parce que le changement part à la date de l’aperçu`, JSON.stringify(env && env.corps));
     await livrer();
   }
   S.apercuAvecRenouvellement = false;

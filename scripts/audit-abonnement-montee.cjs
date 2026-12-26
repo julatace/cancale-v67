@@ -72,7 +72,7 @@ async function controles() {
   dit(regle.offreDessous('illimite', T) === 'pro' && regle.offreDessous('pro', T) === 'extension' && regle.offreDessous('extension', T) === null, '60 l’offre du dessous suit le rang (24,99 → 19,99 → 9,99 → rien)');
   dit(regle.offreDessous('illimite', ['extension', 'illimite']) === 'extension' && regle.offreDessous('pro', ['pro']) === null, '60 une offre fermée n’est jamais proposée (on saute à l’offre ouverte suivante, sinon rien)');
   dit(/offreDessous\(e\.plan, ouvertesDe\(e\)\)/.test(reg) && /const optDessous = dessous && prixDessous \? \[\['offre:' \+ dessous/.test(reg) && /options: \[\.\.\.optDessous, /.test(reg) && /changerOffre\(String\(choix\)\.slice\(6\), \{ depuisResiliation: true \}\)/.test(reg), '60 « Résilier » propose l’offre du dessous à côté de la pause, la descente passe par changerOffre');
-  dit(/mode=changer-plan[^\n]*body: JSON\.stringify\(\{ plan, cgv: true/.test(reg) && /depuisResiliation \? ' ' \+ tr\('montee\.dessous\.cgv'\)/.test(reg), '60 depuis la résiliation : CGV dites dans la confirmation, la route existante `changer-plan` (fin de période)');
+  dit(/appliquerAvecApercu\(\{ occupe: plan, plan, corps: \{ plan/.test(reg) && /poster\('changer-plan', \{ \.\.\.corps, cgv: true, accesImmediat: true/.test(sansCom(lire('src/abonnement/apercuProrata.js'))) && /depuisResiliation \? ' ' \+ tr\('montee\.dessous\.cgv'\)/.test(reg), '60 depuis la résiliation : CGV dites dans la confirmation, la route existante `changer-plan` (fin de période)');
   } catch (e) { dit(false, 'section « 60 » exécutée', String(e && e.message || e)); }
 
   // ── 61 ──

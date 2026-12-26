@@ -372,6 +372,7 @@ import ecran_avis_clients from './fr/avisClients.js';   // (1er déc.) avis de v
 import ecran_formule_annuelle from './fr/formuleAnnuelle.js';
 import ecran_abonnement_pause from './fr/abonnementPause.js';   // (23 déc.) la pause d'abonnement, le prix gelé
 import ecran_abonnement_montee from './fr/abonnementMontee.js';   // (24 déc.) l'offre du dessus, l'annuel, la prolongation, la mention TVA
+import ecran_apercu_prorata from './fr/apercuProrata.js';   // (26 déc.) ce que tu paies en changeant d'offre
 import ecran_essentiel_extension from './fr/essentielExtension.js';   // (24 déc.) 9,99 € Vinted = l'extension seule
 import ecran_fin_essai from './fr/finEssai.js';   // (24 déc.) l'île de fin d'essai, l'aperçu de l'app complète dans l'extension
 import ecran_calculs_offre from './fr/calculsOffre.js';   // (23 déc.) sommes hors offre, bots d'achat
@@ -2872,6 +2873,7 @@ export default {
   ...ecran_offres_2025,
   ...ecran_abonnement_pause,
   ...ecran_abonnement_montee,
+  ...ecran_apercu_prorata,
   ...ecran_essentiel_extension,
   ...ecran_fin_essai,
   ...ecran_calculs_offre,

@@ -10,5 +10,5 @@ export default {
   "formule.titre": "Billing",
   "formule.annuelleActuelle": "Yearly billing",
   "formule.changer": "Change billing",
-  "formule.changerDetail": "Monthly or yearly, at Stripe"
+  "formule.changerDetail": "Monthly, when your year ends"
 };

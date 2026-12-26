@@ -441,7 +441,7 @@ const { completerMonde } = require(path.join(__dirname, '..', '_monde-offres.cjs
         const q = r.request(), url = new URL(q.url());
         const mode = url.searchParams.get('mode') || '';
         if (url.pathname === '/api/compte' && /^(abonnement|checkout|portail|resilier|reprendre|parrainage|factures|compte-vendeur|changer-plan|essai-sans-carte|liberer-place|permis)$/.test(mode)) {
-          appels.push({ mode, m: q.method() });
+          appels.push({ mode, m: q.method(), apercu: /"apercu":true/.test(q.postData() || '') });   // (26 déc.) un aperçu n'écrit rien
           const res = await appeler(compte, { method: q.method(), query: Object.fromEntries(url.searchParams), headers: q.headers(), corps: q.postData() });
           return r.fulfill({ status: res.code || 200, contentType: 'application/json', body: JSON.stringify(res.corps == null ? {} : res.corps) });
         }
@@ -560,14 +560,14 @@ const { completerMonde } = require(path.join(__dirname, '..', '_monde-offres.cjs
       await b.waitFor({ timeout: 15000 }).catch(() => {});
       let conf = null;
       if (await b.count()) {
-        await b.click(); await pg.waitForTimeout(700);
+        await b.click(); await pg.waitForSelector('[data-confirmer-ok]', { timeout: 10000 }).catch(() => {}); await pg.waitForTimeout(400);
         conf = await pg.evaluate(() => { const d = [...document.querySelectorAll('[role="dialog"], [role="alertdialog"], .vrm-confirm, [data-confirmation]')].pop(); return d ? d.innerText.replace(/\s+/g, ' ') : document.body.innerText.match(/Passer à Essentiel \?[\s\S]{0,300}/)?.[0] || ''; });
       }
       // (23 déc., lancement — Julien : « si je redescends, je perds ce que j'avais ») la descente part à la fin de la période : la
       // confirmation dit SA date, tout gardé jusque-là, puis ce que comprend Essentiel, rien supprimé.
       dit(conf && /Passer à Essentiel \?/.test(conf) && /le \d{1,2} \S+ \d{4}/.test(conf) && /tu gardes tout jusque-là/.test(conf) && /plus que ce que comprend Essentiel/.test(conf) && /Rien n’est supprimé/.test(conf),
         'A3 · depuis 19,99 € : « Passer à Essentiel ? » dit la date de la fin de période, tout gardé jusque-là, puis Essentiel, rien supprimé', conf || 'bouton « Passer à Essentiel » introuvable');
-      dit(!appels.some((a) => a.mode === 'changer-plan'), '  rien ne part avant la confirmation');
+      dit(!appels.some((a) => a.mode === 'changer-plan' && !a.apercu), '  rien ne part avant la confirmation');
       await capture(pg, 'a3-confirmation-essentiel-1512', false);
       await ctx.close();
     });
