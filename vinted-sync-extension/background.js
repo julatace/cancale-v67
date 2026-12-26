@@ -29303,6 +29303,80 @@ async function offreParRequete(acc, uid, geste, x, uuid) {
   return { ...base, status: 200, ok: true, json: r.json, vu };
 }
 // </message-requete-regle>
+// ══ (26 déc., Julien : « corrige tout ») <masquer-requete-regle> MASQUER / AFFICHER PAR LA REQUÊTE DE LA PAGE ════════════════
+//  La promesse « vendue ailleurs ⇒ masquée sur Vinted » ne tenait que chez un vendeur qui avait déjà masqué une annonce à la main.
+//  La forme est PROUVÉE (docs/passation/2026-11-19-prix-sans-manuel.md §3 : ses propres gestes rangés, 3 comptes, 31 oct., 10 et
+//  18 nov.) : `PUT /api/v2/items/{id}/is_hidden`, corps d'UNE clé `{"is_hidden": true|false}`. Elle part maintenant de la page
+//  vinted.fr du compte (cookies et jeton de la page, jamais un `Authorization`), sans attendre un geste appris.
+//  Une seule écriture permise ici (`ECRITURE_MASQUER`, relue DANS la page). La séquence : l'annonce LUE (elle répond, elle n'est ni
+//  fermée, ni brouillon, ni en vérification ; déjà dans l'état voulu ⇒ rien n'est écrit) → UN PUT → l'annonce RELUE : `is_hidden`
+//  est rendu tel que Vinted le montre, sinon « envoyé », jamais « fait ». 403/429 ⇒ la pause de toujours. Les gardes, plafonds et
+//  la vente PROUVÉE sont ceux des appelants (`masquerAilleursTickUn`, `masquerCoeur`), inchangés.
+//  Réserve : `vrmModifChemin = 'interface'` ⇒ le bouton de la page de l'annonce, comme avant. Audit : `audit-masquer-requete`.
+const ECRITURE_MASQUER = /^\/api\/v2\/items\/[1-9]\d{3,14}\/is_hidden$/;
+async function vintedPageMasquer(acc, id, voulu) {
+  const adresse = `/api/v2/items/${id}/is_hidden`;
+  if (!ECRITURE_MASQUER.test(adresse) || typeof voulu !== 'boolean') { noterDiag('masquer_req_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
+  return requeteVinted('api', async () => {
+    const pg = await pageVintedPour(acc);   // le compte de l'onglet, revérifié AU MOMENT où la requête part
+    if (pg.refus) { noterDiag('page_' + pg.refus); return { status: 0, ok: false, json: null, rienParti: true, sansPage: pg.refus }; }
+    try {
+      const res = await executerMain(pg.tabId, async (adr, cache, csrfFond) => {
+        const hote = String((typeof location !== 'undefined' && location.hostname) || '');
+        if (!/(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/i.test(hote)) return { horsVinted: true };
+        if (!/^\/api\/v2\/items\/[1-9]\d{3,14}\/is_hidden$/.test(adr) || typeof cache !== 'boolean') return { refuseePage: true };
+        // Le jeton que la PAGE tient maintenant (meta, puis sa configuration) ; celui gardé par le fond en dernier. Jamais inventé.
+        const RE_J = /^[A-Za-z0-9_\-+/=.:]{16,300}$/;
+        let csrf = '';
+        try { const mt = document.querySelector('meta[name="csrf-token"]'); const v = (mt && mt.getAttribute('content')) || ''; if (RE_J.test(v)) csrf = v; } catch (_) {}
+        if (!csrf) { try { const re = /\\?["']CSRF_TOKEN\\?["']\s*:\s*\\?["']([A-Za-z0-9_\-+/=.:]{16,300})\\?["']/; for (const sc of document.scripts) { const mm = re.exec(String(sc.textContent || '')); if (mm) { csrf = mm[1]; break; } } } catch (_) {} }
+        if (!csrf && RE_J.test(String(csrfFond || ''))) csrf = String(csrfFond);
+        if (!csrf) return { sansJeton: true };
+        const h = { accept: 'application/json, text/plain, */*', 'content-type': 'application/json', 'x-csrf-token': csrf };
+        try { const mm = /(?:^|;\s*)anon_id=([^;]+)/.exec(document.cookie || ''); if (mm) h['x-anon-id'] = decodeURIComponent(mm[1]); } catch (_) {}
+        try {
+          const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const t = ctl ? setTimeout(() => { try { ctl.abort(); } catch (_) {} }, 30000) : null;
+          const r = await fetch(adr, { method: 'PUT', credentials: 'include', headers: h, body: JSON.stringify({ is_hidden: cache }), ...(ctl ? { signal: ctl.signal } : {}) });
+          if (t) clearTimeout(t);
+          const ent = {}; try { for (const k of ['content-type', 'x-datadome', 'x-dd-b', 'cf-mitigated', 'retry-after']) { const v = r.headers && r.headers.get(k); if (v) ent[k] = String(v).slice(0, 200); } } catch (_) {}
+          let brut = ''; try { brut = await r.text(); } catch (_) {}
+          let j = null; try { j = brut ? JSON.parse(brut) : null; } catch (_) {}
+          return { status: r.status, ok: r.ok, json: j, entetes: ent, texte: j == null ? String(brut || '').slice(0, 3000) : '' };
+        } catch (_) { return { status: 0, ok: false, json: null, reseau: true }; }
+      }, [adresse, voulu, lastCsrfByDomain[(acc && acc.domain) || 'www.vinted.fr'] || '']);
+      const o = res && res[0] && res[0].result;
+      if (!o || typeof o !== 'object') return { status: 0, ok: false, json: null, incertain: true };   // elle a PU partir
+      if (o.horsVinted || o.refuseePage) return { status: 0, ok: false, json: null, rienParti: true, sansPage: o.horsVinted ? 'onglet' : 'ecriture' };
+      if (o.sansJeton) { noterDiag('masquer_csrf_absent'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'jeton', raison: RAISON_JETON_MODIF }; }
+      const ent = o.entetes && typeof o.entetes === 'object' ? o.entetes : {};
+      await secuObserver('vinted', acc && acc.vinted_user_id, { status: o.status, json: o.json, texte: o.texte, entetes: ent });
+      return { status: o.status, ok: o.ok, json: o.json, viaPage: true, incertain: !!o.reseau, retryAfter: ent['retry-after'] || null };
+    } catch (_) { return { status: 0, ok: false, json: null, incertain: true }; }
+  }, acc, formeRequete('PUT', `https://${(acc && acc.domain) || 'www.vinted.fr'}${adresse}`));
+}
+async function masquerParRequete(acc, id, voulu) {
+  const lire = async () => { const r = await vintedPage(acc, 'GET', `/api/v2/item_upload/items/${id}`, null, { timeoutMs: 30000 }); const it = r && r.ok && r.json && (r.json.item && typeof r.json.item === 'object' ? r.json.item : r.json); return { r, it: it && String(it.id) === String(id) ? it : null }; };
+  const frein = (r) => !!(r && (r.pause || r.robot || freinVinted(Number(r.status))));
+  const rien = (x) => ({ status: 0, ok: false, json: null, rienParti: true, ...x });
+  const a = await lire();
+  if (frein(a.r)) return rien({ status: Number(a.r.status) || 0, pause: true, raison: 'Vinted demande une pause : rien n’est parti.' });
+  if (a.r && a.r.sansPage) return rien({ sansPage: a.r.sansPage, raison: a.r.raison });
+  if (!a.it) { noterDiag('masquer_req_annonce_pas_lue'); return rien({ sansPage: 'identite', raison: 'Vinted n’a pas montré cette annonce sur ce compte : rien n’est parti.' }); }
+  if (a.it.is_closed === true || a.it.is_draft === true || etatAnnonceLue(a.it) === 'verification') { noterDiag('masquer_req_etat'); return rien({ sansPage: 'element', manque: 'etat', raison: 'Cette annonce est fermée, en brouillon ou en vérification chez Vinted : rien n’est parti.' }); }
+  if (a.it.is_hidden === voulu) { noterDiag('masquer_req_deja'); return { status: 200, ok: true, deja: true, vu: true, json: { item: { id: a.it.id, is_hidden: voulu } } }; }
+  await wait(500 + Math.floor(Math.random() * 900));
+  const w = await vintedPageMasquer(acc, id, voulu);
+  if (!w || w.rienParti) return w || rien({ sansPage: 'onglet' });
+  if (w.incertain) return w;
+  if (!w.ok) return { ...w, json: null };
+  const dit = (j) => (j && j.item && typeof j.item.is_hidden === 'boolean' ? j.item.is_hidden : j && typeof j.is_hidden === 'boolean' ? j.is_hidden : null);
+  let relu = dit(w.json);
+  if (relu === null) { await wait(900 + Math.floor(Math.random() * 900)); const b = await lire(); if (b.it && typeof b.it.is_hidden === 'boolean') relu = b.it.is_hidden; }
+  noterDiag('masquer_req_' + (relu === voulu ? 'ok' : relu === null ? 'pas_relu' : 'pas_applique'));
+  return { status: w.status, ok: true, viaPage: true, vu: relu === voulu, json: relu === null ? {} : { item: { id: Number(id), is_hidden: relu } } };
+}
+// </masquer-requete-regle>
 async function interfaceVinted(acc, geste, d, opts = {}) {
   // 5.571 (`repubrequetes`) : une écriture de la republication PAR LA PAGE (`vintedPageRepub`, ses cinq adresses seulement,
   //    `ECRITURES_REPUB`) entre dans la MÊME file des gestes que les gestes d'interface, puis une requête à la fois.
@@ -29331,6 +29405,8 @@ async function interfaceVinted(acc, geste, d, opts = {}) {
     const u = RE_UUID_CONV.test(String(x.route || '')) ? String(x.route).toLowerCase() : await uuidDuFil(uid, x.conv);
     if (u) return auPassageFile({ sorte: 'message', site: 'vinted', uid, itemId: x.itemId || '', num: x.num || '' }, () => messageParRequete(acc, uid, String(x.conv), u, x.texte));
   }
+  // (26 déc.) <masquer-requete-regle> : « Masquer » / « Afficher » = la requête prouvée de la page ; la réserve `interface` reste.
+  if (geste === 'masquer' && x.id != null && typeof x.voulu === 'boolean' && (await cheminModif()) === 'requetes') return auPassageFile({ sorte: SORTE_GESTE_FILE.masquer || 'autre', site: 'vinted', uid, itemId: String(x.id), num: x.num || '' }, () => masquerParRequete(acc, String(x.id), x.voulu));
   // 5.806 : une OFFRE (répondre, contre-offre, offre à l'acheteur) = la requête mesurée de sa page ; uuid ou n° pas sus ⇒ comme avant.
   if ((geste === 'repondreOffre' || geste === 'offre') && !x.favori && x.conv != null && x.tx != null && (geste === 'offre' || x.oid != null)) {
     const u = RE_UUID_CONV.test(String(x.route || '')) ? String(x.route).toLowerCase() : await uuidDuFil(uid, x.conv);
@@ -44331,7 +44407,7 @@ async function masquerCoeur(dom, ids, voulu, opts = null) {
   if (!uid) return { ok: false, code: 'vinted-absent', raison: 'Aucun compte Vinted connecté dans cet onglet : rien n’est parti.' };
   const wr = await sbGet(`app_data?id=like.harvest_*_wreq_api_v2_items_id_is_hidden&select=id,m:data->>method,p:data->>path,b:data->>body`);
   if (wr === null) return { ok: false, code: 'pas-su', raison: 'La base VRM n’a pas répondu : rien n’est parti.' };
-  if (!masquerAppris(wr)) return { ok: false, code: 'pas-appris', raison: voulu ? 'VRM n’a pas encore appris ce geste : masque une annonce toi-même une fois sur vinted.fr (Mon dressing → l’annonce → Masquer), puis réessaie.' : 'VRM n’a pas encore appris ce geste : masque ou affiche une annonce toi-même une fois sur vinted.fr (Mon dressing → l’annonce), puis réessaie.' };
+  if (!masquerAppris(wr) && (await cheminModif()) === 'interface') return { ok: false, code: 'pas-appris', raison: voulu ? 'VRM n’a pas encore appris ce geste : masque une annonce toi-même une fois sur vinted.fr (Mon dressing → l’annonce → Masquer), puis réessaie.' : 'VRM n’a pas encore appris ce geste : masque ou affiche une annonce toi-même une fois sur vinted.fr (Mon dressing → l’annonce), puis réessaie.' };
   const d = await donneesInfosPage(String(uid));
   if (!d) return { ok: false, code: 'pas-su', raison: 'Ton dressing n’a pas pu être relu : rien n’est parti.' };
   if (ids.some((id) => !d.parId[id])) return { ok: false, code: 'autre-compte', raison: 'Une annonce choisie n’est pas dans le dressing de ce compte : rien n’est parti.' };
@@ -50606,10 +50682,10 @@ async function masquerAilleursTickUn() {
   const id = plan.masquer[0] || plan.demasquer[0];
   if (!id) return { lu: true, rien: true };
   const voulu = plan.masquer[0] === id;
-  // 2. LE GESTE APPRIS, sur SES propres gestes rangés : jamais vu ⇒ rien ne part, et c'est dit.
+  // 2. LA FORME du geste : prouvée (<masquer-requete-regle>), donc connue d'avance ; la réserve `interface` attend encore SON geste appris.
   const wr = await sbGet(`app_data?id=like.harvest_*_wreq_api_v2_items_id_is_hidden&select=id,m:data->>method,p:data->>path,b:data->>body`);
   if (wr === null) return { lu: false };
-  if (!masquerAppris(wr)) { await noterAppris(false); noterDiag('masquer_pas_appris'); return { lu: true, saute: 'pas-appris' }; }
+  if ((await cheminModif()) === 'interface' && !masquerAppris(wr)) { await noterAppris(false); noterDiag('masquer_pas_appris'); return { lu: true, saute: 'pas-appris' }; }
   await noterAppris(true);
   if (!(await poserProchain(MASQ_PROCHAIN, uid, t + tirerEntre(4 * 60000, 9 * 60000)))) return { saute: 'stockage' };
   const accts = await getStoredAccounts({ ouNull: true });
@@ -50628,6 +50704,8 @@ async function masquerAilleursTickUn() {
     return await interfaceVinted(acc, 'masquer', { id, voulu: !!voulu });
   });
   if (!r || r.pasParti || pasParti(r)) { await rendre(); return { lu: true, attend: r && r.pause ? 'pause' : 'onglet' }; }
+  // (26 déc.) Peut-être partie, aucune réponse lue ⇒ « envoyé » : le dressing suivant tranche, rien n'est renvoyé d'ici là.
+  if (r.incertain) { noterDiag('masquer_incertain'); await noterMasquee(id, { uid, voulu, num: String(fiche.num || '').slice(0, 12), site: String(fiche.site || '').slice(0, 20), at: Date.now(), etat: 'envoye' }); return { lu: true, envoye: id, voulu }; }
   if (!r.ok) { noterDiag('masquer_refus_' + (r.status || 0)); await noterMasquee(id, { uid, etat: 'refuse', voulu, status: r.status || 0, at: Date.now() }); return { lu: true, refuse: id, status: r.status || 0 }; }
   try { await noterMasqueVu(uid, id, !!voulu, 'vrm'); } catch (_) {}   // 5.428 : le geste de VRM (pas Vinted), même sans relecture
   const j = r.json && typeof r.json === 'object' ? r.json : {};
