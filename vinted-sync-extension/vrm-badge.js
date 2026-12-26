@@ -1697,7 +1697,7 @@ function vrmVerifVisible(sel) {
   .au6-v { color: var(--n-encre-2); padding: 0 12px; }
   .ann6-bas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 16px; padding: 10px 12px; border-radius: 16px; background: var(--n-carte-2, var(--n-carte)); }
   .ann6-n { margin-right: 6px; font-weight: 600; }
-  /* 5.806 — ANNONCES dans le style de Vintex, en noir (captures de Julien, 26 déc.) */
+  /* 5.805 — ANNONCES, sobre et en noir (captures de Julien, 26 déc.) */
   .carte[data-grand] :is(.case5, .tout5, .cols5-l label) input[type="checkbox"] { appearance: none; -webkit-appearance: none; width: 20px; height: 20px; margin: 0; flex: none; border-radius: 6px; border: 1.5px solid var(--n-gris-bord, #4A4A52); background: transparent center / 14px no-repeat; cursor: pointer; }
   .carte[data-grand] :is(.case5, .tout5, .cols5-l label) input[type="checkbox"]:checked { border-color: var(--n-encre); background-color: var(--n-encre); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 7.4 6 10.2 11 4.4' fill='none' stroke='%23808084' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
   .carte[data-grand] .n6 .vue5 button { width: 44px; min-width: 44px; padding: 0; display: inline-grid; place-items: center; } .carte[data-grand] .n6 .vue5 button::before { content: none !important; }
@@ -1843,7 +1843,7 @@ function vrmVerifVisible(sel) {
   .rq9-sous { margin: 0; color: var(--n-encre-2); }
   @media (max-width: 760px) { .geste6.rq9 { margin: 8px; } .rq9-carte { padding: 20px; gap: 18px; } .rq9-heros { grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); } .rq9-heros.rq9-un { grid-template-columns: minmax(0, 260px); } .rq9-plein { flex: 1 1 auto; } .rq9-gl { flex-basis: 100%; margin: 0 0 2px; } .rq9-pil { padding: 0 12px; } }
   .v6-conf { display: inline-block; margin-left: 8px; }   /* 5.805 : « Payée » et « à relire » étaient collés */
-  /* 5.805 : la fenêtre « Republication » comme Vintex — des blocs, UNE grande photo, les outils dessous, le pied toujours là. */
+  /* 5.805 : la fenêtre « Republication » — des blocs, UNE grande photo, les outils dessous, le pied toujours là. */
   .geste6.rq9[data-rq8], .carte[data-grand] .vx6 .geste6.rq9[data-rq8] { position: fixed; inset: 0; z-index: 40; margin: 0; padding: 24px; overflow-y: auto; overscroll-behavior: contain; background: rgba(0, 0, 0, .66); }
   .geste6.rq9[data-rq8] .rq9-carte { position: relative; max-width: 860px; }
   .rqv-x { position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; border: 0; border-radius: 22px; background: transparent; color: var(--n-encre-2); font: 400 24px/1 var(--n-police, system-ui); cursor: pointer; padding: 0; z-index: 1; } .rqv-x:hover { background: var(--n-carte-2); color: var(--n-encre); }
@@ -6562,7 +6562,7 @@ function vrmVerifVisible(sel) {
     const pubV = publierVue();
     if (pubV && ['vinted', 'leboncoin', 'vestiaire'].includes(site)) pubV.charger(false);
     if (site === 'vinted') chargerExport6(false);   // 5.782 : l'état de l'export (lu toutes les 4 s au plus ; 1,5 s pendant qu'il tourne)
-    // 5.806 (26 déc., style Vintex, « sobre, minimaliste ») : la liste d'abord. « Brouillons préparés » fermé et l'export au repos (ou
+    // 5.805 (26 déc., style Vintex, « sobre, minimaliste ») : la liste d'abord. « Brouillons préparés » fermé et l'export au repos (ou
     //    fini) descendent SOUS la liste ; ouverts, en cours ou en erreur, ils restent en haut.
     const depotH = depot && site === 'vinted' ? depot.depotHtml(site) : '', depotBas = / data-depot="ferme"/.test(depotH);
     const exportBas = site === 'vinted' && !(exportEtat6 && ['cours', 'coupe', 'ko'].includes(exportEtat6.etat));

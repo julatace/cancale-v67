@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════
-//  BANC « ANNONCES DU PANNEAU DANS LE STYLE DE VINTEX, EN NOIR » (26 déc., ext. 5.806 — ses captures)
+//  BANC « ANNONCES DU PANNEAU DANS LE STYLE DE VINTEX, EN NOIR » (26 déc., ext. 5.805 — ses captures)
 //  G1 la liste d'abord : recherche en tête, « Brouillons préparés » et l'export au repos SOUS la liste, jamais perdus ;
 //  G2 la grille : photo carrée, vues et favoris LUS sur la photo (absents ⇒ rien, jamais 0), titre, prix, statut, N°, ⋯ ;
 //  G3 la sélection : UNE barre flottante en bas, tous les gestes, visible sans défiler ; G4 cibles ≥ 44, rien ne déborde.

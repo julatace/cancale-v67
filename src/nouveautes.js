@@ -42,6 +42,7 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (24 déc., semaine-alignee) La courbe sous « Vendu cette semaine » montrait les 7 derniers jours : elle suit la semaine du chiffre.
+  { id: 'panneau-annonces-grille', date: '2026-12-26', titre: 'Panneau : tes annonces en grandes cartes', phrase: 'Photo, vues, favoris, et les actions en bas. Extension 5.805.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'republier-fenetre', date: '2026-12-26', titre: 'Republier : tous les réglages dans une fenêtre', phrase: 'Photo en grand, prix en euros, reprise seule. Extension 5.805.', tab: 'republier', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'messages-vinted-relus', date: '2026-12-26', titre: 'Tes messages Vinted se relisent', phrase: 'Nouvelle messagerie comprise. Extension 5.805 à installer.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'aujourdhui-courbe-semaine', date: '2026-12-24', titre: 'La courbe suit la semaine, lundi à dimanche', phrase: 'Les mêmes jours que « Vendu cette semaine ».', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-v4-courbe-jours]' },
