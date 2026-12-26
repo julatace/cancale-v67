@@ -5,7 +5,7 @@
 // Une extension qui ne connaît pas la commande, ou qui ne répond pas ⇒ rien n'est montré (« pas su » n'est pas « rien »).
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { tr, euros, heure as heureLoc } from '../i18n/index.js';
+import { tr, monnaie as euros, heure as heureLoc } from '../i18n/index.js';
 import { vmrCmd, useExtVivante } from '../App.jsx';
 import './taches.css';
 
