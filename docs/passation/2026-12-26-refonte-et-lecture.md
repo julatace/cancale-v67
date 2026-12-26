@@ -41,3 +41,10 @@
 - Colonne de l'ordinateur : Messages et Favoris hors du groupe général (déjà sous chaque site) ; E-mails et Stock restent ; Leboncoin et Vestiaire retirés « sur l'ordi pour l'instant ».
 - BUG : eBay › Commandes montrait les commandes Vinted. eBay entier à refondre dans le style de VRM (« des écritures moches »).
 - L'outil de référence : environ 6 000 utilisateurs affichés sur le Chrome Web Store (recherche du 26 déc.).
+
+## Rapports de 18 h 17 et 18 h 19 UTC : SES gestes sur sa page, puis les mêmes par l'outil de référence (identiques)
+- Accepter / refuser : `PUT www…/api/v2/transactions/{tx}/offer_requests/{oid}/accept|reject`, sans corps, en-têtes `x-csrf-token, x-anon-id, locale`. Offre et contre-offre : `POST …/transactions/{tx}/offers {offer:{currency, price}}`.
+- Photo : `POST www…/api/v2/photos` (`photo[type]`, `photo[file]`, PAS de `temp_uuid`), puis `replies {content:null, is_personal_data_sharing_check_skipped, photo_temp_uuids:[uuid rendu]}`.
+- Ouvrir un fil : conversation, transaction, `user_feedbacks/summary`. Après un geste : la conversation et la boîte relues.
+- Dans VRM (5.806) : `<message-requete-regle>` (`messageParRequete`, `offreParRequete`) ; uuid du fil pas su ⇒ l'ancien chemin par l'interface. Audit : `audit-hote-api-26dec`.
+- « Abonnements » (comptes suivis) : Julien n'en veut pas.
