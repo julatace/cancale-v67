@@ -3264,7 +3264,7 @@ async function pagesSuivantesBoite(url, tete, lire) {
     if (!nb) { noterDiag('lecture_boite_page_suivante_ratee'); break; }
     convs.push(...nb.conversations); pages++;
     cur = nb.pagination && nb.pagination.has_next !== false && nb.conversations.length ? curseurDe(nb) : ''; tmp = temp(nb);
-    await wait(900 + Math.floor(Math.random() * 900));
+    await wait(pauseLecture());
   }
   try { await chrome.storage.local.set({ vrmBoitePages: { pages, raison: '', at: Date.now() } }); } catch (_) {}
   return { convs, pages, raison: '' };
