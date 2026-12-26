@@ -206,6 +206,15 @@ const unSeul = ecouter((t) => ({ comptes: comptes(0, 6).map((c, i) => (i ? c : {
   const parle = (k, x = {}) => RJ.rjParle({ k, v: x });
   dit(!['pause', 'prudence', 'plafond', 'plafond_jour', 'reprise', 'arret', 'verif_passee'].some((k) => parle(k)), 'J1 une pause « rien à faire, ça reprend seul » ou son propre arrêt ne se disent plus', ['pause', 'prudence', 'plafond', 'plafond_jour', 'reprise', 'arret', 'verif_passee'].filter((k) => parle(k)));
   dit(parle('verification') && parle('deconnecte') && parle('auto', { s: 'offre', pq: 'plancher' }) && !parle('auto', { s: 'favori', pq: 'favori_lance' }), 'J2 un geste attendu et une offre acceptée seule se disent ; chaque message d’une série qu’il a lancée, non');
+  console.log('\nP · Le conseil du jour');
+  const VR = await charger('robot/conseils/ventesRobot.js'), PB = await charger('robot/conseils/prixBas.js'), JR = await charger('robot/conseils/jour.js');
+  const items = {}, txn = {}, releve = [], fiches = {};
+  for (let k = 0; k < 24; k++) { const nike = k < 8, t = T0 - (2 + k) * J; items['i' + k] = { brand: nike ? 'Marque A' : 'Marque B', size: '40', createdTs: t - (nike ? 0.4 : 20) * J }; txn['t' + k] = { item: 'i' + k }; releve.push(['Vinted', '', 't' + k, t]); if (nike) fiches['i' + k] = { numero: String(k), recreeDe: 'v' + k }; }
+  const vitesse = (o) => PB.partentTropVite(VR.ventesPourRobot({ releve, extras: { txn, items }, famDe: () => ({ famille: 'vetements' }), enLigneDe: (x) => x.createdTs, ...o }), T0);
+  dit(vitesse({ fiches }) === null && (vitesse({ fiches: {} }) || {}).marque === 'Marque A', 'P1 des articles REPUBLIÉS la veille de leur vente ne « partent pas en moins d’un jour » ; de vraies ventes rapides, si', vitesse({ fiches }));
+  const dc = { colis: pub({ liste: [{ jour: jourIso(1), estimee: false }] }) };
+  const cj = (dejaDits) => (JR.choisirConseil({ donnees: dc, memoire: null, maintenant: T0, dejaDits }).conseil || {}).id;
+  dit(cj(null) === 'colis-demain' && cj(new Set(['envoyer'])) === undefined, 'P2 « à déposer avant demain » : pas redit par le conseil du jour si l’île l’a dit', [cj(null), cj(new Set(['envoyer']))]);
   console.log(`\n${ok} verts, ${ko} rouges`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('  ❌ l’audit tombe : ' + (e && e.stack || e)); process.exit(1); });

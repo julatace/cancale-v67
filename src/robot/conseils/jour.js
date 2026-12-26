@@ -18,6 +18,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 import { jourParis, jourDecale } from '../../dateParis.js';
 import { gestesSemaine } from '../../gestesSemaine.js';
+import { sujetDe } from '../parole.js';
 
 export const LIGNE_CONSEIL_JOUR = 'vrm_robot_conseil_jour';
 export const PLUS_TARD_JOURS = 7;
@@ -90,7 +91,7 @@ const barre = (m, id, t) => {
 
 // LE CHOIX. `memoire` undefined ⇒ pas encore lue (rien n'est dit : un autre appareil a peut-être déjà parlé).
 // Rend { conseil: { id, geste, v, ev } | null, memoire } — la mémoire avec le conseil du jour posé (à écrire si changée).
-export function choisirConseil({ donnees = {}, memoire, maintenant = Date.now(), catalogue = CONSEILS_JOUR, lundi = false, autreDitAujourdhui = false } = {}) {
+export function choisirConseil({ donnees = {}, memoire, maintenant = Date.now(), catalogue = CONSEILS_JOUR, lundi = false, autreDitAujourdhui = false, dejaDits = null } = {}) {
   if (memoire === undefined) return { conseil: null, memoire };
   const m = normaliserMemoire(memoire);
   const j = jourParis(maintenant);
@@ -105,6 +106,7 @@ export function choisirConseil({ donnees = {}, memoire, maintenant = Date.now(),
   if (autreDitAujourdhui) return { conseil: null, memoire: m };
   for (const c of Array.isArray(catalogue) ? catalogue : []) {
     if (!c || !c.id || LISTE_NOIRE.includes(c.id) || barre(m, c.id, maintenant)) continue;
+    if (dejaDits && dejaDits.has(sujetDe(c.id))) continue;   // (26 déc.) « à envoyer » déjà dit aujourd'hui par une autre voix
     let r = null;
     try { r = c.juger(donnees || {}, maintenant); } catch (_) { r = null; }
     if (!r) continue;
