@@ -3188,6 +3188,81 @@ function vrmVerifVisible(sel) {
   [data-par-sous] .par6-retour { padding-inline: 0 !important; }
   .au6-d [data-rp-detail], .au6-d [data-rr-detail] { padding: 12px 16px !important; }
 } }
+  /* ══ (26 déc.) LES FAVORIS EN TABLEAU, LE TIROIR « MODIFIER », « CONTINUER AVEC N ? » — à l'ordinateur ; le téléphone garde ses rangées ══ */
+  .fav6-table .ph6, .fav6-table .mn6, .fav6-barre .per6, .fav6-bas .bas-o { display: none; }
+  @layer vrm-ordi { @media (min-width: 761px) {
+    .vx6:not([data-tel10]) .fav6-table .ph6 { display: block !important; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13.5px/20px var(--n-police) !important; color: var(--ro-t2) !important; }
+    .vx6:not([data-tel10]) .fav6-table .ph6 > :is(b, span) { color: var(--ro-t); }
+    .vx6:not([data-tel10]) .fav6-table .ph6 > b { font-weight: 600; }
+    .vx6:not([data-tel10]) .fav6-table .ti6, .vx6:not([data-tel10]) .fav6-table .cel6[data-col="acheteur"] { display: none !important; }
+    .vx6:not([data-tel10]) .fav6-table .art6 { min-width: 0 !important; }
+    .vx6:not([data-tel10]) .fav6-table .art6 .ti { display: flex !important; align-items: center !important; gap: 8px !important; min-width: 0 !important; }
+    .vx6:not([data-tel10]) .fav6-table .art6 .vig { width: 40px !important; height: 40px !important; flex: none !important; border-radius: 7px !important; }
+    .vx6[data-page="favoris"]:not([data-tel10]) .table6.fav6-table { border: 1px solid var(--ro-f) !important; border-radius: 12px !important; overflow: visible !important; margin-inline: 8px !important; }
+    .vx6[data-page="favoris"]:not([data-tel10]) .table6.fav6-table .rangs > li:last-child { border-bottom: 0 !important; }
+    .vx6[data-page="favoris"]:not([data-tel10]) .fav6-table :is(.th6r, .rangs > li > .tr6) { --g6: 128px 168px 104px !important; grid-template-columns: 44px minmax(0, 1fr) max-content 44px !important; gap: 0 8px !important; min-height: 60px !important; }
+    .vx6[data-page="favoris"]:not([data-tel10]) .fav6-table .th6r { min-height: 42px !important; }
+    .vx6[data-page="favoris"]:not([data-tel10]) .fav6-table .cels6 { grid-template-columns: var(--g6) !important; gap: 0 28px !important; }
+    .vx6:not([data-tel10]) .fav6-table .cels6 > :is([data-col="prix"], [data-fav6-tri="prix"]) { order: 1; }
+    .vx6:not([data-tel10]) .fav6-table .cels6 > :is([data-col="etat"], [data-fav6-tri="etat"]) { order: 2; }
+    .vx6:not([data-tel10]) .fav6-table .cels6 > :is([data-col="date"], [data-fav6-tri="date"]) { order: 3; color: var(--ro-t2) !important; }
+    .vx6:not([data-tel10]) .fav6-table .ttl6 { display: flex !important; gap: 18px; min-width: 0; }
+    .vx6:not([data-tel10]) .fav6-table .act6 { display: flex !important; align-items: center !important; justify-content: flex-end !important; gap: 4px !important; padding-right: 8px !important; }
+    .vx6:not([data-tel10]) .fav6-table .act6 .ok6 { display: none !important; }
+    .vx6:not([data-tel10]) .mn6 { display: block !important; position: relative; }
+    .vx6:not([data-tel10]) .mn6 > summary { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 7px; color: var(--ro-t2); cursor: pointer; list-style: none; position: relative; }
+    .vx6:not([data-tel10]) .mn6 > summary::after { content: ""; position: absolute; inset: -6px; }
+    .mn6 > summary::-webkit-details-marker { display: none; }
+    .vx6:not([data-tel10]) .mn6 > summary:hover, .vx6:not([data-tel10]) .mn6[open] > summary { background: var(--ro-3); color: var(--ro-t); }
+    .vx6:not([data-tel10]) .mn6-l { position: absolute; right: 0; top: 38px; z-index: 12; min-width: 180px; padding: 4px; display: grid; border: 1px solid var(--ro-f2); border-radius: 10px; background: var(--n-carte-2, var(--n-carte)); box-shadow: 0 16px 48px rgb(0 0 0 / .4); }
+    .vx6:not([data-tel10]) .mn6-l > :is(a, button) { display: flex !important; align-items: center !important; justify-content: flex-start !important; width: 100% !important; min-height: 44px !important; margin: 0 !important; padding: 0 12px !important; border: 0 !important; border-radius: 7px !important; background: transparent !important; color: var(--ro-t) !important; font: 400 13.5px/20px var(--n-police) !important; text-decoration: none !important; }
+    .vx6:not([data-tel10]) .mn6-l > :is(a, button):hover { background: var(--ro-3) !important; }
+    .vx6:not([data-tel10]) .fav6-barre .per6 { display: inline-flex !important; align-items: center; gap: 6px; min-height: 44px; box-sizing: border-box; padding: 0 6px 0 12px; border: 1px solid var(--ro-f2); border-radius: 8px; font: 400 13px/18px var(--n-police); color: var(--ro-t2); white-space: nowrap; }
+    .vx6:not([data-tel10]) .per6 select { min-height: 40px; margin: 0 !important; padding: 0 4px !important; border: 0 !important; border-radius: 6px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t); font: 500 13px/18px var(--n-police); }
+    .vx6:not([data-tel10]) :is(.per6, .mo6) select option { background: var(--n-carte); color: var(--n-encre); }
+    .vx6:not([data-tel10]) .fav6-bas:not(.ven6-bas) { position: sticky !important; bottom: 16px !important; z-index: 8 !important; width: fit-content !important; max-width: calc(100% - 32px) !important; margin: 16px auto 0 !important; padding: 8px 8px 8px 18px !important; border: 1px solid var(--ro-f2) !important; border-radius: 14px !important; background: var(--n-carte-2, var(--n-carte)) !important; box-shadow: 0 16px 48px rgb(0 0 0 / .45) !important; }
+    .vx6:not([data-tel10]) .fav6-bas:not(.ven6-bas) .fav6-bas-t { flex: 0 1 auto !important; margin-right: 10px; }
+    .vx6:not([data-tel10]) .fav6-bas:not(.ven6-bas) [data-fav-tout] { order: 3; border-color: transparent !important; }
+    .vx6:not([data-tel10]) .fav6-bas .bas-t { display: none !important; } .vx6:not([data-tel10]) .fav6-bas .bas-o { display: inline !important; }
+    .vx6[data-page="favoris"]:not([data-tel10]) .fav6-barre > .cherche5 { margin-left: 20px !important; }
+    @media (max-width: 1359px) {
+      .vx6[data-page="favoris"]:not([data-tel10]) .fav6-table :is(.th6r, .rangs > li > .tr6) { --g6: 112px 148px 92px !important; }
+      .vx6[data-page="favoris"]:not([data-tel10]) .fav6-table .cels6 { gap: 0 14px !important; }
+      .vx6[data-page="annonces"]:not([data-tel10]) .ann6-bas { gap: 4px !important; }
+      .vx6[data-page="annonces"]:not([data-tel10]) .ann6-bas .ann6-b { padding-inline: 10px !important; gap: 6px !important; }
+    }
+    /* « Continuer avec N ? » : une petite fenêtre au centre. */
+    .vx6 .qo6 { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgb(0 0 0 / .6); }
+    .vx6 .qo6-c { width: min(420px, calc(100vw - 48px)); box-sizing: border-box; padding: 20px; border: 1px solid var(--ro-f2); border-radius: 14px; background: var(--n-carte); color: var(--ro-t); }
+    .vx6 .qo6-c > b { font: 600 15px/20px var(--n-police); } .vx6 .qo6-c > p { margin: 6px 0 18px; font: 400 13.5px/20px var(--n-police); color: var(--ro-t2); }
+    .vx6 .qo6-p { display: flex; justify-content: flex-end; gap: 8px; } .vx6 .qo6-p .vu-btn { width: auto !important; flex: none !important; margin: 0 !important; min-height: 44px; padding: 0 16px; }
+    /* Le tiroir. */
+    .carte[data-grand] .vx6 .geste6.mo6.mo6 { position: fixed; inset: 12px; overflow: hidden; border-radius: 14px !important; z-index: 40; margin: 0 !important; padding: 0 !important; border: 0 !important; background: rgb(0 0 0 / .5) !important; box-shadow: none !important; }
+    .vx6 .mo6-t { position: absolute; top: 0; right: 0; bottom: 0; width: min(580px, 56vw); box-sizing: border-box; display: flex; flex-direction: column; background: var(--n-fond); border-left: 1px solid var(--ro-f2); animation: mo6-entre .22s cubic-bezier(.2, .8, .2, 1); }
+    .vx6 .mo6-h { flex: none; display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 12px 0 24px; border-bottom: 1px solid var(--ro-f); } .vx6 .mo6-h h3 { margin: 0 !important; padding: 0 !important; font: 600 15px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+    .vx6 .mo6-x { margin-left: auto; width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--ro-t2); font: 400 22px/1 var(--n-police); cursor: pointer; } .vx6 .mo6-x:hover { background: var(--ro-3); color: var(--ro-t); }
+    .vx6 .mo6-b { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 24px 24px; scrollbar-width: thin; }
+    .vx6 .mo6-b h4 { margin: 0; font: 600 13.5px/20px var(--n-police); color: var(--ro-t); } .vx6 .mo6-b hr { height: 0; margin: 18px 0; border: 0; border-top: 1px solid var(--ro-f); }
+    .vx6 .mo6-p { margin: 0; font: 400 13.5px/20px var(--n-police); color: var(--ro-t2); }
+    .vx6 .mo6-g { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 10px 0 20px; }
+    .vx6 .mo6-ph { position: relative; margin: 0; aspect-ratio: 3 / 4; border-radius: 9px; overflow: hidden; background: var(--ro-2); } .vx6 .mo6-ph:first-child { grid-column: span 2; grid-row: span 2; aspect-ratio: auto; min-height: 210px; }
+    .vx6 .mo6-ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .vx6 .mo6-ph.sort img { opacity: .25; }
+    .vx6 .mo6-ph > button { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; min-height: 0; padding: 0; display: grid; place-items: center; border: 0; border-radius: 99px; background: rgb(10 10 11 / .78); color: #fff; font: 500 15px/1 var(--n-police); cursor: pointer; } .vx6 .mo6-ph > button::after { content: ""; position: absolute; inset: -10px; } .vx6 .mo6-ph > button:disabled { opacity: .35; }
+    .vx6 .mo6-l { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 16px; align-items: start; margin: 0 0 12px; } .vx6 .mo6-n { padding: 12px 0; font: 400 13.5px/20px var(--n-police); color: var(--ro-t2); } .vx6 .mo6-c { min-width: 0; }
+    .vx6 .mo6-c :is(input, select, textarea) { display: block; width: 100%; min-width: 0; box-sizing: border-box; margin: 0; min-height: 44px; padding: 11px 12px; border: 1px solid var(--ro-f2) !important; border-radius: 8px !important; background-color: var(--ro-1) !important; box-shadow: none !important; color: var(--ro-t) !important; font: 400 13.5px/20px var(--n-police); } .vx6 .mo6-c textarea { resize: vertical; }
+    .vx6 .mo6-c :is(input, select, textarea):focus { outline: none !important; border-color: var(--ro-t) !important; box-shadow: 0 0 0 1px var(--ro-t) !important; } .vx6 .mo6-c :is(input, select, textarea):disabled { opacity: .6; }
+    .vx6 .mo6-k { display: block; margin-top: 4px; text-align: right; font: 400 12px/16px var(--n-police); color: var(--ro-t3); font-variant-numeric: tabular-nums; }
+    .vx6 .mo6-e { position: relative; display: block; } .vx6 .mo6-e::after { content: "€"; position: absolute; right: 12px; top: 12px; font: 400 13.5px/20px var(--n-police); color: var(--ro-t3); }
+    .vx6 .mo6-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .vx6 .mo6-lu { display: block; padding: 12px 0; font: 400 13.5px/20px var(--n-police); color: var(--ro-t2); overflow-wrap: anywhere; } .vx6 .mo6-lu b { font-weight: 500; color: var(--ro-t); }
+    .vx6 .mo6-a { margin-top: 18px; padding: 0 14px 4px; border: 1px solid var(--ro-f); border-radius: 10px; } .vx6 .mo6-a .mo6-l { grid-template-columns: 94px minmax(0, 1fr); margin: 0; } .vx6 .mo6-a :is(.mo6-n, .mo6-lu) { padding: 7px 0; }
+    .vx6 .mo6-at { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: 0 -14px 4px; padding: 0 14px; border-bottom: 1px solid var(--ro-f); } .vx6 .mo6-at a { font: 500 13px/44px var(--n-police); color: var(--ro-t); text-underline-offset: 3px; }
+    .vx6 .mo6-f { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 24px; border-top: 1px solid var(--ro-f); } .vx6 .mo6-m { flex: 1 1 auto; min-width: 0; font: 400 13px/18px var(--n-police); color: var(--ro-t2); }
+    .vx6 .mo6-f .vu-btn { width: auto !important; flex: none !important; min-width: 104px; min-height: 44px; border-radius: 8px !important; font: 600 13.5px/20px var(--n-police) !important; } .vx6 .mo6-f .vu-btn:not(.vu-plein) { border: 1px solid var(--ro-f2) !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; } .vx6 .mo6-f .vu-btn:disabled { opacity: .45; }
+    .vx6[data-page="annonces"]:has(.mo6) :is(li[data-coche], li:has(input[data-ann-sel]:checked), .carte5:has(input[data-ann-sel]:checked)) { outline: 2px solid var(--ro-t) !important; outline-offset: -2px !important; border-radius: 10px !important; }
+    .vx6[data-page="annonces"]:has(.mo6) .ann6-bas { visibility: hidden; }
+    @keyframes mo6-entre { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .vx6 .mo6-t { animation: none; } }
+  } }
 </style>
 <div class="carte" part="carte"><div class="contenu"></div><div class="connexion" hidden></div></div>
 <div class="question" role="dialog" aria-label="Confirmer le compte Vinted"></div>
@@ -4595,6 +4670,20 @@ function vrmVerifVisible(sel) {
       rendre();
     }); } catch (_) { favGarderVol = false; favGarderEtat = { ok: false, texte: TU('ra_ko') }; rendre(); }
   }
+  // (26 déc., à l'ordinateur) La ligne se lit d'une phrase — « X a ajouté ton article Y à ses favoris » — et porte un « ⋯ » (l'annonce,
+  //    « Exclure ») ; au téléphone, la rangée d'avant (le titre, l'acheteur, « Exclure » à côté de lui). Une période filtre la liste.
+  const phraseF6 = (qui, titre) => { const m = esc(TU('f6_phrase_aime', { qui: '\u0001', a: '\u0002' })); return m.replace('\u0001', () => `<b>${esc(qui)}</b>`).replace('\u0002', () => `<span>${esc(titre)}</span>`); };
+  const plusF6 = (x, qui) => `<details class="mn6" data-ex6-zone data-fav6-plus="${esc(x.id)}"><summary aria-label="${esc(TU('f6_plus', { qui }))}">${icoAnn6('plus')}</summary><div class="mn6-l">${/^\d{3,15}$/.test(String(x.itemId || '')) ? `<a href="${esc((ORIGINE_ICI || 'https://www.vinted.fr') + '/items/' + x.itemId)}" target="_top" data-fav6-voir="${esc(x.id)}">${esc(TU('f6_voir'))}</a>` : ''}${exclureBouton6('favori', x.id, qui)}</div></details>`;
+  let favQuota6 = null;
+  const quotaF6Html = () => (!favQuota6 ? '' : `<div class="qo6" data-fav6-quota="${favQuota6.n}"><div class="qo6-c" role="alertdialog" aria-modal="true" aria-label="${esc(TU('f6_q_titre'))}"><b>${esc(TU('f6_q_titre'))}</b><p>${esc(TU('f6_q_texte', { n: favQuota6.n, sur: favQuota6.sur }))}</p><div class="qo6-p"><button type="button" class="vu-btn vu-sec" data-fav6-quota-non>${esc(TU('ra_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-fav6-quota-oui>${esc(TU('f6_q_oui', { n: favQuota6.n }))}</button></div></div></div>`);
+  function brancherQuotaF6(uid) {
+    if (!favQuota6) return;
+    const non = carte.querySelector('[data-fav6-quota-non]'); if (non) non.addEventListener('click', () => { favQuota6 = null; rendre(); });
+    const oui = carte.querySelector('[data-fav6-quota-oui]'); if (oui) { oui.addEventListener('click', () => { selFav = new Set(favQuota6.ids); favQuota6 = null; garderSelection(uid); rendre(); const en = carte.querySelector('[data-fav-envoyer]'); if (en) en.click(); }); try { if (!carte.querySelector('.qo6').contains(ombre.activeElement)) oui.focus({ preventScroll: true }); } catch (_) {} }
+  }
+  const PERIODES_F6 = [['tout', 0], ['24h', 1], ['3j', 3], ['7j', 7], ['30j', 30]];
+  let favPeriode = 'tout';
+  const dansPeriode6 = (x) => { const j = (PERIODES_F6.find((p) => p[0] === favPeriode) || [])[1]; return !j || Date.parse(x.date || '') >= Date.now() - j * 864e5; };
   function favorisGrandHtml(e) {
     const st = fileVue6(e), actif = !!(st && st.actif);
     const a = avecListe(apercuFav) ? apercuFav : (st && avecListe(dernierApercuFav) ? dernierApercuFav : null);
@@ -4608,7 +4697,7 @@ function vrmVerifVisible(sel) {
     const etats = new Map();
     for (const x of tous) { const et = etatFav6(x, st); etats.set(x.id, et); parGroupe[GROUPE_F6[et.k] || 'ignores']++; }
     const q = favCherche.trim().toLowerCase();
-    const vus = tous.filter((x) => (favFiltre === 'tous' || GROUPE_F6[etats.get(x.id).k] === favFiltre) && (!filtreAnnonce || String(x.itemId) === filtreAnnonce)
+    const vus = tous.filter((x) => (favFiltre === 'tous' || GROUPE_F6[etats.get(x.id).k] === favFiltre) && dansPeriode6(x) && (!filtreAnnonce || String(x.itemId) === filtreAnnonce)
       && (!q || String(x.titre || '').toLowerCase().includes(q) || String(x.pseudo || '').toLowerCase().includes(q) || String(x.num || '').toLowerCase() === q))
       .sort((y, z) => { const va = valeurF6(y, favTri.col, st), vb = valeurF6(z, favTri.col, st); return (va > vb ? 1 : va < vb ? -1 : 0) * favTri.sens; });
     const montres = vus.slice(0, Math.max(PAGE_FL, vusFl)), suite = Math.min(PAGE_FL, vus.length - montres.length);
@@ -4618,11 +4707,12 @@ function vrmVerifVisible(sel) {
     const fi = a.file || null, restes = !actif && fi && (fi.active || Number(fi.attente) > 0) ? Number(fi.attente) || 0 : 0;
     const seg = (k, lib) => `<button type="button" data-fav6-filtre="${k}" aria-pressed="${favFiltre === k}"><span>${esc(TU(lib))}</span> <b data-n="${parGroupe[k]}">${parGroupe[k]}</b></button>`;
     const outils = `<div class="barre5 barre6 fav6-barre"><div class="vu-seg seg6" role="group" aria-label="${esc(TU('c_favoris'))}">${seg('tous', 'f6_seg_tous')}${seg('nouveaux', 'f6_seg_nouveaux')}${seg('envoyes', 'f6_seg_envoyes')}${seg('ignores', 'f6_seg_ignores')}</div>`
-      + `<input type="search" class="cherche5" data-fav6-cherche placeholder="${esc(TU('f6_chercher'))}" aria-label="${esc(TU('f6_chercher'))}" value="${esc(favCherche)}">`
+      + `<input type="search" class="cherche5" data-fav6-cherche placeholder="${esc(TU('f6_chercher'))}" aria-label="${esc(TU('f6_chercher'))}"  value="${esc(favCherche)}">`
+      + `<label class="per6"><span>${esc(TU('f6_periode'))}</span><select data-fav6-periode>${PERIODES_F6.map(([k]) => `<option value="${k}"${favPeriode === k ? ' selected' : ''}>${esc(TU('f6_p_' + k))}</option>`).join('')}</select></label>`
       + `<button type="button" class="vu-btn vu-sec reg6" data-fav6-reglages aria-haspopup="dialog" aria-label="${esc(TU('f6_reglages'))}">${IC6F.reglages}<span class="t6">${esc(TU('f6_reglages'))}</span></button></div>`;
     const total = Number(a.totalTous) || tous.length;
     // 12 déc. : « 73 favoris » sous « Tous 73 » — le même nombre deux fois ; il ne s'écrit que s'il dit autre chose (recherche, article).
-    const nDit = !!(String(favCherche || '').trim() || filtreAnnonce || total > tous.length || vus.length !== Number(parGroupe[favFiltre]));
+    const nDit = !!(String(favCherche || '').trim() || favPeriode !== 'tout' || filtreAnnonce || total > tous.length || vus.length !== Number(parGroupe[favFiltre]));
     const ligneN = `<div class="n6"><span data-fav6-n="${vus.length}"${nDit ? '' : ' hidden'}>${esc(vus.length === 1 ? TU('f6_n1') : TU('f6_n', { n: vus.length.toLocaleString('fr-FR') }))}${total > tous.length ? ' · ' + esc(TU('fl_plus', { n: tous.length, total: total.toLocaleString('fr-FR') })) : ''}</span><span class="n6-d">${filtreAnnonce ? `<button type="button" class="vu-lien" data-fav6-annonce-tout>${esc(TU('fl_toutes'))}</button>` : ''}${cochablesVus.length ? `<button type="button" class="vu-lien tout6" data-fav-tout="${tout ? 'aucun' : 'tous'}">${esc(TU(tout ? 'fl_rien' : 'fl_tout'))}</button>` : ''}</span></div>`;
     // 5.465 (Julien : « trop de texte », CLAUDE.md §7 : une phrase visible par bloc, le reste sous « Pourquoi ? ») : UNE phrase
     //    (« Envoie un message à ceux qui aiment tes articles »), et sous « Pourquoi ? » tout ce qui était dit avant, mot pour mot :
@@ -4643,7 +4733,7 @@ function vrmVerifVisible(sel) {
     ].join('');
     fileVue6Actif = !!actif;
     const g6 = COLS_F6.map((c) => W6F[c]).join(' ');
-    const enTete = `<div class="tr6 th6r" style="--n6:${COLS_F6.length};--g6:${g6}">${cochablesVus.length ? `<label class="case5"><input type="checkbox" data-fav-tout="${tout ? 'aucun' : 'tous'}"${tout ? ' checked' : ''} aria-label="${esc(TU('f6_tout'))}" title="${esc(TU('f6_tout'))}"></label>` : '<span></span>'}${enTeteF6('titre', TU('c5_article'))}<span class="cels6">${COLS_F6.map((c) => enTeteF6(c, TU('f6_c_' + c))).join('')}</span><span class="act6" aria-hidden="true"></span></div>`;
+    const enTete = `<div class="tr6 th6r" style="--n6:${COLS_F6.length};--g6:${g6}">${cochablesVus.length ? `<label class="case5"><input type="checkbox" data-fav-tout="${tout ? 'aucun' : 'tous'}"${tout ? ' checked' : ''} aria-label="${esc(TU('f6_tout'))}" title="${esc(TU('f6_tout'))}"></label>` : '<span></span>'}<span class="ttl6">${enTeteF6('titre', TU('c5_article'))}${enTeteF6('acheteur', TU('f6_c_acheteur'))}</span><span class="cels6">${COLS_F6.filter((c) => c !== 'acheteur').map((c) => enTeteF6(c, TU(c === 'etat' ? 'f6_h_statut' : c === 'date' ? 'f6_h_recue' : 'f6_c_' + c))).join('')}</span><span class="act6" aria-hidden="true"></span></div>`;
     const ligne = (x) => {
       const et = etats.get(x.id), on = !actif && cochable6(x) && !(favRefus && favRefus.ids.has(x.id)), coche = on && selFav.has(x.id), qui = x.pseudo || TU('fl_acheteur');
       return `<li data-fav-qui="${esc(x.id)}" data-fav-item="${esc(x.itemId)}" data-fav-etat6="${esc(et.k)}"${x.date ? ` data-fav-date="${esc(x.date)}"` : ''}${coche ? ' data-coche' : ''}${on ? '' : ' data-fav-off'}><div class="tr6" style="--n6:${COLS_F6.length};--g6:${g6}">`
@@ -4652,17 +4742,17 @@ function vrmVerifVisible(sel) {
           //    d'office et grisée (jamais touchable, jamais comptée dans la sélection : elle ne porte pas `data-fav-coche`).
           : CONTACTE6.has(et.k) ? `<label class="case5 fait6" title="${esc(et.t)}"><input type="checkbox" data-fav-fait6="${esc(x.id)}" data-etat="${esc(et.k)}" checked disabled tabindex="-1" aria-label="${esc(et.t + ' · ' + qui)}"></label>`
           : '<span class="case5" aria-hidden="true"></span>')
-        + `<span class="art6">${vignette(x.photo)}<span class="ti">${x.num ? plaque(x.num) + ' ' : ''}${esc(x.titre || TU('fl_article'))}</span></span>`
-        + `<span class="cels6">${COLS_F6.map((c) => `<span class="cel6" data-col="${c}"><i class="lc5">${esc(TU('f6_c_' + c))}</i>${celluleF6(x, c, a, st, et)}</span>`).join('')}</span><span class="act6">${actionF6(x, et)}</span></div>${exclureChoixHtml6('favori', x.id, qui)}${exclu6EtatHtml('favori', x.id)}</li>`;
+        + `<span class="art6">${vignette(x.photo)}<span class="ti">${x.num ? plaque(x.num) + ' ' : ''}<span class="ti6">${esc(x.titre || TU('fl_article'))}</span><span class="ph6" data-fav6-phrase>${phraseF6(qui, x.titre || TU('fl_article'))}</span></span></span>`
+        + `<span class="cels6">${COLS_F6.map((c) => `<span class="cel6" data-col="${c}"><i class="lc5">${esc(TU('f6_c_' + c))}</i>${celluleF6(x, c, a, st, et)}</span>`).join('')}</span><span class="act6">${actionF6(x, et)}${plusF6(x, qui)}</span></div>${exclureChoixHtml6('favori', x.id, qui)}${exclu6EtatHtml('favori', x.id)}</li>`;
     };
     const table = vus.length ? `<div class="table6 fav6-table" data-favoris6="${vus.length}" data-tri="${favTri.col}:${favTri.sens}">${enTete}<ul class="rangs" data-fav-liste="${vus.length}" data-fav-montres="${montres.length}">${montres.map(ligne).join('')}${suite > 0 ? `<li class="fl-suite"><button class="vu-lien" data-fav-suite="${suite}">${esc(TU('fl_voir', { n: suite }))}</button></li>` : ''}</ul></div>`
       : `<div class="val gris vide6" data-fav6-vide>${esc(TU('f6_vide'))}</div>`;
-    const bas = !actif && p.n > 0 ? `<div class="fav6-bas" data-fav6-bas><span class="fav6-bas-t"><b data-fav-coches="${p.n}" aria-live="polite">${esc(p.compte)}</b><small>${esc(p.note || TU('fl_max', { max: p.max }))}</small></span>`
-      + `<button type="button" class="vu-btn vu-sec" data-fav-tout="aucun">${esc(TU('fl_rien'))}</button><button type="button" class="vu-btn vu-plein" data-fav-envoyer${fi && fi.active ? ' data-fav6-remplacer' : ''}${p.attente ? ` data-fav-a="${p.attente}"` : ''}${!p.k || p.attente || favOccupe ? ' disabled' : ''}>${esc(fi && fi.active && !p.attente ? TU('f6_remplacer', { n: p.k }) : p.bouton)}</button></div>` : '';
+    const bas = !actif && p.n > 0 ? `<div class="fav6-bas" data-fav6-bas><span class="fav6-bas-t"><b data-fav-coches="${p.n}" aria-live="polite"><span class="bas-t">${esc(p.compte)}</span><span class="bas-o">${esc(TU(p.n === 1 ? 'f6_sel1' : 'f6_sel', { n: p.n }))}</span></b><small>${esc(p.note || TU('fl_max', { max: p.max }))}</small></span>`
+      + `<button type="button" class="vu-btn vu-sec" data-fav-tout="aucun"><span class="bas-t">${esc(TU('fl_rien'))}</span><span class="bas-o">${esc(TU('f6_desel'))}</span></button><button type="button" class="vu-btn vu-plein" data-fav-envoyer${fi && fi.active ? ' data-fav6-remplacer' : ''}${p.attente ? ` data-fav-a="${p.attente}"` : ''}${!p.k || p.attente || favOccupe ? ' disabled' : ''}>${esc(fi && fi.active && !p.attente ? TU('f6_remplacer', { n: p.k }) : p.bouton)}</button></div>` : '';
     // 5.410.8 : une file restée chez VRM (active ou en pause, son reste d'hier) que ce navigateur ne mène pas : DITE, avec
     //    « Reprendre » et « Annuler » — plus un nouvel envoi qui se fait refuser « déjà préparés ».
     const ancienne = !actif && fi && (fi.active || restes > 0) ? `<div class="fav6-file" data-fav6-file="${fi.active ? 'active' : 'pause'}" data-fav6-attente="${restes}" role="status"><span><b>${esc(TU(fi.active ? 'f6_file_active' : 'f6_file_pause', { n: restes }))}</b>${!fi.active && (fi.raison || fi.raisonCode) ? `<small data-fav6-file-raison>${esc(U.raisonFileFav(fi))}</small>` : ''}<small>${esc(TU('f6_file_note'))}</small></span>${restes ? `<button type="button" class="vu-btn vu-sec" data-fav6-continuer${favOccupe ? ' disabled' : ''}>${esc(TU('a_reprendre'))}</button>` : ''}<button type="button" class="vu-btn vu-sec" data-fav6-annuler${favOccupe ? ' disabled' : ''}>${esc(TU('f6_annuler_file'))}</button></div>` : '';
-    return `<div class="fav6" data-fav6="liste" data-fav-vue="tableau"${actif ? ' data-fav6-envoi' : ''}>${envoi ? `<div class="fav6-envoi">${envoi}${progres6(st)}</div>` : ''}${ancienne}${actif ? '' : lotsHtml()}${outils}${notes}${pourquoi}${ligneN}${table}${envoyesHtml6(tous)}${bas}</div>${feuilleFav6(a)}`;
+    return `<div class="fav6" data-fav6="liste" data-fav-vue="tableau"${actif ? ' data-fav6-envoi' : ''}>${envoi ? `<div class="fav6-envoi">${envoi}${progres6(st)}</div>` : ''}${ancienne}${actif ? '' : lotsHtml()}${outils}${notes}${pourquoi}${ligneN}${table}${envoyesHtml6(tous)}${bas}</div>${feuilleFav6(a)}${quotaF6Html()}`;
   }
   // ══ 5.417 (`favorisperso2`, Julien 21 nov. : « on n'a pas la possibilité de personnaliser, améliore ça ») ══════════
   //    L'ÉDITEUR DES MESSAGES AUX FAVORIS, compte de l'onglet : versions « 1 article » et « lot » (une au hasard à chaque
@@ -4943,12 +5033,15 @@ function vrmVerifVisible(sel) {
     racine.querySelectorAll('[data-fav-tout]').forEach((b) => b.addEventListener(b.tagName === 'INPUT' ? 'change' : 'click', () => {
       const a = avecListe(apercuFav) ? apercuFav : null; if (!a) return;
       if (b.getAttribute('data-fav-tout') === 'aucun') selFav = new Set();
-      else { const st = fileVue6(e); for (const x of favCochables(a)) { const et = etatFav6(x, st); const q = favCherche.trim().toLowerCase(); if ((favFiltre === 'tous' || GROUPE_F6[et.k] === favFiltre) && et.k === 'nouveau' && (!filtreAnnonce || String(x.itemId) === filtreAnnonce) && (!q || String(x.titre || '').toLowerCase().includes(q) || String(x.pseudo || '').toLowerCase().includes(q))) selFav.add(x.id); } }
+      else { const st = fileVue6(e); for (const x of favCochables(a)) { const et = etatFav6(x, st); const q = favCherche.trim().toLowerCase(); if ((favFiltre === 'tous' || GROUPE_F6[et.k] === favFiltre) && et.k === 'nouveau' && dansPeriode6(x) && (!filtreAnnonce || String(x.itemId) === filtreAnnonce) && (!q || String(x.titre || '').toLowerCase().includes(q) || String(x.pseudo || '').toLowerCase().includes(q))) selFav.add(x.id); } }
       garderSelection(uid); rendre();
     }));
     racine.querySelectorAll('[data-fav6-filtre]').forEach((b) => b.addEventListener('click', () => { favFiltre = b.getAttribute('data-fav6-filtre'); vusFl = PAGE_FL; rendre(); }));
     racine.querySelectorAll('[data-fav6-tri]').forEach((b) => b.addEventListener('click', () => { const c = b.getAttribute('data-fav6-tri'); favTri = favTri.col === c ? { col: c, sens: -favTri.sens } : { col: c, sens: c === 'titre' || c === 'acheteur' || c === 'etat' ? 1 : -1 }; rendre(); }));
     const ch = racine.querySelector('[data-fav6-cherche]'); if (ch) ch.addEventListener('input', () => { favCherche = ch.value; const pos = ch.selectionStart; vusFl = PAGE_FL; rendre(); const n = carte.querySelector('[data-fav6-cherche]'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (_) {} } });
+    const pe = racine.querySelector('[data-fav6-periode]'); if (pe) pe.addEventListener('change', () => { favPeriode = pe.value; vusFl = PAGE_FL; rendre(); });
+    racine.querySelectorAll('.mn6').forEach((d) => { d.addEventListener('focusout', (ev) => { if (!d.contains(ev.relatedTarget)) d.open = false; }); d.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && d.open) { ev.stopPropagation(); d.open = false; } }); });
+    brancherQuotaF6(uid);
     const at = racine.querySelector('[data-fav6-annonce-tout]'); if (at) at.addEventListener('click', () => { filtreAnnonce = ''; rendre(); });
     const su = racine.querySelector('[data-fav-suite]'); if (su) su.addEventListener('click', () => { vusFl += PAGE_FL; rendre(); });
     const reg = racine.querySelector('[data-fav6-reglages]'); if (reg) reg.addEventListener('click', () => { favFeuille = 'reglages'; raEtat = null; if (!listes || !listes.automatisations) chargerListes(true); fpOuvrir(apercuFav); rendre(); });
@@ -5137,6 +5230,10 @@ function vrmVerifVisible(sel) {
         if (r && r.code === 'reglages_changes') { if (r.apercu && avecListe(r.apercu)) { apercuFav = r.apercu; apercuFavAt = Date.now(); } if (favEnv) { favEnv.etape = 4; favEnv.info = null; envDemander(apercuFav, true); } rendre(); return; }
         // 5.453.2 : un envoi À VÉRIFIER retient la file : la phrase dit le geste (sur SA ligne), la sélection n'est pas « pas partie ».
         if (r && /incertain/i.test(String(r.raison || ''))) { favErreur = TU('f6_incertain_geste'); favFeuille = null; vueFav = null; apercuFavAt = 0; rafraichir(); return; }   // 5.459.1 : la liste reste
+        // (26 déc.) L'offre Gratuit couvre MOINS que le choix : la question « Continuer avec N ? » au lieu du refus entier. Rien n'est parti ;
+        //    « Continuer » garde les N plus récents du choix et rouvre la MÊME confirmation (le serveur compte chaque message, comme avant).
+        const resteQ = r && r.code === 'quota' && r.quota ? Number(r.quota.reste) : 0;
+        if (grand6() && Number.isInteger(resteQ) && resteQ > 0 && resteQ < selection.length) { favQuota6 = { n: resteQ, sur: selection.length, ids: selection.slice(0, resteQ) }; favErreur = ''; favFeuille = null; vueFav = null; rendre(); return; }
         // 5.410.7 : le refus se dit SUR les rangées concernées (celles que le fond nomme, sinon le lot choisi), la feuille se ferme.
         favArret6 = !!(r && r.code === 'tout-arrete');   // 5.459.2 : « Tout arrêter » posé ⇒ « Reprendre et envoyer » sur la rangée
         if (grand6()) { favRefus = { ids: new Set((r && Array.isArray(r.ids) && r.ids.length ? r.ids : selection).map(String)), raison: favErreur, code: (r && r.code) || '' }; for (const id of favRefus.ids) selFav.delete(id); garderSelection(uid); favFeuille = null; vueFav = null; if (r && r.code === 'selection') { apercuFavAt = 0; } }
@@ -5453,7 +5550,7 @@ function vrmVerifVisible(sel) {
   // 5.539 (`vcsupprime`) : Vestiaire aussi — le geste APPRIS de SA suppression à la main ; pas appris ⇒ « Supprimer » éteint, dit.
   function siteIci6() { const h = String(location.hostname || ''); return (listes && listes.plateforme) || (/leboncoin\.fr$/i.test(h) ? 'leboncoin' : /vestiairecollective\.com$/i.test(h) ? 'vestiaire' : 'vinted'); }
   // 5.571 (`repubrequetes`) : les gestes Vinted, plus « Publier les brouillons » et « Sauvegarder dans le cloud » juste après « Republier ».
-  function avecGestesRepub6(l) { const i = l.indexOf('republier') + 1; return [...l.slice(0, i), 'publier_brouillons', 'cloud', ...l.slice(i)]; }
+  function avecGestesRepub6(l) { const i = l.indexOf('republier') + 1; return [...l.slice(0, i), ...(modifPermis6() ? ['modifier'] : []), 'publier_brouillons', 'cloud', ...l.slice(i)]; }   // (26 déc.) « Modifier » : une annonce, à l'ordinateur
   function actionSupprimer6() { const pf = siteIci6(); return pf === 'leboncoin' ? 'supprimerLbcCarte' : pf === 'vestiaire' ? 'supprimerVcCarte' : 'supprimerVintedCarte'; }
   const texteSupprOk6 = () => TU(actionSupprimer6() === 'supprimerVintedCarte' ? 'a_supprime_ok_vinted' : actionSupprimer6() === 'supprimerVcCarte' ? 'a_supprime_ok_vc' : 'a_supprime_ok');
   let vcSuppr6 = null, vcSupprLu6 = false;
@@ -5938,6 +6035,7 @@ function vrmVerifVisible(sel) {
       const corps = avec.length && PM6 ? PM6.html(avec, g.pmProps === undefined ? undefined : g.pmProps, g.pm || {}) : `<p class="note5" data-mini-rien>${esc(TU('mi_rien'))}</p>`;
       return `<section class="geste6" data-geste="mini" data-mini-n="${avec.length}" data-mini-sans-num="${sansN}"><h3>${esc(TU('oa_mini_titre'))}</h3>${etat}${corps}${sansN ? `<p class="note5" data-mini-sans-num-note>${esc(TU(sansN === 1 ? 'mi_sans_num_1' : 'mi_sans_num', { n: sansN }))}</p>` : ''}<div class="pied6">${fermer}${avec.length ? `<button type="button" class="vu-btn vu-plein" data-mini-poser${geste6EnVol ? ' disabled' : ''}>${esc(TU('mi_enregistrer'))}</button>` : ''}</div></section>`;
     }
+    if (geste6.k === 'modif') return tiroirMo6Html(geste6, de);
     if (geste6.k === 'atelier') return atelierHtml6(geste6, de, etat, fermer);
     if (geste6.k === 'aussi') return aussiHtml6(geste6, de, etat, fermer);
     if (geste6.k === 'publier') {
@@ -6487,6 +6585,7 @@ function vrmVerifVisible(sel) {
   }
   function brancherGestes6(racine) {
     const R = racine;
+    try { brancherTiroirMo6(R); } catch (_) {}
     try { apercusDessiner6(R); } catch (_) {}   // 5.621
     try { if (geste6 && geste6.k === 'atelier') { clearTimeout(brancherGestes6.apercuT); brancherGestes6.apercuT = setTimeout(apercusDemander6, 200); } } catch (_) {}
     { const rv = R.querySelector('[data-atelier-reverifier]'); if (rv) rv.addEventListener('click', () => { if (geste6 && geste6.k === 'atelier') atelierVerifier6(null, null); }); }
@@ -6689,6 +6788,7 @@ function vrmVerifVisible(sel) {
   const IC_ANN6 = {
     republier: '<path d="M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5"/>',
     baisser: '<path d="M4 5h7l9 9-6 6-9-9z"/><circle cx="8.5" cy="8.5" r="1.3"/>',
+    modifier: '<path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 7.5l3 3"/>',
     masquer: '<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><path d="M4 4l16 16"/>',
     afficher: '<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.6"/>',
     cloud: '<path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z"/>',
@@ -6698,7 +6798,7 @@ function vrmVerifVisible(sel) {
   const icoAnn6 = (k) => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC_ANN6[k] || ''}</svg>`;
   // Pourquoi un geste ne peut pas servir pour CETTE sélection (null = il peut) — les mêmes bornes que l'ancien menu.
   function pasAnn6(k, nSel, site, vcApprisOk) {
-    if ((k === 'ouvrir' || k === 'supprimer' || k === 'publier') && nSel !== 1) return TU('ann6_une');
+    if ((k === 'ouvrir' || k === 'supprimer' || k === 'publier' || k === 'modifier') && nSel !== 1) return TU('ann6_une');
     if ((k === 'masquer' || k === 'afficher' || k === 'aussi' || k === 'republier_lbc' || k === 'publier_brouillons') && nSel > 10) return TU('ann6_dix');
     if (k === 'favoris' && nSel !== 1) return TU('ann6_une');
     if (k === 'supprimer' && site === 'vestiaire' && !vcApprisOk) return TU('ann6_pas_appris');
@@ -6708,11 +6808,11 @@ function vrmVerifVisible(sel) {
     const sel = toutes.filter((x) => annSel.has(x.id));
     // Masquer OU Afficher : « Afficher » quand toute la sélection est masquée, sinon « Masquer » (un seul bouton).
     const tousMasques = sel.length > 0 && sel.every((x) => x.statut === 'masque');
-    const principaux = ['republier', 'republier_lbc', 'baisser', tousMasques ? 'afficher' : 'masquer', 'cloud', 'supprimer'].filter((k) => gestes.includes(k));
+    const principaux = ['republier', 'republier_lbc', 'modifier', 'baisser', tousMasques ? 'afficher' : 'masquer', 'cloud', 'supprimer'].filter((k) => gestes.includes(k));
     // Un geste ouvert (l'atelier de republication, une feuille) porte SON plein : la barre n'en pose alors aucun (un plein par écran).
     const plein = typeof geste6 !== 'undefined' && geste6 ? '' : principaux.includes('republier') ? 'republier' : principaux.includes('republier_lbc') ? 'republier_lbc' : '';
     const autres = gestes.filter((k) => !principaux.includes(k) && k !== (tousMasques ? 'masquer' : 'afficher'));
-    const lib = (k) => TU(k === 'republier' || k === 'republier_lbc' ? 'ann6_republier' : k === 'baisser' ? 'ann6_prix' : k === 'supprimer' ? 'ann6_supprimer' : k === 'cloud' ? 'ann6_cloud' : k === 'masquer' ? 'ann6_masquer' : k === 'afficher' ? 'ann6_afficher' : k === 'favoris' ? 'ann6_voir_favoris' : k === 'supprimer' && site === 'vestiaire' ? 'ac_supprimer_vc' : 'ac_' + k);
+    const lib = (k) => TU(k === 'republier' || k === 'republier_lbc' ? 'ann6_republier' : k === 'modifier' ? 'ann6_modifier' : k === 'baisser' ? 'ann6_prix' : k === 'supprimer' ? 'ann6_supprimer' : k === 'cloud' ? 'ann6_cloud' : k === 'masquer' ? 'ann6_masquer' : k === 'afficher' ? 'ann6_afficher' : k === 'favoris' ? 'ann6_voir_favoris' : k === 'supprimer' && site === 'vestiaire' ? 'ac_supprimer_vc' : 'ac_' + k);
     const ico = (k) => icoAnn6(k === 'republier_lbc' ? 'republier' : k);
     const bouton = (k, dansPlus) => {
       const pas = pasAnn6(k, nSel, site, vcApprisOk);
@@ -6725,6 +6825,76 @@ function vrmVerifVisible(sel) {
       + `<button type="button" class="vu-lien" data-ann-rien>${esc(TU('fl_rien'))}</button></div>`;
   }
   let annPlusOuvert = false;
+  // ══ (26 déc.) « MODIFIER » : LE TIROIR DE DROITE, UNE ANNONCE ════════════════════════════════════════════════════════════
+  //    Ce que VRM montre est LU chez Vinted à l'ouverture (`modifierLire`, SON toucher) ; ce qui part est ce qu'il a CHANGÉ
+  //    (`modifierCarte` ⇒ `modifierAnnonceVinted`, toutes ses gardes, « fait » seulement relu). Catégorie, marque et état ne
+  //    s'écrivent pas d'ici : du texte. Une photo se retire une à la fois, jamais la première. L'article reste entouré derrière.
+  const modifPermis6 = () => { try { return grand6() && !(U.telephone && U.telephone()) && window.innerWidth > 760; } catch (_) { return false; } };
+  function ouvrirTiroirMo6(id) {
+    geste6 = { k: 'modif', id: String(id), lu: undefined, v: null, fini: null }; geste6Etat = null; rendre();
+    const g = geste6, fin = (r) => { if (geste6 !== g) return; g.lu = r && r.ok ? r : null; g.raison = r && !r.ok ? r.raison || '' : ''; if (g.lu) g.v = { titre: r.titre, description: r.description, prix: r.prix != null ? String(r.prix).replace('.', ',') : '', taille: r.taille ? String(r.taille) : '', couleurs: (r.couleurs || []).slice(), retirer: '' }; rendre(); };
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'modifierLire', id: g.id }, (r) => { void chrome.runtime.lastError; fin(r || null); }); } catch (_) { fin(null); }
+  }
+  // Seulement ce qui a changé et se lit ; `faute` : un prix illisible.
+  function changesModif6(g) {
+    const l = g.lu, v = g.v, a = {}; if (!l || !v) return { a, n: 0, faute: '' };
+    const uneLigne = (t) => String(t || '').replace(/\s+/g, ' ').trim(), texte = (t) => String(t || '').replace(/\r\n?/g, '\n').trim(); let faute = '';
+    if (uneLigne(v.titre) && uneLigne(v.titre) !== uneLigne(l.titre)) a.titre = uneLigne(v.titre);
+    if (texte(v.description) && texte(v.description) !== texte(l.description)) a.description = texte(v.description);
+    const p = String(v.prix || '').replace(/\s/g, '').replace(',', '.');
+    if (p && l.prix != null) { const n = Number(p); if (!/^\d{1,5}(\.\d{1,2})?$/.test(p) || n < 1) faute = 'prix'; else if (Math.round(n * 100) !== Math.round(l.prix * 100)) a.prix = Math.round(n * 100) / 100; }
+    if (v.taille && String(v.taille) !== String(l.taille || '')) a.taille = Number(v.taille);
+    if (v.couleurs.length && v.couleurs.slice().sort().join() !== (l.couleurs || []).slice().sort().join()) a.couleurs = v.couleurs.slice(0, 2);
+    if (v.retirer) a.retirerPhoto = v.retirer;
+    return { a, n: Object.keys(a).length, faute };
+  }
+  function tiroirMo6Html(g, de) {
+    const x = de(g.id), l = g.lu, v = g.v, off = geste6EnVol || g.fini ? ' disabled' : '';
+    const ligne = (nom, champ, id, compte) => `<div class="mo6-l">${id ? `<label class="mo6-n" for="${id}">${esc(TU(nom))}</label>` : `<span class="mo6-n">${esc(TU(nom))}</span>`}<div class="mo6-c">${champ}${compte ? `<small class="mo6-k" data-mo6-compte="${compte[0]}">${compte[1]}</small>` : ''}</div></div>`;
+    const lu = (t) => `<span class="mo6-lu">${t || esc(TU('mo_pas_lu'))}</span>`;
+    let corps;
+    if (l === undefined) corps = `<p class="mo6-p" role="status" data-mo6-charge>${esc(TU('mo_charge'))}</p>`;
+    else if (!l) corps = `<p class="mo6-p" role="alert" data-mo6-ko>${esc(g.raison || TU('mo_ko'))}</p>`;
+    else {
+      const noms = new Map((l.listeCouleurs || []).map((c) => [c.id, c.t])), coulSues = noms.size > 2 && l.couleurs.length > 0 && l.couleurs.every((c) => noms.has(c));
+      const optC = (i) => (l.listeCouleurs || []).map((c) => `<option value="${c.id}"${v.couleurs[i] === c.id ? ' selected' : ''}${v.couleurs[1 - i] === c.id ? ' disabled' : ''}>${esc(c.t)}</option>`).join('');
+      const niv = String(l.chemin || '').split(' > ').filter(Boolean);
+      const photos = l.photos.map((p, i) => `<figure class="mo6-ph${v.retirer === p.id ? ' sort' : ''}" data-mo6-photo="${i + 1}">${p.url ? `<img src="${esc(p.url)}" alt="" referrerpolicy="no-referrer" decoding="async">` : ''}${i > 0 && !g.fini ? `<button type="button" data-mo6-retirer="${esc(p.id)}" aria-pressed="${v.retirer === p.id}"${(v.retirer && v.retirer !== p.id) || geste6EnVol ? ' disabled' : ''} title="${esc(TU(v.retirer && v.retirer !== p.id ? 'mo_photo_une' : v.retirer === p.id ? 'mo_photo_garder' : 'mo_photo_retirer', { n: i + 1 }))}" aria-label="${esc(TU(v.retirer === p.id ? 'mo_photo_garder' : 'mo_photo_retirer', { n: i + 1 }))}">${v.retirer === p.id ? '+' : '×'}</button>` : ''}</figure>`).join('');
+      corps = (photos ? `<h4>${esc(TU('mo_photos'))}</h4><div class="mo6-g">${photos}</div>` : '')
+        + ligne('mo_titre', `<input type="text" id="mo6-t" maxlength="100" data-mo6="titre" value="${esc(v.titre)}"${off}>`, 'mo6-t', ['titre', `${v.titre.length}/100`])
+        + ligne('mo_desc', `<textarea id="mo6-d" rows="${Math.max(4, Math.min(16, v.description.split('\n').reduce((n, t) => n + 1 + Math.floor(t.length / 52), 0)))}" maxlength="5000" data-mo6="description"${off}>${esc(v.description)}</textarea>`, 'mo6-d', ['description', `${v.description.length}/5000`])
+        + ligne('mo_prix', l.prix != null ? `<span class="mo6-e"><input type="text" id="mo6-p" inputmode="decimal" maxlength="9" data-mo6="prix" value="${esc(v.prix)}"${off}></span>` : lu(''), l.prix != null ? 'mo6-p' : '')
+        + '<hr>'
+        + ligne('mo_taille', l.tailles.length && (!l.taille || l.tailles.some((t) => t.id === l.taille)) ? `<select id="mo6-s" data-mo6="taille"${off}>${l.taille ? '' : '<option value=""></option>'}${l.tailles.map((t) => `<option value="${t.id}"${String(t.id) === v.taille ? ' selected' : ''}>${esc(t.t)}</option>`).join('')}</select>` : lu(esc(x.taille || '')), l.tailles.length ? 'mo6-s' : '')
+        + (coulSues ? ligne('mo_couleur', `<span class="mo6-2"><select id="mo6-c" data-mo6-couleur="0"${off}>${optC(0)}</select><select data-mo6-couleur="1" aria-label="${esc(TU('mo_couleur2'))}"${off}><option value="">${esc(TU('mo_aucune'))}</option>${optC(1)}</select></span>`, 'mo6-c') : '')
+        + `<div class="mo6-a"><div class="mo6-at"><h4>${esc(TU('mo_sur_vinted'))}</h4><a href="${esc((ORIGINE_ICI || 'https://www.vinted.fr') + '/items/' + encodeURIComponent(g.id) + '/edit')}" target="_top">${esc(TU('mo_ouvrir'))}</a></div>`
+        + ligne('mo_categorie', lu(niv.length ? `${esc(niv.slice(0, -1).map((n) => n + ' › ').join(''))}<b>${esc(niv[niv.length - 1])}</b>` : '')) + ligne('mo_marque', lu(esc(l.marque || x.marque || ''))) + ligne('mo_etat', lu(esc(l.etat || x.etat || '')))
+        + (coulSues ? '' : ligne('mo_couleur', lu(''))) + '</div>';
+    }
+    const c = changesModif6(g);
+    const mot = g.fini ? `<span class="mo6-m" role="status" data-mo6-issue="${g.fini.ok ? 'ok' : 'ko'}">${esc(g.fini.texte)}</span>` : `<span class="mo6-m" role="status" data-mo6-mot>${esc(geste6EnVol ? TU('mo_envoi') : g.refus ? g.refus : c.faute ? TU('mo_faute_prix') : '')}</span>`;
+    return `<section class="geste6 mo6" data-geste="modif" data-mo6-id="${esc(g.id)}"><div class="mo6-t" role="dialog" aria-modal="true" aria-label="${esc(TU('mo_feuille'))}"><header class="mo6-h"><h3>${esc(TU('mo_feuille'))}</h3>${x.num ? plaque(x.num) : ''}<button type="button" class="mo6-x" data-geste-fermer aria-label="${esc(TU('c_fermer'))}">×</button></header><div class="mo6-b" data-defil="modif6">${corps}</div><footer class="mo6-f">${mot}${g.fini && g.fini.ok ? `<button type="button" class="vu-btn vu-plein" data-geste-fermer>${esc(TU('c_fermer'))}</button>` : `<button type="button" class="vu-btn" data-geste-fermer>${esc(TU('ra_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-mo6-ok${!c.n || c.faute || geste6EnVol || g.fini ? ' disabled' : ''}>${esc(TU('mo_enregistrer'))}</button>`}</footer></div></section>`;
+  }
+  function brancherTiroirMo6(R) {
+    const g = geste6, r = R.querySelector('.mo6'); if (!r || !g || g.k !== 'modif' || r.__lie) return; r.__lie = true;   // branché UNE fois par dessin (la page appelle deux fois `brancherGestes6`)
+    r.addEventListener('click', (ev) => { if (ev.target === r && !geste6EnVol && !changesModif6(g).n) { geste6 = null; rendre(); } });   // à côté du tiroir : ferme, sauf si quelque chose est tapé
+    r.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !geste6EnVol) { ev.stopPropagation(); geste6 = null; rendre(); } });
+    const suivre = () => { const c = changesModif6(g), b = r.querySelector('[data-mo6-ok]'), m = r.querySelector('[data-mo6-mot]'); g.refus = ''; if (b) b.disabled = !c.n || !!c.faute || geste6EnVol; if (m) m.textContent = c.faute ? TU('mo_faute_prix') : ''; };
+    r.querySelectorAll('[data-mo6]').forEach((el) => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { const k = el.getAttribute('data-mo6'); if (k === 'prix') { const p = el.value.replace(/[^\d,.]/g, ''); if (p !== el.value) el.value = p; } g.v[k] = el.value; const n = r.querySelector(`[data-mo6-compte="${k}"]`); if (n) n.textContent = `${el.value.length}/${el.maxLength}`; suivre(); }));
+    r.querySelectorAll('[data-mo6-couleur]').forEach((el) => el.addEventListener('change', () => { const i = Number(el.getAttribute('data-mo6-couleur')), l = g.v.couleurs.slice(); if (el.value) l[i] = Number(el.value); else l.splice(i, 1); g.v.couleurs = [...new Set(l.filter(Boolean))].slice(0, 2); g.refus = ''; rendre(); }));
+    r.querySelectorAll('[data-mo6-retirer]').forEach((b) => b.addEventListener('click', () => { const id = b.getAttribute('data-mo6-retirer'); g.v.retirer = g.v.retirer === id ? '' : id; g.refus = ''; rendre(); }));
+    const ok = r.querySelector('[data-mo6-ok]'); if (ok) ok.addEventListener('click', () => {
+      const c = changesModif6(g); if (!c.n || c.faute || geste6EnVol) return;
+      const x = ((listes && listes.annonces && listes.annonces.toutes) || []).find((y) => String(y.id) === g.id) || {};
+      envoyer6(Object.assign({ action: 'modifierCarte', id: g.id, prixAvant: g.lu.prix, num: x.num || '', confirme: true }, c.a), (rp) => {
+        if (rp && rp.accepte && (rp.etape == null || rp.etape === 'fait')) { g.fini = { ok: true, texte: TU('mo_fait') }; chargerListes(true); }
+        else if (rp && rp.accepte && rp.etape === 'incertain') g.fini = { ok: false, texte: rp.raison || TU('ra_ko') };
+        else g.refus = (rp && rp.raison) || TU('ra_ko');
+      });
+    });
+    const d = r.querySelector('.mo6-t'); try { if (!g.focus && g.lu) { g.focus = true; const t = r.querySelector('#mo6-t'); if (t) t.focus({ preventScroll: true }); } else if (!g.focus && d && !d.contains(ombre.activeElement)) { const xx = r.querySelector('.mo6-x'); if (xx) xx.focus({ preventScroll: true }); } } catch (_) {}
+    if (!g.vu) { g.vu = true; const li = R.querySelector('li[data-coche]') || (R.querySelector('input[data-ann-sel]:checked') || { closest: () => null }).closest('li'); if (li) { try { li.scrollIntoView({ block: 'center' }); } catch (_) {} } }
+  }
   // ══ 5.782 (23 déc., `annoncesfroides` · `deuxfoispanneau` · `exportannonces`) — LA QUALITÉ DES ANNONCES DE CE COMPTE ══════
   //    Calculé par le fond avec les règles de l'app (GARDES_APP) sur le dressing RANGÉ : « Ne plaisent pas » (vues et favoris
   //    LUS) et « Publiée deux fois » (la même PHOTO EXACTE ; jamais le titre ni le N° seul). `null` = pas su ⇒ rien n'est montré.
@@ -7497,6 +7667,7 @@ function vrmVerifVisible(sel) {
         } catch (_) { annEnVol = false; annResultat = { ok: false, texte: TU('ra_ko') }; rendre(); }
         return;
       }
+      if (k === 'modifier' && ids.length === 1) { ouvrirTiroirMo6(ids[0]); return; }
       if (k === 'baisser') { geste6 = { k: 'prix', ids: ids.slice(0, 20), prix: {} }; geste6Etat = null; rendre(); return; }
       if (k === 'aussi' && ids.length <= 10) { ouvrirAussi6(ids); return; }
       if (k === 'publier' && ids.length === 1) { geste6 = { k: 'publier', id: ids[0], site: 'leboncoin', questions: [], problemes: [], reponses: {} }; geste6Etat = null; rendre(); return; }

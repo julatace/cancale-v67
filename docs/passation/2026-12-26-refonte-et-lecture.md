@@ -48,3 +48,12 @@
 - Ouvrir un fil : conversation, transaction, `user_feedbacks/summary`. Après un geste : la conversation et la boîte relues.
 - Dans VRM (5.806) : `<message-requete-regle>` (`messageParRequete`, `offreParRequete`) ; uuid du fil pas su ⇒ l'ancien chemin par l'interface. Audit : `audit-hote-api-26dec`.
 - « Abonnements » (comptes suivis) : Julien n'en veut pas.
+
+
+## « Modifier » en tiroir et favoris en tableau (branche `claude/ro-modifier`, ordinateur seul)
+- App : `src/agir/ModifierTiroir.jsx` (dessin) + `ModifierAnnonces.jsx` (valeurs, gardes, envoi inchangés) ; CSS `src/natif/refonte-modifier.css`. L'article reste entouré derrière (`data-vmo-ouverte`). Le téléphone garde sa feuille.
+- Panneau : bouton « Modifier » (une annonce choisie) ⇒ `modifierLire` (la page « Modifier » lue chez Vinted) puis `modifierCarte` ⇒ `modifierAnnonceVinted`, toutes ses gardes. Aucune règle neuve (`audit-modifier-tiroir`, `--prouve`).
+- Modifiable : titre, description, prix, taille, couleurs (liste lue), UNE photo retirée par enregistrement (jamais la première). Catégorie, marque, état : du texte. « Ajouter une photo » : l'extension ne sait pas le faire, donc pas montré.
+- Favoris : `src/messages/FavorisTableau.jsx` (app), `favorisGrandHtml` (panneau) : phrase, statut, reçue le, « ⋯ », période, barre flottante. Les mots d'état restent « Pas encore écrit / contacté », « Envoyé 18:04 » : « Répondu » serait faux (c'est nous qui écrivons).
+- Quota du Gratuit plus petit que le choix : avant, refus ENTIER (`refusSerieOffre`, choix de session du 21 déc., aucune phrase de Julien) ; le panneau demande « Continuer avec N ? », garde les N plus récents et rouvre la même confirmation ; le fond et le serveur comptent comme avant.
+- ⚠️ Deux `function` du même nom dans `vrm-badge.js` : la dernière gagne sans erreur (`node --check` muet). Chercher le nom avant d'en créer un.
