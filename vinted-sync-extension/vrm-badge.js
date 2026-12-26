@@ -3610,6 +3610,7 @@ function vrmVerifVisible(sel) {
   // 5.354 : le mini-résumé du mois. Chaque nombre est celui de VRM, ou « — ».
   let moisOuvert = false;
   const euros = (n) => Number(n).toLocaleString('fr-FR', { maximumFractionDigits: 0 }) + ' €';
+  // (26 déc., Julien) sous 19,99 € : des nombres de ventes, jamais un chiffre d'affaires ni un gain (même porte que la carte du lundi).
   function ligneMois(m) {
     const ca = m.ca == null || (m.caAuMoins && !(m.ca > 0)) ? '—' : (m.caAuMoins ? 'au moins ' : '') + euros(m.ca);
     const nv = m.ventes == null ? '—' : Number(m.ventes).toLocaleString('fr-FR');
@@ -3619,7 +3620,7 @@ function vrmVerifVisible(sel) {
       : m.raison === 'jamais' ? 'Pas encore de chiffres publiés : ouvre VRM une fois.'
       : m.maj ? `Chiffres de VRM, publiés ${depuis(m.maj)}${m.aExpedier == null ? ' · colis : ouvre VRM pour les recompter' : ''}.` : '';
     return `<details class="detail mois" data-mois${moisOuvert ? ' open' : ''}><summary>Ce mois dans VRM</summary>
-      <div class="val mois-l" data-mois-ca="${m.ca == null ? '' : esc(m.ca)}" data-mois-ventes="${m.ventes == null ? '' : esc(m.ventes)}" data-mois-expedier="${m.aExpedier == null ? '' : esc(m.aExpedier)}"><span class="seg">Ce mois : <b>${esc(ca)}</b> vendus</span> · <span class="seg"><b>${esc(nv)}</b> ${ventesMot}</span> · <span class="seg"><b>${esc(ae)}</b> à expédier</span></div>
+      <div class="val mois-l" data-mois-ca="${m.ca == null || offreBasse6() ? '' : esc(m.ca)}" data-mois-ventes="${m.ventes == null ? '' : esc(m.ventes)}" data-mois-expedier="${m.aExpedier == null ? '' : esc(m.aExpedier)}">${offreBasse6() ? '' : `<span class="seg">Ce mois : <b>${esc(ca)}</b> vendus</span> · `}<span class="seg"><b>${esc(nv)}</b> ${ventesMot}</span> · <span class="seg"><b>${esc(ae)}</b> à expédier</span></div>
       ${note ? `<div class="val gris" data-mois-note="${esc(m.raison || 'ok')}">${esc(note)}</div>` : ''}
       <div class="outils"><button class="lien" data-mois-masquer>Masquer ce résumé</button></div>
     </details>`;
@@ -7168,7 +7169,7 @@ function vrmVerifVisible(sel) {
     for (const id of [...annSel]) if (!toutes.some((x) => x.id === id)) annSel.delete(id);
     const nSel = [...annSel].length;
     // (26 déc.) Une fenêtre étroite : ce qui tiendrait mal se retire dans cet ordre, plutôt que d'être coupé au bord (SON choix de colonnes reste rangé).
-    const cols = COLS6.filter((c) => annCols.has(c)); if (!LISTES && window.innerWidth >= 1024) { const place = window.innerWidth - (vxReduit ? 72 : 232) - 56, faut = () => 44 + 220 + 96 + 44 + 36 + cols.reduce((s, c) => s + parseInt(W6[c] || 96, 10) + 12, 0); for (const c of ['vues', 'favoris', 'place', 'achat', 'date', 'mini']) if (faut() > place && cols.includes(c)) cols.splice(cols.indexOf(c), 1); }
+    const cols = COLS6.filter((c) => annCols.has(c)); if (!LISTES && window.innerWidth >= 1024) { const place = window.innerWidth - (vxReduit ? 72 : 232) - 56, faut = () => 44 + 200 + 96 + 44 + 36 + cols.reduce((s, c) => s + parseInt(W6[c] || 96, 10) + 12, 0); for (const c of ['vues', 'favoris', 'place', 'achat', 'date', 'mini']) if (faut() > place && cols.includes(c)) cols.splice(cols.indexOf(c), 1); }
     const site = (e && e.plateforme) || 'vinted';
     if (site === 'vestiaire') chargerVcSuppr6(false);
     if (site === 'leboncoin') chargerLbcRepub6(false);
@@ -7264,7 +7265,7 @@ function vrmVerifVisible(sel) {
   async function unSeulPdf(r) {
     const A = globalThis.__vrmAssemblerPdf;
     if (!r || r.assembler !== true || typeof A !== 'function') return null;
-    try { const x = await A((r.pdfs || []).map((p) => ({ tx: String(p.tx), b64: p.b64 }))); return x && (x.ok || x.code === 'illisibles') ? x : null; } catch (_) { return null; }
+    try { const x = await A((r.pdfs || []).map((p) => ({ tx: String(p.tx), b64: p.b64, etiquette: p.etiquette || null }))); return x && (x.ok || x.code === 'illisibles') ? x : null; } catch (_) { return null; }
   }
   // 5.450 (§3, audit-confiance-publique G5) : un fichier pour LUI se télécharge par le service worker (`chrome.downloads`,
   //    permission « downloads » déjà là) ; le contenu voyage en data: (le worker ne lit pas une adresse blob: de la page).
@@ -7278,9 +7279,17 @@ function vrmVerifVisible(sel) {
       fr.readAsDataURL(blob);
     } catch (_) { dire(false); }
   }
+  // (26 déc., Julien : « la première fois qu'il imprime ») Jamais choisi ce qui s'écrit ⇒ la feuille s'ouvre d'abord, puis imprime.
+  //    Le réglage n'a pas pu être lu ⇒ on imprime comme avant, et c'est dit (`et_sans_texte`).
   function imprimerBordereaux(txs) {
     const ids = [...new Set(txs.map(String).filter((t) => /^\d{1,20}$/.test(t)))].slice(0, 10);
     if (!ids.length || impEnVol) return;
+    if (!ET9() || !listes || listes.plateforme !== 'vinted' || (etq9 && etq9.vu)) { imprimerTout9(ids); return; }
+    if (etq9 && etq9.vu === false) { ouvrirEtq9(ids); return; }
+    lireEtq9((v) => { if (v && v.vu === false) ouvrirEtq9(ids); else imprimerTout9(ids); });
+  }
+  function imprimerTout9(ids) {
+    if (impEnVol) return;
     impEnVol = true; impEtat = { ton: '', texte: TU(ids.length > 1 ? 'imp_un_pdf_en_cours' : 'imp_en_cours', { n: ids.length }) }; rendre();
     // Ouvert DANS le geste (un onglet vide d'abord : le navigateur ne bloque pas la fenêtre), rempli à la réponse.
     let fen = null; try { fen = window.open('', '_blank'); } catch (_) { fen = null; }
@@ -7321,6 +7330,8 @@ function vrmVerifVisible(sel) {
       if (pdfs.length > 1 && !dansUn) parts.push(TU('imp_un_pdf_absent'));
       if (manque) parts.push(TU('imp_manque', { n: manque }));
       if (passu) parts.push(TU('imp_passu'));
+      const replis = pdfs.filter((p) => p.etiquette && p.etiquette.repli).length, voulus = pdfs.filter((p) => p.etiquette && p.etiquette.grand).length;
+      if (r.etiquettePasLue || (voulus && !dansUn)) parts.push(TU('et_sans_texte')); else if (replis) parts.push(TU('et_replis', { n: replis }));
       impEtat = { ton: manque || passu || illisibles ? 'ambre' : '', texte: parts.filter(Boolean).join(' · ') || TU('imp_passu'), un: dansUn, pages };
       for (const p of pdfs) venSel.delete(String(p.tx));
       rendre();
@@ -7391,7 +7402,7 @@ function vrmVerifVisible(sel) {
       + (suivis.length ? `<button type="button" class="vu-btn vu-sec" data-ven-copier="${suivis.length}">${esc(TU('v9_copier', { n: suivis.length }))}</button>` : '')
       + (ouvrables.length ? `<button type="button" class="vu-btn vu-sec" data-ven-ouvrir="${ouvrables.length}">${esc(TU('v9_ouvrir'))}</button>` : '')
       + (cmd.length ? `<button type="button" class="vu-btn vu-sec" data-ven-commander="${esc(cmd.slice(0, 6).map((x) => x.tx).join(','))}"${impEnVol ? ' disabled' : ''}>${esc(TU(cmd.length === 1 ? 'v9_cmd1' : 'v9_cmd', { n: Math.min(6, cmd.length) }))}</button>` : '')
-      + `<button type="button" class="vu-btn vu-plein" data-imprimer-n="${esc(imp.slice(0, 10).map((x) => x.tx).join(','))}" data-ven-imprimer="${imp.length}"${!imp.length || impEnVol ? ' disabled' : ''}>${esc(TU(imp.length === 1 ? 'imp_un' : 'v9_imp', { n: Math.min(10, imp.length) }))}</button></div>${conf}`;
+      + `<button type="button" class="vu-btn vu-plein" data-imprimer-n="${esc(imp.slice(0, 10).map((x) => x.tx).join(','))}" data-ven-imprimer="${imp.length}"${!imp.length || impEnVol ? ' disabled' : ''}>${esc(TU(imp.length === 1 ? 'imp_un' : 'v9_imp', { n: Math.min(10, imp.length) }))}</button>${imp.length ? `<span class="etq-pt">${boutonEtq9()}</span>` : ''}</div>${conf}`;
   }
   function commanderBordereaux(txs) {
     const ids = [...new Set(txs.map(String).filter((t) => /^\d{1,20}$/.test(t)))].slice(0, 6);
@@ -7434,7 +7445,7 @@ function vrmVerifVisible(sel) {
     const aImprimer = venSel.size ? [] : prets;   // 5.419 : une sélection ⇒ la barre du bas ; sinon « Imprimer les N » prêts, comme avant
     // 12 déc. : LE geste de la page (le seul plein) — « Imprimer les N bordereaux » prêts ; la sélection a le sien en bas.
     const impN = aImprimer.length ? `<button type="button" class="vu-btn vu-plein impn6" data-imprimer-n="${esc(aImprimer.slice(0, 10).map((x) => x.tx).join(','))}"${impEnVol ? ' disabled' : ''}>${esc(TU(aImprimer.length === 1 ? 'imp_un' : 'imp_n', { n: Math.min(10, aImprimer.length) }))}</button>` : '';
-    const outils = segV + surV + `<div class="barre5 barre6">${impN}<input type="search" class="cherche5" data-ven-cherche placeholder="${esc(TU('v_chercher'))}" aria-label="${esc(TU('v_chercher'))}" value="${esc(venCherche)}">${menu}</div>`;
+    const outils = segV + surV + autoVentes9() + `<div class="barre5 barre6">${impN ? `<span class="etq-pt impn6-pt">${impN}${boutonEtq9()}</span>` : ''}<input type="search" class="cherche5" data-ven-cherche placeholder="${esc(TU('v_chercher'))}" aria-label="${esc(TU('v_chercher'))}" value="${esc(venCherche)}">${menu}</div>`;
     // 14 déc. (extension sobre) : « 5 commande(s) » répétait le nombre du filtre choisi (« Toutes 5 ») — il ne s'écrit que
     //    quand une recherche ou le menu Statut réduit la liste (un nombre qui n'est nulle part ailleurs).
     const nSeg = venFiltre === 'relancer' ? null : nF[venFiltre];
@@ -7444,7 +7455,7 @@ function vrmVerifVisible(sel) {
     const cellule = (x, c) => (c === 'prix' ? `<b>${esc(eurosL(x.prix))}</b>` : c === 'date' ? esc(jourCourt5(x.date)) : c === 'transporteur' ? transpHtml6(x) : c === 'limite' ? limiteHtml6(x) : c === 'bordereau' ? (x.depose ? `<span class="dep7" data-depose="${esc(x.tx)}">${esc(TU('dep7_court'))}</span>` : boutonImp6(x, true)) : x.cmd ? etiquette5(x.cmd, TU('cmd_' + x.cmd), ['payee', 'bordereau_a_creer', 'bordereau_pret', 'litige', 'retour', 'a_verifier'].includes(x.cmd) ? 'ambre' : '') + `<span hidden data-ven-cmd="${esc(x.cmd)}"></span>` + (x.aConfirmer ? `<span class="v6-conf" data-ven-a-confirmer="${esc(x.aConfirmer)}" title="${esc(TU('v9_a_confirmer_r'))}">${esc(TU('v9_a_confirmer'))}</span>` : '') : x.depose ? etiquette5('depose', deposeTxt7(x), '') : etiquette5(x.etat || 'pas_su', TU(ETAT_V6[x.etat || 'pas_su'] ? ETAT_V6[x.etat || 'pas_su'][0] : 'v_pas_su'), (ETAT_V6[x.etat] || [])[1] || '') + (x.aConfirmer ? `<span class="v6-conf" data-ven-a-confirmer="${esc(x.aConfirmer)}" title="${esc(TU('v9_a_confirmer_r'))}" aria-label="${esc(TU('v9_a_confirmer') + ' · ' + TU('v9_a_confirmer_r'))}">${esc(TU('v9_a_confirmer'))}</span>` : ''));
     const colsV9 = COLS_V6.filter((c) => c !== 'limite' || vus.some((x) => x.limite));   // aucune date limite connue ici ⇒ pas de colonne de « — »
     const enTete = `<div class="tr6 th6r" style="--n6:${colsV9.length};--g6:${colsV9.map((c) => W6V[c] || '96px').join(' ')}"><label class="case5"><input type="checkbox" data-ven-tout${toutV ? ' checked' : ''} aria-label="${esc(TU('v9_tout'))}" title="${esc(TU('v9_tout'))}"></label>${enTeteTri5('titre', TU('c5_article'), 'data-ven-tri')}<span class="cels6">${colsV9.map((c) => (c === 'limite' || c === 'bordereau' ? `<span class="th6 th6-fixe">${esc(TU('c6_' + c))}</span>` : enTeteTri5(c, TU('c6_' + c), 'data-ven-tri'))).join('')}</span><span></span></div>`;
-    return bandeVentes9() + outils + (actif9() === 'bordereaux' ? '' : offresHtml()) + ligneN + `<div class="table6" data-ventes="${vus.length}"${colsV9.length < COLS_V6.length ? ' data-sans-limite' : ''} data-tri="${venTri.col}:${venTri.sens}">${enTete}<ul class="rangs" data-defil="ventes">${vus.map((x) => `<li${ficheOuverte === 'v:' + x.tx ? ' data-ouverte' : ''}${venSel.has(String(x.tx)) ? ' data-coche' : ''}><div class="tr6" style="--n6:${colsV9.length};--g6:${colsV9.map((c) => W6V[c] || '96px').join(' ')}"><label class="case5"><input type="checkbox" data-ven-sel="${esc(x.tx)}"${venSel.has(String(x.tx)) ? ' checked' : ''} aria-label="${esc(TU('v9_choisir', { t: x.titre || x.tx }))}"></label><button type="button" class="art6" data-vente="${esc(x.tx)}" data-vente-etat="${esc(x.etat || 'pas_su')}"${x.bordereau != null ? ` data-bordereau="${x.bordereau ? 'pret' : 'manque'}"` : ''} data-fiche-b="v:${esc(x.tx)}">${vignette(x.photo)}<span class="tv9"><span class="ti">${x.num ? plaque(x.num) + ' ' : ''}${esc(x.titre || '')}</span>${x.statutVinted ? `<small class="st6">${esc(x.statutVinted)}</small>` : ''}</span></button><span class="cels6">${colsV9.map((c) => `<span class="cel6" data-col="${c}"><i class="lc5">${esc(TU('c6_' + c))}</i>${cellule(x, c)}</span>`).join('')}</span><button type="button" class="plus6" data-fiche-b="v:${esc(x.tx)}" aria-label="${esc(TU('a_plus'))}">⋯</button></div>${ficheOuverte === 'v:' + x.tx ? ficheVenteHtml(x, ici) : ''}</li>`).join('')}</ul></div>` + barreVentesHtml(prets);
+    return bandeVentes9() + outils + (actif9() === 'bordereaux' ? '' : offresHtml()) + ligneN + `<div class="table6" data-ventes="${vus.length}"${colsV9.length < COLS_V6.length ? ' data-sans-limite' : ''} data-tri="${venTri.col}:${venTri.sens}">${enTete}<ul class="rangs" data-defil="ventes">${vus.map((x) => `<li${ficheOuverte === 'v:' + x.tx ? ' data-ouverte' : ''}${venSel.has(String(x.tx)) ? ' data-coche' : ''}><div class="tr6" style="--n6:${colsV9.length};--g6:${colsV9.map((c) => W6V[c] || '96px').join(' ')}"><label class="case5"><input type="checkbox" data-ven-sel="${esc(x.tx)}"${venSel.has(String(x.tx)) ? ' checked' : ''} aria-label="${esc(TU('v9_choisir', { t: x.titre || x.tx }))}"></label><button type="button" class="art6" data-vente="${esc(x.tx)}" data-vente-etat="${esc(x.etat || 'pas_su')}"${x.bordereau != null ? ` data-bordereau="${x.bordereau ? 'pret' : 'manque'}"` : ''} data-fiche-b="v:${esc(x.tx)}">${vignette(x.photo)}<span class="tv9"><span class="ti">${x.num ? plaque(x.num) + ' ' : ''}${esc(x.titre || '')}</span>${x.statutVinted ? `<small class="st6">${esc(x.statutVinted)}</small>` : ''}</span></button><span class="cels6">${colsV9.map((c) => `<span class="cel6" data-col="${c}"><i class="lc5">${esc(TU('c6_' + c))}</i>${cellule(x, c)}</span>`).join('')}</span><button type="button" class="plus6" data-fiche-b="v:${esc(x.tx)}" aria-label="${esc(TU('a_plus'))}">⋯</button></div>${gardeHtml9(x)}${ficheOuverte === 'v:' + x.tx ? ficheVenteHtml(x, ici) : ''}</li>`).join('')}</ul></div>` + barreVentesHtml(prets);
   }
   // ══ 5.425 — « À RELANCER » (Julien, 21 nov. : « acheteurs qui ne finalisent pas, ou ne vont pas chercher le colis ») ══
   //    Deux listes LUES par le fond (`relancesCarte`, statuts PROUVÉS, litige jamais) : livrées pas confirmées · au point
@@ -7966,7 +7977,7 @@ function vrmVerifVisible(sel) {
     return `<div class="fiche5" data-fiche="a:${esc(x.id)}" role="region" aria-label="${esc(x.titre || '')}">`
       + (photos.length ? `<div class="ph5" data-photos="${photos.length}">${photos.map((u) => `<img src="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`).join('')}</div>` : '')
       + `<div class="g5">${!LISTES && listes && listes.plateforme === 'vinted' ? `<div class="f5" data-fait="num"><span>${esc(TU('pg9_num'))}</span>${numTuile6(x) || '<b>—</b>'}</div>` : fait5('p_num', x.num || null, 'num')}${fait5('p_prix', Number(x.prix) > 0 ? eurosL(x.prix) : null, 'prix')}${fait5('p_mini', Number(x.mini) > 0 ? eurosL(x.mini) : null, 'mini')}${fait5('p_achat', Number(x.achat) > 0 ? eurosL(x.achat) : null, 'achat')}`
-      + `${fait5('p_ecart', ecart5(x.prix, x.achat), 'ecart')}${fait5('p_taille', x.taille, 'taille')}${fait5('p_marque', x.marque, 'marque')}${fait5('p_etat', x.etat, 'etat')}`
+      + `${fait5('p_ecart', offreBasse6() ? null : ecart5(x.prix, x.achat), 'ecart')}${fait5('p_taille', x.taille, 'taille')}${fait5('p_marque', x.marque, 'marque')}${fait5('p_etat', x.etat, 'etat')}`
       + `${fait5('p_depuis', x.jours != null ? TU('p_jours', { n: x.jours }) : null, 'depuis')}${fait5('p_favoris', x.favoris != null ? String(x.favoris) : null, 'favoris')}${fait5('p_vues', x.vues != null ? String(x.vues) : null, 'vues')}${fait5('p_place', x.place || null, 'place')}</div>`
       + (x.description ? `<p class="desc5" data-desc>${esc(x.description)}</p>` : '')
       + (/vinted\./.test(String(ici || '')) && /^\d{4,15}$/.test(String(x.id || '')) ? courbeHtml(String(x.id)) : '')
@@ -8248,7 +8259,7 @@ function vrmVerifVisible(sel) {
     else if (id === 'apresvente' || /^av-/.test(id)) {
       const seule = /^av-/.test(id) ? id.slice(3) : '';
       const avS = (sec, h) => (!seule || seule === sec ? h : '');
-      corps = avS('bordereau', bmSectionHtml('bordereau', `<div class="rg6"><span><b>${esc(TU('bm_colissimo'))}</b><small>${esc(TU('bm_colissimo_note'))}</small></span>${bmSeg('bordereau', 'colissimo', [['relais', 'bm_relais'], ['boite', 'bm_boite']])}</div><p class="note5">${esc(TU('bm_vinted_seul'))}</p>`, 'bm_s_bordereau', 'bm_bordereau_note'))
+      corps = avS('bordereau', bmSectionHtml('bordereau', `<div class="rg6"><span><b>${esc(TU('bm_colissimo'))}</b><small>${esc(TU('bm_colissimo_note'))}</small></span>${bmSeg('bordereau', 'colissimo', [['relais', 'bm_relais'], ['boite', 'bm_boite']])}</div><p class="note5">${esc(TU('bm_vinted_seul'))}</p><p class="etq-pt">${boutonEtq9()}<span>${esc(TU('et_reglage'))}</span></p>`, 'bm_s_bordereau', 'bm_bordereau_note') + gbHtml9())
         + avS('msgVente', bmSectionHtml('msgVente', bmTexte('msgVente', 'textes', 'bm_versions', 'bm_versions_note'), 'bm_s_msgVente'))
         + avS('msgFinalise', bmSectionHtml('msgFinalise', bmTexte('msgFinalise', 'textes', 'bm_versions', 'bm_versions_note'), 'bm_s_msgFinalise'))
         + avS('msgRelais', bmSectionHtml('msgRelais', bmTexte('msgRelais', 'textes', 'bm_versions', 'bm_versions_note') + bmNombre('msgRelais', 'heures', 'bm_heures', 1, 168), 'bm_s_msgRelais', 'bm_relais_note'))
@@ -8479,7 +8490,7 @@ function vrmVerifVisible(sel) {
       try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'noteAcheteur', conv: x.conv }, (r) => { void chrome.runtime.lastError; notesConv[x.conv] = { note: r && r.ok && r.note ? r.note : null }; rendre(); }); } catch (_) {}
     }
     // Lue avec ses ventes (Pro) : la même note, jamais « pas encore lue » à côté.
-    if (!et || et.k === 'pas-su') { const a = ach9 && (ach9.gens[ach9.parConv[x.conv]] || ach9.gens[String(x.acheteur || '')]); if (a && a.note) et = { k: 'note', etoiles: a.note.e, n: a.note.n }; }
+    if (!et || !['note', 'neuf'].includes(et.k)) { const a = ach9 && (ach9.gens[ach9.parConv[x.conv]] || ach9.gens[String(x.acheteur || '')]); if (a && a.note) et = { k: 'note', etoiles: a.note.e, n: a.note.n }; }
     return et ? `<div class="conv5-note" data-conv-note>${U.noteAcheteur(et)}</div>` : '';
   }
   function rrHtml(x) {
@@ -10045,7 +10056,7 @@ function vrmVerifVisible(sel) {
       lus: [['ventes', PAGES6.ventes, l.ventes && l.ventes.lu, 'ventes'], ['messages', PAGES6.messages, l.messages && l.messages.lu, 'messages'], ['annonces', PAGES6.annonces, l.annonces && l.annonces.lu, 'annonces'], ['achats', PAGES6.achats, gs ? Math.max(0, ...gs.map((g) => Number(g.lecture && g.lecture.at) || 0)) : 0, 'achats']].map(([k, titre, at, page]) => ({ k, titre, at: Number(at) || null, page })),
       chiffres: pro ? { benefice: chiffres9 && chiffres9.benefice ? chiffres9.benefice : null, stock: stockCalc9(),
         achats: tousAchats ? { route: tousAchats.filter((a) => AC9_ROUTE.includes(a.etat)).length, paye: tousAchats.filter((a) => a.etat === 'paye').length, expedie: tousAchats.filter((a) => a.etat === 'expedie').length, relais: relais.length, relies: tousAchats.filter((a) => a.kops).length } : null,
-        acheteurs: acheteursCalc9(5) } : null };
+        acheteurs: acheteursAccueil9(5) } : null };
     const H = { avis, suite, enVol: impEnVol, ecrit: etqDit9(), auto: bmLu('bordereau') ? bmLu('bordereau').actif === true : null, pageOffres: pageMontree6('offres', e), parrainage: pageMontree6('parrainage', e) && PAGES6.parrainage ? 'data-onglet-b="parrainage"' : 'data-offres-ouvrir=""', sante: e && e.plateforme === 'vinted' ? noteAccueilHtml() : '',
       etatImpression: impEtat ? `<p class="note5 imp-etat6" role="status" data-imp-etat${impEtat.ton ? ` data-ton="${impEtat.ton}"` : ''}>${esc(impEtat.texte)}</p>` : '',
       vignette, avatar: (x) => vig9({ nom: x.qui, photo: x.photo }), depuis, euros: eurosL, transporteur: (x) => (x.transporteur ? transpHtml6(x, 16) : ''), etat: (x) => esc(x.cmd ? TU('cmd_' + x.cmd) : x.depose ? deposeTxt7(x) : TU((ETAT_V6[x.etat] || ETAT_V6.pas_su)[0])), bouton: (x) => (imprimable(x) ? boutonImp6(x, true) : '') };
@@ -10060,7 +10071,92 @@ function vrmVerifVisible(sel) {
     return accueilEtatHtml(e);
   }
   // Un frein de Vinted vu depuis la dernière visite (pause, prudence, captcha…) : une ligne, sa phrase.
-  const etqDit9 = () => '';
+  // ══ 26 déc. — CE QUI S'ÉCRIT SUR LE BORDEREAU, LA GÉNÉRATION SEULE ET LES MOTS QUI L'ARRÊTENT ════════════════════════════
+  //  Le dessin est dans vrm-accueil.js (`etiquette`), les règles et les lectures dans le fond (<etiquette-bordereau>,
+  //  <garde-bordereau>). Ici : l'état de la feuille et SES touchers. `etq9` : undefined = pas encore lu, null = lecture ratée.
+  let etq9, etq9At = 0, etqF9 = null, gb9 = null, gb9Pour = '';
+  const ET9 = () => (globalThis.VRM_ACCUEIL && globalThis.VRM_ACCUEIL.etiquette) || null;
+  const envoi9 = (action, m, fin) => { try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-badge', action }, m), (r) => { void chrome.runtime.lastError; fin(r && r.ok ? r : null, r || null); }); } catch (_) { fin(null, null); } };
+  function lireEtq9(fin) { etq9At = Date.now(); envoi9('etiquetteBordereau', { quoi: 'lire' }, (r) => { etq9 = r; if (fin) fin(r); }); }
+  const etqDit9 = () => { if (!etq9At && ET9()) lireEtq9((r) => { if (r && r.vu && ongletListe === 'accueil') rendre(); }); return etq9 && etq9.vu ? TU('et_ecrit', { c: TU('et_c_' + etq9.choix) }) : ''; };
+  const boutonEtq9 = () => (ET9() ? `<button type="button" class="etq-rg" data-etq-ouvrir title="${esc(TU('et_reglage'))}" aria-label="${esc(TU('et_reglage'))}">${globalThis.VRM_ACCUEIL.ICO_PAGE.reglage}</button>` : '');
+  const autoBord9 = () => { const b = bmLu('bordereau'); return b ? b.actif === true : null; };
+  const jour9 = (d) => { try { return new Date(d + 'T12:00:00').toLocaleDateString(LANGUE_P(), { weekday: 'long', day: 'numeric', month: 'long' }); } catch (_) { return d; } };
+  const gardeHtml9 = (x) => (ET9() && listes && listes.plateforme === 'vinted' ? ET9().garde(x, { TU, esc, jour: jour9, enVol: impEnVol }) : '');
+  // La ligne de la page Ventes : l'interrupteur de la génération seule (le même réglage que Paramètres).
+  function autoVentes9() {
+    const on = autoBord9(); if (!ET9() || !listes || listes.plateforme !== 'vinted' || on === null) return '';
+    return `<style>${ET9().CSS}</style><div class="etq-pt etq-ven" data-ven-auto="${on}"><span>${esc(TU('et_auto'))}<small>${esc(TU('et_auto_sous'))}</small></span><button type="button" class="etq-int" role="switch" data-etq-auto-page aria-checked="${on}" aria-label="${esc(TU('et_auto'))}"${bmEnVol ? ' disabled' : ''}><i></i></button></div>`;
+  }
+  function ouvrirEtq9(attente, auto) {
+    etqF9 = { attente: attente || [], choix: (etq9 && etq9.choix) || 'titre', mots: (etq9 && etq9.mots) || 3, bornes: (etq9 && etq9.bornes) || { min: 1, max: 8 }, vrmPermis: !!(etq9 && etq9.vrmPermis), apercu: null, lecture: true, auto: auto === true ? true : autoBord9(), autoAvant: autoBord9(), enVol: false, erreur: '' };
+    if (!(etq9 && etq9.vu)) etqF9.choix = 'titre';   // jamais choisi : « le titre », pas le N° d'une offre qu'il n'a pas
+    poserEtq9();
+    envoi9('etiquetteBordereau', { quoi: 'apercu', tx: (attente && attente[0]) || '' }, (r) => { if (!etqF9) return; etqF9.lecture = false; if (r) { etq9 = Object.assign({}, r, { apercu: null }); etqF9.apercu = r.apercu; etqF9.vrmPermis = r.vrmPermis; etqF9.bornes = r.bornes || etqF9.bornes; } poserEtq9(); });
+  }
+  function poserEtq9() {
+    try {
+      let v = carte.querySelector(':scope > .etq-voile'); const E = ET9();
+      if (!etqF9 || !E || of8Ouverte) { if (v) v.remove(); return; }
+      if (!v) {
+        v = document.createElement('div'); v.className = 'vt6-voile etq-voile'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('data-etq-feuille', '');
+        v.addEventListener('click', (ev) => { if (ev.target === v) { etqF9 = null; poserEtq9(); } });
+        v.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); etqF9 = null; poserEtq9(); } });
+        carte.appendChild(v);
+      }
+      v.setAttribute('aria-label', TU('et_titre'));
+      const f = ombre.activeElement && v.contains(ombre.activeElement) ? [...ombre.activeElement.attributes].map((a) => a.name + (/^data-/.test(a.name) && a.value ? `="${a.value}"` : '')).find((x) => /^data-(etq|offres)/.test(x)) : null, haut = v.scrollTop;
+      v.innerHTML = `<style>${E.CSS}</style><div class="vt6-f">${E.feuille(etqF9, { TU, esc })}</div>`; v.scrollTop = haut;
+      const c = (f && v.querySelector(`[${f}]`)) || v.querySelector('[role="radio"][aria-checked="true"]'); if (c) c.focus({ preventScroll: true });
+    } catch (_) {}
+  }
+  function enregistrerEtq9() {
+    const F = etqF9; if (!F || F.enVol) return; F.enVol = true; F.erreur = ''; poserEtq9();
+    envoi9('etiquetteBordereau', { quoi: 'poser', choix: F.choix, mots: F.mots }, (r) => {
+      if (!r) { F.enVol = false; F.erreur = TU('et_ko'); poserEtq9(); return; }
+      etq9 = Object.assign({}, etq9 || {}, { choix: r.choix, mots: r.mots, vu: true, vrmPermis: r.vrmPermis });
+      const fin = () => { const l = F.attente; etqF9 = null; poserEtq9(); if (l.length) imprimerTout9(l); else rendre(); };
+      // SON interrupteur dans la feuille, puis « Enregistrer » : c'est SA confirmation.
+      if (F.auto != null && F.auto !== F.autoAvant) bmEnvoyer('bordereau', F.auto, true, (x) => { if (x && x.ok) { fin(); return; } F.enVol = false; F.erreur = (x && x.raison) || TU('et_ko'); poserEtq9(); });
+      else fin();
+    });
+  }
+  function lireGb9() {
+    const u = String((listes && listes.compte && listes.compte.id) || ''); if (gb9Pour === u && gb9 !== null) return; gb9Pour = u; gb9 = false;
+    envoi9('gardeBordereau', { quoi: 'mots', langue: String(LANGUE_P() || 'fr').slice(0, 2) }, (r) => { gb9 = r || false; rendre(); });
+  }
+  const gbHtml9 = () => { if (!ET9()) return ''; lireGb9(); return `<style>${ET9().CSS}</style>${ET9().mots(gb9 || null, { TU, esc })}`; };
+  function gbPoser9(f) { if (!gb9) return; const R = gb9.reglage; f(R); bmBrouillon.bordereau = Object.assign({}, bmBrouillon.bordereau || {}, { garde: { coupees: R.coupees, plus: R.plus, moins: R.moins } }); bmEnvoyer('bordereau', bmLu('bordereau') ? bmLu('bordereau').actif === true : false, false, (r) => { if (!(r && r.ok)) { gb9 = null; rendre(); } }); }
+  function gesteGarde9(quoi, tx) {
+    if (impEnVol) return; impEnVol = true; impEtat = null; rendre();
+    envoi9('gardeBordereau', { quoi, tx, confirme: true }, (r, brut) => {
+      impEnVol = false; const refus = brut && Array.isArray(brut.refus) && brut.refus[0] ? brut.refus[0].raison : (brut && brut.raison) || TU('ra_ko');
+      if (quoi === 'forcer') impEtat = r && (r.acceptes || []).length ? { ton: '', texte: TU('gb_ok') } : { ton: 'ambre', texte: String(refus) };
+      else if (!r) impEtat = { ton: 'ambre', texte: TU('et_ko') };
+      chargerListes(true); rendre();
+    });
+  }
+  carte.addEventListener('click', (ev) => {
+    const c = ev.target && ev.target.closest ? ev.target.closest('[data-etq-ouvrir],[data-etq-fermer],[data-etq-choix],[data-etq-mots],[data-etq-auto],[data-etq-auto-page],[data-etq-mots-lien],[data-etq-ok],[data-gb-famille],[data-gb-moins],[data-gb-ote],[data-gb-remettre],[data-gb-forcer],[data-gb-rappeler]') : null; if (!c) return;
+    const a = (n) => c.getAttribute(n), a2 = (n) => c.hasAttribute(n);
+    ev.preventDefault(); ev.stopPropagation(); const F = etqF9;
+    if (a2('data-etq-ouvrir')) ouvrirEtq9([]);
+    else if (a2('data-etq-auto-page')) { if (autoBord9()) bmEnvoyer('bordereau', false, false); else ouvrirEtq9([], true); }
+    else if (a2('data-gb-forcer')) gesteGarde9('forcer', a('data-gb-forcer'));
+    else if (a2('data-gb-rappeler')) gesteGarde9('rappeler', a('data-gb-rappeler'));
+    else if (a2('data-gb-famille')) gbPoser9((R) => { const k = a('data-gb-famille'); gb9.ouverte = ''; R.coupees = R.coupees.includes(k) ? R.coupees.filter((x) => x !== k) : [...R.coupees, k]; });
+    else if (a2('data-gb-moins')) gbPoser9((R) => { const d = c.closest('[data-gb-f]'); gb9.ouverte = d ? d.getAttribute('data-gb-f') : ''; R.moins = [...R.moins, a('data-gb-moins')]; });
+    else if (a2('data-gb-ote')) gbPoser9((R) => { R.plus = R.plus.filter((x) => x !== a('data-gb-ote')); });
+    else if (a2('data-gb-remettre')) gbPoser9((R) => { R.coupees = []; R.plus = []; R.moins = []; });
+    else if (!F) return;
+    else if (a2('data-etq-ok')) enregistrerEtq9();
+    else if (a2('data-etq-mots-lien')) { etqF9 = null; poserEtq9(); autoOuvrir9('av-bordereau'); }
+    else { if (a2('data-etq-fermer')) etqF9 = null; else if (a2('data-etq-choix')) F.choix = a('data-etq-choix'); else if (a2('data-etq-mots')) F.mots = Math.min(F.bornes.max, Math.max(F.bornes.min, F.mots + Number(a('data-etq-mots')))); else if (a2('data-etq-auto')) F.auto = !F.auto; poserEtq9(); }
+  }, true);
+  carte.addEventListener('submit', (ev) => {
+    const f = ev.target && ev.target.closest ? ev.target.closest('[data-gb-form]') : null; if (!f) return; ev.preventDefault(); ev.stopPropagation();
+    const t = String(f.querySelector('[data-gb-champ]').value || '').replace(/\s+/g, ' ').trim().slice(0, 60); if (t.length >= 3) gbPoser9((R) => { if (!R.plus.includes(t)) R.plus = [...R.plus, t]; });
+  }, true);
   function refusAccueil9(capte) {
     const r = (capte || []).filter((x) => x.s === 'refus'); if (!r.length) return '';
     const S = ['pause', 'prudence', 'captcha', 'moderation', 'deconnecte'];
@@ -10082,7 +10178,8 @@ function vrmVerifVisible(sel) {
     try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'accueilChiffres' }, (r) => { void chrome.runtime.lastError; chiffres9 = r && r.ok ? r : null; if (['accueil', 'statistiques', 'abonnement', 'ventes'].includes(ongletListe)) rendre(); }); } catch (_) {}
   }
   carte.addEventListener('click', (ev) => {
-    const c = ev.target && ev.target.closest ? ev.target.closest('[data-mz-jours], [data-mz-auto-voir]') : null; if (!c) return; ev.stopPropagation();
+    const c = ev.target && ev.target.closest ? ev.target.closest('[data-mz-jours], [data-mz-auto-voir], [data-mz-conv]') : null; if (!c) return; ev.stopPropagation();
+    if (c.hasAttribute('data-mz-conv')) { convChoisie = c.getAttribute('data-mz-conv'); ongletListe = 'messages'; ranger({ vrmCarteOnglet: ongletListe }); chargerListes(false); rendre(); return; }
     if (c.hasAttribute('data-mz-jours')) { accJours9 = Number(c.getAttribute('data-mz-jours')) === 30 ? 30 : 7; ranger({ vrmAccueilJours: accJours9 }); rendre(); return; }
     autoOuvrir9(c.getAttribute('data-mz-auto-voir'));
   }, true);
@@ -10636,7 +10733,7 @@ function vrmVerifVisible(sel) {
     try {
       if (!of8Ouverte && !of8Page9 && ongletListe === 'abonnement' && carte.querySelector('[data-ab9]')) { of8Page9 = true; try { rendre(); } finally { of8Page9 = false; } }   // les mêmes gestes, sur la page Abonnement
       let v = carte.querySelector(':scope > .of8-voile');
-      if (!of8Ouverte) { if (v) v.remove(); return; }
+      if (!of8Ouverte) { if (v) { v.remove(); poserEtq9(); } return; }
       const foc = v && v.contains(ombre.activeElement) ? (ombre.activeElement.getAttribute('data-of8-code') !== null ? '[data-of8-code]' : null) : null;
       const code = v ? (v.querySelector('[data-of8-code]') || {}).value || '' : '';
       if (!v) {
@@ -10905,18 +11002,24 @@ function vrmVerifVisible(sel) {
   // (26 déc.) CE QU'UN ACHETEUR A DÉJÀ PRIS CHEZ LUI (Pro) : compté par le fond, par identifiants (transaction ⇒ son acheteur) sur les
   //    ventes PROUVÉES. Une personne sans vente prouvée n'est pas un acheteur ; pas lu ⇒ « — ».
   let ach9, ach9At = 0;
-  function chargerAch9() { if (!enPro9() || LISTES || Date.now() - ach9At < 120000) return; ach9At = Date.now(); try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'acheteursVue' }, (x) => { void chrome.runtime.lastError; ach9 = x && x.ok ? x : null; if (['ventes', 'messages'].includes(ongletListe)) rendre(); }); } catch (_) { ach9 = null; } }
+  function chargerAch9() { if (!enPro9() || LISTES || Date.now() - ach9At < 120000) return; ach9At = Date.now(); try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'acheteursVue' }, (x) => { void chrome.runtime.lastError; ach9 = x && x.ok ? x : null; if (['ventes', 'messages', 'accueil'].includes(ongletListe)) rendre(); }); } catch (_) { ach9 = null; } }
+  // L'Accueil (Pro) : les derniers ACHETEURS — vente prouvée ⇒ transaction ⇒ identifiant (`acheteursVue`), jamais quelqu'un qui n'a fait
+  //    qu'écrire. La conversation : la plus récente avec CET identifiant. Pas lu ⇒ null (« — »).
+  function acheteursAccueil9(max) {
+    chargerAch9(); if (!ach9 || !ach9.gens) return null;
+    const ms = (listes && listes.messages && listes.messages.liste) || [];
+    return Object.entries(ach9.gens).sort((a, b) => b[1].dernier - a[1].dernier).slice(0, max).map(([id, g]) => {
+      const m = ms.find((x) => String(x.acheteur || '') === id || (ach9.parConv || {})[x.conv] === id);
+      const conv = m ? String(m.conv) : Object.entries(ach9.parConv || {}).filter(([, o]) => o === id).map(([c]) => c).sort((a, b) => Number(b) - Number(a))[0] || '';
+      return { qui: g.pseudo || (m && m.qui) || '', photo: m ? m.avatar : '', nonlu: !!(m && m.nonlu), conv, ici: !!m, note: g.note ? `${Number(g.note.e).toLocaleString(LANGUE_P(), { maximumFractionDigits: 1 })} ★` : '' };
+    });
+  }
   function achHtml9(opp, sansNote) {   // `sansNote` : la conversation dit déjà la note, à sa place
     if (ach9 === undefined) return `<div class="ah9" data-acheteur9="lecture"><span>${esc(TU('ve9_historique'))}</span><b>…</b></div>`;
     const a = ach9 && opp ? ach9.gens[opp] : null; if (!ach9 || !opp) return `<div class="ah9" data-acheteur9="pas-su"><span>${esc(TU('ve9_historique'))}</span><b>—</b></div>`;
     if (!a) return `<div class="ah9" data-acheteur9="0"><span>${esc(TU(ach9.sansPersonne ? 'ah9_aucun_su' : 'ah9_aucun'))}</span></div>`;
     const c = (t, b) => `<div><span>${esc(t)}</span><b>${esc(b)}</b></div>`;
     return `<div class="ah9" data-acheteur9="${a.n}">${c(TU('ah9_achats'), (ach9.sansPersonne ? '≥ ' : '') + a.n)}${c(TU('ah9_total'), a.c == null ? '—' : (a.partiel ? '≥ ' : '') + eur9(a.c / 100))}${c(TU('ah9_dernier'), a.dernier ? jourCourt5(a.dernier) : '—')}${sansNote ? '' : c(TU('ah9_note'), a.note ? `${Number(a.note.e).toLocaleString(LANGUE_P(), { maximumFractionDigits: 1 })} ★ · ${a.note.n}` : '—')}${a.litiges ? c(TU('ah9_litiges'), String(a.litiges)) : ''}</div>`;
-  }
-  function acheteursCalc9(max) {
-    const msgs = listes && listes.messages && Array.isArray(listes.messages.liste) ? listes.messages.liste : null; if (!msgs) return null;
-    const vus = new Set();
-    return msgs.filter((m) => { const k = m.acheteur || m.qui; if (!k || vus.has(k)) return false; vus.add(k); return true; }).slice(0, max).map((m) => ({ qui: m.qui, photo: m.avatar, nonlu: m.nonlu, note: m.note && Number(m.note.note) > 0 ? `${Number(m.note.note).toLocaleString(LANGUE_P(), { maximumFractionDigits: 1 })} ★` : '' }));
   }
   function activiteHtml9() { return `<div data-activite9>${fileHtml()}${annulablesHtml6()}</div>`; }
   let compta9, compta9At = 0, comptaMois9 = '', sortir9 = false, sortirVol9 = false;
@@ -11535,7 +11638,7 @@ function vrmVerifVisible(sel) {
     rendreCarte();
     try { if (majVu8()) rendreCarte(); decorer8(); } catch (_) {}
     poserFeuilleUpsell6();
-    poserFeuilleOffres8(); retourOffres8();
+    poserFeuilleOffres8(); retourOffres8(); poserEtq9();
     try { lierLundi6(); lierBravoReglage6(); ileBravo6(etat); } catch (_) {}
     try { if (globalThis.VRM_ACCUEIL && ongletListe === 'accueil') globalThis.VRM_ACCUEIL.apres(contenu); } catch (_) {}
     if (CADRE) { if (!cadreDitPrete) { cadreDitPrete = true; direAuSite({ __vrmCarte: 'hauteur', h: Math.ceil(hote.getBoundingClientRect().height) + 6 }); direAuSite({ __vrmCarte: 'prete' }); } return; }
