@@ -84,4 +84,80 @@
     .ro-deux[data-ro-deux] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(296px, 348px); gap: 20px; align-items: start; }
     .ro-deux-vue, .ro-deux-file { min-width: 0; }
   }
+
+  /* ══ LES PAGES EN CADRES (Mes sites, Connexions, Brancher, À distance, Étiquetage, Parrainage) ══
+     Une grille de deux colonnes à l'ordinateur ; « Pourquoi ? » n'est plus un cadre mais un mot, en bas à gauche. */
+  .vrm-main:is([data-ecran="messites"], [data-ecran="connexions"], [data-ecran="extension"], [data-ecran="adistance"], [data-ecran="etiquetage"], [data-ecran="parrainage"]) .n-groupe-carte { border: 1px solid var(--rg-bord) !important; border-radius: 10px !important; background: var(--rg-carte) !important; box-shadow: none !important; }
+  .vrm-main:is([data-ecran="messites"], [data-ecran="connexions"], [data-ecran="extension"], [data-ecran="adistance"], [data-ecran="etiquetage"], [data-ecran="litiges"], [data-ecran="garage"]) :is(.n-page-contenu, .cnx-pourquoi, .n-groupe-carte, .etqv-plein, .sm-ar, .v4st-ar, .n-tc) > .n-pourquoi { width: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; justify-self: start; }
+  .vrm-main:is([data-ecran="messites"], [data-ecran="connexions"], [data-ecran="extension"], [data-ecran="adistance"], [data-ecran="etiquetage"], [data-ecran="litiges"], [data-ecran="garage"]) .n-pourquoi > summary { display: inline-flex !important; width: auto !important; gap: 6px !important; justify-content: flex-start !important; padding: 0 !important; min-height: 36px !important; font: 400 13px/20px var(--n-police) !important; color: var(--rg-t2) !important; }
+  .vrm-main .n-groupe-carte > .n-pourquoi.n-pourquoi.n-pourquoi { padding: 0 16px !important; border-top: 1px solid var(--rg-trait) !important; }
+  .vrm-main .n-groupe-carte > .n-pourquoi.n-pourquoi > .n-pourquoi-texte { padding: 0 0 14px !important; }
+  @media (min-width: 744px) {
+    .vrm-main:is([data-ecran="messites"], [data-ecran="connexions"], [data-ecran="extension"], [data-ecran="adistance"], [data-ecran="etiquetage"]) .n-page-contenu { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 20px !important; align-items: start !important; }
+    .vrm-main:is([data-ecran="messites"], [data-ecran="connexions"], [data-ecran="extension"], [data-ecran="adistance"], [data-ecran="etiquetage"]) .n-page-contenu > * { min-width: 0 !important; margin: 0 !important; }
+    .vrm-main:is([data-ecran="messites"], [data-ecran="connexions"], [data-ecran="extension"], [data-ecran="adistance"], [data-ecran="etiquetage"]) .n-page-contenu > :is(h1, .n-pourquoi, .cnx-pourquoi, details, .n-bouton-bloc) { grid-column: 1 / -1; }
+    .vrm-main:is([data-ecran="messites"], [data-ecran="connexions"], [data-ecran="extension"], [data-ecran="adistance"], [data-ecran="etiquetage"]) .n-page-contenu > h1 { margin: 0 -32px -4px !important; }
+  }
+
+  /* Mes sites : une tuile par site — sa marque en grand, son état, son geste toujours au même endroit. */
+  @media (min-width: 744px) {
+    .vrm-main[data-ecran="messites"] .n-page-contenu > .n-groupe { grid-column: 1 / -1; }
+    .vrm-main[data-ecran="messites"] .n-groupe-carte { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)) !important; gap: 16px !important; border: 0 !important; background: transparent !important; overflow: visible !important; border-radius: 0 !important; }
+    .vrm-main[data-ecran="messites"] .n-groupe-carte > .ms-rangee.ms-rangee, .vrm-main[data-ecran="messites"] .n-groupe-carte > .n-rangee.n-rangee { border: 1px solid var(--rg-bord) !important; border-radius: 10px !important; background: var(--rg-carte) !important; overflow: hidden !important; }
+    .vrm-main[data-ecran="messites"] .n-groupe-carte > .n-rangee > .n-rangee-corps { display: grid !important; grid-template: "marque etat" 48px "nom nom" 1fr "geste geste" 36px / 48px minmax(0, 1fr) !important; gap: 14px !important; width: 100% !important; min-height: 190px !important; padding: 16px !important; align-items: center !important; }
+    .vrm-main[data-ecran="messites"] .n-rangee .n-rangee-icone { grid-area: marque; width: 48px !important; height: 48px !important; }
+    .vrm-main[data-ecran="messites"] .n-rangee .ms-logo { width: 48px !important; height: 48px !important; border-radius: 10px !important; }
+    .vrm-main[data-ecran="messites"] .n-rangee .ms-logo > * { transform: scale(1.35); }
+    .vrm-main[data-ecran="messites"] .n-rangee .n-rangee-bloc { grid-area: nom; display: block !important; align-self: end; }
+    .vrm-main[data-ecran="messites"] .n-rangee .n-rangee-titre { display: block !important; font: 600 16px/24px var(--n-police) !important; }
+    .vrm-main[data-ecran="messites"] .n-rangee .n-rangee-sous-texte { font: 400 13px/20px var(--n-police) !important; }
+    .vrm-main[data-ecran="messites"] .n-rangee .n-rangee-valeurs { position: absolute !important; right: 16px; top: 28px; }
+    .vrm-main[data-ecran="messites"] .n-rangee .n-rangee-fin { grid-area: geste; justify-self: stretch; display: flex !important; align-items: center; justify-content: flex-end; }
+    .vrm-main[data-ecran="messites"] .n-rangee .ms-touche { flex: 1; display: flex !important; align-items: center; justify-content: center; height: 36px !important; border: 1px solid var(--rg-bord) !important; border-radius: 8px !important; background: transparent !important; font: 500 13.5px/20px var(--n-police) !important; color: var(--rg-t) !important; }
+  }
+
+  /* Litiges : ce qui attend, à gauche ; ce qui est lu, à droite ; les modèles dessous, en barres. */
+  @media (min-width: 744px) {
+    .vrm-main[data-ecran="litiges"] .vrm-lit { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px) !important; grid-auto-flow: dense; gap: 20px !important; align-items: start !important; }
+    .vrm-main[data-ecran="litiges"] .vrm-lit > * { grid-column: 1; min-width: 0; margin: 0 !important; }
+    .vrm-main[data-ecran="litiges"] .vrm-lit > .vrm-screen-head { grid-column: 1 / -1; margin: 0 -32px !important; }
+    .vrm-main[data-ecran="litiges"] .vrm-lit > .vrm-lit-sites { grid-column: 2; }
+  }
+  .vrm-main[data-ecran="litiges"] .vrm-lit > :is(.n-rlc, .vrm-lit-achats, .vrm-lit-sites, .vrm-lit-bi) { border: 1px solid var(--rg-bord) !important; border-radius: 10px !important; background: var(--rg-carte) !important; }
+  .vrm-main[data-ecran="litiges"] .vrm-lit-bi-barre { height: 6px !important; border-radius: 3px !important; background: var(--rg-pale) !important; }
+  .vrm-main[data-ecran="litiges"] .vrm-lit-bi-ligne :is(.vrm-lit-bi-nom, .vrm-lit-bi-val) { font: 500 13.5px/20px var(--n-police) !important; }
+
+  /* Étiquetage : les bordereaux à gauche, les réglages à droite. */
+  @media (min-width: 744px) {
+    .vrm-main[data-ecran="etiquetage"] .n-page-contenu > :is(.n-groupe, .etqv-plein) { grid-column: 1; }
+    .vrm-main[data-ecran="etiquetage"] .n-page-contenu { grid-auto-flow: dense; }
+    .vrm-main[data-ecran="etiquetage"] .n-page-contenu > .n-groupe:has(.etqv-champ) { grid-column: 2; grid-row: 2 / span 8; }
+    .vrm-main[data-ecran="etiquetage"] .n-rangee:has(> .n-rangee-pied .n-segmente) { display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; align-items: center !important; }
+    .vrm-main[data-ecran="etiquetage"] .n-rangee > .n-rangee-pied:has(.n-segmente) { padding: 0 16px 0 0 !important; margin: 0 !important; }
+  }
+  .vrm-main[data-ecran="etiquetage"] .n-segmente { border: 1px solid var(--rg-bord) !important; border-radius: 8px !important; background: transparent !important; padding: 2px !important; box-shadow: none !important; }
+  .vrm-main[data-ecran="etiquetage"] :is(.n-segmente-curseur, .n-segmente-choix) { border-radius: 6px !important; box-shadow: none !important; }
+  .vrm-main[data-ecran="etiquetage"] .etqv-champ { padding: 12px 16px !important; border-top: 1px solid var(--rg-trait); }
+  .vrm-main[data-ecran="etiquetage"] .etqv-champ input { box-sizing: border-box !important; width: 100% !important; min-height: 40px !important; margin: 0 !important; padding: 0 12px !important; border: 1px solid var(--rg-bord) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
+  .vrm-main[data-ecran="etiquetage"] .etqv-champ :is(.n-champ, .n-champ-cadre, label > span:has(input), label > div) { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+
+  /* Organisation : des onglets soulignés, des missions en rangées, le matériel à côté. */
+  .vrm-operations.vrm-operations.vrm-operations { background: transparent !important; padding: 0 !important; color: var(--rg-t) !important; font: 400 13.5px/20px var(--n-police) !important; }
+  .vrm-operations.vrm-operations .ops-entete { display: flex !important; align-items: center !important; min-height: 60px !important; margin: 0 0 4px !important; padding: 0 !important; }
+  .vrm-operations.vrm-operations .ops-entete :is(.ops-surtitre, p) { display: none !important; }
+  .vrm-operations.vrm-operations .ops-entete h2 { margin: 0 !important; font: 600 17px/24px var(--n-police) !important; letter-spacing: 0 !important; color: var(--rg-t) !important; }
+  .vrm-operations.vrm-operations .ops-onglets { display: flex !important; gap: 22px !important; margin: 0 0 16px !important; padding: 0 !important; border-bottom: 1px solid var(--rg-bord) !important; overflow-x: auto; scrollbar-width: none; }
+  .vrm-operations.vrm-operations .ops-onglets button { flex: none; min-height: 44px !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; font: 500 13.5px/20px var(--n-police) !important; color: var(--rg-t2) !important; }
+  .vrm-operations.vrm-operations .ops-onglets button[aria-current="page"] { color: var(--rg-t) !important; box-shadow: inset 0 -2px 0 var(--vrm-vif) !important; }
+  .vrm-operations.vrm-operations :is(.ops-actions, .ops-outils, .ops-carte, .ops-materiel) button { border: 1px solid var(--rg-bord) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; min-height: 36px !important; padding: 0 12px !important; font: 500 13px/20px var(--n-police) !important; color: var(--rg-t) !important; }
+  .vrm-operations.vrm-operations .ops-outils .ops-primaire { background: var(--rg-t) !important; border-color: var(--rg-t) !important; color: var(--rg-carte) !important; margin-left: auto !important; }
+  .vrm-operations.vrm-operations .ops-recherche input { min-height: 38px !important; padding: 0 12px !important; border: 1px solid var(--rg-bord) !important; border-radius: 8px !important; background: transparent !important; color: var(--rg-t) !important; font: 400 13.5px/20px var(--n-police) !important; }
+  .vrm-operations.vrm-operations :is(.ops-liste, .ops-materiel, .ops-synthese, .ops-vide, .ops-journal) { border: 1px solid var(--rg-bord) !important; border-radius: 10px !important; background: var(--rg-carte) !important; color: var(--rg-t) !important; }
+  .vrm-operations.vrm-operations .ops-liste:empty { display: none !important; }
+  .vrm-operations.vrm-operations .ops-table-head { background: transparent !important; border-bottom: 1px solid var(--rg-trait) !important; font: 400 12.5px/18px var(--n-police) !important; color: var(--rg-t2) !important; }
+  .vrm-operations.vrm-operations .ops-carte { background: transparent !important; border-color: var(--rg-trait) !important; }
+  .vrm-operations.vrm-operations .ops-carte h3 { font: 500 13.5px/20px var(--n-police) !important; color: var(--rg-t) !important; }
+  .vrm-operations.vrm-operations .ops-carte-tete p { font: 400 12.5px/18px var(--n-police) !important; color: var(--rg-t2) !important; }
+  .vrm-operations.vrm-operations .ops-statut { background: transparent !important; border: 1px solid var(--rg-bord) !important; border-radius: 6px !important; color: var(--rg-t) !important; font: 500 12.5px/18px var(--n-police) !important; }
+  @media (hover: none) { .vrm-operations.vrm-operations :is(.ops-actions, .ops-outils, .ops-carte, .ops-materiel) button { min-height: 44px !important; } }
 }

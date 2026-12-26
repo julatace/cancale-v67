@@ -24,6 +24,7 @@ import { lirePhotoNumero } from './lirePhoto.js';
 import { iaPermiseParOffre } from '../iaNavigateur.js';   // (23 déc.) LA porte de l'IA (`iaPermise`, plan-regle.js) — aucune liste ici
 import { etiquetagePermisIci, numerosVendeurRanges } from './numeroVendeurApp.js';
 import './etiquetage.css';
+import '../natif/refonte-onglets.css';   // (26 déc.) les onglets refaits
 
 // Bornes d'une visite : des photos lues localement (lent) et des modifications envoyées (dans les plafonds de l'extension).
 const PHOTOS_PAR_VISITE = 24, MODIFS_PAR_VISITE = 5;

@@ -2,11 +2,11 @@
 // REGARDER des écrans pendant qu'on dessine. Jamais livré, jamais une preuve de build : les bancs gardent `npm run build`.
 //   node scripts/bancs/outils/paquet-rapide.mjs <dossier> [port]      (avec un port : le sert aussi ; une requête sur /__refaire regroupe)
 import { build } from 'esbuild';
-import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync, rmSync, renameSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 const RACINE = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..');
-const [, , D, PORT] = process.argv; const DOS = path.resolve(D);
+const [, , D, PORT] = process.argv; const FINAL = path.resolve(D), DOS = FINAL + '.neuf';   // regroupé à côté, puis échangé : une page ouverte pendant ce temps garde l'ancien
 const polices = { '.woff2': 'file', '.woff': 'file', '.ttf': 'file', '.png': 'file', '.webp': 'file', '.jpg': 'file', '.svg': 'file', '.wasm': 'file', '.mp4': 'file' };
 const vite = {
   name: 'comme-vite', setup(b) {
@@ -29,11 +29,12 @@ const regrouper = () => encours || (encours = (async () => { const t = Date.now(
   await build({ absWorkingDir: RACINE, entryPoints: { index: 'src/main.jsx' }, bundle: true, splitting: true, format: 'esm', outdir: DOS + '/a', entryNames: '[name]', chunkNames: 'c/[name]-[hash]', assetNames: '[name]-[hash]', publicPath: '/a', jsx: 'automatic', target: 'es2022', loader: { ...polices, '.js': 'jsx' },
     define: { 'import.meta.env': '{"PROD":true,"DEV":false,"MODE":"production","BASE_URL":"/"}', 'process.env.NODE_ENV': '"production"', __BUILD__: JSON.stringify(new Date().toISOString()) }, minifySyntax: true, legalComments: 'none', logLevel: 'error', plugins: [vite] });
   writeFileSync(DOS + '/index.html', readFileSync(RACINE + '/index.html', 'utf8').replace('/src/main.jsx', '/a/index.js'));
+  const vieux = FINAL + '.vieux'; rmSync(vieux, { recursive: true, force: true }); if (existsSync(FINAL)) renameSync(FINAL, vieux); renameSync(DOS, FINAL); setTimeout(() => rmSync(vieux, { recursive: true, force: true }), 120000).unref();
   console.log('regroupé en', ((Date.now() - t) / 1000).toFixed(1), 's'); })().finally(() => { encours = null; }));
 await regrouper();
 if (PORT) { const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json' };
   http.createServer(async (q, r) => { let f = decodeURIComponent(q.url.split('?')[0]);
     if (f === '/__refaire') { try { await regrouper(); r.end('ok\n'); } catch (e) { r.writeHead(500); r.end(String(e.message).slice(0, 2000)); } return; }
     if (f === '/' || !path.extname(f)) f = '/index.html';
-    const p = [path.join(DOS, f), path.join(RACINE, 'public', f)].find((x) => existsSync(x) && statSync(x).isFile()); if (!p) { r.writeHead(404); return r.end(); }
+    const p = [path.join(FINAL, f), path.join(FINAL + '.vieux', f), path.join(RACINE, 'public', f)].find((x) => existsSync(x) && statSync(x).isFile()); if (!p) { r.writeHead(404); return r.end(); }
     r.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' }); r.end(readFileSync(p)); }).listen(Number(PORT), '127.0.0.1', () => console.log('servi sur', PORT)); }
