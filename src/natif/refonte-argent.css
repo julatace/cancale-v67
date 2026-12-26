@@ -638,7 +638,6 @@
   .vrm-main .vrm-statistiques-premium .vrm-cv-table thead th { font-size: 12px !important; line-height: 16px !important; overflow-wrap: normal !important; word-break: normal !important; hyphens: none !important; padding-left: 4px !important; letter-spacing: -.01em !important; }
   .vrm-main .vrm-statistiques-premium .vrm-cv-table { table-layout: auto !important; }
   .vrm-main .vrm-statistiques-premium .vrm-cv-table thead th { width: auto !important; }
-  .vrm-main .vrm-cv-nom > .vrm-marque-site { display: none !important; }
   .vrm-main .vrm-mp-saisir { min-height: 40px !important; padding: 0 !important; margin: 8px 0 0 !important; border-top: 1px solid var(--ro-filet) !important; border-radius: 0 !important; font: 500 13px/18px var(--n-police) !important; color: var(--ro-t) !important; }
   .vrm-main .vrm-statistiques-premium :is(.vrm-cr-titre, .vrm-cr-nom, .vrm-cr-item b) { font-size: 13.5px !important; line-height: 20px !important; }
   .vrm-main .vrm-statistiques-premium .vrm-rep-achats { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; padding: 14px 16px !important; }
@@ -715,6 +714,29 @@
   .vrm-main [data-profil-fiscal] > div:not(:first-child) { padding-left: 0 !important; padding-right: 0 !important; }
   .vrm-main [data-export-comptable-sous] { font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; }
   .vrm-main .vrm-fp-muet > .n-pourquoi > summary { margin: 0 !important; padding-left: 0 !important; }
+  .vrm-main .vrm-cv-nom > .vrm-marque-site { flex: none !important; margin: 0 !important; transform: scale(.8) !important; transform-origin: left center !important; margin-right: -4px !important; }
+  .vrm-main .argan-vide, .vrm-main .argan-vide > b { text-align: left !important; align-items: flex-start !important; justify-items: start !important; }
+  .vrm-main .vrm-ca-par-annee-pourquoi summary { justify-content: flex-start !important; text-align: left !important; }
+  .vrm-main .n-arg-seuils > .n-carte-tete { padding: 13px 16px !important; margin: 0 !important; height: auto !important; border-bottom: 1px solid var(--ro-filet) !important; }
+  .vrm-main .n-arg-seuils > .n-carte-corps > .n-rangee { margin: 0 !important; padding: 0 16px !important; min-height: 48px !important; }
+  .vrm-main .n-arg-seuils > .n-carte-corps { padding: 0 !important; margin: 0 !important; }
+  .vrm-main .n-v4a-haut .n-v4a-b-sorties, .vrm-main .n-v4a-haut .n-v4a-b-annulees { margin: 0 !important; }
+  .vrm-main [data-arg-partage-slot] > button { margin-right: 0 !important; width: 100% !important; padding: 0 16px !important; }
+  .vrm-main .vrm-surface > [data-compta-resultat] { padding: 0 !important; }
+  .vrm-main [data-compta-resultat] .vrm-display { letter-spacing: 0 !important; }
+  .vrm-main [data-compta-resultat] > div > div > .vrm-display, .vrm-main [data-compta-resultat] > div > .vrm-display { font: 600 22px/28px var(--n-police) !important; }
+  .vrm-main .n-v4-j-droite > :is(.n-v4-photos, .n-v4-photos-pied, .n-v4-lab-section) { flex: none !important; }
+  .vrm-main .vrm-stva { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; padding: 16px !important; margin: 16px 0 !important; }
+  .vrm-main .vrm-stva-titre { font: 600 14px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-stva-chiffre b { font: 600 22px/28px var(--n-police) !important; letter-spacing: 0 !important; }
+  .vrm-main .vrm-stva-chiffre small, .vrm-main .vrm-stva-calme { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .vrm-stva-anneau-plein { stroke: var(--ro-c1) !important; }
+  .vrm-main .vrm-stva-anneau-fond { stroke: var(--ro-3) !important; }
+  .vrm-main .vrm-stva-pourquoi > summary { padding-left: 0 !important; margin-left: 0 !important; }
+  .vrm-main .n-fd-reglage .n-pourquoi > summary, .vrm-main .vrm-cl-ca .n-pourquoi > summary { padding-left: 0 !important; margin-left: 0 !important; }
+  .vrm-main .vrm-ap-cout { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; padding: 12px 0 0 !important; }
+  .vrm-main .vrm-ap-cout > .n-segmente { margin: 0 16px !important; }
+  .vrm-main .vrm-ap-cout > :not(.n-segmente) { border: 0 !important; margin: 0 !important; }
   /* ── 10 · LES VOLETS OUVERTS (dépenses, porte-monnaie, trésorerie), « PRIX QUI MARCHE » ── */
   .vrm-main .vrm-attente-pret > [data-espace="argent"] { padding: 0 !important; }
   .vrm-main :is(.vrm-compta-repli, [data-espace="argent"]) :is(.vrm-set-groupe, .vrm-set-liste) { background: transparent !important; box-shadow: none !important; border-radius: 12px !important; }
@@ -911,6 +933,11 @@
   .vrm-main .os-cr-axes { height: auto !important; min-height: 0 !important; overflow: visible !important; }
   .vrm-main .os-cr-axes .n-segmente { flex-wrap: wrap !important; height: auto !important; max-width: 100% !important; overflow: visible !important; box-sizing: border-box !important; }
   .vrm-main .n-v4a-b-graphe[data-arg-graphe-rien] .n-v4a-gr-plot { background: transparent !important; }
+  .vrm-main .vrm-cl .vrm-cl-barre { background: color-mix(in srgb, var(--ro-c1) 55%, var(--ro-page)) !important; }
+  .vrm-main .vrm-cl .vrm-cl-col[data-max] .vrm-cl-barre { background: var(--ro-c1) !important; }
+  .vrm-main .vrm-cl .vrm-cl-val { white-space: nowrap !important; letter-spacing: -.2px !important; font: 500 10.5px/16px var(--n-police) !important; }
+  .vrm-main .vrm-cl .vrm-cl-ca, .vrm-main .vrm-cl .vrm-cl-meilleur { margin-left: 0 !important; padding-left: 0 !important; }
+  .vrm-main .n-sa .n-sa-barre > i { background: var(--ro-c2) !important; }
   @media (hover: hover) and (pointer: fine) {
     .vrm-main :is(.n-v4-ind-seg-c, .n-st2-choix-c, .argan-axe) { height: 30px !important; min-height: 30px !important; }
     .vrm-main:not(#ro) .n-v3-pilules[data-arg-pilules] [data-section] { height: 38px !important; min-height: 38px !important; }
