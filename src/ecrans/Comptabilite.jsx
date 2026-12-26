@@ -25167,6 +25167,20 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       blocs: [{ cle:'rangement', lib:'Rangée', val: fc.rangement }, { cle:'attention', lib:'Attention', val: attention.join(' · ') }],
       lien: fc.url ? { href: fc.url, texte: 'Voir l’annonce sur Vinted ↗' } : null }}/>;
   };
+  // (26 déc., refonte de l'ordinateur) UNE OFFRE = UNE LIGNE (Messages, vue « Offres ») : la même offre ouverte (tx + offre, §5), le même
+  // prix mini, le même plancher et LES MÊMES gestes que la carte du fil (`GestesOffreVinted`, la porte ; Accepter demande toujours).
+  const ligneOffreVinted=(c)=>{
+    const uid=String((c&&c._acc&&c._acc.vinted_user_id)||''), brut=c&&offresConv instanceof Map?offresConv.get(`${uid}_${c.id}`)||null:null;
+    const off=brut&&!offresConfirmees.current.has(cleOffreVinted(uid,brut))?offreOuverte(brut,uid,lectureOffres):null;
+    if(!off||off.tx==null||off.oid==null) return null;
+    const pc=paireDeConv(uid,c.id,null), itemF=off.item!=null?off.item:(pc?pc.item:null);
+    const minF=itemF!=null?Number(String((numeros[String(itemF)]||{}).min ?? '').replace(',','.')):NaN, mini=Number.isFinite(minF)&&minF>0?minF:null;
+    const contreMini=pc&&(pc.devise||'EUR')==='EUR'?contreOffreMini(off.prix,pc.prix,mini):null;
+    const compare=prixAnnoncePourOffre(listings.items,itemF,uid), affiche=compare!=null?compare:(pc&&pc.prix!=null&&(pc.devise||'EUR')==='EUR'?pc.prix:null);
+    return { affiche, mini, gestes:<GestesOffreVinted compte={uid} tx={off.tx} oid={off.oid} conv={c.id} prix={off.prix} contre={contreMini!=null&&contreMini>=1?contreMini:null}
+      plancher={itemF!=null&&(pc?.devise||'EUR')==='EUR'?plancherGardeApp(numeros[String(itemF)]||null,undefined,{prixC:pc&&Number(pc.prix)>0?Math.round(Number(pc.prix)*100):null,cle:'vinted:'+String(itemF)}):null}
+      affiche={affiche} item={itemF!=null?String(itemF):null}/> };
+  };
   // (24 nov., lot messages-pro) LA CARTE D'OFFRE DU FIL : la même offre (`offreDuFil` : tx + offer_request_id, §5), le
   // même prix mini (par l'item_id), le même plancher (`plancherDeItem`), les mêmes gestes (`GestesOffreVinted`, la porte) —
   // montrés en UNE carte posée dans le fil à la place de l'évènement de l'offre (comme Vinted), plus dans le pied qui
@@ -32524,7 +32538,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       {curSub==='messages' && filTous && <div style={{display:zoneMessages==='favoris'&&!(vintedHorsProfil && !accounts.length)?'none':'contents'}} data-msg-fils-hote="">
       <FilsTous pairesLues={resumesConv !== undefined} onFavoris={()=>setZoneMessages('favoris')} site={siteDeLEspace()}
         vinted={noAcc ? [] : convs.items==null ? (convs.error ? null : undefined) : (convs.items||[]).filter(c=>{ const u=String((c._acc&&c._acc.vinted_user_id)||''); return accountUids.has(u)&&!acctOffOf(c)&&!conversationRetiree(convRetirees,u,c); }).map(c=>{ const u=String(c._acc.vinted_user_id); const o=offresConv instanceof Map ? (offresConv.get(`${u}_${c.id}`) || null) : null; const oo=o&&offresConfirmees.current.has(cleOffreVinted(u,o))?null:offreOuverte(o,u,lectureOffres); const paire=paireDeConv(u, c.id, null); /* (16 nov., anti-arnaque) le dernier message du FIL capté, auteur PROUVÉ — la même règle que la liste Vinted (motifConv) */ const ex=extraitConversation(c, paire&&paire.r, paire&&paire.titre, normTitle); const dernier = ex.kind==='message' && ex.source==='fil' && !ex.vinted && (ex.de==='eux'||ex.de==='toi') ? { texte: ex.texte, deMoi: ex.de==='toi' } : null; return { c, paire, compte: accName(c._acc), offre: oo, dernier }; })}
-        compteOnglet={compteConnecte}
+        compteOnglet={compteConnecte} ligneOffre={ligneOffreVinted}
         vintedOuvert={openConv ? String(openConv.acc?.vinted_user_id||'')+':'+String(openConv.convId) : ''}
         ouvrirVinted={(c)=>openConversation(c)} fermerVinted={()=>setOpenConv(null)} rendreVinted={()=>rendreConversation()}
         lireVinted={async (c)=>{ const r=await fetchVintedConversationDetail(c._acc,c.id); if(!r||!r.ok) return null; return normalizeConversationMessages(r.conversation).filter(m=>m.kind==='message'||m.kind==='offer').map(m=>({ t: m.kind==='offer' ? `Offre ${String(m.offre&&m.offre.montant||'').replace('.',',')} €${m.offre&&m.offre.statut?' · '+m.offre.statut:''}` : m.body, at: m.ts, deMoi: m.kind==='message' ? m.mine===true : (m.offre&&m.offre.sens==='envoyee'?true:m.offre&&m.offre.sens==='recue'?false:null) })); }}/>

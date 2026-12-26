@@ -8,9 +8,12 @@
   .vrm-main[data-ecran="messages"] .vrm-tache-tete { margin-bottom: 0 !important; }
   .vrm-main[data-ecran="messages"] :is(.v2-tete-suite:empty, .vrm-rc-ici) { margin: 0 !important; padding: 0 !important; min-height: 0 !important; }
   .vrm-main[data-ecran="messages"] .v2-tete-suite { margin: 0 !important; padding: 0 !important; height: auto !important; min-height: 0 !important; }
+  .vrm-main[data-ecran="messages"] .v2-tete-tache[data-tache-tete="messages"] { margin: 0 calc(-1 * var(--ro-marge)) !important; padding: 0 var(--ro-marge) !important; height: auto !important; min-height: 60px !important; border-bottom: 1px solid var(--ro-filet) !important; box-sizing: border-box !important; display: flex !important; flex-wrap: wrap !important; align-items: center !important; }
+  .vrm-main[data-ecran="messages"] .v2-titre-ligne { height: 59px !important; min-height: 59px !important; padding: 0 !important; margin: 0 !important; display: flex !important; align-items: center !important; }
+  .vrm-main[data-ecran="messages"] [data-msg-kops-ordi] { margin: 0 !important; }
   .vrm-main[data-ecran="messages"] .vrm-market-space, .vrm-main[data-ecran="messages"] .vrm-market-space > div { padding: 0 !important; margin: 0 !important; }
   /* « Conversations · Favoris » : dans la ligne du titre, deux mots soulignés. */
-  .vrm-main .v2m-tete[data-msg-zone-tous] { position: absolute !important; top: 0 !important; left: 176px !important; width: auto !important; height: 60px !important; margin: 0 !important; padding: 0 !important; z-index: 6 !important; }
+  .vrm-main .v2m-tete[data-msg-zone-tous] { position: absolute !important; top: 0 !important; left: 118px !important; width: auto !important; height: 60px !important; margin: 0 !important; padding: 0 !important; z-index: 6 !important; }
   .vrm-main .vms-seg { display: flex !important; gap: 20px !important; width: auto !important; max-width: none !important; height: 60px !important; padding: 0 !important; margin: 0 !important; background: transparent !important; border: 0 !important; }
   .vrm-main .vms-tuile { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; height: 60px !important; padding: 0 !important; background: transparent !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; box-shadow: none !important; color: var(--ro-t2) !important; font: 500 13.5px/20px var(--n-police) !important; }
   .vrm-main .vms-tuile :is(.vms-lib, .vms-n) { font: inherit !important; color: inherit !important; }
@@ -28,7 +31,7 @@
   .vrm-main .vrm-barre-haut:has(.n-msg-statut-pastille) ~ .vrm-attente .n-fsc-colle { right: calc(var(--vrm-ile, 60px) + 260px) !important; }
   @media (min-width: 1760px) { .vrm-main .vrm-barre-haut:has(.n-msg-statut-pastille) ~ .vrm-attente .n-fsc-colle { right: calc(var(--vrm-ile, 60px) + 450px) !important; } }
 
-  .vrm-main .vrm-message-workspace { margin: 0 calc(-1 * var(--ro-marge)) !important; width: auto !important; max-width: none !important; height: calc(100dvh - 60px) !important; min-height: 0 !important; max-height: none !important; display: flex !important; gap: 0 !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; overflow: hidden !important; }
+  .vrm-main .vrm-message-workspace { margin: 0 calc(-1 * var(--ro-marge)) !important; width: auto !important; max-width: none !important; height: calc(var(--vrm-msg-h, calc(100dvh - 76px)) + 16px) !important; min-height: 0 !important; max-height: none !important; display: flex !important; grid-template-columns: none !important; gap: 0 !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; overflow: hidden !important; }
   .vrm-main .vrm-message-workspace > .vrm-inbox-column { flex: 0 0 380px !important; width: 380px !important; max-width: none !important; min-width: 0 !important; height: 100% !important; padding: 0 !important; margin: 0 !important; background: transparent !important; border: 0 !important; border-right: 1px solid var(--ro-filet) !important; border-radius: 0 !important; box-shadow: none !important; }
   .vrm-main .vrm-message-workspace > .vrm-chat-column { flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; height: 100% !important; margin: 0 !important; padding: 0 !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
   @media (max-width: 1100px) { .vrm-main .vrm-message-workspace > .vrm-inbox-column { flex-basis: 320px !important; width: 320px !important; } }
@@ -83,6 +86,33 @@
   .vrm-main .vrm-kr .vrm-kr-plaque small { font: inherit !important; color: var(--ro-t3) !important; }
   .vrm-main .vrm-ms-rien { padding: 24px 16px !important; color: var(--ro-t2) !important; font: 400 13.5px/20px var(--n-police) !important; text-align: center !important; }
 
+  /* La vue « Offres », rien d’ouvert : un tableau pleine largeur, une offre = une ligne, ses gestes à droite. */
+  .vrm-main .vrm-message-workspace[data-offres-table] > .vrm-inbox-column { flex: 1 1 auto !important; width: auto !important; border-right: 0 !important; }
+  .vrm-main .vrm-message-workspace[data-offres-table] > .vrm-chat-column { display: none !important; }
+  .vrm-main [data-offres-table] :is(.vrm-ms-tete-liste, .vg-ms-vues, .vg-ms-groupe-h) { padding-inline: 32px !important; }
+  .vrm-main [data-offres-table] .vrm-ms-tete-liste { max-width: 484px !important; box-sizing: border-box !important; }
+  .vrm-main [data-offres-table] .vg-ms-vues .n-segmente { max-width: 420px !important; }
+  .vrm-main .vrm-ofl { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 16px; align-items: center; min-height: 64px; padding: 0 32px; border-bottom: 1px solid var(--ro-filet); }
+  .vrm-main .vrm-ofl:not(.vrm-ofl-tete):hover { background: var(--ro-1); }
+  .vrm-main .vrm-ofl .vrm-ofl-corps { display: grid !important; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) 96px 84px 60px !important; gap: 14px !important; align-items: center !important; width: 100% !important; min-width: 0 !important; min-height: 60px !important; padding: 8px 0 !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; text-align: left !important; }
+  .vrm-main .vrm-ofl-corps::before, .vrm-main .vrm-ofl-corps::after { display: none !important; }
+  .vrm-main .vrm-ofl.vrm-ofl-tete, .vrm-main .vrm-ofl.vrm-ofl-tete .vrm-ofl-corps { min-height: 36px !important; padding-block: 0 !important; }
+  .vrm-main .vrm-ofl-tete .vrm-ofl-corps > span { font: 500 12.5px/16px var(--n-police); color: var(--ro-t3); }
+  .vrm-main .vrm-ofl-tete .vrm-ofl-corps > span:nth-child(n + 3) { text-align: right; }
+  .vrm-main .vrm-ofl-art { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .vrm-main .vrm-ofl-art .vrm-ofl-ph { width: 44px !important; height: 44px !important; flex: 0 0 44px !important; border-radius: 7px !important; overflow: hidden; }
+  .vrm-main :is(.vrm-ofl-art-t, .vrm-ofl-qui) { display: grid; gap: 2px; min-width: 0; }
+  .vrm-main :is(.vrm-ofl-art-t, .vrm-ofl-qui) > b { font: 500 13.5px/19px var(--n-police); color: var(--ro-t); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vrm-main .is-nonlu .vrm-ofl-qui > b { font-weight: 600; }
+  .vrm-main :is(.vrm-ofl-art-t, .vrm-ofl-qui) > small { display: flex; align-items: center; gap: 8px; min-height: 18px; font: 400 12.5px/17px var(--n-police); color: var(--ro-t3); white-space: nowrap; }
+  .vrm-main .vrm-ofl-num { border: 1px solid var(--ro-filet-2); border-radius: 5px; padding: 0 6px; font: 600 11.5px/18px var(--n-police); color: var(--ro-t); }
+  .vrm-main .vrm-ofl-n { text-align: right; font: 400 13.5px/20px var(--n-police); font-variant-numeric: tabular-nums; color: var(--ro-t2); white-space: nowrap; }
+  .vrm-main .vrm-ofl-n.vrm-ofl-offre { font-weight: 600; color: var(--ro-t); }
+  .vrm-main .vrm-ofl-gestes { min-width: 0; display: flex; justify-content: flex-end; }
+  .vrm-main .vrm-ofl-gestes .vrm-mp-gestes { width: 100% !important; display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; align-items: center !important; margin: 0 !important; padding: 10px 0 !important; }
+  .vrm-main .vrm-ofl-gestes :is(.vrm-mp-offre-raison) { margin: 0 !important; font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
+  @media (max-width: 1360px) { .vrm-main .vrm-ofl { grid-template-columns: minmax(0, 1fr) 350px; gap: 12px; } .vrm-main .vrm-ofl .vrm-ofl-corps { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) 84px 72px 48px !important; gap: 10px !important; } }
+
   /* Le fil : sa tête, l’article, les bulles, la réponse. */
   .vrm-main .vrm-chat-overlay.vrm-chat-inline, .vrm-main .vrm-chat-inline .vrm-chat-panel { position: relative !important; inset: auto !important; width: 100% !important; max-width: none !important; height: 100% !important; max-height: none !important; margin: 0 !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
   .vrm-main .vrm-chat-head { height: 56px !important; min-height: 56px !important; padding: 0 12px 0 20px !important; background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; align-items: center !important; }
@@ -105,6 +135,7 @@
   .vrm-main .vrm-chat-paire-l .vrm-chat-paire-prix { color: var(--ro-t) !important; font-weight: 500 !important; }
   .vrm-main .vrm-num { background: transparent !important; color: var(--ro-t) !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 5px !important; box-shadow: none !important; font: 600 12px/20px var(--n-police) !important; padding: 0 6px !important; height: 22px !important; }
   .vrm-main .vrm-num :is(span) { font: inherit !important; color: inherit !important; }
+  .vrm-main :is(.vrm-num, .vrm-num span, .vrm-kr-plaque) { text-shadow: none !important; -webkit-text-stroke: 0 !important; letter-spacing: 0 !important; }
   .vrm-main .vrm-num:is(.vrm-num-double, .is-double, [data-num-double]) { border-color: var(--n-rouge, #E5484D) !important; color: var(--n-rouge, #E5484D) !important; }
   .vrm-main .vrm-chat-history { padding: 18px 20px !important; background: transparent !important; scrollbar-width: thin; scrollbar-color: var(--ro-filet-2) transparent; }
   .vrm-main .vrm-chat-jour { background: transparent !important; border: 0 !important; color: var(--ro-t3) !important; font: 400 12px/16px var(--n-police) !important; }
@@ -125,7 +156,7 @@
   .vrm-main .vrm-chat-offre-actions .vrm-mp-gestes { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; align-items: center !important; }
   .vrm-main .vrm-mp-gestes > * { grid-column: 1 / -1; }
   .vrm-main .vrm-mp-gestes > .vrm-mp-gestes-l { display: contents !important; }
-  .vrm-main .vrm-mp-gestes-l > * { width: 100% !important; margin: 0 !important; }
+  .vrm-main .vrm-mp-gestes-l > * { width: 100% !important; margin: 0 !important; grid-column: auto !important; }
   .vrm-main .vrm-mp-gestes-l > :has(.vrm-mp-accepter) { order: 1; }
   .vrm-main .vrm-mp-gestes-l > :has(.vrm-mp-refuser) { order: 3; }
   .vrm-main .vrm-mp-gestes > .vrm-mp-contre-autre:not(:has(input)) { grid-column: auto !important; order: 2; margin: 0 !important; width: 100% !important; }
@@ -144,8 +175,8 @@
   /* ══ 2 · FAVORIS ET OFFRES — des cadres, une ligne par personne ══ */
   .vrm-main .vrm-fav-tous { padding: 20px 0 80px !important; }
   .vrm-main :is(.vfp, .vmf) { max-width: none !important; width: auto !important; margin: 0 !important; padding: 0 !important; }
-  .vrm-main .vfp-sous-tete { display: flex !important; align-items: center !important; flex-wrap: wrap !important; gap: 10px 16px !important; padding: 10px 12px 10px 16px !important; margin: 0 0 16px !important; min-height: 56px !important; height: auto !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; background: transparent !important; box-sizing: border-box !important; }
-  .vrm-main .vfp-sous-tete > .vfp-tete { width: auto !important; flex: 1 1 auto !important; gap: 14px !important; margin: 0 !important; padding: 0 !important; }
+  .vrm-main .vfp-sous-tete { display: flex !important; flex-direction: row !important; justify-content: space-between !important; align-items: center !important; flex-wrap: wrap !important; gap: 10px 16px !important; padding: 10px 12px 10px 16px !important; margin: 0 0 16px !important; min-height: 56px !important; height: auto !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; background: transparent !important; box-sizing: border-box !important; }
+  .vrm-main .vfp-sous-tete > .vfp-tete { width: auto !important; flex: 1 1 auto !important; justify-content: flex-start !important; gap: 14px !important; margin: 0 !important; padding: 0 !important; }
   .vrm-main .vfp-sous-tete > .vfp-actions { width: auto !important; margin: 0 !important; padding: 0 !important; gap: 8px !important; justify-content: flex-end !important; }
   .vrm-main .vfp-pilule { background: transparent !important; border: 0 !important; padding: 0 !important; height: auto !important; color: var(--ro-t2) !important; font: 400 13px/18px var(--n-police) !important; box-shadow: none !important; }
   .vrm-main .vfp-pilule.vfp-compteur { color: var(--ro-t) !important; font: 600 13.5px/20px var(--n-police) !important; }
@@ -160,7 +191,7 @@
   .vrm-main :is(.vmf-tout, .vmf-tout-voir) { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; padding: 0 12px !important; color: var(--ro-t) !important; font: 500 13px/18px var(--n-police) !important; text-decoration: none !important; background: transparent !important; }
   .vrm-main :is(.vmf-tout, .vmf-tout-voir):hover { background: var(--ro-2) !important; }
   .vrm-main .vmf-groupe { margin: 0 0 20px !important; padding: 0 !important; background: transparent !important; border: 1px solid var(--ro-filet) !important; border-top: 0 !important; border-radius: 0 0 12px 12px !important; box-shadow: none !important; overflow: hidden !important; }
-  .vrm-main .vmf-rangee { min-height: 60px !important; padding: 8px 16px !important; gap: 12px !important; align-items: center !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; }
+  .vrm-main .vmf-rangee { display: grid !important; grid-template-columns: 16px 44px minmax(0, 1fr) 110px !important; min-height: 60px !important; padding: 8px 16px !important; gap: 12px !important; align-items: center !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; }
   .vrm-main .vmf-entree + .vmf-entree { border-top: 1px solid var(--ro-filet) !important; }
   .vrm-main .vmf-rangee:hover { background: var(--ro-1) !important; }
   .vrm-main .vmf-rangee.is-coche { background: var(--ro-2) !important; }
@@ -175,6 +206,10 @@
   .vrm-main .vmf-rangee .vmf-prix { grid-column: 4; grid-row: 1; text-align: right; font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; font-variant-numeric: tabular-nums; margin: 0 !important; }
   .vrm-main .vmf-rangee .vmf-quand, .vrm-main .vmf-rangee .vmf-quand * { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
   .vrm-main .vmf-rangee .vmf-quand { grid-column: 5; grid-row: 1; text-align: right; margin: 0 !important; }
+  .vrm-main .vmf-rangee > :is(.vmf-case, .vmf-case-place) { grid-column: 1; grid-row: 1; }
+  .vrm-main .vmf-rangee > .n-vignette { grid-column: 2; grid-row: 1; }
+  .vrm-main .vmf-rangee > .vmf-texte { grid-column: 3; grid-row: 1; }
+  .vrm-main .vmf-rangee > .vmf-tag { grid-column: 4; grid-row: 1; }
   .vrm-main .vmf-tag { flex: 0 0 110px !important; background: transparent !important; border: 0 !important; padding: 0 !important; height: auto !important; text-align: left !important; justify-content: flex-start !important; color: var(--ro-t2) !important; font: 500 13px/18px var(--n-police) !important; display: inline-flex !important; align-items: center !important; gap: 7px !important; }
   .vrm-main .vmf-tag::before { content: ""; width: 6px; height: 6px; border-radius: 9px; background: var(--ro-t3); flex: none; }
   .vrm-main .vmf-tag.vmf-ton-teal::before { background: var(--n-teal, #2DD4BF); }
@@ -184,8 +219,9 @@
   .vrm-main .vmf-barre .vmf-barre-sel { font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t2) !important; }
 
   /* ══ 3 · AUTOMATISATIONS — la liste à gauche, la fiche à droite ══ */
-  .vrm-main .n-page-contenu[data-ecran-automatismes] { display: grid !important; grid-template-columns: minmax(340px, 420px) minmax(0, 1fr) !important; grid-template-rows: 60px minmax(0, 1fr) !important; height: 100dvh !important; margin: 0 calc(-1 * var(--ro-marge)) -80px !important; padding: 0 !important; overflow: hidden !important; }
-  .vrm-main .n-page-contenu[data-ecran-automatismes] > h1 { grid-column: 1 / -1 !important; margin: 0 !important; }
+  .vrm-main .n-page-contenu[data-ecran-automatismes] { display: grid !important; grid-template-columns: minmax(340px, 420px) minmax(0, 1fr) !important; grid-template-rows: minmax(0, 1fr) !important; height: calc(100dvh - 60px) !important; margin: 0 calc(-1 * var(--ro-marge)) !important; padding: 0 !important; overflow: hidden !important; }
+  .vrm-main[data-ecran="automatisations"] { padding-bottom: 0 !important; }
+  .vrm-main[data-ecran="automatisations"] h1.n-grand-titre { margin-bottom: 0 !important; }
   .vrm-main .n-auto-colonne { grid-column: 1; min-height: 0; overflow: auto !important; max-width: none !important; width: auto !important; margin: 0 !important; padding: 0 0 24px !important; border-right: 1px solid var(--ro-filet) !important; display: flex !important; flex-direction: column !important; scrollbar-width: thin; scrollbar-color: var(--ro-filet-2) transparent; }
   .vrm-main .n-auto-colonne > :is(.n-auto-protection, [data-auto-journal]) { order: 2; }
   .vrm-main .n-auto-colonne > :is([data-auto-pourquoi], .n-auto-geste) { order: 3; }
@@ -216,12 +252,152 @@
   .vrm-main .n-auto-volet-pied { flex: none; display: flex; justify-content: flex-end; gap: 8px; padding: 12px 32px; border-top: 1px solid var(--ro-filet); }
   .vrm-main .n-auto-volet-pied .n-bouton-bloc, .vrm-main .n-auto-volet-pied .n-bouton { width: auto !important; }
 
+  /* ══ 4 · L’ESPACE EBAY ══ */
+  .vrm-main .vrm-tache[data-tache-site="ebay"] :is(.vrm-market-space, .vrm-ebay-panneau, .vrm-ebay-annonces, .vrm-pf-resume, .vrm-liae-gouttiere, .vrm-tache-filtres) { padding: 0 !important; margin-inline: 0 !important; max-width: none !important; background: transparent !important; }
+  .vrm-main .vrm-tache[data-tache-site="ebay"]:not([data-natif]) > .v2-tete-tache { padding: 0 !important; margin: 0 !important; min-height: 0 !important; }
+  .vrm-main .vrm-tache[data-tache-site="ebay"] [data-ann-titre-ligne] { position: absolute !important; top: 0 !important; right: calc(var(--vrm-ile, 60px) + 30px) !important; left: auto !important; width: auto !important; height: 60px !important; padding: 0 !important; margin: 0 !important; display: flex !important; align-items: center !important; z-index: 6; }
+  /* Les parties (Annonces · Trafic · Promotion…) : des mots soulignés sur un filet. */
+  .vrm-main .vrm-tache-sous[data-tache-sous$=".ebay"] { margin: 0 0 16px !important; padding: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; }
+  .vrm-main .vrm-tache-sous[data-tache-sous$=".ebay"] :is(.vrm-seg-cadre, .vrm-seg, .n-segmente, .sb-segment, nav, [role="tablist"]) { display: flex !important; flex-wrap: nowrap !important; gap: 22px !important; width: auto !important; padding: 0 !important; margin: 0 !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+  .vrm-main .vrm-tache-sous[data-tache-sous$=".ebay"] button { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; height: 38px !important; min-height: 38px !important; padding: 0 !important; margin: 0 0 -1px !important; background: transparent !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; box-shadow: none !important; color: var(--ro-t2) !important; font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-main .vrm-tache-sous[data-tache-sous$=".ebay"] button:is([aria-pressed="true"], [aria-selected="true"], [aria-current], .is-actif) { color: var(--ro-t) !important; border-bottom-color: var(--ro-t) !important; }
+  .vrm-main .vrm-tache-sous[data-tache-sous$=".ebay"] button::before, .vrm-main .vrm-tache-sous[data-tache-sous$=".ebay"] button::after { display: none !important; }
+
+  /* Annonces : le montant, les lignes à faire, la recherche, la liste. */
+  .vrm-main .vrm-pf-resume .vrm-ui-bande { display: flex !important; width: auto !important; margin: 0 0 12px !important; padding: 0 !important; background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; }
+  .vrm-main .vrm-pf-resume .vrm-ui-bande-item { flex: 1 1 0 !important; display: flex !important; flex-direction: column-reverse !important; align-items: flex-start !important; gap: 4px !important; padding: 12px 16px !important; margin: 0 !important; }
+  .vrm-main .vrm-pf-resume .vrm-ui-bande-n { font: 600 20px/25px var(--n-police) !important; letter-spacing: -.02em !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-pf-resume .vrm-ui-bande-l { font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main :is(.n-liae, .vrm-ebay-annonces > .vrm-ui-afaire) { width: 100% !important; margin: 0 0 12px !important; background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; box-sizing: border-box !important; }
+  .vrm-main :is(.n-liae > .n-liae-ligne, .vrm-ebay-annonces > .vrm-ui-afaire) { min-height: 48px !important; padding: 0 16px !important; background: transparent !important; border-radius: 12px !important; font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .n-liae > .n-liae-ligne { border: 0 !important; margin: 0 !important; width: 100% !important; }
+  .vrm-main :is(.n-liae-texte, .vrm-ui-afaire-mots, .vrm-ui-afaire-n) { font: inherit !important; }
+  .vrm-main :is(.n-liae > .n-liae-ligne, .vrm-ebay-annonces > .vrm-ui-afaire):hover { background: var(--ro-1) !important; }
+  .vrm-main :is(.n-liae-point, .vrm-ui-afaire-point) { width: 6px !important; height: 6px !important; background: var(--ro-t) !important; }
+  .vrm-main .vrm-ebay-outils { padding: 0 !important; margin: 0 0 12px !important; gap: 0 !important; background: var(--ro-page) !important; border: 0 !important; box-shadow: none !important; position: static !important; }
+  .vrm-main .vrm-ebay-recherche-ligne { padding: 0 !important; margin: 0 0 8px !important; gap: 8px !important; background: transparent !important; border: 0 !important; }
+  .vrm-main .vrm-ebay-recherche-ligne > .vrm-ui-outils-champ { flex: 1 1 auto !important; width: auto !important; max-width: 420px !important; margin-right: auto !important; }
+  .vrm-main .vrm-ebay-recherche-ligne :is(.vrm-icon-control, .n-bouton-icone-seule, button[data-poster]) { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t2) !important; }
+  .vrm-main .vrm-ebay-recherche-ligne .vrm-ic-tuile { background: transparent !important; border: 0 !important; box-shadow: none !important; color: inherit !important; }
+  .vrm-main .vrm-ebay-recherche-ligne :is(.vrm-icon-control, .n-bouton-icone-seule, button[data-poster]):hover { background: var(--ro-2) !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-ebay-outils .vrm-ui-filtres { display: flex !important; gap: 22px !important; width: auto !important; height: auto !important; padding: 0 !important; margin: 0 !important; background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; border-radius: 0 !important; box-shadow: none !important; }
+  .vrm-main .vrm-ebay-outils .vrm-ui-filtre { height: 38px !important; min-height: 38px !important; padding: 0 !important; margin: 0 0 -1px !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t2) !important; transform: none !important; }
+  .vrm-main .vrm-ebay-outils .vrm-ui-filtre::before, .vrm-main .vrm-ebay-outils .vrm-ui-filtre::after { display: none !important; }
+  .vrm-main .vrm-ebay-outils .vrm-ui-filtre[aria-pressed="true"] { color: var(--ro-t) !important; border-bottom-color: var(--ro-t) !important; }
+  .vrm-main .vrm-ebay-outils .vrm-ui-filtre-n { font: 400 12px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .vrm-ebay-liste { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; overflow: visible !important; }
+  .vrm-main .vrm-ebay-liste .vrm-eb-carte, .vrm-main .vrm-ebay-liste .vrm-eb-tete { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; margin: 0 !important; }
+  .vrm-main .vrm-ebay-liste [data-ebay-annonce] { border-bottom: 1px solid var(--ro-filet) !important; }
+  .vrm-main .vrm-ebay-liste [data-ebay-annonce]:hover { background: var(--ro-1) !important; }
+  .vrm-main .vrm-ebay-liste .vrm-eb-tete { min-height: 60px !important; padding: 8px 4px !important; align-items: center !important; box-sizing: border-box !important; }
+  .vrm-main .vrm-ebay-liste .vrm-eb-tete::after, .vrm-main .vrm-ebay-liste .vrm-eb-carte::after { display: none !important; }
+  .vrm-main .vrm-ebay-liste .vrm-eb-ouvrir { padding: 0 !important; min-height: 44px !important; }
+  .vrm-main .vrm-ebay-liste .vrm-eb-ouvrir > span:first-child:not(.vrm-eb-texte) { width: 44px !important; height: 44px !important; border-radius: 7px !important; }
+  .vrm-main .vrm-ebay-liste .vrm-eb-titre { font: 500 13.5px/19px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-ebay-liste .vrm-eb-meta, .vrm-main .vrm-ebay-liste .vrm-eb-etat { font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .vrm-ebay-liste .vrm-eb-droite { display: flex !important; flex-direction: row-reverse !important; align-items: center !important; gap: 16px !important; margin: 0 !important; }
+  .vrm-main .vrm-ebay-liste .vrm-eb-prix { min-width: 72px !important; text-align: right !important; font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; font-variant-numeric: tabular-nums; order: 2; }
+  .vrm-main .vrm-ebay-liste .vrm-eb-gestes { display: flex !important; justify-content: flex-end !important; gap: 8px !important; min-width: 128px !important; margin: 0 !important; order: 1; }
+
+  /* Offres : une ligne par offre, la contre-offre dessous. */
+  .vrm-main .vrm-ebay-panneau > [data-ebay-guides] { display: flex !important; margin: 0 0 12px !important; padding: 0 16px !important; min-height: 44px !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; }
+  .vrm-main .vrm-ebay-panneau > [data-ebay-guides] > span { flex: 1 1 auto !important; justify-content: space-between !important; font: 400 13.5px/20px var(--n-police) !important; }
+  .vrm-main .vrm-ebay-panneau > [data-ebay-guides] span { font-size: 13.5px !important; color: var(--ro-t2) !important; }
+  .vrm-main .vrm-ebay-panneau > [data-ebay-guides] button { font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; text-decoration: none !important; padding: 0 !important; }
+  .vrm-main .vrm-ebay-offers { display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; gap: 0 8px !important; margin: 0 !important; }
+  .vrm-main .vrm-ebay-offers > * { grid-column: 1 / -1; }
+  .vrm-main .vrm-ebay-offers > div:first-child { grid-column: 2 !important; grid-row: 1 !important; margin: 0 !important; }
+  .vrm-main .vrm-ebay-offers > .vrm-ebay-offer-toolbar { grid-column: 1 !important; grid-row: 1 !important; display: flex !important; gap: 8px !important; margin: 0 !important; padding: 0 !important; background: transparent !important; border: 0 !important; }
+  .vrm-main .vrm-ebay-offer-toolbar > input { max-width: 420px !important; margin-right: auto !important; }
+  .vrm-main .vrm-ebay-offers .sb-rond { border: 1px solid var(--ro-filet-2) !important; }
+  .vrm-main .vrm-ebay-results { margin: 14px 0 0 !important; padding: 12px 16px !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px 12px 0 0 !important; font: 600 14px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-ebay-results span { font: inherit !important; color: inherit !important; }
+  .vrm-main .vrm-ebay-offer-grid { display: block !important; margin: 0 !important; border: 1px solid var(--ro-filet) !important; border-top: 0 !important; border-radius: 0 0 12px 12px !important; }
+  .vrm-main .vrm-ebay-offer-card { display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto auto !important; gap: 0 8px !important; align-items: center !important; padding: 10px 16px !important; margin: 0 !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+  .vrm-main .vrm-ebay-offer-card + .vrm-ebay-offer-card { border-top: 1px solid var(--ro-filet) !important; }
+  .vrm-main .vrm-ebay-offer-card > * { grid-column: 1 / -1; margin: 8px 0 0 !important; }
+  .vrm-main .vrm-ebay-offer-card > .vrm-ebay-offer-heading { grid-column: 1 !important; grid-row: 1 !important; margin: 0 16px 0 0 !important; align-items: center !important; gap: 12px !important; }
+  .vrm-main .vrm-ebay-offer-card [data-ebay-offre-photo] { width: 44px !important; height: 44px !important; border-radius: 7px !important; }
+  .vrm-main .vrm-ebay-offer-card > .vrm-ebay-offer-actions { display: contents !important; }
+  .vrm-main .vrm-ebay-offer-actions > button { grid-row: 1 !important; margin: 0 !important; }
+  .vrm-main .vrm-ebay-offer-actions > button:first-child { grid-column: 2 !important; }
+  .vrm-main .vrm-ebay-offer-actions > button:last-child { grid-column: 4 !important; }
+  .vrm-main .vrm-ebay-offer-card > .vrm-ebay-counteroffer:not([open]) { grid-column: 3 !important; grid-row: 1 !important; margin: 0 !important; }
+  .vrm-main .vrm-ebay-offer-card > .vrm-ebay-counteroffer[open] { padding: 12px 0 4px !important; border-top: 1px solid var(--ro-filet) !important; margin-top: 12px !important; }
+  .vrm-main .vrm-ebay-counteroffer[open] > div { max-width: 560px !important; }
+  .vrm-main .vrm-ebay-counteroffer[open] > label { max-width: 560px !important; }
+  .vrm-main .vrm-ebay-offer-card b { font: 500 13.5px/19px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-ebay-offer-card :is(.vrm-ebay-offer-heading > div > div, p, label) { font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .vrm-ebay-offer-card b.vrm-display { font: 600 16px/22px var(--n-police) !important; font-variant-numeric: tabular-nums; }
+  .vrm-main .vrm-ebay-offer-actions > button { width: auto !important; min-width: 96px !important; justify-content: center !important; }
+  .vrm-main .vrm-ebay-offer-actions > button:first-child { background: var(--ro-t) !important; color: var(--ro-sur) !important; border-color: var(--ro-t) !important; font-weight: 600 !important; }
+  .vrm-main .vrm-ebay-counteroffer > summary { display: inline-flex !important; align-items: center !important; height: 36px !important; min-height: 36px !important; padding: 0 12px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; text-decoration: none !important; list-style: none !important; white-space: nowrap !important; }
+  .vrm-main .vrm-ebay-counteroffer > summary::after, .vrm-main .vrm-ebay-counteroffer > summary::marker { content: none !important; }
+  .vrm-main .vrm-ebay-counteroffer > summary:hover { background: var(--ro-2) !important; }
+  .vrm-main .vrm-ebay-offers > button.sb-touche { width: 100% !important; margin: 12px 0 0 !important; min-height: 48px !important; height: 48px !important; padding: 0 16px !important; text-align: left !important; justify-content: flex-start !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; }
+  .vrm-main .vrm-tache[data-tache-site="ebay"]:not([data-natif]) .vrm-market-space :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not(.n-switch), select, textarea), .vrm-main [data-messagerie-site="ebay"] :is(input, textarea, select) { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; font: 400 13.5px/20px var(--n-police) !important; box-sizing: border-box !important; }
+  .vrm-main .vrm-tache[data-tache-site="ebay"] .vrm-ui-outils-champ input { border: 0 !important; }
+  .vrm-main .vrm-tache[data-tache-site="ebay"] select option { background: var(--ro-menu); color: var(--ro-t); }
+
+  /* Retours et litiges, tâches, évaluations : chaque partie dans son cadre. */
+  .vrm-main .vrm-ebay-atraiter-tete { margin: 0 0 12px !important; }
+  .vrm-main .vrm-ebay-panneau > section { padding: 0 !important; margin: 0 !important; }
+  .vrm-main .vrm-ebay-panneau > section > .n-groupe { margin-inline: 0 !important; }
+  .vrm-main :is(.vrm-ebay-panneau > .vrm-ebay-tasks, .vrm-ebay-panneau > .vrm-ebay-evaluations) { display: flow-root !important; padding: 0 16px 16px !important; margin: 0 0 16px !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; background: transparent !important; }
+  .vrm-main .vrm-ebay-panneau :is(.vrm-ebay-tasks, .vrm-ebay-evaluations) h3 { font: 600 14px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-ebay-panneau :is(.vrm-ebay-tasks > .vrm-ebay-heading, .vrm-ebay-evaluations > div:first-child) { margin: 0 -16px 14px !important; padding: 0 16px !important; min-height: 48px !important; border-bottom: 1px solid var(--ro-filet) !important; }
+  .vrm-main .vrm-ebay-tasks > h3 { margin: 16px -16px 12px !important; padding: 14px 16px !important; border-block: 1px solid var(--ro-filet) !important; }
+  .vrm-main .vrm-ebay-panneau :is(.vrm-ebay-tasks, .vrm-ebay-evaluations) :is(p, summary) { font: 400 13px/19px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .vrm-ebay-task-filters { display: flex !important; gap: 22px !important; margin: 12px 0 0 !important; padding: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; background: transparent !important; }
+  .vrm-main .vrm-ebay-task-filters > button { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; height: 38px !important; min-height: 38px !important; padding: 0 !important; margin: 0 0 -1px !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t2) !important; font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-main .vrm-ebay-task-filters > button[aria-pressed="true"] { color: var(--ro-t) !important; border-bottom-color: var(--ro-t) !important; }
+  .vrm-main .vrm-ebay-task-filters .vrm-ebay-filter-count { font: 400 12px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+
+  /* Performances, Trafic, Argent, Tableau (.ebt) : des cadres, le titre dedans. */
+  .vrm-main .ebt { padding: 0 !important; margin: 0 !important; max-width: none !important; gap: 16px !important; }
+  .vrm-main .ebt-groupe { margin: 0 0 16px !important; padding: 0 !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; background: transparent !important; overflow: hidden !important; box-shadow: none !important; }
+  .vrm-main .ebt-groupe > .ebt-titre { display: flex !important; align-items: center !important; min-height: 48px !important; padding: 0 16px !important; margin: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; font: 600 14px/20px var(--n-police) !important; color: var(--ro-t) !important; text-transform: none !important; letter-spacing: 0 !important; }
+  .vrm-main .ebt-groupe > .ebt-titre span { font: inherit !important; color: inherit !important; }
+  .vrm-main .ebt-groupe > .ebt-carte { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; margin: 0 !important; padding: 0 !important; }
+  .vrm-main .ebt-rangee { min-height: 52px !important; padding: 8px 16px !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+  .vrm-main .ebt-rangee + .ebt-rangee { border-top: 1px solid var(--ro-filet) !important; }
+  .vrm-main .ebt-rangee::before, .vrm-main .ebt-rangee::after { display: none !important; }
+  .vrm-main .ebt-nom { font: 500 13.5px/19px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .ebt-detail { font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .ebt-valeur { font: 500 13.5px/19px var(--n-police) !important; font-variant-numeric: tabular-nums; }
+  .vrm-main .ebt-groupe > .ebt-pied { margin: 0 !important; padding: 10px 16px !important; border-top: 1px solid var(--ro-filet) !important; font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .ebt-lien { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; padding: 0 12px !important; background: transparent !important; color: var(--ro-t) !important; font: 500 13px/18px var(--n-police) !important; text-decoration: none !important; }
+  .vrm-main .ebt-panne { padding: 14px 16px !important; }
+
+  /* Messages eBay : les mêmes deux volets. */
+  .vrm-main section[data-messagerie-site="ebay"] { margin: 0 calc(-1 * var(--ro-marge)) !important; }
+  .vrm-main section[data-messagerie-site="ebay"] > div:first-child:not(.vrm-message-workspace) { height: 48px !important; margin: 0 !important; padding: 0 20px 0 16px !important; border-bottom: 1px solid var(--ro-filet) !important; box-sizing: border-box !important; }
+  .vrm-main section[data-messagerie-site="ebay"] .vrm-ebay-titre-onglet { font: 600 14px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main section[data-messagerie-site="ebay"] .vrm-message-workspace { margin: 0 !important; height: calc(100dvh - 108px) !important; }
+  .vrm-main section[data-messagerie-site="ebay"] .vrm-inbox-column { overflow: auto !important; }
+  .vrm-main section[data-messagerie-site="ebay"] .vrm-inbox-column > input { width: calc(100% - 32px) !important; margin: 12px 16px 10px !important; padding: 0 12px !important; height: 36px !important; }
+  .vrm-main section[data-messagerie-site="ebay"] .vrm-inbox-column > .vrm-seg { display: flex !important; width: auto !important; margin: 0 16px 10px !important; padding: 2px !important; gap: 2px !important; background: transparent !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; box-shadow: none !important; }
+  .vrm-main section[data-messagerie-site="ebay"] .vrm-seg-btn { flex: 1 1 0 !important; height: 30px !important; min-height: 30px !important; background: transparent !important; border: 0 !important; border-radius: 6px !important; box-shadow: none !important; color: var(--ro-t2) !important; font: 500 12.5px/18px var(--n-police) !important; }
+  .vrm-main section[data-messagerie-site="ebay"] .vrm-seg-btn[aria-pressed="true"] { background: var(--ro-3) !important; color: var(--ro-t) !important; }
+  .vrm-main section[data-messagerie-site="ebay"] .vrm-msg-list { padding: 0 !important; margin: 0 !important; border: 0 !important; border-top: 1px solid var(--ro-filet) !important; background: transparent !important; }
+  .vrm-main section[data-messagerie-site="ebay"] .vrm-msg-list[style*="display: none"] { display: none !important; }
+  .vrm-main section[data-messagerie-site="ebay"] .vrm-inbox-row { width: 100% !important; min-height: 64px !important; margin: 0 !important; padding: 10px 16px !important; background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; border-radius: 0 !important; box-shadow: none !important; }
+  .vrm-main section[data-messagerie-site="ebay"] .vrm-inbox-row:hover { background: var(--ro-1) !important; }
+  .vrm-main section[data-messagerie-site="ebay"] .vrm-inbox-row:is(.is-current, [aria-current="true"], .is-actif) { background: var(--ro-2) !important; }
+  .vrm-main section[data-messagerie-site="ebay"] .vrm-inbox-row::before, .vrm-main section[data-messagerie-site="ebay"] .vrm-inbox-row::after { display: none !important; }
+  .vrm-main section[data-messagerie-site="ebay"] :is(.vrm-msg-av, .vrm-msg-av img) { width: 44px !important; height: 44px !important; border-radius: 7px !important; }
+  .vrm-main section[data-messagerie-site="ebay"] .vrm-msg-name span { font: 500 13.5px/19px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main section[data-messagerie-site="ebay"] :is(.vrm-msg-time, .vrm-msg-paire-t, .vrm-msg-paire-num) { font: 400 12px/16px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main section[data-messagerie-site="ebay"] .vrm-msg-extrait { font: 400 13px/18px var(--n-police) !important; }
+  .vrm-main section[data-messagerie-site="ebay"] .is-nonlu .vrm-msg-extrait { font-weight: 600 !important; }
+  .vrm-main section[data-messagerie-site="ebay"] .vrm-inbox-column > p { padding: 12px 16px !important; margin: 0 !important; font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
+
   /* ══ LES GROUPES (fiche d’automatisme, feuilles) : le titre DANS le cadre, une ligne par élément ══ */
-  .n-auto-volet-corps .n-groupe, .n-feuille .n-groupe { margin: 0 0 16px !important; padding: 0 !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; background: transparent !important; overflow: hidden; }
-  .n-auto-volet-corps .n-groupe .n-groupe-tete, .n-feuille .n-groupe .n-groupe-tete { display: flex !important; align-items: center !important; min-height: 44px !important; height: auto !important; padding: 0 16px !important; margin: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; }
-  .n-auto-volet-corps .n-groupe-titre, .n-auto-volet-corps .n-groupe-titre-texte, .n-feuille .n-groupe-titre, .n-feuille .n-groupe-titre-texte { font: 600 14px/20px var(--n-police) !important; color: var(--ro-t) !important; padding: 0 !important; margin: 0 !important; text-transform: none !important; letter-spacing: 0 !important; }
-  .n-auto-volet-corps .n-groupe .n-groupe-carte, .n-feuille .n-groupe .n-groupe-carte { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; margin: 0 !important; }
-  .n-auto-volet-corps .n-groupe-pied, .n-feuille .n-groupe-pied { margin: 0 !important; padding: 10px 16px !important; border-top: 1px solid var(--ro-filet) !important; font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .n-auto-volet-corps .n-groupe, .vrm-main .vrm-ebay-panneau .n-groupe, .n-feuille .n-groupe { margin: 0 0 16px !important; padding: 0 !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; background: transparent !important; overflow: hidden; }
+  .n-auto-volet-corps .n-groupe .n-groupe-tete, .vrm-main .vrm-ebay-panneau .n-groupe .n-groupe-tete, .n-feuille .n-groupe .n-groupe-tete { display: flex !important; align-items: center !important; min-height: 44px !important; height: auto !important; padding: 0 16px !important; margin: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; }
+  .n-auto-volet-corps .n-groupe-titre, .n-auto-volet-corps .n-groupe-titre-texte, .vrm-main .vrm-ebay-panneau .n-groupe-titre, .vrm-main .vrm-ebay-panneau .n-groupe-titre-texte, .n-feuille .n-groupe-titre, .n-feuille .n-groupe-titre-texte { font: 600 14px/20px var(--n-police) !important; color: var(--ro-t) !important; padding: 0 !important; margin: 0 !important; text-transform: none !important; letter-spacing: 0 !important; }
+  .n-auto-volet-corps .n-groupe .n-groupe-carte, .vrm-main .vrm-ebay-panneau .n-groupe .n-groupe-carte, .n-feuille .n-groupe .n-groupe-carte { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; margin: 0 !important; }
+  .n-auto-volet-corps .n-groupe-pied, .vrm-main .vrm-ebay-panneau .n-groupe-pied, .n-feuille .n-groupe-pied { margin: 0 !important; padding: 10px 16px !important; border-top: 1px solid var(--ro-filet) !important; font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
   .n-auto-volet-corps .n-auto-fait { margin: 0 0 16px !important; padding: 0 !important; font: 400 13.5px/20px var(--n-police) !important; color: var(--ro-t2) !important; }
 
   /* ══ LES FENÊTRES ══ */
