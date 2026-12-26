@@ -53,7 +53,7 @@
 [data-offres-vtools] .vf-apres { margin-top: 20px; }
 
 /* ── Le sujet qui a mené ici : sa ligne, et le tuto à gauche des offres (au-dessus et compact quand l'écran est étroit) ── */
-.vf-sujet { margin: 0 0 16px; font-size: 24px; line-height: 30px; font-weight: 650; letter-spacing: -.02em; text-align: center; text-wrap: balance; }
+.vf-sujet { margin: 0 0 16px; color: var(--n-encre); font-size: 24px; line-height: 30px; font-weight: 650; letter-spacing: -.02em; text-align: center; text-wrap: balance; }
 .vf-deux { container-type: normal; } .vf-tuto { border: 1px solid #27272B; border-radius: 10px; overflow: hidden; background: #0B0B0D; height: 210px; margin-bottom: 18px; } .vf-tuto:empty { display: none; }
 @media (min-width: 900px) { .vf-deux:has(> .vf-tuto:not(:empty)) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; } .vf-tuto { height: 560px; position: sticky; top: 16px; margin: 0; } }
 

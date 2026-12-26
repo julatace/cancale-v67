@@ -55,13 +55,15 @@ export function BasculePeriode({ annuel, onChange }) {
 // Au téléphone, la carte montre les quatre lignes qui départagent les offres ; « Tout voir » ouvre les autres (rien n'est retiré : elles
 // sont toutes visibles dès que les trois cartes tiennent côte à côte).
 const LIGNES_COURTES = ['comptes', 'nego', 'compta', 'ia'];
+// Elite : « Vendu ici, masqué ou retiré ailleurs » à la place des comptes (déjà illimités dans Pro), sinon les deux cartes diraient la même chose.
+const courtes = (plan) => (plan === 'illimite' ? ['nego', 'compta', 'ia', 'partout'] : LIGNES_COURTES);
 function Lignes({ plan, etat }) {
   const [tout, setTout] = React.useState(false);
   const id = React.useId();
   return (<>
     <ul className="co-lignes" data-inclus={plan} id={id} data-tout={tout ? '' : undefined}>
       {lignesCarte(plan, etat).map((l) => (
-        <li key={l.id} data-co-ligne={l.id} data-co-plus={LIGNES_COURTES.includes(l.id) ? undefined : ''} data-ok={l.ok ? 'oui' : 'non'}>
+        <li key={l.id} data-co-ligne={l.id} data-co-plus={courtes(plan).includes(l.id) ? undefined : ''} data-ok={l.ok ? 'oui' : 'non'}>
           {l.ok ? <Coche/> : <Croix/>}
           <span>{l.ok ? null : <span className="co-sr">{tr('co.pasCompris')} </span>}<Gras t={tr(l.cle, l.vars)}/></span>
         </li>
