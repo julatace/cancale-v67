@@ -226,6 +226,17 @@ export function barreDe(brut, { appareil = 'tel', barre = 'n1', sites = null } =
   }
   for (const id of defaut) { if (l.length >= PLACES_MIN) break; if (!l.includes(id)) l.push(id); }
   const ids = l.slice(0, PLACES_MAX);
+  if (barre === 'n1' && l.length > PLACES_MAX) {
+    // (règle §1.4 : Argent et Stock ne sortent JAMAIS de la barre niveau 1) Un site prouvé après coup est inséré puis la barre
+    // est coupée à PLACES_MAX ; sans garde, « Argent » (compta) ou « Stock » (garage) en fin de barre PERSO pleine tombait tout
+    // seul. Un site protégé évincé reprend la place du DERNIER site/ajout non protégé (le site neuf cède, pas Argent/Stock).
+    for (const garde of ['garage', 'compta']) {
+      if (!l.includes(garde) || ids.includes(garde)) continue;
+      let i = ids.length - 1;
+      while (i > 0 && (ids[i] === 'journee' || ids[i] === 'garage' || ids[i] === 'compta')) i--;
+      if (i > 0) ids[i] = garde;
+    }
+  }
   return { ids, perso: !(ids.length === defaut.length && ids.every((x, i) => x === defaut[i])) };
 }
 

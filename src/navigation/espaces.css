@@ -17,7 +17,7 @@
   .vrm-esp-ligne { display: flex; align-items: center; gap: 8px; min-height: 48px; }
   .vrm-esp-retour, .vrm-esp-plus { flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
     border: 0; background: transparent; color: var(--n-encre); border-radius: 22px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .vrm-esp-plus { border: 1px solid var(--n-bord-controle); width: 40px; height: 40px; margin: 2px; }
+  .vrm-esp-plus { border: 1px solid var(--n-bord-controle); width: 44px; height: 44px; margin: 0; }
   .vrm-esp-retour:active, .vrm-esp-plus:active { transform: scale(.96); }
   .vrm-esp-ressort { flex: 1 1 auto; }
   .vrm-esp-filet { height: 2px; margin: 4px -22px 0; background: linear-gradient(90deg, var(--vrm-esp-couleur), transparent 70%); }
