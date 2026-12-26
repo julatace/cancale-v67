@@ -348,6 +348,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Prezzo abbassato per errore? Ripristinalo', 'Sotto il minimo, ÷10 o in perdita: un tocco.'],
     de: ['Preis versehentlich gesenkt? Zurücksetzen', 'Unter Mindestpreis, ÷10 oder mit Verlust: ein Tipp.'],
   },
+  'modifier-tiroir': {
+    en: ['Edit: everything in a side panel', 'Photos, title, price, size, colour. On a computer.'],
+    es: ['Editar: todo en un panel lateral', 'Fotos, título, precio, talla, color. En el ordenador.'],
+    it: ['Modifica: tutto in un pannello laterale', 'Foto, titolo, prezzo, taglia, colore. Al computer.'],
+    de: ['Bearbeiten: alles in der Seitenleiste', 'Fotos, Titel, Preis, Größe, Farbe. Am Computer.'],
+  },
   'panneau-annonces-grille': {
     en: ['Panel: your listings as large cards', 'Photo, views, favourites, actions at the bottom. Extension 5.805.'],
     es: ['Panel: tus anuncios en tarjetas grandes', 'Foto, vistas, favoritos y acciones abajo. Extensión 5.805.'],

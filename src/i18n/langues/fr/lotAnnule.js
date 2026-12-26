@@ -23,7 +23,7 @@ export default {
   "lan.email.demande": "Demande d’annulation reçue le {date}",
   "lan.email.sansArticle": "article pas nommé",
   "lan.email.peutEtre": "Peut-être : {titre}",
-  "lan.vieilles.ligne": "Ventes de {nom} pas relues depuis {n} j",
+  "lan.vieilles.ligne": "Ventes lues il y a {n} j · {nom}",
   "lan.vieilles.titre": "Ventes pas relues",
   "lan.vieilles.texte": "{nom} : ventes lues le {date}, il y a {n} jours.",
   "lan.vieilles.pourquoi": "Les totaux comptent les ventes de ce compte telles qu’elles étaient à cette date : une annulation arrivée depuis n’y est pas encore.",

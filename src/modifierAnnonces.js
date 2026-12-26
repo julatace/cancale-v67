@@ -58,6 +58,11 @@ export function changementsDe(initial, courant, grille) {
     const n = Number(tl);
     if (Array.isArray(grille) && grille.some((o) => o && Number(o.id) === n)) a.taille = n; else erreur = erreur || 'taille';
   }
+  // (26 déc., tiroir de l'ordinateur) SES couleurs (une ou deux, choisies dans la liste lue chez Vinted) et UNE photo retirée (l'identifiant
+  // de CETTE photo ; l'extension refuse la première et la seule) — les deux gestes que l'extension sait déjà faire.
+  const cl = (l) => [...new Set((Array.isArray(l) ? l : []).map(Number).filter((n) => Number.isSafeInteger(n) && n > 0))].slice(0, 2);
+  if (Array.isArray(c.couleurs) && Array.isArray(i.couleurs)) { const v = cl(c.couleurs); if (v.length && v.slice().sort().join() !== cl(i.couleurs).sort().join()) a.couleurs = v; }
+  if (c.retirer != null && /^[1-9]\d{0,14}$/.test(String(c.retirer))) a.retirerPhoto = String(c.retirer);
   return { args: Object.keys(a).length ? a : null, erreur };
 }
 // Les fiches lues des annonces (`vinted_item_details`, projetées clé par clé : description, catégorie, taille ; §4.4).
@@ -90,5 +95,40 @@ export async function lireGrilles(cats) {
     const j = await r.json(); const out = {};
     for (const x of Array.isArray(j) ? j : []) { const c = String(x.id || '').replace('vinted_tailles_', ''); if (Array.isArray(x.o)) out[c] = x.o.filter((o) => o && Number.isSafeInteger(Number(o.id)) && typeof o.t === 'string'); }
     return out;
+  } catch (_) { return null; }
+}
+
+// (26 déc., tiroir de l'ordinateur) CE QUE LA FICHE LUE MONTRE EN PLUS : ses photos (et leurs identifiants), ses couleurs. Projetées
+// clé par clé, par lots, jamais la ligne entière (§4.4) ; une lecture ratée ⇒ null (« pas su »).
+const clePlus = (id, i) => { const k = `data->${encodeURIComponent('"' + id + '"')}`; return `p${i}:${k}->photos,n${i}:${k}->photoIds,k${i}:${k}->codes->color_ids,t${i}:${k}->>couleur`; };
+export async function lireFichesPlus(ids) {
+  const uniq = [...new Set((ids || []).map(String).filter((x) => /^\d{4,15}$/.test(x)))].slice(0, 60);
+  if (!uniq.length) return {};
+  const out = {};
+  try {
+    for (let k = 0; k < uniq.length; k += 20) {
+      const l = uniq.slice(k, k + 20);
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vinted_item_details&select=${l.map(clePlus).join(',')}`, { headers: sbAuth() });
+      if (!r.ok) return null;
+      const j = await r.json(); const row = Array.isArray(j) ? j[0] : null;
+      if (!row) continue;
+      l.forEach((id, i) => { out[id] = { ...photosEtCouleurs(row['p' + i], row['n' + i], row['k' + i]), couleurTexte: typeof row['t' + i] === 'string' ? row['t' + i] : '' }; });
+    }
+    return out;
+  } catch (_) { return null; }
+}
+// Une photo n'a d'identifiant que si la fiche en porte AUTANT que de photos (même ordre) : sinon aucune ne se retire d'ici.
+export function photosEtCouleurs(photos, idsPhotos, couleurs) {
+  const p = (Array.isArray(photos) ? photos : []).filter((u) => typeof u === 'string' && /^https:\/\/[\w.-]*vinted\.net\//i.test(u));
+  const n = Array.isArray(idsPhotos) && idsPhotos.length === (Array.isArray(photos) ? photos.length : -1) && p.length === idsPhotos.length ? idsPhotos.map(String) : [];
+  return { photos: p.map((url, i) => ({ url, id: n[i] && /^[1-9]\d{0,14}$/.test(n[i]) ? n[i] : null })), couleurs: Array.isArray(couleurs) ? couleurs.map(Number).filter((x) => Number.isSafeInteger(x) && x > 0).slice(0, 2) : null };
+}
+// La liste des couleurs de Vinted, publiée par l'extension ({ identifiant : libellé }) ; pas lue ⇒ null (la couleur reste en lecture).
+export async function lireCouleursVinted() {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vinted_listes&select=c:data->couleurs`, { headers: sbAuth() });
+    const j = r.ok ? await r.json() : null; const c = Array.isArray(j) && j[0] && j[0].c;
+    const l = c && typeof c === 'object' ? Object.entries(c).filter(([id, t]) => /^[1-9]\d{0,5}$/.test(id) && typeof t === 'string' && t.trim()).map(([id, t]) => ({ id: Number(id), t: t.trim() })) : [];
+    return l.length >= 3 ? l.sort((a, b) => a.t.localeCompare(b.t, 'fr')) : null;
   } catch (_) { return null; }
 }

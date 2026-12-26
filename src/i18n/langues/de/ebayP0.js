@@ -42,6 +42,8 @@ export default {
   "ebp0.rupture.oui": "Ja, aktivieren",
   "ebp0.rupture.envoi": "Wird an eBay gesendet…",
   "ebp0.rupture.passu": "eBay hat es nicht gesagt.",
+  "ebay.cx.err.trop-de-comptes": "Dein Tarif umfasst bis zu 5 eBay-Konten.",
+  "ebay.cx.err.trop-de-comptes.geste": "Trenne ein Konto oder wechsle zu Tout VRM.",
   "ebay.cx.err.un-seul-compte": "Vorerst nur ein eBay-Konto.",
   "ebay.cx.err.un-seul-compte.geste": "Behalte dein erstes Konto: erneut versuchen ändert nichts."
 };

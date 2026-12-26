@@ -49,8 +49,8 @@ export async function ligneServeur(owner) {
   };
   try {
     // (24 déc., D5) + `impaye_depuis` (006) : la borne des 14 jours d'un impayé, vérifiée par le serveur (`statutVivant`).
-    let x = await lire('statut,fin_periode,plan,comptes_vendeurs,impaye_depuis');
-    if (x.ko === 400) x = await lire('statut,fin_periode,plan,comptes_vendeurs');
+    let x = await lire('statut,plan,comptes_vendeurs,fin_periode,impaye_depuis');
+    if (x.ko === 400) x = await lire('statut,plan,comptes_vendeurs,fin_periode');
     if (x.ko === 400) x = await lire('statut,fin_periode');
     return 'l' in x ? x.l : undefined;
   } catch (_) { return undefined; }
@@ -69,7 +69,7 @@ export async function lireEssaiSansCarte(owner) {
 
 // LE PLAN EFFECTIF d'un compte, tout lu côté serveur. `{ plan, regle, essai, finAncien }`.
 // `plan` : 'gratuit' · 'extension' · 'solo' · 'pro' · `null` (pas su ⇒ libre).
-export async function planServeur(owner, { proprietaire = false, obligatoire = false, planStripe, ligne: ligneLue, maintenant = Date.now(), simule = null } = {}) {
+export async function planServeur(owner, { proprietaire = false, obligatoire = false, planStripe, plateformeStripe, ligne: ligneLue, maintenant = Date.now(), simule = null } = {}) {
   // (23 déc., « Voir comme ») Le propriétaire regarde VRM comme un client de CE plan : le plan de la vue, rien lu en base.
   // 10 € et 20 € : la plateforme choisie d'un client ordinaire, Vinted.
   if (simule && VUES_VOIR_COMME[simule]) {
@@ -110,8 +110,9 @@ export async function planServeur(owner, { proprietaire = false, obligatoire = f
   const cv = ligne && ligne.comptes_vendeurs && typeof ligne.comptes_vendeurs === 'object' ? ligne.comptes_vendeurs : null;
   // (22 déc., grille) 10 € et 20 € portent aussi SA plateforme choisie (Vinted ou eBay), rangée par le webhook dans la
   // ligne (abonnement) ou dans l'essai sans carte (22 déc., 17 h 53 : l'essai à 10 € aussi).
+  // (26 déc., acces-matrice) `plateformeStripe` : lue de SON abonnement chez Stripe à l'instant (comme `planStripe`), sinon la ligne.
   const vivant = !!statut && statutVivant(statut, impayeDepuis, maintenant);
-  const regle = regleVentes({ plan, plateformeSolo: (plan === PLAN_SOLO || plan === PLAN_PRO || plan === PLAN_EXTENSION) ? (vivant ? (cv && cv.plateforme) : pfEssai) : null });
+  const regle = regleVentes({ plan, plateformeSolo: (plan === PLAN_SOLO || plan === PLAN_PRO || plan === PLAN_EXTENSION) ? (vivant ? (plateformeStripe !== undefined ? plateformeStripe : (cv && cv.plateforme)) : pfEssai) : null });
   return { plan, regle, essai: essaiEff, essaiDessus: essaiDessus || null, finAncien: plan === PLAN_GRATUIT ? finAncienDe(ligne, essaiEff, maintenant) : null, ligne, pasSu };
 }
 
@@ -354,6 +355,22 @@ export async function essaiVintedAilleurs(compte, owner) {
   } catch (_) { return undefined; }
 }
 
+// (26 déc., relecture des accès) Un compte Vinted relié APRÈS le début de l'essai n'était noté nulle part. Au premier vrai geste
+// pendant l'essai, SON compte Vinted (la base dit qu'il est à lui, jamais sur la foi de la demande) est noté une fois. Raté ⇒ le
+// geste part quand même : on renote au suivant.
+const _essaisNotes = new Set();
+export async function noterEssaiVinted(compte, owner) {
+  const S = service(), k = owner + ':' + compte;
+  if (!S || !uidValide(compte) || !owner || _essaisNotes.has(k)) return false;
+  try {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/essais_gratuits?on_conflict=cle`, { method: 'POST',
+      headers: { ...sbCle(S), 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates,return=minimal' },
+      body: JSON.stringify([{ cle: 'vinted:' + String(compte), owner, cree: new Date().toISOString() }]) });
+    if (r.ok) { if (_essaisNotes.size > 5000) _essaisNotes.clear(); _essaisNotes.add(k); }
+    return r.ok;
+  } catch (_) { return false; }
+}
+
 // ── LA PORTE DES GESTES : POST /api/compte?mode=permis { sorte, site, cle?, verifier? } ─────────────────────────
 // L'extension la demande AVANT chaque geste chez un site (republier, message à un favori, relier un achat, offre,
 // baisse, bordereau, clic) — et l'app avant un geste qu'elle commande. Le serveur décide (plan lu ici, quota décompté
@@ -392,6 +409,7 @@ export async function decisionServeur(owner, acc, sorte, site, { cle = null, ver
         const ailleurs = await essaiVintedAilleurs(compte, owner);
         if (ailleurs === undefined && acc.obligatoire === true && sorte !== 'bordereau') return { ok: false, status: 503, plan: p.plan, raison: 'pas-su', message: PHRASES.pasSu };
         if (ailleurs === true) { planGeste = horsEssai; regle = regleVentes({ plan: horsEssai }); }
+        else if (ailleurs === false && !verifier && !acc.voirComme && String(chez || '') === String(owner)) await noterEssaiVinted(compte, owner);
       }
     }
   }

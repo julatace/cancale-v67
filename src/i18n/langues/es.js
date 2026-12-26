@@ -159,6 +159,7 @@ import ecran_boutons_donnees from './es/boutonsDonnees.js';   // (28 nov.) bouto
 import ecran_essouffle from './es/essouffle.js';   // (28 nov.) « S’essouffle »
 import ecran_sneakers from './es/sneakers.js';   // (28 nov.) « Sneakers » : référence, cote VRM, étiquettes, en masse
 import ecran_transp_depenses from './es/transpDepenses.js';   // (21 nov.) Transporteurs sur tous les sites, + Dépense
+import ecran_taches from './es/taches.js';   // (26 déc.) la liste de tâches
 import ecran_file_actions from './es/fileActions.js';   // (21 nov., ext. 5.433) la file d’actions en direct   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
 import ecran_a_distance from './es/aDistance.js';
 import ecran_etiquetage_vendeur from './es/etiquetageVendeur.js';   // (22 déc.) l'écran Étiquetage
@@ -3066,4 +3067,5 @@ export default {
   ...ecran_ebayFinitions,
   ...ecran_arret_visible,
   ...ecran_train_app7,
+  ...ecran_taches,
 };

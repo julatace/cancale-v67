@@ -237,7 +237,7 @@
      chiffre (jamais 0, jamais un grand « — » seul). La boîte garde la géométrie de l'attente (titre, 64, 28) : rien ne bouge à la
      lecture (onglets-v3 V1, layout-shift = 0). */
   :root:root body .n-v4a-vue [data-arg-heros][data-arg-heros-inconnu] .n-v4-gros { align-items: center !important; gap: 14px !important; }
-  :root:root body .n-v4a-vue [data-arg-heros][data-arg-heros-inconnu] .n-v4-gros .n-v4a-manque { margin: 0 !important; }
+  :root:root body .n-v4a-vue [data-arg-heros][data-arg-heros-inconnu] .n-v4-gros .n-v4a-manque { margin: 0 0 0 10px !important; }
   /* (16 déc., revue-parfaite-c) Pas su : la ligne du dessous reste (rien ne bouge à la lecture, onglets-v3 V1) et n'est
      plus vide : elle dit ce que la pilule ouvre. */
   :root:root body .n-v4a-vue [data-arg-heros][data-arg-heros-inconnu] .n-v4-gros .n-v4a-heros-raison { min-width: 0 !important; font: 400 15px/20px var(--n-police) !important; letter-spacing: 0 !important; color: var(--n-v3-gris) !important; white-space: normal !important; }
@@ -990,3 +990,4 @@ html:root:root:root body [data-bilan-partage] .n-actions .n-bouton.n-action { mi
     :root:root body .n-dg-periode-nom { font-size: 26px !important; line-height: 32px !important; }
   }
 }
+

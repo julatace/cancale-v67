@@ -65,6 +65,7 @@ const NON_GESTES = {
   etatBaisses: 'lecture', exec: 'canal brut : les écritures sont refusées par vmrExec', fileReseauAnnuler: 'annule un geste en attente (rien ne part)',
   marquesVintedChercher: 'lecture GET de la recherche de marques APPRISE de la page vinted.fr, dans le budget de lecture (gardeLecture), réponse en cache 24 h (20 déc., catalogue-vinted-fiche)',
   importSiteTout: 'lecture (import)', importTout: 'lecture (import)', lbcQuota: 'lecture', lbcRelire: 'lecture', listesVinted: 'lecture',
+  taches: 'lecture locale de la liste de tâches (26 déc.)', tachesGeste: 'annule des tâches PAS commencées ou efface des tâches finies de l\'affichage : rien ne part chez une plateforme (audit-taches)',
   photos: 'lecture des photos', verifierRepub: 'lecture (contrôle avant de republier, atelier du panneau)', rapportExtension: 'rapport local', observation: 'observation de la page Vinted (5.440.3 : lecture seule, rien ne part chez Vinted)', secuArret: 'arrêt de sécurité', toutArreter: 'arrêt d\'urgence', ventes: 'lecture', fileFile: 'pause / reprise de la file d\'actions (rien ne part chez une plateforme)',
 };
 const RETIRES = ['src/CreerSurVinted.jsx', 'src/LbcBaissePrix.jsx', 'src/BaissePrixSerie.jsx', 'src/BaissePrixVestiaire.jsx', 'src/ModeVacances.jsx',

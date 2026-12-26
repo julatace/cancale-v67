@@ -379,7 +379,7 @@
   const dansBoite = (ev) => { try { const p = ev.composedPath(); if (!p.includes(hote)) return null; return p.find((el) => el && el.classList && el.classList.contains('boite')) || null; } catch (_) { return null; } };
   const TOUCHES_DEFIL = [' ', 'Spacebar', 'PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
   // 5.579 (`panneaulibre`) : le panneau VRM (vrm-badge.js) garde son clavier et sa molette — seul Vinted est retenu.
-  function dansPanneauVrm(ev) { try { const b = document.getElementById('vrm-badge'); return !!b && ev.composedPath().includes(b); } catch (_) { return false; } }
+  function dansPanneauVrm(ev) { try { const p = ev.composedPath(); return ['vrm-badge', 'vrm-taches'].some((i) => { const b = document.getElementById(i); return !!b && p.includes(b); }); } catch (_) { return false; } }
   const bouclier = (ev) => {
     if (!plein()) return;
     if (dansPanneauVrm(ev)) return;

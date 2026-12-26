@@ -2401,7 +2401,9 @@ async function handleCallback(req, res) {
     // (9 octobre) QUEL compte eBay vient de se connecter : même identité ⇒ ses
     // jetons sont rafraîchis ; nouvelle ⇒ ajoutée ; illisible ⇒ refus (sauf le
     // tout premier compte). Voir `rangerConnexion`.
-    const r = await rangerConnexion(code, etat.vendeur, { ajout: etat.ajout });
+    // (26 déc.) Les places de SON offre (5 comptes par site à 9,99 €, comme Vinted) ; pas lues ⇒ pas de limite.
+    let plafond = null; try { const pp = await planServeur(etat.vendeur, { proprietaire: estProprietaireInstallation({ uid: etat.vendeur }) === true }); if (pp && !pp.pasSu && pp.plan && pp.plan !== PLAN_GRATUIT) plafond = droitsDuPlan(pp.plan).comptesVinted; } catch (_) { plafond = null; }
+    const r = await rangerConnexion(code, etat.vendeur, { ajout: etat.ajout, plafond });
     // (18 déc., lot ebay-direct-defaut — décision de Julien) « eBay en direct » ALLUMÉ par défaut : le compte qui vient
     // d'être relié est abonné aux notifications d'eBay avec SON jeton, sauf si le vendeur l'avait éteint lui-même. Au plus
     // 8 s (le retour vers l'app n'attend pas plus) ; raté ⇒ rien changé, noté, la veille de l'heure réessaie.

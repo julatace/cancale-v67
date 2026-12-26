@@ -42,6 +42,8 @@ export default {
   "ebp0.rupture.oui": "Sì, attiva",
   "ebp0.rupture.envoi": "Invio a eBay…",
   "ebp0.rupture.passu": "eBay non l'ha detto.",
+  "ebay.cx.err.trop-de-comptes": "Il tuo piano arriva a 5 account eBay.",
+  "ebay.cx.err.trop-de-comptes.geste": "Scollega un account o passa a Tout VRM.",
   "ebay.cx.err.un-seul-compte": "Un solo account eBay per ora.",
   "ebay.cx.err.un-seul-compte.geste": "Tieni il primo account: riprovare non cambierà nulla."
 };

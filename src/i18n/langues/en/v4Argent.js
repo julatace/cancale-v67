@@ -12,7 +12,7 @@ export default {
   "v4a.dec.gesteStatut": "Choose my status",
   "v4a.dec.causeRythme": "Choose how often you declare.",
   "v4a.dec.gesteRythme": "Choose my rhythm",
-  "v4a.dec.causeVentes": "Open Sales once to work this out.",
+  "v4a.dec.causeVentes": "VRM is calculating, it will appear here.",
   "v4a.dec.gesteVentes": "Open Sales",
   "v4a.dec.detail": "Declaration",
   "v4a.fac.emises": "Issued",

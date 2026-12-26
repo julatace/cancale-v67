@@ -53,6 +53,7 @@ import { routeDemandeDiscord, effacerDemandesDiscord } from './demande-discord.j
 import { routeGroupesPro, effacerGroupesPro } from './groupesPro.js';
 import { discordConfigure, lirePreuve } from './discord.js';
 import {lireIdentiteDiscord,signerAvatarPublic,avatarPublicVerifie,ajouterAvatars,urlAvatarDiscord,signerIdDiscord} from './avatar-discord.js';
+import { roleEcran, roleApresReponse } from './discord-role.js';   // (26 déc.) le rôle « Abonné » sur le serveur Discord
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -335,7 +336,8 @@ export async function routeCommunaute(req, res, { utilisateur, corps }) {
   if (action === 'discord-compte') {
     const lu = await lireDiscordCompte(utilisateur.id, qui);
     if (lu === undefined) return pasSu();
-    return dire(200, { ok: true, discord: lu ? lu.discord : null, depuis: lu ? lu.at : null, discordConnexion: discordConfigure() });
+    const role = lu ? await roleEcran(utilisateur.id) : null;   // 'actif' · 'rejoindre' · null (rien à dire, ou pas réglé)
+    return dire(200, { ok: true, discord: lu ? lu.discord : null, depuis: lu ? lu.at : null, discordConnexion: discordConfigure(), ...(role ? { roleAbonne: role } : {}) });
   }
   if (action === 'discord-compte-verifie') {
     // Même preuve que la carte : le pseudo lu chez Discord, lié à CE compte VRM.
@@ -346,7 +348,8 @@ export async function routeCommunaute(req, res, { utilisateur, corps }) {
     // Déjà sur la carte ? On y met aussi le pseudo (la 019 refuse sinon : « invisible », sans effet).
     const r = await rpcEquipe('vrm_communaute_discord', { p_discord: d }, qui);
     const carte = r.etat === 'ok' && objet(r.data) && r.data.ok === true;
-    return dire(200, { ok: true, discord: d, carte });
+    dire(200, { ok: true, discord: d, carte });
+    return roleApresReponse(utilisateur.id);
   }
   if (action === 'discord-compte-retirer') {
     const lu = await lireDiscordCompte(utilisateur.id, qui);
@@ -362,7 +365,8 @@ export async function routeCommunaute(req, res, { utilisateur, corps }) {
         carte = r.etat === 'ok' && objet(r.data) && r.data.ok === true;
       }
     }
-    return dire(200, { ok: true, discord: null, carte });
+    dire(200, { ok: true, discord: null, carte });
+    return roleApresReponse(utilisateur.id);
   }
   if (action === 'discord-verifie') {
     // Le pseudo vient de Discord (OAuth) : la preuve signée le lie à CE compte VRM.
@@ -372,8 +376,10 @@ export async function routeCommunaute(req, res, { utilisateur, corps }) {
     const r = await rpcEquipe('vrm_communaute_discord', { p_discord: d }, qui);
     if (r.etat === 'absent') return dire(503, { ok: false, erreur: 'non-installe', message: CLASSEMENT_NON_INSTALLE.replace('Le classement', 'Le pseudo Discord') });
     if (r.etat !== 'ok' || !objet(r.data)) return pasSu();
-    if (r.data.ok === true) await rangerDiscordCompte(utilisateur.id, qui, d, corps.preuve);   // relié aussi au compte (Mon compte)
-    return r.data.ok === true ? dire(200, { ok: true, discord: r.data.discord || null }) : refus(String(r.data.raison || 'inconnue'));
+    if (r.data.ok !== true) return refus(String(r.data.raison || 'inconnue'));
+    await rangerDiscordCompte(utilisateur.id, qui, d, corps.preuve);   // relié aussi au compte (Mon compte)
+    dire(200, { ok: true, discord: r.data.discord || null });
+    return roleApresReponse(utilisateur.id);
   }
   if (action === 'inscrire') {
     const r = await rpcEquipe('vrm_communaute_classement_inscrire', { p_oui: corps.oui === true }, qui);

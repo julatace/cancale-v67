@@ -4748,6 +4748,15 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
       graphe: pubV ? (passuFinal(BA2, annee.lu ? annee.recu : undefined) ? { points: serieMois(pubV.jours, yNow, auj), courbe, total: null, n: null, passu: true } : { points: serieMois(pubV.jours, yNow, auj), courbe, total: BA2 ? BA2.ca : null, n: BA2 ? BA2.n : null }) : (pubG || pubPret) && annee.etatB !== 'encours' ? { points: serieMois(null, yNow, auj), courbe: null, total: null, n: null, pasPublie: true, pasLus: nPasLus, pasLusNoms } : undefined,
       R: annee.repartition, sorties: sorties(BA2), aVenir: aVenirL,
       annulees: sansVintedArg ? null : pubG ? (annuleesPeriode(pubG.annulees, Array.from({ length: d0.getMonth() + 1 }, (_, i) => `${yNow}-${String(i + 1).padStart(2, '0')}`)) || { passu: true }) : undefined };
+    // (26 déc., Julien : « j'avais fait 100 000 € sur Vinted et je ne les ai plus depuis le début ») LE TOTAL DEPUIS LE DÉBUT, à la vue, au
+    // Mois comme à l'Année : la MÊME règle que « Vendu en … » (`valeurChiffre('vendu')`, date de VENTE), sans borne. Le reçu, lui, est daté
+    // au versement : une vente sans date de versement n'y entre pas, et le total de sa vie de vendeur semblait perdu.
+    const tout = (() => {
+      const p = { de: 1, a: Date.now() + 86400000 };
+      const x = sansCompteSur(valeurChiffre('vendu', { id: 'vendu', p }, S, sel, REGLES_CARTE), S), nX = sansCompteSur(valeurChiffre('ventes', { id: 'ventes', p }, S, sel, REGLES_CARTE), S);
+      return x && x.valeur > 0 ? { valeur: x.valeur, partiel: !!x.partiel, n: nX && nX.valeur != null ? Number(nX.valeur) : null } : null;
+    })();
+    if (tout) { mois.tout = tout; an.tout = tout; }
     return { mois, annee: an };
   })();
   return <ArgentMoisV2Vue vsMois={vsMois} aRegler={aRegler} sansCompte={sansCompte} vues={vues} couvertureRecu={qR.partiel ? (qR.note || '') : ''} annee={annee} poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6} venduAvant={venduAvant}

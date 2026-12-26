@@ -87,7 +87,7 @@ export default {
   "ac.dr.titreAnnee": "Deine Einkommensteuererklärung {annee}",
   "ac.dr.encours": "Wird gelesen…",
   "ac.dr.statut": "Dein Status ist nicht gewählt: Kein Feld wird vorgeschlagen.",
-  "ac.dr.passu": "Öffne einmal Verkäufe: Die Jahreszahl ist noch nicht veröffentlicht.",
+  "ac.dr.passu": "VRM berechnet es gerade: es erscheint hier.",
   "ac.dr.quandEnCours": "Laufendes Jahr, zur Planung · zu erklären im Frühjahr {annee} (2042-C-PRO)",
   "ac.dr.quandPret": "Im Frühjahr {annee} einzutragen (2042-C-PRO)",
   "ac.dr.case": "Feld {c}",

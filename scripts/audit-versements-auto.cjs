@@ -124,7 +124,7 @@ async function controles(SRC, dit) {
     dit(txLus(f.j).length === 12, 'E3 codes, preuves, relevés « pas su » : le fond s’arrête à 12 (20 − 8 gardées pour eux)', `${txLus(f.j).length} lue(s)`);
     const g = fond({ store: {} });
     await g.ctx.capterDatesVersement(UID);
-    dit(txLus(g.j).length === 9, 'E3 une visite aussi : au-delà de sa part ordinaire, jamais la place des autres (9 : 20 − 11, le suivi des achats expédiés « pas su » compris — 5.409)', `${txLus(g.j).length} lue(s)`);
+    dit(txLus(g.j).length === 12, 'E3 une visite aussi : au-delà de sa part ordinaire, jamais la place des autres (12 : 20 − 8 ; le suivi des achats a son compte à part depuis la 5.806)', `${txLus(g.j).length} lue(s)`);
   });
 
   await essaie('E4', async () => {

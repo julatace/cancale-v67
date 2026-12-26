@@ -152,5 +152,22 @@ export default {
   "modif.faute.taille": "Taille hors de la liste de Vinted",
   "modif.fichesPasSu": "Descriptions pas lues : laissées telles quelles",
   "modif.sansPrix": "Sans prix lu (prix pas modifiable) : {n}",
-  "modif.parti": "Envoyé à l'extension : {n}"
+  "modif.parti": "Envoyé à l'extension : {n}",
+  "modif.enregistrerUn": "Enregistrer",
+  "modif.titreUn": "Modifier l’annonce",
+  "modif.tous": "Pour tous les articles",
+  "modif.photos": "Photos",
+  "modif.photoRetirer": "Retirer la photo {n}",
+  "modif.photoGarder": "Garder la photo {n}",
+  "modif.photoRetiree": "Photo {n} retirée",
+  "modif.photoUne": "Une photo retirée par enregistrement",
+  "modif.couleur": "Couleur",
+  "modif.couleur2": "Deuxième couleur",
+  "modif.aucune": "Aucune",
+  "modif.categorie": "Catégorie",
+  "modif.marque": "Marque",
+  "modif.etat": "État",
+  "modif.surVinted": "À changer sur Vinted",
+  "modif.ouvrir": "Ouvrir sur Vinted",
+  "modif.pasLu": "Pas lu"
 };

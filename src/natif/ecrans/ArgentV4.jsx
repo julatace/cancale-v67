@@ -178,6 +178,13 @@ export function VueArgentV4({ V, montant, avant = null }) {
   const venduFondu = !!(VD && VD.valeur != null && !VD.partiel && !(VD.enCours > 0) && !VD.couverture && G && G.total != null && Math.round(VD.valeur * 100) === Math.round(G.total * 100));
   const recuLigneV = recuLigne.find((l) => l.cle === 'vendu') || null;
   const recuVisible = recuLigne.filter((l) => !(recuFondu && l.cle === 'recu') && !(venduFondu && l.cle === 'vendu'));
+  // (26 déc.) « Vendu depuis le début », en dernière rangée ; le même nombre que « Vendu en … » (un vendeur de l'année) ne s'écrit pas deux fois.
+  const TT = V && V.tout ? V.tout : null;
+  if (TT && !(VD && VD.valeur != null && Math.round(VD.valeur * 100) === Math.round(TT.valeur * 100))) {
+    const sousT = [TT.n ? tr('v4g.nVentes', { n: TT.n }) : '', TT.partiel ? tr('v4ns.partiel') : ''].filter(Boolean).join(' · ');
+    recuVisible.push({ cle: 'tout', libelle: tr('v4g.venduDebut'), valeur: <span className="n-v4a-benef">{montant(TT.valeur)}{sousT ? <small>{sousT}</small> : null}</span>,
+      attrs: { 'data-arg-panneau': 'tout', 'data-arg-vendu-tout': String(Math.round(TT.valeur * 100)), 'data-arg-partiel': TT.partiel ? '1' : undefined, ...lignesBenefice(false, !!sousT), 'aria-label': [tr('v4g.venduDebut'), montant(TT.valeur), sousT].filter(Boolean).join(' · ') } });
+  }
   const S = V ? V.sorties : null;
   const A = V ? V.annulees : undefined;
   // (10 déc., revue) À l'ordinateur, « Ce qui sort » et « À venir » vont sous le graphique quand « Par site » occupe la colonne de

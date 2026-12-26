@@ -540,6 +540,7 @@ import { poseEgale, useIdentiteStable } from "./poseEgale.js";
 import { retoursAMontrer, lireRetoursVus } from './retourAction/aMontrer.js';   // (11 déc., ext. 5.599) le retour d'une action
 import { lazySur } from "./chargementSur.js";
 import { carteConnexionEbay } from './ebay/santeConnexion.js';   // (24 déc., vitesse) la règle de la carte eBay, pour sa porte (CarteConnexionEbay)
+const TachesDiff = lazySur(() => import('./taches/Taches.jsx'));   // (26 déc.) « Tâches », en bas à droite, à l'ordinateur seulement
 const AideRectoDiff = lazySur(() => import('./impression/AideRecto.jsx'));
 // Montée seulement quand la carte est ouverte (elle relit l'état ouvert en montant : `ecouterAideRecto` rend l'état courant tout de suite).
 function AideRectoSiOuverte() { const [o, setO] = React.useState(false); React.useEffect(() => ecouterAideRecto((x) => setO(!!x)), []); return o ? <Suspense fallback={null}><AideRectoDiff /></Suspense> : null; }
@@ -21470,7 +21471,13 @@ function EnAttenteEnvoi() {
   let n = 0; if (aCompter) { try { n = compterEnAttente(localStorage, AUTH.user?.id) || 0; } catch (_) { n = 0; } }
   // (17 déc.) Le toucher « nouvel essai » relance l'envoi : la pastille reste (avec son détail) pendant ce nouvel essai, puis dit
   // « Enregistré ✓ » — sinon elle disparaissait au toucher, détail compris.
-  const montre = !lectureSeuleActive() && !!n && (horsLigneMesure || _syncInfo.etat === 'error' || (dit.current && _syncInfo.etat === 'saving'));
+  // (26 déc., capture iPhone de Julien : « Envoi en cours · nouvel essai » posé sur la liste) Un envoi raté une fois repart seul en
+  // quelques secondes : rien à dire. La pastille n'arrive que si ça dure (8 s). La file, elle, garde tout dès la première seconde.
+  const enErreur = _syncInfo.etat === 'error', depuisErreur = React.useRef(0), [, revoirErreur] = React.useReducer((x) => x + 1, 0);
+  if (enErreur && !depuisErreur.current) depuisErreur.current = Date.now(); else if (_syncInfo.etat === 'synced') depuisErreur.current = 0;
+  React.useEffect(() => { if (!enErreur) return undefined; const t = setTimeout(revoirErreur, Math.max(0, 8000 - (Date.now() - depuisErreur.current)) + 50); return () => clearTimeout(t); }, [enErreur]);
+  const erreurDure = enErreur && Date.now() - depuisErreur.current >= 8000;
+  const montre = !lectureSeuleActive() && !!n && (horsLigneMesure || erreurDure || (dit.current && (enErreur || _syncInfo.etat === 'saving')));
   React.useEffect(() => {
     if (montre) { dit.current = true; if (fait) setFait(0); return undefined; }
     if (dit.current && !n && _syncInfo.etat === 'synced') { dit.current = false; setFait(Date.now()); }
@@ -34107,6 +34114,30 @@ EtatActions = memoCoque(EtatActions, 'EtatActions');
 AppCoeur.displayName = 'AppCoeur';
 // ⟦→ ecrans/PanneauRecherche.jsx #9⟧
 // (23 déc.) Les écrans de calculs fermés hors offre (gratuit, 9,99 €) : ni montés ni lisibles.
+// LE CALCUL D'ARGENT, FAIT SEUL (26 déc.) : dû quand une des deux publications de Ventes manque ou que la dernière lecture complète a plus de
+// 6 h. Monté 1,2 s après l'écran (jamais dans son premier dessin), retiré dès que les deux sont là (ou après 2 min : un compte pas lu ne
+// publie rien, §5) ; au plus une fois par quart d'heure.
+const CALCUL_ARGENT_AGE_MS = 6 * 3600000, CALCUL_ARGENT_REPOS_MS = 15 * 60000;
+let _calculArgentAt = 0;
+const calculArgentDu = () => { const u = chargerPublie('vinted_urssaf_mois', null), b = chargerPublie('vrm_benefice_jours', null); return !b || !u || !(Date.now() - Number(u.at) < CALCUL_ARGENT_AGE_MS); };
+function CalculArgentSeul({ children }) {
+  const [etat, setEtat] = React.useState('attente');   // attente · calcul · fini
+  React.useEffect(() => {
+    if (etat === 'fini') return undefined;
+    if (etat === 'attente') {
+      if (Date.now() - _calculArgentAt < CALCUL_ARGENT_REPOS_MS) { setEtat('fini'); return undefined; }
+      const t = setTimeout(() => { if (calculArgentDu()) { _calculArgentAt = Date.now(); setEtat('calcul'); } else setEtat('fini'); }, 1200);
+      return () => clearTimeout(t);
+    }
+    const debut = Date.now(); let pretAt = 0;
+    const i = setInterval(() => {
+      if (!pretAt && !calculArgentDu()) pretAt = Date.now();
+      if ((pretAt && Date.now() - pretAt > 3000) || Date.now() - debut > 120000) setEtat('fini');
+    }, 1000);
+    return () => clearInterval(i);
+  }, [etat]);
+  return etat === 'calcul' ? <div hidden data-calcul-argent=""><GardeEcran nom="calculs-argent" feuille onFermer={() => setEtat('fini')}>{children()}</GardeEcran></div> : null;
+}
 const ECRANS_CALCULS = new Set(['dashboard', 'semaine', 'compta', 'comptabilite']);
 function AppCoeur() {
   const calculsCoque = useCalculsEtat();   // (23 déc.) true · false · undefined (pas su : ni l'écran ni sa porte fermée)
@@ -39170,6 +39201,7 @@ function AppCoeur() {
       <RepublieeHost/>
       {/* (11 nov., lot suivi-travail) VRM figé pendant un travail long : détail, barre, pause / arrêt. */}
       <SuiviTravailCoque/>
+      {ordi ? <Suspense fallback={null}><TachesDiff/></Suspense> : null}
       <FileReseauExt/>{/* (12 nov., ext. 5.371) gestes en attente de réseau, avec « Annuler » */}
       {/* (20 nov., décision de Julien) Le mode automatique des favoris et les republications programmées partent de
           l'extension : l'app ne les lance plus (pilote et veille retirés). */}
@@ -39326,6 +39358,9 @@ function AppCoeur() {
           accounts={vintedAccounts} liveStats={liveStatsVus} accountsReady={accountsLoaded} baseKO={baseKO} onNav={setTab} garageGrid={garageGrid}/></GardeEcran></div> : null}
         {completerDemande ? <div hidden data-completer-hote=""><GardeEcran nom="completer" feuille onFermer={()=>setCompleterDemande(null)}><Comptabilite key="completer" only="completer" completer={completerDemande} onCompleterFermer={()=>setCompleterDemande(null)}
           accounts={vintedAccounts} liveStats={liveStatsVus} accountsReady={accountsLoaded} baseKO={baseKO} onNav={setTab} garageGrid={garageGrid}/></GardeEcran></div> : null}
+        {/* (26 déc., Julien : « ouvrir quoi que ce soit… tout doit être lu ») Argent ouvert sans calcul frais : VRM le fait SEUL. L'écran
+            propriétaire (Ventes) tourne caché (`only="calculs"` : ses lectures et ses publications, aucun dessin), puis se retire. */}
+        {ECRANS_CALCULS.has(tab)&&calculsCoque&&accountsLoaded&&!baseKO&&vintedAccounts.length ? <CalculArgentSeul>{() => <Comptabilite key="calculs" only="calculs" accounts={vintedAccounts} liveStats={liveStatsVus} accountsReady={accountsLoaded} baseKO={baseKO} onNav={setTab} garageGrid={garageGrid}/>}</CalculArgentSeul> : null}
         <GardeEcran nom="lienvc" feuille><HoteLienVc comptes={vintedAccounts}/></GardeEcran>
         {visuels && <GardeEcran nom="visuels" feuille onFermer={()=>setVisuels(null)}>
           {/* (11 nov., lot visuels-reseaux) Carré 1080 et story 1080 × 1920, dessinés dans le navigateur ; rien n'est publié. */}
