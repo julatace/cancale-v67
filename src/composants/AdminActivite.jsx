@@ -69,7 +69,7 @@ export function AdminActivite({ entetes, fetcher = (typeof fetch === 'function' 
           chiffre('vendeurs', tr('adm3.vendeursActifs'), T ? nombre(T.vendeurs) : null, T ? '' : pasSu(R, 'activite')),
           chiffre('annonces', tr('adm3.annonces'), an ? nombre(an.total) : null, an ? [tr('adm3.annoncesComptes', { n: nombre(an.comptes) }), an.incomplets ? tr('adm3.annoncesIncompletes', { n: nombre(an.incomplets) }) : ''].filter(Boolean).join(' · ') : pasSu(R, 'annonces')),
         ]}/>
-        <CadreCourbe cle="adm3-argent" taille="plein" forme="colonnes" titre={tr('adm3.courbeArgent')} valeur={T ? euros(T.ventes.centimes) : null} points={points((j) => j.ventes.centimes / 100)} format={(v) => euros(Math.round(v * 100))} vide={pasSu(R, 'activite')}/>
+        <CadreCourbe cle="adm3-argent" aide={[tr('adm3.prixVente'), tr('adm3.prixAchat'), tr('adm3.vendeursActifsSous'), tr('adm3.fonctionsSous')]} taille="plein" forme="colonnes" titre={tr('adm3.courbeArgent')} valeur={T ? euros(T.ventes.centimes) : null} points={points((j) => j.ventes.centimes / 100)} format={(v) => euros(Math.round(v * 100))} vide={pasSu(R, 'activite')}/>
         <CadreCourbe cle="adm3-ventes" forme="colonnes" titre={tr('adm3.courbeVentes')} valeur={T ? nombre(T.ventes.finalisees) : null} points={points((j) => j.ventes.finalisees)} vide={pasSu(R, 'activite')}/>
         <CadreCourbe cle="adm3-achats" forme="colonnes" titre={tr('adm3.courbeAchats')} valeur={T ? nombre(T.achats.finalisees) : null} points={points((j) => j.achats.finalisees)} vide={pasSu(R, 'activite')}/>
         <Cadre titre={tr('adm3.autresSites')} attrs={{ 'data-adm3-sites': A.sites ? A.sites.length : '' }}>

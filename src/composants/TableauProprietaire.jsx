@@ -52,10 +52,10 @@ const pasSu = (raisons, cle) => { const r = (raisons || {})[cle]; return tr('tp.
 const tuile = (cle, libelle, valeur, sous, plus = null) => ({ cle, libelle, valeur: valeur == null ? null : valeur, sous: sous || '', attrs: { 'data-pilotage-tuile': cle, 'data-valeur': valeur == null ? '' : String(valeur), title: sous || undefined }, ...(plus || {}) });
 const jourAxe = (x) => jourCourt(x.cle);
 // Une courbe dans son cadre : des points { jour, n } ; moins de deux points ⇒ la raison, jamais une ligne inventée.
-export function CadreCourbe({ cle, titre, points, valeur, couv = '', format = nombre, vide, forme = 'aire', taille = 1 }) {
+export function CadreCourbe({ cle, titre, points, valeur, couv = '', format = nombre, vide, forme = 'aire', taille = 1, aide = null }) {
   const L = Array.isArray(points) ? points : [];
   return (
-    <Cadre titre={titre} valeur={valeur} couv={couv} taille={taille} attrs={{ 'data-pilotage-courbe': cle, 'data-points': L.length }}>
+    <Cadre titre={titre} valeur={valeur} couv={couv} taille={taille} aide={aide} attrs={{ 'data-pilotage-courbe': cle, 'data-points': L.length }}>
       {L.length > 1 ? <Serie forme={forme} serie={L.map((p) => ({ cle: p.jour, n: p.n }))} titre={titre} etiquette={jourAxe} format={format}/> : <p className="ad-vide">{vide}</p>}
     </Cadre>
   );
@@ -232,7 +232,7 @@ export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'func
           </Cadre>
           <CadreCourbe cle="passages" forme="colonnes" titre={tr('tp.courbe.passages')} valeur={mv ? nombre(mv.passages.j30) : null} couv={mv ? tr('ad.p.plus7', { n: nombre(mv.passages.j7) }) : ''} points={mv ? mv.passages.courbe : []} vide={pasSu(R, 'mouvements')}/>
           <CadreCourbe cle="departs" forme="colonnes" titre={tr('tp.courbe.departs')} valeur={mv ? nombre(mv.departs.j30) : null} couv={mv ? tr('ad.p.plus7', { n: nombre(mv.departs.j7) }) : ''} points={mv ? mv.departs.courbe : []} vide={pasSu(R, 'mouvements')}/>
-          <CadreCourbe cle="actifs7" titre={tr('tp.actifs7')} points={h ? h.actifs7 : []} vide={h ? depuis : pasSu(R, 'historique')}/>
+          <CadreCourbe cle="actifs7" aide={tr('tp.actifsQuoi')} titre={tr('tp.actifs7')} points={h ? h.actifs7 : []} vide={h ? depuis : pasSu(R, 'historique')}/>
           <CadreCourbe cle="abonnes" titre={tr('tp.abonnes')} points={h ? h.abonnes : []} vide={h ? depuis : pasSu(R, 'historique')}/>
           {rev.etat === 'ok' || (h && h.mensuelCentimes && h.mensuelCentimes.length) ? <CadreCourbe cle="revenus" taille="plein" titre={tr('adst.a.mensuel')} points={h && h.mensuelCentimes ? h.mensuelCentimes.map((x) => ({ jour: x.jour, n: x.n / 100 })) : []} format={(v) => euros(Math.round(v * 100))} vide={h ? depuis : pasSu(R, 'historique')}/> : null}
           <Chiffres cases={[
