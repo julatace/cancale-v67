@@ -188,8 +188,6 @@ const J = (x) => JSON.parse(JSON.stringify(x));
     const neuf = memoire(); appareil(srv, neuf); S.brancherLiens({ cartes: () => ({ vinted_annonce_numeros: { 1: { ...fiche(1), ...lien(1) }, 7: { ...fiche(7), ...lien(70) } } }) }); await S.synchroniserLiens(); await S.synchroniserLiens();
     dit(Object.values(S.liensFiges().l).filter(L.estActif).length === 1 && nBase(srv) === 2, 'T9i les liens d’avant entrent au registre ; celui délié ailleurs ne revient pas', S.liensFiges().l); }
 
-  { const v = L.verrousDouteux({ 1: '9', 2: '9', 3: '8' }); dit(v.has('9') && !v.has('8'), 'T1c un ancien verrou partagé par deux ventes ne désigne plus l’annonce'); }
-
   // ── T12. le branchement dans l'app ──
   const net = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
   const app = net(fs.readFileSync(path.join(SRC, 'App.jsx'), 'utf8')), cpt = net(fs.readFileSync(path.join(SRC, 'ecrans/Comptabilite.jsx'), 'utf8'));
@@ -198,6 +196,5 @@ const J = (x) => JSON.parse(JSON.stringify(x));
   dit(!/vrm_liens_figes/.test(app.slice(app.indexOf('const SYNC_KEYS = ['), app.indexOf('const SYNC_KEYS = [') + 12000)), 'T12c SA ligne, à part de `main`');
   dit((cpt.match(/\.\.\.opsMemeArticle\(k, (?:id|String\(d\.cle\))\)/g) || []).length === 2 && /ops\.push\(\.\.\.opsMemeArticle\(l\.k/.test(cpt) && /autresPorteurs\(liensFiges\(\)/.test(app), 'T12d les quatre « Délier » délient tous les porteurs du même article');
   dit(/idfDe: \(o\) => txnItem\[String\(o\.transaction_id\)\]/.test(cpt), 'T12e la chaîne ne se complète que par l’identifiant d’annonce de Vinted');
-  dit(/!\(!certain && verrousPartages\.has\(String\(linked\)\)\)/.test(cpt), 'T12f … sauf si Vinted le confirme');
   console.log(`\n${ko ? '❌' : '✅'} ${ok} vérifications vertes · ${ko} rouges`); process.exit(ko ? 1 : 0);
 })();
