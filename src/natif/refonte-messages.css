@@ -1,0 +1,252 @@
+/* LA REFONTE DE L’ORDINATEUR (26 déc.) — Messages, Favoris et offres, espace eBay, Automatisations, État des actions.
+   Même règle de coque et même couche que refonte-ordi.css. « Tout doit être carré » (Julien) : chaque groupe a son cadre à filet,
+   son titre à gauche, une ligne entière par élément. Rien n’est retiré : on range et on habille. */
+@layer vrm-ordi {
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
+  /* ══ 1 · MESSAGES — deux volets, toute la hauteur ══ */
+  .vrm-main[data-ecran="messages"] { padding-bottom: 0 !important; --rm-seg: 206px; }
+  .vrm-main[data-ecran="messages"] .vrm-tache-tete { margin-bottom: 0 !important; }
+  .vrm-main[data-ecran="messages"] :is(.v2-tete-suite:empty, .vrm-rc-ici) { margin: 0 !important; padding: 0 !important; min-height: 0 !important; }
+  .vrm-main[data-ecran="messages"] .v2-tete-suite { margin: 0 !important; padding: 0 !important; height: auto !important; min-height: 0 !important; }
+  .vrm-main[data-ecran="messages"] .vrm-market-space, .vrm-main[data-ecran="messages"] .vrm-market-space > div { padding: 0 !important; margin: 0 !important; }
+  /* « Conversations · Favoris » : dans la ligne du titre, deux mots soulignés. */
+  .vrm-main .v2m-tete[data-msg-zone-tous] { position: absolute !important; top: 0 !important; left: 176px !important; width: auto !important; height: 60px !important; margin: 0 !important; padding: 0 !important; z-index: 6 !important; }
+  .vrm-main .vms-seg { display: flex !important; gap: 20px !important; width: auto !important; max-width: none !important; height: 60px !important; padding: 0 !important; margin: 0 !important; background: transparent !important; border: 0 !important; }
+  .vrm-main .vms-tuile { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; height: 60px !important; padding: 0 !important; background: transparent !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; box-shadow: none !important; color: var(--ro-t2) !important; font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-main .vms-tuile :is(.vms-lib, .vms-n) { font: inherit !important; color: inherit !important; }
+  .vrm-main .vms-tuile .vms-n { color: var(--ro-t3) !important; background: none !important; padding: 0 !important; margin-left: 6px !important; }
+  .vrm-main .vms-tuile .vms-diode { display: none !important; }
+  .vrm-main .vms-tuile:hover { color: var(--ro-t) !important; }
+  .vrm-main .vms-tuile.is-actif { color: var(--ro-t) !important; border-bottom-color: var(--ro-t) !important; }
+  /* L’état de l’extension : un point et deux mots ; le compte et l’heure quand la place existe (toujours dans son « ? »). */
+  .vrm-main .n-msg-statut-pastille { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
+  .vrm-main .n-msg-statut-pastille .n-msg-statut-l { padding: 0 !important; gap: 6px !important; background: transparent !important; border: 0 !important; }
+  .vrm-main .n-msg-statut-pastille .n-msg-statut-t { font: 500 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .n-msg-statut-pastille .n-msg-statut-t :is(b, span, small) { font: inherit !important; }
+  .vrm-main .n-msg-statut-pastille .n-msg-statut-t :is(.n-msg-statut-compte, .n-msg-statut-quand) { color: var(--ro-t3) !important; margin-left: 5px !important; }
+  @media (max-width: 1759px) { .vrm-main .n-msg-statut-pastille .n-msg-statut-t :is(.n-msg-statut-compte, .n-msg-statut-quand) { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%) !important; } }
+  .vrm-main .vrm-barre-haut:has(.n-msg-statut-pastille) ~ .vrm-attente .n-fsc-colle { right: calc(var(--vrm-ile, 60px) + 260px) !important; }
+  @media (min-width: 1760px) { .vrm-main .vrm-barre-haut:has(.n-msg-statut-pastille) ~ .vrm-attente .n-fsc-colle { right: calc(var(--vrm-ile, 60px) + 450px) !important; } }
+
+  .vrm-main .vrm-message-workspace { margin: 0 calc(-1 * var(--ro-marge)) !important; width: auto !important; max-width: none !important; height: calc(100dvh - 60px) !important; min-height: 0 !important; max-height: none !important; display: flex !important; gap: 0 !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; overflow: hidden !important; }
+  .vrm-main .vrm-message-workspace > .vrm-inbox-column { flex: 0 0 380px !important; width: 380px !important; max-width: none !important; min-width: 0 !important; height: 100% !important; padding: 0 !important; margin: 0 !important; background: transparent !important; border: 0 !important; border-right: 1px solid var(--ro-filet) !important; border-radius: 0 !important; box-shadow: none !important; }
+  .vrm-main .vrm-message-workspace > .vrm-chat-column { flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; height: 100% !important; margin: 0 !important; padding: 0 !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+  @media (max-width: 1100px) { .vrm-main .vrm-message-workspace > .vrm-inbox-column { flex-basis: 320px !important; width: 320px !important; } }
+
+  /* La tête de la liste : la recherche, « Relire eBay » à sa droite. */
+  .vrm-main .vrm-ms-tete-liste { display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; gap: 8px !important; align-items: center !important; padding: 12px 16px 10px !important; margin: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+  .vrm-main .vrm-ms-tete-liste > * { grid-column: 1 / -1; margin: 0 !important; }
+  .vrm-main .vrm-ms-tete-liste > .vrm-ms-msg-outils { grid-column: 1 !important; grid-row: 1 !important; padding: 0 !important; background: transparent !important; border: 0 !important; min-width: 0 !important; }
+  .vrm-main .vrm-ms-tete-liste:not(:has(> .n-msg-filtres)) > .vrm-ms-msg-outils { grid-column: 1 / -1 !important; }
+  .vrm-main .vrm-ms-tete-liste > .n-msg-filtres { grid-column: 2 !important; grid-row: 1 !important; padding: 0 !important; background: transparent !important; border: 0 !important; }
+  .vrm-main .vrm-ms-tete-liste > .n-msg-filtres .n-bouton { width: 36px !important; min-width: 36px !important; padding: 0 !important; justify-content: center !important; }
+  .vrm-main .vrm-ms-tete-liste > .n-msg-filtres .n-bouton-libelle { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%) !important; }
+  .vrm-main :is(.vrm-ui-outils-champ, .sb-champ) { background: transparent !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; box-shadow: none !important; margin: 0 !important; padding: 0 10px !important; width: 100% !important; box-sizing: border-box !important; }
+  .vrm-main :is(.vrm-ui-outils-champ, .sb-champ) input { background: transparent !important; border: 0 !important; box-shadow: none !important; font: 400 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; padding: 0 !important; }
+  .vrm-main :is(.vrm-ui-outils-champ, .sb-champ):focus-within { border-color: var(--ro-t3) !important; }
+  .vrm-main .vrm-ms-liste-defile { background: transparent !important; padding: 0 !important; scrollbar-width: thin; scrollbar-color: var(--ro-filet-2) transparent; }
+
+  /* Les vues : un seul cadre, quatre mots. */
+  .vrm-main .vg-ms-vues { padding: 0 16px 10px !important; margin: 0 !important; background: var(--ro-page) !important; border: 0 !important; height: auto !important; }
+  .vrm-main .vg-ms-vues .n-segmente { display: flex !important; width: 100% !important; gap: 2px !important; padding: 2px !important; margin: 0 !important; height: auto !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; overflow: hidden !important; box-sizing: border-box !important; }
+  .vrm-main .vg-ms-vues .n-segmente-choix { flex: 1 1 auto !important; min-width: 0 !important; padding: 0 6px !important; margin: 0 !important; background: transparent !important; border: 0 !important; border-radius: 6px !important; box-shadow: none !important; color: var(--ro-t2) !important; font: 500 12.5px/18px var(--n-police) !important; white-space: nowrap !important; gap: 5px !important; }
+  .vrm-main .vg-ms-vues .n-segmente-choix :is(.n-segmente-libelle, .n-segmente-n) { font: inherit !important; color: inherit !important; background: none !important; padding: 0 !important; }
+  .vrm-main .vg-ms-vues .n-segmente-choix .n-segmente-n { color: var(--ro-t3) !important; }
+  .vrm-main .vg-ms-vues .n-segmente-choix::before, .vrm-main .vg-ms-vues .n-segmente-choix::after { display: none !important; }
+  .vrm-main .vg-ms-vues .n-segmente-choix:is([aria-pressed="true"], [aria-checked="true"]) { background: var(--ro-3) !important; color: var(--ro-t) !important; }
+
+  /* Les conversations : une ligne entière, un filet. */
+  .vrm-main .vg-ms-groupe { margin: 0 !important; padding: 0 !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; }
+  .vrm-main .vg-ms-groupe-h { height: 36px !important; min-height: 36px !important; padding: 0 16px !important; margin: 0 !important; display: flex !important; align-items: center !important; gap: 8px !important; background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; color: var(--ro-t3) !important; }
+  .vrm-main .vg-ms-groupe-h :is(b, .vg-ms-onglet) { font: 500 12.5px/16px var(--n-police) !important; color: var(--ro-t2) !important; background: none !important; border: 0 !important; padding: 0 !important; margin: 0 !important; }
+  .vrm-main .vg-ms-groupe-h .vg-ms-onglet { margin-left: auto !important; color: var(--ro-t3) !important; font-weight: 400 !important; }
+  .vrm-main .vg-ms-liste { padding: 0 !important; margin: 0 !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; }
+  .vrm-main .vg-fil.vrm-kr { width: 100% !important; margin: 0 !important; padding: 10px 16px !important; gap: 12px !important; min-height: 64px !important; align-items: center !important; background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; border-radius: 0 !important; box-shadow: none !important; }
+  .vrm-main .vg-fil.vrm-kr::before, .vrm-main .vg-fil.vrm-kr::after { display: none !important; }
+  .vrm-main .vg-fil.vrm-kr:hover { background: var(--ro-1) !important; }
+  .vrm-main .vg-fil.vrm-kr.is-current { background: var(--ro-2) !important; }
+  .vrm-main .vrm-kr .vrm-kr-av, .vrm-main .vrm-kr .vrm-kr-av .vrm-av { width: 36px !important; height: 36px !important; flex: 0 0 36px !important; margin: 0 !important; inset: auto !important; }
+  .vrm-main .vrm-kr .vrm-av { background: var(--ro-3) !important; }
+  .vrm-main .vrm-kr .vrm-av-ini { font: 600 12px/16px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-kr .vrm-kr-site { background: var(--ro-page) !important; border: 0 !important; box-shadow: none !important; }
+  .vrm-main .vrm-kr .vrm-kr-mid { border: 0 !important; gap: 1px !important; padding: 0 !important; }
+  .vrm-main .vrm-kr .vrm-kr-nom { font: 500 13.5px/19px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-kr.is-nonlu .vrm-kr-nom { font-weight: 600 !important; }
+  .vrm-main .vrm-kr .vrm-kr-compte, .vrm-main .vrm-kr .vrm-kr-compte span { font: 400 12px/16px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .vrm-kr .vrm-kr-quand, .vrm-main .vrm-kr .vrm-kr-heure { font: 400 12px/16px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .vrm-kr .vrm-kr-apercu { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .vrm-kr.is-nonlu .vrm-kr-apercu { font-weight: 600 !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-kr .vrm-kr-offre { background: transparent !important; border: 0 !important; padding: 0 !important; height: auto !important; color: var(--ro-t) !important; font: 500 12.5px/18px var(--n-police) !important; }
+  .vrm-main .vrm-kr .vrm-kr-offre svg { color: var(--ro-t2) !important; }
+  .vrm-main .vrm-kr .vrm-kr-art, .vrm-main .vrm-kr .vrm-kr-art-ph { width: 44px !important; height: 44px !important; flex: 0 0 44px !important; border-radius: 7px !important; }
+  .vrm-main .vrm-kr .vrm-kr-plaque { background: var(--ro-page) !important; color: var(--ro-t) !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 5px !important; box-shadow: none !important; font: 600 11px/16px var(--n-police) !important; padding: 0 4px !important; height: 18px !important; min-width: 0 !important; }
+  .vrm-main .vrm-kr .vrm-kr-plaque small { font: inherit !important; color: var(--ro-t3) !important; }
+  .vrm-main .vrm-ms-rien { padding: 24px 16px !important; color: var(--ro-t2) !important; font: 400 13.5px/20px var(--n-police) !important; text-align: center !important; }
+
+  /* Le fil : sa tête, l’article, les bulles, la réponse. */
+  .vrm-main .vrm-chat-overlay.vrm-chat-inline, .vrm-main .vrm-chat-inline .vrm-chat-panel { position: relative !important; inset: auto !important; width: 100% !important; max-width: none !important; height: 100% !important; max-height: none !important; margin: 0 !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+  .vrm-main .vrm-chat-head { height: 56px !important; min-height: 56px !important; padding: 0 12px 0 20px !important; background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; align-items: center !important; }
+  .vrm-main .vrm-chat-head-n, .vrm-main .vrm-chat-head-n span { font: 600 14px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-chat-head-s, .vrm-main .vrm-chat-head-s span { font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .vrm-chat-head button { border-radius: 8px !important; background: transparent !important; border: 0 !important; color: var(--ro-t2) !important; }
+  .vrm-main .vrm-chat-head button:hover { background: var(--ro-2) !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-fil-note { margin: 0 !important; padding: 0 !important; background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; }
+  .vrm-main .vrm-fil-note > .n-rangee { width: 100% !important; margin: 0 !important; border: 0 !important; background: transparent !important; border-radius: 0 !important; }
+  .vrm-main .vrm-fil-note .n-rangee-corps { width: 100% !important; padding: 0 20px !important; min-height: 40px !important; }
+  .vrm-main .vrm-fil-note .n-rangee-titre { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .vrm-fil-note .n-rangee:hover { background: var(--ro-1) !important; }
+  .vrm-main .vrm-chat-note { margin: 0 !important; padding: 9px 20px !important; background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; border-radius: 0 !important; color: var(--ro-t2) !important; font: 400 13px/18px var(--n-police) !important; }
+  .vrm-main .vrm-chat-note span { font: inherit !important; }
+  .vrm-main .vrm-chat-paire { margin: 0 !important; padding: 8px 20px !important; min-height: 60px !important; background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; border-radius: 0 !important; box-shadow: none !important; }
+  .vrm-main .vrm-chat-paire:hover { background: var(--ro-1) !important; }
+  .vrm-main .vrm-chat-paire .vrm-chat-paire-ph { width: 44px !important; height: 44px !important; border-radius: 7px !important; }
+  .vrm-main .vrm-chat-paire-n { font: 500 13.5px/19px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-chat-paire-l, .vrm-main .vrm-chat-paire-l span { font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; margin-top: 0 !important; }
+  .vrm-main .vrm-chat-paire-l .vrm-chat-paire-prix { color: var(--ro-t) !important; font-weight: 500 !important; }
+  .vrm-main .vrm-num { background: transparent !important; color: var(--ro-t) !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 5px !important; box-shadow: none !important; font: 600 12px/20px var(--n-police) !important; padding: 0 6px !important; height: 22px !important; }
+  .vrm-main .vrm-num :is(span) { font: inherit !important; color: inherit !important; }
+  .vrm-main .vrm-num:is(.vrm-num-double, .is-double, [data-num-double]) { border-color: var(--n-rouge, #E5484D) !important; color: var(--n-rouge, #E5484D) !important; }
+  .vrm-main .vrm-chat-history { padding: 18px 20px !important; background: transparent !important; scrollbar-width: thin; scrollbar-color: var(--ro-filet-2) transparent; }
+  .vrm-main .vrm-chat-jour { background: transparent !important; border: 0 !important; color: var(--ro-t3) !important; font: 400 12px/16px var(--n-police) !important; }
+  .vrm-main .vrm-bulle-l { max-width: 62% !important; }
+  .vrm-main .vrm-bulle { padding: 8px 12px !important; border-radius: 12px !important; background: var(--ro-2) !important; color: var(--ro-t) !important; border: 0 !important; box-shadow: none !important; }
+  .vrm-main .vrm-bulle-moi .vrm-bulle { background: var(--ro-t) !important; color: var(--ro-sur) !important; }
+  .vrm-main .vrm-bulle .vrm-bulle-t { font: 400 13.5px/20px var(--n-police) !important; color: inherit !important; }
+  .vrm-main .vrm-bulle .vrm-bulle-h { font: 400 11px/14px var(--n-police) !important; color: inherit !important; opacity: .62; }
+  .vrm-main .vrm-chat-offre-traiter { width: 440px !important; max-width: 100% !important; padding: 0 !important; margin: 6px 0 !important; background: transparent !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 12px !important; box-shadow: none !important; }
+  .vrm-main .vrm-mp-offre { padding: 14px 16px !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+  .vrm-main .vrm-mp-offre-qui, .vrm-main .vrm-mp-offre-qui :is(span, time) { font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .vmo-tag { background: transparent !important; border: 0 !important; padding: 0 !important; height: auto !important; color: var(--ro-t2) !important; font: 500 12.5px/17px var(--n-police) !important; }
+  .vrm-main .vrm-mp-offre-prix :is(b, [data-montant]) { font: 600 22px/28px var(--n-police) !important; letter-spacing: -.02em !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-mp-offre-prix :is(.vrm-mp-offre-de, .vrm-mp-offre-affiche) { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .vrm-mp-offre .n-pourquoi { margin: 4px 0 0 !important; padding: 0 !important; }
+  .vrm-main .vrm-mp-offre .n-pourquoi > :is(summary, .n-pourquoi-texte) { padding-inline: 0 !important; margin-inline: 0 !important; }
+  .vrm-main .vrm-chat-offre-actions { margin-top: 10px !important; padding-top: 12px !important; border-top: 1px solid var(--ro-filet) !important; }
+  .vrm-main .vrm-chat-offre-actions .vrm-mp-gestes { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; align-items: center !important; }
+  .vrm-main .vrm-mp-gestes > * { grid-column: 1 / -1; }
+  .vrm-main .vrm-mp-gestes > .vrm-mp-gestes-l { display: contents !important; }
+  .vrm-main .vrm-mp-gestes-l > * { width: 100% !important; margin: 0 !important; }
+  .vrm-main .vrm-mp-gestes-l > :has(.vrm-mp-accepter) { order: 1; }
+  .vrm-main .vrm-mp-gestes-l > :has(.vrm-mp-refuser) { order: 3; }
+  .vrm-main .vrm-mp-gestes > .vrm-mp-contre-autre:not(:has(input)) { grid-column: auto !important; order: 2; margin: 0 !important; width: 100% !important; }
+  .vrm-main .vrm-mp-gestes > .vrm-mp-contre-autre:has(input) { order: 4; }
+  .vrm-main .vrm-mp-gestes .n-bouton { width: 100% !important; margin: 0 !important; justify-content: center !important; padding-inline: 8px !important; }
+  .vrm-main .vrm-chat-foot { padding: 12px 20px !important; background: transparent !important; border: 0 !important; border-top: 1px solid var(--ro-filet) !important; box-shadow: none !important; }
+  .vrm-main .vrm-chat-foot :is(.vrm-chat-foot-ext, .vrm-agir-composer) { padding: 0 !important; margin: 0 !important; background: transparent !important; border: 0 !important; }
+  .vrm-main .vrm-mp-compose-l { align-items: center !important; gap: 8px !important; }
+  .vrm-main .vrm-mp-champ { min-height: 40px !important; padding: 9px 12px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; font: 400 13.5px/20px var(--n-police) !important; }
+  .vrm-main .vrm-mp-champ:focus { border-color: var(--ro-t3) !important; outline: none !important; }
+  .vrm-main .vrm-mph-plus { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; color: var(--ro-t2) !important; box-shadow: none !important; }
+  .vrm-main .vrm-mph-plus:hover { background: var(--ro-2) !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-chat-empty { background: transparent !important; border: 0 !important; color: var(--ro-t2) !important; font: 400 13.5px/20px var(--n-police) !important; }
+  .vrm-main .vrm-chat-empty > span { font: 600 14px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+
+  /* ══ 2 · FAVORIS ET OFFRES — des cadres, une ligne par personne ══ */
+  .vrm-main .vrm-fav-tous { padding: 20px 0 80px !important; }
+  .vrm-main :is(.vfp, .vmf) { max-width: none !important; width: auto !important; margin: 0 !important; padding: 0 !important; }
+  .vrm-main .vfp-sous-tete { display: flex !important; align-items: center !important; flex-wrap: wrap !important; gap: 10px 16px !important; padding: 10px 12px 10px 16px !important; margin: 0 0 16px !important; min-height: 56px !important; height: auto !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; background: transparent !important; box-sizing: border-box !important; }
+  .vrm-main .vfp-sous-tete > .vfp-tete { width: auto !important; flex: 1 1 auto !important; gap: 14px !important; margin: 0 !important; padding: 0 !important; }
+  .vrm-main .vfp-sous-tete > .vfp-actions { width: auto !important; margin: 0 !important; padding: 0 !important; gap: 8px !important; justify-content: flex-end !important; }
+  .vrm-main .vfp-pilule { background: transparent !important; border: 0 !important; padding: 0 !important; height: auto !important; color: var(--ro-t2) !important; font: 400 13px/18px var(--n-police) !important; box-shadow: none !important; }
+  .vrm-main .vfp-pilule.vfp-compteur { color: var(--ro-t) !important; font: 600 13.5px/20px var(--n-police) !important; }
+  .vrm-main .vmf-comptes { display: flex !important; gap: 22px !important; padding: 0 !important; margin: 0 0 16px !important; height: auto !important; min-height: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; }
+  .vrm-main .vmf-compte { width: auto !important; min-width: 0 !important; height: 38px !important; min-height: 38px !important; padding: 0 !important; margin: 0 0 -1px !important; background: transparent !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; box-shadow: none !important; color: var(--ro-t2) !important; }
+  .vrm-main .vmf-compte .vmf-compte-nom { font: 500 13.5px/20px var(--n-police) !important; color: inherit !important; }
+  .vrm-main .vmf-compte .vmf-diode { display: none !important; }
+  .vrm-main .vmf-compte.is-actif { color: var(--ro-t) !important; border-bottom-color: var(--ro-t) !important; }
+  .vrm-main .vmf-section-tete { min-height: 48px !important; height: 48px !important; margin: 0 !important; padding: 0 12px 0 16px !important; display: flex !important; align-items: center !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px 12px 0 0 !important; box-sizing: border-box !important; }
+  .vrm-main .vmf-h { font: 600 14px/20px var(--n-police) !important; color: var(--ro-t) !important; margin: 0 !important; }
+  .vrm-main .vmf-h .vmf-h-n { font: 400 13px/20px var(--n-police) !important; color: var(--ro-t3) !important; margin-left: 6px !important; }
+  .vrm-main :is(.vmf-tout, .vmf-tout-voir) { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; padding: 0 12px !important; color: var(--ro-t) !important; font: 500 13px/18px var(--n-police) !important; text-decoration: none !important; background: transparent !important; }
+  .vrm-main :is(.vmf-tout, .vmf-tout-voir):hover { background: var(--ro-2) !important; }
+  .vrm-main .vmf-groupe { margin: 0 0 20px !important; padding: 0 !important; background: transparent !important; border: 1px solid var(--ro-filet) !important; border-top: 0 !important; border-radius: 0 0 12px 12px !important; box-shadow: none !important; overflow: hidden !important; }
+  .vrm-main .vmf-rangee { min-height: 60px !important; padding: 8px 16px !important; gap: 12px !important; align-items: center !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; }
+  .vrm-main .vmf-entree + .vmf-entree { border-top: 1px solid var(--ro-filet) !important; }
+  .vrm-main .vmf-rangee:hover { background: var(--ro-1) !important; }
+  .vrm-main .vmf-rangee.is-coche { background: var(--ro-2) !important; }
+  .vrm-main .vmf-rangee .n-vignette { width: 44px !important; height: 44px !important; flex: 0 0 44px !important; border-radius: 7px !important; }
+  .vrm-main .vmf-rangee .vmf-case { width: 16px !important; height: 16px !important; flex: 0 0 16px !important; border-radius: 4px !important; border-width: 1px !important; }
+  .vrm-main .vmf-rangee .vmf-case-place { width: 16px !important; flex: 0 0 16px !important; }
+  .vrm-main .vmf-rangee .vmf-texte { display: grid !important; grid-template-columns: minmax(120px, 1fr) minmax(0, 2fr) 74px 84px 104px !important; gap: 12px !important; align-items: center !important; grid-auto-flow: dense !important; }
+  .vrm-main .vmf-rangee .vmf-texte > :is(.vmf-l1, .vmf-l2) { display: contents !important; }
+  .vrm-main .vmf-rangee .vmf-pseudo { grid-column: 1; grid-row: 1; font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vrm-main .vmf-rangee .vmf-titre { grid-column: 2; grid-row: 1; font: 400 13.5px/20px var(--n-police) !important; color: var(--ro-t2) !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vrm-main .vmf-rangee .vmf-num { grid-column: 3; grid-row: 1; justify-self: start; border: 1px solid var(--ro-filet-2); border-radius: 5px; padding: 0 6px; font: 600 12px/20px var(--n-police) !important; color: var(--ro-t) !important; margin: 0 !important; }
+  .vrm-main .vmf-rangee .vmf-prix { grid-column: 4; grid-row: 1; text-align: right; font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; font-variant-numeric: tabular-nums; margin: 0 !important; }
+  .vrm-main .vmf-rangee .vmf-quand, .vrm-main .vmf-rangee .vmf-quand * { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .vmf-rangee .vmf-quand { grid-column: 5; grid-row: 1; text-align: right; margin: 0 !important; }
+  .vrm-main .vmf-tag { flex: 0 0 110px !important; background: transparent !important; border: 0 !important; padding: 0 !important; height: auto !important; text-align: left !important; justify-content: flex-start !important; color: var(--ro-t2) !important; font: 500 13px/18px var(--n-police) !important; display: inline-flex !important; align-items: center !important; gap: 7px !important; }
+  .vrm-main .vmf-tag::before { content: ""; width: 6px; height: 6px; border-radius: 9px; background: var(--ro-t3); flex: none; }
+  .vrm-main .vmf-tag.vmf-ton-teal::before { background: var(--n-teal, #2DD4BF); }
+  .vrm-main :is(.vmf-vide, .vmf-note, .vmf-porte) { margin: 0 !important; padding: 18px 16px !important; color: var(--ro-t2) !important; font: 400 13.5px/20px var(--n-police) !important; background: transparent !important; }
+  .vrm-main :is(.vmf-porte, .vmf-programme, .vmf-issue) { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; padding: 12px 16px !important; margin: 0 0 16px !important; background: transparent !important; box-shadow: none !important; }
+  .vrm-main .vmf-barre { left: auto !important; right: auto !important; width: auto !important; max-width: none !important; margin: 0 0 20px !important; min-height: 56px !important; padding: 9px 9px 9px 16px !important; background: var(--ro-menu) !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 12px !important; box-shadow: 0 18px 50px rgb(0 0 0 / .45) !important; backdrop-filter: none !important; }
+  .vrm-main .vmf-barre .vmf-barre-sel { font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t2) !important; }
+
+  /* ══ 3 · AUTOMATISATIONS — la liste à gauche, la fiche à droite ══ */
+  .vrm-main .n-page-contenu[data-ecran-automatismes] { display: grid !important; grid-template-columns: minmax(340px, 420px) minmax(0, 1fr) !important; grid-template-rows: 60px minmax(0, 1fr) !important; height: 100dvh !important; margin: 0 calc(-1 * var(--ro-marge)) -80px !important; padding: 0 !important; overflow: hidden !important; }
+  .vrm-main .n-page-contenu[data-ecran-automatismes] > h1 { grid-column: 1 / -1 !important; margin: 0 !important; }
+  .vrm-main .n-auto-colonne { grid-column: 1; min-height: 0; overflow: auto !important; max-width: none !important; width: auto !important; margin: 0 !important; padding: 0 0 24px !important; border-right: 1px solid var(--ro-filet) !important; display: flex !important; flex-direction: column !important; scrollbar-width: thin; scrollbar-color: var(--ro-filet-2) transparent; }
+  .vrm-main .n-auto-colonne > :is(.n-auto-protection, [data-auto-journal]) { order: 2; }
+  .vrm-main .n-auto-colonne > :is([data-auto-pourquoi], .n-auto-geste) { order: 3; }
+  .vrm-main .n-auto-section { margin: 0 !important; }
+  .vrm-main .n-auto-section-titre { height: 36px !important; display: flex !important; align-items: flex-end !important; padding: 0 16px 6px 20px !important; margin: 0 !important; box-sizing: border-box !important; border-bottom: 1px solid var(--ro-filet) !important; font: 500 12.5px/16px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .n-auto-section .n-auto-carte { margin: 0 !important; padding: 0 !important; }
+  .vrm-main .n-auto-section .n-auto-carte > .n-groupe-carte { border: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; border-radius: 0 !important; margin: 0 !important; }
+  .vrm-main .n-auto-section .n-auto-carte .n-rangee { border-radius: 0 !important; background: transparent !important; }
+  .vrm-main .n-auto-section .n-auto-carte .n-rangee::before, .vrm-main .n-auto-section .n-auto-carte .n-rangee::after { display: none !important; }
+  .vrm-main .n-auto-section .n-auto-carte > .n-groupe-carte:hover { background: var(--ro-1) !important; }
+  .vrm-main .n-auto-section .n-auto-carte > .n-groupe-carte:has([data-auto-choisie]) { background: var(--ro-2) !important; }
+  .vrm-main .n-auto-section .n-rangee-corps, .vrm-main .n-auto-section .n-rangee-ouvre { padding-left: 20px !important; }
+  .vrm-main .n-auto-section .n-rangee-corps[data-n-a-part] { padding-left: 0 !important; }
+  .vrm-main .n-auto-section .n-rangee-icone svg { width: 17px !important; height: 17px !important; }
+  .vrm-main .n-auto-section .n-rangee-titre { font: 500 13.5px/19px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .n-auto-section .n-rangee-sous, .vrm-main .n-auto-section .n-rangee-sous span { font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .n-auto-section .n-rangee-valeur { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .n-auto-vivant .n-rangee-corps { min-height: 30px !important; padding-block: 0 8px !important; }
+  .vrm-main .n-auto-vivant .n-rangee-icone { visibility: hidden; height: 0 !important; }
+  .vrm-main .n-auto-vivant .n-rangee-titre { font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .n-auto-vivant[data-auto-repete] { display: none !important; }
+  .vrm-main .n-auto-colonne > :is(.n-auto-protection, .n-groupe, .n-auto-geste, .n-pourquoi, .n-auto-refus, .n-auto-jour) { margin: 16px 16px 0 !important; padding: 0 !important; }
+  .vrm-main .n-auto-protection .n-groupe { margin: 0 !important; padding: 0 !important; }
+  .vrm-main .n-auto-volet { grid-column: 2; min-height: 0; min-width: 0; display: flex; flex-direction: column; background: var(--ro-page); }
+  .vrm-main .n-auto-volet-tete { flex: none; display: flex; align-items: center; height: 56px; padding: 0 32px; border-bottom: 1px solid var(--ro-filet); }
+  .vrm-main .n-auto-volet-tete h2 { margin: 0; font: 600 15px/20px var(--n-police); color: var(--ro-t); }
+  .vrm-main .n-auto-volet-corps { flex: 1 1 0; min-height: 0; overflow: auto; padding: 20px 32px 32px; scrollbar-width: thin; scrollbar-color: var(--ro-filet-2) transparent; }
+  .vrm-main .n-auto-volet-pied { flex: none; display: flex; justify-content: flex-end; gap: 8px; padding: 12px 32px; border-top: 1px solid var(--ro-filet); }
+  .vrm-main .n-auto-volet-pied .n-bouton-bloc, .vrm-main .n-auto-volet-pied .n-bouton { width: auto !important; }
+
+  /* ══ LES GROUPES (fiche d’automatisme, feuilles) : le titre DANS le cadre, une ligne par élément ══ */
+  .n-auto-volet-corps .n-groupe, .n-feuille .n-groupe { margin: 0 0 16px !important; padding: 0 !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; background: transparent !important; overflow: hidden; }
+  .n-auto-volet-corps .n-groupe .n-groupe-tete, .n-feuille .n-groupe .n-groupe-tete { display: flex !important; align-items: center !important; min-height: 44px !important; height: auto !important; padding: 0 16px !important; margin: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; }
+  .n-auto-volet-corps .n-groupe-titre, .n-auto-volet-corps .n-groupe-titre-texte, .n-feuille .n-groupe-titre, .n-feuille .n-groupe-titre-texte { font: 600 14px/20px var(--n-police) !important; color: var(--ro-t) !important; padding: 0 !important; margin: 0 !important; text-transform: none !important; letter-spacing: 0 !important; }
+  .n-auto-volet-corps .n-groupe .n-groupe-carte, .n-feuille .n-groupe .n-groupe-carte { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; margin: 0 !important; }
+  .n-auto-volet-corps .n-groupe-pied, .n-feuille .n-groupe-pied { margin: 0 !important; padding: 10px 16px !important; border-top: 1px solid var(--ro-filet) !important; font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .n-auto-volet-corps .n-auto-fait { margin: 0 0 16px !important; padding: 0 !important; font: 400 13.5px/20px var(--n-police) !important; color: var(--ro-t2) !important; }
+
+  /* ══ LES FENÊTRES ══ */
+  .n-feuille-couche .n-feuille { background: var(--ro-menu) !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 14px !important; box-shadow: 0 40px 120px rgb(0 0 0 / .7) !important; }
+  .n-feuille .n-feuille-barre { height: 56px !important; min-height: 56px !important; padding: 0 10px 0 20px !important; border-bottom: 1px solid var(--ro-filet) !important; display: flex !important; align-items: center !important; gap: 10px !important; }
+  .n-feuille .n-feuille-barre .n-feuille-titre { flex: 1 1 auto !important; text-align: left !important; font: 600 15px/20px var(--n-police) !important; color: var(--ro-t) !important; margin: 0 !important; padding: 0 !important; }
+  .n-feuille .n-feuille-gauche:empty { display: none !important; }
+  .n-feuille .n-feuille-croix { width: 36px !important; height: 36px !important; border-radius: 8px !important; background: transparent !important; color: var(--ro-t2) !important; box-shadow: none !important; }
+  .n-feuille .n-feuille-croix:hover { background: var(--ro-3) !important; color: var(--ro-t) !important; }
+  .n-feuille .n-feuille-corps { padding: 18px 20px !important; }
+  .n-feuille .n-feuille-pied { display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; justify-content: flex-end !important; align-items: center !important; gap: 8px !important; padding: 12px 20px !important; border-top: 1px solid var(--ro-filet) !important; background: transparent !important; }
+  .n-feuille .n-bouton:not([data-n-variante="plein"]):not([data-n-variante="danger"]) { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; font: 500 13.5px/20px var(--n-police) !important; }
+  .n-feuille .n-bouton[data-n-variante="plein"] { border: 1px solid var(--ro-t) !important; border-radius: 8px !important; background: var(--ro-t) !important; color: var(--ro-sur) !important; font: 600 13.5px/20px var(--n-police) !important; box-shadow: none !important; }
+  .n-feuille .n-bouton[data-n-variante="plein"] :is(.n-bouton-libelle, .n-bouton-icone) { color: inherit !important; font: inherit !important; }
+  .n-feuille :is(textarea, input[type="text"], input[type="number"], input[type="search"], input[type="email"], input[type="time"], input[type="date"], input:not([type]), select) { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; }
+  .n-feuille select option { background: var(--ro-menu); color: var(--ro-t); }
+
+  @media (hover: hover) and (pointer: fine) {
+    .vrm-main :is(.vrm-ui-outils-champ, .sb-champ) { height: 36px !important; min-height: 36px !important; }
+    .vrm-main .vg-ms-vues .n-segmente-choix { height: 30px !important; min-height: 30px !important; }
+    .vrm-main .vrm-chat-head button { width: 36px !important; height: 36px !important; min-width: 36px !important; min-height: 36px !important; }
+    .vrm-main .vrm-mph-plus { width: 40px !important; height: 40px !important; min-width: 40px !important; min-height: 40px !important; }
+    .vrm-main .vrm-mp-envoyer { height: 40px !important; min-height: 40px !important; min-width: 44px !important; }
+    .vrm-main :is(.vmf-tout, .vmf-tout-voir) { height: 32px !important; min-height: 32px !important; }
+    .n-feuille .n-bouton { height: 36px !important; min-height: 36px !important; padding-inline: 14px !important; }
+  }
+}
+}
