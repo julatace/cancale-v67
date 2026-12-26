@@ -262,34 +262,26 @@ const VC_OFF = { ok: true, compte: '777000111', liste: [{ nego: '170000001', pro
         await t.ctx.close();
       });
       if (!mobile) continue;
-      await essaie(T + ' iPhone favoris', async () => {
+      // 15 déc. (Julien : « enlève le panneau sur l'extension pour les iPhone […] juste un tout petit panneau ») : connecté, l'iPhone ne
+      //    rend plus JAMAIS le grand panneau, donc ni Favoris ni « Envoyer depuis l'ordinateur » (la mise en file elle-même reste jugée au
+      //    fond par `audit-ext-autonome`). On vérifie ici qu'aucun toucher ne fait revenir la page ni partir un envoi.
+      await essaie(T + ' iPhone', async () => {
         const t = await ouvrir(nav, { scheme, largeur, hauteur, mobile, orion: true });
-        // Sur l'iPhone, le petit panneau est là tout seul (un toucher sur le logo n'ouvre rien) : attendre le panneau du téléphone.
-        await t.pg.waitForFunction(() => { const h = document.getElementById('vrm-badge'); return !!(h && h.shadowRoot && h.shadowRoot.querySelector('.vx6[data-tel10]')); }, null, { timeout: 12000 }).catch(() => {});
-        await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const vis = (x) => x.getClientRects().length;
-          let b = Array.from(r.querySelectorAll('[data-onglet-b="favoris"]')).find(vis);
-          if (!b) { const plus = r.querySelector('[data-vx-plus]'); if (plus) plus.click(); b = Array.from(r.querySelectorAll('[data-onglet-b="favoris"]')).find(vis); }
-          if (b) b.click(); }).catch(() => {});
-        await t.pg.waitForTimeout(600);
-        await voir(t.pg, '[data-fo10]');
-        const f0 = await sr(t.pg, 'const d = r.querySelector("[data-tel10-ordi]"); return d ? { etat: d.getAttribute("data-fo10"), bouton: !!d.querySelector("button[data-fo10]"), lien: !!d.querySelector("a[href]") } : null;');
-        dit(f0 && f0.etat === 'pret' && f0.bouton && !f0.lien, `${T} iPhone : « Envoyer depuis l’ordinateur » est un bouton du panneau, plus un lien vers l’app`, JSON.stringify(f0));
-        await cap(t.pg, N('iphone-favoris'));
-        await clic(t.pg, 'button[data-fo10]');
-        const f1 = await sr(t.pg, 'const d = r.querySelector("[data-tel10-ordi]"); return d ? { etat: d.getAttribute("data-fo10"), texte: d.innerText } : null;');
-        dit(f1 && f1.etat === 'confirme' && (await env(t.pg, 'favorisOrdi')).length === 0, `${T} iPhone : SA confirmation d’abord, rien ne part`, JSON.stringify(f1));
-        await cap(t.pg, N('iphone-favoris-confirmer'));
-        await clic(t.pg, '[data-fo10-oui]');
-        await t.pg.waitForTimeout(250);
-        const e1 = await env(t.pg, 'favorisOrdi');
-        const f2 = await sr(t.pg, 'const e = r.querySelector("[data-fo10-etat]"); return e ? { k: e.getAttribute("data-fo10-etat"), t: e.innerText } : null;');
-        dit(e1.length === 1 && e1[0].confirme === true && f2 && f2.k === 'ok', `${T} iPhone : SON « oui » ⇒ mis en file pour l’ordinateur, dit`, JSON.stringify({ e1, f2 }));
+        await t.pg.waitForFunction(() => { const h = document.getElementById('vrm-badge'); return !!(h && h.hasAttribute('data-mini10')); }, null, { timeout: 12000 }).catch(() => {});
+        const etat = () => sr(t.pg, 'const v = (x) => !!(x && x.getClientRects().length && getComputedStyle(x).visibility !== "hidden"); const c = r.querySelector(".carte"); return { mini: v(r.querySelector("[data-mini10]")), grand: !!(c && c.classList.contains("on") && v(c)), favoris: !!r.querySelector("[data-tel10-ordi]"), boutons: r.querySelectorAll("[data-mini10] button, [data-mini10] a").length };');
+        const m0 = await etat();
+        dit(m0 && m0.mini && !m0.grand && !m0.favoris && m0.boutons === 0, `${T} iPhone : le tout petit panneau seul, rien à y toucher`, JSON.stringify(m0));
+        await cap(t.pg, N('iphone-petit'));
+        await montrer(t.pg, true);
+        const m1 = await etat();
+        dit(m1 && !m1.mini && !m1.grand && !m1.favoris, `${T} iPhone : toucher le logo le replie, le grand panneau ne revient pas`, JSON.stringify(m1));
+        await montrer(t.pg, true);
+        const m2 = await etat();
+        dit(m2 && m2.mini && !m2.grand, `${T} iPhone : le retoucher le déplie`, JSON.stringify(m2));
         const ouverts = await t.pg.evaluate(() => window.__ouverts);
-        dit(!ouverts.length, `${T} iPhone : aucune adresse ouverte (l’app n’est pas nécessaire)`, JSON.stringify(ouverts));
-        await cap(t.pg, N('iphone-favoris-file'));
-        const p = await petits(t.pg, '[data-tel10-ordi]');
+        dit(!ouverts.length && (await env(t.pg, 'favorisOrdi')).length === 0, `${T} iPhone : aucune adresse ouverte, aucun envoi mis en file`, JSON.stringify(ouverts));
         const a = await lire(t.pg);
-        dit(!a.debord && t.erreurs.length === 0 && p.length === 0, `${T} iPhone : rien ne déborde, cibles ≥ 44 px, aucune erreur`, JSON.stringify({ d: a.debord, e: t.erreurs, p }));
+        dit(!a.debord && t.erreurs.length === 0, `${T} iPhone : rien ne déborde, aucune erreur`, JSON.stringify({ d: a.debord, e: t.erreurs }));
         await t.ctx.close();
       });
     }

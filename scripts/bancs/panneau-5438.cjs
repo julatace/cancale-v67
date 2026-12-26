@@ -156,6 +156,9 @@ const RELANCES = { ok: true, uid: '111', reglage: { actif: true, jours: 1, taux:
   { conv: '60003', acheteur: '9003', pseudo: 'acheteur_3', item: '7004', titre: 'Nike Dunk Low Panda 43', tx: '93', offre: 2000, etatOffre: 'refusee', prix: null, etat: 'ecarte', raison: 'note_basse', quand: null }] };
 const avecBleam = (b) => Object.assign({}, LISTES, { progVerif: [{ id: 'p1', titre: 'Nike Dunk Low Panda', nouvelId: '7009', aToi: true, prochaine: T0 + 30 * MIN, depuis: T0 - 25 * H, restants: 3 }] }, { automatisations: Object.assign({}, AUTO, { bleam: Object.assign({}, BLEAM, { lotFavoris: { actif: false, taux: 10 }, relanceOffres: { actif: true, jours: 1, taux: 10, messages: ['Bonjour {pseudo}, toujours partant à {prix} ?'] }, brouillonsAuto: { actif: false }, precieux: { actif: false }, agent: { actif: false } }, b) }) });
 const REPS = (sante) => ({ santeCarte: sante, moderationCarte: MOD, bilanAuto: BILAN, relancesOffres: RELANCES });
+// 23 nov. : l'explication est sous « Pourquoi ? » — on la TOUCHE pour la lire.
+const pourquoi = async (pg) => { await pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; for (const s of r.querySelectorAll('.corps6 details:not([open]) > summary')) if (s.getClientRects().length && (!s.checkVisibility || s.checkVisibility())) s.click(); }); await pg.waitForTimeout(150); };
+const NAV = require('./_panneau-chemin.cjs');   // 12 déc. : Paramètres est un menu, les automatisations y sont
 (async () => {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   fs.mkdirSync(SORTIE, { recursive: true });
@@ -186,18 +189,15 @@ const REPS = (sante) => ({ santeCarte: sante, moderationCarte: MOD, bilanAuto: B
         await montrer6(t.pg, '[data-accueil-moderation]');
         await cap(t.pg, N('accueil'));
         // Santé
-        if (mobile) await clic(t.pg, '[data-vx-plus]');
-        await clic(t.pg, '[data-onglet-b="sante"]');
-        await t.pg.waitForTimeout(300);
+        await pourquoi(t.pg);   // 12 déc. : la page « Santé » est retirée, son détail est sous la ligne de l'Accueil
         const sn = await q6(t.pg, '[data-sante-note-compte]');
         const pt = await q6(t.pg, '[data-sante-point="captcha"]');
         const mq = await q6(t.pg, '[data-sante-manque="vues"]');
-        dit(sn && sn.d.santeNoteCompte === '70' && sn.d.santeCap === '30' && pt && /−30/.test(pt.t) && /2 en 24 h|2 in 24 h/.test(pt.t) && mq && /pas comptées|not counted/.test(mq.t), `${T} : Santé — la note, le point « vérifications : 2 en 24 h · −30 », les vues « pas assez lues — pas comptées »`, JSON.stringify({ sn: sn && sn.t, pt: pt && pt.t }));
+        dit(sn && sn.d.santeNoteCompte === '70' && sn.d.santeCap === '30' && pt && /−30/.test(pt.t) && /2 en 24 h|2 in 24 h/.test(pt.t) && mq && /pas comptées|not counted/.test(mq.t), `${T} : Santé (Accueil, « Pourquoi ? ») — la note, le point « vérifications : 2 en 24 h · −30 », les vues « pas assez lues — pas comptées »`, JSON.stringify({ sn: sn && sn.t, pt: pt && pt.t }));
         await montrer6(t.pg, '[data-sante-note-compte]');
         await cap(t.pg, N('sante'));
         // Paramètres : compte précieux
-        if (mobile) await clic(t.pg, '[data-vx-plus]');
-        await clic(t.pg, '[data-onglet-b="parametres"]');
+        await NAV.ouvrirSous(t.pg, 'precieux');
         await t.pg.waitForTimeout(300);
         const pr = await q6(t.pg, '[data-precieux]');
         dit(pr && pr.d.precieux === 'non' && /Compte précieux|Precious account/.test(pr.t) && /30\/h/.test(pr.t), `${T} : Paramètres — « Compte précieux » (éteint) et la cadence appliquée dite`, pr && pr.t.slice(0, 200));
@@ -213,8 +213,7 @@ const REPS = (sante) => ({ santeCarte: sante, moderationCarte: MOD, bilanAuto: B
         // Précieux allumé : l'éteindre demande SA confirmation ; les automatisations le disent.
         const t2 = await ouvrir(nav, { scheme, largeur, hauteur, mobile, orion, L: avecBleam({ precieux: { actif: true } }), reps: REPS(SANTE_PREC) });
         await montrer(t2.pg, mobile);
-        if (mobile) await clic(t2.pg, '[data-vx-plus]');
-        await clic(t2.pg, '[data-onglet-b="parametres"]');
+        await NAV.ouvrirSous(t2.pg, 'precieux');
         await t2.pg.waitForTimeout(300);
         await clic(t2.pg, '[data-pr-bascule]');
         const cf = await q6(t2.pg, '[data-pr-confirme]');
@@ -225,26 +224,27 @@ const REPS = (sante) => ({ santeCarte: sante, moderationCarte: MOD, bilanAuto: B
         await clic(t2.pg, '[data-pr-oui]');
         const env1 = await t2.pg.evaluate(() => window.__envoyes.filter((m) => m.action === 'reglageAuto' && m.valeur && m.valeur.section === 'precieux'));
         dit(env1.length === 1 && env1[0].valeur.valeur.actif === false && env1[0].confirme === true, `${T} : SON « Oui » ⇒ éteint, confirmé`, JSON.stringify(env1));
-        if (mobile) await clic(t2.pg, '[data-vx-plus]');
-        await clic(t2.pg, '[data-onglet-b="automatisations"]');
-        await clic(t2.pg, '[data-auto-choix="lot"]');
+        await NAV.ouvrirAuto(t2.pg, 'lot');
         await t2.pg.waitForTimeout(300);
-        const lot = await q6(t2.pg, '[data-bm-section="lotFavoris"]');
+        await pourquoi(t2.pg);
+        const lot = await q6(t2.pg, '.au6-d'), lotSw = await t2.pg.evaluate(() => !!document.getElementById('vrm-badge').shadowRoot.querySelector('[data-auto-rangee="lot"] [role="switch"]'));
         const bl = await q6(t2.pg, '[data-bilan="lot"]');
-        dit(lot && /Proposer le lot seul|Offer the bundle/.test(lot.t) && /Bloqué sur ce compte|Blocked on this account/.test(lot.t) && bl && /3/.test(bl.t), `${T} : Automatisations → « Lot aux favoris » : l’interrupteur, « bloqué : compte précieux », le bilan`, lot && lot.t.slice(0, 160));
+        dit(lot && lotSw && /Offre groupée aux favoris|Bundle/.test(lot.t) && /Bloqué sur ce compte|Blocked on this account/.test(lot.t) && bl && /3/.test(bl.t), `${T} : Automatisations → « Lot aux favoris » : l’interrupteur, « bloqué : compte précieux », le bilan`, lot && lot.t.slice(0, 160));
         await montrer6(t2.pg, '[data-bm-section="lotFavoris"]');
         await cap(t2.pg, N('auto-lot'));
-        await clic(t2.pg, '[data-auto-choix="relance"]');
+        await NAV.ouvrirAuto(t2.pg, 'relance');
         await t2.pg.waitForFunction(() => !!document.getElementById('vrm-badge').shadowRoot.querySelector('[data-rel-ligne="60003:7004"]'), null, { timeout: 4000 }).catch(() => {});
         await t2.pg.waitForTimeout(200);
+        await pourquoi(t2.pg);
         const bi = await q6(t2.pg, '[data-bilan="relance"]');
         const rl = await q6(t2.pg, '[data-rel-ligne="60003:7004"]');
         dit(bi && /envoyées : 6 · ventes obtenues : 2|sent: 6 · sales won: 2/.test(bi.t) && /95 €/.test(bi.t) && rl && /1 étoile|1-star/.test(rl.t), `${T} : Relance — bilan « 6 relances · 2 ventes obtenues · 95 € », l’acheteur 1 étoile écarté et dit`, JSON.stringify({ bi: bi && bi.t, rl: rl && rl.t }));
         await montrer6(t2.pg, '[data-bilan="relance"]');
         await cap(t2.pg, N('auto-relance'));
-        await clic(t2.pg, '[data-auto-choix="brouillons"]');
+        await NAV.ouvrirAuto(t2.pg, 'brouillons');
         await t2.pg.waitForTimeout(300);
-        const br = await q6(t2.pg, '[data-bm-section="brouillonsAuto"]');
+        await pourquoi(t2.pg);
+        const br = await q6(t2.pg, '.au6-d');
         dit(br && /brouillon Vinted|Vinted draft/.test(br.t) && /reste vide|stays empty/.test(br.t), `${T} : « Brouillons préparés seuls » : ce qui est fait, « ce que la fiche ne dit pas reste vide et est nommé »`, br && br.t.slice(0, 160));
         await cap(t2.pg, N('auto-brouillons'));
         dit(!t.erreurs.length && !t2.erreurs.length, `${T} : aucune erreur de page`, t.erreurs.concat(t2.erreurs).join(' | '));

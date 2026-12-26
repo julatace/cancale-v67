@@ -8598,7 +8598,7 @@ function vrmVerifVisible(sel) {
     try {
       const tp = document.createElement('template'); tp.innerHTML = html; const c = tp.content;
       const mots = (t) => String(t || '').replace(/\s+/g, ' ').trim().split(' ').filter((m) => /[\p{L}\p{N}]/u.test(m)).length;
-      const garde = '[role=status], [role=alertdialog], details, button, textarea, select, .au6-t';
+      const garde = '[role=status], [role=alertdialog], details, button, textarea, select, .au6-t, [data-bilan-relances]';   // 26 déc. (banc `panneau-5438`) : « 6 relances · 2 ventes » est le RÉSULTAT, pas une explication — le bilan n'en montrait plus que l'argent
       const aDeplacer = Array.from(c.querySelectorAll('p, small, .note5')).filter((el) => mots(el.textContent) > 8 && !el.closest(garde)
         && !el.querySelector('button, input, select, textarea, a, details, label') && !(el.parentElement && el.parentElement.closest('p, small, .note5')));
       if (!aDeplacer.length) return html;
