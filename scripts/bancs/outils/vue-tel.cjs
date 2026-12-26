@@ -71,6 +71,7 @@ async function ouvrir(nav, { W, sombre, b, url = '/?tab=journee', session = true
   const pg = await ctx.newPage();
   const erreurs = [];
   if(process.env.RESEAU) pg.on('requestfailed',(q)=>console.log('RATÉ',q.url().slice(0,140),q.failure()&&q.failure().errorText));
+  if(process.env.CONSOLE) pg.on('console',(m)=>{ if(m.type()==='error') console.log('CONSOLE',m.text().slice(0,300)); });
   pg.on('pageerror', (e) => erreurs.push(String(e.message || e).slice(0, 200)));
   await pg.addInitScript(([s, sombre, session]) => {
     try {

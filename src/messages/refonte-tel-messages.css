@@ -5,6 +5,7 @@
 @media (max-width: 767px) {
   .vrm-main[data-ecran="messages"] .n-groupe[data-alertes-ligne] { margin: 8px 16px 0 !important; width: auto !important; }
   .vrm-main[data-ecran="messages"] .n-groupe[data-alertes-ligne] .n-groupe-carte { border: 1px solid var(--ro-filet) !important; border-radius: 8px !important; background: var(--ro-1) !important; box-shadow: none !important; }
+  .vrm-main[data-ecran="messages"] .n-groupe[data-alertes-ligne] :is(.n-rangee, .n-rangee-corps) { border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
   .vrm-main[data-ecran="messages"] .vrm-tache { margin-top: 0 !important; padding-top: 0 !important; }
   .vrm-main .v2-tete-suite:not(:has(*)) { display: none !important; }
   .vrm-main .vrm-message-workspace { margin-top: 0 !important; border-radius: 0 !important; }
@@ -39,5 +40,25 @@
   .vrm-main .vg-fil.vrm-kr .vrm-kr-art :is(.vrm-kr-art-ph, .vrm-kr-art-ph > *, img) { border-radius: 6px !important; }
   .vrm-main .vg-fil.vrm-kr .vrm-kr-plaque { height: 18px !important; min-height: 0 !important; padding: 0 4px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 4px !important; background: var(--ro-1) !important; box-shadow: none !important; color: var(--ro-t) !important; font: 600 11px/16px var(--n-police) !important; justify-content: center !important; font-variant-numeric: tabular-nums !important; }
   .vrm-main .vg-fil.vrm-kr .vrm-kr-plaque > * { font: inherit !important; color: inherit !important; }
+
+  /* ── Une conversation ── */
+  .vrm-chat-inline, .vrm-chat-inline .vrm-chat-panel { background: var(--ro-page) !important; }
+  .vrm-chat-inline .vrm-chat-head { height: calc(env(safe-area-inset-top, 0px) + 60px) !important; padding: calc(env(safe-area-inset-top, 0px) + 8px) 8px 8px !important; box-sizing: border-box !important; background: var(--ro-page) !important; border: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; box-shadow: none !important; align-items: center !important; }
+  .vrm-chat-inline .vrm-chat-head :is(.vrm-chat-back, .vrm-chat-plus-v4) { width: 44px !important; height: 44px !important; margin: 0 !important; border: 0 !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; }
+  .vrm-chat-inline .vrm-chat-head :is(.vrm-chat-back, .vrm-chat-plus-v4)::before { content: none !important; display: none !important; }
+  .vrm-chat-inline .vrm-chat-head-n, .vrm-chat-inline .vrm-chat-head-n > * { font: 600 16px/22px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-chat-inline .vrm-chat-paire { margin: 4px 16px 0 !important; width: auto !important; padding: 9px 11px !important; border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; background: var(--ro-1) !important; box-shadow: none !important; }
+  .vrm-chat-inline .vrm-chat-paire-ouvrir { border-radius: 10px !important; }
+  .vrm-chat-inline .vrm-chat-paire :is(.n-v4-vig, .n-v4-vig > img) { border-radius: 6px !important; }
+  .vrm-chat-inline .vrm-chat-paire .n-v3-n { box-sizing: border-box !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; min-width: 40px !important; width: auto !important; height: 22px !important; padding: 0 7px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 5px !important; background: var(--ro-2) !important; color: var(--ro-t) !important; font: 600 12px/20px var(--n-police) !important; }
+  .vrm-chat-inline .vrm-chat-paire .n-v4-av { border-radius: 5px !important; }
+  .vrm-chat-inline .vrm-bulle { border-radius: 10px !important; box-shadow: none !important; }
+  .vrm-chat-inline .vrm-bulle[data-bulle="acheteur"] { background: var(--ro-2) !important; color: var(--ro-t) !important; border-bottom-left-radius: 3px !important; }
+  .vrm-chat-inline .vrm-chat-foot { padding-inline: 16px !important; border-top: 1px solid var(--ro-filet) !important; background: var(--ro-page) !important; }
+  .vrm-chat-inline .n-rac-prop { margin-inline: 0 !important; border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; background: var(--ro-1) !important; box-shadow: none !important; }
+  .vrm-chat-inline .vrm-mp-champ { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: var(--ro-1) !important; box-shadow: none !important; }
+  .vrm-chat-inline .vrm-mp-champ:focus { border-color: var(--vrm-vif) !important; }
+  .vrm-chat-inline .vrm-mp-envoyer { border-radius: 8px !important; box-shadow: none !important; }
+  .vrm-chat-inline .vrm-mp-envoyer:not(:disabled):not([aria-disabled="true"]):active { background: var(--vrm-vif) !important; color: var(--vrm-sur-vif) !important; }
 }
 }
