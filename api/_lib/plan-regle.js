@@ -383,6 +383,7 @@ export const OFFRE_MINIMALE = Object.freeze({
   compta: PLAN_PRO,                      // (23 déc., Julien : « à partir de 19,99 la compta ») totaux, analyses, statistiques, export, URSSAF
   // (23 déc., essentiel-leger) Relier une vente à son achat (et le bénéfice), la numérotation VRM, le filigrane : Tout VRM.
   achatsRelies: PLAN_PRO,
+  emails: PLAN_EXTENSION,                // (26 déc.) e-mails reliés et triés, dès 9,99 € (app et extension)
   numerosVrm: PLAN_PRO,                  // N° de rangement VRM (pool, N° donné seul, N° VRM tamponné)
   filigrane: PLAN_PRO,
   messagerieIaEbay: PLAN_PRO,      // l'IA dans la messagerie eBay
@@ -465,9 +466,12 @@ export const OFFRE_CIBLE_APP = PLAN_PRO;
 // gestes passent par la file `cmd_dist_*` (famille 'commande' de 9,99 €, api/_lib/gratuits-legers.js `FAMILLES_PLAN`, revérifiée
 // par api/_lib/lignes-geste.js) ; l'écran n'y montre que ce qu'il faut pour agir (src/aDistance/EcranADistance.jsx `restreint`).
 // « Mes comptes » (`vintedaccounts`), Ventes, Annonces, Stock, Argent restent fermés. Gratuit : la famille n'y est pas (403 « offre »).
-export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions', 'parrainage', 'adistance']);
+// (26 déc., Julien, écrit : « à partir de 9,99, je veux quand même qu'on puisse avoir le tri des mails, que l'on puisse relier ses
+// mails à l'application ») + « E-mails » (`emails`), à 9,99 € Vinted comme à 9,99 € eBay : relier sa boîte et lire ses e-mails triés.
+// Le même écran vit dans l'extension (vrm-mails.js). Les N° VRM et les achats reliés n'y passent pas (`droitsEmails`, plus bas).
+export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions', 'parrainage', 'adistance', 'emails']);
 // À 9,99 € eBay : + les écrans eBay de base (annonces, ventes et bordereaux, messages et offres, l'espace eBay) et ses comptes.
-export const ECRANS_APP_EBAY = Object.freeze(['settings', 'menu', 'annonces', 'ventes', 'messages', 'espace_ebay', 'ebay', 'ebay_annonces', 'cat_bord', 'messites', 'vintedaccounts', 'parrainage']);
+export const ECRANS_APP_EBAY = Object.freeze(['settings', 'menu', 'annonces', 'ventes', 'messages', 'espace_ebay', 'ebay', 'ebay_annonces', 'cat_bord', 'messites', 'vintedaccounts', 'parrainage', 'emails']);
 // Les catégories de Réglages ouvertes (src/parametres/categories.js, et `site-ebay` : les réglages du site eBay).
 // (24 déc., soir) + Apparence (langue, thème) et Notifications : régler l'essentiel ; le lien de parrain est dans Mon compte.
 export const REGLAGES_APP_EXTENSION = Object.freeze(['compte', 'apparence', 'notifications']);
@@ -506,6 +510,11 @@ export function routeAppOuverte(portee, route) {
   if (!ROUTES_APP.includes(String(route || ''))) return true;
   return portee !== PORTEE_EXTENSION;
 }
+// (26 déc.) CE QUE L'ÉCRAN « E-MAILS » MONTRE SELON L'OFFRE (la route `/api/email-rattacher?mode=journal` l'applique, api/_lib/
+// emails-offre.js ; l'app et l'extension lisent sa réponse). `emails` : dès 9,99 €. `numeros` : le N° VRM lu dans un e-mail.
+// `achats` : le chemin vers un achat relié. Plan `null` (pas exigé, pas su) ⇒ tout, comme partout.
+export const droitsEmails = (plan) => Object.freeze(plan === PLAN_PROPRIETAIRE ? { emails: true, numeros: true, achats: true }
+  : { emails: offreOuvre(plan, 'emails'), numeros: offreOuvre(plan, 'numerosVrm'), achats: offreOuvre(plan, 'achatsRelies') });
 // (21 déc.) LE COMPTE VINTED d'un geste est-il dans l'offre ? `rang` : sa place parmi les comptes Vinted que le serveur a
 // vus pour ce compte VRM (1 = le premier ; migration 064 `vrm_compte_offre_prendre`), `-1` = plus de place, `null` = pas su.
 // Rend 'ok' · 'comptes' (au-delà de la limite) · 'pas-su' (rang pas lu, ou compte pas dit alors que l'offre limite).

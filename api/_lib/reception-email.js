@@ -1,5 +1,5 @@
 import {normAdresse,estAdresseCollectrice,sansEtiquette} from './proprietaire-email.js';
-import {filtreBoite,rubriqueConnue,rubriqueEmail,RUBRIQUES_BOITE,PIECES_MAX} from './boite-email.js';
+import {filtreBoite,rubriqueConnue,rubriqueEmail,filtreRang,rangEmail,RANGS_TRI,RUBRIQUES_BOITE,PIECES_MAX} from './boite-email.js';
 import {TEXTE_MAX} from './resume-email.js';
 import {LUS_ID,etatLus,estLu} from './emails-lus.js';
 import {origineLue,PREFIXE_HTML} from './email-html.js';
@@ -56,7 +56,7 @@ export function filtreRecherche(q){
 // null = la ligne des lus n'a pas pu être lue — jamais « lu » par défaut).
 export const PAGES_PERMISES=[20,50];
 const lireLus=async(lire,o)=>{try{const l=await lire(`owner=eq.${o}&id=eq.${LUS_ID}&select=data&limit=1`);return etatLus(l[0]&&l[0].data&&typeof l[0].data==='object'?l[0].data:undefined);}catch(_){return null;}};
-export async function lireJournalEmail({owner,url,headers,fetcher=fetchAvecDelai,page=0,etat='',type='',adresse='',boite='',cherche='',compteSeul=false,nonlus=false,parPage=JOURNAL_PAGE}){
+export async function lireJournalEmail({owner,url,headers,fetcher=fetchAvecDelai,page=0,etat='',type='',adresse='',boite='',cherche='',compteSeul=false,nonlus=false,parPage=JOURNAL_PAGE,tri=''}){
  if(!owner || owner==='00000000-0000-0000-0000-000000000000')throw Error('connexion-requise');
  const lire=lecteur({url,headers,fetcher}),o=encodeURIComponent(owner);
  const p=Math.max(0,Math.min(50,Number.parseInt(page,10)||0));
@@ -66,6 +66,9 @@ export async function lireJournalEmail({owner,url,headers,fetcher=fetchAvecDelai
  // (5 nov.) La boîte de réception : une rubrique (api/_lib/boite-email.js, une règle).
  if(boite&&!rubriqueConnue(boite))throw Error('rubrique');
  if(boite)filtres.push(filtreBoite(boite));
+ // (26 déc.) Le tri fin de l'extension (`tri` : un rang, ou « tout » pour les seuls nombres par rang).
+ if(tri&&tri!=='tout'&&!RANGS_TRI.includes(tri))throw Error('rubrique');
+ if(tri&&tri!=='tout')filtres.push(filtreRang(tri));
  const adr=normAdresse(adresse);
  const parAdresse=adr&&adr.includes('@')&&adr.length<=254?`data->adresses=cs.${encodeURIComponent(JSON.stringify([adr]))}`:'';
  if(parAdresse)filtres.push(parAdresse);
@@ -76,7 +79,7 @@ export async function lireJournalEmail({owner,url,headers,fetcher=fetchAvecDelai
  // réception) : sinon « Ventes 7 » s'affichait à côté d'une liste filtrée sur une
  // adresse qui n'en a que 3. Ils ne suivent NI l'état NI la rubrique (ce sont
  // eux qui les comptent). `compteurs.adresse` dit sur quelle adresse ils portent.
- const etats=lire(`owner=eq.${o}&id=like.email_reception_*${parAdresse?'&'+parAdresse:''}&select=${compteSeul?'':'id,at:data->>at,'}etat:data->>etat,type:data->>type,code:data->resume->>code&order=data->>at.desc,id.asc&limit=${JOURNAL_COMPTES+1}`);
+ const etats=lire(`owner=eq.${o}&id=like.email_reception_*${parAdresse?'&'+parAdresse:''}&select=${compteSeul?'':'id,at:data->>at,'}etat:data->>etat,type:data->>type,code:data->resume->>code${tri?',st:data->resume->>st,sens:data->resume->>sens,f:data->resume->>f':''}&order=data->>at.desc,id.asc&limit=${JOURNAL_COMPTES+1}`);
  const portee=c=>parAdresse?{...c,adresse:adr}:c;
  // Les compteurs seuls (Colis) : deux scalaires par ligne, sans les lus (une lecture).
  if(compteSeul){const l=await etats;const c=compter(l,null);delete c.nonLus;return {ok:true,compteurs:portee(c)};}
@@ -109,9 +112,9 @@ export async function lireJournalEmail({owner,url,headers,fetcher=fetchAvecDelai
   return {id:String(x.id),at:date(x.at),sourceDate:date(x.sourceDate),etat:['integre','a-verifier','erreur'].includes(x.etat)?x.etat:'a-verifier',type:String(x.type||'information').slice(0,40),subject:String(x.subject||'').slice(0,200),from:String(x.from||'').slice(0,160),adresses,compte:lies.length===1?{id:lies[0].id,nom:lies[0].nom}:null,compteAmbigu:lies.length>1,resume:r&&JSON.stringify(r).length<=600?r:null,pj:Array.isArray(x.pieces)?Math.min(x.pieces.length,PIECES_MAX):null,lu:estLu({id:x.id,at:x.at},el)};
  });
  const adresses=[...new Set([...declarees,...Object.values(correspondances).map(normAdresse).filter(a=>a.includes('@')&&!estAdresseCollectrice(a))])].map(a=>{const c=associes(a);return {adresse:a,nom:c.length===1?c[0].nom:'',comptes:c.map(x=>({id:x.id,nom:x.nom,existe:x.existe}))};});   // (4 déc.) le choix de compte relie PAR IDENTITÉ (src/choixCompte.js)
- return {ok:true,page:p,parPage:pp,suite:lignes.length>pp,emails,compteurs:portee(compter(l,el)),adresses,cherche:parMots?motsRecherche(cherche):'',nonlus:!!nonlus,lus:el?'lu':'pas-su',dernierAt:!parAdresse&&l[0]&&Number.isFinite(Date.parse(l[0].at))?new Date(l[0].at).toISOString():null};
+ return {ok:true,page:p,parPage:pp,suite:lignes.length>pp,emails,compteurs:portee(compter(l,el,tri)),adresses,cherche:parMots?motsRecherche(cherche):'',nonlus:!!nonlus,lus:el?'lu':'pas-su',dernierAt:!parAdresse&&l[0]&&Number.isFinite(Date.parse(l[0].at))?new Date(l[0].at).toISOString():null};
 }
-function compter(l,el){
+function compter(l,el,tri){
  const lignes=l.slice(0,JOURNAL_COMPTES);
  const n=k=>lignes.filter(k).length;
  // (5 nov.) Par rubrique de la boîte : la même règle que l'étiquette (`rubriqueEmail`).
@@ -119,7 +122,9 @@ function compter(l,el){
  for(const x of lignes){const r=rubriqueEmail({type:x.type,resume:x.code?{code:String(x.code)}:null});parRubrique[r]++;if(r==='codes')parRubrique.colis++;}
  // (6 nov., v36) Les non-lus parmi ces mêmes lignes (`null` si l'état des lus n'est pas su).
  const nonLus=el?lignes.filter(x=>estLu({id:x.id,at:x.at},el)===false).length:null;
- return {sur:lignes.length,plus:l.length>JOURNAL_COMPTES,nonLus,integre:n(x=>x.etat==='integre'),aVerifier:n(x=>x.etat!=='integre'&&x.etat!=='erreur'),erreur:n(x=>x.etat==='erreur'),incompris:n(x=>x.type==='ignoré'),parRubrique};
+ // (26 déc.) Par rang du tri fin : la même règle que son filtre (`rangEmail`).
+ let parRang;if(tri){parRang=Object.fromEntries(RANGS_TRI.map(k=>[k,0]));for(const x of lignes)parRang[rangEmail({type:x.type,resume:{st:x.st,sens:x.sens,f:x.f}})]++;}
+ return {...(parRang?{parRang}:{}),sur:lignes.length,plus:l.length>JOURNAL_COMPTES,nonLus,integre:n(x=>x.etat==='integre'),aVerifier:n(x=>x.etat!=='integre'&&x.etat!=='erreur'),erreur:n(x=>x.etat==='erreur'),incompris:n(x=>x.type==='ignoré'),parRubrique};
 }
 // Le texte gardé d'UN email (sur son clic). L'id est celui de SA ligne de
 // suivi ; la lecture est filtrée par son propriétaire. Absent ⇒ null (classé
