@@ -1012,11 +1012,11 @@ html:root:root:root body [data-bilan-partage] .n-actions .n-bouton.n-action { mi
     html body .n-v4a-tete2 > [data-arg-heros-inconnu] .n-v4-inconnu { display: none !important; }
     html body .n-v4a-tete2 > [data-arg-heros-inconnu] .n-v4a-manque { width: 100% !important; margin: 4px 0 2px !important; }
     html body .n-v4a-tete2 > [data-arg-heros-inconnu] .n-v4a-manque-pil { display: flex !important; align-items: center !important; justify-content: space-between !important; width: 100% !important; height: 42px !important; box-sizing: border-box !important; padding: 0 16px !important; border: 1px solid var(--vrm-vif) !important; border-radius: 8px !important; background: var(--vrm-vif-fond) !important; font-size: 15px !important; font-weight: 600 !important; }
-    html body .n-v4a-vue :is(.n-v4a-ps-seg, .n-v4a-ps-pastille)[data-ps-rang="1"] { background: #50A2CB !important; }
-    html body .n-v4a-vue :is(.n-v4a-ps-seg, .n-v4a-ps-pastille)[data-ps-rang="2"] { background: #B8994B !important; }
-    html body .n-v4a-vue :is(.n-v4a-ps-seg, .n-v4a-ps-pastille)[data-ps-rang="3"] { background: #009B8E !important; }
-    html body .n-v4a-vue :is(.n-v4a-ps-seg, .n-v4a-ps-pastille)[data-ps-rang="4"] { background: #3C639E !important; }
-    html body .n-v4a-vue :is(.n-v4a-ps-seg, .n-v4a-ps-pastille)[data-ps-rang="5"] { background: #6EAF78 !important; }
+    html body .n-v4a-vue :is(.n-v4a-ps-seg, .n-v4a-ps-pastille)[data-ps-rang="1"] { background: var(--vrm-vif) !important; }
+    html body .n-v4a-vue :is(.n-v4a-ps-seg, .n-v4a-ps-pastille)[data-ps-rang="2"] { background: color-mix(in srgb, var(--vrm-vif) 68%, var(--n-carte)) !important; }
+    html body .n-v4a-vue :is(.n-v4a-ps-seg, .n-v4a-ps-pastille)[data-ps-rang="3"] { background: color-mix(in srgb, var(--vrm-vif) 50%, var(--n-carte)) !important; }
+    html body .n-v4a-vue :is(.n-v4a-ps-seg, .n-v4a-ps-pastille)[data-ps-rang="4"] { background: color-mix(in srgb, var(--vrm-vif) 38%, var(--n-carte)) !important; }
+    html body .n-v4a-vue :is(.n-v4a-ps-seg, .n-v4a-ps-pastille)[data-ps-rang="5"] { background: color-mix(in srgb, var(--vrm-vif) 28%, var(--n-carte)) !important; }
     html body .vrm-ca-par-annee .n-v3-liste, html body .vrm-ca-par-annee [data-n-liste] { background: transparent !important; border: 1px solid var(--n-v3-bord) !important; border-radius: 10px !important; box-shadow: none !important; }
     html body .n-v4a-gr-barres > span > i { background: color-mix(in srgb, var(--vrm-vif) 62%, transparent) !important; }
     html body .n-v4a-gr-barres > span:is(.on, .touche) > i { background: var(--vrm-vif) !important; }

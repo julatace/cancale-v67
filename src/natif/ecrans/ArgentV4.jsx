@@ -92,6 +92,10 @@ const G_ARGENT = {
   annee: [['ventes', ['cumul', 'comparer', 'colonnes', 'calendrier', 'prix']], ['argent', ['cascade', 'recu', 'avenir', 'meilleurs', 'margeMarque', 'margeAchat', 'vrm']], ['stock', ['stock', 'delai', 'auPlus']], ['ou', ['comptes', 'marque', 'site', 'chaleur']]],
   tout: [['ventes', ['cumul', 'annees', 'comparer', 'colonnes', 'matrice', 'prix']], ['argent', ['cascade', 'avenir', 'meilleurs', 'margeMarque', 'margeAchat', 'vrm']], ['stock', ['stock', 'delai', 'auPlus']], ['ou', ['comptes', 'marque', 'site', 'chaleur']]],
 };
+// (26 déc., mise en ligne) Six sujets déjà écrits (src/graphes/argentPlus.jsx) attendent d'avoir été vus sur de vrais chiffres : ils ont besoin du
+// relevé des articles de l'appareil. Retirer un nom d'ici suffit à le montrer.
+const SUJETS_SUIVANTS = new Set(['meilleurs', 'margeMarque', 'margeAchat', 'vrm', 'stock', 'auPlus']);
+for (const m of Object.keys(G_ARGENT)) G_ARGENT[m] = G_ARGENT[m].map(([g, L]) => [g, L.filter((k) => !SUJETS_SUIVANTS.has(k))]).filter(([, L]) => L.length);
 const BLOCS_ARGENT = Object.fromEntries(Object.entries(G_ARGENT).map(([k, G]) => [k, G.flatMap(([, L]) => L)]));
 const periodeGx = (V) => { const [a, m] = String(V.cle || '').split('-').map(Number); return V.mode === 'annee' ? { type: 'annee', annee: a } : { type: 'mois', annee: a, mois: (m || 1) - 1 }; };
 // ── DEPUIS LE DÉBUT : tout ce qu'il a vendu, depuis la première vente connue (`valeurChiffre('vendu')` sans borne, la même source). ──

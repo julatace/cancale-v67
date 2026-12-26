@@ -233,9 +233,11 @@ html body .vrm-stats-porte:focus-visible { outline: 2px solid var(--vrm-vif); ou
 }
 @container (min-width: 1px) { .n-dg-tableau > * { min-width: 0; } }
 @media (min-width: 1000px) {
-  .n-dg-tableau { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; gap: 16px; align-items: stretch; }
-  .n-dg-tableau > .is-declarer { grid-row: 1 / 4; grid-column: 1; }
-  .n-dg-tableau > .is-declarations, .n-dg-tableau > .is-reste, .n-dg-tableau > .is-seuils { grid-column: 2; }
-  .n-dg-tableau > .is-large { grid-column: 1 / -1; grid-row: 4; }
+  .n-dg-tableau { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto 1fr; gap: 16px; align-items: stretch; }
+  .n-dg-tableau > .is-declarer { grid-row: 1 / 5; grid-column: 1; }
+  .n-dg-tableau > .is-declarations, .n-dg-tableau > .is-reste, .n-dg-tableau > .is-seuils, .n-dg-tableau > .n-dg-docs { grid-column: 2; }
+  .n-dg-tableau > .n-dg-docs { order: 0; } .n-dg-tableau > .is-large { order: 1; } .n-dg-tableau > .n-dg-etape { order: 2; grid-column: 1 / -1; }
+  .n-dg-tableau > .is-large { grid-column: 1 / -1; }
   html:root .vrm-main .vrm-argent-partie[data-argent-vue="declarer"] > .n-dg-ordi { column-span: all; }
 }
+@layer vrm-ordi { html body .gx .gx-outils { display: flex !important; flex-flow: row nowrap !important; flex: none !important; gap: 0 !important; } }
