@@ -50,7 +50,7 @@ const STORE = () => ({ vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_
         const m = await P.monde({ store: STORE() });
         const t = await P.ouvrir(nav, m, cfg);
         try {
-          await t.montrer(); await page(t, 'parametres');
+          await t.montrer(); await page(t, 'parametres'); await clic(t.pg, '[data-par-sous-b="sauvegarde"]', 700);   // 12 déc. : Paramètres est un menu
           let n0 = t.messages.length;
           const a = await clic(t.pg, '[data-sr-sauver]', 1200);
           const ex = depuis(t, n0, 'sauvegardeReglages', 'exporter')[0];
@@ -98,7 +98,7 @@ const STORE = () => ({ vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_
         try {
           await t.montrer(); await page(t, 'annonces');
           const ids = await cocherDeux(t.pg);
-          const choisir = (v) => R(t.pg, (v) => { const r = document.getElementById('vrm-badge').shadowRoot; const s = r.querySelector('[data-ann-action]'); if (!s || s.disabled) return false; s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); return true; }, v);
+          const choisir = (v) => clic(t.pg, `[data-ann-geste="${v}"]`, 300);   // 5.805 : une barre de boutons remplace « Choisir une action »
           dit(ids.length === 2 && (await choisir('masquer')), `M ${cfg.nom} : deux annonces cochées, « Masquer » choisi`);
           await t.pg.waitForTimeout(600);
           let n0 = t.messages.length;
@@ -122,7 +122,7 @@ const STORE = () => ({ vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_
         try {
           await t.montrer(); await page(t, 'annonces');
           const ids = await cocherDeux(t.pg);
-          await R(t.pg, () => { const r = document.getElementById('vrm-badge').shadowRoot; const s = r.querySelector('[data-ann-action]'); s.value = 'baisser'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+          await clic(t.pg, '[data-ann-geste="baisser"]', 300);
           await t.pg.waitForTimeout(1200);
           dit(await clic(t.pg, '[data-prix-pct="10"]', 600), `P ${cfg.nom} : « −10 % » se touche`);
           const voulus = await R(t.pg, () => Object.fromEntries(Array.from(document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-prix-nouveau]')).map((i) => [i.getAttribute('data-prix-nouveau'), i.value])));
