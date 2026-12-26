@@ -155,7 +155,7 @@ function Compris({ e, delies, photo, onGeste }) {
   const dejaDit = (x) => (h && ((h.code && /^code /.test(x)) || (h.lieu && h.lieu.nom && x === (e.resume && e.resume.lieu)) || (h.limite && /avant le /.test(x)) || (h.montant && x.endsWith('€') && x.includes(h.montant.replace(/\s*€$/, ''))) || (h.article && (x === h.article || x === `sur ${h.article}`)) || (h.num && x === `N°${h.num}`)));
   const details = t.details.filter((x) => !dejaDit(x) && !/^code pas encore lu$/.test(x));
   const tp = h.transporteur ? cleTransporteur(h.transporteur) : null;
-  const relies = gestes.filter((g) => g.ident);
+  const relies = gestesEmail(e, delies).filter((g) => g.ident);   // un geste caché par l'offre n'enlève pas le lien
   return (
     <section className="n-mail-compris-carte" data-boite-heros={h.genre} data-boite-haut="" data-etat={lecture.etat} aria-label={tr('mail.compris')}>
       <p className="n-mail-compris-sur">{tr('mail.compris')}</p>

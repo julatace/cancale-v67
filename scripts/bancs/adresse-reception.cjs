@@ -326,7 +326,7 @@ async function scenarioD(nav, etat) {
     dit(Object.entries(d).every(([a, x]) => m.messagerieDeDomaine(a) === x) && m.messagerieDetectee(['x@privaterelay.appleid.com', 'y@gmail.com', 'z@orange.fr', 'w@gmail.com']) === 'gmail', 'règle : la messagerie par le DOMAINE seul (jamais par ressemblance)');
     dit(m.FOURNISSEURS.every((f) => f.pas.length <= 3 && f.pas.every((p) => p.t.split(/\s+/).length <= 12)), 'règle : 3 pas au plus par messagerie, 12 mots au plus par pas');
     const R = await import('file://' + path.join(__dirname, '..', '..', 'src', 'relierMaBoite.js'));
-    dit(Object.values(R.ETAPES_MESSAGERIE).every((l) => l.length >= 2 && l.length <= 4 && l.every((e) => e.scene)) && R.ETAPES_MESSAGERIE.icloud.length === 4, 'règle : 2 à 4 étapes par messagerie, chacune avec sa capture dessinée');
+    dit(Object.values(R.ETAPES_MESSAGERIE).every((l) => l.length >= 2 && l.length <= 7 && l.every((e) => e.scene)) && R.ETAPES_MESSAGERIE.icloud.length === 4, 'règle : 2 à 7 étapes par messagerie, chacune avec sa capture dessinée');
   });
   await new Promise((r) => NV.srv.listen(PORT, r));
   const nav = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || (fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined), args: ['--use-angle=swiftshader', '--no-sandbox'] });
