@@ -117,5 +117,5 @@ export default {
   "rac.mem.ton": "Aus deinen Nachrichten gelernter Ton",
   "rac.mem.tonNeutre": "Neutraler Ton: noch zu wenige deiner Nachrichten.",
   "iaEnLigne.offertes": {"one": "{n} KI-Testanzeige übrig", "other": "{n} KI-Testanzeigen übrig"},
-  "iaEnLigne.offertesPied": "Darüber hinaus und für Antworten: Ganz VRM",
+  "iaEnLigne.offertesPied": "Darüber hinaus und für Antworten: Pro",
 };

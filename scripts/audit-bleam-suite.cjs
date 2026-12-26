@@ -203,6 +203,16 @@ const avancer = async (f, tx, champ, depuis) => { const m = (await f.ctx.chrome.
     dit(appels.length === 1 && appels[0].cmd === 'recreerVinted' && appels[0].id === '4242' && appels[0].dupliquer === true && appels[0].methode === 'directe', 'stock auto : la paire vendue (identité annonce ⇒ N° 12, quantité 3) remise en ligne SANS supprimer la vendue', JSON.stringify(appels) + JSON.stringify(tks));
     dit(reste && reste[UID] && reste[UID].stockAuto.stock['12'] === 2, 'stock auto : quantité 3 ⇒ 2', JSON.stringify(reste));
     dit(!appels.some((a) => a.id === '4343'), 'stock auto : une annonce SANS N° n’est jamais remise (jamais par ressemblance)');
+    // (26 déc., promesses n° 43) Starter : aucun N° de VRM ⇒ la quantité est posée sur l'ANNONCE (`A:{id}`) et suit son nouvel identifiant.
+    for (const [nom, rep, veut] of [['son nouvel identifiant lu ⇒ la quantité le suit', { nouvelId: '5555' }, { 'A:5555': 2 }], ['pas lu ⇒ elle s’arrête (jamais reportée au hasard)', {}, {}]]) {
+      const z = monde({ ventes: [vente(1201)], main: { vinted_bleam: bleam({ stockAuto: { actif: true, stock: { 'A:4444': 3 } } }) } });
+      const ap = []; z.ctx.executerCommande = async (m) => { ap.push(m); return { accepte: true, etape: 'fait', ...rep }; };
+      await tick(z);
+      for (const [tx, it] of [[1202, 4444], [1203, 4445]]) { z.lignes[`harvest_${UID}_orders_sold`].payload.my_orders.unshift(vente(tx, { status: 'Commande finalisée' })); z.lignes[`harvest_${UID}_txn_${tx}`] = txnRow({ status: '450', status_title: 'Commande finalisée', item_id: it }); }
+      for (let i = 0; i < 4; i++) await tick(z);
+      const st2 = ((((z.lignes.vrm_reglages_auto || {}).cles || {}).vinted_bleam || {}).comptes || {})[UID];
+      dit(ap.length === 1 && ap[0].id === '4444' && ap[0].num === undefined && st2 && JSON.stringify(st2.stockAuto.stock) === JSON.stringify(veut), 'stock auto sans N° (Starter) : ' + nom + ' ; une annonce sans quantité n’est jamais remise', JSON.stringify({ ap, st2 }));
+    }
   } catch (e) { dit(false, 'stock auto — exception', e && e.stack); }
 
   // ── 4. CYCLE DE VIE ─────────────────────────────────────────────────────────

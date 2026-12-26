@@ -43,7 +43,7 @@ export default {
   "ebp0.rupture.envoi": "Enviando a eBay…",
   "ebp0.rupture.passu": "eBay no lo dijo.",
   "ebay.cx.err.trop-de-comptes": "Tu plan incluye hasta 5 cuentas de eBay.",
-  "ebay.cx.err.trop-de-comptes.geste": "Desconecta una o pasa a Tout VRM.",
+  "ebay.cx.err.trop-de-comptes.geste": "Desconecta una o pasa a Pro.",
   "ebay.cx.err.un-seul-compte": "Una sola cuenta de eBay por ahora.",
   "ebay.cx.err.un-seul-compte.geste": "Conserva tu primera cuenta: reintentar no cambiará nada."
 };

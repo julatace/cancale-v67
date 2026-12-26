@@ -17,7 +17,7 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { Page, Groupe, Rangee, Vide, Bouton, Pourquoi, useContenuLarge } from '../natif/index.js';
-import { enTeteSession, useProprietaireLu, relireProprietaire, DEMANDE_REGLAGE_SOUS, Icon } from '../App.jsx';
+import { enTeteSession, askConfirm, toast, useProprietaireLu, relireProprietaire, DEMANDE_REGLAGE_SOUS, Icon } from '../App.jsx';
 import { EtatPanne } from '../composants/EtatPanne.jsx';
 import { lazySur } from '../chargementSur.js';
 import './administration.css';
@@ -30,6 +30,7 @@ const PilotageUsage = lazySur(() => import('../composants/PilotageUsage.jsx'));
 const AdminTechnique = lazySur(() => import('../composants/AdminTechnique.jsx'));
 const OuvrirPaiements = lazySur(() => import('../composants/OuvrirPaiements.jsx').then((m) => ({ default: m.OuvrirPaiements })));
 const Statistiques = lazySur(() => import('./Statistiques.jsx'));
+const RetractationsAdmin = lazySur(() => import('../abonnement/Retractation.jsx').then((m) => ({ default: m.RetractationsAdmin })));   // (26 déc.) à rendre, sur SON toucher
 const TableauAffiliation = lazySur(() => import('../affiliation/TableauAffiliation.jsx'));   // (23 déc.) l'affiliation : parrains, créateurs, virements du mois
 const DemandesAideRecues = lazySur(() => import('../composants/EcrireSupport.jsx').then((m) => ({ default: m.DemandesAideRecues })));
 
@@ -87,7 +88,7 @@ export default function EcranAdministration() {
       <h2 className="vrm-admin-section-titre">{tr('adm.s.' + onglet)}</h2>
       <React.Suspense fallback={<Vide phrase={tr('adm.verif')}/>}>
         {onglet === 'pilotage' ? <TableauProprietaire entetes={enTeteSession} PanneEl={EtatPanne} sansTete/> : null}
-        {onglet === 'demandes' ? <DemandesAideRecues entetes={enTeteSession} PanneEl={EtatPanne}/> : null}
+        {onglet === 'demandes' ? <><RetractationsAdmin entetes={enTeteSession} confirmer={askConfirm} dire={toast}/><DemandesAideRecues entetes={enTeteSession} PanneEl={EtatPanne}/></> : null}
         {onglet === 'usage' ? <><VueEnsemble entetes={enTeteSession}/><PilotageUsage entetes={enTeteSession}/></> : null}
         {onglet === 'stats' ? <Statistiques entetes={enTeteSession}/> : null}
         {onglet === 'affiliation' ? <TableauAffiliation entetes={enTeteSession}/> : null}

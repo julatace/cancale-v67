@@ -109,6 +109,7 @@ import ecran_groupes from './de/groupes.js';   // (17 nov.) Communauté → Grou
 import ecran_groupesPro from './de/groupesPro.js';   // (1er déc.) Communauté → Groupes « pro » : création en quatre étapes, membres, classement, analyses
 import ecran_demandeDiscord from './de/demandeDiscord.js';   // (18 déc.) Communauté : « Veux-tu m’ajouter sur Discord ? »
 import ecran_communauteSuite from './de/communauteSuite.js';   // (18 déc.) Communauté : palmarès, groupe créé
+import ecran_communaute26 from './de/communaute26.js';   // (26 déc.) Communauté : la carte, le classement, le porte-monnaie
 import ecran_suivi_vente from './de/suiviVente.js';
 import ecran_aidant from './de/aidant.js';   // (16 nov.) partager le stock avec un aidant
 import ecran_envois from './de/envois.js';   // (24 nov.) le suivi d’un envoi, « Mes envois »   // (16 nov.) le suivi des colis vendus
@@ -367,6 +368,7 @@ import ecran_avis_clients from './de/avisClients.js';   // (1er déc.) avis de v
 import ecran_formule_annuelle from './de/formuleAnnuelle.js';
 import ecran_abonnement_pause from './de/abonnementPause.js';   // (23 déc.) la pause d'abonnement, le prix gelé
 import ecran_abonnement_montee from './de/abonnementMontee.js';   // (24 déc.) l'offre du dessus, l'annuel, la prolongation, la mention TVA
+import ecran_apercu_prorata from './de/apercuProrata.js';   // (26 déc.) ce que tu paies en changeant d'offre
 import ecran_essentiel_extension from './de/essentielExtension.js';   // (24 déc.) 9,99 € Vinted = l'extension seule
 import ecran_fin_essai from './de/finEssai.js';   // (24 déc.) l'île de fin d'essai, l'aperçu de l'app complète dans l'extension
 import ecran_calculs_offre from './de/calculsOffre.js';   // (23 déc.) sommes hors offre, bots d'achat
@@ -374,7 +376,9 @@ import ecran_passage_calculs from './de/passageCalculs.js';   // (24 déc.) le r
 import ecran_voir_comme from './de/voirComme.js';   // (23 déc.) « Voir comme »
 import ecran_comptes_confiance from './de/comptesConfiance.js';   // (24 déc.) e-mail, pannes, économie de données, import reconnu
 import ecran_offres_detail from './de/offresDetail.js';   // (23 déc.) le détail des offres et le comparatif
+import ecran_cartes_offres from './de/cartesOffres.js';   // (26 déc.) les cartes d'offres
 import ecran_offres_2025 from './de/offres2025.js';   // (19 déc.) offres 20 / 25   // (1er déc.) formule annuelle « 2 mois offerts »
+import retractation26 from './de/retractation.js';   // (26 déc.) la rétractation en ligne
 import ecran_ameliorations27 from './de/ameliorations27.js';   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
 import ecran_alertesGroupees from './de/alertesGroupees.js';   // (30 nov.) les alertes d'Aujourd'hui en une ligne
 import ecran_sites_soignes from './de/sitesSoignes.js';   // (28 nov.) les pages des sites soignées
@@ -467,6 +471,7 @@ export default {
   ...ecran_groupesPro,
   ...ecran_demandeDiscord,
   ...ecran_communauteSuite,
+  ...ecran_communaute26,
   ...ecran_aidant,
   ...ecran_perso,
   ...ecran_ventesVerre,
@@ -959,7 +964,7 @@ export default {
   "auth.pied": "Wir fragen nie nach deinem Vinted-Passwort.",
   "auth.point1.texte": ", in der richtigen Reihenfolge, mit Etikett.",
   "auth.point1.titre": "Deine Pakete von heute",
-  "auth.point2.texte": ": Vinted, Leboncoin, eBay und Vestiaire an einem Ort.",
+  "auth.point2.texte": ": Vinted oder eBay, beide mit Elite.",
   "auth.point2.titre": "Hier verkauft, dort entfernen",
   "auth.point3.texte": ", bereit für die URSSAF, Monat für Monat.",
   "auth.point3.titre": "Deine Zahlen",
@@ -2864,16 +2869,17 @@ export default {
   ...ecran_une_question,
   ...ecran_avis_clients,
   ...ecran_formule_annuelle,
-  ...ecran_offres_2025,
+  ...ecran_offres_2025, ...retractation26,
   ...ecran_abonnement_pause,
   ...ecran_abonnement_montee,
+  ...ecran_apercu_prorata,
   ...ecran_essentiel_extension,
   ...ecran_fin_essai,
   ...ecran_calculs_offre,
   ...ecran_passage_calculs,
   ...ecran_voir_comme,
   ...ecran_comptes_confiance,
-  ...ecran_offres_detail,
+  ...ecran_cartes_offres, ...ecran_offres_detail,
   ...ecran_ameliorations27,
   ...ecran_alertesGroupees,
   ...ecran_sites_soignes,

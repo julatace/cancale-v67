@@ -143,6 +143,7 @@ export default {
   "affl.canal.creer": "Crea",
   "affl.gestion.titre": "Gestione referral",
   "affl.gestion.sous": "Accesso dato dal proprietario",
+  "affl.iban.bientot": "I bonifici aprono presto. I tuoi guadagni sono già contati, niente va perso.",
   "affl.iban.titre": "Dove ricevere i miei soldi",
   "affl.iban.regle": "Bonifico nel mese in cui superi 50 €, con riferimento.",
   "affl.iban.titulaire": "Intestatario del conto",

@@ -143,6 +143,7 @@ export default {
   "affl.canal.creer": "Create",
   "affl.gestion.titre": "Referral management",
   "affl.gestion.sous": "Access granted by the owner",
+  "affl.iban.bientot": "Bank transfers open soon. Your earnings are counted from now on, nothing is lost.",
   "affl.iban.titre": "Where to receive my money",
   "affl.iban.regle": "Transfer in the month you pass €50, with a reference.",
   "affl.iban.titulaire": "Account holder",

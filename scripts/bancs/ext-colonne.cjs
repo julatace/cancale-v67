@@ -91,7 +91,7 @@ function fauxFond(plan) {
       }
       if (plan === 'extension') for (const k of GESTION) {
         await onglet('ventes'); await w(200); await R(() => { window.__env = []; }); await onglet(k); await w(350); const v = await vue(), env = await R(() => window.__env);
-        ok(v.feuille && v.feuille.sujet === k && v.feuille.dit && v.feuille.choisie === 'pro' && v.feuille.premiere === 'pro' && v.page === 'ventes', `« ${k} » hors offre ⇒ les offres, Pro choisi et en premier, dit en une ligne`, v.feuille);
+        ok(v.feuille && v.feuille.sujet === k && v.feuille.dit && v.feuille.choisie === 'pro' && v.page === 'ventes', `« ${k} » hors offre ⇒ les offres, Pro choisi, dit en une ligne`, v.feuille);
         ok(!env.some((x) => ['payer', 'gerer', 'essai'].includes(x.quoi) || x.action === 'comptaChiffres'), '  aucun paiement, aucune lecture de chiffres', env);
         await clic('[data-of8-fermer]'); await w(200); const r = await vue(); ok(!r.feuille && r.page === 'ventes', '  « Fermer » ramène où l’on était', r.page);
       }

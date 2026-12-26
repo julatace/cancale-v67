@@ -121,6 +121,11 @@ async function ouvrir(nav, { chemin = '/?tab=parrainage', largeur = 390, sombre 
     const u = r.request().url(), m = r.request().method(), corps = r.request().postData() || '';
     const json = (o, s = 200) => r.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(o) });
     if (/mode=abonnement/.test(u)) return json(abo);
+    if (/mode=changer-plan/.test(u)) {   // (26 déc.) le rythme se change DANS VRM : l'aperçu, puis le vrai changement
+      const c = JSON.parse(corps || '{}'); appels.push({ m, u, corps });
+      const ap = require('./_apercu-plan.cjs').reponseApercu(c, 'pro', { intervalle: c.intervalle === 'mensuel' ? 'year' : 'month' });
+      return ap ? json(ap) : json({ ok: true, plan: 'pro', effet: c.intervalle === 'mensuel' ? 'fin-periode' : 'immediat', prochainChangement: { plan: 'pro', le: new Date(Date.now() + 20 * 864e5).toISOString() }, preleve: 1 });
+    }
     if (/mode=(checkout|portail)/.test(u)) { appels.push({ m, u, corps }); return json({ ok: false, message: 'banc : rien n’est ouvert' }, 503); }
     if (/mode=factures/.test(u)) return json({ ok: true, carte: null, factures: [] });
     if (/mode=partenaires/.test(u)) {
@@ -217,8 +222,15 @@ const choix = (pg) => pg.evaluate(() => { const c = document.querySelector('[dat
         else dit(vu && r && r.k === 'annuel' && /Formule annuelle/.test(r.t), 'abonné à l’année ⇒ « Formule annuelle · Changer de formule »', r && r.t);
         await capture(pg, `formule-abonne-${iv}-${largeur}`, false);
         await pg.click('[data-rangee-formule]'); await pg.waitForTimeout(600);
-        const po = appels.filter((a) => /mode=portail/.test(a.u)).map((a) => JSON.parse(a.corps || '{}'));
-        dit(po.length === 1 && po[0].flux === 'formule', '  le toucher ouvre la page de gestion sur le changement d’offre', JSON.stringify(po));
+        // (26 déc., Julien : « mets aussi le prorata ») le toucher dit d'abord ce qu'il paie ; rien ne part avant SA confirmation.
+        const vuA = await attendre(pg, '[data-apercu-prorata]', 10000);
+        const ap = await pg.evaluate(() => { const n = document.querySelector('[data-apercu-prorata]'); return n ? { sens: n.getAttribute('data-apercu-prorata'), du: Number(n.getAttribute('data-apercu-aujourdhui')), t: n.innerText.replace(/\s+/g, ' ') } : null; });
+        const po = () => appels.filter((a) => /mode=changer-plan/.test(a.u)).map((a) => JSON.parse(a.corps || '{}'));
+        dit(vuA && ap && (iv === 'month' ? ap.sens === 'monte' && ap.du > 0 && /Tu paies/.test(ap.t) : ap.sens === 'descend' && ap.du === 0 && /Rien à payer/.test(ap.t)) && po().every((x) => x.apercu === true), '  le toucher montre ce qu’il paie, rien n’est changé avant sa confirmation', JSON.stringify({ ap, po: po() }));
+        await capture(pg, `formule-apercu-${iv}-${largeur}`, false);
+        await pg.click('[data-confirmer-ok]'); await pg.waitForTimeout(600);
+        const vrai = po().filter((x) => !x.apercu);
+        dit(vrai.length === 1 && vrai[0].intervalle === (iv === 'month' ? 'annuel' : 'mensuel') && vrai[0].cgv === true && (iv === 'month' ? Number.isInteger(vrai[0].dateProrata) && vrai[0].montantVu === ap.du : true), '  confirmé : le changement part une fois, à la date et au montant de l’aperçu', JSON.stringify(vrai));
         await ctx.close();
       });
     }

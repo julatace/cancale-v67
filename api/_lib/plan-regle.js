@@ -583,7 +583,7 @@ export function fluxHorsOffre(plan, id) {
   if (offreOuvre(plan, 'compta')) return false;
   return familleFluxHorsOffre(id) != null;
 }
-export const PHRASE_FLUX_HORS_OFFRE = 'Ton porte-monnaie et tes relevés ne sont pas envoyés à VRM : la compta est dans Tout VRM.';
+export const PHRASE_FLUX_HORS_OFFRE = 'Ton porte-monnaie et tes relevés ne sont pas envoyés à VRM : la compta est dans l’offre Pro.';
 export const PLANS_SANS_IA = Object.freeze(Object.keys(RANG_OFFRE).filter((p) => !offreOuvre(p, 'ia')));
 export const iaPermise = (plan) => plan === PLAN_PROPRIETAIRE || (typeof plan === 'string' && RANG_OFFRE[plan] != null && offreOuvre(plan, 'ia'));
 // Le plan qui décide de l'IA, depuis la RÉPONSE DU SERVEUR (`/api/compte` : `plan`, `planRaison`, `proprietaire`) — jamais
@@ -594,6 +594,7 @@ export function planIaDe(x) {
   if (!x || typeof x !== 'object') return null;
   if (x.proprietaire === true) return PLAN_PROPRIETAIRE;
   if (typeof x.plan === 'string' && x.plan) return x.plan;
+  if (planValide(x.planPaye)) return x.planPaye;   // (26 déc.) tout est ouvert, SON offre dit encore SON IA
   if (x.planRaison === 'cgv-anterieures') return PLAN_SOLO;
   return null;
 }
@@ -703,6 +704,15 @@ export function planEffectif({ proprietaire = false, obligatoire = false, statut
   if (essaiEnCours(essai, maintenant)) return essai.plan;
   return obligatoire === true ? PLAN_GRATUIT : null;
 }
+
+// ── (26 déc., promesses n° 2) UN ABONNÉ N'A JAMAIS MOINS QU'UN COMPTE SANS ABONNEMENT ─────────────────────────────────────
+// Tant que `abonnement_obligatoire` vaut 0, un compte sans abonnement a tout (`null`). Un Starter qui payait, lui, tombait sur
+// SES limites. La règle : réglage LU à « offert » ⇒ les DROITS sont ceux de tout le monde (`null`, tout ouvert) ; l'offre payée
+// reste connue à part (`planPaye` : l'écran Abonnement, ses annonces IA, son essai). Réglage à 1, ou PAS LU ⇒ les droits de son
+// offre, comme décidé. Le Gratuit n'existe que réglage à 1 : jamais touché ici. `base` : 'offert' · 'exige' · null (lireAccesBase).
+export function droitsOuverts(plan, base) { return !!plan && plan !== PLAN_GRATUIT && plan !== PLAN_PROPRIETAIRE && base === 'offert'; }
+// La réponse de `mode=abonnement` vue par un écran qui parle de l'OFFRE (la sienne, en changer, la résilier) et non des droits.
+export const avecPlanPaye = (x) => (x && typeof x === 'object' && planValide(x.planPaye) && x.plan == null ? { ...x, plan: x.planPaye } : x);
 
 // L'ESSAI SANS CARTE (Julien, 20 déc. : « on garde les 3 jours gratuits pour les 15 et 20 euros, sans engagement et
 // sans carte bancaire ») : sur Une plateforme et Toutes les plateformes seulement ; à la fin, retour seul au Gratuit,

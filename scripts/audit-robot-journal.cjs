@@ -7,14 +7,14 @@
 //   J1  Vinted répond 429 (`poserPauseVinted`) ⇒ UN fait `pause` dont l'heure EST celle de la pause posée ; la même pause
 //       reposée ne fait pas un second fait (×2, même id) ;
 //   J2  « Maintenant » (`robotEtat`) ⇒ « En pause jusqu'à HH:MM · trop de requêtes · rien à faire, ça reprend seul » (l'heure de
-//       la pause) ; à dire une fois ;
+//       la pause) ; au journal, plus à voix haute (26 déc., <robot-parle-vrai>) ;
 //   J3  une action de la file refusée PENDANT la pause (la porte dit `plafond`) ⇒ fait `action` {refusee, N°, pause} — la raison
 //       vient de la même source que la pause (revue #2128), jamais « limite de l'heure » ; jamais à dire ;
 //   J4  santé illisible ⇒ « Ce que je fais : pas su » et « Actions cette heure : pas su » (jamais « tout va bien », jamais 0) ;
 //   J5  journal illisible ⇒ journal `null` (« Journal : pas su »), aucun fait inventé ;
 //   J6  la présence (`robotPourPresence`) se relit par la règle de l'app (`rjPresenceLue`) SANS rien perdre : la phrase du
 //       compte en pause (clé à chiffres « m_pause_429 ») et ses chiffres ;
-//   J7  « Tout arrêter » ⇒ fait `arret` à dire, et « Tout est arrêté : touche Reprendre ».
+//   J7  « Tout arrêter » ⇒ fait `arret` au journal (26 déc. : plus à voix haute, c'est SON geste), et « Tout est arrêté : touche Reprendre ».
 // `--prouve` : chaque mutation doit rendre l'audit ROUGE.
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
@@ -29,7 +29,7 @@ const MUTATIONS = {
   'refus-pause-oublie': ["e.site === 'vinted' && pauseIci === true", 'false'],
   // 20 déc. : la raison posée au dépôt n'est plus gardée par la file ⇒ le robot ne dit plus pourquoi (J8 rouge).
   'raison-perdue': ["...(pqEntree(m.pq) ? { pq: pqEntree(m.pq) } : {})", '...{}'],
-  'parle-tout': ['var rjParle = (e) => !!e && RJ_PARLE.includes(e.k);', 'var rjParle = (e) => !!e;'],
+  'parle-tout': ['if (!e || !RJ_PARLE.includes(e.k)) return false;', 'if (!e) return false;'],
   // La règle de l'APP (src/robotJournal.js, celle qui relit la présence) : une clé à chiffres (« m_pause_429 ») refusée.
   'cle-sans-chiffre': ["/^[a-z][a-z0-9_]{1,40}$/.test(String(p.cle || ''))", "/^[a-z_]{2,40}$/.test(String(p.cle || ''))", 'src'],
 };
@@ -48,7 +48,7 @@ let REGLE = path.join(__dirname, '..', 'src', 'robotJournal.js');
 if (mut && MUTATIONS[mut] && MUTATIONS[mut][2] === 'src') {
   const M = MUTATIONS[mut]; const s = fs.readFileSync(REGLE, 'utf8');
   if (!s.includes(M[0])) { console.log('mutation introuvable : ' + mut); process.exit(2); }
-  const dest = path.join(os.tmpdir(), `regle-robot-journal-${mut}-${process.pid}.mjs`); fs.writeFileSync(dest, s.split(M[0]).join(M[1])); REGLE = dest;
+  const dest = path.join(os.tmpdir(), `regle-robot-journal-${mut}-${process.pid}.mjs`); fs.writeFileSync(dest, s.split(M[0]).join(M[1]).replace(/from '\.\//g, `from '${require('url').pathToFileURL(path.dirname(REGLE)).href}/`)); REGLE = dest;
   process.on('exit', () => { try { fs.unlinkSync(dest); } catch (_) {} });
 } else if (mut) {
   const M = MUTATIONS[mut]; const s = fs.readFileSync(BG, 'utf8');
@@ -88,7 +88,8 @@ const journal = async (f) => { for (let i = 0; i < 30; i++) { const j = await f.
     const r = await f.ctx.robotEtat('https://www.vinted.fr/member/' + UID, 1, 'fr');
     const pp = await f.ctx.pauseVinted();
     dit(r && r.maintenant && r.maintenant.texte === `En pause jusqu’à ${hm(pp.jusqua)} · trop de requêtes · rien à faire, ça reprend seul`, 'J2 « Maintenant » ⇒ « En pause jusqu’à HH:MM · trop de requêtes · rien à faire, ça reprend seul »', r && r.maintenant);
-    dit(r && r.aDire.length === 1 && r.aDire[0].texte === `Vinted : trop de requêtes · pause jusqu’à ${hm(Number(e[0] && e[0].v.h))} · rien à faire, ça reprend seul`, 'J2 la pause est à dire, une fois', r && r.aDire);
+    // 26 déc. (<robot-parle-vrai>) : « rien à faire, ça reprend seul » ⇒ dans la fiche et le journal, plus à voix haute.
+    dit(r && r.aDire.length === 0 && (r.journal || []).some((x) => x.texte === `Vinted : trop de requêtes · pause jusqu’à ${hm(Number(e[0] && e[0].v.h))} · rien à faire, ça reprend seul`), 'J2 la pause se lit dans son journal, sans être dite', r && { aDire: r.aDire, journal: r.journal });
     await f.ctx.dansFile({ sorte: 'republier', site: 'vinted', uid: UID, num: 'B12' }, async () => ({ ok: false, code: 'plafond', error: 'limite' }));
     const j3 = await f.ctx.lireJournalRobot();
     const a = j3.find((x) => x.k === 'action');
@@ -115,7 +116,7 @@ const journal = async (f) => { for (let i = 0; i < 30; i++) { const j = await f.
     await f.ctx.poserToutArrete(true);
     await journal(f);
     const r = await f.ctx.robotEtat('https://www.vinted.fr/member/' + UID, 1, 'fr');
-    dit(r && r.maintenant.texte === 'Tout est arrêté : touche Reprendre' && r.aDire.some((x) => x.k === 'arret' && x.texte === 'Tout arrêté (ton choix)'), 'J7 « Tout arrêté (ton choix) » dit ; « Tout est arrêté : touche Reprendre »', r && { m: r.maintenant, aDire: r.aDire }); }
+    dit(r && r.maintenant.texte === 'Tout est arrêté : touche Reprendre' && !r.aDire.length && (r.journal || []).some((x) => x.k === 'arret' && x.texte === 'Tout arrêté (ton choix)'), 'J7 « Tout arrêté (ton choix) » au journal (son geste, pas redit) ; « Tout est arrêté : touche Reprendre »', r && { m: r.maintenant, aDire: r.aDire }); }
   // J8 (20 déc., Julien : « le petit robot dise ce qu'il a fait … parce que … ») : une action de la file faite SEULE dit POURQUOI,
   //   avec les valeurs posées au dépôt (baisse de SA règle, vendue ailleurs, série Republier, envoi aux favoris) ; une action
   //   sans raison connue garde la ligne de toujours ; un montant pas su se dit « — ».
