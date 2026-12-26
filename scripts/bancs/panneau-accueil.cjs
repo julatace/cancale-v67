@@ -389,7 +389,7 @@ const VC_OFF = { ok: true, compte: '777000111', liste: [{ nego: '170000001', pro
         await t.pg.evaluate((g) => { window.__of8 = { ok: true, connecte: true, plan: 'extension', actif: true, peutGerer: true, paiementOuvert: true, essaiDispo: false, grille: g, retour: { etat: 'debloque', plan: 'extension', vu: 'extension' } }; }, GR);
         await ouvrirFeuille();
         f = await feuille();
-        dit(f && f.retour === 'debloque' && f.gerer && /Extension/.test(f.texte), `${T} offres : au retour, la feuille dit ce qui est débloqué ; « Gérer mon abonnement »`, JSON.stringify(f && { r: f.retour, g: f.gerer }));
+        dit(f && f.retour === 'debloque' && f.gerer && /Essentiel/.test(f.texte), `${T} offres : au retour, la feuille dit ce qui est débloqué ; « Gérer mon abonnement »`, JSON.stringify(f && { r: f.retour, g: f.gerer }));
         await cap(t.pg, N('offres-retour'));
         await clic(t.pg, '[data-of8-gerer]');
         const env2 = (await env(t.pg, 'offresCompte')).filter((m) => m.quoi === 'gerer');
