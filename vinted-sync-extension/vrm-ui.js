@@ -4197,14 +4197,14 @@
   //  #17171A SANS bordure, surface 2 #202024, filet #26262B, encre #F5F5F7, gris #8E8E95, gris faible #5C5C63 ; LE plein est
   //  BLANC, texte noir (clair : l'encre #16181D, texte blanc). `audit-couleurs-app.cjs` et `audit-extension-v4.cjs` les
   //  comparent à v3.css. Le doublon de N° reste celui de jetons.css ; aucun vert dans le panneau (décision du 1er déc.).
-  const APP_CLAIR = { 'n-fond': '#F2F2F4', 'n-carte': '#FFFFFF', 'n-carte-2': '#EDEDF0', 'n-bord': '#E4E4E8', 'n-trait': '#E6E6EA',
+  const APP_CLAIR = { 'vif': '#0B7A82', 'n-fond': '#F2F2F4', 'n-carte': '#FFFFFF', 'n-carte-2': '#EDEDF0', 'n-bord': '#E4E4E8', 'n-trait': '#E6E6EA',
     'n-encre': '#16181D', 'n-texte': '#16181D', 'n-encre-2': '#6B6B73', 'n-encre-3': '#6E6E76', 'n-appui': '#EDEDF0',
     'n-ambre': '#16181D', 'n-ambre-fond': '#EDEDF0', 'n-ambre-bord': '#E6E6EA', 'n-gris': '#3A3A42', 'n-gris-fond': '#EDEDF0', 'n-gris-bord': '#E6E6EA',
     'n-inverse': '#16181D', 'n-sur-inverse': '#FFFFFF', 'n-doublon': '#BF2A21',
     'n-accent': '#16181D', 'n-plein': '#16181D', 'n-sur-plein': '#FFFFFF', 'n-teinte': 'rgb(22 24 29 / .06)', 'n-neutre': '#EDEDF0', 'n-filet': '#E6E6EA',
     'n-vert': '#16181D', 'n-vert-fond': '#EDEDF0', 'n-vert-bord': '#E6E6EA', 'n-teal': '#3A3A42', 'n-teal-fond': '#EDEDF0', 'n-teal-bord': '#E6E6EA', 'n-perle-1': '#16181D', 'n-perle-2': '#16181D', 'n-sur-perle': '#FFFFFF', 'n-laterale': '#F2F2F4' };
   // (17 déc., train #2226) « Noir vivant » : l'encre, ses gris et le plein du sombre suivent v3.css (texte #FFFFFF, gris #9A9AA1, faible #8A8A91).
-  const APP_SOMBRE = { 'n-fond': '#0B0B0D', 'n-carte': '#17171A', 'n-carte-2': '#202024', 'n-bord': '#26262B', 'n-trait': '#26262B',
+  const APP_SOMBRE = { 'vif': '#5EC8CF', 'n-fond': '#0B0B0D', 'n-carte': '#17171A', 'n-carte-2': '#202024', 'n-bord': '#26262B', 'n-trait': '#26262B',
     'n-encre': '#FFFFFF', 'n-texte': '#FFFFFF', 'n-encre-2': '#9A9AA1', 'n-encre-3': '#8A8A91', 'n-appui': '#202024',
     'n-ambre': '#FFFFFF', 'n-ambre-fond': '#202024', 'n-ambre-bord': '#26262B', 'n-gris': '#D4D4D9', 'n-gris-fond': '#202024', 'n-gris-bord': '#26262B',
     'n-inverse': '#F5F5F7', 'n-sur-inverse': '#000000', 'n-doublon': '#FF7A6E',

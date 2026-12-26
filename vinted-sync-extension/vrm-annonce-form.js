@@ -36,8 +36,8 @@
   .fo9-b { border: 1px solid var(--fo-f); border-radius: 8px; background: var(--fo-1); padding: 14px; display: flex; flex-direction: column; gap: 12px; }
   .fo9-l { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; } .fo9-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
   .fo9-t { display: flex; align-items: baseline; gap: 8px; font: 500 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); } .fo9-t em { font-style: normal; font-size: 12px; } .fo9-t .fo9-k { margin-left: auto; font: 400 12px/18px var(--n-police, system-ui); font-variant-numeric: tabular-nums; }
-  .fo9 :is(input, textarea, select).fo9-c { width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 11px 12px; border: 1px solid var(--fo-f2); border-radius: 6px; background: var(--fo-0); color: var(--n-encre); font: 400 14px/20px var(--n-police, system-ui); box-shadow: none; outline: none; appearance: auto; }
-  .fo9 textarea.fo9-c { min-height: 132px; resize: vertical; } .fo9 .fo9-c:focus { border-color: var(--vif); box-shadow: 0 0 0 1px var(--vif); } .fo9 .fo9-c::placeholder { color: var(--n-encre-2); opacity: .8; } .fo9 [data-manque] .fo9-c { border-color: var(--n-encre-2); }
+  .fo9 :is(input, textarea, select).fo9-c { width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 11px 12px; border: 1px solid var(--fo-f2) !important; border-radius: 6px !important; background-color: var(--fo-0) !important; color: var(--n-encre) !important; font: 400 14px/20px var(--n-police, system-ui) !important; box-shadow: none !important; outline: none !important; } .fo9 select.fo9-c option { background: var(--n-fond); color: var(--n-encre); }
+  .fo9 textarea.fo9-c { min-height: 132px; resize: vertical; } .fo9 .fo9-c:is(input, textarea, select):focus { border-color: var(--vif) !important; box-shadow: 0 0 0 1px var(--vif) !important; } .fo9 .fo9-c::placeholder { color: var(--n-encre-2); opacity: .8; } .fo9 [data-manque] :is(input, textarea, select).fo9-c { border-color: var(--n-encre-2) !important; }
   .fo9-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
   .fo9-g li { position: relative; aspect-ratio: 3 / 4; border: 1px solid var(--fo-f); border-radius: 6px; overflow: hidden; background: var(--fo-2); cursor: grab; } .fo9-g li[data-sur] { outline: 2px solid var(--vif); outline-offset: -2px; } .fo9-g li[data-sort] img { opacity: .25; }
   .fo9-g img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
@@ -51,7 +51,7 @@
   .fo9-p { margin: 0; font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); } .fo9-p.pad { padding: 12px; } .fo9-v { color: var(--n-encre); font-weight: 600; }
   .fo9-pr { position: relative; } .fo9-pr::after { content: "€"; position: absolute; right: 12px; top: 12px; color: var(--n-encre-2); } .fo9-pr .fo9-c { padding-right: 30px !important; } .fo9-pr[data-u="cm"]::after { content: "cm"; }
   :is(.fo9, .vc9, .pa9, .rt9) { --fo-f: color-mix(in srgb, var(--n-encre) 12%, transparent); --fo-f2: color-mix(in srgb, var(--n-encre) 22%, transparent); --fo-0: color-mix(in srgb, var(--n-encre) 2%, transparent); --fo-1: transparent; --fo-2: color-mix(in srgb, var(--n-encre) 7%, transparent); }
-  @media (max-width: 760px) { .fo9-g { grid-template-columns: repeat(4, minmax(0, 1fr)); } .fo9 :is(input, textarea, select).fo9-c { font-size: 16px; } }`;
+  @media (max-width: 760px) { .fo9-g { grid-template-columns: repeat(4, minmax(0, 1fr)); } .fo9 :is(input, textarea, select).fo9-c { font-size: 16px !important; } }`;
 
   // creer({ demander(message, cb), rendre(), surChange(v, quoi), couleurs? }) ⇒ { html(v, o), lier(racine, v, o), manque }
   //   o : { photos: [{ id, src }], champs, etatChamps ('lu'|'lecture'|'pas-lu'|''), fige: { champ: true }, sansPhotos, retirer: 'une'|'' , sort: id }

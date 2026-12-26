@@ -192,7 +192,6 @@ function vrmVerifVisible(sel) {
       --enfonce: inset 0 1px 2px rgb(60 60 67 / .20), inset 0 0 0 .5px rgb(60 60 67 / .12);
       --plein-fond: radial-gradient(120% 90% at 50% 0%, #2C2C2E 0%, #111114 55%); --plein-encre: #FFFFFF; --plein-ombre: inset 0 .5px 0 rgb(255 255 255 / .25), 0 1px 2px rgb(60 60 67 / .25), 0 12px 22px -10px rgb(60 60 67 / .6); }
   }
-  :host { --vif: #5EC8CF; } @media (prefers-color-scheme: light) { :host(:not([data-theme="sombre"])) { --vif: #0B7A82; } } :host([data-theme="clair"]) { --vif: #0B7A82; }   /* (26 déc.) la couleur de la petite barre */
   :host([data-theme="clair"]) { --carte: #FFFFFF; --bord: rgba(60,60,67,.12); --filet: rgba(60,60,67,.10); --texte: #111114; --doux: #3C3C43; --pale: #6C6C70;
       --accent: #0F6B4C; --ambre: #764300; --survol: rgba(60,60,67,.05); --remplir: rgb(255 255 255 / .82); --verre: #F2F2F7;
       --champ: #FFFFFF; --anneau: rgba(15,107,76,.25);
@@ -2932,6 +2931,7 @@ function vrmVerifVisible(sel) {
   .ac9-q .vu-btn { flex: none; min-height: 36px; }
   .ac9-q summary { cursor: pointer; }
   @media (max-width: 760px) { .carte[data-grand] .ac9-p { padding: 10px 12px 20px; } .ac9 .ac9-lu, .ac9-v { padding-left: 16px; } .ac9-q { margin-left: 12px; } }
+  @media (max-width: 760px) { .au6-gr { display: none !important; } }
 </style>
 <style>${(U && U.CSS_ILE) || ''}</style>
 <style>/* (26 déc., 5.806 — maquette VALIDÉE par Julien, docs/design/maquette-2026-12-26) LE GRAND PANNEAU À L'ORDINATEUR : filets fins, onglets soulignés,
@@ -2944,6 +2944,9 @@ function vrmVerifVisible(sel) {
   .vx6 :is(button, .vu-btn, summary, a, input, select, textarea):focus-visible { outline: 2px solid var(--vif) !important; outline-offset: -2px !important; }
   .vx6 .nav6[aria-current="page"] { box-shadow: inset 2px 0 0 0 var(--vif) !important; } .vx6 .nav6[aria-current="page"] .ico6 { color: var(--vif) !important; }
   .vx6 :is(.vu-seg, .seg6, .rqv-s, .rq9-grp) > button:is([aria-pressed="true"], [aria-selected="true"], [data-actif]) { box-shadow: inset 0 0 0 1px var(--vif) !important; color: var(--vif) !important; }
+  .vx6.vx6.vx6.vx6.vx6 :is(.fo9 :is(textarea, select).fo9-c, .rt9 textarea) { border: 1px solid var(--ro-f2) !important; border-radius: 6px !important; background-color: var(--ro-1) !important; } .vx6.vx6.vx6.vx6.vx6 .fo9 :is(textarea, select).fo9-c:focus { border-color: var(--vif) !important; }
+  .vx6.vx6:not([data-tel10], [data-page="annonces"]) :is(.ven6-seg, .fav6-barre > .seg6, .tc6-seg, .ac9-seg) button:is([aria-pressed="true"], [aria-selected="true"]) { border-bottom-color: var(--vif) !important; color: var(--vif) !important; box-shadow: none !important; }
+  .vx6 [data-automatisations] { margin-top: 12px; } .vx6 .au6-haut:has(+ .au6-gr) { display: none; }
   .rt9 { display: flex; flex-direction: column; gap: 10px; } .rt9 ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; } .rt9 li { border: 1px solid var(--ro-f2); border-radius: 8px; padding: 12px; } .rt9-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .rt9-2 > div { min-width: 0; display: flex; flex-direction: column; gap: 6px; } .rt9 small { color: var(--ro-t2); font: 500 12px/16px var(--n-police); } .rt9 b { font: 600 13.5px/19px var(--n-police); } .rt9 p { margin: 0; font: 400 13px/19px var(--n-police); color: var(--ro-t2); white-space: pre-line; overflow-wrap: anywhere; } .rt9 :is(input, textarea) { width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 12px; border: 1px solid var(--ro-f2); border-radius: 6px; background: var(--ro-1); color: var(--ro-t); font: 400 13px/19px var(--n-police); resize: vertical; }
   .vx6 { --ro-t: var(--n-encre); --ro-t2: var(--n-encre-2); --ro-t3: var(--n-encre-2); --ro-f: color-mix(in srgb, var(--n-encre) 9%, transparent); --ro-f2: color-mix(in srgb, var(--n-encre) 17%, transparent); --ro-1: color-mix(in srgb, var(--n-encre) 4%, transparent); --ro-2: color-mix(in srgb, var(--n-encre) 7%, transparent); --ro-3: color-mix(in srgb, var(--n-encre) 11%, transparent); }
   .vx6:not([data-tel10]) .nav6 { border-radius: 11px !important; min-height: 44px !important; height: 44px !important; margin: 0 !important; border-block: 4px solid transparent !important; background-clip: padding-box !important; font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t2) !important; background-color: transparent !important; background-image: none !important; }
@@ -8786,7 +8789,9 @@ function vrmVerifVisible(sel) {
     const vueAuto = items.length <= 1 || autoDetail ? 'detail' : 'liste';
     droite = pourquoiUnique6(droite);
     droite = (items.length > 1 ? `<button type="button" class="au6-retour" data-auto-retour>‹ ${esc(TU('au6_retour'))}</button>` : '') + droite;
-    return `<div class="au6-haut"><button type="button" class="vu-lien par6-retour" data-par-retour>‹ ${esc(TU('c_parametres'))}</button></div><div class="deux5 au6" data-automatisations data-auto-groupe-page="${autoGroupe}" data-auto-choisie="${autoChoisie}" data-auto-vue="${vueAuto}"><div class="gauche5">${gauche}</div><div class="volet5 au6-d">${droite}</div></div>`;
+    // (26 déc.) Les groupes d'un toucher, en tête (ordinateur) : la négociation, les réponses, la sauvegarde ne sont plus à trois touchers.
+    const groupesTete = tel10() ? '' : `<div class="vu-seg seg6 ven6-seg au6-gr" role="group" aria-label="${esc(TU('c_automatisations'))}" data-auto-groupes>${Object.keys(AUTO_GROUPES6).map((k) => `<button type="button" data-auto-groupe="${k}" aria-pressed="${k === autoGroupe}">${esc(TU('ag6_' + k))}</button>`).join('')}</div>`;
+    return `<div class="au6-haut"><button type="button" class="vu-lien par6-retour" data-par-retour>‹ ${esc(TU('c_parametres'))}</button></div>${groupesTete}<div class="deux5 au6" data-automatisations data-auto-groupe-page="${autoGroupe}" data-auto-choisie="${autoChoisie}" data-auto-vue="${vueAuto}"><div class="gauche5">${gauche}</div><div class="volet5 au6-d">${droite}</div></div>`;
   }
   // ══ 5.410 — LA CADENCE (Julien, 20 nov. « vas-y fais ») : SON réglage par compte, ici dans Paramètres. Défauts
   //    inchangés ; plus vite que le défaut ⇒ « Oui, aller plus vite ». Le reste (captcha, prudence, 403/429, un compte
@@ -10647,7 +10652,7 @@ function vrmVerifVisible(sel) {
   }
   function vxHtml(e, corps, extras) {
     const cle = PAGES6[ongletListe] ? ongletListe : 'accueil';
-    const nav = (k, cl) => `<button type="button" class="nav6${cl ? ' ' + cl : ''}" data-onglet-b="${k}" aria-current="${ongletListe === k || (k === 'parametres' && ongletListe === 'automatisations') ? 'page' : 'false'}" title="${esc(nomPage6(k))}">${ico6(k)}<span>${esc(nomPage6(k))}</span>${badge8(k)}</button>`;
+    const nav = (k, cl) => `<button type="button" class="nav6${cl ? ' ' + cl : ''}" data-onglet-b="${k}" aria-current="${ongletListe === k || (k === 'parametres' && ongletListe === 'automatisations' && (tel10() || window.innerWidth <= 760)) ? 'page' : 'false'}" title="${esc(nomPage6(k))}">${ico6(k)}<span>${esc(nomPage6(k))}</span>${badge8(k)}</button>`;
     const nom = (listes && listes.compte && listes.compte.nom) || (e && e.site && e.site.nom) || '';
     const lu = luDeLaPage(e);
     const hors6 = !!siteHorsOffre(e);   // 5.746 : site hors de SON offre — ni compte à choisir, ni « Mis à jour » (rien n'est capté ici)
@@ -10655,7 +10660,7 @@ function vrmVerifVisible(sel) {
       <nav class="side6" aria-label="VRM">
         <div class="marque6"><img src="${esc(chrome.runtime.getURL('logo-vrm-96.png'))}" alt="" width="24" height="24"><b>VRM</b></div>
         <div class="grp6">${esc(TU('v6_general'))}</div>${nav('accueil')}
-        ${['favoris', 'annonces', 'ventes', 'messages'].some((k) => pageMontree6(k, e)) ? `<div class="grp6" data-grp6-site>${esc(NOM_SITE[e.plateforme] || TU('v6_plateforme'))}</div>` : ''}${pageMontree6('favoris', e) ? nav('favoris') : ''}${pageMontree6('annonces', e) ? nav('annonces', 'ordi7') : ''}${pageMontree6('publier', e) ? nav('publier', 'ordi7') : ''}${pageMontree6('ventes', e) ? nav('ventes') : ''}${pageMontree6('achats', e) ? nav('achats', 'ordi7') : ''}${pageMontree6('messages', e) ? nav('messages') : ''}${barreTelephone6(cle, nav, e)}
+        ${['favoris', 'annonces', 'ventes', 'messages'].some((k) => pageMontree6(k, e)) ? `<div class="grp6" data-grp6-site>${esc(NOM_SITE[e.plateforme] || TU('v6_plateforme'))}</div>` : ''}${pageMontree6('favoris', e) ? nav('favoris') : ''}${pageMontree6('annonces', e) ? nav('annonces', 'ordi7') : ''}${pageMontree6('publier', e) ? nav('publier', 'ordi7') : ''}${pageMontree6('ventes', e) ? nav('ventes') : ''}${pageMontree6('achats', e) ? nav('achats', 'ordi7') : ''}${pageMontree6('messages', e) ? nav('messages') : ''}${!LISTES && (!e || e.plateforme === 'vinted') && !tel10() ? nav('automatisations', 'ordi7') : ''}${barreTelephone6(cle, nav, e)}
       <div class="main6">
         <header class="tete6"><button type="button" class="rond6" data-vx-reduire aria-label="${esc(TU('v6_reduire'))}" title="${esc(TU('v6_reduire'))}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button>
           <h1 data-vx-titre>${esc(cle === 'automatisations' && AUTO_GROUPES6[autoGroupe] ? TU('ag6_' + autoGroupe) : cle === 'parametres' && parSous && parTitre9 ? parTitre9 : nomPage6(cle))}</h1>${puce8()}${!hors6 && (nom || compteVu) ? `<button type="button" class="compte6 compte7" data-vx-compte data-vx-comptes aria-haspopup="listbox" aria-expanded="${comptesOuvert ? 'true' : 'false'}" aria-label="${esc(TU('cpt7_titre'))}">${(() => { lireComptesPanneau(); const c = compteVu || comptesVus9(e, nom).find((x) => estIci7(x, e)); return vig9(c ? Object.assign({ photo: ((Array.isArray(comptesV) ? comptesV : []).find((x) => x.site === c.site && String(x.id) === String(c.id)) || {}).photo }, c, { nom: (compteVu && compteVu.nom) || nom }) : { nom }, 'pt9'); })()}<span>${esc((compteVu && compteVu.nom) || nom)}</span>${compteVu ? `<small class="lect7-p">${esc(TU('cpt7_lecture_court'))}</small>` : ''}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg></button>` : ''}${comptesMenuHtml(e, nom)}

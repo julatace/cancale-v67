@@ -6,7 +6,7 @@ const B = path.join(__dirname, '..'), EXT = process.env.BANC_EXT || path.join(B,
 const { fondAchats, ...DA } = require('../_onglet-achats-donnees.cjs');
 const lire = (f) => fs.readFileSync(path.join(EXT, f), 'utf8');
 const GP = fs.readFileSync(path.join(B, 'grand-panneau.cjs'), 'utf8');
-const { ouvrir, LISTES } = new Function('require', 'BADGE', 'UI', 'LOGO', GP.slice(GP.indexOf('const MIN = 60000'), GP.indexOf('const lire = (pg)')) + '\nreturn { ouvrir, LISTES };')(require('module').createRequire(path.join(B, 'x.cjs')), lire('vrm-badge.js'), lire('vrm-ui.js'), fs.readFileSync(path.join(EXT, 'logo-vrm-96.png')));
+const { ouvrir, LISTES } = new Function('require', 'BADGE', 'UI', 'LOGO', GP.slice(GP.indexOf('const MIN = 60000'), GP.indexOf('const lire = (pg)')) + '\nreturn { ouvrir, LISTES };')(require('module').createRequire(path.join(B, 'x.cjs')), lire('vrm-badge.js'), ['vrm-ui.js', 'vrm-vrac-regles.js', 'vrm-annonce-form.js', 'vrm-vrac.js', 'vrm-parrainage.js'].map(lire).join('\n'), fs.readFileSync(path.join(EXT, 'logo-vrm-96.png')));
 (async () => {
   const [, , dos, quoi] = process.argv; fs.mkdirSync(dos, { recursive: true });
   let rep = null; try { const f = await fondAchats({ plan: 'pro' }); rep = f.rep || (f.carteAchats ? await f.carteAchats() : f); } catch (e) { console.log('achats', e.message); }
