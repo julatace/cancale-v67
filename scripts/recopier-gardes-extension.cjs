@@ -48,6 +48,10 @@ export { phraseBilanFavoris, RAISONS_SAUT } from './src/favorisProgression.js';
 export { manquesDepot, photosDepot, payloadDepot, ordreRelu, ordrePhotos, grilleEtat, tailleOk, prixPublicationOk, plancherPublication, verifierAvantPublier } from './src/depot/regles.js';
 export { poserSourceVend } from './src/profilVendeur.js';
 export { champsGrilleVinted, poidsChamps, marquesDeReponse, fusionMarques, chercherMarques, adresseMarquesApprise, urlMarques, nFeuillesCatalogue, catalogueAGarder, reponsesDepuisIds, normVinted } from './src/publier/catalogueVinted.js';   // (20 déc.) catalogue-vinted
+export { formulaireCategorie, valeursQuiPartent, manqueCategorie, mesuresVinted, formeMesures } from './src/publier/champsCategorie.js';   // (26 déc.) le formulaire suit la catégorie
+export { idsVintedFiche, idsAvecLibelles } from './src/publier/catalogueVinted.js';
+export { reecritureSure, texteQuiPart, SCHEMA_REECRITURE } from './src/republier/reecritureTexte.js';   // (26 déc.) titre et description réécrits à la republication
+export { consigneReecritureAnnonce } from './src/i18n/reecritureTitreConsigne.js';
 export { defautsFavorisSansOffre } from './src/favorisDefauts.js';
 export { rfSuivante, rfPhrases, rfLue, rfCodeArret, rfDans, RF_ECART_MIN, RF_MAINTENANT_MS, RF_PREMIER_S, RF_CODES_ARRET } from './src/robotFavoris.js';
 export { rjNoter, rjLu, rjFait, rjPhrase, rjParle, rjRaisonRefus, rjMaintenant, rjDetails, rjTexte, rjHeure, RJ_VUS, RJ_MAX, RJ_SITES, RJ_AUTO_SORTES, RJ_POURQUOI } from './src/robotJournal.js';
