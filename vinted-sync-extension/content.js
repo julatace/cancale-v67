@@ -102,7 +102,7 @@
   //   `domain` restent posés par NOUS : la page ne doit pas pouvoir les dicter.
   // 17 déc. (audit extension, constat 1) : ce que le canal porte est VALIDÉ — seules les sortes qu'inject.js
   // sait envoyer passent (liste fermée, jamais un `kind` inconnu ni un objet sans sorte), une taille bornée.
-  const SORTES_PAGE = new Set(['brouillon', 'brouillonPublie', 'catalogueVinted', 'couleursVinted', 'csrf', 'fiche', 'formeCommandes',
+  const SORTES_PAGE = new Set(['hoteApi', 'brouillon', 'brouillonPublie', 'catalogueVinted', 'couleursVinted', 'csrf', 'fiche', 'formeCommandes',
     'grilleTailles', 'harvest', 'observation', 'publication', 'seen_urls', 'suivi', 'suppression', 'vacances', 'writereq',
     'favoriNatifClic', 'injectReady', 'receipt', 'label',
     // (24 déc., reprise de #2172 dans 5.800.0) les sortes qu'inject.js envoie depuis le 17 déc. : la forme d'une lecture (5.7xx), les marques

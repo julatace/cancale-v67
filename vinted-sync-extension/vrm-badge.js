@@ -11592,6 +11592,13 @@ function vrmVerifVisible(sel) {
     carte.classList.remove('on');
   }
 
+  // 5.806 (<lecture-seule-regle> du fond) : panneau ouvert sur Vinted, relié ⇒ le fond relit tout seul, 5 min au moins entre deux demandes.
+  let ouvertDitAt = 0;
+  function direOuvert() {
+    if (LISTES || !carte.classList.contains('on') || !etat || etat.plateforme !== 'vinted' || !etat.vrm || etat.vrm.connecte !== true || Date.now() - ouvertDitAt < 5 * 60000) return;
+    ouvertDitAt = Date.now();
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'panneauOuvert' }, () => { void (chrome.runtime && chrome.runtime.lastError); }); } catch (_) {}
+  }
   async function rafraichir() {
     if (!vivant()) { hote.remove(); return; }          // extension rechargée : cette carte est orpheline
     if (LISTES) { chargerListes(true); rendreListesSeules(); return; }
@@ -11614,6 +11621,7 @@ function vrmVerifVisible(sel) {
     if (etat && etat.vrm && etat.vrm.connecte === false) mini10ConnecteDit = false;
     if (justeConnecte && !mini10ConnecteDit && etat && etat.vrm && etat.vrm.connecte === true && miniVoulu(etat)) { mini10ConnecteDit = true; direConnecteMini10(etat.vrm.email); }
     rendre();
+    direOuvert();
   }
 
   // ── LA CONNEXION, DESSINÉE DANS LA CARTE (5.329) ─────────────────────────
@@ -12611,7 +12619,7 @@ function vrmVerifVisible(sel) {
       // logo ÉPINGLE la carte (elle ne se ferme plus au survol) — jamais VRM. VRM reste
       // à un clic de l'icône de l'extension, dans la barre du navigateur.
       if (doigt && carte.classList.contains('on')) { fermerCarte(); return; }
-      doigt = true; carte.classList.add('on'); rendre();
+      doigt = true; carte.classList.add('on'); rendre(); direOuvert();
       return;
     }
     // ⚠️ 8 nov. (5.328, Julien sur Orion : « "Se connecter" change de page VRM

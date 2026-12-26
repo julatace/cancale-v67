@@ -3184,6 +3184,7 @@ function fusionnerInbox(avant, neuf) {
 // Lit la boîte rangée et rend la fusion — `null` si une lecture a échoué (« pas su » : l'appelant n'écrit pas). Le surplus
 // au-delà de 300 est rangé dans l'archive AVANT (archive pas lue ou pas écrite ⇒ null : la boîte n'est pas réécrite non plus).
 async function inboxFusionnee(rowId, neuf) {
+  { const m = /^harvest_(\d+)_inbox$/.exec(String(rowId)); if (m) sansRejet(noterFilsBoite(m[1], neuf), 'fils_boite'); }   // 5.806 (<fil-messagerie-regle>)
   const rows = await sbGet(`app_data?id=eq.${encodeURIComponent(rowId)}&select=pg:data->payload->pagination,cv:data->payload->conversations`);
   if (rows === null) return null;
   const r0 = rows[0] || null;
@@ -3212,7 +3213,8 @@ async function inboxFusionnee(rowId, neuf) {
 //    demande ensuite une adresse de boîte dont UN paramètre porte EXACTEMENT cette valeur, c'est le nom du curseur. Rangé dans
 //    `vrmRouteBoite.curseur` (et `vrmBoiteCurseurNom` pour la boîte de la table). Rien d'autre n'est gardé (aucune valeur).
 const BOITE_CURSEUR_VU = 'vrmBoiteCurseurVu', BOITE_CURSEUR_NOM = 'vrmBoiteCurseurNom';
-const BOITE_PAGES_MAX = 5;
+const BOITE_PAGES_MAX = 15;   // 5.806 : 12 pages lues d'affilée par l'outil de référence (toute la boîte)
+const BOITE_CURSEUR_MESURE = 'next_cursor';   // 5.806 (mesuré le 26 déc.) : `?next_cursor=…&next_cursor_temp=…`, les deux valeurs de `pagination`
 const RE_NOM_CURSEUR = /^[a-z][a-zA-Z0-9_]{0,29}$/;
 function curseurDe(j) { const p = j && j.pagination; const c = p && (typeof p.next_cursor === 'string' || typeof p.next_cursor === 'number') ? String(p.next_cursor) : ''; return c && c.length <= 400 ? c : ''; }
 async function apprendreCurseurBoite(adresse, brut) {
@@ -3240,7 +3242,7 @@ async function nomCurseurBoite(chemin) {
   const r = await routeBoiteApprise();
   if (r && r.chemin === chemin && r.curseur && RE_NOM_CURSEUR.test(r.curseur)) return r.curseur;
   try { const n = (await chrome.storage.local.get(BOITE_CURSEUR_NOM))[BOITE_CURSEUR_NOM]; if (n && n.chemin === chemin && RE_NOM_CURSEUR.test(String(n.nom || ''))) return String(n.nom); } catch (_) {}
-  return '';
+  return chemin === BOITE_NOUVELLE.chemin ? BOITE_CURSEUR_MESURE : '';
 }
 // Les pages SUIVANTES de la boîte par curseur, après une tête lue à `url` : une requête à la fois (`lire`, la file de
 //    l'appelant), `BOITE_PAGES_MAX` pages au plus, tant que `has_next`. Nom pas appris ⇒ aucune (dit : `vrmBoitePages`).
@@ -3249,17 +3251,19 @@ async function pagesSuivantesBoite(url, tete, lire) {
   let u; try { u = new URL(String(url), 'https://www.vinted.fr/'); } catch (_) { return { convs: [], pages: 1, raison: 'adresse' }; }
   const nom = await nomCurseurBoite(u.pathname);
   const pg0 = tete && tete.pagination;
-  if (!(pg0 && pg0.has_next === true && curseurDe(tete))) return { convs: [], pages: 1, raison: '' };
+  if (!(pg0 && pg0.has_next !== false && curseurDe(tete))) return { convs: [], pages: 1, raison: '' };
   if (!nom) { noterDiag('lecture_boite_curseur_inconnu'); try { await chrome.storage.local.set({ vrmBoitePages: { pages: 1, raison: 'curseur-inconnu', at: Date.now() } }); } catch (_) {} return { convs: [], pages: 1, raison: 'curseur-inconnu' }; }
-  const convs = []; let cur = curseurDe(tete), pages = 1;
-  while (cur && pages < BOITE_PAGES_MAX) {
+  const temp = (j) => { const t = j && j.pagination && j.pagination.next_cursor_temp; return (typeof t === 'string' || typeof t === 'number') && String(t).length <= 400 ? String(t) : ''; };
+  const convs = [], curs = new Set(); let cur = curseurDe(tete), tmp = temp(tete), pages = 1;
+  while (cur && pages < BOITE_PAGES_MAX && !curs.has(cur)) {   // le même curseur rendu deux fois ⇒ on s'arrête
+    curs.add(cur);
     if (await pauseVinted()) break;
-    const v = new URL(u.href); v.searchParams.set(nom, cur);
+    const v = new URL(u.href); v.searchParams.set(nom, cur); if (tmp && nom === BOITE_CURSEUR_MESURE) v.searchParams.set('next_cursor_temp', tmp);
     let rep = null; try { rep = await lire(v.href); } catch (_) { rep = null; }
     const nb = rep && rep.ok && rep.json ? boiteNormalisee(rep.json) : null;
     if (!nb) { noterDiag('lecture_boite_page_suivante_ratee'); break; }
     convs.push(...nb.conversations); pages++;
-    cur = nb.pagination && nb.pagination.has_next === true ? curseurDe(nb) : '';
+    cur = nb.pagination && nb.pagination.has_next !== false && nb.conversations.length ? curseurDe(nb) : ''; tmp = temp(nb);
     await wait(900 + Math.floor(Math.random() * 900));
   }
   try { await chrome.storage.local.set({ vrmBoitePages: { pages, raison: '', at: Date.now() } }); } catch (_) {}
@@ -3484,7 +3488,7 @@ async function noterListeCmdAbsente(type) {
 }
 // 5.803 (<liste-cmd-refusee-regle>) : la liste de « Mes commandes » refusée 403 par Vinted ⇒ plus demandée 24 h (un essai par
 //   jour), à aucune de ses adresses ; la pause de ce 403 n'est PAS touchée. Lue ⇒ la mise de côté tombe.
-const LISTE_CMD_REFUSEE = 'vrmListeCmdRefusee';
+const LISTE_CMD_REFUSEE = 'vrmListeCmdRefusee2';   // 5.806 : les refus d'avant venaient de l'hôte de vinted.com ⇒ oubliés
 const LISTE_CMD_REFUSEE_MS = 24 * 3600000;
 async function listeCmdRefusee(type) {
   try { const s = (await chrome.storage.local.get(LISTE_CMD_REFUSEE))[LISTE_CMD_REFUSEE] || {}; const at = Number(s[type] && s[type].at) || 0; const age = Date.now() - at; return at > 0 && age >= 0 && age < LISTE_CMD_REFUSEE_MS; } catch (_) { return false; }
@@ -3505,9 +3509,13 @@ async function noterListeCmdRefusee(type, statut) {
 //  ⇒ PAR DÉFAUT (`vintex`), la moisson ne demande plus cette liste : les ventes et achats viennent de la boîte puis du détail,
 //    comme Vintex ; la liste que SA page charge quand il ouvre « Mes commandes » reste captée en passant (aucune requête).
 //    L'ancien chemin reste en réserve (`vrmCmdChemin = 'liste'`), comme `vrmRepubChemin` / `vrmFavorisChemin`.
+// ⚠️ 5.806 (26 déc., Observateur 2.3) — DÉMENTI ET REMPLACÉ : l'outil de référence LIT cette liste, une fois, à l'ouverture de ses
+//    commandes (`api.www.vinted.com/escrow-orders/api/v2/current-user/escrow-orders?page&per_page&type`, 200), puis le détail de
+//    chaque commande (`/api/v2/transactions/{n°}`, cinq à la fois) et son expédition (`/api/v2/escrow_orders/{n°}/shipment`). Les 403
+//    du 24 déc. venaient de l'hôte (<hote-api-regle>). ⇒ PAR DÉFAUT `liste` ; `vintex` (boîte et détail seuls) reste en réserve.
 const CMD_CHEMIN = 'vrmCmdChemin';
 async function cheminCommandes() {
-  try { return (await chrome.storage.local.get(CMD_CHEMIN))[CMD_CHEMIN] === 'liste' ? 'liste' : 'vintex'; } catch (_) { return 'vintex'; }
+  try { return (await chrome.storage.local.get(CMD_CHEMIN))[CMD_CHEMIN] === 'vintex' ? 'vintex' : 'liste'; } catch (_) { return 'liste'; }
 }
 async function effacerListeCmdRefusee(type) {
   try { const s = (await chrome.storage.local.get(LISTE_CMD_REFUSEE))[LISTE_CMD_REFUSEE] || {}; if (!s[type]) return; delete s[type]; await chrome.storage.local.set({ [LISTE_CMD_REFUSEE]: s }); } catch (_) {}
@@ -3616,12 +3624,10 @@ function champsConvBoite(c, o) {
 //    denied. », alors que `api.vinted.fr` répond) n'est plus redemandée par VRM pendant 7 jours POUR CE COMPTE ET CETTE ADRESSE.
 //    Avant, chaque visite la redemandait : pause + 24 h de prudence à chaque fois ⇒ favoris, colis, codes, versements bloqués
 //    par elle. La pause de CE 403 reste entière (§3 « 403 de Vinted »). La boîte que SA page reçoit reste captée, sans requête.
-const BOITE_REFUSEE = 'vrmBoiteRefusee', BOITE_REFUSEE_MS = 7 * 24 * 3600000;
+const BOITE_REFUSEE = 'vrmBoiteRefusee2', BOITE_REFUSEE_MS = 7 * 24 * 3600000;
 const cleBoiteRefusee = (uid, domaine, hote, chemin) => `${uid}|${String(domaine || '').toLowerCase().replace(/^(?:www|api)\./, '')}|${hote}|${String(chemin || '').split('?')[0]}`;
 async function boiteRefusee(uid, domaine, hote, chemin) {
-  // Sur vinted.com, cette adresse est refusée d'emblée (seuls des 403 y ont été mesurés, compte connecté) : la demander UNE fois
-  //    mettrait déjà tout VRM en pause 15 min (26 déc. : SA republication arrêtée par elle). Aucune requête ne part.
-  if (/^(?:www\.|api\.)?vinted\.com$/i.test(String(domaine || '')) && hote === BOITE_NOUVELLE.hote && String(chemin || '').split('?')[0] === BOITE_NOUVELLE.chemin) return true;
+  // 5.806 : le refus de vinted.com venait de l'HÔTE (`api.vinted.com`), corrigé par <hote-api-regle> ; la boîte y est lue comme ailleurs.
   if (!uid) return false;
   try { const s = (await chrome.storage.local.get(BOITE_REFUSEE))[BOITE_REFUSEE] || {}; const at = Number(s[cleBoiteRefusee(uid, domaine, hote, chemin)]) || 0; const age = Date.now() - at; return at > 0 && age >= 0 && age < BOITE_REFUSEE_MS; } catch (_) { return false; }
 }
@@ -3822,7 +3828,7 @@ const ROUTES_INTEGREES = Object.freeze({ v: 1, version: 1, notions: {
   annonces: { routes: [{ id: 'wardrobe-v2', hote: 'www', chemin: '/api/v2/wardrobe/{uid}/items', page: 'page', parPage: 'per_page' }], liste: ['items'], requis: { id: ['id', 'item_id', 'itemId'], title: ['title', 'name'] }, champs: { price: ['price', 'price_numeric', 'prix'] }, mots: ['wardrobe', 'closet', 'listings', 'items'] },
   profil: { routes: [{ id: 'users-current-v2', hote: 'www', chemin: '/api/v2/users/current' }], liste: ['user'], objet: true, requis: { id: ['id', 'user_id'] }, mots: ['current', 'me', 'users'] },
   commandes: { routes: [{ id: 'escrow-orders-v2', hote: 'api', chemin: '/escrow-orders/api/v2/current-user/escrow-orders', page: 'page', parPage: 'per_page' }], liste: ['orders', 'escrow_orders', 'my_orders'], requis: { id: ['transaction_id', 'transactionId', 'id'] }, mots: ['orders', 'escrow-orders', 'my_orders'] },
-  favoris: { routes: [{ id: 'notifications-v1', hote: 'www', chemin: '/inbox-notifications/v1/notifications', page: 'page', parPage: 'per_page' }], liste: ['notifications'], requis: { id: ['id'] }, mots: ['notifications'] },
+  favoris: { routes: [{ id: 'notifications-v1', hote: 'api', chemin: '/inbox-notifications/v1/notifications', page: 'page', parPage: 'per_page' }], liste: ['notifications'], requis: { id: ['id'] }, mots: ['notifications'] },
 } });
 // ── LE SCHÉMA (strict : toute autre clé, tout autre type ⇒ la table entière est refusée) ──
 function routeValide(r) {
@@ -4465,6 +4471,98 @@ function idConversationReponse(parsed) {
   if (typeof v === 'string' && /^[1-9]\d{0,19}$/.test(v)) return v;
   return null;
 }
+
+// <fil-messagerie-regle> 5.806 (26 déc., Julien : « les messages, c'est hyper important […] que tu les lises tous ») : la NOUVELLE messagerie de
+//  Vinted rend une conversation sous une autre forme (`panel_formes_suivi.convmain`, 27 relevés de ses pages) ; VRM n'en gardait que la forme,
+//  JAMAIS les messages. Ramenée ici à la forme que tout VRM lit : `messages[].data` EST l'ancien message (`entity_type`, `entity`,
+//  `created_at_ts` en date ISO au lieu de secondes), `core_id_deprecated` l'ancien n°, `opposite_users[].data` la personne. Rien n'est deviné :
+//  pas d'ancien n° ⇒ null ; l'annonce (`inventory_item_id`) reste à part (`annonce_candidate`) tant qu'elle n'est pas UNE annonce de son dressing.
+function filAncienneForme(j) {
+  const c = j && typeof j === 'object' ? (j.conversation && typeof j.conversation === 'object' ? j.conversation : j) : null;
+  if (!c || !Array.isArray(c.opposite_users) || !Array.isArray(c.messages)) return null;
+  const n = (v) => ((typeof v === 'number' && Number.isSafeInteger(v) && v > 0) || (typeof v === 'string' && /^[1-9]\d{0,15}$/.test(v)) ? Number(v) : null);
+  const id = n(c.core_id_deprecated); if (!id) return null;
+  const uuid = typeof c.id === 'string' && RE_UUID_BOITE.test(c.id) ? c.id.toLowerCase() : '';
+  const d = c.data && typeof c.data === 'object' && !Array.isArray(c.data) ? c.data : {};
+  const u0 = c.opposite_users.length === 1 ? c.opposite_users[0] : null, u = u0 && u0.data && typeof u0.data === 'object' ? u0.data : u0;
+  const its = Array.isArray(d.items) ? d.items : [], it = its.length === 1 ? its[0] : null, tx = n(d.transaction_id);
+  const messages = [];
+  for (const m of c.messages) {
+    const x = m && m.data && typeof m.data === 'object' ? m.data : null; if (!x || !x.entity_type) continue;
+    const t = typeof x.created_at_ts === 'number' ? x.created_at_ts : Date.parse(String(x.created_at_ts || m.created_at || '')) / 1000;
+    const o = Object.assign({}, x); if (Number.isFinite(t) && t > 0) o.created_at_ts = Math.round(t); else delete o.created_at_ts;
+    messages.push(o);
+  }
+  const login = u && [u.login, u.login_name].find((v) => typeof v === 'string' && v);
+  return { conversation: { id, ...(uuid ? { uuid } : {}), subtitle: typeof d.subject === 'string' ? d.subject : undefined,
+    ...(u && n(u.id) ? { opposite_user: { id: n(u.id), ...(login ? { login } : {}), ...(u.photo && typeof u.photo.url === 'string' ? { photo: { url: u.photo.url } } : {}) } } : {}),
+    ...(tx || it || its.length > 1 ? { transaction: { ...(tx ? { id: tx } : {}), ...(it && typeof it.title === 'string' ? { item_title: it.title } : {}), ...(d.current_user_side ? { current_user_side: String(d.current_user_side) } : {}), ...(its.length > 1 ? { is_bundle: true } : {}) } } : {}),
+    ...(it && n(it.inventory_item_id) ? { annonce_candidate: n(it.inventory_item_id) } : {}),
+    allow_reply: c.allow_reply !== false, ...(typeof c.is_unread_by_current_user === 'boolean' ? { unread: c.is_unread_by_current_user } : {}), messages } };
+}
+// L'annonce d'un fil : posée seulement si ce n° est EXACTEMENT celui d'une annonce rangée de SON dressing (identité, jamais le titre).
+async function poserAnnonceDuFil(uid, p) {
+  const c = p && p.conversation, a = c && c.annonce_candidate; if (!a) return p;
+  delete c.annonce_candidate;
+  const r = await sbGet(`app_data?id=eq.harvest_${uid}_listings&data->payload->items=cs.${encodeURIComponent(JSON.stringify([{ id: a }]))}&select=id`).catch(() => null);
+  if (Array.isArray(r) && r.length) c.transaction = Object.assign({}, c.transaction || {}, { item_id: a });
+  else noterDiag('fil_annonce_pas_prouvee');
+  return p;
+}
+// Ce que la boîte dit de chaque fil (son uuid, sa date, non lu), gardé ICI : ouvrir un fil sait où le lire, et les non lus se lisent seuls.
+const FILS_VINTED = 'vrmFilsVinted', FILS_MAX = 1500, FILS_AUTO_PAR_VISITE = 5;
+let _filsChaine = Promise.resolve();
+function majFils(uid, faire) {
+  const run = _filsChaine.then(async () => {
+    const m = (await chrome.storage.local.get(FILS_VINTED))[FILS_VINTED] || {}, k = String(uid), f = m[k] && typeof m[k] === 'object' ? m[k] : {};
+    faire(f);
+    const cles = Object.keys(f); if (cles.length > FILS_MAX) { cles.sort((a, b) => (Number(f[b].a) || 0) - (Number(f[a].a) || 0)); for (const x of cles.slice(FILS_MAX)) delete f[x]; }
+    m[k] = f; await chrome.storage.local.set({ [FILS_VINTED]: m }); return f;
+  }).catch(() => null);
+  _filsChaine = run; return run;
+}
+function noterFilsBoite(uid, boite) {
+  const l = boite && Array.isArray(boite.conversations) ? boite.conversations : [];
+  if (!l.length || !/^\d{1,20}$/.test(String(uid))) return null;
+  return majFils(uid, (f) => { for (const c of l) {
+    if (!c || !RE_N_BOITE.test(String(c.id == null ? '' : c.id))) continue;
+    const a = Date.parse(String(c.updated_at || '')) || 0, x = f[String(c.id)] || {};
+    if (a < (Number(x.a) || 0)) continue;
+    f[String(c.id)] = Object.assign(x, { a, ...(typeof c.uuid === 'string' ? { u: c.uuid } : {}), n: c.unread === true ? 1 : 0 });
+  } });
+}
+// UN fil lu chez Vinted, depuis la page, par la requête de la page (uuid connu ⇒ nouvelle messagerie, sinon l'ancienne adresse), puis rangé.
+async function lireFilVinted(uid, conv, classe) {
+  const acc = (await getStoredAccounts()).find((a) => String(a.vinted_user_id) === String(uid));
+  if (!acc) return { ok: false, code: 'compte' };
+  const refus = await gardeLecture(String(uid), acc, classe); if (refus) return { ok: false, code: String(refus.code || 'garde') };
+  const f = ((await chrome.storage.local.get(FILS_VINTED))[FILS_VINTED] || {})[String(uid)] || {}, u = f[conv] && RE_UUID_BOITE.test(String(f[conv].u || '')) ? f[conv].u : '';
+  const adresse = (u && adresseMessagerieVinted(acc.domain || 'www.vinted.fr', u)) || `/api/v2/conversations/${conv}`;
+  const r = await vintedPage(acc, 'GET', adresse, null, { timeoutMs: 15000, travail: false });
+  if (!r || !r.ok || !r.json) { noterDiag('fil_lecture_' + (Number(r && r.status) || 0)); return { ok: false, code: 'vinted', status: Number(r && r.status) || 0 }; }
+  let p = filAncienneForme(r.json) || r.json;
+  if (idConversationReponse(p) !== String(conv)) { noterDiag('fil_autre_conversation'); return { ok: false, code: 'autre' }; }
+  await storeHarvest(acc.domain || 'www.vinted.fr', 'conversation', String(conv), JSON.stringify(r.json), adresse);
+  await majFils(uid, (x) => { x[conv] = Object.assign(x[conv] || {}, { l: Date.now() }); });
+  noterDiag('fil_lu');
+  return { ok: true, conversation: p.conversation || p };
+}
+// Les fils NON LUS dont VRM n'a pas encore les derniers messages : lus seuls à chaque visite, les plus récents d'abord, sous le budget de lecture.
+async function lireFilsNonLus(uid) {
+  let n = 0;
+  try {
+    const f = ((await chrome.storage.local.get(FILS_VINTED))[FILS_VINTED] || {})[String(uid)] || {};
+    const l = Object.keys(f).filter((k) => f[k].n === 1 && Number(f[k].a) > Date.now() - 30 * 864e5 && !(Number(f[k].l) >= Number(f[k].a))).sort((a, b) => f[b].a - f[a].a).slice(0, FILS_AUTO_PAR_VISITE);
+    for (const k of l) {
+      if (n) await wait(700 + Math.floor(Math.random() * 1100));
+      const r = await lireFilVinted(uid, k, 'enligne');
+      if (!r.ok) { if (r.code === 'vinted' && r.status === 404) { await majFils(uid, (x) => { if (x[k]) x[k].l = Date.now(); }); continue; } break; }
+      n++;
+    }
+  } catch (_) {}
+  return n;
+}
+// </fil-messagerie-regle>
 
 async function conversationFusionnee(rowId, neuf) {
   const rows = await sbGet(`app_data?id=eq.${encodeURIComponent(rowId)}&select=p:data->payload`);
@@ -6063,8 +6161,26 @@ async function lireClocheParPage(uid, opts = {}) {
   const stop = await gardeLecture(String(uid), acc, 'enligne').catch(() => ({ error: 'La lecture n’a pas pu être autorisée.' }));
   if (stop) return { ok: false, code: 'budget', raison: (stop.error || 'Lecture en pause.') + ' Rien n’est lu pour l’instant.' };
   if (await gardeStricte(String(uid), acc, { lecture: true })) return { ok: false, code: 'compte', raison: 'Le compte Vinted de l’onglet a changé : rien n’est lu.' };
-  const page = pageNotificationsSure(await pageNotifsConnue());
   const borne = !!(opts && opts.borne);
+  // 5.806 (mesuré le 26 déc.) : la cloche se lit par SA requête, depuis la page (`/inbox-notifications/v1/notifications?page&per_page`),
+  //    sans ouvrir ni recharger aucune page ; la réponse est rangée par la capture de la page. Refus (403/429) ⇒ on s'arrête ; autre
+  //    échec ⇒ l'ancienne lecture par la page des notifications.
+  {
+    const connus = new Set((Array.isArray(opts.connus) ? opts.connus : []).map(String)), max = borne ? 5 : 40;
+    let pages = 0, total = null, fin = '';
+    for (let p = 1; p <= max; p++) {
+      const r1 = await vintedPage(acc, 'GET', `https://api.${String(acc.domain || 'www.vinted.fr').replace(/^www\./, '')}/inbox-notifications/v1/notifications?page=${p}&per_page=20`, null, { timeoutMs: 15000, travail: false }).catch(() => null);
+      const l = r1 && r1.ok && r1.json && Array.isArray(r1.json.notifications) ? r1.json.notifications : null;
+      if (!l) { if (r1 && freinVinted(r1.status)) return { ok: false, code: 'pause', raison: 'Vinted demande une pause : VRM reprend seul.' }; if (pages) fin = 'incomplete'; break; }
+      pages = p; const tp = Number(r1.json.pagination && r1.json.pagination.total_pages); if (Number.isFinite(tp) && tp > 0) total = tp;
+      if (!l.length || (total && p >= total)) { fin = 'fin'; break; }
+      if (connus.size && l.some((n) => n && connus.has(String(n.id)))) { fin = 'connu'; break; }
+      await wait(600 + Math.floor(Math.random() * 700));
+    }
+    if (pages) { noterDiag('lirecloche_requete_' + (fin || 'borne')); await wait(1200); return { ok: true, fin: fin || 'borne', pages, plusHaute: pages, totalPages: total }; }
+    noterDiag('lirecloche_requete_rate');
+  }
+  const page = pageNotificationsSure(await pageNotifsConnue());
   const r = await lirePageVinted(acc, 'lireNotifs', Object.assign({ page, recharger: true }, borne ? { maxMs: 45000, maxPages: 5, connus: (Array.isArray(opts.connus) ? opts.connus : []).slice(0, 60).map(String) } : {}));
   noterDiag('lirecloche_' + (r && r.ok ? String(r.fin || 'ok') : r && r.pause ? 'pause' : 'rate'));
   if (!r || !r.ok) return { ok: false, code: r && r.pause ? 'pause' : 'page', raison: (r && r.raison) || 'La page des notifications de Vinted ne s’est pas lue : réessaie dans un moment.' };
@@ -6075,14 +6191,16 @@ async function lireClocheParPage(uid, opts = {}) {
 async function lirePageFavoris(uid,acc,body){
   const cycle=body?.cycle;if(typeof cycle!=='string'||!/^[a-f0-9-]{36}$/i.test(cycle))return {ok:false,status:400,json:null};
   const lu=await archiveNotifications(uid,{lecture:true});if(!lu)return {ok:false,status:503,json:{message:'Archive indisponible. Aucune page effacée.'}};
-  const a=lu.data,source=sourceNotificationsFavoris(a?.sourceUrl,acc.domain||'www.vinted.fr');
+  const a=lu.data,source=sourceNotificationsFavoris(a?.sourceUrl,acc.domain||'www.vinted.fr')||sourceNotificationsFavoris(`https://api.${String(acc.domain||'www.vinted.fr').replace(/^www\./,'')}/inbox-notifications/v1/notifications?page=1&per_page=20`,acc.domain||'www.vinted.fr');   // 5.806 : l'adresse est connue, plus rien à ouvrir
+ 
   if(!source)return {ok:false,status:409,json:{message:'Ouvre la cloche Vinted avec cette extension, puis reviens compléter les favoris. L’adresse de la liste doit être observée une fois.'}};
   const page=body.nouveau===true?1:a?.sync?.id===cycle?a.sync.suivante:1;
   if(a?.sync?.id===cycle&&a.sync.complete&&!body.nouveau)return {ok:true,status:200,json:{complete:true,pagesLues:a.sync.pagesLues,totalPages:a.sync.totalPages,limite:a.limite}};
   const stop=await gardeLecture(uid,acc,'enligne');if(stop)return {ok:false,status:429,json:{message:stop.error,arret:'budget'}};
   if(await gardeStricte(uid,acc,{lecture:true}))return {ok:false,status:409,json:{message:'Le compte Vinted connecté a changé.'}};
   const u=new URL(source);let nomPage=['page','page_number','current_page'].find(k=>u.searchParams.has(k))||'page';u.searchParams.set(nomPage,String(page));
-  const r=await vintedGet({...acc,domain:u.hostname},u.pathname+u.search,{timeoutMs:12000,notifications:true});
+  const r=/^api\./.test(u.hostname)?await vintedGet(acc,u.href,{timeoutMs:12000,notifications:true}):await vintedGet({...acc,domain:u.hostname},u.pathname+u.search,{timeoutMs:12000,notifications:true});   // 5.806 : l'hôte d'API reste entier
+ 
   if(!r.ok||!Array.isArray(r.json?.notifications))return {ok:false,status:r.status,json:{message:'Vinted n’a pas retourné une page lisible. Les favoris déjà reçus restent conservés.'}};
   if(!Number.isSafeInteger(Number(r.json.pagination?.total_pages))||Number(r.json.pagination?.total_pages)<1||Number(r.json.pagination?.current_page)!==page)return {ok:false,status:409,json:{message:'Vinted ne confirme pas la page demandée. Les favoris déjà reçus sont conservés.'}};
   const s=await archiveNotifications(uid,{payload:r.json,domain:acc.domain||'www.vinted.fr',url:source,cycle,page,ownerAttendu:lu.owner});
@@ -6279,6 +6397,8 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
     parsed = nb;
     if (teteVue && pageDeInbox(parsed) === null) parsed.__tete = true;
   }
+  // 5.806 (<fil-messagerie-regle>) : la conversation de la nouvelle messagerie, ramenée à la forme que VRM lit.
+  if (type === 'conversation') { const v = filAncienneForme(parsed); if (v) parsed = await poserAnnonceDuFil(uid, v); }
   // 5.357 : une forme inattendue sur un champ dont dépend une règle ⇒ rien n'est rangé (dit à l'app).
   if (await formeBloque(uid, type, parsed)) return;
   if(type==='conversation'&&scopeNotif?.user_id)await capterLectureFavori(uid,domain,id,parsed,sourceUrl,tabId,scopeNotif.user_id,sourceMethod,httpStatus);
@@ -6657,6 +6777,12 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
   }
   // 5.584 (<bilan-lecture>) : les derniers bilans « Ajouté à VRM », par source et compte (lecture seule).
   // 5.724 (`compteajoute`) : les comptes ajoutés à montrer dans le panneau, puis « vu ».
+  // 5.806 (<lecture-seule-regle>) : SON panneau ouvert sur un onglet Vinted ⇒ tout est relu seul (les gardes de la visite).
+  if (msg && msg.from === 'vrm-badge' && msg.action === 'panneauOuvert') {
+    if (sender && sender.tab && plateformeDe(sender.tab.url) === 'vinted') visiteVinted();
+    sendResponse({ ok: true });
+    return false;
+  }
   if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'comptesAjoutes') {
     (msg.vus ? comptesAjoutesVus(msg.vus) : comptesAjoutesAMontrer()).then(sendResponse, () => sendResponse({ ok: false }));
     return true;
@@ -8238,6 +8364,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
   //    content.js (la page ne peut pas le dicter) ; un fond Orion sans cette
   //    marque tient le canal pour douteux.
   if (PAGE_SORTES_PREUVE.has(String(msg.kind || '')) && canalPageDouteux(msg)) { noterDiag('page_canal_douteux_' + String(msg.kind).slice(0, 20)); return; }
+  if (msg.kind === 'hoteApi') { noterHoteApi(msg.tld, msg.hote).catch(() => {}); return; }   // 5.806
   if (msg.kind === 'csrf' && msg.csrf) {
     lastCsrfByDomain[domain] = msg.csrf;
     // On rattache le csrf au compte actif (mise a jour legere).
@@ -11011,7 +11138,8 @@ function delaiFile(p, ms) {
 //    dite dans la fenêtre (« Pourquoi ? ») et au journal, pour savoir QUELLE demande Vinted a refusée.
 function formeRequete(methode, adresse) {
   let u = null; try { u = new URL(String(adresse || ''), 'https://www.vinted.fr'); } catch (_) { return null; }
-  const hote = /^([a-z0-9-]+)\.vinted\./i.exec(u.hostname); const h = hote ? hote[1].toLowerCase() : 'autre';
+  const hote = /^([a-z0-9-]+)(?:\.www)?\.vinted\./i.exec(u.hostname);   // 5.806 : `api.www` et `core.www` = `api` et `core`
+  const h = hote ? hote[1].toLowerCase() : 'autre';
   const c = u.pathname.split('/').map((x) => (/^\d+$/.test(x) ? ':n' : /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x) ? ':uuid' : x.replace(/[^\w.-]/g, '').slice(0, 40))).join('/').slice(0, 90);
   return { m: String(methode || 'GET').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 7) || 'GET', h, c };
 }
@@ -11112,7 +11240,9 @@ async function vintedGet(acc, endpoint, options = {}) {
   //    chaque fois : le PDF d'un bordereau commandé n'arrivait JAMAIS (« Vinted n'expose pas encore l'expédition », faux),
   //    l'adresse d'envoi, la transaction… Sans jeton, la lecture part de SA page vinted.fr (`vintedPage`, GET seulement,
   //    le compte de l'onglet revérifié, une requête à la fois) — jamais un jeton inventé, jamais une autre session.
-  if (!(acc && acc.access_token) && !absG) { noterDiag('lecture_sans_jeton_page'); return vintedPage(acc || {}, 'GET', endpoint, null, { timeoutMs: options.timeoutMs || 30000, travail: false }); }
+  // 5.806 : une adresse d'API part de la page aussi (jamais « Bearer undefined »), et SA page d'abord quand elle est ouverte.
+  let pageLa = false; if (acc && acc.access_token) { try { const pg = await pageVintedPour(acc); pageLa = !!(pg && !pg.refus && pg.tabId != null); } catch (_) { pageLa = false; } }
+  if (!(acc && acc.access_token) || pageLa) { noterDiag('lecture_sans_jeton_page'); return vintedPage(acc || {}, 'GET', endpoint, null, { timeoutMs: options.timeoutMs || 30000, travail: false }); }
   const cibleG = absG ? String(endpoint) : `https://${acc.domain || 'www.vinted.fr'}${endpoint}`;
   return requeteVinted('api', async () => {
     try {
@@ -16334,7 +16464,35 @@ function fetchParLaPage(tabId, p, headers) {
     demandeParStockage(req, fin);
   });
 }
-async function executerMain(tabId, func, args) {
+// ══ 5.806 (26 déc.) <hote-api-regle> — L'HÔTE D'API DE VINTED, CELUI DE SA PAGE ═════════════════════════════════════════════
+// MESURÉ (Observateur, 26 déc.) : sur vinted.com la page emploie `api.www.vinted.com` ; `api.vinted.com` répond 403 « Access denied. »
+//   (compté par VRM comme un refus : pause, prudence — tout s'arrêtait). Les adresses de VRM gardent leur forme de référence
+//   (`api.vinted.<domaine>`, listes blanches comprises) ; elles sont mises sur l'hôte de la page AU MOMENT d'entrer dans la page,
+//   ici — la seule porte (`executerMain`). L'hôte : appris de la page (`inject.js` ⇒ `vrmHoteApi`), sinon mesuré, sinon `api`.
+const HOTE_API_STORE = 'vrmHoteApi', HOTE_API_MESURE = Object.freeze({ com: 'api.www' });
+const RE_HOTE_API_REF = /^https:\/\/api\.vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)(?=\/|$)/i;
+async function hotesApi() { try { const h = (await chrome.storage.local.get(HOTE_API_STORE))[HOTE_API_STORE]; return Object.assign({}, HOTE_API_MESURE, h && typeof h === 'object' ? h : {}); } catch (_) { return Object.assign({}, HOTE_API_MESURE); } }
+async function noterHoteApi(tld, hote) {
+  if (!/^(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/.test(String(tld || '')) || !/^api(?:\.www)?$/.test(String(hote || ''))) return false;
+  const h = await hotesApi(); if (h[tld] === hote) return false;
+  h[tld] = String(hote); try { await chrome.storage.local.set({ [HOTE_API_STORE]: h }); } catch (_) { return false; }
+  noterDiag('hote_api_appris_' + tld); return true;
+}
+// Une valeur passée à la page : chaque adresse de référence y prend l'hôte de la page (textes, listes et objets simples, 6 niveaux).
+function surHoteApi(v, hotes, n = 0, tld = '') {
+  if (typeof v === 'string') return v.length < 2000 ? v.replace(RE_HOTE_API_REF, (t, d0) => { const d = tld || d0.toLowerCase(); return `https://${/^api(?:\.www)?$/.test(hotes[d] || '') ? hotes[d] : 'api'}.vinted.${d}`; }) : v;
+  if (!v || typeof v !== 'object' || n > 6) return v;
+  if (Array.isArray(v)) return v.map((x) => surHoteApi(x, hotes, n + 1, tld));
+  if (Object.prototype.toString.call(v) !== '[object Object]') return v;
+  const o = {}; for (const k of Object.keys(v)) o[k] = surHoteApi(v[k], hotes, n + 1, tld); return o;
+}
+// </hote-api-regle>
+async function executerMain(tabId, func, args0) {
+  let args = args0;
+  if (Array.isArray(args0) && JSON.stringify(args0).includes('https://api.vinted.')) {
+    let tld = ''; try { const t = await chrome.tabs.get(tabId); tld = (/(?:^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/i.exec(new URL(String((t && t.url) || '')).hostname) || [])[1] || ''; } catch (_) { tld = ''; }
+    args = surHoteApi(args0, await hotesApi(), 0, tld.toLowerCase());   // l'hôte ET le domaine de CETTE page
+  }
   if (CAP.scripting && !CAP_MAIN_REFUSE) {
     try { return await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', args, func }); }
     catch (e) {
@@ -18722,6 +18880,12 @@ async function vintedGetCookie(domain, endpoint) {
   //    pour le compte de `domain` (pause, prudence, compte de l'onglet) ; seul un hôte de Vinted est accepté.
   const abs = /^https:\/\/(?:www|api)\.vinted\.(?:fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)\//.test(String(endpoint || ''));
   if (/^https?:/i.test(String(endpoint || '')) && !abs) return { status: 0, ok: false, json: null };
+  // 5.806 : comme l'outil de référence et la page — la lecture part de l'ONGLET (cookies et jeton de la page) dès qu'il est là ; le
+  //    service worker n'est plus que le repli d'un navigateur sans injection.
+  try {
+    const uidP = await activeAccountId(domain).catch(() => null), accP = { domain, vinted_user_id: uidP };
+    if (uidP) { const pg = await pageVintedPour(accP); if (pg && !pg.refus) { const rp = await vintedPage(accP, 'GET', endpoint, null, { timeoutMs: 30000, travail: false }); if (rp && (Number(rp.status) > 0 || rp.pause)) return rp; } }   // la page n'a rien rendu (pas une réponse de Vinted) ⇒ le repli
+  } catch (_) {}
   const cible = abs ? String(endpoint) : `https://${domain}${endpoint}`;
   return requeteVinted('cookie', async () => {
     try {
@@ -19169,7 +19333,7 @@ async function pageActiveFetch() {
           // <hote-commandes-regle> 5.583 : l'adresse ENTIÈRE, sur l'hôte de l'API que la page de Vinted appelle (jamais relative :
           //   relative, elle part vers www.vinted.fr, qui répond 404 depuis le 23 nov.). Rien appris ⇒ la requête MESURÉE de sa
           //   page (`type=sold&status=completed`, per_page 20) pour les ventes ; pour les achats, rien de mesuré ⇒ rien ne part.
-          const hoteA = typeof (incArg && incArg.hoteApi) === 'string' && /^https:\/\/api\.vinted\.[a-z.]{2,8}$/.test(incArg.hoteApi) ? incArg.hoteApi : '';
+          const hoteA = typeof (incArg && incArg.hoteApi) === 'string' && /^https:\/\/api(?:\.www)?\.vinted\.[a-z.]{2,8}$/.test(incArg.hoteApi) ? incArg.hoteApi : '';
           // 5.613 : un modèle appris sur l'hôte d'API (chemin de la configuration distante) y repart, comme sa page l'a envoyé.
           const absolue = (ch, api) => (hoteA && (api === true || /^\/escrow-orders\//.test(ch)) ? hoteA : '') + ch;
           const clesL = Array.isArray(cfg.cles) ? cfg.cles.filter((k) => typeof k === 'string' && /^[a-z_][a-zA-Z0-9_]{0,39}$/.test(k)).slice(0, 5) : [];
@@ -22202,7 +22366,40 @@ function visiteVinted() {
   })();
   return _visiteEnCours;
 }
+// <lecture-seule-regle> 5.806 (26 déc., Julien : « toutes les choses qui font qu'on doit aller dans l'onglet […] tu dois l'enlever. Ça doit
+//  être fait tout seul ») : un onglet Vinted ouvert suffit. Les notifications sont lues à chaque visite et par la moisson du quart d'heure
+//  (15 à 40 min entre deux lectures, au hasard ; archive jamais remplie ⇒ jusqu'à la dernière page, sinon arrêt à la première déjà
+//  connue) ; ouvrir le PANNEAU sur Vinted lance la même visite que charger une page (ses gardes : 5 min, pause, prudence, session).
+const CLOCHE_VISITE = 'vrmClocheVisite';
+async function clocheVisite(uid) {
+  try {
+    if (await pauseVinted() || await prudenceDe(uid)) return null;
+    const st = { cloche: (await chrome.storage.local.get(CLOCHE_VISITE))[CLOCHE_VISITE] || {} };
+    const r = await clocheAgentSiDue(String(uid), st, Date.now(), 0);
+    await chrome.storage.local.set({ [CLOCHE_VISITE]: bornerRegistre(st.cloche, 7 * 864e5, 50) });
+    return r;
+  } catch (_) { return null; }
+}
+// Une seule fois, à la 5.806 : la pause et la prudence de 24 h nées d'un 403 de l'hôte d'API (VRM appelait `api.vinted.com`, Vinted sert
+//  `api.www.vinted.com`) tombent — le refus visait l'adresse, pas le compte. Un refus d'une autre requête, un 429 ou un captcha : gardés.
+const HOTE_CORRIGE = 'vrmHoteCorrige806';
+async function oublierRefusAncienHote() {
+  try {
+    const d = await chrome.storage.local.get([HOTE_CORRIGE, PAUSE_VINTED, PRUDENCE]);
+    if (d[HOTE_CORRIGE]) return false;
+    await chrome.storage.local.set({ [HOTE_CORRIGE]: Date.now() });
+    const p = d[PAUSE_VINTED], rq = p && p.req;
+    if (!p || Number(p.statut) !== 403 || !rq || rq.h !== 'api' || !/^\/(messaging|escrow-orders|inbox-notifications)\//.test(String(rq.c || ''))) return false;
+    const m = d[PRUDENCE] && typeof d[PRUDENCE] === 'object' ? d[PRUDENCE] : {};
+    for (const k of Object.keys(m)) if (m[k] && Number(m[k].statut) === 403) delete m[k];
+    await chrome.storage.local.set({ [PAUSE_VINTED]: {}, [PRUDENCE]: m });
+    noterDiag('refus_ancien_hote_oublie');
+    return true;
+  } catch (_) { return false; }
+}
+// </lecture-seule-regle>
 async function visiteVintedUnPassage() {
+  await oublierRefusAncienHote();
   // 22 oct. : une visite, c'est lui sur Vinted — les photos de fond attendent
   // qu'il ait fini (`PHOTOS_CALME_MS` après la fin de la visite, `finally`).
   await noterActiviteVinted();
@@ -22324,6 +22521,8 @@ async function visiteVintedUnPassage() {
     await absenceTick(uid);   // 5.751 : la réponse d'absence pendant SES vacances
     await raTick(uid);   // 22 déc. (`reponsesia`) : répondre aux acheteurs — éteint par défaut, ESSAI par défaut
     await relanceOffresAuto(uid);
+    await lireFilsNonLus(uid);   // 5.806 : les conversations non lues, en entier (questions, offres), sans les ouvrir sur Vinted
+    await clocheVisite(uid);   // 5.806 : les notifications (favoris compris) lues seules, sans ouvrir la cloche
     // 5.438 (choix 6 et 11) : le lot proposé SEUL aux favoris, puis UN brouillon préparé seul (éteints par défaut).
     await lotFavorisAuto(uid);
     await brouillonsAutoTick(uid);
@@ -25077,7 +25276,14 @@ async function pageVintedPour(acc) {
   const domaine = (acc && acc.domain) || 'www.vinted.fr';
   let tabs = [];
   try { tabs = await chrome.tabs.query({ url: ONGLETS_VINTED }); } catch (_) { tabs = []; }
-  const tab = (tabs || []).find((t) => ongletDuDomaine(t, domaine));
+  let tab = (tabs || []).find((t) => ongletDuDomaine(t, domaine));
+  // 5.806 (mesuré le 26 déc. : son onglet est passé de vinted.fr à vinted.com) : pas d'onglet sur le domaine rangé du compte ⇒ un
+  //    autre onglet Vinted où CE MÊME compte est connecté (l'identifiant du cookie de CE domaine), jamais un autre compte.
+  if (!tab && acc && acc.vinted_user_id != null) for (const t of tabs || []) {
+    let h = ''; try { h = new URL(String(t.url || '')).hostname; } catch (_) { h = ''; }
+    if (!h || !ongletDuDomaine(t, h)) continue;
+    if (String((await activeUidForDomain(h).catch(() => null)) || '') === String(acc.vinted_user_id)) { noterDiag('page_autre_domaine'); return { tabId: t.id }; }
+  }
   if (!tab || tab.id == null) return { refus: 'onglet' };
   const actif = await compteConnecte(domaine);
   if (!actif || !acc || acc.vinted_user_id == null || String(actif) !== String(acc.vinted_user_id)) { noterDiag('page_compte_change'); return { refus: 'compte' }; }
@@ -39228,7 +39434,7 @@ async function clocheAgentSiDue(uid, st, maintenant, dernierAt) {
   const a = Array.isArray(rows) && rows[0] ? rows[0] : null, cap = Date.parse((a && a.cap) || '');
   if (!reveil && Number.isFinite(cap) && maintenant - cap >= 0 && maintenant - cap < PILOTE_CLOCHE_MS[0]) { st.cloche[uid] = { at: Number(c.at) || 0, prochain: tirage(), r: 'fraiche' }; return { etat: 'fraiche' }; }
   const connus = a ? Array.from({ length: 20 }, (_, i) => a['i' + i]).filter((x) => typeof x === 'string' && x) : [];
-  let r = null; try { r = await lireClocheParPage(uid, { borne: true, connus }); } catch (_) { r = null; }
+  let r = null; try { r = await lireClocheParPage(uid, { borne: !Array.isArray(rows) || connus.length > 0, connus }); } catch (_) { r = null; }
   st.cloche[uid] = { at: maintenant, prochain: tirage(), r: r && r.ok ? String(r.fin || 'ok').slice(0, 20) : String((r && r.code) || 'rate').slice(0, 20) };
   return { etat: 'lue', ok: !!(r && r.ok) };
 }
@@ -52892,11 +53098,14 @@ async function moissonParAlarme() {
   try { uid = await activeUidForDomain(await domaineVintedOuvert()); } catch (_) { uid = null; }
   if (uid) { try { st = await chrome.storage.local.get([VEILLE_OK, FILET_MOISSON]); } catch (_) { st = null; } }
   if (!uid || !st) return runActive();                       // pas su ⇒ comme avant
+  await oublierRefusAncienHote();
   const u = String(uid), f = st[FILET_MOISSON] || {};
   const d = moissonDueFilet((st[VEILLE_OK] || {})[u], f[u] || null, Date.now(), Math.random());
   if (!d.due) { noterDiag('moisson_filet_attend'); return 'filet'; }
   try { f[u] = { prochain: d.poser, at: Date.now() }; await chrome.storage.local.set({ [FILET_MOISSON]: bornerRegistre(f, 86400000, 50) }); } catch (_) {}
-  return runActive();
+  const lu = await runActive();
+  if (lu === true) { await lireFilsNonLus(u); await clocheVisite(u); }   // 5.806 : les notifications aussi, panneau laissé ouvert
+  return lu;
 }
 // 5.376 : LES BORDEREAUX QUI MANQUENT, REPRIS EN FOND (onglet vinted.fr ouvert
 // sur CE compte). Ne lit la base que si la dernière passe a NOTÉ un bordereau
@@ -56310,6 +56519,14 @@ async function filVintedCarte(msg, sender) {
   const uid = await compteConnecte('www.vinted.fr');
   if (!/^\d{1,20}$/.test(String(uid || ''))) return { ok: false, code: 'compte' };
   let f = null; try { f = await filVintedRange(String(uid), String((msg && msg.conv) || '')); } catch (_) { f = null; }
+  // 5.806 (<fil-messagerie-regle>) : pas rangé, ou la boîte dit un message plus récent ⇒ lu chez Vinted maintenant, sur SON toucher.
+  { const conv = String((msg && msg.conv) || ''), k = (((await chrome.storage.local.get(FILS_VINTED))[FILS_VINTED] || {})[String(uid)] || {})[conv];
+    const der = f && Array.isArray(f.messages) ? Math.max(0, ...f.messages.map((m) => Number(m.at) || 0)) : 0;
+    if (/^[1-9]\d{0,19}$/.test(conv) && (!f || !(f.fil || []).length || (k && Number(k.a) > der + 60000 && !(Number(k.l) >= Number(k.a))))) {
+      const r = await lireFilVinted(String(uid), conv, 'clic').catch(() => null);
+      if (r && r.ok) { const v = filDeConversation(r.conversation, conv, new Date().toISOString()); if (v) f = v; }
+      else if (!f) return { ok: true, messages: null, code: r && r.code ? r.code : 'lecture' };
+    } }
   if (!f) return { ok: true, messages: null };
   return { ok: true, messages: Array.isArray(f.fil) ? f.fil : (f.messages || []).slice(-40), article: f.item ? { id: f.item, titre: f.titre || '' } : null };
 }

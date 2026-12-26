@@ -24,3 +24,14 @@
 - Un message envoyé depuis cette fenêtre devient une TÂCHE : la même liste « Tâches » s'affiche dans la fenêtre ET sur la page Vinted (photo, pseudo, « Message · compte », « Fait » en vert, filtre par statut, « Effacer N terminée »).
 - Donc : la fenêtre COMMANDE, l'onglet vinted.fr EXÉCUTE. À reprendre pour VRM : une seule liste de tâches, la même aux deux endroits, avec le vrai résultat.
 - Messages : « Non lus · N », avis et note de l'acheteur, article et total acheteur en tête, pièce jointe.
+
+## Rapport de l'Observateur (26 déc., 17 h 03 – 17 h 44 UTC) : ce qui est prouvé, ce qui est changé (5.806)
+- Sur vinted.com l'API est servie par `api.www.vinted.com` ; VRM appelait `api.vinted.com` ⇒ 403 ⇒ pause et 24 h de prudence : rien n'était plus lu. VRM suit désormais l'hôte et les en-têtes de la PAGE (`<hote-api-regle>`, `<hote-api-page-regle>`), sur chaque domaine.
+- Commandes : la liste `escrow-orders` une fois, puis le détail. Boîte : `next_cursor`, 12 pages. Cloche : `/inbox-notifications/v1/notifications`, par requête.
+- Les conversations de la nouvelle messagerie n'étaient JAMAIS gardées (seule leur forme) : ramenées à la forme de VRM (`<fil-messagerie-regle>`), non lues lues seules (5 par visite), un fil ouvert dans le panneau lu s'il manque.
+- Panneau ouvert sur Vinted ⇒ même visite que charger une page (`<lecture-seule-regle>`).
+- Absent du rapport : accepter ou refuser une offre, une photo dans une conversation.
+
+## Ses captures de 18 h 14 – 18 h 44 (l'outil de référence) : à reprendre en noir
+- « Tâches N » en bas à droite : deux ronds par article (brouillon, mise en ligne), l'étape en clair (« Envoi de la photo 14/15 », « Après 4 brouillons », « Après 2 publications », « Fait »), barre 11/19, filtre par statut avec son nombre, « Annuler les N en attente » puis « Effacer les N terminées ».
+- « Modifier » : tiroir à droite, photos en grille avec × et « Ajouter », une ligne par champ (titre 70/100, description 467/2000, prix, catégorie, marque, taille, état, couleur), Annuler · Enregistrer.

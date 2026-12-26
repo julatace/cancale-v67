@@ -1,0 +1,99 @@
+#!/usr/bin/env node
+// ══ AUDIT — L'HÔTE D'API DE VINTED EST CELUI DE SA PAGE (26 déc., ext. 5.806) ══
+// MESURÉ (VRM Observateur 2.3, 26 déc.) : sur vinted.com la page et l'outil de référence appellent `api.www.vinted.com` (95 lectures de la
+// boîte sur 95 en 200) avec `x-next-app`, `platform`, `locale` ; VRM appelait `api.vinted.com` ⇒ 403 ⇒ pause de tout.
+//   H1–H6 : le VRAI inject.js (son enveloppe de fetch), dans une fausse page ; F1–F4 : le VRAI background.js (`executerMain`, `pageVintedPour`).
+// `--src <dossier de l'extension>` : le code d'avant doit être ROUGE. Tout est inventé.
+'use strict';
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const i = process.argv.indexOf('--src');
+const EXT = i > 0 ? path.resolve(process.argv[i + 1]) : path.join(__dirname, '..', 'vinted-sync-extension');
+const { faireFond } = require('./_fond-vm.cjs');
+let ok = 0, ko = 0;
+const dit = (b, q, d) => { if (b) { ok++; console.log('  ✅ ' + q); } else { ko++; console.log('  ❌ ' + q + (d !== undefined ? ' — ' + JSON.stringify(d).slice(0, 420) : '')); } };
+const essaie = async (q, fn) => { try { await fn(); } catch (e) { dit(false, q + ' a levé', String(e && e.stack).split('\n').slice(0, 3)); } };
+
+// ── La fausse page : inject.js y pose son enveloppe ; `partis` = ce que le réseau reçoit vraiment.
+function fausseInjection(hote, { lang = 'fr', perf = [] } = {}) {
+  const partis = [], postes = [];
+  const w = { console, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, URL, URLSearchParams, Headers, Response, Request, TextDecoder, TextEncoder, Promise, Date, Math, JSON, Map, Set, WeakMap, WeakSet, RegExp, Object, Array, String, Number, Boolean, Error, Symbol, Proxy, Reflect, Function, Uint8Array, ArrayBuffer, AbortController, Blob, FormData, parseInt, parseFloat, isNaN, isFinite, encodeURIComponent, decodeURIComponent, structuredClone, crypto: globalThis.crypto, btoa, atob };
+  w.window = w; w.self = w; w.globalThis = w; w.top = w; w.parent = w;
+  w.location = new URL(`https://${hote}/inbox`); w.origin = w.location.origin;
+  const rien = () => {}; const noeud = () => ({ setAttribute: rien, appendChild: rien, remove: rien, style: {}, addEventListener: rien, dispatchEvent: rien });
+  w.document = { documentElement: Object.assign(noeud(), { lang }), scripts: [], cookie: '', readyState: 'complete', querySelector: () => null, querySelectorAll: () => [], addEventListener: rien, removeEventListener: rien, dispatchEvent: rien, createElement: noeud, getElementById: () => null, head: noeud(), body: noeud(), visibilityState: 'visible' };
+  w.navigator = { userAgent: 'banc', language: 'fr-FR' }; w.history = { pushState: rien, replaceState: rien }; w.performance = { now: () => 0, getEntriesByType: () => perf.map((name) => ({ name })) };
+  w.addEventListener = rien; w.removeEventListener = rien; w.dispatchEvent = rien; w.MutationObserver = class { observe() {} disconnect() {} }; w.CustomEvent = class { constructor(t, o) { this.type = t; this.detail = o && o.detail; } }; w.Event = w.CustomEvent; w.MessageChannel = class { constructor() { const p = () => ({ postMessage: (d) => postes.push(d), start: rien, addEventListener: rien, close: rien }); this.port1 = p(); this.port2 = p(); } };
+  w.postMessage = (d) => postes.push(d); w.XMLHttpRequest = class { open() {} send() {} setRequestHeader() {} addEventListener() {} getResponseHeader() { return ''; } };
+  w.fetch = async (u, o) => { partis.push({ url: String(u && u.url ? u.url : u), h: (o && o.headers) || {} , m: (o && o.method) || 'GET' }); return new Response('{"conversations":[],"pagination":{}}', { status: 200, headers: { 'content-type': 'application/json' } }); };
+  vm.createContext(w); vm.runInContext(fs.readFileSync(path.join(EXT, 'inject.js'), 'utf8'), w);
+  return { w, partis, postes };
+}
+const VRM = { accept: 'application/json, text/plain, */*', 'x-csrf-token': 'jeton-banc-jeton-banc', 'x-anon-id': 'anon-banc' };
+const PAGE = { accept: '*/*', 'x-csrf-token': 'jeton-banc-jeton-banc', 'x-next-app': 'marketplace-web', platform: 'web', locale: 'fr-FR' };
+(async () => {
+  console.log('\n── H. La page (inject.js)');
+  await essaie('H', async () => {
+    const a = fausseInjection('www.vinted.com');
+    await a.w.fetch('https://api.vinted.com/messaging/main/inbox', { credentials: 'include', headers: VRM });
+    const p = a.partis[0] || {};
+    dit(p.url === 'https://api.www.vinted.com/messaging/main/inbox', 'H1. vinted.com : la requête de VRM part vers api.www.vinted.com', p.url);
+    dit(p.h['x-next-app'] === 'marketplace-web' && p.h.platform === 'web' && p.h.locale === 'fr-FR' && p.h['x-csrf-token'] === VRM['x-csrf-token'], 'H2. avec les en-têtes de la page (x-next-app, platform, locale), les siens gardés', p.h);
+    const b = fausseInjection('www.vinted.fr');
+    await b.w.fetch('https://api.vinted.fr/messaging/main/inbox', { headers: VRM });
+    dit(b.partis[0].url === 'https://api.vinted.fr/messaging/main/inbox', 'H3. vinted.fr, page muette : l’hôte d’avant', b.partis[0].url);
+    await b.w.fetch('https://api.www.vinted.fr/messaging/main/users/unread_count', { headers: PAGE });
+    dit(b.partis[1].url === 'https://api.www.vinted.fr/messaging/main/users/unread_count', 'H4. la requête de la PAGE n’est jamais touchée', b.partis[1].url);
+    await b.w.fetch('https://api.vinted.fr/messaging/main/inbox', { headers: VRM });
+    dit(b.partis[2].url === 'https://api.www.vinted.fr/messaging/main/inbox', 'H5. Vinted change d’hôte sur .fr ⇒ VRM suit la page, sans nouvelle version', b.partis[2].url);
+    const c = fausseInjection('www.vinted.fr', { perf: ['https://api.www.vinted.fr/messaging/main/inbox'] });
+    await c.w.fetch('https://api.vinted.fr/messaging/main/inbox', { method: 'POST', headers: VRM, body: '{}' });
+    dit(c.partis[0].url.startsWith('https://api.www.vinted.fr/') && c.partis[0].m === 'POST', 'H6. la page avait déjà parlé avant VRM (performance) : suivie aussi, une écriture comprise', c.partis[0]);
+    await c.w.fetch('https://www.leboncoin.fr/api/x', { headers: VRM });
+    dit(c.partis[1].url === 'https://www.leboncoin.fr/api/x' && !c.partis[1].h['x-next-app'], 'H7. un autre site : rien n’est changé', c.partis[1]);
+  });
+  console.log('\n── F. Le fond (background.js)');
+  await essaie('F', async () => {
+    const UID = '515151';
+    const f = faireFond({ src: path.join(EXT, 'background.js'), lignes: {}, connecte: UID, store: {}, comptes: [{ vinted_user_id: UID, login: 'banc', domain: 'www.vinted.fr' }],
+      onglets: [{ id: 7, url: 'https://www.vinted.com/', status: 'complete' }], vinted: (r) => (r.hote === 'api.vinted.com' || r.hote === 'api.vinted.fr' ? { status: 403, body: {} } : { status: 200, body: { conversations: [] } }) });
+    const r = await f.ctx.executerMain(7, async (u, o) => [u, o.x[0], o.y], ['https://api.vinted.fr/messaging/main/inbox', { x: ['https://api.vinted.com/a/b'], y: 'https://api.leboncoin.fr/x' }]);
+    dit(r[0].result[0] === 'https://api.www.vinted.com/messaging/main/inbox' && r[0].result[1] === 'https://api.www.vinted.com/a/b' && r[0].result[2] === 'https://api.leboncoin.fr/x', 'F1. l’adresse entre dans la page avec SON hôte et SON domaine ; un autre site intact', r[0].result);
+    f.ctx.activeUidForDomain = async (h) => (h === 'www.vinted.com' ? UID : null); f.ctx.compteConnecte = async () => UID;
+    const pg = await f.ctx.pageVintedPour({ domain: 'www.vinted.fr', vinted_user_id: UID });
+    dit(pg && pg.tabId === 7, 'F2. compte rangé « vinted.fr », onglet ouvert sur vinted.com avec CE compte : la page est trouvée', pg);
+    f.ctx.activeUidForDomain = async () => '999';
+    const pg2 = await f.ctx.pageVintedPour({ domain: 'www.vinted.fr', vinted_user_id: UID });
+    dit(pg2 && !!pg2.refus, 'F3. un AUTRE compte sur cet onglet : refusé', pg2);
+    await f.ctx.noterHoteApi('fr', 'api.www'); await f.ctx.noterHoteApi('fr', 'pirate.exemple');
+    const h = await f.ctx.hotesApi();
+    dit(h.fr === 'api.www' && h.com === 'api.www', 'F4. l’hôte appris de la page est gardé ; un hôte inconnu est refusé', h);
+  });
+  console.log('\n── L. Les conversations de la nouvelle messagerie, lues en entier (forme : `panel_formes_suivi.convmain`)');
+  await essaie('L', async () => {
+    const UID = '515151', U = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee', N = 9001, IT = 7001;
+    const conv = (o) => Object.assign({ id: U, core_id_deprecated: N, allow_reply: true, is_unread_by_current_user: true, opposite_users: [{ type: 'user', data: { id: '828282', login_name: 'acheteur_banc', photo: null } }],
+      data: { id: '1', subject: 'Article banc', current_user_side: 'seller', transaction_id: '6001', items: [{ title: 'Article banc', inventory_item_id: String(IT) }] },
+      messages: [{ id: 'm1', sender_id: '828282', message_type: 'x', data: { id: 1, entity_type: 'message', created_at_ts: '2026-12-26T10:00:00Z', entity: { id: 1, user_id: 828282, body: 'Bonjour, encore disponible ?' } } },
+        { id: 'm2', sender_id: '828282', message_type: 'x', data: { id: 2, entity_type: 'offer_request_message', created_at_ts: '2026-12-26T10:05:00Z', entity: { user_id: 828282, price: { amount: '40.0', currency_code: 'EUR' }, status: 10, status_title: 'En attente', offer_request_id: 3, transaction_id: 6001, current: true } } }] }, o);
+    const lignes = { [`harvest_${UID}_listings`]: { capturedAt: new Date().toISOString(), payload: { items: [{ id: IT }] } } };
+    let lectures = [];
+    const f = faireFond({ src: path.join(EXT, 'background.js'), lignes, connecte: UID, store: {}, comptes: [{ vinted_user_id: UID, login: 'banc', domain: 'www.vinted.fr' }],
+      onglets: [{ id: 7, url: 'https://www.vinted.fr/', status: 'complete' }], vinted: (r) => { lectures.push(r.hote + r.chemin); return { status: 200, body: /conversations\/aaaa/.test(r.chemin) ? conv() : {} }; } });
+    f.ctx.__vrai = true;
+    const v = f.ctx.filAncienneForme(conv());
+    dit(v && v.conversation.id === N && v.conversation.messages.length === 2 && v.conversation.messages[0].entity.body.startsWith('Bonjour') && v.conversation.messages[0].created_at_ts === Date.parse('2026-12-26T10:00:00Z') / 1000 && v.conversation.opposite_user.login === 'acheteur_banc', 'L1. ramenée à la forme de VRM : n°, personne, messages, dates', v);
+    dit(f.ctx.filAncienneForme(conv({ core_id_deprecated: null })) === null, 'L2. sans ancien n° : rien (jamais deviné)');
+    const deux = f.ctx.filAncienneForme(conv({ data: { items: [{ title: 'a', inventory_item_id: '1' }, { title: 'b', inventory_item_id: '2' }] } }));
+    dit(deux && !deux.conversation.annonce_candidate && deux.conversation.transaction.is_bundle === true, 'L3. un lot : aucune annonce choisie', deux && deux.conversation.transaction);
+    await f.ctx.noterFilsBoite(UID, { conversations: [{ id: N, uuid: U, unread: true, updated_at: new Date().toISOString() }, { id: 9002, uuid: U.replace('aaaa', 'bbbb'), unread: false, updated_at: new Date().toISOString() }] });
+    lectures = [];
+    const n = await f.ctx.lireFilsNonLus(UID);
+    dit(n === 1 && lectures.filter((x) => /conversations/.test(x)).length === 1 && lectures.some((x) => x === `api.vinted.fr/messaging/main/conversations/${U}`), 'L4. le fil NON LU est lu seul, par son uuid ; un fil déjà lu n’est pas demandé', { n, lectures });
+    const r = f.lignes && f.lignes[`harvest_${UID}_conv_${N}`]; const c = r && r.payload && r.payload.conversation;
+    dit(c && c.messages.length === 2 && String(c.transaction.item_id) === String(IT), 'L5. rangé en entier (question ET offre), l’annonce posée parce qu’elle est dans SON dressing', c && c.transaction);
+    lectures = []; await f.ctx.lireFilsNonLus(UID);
+    dit(!lectures.length, 'L6. rien de neuf : rien n’est redemandé', lectures);
+  });
+  console.log(`\n${ko ? '❌' : '✅'} audit-hote-api-26dec : ${ok} verts, ${ko} rouge(s)`);
+  process.exit(ko ? 1 : 0);
+})();
