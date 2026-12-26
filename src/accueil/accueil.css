@@ -785,7 +785,7 @@
    Tout est centré, fin, carré (rayon 10), sur un fond à fins points ; les titres en deux temps (la fin en italique, plus douce) ;
    une vraie vue de l'app sous le titre ; un seul accent, le bleu-vert, pour l'action. */
 .av{--vif:#5EC8CF;--sur-vif:#08181A;--vif-fond:rgb(94 200 207 / .13);--serif:"Instrument Serif","Iowan Old Style",Palatino,Georgia,serif;--accent:var(--vif)}
-.av .av-h2 em,.av .av-h1-suite{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:-.02em;color:var(--gris)}
+.av .av-h2 em,.av .av-h1-suite{font-style:normal;color:var(--gris)}
 .av .av-h2 em{font-size:1.1em}
 .av .av-h2{font-size:clamp(34px,4.2vw,56px);line-height:1.06;letter-spacing:-.035em}
 .av .av-tete{max-width:820px;margin-left:auto;margin-right:auto;text-align:center}
