@@ -44,7 +44,12 @@ const vignette = (graine) => {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect width="400" height="400" fill="hsl(${teinte},28%,88%)"/><path d="M70 250 C90 200 140 190 170 170 L210 150 C230 175 260 185 300 190 C330 195 345 215 340 245 L340 262 L70 262 Z" fill="hsl(${teinte},35%,${35 + (h % 30)}%)"/><rect x="70" y="262" width="270" height="16" rx="6" fill="#f4f4f4"/></svg>`;
 };
 
+// Avec SA base seulement : ses vraies photos (images1.vinted.net), gardées à côté de la base, HORS du dépôt. Refus ⇒ la vignette inventée.
+const photoVraie = (u) => new Promise((ok) => { const d = path.join(path.dirname(process.env.REEL), 'photos'); fs.mkdirSync(d, { recursive: true }); const f = path.join(d, require('crypto').createHash('sha1').update(u).digest('hex'));
+  const lire = () => { try { const b = fs.readFileSync(f); return b.length > 500 ? b : null; } catch (_) { return null; } }; const deja = lire(); if (deja) return ok(deja);
+  require('child_process').execFile('curl', ['-s', '-f', '-m', '15', '-o', f, u], () => ok(lire())); });
 function base({ neuve = false } = {}) {
+  const reelle = require('./_base-reelle.cjs').baseReelle(); if (reelle) return reelle;   // REEL=… : sa base, telle quelle
   const b = fabriquer({ comptes: 3 });
   const m = b.main[0].data;
   const at = '2026-11-01T10:00:00.000Z';
@@ -81,8 +86,9 @@ async function ouvrir(nav, { W, sombre, b, url = '/?tab=journee', session = true
     } catch (_) {}
   }, [SESSION, sombre, session]);
   // Garde réseau : rien ne sort. Les photos Vinted deviennent des vignettes inventées.
-  await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => {
+  await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, async (r) => {
     const u = r.request().url();
+    if (process.env.REEL && /^https:\/\/images\d*\.vinted\.net\//.test(u)) { const p = await photoVraie(u); if (p) return r.fulfill({ status: 200, contentType: 'image/jpeg', body: p }); }
     if (process.env.RESEAU) console.log('ext', u.slice(0,120));
     if (/vinted\.net|vinted\.fr\/.*\.(jpe?g|png|webp)/i.test(u) || r.request().resourceType() === 'image') return r.fulfill({ status: 200, contentType: 'image/svg+xml', body: vignette(u) });
     if (/\/auth\/v1\/settings/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ external: { email: true, google: true, discord: true } }) });
@@ -119,7 +125,7 @@ async function rest(route, b) {
   if (/\/rest\/v1\/vinted_accounts/.test(u)) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b.accounts.map((a) => ({ ...a, owner: UID }))) });
   if (!/\/rest\/v1\/app_data/.test(u)) return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
   const lignes = [...b.main, ...b.rows].map((l) => ({ owner: UID, updated_at: new Date().toISOString(), ...l }));
-  const r = servir(lignes, decodeURIComponent(metaVersData(req.url())), req.headers());
+  const r = servir(require('./_base-reelle.cjs').lignesUtiles(lignes, req.url()), decodeURIComponent(metaVersData(req.url())), req.headers());
   return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'content-range': r.range || '0-0/0' }, body: JSON.stringify(r.body) });
 }
 
@@ -159,7 +165,7 @@ const ECRANS = [
 
 
 // SEQ=1 : UNE page chargée, puis d'un écran à l'autre comme au doigt (`vrm:aller`) — dix fois plus léger sur une machine partagée.
-function preparer(){ const b=base(); if(process.env.DEMO){ const d=require('../_base-demo-v4.cjs').fabriquerDemo(); Object.assign(d.main[0].data,Object.fromEntries(Object.entries(b.main[0].data).filter(([k])=>/^vrm_(bienvenue|visite|je_vends|configuration|parcours)/.test(k)))); const app=b.rows.find(r=>/^ext_appareil/.test(r.id)); b.main=d.main; b.rows=[...d.rows,app]; b.accounts=d.accounts; } b.main[0].data.vrm_bilan_annee_vu={at:'2026-12-20T10:00:00.000Z'}; b.main[0].data.vrm_plateformes_affichees={sites:['vinted','ebay'],at:'2026-11-01T10:00:00.000Z'}; if(process.env.PREP) eval(process.env.PREP); return b; }
+function preparer(){ const b=base(); if(process.env.DEMO&&!process.env.REEL){ const d=require('../_base-demo-v4.cjs').fabriquerDemo(); Object.assign(d.main[0].data,Object.fromEntries(Object.entries(b.main[0].data).filter(([k])=>/^vrm_(bienvenue|visite|je_vends|configuration|parcours)/.test(k)))); const app=b.rows.find(r=>/^ext_appareil/.test(r.id)); b.main=d.main; b.rows=[...d.rows,app]; b.accounts=d.accounts; } b.main[0].data.vrm_bilan_annee_vu={at:'2026-12-20T10:00:00.000Z'}; if(!process.env.REEL) b.main[0].data.vrm_plateformes_affichees={sites:['vinted','ebay'],at:'2026-11-01T10:00:00.000Z'}; if(process.env.PREP) eval(process.env.PREP); return b; }
 const POSE=()=>{ window.T=(s,n=0)=>{const re=new RegExp(s,'i'); const l=[...document.querySelectorAll('button,a,[role=button],[role=tab],[role=radio],[role=menuitem],summary')].filter(e=>e.getClientRects().length&&re.test((e.innerText||'').trim()+' | '+(e.getAttribute('aria-label')||''))); if(!l[n]) throw new Error('introuvable '+s); l[n].click(); return l.length;}; window.Q=(s,n=0)=>{const l=[...document.querySelectorAll(s)].filter(e=>e.getClientRects().length); if(!l[n]) throw new Error('introuvable '+s); l[n].click();}; };
 const DUMPER=()=>{ const out=[]; const f=(e,n)=>{ if(n>28||out.length>700) return; const r=e.getBoundingClientRect(); if((r.width<2||r.height<2)&&!e.children.length||r.top>innerHeight||!e.getClientRects().length&&getComputedStyle(e).display!=='contents') return; const c=(e.getAttribute('class')||'').trim().replace(/\s+/g,'.'); const d=[...e.attributes].filter(a=>/^data-/.test(a.name)).slice(0,4).map(a=>a.name+(a.value&&a.value.length<14?'='+a.value:'')).join(','); const t=!e.children.length?(e.textContent||'').trim().slice(0,34):''; const s=getComputedStyle(e); out.push(' '.repeat(n)+e.tagName.toLowerCase()+(c?'.'+c.slice(0,80):'')+(d?'['+d+']':'')+' '+[r.left,r.top,r.width,r.height].map(Math.round).join(',')+(s.borderRadius!=='0px'?' r'+s.borderRadius:'')+(t?' «'+t+'» '+s.fontSize+'/'+s.fontWeight:'')); let k={}; for(const x of e.children){ if(x.tagName==='svg')continue; const q=x.tagName+x.className; k[q]=(k[q]||0)+1; if(k[q]>2&&e.children.length>5&&x.tagName!=='BUTTON')continue; f(x,n+1);} }; f(document.querySelector('.vrm-main'),0); for(const x of document.body.children) if(x.id!=='root') f(x,0); return out.join('\n'); };
 async function suite(nav,dos,L,W,H){ const o=await ouvrir(nav,{W,sombre:!process.env.CLAIR,b:preparer(),url:L[0].slice(L[0].indexOf('=')+1).split('~')[0]}); const pg=o.pg; if(process.env.TAS) setInterval(()=>pg.evaluate(()=>Math.round(performance.memory.usedJSHeapSize/1e6)+' Mo · '+document.querySelectorAll('*').length+' éléments').then((x)=>console.log(x)).catch(()=>{}),4000).unref(); await pg.setViewportSize({width:W,height:H}); await pg.waitForSelector('.vrm-main',{timeout:150000}).catch(()=>console.log('pas de main'));
@@ -171,7 +177,7 @@ async function suite(nav,dos,L,W,H){ const o=await ouvrir(nav,{W,sombre:!process
  if(process.env.SEQ){ await suite(nav,dos,L,W,H); await nav.close(); process.exit(0); }
  const file=[...L]; const N=Number(process.env.PAR)||2;
  await Promise.all(Array.from({length:N},async()=>{ while(file.length){ const x=file.shift(); const i=x.indexOf('='); const nom=x.slice(0,i); const [url,...etapes]=x.slice(i+1).split('~');
-  try{ const b=base(); if(process.env.DEMO){ const d=require('../_base-demo-v4.cjs').fabriquerDemo(); Object.assign(d.main[0].data,Object.fromEntries(Object.entries(b.main[0].data).filter(([k])=>/^vrm_(bienvenue|visite|je_vends|configuration|parcours)/.test(k)))); const app=b.rows.find(r=>/^ext_appareil/.test(r.id)); b.main=d.main; b.rows=[...d.rows,app]; b.accounts=d.accounts; } b.main[0].data.vrm_bilan_annee_vu={at:'2026-12-20T10:00:00.000Z'}; b.main[0].data.vrm_plateformes_affichees={sites:['vinted','ebay'],at:'2026-11-01T10:00:00.000Z'}; if(process.env.PREP) eval(process.env.PREP);
+  try{ const b=base(); if(process.env.DEMO&&!process.env.REEL){ const d=require('../_base-demo-v4.cjs').fabriquerDemo(); Object.assign(d.main[0].data,Object.fromEntries(Object.entries(b.main[0].data).filter(([k])=>/^vrm_(bienvenue|visite|je_vends|configuration|parcours)/.test(k)))); const app=b.rows.find(r=>/^ext_appareil/.test(r.id)); b.main=d.main; b.rows=[...d.rows,app]; b.accounts=d.accounts; } b.main[0].data.vrm_bilan_annee_vu={at:'2026-12-20T10:00:00.000Z'}; if(!process.env.REEL) b.main[0].data.vrm_plateformes_affichees={sites:['vinted','ebay'],at:'2026-11-01T10:00:00.000Z'}; if(process.env.PREP) eval(process.env.PREP);
    const o=await ouvrir(nav,{W,sombre:!process.env.CLAIR,b,url}); const pg=o.pg; await pg.setViewportSize({width:W,height:H}); await pg.waitForSelector('.vrm-main',{timeout:90000}).catch(()=>console.log(nom,'pas de main')); await pg.waitForTimeout(2000); await pg.waitForFunction(()=>{ const m=document.querySelector('.vrm-main'); return m&&![...m.querySelectorAll('.vrm-sq-barre,.n-os,[data-attente="cours"]')].some(e=>e.getClientRects().length); },{timeout:60000,polling:500}).catch(()=>console.log(nom,'encore des formes')); await pg.waitForTimeout(Number(process.env.ATT)||5000); await cliquerTexte(pg,/^Passer/); await pg.waitForTimeout(500);
    if(process.env.CSS){ await pg.addStyleTag({path:process.env.CSS}); await pg.waitForTimeout(500);}
    await pg.evaluate(()=>{ window.T=(s,n=0)=>{const re=new RegExp(s,'i'); const l=[...document.querySelectorAll('button,a,[role=button],[role=tab],[role=radio],[role=menuitem],summary')].filter(e=>e.getClientRects().length&&re.test((e.innerText||'').trim()+' | '+(e.getAttribute('aria-label')||''))); if(!l[n]) throw new Error('introuvable '+s); l[n].click(); return l.length;}; window.Q=(s,n=0)=>{const l=[...document.querySelectorAll(s)].filter(e=>e.getClientRects().length); if(!l[n]) throw new Error('introuvable '+s); l[n].click();}; });

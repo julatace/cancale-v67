@@ -68,8 +68,10 @@
   .vrm-main [data-ad-v4] .n-ar .n-ar-meta .n-plaque > span { font: inherit !important; color: inherit !important; line-height: 20px !important; }
   .vrm-main [data-ad-v4] .n-ar .n-ar-meta .n-plaque:is(.is-double, [data-n-doublon], .n-plaque-doublon) { border-color: var(--n-rouge, #E5484D) !important; background: transparent !important; color: var(--n-rouge, #FF6166) !important; }
   .vrm-main [data-ad-v4] .n-ar .n-ar-meta .n-ar-etiq-vide { color: var(--ro-t3) !important; background: transparent !important; }
-  /* Les logos des sites : la marque à l'encre, sans pavé blanc ; creuse = pas (encore) en ligne là-bas. */
+  /* Les logos des sites : la marque à l'encre, à la couleur du site, sans pavé blanc ; creuse = pas (encore) en ligne là-bas. */
   .vrm-main :is(.n-ar-site-plein, .n-ar-site-creux, .n-vt-site-tel) .n-logo-site { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; color: var(--ro-t2) !important; }
+  .vrm-main :is(.n-ar-site-plein, .n-vt-site-tel) .n-logo-site[data-marque-site="vinted"] { color: var(--vrm-site-vinted) !important; }
+  .vrm-main :is(.n-ar-site-plein, .n-vt-site-tel) .n-logo-site[data-marque-site="ebay"] { color: var(--vrm-site-ebay) !important; }
   .vrm-main .n-ar-site-creux { opacity: .38 !important; background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
 
   /* Sélectionner : la même ligne de tête que les autres écrans. */
@@ -105,31 +107,33 @@
   /* Une carte par vente : la case à cocher, la photo, le titre et le prix sur la première ligne, l'échéance et le N° dessous. */
   .vrm-main .n-v3-liste > .n-vt-rang { position: relative !important; box-sizing: border-box !important; display: flex !important; align-items: stretch !important; margin: 0 0 8px !important; padding: 0 !important; border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; background: var(--ro-1) !important; box-shadow: none !important; overflow: hidden !important; }
   .vrm-main .n-v3-liste > .n-vt-rang::before, .vrm-main .n-v3-liste > .n-vt-rang::after { display: none !important; }
-  .vrm-main .n-vt-rang > .n-v4-choix { width: 44px !important; min-width: 44px !important; height: auto !important; align-self: stretch !important; margin: 0 -4px 0 0 !important; border-radius: 0 !important; }
-  .vrm-main .n-vt-rang > .n-v4-choix .n-v4-choix-rond { width: 22px !important; height: 22px !important; border: 1.5px solid var(--ro-t3) !important; border-radius: 6px !important; }
+  /* La photo au bord de la carte, sur toute sa hauteur (comme Annonces) ; la case à cocher posée dessus. */
+  .vrm-main .n-vt-rang > .n-v4-choix { position: absolute !important; left: 0 !important; top: 0 !important; z-index: 2 !important; width: 48px !important; min-width: 0 !important; height: 48px !important; margin: 0 !important; border-radius: 0 !important; display: grid !important; place-items: center !important; }
+  .vrm-main .n-vt-rang > .n-v4-choix .n-v4-choix-rond { width: 24px !important; height: 24px !important; border: 1.5px solid #FFFFFF !important; border-radius: 6px !important; background-color: rgb(10 10 11 / .55) !important; }
   .vrm-main .n-vt-rang > .n-v4-choix.is-on .n-v4-choix-rond { border-color: var(--vrm-vif) !important; background-color: var(--vrm-vif) !important; }
-  .vrm-main .n-vt-rang > .n-v3-ligne-corps { flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 12px !important; column-gap: 12px !important; row-gap: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; transform: none; }
+  .vrm-main .n-vt-rang > .n-v4-choix-sans > * { box-sizing: border-box !important; width: 24px !important; height: 24px !important; padding: 4px !important; border-radius: 6px !important; background: rgb(10 10 11 / .6) !important; color: #FFFFFF !important; }
+  .vrm-main .n-vt-rang > .n-v3-ligne-corps { flex: 1 1 0 !important; width: 100% !important; min-width: 0 !important; height: auto !important; min-height: 82px !important; margin: 0 !important; padding: 0 12px 0 0 !important; column-gap: 12px !important; row-gap: 0 !important; align-content: center !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; transform: none; }
+  .vrm-main .n-vt-rang .n-v3-ligne-corps > .n-v3-vignette { grid-column: 1 !important; grid-row: 1 / span 4 !important; align-self: stretch !important; width: 84px !important; height: auto !important; min-height: 82px !important; margin: 0 !important; border-radius: 0 !important; overflow: hidden !important; background: var(--ro-2) !important; }
+  .vrm-main .n-vt-rang .n-v3-ligne-corps > .n-v3-vignette :is(.n-vignette, .n-vignette > *, img) { width: 100% !important; height: 100% !important; border-radius: 0 !important; box-shadow: none !important; object-fit: cover !important; }
   .vrm-main .n-vt-rang[data-vt-rang] > .n-v3-ligne-corps { display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto !important; align-items: center !important; }
-  .vrm-main .n-vt-rang[data-vt-rang] .n-v3-vignette { grid-column: 1 !important; grid-row: 1 / span 2 !important; }
   .vrm-main .n-vt-rang[data-vt-rang] .n-v3-ligne-textes { display: contents !important; }
   .vrm-main .n-vt-rang[data-vt-rang] .n-v3-ligne-titre { grid-column: 2 !important; grid-row: 1 !important; min-width: 0 !important; text-align: left !important; width: auto !important; margin: 0 !important; }
   .vrm-main .n-vt-rang[data-vt-rang] .n-v3-ligne-valeur { grid-column: 3 !important; grid-row: 1 !important; align-self: end !important; margin: 0 !important; }
   .vrm-main .n-vt-rang[data-vt-rang] .n-v3-ligne-valeur * { font: inherit !important; color: inherit !important; }
   .vrm-main .n-vt-rang[data-vt-rang] .n-v3-ligne-sous { grid-column: 2 / -1 !important; grid-row: 2 !important; min-width: 0 !important; max-width: none !important; }
   .vrm-main .n-vt-rang > .n-v3-ligne-corps:active { background: var(--ro-2) !important; }
-  .vrm-main .n-vt-rang > .n-v4-choix + .n-v3-ligne-corps { padding-left: 0 !important; }
-  .vrm-main .n-vt-rang .n-v3-vignette, .vrm-main .n-vt-rang .n-v3-vignette :is(.n-vignette, .n-vignette > *, img) { border-radius: 6px !important; box-shadow: none !important; }
-  .vrm-main .n-vt-rang .n-v3-ligne-titre { font: 600 15px/20px var(--n-police) !important; letter-spacing: -.005em !important; color: var(--ro-t) !important; align-self: end !important; padding: 0 !important; }
+  .vrm-main .n-vt-rang .n-v3-ligne-titre { font: 600 15px/20px var(--n-police) !important; letter-spacing: -.005em !important; color: var(--ro-t) !important; align-self: end !important; padding: 12px 0 0 !important; }
   .vrm-main .n-vt-rang .n-v3-ligne-titre .n-titre-fin { font: inherit !important; }
-  .vrm-main .n-vt-rang .n-v3-ligne-valeur { font: 700 16px/20px var(--n-police) !important; letter-spacing: -.01em !important; color: var(--ro-t) !important; font-variant-numeric: tabular-nums !important; }
-  .vrm-main .n-vt-rang .n-v3-ligne-sous { align-items: center !important; margin-top: 5px !important; min-height: 22px !important; font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; gap: 8px !important; }
+  .vrm-main .n-vt-rang .n-v3-ligne-valeur { padding-top: 12px !important; font: 700 16px/20px var(--n-police) !important; letter-spacing: -.01em !important; color: var(--ro-t) !important; font-variant-numeric: tabular-nums !important; }
+  .vrm-main .n-vt-rang .n-v3-ligne-sous { align-self: start !important; align-items: center !important; margin: 5px 0 12px !important; min-height: 22px !important; font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; gap: 8px !important; }
   .vrm-main .n-vt-rang .n-v3-sous-texte { align-items: center !important; }
   .vrm-main .n-vt-rang .n-v3-ligne-sous .n-v3-n { box-sizing: border-box !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; min-width: 40px !important; width: auto !important; height: 22px !important; margin: 0 !important; padding: 0 7px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 5px !important; background: var(--ro-2) !important; color: var(--ro-t) !important; box-shadow: none !important; font: 600 12px/20px var(--n-police) !important; font-variant-numeric: tabular-nums !important; }
   .vrm-main .n-vt-rang .n-vt-site-tel { width: auto !important; min-width: 0 !important; margin: 0 -4px 0 -5px !important; }
   /* L'échéance : du gras et l'accent (jamais d'orange). */
   .vrm-main .n-vt-rang .n-v4-ech, .vrm-main .n-vt-rang .n-v4-ech * { color: var(--vrm-vif) !important; }
   .vrm-main .n-vt-rang .n-v4-ech { font: 600 13px/18px var(--n-police) !important; }
-  .vrm-main .n-vt-rang .n-v3-ligne-sous2 { margin-top: 10px !important; padding-top: 10px !important; border-top: 1px solid var(--ro-filet) !important; }
+  .vrm-main .n-vt-rang .n-v3-ligne-sous2 { grid-column: 2 / -1 !important; grid-row: 3 !important; align-self: start !important; min-height: 32px !important; margin: -2px 0 12px !important; padding: 0 !important; border: 0 !important; display: flex !important; flex-direction: column !important; justify-content: center !important; gap: 4px !important; }
+  .vrm-main .n-vt-rang .n-vn-a-generer { display: inline-block !important; padding: 0 7px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 5px !important; font: 500 12px/20px var(--n-police) !important; color: var(--ro-t2) !important; }
   .vrm-main .n-vt-rang .n-v4-transport-nom { font: 500 13px/18px var(--n-police) !important; }
   .vrm-main .n-vt-rang .n-vn-il-bloc .n-bouton.n-vn-il { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: var(--ro-1) !important; box-shadow: none !important; }
   .vrm-main .n-vt-rang .n-vn-il :is(.n-bouton-icone, .n-bouton-libelle) { color: var(--ro-t) !important; }

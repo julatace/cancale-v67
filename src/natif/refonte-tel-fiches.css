@@ -13,6 +13,8 @@
   .n-v4f .gp, .n-v4f .gp-cadre, .n-v4f .gp-bande, .n-v4f .gp-photo { margin: 0 !important; width: 100% !important; border-radius: 0 !important; }
   .n-v4f .gp { height: auto !important; }
   .n-v4f .gp-cadre { height: auto !important; aspect-ratio: 1 / 1 !important; max-height: 44svh !important; background: var(--ro-1) !important; box-shadow: none !important; }
+  .n-v4f .gp { border-bottom: 1px solid var(--ro-filet-2) !important; }
+  .n-v4f .n-v4f-passu { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
   .n-v4f .gp-bande { height: 100% !important; }
   .n-v4f .gp-photo { height: 100% !important; }
   .n-v4f .gp :is(.n-v4-vig, .n-v4-vig > img) { width: 100% !important; height: 100% !important; border-radius: 0 !important; object-fit: contain !important; }

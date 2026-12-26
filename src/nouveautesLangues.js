@@ -354,7 +354,6 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Annunci e Vendite rifatti sul telefono', 'Una riga in alto, una scheda per articolo, più articoli visibili.'],
     de: ['Anzeigen und Verkäufe neu am Handy', 'Eine Zeile oben, eine Karte je Artikel, mehr Artikel sichtbar.'],
   },
-||||||| 29dd6d5c41
   'communaute-classement-carre': {
     en: ['Seller and buyer rankings, new map', 'Six categories, a podium, your random point in your town.'],
     es: ['Clasificación de vendedores y compradores, nuevo mapa', 'Seis categorías, un podio, tu punto al azar en tu ciudad.'],

@@ -40,6 +40,7 @@ import { etatVenteVc } from '../etatVenteVc.js';   // (15 nov.) l'état d'une ve
 import { texteEtatVc } from '../etatVenteVcTexte.js';
 // ⟦← App.jsx #3⟧
 import { photoVentePubliee, useVersionPhotosVentes } from "../ventes/photosVentesPub.js";
+import { PLATEFORMES_BIENTOT_PUBLIC } from "../plateformesOuvertesApp.js";
 import { numeroVentePublie, useVersionNumerosVentes } from "../ventes/numerosVentesPub.js";   // (15 déc., ventes-iphone) le N° de chaque vente Vinted
 // ⟦← App.jsx #4⟧
 import { transporteurDeVente, quandEnvoye, rangerEnvoyes, filtresTransporteurs, filtrerEnvoyes, nomEnvoye, INCONNU as TRANSP_INCONNU, raisonInconnu, compterRaisons, libelleTransp, transporteurDeLigne, transporteurParTx, txDeLigne, tuilesTransporteursConnus, pourquoiSansTransporteur, resumePasLus } from "../colisEnvoyes.js";
@@ -412,7 +413,8 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
   const visibles = etatsF.filter((e) => e[1] === 'lecture' || e[1] === 'pas-su' || e[1] === 'partiel');
   const sansCompteVinted = etats.some((e) => e[0] === 'vinted' && e[1] === 'jamais');
   // Aucun compte Vinted et aucune vente : l'état vide dit déjà ce geste — le repli ne le redit pas.
-  const jamais = etatsF.filter((e) => e[1] === 'jamais' && !(e[0] === 'vinted' && lignes.length === 0));
+  // (26 déc.) Un site fermé (« Arrive bientôt ») et jamais lu : rien à en dire.
+  const jamais = etatsF.filter((e) => e[1] === 'jamais' && !PLATEFORMES_BIENTOT_PUBLIC.includes(e[0]) && !(e[0] === 'vinted' && lignes.length === 0));
   const NOMS_SITES = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
   const listeNoms = (l) => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1];
   // (26 nov., bancs natifs) Les sites JAMAIS lus (« rien lu » ne vaut pas « rien », §5), en UNE ligne repliée : la même au

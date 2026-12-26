@@ -325,11 +325,14 @@ export const marqueVente = (r, route = false) => (!route && r.bordLe
   ? <MarqueNouveau genre="expedier" id={r.cle} t={r.bordLe}/> : <MarqueNouveau genre="ventes" id={r.cle} t={r.vendueLe ?? r.t}/>);
 export const attrsArrivee = (r) => (r && r.bordLe ? { 'data-arrivee-id': r.cle } : {});
 // (24 déc., propositions 102 et 103) La phrase courte d'une alerte d'envoi (src/envoiAlertes.js), ou null.
-export function texteAlerteEnvoi(r, brut = false) {
-  const j = r && Array.isArray(r.jumelles) ? r.jumelles : [];
+// (26 déc., refonte du téléphone) `carte` : au téléphone, « Identique à N°96, N°104 » passe dans la FICHE — la case N° de la carte suffit à
+// prendre le bon article. Sans N° sur la vente, c'est le seul avertissement : il reste sur la carte, court (« 3 identiques, sans N° »).
+export function texteAlerteEnvoi(r, brut = false, carte = false) {
+  const j0 = r && Array.isArray(r.jumelles) ? r.jumelles : [];
+  const j = carte && r && r.num ? [] : j0;
   const n = r && r.memeAcheteur > 1 ? r.memeAcheteur : 0;
   if (!j.length && !n) return null;
-  const t = [j.length ? tr('envoi.jumelle.court', { nums: j.slice(0, 2).map((x) => tr('natif.plaque.prefixe') + x).join(', ') + (j.length > 2 ? ' +' + (j.length - 2) : '') }) : '',
+  const t = [carte && j.length ? tr('envoi.jumelle.sansNum', { n: j.length }) : j.length ? tr('envoi.jumelle.court', { nums: j.slice(0, 2).map((x) => tr('natif.plaque.prefixe') + x).join(', ') + (j.length > 2 ? ' +' + (j.length - 2) : '') }) : '',
     n ? tr('envoi.memeAcheteur.court', { n }) : ''].filter(Boolean).join(' · ');
   if (brut) return t;
   return <span className="n-lan-indice" data-envoi-alerte={[j.length ? 'jumelle' : '', n ? 'meme-acheteur' : ''].filter(Boolean).join(' ')} data-envoi-jumelles={j.join(',')} data-envoi-meme-acheteur={n ? String(n) : undefined}>{t}</span>;
@@ -353,7 +356,7 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierE
   const trNom = (trCle && nomDuTransporteur(trCle)) || r.transporteur || '';
   const placeRangee = !route ? textePlace(r.place) : '';
   const transport = <span className="n-v4-transport" data-vr-transport={trCle || ''}>
-    <span className="n-v4-transport-tr">{trCle ? <LogoTransporteur cle={trCle} taille={18}/> : null}{trNom ? <span className="n-v4-transport-nom">{trNom}</span> : <span className="n-v4-transport-nom n-v4-transport-inconnu" data-vr-transport-pas-su={r.bordExiste ? 'a-identifier' : 'sans-bordereau'}>{tr(r.bordExiste ? 'v2.pt.aIdentifier' : 'v2.pt.sansBordereau')}</span>}
+    <span className="n-v4-transport-tr">{trCle ? <LogoTransporteur cle={trCle} taille={18}/> : null}{trNom ? <span className="n-v4-transport-nom">{trNom}</span> : <span className="n-v4-transport-nom n-v4-transport-inconnu" data-vr-transport-pas-su={r.bordExiste ? 'a-identifier' : 'sans-bordereau'}>{r.bordExiste ? tr('v2.pt.aIdentifier') : <span className="n-vn-a-generer" role="img" aria-label={tr('v2.pt.sansBordereau')}>{tr('envoi.aGenerer')}</span>}</span>}
       {/* (20 déc., Julien : « remets où dans le stock ») « À envoyer » : la place du Stock, lue par son N° (la MÊME source que la fiche,
           `textePlace(r.place)`), discrète, après le transporteur ; pas de place connue ⇒ rien. */}
       {placeRangee ? <span className="n-v4-place" data-vn-ou={`${r.place.nom || ''}|${r.place.rangee}|${r.place.colonne}`}>{placeRangee}</span> : null}</span>
@@ -382,7 +385,7 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierE
   // (12 déc., revue des captures) La limite passe AVANT la raison et ne se coupe jamais ; la raison suit, en un mot court (« En attente »).
   // (24 déc., propositions 102 et 103) UNE ligne discrète sous la vente : une jumelle présente (« Identique à N°87 ») ou le même
   // acheteur sur deux ventes séparées (« 2 colis séparés ») — le détail (le geste) est dans les notes de SA fiche. Rien n'est relié.
-  const alerteEnvoi = !route ? texteAlerteEnvoi(r) : null;
+  const alerteEnvoi = !route ? texteAlerteEnvoi(r, false, true) : null;
   const etatChoix = cleMot && !sel.rond ? <span className="n-v4-choix-mot" data-vn-choix-mot={sel.raison}>{(ech || r.parEmail || (r.delai && r.delai.lu) ? ' · ' : '') + tr(cleMot)}</span> : null;
   return (
     <LigneListe image={vignette(r, Photo, 50)} titre={<>{marqueVente(r, route)}{titreV4(r)}</>} valeur={r.prix || null} onClick={() => onOuvrir(r.cle)}
@@ -672,6 +675,7 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
         {!route && r.echeance ? <LigneListe titre={tr('v4v.envoyerAvant')} valeur={!r.echeance ? '—' : r.echeance.code === 'date' && r.echeance.sorte === 'estimee' ? tr('v2v.versLe', { date: r.echeance.texte }) : r.echeance.texte} fin="chevron" onClick={ouvrirPlus} attrs={{ 'data-vn-v4-echeance': r.echeance ? r.echeance.sorte : '' }}/> : null}
         {/* (9 déc., lot ebay-heure-delai) eBay : le temps qui reste avant SA date limite lue ; pas lue ⇒ « — ». */}
         {!route && r.delai ? <LigneListe titre={tr('ehd.titre')} valeur={r.delai.lu ? r.delai.texte : '—'} attrs={{ 'data-vn-delai-ebay': r.delai.lu ? String(r.delai.ms) : 'pas-lue' }}/> : null}
+        {Array.isArray(r.jumelles) && r.jumelles.length ? <LigneListe titre={tr('envoi.jumelle.titre')} valeur={r.jumelles.slice(0, 3).map((x) => tr('natif.plaque.prefixe') + x).join(', ') + (r.jumelles.length > 3 ? ' +' + (r.jumelles.length - 3) : '')} fin="chevron" onClick={ouvrirPlus} attrs={{ 'data-envoi-jumelles': r.jumelles.join(',') }}/> : null}
         <LigneListe titre={tr('ac.filtre.transporteur')} valeur={r.transporteur || '—'} fin="chevron" onClick={ouvrirPlus}/>
         {/* (11 déc., vestiaire-egalite — Julien : « la pp de l'acheteur n'apparaît pas ») Vestiaire : la photo de profil de l'acheteur,
             trouvée par SON identifiant (sinon ses initiales) ; acheteur inconnu ⇒ « — » sans visage, jamais deviné. */}
