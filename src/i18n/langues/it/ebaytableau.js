@@ -208,7 +208,7 @@ export default {
   "ebt.evidentes.desc": "Solo i valori proposti da eBay. Nulla di già compilato viene sostituito.",
   "ebt.evidentes.ok": "Completa",
   "ebt.evidentes.groupe": "Completare con un tocco",
-  "ebt.evidentes.pied": "Le caratteristiche per cui eBay propone un solo valore.",
+  "ebt.evidentes.pied": "Un solo valore proposto da eBay",
   "ebt.evidentes.bouton": {"one": "Completa {n} inserzione", "other": "Completa {n} inserzioni"},
   "ebt.evidentes.resultat": "{n} su {total} fatte, rilette su eBay",
   "ebt.diag.titre": "Perché non si vede",

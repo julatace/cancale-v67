@@ -10,7 +10,7 @@
 //     impression, les confirmations des N° (à vérifier sur son carton, porté par deux fiches), le PDF à la suite ;
 //   · au Gratuit, l'écran est en aperçu flouté (src/abonnement/offresApp.js) et ne lance aucune reconnaissance.
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, nombre } from '../i18n/index.js';
 import { Page, Groupe, Rangee, Segmente, Bouton, Feuille, Champ } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 import { load, save, toast, askText, poserPendingBordPrint, fetchVintedListings, vmrPhoto, extSait, EXT_CAPACITES } from '../App.jsx';
@@ -190,7 +190,12 @@ export default function EcranEtiquetage({ comptesVinted = undefined, onNav = nul
       <Groupe titre={tr('etqv.apercu.titre')} pied={analyse ? tr('etqv.apercu.pied', { p: analyse.photosLues, n: analyse.posees, m: analyse.modifs }) : ''} attrs={{ 'data-etq-apercu': apercu ? `${apercu.lus}/${apercu.total}` : '—' }}>
         {!permis ? <Rangee titre={tr('etqv.offre')}/> : annonces === undefined ? <Rangee titre={tr('etqv.apercu.lecture')}/> : annonces === null ? <Rangee titre={tr('etqv.apercu.pasSu')}/>
           : <>
-            <Rangee titre={tr('etqv.apercu.resume', { lus: apercu.lus, total: apercu.total, q: apercu.questions })}/>
+            {/* (26 déc.) Une barre, deux nombres : combien d'annonces portent un N° lu, combien attendent SA réponse. */}
+            <div className="ro-etq" data-etq-resume="" role="img" aria-label={tr('etqv.apercu.resume', { lus: apercu.lus, total: apercu.total, q: apercu.questions })}>
+              <p className="ro-val">{nombre(apercu.lus)}<small>/ {nombre(apercu.total)}</small></p>
+              <span className="ro-barre-fond"><i style={{ width: (apercu.total > 0 ? (apercu.lus / apercu.total) * 100 : 0).toFixed(1) + '%' }}/></span>
+              <p className="ro-cle"><i/><span>{tr('ro.etq.confirmer')}</span><b>{nombre(apercu.questions)}</b></p>
+            </div>
             {apercu.exemples.map((x) => <Rangee key={x.id} titre={x.titre} valeur={x.etat === 'lu' ? numeroFormate(x.valeur, 'diese') : tr('etqv.apercu.question')} attrs={{ 'data-etq-exemple': x.valeur || 'question' }}/>)}
           </>}
       </Groupe>

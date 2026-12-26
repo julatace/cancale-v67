@@ -6,6 +6,7 @@
 // `vrm_regle_prix` = { v: 1, choix: 'regle' | 'mini', pct: entier | null } (clé synchronisée de `main`).
 // Props : `load(cle, defaut)`, `save(cle, valeur)` — celles de l'app ; `onPoserMini` (facultatif) ouvre la liste des
 // articles sans prix minimum. Rangée Paramètres : data-reglage-id="proteger-prix", libellé tr('protp.titre').
+import { Pourquoi } from '../natif/Actions.jsx';
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Groupe, Segmente, Bouton } from '../natif/index.js';
@@ -53,7 +54,7 @@ export default function ProtegerPrix({ load, save, onPoserMini = null }) {
   const exemple = lu != null ? lu : null;   // sur 100 € affichés, le plancher est « lu » €
   return (
     <div className="vrm-protp" data-proteger-prix="" data-pp-choix={etat.choix || ''} data-pp-pct={etat.pct == null ? '' : etat.pct}>
-      <Groupe titre={tr('protp.titre')} pied={tr('protp.pied')}>
+      <Groupe titre={tr('protp.titre')}>
         <div className="vrm-protp-corps">
           <Segmente libelle={tr('protp.titre')} valeur={etat.choix} onChange={choisir}
             options={[{ cle: 'regle', libelle: tr('protp.choix.regle') }, { cle: 'mini', libelle: tr('protp.choix.mini') }]}/>
@@ -81,6 +82,7 @@ export default function ProtegerPrix({ load, save, onPoserMini = null }) {
             </div>
           ) : <p className="vrm-protp-note" data-pp-question="">{tr('protp.question')}</p>}
         </div>
+      <Pourquoi attrs={{ 'data-protp-pourquoi': '' }}>{tr('protp.pied')}</Pourquoi>
       </Groupe>
     </div>);
 }

@@ -45,7 +45,7 @@ export default {
   "etqv.apercu.pasSu": "Annunci non letti: —",
   "etqv.apercu.resume": "{lus} numeri letti su {total} annunci · {q} da confermare",
   "etqv.apercu.question": "da confermare",
-  "etqv.apercu.pied": "{p} foto lette qui, {n} numeri salvati, {m} annunci modificati",
+  "etqv.apercu.pied": "{p} foto · {n} N° · {m} modificati",
   "etqv.mes.titre": "I miei numeri",
   "etqv.mes.pied": "Separati dai numeri VRM. Tocca per correggere.",
   "etqv.mes.main": "Scritto da te",

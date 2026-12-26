@@ -160,6 +160,20 @@ const ECRANS = [
 
 
 
+// Une page prête à être regardée (la base riche, l'écran sans forme d'attente) : partagée avec scripts/bancs/onglets-refaits.cjs.
+async function ouvrirPage(nav, { W, H, clair = false, url }) {
+  const b = base(); { const d = require('../_base-demo-v4.cjs').fabriquerDemo(); Object.assign(d.main[0].data, Object.fromEntries(Object.entries(b.main[0].data).filter(([k]) => /^vrm_(bienvenue|visite|je_vends|configuration|parcours)/.test(k)))); const app = b.rows.find((r) => /^ext_appareil/.test(r.id)); b.main = d.main; b.rows = [...d.rows, app]; b.accounts = d.accounts; }
+  b.main[0].data.vrm_bilan_annee_vu = { at: '2026-12-20T10:00:00.000Z' }; donneesOnglets.poser(b);
+  const o = await ouvrir(nav, { W, sombre: !clair, b, url }); await o.pg.setViewportSize({ width: W, height: H });
+  await o.pg.waitForSelector('.vrm-main', { timeout: 90000 });
+  await o.pg.waitForFunction(() => { const m = document.querySelector('.vrm-main'); return m && ![...m.querySelectorAll('.vrm-sq-barre,.n-os,[data-attente="cours"]')].some((e) => e.getClientRects().length); }, { timeout: 45000, polling: 500 }).catch(() => {});
+  await o.pg.waitForTimeout(Number(process.env.ATT) || 2500); await cliquerTexte(o.pg, /^Passer/); await o.pg.waitForTimeout(300);
+  return o;
+}
+const serveur = () => new Promise((r) => srv.listen(PORT, () => r(() => srv.close())));
+module.exports = { ouvrirPage, serveur, chromium };
+if (require.main !== module) return;
+
 // usage: node ro-tel-vue.cjs <dossier> nom=url[~js…]    env: W H CSS(fichier injecté) CLAIR ATT DUMP=1 PORT_DIST
 (async()=>{ const nav=await chromium.launch({executablePath:'/opt/pw-browsers/chromium',args:['--use-angle=swiftshader','--no-sandbox']});
  const [,,dos,...L]=process.argv; fs.mkdirSync(dos,{recursive:true}); const W=Number(process.env.W)||390,H=Number(process.env.H)||1400;

@@ -109,7 +109,7 @@ export default {
   "ac.a.ebay.pq": "They use eBay’s official API, off by default, never below your floor.",
   "ac.a.favorisAuto.t": "Auto messages to favourites",
   "ac.a.favorisAuto.court": "A message for each new favourite",
-  "ac.a.favorisAuto.fait": "Each new favourite gets your message, with your offer if you set one.",
+  "ac.a.favorisAuto.fait": "Your message and offer, for each like",
   "ac.a.favorisAuto.pq": "The queue lives on the server, the extension sends: 1 message every 20 to 60 s, 15 per hour at most. The offer never goes below your floor. Turning it off here stops the queue at once; your message is set in the extension.",
   "ac.a.favorisAuto.g1": "Never below your floor",
   "ac.a.favorisAuto.g2": "15 per hour at most, at random",

@@ -15,4 +15,6 @@ export default {
   "ro.fav.jours": "{n} jours",
   "ro.fav.aimes": "Les plus aimés",
   "ro.fav.pret": "Prêt à écrire",
+  "ro.etq.lus": "N° lus",
+  "ro.etq.confirmer": "À confirmer",
 };
