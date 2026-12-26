@@ -7330,7 +7330,9 @@ const _ecrivainVrm = creerEcrivainLocal({
     if (!globalThis.__vrmGesteSansAttente && _saveTimers[k] && Object.prototype.hasOwnProperty.call(_saveEnAttente, k) && _saveProprio[k] && _saveProprio[k] === AUTH.user?.id) return _saveFrais[k] ? _saveEnAttente[k] : garderLiensSauvegarde(k, v, _saveEnAttente[k]);
     return v;
   },
-  sauver: (k, v, quand) => saveFrais(k, v, quand),
+  // (26 déc., lot ro-relier) MESURÉ au banc relier-dix : 10 liens en 13 s, 6 écrits seulement — chaque geste attendait les 500 ms du
+  // précédent, et l'app fermée perdait la file. Un geste sur un lien d'achat est écrit sur l'appareil tout de suite.
+  sauver: (k, v, quand) => { saveFrais(k, v, quand); if (CLES_LIENS_ACHAT.includes(k) || k === 'vinted_buyprice_by_num') setTimeout(() => viderSave(k), 0); },
   estSynchro: (k) => SYNC_KEYS.includes(k) && !!AUTH.user?.id && !!CLOISONNE,
   revision: () => _settingsRevision,
   confirme: () => _settingsConfirmed,

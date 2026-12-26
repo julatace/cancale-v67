@@ -106,8 +106,12 @@ export default function FeuilleRelier({ titre, cible, elements, certains = [], p
     return () => { vivant = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cleHesite, departageur, photoCible]);
-  const s = React.useMemo(() => (dep ? sectionsRelier({ elements: charge ? elements : [], certains, propositions, ecartes, q, cible: cibleLue, lecture, departage: dep }) : s0),
+  const sVif = React.useMemo(() => (dep ? sectionsRelier({ elements: charge ? elements : [], certains, propositions, ecartes, q, cible: cibleLue, lecture, departage: dep }) : s0),
     [dep, s0, elements, charge, certains, propositions, ecartes, q, cibleLue, lecture]);
+  // Pendant le geste, la feuille reste ce qu'il a touché (sinon elle montrait une image « déjà relié » avant le suivant).
+  const [fait, setFait] = React.useState('');
+  const figee = React.useRef(null);
+  const s = fait && figee.current ? figee.current : sVif;
   // Des suggestions : la liste complète attend « Voir tout » (peu de choix, les meilleurs d'abord) ; aucune : elle est ouverte.
   const listeOuverte = toutVu || !s.suggestions.length;
   React.useEffect(() => { if (toutVu && champ.current) { try { champ.current.focus({ preventScroll: true }); } catch (_) {} } }, [toutVu]);
@@ -115,13 +119,12 @@ export default function FeuilleRelier({ titre, cible, elements, certains = [], p
   // (26 déc., lot ro-relier) Le toucher se voit : les deux photos se rejoignent (240 ms), puis le lien part. Un lot ou un achat pris
   // ailleurs a encore SA question : rien ne s'y dit « relié » d'avance. Le bouton du suivant naît sous le même doigt : ses 350
   // premières ms ne prennent rien (un double toucher ne relie jamais deux articles).
-  const [fait, setFait] = React.useState('');
   const nee = React.useRef(Date.now());
   const relier = async (el) => {
     if (envoi || Date.now() - nee.current < 350) return; setEnvoi(el.cle);
     try {
       let calme = false; try { calme = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) {}
-      if (!el.lot && !el.deja && !calme) { setFait(el.cle); await new Promise((r) => setTimeout(r, 240)); }
+      if (!el.lot && !el.deja && !calme) { figee.current = s; setFait(el.cle); await new Promise((r) => setTimeout(r, 240)); }
       await onRelier(el);
     } finally { setEnvoi(''); setFait(''); }
   };
@@ -140,6 +143,7 @@ export default function FeuilleRelier({ titre, cible, elements, certains = [], p
     <div className="n-fr" data-fr-feuille={sens} data-fr-charge={charge ? '1' : '0'} data-fr-fait={fait || undefined}>
       <div className="n-fr-tete">
         <span className="n-fr-tete-titre">{titre}</span>
+        {serie && serie.auto ? <button type="button" className="n-fr-lien" data-la-passer="" onClick={serie.onPasser}>{tr('rsf.passer')}</button> : null}
         <button type="button" className="n-fr-fermer" data-relier-fermer="" aria-label={tr('rsf.fermer')} onClick={onFermer}>
           <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2 12 12M12 2 2 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
         </button>
@@ -160,9 +164,9 @@ export default function FeuilleRelier({ titre, cible, elements, certains = [], p
       {note && note.texte ? (note.cle === 'kops-offre'
         ? <div className="n-fr-note n-fr-note-tete" data-fr-note={note.cle}><button type="button" className="n-fr-lien" data-proposer-cible={OFFRE_CIBLE_BOTS} onClick={() => ouvrirOffres(OFFRE_CIBLE_BOTS)} style={{ minHeight: 44, textAlign: 'left' }}>{note.texte} ›</button></div>
         : <div className="n-fr-note n-fr-note-tete" data-fr-note={note.cle || ''}>{note.texte}</div>) : null}
-      {serie ? (
+      {serie && !serie.auto ? (
         <div className="n-fr-serie" data-la-serie={`${serie.i + 1}/${serie.n}`}>
-          <span>{serie.auto ? '' : tr('rsf.serie', { i: String(serie.i + 1), n: String(serie.n) })}</span>
+          <span>{tr('rsf.serie', { i: String(serie.i + 1), n: String(serie.n) })}</span>
           <button type="button" className="n-fr-lien" data-la-passer="" onClick={serie.onPasser}>{tr('rsf.passer')}</button>
         </div>
       ) : null}

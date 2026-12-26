@@ -19603,7 +19603,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const aProposition = (S, l) => {
     const c = S.genre === 'vente' ? l.cible : { ...cibleAnnonce(l.item), key: cleArticleAnnonce(l.id), photo: (l.item && l.item.photo) || '', dateRef: cibleAnnonce(l.item).dateRef || (l.fiche && l.fiche.numberedAt) || null };
     const liens = new Map(liensAchats || []); for (const tx of S.pris || []) liens.set(tx, (liens.get(tx) || 0) + 1);
-    try { return propositionsArticle({ cible: c, achats: purchasesPick.items || [], liens, refus: liaisonRefus, marqueDe: extractBrand, couleursDe: extractColors, modeleDe: extractModel, receptionDe: receptionLiaison }).length > 0; } catch (_) { return false; }
+    // Les mêmes achats que la feuille montre (libres ET chez lui) : jamais un suivant qui s'ouvrirait sans proposition.
+    try { return propositionsArticle({ cible: c, achats: tousAchatsLibresDetail({ achats: achatsPick.achats || [], liens, curTx: '', chezMoiDe }).liste, liens, refus: liaisonRefus, marqueDe: extractBrand, couleursDe: extractColors, modeleDe: extractModel, receptionDe: receptionLiaison }).length > 0; } catch (_) { return false; }
   };
   const ouvrirSuite = (cible, a) => {
     const genre = cible._saleTx || cible._dateRef ? 'vente' : 'annonce'; const file = genre === 'vente' ? fileVendus : fileAchat;

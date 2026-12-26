@@ -38,7 +38,7 @@ const feuille = () => { const f = document.querySelector('[data-fr-feuille][data
   for (const W of String(process.env.VUES || '390,1512').split(',').map(Number)) {
     const tel = W < 600, b = baseDix(); console.log(`\n── Relier ${N} · ${W}`);
     const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: true, b, url: '/?tab=ventes', dsf: SHOTS ? 2 : 1 });
-    await attendre(pg, () => !!document.querySelector(innerWidth < 600 ? '.vrm-main .n-v3-ligne-corps' : '[data-vt-relier="libre"]'), 120000); await pg.waitForTimeout(2500);
+    await attendre(pg, () => !!document.querySelector(innerWidth < 600 ? '.vrm-main .n-v3-ligne-corps' : '[data-vt-relier="libre"]'), 200000); await pg.waitForTimeout(2500);
     const shot = async (n) => { if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `${n}-${W}.png`) }); };
     if (SHOTS && process.env.VOIR) { await shot('0-depart'); console.log(await pg.evaluate(() => document.body.innerText.slice(0, 300).replace(/\n+/g, ' | ')), erreurs.slice(0, 3)); }
     const avant = await liens(pg); let touchers = 0, faits = 0, i = 0; const t0 = Date.now(); const attendus = [];
@@ -50,7 +50,10 @@ const feuille = () => { const f = document.querySelector('[data-fr-feuille][data
           if (!await toucher('.vrm-main .n-v3-ligne-corps', i - 1)) break; if (!await attendre(pg, () => !!document.querySelector('[data-vn-v4-achat="arelier"]'), 4000)) continue; await toucher('[data-vn-v4-achat="arelier"]'); }
         else if (!await toucher('[data-vt-relier="libre"]', 0)) break;
         if (!await attendre(pg, feuille, 15000)) { console.log('   pas de feuille', i); continue; } vu = await pg.evaluate(feuille); if (faits === 0) { await pg.waitForTimeout(500); await shot('1-proposition'); } }
-      const cle = vu.split('|').pop(); attendus.push(cle); await toucher('[data-fr-duel] [data-fr-relier], [data-fr-rangee] [data-fr-relier], [data-fr-relier]'); faits++;
+      // Pas de proposition en tête : « Passer » (un toucher), jamais un achat pris au hasard dans la liste.
+      if (!await pg.evaluate(() => !!document.querySelector('[data-fr-duel] [data-fr-relier]'))) { if (!await toucher('[data-la-passer]')) await toucher('[data-relier-fermer]'); await pg.waitForTimeout(500); if (++i > N * 3) break; continue; }
+      await pg.waitForTimeout(400); vu = await pg.evaluate(feuille) || vu;   // l'œil regarde les deux photos
+      const cle = vu.split('|').pop(); attendus.push(cle); await toucher('[data-fr-duel] [data-fr-relier]'); faits++;
       if (faits === 1) { await pg.waitForTimeout(130); await shot('2-relie'); }
       await attendre(pg, (v) => { const f = document.querySelector('[data-fr-feuille]'); if (!f) return true; if (document.querySelector('[data-fr-fait]')) return false; const b = f.querySelector('[data-fr-relier]'); return !!b && !(document.querySelector('[data-fr-feuille]').innerHTML.includes(`data-fr-relier="${v}"`)); }, 6000, cle);
       if (faits === 2) { await pg.waitForTimeout(400); await shot('3-suivant'); }
