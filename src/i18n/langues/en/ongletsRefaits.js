@@ -17,4 +17,9 @@ export default {
   "ro.fav.pret": "Ready to write",
   "ro.etq.lus": "Nos. read",
   "ro.etq.confirmer": "To confirm",
+  "ro.numero": "No.",
+  "ro.stock.vide": "Empty unit",
+  "ro.mail.codes": "Pickup codes",
+  "ro.mail.jusquau": "Until {d}",
+  "ro.mail.ouvrir": "Open the email",
 };

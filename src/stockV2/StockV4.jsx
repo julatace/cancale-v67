@@ -15,7 +15,7 @@
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr, nombre } from '../i18n/index.js';
-import { DuoCases, BoutonBlanc, Lab, VignetteV4, titreTaille, VideV4 } from '../natif/v4.jsx';
+import { BoutonBlanc, Lab, VignetteV4, titreTaille, VideV4 } from '../natif/v4.jsx';
 import { Pilule, RangeePilules, ListeGroupee, LigneListe, IconeV3 } from '../natif/v3.jsx';
 import { cx } from '../natif/outils.js';
 import { Pourquoi } from '../natif/Actions.jsx';
@@ -26,7 +26,8 @@ import { caseUtilisable } from '../stockPlaces.js';
 import { lireEspacePage, SITES_ESPACE } from '../navigation/espaces.js';   // (24 déc.) le filtre par site du Stock : les sites de SA barre
 import '../natif/v4-stock.css';
 import { TableauStock } from './TableauStock.jsx';
-import { AExpedierStock, AVerifierStock, DepuisVisite, ArriveesStock } from './AExpedier.jsx';   // (19 déc., stock-sans-vendus)
+import { EtagerePhotos } from './EtagerePhotos.jsx';   // (26 déc.) l'étagère en photos, 4 par ligne
+import { AExpedierStock, AVerifierStock, DepuisVisite, ArriveesStock, CarteRail } from './AExpedier.jsx';   // (19 déc., stock-sans-vendus)
 
 const RES_PAR_PAGE = 30;
 // La teinte d'une paire : stable pour SON N° (une distinction entre les articles, jamais une information).
@@ -176,41 +177,6 @@ function MeubleFace({ s, m, lettre, taille = 'compact', choisie = null, vise = n
   );
 }
 
-// (12 déc., stock-suite — Julien : « l'app est lente ») LA VUE D'ENSEMBLE NE DESSINE EN ENTIER QUE LES MEUBLES PROCHES DE L'ÉCRAN.
-// Mesuré (CPU ×4, 390) : à 1 200 articles, ~8 600 nœuds et 6,6 s pour tout dessiner. Les `MEUBLES_TOUT_DE_SUITE` premiers sont
-// dessinés d'emblée (rien n'apparaît après coup en haut de l'écran) ; les autres à leur hauteur exacte (`leger`), puis en entier
-// quand ils arrivent à moins de 500 px (observateur sur le conteneur qui défile) — et le restent. Un meuble ne se
-// dessine jamais « moins » : aucun article ne disparaît en remontant. Sans observateur (vieux navigateur) : tout en entier.
-// Et AU REPOS (après l'ouverture), les meubles encore légers se dessinent un par un, dans l'ordre (`fileLoin`, un par moment libre
-// du navigateur) : en défilant, ils sont le plus souvent déjà là — l'ouverture est rapide ET le défilement reste fluide.
-const MEUBLES_TOUT_DE_SUITE = 2;
-const fileLoin = []; let pompeLoin = 0;
-function pomperLoin() {
-  if (pompeLoin || !fileLoin.length || typeof window === 'undefined') return;
-  const ric = (f) => (typeof window.requestIdleCallback === 'function' ? window.requestIdleCallback(f, { timeout: 3000 }) : setTimeout(f, 150));
-  pompeLoin = ric(() => { pompeLoin = 0; const f = fileLoin.shift(); if (f) f(); pomperLoin(); });
-}
-function MeubleLoin({ s, m, lettre, tot, onOuvrir }) {
-  const [vu, setVu] = React.useState(() => tot || typeof IntersectionObserver === 'undefined');
-  const ref = React.useRef(null);
-  React.useEffect(() => {
-    if (vu) return undefined; const el = ref.current; if (!el) return undefined;
-    let io = null;
-    const voir = () => setVu(true);
-    fileLoin.push(voir); pomperLoin();
-    try {
-      io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setVu(true); io.disconnect(); } }, { root: el.closest('.vrm-main') || null, rootMargin: '500px 0px' });
-      io.observe(el);
-    } catch (_) { setVu(true); }
-    return () => { if (io) io.disconnect(); const k = fileLoin.indexOf(voir); if (k >= 0) fileLoin.splice(k, 1); };
-  }, [vu]);
-  return (
-    <button ref={ref} type="button" className="v4st-ouvrir" onClick={onOuvrir} data-v4st-ouvrir={String(m.id)} aria-label={tr('v4st.ouvrir', { nom: String(m.name || '') })}>
-      <MeubleFace s={s} m={m} lettre={lettre} taille="compact" leger={!vu}/>
-    </button>
-  );
-}
-
 // LA CARTE D'UNE PAIRE (17b, 17c, 18) : vignette, « titre · taille », la ligne grise ; à droite la plaque blanche de la case.
 function CartePaire({ s, a, sous, plaque = '', doublon = false, onClick = null, attrs = null }) {
   const f = a && a.cle ? s.ficheDe(a.cle) : null;
@@ -225,10 +191,9 @@ function CartePaire({ s, a, sous, plaque = '', doublon = false, onClick = null, 
 
 // ── (19 déc., stock-a-ranger) « À RANGER » EN GROUPES, sous les deux nombres ─────────────────────────────────────────────────
 // Julien : « que les articles qui sont en ligne, ou qui sont en fiche de préparation avant d'être postés ». Un groupe par état
-// (En ligne · Fiches à poster), une ligne courte chacun, 3 articles puis « Voir les N autres » ; toucher un
+// (En ligne · Fiches à poster), ses articles en cartes à faire glisser (26 déc.), puis « Voir les N autres » ; toucher un
 // article lance « Ranger » sur LUI (2 touchers : l'article, « Posée en B7 »). Le détail de la règle : « Pourquoi ? ». Pas su ⇒ la
 // raison en une ligne, aucune liste. Rien n'est écrit ici ; aucun N° n'est proposé ni changé (§5).
-const AR_PAR_GROUPE = 3;
 // Les sites où l'article est EN LIGNE (ses annonces lues, `scSites`), en marques monochromes — rien quand aucune annonce (fiche à poster).
 const NOM_SITE_AR = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire Collective' };
 export function SitesARanger({ sites }) {
@@ -250,32 +215,34 @@ export function ARangerApart({ apart, className = '' }) {
 // les deux, il apparaît sous chacun. Les fiches à poster (aucune annonce) ne sont sous aucun site : « Tous » seulement.
 export const filtrerLignesSite = (lignes, site) => (!site ? lignes : lignes.filter((l) => String(l.scSites || '').split(',').includes(site)));
 export function sitesFiltreStock() { try { const n1 = lireEspacePage().n1 || []; const l = SITES_ESPACE.filter((x) => n1.includes(x)); return l.length >= 2 ? l : []; } catch (_) { return []; } }
-function ARangerGroupes({ s, ar, pasSu, onRanger, site = '' }) {
+const AR_RAIL = 12;   // les cartes d'un groupe avant « Voir les N autres »
+function ARangerGroupes({ s, ar, pasSu, onRanger, site = '', filtre = null }) {
   const [ouverts, setOuverts] = React.useState({});
   if (!ar) return null;
   if (pasSu) return <p className="v4st-ar-passu" data-ar-passu="">{tr('ar.passu')}</p>;
   const lignes = filtrerLignesSite(Array.isArray(ar.lignes) ? ar.lignes : [], site);
   const apart = <ARangerApart apart={ar.apart} className="v4st-ar-apart"/>;
-  if (!lignes.length) return apart;
+  if (!lignes.length) return <>{filtre}{apart}</>;
   return (
     <section className="v4st-ar" data-ar="" data-ar-n={String(lignes.length)} aria-label={tr('ar.titre')}>
+      {filtre}
       {['enligne', 'aposter'].map((g) => {
         const L = lignes.filter((l) => l.groupe === g); if (!L.length) return null;
-        const vus = ouverts[g] ? L : L.slice(0, AR_PAR_GROUPE);
+        const vus = ouverts[g] ? L : L.slice(0, AR_RAIL);
         return (
           <div key={g} className="v4st-ar-groupe" data-ar-groupe={g} data-ar-groupe-n={String(L.length)}>
-            <Lab attrs={{ 'data-ar-titre': g }}>{tr('ar.g.' + g, { n: nombre(L.length) })}</Lab>
-            <p className="v4st-ar-ligne">{tr('ar.l.' + g)}</p>
-            <ListeGroupee>
-              {vus.map((l) => <CartePaire key={l.key} s={s} a={{ cle: l.cle, titre: l.titre, photo: l.photo, taille: l.taille }} plaque={String(l.numero)} doublon={!!l.double}
-                sous={<SitesARanger sites={l.scSites}/>} onClick={() => onRanger(l.cle)} attrs={{ 'data-ar-ligne': l.cle, 'data-ar-ligne-groupe': g, 'data-ar-sites': l.scSites || undefined }}/>)}
-              {L.length > vus.length ? <LigneListe titre={tr('ar.plus', { n: nombre(L.length - vus.length) })} fin="chevron" onClick={() => setOuverts((o) => ({ ...o, [g]: true }))} attrs={{ 'data-ar-plus': g }}/> : null}
-            </ListeGroupee>
+            <h2 className="ro-titre" data-ar-titre={g}>{tr('ar.g.' + g, { n: nombre(L.length) })}</h2>
+            <div className="ro-rail">
+              {vus.map((l) => { const f = s.ficheDe(l.cle); const brut = l.titre || (f && f.title) || ''; return (
+                <CarteRail key={l.key} photo={(f && f.photo) || l.photo || ''} titre={brut ? titreTaille(brut, l.taille || null) : '—'} gros={String(l.numero)} avant={tr('ro.numero')} doublon={!!l.double}
+                  sous={<SitesARanger sites={l.scSites}/>} onClick={() => onRanger(l.cle)} attrs={{ 'data-ar-ligne': l.cle, 'data-ar-ligne-groupe': g, 'data-ar-sites': l.scSites || undefined }}/>); })}
+              {L.length > vus.length ? <button type="button" className="ro-rail-suite" onClick={() => setOuverts((o) => ({ ...o, [g]: true }))} data-ar-plus={g}>{tr('ar.plus', { n: nombre(L.length - vus.length) })}</button> : null}
+            </div>
           </div>
         );
       })}
       {apart}
-      <Pourquoi attrs={{ 'data-ar-pourquoi': '' }}>{tr('ar.pourquoi')}</Pourquoi>
+      <Pourquoi attrs={{ 'data-ar-pourquoi': '' }}>{['enligne', 'aposter'].filter((g) => lignes.some((l) => l.groupe === g)).map((g) => <React.Fragment key={g}>{tr('ar.l.' + g)}<br/></React.Fragment>)}{tr('ar.pourquoi')}</Pourquoi>
     </section>
   );
 }
@@ -456,40 +423,34 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
   const sitesFiltre = sitesFiltreStock();
   return (
     <section className="v4st" data-v4st-vue="ensemble" data-v4st-meubles={String(s.meubles.length)}>
-      {/* (13 déc., chiffres incohérents n° 22 — §7 : le même nombre ne s'écrit jamais deux fois sur un écran) Tout est à ranger :
-          UNE case (« 214 · Articles · Aucun rangé »), le geste « Ranger » dessus ; sinon les deux cases d'avant. */}
-      <DuoCases attrs={{ 'data-v4st-duo': '', 'data-v4st-un': memeNombre ? '' : undefined }} cases={memeNombre ? [
-        { cle: 'paires', valeur: nombre(nAffiche), libelle: s.mots.Noms + ' · ' + tr('v4st.aucunRange'), onClick: lancerRanger, attrs: { 'data-v4st-paires': String(nAffiche), 'data-v4st-a-ranger': arAttr } },
-      ] : [
-        { cle: 'paires', valeur: lit ? undefined : (nAffiche == null ? null : nombre(nAffiche)), libelle: s.mots.Noms, attrs: { 'data-v4st-paires': nAffiche == null ? '' : String(nAffiche) } },
-        { cle: 'aranger', valeur: arValeur, libelle: tr('v4st.aRanger'), onClick: aRangerCles.length ? lancerRanger : null, attrs: { 'data-v4st-a-ranger': lit ? '' : arAttr } },
-      ]}/>
-      {/* (19 déc., stock-sans-vendus) Depuis la dernière visite (UNE ligne) ; « À expédier » : SA case en grand, un toucher l'ouvre allumée. */}
+      {/* (26 déc., Julien : « que des données », puis SA demande : l'étagère en photos d'abord) Les trois cadres de l'ordinateur à faire
+          glisser ; l'étagère ; ce qui part (sa case en grand) ; ce qui est à ranger. (13 déc., n° 22 — §7) Tout est à ranger ⇒ UN nombre
+          (« 214 · Aucun rangé »), jamais deux fois le même. */}
+      <TableauStock tete={
+        <section className="ro-c ro-ts-art" aria-label={s.mots.Noms} data-v4st-duo="" data-v4st-un={memeNombre ? '' : undefined}>
+          <h2 className="ro-c-nom">{s.mots.Noms}</h2>
+          <p className="ro-val" data-v4st-paires={memeNombre || nAffiche != null ? String(nAffiche) : ''} data-v4st-a-ranger={memeNombre ? arAttr : undefined}>{lit ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : nAffiche == null ? '—' : nombre(nAffiche)}</p>
+          {!lit && !memeNombre && nAffiche > 0 && !arPasSu ? <span className="ro-pile" aria-hidden="true"><i data-ton="enligne" style={{ width: (Math.max(0, nAffiche - aRangerCles.length) / nAffiche * 100).toFixed(2) + '%' }}/>{aRangerCles.length ? <i style={{ width: (Math.min(nAffiche, aRangerCles.length) / nAffiche * 100).toFixed(2) + '%' }}/> : null}</span> : null}
+          <div className="ro-legende">
+            {memeNombre ? <button type="button" className="ro-leg" onClick={lancerRanger} data-v4-case="paires"><i aria-hidden="true"/><span>{tr('v4st.aucunRange')}</span><b aria-hidden="true">›</b></button>
+              : <button type="button" className="ro-leg" onClick={aRangerCles.length ? lancerRanger : undefined} disabled={!aRangerCles.length} data-v4-case="aranger" data-v4st-a-ranger={lit ? '' : arAttr}><i aria-hidden="true"/><span>{tr('v4st.aRanger')}</span><b>{lit ? '' : arValeur == null ? '—' : arValeur}</b></button>}
+          </div>
+        </section>}
+        meubles={lit ? [] : s.meubles.map((m) => { const { cols, rows } = dimsMeuble(m); const libres = casesLibres(m, nArtDe(m.id)); let t = 0; for (let i = 0; i < cols * rows; i++) if (caseUtilisable(m, i)) t += 1; return { id: String(m.id), nom: String(m.name || ''), n: Math.max(0, t - libres), t }; })}
+        ouvrirMeuble={(id) => setVue({ m: id })} tailles={lit ? [] : tailles} setTaille={ouvrirTaille}/>
+      {/* (19 déc., stock-sans-vendus) Depuis la dernière visite : UNE ligne. */}
       <DepuisVisite d={s.depuisVisite} oublier={s.oublierDepuis}/>
       <ArriveesStock cles={s.arrivants}/>
-      <AExpedierStock lignes={s.aExpedier} meubles={s.meubles} onVoir={(l) => { const f = { numero: l.numero, title: l.titre }; if (s.ouEst(f)) montrerPaire(f); }}/>
-      <AVerifierStock lignes={s.aVerifier} meubles={s.meubles} onVoir={(l) => { const f = { numero: l.numero, title: l.titre }; if (s.ouEst(f)) montrerPaire(f); }}/>
-      {!lit && sitesFiltre.length ? (
-        <RangeePilules libelle={tr('v4st.filtreSite')} className="v4st-pilules" attrs={{ 'data-stock-filtre-site': siteFiltre || 'tous' }}>
-          {['', ...sitesFiltre].map((x) => <Pilule key={x || 'tous'} actif={siteFiltre === x} onClick={() => setSiteFiltre(x)} attrs={{ 'data-stock-filtre': x || 'tous' }}>{x ? NOM_SITE_AR[x] : tr('v4st.filtreTous')}</Pilule>)}
-        </RangeePilules>) : null}
-      {!lit ? <ARangerGroupes s={s} ar={ar} pasSu={arPasSu} onRanger={rangerDepuis} site={siteFiltre}/> : null}
-      {/* (26 déc., refonte des onglets) Ce qui presse d'abord (à expédier), puis à ranger, puis les chiffres des meubles et des tailles. */}
-      {!lit ? <TableauStock tete={<></>} meubles={s.meubles.map((m) => { const { cols, rows } = dimsMeuble(m); const libres = casesLibres(m, nArtDe(m.id)); let t = 0; for (let i = 0; i < cols * rows; i++) if (caseUtilisable(m, i)) t += 1; return { id: String(m.id), nom: String(m.name || ''), n: Math.max(0, t - libres), t }; })}
-        ouvrirMeuble={(id) => setVue({ m: id })} tailles={tailles} setTaille={ouvrirTaille}/> : null}
-      {/* (10 déc., bugs iPhone) Aucun meuble : rien sous les deux cases (ni phrase ni geste). L'état vide v4 et SON geste. */}
+      {s.meubles.length ? <EtagerePhotos s={s} lettres={lettres} ouvrirMeuble={(m, i) => setVue(i == null ? { m } : { m, choisie: i })} ouvrirFiche={ouvrirFiche} Forme={Silhouette}/> : null}
+      {/* (10 déc., bugs iPhone) Aucun meuble : rien sous les cadres (ni phrase ni geste). L'état vide v4 et SON geste. */}
       {!s.meubles.length && typeof s.creerMeuble === 'function' ? <VideV4 titre={tr('v4st.vide.titre')} ligne={tr('v4st.vide.ligne')} bouton={tr('v4st.vide.creer')}
         icone={<IconeV3 nom="plus" taille={18}/>} onClick={s.creerMeuble} attrs={{ 'data-v4-vide': 'stock', 'data-creer-meuble': '' }}/> : null}
-      {s.meubles.map((m, k) => {
-        const lettre = lettres.get(String(m.id)); const portant = estPortant(m);
-        const n = casesLibres(m, nArtDe(m.id));
-        return (
-          <React.Fragment key={m.id}>
-            <Lab attrs={{ 'data-v4st-titre': String(m.id), 'data-v4st-libres': String(n) }}>{String(m.name || '') + ' · ' + tr(portant ? (n === 1 ? 'v4st.crochetLibre' : 'v4st.crochetsLibres') : (n === 1 ? 'v4st.caseLibre' : 'v4st.casesLibres'), { n: nombre(n) })}</Lab>
-            <MeubleLoin s={s} m={m} lettre={lettre} tot={k < MEUBLES_TOUT_DE_SUITE} onOuvrir={() => setVue({ m: String(m.id) })}/>
-          </React.Fragment>
-        );
-      })}
+      <AExpedierStock lignes={s.aExpedier} meubles={s.meubles} onVoir={(l) => { const f = { numero: l.numero, title: l.titre }; if (s.ouEst(f)) montrerPaire(f); }}/>
+      <AVerifierStock lignes={s.aVerifier} meubles={s.meubles} onVoir={(l) => { const f = { numero: l.numero, title: l.titre }; if (s.ouEst(f)) montrerPaire(f); }}/>
+      {!lit ? <ARangerGroupes s={s} ar={ar} pasSu={arPasSu} onRanger={rangerDepuis} site={siteFiltre} filtre={sitesFiltre.length ? (
+        <RangeePilules libelle={tr('v4st.filtreSite')} className="v4st-pilules" attrs={{ 'data-stock-filtre-site': siteFiltre || 'tous' }}>
+          {['', ...sitesFiltre].map((x) => <Pilule key={x || 'tous'} actif={siteFiltre === x} onClick={() => setSiteFiltre(x)} attrs={{ 'data-stock-filtre': x || 'tous' }}>{x ? NOM_SITE_AR[x] : tr('v4st.filtreTous')}</Pilule>)}
+        </RangeePilules>) : null}/> : null}
     </section>
   );
 }
