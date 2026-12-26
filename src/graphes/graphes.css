@@ -1,8 +1,9 @@
 /* ── src/graphes/graphes.css — LES GRAPHIQUES (26 déc. 2026). Noir, carré, encadré ; une couleur vive pour ce qui compte, gris pour le
    reste, `--gx-1…6` (la palette de l'ordinateur, vérifiée daltonisme et contraste) pour les sites, les comptes, les transporteurs.
    Tout est sous `.gx` ; aucun texte sous 12 px ; les hauteurs sont réservées avant les données (rien ne bouge). */
-:root { --gx-1: #3B98C2; --gx-2: #997C2E; --gx-3: #1CA597; --gx-4: #2E558E; --gx-5: #50A460; --gx-6: #555B00; --gx-gris: #A9ADB4; --gx-avant: #8FA3CC; --gx-doux: #A9CFD3; --gx-carte: #FFFFFF; --gx-bord: #DCDCE0; --gx-trait: #E6E6EA; --gx-encre: #111113; --gx-second: #55585E; }
-:root[data-theme="dark"] { --gx-1: #50A2CB; --gx-2: #B8994B; --gx-3: #009B8E; --gx-4: #3C639E; --gx-5: #6EAF78; --gx-6: #8A9030; --gx-gris: #63666D; --gx-avant: #4A68A3; --gx-doux: #2A5E63; --gx-carte: #0B0B0D; --gx-bord: #26262A; --gx-trait: #1E1E22; --gx-encre: #F4F4F5; --gx-second: #A9ABB1; }
+:root { --gx-1: #3B98C2; --gx-2: #997C2E; --gx-3: #1CA597; --gx-4: #2E558E; --gx-5: #50A460; --gx-6: #555B00; --gx-gris: #A9ADB4; --gx-avant: #A9ADB4; --gx-doux: #A9CFD3; --gx-carte: #FFFFFF; --gx-bord: #DCDCE0; --gx-trait: #E6E6EA; --gx-encre: #111113; --gx-second: #55585E; }
+:root[data-theme="dark"] { --gx-1: #50A2CB; --gx-2: #B8994B; --gx-3: #009B8E; --gx-4: #3C639E; --gx-5: #6EAF78; --gx-6: #8A9030; --gx-gris: #63666D; --gx-avant: #5C5F66; --gx-doux: #2A5E63; --gx-carte: #0B0B0D; --gx-bord: #26262A; --gx-trait: #1E1E22; --gx-encre: #F4F4F5; --gx-second: #A9ABB1; }
+:root { --gx-t1: var(--vrm-vif); --gx-t2: color-mix(in srgb, var(--vrm-vif) 74%, var(--gx-carte)); --gx-t3: color-mix(in srgb, var(--vrm-vif) 48%, var(--gx-carte)); --gx-t4: color-mix(in srgb, var(--vrm-vif) 37%, var(--gx-carte)); --gx-t5: color-mix(in srgb, var(--vrm-vif) 28%, var(--gx-carte)); --gx-t6: color-mix(in srgb, var(--vrm-vif) 20%, var(--gx-carte)); }
 .gx { display: flex; flex-direction: column; gap: 14px; width: 100%; min-width: 0; color: var(--gx-encre); font-family: var(--n-police); container-type: inline-size; }
 .gx * { box-sizing: border-box; }
 .gx-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
@@ -41,12 +42,14 @@ html body .gx .gx-outil:focus-visible { outline: 2px solid var(--vrm-vif); outli
 .gx-carte[data-gx-etat="passu"] .gx-corps { background: repeating-linear-gradient(0deg, var(--gx-trait) 0 1px, transparent 1px 25%); border-bottom: 1px solid var(--gx-trait); }
 /* la composition : le grand graphique, sa liste */
 .gx-poste { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
-.gx-scene { min-width: 0; display: flex; scroll-margin-top: 64px; }
-.gx-scene > .gx-carte { flex: 1; }
+.gx-scene { min-width: 0; display: flex; align-items: flex-start; scroll-margin-top: 64px; }
+.gx-scene > .gx-carte { flex: 1; min-width: 0; }
+.gx-scene > .gx-carte:has(.is-remplit) { align-self: stretch; }
+@layer vrm-ordi { html body .gx .gx-liste { display: block !important; gap: 0 !important; padding: 0 !important; } }
 .gx-liste { min-width: 0; border: 1px solid var(--gx-bord); border-radius: 10px; overflow: hidden; background: var(--gx-carte); }
 .gx-liste-groupe { box-sizing: border-box; height: 34px; margin: 0; padding: 12px 16px 0; font: 500 12.5px/18px var(--n-police); color: var(--gx-second); }
 html:root:root body .gx .gx-ligne-choix { margin: 0 !important; }
-html body .gx .gx-ligne-choix { all: unset; box-sizing: border-box; position: relative; width: 100%; height: 52px; padding: 0 16px; display: grid; grid-template-columns: minmax(0, 1fr) 72px 122px; align-items: center; gap: 10px; cursor: pointer; font: 400 15px/20px var(--n-police); color: var(--gx-encre); }
+html body .gx .gx-ligne-choix { all: unset; box-sizing: border-box; position: relative; width: 100%; height: 52px; padding: 0 16px; display: grid; grid-template-columns: minmax(0, 1fr) 72px 116px; align-items: center; gap: 10px; cursor: pointer; font: 400 15px/20px var(--n-police); color: var(--gx-encre); }
 html body .gx .gx-ligne-choix + .gx-ligne-choix { border-top: 1px solid var(--gx-trait); }
 .gx-ligne-choix > * { min-width: 0; }
 .gx-ligne-nom { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -106,7 +109,35 @@ html body .gx .gx-ligne-choix:focus-visible { outline: 2px solid var(--vrm-vif);
 .gx-tuile, .gx-tuile-gros, .gx-tuile-n { fill: #08090B; font-weight: 600; font-size: 13px; }
 .gx-tuile-gros { font-size: 17px; font-weight: 700; }
 .gx-tuile-n { font-weight: 500; }
-.gx-groupe:is([data-ton="4"]) > text, :root:not([data-theme="dark"]) .gx-groupe[data-ton="6"] > text, :root[data-theme="dark"] .gx-groupe[data-ton="n"] > text { fill: #FFFFFF; }
+.gx-groupe:not([data-ton="fort"]):is([data-gx-tuile]) :is(text, tspan) { fill: var(--gx-encre); }
+.gx-groupe[data-ton="fort"] :is(text, tspan) { fill: var(--vrm-sur-vif); }
+/* la fin du mois, les articles, les comptes côte à côte */
+.gx-voile { fill: var(--vrm-vif); fill-opacity: .16; }
+.gx-objectif { stroke: var(--gx-encre); stroke-width: 1.5; stroke-dasharray: 2 4; }
+.gx-articles { list-style: none; margin: 0; padding: 0; }
+.gx-articles li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 9px 0 10px; }
+.gx-articles li + li { border-top: 1px solid var(--gx-trait); }
+.gx-art-photo { position: relative; width: 48px; height: 48px; border-radius: 6px; overflow: hidden; background: var(--gx-trait); grid-row: span 2; }
+.gx-art-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gx-art-photo i { position: absolute; left: 3px; bottom: 3px; padding: 0 4px; border-radius: 4px; background: #0B0B0D; color: #F4F4F5; font: 600 12px/16px var(--n-police); font-variant-numeric: tabular-nums; }
+.gx-art-t, .gx-art-v { min-width: 0; display: flex; flex-direction: column; font: 400 14px/19px var(--n-police); }
+.gx-art-t > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.gx-articles small { font: 400 12.5px/17px var(--n-police); color: var(--gx-second); font-variant-numeric: tabular-nums; }
+.gx-art-v { text-align: right; } .gx-art-v b { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gx-art-barre { grid-column: 2 / -1; height: 3px; margin-top: 5px; border-radius: 2px; background: var(--gx-trait); overflow: hidden; }
+.gx-art-barre i { display: block; height: 100%; background: var(--vrm-vif); } .gx-art-barre i[data-perte] { background: var(--gx-gris); }
+.gx-comparatif { font: 400 13px/18px var(--n-police); }
+.gx-comp-tete { display: none; }
+.gx-comp-ligne { display: grid; grid-template-columns: repeat(var(--gx-nc), minmax(0, 1fr)); gap: 6px 10px; padding: 10px 0 12px; border-top: 1px solid var(--gx-trait); }
+.gx-comp-ligne > [role="rowheader"] { grid-column: 1 / -1; font: 500 14px/20px var(--n-police); overflow-wrap: anywhere; }
+.gx-comp-ligne > [role="cell"] { min-width: 0; } .gx-comp-ligne > [role="cell"]::before { content: attr(data-t); display: block; font-size: 12px; line-height: 16px; color: var(--gx-second); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gx-comp-ligne b { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gx-comp-ligne i { display: block; height: 4px; margin-top: 4px; border-radius: 2px; background: var(--gx-trait); overflow: hidden; } .gx-comp-ligne u { display: block; height: 100%; background: var(--gx-doux); } .gx-comp-ligne u[data-max] { background: var(--vrm-vif); }
+@container (min-width: 760px) {
+  .gx-comp-tete, .gx-comp-ligne { display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(var(--gx-nc), minmax(0, 1fr)); gap: 18px; align-items: center; }
+  .gx-comp-tete { padding-bottom: 8px; color: var(--gx-second); }
+  .gx-comp-ligne > [role="rowheader"] { grid-column: auto; } .gx-comp-ligne > [role="cell"]::before { content: none; }
+}
 /* les barres couchées */
 .gx-barres { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 13px; }
 .gx-barres-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font: 400 14px/20px var(--n-police); }
@@ -124,6 +155,7 @@ html body .gx .gx-ligne-choix:focus-visible { outline: 2px solid var(--vrm-vif);
 .gx-pile-barre { display: flex; gap: 2px; height: 34px; border-radius: 6px; overflow: hidden; }
 .gx-pile-barre > span { min-width: 3px; cursor: pointer; flex-basis: 0; }
 .gx-table { max-height: 250px; margin-top: 14px; overflow: auto; border-top: 1px solid var(--gx-trait); }
+.gx-table.is-remplit { flex: 1 1 0; min-height: 230px; max-height: none; }
 .gx-table table { width: 100%; border-collapse: collapse; font: 400 13px/18px var(--n-police); font-variant-numeric: tabular-nums; }
 .gx-table :is(th, td) { padding: 9px 6px; text-align: right; border-bottom: 1px solid var(--gx-trait); white-space: nowrap; font-weight: 400; }
 .gx-table :is(th, td):first-child { text-align: left; padding-left: 0; white-space: normal; }
@@ -140,11 +172,22 @@ html body .gx .gx-ligne-choix:focus-visible { outline: 2px solid var(--vrm-vif);
   .gx-carte.is-grand .gx-lu { line-height: 56px; }
   html body .gx .gx-ligne-choix { height: 46px; font-size: 14px; }
   .gx-sites { margin-left: auto; }
+  .is-grand .gx-barres { gap: 20px; margin-top: 6px; } .is-grand .gx-barres-piste { height: 18px; margin-top: 7px; } .is-grand .gx-pile-barre { height: 56px; }
+  .gx-articles li { padding: 12px 0 13px; }
   html body .gx .gx-choix { min-height: 36px; }
   .gx-anneau { flex-direction: row; gap: 40px; align-items: center; }
   .gx-anneau-centre b { font-size: 30px; line-height: 36px; }
 }
 @media (pointer: coarse) { html body .gx .gx-choix { min-height: 44px; } html body .gx .gx-outil { width: 44px; height: 44px; } .gx-entete { min-height: 44px; } }
+/* au téléphone : période et sites sur UNE ligne qui glisse, bord à bord */
+@container (max-width: 759px) {
+  .gx-tete { flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; }
+  .gx-tete::-webkit-scrollbar { display: none; }
+  .gx-tete > * { flex: none; }
+  .gx-tete > .gx-seg { max-width: none; overflow: visible; }
+  .gx-sites { padding-left: 6px; border-left: 1px solid var(--gx-bord); }
+  .gx-quand b { min-width: 96px; }
+}
 @media (prefers-reduced-motion: reduce) { .gx * { transition: none !important; } }
 
 /* Statistiques : le mur, puis ses deux portes (Mes chiffres, le détail). */

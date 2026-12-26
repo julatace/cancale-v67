@@ -4759,7 +4759,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     if (tout) { mois.tout = tout; an.tout = tout; }
     // (26 déc.) LES GRAPHIQUES : les lignes VENDU telles quelles (`ventesFaites`, la source de `valeurChiffre('vendu')`) ; `undefined` en
     // lecture · `null` pas su. Partiel ⇒ dit sur le graphique, comme sur la rangée.
-    const gx = { V: S.vendu === undefined ? undefined : S.vendu && Array.isArray(S.vendu.lignes) ? S.vendu.lignes : null, partiel: !!(tout && tout.partiel), owner: (AUTH.user && AUTH.user.id) || '', onPrix: versSaisiePrix, onAchats: onNav ? () => onNav('achats') : null };
+    const LG = liveStats || liveCoque, gx = { V: S.vendu === undefined ? undefined : S.vendu && Array.isArray(S.vendu.lignes) ? S.vendu.lignes : null, partiel: !!(tout && tout.partiel), owner: (AUTH.user && AUTH.user.id) || '', onPrix: versSaisiePrix, onAchats: onNav ? () => onNav('achats') : null, aVenir: LG ? LG.aVenir : undefined, manqueV: (LG && LG.venduManque) || [], nonCompteesV: (LG && LG.venduNonComptees) || [] };
     mois.gx = gx; an.gx = gx;
     return { mois, annee: an };
   })();

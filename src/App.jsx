@@ -29952,7 +29952,7 @@ const lireExtrasRepartitionNeuve = async (owner) => {
       if (!it || it.id == null) continue;
       const w = mapWardrobeItem(it);
       const uidL = ((/^harvest_(\d+)_listings$/.exec(String((r && r.id) || '')) || [])[1]) || null;
-      idx[w.id] = { uid: uidL, brand: w.brand, size: w.size, createdTs: w.createdTs, id: w.id, promoted: w.promoted, views: w.views, favourites: w.favourites, title: w.title, cat: w.catalogId || null, price: w.price != null && isFinite(Number(w.price)) ? Number(w.price) : null };   // (11 nov.) `cat` : la catégorie Vinted LUE (Par catégorie)
+      idx[w.id] = { photo: typeof w.photo === 'string' ? w.photo : (w.photo && w.photo.url) || '', uid: uidL, brand: w.brand, size: w.size, createdTs: w.createdTs, id: w.id, promoted: w.promoted, views: w.views, favourites: w.favourites, title: w.title, cat: w.catalogId || null, price: w.price != null && isFinite(Number(w.price)) ? Number(w.price) : null };   // (11 nov.) `cat` : la catégorie Vinted LUE (Par catégorie)
     }
   }
   if (AUTH.user?.id !== owner) return {txn:null,items:null,dates:null};

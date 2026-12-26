@@ -998,6 +998,12 @@ html:root:root:root body [data-bilan-partage] .n-actions .n-bouton.n-action { mi
 .n-v4a-gx.is-bas { margin: 16px 0; }
 @layer vrm-ordi {
   @media (max-width: 743px) {
+    /* Une seule marge de 16 ; la période du mois se choisit DANS l'en-tête du graphique (une ligne de moins avant lui). */
+    html body .n-v4a-vue { padding-inline: 16px !important; }
+    html body .n-v4a-barre > .n-v3-pilules[data-arg-pilules="v4"] { padding-inline: 16px !important; }
+    html body .n-v4a-vue > .n-v4a-choix { position: relative !important; z-index: 3 !important; height: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; }
+    html body .n-v4a-vue > .n-v4a-choix > .n-v3-pilule { position: absolute !important; top: 11px !important; right: 98px !important; height: 44px !important; padding: 0 4px !important; background: transparent !important; border: 0 !important; font-size: 14px !important; color: var(--gx-encre) !important; }
+    html body .n-v4a-vue > .n-v4a-choix .n-v3-pilule-texte { font-size: 14px !important; font-weight: 600 !important; }
     html body .n-v3-pilules[data-arg-pilules="v4"] .n-segmente-choix { padding-inline: 9px !important; font-size: 14px !important; letter-spacing: -.01em !important; }
     html body .n-v3-pilules[data-arg-pilules="v4"] .n-segmente-choix[aria-checked="true"] { padding-inline: 21px 10px !important; }
     html body .n-v4a-vue :is(.n-v4-rep, .n-v3-liste, .n-v4a-parsite-carte), html body .n-v4a-tete2 > [data-arg-heros] { background: transparent !important; border: 1px solid var(--n-v3-bord) !important; border-radius: 10px !important; box-shadow: none !important; }

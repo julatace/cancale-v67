@@ -86,12 +86,17 @@ export function EntreePartageMois({ V, montant }) {
 }
 
 // (26 déc.) Les graphiques de chaque vue d'Argent (src/graphes/Graphes.jsx) et leur période.
-const BLOCS_ARGENT = { mois: ['cumul', 'colonnes', 'cascade', 'prix', 'chaleur', 'marque', 'site', 'compte'], annee: ['cumul', 'comparer', 'colonnes', 'calendrier', 'cascade', 'prix', 'delai', 'marque', 'site', 'compte'] };
-const BLOCS_TOUT = ['cumul', 'annees', 'comparer', 'colonnes', 'matrice', 'cascade', 'prix', 'delai', 'marque', 'site', 'compte'];
+// Quatre blocs courts, l'essentiel d'abord ; un sujet qui n'a pas de sens dans une période n'y est pas (la fin du mois, le calendrier d'une année).
+const G_ARGENT = {
+  mois: [['ventes', ['cumul', 'finMois', 'colonnes', 'prix']], ['argent', ['cascade', 'recu', 'avenir', 'meilleurs', 'margeMarque', 'margeAchat', 'vrm']], ['stock', ['stock', 'delai', 'auPlus']], ['ou', ['comptes', 'marque', 'site', 'chaleur']]],
+  annee: [['ventes', ['cumul', 'comparer', 'colonnes', 'calendrier', 'prix']], ['argent', ['cascade', 'recu', 'avenir', 'meilleurs', 'margeMarque', 'margeAchat', 'vrm']], ['stock', ['stock', 'delai', 'auPlus']], ['ou', ['comptes', 'marque', 'site', 'chaleur']]],
+  tout: [['ventes', ['cumul', 'annees', 'comparer', 'colonnes', 'matrice', 'prix']], ['argent', ['cascade', 'avenir', 'meilleurs', 'margeMarque', 'margeAchat', 'vrm']], ['stock', ['stock', 'delai', 'auPlus']], ['ou', ['comptes', 'marque', 'site', 'chaleur']]],
+};
+const BLOCS_ARGENT = Object.fromEntries(Object.entries(G_ARGENT).map(([k, G]) => [k, G.flatMap(([, L]) => L)]));
 const periodeGx = (V) => { const [a, m] = String(V.cle || '').split('-').map(Number); return V.mode === 'annee' ? { type: 'annee', annee: a } : { type: 'mois', annee: a, mois: (m || 1) - 1 }; };
 // ── DEPUIS LE DÉBUT : tout ce qu'il a vendu, depuis la première vente connue (`valeurChiffre('vendu')` sans borne, la même source). ──
 export function VueArgentTout({ gx }) {
-  return <div className="n-v4-col n-v4a-vue n-v4a-tout" data-arg-v4-vue="tout"><PorteGraphes place={1200} {...(gx || {})} blocs={BLOCS_TOUT} periode={PERIODE_TOUT}/></div>;
+  return <div className="n-v4-col n-v4a-vue n-v4a-tout" data-arg-v4-vue="tout"><PorteGraphes place={1200} {...(gx || {})} blocs={BLOCS_ARGENT.tout} groupes={G_ARGENT.tout} periode={PERIODE_TOUT}/></div>;
 }
 const PERIODE_TOUT = { type: 'tout' };
 
@@ -217,7 +222,7 @@ export function VueArgentV4({ V, montant, avant = null }) {
       {/* (26 déc., Julien : « je voudrais que des graphiques… l'argent, c'est toujours pas ouf ») LE PREMIER BLOC EST UN GRAPHIQUE : ce qu'il a
           vendu (date de vente, la source de « Vendu en … »), sa courbe contre la période d'avant ; à l'Année, les deux années côte à côte.
           Le bénéfice et sa saisie viennent ensuite ; rien n'est retiré. */}
-      {V && V.gx ? <div className="n-v4a-gx" data-arg-gx="haut"><PorteGraphes key={V.cle} place={640} {...V.gx} blocs={BLOCS_ARGENT[V.mode]} periode={periodeGx(V)}/></div> : null}
+      {V && V.gx ? <div className="n-v4a-gx" data-arg-gx="haut"><PorteGraphes key={V.cle} place={640} {...V.gx} benefice={V.heros === undefined ? undefined : { ...(V.heros || {}), ...(V.R ? { cout: V.R.cout, n: V.R.n, nCout: V.R.nCout } : {}) }} blocs={BLOCS_ARGENT[V.mode]} groupes={G_ARGENT[V.mode]} recu={V.recu ? { valeur: V.recu.valeur, partiel: V.recu.partiel, couverture: V.recu.couverture, points: V.graphe && V.graphe.points, n: V.graphe ? V.graphe.n : null } : null} periode={periodeGx(V)}/></div> : null}
       <div className="n-v4a-haut" data-arg-un-site={plusieursSites ? undefined : ''}>
         <div className="n-v4a-haut-g">
           <div className="n-v4a-tete2">

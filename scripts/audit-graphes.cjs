@@ -18,6 +18,7 @@ const MUT = {
   achat_devine: (s) => s.replace("a.eur != null && a.achat != null", "a.eur != null"),
   cumul_perd_la_fin: (s) => s.replace("T[i].ts < s) {", "T[i].ts < s - 86400000) {"),
   gagnant_a_egalite: (s) => s.replace("C[0].v > C[1].v", "C[0].v >= C[1].v"),
+  benefice_faux: (s) => s.replace("autres = vente - achat - reste;", "autres = 0;"),
   tranche_perdue: (s) => s.replace("v >= c.de && v < c.a", "v > c.de && v < c.a"),
   lot_prend_une_marque: (s) => s.replace("lot = R.length > 1 || R.some((a) => a.lot);", "lot = false;"),
   calendrier_decale: (s) => s.replace("const x = par.get(cle(l.ts)); x.c", "const x = par.get(cle(l.ts + 3600000)) || {}; x.c"),
@@ -86,6 +87,8 @@ function juger(K) {
   dit(K.ordreTailles([{ k: '42' }, { k: '37,5' }, { k: '41' }]).map((x) => x.k).join() === '37,5,41,42' && K.ordreTailles([{ k: 'L' }, { k: 'S' }]).map((x) => x.k).join() === 'S,L', 'tailles dans l’ordre');
   // 7. La cascade.
   const Ca = K.cascade(X); dit(Ca.k === 2 && Ca.n === 8 && Ca.vente === 10000 && Ca.achat === 3000 && Ca.frais === 100 && Ca.reste === 6900 && Ca.fraisInconnus === 1, 'cascade : seulement les prix d’achat reliés, « sur N » dit', Ca); dit(Ca.vente - Ca.achat - Ca.frais === Ca.reste && Ca.sur100 === 69, 'cascade : l’arithmétique tombe juste');
+  const Hb = { valeur: 349.36, base: 760, cout: 380.5, n: 33, nCout: 14 }, Eb = K.etapesBenefice(Hb); dit(Eb.reste === 34936 && Eb.vente - Eb.achat - Eb.autres === 34936, 'Argent : le graphique du bénéfice finit sur LE montant affiché', Eb);
+  dit(K.etapesBenefice({ ...Hb, valeur: null }) === null && K.etapesBenefice({ ...Hb, cout: 900 }) === null, 'Argent : pas su, ou des morceaux qui ne se recomposent pas ⇒ aucun graphique');
   // 7 bis. Ce que porte chaque vente, par identité, depuis le début.
   const vt = (tx, eur) => ({ ts: T(2023, 5, 1), eur, plateforme: 'Vinted', compte: 'a', tx });
   const Av = K.articlesDuVendu([vt('t1', 10), vt('t2', 20), vt('t3', 30), vt('t4', 40), { ts: T(2025, 1, 2), eur: 5, plateforme: 'eBay', compte: 'e', tx: 'o1' }],
@@ -106,7 +109,7 @@ function juger(K) {
   // Le mur ne montre aucun nombre sans passer par ces calculs, et la source de « Depuis le début » est celle de « Vendu ».
   const stats = fs.readFileSync(path.join(SRC, 'ecrans', 'Stats.jsx'), 'utf8'), compta = fs.readFileSync(path.join(SRC, 'ecrans', 'Compta.jsx'), 'utf8');
   if (!/venduG = !liveStats \? undefined : liveStats\.venduPasSu \? null : liveStats\.venduLignes/.test(stats)) r.rouges.push('Statistiques : le mur ne lit plus `venduLignes`');
-  if (!/const gx = \{ V: S\.vendu === undefined \? undefined/.test(compta)) r.rouges.push('Argent : les graphiques ne lisent plus les lignes de « Vendu »');
+  if (!/gx = \{ V: S\.vendu === undefined \? undefined/.test(compta)) r.rouges.push('Argent : les graphiques ne lisent plus les lignes de « Vendu »');
   let faibles = [];
   if (process.argv.includes('--prouve')) for (const m of Object.keys(MUT)) { let q; try { q = juger(await charger(m)).rouges.length; } catch (e) { q = /sans effet/.test(e.message) ? 0 : 1; if (!q) console.log(e.message); } console.log((q ? '✓ rouge' : '✗ VERT ') + ' ' + m); if (!q) faibles.push(m); }
   console.log(r.rouges.length || faibles.length ? `ROUGE (${r.rouges.length} + ${faibles.length})` : `VERT — ${r.n} contrôles`);
