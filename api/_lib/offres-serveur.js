@@ -49,8 +49,8 @@ export async function ligneServeur(owner) {
   };
   try {
     // (24 déc., D5) + `impaye_depuis` (006) : la borne des 14 jours d'un impayé, vérifiée par le serveur (`statutVivant`).
-    let x = await lire('statut,fin_periode,plan,comptes_vendeurs,impaye_depuis');
-    if (x.ko === 400) x = await lire('statut,fin_periode,plan,comptes_vendeurs');
+    let x = await lire('statut,plan,comptes_vendeurs,fin_periode,impaye_depuis');
+    if (x.ko === 400) x = await lire('statut,plan,comptes_vendeurs,fin_periode');
     if (x.ko === 400) x = await lire('statut,fin_periode');
     return 'l' in x ? x.l : undefined;
   } catch (_) { return undefined; }

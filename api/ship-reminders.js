@@ -134,7 +134,7 @@ import { comptesLbcLies, comptesVcLies } from '../src/comptesLies.js';
 import { compteEcarte } from './_lib/ventes-regle.js';
 // (9 nov., suites serveur) L'offre Solo / Pro du vendeur (la ligne `abonnements` rangée par le
 // webhook, la règle d'api/_lib/plan-regle.js) : bilans et rappel des offres au prix mini.
-import { regleDuVendeur } from './_lib/plan-vendeur.js';
+import { regleDuVendeur, moteurEbayOuvert } from './_lib/plan-vendeur.js';
 import { venteHorsPlan, venteAutreHorsPlan, droitsDuPlan } from './_lib/plan-regle.js';
 // (20 déc., offres 10/15/20) L'offre Extension n'ouvre ni compta ni statistiques : ses bilans (semaine, mois) ne partent
 // pas. Le plan est celui de la ligne `abonnements` rangée par le webhook (`regleDuVendeur`) ; pas su ⇒ rien n'est coupé.
@@ -1234,7 +1234,7 @@ const resumePurge = (r) => (!r ? null : { fait: !!r.fait, candidats: r.candidats
 async function traiterVendeur() {
   const [relu, transp] = await Promise.all([relireEbayDuVendeur(), lireTransporteursDuVendeur()]);
   // (28 nov., lot ebay-crm) Messages et évaluations automatiques eBay (éteints par défaut), APRÈS la relecture des commandes.
-  const crmEbay = relu && relu.fait ? await passerCrmVendeur(proprietaireCourant() || '').catch(() => ({ fait: false, raison: 'erreur' })) : { fait: false, raison: 'pas-relu' };
+  const crmEbay = relu && relu.fait && (await moteurEbayOuvert(proprietaireCourant() || '', 'crmpasser')) ? await passerCrmVendeur(proprietaireCourant() || '').catch(() => ({ fait: false, raison: 'erreur' })) : { fait: false, raison: 'pas-relu' };
   // Un échec du bilan du mois n'empêche aucun rappel (et inversement).
   let bilanMois = null;
   const sansCompta = await comptaFermee();
@@ -2120,7 +2120,7 @@ async function traiterVendeurSoir() {
   // Le soir : lire et notifier les changements, puis le rappel du soir.
   const [relu, transp] = await Promise.all([relireEbayDuVendeur(), lireTransporteursDuVendeur()]);
   // (28 nov., lot ebay-crm) Messages et évaluations automatiques eBay (éteints par défaut), APRÈS la relecture des commandes.
-  const crmEbay = relu && relu.fait ? await passerCrmVendeur(proprietaireCourant() || '').catch(() => ({ fait: false, raison: 'erreur' })) : { fait: false, raison: 'pas-relu' };
+  const crmEbay = relu && relu.fait && (await moteurEbayOuvert(proprietaireCourant() || '', 'crmpasser')) ? await passerCrmVendeur(proprietaireCourant() || '').catch(() => ({ fait: false, raison: 'erreur' })) : { fait: false, raison: 'pas-relu' };
   const out = await rappelDuSoir();
   const rappels = await rappelsPersoSur();
   // (15 nov., lot retour-parfait) « Retour à déposer avant demain 10 h » (la limite LUE est demain), déposé/livré lus chez le transporteur.
@@ -2604,7 +2604,9 @@ async function passageDuCron(req, res, moment, bailEtat) {
       if (!cl) { res.status(503).json({ ok: false, moment: 'ebayauto', raison: cl === null ? 'base injoignable' : 'cloisonnement-requis' }); return; }
       r = await passageAutomatismesEbay({
         lire: fetchPaginated, lireDonnee: lireDonneeEbay, modifierDonnee: modifierDonneeEbay, lireReglageVendeur: lireReglageEbay, accessToken: jetonEbayVendeur,
-        lireComptes: lireComptesEbay, comptesActifs, lireProjection: lireProjectionEbay, acces: accesVendeur, exclus: [PROPRIETAIRE_NEUTRE], maintenant: Date.now(), budgetMs: 100000,
+        lireComptes: lireComptesEbay, comptesActifs, lireProjection: lireProjectionEbay, exclus: [PROPRIETAIRE_NEUTRE], maintenant: Date.now(), budgetMs: 100000,
+        // (26 déc., acces-matrice) l'accès ET l'offre : un moteur eBay hors de SON offre (autre site, 9,99 €) ne tourne plus.
+        acces: async (o) => ((await accesVendeur(o)) === false ? false : moteurEbayOuvert(o, 'autoregler')),
         // (23 déc., ext. 5.791) ce que le moteur a fait SEUL, dit au vendeur (une notification par passage, chaque geste une fois).
         notifierGestes: (o, journal) => contexteVendeur.run({ owner: o }, () => notifierGestesEbay(journal)),
       });
