@@ -39,6 +39,8 @@ async function controles(mut = {}) {
     ok(q.n === 2 && q.prets.find((x) => x.tx === '9004').compte === false, 'A7 l’e-mail de CE n° nomme l’article : lui d’abord');
     q = M.pretsVinted({ achats: L3, orphelins: [{ uid: 'A', lieu: '', nom: 'Pull' }], maintenant: NOW });
     ok(q.n === 2 && !q.prets.some((x) => x.dejaVu), 'A8 deux achats du même nom : aucun n’est désigné'); }
+  { const p = M.propositionsUniques([['c1', ['1']], ['c2', ['2']], ['c3', ['2']], ['c4', ['3', '4']], ['c5', null]]);
+    ok(p.size === 1 && p.get('c1') === '1', 'P1 un même achat possible sur deux colis n’est proposé sur aucun ; plusieurs possibles : aucune proposition'); }
   ok(M.ageLecture(NOW - 3 * J, NOW) === 3 && M.ageLecture(NOW - 5 * 3600000, NOW) == null && M.ageLecture(null, NOW) == null, 'A5 lecture de plus de 24 h ⇒ son âge ; moins, ou pas su ⇒ rien');
   // L'onglet d'Achats : le même nombre, chaque achat une fois.
   const O = await charger(ONG, mut[ONG]);
@@ -67,7 +69,7 @@ async function controles(mut = {}) {
   let rates = 0;
   if (process.argv.includes('--mutation')) for (const [nom, m] of Object.entries({
     'doublon de transaction': { [REGLE]: ["if (!tx || vus.has(tx)) continue;", 'if (!tx) continue;'] }, 'retiré revient': { [REGLE]: ['(finis && finis.has(tx)) || ', ''] }, 'carte et ligne': { [REGLE]: [' || (montres && montres.has(tx))', ''] },
-    'double compté': { [REGLE]: [' retirer(o.uid ?', ' (() => {})(o.uid ?'], }, 'même rue ignorée': { [REGLE]: ['ici.length ? ici[ici.length - 1] : ', ''] }, '20 jours': { [REGLE]: ['if (fin != null && maintenant > fin)', 'if (false)'] }, 'onglet sans les prêts': { [ONG]: ['comptes.length + pretsComptes', 'comptes.length'] },
+    'double compté': { [REGLE]: [' retirer(o.uid ?', ' (() => {})(o.uid ?'], }, 'même rue ignorée': { [REGLE]: ['ici.length ? ici[ici.length - 1] : ', ''] }, 'même achat proposé deux fois': { [REGLE]: ['n.get(l[0]) === 1', 'true'] }, '20 jours': { [REGLE]: ['if (fin != null && maintenant > fin)', 'if (false)'] }, 'onglet sans les prêts': { [ONG]: ['comptes.length + pretsComptes', 'comptes.length'] },
     'douteux en route': { [ONG]: ['&& !douteux(t));', ');'] }, 'widget sans fin': { [RET]: ['if (Number(c[8]) > 0 && maintenant > Number(c[8]))', 'if (false)'] }, 'total sans les prêts': { compta: ['+ prets21.n }', '}'] } })) {
     const k = await controles(m); if (!k.length) rates++; console.log((k.length ? '  ✅ rouge : ' : '  ❌ PASSE : ') + nom); }
   process.exit(ko.length || rates ? 1 : 0);

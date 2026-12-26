@@ -253,6 +253,9 @@ export default {
   "atel.h.demain": "Closed · opens tomorrow {h}",
   "atel.h.jour": "Closed · opens {j} {h}",
   "atel.jour.le": "Last day {date}",
+  "atel.oui": "Yes",
+  "atel.autre": "Other",
+  "atel.relie": "Purchase linked",
   "atel.cestLui": "Is it this purchase?",
   "atel.carte.agrandir": "Enlarge the map",
   "atel.carte.reduire": "Shrink the map",
@@ -287,5 +290,4 @@ export default {
   "atel.couverturePq": "The point shows as soon as Vinted gives it to the extension. Open the order on vinted.fr to read it right away.",
   "atel.prets.code": "Code in Vinted",
   "atel.prets.peutEtre": "May already be above",
-  "atel.prets.lu": {"one": "Per Vinted, {n} day ago", "other": "Per Vinted, {n} days ago"},
 };

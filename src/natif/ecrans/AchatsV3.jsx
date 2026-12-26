@@ -36,7 +36,7 @@ import { FiltresTuilesAchats, ToucheFiltresAchats, useFiltresAchats } from '../.
 import { nFiltresActifs } from '../../achats/filtresAchats.js';
 import { mentionRecu } from '../../mentor/mention.js';   // (15 déc., mentor) « Pas de reçu » sur la ligne
 import { IcItineraire, CarteAchat, CarteColis, LogoColis, EntetePoint, CarteEnRoute, PlusDuPoint, GroupePoint, GroupesPrets, Couverture, AttenteCartes, moisEnMots } from './AchatsTel.jsx';   // (26 déc.) les cartes du téléphone
-import { memeNom, rueDuLieu } from '../../colis/pretsVinted.js';
+import { memeNom, rueDuLieu, propositionsUniques } from '../../colis/pretsVinted.js';
 import { repereDepuisPointsVinted } from '../../relaisColis.js';
 import VoirEmailColis, { ID_EMAIL_RECU } from '../../VoirEmailColis.jsx';
 import { groupesArrivee, couperGroupes, couverturePoints } from '../../achats/arriveeAchat.js';
@@ -167,7 +167,7 @@ export function candidatsAuPoint(c, prets) {
 }
 // Une rangée « à retirer » : la vignette (l'achat relié par identité, sinon le logo du transporteur), le titre, « Jusqu'au … » (la
 // date LUE sur SA ligne), le code en plaque. Toute la rangée ouvre le comptoir des codes (le QR en grand, « Retiré »).
-function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = null, entetes = null, prets = null, onFiche = null }) {
+function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = null, entetes = null, prets = null, onFiche = null, propose = null }) {
   const [qrKo, setQrKo] = React.useState(false);
   // (9 déc., validé par Julien) « À retirer » au téléphone : glisser à gauche ⇒ « Retiré » (le geste du comptoir, la même règle :
   // seulement un colis compté).
@@ -299,11 +299,10 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
     const mail = c.x && c.x.src && c.x.src.t && c.x.src.t.emailRecu;
     const mailLu = !code && !qrBouton && !!entetes && !!mail && ID_EMAIL_RECU.test(String(mail));
     const qrVu = c.qr && !qrKo;
-    // Un SEUL achat possible : sa photo est montrée comme une question, jamais comme la réponse.
-    const propose = !photo && boutonRelier && candidats.length === 1 ? (prets || []).find((t) => String(t.ligne.cle) === candidats[0]) : null;
+    // UN SEUL achat possible (`propose`, propositionsUniques) : sa photo assombrie et la QUESTION, jamais posés comme la réponse.
     const relierIci = (e) => { e.stopPropagation(); if (!demanderRelierColis({ suivi: suiviC, transporteur: transp, nom: titre, candidats }) && onOuvrir) onOuvrir(); };
     const gauche = photo ? <span className="apt-photo" aria-hidden="true">{image}</span>
-      : propose && propose.photo && Photo ? <button type="button" className="apt-propose" data-av-relier-colis={suiviC} data-av-relier-candidats={candidats.join(',')} data-av-relier-propose="" onClick={relierIci}><span className="apt-photo" aria-hidden="true">{Photo(propose.photo)}</span><b>{tr('atel.cestLui')}</b></button> : null;
+: propose && propose.photo && Photo ? <span className="apt-photo apt-propose" aria-hidden="true">{Photo(propose.photo)}</span> : null;
     const marque = pastille ? <span className={'apt-pastille' + (dateLue && ech.jours <= 1 ? ' est-presse' : '')} data-av-arrive={arrT.source}>{pastille}</span> : null;
     const morceaux = code ? (/\s/.test(code) ? code.split(/\s+/) : code.length > 6 ? code.match(/.{1,4}/g) : [code]) : [];
     const droite = qrVu ? <button type="button" className={'apt-montrer est-qr' + (code ? ' et-code' : '')} data-av-qr="" data-av-qr-afficher={code ? undefined : ''} aria-label={tr('r23.afficherQr') + ' · ' + titre} onClick={onOuvrir || undefined}>
@@ -315,10 +314,14 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
     return <CarteColis classe="apt-retrait av3-carte-retrait" photo={gauche} logo={transp && nomT ? <LogoColis cle={transp} nom={nomT} attrs={{ 'data-av-logo': transp }}/> : null} pastille={marque} droite={droite}
       attrs={{ 'data-av-rangee': c.cle, 'data-av-rangee-code': c.code || '', 'data-av-rangee-tx': c.tx || '', 'data-av-compte': c.compte ? '1' : '0', 'data-av-photo': photo ? String(photo) : '', 'data-av-date': c.compte && c.limite ? String(c.limite) : undefined,
         'data-av-pas-lu': l || c.contenuLu ? undefined : '', 'data-av-verif-colis': c.compte ? undefined : c.cle, 'data-av-verif-raison': raison || undefined, 'data-av-num': num || undefined }}
-      titre={<>{neuf}<span data-av-titre="">{titreT}</span></>} onToucher={onFiche || onOuvrir || null} vendeur={l && l.vendeur}
+      titre={<>{neuf}<span data-av-titre="">{propose && !(cont && cont.etat === 'relie') ? (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('av.sansTitre')) : titreT}</span></>} onToucher={onFiche || onOuvrir || null} vendeur={l && l.vendeur}
       prix={prix || num ? <span className="apt-prix">{prix ? <b>{prix}</b> : null}{num ? <span>N°{num}</span> : null}</span> : null}
       meta={l && (l.compte || quandA) ? <>{l.compte ? <span className="n-tt-article-qui"><AvatarRangee t={l}/><span className="n-tt-article-qui-nom">{l.compte}</span></span> : null}{quandA ? <time className="n-tt-quand">{quandA}</time> : null}</> : null}
       plus={<>{sousT ? <span className="apt-sous">{sousT}</span> : null}{ligneReach}
+        {propose ? <div className="apt-question" data-av-relier-colis={suiviC} data-av-relier-propose={String(propose.ligne.cle)}>
+          <b>{tr('atel.cestLui')}</b><span>{[propose.titre, propose.prix].filter(Boolean).join(' · ')}</span>
+          <span className="apt-reponses"><button type="button" className="sb-touche apt-touche" data-av-propose-oui="" onClick={() => { demanderRelierColis({ suivi: suiviC, transporteur: transp, nom: titre, candidats: [String(propose.ligne.cle)], oui: String(propose.ligne.cle) }); }}>{tr('atel.oui')}</button>
+            <button type="button" className="sb-touche apt-touche" data-av-propose-autre="" onClick={() => { demanderRelierColis({ suivi: suiviC, transporteur: transp, nom: titre, candidats: (prets || []).map((t) => String(t.ligne.cle)) }); }}>{tr('atel.autre')}</button></span></div> : null}
         {boutonRelier && !propose ? <button type="button" className="sb-touche apt-touche apt-relier" data-av-relier-colis={suiviC} data-av-relier-candidats={candidats.join(',')} onClick={relierIci}>{tr('r23.relier')}</button> : null}</>}
       bas={dateLue || dateEst || finT ? <>{dateLue ? <span className="apt-dernier" data-av-limite-texte="lue">{tr('atel.jour.le', { date: jourSemaine(jourLim) })}</span> : dateEst ? <span className="apt-dernier" data-av-limite-texte="estimee">{texteDate}</span> : null}{finT}</> : null}/>;
   }
@@ -490,7 +493,12 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   }) : [];
   const verif = vintedVu ? (P.verif || []) : [];
   const auPoint = trier((O.auPoint || []).filter(trouve));
-  const prets = trier((O.prets || []).filter((t) => trouve(t) && !(t.ligne.pretVinted && t.ligne.pretVinted.dejaVu)));   // celui qu'un colis du dessus propose déjà (« C'est cet achat ? ») n'est pas redit
+  // Les propositions, calculées une fois pour tous les colis non reliés : jamais le même achat sur deux colis.
+  const nonRelies = (P.retirer || []).filter((c) => c && c.compte && !c.tx && !c.txLie && c.x && c.x.suiviColis && !(Array.isArray(c.x.relier) && c.x.relier.length > 1) && !['relie', 'autre-site', 'retour'].includes((c.x.contenu || {}).etat));
+  const possibles = nonRelies.map((c) => [c.cle, candidatsAuPoint(c, O.prets)]);
+  const proposes = propositionsUniques(possibles), offerts = new Set(proposes.values());
+  const proposeDe = (c) => (proposes.has(c.cle) ? (O.prets || []).find((t) => String(t.ligne.cle) === proposes.get(c.cle)) || null : null);
+  const prets = trier((O.prets || []).filter((t) => trouve(t) && !offerts.has(String(t.ligne.cle))));   // celui qu'un colis du dessus propose n'est pas redit
   const retires = (O.retires || []).filter(trouve);   // le plus récent d'abord : la règle les a rangés
   const enRoute = trier((O.route || []).filter((t) => t.cat === 'route' && trouve(t)));
   const payes = trier((O.route || []).filter((t) => t.cat !== 'route' && trouve(t)));
@@ -580,7 +588,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
           </React.Fragment>)}
           {seuls.length ? <div className="av3-cartes" role="list">{seuls.map(carte1)}</div> : null}
         </div>; })() : <div className={'apt-rail' + (lc.length === 1 ? ' apt-rail-seul' : '')} role="list" data-av3-liste="retirer" data-noswipe="1">
-        {lc.map((c) => <RangeeCode key={c.cle} c={c} l={ligneDe(c)} Photo={Photo} nomTransp={nomTransp} onOuvrir={() => ouvrirGuichet(c)} retirer={retirer} entetes={entetesEmail} prets={O.prets} onFiche={ficheDe(c)}/>)}
+        {lc.map((c) => <RangeeCode key={c.cle} c={c} l={ligneDe(c)} Photo={Photo} nomTransp={nomTransp} onOuvrir={() => ouvrirGuichet(c)} retirer={retirer} entetes={entetesEmail} prets={O.prets} propose={proposeDe(c)} onFiche={ficheDe(c)}/>)}
       </div>}
     </div>
   ); });

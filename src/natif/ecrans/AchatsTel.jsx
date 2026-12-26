@@ -172,8 +172,9 @@ export function CarteAchat({ t, Photo, onToucher, attrs = {}, titre, mode = '', 
 export const EntetePoint = ({ logo, nom, etiquette = null, gestes = null, attrs = {}, children = null }) => (
   <header className="apt-point-tete" {...attrs}>
     <span className="apt-pied-logo" aria-hidden="true">{logo}</span>
-    <span className="apt-pied-texte"><span className="apt-point-nom">{nom}{etiquette}</span>{children}</span>
+    <span className="apt-point-nom">{nom}{etiquette}</span>
     <span className="apt-point-gestes">{gestes}</span>
+    {children ? <span className="apt-point-sous">{children}</span> : null}
   </header>);
 
 // LE POINT où arrivent plusieurs achats : dit une fois (nom, rue, ville, « Itinéraire »), puis ses achats.
@@ -211,7 +212,6 @@ export function GroupesPrets({ liste, Photo, titreDe, avatarDe, arriveDe, plusie
       bas={onRetire ? <button type="button" className="sb-touche apt-touche" data-av-pret-retire={t.cle} aria-label={tr('retraits.g.retire') + ' · ' + (t.titre || '')} onClick={() => onRetire(l)}><IconeV3 nom="coche" taille={15}/><span>{tr('retraits.g.retire')}</span></button> : null}/>; };
   return (
     <div className="apt-liste apt-prets" data-av-prets={String(n)} data-av-prets-doubles={String(liste.length - n)} data-av-prets-age={age == null ? '' : String(age)}>
-      {age != null ? <p className="apt-prets-note">{tr('atel.prets.lu', { n: age })}</p> : null}
       {groupesArrivee(liste).map((g) => <GroupePoint key={g.cle} g={{ ...g, n: g.l.length, arrive: true }}>{g.l.map(carte)}</GroupePoint>)}
     </div>
   );

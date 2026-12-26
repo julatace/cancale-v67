@@ -9089,9 +9089,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (16 nov., lot scan-achat) « Colis inconnu · Relier à un achat » depuis le scanner : la PREMIÈRE instance d'Achats
   // (Comptabilite des achats) qui a ses achats lus prend la demande — une seule feuille. Rien n'est relié sans SON clic.
   const relierPeut = (colisDans === 'achats' || curSub === 'achats') && Array.isArray(buys.items);
+  const relierOuiRef = useRef(null);   // (26 déc.) « Oui » sur la proposition d'une carte à retirer
   const relierPeutRef = useRef(false); relierPeutRef.current = relierPeut;
   useEffect(() => {
-    const f = (ev) => { const d = ev && ev.detail; if (!d || d.pris || !relierPeutRef.current || !d.suivi) return; d.pris = true; setRelierEtat({ q: '', envoi: '', msg: '' }); setRelierColis({ suivi: d.suivi, transporteur: d.transporteur || '', nom: d.nom || '', depuis: d.candidats ? 'retrait' : 'scan', candidats: d.candidats || null }); };
+    const f = (ev) => { const d = ev && ev.detail; if (!d || d.pris || !relierPeutRef.current || !d.suivi) return; d.pris = true; if (d.oui && relierOuiRef.current && relierOuiRef.current(d)) return; setRelierEtat({ q: '', envoi: '', msg: '' }); setRelierColis({ suivi: d.suivi, transporteur: d.transporteur || '', nom: d.nom || '', depuis: d.candidats ? 'retrait' : 'scan', candidats: d.candidats || null }); };
     window.addEventListener(EV_RELIER_COLIS, f); return () => window.removeEventListener(EV_RELIER_COLIS, f);
   }, []);
   useEffect(() => { if (!relierPeut || !DEMANDE_RELIER.d || Date.now() - DEMANDE_RELIER.at > 60000) return; const d = DEMANDE_RELIER.d; DEMANDE_RELIER.d = null; setRelierEtat({ q: '', envoi: '', msg: '' }); setRelierColis({ suivi: d.suivi, transporteur: d.transporteur || '', nom: d.nom || '', depuis: 'scan' }); }, [relierPeut]);
@@ -9285,6 +9286,20 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // « Réessayer » (e-mails de suivi) touché sous Colis → « À retirer » (les outils) : la
   // liste par point relit aussi (sinon elle garderait « pas lu »).
   useEffect(() => { const f = () => { if (cache()) return; if (curSub === 'bordereaux') lireSuivis({ force: true }); }; window.addEventListener('vrm:suivis-relire', f); return () => window.removeEventListener('vrm:suivis-relire', f); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // (26 déc., Julien) « C'est cet achat ? · Oui » : le lien se pose d'un toucher (la même écriture que la feuille, src/relierColis.js), se voit tout
+  // de suite, et « Annuler » le défait. Seulement un achat à lui, par son n° de transaction, parmi ceux proposés.
+  relierOuiRef.current = (d) => {
+    const o = (Array.isArray(buys.items) && !buys.error ? buys.items : []).find((x) => String(x.transaction_id) === d.oui);
+    const e = o && (!Array.isArray(d.candidats) || d.candidats.includes(d.oui)) ? ecritureRelierColis({ suivi: d.suivi, transporteur: d.transporteur, depuis: 'retrait' }, o) : null;
+    if (!e) return false;
+    const avant = (Array.isArray(suivisManuels) ? suivisManuels : []).find((m) => m.id === e.id) || null;
+    const pose = (sens) => setSuivisManuels((l) => { if (!Array.isArray(l)) return l; const L = l.filter((m) => m.id !== e.id);
+      return sens === 'avant' ? (avant ? [avant, ...L] : L) : [{ id: e.id, suivi: e.patch.suivi, transporteur: e.patch.transporteur, cp: (avant && avant.cp) || '', tx: e.patch.tx, uid: e.patch.uid || '', at: (avant && avant.at) || new Date().toISOString() }, ...L]; });
+    _gestes.lancer({ texte: tr('atel.relie'), cles: ['relier:' + e.id], vue: pose,
+      ecrire: async (sens) => { const r = await ecrireSuiviManuel(e.id, sens === 'avant' ? { ...e.patch, tx: (avant && avant.tx) || null, uid: (avant && avant.uid) || null } : e.patch);
+        if (r.ok) { try { window.dispatchEvent(new Event('vrm:suivis-manuels')); } catch (_) {} } return r.ok ? { ok: true } : { ok: false, definitif: true, raison: r.msg }; } });
+    return true;
+  };
   const relireSuivisManuelsPartout = async () => { await relireSuivisManuels(); try { window.dispatchEvent(new Event('vrm:suivis-manuels')); } catch (_) {} };
   useEffect(() => { const f = () => { if (cache()) return; if (curSub === 'bordereaux' || curSub === 'achats') relireSuivisManuels(); }; window.addEventListener('vrm:suivis-manuels', f); return () => window.removeEventListener('vrm:suivis-manuels', f); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Lue au montage, et RELUE quand l'extension prévient qu'un code vient d'être

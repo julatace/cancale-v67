@@ -12,6 +12,8 @@
 //      Un colis en cache au plus un : on compte `achats − colis non reliés` du même compte (compte pas su : retiré du total), et l'écran
 //      dit combien sont peut-être déjà au-dessus. Aucun achat n'est désigné comme étant ce colis. Lequel n'est pas compté deux fois : d'abord
 //      celui que l'e-mail de CE n° nomme, puis un achat arrivé à la MÊME rue (lue des deux côtés), sinon le plus ancien.
+//   LE COMPTE, en une phrase : « À retirer » = les colis à n° (cartes) + les achats que Vinted dit prêts, MOINS un achat par colis qu'aucune
+//      identité ne relie. Chaque colis est donc compté une fois au plus ; il peut en manquer si un colis non relié n'est aucun de ces achats.
 // ════════════════════════════════════════════════════════════════════════════
 export const JOURS_MAX = 20, JOURS_TRANSPORT = 10, LECTURE_FRAICHE_MS = 24 * 3600000;
 const J = 86400000;
@@ -58,3 +60,11 @@ export function pretsVinted({ achats = [], finis = null, montres = null, orpheli
 }
 // L'âge de la lecture à dire en tête du groupe : null si elle a moins de 24 h (ou n'est pas sue), sinon le nombre de jours (≥ 1).
 export const ageLecture = (luMs, maintenant = Date.now()) => (pos(luMs) && maintenant - luMs > LECTURE_FRAICHE_MS ? Math.max(1, Math.round((maintenant - luMs) / J)) : null);
+
+// LES PROPOSITIONS (« C'est cet achat ? ») : colis (clé) → le SEUL achat possible, ou rien. `parColis` : [[clé, [tx…]]]. Un achat proposé sur un
+// colis ne l'est sur aucun autre : possible sur deux colis à la fois ⇒ proposé sur aucun (« Relier » reste, SON choix).
+export function propositionsUniques(parColis) {
+  const seuls = (parColis || []).filter(([, l]) => Array.isArray(l) && l.length === 1), n = new Map();
+  for (const [, l] of seuls) n.set(l[0], (n.get(l[0]) || 0) + 1);
+  return new Map(seuls.filter(([, l]) => n.get(l[0]) === 1).map(([k, l]) => [k, l[0]]));
+}
