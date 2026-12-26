@@ -40,6 +40,7 @@ const srv = http.createServer((q, r) => {
 const vignette = (graine) => {
   let h = 0; for (const c of String(graine)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   const teinte = h % 360;
+  if (process.env.VIGNETTES_V4 === '1') return `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect width="400" height="400" fill="hsl(${teinte},14%,22%)"/><path d="M70 250 C90 200 140 190 170 170 L210 150 C230 175 260 185 300 190 C330 195 345 215 340 245 L340 262 L70 262 Z" fill="hsl(${teinte},34%,${58 + (h % 14)}%)"/></svg>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect width="400" height="400" fill="hsl(${teinte},28%,88%)"/><path d="M70 250 C90 200 140 190 170 170 L210 150 C230 175 260 185 300 190 C330 195 345 215 340 245 L340 262 L70 262 Z" fill="hsl(${teinte},35%,${35 + (h % 30)}%)"/><rect x="70" y="262" width="270" height="16" rx="6" fill="#f4f4f4"/></svg>`;
 };
 
@@ -61,9 +62,10 @@ function base({ neuve = false } = {}) {
 
 async function ouvrir(nav, { W, sombre, b, url = '/?tab=journee', session = true }) {
   const tel = W < 600;
-  const ctx = await nav.newContext({ ...(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1512, height: 950 } }), colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
+  const ctx = await nav.newContext({ serviceWorkers: 'block', ...(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1512, height: 950 } }), colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
   const pg = await ctx.newPage();
   const erreurs = [];
+  if(process.env.RESEAU) pg.on('requestfailed',(q)=>console.log('RATÉ',q.url().slice(0,140),q.failure()&&q.failure().errorText));
   pg.on('pageerror', (e) => erreurs.push(String(e.message || e).slice(0, 200)));
   await pg.addInitScript(([s, sombre, session]) => {
     try {
@@ -81,6 +83,7 @@ async function ouvrir(nav, { W, sombre, b, url = '/?tab=journee', session = true
   // Garde réseau : rien ne sort. Les photos Vinted deviennent des vignettes inventées.
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => {
     const u = r.request().url();
+    if (process.env.RESEAU) console.log('ext', u.slice(0,120));
     if (/vinted\.net|vinted\.fr\/.*\.(jpe?g|png|webp)/i.test(u) || r.request().resourceType() === 'image') return r.fulfill({ status: 200, contentType: 'image/svg+xml', body: vignette(u) });
     if (/\/auth\/v1\/settings/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ external: { email: true, google: true, discord: true } }) });
     if (/\/auth\/v1\//.test(u)) return session ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: SESSION.access_token, refresh_token: 'r', expires_in: 3600, user: SESSION.user }) }) : r.fulfill({ status: 401, contentType: 'application/json', body: '{}' });
@@ -159,7 +162,7 @@ const ECRANS = [
  const [,,dos,...L]=process.argv; fs.mkdirSync(dos,{recursive:true}); const W=Number(process.env.W)||390,H=Number(process.env.H)||1400;
  const file=[...L]; const N=Number(process.env.PAR)||2;
  await Promise.all(Array.from({length:N},async()=>{ while(file.length){ const x=file.shift(); const i=x.indexOf('='); const nom=x.slice(0,i); const [url,...etapes]=x.slice(i+1).split('~');
-  try{ const b=base(); b.main[0].data.vrm_bilan_annee_vu={at:'2026-12-20T10:00:00.000Z'}; b.main[0].data.vrm_plateformes_affichees={sites:['vinted','ebay'],at:'2026-11-01T10:00:00.000Z'}; if(process.env.PREP) eval(process.env.PREP);
+  try{ const b=base(); if(process.env.DEMO){ const d=require('../_base-demo-v4.cjs').fabriquerDemo(); Object.assign(d.main[0].data,Object.fromEntries(Object.entries(b.main[0].data).filter(([k])=>/^vrm_(bienvenue|visite|je_vends|configuration|parcours)/.test(k)))); const app=b.rows.find(r=>/^ext_appareil/.test(r.id)); b.main=d.main; b.rows=[...d.rows,app]; b.accounts=d.accounts; } b.main[0].data.vrm_bilan_annee_vu={at:'2026-12-20T10:00:00.000Z'}; b.main[0].data.vrm_plateformes_affichees={sites:['vinted','ebay'],at:'2026-11-01T10:00:00.000Z'}; if(process.env.PREP) eval(process.env.PREP);
    const o=await ouvrir(nav,{W,sombre:!process.env.CLAIR,b,url}); const pg=o.pg; await pg.setViewportSize({width:W,height:H}); await pg.waitForSelector('.vrm-main',{timeout:90000}).catch(()=>console.log(nom,'pas de main')); await pg.waitForTimeout(2000); await pg.waitForFunction(()=>{ const m=document.querySelector('.vrm-main'); return m&&![...m.querySelectorAll('.vrm-sq-barre,.n-os,[data-attente="cours"]')].some(e=>e.getClientRects().length); },{timeout:60000,polling:500}).catch(()=>console.log(nom,'encore des formes')); await pg.waitForTimeout(Number(process.env.ATT)||5000); await cliquerTexte(pg,/^Passer/); await pg.waitForTimeout(500);
    if(process.env.CSS){ await pg.addStyleTag({path:process.env.CSS}); await pg.waitForTimeout(500);}
    await pg.evaluate(()=>{ window.T=(s,n=0)=>{const re=new RegExp(s,'i'); const l=[...document.querySelectorAll('button,a,[role=button],[role=tab],[role=radio],[role=menuitem],summary')].filter(e=>e.getClientRects().length&&re.test((e.innerText||'').trim()+' | '+(e.getAttribute('aria-label')||''))); if(!l[n]) throw new Error('introuvable '+s); l[n].click(); return l.length;}; window.Q=(s,n=0)=>{const l=[...document.querySelectorAll(s)].filter(e=>e.getClientRects().length); if(!l[n]) throw new Error('introuvable '+s); l[n].click();}; });
