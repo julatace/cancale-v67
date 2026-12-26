@@ -22,7 +22,7 @@ export default {
   "lan.email.demande": "Richiesta di annullamento ricevuta il {date}",
   "lan.email.sansArticle": "articolo non indicato",
   "lan.email.peutEtre": "Forse: {titre}",
-  "lan.vieilles.ligne": "Vendite di {nom} non rilette da {n} g",
+  "lan.vieilles.ligne": "Vendite lette {n} g fa · {nom}",
   "lan.vieilles.titre": "Vendite non rilette",
   "lan.vieilles.texte": "{nom}: vendite lette il {date}, {n} giorni fa.",
   "lan.vieilles.pourquoi": "I totali contano le vendite di questo account com’erano a quella data: un annullamento successivo non c’è ancora.",

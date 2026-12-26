@@ -990,3 +990,9 @@ html:root:root:root body [data-bilan-partage] .n-actions .n-bouton.n-action { mi
     :root:root body .n-dg-periode-nom { font-size: 26px !important; line-height: 32px !important; }
   }
 }
+
+/* (26 déc., capture iPhone de Julien) « Année » portait DEUX points : la diode de l'ordinateur (ordi-sobre.css) et celle de la pilule choisie. Au
+   téléphone, une seule : celle de la pilule. */
+@media (max-width: 767px) {
+  html:root:root:root:root:root:root:root:root:root:root body :is([data-arg-nav-large], [data-arg-pilules]) :is(.n-v3-pilule, .n-contour, .n-segmente-choix):is(.is-actif, [aria-pressed="true"], [aria-checked="true"])::before { display: none !important; content: none !important; }
+}
