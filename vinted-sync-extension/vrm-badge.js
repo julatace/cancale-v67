@@ -3033,6 +3033,15 @@ function vrmVerifVisible(sel) {
   .vx6:not([data-tel10]) [data-auto-groupe-page] .volet5 .champ6 > :is(textarea, select), .vx6:not([data-tel10]) [data-par-sous] .champ6 > textarea { max-width: none !important; width: 100% !important; }
   .vx6:not([data-tel10]) [data-par-sous] .champ6 .cd6-l, .vx6:not([data-tel10]) [data-par-sous] .champ6 > div:has(input[type="range"]) { max-width: none !important; }
 }
+  /* La surbrillance « Nouveau » lumineuse, la même que l'app (Julien, 24 et 26 déc.) ; le compteur d'onglet en rouge, comme l'app. */
+  .vx6 { --nv9: #6ED6D6; }
+  :host([data-theme="clair"]) .vx6 { --nv9: #0D6A6B; }
+  @media (prefers-color-scheme: light) { :host([data-theme="auto"]) .vx6 { --nv9: #0D6A6B; } }
+  .vx6.vx6.vx6.vx6 li[data-nouveau], .vx6.vx6.vx6.vx6 .offre6[data-nouveau] { background: linear-gradient(color-mix(in srgb, var(--nv9) 12%, transparent), color-mix(in srgb, var(--nv9) 12%, transparent)) !important; box-shadow: inset 3px 0 0 var(--nv9), inset 16px 0 18px -14px color-mix(in srgb, var(--nv9) 55%, transparent) !important; }
+  .vx6.vx6.vx6.vx6 li[data-nouveau] > :first-child { background: transparent !important; box-shadow: none !important; }
+  .vx6 .nv8 { background: var(--nv9) !important; color: var(--n-fond) !important; border-radius: 999px !important; box-shadow: 0 0 10px 1px color-mix(in srgb, var(--nv9) 55%, transparent) !important; }
+  .vx6 .nv8::before { content: none !important; }
+  .vx6 .nv8n { background: #FF3B30 !important; color: #FFFFFF !important; }
   /* Une page de réglage : des groupes encadrés, des lignes entières à toucher. */
   .par5[data-par-sous] { padding: 0 8px !important; }
   [data-par-sous] .grp5 { display: flex !important; flex-direction: column !important; margin: 0 0 14px !important; padding: 0 16px !important; border: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; border-radius: 14px !important; background: transparent !important; overflow: hidden !important; }

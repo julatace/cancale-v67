@@ -139,5 +139,13 @@
     .vrm-main :is(.n-vt-segment .n-segmente-choix, .vrm-argent-nav .vrm-seg-btn) { min-height: 38px !important; height: 38px !important; }
     .vrm-main .n-tt-tri { min-height: 34px !important; height: 34px !important; }
   }
+
+  /* La surbrillance « Nouveau » LUMINEUSE (Julien, 24 déc. ; redit le 26 déc. : « ça doit rester ») : cette couche rend les tableaux et les
+     cartes transparents, elle remet donc elle-même la lumière, avec les jetons de src/vu/nouveaute.css — une seule recette. */
+  html:root:root:root body :is([data-vrm-nouveau="1"], [data-vrm-nouveau="fort"]):not(tr) { background-image: linear-gradient(var(--vrm-nouveau-fond-hote), var(--vrm-nouveau-fond-hote)) !important; box-shadow: var(--vrm-nouveau-ombre-hote) !important; }
+  html:root:root:root body tr:is([data-vrm-nouveau="1"], [data-vrm-nouveau="fort"]) > td { background-image: linear-gradient(var(--vrm-nouveau-fond-hote), var(--vrm-nouveau-fond-hote)) !important; }
+  html:root:root:root body tr:is([data-vrm-nouveau="1"], [data-vrm-nouveau="fort"]) > td:first-child { position: relative !important; box-shadow: inset 16px 0 18px -14px color-mix(in srgb, var(--vrm-nouveau-lumiere) 55%, transparent) !important; }
+  html:root:root:root body tr:is([data-vrm-nouveau="1"], [data-vrm-nouveau="fort"]) > td:first-child::before { content: "" !important; display: block !important; position: absolute !important; left: 3px; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--vrm-nouveau-lumiere) !important; box-shadow: 0 0 8px 1px color-mix(in srgb, var(--vrm-nouveau-lumiere) 60%, transparent) !important; }
+  html:root:root:root body .vrm-nouveau:not(.is-vu) { background: var(--vrm-nouveau-lumiere) !important; color: var(--n-fond, #FFFFFF) !important; }
 }
 }
