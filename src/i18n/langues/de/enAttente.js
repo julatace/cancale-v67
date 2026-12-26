@@ -455,6 +455,7 @@ export default {
   "na.ia.prog.marque": "Vinted-Marke…",
   "na.ia.prog.attributs": "Größe, Zustand, Farbe…",
   "na.ia.absente": "Die KI funktioniert in Chrome auf dem Computer.",
+  "na.auto.indispo": "Automatisches Ausfüllen momentan nicht verfügbar — fülle die Felder selbst aus.",
   "na.phrase.photos": "Fotos aufnehmen oder wählen",
   "na.phrase.photosPretes": "Das 1. Foto wird das Titelbild",
   "na.phrase.details": "Ergänze, was fehlt",

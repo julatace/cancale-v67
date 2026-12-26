@@ -9,7 +9,10 @@ const OBS = (() => {
   const VESTIAIRE = /(^|\.)vestiairecollective\.com$/i;
   function estVestiaire(host) { return VESTIAIRE.test(host || ''); }
   // Un site SUIVI : ses chemins, ses paramètres et ses corps (en formes) sont notés ; ailleurs, l'hôte seul.
-  function estSuivi(host) { return estVinted(host) || estVestiaire(host); }
+  // 2.3 (26 déc., Julien : « un VRM Observateur, il va juste regarder tout ce que fait Vintex ») : son tableau de bord vintex.app.
+  const VINTEX = /(^|\.)vintex\.app$/i;
+  function estVintex(host) { return VINTEX.test(host || ''); }
+  function estSuivi(host) { return estVinted(host) || estVestiaire(host) || estVintex(host); }
   // 1.1 (29 oct., messages aux favoris) : un identifiant devient une EMPREINTE
   // courte ({id:a3f9c1}), salée par un sel propre à cet ordinateur : on voit que
   // « la conversation créée » et « la réponse » visent la MÊME, sans la valeur.
@@ -148,7 +151,7 @@ const OBS = (() => {
     const depuisVinted = estSuivi(hInit);
     const depuisExt = /^chrome-extension:\/\//.test(init);
     if (!versVinted && !depuisVinted && !(depuisExt && versVinted)) return null;
-    if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+    if (!/^(?:https?|wss?):$/.test(u.protocol)) return null;   // 2.3 : la liaison directe (websocket) du tableau de bord aussi
     if (details.type === 'image' || details.type === 'font' || details.type === 'stylesheet' || details.type === 'media') return null;
     const chemin = cheminNormalise(u.pathname);
     if (versVinted && BRUIT.test(chemin)) return null;
@@ -156,7 +159,7 @@ const OBS = (() => {
       t: Math.round(details.timeStamp),
       m: details.method,
       h: u.hostname,
-      site: estVestiaire(u.hostname) ? 'vestiaire' : estVinted(u.hostname) ? 'vinted' : undefined,
+      site: estVestiaire(u.hostname) ? 'vestiaire' : estVinted(u.hostname) ? 'vinted' : estVintex(u.hostname) ? 'vintex' : undefined,
       p: versVinted ? chemin : '',
       q: versVinted ? [...u.searchParams.keys()].slice(0, 20) : undefined,
       qid: versVinted ? qIds(u.searchParams) : undefined,
@@ -205,6 +208,24 @@ const OBS = (() => {
     if (g.k === 'visible') e.etat = g.etat === 'visible' ? 'visible' : 'cache';
     return e;
   }
-  return { cheminNormalise, forme, formeCorps, entree, entetes, entetesReponse, contexte, estVinted, estVestiaire, estSuivi, poserSel, empreinte, signature, geste };
+  // ── 2.3 LA MISE EN PAGE D'UN ÉCRAN de vintex.app (« je veux ce style-là ») : des MESURES seulement — place, taille, police,
+  //    couleurs, arrondis. Le texte : celui des boutons, onglets, titres et en-têtes de colonne (interface), jamais un contenu de
+  //    liste, jamais un nom de compte (`_`), un e-mail ou un chiffre.
+  const CSS_OK = ['color', 'background-color', 'font', 'letter-spacing', 'border', 'border-radius', 'box-shadow', 'padding', 'gap', 'display', 'transition', 'opacity', 'backdrop-filter'];
+  function ecran(x) {
+    if (!x || !Array.isArray(x.els)) return null;
+    let u; try { u = new URL(x.url); } catch (_) { return null; }
+    if (!estVintex(u.hostname)) return null;
+    const n = (v) => Math.round(Number(v) || 0);
+    const els = x.els.slice(0, 260).map((e) => {
+      const o = { tag: propre(e.tag, 16), r: (Array.isArray(e.r) ? e.r : []).slice(0, 4).map(n), css: {} };
+      for (const k of CSS_OK) { const v = e.css && e.css[k]; if (typeof v === 'string' && v && !/url\(/i.test(v)) o.css[k] = v.slice(0, 160); }
+      if (e.role) o.role = propre(e.role, 20);
+      const t = e.interface === true ? propre(e.texte, 40) : undefined; if (t && !/_/.test(t)) o.texte = t;
+      return o;
+    });
+    return { t: n(x.t), p: cheminNormalise(u.pathname), large: n(x.large), haut: n(x.haut), sombre: x.sombre === true, fenetre: x.fenetre === true, els };
+  }
+  return { ecran, estVintex, cheminNormalise, forme, formeCorps, entree, entetes, entetesReponse, contexte, estVinted, estVestiaire, estSuivi, poserSel, empreinte, signature, geste };
 })();
 if (typeof module !== 'undefined') module.exports = OBS;

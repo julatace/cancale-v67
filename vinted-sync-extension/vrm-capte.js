@@ -1323,7 +1323,7 @@
       haut.appendChild(c);
     } else haut.appendChild(document.createElement('span'));
     const f = document.createElement('button'); f.type = 'button'; f.className = 'croix'; f.innerHTML = CROIX; f.setAttribute('data-retour-fermer', '');
-    f.setAttribute('aria-label', p.m.fermer); f.title = p.m.fermer; f.addEventListener('click', () => finirR());
+    f.setAttribute('aria-label', p.m.fermer); f.title = p.m.fermer; f.addEventListener('click', () => { for (const y of ITEMS) envoyer('retourVu', { id: y.x.id }); finirR(); });   // 5.805 : fermé = vu (il revenait à la page suivante)
     haut.appendChild(f); b.appendChild(haut);
     b.appendChild(ligneR(p, true));
     if (n > 1 && ouvertR) for (const y of ITEMS.slice(1)) b.appendChild(ligneR(y, false));

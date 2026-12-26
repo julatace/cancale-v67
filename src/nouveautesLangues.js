@@ -348,6 +348,24 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Prezzo abbassato per errore? Ripristinalo', 'Sotto il minimo, ÷10 o in perdita: un tocco.'],
     de: ['Preis versehentlich gesenkt? Zurücksetzen', 'Unter Mindestpreis, ÷10 oder mit Verlust: ein Tipp.'],
   },
+  'panneau-annonces-grille': {
+    en: ['Panel: your listings as large cards', 'Photo, views, favourites, actions at the bottom. Extension 5.805.'],
+    es: ['Panel: tus anuncios en tarjetas grandes', 'Foto, vistas, favoritos y acciones abajo. Extensión 5.805.'],
+    it: ['Pannello: i tuoi annunci in grandi schede', 'Foto, visite, preferiti e azioni in basso. Estensione 5.805.'],
+    de: ['Panel: deine Anzeigen als große Karten', 'Foto, Aufrufe, Favoriten, Aktionen unten. Erweiterung 5.805.'],
+  },
+  'republier-fenetre': {
+    en: ['Relisting: every setting in one window', 'Large photo, price in euros, resumes by itself. Extension 5.805.'],
+    es: ['Republicar: todos los ajustes en una ventana', 'Foto grande, precio en euros, se reanuda sola. Extensión 5.805.'],
+    it: ['Ripubblicare: tutto in una finestra', 'Foto grande, prezzo in euro, riprende da sola. Estensione 5.805.'],
+    de: ['Neu einstellen: alles in einem Fenster', 'Großes Foto, Preis in Euro, macht allein weiter. Erweiterung 5.805.'],
+  },
+  'messages-vinted-relus': {
+    en: ['Your Vinted messages are read again', 'New inbox understood. Install extension 5.805.'],
+    es: ['Tus mensajes de Vinted se leen de nuevo', 'Nueva bandeja comprendida. Instala la extensión 5.805.'],
+    it: ['I tuoi messaggi Vinted si rileggono', 'Nuova posta compresa. Installa l’estensione 5.805.'],
+    de: ['Deine Vinted-Nachrichten werden wieder gelesen', 'Neuer Posteingang verstanden. Erweiterung 5.805 installieren.'],
+  },
   'aujourdhui-courbe-semaine': {
     en: ['The curve follows the week, Monday to Sunday', 'The same days as “Sold this week”.'],
     es: ['La curva sigue la semana, de lunes a domingo', 'Los mismos días que «Vendido esta semana».'],

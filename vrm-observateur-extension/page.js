@@ -30,5 +30,30 @@
   document.addEventListener('visibilitychange', () => envoyer({ k: 'visible', t: Date.now(), vrai: true, etat: document.visibilityState }), o);
   // La page : à l'ouverture, puis à chaque changement d'adresse sans rechargement (la messagerie de Vinted en fait).
   let adr = location.href; envoyer({ k: 'page', t: Date.now(), vrai: true, url: adr, quoi: 'ouverte' });
+  // 2.3 : la mise en page des écrans de vintex.app (tailles, polices, couleurs), 700 ms après une ouverture ou un clic.
+  if (/(^|\.)vintex\.app$/i.test(location.hostname) && window.top === window) {
+    let min = null; const vus = new Set();
+    const PROPS = ['color', 'background-color', 'font', 'letter-spacing', 'border', 'border-radius', 'box-shadow', 'padding', 'gap', 'display', 'transition', 'opacity', 'backdrop-filter'];
+    const relever = () => {
+      try {
+        const fen = !!document.querySelector('[role="dialog"],dialog[open]'); const els = [];
+        for (const el of document.querySelectorAll('body *')) {
+          if (els.length >= 260) break;
+          if (/^(script|style|path|g|circle|rect|line|polyline|polygon)$/i.test(el.localName)) continue;
+          const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4 || r.bottom < 0 || r.top > innerHeight || r.right < 0) continue;
+          const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+          const css = {}; for (const p of PROPS) css[p] = cs.getPropertyValue(p);
+          const inter = !!el.matches('button,[role="tab"],[role="menuitem"],nav a,th,h1,h2,h3,label');
+          els.push({ tag: el.localName, role: el.getAttribute('role') || '', r: [r.left, r.top, r.width, r.height], css, interface: inter, texte: inter ? (el.innerText || '').slice(0, 60) : '' });
+        }
+        // La clé d'un état : l'adresse, la fenêtre et la SUITE des éléments (pas leur texte).
+        let h = 7; for (const e of els) for (const c of e.tag + Math.round(e.r[2] / 20)) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0;
+        const cle = (h >>> 0).toString(16); const id = location.pathname + fen + cle; if (vus.has(id)) return; vus.add(id);
+        chrome.runtime.sendMessage({ obs: 'ecran', cle, x: { t: Date.now(), url: location.href, large: innerWidth, haut: innerHeight, sombre: matchMedia('(prefers-color-scheme: dark)').matches, fenetre: fen, els } });
+      } catch (_) {}
+    };
+    const bientot = () => { clearTimeout(min); min = setTimeout(relever, 700); };
+    addEventListener('load', bientot); addEventListener('click', bientot, o); let a2 = location.href; setInterval(() => { if (location.href !== a2) { a2 = location.href; bientot(); } }, 300);
+  }
   setInterval(() => { if (location.href !== adr) { adr = location.href; envoyer({ k: 'page', t: Date.now(), vrai: true, url: adr, quoi: 'changee' }); } }, 300);
 })();

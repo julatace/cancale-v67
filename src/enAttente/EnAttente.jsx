@@ -813,6 +813,9 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       // (24 déc.) 9,99 € : les 10 annonces IA offertes du mois sont faites ⇒ « dès 19,99 € », une ligne (porteIaOffertes.js).
       if (mo.offerte === 'epuise') dit = await import('../abonnement/IaHorsOffre.jsx').then((H) => H.phraseOffertesFinies()).catch(() => dit);
       else if (!horsOffre && MI.phraseSansIA({ moteur: mo.moteur, abonne: mo.abonne, memo, mobile: await import('../atelier/iaFiche.js').then((F) => F.appareilMobile()).catch(() => true) }) === 'dire') { dit = tr('na.ia.absente'); M.save(CLE_SUGGESTION_CHROME, MI.noterPhraseDite(memo)); } } catch (_) {}
+    // (26 déc., Julien : « ça remplit rien et ça dit rien ») Téléphone sans IA ouverte : VRM ne remplit que couleur + état. Au lieu
+    // de rester MUET (règle §2.9 : « se tait ET dit pourquoi »), il le DIT — sans jamais écrire « IA » sur le téléphone (règle §7).
+    if (!dit && mo.moteur === 'regles') { try { if (await import('../atelier/iaFiche.js').then((F) => F.appareilMobile()).catch(() => false)) dit = tr('na.auto.indispo'); } catch (_) {} }
     if (id !== refAn.current) return;
     setAn({ ...AN0, etat: 'encours', mode, dit, moteur: mo.moteur }); { const R = refRb.current; R.file = []; R.faits = new Set(); R.ecrits = []; etatRb({ etat: R.pause ? 'pause' : 'regarde', cle: '', texte: '', pauseSur: R.pauseSur }); } refCompleter.current = null; setCompl(null); refEstime.current = null; refPrixIA.current = null; refSeul.current = null; setSeul(null); setSeulGo(false);
     try { await traiter(); } catch (_) {}

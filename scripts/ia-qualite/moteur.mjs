@@ -27,11 +27,12 @@ import { jugerAnnonce, jugerReponse, jugerEmail, synthese } from './juge.mjs';
 // budget du banc serveur, et le rapport le dit.
 export const TARIFS = Object.freeze({
   'gemini-2.5-flash': { entree: 0.30, sortie: 2.50 },
+  'gemini-3.5-flash-lite': { entree: 0.30, sortie: 2.50 },   // 26 déc. : remplaçant officiel de 2.5 Flash, même tarif
   'gemini-2.5-flash-lite': { entree: 0.10, sortie: 0.40 },
   'gemini-3-flash-preview': { entree: 0.50, sortie: 3.00 },
 });
 export const TARIF_PLAFOND = Object.freeze({ entree: 1.00, sortie: 6.00, plafond: true });
-export const MODELES_DEFAUT = Object.freeze(['gemini-2.5-flash', 'gemini-2.5-flash-lite']);
+export const MODELES_DEFAUT = Object.freeze(['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite']);
 const FIN_PERIODE = '2099-12-31T00:00:00Z';
 // La lecture de secours des e-mails n'a pas d'exception « propriétaire » : le banc lui sert un verdict ouvert pour CE modèle
 // (comme il sert un abonnement payé) — jamais écrit nulle part.

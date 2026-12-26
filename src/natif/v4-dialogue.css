@@ -34,6 +34,12 @@
     :root:root body .n-feuille-couche[data-n-etat="ouverte"] .n-feuille.n-v4d { transform: translate3d(-50%, -50%, 0); opacity: 1; }
     :root:root body .n-feuille.n-v4d .n-feuille-poignee-trait { display: none; }
     :root:root body .n-feuille.n-v4d .n-feuille-corps { padding-bottom: 24px; }
+    /* (26 déc., Julien : « télécharger le fichier est tout à gauche, pourquoi il est pas au milieu, plus beau ? ») Les étapes de la mise à jour
+       de l'extension : trois cartes égales côte à côte, chacune centrée (rond, geste, précision) ; au téléphone, la liste d'avant. */
+    :root:root body .n-feuille.n-v4d[data-majext^="etapes"] { width: min(760px, calc(100vw - 48px)) !important; }
+    :root:root body [data-majext^="etapes"] .n-v4d-etapes { flex-direction: row; align-items: stretch; justify-content: center; }
+    :root:root body [data-majext^="etapes"] .n-v4d-etape { flex: 1 1 0; min-width: 0; grid-template-columns: 1fr; justify-items: center; align-content: start; gap: 10px; padding: 18px 14px; text-align: center; }
+    :root:root body [data-majext^="etapes"] .n-v4d-actions { align-self: center; width: min(320px, 100%); }
   }
   @media (prefers-reduced-motion: reduce) { :root:root body .n-feuille.n-v4d { transition: none !important; } }
   /* (11 déc., lot factures-pro-11dec) « Envoyer la facture à l'acheteur ? » : la liste des ventes du pop-up (une case 44 px par vente

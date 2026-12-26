@@ -187,6 +187,7 @@
   .ea-tuile-apres { animation: ea-fondu 200ms ease both; }
   .ea-tuile-balayage::before { display: none; }
   .ea-tuile-balayage { animation: ea-pulse 1400ms ease-in-out infinite; }
+  .ea-tuile-attente::after { animation: ea-pulse 1400ms ease-in-out infinite; }
   .ea-tuile-coche { animation: ea-fondu 160ms ease both; }
 }
 @keyframes ea-pulse { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
@@ -253,7 +254,14 @@ label.nv-tuile { position: relative; }
 .nv-fichier { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
 label.nv-tuile:focus-within { outline: 2px solid var(--n-encre); outline-offset: 2px; }
 /* (rafale-plus) Une photo qui attend son tour : en retrait, sans balayage (seule celle qu'on traite est balayée). */
-.ea-tuile[data-etat="file"] .ea-tuile-avant { opacity: .55; }
+/* (26 déc.) Une photo qui attend son tour ne doit pas « se deviner à peine » : bien visible (.72), + un spinner centré pour qu'on
+   voie clairement qu'elle est en file (le balayage reste réservé à celle en cours d'analyse). */
+.ea-tuile[data-etat="file"] .ea-tuile-avant { opacity: .72; }
+.ea-tuile-attente { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.ea-tuile-attente::after { content: ""; width: 22px; height: 22px; border-radius: 50%;
+  border: 2.5px solid rgb(255 255 255 / .5); border-top-color: rgb(255 255 255 / .95);
+  box-shadow: 0 1px 4px rgb(0 0 0 / .35); animation: ea-tourne 760ms linear infinite; }
+@keyframes ea-tourne { to { transform: rotate(360deg); } }
 /* (rafale-plus) La place du N° ne change pas de hauteur quand la plaque arrive (aucun saut). */
 .ea-dossier-n { display: flex; align-items: center; height: 32px; }
 

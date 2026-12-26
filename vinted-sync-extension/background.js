@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.804.0';
+const CODE_VERSION = '5.805.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -3570,9 +3570,73 @@ function idConvBoite(c) {
 //    fils sans personne seraient sinon appris comme la boîte) : identifiée, AVEC la personne d'en face (`opposite_user.id`, ou
 //    `opposite_users[].id` de la nouvelle messagerie) ET un champ de fil que VRM lit (`updated_at`, `unread`, `description`,
 //    `last_message`). Même règle dans inject.js (`convBoite`). Forme inconnue ⇒ null.
-function personneBoite(c) {
-  const p = (x) => !!x && typeof x === 'object' && !Array.isArray(x) && x.id != null && x.id !== '';
-  return p(c.opposite_user) || (Array.isArray(c.opposite_users) && c.opposite_users.some(p));
+// 5.805 (26 déc., `boiteforme`) : dans la nouvelle messagerie la personne est dans `opposite_users[].data` (MESURÉ : `type`,
+//    `data.id`, `data.login_name`, `data.photo.url`), pas dans `opposite_users[].id` (supposé) — la boîte ENTIÈRE était
+//    rejetée « forme inconnue », de la page comme de la moisson. Rend l'objet qui porte l'identité · null.
+function personneDeBoite(x) {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+  for (const o of [x, x.data]) if (o && typeof o === 'object' && !Array.isArray(o) && (typeof o.id === 'number' || typeof o.id === 'string') && o.id !== '') return o;
+  return null;
+}
+function enFaceBoite(c) {
+  const d = personneDeBoite(c.opposite_user); if (d) return d;
+  for (const x of Array.isArray(c.opposite_users) ? c.opposite_users : []) { const o = personneDeBoite(x); if (o) return o; }
+  return null;
+}
+function personneBoite(c) { return !!enFaceBoite(c); }
+// Une conversation de la nouvelle messagerie ramenée aux champs que VRM lit (`unread`, `updated_at`, `description`,
+//    `opposite_user`, `item_photos`, `tx`). Un champ déjà là n'est jamais remplacé ; un champ pas lu reste absent (jamais inventé).
+function champsConvBoite(c, o) {
+  const d = c.data && typeof c.data === 'object' && !Array.isArray(c.data) ? c.data : {};
+  const lm = c.last_message && typeof c.last_message === 'object' && !Array.isArray(c.last_message) ? c.last_message : null;
+  const ent = lm && lm.data && typeof lm.data === 'object' ? (lm.data.entity && typeof lm.data.entity === 'object' ? lm.data.entity : lm.data) : null;
+  const pers = enFaceBoite(c);
+  if (pers && !personneDeBoite(c.opposite_user)) {
+    const n = typeof pers.id === 'string' && RE_N_BOITE.test(pers.id) && Number.isSafeInteger(Number(pers.id)) ? Number(pers.id) : pers.id;
+    const login = typeof pers.login === 'string' ? pers.login : typeof pers.login_name === 'string' ? pers.login_name : undefined;
+    o.opposite_user = { id: n, login, photo: pers.photo && typeof pers.photo.url === 'string' ? { url: pers.photo.url } : null };
+  }
+  if (o.unread === undefined && typeof c.is_unread_by_current_user === 'boolean') o.unread = c.is_unread_by_current_user;
+  if (o.updated_at === undefined) {
+    const t = [lm && lm.created_at, lm && lm.data && lm.data.created_at_ts, c.created_at].find((v) => typeof v === 'string' && Number.isFinite(Date.parse(v)));
+    if (t) o.updated_at = t;
+  }
+  if (o.description === undefined) {
+    const x = [ent && ent.body, ent && ent.title, lm && lm.body, lm && lm.content, lm && lm.text].find((v) => typeof v === 'string' && v.trim());
+    if (x) o.description = x.slice(0, 600);
+  }
+  if (o.item_photos === undefined && Array.isArray(d.items)) {
+    const ph = d.items.map((i) => i && Array.isArray(i.photos) && i.photos[0]).find((q) => q && typeof q.url === 'string');
+    if (ph) o.item_photos = [{ url: ph.url }];
+  }
+  if (o.tx === undefined && (typeof d.transaction_id === 'string' || typeof d.transaction_id === 'number') && RE_N_BOITE.test(String(d.transaction_id))) o.tx = String(d.transaction_id);
+  return o;
+}
+// 5.805 <boite-refusee-regle> : LA boîte refusée 403 (mesuré le 26 déc. : `api.vinted.com/messaging/main/inbox`, « Access
+//    denied. », alors que `api.vinted.fr` répond) n'est plus redemandée par VRM pendant 7 jours POUR CE COMPTE ET CETTE ADRESSE.
+//    Avant, chaque visite la redemandait : pause + 24 h de prudence à chaque fois ⇒ favoris, colis, codes, versements bloqués
+//    par elle. La pause de CE 403 reste entière (§3 « 403 de Vinted »). La boîte que SA page reçoit reste captée, sans requête.
+const BOITE_REFUSEE = 'vrmBoiteRefusee', BOITE_REFUSEE_MS = 7 * 24 * 3600000;
+const cleBoiteRefusee = (uid, domaine, hote, chemin) => `${uid}|${String(domaine || '').toLowerCase().replace(/^(?:www|api)\./, '')}|${hote}|${String(chemin || '').split('?')[0]}`;
+async function boiteRefusee(uid, domaine, hote, chemin) {
+  // Sur vinted.com, cette adresse est refusée d'emblée (seuls des 403 y ont été mesurés, compte connecté) : la demander UNE fois
+  //    mettrait déjà tout VRM en pause 15 min (26 déc. : SA republication arrêtée par elle). Aucune requête ne part.
+  if (/^(?:www\.|api\.)?vinted\.com$/i.test(String(domaine || '')) && hote === BOITE_NOUVELLE.hote && String(chemin || '').split('?')[0] === BOITE_NOUVELLE.chemin) return true;
+  if (!uid) return false;
+  try { const s = (await chrome.storage.local.get(BOITE_REFUSEE))[BOITE_REFUSEE] || {}; const at = Number(s[cleBoiteRefusee(uid, domaine, hote, chemin)]) || 0; const age = Date.now() - at; return at > 0 && age >= 0 && age < BOITE_REFUSEE_MS; } catch (_) { return false; }
+}
+async function noterBoiteRefusee(uid, domaine, req) {
+  if (!uid || !req || req.m !== 'GET' || !/^(?:www|api)$/.test(String(req.h || ''))) return false;
+  const ch = String(req.c || '').split('?')[0];
+  if (!routeBoiteDepuis(`https://${req.h}.vinted.fr${ch}`) && !RE_BOITE_ANCIENNE.test(ch)) return false;
+  try {
+    const s = (await chrome.storage.local.get(BOITE_REFUSEE))[BOITE_REFUSEE] || {};
+    for (const k of Object.keys(s)) if (!(Date.now() - Number(s[k]) < BOITE_REFUSEE_MS)) delete s[k];
+    s[cleBoiteRefusee(uid, domaine, req.h, ch)] = Date.now();
+    await chrome.storage.local.set({ [BOITE_REFUSEE]: s });
+  } catch (_) { return false; }
+  noterDiag('lecture_boite_refusee_pose');
+  return true;
 }
 function estConvBoite(c) {
   return !!idConvBoite(c) && personneBoite(c) && ['updated_at', 'unread', 'description', 'last_message'].some((k) => c[k] !== undefined);
@@ -3602,7 +3666,7 @@ function boiteNormalisee(j) {
   const conversations = [];
   for (const c of t.liste) {
     const id = idConvBoite(c); if (!id) continue;
-    const o = Object.assign({}, c);
+    const o = champsConvBoite(c, Object.assign({}, c));
     if (RE_N_BOITE.test(id)) { if (!(typeof c.id === 'number' && String(c.id) === id)) o.id = Number(id); if (typeof c.id === 'string' && RE_UUID_BOITE.test(c.id)) o.uuid = c.id.toLowerCase(); }
     else { o.id = id; o.uuid = id; }
     conversations.push(o);
@@ -3666,6 +3730,7 @@ async function effacerBoiteAbsente() {
 }
 // L'adresse à lire pour la page `page` de la boîte : { hote, chemin, url, appris } · { code, raison } (rien ne part).
 async function adresseBoite(domaine, page = 1, parPage = 30) {
+  const uidB = String((await activeAccountId(String(domaine || 'www.vinted.fr')).catch(() => null)) || '');   // 5.805 (<boite-refusee-regle>)
   const dom = String(domaine || 'www.vinted.fr').toLowerCase();
   const base = dom.replace(/^(?:www|api)\./, '');
   const r = await routeBoiteApprise();
@@ -3674,12 +3739,14 @@ async function adresseBoite(domaine, page = 1, parPage = 30) {
     const q = Object.entries(r.fixes || {}).map(([k, v]) => [k, String(v)]);
     if (r.page) q.push([r.page, String(page)]);
     if (r.parPage) q.push([r.parPage, String(parPage)]);
+    if (await boiteRefusee(uidB, base, r.hote, r.chemin)) { noterDiag('lecture_boite_refusee'); return { code: 'boite-refusee', raison: PHRASE_BOITE_INCONNUE }; }
     const s = q.map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&'), hote = `${r.hote}.${base}`, chemin = r.chemin + (s ? '?' + s : '');
     return { hote, chemin, url: `https://${hote}${chemin}`, appris: true };
   }
   // 5.794 : rien d'appris ⇒ la nouvelle boîte de la table (une page : elle se lit par curseur), sauf si elle est morte.
   if (/^vinted\.(?:fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/.test(base) && !(await boiteNouvelleMorte())) {
     if (page > 1) return { code: 'boite-une-page', raison: 'La boîte de Vinted se lit en une page.' };
+    if (await boiteRefusee(uidB, base, BOITE_NOUVELLE.hote, BOITE_NOUVELLE.chemin)) { noterDiag('lecture_boite_refusee'); return { code: 'boite-refusee', raison: PHRASE_BOITE_INCONNUE }; }
     const hote = `${BOITE_NOUVELLE.hote}.${base}`, chemin = BOITE_NOUVELLE.chemin;
     return { hote, chemin, url: `https://${hote}${chemin}`, appris: false, nouvelle: true };
   }
@@ -4000,7 +4067,7 @@ async function apprendreRoute(nom, uid, route) {
   return !!neuve;
 }
 // Les routes à essayer, dans l'ordre : promue, apprise(s), table ; celles mises de côté (pause) retirées.
-async function candidatsNotion(nom, uid) {
+async function candidatsNotion(nom, uid, domaine = null) {
   const table = await tableRoutes();
   const n = table.notions[nom];
   if (!n) return { table, vivantes: [], toutes: [] };
@@ -4015,6 +4082,7 @@ async function candidatsNotion(nom, uid) {
   const t = Date.now(), vivantes = [];
   for (const r of toutes) {
     if (nom === 'boite' && r.id === 'inbox-v2' && await boiteAncienneMorte()) continue;
+    if (nom === 'boite' && await boiteRefusee(uid, domaine || await domaineVintedOuvert().catch(() => ''), r.hote, r.chemin)) continue;   // 5.805 (<boite-refusee-regle>)
     if (nom === 'boite' && r.id === BOITE_NOUVELLE.id && await boiteNouvelleMorte()) continue;   // 5.794   // 5.676 : l'ancienne boîte morte, un essai par jour
     const mo = e.mortes && e.mortes[cleRoute(r)];
     const age = mo ? t - Number(mo.at || 0) : Infinity;
@@ -4085,7 +4153,7 @@ async function routeReussie(nom, uid, r, avant) {
 // ses freins). `seule` : cette route seulement (pages suivantes). Rend { ok:true, forme, route, repli, status, json }
 // · { ok:false, passu:true, code, raison?, pause? } — jamais une liste vide à la place de « pas su ».
 async function lireNotion(nom, { uid, domaine = 'www.vinted.fr', page = 1, parPage = 30, faire, seule = null } = {}) {
-  const c = await candidatsNotion(nom, uid);
+  const c = await candidatsNotion(nom, uid, domaine);
   const l = (seule ? [seule] : c.vivantes).filter((r) => page <= 1 || r.page);
   if (!l.length) return { ok: false, passu: true, code: 'route-inconnue', ...(nom === 'boite' ? { raison: PHRASE_BOITE_INCONNUE } : {}) };
   let premier = null;
@@ -11017,6 +11085,7 @@ async function freinsReponseVinted(r, quoi, qui, req) {
   // 5.803 (<frein-de-regle>) : une série dans la page dit LA requête refusée (`r.req`) ; sinon la demande annoncée.
   const reqFrein = (r && r.req && typeof r.req === 'object' && r.req.c) ? r.req : (req || null);
   if (r && freinVinted(r.status)) await poserPauseVinted(r.status, quoi, secuRetryAfterMs(r.retryAfter, Date.now()), reqFrein);
+  if (r && Number(r.status) === 403 && reqFrein) await noterBoiteRefusee(await uidDeQui(qui).catch(() => null), (qui && qui.domain) || 'www.vinted.fr', reqFrein);   // 5.805 (<boite-refusee-regle>)
   if (r && freinVinted(r.status)) noterRefusVinted(quoi, reqFrein, r, qui);   // 5.568 : la forme du refus, pour en prouver la cause
   // (Un 403 sur le dressing PUBLIC d'un autre membre parle de CE membre — profil fermé —, pas de la
   //  session qui lit : il a sa propre règle, `vrmEnLigneFreins`. Un 429 ou un captcha, si.)
@@ -11563,7 +11632,7 @@ function alleger(type, payload) {
       //    (`opposite_users[]`) est gardée sous la forme que tout le reste lit (`opposite_user`), jamais devinée.
       const enFace = (c) => c.opposite_user || (Array.isArray(c.opposite_users) ? c.opposite_users.find((p) => p && typeof p === 'object' && p.id != null) : null) || null;
       return { ...(payload.__tete === true ? { __tete: true } : {}), pagination: payload.pagination, conversations: payload.conversations.map(c => ({
-        id: c.id, ...(typeof c.uuid === 'string' ? { uuid: c.uuid } : {}), description: c.description, unread: c.unread, updated_at: c.updated_at,
+        id: c.id, ...(typeof c.uuid === 'string' ? { uuid: c.uuid } : {}), ...(typeof c.tx === 'string' ? { tx: c.tx } : {}), description: c.description, unread: c.unread, updated_at: c.updated_at,
         opposite_user: enFace(c) ? { id: enFace(c).id, login: enFace(c).login, photo:
           (enFace(c).photo && { url: enFace(c).photo.url }) || null } : null,
         item_photos: Array.isArray(c.item_photos) ? c.item_photos.slice(0, 1).map(p => ({ url: p && p.url })) : null,
@@ -26949,10 +27018,10 @@ async function recreerVinted(msg) {
   //    baisse au plancher, jamais au-dessus du prix de départ. Sans option, le prix part EXACTEMENT tel qu'il est (avant : une
   //    annonce sous son prix mini était remontée au plancher sans qu'il l'ait demandé, ni rien dit). Un prix donné (`msg.prix`)
   //    garde son plancher, comme avant.
-  const pctOp = msg.prix == null && msg.prixOp && Number.isFinite(Number(msg.prixOp.pct)) && Math.abs(Number(msg.prixOp.pct)) <= 50 ? Number(msg.prixOp.pct) : null;
   if (!(isFinite(prix) && prix > 0 && prix < 100000)) return { accepte: false, code: 'prix', raison: 'prix illisible' };
   const pl = Number(msg.plancher), plOk = msg.plancher != null && isFinite(pl) && pl > 0;
-  if (pctOp != null) { prix = prix0 * (1 + pctOp / 100); if (pctOp < 0 && plOk && prix < pl) prix = Math.min(prix0, pl); }
+  const prixVoulu = msg.prix == null ? prixAtelier(prix0, msg.prixOp, plOk ? pl : 0) : null;   // 5.805 : %, euros ou prix fixé
+  if (prixVoulu != null) prix = prixVoulu;
   else if (msg.prix != null && plOk && prix < pl) prix = pl;
   prix = Math.round(prix * 100) / 100;
   if (!(isFinite(prix) && prix > 0 && prix < 100000)) return { accepte: false, code: 'prix', raison: 'prix illisible' };
@@ -36388,12 +36457,32 @@ async function atelierPreparer(msg, uid) {
   return { ok: true, prep: { ids, espacement, photo: options.photos ? reglagesPhotoSurs(msg.photo) : reglagesPhotoSurs(null), reponses, options } };
 }
 const OPTIONS_ATELIER_DEF = Object.freeze({ photos: true, titre: null, prix: null, cloud: true, publier: true, delai: DELAI_PUBLICATION_DEFAUT });
+// 5.805 (26 déc., Julien : « comme Vintex ») « Modifier le prix » : augmenter / diminuer d'un montant en euros (`eur`, signé) ou
+//    fixer (`fixe`), en plus du pourcentage ; `arrondi: 'euro'` ⇒ à l'euro. Illisible ou hors bornes ⇒ null (le prix ne bouge pas).
+function prixOpSur(p) {
+  if (!p || typeof p !== 'object') return null;
+  const c = (v) => Math.round(Number(v) * 100) / 100, arr = p.arrondi === 'euro' ? { arrondi: 'euro' } : {};
+  if (p.fixe != null) { const n = c(p.fixe); return n >= 1 && n < 100000 ? { fixe: n, ...arr } : null; }
+  if (p.eur != null) { const n = c(p.eur); return Number.isFinite(n) && n !== 0 && Math.abs(n) < 10000 ? { eur: n, ...arr } : null; }
+  return null;
+}
+// Le prix voulu : { prix } · null (rien demandé). Une BAISSE s'arrête au plancher, jamais au-dessus du prix de départ ; un montant
+//    qui changerait le prix de plus de 50 % est ramené à 50 % (la borne de toujours), sauf « Fixer à » : SON prix, exact.
+function prixAtelier(prix0, op, plancher) {
+  if (!op || typeof op !== 'object' || !(prix0 > 0)) return null;
+  const pct = Number(op.pct), aPct = op.pct != null && Number.isFinite(pct) && Math.abs(pct) <= 50, o = aPct ? null : prixOpSur(op);
+  if (!aPct && !o) return null;
+  let p = aPct ? prix0 * (1 + pct / 100) : o.fixe != null ? o.fixe : Math.max(prix0 * 0.5, Math.min(prix0 * 1.5, prix0 + o.eur));
+  if (op.arrondi === 'euro') p = Math.max(1, Math.round(p));
+  if (p < prix0 && plancher > 0 && p < plancher) p = Math.min(prix0, plancher);
+  return Math.round(p * 100) / 100;
+}
 function optionsAtelier(o) {
   const x = o && typeof o === 'object' ? o : {};
   const t = x.titre && typeof x.titre === 'object' ? x.titre : null;
   const titre = t && ['prefixe', 'suffixe', 'remplacer'].includes(t.mode) && String(t.valeur || t.chercher || '').trim() ? { mode: t.mode, valeur: String(t.valeur || '').slice(0, 80), chercher: String(t.chercher || '').slice(0, 80) } : null;
   const pc = x.prix && typeof x.prix === 'object' ? Number(x.prix.pct) : NaN;
-  const prix = Number.isFinite(pc) && pc >= -50 && pc <= 50 && pc !== 0 ? { pct: Math.round(pc * 10) / 10 } : null;
+  const prix = Number.isFinite(pc) && pc >= -50 && pc <= 50 && pc !== 0 ? { pct: Math.round(pc * 10) / 10, ...(x.prix.arrondi === 'euro' ? { arrondi: 'euro' } : {}) } : prixOpSur(x.prix);
   const d = Number(x.delai);
   return { photos: x.photos !== false, titre, prix, cloud: x.cloud !== false, publier: x.publier !== false, delai: Number.isFinite(d) && d >= 0 && d <= 240 ? Math.round(d) : OPTIONS_ATELIER_DEF.delai };
 }
@@ -36530,6 +36619,10 @@ async function atelierRepubTick(maintenant = Date.now()) {
       await atelierDireFin(a);
       return { etat: 'interrompue', id };
     }
+    // 5.805 (26 déc., « réessayer, ça marche pas ») : Vinted a demandé une pause et RIEN n'est parti pour cette annonce ⇒ la série
+    //    ATTEND la fin de la pause et repart seule (avant : elle s'arrêtait, 0 sur 3, et chaque « Réessayer » échouait). La pause
+    //    elle-même n'est ni raccourcie ni contournée : aucune requête ne part avant son heure.
+    { const ps = await pauseVinted(); if (ps) { a.prochain = Number(ps.jusqua) + 20000; a.pauseJusqua = Number(ps.jusqua); await chrome.storage.local.set({ [ATELIER_CLE]: a }); return { etat: 'pause-vinted' }; } delete a.pauseJusqua; }
     // 5.438 (`precieux`) : il a dit « compte précieux » PENDANT la série ⇒ la paire suivante ne part pas (celle en cours est finie).
     if (a.ids.length > 1 && a.i > 0) { const pb = await precieuxBloque(a.uid, 'repub-serie'); if (pb) { a.etat = 'arretee'; a.finLe = maintenant; a.arret = { id, code: 'precieux', raison: pb.raison }; await chrome.storage.local.set({ [ATELIER_CLE]: a }); await atelierDireFin(a); return { etat: 'precieux' }; } }
     let m = null; try { m = await lireMain(['vinted_annonce_numeros', REGLE_PRIX_CLE]); } catch (_) { m = null; }
@@ -36596,6 +36689,12 @@ async function atelierReprendre(msg, sender) {
   const a = await atelierEtat();
   const id = String(msg && msg.id || '');
   if (!a || !a.paires[id] || a.paires[id].etape !== 'arret') return { ok: false, code: 'rien', raison: 'Rien à reprendre pour cette annonce.' };
+  // 5.805 : arrêtée AVANT tout geste, et Vinted en pause ⇒ remise dans la série, qui repart seule à la fin de la pause.
+  { const ps = await pauseVinted(); const p0 = a.paires[id];
+    if (ps && !p0.derniere && !p0.cachee && a.etat === 'arretee' && String(a.ids[a.i]) === id) {
+      delete a.paires[id]; delete a.arret; delete a.finLe; a.etat = 'cours'; a.prochain = Number(ps.jusqua) + 20000; a.pauseJusqua = Number(ps.jusqua);
+      await chrome.storage.local.set({ [ATELIER_CLE]: a }); return { ok: true, attente: Number(ps.jusqua), atelier: a };
+    } }
   // 5.464 : la paire arrêtée se REPREND (relue chez Vinted, depuis son étape prouvée) ; arrêtée avant tout geste, elle se relance
   //    entière avec SES réglages de la série (`relancer`). Un second toucher pendant la première ne change rien à l'état.
   let m = null; try { m = await lireMain(['vinted_annonce_numeros', REGLE_PRIX_CLE]); } catch (_) { m = null; }
@@ -46088,6 +46187,8 @@ async function retourGeste(msg, sender, ecouteur) {
   if (msg.geste === 'reessayer' && x.refaire && RETOUR_PANNEAU[x.refaire.action] && Date.now() - x.at < 15 * 60000) {
     return await new Promise((ok) => { const g = ecouteur(Object.assign({}, x.refaire.msg, { from: 'vrm-badge', action: x.refaire.action }), sender, ok); if (g !== true) setTimeout(() => ok({ ok: false }), 50); });
   }
+  // 5.805 : « Réessayer » d'une série de republications (aucun message d'origine rangé : le bouton ne faisait RIEN) ⇒ sa reprise.
+  if (msg.geste === 'reessayer' && x.action === 'republier' && /^\d{4,15}$/.test(String(x.cible || ''))) return atelierReprendre({ id: x.cible, confirme: true }, sender);
   if (msg.geste === 'reprendre' && x.action === 'republier' && /^\d{4,15}$/.test(String(x.cible || ''))) return repubReprendrePanneau({ id: x.cible, confirme: true }, sender);
   return { ok: false, code: 'geste' };
 }
@@ -52413,6 +52514,9 @@ function commandeDeLaTransaction(t, conv) {
   // L'identité de la conversation : chaque n° que le détail porte doit être CELUI de la conversation lue (un uuid ne se compare pas).
   const fils = [t.order && t.order.user_msg_thread_id, t.offer && t.offer.user_msg_thread_id, t.user_msg_thread_id]
     .filter((v) => (typeof v === 'number' || typeof v === 'string') && RE_N_CONV.test(String(v))).map(String);
+  // 5.805 : conversation en uuid (`conv` null) — la commande a été demandée par SON n°, que la conversation porte ; les n° de fil
+  //    du détail doivent seulement s'accorder entre eux, et c'est lui qui est gardé.
+  if (conv == null) { if (!fils.length || fils.some((f) => f !== fils[0])) return { refus: 'conv' }; conv = Number(fils[0]); }
   if (!fils.length || fils.some((f) => f !== String(conv))) return { refus: 'conv' };
   const titre = typeof t.status_title === 'string' ? t.status_title : '';
   if (!titre.trim()) return { refus: 'pas-commande' };                     // une conversation (statut 1, titre vide)
@@ -52565,7 +52669,10 @@ async function commandesBoiteUn() {
       if (convs.length) { try { await storeHarvestRow(uid, 'inbox', j, acc.domain || 'www.vinted.fr'); } catch (_) {} }
       let plusVieux = Infinity;
       for (const c of convs) {
-        if (!c || !RE_N_CONV.test(String(c.id))) continue;
+        // 5.805 : la nouvelle boîte n'a que des uuid ; la commande se lit alors par le n° que la conversation PORTE (`tx`, identité).
+        if (!c || !(RE_N_CONV.test(String(c.id)) || RE_UUID_BOITE.test(String(c.id)))) continue;
+        const parUuid = !RE_N_CONV.test(String(c.id));
+        if (parUuid && !(typeof c.tx === 'string' && RE_ID_ESCROW.test(c.tx))) continue;   // sans n° de commande : rien à lire, rien deviné
         const id = String(c.id), u = typeof c.updated_at === 'string' ? c.updated_at : '';
         const tu = Date.parse(u);
         if (!Number.isFinite(tu)) continue;
@@ -52573,9 +52680,9 @@ async function commandesBoiteUn() {
         if (tu < e.depuis) continue;
         const m = e.conv[id];
         if (m && m.u === u) continue;                                       // rien n'a bougé
-        const b = e.base[id];
+        const b = parUuid ? (Object.values(e.base).find((x) => x && String(x.tx) === c.tx) || null) : e.base[id];
         if (!m && b && CMD_BOITE_FINIS.test(String(b.s)) && Number(b.cap) >= tu) { e.conv[id] = { u, tx: b.tx, s: b.s, at: t0 }; continue; }   // finie, lue après son dernier message
-        if (!e.file.some((x) => x && x.id === id)) e.file.push({ id, cid: typeof c.id === 'number' ? c.id : Number(id), u, tx: (m && m.tx) || (b && b.tx) || null });
+        if (!e.file.some((x) => x && x.id === id)) e.file.push({ id, cid: parUuid ? null : (typeof c.id === 'number' ? c.id : Number(id)), u, tx: parUuid ? c.tx : ((m && m.tx) || (b && b.tx) || null) });
       }
       const tp = Number(j.pagination && j.pagination.total_pages);
       if (!e.fondFini && convs.length >= CMD_BOITE_PAR_PAGE && plusVieux >= e.depuis && p < CMD_BOITE_PAGES_FOND && !(Number.isFinite(tp) && tp > 0 && p >= tp)) e.page = p + 1;
@@ -52590,7 +52697,7 @@ async function commandesBoiteUn() {
     e.attente = [];
     while (e.file.length && lus < CMD_BOITE_LECTURES_PASSAGE) {
       const it = e.file[0];
-      if (!it || !RE_N_CONV.test(String(it.id))) { e.file.shift(); continue; }
+      if (!it || !(RE_N_CONV.test(String(it.id)) || (RE_UUID_BOITE.test(String(it.id)) && it.tx))) { e.file.shift(); continue; }
       if (!it.tx) {
         const j = await lire(`/api/v2/conversations/${it.id}`);
         if (!j) break;
@@ -52614,7 +52721,7 @@ async function commandesBoiteUn() {
       { const av = e.conv[it.id] || e.base[it.id] || null;
         const quoi = declencheursTransition(av ? { s: av.s, ss: av.ss } : null, t, Date.parse(String(it.u || '')), Date.now());
         if (quoi.length) await poserDeclencheurs(uid, quoi, String(it.tx)); }
-      const c = commandeDeLaTransaction(t, it.cid != null ? it.cid : Number(it.id));
+      const c = commandeDeLaTransaction(t, it.cid != null ? it.cid : RE_UUID_BOITE.test(String(it.id)) ? null : Number(it.id));
       if (c.refus) { noterDiag(c.refus === 'etat' ? `cmd_boite_etat_inconnu_${c.s == null ? 'x' : c.s}_${c.ss == null ? 'x' : c.ss}` : `cmd_boite_ecartee_${c.refus}`); e.conv[it.id] = { u: it.u, tx: String(it.tx), s: String(t.status), ss: ssT, at: Date.now() }; continue; }
       neuves[c.cote].push({ o: c.o, it, s: String(t.status), ss: ssT, etat: c.etat });
     }

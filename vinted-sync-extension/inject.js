@@ -967,7 +967,8 @@ function clocheFavorisNative(activer=false,origine){
   const idBoite = (c) => !!c && typeof c === 'object' && !Array.isArray(c) && ((typeof c.id === 'number' && c.id > 0) || (typeof c.id === 'string' && (/^[1-9]\d{0,19}$/.test(c.id) || RE_UUID_BOITE.test(c.id))) || /^[1-9]\d{0,19}$/.test(String(c.core_id_deprecated == null ? '' : c.core_id_deprecated)));
   // 5.681 (revue F4) : une CONVERSATION (identifiée, la personne d'en face, un champ de fil), jamais un objet numéroté quelconque
   //    (modèles de messages…) — la même règle que le fond (`estConvBoite`).
-  const persBoite = (x) => !!x && typeof x === 'object' && !Array.isArray(x) && x.id != null && x.id !== '';
+  // 5.805 : la personne est dans `opposite_users[].data` (mesuré) — même règle que `personneDeBoite` du fond.
+  const persBoite = (x) => !!x && typeof x === 'object' && !Array.isArray(x) && [x, x.data].some((o) => !!o && typeof o === 'object' && !Array.isArray(o) && (typeof o.id === 'number' || typeof o.id === 'string') && o.id !== '');
   const convBoite = (c) => idBoite(c) && (persBoite(c.opposite_user) || (Array.isArray(c.opposite_users) && c.opposite_users.some(persBoite))) && ['updated_at', 'unread', 'description', 'last_message'].some((k) => c[k] !== undefined);
   const listeBoite = (j) => {
     if (Array.isArray(j)) return j.some(convBoite);

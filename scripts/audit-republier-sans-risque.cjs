@@ -217,6 +217,17 @@ async function auditer() {
     const p = m.store.vrmAtelierRepub.paires[ID] || {};
     dit(vu && m.pas.length === n0 && p.etape === 'arret' && p.code === 'interrompue' && p.derniere === 'brouillon' && m.store.vrmAtelierRepub.etat === 'arretee', 'A1 — l’atelier retrouve la paire « en cours » d’un worker mort ⇒ AUCUN geste, arrêtée après « brouillon », dite', JSON.stringify({ t, p, gestes: m.pas.length - n0 })); }
 
+  // P1/P2 (26 déc., « 0 sur 3, réessayer ça marche pas ») — Vinted en pause AVANT la 1re annonce ⇒ la série attend et repart seule ; « Réessayer » la remet en route.
+  { const m = monde0(); const f = monter(m, { nom: 'f1' }); const J = Date.now() + 9 * 60000, n0 = m.pas.length;
+    const serie = () => ({ v: 1, uid: UID, ids: [ID, '9202'], i: 0, espacement: { mode: 'fixe', min: 1, max: 1 }, photo: null, reponses: {}, etat: 'cours', prochain: 0, lanceLe: Date.now(), paires: {} });
+    m.store.vrmPauseVinted = { jusqua: J, depuis: Date.now(), palier: 0 }; m.store.vrmAtelierRepub = serie();
+    const t = await f.ctx.atelierRepubTick(Date.now()); const a = m.store.vrmAtelierRepub;
+    dit(a.etat === 'cours' && a.prochain >= J && !a.paires[ID] && m.pas.length === n0, 'P1 — pause de Vinted ⇒ la série ATTEND (aucun geste, rien d’arrêté), reprise après la pause', JSON.stringify({ t, a, gestes: m.pas.length - n0 }));
+    m.store.vrmAtelierRepub = Object.assign(serie(), { etat: 'arretee', arret: { id: ID, code: 'pause' }, paires: { [ID]: { etape: 'arret', code: 'pause', derniere: '' } } });
+    m.store.vrmRetours = undefined;
+    const r = await f.ctx.atelierReprendre({ id: ID, confirme: true }, { tab: { id: 1, url: 'https://www.vinted.fr/' }, id: 'ext' }); const b = m.store.vrmAtelierRepub;
+    dit(r && r.ok === true && b.etat === 'cours' && b.prochain >= J && !b.paires[ID] && m.pas.length === n0, 'P2 — « Réessayer » pendant la pause ⇒ remise en route à la fin de la pause, aucun geste avant', JSON.stringify({ r, b })); }
+
   // N1 — une nouvelle republication d'une annonce dont la précédente s'est arrêtée après la suppression (vieille de 40 min).
   { const m = monde0();
     const f1 = monter(m, { nom: 'f1', page: (e, d, f, mm) => (e === 'publier' ? { ok: true, rep: { status: 422, ok: false, json: { errors: [] } } } : undefined) });

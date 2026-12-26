@@ -455,6 +455,7 @@ export default {
   "na.ia.prog.marque": "Marca di Vinted…",
   "na.ia.prog.attributs": "Taglia, condizioni, colore…",
   "na.ia.absente": "L’IA funziona su Chrome per computer.",
+  "na.auto.indispo": "Compilazione automatica non disponibile al momento — compila i campi tu stesso.",
   "na.phrase.photos": "Scatta o scegli le foto",
   "na.phrase.photosPretes": "La 1ª foto sarà la copertina",
   "na.phrase.details": "Completa ciò che manca",
