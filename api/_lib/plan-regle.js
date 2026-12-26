@@ -573,7 +573,7 @@ export function fluxHorsOffre(plan, id) {
   if (offreOuvre(plan, 'compta')) return false;
   return familleFluxHorsOffre(id) != null;
 }
-export const PHRASE_FLUX_HORS_OFFRE = 'Ton porte-monnaie et tes relevés ne sont pas envoyés à VRM : la compta est dans Tout VRM.';
+export const PHRASE_FLUX_HORS_OFFRE = 'Ton porte-monnaie et tes relevés ne sont pas envoyés à VRM : la compta est dans l’offre Pro.';
 export const PLANS_SANS_IA = Object.freeze(Object.keys(RANG_OFFRE).filter((p) => !offreOuvre(p, 'ia')));
 export const iaPermise = (plan) => plan === PLAN_PROPRIETAIRE || (typeof plan === 'string' && RANG_OFFRE[plan] != null && offreOuvre(plan, 'ia'));
 // Le plan qui décide de l'IA, depuis la RÉPONSE DU SERVEUR (`/api/compte` : `plan`, `planRaison`, `proprietaire`) — jamais

@@ -59,7 +59,7 @@ export default {
   "fpm.compteur": {"one": "{n} message", "other": "{n} messages"},
   "fpm.hasard": "Random",
   "fpm.ia": "Written by AI for each favourite",
-  "fpm.iaPourquoi": "Tout VRM: the AI writes each message for this favourite, in the tone of your templates. If it does not answer, your template is sent.",
+  "fpm.iaPourquoi": "Pro: the AI writes each message for this favourite, in the tone of your templates. If it does not answer, your template is sent.",
   "fpm.inserer": "Insert a variable",
   "fpm.v.pseudo": "Username",
   "fpm.v.article": "Item",

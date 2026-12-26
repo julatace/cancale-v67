@@ -1732,12 +1732,12 @@ async function changerPlan(req, res) {
   let prix;
   if (cible === PLAN_PRO) {
     const pro = await offrePro();
-    if (!pro.ouvert) return repondre(res, 503, { erreur: 'pro-ferme', message: "L'offre Tout VRM n'est pas encore ouverte : rien n'a changé, rien n'a été prélevé." });
+    if (!pro.ouvert) return repondre(res, 503, { erreur: 'pro-ferme', message: "L'offre Pro n'est pas encore ouverte : rien n'a changé, rien n'a été prélevé." });
     prix = await lirePrixPro();
-    if (!prix || !prixProConforme(prix)) return repondre(res, 503, { erreur: 'pro-ferme', message: "L'offre Tout VRM n'est pas encore ouverte : rien n'a changé, rien n'a été prélevé." });
+    if (!prix || !prixProConforme(prix)) return repondre(res, 503, { erreur: 'pro-ferme', message: "L'offre Pro n'est pas encore ouverte : rien n'a changé, rien n'a été prélevé." });
   } else if (cible === PLAN_EXTENSION) {
     prix = await lirePrixExtension();
-    if (!prix || !prixExtensionConforme(prix)) return repondre(res, 503, { erreur: 'extension-ferme', message: "L'offre Extension n'est pas encore ouverte : rien n'a changé, rien n'a été prélevé." });
+    if (!prix || !prixExtensionConforme(prix)) return repondre(res, 503, { erreur: 'extension-ferme', message: "L'offre Starter n'est pas encore ouverte : rien n'a changé, rien n'a été prélevé." });
   } else if (cible === PLAN_ILLIMITE) {
     if (!illimiteOuvertAuxClients()) return repondre(res, 409, { erreur: 'bientot', raison: 'bientot', message: "L'offre à 24,99 € (Vinted et eBay) arrive avec eBay, bientôt : rien n'a été prélevé." });
     // (22 déc., grille) 25 € : Vinted et eBay.

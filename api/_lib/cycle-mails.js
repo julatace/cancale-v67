@@ -229,9 +229,9 @@ export const MODELES = {
 
 // vars : { date (ms), montant (centimes, euros), offre, mois (ms), chiffres, essai (bool), ref (facture) }
 // liens : { action: url } (déjà signés) ; desinscription : url. Rend { sujet, texte, html, bouton, lien } ou null.
-// (21 déc., emails-signaler) Les offres du 21 déc. (api/_lib/plan-offres.js) : `pro` s'affiche « Tout VRM », `extension`
-// « VRM Essentiel » (le nom de l'offre à 9,99 € du train, api/_lib/plan-offres.js) ; `solo` (plus vendu) garde son nom pour un ancien abonné ; inconnu ⇒ « VRM » (jamais deviné).
-export const nomOffre = (plan) => (plan === 'pro' ? 'Tout VRM' : plan === 'extension' ? 'VRM Essentiel' : plan === 'solo' ? 'VRM Solo' : 'VRM');
+// (21 déc., emails-signaler) Les offres du 21 déc. (api/_lib/plan-offres.js) : leur nom vient de `NOMS_OFFRES` (« VRM Starter »,
+// « VRM Pro », « VRM Elite ») ; `solo` (plus vendu) garde son nom pour un ancien abonné ; inconnu ⇒ « VRM » (jamais deviné).
+export const nomOffre = (plan) => (plan === 'solo' ? 'VRM Solo' : ['extension', 'pro', 'illimite'].includes(plan) ? 'VRM ' + NOMS_OFFRES[plan] : 'VRM');
 // `intervalle` : 'month' | 'year' (lu chez Stripe, `price.recurring.interval`) ; autre chose ⇒ pas su.
 export const intervallePrix = (sub) => {
   const it = sub && sub.items && Array.isArray(sub.items.data) ? sub.items.data[0] : null;

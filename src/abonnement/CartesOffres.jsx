@@ -1,0 +1,157 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  LES OFFRES, PARTOUT LE MÊME DESSIN (26 déc. 2026, Julien : « c'est ça que je veux, un truc comme ça, en noir avec le bleu »)
+// ════════════════════════════════════════════════════════════════════════════
+//  L'accueil, /tarifs, Paramètres → Abonnement et l'inscription montrent CE composant :
+//    · un titre centré en deux temps (la fin dans une seconde écriture), un fond à fins points qui s'estompent, la bascule Mensuel / Annuel ;
+//    · TROIS cartes fines de même hauteur (Starter, Pro, Elite) : nom, grand prix sur une ligne, la suite en petit, un filet, puis la
+//      MÊME liste de lignes dans chaque carte (lignesCartes.js : ce qui n'est pas compris est grisé, avec une croix), le bouton en bas ;
+//    · Gratuit : une rangée discrète dessous ; puis le code de parrainage, les réassurances et la TVA, UNE fois.
+//  LE BLEU-VERT DIT LE CHOIX, rien d'autre (Julien : « c'est entouré de bleu quand on fait le choix », « ou qu'on passe le curseur dessus ») :
+//  au départ aucune carte n'est allumée ; un toucher n'importe où CHOISIT la carte ; au survol (souris) et au focus clavier, la carte prend
+//  l'apparence complète du choix pendant que la carte choisie s'éteint, puis on revient au choix. UNE seule carte allumée (`data-allumee`).
+//  Clavier et lecteur d'écran : un groupe de choix (rond de chaque carte, `role="radio"`, flèches).
+//  Les prix, les droits et les noms viennent des sources (plan-offres.js, plan-regle.js) ; rien n'est écrit ici.
+//  L'appelant donne le geste : `lien(cle)` (pages publiques : un vrai lien) ou `geste(cle, choisie, allumee)` (Paramètres, inscription).
+//  L'alignement d'une carte à l'autre vient de la grille (`subgrid`, cartesOffres.css) — scripts/bancs/cartes-offres.cjs le mesure.
+// ════════════════════════════════════════════════════════════════════════════
+import React from 'react';
+import { MentionTva } from './MentionTva.jsx';
+import { tr, langueCourante, ajouterTextes } from '../i18n/index.js';
+import { PRIX_OFFRES_CENTIMES } from './offresInclus.js';
+import { PRIX_ANNUEL_CENTIMES } from '../../api/_lib/plan-offres.js';
+import { lignesCarte } from './lignesCartes.js';
+import { VersionsSite, DeuxSites } from './VersionsSite.jsx';
+import { useMentionPro } from './mentionPro.js';
+import fr from '../i18n/langues/fr/cartesOffres.js';
+import en from '../i18n/langues/en/cartesOffres.js';
+import es from '../i18n/langues/es/cartesOffres.js';
+import it from '../i18n/langues/it/cartesOffres.js';
+import de from '../i18n/langues/de/cartesOffres.js';
+import './cartesOffres.css';
+
+ajouterTextes({ fr, en, es, it, de });
+
+export const OFFRE_MENTIONNEE = 'pro';
+const GRANDES = ['extension', 'pro', 'illimite'];
+
+const montant = (c) => {
+  const entier = c % 100 === 0;
+  try { return new Intl.NumberFormat(langueCourante() === 'en' ? 'en-IE' : langueCourante(), { style: 'currency', currency: 'EUR', minimumFractionDigits: entier ? 0 : 2, maximumFractionDigits: entier ? 0 : 2 }).format(c / 100); } catch (_) { return `${(c / 100).toFixed(entier ? 0 : 2)} €`; }
+};
+// « **5** comptes » ⇒ le nombre en gras.
+const Gras = ({ t }) => String(t).split('**').map((x, i) => (i % 2 ? <b key={i}>{x}</b> : <React.Fragment key={i}>{x}</React.Fragment>));
+const Coche = () => <svg className="co-coche" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m2.8 8.6 3.3 3.3 7.1-7.4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>;
+const Croix = () => <svg className="co-croix" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>;
+
+export function BasculePeriode({ annuel, onChange }) {
+  return (
+    <div className="co-periode" role="group" aria-label={tr('co.periode')} data-co-periode={annuel ? 'annuel' : 'mensuel'}>
+      <button type="button" aria-pressed={!annuel} onClick={() => onChange(false)}>{tr('co.mensuel')}</button>
+      <button type="button" aria-pressed={annuel} onClick={() => onChange(true)}>{tr('co.annuel')}<span>{tr('co.deuxMois')}</span></button>
+    </div>
+  );
+}
+
+function Lignes({ plan }) {
+  return (
+    <ul className="co-lignes" data-inclus={plan}>
+      {lignesCarte(plan).map((l) => (
+        <li key={l.id} data-co-ligne={l.id} data-ok={l.ok ? 'oui' : 'non'}>
+          {l.ok ? <Coche/> : <Croix/>}
+          <span>{l.ok ? null : <span className="co-sr">{tr('co.pasCompris')} </span>}<Gras t={tr(l.cle, l.vars)}/></span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// `x` : la réponse du serveur (Paramètres) ; `annuelPossible(cle)` : l'année n'est montrée que si elle se vend ; `choix` / `onChoix` :
+// l'offre choisie (absents ⇒ gardée ici) ; `actuelle` : la sienne (dite par du texte) ; `site` / `onSite` : Vinted ou eBay, choisi avant de
+// payer ; `prixSien` : { cle, centimes } le prix gelé d'un abonné ; `cacher` : les offres à ne pas montrer.
+export default function CartesOffres({ lien = null, geste = null, annuel: annuelDonne = null, onAnnuel = null, annuelPossible = null, choix: choixDonne = undefined, onChoix = null, actuelle = null, site = '', onSite = null,
+  bientot = null, x = undefined, titre = true, niveau = 2, periodeEl = undefined, avant = null, apres = null, parrain = null, essai = true, cacher = [], prixSien = null, bas = true, fermee = null }) {
+  const [annuelIci, setAnnuelIci] = React.useState(false);
+  const annuel = annuelDonne == null ? annuelIci : !!annuelDonne;
+  const [choixIci, setChoixIci] = React.useState('');
+  const choix = choixDonne === undefined ? choixIci : (choixDonne || '');
+  const choisir = (c) => { if (c === choix) return; if (onChoix) onChoix(c); else setChoixIci(c); };
+  const [survol, setSurvol] = React.useState('');
+  const mention = useMentionPro();
+  const grille = React.useRef(null);
+  const Titre = 'h' + niveau, Nom = 'h' + (niveau + 1);
+  const offres = GRANDES.filter((c) => !cacher.includes(c));
+  const estBientot = (c) => (typeof bientot === 'function' ? !!bientot(c) : false);
+  const allumee = survol || choix;
+
+  const pied = (cle) => {
+    if (typeof lien === 'function') return <a className="co-btn" data-offre-cta={cle} href={lien(cle)} onClick={() => choisir(cle)}>{tr(cle === 'gratuit' ? 'co.commencer' : 'co.essayer', { nom: tr('offres.nomCourt.' + cle) })}</a>;
+    if (typeof geste === 'function') return geste(cle, choix === cle, allumee === cle);
+    return null;
+  };
+  const fleches = (e, cle) => {
+    const pas = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (!pas) return;
+    e.preventDefault();
+    const n = offres[(offres.indexOf(cle) + pas + offres.length) % offres.length];
+    choisir(n);
+    const b = grille.current && grille.current.querySelector(`[data-co-choisir="${n}"]`); if (b) b.focus();
+  };
+  const carte = (cle, i) => {
+    const c = PRIX_OFFRES_CENTIMES[cle];
+    const sien = prixSien && prixSien.cle === cle ? prixSien.centimes : null;
+    const an = sien == null && annuel && (typeof annuelPossible === 'function' ? !!annuelPossible(cle) : true);
+    const choisie = choix === cle; const lui = actuelle === cle; const bt = estBientot(cle);
+    const nom = tr('offres.nomCourt.' + cle);
+    return (
+      <article key={cle} className="co-carte" data-offre={cle} data-allumee={allumee === cle ? '' : undefined} data-offre-choisie={choisie ? '' : undefined} data-offre-actuelle={lui ? '' : undefined} data-bientot={bt ? '' : undefined}
+        data-offre-fermee={fermee && fermee(cle) ? '' : undefined}
+        onPointerEnter={(e) => { if (e.pointerType === 'mouse') setSurvol(cle); }} onPointerLeave={() => setSurvol((s) => (s === cle ? '' : s))}
+        onFocus={(e) => { try { if (e.target.matches(':focus-visible')) setSurvol(cle); } catch (_) { /* navigateur ancien : rien */ } }} onBlur={() => setSurvol((s) => (s === cle ? '' : s))}
+        onClick={(e) => { if (!e.target.closest('button, a, input, label')) choisir(cle); }}>
+        {cle === OFFRE_MENTIONNEE ? <span className="co-mention" data-plus-choisi="" data-mention-pro={mention}>{tr('co.mention.' + mention)}</span>
+          : bt ? <span className="co-mention" data-oc-bientot="">{tr('co.bientot')}</span> : null}
+        <header className="co-tete">
+          <Nom className="co-nom">{nom}{lui ? <span className="co-lui" data-ton-offre={cle}>{tr('co.actuelle')}</span> : null}</Nom>
+          <button type="button" role="radio" className="co-rond" aria-checked={choisie} tabIndex={choisie || (!offres.includes(choix) && i === 0) ? 0 : -1} data-co-choisir={cle}
+            aria-label={tr('co.choisir', { nom, prix: montant(c) })} onClick={() => choisir(cle)} onKeyDown={(e) => fleches(e, cle)}/>
+        </header>
+        <p className="co-pour">{tr('co.pour.' + cle)}</p>
+        <p className="co-prix" data-prix={cle} data-prix-centimes={sien != null ? sien : c} data-prix-sien={sien != null ? '' : undefined} data-prix-formule={an ? 'annuel' : 'mensuel'}>
+          <b data-montant={cle}>{montant(sien != null ? sien : an ? PRIX_ANNUEL_CENTIMES[cle] : c)}</b> <span>{tr(an ? 'co.parAn' : 'co.parMois')}</span>
+        </p>
+        <p className="co-suite" data-prix-an={an ? '' : undefined}>{an ? tr('co.soit', { prix: montant(Math.round(PRIX_ANNUEL_CENTIMES[cle] / 12)) }) : essai ? tr('co.essai3') : tr('co.sansEngagement')}</p>
+        <div className="co-site">{cle === 'illimite' ? <DeuxSites/>
+          : <VersionsSite court offre={cle} nom={nom} valeur={site} onChange={typeof onSite === 'function' ? (s) => { onSite(s); choisir(cle); } : null}/>}</div>
+        <Lignes plan={cle}/>
+        <div className="co-pied" data-forfait-pied={cle}>{pied(cle)}</div>
+      </article>
+    );
+  };
+  return (
+    <section className="co" data-cartes-offres="" data-offres="" data-choix={choix || undefined} aria-label={tr('co.offres')}>
+      <div className="co-points" aria-hidden="true"/>
+      {titre ? <Titre className="co-titre" data-co-titre="">{tr('co.titre1')} <em>{tr('co.titre2')}</em></Titre> : null}
+      {avant}
+      {periodeEl === undefined ? <BasculePeriode annuel={annuel} onChange={onAnnuel || setAnnuelIci}/> : periodeEl}
+      <div className="co-grille" role="radiogroup" aria-label={tr('co.offres')} data-n={offres.length} ref={grille}>{offres.map(carte)}</div>
+      {cacher.includes('gratuit') ? null : (
+        <div className="co-gratuit" data-offre="gratuit" data-offre-actuelle={actuelle === 'gratuit' ? '' : undefined}>
+          <div className="co-gratuit-t" data-inclus="gratuit">
+            <p><b className="co-gratuit-nom">{tr('offres.nom.gratuit')}</b> <span data-prix="gratuit" data-prix-centimes={0} data-montant="gratuit">{montant(0)}</span>{actuelle === 'gratuit' ? <span className="co-lui" data-ton-offre="gratuit">{tr('co.actuelle')}</span> : null}</p>
+            <p className="co-gratuit-l">{lignesCarte('gratuit').filter((l) => l.ok).map((l, i) => <React.Fragment key={l.id}>{i ? <span aria-hidden="true"> · </span> : null}<span data-co-ligne={l.id} data-ok="oui"><Gras t={tr(l.cle, l.vars)}/></span></React.Fragment>)}</p>
+          </div>
+          <div className="co-pied" data-forfait-pied="gratuit">{pied('gratuit')}</div>
+        </div>
+      )}
+      {apres}
+      {bas ? <div className="co-bas">
+        {parrain ? <a className="co-parrain" href={parrain} data-co-parrain="">{tr('co.parrain')}</a> : null}
+        <p className="co-toutes">{tr('co.toutes')}</p>
+        <ul className="co-rassure" data-rassure="">
+          {['engagement', 'resilier', 'paiement'].map((k) => <li key={k} data-rassure-ligne={k}><Coche/>{tr('co.rassure.' + k)}</li>)}
+        </ul>
+        <p className="co-tva">{tr('co.euros')} · <MentionTva x={x}/></p>
+      </div> : null}
+    </section>
+  );
+}

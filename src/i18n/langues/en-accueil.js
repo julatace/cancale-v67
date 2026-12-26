@@ -128,8 +128,8 @@ export default {
   "accueil.cta.court": "Try it free",
   "accueil.cta.exemple": "Explore with sample data",
   "accueil.hero.pour": "For resellers: any item, one account or several.",
-  "accueil.offres.chapo": "Free; €9.99 Essential, Vinted or eBay, your choice; €19.99 All of VRM, Vinted or eBay, your choice; €24.99 Vinted and eBay (coming soon).",
-  "accueil.offres.chapo@ebayOuvert": "Free; €9.99 Essential, Vinted or eBay, your choice; €19.99 All of VRM, Vinted or eBay, your choice; €24.99 Vinted and eBay.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
+  "accueil.offres.chapo": "Free; €9.99 Starter, Vinted or eBay, your choice; €19.99 Pro, Vinted or eBay, your choice; €24.99 Vinted and eBay (coming soon).",
+  "accueil.offres.chapo@ebayOuvert": "Free; €9.99 Starter, Vinted or eBay, your choice; €19.99 Pro, Vinted or eBay, your choice; €24.99 Vinted and eBay.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.offres.gratuitLong": "Free for now: as long as the subscription isn’t required, VRM costs nothing.",
   // ── accueil · le temps que VRM te fait gagner (lot temps-gagne)
   "accueil.temps.titre": "The time VRM saves you",
@@ -277,7 +277,7 @@ export default {
   "offres.tonOffre": "Your plan",
   "offres.passer": "Switch to {nom}",
   "offres.change": "Your plan is now {nom}.",
-  "offres.confExtension.titre": "Switch to Essential?",
+  "offres.confExtension.titre": "Switch to Starter?",
   "offres.comptes.titre": "Vinted accounts",
   "offres.comptes.valeur": "{n}/{max}",
   "offres.cmp.comptes": "Vinted accounts",
@@ -297,9 +297,9 @@ export default {
   "offres.cmp.numeros": "VRM numbers, linked purchases",
   "offres.cmp.compta": "Totals, analytics and accounting",
   "offres.cmp.oui": "Yes",
-  "fil.offre.ligne": "With All of VRM: the old listing recognised and your number tracked.",
+  "fil.offre.ligne": "With the Pro plan: the old listing recognised and your number tracked.",
   "fil.offre.pasSu": "Your plan couldn’t be read: photos without watermark.",
-  "fil.offre.court": "With All of VRM",
+  "fil.offre.court": "With the Pro plan",
   "offres.cmp.filigrane": "Watermark: old listing recognised, number tracked",
   "offres.inclus.filigrane": "Watermark: old listing recognised, number tracked",
   "offres.cmp.non": "No",
@@ -316,7 +316,7 @@ export default {
   "offres.inclus.vintedSeul": "Vinted only",
   "offres.inclus.toutesPlateformes": "Vinted; Leboncoin, Vestiaire and eBay coming soon",
   "offres.inclus.toutesPlateformes@ebayOuvert": "Vinted and eBay; Leboncoin and Vestiaire coming soon",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
-  "pf.offre.ligne": "Leboncoin and Vestiaire: coming soon, with All of VRM",
+  "pf.offre.ligne": "Leboncoin and Vestiaire: coming soon, with the Pro plan",
   "offres.recommande": "Recommended",
   // ── (22 déc.) bandeau du code partenaire
   "partenaires.bandeau.question": "Keep the code {code} to credit them with your subscription?",
@@ -342,11 +342,14 @@ export default {
   "accueil.offre.pro.phrase@ebayOuvert": "Vinted or eBay, your choice, unlimited accounts: all of VRM — stock and VRM numbering, linked purchases and profit, accounting, statistics, CRM, buying-bot reading and AI.",
   "accueil.offre.illimite.phrase": "Vinted and eBay together, coming soon (then Leboncoin and Vestiaire): all of VRM, AI included, unlimited accounts.",
   "accueil.offre.illimite.phrase@ebayOuvert": "Vinted and eBay together (then Leboncoin and Vestiaire): all of VRM, AI included, unlimited accounts.",
-  "offres.nom.extension": "Essential",
-  "offres.nom.pro": "All of VRM",
-  "offres.nom.illimite": "All of VRM, 2 platforms (coming soon)",
-  "offres.nom.illimite@ebayOuvert": "All of VRM, 2 platforms",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
-  "offres.nomCourt.illimite": "All of VRM, 2 platforms",
+  "offres.nom.extension": "Starter",
+  "offres.nom.pro": "Pro",
+  "offres.nom.illimite": "Elite (coming soon)",
+  "offres.nom.illimite@ebayOuvert": "Elite",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
+  "offres.nomCourt.gratuit": "Free",
+  "offres.nomCourt.extension": "Starter",
+  "offres.nomCourt.pro": "Pro",
+  "offres.nomCourt.illimite": "Elite",
   "offres.court.extension": " · unlimited automations, {n} accounts",
   "offres.court.pro": " · Vinted or eBay (coming soon), your choice, all of VRM, AI included",
   "offres.court.pro@ebayOuvert": " · Vinted or eBay, your choice, all of VRM, AI included",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)

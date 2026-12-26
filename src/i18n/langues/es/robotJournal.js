@@ -161,7 +161,7 @@ export default {
   "rj.e_saute_compte": "Lectura omitida · {l} · no es la cuenta de la pestaña · abre la cuenta correcta",
   "rj.e_saute_prudence": "Lectura omitida · {l} · prudencia 24 h · sigue solo",
   "rj.e_saute_stockage": "Lectura omitida · {l} · almacenamiento ilegible · reinicia el navegador",
-  "rj.e_saute_offre": "Envío omitido · {l} · la contabilidad está en Todo VRM · nada que hacer",
+  "rj.e_saute_offre": "Envío omitido · {l} · la contabilidad está en el plan Pro · nada que hacer",
   "rj.e_rien": "Leído · {l} · nada nuevo",
   "rj.e_forme": "No leído · {l} · el sitio cambió · nada escrito",
   "rj.e_nouveau_ventes_1": "1 venta nueva en Leboncoin · {e} €",

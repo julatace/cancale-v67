@@ -161,7 +161,7 @@ export default {
   "rj.e_saute_compte": "Lettura saltata · {l} · non è l’account della scheda · apri l’account giusto",
   "rj.e_saute_prudence": "Lettura saltata · {l} · prudenza 24 h · riprende da sola",
   "rj.e_saute_stockage": "Lettura saltata · {l} · archivio illeggibile · riavvia il browser",
-  "rj.e_saute_offre": "Invio saltato · {l} · la contabilità è in Tutto VRM · niente da fare",
+  "rj.e_saute_offre": "Invio saltato · {l} · la contabilità è nel piano Pro · niente da fare",
   "rj.e_rien": "Letto · {l} · niente di nuovo",
   "rj.e_forme": "Non letto · {l} · il sito è cambiato · niente scritto",
   "rj.e_nouveau_ventes_1": "1 nuova vendita Leboncoin · {e} €",

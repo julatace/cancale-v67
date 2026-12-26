@@ -277,8 +277,8 @@ const NOMS_ACTION = { republication: 'republications', offre: 'offres acceptées
 // (le refus du 6e compte disait « Extension (10 €) … Tout VRM (20 €) » au client qui paie 9,99 €). Les noms sont ceux de l'écran
 // des offres (`offres.nom.*` : Essentiel, Tout VRM).
 const eur = (c) => `${(Number(c) / 100).toFixed(2).replace('.', ',')} €`;
-const ESSENTIEL = `l’offre Essentiel (${eur(PRIX_EXTENSION_CENTIMES)})`, TOUT_VRM = `Tout VRM (${eur(PRIX_PRO_CENTIMES)})`;
-const PHRASE_PLAN_ESSENTIEL = `Ce geste est dans ${TOUT_VRM} : rien n’est parti. Change d’offre dans VRM (Paramètres → Abonnement).`;
+const ESSENTIEL = `l’offre Starter (${eur(PRIX_EXTENSION_CENTIMES)})`, TOUT_VRM = `Pro (${eur(PRIX_PRO_CENTIMES)})`;
+const PHRASE_PLAN_ESSENTIEL = `Ce geste est dans l’offre ${TOUT_VRM} : rien n’est parti. Change d’offre dans VRM (Paramètres → Abonnement).`;
 const PHRASES = {
   plateforme: 'Cette plateforme n’est pas dans ton offre : rien n’est parti. Change d’offre dans VRM (Paramètres → Abonnement).',
   plan: `Ce geste fait partie des offres payantes : rien n’est parti. ${ESSENTIEL[0].toUpperCase()}${ESSENTIEL.slice(1)} l’ouvre sans limite.`,
@@ -291,7 +291,7 @@ const PHRASES = {
     ? `Ton offre sert ${max} comptes Vinted : rien n’est parti pour celui-ci, rien n’est supprimé. Passe à ${TOUT_VRM} pour des comptes illimités (Paramètres → Abonnement).`
     : `Ton offre sert ${max} compte Vinted : rien n’est parti pour celui-ci, rien n’est supprimé. Passe à ${ESSENTIEL} (5 comptes) ou à ${TOUT_VRM} (comptes illimités), dans Paramètres → Abonnement.`),
   kops: `Kops est dans l’offre ${TOUT_VRM} : rien n’est lu. Change d’offre dans VRM (Paramètres → Abonnement).`,
-  filigrane: 'Avec Tout VRM : l’ancienne annonce reconnue et ton N° suivi. Change d’offre dans VRM (Paramètres → Abonnement).',
+  filigrane: 'Avec l’offre Pro : l’ancienne annonce reconnue et ton N° suivi. Change d’offre dans VRM (Paramètres → Abonnement).',
   compteInconnu: 'L’extension n’a pas dit quel compte Vinted agit : rien n’est parti. Mets l’extension à jour.',
   // (23 déc., Julien : « un compte Vinted connecté sur VRM ne peut pas être utilisé par un autre compte VRM »)
   compteAutre: 'Ce compte Vinted est déjà relié à un autre compte VRM : rien n’est parti. Écris au support si c’est le tien.',
