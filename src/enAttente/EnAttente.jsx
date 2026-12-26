@@ -38,6 +38,7 @@ import { relierDeux } from '../natif/relier-anim.js';   // (3 déc., animations-
 import './en-attente.css';
 // (21 déc., nouvel-article) le parcours guidé de « Nouvel article » : étapes, analyse animée, tous les champs.
 import { Etapes, ChampsDetails, ChampsPrix } from './FicheGuidee.jsx';
+import { LimiteIa } from '../abonnement/IaHorsOffre.jsx';
 // (23 déc., nouvel-article-anime) le robot qui remplit sous ses yeux, la galerie de toutes les photos, le brouillon qui reprend.
 import SourcesPhotos from './SourcesPhotos.jsx';
 import { NePlusDemander, ConfirmerPrix } from './QuestionPrix.jsx';   // (23 déc., article-pilote) ; (24 déc., ia-prix-propose) « Publier à ce prix ? »
@@ -801,7 +802,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // règles (la couleur lue sur la photo, SES habitudes — src/enAttente/remplirFiche.js). Ce qu'il a déjà écrit n'est jamais remplacé.
   const lancerAnalyse = async () => {
     const id = ++refAn.current;
-    let mode = 'regles', ia = null, dit = '', tout = null;
+    let mode = 'regles', ia = null, dit = '', tout = null, limite = false;
     // (22 déc., revue) LA porte unique (src/publier/moteurIA.js) : Chrome PRÊT, sinon l'IA en ligne de SON abonnement (téléphone
     // compris), sinon le modèle de Chrome à télécharger (SON « Continuer » est le geste), sinon les règles.
     let mo = { moteur: 'regles', api: null, image: false, abonne: false };
@@ -811,13 +812,14 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     try { const MI = await import('../publier/moteurIA.js'); const memo = M.load(CLE_SUGGESTION_CHROME, null);
       const horsOffre = await import('../abonnement/IaHorsOffre.jsx').then((H) => H.iaHorsOffre()).catch(() => false);   // (23 déc.) l'offre, pas l'appareil : le bouton éteint le dit
       // (24 déc.) 9,99 € : les 10 annonces IA offertes du mois sont faites ⇒ « dès 19,99 € », une ligne (porteIaOffertes.js).
+      if (mo.offerte === 'epuise' || mo.enLigne === 'epuise') limite = true;   // (26 déc.) la limite ⇒ l'offre au-dessus, un bouton (LimiteIa)
       if (mo.offerte === 'epuise') dit = await import('../abonnement/IaHorsOffre.jsx').then((H) => H.phraseOffertesFinies()).catch(() => dit);
       else if (!horsOffre && MI.phraseSansIA({ moteur: mo.moteur, abonne: mo.abonne, memo, mobile: await import('../atelier/iaFiche.js').then((F) => F.appareilMobile()).catch(() => true) }) === 'dire') { dit = tr('na.ia.absente'); M.save(CLE_SUGGESTION_CHROME, MI.noterPhraseDite(memo)); } } catch (_) {}
     // (26 déc., Julien : « ça remplit rien et ça dit rien ») Téléphone sans IA ouverte : VRM ne remplit que couleur + état. Au lieu
     // de rester MUET (règle §2.9 : « se tait ET dit pourquoi »), il le DIT — sans jamais écrire « IA » sur le téléphone (règle §7).
     if (!dit && mo.moteur === 'regles') { try { if (await import('../atelier/iaFiche.js').then((F) => F.appareilMobile()).catch(() => false)) dit = tr('na.auto.indispo'); } catch (_) {} }
     if (id !== refAn.current) return;
-    setAn({ ...AN0, etat: 'encours', mode, dit, moteur: mo.moteur }); { const R = refRb.current; R.file = []; R.faits = new Set(); R.ecrits = []; etatRb({ etat: R.pause ? 'pause' : 'regarde', cle: '', texte: '', pauseSur: R.pauseSur }); } refCompleter.current = null; setCompl(null); refEstime.current = null; refPrixIA.current = null; refSeul.current = null; setSeul(null); setSeulGo(false);
+    setAn({ ...AN0, etat: 'encours', mode, dit: limite ? '' : dit, limiteIa: limite, moteur: mo.moteur }); { const R = refRb.current; R.file = []; R.faits = new Set(); R.ecrits = []; etatRb({ etat: R.pause ? 'pause' : 'regarde', cle: '', texte: '', pauseSur: R.pauseSur }); } refCompleter.current = null; setCompl(null); refEstime.current = null; refPrixIA.current = null; refSeul.current = null; setSeul(null); setSeulGo(false);
     try { await traiter(); } catch (_) {}
     const couv = refPhotos.current.find((p) => p.img);
     // (21 déc., publier-refonte) SES fiches : SON style (descriptions) pour l'IA, SES habitudes pour les règles ; l'arbre de
@@ -1381,6 +1383,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         {an.etat !== 'avant' ? <BarreRobot etat={rbEtat} mode={motIA} champ={rb.cle || rb.pauseSur} fait={rb.fait} total={rb.total} verifier={an.bilan ? an.bilan.verifier : 0} bilan={an.bilan}/> : null}
         {rbEtat === 'regarde' && an.progres && an.progres.k ? <p className="na-analyse-dit" role="status" data-na-ia-prog={an.progres.k}>{tr('na.ia.prog.' + an.progres.k, { c: an.progres.c || '…' })}</p> : null}
         {an.dit ? <p className="na-analyse-dit" data-na-sans-ia="">{an.dit}</p> : null}
+        {an.limiteIa ? <LimiteIa/> : null}
         {rbEtat === 'fini' ? <CarteDefauts defauts={auto.defauts} photos={photos.map((p) => p.apercu || p.img)} onDecider={deciderUnDefaut} incoherence={incoherenceEtat(v.etat, auto.defauts, '')}/> : null}
         {compl ? <CompleterIA etat={compl.etat} manquants={compl.manquants} onCompleter={completerIA}/> : null}
         <ChampsDetails M={M} v={v} poser={poserChamp} poserPlusieurs={poserPlusieurs} marques={marques} vu={vu} actif={ouverte} marqueAConfirmer={marqueAC} rb={an.etat === 'avant' ? null : rbChamps} ordre="robot"/>

@@ -1923,7 +1923,12 @@ const extractPickupPoints = (payload) => {
       // au même endroit. Le parent nommé est traité en premier → l'enfant est
       // ignoré (mêmes coordonnées déjà vues).
       const key = lat.toFixed(4) + ',' + lon.toFixed(4);
-      if (!seen.has(key)) { seen.add(key); out.push({ nom: String(nom).slice(0, 60), lat, lon, carrier, locker: /locker|casier|automat/i.test(carrierRaw + ' ' + nom) || undefined }); }
+      // ⚠️ (26 déc., Julien : « appuie-toi sur la carte de Vinted avec tous les points relais ») L'ADRESSE du point était jetée : la règle
+      //    d'identité (nom + code postal, ou même rue — relaisColis.js) ne pouvait donc jamais le reconnaître. Formes mesurées :
+      //    `shipping_points[].point` {address_line1, postal_code, city, code} et `drop_off_points[]` {drop_off_point_address, code}.
+      const rueV = String(pick(node, ['address_line1', 'street']) || '').trim(), villeV = [node.postal_code, node.city].filter(Boolean).join(' ').trim();
+      const adresse = rueV && villeV ? `${rueV}, ${villeV}` : String(pick(node, ['drop_off_point_address', 'address']) || '').trim();
+      if (!seen.has(key)) { seen.add(key); out.push({ nom: String(nom).slice(0, 60), adresse: typeof adresse === 'string' ? adresse.slice(0, 160) : '', code: node.code != null ? String(node.code).slice(0, 40) : '', lat, lon, carrier, locker: /locker|casier|automat/i.test(carrierRaw + ' ' + nom) || undefined }); }
     }
     for (const k in node) { const v = node[k]; if (v && typeof v === 'object') visit(v, depth + 1); }
   };
@@ -1942,7 +1947,7 @@ const fetchHarvestPickupPointsBase = async () => {
     if (!res.ok) return [];
     const rows = await res.json();
     const all = []; const seen = new Set();
-    for (const r of rows) for (const p of extractPickupPoints(r.data && r.data.payload)) {
+    for (const r of rows) for (const p of extractPickupPoints(r.data && [r.data.payload, r.data.vus])) {
       const key = p.lat.toFixed(4) + ',' + p.lon.toFixed(4);
       if (!seen.has(key)) { seen.add(key); all.push(p); }
     }
@@ -18304,6 +18309,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // tournée plaçait ses points par la seule Base Adresse. Une seule lecture
     // (~4 lignes), seulement au geste « Voir la tournée ».
     if (dropOffs !== null || (curSub !== 'bordereaux' && curSub !== 'achats' && !(curSub === 'journee' && tourneeOuverte))) return;
+    fetchHarvestPickupPoints().then(p => { if (Array.isArray(p) && p.length) setVintedPoints(p); }).catch(() => {});   // (26 déc.) la carte de Vinted, avec les points de dépôt
     fetchDropOffPoints(accountUids).then(d => { if (d) setDropOffs(d); }).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [curSub, tourneeOuverte]);
@@ -26784,7 +26790,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               .concat((colisAutres.vestiaire || []).map(x => ({ cle: 'vc:' + x.id, num: x.num || '', titre: tr('journee.venteVestiaire'), transporteur: x.transporteur || '', jours: Number.isFinite(x.jours) ? x.jours : null, site: 'vestiaire' })))
               .sort((a, b) => (a.jours == null ? 9999 : a.jours) - (b.jours == null ? 9999 : b.jours));
             const colRet = colonnesColis(cartesColis(), 'toutes').colonnes.find(c => c.cle === 'retirer');
-            const pointsVinted = ((dropOffs && dropOffs.carriers) || []).flatMap(c => c.points || []);
+            const pointsVinted = [...((dropOffs && dropOffs.carriers) || []).flatMap(c => c.points || []), ...(vintedPoints || [])];   // (26 déc.) dépôt ET retrait (la carte de Vinted à l'achat)
             const parPoint = pointsARetirer({ colis: ((colRet && colRet.cartes) || []).map(x => ({ ...x, id: x.cle, titre: x.nom, nom: x.lieuNom || '', adresse: x.lieuAdresse || '' })), attendus: [], pointsVinted, ordonner: ordreRecentPoints });
             const minuit0 = new Date(); minuit0.setHours(0, 0, 0, 0); const m0 = minuit0.getTime();
             const t = etapesTournee({
@@ -33037,7 +33043,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // donne pour un point de sa liste (`dropOffs`, même nom + même code postal).
           const photoCarte = (src) => imgMortes.has(src) ? null : <PhotoVinted src={src} alt="" loading="lazy" decoding="async" onError={()=>noterImgMorte(src)}/>;
           const colRet = vue.colonnes.find(c => c.cle === 'retirer');
-          const pointsVinted = ((dropOffs && dropOffs.carriers) || []).flatMap(c => c.points || []);
+          const pointsVinted = [...((dropOffs && dropOffs.carriers) || []).flatMap(c => c.points || []), ...(vintedPoints || [])];   // (26 déc.) dépôt ET retrait (la carte de Vinted à l'achat)
           // (24 nov., vitesse-ecran-montre) `parPoint`, `chRet`, `sortisVus` : calculés au premier accès (« À retirer » seulement ;
           // la section de Ventes ne les lit pas — src/calculParesseux.js).
           const parPoint = paresseux(() => pointsARetirer({ colis: ((colRet && colRet.cartes) || []).map(x => ({ ...x, id: x.cle, titre: x.nom, nom: x.lieuNom || '', adresse: x.lieuAdresse || '', sourcesPoint: sourcesPointDe(x) })), attendus: (groupesRelais && groupesRelais.attendus) || [], pointsVinted, ordonner: ordreRecentPoints, verifierTitre: verifierTitreEcran }), 'parPoint', ecranCalcul);

@@ -14,7 +14,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { texteMentionTva } from './MentionTva.jsx';
-import { OFFRE_MINIMALE, iaEnLigneDuPlan, iaOfferte, RANG_OFFRE } from '../../api/_lib/plan-regle.js';
+import { OFFRE_MINIMALE, iaEnLigneDuPlan, iaOfferte, RANG_OFFRE, illimiteOuvertAuxClients } from '../../api/_lib/plan-regle.js';
 const PLANS_OFFERTES = Object.keys(RANG_OFFRE).filter((p) => iaOfferte(p));
 import { PRIX_OFFRES_CENTIMES, cleNomOffre } from './offresInclus.js';
 import { montantCourt } from './PlansSoloPro.jsx';
@@ -22,6 +22,7 @@ import { reglePlanCourante } from './planVentes.js';
 import { iaOuverte } from './porteIa.js';
 import { chromePermisIci } from '../iaNavigateur.js';
 import { tr } from '../i18n/index.js';
+import { ProposerOffre } from './ProposerOffre.jsx';
 import { Bouton, Glyphe } from '../natif/index.js';
 
 export function iaHorsOffre() {
@@ -39,9 +40,32 @@ export const iaHorsOffreIci = (n) => { try { return iaHorsOffre() && chromePermi
 export const offreIa = () => OFFRE_MINIMALE.ia;
 export const raisonIaHorsOffre = () => tr('iaHo.raison', { nom: tr(cleNomOffre(offreIa())), prix: montantCourt(PRIX_OFFRES_CENTIMES[offreIa()] || 0) }) + ' ' + texteMentionTva();   // (24 déc.) la mention TVA
 
-// (24 déc.) 9,99 € : les 10 annonces IA offertes du mois sont faites (porte `porteIaChrome` 'epuise', plan-regle.js) :
-// « Tes 10 annonces IA offertes sont faites · dès 19,99 € ». Le nombre et le prix viennent de la règle, rien de recopié.
-export const phraseOffertesFinies = () => tr('iaOff.finies', { n: (iaEnLigneDuPlan(PLANS_OFFERTES[0]) || {}).annonces || 10, prix: montantCourt(PRIX_OFFRES_CENTIMES[offreIa()] || 0) });
+// (24 déc.) 9,99 € : les annonces IA de test du mois sont faites (porte `porteIaChrome` 'epuise', plan-regle.js) :
+// « Tes 20 annonces IA de test sont faites · dès 19,99 € ». Le nombre et le prix viennent de la règle, rien de recopié.
+export const phraseOffertesFinies = () => tr('iaOff.finies', { n: (iaEnLigneDuPlan(PLANS_OFFERTES[0]) || {}).annonces || 0, prix: montantCourt(PRIX_OFFRES_CENTIMES[offreIa()] || 0) });
+
+// ══ (26 déc., Julien : « quand la personne atteint la limite, ça propose l'augmentation du niveau au forfait supérieur ») ══
+// L'offre AU-DESSUS pour l'IA : 9,99 € ⇒ 19,99 € ; 19,99 € ⇒ 24,99 € (seulement si elle se vend) ; au-dessus : rien à proposer.
+export function offreAuDessusIa(plan) {
+  if (plan === 'extension') return offreIa();
+  if (plan === 'pro') return illimiteOuvertAuxClients() ? 'illimite' : null;
+  return null;
+}
+// L'IA du mois est-elle au bout ? `etat` : la réponse du serveur (`etatEnLigne`). Rend 'annonces' | 'reponses' | null (pas su ⇒ null).
+export function iaAuBout(etat) {
+  if (!etat || etat.ok !== true || etat.illimite === true || !(etat.actif === true || etat.offertes === true)) return null;
+  const fini = (c) => !!c && Number.isFinite(c.utilise) && Number.isFinite(c.total) && c.total > 0 && c.utilise >= c.total;
+  return fini(etat.annonces) ? 'annonces' : fini(etat.reponses) ? 'reponses' : null;
+}
+// La carte de l'app (ProposerOffre) : ce qui est fini, l'offre au-dessus, son prix, ce qu'elle ajoute, un bouton. Une seule par écran.
+export function LimiteIa({ quoi = 'annonces', total = null, plan: planDonne = null }) {
+  let plan = planDonne; if (!plan) { try { plan = (reglePlanCourante() || {}).plan; } catch (_) { plan = null; } }
+  const cible = offreAuDessusIa(plan), dessus = cible ? iaEnLigneDuPlan(cible) : null, ici = iaEnLigneDuPlan(plan);
+  if (!cible || !dessus) return null;
+  const n = Number.isFinite(total) ? total : (ici && ici[quoi]) || 0;
+  return <ProposerOffre raison="ia" plan={plan} cible={cible} titre={tr(quoi === 'reponses' ? 'po.titre.iaReponses' : 'po.titre.iaAnnonces', { n })}
+    avantages={[tr('po.av.ia.annonces', { n: dessus.annonces }), tr('po.av.ia.reponses', { n: dessus.reponses })]} attrs={{ 'data-limite-ia': quoi }}/>;
+}
 
 export function BoutonIaHorsOffre({ ecran, children, large = false, taille = 'normal' }) {
   return (

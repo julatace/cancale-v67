@@ -329,8 +329,8 @@ export default {
   "accueil.prix.extensionLigne@ebayOuvert": " · Vinted or eBay, your choice, no AI",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.prix.illimiteNom": "{prix}/month",
   "accueil.prix.illimiteLigne": " · Vinted and eBay (coming soon), all of VRM",
-  "accueil.offre.extension.court": "Vinted or eBay (coming soon), your choice, unlimited automations, 10 free AI listings. Up to 5 accounts. Stock, accounting and CRM: €19.99.",
-  "accueil.offre.extension.court@ebayOuvert": "Vinted or eBay, your choice, unlimited automations, 10 free AI listings. Up to 5 accounts. Stock, accounting and CRM: €19.99.",
+  "accueil.offre.extension.court": "Vinted or eBay (coming soon), your choice, unlimited automations, 20 AI listings to try. Up to 5 accounts. Stock, accounting and CRM: €19.99.",
+  "accueil.offre.extension.court@ebayOuvert": "Vinted or eBay, your choice, unlimited automations, 20 AI listings to try. Up to 5 accounts. Stock, accounting and CRM: €19.99.",
   "accueil.prix.illimiteLigne@ebayOuvert": " · Vinted and eBay, all of VRM",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.offre.illimite.court": "Vinted and eBay together, coming soon, all of VRM.",
   "accueil.offre.illimite.court@ebayOuvert": "Vinted and eBay together, all of VRM.",

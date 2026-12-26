@@ -27,7 +27,7 @@ const RACINE = iR >= 0 ? path.resolve(args[iR + 1]) : path.resolve(__dirname, '.
 const MUTER = args.includes('--mutations');
 
 const MUTATIONS = [
-  ['la 11e annonce ouverte', 'api/_lib/plan-regle.js', "return utilise < IA_EN_LIGNE[plan].annonces ? 'offerte' : 'epuise';", "return utilise <= IA_EN_LIGNE[plan].annonces ? 'offerte' : 'epuise';"],
+  ['la 21e annonce ouverte', 'api/_lib/plan-regle.js', "return utilise < IA_EN_LIGNE[plan].annonces ? 'offerte' : 'epuise';", "return utilise <= IA_EN_LIGNE[plan].annonces ? 'offerte' : 'epuise';"],
   ['un message ouvert à 9,99 €', 'api/_lib/plan-regle.js', "export const USAGES_IA_OFFERTE = Object.freeze(['annonce', 'categorie']);", "export const USAGES_IA_OFFERTE = Object.freeze(['annonce', 'categorie', 'reponse']);"],
   ['compteur « pas su » ouvert', 'api/_lib/plan-regle.js', "if (!Number.isInteger(utilise) || utilise < 0) return 'pas-su';", "if (!Number.isInteger(utilise) || utilise < 0) return 'offerte';"],
   ['plan « pas su » ouvert', 'api/_lib/plan-regle.js', "if (typeof plan !== 'string' || !Object.prototype.hasOwnProperty.call(RANG_OFFRE, plan)) return 'pas-su';", "if (typeof plan !== 'string' || !Object.prototype.hasOwnProperty.call(RANG_OFFRE, plan)) return 'offerte';"],
@@ -62,7 +62,7 @@ async function jouer(racine) {
   for (const u of ['annonce', 'categorie', 'reponse', 'message', 'negociation']) ok(!ouvert(P('gratuit', u, 0)), `A. Gratuit fermé (${u})`);
   for (let n = 0; n < 10; n++) ok(P('extension', 'annonce', n) === 'offerte', `A. 9,99 € : annonce n° ${n + 1} ouverte (compteur ${n})`);
   ok(P('extension', 'categorie', 3) === 'offerte', 'A. 9,99 € : la catégorie d’une annonce ouverte');
-  ok(P('extension', 'annonce', 10) === 'epuise' && P('extension', 'annonce', 11) === 'epuise', 'A. 9,99 € : 11e annonce fermée (« epuise » : dès 19,99 €)');
+  ok(P('extension', 'annonce', 20) === 'epuise' && P('extension', 'annonce', 21) === 'epuise', 'A. 9,99 € : 21e annonce fermée (« epuise » : dès 19,99 €)');
   for (const u of ['reponse', 'message', 'negociation', 'ticket', '', undefined]) ok(!ouvert(P('extension', u, 0)), `A. 9,99 € : ${JSON.stringify(u)} fermé (seulement créer une annonce)`);
   for (const p of ['pro', 'illimite']) for (const u of ['annonce', 'reponse', 'negociation']) ok(P(p, u, 999) === 'ouverte' && P(p, u, undefined) === 'ouverte', `A. ${p} : ${u} ouvert, sans compteur`);
   for (const p of [null, undefined, '', 'inconnu', '__proto__', 'constructor']) ok(P(p, 'annonce', 0) === 'pas-su', `A. plan ${JSON.stringify(p)} : « pas su » ⇒ fermé`);
@@ -149,10 +149,10 @@ async function jouer(racine) {
     let sessions = 0;
     const faux = { LanguageModel: { availability: async () => 'available', create: async () => { sessions++; return { prompt: async () => '{}', destroy() {} }; } } };
     const sansChrome = {};
-    const etat = (utilise, extra = {}) => ({ ok: true, plan: 'extension', offertes: true, actif: false, branche: false, illimite: false, annonces: { utilise, total: 10 }, reponses: { utilise: 0, total: 0 }, ...extra });
+    const etat = (utilise, extra = {}) => ({ ok: true, plan: 'extension', offertes: true, actif: false, branche: false, illimite: false, annonces: { utilise, total: 20 }, reponses: { utilise: 0, total: 0 }, ...extra });
     // un faux réseau : la route, action « chrome » (réponse au choix) ; toute autre action ⇒ erreur
     const reseau = (rep) => { const n = { chrome: 0, autres: 0 }; return { n, fetcher: async (u, o) => { const c = JSON.parse(o.body); if (c.action === 'chrome') { n.chrome++; return { json: async () => rep(c) }; } n.autres++; return { json: async () => ({ ok: false, raison: 'pas-su' }) }; } }; };
-    const essai = async ({ sorte = 'annonce', w = faux, e, rep = () => ({ ok: true, credit: true, utilise: 4, total: 10 }) }) => {
+    const essai = async ({ sorte = 'annonce', w = faux, e, rep = () => ({ ok: true, credit: true, utilise: 4, total: 20 }) }) => {
       const R0 = reseau(rep);
       const m = await MI.moteurIA({ sorte, w, fetcher: R0.fetcher, lireEnLigne: async () => e });
       let cree = null;
@@ -179,12 +179,12 @@ async function jouer(racine) {
       ok(x.m.moteur === 'chrome' && x.cree === true && x.n.chrome === 1, 'C. 9,99 € : la catégorie de la 10e annonce ⇒ Chrome'); }
     sessions = 0;
     { const x = await essai({ e: etat(10) });
-      ok(x.m.moteur !== 'chrome' && !x.m.api && x.m.offerte === 'epuise' && x.n.chrome === 0 && sessions === 0, `C. 9,99 € : 11e annonce (10/10) fermée, « epuise » (moteur ${x.m.moteur}, offerte ${x.m.offerte})`); }
+      ok(x.m.moteur !== 'chrome' && !x.m.api && x.m.offerte === 'epuise' && x.n.chrome === 0 && sessions === 0, `C. 9,99 € : 21e annonce (20/20) fermée, « epuise » (moteur ${x.m.moteur}, offerte ${x.m.offerte})`); }
     sessions = 0;
     { const x = await essai({ sorte: 'reponse', e: etat(0) });
       ok(x.m.moteur !== 'chrome' && !x.m.api && x.n.chrome === 0 && sessions === 0, `C. 9,99 € : un message ⇒ Chrome fermé (moteur ${x.m.moteur})`); }
     sessions = 0;
-    { const x = await essai({ e: etat(2), rep: () => ({ ok: false, raison: 'quota', utilise: 10, total: 10 }) });
+    { const x = await essai({ e: etat(2), rep: () => ({ ok: false, raison: 'quota', utilise: 20, total: 20 }) });
       ok(x.cree === false && sessions === 0, 'C. 9,99 € : le serveur refuse la place ⇒ aucune session de Chrome'); }
     sessions = 0;
     { const x = await essai({ e: etat(0, { offertes: false }) });

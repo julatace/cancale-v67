@@ -30,7 +30,7 @@ const MUTATIONS = {
   // la forme mesurée n'est plus reconnue (la 5.440)
   forme: ["    if (!contrat && quoi === 'escrow' && formeEscrowMesuree(forme)) {", "    if (false) {"],
   // le destinataire n'est plus comparé (une VENTE rangerait le transporteur de l'acheteur)
-  destinataire: ["      if (String(msg.receveur == null ? '' : msg.receveur) !== String(uid)) {", "      if (false) {"],
+  destinataire: ["      if (membre && String(msg.receveur == null ? '' : msg.receveur) !== membre) {", "      if (false) {"],
   // une clé de plus est acceptée (une forme inconnue rangée)
   'cle-en-plus': ["  if (cles.length !== attendues.length) return false;", ""],
   // un type différent est accepté
@@ -38,7 +38,7 @@ const MUTATIONS = {
   // le transporteur seul n'ouvre plus la ligne
   ouverture: [" || (!r0 && source === 'escrow' && contrat.transporteur)", ""],
   // voie active : la forme mesurée n'est plus lue
-  actif: ["const fe = formeSuivi(re.json), mesuree = !autreTx && formeEscrowMesuree(fe) && String(ex.receiver_id) === String(uid);", "const fe = formeSuivi(re.json), mesuree = false;"],
+  actif: ["const fe = formeSuivi(re.json), mesuree = !autreTx && formeEscrowMesuree(fe) && pourMoi;", "const fe = formeSuivi(re.json), mesuree = false;"],
 };
 if (process.argv.includes('--prouve')) {
   let rate = 0;
@@ -68,14 +68,14 @@ const RI = (() => {
   const noms = ['allegerSuivi', 'relaisDestination', 'periodeEstimeeSuivi', 'formeSuivi'].filter((n) => new RegExp('function ' + n + '\\(').test(t.slice(i, j)));
   return vm.runInContext(t.slice(i, j) + `\n;({ ${noms.join(', ')} })`, vm.createContext({ console }));
 })();
-const UID = '111', TX = '31800000001', OID = '7700000001';
+const UID = '111', PID = '7000111', TX = '31800000001', OID = '7700000001';   // PID : l'id du PROFIL (`user.id`), celui que Vinted donne au destinataire (26 déc., mesuré : jamais `uid`)
 const H = (h) => new Date(Date.now() - h * 3600000).toISOString();
 const commande = (tx) => ({ transaction_id: Number(tx), title: 'Achat banc', status: 'Colis expédié', transaction_user_status: 'waiting', date: H(30), conversation_id: 900001 });
 const txn = (tx, oid) => ({ type: 'transaction', payload: { transaction: { id: Number(tx), status: 230, order: { id: Number(oid), transaction_id: Number(tx), title: 'banc' }, shipment: { id: 5500001, status: 200, status_title: 'banc' } } } });
 // LA FORME MESURÉE (clés et types exacts ; valeurs inventées) — livraison à domicile : aucun point.
 const reelle = (o = {}) => Object.assign({
   id: 5500000001, code: 0, type: 1, status: 200, carrier: { icon: 'https://exemple.test/i.png', name: 'Colis Banc', reservation_link: null, drop_off_point_url: null, drop_off_map_available: false },
-  sender_id: 222, entry_type: 1, pickup_type: null, receiver_id: Number(UID), to_address_id: null, pickup_point_name: null, shipping_order_id: 6600000001, pickup_point_address: null,
+  sender_id: 222, entry_type: 1, pickup_type: null, receiver_id: Number(PID), to_address_id: null, pickup_point_name: null, shipping_order_id: 6600000001, pickup_point_address: null,
 }, o);
 // Le message de la page, fabriqué par le vrai code de la page (inject.js, noteSuivi).
 const msgEscrow = (oid, j) => {
@@ -87,7 +87,7 @@ const msgEscrow = (oid, j) => {
   return m;
 };
 const TAB = { tab: { id: 7, url: 'https://www.vinted.fr/transaction/1' }, url: 'https://www.vinted.fr/transaction/1' };
-const base = () => ({ [`harvest_${UID}_orders_purchased`]: { type: 'orders_purchased', payload: { my_orders: [commande(TX)] } }, [`harvest_${UID}_txn_${TX}`]: txn(TX, OID) });
+const base = () => ({ [`harvest_${UID}_profile`]: { type: "profile", payload: { user: { id: Number(PID) } } }, [`harvest_${UID}_orders_purchased`]: { type: 'orders_purchased', payload: { my_orders: [commande(TX)] } }, [`harvest_${UID}_txn_${TX}`]: txn(TX, OID) });
 const ligne = (l) => l[`harvest_${UID}_suivi_${TX}`];
 const formes = (l) => (l.panel_formes_suivi || {}).escrow || null;
 (async () => {
@@ -108,7 +108,7 @@ const formes = (l) => (l.panel_formes_suivi || {}).escrow || null;
     console.log('\n── E2. Le destinataire est un autre membre (une vente)');
     await essaie('E2', async () => {
       const l = base(); const f = faireFond({ src: BG, lignes: l });
-      await f.envoyer(msgEscrow(OID, reelle({ receiver_id: 999, sender_id: Number(UID) })), TAB); await pause(300);
+      await f.envoyer(msgEscrow(OID, reelle({ receiver_id: 999, sender_id: Number(PID) })), TAB); await pause(300);
       dit(!ligne(l), 'rien rangé', JSON.stringify(ligne(l)));
       dit(!f.j.diags.includes('suivi_forme_inattendue_escrow') && f.j.diags.includes('suivi_escrow_pas_le_destinataire'), 'ce n’est pas une forme inattendue, c’est une vente', f.j.diags.join(','));
     });
@@ -143,7 +143,7 @@ const formes = (l) => (l.panel_formes_suivi || {}).escrow || null;
     await essaie('E5', async () => {
       const l = base();
       const trajet = { code: 0, journey_summary: { status: 'in_transit', user_side: 'buyer', actions: [], details: [{ status: 'in_transit', message: 'Colis en transit', timestamp: H(6), cell_type: 'event' }] } };
-      const vinted = (req) => /\/journey_summary$/.test(req.chemin) ? { status: 200, body: trajet } : new RegExp(`/escrow_orders/${OID}/shipment$`).test(req.chemin) ? { status: 200, body: reelle() } : /\/transactions\/\d+$/.test(req.chemin) ? { status: 200, body: { transaction: { id: Number(TX) } } } : { status: 404, body: {} };
+      const vinted = (req) => /\/journey_summary$/.test(req.chemin) ? { status: 200, body: trajet } : new RegExp(`/escrow_orders/${TX}/shipment$`).test(req.chemin) ? { status: 200, body: reelle() } : /\/transactions\/\d+$/.test(req.chemin) ? { status: 200, body: { transaction: { id: Number(TX) } } } : { status: 404, body: {} };
       const f = faireFond({ src: BG, lignes: l, vinted });
       await f.ctx.capterSuivisAchats(UID);
       const d = ligne(l);

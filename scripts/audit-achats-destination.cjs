@@ -77,12 +77,15 @@ const RI = (() => {
 })();
 
 // ── Données INVENTÉES, de la forme mesurée (aucune vraie personne, aucun vrai commerce) ─────────────
-const UID = '111', TX = '31900000001', TX2 = '31900000002', OID = '7900000001', OID2 = '7900000002';
+// (26 déc., MESURÉ : rapports de l'Observateur) L'expédition se demande par le n° de TRANSACTION (16/16) ; `order.id` est un AUTRE numéro (0/1500) ;
+//   le destinataire est l'id du PROFIL (`user.id`), jamais l'id de session `uid` (0/22 égaux).
+const UID = '111', PID = '7000111', TX = '31900000001', TX2 = '31900000002', OID = TX, OID2 = TX2, ORD = '7900000001', ORD2 = '7900000002';
+const profil = { type: 'profile', payload: { user: { id: Number(PID), login: 'banc' } } };
 const ADRESSE_PERSO = '9 Allée Inventée';
 const commande = (tx, status, tus, h = 30) => ({ transaction_id: Number(tx), title: `Achat banc ${tx.slice(-3)}`, status, transaction_user_status: tus, date: H(h), conversation_id: 900000 + Number(tx.slice(-3)) });
-const txn = (tx, oid) => ({ type: 'transaction', payload: { transaction: { id: Number(tx), status: 230, order: { id: Number(oid), transaction_id: Number(tx), title: 'banc' }, shipment: { id: Number('55' + tx.slice(-6)), status: 200, status_title: 'banc' } } } });
+const txn = (tx, oid) => ({ type: 'transaction', payload: { transaction: { id: Number(tx), status: 230, order: { id: Number(oid === tx ? ORD + tx.slice(-1) : oid), transaction_id: Number(tx), title: 'banc' }, shipment: { id: Number('55' + tx.slice(-6)), status: 200, status_title: 'banc' } } } });
 // L'expédition, forme PLATE mesurée (`panel_formes_suivi.escrow`) ; `point: null` = livraison sans point.
-const expedition = ({ nom = 'Tabac du Banc', adresse = '12 Rue du Banc, 35000 Rennes, France', receveur = Number(UID), aDomicile = false, txId } = {}) => ({
+const expedition = ({ nom = 'Tabac du Banc', adresse = '12 Rue du Banc, 35000 Rennes, France', receveur = Number(PID), aDomicile = false, txId } = {}) => ({
   id: 5500000001, code: 0, type: 1, status: 200, sender_id: 222, entry_type: 1, pickup_type: aDomicile ? null : 2, receiver_id: receveur,
   carrier: { icon: 'https://exemple.test/i.png', name: 'Relais Banc', reservation_link: null, drop_off_point_url: null, drop_off_map_available: false },
   to_address_id: aDomicile ? 4400000001 : null, pickup_point_name: aDomicile ? null : nom, shipping_order_id: 6600000001, pickup_point_address: aDomicile ? null : adresse,
@@ -90,7 +93,7 @@ const expedition = ({ nom = 'Tabac du Banc', adresse = '12 Rue du Banc, 35000 Re
 });
 // La nouvelle adresse de « Détails » : le point dans un OBJET, avec un identifiant, des horaires et une sorte (inventés).
 const expeditionObjet = () => ({
-  id: 5500000009, type: 'parcel', status: 'in_transit', sender_id: 222, pickup_type: 'pickup_point', receiver_id: Number(UID),
+  id: 5500000009, type: 'parcel', status: 'in_transit', sender_id: 222, pickup_type: 'pickup_point', receiver_id: Number(PID),
   carrier: { name: 'Relais Banc', icon_url: 'https://exemple.test/i.png' },
   pickup_point: { id: 'FR-12345', name: 'Consigne du Banc', address: '4 Place du Banc, 35000 Rennes', type: 'locker',
     opening_hours: [{ day: 'lun', opens: '09:00', closes: '19:00' }, { day: 'dim', closed: true }] },
@@ -104,7 +107,7 @@ const trajet = () => ({ code: 0, journey_summary: {
 } });
 const ligne = (lignes, tx) => lignes[`harvest_${UID}_suivi_${tx}`];
 const TAB = { tab: { id: 7, url: 'https://www.vinted.fr/transaction/1' }, url: 'https://www.vinted.fr/transaction/1' };
-const base = (cmds, txns) => ({ [`harvest_${UID}_orders_purchased`]: { type: 'orders_purchased', payload: { my_orders: cmds } }, ...Object.fromEntries(txns.map(([t, o]) => [`harvest_${UID}_txn_${t}`, txn(t, o)])) });
+const base = (cmds, txns) => ({ [`harvest_${UID}_profile`]: profil, [`harvest_${UID}_orders_purchased`]: { type: 'orders_purchased', payload: { my_orders: cmds } }, ...Object.fromEntries(txns.map(([t, o]) => [`harvest_${UID}_txn_${t}`, txn(t, o)])) });
 const vintedDe = (escrow) => (req) => {
   if (/\/journey_summary$/.test(req.chemin)) return { status: 200, body: trajet() };
   if (/\/escrow_orders\/\d+\/shipment$/.test(req.chemin)) { const oid = /escrow_orders\/(\d+)\//.exec(req.chemin)[1]; const b = escrow(oid); return b ? { status: 200, body: b } : { status: 404, body: {} }; }
@@ -179,7 +182,7 @@ const vintedDe = (escrow) => (req) => {
       const lignes = base([commande(TX, 'Colis expédié', 'waiting')], [[TX, OID]]);
       const f = faireFond({ src: BG, lignes });
       const j = expedition({ aDomicile: true });
-      const m = { from: 'cancale-content', domain: 'www.vinted.fr', kind: 'suivi', quoi: 'escrow', id: OID, forme: RI.formeSuivi(j), allege: RI.allegerSuivi(j), receveur: UID, transp: 'Relais Banc', domicile: true };
+      const m = { from: 'cancale-content', domain: 'www.vinted.fr', kind: 'suivi', quoi: 'escrow', id: OID, forme: RI.formeSuivi(j), allege: RI.allegerSuivi(j), receveur: PID, transp: 'Relais Banc', domicile: true };
       await f.envoyer(m, TAB); await pause(300);
       const d = ligne(lignes, TX);
       dit(!!d && d.livraison === 'domicile', 'achat de CE compte : « domicile » rangé', d && d.livraison);

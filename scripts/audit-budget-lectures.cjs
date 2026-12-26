@@ -103,7 +103,8 @@ const prioritaires = async (ctx) => { await ctx.capterPreuvesVente(UID); await c
     await prioritaires(f.ctx);
     const lu = f.j.vinted.length;
     dit(actions(f.store) === 0, 'ces lectures ne consomment AUCUNE action (bordereau, réponse gardent leurs 20)', `actions=${actions(f.store)} pour ${lu} lecture(s)`);
-    dit(lect(f.store) === lu && lu > 0, 'elles sont comptées sur le budget de LECTURE, une par requête', `lectures=${lect(f.store)} · requêtes=${lu}`);
+    const sui = ((f.store.vrmLectures || {})['sui' + UID] || []).length;   // 5.806 : le suivi des achats a SON compte
+    dit(lect(f.store) + sui === lu && lu > 0, 'elles sont comptées sur le budget de LECTURE, une par requête', `lectures=${lect(f.store)} · requêtes=${lu}`);
   });
 
   console.log('── 2. les photos s’arrêtent avant la réserve de l’argent et des colis');
@@ -112,7 +113,7 @@ const prioritaires = async (ctx) => { await ctx.capterPreuvesVente(UID); await c
     await f.ctx.relireAnnoncesAutresComptes(UID);      // un seul compte : rien à relire (noté)
     await tours(f.ctx, 30);                          // le fond qui tourne chaque minute, une demi-heure
     const ph = compte(f.j, /^\/items\/\d+$/);
-    dit(ph === 4, 'trente annonces à compléter, tout l’heure : 4 pages lues, pas 20 (la réserve de 16 tient : 5 versements, 3 codes, 2 relevés, 3 preuves de vente, 3 suivis d’achats expédiés — 5.409)', `${ph} page(s) lue(s)`);
+    dit(ph === 7, 'trente annonces à compléter, tout l’heure : 7 pages lues, pas 20 (la réserve de 13 tient : 5 versements, 3 codes, 2 relevés, 3 preuves de vente ; le suivi des achats a son compte — 5.806)', `${ph} page(s) lue(s)`);
     const avant = f.j.vinted.length;
     await prioritaires(f.ctx);
     const pr = f.j.vinted.length - avant;
@@ -161,12 +162,12 @@ const prioritaires = async (ctx) => { await ctx.capterPreuvesVente(UID); await c
     const f = faireFond({ src: SRC, lignes: lignes(), vinted, store: { ...REC() } });
     await tours(f.ctx, 10);
     const ph = compte(f.j, /^\/items\/\d+$/);
-    dit(ph === 1, 'les photos s’arrêtent avant la réserve de l’argent et des colis ET celle de la relecture : 1 page (20 − 16 − 3, 5.409)', `${ph} page(s) lue(s)`);
+    dit(ph === 4, 'les photos s’arrêtent avant la réserve de l’argent et des colis ET celle de la relecture : 4 pages (20 − 13 − 3)', `${ph} page(s) lue(s)`);
     const acc = { vinted_user_id: UID, domain: 'www.vinted.fr' };
     const g = []; for (let i = 0; i < 4; i++) g.push(await f.ctx.gardeLecture(UID, acc, 'enligne'));
     dit(g.slice(0, 3).every((x) => x === null) && g[3] && g[3].code === 'lectures-reservees', 'la relecture lit ses 3 places, pas une de plus (la réserve de l’argent tient)', JSON.stringify(g.map((x) => x && x.code)));
-    const a = []; for (let i = 0; i < 16; i++) a.push(await f.ctx.gardeLecture(UID, acc, 'argent'));
-    dit(a.every((x) => x === null) && lect(f.store) === 20, 'l’argent, les colis, les preuves et le suivi des achats expédiés ont toujours leurs 16 places — et le total reste 20', `${a.filter((x) => x === null).length} lectures · total ${lect(f.store)}`);
+    const a = []; for (let i = 0; i < 13; i++) a.push(await f.ctx.gardeLecture(UID, acc, 'argent'));
+    dit(a.every((x) => x === null) && lect(f.store) === 20, 'l’argent, les colis, les preuves ont toujours leurs 13 places — et le total reste 20', `${a.filter((x) => x === null).length} lectures · total ${lect(f.store)}`);
   });
 
   console.log('── 7. le suivi des achats lit sous la réserve de l’argent et des colis (revue du 24 oct.)');
@@ -174,12 +175,12 @@ const prioritaires = async (ctx) => { await ctx.capterPreuvesVente(UID); await c
     const f = faireFond({ src: SRC, lignes: lignes(), vinted, store: { ...REC() } });
     const rP = await f.ctx.reserveLectures(UID, 'photos');
     // (19 nov., 5.409) le suivi des achats EXPÉDIÉS sans n° est une lecture de colis : sa part (3, « pas su ») entre dans la réserve.
-    dit(rP === 19, 'la réserve que les photos laissent : 19 (13 pour l’argent et les colis + 3 suivis d’achats expédiés + 3 pour la relecture)', `réserve=${rP}`);
+    dit(rP === 16, 'la réserve que les photos laissent : 16 (13 pour l’argent et les colis + 3 pour la relecture)', `réserve=${rP}`);
     const acc = { vinted_user_id: UID, domain: 'www.vinted.fr' };
     const g = []; for (let i = 0; i < 8; i++) g.push(await f.ctx.gardeLecture(UID, acc, 'suivi'));
-    dit(g.slice(0, 4).every((x) => x === null) && g[4] && g[4].code === 'lectures-reservees', 'le suivi des autres achats (classe « suivi ») lit 4 places (20 − 16), pas une de plus', JSON.stringify(g.map((x) => x && x.code)));
-    const a = []; for (let i = 0; i < 16; i++) a.push(await f.ctx.gardeLecture(UID, acc, 'argent'));
-    dit(a.every((x) => x === null) && lect(f.store) === 20, 'l’argent, les colis, les preuves et le suivi des achats expédiés gardent leurs 16 places — le total reste 20', `${a.filter((x) => x === null).length} lectures · total ${lect(f.store)}`);
+    dit(g.slice(0, 7).every((x) => x === null) && g[7] && g[7].code === 'lectures-reservees', 'les lectures de fond (classe « suivi ») ont 7 places (20 − 13), pas une de plus', JSON.stringify(g.map((x) => x && x.code)));
+    const a = []; for (let i = 0; i < 13; i++) a.push(await f.ctx.gardeLecture(UID, acc, 'argent'));
+    dit(a.every((x) => x === null) && lect(f.store) === 20, 'l’argent, les colis, les preuves gardent leurs 13 places — le total reste 20', `${a.filter((x) => x === null).length} lectures · total ${lect(f.store)}`);
   });
 
   console.log(`\n${ko ? '❌' : '✅'} budget des lectures : ${ok} vert(s), ${ko} rouge(s)`);

@@ -329,14 +329,14 @@ export default {
   "accueil.prix.extensionLigne@ebayOuvert": " · Vinted o eBay a scelta, senza IA",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.prix.illimiteNom": "{prix}/mese",
   "accueil.prix.illimiteLigne": " · Vinted ed eBay (in arrivo), tutto VRM",
-  "accueil.offre.extension.court": "Vinted o eBay (presto) a scelta, automazioni senza limiti, 10 annunci IA in omaggio. Fino a 5 account. Magazzino, contabilità e CRM: 19,99 €.",
-  "accueil.offre.extension.court@ebayOuvert": "Vinted o eBay a scelta, automazioni senza limiti, 10 annunci IA in omaggio. Fino a 5 account. Magazzino, contabilità e CRM: 19,99 €.",
+  "accueil.offre.extension.court": "Vinted o eBay (presto) a scelta, automazioni senza limiti, 20 annunci IA per provare. Fino a 5 account. Magazzino, contabilità e CRM: 19,99 €.",
+  "accueil.offre.extension.court@ebayOuvert": "Vinted o eBay a scelta, automazioni senza limiti, 20 annunci IA per provare. Fino a 5 account. Magazzino, contabilità e CRM: 19,99 €.",
   "accueil.prix.illimiteLigne@ebayOuvert": " · Vinted ed eBay, tutto VRM",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.offre.illimite.court": "Vinted ed eBay insieme, in arrivo, tutto VRM.",
   "accueil.offre.illimite.court@ebayOuvert": "Vinted ed eBay insieme, tutto VRM.",
   "accueil.offre.gratuit.phrase": "1 account Vinted, 5 ripubblicazioni e 10 messaggi ai preferiti al mese. I tuoi annunci attuali, letti quando apri VRM.",
-  "accueil.offre.extension.phrase": "Vinted o eBay (presto), a scelta (eBay a breve), fino a 5 account: le tue vendite, acquisti, messaggi, preferiti e messaggi ai preferiti, pacchi, etichette e codici di ritiro, tutte le automazioni senza limiti, 10 annunci scritti dall’IA in omaggio al mese. Il tuo numero sulle etichette. Stock, numerazione VRM, acquisti collegati, contabilità, statistiche, CRM e il resto dell’IA: a 19,99 €.",
-  "accueil.offre.extension.phrase@ebayOuvert": "Vinted o eBay, a scelta, fino a 5 account: le tue vendite, acquisti, messaggi, preferiti e messaggi ai preferiti, pacchi, etichette e codici di ritiro, tutte le automazioni senza limiti, 10 annunci scritti dall’IA in omaggio al mese. Il tuo numero sulle etichette. Stock, numerazione VRM, acquisti collegati, contabilità, statistiche, CRM e il resto dell’IA: a 19,99 €.",
+  "accueil.offre.extension.phrase": "Vinted o eBay (presto), a scelta (eBay a breve), fino a 5 account: le tue vendite, acquisti, messaggi, preferiti e messaggi ai preferiti, pacchi, etichette e codici di ritiro, tutte le automazioni senza limiti, 20 annunci scritti dall’IA in omaggio al mese. Il tuo numero sulle etichette. Stock, numerazione VRM, acquisti collegati, contabilità, statistiche, CRM e il resto dell’IA: a 19,99 €.",
+  "accueil.offre.extension.phrase@ebayOuvert": "Vinted o eBay, a scelta, fino a 5 account: le tue vendite, acquisti, messaggi, preferiti e messaggi ai preferiti, pacchi, etichette e codici di ritiro, tutte le automazioni senza limiti, 20 annunci scritti dall’IA in omaggio al mese. Il tuo numero sulle etichette. Stock, numerazione VRM, acquisti collegati, contabilità, statistiche, CRM e il resto dell’IA: a 19,99 €.",
   "accueil.offre.solo.phrase": "Una piattaforma a scelta, tutti i tuoi account: tutto VRM, senza limiti, contabilità inclusa.",
   "accueil.offre.pro.phrase": "Vinted o eBay a scelta (eBay in arrivo), account illimitati: tutto VRM — magazzino e numerazione VRM, acquisti collegati e profitto, contabilità, statistiche, CRM, lettura dei bot d’acquisto e IA.",
   "accueil.offre.pro.phrase@ebayOuvert": "Vinted o eBay a scelta, account illimitati: tutto VRM — magazzino e numerazione VRM, acquisti collegati e profitto, contabilità, statistiche, CRM, lettura dei bot d’acquisto e IA.",

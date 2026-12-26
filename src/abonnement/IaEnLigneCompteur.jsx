@@ -11,6 +11,7 @@ import React from 'react';
 import { GroupeIos, RangeeIos } from '../composants/Ios.jsx';
 import { tr, monnaie } from '../i18n/index.js';
 import { etatEnLigne } from '../iaEnLigne.js';
+import { iaAuBout, LimiteIa } from './IaHorsOffre.jsx';   // (26 déc.) à la limite : l'offre au-dessus
 import { iaOuverte } from './porteIa.js';   // (23 déc., parcours 9,99 €) la porte unique de l'IA (iaPermise)
 
 const euros = (micro) => (Number.isFinite(micro) ? monnaie(micro / 1e6) : '—');
@@ -35,7 +36,7 @@ export function IaEnLigneCompteur({ entetes }) {
         {etat && !etat.branche && etat.actif ? <RangeeIos titre={tr('iaEnLigne.pasBranche')}/> : null}
         {/* (24 déc.) 9,99 € : les 10 annonces offertes passent AUSSI par l'IA de Chrome (même compteur) : le compteur se montre même si l'IA en ligne est fermée */}
         {etat && !etat.actif && !etat.offertes ? <RangeeIos titre={tr('iaEnLigne.horsOffre')}/> : null}
-        {etat && etat.actif && etat.illimite ? <RangeeIos titre={tr('iaEnLigne.illimite', { a: (etat.annonces && etat.annonces.total) || 2000, r: (etat.reponses && etat.reponses.total) || 20000 })} data-ia-illimite=""/> : null}
+        {etat && etat.actif && etat.illimite ? <RangeeIos titre={tr('iaEnLigne.illimite', { a: (etat.annonces && etat.annonces.total) || '—', r: (etat.reponses && etat.reponses.total) || '—' })} data-ia-illimite=""/> : null}
         {etat && !etat.illimite && etat.offertes ? (
           <RangeeIos titre={tr('iaEnLigne.offertes', { n: etat.annonces && Number.isFinite(etat.annonces.total) && Number.isFinite(etat.annonces.utilise) ? Math.max(0, etat.annonces.total - etat.annonces.utilise) : '—' })}
             valeur={fraction(etat.annonces)} data-ia-offertes={etat.annonces ? etat.annonces.utilise : undefined}/>) : null}
@@ -44,6 +45,7 @@ export function IaEnLigneCompteur({ entetes }) {
           <RangeeIos titre={tr('iaEnLigne.reponses')} valeur={fraction(etat.reponses)} data-ia-reponses={etat.reponses ? etat.reponses.utilise : undefined}/>
         </>) : null}
       </GroupeIos>
+      {iaAuBout(etat) ? <LimiteIa quoi={iaAuBout(etat)} total={(etat[iaAuBout(etat)] || {}).total}/> : null}
       {adm ? (
         <GroupeIos titre={tr('iaEnLigne.admin.titre')} data-ia-admin={adm.arrete ? 'arrete' : 'ok'}>
           <RangeeIos titre={tr('iaEnLigne.admin.depense', { d: euros(adm.depenseMicro), p: euros(adm.plafondMicro) })}/>

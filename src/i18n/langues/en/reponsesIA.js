@@ -116,6 +116,6 @@ export default {
   "rac.eviter.pardonne": "You no longer avoid them",
   "rac.mem.ton": "Tone learned from your messages",
   "rac.mem.tonNeutre": "Neutral tone: not enough of your messages yet.",
-  "iaEnLigne.offertes": {"one": "{n} free AI listing this month", "other": "{n} free AI listings this month"},
+  "iaEnLigne.offertes": {"one": "{n} AI test listing left", "other": "{n} AI test listings left"},
   "iaEnLigne.offertesPied": "Beyond that, and for replies: All of VRM",
 };

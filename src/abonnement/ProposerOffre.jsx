@@ -34,6 +34,7 @@ export const RAISONS_OFFRE = Object.freeze({
   sites: { cible: 'illimite', icone: 'sites' },   // (22 déc., grille) plusieurs plateformes = l'offre Vinted et eBay
   distance: { cible: 'extension', icone: 'distance' },   // (23 déc.) « À distance est inclus à 9,99 €, pas au Gratuit »
   stock: { cible: OFFRE_CIBLE_STOCK, icone: 'numero' },   // (23 déc., essentiel-leger) l'écran Stock fermé à 9,99 € et au Gratuit
+  ia: { cible: null, icone: 'jauge' },   // (26 déc.) l'IA du mois est au bout (LimiteIa, IaHorsOffre.jsx) : l'offre au-dessus
   apercu: { cible: 'pro', icone: 'apercu' },
 });
 export const AVANTAGES = Object.freeze({
@@ -108,7 +109,7 @@ export const cartesMontees = () => montees.length;
 // `titre` / `phrase` : remplacer les mots de la raison (l'aperçu « Ton abonnement a pris fin ») ; `action` : remplacer le geste
 // ({ libelle, onClick, disabled, attrs }) ; `contour` : le bouton en contour (sur l'écran des offres, où le plein est ailleurs) ;
 // `seule` : ne pas passer par le registre (la feuille d'une rangée au cadenas) ; `pied` : une ligne de l'appelant sous le bouton.
-export function ProposerOffre({ raison = 'apercu', plan = null, cible: cibleForcee = null, titre = '', phrase = '', action = null, contour = false, seule = false, pied = null, attrs = null, titreAttrs = null, className = '', devant = false, compact = false, sansOffre = false}) {
+export function ProposerOffre({ raison = 'apercu', plan = null, cible: cibleForcee = null, titre = '', phrase = '', avantages = null, action = null, contour = false, seule = false, pied = null, attrs = null, titreAttrs = null, className = '', devant = false, compact = false, sansOffre = false}) {
   // `devant` : la carte de l'aperçu flouté passe avant toute autre (une proposition dans l'écran devient alors une rangée).
   const [el, setEl] = React.useState(null);
   const principale = useCartePrincipale(!seule, devant, el);
@@ -119,7 +120,7 @@ export function ProposerOffre({ raison = 'apercu', plan = null, cible: cibleForc
   if (!seule && !principale) {
     return (<>
       <RangeeVerrou raison={raison} plan={plan} cible={cible} titre={titreDit} onOuvrir={() => setFeuille(true)} attrs={{ ref: setEl }}/>
-      {feuille ? <FeuilleOffre raison={raison} plan={plan} cible={cible} onFermer={() => setFeuille(false)}/> : null}
+      {feuille ? <FeuilleOffre raison={raison} plan={plan} cible={cible} titre={titre} avantages={avantages} onFermer={() => setFeuille(false)}/> : null}
     </>);
   }
   const prix = montantCourt(PRIX_OFFRES_CENTIMES[cible] || 0);
@@ -139,7 +140,7 @@ export function ProposerOffre({ raison = 'apercu', plan = null, cible: cibleForc
           l'Extension dans Ventes et Achats) ne la recouvre pas. */}
       {phrase && !compact ? <p className="po-phrase">{phrase}</p> : null}
       {compact || sansOffre ? null : <ul className="po-liste" data-proposer-avantages="">
-        {avantagesDe(raison, cible).map((k) => <li key={k}><Coche/><span>{tr(k)}</span></li>)}
+        {(avantages || avantagesDe(raison, cible).map((k) => tr(k))).map((x) => <li key={x}><Coche/><span>{x}</span></li>)}
       </ul>}
       <button type="button" className="po-btn" data-po-plein={contour ? undefined : ''} data-proposer-ouvrir={cible} disabled={!!geste.disabled}
         onClick={geste.onClick} {...(geste.attrs || {})}>
@@ -151,10 +152,10 @@ export function ProposerOffre({ raison = 'apercu', plan = null, cible: cibleForc
 }
 
 // La feuille d'une fonction fermée : la carte, seule.
-export function FeuilleOffre({ raison, plan = null, cible = null, onFermer }) {
+export function FeuilleOffre({ raison, plan = null, cible = null, titre = '', avantages = null, onFermer }) {
   return (
     <Feuille ouverte onFermer={onFermer} titre={tr('po.feuille.titre')} detente="auto" attrs={{ 'data-proposer-feuille': raison }}>
-      <div className="po-feuille"><ProposerOffre raison={raison} plan={plan} cible={cible} seule/></div>
+      <div className="po-feuille"><ProposerOffre raison={raison} plan={plan} cible={cible} titre={titre} avantages={avantages} seule/></div>
     </Feuille>);
 }
 

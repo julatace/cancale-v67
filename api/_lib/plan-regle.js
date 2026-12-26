@@ -748,8 +748,8 @@ export function decisionEbayPlan(regle, action) {
 // (22 déc., lot ia-en-ligne) L'IA EN LIGNE — LA RÈGLE (droits du mois, crédits, coût réservé, plafonds)
 // ══════════════════════════════════════════════════════════════════════════════
 // Julien (22 déc., décision finale) : l'IA de Chrome reste gratuite et illimitée partout ; l'IA EN LIGNE (sur téléphone
-// et tout navigateur, plus forte) : Tout VRM 25 annonces + 500 réponses par mois, Illimité « illimitée » (plafond de
-// sécurité caché 2 000 / 20 000), les autres plans 0. Quantités : `IA_EN_LIGNE` (plan-offres.js). « On ne paiera pas tant
+// et tout navigateur, plus forte) : Tout VRM 25 annonces + 500 réponses par mois, 24,99 € 300 annonces + 5 000
+// réponses (26 déc.), les autres plans 0. Quantités : `IA_EN_LIGNE` (plan-offres.js). « On ne paiera pas tant
 // que la personne n'aura pas payé ; on paiera grâce au paiement de la personne. »
 //   · PAYÉ = la ligne `abonnements` lue en base par le SERVEUR : statut Stripe `active` ET période en cours. `trialing`
 //     (essai Stripe), `past_due` (impayé), l'essai sans carte, le propriétaire sans abonnement ⇒ 0.

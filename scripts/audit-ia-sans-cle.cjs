@@ -228,7 +228,7 @@ async function juger(racine, bavard = true) {
       dit(ouvert(d('pro')) && ouvert(d('illimite')), 'F 19,99 € et 24,99 € ont des crédits d’IA en ligne', JSON.stringify([d('pro'), d('illimite')]));
       // (24 déc., décision de Julien « 10 annonces IA offertes à 9,99 € », lot essentiel-leger / ia-offertes-chrome) : 9,99 €
       // (`extension`) a 10 ANNONCES OFFERTES (`offertes: true`), AUCUNE réponse — jamais l'IA en ligne complète.
-      { const e = d('extension'); dit(e.offertes === true && e.annonces === 10 && e.reponses === 0, 'F 9,99 € : 10 annonces IA offertes, aucune réponse', JSON.stringify(e)); }
+      { const e = d('extension'); dit(e.offertes === true && e.annonces === 20 && e.reponses === 0, 'F 9,99 € : 20 annonces IA offertes, aucune réponse', JSON.stringify(e)); }
       for (const p of ['gratuit', 'solo', null, undefined, 'inconnu']) dit(!ouvert(d(p)), `F aucun crédit d’IA en ligne pour ${p === undefined ? '« pas su »' : JSON.stringify(p)}`, JSON.stringify(d(p)));
       const IA = M.pr.IA_EN_LIGNE || {};
       dit(Object.keys(IA).sort().join(',') === 'extension,illimite,pro' && IA.extension && IA.extension.offertes === true && !IA.pro.offertes && !IA.illimite.offertes,
