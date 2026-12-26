@@ -46,7 +46,7 @@ export default function CarteRetraitsOrdi({ points: tous = [], onPoint = null, a
       {etat !== 'dessine' ? (reperes.length
         ? <div className="apt-geo-plan">{reperes.map((r) => <span key={r.cle} className="apt-geo-place" style={{ left: `${12 + 66 * part(r.lon, lons)}%`, top: `${62 - 40 * part(r.lat, lats)}%` }}>{btn(r)}</span>)}</div>
         : <div className="apt-geo-noms">{points.slice(0, 4).map((x) => <button key={x.cle} type="button" className="apt-geo-nom" onClick={() => aller(String(x.cle), x)}><Picto/><b>{x.n}</b><span>{x.nom}</span></button>)}</div>) : null}
-      <CartePoints reperes={reperes} onPoint={aller} label={tr('retraits.p.carteAria')} fige={!grand} marge={grand ? 70 : { top: 24, bottom: 34, left: 34, right: 62 }} picto noir actif={actif} onEtat={setEtat}/>
+      <CartePoints reperes={reperes} onPoint={aller} label={tr('retraits.p.carteAria')} fige={!grand} marge={grand ? 70 : { top: 22, bottom: 26, left: 30, right: 58 }} picto noir actif={actif} onEtat={setEtat}/>
       {trajet && etapes.length > 1 ? <button type="button" className="apt-geo-trajet" data-av-trajet={String(etapes.length)} onClick={() => { ouvrirTrajet(etapes); }}><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><circle cx="6" cy="5.5" r="2.2"/><circle cx="18" cy="18.5" r="2.2"/><path d="M8.4 5.5H15a3.2 3.2 0 0 1 0 6.5H9a3.2 3.2 0 0 0 0 6.5h6.4"/></svg>{tr('gr.trajet')}</button> : null}
       <button type="button" className="apt-geo-agrandir" aria-expanded={grand ? 'true' : 'false'} aria-label={tr(grand ? 'atel.carte.reduire' : 'atel.carte.agrandir')} data-av-carte-agrandir="" onClick={() => setGrand((g) => !g)}><IcAgrandir grand={grand}/></button>
     </div>

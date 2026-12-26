@@ -43,8 +43,13 @@ export function CartePoints({ reperes = [], onPoint = null, label = '', fige = f
           reps.current.set(r.cle, { el, r });
           new ml.Marker({ element: el }).setLngLat([Number(r.lon), Number(r.lat)]).addTo(carte);
         }
+        // Deux repères qui se toucheraient n'en font qu'un, avec leur somme ; en s'approchant, ils se séparent (recalculé à chaque arrêt).
+        const separer = () => { if (!picto) return; const poses = [];
+          for (const [, x] of reps.current) { const p = carte.project([Number(x.r.lon), Number(x.r.lat)]); const v = poses.find((y) => Math.abs(y.p.x - p.x) < 48 && Math.abs(y.p.y - p.y) < 30); if (v) { v.n += Number(x.r.n) || 0; v.l.push(x); } else poses.push({ p, x, n: Number(x.r.n) || 0, l: [x] }); }
+          for (const y of poses) for (const x of y.l) { if (x === y.x) x.el.style.removeProperty('display'); else x.el.style.setProperty('display', 'none', 'important'); if (x === y.x) { x.el.lastChild.textContent = String(y.n); x.el.setAttribute('aria-label', y.l.map((q) => `${q.r.nom || ''} · ${q.r.n}`).join(', ')); x.el.setAttribute('data-cp-n', String(y.n)); x.el.setAttribute('data-cp-ensemble', String(y.l.length)); } } };
+        carte.on('moveend', separer); carte.on('resize', separer);
         const cadrer = () => { if (reperes.length > 1) carte.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: typeof refs.current.marge === 'object' ? refs.current.marge : Number(refs.current.marge), maxZoom: 15, duration: 0 }); };
-        cadrer(); doigt(carte, refs.current.fige);
+        cadrer(); separer(); doigt(carte, refs.current.fige);
         vue.current = { carte, cadrer };
         poser('dessine');
       } catch (_) { if (!fini) poser('echec'); try { if (carte) carte.remove(); } catch (__) {} carte = null; }
@@ -61,7 +66,7 @@ export function CartePoints({ reperes = [], onPoint = null, label = '', fige = f
   return (
     <div className="n-cp" data-cp={etat} data-cp-n={String(reperes.length)} role="region" aria-label={label}>
       <div className="n-cp-fond" ref={boite}/>
-      {etat === 'dessine' ? <span className="n-cp-attr">{ATTRIBUTION_TEXTE}</span> : null}
+      {etat === 'dessine' ? (picto ? <details className="n-cp-attr n-cp-attr-pli"><summary aria-label={ATTRIBUTION_TEXTE}>i</summary><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">{ATTRIBUTION_TEXTE}</a></details> : <span className="n-cp-attr">{ATTRIBUTION_TEXTE}</span>) : null}
     </div>
   );
 }

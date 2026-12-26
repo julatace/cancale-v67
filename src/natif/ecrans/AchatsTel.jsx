@@ -114,6 +114,38 @@ export function CarteColis({ attrs = {}, classe = '', photo = null, logo = null,
     </article>
   );
 }
+// (26 déc., Julien : « retiré, c'est si tu glisses vers la gauche ») GLISSER LA CARTE : elle suit le doigt, le fond et la coche apparaissent ; passé 40 % elle
+// part et se referme (« Annuler » reste 6 s), sinon elle revient. Un départ à moins de 24 px d'un bord est laissé au téléphone (retour arrière). Le
+// défilement vertical n'est jamais pris. Au clavier et au lecteur d'écran : le bouton « Retiré », montré quand il a le focus.
+export const SEUIL_RETIRE = 0.4, BORD_LIBRE = 24;
+const CLE_VU = 'vrm_glisse_retire_vu';
+const calme = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+export function GlisserRetire({ actif = true, onRetire, libelle = '', cle = '', children }) {
+  const hote = React.useRef(null), g = React.useRef(null), taire = React.useRef(0), parti = React.useRef(false);
+  const poser = (dx, doux) => { const h = hote.current; if (!h) return; h.style.setProperty('--gx', dx + 'px'); h.style.setProperty('--gt', doux && !calme() ? '240ms' : '0ms'); h.dataset.glisse = dx === 0 ? '' : -dx >= h.offsetWidth * SEUIL_RETIRE ? 'pret' : 'tire'; };
+  const partir = () => { const h = hote.current; if (!h || parti.current) return; parti.current = true; const l = h.offsetWidth, ht = h.offsetHeight; poser(-l, true); h.dataset.glisse = 'parti';
+    const fin = () => { try { onRetire(); } catch (_) {} // « Annuler » la rend : la même carte revient à sa place
+      setTimeout(() => { const x = hote.current; if (x) { parti.current = false; x.style.height = ''; poser(0, false); } }, 60); };
+    if (calme() || typeof h.animate !== 'function') { fin(); return; }
+    setTimeout(() => { h.animate([{ height: ht + 'px', opacity: 1 }, { height: 0, opacity: 0 }], { duration: 180, easing: 'cubic-bezier(.2,0,0,1)' }).onfinish = fin; }, 200); };
+  // La première fois seulement : la carte s'écarte un peu et revient, pour montrer le geste.
+  React.useEffect(() => { if (!actif || calme()) return undefined; let t; try { if (localStorage.getItem(CLE_VU)) return undefined; localStorage.setItem(CLE_VU, '1'); } catch (_) { return undefined; }
+    t = setTimeout(() => { poser(-76, true); t = setTimeout(() => poser(0, true), 620); }, 900); return () => clearTimeout(t); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  if (!actif) return children;
+  return (
+    <div className="apt-glisse" ref={hote} role="listitem" data-av-glisse={cle}
+      onPointerDown={(e) => { if (parti.current || (e.pointerType === 'mouse' && e.button !== 0) || e.clientX < BORD_LIBRE || e.clientX > window.innerWidth - BORD_LIBRE) return; g.current = { x: e.clientX, y: e.clientY, id: e.pointerId, h: false }; }}
+      onPointerMove={(e) => { const s = g.current; if (!s || s.id !== e.pointerId) return; const dx = e.clientX - s.x, dy = e.clientY - s.y;
+        if (!s.h) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; if (!(dx < 0 && -dx > Math.abs(dy) * 1.3)) { g.current = null; return; } s.h = true; try { hote.current.setPointerCapture(e.pointerId); } catch (_) {} }
+        poser(Math.min(0, dx), false); }}
+      onPointerUp={(e) => { const s = g.current; g.current = null; if (!s || !s.h) return; taire.current = Date.now(); if (s.x - e.clientX >= hote.current.offsetWidth * SEUIL_RETIRE) partir(); else poser(0, true); }}
+      onPointerCancel={() => { g.current = null; poser(0, true); }} onClickCapture={(e) => { if (Date.now() - taire.current < 400) { e.preventDefault(); e.stopPropagation(); } }}>
+      <span className="apt-glisse-fond" aria-hidden="true"><IconeV3 nom="coche" taille={26}/><b>{tr('retraits.g.retire')}</b></span>
+      {children}
+      <button type="button" className="sb-touche apt-touche apt-glisse-clavier" data-av-retire={cle} aria-label={libelle} onClick={partir}>{tr('retraits.g.retire')}</button>
+    </div>
+  );
+}
 export const LogoColis = ({ cle, nom, attrs = {} }) => (cle ? <span className="apt-colis-logo" role="img" aria-label={nom} {...attrs}><LogoTransporteur cle={cle} taille={28}/></span> : null);
 // UN ACHAT EN ROUTE : la photo en gris, l'arrivée lue (sinon l'étape), la frise.
 export function CarteEnRoute({ t, Photo, onToucher, attrs = {}, titre, plusieursComptes = false, avatar = null, marques = null }) {
@@ -186,7 +218,7 @@ export function GroupePoint({ g, children }) {
       <EntetePoint logo={g.sorte === 'domicile' ? <IcMaison/> : cles.length === 1 && x ? <LogoTransporteur cle={cles[0]} taille={36}/> : <IcPoint/>}
         nom={<b data-av-relais={x && x.nom ? '' : undefined}>{nom}</b>} etiquette={<i className={'apt-etiquette' + (g.arrive ? ' est-arrive' : '') + (g.n > 1 ? '' : ' vrm-sr')}>{g.n > 1 ? g.n : tr(g.arrive ? 'av3.cr.arrives' : 'atel.enRouteN', { n: g.n })}</i>} gestes={<>{x ? <Itineraire lieu={x}/> : null}{x && x.lieu ? <PlusDuPoint cle={g.cle} nom={nom} adresse={x.lieu}/> : null}</>}>
         {x ? <Adresse x={x}/> : null}</EntetePoint>
-      <div className={'apt-rail' + (g.l.length === 1 ? ' apt-rail-seul' : '')} role="list" data-noswipe="1">{children}</div>
+      <div className={g.arrive ? 'apt-pile' : 'apt-rail' + (g.l.length === 1 ? ' apt-rail-seul' : '')} role="list" data-noswipe="1">{children}</div>
     </section>
   );
 }
@@ -203,13 +235,12 @@ export function GroupesPrets({ liste, Photo, titreDe, avatarDe, arriveDe, plusie
   const carte = (t) => { const l = t.ligne, p = l.pretVinted, quand = quandRelatif(t.t);
     const tp = l.transporteur && !l.transporteur.raison && l.transporteur.nom ? l.transporteur : null;
     const pastille = !p.compte ? tr('atel.prets.peutEtre') : p.arriveeMs ? arriveDe(p.arriveeMs) : '';
-    return <CarteColis key={t.cle} classe="apt-retrait apt-pret" onToucher={onToucher ? onToucher(t) : null} titre={titreDe(t)} vendeur={l.vendeur}
+    return <GlisserRetire key={t.cle} cle={t.cle} actif={!!onRetire} onRetire={() => onRetire(l)} libelle={tr('retraits.g.retire') + ' · ' + (t.titre || '')}><CarteColis classe="apt-retrait apt-pret" onToucher={onToucher ? onToucher(t) : null} titre={titreDe(t)} vendeur={l.vendeur}
       attrs={{ 'data-av-tuile': t.cle, 'data-av-pret': p.compte ? '1' : '0', 'data-av-tuile-compte': t.compteCle || '' }}
       photo={<PhotoCarre src={t.photo} Photo={Photo}/>} logo={tp ? <LogoColis cle={tp.cle} nom={tp.nom}/> : null} pastille={pastille ? <span className="apt-pastille">{pastille}</span> : null}
       droite={l.conv ? <a className="apt-montrer est-mail" href={l.conv} target="_blank" rel="noopener noreferrer" data-av-pret-vinted=""><IconeV3 nom="externe" taille={24}/><b>{tr('atel.prets.code')}</b></a> : null}
       prix={<span className="apt-prix"><b>{t.prix || '—'}</b></span>}
-      meta={<>{plusieursComptes && t.compte ? <span className="n-tt-article-qui" data-tt-compte-article={t.compte}>{avatarDe(t)}<span className="n-tt-article-qui-nom">{t.compte}</span></span> : null}{quand ? <time className="n-tt-quand">{quand}</time> : null}</>}
-      bas={onRetire ? <button type="button" className="sb-touche apt-touche" data-av-pret-retire={t.cle} aria-label={tr('retraits.g.retire') + ' · ' + (t.titre || '')} onClick={() => onRetire(l)}><IconeV3 nom="coche" taille={15}/><span>{tr('retraits.g.retire')}</span></button> : null}/>; };
+      meta={<>{plusieursComptes && t.compte ? <span className="n-tt-article-qui" data-tt-compte-article={t.compte}>{avatarDe(t)}<span className="n-tt-article-qui-nom">{t.compte}</span></span> : null}{quand ? <time className="n-tt-quand">{quand}</time> : null}</>}/></GlisserRetire>; };
   return (
     <div className="apt-liste apt-prets" data-av-prets={String(n)} data-av-prets-doubles={String(liste.length - n)} data-av-prets-age={age == null ? '' : String(age)}>
       {groupesArrivee(liste).map((g) => <GroupePoint key={g.cle} g={{ ...g, n: g.l.length, arrive: true }}>{g.l.map(carte)}</GroupePoint>)}

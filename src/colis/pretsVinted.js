@@ -61,10 +61,3 @@ export function pretsVinted({ achats = [], finis = null, montres = null, orpheli
 // L'âge de la lecture à dire en tête du groupe : null si elle a moins de 24 h (ou n'est pas sue), sinon le nombre de jours (≥ 1).
 export const ageLecture = (luMs, maintenant = Date.now()) => (pos(luMs) && maintenant - luMs > LECTURE_FRAICHE_MS ? Math.max(1, Math.round((maintenant - luMs) / J)) : null);
 
-// LES PROPOSITIONS (« C'est cet achat ? ») : colis (clé) → le SEUL achat possible, ou rien. `parColis` : [[clé, [tx…]]]. Un achat proposé sur un
-// colis ne l'est sur aucun autre : possible sur deux colis à la fois ⇒ proposé sur aucun (« Relier » reste, SON choix).
-export function propositionsUniques(parColis) {
-  const seuls = (parColis || []).filter(([, l]) => Array.isArray(l) && l.length === 1), n = new Map();
-  for (const [, l] of seuls) n.set(l[0], (n.get(l[0]) || 0) + 1);
-  return new Map(seuls.filter(([, l]) => n.get(l[0]) === 1).map(([k, l]) => [k, l[0]]));
-}

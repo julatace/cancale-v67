@@ -57,7 +57,9 @@ function colisVitrine(p, aides) {
     // Titre, photo, code : ceux de `rangeeRetrait` SEULEMENT (la photo n'existe que pour un achat relié par identité ; deux codes en
     // désaccord ⇒ aucun code) — jamais un champ brut du colis.
     const txLie = x.txLie ? String(x.txLie) : '';   // (21 déc.) relié sans le même n° : jamais nommé, seulement pas montré deux fois
-    return { cle: String(x.cle || x.id || ''), x, p, compte, tx, txLie, titre: rg.titre || '', contenuLu: rg.titreDe === 'achat', photo: rg.photo || '', code: rg.code || '', qr, prix, limite };
+    // (26 déc., Julien : « tu dois être sûr ») Relié par SA transaction, SA conversation ou SON code : une identité prouvée aussi (l'achat donne la photo et
+    // le titre). Jamais par un titre, une rue ni une date.
+    return { cle: String(x.cle || x.id || ''), x, p, compte, tx: tx || txLie, txLie, titre: rg.titre || '', contenuLu: rg.titreDe === 'achat', photo: rg.photo || '', code: rg.code || '', qr, prix, limite };
   };
   return [...d.comptes.map((x) => vers(x, true)), ...d.verif.map((x) => vers(x, false))];
 }

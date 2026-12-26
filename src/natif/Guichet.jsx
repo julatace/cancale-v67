@@ -241,6 +241,7 @@ function GuichetCorps({ point, colis = [], depart = '', aides, Photo, Icon, Logo
             <span className="n-gc-nom" data-gc-nom="">{nomPoint}</span>
             <span className="n-gc-sous">{n > 1 ? tr('retraits.g.position', { i: idx + 1, n }) : tr('retraits.v.nColis', { n })}</span>
           </span>
+          {aides.details && liste[idx] && aides.details(liste[idx]) ? <button type="button" className="n-gc-fermer n-gc-plus" data-gc-plus="" aria-label={tr('retraits.g.details')} title={tr('retraits.g.details')} onClick={() => { const f = aides.details(liste[idx]); if (f) f(); }}><IconeV3 nom="points" taille={20}/></button> : null}
           {envoyer ? <button type="button" className="n-gc-fermer n-gc-envoyer" data-gc-envoyer="" aria-label={tr('gr.envoyer')} title={tr('gr.envoyer')} onClick={() => envoyer([liste[idx]])}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 15V4M8 7.5 12 3.5l4 4M5 12v7h14v-7"/></svg></button> : null}
           <button type="button" className="n-gc-fermer" data-gc-fermer="" aria-label={tr('retraits.g.fermer')} onClick={fermerMaintenant}>{Icon ? <Icon name="close" size={22}/> : '×'}</button>
         </header>

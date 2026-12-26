@@ -990,16 +990,33 @@ html:root:root:root body [data-bilan-partage] .n-actions .n-bouton.n-action { mi
     :root:root body .n-dg-periode-nom { font-size: 26px !important; line-height: 32px !important; }
   }
 }
+@layer vrm-v3 {
 @media (max-width: 743px) {
-  /* (26 déc., mode comptoir) Le code tient toute la largeur, au milieu de l'écran ; la photo de l'article au-dessus quand il est relié. */
-  :root:root body .n-gc-diapo { justify-content: center !important; padding-bottom: 210px !important; }
-  :root:root body .n-gc-photo[data-gc-photo="1"] { display: block !important; width: 96px !important; height: 96px !important; border-radius: 10px !important; margin: 0 auto 10px !important; }
-  :root:root body .n-gc-paire:has(.n-gc-photo[data-gc-photo="1"]) { flex-direction: column !important; gap: 0 !important; }
-  :root:root body .n-gc-paire-titre { font: 650 20px/26px var(--n-police) !important; letter-spacing: -.01em !important; }
+  /* (26 déc., mode comptoir) La photo en bandeau (article relié), le QR le plus grand possible, le code dessous, « 2 sur 4 », « Retiré ». Rien d'autre : le code se
+     copie d'un toucher ; les détails et l'envoi sont en haut. */
+  :root:root body .n-gc-tete { gap: 8px !important; }
+  :root:root body .n-gc-diapo { justify-content: flex-start !important; padding: 6px 16px 150px !important; gap: 0 !important; }
+  :root:root body .n-gc-diapo > :is(.n-gc-v4-point) { order: 2 !important; margin-top: 8px !important; }
+  :root:root body .n-gc-paire { width: 100% !important; flex-direction: column !important; gap: 0 !important; margin: 0 !important; }
+  :root:root body .n-gc-photo[data-gc-photo="1"] { display: block !important; width: 100% !important; height: 160px !important; border-radius: 10px !important; margin: 0 !important; }
+  :root:root body .n-gc-paire-titre { display: none !important; }
+  :root:root body .n-gc-diapo > .n-gc-blanc { order: 3 !important; margin: auto 0 !important; width: 100% !important; }
+  :root:root body .n-gc-qr { width: min(100%, 44dvh) !important; height: auto !important; aspect-ratio: 1 !important; border-radius: 10px !important; background: #fff !important; padding: 18px !important; margin: 0 auto !important; }
+  :root:root body .n-gc-code-bloc { position: relative !important; margin-top: 12px !important; }
   :root:root body .n-gc-code { font: 750 clamp(60px, 19vw, 92px)/1.04 var(--n-police) !important; letter-spacing: .01em !important; font-variant-numeric: tabular-nums !important; }
-  :root:root body .n-gc-code.is-long, :root:root body .n-gc-code.is-moyen { font-size: 40px !important; }
+  :root:root body .n-gc-code.is-long, :root:root body .n-gc-code.is-moyen, :root:root body .n-gc-code-bloc.is-second .n-gc-code { font-size: 40px !important; }
   :root:root body .n-gc-blanc:has(.n-gc-qr) .n-gc-code { font-size: 44px !important; }
-  :root:root body .n-gc-qr { width: min(76vw, 320px) !important; height: min(76vw, 320px) !important; border-radius: 12px !important; background: #fff !important; padding: 16px !important; }
-  :root:root body .n-gc-copier { margin-top: 14px !important; }
+  :root:root body .n-gc-copier { position: absolute !important; inset: -8px 0 !important; width: 100% !important; height: auto !important; margin: 0 !important; opacity: 0 !important; }
+  :root:root body .n-gc-copier[data-gc-copier-etat] { inset: auto 0 -40px !important; width: max-content !important; margin: 0 auto !important; opacity: 1 !important; }
+  :root:root body .n-gc-copier:focus-visible { opacity: 1 !important; inset: auto 0 -40px !important; width: max-content !important; margin: 0 auto !important; }
+  :root:root body .n-gc-v4-sous, :root:root body .n-gc-b.is-lien[data-gc-details], :root:root body .n-gc-points { display: none !important; }
+  :root:root body .n-gc-geste { bottom: calc(env(safe-area-inset-bottom, 0px) + 20px) !important; }
+  :root:root body .n-gc-pied { bottom: calc(env(safe-area-inset-bottom, 0px) + 84px) !important; flex-direction: row !important; justify-content: center !important; gap: 16px !important; }
+  :root:root body .n-gc:has(.n-gc-diapo.is-retire:not([aria-hidden="true"])) .n-gc-pied { visibility: hidden !important; }
   :root:root body .n-gc-b.is-plein { border-radius: 10px !important; }
+  :root:root body .n-gc-diapo.is-retire .n-gc-geste { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
+  :root:root body .n-gc-diapo.is-retire .n-gc-geste > .n-gc-fait { grid-column: 1 / -1 !important; }
+  :root:root body .n-gc-apres { display: contents !important; }
+  :root:root body .n-gc-diapo.is-retire .n-gc-geste .n-gc-b:not(.is-lien) { box-sizing: border-box !important; display: flex !important; align-items: center !important; justify-content: center !important; width: 100% !important; height: 48px !important; min-height: 48px !important; padding: 0 8px !important; border-radius: 10px !important; font: 600 15px/20px var(--n-police) !important; text-decoration: none !important; color: var(--n-v3-encre) !important; }
+}
 }
