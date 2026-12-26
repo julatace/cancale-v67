@@ -7354,6 +7354,15 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       accueilChiffres().then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
     }
+    // (26 déc.) Ce qui s'écrit sur le bordereau (<etiquette-bordereau>) ; les mots qui arrêtent la génération (<garde-bordereau>).
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'etiquetteBordereau') {
+      etiquetteBordereauCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
+      return true;
+    }
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'gardeBordereau') {
+      gardeBordereauCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
+      return true;
+    }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'bordereauxCommander') {
       bordereauxCommanderCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
@@ -20070,7 +20079,8 @@ function surAlarme(a) {
   // 5.290 : le statut des colis chez le transporteur (voir `transpTick`).
   else if (a.name === 'vrm-transp') lance('transp', () => transpTick('alarme'));
   // 5.341 : les dates de versement, onglet Vinted ouvert (voir `tickVersements`).
-  else if (a.name === 'vrm-versement') { lance('versement', () => tickVersements()); lance('bordereaux', () => tickBordereaux()); }   // 5.376 : les bordereaux qui manquent
+  else if (a.name === 'vrm-versement') { lance('versement', () => tickVersements()); lance('bordereaux', async () => { await tickBordereauxAuto(); return tickBordereaux(); }); }   // 5.376 : les bordereaux qui manquent ; 26 déc. : ceux à générer seuls
+  else if (a.name === BORD_AUTO_ALARME) lance('bordereauauto', () => tickBordereauxAuto());   // 26 déc. : une vente vient d'arriver
   // 5.344 : l'historique de départ, onglet Vinted ouvert (voir `tickImport`).
   else if (a.name === 'vrm-import') { lance('import', () => tickImport()); lance('importsites', () => tickImportSites()); }   // 5.365 : et Leboncoin / Vestiaire
   // 5.358 : l'empreinte des photos de ses annonces (voir `tickEmpreintes`).
@@ -42703,6 +42713,7 @@ async function annoncerCapteUn(plateforme, compte, sorte, items) {
     if (phrases) for (const ph of phrases) sansRejet(noterRobot('change', { ph }, plateforme, c), 'robot_journal');   // l'app : le journal et « Maintenant »
     sansRejet(noterDernierLu(plateforme, c, sorte, [...parId.keys()], parId.size), 'derniers_lus');   // 5.655 (`minitel`) : le petit panneau de l'iPhone, le robot des bordereaux
     if (nouveaux.length) sansRejet(journalCapte(plateforme, c, sorte, nouveaux.map((id) => ({ id }))), 'capte_journal');   // 5.409
+    if (nouveaux.length && connu && plateforme === 'vinted' && sorte === 'ventes') sansRejet(bordereauAutoBientot(c), 'bordereau_auto');   // 26 déc. : dès qu'il y a une vente
     if (nouveaux.length && PUSH_CAPTE_SORTES[sorte]) sansRejet(pousserCapte(plateforme, c, sorte, nouveaux), 'push_capte');   // 5.422 : sur son téléphone
     if (lot) { noterDiag('capte_lot'); notifierApp({ type: 'capte', lot: await lotCaptePublic(lot) }); }
     return lot ? JSON.parse(JSON.stringify(lot)) : null;
@@ -44711,7 +44722,7 @@ async function bordereauxCommanderCarte(msg, sender) {
   try { noterJournal(u, 'bordereaux_commandes', { n: acceptes.length }); } catch (_) {}
   return { ok: true, acceptes, refus };
 }
-async function bordereauCarte(msg, sender) {
+async function bordereauCarte(msg, sender, opts = {}) {
   const o = ongletCarte(sender);
   if (!o || o.fenetre || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'origine' };
   const txs = [...new Set((Array.isArray(msg.txs) ? msg.txs : []).map(String).filter((x) => /^\d{1,20}$/.test(x)))];
@@ -44729,7 +44740,7 @@ async function bordereauCarte(msg, sender) {
       const r2 = await sbGet(`app_data?id=eq.email_bord_${tx}&select=uid:data->>uid,t:data->>pdfTamponneB64,pdf:data->>pdfB64`);
       if (r2 === null) { passu.push(tx); continue; }
       const l = r2 && r2[0];
-      b64 = l && !(l.uid && String(l.uid) !== u) ? (estPdf(l.t) ? l.t : l.pdf) : null; source = 'email';
+      b64 = l && !(l.uid && String(l.uid) !== u) ? (estPdf(l.t) && !(opts.brut === true && estPdf(l.pdf)) ? l.t : l.pdf) : null; source = 'email';   // `brut` : SON choix s'écrit, pas l'ancien tampon en plus
     }
     if (estPdf(b64)) pdfs.push({ tx, b64, source }); else manque.push(tx);
   }
@@ -44745,9 +44756,15 @@ async function bordereauCarte(msg, sender) {
 // false` : le panneau ouvre les fichiers un par un, comme avant, et le dit.
 const FICHIERS_PDF = ['pdf-lib.min.js', 'vrm-pdf.js'];
 async function bordereauxUnPdf(msg, sender) {
-  const r = await bordereauCarte(msg, sender);
+  const ctx = await etiquetteContexte().catch(() => null), pose = !!(ctx && ctx.vu);
+  const r = await bordereauCarte(msg, sender, { brut: pose });
   if (!r || !r.ok) return r || { ok: false, code: 'erreur' };
   const pdfs = Array.isArray(r.pdfs) ? r.pdfs : [];
+  // (26 déc.) Ce que LUI a choisi d'écrire, bordereau par bordereau (<etiquette-bordereau>). Réglage pas lu, ou jamais choisi ⇒ rien.
+  if (pose && pdfs.length) {
+    let txt = null; try { txt = await etiquettesDesVentes(String(await compteConnecte('www.vinted.fr') || ''), pdfs.map((p) => p.tx), ctx); } catch (_) { txt = null; }
+    if (txt) for (const p of pdfs) { const e = txt[p.tx]; if (e) p.etiquette = e; } else if (ctx.choix !== 'rien') r.etiquettePasLue = true;
+  } else if (!ctx) r.etiquettePasLue = true;
   if (!pdfs.length) return Object.assign({}, r, { assembler: false });
   const tabId = sender && sender.tab && sender.tab.id;
   if (!Number.isInteger(tabId)) return Object.assign({}, r, { assembler: false });
@@ -44756,6 +44773,159 @@ async function bordereauxUnPdf(msg, sender) {
   try { noterDiag(charge ? 'bordereaux_un_pdf' : 'bordereaux_un_pdf_sans_lib'); } catch (_) {}
   return Object.assign({}, r, { assembler: charge });
 }
+// ══ 26 déc. (Julien : le bordereau à 9,99 €, « la 1re fois qu'il imprime, on demande ce qui s'écrit ») <etiquette-bordereau> ══════
+//  Le réglage est celui de l'app (`vrm_tampons`, partagé par la ligne des réglages) et la règle aussi (`texteEtiquette`,
+//  src/etiquetage/etiquetteBordereau.js) : ici, seulement ce qui est lu. Vente → annonce par IDENTIFIANT (n° de transaction → n°
+//  d'annonce), jamais par ressemblance ; annonce pas lue, ou un lot ⇒ le titre de la vente, et c'est dit (`repli`). Le N° donné par
+//  VRM : seulement si l'offre LUE au serveur le permet (19,99 € et plus). Aucune requête vers Vinted.
+async function etiquetteContexte() {
+  const m = await lireMain(['vrm_tampons', 'vrm_impression', 'vrm_tampon_positions', 'vrm_numeros_vendeur', 'vrm_numero_vendeur', 'vinted_annonce_numeros']);
+  if (m === null) return null;
+  const brut = m.vrm_tampons && typeof m.vrm_tampons === 'object' ? m.vrm_tampons : GARDES_APP.tamponsAEcrire(GARDES_APP.reglageTampons(null, { impression: m.vrm_impression || null, positions: m.vrm_tampon_positions || null }));
+  const o = await offrePanneau().catch(() => null);
+  const vrmPermis = !!(o && (o.etat === 'libre' || o.proprietaire === true || (o.etat === 'lu' && o.droits && o.droits.numerosVrm === true)));
+  return Object.assign({ brut, vrmPermis, offreLue: !!o && o.etat !== 'pas-su', ranges: m.vrm_numeros_vendeur || null, reglageNumero: m.vrm_numero_vendeur || null, fiches: m.vinted_annonce_numeros || {} }, GARDES_APP.choixEtiquette(brut));
+}
+// { tx: { vente: { titre }, annonce: { id, titre, description } | null, numeroVrm } } ; lecture ratée ⇒ null.
+async function annoncesDesVentes(u, txs, fiches) {
+  const ids = [...new Set((txs || []).map(String).filter((x) => /^\d{1,20}$/.test(x)))].slice(0, BORDEREAU_CARTE_MAX);
+  if (!/^\d{1,20}$/.test(u) || !ids.length) return null;
+  const [lv, tr, lb] = await Promise.all([
+    sbGet(`app_data?id=eq.harvest_${u}_orders_sold&select=${idxCarte('o', 'data->payload->my_orders', CARTE_LISTE_MAX)}`),
+    sbGet(`app_data?id=in.(${ids.map((t) => `harvest_${u}_txn_${t}`).join(',')})&select=id,it:data->payload->transaction->>item_id,ti:data->payload->transaction->>item_title,lot:data->payload->transaction->>is_bundle`),
+    sbGet(`app_data?id=in.(${ids.map((t) => `harvest_${u}_label_${t}`).join(',')})&select=id,it:data->>item,its:data->items`)]);
+  if (lv === null || tr === null || lb === null) return null;
+  const os = new Map(); if (lv[0]) for (let i = 0; i < CARTE_LISTE_MAX; i++) { const x = lv[0]['o' + i]; if (x && x.transaction_id != null) os.set(String(x.transaction_id), x); }
+  const par = (l, sep) => new Map((l || []).map((x) => [String(x.id || '').split(sep)[1] || '', x])), T = par(tr, '_txn_'), L = par(lb, '_label_');
+  const out = {}, items = new Set();
+  for (const tx of ids) {
+    const o = os.get(tx) || {}, t = T.get(tx) || {}, l = L.get(tx) || {};
+    const vus = [...new Set([o.item_id, t.it, l.it].filter((x) => /^\d{4,15}$/.test(String(x == null ? '' : x))).map(String))];
+    const lot = t.lot === 'true' || t.lot === true || (Array.isArray(l.its) && l.its.length > 1);
+    const item = !lot && vus.length === 1 ? vus[0] : '';   // deux n° d'annonce, ou un lot ⇒ aucun choisi
+    if (item) items.add(item);
+    out[tx] = { vente: { titre: String(o.title || t.ti || '').slice(0, 200) }, item, annonce: null, numeroVrm: '' };
+  }
+  const l = [...items];
+  const [det, d] = l.length ? await Promise.all([sbGet(`app_data?id=eq.vinted_item_details&select=${l.map((id, i) => `d${i}:data->"${id}"->>description`).join(',')}`), donneesInfosPage(u).catch(() => null)]) : [[], null];
+  const desc = {}; if (det && det[0]) l.forEach((id, i) => { if (typeof det[0]['d' + i] === 'string') desc[id] = det[0]['d' + i]; });
+  for (const x of Object.values(out)) {
+    if (!x.item) continue;
+    const it = d && d.parId ? d.parId[x.item] : null, titre = it && typeof it.title === 'string' ? it.title : '';
+    const de = desc[x.item] !== undefined ? desc[x.item] : it && typeof it.description === 'string' ? it.description : undefined;
+    if (titre || de !== undefined) x.annonce = { id: x.item, titre: titre || x.vente.titre, description: de };
+    const f = fiches && fiches[x.item]; if (f && f.numero != null && String(f.accountId == null ? u : f.accountId) === u) x.numeroVrm = String(f.numero);
+  }
+  return out;
+}
+const texteUneEtiquette = (brut, x, ctx) => GARDES_APP.texteEtiquette(brut, { vente: x.vente, annonce: x.annonce, numeroVrm: x.numeroVrm, ranges: ctx.ranges, reglageNumero: ctx.reglageNumero, site: 'vinted', vrmPermis: ctx.vrmPermis });
+async function etiquettesDesVentes(u, txs, ctx) {
+  const a = await annoncesDesVentes(u, txs, ctx.fiches); if (!a) return null;
+  return Object.fromEntries(Object.entries(a).map(([tx, x]) => [tx, texteUneEtiquette(ctx.brut, x, ctx)]));
+}
+// `lire` : le choix, et l'aperçu de CHAQUE choix sur une vraie vente (`tx`, sinon la plus récente) ; `poser` : SON toucher.
+async function etiquetteBordereauCarte(msg, sender) {
+  const o = ongletCarte(sender); if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'origine' };
+  const ctx = await etiquetteContexte(); if (!ctx) return { ok: false, code: 'lecture', raison: 'Lecture impossible : rien n’a changé.' };
+  if (msg.quoi === 'poser') {
+    const k = String(msg.choix || '');
+    if (k === 'vrm' && !ctx.vrmPermis) return { ok: false, code: ctx.offreLue ? 'offre' : 'lecture' };
+    const v = GARDES_APP.avecChoixEtiquette(ctx.brut, k, msg.mots); if (!v) return { ok: false, code: 'invalide' };
+    const r = await reglageAutoCarte({ cle: 'vrm_tampons', valeur: v }, sender);
+    return r && r.ok ? Object.assign({ ok: true, vrmPermis: ctx.vrmPermis }, GARDES_APP.choixEtiquette(v)) : (r || { ok: false, code: 'ecriture' });
+  }
+  const rep = { ok: true, choix: ctx.choix, mots: ctx.mots, vu: ctx.vu, vrmPermis: ctx.vrmPermis, offreLue: ctx.offreLue, bornes: { min: GARDES_APP.MOTS_SKU.min, max: GARDES_APP.MOTS_SKU.max }, apercu: null };
+  if (msg.quoi !== 'apercu') return rep;
+  const u = String(await compteConnecte('www.vinted.fr') || '');
+  let tx = /^\d{1,20}$/.test(String(msg.tx || '')) ? String(msg.tx) : '';
+  if (!tx) { const l = await sbGet(`app_data?id=eq.harvest_${u}_orders_sold&select=o0:data->payload->my_orders->0->>transaction_id`); tx = l && l[0] && /^\d{1,20}$/.test(String(l[0].o0 || '')) ? String(l[0].o0) : ''; }
+  const a = tx ? await annoncesDesVentes(u, [tx], ctx.fiches) : null, x = a && a[tx];
+  if (!x) return rep;
+  const de = (k, n) => { const b = GARDES_APP.avecChoixEtiquette(ctx.brut, k, n); return texteUneEtiquette(b, x, Object.assign({}, ctx, k === 'vrm' ? { vrmPermis: true } : {})); };
+  const N = Array.from({ length: rep.bornes.max }, (_, i) => i + 1);
+  rep.apercu = { tx, titre: x.vente.titre, annonceLue: !!x.annonce, titreSeul: de('titre'), numero: de('numero'), vrm: x.numeroVrm && ctx.vrmPermis ? de('vrm') : null, mots_titre: N.map((n) => de('mots_titre', n)), mots_desc: N.map((n) => de('mots_desc', n)) };
+  return rep;
+}
+// </etiquette-bordereau>
+// ══ 26 déc. (Julien : « génération du bordereau automatique dès qu'il y a une vente, sauf s'il y a un mot négatif ») <garde-bordereau> ══
+//  AVANT chaque génération seule : la conversation de CETTE vente (par identité) est RELUE maintenant (budget de lecture des
+//  fils) ; un mot qui dit d'arrêter (`jugerConversation`, src/bordereaux/gardeConversation.js, SES familles et SES mots) ⇒ rien
+//  n'est généré, la ligne dit pourquoi. Pas lue ⇒ rien non plus (« pas su » ne vaut pas « oui »), relue au prochain passage.
+//  « Générer quand même » est SON toucher : la commande de toujours (`bordereauxCommanderCarte`, toutes ses gardes).
+const BORD_GARDE = 'vrmBordGarde', BORD_GARDE_MAX = 150;
+async function lireGardeBord(uid) { try { const g = (await chrome.storage.local.get(BORD_GARDE))[BORD_GARDE]; return (g && g[String(uid)]) || {}; } catch (_) { return null; } }
+async function majGardeBord(uid, tx, v) {
+  try {
+    const g = (await chrome.storage.local.get(BORD_GARDE))[BORD_GARDE] || {}, u = String(uid), l = Object.assign({}, g[u] || {});
+    if (v === null) delete l[tx]; else l[tx] = Object.assign({}, l[tx] || {}, v, { t: Date.now() });
+    const k = Object.keys(l); if (k.length > BORD_GARDE_MAX) for (const x of k.sort((a, b) => (l[a].t || 0) - (l[b].t || 0)).slice(0, k.length - BORD_GARDE_MAX)) delete l[x];
+    g[u] = l; await chrome.storage.local.set({ [BORD_GARDE]: g }); return true;
+  } catch (_) { return false; }
+}
+async function jugerVenteAuto(uid, acc, o, reglage) {
+  const tx = String(o.transaction_id), sig = JSON.stringify(reglage || null), g = await lireGardeBord(uid);
+  if (g === null) return { etat: 'passu', raison: 'stockage' };
+  const d = g[tx];
+  if (d && d.etat === 'arrete' && d.sig === sig && Date.now() - Number(d.lu || 0) < BORD_RETRY_MS) return d;
+  const poser = async (v) => { const x = Object.assign({ sig, titre: String(o.title || '').slice(0, 120), famille: '', mot: '', texte: '', qui: '', at: null, date: null, raison: '' }, v); if (x.etat === 'ok') await majGardeBord(uid, tx, null); else await majGardeBord(uid, tx, x); noterDiag('bordereau_garde_' + x.etat); return x; };
+  let conv = ''; try { conv = await convDeTransaction(String(uid), tx, acc); } catch (_) { conv = ''; }
+  if (!conv) return poser({ etat: 'passu', raison: 'conversation' });
+  const r = await lireFilVinted(String(uid), conv, 'fil').catch(() => null);
+  if (!r || !r.ok) return poser({ etat: 'passu', raison: (r && r.code) || 'lecture', conv });
+  const f = filDeConversation(r.conversation, conv, new Date().toISOString());
+  if (!f || (f.tx && f.tx !== tx)) return poser({ etat: 'passu', raison: 'autre', conv });
+  const j = GARDES_APP.jugerConversation(f.messages, reglage, { achatLe: Date.parse(o.date || '') || 0 });
+  return poser(j ? Object.assign({ etat: 'arrete', lu: Date.now(), conv }, j) : { etat: 'ok', conv });
+}
+// Posé sur les ventes du panneau : ce qui a arrêté CETTE vente encore sans bordereau, et SON rappel.
+async function poserGardeVentes(uid, liste) {
+  const g = await lireGardeBord(uid); if (!g) return;
+  const auj = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  for (const x of liste || []) {
+    const d = g[x.tx]; if (!d || x.etat !== 'a_expedier') continue;
+    if (d.rappel) x.rappel = { date: d.rappel, du: d.rappel <= auj };
+    if (x.bordereau === false && !d.force && (d.etat === 'arrete' || d.etat === 'passu')) x.garde = { etat: d.etat, famille: d.famille || '', mot: d.mot || '', texte: d.texte || '', qui: d.qui || '', at: d.at || null, date: d.date || null, raison: d.raison || '' };
+  }
+}
+async function gardeBordereauCarte(msg, sender) {
+  const o = ongletCarte(sender); if (!o || o.fenetre || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'origine' };
+  let dom = 'www.vinted.fr'; try { dom = new URL(o.url).hostname || dom; } catch (_) {}
+  const uid = await compteConnecte(dom); if (!uid) return { ok: false, code: 'compte' };
+  if (msg.quoi === 'mots') {
+    const R = await bleamCompte(String(uid)).catch(() => null); if (!R) return { ok: false, code: 'lecture' };
+    const lg = ['fr', 'en', 'es', 'it', 'de'].includes(msg.langue) ? msg.langue : 'fr';
+    return { ok: true, reglage: GARDES_APP.reglageGarde(R.bordereau && R.bordereau.garde), familles: GARDES_APP.FAMILLES_GARDE.map((k) => ({ k, mots: GARDES_APP.motsDeFamille(k, lg) })) };
+  }
+  const tx = String(msg.tx || ''), g = await lireGardeBord(uid);
+  if (!/^\d{1,20}$/.test(tx) || !g || !g[tx]) return { ok: false, code: 'invalide' };
+  if (msg.quoi === 'rappeler') return { ok: g[tx].date ? await majGardeBord(uid, tx, { rappel: g[tx].date }) : false, date: g[tx].date || null };   // la date LUE, jamais une autre
+  if (msg.quoi === 'oublierRappel') return { ok: await majGardeBord(uid, tx, { rappel: null }) };
+  if (msg.quoi === 'forcer') {
+    const r = await bordereauxCommanderCarte({ txs: [tx], confirme: msg.confirme === true }, sender);
+    if (r && r.ok && (r.acceptes || []).length) await majGardeBord(uid, tx, { force: true, rappel: null });
+    return r;
+  }
+  return { ok: false, code: 'invalide' };
+}
+// Une vente vient d'être captée : le passage automatique part seul, 1 à 3 minutes plus tard (tiré au hasard) — puis à chaque
+// réveil des bordereaux. Éteint ⇒ rien. Mêmes conditions que `tickBordereaux` (onglet vinted.fr de CE compte, ni pause, ni recul).
+const BORD_AUTO_ALARME = 'vrm-bordereau-auto';
+async function bordereauAutoBientot(uid) {
+  if (!(await bordereauxAutoActifs(String(uid)))) return false;
+  await chrome.alarms.create(BORD_AUTO_ALARME, { delayInMinutes: 1 + Math.random() * 2 }); return true;
+}
+async function tickBordereauxAuto() {
+  try {
+    const tabs = await chrome.tabs.query({ url: ONGLETS_VINTED }); if (!tabs || !tabs.length) return 0;
+    const uid = await activeUidForDomain(await domaineVintedOuvert()); if (!uid) return 0;
+    if (!(await bordereauxAutoActifs(String(uid)))) return 0;
+    if (await pauseVinted() || await sansSessionPourEcrire() || await reculBase() || await compteNonCapte(uid)) return 0;
+    const n = await avecVinted(() => genererBordereauxEnAttente(uid));
+    if (Number(n) > 0) notifierApp({ type: 'maj', quoi: 'label', uid: String(uid) });
+    return n;
+  } catch (_) { return 0; }
+}
+// </garde-bordereau>
 // ══ 5.478 — TOUS SES COMPTES, POUR LE CHOIX DU PANNEAU (lecture seule, aucune requête vers un site) ══════════════════
 //  Vinted : ses lignes `vinted_accounts` (owner = sa session) ; Leboncoin : `lbc_accounts` (les comptes à lui, même règle
 //  que `comptesMiens`) ; Vestiaire : `vc_session.comptes` ; eBay : `ebay_comptes.comptes` (aucun jeton n'y est). Lectures
@@ -45491,6 +45661,7 @@ async function carteListes(msg, sender) {
       }
     } catch (_) {}
     appliquerCycleCommandes(ventes, Date.now());
+    await poserGardeVentes(u, ventes.liste);   // 26 déc. : ce qui a arrêté la génération seule
   }
   // ── 5.409 : les messages du compte de l'onglet (la boîte RANGÉE `harvest_{uid}_inbox`, ses 40 plus récentes
   //    conversations ; jamais un autre compte). Pas su ⇒ `null` (« — », dit) ; aucune requête Vinted pour ça.
@@ -55250,12 +55421,18 @@ async function genererBordereauxEnAttente(uid, opts = {}) {
     } catch (_) { /* sans cette lecture on retombe sur le statut Vinted, qui suffit */ }
     const memo = (await chrome.storage.local.get('vrmBordFaits')).vrmBordFaits || {};
     let faits = 0;
-    for (const o of (opts.lectureSeule || !(await bordereauxAutoActifs(uid)) ? [] : candidates)) {
+    const RB = opts.lectureSeule ? null : await bleamCompte(String(uid)).catch(() => null), reglageGarde = RB && RB.bordereau ? RB.bordereau.garde || null : null;
+    for (const o of (opts.lectureSeule || !RB || !(await bordereauxAutoActifs(uid)) ? [] : candidates)) {
       if (faits >= BORD_MAX_PAR_VISITE) break;
       if (await pauseVinted()) break;                            // 5.162 : Vinted a freiné
       const tx = String(o.transaction_id);
       if (dejaMail.has(tx)) continue;
-      if (memo[tx] && Date.now() - Number(memo[tx].t || 0) < BORD_RETRY_MS) continue;
+      if (memo[tx] && (memo[tx].ok === true || Date.now() - Number(memo[tx].t || 0) < BORD_RETRY_MS)) continue;   // 26 déc. : générée une fois ⇒ jamais deux
+      // 26 déc. (Julien : « sauf s'il y a un mot négatif ») : la conversation de CETTE vente, relue juste avant (<garde-bordereau>).
+      const gd = await jugerVenteAuto(uid, acc, o, reglageGarde);
+      if (gd.etat !== 'ok') { logActivity(gd.etat === 'arrete' ? `✋ Bordereau non généré : « ${String(gd.mot).slice(0, 40)} » dans la conversation — ${String(o.title || '').slice(0, 40)}` : `⏳ Bordereau : conversation pas relue, rien n’est parti — ${String(o.title || '').slice(0, 40)}`); if (gd.raison === 'vinted-pause') break; continue; }
+      memo[tx] = { t: Date.now(), ok: false };   // noté AVANT le geste : un fond tué ne le rejoue pas
+      await chrome.storage.local.set({ vrmBordFaits: memo });
       const r = await genererBordereau(uid, tx, { automatique: true });
       // ⚠️ « Déjà commandé » (409) compte comme un SUCCÈS pour la suite : le
       //    bordereau existe, c'est le PDF qu'on veut. Et on ne bloque pas la
@@ -59021,13 +59198,16 @@ var __gardesApp = (() => {
   var stdin_exports = {};
   __export(stdin_exports, {
     ACTIONS_QUOTA: () => ACTIONS_QUOTA,
+    CHOIX_ETIQUETTE: () => CHOIX_ETIQUETTE,
     COTE_QUALITE: () => COTE_QUALITE,
     COUPABLES: () => COUPABLES,
+    FAMILLES_GARDE: () => FAMILLES_GARDE,
     FORME_DEPENDANCES: () => FORME_DEPENDANCES,
     FROIDE: () => FROIDE,
     GESTES_PAR_REPUB: () => GESTES_PAR_REPUB,
     LIGNE_PROGRAMME: () => LIGNE_PROGRAMME,
     LISEZMOI_EXPORT: () => LISEZMOI_EXPORT,
+    MOTS_SKU: () => MOTS_SKU,
     NOM_SITE_AUSSI: () => NOM_SITE_AUSSI,
     PANNE_HEURE_MAX: () => PANNE_HEURE_MAX,
     PANNE_LOT_MAX: () => PANNE_LOT_MAX,
@@ -59065,6 +59245,7 @@ var __gardesApp = (() => {
     annoncesStagnantes: () => annoncesStagnantes,
     apercuRepub: () => apercuRepub,
     appliquerPlanPhotos: () => appliquerPlanPhotos,
+    avecChoixEtiquette: () => avecChoixEtiquette,
     avisAcceptationManuelle: () => avisAcceptationManuelle,
     avisPhotos: () => avisPhotos,
     bilanExport: () => bilanExport,
@@ -59072,6 +59253,7 @@ var __gardesApp = (() => {
     catalogueAGarder: () => catalogueAGarder,
     champsGrilleVinted: () => champsGrilleVinted,
     chercherMarques: () => chercherMarques,
+    choixEtiquette: () => choixEtiquette,
     clesPourquoi: () => clesPourquoi,
     conditionsDepart: () => conditionsDepart,
     confirmationSupprimerLbc: () => confirmationSupprimerLbc,
@@ -59096,6 +59278,7 @@ var __gardesApp = (() => {
     fusionMarques: () => fusionMarques,
     grilleEtat: () => grilleEtat,
     indexAttentes: () => indexAttentes,
+    jugerConversation: () => jugerConversation,
     jugerTaille: () => jugerTaille,
     lancerPermis: () => lancerPermis,
     lienAnnonce: () => lienAnnonce,
@@ -59106,6 +59289,7 @@ var __gardesApp = (() => {
     marquerFinie: () => marquerFinie,
     marquerPasPartie: () => marquerPasPartie,
     marquesDeReponse: () => marquesDeReponse,
+    motsDeFamille: () => motsDeFamille,
     nFeuillesCatalogue: () => nFeuillesCatalogue,
     normVinted: () => normVinted,
     ordrePhotos: () => ordrePhotos,
@@ -59154,6 +59338,8 @@ var __gardesApp = (() => {
     rcTexte: () => rcTexte,
     rcTexteDonnee: () => rcTexteDonnee,
     reechantillonnerNet: () => reechantillonnerNet,
+    reglageGarde: () => reglageGarde,
+    reglageTampons: () => reglageTampons,
     relireEnLigneAussi: () => relireEnLigneAussi,
     relireFormulaire: () => relireFormulaire,
     rendreRetouche: () => rendreRetouche,
@@ -59182,6 +59368,8 @@ var __gardesApp = (() => {
     santeVerdict: () => santeVerdict,
     selectionStagnantes: () => selectionStagnantes,
     tailleOk: () => tailleOk,
+    tamponsAEcrire: () => aEcrire,
+    texteEtiquette: () => texteEtiquette,
     urlMarques: () => urlMarques,
     validerAutoFavoris: () => validerAutoFavoris,
     validerReglagesFavoris: () => validerReglagesFavoris,
@@ -65800,6 +65988,780 @@ ${desc}`);
       if (out.length >= PLAFOND_MAX) break;
     }
     return out;
+  }
+
+  // src/impression/tampons.js
+  var TAILLES_TAMPON = Object.freeze({ S: 0.8, M: 1, L: 1.25 });
+  var PLACES_N = Object.freeze(["auto", "hg", "hd", "bg", "bd", "haut", "bas"]);
+  var PLACES_M = Object.freeze(["qr", "bas", "hg", "hd", "bg", "bd"]);
+  var CIBLES = Object.freeze({ hg: [0, 0], hd: [1, 0], bg: [0, 1], bd: [1, 1], haut: [0.5, 0], bas: [0.5, 1] });
+  var CONTENUS = Object.freeze(["num", "titre", "taille", "mention", "sku"]);
+  var C_A4 = Object.freeze({ num: true, titre: true, taille: false, mention: true, sku: false });
+  var C_TH = Object.freeze({ num: true, titre: false, taille: false, mention: true, sku: false });
+  var REGLES_SKU = Object.freeze(["titre", "description", "prefixe", "numero", "mots_titre", "mots_desc"]);
+  var MOTS_SKU = Object.freeze({ min: 1, max: 8, defaut: 3 });
+  var MAX_PREFIXE_SKU = 12;
+  var MAX_SKU = 24;
+  var ETIQ_ORIGINE = Object.freeze({ regle: "titre", prefixe: "", vu: false, mots: 3 });
+  var ORIGINE = Object.freeze({ v: 1, a4: C_A4, th: C_TH, texte: "M", texteMention: "M", place: "auto", placeMention: "qr", types: Object.freeze({}), formes: Object.freeze({}), etiquetage: ETIQ_ORIGINE });
+  var FAMILLES2 = Object.freeze([
+    { id: "mondialrelay", mise: "a4-notice", transporteur: "Mondial Relay", service: "Point Relais · 24R" },
+    { id: "relaiscolis", mise: "10x15-couchee", transporteur: "Relais Colis", service: "Relais · R12" },
+    { id: "chronopost", mise: "a4-colonnes", transporteur: "Chronopost", service: "Shop2Shop" },
+    { id: "colissimo", mise: "10x15", transporteur: "Colissimo", service: "Point retrait" },
+    { id: "vintedgo", mise: "a4-notice", transporteur: "Vinted Go", service: "Casier · VG12" },
+    { id: "ups", mise: "10x15", transporteur: "UPS", service: "Access Point" },
+    { id: "dpd", mise: "10x15", transporteur: "DPD", service: "Pickup" },
+    { id: "international", mise: "a4-2", transporteur: "Hermes", service: "International" },
+    { id: "leboncoin", mise: "a4-notice", transporteur: "Mondial Relay", service: "Point Relais · 24R", site: "leboncoin" },
+    { id: "vestiaire", mise: "a4-colonnes", transporteur: "Chronopost", service: "Shop2Shop", site: "vestiaire", rotation: 270 },
+    { id: "retour", mise: "a4-notice", transporteur: "Mondial Relay", service: "Retour · 24R", retour: true },
+    { id: "ebay", imprime: false }
+  ]);
+  var IDS_FAMILLES = Object.freeze(FAMILLES2.map((f) => f.id));
+  var SUPPORTS = Object.freeze(["a4", "planche4", "10x15", "10x10", "10x15m", "dymo4xl", "ql62"]);
+  var _objT = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+  var _finiT = (x) => typeof x === "number" && Number.isFinite(x);
+  var contenuLu = (x, d) => {
+    const o = _objT(x) ? x : {};
+    const r = {};
+    for (const k of CONTENUS) r[k] = typeof o[k] === "boolean" ? o[k] : d[k];
+    r.mention = true;
+    return r;
+  };
+  var tailleLue = (x, d) => x in TAILLES_TAMPON ? x : d;
+  var etiquetageLu = (x) => {
+    const o = _objT(x) ? x : {};
+    return { regle: REGLES_SKU.includes(o.regle) ? o.regle : ETIQ_ORIGINE.regle, prefixe: typeof o.prefixe === "string" ? o.prefixe.replace(/[\r\n\t]+/g, " ").slice(0, MAX_PREFIXE_SKU) : "", vu: o.vu === true, mots: Number.isInteger(o.mots) && o.mots >= MOTS_SKU.min && o.mots <= MOTS_SKU.max ? o.mots : MOTS_SKU.defaut };
+  };
+  function contenuDuMode(mode) {
+    if (mode === "rien") return { num: false, titre: false, taille: false, mention: true };
+    if (mode === "num") return { num: true, titre: false, taille: false, mention: true };
+    if (mode === "num_titre") return { num: true, titre: true, taille: false, mention: true };
+    if (mode === "num_titre_taille") return { num: true, titre: true, taille: true, mention: true };
+    return null;
+  }
+  var placeValide = (p) => _objT(p) && [p.vx, p.vy, p.vw].every(_finiT) && p.vw > 0 && p.vw <= 1.0001 && p.vx > -1e-4 && p.vy > -1e-4 && p.vx < 1 && p.vy < 1;
+  var VARIANTES_GARDEES = [0, 1, 2, 10, 11];
+  var placeLue = (p) => placeValide(p) ? { vx: +p.vx.toFixed(5), vy: +p.vy.toFixed(5), vw: +p.vw.toFixed(5), v: VARIANTES_GARDEES.includes(p.v | 0) ? p.v | 0 : 0 } : null;
+  function reglageTampons(brut, { impression = null, positions = null } = {}) {
+    if (!_objT(brut)) {
+      const imp = _objT(impression) ? impression : {};
+      const formes2 = {};
+      if (_objT(positions)) for (const [cle, p] of Object.entries(positions)) {
+        const n = placeLue(p);
+        if (!n) continue;
+        formes2[cle] = { n };
+        if (/^chronopost·.*·r\d+/.test(cle)) {
+          const cv = cle.replace(/^chronopost/, "vestiaire");
+          if (!formes2[cv]) formes2[cv] = { n };
+        }
+      }
+      return {
+        ...ORIGINE,
+        a4: contenuDuMode(imp.tamponA4) || { ...C_A4 },
+        th: contenuDuMode(imp.tamponTh) || { ...C_TH },
+        types: {},
+        formes: formes2,
+        etiquetage: { ...ETIQ_ORIGINE },
+        migre: true
+      };
+    }
+    const types = {};
+    if (_objT(brut.types)) for (const [id, e] of Object.entries(brut.types)) {
+      if (!IDS_FAMILLES.includes(id) || !_objT(e)) continue;
+      const x = {};
+      if (_objT(e.contenu)) x.contenu = contenuLu(e.contenu, C_A4);
+      if (e.texte in TAILLES_TAMPON) x.texte = e.texte;
+      if (PLACES_N.includes(e.place)) x.place = e.place;
+      if (Object.keys(x).length) types[id] = x;
+    }
+    const formes = {};
+    if (_objT(brut.formes)) for (const [cle, f] of Object.entries(brut.formes)) {
+      if (!_objT(f) || typeof cle !== "string" || cle.length > 120) continue;
+      const n = placeLue(f.n);
+      if (n) formes[cle] = { n };
+    }
+    return {
+      v: 1,
+      a4: contenuLu(brut.a4, C_A4),
+      th: contenuLu(brut.th, C_TH),
+      texte: tailleLue(brut.texte, "M"),
+      texteMention: "M",
+      place: PLACES_N.includes(brut.place) ? brut.place : "auto",
+      placeMention: "qr",
+      types,
+      formes,
+      etiquetage: etiquetageLu(brut.etiquetage),
+      migre: false
+    };
+  }
+  var aEcrire = (r) => {
+    const { migre, ...x } = r;
+    return x;
+  };
+  var _normT = (reg) => reglageTampons(_objT(reg) ? aEcrire(reg) : reg);
+  function texteDuCartouche(c, { numero = "", titre = "", taille = "", sansNum = "", sku = null } = {}) {
+    const r = texteDuCartoucheSansSku(c, { numero, titre, taille, sansNum });
+    if (!(c && c.sku)) return r;
+    const lu = sku && sku.etat === "lu" && typeof sku.sku === "string" && sku.sku ? sku.sku : "";
+    const enGrand = !!lu && !r.numero && !r.sansNum;
+    const out = enGrand ? { ...r, grand: lu } : { ...r, titre: [lu, r.titre].filter(Boolean).join(" · ") };
+    if (lu) out.sku = lu;
+    else out.skuManque = sku && sku.raison || "pasTrouve";
+    return out;
+  }
+  function texteDuCartoucheSansSku(c, { numero = "", titre = "", taille = "", sansNum = "" } = {}) {
+    const n = String(numero == null ? "" : numero).trim(), t = String(titre == null ? "" : titre).trim(), tl = String(taille == null ? "" : taille).trim();
+    const cc = c || C_A4;
+    const sansN = !n;
+    const tt = cc.titre ? t : "";
+    let titreOut = tt;
+    if (cc.taille && tl) {
+      const tn = tl.replace(/[^\d.,]/g, "");
+      const dejaLa = !!tt && !!tn && new RegExp(`(^|[^\\d])${tn.replace(/[.,]/g, "[.,]")}([^\\d]|$)`).test(tt);
+      if (!dejaLa) titreOut = tt ? `${tt} · T ${tl}` : `T ${tl}`;
+    }
+    const etiquetteSans = sansN && cc.num ? String(sansNum == null ? "" : sansNum).trim() : "";
+    if (etiquetteSans) return { numero: "", titre: etiquetteSans, sansNum: true };
+    if (sansN) return { numero: cc.num ? "?" : "", titre: titreOut, sansNum: true };
+    return { numero: cc.num ? n : "", titre: titreOut };
+  }
+  var MAX_TITRE_SANS_NUM = 30;
+  function titreCourt(titre, max = MAX_TITRE_SANS_NUM) {
+    const t = String(titre == null ? "" : titre).replace(/\s+/g, " ").trim();
+    if (t.length <= max) return t;
+    const coupe = t.slice(0, max - 1);
+    const mot = coupe.lastIndexOf(" ");
+    return (mot >= Math.floor(max / 2) ? coupe.slice(0, mot) : coupe).replace(/[\s·,;:\-–—]+$/, "") + "…";
+  }
+  var _BORD_AVANT = /^[(\[«"'#]+/;
+  var _BORD_APRES = /[)\]»"'.,;:!?]+$/;
+  function dernierNombreSeul(texte3) {
+    let dernier = null;
+    for (const mot of String(texte3 == null ? "" : texte3).split(/\s+/)) {
+      const m = mot.replace(_BORD_AVANT, "").replace(_BORD_APRES, "");
+      if (/^\d+(?:[.,]\d+)?$/.test(m)) dernier = m;
+    }
+    return dernier;
+  }
+  function codesApresPrefixe(texte3, prefixe) {
+    const t = String(texte3 == null ? "" : texte3), p = String(prefixe == null ? "" : prefixe).trim();
+    const out = [];
+    if (!p || !t) return out;
+    const bas = t.toLowerCase(), pb = p.toLowerCase(), motDebut = /[\p{L}\p{N}]/u.test(p[0]);
+    for (let i = bas.indexOf(pb); i !== -1; i = bas.indexOf(pb, i + 1)) {
+      if (motDebut && i > 0 && /[\p{L}\p{N}]/u.test(t[i - 1])) continue;
+      const m = /^[ \t]{0,2}[:=]?[ \t]{0,2}([A-Za-z0-9](?:[A-Za-z0-9_\-/.]*[A-Za-z0-9])?)(?![\p{L}\p{N}])/u.exec(t.slice(i + p.length));
+      if (!m || !/\d/.test(m[1]) || m[1].length > MAX_SKU) continue;
+      out.push(m[1]);
+    }
+    return out;
+  }
+  function derniersMots(texte3, n = MOTS_SKU.defaut, max = MAX_TITRE_SANS_NUM) {
+    const mots = String(texte3 == null ? "" : texte3).split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).slice(-n);
+    while (mots.length > 1 && mots.join(" ").length > max) mots.shift();
+    return titreCourt(mots.join(" "), max);
+  }
+  function lireSku(etiquetage, { titre = "", description, numeroVendeur = "" } = {}) {
+    const e = etiquetageLu(etiquetage);
+    const descSue = typeof description === "string";
+    if (e.regle === "numero") {
+      const v2 = String(numeroVendeur == null ? "" : numeroVendeur).trim();
+      return v2 && v2.length <= MAX_SKU ? { etat: "lu", sku: v2, ou: "vendeur" } : { etat: "rien", raison: "pasTrouve" };
+    }
+    if (e.regle === "mots_titre" || e.regle === "mots_desc") {
+      if (e.regle === "mots_desc" && !descSue) return { etat: "rien", raison: "descriptionPasLue" };
+      const m = derniersMots(e.regle === "mots_titre" ? titre : description, e.mots);
+      return m ? { etat: "lu", sku: m, ou: e.regle === "mots_titre" ? "titre" : "description" } : { etat: "rien", raison: "pasTrouve" };
+    }
+    if (e.regle === "titre" || e.regle === "description") {
+      if (e.regle === "description" && !descSue) return { etat: "rien", raison: "descriptionPasLue" };
+      const n = dernierNombreSeul(e.regle === "titre" ? titre : description);
+      return n && n.length <= MAX_SKU ? { etat: "lu", sku: n, ou: e.regle } : { etat: "rien", raison: "pasTrouve" };
+    }
+    if (!e.prefixe.trim()) return { etat: "rien", raison: "prefixeVide" };
+    const enT = codesApresPrefixe(titre, e.prefixe), enD = descSue ? codesApresPrefixe(description, e.prefixe) : [];
+    const tous = [.../* @__PURE__ */ new Set([...enT, ...enD])];
+    if (tous.length > 1) return { etat: "rien", raison: "ambigu" };
+    if (tous.length === 1) return { etat: "lu", sku: tous[0], ou: enT.includes(tous[0]) ? "titre" : "description" };
+    return { etat: "rien", raison: descSue ? "pasTrouve" : "descriptionPasLue" };
+  }
+  function etiquetageDe(reg, contenu, { titre = "", description, numeroVendeur = "" } = {}) {
+    if (!(contenu && contenu.sku)) return null;
+    const r = reg && _objT(reg.etiquetage) ? reg.etiquetage : null;
+    return lireSku(r, { titre, description, numeroVendeur });
+  }
+  function avecEtiquetage(reg, patch) {
+    const r = _normT(reg);
+    return reglageTampons(aEcrire({ ...r, etiquetage: etiquetageLu({ ...r.etiquetage, ..._objT(patch) ? patch : {} }) }));
+  }
+  function avecCasesEtiquetage(reg, cases) {
+    const c = _objT(cases) ? cases : {}, pick = {};
+    for (const k of ["num", "sku", "titre"]) if (typeof c[k] === "boolean") pick[k] = c[k];
+    let r = avecChoix(reg, "tous", { contenu: pick }, { support: "a4" });
+    r = avecChoix(r, "tous", { contenu: pick }, { support: "th" });
+    return r;
+  }
+  function avecChoix(reg, portee, patch, { support = "a4" } = {}) {
+    const r = _normT(reg);
+    const p = _objT(patch) ? patch : {};
+    if (portee === "tous") {
+      const n = { ...r };
+      if (p.contenu) n[support === "th" ? "th" : "a4"] = contenuLu({ ...support === "th" ? r.th : r.a4, ...p.contenu }, C_A4);
+      if (p.texte in TAILLES_TAMPON) n.texte = p.texte;
+      if (PLACES_N.includes(p.place)) n.place = p.place;
+      return reglageTampons(aEcrire(n));
+    }
+    if (!IDS_FAMILLES.includes(portee)) return r;
+    const ex = { ...r.types[portee] || {} };
+    if (p.contenu) ex.contenu = contenuLu({ ...ex.contenu || (support === "th" ? r.th : r.a4), ...p.contenu }, C_A4);
+    if (p.texte in TAILLES_TAMPON) ex.texte = p.texte;
+    if (PLACES_N.includes(p.place)) ex.place = p.place;
+    return reglageTampons(aEcrire({ ...r, types: { ...r.types, [portee]: ex } }));
+  }
+
+  // api/_lib/plateformes-ouvertes.js
+  var PLATEFORMES_TOUTES_PO = Object.freeze(["vinted", "leboncoin", "vestiaire", "ebay"]);
+  var PLATEFORMES_POUR_TOUS = Object.freeze(["vinted", "ebay"]);
+  var NOMS_PO = { vinted: "Vinted", leboncoin: "Leboncoin", vestiaire: "Vestiaire Collective", ebay: "eBay" };
+  var enListe = (l) => l.length <= 1 ? l.join("") : l.slice(0, -1).join(", ") + " et " + l[l.length - 1];
+  function phraseBientot() {
+    const fermees = PLATEFORMES_TOUTES_PO.filter((p) => !PLATEFORMES_POUR_TOUS.includes(p)).map((p) => NOMS_PO[p]);
+    const ouvertes = PLATEFORMES_TOUTES_PO.filter((p) => PLATEFORMES_POUR_TOUS.includes(p)).map((p) => NOMS_PO[p]);
+    if (!fermees.length) return "Cette plateforme n’est pas ouverte à ton compte. Rien n’est parti.";
+    return `${enListe(fermees)} ${fermees.length > 1 ? "arrivent" : "arrive"} bientôt dans VRM : pour l’instant, VRM sert ${enListe(ouvertes)}. Rien n’est parti.`;
+  }
+  var PHRASE_BIENTOT = phraseBientot();
+
+  // api/_lib/plan-offres.js
+  var PRIX_EXTENSION_ANNUEL_CENTIMES = 9999;
+  var PRIX_PRO_ANNUEL_CENTIMES = 19999;
+  var PRIX_ILLIMITE_ANNUEL_CENTIMES = 24999;
+  var PRIX_ANNUEL_CENTIMES = Object.freeze({ extension: PRIX_EXTENSION_ANNUEL_CENTIMES, pro: PRIX_PRO_ANNUEL_CENTIMES, illimite: PRIX_ILLIMITE_ANNUEL_CENTIMES });
+  var OFFRES_VENDUES = Object.freeze(["gratuit", "extension", "pro", "illimite"]);
+  var LIMITES_OFFRES = Object.freeze({
+    gratuit: Object.freeze({ comptesVinted: 1, republications: 5, favoris: 10, offresJour: 2, kops: false, crm: false, compta: false, app: "apercu", numerosVrm: false, achatsRelies: false, filigrane: false, plateformes: "vinted", ia: false }),
+    // (22 déc., grille) 10 € et 20 € : UNE plateforme choisie (`plateformes: 'une'`, Vinted ou eBay, rangée par le serveur) ;
+    // 25 € (`illimite`) : toutes. 20 € = tout VRM sur sa plateforme (Kops, CRM, N° VRM, achats reliés, filigrane, IA).
+    // (22 déc. soir, Julien par le coordinateur) 9,99 € = une plateforme au choix, TOUT VRM en illimité SANS IA (Ventes, Annonces,
+    // Achats, Argent, compta, N° VRM, achats reliés, filigrane, offres, favoris, republication) ; CRM et Kops restent à 19,99 €
+    // (« 20 € … plus le CRM ») ; l'IA à 19,99 et 24,99.
+    // ⚠️ (23 déc., 14 h 27, Julien : « c'est à partir de 19,99 la compta… 9,99, c'est toutes les automatisations de VRM sans IA… »,
+    // « tu peux voir tes achats et tes ventes, mais pas la somme… ça relève de la comptabilité », « ni les analyses ») :
+    // `compta` (totaux, sommes, analyses, statistiques, export, URSSAF) FERMÉE au Gratuit et à 9,99 € ; ouverte dès 19,99 €.
+    // Remplace « compta » de la ligne du 22 déc. soir ci-dessus. Le détail (chaque vente, chaque achat avec son montant) reste.
+    // ⚠️⚠️ (23 déc., Julien, lot essentiel-leger — remplace la ligne du 22 déc. soir et `plateformes: 'une'`) :
+    //   · 9,99 € « Essentiel » (`extension`) : Vinted OU eBay, au choix (la grille est la même pour les deux) ; ses ventes, achats, messages, favoris
+    //     et messages aux favoris, colis, bordereaux, codes de retrait, e-mails, automatisations ; SON numéro à lui (sa règle,
+    //     src/numeroEcrit.js) ; PAS : la numérotation de VRM (pool, N° donné seul, N° VRM tamponné), les achats reliés et le
+    //     bénéfice, le filigrane (« Republier à la main » reste), le Stock, la compta, les statistiques, le CRM, l'IA, les bots ;
+    //   · 19,99 € « Tout VRM » (`pro`) : Vinted OU eBay, au choix, tout le reste (IA comprise) ; 24,99 € : les deux.
+    //   eBay reste « Bientôt » dans le choix tant qu'api/_lib/plateformes-ouvertes.js ne l'ouvre pas.
+    extension: Object.freeze({ comptesVinted: 5, republications: null, favoris: null, offresJour: null, kops: false, crm: false, compta: false, app: "complete", numerosVrm: false, achatsRelies: false, filigrane: false, plateformes: "une", ia: false }),
+    pro: Object.freeze({ comptesVinted: null, republications: null, favoris: null, offresJour: null, kops: true, crm: true, compta: true, app: "complete", numerosVrm: true, achatsRelies: true, filigrane: true, plateformes: "une", ia: true }),
+    illimite: Object.freeze({ comptesVinted: null, republications: null, favoris: null, offresJour: null, kops: true, crm: true, compta: true, app: "complete", numerosVrm: true, achatsRelies: true, filigrane: true, plateformes: "toutes", ia: true })
+  });
+  var OFFRES = Object.freeze({
+    gratuit: Object.freeze({ nom: "Gratuit", phrase: "1 compte Vinted, 5 republications et 10 messages aux favoris par mois. Tes annonces actuelles, lues quand tu ouvres VRM." }),
+    extension: Object.freeze({ nom: "Essentiel", phrase: "Vinted ou eBay au choix (eBay bientôt), jusqu’à 5 comptes : tes ventes, tes achats, tes messages, tes favoris et les messages aux favoris, tes colis, bordereaux et codes de retrait, toutes les automatisations sans limite, 20 annonces rédigées par l’IA par mois, pour tester. Ton numéro à toi sur tes bordereaux. Stock, numérotation VRM, achats reliés, compta, statistiques, CRM et le reste de l’IA : à 19,99 €." }),
+    solo: Object.freeze({ nom: "Une plateforme", phrase: "Une plateforme, tous tes comptes : tout VRM, sans limite, compta comprise." }),
+    pro: Object.freeze({ nom: "Tout VRM", phrase: "Vinted ou eBay au choix (eBay bientôt), comptes illimités : tout VRM — stock et numérotation VRM, achats reliés et bénéfice, compta, statistiques, CRM, lecture des bots d’achat et IA." }),
+    illimite: Object.freeze({ nom: "Tout VRM 2 plateformes", phrase: "Vinted et eBay ensemble, bientôt (puis Leboncoin et Vestiaire) : tout VRM, IA comprise, comptes illimités." })
+  });
+  var IA_EN_LIGNE = Object.freeze({
+    // (23 déc., Julien, lot essentiel-leger) 9,99 € : l'IA reste à 19,99 €, MAIS 10 ANNONCES rédigées par l'IA sont OFFERTES par
+    // mois civil (heure de Paris), sans report, abonné PAYÉ seulement (jamais pendant l'essai), AUCUNE réponse IA. Une « annonce
+    // IA » = la génération COMPLÈTE d'un article (photos ⇒ tous les champs) : relancer ou ajuster le MÊME article (identité
+    // vérifiée par le serveur) ne recompte pas (`generationsParCredit` 50 : borné, le budget aussi). Budget : 10 annonces ×
+    // ≈ 0,006 € (avec la catégorie cran par cran) ≈ 0,06 €, relances comprises ≈ 0,20 € ; 0,50 € = la marge (~5 % de 9,99 €).
+    // Ni l'IA de Chrome ni aucune autre IA à 9,99 € hors de ces 10 (`iaPermise` reste fermée).
+    // (26 déc., Julien : « l'offre à 9,99, l'intelligence artificielle, c'est juste un test… c'est 20 annonces test par mois ») 10 ⇒ 20, dites « pour tester ».
+    extension: Object.freeze({ annonces: 20, reponses: 0, illimiteAffiche: false, budgetCentimes: 50, offertes: true, generationsParCredit: 50 }),
+    pro: Object.freeze({ annonces: 25, reponses: 500, illimiteAffiche: false, budgetCentimes: 150 }),
+    // (23 déc., correction légale) 24,99 € est PLAFONNÉ : jamais affiché « illimité » (pratique trompeuse) ;
+    // le compteur montre le vrai plafond, comme à 19,99 €.
+    // (26 déc., Julien : « il faut forcément le baisser, c'est obligé ») À 2 000 / 20 000, un client qui utilisait tout coûtait ≈ 17 € d'IA pour
+    // 24,99 € : ramené à 300 annonces et 5 000 réponses par mois, 5 € d'IA au plus (offre pas encore en vente).
+    illimite: Object.freeze({ annonces: 300, reponses: 5e3, illimiteAffiche: false, budgetCentimes: 500 })
+  });
+
+  // api/_lib/plan-regle.js
+  var PLAN_GRATUIT = "gratuit";
+  var PLAN_EXTENSION = "extension";
+  var PLAN_SOLO = "solo";
+  var PLAN_PRO = "pro";
+  var PLAN_ILLIMITE = "illimite";
+  var ANCIENNES_CLES_SOLO = Object.freeze(["vrm_mensuel"]);
+  var ANCIENNES_CLES_PRO = Object.freeze(["vrm_pro_mensuel", "vrm_pro_annuel"]);
+  var PLANS_PAYANTS = Object.freeze(OFFRES_VENDUES.filter((p) => p !== PLAN_GRATUIT));
+  var PLATEFORMES = Object.freeze(["vinted", "leboncoin", "ebay", "vestiaire"]);
+  var PLATEFORMES_SOLO = Object.freeze(["leboncoin", "ebay", "vestiaire"]);
+  var NOMS_PLATEFORMES_SOLO = Object.freeze({ vinted: "Vinted", leboncoin: "Leboncoin", ebay: "eBay", vestiaire: "Vestiaire Collective" });
+  var PLATEFORMES_EXTENSION_CHOIX = Object.freeze(["vinted", "ebay"]);
+  var PLATEFORMES_EXTENSION = Object.freeze(PLATEFORMES_EXTENSION_CHOIX.filter((p) => PLATEFORMES_POUR_TOUS.includes(p)));
+  var ILLIMITE_PLATEFORMES = Object.freeze(["vinted", "ebay"]);
+  var PLANS_UNE_PLATEFORME = Object.freeze(["extension", "pro"]);
+  var OFFRES_PAR_SITE = Object.freeze(PLANS_UNE_PLATEFORME.flatMap((plan) => PLATEFORMES_EXTENSION_CHOIX.map((site) => Object.freeze({ plan, site, cle: plan + ":" + site }))));
+  var PLATEFORMES_GRATUIT = Object.freeze(["vinted"]);
+  var BOTS_ACHAT = Object.freeze(["kops", "vtools", "souk"]);
+  var NOMS_BOTS = Object.freeze({ kops: "Kops", vtools: "V-Tools", souk: "Souk" });
+  var SOURCES_VINTED = Object.freeze(["vinted", ...BOTS_ACHAT, "v-tools", "outil"]);
+  var PLANS_META = Object.freeze([PLAN_EXTENSION, PLAN_PRO, PLAN_ILLIMITE]);
+  var LIBRE = Object.freeze({ plan: null, plateforme: null, bride: false });
+  var PLANS = Object.freeze([PLAN_GRATUIT, PLAN_EXTENSION, PLAN_SOLO, PLAN_PRO, PLAN_ILLIMITE]);
+  var LG = LIMITES_OFFRES.gratuit;
+  var QUOTAS_GRATUIT = Object.freeze({
+    republication: Object.freeze({ plafond: LG.republications, periode: "mois" }),
+    offre: Object.freeze({ plafond: LG.offresJour, periode: "jour" }),
+    favori: Object.freeze({ plafond: LG.favoris, periode: "mois" })
+  });
+  var ACTIONS_QUOTA2 = Object.freeze(Object.keys(QUOTAS_GRATUIT));
+  var RANG_OFFRE = Object.freeze({ gratuit: 0, extension: 1, solo: 2, pro: 2, illimite: 3 });
+  var OFFRE_MINIMALE = Object.freeze({
+    ia: PLAN_PRO,
+    // l'IA (celle de Chrome comme une IA en ligne) — JAMAIS à 10 €
+    crm: PLAN_PRO,
+    // fiches acheteurs (23 déc., arbitrage n° 3 : relances prédéfinies et évaluation de l'acheteur = automatisations, dès 9,99 €)
+    // ⚠️ (23 déc., Julien, lot essentiel-leger) « le stock ne peut plus être juste » sans tout VRM : l'ÉCRAN Stock dès 19,99 €.
+    // Les numéros eux-mêmes ne changent jamais (aucune réattribution) ; le N° reste visible sur la fiche, les rangées et le
+    // bordereau ; seule la vue du Stock est fermée (src/abonnement/stockOffre.js, `EcranStockFerme`).
+    stock: PLAN_PRO,
+    compta: PLAN_PRO,
+    // (23 déc., Julien : « à partir de 19,99 la compta ») totaux, analyses, statistiques, export, URSSAF
+    // (23 déc., essentiel-leger) Relier une vente à son achat (et le bénéfice), la numérotation VRM, le filigrane : Tout VRM.
+    achatsRelies: PLAN_PRO,
+    numerosVrm: PLAN_PRO,
+    // N° de rangement VRM (pool, N° donné seul, N° VRM tamponné)
+    filigrane: PLAN_PRO,
+    messagerieIaEbay: PLAN_PRO,
+    // l'IA dans la messagerie eBay
+    // (23 déc., Julien : « Kops, c'est dans l'option payante » ; « Kops, V-Tools, Souk… tous les bots ») LES BOTS D'ACHAT
+    // (`BOTS_ACHAT`) : l'offre qui les ouvre. Paramétrable ICI seulement (app, serveur et extension lisent cette ligne).
+    bots: PLAN_PRO,
+    // (23 déc., Julien, gratuit et 9,99 € : « tu peux voir le détail, mais pas la somme et les calculs qui vont avec » ; « ni
+    // les analyses ») LES SOMMES, CALCULS, STATISTIQUES ET ANALYSES : l'offre qui les ouvre. En dessous, un faux gabarit
+    // (src/abonnement/calculsOffre.js), jamais le vrai chiffre ; le détail (chaque vente, chaque achat) reste net.
+    calculs: PLAN_PRO,
+    plusieursPlateformes: PLAN_ILLIMITE,
+    // Vinted ET eBay
+    leboncoin: PLAN_ILLIMITE,
+    // quand ils ouvriront
+    vestiaire: PLAN_ILLIMITE
+  });
+  function offreOuvre(plan, fonction) {
+    if (plan == null) return true;
+    const min = OFFRE_MINIMALE[String(fonction || "")];
+    if (!min) return false;
+    const r = RANG_OFFRE[plan];
+    return r != null && r >= RANG_OFFRE[min];
+  }
+  var PORTEE_COMPLETE = "complete";
+  var PORTEE_APERCU = "apercu";
+  var PORTEE_EXTENSION = "extension";
+  var PORTEE_EBAY = "ebay";
+  var PORTEES_APP = Object.freeze([PORTEE_COMPLETE, PORTEE_APERCU, PORTEE_EXTENSION, PORTEE_EBAY]);
+  var OFFRE_CIBLE_APP = PLAN_PRO;
+  var ECRANS_APP_EXTENSION = Object.freeze(["settings", "menu", "extension", "connexions", "parrainage", "adistance"]);
+  var ECRANS_APP_EBAY = Object.freeze(["settings", "menu", "annonces", "ventes", "messages", "espace_ebay", "ebay", "ebay_annonces", "cat_bord", "messites", "vintedaccounts", "parrainage"]);
+  var REGLAGES_APP_EXTENSION = Object.freeze(["compte", "apparence", "notifications"]);
+  var REGLAGES_APP_EBAY = Object.freeze(["compte", "plateformes", "ventes", "apparence", "notifications", "aide", "site-ebay"]);
+  var ACTIONS_EBAY_AUTOMATISMES = Object.freeze(["autoregler", "autolancer", "crmregler", "crmpasser"]);
+  var AVANTAGES_APP = Object.freeze(["stock", "compta", "ia"].filter((k) => OFFRE_MINIMALE[k] === OFFRE_CIBLE_APP));
+  var ROUTES_APP = Object.freeze(["widget", "automatismes"]);
+  var OFFRE_CIBLE_BOTS = OFFRE_MINIMALE.bots;
+  var OFFRE_CIBLE_CALCULS = OFFRE_MINIMALE.calculs;
+  var OFFRE_CIBLE_STOCK = OFFRE_MINIMALE.stock;
+  var OFFRES_SANS_CALCULS = Object.freeze(Object.keys(RANG_OFFRE).filter((p) => !offreOuvre(p, "calculs")));
+  var CHAMPS_CALCULS_WIDGET = Object.freeze(["moneyMonth", "salesMonth", "moneyAuMoins", "moneyNonComptees", "received", "receivedAuMoins", "receivedManque", "receivedADater", "pending"]);
+  var FLUX_HORS_OFFRE = Object.freeze([
+    Object.freeze({ nom: "compta", re: /^harvest_[1-9]\d{0,19}_(?:billing|forme_releve|releve_[A-Za-z0-9_-]{1,40}|versement_[A-Za-z0-9_-]{1,40})$/ }),
+    Object.freeze({ nom: "sante", re: /^harvest_[1-9]\d{0,19}_avis_laisses$/ })
+  ]);
+  var PLANS_FLUX_LEGERS = Object.freeze(Object.keys(RANG_OFFRE).filter((p) => !offreOuvre(p, "compta")));
+  var PLANS_SANS_IA = Object.freeze(Object.keys(RANG_OFFRE).filter((p) => !offreOuvre(p, "ia")));
+  var SORTE_QUOTA = Object.freeze({ republier: "republication", favori: "favori", offre: "offre" });
+  var SORTES_GESTE = Object.freeze(["republier", "favori", "achat", "offre", "baisse_prix", "bordereau", "clic", "auto", "kops", "filigrane", "plateforme"]);
+  var STATUTS_VIVANTS = Object.freeze(["active", "trialing", "past_due"]);
+  var IMPAYE_ACCES_MS = 14 * 864e5;
+  var PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO, PLAN_ILLIMITE]);
+  var ACTIONS_EBAY_EXTENSION = Object.freeze([
+    "authurl",
+    "apptoken",
+    "status",
+    "deconnecter",
+    "chercher",
+    "alertes",
+    "vendudirect",
+    "sync",
+    "relire",
+    "limites",
+    "parametres",
+    "categories",
+    "quantiteslire",
+    "photosannonce",
+    "relancer",
+    "relanceverif",
+    "recreer",
+    "dormantes",
+    "rupture",
+    "retirer",
+    "remettreretrait",
+    "offreinfo",
+    "offre",
+    "autolire",
+    "autoregler",
+    "autolancer",
+    "importannonces"
+  ]);
+  var IA_SORTES = Object.freeze(["annonce", "reponse"]);
+  var IA_DEMANDES_PAR_GENERATION = Object.freeze({ annonce: 2, categorie: 6, prix: 1, reponse: 4, favori: 1 });
+  var IA_TARIF = Object.freeze({ entreeMicroParMillion: 3e5, sortieMicroParMillion: 25e5 });
+  var IA_BORNES = Object.freeze({
+    images: 6,
+    octetsImage: 400 * 1024,
+    caracteres: 24e3,
+    texte: 12e3,
+    contexte: 8e3,
+    memoire: 4e3,
+    schema: 12e3,
+    sortieAnnonce: 2048,
+    sortieReponse: 400,
+    delaiMs: 25e3,
+    sortiePrix: 160,
+    textePrix: 1600,
+    // (24 déc., lot ia-prix-propose) le prix : sortie de 160 jetons, demande de 1 600 caractères au plus
+    sortieFavori: 120,
+    // (24 déc., favoris-ia) un message à un favori : 1 ou 2 phrases (src/favorisIa.js `FAVORI_IA.sortieJetons`)
+    jetonsParImage: 1290
+    // borne haute (une image de 1024×1024 ; VRM envoie 768 px au plus)
+  });
+  var USAGES_IA_OFFERTE = Object.freeze(["annonce", "categorie"]);
+
+  // src/etiquetage/numeroVendeur.js
+  var PHOTOS_LUES = Object.freeze(["derniere", "toutes", "aucune"]);
+  var OU_NUMERO_VENDEUR = Object.freeze(["vrm", "titre", "description"]);
+  var FORMATS_NUMERO_VENDEUR = Object.freeze(["diese", "ref", "no"]);
+  var IMPRIMER = Object.freeze(["vendeur", "vrm"]);
+  var MAX_PREFIXES = 5;
+  var MAX_PREFIXE = 12;
+  var MAX_VALEUR = 24;
+  var SEUIL_LECTURE = 0.8;
+  var estObjet = (o) => !!o && typeof o === "object" && !Array.isArray(o);
+  var VALEUR_OK = /^[A-Za-z0-9](?:[A-Za-z0-9_\-/.]{0,22}[A-Za-z0-9])?$/;
+  var valeurValide = (v2) => typeof v2 === "string" && v2.length <= MAX_VALEUR && VALEUR_OK.test(v2) && /\d/.test(v2);
+  var cleVendeur = (v2) => cleNumero(v2);
+  function lireReglageNumeroVendeur(brut) {
+    const o = estObjet(brut) ? brut : {};
+    const prefixes = Array.isArray(o.prefixes) ? [...new Set(o.prefixes.map((p) => String(p == null ? "" : p).replace(/[\r\n\t]+/g, " ").trim().slice(0, MAX_PREFIXE)).filter(Boolean))].slice(0, MAX_PREFIXES) : [];
+    return {
+      actif: o.actif !== false,
+      motifsDefaut: o.motifsDefaut !== false,
+      prefixes,
+      finTitre: o.finTitre === true,
+      photo: PHOTOS_LUES.includes(o.photo) ? o.photo : "derniere",
+      retirerPhoto: o.retirerPhoto !== false,
+      retirerPhotoAccord: typeof o.retirerPhotoAccord === "string" && Number.isFinite(Date.parse(o.retirerPhotoAccord)) ? o.retirerPhotoAccord : null,
+      ou: OU_NUMERO_VENDEUR.includes(o.ou) ? o.ou : "vrm",
+      format: FORMATS_NUMERO_VENDEUR.includes(o.format) ? o.format : "diese",
+      imprimer: IMPRIMER.includes(o.imprimer) ? o.imprimer : "vendeur"
+    };
+  }
+  function finDeTitre(titre) {
+    const mots = String(titre == null ? "" : titre).trim().split(/\s+/);
+    const m = (mots[mots.length - 1] || "").replace(/^[(\[«"'#]+/, "").replace(/[)\]»"'.,;:!?]+$/, "");
+    if (!m || m.length > MAX_VALEUR) return null;
+    if (/^[A-Za-z]{1,3}-?\d{1,6}$/.test(m)) return m;
+    if (/^\d{3,6}$/.test(m) && !/^(19[9]\d|20[0-3]\d)$/.test(m)) return m;
+    return null;
+  }
+  function candidatsTexte(texte3, zone, reglage) {
+    const r = lireReglageNumeroVendeur(reglage);
+    const t = String(texte3 == null ? "" : texte3);
+    const out = [];
+    if (!t.trim()) return out;
+    const ajouter = (v2) => {
+      const valeur = String(v2 || "").trim();
+      if (valeurValide(valeur)) out.push({ valeur, cle: cleVendeur(valeur), source: zone });
+    };
+    if (r.motifsDefaut) for (const o of numerosMarques(t)) ajouter(o.cle);
+    for (const p of r.prefixes) for (const c of codesApresPrefixe(t, p)) ajouter(c);
+    if (zone === "titre" && r.finTitre) {
+      const f = finDeTitre(t);
+      if (f) ajouter(f);
+    }
+    if (zone === "photo") {
+      const seul = t.replace(/\s+/g, " ").trim();
+      if (!out.length && /^[A-Za-z]{0,6}[-\s]?\d{1,8}[A-Za-z]{0,2}$/.test(seul)) ajouter(seul.replace(/\s+/g, "-"));
+    }
+    return out;
+  }
+  function lecturePhotoRecue(p) {
+    if (!estObjet(p)) return null;
+    if (p.etat === "rien") return { etat: "rien", raison: String(p.raison || "rien").slice(0, 40) };
+    if (p.etat !== "lu") return null;
+    const conf = Number(p.confiance);
+    return {
+      etat: "lu",
+      texte: String(p.texte == null ? "" : p.texte).slice(0, 400),
+      numero: typeof p.numero === "string" ? p.numero.trim().slice(0, MAX_VALEUR) : "",
+      confiance: Number.isFinite(conf) ? Math.max(0, Math.min(1, conf)) : 0,
+      etiquetteSeule: p.etiquetteSeule === true,
+      moteur: ["ia", "navigateur", "tesseract"].includes(p.moteur) ? p.moteur : "navigateur"
+    };
+  }
+  function numeroDuVendeur(annonce, reglage) {
+    const r = lireReglageNumeroVendeur(reglage);
+    if (!r.actif) return { etat: "rien", raison: "eteint" };
+    const a = estObjet(annonce) ? annonce : {};
+    const cands = [...candidatsTexte(a.titre, "titre", r), ...typeof a.description === "string" ? candidatsTexte(a.description, "description", r) : []];
+    let douteux = false;
+    const ph = r.photo === "aucune" ? null : lecturePhotoRecue(a.photo);
+    if (ph && ph.etat === "lu") {
+      const deLaPhoto = ph.numero && valeurValide(ph.numero) ? [{ valeur: ph.numero, cle: cleVendeur(ph.numero), source: "photo" }] : candidatsTexte(ph.texte, "photo", r);
+      if (deLaPhoto.length && ph.confiance < SEUIL_LECTURE) douteux = true;
+      cands.push(...deLaPhoto);
+    }
+    if (!cands.length) return { etat: "rien", raison: typeof a.description === "string" ? "aucun" : "aucunDescriptionPasLue" };
+    const parCle = /* @__PURE__ */ new Map();
+    for (const c of cands) {
+      if (!parCle.has(c.cle)) parCle.set(c.cle, { valeur: c.valeur, cle: c.cle, sources: [] });
+      const e = parCle.get(c.cle);
+      if (!e.sources.includes(c.source)) e.sources.push(c.source);
+    }
+    const distincts = [...parCle.values()];
+    if (distincts.length > 1) return { etat: "question", choix: distincts.map((d) => d.valeur), raison: "plusieurs" };
+    if (douteux) return { etat: "question", choix: [distincts[0].valeur], raison: "photoDouteuse" };
+    return { etat: "lu", valeur: distincts[0].valeur, cle: distincts[0].cle, sources: distincts[0].sources };
+  }
+  var cleAnnonceVendeur = (site, id) => ["vinted", "leboncoin", "ebay", "vestiaire"].includes(site) && id != null && /^[\w.-]{1,40}$/.test(String(id)) ? `${site}:${id}` : null;
+
+  // src/etiquetage/etiquetteBordereau.js
+  var CHOIX_ETIQUETTE = Object.freeze(["titre", "mots_titre", "mots_desc", "numero", "rien", "vrm"]);
+  var REGLES_NUMERO = ["numero", "titre", "description", "prefixe"];
+  var MAX_LIGNE = 60;
+  function choixEtiquette(brut, support = "a4") {
+    const r = reglageTampons(brut), c = support === "th" ? r.th : r.a4, e = r.etiquetage;
+    const choix = c.sku ? REGLES_NUMERO.includes(e.regle) ? "numero" : e.regle : c.num ? "vrm" : c.titre ? "titre" : "rien";
+    return { choix, mots: e.mots, vu: e.vu === true };
+  }
+  function avecChoixEtiquette(brut, choix, mots) {
+    if (!CHOIX_ETIQUETTE.includes(choix)) return null;
+    let r = reglageTampons(brut);
+    const n = Number(mots), regle = choix === "numero" ? REGLES_NUMERO.includes(r.etiquetage.regle) && r.a4.sku ? r.etiquetage.regle : "numero" : /^mots_/.test(choix) ? choix : r.etiquetage.regle;
+    r = avecEtiquetage(r, { regle, vu: true, ...Number.isInteger(n) && n >= MOTS_SKU.min && n <= MOTS_SKU.max ? { mots: n } : {} });
+    r = avecCasesEtiquetage(r, { num: choix === "vrm", sku: choix === "numero" || /^mots_/.test(choix), titre: choix === "titre" || choix === "vrm" });
+    return aEcrire(r);
+  }
+  function texteEtiquette(brut, { vente = {}, annonce = null, numeroVrm = "", ranges = null, reglageNumero = null, site = "vinted", support = "a4", vrmPermis = false } = {}) {
+    const { choix } = choixEtiquette(brut, support);
+    const net = (t) => String(t == null ? "" : t).replace(/\s+/g, " ").trim();
+    const titreVente = net(vente && vente.titre), titre = net(annonce && annonce.titre) || titreVente;
+    const description = annonce && typeof annonce.description === "string" ? annonce.description : void 0;
+    const auTitre = (repli) => ({ choix, grand: titreCourt(titreVente || titre, MAX_LIGNE), petit: "", repli });
+    if (choix === "rien") return { choix, grand: "", petit: "", repli: "" };
+    if (choix === "titre") return { choix, grand: titreCourt(titre, MAX_LIGNE), petit: "", repli: annonce ? "" : "annonce-pas-lue" };
+    const r = reglageTampons(brut), c = support === "th" ? r.th : r.a4;
+    if (choix === "vrm") {
+      if (!vrmPermis) return auTitre("offre");
+      const n = net(numeroVrm);
+      if (!n) return auTitre("numero-vrm-absent");
+      const t = texteDuCartouche({ ...c, taille: false }, { numero: n, titre: titreCourt(titre, MAX_LIGNE) });
+      return { choix, grand: `N° ${t.numero}`, petit: t.titre || "", repli: "" };
+    }
+    if (choix === "numero") {
+      const k = annonce && annonce.id ? cleAnnonceVendeur(site, annonce.id) : null, e = k && ranges && typeof ranges === "object" ? ranges[k] : null;
+      const l = e && valeurValide(String(e.valeur || "")) ? { etat: "lu", valeur: String(e.valeur) } : numeroDuVendeur({ titre, description }, reglageNumero);
+      if (l.etat === "lu") return { choix, grand: l.valeur, petit: titreCourt(titre, MAX_LIGNE), repli: "" };
+      if (l.etat === "question") return auTitre("numero-ambigu");
+      const sku2 = etiquetageDe(r, c, { titre, description });
+      if (sku2 && sku2.etat === "lu") return { choix, grand: sku2.sku, petit: titreCourt(titre, MAX_LIGNE), repli: "" };
+      return auTitre(sku2 && sku2.raison === "ambigu" ? "numero-ambigu" : description === void 0 ? "annonce-pas-lue" : "numero-pas-trouve");
+    }
+    const sku = etiquetageDe(r, c, { titre, description });
+    if (!sku || sku.etat !== "lu") return auTitre("annonce-pas-lue");
+    return { choix, grand: sku.sku, petit: "", repli: choix === "mots_titre" && !annonce ? "annonce-pas-lue" : "" };
+  }
+
+  // src/bordereaux/gardeConversation.js
+  var FENETRE_AVANT_MS = 48 * 36e5;
+  var FAMILLES_GARDE = Object.freeze(["attendre", "annuler", "adresse", "question", "mefiance", "vendeur"]);
+  var MOTS_GARDE = Object.freeze({
+    attendre: {
+      fr: ["pas _ envoyer/envoye/envoyez/envoie/expedier/expedie/expediez/poster/deposer avant", "n/ne envoyez/envoye/envoie/envoies/envoyer/expediez/expedie/postez/poste/deposez/depose pas", "n/ne envoyez/envoye/envoie/envoies/envoyer/expediez/expedie _ pas avant", "n/ne pas _ envoyer/envoye/envoyez/expedier/expedie/poster/deposer", "ne le/les/la envoyez/envoie/postez/poste/expediez/expedie pas", "pas envoyer", "pas expedier", "pas avant le", "pas avant demain/lundi/mardi/mercredi/jeudi/vendredi/samedi/dimanche", "pas avant semaine/mois/janvier/fevrier/mars/avril/mai/juin/juillet/aout/septembre/octobre/novembre/decembre", "pas _ tout suite", "pas maintenant", "envoyer/envoyez/envoye/envoie/envoi/expedier/expediez/expedition/poster/postez/deposer/deposez _ apres", "envoyer/envoyez/envoie/envoi/expedier/expediez/expedition/poster/postez/deposer/deposez _ plus tard", "attendre", "attendez", "attends", "patienter", "patientez", "patiente", "retarder", "reporter/repousser/decaler _ envoi/expedition", "plus tard", "suis/serai _ absent/absente/absents", "absent/absente jusqu", "en vacances", "en deplacement", "pas chez moi", "pas a maison", "pas maison", "semaine prochaine", "mois prochain", "a partir du", "je vous/te redis", "garder/gardez/garde _ colis", "mettre/mettez/mets cote"],
+      en: ["dont/not _ send/ship/post/mail/dispatch", "send/ship/post/mail/dispatch _ after", "send/ship/post/mail/dispatch _ later", "not before", "please wait", "can/could you wait", "wait until/till/before/for/a", "hold off", "hold it/onto", "delay/postpone _ shipping/shipment/sending", "on holiday/holidays/vacation", "im/am _ away", "be away", "not _ home", "next week", "next month", "later please", "keep _ parcel"],
+      es: ["no _ envies/envie/enviar/enviarlo/mandes/mande/mandar", "enviar/envia/envie/envialo/enviarlo/mandar/manda _ despues", "espera/espere/esperar/esperes", "no antes", "de vacaciones", "estoy/estare fuera", "no estoy/estare _ casa", "proxima semana", "semana que viene", "proximo mes", "a partir del", "mas tarde", "mas adelante", "te/le aviso", "retrasar/aplazar _ envio"],
+      it: ["non _ spedire/spedisca/spedirlo/inviare/inviarlo/mandare/mandarlo", "spedire/spedisci/spedisca/spedirlo/inviare/invia/mandare _ dopo", "aspetta/aspetti/aspettare", "attendere/attendi", "non prima", "in vacanza/ferie", "sono/saro via/fuori", "non sono/saro _ casa", "prossima settimana", "settimana prossima", "prossimo mese", "a partire dal", "piu tardi", "ti/le faccio sapere", "rimandare/ritardare _ spedizione"],
+      de: ["nicht _ versenden/verschicken/senden/schicken/abschicken/losschicken", "nicht vor", "erst nach/ab/am/nachste/naechste", "spater/spaeter _ versenden/verschicken/senden/schicken/abschicken", "warten", "warte/wartet bitte", "bitte warte/wartet", "im urlaub", "nicht _ zuhause/daheim", "nicht zu hause", "bin _ verreist/weg", "nachste/naechste woche", "nachsten/naechsten monat", "ab dem", "gebe bescheid", "versand _ verschieben"]
+    },
+    annuler: {
+      fr: ["annuler", "annulez", "annule", "annulee", "annulation", "n/ne en veux/veut plus", "je le/la/les veux plus", "n/ne veux/veut plus", "n/ne suis plus interesse/interessee", "change _ avis", "erreur", "suis _ trompe/trompee/tromper", "mauvais article", "mauvaise taille", "trompe/trompee/tromper _ taille/article/couleur", "taille ne va/convient/correspond pas", "rembourser", "remboursement", "remboursez", "rembourse"],
+      en: ["cancel", "canceled", "cancelled", "canceling", "cancelling", "cancellation", "changed _ mind", "dont/not want _ anymore", "no longer want/need/interested", "mistake", "by accident", "accidentally", "wrong item/size/colour/color", "refund", "money back"],
+      es: ["cancelar", "cancela", "cancele", "cancelarlo", "cancelacion", "anular", "anula", "ya no lo/la quiero", "ya no quiero", "ya no me interesa", "cambiado _ idea/opinion", "error", "equivoque", "equivocado", "equivocada", "reembolso", "reembolsar", "devolver/devuelve _ dinero"],
+      it: ["annullare", "annulla", "annulli", "annullamento", "cancellare", "non lo/la voglio piu", "non voglio piu", "non mi interessa piu", "cambiato idea", "errore", "sbagliato", "sbagliata", "rimborso", "rimborsare", "rimborsarmi"],
+      de: ["stornieren", "storniere", "storno", "stornierung", "abbrechen", "will _ nicht mehr", "mochte/moechte _ nicht mehr", "kein interesse mehr", "anders uberlegt/ueberlegt", "fehler", "versehentlich", "aus versehen", "falscher/falschen artikel", "falsche grosse/groesse/farbe", "ruckerstattung/rueckerstattung", "geld _ zuruck/zurueck"]
+    },
+    adresse: {
+      fr: ["changer/change/changement/changez/modifier/modifie/corriger _ adresse", "mauvaise adresse", "nouvelle adresse", "autre adresse", "autre point relais/retrait", "autre relais", "changer/change/changement/changez/modifier _ relais", "changer/change/changement/changez/modifier _ point", "mauvais point", "mauvais relais", "relais _ ferme", "point _ ferme", "demenage", "demenagee", "demenagement"],
+      en: ["change/changed/update/edit _ address", "wrong address", "new address", "other/another/different address", "change/changed/update _ pickup/collection", "other/another/different/wrong pickup/collection", "pickup/collection point/shop _ closed", "moved house", "just moved"],
+      es: ["cambiar/cambio/cambiado/modificar/corregir _ direccion", "direccion equivocada/incorrecta", "otra direccion", "nueva direccion", "cambiar/cambio/cambiado _ punto", "otro punto", "punto _ cerrado", "he mudado"],
+      it: ["cambiare/cambio/cambiato/modificare/correggere _ indirizzo", "indirizzo sbagliato/errato", "altro/nuovo indirizzo", "cambiare/cambio/cambiato _ punto", "altro punto", "punto _ chiuso", "sono trasferito/trasferita"],
+      de: ["adresse _ andern/aendern/geandert/geaendert/korrigieren", "falsche/neue/andere adresse", "anderer/anderen/andere/falscher paketshop/abholpunkt", "paketshop/abholpunkt _ geschlossen", "paketshop/abholpunkt _ andern/aendern", "umgezogen"]
+    },
+    question: {
+      fr: ["avant envoyer/envoi/envoyez/expedier/expedition/poster/deposer", "pouvez/peux/pourriez/pourrais vous/tu _ verifier", "autres photos", "photo/photos _ avant", "@encore/toujours disponible/dispo", "regrouper", "grouper/groupez _ colis/envoi/articles", "ajouter/ajoutez/ajoute _ article/articles", "ajouter/ajoutez/ajoute _ colis", "seul/meme colis", "seul/meme envoi", "autre article"],
+      en: ["before sending/shipping/posting/dispatching/you", "can/could you _ check", "more photos/pictures/pics", "photo/photos/picture/pictures/pics before", "@still available", "combine", "bundle", "same parcel/package/shipment", "one/single parcel/package/shipment", "add another"],
+      es: ["antes enviar/enviarlo/mandar/mandarlo", "puedes/puede/podrias/podria _ comprobar/revisar/mirar", "mas fotos", "@sigue/esta/todavia disponible", "juntar", "agrupar", "mismo/solo/unico paquete", "mismo/solo/unico envio", "anadir otro"],
+      it: ["prima spedire/spedirlo/inviare/inviarlo", "puoi/puo/potresti/potrebbe _ controllare/verificare", "altre foto", "@ancora disponibile", "raggruppare", "stesso/unico/solo pacco", "aggiungere _ altro"],
+      de: ["bevor _ versendest/verschickst/abschickst/schickst/versenden/verschicken", "vor versand", "kannst/konnen/koennen/konntest/koenntest/konnten/koennten du/sie _ prufen/pruefen/nachsehen", "mehr/weitere fotos/bilder", "@noch verfugbar/verfuegbar", "zusammen verschicken/versenden/schicken", "einem/gleichen/selben paket", "noch einen artikel"]
+    },
+    // Ce que L'ACHETEUR écrit (le vendeur qui rassure n'arrête rien).
+    mefiance: {
+      fr: ["arnaque", "arnaqueur", "arnaquer", "faux", "fausse", "fausses", "contrefacon", "contrefait", "est _ authentique", "litige", "signaler", "plainte", "reclamation"],
+      en: ["scam", "scammer", "scammed", "fake", "fakes", "counterfeit", "replica", "is _ authentic/genuine", "dispute", "report you/this", "complaint"],
+      es: ["estafa", "estafador", "falso", "falsa", "falsos", "falsas", "falsificacion", "son/es autentico/autentica/autenticas", "autentico", "disputa", "denunciar", "denuncia", "reclamacion"],
+      it: ["truffa", "truffatore", "falso", "falsa", "falsi", "false", "contraffatto", "contraffazione", "e/sono originale/originali/autentico", "controversia", "segnalare", "reclamo"],
+      de: ["betrug", "betruger", "betrueger", "gefalscht", "gefaelscht", "falschung", "faelschung", "fake", "fakes", "dich/sie melden", "beschwerde", "anzeige erstatten"]
+    },
+    // Ce que LE VENDEUR a écrit lui-même.
+    vendeur: {
+      fr: ["peux/pourrai/pourrais/peut plus/pas _ envoyer/expedier/poster/deposer", "rupture", "plus disponible/dispo", "n/ne ai/est plus", "deja vendu/vendue/vendus/vendues", "abime", "abimee", "abimes", "abimees", "casse", "cassee", "dechire", "dechiree", "tache", "tachee", "retrouve plus/pas", "dois/vais annuler"],
+      en: ["cant/cannot _ send/ship/post/mail/dispatch", "out of stock", "no longer available", "not available", "already sold", "damaged", "broken", "torn", "stained", "have to cancel", "cant find"],
+      es: ["no puedo/podre _ enviar/enviarlo/mandar/mandarlo", "agotado", "ya no disponible", "ya _ vendido/vendida", "danado", "danada", "roto", "rota", "tengo que cancelar", "no lo/la encuentro"],
+      it: ["non posso/potro _ spedire/spedirlo/inviare/inviarlo", "esaurito", "non piu disponibile", "gia venduto/venduta", "danneggiato", "danneggiata", "rotto", "rotta", "devo annullare", "non lo/la trovo"],
+      de: ["kann _ nicht _ versenden/verschicken/schicken/senden/abschicken", "ausverkauft", "nicht mehr verfugbar/verfuegbar", "schon/bereits verkauft", "beschadigt", "beschaedigt", "kaputt", "muss _ stornieren", "finde _ nicht"]
+    }
+  });
+  var VIDES = /* @__PURE__ */ new Set(["d", "l", "de", "du", "des", "la", "le", "les", "un", "une", "mon", "ma", "mes", "votre", "vos", "ton", "ta", "tes", "the", "an", "my", "your", "el", "mi", "tu", "il", "lo", "di", "die", "der", "das", "den", "dem", "es", "svp", "stp", "please", "bitte"]);
+  var NEGATIONS = /* @__PURE__ */ new Set(["pas", "rien", "aucun", "aucune", "sans", "jamais", "no", "not", "without", "dont", "never", "sin", "ningun", "ninguna", "non", "senza", "nessun", "nessuna", "nicht", "kein", "keine", "keinen", "ohne", "nunca", "nie", "isnt", "didnt", "wont", "ni"]);
+  var PAS_DE_TROU = /* @__PURE__ */ new Set(["encore", "probleme", "problemes", "souci", "soucis", "grave", "yet", "problem", "worries", "problema", "aun", "ancora", "noch", "presse", "hesitez", "hesite", "avez", "as"]);
+  var plat2 = (t) => String(t == null ? "" : t).replace(/ß/g, "ss").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\b(don|can|won|isn|didn)[’'`]t\b/g, "$1t").replace(/\bi[’'`]m\b/g, "im").replace(/\bdo not\b/g, "dont").replace(/[’'`´]/g, " ");
+  var enMots = (t) => plat2(t).split(/[^a-z0-9]+/).filter(Boolean);
+  function presque(a, b) {
+    if (Math.abs(a.length - b.length) > 1) return false;
+    let i = 0;
+    while (i < a.length && i < b.length && a[i] === b[i]) i++;
+    const x = a.slice(i), y = b.slice(i);
+    return x.slice(1) === y.slice(1) || x.slice(1) === y || x === y.slice(1) || x.length > 1 && x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2);
+  }
+  var EXACTS = /* @__PURE__ */ new Set(["combine"]);
+  var motVaut = (mot, voulu) => mot === voulu || voulu.length >= 6 && !EXACTS.has(voulu) && mot.length >= 5 && mot[0] === voulu[0] && presque(mot, voulu);
+  function lireRegle(x) {
+    const apres = String(x).startsWith("@");
+    const jetons = String(x).replace(/^@/, "").split(/\s+/).filter(Boolean).map((j) => j === "_" ? "_" : j.split("/"));
+    const plats = jetons.filter((j) => j !== "_").flat();
+    return { texte: motLisible(x), apres, jetons, garde: new Set(plats.filter((m) => VIDES.has(m))), nonDedans: plats.some((m) => NEGATIONS.has(m) || m === "n" || m === "ne" || m === "plus" || m === "mehr") };
+  }
+  function suit(mots, i, jetons) {
+    let k = i;
+    for (let j = 0; j < jetons.length; j++) {
+      if (jetons[j] === "_") {
+        if (k < mots.length && !(jetons[j + 1] || []).some((v2) => motVaut(mots[k], v2)) && !PAS_DE_TROU.has(mots[k])) k++;
+        continue;
+      }
+      if (k >= mots.length || !jetons[j].some((v2) => motVaut(mots[k], v2))) return -1;
+      k++;
+    }
+    return k;
+  }
+  var ATTENTE = /* @__PURE__ */ new Set(["attends", "attendre", "esperar", "espera", "warten", "aspettare", "patiente", "attendere"]);
+  var AVANT_ATTENTE = /* @__PURE__ */ new Set(["j", "je", "hate", "can", "cant", "a", "la", "kaum", "ich", "vais", "puis"]);
+  function trouver2(tous, r) {
+    const mots = tous.filter((m) => !VIDES.has(m) || r.garde.has(m));
+    for (let i = 0; i < mots.length; i++) {
+      const fin = suit(mots, i, r.jetons);
+      if (fin < 0) continue;
+      if (!r.nonDedans && (mots.slice(Math.max(0, i - 3), i).some((m) => NEGATIONS.has(m)) || ["pas", "nicht"].includes(mots[fin]))) continue;
+      if (r.jetons.length === 1 && ATTENTE.has(mots[i]) && AVANT_ATTENTE.has(mots[i - 1])) continue;
+      if (mots[i] === "plus" && mots[i - 1] === "a") continue;
+      return mots.slice(i, fin).join(" ");
+    }
+    return "";
+  }
+  var MOIS = [["janvier", "january", "enero", "gennaio", "januar", "janv", "jan"], ["fevrier", "february", "febrero", "febbraio", "februar", "fev", "feb"], ["mars", "march", "marzo", "marz", "maerz"], ["avril", "april", "abril", "aprile", "avr"], ["mai", "may", "mayo", "maggio"], ["juin", "june", "junio", "giugno", "juni"], ["juillet", "july", "julio", "luglio", "juli", "juil"], ["aout", "august", "agosto", "aug"], ["septembre", "september", "septiembre", "settembre", "sept"], ["octobre", "october", "octubre", "ottobre", "oktober", "oct", "okt"], ["novembre", "november", "noviembre", "nov"], ["decembre", "december", "diciembre", "dicembre", "dezember", "dec", "dez"]];
+  var JOURS = [["dimanche", "sunday", "domingo", "domenica", "sonntag"], ["lundi", "monday", "lunes", "lunedi", "montag"], ["mardi", "tuesday", "martes", "martedi", "dienstag"], ["mercredi", "wednesday", "miercoles", "mercoledi", "mittwoch"], ["jeudi", "thursday", "jueves", "giovedi", "donnerstag"], ["vendredi", "friday", "viernes", "venerdi", "freitag"], ["samedi", "saturday", "sabado", "sabato", "samstag"]];
+  var JOUR_MS2 = 864e5;
+  function dateDite(texte3, at) {
+    if (!(Number(at) > 0)) return null;
+    const base = new Date(Number(at)).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+    const B = Date.parse(base + "T00:00:00Z"), an = Number(base.slice(0, 4)), t = plat2(texte3), mots = enMots(texte3), vues = /* @__PURE__ */ new Set();
+    let douteux = false;
+    const poser = (a, m, j) => {
+      const d = new Date(Date.UTC(a, m, j));
+      if (d.getUTCMonth() !== m || d.getUTCDate() !== j) return;
+      const ecart = (d.getTime() - B) / JOUR_MS2;
+      if (ecart < 1 || ecart > 120) {
+        douteux = true;
+        return;
+      }
+      vues.add(d.toISOString().slice(0, 10));
+    };
+    const sansAn = (m, j) => poser(Date.UTC(an, m, j) >= B ? an : an + 1, m, j);
+    const jour = (x) => {
+      const r = /^(\d{1,2})(?:er|st|nd|rd|th)?$/.exec(String(x || "")), n = r ? Number(r[1]) : 0;
+      return n >= 1 && n <= 31 ? n : 0;
+    };
+    for (let i = 0; i < mots.length; i++) {
+      const m = MOIS.findIndex((l) => l.includes(mots[i]));
+      if (m < 0) continue;
+      const j = jour(mots[i - 1]) || (["de", "of"].includes(mots[i - 1]) ? jour(mots[i - 2]) : 0) || jour(mots[i + 1]);
+      if (!j) continue;
+      const ou = mots.slice(Math.max(0, i - 3), i - 1).findIndex((x) => ["ou", "or", "o", "oder", "et"].includes(x));
+      if (ou >= 0) {
+        douteux = true;
+        continue;
+      }
+      if (/^20\d\d$/.test(mots[i + 1] || "")) poser(Number(mots[i + 1]), m, j);
+      else sansAn(m, j);
+    }
+    for (const r of t.matchAll(/(?:^|[^\d/.,])(\d{1,2})\s?[/.]\s?(\d{1,2})(?:\s?[/.]\s?(20\d\d|\d\d))?(?![\d/])/g)) {
+      const j = Number(r[1]), m = Number(r[2]) - 1;
+      if (j < 1 || j > 31 || m < 0 || m > 11) continue;
+      if (r[3]) poser(Number(r[3].length === 2 ? "20" + r[3] : r[3]), m, j);
+      else sansAn(m, j);
+    }
+    if (!vues.size && !douteux) {
+      const js = [...new Set(mots.map((x) => JOURS.findIndex((l) => l.includes(x))).filter((x) => x >= 0))];
+      if (js.length !== 1) return null;
+      const n = (js[0] - new Date(B).getUTCDay() + 7) % 7;
+      if (!n) return null;
+      return new Date(B + n * JOUR_MS2).toISOString().slice(0, 10);
+    }
+    return vues.size === 1 && !douteux ? [...vues][0] : null;
+  }
+  function reglageGarde(g) {
+    const o = g && typeof g === "object" ? g : {}, l = (x) => Array.isArray(x) ? x.map(String) : [];
+    return { coupees: l(o.coupees).filter((f) => FAMILLES_GARDE.includes(f)), plus: l(o.plus), moins: l(o.moins) };
+  }
+  function motLisible(x) {
+    return String(x).replace(/^@/, "").split(/\s+/).filter((j) => j !== "_").map((j) => j.split("/")[0]).join(" ");
+  }
+  var motsDeFamille = (famille, langue) => [...new Set(((MOTS_GARDE[famille] || {})[langue] || (MOTS_GARDE[famille] || {}).fr || []).map(motLisible))];
+  var LUES = Object.fromEntries(FAMILLES_GARDE.map((f) => [f, Object.values(MOTS_GARDE[f]).flat().map(lireRegle)]));
+  function jugerConversation(messages, reglage, { achatLe = 0 } = {}) {
+    const R = reglageGarde(reglage), moins = new Set(R.moins.map((x) => enMots(x).join(" ")));
+    const familles = FAMILLES_GARDE.filter((f) => !R.coupees.includes(f)).map((f) => ({ f, l: moins.size ? LUES[f].filter((r) => !moins.has(r.texte)) : LUES[f] }));
+    if (R.plus.length) familles.unshift({ f: "plus", l: R.plus.map((x) => {
+      const m = enMots(x).filter((y) => !VIDES.has(y));
+      return m.length ? lireRegle(m.join(" ")) : null;
+    }).filter(Boolean) });
+    const debut = achatLe ? achatLe - FENETRE_AVANT_MS : 0;
+    const tries = (Array.isArray(messages) ? messages : []).filter((m) => m && typeof m.texte === "string" && m.texte.trim() && !(m.at && m.at < debut)).slice().sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0));
+    for (const m of tries) {
+      const rachete = /\b(rachet|reachet|recommand|recompr|riacquist|ricompr|rebought|bought it again|noch ?mal gekauft|vuelto a comprar)/.test(plat2(m.texte));
+      const phrases = m.texte.split(/[!?;\n,]+|\.(?!\d)/).map(enMots).filter((x) => x.length);
+      for (const { f, l } of familles) {
+        if (f === "vendeur" && m.deMoi === false || f === "mefiance" && m.deMoi === true || f === "annuler" && rachete) continue;
+        for (const r of l) {
+          if (r.apres && achatLe && m.at && m.at < achatLe) continue;
+          for (const p of phrases) {
+            const mot = trouver2(p, r);
+            if (mot) return { famille: f, mot, texte: m.texte.replace(/\s+/g, " ").trim().slice(0, 240), qui: m.deMoi === true ? "vendeur" : m.deMoi === false ? "acheteur" : "", at: Number(m.at) || null, date: dateDite(m.texte, m.at) };
+          }
+        }
+      }
+    }
+    return null;
   }
 
   // src/publier/pretRobot.js
