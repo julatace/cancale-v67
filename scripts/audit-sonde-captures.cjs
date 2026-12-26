@@ -200,7 +200,7 @@ function baseType({ maintenant = MATIN, comptes = ['101', '202', '303'], command
   dit(r && r.fait && r.envoye === true, 'S1 panne des commandes : le passage sonne', r);
   dit(pousses.length === 1 && pousses[0].proprio === JULIEN, 'S1 UNE notification, au propriétaire seul', pousses.map((p) => p.proprio));
   const corps = pousses[0] ? String(pousses[0].notif.body || '') : '';
-  dit(/ventes/.test(corps) && /achats/.test(corps) && /23 nov\./.test(corps) && /Ouvre « Mes commandes »/.test(corps), 'S1 le texte dit quoi, depuis quand et QUOI FAIRE', corps);
+  dit(/ventes/.test(corps) && /achats/.test(corps) && /23 nov\./.test(corps) && /Ouvre Vinted : VRM relit tes commandes seul/.test(corps), 'S1 le texte dit quoi, depuis quand et QUOI FAIRE', corps);
   dit(!/404|my_orders|\/api\//.test(corps), 'S1 la cause technique n’est PAS dans la notification', corps);
   // (23 déc.) `my_orders` (morte depuis le 23 nov., ventes et achats lus par escrow-orders) n'est plus une cause annoncée.
   dit(mails[0] && /Pourquoi \?/.test(mails[0].texte) && !/my_orders/.test(mails[0].texte), 'S1 l’e-mail a son « Pourquoi ? », sans « my_orders » (adresse retirée, plus un signal)', mails[0] && mails[0].texte);
