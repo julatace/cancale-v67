@@ -19,7 +19,19 @@ const RAISONS = { ...RAISONS_PRO,
   'partage-dabord': 'Partage d’abord tes chiffres avec ton groupe.' };
 export const ANNUAIRE_NON_INSTALLE = 'L’annuaire des groupes n’est pas encore activé sur ta base.';
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
-export const urlImage = (chemin) => (CHEMIN_RE.test(String(chemin || '')) ? `${SB_URL}/storage/v1/object/public/${SEAU_GROUPES}/${chemin}` : '');
+// Le seau est PRIVÉ : chaque image visible part avec un lien d'UN JOUR, signé avec le JETON DE L'APPELANT (la politique de la 081
+// décide, jamais la clé de service). Pas signé ⇒ '' : l'écran montre les initiales. Rend { chemin: url }.
+const IMAGE_SECONDES = 86400;
+async function signerImages(chemins, qui) {
+  const l = [...new Set(chemins.filter((x) => CHEMIN_RE.test(String(x || ''))))], out = {};
+  if (!l.length) return out;
+  try {
+    const r = await fetchAvecDelai(`${SB_URL}/storage/v1/object/sign/${SEAU_GROUPES}`, { method: 'POST', headers: { ...qui, 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: IMAGE_SECONDES, paths: l }) });
+    const j = r.ok ? await r.json() : null;
+    for (const x of Array.isArray(j) ? j : []) if (x && !x.error && l.includes(x.path) && /^\/object\/sign\/groupes\//.test(String(x.signedURL || ''))) out[x.path] = `${SB_URL}/storage/v1${x.signedURL}`;
+  } catch (_) {}
+  return out;
+}
 const sansCode = ({ code: _c, cree_par: _p, ...x }) => x;   // rien de plus que la base, même si elle en rendait plus
 
 // Le type se lit dans les OCTETS, jamais dans ce que dit le navigateur.
@@ -44,17 +56,18 @@ export async function routeAnnuaire(req, res, { corps, qui, action }) {
     const d = objet(r.data); if (!d) return refus('session');
     if (d.acces === false) return refus('abonnement');
     if (d.erreur) return refus(String(d.erreur), 404);
-    const s = forme(d); return s ? dire(200, { ok: true, ...s }) : pasSu();
+    const s = await forme(d); return s ? dire(200, { ok: true, ...s }) : pasSu();
   };
   if (action === 'ann-liste') {
     const sorte = ['accompagnement', 'formation'].includes(c.sorte) ? c.sorte : '';
     return lecture('vrm_annuaire_lister', { p_recherche: String(c.recherche || '').slice(0, 40), p_sorte: sorte, p_page: Math.max(0, Math.min(1000, Math.floor(Number(c.page) || 0))) },
-      (d) => (Array.isArray(d.lignes) ? { total: Number(d.total) || 0, page: Number(d.page) || 0, taille: Number(d.taille) || 24, lignes: d.lignes.map((x) => ({ ...sansCode(x), photo: urlImage(x.photo) })) } : null));
+      async (d) => { if (!Array.isArray(d.lignes)) return null; const u = await signerImages(d.lignes.map((x) => x.photo), qui);
+        return { total: Number(d.total) || 0, page: Number(d.page) || 0, taille: Number(d.taille) || 24, lignes: d.lignes.map((x) => ({ ...sansCode(x), photo: u[x.photo] || '' })) }; });
   }
   const g = String(c.groupe || '');
   if (action !== 'ann-accord' && !UUID_RE.test(g)) return refus('introuvable', 404);
-  if (action === 'ann-fiche') return lecture('vrm_annuaire_fiche', { p_groupe: g }, (d) => { const f = objet(d.fiche);
-    return f ? { fiche: { ...sansCode(f), photo: urlImage(f.photo), banniere: urlImage(f.banniere), chemins: { photo: f.photo || '', banniere: f.banniere || '' } } } : null; });
+  if (action === 'ann-fiche') return lecture('vrm_annuaire_fiche', { p_groupe: g }, async (d) => { const f = objet(d.fiche); if (!f) return null; const u = await signerImages([f.photo, f.banniere], qui);
+    return { fiche: { ...sansCode(f), photo: u[f.photo] || '', banniere: u[f.banniere] || '', chemins: { photo: f.photo || '', banniere: f.banniere || '' } } }; });
   if (action === 'ann-image') {
     const sorte = c.sorte === 'banniere' ? 'banniere' : c.sorte === 'photo' ? 'photo' : null;
     const m = /^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(c.image || ''));
@@ -65,7 +78,7 @@ export async function routeAnnuaire(req, res, { corps, qui, action }) {
     const chemin = `${g}/${sorte}-${randomBytes(12).toString('hex')}.${t.ext}`;
     try {
       const r = await fetchAvecDelai(`${SB_URL}/storage/v1/object/${SEAU_GROUPES}/${chemin}`, { method: 'POST', headers: { ...qui, 'Content-Type': t.mime, 'cache-control': 'max-age=31536000' }, body: octets });
-      if (r.ok) return dire(200, { ok: true, chemin, url: urlImage(chemin) });
+      if (r.ok) return dire(200, { ok: true, chemin });
       const j = await r.json().catch(() => null);
       return r.status === 404 || /bucket not found/i.test(String((j && (j.message || j.error)) || '')) ? nonInstalle() : r.status >= 500 ? pasSu() : refus('pas-proprietaire', 403);
     } catch (_) { return pasSu(); }

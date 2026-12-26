@@ -30,6 +30,8 @@ const MUTATIONS = {
   'autre-range': rem("is distinct from 'proprietaire' then return jsonb_build_object('ok', false, 'raison', 'pas-proprietaire')", "is null then return jsonb_build_object('ok', false, 'raison', 'pas-proprietaire')"),
   'accord-d-autrui': rem('where y.id = p_adhesion and y.owner = moi;', 'where y.id = p_adhesion;'),
   'partenaire-tu': rem("(coalesce(p_partenaire, false) or l ~*", "(coalesce(p_partenaire, false) and l ~*"),
+  'image-ouverte': rem('or (f.annuaire and public.vrm_acces_pour(g.cree_par))))', 'or true))'),
+  'image-ecrite': rem('g.id::text = p_dossier and g.cree_par = auth.uid()', 'g.id::text = p_dossier'),
   'http': rem("'^https://(", "'^https?://("),
 };
 if (args.includes('--prouve')) {
@@ -83,6 +85,13 @@ essaie('le groupe', () => {
   const l = F(U.B, 'vrm_annuaire_lister', 'ATELIER', 'formation', 0);
   dit(l.total === 1 && l.lignes[0].id === G && !JSON.stringify(l).includes(code) && !JSON.stringify(l).includes(U.A), 'visible : trouvé par la recherche, sans son code ni le compte du créateur', l);
   dit(F(U.B, 'vrm_annuaire_lister', '', 'accompagnement', 0).total === 0 && F(U.B, 'vrm_annuaire_lister', '%', '', 0).total === 0, 'le filtre et la recherche trient vraiment (« % » n’est pas un joker)');
+});
+essaie('images', () => {
+  const vois = (u) => F(u, 'vrm_annuaire_dossier_visible', G), ecris = (u) => F(u, 'vrm_annuaire_dossier_a_moi', G);
+  dit(vois(U.B) === true && ecris(U.A) === true && ecris(U.B) === false, 'images : un groupe de l’annuaire se voit, seul son propriétaire y écrit');
+  F(U.A, 'vrm_annuaire_fiche_ranger', G, false, 'formation', 'https://www.exemple.test/atelier?ref=cam', false, '', '');
+  dit(vois(U.B) === false && vois(U.A) === true && F(U.A, 'vrm_annuaire_dossier_visible', '../' + G) === false, 'images : hors de l’annuaire, plus visibles de personne sauf du groupe');
+  F(U.A, 'vrm_annuaire_fiche_ranger', G, true, 'formation', 'https://www.exemple.test/atelier?ref=cam', false, `${G}/photo-0123456789ab.jpg`, '');
 });
 essaie('demander', () => {
   const d = F(U.B, 'vrm_annuaire_demander', G, 'Bea'); adh.B = d.id;

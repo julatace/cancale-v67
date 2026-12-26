@@ -20,8 +20,9 @@
 --     éteint l'accord (revenir plus tard ne le rallume pas) ;
 --   • « pas su » n'est pas 0 : un membre d'accord dont l'app n'a encore rien publié n'est pas compté parmi les lus ;
 --   • le lien du groupe : https seulement ; un paramètre de parrainage dedans ⇒ « lien partenaire » d'office.
--- LES IMAGES : seau `groupes`, lisible par tous (une fiche se montre), 2 Mo, JPEG / PNG / WebP — vérifiés par Storage ; on
--- n'écrit que dans le dossier d'UN DE SES groupes.
+-- LES IMAGES : seau PRIVÉ `groupes` (règle du dépôt : aucun seau public, `audit-rls-base` B8), 2 Mo, JPEG / PNG / WebP —
+-- vérifiés par Storage ; on n'écrit et n'efface que dans le dossier d'UN DE SES groupes ; on ne lit que les images d'un groupe
+-- qu'on voit (l'annuaire, ou le sien). La route signe un lien d'un jour avec le jeton de l'appelant : ces politiques décident.
 -- Additif et rejouable. ANNULER : supprimer les 2 tables, le déclencheur, les fonctions `vrm_annuaire_*` et le seau.
 -- ════════════════════════════════════════════════════════════════════════════
 begin;
@@ -222,22 +223,28 @@ begin
   return jsonb_build_object('n', n, 'dossiers', d);
 end $$;
 
--- ── 10. LES IMAGES : le dossier d'un de MES groupes ──────────────────────────
+-- ── 10. LES IMAGES : j'écris dans le dossier d'un de MES groupes, je lis celles d'un groupe que je vois ─
 create or replace function public.vrm_annuaire_dossier_a_moi(p_dossier text)
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.vrm_accomp_groupes g where g.id::text = p_dossier and g.cree_par = auth.uid() and g.ferme_le is null)
 $$;
+create or replace function public.vrm_annuaire_dossier_visible(p_dossier text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.vrm_accomp_groupes g left join public.vrm_annuaire_fiches f on f.groupe = g.id
+    where g.id::text = p_dossier and g.ferme_le is null and public.vrm_acces_pour(auth.uid())
+      and (public.vrm_accomp_pro_role_de(g.id, auth.uid()) is not null or (f.annuaire and public.vrm_acces_pour(g.cree_par))))
+$$;
 do $$ begin
   if pg_catalog.to_regclass('storage.buckets') is null then return; end if;   -- un Postgres sans Storage (l'audit)
   insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-  values ('groupes', 'groupes', true, 2097152, array['image/jpeg', 'image/png', 'image/webp']) on conflict (id) do nothing;
+  values ('groupes', 'groupes', false, 2097152, array['image/jpeg', 'image/png', 'image/webp']) on conflict (id) do nothing;
   if not exists (select 1 from pg_catalog.pg_policies where schemaname = 'storage' and policyname = 'groupes_ajout_proprietaire') then
     create policy groupes_ajout_proprietaire on storage.objects for insert to authenticated
-      with check (bucket_id = 'groupes' and public.vrm_annuaire_dossier_a_moi((storage.foldername(name))[1]));
-    create policy groupes_voir_proprietaire on storage.objects for select to authenticated
-      using (bucket_id = 'groupes' and public.vrm_annuaire_dossier_a_moi((storage.foldername(name))[1]));
+      with check (bucket_id = 'groupes' and (select auth.uid()) is not null and public.vrm_annuaire_dossier_a_moi((storage.foldername(name))[1]));
+    create policy groupes_voir_membre_ou_annuaire on storage.objects for select to authenticated
+      using (bucket_id = 'groupes' and (select auth.uid()) is not null and public.vrm_annuaire_dossier_visible((storage.foldername(name))[1]));
     create policy groupes_effacer_proprietaire on storage.objects for delete to authenticated
-      using (bucket_id = 'groupes' and public.vrm_annuaire_dossier_a_moi((storage.foldername(name))[1]));
+      using (bucket_id = 'groupes' and (select auth.uid()) is not null and public.vrm_annuaire_dossier_a_moi((storage.foldername(name))[1]));
   end if;
 end $$;
 
@@ -254,5 +261,6 @@ grant execute on function public.vrm_annuaire_fiche_ranger(uuid, boolean, text, 
 grant execute on function public.vrm_annuaire_demander(uuid, text) to authenticated;
 grant execute on function public.vrm_annuaire_accord(uuid, boolean) to authenticated;
 grant execute on function public.vrm_annuaire_dossier_a_moi(text) to authenticated;
+grant execute on function public.vrm_annuaire_dossier_visible(text) to authenticated;
 grant execute on function public.vrm_annuaire_effacer(uuid) to service_role;
 commit;
