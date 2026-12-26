@@ -45,7 +45,6 @@
     bord_ko: { fr: 'Bordereau pas envoyé · réessaie', en: 'Label not sent · try again', es: 'Etiqueta no enviada · reinténtalo', it: 'Etichetta non inviata · riprova', de: 'Etikett nicht gesendet · erneut versuchen' },
     bord_ko_num: { fr: 'Bordereau pas envoyé · N° {num} · réessaie', en: 'Label not sent · No. {num} · try again', es: 'Etiqueta no enviada · N.º {num} · reinténtalo', it: 'Etichetta non inviata · N. {num} · riprova', de: 'Etikett nicht gesendet · Nr. {num} · erneut versuchen' },
     // 5.667 (`reconnurepub`) : la marque LUE désigne SON dossier ; l'ancienne annonce PROUVÉE encore en ligne (sinon rien).
-    reconnu_num: { fr: 'N° {num} reconnu', en: 'No. {num} recognised', es: 'N.º {num} reconocido', it: 'N. {num} riconosciuto', de: 'Nr. {num} erkannt' },
     ancienne_en_ligne: { fr: 'N° {num} : l’ancienne annonce est encore en ligne — supprime-la', en: 'No. {num}: the old listing is still online — delete it', es: 'N.º {num}: el anuncio antiguo sigue en línea — elimínalo', it: 'N. {num}: il vecchio annuncio è ancora online — eliminalo', de: 'Nr. {num}: die alte Anzeige ist noch online — lösche sie' },
     fermer_b: { fr: 'Fermer', en: 'Close', es: 'Cerrar', it: 'Chiudi', de: 'Schließen' },
     // 5.667 (16 déc., <pourquoi-regle> de l'app, src/reconnu/pourquoi.js) : CE QUI A RELIÉ l'annonce de la page à son N° ; le conseil
@@ -70,16 +69,7 @@
     txlbc_achat: { fr: 'Nouvel achat Leboncoin : {titre}', en: 'New Leboncoin purchase: {titre}', es: 'Compra nueva en Leboncoin: {titre}', it: 'Nuovo acquisto Leboncoin: {titre}', de: 'Neuer Leboncoin-Kauf: {titre}' },
     recharger_b: { fr: 'Recharger', en: 'Reload', es: 'Recargar', it: 'Ricarica', de: 'Neu laden' },
     ancienne_b: { fr: 'Voir l’ancienne', en: 'See the old one', es: 'Ver el antiguo', it: 'Vedi il vecchio', de: 'Alte ansehen' },
-    bord_garde: { fr: 'Bordereau pas encore envoyé · je réessaie seul', en: 'Label not sent yet · retrying on my own', es: 'Etiqueta aún no enviada · reintento solo', it: 'Etichetta non ancora inviata · riprovo da solo', de: 'Etikett noch nicht gesendet · ich versuche es selbst' },
-    bord_garde_num: { fr: 'Bordereau pas encore envoyé · N° {num} · je réessaie seul', en: 'Label not sent yet · No. {num} · retrying on my own', es: 'Etiqueta aún no enviada · N.º {num} · reintento solo', it: 'Etichetta non ancora inviata · N. {num} · riprovo da solo', de: 'Etikett noch nicht gesendet · Nr. {num} · ich versuche es selbst' },
-    k_comptes: { fr: ['Nouveau compte : {noms}', '{n} nouveaux comptes : {noms}'], en: ['New account: {noms}', '{n} new accounts: {noms}'], es: ['Cuenta nueva: {noms}', '{n} cuentas nuevas: {noms}'], it: ['Nuovo account: {noms}', '{n} nuovi account: {noms}'], de: ['Neues Konto: {noms}', '{n} neue Konten: {noms}'] },
-    k_comptes_n: { fr: ['1 nouveau compte', '{n} nouveaux comptes'], en: ['1 new account', '{n} new accounts'], es: ['1 cuenta nueva', '{n} cuentas nuevas'], it: ['1 nuovo account', '{n} nuovi account'], de: ['1 neues Konto', '{n} neue Konten'] },
     k_ajoutes: { fr: ['1 achat ajouté', '{n} achats ajoutés'], en: ['1 purchase added', '{n} purchases added'], es: ['1 compra añadida', '{n} compras añadidas'], it: ['1 acquisto aggiunto', '{n} acquisti aggiunti'], de: ['1 Kauf hinzugefügt', '{n} Käufe hinzugefügt'] },
-    k_maj: { fr: ['1 mis à jour', '{n} mis à jour'], en: ['1 updated', '{n} updated'], es: ['1 actualizada', '{n} actualizadas'], it: ['1 aggiornato', '{n} aggiornati'], de: ['1 aktualisiert', '{n} aktualisiert'] },
-    k_sans_compte: { fr: 'Compte pas lu', en: 'Account not read', es: 'Cuenta no leída', it: 'Account non letto', de: 'Konto nicht gelesen' },
-    k_autres: { fr: ['+ 1 autre compte', '+ {n} autres comptes'], en: ['+ 1 more account', '+ {n} more accounts'], es: ['+ 1 cuenta más', '+ {n} cuentas más'], it: ['+ 1 altro account', '+ {n} altri account'], de: ['+ 1 weiteres Konto', '+ {n} weitere Konten'] },
-    k_total: { fr: 'En tout : {x}', en: 'In all: {x}', es: 'En total: {x}', it: 'In tutto: {x}', de: 'Insgesamt: {x}' },
-    k_complets: { fr: ['1 achat complété', '{n} achats complétés'], en: ['1 purchase completed', '{n} purchases completed'], es: ['1 compra completada', '{n} compras completadas'], it: ['1 acquisto completato', '{n} acquisti completati'], de: ['1 Kauf ergänzt', '{n} Käufe ergänzt'] },
     k_prix: { fr: ['1 prix à vérifier', '{n} prix à vérifier'], en: ['1 price to check', '{n} prices to check'], es: ['1 precio por revisar', '{n} precios por revisar'], it: ['1 prezzo da verificare', '{n} prezzi da verificare'], de: ['1 Preis zu prüfen', '{n} Preise zu prüfen'] },
     tot_forme: { fr: '{o} : forme pas reconnue', en: '{o}: format not recognised', es: '{o}: formato no reconocido', it: '{o}: formato non riconosciuto', de: '{o}: Format nicht erkannt' },
     outil_garde: { fr: 'Pas encore dans VRM.', en: 'Not in VRM yet.', es: 'Aún no en VRM.', it: 'Non ancora in VRM.', de: 'Noch nicht in VRM.' },
@@ -92,13 +82,8 @@
     envoie: { fr: 'Je l’envoie à VRM…', en: 'Sending it to VRM…', es: 'Lo envío a VRM…', it: 'Lo invio a VRM…', de: 'Ich sende es an VRM…' },
     // 5.700 (18 déc., `kopsrequetes`) : les TOTAUX dans VRM pour l'outil, après chaque écriture acceptée (« — » = pas su).
     tot_lu: { fr: 'Lu dans {o} : {c} comptes · {m} conversations · {a} achats', en: 'Read in {o}: {c} accounts · {m} conversations · {a} purchases', es: 'Leído en {o}: {c} cuentas · {m} conversaciones · {a} compras', it: 'Letto in {o}: {c} account · {m} conversazioni · {a} acquisti', de: 'In {o} gelesen: {c} Konten · {m} Unterhaltungen · {a} Käufe' },
-    tot_msgs: { fr: ['Nouvelle conversation lue', '{n} nouvelles conversations lues'], en: ['New conversation read', '{n} new conversations read'], es: ['Conversación nueva leída', '{n} conversaciones nuevas leídas'], it: ['Nuova conversazione letta', '{n} nuove conversazioni lette'], de: ['Neue Unterhaltung gelesen', '{n} neue Unterhaltungen gelesen'] },
-    dans_vrm: { fr: 'C’est dans VRM.', en: 'It’s in VRM.', es: 'Ya está en VRM.', it: 'È in VRM.', de: 'Es ist in VRM.' },
-    garde: { fr: 'Gardé ici, renvoyé plus tard.', en: 'Kept here, resent later.', es: 'Guardado aquí, reenvío luego.', it: 'Tenuto qui, rinvio dopo.', de: 'Hier behalten, später gesendet.' },
-    reparti: { fr: 'Renvoyé : c’est dans VRM.', en: 'Resent: it’s in VRM.', es: 'Reenviado: está en VRM.', it: 'Rinviato: è in VRM.', de: 'Gesendet: in VRM.' },
     reste: { fr: 'À lire : {f}.', en: 'To read: {f}.', es: 'Por leer: {f}.', it: 'Da leggere: {f}.', de: 'Zu lesen: {f}.' },
     ouvrir: { fr: 'Ouvrir', en: 'Open', es: 'Abrir', it: 'Apri', de: 'Öffnen' },
-    fermer: { fr: 'Fermer', en: 'Close', es: 'Cerrar', it: 'Chiudi', de: 'Schließen' },
     robot: { fr: 'Le robot VRM', en: 'The VRM robot', es: 'El robot de VRM', it: 'Il robot VRM', de: 'Der VRM-Roboter' },
     f_ventes: { fr: 'Ventes', en: 'Sales', es: 'Ventas', it: 'Vendite', de: 'Verkäufe' },
     f_achats: { fr: 'Achats', en: 'Purchases', es: 'Compras', it: 'Acquisti', de: 'Käufe' },
@@ -116,8 +101,6 @@
     numerotes: { fr: ['{n} numéro donné', '{n} numéros donnés'], en: ['{n} number given', '{n} numbers given'], es: ['{n} número asignado', '{n} números asignados'], it: ['{n} numero assegnato', '{n} numeri assegnati'], de: ['{n} Nummer vergeben', '{n} Nummern vergeben'] },
     // 5.621 (`robotlu`) : CE QUE CHAQUE LECTURE A ÉCRIT dans VRM (les nombres de l'écriture ; « (+—) » = nouveaux pas sus).
     // 20 déc. (`robotdiff`) : rien n'a changé — dit au plus une fois par visite du compte (le fond en décide).
-    a_jour: { fr: 'Tout est à jour', en: 'Everything is up to date', es: 'Todo está al día', it: 'Tutto è aggiornato', de: 'Alles ist aktuell' },
-    lu: { fr: 'Lu, dans VRM : {x}', en: 'Read, in VRM: {x}', es: 'Leído, en VRM: {x}', it: 'Letto, in VRM: {x}', de: 'Gelesen, in VRM: {x}' },
     lu_ventes: { fr: ['{n} vente', '{n} ventes'], en: ['{n} sale', '{n} sales'], es: ['{n} venta', '{n} ventas'], it: ['{n} vendita', '{n} vendite'], de: ['{n} Verkauf', '{n} Verkäufe'] },
     lu_achats: { fr: ['{n} achat', '{n} achats'], en: ['{n} purchase', '{n} purchases'], es: ['{n} compra', '{n} compras'], it: ['{n} acquisto', '{n} acquisti'], de: ['{n} Kauf', '{n} Käufe'] },
     lu_annonces: { fr: ['{n} annonce', '{n} annonces'], en: ['{n} listing', '{n} listings'], es: ['{n} anuncio', '{n} anuncios'], it: ['{n} annuncio', '{n} annunci'], de: ['{n} Anzeige', '{n} Anzeigen'] },
@@ -133,7 +116,6 @@
     lu_numerotes: { fr: ['{n} numéro', '{n} numéros'], en: ['{n} number', '{n} numbers'], es: ['{n} número', '{n} números'], it: ['{n} numero', '{n} numeri'], de: ['{n} Nummer', '{n} Nummern'] },
     // 5.656 (`publierpret`) : le robot qui DEMANDE avant de publier ce qui a été préparé pour CE compte.
     pub_q: { fr: ['1 article prêt à publier. Je le publie ?', '{n} articles prêts à publier. Je les publie ?'], en: ['1 item ready to publish. Shall I publish it?', '{n} items ready to publish. Shall I publish them?'], es: ['1 artículo listo para publicar. ¿Lo publico?', '{n} artículos listos para publicar. ¿Los publico?'], it: ['1 articolo pronto da pubblicare. Lo pubblico?', '{n} articoli pronti da pubblicare. Li pubblico?'], de: ['1 Artikel bereit. Soll ich ihn veröffentlichen?', '{n} Artikel bereit. Soll ich sie veröffentlichen?'] },
-    pub_oui: { fr: 'Publier', en: 'Publish', es: 'Publicar', it: 'Pubblica', de: 'Veröffentlichen' },
     pub_tard: { fr: 'Plus tard', en: 'Later', es: 'Más tarde', it: 'Più tardi', de: 'Später' },
     pub_voir: { fr: 'Voir', en: 'See', es: 'Ver', it: 'Vedi', de: 'Ansehen' },
     pub_replier: { fr: 'Replier', en: 'Hide', es: 'Ocultar', it: 'Chiudi', de: 'Einklappen' },
@@ -1168,30 +1150,12 @@
     });
   } catch (_) {}
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { setTimeout(lireLot, 600); setTimeout(() => lireDits(null), 700); setTimeout(() => lireLus(null), 800); setTimeout(lireBords, 850); setTimeout(() => lireFavorisRobot(false), 900); setTimeout(() => lireJournalRj(null), 1000); setTimeout(() => lirePublierRobot(false), 1050); } });
-  // 5.619 (`kopsbilan`, Julien : « dire précisément TOUT ce qui a été capté ») : sur Kops / V-tools, une phrase par
-  //  chose ÉCRITE — comptes nouveaux (leurs pseudos), achats ajoutés / mis à jour PAR compte, puis le total, les achats
-  //  complétés, les prix à vérifier. Seulement les nombres du bilan (le fond l'envoie APRÈS l'écriture acceptée) ; un
-  //  nombre « pas su » (null) n'est jamais dit ; rien d'écrit ⇒ rien.
+  // 26 déc. (<robot-parle-vrai>) : UNE phrase, ce qui est NEUF (« 3 achats ajoutés ») ; le détail par compte (5.619, `kopsbilan`)
+  //  reste sur la carte et dans VRM. Un nombre « pas su » (null) n'est jamais dit ; rien d'écrit ⇒ rien.
   function phrasesOutil(b) {
-    const out = [];
     const ent = (v) => (Number.isSafeInteger(v) && v > 0 ? v : 0);
-    const cn = ent(b.comptesNouveaux);
-    if (cn) {
-      const noms = (Array.isArray(b.nomsNouveaux) ? b.nomsNouveaux : []).filter(Boolean).slice(0, 3);
-      const reste = cn - noms.length;
-      out.push({ texte: noms.length ? T('k_comptes', { n: cn, noms: noms.join(', ') + (reste > 0 ? ' ' + T('k_autres', { n: reste }) : '') }) : T('k_comptes_n', { n: cn }), humeur: 'content', ms: 2400 });
-    }
-    const morceaux = (a, m) => [a ? T('k_ajoutes', { n: a }) : '', m ? T('k_maj', { n: m }) : ''].filter(Boolean).join(' · ');
-    const pc = Array.isArray(b.parCompte) ? b.parCompte.filter((x) => x && ent(x.nouveaux) + ent(x.maj) > 0) : [];
-    const MAX = 4;
-    for (const x of pc.slice(0, MAX)) out.push({ texte: (x.nom || T('k_sans_compte')) + ' · ' + morceaux(ent(x.nouveaux), ent(x.maj)), humeur: 'content', ms: 2200 });
-    if (pc.length > MAX) out.push({ texte: T('k_autres', { n: pc.length - MAX }), ms: 1600 });
-    const na = ent(b.nouveaux && b.nouveaux.achats), nm = ent(b.maj);
-    if ((na || nm) && (pc.length !== 1 || pc[0].nom === '')) out.push({ texte: pc.length ? T('k_total', { x: morceaux(na, nm) }) : morceaux(na, nm), humeur: 'content', ms: 2200 });
-    const cp = ent(b.complements); if (cp) out.push({ texte: T('k_complets', { n: cp }), humeur: 'content', ms: 2000 });
-    const px = (Array.isArray(b.anomalies) ? b.anomalies : []).find((a) => a && a.code === 'prix-non-pose');
-    if (px && out.length && ent(px.n)) out.push({ texte: T('k_prix', { n: ent(px.n) }), ms: 2000 });
-    return out;
+    const na = ent(b.nouveaux && b.nouveaux.achats), px = (Array.isArray(b.anomalies) ? b.anomalies : []).find((x) => x && x.code === 'prix-non-pose');
+    return na ? [{ texte: T('k_ajoutes', { n: na }) + (px && ent(px.n) ? ' · ' + T('k_prix', { n: ent(px.n) }) : ''), coche: true, humeur: 'content', ms: 2600 }] : [];
   };
   // 5.594 : sur Kops / V-tools, le bilan d'une lecture (le fond l'envoie APRÈS l'écriture : « nouveaux » = ce que la base a pris).
   try {
@@ -1202,9 +1166,7 @@
         if (!['t1', 't2', 't3', 't4'].includes(b.source) || reglage === 'non' || reglage === 'ventes') return;
         const ratee = Array.isArray(b.anomalies) && b.anomalies.some((a) => a && (a.code === 'ecriture-ratee' || a.code === 'lecture-ratee'));
         if (ratee) { dire([{ texte: T('outil_garde'), ms: 2600 }]); return; }
-        // 26 déc. (<robot-parle-vrai>) : UNE phrase, ce qui est NEUF (« 3 achats ajoutés ») ; le détail par compte reste sur la carte et dans VRM.
-        const na = Number(b.nouveaux && b.nouveaux.achats) || 0, px = (Array.isArray(b.anomalies) ? b.anomalies : []).find((x) => x && x.code === 'prix-non-pose' && Number(x.n) > 0);
-        const etapes = na > 0 ? [{ texte: T('k_ajoutes', { n: na }) + (px ? ' · ' + T('k_prix', { n: Number(px.n) }) : ''), coche: true, humeur: 'content', ms: 2600 }] : [];
+        const etapes = phrasesOutil(b);
         if (etapes.length) dire(etapes);
       } catch (_) {}
     });
