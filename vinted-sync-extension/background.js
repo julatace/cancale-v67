@@ -7357,8 +7357,9 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       if (msg.confirme !== true) { sendResponse({ ok: false, code: 'confirmation' }); return true; }
       authLogout().then(sendResponse, () => sendResponse({ ok: false })); return true;
     }
-    if (msg && msg.from === 'vrm-badge' && msg.action === 'comptaChiffres') {
-      comptaChiffres().then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true;
+    // (26 déc., ro-gestion) Les pages « Gestion » (Pro et plus, l'offre LUE au serveur) : lire projeté, noter SON geste, faire calculer VRM.
+    if (msg && msg.from === 'vrm-badge' && ['gestionLire', 'gestionPoser', 'gestionCalculer'].includes(msg.action)) {
+      (msg.action === 'gestionLire' ? gestionLire(msg) : msg.action === 'gestionPoser' ? gestionPoser(msg) : gestionCalculer()).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true;
     }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'accueilChiffres') {
       accueilChiffres().then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
@@ -46348,25 +46349,122 @@ async function accueilChiffres() {
   const jour = (t) => { const k = clef(t), b = jours[k], x = b ? Object.fromEntries(C.map((c, i) => [c, Number(Array.isArray(b) ? b[i] : b[c]) || 0])) : null; return { j: k.slice(8) + '/' + k.slice(5, 7), ca: x ? x.ca / 100 : 0, net: x && x.nCout && !x.fraisInconnus ? (x.caCouvert - x.cout - x.fraisCouverts) / 100 : null }; };
   return { ok: true, ia, benefice: { n: acc.n, ca: acc.ca / 100, avant, nCout: acc.nCout, jours: Array.from({ length: 30 }, (_, i) => jour(Date.now() - (29 - i) * 864e5)), net: acc.nCout && !(acc.fraisInconnus > 0) ? (acc.caCouvert - acc.cout - acc.fraisCouverts) / 100 : null } };
 }
-// (26 déc.) COMPTABILITÉ DU PANNEAU (Pro et plus) : la ligne que l'écran Ventes de l'app publie (`vinted_urssaf_mois`, un seul propriétaire,
-// §11), lue telle quelle. Le mois en cours d'abord, puis les cinq d'avant. Un total qui n'est qu'un minimum le dit (`partiel` : ventes sans
-// date de versement, pas comptées, ou un site pas lu) ; un mois absent d'une ligne partielle ⇒ null (« — »), jamais 0. Aucune cotisation : l'app ne la publie pas.
-async function comptaChiffres() {
-  const o = await offrePanneau().catch(() => null);
-  if (!o || !(o.etat === 'libre' || o.proprietaire === true || (o.etat === 'lu' && planTout(o.plan)))) return { ok: false, code: 'offre' };
-  const m = await lireMain(['vinted_urssaf_mois']), l = m && m.vinted_urssaf_mois;
-  if (!l || !Array.isArray(l.mois)) return { ok: true, compta: null };
-  const at = typeof l.at === 'number' ? l.at : Date.parse(l.at || ''), ici = moisParis(Date.now()), publie = Number.isFinite(at) ? moisParis(at) : null;
-  const aDater = l.aDater && Number(l.aDater.n) > 0 ? Number(l.aDater.n) : 0;
-  const min = aDater > 0 || !!(l.nonComptees && Number(l.nonComptees.n) > 0) || !!(l.sources && Object.values(l.sources).some((x) => x === 'pasSu'));
-  const mois = []; let [a, n] = String(ici).split('-').map(Number);
-  for (let i = 0; i < 6; i++) {
-    const ym = a + '-' + String(n).padStart(2, '0'), x = l.mois.find((y) => y && y.ym === ym), pasLu = !publie || publie < ym;
-    const partiel = min || pasLu || ym === ici;   // le mois en cours n'est jamais fini
-    mois.push({ ym, ca: x && Number.isFinite(Number(x.ca)) && !(partiel && !(Number(x.ca) > 0)) ? Number(x.ca) : x || partiel ? null : 0, partiel });
-    n--; if (!n) { n = 12; a--; }
+// (26 déc., ro-gestion) LES PAGES « GESTION » DU PANNEAU (Pro et plus) — vrm-gestion.js. Le fond LIT, il ne calcule rien : les règles
+// sont celles de l'app (vrm-gestion-regles.js). `main` par clé, la ligne `vrm_gestion` (le détail que l'app publie) morceau par morceau :
+// un mois à la fois, jamais la ligne entière. Hors de l'offre ⇒ refusé, aucune lecture. L'extension n'écrit pas `main` : SES gestes vont
+// dans `vrm_gestion_ext`, que l'app et le rappel du serveur superposent (src/gestionExt/deltas.js).
+const GESTION_MAIN = ['vinted_urssaf_mois', 'vrm_benefice_jours', 'vrm_urssaf_declare', 'vrm_compta', 'vinted_regime', 'vinted_urssaf_freq', 'vinted_urssaf_taux', 'vrm_micro_options', 'vrm_debut_activite', 'vrm_urssaf_precompte', 'vrm_gestion_ext_lu', 'vrm_pays'];
+const gestionOuverte = async () => { const o = await offrePanneau().catch(() => null); return !!(o && (o.etat === 'libre' || o.proprietaire === true || (o.etat === 'lu' && planTout(o.plan)))); };
+async function gestionLire(msg) {
+  if (!(await gestionOuverte())) return { ok: false, code: 'offre' };
+  if (msg.quoi === 'mois') {
+    const yms = (Array.isArray(msg.mois) ? msg.mois : []).map(String).filter((x) => /^20\d{2}-(0[1-9]|1[0-2])$/.test(x)).slice(0, 12).map((x) => 'm' + x.replace('-', '_'));
+    if (!yms.length) return { ok: false, code: 'mois' };
+    const r = await sbGet(`app_data?id=eq.vrm_gestion&select=${yms.map((k) => `${k}:data->m->${k}`).join(',')}`);
+    return r && r[0] ? { ok: true, m: Object.fromEntries(yms.map((k) => [k, r[0][k] || undefined])) } : { ok: false, code: 'lecture' };
   }
-  return { ok: true, compta: { mois, aDater, at: Number.isFinite(at) ? at : null } };
+  if (msg.quoi === 'stats') {
+    const r = await sbGet('app_data?id=eq.vrm_gestion&select=at:data->at,s:data->s');
+    return r === null ? { ok: false, code: 'lecture' } : { ok: true, at: r[0] ? r[0].at : null, s: r[0] ? r[0].s || null : null };
+  }
+  const [main, p, e] = await Promise.all([lireMain(GESTION_MAIN), sbGet('app_data?id=eq.vrm_gestion&select=v:data->v,at:data->at,pays:data->pays,pc:data->pc,fe:data->fe'), sbGet('app_data?id=eq.vrm_gestion_ext&select=d:data->d,g:data->g')]);
+  if (main === null || p === null || e === null) return { ok: false, code: 'lecture' };
+  return { ok: true, main, pub: p[0] || null, ext: e[0] || null };
+}
+// <gestion-deltas> COPIE de src/gestionExt/deltas.js (scripts/gestion-extension.cjs --recopie). Ne pas modifier ici.
+var GESTION_DELTAS = (() => {
+  var __defProp = Object.defineProperty;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
+  var __copyProps = (to, from, except, desc) => {
+    if (from && typeof from === "object" || typeof from === "function") {
+      for (let key of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key) && key !== except)
+          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    }
+    return to;
+  };
+  var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+  // src/gestionExt/deltas.js
+  var deltas_exports = {};
+  __export(deltas_exports, {
+    CLE_LU: () => CLE_LU,
+    LIGNE_EXT: () => LIGNE_EXT,
+    REGLAGES_EXT: () => REGLAGES_EXT,
+    gestesARependre: () => gestesARependre,
+    ligneAvecGeste: () => ligneAvecGeste,
+    superposerDeltas: () => superposerDeltas
+  });
+  var LIGNE_EXT = "vrm_gestion_ext";
+  var CLE_LU = "vrm_gestion_ext_lu";
+  var REGLAGES_EXT = { vinted_regime: ["particulier", "micro", "societe", "marge"], vinted_urssaf_freq: ["mensuel", "trimestriel"] };
+  var objet = (x) => x && typeof x === "object" && !Array.isArray(x) ? x : {};
+  var RE_YM = /^\d{4}-(0[1-9]|1[0-2])$/;
+  var declOk = (r) => r === null || !!r && Array.isArray(r.ids) && Number.isFinite(Number(r.ca));
+  function gestesARependre(main, ext) {
+    const m = objet(main), e = objet(ext), lu = Number(m[CLE_LU]) || 0, cles = {};
+    let at = lu;
+    let reg = null;
+    for (const [ym, x] of Object.entries(objet(e.d))) {
+      if (!RE_YM.test(ym) || !x || !(Number(x.at) > lu) || !declOk(x.r)) continue;
+      if (!reg) reg = { ...objet(m.vrm_urssaf_declare) };
+      if (x.r === null) delete reg[ym];
+      else reg[ym] = x.r;
+      at = Math.max(at, Number(x.at));
+    }
+    if (reg) cles.vrm_urssaf_declare = reg;
+    for (const [k, permis] of Object.entries(REGLAGES_EXT)) {
+      const x = objet(e.g)[k];
+      if (x && Number(x.at) > lu && permis.includes(x.v)) {
+        cles[k] = x.v;
+        at = Math.max(at, Number(x.at));
+      }
+    }
+    return { cles, at };
+  }
+  var superposerDeltas = (main, ext) => ({ ...objet(main), ...gestesARependre(main, ext).cles });
+  function ligneAvecGeste(ext, { declare = null, annuler = null, reglage = null, lu = 0, maintenant = Date.now() } = {}) {
+    const e = objet(ext), d = { ...objet(e.d) }, g = { ...objet(e.g) };
+    const at = Math.max(maintenant, (Number(lu) || 0) + 1, ...[...Object.values(d), ...Object.values(g)].map((x) => (Number(x && x.at) || 0) + 1));
+    for (const [ym, r] of Object.entries(objet(declare))) if (RE_YM.test(ym) && declOk(r)) d[ym] = { at, r };
+    for (const ym of annuler || []) if (RE_YM.test(ym)) d[ym] = { at, r: null };
+    if (reglage && REGLAGES_EXT[reglage.cle] && REGLAGES_EXT[reglage.cle].includes(reglage.v)) g[reglage.cle] = { at, v: reglage.v };
+    const net = (o) => Object.fromEntries(Object.entries(o).filter(([, x]) => Number(x && x.at) > (Number(lu) || 0)));
+    return { v: 1, d: net(d), g: net(g), at };
+  }
+  return __toCommonJS(deltas_exports);
+})();
+// </gestion-deltas>
+async function gestionPoser(msg) {
+  if (!(await gestionOuverte())) return { ok: false, code: 'offre' };
+  const m = await lireMain(['vrm_gestion_ext_lu']); if (m === null) return { ok: false, code: 'lecture' };
+  const lu = Number(m.vrm_gestion_ext_lu) || 0; let apres = null;
+  const r = await modifierLigneCas('vrm_gestion_ext', (d) => {
+    const n = GESTION_DELTAS.ligneAvecGeste(d, { declare: msg.declare || null, annuler: Array.isArray(msg.annuler) ? msg.annuler : null, reglage: msg.reglage || null, lu });
+    if (!Object.keys(n.d).length && !Object.keys(n.g).length) return undefined;
+    apres = n; return n;
+  });
+  return r === true ? { ok: true, ext: { d: apres.d, g: apres.g } } : { ok: false, code: 'ecrit' };
+}
+// « CALCULER » (SON clic) : vrm.center s'ouvre dans un onglet en arrière-plan, publie ses calculs, et l'onglet se referme quand la ligne
+// est neuve (2 min au plus). Un onglet qu'IL a mis devant reste ouvert.
+let _gestionCalcul = null;
+function gestionCalculer() { return _gestionCalcul || (_gestionCalcul = gestionCalculerNeuf().finally(() => { _gestionCalcul = null; })); }
+async function gestionCalculerNeuf() {
+  if (!(await gestionOuverte())) return { ok: false, code: 'offre' };
+  const at = async () => { const r = await sbGet('app_data?id=eq.vrm_gestion&select=at:data->at').catch(() => null); return r === null ? null : r[0] ? Number(r[0].at) || 0 : 0; };
+  const avant = await at(); let t = null;
+  try { t = await chrome.tabs.create({ url: 'https://vrm.center/?tab=ventes', active: false }); } catch (_) { return { ok: false, code: 'onglet' }; }
+  let neuf = false;
+  for (let i = 0; i < 24 && !neuf; i++) { await new Promise((ok) => setTimeout(ok, 5000)); const a = await at(); neuf = a !== null && a > (avant || 0); }
+  try { const v = await chrome.tabs.get(t.id); if (neuf && v && !v.active) await chrome.tabs.remove(t.id); } catch (_) {}
+  return neuf ? { ok: true } : { ok: false, code: 'calcul' };
 }
 async function accueilEtat() {
   const t = Date.now();

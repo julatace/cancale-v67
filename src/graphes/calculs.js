@@ -1,0 +1,265 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// LES GRAPHIQUES DE L'ARGENT ET DES STATISTIQUES — LES CALCULS (26 déc. 2026)
+// ═══════════════════════════════════════════════════════════════════════════
+// Julien : « je voudrais que des graphiques, des graphiques explicatifs […] quand je vais dans mes statistiques, je dois tout
+// comprendre » ; « j'ai plus les statistiques depuis le début ».
+//
+// Module PUR : aucune lecture, aucune écriture, AUCUNE règle neuve. Deux entrées, déjà calculées par leurs propriétaires :
+//   V : les lignes VENDU (`ventesFaites`, la source de `valeurChiffre('vendu')`) — { ts, eur, plateforme, compte, heureLue } ;
+//   A : les articles vendus du relevé (`articlesVendus(lignesDuReleve(…))`, src/statsVendeur.js) — ventes FINALISÉES, avec ce que
+//       la vente porte : marque, taille, prix d'achat relié, frais, date de mise en ligne.
+// Tout est compté en CENTIMES ENTIERS et chaque ligne tombe dans UNE case : la somme des cases = le total
+// (scripts/audit-graphes.cjs, à la minute près au changement d'année). Une phrase de titre est un FAIT de ses données
+// (`{ k, …variables }`), jamais un conseil ; pas assez de cas ⇒ un titre neutre, jamais un faux gagnant.
+// ═══════════════════════════════════════════════════════════════════════════
+import { enPourcents } from '../statsComparees.js';
+import { delaisPar } from '../statsVentes.js';
+
+const J = 86400000;
+export const MIN_PHRASE = 5;    // sous 5 ventes, aucun titre ne désigne un gagnant
+export const MIN_POINTS = 5;    // sous 5 colis au point relais lu, on le DIT (et on montre ce qu'on a)
+export const VUES_G = ['mois', 'annee', 'tout'];
+const cents = (e) => Math.round(Number(e) * 100);
+const valide = (l) => !!l && Number.isFinite(Number(l.ts)) && Number(l.ts) > 0 && l.eur != null && Number.isFinite(Number(l.eur));
+const minuit = (ts, k = 0) => { const d = new Date(ts); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + k).getTime(); };
+export const ventesValides = (V, site = '') => (Array.isArray(V) ? V.filter((l) => valide(l) && (!site || l.plateforme === site)) : null);
+export const premiereVente = (V) => { let m = null; for (const l of V || []) if (valide(l) && (m == null || l.ts < m)) m = Number(l.ts); return m; };
+const derniere = (V) => { let m = null; for (const l of V || []) if (valide(l) && (m == null || l.ts > m)) m = Number(l.ts); return m; };
+
+// ── LA PÉRIODE : [de, a[ en minuit local ────────────────────────────────────
+// { type: 'mois', annee, mois (0-11) } · { type: 'annee', annee } · { type: 'tout' } (du mois de la première vente à demain : une
+// vente datée jusqu'à un jour en avance, que `ventesFaites` garde, y est aussi).
+export function bornesG(P, V, maintenant = Date.now()) {
+  const d = new Date(maintenant);
+  if (P && P.type === 'mois') { const de = new Date(P.annee, P.mois, 1).getTime(), a = new Date(P.annee, P.mois + 1, 1).getTime(); return { type: 'mois', de, a, enCours: maintenant >= de && maintenant < a }; }
+  if (P && P.type === 'annee') { const de = new Date(P.annee, 0, 1).getTime(), a = new Date(P.annee + 1, 0, 1).getTime(); return { type: 'annee', de, a, enCours: maintenant >= de && maintenant < a }; }
+  const p = premiereVente(V), p0 = new Date(p == null ? maintenant : p);
+  return { type: 'tout', de: new Date(p0.getFullYear(), p0.getMonth(), 1).getTime(), a: Math.max(minuit(maintenant, 1), (derniere(V) || 0) + 1), enCours: true, annee: d.getFullYear() };
+}
+export const dansG = (L, b) => (Array.isArray(L) ? L.filter((l) => l.ts >= b.de && l.ts < b.a) : L);
+export const somme = (L) => { let n = 0, c = 0; for (const l of L || []) if (valide(l)) { n += 1; c += cents(l.eur); } return { n, c }; };
+// La période voisine (‹ ›) ; null hors de ce qui existe (avant la première vente, après aujourd'hui).
+export function voisine(P, sens, V, maintenant = Date.now()) {
+  if (!P || P.type === 'tout') return null;
+  const n = P.type === 'annee' ? { type: 'annee', annee: P.annee + sens } : (() => { const d = new Date(P.annee, P.mois + sens, 1); return { type: 'mois', annee: d.getFullYear(), mois: d.getMonth() }; })();
+  const b = bornesG(n, V, maintenant), p = premiereVente(V);
+  return b.de > maintenant || p == null || b.a <= p ? null : n;
+}
+
+// ── LA COURBE CUMULÉE ───────────────────────────────────────────────────────
+// Un point par jour (mois, année) ou par semaine (depuis le début, au-delà de 400 jours) : le total vendu depuis le début de la
+// période à la FIN de ce pas. La période en cours s'arrête aujourd'hui. `avant` : la période d'avant, mêmes pas (mois, année).
+function cumulDe(L, de, fin, pas) {
+  const T = [...L].filter(valide).sort((x, y) => x.ts - y.ts);
+  const pts = []; let i = 0, c = 0, n = 0;
+  for (let k = 1, t = de; t < fin; k += 1) {
+    const s = Math.min(minuit(de, k * pas), fin);
+    while (i < T.length && T[i].ts < s) { c += cents(T[i].eur); n += 1; i += 1; }
+    pts.push({ de: t, t: s, c, n }); t = s;
+  }
+  return pts;
+}
+export function cumul(V, P, maintenant = Date.now()) {
+  if (!Array.isArray(V)) return null;
+  const b = bornesG(P, V, maintenant), L = dansG(V, b);
+  const fin = b.type !== 'tout' && b.enCours ? Math.min(b.a, Math.max(minuit(maintenant, 1), (derniere(L) || 0) + 1)) : b.a;
+  const jours = Math.round((b.a - b.de) / J), pas = b.type === 'tout' && jours > 400 ? 7 : 1;
+  const pts = cumulDe(L, b.de, fin, pas);
+  let avant = null;
+  if (b.type !== 'tout') {
+    const Pa = b.type === 'annee' ? { type: 'annee', annee: P.annee - 1 } : (() => { const d = new Date(P.annee, P.mois - 1, 1); return { type: 'mois', annee: d.getFullYear(), mois: d.getMonth() }; })();
+    const ba = bornesG(Pa, V, maintenant), La = dansG(V, ba);
+    if (La.length) avant = { P: Pa, pts: cumulDe(La, ba.de, ba.a, 1) };
+  }
+  return { b, pts, avant, pas, total: somme(L), nPas: Math.max(Math.round(jours / pas), pts.length, avant ? avant.pts.length : 0) };
+}
+
+// ── PAR ANNÉE, PAR MOIS ─────────────────────────────────────────────────────
+export const annees = (V, maintenant = Date.now()) => {
+  const p = premiereVente(V); if (p == null) return [];
+  const y0 = new Date(p).getFullYear(), y1 = Math.max(new Date(maintenant).getFullYear(), new Date(derniere(V)).getFullYear());
+  return Array.from({ length: y1 - y0 + 1 }, (_, i) => y0 + i);
+};
+// Les douze mois d'une année. `futur` : pas commencé ; `avant` : avant la première vente connue (rien à dire, jamais « 0 »).
+export function moisDe(V, annee, maintenant = Date.now()) {
+  const p = premiereVente(V);
+  const out = Array.from({ length: 12 }, (_, m) => { const de = new Date(annee, m, 1).getTime(), a = new Date(annee, m + 1, 1).getTime(); return { m, de, a, c: 0, n: 0, futur: de > maintenant, avant: p == null || a <= p, courant: maintenant >= de && maintenant < a, sites: {} }; });
+  for (const l of V || []) { if (!valide(l)) continue; const d = new Date(l.ts); if (d.getFullYear() !== annee) continue; const x = out[d.getMonth()], c = cents(l.eur); x.c += c; x.n += 1; x.futur = false; x.sites[l.plateforme] = (x.sites[l.plateforme] || 0) + c; }
+  return out;
+}
+export function parAnnee(V, maintenant = Date.now()) {
+  return annees(V, maintenant).map((annee) => { const M = moisDe(V, annee, maintenant); return { annee, c: M.reduce((s, x) => s + x.c, 0), n: M.reduce((s, x) => s + x.n, 0), mois: M, enCours: annee === new Date(maintenant).getFullYear() }; });
+}
+
+// LES COLONNES DE LA PÉRIODE, empilées par site : un jour par colonne (mois), un mois par colonne (année, depuis le début).
+export function colonnesPeriode(V, P, maintenant = Date.now()) {
+  if (!Array.isArray(V)) return null;
+  const b = bornesG(P, V, maintenant), out = [];
+  if (b.type === 'mois') { for (let k = 0, t = b.de; t < b.a; k += 1) { const s = minuit(b.de, k + 1); out.push({ de: t, a: s }); t = s; } }
+  else for (let d = new Date(b.de); d.getTime() < b.a; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) out.push({ de: d.getTime(), a: new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime() });
+  const C = out.map((x) => ({ ...x, c: 0, n: 0, sites: {}, futur: x.de > maintenant, courant: maintenant >= x.de && maintenant < x.a }));
+  for (const l of dansG(V, b)) { if (!valide(l)) continue; const x = C.find((y) => l.ts >= y.de && l.ts < y.a); if (!x) continue; const c = cents(l.eur); x.c += c; x.n += 1; x.sites[l.plateforme] = (x.sites[l.plateforme] || 0) + c; }
+  const T = C.filter((x) => x.c > 0).sort((x, y) => y.c - x.c);
+  return { grain: b.type === 'mois' ? 'jour' : 'mois', C, fort: T.length >= 2 && T[0].c > T[1].c ? T[0] : null };
+}
+
+// DEUX ANNÉES CÔTE À CÔTE. L'écart se prend AU MÊME POINT (l'année en cours, du 1er janvier à maintenant, contre l'année d'avant du
+// 1er janvier au même jour et à la même heure) ; `ecart` null quand les ventes connues commencent après janvier de l'année d'avant
+// (elle n'est pas entière : on dit depuis quand, jamais un pourcentage).
+export function comparerAnnees(V, annee, maintenant = Date.now()) {
+  if (!Array.isArray(V)) return null;
+  const cur = moisDe(V, annee, maintenant), prev = moisDe(V, annee - 1, maintenant);
+  const p = premiereVente(V), enCours = new Date(maintenant).getFullYear() === annee;
+  const d = new Date(maintenant);
+  const finC = enCours ? maintenant + 1 : new Date(annee + 1, 0, 1).getTime();
+  // le 29 février de l'année en cours se compare au 28 février de l'année d'avant (borné à la fin du mois).
+  const dernierJour = new Date(annee - 1, d.getMonth() + 1, 0).getDate();
+  const finP = enCours ? new Date(annee - 1, d.getMonth(), Math.min(d.getDate(), dernierJour), d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds()).getTime() + 1 : new Date(annee, 0, 1).getTime();
+  const c1 = somme(V.filter((l) => l.ts >= new Date(annee, 0, 1).getTime() && l.ts < finC)), c0 = somme(V.filter((l) => l.ts >= new Date(annee - 1, 0, 1).getTime() && l.ts < finP));
+  const entiere = p != null && p < new Date(annee - 1, 1, 1).getTime();
+  const ecart = entiere && c0.c > 0 ? Math.round(((c1.c - c0.c) / c0.c) * 100) : null;
+  return { annee, cur, prev, c1, c0, enCours, ecart, debut: !entiere && p != null && new Date(p).getFullYear() === annee - 1 ? p : null, sansAvant: !prev.some((x) => x.n > 0) };
+}
+// Le meilleur mois (unique) sur les mois d'une ou plusieurs années.
+export function meilleurMois(A) {
+  const L = (A || []).flatMap((a) => a.mois).filter((m) => m.c > 0).sort((x, y) => y.c - x.c);
+  return L.length >= 2 && L[0].c > L[1].c ? L[0] : null;
+}
+
+// LE CALENDRIER D'UNE ANNÉE : une case par jour (365 ou 366), chaque vente dans la case de SON jour ; `fort` = la meilleure journée, si elle
+// est seule. `avant` : avant la première vente connue ; `futur` : pas encore là (rien à dire, jamais « 0 »).
+export function calendrier(V, annee, maintenant = Date.now()) {
+  if (!Array.isArray(V)) return null;
+  const p = premiereVente(V), D = [], cle = (t) => { const d = new Date(t); return d.getMonth() * 32 + d.getDate(); }, par = new Map();
+  for (let k = 0, t = new Date(annee, 0, 1).getTime(); new Date(t).getFullYear() === annee; k += 1) { const a = new Date(annee, 0, k + 2).getTime(), x = { de: t, a, c: 0, n: 0, futur: t > maintenant, avant: p == null || a <= p }; D.push(x); par.set(cle(t), x); t = a; }
+  for (const l of V) { if (!valide(l) || new Date(l.ts).getFullYear() !== annee) continue; const x = par.get(cle(l.ts)); x.c += cents(l.eur); x.n += 1; x.futur = false; }
+  const T = D.filter((x) => x.c > 0).sort((x, y) => y.c - x.c);
+  return { annee, jours: D, decale: (new Date(annee, 0, 1).getDay() + 6) % 7, c: D.reduce((s, x) => s + x.c, 0), n: D.reduce((s, x) => s + x.n, 0), max: T.length ? T[0].c : 0, fort: T.length >= 2 && T[0].c > T[1].c ? T[0] : null };
+}
+
+// ── LES PARTS (site, compte) : au plus `max` + « autres » ; des parts qui font 100 ─────────────────────────────────────
+export function parts(V, cle, max = 5) {
+  if (!Array.isArray(V)) return null;
+  const m = new Map(); let sans = 0, sansC = 0;
+  for (const l of V) { if (!valide(l)) continue; const k = String(cle(l) || ''); const c = cents(l.eur); if (!k) { sans += 1; sansC += c; continue; } const g = m.get(k) || { k, n: 0, c: 0 }; g.n += 1; g.c += c; m.set(k, g); }
+  const L = [...m.values()].sort((x, y) => y.c - x.c || y.n - x.n || (x.k < y.k ? -1 : 1));
+  const tete = L.length <= max + 1 ? L : L.slice(0, max), reste = L.length <= max + 1 ? [] : L.slice(max);
+  const out = tete.slice();
+  if (reste.length) out.push({ k: '_autres', autres: reste.length, n: reste.reduce((s, x) => s + x.n, 0), c: reste.reduce((s, x) => s + x.c, 0) });
+  if (sans) out.push({ k: '_sans', n: sans, c: sansC });
+  const P = enPourcents(out.map((x) => ({ ...x, v: x.c })));
+  return { parts: P, c: P.reduce((s, x) => s + x.c, 0), n: P.reduce((s, x) => s + x.n, 0), groupes: L.length };
+}
+
+// ── JOUR × HEURE (cases de 3 h) ─────────────────────────────────────────────
+// La même lecture de l'heure que `quandTuVends` (src/statsVentes.js) : une vente sans heure lue (Leboncoin daté à la main, minuit
+// pile) est NOMMÉE à part, jamais rangée à minuit. Le titre nomme le jour et le moment qui portent le plus de ventes, s'il est seul.
+export const MOMENTS = ['nuit', 'matin', 'apres', 'soir'];   // 0-6 · 6-12 · 12-18 · 18-24
+export function chaleur(V) {
+  if (!Array.isArray(V)) return null;
+  const G = Array.from({ length: 7 }, () => Array(8).fill(0)), M = Array.from({ length: 7 }, () => Array(4).fill(0));
+  let n = 0, sansHeure = 0;
+  for (const l of V) {
+    if (!valide(l)) continue;
+    const d = new Date(l.ts);
+    if (l.heureLue === false || (d.getHours() === 0 && d.getMinutes() === 0 && d.getSeconds() === 0 && d.getMilliseconds() === 0)) { sansHeure += 1; continue; }
+    const j = (d.getDay() + 6) % 7; G[j][Math.floor(d.getHours() / 3)] += 1; M[j][Math.floor(d.getHours() / 6)] += 1; n += 1;
+  }
+  const C = M.flatMap((r, j) => r.map((v, k) => ({ j, k, v }))).sort((x, y) => y.v - x.v);
+  const fort = n >= MIN_PHRASE && C[0].v > C[1].v ? { jour: C[0].j, moment: MOMENTS[C[0].k], n: C[0].v } : null;
+  return { grille: G, n, sansHeure, max: Math.max(0, ...G.flat()), fort };
+}
+
+// ── HISTOGRAMMES : LE PRIX DE VENTE, LE DÉLAI DE VENTE ──────────────────────
+export const BORNES_PRIX = [0, 10, 20, 30, 40, 50, 75, 100, 150, 200, Infinity];
+export const BORNES_DELAI = [0, 1, 3, 7, 14, 30, 60, 90, Infinity];
+const classes = (B) => B.slice(0, -1).map((de, i) => ({ de, a: B[i + 1], n: 0 }));
+const ranger = (C, v) => { const k = C.findIndex((c) => v >= c.de && v < c.a); if (k >= 0) C[k].n += 1; return k; };
+const seulPlusFort = (C, n) => { const L = C.slice().sort((x, y) => y.n - x.n); return n >= MIN_PHRASE && L[0].n > (L[1] ? L[1].n : 0) ? L[0] : null; };
+const sansQueue = (C) => { let k = C.length; while (k > 1 && C[k - 1].n === 0) k -= 1; return C.slice(0, k); };
+export function prixClasses(V) {
+  if (!Array.isArray(V)) return null;
+  const C = classes(BORNES_PRIX); let n = 0, c = 0;
+  for (const l of V) { if (!valide(l) || Number(l.eur) < 0) continue; ranger(C, Number(l.eur)); n += 1; c += cents(l.eur); }
+  return { classes: sansQueue(C), n, moyen: n ? Math.round(c / n) : null, fort: seulPlusFort(C, n) };
+}
+export function delaisClasses(A) {
+  if (!Array.isArray(A)) return null;
+  const C = classes(BORNES_DELAI); let k = 0;
+  for (const a of A) { const e = Number(a.enLigne); if (a.enLigne == null || !Number.isFinite(e) || e <= 0 || a.ts < e) continue; ranger(C, (a.ts - e) / J); k += 1; }
+  const D = delaisPar(A, () => '');   // la règle de la médiane, telle quelle
+  return { classes: C, k, n: A.length, mediane: D && k >= MIN_PHRASE ? D.mediane : null };
+}
+
+// ── LES CLASSEMENTS (marque, taille, pays) : chaque article vendu dans UNE barre, « autres » ou « pas renseigné » ──────
+export function rangs(A, cle, max = 8) {
+  if (!Array.isArray(A)) return null;
+  const m = new Map(); let sans = 0;
+  for (const a of A) { const k = String(cle(a) || '').trim(); if (!k) { sans += 1; continue; } const g = m.get(k) || { k, n: 0, c: 0, lus: 0 }; g.n += 1; if (a.eur != null) { g.c += cents(a.eur); g.lus += 1; } m.set(k, g); }
+  const L = [...m.values()].sort((x, y) => y.n - x.n || y.c - x.c || (x.k < y.k ? -1 : 1));
+  const tete = L.slice(0, max), reste = L.slice(max);
+  return { L: tete, autres: reste.length ? { groupes: reste.length, n: reste.reduce((s, x) => s + x.n, 0) } : null, sans, n: A.length, fort: A.length - sans >= MIN_PHRASE && L.length && (L.length === 1 || L[0].n > L[1].n) ? L[0] : null };
+}
+// Les tailles en ordre de taille (36, 37, 37,5…) quand toutes se lisent comme des nombres, sinon XS → XXL, sinon par nombre de ventes.
+const LETTRES = ['XXXS', 'XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
+export function ordreTailles(L) {
+  const num = (k) => { const m = /^(?:EU\s*)?(\d{1,3}(?:[.,]\d)?)$/i.exec(String(k).trim()); return m ? Number(m[1].replace(',', '.')) : null; };
+  if (L.every((x) => num(x.k) != null)) return L.slice().sort((x, y) => num(x.k) - num(y.k));
+  const let_ = (k) => LETTRES.indexOf(String(k).trim().toUpperCase());
+  if (L.every((x) => let_(x.k) >= 0)) return L.slice().sort((x, y) => let_(x.k) - let_(y.k));
+  return L;
+}
+
+// ── CE QUE PORTE CHAQUE VENTE, DEPUIS LE DÉBUT ──────────────────────────────
+// Le relevé de Ventes ne garde que l'année en cours et l'année d'avant. La marque, la taille, le pays et la date de mise en ligne se
+// lisent donc sur les lignes VENDU elles-mêmes, par IDENTITÉ : SA transaction → SON annonce (`extras.txn[tx].item` → `extras.items`),
+// sinon la marque de SA transaction, sinon la ligne du relevé du MÊME n°. Une vente en lot (plusieurs lignes au relevé sous une
+// transaction) ne prend la marque d'aucune annonce : « pas renseignée ». Jamais un titre. Une ligne vendue = UN article ici.
+export function articlesDuVendu(V, A, extras, miseEnLigne = () => null) {
+  if (!Array.isArray(V)) return V;
+  const parId = new Map(); for (const a of A || []) { if (!a.id) continue; const k = a.plateforme + '|' + a.id; (parId.get(k) || parId.set(k, []).get(k)).push(a); }
+  const X = extras || {};
+  return V.filter(valide).map((l) => {
+    const tx = l.tx ? String(l.tx) : '', R = tx ? parId.get(l.plateforme + '|' + tx) || [] : [], lot = R.length > 1 || R.some((a) => a.lot);
+    const t = l.plateforme === 'Vinted' && tx && X.txn ? X.txn[tx] || null : null, it = !lot && t && t.item && X.items ? X.items[t.item] || null : null, a = !lot && R.length === 1 ? R[0] : null;
+    return { plateforme: l.plateforme, ts: Number(l.ts), eur: Number(l.eur), item: lot ? '' : (t && t.item ? String(t.item) : ''),
+      marque: String((it && it.brand) || (!lot && t && t.marque) || (a && a.marque) || '').trim(), taille: String((it && it.size) || (a && a.taille) || '').trim(),
+      pays: t && t.cc ? String(t.cc) : (a && a.pays) || '', enLigne: (it && miseEnLigne(it, X.dates || null)) || (a && a.enLigne) || null };
+  });
+}
+
+// ── LA CASCADE : PRIX DE VENTE − ACHAT − FRAIS = CE QU'IL RESTE ──────────────
+// Sur les seuls articles vendus au prix d'achat RELIÉ (`k` sur `n`, dit à l'écran). Les frais LUS sont retirés ; combien ne le sont
+// pas est nommé (`fraisInconnus`). Jamais les cotisations ni les autres dépenses : le mot « bénéfice » reste à sa règle.
+export function cascade(A) {
+  if (!Array.isArray(A)) return null;
+  const L = A.filter((a) => a.eur != null && a.achat != null);
+  let v = 0, h = 0, f = 0, sansFrais = 0;
+  for (const a of L) { v += cents(a.eur); h += cents(a.achat); if (a.frais == null) sansFrais += 1; else f += cents(a.frais); }
+  return { k: L.length, n: A.length, vente: v, achat: h, frais: f, fraisInconnus: sansFrais, reste: v - h - f, sur100: v > 0 ? Math.round(((v - h - f) / v) * 100) : null };
+}
+
+// ── L'ENTONNOIR : MISES EN LIGNE → EN FAVORI → VENDUES ───────────────────────
+// Les annonces Vinted LUES (`items` : { id, uid, favourites, createdTs }) ; vendue = l'annonce d'une vente (par SA transaction,
+// `a.item`), jamais un titre. La troisième marche = vendues PARMI celles mises en favori ; les vendues sans favori sont dites à part.
+export function entonnoir(items, A, b, ecarte = null) {
+  if (!items || typeof items !== 'object' || !Array.isArray(A)) return null;
+  const vendus = new Set(A.map((a) => a.item).filter(Boolean));
+  let enLigne = 0, favori = 0, vendues = 0, sansFavori = 0, pasLues = 0;
+  for (const it of Object.values(items)) {
+    if (!it || it.id == null || it.draft || (it.uid != null && ecarte && ecarte(String(it.uid)))) continue;
+    const t = Number(it.createdTs);
+    if (b && b.type !== 'tout' && !(Number.isFinite(t) && t >= b.de && t < b.a)) continue;
+    if (it.favourites == null || !Number.isFinite(Number(it.favourites))) { pasLues += 1; continue; }
+    enLigne += 1; const f = Number(it.favourites) > 0, v = vendus.has(String(it.id));
+    if (f) favori += 1; if (f && v) vendues += 1; if (!f && v) sansFavori += 1;
+  }
+  return { enLigne, favori, vendues, sansFavori, pasLues };
+}
+
+// Une échelle ronde : [0, pas, 2 pas…] jusqu'au-dessus du max, 3 à 5 traits.
+export function gradues(max) {
+  if (!(max > 0)) return [0, 1];
+  const e = 10 ** Math.floor(Math.log10(max / 4)); const p = [1, 2, 2.5, 5, 10].map((x) => x * e).find((x) => x * 4 >= max) || e * 10;
+  const out = []; for (let v = 0; v < max + p * 0.999; v += p) out.push(Math.round(v * 100) / 100); return out;
+}

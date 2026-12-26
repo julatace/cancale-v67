@@ -10912,6 +10912,7 @@ function vrmVerifVisible(sel) {
     const o = offreE();
     if (verrou9(k)) { ongletListe = 'accueil'; return accueilHtml(e); }   // l'offre a changé pendant que la page était ouverte : jamais un chiffre
     if (GESTION9.includes(k) && !(o && (o.etat === 'libre' || o.etat === 'lu'))) return `<div class="val gris" role="status">— ${esc(TU('of_pas_su'))}</div>`;
+    const VG = globalThis.VRM_GESTION; if (VG && VG.a(k)) return VG.page(k, outilsGestion9());   // (26 déc., ro-gestion) Comptabilité, Statistiques, Stock : vrm-gestion.js
     if (k === 'statistiques') { lireChiffres9(); return P.statistiques({ b: chiffres9 === undefined ? undefined : chiffres9 && chiffres9.benefice ? chiffres9.benefice : null }); }
     if (k === 'comptabilite') {
       if (Date.now() - compta9At > 60000) { compta9At = Date.now(); try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'comptaChiffres' }, (r) => { void chrome.runtime.lastError; compta9 = r && r.ok ? r.compta || null : null; if (ongletListe === 'comptabilite') rendre(); }); } catch (_) { compta9 = null; } }
@@ -10938,7 +10939,11 @@ function vrmVerifVisible(sel) {
     if (Date.now() - mails9At > 120000) { mails9At = Date.now(); try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'mailsAdresse' }, (r) => { void chrome.runtime.lastError; mails9V = r && r.ok ? r : false; if (ongletListe === 'moncompte') rendre(); }); } catch (_) { mails9V = false; } }
     return mails9V;
   }
+  // Ce que les pages « Gestion » demandent au panneau : se redessiner (si la page est encore là), le fond, le dressing déjà lu.
+  const outilsGestion9 = () => ({ rendre: () => { if (GESTION9.includes(ongletListe)) rendre(); }, stock: stockCalc9, listes: () => listes, compte: () => (listes && listes.compte ? listes.compte.id : ''),
+    demander: (m, cb) => { try { chrome.runtime.sendMessage({ from: 'vrm-badge', ...m }, (r) => { void chrome.runtime.lastError; cb(r || null); }); } catch (_) { cb(null); } } });
   function brancherPages9(R) {
+    if (globalThis.VRM_GESTION) globalThis.VRM_GESTION.brancher(R);
     if (!of8Ouverte) R.querySelectorAll('[data-ab9]').forEach((x) => brancherOffres8(x));
     const s = (q, f) => { const b = R.querySelector(q); if (b) b.addEventListener('click', f); };
     R.querySelectorAll('[data-pg9-mois]').forEach((b) => b.addEventListener('click', () => { comptaMois9 = b.getAttribute('data-pg9-mois'); rendre(); }));
