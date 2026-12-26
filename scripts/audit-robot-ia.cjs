@@ -210,7 +210,7 @@ async function verifier(racine, { bavard = true } = {}) {
   const mh = PB.hausseProchaines({}, g1, N0);
   dit(PB.prixDepartSuggere(mh, { marque: 'Nike', famille: 'chaussures' }) === 10 && PB.prixDepartSuggere(mh, { marque: 'Adidas', famille: 'chaussures' }) === 0, '`prixDepartSuggere` : +10 % pour une NOUVELLE annonce Nike chaussures, rien ailleurs');
   dit(Object.keys(mh).join(',') === 'prixDepart', 'le geste n’écrit QUE le réglage des prochaines (aucune annonce en ligne touchée)', Object.keys(mh).join(','));
-  dit(JR.choisirConseil({ donnees: { prixBas: g1 }, memoire: c1.memoire, maintenant: MAINT + 3600e3 }).conseil.id === 'colis-demain', 'prix trop bas compte dans le conseil du jour (un seul par jour)');
+  dit(JR.choisirConseil({ donnees: { ...D0, prixBas: g1 }, memoire: c1.memoire, maintenant: MAINT + 3600e3 }).conseil.id === 'colis-demain', 'prix trop bas compte dans le conseil du jour (un seul par jour)');
 
   // ── G. LE BILAN DU LUNDI (passage des chiffres ; l'égalité avec l'e-mail : audit-ma-semaine) ─────────────────────
   const LUN = Date.parse('2026-12-21T09:00:00Z');
@@ -249,7 +249,7 @@ const MUTATIONS = [
   ['liste noire ignorée', 'src/robot/conseils/jour.js', "if (!c || !c.id || LISTE_NOIRE.includes(c.id) || barre(m, c.id, maintenant)) continue;", "if (!c || !c.id || barre(m, c.id, maintenant)) continue;"],
   ['« Ne plus me le dire » oublié', 'src/robot/conseils/jour.js', "if (e.etat === 'jamais') return true;", "if (e.etat === 'jamais') return t - Number(e.at || 0) < 30 * J;"],
   ['« Plus tard » d’un jour', 'src/robot/conseils/jour.js', 'export const PLUS_TARD_JOURS = 7;', 'export const PLUS_TARD_JOURS = 1;'],
-  ['estimée comptée', 'src/robot/conseils/jour.js', "c && !c.estimee && String(c.jour", "c && String(c.jour"],
+  ["estimée comptée", "src/robot/conseils/jour.js", "!c.estimee && String(c.jour", "String(c.jour"],
   ['publication périmée crue', 'src/robot/conseils/jour.js', "const frais = (p, ms, t) => !!p && typeof p === 'object' && Number.isFinite(Number(p.at)) && t - Number(p.at) < ms && t - Number(p.at) > -ms;", "const frais = (p) => !!p && typeof p === 'object';"],
   ['mémoire pas lue = vide', 'src/robot/conseils/jour.js', 'if (memoire === undefined) return { conseil: null, memoire };', ''],
   ['autre conseil du guide ignoré', 'src/robot/conseils/jour.js', '  if (autreDitAujourdhui) return { conseil: null, memoire: m };', ''],
