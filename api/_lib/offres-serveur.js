@@ -355,6 +355,22 @@ export async function essaiVintedAilleurs(compte, owner) {
   } catch (_) { return undefined; }
 }
 
+// (26 déc., relecture des accès) Un compte Vinted relié APRÈS le début de l'essai n'était noté nulle part. Au premier vrai geste
+// pendant l'essai, SON compte Vinted (la base dit qu'il est à lui, jamais sur la foi de la demande) est noté une fois. Raté ⇒ le
+// geste part quand même : on renote au suivant.
+const _essaisNotes = new Set();
+export async function noterEssaiVinted(compte, owner) {
+  const S = service(), k = owner + ':' + compte;
+  if (!S || !uidValide(compte) || !owner || _essaisNotes.has(k)) return false;
+  try {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/essais_gratuits?on_conflict=cle`, { method: 'POST',
+      headers: { ...sbCle(S), 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates,return=minimal' },
+      body: JSON.stringify([{ cle: 'vinted:' + String(compte), owner, cree: new Date().toISOString() }]) });
+    if (r.ok) { if (_essaisNotes.size > 5000) _essaisNotes.clear(); _essaisNotes.add(k); }
+    return r.ok;
+  } catch (_) { return false; }
+}
+
 // ── LA PORTE DES GESTES : POST /api/compte?mode=permis { sorte, site, cle?, verifier? } ─────────────────────────
 // L'extension la demande AVANT chaque geste chez un site (republier, message à un favori, relier un achat, offre,
 // baisse, bordereau, clic) — et l'app avant un geste qu'elle commande. Le serveur décide (plan lu ici, quota décompté
@@ -393,6 +409,7 @@ export async function decisionServeur(owner, acc, sorte, site, { cle = null, ver
         const ailleurs = await essaiVintedAilleurs(compte, owner);
         if (ailleurs === undefined && acc.obligatoire === true && sorte !== 'bordereau') return { ok: false, status: 503, plan: p.plan, raison: 'pas-su', message: PHRASES.pasSu };
         if (ailleurs === true) { planGeste = horsEssai; regle = regleVentes({ plan: horsEssai }); }
+        else if (ailleurs === false && !verifier && !acc.voirComme && String(chez || '') === String(owner)) await noterEssaiVinted(compte, owner);
       }
     }
   }

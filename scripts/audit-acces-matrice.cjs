@@ -78,7 +78,7 @@ const rep = (corps, status = 200) => new Response(typeof corps === 'string' ? co
 // Le monde du banc, complété : l'accès de la base (006 + 068), l'essai sans carte, les places, les quotas, les prix.
 function monde() {
   const m = B.monde(), base = m.fetch;
-  Object.assign(m, { essais: {}, quotas: {}, ligneKO: new Set(), monteeKO: false, moteur: [] });
+  Object.assign(m, { vinted: [], essais: {}, quotas: {}, ligneKO: new Set(), monteeKO: false, moteur: [] });
   const acces = (id) => {
     if (id === B.PROP) return true;
     const a = m.abos[id], e = m.essais[id];
@@ -96,6 +96,9 @@ function monde() {
     if (u.includes('/rpc/vrm_compte_offre_prendre')) return rep(1);
     if (u.includes('/rpc/vrm_quota_prendre')) { const c = corps(), k = [c.p_owner, c.p_action, c.p_periode].join('|'); const n = m.quotas[k] || 0; if (n >= c.p_plafond) return rep(-1); m.quotas[k] = n + 1; return rep(n + 1); }
     if (u.includes('/rpc/vrm_ecritures_prendre')) return rep(1);
+    { const v = /vinted_accounts\?vinted_user_id=eq\.(\d+)/.exec(u); if (v && meth === 'GET') return rep(m.vinted.filter((x) => x.vinted_user_id === v[1])); }
+    if (u.includes('/rest/v1/essais_gratuits') && meth === 'POST') { for (const l of [].concat(corps())) if (!m.essais[l.cle]) m.essais[l.cle] = l; return rep('', 201); }
+    { const g = /essais_gratuits\?cle=eq\.([\w:-]+)/.exec(u); if (g) return rep(m.essais[g[1]] ? [{ owner: m.essais[g[1]].owner }] : []); }
     if (u.includes('/rest/v1/essais_sans_carte')) return rep(m.essais[owner] ? [m.essais[owner]] : []);
     if (u.includes('/rest/v1/abonnements') && meth === 'GET' && (m.ligneKO.has(owner) || (qui && m.ligneKO.has(qui.id)))) return rep('<html>522</html>', 522);
     if (u.startsWith('https://api.stripe.com/v1/prices?')) { const k = (/lookup_keys\[\]=([a-z_]+)/.exec(u) || [])[1]; const p = Object.keys(CLES).find((x) => CLES[x] === k); return rep({ data: p ? [prix(p)] : [] }); }
@@ -294,6 +297,18 @@ const importer = (f) => import('file://' + path.join(RACINE, f));
     let n = 0; for (let k = 0; k < 7; k++) if (await demande(g1, 'republier', 'vinted')) n++;
     dit(n === 5 && !(await demande(g2, 'republier', 'vinted')), 'T9 Gratuit : 5 republications par mois, et un autre compte VRM ne remet pas le compteur du même compte Vinted à zéro', String(n));
   }
+  { // T11 (26 déc.) : un compte Vinted relié APRÈS le début de l'essai compte aussi : délié puis relié à un autre compte VRM, l'essai ne
+    // recommence pas pour lui. Une simple vérification ne note rien ; le premier compte garde son essai.
+    const a = client(m, null), b = client(m, null); b.compte = a.compte;
+    m.essais[a.id] = essai('extension', 'vinted'); m.essais[b.id] = essai('extension', 'vinted');
+    m.vinted.push({ owner: a.id, vinted_user_id: a.compte, login: 'compte_essai' });
+    await appel({ method: 'POST', mode: 'permis', headers: H(a), corps: { sorte: 'auto', site: 'vinted', compte: a.compte, verifier: true } });
+    const rienNote = !m.essais['vinted:' + a.compte];
+    const un = await demande(a, 'auto', 'vinted'), encore = await demande(a, 'auto', 'vinted');
+    m.vinted.splice(m.vinted.findIndex((x) => x.vinted_user_id === a.compte), 1);   // délié
+    m.vinted.push({ owner: b.id, vinted_user_id: b.compte, login: 'compte_essai' });
+    dit(rienNote && un && encore && !(await demande(b, 'auto', 'vinted')), 'T11 l’essai ne recommence pas pour un compte Vinted délié puis relié ailleurs', JSON.stringify({ rienNote, un, encore, note: m.essais['vinted:' + a.compte] }));
+  }
   { // T10 : un site ou un plan envoyé par le navigateur ne décide de rien.
     const g = client(m, null);
     const r = await appel({ method: 'POST', mode: 'permis', headers: H(g), corps: { sorte: 'auto', site: 'vinted', compte: g.compte, plan: 'illimite', proprietaire: true, plateforme: 'ebay' } });
@@ -320,6 +335,7 @@ function muter() {
     ['un moteur eBay de fond ignore l’offre', 'api/_lib/plan-vendeur.js', rem('return !r || !r.plan ? true : decisionEbayPlan(r, action).ok;', 'return true;')],
     ['les automatismes eBay ouverts à 9,99 €', R, rem("if (r.plan === PLAN_EXTENSION && ACTIONS_EBAY_AUTOMATISMES.includes(String(action || '')))", 'if (false)')],
     ['l’IA en ligne pendant un impayé', R, rem("return String(statut || '') === 'active' && Number.isFinite(f)", 'return Number.isFinite(f)')],
+    ['le compte Vinted relié pendant l’essai n’est plus noté', O, rem('await noterEssaiVinted(compte, owner);', '{}')],
     ['le quota ne suit plus le compte Vinted', O, rem('const ownerV = vintedDit ? ownerCompteVinted(compte) : null;', 'const ownerV = null;')],
   ]);
   if (restees.length) { console.log('❌ mutations restées vertes : ' + restees.join(' ; ')); process.exit(1); }
