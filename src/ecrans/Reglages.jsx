@@ -206,7 +206,7 @@ import { SUGG_CLE, suggestionsAllumees, poserSuggestions } from '../messages/sug
 import { contexteOnglets } from '../ongletsChoix.js';
 import { sitesNiveau1 } from '../navigation/espaces.js';
 import { ORDRE_V4, VALEUR_V4, APERCU_V4, ACCUEIL_LIGNES, SOUS_PAGES_V4, APRES_PANNEAU_V4, PARENT_V4, NOMS_V4, dispositionV4, groupesSousPageV4 } from '../parametres/categoriesV4.js';
-import { Etats, CarteCategorie } from '../parametres/Apercu.jsx';   // (26 déc.) la page d'accueil de Paramètres
+import { Etats, CarteCategorie, BoutonAide } from '../parametres/Apercu.jsx';   // (26 déc.) la page d'accueil de Paramètres
 import '../natif/parametres-refaits.css';   // (10 déc., budget de vitesse) hors du démarrage
 import '../natif/v4-parametres.css';
 import { Puce } from '../natif/Puce.jsx';   // (11 déc., intégration) la période du journal : une puce native   // (9 déc., maquettes v4 25–45 validées) le dessin des Paramètres au téléphone et à l'ordinateur
@@ -3821,7 +3821,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   );
   // Le « ? » n'existe que là où il y a quelque chose à lire.
   const boutonAide = (items) => (items.some((it) => it && typeof it.desc === 'string' && it.desc)
-    ? <button type="button" className="pr-aide" data-pr-aide="" data-pr-mot={tr('natif.pourquoi')} aria-pressed={aideOn} aria-label={tr('pr.aide')} title={tr('pr.aide')} onClick={() => setAideOn((v) => !v)}>?</button> : null);
+    ? <BoutonAide ouvert={aideOn} nom={tr('pr.aide')} mot={tr('natif.pourquoi')} onClick={() => setAideOn((v) => !v)}/> : null);
   const panneauxRendus = panneaux.map(it=>(it.paresseux && (!ouvert || ouvert.id!==it.id)) ? null : <div key={it.id} hidden={!(ouvert && ouvert.id===it.id) && !(it.id === 'push' && pushDansPage)} data-sous-ecran={it.id} data-pm4-dans-page={it.id === 'push' && pushDansPage ? '' : undefined} className={it.titreInterne?'vrm-set-sans-titre':undefined}>
         {contenuPanneau(it,false)}
         {APRES_PANNEAU_V4[it.id] ? groupesV4([{ id: `v4-apres-${it.id}`, titreCle: null, items: APRES_PANNEAU_V4[it.id].map((id) => itemsV4.get(id)).filter(Boolean) }].filter((g) => g.items.length)) : null}

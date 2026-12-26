@@ -33,3 +33,8 @@ export function CarteCategorie({ id, nom, icone, valeur, chevron, onOuvrir, chil
     </section>
   );
 }
+
+// Le « ? » d'une page : un toucher montre toutes ses phrases, un autre les range (au téléphone il s'écrit « Pourquoi ? », en bas).
+export function BoutonAide({ ouvert, nom, mot, onClick }) {
+  return <button type="button" className="pr-aide" data-pr-aide="" data-pr-mot={mot} aria-pressed={ouvert} aria-label={nom} title={nom} onClick={onClick}>?</button>;
+}
