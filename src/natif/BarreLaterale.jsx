@@ -32,7 +32,7 @@ import { MQ_ORDINATEUR } from '../coque.js';
     // d'ordinateur) ne recevait jamais cette feuille ; un iPhone couché (coque téléphone) la téléchargeait.
     const mq = window.matchMedia(MQ_ORDINATEUR);
     let fait = false;
-    const charger = () => { if (fait || !mq.matches) return; fait = true; import('./v4-ordinateur.css').then(() => import('./refonte-ordi.css')).catch(() => { fait = false; }); };
+    const charger = () => { if (fait || !mq.matches) return; fait = true; import('./v4-ordinateur.css').then(() => import('./refonte-ordi.css')).then(() => import('./refonte-achats.css')).catch(() => { fait = false; }); };
     charger();
     if (!fait) { if (mq.addEventListener) mq.addEventListener('change', charger); else if (mq.addListener) mq.addListener(charger); }
   } catch (_) {}
