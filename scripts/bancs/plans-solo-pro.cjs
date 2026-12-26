@@ -107,12 +107,12 @@ async function ouvrir(nav, { abo, tab = 'ventes', largeur = 1512, sombre = false
     const u = r.request().url(), m = r.request().method();
     if (/mode=abonnement/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(etat.abo) });
     if (/mode=compte-vendeur/.test(u)) {
-      const c = JSON.parse(r.request().postData() || '{}'); appels.push({ mode: 'compte-vendeur', m, plateforme: c.plateforme });
+      const c = JSON.parse(r.request().postData() || '{}'); { const ap = require('./_apercu-plan.cjs').reponseApercu(c, etat.abo.plan); if (ap) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ap) }); } appels.push({ mode: 'compte-vendeur', m, plateforme: c.plateforme });
       const pf = PF(String(c.plateforme));
       etat.abo = { ...etat.abo, plateformeSolo: pf };
       return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, plateformeSolo: pf }) });
     }
-    if (/mode=changer-plan/.test(u)) { appels.push({ mode: 'changer-plan', m }); return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"plan":"pro"}' }); }
+    if (/mode=changer-plan/.test(u)) { const ap = require('./_apercu-plan.cjs').reponseApercu(JSON.parse(r.request().postData() || '{}'), etat.abo.plan); if (ap) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ap) }); appels.push({ mode: 'changer-plan', m }); return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"plan":"pro"}' }); }
     if (/mode=factures/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"carte":null,"factures":[]}' });
     if (/mode=parrainage/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"installe":true,"ouvert":false}' });
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });

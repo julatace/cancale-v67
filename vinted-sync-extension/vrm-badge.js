@@ -1618,6 +1618,56 @@ function vrmVerifVisible(sel) {
   [data-offres-vtools].of8 .of8-plc p { margin: 0 0 8px; }
   [data-offres-vtools].of8 .of8-plc .outils { display: flex; flex-wrap: wrap; gap: 8px; }
   [data-offres-vtools].of8 .of8-plc .vu-btn { min-height: 44px; }
+  /* ══ (26 déc.) L'ÉCRAN DES OFFRES, LE MÊME DESSIN QUE L'APP (src/abonnement/cartesOffres.css) : noir, fin, carré ; le bleu-vert ne dit que
+     la carte choisie, survolée ou au focus. ══ */
+  .of8-voile .vt6-f { width: min(1080px, 100%); container: of8 / inline-size; }
+  .carte [data-offres-vtools].vt6.of8 { --vf-fond: #0B0B0D; --vf-carte: #0B0B0D; --vf-filet: #27272B; --vf-encre: #F5F5F7; --vf-gris: #9A9AA2; --vf-vert: #5EC8CF; --vf-vert-doux: rgb(94 200 207 / .09); --vf-bord: #3A3A40; padding: 22px 24px 28px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--vf-filet); }
+  [data-offres-vtools].of8 .of8-titre { display: block; font-size: 30px; line-height: 36px; }
+  [data-offres-vtools].of8 .of8-titre b { font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -.035em; } [data-offres-vtools].of8 .of8-titre em { font: italic 400 31px/36px "Iowan Old Style", Palatino, Georgia, serif; letter-spacing: -.02em; color: var(--vf-gris); }
+  [data-offres-vtools].of8 .of8-sujet { margin: 0; font-size: 21px; line-height: 28px; font-weight: 650; letter-spacing: -.015em; color: var(--vf-encre); text-wrap: balance; }
+  [data-offres-vtools].of8 .of8-seg { grid-template-columns: auto auto; width: fit-content; margin: 16px 0 0; border-radius: 10px; background: #161618; } [data-offres-vtools].of8 .of8-seg button { display: flex; align-items: center; justify-content: center; white-space: nowrap; padding: 0 16px; border-radius: 7px; min-height: 44px; } [data-offres-vtools].of8 .of8-seg i { font-style: normal; font-size: 13px; color: var(--vf-vert); margin-left: 6px; }
+  [data-offres-vtools].of8 .of8-l { grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: 26px; }
+  [data-offres-vtools].of8 .of8-o { position: relative; display: grid; align-content: start; padding: 22px 18px 18px; border-radius: 10px; background: #111113; box-shadow: inset 0 0 0 1px var(--vf-filet); cursor: pointer; transition: box-shadow 150ms ease-out, background-color 150ms ease-out; }
+  [data-offres-vtools].of8 .of8-o.of8-actuelle { box-shadow: inset 0 0 0 1px var(--vf-filet); }
+  [data-offres-vtools].of8 .of8-o.of8-choisie { box-shadow: inset 0 0 0 2px var(--vf-vert); background: linear-gradient(180deg, rgb(94 200 207 / .07), transparent 46%) #111113; }
+  [data-offres-vtools].of8 .of8-mention { position: absolute; top: 0; left: 17px; transform: translateY(-50%); padding: 5px 9px; border-radius: 7px; border: 1px solid var(--vf-bord); background: #111113; font-size: 12.5px; line-height: 14px; font-weight: 600; color: var(--vf-encre); }
+  [data-offres-vtools].of8 .of8-choisie .of8-mention { background: var(--vf-vert); border-color: var(--vf-vert); color: #08181A; }
+  [data-offres-vtools].of8 .of8-oh { min-height: 26px; justify-content: space-between; } [data-offres-vtools].of8 .of8-nom { font-size: 18px; line-height: 24px; font-weight: 650; color: var(--vf-encre); }
+  [data-offres-vtools].of8 .of8-rond { all: unset; box-sizing: border-box; position: relative; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--vf-bord); cursor: pointer; } [data-offres-vtools].of8 .of8-rond::before { content: ""; position: absolute; inset: -13px; }
+  [data-offres-vtools].of8 .of8-choisie .of8-rond { border-color: var(--vf-vert); background: radial-gradient(circle, var(--vf-vert) 0 5.5px, transparent 6px); } [data-offres-vtools].of8 .of8-rond:focus-visible { outline: 2px solid var(--vf-vert); outline-offset: 3px; }
+  [data-offres-vtools].of8 .of8-pour { margin: 2px 0 0; font-size: 14px; line-height: 20px; color: var(--vf-gris); }
+  [data-offres-vtools].of8 .of8-px { margin: 12px 0 0; font-size: 15px; line-height: 40px; color: var(--vf-gris); white-space: nowrap; } [data-offres-vtools].of8 .of8-px b { font-size: 36px; font-weight: 700; letter-spacing: -.045em; color: var(--vf-encre); font-variant-numeric: tabular-nums; }
+  [data-offres-vtools].of8 .of8-ve { margin: 6px 0 0; padding-bottom: 14px; border-bottom: 1px solid var(--vf-filet); font-size: 14px; line-height: 20px; color: var(--vf-gris); } [data-offres-vtools].of8 .of8-ve b { font-weight: 600; color: var(--vf-encre); }
+  [data-offres-vtools].of8 .of8-li { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 9px; align-content: start; }
+  [data-offres-vtools].of8 .of8-li li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 9px; font-size: 14px; line-height: 19px; color: #C9C9CF; } [data-offres-vtools].of8 .of8-li b { font-weight: 650; color: var(--vf-encre); }
+  [data-offres-vtools].of8 .of8-li svg { margin-top: 1px; color: var(--vf-encre); } [data-offres-vtools].of8 .of8-choisie .of8-li .vt6-coche { color: var(--vf-vert); } [data-offres-vtools].of8 .of8-li li[data-ok="non"], [data-offres-vtools].of8 .of8-li li[data-ok="non"] :is(svg, b) { color: #83838B; font-weight: 400; }
+  [data-offres-vtools].of8 .of8-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  [data-offres-vtools].of8 .of8-g { margin-top: 18px; align-self: end; }
+  [data-offres-vtools].of8 .of8-b, [data-offres-vtools].of8 .of8-g .of8-b { box-sizing: border-box; display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--vf-bord); background: transparent; color: var(--vf-encre); font: 600 15px/20px -apple-system, Inter, system-ui, sans-serif; cursor: pointer; } [data-offres-vtools].of8 .of8-g .of8-b { width: 100%; }
+  [data-offres-vtools].of8 .of8-g span.of8-b { cursor: default; color: var(--vf-gris); border-color: var(--vf-filet); }
+  [data-offres-vtools].of8 .of8-choisie .of8-g button.of8-b { background: var(--vf-vert); border-color: var(--vf-vert); color: #08181A; } [data-offres-vtools].of8 .of8-b:focus-visible { outline: 2px solid var(--vf-encre); outline-offset: 3px; }
+  @media (hover: hover) { [data-offres-vtools].of8 .of8-l:hover .of8-choisie:not(:hover) { box-shadow: inset 0 0 0 1px var(--vf-filet); background: #111113; } [data-offres-vtools].of8 .of8-o:hover { box-shadow: inset 0 0 0 2px var(--vf-vert); } [data-offres-vtools].of8 .of8-o:hover .of8-g button.of8-b { background: var(--vf-vert); border-color: var(--vf-vert); color: #08181A; } [data-offres-vtools].of8 .of8-l:hover .of8-choisie:not(:hover) .of8-g button.of8-b { background: transparent; border-color: var(--vf-bord); color: var(--vf-encre); } }
+  [data-offres-vtools].of8 .vt6-cta { border-radius: 8px; background: var(--vf-vert); color: #08181A; box-shadow: none; }
+  [data-offres-vtools].of8 .of8-payer { display: grid; gap: 10px; margin-top: 18px; padding: 18px; border: 1px solid rgb(94 200 207 / .42); border-radius: 10px; background: #111113; scroll-margin: 20px; } [data-offres-vtools].of8 .of8-payer h3 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 650; color: var(--vf-encre); } [data-offres-vtools].of8 .of8-du { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; color: var(--vf-encre); } [data-offres-vtools].of8 .of8-essai { margin: 0; color: var(--vf-encre); }
+  [data-offres-vtools].of8 .of8-gr { margin-top: 14px; padding: 14px 18px; border: 1px solid var(--vf-filet); border-radius: 10px; font-size: 14px; line-height: 21px; color: var(--vf-gris); } [data-offres-vtools].of8 .of8-gr p { margin: 0; } [data-offres-vtools].of8 .of8-gr b { font-weight: 600; color: var(--vf-encre); }
+  [data-offres-vtools].of8 .of8-notes { display: grid; gap: 3px; margin: 18px 0 0; font-size: 13.5px; line-height: 19px; text-align: center; color: var(--vf-gris); text-wrap: balance; } [data-offres-vtools].of8 .of8-tva { margin: 8px 0 0; font-size: 13px; line-height: 18px; text-align: center; color: var(--vf-gris); }
+  [data-offres-vtools].of8 .of8-cp { margin-top: 18px; display: grid; gap: 12px; } [data-offres-vtools].of8 .of8-pl8 { margin: 0; border-radius: 10px; background: #111113; }
+  @container of8 (min-width: 800px) {
+    [data-offres-vtools].of8:not([data-avec-tuto]) .of8-tete .vt6-t { text-align: center; padding-left: 36px; } [data-offres-vtools].of8:not([data-avec-tuto]) .of8-seg { margin-inline: auto; } [data-offres-vtools].of8 .of8-titre, [data-offres-vtools].of8 .of8-titre b { font-size: 40px; line-height: 48px; } [data-offres-vtools].of8 .of8-titre em { font-size: 42px; line-height: 48px; }
+    [data-offres-vtools].of8:not([data-avec-tuto]) .of8-l { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } [data-offres-vtools].of8:not([data-avec-tuto]) .of8-o { grid-template-rows: subgrid; grid-row: span 6; row-gap: 0; }
+    [data-offres-vtools].of8 .of8-cp { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
+    [data-offres-vtools].of8 .of8-deux { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 24px; margin-top: 14px; } [data-offres-vtools].of8 .of8-deux:has(> .of8-tuto[hidden]) { grid-template-columns: minmax(0, 1fr); }
+    [data-offres-vtools].of8 .of8-deux .of8-seg { margin-top: 0; }
+  }
+  /* Le tuto : à gauche, la hauteur des offres ; sous 800 px de panneau, au-dessus et compact. */
+  [data-offres-vtools].of8 .of8-tuto { min-height: 0; height: 100%; max-height: 640px; border-radius: 10px; overflow: hidden; border: 1px solid var(--vf-filet); background: #0B0B0D; } [data-offres-vtools].of8 .of8-tuto[hidden] { display: none; }
+  @container of8 (max-width: 799px) { [data-offres-vtools].of8 .of8-tuto { height: 210px; margin-top: 12px; } }
+  /* Avec un sujet : trois rangées ; seule la choisie est dépliée, son bouton juste sous son prix au téléphone. */
+  [data-offres-vtools].of8[data-avec-tuto] .of8-l { gap: 10px; margin-top: 14px; } [data-offres-vtools].of8[data-avec-tuto] .of8-o { grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 10px 14px; } [data-offres-vtools].of8[data-avec-tuto] .of8-oh { grid-column: 1; grid-row: 1; justify-content: flex-end; flex-direction: row-reverse; min-height: 34px; }
+  [data-offres-vtools].of8[data-avec-tuto] .of8-px { grid-column: 2; grid-row: 1; margin: 0; line-height: 34px; font-size: 13px; } [data-offres-vtools].of8[data-avec-tuto] .of8-px b { font-size: 22px; letter-spacing: -.03em; } [data-offres-vtools].of8[data-avec-tuto] :is(.of8-pour, .of8-ve) { display: none; } [data-offres-vtools].of8[data-avec-tuto] :is(.of8-li, .of8-g) { grid-column: 1 / -1; }
+  [data-offres-vtools].of8[data-avec-tuto] .of8-o:not(.of8-choisie) :is(.of8-li, .of8-g) { display: none; } [data-offres-vtools].of8[data-avec-tuto] .of8-mention { position: static; transform: none; grid-column: 1 / -1; width: fit-content; display: none; } [data-offres-vtools].of8[data-avec-tuto] .of8-li { margin-top: 8px; gap: 7px; } [data-offres-vtools].of8[data-avec-tuto] .of8-g { margin-top: 12px; }
+  @container of8 (max-width: 799px) { [data-offres-vtools].of8[data-avec-tuto] .of8-g { grid-row: 2; margin-top: 6px; } }
+  @media (max-width: 480px) { .carte [data-offres-vtools].vt6.of8 { padding: 14px 14px 20px; } .of8-voile { padding: 8px !important; } }
   /* 5.800.0 (abonnementpanneau) : Mon abonnement, mes factures, mes comptes — les mêmes tuiles que les places. */
   [data-offres-vtools].of8 .of8-plr .outils { display: flex; flex-wrap: wrap; gap: 4px 12px; }
   [data-offres-vtools].of8 .of8-pl8 .vu-lien { display: inline-flex; align-items: center; min-height: 44px; }
@@ -8100,7 +8150,7 @@ function vrmVerifVisible(sel) {
     const v = bmVal(s), out = Object.assign({}, v, { actif });
     const lig = (t) => String(t == null ? '' : t).split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 5);
     if (Array.isArray(v.textes) === false && typeof v.textes === 'string') out.textes = lig(v.textes);
-    if (s === 'stockAuto' && v.stockTexte != null) { const st = {}; for (const l of String(v.stockTexte).split('\n')) { const m = /^\s*([A-Za-z]{0,3}\s*\d{1,6})\s*[=:]\s*(\d{1,2})\s*$/.exec(l); if (m) st[m[1]] = Number(m[2]); } out.stock = st; delete out.stockTexte; }
+    if (s === 'stockAuto' && v.stockTexte != null) { const st = {}; for (const l of String(v.stockTexte).split('\n')) { const m = /^\s*(A:\d{4,15}|[A-Za-z]{0,3}\s*\d{1,6})\s*[=:]\s*(\d{1,2})\s*$/.exec(l); if (m) st[m[1]] = Number(m[2]); } out.stock = st; delete out.stockTexte; }
     if (s === 'cycle') {
       if (v.etapesTexte != null) { out.etapes = String(v.etapesTexte).split('\n').map((l) => /^\s*(\d{1,2})\s*j?\s*(republier|baisse)\s*(\d{1,2})?/i.exec(l)).filter(Boolean).map((m) => m[2].toLowerCase() === 'republier' ? { apres: Number(m[1]), action: 'republier' } : { apres: Number(m[1]), action: 'baisse', pct: Number(m[3]) }); delete out.etapesTexte; }
       const r = Object.assign({}, (bmLu('cycle') || {}).rythme || {}, v.rythme || {});
@@ -10086,8 +10136,8 @@ function vrmVerifVisible(sel) {
     extension: { cible: 'extension', ic: 'etoile', b: ['up_b_repub', 'up_b_fav', 'up_b_comptes5'] },
     kops: { cible: 'pro', ic: 'kops', b: ['up_b_kops', 'up_b_num', 'up_b_compta'], sous: 'up_b_kops' },
     filigrane: { cible: 'pro', ic: 'num', b: ['up_b_num', 'up_b_kops', 'up_b_compta'], sous: 'up_b_num' },
-    tout: { cible: 'pro', ic: 'etoile', b: ['up_b_sites', 'up_b_kops', 'up_b_illimite'] },
-    site: { cible: 'pro', ic: 'sites', b: ['up_b_sites', 'up_b_kops', 'up_b_illimite'] },
+    tout: { cible: 'pro', ic: 'etoile', b: ['up_b_compta', 'up_b_kops', 'up_b_illimite'] },
+    site: { cible: 'illimite', ic: 'sites', b: ['up_b_sites', 'up_b_compta', 'up_b_illimite'] },
   };
   const ICO_UP6 = {
     repub: '<path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7"/>',
@@ -10111,7 +10161,7 @@ function vrmVerifVisible(sel) {
     return `<section class="vt6" data-offres-vtools data-upsell="${raison}" data-upsell-cible="${u.cible}"${opts.attrs || ''}>
       <div class="vt6-h">${icoUp6(u.ic)}<div class="vt6-t">${opts.titre ? `<p class="vt6-r">${esc(opts.titre)}</p>` : ''}<p class="vt6-n"><b>${esc(nom)}</b>${prixUp6(u.cible) ? `<span data-upsell-prix>${esc(prixUp6(u.cible))}</span>` : ''}</p></div>${opts.fermer ? `<button type="button" class="vt6-x" data-upsell-fermer aria-label="${esc(TU('up_fermer'))}">×</button>` : ''}</div>
       <ul class="vt6-b">${u.b.map((k) => `<li>${COCHE6}<span>${esc(TU(k))}</span></li>`).join('')}</ul>
-      <a class="vt6-cta" data-vf-plein href="${OFFRE_TARIFS}" target="_blank" rel="noopener" data-offre-passer="${u.cible}">${esc(TU(u.cible === 'pro' ? 'of_passer_pro' : 'of_passer_ext'))}</a>
+      <a class="vt6-cta" data-vf-plein href="${OFFRE_TARIFS}" target="_blank" rel="noopener" data-offre-passer="${u.cible}">${esc(TU('of8_passer', { nom: TU(NOM_OFFRE[u.cible]) }))}</a>
       <p class="vt6-p">${opts.petit ? `<span data-upsell-petit>${esc(opts.petit)}</span><span aria-hidden="true"> · </span>` : ''}<a href="${OFFRE_TARIFS}" target="_blank" rel="noopener" data-upsell-voir>${esc(TU('up_voir'))}</a></p></section>`;
   }
   // LA RANGÉE : un cadenas dans un carré teinté, « Avec Tout VRM », ce qu'elle donne, un chevron qui ouvre la carte.
@@ -10145,35 +10195,56 @@ function vrmVerifVisible(sel) {
   //  Pas connecté : créer son compte (ou se connecter) d'abord. Les portes des gestes restent celles du SERVEUR.
   // </offres-feuille-dessin>
   const NOMS_OFFRE8 = { gratuit: 'of_gratuit', extension: 'of_extension', pro: 'of_pro', illimite: 'of_illimite' };
-  // Ce que chaque offre donne, écrit avec SES limites lues du serveur (`limites`, api/_lib/plan-offres.js) ; aucune promesse
-  // sur un site où l'extension ne va pas (eBay : l'app seule) ; Leboncoin et Vestiaire : « bientôt ».
-  function bienfaits8(id, lim) {
-    const L = lim || {}, n = Number.isInteger(L.comptesVinted) ? L.comptesVinted : null;
-    const comptes = n === 1 ? TU('of8_b_un_compte') : n ? TU('of8_b_comptes', { n }) : TU('of8_b_tous_comptes');
-    // (23 déc., Julien : « tu peux pas mettre Kops dans les propositions. "Extension", ça veut rien dire… détaille beaucoup
-    // plus ») Chaque ligne dit ce que VRM FAIT, et ne s'affiche que si la grille LUE DU SERVEUR (`lim`, LIMITES_OFFRES) le
-    // donne : automatismes sans quota, compta, bots d'achat, IA. Le comparatif complet est dans l'app (/tarifs).
-    const auto = L.republications === null && L.favoris === null;
-    const plus = [L.compta === true ? TU('of8_b_app') : null, L.kops === true ? TU('of8_b_bots') : null, L.ia === true && id !== 'illimite' ? TU('of8_b_ia_pro') : null].filter(Boolean);
-    if (id === 'gratuit') return [comptes, Number.isInteger(L.republications) && Number.isInteger(L.favoris) ? TU('of8_b_quota', { r: L.republications, f: L.favoris }) : TU('of8_b_quota_court')];
-    if (id === 'extension') return [comptes, auto ? TU('of8_b_auto_tout') : TU('of8_b_sans_limite'), TU('of8_b_auto_liste'), TU('of8_b_vinted')].concat(plus);
-    if (id === 'pro') return [comptes].concat(auto ? [TU('of8_b_auto_tout')] : [], plus, [TU('of8_b_bientot')]);
-    return [TU('of8_b_tout'), TU('of8_b_ia')];
+  // (26 déc., Julien : « c'est ça que je veux… en noir avec le bleu ») LES CARTES DE L'APP, DANS LE PANNEAU <offres-cartes-panneau>
+  //  Les mêmes huit lignes, dans le même ordre, avec les mêmes mots que src/abonnement/lignesCartes.js : coche, croix et nombre viennent
+  //  de la grille LUE DU SERVEUR (`limites` = LIMITES_OFFRES, `etatOffres` = l'état de l'IA en ligne). IA pas ouverte ou pas lue ⇒ ce qui
+  //  marche sans elle, jamais un nombre promis. Une limite pas lue ⇒ la ligne se tait. (scripts/audit-promesses-offres.cjs) </offres-cartes-panneau>
+  function lignes8(id, lim, E) {
+    const L = lim && typeof lim === 'object' ? lim : null; if (!L) return [];
+    const X = E && typeof E === 'object' ? E : {}, enLigne = X.iaEnLigne === true, q = (X.ia && X.ia[id]) || {};
+    const l = (k, ok, cle, v) => ({ k, ok: !!ok, t: TU('of8_l_' + cle, v || {}) });
+    const quota = (n, k, cle) => (n === null ? l(k, true, cle) : l(k, true, cle + '_n', { n }));
+    return [
+      L.comptesVinted === null ? l('comptes', true, 'ill') : L.comptesVinted === 1 ? l('comptes', true, 'un') : l('comptes', true, 'n', { n: L.comptesVinted }),
+      quota(L.republications, 'republier', 'repub'), quota(L.favoris, 'favoris', 'fav'),
+      id === 'gratuit' ? l('autos', false, 'autos_non') : l('autos', true, L.compta === true ? 'autos' : 'autos_vinted'),
+      l('nego', L.ia === true, enLigne && X.negociation === true ? 'nego_ia' : 'nego'),
+      l('compta', L.compta === true && L.numerosVrm === true, 'compta'),
+      L.ia === true ? (enLigne && Number.isInteger(q.annonces) ? l('ia', true, 'ia_n', { a: q.annonces, r: q.reponses }) : l('ia', true, 'ia_chrome')) : Number.isInteger(q.annonces) && q.annonces > 0 ? l('ia', true, 'ia_test', { a: q.annonces }) : l('ia', false, 'ia_non'),
+      l('partout', L.plateformes === 'toutes', 'partout'),
+    ];
   }
+  const GRAS8 = (t) => esc(t).split('**').map((x, i) => (i % 2 ? `<b>${x}</b>` : x)).join('');
+  const lignesHtml8 = (id, o) => { const g = (o.grille && o.grille[id]) || {}; return `<ul class="of8-li" data-of8-lignes="${id}">${lignes8(id, g.limites, o.etatOffres).map((x) => `<li data-of8-ligne="${x.k}" data-ok="${x.ok ? 'oui' : 'non'}">${x.ok ? COCHE6 : CROIX8}<span>${x.ok ? '' : `<i class="of8-sr">${esc(TU('of8_non'))} </i>`}${GRAS8(x.t)}</span></li>`).join('')}</ul>`; };
+  const CROIX8 = '<svg class="of8-croix" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="m4 4 8 8M12 4l-8 8"/></svg>';
   const ORDRE8 = ['gratuit', 'extension', 'pro', 'illimite'];
   let of8 = null, of8Ouverte = false, of8Choix = null, of8An = false, of8Cases = { cgv: false, acces: false }, of8Etat = null, of8EnVol = false, of8Essai = false, of8RetourVu = false;
+  let of8Arrivee = false;   // à l'ouverture seulement : l'offre lue du serveur corrige le choix d'arrivée (jamais SON toucher)
+  let of8Sujet = '', of8Article = null, of8Tuto = null, of8Chg = null;   // le sujet (et l'article touché) qui a mené ici ; l'hôte du tuto ; le changement d'offre en cours
   function of8Lire() {
     of8 = undefined;
-    try { chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action: 'offresCompte', quoi: 'lire' }, (r) => { void chrome.runtime.lastError; of8 = r && r.ok ? r : { ok: false }; poserFeuilleOffres8(); }); } catch (_) { of8 = { ok: false }; }
+    try { chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action: 'offresCompte', quoi: 'lire' }, (r) => { void chrome.runtime.lastError; of8 = r && r.ok ? r : { ok: false }; if (of8.plan === 'pro' && of8Arrivee && (of8Choix === 'pro' || of8Choix === 'extension')) of8Choix = 'illimite'; of8Arrivee = false; poserFeuilleOffres8(); }); } catch (_) { of8 = { ok: false }; }
   }
-  function ouvrirOffres8(choix) {
+  // OUVRIR L'ÉCRAN DES OFFRES <offres-ouvrir-regle> (26 déc.) `choix` : la carte déjà choisie ('extension' Starter · 'pro' · 'illimite' Elite) ;
+  //  `sujet` (ex. 'stock') : l'emplacement `data-tuto` s'affiche À CÔTÉ des offres et `vrm-tuto.js` le remplit s'il sait ce sujet ;
+  //  `article` : { id, titre, photo } de l'article touché, déjà en mémoire (rien n'est lu chez Vinted).
+  //  Un abonné n'est jamais renvoyé vers SON offre : Pro ⇒ Elite déjà choisi (même règle que l'app, src/abonnement). </offres-ouvrir-regle>
+  const SUJET8 = /^[a-z][a-z0-9-]{1,29}$/;
+  function ouvrirOffres8(choix, { sujet = '', article = null } = {}) {
+    const monPlan = (offreLue() || {}).plan;
+    if (choix === 'suivante') choix = 'pro';   // l'offre AU-DESSUS de la sienne (limite d'IA du mois) : Starter ⇒ Pro ; Pro ⇒ Elite, juste dessous
+    if (monPlan === 'pro' && (choix === 'pro' || choix === 'extension')) choix = 'illimite';
+    of8Sujet = SUJET8.test(String(sujet || '')) ? String(sujet) : ''; of8Article = article && typeof article === 'object' ? article : null; of8Tuto = null; of8Chg = null;
+    if (of8Sujet && !choix) choix = 'pro';
     of8Ouverte = true; of8Choix = OFFRES_PAYABLES8.includes(choix) ? choix : null; of8Etat = null; of8Essai = false; of8Cases = { cgv: false, acces: false }; of8Res = false; of8Delier = false; of8Cpt = undefined; of8Lien = undefined; of8LienCopie = false; of8FxOuvert = false; of8Fx = undefined;
     upsellOuvert6 = null; try { carte.querySelectorAll(':scope > .vt6-voile').forEach((x) => x.remove()); } catch (_) {}
-    of8Lire(); poserFeuilleOffres8();
+    of8Arrivee = true; of8Lire(); poserFeuilleOffres8();
   }
   const OFFRES_PAYABLES8 = ['extension', 'pro', 'illimite'];
   function fermerOffres8() {
-    of8Ouverte = false; of8Choix = null;
+    of8Ouverte = false; of8Choix = null; of8Chg = null;
+    if (of8Tuto) { try { if (typeof vrmTuto !== 'undefined') vrmTuto.arreter(); } catch (_) {} of8Tuto = null; }
+    of8Sujet = ''; of8Article = null;
     if (of8 && of8.retour) { try { chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action: 'offresCompte', quoi: 'retourVu' }, () => { void chrome.runtime.lastError; }); } catch (_) {} }
     poserFeuilleOffres8();
   }
@@ -10186,34 +10257,66 @@ function vrmVerifVisible(sel) {
   }
   function carteOffre8(o, id) {
     const g = (o.grille && o.grille[id]) || {}, actuel = o.plan === id || (id === 'pro' && o.plan === 'solo');
-    const prix = id === 'gratuit' ? TU('of8_gratuit_prix') : (of8An && g.annuel && g.annuel.ouvert ? g.annuel.texte : g.texte);
-    const ouvert = id === 'gratuit' || (of8An ? !!(g.annuel && g.annuel.ouvert) : !!g.ouvert);
-    const choisie = of8Choix === id;
+    const prix = of8An && g.annuel && g.annuel.ouvert ? g.annuel.texte : g.texte;
+    const ouvert = of8An ? !!(g.annuel && g.annuel.ouvert) : !!g.ouvert;
+    const choisie = of8Choix === id, nom = TU(NOMS_OFFRE8[id]);
+    // Le montant seul en grand : « 9,99 € » ; « / mois » vient de nos mots (le texte de Stripe dit déjà « par mois »).
+    const montant = prix ? (/^[^\d]*[\d.,\s\u00a0\u202f]+\s?€?/.exec(prix) || [prix])[0].trim() : '';
     let geste = '';
-    if (actuel) geste = `<span class="of8-tag" data-of8-actuelle>${esc(TU('of8_ton_offre'))}</span>`;
-    else if (id === 'gratuit') geste = '';
-    else if (!ouvert) geste = `<span class="of8-tag of8-bientot" data-of8-bientot>${esc(TU('of8_bientot'))}</span>`;
-    else if (o.actif && o.peutGerer) geste = `<button type="button" class="vu-btn of8-b" data-of8-changer="${id}">${esc(TU('of8_changer'))}</button>`;
-    else if (o.actif) geste = '';
-    else if (!o.paiementOuvert) geste = `<span class="of8-tag of8-bientot" data-of8-ferme>${esc(TU('of8_bientot'))}</span>`;
-    else geste = `<button type="button" class="vu-btn of8-b" data-of8-choisir="${id}" aria-expanded="${choisie}">${esc(TU('of8_choisir'))}</button>`;
-    const essai = !actuel && id === 'pro' && o.essaiDispo && !o.actif ? `<button type="button" class="vu-lien of8-essai" data-of8-essai>${esc(TU(of8Essai ? 'of8_essai_sur' : 'of8_essai', { n: o.essaiJours || 3 }))}</button>` : '';
-    // 24 déc. (Julien : « 2 offres à 10 € et 2 offres à 19,99 €, une pour Vinted et une pour eBay ») : 9,99 € et 19,99 € existent
-    // chacun en version Vinted et en version eBay. L'extension est l'outil de Vinted (« l'extension ne va pas dans eBay », 23 déc.) :
-    // ce panneau vend la version VINTED, dite sur la carte, et le site part avec le paiement (jamais laissé au serveur).
-    const unSite = id === 'extension' || id === 'pro';
-    const versions = unSite ? `<span class="of8-version" data-version-offre="${id}:vinted">${esc(TU('of8_version_vinted'))}</span>` : '';
-    const payer = choisie && ouvert && !o.actif && o.paiementOuvert ? `<div class="of8-payer" data-of8-payer-bloc="${id}">
-        <label class="of8-case"><input type="checkbox" data-of8-cgv${of8Cases.cgv ? ' checked' : ''}><span>${esc(TU('of8_cgv'))} <a href="https://vrm.center/legal/cgv.html" target="_blank" rel="noopener">${esc(TU('of8_cgv_lien'))}</a></span></label>
-        <label class="of8-case"><input type="checkbox" data-of8-acces${of8Cases.acces ? ' checked' : ''}><span>${esc(TU('of8_acces'))}</span></label>
-        <a class="vt6-cta" href="#" role="button" data-vf-plein data-of8-payer="${id}"${of8Cases.cgv && of8Cases.acces && !of8EnVol ? '' : ' aria-disabled="true"'}>${esc(TU('of8_payer', { prix: prix || '' }))}</a></div>` : '';
+    if (actuel) geste = `<span class="of8-b of8-lui" data-of8-actuelle>${esc(TU('of8_ton_offre'))}</span>`;
+    else if (!ouvert || (!o.actif && !o.paiementOuvert)) geste = `<span class="of8-b of8-bientot" data-of8-bientot>${esc(TU('of8_bientot'))}</span>`;
+    else if (o.actif && o.peutGerer) geste = `<button type="button" class="of8-b" data-of8-changer="${id}">${esc(TU('of8_passer', { nom }))}</button>`;
+    else if (!o.actif) geste = `<button type="button" class="of8-b" data-of8-choisir="${id}" aria-expanded="${choisie}">${esc(TU('of8_choisir_nom', { nom }))}</button>`;
+    const site = id === 'illimite' ? `<b>Vinted</b> + <b>eBay</b>` : `<b data-version-offre="${id}:vinted">${esc(TU('of8_version_vinted'))}</b>`;   // 24 déc. : ce panneau vend la version VINTED de 9,99 € et 19,99 €
     return `<li class="of8-o${actuel ? ' of8-actuelle' : ''}${choisie ? ' of8-choisie' : ''}" data-of8-offre="${id}" data-of8-ouvert="${ouvert ? 'oui' : 'non'}">
-      <div class="of8-oh"><span class="of8-on"><b>${esc(TU(NOMS_OFFRE8[id]))}</b><small data-of8-prix>${esc(ouvert ? (prix || '—') : TU('of8_bientot'))}</small>${id !== 'gratuit' && ouvert && prix ? `<small data-of8-tva="${o.mentionTva === 'franchise' ? 'franchise' : 'ttc'}">${esc(TU(o.mentionTva === 'franchise' ? 'of8_tva_franchise' : 'of8_tva_ttc'))}</small>` : ''}</span>${geste}</div>
-      ${versions}<ul class="vt6-b">${bienfaits8(id, g.limites).map((t) => `<li>${COCHE6}<span>${esc(t)}</span></li>`).join('')}</ul>${essai}${payer}</li>`;
+      ${id === 'pro' ? `<span class="of8-mention">${esc(TU('of8_notre_choix'))}</span>` : ''}
+      <div class="of8-oh"><b class="of8-nom">${esc(nom)}</b><button type="button" class="of8-rond" role="radio" aria-checked="${choisie}" data-of8-rond="${id}" aria-label="${esc(nom + (prix ? ', ' + prix : ''))}"></button></div>
+      <p class="of8-pour">${esc(TU('of8_pour_' + id))}</p>
+      <p class="of8-px" data-of8-prix>${ouvert && montant ? `<b>${esc(montant)}</b> <span>${esc(TU(of8An ? 'of8_par_an' : 'of8_par_mois'))}</span>` : esc(ouvert ? '—' : TU('of8_bientot'))}</p>
+      <p class="of8-ve">${site}</p>
+      ${lignesHtml8(id, o)}<div class="of8-g">${geste}</div></li>`;
+  }
+  // Le paiement (ou le changement d'offre) de la carte choisie : UN panneau sous les cartes, elles gardent leur hauteur.
+  const cases8 = () => `<label class="of8-case"><input type="checkbox" data-of8-cgv${of8Cases.cgv ? ' checked' : ''}><span>${esc(TU('of8_cgv'))} <a href="https://vrm.center/legal/cgv.html" target="_blank" rel="noopener">${esc(TU('of8_cgv_lien'))}</a></span></label>
+        <label class="of8-case"><input type="checkbox" data-of8-acces${of8Cases.acces ? ' checked' : ''}><span>${esc(TU('of8_acces'))}</span></label>`;
+  function payerHtml8(o) {
+    const id = of8Choix; if (!id) return '';
+    const g = (o.grille && o.grille[id]) || {}, ouvert = of8An ? !!(g.annuel && g.annuel.ouvert) : !!g.ouvert, prix = of8An && g.annuel ? g.annuel.texte : g.texte, nom = TU(NOMS_OFFRE8[id]);
+    const pret = of8Cases.cgv && of8Cases.acces && !of8EnVol;
+    if (o.actif) {
+      if (!of8Chg || of8Chg.plan !== id) return '';
+      if (of8Chg.lecture) return `<section class="of8-payer" data-of8-change="lecture"><p class="of8-dit" role="status">${esc(TU('of8_c_lecture'))}</p></section>`;
+      if (!of8Chg.a) return '';
+      const a = of8Chg.a;
+      return `<section class="of8-payer" data-of8-change="${esc(a.sens)}" data-of8-du="${Number(a.aujourdhui)}"><h3>${esc(nom)}</h3>${of8Chg.note ? `<p class="of8-dit" role="status">${esc(TU('of8_c_nouveau'))}</p>` : ''}<p class="of8-du" data-of8-phrase>${esc(phraseChange8(a).replace(/\.\.(?=\s|$)/, '.'))}</p>${cases8()}
+        <a class="vt6-cta" href="#" role="button" data-vf-plein data-of8-changer-oui="${id}"${pret ? '' : ' aria-disabled="true"'}>${esc(a.aujourdhui > 0 ? TU('of8_c_payer', { n: montant8(a.aujourdhui / 100, 'eur') }) : TU('of8_c_ok'))}</a></section>`;
+    }
+    if (!ouvert || !o.paiementOuvert) return '';
+    const essai = id === 'pro' && o.essaiDispo ? `<button type="button" class="of8-b of8-essai" data-of8-essai>${esc(TU(of8Essai ? 'of8_essai_sur' : 'of8_essai', { n: o.essaiJours || 3 }))}</button>` : '';
+    return `<section class="of8-payer" data-of8-payer-bloc="${id}"><h3>${esc(nom)}</h3>${essai}${cases8()}
+        <a class="vt6-cta" href="#" role="button" data-vf-plein data-of8-payer="${id}"${pret ? '' : ' aria-disabled="true"'}>${esc(TU('of8_payer', { prix: prix || '' }))}</a></section>`;
+  }
+  // La phrase du montant exact (lu chez Stripe par le serveur, api/_lib/apercu-changement.js) ; les mêmes cas que l'app (apercuProrata.js).
+  function phraseChange8(a) {
+    const e = (n) => montant8(n / 100, 'eur'), d = (iso) => dateRepart(String(iso || '').slice(0, 10)), pr = a.prochain || {};
+    if (a.sens === 'descend') return TU('of8_c_descend', { nom: TU(NOMS_OFFRE8[a.planActuel] || 'of_gratuit'), date: d(a.gardeJusquau), puis: e(pr.centimes) });
+    if (!a.prochain) return TU('of8_c_paye_arret', { du: e(a.aujourdhui), date: d(a.arretLe) });
+    return TU(a.aujourdhui > 0 ? 'of8_c_paye' : 'of8_c_rien', { du: e(a.aujourdhui), puis: e(pr.centimes), date: d(pr.le) });
+  }
+  function changer8(id, confirme) {
+    const vu = confirme && of8Chg && of8Chg.a ? of8Chg.a : null;
+    of8Choix = id; if (!vu) { of8Chg = { plan: id, lecture: true }; of8Cases = { cgv: false, acces: false }; } of8Etat = null;
+    const fini = (r) => {
+      if (r.ok && r.apercu) { of8Chg = { plan: id, a: r.apercu, note: r.note || '' }; return; }
+      if (r.ok) { of8Chg = null; of8Choix = null; of8Etat = { ok: true, texte: r.le ? TU('of8_c_prevu', { date: dateRepart(String(r.le).slice(0, 10)) }) : TU('of8_c_fait', { nom: TU(NOMS_OFFRE8[id]) }) }; of8Lire(); lireOffreApres8(); return; }
+      of8Chg = null; of8Etat = { ok: false, texte: r.code === 'illisible' ? TU('of8_c_illisible') : r.code === 'banque' ? TU('of8_c_banque') : r.code === 'inconnu' ? TU('of8_c_inconnu') : raisonOffre8(r) };
+    };
+    envoiOffres8({ quoi: 'changer', plan: id, de: (of8 && of8.plan) || '', ...(vu ? { confirme: true, cgv: of8Cases.cgv === true, accesImmediat: of8Cases.acces === true, dateProrata: vu.dateProrata, montantVu: vu.montantVu, sens: vu.sens } : {}) }, fini);
   }
   function offresFeuilleHtml() {
     const o = of8;
-    const tete = `<div class="vt6-h"><div class="vt6-t"><p class="vt6-n"><b>${esc(TU('of8_titre'))}</b></p></div><button type="button" class="vt6-x" data-of8-fermer aria-label="${esc(TU('c_fermer'))}">×</button></div>`;
+    const avecTuto = !!of8Sujet;
+    const tete = `<div class="vt6-h of8-tete"><div class="vt6-t">${avecTuto && of8Sujet === 'stock' ? `<p class="of8-sujet" data-of8-sujet="${esc(of8Sujet)}">${esc(TU('of8_sujet_' + of8Sujet))}</p>` : `<p class="vt6-n of8-titre"><b>${esc(TU('of8_t1'))}</b> <em>${esc(TU('of8_t2'))}</em></p>`}</div><button type="button" class="vt6-x" data-of8-fermer aria-label="${esc(TU('c_fermer'))}">×</button></div>`;
     if (o === undefined || o === null) return tete + `<p class="of8-dit" role="status" data-of8-charge>${esc(TU('of8_charge'))}</p>`;
     if (!o.ok) return tete + `<p class="of8-dit" data-of8-erreur>— ${esc(TU('of8_erreur'))}</p><button type="button" class="vu-btn of8-b" data-of8-relire>${esc(TU('of8_relire'))}</button>`;
     if (o.connecte === false) return tete + `<p class="of8-dit" data-of8-connexion>${esc(TU('of8_compte_dabord'))}</p>
@@ -10222,14 +10325,22 @@ function vrmVerifVisible(sel) {
     if (o.proprietaire) return tete + retourHtml8(o) + `<p class="of8-dit" data-of8-proprio>${esc(TU('of8_proprio'))}</p>`;
     const anOk = ORDRE8.some((id) => o.grille && o.grille[id] && o.grille[id].annuel && o.grille[id].annuel.ouvert);
     if (!anOk) of8An = false;
-    const bascule = anOk ? `<div class="of8-seg" role="group" aria-label="${esc(TU('of8_rythme'))}"><button type="button" data-of8-an="non" aria-pressed="${!of8An}">${esc(TU('of8_mensuel'))}</button><button type="button" data-of8-an="oui" aria-pressed="${of8An}">${esc(TU('of8_annuel'))}</button></div>` : '';
+    const bascule = anOk ? `<div class="of8-seg" role="group" aria-label="${esc(TU('of8_rythme'))}"><button type="button" data-of8-an="non" aria-pressed="${!of8An}">${esc(TU('of8_mensuel'))}</button><button type="button" data-of8-an="oui" aria-pressed="${of8An}">${esc(TU('of8_annuel'))} <i>${esc(TU('of8_deux_mois'))}</i></button></div>` : '';
     const lanc = o.lancement && Number(o.lancement.restantes) > 0 && !o.actif ? `<p class="of8-dit" data-of8-lancement>${esc(TU('of8_lancement', { pct: o.lancement.pourcent, n: o.lancement.restantes }))}</p>` : '';
     const gerer = o.peutGerer ? `<button type="button" class="vu-btn of8-b of8-gerer" data-of8-gerer>${esc(TU('of8_gerer'))}</button>` : '';
-    const fin = o.actif && o.annuleFinPeriode && o.finPeriode ? `<p class="of8-dit" data-of8-fin>${esc(TU('of8_fin_le', { d: dateRepart(String(o.finPeriode).slice(0, 10)) }))}</p>` : '';
+    const fin = o.actif && o.annuleFinPeriode && o.finPeriode ? `<p class="of8-dit" data-of8-fin>${esc(TU('of8_fin_le', { d: dateRepart(String(o.finPeriode).slice(0, 10)) }).replace(/\.\.$/, '.'))}</p>` : '';
     const ferme = !o.paiementOuvert && !o.actif ? `<p class="of8-dit" data-of8-paiement-ferme>${esc(TU('of8_paiement_ferme'))}</p>` : '';
     const etat = of8Etat ? `<p class="of8-r" role="status" data-of8-etat="${of8Etat.ok ? 'ok' : 'ko'}">${esc(of8Etat.texte)}</p>` : '';
     const parrain = !o.actif && o.paiementOuvert ? `<details class="of8-parrain" data-of8-parrain><summary>${esc(TU('of8_parrain'))}</summary><div class="of8-pl"><input type="text" maxlength="40" autocomplete="off" spellcheck="false" aria-label="${esc(TU('of8_parrain'))}" data-of8-code><button type="button" class="vu-btn of8-b" data-of8-code-ok>${esc(TU('of8_valider'))}</button></div></details>` : '';
-    return tete + retourHtml8(o) + etat + fin + abonnementHtml8(o) + siteHtml8(o) + bascule + lanc + ferme + `<ul class="of8-l">${ORDRE8.map((id) => carteOffre8(o, id)).join('')}</ul>` + gerer + placesHtml8(o) + monLienHtml8(o) + comptesHtml8(o) + parrain;
+    // Avec un sujet : le tuto à côté, et les offres en une colonne (trois rangées qui se touchent, la choisie dépliée) : son bouton se
+    // voit sans défiler. Sans sujet : les trois cartes côte à côte, comme dans l'app.
+    const cartes = `<ul class="of8-l" role="radiogroup" aria-label="${esc(TU('of8_titre'))}">${OFFRES_PAYABLES8.map((id) => carteOffre8(o, id)).join('')}</ul>`;
+    const gratuit = (() => { const g = (o.grille && o.grille.gratuit) || {}; return `<div class="of8-gr" data-of8-offre="gratuit" data-of8-ouvert="oui"><p><b>${esc(TU('of_gratuit'))}</b> <span data-of8-prix>${esc(TU('of8_gratuit_prix'))}</span>${o.plan === 'gratuit' ? ` <span class="of8-tag" data-of8-actuelle>${esc(TU('of8_ton_offre'))}</span>` : ''}</p><p>${lignes8('gratuit', g.limites, o.etatOffres).filter((x) => x.ok).map((x) => GRAS8(x.t)).join(' · ')}</p></div>`; })();
+    const tva = ORDRE8.some((id) => o.grille && o.grille[id] && o.grille[id].ouvert && o.grille[id].texte) ? `<p class="of8-tva" data-of8-tva="${o.mentionTva === 'franchise' ? 'franchise' : 'ttc'}">${esc(TU(o.mentionTva === 'franchise' ? 'of8_tva_franchise' : 'of8_tva_ttc'))}</p>` : '';
+    const notes = `<p class="of8-notes" data-of8-notes>${[TU('of8_n_ordi'), TU('of8_n_limites'), ...(o.etatOffres && o.etatOffres.iaEnLigne ? [TU('of8_n_ia')] : [])].map((t) => `<span>${esc(t)}</span>`).join('')}</p>`;
+    const offres = `<div class="of8-of">${bascule}${lanc}${ferme}${cartes}${payerHtml8(o)}</div>`;
+    const compte = fin + abonnementHtml8(o) + siteHtml8(o) + gerer + placesHtml8(o) + monLienHtml8(o) + comptesHtml8(o) + parrain;
+    return tete + retourHtml8(o) + etat + (avecTuto ? `<div class="of8-deux"><div class="of8-tuto" data-tuto="${esc(of8Sujet)}"></div>${offres}</div>` : offres) + gratuit + notes + tva + (compte ? `<div class="of8-cp">${compte}</div>` : '');
   }
   // (23 déc., ext-autonome, <places-panneau-regle> du fond) LES COMPTES QUI ONT UNE PLACE : chaque compte Vinted qui tient une
   //    place de SON offre, « Libérer » (SA confirmation, ce qui s'arrête pour ce compte), et chaque place gelée avec le jour où
@@ -10299,7 +10410,7 @@ function vrmVerifVisible(sel) {
         ${dessous}${pause}
         <div class="outils"><button type="button" class="vu-btn" data-of8-res-non>${esc(TU('ab8_garder'))}</button><button type="button" class="vu-btn vu-plein" data-of8-res-oui${of8EnVol ? ' disabled' : ''}>${esc(TU('ab8_resilier'))}</button></div></div>`;
     }
-    const etatL = o.actif && o.annuleFinPeriode ? '' : o.actif && fin ? `<p class="of8-dit" data-of8-prochain>${esc(TU(essai ? 'ab8_fin_essai' : 'ab8_prochain', { d: fin }))}</p>` : '';
+    const etatL = o.actif && o.annuleFinPeriode ? '' : o.actif && fin ? `<p class="of8-dit" data-of8-prochain>${esc(TU(essai ? 'ab8_fin_essai' : 'ab8_prochain', { d: fin }).replace(/\.\.$/, '.'))}</p>` : '';
     return `<section class="of8-pl8 of8-ab8" data-of8-abonnement="${o.actif ? (o.annuleFinPeriode ? 'resilie' : 'actif') : 'fini'}"><h3>${esc(TU('ab8_titre'))}</h3>${etatL}${geste}${facturesHtml8()}</section>`;
   }
   // 5.802 (`gestesite`, offres-par-site) Ton offre (9,99 € ou 19,99 €) est rangée sur un AUTRE site que Vinted : le panneau
@@ -10377,7 +10488,15 @@ function vrmVerifVisible(sel) {
         carte.appendChild(v);
       }
       v.setAttribute('aria-label', TU('of8_titre'));
-      v.innerHTML = `<div class="vt6-f"><section class="vt6 of8" data-offres-vtools data-of8>${offresFeuilleHtml()}</section></div>`;
+      // L'hôte du tuto est GARDÉ d'un dessin à l'autre (sinon le tuto recommencerait à chaque toucher) ; le défilement aussi.
+      const haut = v.scrollTop, garde = of8Tuto;
+      v.innerHTML = `<div class="vt6-f"><section class="vt6 of8" data-offres-vtools data-of8${of8Sujet ? ' data-avec-tuto' : ''}>${offresFeuilleHtml()}</section></div>`;
+      const place = v.querySelector('[data-tuto]');
+      if (place) {
+        if (garde) place.replaceWith(garde);
+        else { of8Tuto = place; let su = false; try { su = typeof vrmTuto !== 'undefined' && vrmTuto.sait(of8Sujet) && vrmTuto.monter(place, of8Sujet, of8Article) !== false; } catch (_) { su = false; } if (!su) place.hidden = true; }
+      }
+      v.scrollTop = haut;
       const ci = v.querySelector('[data-of8-code]'); if (ci) { ci.value = code; if (foc) ci.focus({ preventScroll: true }); }
       brancherOffres8(v);
       if (!foc) { const f = v.querySelector('[data-of8-payer]:not([aria-disabled]), [data-of8-creer], [data-of8-fermer]'); if (f && !v.contains(ombre.activeElement)) f.focus({ preventScroll: true }); }
@@ -10395,7 +10514,7 @@ function vrmVerifVisible(sel) {
     sur('[data-of8-creer]', () => { fermerOffres8(); ouvrirCreation(); });
     sur('[data-of8-connecter]', () => { fermerOffres8(); formulaireDemande = true; doigt = true; rendre(); });
     sur('[data-of8-an]', (b) => { of8An = b.getAttribute('data-of8-an') === 'oui'; poserFeuilleOffres8(); });
-    sur('[data-of8-choisir]', (b) => { const id = b.getAttribute('data-of8-choisir'); of8Choix = of8Choix === id ? null : id; of8Etat = null; poserFeuilleOffres8(); });
+    sur('[data-of8-choisir]', (b) => { const id = b.getAttribute('data-of8-choisir'); of8Choix = id; of8Etat = null; poserFeuilleOffres8(); const pb = v.querySelector('.of8-payer'); if (pb) pb.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
     v.querySelectorAll('[data-of8-cgv], [data-of8-acces]').forEach((c) => c.addEventListener('change', () => { of8Cases[c.hasAttribute('data-of8-cgv') ? 'cgv' : 'acces'] = c.checked; if (of8Etat && !of8Etat.ok) of8Etat = null; poserFeuilleOffres8(); }));
     sur('[data-of8-payer]', (b) => {
       if (b.getAttribute('aria-disabled') === 'true' || of8EnVol) { if (!of8Cases.cgv || !of8Cases.acces) { of8Etat = { ok: false, texte: TU('of8_cases') }; poserFeuilleOffres8(); } return; }
@@ -10403,7 +10522,13 @@ function vrmVerifVisible(sel) {
         (r) => { of8Etat = r.ok ? { ok: true, texte: TU('of8_onglet') } : { ok: false, texte: raisonOffre8(r) }; });
     });
     sur('[data-of8-gerer]', () => envoiOffres8({ quoi: 'gerer' }, (r) => { of8Etat = r.ok ? { ok: true, texte: TU('of8_onglet_gerer') } : { ok: false, texte: raisonOffre8(r) }; }));
-    sur('[data-of8-changer]', () => envoiOffres8({ quoi: 'gerer', flux: 'formule' }, (r) => { of8Etat = r.ok ? { ok: true, texte: TU('of8_onglet_gerer') } : { ok: false, texte: raisonOffre8(r) }; }));
+    // (26 déc.) CHANGER D'OFFRE dans le panneau : le montant exact d'abord (rien n'est écrit), puis SON accord, au prix montré.
+    sur('[data-of8-changer]', (b) => changer8(b.getAttribute('data-of8-changer'), false));
+    sur('[data-of8-changer-oui]', (b) => { if (b.getAttribute('aria-disabled') === 'true' || of8EnVol) { if (!of8Cases.cgv || !of8Cases.acces) { of8Etat = { ok: false, texte: TU('of8_cases') }; poserFeuilleOffres8(); } return; } changer8(b.getAttribute('data-of8-changer-oui'), true); });
+    // Toucher une carte n'importe où la CHOISIT (comme dans l'app) ; les flèches aussi.
+    const choisir8 = (id, foc) => { if (of8Choix === id) return; of8Choix = id; of8Chg = null; of8Etat = null; poserFeuilleOffres8(); if (foc) { const r = v.querySelector(`[data-of8-rond="${id}"]`); if (r) r.focus({ preventScroll: true }); } };
+    v.querySelectorAll('.of8-o').forEach((c) => c.addEventListener('click', (ev) => { if (ev.target.closest('button:not(.of8-rond), a, input, label')) return; choisir8(c.getAttribute('data-of8-offre'), false); }));
+    v.querySelectorAll('.of8-rond').forEach((b) => b.addEventListener('keydown', (ev) => { const pas = ev.key === 'ArrowRight' || ev.key === 'ArrowDown' ? 1 : ev.key === 'ArrowLeft' || ev.key === 'ArrowUp' ? 2 : 0; if (!pas) return; ev.preventDefault(); choisir8(OFFRES_PAYABLES8[(OFFRES_PAYABLES8.indexOf(b.getAttribute('data-of8-rond')) + pas) % 3], true); }));
     sur('[data-of8-essai]', () => {
       if (!of8Essai) { of8Essai = true; poserFeuilleOffres8(); return; }   // SON 2e toucher confirme
       envoiOffres8({ quoi: 'essai', plan: 'pro', confirme: true }, (r) => { of8Essai = false; if (r.ok) { lireOffreApres8(); of8Lire(); } else of8Etat = { ok: false, texte: raisonOffre8(r) }; });
@@ -10479,7 +10604,9 @@ function vrmVerifVisible(sel) {
     const b = ev.target && ev.target.closest ? ev.target.closest('[data-offre-passer], [data-upsell-voir], [data-offres-ouvrir]') : null;
     if (!b || (b.closest && b.closest('.of8-voile'))) return;
     ev.preventDefault(); ev.stopPropagation();
-    ouvrirOffres8(b.getAttribute('data-offre-passer') || b.getAttribute('data-offres-ouvrir') || null);
+    // L'article touché (case « N° VRM ») : retrouvé dans les annonces déjà en mémoire, rien n'est lu.
+    const art = b.getAttribute('data-offres-article') || '', x = art ? ((listes && listes.annonces && listes.annonces.toutes) || []).find((y) => String(y.id) === art) : null;
+    ouvrirOffres8(b.getAttribute('data-offre-passer') || b.getAttribute('data-offres-ouvrir') || null, { sujet: b.getAttribute('data-offres-sujet') || '', article: x ? { id: String(x.id), titre: x.titre || '', photo: x.photo || '' } : null });
   }, true);
   // Le retour d'un paiement (ou d'un essai) : la feuille s'ouvre une fois, à la prochaine ouverture du panneau, sur ce qui vient
   // d'être débloqué (le fond l'a relu ; rien n'est rouvert après « Fermer »).
@@ -10488,7 +10615,7 @@ function vrmVerifVisible(sel) {
     of8RetourVu = true;
     try { chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action: 'offresCompte', quoi: 'retour' }, (r) => { void chrome.runtime.lastError; if (r && r.ok && r.retour) { ouvrirOffres8(null); lireOffreApres8(); } }); } catch (_) {}
   }
-  const passerOffre = (cible, plein) => `<a class="vu-btn${plein ? ' vu-plein' : ''} of6-b" href="${OFFRE_TARIFS}" target="_blank" rel="noopener" data-offre-passer="${cible}">${esc(TU(cible === 'pro' ? 'of_passer_pro' : 'of_passer_ext'))}</a>`;
+  const passerOffre = (cible, plein) => `<a class="vu-btn${plein ? ' vu-plein' : ''} of6-b" href="${OFFRE_TARIFS}" target="_blank" rel="noopener" data-offre-passer="${cible}">${esc(TU('of8_passer', { nom: TU(NOM_OFFRE[cible] || 'of_pro') }))}</a>`;
   // Ce qui reste d'un quota du Gratuit : une ligne ; à zéro, la ligne, le jour où ça repart et le bouton. Hors Gratuit : rien.
   function quotaOffreHtml(action) {
     const o = offreLue();

@@ -9,4 +9,10 @@ export default {
   "os.ton": "Il tuo sito: {site}",
   "os.passer": "Passa a {site}",
   "os.prochain": "Prossimo cambio il {date}",
+  "os.deux": "I due siti insieme",
+  "os.ou": "o",
+  "os.auChoix": "a scelta",
+  "os.et": "ed",
+  "os.ensemble": "insieme",
+  "os.un": "Un sito, a scelta",
 };

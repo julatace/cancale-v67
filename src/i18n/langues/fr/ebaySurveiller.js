@@ -28,6 +28,6 @@ export default {
   "ebs.geste.nonRecu": "Envoie suivi, réponds aux questions.",
   "ebs.geste.baisse": "Corrige d’ici le 20 du mois.",
   "ebs.prevu": "Prévu : {niveau}",
-  "ebs.pub.fermes": "Sommes dans Tout VRM",
+  "ebs.pub.fermes": "Sommes dans l’offre Pro",
   "ebs.pub.fermes.aide": "Coût et rendement : offre à {prix}."
 };

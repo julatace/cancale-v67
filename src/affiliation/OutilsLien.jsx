@@ -76,6 +76,14 @@ export function MonIban({ j = '', entetes = null }) {
     setEtat('refus:' + ((r && r.raison) || 'autre'));
   };
   const masque = lu && lu.iban ? lu.iban.masque : '';
+  // (26 déc., promesses n° 138) Le virement pas encore ouvert (clé ou table absente, dit par le serveur) : une phrase claire AVANT de
+  // saisir un IBAN, jamais un refus sec après. Un IBAN déjà posé reste visible et retirable.
+  if (lu && !masque && (lu.ouvert !== true)) return (
+    <section className="vrm-affl" data-affl-iban="bientot">
+      <h2 className="vrm-affl-titre">{tr('affl.iban.titre')}</h2>
+      <p className="vrm-affl-note" role="status">{tr('affl.iban.bientot')}</p>
+    </section>
+  );
   return (
     <section className="vrm-affl" data-affl-iban={lu === undefined ? 'lecture' : lu ? (masque ? 'pose' : 'vide') : 'pas-su'}>
       <h2 className="vrm-affl-titre">{tr('affl.iban.titre')}</h2>

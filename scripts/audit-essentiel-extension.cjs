@@ -264,7 +264,7 @@ const TOUTES_CATEGORIES = ['compte', 'plateformes', 'extension', 'prix', 'ventes
     dit(!!app && OV.every((c, i) => app[i + 1] === (c === 'extension' ? 'offres.cmp.app.extension' : c === 'gratuit' ? 'offres.cmp.app.apercu' : 'offres.cmp.app.complete')), 'S7b le comparatif : une ligne « L’app VRM » lue dans `porteeApp`', JSON.stringify(app));
     const C = await imp('src/abonnement/catalogueOffres.js');
     const lv = C.LIGNES_OFFRES.find((l) => l.id === 'appVrm');
-    dit(!!lv && C.valeurOffre(lv, 'extension') === false && C.valeurOffre(lv, 'pro') === true && C.valeurOffre(C.LIGNES_OFFRES.find((l) => l.id === 'detail'), 'extension') === false, 'S7c le détail des offres : « L’app VRM » non à 9,99 €, oui à 19,99 € ; « voir chaque vente » non à 9,99 € (Vinted)');
+    dit(!!lv && C.valeurOffre(lv, 'extension') === false && C.valeurOffre(lv, 'pro') === true && C.formeValeur(C.valeurOffre(C.LIGNES_OFFRES.find((l) => l.id === 'detail'), 'extension')) === 'extension', 'S7c le détail des offres : « L’app VRM » non à 9,99 €, oui à 19,99 € ; « voir chaque vente » : dans l’extension à 9,99 € (Vinted)');
   } catch (e) { dit(false, 'S7 offres', e.message); }
   const cles = ['esx.ile.t0', 'esx.ile.t0Ebay', 'esx.ile.t1', 'esx.carte.titre', 'esx.carte.phrase', 'esx.carte.titreEbay', 'esx.carte.phraseEbay', 'esx.carte.bouton', 'esx.carte.lien', 'esx.carte.distance', 'esx.avantage.stock', 'esx.avantage.compta', 'esx.avantage.ia'];
   const fT = [];

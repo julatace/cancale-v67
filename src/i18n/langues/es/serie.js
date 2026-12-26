@@ -55,7 +55,7 @@ export default {
   "se.parRegles": "Rellenado por VRM",
   "se.accepterTitre": "Aceptar el título",
   "se.titreAccepte": "Título aceptado",
-  "se.offre": "Publicar en serie está en Tout VRM.",
+  "se.offre": "Publicar en serie está en el plan Pro.",
   "se.offrePasSu": "Suscripción aún no leída: reintenta.",
   "nv.serie": "Fotos a granel",
   "nv.serieSous": "VRM las ordena por artículo",
