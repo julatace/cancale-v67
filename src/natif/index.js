@@ -20,6 +20,7 @@ import './ordi-sobre.css';   // (14 déc., ordi-sobre) le segmenté en rail part
 import './boutons-parfaits.css';   // (15 déc., « version finale ») chaque bouton : retour au toucher, aucune cible sous une autre (scripts/bancs/boutons-parfaits.cjs)
 import './revolut.css';   // (21 déc., niveau Revolut) Aujourd'hui, Ventes, Annonces : relief, rayons, chiffre qui roule — EN DERNIER
 import './touches-couleur.css';   // (23 déc., décision de Julien) les petites touches sauge · glacier · sable — jamais un aplat
+import './couleur-active.css';   // (26 déc., Julien) l'onglet choisi, le point d'un choix et tout bouton touché prennent la couleur de la petite barre
 import './mouvement-v5.css';   // (23 déc.) les 5 règles du mouvement (vidéo de Julien) : 200–300 ms, sortie à 70 %, depuis le toucher
 import './listes-cartes.css';   // (23 déc.) Ventes et Achats au téléphone en petites cartes
 import './origineToucher.js';   // (23 déc.) le point touché, pour la règle 3

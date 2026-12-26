@@ -34,6 +34,8 @@ export default {
   "v4g.colJour": "Tag",
   "v4g.colVentes": "Verkäufe",
   "v4g.venduEn": "Abgeschlossene Verkäufe im {p}",
+  "v4g.venduDebut": "Seit Beginn verkauft",
+  "v4g.nVentes": "{n} Verkäufe",
   "v4g.venduMois": "Verkauft im {p}",
   "v4g.pasFinalisees": {"one": "{n} noch nicht abgeschlossen", "other": "{n} noch nicht abgeschlossen"},
   "v4ns.partielCourt": "unvollständig",

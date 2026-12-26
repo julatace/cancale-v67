@@ -396,7 +396,7 @@ export function raisonConnexion(statut, raison) {
   if (/^aucun code/i.test(r)) return 'code';
   if (/cl[ée]s absentes/i.test(r)) return 'cles';
   // (24 déc., ebay-p0) `un-seul-compte` : réessayer n'y changera rien — sa phrase et son geste (plus « Réessaie »).
-  if (['identite-illisible', 'principal-inconnu', 'comptes-pas-su', 'registre-ko', 'store-failed', 'un-seul-compte'].includes(r)) return r;
+  if (['identite-illisible', 'principal-inconnu', 'comptes-pas-su', 'registre-ko', 'store-failed', 'un-seul-compte', 'trop-de-comptes'].includes(r)) return r;
   if (/echange|exchange/i.test(r)) return 'echange';
   return 'autre';
 }
