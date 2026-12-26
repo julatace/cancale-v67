@@ -12,9 +12,8 @@ export function lireFormeVue(tab) {
   const main = document.querySelector('.vrm-main'), tete = document.querySelector('.vrm-main .n-barre-titre.n-v3-tete');
   if (!main || !tete || document.querySelector('[data-squelette],#vrm-demarrage,.vrm-attente-cache') || (window.scrollY || 0) > 0 || main.scrollTop > 0) return null;
   const rm = main.getBoundingClientRect(), k = main.offsetWidth ? rm.width / main.offsetWidth : 1;   // la densité choisie (zoom)
-  const esp = main.querySelector('[data-esp-bandeau]');
-  // Le haut du contenu : la tête (66) sous la tête de l'espace ; Messages a son grand titre dessous (69 de plus).
-  const haut = (esp ? esp.getBoundingClientRect().bottom : tete.getBoundingClientRect().bottom - 66 * k) / k + 70 + (tab === 'messages' ? 69 : 0);
+  // Le haut du contenu : 4 px sous la tête de l'écran (une ligne ; Messages : le bloc qui porte son titre).
+  const haut = (tete.closest('.n-v3-bloc') || tete).getBoundingClientRect().bottom / k + 4;
   const vus = (s) => [...main.querySelectorAll(s)].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect()).filter((r) => r.height > 4 && r.top < innerHeight - 40);
   const r = vus(sel).slice(0, 7).map((b) => [Math.round(b.top / k - haut), Math.round(b.height / k)]).filter(([y, h]) => y >= 0 && h > 20 && h < 600);
   if (!r.length) return null;

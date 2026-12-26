@@ -65,6 +65,7 @@ import { ordreGroupesMessages } from '../messages/ordreMessages.js';
 import '../messages/messages-21dec.css';   // (22 déc.) un seul point par rangée : « Nouveau » ; non lu = le gras   // (21 déc.) l'onglet d'abord, toujours
 import { QuandRelatif } from '../messages/QuandRelatif.jsx';         // « il y a 6 min »
 import '../messages/rangee-kops.css';   // (18 déc.) le dessin de la rangée, arrivé avec l'écran
+import '../messages/refonte-tel-messages.css';   // (26 déc.) la refonte du téléphone
 import '../messages/messages-clair.css';   // (23 déc., messages-design) la liste plus claire — chargée APRÈS la rangée façon Kops
 import { Feuille } from '../natif/Feuille.jsx';
 import { Groupe as GroupeNatif } from '../natif/Groupe.jsx';
