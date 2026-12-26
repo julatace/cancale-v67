@@ -2985,7 +2985,7 @@ function vrmVerifVisible(sel) {
   @media (max-width: 760px) { .au6-gr { display: none !important; } }
   /* 26 déc. (Julien) : une offre reçue comme dans l'app — le prix en grand, « Accepter » sur toute la largeur, les deux autres à égalité, « Exclure » sous « ⋯ ». */
   .geste6 > .or9.or9.or9 { display: block !important; position: relative !important; padding: 6px 0 4px !important; }
-  .or9.or9 > .or9-i { display: flex !important; flex-direction: column !important; gap: 2px !important; padding: 0 44px 0 0 !important; } .or9.or9 > .or9-i > b { font: 600 28px/34px var(--n-police, system-ui) !important; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .or9.or9 > .or9-i { display: flex !important; flex-direction: column !important; gap: 2px !important; padding: 0 44px 0 0 !important; } .or9.or9 > .or9-i > b { font: 600 22px/28px var(--n-police, system-ui) !important; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
   .or9.or9 > .outils { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; margin: 14px 0 0 !important; max-width: 520px; } .or9.or9 > .outils > .vu-btn { width: 100% !important; min-width: 0 !important; margin: 0 !important; justify-content: center !important; }
   .or9.or9 > .outils > :is([data-offre-quoi="accept"], .conf5, .contre6) { grid-column: 1 / -1 !important; order: 0 !important; } .or9.or9 .contre6 { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; } .or9.or9 .contre6[hidden] { display: none !important; }
   .or9 .contre6-c, .or9 .contre6-c input { width: 100% !important; box-sizing: border-box !important; } .or9.or9 .contre6 > .vu-btn { width: 100% !important; margin: 0 !important; }
