@@ -348,6 +348,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Prezzo abbassato per errore? Ripristinalo', 'Sotto il minimo, ÷10 o in perdita: un tocco.'],
     de: ['Preis versehentlich gesenkt? Zurücksetzen', 'Unter Mindestpreis, ÷10 oder mit Verlust: ein Tipp.'],
   },
+  'stock-tableau': {
+    en: ['Stock: items, slots and sizes in charts', 'Tap a number: it filters.'],
+    es: ['Stock: artículos, huecos y tallas en gráficos', 'Toca un número: filtra.'],
+    it: ['Stock: articoli, posti e taglie in grafici', 'Tocca un numero: filtra.'],
+    de: ['Lager: Artikel, Plätze, Größen als Grafik', 'Tippe auf eine Zahl: Sie filtert.'],
+  },
+  'favoris-chiffres': {
+    en: ['Likes: per day and the most liked', 'Above the list, for the same people.'],
+    es: ['Favoritos: por día y los más gustados', 'Encima de la lista, las mismas personas.'],
+    it: ['Preferiti: al giorno e i più amati', 'Sopra la lista, per le stesse persone.'],
+    de: ['Favoriten: pro Tag und die beliebtesten', 'Über der Liste, für dieselben Personen.'],
+  },
   'modifier-tiroir': {
     en: ['Edit: everything in a side panel', 'Photos, title, price, size, colour. On a computer.'],
     es: ['Editar: todo en un panel lateral', 'Fotos, título, precio, talla, color. En el ordenador.'],
