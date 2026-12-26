@@ -53,9 +53,11 @@ const FAITS4 = { vinted: [0, 1, 2, 3].map((i) => ({ uid: String(9000 + i), login
   sites: { vinted: site('relie'), leboncoin: site('pasrelie'), vestiaire: site('pasrelie'), ebay: site('pasrelie') },
   outils: { kops: { etat: 'jamais' }, vtools: { etat: 'jamais' } }, ext: 'ok', telephone: false, inscritLe: MAINT - 90 * J,
   prixAchat: { connus: 5, total: 5 }, plateformes: [], langue: 'fr', usage: { compta: 3 } };
-const LU = MAINT - 30 * 3600e3;
+// (26 déc., <robot-parle-vrai>) Il ne pousse plus un bravo : la PREMIÈRE semaine, où trouver ce qui vient d'être relié.
+const FAITSK = { ...FAITS4, vinted: FAITS4.vinted.slice(0, 1), outils: { kops: { etat: 'relie', achats: 12 }, vtools: { etat: 'jamais' } }, inscritLe: MAINT - 2 * J };
+const LU = MAINT - 75 * 3600e3;
 const ENTREE = { comptes: [{ uid: '9000', login: 'vendeur0', lu: LU, achats: LU }] };
-const MEMO_VU = { v: 1, vu: { [`compte-coupe|9000:${LU}`]: MAINT - 3600e3 } };
+const MEMO_VU = { v: 1, vu: { [`lecture-arretee|${LU}`]: MAINT - 3600e3 } };
 
 const LIRE = () => {
   const ile = document.querySelector('.n-ile'); if (!ile) return null;
@@ -77,17 +79,20 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   await page.goto(`http://127.0.0.1:${PORT}/?theme=${theme}`);
   await page.waitForSelector('[data-banc-pret]', { state: 'attached' });
   const avant = await page.evaluate(() => Math.round(document.querySelector('[data-banc-ligne="1"]').getBoundingClientRect().top));
-  // G1 — 4 comptes Vinted.
-  const t1 = await page.evaluate((a) => window.__tour(a), { faits: FAITS4, maintenant: MAINT });
-  dit(t1 && t1.id === 'vinted-n', `${nom} G1 les règles choisissent « 4 comptes Vinted » (un bravo)`, t1);
+  // G0 — un habitué à 4 comptes : aucun bravo poussé.
+  const t0 = await page.evaluate((a) => window.__tour(a), { faits: FAITS4, maintenant: MAINT });
+  dit(!t0, `${nom} G0 un habitué, 4 comptes : ni bravo ni astuce poussés`, t0);
+  // G1 — Kops vient d'être relié (première semaine).
+  const t1 = await page.evaluate((a) => window.__tour(a), { faits: FAITSK, maintenant: MAINT });
+  dit(t1 && t1.id === 'kops', `${nom} G1 les règles choisissent « Kops relié »`, t1);
   await page.waitForSelector('.n-ile[data-robot-guide]', { timeout: 15000 });
   await page.waitForFunction(() => { const i = document.querySelector('.n-ile'); return i && i.getAttribute('data-n-ile-phase') === 'ouvert'; }, null, { timeout: 5000 }).catch(() => {});
   await page.waitForTimeout(1500);
   const p1 = await page.evaluate(LIRE);
   await page.screenshot({ path: path.join(SHOTS, `${nom}-1-pilule.png`) });
   const apres = await page.evaluate(() => Math.round(document.querySelector('[data-banc-ligne="1"]').getBoundingClientRect().top));
-  dit(p1 && /4/.test(p1.titre + p1.corps) && /Vinted/.test(p1.titre + p1.corps) && p1.robot === 'bien' && apres === avant && p1.z >= 20000,
-    `${nom} G1 « ${p1 && p1.titre} · ${p1 && p1.corps} », le robot sourit, au-dessus de tout, rien de poussé`, { p1, avant, apres });
+  dit(p1 && /Kops/.test(p1.titre + p1.corps) && p1.robot === 'relie' && apres === avant && p1.z >= 20000,
+    `${nom} G1 « ${p1 && p1.titre} · ${p1 && p1.corps} », le robot relie, au-dessus de tout, rien de poussé`, { p1, avant, apres });
   dit(p1 && p1.haut >= 0 && p1.haut < 64 && Math.abs(p1.cx - p1.zcx) <= 2, `${nom} G1 en haut, au centre de sa zone`, p1);
   // G2 — la pilule est calme : aucun bouton tant qu'il ne la touche pas.
   dit(p1 && p1.gestes.length === 0, `${nom} G2 la pilule : aucun bouton avant son toucher (calme)`, p1 && p1.gestes);
@@ -97,7 +102,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   await page.waitForTimeout(500);
   const p3 = await page.evaluate(LIRE);
   await page.screenshot({ path: path.join(SHOTS, `${nom}-2-pourquoi.png`) });
-  dit(p3 && p3.deplie === '1' && /Pourquoi je te dis ça/.test(p3.pourquoi) && /4 comptes/.test(p3.pourquoi), `${nom} G3 un toucher déplie « Pourquoi je te dis ça » et sa raison`, p3 && p3.pourquoi);
+  dit(p3 && p3.deplie === '1' && /Pourquoi je te dis ça/.test(p3.pourquoi) && /achats sur Kops/.test(p3.pourquoi), `${nom} G3 un toucher déplie « Pourquoi je te dis ça » et sa raison`, p3 && p3.pourquoi);
   const deb3 = await page.evaluate(() => { const i = document.querySelector('.n-ile'); return i ? Math.round(i.getBoundingClientRect().bottom) : 0; });
   dit(deb3 > 0 && deb3 < hauteur, `${nom} G3 dépliée, elle tient dans l’écran`, deb3);
   const g = p3 ? p3.gestes : [];
@@ -112,13 +117,13 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   await page.click('[data-robot-guide-non]');
   await page.waitForFunction(() => !document.querySelector('.n-ile'), null, { timeout: 4000 }).catch(() => {});
   const r4 = await page.evaluate(() => ({ rep: window.__reponses.slice(-1)[0] || null, ile: !!document.querySelector('.n-ile') }));
-  dit(r4.rep && r4.rep.id === 'vinted-n' && r4.rep.etat === 'non' && !r4.ile, `${nom} G4 « Non merci » : SA réponse notée, l’île partie`, r4);
+  dit(r4.rep && r4.rep.id === 'kops' && r4.rep.etat === 'non' && !r4.ile, `${nom} G4 « Non merci » : SA réponse notée, l’île partie`, r4);
   // G5 — ce qui ne va pas.
   const t5 = await page.evaluate((a) => window.__tour(a), { faits: FAITS4, entree: ENTREE, maintenant: MAINT, memoire: MEMO_VU });
-  dit(t5 && t5.id === 'compte-coupe', `${nom} G5 un compte pas lu depuis 30 h passe avant tout conseil`, t5);
-  await page.waitForSelector('.n-ile[data-robot-guide="compte-coupe"]', { timeout: 6000 }).catch(() => {});
+  dit(t5 && t5.id === 'lecture-arretee', `${nom} G5 plus aucun compte lu depuis 3 jours : dit`, t5);
+  await page.waitForSelector('.n-ile[data-robot-guide="lecture-arretee"]', { timeout: 6000 }).catch(() => {});
   // G6 — un second tour pendant que l'île est là : jamais deux îles.
-  await page.evaluate((a) => window.__tour(a), { faits: FAITS4, maintenant: MAINT });
+  await page.evaluate((a) => window.__tour(a), { faits: FAITSK, maintenant: MAINT });
   await page.waitForTimeout(1700);
   const p5 = await page.evaluate(LIRE);
   dit(p5 && p5.n === 1, `${nom} G6 jamais deux îles à la fois`, p5 && p5.n);
@@ -127,9 +132,9 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   await page.waitForTimeout(500);
   Object.assign(p5 || {}, { gestes: (await page.evaluate(LIRE) || {}).gestes || [] });
   await page.screenshot({ path: path.join(SHOTS, `${nom}-3-anomalie.png`) });
-  dit(p5 && p5.robot === 'souci' && /vendeur0/.test(p5.titre + p5.corps) && p5.gestes.filter((x) => x.f === 'plein').length === 1 && p5.gestes.some((x) => x.t === 'Ignorer') && p5.gestes.every((x) => x.h >= 44),
+  dit(p5 && p5.robot === 'souci' && /3 jours/.test(p5.titre + p5.corps) && p5.gestes.filter((x) => x.f === 'plein').length === 1 && p5.gestes.some((x) => x.t === 'Ignorer') && p5.gestes.every((x) => x.h >= 44),
     `${nom} G5 « ${p5 && p5.titre} · ${p5 && p5.corps} » : le robot plisse les yeux, le geste + « Ignorer »`, p5);
-  await page.click('[data-robot-guide-geste="compte-coupe"]');
+  await page.click('[data-robot-guide-geste="lecture-arretee"]');
   await page.waitForTimeout(400);
   const r5 = await page.evaluate(() => ({ rep: window.__reponses.slice(-1)[0] || null, aller: window.__allers.slice(-1)[0] || null }));
   dit(r5.rep && r5.rep.etat === 'fait' && r5.aller && r5.aller.tab === 'vintedaccounts', `${nom} G4 le geste ⇒ « fait » noté, Mes comptes ouvert`, r5);

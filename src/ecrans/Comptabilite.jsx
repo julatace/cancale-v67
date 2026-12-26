@@ -11748,7 +11748,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // la même liste, rien de recompté. En cours ⇒ rien ; pas su ⇒ null.
   useEffect(() => {
     const v = offresSR === undefined || (offresSR && offresSR.etat === 'encours') ? undefined : offresSR && offresSR.etat === 'lu'
-      ? { n: Number(offresSR.n) || 0, sig: (offresSR.lignes || []).map((l) => String((l && (l.id || l.conv || l.offre)) || '')).join(',').slice(0, 300) } : null;
+      ? { n: Number(offresSR.n) || 0, recentes: (offresSR.lignes || []).filter((l) => l && Number.isFinite(l.ts) && Date.now() - l.ts < 48 * 3600e3).length, sig: (offresSR.lignes || []).map((l) => String((l && (l.id || l.conv || l.offre)) || '')).join(',').slice(0, 300) } : null;
     publierChiffre('robot.offres', v);
     // (19 déc., onglets-sites) Le nombre PAR SITE, pour l'onglet d'un site (src/ecrans/EspaceSite.jsx) : la même liste, rien de recompté.
     if (offresSR && offresSR.etat === 'lu' && AUTH.user?.id) publierOffresSansReponse(offresSR, { owner: AUTH.user.id });

@@ -354,6 +354,19 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Annunci e Vendite rifatti sul telefono', 'Una riga in alto, una scheda per articolo, più articoli visibili.'],
     de: ['Anzeigen und Verkäufe neu am Handy', 'Eine Zeile oben, eine Karte je Artikel, mehr Artikel sichtbar.'],
   },
+||||||| 29dd6d5c41
+  'communaute-classement-carre': {
+    en: ['Seller and buyer rankings, new map', 'Six categories, a podium, your random point in your town.'],
+    es: ['Clasificación de vendedores y compradores, nuevo mapa', 'Seis categorías, un podio, tu punto al azar en tu ciudad.'],
+    it: ['Classifica venditori e acquirenti, nuova mappa', 'Sei categorie, un podio, il tuo punto a caso in città.'],
+    de: ['Rangliste für Verkäufer und Käufer, neue Karte', 'Sechs Kategorien, ein Podest, dein zufälliger Punkt in der Stadt.'],
+  },
+  'robot-parle-moins': {
+    en: ['The robot says less, and gets it right', 'Real news or one thing to do. The rest: “What I see”.'],
+    es: ['El robot habla menos, y acierta', 'Una novedad real o un gesto. El resto: «Lo que veo».'],
+    it: ['Il robot parla meno, e dice il vero', 'Una vera novità o un gesto. Il resto: «Quello che vedo».'],
+    de: ['Der Roboter sagt weniger, und Richtiges', 'Eine echte Neuigkeit oder ein Handgriff. Rest: „Was ich sehe“.'],
+  },
   'modifier-tiroir': {
     en: ['Edit: everything in a side panel', 'Photos, title, price, size, colour. On a computer.'],
     es: ['Editar: todo en un panel lateral', 'Fotos, título, precio, talla, color. En el ordenador.'],

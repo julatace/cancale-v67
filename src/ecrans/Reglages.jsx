@@ -259,6 +259,7 @@ import { useTesteur } from "../canal/etat.js";
 import { TableauProprietaire } from "../composants/TableauProprietaire.jsx";
 import { usageAutorise } from '../usage/collecte.js';   // (18 déc.) « Aider à améliorer VRM » (src/usage/)
 import { CLE_CHOIX_USAGE, CLE_LOT_USAGE } from '../usage/regle.js';
+const ReglagesVisibilite = lazySur(() => import('../communaute/Visibilite.jsx'));   // (26 déc.) « Me montrer » : la carte et le classement
 const ConnexionsTout = lazySur(() => import('../connexions/Connexions.jsx'));   // (21 déc., parametres-clairs) « Connexions » : tout ce qui se branche à VRM
 const ReglagesRobot = lazySur(() => import('../robot/ReglagesRobot.jsx'));   // (19 déc., app intelligente) « Le robot »
 const PilotageUsage = lazySur(() => import('../composants/PilotageUsage.jsx'));   // (18 déc.) « Pilotage » : propriétaire seul
@@ -3361,6 +3362,11 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     { id:'profil', titre:null, items:[
       { id:'prenom', type:'el', el:<PrenomSetting key="prenom"/> },
     ], pied:tr('reglages.profil.pied') },
+    // (26 déc.) « Me montrer » : la carte et le classement de la Communauté, les deux choix de l'inscription (src/communaute/Visibilite.jsx).
+    AUTH.user && { id:'communaute-visible', titre:null, items:[
+      { id:'communaute-visible', type:'panneau', nu:true, paresseux:true, ic:'users', lib:tr('rc.reglage.lib'), desc:tr('rc.reglage.desc'), data:{ 'data-reglage-communaute':'' },
+        el:<React.Suspense fallback={null}><ReglagesVisibilite headers={enTeteSession} prenom={String(load('vrm_prenom', '') || '').trim()}/></React.Suspense> },
+    ] },
     // Discord relié au COMPTE (20 oct.), sans être sur la carte de la communauté.
 
     // (5 nov., chantier H — revue 2.31) Discord était dit DEUX fois : une ligne
