@@ -35,3 +35,9 @@
 ## Ses captures de 18 h 14 – 18 h 44 (l'outil de référence) : à reprendre en noir
 - « Tâches N » en bas à droite : deux ronds par article (brouillon, mise en ligne), l'étape en clair (« Envoi de la photo 14/15 », « Après 4 brouillons », « Après 2 publications », « Fait »), barre 11/19, filtre par statut avec son nombre, « Annuler les N en attente » puis « Effacer les N terminées ».
 - « Modifier » : tiroir à droite, photos en grille avec × et « Ajouter », une ligne par champ (titre 70/100, description 467/2000, prix, catégorie, marque, taille, état, couleur), Annuler · Enregistrer.
+
+## Ses demandes de 18 h 10 UTC (message)
+- « Je veux que ça soit carré […] j'adore le design comme ça » (ses captures de l'outil de référence) : modèle pour toute l'app à l'ordinateur.
+- Colonne de l'ordinateur : Messages et Favoris hors du groupe général (déjà sous chaque site) ; E-mails et Stock restent ; Leboncoin et Vestiaire retirés « sur l'ordi pour l'instant ».
+- BUG : eBay › Commandes montrait les commandes Vinted. eBay entier à refondre dans le style de VRM (« des écritures moches »).
+- L'outil de référence : environ 6 000 utilisateurs affichés sur le Chrome Web Store (recherche du 26 déc.).
