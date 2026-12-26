@@ -67,7 +67,7 @@ async function controles(mut = {}) {
   let rates = 0;
   if (process.argv.includes('--mutation')) for (const [nom, m] of Object.entries({
     'doublon de transaction': { [REGLE]: ["if (!tx || vus.has(tx)) continue;", 'if (!tx) continue;'] }, 'retiré revient': { [REGLE]: ['(finis && finis.has(tx)) || ', ''] }, 'carte et ligne': { [REGLE]: [' || (montres && montres.has(tx))', ''] },
-    'double compté': { [REGLE]: ['else retirer(l); }', '}'] }, '20 jours': { [REGLE]: ['if (fin != null && maintenant > fin)', 'if (false)'] }, 'onglet sans les prêts': { [ONG]: ['comptes.length + pretsComptes', 'comptes.length'] },
+    'double compté': { [REGLE]: [' retirer(o.uid ?', ' (() => {})(o.uid ?'], }, 'même rue ignorée': { [REGLE]: ['ici.length ? ici[ici.length - 1] : ', ''] }, '20 jours': { [REGLE]: ['if (fin != null && maintenant > fin)', 'if (false)'] }, 'onglet sans les prêts': { [ONG]: ['comptes.length + pretsComptes', 'comptes.length'] },
     'douteux en route': { [ONG]: ['&& !douteux(t));', ');'] }, 'widget sans fin': { [RET]: ['if (Number(c[8]) > 0 && maintenant > Number(c[8]))', 'if (false)'] }, 'total sans les prêts': { compta: ['+ prets21.n }', '}'] } })) {
     const k = await controles(m); if (!k.length) rates++; console.log((k.length ? '  ✅ rouge : ' : '  ❌ PASSE : ') + nom); }
   process.exit(ko.length || rates ? 1 : 0);
