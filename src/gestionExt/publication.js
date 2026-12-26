@@ -30,3 +30,24 @@ export function declDuMois(pub, ym) {
   return { lignes: d.map((t) => deplier(t, ym)), aDater: [], ecartees: [], comptes: Object.fromEntries(d.filter((t) => t[9]).map((t) => [t[0], t[9]])) };
 }
 export const relevesDuMois = (pub, ym) => { const x = pub && pub.m ? pub.m[cleMois(ym)] : null; return x && Array.isArray(x.r) ? x.r : null; };
+
+// ── LES STATISTIQUES (`s`) : une vente, une ligne serrée, avec ce qu'elle PORTE par identité ─────────────────────────────────
+// { d: { site, cpt, mq, tl, cat, pays } les dictionnaires, v: [[seconde, centimes, site, compte, heure lue, marque, taille, catégorie, pays,
+//   mise en ligne (s) | 0, achat (centimes) | null, frais (centimes) | null]], top: { 'AAAA': [[…]], tout: […] }, pts: les points relais, stock }
+// `L` : les lignes VENDU portant marque, taille, pays, mise en ligne (`articlesDuVendu`, src/graphes/calculs.js) et `cat`, `achat`, `frais`.
+export const MAX_VENTES = 6000, MAX_TOP = 10;
+export function statsPubliees({ L, top = [], points = null, stock = null }) {
+  if (!Array.isArray(L)) return null;
+  const D = { site: [], cpt: [], mq: [], tl: [], cat: [], pays: [] }, I = {}, idx = (k, v) => { const s = String(v || '').trim(); const m = I[k] || (I[k] = new Map()); if (!m.has(s)) { m.set(s, D[k].length); D[k].push(s); } return m.get(s); };
+  const T = L.slice().sort((a, b) => b.ts - a.ts), c = (x) => (x == null || !Number.isFinite(Number(x)) ? null : Math.round(Number(x) * 100));
+  const v = T.slice(0, MAX_VENTES).map((l) => [Math.floor(l.ts / 1000), c(l.eur), idx('site', l.plateforme), idx('cpt', l.compte), l.heureLue === false ? 0 : 1, idx('mq', l.marque), idx('tl', l.taille), idx('cat', l.cat), idx('pays', l.pays), l.enLigne ? Math.floor(l.enLigne / 1000) : 0, c(l.achat), c(l.frais)]);
+  const parAn = {}; const tri = (X) => X.slice().sort((a, b) => b[1] - a[1] || b[0] - a[0]).slice(0, MAX_TOP);
+  for (const t of top) { const y = String(new Date(t[0]).getFullYear()); (parAn[y] || (parAn[y] = [])).push(t); }
+  return { d: D, v, coupe: T.length > MAX_VENTES ? T.length - MAX_VENTES : 0, top: { tout: tri(top), ...Object.fromEntries(Object.entries(parAn).map(([y, X]) => [y, tri(X)])) }, pts: points, stock };
+}
+// Le retour : les lignes telles que les calculs de l'app les attendent.
+export function ventesDeStats(s) {
+  if (!s || !Array.isArray(s.v) || !s.d) return null;
+  const D = s.d, e = (x) => (x == null ? null : x / 100);
+  return s.v.map((t) => ({ ts: t[0] * 1000, eur: t[1] / 100, plateforme: D.site[t[2]], compte: D.cpt[t[3]], heureLue: t[4] !== 0, marque: D.mq[t[5]] || '', taille: D.tl[t[6]] || '', cat: D.cat[t[7]] || '', pays: D.pays[t[8]] || '', enLigne: t[9] ? t[9] * 1000 : null, achat: e(t[10]), frais: e(t[11]) }));
+}
