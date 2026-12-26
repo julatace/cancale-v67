@@ -187,7 +187,7 @@ const carte = (pg, racine, tx) => pg.evaluate(([rac, t]) => {
 // Le dernier PDF fabriqué (blob) ⇒ octets ⇒ son titre et sa première page (taille d'origine ?).
 const dernierPdf = async (pg, viaPartage) => {
   const b64 = await pg.evaluate(async (part) => {
-    const o = part ? (window.__partages.length ? window.__partages[window.__partages.length - 1].d.files[0] : null) : (window.__blobs.length ? window.__blobs[window.__blobs.length - 1].o : null);
+    const o = part ? (window.__partages.length ? window.__partages[window.__partages.length - 1].d.files[0] : null) : (() => { const c = document.querySelector('[data-visionneuse-pdf="pret"] [data-visionneuse-cadre]'), u = (c && c.src) || ''; const b = window.__blobs.find((x) => u.startsWith(x.u)); return b ? b.o : null; })();   // (26 déc.) le PDF AFFICHÉ, jamais « le dernier fabriqué » (l'autre retour se prépare en même temps : rouge au hasard)
     if (!o) return null;
     const a = new Uint8Array(await o.arrayBuffer()); let s = ''; for (let i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return { b64: btoa(s), nom: o.name || '', actif: part && window.__partages.length ? window.__partages[window.__partages.length - 1].actif : null };
   }, viaPartage);
