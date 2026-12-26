@@ -615,7 +615,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
     return { e, pq, texte: texteEntete(gp) };
   };
   const blocPoints = points.map(({ g: gp, l: lc, n, nom }) => { if (!lc.length) return null; const E = enteteGroupe(gp); const attrsEnt = { 'data-av-ent': '', 'data-av-ent-ville': E.e.ville, 'data-av-ent-commerce': E.e.commerce, 'data-av-ent-manque': E.e.manque || undefined }; return (
-    <div key={gp.cle} className={'av3-groupe' + (gp.memeAdresse ? ' av3-groupe-meme' : '')} data-av-point={gp.cle} data-av-point-nom={nom} data-av-meme-adresse={gp.memeAdresse || undefined}>
+    <div key={gp.cle} className={'av3-groupe' + (gp.memeAdresse ? ' av3-groupe-meme' : '')} data-av-point={gp.cle} data-av-point-nom={nom} data-av-meme-adresse={gp.memeAdresse || undefined} data-av-sans-codes={lc.some((c) => c && c.compte) ? undefined : ''}>
       {ordi ? <>
         <div className="av3-point" {...attrsEnt}><span className="av3-point-logo" aria-hidden="true">{(gp.transporteurs || []).length === 1 && gp.transporteurs[0].transp ? <LogoTransporteur cle={gp.transporteurs[0].transp} taille={36}/> : <IconeV3 nom="epingle" taille={18}/>}</span><span className="av3-point-nom">{E.texte}</span>{gp.memeAdresse ? <span className="av3-point-meme">{tr('av3.memeAdresse')}</span> : null}{n ? <span className="av3-point-n" data-av-point-n={n}>{tr('av3.cr.arrives', { n })}</span> : null}
           {/* (26 déc., refonte de l'ordinateur) les codes de CE point, en grand : le même comptoir que « Codes » et que la rangée. */}
@@ -623,7 +623,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
         {sousPoint(gp, nomTransp) ? <p className="av3-point-sous" data-av-point-sous="">{sousPoint(gp, nomTransp)}</p> : null}
       </> : <div className="n-v4-col av3-ent" {...attrsEnt}><Lab>{[E.texte, gp.memeAdresse ? tr('av3.memeAdresse') : ''].filter(Boolean).join(' · ')}</Lab></div>}
       {E.pq ? <div className="av3-ent-pq">{E.pq}</div> : null}
-      <LieuDuPoint gp={gp} nomTransp={nomTransp} ordi={ordi}/>
+      <LieuDuPoint gp={gp} ordi={ordi} nomTransp={nomTransp}/>
       {estAgenceChronopost(nom) ? <p className="av3-point-sous av3-point-agence" data-av-point-agence="">{tr('av3.tete.agence')}</p> : null}
       {ordi ? (() => {
         // Deux transporteurs dans le même magasin : deux groupes, chacun son logo et son nombre. Aucun colis n'est regroupé autrement.
