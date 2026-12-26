@@ -46,7 +46,19 @@ function ApercuBaisse({ uids, regle, load, lireDressing }) {
   );
 }
 
-export default function FeuilleGuide({ a, allumer = false, etat, load, save = null, uids = [], nomDe = (u) => u, owner = '', entetes = null, lireAEviter = null, lireMesMessages = null, lireDressing = null, lireOffresAcceptees = null, Icon = null, trace = null, onJournal = null, onFermer, onConfirmer, onEteindre }) {
+// (26 déc., refonte de l'ordinateur) À l'ordinateur, la fiche tient à DROITE de la liste (deux volets) au lieu de s'ouvrir par-dessus :
+// le même contenu, les mêmes gestes, le même pied.
+function VoletGuide({ titre = '', pied = null, attrs = null, children }) {
+  return (
+    <section className="n-auto-volet" aria-label={titre} {...(attrs || {})}>
+      <header className="n-auto-volet-tete"><h2>{titre}</h2></header>
+      <div className="n-auto-volet-corps">{children}</div>
+      {pied ? <footer className="n-auto-volet-pied">{pied}</footer> : null}
+    </section>
+  );
+}
+
+export default function FeuilleGuide({ enVolet = false, parDefaut = false, a, allumer = false, etat, load, save = null, uids = [], nomDe = (u) => u, owner = '', entetes = null, lireAEviter = null, lireMesMessages = null, lireDressing = null, lireOffresAcceptees = null, Icon = null, trace = null, onJournal = null, onFermer, onConfirmer, onEteindre }) {
   const parCompte = a.sorte === 'compte' || a.sorte === 'motif';
   const [choisis, setChoisis] = React.useState(() => new Set(uids));
   const regle0 = a.reglage === REGLE_CLE ? regleDuCompte(load(REGLE_CLE, null), uids[0] || '') : null;
@@ -68,8 +80,9 @@ export default function FeuilleGuide({ a, allumer = false, etat, load, save = nu
     const allumes = uids.filter((u) => regleDuCompte(load(REGLE_CLE, null), u).actif === true);
     if (allumes.length) onConfirmer({ uids: allumes, regle: n, rester: true });
   };
+  const Cadre = enVolet ? VoletGuide : Feuille;
   return (
-    <Feuille ouverte onFermer={onFermer} titre={tr('ac.a.' + a.cle + '.t')} detente="pleine" attrs={{ 'data-auto-feuille': a.cle, 'data-auto-feuille-mode': allumer ? 'allumer' : 'voir' }}
+    <Cadre {...(enVolet ? {} : { ouverte: true, onFermer, detente: 'pleine' })} titre={tr('ac.a.' + a.cle + '.t')} attrs={parDefaut ? { 'data-auto-volet': a.cle } : { 'data-auto-feuille': a.cle, 'data-auto-feuille-mode': allumer ? 'allumer' : 'voir' }}
       pied={serveur && !on ? <BoutonExtension action="automatisations" ids={['favoris']} attrs={{ 'data-auto-allumer-ext': a.cle }}/> : reglable && !on ? (
         <Bouton variante="plein" large icone={Icon ? <Icon name="check" size={18}/> : null} indisponible={parCompte && !cibles.length} chargement={envoi === 'envoi'}
           onClick={confirmer} attrs={{ 'data-auto-allumer': a.cle }}>{tr('ac.f.allumer')}</Bouton>) : null}>
@@ -128,6 +141,6 @@ export default function FeuilleGuide({ a, allumer = false, etat, load, save = nu
         </Groupe>
       ) : null}
       <Pourquoi attrs={{ 'data-auto-feuille-pourquoi': '' }}>{serveur && etat && etat.actif === null ? <p data-auto-serveur-passu="">{tr('ac.f.serveur.passu')}</p> : null}<p>{tr('ac.a.' + a.cle + '.pq')}</p>{EDITION[a.cle] ? <p>{tr('acr.pq')}</p> : null}{a.cle === 'offreAcceptee' ? <p>{tr('acr.pq.offre')}</p> : null}{a.cle === 'bordereau' ? <p>{tr('acr.pq.bord')}</p> : null}</Pourquoi>
-    </Feuille>
+    </Cadre>
   );
 }

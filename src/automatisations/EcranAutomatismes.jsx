@@ -18,7 +18,7 @@
 // le dernier geste ou l'arrêt de chaque automatisme dans sa feuille, et LE journal filtré (`JournalVrm` de Réglages, prop `auto`).
 import React from 'react';
 import { lazySur } from '../chargementSur.js';
-import { Page, Groupe, Rangee, Vide, Bouton, Feuille } from '../natif/index.js';
+import { Page, Groupe, Rangee, Vide, Bouton, Feuille, useOrdinateur } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 import { tr, nombre, localeCourante } from '../i18n/index.js';
 import { bleamDe } from '../reglagesAutoLigne.js';
@@ -98,6 +98,8 @@ const ICONES = { offres: 'offreAuto', refus: 'close', paliers: 'chart', relanceO
 // Le titre de chaque groupe : les mots du panneau de l'extension pour ses quatre groupes, « Vendu ailleurs » pour le reste.
 const TITRES = { favoris: 'auto.g.favoris', offres: 'auto.g.offres', prix: 'auto.g.baisse', apresvente: 'auto.g.apresvente', ailleurs: 'ac.g.ailleurs' };
 
+const premierVolet = () => { for (const g of GROUPES) { const a = AUTOMATISMES.find((x) => x.groupe === g && x.sorte !== 'lien'); if (a) return a.cle; } return null; };
+
 export function EcranAutomatismes({ load, save = null, owner = '', entetes = null, lireAEviter = null, lireMesMessages = null, comptes = [], labels = {}, lireJournal = null, lireDressing = null, lireOffresAcceptees = null, lireFavorisAuto = null, eteindreFavorisAuto = null, lireTrace = null, Icon = null }) {
   const [, relu] = React.useState(0);
   React.useEffect(() => { const f = () => relu((n) => n + 1); window.addEventListener('vrm:nuage-relu', f); window.addEventListener('vrm:save', f);
@@ -170,7 +172,11 @@ export function EcranAutomatismes({ load, save = null, owner = '', entetes = nul
     return tr('ac.a.' + a.cle + '.court');
   };
   const loc = localeCourante(), now = Date.now();
-  const aGuide = guide ? automatisme(guide.cle) : null;
+  // (26 déc., refonte de l'ordinateur) Deux volets : la liste à gauche, la fiche à droite — la dernière ouverte, sinon la première.
+  const ordi = useOrdinateur();
+  const [derniere, setDerniere] = React.useState(null);
+  React.useEffect(() => { if (guide) setDerniere(guide.cle); }, [guide]);
+  const aGuide = guide ? automatisme(guide.cle) : ordi ? automatisme(derniere || premierVolet()) : null;
   // (#2066) Le tableau tracé : par clé de la liste fermée, { etat, dernier, arret } (règles ./tableau.js, jamais par ressemblance).
   let fiches = {};
   try { fiches = load('vinted_annonce_numeros', {}) || {}; } catch (_) { fiches = {}; }
@@ -220,7 +226,7 @@ export function EcranAutomatismes({ load, save = null, owner = '', entetes = nul
                     fin={reglable || fo.ferme ? null : 'chevron'}
                     interrupteur={reglable ? { actif: e.actif === true, onChange: (v) => basculer(a, v), libelle: tr('ac.a.' + a.cle + '.t'), attrs: { 'data-auto-switch': a.cle } } : null}
                     onClick={fo.ferme ? () => ouvrirOffres(fo.cible || 'pro') : ouvrir}
-                    attrs={{ 'data-auto-cle': a.cle, 'data-auto-etat-a': fo.ferme ? 'off' : e.actif === true ? 'on' : e.actif === false ? 'off' : 'passu', 'data-auto-sorte': a.sorte,
+                    attrs={{ 'data-auto-cle': a.cle, 'data-auto-etat-a': fo.ferme ? 'off' : e.actif === true ? 'on' : e.actif === false ? 'off' : 'passu', 'data-auto-sorte': a.sorte, 'data-auto-choisie': ordi && aGuide && aGuide.cle === a.cle ? '' : undefined,
                       'data-auto-trace': t ? t.cle : undefined,
                       'data-auto-dernier': !t ? undefined : t.r.dernier === undefined ? 'lecture' : t.r.dernier === null ? 'passu' : t.r.dernier === false ? 'rien' : String(t.r.dernier.at || ''),
                       'data-auto-arret': t && t.r.arret ? (t.r.arret.raison || 'autre') : undefined }}/>
@@ -228,7 +234,7 @@ export function EcranAutomatismes({ load, save = null, owner = '', entetes = nul
                   <Rangee titre={vivantRepete ? geste : vivant} lignes={2} valeur={vivantRepete ? null : geste} fin="chevron"
                     icone={Icon ? <Icon name={fo.ferme ? 'lock' : t && t.r.arret ? 'sleep' : 'curseurs'} size={18}/> : null}
                     onClick={fo.ferme ? () => ouvrirOffres(fo.cible || 'pro') : ouvrir}
-                    className="n-auto-vivant" attrs={{ 'data-auto-regler-cle': a.cle, 'data-auto-jour-n': nJour != null ? String(nJour) : undefined }}/>
+                    className="n-auto-vivant" attrs={{ 'data-auto-regler-cle': a.cle, 'data-auto-repete': vivantRepete ? '' : undefined, 'data-auto-jour-n': nJour != null ? String(nJour) : undefined }}/>
                 </Groupe>
               );
             })}
@@ -252,7 +258,7 @@ export function EcranAutomatismes({ load, save = null, owner = '', entetes = nul
           <BoutonExtension action="automatisations" attrs={{ 'data-auto-regler': '' }}/>
         </div>
       </div>
-      {aGuide ? <FeuilleGuide a={aGuide} allumer={!!guide.allumer} etat={etats[aGuide.cle]} load={load} save={save} owner={owner} entetes={entetes} lireAEviter={lireAEviter} lireMesMessages={lireMesMessages} uids={uids} nomDe={nomDe} lireDressing={lireDressing} lireOffresAcceptees={lireOffresAcceptees} Icon={Icon}
+      {aGuide ? <FeuilleGuide key={ordi ? aGuide.cle + (guide && guide.allumer ? ':allumer' : '') : undefined} enVolet={ordi} parDefaut={!guide} a={aGuide} allumer={!!(guide && guide.allumer)} etat={etats[aGuide.cle]} load={load} save={save} owner={owner} entetes={entetes} lireAEviter={lireAEviter} lireMesMessages={lireMesMessages} uids={uids} nomDe={nomDe} lireDressing={lireDressing} lireOffresAcceptees={lireOffresAcceptees} Icon={Icon}
         trace={traceDe(aGuide)} onJournal={(k) => setOuvert(k)}
         onFermer={() => setGuide(null)}
         onConfirmer={(opts) => { const ok = ecrire(aGuide, true, { ...opts, confirme: true }); if (ok && !opts.rester) setGuide(null); return ok; }}
