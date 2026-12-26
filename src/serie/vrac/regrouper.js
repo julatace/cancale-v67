@@ -176,6 +176,19 @@ export function deplacerPhoto(groupes, photo, versCle, photos = null) {
   if (versCle === '+') { nouveau = touche({ cle: 'g' + Date.now().toString(36) + photo, photos: [photo], raisons: [] }); const k = l.indexOf(l.find((g) => g.cle === de.cle)); l.splice(k + 1, 0, nouveau); }
   return l.filter((g) => g.photos.length).map((g) => finir(g, photos));
 }
+// (26 déc.) GLISSER une photo à une PLACE : devant `avant` (null = à la fin), dans le même article ou dans un autre. Posée en tête,
+// elle devient la couverture. Une photo mise de côté se remet de la même façon.
+export function placerPhoto(groupes, photo, versCle, avant = null, photos = null) {
+  if (photo === avant) return groupes;
+  const l = deplacerPhoto(groupes, photo, versCle, photos);
+  return l.map((g) => {
+    if (g.cle !== versCle || !g.photos.includes(photo)) return g;
+    const ordre = [g.principale, ...g.photos.filter((x) => x !== g.principale)].filter((x) => x !== photo);
+    const i = avant == null ? -1 : ordre.indexOf(avant);
+    ordre.splice(i < 0 ? ordre.length : i, 0, photo);
+    return finir(touche({ ...g, photos: ordre, principale: ordre[0] }), photos);
+  });
+}
 export function fusionnerAvecPrecedent(groupes, cle, photos = null) {
   const k = groupes.findIndex((g) => g.cle === cle); if (k <= 0) return groupes;
   const a = groupes[k - 1], b = groupes[k];

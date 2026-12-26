@@ -141,6 +141,7 @@ export default {
   "po.av.stock.dort": "What sits idle, what sells",
   "po.av.stock.ou": "Where each item is, at a glance",
   "po.titre.stock": "Your stock, box by box",
+  "po.titre.achats": "Your purchases linked to your sales",
   "forfait.gain.gratuit": "Start without paying",
   "forfait.gain.extension": "Repost and follow up, no quota",
   "forfait.gain.pro": "One platform, all of VRM and AI",

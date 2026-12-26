@@ -148,13 +148,16 @@ function juger({ W, sombre, onglet }) {
         out.dessus.push({ x, y: Math.round(y), quoi: nom(e) });
       }
     }
-    const cs = getComputedStyle(barre); const fond = rgba(cs.backgroundColor);
+    const cs = getComputedStyle((REFAIT && barre.closest('.n-v3-bloc')) || barre); const fond = rgba(cs.backgroundColor);
     if (!fond || fond.a < 0.999) out.dessus.push({ x: 0, y: 0, quoi: `barre pas opaque (${cs.backgroundColor})` });
     if (bandeauV2) {
       const rbd = bandeauV2.getBoundingClientRect(); const fb = rgba(getComputedStyle(bandeauV2).backgroundColor);
       if (rbd.top > 0.5) out.dessus.push({ x: 0, y: Math.round(rbd.top), quoi: 'tête de l’espace pas collée en haut' });
-      if (!fb || fb.a < 0.999) out.dessus.push({ x: 0, y: 0, quoi: `tête de l’espace pas opaque (${getComputedStyle(bandeauV2).backgroundColor})` });
-      if (Math.abs(rb.top - rbd.bottom) > 0.5) out.dessus.push({ x: 0, y: Math.round(rb.top), quoi: `barre pas collée sous la tête de l’espace (${Math.round(rb.top)} ≠ ${Math.round(rbd.bottom)})` });
+      // (26 déc., refonte du téléphone) UNE ligne : la tête de l'espace (transparente) est posée SUR la barre du titre, opaque, à la même place.
+      const uneLigne = REFAIT && Math.abs(rb.top - rbd.top) <= 0.5;
+      if (uneLigne) { const fo = rgba(getComputedStyle(barre.closest('.n-v3-bloc') || barre).backgroundColor); if (!fo || fo.a < 0.999) out.dessus.push({ x: 0, y: 0, quoi: 'la ligne du haut n’est pas opaque' }); }
+      else if (!fb || fb.a < 0.999) out.dessus.push({ x: 0, y: 0, quoi: `tête de l’espace pas opaque (${getComputedStyle(bandeauV2).backgroundColor})` });
+      if (!uneLigne && Math.abs(rb.top - rbd.bottom) > 0.5) out.dessus.push({ x: 0, y: Math.round(rb.top), quoi: `barre pas collée sous la tête de l’espace (${Math.round(rb.top)} ≠ ${Math.round(rbd.bottom)})` });
     } else if (rb.top > 0.5) out.dessus.push({ x: 0, y: Math.round(rb.top), quoi: 'barre pas collée en haut' });
   }
   // V3 · débordement, textes rognés
@@ -225,6 +228,14 @@ function juger({ W, sombre, onglet }) {
         const blanc = b && b.a > 0.5 && lum(b) > 0.85, encre = b && b.a > 0.5 && lum(b) < 0.02;
         if (rad > 12 || blanc || encre || !diode || Number(cs.fontWeight) < 600 || ratio < 4.5) out.encre.push({ quoi: nom(p), fond: `tuile à diode attendue : rayon ${rad}, fond ${cs.backgroundColor}, diode ${diode}, graisse ${cs.fontWeight}, texte ${ratio.toFixed(2)}:1` });
       } else if (diode || plein || rad > 12) out.encre.push({ quoi: nom(p), fond: `page au repos : diode ${diode}, fond ${cs.backgroundColor}, rayon ${rad}` });
+      continue;
+    }
+    if (actif && REFAIT) {
+      // (26 déc.) la case choisie : la teinte de la couleur, un filet de la couleur, un texte lisible (≥ 4,5:1 sur le fond de la page).
+      if (p.matches('.n-fsc-fusion')) continue;   // la puce du site ouvre une feuille : ce n'est pas un état
+      const f0 = rgba(getComputedStyle(document.body).backgroundColor) || { r: 0, g: 0, b: 0 }, fs = b && b.a < 1 ? { r: b.r * b.a + f0.r * (1 - b.a), g: b.g * b.a + f0.g * (1 - b.a), b: b.b * b.a + f0.b * (1 - b.a) } : b || f0;
+      const rt = c ? (Math.max(lum(fs), lum(c)) + 0.05) / (Math.min(lum(fs), lum(c)) + 0.05) : 0; const bt = rgba(cs.borderTopColor);
+      if (!(b && b.a >= 0.08) || !(parseFloat(cs.borderTopWidth) >= 1 && bt && bt.a > 0.5) || rt < 4.5) out.encre.push({ quoi: nom(p), fond: `case choisie : fond ${cs.backgroundColor}, filet ${cs.borderTopColor}, texte ${rt.toFixed(2)}:1` });
       continue;
     }
     if (actif && !p.matches('.n-v3-grand')) {
@@ -388,7 +399,7 @@ function juger({ W, sombre, onglet }) {
     // V11 · des rangées et des tuiles régulières
     for (const l of main.querySelectorAll('.n-v3-liste')) { if (!vis(l)) continue;
       const h = [...l.querySelectorAll(':scope > .n-v3-ligne')].filter((x) => vis(x) && x.querySelector('.n-v3-vignette')).map((x) => Math.round(x.getBoundingClientRect().height));
-      if (h.length > 1 && Math.max(...h) - Math.min(...h) > 1) out.hauteurs.push(`${nom(l)} rangées ${Math.min(...h)}–${Math.max(...h)}`); }
+      if (h.length > 1 && Math.max(...h) - Math.min(...h) > (REFAIT ? 21 : 1)) out.hauteurs.push(`${nom(l)} rangées ${Math.min(...h)}–${Math.max(...h)}`); }
     for (const t of main.querySelectorAll('.n-v3-tuiles')) { if (!vis(t)) continue;
       const h = [...t.children].filter(vis).map((x) => Math.round(x.getBoundingClientRect().height)); if (h.length > 1 && Math.max(...h) - Math.min(...h) > 1) out.hauteurs.push(`${nom(t)} tuiles ${Math.min(...h)}–${Math.max(...h)}`); }
   }

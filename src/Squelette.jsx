@@ -88,7 +88,7 @@ const formeSite = (ecran) => {
     html = window.__vrmFormeEcran ? window.__vrmFormeEcran(cle, esp ? esp.site : (document.documentElement.getAttribute('data-vrm-espace') === 'attente' || document.documentElement.getAttribute('data-vrm-boot-espace') === 'attente') ? 'vinted' : '') : '';
   } catch (_) { html = ''; }
   // Messages et Favoris (leur grand titre sous la barre) : la page commence 4 px plus bas que leur contenu vrai.
-  return html ? <div className="vrm-boot-sq fe-app" aria-hidden="true" style={ecran === 'messages' ? { marginTop: -4 } : undefined} dangerouslySetInnerHTML={{ __html: html }}/> : <Attente forme="rangees" n={7} titre/>;
+  return html ? <div className="vrm-boot-sq fe-app" aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }}/> : <Attente forme="rangees" n={7} titre/>;
 };
 // (17 déc., finitions — audit UX #21) Paramètres : il attendait sous la forme GÉNÉRIQUE (un bloc de rangées) puis l'écran posait la
 // recherche, la rangée du compte et la liste groupée, d'un coup : tout sautait. La forme v4 au pixel (mesurée à 390, sombre,

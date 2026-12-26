@@ -139,7 +139,7 @@ const imp = (f) => import(pathToFileURL(path.join(T, f)).href).catch((e) => { di
   const corps = i0 >= 0 ? APP.slice(i0, APP.indexOf('\n  };\n', i0)) : '';
   const iGarde = corps.indexOf('if (!isCloudReady())'), iSet = corps.indexOf('setNumeros(');
   dit(!!corps && iGarde >= 0 && iSet > iGarde && /return null; \}/.test(corps.slice(iGarde, iSet)), 'app : « Enregistrer » s’arrête AVANT toute écriture quand la base n’est pas chargée');
-  dit(/verifierAvantEcriture\(ecritures, fichesCollage\)/.test(corps) && /ecriturePrixSaisi\(w\.prix\)/.test(corps) && /save\('vinted_annonce_numeros'/.test(corps) && /save\('vinted_buyprice_by_num'/.test(corps),
+  dit(/verifierAvantEcriture\(ecritures, fichesCollage\)/.test(corps) && /ecriturePrixSaisi\(w\.prix[,)]/.test(corps) && /save\('vinted_annonce_numeros'/.test(corps) && /save\('vinted_buyprice_by_num'/.test(corps),
     'app : relu sur les fiches du moment, écrit comme un prix TAPÉ (`ecriturePrixSaisi`), sur les deux clés des prix d’achat');
   dit(/prixAchatDe\(e, buyByNum\)/.test(APP.slice(APP.indexOf('const fichesCollage'), APP.indexOf('const fichesCollage') + 600)) && /cleNum\(e\.numero\) === cle/.test(APP), 'app : le prix d’une fiche par LA règle de l’app (`prixAchatDe`), le N° par `cleNum`');
   dit(/data-coller-ouvrir/.test(APP) && APP.indexOf('data-coller-ouvrir') > APP.indexOf("Prix d'achat à compléter {fillBuyRows"), 'trouvable : « Coller un tableau » dans la saisie en série, qu’ouvre « Coût d’achat · x/y renseignés »');

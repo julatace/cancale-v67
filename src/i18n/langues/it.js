@@ -2,6 +2,7 @@
 import ecran_propositions101 from './it/propositions101.js';   // (24 déc.) propositions 101 à 113 : colis, impression, offres, prix
 import ecran_affiliation from './it/affiliation.js';   // (23 déc.) l'affiliation
 import ecran_adminStats from './it/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
+import ecran_parametresRefaits from './it/parametresRefaits.js';   // (26 déc.) Paramètres et Administration refaits
 import ecran_plateformesBientot from './it/plateformesBientot.js';   // (22 déc.) Leboncoin, Vestiaire et eBay « Bientôt »
 import ecran_arriveeClient from './it/arriveeClient.js';   // (24 déc., arrivee-client)
 import ecran_pays_22dec from './it/pays.js';
@@ -406,6 +407,7 @@ import ecran_ongletsV3 from './it/ongletsV3.js';
 import ecran_annoncesV4 from './it/annoncesV4.js';   // (9 déc.) Annonces v4 au téléphone
 import ecran_galerie from './it/galerie.js';   // (23 déc.) toutes les photos d’une annonce
 import ecran_stockV4 from './it/stockV4.js';
+import ecran_ongletsRefaits from './it/ongletsRefaits.js';
 import ecran_stockSansVendus from './it/stockSansVendus.js';
 import ecran_parametresV4 from './it/parametresV4.js';   // (9 déc.) Paramètres et Menu au dessin v4
 import ecran_v4Argent from './it/v4Argent.js';
@@ -2947,6 +2949,7 @@ export default {
   ...ecran_galerie,
   ...ecran_stockV4,
   ...ecran_stockSansVendus,
+  ...ecran_ongletsRefaits,
   ...ecran_parametresV4,
   ...ecran_v4Argent,
   ...ecran_statsQuestions,
@@ -3032,6 +3035,7 @@ export default {
   ...ebay_publier_ia,
   ...ecran_vueEnsemble,
   ...ecran_adminStats,
+  ...ecran_parametresRefaits,
   ...ecran_propositions101,
   ...ecran_affiliation,
   ...ecran_plateformesBientot,

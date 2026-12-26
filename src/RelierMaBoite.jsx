@@ -19,11 +19,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { tr, localeCourante } from './i18n/index.js';
 import { Bouton, Vide, Attente, Glyphe, Groupe, Rangee } from './natif/index.js';
 import { ChoixCompte, Verification } from './RelierCompte.jsx';
-import { ROUTE_ADRESSE, gestesMiseEnService, DOC_MISE_EN_SERVICE, codeAMontrer, ilYa, NOM_FOURNISSEUR, lienConfirmationSur, lienEssai, nouveauCodeEssai, sujetEssai, etatEssai, messagerieDeDomaine } from './adresseReception.js';
-import { TUILES, AUTRES, ETAPES_MESSAGERIE, NOM_MESSAGERIE, messagerieProposee, filDuParcours, ecranCourant, compteEtapes, CLE_REPRISE, repriseLue } from './relierMaBoite.js';
+import { ROUTE_ADRESSE, gestesMiseEnService, DOC_MISE_EN_SERVICE, codeAMontrer, ilYa, NOM_FOURNISSEUR, lienConfirmationSur, lienEssai, nouveauCodeEssai, sujetEssai, etatEssai, etatFiltre, parFiltre, messagerieDeDomaine } from './adresseReception.js';
+import { TUILES, AUTRES, ETAPES_MESSAGERIE, NOM_MESSAGERIE, messagerieProposee, filDuParcours, ecranCourant, compteEtapes, CLE_REPRISE, repriseLue, varianteDe } from './relierMaBoite.js';
 import { requeteJsonBornee } from './requeteJsonBornee.js';
 import TutoBoite from './TutoBoite.jsx';
-import { MOTS_EN_PLUS, chapitresTuto } from './tutoBoite.js';
+import { FILTRE_VENTE } from './relierBoite.js';   // (26 déc.) la chaîne du filtre Gmail : une liste d'expéditeurs, celle-là
+import { REGLES_A_POSER, CLE_REGLES, reglesLues, basculerRegle, chapitresTuto } from './tutoBoite.js';
 import './adresse-reception.css';   // ChoixCompte et Verification gardent leur dessin
 import './relier-ma-boite.css';
 
@@ -117,17 +118,25 @@ export function Copier({ texte, libelle, variante = 'teinte', attrs = null, onCo
   );
 }
 
-// (13 déc., lot tuto-boite) Les mots des transporteurs et des sites, un toucher copie CE mot (« Copié ✓ » 2 s).
+// (13 déc., lot tuto-boite ; 26 déc.) UNE RÈGLE PAR MOT : « Copier » le mot, puis cocher la règle posée (gardé sur CET appareil).
 function MotsACopier() {
   const [fait, setFait] = useState('');
+  const [faites, setFaites] = useState(() => reglesLues(lireLocal(CLE_REGLES)));
   const t = useRef(0);
   useEffect(() => () => clearTimeout(t.current), []);
-  return <div className="n-relier-mots" data-copier-mots="">{MOTS_EN_PLUS.map((m) => (
-    <button key={m} type="button" className="n-relier-mot" data-mot={m} data-copie={fait === m ? 'ok' : undefined} translate="no"
-      aria-label={tr('relier.mots.copier', { mot: m })}
-      onClick={async () => { const ok = await copier(m); setFait(ok ? m : ''); clearTimeout(t.current); t.current = setTimeout(() => setFait(''), 2200); }}>
-      <Glyphe nom={fait === m ? 'check' : 'copy'} taille={16}/><span>{m}</span>
-    </button>))}</div>;
+  const cocher = (m) => setFaites((l) => { const n = basculerRegle(l, m); ecrireLocal(CLE_REGLES, JSON.stringify(n)); return n; });
+  return <div data-copier-mots="" data-regles-faites={faites.length}>
+    <p className="n-relier-note" role="status">{tr('relier.regles.faites', { n: faites.length, total: REGLES_A_POSER.length })}</p>
+    <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>{REGLES_A_POSER.map((m) => (
+      <li key={m} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 52, borderTop: '1px solid var(--n-trait)' }}>
+        <label style={{ flex: 1, minWidth: 0, minHeight: 44, display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer' }}>
+          <input type="checkbox" checked={faites.includes(m)} onChange={() => cocher(m)} data-regle={m} style={{ width: 20, height: 20, accentColor: 'var(--n-accent)' }}/><span translate="no">{m}</span></label>
+        <button type="button" className="n-relier-mot" data-mot={m} data-copie={fait === m ? 'ok' : undefined} aria-label={tr('relier.mots.copier', { mot: m })}
+          onClick={async () => { const ok = await copier(m); setFait(ok ? m : ''); clearTimeout(t.current); t.current = setTimeout(() => setFait(''), 2200); }}>
+          <Glyphe nom={fait === m ? 'check' : 'copy'} taille={16}/><span>{tr(fait === m ? 'relier.copie' : 'relier.copier')}</span></button>
+      </li>))}</ul>
+    <p className="n-relier-note" data-regles-delai="">{tr('relier.regles.delai')}</p>
+  </div>;
 }
 
 // Le bouton qui ouvre le tuto (13 déc.) : une rangée entière se touche, « Voir le tuto · 1 min, avec la voix ».
@@ -152,16 +161,16 @@ function Scene({ scene, nom }) {
     corps = <ul className="n-relier-sc-menu">{items.map((k, i) => <li key={k} data-surligne={i === s ? '1' : undefined}><span className="n-relier-sc-puce"/>{tr(k)}{i === s ? fleche : null}</li>)}</ul>;
   } else if (scene.k === 'champ') {
     corps = <div className="n-relier-sc-champ"><p className="n-relier-sc-lib">{tr(items[0])}</p>
-      <div className="n-relier-sc-saisie" data-surligne="1"><span>{tr('relier.sc.tonAdresse')}</span><i className="n-relier-sc-curseur"/></div>
+      <div className="n-relier-sc-saisie" data-surligne="1"><span>{scene.mot || tr('relier.sc.tonAdresse')}</span><i className="n-relier-sc-curseur"/></div>
       <span className="n-relier-sc-btn">{tr(items[1])}{fleche}</span></div>;
   } else if (scene.k === 'code') {
     corps = <div className="n-relier-sc-champ"><p className="n-relier-sc-lib">{tr(items[0])}</p>
       <div className="n-relier-sc-cases" data-surligne="1">{[0, 1, 2, 3, 4, 5].map((i) => <i key={i}/>)}</div>
       <span className="n-relier-sc-btn">{tr(items[1])}{fleche}</span></div>;
   } else if (scene.k === 'coche') {
-    const choix = items.slice(0, -1);
+    const choix = scene.sansBouton ? items : items.slice(0, -1);
     corps = <div className="n-relier-sc-champ"><ul className="n-relier-sc-coches">{choix.map((k, i) => <li key={k} data-coche={i === s ? '1' : '0'} data-surligne={i === s ? '1' : undefined}><span className="n-relier-sc-rond"/>{tr(k)}</li>)}</ul>
-      <span className="n-relier-sc-btn">{tr(items[items.length - 1])}{fleche}</span></div>;
+      {scene.sansBouton ? null : <span className="n-relier-sc-btn">{tr(items[items.length - 1])}{fleche}</span>}</div>;
   } else if (scene.k === 'regle') {
     corps = <div className="n-relier-sc-champ"><div className="n-relier-sc-regle"><span>{tr(items[0])}</span><span className="n-relier-sc-menu-d">{tr(items[1])}</span><span className="n-relier-sc-saisie" data-surligne="1">{scene.mot || MOT_VINTED}{fleche}</span></div></div>;
   }
@@ -335,7 +344,12 @@ export default function RelierMaBoite({ headers, comptes = [], uid = '', onChois
         {ecran.geste === 'ouvrir' && ecran.lien ? <a className="n-relier-ouvrir" href={ecran.lien} target="_blank" rel="noopener noreferrer" data-ouvrir-messagerie={messagerie}>
           <span>{tr('relier.ouvrir', { nom: nomM })}</span><Glyphe nom="link" taille={18}/></a> : null}
         {ecran.geste === 'copier' ? <Copier texte={adresse} libelle={tr('relier.copierAdresse')} attrs={{ 'data-copier-pas': ecran.id }}/> : null}
-        {ecran.geste === 'mots' ? <MotsACopier/> : null}
+        {ecran.geste === 'filtre' ? <div className="n-relier-adresse-carte" data-relier-filtre="">
+          <p className="n-relier-note" translate="no" style={{ overflowWrap: 'anywhere' }}>{FILTRE_VENTE}</p>
+          <Copier texte={FILTRE_VENTE} libelle={tr('relier.copierFiltre')} attrs={{ 'data-copier-filtre': '' }}/>
+        </div> : null}
+        {ecran.geste === 'mots' ? <><Copier texte={adresse} libelle={tr('relier.copierAdresse')} attrs={{ 'data-copier-pas': ecran.id }}/><MotsACopier/></> : null}
+        {ecran.variante ? <Bouton variante="texte" onClick={() => { const v = varianteDe(ecran); setMessagerie(v.messagerie); aller(v.ecran, v.messagerie); }} attrs={{ 'data-relier-variante': ecran.variante }}>{tr(ecran.variante === 'gmailtout' ? 'relier.variante.tout' : 'relier.variante.filtre')}</Bouton> : null}
         {ecran.geste === 'vinted' ? <Copier texte="vinted" libelle={tr('relier.copierVinted')} attrs={{ 'data-copier-vinted': '' }}/> : null}
         {ecran.geste === 'code' ? <CodeEnDirect code={code} maintenant={maintenant} luA={luA}/> : null}
       </div>
@@ -368,6 +382,7 @@ export default function RelierMaBoite({ headers, comptes = [], uid = '', onChois
       <span className="n-relier-fini-rond" aria-hidden="true"><Glyphe nom="check" taille={34}/></span>
       <h2 className="n-relier-titre">{tr('relier.recu.titre')}</h2>
       <p className="n-relier-phrase">{relie && c ? tr('relier.recu.compte', { login: c.login }) : tr('relier.recu.phrase')}{eEssai.at ? ` · ${ilYa(eEssai.at, maintenant)}` : ''}</p>
+      {(() => { const f = etatFiltre(d), k = parFiltre(messagerie) || !messagerie ? 'filtre' : 'transfert'; return <p className="n-relier-note" role="status" data-relier-filtre-etat={f}>{tr(`relier.${k}.${f}`)}</p>; })()}
       <div className="n-relier-fini-gestes">
         <Bouton variante="texte" onClick={() => recommencer('essai')} attrs={{ 'data-essai-refaire': '' }}>{tr('relier.recu.refaire')}</Bouton>
         <Bouton variante="texte" onClick={() => { setMessagerie(''); recommencer('messagerie'); }} attrs={{ 'data-relier-autre-boite': '' }}>{tr('relier.recu.autre')}</Bouton>

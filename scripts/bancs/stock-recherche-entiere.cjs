@@ -219,12 +219,14 @@ const retourTel = (pg) => pg.evaluate(() => window.dispatchEvent(new CustomEvent
       const r = await ouvrir(b, port, base, { W: 390, clair: false }); const { pg } = r;
       await attendreStock(pg, true); await pg.waitForTimeout(1200);
       const avant = {}; for (const c of CLES) avant[c] = await ls(pg, c);
-      const formes = await pg.$$eval('.v4st [data-v4st-ouvrir] path', (ps) => ({ chaussures: ps.filter((p) => (p.getAttribute('d') || '').startsWith('M2 16c6 0 9-9 15-9')).length, autres: ps.filter((p) => p.closest('[data-v4st-forme]')).length }));
+      await pg.click(`[data-ro-meuble="${base.meubles.find((m) => m.type === 'etagere').id}"]`); await pg.waitForSelector('[data-v4st-ouvert]');   // (26 déc.) les dessins vivent dans le meuble ouvert
+      const formes = await pg.$$eval('.v4st [data-v4st-ouvert] path, .v4st[data-v4st-ouvert] path', (ps) => ({ chaussures: ps.filter((p) => (p.getAttribute('d') || '').startsWith('M2 16c6 0 9-9 15-9')).length, autres: ps.filter((p) => p.closest('[data-v4st-forme]')).length }));
       dit(formes.chaussures > 0 && formes.autres === 0, 'S1 — vendeur de sneakers : les chaussures restent, aucune autre forme', JSON.stringify(formes));
       // S2 — le premier portant (24 crochets) : plus large que l'écran.
       const suite = async (sel) => pg.$eval(sel, (e) => ({ suite: e.getAttribute('data-v4st-suite') || '', masque: getComputedStyle(e).maskImage || getComputedStyle(e).webkitMaskImage || 'none', large: e.scrollWidth > e.clientWidth + 2 }));
       // le 2e portant : le 1er porte le N° en double, amené dans l'écran (contrôle D) — il ne part donc pas du bord gauche.
-      const P = `[data-v4st-ouvrir="${base.meubles.find((m) => m.type === 'portant' && m.id !== base.slots[DOUBLON].m).id}"] .v4st-meuble-defile[data-v4st-type="portant"]`;
+      const mP = `${base.meubles.find((m) => m.type === 'portant' && m.id !== base.slots[DOUBLON].m).id}`; await pg.click(`[data-v4st-pilule="${mP}"]`); await pg.waitForTimeout(500);
+      const P = `[data-v4st-ouvert="${mP}"] .v4st-meuble-defile[data-v4st-type="portant"]`;
       const s0 = await suite(P);
       dit(s0.large && s0.suite === 'droite' && /gradient/.test(s0.masque), 'S2 — portant plus large que l\'écran : « continue à droite », bord estompé peint', JSON.stringify(s0));
       await pg.$eval(P, (e) => { e.scrollLeft = 200; }); await pg.waitForTimeout(200);
@@ -235,7 +237,7 @@ const retourTel = (pg) => pg.evaluate(() => window.dispatchEvent(new CustomEvent
       await pg.$eval(P, (e) => { e.scrollLeft = 0; });
       const etroits = await pg.$$eval('.v4st-meuble-defile:not(.is-large)', (els) => els.filter((e) => e.hasAttribute('data-v4st-suite')).length);
       dit(etroits === 0, 'S2 — un meuble qui tient dans l\'écran : rien d\'estompé', String(etroits));
-      await sh(pg, '390-ensemble-sneakers');
+      await sh(pg, '390-ensemble-sneakers'); await retourTel(pg); await pg.waitForTimeout(400);
       // R3 — chercher le N° en double, puis un N° seul.
       await chercherTel(pg, DOUBLON);
       const r58 = await pg.$$eval('[data-v4st-res-paire]', (els) => els.map((e) => { const pl = e.querySelector('.v4st-plaque'); const cs = pl ? getComputedStyle(pl) : null; return { k: e.getAttribute('data-v4st-res-paire'), marque: e.hasAttribute('data-v4st-res-doublon'), contour: cs ? cs.outlineColor + ' ' + cs.outlineStyle : '', texte: e.textContent }; }));
@@ -271,7 +273,7 @@ const retourTel = (pg) => pg.evaluate(() => window.dispatchEvent(new CustomEvent
       await retourTel(pg); await pg.waitForTimeout(300);
       // D (sans doublon) : un autre meuble s'ouvre sans case choisie.
       const autreM = base.meubles.find((m) => m.id !== mD && m.type === 'etagere');
-      await pg.$eval(`[data-v4st-ouvrir="${autreM.id}"]`, (e) => e.scrollIntoView({ block: 'center' })); await pg.waitForTimeout(600);
+      await pg.click(`[data-ro-ep-meuble="${autreM.id}"]`); await pg.waitForTimeout(400);
       await pg.click(`[data-v4st-ouvrir="${autreM.id}"]`); await pg.waitForTimeout(600);
       const d2 = await pg.evaluate(() => [...document.querySelectorAll('[data-v4st-ouvert] [data-v4st-etat="choisie"]')].length);
       dit(d2 === 0, `D — un meuble sans N° en double s'ouvre sans case choisie`, String(d2));
@@ -290,10 +292,13 @@ const retourTel = (pg) => pg.evaluate(() => window.dispatchEvent(new CustomEvent
       mode.items.forEach((it) => { const o = mode.main.vinted_annonce_numeros[String(it.id)]; if (o) it.title = o.title; });
       const r = await ouvrir(b, port, mode, { W: 390, clair: false }); const { pg } = r;
       await attendreStock(pg, true); await pg.waitForTimeout(1200);
-      const formes = await pg.$$eval('.v4st [data-v4st-ouvrir] svg', (ss) => ({
+      const F = [];
+      for (const ty of ['portant', 'etagere']) { await pg.click(`[data-ro-meuble="${mode.meubles.find((m) => m.type === ty).id}"]`); await pg.waitForSelector('[data-v4st-ouvert]'); await pg.waitForTimeout(300);
+      F.push(await pg.$$eval('.v4st[data-v4st-ouvert] svg', (ss) => ({
         chaussures: ss.filter((s) => [...s.querySelectorAll('path')].some((p) => (p.getAttribute('d') || '').startsWith('M2 16c6 0 9-9 15-9'))).length,
         vetements: ss.filter((s) => s.getAttribute('data-v4st-forme') === 'vetement' && s.closest('[data-v4st-type="portant"]')).length,
-        cartons: ss.filter((s) => s.getAttribute('data-v4st-forme') === 'carton' && s.closest('[data-v4st-type="etagere"]')).length }));
+        cartons: ss.filter((s) => s.getAttribute('data-v4st-forme') === 'carton' && s.closest('[data-v4st-type="etagere"]')).length }))); await retourTel(pg); await pg.waitForTimeout(400); }
+      const formes = { chaussures: F[0].chaussures + F[1].chaussures, vetements: F[0].vetements, cartons: F[1].cartons };
       dit(formes.chaussures === 0 && formes.vetements > 0 && formes.cartons > 0, 'S1 — vendeur de vêtements et de sacs : aucune chaussure (portant ⇒ vêtement, étagère ⇒ carton)', JSON.stringify(formes));
       // T — « Pull en laine T37 » se lit « Pull en laine · T37 » (la lettre T reste : une taille de vêtement, pas une pointure).
       await chercherTel(pg, 'Pull');

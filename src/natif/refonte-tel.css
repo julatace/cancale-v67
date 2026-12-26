@@ -13,7 +13,7 @@
   .vrm-main :is([data-eg-tete] .n-segmente-choix, .stc-b .stc-puce)[aria-checked="true"] { border-color: var(--vrm-vif) !important; background: var(--vrm-vif-fond) !important; color: var(--ro-t) !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main :is([data-eg-tete] .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix, .stc-b .stc-puce)[aria-checked="true"] { background-image: none !important; box-shadow: none !important; }
   .vrm-main :is(.n-segmente-libelle, .n-segmente-n, .stc-puce-lib, .stc-puce-n) { font: inherit !important; color: inherit !important; opacity: 1 !important; margin: 0 !important; padding: 0 !important; background: none !important; }
-  .vrm-main :is(.n-segmente-n, .stc-puce-n) { color: var(--ro-t3) !important; font-variant-numeric: tabular-nums !important; min-width: 0 !important; }
+  .vrm-main :is(.n-segmente-n, .stc-puce-n) { color: var(--ro-t3) !important; font-variant-numeric: tabular-nums !important; text-align: left !important; }
   .vrm-main [aria-checked="true"] > :is(.n-segmente-n, .stc-puce-n) { color: var(--vrm-vif) !important; }
 
   /* Le geste de l'écran : une barre blanche, carrée, de 48. */
@@ -29,6 +29,7 @@
   .vrm-main .n-af-filtrer .n-af-pastille-n { border-radius: 5px !important; background: var(--vrm-vif) !important; color: var(--vrm-sur-vif) !important; box-shadow: 0 0 0 2px var(--ro-page) !important; }
   .vrm-main [data-eg-ecran] .n-af-creer { padding: 8px 16px 0 !important; margin: 0 !important; height: auto !important; }
   .vrm-main [data-eg-ecran] [data-eg-tete] { padding: 8px 16px 0 !important; margin: 0 !important; height: auto !important; min-height: 0 !important; gap: 6px !important; scroll-padding-inline: 16px !important; align-items: center !important; }
+  .vrm-main [data-eg-ecran] [data-eg-tete] > .n-fsc-fusion { min-width: 119px !important; }   /* « Tous » puis « Vinted » : la même place, rien ne pousse les cases */
   .vrm-main [data-eg-ecran] [data-eg-tete] .n-segmente { gap: 6px !important; padding: 0 !important; margin: 0 !important; height: 44px !important; background: none !important; box-shadow: none !important; align-items: center !important; }
   /* Sans la puce des sites : trois cases égales, toute la largeur, rien de coupé. */
   .vrm-main [data-eg-ecran] [data-eg-tete] > .n-segmente:first-child { flex: 1 1 100% !important; width: 100% !important; display: flex !important; }
@@ -50,16 +51,24 @@
   .vrm-main [data-ad-v4] .n-ar { padding: 4px 0 !important; margin: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
   .vrm-main [data-ad-v4] .n-ar .n-ar-glisse { border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; background: var(--ro-1) !important; box-shadow: none !important; overflow: hidden !important; box-sizing: border-box !important; }
   .vrm-main [data-ad-v4] .n-ar .n-ar-rapides { top: 5px !important; bottom: 5px !important; right: 1px !important; height: auto !important; border-radius: 9px !important; overflow: hidden !important; }
-  .vrm-main [data-ad-v4] .n-ar .n-ar-corps { display: flex !important; flex-direction: row !important; align-items: stretch !important; justify-content: flex-start !important; gap: 0 !important; width: 100% !important; height: 100% !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; text-align: left !important; }
+  .vrm-main [data-ad-v4] .n-ar .n-ar-corps { position: relative !important; display: grid !important; grid-template-columns: 68px minmax(0, 1fr) auto !important; grid-template-rows: auto auto !important; align-content: center !important; align-items: center !important; justify-content: stretch !important; gap: 5px 12px !important; width: 100% !important; height: 100% !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; text-align: left !important; }
   .vrm-main [data-ad-v4] .n-ar .n-ar-corps:active { background: var(--ro-2) !important; }
-  .vrm-main [data-ad-v4] .n-ar .n-ar-photo { position: relative !important; flex: 0 0 68px !important; width: 68px !important; height: 100% !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: var(--ro-2) !important; overflow: hidden !important; }
+  .vrm-main [data-ad-v4] .n-ar .n-ar-photo { position: relative !important; grid-column: 1 !important; grid-row: 1 / span 2 !important; align-self: center !important; width: 68px !important; height: 66px !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: var(--ro-2) !important; overflow: hidden !important; }
   .vrm-main [data-ad-v4] .n-ar .n-ar-photo :is(.n-v4-vig, .n-v4-vig > img) { display: grid !important; width: 100% !important; height: 100% !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; object-fit: cover !important; }
-  .vrm-main [data-ad-v4] .n-ar .n-ar-texte { display: flex !important; flex-direction: column !important; justify-content: center !important; align-items: stretch !important; gap: 5px !important; flex: 1 1 0 !important; min-width: 0 !important; padding: 0 10px 0 12px !important; margin: 0 !important; }
-  .vrm-main [data-ad-v4] .n-ar .n-ar-titre { display: block !important; width: 100% !important; margin: 0 !important; padding: 0 !important; font: 600 15px/20px var(--n-police) !important; letter-spacing: -.005em !important; color: var(--ro-t) !important; text-align: left !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
-  .vrm-main [data-ad-v4] .n-ar .n-ar-meta { display: flex !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: flex-start !important; gap: 8px !important; height: 22px !important; margin: 0 !important; padding: 0 !important; min-width: 0 !important; overflow: visible !important; }
+  .vrm-main [data-ad-v4] .n-ar .n-ar-texte { display: contents !important; }
+  .vrm-main [data-ad-v4] .n-ar .n-ar-titre { grid-column: 2 !important; grid-row: 1 !important; display: block !important; width: auto !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important; font: 600 15px/20px var(--n-police) !important; letter-spacing: -.005em !important; color: var(--ro-t) !important; text-align: left !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  .vrm-main [data-ad-v4] .n-ar .n-ar-meta { grid-column: 2 / -1 !important; grid-row: 2 !important; padding-right: 12px !important; display: flex !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: flex-start !important; gap: 8px !important; height: 22px !important; margin: 0 !important; min-width: 0 !important; overflow: visible !important; }
   .vrm-main [data-ad-v4] .n-ar .n-ar-meta > *::before { content: none !important; display: none !important; }
   .vrm-main [data-ad-v4] .n-ar .n-ar-v4-lieu { margin: 0 !important; padding: 0 !important; font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; min-width: 0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
-  .vrm-main [data-ad-v4] .n-ar .n-ar-v4-droite { display: flex !important; flex-direction: column !important; align-items: flex-end !important; justify-content: center !important; flex: none !important; margin: 0 !important; padding: 0 14px 0 0 !important; }
+  .vrm-main [data-ad-v4] .n-ar :is(.n-ar-titre, .n-ar-v4-droite, .n-ar-prix) { align-self: center !important; }
+  .vrm-main [data-ad-v4] .n-ar .n-ar-v4-droite { grid-column: 3 !important; grid-row: 1 !important; display: flex !important; align-items: center !important; height: 20px !important; flex: none !important; margin: 0 !important; padding: 0 14px 0 0 !important; }
+  .vrm-main [data-ad-v4] .n-ar .n-ar-meta > * { flex-shrink: 0 !important; }
+  .vrm-main [data-ad-v4] .n-ar .n-ar-meta > .n-ar-v4-lieu { flex: 1 1 0 !important; }
+  .vrm-main [data-ad-v4] .n-ar .n-ar-meta > .n-ar-v4-lieu[data-ar-taille] { flex: 0 0 auto !important; max-width: 45% !important; }
+  /* « Nouveau » : sur la photo — le titre garde toute sa ligne. */
+  .vrm-main [data-ad-v4] .n-ar .n-ar-titre > .vrm-nouveau { position: absolute !important; left: 5px !important; bottom: 5px !important; top: auto !important; z-index: 2 !important; height: 16px !important; margin: 0 !important; padding: 0 5px !important; border-radius: 4px !important; font: 700 10px/16px var(--n-police) !important; letter-spacing: 0 !important; }
+  .vrm-main .n-vt-rang .n-v3-ligne-titre > .vrm-nouveau { position: absolute !important; left: 6px !important; bottom: 6px !important; top: auto !important; z-index: 2 !important; height: 18px !important; margin: 0 !important; padding: 0 6px !important; border-radius: 4px !important; font: 700 11px/18px var(--n-police) !important; letter-spacing: 0 !important; }
+  .vrm-main .n-vt-rang > .n-v3-ligne-corps { position: static !important; }
   .vrm-main [data-ad-v4] .n-ar .n-ar-prix { font: 700 16px/20px var(--n-police) !important; letter-spacing: -.01em !important; color: var(--ro-t) !important; font-variant-numeric: tabular-nums !important; }
   /* LA CASE N° : même cadre, même place, qu'elle porte un N° ou non. */
   .vrm-main [data-ad-v4] .n-ar .n-ar-meta > .n-ar-emplacement { position: relative !important; display: inline-flex !important; flex: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; height: 22px !important; overflow: visible !important; }
@@ -82,7 +91,9 @@
   .vrm-main .n-v4a-sel .n-v4a-sel-pilules { margin: 0 !important; padding: 8px 16px !important; gap: 6px !important; height: auto !important; }
   .vrm-main .n-v4a-sel-pilules .n-v4a-sel-pilule { height: 44px !important; padding: 0 14px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
   .vrm-main .n-v4a-sel-pilules .n-v4a-sel-t { font: 500 14px/20px var(--n-police) !important; }
-  .vrm-main [data-ad-v4] .n-ar .n-ar-coche { position: static !important; order: 9 !important; align-self: center !important; flex: 0 0 24px !important; width: 24px !important; height: 24px !important; margin: 0 14px 0 0 !important; border: 1.5px solid var(--ro-t3) !important; border-radius: 6px !important; background: transparent !important; box-shadow: none !important; transform: none !important; }
+  .vrm-main [data-ad-v4] .n-ar .n-ar-coche { position: static !important; grid-column: 4 !important; grid-row: 1 / span 2 !important; align-self: center !important; width: 24px !important; height: 24px !important; margin: 0 14px 0 0 !important; border: 1.5px solid var(--ro-t3) !important; border-radius: 6px !important; background: transparent !important; box-shadow: none !important; transform: none !important; }
+  .vrm-main [data-ad-v4] .n-ar .n-ar-corps:has(> .n-ar-coche) { grid-template-columns: 68px minmax(0, 1fr) auto 38px !important; }
+  .vrm-main [data-ad-v4] .n-ar .n-ar-corps:has(> .n-ar-coche) .n-ar-meta { grid-column: 2 / 4 !important; }
   .vrm-main [data-ad-v4] .n-ar .n-ar-coche[data-ad-coche="1"] { border-color: var(--vrm-vif) !important; background: var(--vrm-vif) !important; color: var(--vrm-sur-vif) !important; }
 
   /* ═══ 3 · VENTES ═══ */
@@ -156,5 +167,8 @@
   .vrm-main [data-eg-ecran] > .n-groupe .n-groupe-tete { padding: 0 !important; margin: 0 !important; min-height: 44px !important; height: 44px !important; align-items: center !important; }
   .vrm-main [data-eg-ecran] > .n-groupe .n-groupe-titre-texte { font: 600 14px/20px var(--n-police) !important; }
   .vrm-main [data-eg-ecran] > .n-groupe .n-vignette, .vrm-main [data-eg-ecran] > .n-groupe .n-vignette > * { border-radius: 6px !important; }
+  /* En route : la phrase du suivi prend sa ligne entière (elle tombait sur trois lignes à côté du N°). */
+  .vrm-main .n-vt-rang[data-vn-route] .n-v3-ligne-sous { flex-wrap: wrap !important; }
+  .vrm-main .n-vt-rang[data-vn-route] .n-v3-ligne-sous .n-v3-sous-texte { flex: 1 1 100% !important; }
 }
 }

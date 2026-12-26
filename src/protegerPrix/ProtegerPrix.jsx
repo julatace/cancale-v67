@@ -6,10 +6,12 @@
 // `vrm_regle_prix` = { v: 1, choix: 'regle' | 'mini', pct: entier | null } (clé synchronisée de `main`).
 // Props : `load(cle, defaut)`, `save(cle, valeur)` — celles de l'app ; `onPoserMini` (facultatif) ouvre la liste des
 // articles sans prix minimum. Rangée Paramètres : data-reglage-id="proteger-prix", libellé tr('protp.titre').
+import { Pourquoi } from '../natif/Actions.jsx';
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Groupe, Segmente, Bouton } from '../natif/index.js';
 import { REGLE_PRIX_CLE, REGLE_PRIX_BORNES, regleGeneralePct } from '../plancherPrix.js';
+import { roNormalise } from '../regleOffresReglage.js';
 import './protegerPrix.css';
 
 // L'état lu : { choix: 'regle' | 'mini' | null, pct: entier | null }. `choix` null ⇒ jamais choisi (la question se pose).
@@ -44,7 +46,10 @@ export default function ProtegerPrix({ load, save, onPoserMini = null }) {
     return () => window.removeEventListener('vrm:nuage-relu', relire);
   }, [lire]);
   const ecrire = (choix, pct) => {
-    const v = { v: 1, choix, pct: choix === 'regle' && pct != null ? pct : null };
+    // (26 déc.) la même règle que la page « Offres » de l'extension : ce qu'elle y a réglé (le bas, laisser ou refuser) reste, la date suit.
+    const avant = typeof load === 'function' ? load(REGLE_PRIX_CLE, null) : null;
+    const n = roNormalise({ choix, pct: choix === 'regle' && pct != null ? pct : null }, avant, Date.now(), 'app');
+    const v = n.ok ? n.valeur : { v: 1, choix, pct: choix === 'regle' && pct != null ? pct : null };
     if (typeof save === 'function') save(REGLE_PRIX_CLE, v);
     setEtat(protectionLue(v));
   };
@@ -53,7 +58,7 @@ export default function ProtegerPrix({ load, save, onPoserMini = null }) {
   const exemple = lu != null ? lu : null;   // sur 100 € affichés, le plancher est « lu » €
   return (
     <div className="vrm-protp" data-proteger-prix="" data-pp-choix={etat.choix || ''} data-pp-pct={etat.pct == null ? '' : etat.pct}>
-      <Groupe titre={tr('protp.titre')} pied={tr('protp.pied')}>
+      <Groupe titre={tr('protp.titre')}>
         <div className="vrm-protp-corps">
           <Segmente libelle={tr('protp.titre')} valeur={etat.choix} onChange={choisir}
             options={[{ cle: 'regle', libelle: tr('protp.choix.regle') }, { cle: 'mini', libelle: tr('protp.choix.mini') }]}/>
@@ -81,6 +86,7 @@ export default function ProtegerPrix({ load, save, onPoserMini = null }) {
             </div>
           ) : <p className="vrm-protp-note" data-pp-question="">{tr('protp.question')}</p>}
         </div>
+      <Pourquoi attrs={{ 'data-protp-pourquoi': '' }}>{tr('protp.pied')}</Pourquoi>
       </Groupe>
     </div>);
 }

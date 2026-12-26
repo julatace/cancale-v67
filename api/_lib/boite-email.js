@@ -69,6 +69,42 @@ export function filtreBoite(rubrique) {
 }
 export const rubriqueConnue = (r) => RUBRIQUES_BOITE.some((x) => x.id && x.id === r);
 
+// ── LE TRI (26 déc., l'onglet « E-mails » de l'extension) ───────────────────
+// « À retirer · Ventes · Bordereaux · Colis en route · Offres et messages ·
+// Remboursements et litiges · Autres » : la même matière que ci-dessus (le `type`
+// posé au classement et le résumé LU), rangée plus finement. Une règle, deux
+// écritures (l'étiquette d'une ligne, le filtre PostgREST), jugées l'une par
+// l'autre (scripts/audit-emails-starter.cjs). Chaque e-mail est dans UN rang.
+export const RANGS_TRI = Object.freeze(['retirer', 'ventes', 'bordereaux', 'route', 'echanges', 'litiges', 'autres']);
+const TYPES_ECHANGES = ['offre', 'message', 'favori'];
+const TYPES_RETOUR = ['bordereau-retour', 'retour-demande'];
+// Les familles posées au classement (api/email-inbound.js, api/_lib/litige-email.js) : le résumé en garde 60 caractères.
+export const FAMILLES_LITIGE = Object.freeze(["litige ouvert par l'acheteur", "demande d'annulation de l'acheteur", "remboursement d'un de tes achats"]);
+export function rangEmail(e) {
+  const t = String((e && e.type) || '');
+  const r = e && e.resume && typeof e.resume === 'object' && !Array.isArray(e.resume) ? e.resume : {};
+  if (TYPES_RETOUR.includes(t)) return 'litiges';
+  if (t === 'suivi') return r.st === 'retour' ? 'litiges' : r.st === 'available' && !r.sens ? 'retirer' : 'route';
+  if (t === 'bordereau') return 'bordereaux';
+  if (TYPES.ventes.includes(t)) return 'ventes';
+  if (TYPES_ECHANGES.includes(t)) return 'echanges';
+  return FAMILLES_LITIGE.includes(r.f) ? 'litiges' : 'autres';
+}
+export function filtreRang(rang) {
+  const q = (s) => encodeURIComponent(s), liste = (l) => l.map((x) => `"${x}"`).join(',');
+  const f = liste(FAMILLES_LITIGE), poses = ['suivi', 'bordereau', ...TYPES.ventes, ...TYPES_ECHANGES, ...TYPES_RETOUR];
+  switch (rang) {
+    case 'retirer': return 'data->>type=eq.suivi&data->resume->>st=eq.available&data->resume->>sens=is.null';
+    case 'ventes': return `data->>type=in.(${TYPES.ventes.map(q).join(',')})`;
+    case 'bordereaux': return 'data->>type=eq.bordereau';
+    case 'route': return 'data->>type=eq.suivi&or=' + q('(data->resume->>st.is.null,data->resume->>st.not.in.(available,retour),and(data->resume->>st.eq.available,data->resume->>sens.not.is.null))');
+    case 'echanges': return `data->>type=in.(${TYPES_ECHANGES.map(q).join(',')})`;
+    case 'litiges': return 'or=' + q(`(data->>type.in.(${TYPES_RETOUR.join(',')}),and(data->>type.eq.suivi,data->resume->>st.eq.retour),and(data->>type.not.in.(${poses.join(',')}),data->resume->>f.in.(${f})))`);
+    case 'autres': return `data->>type=not.in.(${poses.map(q).join(',')})&or=` + q(`(data->resume->>f.is.null,data->resume->>f.not.in.(${f}))`);
+    default: return '';
+  }
+}
+
 // ── LES PIÈCES JOINTES ───────────────────────────────────────────────────────
 // Au classement, la ligne de suivi garde la LISTE des pièces jointes (nom,
 // type, poids) — jamais leur contenu (le PDF d'un bordereau vit dans SA ligne

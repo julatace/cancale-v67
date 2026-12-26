@@ -1,6 +1,6 @@
 -- ════════════════════════════════════════════════════════════════════════════
 -- 070 — LES PANNES DE L'EXTENSION CHEZ LES CLIENTS, ANONYMES (23 décembre 2026, idée 5 de « Lance les 8 idées »)
---       PAS ENCORE APPLIQUÉE (geste de Julien). Récit : docs/passation/2026-12-23-ext-pilotage.md.
+--       APPLIQUÉE le 26 déc. 2026. Récit : docs/passation/2026-12-23-ext-pilotage.md.
 -- ════════════════════════════════════════════════════════════════════════════
 -- EN CLAIR : l'extension signale qu'une de ses fonctions a raté (fonction, version, type de panne, champ manquant, nombre).
 -- Rien d'autre : aucun nom, aucun article, aucun identifiant Vinted, aucun e-mail, aucune adresse IP. Le vendeur n'est

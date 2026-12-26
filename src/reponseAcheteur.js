@@ -98,6 +98,9 @@ function raNegocier(ctx) {
   const deja = (Array.isArray(c.dejaC) ? c.dejaC : []).map((x) => Math.round(Number(x))).filter((x) => x > 0);
   const minDeja = deja.length ? Math.min(...deja) : Infinity;
   if (minDeja <= f) return { geste: 'au_vendeur', raison: 'dernier_prix_dit' };
+  // (26 déc., Julien : « s'ils arrivent à se mettre d'accord sur 50 ») une négociation d'offre en cours : un montant écrit au plancher ou
+  // au-dessus est pris tout de suite, sans nouvelle marche.
+  if (c.accord === true && o != null && o >= f && o < minDeja) return { geste: 'offre', prixC: o, raison: 'proposition_prise' };
   const suite = raMarches({ prixC: p, plancherC: f, style: c.style, tours: c.tours, signaux: c.signaux }).concat([f]);
   const i = suite.findIndex((v) => v < minDeja);
   if (i < 0) return { geste: 'au_vendeur', raison: 'paliers_epuises' };
@@ -238,7 +241,7 @@ function raDecider(ctx) {
   if (T.type === 'nego') {
     const R = c.reglage || raReglage(null);
     const propositionC = raMontantRetenu(T.lu, c.montantIaC);
-    const n = raNegocier({ prixC: f.prixC, plancherC: c.plancherC, propositionC, dejaC: c.dejaC, style: R.style, tours: R.tours, signaux: c.signaux });
+    const n = raNegocier({ prixC: f.prixC, plancherC: c.plancherC, propositionC, dejaC: c.dejaC, style: R.style, tours: R.tours, signaux: c.signaux, accord: c.accord === true });
     if (n.geste === 'au_vendeur') return aJulien(n.raison);
     return Object.assign({ geste: 'negocier', action: n, sansIA: true, raison: n.raison, montantLu: T.lu && T.lu.montantC ? T.lu.montantC : null, montantRetenu: propositionC }, base);
   }

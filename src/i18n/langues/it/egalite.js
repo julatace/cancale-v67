@@ -9,7 +9,7 @@ export default {
   "egalite.aRelier": "da collegare",
   "egalite.achatRelie": "acquisto collegato",
   "egalite.sansTitre": "Annuncio senza titolo",
-  "egalite.filigranePasLu": "Filigrana non ancora letta",
+  "egalite.filigranePasLu": "Filigrana non letta",
   "egalite.filigraneAncienne": "N. {n} · vecchio ancora online",
   "egalite.filigraneReconnu": "N. {n} riconosciuto",
   "egalite.taille": "Tg. {t}",

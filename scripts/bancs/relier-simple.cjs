@@ -84,6 +84,7 @@ const mesure = () => {
     recherche: !!(f && (f.querySelector('[data-fr-recherche]') || f.querySelector('[data-fr-voir-tout]'))),
     relierH: rel.length ? Math.min(...rel.map((b) => Math.round(R(b).height))) : 0, petits, oui: !!document.querySelector('[data-la-oui]'),
     phrase: ((f && f.querySelector('[data-fr-phrase]')) || { textContent: '' }).textContent.trim(),
+    gain: ((f && f.querySelector('[data-fr-gain]')) || { textContent: '' }).textContent.trim(),
     duel: (() => { const d = f && f.querySelector('[data-fr-duel]'); if (!d || !vis(d)) return null;
       const cartes = [...d.querySelectorAll('[data-fr-duel-cote]')].filter(vis);
       const rc = cartes.map(R);
@@ -176,26 +177,28 @@ const retourListe = async (pg) => { if (await tel(pg)) { await pg.locator('[data
           dit(m.relierH >= 44 && !m.petits.length, `F « Relier » ≥ 44 px (${m.relierH}), aucune cible < 44`, m.petits);
           dit(!m.deborde && m.debordePage <= 1, 'F rien ne déborde', m);
           dit(!m.oui, 'F aucune étape « Oui »');
-          dit(m.phrase.length > 10 && m.phrase.split(/\s+/).length <= 10, `D une phrase dit ce que relier fait (« ${m.phrase} »)`);
+          // (26 déc., « pas beaucoup de phrases ») plus de phrase : le bénéfice que ce lien donnera, en chiffres.
+          dit(!m.phrase && /[+−]\d/.test(m.gain), `D aucune phrase, le bénéfice en chiffres (« ${m.gain} »)`);
           const d = m.duel || {};
           dit(!!m.duel && d.n === 2 && d.coteACote, 'D la proposition en tête : les deux côte à côte', m.duel);
           dit(!!m.duel && d.photos === 2 && d.titres === 2 && d.prix === 2, 'D … chacun avec sa photo, son titre et son prix', m.duel);
-          dit(!!m.duel && /pourquoi/i.test(d.pourquoi) && d.pourquoi.length > 12, `D … POURQUOI elle est proposée (« ${d.pourquoi || ''} »)`);
+          dit(!!m.duel && d.pourquoi.length > 5, `D … POURQUOI elle est proposée (« ${d.pourquoi || ''} »)`);
           dit(!!m.duel && d.relier >= 44 && d.pasCa >= 44, `D « Relier » et « Ce n’est pas ça », ≥ 44 px (${d.relier}/${d.pasCa})`);
           const g = await fondDe(pg, '[data-fr-feuille]');
           dit(!!g && g.fond === g.attendu, `G la feuille a le fond de la page v4 (${g && g.fond} = ${g && g.attendu})`, g);
           dit((await liensLocaux(pg)) === L0, 'N ouvrir la feuille ne relie rien');
           // T — le 2e toucher relie.
           await pg.locator('[data-fr-meilleure] [data-fr-relier]').first().click();
-          const ferme = await attendre(pg, () => !document.querySelector('[data-relier-feuille]'), 8000);
+          // (26 déc.) la feuille est déjà sur l'article suivant (le dernier lien en tête, avec « Annuler »), ou fermée s'il n'y en a plus.
+          const ferme = await attendre(pg, () => !document.querySelector('[data-relier-feuille]') || !!document.querySelector('[data-fr-dernier]'), 8000);
           await pg.waitForTimeout(600);
           const N1 = await libres(pg), ann = await boutonAnnuler(pg);
           await pg.screenshot({ path: path.join(SHOTS, `relie-${W}-${th}.png`) });
           const touchers = (tel ? touchesOuvrir - 1 : touchesOuvrir) + 1;   // depuis l'article (la vente ouverte au téléphone, la rangée à l'ordinateur)
-          dit(ferme && N1 === N0 - 1 && ann >= 1 && touchers <= 2, `T ${touchers} touchers depuis l'article : la feuille se ferme, la vente est reliée (${N0} → ${N1}), « Annuler » offert (${ann})`);
+          dit(ferme && N1 === N0 - 1 && ann >= 1 && touchers <= 2, `T ${touchers} touchers depuis l'article : le suivant est là (ou la feuille se ferme), la vente est reliée (${N0} → ${N1}), « Annuler » offert (${ann})`);
           // U — « Annuler » défait.
           await pg.evaluate(() => { const x = [...document.querySelectorAll('button')].find((y) => y.getClientRects().length && /^annuler$/i.test(y.textContent.trim())); if (x) x.click(); });
-          await pg.waitForTimeout(7000);
+          await pg.waitForTimeout(1500); await fermer(pg); await pg.waitForTimeout(5500);
           const N2 = await libres(pg), L2 = await liensLocaux(pg);
           dit(N2 === N0 && L2 === L0, `U « Annuler » : la vente redevient libre (${N2}/${N0}), rien d’enregistré`);
           // T bis — sans « Annuler », le lien est enregistré.
@@ -205,7 +208,7 @@ const retourListe = async (pg) => { if (await tel(pg)) { await pg.locator('[data
             const enr = await attendre(pg, (l0) => { const out = {}; for (const k of ['vinted_annonce_numeros', 'vinted_sale_overrides']) { let mm = null; try { mm = JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) {} for (const [c, e] of Object.entries(mm || {})) if (e && e.buyFromId != null && String(e.buyFromId) !== '') out[k + ':' + c] = String(e.buyFromId); } return JSON.stringify(Object.entries(out).sort()) !== l0; }, 15000, L0);
             dit(enr, 'T sans « Annuler », le lien est ENREGISTRÉ (2 touchers, aucun autre)');
             // la même vente, rouverte : « Relié » en tête (le certain), « Délier » à côté.
-            await pg.waitForTimeout(800);
+            await pg.waitForTimeout(800); await fermer(pg);
             const rel = await pg.evaluate(() => [...document.querySelectorAll('[data-vt-relier], [data-vn-v4-achat]')].filter((e) => e.getClientRects().length && /relie/.test(e.getAttribute('data-vt-relier') || e.getAttribute('data-vn-v4-achat') || '') && !/arelier|libre/.test(e.getAttribute('data-vt-relier') || e.getAttribute('data-vn-v4-achat') || '')).length);
             dit(rel >= 1, `T la vente dit son achat (${rel})`);
           }

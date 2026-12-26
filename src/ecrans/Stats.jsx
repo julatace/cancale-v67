@@ -104,6 +104,7 @@ import AvisLus from "../AvisVinted.jsx";   // (10 nov., lot BN) les avis Vinted 
 import CarteOffres from "../design/CarteOffres.jsx";
 import { GrandChiffre } from "../design/CarteMois.jsx";   // (11 nov., pire cas) un montant long tient dans sa tuile
 import { statsOffres } from "../statsOffres.js";
+import { deposerOffres } from "../gestionExt/publier.js";   // (26 déc., ro-gestion) les offres par mois pour l'extension
 import { statsParCategorie, stockParFamille, familleDeVente, cleVente, tableFamilles, ecritureCategoriesMain, afficherCategories, FAMILLES_STATS, titreFamille, CLE_CATEGORIES_MAIN } from '../statsCategories.js';   // (11 nov., lot stats-categories)
 import { CLE_JE_VENDS, lireReglageJeVends } from '../profilVendeur.js';
 import '../stats-categories.css';
@@ -2186,6 +2187,11 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
     const ventes = Array.isArray(vendu) ? vendu.filter((l) => l.plateforme === 'Vinted') : null;
     return statsOffres({ convs, lectures, ventes, txn: offresBrut.txn, de: b.de, a: b.a, maintenant });
   }, [offresBrut, vendu, ecarteStats, b, maintenant]);
+  React.useEffect(() => {
+    if (!offresBrut || !Array.isArray(offresBrut.convs) || !Array.isArray(vendu)) return;
+    const convs = offresBrut.convs.filter((c) => !ecarteStats(c.compte)), lectures = Object.fromEntries(Object.entries(offresBrut.lectures || {}).filter(([u]) => !ecarteStats(u))), ventes = vendu.filter((l) => l.plateforme === 'Vinted');
+    deposerOffres({ owner: AUTH.user?.id, calculer: (de, a) => statsOffres({ convs, lectures, ventes, txn: offresBrut.txn, de, a }).total });
+  }, [offresBrut, vendu, ecarteStats]);
   // (14 nov., lot argent-prix — 113) Acceptées et PAYÉES, compte par compte (src/tauxOffres.js) : les mêmes
   // conversations ; « payée » = la transaction de la conversation est une vente prouvée (`vendu`, toutes dates).
   const tauxOffres = React.useMemo(() => {

@@ -39,7 +39,7 @@ export default {
   "gpf.offre.accepter.y": "VRM te demande toujours de confirmer avant d’accepter.",
   "gpf.offre.contre.t": "Autre prix",
   "gpf.offre.contre.p": "Propose ton prix, jamais sous ton plancher.",
-  "gpf.offre.contre.y": "Le plancher est ton prix mini, sinon l’achat plus 10 %. Tu peux passer outre, en le confirmant.",
+  "gpf.offre.contre.y": "Le plancher est ton prix mini, sinon ta règle. Tu peux passer outre, en le confirmant.",
   "gpf.argent.vendu.t": "Vendu",
   "gpf.argent.vendu.p": "Compté le jour de la vente.",
   "gpf.argent.vendu.y": "Toutes tes ventes, sur tous tes sites, à la date où l’acheteur a payé.",
