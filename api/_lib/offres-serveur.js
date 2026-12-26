@@ -292,6 +292,7 @@ const PHRASES = {
     : `Ton offre sert ${max} compte Vinted : rien n’est parti pour celui-ci, rien n’est supprimé. Passe à ${ESSENTIEL} (5 comptes) ou à ${TOUT_VRM} (comptes illimités), dans Paramètres → Abonnement.`),
   kops: `Kops est dans l’offre ${TOUT_VRM} : rien n’est lu. Change d’offre dans VRM (Paramètres → Abonnement).`,
   filigrane: 'Avec Tout VRM : l’ancienne annonce reconnue et ton N° suivi. Change d’offre dans VRM (Paramètres → Abonnement).',
+  negocier: `La négociation par paliers est dans l’offre ${TOUT_VRM} : aucune contre-offre n’est partie seule. Tu peux toujours en faire une à la main.`,
   compteInconnu: 'L’extension n’a pas dit quel compte Vinted agit : rien n’est parti. Mets l’extension à jour.',
   // (23 déc., Julien : « un compte Vinted connecté sur VRM ne peut pas être utilisé par un autre compte VRM »)
   compteAutre: 'Ce compte Vinted est déjà relié à un autre compte VRM : rien n’est parti. Écris au support si c’est le tien.',
