@@ -51276,7 +51276,7 @@ function offreDeReponse(j, at) {
   if (!dr) return null;
   const droits = { plateformes: Array.isArray(dr.plateformes) ? dr.plateformes.map(String) : null, kops: dr.kops === true, filigrane: planTout(plan) ? dr.filigrane !== false : dr.filigrane === true, numerosVrm: planTout(plan) ? dr.numerosVrm !== false : dr.numerosVrm === true, achatsRelies: plan === 'pro' ? dr.achatsRelies !== false : dr.achatsRelies === true,
     // 5.796 (23 déc., essentiel-leger) : la compta et le stock, tels que le serveur les dit (booléen) ; absent ⇒ null (pas su ⇒ rien coupé).
-    compta: typeof dr.compta === 'boolean' ? dr.compta : null, stock: typeof dr.stock === 'boolean' ? dr.stock : null };
+    compta: typeof dr.compta === 'boolean' ? dr.compta : null, stock: typeof dr.stock === 'boolean' ? dr.stock : null, ia: typeof dr.ia === 'boolean' ? dr.ia : null };
   let quotas = null;
   if (plan === 'gratuit') {
     quotas = {};
