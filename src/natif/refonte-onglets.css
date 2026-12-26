@@ -512,7 +512,7 @@
     /* Étiquetage : trois choix trop longs pour une ligne se posent l'un sous l'autre */
     .n-segmente.ro-seg-colonne { display: flex !important; flex-direction: column !important; height: auto !important; gap: 0 !important; }
     .n-segmente.ro-seg-colonne .n-segmente-curseur { display: none !important; }
-    .n-segmente.ro-seg-colonne .n-segmente-choix { width: 100% !important; min-height: 44px !important; justify-content: flex-start !important; padding: 0 14px !important; text-align: left !important; }
+    .n-segmente.ro-seg-colonne .n-segmente-choix { flex: none !important; width: 100% !important; height: 44px !important; justify-content: flex-start !important; padding: 0 14px !important; text-align: left !important; }
     .n-segmente.ro-seg-colonne .n-segmente-choix[aria-checked="true"] { background: var(--vrm-vif-fond) !important; color: var(--vrm-vif) !important; }
   }
 }
