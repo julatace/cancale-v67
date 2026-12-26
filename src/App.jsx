@@ -21438,7 +21438,13 @@ function EnAttenteEnvoi() {
   let n = 0; if (aCompter) { try { n = compterEnAttente(localStorage, AUTH.user?.id) || 0; } catch (_) { n = 0; } }
   // (17 déc.) Le toucher « nouvel essai » relance l'envoi : la pastille reste (avec son détail) pendant ce nouvel essai, puis dit
   // « Enregistré ✓ » — sinon elle disparaissait au toucher, détail compris.
-  const montre = !lectureSeuleActive() && !!n && (horsLigneMesure || _syncInfo.etat === 'error' || (dit.current && _syncInfo.etat === 'saving'));
+  // (26 déc., capture iPhone de Julien : « Envoi en cours · nouvel essai » posé sur la liste) Un envoi raté une fois repart seul en
+  // quelques secondes : rien à dire. La pastille n'arrive que si ça dure (8 s). La file, elle, garde tout dès la première seconde.
+  const enErreur = _syncInfo.etat === 'error', depuisErreur = React.useRef(0), [, revoirErreur] = React.useReducer((x) => x + 1, 0);
+  if (enErreur && !depuisErreur.current) depuisErreur.current = Date.now(); else if (_syncInfo.etat === 'synced') depuisErreur.current = 0;
+  React.useEffect(() => { if (!enErreur) return undefined; const t = setTimeout(revoirErreur, Math.max(0, 8000 - (Date.now() - depuisErreur.current)) + 50); return () => clearTimeout(t); }, [enErreur]);
+  const erreurDure = enErreur && Date.now() - depuisErreur.current >= 8000;
+  const montre = !lectureSeuleActive() && !!n && (horsLigneMesure || erreurDure || (dit.current && (enErreur || _syncInfo.etat === 'saving')));
   React.useEffect(() => {
     if (montre) { dit.current = true; if (fait) setFait(0); return undefined; }
     if (dit.current && !n && _syncInfo.etat === 'synced') { dit.current = false; setFait(Date.now()); }
