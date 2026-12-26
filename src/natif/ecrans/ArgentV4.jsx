@@ -111,6 +111,7 @@ export function VueArgentV4({ V, montant, avant = null }) {
   // (17 déc., etats-erreur — audit F2, design réel) Base injoignable : le bénéfice et le graphique ne viendront pas. « — » et
   // la raison (sous « Pourquoi ? »), jamais un squelette pour toujours sous le bloc de panne.
   const baseKO = useBaseKO();
+  const [suiteGx, setSuiteGx] = React.useState(null);   // la grille des graphiques, sous les chiffres du mois
   const H = V ? (V.heros === undefined && baseKO ? { valeur: null, raison: 'base' } : V.heros) : undefined;
   const lu = H !== undefined;
   const hv = lu && H && H.valeur != null ? Number(H.valeur) : null;
@@ -222,7 +223,7 @@ export function VueArgentV4({ V, montant, avant = null }) {
       {/* (26 déc., Julien : « je voudrais que des graphiques… l'argent, c'est toujours pas ouf ») LE PREMIER BLOC EST UN GRAPHIQUE : ce qu'il a
           vendu (date de vente, la source de « Vendu en … »), sa courbe contre la période d'avant ; à l'Année, les deux années côte à côte.
           Le bénéfice et sa saisie viennent ensuite ; rien n'est retiré. */}
-      {V && V.gx ? <div className="n-v4a-gx" data-arg-gx="haut"><PorteGraphes key={V.cle} place={640} {...V.gx} benefice={V.heros === undefined ? undefined : { ...(V.heros || {}), ...(V.R ? { cout: V.R.cout, n: V.R.n, nCout: V.R.nCout } : {}) }} blocs={BLOCS_ARGENT[V.mode]} groupes={G_ARGENT[V.mode]} recu={V.recu ? { valeur: V.recu.valeur, partiel: V.recu.partiel, couverture: V.recu.couverture, points: V.graphe && V.graphe.points, n: V.graphe ? V.graphe.n : null } : null} periode={periodeGx(V)}/></div> : null}
+      {V && V.gx ? <div className="n-v4a-gx" data-arg-gx="haut"><PorteGraphes key={V.cle} place={640} {...V.gx} suite={suiteGx} benefice={V.heros === undefined ? undefined : { ...(V.heros || {}), ...(V.R ? { cout: V.R.cout, n: V.R.n, nCout: V.R.nCout } : {}) }} blocs={BLOCS_ARGENT[V.mode]} groupes={G_ARGENT[V.mode]} recu={V.recu ? { valeur: V.recu.valeur, partiel: V.recu.partiel, couverture: V.recu.couverture, points: V.graphe && V.graphe.points, n: V.graphe ? V.graphe.n : null } : null} periode={periodeGx(V)}/></div> : null}
       <div className="n-v4a-haut" data-arg-un-site={plusieursSites ? undefined : ''}>
         <div className="n-v4a-haut-g">
           <div className="n-v4a-tete2">
@@ -254,6 +255,7 @@ export function VueArgentV4({ V, montant, avant = null }) {
           <EntreePartageMois V={V} montant={montant}/>
         </div>
       </div>
+      <div className="n-v4a-gx is-bas" data-arg-gx="suite" ref={setSuiteGx}/>
     </div>
   );
 }

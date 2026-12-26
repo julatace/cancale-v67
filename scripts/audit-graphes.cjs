@@ -19,6 +19,7 @@ const MUT = {
   cumul_perd_la_fin: (s) => s.replace("T[i].ts < s) {", "T[i].ts < s - 86400000) {"),
   gagnant_a_egalite: (s) => s.replace("C[0].v > C[1].v", "C[0].v >= C[1].v"),
   benefice_faux: (s) => s.replace("autres = vente - achat - reste;", "autres = 0;"),
+  semaine_decalee: (s) => s.replace("(new Date(l.ts).getDay() + 6) % 7]", "new Date(l.ts).getDay()]"),
   tranche_perdue: (s) => s.replace("v >= c.de && v < c.a", "v > c.de && v < c.a"),
   lot_prend_une_marque: (s) => s.replace("lot = R.length > 1 || R.some((a) => a.lot);", "lot = false;"),
   calendrier_decale: (s) => s.replace("const x = par.get(cle(l.ts)); x.c", "const x = par.get(cle(l.ts + 3600000)) || {}; x.c"),
@@ -77,6 +78,7 @@ function juger(K) {
   dit(H.sansHeure === V.filter((l) => l.heureLue === false || /00:00:00\.000/.test(new Date(l.ts - new Date(l.ts).getTimezoneOffset() * 60000).toISOString())).length, 'sans heure : daté à la main et minuit pile', H.sansHeure);
   const dim = Array.from({ length: 6 }, (_, i) => v(T(2026, 11, 1 + 7 * i, 20), 10)); const hd = K.chaleur(dim); dit(hd.fort && hd.fort.jour === 6 && hd.fort.moment === 'soir', 'dimanche soir', hd.fort);
   dit(K.chaleur([...dim, ...Array.from({ length: 6 }, (_, i) => v(T(2026, 11, 2 + 7 * i, 9), 10))]).fort === null, 'à égalité, aucun jour n’est nommé'); dit(K.chaleur(dim.slice(0, 4)).fort === null, 'sous 5 ventes, aucun jour n’est nommé');
+  const Se = K.semaineVentes(V); dit(Se.n === N && nb(Se.jours) === N && somme(Se.jours) === bilan, 'jour de la semaine : chaque vente une fois', [Se.n, nb(Se.jours)]); dit(K.semaineVentes(dim).fort.j === 6 && K.semaineVentes(null) === null, 'dimanche');
   // 5. Histogrammes.
   const P = K.prixClasses(V); dit(P.n === N && P.classes.reduce((s, c) => s + c.n, 0) === N, 'prix : chaque vente dans une tranche', [P.n, P.classes.reduce((s, c) => s + c.n, 0)]);
   const a = (o) => ({ ts: T(2026, 5, 10), eur: 50, achat: null, frais: null, enLigne: null, marque: '', taille: '', pays: '', item: '', ...o });

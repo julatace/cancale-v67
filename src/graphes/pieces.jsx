@@ -352,7 +352,7 @@ export const Tableau = ({ table, remplit = false }) => <div className={cx('gx-ta
 
 // ── LE CADRE D'UN GRAPHIQUE : son nom, SA valeur (et sa couverture en chiffres), le dessin. Rien d'autre : la phrase et les précisions sont
 // derrière « ? », le tableau derrière sa grille (ou sous le dessin, à l'ordinateur, dans le grand cadre). ──
-export function Cadre({ d, h = 220, grand = false, tableVue = false, classe = '', attrs = null }) {
+export function Cadre({ d, h = 220, grand = false, tableVue = false, agrandir = null, classe = '', attrs = null }) {
   const [plus, setPlus] = React.useState(''), [lu, setLu] = React.useState('');
   React.useEffect(() => { setPlus(''); setLu(''); }, [d.id]);
   const vide = d.etat !== 'lu', aide = (d.aide || []).filter(Boolean), table = !vide && d.table && d.table.lignes.length ? d.table : null, sous = table && tableVue;
@@ -362,6 +362,7 @@ export function Cadre({ d, h = 220, grand = false, tableVue = false, classe = ''
       <header className="gx-entete">
         <h3 className="gx-nom" data-gx-titre="">{d.nom}</h3>
         <span className="gx-outils">
+          {agrandir ? <button type="button" className="gx-outil" aria-label={tr('gx.agrandir', { n: d.nom })} onClick={agrandir} data-gx-agrandir=""><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg></button> : null}
           {aide.length ? <button type="button" className="gx-outil" aria-expanded={plus === 'aide' ? 'true' : 'false'} aria-label={tr('gx.aide')} onClick={() => bascule('aide')} data-gx-aide="">?</button> : null}
           {table && !sous ? <button type="button" className="gx-outil" aria-expanded={plus === 'table' ? 'true' : 'false'} aria-label={tr('gx.voirChiffres')} onClick={() => bascule('table')} data-gx-table=""><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M4 14.5h16M10 10v9" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/></svg></button> : null}
         </span>
