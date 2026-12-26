@@ -2103,7 +2103,7 @@ async function lignesGesteParServeur(list) {
 // `vrm_reglages_auto` refusée (403) repart clé par clé par `POST /api/compte?mode=automatismes` (api/_lib/automatismes.js,
 // liste fermée recopiée ici : api/_lib/automatismes-cles.js `CLES_LIGNE`). Une clé changée hors de la liste ⇒ rien.
 const CLES_AUTOMATISMES_SERVEUR = ['vinted_offres_auto', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offre_accepte_msg',
-  'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_bleam', 'vinted_cadence', 'vrm_seuil_prix', 'vrm_retirer_partout_reglage', 'vrm_prix_mini'];
+  'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_bleam', 'vinted_cadence', 'vrm_seuil_prix', 'vrm_retirer_partout_reglage', 'vrm_prix_mini', 'vrm_tampons'];
 async function reglagesAutoParServeur(avant, apres) {
   const a = avant && avant.cles && typeof avant.cles === 'object' ? avant.cles : {};
   const b = apres && apres.cles && typeof apres.cles === 'object' ? apres.cles : {};
