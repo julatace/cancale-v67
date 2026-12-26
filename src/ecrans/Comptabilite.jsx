@@ -7107,7 +7107,7 @@ const cleCompteAchatV = (o) => { const id = identiteCompteVente('vinted', o || {
 // tableau », « Photo du ticket ») restent au-dessus d'elle.
 const Z_SAISIE_SERIE = 18500;
 const SheetShellSurSaisie = (props) => <SheetShell {...props} z={Z_SAISIE_SERIE + 100}/>;
-function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate, onStore, onNav, onFreeNum, liveStats, accountsReady, baseKO, premierJour: premierJourProp, compteSel = '', setCompteSel = null, compteConnecte = '', alertes = null, alertesLues = true, cycle = null, onCycle = null, panelOff = null, dansPlateforme = false, vueAchats, siteColisDemande = null, onColisLeboncoin = null, sitesPresents = null, siteLitiges = null, onSiteLitiges = null, ongletColis = null, onOngletColis = null, onOngletVu = null, retraitsOutils = false, aTrancher = null, onAllerTrancher = null, onTrancherAT = null, filTous = false, colisDans = null, completer = null, onCompleterFermer = null, onSaisieFermer = null, sectionsAutres = null }) {
+function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate, onStore, onNav, onFreeNum, liveStats, accountsReady, baseKO, premierJour: premierJourProp, compteSel = '', setCompteSel = null, compteConnecte = '', alertes = null, alertesLues = true, cycle = null, onCycle = null, panelOff = null, dansPlateforme = false, vueAchats, siteColisDemande = null, onColisLeboncoin = null, sitesPresents = null, siteLitiges = null, onSiteLitiges = null, ongletColis = null, onOngletColis = null, onOngletVu = null, retraitsOutils = false, aTrancher = null, onAllerTrancher = null, onTrancherAT = null, filTous = false, colisDans = null, completer = null, onCompleterFermer = null, onSaisieFermer = null, sectionsAutres = null, siteImpose = '' }) {
   // (20 nov., bugs-terrain) LES LECTURES ASYNCHRONES DU MOTEUR, RENDUES PAR VAGUES. Mesuré (12 comptes, processeur ×4) : ~40
   // rendus par moteur en 42 s, un par lecture qui arrive. Dans ce moteur, un `setState` appelé HORS d'un geste (réponse
   // d'une lecture, minuterie) part en transition (`useStateVague`) : React regroupe les mises à jour arrivées avant son
@@ -22404,7 +22404,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (11 nov., revue colis) En section d'Achats, « Leboncoin » est un filtre comme un autre (aucun colis
   // Leboncoin à retirer ⇒ rien) ; ailleurs, la pastille Leboncoin ouvre son écran (`LeboncoinColis`).
   const siteColisVoulu = () => (SITES_COLIS.includes(siteColisDemande) && (siteColisDemande !== 'leboncoin' || colisDans === 'achats')) ? siteColisDemande : 'toutes';
-  const [siteColis, setSiteColis] = useState(siteColisVoulu);
+  const [siteColisChoisi, setSiteColis] = useState(siteColisVoulu);
+  // (26 déc.) Dans l'espace d'un site, le site est IMPOSÉ (src/navigation/espaces.js `siteImpose`) : ni un choix d'avant ni le profil ne le rouvrent.
+  const siteColis = siteImpose || siteColisChoisi;
   // (11 nov., lot DJ3) En section de Ventes / d'Achats, le site suit le filtre de l'écran hôte (un seul filtre).
   React.useEffect(() => { if (colisDans) setSiteColis(siteColisVoulu()); }, [colisDans, siteColisDemande]);
   useEffect(() => { if (Array.isArray(profilPlateformes.plateformes) && siteColis !== 'toutes' && !profilPlateformes.plateformes.includes(siteColis)) setSiteColis('toutes'); }, [siteColis, profilPlateformes.plateformes?.join('|')]);
@@ -27908,7 +27910,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             const idJ = j.id || 'job'; rangJ[idJ] = (rangJ[idJ] || 0) + 1;
             groupesJ.push({ id: idJ + (rangJ[idJ] > 1 ? ':' + rangJ[idJ] : ''), icone: j.icon || 'check', titre: titreJ, n: j.n, detail: typeof j.detail === 'string' ? j.detail : '',
               photo: Array.isArray(j.photos) ? (j.photos.find(Boolean) || null) : null, ambre: !!j.urgent || j.color === C.warn, geste: geste(j),
-              tab: j.litige ? (j.litige.sens === 'achat' ? 'achats' : 'cat_ventes') : (j.tab || ''), sens: j.litige ? j.litige.sens : undefined });
+              tab: j.litige ? (j.litige.sens === 'achat' ? 'achats' : 'cat_ventes') : (j.tab || ''), sens: j.litige ? j.litige.sens : undefined, site: j.litige && j.litige.site ? j.litige.site : null });
           }
           // AU PLUS UNE LIGNE D'ALERTE : une date limite LUE qui tombe aujourd'hui ou demain (ou déjà passée). Aucune règle
           // neuve : `toShip` et `texteLimiteEnvoi` (api/_lib/limite-envoi.js — une limite ESTIMÉE n'est jamais dite ici, §5),
@@ -33442,7 +33444,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                         bordsLus: !voitSite('vinted') || Array.isArray(emailBords) || !!emailBordsKO },
                       route: routeNatif(), pasRelues: voitSite('vinted') ? ventesPasReluesL : [],
                       // (22 déc., saisie-serie-prix) « Coût d'achat · N/M renseignés » : la règle du bandeau d'avant (`bandeauPrixAchat`), sur toutes les ventes lues (le nombre ne change pas avec l'onglet) ; pas su ⇒ null.
-                      prixAchat: Array.isArray(sales.items) && !sales.error ? bandeauPrixAchat(sales.items, { annulee: (o) => classifyOrderStatus(o.status) === 'cancelled', masquee: isHidden,
+                      site: siteImpose,   // (26 déc.) l'espace d'un site : les notes d'un AUTRE site se taisent
+                      prixAchat: voitSite('vinted') && Array.isArray(sales.items) && !sales.error ? bandeauPrixAchat(sales.items, { annulee: (o) => classifyOrderStatus(o.status) === 'cancelled', masquee: isHidden,
                         achatConnu: (o) => beneficeLigneVente(o.price?.amount, effEntry(o), { annulee: false }).achat != null }) : null },   // (11 déc.) les listes de ventes en retard · (10 déc. après-midi) « En cours » montre aussi les ventes en route, sous celles à envoyer
                     g: { onglet: (v) => onOngletColis && onOngletColis(v),
                       saisieSerie: () => setFillBuyOpen(true),   // (22 déc.) la saisie en série des prix d'achat (feuille portée vers body)
@@ -33488,6 +33491,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     // Il est rendu à part (`relances`), sous la ligne d'accès ; à l'ordinateur il reste dans le haut du tableau.
                     const relancesN = voitSite('vinted') ? <SuitPorteC>{() => <RelancesVentes lire={lireRelancesVentes} nomDe={(uid) => { const a0 = (accounts || []).find((x) => String(x && x.vinted_user_id) === String(uid)); return a0 ? accNameOf(a0) : ''; }} onRelancer={(uid) => ouvrirPanneau({ site: 'vinted', compte: uid ? String(uid) : '*', page: 'commandes', action: 'relancer' })}
                       porte={(uid) => { const v = agirMaintenantC('vinted', uid ? String(uid) : '*', 'automatisations', 'panneau'); return v.ok ? null : { raison: texteCourtAgir(v), code: v.raison, long: texteRaisonAgir(v) }; }}/>}</SuitPorteC> : null;
+                    // (26 déc.) Les ventes connues par e-mail de CE site ; Vinted n'en a aucune (ses ventes viennent de sa lecture). Pas su reste pas su.
+                    const vemSite = siteColis === 'toutes' ? ventesEmailSites : siteColis === 'vinted' ? null : ventesEmailSites ? ventesEmailSites.pourSite(siteColis) : ventesEmailSites;
                     const retoursRangsN = !baseKO ? retoursNatif() : [];
                     // (21 nov., lot 77) « Retours en route · N » : les colis retour qui ROULENT vers lui (expédiés, en transit, au point).
                     const nRetoursEnRoute = (retoursRangsN || []).filter((r) => !r.ancien && (r.etape === 'enroute' || r.etape === 'transit' || r.etape === 'point')).length;
@@ -33496,7 +33501,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     // La marge couvre la barre (comme l'ancre d'Achats) ; en tête d'écran, le défilement s'arrête simplement en haut.
                     return (<div id={ID_SECTION_COLIS.ventes} data-colis-section="ventes" data-colis-barre="" data-colis-onglet={toutesSeules ? ongletListe : onglet} style={{ scrollMarginTop: 160 }}>
                       <VentesNatif m={ventesNatifRef.current.m} g={{ ...ventesNatifRef.current.g, fiche: ficheDe, facture: factureDeRang, ebayGestes: ebayGestesDeRang, parcours: (r) => (r && r.envoi ? <ParcoursEnvoi parcours={r.envoi.parcours} transporteur={r.envoi.transporteur} lien={r.envoi.lien} cle={r.tx || r.cle}/> : null) }} Icon={Icon} Logo={{ nom: nomPlateforme }} Photo={PhotoVinted} plateforme={filtreNatif}
-                        Generer={BoutonGenererNatif} emailSites={!baseKO && (ventesEmailSites === undefined ? placeVemTenue(ordiCompta) > 0 : !!ventesEmailSites && ventesEmailSites.nMontrer > 0) ? { n: ventesEmailSites ? ventesEmailSites.nMontrer : 1, sures: ventesEmailSites && Array.isArray(ventesEmailSites.sures) ? ventesEmailSites.sures.filter((x) => x && !x.parti).map((x) => x.site) : null, noeud: <PlaceVentesEmail etat={ventesEmailSites} ordi={!!ordiCompta}/> } : null} avantRoute={avantRouteN} retoursBloc={<>{!baseKO ? blocLitigesSites('vente', siteDeLEspace() || siteColis) : null}{retoursN}</>} nRetoursAvant={(retoursRangsN || []).length + ((retoursSuivis && retoursSuivis.etat === 'passu') ? 1 : 0)} avant={!baseKO ? <><ARegler onglet="ventes" Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta}/>{retoursN}{ordiCompta ? relancesN : null}</> : null} relances={!baseKO && !ordiCompta ? relancesN : null}/>
+                        Generer={BoutonGenererNatif} emailSites={!baseKO && (vemSite === undefined ? placeVemTenue(ordiCompta) > 0 : !!vemSite && vemSite.nMontrer > 0) ? { n: vemSite ? vemSite.nMontrer : 1, sures: vemSite && Array.isArray(vemSite.sures) ? vemSite.sures.filter((x) => x && !x.parti).map((x) => x.site) : null, noeud: <PlaceVentesEmail etat={vemSite} ordi={!!ordiCompta}/> } : null} avantRoute={avantRouteN} retoursBloc={<>{!baseKO ? blocLitigesSites('vente', siteDeLEspace() || siteColis) : null}{retoursN}</>} nRetoursAvant={(retoursRangsN || []).length + ((retoursSuivis && retoursSuivis.etat === 'passu') ? 1 : 0)} avant={!baseKO ? <><ARegler onglet="ventes" Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta} site={siteImpose || (siteColis === 'toutes' ? '' : siteColis)}/>{retoursN}{ordiCompta ? relancesN : null}</> : null} relances={!baseKO && !ordiCompta ? relancesN : null}/>
                       <ChiffreConseil cle="colis.imprimer" valeur={baseKO ? null : { nLot, presse: !!gesteEnvoi({ aImprimer: bordereauxAImprimer(lignesImpr).map((l) => ({ jours: l.e && Number.isFinite(l.e.dl) ? l.e.dl : null })) }, { urgentSeul: true }) }}/>
                     </div>);
                   }

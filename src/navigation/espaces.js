@@ -333,6 +333,19 @@ export function sectionsSousOnglet(site, onglet, sous) {
   return l.length >= 2 ? l : null;
 }
 
+// ⚠️⚠️ (26 déc. 2026, Julien : « dans commandes, dans eBay, j'ai les commandes de Vinted ») L'ESPACE IMPOSE SON SITE. Un écran commun
+// (Ventes) ouvert dans l'espace d'un site n'y montre QUE ce site : ses lignes, ses compteurs, ses cartes. UNE règle, lue par l'hôte
+// (`rendreTache`) et passée à tout ce qu'il monte ; elle ne dépend ni du chemin (« Tout l'écran eBay », la barre, le retour du
+// navigateur, un rechargement) ni d'un filtre retenu. `sub` : le site écrit par l'écran (« ebay », « ebay.offres ») ; `sitesLus` faux =
+// les sites prouvés ne sont pas encore lus (l'espace n'est pas encore posé) : le site écrit vaut déjà. Rend '' hors d'un espace
+// (« Toutes les ventes », un vendeur à un seul site sans site écrit) : rien n'est retiré.
+export function siteImpose({ sub, espace = null, sitesLus = true } = {}) {
+  const ecrit = String(sub == null ? '' : sub).split('.')[0];
+  if (!SITES_ESPACE.includes(ecrit)) return '';
+  if (espace && espace.site) return espace.site === ecrit ? ecrit : '';
+  return sitesLus ? '' : ecrit;
+}
+
 // Le grand titre dans un espace : le nom de l'onglet choisi (« Offres », « Commandes »), jamais celui de l'écran commun (« Ventes »).
 export function titreOngletEspace(esp) {
   if (!esp || !esp.site || !esp.onglet) return '';
