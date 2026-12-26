@@ -5191,6 +5191,8 @@ const SYNC_KEYS = [
   // « J'ai déclaré ce mois » : quelles ventes il a déclarées, et dans quel mois
   // (`ventesDeclarables`). Écrit sur SON clic uniquement.
   'vrm_urssaf_declare',
+  // (26 déc., ro-gestion) Le dernier geste du panneau de l'extension déjà repris dans ce registre (src/gestionExt/deltas.js).
+  'vrm_gestion_ext_lu',
   // (22 déc.) Les cotisations prélevées par eBay (précompte), RECOPIÉES de son espace URSSAF, par mois
   // (src/urssafPrecompte.js). Écrit sur SON toucher uniquement.
   'vrm_urssaf_precompte',
@@ -29950,7 +29952,7 @@ const lireExtrasRepartitionNeuve = async (owner) => {
       if (!it || it.id == null) continue;
       const w = mapWardrobeItem(it);
       const uidL = ((/^harvest_(\d+)_listings$/.exec(String((r && r.id) || '')) || [])[1]) || null;
-      idx[w.id] = { uid: uidL, brand: w.brand, size: w.size, createdTs: w.createdTs, id: w.id, promoted: w.promoted, views: w.views, favourites: w.favourites, title: w.title, cat: w.catalogId || null, price: w.price != null && isFinite(Number(w.price)) ? Number(w.price) : null };   // (11 nov.) `cat` : la catégorie Vinted LUE (Par catégorie)
+      idx[w.id] = { photo: typeof w.photo === 'string' ? w.photo : (w.photo && w.photo.url) || '', uid: uidL, brand: w.brand, size: w.size, createdTs: w.createdTs, id: w.id, promoted: w.promoted, views: w.views, favourites: w.favourites, title: w.title, cat: w.catalogId || null, price: w.price != null && isFinite(Number(w.price)) ? Number(w.price) : null };   // (11 nov.) `cat` : la catégorie Vinted LUE (Par catégorie)
     }
   }
   if (AUTH.user?.id !== owner) return {txn:null,items:null,dates:null};
