@@ -14,8 +14,8 @@ const RACINE = process.env.AUDIT_RACINE ? path.resolve(process.env.AUDIT_RACINE)
 
 const MUTATIONS = [
   ['essai-donne', 'api/_lib/discord-role.js', '!!abonnement && abonnementPaye(abonnement.statut, abonnement.fin_periode, maintenant)', "!!abonnement && ['active', 'trialing'].includes(abonnement.statut)"],
-  ['pas-su-vaut-non', 'api/_lib/discord-role.js', 'if (!liens || !abos || !lignes) return', 'if (!lignes) return'],
-  ['pas-su-vaut-non-passage', 'api/_lib/discord-role.js', 'if (!Array.isArray(abos)) { bilan.echecs++; continue; }', ''],
+  ['pas-su-vaut-non', 'api/_lib/discord-role.js', 'if (!r.ok) return undefined;', 'if (!r.ok) return [];'],
+  ['pas-su-vaut-non-passage', 'api/_lib/discord-role.js', "&select=owner,statut,fin_periode`);\n    if (!Array.isArray(abos)) { bilan.echecs++; continue; }", "&select=owner,statut,fin_periode`) || [];"],
   ['sans-reglage', 'api/_lib/discord-role.js', '=> /^[\\w.-]{40,120}$/.test(JETON()) &&', '=> true || '],
   ['absent-oublie', 'api/_lib/discord-role.js', "role: a.issue === 'ok' ? 'donne' : 'absent'", "role: 'donne'"],
   ['429-continue', 'api/_lib/discord-role.js', "arret: a.issue !== 'refus'", 'arret: false'],
