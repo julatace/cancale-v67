@@ -24,13 +24,8 @@ export function preuveDuRetrait({ suivis = [], fins = null, transp = null, email
   return null;
 }
 
-// Les achats retirés parmi ceux en cours ou finalisés (jamais un annulé ni un retour) : chacun UNE fois, le plus récent d'abord, les
-// retraits sans date lue à la fin.
-export function achatsRetires(P) {
-  const p = P || {}, vus = new Set(), out = [];
-  for (const t of [...(p.finalises || []), ...(p.cours || [])]) { if (!t || !t.ligne || !t.ligne.retrait || vus.has(String(t.cle))) continue; vus.add(String(t.cle)); out.push(t); }
-  return out.sort((a, b) => (b.ligne.retrait.ms || 0) - (a.ligne.retrait.ms || 0));
-}
+// Les achats retirés, chacun une fois : `achatsRetires` (./ongletsAchats.js, à côté du partage qui les compte).
+export { achatsRetires } from './ongletsAchats.js';
 const moisDe = (n) => { const d = new Date(n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
 // Par mois : [{ mois: 'AAAA-MM' | '', l }] — '' = la date du retrait n'est pas lue. L'ordre reçu est gardé.
 export function retiresParMois(liste) {

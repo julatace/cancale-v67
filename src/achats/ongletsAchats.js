@@ -12,7 +12,6 @@
 //  Chaque achat est dans UN onglet ; la somme des onglets = P.total. Aucune règle d'état ici.
 //  ⚠️ PAS ENCORE BRANCHÉ à l'écran (src/natif/ecrans/AchatsV3.jsx garde ses quatre cases) : docs/passation/2026-12-19-achats-refonte.md.
 // ════════════════════════════════════════════════════════════════════════════
-import { achatsRetires } from './achatsRetires.js';
 export const ONGLETS_ACHATS = Object.freeze(['retirer', 'route', 'confirmer', 'termines', 'annules', 'retours']);
 // (26 déc., Julien : « les achats retirés, je veux bien les voir aussi ») Au téléphone, « Retirés » est montré en plus, entre À confirmer et
 // Terminés. C'est une VUE sur les mêmes achats (preuve de retrait, src/achats/achatsRetires.js) : `n.retires` n'entre pas dans `total`.
@@ -33,6 +32,13 @@ export const douteux = (t) => !!(t && t.ligne && t.ligne.etape && t.ligne.etape.
 export const JOURS_FINALISE_PROBABLE = 21;
 const JOUR_MS = 864e5;
 export const finaliseProbable = (t, maintenant = Date.now()) => attendValidation(t) && Number(t.t) > 0 && Number(maintenant) - Number(t.t) > JOURS_FINALISE_PROBABLE * JOUR_MS;
+// Les achats retirés parmi ceux en cours ou finalisés (jamais un annulé ni un retour) : chacun UNE fois, le plus récent d'abord, les
+// retraits sans date lue à la fin.
+export function achatsRetires(P) {
+  const p = P || {}, vus = new Set(), out = [];
+  for (const t of [...(p.finalises || []), ...(p.cours || [])]) { if (!t || !t.ligne || !t.ligne.retrait || vus.has(String(t.cle))) continue; vus.add(String(t.cle)); out.push(t); }
+  return out.sort((a, b) => (b.ligne.retrait.ms || 0) - (a.ligne.retrait.ms || 0));
+}
 export function partagerOnglets(P, maintenant = Date.now()) {
   const p = P || {};
   const cours = p.cours || [], fin = p.finalises || [];

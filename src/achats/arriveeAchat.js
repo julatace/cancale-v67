@@ -19,15 +19,17 @@ export function lieuDArrivee(l) {
   const d = l.destination && l.destination.connu ? l.destination : null;
   const a = l.arrivee && txt(l.arrivee.nom) ? l.arrivee : null;
   const p = l.point && txt(l.point.nom) ? l.point : null;
-  if (d && d.sorte === 'domicile' && !p && !a) return { sorte: 'domicile', brut: '', nom: '', rue: '', cp: '', ville: '', lieu: '', adresse: '', pointId: '', horaires: '' };
+  if (d && d.sorte === 'domicile' && !p && !a) return { sorte: 'domicile', brut: '', nom: '', rue: '', cp: '', ville: '', lieu: '', lignes: [], adresse: '', pointId: '', horaires: '' };
   const b = d && d.sorte !== 'domicile' && txt(d.nom || d.adresse) ? d : p || a;
   if (!b) return null;
   const rue = txt(b.rue), cp = txt(b.cp), ville = lisibleVille(txt(b.ville));
   const brut = txt(b.nom);
   // Le nom du commerce, écrit lisiblement ; un nom qui n'est que le réseau (« Point Relais ») reste tel que lu, jamais inventé.
   const nom = lisibleVille(nomRelaisPropre(brut, txt(b.ville)) || brut) || rue;
-  const lieu = [lisibleVille(rue), [cp, ville].filter(Boolean).join(' ')].filter((x) => x && x !== nom).join(', ') || (b === p ? txt(p.adresse) : '');
-  return { sorte: b.sorte === 'consigne' || b.consigne === true ? 'consigne' : 'relais', brut, nom, rue, cp, ville, lieu,
+  const lignes = [lisibleVille(rue), [cp, ville].filter(Boolean).join(' ')].filter((x) => x && x !== nom);
+  if (!lignes.length && b === p && txt(p.adresse)) lignes.push(txt(p.adresse));
+  const lieu = lignes.join(', ');
+  return { sorte: b.sorte === 'consigne' || b.consigne === true ? 'consigne' : 'relais', brut, nom, rue, cp, ville, lieu, lignes,
     adresse: txt(b.adresse) || [rue, [cp, ville].filter(Boolean).join(' ')].filter(Boolean).join(', '), pointId: txt(b.pointId), horaires: txt(b.horaires) };
 }
 

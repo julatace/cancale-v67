@@ -17,9 +17,9 @@ module.exports = (b, { maintenant = Date.now(), identiques = 0 } = {}) => {
   let tx = 88000000;
   const achat = (c, titre, prix, status, tus, j, o = {}) => {
     const t = ++tx, uid = uids[c % uids.length];
-    L[c % uids.length].push({ transaction_id: t, conversation_id: 77000000 + (t % 100000), title: titre, price: { amount: String(prix), currency_code: 'EUR' }, status, transaction_user_status: tus, date: iso(j, 3), ...(o.sansPhoto ? {} : { photo: { url: `https://images1.vinted.net/t/a${t}/f800/p.jpeg` } }) });
+    L[c % uids.length].push({ transaction_id: t, conversation_id: 77000000 + (t % 100000), title: titre, price: { amount: String(prix), currency_code: 'EUR' }, status, transaction_user_status: tus, date: iso(j, 3), ...(o.sansPhoto ? {} : { photo: { url: `https://images1.vinted.net/t/a${t}/f800/p.jpeg?s=abc` } }) });
     if (o.point || o.suivi) b.rows.push({ id: `harvest_${uid}_suivi_${t}`, data: { n: 1, v: 1, tx: String(t), source: 'escrow', capturedAt: iso(0, 1), lieuLuAt: iso(0, 1), ...(o.suivi ? { suivi: o.suivi, suivisVinted: [o.suivi], suivisLusAt: iso(0, 1) } : {}), ...(o.point ? POINTS[o.point] : {}), ...(o.arrivee != null ? { arriveeEstimee: jour(o.arrivee) } : {}), etapes: [] } });
-    if (o.retire != null) { const car = o.point ? POINTS[o.point].transporteur : 'mondialrelay'; b.rows.push({ id: `transp_${car}_${o.suivi}`, data: { suivi: o.suivi, carrier: car, etat: 'retire', etatAt: iso(o.retire), lu: iso(0, 1), libelle: 'Colis livré au destinataire' } }); }
+    if (o.retire != null) { const car = o.point ? POINTS[o.point].transporteur.replace('vintedgo', 'vinted') : 'mondialrelay'; b.rows.push({ id: `transp_${car}_${o.suivi}`, data: { suivi: o.suivi, carrier: car, etat: 'retire', etatAt: iso(o.retire), lu: iso(0, 1), libelle: 'Colis livré au destinataire' } }); }
     if (o.email) b.rows.push({ id: `email_track_${o.email.carrier}_${o.suivi}`, data: { type: 'suivi', carrier: o.email.carrier, suivi: o.suivi, status: 'available', statusLabel: 'Arrivé au point de retrait', subject: `Votre colis ${o.suivi} est disponible`, receivedAt: iso(o.email.j), emailAt: iso(o.email.j), arriveLe: iso(o.email.j), code: o.email.code || '', lieu: o.email.lieu, limite: o.email.limite == null ? '' : jour(o.email.limite), account: '', ...(o.email.qr ? { qrType: 'image/png', qrB64: QR } : {}) } });
     return t;
   };

@@ -22,8 +22,9 @@ import './achats-tel.css';
 const apple = () => { try { return /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent || ''); } catch (_) { return false; } };
 const jour = (ms) => { try { return dateLangue(new Date(ms), { weekday: 'short', day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
 export const moisEnMots = (m) => { try { const t = dateLangue(new Date(m + '-15T12:00:00'), { month: 'long', year: 'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1); } catch (_) { return m; } };
-const groupesDe4 = (n) => { const x = String(n == null ? '' : n).replace(/\s+/g, ''); return x.length > 8 ? x.replace(/(.{4})(?=.)/g, '$1\u2009') : x; };
-const IcItineraire = () => <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d="M21 3 10.5 13.5"/><path d="M21 3l-6.8 18-3.7-7.5L3 9.8 21 3Z"/></svg>;
+// Un n° de suivi se lit en groupes de 4 — l'affichage seulement : la valeur entière reste sur `data-av-suivi` et dans la copie.
+export const groupesDe4 = (n) => { const x = String(n == null ? '' : n).replace(/\s+/g, ''); return x.length > 8 ? x.replace(/(.{4})(?=.)/g, '$1\u2009') : x; };
+export const IcItineraire = () => <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d="M21 3 10.5 13.5"/><path d="M21 3l-6.8 18-3.7-7.5L3 9.8 21 3Z"/></svg>;
 const IcPoint = () => <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round"><path d="M4 9.5 5.5 4h13L20 9.5"/><path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/><path d="M5.5 12v8h13v-8"/><path d="M10 20v-4.5h4V20"/></svg>;
 const IcMaison = () => <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round"><path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg>;
 
@@ -50,23 +51,27 @@ function texteArrivee(l) {
 const Itineraire = ({ lieu, texte = '' }) => { const url = itineraireArrivee(lieu, { apple: apple() });
   return url ? <a className="apt-itineraire sb-touche" href={url} target="_blank" rel="noopener noreferrer" data-av-itineraire="" aria-label={[tr('rle.itineraire'), texte || lieu.nom].join(' · ')}><IcItineraire/><span>{tr('rle.itineraire')}</span></a> : null; };
 
+// La rue, puis le code postal et la ville : une ligne chacun.
+const Adresse = ({ x }) => (x && x.lignes && x.lignes.length ? <span data-av-relais-adresse="">{x.lignes.map((y) => <span key={y}>{y}</span>)}</span> : null);
+
 // Le pied d'une carte : le transporteur (logo), OÙ le colis arrive, son n° de suivi. Rien de lu ⇒ aucun pied.
-function PiedLieu({ l, lieu, sansLieu = false }) {
+function PiedLieu({ l, lieu, sansLieu = false, geste = true }) {
   const t = l && l.transporteur && !l.transporteur.raison && l.transporteur.nom ? l.transporteur : null;
   const suivi = l && l.suivi && l.suivi.n ? String(l.suivi.n) : '';
   const vu = sansLieu ? null : lieu;
   if (!vu && !t && !suivi) return null;
   const maison = !!vu && vu.sorte === 'domicile';
   const sous = [t ? t.nom : '', suivi ? groupesDe4(suivi) : ''].filter(Boolean).join(' · ');
+  if (sansLieu) return <p className="apt-suivi-n" data-av-transport={t ? t.cle || '' : ''} data-av-suivi={suivi || undefined}>{sous}</p>;   // dans un groupe : le point et le logo sont en tête
   return (
     <div className="apt-pied" data-av-transport={t ? t.cle || '' : ''} data-av-dest-sorte={vu ? vu.sorte : undefined}>
       <span className="apt-pied-logo" aria-hidden="true">{t && t.cle ? <LogoTransporteur cle={t.cle} taille={vu ? 36 : 28}/> : maison ? <IcMaison/> : <IcPoint/>}</span>
       <span className="apt-pied-texte">
         {vu ? <b data-av-relais={maison ? undefined : ''} data-av-domicile={maison ? '' : undefined}>{maison ? tr('av.dest.domicile') : vu.nom}</b> : null}
-        {vu && vu.lieu ? <span data-av-relais-adresse="">{vu.lieu}</span> : null}
+        <Adresse x={vu}/>
         {sous ? <span className="apt-pied-suivi" data-av-suivi={suivi || undefined}>{sous}</span> : null}
       </span>
-      {vu ? <Itineraire lieu={vu}/> : null}
+      {vu && geste ? <Itineraire lieu={vu}/> : null}
     </div>
   );
 }
@@ -102,7 +107,7 @@ export function CarteAchat({ t, Photo, onToucher, attrs = {}, titre, mode = '', 
       {mode === 'retire' && l && l.retrait ? <p className="apt-retire-le" data-av-retire-le={l.retrait.ms ? String(l.retrait.ms) : 'pas-lu'} data-av-retire-source={l.retrait.source}>
         <span className="apt-coche" aria-hidden="true"><IconeV3 nom="coche" taille={13}/></span><b>{l.retrait.ms ? tr('atel.retireLe', { date: jour(l.retrait.ms) }) : tr('atel.o.retires1')}</b><span>{l.etape && l.etape.valide ? tr('atel.fini') : tr('a3.o.confirmer')}</span></p> : null}
       {frise ? <div className="apt-suivi">{arrivee ? <p className="apt-arrivee" data-av-arrivee-prevue="">{arrivee}</p> : null}<Frise f={frise}/></div> : null}
-      <PiedLieu l={l && !l.lot ? l : null} lieu={lieu} sansLieu={groupe}/>
+      <PiedLieu l={l && !l.lot ? l : null} lieu={lieu} sansLieu={groupe} geste={mode !== 'retire'}/>
     </article>
   );
 }
@@ -115,7 +120,7 @@ export function GroupePoint({ g, children }) {
     <section className="apt-point" data-av-arrivee={g.cle} data-av-arrivee-n={String(g.n)} aria-label={x.nom}>
       <header className="apt-point-tete">
         <span className="apt-pied-logo" aria-hidden="true">{cles.length === 1 ? <LogoTransporteur cle={cles[0]} taille={36}/> : <IcPoint/>}</span>
-        <span className="apt-pied-texte"><b>{x.nom}</b>{x.lieu ? <span>{x.lieu}</span> : null}<span className="apt-point-n">{tr('atel.point.n', { n: g.n })}</span></span>
+        <span className="apt-pied-texte"><b>{x.nom}</b><Adresse x={x}/><span className="apt-point-n">{tr('atel.point.n', { n: g.n })}</span></span>
         <Itineraire lieu={x}/>
       </header>
       {children}

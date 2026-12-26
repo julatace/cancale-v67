@@ -35,7 +35,7 @@ import { LogoSite } from '../LogoSite.jsx';   // (22 déc., achats-plateformes) 
 import { FiltresTuilesAchats, ToucheFiltresAchats, useFiltresAchats } from '../../achats/FiltresTuilesAchats.jsx';
 import { nFiltresActifs } from '../../achats/filtresAchats.js';
 import { mentionRecu } from '../../mentor/mention.js';   // (15 déc., mentor) « Pas de reçu » sur la ligne
-import { CarteAchat, GroupePoint, GroupePrets, Couverture, AttenteCartes, moisEnMots } from './AchatsTel.jsx';   // (26 déc.) les cartes du téléphone
+import { IcItineraire, CarteAchat, GroupePoint, GroupePrets, Couverture, AttenteCartes, moisEnMots } from './AchatsTel.jsx';   // (26 déc.) les cartes du téléphone
 import { parPointDArrivee, couperGroupes, couverturePoints } from '../../achats/arriveeAchat.js';
 import { retiresParMois } from '../../achats/achatsRetires.js';
 import './achats-v3.css';
@@ -102,9 +102,6 @@ const attrsNouveau = (t) => ({ ...(t && t.nouveau ? { 'data-av-nouveau': '1' } :
 // de photo Vinted lue ⇒ l'initiale. Jamais un identifiant brut.
 const AvatarRangee = ({ t }) => { const [g, ...r] = String((t && t.compteCle) || '').split(':'); const uid = g === 'vinted' ? r.join(':') : '';
   return <AvatarCompte compte={{ uid, site: 'vinted', login: (t && t.compte) || '' }} taille={16} site={false}/>; };
-// (21 déc., conseils de design #64.11 « découper les longs numéros ») Un n° de suivi se lit en groupes de 4 (« 6A12 3456 7890 »)
-// — l'affichage seulement : la valeur entière reste sur `data-av-suivi` et dans la copie.
-export const groupesDe4 = (n) => { const x = String(n == null ? '' : n).replace(/\s+/g, ''); return x.length > 8 ? x.replace(/(.{4})(?=.)/g, '$1\u2009') : x; };
 // (22 déc., achats-plateformes) Le site de l'achat (son logo, son nom lu par le lecteur d'écran) quand plusieurs sites sont montrés, et
 // « Relié » quand un article porte SON identité (`t.liaison`, posé par la vitrine — jamais par ressemblance).
 const SITES_LOGO = new Set(['vinted', 'leboncoin', 'ebay', 'vestiaire']);
@@ -570,15 +567,16 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
     return { e, pq, texte: texteEntete(gp) };
   };
   const blocPoints = points.map(({ g: gp, l: lc, n, nom }) => { if (!lc.length) return null; const E = enteteGroupe(gp); const attrsEnt = { 'data-av-ent': '', 'data-av-ent-ville': E.e.ville, 'data-av-ent-commerce': E.e.commerce, 'data-av-ent-manque': E.e.manque || undefined }; return (
-    <div key={gp.cle} className={'av3-groupe' + (gp.memeAdresse ? ' av3-groupe-meme' : '')} data-av-point={gp.cle} data-av-point-nom={nom} data-av-meme-adresse={gp.memeAdresse || undefined} data-av-sans-codes={lc.some((c) => c && c.compte) ? undefined : ''}>
+    <div key={gp.cle} className={'av3-groupe' + (ordi ? '' : ' apt-point apt-point-retrait') + (gp.memeAdresse ? ' av3-groupe-meme' : '')} data-av-point={gp.cle} data-av-point-nom={nom} data-av-meme-adresse={gp.memeAdresse || undefined} data-av-sans-codes={lc.some((c) => c && c.compte) ? undefined : ''}>
       {ordi ? <>
         <div className="av3-point" {...attrsEnt}><span className="av3-point-logo" aria-hidden="true">{(gp.transporteurs || []).length === 1 && gp.transporteurs[0].transp ? <LogoTransporteur cle={gp.transporteurs[0].transp} taille={36}/> : <IconeV3 nom="epingle" taille={18}/>}</span><span className="av3-point-nom">{E.texte}</span>{gp.memeAdresse ? <span className="av3-point-meme">{tr('av3.memeAdresse')}</span> : null}{n ? <span className="av3-point-n" data-av-point-n={n}>{tr('av3.cr.arrives', { n })}</span> : null}
           {/* (26 déc., refonte de l'ordinateur) les codes de CE point, en grand : le même comptoir que « Codes » et que la rangée. */}
           {lc.some((c) => c && c.compte) ? <button type="button" className="sb-touche av3-point-codes" data-av-point-codes={gp.cle} aria-label={tr('av3.tete.codes') + ' · ' + nom} onClick={() => ouvrirGuichet(lc.find((c) => c && c.compte))}><IconeV3 nom="scan" taille={15}/><span>{tr('av3.tete.codes')}</span></button> : null}</div>
         {sousPoint(gp, nomTransp) ? <p className="av3-point-sous" data-av-point-sous="">{sousPoint(gp, nomTransp)}</p> : null}
-      </> : <div className="n-v4-col av3-ent" {...attrsEnt}><Lab>{[E.texte, gp.memeAdresse ? tr('av3.memeAdresse') : ''].filter(Boolean).join(' · ')}</Lab></div>}
+      </> : null}
+      {/* (26 déc.) Au téléphone : le point en tête d'un cadre, ses colis dedans — la même forme que les points d'arrivée d'« En route ». */}
+      <LieuDuPoint gp={gp} ordi={ordi} nomTransp={nomTransp} entete={ordi ? null : <b className="av3-ent" {...attrsEnt}>{[E.texte, gp.memeAdresse ? tr('av3.memeAdresse') : ''].filter(Boolean).join(' · ')}</b>} commerce={E.e.commerce}/>
       {E.pq ? <div className="av3-ent-pq">{E.pq}</div> : null}
-      <LieuDuPoint gp={gp} ordi={ordi} nomTransp={nomTransp}/>
       {estAgenceChronopost(nom) ? <p className="av3-point-sous av3-point-agence" data-av-point-agence="">{tr('av3.tete.agence')}</p> : null}
       {ordi ? (() => {
         // Deux transporteurs dans le même magasin : deux groupes, chacun son logo et son nombre. Aucun colis n'est regroupé autrement.
@@ -591,7 +589,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
             <div className="av3-cartes" role="list">{t.l.map(carte1)}</div>
           </React.Fragment>)}
           {seuls.length ? <div className="av3-cartes" role="list">{seuls.map(carte1)}</div> : null}
-        </div>; })() : <div className="apt-liste" data-av3-liste="retirer">
+        </div>; })() : <div className="apt-point-colis" data-av3-liste="retirer">
         {lc.map((c) => <RangeeCode key={c.cle} c={c} l={ligneDe(c)} Photo={Photo} nomTransp={nomTransp} onOuvrir={() => ouvrirGuichet(c)} retirer={retirer}/>)}
       </div>}
     </div>
@@ -759,16 +757,38 @@ const jourParis = (iso) => { try { return new Date(String(iso).slice(0, 10) + 'T
 // ambiguïté (`lienItineraireNomVille`). Un point dont rien n'est lu : le geste seul (l'en-tête dit déjà « lieu pas lu »).
 const BoutonSuivi = ({ suivi, nomTransp }) => (suivi ? <a className="sb-touche av3-lieu-suivi" href={suivi.url} target="_blank" rel="noopener noreferrer" data-av-lieu-suivi={suivi.transporteur}>
   <IconeV3 nom="colis" taille={15}/><span>{tr('r23.voirSuivi', { t: (nomTransp && nomTransp(suivi.transporteur)) || nomDuTransporteur(suivi.transporteur) || suivi.transporteur })}</span></a> : null);
-function LieuDuPoint({ gp, nomTransp = null , ordi = false }) {
+function LieuDuPoint({ gp, nomTransp = null, ordi = false, entete = null, commerce = '' }) {
   const L = lieuExactDuPoint(gp, { horaires: horairesLusDuPoint(gp), apple: appareilApple() });
+  if (!ordi) {
+    const cles = (gp.transporteurs || []).map((t) => t.transp).filter(Boolean);
+    const lu = [L.source ? tr('rle.src.' + L.source) : '', L.horaires || gp.inconnu ? '' : tr('rle.horairesPasLus')].filter(Boolean).join(' · ');
+    return (<>
+      <header className="apt-point-tete" {...(gp.inconnu ? { 'data-av-lieu-inconnu': '' } : { 'data-av-lieu': '', 'data-av-lieu-source': L.source || 'aucune', 'data-av-lieu-manque': L.manque.join(' ') || undefined })}>
+        <span className="apt-pied-logo" aria-hidden="true">{cles.length === 1 ? <LogoTransporteur cle={cles[0]} taille={36}/> : <IconeV3 nom="epingle" taille={20}/>}</span>
+        <div className="apt-pied-texte">{entete}
+          {gp.inconnu ? null : <>
+            {L.nom && L.nom !== commerce ? <span data-av-lieu-nom="">{L.nom}</span> : null}
+            {L.rue || L.cpVille ? <span data-av-lieu-adresse="">{L.rue ? <span>{L.rue}</span> : null}{L.cpVille ? <span>{L.cpVille}</span> : null}</span> : <span data-av-lieu-adresse="pas-lu">{tr('r23.adressePasRecue')}</span>}
+            {L.horaires ? <span className="apt-horaires" data-av-lieu-horaires="">{L.horaires}</span> : null}
+          </>}
+        </div>
+        {L.itineraire ? <a className="apt-itineraire sb-touche" href={L.itineraire} target="_blank" rel="noopener noreferrer" data-av-itineraire="" data-av-itineraire-sur={L.itineraireSur}><IcItineraire/><span>{tr('rle.itineraire')}</span></a> : null}
+      </header>
+      {lu || L.ecarts.length || L.suivi ? <div className="apt-point-notes">
+        {lu ? <p data-av-lieu-src={L.source || undefined} data-av-lieu-horaires={L.horaires ? undefined : 'pas-lu'}>{lu}</p> : null}
+        {L.ecarts.map((e) => <p key={e.sorte} className="est-ecart" data-av-lieu-ecart={e.sorte} data-av-lieu-gagne={e.gagne}>
+          {tr('rle.ecart.' + e.sorte, { email: e.sorte === 'limite' ? jourParis(e.email) : e.email, transporteur: e.sorte === 'limite' ? jourParis(e.transporteur) : e.transporteur })} {tr('rle.garde.' + e.gagne)}</p>)}
+        <BoutonSuivi suivi={L.suivi} nomTransp={nomTransp}/></div> : null}
+    </>);
+  }
   if (gp.inconnu) return L.suivi ? <div className="av3-lieu av3-lieu-inconnu" data-av-lieu-inconnu=""><BoutonSuivi suivi={L.suivi} nomTransp={nomTransp}/></div> : null;
   const src = L.source ? tr('rle.src.' + L.source) : '';
   return (
     <div className="av3-lieu" data-av-lieu="" data-av-lieu-source={L.source || 'aucune'} data-av-lieu-manque={L.manque.join(' ') || undefined}>
       {L.nom ? <p className="av3-lieu-nom" data-av-lieu-nom="">{L.nom}</p> : null}
-      {L.rue || L.cpVille ? <p className="av3-lieu-adresse" data-av-lieu-adresse="">{L.rue}{L.rue && L.cpVille ? (ordi ? ', ' : <br/>) : null}{L.cpVille}</p>
+      {L.rue || L.cpVille ? <p className="av3-lieu-adresse" data-av-lieu-adresse="">{L.rue}{L.rue && L.cpVille ? ', ' : null}{L.cpVille}</p>
         : <p className="av3-lieu-adresse av3-lieu-pas-lu" data-av-lieu-adresse="pas-lu">{tr('r23.adressePasRecue')}</p>}
-      {ordi && !L.horaires ? null : <p className={'av3-lieu-horaires' + (L.horaires ? '' : ' av3-lieu-pas-lu')} data-av-lieu-horaires={L.horaires ? '' : 'pas-lu'}>{L.horaires || tr('rle.horairesPasLus')}</p>}
+      {L.horaires ? <p className="av3-lieu-horaires" data-av-lieu-horaires="">{L.horaires}</p> : null}
       {src ? <p className="av3-lieu-source" data-av-lieu-src={L.source}>{src}</p> : null}
       {L.ecarts.map((e) => <p key={e.sorte} className="av3-lieu-ecart" data-av-lieu-ecart={e.sorte} data-av-lieu-gagne={e.gagne}>
         {tr('rle.ecart.' + e.sorte, { email: e.sorte === 'limite' ? jourParis(e.email) : e.email, transporteur: e.sorte === 'limite' ? jourParis(e.transporteur) : e.transporteur })} {tr('rle.garde.' + e.gagne)}</p>)}

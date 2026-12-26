@@ -44,7 +44,7 @@ async function controles(mut = {}) {
   ok(R.preuveDuRetrait({ clic: '2026-12-22T10:00:00Z' }).source === 'clic' && R.preuveDuRetrait({ suivis: ['N3'], fins: new Map([['N3', { retire: true }]]) }).ms === null, 'R4 SON toucher ; une fin sans date lue n’invente pas la date');
   const fin = L.map((t, i) => ({ ...t, ligne: { ...t.ligne, etape: { step: 4, valide: i % 2 === 0 }, retrait: i < 40 ? { ms: i < 38 ? NOW - i * J : null, source: 'transporteur' } : null } }));
   const P = { cours: [{ cle: '7000', cat: 'confirmer', t: NOW, ligne: { statut: 'retirer', etape: { step: 3 }, retrait: { ms: NOW, source: 'clic' } } }], finalises: [...fin, fin[0]], annules: [{ cle: '8000', ligne: { retrait: { ms: NOW } } }], retours: [], retirer: [], verif: [] };
-  const o = O.partagerOnglets({ ...P, finalises: fin }, NOW), rs = R.achatsRetires(P);
+  const o = O.partagerOnglets({ ...P, finalises: fin }, NOW), rs = O.achatsRetires(P);
   ok(rs.length === 41 && new Set(rs.map((t) => t.cle)).size === 41 && !rs.some((t) => t.cle === '8000'), `R5 41 retirés, chacun une fois, aucun annulé : ${rs.length}`);
   ok(o.n.retires === 41 && o.total === 52, `R6 « Retirés » est une vue : le total reste ${o.total}, attendu 52 (50 finalisés, 1 au point, 1 annulé)`);
   ok(o.auPoint.length === 0 && o.confirmer.some((t) => t.cle === '7000'), 'R7 retiré par SON toucher, Vinted pas relu : À confirmer, plus « au point »');
@@ -60,7 +60,7 @@ async function controles(mut = {}) {
     'point du voisin': { [ARR]: ['  if (!b) return null;', "  if (!b) return { sorte: 'relais', nom: 'Point habituel', brut: 'Point habituel', rue: '1 rue A', cp: '35000', ville: 'Rennes', lieu: '', adresse: '1 rue A, 35000 Rennes' };"] },
     'groupe par nom seul': { [ARR]: ['adresse: x.adresse, pointId: x.pointId, sorte: x.sorte, transporteur', "adresse: '35000 Rennes', pointId: '', sorte: x.sorte, transporteur"] },
     'disponible = retiré': { [RET]: ["(t.etat === 'retire' || t.etat === 'livre')", '(t.etat)'] }, 'domicile = retiré': { [RET]: ["if (livraison === 'domicile') return null;", ''] },
-    'redit deux fois': { [RET]: [' || vus.has(String(t.cle))) continue;', ') continue;'] }, 'compté en plus': { [ONG]: ['n.termines + n.probables +', 'n.termines + n.retires + n.probables +'] } })) {
+    'redit deux fois': { [ONG]: [' || vus.has(String(t.cle))) continue;', ') continue;'] }, 'compté en plus': { [ONG]: ['n.termines + n.probables +', 'n.termines + n.retires + n.probables +'] } })) {
     const k = await controles(m); if (!k.length) rates++; console.log((k.length ? '  ✅ rouge : ' : '  ❌ PASSE : ') + nom); }
   process.exit(ko.length || rates ? 1 : 0);
 })();
