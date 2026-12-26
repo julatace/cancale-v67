@@ -279,7 +279,7 @@ const details = async (f) => { const r = await f.ctx.robotEtat(ONGLET.url, 7, 'f
     const r3 = await g.envoyer({ from: 'vrm-badge', action: 'miniEtat' }, ONGLET);
     dit(r3 && r3.sansCompte === true && r3.lecture == null, 'E9 compte de l’onglet pas reconnu ⇒ `sansCompte` (le seul cas « Ouvre tes annonces »)', JSON.stringify(r3));
     const d = (await details(g)).map((x) => x.texte);
-    dit(d.includes('Compte de l’onglet pas reconnu : ouvre tes annonces une fois'), 'E9 « Pourquoi ? » dit pourquoi', JSON.stringify(d));
+    dit(d.includes('Compte de l’onglet pas encore reconnu : VRM réessaie seul'), 'E9 « Pourquoi ? » dit pourquoi', JSON.stringify(d));
   });
 
   console.log(`\n${ko ? '❌' : '✅'} audit-robot-tout : ${ok} vert(s), ${ko} rouge(s)`);

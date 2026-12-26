@@ -181,7 +181,7 @@ export default {
   "natif.copie.misAJour": "Aktualisiert {age}",
   "natif.copie.vuA": "Gesehen um {heure}",
   "fraicheur.verification": "Deine Daten werden geprüft",
-  "fraicheur.boiteGeste": "Öffne deine Nachrichten einmal auf vinted.fr: VRM macht dann allein weiter.",
+  "fraicheur.boiteGeste": "Öffne Vinted: VRM liest deine Nachrichten allein neu.",
   "natif.copie.relecture": "Wird neu geladen, einen Moment",
   "natif.copie.instant": "gerade eben",
   "natif.copie.minutes": {"one": "vor {n} Min.", "other": "vor {n} Min."},

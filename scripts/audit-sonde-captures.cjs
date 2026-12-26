@@ -312,7 +312,7 @@ function baseType({ maintenant = MATIN, comptes = ['101', '202', '303'], command
   r = await passe(T0);
   const b1 = pousses[0] ? String(pousses[0].notif.body || '') : '';
   dit(pousses.length === 1 && mails.length === 1, 'S12 la panne de la boîte : UNE notification et UN e-mail', { pousses: pousses.length, mails: mails.length });
-  dit(/Les messages ne sont plus lus depuis le 14 déc\./.test(b1) && /Ouvre tes messages sur vinted\.fr une fois/.test(b1), 'S12 le texte dit quoi, depuis quand, et le geste en mots simples', b1);
+  dit(/Les messages ne sont plus lus depuis le 14 déc\./.test(b1) && /Ouvre Vinted : VRM les relit seul/.test(b1), 'S12 le texte dit quoi, depuis quand, et le geste en mots simples', b1);
   dit(!/404|\/api\/|inbox/.test(b1) && mails[0] && /Pourquoi \? Vinted a changé une adresse \(\/api\/v2\/inbox répond 404 sur 3 comptes\)/.test(mails[0].texte), 'S12 « /api/v2/inbox répond 404 » seulement sous « Pourquoi ? » (e-mail)', { b1, mail: mails[0] && mails[0].texte });
   const passages = [[T0 + 13 * H, 'le soir'], [T0 + 24 * H, 'le lendemain matin'], [T0 + 37 * H, 'le lendemain soir'], [T0 + 72 * H, 'trois jours après']];
   let redits = 0;
