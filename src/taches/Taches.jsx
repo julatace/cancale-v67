@@ -88,7 +88,7 @@ const CLE_PLI = 'vrm_taches_plie';   // CET appareil seulement (une préférence
 // défile n'est pas fixe : la fin de cette zone remonte au-dessus du bloc.
 function basLibre(bloc) {
   const W = window.innerWidth, H = window.innerHeight, sous = (x, y) => document.elementsFromPoint(x, y).filter((e) => !(bloc && bloc.contains(e))); let bas = 16;
-  const fixe = (e) => { for (let n = e, i = 0; n && n !== document.body && n !== document.documentElement && i < 40; n = n.parentElement, i++) { const s = getComputedStyle(n); if (s.position === 'fixed' || s.position === 'sticky') return n.getBoundingClientRect().height < H * 0.4; if (/(auto|scroll)/.test(s.overflowY) && n.scrollHeight > n.clientHeight + 4 && n.tagName !== 'TEXTAREA') return false; } return true; };
+  const fixe = (e) => { for (let n = e, i = 0; n && n !== document.body && n !== document.documentElement && i < 40; n = n.parentElement, i++) { const s = getComputedStyle(n); if (s.position === 'fixed' || (s.position === 'sticky' && s.bottom !== 'auto')) return n.getBoundingClientRect().height < H * 0.4; if (/(auto|scroll)/.test(s.overflowY) && n.scrollHeight > n.clientHeight + 4 && n.tagName !== 'TEXTAREA') return false; } return e.getRootNode() !== document || document.documentElement.scrollHeight <= H + 4; };   // la page entière défile : rien n'y est fixe
   for (let tour = 0; tour < 3; tour++) {
     let haut = bas;
     for (let y = H - bas; y > H - bas - 110; y -= 22) for (let x = W - 24; x > W - 336; x -= 36) for (const el of sous(x, y)) {

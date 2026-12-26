@@ -1,4 +1,4 @@
-// fr · « Tâches » (26 déc., `taches`) — les mêmes phrases que l'extension (vrm-ui.js, bloc <taches-mots>)
+// fr · « Tâches » (26 déc., `taches`) — les mêmes phrases que l'extension (vrm-ui.js, bloc <taches-mots>)
 export default {
   "taches.titre": "Tâches",
   "taches.annuler": "Annuler les {n} en attente",
@@ -73,7 +73,7 @@ export default {
   "taches.e_envoi_a": "Envoi à {h}",
   "taches.e_envoi_cours": "Envoi…",
   "taches.e_cours": "En cours…",
-  "taches.e_file_pause": "En pause, touche « Reprendre » dans la file",
+  "taches.e_file_pause": "En pause, touche « Reprendre » dans la file",
   "taches.e_vinted_pause": "Vinted demande une pause, reprise à {h}",
   "taches.e_vinted_verifie": "Vinted vérifie l’annonce d’avant",
   "taches.e_vinted_robot": "Vinted demande une vérification : fais-la sur sa page",
@@ -86,8 +86,8 @@ export default {
   "taches.e_incertain": "Pas sûr",
   "taches.e_arret": "Arrêtée",
   "taches.g_regarder": "Regarde sur Vinted avant de refaire.",
-  "taches.g_reprendre": "Touche « Reprendre » dans le panneau, sur Vinted.",
-  "taches.g_reprendre_retiree": "L’ancienne annonce est supprimée : touche « Reprendre » sur Vinted.",
+  "taches.g_reprendre": "Touche « Reprendre » dans le panneau, sur Vinted.",
+  "taches.g_reprendre_retiree": "L’ancienne annonce est supprimée : touche « Reprendre » sur Vinted.",
   "taches.r_annonce_indisponible": "Plus en vente",
   "taches.r_article_vendu": "Article vendu",
   "taches.r_favori_trop_ancien": "Pas dans tes notifications",

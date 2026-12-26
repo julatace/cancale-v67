@@ -1,4 +1,4 @@
-// it · « Tâches » (26 déc., `taches`) — les mêmes phrases que l'extension (vrm-ui.js, bloc <taches-mots>)
+// it · « Tâches » (26 déc., `taches`) — les mêmes phrases que l'extension (vrm-ui.js, bloc <taches-mots>)
 export default {
   "taches.titre": "Attività",
   "taches.annuler": "Annulla le {n} in attesa",

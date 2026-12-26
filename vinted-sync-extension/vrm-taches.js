@@ -111,7 +111,7 @@
     // La place : au-dessus de toute commande FIXE du bas (répondre, barre de sélection, « Acheter »…). Une commande dans une zone qui
     // défile n'est pas fixe : la fin de cette zone remonte au-dessus du bloc.
     const sous = (x, y) => [].concat(...document.elementsFromPoint(x, y).map((e) => (e === hote || e === a || e.id === 'vrm-robot' ? [] : e === b ? (globalThis.VRM_PANNEAU_SOUS ? globalThis.VRM_PANNEAU_SOUS(x, y).filter((k) => !k.closest('.btn')) : []) : [e])));
-    const fixe = (e) => { for (let n = e, i = 0; n && n !== document.body && n !== document.documentElement && i < 40; n = n.parentElement, i++) { const s = getComputedStyle(n); if (s.position === 'fixed' || s.position === 'sticky') return n.getBoundingClientRect().height < H * 0.4; if (/(auto|scroll)/.test(s.overflowY) && n.scrollHeight > n.clientHeight + 4 && n.tagName !== 'TEXTAREA') return false; } return true; };
+    const fixe = (e) => { for (let n = e, i = 0; n && n !== document.body && n !== document.documentElement && i < 40; n = n.parentElement, i++) { const s = getComputedStyle(n); if (s.position === 'fixed' || (s.position === 'sticky' && s.bottom !== 'auto')) return n.getBoundingClientRect().height < H * 0.4; if (/(auto|scroll)/.test(s.overflowY) && n.scrollHeight > n.clientHeight + 4 && n.tagName !== 'TEXTAREA') return false; } return e.getRootNode() !== document || document.documentElement.scrollHeight <= H + 4; };   // la page entière défile : rien n'y est fixe
     for (let tour = 0; tour < 3; tour++) {
       let haut = bas;
       for (let y = H - bas; y > H - bas - 110; y -= 22) for (let x = W - 24; x > W - 336; x -= 36) for (const el of sous(x, y)) {
