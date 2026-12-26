@@ -69,7 +69,7 @@ export async function lireEssaiSansCarte(owner) {
 
 // LE PLAN EFFECTIF d'un compte, tout lu côté serveur. `{ plan, regle, essai, finAncien }`.
 // `plan` : 'gratuit' · 'extension' · 'solo' · 'pro' · `null` (pas su ⇒ libre).
-export async function planServeur(owner, { proprietaire = false, obligatoire = false, planStripe, ligne: ligneLue, maintenant = Date.now(), simule = null } = {}) {
+export async function planServeur(owner, { proprietaire = false, obligatoire = false, planStripe, plateformeStripe, ligne: ligneLue, maintenant = Date.now(), simule = null } = {}) {
   // (23 déc., « Voir comme ») Le propriétaire regarde VRM comme un client de CE plan : le plan de la vue, rien lu en base.
   // 10 € et 20 € : la plateforme choisie d'un client ordinaire, Vinted.
   if (simule && VUES_VOIR_COMME[simule]) {
@@ -110,8 +110,9 @@ export async function planServeur(owner, { proprietaire = false, obligatoire = f
   const cv = ligne && ligne.comptes_vendeurs && typeof ligne.comptes_vendeurs === 'object' ? ligne.comptes_vendeurs : null;
   // (22 déc., grille) 10 € et 20 € portent aussi SA plateforme choisie (Vinted ou eBay), rangée par le webhook dans la
   // ligne (abonnement) ou dans l'essai sans carte (22 déc., 17 h 53 : l'essai à 10 € aussi).
+  // (26 déc., acces-matrice) `plateformeStripe` : lue de SON abonnement chez Stripe à l'instant (comme `planStripe`), sinon la ligne.
   const vivant = !!statut && statutVivant(statut, impayeDepuis, maintenant);
-  const regle = regleVentes({ plan, plateformeSolo: (plan === PLAN_SOLO || plan === PLAN_PRO || plan === PLAN_EXTENSION) ? (vivant ? (cv && cv.plateforme) : pfEssai) : null });
+  const regle = regleVentes({ plan, plateformeSolo: (plan === PLAN_SOLO || plan === PLAN_PRO || plan === PLAN_EXTENSION) ? (vivant ? (plateformeStripe !== undefined ? plateformeStripe : (cv && cv.plateforme)) : pfEssai) : null });
   return { plan, regle, essai: essaiEff, essaiDessus: essaiDessus || null, finAncien: plan === PLAN_GRATUIT ? finAncienDe(ligne, essaiEff, maintenant) : null, ligne, pasSu };
 }
 

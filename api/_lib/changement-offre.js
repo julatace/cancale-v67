@@ -182,7 +182,7 @@ export async function appliquerChangement({ sub, actuel, cible, intervalleCible,
       payment_behavior: 'pending_if_incomplete',
       expand: ['latest_invoice'],
     }, `${cle}-monte`);
-    if (!r || !r.ok || !r.data) return { ok: false, erreur: 'stripe', status: r && r.status, data: r && r.data };
+    if (!r || !r.ok || !r.data) return { ok: false, erreur: 'stripe', status: r && r.status, data: r && r.data, ...(sched ? { descenteAnnulee: true } : {}) };
     // Paiement à confirmer (3-D Secure) : la page de la facture chez Stripe, où il le confirme (rien d'ouvert d'ici là).
     if (r.data.pending_update) {
       const f = r.data.latest_invoice;
