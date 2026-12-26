@@ -114,6 +114,8 @@ import { prendreDebit } from './_lib/debit-vendeur.js';
 import { servirLienFacture } from './_lib/facture-lien.js';   // (29 nov., lot factures-acheteur) le PDF d'une facture par son lien signé
 import { traiterComptable } from './_lib/comptable-lien.js';   // (14 nov., lot argent-prix — 115) le lien lecture seule pour son comptable                 // (10 nov., lot H)
 import { PROPRIETAIRE_NEUTRE } from './_lib/proprietaire-email.js';
+import { routeRetractation, etatDelai } from './_lib/retractation.js';   // (26 déc.) « Renoncer au contrat ici » : 14 jours, consommateur
+import { depsRetractation } from './_lib/retractation-deps.js';
 import { verifierConfirmation, verifierMotDePasse, inventaire, lireProprietaire, noterJournal, mailSuppression, FENETRE_RECENTE_MS, MOT_CONFIRMATION } from './_lib/suppression-compte.js';
 import { effacerCompte } from './_lib/effacer-compte.js';
 import { lirePrevue, poserPrevue, retirerPrevue, arreterAbonnement, reprendreAbonnement, compteVide, mailDemande, jourLong, DELAI_GRACE_JOURS } from './_lib/suppression-differee.js';   // (13 nov., lot 51) 30 jours de grâce
@@ -1141,6 +1143,7 @@ async function abonnement(req, res) {
   // (20 déc., offres 10/15/20) LE PLAN EFFECTIF : abonnement vivant ⇒ son prix Stripe ; sinon l'essai sans carte en
   // cours ; sinon Gratuit (seulement quand l'abonnement est obligatoire — `vrm_acces`). Tout lu ICI, jamais du navigateur.
   const ps = await planServeur(u.id, { proprietaire: acc.proprietaire, obligatoire: acc.obligatoire, planStripe: lu ? lu.plan : undefined, plateformeStripe: lu ? lu.plateforme : undefined, ligne, simule: acc.voirComme });
+  const planPaye = !acc.proprietaire && ps.toutOuvert ? ps.planPaye : null;   // (26 déc.) tout est ouvert à tous : son offre, à part
   const plan = acc.proprietaire ? PLAN_ILLIMITE : ps.plan;   // (22 déc., grille) le propriétaire : tout, toutes plateformes
   const quotas = acc.voirComme ? quotasSimules(plan) : await quotasDe(u.id, plan);   // la vue : affichés, jamais lus ni décomptés
   // (21 déc., décision finale) Les comptes Vinted de l'offre (« 1/1 compte Vinted ») : places prises (064) et plafond ;
@@ -1166,7 +1169,7 @@ async function abonnement(req, res) {
   const manque = mentionsManquantes(lues);
   // (14 nov., idée 147) L'appel de bienvenue : le lien que Julien a rangé, rendu à un compte PRO seul
   // (le plan lu chez Stripe, jamais un champ du navigateur) ; '' sinon — rien n'apparaît.
-  const appelBienvenue = plan === PLAN_PRO && lu && lu.plan === PLAN_PRO && !acc.proprietaire ? await lienAppelPour({ plan: 'pro', proprietaire: acc.proprietaire, proprio: await proprioAlertes().catch(() => null) }) : '';
+  const appelBienvenue = (planPaye || plan) === PLAN_PRO && lu && lu.plan === PLAN_PRO && !acc.proprietaire ? await lienAppelPour({ plan: 'pro', proprietaire: acc.proprietaire, proprio: await proprioAlertes().catch(() => null) }) : '';
   // Essai gratuit encore disponible ? Jamais si propriétaire ou déjà abonné ;
   // `null` d'éligibilité ⇒ false (on n'annonce pas un essai qu'on ne pourrait
   // pas honorer). Une seule fois par e-mail ET par compte Vinted.
@@ -1215,7 +1218,7 @@ async function abonnement(req, res) {
   // (24 déc., Julien : « quand il passe à 19,99, on va tout recalculer depuis le début… avec une animation du robot ») LE
   // PASSAGE à l'offre qui ouvre les calculs, lu ICI (le plan effectif du serveur, la marque `vrm_passage_calculs`), une seule
   // fois : { id, de, vers, le } ou null. Propriétaire, « Voir comme », plan pas su, panne ⇒ null. Règle : api/_lib/passage-calculs.js.
-  const passageCalculs = await passageCalculsDe(u.id, plan, { proprietaire: acc.proprietaire, voirComme: acc.voirComme || null }).catch(() => null);
+  const passageCalculs = await passageCalculsDe(u.id, planPaye || plan, { proprietaire: acc.proprietaire, voirComme: acc.voirComme || null }).catch(() => null);
   // (24 déc., fin-essai) + `apercuApp` : l'aperçu NEUTRE de l'app complète pour le panneau de l'extension à 9,99 € Vinted
   // (api/_lib/apercu-app.js — formes fixes, aucune donnée ; `null` hors de la portée 'extension').
   return repondre(res, 200, avecApercuApp({
@@ -1225,6 +1228,8 @@ async function abonnement(req, res) {
     // (24 déc., proposition 65) LA MENTION À CÔTÉ DE CHAQUE PRIX, lue dans public/legal/editeur.js (`tva`) : 'franchise'
     // (« TVA non applicable, art. 293 B du CGI ») ou 'ttc' — pas su ⇒ 'ttc', jamais une franchise devinée.
     mentionTva: mentionTvaDe(lues && lues.editeur),
+    // (26 déc.) « Renoncer au contrat ici » : montré pendant les 14 jours SEULEMENT ({ limite }), lu de SON abonnement ; sinon null.
+    retractation: (() => { if (!sub || acc.proprietaire) return null; const d = etatDelai(sub); return d.possible ? { limite: d.limite } : null; })(),
     passageCalculs,
     ok: true,
     voirComme: acc.voirComme || null,   // (23 déc.) la vue « client de ce plan » que le serveur applique, ou null
@@ -1282,11 +1287,14 @@ async function abonnement(req, res) {
     // (9 nov.) Solo / Pro. `plan` : 'solo' · 'pro' · null (pas su ⇒ rien bridé).
     // `planRaison` dit pourquoi `null` (prix inconnu, CGV d'avant Solo…).
     plan,
-    planRaison: plan ? null : (lu ? lu.raison : (sub === null && ligne && abonnementActif(ligne.statut) ? 'stripe-muet' : 'sans-abonnement')),
+    // (26 déc.) `planPaye` : l'offre de l'abonné quand VRM est encore ouvert à tous (`plan` null = aucun droit retiré) ; sinon null.
+    planPaye,
+    planRaison: plan ? null : planPaye ? 'ouvert-a-tous' : (lu ? lu.raison : (sub === null && ligne && abonnementActif(ligne.statut) ? 'stripe-muet' : 'sans-abonnement')),
     // (19 déc., offres 20/25) La plateforme de SON Solo (choisie par LUI ; `null` = pas choisie ⇒ rien bridé).
     // (22 déc., grille) + les offres à UNE plateforme (10 € et 20 €), même champ : la règle de l'app la lit telle quelle.
     plateformeSolo: !acc.proprietaire && lu && (lu.plan === PLAN_SOLO || PLANS_UNE_PLATEFORME.includes(lu.plan)) ? plateformeApp(lu)
-      : (!acc.proprietaire && (plan === PLAN_SOLO || PLANS_UNE_PLATEFORME.includes(plan)) && ps.regle && ps.regle.plateforme ? { id: ps.regle.plateforme, le: null, prochainChangement: null } : null),
+      : (!acc.proprietaire && (plan === PLAN_SOLO || PLANS_UNE_PLATEFORME.includes(plan)) && ps.regle && ps.regle.plateforme ? { id: ps.regle.plateforme, le: null, prochainChangement: null }
+        : (planPaye && ps.plateformePayee ? { id: ps.plateformePayee, le: null, prochainChangement: null } : null)),
     // (20 déc., offres 10/15/20) Ce que l'offre ouvre (`droitsDuPlan`), les quotas du Gratuit (« 3/5 ce mois-ci »),
     // l'essai sans carte, la coupure d'un ancien abonné (ce qui date d'après est flouté), l'offre de lancement.
     // (22 déc., Julien : Leboncoin, Vestiaire et eBay « Bientôt ») les plateformes OUVERTES à ce compte (api/_lib/plateformes-ouvertes.js) :
@@ -3416,6 +3424,9 @@ export default async function handler(req, res) {
   if (mode === 'affiliation') return (m === 'GET' || m === 'POST') ? routeAffiliation(req, res, depsAffiliation) : repondre(res, 405, { erreur: 'GET ou POST' });   // (23 déc.) tableau, codes, candidatures
   if (mode === 'partenaires') return (m === 'GET' || m === 'POST') ? partenairesAdmin(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'factures') return m === 'GET' ? factures(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
+  // (26 déc., art. L221-21) La rétractation en ligne d'un consommateur, 14 jours ; le remboursement reste le geste du propriétaire.
+  if (mode === 'retractation') return (m === 'GET' || m === 'POST') ? routeRetractation(req, res, m === 'POST' ? await lireCorpsJson(req) : null, depsRetractation({ utilisateurDe, accesDe, ligneDe, stripeApi, ecrireStatut, ligneDeLAbonnement,
+    prevenir: async (d) => { const p = await proprioAlertes().catch(() => null); if (p) await contexteVendeur.run({ owner: p }, () => sendPushToAll({ title: 'Une rétractation à rembourser', body: d.calcul ? `${(d.calcul.rendre / 100).toFixed(2).replace('.', ',')} €, sous 14 jours.` : 'Montant à calculer, sous 14 jours.', url: '/?tab=administration&onglet=demandes', cat: 'abonnement', tag: `retractation-${d.id}` })); } })) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'resilier') return m === 'POST' ? resilier(req, res, false) : repondre(res, 405, { erreur: 'POST seulement' });
   // (23 déc., Julien : « Oui, 1 à 3 mois ») La pause d'abonnement (api/_lib/pause-abonnement.js) : la même fonction, pas une 13e.
   // (24 déc., passage-1999) Le robot du passage a été montré jusqu'au bout : le serveur ne le rend plus (api/_lib/passage-calculs.js).

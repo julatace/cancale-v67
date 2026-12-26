@@ -8,6 +8,7 @@
 //   · bienvenue (début d'essai) ........ webhook (immédiat) + cron j1 en repli — relances-essai.js, clé `j1`
 //   · ce qui n'est pas relié (jour 3-5) . cron — relances-essai.js, clé `j3`
 //   · essai J-3, sera prélevé ........... cron — rappel-prelevement.js (date + montant LUS chez Stripe), clé = date
+//   · renouvellement ANNUEL, avis légal .. cron — ici (L215-1 : entre 3 mois et 1 mois avant), clé = abonnement + date de fin
 //   · renouvellement J-3 ................ cron — rappel-prelevement.js, clé = date
 //   · essai J-3 résilié · essai J-1 ..... cron — ICI (`essai-j3-resilie`, `essai-j1`, `essai-j1-resilie`)
 //   · essai fini J0 · J+3 · J+10 ........ webhook (J0) + cron — ICI
@@ -45,7 +46,7 @@ import { gabaritMail, SITE } from './mail-gabarit.js';
 import { tm, langueMail, dateMail, eurosMail, TEXTES_MAIL } from './mail-textes.js';
 import { configurationRelances, proprietaires as proprietairesReels, adresseDuCompte as adresseReelle, lienDesinscription, lireChoix as lireChoixReel } from './relances-essai.js';
 import { reserverMemo, modifierLigneCas } from './cas.js';
-import { stripeApi as stripeReel, stripePret } from './stripe.js';
+import { finPeriode, stripeApi as stripeReel, stripePret } from './stripe.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { lignesSemaine, chiffresSurs } from './bilan-semaine-mail.js';
 import { enfilerMail } from './mails-file.js';   // (24 déc., mails-lissage) les e-mails non vitaux partent par la file
@@ -73,6 +74,8 @@ export const MAX_PAR_PASSAGE = 60;
 // (rappel de prélèvement / essai résilié) ni d'un J-1, ni le dernier jour : il part au milieu de l'essai.
 export const JOURS_INACTIF = 3;
 export const LIEN_ABONNEMENT = `${SITE}/?tab=settings&vue=abonnement`;
+// (26 déc.) L'avis annuel vaut des semaines : jamais un lien Stripe signé (72 h) — la page Abonnement, sa session, la confirmation.
+export const LIEN_RESILIER = `${SITE}/?tab=settings&reglage=abonnement&resilier=1`;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SUPABASE_URL = () => process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const SERVICE = () => process.env.SUPABASE_SERVICE_KEY || '';
@@ -171,6 +174,9 @@ export const MODELES = {
   // (year, la formule annuelle a aussi l'essai gratuit), sinon la phrase sans période (jamais « par mois » deviné).
   'essai-j3': { k: 'e3', bouton: 'c.gerer', action: 'portail', p2: 'e3.p2', pied: 'essai', chiffres: true, transactionnel: true , visuel: 'accueil', chap: ['colis'], parIntervalle: { month: 'e3.p1', year: 'e3.p1an', autre: 'e3.p1nu' } },
   'renouvellement-j3': { k: 'r3', bouton: 'c.gerer', action: 'portail', p2: 'r3.p2', pied: 'abo', transactionnel: true , visuel: 'abonnement' },
+  // (26 déc., promesses) ABONNEMENT ANNUEL : l'avis écrit exigé par l'article L215-1 du code de la consommation (promis aux CGV,
+  // art. 4), entre trois mois et un mois avant la fin ; la date limite dans un encadré ; le bouton mène à « Résilier ».
+  'renouvellement-annuel': { k: 'ra', bouton: 'c.resilier', action: 'resilier', p2: 'ra.p2', pied: 'abo', transactionnel: true, sansMontant: 'ra.p1sans', encadreLimite: 'ra.limite', visuel: 'abonnement' },
   // (23 déc., pause) Le premier prélèvement APRÈS une pause VRM, 3 jours avant (api/_lib/rappel-prelevement.js).
   'reprise-j3': { k: 'rp3', bouton: 'c.gerer', action: 'portail', p2: 'rp3.p2', pied: 'abo', transactionnel: true , visuel: 'abonnement' },
   'essai-j3-resilie': { k: 'a3', bouton: 'c.continuer', action: 'portail', p2: 'a.p2', pied: 'essai', chiffres: true, transactionnel: true , visuel: 'accueil', chap: ['numeros'] },
@@ -199,6 +205,9 @@ export const MODELES = {
   // sans montant ; l'ancienne offre seulement si elle est sue (`p2sans`). Une clé par ÉVÉNEMENT Stripe (rejeu = rien).
   'offre-changee': { k: 'oc', bouton: 'c.gerer', action: 'portail', p2: 'oc.p2', p2sans: 'oc.p2nu', pied: 'abo', transactionnel: true, visuel: 'abonnement', sansMontant: 'oc.p1nu', parIntervalle: { month: 'oc.p1', year: 'oc.p1an', autre: 'oc.p1nu' } },
   'resiliation': { k: 'rs', bouton: 'c.garder', action: 'portail', p2: 'rs.p2', pied: 'abo', transactionnel: true, variante: 'rs.p1essai' , visuel: 'abonnement' },
+  // (26 déc.) L'ACCUSÉ DE RÉCEPTION D'UNE RÉTRACTATION (art. L221-21) : le contenu de la déclaration, la date et l'HEURE, le montant
+  // calculé (ou « sera calculé »). Support durable ; rien de facultatif (api/_lib/retractation.js).
+  'retractation': { k: 'rt', bouton: 'c.gerer', action: 'reprendre', p2: 'rt.p2', pied: 'abo', transactionnel: true, recap: ['nom', 'contrat', 'commande', 'recue', 'montant'], visuel: 'abonnement' },
   'essai-inactif': { k: 'in', bouton: 'c.ouvrir', action: 'app', p2: 'in.p2', pied: 'relance', semaine: true, desinscription: true , visuel: 'accueil' },
   'parti-j30': { k: 'p30', bouton: 'c.reprendre', action: 'reprendre', pied: 'relance', desinscription: true , visuel: 'accueil', chap: ['numeros'] },
   // (1er déc., lot mails-neuf) « Inscrit sans abonnement » : un compte créé qui n'a JAMAIS démarré d'essai
@@ -238,7 +247,7 @@ export const intervallePrix = (sub) => {
   const i = (it && it.price && it.price.recurring && it.price.recurring.interval) || (sub && sub.plan && sub.plan.interval) || '';
   return i === 'month' || i === 'year' ? i : null;
 };
-export function mailCycle(type, { langue = 'fr', date = null, montant = null, offre = 'VRM', mois = null, chiffres = null, semaine = null, essai = false, carte = null, lien = '', desinscription = '', intervalle = null, sansMontants = false, site = '', liste = null, ancienne = '' } = {}) {
+export function mailCycle(type, { langue = 'fr', date = null, montant = null, offre = 'VRM', mois = null, chiffres = null, semaine = null, essai = false, carte = null, lien = '', desinscription = '', intervalle = null, sansMontants = false, site = '', liste = null, ancienne = '', recap = null } = {}) {
   const M = MODELES[type];
   if (!M) return null;
   const L = langueMail(langue), T = (k, v) => tm(L, k, v);
@@ -261,7 +270,9 @@ export function mailCycle(type, { langue = 'fr', date = null, montant = null, of
   const p1 = essai && M.variante ? T(M.variante, vars) : (!montantTxt && M.sansMontant ? T(M.sansMontant, vars) : T(cleP1, vars));
   // « Pendant ton absence » : les lignes de « Ta semaine », seulement sur des chiffres sûrs — sinon AUCUN e-mail.
   if (M.semaine && !chiffresSurs(semaine)) return null;
-  const lignes = M.semaine ? lignesSemaine(semaine, L, { sansMontants: sansMontants === true }) : M.chiffres ? lignesChiffres(chiffres, L) : [];
+  // (26 déc.) L'encadré de la date limite (L215-1) : le dernier jour AVANT le renouvellement, jamais le jour même.
+  if (M.recap && !(recap && recap.nom && recap.recue)) return null;
+  const lignes = M.recap ? M.recap.filter((k) => recap[k]).map((k) => [T('rt.l.' + k), String(recap[k]), '']) : M.encadreLimite ? [[T(M.encadreLimite), dateMail(date - JOUR, L, { day: 'numeric', month: 'long', year: 'numeric' }), '']] : M.semaine ? lignesSemaine(semaine, L, { sansMontants: sansMontants === true }) : M.chiffres ? lignesChiffres(chiffres, L) : [];
   const p2 = M.p2 ? (M.p2sans && /\{ancienne\}/.test(brut(M.p2)) && !vars.ancienne ? T(M.p2sans, vars) : T(M.p2, vars)) : '';
   if (M.p2 && /\{date\}/.test(brut(M.p2)) && !vars.date) return null;
   const piedTexte = M.pied === 'abo' ? T('c.piedAbo') : M.pied === 'essai' ? T('c.piedEssai') : M.pied === 'inscrit' ? T('c.piedInscrit') : M.pied === 'nouvelles' ? T('c.piedNouvelles') : T('c.piedRelance');
@@ -285,6 +296,25 @@ export function mailCycle(type, { langue = 'fr', date = null, montant = null, of
 const NOMS_SITES = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay' };
 
 // ── LES DÉCISIONS (pures) ───────────────────────────────────────────────────
+// (26 déc.) L'AVIS AVANT LE RENOUVELLEMENT ANNUEL — art. L215-1 : « au plus tôt trois mois et au plus tard un mois avant le terme ».
+// Rend { etat: 'du' | 'tot' | 'tard' } : mois CIVILS, jours de Paris ; un jour de marge de chaque côté (le cron passe une fois
+// par jour, la loi ne pardonne pas un jour). 'tard' ⇒ rien ne part : un avis hors délai ne vaut rien, et il est DIT par le passage.
+const moisAvant = (jour, n) => { const [a, m, j] = jour.split('-').map(Number); const d = new Date(Date.UTC(a, m - 1 - n, 1)); const max = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate(); d.setUTCDate(Math.min(j, max)); return d.toISOString().slice(0, 10); };
+export function fenetreAvisAnnuel(finMs, maintenant = Date.now()) {
+  if (!Number.isFinite(finMs) || finMs <= maintenant) return { etat: 'tard' };
+  const fin = jourParis(finMs), auj = jourParis(maintenant);
+  if (auj <= moisAvant(fin, 3)) return { etat: 'tot' };
+  return { etat: auj < moisAvant(fin, 1) ? 'du' : 'tard' };
+}
+// Une fois par échéance : la clé porte la date de fin (le renouvellement suivant a la sienne).
+export function etapeAnnuel({ sub, maintenant = Date.now(), envois = {} }) {
+  if (!sub || !sub.id || sub.status !== 'active' || sub.cancel_at_period_end || sub.cancel_at || intervallePrix(sub) !== 'year') return null;
+  const fin = Date.parse(finPeriode(sub) || '');
+  const f = fenetreAvisAnnuel(fin, maintenant);
+  const cle = `renouvellement-annuel:${sub.id}:${Number.isFinite(fin) ? jourParis(fin) : ''}`;
+  if (fait(envois, cle) || f.etat === 'tot' || !Number.isFinite(fin)) return null;
+  return f.etat === 'tard' ? { tard: true } : { type: 'renouvellement-annuel', cle, date: fin };
+}
 const fait = (envois, cle) => { const x = envois && envois[cle]; return !!(x && ['envoye', 'incertain', 'en-cours'].includes(x.issue)); };
 // Impayé : la relance la plus avancée qui est due et pas encore partie (une seule par jour).
 export function etapeImpaye({ subId, impayeDepuis, maintenant = Date.now(), envois = {} }) {
@@ -444,7 +474,7 @@ export async function envoyerCycle({ owner, type, cle, vars = {}, maintenant = D
   }
   const adr = await deps.adresse(owner);
   if (!adr || adr.etat !== 'ok') return `adresse ${adr ? adr.etat : 'pas su'}`;
-  const lien = M.action === 'app' ? `${SITE}/` : M.action === 'extension' ? `${SITE}/?tab=extension` : M.action === 'ebay' ? `${SITE}/?tab=ebay` : M.action === 'sites' ? `${SITE}/?tab=messites` : M.action === 'nouveautes' ? `${SITE}/nouveautes` : M.action === 'abonnement' ? LIEN_ABONNEMENT : M.action === 'facture' && vars.ref ? lienStripe(owner, 'facture', { ref: vars.ref, maintenant, service: deps.service }) : lienStripe(owner, M.action === 'facture' ? 'portail' : M.action, { maintenant, service: deps.service });
+  const lien = M.action === 'resilier' ? LIEN_RESILIER : M.action === 'app' ? `${SITE}/` : M.action === 'extension' ? `${SITE}/?tab=extension` : M.action === 'ebay' ? `${SITE}/?tab=ebay` : M.action === 'sites' ? `${SITE}/?tab=messites` : M.action === 'nouveautes' ? `${SITE}/nouveautes` : M.action === 'abonnement' ? LIEN_ABONNEMENT : M.action === 'facture' && vars.ref ? lienStripe(owner, 'facture', { ref: vars.ref, maintenant, service: deps.service }) : lienStripe(owner, M.action === 'facture' ? 'portail' : M.action, { maintenant, service: deps.service });
   const desinscription = !M.desinscription ? '' : M.lienDesinsc === 'lettre' ? lienDesinscriptionLettre(owner, deps.service) : lienDesinscription(owner, deps.service);
   const m = mailCycle(type, { ...vars, langue: adr.langue, lien, desinscription });
   if (!m) return 'texte impossible (donnée manquante)';
@@ -574,6 +604,8 @@ export function ordreCycle(lignes, maintenant = Date.now()) {
     if (a && (a.statut === 'past_due' || a.statut === 'unpaid')) return true;
     if (!Number.isFinite(fin)) return false;
     if (a.statut === 'trialing') return fin >= maintenant - JOUR && fin <= maintenant + 4 * JOUR;
+    // (26 déc.) Une fin dans 1 à 3 mois : peut-être un annuel à prévenir (L215-1), avant l'ordre tournant.
+    if (a.statut === 'active' && a.annule_fin_periode !== true) return fin > maintenant + 28 * JOUR && fin < maintenant + 93 * JOUR;
     if (!VIVANTS.has(a.statut)) return fin >= maintenant - 15 * JOUR && fin <= maintenant + JOUR;
     return false;
   };
@@ -624,10 +656,17 @@ export async function passageCycle({ maintenant = Date.now(), env = process.env,
         if (e && chiffresSurs(sem)) { etape = e; vars = { semaine: sem }; }
       }
     } else if (VIVANTS.has(sub.status)) {
+      // (26 déc.) L'avis légal d'un abonnement ANNUEL passe avant la carte qui expire (un e-mail par passage et par compte).
+      const an = etapeAnnuel({ sub, maintenant, envois });
+      if (an && an.tard) ign('avis annuel hors délai');
+      if (an && an.type) {
+        const ap = await stripe('POST', 'invoices/create_preview', { customer: a.client_stripe, subscription: sub.id }).catch(() => null);
+        etape = an; vars = { date: an.date, offre: nomOffre(a.plan), montant: ap && ap.ok ? centimesEuros(ap.data, 'amount_due') : null };
+      }
       const pm = sub.default_payment_method && sub.default_payment_method.card;
       const prochain = Number(sub.current_period_end || (sub.items && sub.items.data && sub.items.data[0] && sub.items.data[0].current_period_end)) * 1000;
       const c = !sub.cancel_at_period_end && pm ? carteAExpirer({ expMois: pm.exp_month, expAnnee: pm.exp_year, prochain, maintenant }) : null;
-      if (c) { const cle = `carte-expire:${sub.default_payment_method.id}:${pm.exp_year}-${pm.exp_month}`; if (!fait(envois, cle)) { etape = { type: 'carte-expire', cle }; vars = { mois: c.mois, date: c.finCarte - JOUR }; } }
+      if (c && !etape) { const cle = `carte-expire:${sub.default_payment_method.id}:${pm.exp_year}-${pm.exp_month}`; if (!fait(envois, cle)) { etape = { type: 'carte-expire', cle }; vars = { mois: c.mois, date: c.finCarte - JOUR }; } }
     } else if (!VIVANTS.has(a.statut)) {
       const finE = finDEssai(sub);
       if (finE) {

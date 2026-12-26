@@ -376,6 +376,7 @@ import ecran_voir_comme from './es/voirComme.js';   // (23 déc.) « Voir comme 
 import ecran_comptes_confiance from './es/comptesConfiance.js';   // (24 déc.) e-mail, pannes, économie de données, import reconnu
 import ecran_offres_detail from './es/offresDetail.js';   // (23 déc.) le détail des offres et le comparatif
 import ecran_offres_2025 from './es/offres2025.js';   // (19 déc.) offres 20 / 25   // (1er déc.) formule annuelle « 2 mois offerts »
+import retractation26 from './es/retractation.js';   // (26 déc.) la rétractation en ligne
 import ecran_ameliorations27 from './es/ameliorations27.js';   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
 import ecran_alertesGroupees from './es/alertesGroupees.js';   // (30 nov.) les alertes d'Aujourd'hui en une ligne
 import ecran_sites_soignes from './es/sitesSoignes.js';   // (28 nov.) les pages des sites soignées
@@ -2866,7 +2867,7 @@ export default {
   ...ecran_une_question,
   ...ecran_avis_clients,
   ...ecran_formule_annuelle,
-  ...ecran_offres_2025,
+  ...ecran_offres_2025, ...retractation26,
   ...ecran_abonnement_pause,
   ...ecran_abonnement_montee,
   ...ecran_essentiel_extension,

@@ -40,7 +40,7 @@ async function poserIban(beneficiaire, corps) {
 }
 async function ibanMasqueDe(beneficiaire) {
   const r = await _lireT(`affiliation_iban?beneficiaire=eq.${encodeURIComponent(beneficiaire)}&select=pays,fin4&limit=1`);
-  if (!r.ok) return r.absent ? { ok: true, iban: null, installe: false } : { ok: false };
+  if (!r.ok) return r.absent ? { ok: true, iban: null, installe: false, ouvert: false } : { ok: false };
   const x = r.lignes[0];
   return { ok: true, iban: x && x.fin4 ? { masque: `${x.pays}•• •••• ${x.fin4}` } : null, installe: true, ouvert: !!cleIban() };
 }
@@ -62,6 +62,12 @@ export async function routeAffiliation(req, res, deps) {
     const r = await resoudreCode(String(q.c || '').slice(0, 40));
     if (!r.ok) return repondre(res, 503, { ok: false, raison: 'pas-su' });
     return repondre(res, 200, r.inconnu ? { ok: true, inconnu: true } : { ok: true, sorte: r.sorte, code: r.code, lien: r.lien, nom: r.sorte === 'partenaire' ? r.nom : null });
+  }
+  // (26 déc., promesses n° 153) Les candidatures sont-elles ouvertes ? La page le demande AVANT qu'on remplisse le formulaire (avant :
+  // tout rempli, puis « bientôt »). `ouvert` : la table répond ; false : pas encore installée ; pas su ⇒ 503 (la page laisse essayer).
+  if (m === 'GET' && q.quoi === 'candidatures-ouvertes') {
+    const r = await _lireT('affiliation_candidatures?select=id&limit=1');
+    return r.ok || r.absent ? repondre(res, 200, { ok: true, ouvert: r.ok === true }) : repondre(res, 503, { ok: false, raison: 'pas-su' });
   }
   const corps = m === 'POST' ? await deps.lireCorpsJson(req).catch(() => null) : null;
   if (m === 'POST' && corps && corps.action === 'clic') { const r = await compterClic(String(corps.code || '').slice(0, 40)); return repondre(res, r.http, r.corps); }

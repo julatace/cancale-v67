@@ -8100,7 +8100,7 @@ function vrmVerifVisible(sel) {
     const v = bmVal(s), out = Object.assign({}, v, { actif });
     const lig = (t) => String(t == null ? '' : t).split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 5);
     if (Array.isArray(v.textes) === false && typeof v.textes === 'string') out.textes = lig(v.textes);
-    if (s === 'stockAuto' && v.stockTexte != null) { const st = {}; for (const l of String(v.stockTexte).split('\n')) { const m = /^\s*([A-Za-z]{0,3}\s*\d{1,6})\s*[=:]\s*(\d{1,2})\s*$/.exec(l); if (m) st[m[1]] = Number(m[2]); } out.stock = st; delete out.stockTexte; }
+    if (s === 'stockAuto' && v.stockTexte != null) { const st = {}; for (const l of String(v.stockTexte).split('\n')) { const m = /^\s*(A:\d{4,15}|[A-Za-z]{0,3}\s*\d{1,6})\s*[=:]\s*(\d{1,2})\s*$/.exec(l); if (m) st[m[1]] = Number(m[2]); } out.stock = st; delete out.stockTexte; }
     if (s === 'cycle') {
       if (v.etapesTexte != null) { out.etapes = String(v.etapesTexte).split('\n').map((l) => /^\s*(\d{1,2})\s*j?\s*(republier|baisse)\s*(\d{1,2})?/i.exec(l)).filter(Boolean).map((m) => m[2].toLowerCase() === 'republier' ? { apres: Number(m[1]), action: 'republier' } : { apres: Number(m[1]), action: 'baisse', pct: Number(m[3]) }); delete out.etapesTexte; }
       const r = Object.assign({}, (bmLu('cycle') || {}).rythme || {}, v.rythme || {});
