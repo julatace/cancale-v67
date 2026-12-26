@@ -120,28 +120,59 @@
   .vrm-main[data-ecran="achats"] .av3-ordi .n-v3-liste { margin: 0 !important; padding: 0 !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; gap: 0 !important; display: block !important; }
   .vrm-main[data-ecran="achats"] .av3-ordi .n-v3-liste > .n-v3-ligne { margin: 0 !important; padding: 0 !important; border: 0 !important; border-top: 1px solid var(--ro-filet) !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
   .vrm-main[data-ecran="achats"] .av3-ordi .n-v3-liste > .n-v3-ligne::before, .vrm-main[data-ecran="achats"] .av3-ordi .n-v3-liste > .n-v3-ligne::after { display: none !important; }
-  .vrm-main[data-ecran="achats"] .av3-ordi .n-v3-liste > .n-v3-ligne:hover { background: var(--ro-1) !important; }
-  .vrm-main[data-ecran="achats"] .av3-ordi .n-v3-ligne.av3-carte-retrait > .n-v3-ligne-corps { display: grid !important; grid-template-columns: 56px minmax(0, 1fr) auto !important; grid-template-rows: auto !important; align-items: center !important; column-gap: 14px !important; min-height: 76px !important; padding: 10px 116px 10px 16px !important; background: transparent !important; border-radius: 0 !important; }
-  .vrm-main[data-ecran="achats"] .av3-ordi .n-v3-ligne.av3-carte-retrait .n-v3-vignette, .vrm-main[data-ecran="achats"] .av3-ordi .n-v3-ligne.av3-carte-retrait .n-v3-vignette > * { width: 56px !important; height: 56px !important; min-width: 56px !important; border-radius: 8px !important; }
-  .vrm-main[data-ecran="achats"] .av3-ordi .n-v3-ligne.av3-carte-retrait .n-v3-vignette { grid-area: auto !important; background: var(--ro-2) !important; }
-  .vrm-main[data-ecran="achats"] .av3-ordi .n-v3-ligne.av3-carte-retrait .n-v3-ligne-textes { grid-area: auto !important; padding: 0 !important; }
-  .vrm-main[data-ecran="achats"] .av3-ordi .n-v3-ligne.av3-carte-retrait .n-v3-ligne-titre { font: 500 13.5px/19px var(--n-police) !important; color: var(--ro-t) !important; }
-  .vrm-main[data-ecran="achats"] .av3-ordi .n-v3-ligne.av3-carte-retrait :is(.n-v3-ligne-sous, .n-v3-ligne-sous2, .av3-limite) { font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
-  .vrm-main[data-ecran="achats"] .av3-ordi .n-v3-ligne.av3-carte-retrait .n-v3-ligne-valeur { border: 0 !important; grid-area: auto !important; width: auto !important; margin: 0 !important; padding: 0 !important; }
-  .vrm-main[data-ecran="achats"] .av3-ordi .av3-carte-retrait .av3-code-bloc.av3-talon { display: grid !important; grid-template-columns: 24px 150px 160px 48px !important; align-items: center !important; gap: 0 16px !important; min-height: 0 !important; border: 0 !important; background: none !important; padding: 0 !important; }
-  .vrm-main[data-ecran="achats"] .av3-ordi .av3-carte-retrait :is(.n-v3-ligne-valeur, .av3-talon)::before, .vrm-main[data-ecran="achats"] .av3-ordi .av3-carte-retrait :is(.n-v3-ligne-valeur, .av3-talon)::after { display: none !important; }
-  .vrm-main[data-ecran="achats"] .av3-ordi .av3-code-bloc > .av3-talon-logo { grid-area: 1 / 1 !important; margin: 0 !important; }
-  .vrm-main[data-ecran="achats"] .av3-ordi .av3-code-bloc > .av3-code-case { grid-area: 1 / 2 !important; display: grid !important; gap: 1px !important; justify-items: start !important; }
-  .vrm-main[data-ecran="achats"] .av3-ordi .av3-code-lib { font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
-  .vrm-main[data-ecran="achats"] .av3-ordi .av3-carte-retrait .av3-plaque { margin: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; min-height: 0 !important; height: auto !important; font: 600 17px/22px var(--n-police) !important; letter-spacing: .05em !important; color: var(--ro-t) !important; font-variant-numeric: tabular-nums; }
-  .vrm-main[data-ecran="achats"] .av3-ordi .av3-code-bloc > .av3-date { grid-area: 1 / 3 !important; }
-  .vrm-main[data-ecran="achats"] .av3-ordi .av3-date-texte { font: 500 13.5px/18px var(--n-police) !important; }
-  .vrm-main[data-ecran="achats"] .av3-ordi .av3-code-bloc > .av3-qr { grid-area: 1 / 4 !important; margin: 0 !important; width: 44px !important; height: 44px !important; border-radius: 6px !important; }
-  .vrm-main[data-ecran="achats"] .av3-ordi .av3-code-bloc > :is(.av3-qr-afficher, .av3-qr-ou) { grid-area: 1 / 2 !important; margin: 0 !important; text-align: left !important; font-size: 13px !important; }
-  .vrm-main[data-ecran="achats"] .av3-ordi .n-v3-ligne.av3-carte-retrait { position: relative !important; }
-  .vrm-main[data-ecran="achats"] .av3-ordi .n-v3-ligne.av3-carte-retrait > .av3-retire.av3-retire { position: absolute !important; right: 16px !important; top: 20px !important; bottom: auto !important; margin: 0 !important; }
-  .vrm-main[data-ecran="achats"] .av3-ordi .av3-carte-retrait > .av3-date-pourquoi, .vrm-main[data-ecran="achats"] .av3-ordi .n-v3-ligne.av3-carte-retrait > .av3-relier-ligne { margin: -4px 0 0 !important; padding: 0 16px 10px 86px !important; }
-  @media (max-width: 1279px) { .vrm-main[data-ecran="achats"] .av3-ordi .av3-carte-retrait .av3-code-bloc.av3-talon { grid-template-columns: 24px 118px 148px 44px !important; gap: 0 10px !important; } }
+  /* La carte géographique, en tête : tous les points, le nombre de colis sur chacun. */
+  .vrm-main[data-ecran="achats"] .av3-ordi .av3-carte-geo { margin: 0 0 14px !important; }
+  .vrm-main[data-ecran="achats"] .av3-ordi .av3-carte-geo > .n-cp { height: 220px !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; background: var(--ro-1) !important; }
+  .vrm-main[data-ecran="achats"] .av3-carte-geo .n-cp-attr { background: var(--ro-page) !important; color: var(--ro-t3) !important; font: 400 11px/16px var(--n-police) !important; }
+  .vrm-main[data-ecran="achats"] .av3-carte-geo .n-cp-repere { min-width: 34px !important; height: 30px !important; border: 0 !important; background: var(--ro-t) !important; color: var(--ro-sur) !important; font: 600 13px/18px var(--n-police) !important; box-shadow: 0 2px 10px rgb(0 0 0 / .5) !important; cursor: pointer; }
+  /* L'en-tête d'un point : le logo du transporteur, le nom, « N arrivés », l'adresse. */
+  .vrm-main[data-ecran="achats"] .av3-ordi .av3-point-logo { position: absolute !important; left: 16px !important; top: 14px !important; width: 36px !important; height: 36px !important; display: grid !important; place-items: center !important; border-radius: 8px !important; overflow: hidden !important; background: var(--ro-2) !important; color: var(--ro-t2) !important; }
+  .vrm-main[data-ecran="achats"] .av3-ordi .av3-groupe > .av3-point { padding-left: 66px !important; }
+  .vrm-main[data-ecran="achats"] .av3-ordi .av3-groupe > .av3-point-sous:not(.av3-point-agence) { padding-left: 66px !important; }
+  .vrm-main[data-ecran="achats"] .av3-ordi .av3-groupe > .av3-lieu:not(.av3-point-sous + .av3-lieu) { padding-left: 66px !important; }
+  /* Deux points à la même adresse : UN cadre, deux parties. */
+  .vrm-main[data-ecran="achats"] .av3-ordi .av3-groupe:has(+ .av3-groupe-meme) { margin-bottom: 0 !important; border-radius: 12px 12px 0 0 !important; }
+  .vrm-main[data-ecran="achats"] .av3-ordi .av3-groupe-meme { border-top: 0 !important; border-radius: 0 0 12px 12px !important; }
+  .vrm-main[data-ecran="achats"] .av3-ordi .av3-groupe-meme:has(+ .av3-groupe-meme) { border-radius: 0 !important; }
+  /* Les colis : des cartes côte à côte. */
+  .vrm-main[data-ecran="achats"] .av3-cartes-hote { border-top: 1px solid var(--ro-filet) !important; }
+  .vrm-main[data-ecran="achats"] .av3-cr-transp { display: flex; align-items: center; gap: 10px; padding: 14px 16px 0; font: 400 12.5px/18px var(--n-police); color: var(--ro-t3); }
+  .vrm-main[data-ecran="achats"] .av3-cr-transp > b { font: 600 13.5px/20px var(--n-police); color: var(--ro-t); }
+  .vrm-main[data-ecran="achats"] .av3-cartes + .av3-cr-transp { border-top: 1px solid var(--ro-filet); }
+  .vrm-main[data-ecran="achats"] .av3-cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(198px, 1fr)); gap: 16px; padding: 16px; }
+  .vrm-main[data-ecran="achats"] .av3-cr { display: flex; flex-direction: column; min-width: 0; max-width: 300px; border: 1px solid var(--ro-filet); border-radius: 12px; overflow: hidden; background: var(--ro-1); transition: border-color .15s; }
+  .vrm-main[data-ecran="achats"] .av3-cr:hover { border-color: var(--ro-filet-2); }
+  .vrm-main[data-ecran="achats"] .av3-cr :is(.av3-cr-ouvrir, .av3-cr-titre, .av3-cr-copier) { background: transparent !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; min-height: 0 !important; padding: 0 !important; }
+  .vrm-main[data-ecran="achats"] .av3-carte-geo:empty { display: none !important; }
+  .vrm-main[data-ecran="achats"] .av3-cr-photo { position: relative; aspect-ratio: 1; background: var(--ro-2); overflow: hidden; }
+  .vrm-main[data-ecran="achats"] .av3-cr .av3-cr-ouvrir { all: unset; position: absolute; inset: 0; cursor: pointer; display: grid; place-items: center; color: var(--ro-t3); }
+  .vrm-main[data-ecran="achats"] .av3-cr-ouvrir > *, .vrm-main[data-ecran="achats"] .av3-cr-ouvrir .av3-photo-achat > * { width: 100% !important; height: 100% !important; border-radius: 0 !important; background: transparent !important; }
+  .vrm-main[data-ecran="achats"] .av3-cr-ouvrir .av3-sans-photo { display: grid !important; place-items: center !important; }
+  .vrm-main[data-ecran="achats"] .av3-cr-ouvrir .av3-sans-photo > svg { width: 32px !important; height: 32px !important; }
+  .vrm-main[data-ecran="achats"] .av3-cr-ouvrir img { width: 100% !important; height: 100% !important; object-fit: cover !important; border-radius: 0 !important; }
+  .vrm-main[data-ecran="achats"] .av3-cr-logo { position: absolute; left: 10px; top: 10px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; background: #0A0A0B; pointer-events: none; }
+  .vrm-main[data-ecran="achats"] .av3-cr .av3-cr-qr { all: unset; position: absolute; right: 10px; top: 10px; width: 44px; height: 44px; box-sizing: border-box; padding: 3px; border-radius: 8px; background: #FFFFFF; cursor: pointer; }
+  .vrm-main[data-ecran="achats"] .av3-cr-qr > img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+  .vrm-main[data-ecran="achats"] .av3-cr-arrive { position: absolute; left: 10px; bottom: 10px; max-width: calc(100% - 20px); box-sizing: border-box; display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 10px; border-radius: 13px; background: rgb(10 10 11 / .82); color: #F4F4F5; font: 500 12px/16px var(--n-police); white-space: nowrap; pointer-events: none; }
+  .vrm-main[data-ecran="achats"] .av3-cr-arrive::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #5EC8CF; flex: none; }
+  .vrm-main[data-ecran="achats"] .av3-cr > :not(.av3-cr-photo) { margin-inline: 12px; }
+  .vrm-main[data-ecran="achats"] .av3-cr .av3-cr-titre { all: unset; margin: 12px 12px 0 !important; height: auto !important; font: 500 13.5px/19px var(--n-police); color: var(--ro-t); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .vrm-main[data-ecran="achats"] .av3-cr-qui { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 20px; margin-top: 3px; font: 400 12.5px/18px var(--n-police); color: var(--ro-t3); }
+  .vrm-main[data-ecran="achats"] .av3-cr-qui > span:not(.n-v4-av, .av3-cr-prix) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vrm-main[data-ecran="achats"] .av3-cr-prix { margin-left: auto; flex: none; color: var(--ro-t2); font-variant-numeric: tabular-nums; }
+  .vrm-main[data-ecran="achats"] .av3-cr :is(.av3-reach, .av3-limite) { font: 400 12.5px/17px var(--n-police); color: var(--ro-t3); margin-top: 4px; }
+  .vrm-main[data-ecran="achats"] .av3-cr-code { margin-top: 10px; padding-top: 10px; min-height: 45px; border-top: 1px solid var(--ro-filet); display: grid; align-content: start; }
+  .vrm-main[data-ecran="achats"] .av3-cr .av3-cr-copier { all: unset; display: grid; gap: 1px; cursor: pointer; }
+  .vrm-main[data-ecran="achats"] .av3-code-lib { font: 400 12.5px/17px var(--n-police); color: var(--ro-t3); }
+  .vrm-main[data-ecran="achats"] .av3-cr .av3-plaque { margin: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; min-height: 0 !important; height: auto !important; font: 600 21px/28px var(--n-police) !important; letter-spacing: .06em !important; color: var(--ro-t) !important; font-variant-numeric: tabular-nums; }
+  .vrm-main[data-ecran="achats"] .av3-cr-sans { font: 500 14px/26px var(--n-police); color: var(--ro-t2); }
+  .vrm-main[data-ecran="achats"] .av3-cr .av3-date { margin-top: 10px !important; }
+  .vrm-main[data-ecran="achats"] .av3-cr .av3-date-texte { font: 500 13px/18px var(--n-police) !important; }
+  .vrm-main[data-ecran="achats"] .av3-cr .av3-date-pourquoi { margin-top: 0 !important; padding: 0 !important; }
+  .vrm-main[data-ecran="achats"] .av3-cr .av3-relier-ligne { margin-top: 8px !important; padding: 0 !important; border: 0 !important; }
+  .vrm-main[data-ecran="achats"] .av3-cr .av3-retire.av3-retire { position: relative !important; inset: auto !important; margin: auto 12px 12px !important; width: auto !important; justify-content: center !important; }
+  .vrm-main[data-ecran="achats"] .av3-cr > :nth-last-child(2) { margin-bottom: 12px !important; }
+  .vrm-main[data-ecran="achats"] .av3-cr :is(button):focus-visible { outline: 2px solid var(--ro-t) !important; outline-offset: 2px; }
 
   /* Le plus pressé : une ligne, « Codes » à droite. */
   .vrm-main[data-ecran="achats"] .av3-ordi .av3-tete.av3-tete-compacte { margin: 0 0 14px !important; padding: 10px 16px !important; background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; }
