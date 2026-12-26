@@ -172,7 +172,7 @@ export default {
   "rj.e_nouveau_bordereaux_1": "Label ready · Leboncoin",
   "rj.e_nouveau_bordereaux": "{q} labels ready · Leboncoin",
   "rj.e_cmd_apprise": "Orders: address learned",
-  "rj.e_cmd_manque": "Orders: open My orders once",
+  "rj.e_cmd_manque": "Orders: not read yet, VRM retries by itself",
   "rj.d_envoi_ko_reseau": "Send to VRM failed at {h} · offline · retries on its own",
   "rj.d_envoi_ko_session": "Send to VRM failed at {h} · not signed in · sign in to VRM",
   "rj.d_envoi_ko_jeton": "Send to VRM failed at {h} · sign-in expired · sign in again",

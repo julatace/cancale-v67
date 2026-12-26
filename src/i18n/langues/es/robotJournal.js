@@ -172,7 +172,7 @@ export default {
   "rj.e_nouveau_bordereaux_1": "Etiqueta lista · Leboncoin",
   "rj.e_nouveau_bordereaux": "{q} etiquetas listas · Leboncoin",
   "rj.e_cmd_apprise": "Pedidos: dirección aprendida",
-  "rj.e_cmd_manque": "Pedidos: abre Mis pedidos una vez",
+  "rj.e_cmd_manque": "Pedidos: aún no leídos, VRM lo reintenta solo",
   "rj.d_envoi_ko_reseau": "Envío a VRM fallido a las {h} · sin red · reintenta solo",
   "rj.d_envoi_ko_session": "Envío a VRM fallido a las {h} · sin sesión · entra en VRM",
   "rj.d_envoi_ko_jeton": "Envío a VRM fallido a las {h} · sesión caducada · vuelve a entrar",

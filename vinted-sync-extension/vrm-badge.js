@@ -3524,8 +3524,8 @@ function vrmVerifVisible(sel) {
   const BLOCAGES_FAV = {
     reglages: 'Pour leur écrire d’ici, écris ton message une fois pour ce compte (Messages → Favoris → Ton message).',
     favoris_absents: 'Pas encore de favoris lus sur ce compte : VRM peut lire tes notifications Vinted pour toi.',
-    dressing_absent: 'Pour leur écrire, ouvre une fois ton dressing : VRM vérifie que chaque article est encore en vente.',
-    dressing_ancien: 'Pour leur écrire, ouvre une fois ton dressing (lu il y a plus de 24 h) : VRM revérifie tes articles.',
+    dressing_absent: 'Pour leur écrire, VRM relit d’abord ton dressing, seul.',
+    dressing_ancien: 'Dressing lu il y a plus de 24 h : VRM le relit seul avant d’écrire.',
     dressing_partiel: 'Pour leur écrire, fais défiler ton dressing jusqu’en bas une fois : VRM ne l’a pas lu en entier.',
   };
   const ETAT_FAV = { envoye: 'déjà écrit', en_cours: 'message en cours', a_verifier: 'à vérifier sur Vinted', pas_envoye: 'pas envoyé' };
@@ -7527,7 +7527,7 @@ function vrmVerifVisible(sel) {
     if (!listes) return '<div class="val gris" role="status" data-listes-charge>Je lis tes ventes…</div>';
     const v = listes.ventes;
     if (!v) return '<div class="val gris" data-ventes="pas_su">Tes ventes n’ont pas pu être lues pour l’instant : rien n’est affiché plutôt qu’une liste fausse.</div>';
-    if (!v.liste.length) return '<div class="val gris" data-ventes="0">Aucune vente lue sur ce compte pour l’instant : ouvre une fois la page de tes ventes sur Vinted.</div>';
+    if (!v.liste.length) return '<div class="val gris" data-ventes="0">Pas encore de vente lue sur ce compte : VRM les lit seul.</div>';
     if (!LISTES && carte.hasAttribute('data-grand')) return ventesGrandHtml(e);
     const lu = depuis(v.lu);
     const tete = `<div class="lu" data-ventes-total="${Number(v.total || v.liste.length)}">${nbVentes(v.total || v.liste.length)}${lu ? ' · lues ' + esc(lu) : ''}</div>`;
@@ -10449,7 +10449,7 @@ function vrmVerifVisible(sel) {
     else if (ongletListe === 'file' && carte.hasAttribute('data-grand')) panneau = fileHtml();
     else if (ongletListe === 'favoris') panneau = !vinted ? (e.plateforme === 'vestiaire' && !LISTES ? aimesVcHtml() : `<div class="val gris" data-favoris-site="${esc(e.plateforme)}">${e.plateforme === 'vestiaire' ? esc(TU('f_vc_aimes')) : `${esc(nomSite)} ne dit pas qui a mis tes annonces en favori : il n’y a personne à qui écrire d’ici.`}</div>`)
       : LISTES ? '<div class="val gris" data-favoris-fenetre>Les messages aux favoris partent de l’onglet Vinted : ouvre vinted.fr, puis touche le logo VRM.</div>'
-      : (favorisOngletHtml(e) || '<div class="val gris">Pas encore de favoris lus : ouvre la cloche de Vinted une fois.</div>');
+      : (favorisOngletHtml(e) || '<div class="val gris">Pas encore de favoris lus : VRM les lit seul.</div>');
     else if (ongletListe === 'achats') panneau = achatsHtml();   // 5.744 (`ongletachats`)
     else if (!vinted && carte.hasAttribute('data-grand') && ongletListe === 'automatisations' && listes && listes.automatisations && listes.automatisations.baisse) panneau = `<p class="note5" data-auto-site="${esc(e.plateforme)}">${esc(TU(e.plateforme === 'leboncoin' ? 'au_site_lbc' : 'au_site_vc'))}</p>` + automatisationsHtml();
     else if (!vinted && carte.hasAttribute('data-grand') && ongletListe === 'automatisations') panneau = `<div class="par5" data-auto-site="${esc(e.plateforme)}"><p class="note5">${esc(TU(e.plateforme === 'leboncoin' ? 'au_site_lbc' : 'au_site_vc'))}</p></div>`;

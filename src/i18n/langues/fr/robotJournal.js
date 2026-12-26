@@ -172,7 +172,7 @@ export default {
   "rj.e_nouveau_bordereaux_1": "Bordereau prêt · Leboncoin",
   "rj.e_nouveau_bordereaux": "{q} bordereaux prêts · Leboncoin",
   "rj.e_cmd_apprise": "Commandes : adresse apprise",
-  "rj.e_cmd_manque": "Commandes : ouvre Mes commandes une fois",
+  "rj.e_cmd_manque": "Commandes : pas encore lues, VRM réessaie seul",
   "rj.d_envoi_ko_reseau": "Envoi à VRM pas passé à {h} · réseau coupé · réessai seul",
   "rj.d_envoi_ko_session": "Envoi à VRM pas passé à {h} · pas connecté · connecte-toi dans VRM",
   "rj.d_envoi_ko_jeton": "Envoi à VRM pas passé à {h} · connexion expirée · reconnecte-toi",

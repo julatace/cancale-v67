@@ -3550,7 +3550,7 @@ async function effacerCommandesAbsentes(type) {
 // Aucun identifiant ni valeur n'est gardé de l'adresse : hôte (www/api), chemin fait de mots, noms des paramètres de page.
 const BOITE_ROUTE = 'vrmRouteBoite', BOITE_ABSENTE = 'vrmBoiteAbsente', BOITE_FORME = 'vrmFormeBoite';
 const BOITE_PAUSE_MS = 24 * 3600000;
-const PHRASE_BOITE_INCONNUE = 'Ouvre tes messages sur vinted.fr une fois : VRM y apprendra la nouvelle adresse de ta boîte.';
+const PHRASE_BOITE_INCONNUE = 'Ta boîte Vinted n’a pas répondu : VRM réessaie seul.';
 // ⚠️ 5.794 (`arretvisible`, 23 déc.) — LA NOUVELLE BOÎTE, CONNUE D'AVANCE. Mesuré (relevé passif de la page des messages,
 //    formes seulement, ligne `observation_vinted_*`) : la page lit sa boîte par `GET api.vinted.fr/messaging/main/inbox`
 //    (aucun paramètre de page : un curseur, `pagination.next_cursor`) et reçoit `{ conversations: [{ id: <n°>, unread,
@@ -56518,15 +56518,7 @@ async function filVintedCarte(msg, sender) {
   if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet' };
   const uid = await compteConnecte('www.vinted.fr');
   if (!/^\d{1,20}$/.test(String(uid || ''))) return { ok: false, code: 'compte' };
-  let f = null; try { f = await filVintedRange(String(uid), String((msg && msg.conv) || '')); } catch (_) { f = null; }
-  // 5.806 (<fil-messagerie-regle>) : pas rangé, ou la boîte dit un message plus récent ⇒ lu chez Vinted maintenant, sur SON toucher.
-  { const conv = String((msg && msg.conv) || ''), k = (((await chrome.storage.local.get(FILS_VINTED))[FILS_VINTED] || {})[String(uid)] || {})[conv];
-    const der = f && Array.isArray(f.messages) ? Math.max(0, ...f.messages.map((m) => Number(m.at) || 0)) : 0;
-    if (/^[1-9]\d{0,19}$/.test(conv) && (!f || !(f.fil || []).length || (k && Number(k.a) > der + 60000 && !(Number(k.l) >= Number(k.a))))) {
-      const r = await lireFilVinted(String(uid), conv, 'clic').catch(() => null);
-      if (r && r.ok) { const v = filDeConversation(r.conversation, conv, new Date().toISOString()); if (v) f = v; }
-      else if (!f) return { ok: true, messages: null, code: r && r.code ? r.code : 'lecture' };
-    } }
+  let f = null; try { f = await filVintedFrais(String(uid), String((msg && msg.conv) || '')); } catch (_) { f = null; }
   if (!f) return { ok: true, messages: null };
   return { ok: true, messages: Array.isArray(f.fil) ? f.fil : (f.messages || []).slice(-40), article: f.item ? { id: f.item, titre: f.titre || '' } : null };
 }
@@ -56561,6 +56553,20 @@ function filDeConversation(c, conv, cap) {
   if (!c || String(c.id) !== String(conv)) return null;
   const t = c.transaction || {}, o = c.opposite_user || {};
   return filDeLignes(conv, { cap, opp: o.id, login: o.login, it: t.item_id, ti: t.item_title, tx: t.id, lot: t.is_bundle, rep: o.feedback_reputation, rc: o.review_count, msgs: c.messages });
+}
+// 5.806 (<fil-messagerie-regle>) : le fil rangé ; pas rangé, ou la boîte dit un message plus récent ⇒ lu chez Vinted maintenant (un fil que SA page
+//   ouvre dans le panneau), une lecture au plus par message nouveau.
+const _filsEnVol = new Map();
+async function filVintedFrais(uid, conv) {
+  const f = await filVintedRange(uid, conv).catch(() => null);
+  if (!/^[1-9]\d{0,19}$/.test(String(conv))) return f;
+  const k = (((await chrome.storage.local.get(FILS_VINTED))[FILS_VINTED] || {})[String(uid)] || {})[conv];
+  const der = f && Array.isArray(f.messages) ? Math.max(0, ...f.messages.map((m) => Number(m.at) || 0)) : 0;
+  if (f && (f.fil || []).length && !(k && Number(k.a) > der + 60000 && !(Number(k.l) >= Number(k.a)))) return f;
+  const cle = uid + ':' + conv;
+  if (!_filsEnVol.has(cle)) _filsEnVol.set(cle, lireFilVinted(uid, conv, 'clic').catch(() => null).finally(() => _filsEnVol.delete(cle)));
+  const r = await _filsEnVol.get(cle);
+  return (r && r.ok && filDeConversation(r.conversation, conv, new Date().toISOString())) || f;
 }
 async function filVintedRange(uid, conv) {
   if (!/^\d{1,20}$/.test(String(uid || '')) || !/^[1-9]\d{0,19}$/.test(String(conv || ''))) return null;
@@ -56602,8 +56608,8 @@ async function reponsesRapidesCarte(msg, sender) {
     let dom = 'www.vinted.fr'; try { dom = new URL(o.url).hostname || dom; } catch (_) {}
     const uid = await compteConnecte(dom);
     if (!uid) return { ok: false, code: 'compte', raison: 'Aucun compte Vinted connecté dans cet onglet.' };
-    const f = await filVintedRange(String(uid), conv);
-    if (!f) return { ok: true, reglage, ia, propositions: [], fil: 'pas_lu', raison: 'La conversation n’est pas encore lue : ouvre-la une fois sur Vinted, VRM lira la question.' };
+    const f = await filVintedFrais(String(uid), conv);   // 5.806 : pas rangé ⇒ lu maintenant
+    if (!f) return { ok: true, reglage, ia, propositions: [], fil: 'pas_lu', raison: 'Vinted n’a pas rendu cette conversation : VRM réessaie seul.' };
     messages = f.messages; item = f.item;
     const a = await rrVariablesAnnonce(String(uid), f.item, f.titre);
     vars = Object.assign({ pseudo: f.login }, a.vars); partie = a.partie;
@@ -63194,7 +63200,7 @@ ${desc}`);
     "e_nouveau_bordereaux_1": "Bordereau prêt · Leboncoin",
     "e_nouveau_bordereaux": "{q} bordereaux prêts · Leboncoin",
     "e_cmd_apprise": "Commandes : adresse apprise",
-    "e_cmd_manque": "Commandes : ouvre Mes commandes une fois",
+    "e_cmd_manque": "Commandes : pas encore lues, VRM réessaie seul",
     "d_envoi_ko_reseau": "Envoi à VRM pas passé à {h} · réseau coupé · réessai seul",
     "d_envoi_ko_session": "Envoi à VRM pas passé à {h} · pas connecté · connecte-toi dans VRM",
     "d_envoi_ko_jeton": "Envoi à VRM pas passé à {h} · connexion expirée · reconnecte-toi",
@@ -63490,7 +63496,7 @@ ${desc}`);
     "e_nouveau_bordereaux_1": "Label ready · Leboncoin",
     "e_nouveau_bordereaux": "{q} labels ready · Leboncoin",
     "e_cmd_apprise": "Orders: address learned",
-    "e_cmd_manque": "Orders: open My orders once",
+    "e_cmd_manque": "Orders: not read yet, VRM retries by itself",
     "d_envoi_ko_reseau": "Send to VRM failed at {h} · offline · retries on its own",
     "d_envoi_ko_session": "Send to VRM failed at {h} · not signed in · sign in to VRM",
     "d_envoi_ko_jeton": "Send to VRM failed at {h} · sign-in expired · sign in again",
@@ -63786,7 +63792,7 @@ ${desc}`);
     "e_nouveau_bordereaux_1": "Etiqueta lista · Leboncoin",
     "e_nouveau_bordereaux": "{q} etiquetas listas · Leboncoin",
     "e_cmd_apprise": "Pedidos: dirección aprendida",
-    "e_cmd_manque": "Pedidos: abre Mis pedidos una vez",
+    "e_cmd_manque": "Pedidos: aún no leídos, VRM lo reintenta solo",
     "d_envoi_ko_reseau": "Envío a VRM fallido a las {h} · sin red · reintenta solo",
     "d_envoi_ko_session": "Envío a VRM fallido a las {h} · sin sesión · entra en VRM",
     "d_envoi_ko_jeton": "Envío a VRM fallido a las {h} · sesión caducada · vuelve a entrar",
@@ -64082,7 +64088,7 @@ ${desc}`);
     "e_nouveau_bordereaux_1": "Etichetta pronta · Leboncoin",
     "e_nouveau_bordereaux": "{q} etichette pronte · Leboncoin",
     "e_cmd_apprise": "Ordini: indirizzo appreso",
-    "e_cmd_manque": "Ordini: apri I miei ordini una volta",
+    "e_cmd_manque": "Ordini: non ancora letti, VRM riprova da solo",
     "d_envoi_ko_reseau": "Invio a VRM non riuscito alle {h} · rete assente · riprova da solo",
     "d_envoi_ko_session": "Invio a VRM non riuscito alle {h} · non connesso · accedi a VRM",
     "d_envoi_ko_jeton": "Invio a VRM non riuscito alle {h} · accesso scaduto · riaccedi",
@@ -64378,7 +64384,7 @@ ${desc}`);
     "e_nouveau_bordereaux_1": "Etikett bereit · Leboncoin",
     "e_nouveau_bordereaux": "{q} Etiketten bereit · Leboncoin",
     "e_cmd_apprise": "Bestellungen: Adresse gelernt",
-    "e_cmd_manque": "Bestellungen: einmal „Meine Bestellungen“ öffnen",
+    "e_cmd_manque": "Bestellungen: noch nicht gelesen, VRM versucht es von allein",
     "d_envoi_ko_reseau": "Senden an VRM um {h} fehlgeschlagen · offline · neuer Versuch von selbst",
     "d_envoi_ko_session": "Senden an VRM um {h} fehlgeschlagen · nicht angemeldet · in VRM anmelden",
     "d_envoi_ko_jeton": "Senden an VRM um {h} fehlgeschlagen · Anmeldung abgelaufen · neu anmelden",

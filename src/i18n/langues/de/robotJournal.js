@@ -172,7 +172,7 @@ export default {
   "rj.e_nouveau_bordereaux_1": "Etikett bereit · Leboncoin",
   "rj.e_nouveau_bordereaux": "{q} Etiketten bereit · Leboncoin",
   "rj.e_cmd_apprise": "Bestellungen: Adresse gelernt",
-  "rj.e_cmd_manque": "Bestellungen: einmal „Meine Bestellungen“ öffnen",
+  "rj.e_cmd_manque": "Bestellungen: noch nicht gelesen, VRM versucht es von allein",
   "rj.d_envoi_ko_reseau": "Senden an VRM um {h} fehlgeschlagen · offline · neuer Versuch von selbst",
   "rj.d_envoi_ko_session": "Senden an VRM um {h} fehlgeschlagen · nicht angemeldet · in VRM anmelden",
   "rj.d_envoi_ko_jeton": "Senden an VRM um {h} fehlgeschlagen · Anmeldung abgelaufen · neu anmelden",

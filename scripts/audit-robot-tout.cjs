@@ -245,7 +245,7 @@ const details = async (f) => { const r = await f.ctx.robotEtat(ONGLET.url, 7, 'f
     const e = trouve(f, 'commandes');
     dit(!!e && e.v.i === 'apprise' && texte(f, e) === 'Commandes : adresse apprise', `E7 « ${texte(f, e) || '(rien)'} »`, JSON.stringify(journal(f)));
     const manque = f.ctx.rjEnTexte(RJ.rjPhrase({ id: 'x1', at: Date.now(), k: 'commandes', v: { i: 'manque' } }), 'fr', Date.now());
-    dit(manque === 'Commandes : ouvre Mes commandes une fois', `E7 rien appris : « ${manque} »`);
+    dit(manque === 'Commandes : pas encore lues, VRM réessaie seul', `E7 rien appris : « ${manque} »`);
     const zip = path.join(__dirname, '..', 'public', 'VRM-Orion-dossier.zip');
     let om = '';
     try { om = execFileSync('unzip', ['-p', zip, '*/orion-main.js'], { encoding: 'utf8', maxBuffer: 1 << 28 }); } catch (_) { om = ''; }

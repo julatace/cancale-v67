@@ -172,7 +172,7 @@ export default {
   "rj.e_nouveau_bordereaux_1": "Etichetta pronta · Leboncoin",
   "rj.e_nouveau_bordereaux": "{q} etichette pronte · Leboncoin",
   "rj.e_cmd_apprise": "Ordini: indirizzo appreso",
-  "rj.e_cmd_manque": "Ordini: apri I miei ordini una volta",
+  "rj.e_cmd_manque": "Ordini: non ancora letti, VRM riprova da solo",
   "rj.d_envoi_ko_reseau": "Invio a VRM non riuscito alle {h} · rete assente · riprova da solo",
   "rj.d_envoi_ko_session": "Invio a VRM non riuscito alle {h} · non connesso · accedi a VRM",
   "rj.d_envoi_ko_jeton": "Invio a VRM non riuscito alle {h} · accesso scaduto · riaccedi",
