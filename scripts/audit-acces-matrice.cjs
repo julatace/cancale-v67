@@ -117,7 +117,7 @@ function client(m, plan, site, plus = {}) {
   m.jetons[j] = { id, email: `client${n}@exemple.test`, email_confirmed_at: '2026-12-01T00:00:00Z' };
   const c = { id, j, n, compte: String(700000 + n) };
   if (plan) c.sub = m.subs[`sub_${n}`] = { id: `sub_${n}`, object: 'subscription', customer: `cus_${n}`, status: 'active', current_period_end: T + 20 * JOUR, items: { data: [{ id: `si_${n}`, quantity: 1, price: prix(plan) }] },
-    metadata: { owner: id, cgv_version: '2026-12-24.10', ...(CLES[plan] ? { vrm_plan: plan } : {}), ...(site ? { vrm_plateforme_solo: site } : {}) }, ...(plus.sub || {}) };
+    metadata: { owner: id, cgv_version: '2026-12-26.11', ...(CLES[plan] ? { vrm_plan: plan } : {}), ...(site ? { vrm_plateforme_solo: site } : {}) }, ...(plus.sub || {}) };
   return c;
 }
 const essai = (plan, plateforme) => ({ plan, plateforme, debut: new Date(Date.now() - 3600e3).toISOString(), fin: new Date(Date.now() + 40 * 3600e3).toISOString() });

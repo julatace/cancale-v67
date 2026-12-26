@@ -39,8 +39,8 @@ if (process.argv.includes('--prouve')) {
     'IA ouverte à 9,99 €': [['api/_lib/plan-regle.js', '  ia: PLAN_PRO,                    // l', '  ia: PLAN_EXTENSION,                    // l']],
     // (24 déc.) Relier un achat : Tout VRM (23 déc.) — la route le refusait pas à 9,99 €.
     'achat relié ouvert à 9,99 €': [['api/_lib/plan-regle.js', "    if (r.plan === PLAN_EXTENSION && sorte === 'achat' && droitsDuPlan(PLAN_EXTENSION).achatsRelies !== true) return Object.freeze({ ok: false, quota: null, raison: 'plan' });", '']],
-    'réponses IA ouvertes à 9,99 €': [['api/_lib/plan-offres.js', "extension: Object.freeze({ annonces: 20, reponses: 0,", "extension: Object.freeze({ annonces: 20, reponses: 50,"]],
-    'CGV : l’IA en ligne refusée à 9,99 € (contredit les 20 annonces)': [['public/legal/cgv.html', "l’offre à 9,99 € n’en comprend que les 20 annonces offertes par mois décrites plus haut.", "ni dans l’offre à 9,99 €."]],
+    'réponses IA ouvertes à 9,99 €': [['api/_lib/plan-offres.js', "extension: Object.freeze({ annonces: 10, reponses: 0,", "extension: Object.freeze({ annonces: 10, reponses: 50,"]],
+    'CGV : l’IA en ligne refusée à 9,99 € (contredit les 10 annonces)': [['public/legal/cgv.html', "l’offre à 9,99 € n’en comprend que les 10 annonces offertes par mois décrites plus haut.", "ni dans l’offre à 9,99 €."]],
     // (24 déc.) La descente à la fin de la période payée (23 déc., Julien) : jamais tout de suite.
     'descente immédiate': [['api/_lib/changement-offre.js', "  // DESCENTE : à la fin de la période payée.\n", "  // DESCENTE : à la fin de la période payée.\n  return { ok: true, effet: 'immediat', sub: { ...sub, items: { data: [{ ...sub.items.data[0], price: { id: cible.prixId } }] } } };\n"]],
     'CRM ouvert à 9,99 €': [['api/_lib/plan-offres.js', "offresJour: null, kops: false, crm: false, compta: false, app: 'complete'", "offresJour: null, kops: false, crm: true, compta: false, app: 'complete'"]],
@@ -54,7 +54,7 @@ if (process.argv.includes('--prouve')) {
     // L'essai : un seul par compte.
     // Les places (CGV, décision « Ceux qui les avaient ») : le texte suit la règle.
     'gel des places changé sans les CGV': [['api/_lib/plan-offres.js', 'export const GEL_PLACE_JOURS = 7;', 'export const GEL_PLACE_JOURS = 14;']],
-    'CGV montées sans le serveur': [['api/compte.js', "const CGV_VERSION = '2026-12-24.10';", "const CGV_VERSION = '2026-12-23.5';"]],
+    'CGV montées sans le serveur': [['api/compte.js', "const CGV_VERSION = '2026-12-26.11';", "const CGV_VERSION = '2026-12-23.5';"]],
     // L'IA hors offre : visible et éteinte (coordinateur, 23 déc.).
     'IA hors offre cachée (règle)': [['src/abonnement/IaHorsOffre.jsx', '    return !iaOuverte();', '    return false;']],
     'Réponses : bouton IA retiré': [['src/automatisations/ReglagesReponses.jsx', '<BoutonIaHorsOffre ecran="reponses">', '<BoutonIaHorsOffre ecran="autre">']],
@@ -227,7 +227,7 @@ const { completerMonde } = require(path.join(__dirname, '..', '_monde-offres.cjs
       verdictsBanc: async () => ({ [iaLib.MODELE_DEFAUT]: { pret: true, reel: true, complet: true, consignes: iaLib.EMPREINTE_CONSIGNES } }),
       rpc: async () => { rpc++; return { ok: false }; }, fournisseur: () => { fournisseur++; return async () => ({ ok: false }); }, proprietaire: async () => M.proprio, articleConnu: async () => false };
     const { faireRes, requete } = require(path.join(__dirname, '..', '_monde-paiement.cjs'));
-    // (23 déc., Julien : « les 20 annonces IA offertes par mois à 9,99 € restent, un avant-goût ; toutes les autres aides IA à
+    // (23 déc., Julien : « les 10 annonces IA offertes par mois à 9,99 € restent, un avant-goût ; toutes les autres aides IA à
     // 19,99 € ») : une RÉPONSE IA forcée est refusée avant tout crédit ou appel ; une annonce, elle, passe la porte de l'offre (le
     // compteur est consulté — ici la base du banc ne réserve rien : 503, rien compté, aucun appel au fournisseur).
     const r = faireRes();
@@ -238,8 +238,8 @@ const { completerMonde } = require(path.join(__dirname, '..', '_monde-offres.cjs
     dit(ra.code !== 403 && rpc === 1 && fournisseur === 0, 'R6 · une annonce IA (offerte) : la porte de l’offre la laisse passer jusqu’au compteur ; rien réservé ⇒ aucun appel', JSON.stringify({ code: ra.code, corps: ra.corps, rpc, fournisseur }));
     const e = faireRes();
     await iaLib.routeIaEnLigne(requete({ method: 'POST', headers: N.h }), e, { action: 'etat' }, deps);
-    dit(e.code === 200 && e.corps.actif === true && e.corps.offertes === true && e.corps.annonces && e.corps.annonces.total === 20 && e.corps.reponses && e.corps.reponses.total === 0,
-      '  son état IA : 20 annonces offertes, 0 réponse', JSON.stringify(e.corps));
+    dit(e.code === 200 && e.corps.actif === true && e.corps.offertes === true && e.corps.annonces && e.corps.annonces.total === 10 && e.corps.reponses && e.corps.reponses.total === 0,
+      '  son état IA : 10 annonces offertes, 0 réponse', JSON.stringify(e.corps));
     dit(plan.iaPermise('extension') === false && plan.offreOuvre('extension', 'ia') === false, '  aucune autre IA à 9,99 €, ni celle de Chrome (`iaPermise`, la même pour l’app et l’extension)');
     // Le CRM eBay forcé par sa route : refusé (eBay n'est pas sa plateforme, et le CRM n'est pas dans l'offre).
     const eb = (await import('file://' + path.join(RACINE, 'api', 'ebay.js'))).default;
@@ -331,17 +331,17 @@ const { completerMonde } = require(path.join(__dirname, '..', '_monde-offres.cjs
     const inclus = await import('file://' + path.join(RACINE, 'src', 'abonnement', 'offresInclus.js'));
     const L = offres.LIMITES_OFFRES.extension;
     const lignes = inclus.inclusDe('extension').map(([k]) => k);
-    // (23 déc., Julien, relayé par le coordinateur) Essentiel : sans stock, sans compta, SON N° sur les bordereaux, 20 annonces IA offertes.
+    // (23 déc., Julien, relayé par le coordinateur) Essentiel : sans stock, sans compta, SON N° sur les bordereaux, 10 annonces IA offertes.
     dit(lignes.includes('offres.inclus.comptesJusqua') && lignes.includes('offres.inclus.iaOffertes') && !lignes.includes('offres.inclus.sansIa') && lignes.includes('offres.inclus.unePlateforme') && lignes.includes('offres.inclus.automatisations')
       && lignes.includes('offres.inclus.sansStock') && lignes.includes('offres.inclus.sansCompta') && lignes.includes('offres.inclus.tonNumero') && !lignes.includes('offres.inclus.bots') && !lignes.includes('offres.inclus.crm'),
-      'T · la carte 9,99 € promet : toutes les automatisations sans limite, jusqu’à 5 comptes, une plateforme, SON N°, 20 annonces IA offertes ; sans stock ni compta ; ni bots d’achat ni CRM', lignes.join(','));
+      'T · la carte 9,99 € promet : toutes les automatisations sans limite, jusqu’à 5 comptes, une plateforme, SON N°, 10 annonces IA offertes ; sans stock ni compta ; ni bots d’achat ni CRM', lignes.join(','));
     dit(L.comptesVinted === 5 && L.republications === null && L.favoris === null && L.offresJour === null && L.ia === false && L.crm === false && L.kops === false && L.plateformes === 'une',
       '  chaque promesse a sa règle (5 comptes · sans limite · sans IA · sans CRM ni Kops · une plateforme) — jugée par R4–R6', JSON.stringify(L));
     const cmp = inclus.lignesComparaison((k, p) => k + (p && p.n != null ? ':' + p.n : ''));
     const col = Object.fromEntries(cmp.map((x) => [x[0], x[1 + offres.OFFRES_VENDUES.indexOf('extension')]]));
     dit(col.comptes === '5' && col.republications === 'offres.cmp.illimite' && col.favoris === 'offres.cmp.illimite' && col.offres === 'offres.cmp.illimite' && col.ia === 'offres.cmp.iaOffertes:10' && col.crm === 'offres.cmp.non' && col.kops === 'offres.cmp.non'
       && col.numeros === 'offres.cmp.non' && col.stock === 'offres.cmp.non' && col.compta === 'offres.cmp.non' && col.filigrane === 'offres.cmp.non',
-      '  le tableau côte à côte dit la même chose (5 · sans limite ×3 · 20 annonces IA · N° VRM, stock, compta, filigrane, CRM, Kops non)', JSON.stringify(col));
+      '  le tableau côte à côte dit la même chose (5 · sans limite ×3 · 10 annonces IA · N° VRM, stock, compta, filigrane, CRM, Kops non)', JSON.stringify(col));
     const langues = ['fr', 'en', 'es', 'it', 'de'];
     const cles = ['offres.confExtension.titre', 'lc.abo.descend.desc', 'lc.abo.descend.descSans', 'iaEnLigne.sansIa', 'pl.places.sans.groupe', 'pl.places.sans.pied', 'po.av.pro.ia', 'po.av.pro.kops', 'plans20.confPro.desc', 'pubr.seulOffre', ...lignes];
     for (const lg of langues) {
@@ -373,13 +373,13 @@ const { completerMonde } = require(path.join(__dirname, '..', '_monde-offres.cjs
     const cgv = fs.readFileSync(path.join(RACINE, 'public', 'legal', 'cgv.html'), 'utf8');
     const art = (/<p id="essentiel">[\s\S]*?<\/p>/.exec(cgv) || [''])[0];
     // (23 déc., Julien) l'article Essentiel : 5 comptes, sans limite, SON N°, ni stock, ni N° VRM, ni achats reliés, ni compta, ni CRM, ni Kops,
-    // aucune autre IA que 20 annonces offertes (payé seulement, jamais pendant l'essai, aucune réponse, ni celle du navigateur au-delà).
-    // Et l'article de l'IA en ligne ne le contredit pas (24 déc. : il disait « ni dans l'offre à 9,99 € » sans les 20 annonces).
+    // aucune autre IA que 10 annonces offertes (payé seulement, jamais pendant l'essai, aucune réponse, ni celle du navigateur au-delà).
+    // Et l'article de l'IA en ligne ne le contredit pas (24 déc. : il disait « ni dans l'offre à 9,99 € » sans les 10 annonces).
     const iaArt = (/<p id="ia-en-ligne">[\s\S]*?<\/p>/.exec(cgv) || [''])[0];
     dit(/jusqu’à 5 comptes/.test(art) && /sans limite de nombre/.test(art) && /ton propre numéro/.test(art) && /ni le stock/.test(art) && /ni la numérotation de VRM/.test(art) && /ni les achats reliés/.test(art) && /ni le filigrane/.test(art)
-      && /ni les totaux, les analyses et la comptabilité/.test(art) && /aucune autre intelligence artificielle/.test(art) && /20 annonces offertes par mois/.test(art) && /jamais pendant l’essai/.test(art) && /aucune réponse/.test(art)
-      && /ni celle du navigateur/.test(art) && /ni le CRM/.test(art) && /Kops/.test(art) && !/ni dans l’offre à 9,99 €/.test(iaArt) && /20 annonces offertes/.test(iaArt),
-      '  CGV : l’article 9,99 € promet la même chose (5 comptes, sans limite, SON N°, ni stock ni compta, 20 annonces IA offertes et rien d’autre, ni CRM ni Kops) ; l’article IA en ligne d’accord', art.slice(0, 200));
+      && /ni les totaux, les analyses et la comptabilité/.test(art) && /aucune autre intelligence artificielle/.test(art) && /10 annonces offertes par mois/.test(art) && /jamais pendant l’essai/.test(art) && /aucune réponse/.test(art)
+      && /ni celle du navigateur/.test(art) && /ni le CRM/.test(art) && /Kops/.test(art) && !/ni dans l’offre à 9,99 €/.test(iaArt) && /10 annonces offertes/.test(iaArt),
+      '  CGV : l’article 9,99 € promet la même chose (5 comptes, sans limite, SON N°, ni stock ni compta, 10 annonces IA offertes et rien d’autre, ni CRM ni Kops) ; l’article IA en ligne d’accord', art.slice(0, 200));
     // (23 déc., coordinateur) L'INVENTAIRE des fonctions IA de l'app : chacune montre, hors offre, LE bouton éteint commun
     // (src/abonnement/IaHorsOffre.jsx) avec son écran — jamais « absente sur cet appareil » pour une raison d'offre.
     const INV = [['src/enAttente/FicheGuidee.jsx', 'nouvel-article'], ['src/serie/Serie.jsx', 'serie'], ['src/fichePhoto/FicheDepuisPhoto.jsx', 'fiche-photo'],
@@ -490,9 +490,9 @@ const { completerMonde } = require(path.join(__dirname, '..', '_monde-offres.cjs
           return { t: c ? c.innerText.replace(/\s+/g, ' ') : '', inclus: c ? [...c.querySelectorAll('[data-inclus-ligne]')].map((e) => e.getAttribute('data-inclus-ligne')) : [], recap: r ? { t: r.innerText.replace(/\s+/g, ' '), c: Number(r.getAttribute('data-paiement-recap-centimes')), p: r.getAttribute('data-paiement-premier-centimes') } : null, essai: !!(c && c.querySelector('[data-essai-sans-carte]')), sab: !!(c && c.querySelector('[data-sabonner]')) };
         });
         dit(x.t.includes(PX.EXTENSION.virgule) && x.inclus.includes('offres.inclus.comptesJusqua') && x.inclus.includes('offres.inclus.iaOffertes') && !x.inclus.includes('offres.inclus.sansIa') && x.inclus.includes('offres.inclus.sansStock') && x.inclus.includes('offres.inclus.sansCompta')
-          && !x.inclus.includes('offres.inclus.bots') && !x.inclus.includes('offres.inclus.crm') && /5 comptes/.test(x.t) && /20 annonces/.test(x.t) && !erreurs.length,
-          // (23 déc., Julien) Essentiel : 20 annonces IA offertes, sans stock ni compta, ni CRM ni Kops.
-          `A1 (${largeur}${sombre ? ' sombre' : ''}) · la carte Essentiel : ${PX.EXTENSION.virgule} €, jusqu’à 5 comptes, 20 annonces IA offertes, sans stock ni compta, sans CRM ni Kops`, JSON.stringify(x) + erreurs.join('|'));
+          && !x.inclus.includes('offres.inclus.bots') && !x.inclus.includes('offres.inclus.crm') && /5 comptes/.test(x.t) && /10 annonces/.test(x.t) && !erreurs.length,
+          // (23 déc., Julien) Essentiel : 10 annonces IA offertes, sans stock ni compta, ni CRM ni Kops.
+          `A1 (${largeur}${sombre ? ' sombre' : ''}) · la carte Essentiel : ${PX.EXTENSION.virgule} €, jusqu’à 5 comptes, 10 annonces IA offertes, sans stock ni compta, sans CRM ni Kops`, JSON.stringify(x) + erreurs.join('|'));
         const prem = offres.prixRemise(PX.EXTENSION.centimes, 10);
         dit(x.recap && x.recap.c === PX.EXTENSION.centimes && Number(x.recap.p) === prem && x.recap.t.includes(PX.virgule(prem)) && x.essai && x.sab,
           `  avant « S’abonner » : ${PX.virgule(prem)} € le 1er mois, puis ${PX.EXTENSION.virgule} € (la remise que Stripe pose) ; l’essai sans carte proposé`, JSON.stringify(x.recap));
@@ -527,10 +527,10 @@ const { completerMonde } = require(path.join(__dirname, '..', '_monde-offres.cjs
         dit(x.comptes === '5|plein' && x.places === '5', '  « Comptes Vinted 5/5 », les 5 comptes qui ont une place', JSON.stringify({ c: x.comptes, p: x.places }));
         dit(x.sans.length === 1 && /boutique_f/.test(x.sans[0]) && /Rien n’est supprimé/.test(x.sansPied), '  le 6e compte NOMMÉ « sans place », et que rien n’est supprimé', JSON.stringify({ sans: x.sans, pied: x.sansPied }));
         dit(x.passer && x.po.includes(PX.PRO.virgule) && /Tout VRM/.test(x.po), `  « Passer à Tout VRM » (${PX.PRO.virgule} €), la carte de l’offre suivante`, x.po);
-        // (23 déc., Julien : « les 20 annonces IA offertes/mois à 9,99 € restent ; toutes les autres aides IA = 19,99 € ») : le compteur
+        // (23 déc., Julien : « les 10 annonces IA offertes/mois à 9,99 € restent ; toutes les autres aides IA = 19,99 € ») : le compteur
         // des 10 offertes (0/20), Chrome FERMÉ (jamais « reste gratuite »), et le reste dit dans Tout VRM.
-        dit(x.ia && x.ia.etat === 'compte' && x.ia.chrome === 'fermee' && x.ia.offertes === '0' && /20 annonces IA de test restantes/.test(x.ia.t) && /0\/20/.test(x.ia.t) && !/reste gratuite/.test(x.ia.t) && /Tout VRM/.test(x.ia.t),
-          '  IA : « 20 annonces IA offertes ce mois-ci » (0/20), l’IA de Chrome fermée, le reste dans Tout VRM', JSON.stringify(x.ia));
+        dit(x.ia && x.ia.etat === 'compte' && x.ia.chrome === 'fermee' && x.ia.offertes === '0' && /10 annonces IA de test restantes/.test(x.ia.t) && /0\/20/.test(x.ia.t) && !/reste gratuite/.test(x.ia.t) && /Tout VRM/.test(x.ia.t),
+          '  IA : « 10 annonces IA offertes ce mois-ci » (0/20), l’IA de Chrome fermée, le reste dans Tout VRM', JSON.stringify(x.ia));
         dit((await debord(pg)) <= 0, '  rien ne déborde');
         await capture(pg, `a2-abonnee-999-${largeur}${sombre ? '-sombre' : ''}`);
         await bloc(pg, '[data-places-sans]', `a2-sans-place-${largeur}${sombre ? '-sombre' : ''}`);

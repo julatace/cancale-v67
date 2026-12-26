@@ -51,6 +51,7 @@ import { lignesSemaine, chiffresSurs } from './bilan-semaine-mail.js';
 import { enfilerMail } from './mails-file.js';   // (24 déc., mails-lissage) les e-mails non vitaux partent par la file
 import { ordreDuJour } from './cron-lots.js';   // (14 déc., défaut 68) l'ordre tourne chaque jour
 import { lireLigneLettre, optinActif, lienDesinscriptionLettre } from './lettre-choix.js';   // (24 déc.) lettre et « préviens-moi »
+import { NOMS_OFFRES } from './plan-offres.js';
 import { planDuPrix } from './plan-regle.js';   // (21 déc., emails-signaler) le NOM de l'offre d'un prix (Extension · Tout VRM)
 
 export const ID_REGISTRE = 'cycle_mails';

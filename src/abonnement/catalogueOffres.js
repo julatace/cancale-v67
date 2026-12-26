@@ -47,6 +47,9 @@ export const DROITS = Object.freeze({
   favori: (p) => quotaOu(p, 'favori'),
   offre: (p) => quotaOu(p, 'offre'),
   automatismes: (p) => droitsDuPlan(p).automatismes === true,
+  // (26 déc., Julien : « à 19,99, il commence à y avoir la négociation par palier ») la négociation des offres (paliers, agent) : dès Pro.
+  // La porte est celle du serveur (`droitsDuPlan(plan).negociation`) dès qu'elle est là ; avant, le même partage que l'IA (dès 19,99 €).
+  negociation: (p) => { const d = droitsDuPlan(p); return typeof d.negociation === 'boolean' ? d.negociation : iaPermise(p); },
   bordereau: (p) => droitsDuPlan(p) != null,   // toutes les offres (obligation d'envoi) — rejoué par `decisionGeste` 'bordereau'
   historique: (p) => droitsDuPlan(p).historique === true,
   // (24 déc., 9,99 € Vinted = l'extension seule) l'app VRM complète ; le détail DANS l'app (la portée du serveur, `porteeApp`).
@@ -83,8 +86,8 @@ export const LIGNES_OFFRES = Object.freeze([
   L('favoris', 'favoris', 'favori', { sorte: 'favori' }, { autos: ['favoris_messages'] }),
   L('favorisLot', 'favoris', 'favori', { sorte: 'favori' }, { autos: ['favoris_lot'] }),
   L('offresAccepter', 'favoris', 'offre', { sorte: 'offre', cle: 'accepte:1' }, { autos: ['offres_accepter'] }),
-  L('offresPaliers', 'favoris', 'automatismes', { sorte: 'offre' }, { autos: ['offres_paliers'] }),
-  L('offresAgent', 'favoris', 'automatismes', { sorte: 'offre' }, { autos: ['offres_agent'] }),
+  L('offresPaliers', 'favoris', 'negociation', { offre: 'ia' }, { autos: ['offres_paliers'] }),
+  L('offresAgent', 'favoris', 'negociation', { offre: 'ia' }, { autos: ['offres_agent'] }),
   L('offresRelance', 'favoris', 'automatismes', { sorte: 'auto' }, { autos: ['offres_relance'] }),
   // ── Annonces et prix ──
   L('republier', 'annonces', 'republier', { sorte: 'republier' }),

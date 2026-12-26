@@ -52,17 +52,23 @@ export function BasculePeriode({ annuel, onChange }) {
   );
 }
 
+// Au téléphone, la carte montre les quatre lignes qui départagent les offres ; « Tout voir » ouvre les autres (rien n'est retiré : elles
+// sont toutes visibles dès que les trois cartes tiennent côte à côte).
+const LIGNES_COURTES = ['comptes', 'nego', 'compta', 'ia'];
 function Lignes({ plan }) {
-  return (
-    <ul className="co-lignes" data-inclus={plan}>
+  const [tout, setTout] = React.useState(false);
+  const id = React.useId();
+  return (<>
+    <ul className="co-lignes" data-inclus={plan} id={id} data-tout={tout ? '' : undefined}>
       {lignesCarte(plan).map((l) => (
-        <li key={l.id} data-co-ligne={l.id} data-ok={l.ok ? 'oui' : 'non'}>
+        <li key={l.id} data-co-ligne={l.id} data-co-plus={LIGNES_COURTES.includes(l.id) ? undefined : ''} data-ok={l.ok ? 'oui' : 'non'}>
           {l.ok ? <Coche/> : <Croix/>}
           <span>{l.ok ? null : <span className="co-sr">{tr('co.pasCompris')} </span>}<Gras t={tr(l.cle, l.vars)}/></span>
         </li>
       ))}
     </ul>
-  );
+    <button type="button" className="co-tout" aria-expanded={tout} aria-controls={id} onClick={() => setTout((v) => !v)} data-co-tout={plan}>{tr(tout ? 'co.moins' : 'co.tout')}<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg></button>
+  </>);
 }
 
 // `x` : la réponse du serveur (Paramètres) ; `annuelPossible(cle)` : l'année n'est montrée que si elle se vend ; `choix` / `onChoix` :

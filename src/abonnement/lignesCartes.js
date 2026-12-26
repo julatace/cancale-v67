@@ -15,8 +15,8 @@ export const LIGNES_CARTES = Object.freeze([
   Object.freeze({ id: 'republier', droit: 'republier' }),
   Object.freeze({ id: 'favoris', droit: 'favori' }),
   Object.freeze({ id: 'autos', droit: 'automatismes' }),
-  Object.freeze({ id: 'stock', droit: 'stock' }),
-  Object.freeze({ id: 'compta', droit: 'compta' }),
+  Object.freeze({ id: 'nego', droit: 'negociation' }),   // (26 déc.) la négociation par paliers et par l'IA : dès Pro
+  Object.freeze({ id: 'compta', droit: 'compta', aussi: 'stock' }),   // « Stock et comptabilité » : les DEUX droits, ou la croix
   Object.freeze({ id: 'ia', droit: 'iaEnLigne' }),
   Object.freeze({ id: 'partout', droit: 'plusieurs' }),
 ]);
@@ -24,8 +24,8 @@ const quota = (v) => (v && typeof v === 'object' && 'quota' in v ? v.quota : nul
 
 // { id, ok, cle, vars } par ligne : `cle` = le texte tr() ; `**…**` y met en gras ce qui change d'une carte à l'autre.
 export function lignesCarte(plan) {
-  return LIGNES_CARTES.map(({ id, droit }) => {
-    const v = DROITS[droit](plan);
+  return LIGNES_CARTES.map(({ id, droit, aussi }) => {
+    const v = aussi && !DROITS[aussi](plan) ? false : DROITS[droit](plan);
     const L = (cle, vars = {}) => ({ id, ok: !!v, cle: 'co.l.' + cle, vars });
     if (id === 'comptes') return v.comptes == null ? L('comptes.illimites') : v.comptes === 1 ? L('comptes.un') : L('comptes.n', { n: v.comptes });
     if (id === 'republier' || id === 'favoris') return quota(v) == null ? L(id + '.illimites') : L(id + '.n', { n: quota(v) });

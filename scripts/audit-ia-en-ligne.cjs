@@ -259,23 +259,23 @@ async function juger(racine, bavard = true) {
         dit(/abonnements\?owner=eq\.[^`]*select=plan,statut,fin_periode/.test(src) && !/essais_sans_carte|essaiEnCours|planEffectif/.test(src),
           'R2 essai sans carte : la route ne lit QUE la ligne `abonnements` (plan, statut, fin) — jamais l’essai ni le plan effectif', ''); }
 
-      // R2b (23 déc., Julien) Essentiel 9,99 € PAYÉ : 20 annonces IA de test par mois (26 déc.), la 21e refusée (« quota ») ; AUCUNE
+      // R2b (23 déc., Julien) Essentiel 9,99 € PAYÉ : 10 annonces IA de test par mois (26 déc., le soir), la 11e refusée (« quota ») ; AUCUNE
       //     réponse IA (403 « reponses-hors-offre », 0 appel, rien compté) ; le même article ne recompte pas (brouillon : 5
       //     générations par crédit au plus ; article vérifié : la règle commune).
       { const o = uid(25); abos.set(o, actif('extension'));
         const n0 = appels.length; let passes = 0, dernier = null;
-        for (let i = 1; i <= 20; i++) { const r = vu(await B.annonce(o, 'brouillon:essentiel' + String(i).padStart(4, '0'))); B.avance(); if (r.code === 200 && r.corps.ok) passes++; dernier = r; }
+        for (let i = 1; i <= 10; i++) { const r = vu(await B.annonce(o, 'brouillon:essentiel' + String(i).padStart(4, '0'))); B.avance(); if (r.code === 200 && r.corps.ok) passes++; dernier = r; }
         const r11 = vu(await B.annonce(o, 'brouillon:essentiel0021')); B.avance();
-        dit(passes === 20 && dernier.corps.utilise === 20 && dernier.corps.total === 20 && r11.code === 403 && r11.corps.raison === 'quota' && appels.length - n0 === 20,
-          'R2b Essentiel : 20 annonces de test passent (20/20 dit), la 21e est refusée (« quota »), 20 appels exactement', `passes=${passes} r11=${r11.code} ${JSON.stringify(r11.corps)} appels=${appels.length - n0}`);
+        dit(passes === 10 && dernier.corps.utilise === 10 && dernier.corps.total === 10 && r11.code === 403 && r11.corps.raison === 'quota' && appels.length - n0 === 10,
+          'R2b Essentiel : 10 annonces de test passent (10/10 dit), la 11e est refusée (« quota »), 10 appels exactement', `passes=${passes} r11=${r11.code} ${JSON.stringify(r11.corps)} appels=${appels.length - n0}`);
         const n1 = appels.length;
         const s = vu(await B.reponse(o)); B.avance();
         const c = await base.compteurs(o, B.periode());
         dit(s.code === 403 && s.corps.raison === 'reponses-hors-offre' && appels.length === n1 && c.reponse === 0,
           'R2b Essentiel : une réponse IA est refusée (« reponses-hors-offre »), 0 appel, rien compté', `${s.code} ${JSON.stringify(s.corps)} ${JSON.stringify(c)}`);
         const e = vu(await B.appeler(o, { action: 'etat' }));
-        dit(e.corps.actif === true && e.corps.offertes === true && e.corps.annonces.total === 20 && e.corps.reponses.total === 0,
-          'R2b l’état de l’Essentiel : « offertes », 20 annonces, 0 réponse', JSON.stringify(e.corps)); }
+        dit(e.corps.actif === true && e.corps.offertes === true && e.corps.annonces.total === 10 && e.corps.reponses.total === 0,
+          'R2b l’état de l’Essentiel : « offertes », 10 annonces, 0 réponse', JSON.stringify(e.corps)); }
       { const o = uid(26); abos.set(o, actif('extension'));
         const pe = B.periode(); const cpt = async () => (await base.compteurs(o, pe)).annonce;
         const v = [];
