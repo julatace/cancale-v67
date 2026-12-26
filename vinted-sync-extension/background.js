@@ -7350,6 +7350,14 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       return true;
     }
     // (26 déc.) L'Accueil à 19,99 € et plus : le bénéfice des 30 derniers jours, celui que l'app a publié.
+    // (26 déc.) « Mon compte » du panneau : se déconnecter, sur SA confirmation (la même route que la fenêtre de l'icône).
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'seDeconnecter') {
+      if (msg.confirme !== true) { sendResponse({ ok: false, code: 'confirmation' }); return true; }
+      authLogout().then(sendResponse, () => sendResponse({ ok: false })); return true;
+    }
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'comptaChiffres') {
+      comptaChiffres().then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true;
+    }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'accueilChiffres') {
       accueilChiffres().then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
@@ -46120,9 +46128,31 @@ async function accueilChiffres() {
   const clef = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
   const de = clef(Date.now() - 29 * 864e5), a = clef(Date.now()), C = ['n', 'ca', 'frais', 'nCout', 'cout', 'caCouvert', 'fraisCouverts', 'fraisInconnus'], acc = {};
   for (const [k, b] of Object.entries(jours)) if (k >= de && k <= a) C.forEach((c, i) => { acc[c] = (acc[c] || 0) + (Number(Array.isArray(b) ? b[i] : b && b[c]) || 0); });
-  if (!acc.n) return { ok: true, ia, benefice: { n: 0, nCout: 0, net: null } };
-  const jour = (t) => { const k = clef(t), b = jours[k], x = b ? Object.fromEntries(C.map((c, i) => [c, Number(Array.isArray(b) ? b[i] : b[c]) || 0])) : null; return { j: k.slice(8) + '/' + k.slice(5, 7), net: x && x.nCout && !x.fraisInconnus ? (x.caCouvert - x.cout - x.fraisCouverts) / 100 : null }; };
-  return { ok: true, ia, benefice: { n: acc.n, nCout: acc.nCout, jours: Array.from({ length: 30 }, (_, i) => jour(Date.now() - (29 - i) * 864e5)), net: acc.nCout && !(acc.fraisInconnus > 0) ? (acc.caCouvert - acc.cout - acc.fraisCouverts) / 100 : null } };
+  if (!acc.n) return { ok: true, ia, benefice: { n: 0, ca: 0, nCout: 0, net: null } };
+  // Les 30 jours d'avant (onglet Statistiques), des mêmes cumuls publiés.
+  const avant = { n: 0, ca: 0 }; { const d0 = clef(Date.now() - 59 * 864e5); for (const [k, b] of Object.entries(jours)) if (k >= d0 && k < de) { avant.n += Number(Array.isArray(b) ? b[0] : b && b.n) || 0; avant.ca += (Number(Array.isArray(b) ? b[1] : b && b.ca) || 0) / 100; } }
+  const jour = (t) => { const k = clef(t), b = jours[k], x = b ? Object.fromEntries(C.map((c, i) => [c, Number(Array.isArray(b) ? b[i] : b[c]) || 0])) : null; return { j: k.slice(8) + '/' + k.slice(5, 7), ca: x ? x.ca / 100 : 0, net: x && x.nCout && !x.fraisInconnus ? (x.caCouvert - x.cout - x.fraisCouverts) / 100 : null }; };
+  return { ok: true, ia, benefice: { n: acc.n, ca: acc.ca / 100, avant, nCout: acc.nCout, jours: Array.from({ length: 30 }, (_, i) => jour(Date.now() - (29 - i) * 864e5)), net: acc.nCout && !(acc.fraisInconnus > 0) ? (acc.caCouvert - acc.cout - acc.fraisCouverts) / 100 : null } };
+}
+// (26 déc.) COMPTABILITÉ DU PANNEAU (Pro et plus) : la ligne que l'écran Ventes de l'app publie (`vinted_urssaf_mois`, un seul propriétaire,
+// §11), lue telle quelle. Le mois en cours d'abord, puis les cinq d'avant. Un total qui n'est qu'un minimum le dit (`partiel` : ventes sans
+// date de versement, pas comptées, ou un site pas lu) ; un mois absent d'une ligne partielle ⇒ null (« — »), jamais 0. Aucune cotisation : l'app ne la publie pas.
+async function comptaChiffres() {
+  const o = await offrePanneau().catch(() => null);
+  if (!o || !(o.etat === 'libre' || o.proprietaire === true || (o.etat === 'lu' && planTout(o.plan)))) return { ok: false, code: 'offre' };
+  const m = await lireMain(['vinted_urssaf_mois']), l = m && m.vinted_urssaf_mois;
+  if (!l || !Array.isArray(l.mois)) return { ok: true, compta: null };
+  const at = typeof l.at === 'number' ? l.at : Date.parse(l.at || ''), ici = moisParis(Date.now()), publie = Number.isFinite(at) ? moisParis(at) : null;
+  const aDater = l.aDater && Number(l.aDater.n) > 0 ? Number(l.aDater.n) : 0;
+  const min = aDater > 0 || !!(l.nonComptees && Number(l.nonComptees.n) > 0) || !!(l.sources && Object.values(l.sources).some((x) => x === 'pasSu'));
+  const mois = []; let [a, n] = String(ici).split('-').map(Number);
+  for (let i = 0; i < 6; i++) {
+    const ym = a + '-' + String(n).padStart(2, '0'), x = l.mois.find((y) => y && y.ym === ym), pasLu = !publie || publie < ym;
+    const partiel = min || pasLu || ym === ici;   // le mois en cours n'est jamais fini
+    mois.push({ ym, ca: x && Number.isFinite(Number(x.ca)) && !(partiel && !(Number(x.ca) > 0)) ? Number(x.ca) : x || partiel ? null : 0, partiel });
+    n--; if (!n) { n = 12; a--; }
+  }
+  return { ok: true, compta: { mois, aDater, at: Number.isFinite(at) ? at : null } };
 }
 async function accueilEtat() {
   const t = Date.now();
@@ -82019,8 +82049,8 @@ const SCRIPTS_SITES = [   // <scripts-sites>  (JSON strict ; marqueurs en commen
   { "id": "vrm-vc-inject", "site": "vestiaire", "matches": ["https://*.vestiairecollective.com/*"], "js": ["vc-inject.js"], "run_at": "document_start", "world": "MAIN", "all_frames": false },
   { "id": "vrm-vc-relais", "site": "vestiaire", "matches": ["https://*.vestiairecollective.com/*"], "js": ["vc.js"], "run_at": "document_start", "all_frames": false },
   { "id": "vrm-vc-page", "site": "vestiaire", "matches": ["https://*.vestiairecollective.com/*"], "js": ["vrm-ui.js", "vrm-mots.js", "vrm-action.js", "vc-depot.js", "vc-ecrire.js", "vrm-appris.js", "vc-offre-ui.js", "vc-suppr-ui.js", "vrm-depot-aussi.js", "vc-favoris-panneau.js", "vc-infos.js", "vrm-offre-site.js"], "run_at": "document_idle", "all_frames": false },
-  { "id": "vrm-lbc-panneau", "site": "leboncoin", "matches": ["https://*.leboncoin.fr/*"], "js": ["vrm-ui.js", "vrm-mots.js", "vrm-depot.js", "vrm-publier.js", "vrm-parrainage.js", "vrm-accueil.js", "vrm-capte.js", "vrm-badge.js", "vrm-offre-site.js"], "run_at": "document_idle", "all_frames": false },
-  { "id": "vrm-vc-panneau", "site": "vestiaire", "matches": ["https://*.vestiairecollective.com/*"], "js": ["vrm-ui.js", "vrm-mots.js", "vrm-depot.js", "vrm-publier.js", "vrm-parrainage.js", "vrm-accueil.js", "vrm-capte.js", "vrm-badge.js", "vrm-offre-site.js"], "run_at": "document_idle", "all_frames": false }
+  { "id": "vrm-lbc-panneau", "site": "leboncoin", "matches": ["https://*.leboncoin.fr/*"], "js": ["vrm-ui.js", "vrm-mots.js", "vrm-depot.js", "vrm-publier.js", "vrm-parrainage.js", "vrm-pages.js", "vrm-accueil.js", "vrm-capte.js", "vrm-badge.js", "vrm-offre-site.js"], "run_at": "document_idle", "all_frames": false },
+  { "id": "vrm-vc-panneau", "site": "vestiaire", "matches": ["https://*.vestiairecollective.com/*"], "js": ["vrm-ui.js", "vrm-mots.js", "vrm-depot.js", "vrm-publier.js", "vrm-parrainage.js", "vrm-pages.js", "vrm-accueil.js", "vrm-capte.js", "vrm-badge.js", "vrm-offre-site.js"], "run_at": "document_idle", "all_frames": false }
 ];   // </scripts-sites>
 const SITES_CARTE_MAJ = 'vrmSitesCarteMaj';
 // Le manifeste de CE paquet déclare-t-il déjà les scripts de ces sites (Orion, Firefox, Safari) ? Alors rien à enregistrer.
