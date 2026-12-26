@@ -36,4 +36,13 @@ export default {
   "verre2.fiche.histoire": "Verlauf",
   "verre2.fiche.toutVoir": "Alle ansehen",
   "verre2.msg.aRepondre": "Zu beantworten",
+  "verre2.eb.gerer": "Sendung, Etikett und Kosten",
+  "verre2.eb.outils": "Bestellungen im Detail: Sendung, Kosten, Abgleich",
+  "verre2.eb.obs": "Beobachter",
+  "verre2.eb.prix": "Preis",
+  "verre2.fil.offre": "Angebot machen",
+  "verre2.fil.traduire": "Unterhaltung übersetzen",
+  "verre2.fil.instant": "gerade eben",
+  "verre2.fil.min": "vor {n} Min.",
+  "verre2.fil.h": "vor {n} Std.",
 };

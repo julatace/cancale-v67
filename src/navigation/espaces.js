@@ -244,6 +244,17 @@ export function barreDe(brut, { appareil = 'tel', barre = 'n1', sites = null } =
 // l'ordinateur : SA barre de l'ordinateur (téléphone et ordinateur restent deux barres, décision de Julien), PLUS « Admin » quand le
 // propriétaire l'a posé dans la barre de l'un OU de l'autre — l'outil du propriétaire ne dépend pas de l'appareil où il l'a posé.
 // Un autre compte : « Admin » n'est dans aucun catalogue (`catalogueBarre`), donc jamais ici, même rangé.
+// ⚠️ (26 déc., Julien : « tu peux enlever, genre, les sites. Le Bon Coin et Vestiaire Collectif. Sur l'ordi pour l'instant ») LES SITES DE
+// LA COLONNE de l'ordinateur : Leboncoin et Vestiaire n'y sont plus (ni groupe, ni « Arrive bientôt ») ; remplace, à l'ordinateur SEUL, le
+// 23 déc. (« On laisse le bouton ») — le Menu du téléphone garde leurs boutons. Leur chemin : le menu du compte (« Mes sites », et une ligne
+// par site relié), la recherche et les liens. L'espace OUVERT garde son groupe (jamais un écran sans colonne) ; un vendeur qui n'a
+// QUE ces sites les garde (un ancien abonné n'est jamais enfermé dehors).
+export const SITES_HORS_COLONNE = Object.freeze(['leboncoin', 'vestiaire']);
+export function sitesColonne(ids, espSite = '') {
+  const l = SITES_ESPACE.filter((s) => (Array.isArray(ids) ? ids : []).includes(s) || s === espSite);
+  const v = l.filter((s) => !SITES_HORS_COLONNE.includes(s) || s === espSite);
+  return v.some((s) => !SITES_HORS_COLONNE.includes(s)) ? v : l;
+}
 export function barreColonne(brut, sites = null) {
   const ordi = barreDe(brut, { appareil: 'ordi', barre: 'n1', sites }).ids;
   if (!proprietaireBarre || ordi.includes(ID_ADMIN)) return ordi;
