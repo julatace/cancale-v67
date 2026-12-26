@@ -80,7 +80,8 @@ function verifier(srcApp, srcExt) {
   if (ext.lire('https://evil.example/?vrm=panneau&page=articles').r !== null) fautes.push('un hôte étranger est lu');
   if (ext.lire('https://www.vinted.fr/?page=articles').r !== null) fautes.push('lu sans vrm=panneau');
   if (ext.lire('https://www.vinted.fr/?vrm=panneau&page=inconnue').r.page !== 'accueil') fautes.push('une page inconnue n’ouvre pas l’Accueil');
-  const appli = ext.application.replace(/\/\/.*$/gm, '');
+  // (26 déc.) les montages des pages (vrac, e-mails, offres…) sont définis dans le même bloc : seul ce que le LIEN fait est jugé.
+  const appli = ext.application.slice(ext.application.indexOf('if (lienPanneau) {')).replace(/\/\/.*$/gm, '');
   if (/secuGeste|envoyer\(|fetch\(|sendMessage|executer|\blancer/i.test(appli)) fautes.push('le lien déclenche un geste au lieu de le préparer');
   if (!/annConfirme\s*=/.test(appli)) fautes.push('masquer/afficher n\'arrivent pas sur la barre de confirmation');
   if (/supprimer/.test(srcExt.slice(srcExt.indexOf('const ACTION_MENU'), srcExt.indexOf('\n', srcExt.indexOf('const ACTION_MENU'))))) fautes.push('« supprimer » est pré-choisi dans un menu (il doit rester SON geste confirmé ailleurs)');

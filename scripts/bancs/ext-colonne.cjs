@@ -10,7 +10,7 @@ const path = require('path'), fs = require('fs'), { spawnSync } = require('child
 const EXT = process.env.BANC_EXT || path.join(__dirname, '..', '..', 'vinted-sync-extension'), lire = (f) => fs.readFileSync(path.join(EXT, f), 'utf8'), existe = (f) => fs.existsSync(path.join(EXT, f));
 const MUTATIONS = {
   verrou: ["o.proprietaire === true || toutPlan(o.plan)) return false;\n    const d", "o.proprietaire === true || o.plan) return false;\n    const d"],
-  choix: ["ouvrirOffres8('pro', { sujet: k }); rendre(); return;", "ouvrirOffres8(null, { sujet: k }); rendre(); return;"],
+  choix: ["ouvrirOffres8('pro', { sujet: k }); rendre(); return;", "ouvrirOffres8('extension', { sujet: k }); rendre(); return;"],
   caseN: ["if (sansNum && !x.num && !LISTES) return caseVide9(x.id);", ''],
   raccourci: ["NAV9[ici9] ? nomPage6(ici9)", "NAV9[ici9] ? nomPage6(ongletListe)"],
   acheteurs: ["GESTION9 = PAGES9.slice(0, 3)", "GESTION9 = PAGES9.slice(0, 3).concat('acheteurs')"],
@@ -65,7 +65,7 @@ function fauxFond(plan) {
     await t.pg.mouse.move(...b); await t.pg.mouse.click(...b); await w(700); await clic('[data-vx-maj]'); await w(500);
     const vue = () => R(() => {
       const r = document.getElementById('vrm-badge').shadowRoot, q = (s) => r.querySelector(s), f = q('[data-of8]'), p = q('.corps6'), s = f && f.querySelector('[data-of8-sujet]');
-      return { titre: (q('[data-vx-titre]') || {}).textContent, page: q('[data-vx]') && q('[data-vx]').getAttribute('data-page'), actif: [...r.querySelectorAll('.side6 .nav6[aria-current="page"]:not(.tel7, .plusb6)')].map((x) => x.getAttribute('data-nav9') || x.getAttribute('data-onglet-b')), texte: p ? p.innerText.replace(/\s+/g, ' ').trim() : '',
+      return { badge: (q('.plan9') || {}).textContent || '', titre: (q('[data-vx-titre]') || {}).textContent, page: q('[data-vx]') && q('[data-vx]').getAttribute('data-page'), actif: [...r.querySelectorAll('.side6 .nav6[aria-current="page"]:not(.tel7, .plusb6)')].map((x) => x.getAttribute('data-nav9') || x.getAttribute('data-onglet-b')), texte: p ? p.innerText.replace(/\s+/g, ' ').trim() : '',
         feuille: f ? { sujet: s && s.getAttribute('data-of8-sujet'), dit: s && s.textContent, choisie: [...f.querySelectorAll('.of8-choisie')].map((x) => x.getAttribute('data-of8-offre')).join(), premiere: f.querySelector('[data-of8-offre]') && f.querySelector('[data-of8-offre]').getAttribute('data-of8-offre') } : null };
     });
     const N = await R((tel) => [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('.side6 .nav6:not(.plusb6)')].filter((x) => !x.classList.contains(tel ? 'ordi7' : 'tel7')).map((x) => ({ k: x.getAttribute('data-nav9') || x.getAttribute('data-onglet-b'), t: x.querySelector('span').textContent, cadenas: !!x.querySelector('.cad9') })), tel);
@@ -83,12 +83,14 @@ function fauxFond(plan) {
       const g = await R(() => { const s = document.getElementById('vrm-badge').shadowRoot.querySelector('.side6'); s.scrollTop = 9999; const d = [...s.querySelectorAll('.nav6:not(.tel7)')].pop().getBoundingClientRect(), x = s.getBoundingClientRect(); s.scrollTop = 0; return { d: d.bottom, x: x.bottom, larg: s.scrollWidth - s.clientWidth }; });
       ok(g.d <= g.x + 1 && g.larg <= 0, 'la colonne défile jusqu’à « Aide », rien ne déborde', g);
       ok(await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; return !r.querySelector('[data-onglet-b="acheteurs"]'); }), '« Acheteurs » n’est plus un onglet');
+      const sansBadge = [];
       for (const o of N.filter((x) => !x.cadenas)) {
-        await onglet(o.k); await w(260); const v = await vue();
+        await onglet(o.k); await w(260); const v = await vue(); if (plan !== 'passu' && !v.badge) sansBadge.push(o.k);
         ok(v.actif.join() === o.k && (v.titre === o.t || ['automatisations', 'aide'].includes(o.k)) && v.texte.length > 12 && !v.feuille, `« ${o.t} » ouvre son écran, à son titre`, { titre: v.titre, actif: v.actif, n: v.texte.length });
         if (plan === 'passu' && GESTION.includes(o.k)) ok(!/\d+,\d\d\s*€/.test(v.texte), `  offre pas lue : aucun montant`, v.texte);
         if (plan === 'pro' && GESTION.includes(o.k)) ok(/—|\d/.test(v.texte), '  sa page (les chiffres : ext-gestion.cjs)', v.texte);
       }
+      ok(!sansBadge.length, 'le badge de l’offre sur tous les onglets', sansBadge);
       if (plan === 'extension') for (const k of GESTION) {
         await onglet('ventes'); await w(200); await R(() => { window.__env = []; }); await onglet(k); await w(350); const v = await vue(), env = await R(() => window.__env);
         ok(v.feuille && v.feuille.sujet === k && v.feuille.dit && v.feuille.choisie === 'pro' && v.page === 'ventes', `« ${k} » hors offre ⇒ les offres, Pro choisi, dit en une ligne`, v.feuille);
