@@ -3224,6 +3224,7 @@ function vrmVerifVisible(sel) {
     .vx6:not([data-tel10]) .fav6-bas:not(.ven6-bas) .fav6-bas-t { flex: 0 1 auto !important; margin-right: 10px; }
     .vx6:not([data-tel10]) .fav6-bas:not(.ven6-bas) [data-fav-tout] { order: 3; border-color: transparent !important; }
     .vx6:not([data-tel10]) .fav6-bas .bas-t { display: none !important; } .vx6:not([data-tel10]) .fav6-bas .bas-o { display: inline !important; }
+    .vx6[data-page="favoris"]:not([data-tel10]) .fav6-barre > .cherche5 { margin-left: 20px !important; }
     /* « Continuer avec N ? » : une petite fenêtre au centre. */
     .vx6 .qo6 { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgb(0 0 0 / .6); }
     .vx6 .qo6-c { width: min(420px, calc(100vw - 48px)); box-sizing: border-box; padding: 20px; border: 1px solid var(--ro-f2); border-radius: 14px; background: var(--n-carte); color: var(--ro-t); }
@@ -4740,7 +4741,7 @@ function vrmVerifVisible(sel) {
     };
     const table = vus.length ? `<div class="table6 fav6-table" data-favoris6="${vus.length}" data-tri="${favTri.col}:${favTri.sens}">${enTete}<ul class="rangs" data-fav-liste="${vus.length}" data-fav-montres="${montres.length}">${montres.map(ligne).join('')}${suite > 0 ? `<li class="fl-suite"><button class="vu-lien" data-fav-suite="${suite}">${esc(TU('fl_voir', { n: suite }))}</button></li>` : ''}</ul></div>`
       : `<div class="val gris vide6" data-fav6-vide>${esc(TU('f6_vide'))}</div>`;
-    const bas = !actif && p.n > 0 ? `<div class="fav6-bas" data-fav6-bas><span class="fav6-bas-t"><b data-fav-coches="${p.n}" aria-live="polite">${esc(p.compte)}</b><small>${esc(p.note || TU('fl_max', { max: p.max }))}</small></span>`
+    const bas = !actif && p.n > 0 ? `<div class="fav6-bas" data-fav6-bas><span class="fav6-bas-t"><b data-fav-coches="${p.n}" aria-live="polite"><span class="bas-t">${esc(p.compte)}</span><span class="bas-o">${esc(TU(p.n === 1 ? 'f6_sel1' : 'f6_sel', { n: p.n }))}</span></b><small>${esc(p.note || TU('fl_max', { max: p.max }))}</small></span>`
       + `<button type="button" class="vu-btn vu-sec" data-fav-tout="aucun"><span class="bas-t">${esc(TU('fl_rien'))}</span><span class="bas-o">${esc(TU('f6_desel'))}</span></button><button type="button" class="vu-btn vu-plein" data-fav-envoyer${fi && fi.active ? ' data-fav6-remplacer' : ''}${p.attente ? ` data-fav-a="${p.attente}"` : ''}${!p.k || p.attente || favOccupe ? ' disabled' : ''}>${esc(fi && fi.active && !p.attente ? TU('f6_remplacer', { n: p.k }) : p.bouton)}</button></div>` : '';
     // 5.410.8 : une file restée chez VRM (active ou en pause, son reste d'hier) que ce navigateur ne mène pas : DITE, avec
     //    « Reprendre » et « Annuler » — plus un nouvel envoi qui se fait refuser « déjà préparés ».

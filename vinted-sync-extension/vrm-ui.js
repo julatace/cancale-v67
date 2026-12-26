@@ -1508,6 +1508,8 @@
     f6_voir: { fr: "Voir l’annonce", en: "View listing", es: "Ver el anuncio", it: "Vedi l’annuncio", de: "Anzeige ansehen" },
     f6_h_statut: { fr: "Statut", en: "Status", es: "Estado", it: "Stato", de: "Status" },
     f6_h_recue: { fr: "Reçue le", en: "Received", es: "Recibida el", it: "Ricevuta il", de: "Erhalten am" },
+    f6_sel: { fr: "{n} sélectionnés", en: "{n} selected", es: "{n} seleccionados", it: "{n} selezionati", de: "{n} ausgewählt" },
+    f6_sel1: { fr: "1 sélectionné", en: "1 selected", es: "1 seleccionado", it: "1 selezionato", de: "1 ausgewählt" },
     f6_periode: { fr: "Reçus", en: "Received", es: "Recibidos", it: "Ricevuti", de: "Erhalten" },
     f6_p_tout: { fr: "Toujours", en: "Any time", es: "Siempre", it: "Sempre", de: "Immer" },
     f6_p_24h: { fr: "24 heures", en: "24 hours", es: "24 horas", it: "24 ore", de: "24 Stunden" },

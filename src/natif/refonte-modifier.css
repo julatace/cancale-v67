@@ -111,9 +111,7 @@
   /* La barre flottante : rien de choisi et aucun envoi ⇒ elle n’est pas là. */
   .vrm-main .vmf-barre[data-vft-flotte] { position: fixed !important; z-index: 60 !important; left: calc(50% + 116px) !important; right: auto !important; bottom: 24px !important; top: auto !important; translate: -50% 0; width: auto !important; margin: 0 !important; padding: 8px 8px 8px 18px !important; min-height: 0 !important; display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center !important; gap: 8px !important; border-radius: 14px !important; background: var(--ro-menu) !important; border: 1px solid var(--ro-filet-2) !important; box-shadow: 0 16px 48px rgb(0 0 0 / .55) !important; }
   .vrm-main .vmf-barre[data-vft-flotte="non"] { display: none !important; }
-  .vrm-main .vmf-barre[data-vft-flotte] .vmf-barre-sel { white-space: nowrap; margin-right: 8px; color: var(--ro-t) !important; }
-  .vrm-main .vmf-barre[data-vft-flotte] .vmf-envoyer { order: 1; }
-  .vrm-main .vmf-barre[data-vft-flotte] [data-vmf-programmer] { order: 2; }
-  .vrm-main .vmf-barre[data-vft-flotte] [data-vft-desel] { order: 3; }
+  .vrm-main .vmf-barre[data-vft-flotte] .vmf-barre-sel { order: -2 !important; white-space: nowrap; margin-right: 8px; color: var(--ro-t) !important; }
+  .vrm-main .vmf-barre[data-vft-flotte] .vmf-envoyer { order: -1 !important; }
 }
 }
