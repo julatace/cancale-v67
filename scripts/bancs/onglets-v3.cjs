@@ -148,7 +148,7 @@ function juger({ W, sombre, onglet }) {
         out.dessus.push({ x, y: Math.round(y), quoi: nom(e) });
       }
     }
-    const cs = getComputedStyle(barre); const fond = rgba(cs.backgroundColor);
+    const cs = getComputedStyle((REFAIT && barre.closest('.n-v3-bloc')) || barre); const fond = rgba(cs.backgroundColor);
     if (!fond || fond.a < 0.999) out.dessus.push({ x: 0, y: 0, quoi: `barre pas opaque (${cs.backgroundColor})` });
     if (bandeauV2) {
       const rbd = bandeauV2.getBoundingClientRect(); const fb = rgba(getComputedStyle(bandeauV2).backgroundColor);
