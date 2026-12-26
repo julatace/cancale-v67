@@ -75,14 +75,15 @@ const LIRE = () => ({
         await pg.locator('[data-rj-app-change]').first().scrollIntoViewIfNeeded().catch(() => {});
         await pg.screenshot({ path: path.join(SHOTS, `m1-${nom}-maintenant.png`) });
         // I1 l'île : un lot qui nomme ses changements
-        const lot = { lot: 'banc' + W + (sombre ? 's' : 'c'), p: 'vinted', compte: b.uid, nom: 'shop_sophie', relie: false, n: { annonces: 2 }, at: Date.now(), maj: Date.now(),
-          ph: [{ s: 'annonces', g: 'pause', n: 2, it: [{ m: 'Asics Gel-Kayano 14' }, { m: 'Vans Old Skool' }], r: 0 }],
-          tx: { fr: ['2 annonces passées en pause : Asics Gel-Kayano 14, Vans Old Skool'], en: ['2 listings paused: Asics Gel-Kayano 14, Vans Old Skool'] } };
+        const lot = { lot: 'banc' + W + (sombre ? 's' : 'c'), p: 'vinted', compte: b.uid, nom: 'shop_sophie', relie: false, n: { annonces: 2, ventes: 1 }, at: Date.now(), maj: Date.now(),
+          ph: [{ s: 'annonces', g: 'pause', n: 2, it: [{ m: 'Asics Gel-Kayano 14' }, { m: 'Vans Old Skool' }], r: 0 }, { s: 'ventes', g: 'nouv', n: 1, it: [{ m: 'Nike Air Max 90', p: 45 }], r: 0 }],
+          tx: { fr: ['2 annonces passées en pause : Asics Gel-Kayano 14, Vans Old Skool', '1 nouvelle vente : Nike Air Max 90, 45 €'], en: ['2 listings paused: Asics Gel-Kayano 14, Vans Old Skool', '1 new sale: Nike Air Max 90, €45'] } };
         await pg.evaluate((l) => window.dispatchEvent(new CustomEvent('vrm:ext', { detail: { type: 'capte', lot: l } })), lot);
         await pg.waitForSelector('[data-capte-phrase]', { timeout: 6000 }).catch(() => {});
         await pg.waitForTimeout(500);
         e = await pg.evaluate(LIRE);
-        dit(e.ile.some((x) => x.includes('2 annonces passées en pause : Asics Gel-Kayano 14, Vans Old Skool')), `I1 ${nom} : l'île dit la phrase du robot`, e.ile);
+        // 26 déc. (<robot-parle-vrai>) : une vente fait une île ; ses propres pauses, non (même nommées par une extension d'avant).
+        dit(e.ile.some((x) => net(x).includes('1 nouvelle vente : Nike Air Max 90, 45 €')) && !e.ile.some((x) => /en pause/.test(x)), `I1 ${nom} : l'île dit la vente, pas les 2 annonces qu'il vient de mettre en pause`, e.ile);
         dit(!e.ileNombres.some((x) => /annonces? lues?|nouvelles? annonces?/.test(x)), `I1 ${nom} : pas redite en nombres`, e.ileNombres);
         await pg.screenshot({ path: path.join(SHOTS, `i1-${nom}-ile.png`) });
         dit(!erreurs.length && !e.debord, `${nom} : aucune erreur, aucun défilement de côté`, erreurs);

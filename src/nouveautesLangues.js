@@ -348,6 +348,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Prezzo abbassato per errore? Ripristinalo', 'Sotto il minimo, ÷10 o in perdita: un tocco.'],
     de: ['Preis versehentlich gesenkt? Zurücksetzen', 'Unter Mindestpreis, ÷10 oder mit Verlust: ein Tipp.'],
   },
+  'robot-parle-moins': {
+    en: ['The robot says less, and gets it right', 'Real news or one thing to do. The rest: “What I see”.'],
+    es: ['El robot habla menos, y acierta', 'Una novedad real o un gesto. El resto: «Lo que veo».'],
+    it: ['Il robot parla meno, e dice il vero', 'Una vera novità o un gesto. Il resto: «Quello che vedo».'],
+    de: ['Der Roboter sagt weniger, und Richtiges', 'Eine echte Neuigkeit oder ein Handgriff. Rest: „Was ich sehe“.'],
+  },
   'modifier-tiroir': {
     en: ['Edit: everything in a side panel', 'Photos, title, price, size, colour. On a computer.'],
     es: ['Editar: todo en un panel lateral', 'Fotos, título, precio, talla, color. En el ordenador.'],
