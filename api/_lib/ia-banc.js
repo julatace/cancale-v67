@@ -13,7 +13,7 @@
 //     ligne, `proposerReponse`, `lireParIa`) ; seuls la base et le fournisseur sont remplacés — le fournisseur est le VRAI
 //     Gemini (`fournisseurGemini`), la clé injectée AU DERNIER MOMENT par l'enveloppe du budget : le moteur ne la voit jamais
 //     (il reçoit « banc-serveur »).
-//   · LES MODÈLES : gemini-2.5-flash-lite, gemini-2.5-flash, le modèle EN SERVICE s'il est autre, et le « flash » le plus
+//   · LES MODÈLES : gemini-2.5-flash-lite, gemini-3.5-flash-lite, le modèle EN SERVICE s'il est autre, et le « flash » le plus
 //     récent lu dans la LISTE OFFICIELLE de Google (`listerModelesGemini`, avec la clé) ; liste illisible ⇒ dit, jamais deviné.
 //   · UN BUDGET DUR par lancement : au plus `BANC.appelsMax` appels et `BANC.coutMaxDollars` de coût estimé. Avant CHAQUE
 //     appel : la borne haute de son coût (texte ÷ 3, 1 100 jetons par image, la sortie maximale + 1 000 de réflexion) doit
@@ -44,7 +44,7 @@ export const BANC = Object.freeze({
   verrouMs: 130000,          // > maxDuration de api/ai.js (vercel.json) : un morceau tué libère le verrou tout seul
   pauseMs: 250,
 });
-export const MODELES_FIXES = Object.freeze(['gemini-2.5-flash-lite', 'gemini-2.5-flash']);
+export const MODELES_FIXES = Object.freeze(['gemini-2.5-flash-lite', 'gemini-3.5-flash-lite'])   /* 26 déc. : 2.5-flash retiré par Google */;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RE_MODELE = /^[a-z0-9.-]{3,60}$/;
 

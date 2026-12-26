@@ -1,12 +1,13 @@
 {
   "manifest_version": 3,
   "name": "VRM Observateur",
-  "version": "2.2.0",
-  "description": "Note la forme des requêtes et des gestes faits sur Vinted et Vestiaire Collective (clics, frappe, pages, onglets) — jamais une valeur tapée. Rien ne quitte ton ordinateur.",
+  "version": "2.3.0",
+  "description": "Regarde ce que fait Vintex sur Vinted (demandes, délais, clics, mise en page) — jamais une valeur tapée. Rien ne quitte ton ordinateur.",
   "permissions": [
     "webRequest",
     "storage",
-    "tabs"
+    "tabs",
+    "unlimitedStorage"
   ],
   "host_permissions": [
     "<all_urls>",
@@ -28,7 +29,9 @@
         "https://*.vinted.es/*",
         "https://*.vinted.it/*",
         "https://*.vinted.de/*",
-        "https://*.vestiairecollective.com/*"
+        "https://*.vestiairecollective.com/*",
+        "https://vintex.app/*",
+        "https://*.vintex.app/*"
       ],
       "js": [
         "page.js"

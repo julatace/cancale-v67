@@ -3619,6 +3619,9 @@ function champsConvBoite(c, o) {
 const BOITE_REFUSEE = 'vrmBoiteRefusee', BOITE_REFUSEE_MS = 7 * 24 * 3600000;
 const cleBoiteRefusee = (uid, domaine, hote, chemin) => `${uid}|${String(domaine || '').toLowerCase().replace(/^(?:www|api)\./, '')}|${hote}|${String(chemin || '').split('?')[0]}`;
 async function boiteRefusee(uid, domaine, hote, chemin) {
+  // Sur vinted.com, cette adresse est refusée d'emblée (seuls des 403 y ont été mesurés, compte connecté) : la demander UNE fois
+  //    mettrait déjà tout VRM en pause 15 min (26 déc. : SA republication arrêtée par elle). Aucune requête ne part.
+  if (/^(?:www\.|api\.)?vinted\.com$/i.test(String(domaine || '')) && hote === BOITE_NOUVELLE.hote && String(chemin || '').split('?')[0] === BOITE_NOUVELLE.chemin) return true;
   if (!uid) return false;
   try { const s = (await chrome.storage.local.get(BOITE_REFUSEE))[BOITE_REFUSEE] || {}; const at = Number(s[cleBoiteRefusee(uid, domaine, hote, chemin)]) || 0; const age = Date.now() - at; return at > 0 && age >= 0 && age < BOITE_REFUSEE_MS; } catch (_) { return false; }
 }
@@ -27015,10 +27018,10 @@ async function recreerVinted(msg) {
   //    baisse au plancher, jamais au-dessus du prix de départ. Sans option, le prix part EXACTEMENT tel qu'il est (avant : une
   //    annonce sous son prix mini était remontée au plancher sans qu'il l'ait demandé, ni rien dit). Un prix donné (`msg.prix`)
   //    garde son plancher, comme avant.
-  const pctOp = msg.prix == null && msg.prixOp && Number.isFinite(Number(msg.prixOp.pct)) && Math.abs(Number(msg.prixOp.pct)) <= 50 ? Number(msg.prixOp.pct) : null;
   if (!(isFinite(prix) && prix > 0 && prix < 100000)) return { accepte: false, code: 'prix', raison: 'prix illisible' };
   const pl = Number(msg.plancher), plOk = msg.plancher != null && isFinite(pl) && pl > 0;
-  if (pctOp != null) { prix = prix0 * (1 + pctOp / 100); if (pctOp < 0 && plOk && prix < pl) prix = Math.min(prix0, pl); }
+  const prixVoulu = msg.prix == null ? prixAtelier(prix0, msg.prixOp, plOk ? pl : 0) : null;   // 5.805 : %, euros ou prix fixé
+  if (prixVoulu != null) prix = prixVoulu;
   else if (msg.prix != null && plOk && prix < pl) prix = pl;
   prix = Math.round(prix * 100) / 100;
   if (!(isFinite(prix) && prix > 0 && prix < 100000)) return { accepte: false, code: 'prix', raison: 'prix illisible' };
@@ -36454,12 +36457,32 @@ async function atelierPreparer(msg, uid) {
   return { ok: true, prep: { ids, espacement, photo: options.photos ? reglagesPhotoSurs(msg.photo) : reglagesPhotoSurs(null), reponses, options } };
 }
 const OPTIONS_ATELIER_DEF = Object.freeze({ photos: true, titre: null, prix: null, cloud: true, publier: true, delai: DELAI_PUBLICATION_DEFAUT });
+// 5.805 (26 déc., Julien : « comme Vintex ») « Modifier le prix » : augmenter / diminuer d'un montant en euros (`eur`, signé) ou
+//    fixer (`fixe`), en plus du pourcentage ; `arrondi: 'euro'` ⇒ à l'euro. Illisible ou hors bornes ⇒ null (le prix ne bouge pas).
+function prixOpSur(p) {
+  if (!p || typeof p !== 'object') return null;
+  const c = (v) => Math.round(Number(v) * 100) / 100, arr = p.arrondi === 'euro' ? { arrondi: 'euro' } : {};
+  if (p.fixe != null) { const n = c(p.fixe); return n >= 1 && n < 100000 ? { fixe: n, ...arr } : null; }
+  if (p.eur != null) { const n = c(p.eur); return Number.isFinite(n) && n !== 0 && Math.abs(n) < 10000 ? { eur: n, ...arr } : null; }
+  return null;
+}
+// Le prix voulu : { prix } · null (rien demandé). Une BAISSE s'arrête au plancher, jamais au-dessus du prix de départ ; un montant
+//    qui changerait le prix de plus de 50 % est ramené à 50 % (la borne de toujours), sauf « Fixer à » : SON prix, exact.
+function prixAtelier(prix0, op, plancher) {
+  if (!op || typeof op !== 'object' || !(prix0 > 0)) return null;
+  const pct = Number(op.pct), aPct = op.pct != null && Number.isFinite(pct) && Math.abs(pct) <= 50, o = aPct ? null : prixOpSur(op);
+  if (!aPct && !o) return null;
+  let p = aPct ? prix0 * (1 + pct / 100) : o.fixe != null ? o.fixe : Math.max(prix0 * 0.5, Math.min(prix0 * 1.5, prix0 + o.eur));
+  if (op.arrondi === 'euro') p = Math.max(1, Math.round(p));
+  if (p < prix0 && plancher > 0 && p < plancher) p = Math.min(prix0, plancher);
+  return Math.round(p * 100) / 100;
+}
 function optionsAtelier(o) {
   const x = o && typeof o === 'object' ? o : {};
   const t = x.titre && typeof x.titre === 'object' ? x.titre : null;
   const titre = t && ['prefixe', 'suffixe', 'remplacer'].includes(t.mode) && String(t.valeur || t.chercher || '').trim() ? { mode: t.mode, valeur: String(t.valeur || '').slice(0, 80), chercher: String(t.chercher || '').slice(0, 80) } : null;
   const pc = x.prix && typeof x.prix === 'object' ? Number(x.prix.pct) : NaN;
-  const prix = Number.isFinite(pc) && pc >= -50 && pc <= 50 && pc !== 0 ? { pct: Math.round(pc * 10) / 10 } : null;
+  const prix = Number.isFinite(pc) && pc >= -50 && pc <= 50 && pc !== 0 ? { pct: Math.round(pc * 10) / 10, ...(x.prix.arrondi === 'euro' ? { arrondi: 'euro' } : {}) } : prixOpSur(x.prix);
   const d = Number(x.delai);
   return { photos: x.photos !== false, titre, prix, cloud: x.cloud !== false, publier: x.publier !== false, delai: Number.isFinite(d) && d >= 0 && d <= 240 ? Math.round(d) : OPTIONS_ATELIER_DEF.delai };
 }

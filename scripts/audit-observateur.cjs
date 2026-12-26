@@ -68,7 +68,7 @@ if (OBS.geste) {
   // Le manifeste : les pages Vestiaire reçoivent le script des gestes ; version 2.1.0.
   const man = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'vrm-observateur-extension', 'manifest.json'), 'utf8'));
   const cs = (man.content_scripts || []).flatMap((c) => c.matches || []);
-  dit(iSrc > 0 || (cs.includes('https://*.vestiairecollective.com/*') && (man.host_permissions || []).includes('https://*.vestiairecollective.com/*') && man.version === '2.2.0'), "manifeste : Vestiaire dans les pages et les permissions, version 2.2.0", JSON.stringify({ v: man.version, cs }));
+  dit(iSrc > 0 || (cs.includes('https://*.vestiairecollective.com/*') && (man.host_permissions || []).includes('https://*.vestiairecollective.com/*') && /^2\.(?:[3-9]|\d{2,})\./.test(man.version)), "manifeste : Vestiaire dans les pages et les permissions, version 2.2.0", JSON.stringify({ v: man.version, cs }));
 }
 // 2.2 (7 déc.) LES EN-TÊTES (noms seulement), LE CONTEXTE, LES PARTIES D'UN TÉLÉVERSEMENT — copier la FORME de Vintex
 //    (favoris ET republication) sans jamais garder un jeton, un cookie, un identifiant ni un octet de photo. Données inventées.
@@ -95,5 +95,14 @@ if (OBS.geste) {
   const fond = fs.readFileSync(path.join(__dirname, '..', 'vrm-observateur-extension', 'fond.js'), 'utf8');
   dit(iSrc > 0 || (/onSendHeaders\.addListener/.test(fond) && /OBS\.entetes\(d\.requestHeaders\)/.test(fond) && /OBS\.entetesReponse\(/.test(fond) && /const MAX = 10000/.test(fond)), "le fond branche les en-têtes (envoi, réponse de refus) et garde 10 000 entrées", '');
 }
+// 2.3 (26 déc.) : VINTEX — son tableau de bord suivi comme Vinted ; ses écrans : des mesures, aucun contenu.
+{ const E = OBS.entree ? (d) => OBS.entree(Object.assign({ timeStamp: 1, tabId: 3, type: 'xmlhttprequest', method: 'POST' }, d)) : () => null;
+  const x1 = E({ url: 'https://api.vintex.app/v1/accounts/83111425/republish', initiator: 'https://vintex.app', requestBody: { raw: [{ bytes: new TextEncoder().encode(JSON.stringify({ account_id: 83111425, delay: 15, title: 'Adidas noire' })).buffer }] } });
+  dit(x1 && x1.site === 'vintex' && /^\/v1\/accounts\/\{id:[0-9a-f]{6}\}\/republish$/.test(x1.p) && x1.corps.json.title === 'texte:12', 'Vintex : une demande de son tableau de bord est notée en forme', JSON.stringify(x1));
+  dit(!!E({ url: 'wss://ws.vintex.app/live', initiator: 'https://vintex.app', method: 'GET', type: 'websocket' }), 'Vintex : sa liaison directe (websocket) est notée');
+  const e1 = OBS.ecran && OBS.ecran({ t: 1, url: 'https://vintex.app/dashboard/items?account=83111425', large: 1512, haut: 900, els: [{ tag: 'button', interface: true, texte: 'Republier 3', r: [1, 2, 3.4, 4], css: { color: 'rgb(0, 0, 0)', 'background-image': 'url(x)', font: '500 14px Inter' } }, { tag: 'td', texte: 'Adidas noire 49 €', r: [0, 0, 1, 1], css: {} }, { tag: 'button', interface: true, texte: 'shop_cancale', r: [], css: {} }, { tag: 'h1', interface: true, texte: 'julien@mail.fr', r: [], css: {} }] });
+  dit(e1 && e1.els[0].texte === 'Republier #' && e1.els[0].css.font === '500 14px Inter' && !e1.els[0].css['background-image'] && e1.els[0].r[2] === 3, 'Vintex : un écran — place, police, couleurs, libellé de bouton', JSON.stringify(e1));
+  dit(e1 && !/Adidas|49|cancale|julien|83111425/.test(JSON.stringify(e1)), 'Vintex : ni article, ni prix, ni compte, ni e-mail dans un écran', JSON.stringify(e1));
+  dit(OBS.ecran && OBS.ecran({ url: 'https://www.vinted.fr/inbox', els: [] }) === null && !OBS.estSuivi('vintex.app.evil.example'), 'Vintex : la mise en page n’est relevée QUE chez lui'); }
 console.log(ko ? `\n❌ audit-observateur : ${ko} rouge(s)` : `\n✅ audit-observateur : ${ok} contrôles`);
 process.exit(ko ? 1 : 0);

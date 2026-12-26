@@ -11,6 +11,7 @@ const MAX = 10000;
 let file = [];          // entrées en attente d'écriture (vidées toutes les 2 s)
 const enCours = new Map(); // requestId -> entrée (pour y poser le statut)
 let actif = null;
+let ecritures = Promise.resolve();   // les écrans s'écrivent l'un après l'autre
 
 async function estActif() {
   if (actif === null) {
@@ -66,6 +67,12 @@ setInterval(vider, 2000);
 chrome.runtime.onMessage.addListener((msg, snd, rep) => {
   if (msg && msg.obs === 'vider') { vider().then(() => rep({ ok: true })); return true; }
   // 2.0 : un geste de la page (page.js), passé par la règle avant d'être gardé.
+  // 2.3 : la mise en page d'un écran de vintex.app — un par adresse et par état (fenêtre ouverte ou non), 60 au plus.
+  if (msg && msg.obs === 'ecran' && actif !== false) {
+    const e = OBS.ecran(msg.x); if (!e) return;
+    ecritures = ecritures.then(async () => { const s = await chrome.storage.local.get('obsEcrans'); const l = (s.obsEcrans || []).filter((y) => !(y.p === e.p && y.fenetre === e.fenetre && y.cle === msg.cle)); l.push(Object.assign({ cle: String(msg.cle || '').replace(/[^a-z0-9]/gi, '').slice(0, 12) }, e)); await chrome.storage.local.set({ obsEcrans: l.slice(-60) }); }).catch(() => {});
+    return;
+  }
   if (msg && msg.obs === 'geste' && actif !== false) { const e = OBS.geste(Object.assign({}, msg.g, { onglet: snd && snd.tab ? snd.tab.id : undefined })); if (e) file.push(e); }
 });
 // 2.0 : les onglets Vinted (2.1 : et Vestiaire) ouverts, changés, fermés (qui ouvre quoi pendant un envoi).

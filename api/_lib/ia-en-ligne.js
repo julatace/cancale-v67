@@ -9,7 +9,7 @@
 //
 // LA CLÉ du fournisseur vit UNIQUEMENT dans la variable Vercel `IA_EN_LIGNE_CLE` : jamais renvoyée au navigateur, jamais
 // écrite dans le dépôt ni dans un journal (elle part dans l'en-tête `x-goog-api-key`, jamais dans l'adresse). Sans clé
-// ⇒ « pas-branche » et l'IA en ligne se tait. Le modèle : `IA_EN_LIGNE_MODELE` (défaut `gemini-2.5-flash`).
+// ⇒ « pas-branche » et l'IA en ligne se tait. Le modèle : `IA_EN_LIGNE_MODELE` (défaut `gemini-3.5-flash-lite`).
 // CONFIDENTIALITÉ : rien de la demande ni de la réponse n'est écrit dans nos journaux (seuls un code HTTP et un compteur) ;
 // le compte Google de Julien doit être au niveau PAYANT (facturation active) : l'API Gemini n'utilise alors ni les
 // questions ni les réponses pour améliorer ses produits, et ne les garde que 55 jours contre les abus (conditions
@@ -53,7 +53,10 @@ import { randomBytes, createHash } from 'node:crypto';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { CONSIGNE_FAVORI, FAVORI_IA } from '../../src/favorisIa.js';
 
-export const MODELE_DEFAUT = 'gemini-2.5-flash';
+// (26 déc.) `gemini-2.5-flash` est RETIRÉ par Google depuis le 1er déc. 2026 (page « Gemini deprecations ») : il répondait 404, donc
+// aucune annonce n'était remplie. Son remplaçant officiel, au même tarif (0,30 $ / 2,50 $). Le verdict du banc est PAR modèle :
+// les clients restent fermés tant que CELUI-CI n'est pas « PRÊT ».
+export const MODELE_DEFAUT = 'gemini-3.5-flash-lite';
 
 // ── (22 déc., lot ia-banc-prod) LA CLÉ : lue ICI SEULEMENT. Les routes (api/ai.js, api/email-inbound.js) et l'Administration
 //    passent par ces deux fonctions ; aucune autre ligne du dépôt ne nomme la variable (scripts/audit-ia-sans-cle.cjs §E).
@@ -432,10 +435,12 @@ export async function routeIaEnLigne(req, res, corps, deps) {
 
   if (!branche) return repondre(res, 503, { ok: false, raison: 'pas-branche', message: 'L’IA en ligne n’est pas encore branchée.' });
   // (22 déc., lot ia-banc-prod) LA PORTE DU BANC, avant tout le reste : un client n'a l'IA en ligne qu'après un « PRÊT ».
+  let estProprio = false;
   let verdicts;   // (24 déc., ia-jetons) gardés pour le choix du plus petit modèle suffisant
   {
     const proprio = deps.proprietaire ? await deps.proprietaire() : null;
-    if (!(proprio && proprio === u.id)) {
+    estProprio = !!(proprio && proprio === u.id);
+    if (!estProprio) {
       if (!palierPayantConfirme(deps.palier)) return repondre(res, 503, PAS_PRETE);   // (23 déc.) palier payant non confirmé ⇒ fermée
       const v = typeof deps.verdictsBanc === 'function' ? await deps.verdictsBanc() : null;
       if (v === undefined) return repondre(res, 503, PAS_SU);
@@ -501,7 +506,7 @@ export async function routeIaEnLigne(req, res, corps, deps) {
     const ctl = new AbortController();
     const minuteur = setTimeout(() => { try { ctl.abort(); } catch (_) {} }, IA_BORNES.delaiMs);
     try {
-      sortie = await deps.fournisseur({ cle: deps.cle, modele, systeme: d.systeme, texte: d.texte, images: d.images, schema: d.schema, sortieMax: d.sortieMax, signal: ctl.signal });
+      sortie = await deps.fournisseur({ cle: deps.cle, modele, systeme: d.systeme, texte: d.texte, images: d.images, schema: d.schema, sortieMax: d.sortieMax, signal: ctl.signal, secours: estProprio });
     } catch (_) { sortie = null; } finally { clearTimeout(minuteur); }
     if (!sortie || sortie.ok !== true || typeof sortie.texte !== 'string') {
       if (pris.data.credit === true) await Promise.resolve(deps.rpc('vrm_ia_rendre', { p_owner: u.id, p_periode: periode, p_generation: generation })).catch(() => null);
@@ -518,26 +523,39 @@ export async function routeIaEnLigne(req, res, corps, deps) {
 
 // ── LE FOURNISSEUR : Google Gemini (API Gemini, generateContent). La clé part dans l'EN-TÊTE, jamais dans l'adresse ;
 //    aucune erreur ne recopie la demande ni la réponse dans un journal.
-export async function fournisseurGemini({ cle, modele, systeme, texte, images, schema, sortieMax, signal }, fetcher = fetchAvecDelai) {
-  const m = /^[a-z0-9.-]{3,60}$/.test(String(modele || '')) ? modele : MODELE_DEFAUT;
+//    (26 déc.) DEUX replis, une fois chacun, dans la même réservation : 404 (modèle retiré) ⇒ le « flash » le plus récent de la liste
+//    officielle, pour le PROPRIÉTAIRE seul (`secours` : un client n'a jamais un modèle que le banc n'a pas jugé) ; 400 (option
+//    refusée par un modèle neuf) ⇒ la même demande sans les deux options de réglage.
+export async function fournisseurGemini({ cle, modele, systeme, texte, images, schema, sortieMax, signal, secours }, fetcher = fetchAvecDelai) {
+  let m = /^[a-z0-9.-]{3,60}$/.test(String(modele || '')) ? modele : MODELE_DEFAUT;
   const parts = [{ text: texte }, ...(images || []).map((i) => ({ inline_data: { mime_type: i.mime, data: i.data } }))];
-  const corps = {
-    contents: [{ role: 'user', parts }],
-    generationConfig: {
-      maxOutputTokens: sortieMax, temperature: 0.4,
-      responseMimeType: 'application/json', ...(schema ? { responseJsonSchema: schema } : {}),
-      // Gemini 2.x : la réflexion coupée (budget 0) ; Gemini 3 et après ne la coupent plus : le niveau le plus bas.
-      thinkingConfig: versionGemini(m) >= 3 ? { thinkingLevel: 'minimal' } : { thinkingBudget: 0 }, mediaResolution: 'MEDIA_RESOLUTION_MEDIUM',
-    },
-    ...(systeme ? { systemInstruction: { parts: [{ text: systeme }] } } : {}),
-  };
-  let r;
-  try {
-    r = await fetcher(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cle }, body: JSON.stringify(corps), signal,
-    });
-  } catch (_) { return { ok: false, raison: 'reseau' }; }
-  if (!r || !r.ok) { console.warn('[ia-en-ligne] fournisseur HTTP', r ? r.status : '—'); return { ok: false, raison: 'http' }; }
+  let r = null, simple = false, autre = false;
+  for (;;) {
+    const corps = {
+      contents: [{ role: 'user', parts }],
+      generationConfig: {
+        maxOutputTokens: sortieMax, temperature: 0.4,
+        responseMimeType: 'application/json', ...(schema ? { responseJsonSchema: schema } : {}),
+        // Gemini 2.x : la réflexion coupée (budget 0) ; Gemini 3 et après ne la coupent plus : le niveau le plus bas.
+        ...(simple ? {} : { thinkingConfig: versionGemini(m) >= 3 ? { thinkingLevel: 'minimal' } : { thinkingBudget: 0 }, mediaResolution: 'MEDIA_RESOLUTION_MEDIUM' }),
+      },
+      ...(systeme ? { systemInstruction: { parts: [{ text: systeme }] } } : {}),
+    };
+    try {
+      r = await fetcher(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cle }, body: JSON.stringify(corps), signal,
+      });
+    } catch (_) { return { ok: false, raison: 'reseau' }; }
+    if (r && r.ok) break;
+    console.warn('[ia-en-ligne] fournisseur HTTP', r ? r.status : '—', m);
+    if (r && r.status === 400 && !simple) { simple = true; continue; }
+    if (r && r.status === 404 && secours === true && !autre) {
+      autre = true; simple = false;
+      const n = choisirFlashRecent(await listerModelesGemini({ cle }, fetcher) || [], [m]);
+      if (n) { m = n; continue; }
+    }
+    return { ok: false, raison: r && r.status === 404 ? 'modele-retire' : 'http' };
+  }
   let j; try { j = await r.json(); } catch (_) { return { ok: false, raison: 'forme' }; }
   const c = j && Array.isArray(j.candidates) ? j.candidates[0] : null;
   const t = c && c.content && Array.isArray(c.content.parts) ? c.content.parts.map((p) => (p && typeof p.text === 'string' ? p.text : '')).join('') : '';
