@@ -39,17 +39,18 @@ const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 // 390 et 1512, sombre (scripts/bancs/ouverture-apres-mise-en-ligne.cjs T1 le revérifie à chaque passage).
 //   k : la clé du titre (App.jsx : la tête v3 dit `nav.journee.court` pour Aujourd'hui, `nav.compta` pour Argent, sinon
 //       `titreEcran`) ; d : le titre est SOUS la barre (`titreDessous`), à cette hauteur ; b : les ronds de droite, de
-//       gauche à droite (`plus` = le « ⋯ » de la coque, `data-n-coque-plus`, dessiné à 34 px ; `grille` = le Menu des onglets) ; o : à l'ordinateur, le haut du texte du
+//       gauche à droite ; e : les mêmes DANS l'espace d'un site (sa tête `‹ ⋯` est au-dessus, src/navigation/EspaceUI.jsx) ; a : le « ? »
+//       de l'écran suit le titre (`plus` = le « ⋯ » de la coque, `data-n-coque-plus`, dessiné à 34 px ; `grille` = le Menu des onglets) ; o : à l'ordinateur, le haut du texte du
 //       titre et sa colonne (largeur max c, centrée dans la coque ; p retrait, d/e décalage de la page — Aujourd'hui) ;
 //       mesuré à 1100, 1280 et 1512. E-mails : son titre porte sa phrase d'aide (une donnée de mise en page à part), non posé.
 const ECRANS = {
-  journee: { k: 'nav.journee.court', b: ['scan', 'message', 'grille'], o: { y: 35.5, c: 1180, p: 40, d: -16, e: 32 } },
-  ventes: { k: 'nav.ventes', b: ['loupe', 'plus', 'grille'], o: { y: 28, c: 1180 } },
-  achats: { k: 'nav.achats', b: ['scan', 'plus', 'grille'], o: { y: 23.5, c: 880 } },
-  annonces: { k: 'nav.annonces', b: ['filtre', 'plus', 'grille'], o: { y: 28, c: 1180 } },
-  compta: { k: 'nav.compta', b: ['plus', 'grille'], o: { y: 27.5, c: 880 } },
-  messages: { k: 'nav.messages', d: 70, b: ['loupe', 'points'], o: { y: 28, c: 1180 } },
-  favoris: { k: 'menu.favorisCourt', d: 70, b: ['points'], o: { y: 28, c: 1180 } },
+  journee: { k: 'nav.journee.court', a: 1, b: ['scan', 'message', 'grille'], o: { y: 35.5, c: 1180, p: 40, d: -16, e: 32 } },
+  ventes: { k: 'nav.ventes', a: 1, b: ['loupe', 'plus', 'grille'], e: ['loupe'], o: { y: 28, c: 1180 } },
+  achats: { k: 'nav.achats', a: 1, b: ['scan', 'plus', 'grille'], e: ['scan'], o: { y: 23.5, c: 880 } },
+  annonces: { k: 'nav.annonces', a: 1, b: ['ordi', 'plus', 'grille'], e: ['ordi', 'plus'], o: { y: 28, c: 1180 } },
+  compta: { k: 'nav.compta', a: 1, b: ['plus', 'grille'], o: { y: 27.5, c: 880 } },
+  messages: { k: 'nav.messages', d: 70, b: ['loupe', 'points'], e: ['loupe', 'points'], o: { y: 28, c: 1180 } },
+  favoris: { k: 'menu.favorisCourt', d: 70, b: ['points'], e: ['points'], o: { y: 28, c: 1180 } },
   emails: { k: 'nav.emails', d: 70, b: ['points'], o: null },
   garage: { k: 'nav.garage', d: 68, b: ['loupe', 'plus'], o: { y: 28, c: 880 } },
 };
@@ -61,7 +62,17 @@ const TRACES = {
   points: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
   scan: '<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M12 9v6M16 9v6"/>',
   message: '<path d="M4 5h16v11H9l-5 4z"/>',
-  filtre: '<path d="M4 7h16M7 12h10M10 17h4"/>',   // le rond « Filtres » d'Annonces (App.jsx, `data-ad-v4-rond-filtres`)
+  filtre: '<path d="M4 7h16M7 12h10M10 17h4"/>',   // le rond « Filtres » d'Annonces (à côté de sa recherche, `data-ad-v4-rond-filtres`)
+  // (26 déc., chargement à sa place) les tracés des boutons des écrans d'un site (src/natif/v3.jsx, src/icones) : dessinés pour de vrai
+  ordi: '<path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"/>',
+  croix: '<path d="M12 5v14M5 12h14"/>',
+  tri: '<path d="M7 4v16M3.5 7.5 7 4l3.5 3.5M17 20V4M13.5 16.5 17 20l3.5-3.5"/>',
+  chevron: '<path d="M6 9l6 6 6-6"/>',
+  entonnoir: '<path d="M4 5h16l-6 8v6l-4-2v-4z"/>',
+  imprimer: '<path d="M7 9V4h10v5M7 17H4v-7h16v7h-3M7 14h10v6H7z"/>',
+  alerte: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  suite: '<path d="m9 18 6-6-6-6"/>',
+  vinted: 'M19.316 0c-.258 0-.571.217-1.415.953-.3.108-.627.027-1.008.613-2.15 3.09-3.825 14.648-5.255 17.984-.286-1.444-.885-10.837-1.116-13.41-.028-.477.027-1.076.027-1.43 0-2.368-.516-3.567-2.886-3.567-1.198 0-2.382.436-3.008 1.226-.299.408-.409.708-.409 1.443 0 4.915 1.171 12.973 2.478 18.228C7.132 23.688 8.603 24 9.99 24c.654 0 1.307-.081 2.233-.544 3.212-1.567 4.07-5.84 4.9-9.993.15-.749.899-4.37 1.253-6.275.476-2.6 1.02-5.54 1.347-6.617C19.833.245 19.63 0 19.317 0z',   // src/plateformes/marques.js (le tracé du V, dans la puce « Vinted ⌄ »)
   grille: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
 };
 // La condition « ordinateur » de la coque (index.html, src/natif/natif.css).
@@ -79,19 +90,91 @@ async function dictionnaires() {
 
 // (17 déc., squelette-a-sa-place) Les noms des onglets d'état, écrits dans la forme d'attente (index.html `data-bs-texte`) : les
 // MÊMES clés que l'écran (Ventes.jsx `CASES_V`, AchatsV3.jsx `LIB`, Annonces.jsx `optionsV4`) — leurs nombres restent gris.
-const ONGLETS_ETAT = ['vq.cours', 'vq.terminees', 'vq.annulees', 'vq.retours', 'a3.cours', 'a3.finalises', 'a3.annules', 'a3.retoursCourt', 'egalite.etat.enligne', 'v4a.brouillons', 'v4a.toutes', 'fsc.toutesCourt'];
+// (26 déc., chargement à sa place) + les boutons des écrans d'un site : LEURS clés, dessinés pour de vrai par `formes` (plus bas).
+const ONGLETS_ETAT = ['vq.cours', 'vq.terminees', 'vq.annulees', 'vq.retours', 'vq.toutes', 'vv.seg.label', 'v4.imprimer', 'a3.o.retirer', 'a3.o.route', 'a3.o.confirmer', 'a3.o.termines', 'a3.annules', 'av3.filtres', 'v4.chercher',
+  'egalite.etat.enligne', 'v4a.brouillons', 'v4a.toutes', 'v4a.chercher', 'ea.nouveau', 'v4a.tri.recent', 'v4a.f.avecFav', 'v4a.f.sansFav', 'fsc.toutesCourt', 'onglets.site.vinted', 'onglets.site.ebay',
+  'verre2.msg.toutes', 'verre2.msg.aRepondre', 'verre2.msg.offres', 'verre2.msg.nonLues'];
 function cles() { return [...new Set([...Object.values(ECRANS).map((e) => e.k), ...ONGLETS_ETAT])].sort(); }
 
-// La partie EXÉCUTÉE (copiée telle quelle dans le fichier servi) : aucune dépendance, ES5, rien d'écrit dans le stockage.
-function corps() {
-  /* global TEXTES, ECRANS, TRACES, ORDI, ONGLETS_ETAT */
-  var h = document.documentElement;
-  if (!h.hasAttribute('data-vrm-boot-forme')) return;
-  var sq = document.querySelector('#vrm-demarrage .vrm-boot-sq');
-  if (!sq) return;
-  var q; try { q = new URLSearchParams(location.search || ''); } catch (e) { return; }
-  var tab = q.get('tab') || 'journee';
-  var E = ECRANS[tab]; if (!E) return;
+// (26 déc., Julien : « Au chargement, c'est pas possible, les boutons ont une place précise ») LA FORME DES ÉCRANS D'UN SITE (Annonces,
+// Ventes, Achats, Messages, Favoris) au téléphone : UNE source pour la forme d'avant l'app (posée par `corps`) ET pour le squelette de
+// l'app (src/Squelette.jsx lit `window.__vrmFormeEcran`) — entre les deux, rien ne peut bouger. Les boutons, les noms d'onglets et
+// les titres sont écrits pour de vrai (les clés de l'écran, sa langue) ; les nombres et les lignes restent gris, jamais un faux
+// chiffre. Places relevées à 390 sur l'écran vrai (banc squelette-a-sa-place, ± 4 px) ; y relatifs au haut du contenu.
+// Où commence la liste dépend de SES données : la dernière place vue sur cet appareil (src/attente/formesVues.js) la dit, sinon le défaut.
+function formes() {
+  /* global TEXTES, TRACES, D, L, lire */
+  var ech = function (x) { return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+  var T = function (k) { return ech(D[k] || TEXTES.fr[k] || ''); };
+  var js = function (k) { try { var o = JSON.parse(lire(k) || 'null'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
+  var svg = function (nom, t, trait) { return '<svg width="' + t + '" height="' + t + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + trait + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + TRACES[nom] + '</svg>'; };
+  var px = function (o) { var s = ''; for (var k in o) s += k + ':' + o[k] + (typeof o[k] === 'number' ? 'px' : '') + ';'; return s; };
+  var bloc = function (cl, repere, o, dedans) { return '<div class="' + cl + '"' + (repere ? ' data-sq-repere="' + repere + '"' : '') + ' style="' + px(o) + '">' + (dedans || '') + '</div>'; };
+  var os = function (repere, x, y, w, h, r) { return '<i' + (repere ? ' data-sq-repere="' + repere + '"' : '') + ' style="' + px({ left: x, top: y, width: w, height: h, 'border-radius': r }) + '"></i>'; };
+  // Une pilule : son nom écrit, la place de son nombre (en chiffres vus la dernière fois) grise.
+  var pilule = function (repere, nom, ch, on, avant, apres) { return '<span class="fe-p' + (on ? ' fe-on' : '') + '" data-sq-repere="' + repere + '">' + (avant || '') + '<em>' + nom + '</em>' + (ch ? '<b style="width:' + ch + 'ch"></b>' : '') + (apres || '') + '</span>'; };
+  var nb = function (v, d, min) { v = Number(v); return v > 0 && v < 8 ? Math.max(min || 1, v) : d; };
+  // Plusieurs comptes liés, ou pas encore su ⇒ la puce des sites est là (la règle de src/natif/FiltrePlateformes.jsx `fusion`).
+  var plusieurs = function () { var c = js('vrm_comptes_lies'); return !(c.uids && c.uids.length !== undefined) || c.uids.length > 1; };
+  var vue = function (tab) { var v = js('vrm_formes_vues')[tab]; return v && typeof v === 'object' ? v : {}; };
+  // Les rangées de la liste : à la dernière place vue ([y, h] de chacune), sinon au défaut mesuré ; la suite au même pas.
+  var liste = function (V, def, rangee) {
+    var l = [], q = V.r && V.r.length ? V.r : def, i;
+    for (i = 0; i < q.length && i < 9; i++) { var y = Number(q[i][0]), h = Number(q[i][1]); if (!(y >= 0 && y < 1200 && h > 20 && h < 600)) return ''; l.push([y, h]); }
+    var d = l[l.length - 1], pas = l.length > 1 ? d[0] - l[l.length - 2][0] : d[1] + 8;
+    while (pas > 20 && l.length < 9 && l[l.length - 1][0] + pas < 760) l.push([l[l.length - 1][0] + pas, d[1]]);
+    var s = ''; for (i = 0; i < l.length; i++) s += rangee(l[i][0], l[i][1], i); return s;
+  };
+  var labs = function (V, def) { var l = V.l && V.l.length !== undefined ? V.l : def, s = ''; for (var i = 0; i < l.length && i < 4; i++) { var y = Number(l[i]); if (y >= 0 && y < 900) s += os('lab', 16, y + 3, i % 2 ? 110 : 120, 12, 6); } return s; };
+  var F = {};
+  // (26 déc., refonte du téléphone) Les places de src/natif/refonte-tel.css : une marge de 16, des cadres carrés, le contenu à 64 px du haut.
+  F.annonces = function (site) {
+    var C = js('vrm_annonces_pilules_ch'), V = vue('annonces'), s = '';
+    s += bloc('fe-ch', 'recherche', { top: 8, left: 16, right: 68, height: 44 }, svg('loupe', 17, 1.6) + '<em>' + T('v4a.chercher') + '</em>');
+    s += bloc('fe-rd', 'rfiltre', { top: 8, right: 16 }, svg('filtre', 18, 1.8));
+    s += bloc('fe-plein fe-15', 'creer', { top: 60, left: 16, right: 16 }, svg('croix', 18, 1.7) + '<em>' + T('ea.nouveau') + '</em>');
+    // La puce du site : « Vinted ⌄ » dans son espace, « Tous ⌄ » ailleurs. Sans elle : trois cases, toute la largeur.
+    var nom = site ? T('onglets.site.' + site) : '';
+    var puce = plusieurs() ? pilule('spuce', nom || T('fsc.toutesCourt'), 0, 0, site === 'vinted' ? '<u><svg viewBox="4.25 0 15.51 24" width="8.7" height="13.4" fill="currentColor"><path d="' + TRACES.vinted + '"/></svg></u>' : site ? '<u></u>' : '', svg('chevron', 12, 2.4)) : '';
+    s += '<div class="fe-l fe-seg' + (puce ? '' : ' fe-toute') + '" data-sq-onglets="" style="top:116px">' + puce + pilule('segment', T('egalite.etat.enligne'), nb(C.enligne, 2, 2), 1) + pilule('segment', T('v4a.brouillons'), nb(C.apublier, 2, 1)) + pilule('segment', T('v4a.toutes'), nb(C.toutes, 2, 2)) + '</div>';
+    var af = C.af === undefined ? 3 : nb(C.af, 0), sf = C.sf === undefined ? 2 : nb(C.sf, 0);
+    if (af || sf) s += '<div class="fe-l fe-fav" style="top:164px">' + (af ? pilule('fav', T('v4a.f.avecFav'), af) : '') + (sf ? pilule('fav', T('v4a.f.sansFav'), sf) : '') + '</div>';
+    s += bloc('fe-tri', 'tri', { top: 164, right: 16 }, svg('tri', 16, 1.8) + '<em>' + T('v4a.tri.recent') + '</em>');
+    var def = []; for (var k = 0; k < 7; k++) def.push([216 + 76 * k, 68]);
+    // La liste suit la rangée des filtres (jamais une place d'avant sous une autre rangée).
+    return s + liste(V.r && V.r.length && V.r[0][0] === 216 ? V : {}, def, function (y0, h) { return bloc('fe-c', 'rangee', { top: y0, height: h }) + os('vignette', 17, y0 + 1, 68, h - 2, '9px 0 0 9px') + os('rtitre', 97, y0 + 15, 140, 12, 4) + os('rsous', 97, y0 + 36, 40, 22, 5) + os('', 145, y0 + 42, 52, 10, 4) + '<i style="' + px({ right: 31, top: y0 + 28, width: 56, height: 12, 'border-radius': 4 }) + '"></i>'; });
+  };
+  F.ventes = function () {
+    var C = js('vrm_stc_chiffres')[D['vv.seg.label'] || TEXTES.fr['vv.seg.label']] || {}, V = vue('ventes'), s = '';
+    s += '<div class="fe-l fe-stc" data-sq-onglets="" data-sq-repere="statuts" style="top:8px">' + (plusieurs() ? pilule('spuce', T('fsc.toutesCourt'), 0, 0, '', svg('chevron', 10, 2.4)) : '')
+      + pilule('spuce', T('vq.cours'), nb(C.envoyer, 3), 1) + pilule('spuce', T('vq.terminees'), nb(C.terminees, 3)) + pilule('spuce', T('vq.annulees'), nb(C.annulees, 3)) + pilule('spuce', T('vq.retours'), nb(C.retours, 3)) + '</div>';
+    s += bloc('fe-t', 'filtre', { top: 65, left: 16 }, '<em>' + T('vq.toutes') + '</em>');
+    // Rien à imprimer la dernière fois : le bouton est là pendant la lecture (l'écran vrai le montre aussi), comme lui.
+    s += bloc('fe-plein', 'plein', { top: 96, left: 16, right: 16 }, svg('imprimer', 19, 1.7) + '<em>' + T('v4.imprimer') + '</em>');
+    return s + labs(V, [164, 204]) + liste(V, [[232, 146], [386, 154], [548, 146]], function (y0, h) { return bloc('fe-c', 'rangee', { top: y0, height: h }) + os('vignette', 57, y0 + 13, 56, 56, 6) + os('rtitre', 125, y0 + 20, 140, 12, 4) + os('', 125, y0 + 44, 110, 14, 5) + os('', 57, y0 + h - 34, 120, 11, 4); });
+  };
+  F.achats = function () {
+    var V = vue('achats'), s = '', N = [['a3.o.retirer', 1], ['a3.o.route'], ['a3.o.confirmer'], ['a3.o.termines'], ['a3.annules']];
+    s += '<div class="fe-g" data-sq-onglets="" style="top:12px">'; for (var i = 0; i < N.length; i++) s += '<span class="fe-k' + (N[i][1] ? ' fe-on' : '') + '" data-sq-repere="acase"><em>' + T(N[i][0]) + '</em><b></b></span>'; s += '</div>';
+    s += '<div class="fe-l fe-stc fe-plate" style="top:128px"><span class="fe-p" data-sq-repere="apuce">' + svg('entonnoir', 16, 1.7) + '<em>' + T('av3.filtres') + '</em>' + svg('chevron', 12, 2.2) + '</span><span class="fe-p" data-sq-repere="apuce">' + svg('loupe', 16, 1.7) + '<em>' + T('v4.chercher') + '</em></span></div>';
+    return s + labs(V, [200]) + liste(V, [[239, 115], [362, 115], [485, 115]], function (y0, h) { return bloc('fe-c', 'rangee', { top: y0, height: h }) + os('', 28, y0 + 16, 60, 60, 12) + os('', 104, y0 + 24, 150, 12, 6) + os('', 104, y0 + 48, 100, 11, 6); });
+  };
+  var alertes = bloc('fe-c fe-al', 'alertes', { top: 8, left: 16, right: 16, height: 44 }, svg('alerte', 22, 1.5) + '<i></i>' + svg('suite', 16, 1.5));
+  F.messages = function () {
+    var V = vue('messages'), C = js('vrm_msg_pilules_ch'), s = alertes;
+    s += '<div class="fe-l fe-vues" style="top:60px">' + pilule('vues', T('verre2.msg.toutes'), 0, 1) + pilule('vues', T('verre2.msg.aRepondre'), nb(C.arepondre, 0)) + pilule('vues', T('verre2.msg.offres'), nb(C.offres, 0)) + pilule('vues', T('verre2.msg.nonLues'), C.nonlues === undefined ? 1 : nb(C.nonlues, 0)) + '</div>';
+    s += os('', 16, 116, 22, 22, 5) + os('', 45, 121, 96, 11, 4);
+    s += '<div class="fe-c fe-fond" style="top:146px;height:640px"></div>';
+    return s + liste(V, [[146, 79], [225, 79], [304, 79], [383, 79], [462, 79], [541, 79]], function (y0, h) { var m = y0 + h / 2; return bloc('fe-nu', 'mrangee', { top: y0, height: h }) + os('', 29, m - 22, 44, 44, 8) + os('', 85, m - 19, 130, 12, 4) + os('', 85, m + 6, 190, 11, 4) + '<i style="' + px({ right: 29, top: m - 23, width: 46, height: 46, 'border-radius': 6 }) + '"></i>'; });
+  };
+  // Favoris : ce qui suit dépend de l'extension (branchée ou pas) — le fond gris seulement, aucun bouton promis.
+  F.favoris = function () { return alertes + os('', 16, 68, 200, 26, 8) + os('', 16, 120, 125, 12, 4) + bloc('fe-c', '', { top: 144, height: 51 }) + os('', 16, 216, 136, 12, 4) + bloc('fe-c', '', { top: 240, height: 51 }); };
+  return function (tab, site) { try { return Object.prototype.hasOwnProperty.call(F, tab) ? '<div class="fe">' + F[tab](site || '') + '</div>' : ''; } catch (e) { return ''; } };
+}
+
+// La langue de l'app et la lecture de l'appareil (copiées telles quelles en tête du fichier servi) : `corps` et `formes` s'en servent.
+function langueDepart() {
+  /* global TEXTES */
   var ls = null; try { ls = window.localStorage; } catch (e) { ls = null; }
   var lire = function (k) { try { return ls ? ls.getItem(k) : null; } catch (e) { return null; } };
   var ok = { fr: 1, en: 1, es: 1, it: 1, de: 1 };
@@ -103,9 +186,19 @@ function corps() {
     return 'fr';
   })();
   var D = TEXTES[L] || TEXTES.fr;
-  // Les noms des onglets d'état, aussi pour la forme d'attente de l'APP (src/Squelette.jsx) : le dictionnaire de l'app arrive
-  // après elle (src/i18n/index.js, `fr.js` avec l'app) — elle les prend ici, dans la même langue.
-  try { var et0 = {}; for (var t0 = 0; t0 < ONGLETS_ETAT.length; t0++) et0[ONGLETS_ETAT[t0]] = D[ONGLETS_ETAT[t0]] || TEXTES.fr[ONGLETS_ETAT[t0]]; window.__vrmTextesEtats = et0; } catch (e) {}
+}
+
+// La partie EXÉCUTÉE (copiée telle quelle dans le fichier servi) : aucune dépendance, ES5, rien d'écrit dans le stockage.
+function corps() {
+  /* global TEXTES, ECRANS, TRACES, ORDI, D, L, lire, forme */
+  var h = document.documentElement;
+  if (!h.hasAttribute('data-vrm-boot-forme')) return;
+  var sq = document.querySelector('#vrm-demarrage .vrm-boot-sq');
+  if (!sq) return;
+  var q; try { q = new URLSearchParams(location.search || ''); } catch (e) { return; }
+  // L'écran du lien, ou celui de la reprise (public/demarrage-theme.js le pose avant le premier dessin).
+  var tab = h.getAttribute('data-vrm-boot-ecran') || q.get('tab') || 'journee';
+  var E = ECRANS[tab]; if (!E) return;
   var mm = function (m) { try { return !!(window.matchMedia && window.matchMedia(m).matches); } catch (e) { return false; } };
   var svg = function (nom, t, trait) { return '<svg width="' + t + '" height="' + t + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + trait + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + TRACES[nom] + '</svg>'; };
   var tete = document.createElement('div');
@@ -114,24 +207,44 @@ function corps() {
   titre.className = 'bs-t';
   titre.textContent = D[E.k] || TEXTES.fr[E.k];
   if (mm('(max-width: 759px)')) {
-    // Les noms des onglets d'état (Ventes, Achats, Annonces) : leur texte, dans la langue de l'app.
-    var et = sq.querySelectorAll('[data-bs-texte]');
-    for (var t = 0; t < et.length; t++) { var kt = et[t].getAttribute('data-bs-texte'); et[t].textContent = D[kt] || TEXTES.fr[kt] || ''; }
-    // La rangée reste invisible tant que ses noms ne sont pas écrits (une image peinte avant ce script les montrerait vides, plus
-    // étroites) : elle apparaît d'un coup, à sa largeur.
-    if (et.length) h.setAttribute('data-vrm-boot-etats', '');
-    // (21 déc., niveau Revolut) Ventes : la puce des sites « Tous ⌄ » en tête des statuts, même règle que l'écran (plusieurs comptes
-    // liés sur cet appareil, ou pas encore su ⇒ elle est là ; src/natif/FiltrePlateformes.jsx `fusion`).
-    try { var cl = JSON.parse(localStorage.getItem('vrm_comptes_lies') || 'null'); if (!(cl && cl.uids && cl.uids.length !== undefined) || cl.uids.length > 1) h.setAttribute('data-vrm-boot-tous', ''); } catch (e) { h.setAttribute('data-vrm-boot-tous', ''); }
+    // (26 déc., chargement à sa place) DANS L'ESPACE D'UN SITE, la tête « ‹ … ⋯ » (60 px, src/navigation/espaces.css) est AU-DESSUS du
+    // titre : la dernière tête vue de CET écran sur cet appareil (src/navigation/tetesVues.js) ; jamais vue ⇒ sa place et ses ronds, sans
+    // couleur de site (la coque fait pareil, `attenteEsp`).
+    var esp = null;
+    if (E.e) {
+      esp = '?';
+      try {
+        var sub = h.getAttribute('data-vrm-boot-sub') || '', s0 = sub.split('.')[0];
+        var site0 = /^(vinted|ebay|leboncoin|vestiaire)$/.test(s0) ? s0 : (s0 === 'toutes' && (tab === 'ventes' || tab === 'messages')) || tab === 'ventes' || tab === 'messages' ? 'toutes' : 'vinted';
+        var tv = JSON.parse(lire('vrm_tetes_vues') || 'null'), v0 = tv ? tv[tab === 'favoris' ? 'favoris' : tab + ':' + site0] : null;
+        if (typeof v0 === 'string' && /^(|vinted|ebay|leboncoin|vestiaire)$/.test(v0)) esp = v0;
+      } catch (e) {}
+    }
+    // (26 déc., refonte du téléphone) UNE ligne de 60 px pour les écrans d'un site (src/navigation/espaces.css) : « ‹ », titre, « ? », icônes.
+    var une = !!(E.e && (esp || tab !== 'achats'));
     var html = '';
-    var rond = function (pos, nom) { return '<span class="bs-rond" style="' + pos + '">' + (nom === 'plus' ? svg('points', 34, 1.5) : svg(nom, nom === 'retour' ? 15 : 18, 1.5)) + '</span>'; };
-    if (E.d) html += rond('left:19px', 'retour');
-    for (var j = 0; j < E.b.length; j++) html += rond('right:' + (19 + 48 * (E.b.length - 1 - j)) + 'px', E.b[j]);
+    if (esp) html += '<span class="bs-egauche" data-sq-repere="espretour"><svg width="12" height="20" viewBox="0 0 12 20"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="bs-edroite" data-sq-repere="espplus">' + '<svg width="20" height="20" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>' + '</span><span class="bs-efilet" data-bs-site="' + (esp === '?' ? '' : esp) + '"></span>';
+    var rond = function (pos, nom) { return '<span class="bs-rond" data-sq-repere="rond" style="' + pos + '">' + (une ? svg(nom === 'plus' ? 'points' : nom, nom === 'retour' ? 15 : 20, 1.5) : nom === 'plus' ? svg('points', 34, 1.5) : svg(nom, nom === 'retour' ? 15 : 18, 1.5)) + '</span>'; };
+    if (E.d && !esp) html += rond(une ? 'left:8px' : 'left:19px', 'retour');
+    var ronds = esp ? E.e : E.b;
+    for (var j = 0; j < ronds.length; j++) html += rond('right:' + (une ? (esp ? 52 : 6) + 44 * (ronds.length - 1 - j) : 19 + 48 * (ronds.length - 1 - j)) + 'px', ronds[j]);
     tete.innerHTML = html;
-    titre.style.top = (E.d ? E.d : 21) + 'px';
+    if (une) { titre.style.top = '16px'; titre.style.left = (esp || E.d ? 54 : 16) + 'px'; h.setAttribute('data-vrm-boot-une', ''); } else titre.style.top = (E.d ? E.d : 21) + 'px';
     tete.appendChild(titre);
     sq.appendChild(tete);
+    // Le titre qui ne tient pas à côté de ses ronds se resserre AVANT d'être peint (28 puis 21 px), la règle de la tête vraie
+    // (src/natif/Page.jsx `ajuster`) : « Aujourd’hui » s'écrivait en 34 puis rapetissait à l'arrivée de l'écran.
+    if (!E.d) {
+      var place = (window.innerWidth || 390) - 19 - 48 * ronds.length + 4 - 22 - (E.a ? 44 : 0);
+      if (titre.offsetWidth > place) { titre.style.fontSize = '28px'; titre.style.letterSpacing = '-.6px'; if (titre.offsetWidth > place) { titre.style.fontSize = '21px'; titre.style.letterSpacing = '-.4px'; } }
+    }
+    titre.innerHTML = '<span data-sq-repere="titre">' + titre.innerHTML + '</span>';
+    if (E.a) { titre.innerHTML += '<svg class="bs-aide" data-sq-repere="aide" width="20" height="20" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.4 8.6a2.7 2.7 0 0 1 5.2.9c0 1.8-2.6 2.1-2.6 3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="11" cy="15.7" r="1.05" fill="currentColor"/></svg>'; }
     h.setAttribute('data-vrm-boot-entete', E.d ? 'd' : 'o');
+    if (esp) h.setAttribute('data-vrm-boot-espace', esp === '?' ? 'attente' : esp);
+    // La forme de l'écran (`formes`, la même que le squelette de l'app) à la place de la liste générique.
+    var fe = E.e ? forme(tab, esp === '?' ? 'vinted' : esp) : '', boite = fe && sq.querySelector('.bs-corps');
+    if (boite) { var fb = document.createElement('div'); fb.className = 'bs-fe'; fb.innerHTML = fe; boite.appendChild(fb); h.setAttribute('data-vrm-boot-fe', ''); }
     // La barre d'onglets (24 déc., navigation « comme Boursorama ») : SÛRE seulement d'après la copie que l'app a notée, et pour SES
     // barres du téléphone d'aujourd'hui (`vrm_barres`.tel, src/navigation/espaces.js `CLE_BARRES` ; la même lecture que
     // src/barreDessin.js `signatureBarres`). Sans copie juste : grise (« pas su ») — la barre par défaut dépend des sites prouvés.
@@ -142,7 +255,7 @@ function corps() {
     // langue, de 2 à 6 onglets, chaque libellé un texte ; le traceIcone de chaque icône relu par une liste blanche (balises et
     // attributs de dessin, valeurs sans guillemet ni parenthèse ni deux-points), jamais injecté tel quel — sinon l'icône reste grise.
     var vue = null;
-    try { var dv = JSON.parse(lire('vrm_barre_dessin') || 'null'); if (dv && dv.v === 2 && dv.L === L && sigBarres && dv.b === sigBarres && Array.isArray(dv.cases) && dv.cases.length >= 2 && dv.cases.length <= 6) { vue = dv.cases; for (var q0 = 0; q0 < vue.length; q0++) { var c0 = vue[q0]; if (!c0 || typeof c0.l !== 'string' || !c0.l || c0.l.length > 40) { vue = null; break; } } } } catch (e) { vue = null; }
+    try { var dv = JSON.parse(lire('vrm_barre_dessin' + (esp && esp !== '?' ? ':' + esp : '')) || 'null'); if (esp !== '?' && dv && dv.v === 2 && dv.L === L && sigBarres && dv.b === sigBarres && Array.isArray(dv.cases) && dv.cases.length >= 2 && dv.cases.length <= 6) { vue = dv.cases; for (var q0 = 0; q0 < vue.length; q0++) { var c0 = vue[q0]; if (!c0 || typeof c0.l !== 'string' || !c0.l || c0.l.length > 40) { vue = null; break; } } } } catch (e) { vue = null; }
     var sur = function (v) { return typeof v === 'string' && v.length <= 2000 && /^[-#0-9a-zA-Z .,%]*$/.test(v); };
     var traceIcone = function (c) {
       var ATT = { viewBox: 1, fill: 1, stroke: 1, 'stroke-width': 1, 'stroke-linecap': 1, 'stroke-linejoin': 1, 'fill-rule': 1, 'clip-rule': 1 };
@@ -178,7 +291,7 @@ function corps() {
           var dessin = traceIcone(vue[v1]);
           cases[v1].innerHTML = (dessin || '<i></i>') + '<em></em>';
           cases[v1].lastChild.textContent = vue[v1].l;
-          if (vue[v1].t && vue[v1].t === tab) cases[v1].setAttribute('data-bs-actif', '');
+          if (vue[v1].t && (vue[v1].t === tab || (tab === 'ventes' && vue[v1].t === 'commandes'))) cases[v1].setAttribute('data-bs-actif', '');
         }
         h.setAttribute('data-vrm-boot-barre', 'vue');
       }
@@ -198,7 +311,8 @@ function corps() {
 function fabriquer(D) {
   const textes = {};
   for (const l of LANGUES) { textes[l] = {}; for (const k of cles()) textes[l][k] = D[l][k]; }
-  const src = corps.toString().replace(/^function corps\(\) \{\n/, '').replace(/\n\}$/, '').replace(/^ {2}\/\* global[^\n]*\n/, '');
+  const nu = (f) => f.toString().replace(/^function \w+\([^)]*\) \{\n/, '').replace(/\n\}$/, '').replace(/^ {2}\/\* global[^\n]*\n/, '').split('\n').filter((x) => !/^\s*\/\//.test(x)).join('\n');   // les commentaires restent ici, pas dans ce que le téléphone télécharge
+  const src = nu(corps);
   return `// public/demarrage-titres.js — FABRIQUÉ par scripts/audit-demarrage-titres.cjs --ecrire : NE PAS MODIFIER À LA MAIN.
 // (17 déc., Julien : « Pourquoi tu mets pas les choses qui sont là d'office ? ») La forme d'attente (index.html \`.vrm-boot-sq\`)
 // reçoit, avant le premier dessin, le VRAI titre de l'écran du lien, ses ronds et la barre d'onglets du téléphone (quand elle
@@ -208,7 +322,12 @@ function fabriquer(D) {
   var ECRANS = ${JSON.stringify(ECRANS)};
   var TRACES = ${JSON.stringify(TRACES)};
   var ORDI = ${JSON.stringify(ORDI)};
-  var ONGLETS_ETAT = ${JSON.stringify(ONGLETS_ETAT)};
+${nu(langueDepart)}
+  // La forme des écrans d'un site : posée ci-dessous avant l'app, puis lue par le squelette de l'app (src/Squelette.jsx).
+  var forme = (function () {
+${nu(formes)}
+  })();
+  try { window.__vrmFormeEcran = forme; } catch (e) {}
   var poser = function () {
 ${src}
   };
@@ -239,18 +358,18 @@ ${src}
 }
 
 // ── Bac à sable : un faux document qui suffit au script ──
-function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, nav = ['fr-FR'], tard = false } = {}) {
-  const attrs = forme ? { 'data-vrm-boot-forme': forme } : {};
+function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, nav = ['fr-FR'], tard = false, poses = {} } = {}) {
+  const attrs = forme ? { 'data-vrm-boot-forme': forme, ...poses } : {};
   const fait = (tag) => ({ tag, style: {}, attrs: {}, enfants: [], className: '', _html: '', textContent: '', setAttribute(k, v) { this.attrs[k] = String(v); }, appendChild(e) { this.enfants.push(e); return e; }, get lastChild() { return this._dernier; }, set innerHTML(v) { this._html = v; this._dernier = { textContent: '' }; }, get innerHTML() { return this._html; } });
   let cases = [0, 1, 2, 3, 4].map(() => fait('span'));
   const barre = { style: {}, removeChild: (e) => { cases = cases.filter((c) => c !== e); }, appendChild: (e) => { cases.push(e); return e; } };
-  const textes = ['vq.cours', 'vq.terminees', 'a3.retoursCourt', 'v4a.brouillons'].map((k) => { const e = fait('em'); e.cle = k; e.getAttribute = () => k; return e; });
-  const sq = fait('div'); sq.querySelectorAll = (s) => (s === '.bs-onglets > span' ? cases : s === '[data-bs-texte]' ? textes : []);
-  sq.querySelector = (s) => (s === '.bs-onglets' ? barre : null);
+  const corpsSq = fait('div');
+  const sq = fait('div'); sq.querySelectorAll = (s) => (s === '.bs-onglets > span' ? cases : []);
+  sq.querySelector = (s) => (s === '.bs-onglets' ? barre : s === '.bs-corps' ? corpsSq : null);
   const store = { ...ls };
   const stockage = { getItem: (k) => (k in store ? store[k] : null), key: (i) => Object.keys(store)[i] || null, get length() { return Object.keys(store).length; } };
   const doc = {
-    documentElement: { hasAttribute: (k) => k in attrs, setAttribute: (k, v) => { attrs[k] = String(v); }, clientWidth: largeur },
+    documentElement: { hasAttribute: (k) => k in attrs, getAttribute: (k) => (k in attrs ? attrs[k] : null), setAttribute: (k, v) => { attrs[k] = String(v); }, clientWidth: largeur },
     querySelector: (s) => (!ecrite ? null : s === '#vrm-demarrage .vrm-boot-sq' ? sq : s === '#vrm-demarrage .bs-onglets' ? {} : null),
     createElement: fait,
     addEventListener: () => {},
@@ -264,9 +383,8 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
   if (tard) { ecrite = true; for (const f of obs.slice()) f([]); }
   const tete = sq.enfants[0] || null;
   const titre = tete ? tete.enfants.find((e) => e.className === 'bs-t') : null;
-  const etats = textes.map((e) => e.textContent);
-  const pourApp = win.__vrmTextesEtats || null;
-  return { attendAvant, avantForme, pourApp, etats, attrs, tete, titre: titre ? titre.textContent : null, top: titre ? titre.style.top : null, left: titre ? titre.style.left : null, ronds: tete ? (tete._html.match(/class="bs-rond"/g) || []).length : 0, cases: cases.map((c) => ({ txt: c._dernier ? c._dernier.textContent : '', html: c._html, actif: 'data-bs-actif' in c.attrs })), colonnes: barre.style.gridTemplateColumns || '' };
+  const forme0 = corpsSq.enfants[0] ? corpsSq.enfants[0]._html : '';
+  return { attendAvant, avantForme, formeEcran: win.__vrmFormeEcran || null, formeHtml: forme0, tete0: tete ? tete._html : '', attrs, tete, titre: titre ? titre.textContent : null, top: titre ? titre.style.top : null, left: titre ? titre.style.left : null, ronds: tete ? (tete._html.match(/class="bs-rond"/g) || []).length : 0, cases: cases.map((c) => ({ txt: c._dernier ? c._dernier.textContent : '', html: c._html, actif: 'data-bs-actif' in c.attrs })), colonnes: barre.style.gridTemplateColumns || '' };
 }
 
 (async () => {
@@ -283,8 +401,10 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
   const code = servi || attendu;
   const session = { vrm_session: '{"x":1}' };
   const v = executer(code, { ls: session, search: '?tab=ventes' });
-  dit(v.titre === D.fr['nav.ventes'] && v.ronds === 3 && v.attrs['data-vrm-boot-entete'] === 'o' && !('data-vrm-boot-barre' in v.attrs) && v.cases.length === 5 && v.cases.every((c) => !c.txt && !c.actif),
-    'E3 ?tab=ventes ⇒ « Ventes », 3 ronds ; rien de noté ⇒ la barre grise (aucun libellé inventé, aucun onglet allumé)', v);
+  const n1 = { ...session, vrm_tetes_vues: JSON.stringify({ 'ventes:toutes': '', 'annonces:vinted': '', 'achats:vinted': '', 'messages:toutes': '' }) };   // la dernière fois, ces écrans n'avaient pas de tête d'espace
+  const v1 = executer(code, { ls: n1, search: '?tab=ventes' });
+  dit(v1.titre === D.fr['nav.ventes'] && v1.ronds === 3 && !/bs-egauche/.test(v1.tete0) && v.titre === D.fr['nav.ventes'] && v.ronds === 1 && /bs-egauche/.test(v.tete0) && v.attrs['data-vrm-boot-espace'] === 'attente' && v.attrs['data-vrm-boot-entete'] === 'o' && !('data-vrm-boot-barre' in v.attrs) && v.cases.length === 5 && v.cases.every((c) => !c.txt && !c.actif),
+    'E3 ?tab=ventes ⇒ « Ventes » ; au niveau 1, 3 ronds ; jamais vu, la place de la tête d’espace et 1 rond ; rien de noté ⇒ la barre grise (aucun libellé inventé, aucun onglet allumé)', v);
   const rien = executer(code, { ls: session, search: '?tab=ventes', forme: null });
   dit(!rien.tete && !('data-vrm-boot-entete' in rien.attrs), 'E4 sans forme posée ⇒ rien n’est écrit', rien.attrs);
   const de = executer(code, { ls: { ...session, vrm_langue: '"de"' }, search: '?tab=ventes' });
@@ -324,31 +444,55 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
     'E6 la copie notée ne vaut que sous SES barres d’aujourd’hui (`vrm_barres`) : changées, rétablies, illisibles ou copie d’avant ⇒ grise ; l’ancien choix n’est plus lu ; même lecture que l’app',
     { ...Object.fromEntries(Object.entries(e6).map(([k, r]) => [k, r.attrs['data-vrm-boot-barre'] === undefined ? 'grise' : r.cases.map((c) => c.txt + (c.actif ? '*' : '')).join('|')])), parite });
   const reg = executer(code, { ls: session, search: '?tab=settings' });
-  const msg = executer(code, { ls: session, search: '?tab=messages' });
-  dit(!reg.tete && msg.titre === D.fr['nav.messages'] && msg.attrs['data-vrm-boot-entete'] === 'd' && msg.top === '70px' && msg.ronds === 3 && !msg.cases.some((c) => c.actif),
-    'E7 écran sans forme ⇒ rien ; Messages ⇒ le titre sous la barre, retour + 2 ronds, aucun onglet allumé', { reg: !!reg.tete, msg });
+  const msg = executer(code, { ls: n1, search: '?tab=messages' });
+  dit(!reg.tete && msg.titre === D.fr['nav.messages'] && msg.attrs['data-vrm-boot-entete'] === 'd' && msg.top === '16px' && 'data-vrm-boot-une' in msg.attrs && msg.ronds === 3 && !msg.cases.some((c) => c.actif),
+    'E7 écran sans forme ⇒ rien ; Messages ⇒ le titre sur la ligne de la barre (une seule ligne, refonte du téléphone), retour + 2 ronds, aucun onglet allumé', { reg: !!reg.tete, msg });
   const ordi = executer(code, { ls: session, search: '?tab=achats', largeur: 1512 });
   const places = [['achats', 1280, '322px'], ['journee', 1512, '328px'], ['journee', 1100, '296px'], ['ventes', 1512, '288px'], ['messages', 1280, '272px'], ['garage', 1100, '272px']].map(([t, w, x]) => { const r = executer(code, { ls: session, search: '?tab=' + t, largeur: w }); return { t, w, x, vu: r.left }; }).filter((r) => r.vu !== r.x);
   const mail = executer(code, { ls: session, search: '?tab=emails', largeur: 1512 });
   dit(ordi.titre === D.fr['nav.achats'] && ordi.left === '438px' && ordi.top === '23.5px' && !('data-vrm-boot-barre' in ordi.attrs) && !places.length && !mail.tete,
     'E7b ordinateur ⇒ le titre à sa place mesurée (1100, 1280, 1512) ; E-mails non posé', { ordi, places, mail: !!mail.tete });
-  const attenduEt = (L) => ['vq.cours', 'vq.terminees', 'a3.retoursCourt', 'v4a.brouillons'].map((k) => D[L][k]).join('|');
-  dit('data-vrm-boot-etats' in v.attrs && !('data-vrm-boot-etats' in ordi.attrs) && v.etats.join('|') === attenduEt('fr') && de.etats.join('|') === attenduEt('de') && !ordi.etats.some(Boolean) && de.pourApp && de.pourApp['vq.cours'] === D.de['vq.cours'] && Object.keys(de.pourApp).length === 12,   // (21 déc.) + « Tous » (puce des sites de Ventes)
-    'E9 les noms des onglets d’état sont écrits dans la langue de l’app (téléphone) ; leurs nombres restent gris', { fr: v.etats, de: de.etats });
+  // E9 · (26 déc., chargement à sa place) LA FORME DES ÉCRANS D'UN SITE : leurs boutons et leurs onglets, écrits dans la langue de l'app,
+  //      au téléphone seulement ; la même fonction pour l'app (`window.__vrmFormeEcran`) ; aucun chiffre ; un souvenir abîmé ne casse rien.
+  const sansBalise = (h) => String(h).replace(/<[^>]*>/g, '|');
+  const NOMS = { ventes: ['vq.cours', 'vq.terminees', 'vq.annulees', 'vq.retours', 'vq.toutes', 'v4.imprimer'], annonces: ['v4a.chercher', 'ea.nouveau', 'egalite.etat.enligne', 'v4a.brouillons', 'v4a.toutes', 'v4a.tri.recent'],
+    achats: ['a3.o.retirer', 'a3.o.route', 'a3.o.confirmer', 'a3.o.termines', 'a3.annules', 'av3.filtres', 'v4.chercher'], messages: ['verre2.msg.toutes', 'verre2.msg.aRepondre', 'verre2.msg.offres', 'verre2.msg.nonLues'] };
+  const e9 = [];
+  for (const [t, ks] of Object.entries(NOMS)) for (const L of ['fr', 'de']) {
+    const r = executer(code, { ls: { ...session, vrm_langue: JSON.stringify(L) }, search: '?tab=' + t }), x = sansBalise(r.formeHtml);
+    for (const k of ks) if (!x.includes('|' + D[L][k] + '|')) e9.push(t + ':' + L + ':' + k);
+    if (/\d/.test(x)) e9.push(t + ' : un chiffre écrit');
+    if (r.formeHtml !== '' && r.formeEcran(t, 'vinted') !== r.formeHtml) e9.push(t + ' : l’app ne dessine pas la même');
+  }
+  const abime = executer(code, { ls: { ...session, vrm_formes_vues: '{"ventes":{"r":[["x",9]],"l":"<b>"}}', vrm_annonces_pilules_ch: '[]', vrm_tetes_vues: '{"ventes:toutes":"<i>"}' }, search: '?tab=ventes' });
+  dit(!e9.length && !ordi.formeHtml && abime.attrs['data-vrm-boot-espace'] === 'attente' && abime.formeHtml && !/<b>"|NaN|<i>"/.test(abime.formeHtml), 'E9 la forme des écrans d’un site : les vrais noms dans la langue de l’app (téléphone), aucun chiffre, la même pour l’app ; un souvenir abîmé ⇒ le défaut', { e9, abime: abime.attrs });
+  // E9b · la tête de l'espace : la même clé que la coque (src/navigation/tetesVues.js), le site de la reprise compris.
+  const { cleTete } = await import(path.join(R, 'src/navigation/tetesVues.js'));
+  const e9b = [];
+  for (const [t, sub] of [['annonces', ''], ['annonces', 'ebay'], ['achats', ''], ['ventes', ''], ['ventes', 'toutes'], ['ventes', 'vinted'], ['ventes', 'ebay.offres'], ['messages', ''], ['messages', 'vinted'], ['messages', 'toutes']])
+    for (const site of ['vinted', 'ebay', '']) {
+      const r = executer(code, { ls: { ...session, vrm_tetes_vues: JSON.stringify({ [cleTete(t, sub || 'ventes')]: site }) }, search: '', poses: { 'data-vrm-boot-ecran': t, ...(sub ? { 'data-vrm-boot-sub': sub } : {}) } });
+      if ((r.attrs['data-vrm-boot-espace'] || '') !== site || /bs-egauche/.test(r.tete0) !== !!site) e9b.push([t, sub, site, r.attrs['data-vrm-boot-espace']]);
+    }
+  dit(!e9b.length, 'E9b la tête « ‹ … ⋯ » : celle de la dernière fois, par la même clé que la coque', e9b);
   // E10 · SA barre dessinée la dernière fois (src/barreDessin.js `vrm_barre_dessin`) : redessinée dès la première image ; une icône
   //       hors liste blanche reste grise (son libellé écrit) ; une autre langue ou rien de noté ⇒ la règle d'avant.
   const icone = (d) => ({ a: { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.5' }, s: '<path d="' + d + '"></path><circle cx="8" cy="21" r="1"></circle>' });
   const julien = { v: 2, L: 'fr', b: 'null', cases: [
     { l: 'Aujourd’hui', t: 'journee', ...icone('M12 2v8') }, { l: 'Annonces', t: 'annonces', ...icone('M3 6h18') }, { l: 'Ventes', t: 'ventes', ...icone('M6 2 3 6v14') },
     { l: 'Vinted', t: 'espace_vinted', a: { viewBox: '0 0 24 24' }, s: '<path d="M1 1" onload="alert(1)"></path>' }, { l: 'Plus', t: '', a: { viewBox: '0 0 24 24' }, s: '<script>alert(1)</script>' }] };
-  const vu = executer(code, { ls: { ...session, vrm_barre_dessin: JSON.stringify(julien) }, search: '?tab=ventes', tard: true });
-  const sansCopie = executer(code, { ls: { ...session }, search: '?tab=ventes' });
-  const autreL = executer(code, { ls: { ...session, vrm_langue: '"de"', vrm_barre_dessin: JSON.stringify(julien) }, search: '?tab=ventes' });
-  const quatre = executer(code, { ls: { ...session, vrm_barre_dessin: JSON.stringify({ ...julien, cases: julien.cases.slice(0, 4) }) }, search: '?tab=annonces' });
+  const vu = executer(code, { ls: { ...n1, vrm_barre_dessin: JSON.stringify(julien) }, search: '?tab=ventes', tard: true });
+  const sansCopie = executer(code, { ls: { ...n1 }, search: '?tab=ventes' });
+  const autreL = executer(code, { ls: { ...n1, vrm_langue: '"de"', vrm_barre_dessin: JSON.stringify(julien) }, search: '?tab=ventes' });
+  const quatre = executer(code, { ls: { ...n1, vrm_barre_dessin: JSON.stringify({ ...julien, cases: julien.cases.slice(0, 4) }) }, search: '?tab=annonces' });
+  // (26 déc.) dans l'espace d'un site, SA barre (sa propre copie), jamais celle du niveau 1
+  const enEsp = executer(code, { ls: { ...session, vrm_tetes_vues: '{"ventes:toutes":"vinted"}', vrm_barre_dessin: JSON.stringify(julien), 'vrm_barre_dessin:vinted': JSON.stringify({ ...julien, cases: julien.cases.slice(1, 4) }) }, search: '?tab=ventes' });
+  const enEspSans = executer(code, { ls: { ...session, vrm_tetes_vues: '{"ventes:toutes":"vinted"}', vrm_barre_dessin: JSON.stringify(julien) }, search: '?tab=ventes' });
   const toutHtml = vu.cases.map((c) => c.html).join('');
   dit(vu.attrs['data-vrm-boot-barre'] === 'vue' && vu.cases.map((c) => c.txt).join('|') === julien.cases.map((c) => c.l).join('|') && vu.cases.findIndex((c) => c.actif) === 2 && vu.cases.filter((c) => c.actif).length === 1
     && /<svg[^>]*viewBox="0 0 24 24"[^>]*><path d="M6 2 3 6v14"><\/path><circle cx="8" cy="21" r="1"><\/circle><\/svg>/.test(vu.cases[2].html)
     && !/onload|script|alert/i.test(toutHtml) && vu.cases[3].html.startsWith('<i>') && vu.cases[4].html.startsWith('<i>')
+    && enEsp.cases.map((c) => c.txt).join('|') === 'Annonces|Ventes|Vinted' && enEsp.cases[1].actif && !('data-vrm-boot-barre' in enEspSans.attrs)
     && !('data-vrm-boot-barre' in sansCopie.attrs) && !('data-vrm-boot-barre' in autreL.attrs)
     && quatre.cases.length === 4 && quatre.colonnes === 'repeat(4,1fr)' && quatre.cases.findIndex((c) => c.actif) === 1,
     'E10 SA barre notée sur l’appareil ⇒ redessinée dès la première image (libellés, onglet allumé, tracés relus par liste blanche) ; sans copie ou autre langue ⇒ grise', { vu: vu.cases.map((c) => c.txt + (c.actif ? '*' : '')), html: toutHtml.slice(0, 300), sansCopie: sansCopie.attrs['data-vrm-boot-barre'], autreL: autreL.attrs['data-vrm-boot-barre'], quatre: { n: quatre.cases.length, col: quatre.colonnes } });
@@ -356,7 +500,7 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
   const iTh = html.indexOf('src="/demarrage-theme.js"'), iT = html.indexOf('src="/demarrage-titres.js"'), iBody = html.indexOf('<body'), iSq = html.indexOf('data-boot-squelette');
   const tard = executer(code, { ls: session, search: '?tab=ventes', tard: true });
   const cache = /html\[data-vrm-boot-attend\]:not\(\[data-vrm-boot-pose\]\) #vrm-demarrage \.vrm-boot-sq\s*\{\s*visibility:\s*hidden/.test(html);
-  dit(iTh > 0 && iT > iTh && iT < iBody && iBody < iSq && tard.avantForme === 0 && tard.titre === D.fr['nav.ventes'] && 'data-vrm-boot-etats' in tard.attrs
+  dit(iTh > 0 && iT > iTh && iT < iBody && iBody < iSq && tard.avantForme === 0 && tard.titre === D.fr['nav.ventes'] && tard.formeHtml
     && tard.attendAvant && 'data-vrm-boot-pose' in tard.attrs && cache && !('data-vrm-boot-attend' in rien.attrs)
     && !/getItem\('vrm_session'\)\s*\)\s*\./.test(code) && !/JSON\.parse\(lire\('vrm_session'/.test(code),
     'E8 index.html charge le script dans <head>, après le thème : la forme est posée dès que l’analyseur l’écrit (jamais peinte sans son titre) ; la session n’est jamais lue', { iTh, iT, iBody, iSq, cache, tard: { avant: tard.avantForme, attend: tard.attendAvant, titre: tard.titre } });

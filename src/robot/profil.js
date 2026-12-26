@@ -64,6 +64,7 @@ export function profilVendeur(faits = {}, maintenant = Date.now()) {
     telephone: !!f.telephone, orion: f.telephone ? (f.orion === true ? true : undefined) : undefined,
     anciennete, sansPrixAchat,
     plateformes: Array.isArray(f.plateformes) ? f.plateformes : null,
+    fermes: Array.isArray(f.fermes) ? f.fermes : [],   // (26 déc.) les sites « Bientôt » pour ce vendeur : jamais proposés
     langue: ['fr', 'en', 'es', 'it', 'de'].includes(f.langue) ? f.langue : 'fr',
     usage: f.usage && typeof f.usage === 'object' ? f.usage : {},
   };

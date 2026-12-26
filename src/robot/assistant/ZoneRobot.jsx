@@ -28,6 +28,8 @@ import { saisonDe } from '../conseils/saison.js';
 import { partentTropVite, hausseProchaines } from '../conseils/prixBas.js';
 import { ventesPourRobot } from '../conseils/ventesRobot.js';
 import { jourParis } from '../../dateParis.js';
+import { ditsDuJour, noterSujet, ventesFraichesSauf } from '../parole.js';
+import { comptesARelireDe } from '../../aTrancher.js';
 import '../../mentor/conseiller.css';
 import '../robot.css';
 
@@ -59,7 +61,7 @@ function useVentesRobot(actif) {
         if (extras && extras.txn && extras.items) for (const r of releve.l) { const t = Array.isArray(r) && r[0] === 'Vinted' ? extras.txn[String(r[2])] : null; const it = t && t.item ? String(t.item) : ''; if (it && !(extras.items[it] && extras.items[it].cat)) ids.push(it); }
         const fiches = ids.length ? await lireCategoriesFiches(ids.sort()).catch(() => null) : {};
         const famDe = fabriqueFamDe({ extras, fiches, table, main });
-        if (!mort) setV(ventesPourRobot({ releve: releve.l, extras, famDe, enLigneDe: (x) => dateMiseEnLigneMs(x, extras && extras.dates) }));
+        if (!mort) setV(ventesPourRobot({ releve: releve.l, extras, famDe, fiches: lireLocal('vinted_annonce_numeros'), enLigneDe: (x) => dateMiseEnLigneMs(x, extras && extras.dates) }));
       } catch (_) { if (!mort) setV(null); }
     })();
     return () => { mort = true; };
@@ -69,6 +71,7 @@ function useVentesRobot(actif) {
 
 // LE CONSEIL DU JOUR (ou rien). `pret` : toutes les lectures ont rendu (même « pas su »).
 export function useConseilJour() {
+  const live = React.useContext(LiveStatsCarte);   // l'âge des ventes de chaque compte (la règle de la puce de Colis)
   const memoire = useMemoireJour();
   const t = Date.now();
   const j = jourParis(t);
@@ -81,19 +84,20 @@ export function useConseilJour() {
     const g = memoGuide();
     const autre = !!g && g.jour && g.jour.j === j && Number(g.jour.n) >= 1;
     const donnees = {
+      ventesFraiches: ventesFraichesSauf(comptesARelireDe(live)),
       colis: lireLocal('vrm_colis_aposter'), republier: lireLocal('vrm_republier_proposees'), stock: lireLocal('vrm_stats_stock'),
       saison: ventes ? saisonDe(ventes, t) : null, prixBas: ventes ? partentTropVite(ventes, t) : null,
     };
-    const { conseil, memoire: m2 } = choisirConseil({ donnees, memoire, maintenant: t, lundi, autreDitAujourdhui: autre });
+    const { conseil, memoire: m2 } = choisirConseil({ donnees, memoire, maintenant: t, lundi, autreDitAujourdhui: autre, dejaDits: ditsDuJour(g, t).sujets });
     return { conseil, m2, pret: true };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [memoire, ventes, dejaChoisi, lundi, j]);
+  }, [memoire, ventes, dejaChoisi, lundi, j, live]);
   // Le conseil choisi aujourd'hui est écrit (une fois) : le même sur chaque appareil, et le robot qui guide le sait
   // (« un conseil par jour » au total : il compte le nôtre).
   React.useEffect(() => {
     if (!r.m2 || !memoire || (memoire.jour && memoire.jour.j === r.m2.jour.j)) return;
     poserMemoireJour(r.m2);
-    if (r.conseil) { try { const g = memoGuide(); const jr = g.jour && g.jour.j === j ? g.jour : { j, n: 0, na: 0 }; poserGuide({ ...g, jour: { ...jr, n: (Number(jr.n) || 0) + 1 } }, true); } catch (_) {} }
+    if (r.conseil) { try { const g = memoGuide(); const jr = g.jour && g.jour.j === j ? g.jour : { j, n: 0, na: 0 }; poserGuide(noterSujet({ ...g, jour: { ...jr, n: (Number(jr.n) || 0) + 1 } }, r.conseil.id, Date.now()), true); } catch (_) {} }
   }, [r.m2, memoire, r.conseil, j]);
   return { conseil: r.conseil, pret: r.pret, memoire };
 }

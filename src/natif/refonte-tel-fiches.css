@@ -1,0 +1,105 @@
+/* ── src/natif/refonte-tel-fiches.css — LES FICHES AU TÉLÉPHONE (26 déc. 2026), suite de refonte-tel.css ─────────────────────────────
+   La fiche d'un article (Fiche.jsx), la fiche d'une vente (Ventes.jsx) et les feuilles d'Annonces : la photo carrée d'un bord à l'autre,
+   le titre et la case N° sur une ligne, des cadres à filet, l'action au pouce. Mêmes champs, mêmes gestes, mêmes nombres. */
+@layer vrm-ordi {
+@media (max-width: 767px) {
+  :is(.n-v4f, .n-vn-v4-poussee) { background: var(--ro-page) !important; }
+  .n-v4f > .n-barre-titre { height: calc(env(safe-area-inset-top, 0px) + 60px) !important; padding: calc(env(safe-area-inset-top, 0px) + 8px) 8px 8px !important; box-sizing: border-box !important; background: var(--ro-page) !important; }
+  :is(.n-v4f > .n-barre-titre, .n-vn-v4-haut) :is(.n-barre-retour, .n-bouton-icone-seule) { width: 44px !important; height: 44px !important; border: 0 !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; }
+  :is(.n-v4f > .n-barre-titre, .n-vn-v4-haut) :is(.n-barre-retour, .n-bouton-icone-seule)::before { content: none !important; display: none !important; }
+  .n-vn-v4-haut { margin: 0 !important; padding: 8px !important; }
+  .n-v4f .n-v4f-corps { padding: 0 !important; }
+  /* La photo : carrée, d'un bord à l'autre. */
+  .n-v4f .gp, .n-v4f .gp-cadre, .n-v4f .gp-bande, .n-v4f .gp-photo { margin: 0 !important; width: 100% !important; border-radius: 0 !important; }
+  .n-v4f .gp { height: auto !important; }
+  .n-v4f .gp-cadre { height: auto !important; aspect-ratio: 1 / 1 !important; max-height: 44svh !important; background: var(--ro-1) !important; box-shadow: none !important; }
+  .n-v4f .gp { border-bottom: 1px solid var(--ro-filet-2) !important; }
+  .n-v4f .n-v4f-passu { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .n-v4f .gp-bande { height: 100% !important; }
+  .n-v4f .gp-photo { height: 100% !important; }
+  .n-v4f .gp :is(.n-v4-vig, .n-v4-vig > img) { width: 100% !important; height: 100% !important; border-radius: 0 !important; object-fit: contain !important; }
+  .n-v4f .gp .gp-compteur { border-radius: 6px !important; }
+  .n-v4f .n-v4f-tete { display: flex !important; align-items: center !important; gap: 12px !important; margin: 0 !important; padding: 16px 16px 0 !important; }
+  .n-v4f .n-v4f-tete-t { flex: 1 1 0 !important; min-width: 0 !important; }
+  .n-v4f .n-v4f-titre { margin: 0 !important; font: 700 22px/28px var(--n-police) !important; letter-spacing: -.02em !important; color: var(--ro-t) !important; }
+  .n-v4f .n-v4f-sous { margin: 2px 0 0 !important; font: 400 14px/20px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .n-v4f .n-v4f-plaque .n-plaque { height: 48px !important; min-width: 56px !important; padding: 0 12px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: var(--ro-1) !important; box-shadow: none !important; }
+  .n-v4f .n-v4f-plaque .n-plaque-numero { font: 700 22px/46px var(--n-police) !important; font-variant-numeric: tabular-nums !important; }
+  .n-v4f .n-v4-duo { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; margin: 16px 16px 0 !important; padding: 0 !important; width: auto !important; }
+  .n-v4f .n-v4-case { height: auto !important; min-height: 72px !important; padding: 12px 14px !important; border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; background: var(--ro-1) !important; box-shadow: none !important; display: flex !important; flex-direction: column-reverse !important; align-items: flex-start !important; justify-content: center !important; gap: 2px !important; }
+  .n-v4f .n-v4-case .n-v4-case-v, .n-v4f .n-v4-case .n-v4-case-v * { font: 700 20px/26px var(--n-police) !important; height: auto !important; color: var(--ro-t) !important; }
+  .n-v4f .n-v4-case .n-v4-case-l { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; padding: 0 !important; }
+  .n-v4f .n-v4-case .n-v4-case-l::before { content: none !important; display: none !important; }
+  /* Les listes : un cadre à filet, des rangées de 52. */
+  .n-v4f .n-v4a-g, .n-vn-v4-fiche .n-v3-liste, .n-v4a-feuille .n-v4a-g { margin: 12px 16px 0 !important; width: auto !important; padding: 0 14px !important; border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; background: var(--ro-1) !important; box-shadow: none !important; box-sizing: border-box !important; overflow: hidden !important; }
+  .n-v4f .n-v4a-r, .n-v4a-feuille .n-v4a-r { min-height: 52px !important; height: auto !important; border-radius: 0 !important; }
+  :is(.n-v4f, .n-v4a-feuille) .n-v4a-r .n-v4a-t, :is(.n-v4f, .n-v4a-feuille) .n-v4a-r .n-v4a-t > span > span { font: 500 15px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .n-v4f .n-v4a-r small { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .n-v4f .n-v4a-r .n-v4-av, .n-v4f .n-v4a-r .n-v4-av > img, .n-v4f .n-v4a-site { border-radius: 6px !important; }
+  .n-v4f .n-v4f-pouce { border-top: 0 !important; padding: 0 !important; }
+  .n-v4f .n-v4f-pouce-plein { height: 48px !important; border-radius: 8px !important; }
+  .n-v4f .n-v4f-pouce-plus { width: 48px !important; height: 48px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
+  .n-v4f .n-v4f-pouce-plus::before { content: none !important; display: none !important; }
+
+  /* La fiche d'une vente. */
+  .n-vn-v4-fiche .n-vn-v4-carte { margin-top: 4px !important; padding: 12px !important; }
+  .n-vn-v4-fiche .n-vn-v4-carte :is(.n-v3-ligne, .n-v3-ligne-corps) { padding: 0 !important; margin: 0 !important; min-height: 0 !important; height: auto !important; border: 0 !important; background: none !important; }
+  .n-vn-v4-fiche .n-vn-v4-carte .n-v3-vignette { width: 64px !important; height: 64px !important; border-radius: 6px !important; overflow: hidden !important; }
+  .n-vn-v4-fiche .n-vn-v4-carte .n-v3-vignette :is(.n-vignette, .n-vignette > *, img) { width: 100% !important; height: 100% !important; border-radius: 0 !important; object-fit: cover !important; }
+  .n-vn-v4-fiche .n-vn-v4-carte .n-v3-ligne-titre, .n-vn-v4-fiche .n-vn-v4-carte .n-titre-fin { font: 600 16px/22px var(--n-police) !important; color: var(--ro-t) !important; text-align: left !important; }
+  .n-vn-v4-fiche .n-v3-n { box-sizing: border-box !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; min-width: 40px !important; width: auto !important; height: 22px !important; padding: 0 7px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 5px !important; background: var(--ro-2) !important; color: var(--ro-t) !important; font: 600 12px/20px var(--n-police) !important; }
+  .n-vn-v4-fiche .n-v4-compte .n-v4-av, .n-vn-v4-fiche .n-v4-compte .n-v4-av > img { border-radius: 5px !important; }
+  .n-vn-v4-fiche .n-v4-col { margin: 16px 0 0 !important; padding: 0 16px !important; }
+  .n-vn-v4-fiche .n-v4-heros { margin: 0 !important; padding: 0 !important; }
+  .n-vn-v4-fiche .n-v4-heros .n-v4-lab { margin: 0 !important; font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .n-vn-v4-fiche .n-v4-heros .n-v4-gros { margin: 2px 0 0 !important; height: auto !important; min-height: 0 !important; font: 700 34px/42px var(--n-police) !important; letter-spacing: -.03em !important; color: var(--ro-t) !important; }
+  .n-vn-v4-fiche .n-v4-heros .n-v4-gros > span { font: inherit !important; height: auto !important; line-height: 42px !important; }
+  .n-vn-v4-fiche .n-v4-heros .n-v4-gros > small { font: 600 20px/42px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .n-vn-v4-fiche .n-v4-heros .n-v4-sous:empty { display: none !important; }
+  .n-vn-v4-fiche .n-v4-plein { height: 48px !important; min-height: 48px !important; margin: 0 !important; border-radius: 8px !important; box-shadow: none !important; }
+  .n-vn-v4-fiche .n-v3-liste > .n-v3-ligne { padding: 0 !important; margin: 0 !important; }
+  .n-vn-v4-fiche .n-v4a-liste { margin-top: 16px !important; }
+  .n-vn-v4-fiche .n-v4a-liste .n-v3-ligne-corps { min-height: 52px !important; height: auto !important; padding: 8px 0 !important; }
+  .n-vn-v4-fiche .n-v4a-liste .n-v3-ligne-titre { font: 500 15px/20px var(--n-police) !important; color: var(--ro-t) !important; text-align: left !important; }
+  .n-vn-v4-fiche .n-v4a-liste .n-v3-ligne-valeur { font: 400 15px/20px var(--n-police) !important; color: var(--ro-t2) !important; }
+
+  /* Les feuilles d'Annonces (Filtres, Trier…) : coins de 14, pastilles carrées. */
+  .n-feuille.n-v4a-feuille { border-radius: 14px 14px 0 0 !important; background: var(--ro-page) !important; border-top: 1px solid var(--ro-filet-2) !important; }
+  .n-v4a-feuille .n-feuille-barre { padding-inline: 16px !important; margin-inline: 0 !important; }
+  .n-v4a-feuille .n-feuille-titre { font: 700 20px/26px var(--n-police) !important; margin: 0 !important; padding: 0 !important; }
+  .n-v4a-feuille .n-af { padding: 0 16px !important; margin: 0 !important; }
+  .n-v4a-feuille .n-af-titre { font: 600 14px/20px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .n-v4a-feuille .n-af-puce :is(.n-af-puce-t, .n-af-puce-n) { font-size: 14px !important; }
+
+  /* « Créer une nouvelle annonce » : la feuille entière au même dessin, les trois sources en tuiles encadrées, l'action au pouce. */
+  .n-feuille[data-ea-creer] { border-radius: 14px 14px 0 0 !important; background: var(--ro-page) !important; }
+  .n-feuille[data-ea-creer] :is(.n-feuille-croix, .n-feuille-croix > *) { border: 0 !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
+  .n-feuille[data-ea-creer] .na-frise-pas.is-ici, .n-feuille[data-ea-creer] .na-frise-pas.is-fait { background: var(--vrm-vif) !important; }
+  .n-feuille[data-ea-creer] .na-frise-pas.is-ici::before, .n-feuille[data-ea-creer] .na-frise-pas.is-ici::after { background: var(--vrm-vif) !important; }
+  .n-feuille[data-ea-creer] .n-groupe-carte { border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; background: var(--ro-1) !important; box-shadow: none !important; }
+  .n-feuille[data-ea-creer] .n-groupe-carte:has(> .na-sources) { border: 0 !important; background: none !important; }
+  .n-feuille[data-ea-creer] .na-sources { gap: 8px !important; }
+  .n-feuille[data-ea-creer] .na-source { border: 1px solid var(--ro-filet-2) !important; border-radius: 10px !important; background: var(--ro-1) !important; box-shadow: none !important; }
+  .n-feuille[data-ea-creer] .na-source:active { border-color: var(--vrm-vif) !important; background: var(--vrm-vif-fond) !important; }
+  .n-feuille[data-ea-creer] .na-source-ic { border-radius: 8px !important; background: var(--ro-2) !important; box-shadow: none !important; }
+  .n-feuille[data-ea-creer] .n-bouton { border-radius: 8px !important; }
+  .n-feuille[data-ea-creer] .n-bouton:not([data-n-variante="plein"]):not([data-n-variante="texte"]) { border: 1px solid var(--ro-filet-2) !important; background: transparent !important; box-shadow: none !important; }
+
+  /* L'impression (papier, tampons). */
+  .vrm-fs[data-impr-papier-feuille] { border-radius: 14px 14px 0 0 !important; background: var(--ro-page) !important; border-top: 1px solid var(--ro-filet-2) !important; }
+  .vrm-fs[data-impr-papier-feuille] .vrm-fs-titre { font: 700 20px/26px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-fs[data-impr-papier-feuille] .vrm-fs-croix, .vrm-fs[data-impr-papier-feuille] .vrm-fs-croix-rond { border: 0 !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
+  .vrm-fs[data-impr-papier-feuille] .vrm-impr-papier { border: 1px solid var(--ro-filet-2) !important; border-radius: 10px !important; background: var(--ro-1) !important; box-shadow: none !important; }
+  .vrm-fs[data-impr-papier-feuille] .vrm-impr-papier:active { border-color: var(--vrm-vif) !important; background: var(--vrm-vif-fond) !important; }
+  .vrm-fs[data-impr-papier-feuille] .vrm-impr-papier-dit { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-fs[data-impr-papier-feuille] .vrm-etiq-tuile { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
+  .vrm-fs[data-impr-papier-feuille] .vrm-etiq-tuile[data-coche="1"] { border-color: var(--vrm-vif) !important; background: var(--vrm-vif-fond) !important; }
+  .vrm-fs[data-impr-papier-feuille] .vrm-etiq-tuile[data-coche="1"] .vrm-etiq-diode { background: var(--vrm-vif) !important; }
+
+  /* La fiche d'une annonce sans N° (Annonces.jsx) : le nom de l'écran d'avant se coupait (« A… ») contre le titre : la flèche seule. */
+  .n-poussee[data-eg-fiche] { background: var(--ro-page) !important; border-radius: 0 !important; }
+  .n-poussee[data-eg-fiche] .n-barre-retour-libelle { display: none !important; }
+  .n-poussee[data-eg-fiche] .n-groupe-carte { border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; background: var(--ro-1) !important; box-shadow: none !important; }
+  .n-poussee[data-eg-fiche] .n-vignette, .n-poussee[data-eg-fiche] .n-vignette > * { border-radius: 6px !important; }
+}
+}

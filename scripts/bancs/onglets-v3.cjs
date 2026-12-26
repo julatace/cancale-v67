@@ -107,7 +107,9 @@ function rectsStables() {
 
 // ── Dans la page : la mesure de l'écran posé ──
 function juger({ W, sombre, onglet }) {
-  const G4 = 22;   // (9 déc., maquette v4 validée) la gouttière du téléphone : 22 (la v3 avait 16)
+  // (9 déc., maquette v4 validée) la gouttière du téléphone : 22 ; (26 déc., refonte du téléphone) 16 pour les écrans d'un site refaits.
+  const REFAIT = W < 768 && ['annonces', 'ventes', 'messages'].includes(onglet);
+  const G4 = REFAIT ? 16 : 22;
   const out = { dessus: [], deborde: [], rogne: [], gouttiere: [], cibles: [], transfo: [], encre: [], geo: [], alerte: [], bord: [], hauteurs: [], vus: { pilules: 0, blocs: 0, v4: !!document.querySelector('[data-v4-journee] .n-v4-heros [data-v4-vendu], [data-v4-journee] [data-v4-vendu]') } };
   const vis = (el) => { if (!el || !el.isConnected) return false; if (el.closest('[hidden],[inert],[data-ecran-cache],.vrm-sr-only,.sr-only,.n-lu-seul,.n-feuille,[role="dialog"]')) return false;
     if (el.checkVisibility && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false; const r = el.getBoundingClientRect(); return r.width >= 2 && r.height >= 2 && r.bottom > 0 && r.top < innerHeight; };
@@ -271,7 +273,23 @@ function juger({ W, sombre, onglet }) {
   // (aucun rond Menu dans la barre du titre). Le reste de la géométrie est le même.
   const bandeau = [...document.querySelectorAll('[data-esp-bandeau]')].find(vis) || null;
   const hautRef = () => (bandeau ? bandeau.getBoundingClientRect().bottom : HAUT_RENDU());
-  if (tel) {
+  if (tel && REFAIT) {
+    // ── (26 déc., refonte du téléphone, Julien : « sur téléphone, ça gâche un peu tout ») Annonces, Ventes, Messages : UNE ligne de 60 en
+    //    haut (« ‹ », le titre de 22, les icônes nues dans des cibles de 44), des contrôles carrés (8), des cartes encadrées (10), 16 au bord.
+    const h1 = [...main.querySelectorAll('.n-v3-titre, .n-v3-titre-dessous')].find(vis);
+    if (!h1) out.geo.push('titre absent ou caché');
+    else {
+      const rg = document.createRange(); rg.selectNodeContents(h1); const tx = rg.getBoundingClientRect(), haut = bandeau ? 0 : HAUT_RENDU();
+      ecart('titre : taille', parseFloat(getComputedStyle(h1).fontSize), 22, 0.1); ecart('titre : gauche', tx.left, bandeau || main.querySelector('.n-v3-tete .n-barre-gauche > button[data-v3-retour]') ? 54 : 16, 1.5);
+      if (h1.scrollWidth > h1.clientWidth + 1) out.geo.push('titre coupé');
+      const sous = document.elementFromPoint(tx.left + 4, tx.top + tx.height / 2); if (sous && !sous.closest('.n-v3-tete, .n-v3-bloc, [data-esp-bandeau]')) out.geo.push('titre recouvert par ' + nom(sous));
+      if (barre) { const rb2 = barre.getBoundingClientRect(); ecart('tête : une ligne de 60', rb2.height - (bandeau ? HAUT_RENDU() : haut), 60, 1.5);
+        const ics = [...barre.querySelectorAll('.n-barre-droite button')].filter(vis).concat(bandeau ? [...bandeau.querySelectorAll('button')].filter(vis) : []);
+        for (const b of ics) { const q = b.getBoundingClientRect(); ecart('icône : cible', Math.min(q.width, q.height), 44, 0.6); ecart('icône / titre : même ligne', (q.top + q.bottom) / 2 - (tx.top + tx.bottom) / 2, 0, 2.5); }
+        const ord = ics.map((b) => b.getBoundingClientRect()).sort((a, b) => a.left - b.left); for (let i = 1; i < ord.length; i++) if (ord[i].left < ord[i - 1].right - 0.6) out.geo.push('deux icônes se chevauchent'); }
+    }
+    for (const [sel, ray, quoi] of [['.n-v4a-liste .n-ar-glisse', 10, 'carte d’article'], ['.n-v3-liste > .n-vt-rang', 10, 'carte de vente'], ['.vg-ms-liste', 10, 'cadre de conversations'], ['.n-segmente-choix, .stc-puce', 8, 'case d’état']]) { const e = [...main.querySelectorAll(sel)].find(vis); if (e) ecart(quoi + ' : rayon', parseFloat(getComputedStyle(e).borderTopLeftRadius), ray, 0.1); }
+  } else if (tel) {
     if (!barre) out.geo.push('aucune barre du haut');
     else {
       // (10 déc., maquette v4 19 « Messages ») Une SOUS-PAGE (`data-v3-titre-dessous` : Messages, Réglages, Stock…) : la barre porte le

@@ -42614,6 +42614,7 @@ async function annoncerCapteUn(plateforme, compte, sorte, items) {
       parId.set(id, x != null && typeof x === 'object' ? capteMs(x.t) : null);
       if (x != null && typeof x === 'object' && x.i && typeof x.i === 'object') infos.push({ id, i: x.i });
     }
+    const infoPar = new Map(infos.map((x) => [x.id, x.i]));
     if (!parId.size) return null;
     let g;
     try { g = await chrome.storage.local.get([CAPTE_VU, CAPTE_LOTS, CAPTE_ETAT, CAPTE_REGLAGE, ROBOT_ETATS]); } catch (_) { return null; }   // pas su : rien n'est dit
@@ -42628,9 +42629,12 @@ async function annoncerCapteUn(plateforme, compte, sorte, items) {
     let cx = etat.connexion[cle] && typeof etat.connexion[cle] === 'object' ? etat.connexion[cle] : null;
     if (cx && !(now - Number(cx.depuis || 0) < CAPTE_CONNEXION_MS)) cx = null;
     const avant = etat.actif[plateforme];
-    if (!cx && avant && avant !== c) cx = { depuis: now, lu: {} };
+    // 26 déc. (<robot-parle-vrai>) : passer d'un compte à l'autre n'est pas une connexion — seul un compte JAMAIS vu ici est « relié »
+    //   (avec neuf comptes, le robot redisait « 176 annonces lues » à chaque changement).
+    const jamaisVu = !(memo[cle] && typeof memo[cle] === 'object');
+    if (!cx && jamaisVu && avant && avant !== c) cx = { depuis: now, lu: {} };
     const ses = etat.session && typeof etat.session === 'object' ? etat.session : null;
-    if (!cx && ses && now - Number(ses.at || 0) < CAPTE_SESSION_MS && !(ses.vu && ses.vu[plateforme])) { cx = { depuis: now, lu: {} }; ses.vu = Object.assign({}, ses.vu, { [plateforme]: true }); }
+    if (!cx && jamaisVu && ses && now - Number(ses.at || 0) < CAPTE_SESSION_MS && !(ses.vu && ses.vu[plateforme])) { cx = { depuis: now, lu: {} }; ses.vu = Object.assign({}, ses.vu, { [plateforme]: true }); }
     etat.actif[plateforme] = c;
     for (const k of Object.keys(etat.connexion)) { const v = etat.connexion[k]; if (!v || !(now - Number(v.depuis || 0) < CAPTE_CONNEXION_MS)) delete etat.connexion[k]; }
     // ── ce qui est nouveau, par identité
@@ -42645,6 +42649,9 @@ async function annoncerCapteUn(plateforme, compte, sorte, items) {
       if (vus.has(id)) continue;
       if (evenement || (connu && depart > 0 && t != null && t >= depart - CAPTE_MARGE_MS)) nouveaux.push(id);
     }
+    // 26 déc. (<robot-parle-vrai>, src/robotChangements.js) : ce qui est nouveau POUR VRM n'est pas toujours une nouvelle. Né il y a
+    //   plus de 48 h (un compte pas ouvert depuis des semaines), ou une commande déjà annulée ⇒ rangé, noté, jamais annoncé.
+    const aDire = evenement ? nouveaux : nouveaux.filter((id) => GARDES_APP.rcRecent(parId.get(id), now) && GARDES_APP.rcVivante(sorte, (infoPar.get(id) || {}).e));
     // 20 déc. (`robotdiff`, <robot-changements-regle>) : CE QUI A CHANGÉ, nommé — seulement quand la lecture dit qui sont ses
     //   lignes (`i`) : les nouveaux prouvés ci-dessus, et les états RANGÉS de chaque identité comparés à ceux qu'on vient de lire
     //   (`vrmRobotEtats`, chrome.storage.local, §4.9). Première lecture de cette sorte ici ⇒ le point de départ (rien n'est dit
@@ -42653,15 +42660,17 @@ async function annoncerCapteUn(plateforme, compte, sorte, items) {
     let phrases = null;
     if (infos.length && GARDES_APP.RC_SORTES.includes(sorte)) {
       const ec = etatsTous[cle] && typeof etatsTous[cle] === 'object' ? etatsTous[cle] : {};
-      const r = GARDES_APP.rcComparer(sorte, ec[sorte] || null, infos, connu ? nouveaux : []);
-      etatsTous[cle] = Object.assign({}, ec, { [sorte]: r.etat, at: now });
+      // Des états rangés il y a plus de 3 jours : un point de départ, en silence (ce qui a changé depuis n'est plus une nouvelle).
+      const vieux = !(now - Number((ec.d || {})[sorte] || ec.at || 0) < GARDES_APP.RC_ETAT_FRAIS_MS);
+      const r = GARDES_APP.rcComparer(sorte, vieux ? null : ec[sorte] || null, infos, connu ? aDire : []);
+      etatsTous[cle] = Object.assign({}, ec, { [sorte]: vieux ? Object.assign({}, ec[sorte] || {}, r.etat) : r.etat, d: Object.assign({}, ec.d || {}, { [sorte]: now }), at: now });
       phrases = connu ? GARDES_APP.rcPhrases(sorte, r.ch) : null;
       const ce = Object.keys(etatsTous);
       if (ce.length > CAPTE_MAX_COMPTES) for (const k of ce.sort((a, b) => Number((etatsTous[a] || {}).at || 0) - Number((etatsTous[b] || {}).at || 0)).slice(0, ce.length - CAPTE_MAX_COMPTES)) delete etatsTous[k];
     }
     let n = 0;
     if (cx && !evenement && !(cx.lu && cx.lu[sorte])) { n = parId.size; cx.lu = Object.assign({}, cx.lu, { [sorte]: true }); }   // « Compte relié · 14 annonces lues »
-    else n = nouveaux.length;
+    else n = aDire.length;
     if (cx) etat.connexion[cle] = cx;
     entree.s[sorte] = (connu || []).concat([...parId.keys()].filter((id) => !vus.has(id))).slice(-CAPTE_MAX_IDS);
     if (!depart) entree.d[sorte] = now;
@@ -42677,28 +42686,30 @@ async function annoncerCapteUn(plateforme, compte, sorte, items) {
       if (l && !l.vu && now - Number(l.maj || 0) < CAPTE_LOT_MS) {
         l.n = Object.assign({}, l.n, { [sorte]: (Number((l.n || {})[sorte]) || 0) + n });
         l.relie = !!l.relie || relie; l.maj = now; lot = l;
-        if (!relie && nouveaux.length) { const ids = l.ids && typeof l.ids === 'object' ? l.ids : {}; ids[sorte] = [...(Array.isArray(ids[sorte]) ? ids[sorte] : []), ...nouveaux].slice(-CAPTE_IDS_LOT); l.ids = ids; }   // 5.518
+        if (!relie && aDire.length) { const ids = l.ids && typeof l.ids === 'object' ? l.ids : {}; ids[sorte] = [...(Array.isArray(ids[sorte]) ? ids[sorte] : []), ...aDire].slice(-CAPTE_IDS_LOT); l.ids = ids; }   // 5.518
       } else {
         // (Ce qui arrive pendant que le popup est affiché, la carte l'AJOUTE à ce qu'elle montre.)
         lot = { lot: now.toString(36) + Math.floor(Math.random() * 1e6).toString(36), p: plateforme, compte: c, relie, n: { [sorte]: n }, at: now, maj: now, vu: false };
         // 5.519 (3 déc., popups-beaux) : les IDENTITÉS nouvelles (5 par sorte au plus), pour que l'app fasse une carte par
         // nouveauté (photo, titre, prix de CETTE commande) ; jamais à la connexion (« 14 annonces lues » n'est pas du neuf).
-        if (!relie && nouveaux.length) lot.ids = { [sorte]: nouveaux.slice(-CAPTE_IDS_LOT) };
+        if (!relie && aDire.length) lot.ids = { [sorte]: aDire.slice(-CAPTE_IDS_LOT) };
       }
       lots[cle] = lot;
     }
     // 20 déc. (`robotdiff`) : le lot porte AUSSI les phrases des changements (l'île de l'app dit les mêmes, `rcTextes`).
-    if (phrases && phrases.length && !coupe) {
+    //   26 déc. : seulement celles qui se DISENT (`rcAVoix`) ; toutes restent dans son journal.
+    const aVoix = phrases ? phrases.filter((ph) => GARDES_APP.rcAVoix(ph)) : null;
+    if (aVoix && aVoix.length && !coupe) {
       const l = lots[cle] && typeof lots[cle] === 'object' && !lots[cle].vu ? lots[cle] : (lots[cle] = { lot: now.toString(36) + Math.floor(Math.random() * 1e6).toString(36), p: plateforme, compte: c, relie: false, n: {}, at: now, maj: now, vu: false });
-      l.ph = [...(Array.isArray(l.ph) ? l.ph : []), ...phrases].slice(-8); l.maj = now; lot = l;
+      l.ph = [...(Array.isArray(l.ph) ? l.ph : []), ...aVoix].slice(-8); l.maj = now; lot = l;
     }
     for (const k of Object.keys(lots)) { const v = lots[k]; if (!v || !(now - Number(v.maj || 0) < 3600000)) delete lots[k]; }
     try { await chrome.storage.local.set({ [CAPTE_VU]: memo, [CAPTE_LOTS]: lots, [CAPTE_ETAT]: etat, [ROBOT_ETATS]: etatsTous }); } catch (_) { return null; }
-    if (!coupe) sansRejet(robotLu(plateforme, c, sorte, parId.size, connu ? nouveaux.length : null, phrases), 'robot_lu');   // 5.621 (`robotlu`) ; 20 déc. : les changements nommés
+    if (!coupe) sansRejet(robotLu(plateforme, c, sorte, parId.size, connu ? aDire.length : null, aVoix), 'robot_lu');   // 5.621 (`robotlu`) ; 20 déc. : les changements nommés
     if (phrases) for (const ph of phrases) sansRejet(noterRobot('change', { ph }, plateforme, c), 'robot_journal');   // l'app : le journal et « Maintenant »
     sansRejet(noterDernierLu(plateforme, c, sorte, [...parId.keys()], parId.size), 'derniers_lus');   // 5.655 (`minitel`) : le petit panneau de l'iPhone, le robot des bordereaux
-    if (nouveaux.length) sansRejet(journalCapte(plateforme, c, sorte, nouveaux.map((id) => ({ id }))), 'capte_journal');   // 5.409
-    if (nouveaux.length && PUSH_CAPTE_SORTES[sorte]) sansRejet(pousserCapte(plateforme, c, sorte, nouveaux), 'push_capte');   // 5.422 : sur son téléphone
+    if (aDire.length) sansRejet(journalCapte(plateforme, c, sorte, aDire.map((id) => ({ id }))), 'capte_journal');   // 5.409
+    if (aDire.length && PUSH_CAPTE_SORTES[sorte]) sansRejet(pousserCapte(plateforme, c, sorte, aDire), 'push_capte');   // 5.422 : sur son téléphone
     if (lot) { noterDiag('capte_lot'); notifierApp({ type: 'capte', lot: await lotCaptePublic(lot) }); }
     return lot ? JSON.parse(JSON.stringify(lot)) : null;
   } catch (_) { return null; }
@@ -46092,8 +46103,8 @@ async function robotPourPresence(comptes) {
 // </robot-lu-regle>
 const ROBOT_LUS = 'vrmRobotLus';
 const ROBOT_LUS_MS = 2 * 60000;
-const ROBOT_LUS_DITS = 'vrmRobotLusDits';      // 5.728 : la dernière lecture DITE par site|compte|sorte ({lus, at: dite, vu: lue})
-const ROBOT_LUS_VISITE_MS = 30 * 60000;       // 30 min sans lecture de cette sorte ⇒ nouvelle visite (redite une fois)
+// 26 déc. : les sortes dont une nouveauté se DIT (une vente, une offre, un bordereau, un code de retrait, une personne intéressée) — le reste se lit, sans bruit.
+const ROBOT_LUS_DIRE = ['ventes', 'offres', 'bordereaux', 'codes', 'aimes'];
 const ROBOT_LUS_SORTES = ['ventes', 'achats', 'bordereaux', 'codes', 'versements', 'messages', 'offres', 'annonces', 'numerotes', 'aimes'];
 // 20 déc. (`robotdiff`, <robot-changements-regle>) : l'état RANGÉ de chaque identité lue, par site:compte puis sorte
 //   ({ id: [état, prix] }) — la mémoire qui permet de dire « 2 annonces passées en pause : … ». chrome.storage.local (§4.9).
@@ -46120,41 +46131,20 @@ function robotLu(plateforme, compte, sorte, lus, nv, ch) {
       if (!/^[\w:.-]{1,80}$/.test(c) || !(Number.isSafeInteger(lus) && lus > 0)) return false;
       if (await capteCoupe()) return false;
       const t = Date.now();
-      // 5.728 (20 déc., Julien sur vinted.fr : « 49 annonces lues » redit toutes les quelques secondes) : la même lecture
-      //  (même site, compte, sorte, même nombre, rien de nouveau) n'est plus redite — mémoire dans chrome.storage.local
-      //  (§4.9 : elle survit au fond tué, vaut pour TOUS les onglets et chaque nouvelle page). Dite une fois par VISITE (une
-      //  visite = des lectures sans trou de 30 min : `vu` avance à chaque lecture, même tue), puis seulement quand quelque
-      //  chose change : un nombre qui bouge (+N, −N) ou des nouveaux (nv > 0). Mémoire illisible ⇒ on parle (jamais muet sur « pas su »).
       const nvOk = Number.isSafeInteger(nv) && nv >= 0 ? nv : null;
-      let dits = null;
-      try { dits = (await chrome.storage.local.get(ROBOT_LUS_DITS))[ROBOT_LUS_DITS]; } catch (_) { dits = null; }
-      if (!dits || typeof dits !== 'object' || Array.isArray(dits)) dits = {};
+      // 26 déc. (<robot-parle-vrai>) : rien de neuf ⇒ RIEN. « Tout est à jour » se disait après la lecture d'UNE liste d'UN compte
+      //   (les autres pas lues depuis des semaines) ; « Lu : 176 annonces (+—) » n'apprenait rien. Ce qui a été lu reste dans la fiche
+      //   du robot (son toucher : « Pourquoi ? », « Ce qu'il a fait ») et dans le petit panneau.
       if (Array.isArray(ch)) {
         const tx = ch.length ? rcTextes(ch) : null;
-        // Aucun changement : « Tout est à jour » une fois par VISITE du compte (toutes sortes confondues : `vu` avance à chaque lecture).
-        const kc = plateforme + '|' + c + '|*calme';
-        const av = dits[kc];
-        const dejaCalme = !tx && av && t - Number(av.vu || av.at || 0) >= 0 && t - Number(av.vu || av.at || 0) < ROBOT_LUS_VISITE_MS;
-        // (le robot a déjà parlé de ce compte cette visite — un changement, ou le point de départ — ⇒ « à jour » serait du bruit)
-        dits[kc] = { lus: 0, at: t, vu: t };
-        const kds0 = Object.keys(dits); if (kds0.length > 80) for (const k of kds0.sort((x, y) => Number(dits[x].vu || dits[x].at || 0) - Number(dits[y].vu || dits[y].at || 0)).slice(0, kds0.length - 80)) delete dits[k];
-        try { await chrome.storage.local.set({ [ROBOT_LUS_DITS]: dits }); } catch (_) {}
-        if (!tx && (dejaCalme || ch.length)) return false;   // déjà dit cette visite · une phrase que la règle n'a pas su dire : rien
+        if (!tx) return false;
         const l = (await chrome.storage.local.get(ROBOT_LUS))[ROBOT_LUS];
         const liste = (Array.isArray(l) ? l : []).filter((x) => x && t - Number(x.at || 0) < ROBOT_LUS_MS).slice(-19);
-        liste.push(Object.assign({ id: 'l' + t.toString(36) + Math.random().toString(36).slice(2, 6), at: t, p: plateforme, c, s: sorte, lus: Math.min(lus, 99999), nv: nvOk == null ? null : Math.min(nvOk, 99999) }, tx ? { tx } : { calme: true }));
+        liste.push({ id: 'l' + t.toString(36) + Math.random().toString(36).slice(2, 6), at: t, p: plateforme, c, s: sorte, lus: Math.min(lus, 99999), nv: nvOk == null ? null : Math.min(nvOk, 99999), tx });
         await chrome.storage.local.set({ [ROBOT_LUS]: liste });
         return true;
       }
-      const kd = plateforme + '|' + c + '|' + sorte;
-      const avant = dits[kd];
-      const taire = !(nvOk > 0) && avant && Number(avant.lus) === lus && t - Number(avant.vu || avant.at || 0) >= 0 && t - Number(avant.vu || avant.at || 0) < ROBOT_LUS_VISITE_MS;
-      dits[kd] = taire ? { lus, at: Number(avant.at || 0), vu: t } : { lus, at: t, vu: t };
-      // 20 déc. (`robotdiff`) : une lecture dite en nombres compte comme « le robot a parlé de ce compte » (pas de « à jour » ensuite).
-      if (!taire) dits[plateforme + '|' + c + '|*calme'] = { lus: 0, at: t, vu: t };
-      const kds = Object.keys(dits); if (kds.length > 80) for (const k of kds.sort((x, y) => Number(dits[x].at || 0) - Number(dits[y].at || 0)).slice(0, kds.length - 80)) delete dits[k];
-      try { await chrome.storage.local.set({ [ROBOT_LUS_DITS]: dits }); } catch (_) {}
-      if (taire) return false;
+      if (!(nvOk > 0) || !ROBOT_LUS_DIRE.includes(sorte)) return false;
       const l = (await chrome.storage.local.get(ROBOT_LUS))[ROBOT_LUS];
       const liste = (Array.isArray(l) ? l : []).filter((x) => x && t - Number(x.at || 0) < ROBOT_LUS_MS).slice(-19);
       liste.push({ id: 'l' + t.toString(36) + Math.random().toString(36).slice(2, 6), at: t, p: plateforme, c, s: sorte, lus: Math.min(lus, 99999), nv: Number.isSafeInteger(nv) && nv >= 0 ? Math.min(nv, 99999) : null });
@@ -58991,6 +58981,7 @@ var __gardesApp = (() => {
     PR_ID: () => PR_ID,
     PR_ORDRE: () => PR_ORDRE,
     RAISONS_SAUT: () => RAISONS_SAUT,
+    RC_ETAT_FRAIS_MS: () => RC_ETAT_FRAIS_MS,
     RC_SORTES: () => RC_SORTES,
     RF_CODES_ARRET: () => RF_CODES_ARRET,
     RF_ECART_MIN: () => RF_ECART_MIN,
@@ -59100,12 +59091,16 @@ var __gardesApp = (() => {
     problemesAnnonce: () => problemesAnnonce,
     programmesDe: () => programmesDe,
     qualiteDePixels: () => qualiteDePixels,
+    rcAVoix: () => rcAVoix,
     rcComparer: () => rcComparer,
+    rcEtape: () => rcEtape,
     rcPhraseLue: () => rcPhraseLue,
     rcPhrases: () => rcPhrases,
     rcPrix: () => rcPrix,
+    rcRecent: () => rcRecent,
     rcTexte: () => rcTexte,
     rcTexteDonnee: () => rcTexteDonnee,
+    rcVivante: () => rcVivante,
     reechantillonnerNet: () => reechantillonnerNet,
     relireEnLigneAussi: () => relireEnLigneAussi,
     relireFormulaire: () => relireFormulaire,
@@ -62671,17 +62666,41 @@ ${desc}`);
 
   // src/robotChangements.js
   var RC_SORTES = ["ventes", "achats", "annonces", "offres", "messages", "aimes"];
-  var RC_GESTES = ["nouv", "relais", "pause", "ligne", "reservee", "prix", "etat"];
+  var RC_GESTES = ["nouv", "relais", "finie", "annulee", "pause", "ligne", "reservee", "prix", "etat"];
   var RC_NOMS_MAX = 3;
   var RC_ETATS_MAX = 3e3;
   var RC_GESTES_SORTE = {
     annonces: ["nouv", "pause", "ligne", "reservee", "prix"],
-    ventes: ["nouv", "etat"],
-    achats: ["nouv", "relais", "etat"],
+    ventes: ["nouv", "finie", "annulee", "etat"],
+    achats: ["nouv", "relais", "annulee", "etat"],
     offres: ["nouv"],
     messages: ["nouv"],
     aimes: ["nouv"]
   };
+  var RC_NEUF_MS = 48 * 36e5;
+  var RC_ETAT_FRAIS_MS = 3 * 864e5;
+  var RC_ETAPES = [
+    ["annulee", /annul|cancel|rembours|refund|reembols|rimbors|erstatt|storn|refus|[ée]chou|[ée]chec|fail|non r[ée]clam|retourn|returned/i],
+    ["litige", /suspend|suspens|retour|return|litige|dispute|devoluci|reso\b|r[üu]cksend/i],
+    ["finie", /finalis|termin|complet|abgeschlossen|\baccepted the item/i],
+    ["relais", /^relais$|pr[êe]te? [àa] [êe]tre retir|ready (?:for|to) (?:be )?(?:pick|collect)/i],
+    ["livree", /livr[ée]e|delivered|entregad|consegnat|zugestellt/i],
+    ["envoyee", /exp[ée]di|shipped|on its way|enviad|spedit|versendet|achemin/i],
+    ["payee", /bordereau|shipping label|paiement (?:a [ée]t[ée] )?valid|payment|etiqueta|etichetta|versandetikett|pago|pagament|zahlung/i]
+  ];
+  function rcEtape(etat) {
+    const t = String(etat == null ? "" : etat).trim();
+    if (!t) return null;
+    for (const [k, re] of RC_ETAPES) if (re.test(t)) return k;
+    return null;
+  }
+  var rcRecent = (t, maintenant) => {
+    const n = Number(t);
+    return Number.isFinite(n) && n > 0 && maintenant - n < RC_NEUF_MS && n - maintenant < 36e5;
+  };
+  var rcVivante = (sorte, etat) => !((sorte === "ventes" || sorte === "achats") && ["annulee", "litige"].includes(rcEtape(etat)));
+  var RC_VOIX = { ventes: ["nouv", "finie", "annulee"], achats: ["relais", "annulee"], offres: ["nouv"], annonces: [], messages: [], aimes: ["nouv"] };
+  var rcAVoix = (ph) => !!ph && (RC_VOIX[ph.s] || []).includes(ph.g);
   var RE_ID = /^[\w:.@+-]{1,120}$/;
   function rcTexteDonnee(x, max = 60) {
     if (x == null || typeof x === "object") return null;
@@ -62724,8 +62743,9 @@ ${desc}`);
       vus.add(it.id);
       const r = lireRange(base, it.id);
       const ligne = { id: it.id, m: it.m, p: it.p, z: it.z, e: it.e };
-      if (neufs.has(it.id) && gestes.includes("nouv")) ch.push(Object.assign({ g: "nouv" }, ligne));
-      else if (r) {
+      if (neufs.has(it.id) && gestes.includes("nouv")) {
+        if (rcVivante(sorte, it.e)) ch.push(Object.assign({ g: "nouv" }, ligne));
+      } else if (r) {
         const e0 = r.e, e1 = it.e;
         let g = null;
         if (sorte === "annonces") {
@@ -62733,10 +62753,12 @@ ${desc}`);
           else if (e1 === "ligne" && e0 === "pause") g = "ligne";
           else if (e1 === "reservee" && e0 && e0 !== "reservee") g = "reservee";
         } else if (sorte === "achats") {
-          if (e1 === "relais" && e0 && e0 !== "relais") g = "relais";
-          else if (e0 && e1 && e0 !== e1 && e1 !== "relais") g = "etat";
+          const a = rcEtape(e0), b = rcEtape(e1);
+          if (e0 && b === "relais" && a !== "relais") g = "relais";
+          else if (a && b && a !== b) g = b === "annulee" ? "annulee" : "etat";
         } else if (sorte === "ventes") {
-          if (e0 && e1 && e0 !== e1) g = "etat";
+          const a = rcEtape(e0), b = rcEtape(e1);
+          if (a && b && a !== b) g = b === "finie" ? "finie" : b === "annulee" ? "annulee" : "etat";
         }
         if (g && gestes.includes(g)) ch.push(Object.assign({ g }, ligne));
         else if (gestes.includes("prix") && e0 === e1 && r.p != null && it.p != null && r.p !== it.p) ch.push(Object.assign({ g: "prix", a: r.p }, ligne));
@@ -62819,7 +62841,8 @@ ${desc}`);
       if (ph.s === "offres") return o.p != null ? m ? tx("rc_offre_item", { p: eur2(o.p), m }) : eur2(o.p) : m;
       if (ph.g === "prix") return o.a != null && o.p != null ? m ? tx("rc_prix_item", { m, a: eur2(o.a), p: eur2(o.p) }) : eur2(o.a) + " → " + eur2(o.p) : m;
       if (ph.g === "etat") return m ? o.e ? m + " (" + o.e + ")" : m : o.e || "";
-      if (!m) return ph.g === "nouv" && ph.s === "ventes" && o.p != null ? eur2(o.p) : "";
+      if (!m) return (ph.g === "nouv" || ph.g === "finie") && ph.s === "ventes" && o.p != null ? eur2(o.p) : "";
+      if (ph.g === "finie") return o.p != null ? m + ", " + eur2(o.p) : m;
       if (ph.s === "achats") return o.z ? m + " · " + o.z : m;
       if (ph.g === "nouv" && ph.s === "ventes") return o.p != null ? m + ", " + eur2(o.p) : m;
       return m;
@@ -63151,7 +63174,7 @@ ${desc}`);
   var RJ_AUTO_ISSUES = ["acceptee", "refusee", "faite"];
   var RJ_POURQUOI = ["plancher", "paliers", "seuil", "regle", "ailleurs", "ailleurs_annulee", "atelier", "stock", "cycle", "favori_lance", "favori_auto"];
   var RJ_AUTO_MSG = ["envoye", "engagee", "passu", "pas_parti", "tonmsg"];
-  var RJ_PARLE = ["pause", "prudence", "verification", "moderation", "deconnecte", "verif_passee", "arret", "reprise", "restreint", "plafond", "plafond_jour", "auto", "coupee", "sante"];
+  var RJ_PARLE = ["verification", "moderation", "deconnecte", "restreint", "auto", "coupee", "sante"];
   var rjEnt = (x) => {
     const n = Number(x);
     return Number.isSafeInteger(n) && n >= 0 ? n : null;
@@ -63294,7 +63317,13 @@ ${desc}`);
     }
     return { journal: [f, ...l].slice(0, RJ_MAX), fait: f, neuf: true };
   }
-  var rjParle = (e) => !!e && RJ_PARLE.includes(e.k);
+  var rjParle = (e) => {
+    if (!e || !RJ_PARLE.includes(e.k)) return false;
+    const v2 = e.v || {};
+    if (e.k === "coupee") return v2.r === "forme";
+    if (e.k === "auto") return !["favori", "lot"].includes(v2.s) && v2.pq !== "atelier";
+    return true;
+  };
   var RJ_RAISONS_PROPRES = ["retiree", "file-pause", "tout-arrete", "verification", "secu-robot", "restreint", "compte", "onglet", "stockage"];
   function rjRaisonRefus(code, pauseVintedActive) {
     const c = typeof code === "string" ? code : "";
@@ -63729,6 +63758,12 @@ ${desc}`);
     "rc_ventes_nouv_n": "{n} nouvelles ventes : {x}",
     "rc_ventes_etat_1": "Vente mise à jour : {x}",
     "rc_ventes_etat_n": "{n} ventes mises à jour : {x}",
+    "rc_ventes_finie_1": "Vente terminée, argent reçu : {x}",
+    "rc_ventes_finie_n": "{n} ventes terminées, argent reçu : {x}",
+    "rc_ventes_annulee_1": "Vente annulée : {x}",
+    "rc_ventes_annulee_n": "{n} ventes annulées : {x}",
+    "rc_achats_annulee_1": "Achat annulé, remboursé : {x}",
+    "rc_achats_annulee_n": "{n} achats annulés, remboursés : {x}",
     "rc_achats_nouv_1": "1 nouvel achat : {x}",
     "rc_achats_nouv_n": "{n} nouveaux achats : {x}",
     "rc_achats_relais_1": "Achat arrivé au point relais : {x}",
@@ -64025,6 +64060,12 @@ ${desc}`);
     "rc_ventes_nouv_n": "{n} new sales: {x}",
     "rc_ventes_etat_1": "Sale updated: {x}",
     "rc_ventes_etat_n": "{n} sales updated: {x}",
+    "rc_ventes_finie_1": "Sale complete, money received: {x}",
+    "rc_ventes_finie_n": "{n} sales complete, money received: {x}",
+    "rc_ventes_annulee_1": "Sale cancelled: {x}",
+    "rc_ventes_annulee_n": "{n} sales cancelled: {x}",
+    "rc_achats_annulee_1": "Purchase cancelled, refunded: {x}",
+    "rc_achats_annulee_n": "{n} purchases cancelled, refunded: {x}",
     "rc_achats_nouv_1": "1 new purchase: {x}",
     "rc_achats_nouv_n": "{n} new purchases: {x}",
     "rc_achats_relais_1": "Purchase arrived at the pickup point: {x}",
@@ -64321,6 +64362,12 @@ ${desc}`);
     "rc_ventes_nouv_n": "{n} ventas nuevas: {x}",
     "rc_ventes_etat_1": "Venta actualizada: {x}",
     "rc_ventes_etat_n": "{n} ventas actualizadas: {x}",
+    "rc_ventes_finie_1": "Venta terminada, dinero recibido: {x}",
+    "rc_ventes_finie_n": "{n} ventas terminadas, dinero recibido: {x}",
+    "rc_ventes_annulee_1": "Venta cancelada: {x}",
+    "rc_ventes_annulee_n": "{n} ventas canceladas: {x}",
+    "rc_achats_annulee_1": "Compra cancelada, reembolsada: {x}",
+    "rc_achats_annulee_n": "{n} compras canceladas, reembolsadas: {x}",
     "rc_achats_nouv_1": "1 compra nueva: {x}",
     "rc_achats_nouv_n": "{n} compras nuevas: {x}",
     "rc_achats_relais_1": "Compra llegada al punto de recogida: {x}",
@@ -64617,6 +64664,12 @@ ${desc}`);
     "rc_ventes_nouv_n": "{n} nuove vendite: {x}",
     "rc_ventes_etat_1": "Vendita aggiornata: {x}",
     "rc_ventes_etat_n": "{n} vendite aggiornate: {x}",
+    "rc_ventes_finie_1": "Vendita conclusa, soldi ricevuti: {x}",
+    "rc_ventes_finie_n": "{n} vendite concluse, soldi ricevuti: {x}",
+    "rc_ventes_annulee_1": "Vendita annullata: {x}",
+    "rc_ventes_annulee_n": "{n} vendite annullate: {x}",
+    "rc_achats_annulee_1": "Acquisto annullato, rimborsato: {x}",
+    "rc_achats_annulee_n": "{n} acquisti annullati, rimborsati: {x}",
     "rc_achats_nouv_1": "1 nuovo acquisto: {x}",
     "rc_achats_nouv_n": "{n} nuovi acquisti: {x}",
     "rc_achats_relais_1": "Acquisto arrivato al punto di ritiro: {x}",
@@ -64913,6 +64966,12 @@ ${desc}`);
     "rc_ventes_nouv_n": "{n} neue Verkäufe: {x}",
     "rc_ventes_etat_1": "Verkauf aktualisiert: {x}",
     "rc_ventes_etat_n": "{n} Verkäufe aktualisiert: {x}",
+    "rc_ventes_finie_1": "Verkauf abgeschlossen, Geld erhalten: {x}",
+    "rc_ventes_finie_n": "{n} Verkäufe abgeschlossen, Geld erhalten: {x}",
+    "rc_ventes_annulee_1": "Verkauf storniert: {x}",
+    "rc_ventes_annulee_n": "{n} Verkäufe storniert: {x}",
+    "rc_achats_annulee_1": "Kauf storniert, erstattet: {x}",
+    "rc_achats_annulee_n": "{n} Käufe storniert, erstattet: {x}",
     "rc_achats_nouv_1": "1 neuer Kauf: {x}",
     "rc_achats_nouv_n": "{n} neue Käufe: {x}",
     "rc_achats_relais_1": "Kauf an der Abholstelle angekommen: {x}",

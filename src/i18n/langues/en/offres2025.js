@@ -92,7 +92,7 @@ export default {
   "po.titre.quota": "You’ve hit this month’s limit",
   "po.titre.comptes": "Add more Vinted accounts",
   "po.titre.filigrane": "Your watermark on every photo",
-  "po.titre.numeros": "VRM numbers, item by item",
+  "po.titre.numeros": "Numbers assigned automatically by VRM",
   "po.titre.compta": "Your bookkeeping done for you",
   "po.titre.kops": "Link your buying bots to your sales",
   "po.titre.sites": "Sell beyond Vinted too",
