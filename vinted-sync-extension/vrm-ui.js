@@ -3620,6 +3620,9 @@
     of_q_comptes_1: { fr: "1 utilisé sur {max}", en: "1 of {max} in use", es: "1 de {max} en uso", it: "1 su {max} in uso", de: "1 von {max} genutzt" },
     of_gratuit: { fr: "Gratuit", en: "Free", es: "Gratis", it: "Gratis", de: "Kostenlos" },
     of_extension: { fr: "Starter", en: "Starter", es: "Starter", it: "Starter", de: "Starter" },
+    // (26 déc.) L'Accueil du grand panneau (vrm-accueil.js, `page`)
+    mz_offres: { fr: "Offres reçues", en: "Offers received", es: "Ofertas recibidas", it: "Offerte ricevute", de: "Erhaltene Angebote" },
+    mz_retirer: { fr: "Colis à retirer", en: "Parcels to collect", es: "Paquetes por recoger", it: "Pacchi da ritirare", de: "Pakete abzuholen" },
     // (26 déc.) Le tuto à côté des offres (vrm-tuto.js)
     tu_exemple: { fr: "Exemple", en: "Example", es: "Ejemplo", it: "Esempio", de: "Beispiel" },
     tu_revoir: { fr: "Revoir", en: "Replay", es: "Volver a ver", it: "Rivedi", de: "Nochmal ansehen" },
@@ -3637,9 +3640,6 @@
     tu_s_achat: { fr: "Ton achat se relie à la vente.", en: "Your purchase links to the sale.", es: "Tu compra se vincula a la venta.", it: "Il tuo acquisto si collega alla vendita.", de: "Dein Einkauf wird mit dem Verkauf verknüpft." },
     tu_s_fin: { fr: "Un seul numéro, du début à la fin.", en: "One number, from start to finish.", es: "Un solo número, de principio a fin.", it: "Un solo numero, dall’inizio alla fine.", de: "Eine Nummer, von Anfang bis Ende." },
     tu_num_case: { fr: "N° VRM : inclus dans Pro, voir l’offre", en: "VRM number: included in Pro, see the plan", es: "N.º VRM: incluido en Pro, ver la oferta", it: "N° VRM: incluso in Pro, vedi l’offerta", de: "VRM-Nr.: in Pro enthalten, Angebot ansehen" },
-    // (26 déc.) L'Accueil du grand panneau (vrm-accueil.js, `page`)
-    mz_offres: { fr: "Offres reçues", en: "Offers received", es: "Ofertas recibidas", it: "Offerte ricevute", de: "Erhaltene Angebote" },
-    mz_retirer: { fr: "Colis à retirer", en: "Parcels to collect", es: "Paquetes por recoger", it: "Pacchi da ritirare", de: "Pakete abzuholen" },
     mz_periode: { fr: "Période", en: "Period", es: "Período", it: "Periodo", de: "Zeitraum" },
     mz_jours: { fr: "{n} jours", en: "{n} days", es: "{n} días", it: "{n} giorni", de: "{n} Tage" },
     mz_au_moins: { fr: "au moins {n}", en: "at least {n}", es: "al menos {n}", it: "almeno {n}", de: "mindestens {n}" },
