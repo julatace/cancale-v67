@@ -141,6 +141,7 @@ export default {
   "po.av.stock.dort": "Cosa resta fermo, cosa si vende",
   "po.av.stock.ou": "Dov’è ogni articolo, a colpo d’occhio",
   "po.titre.stock": "Il tuo magazzino, scatola per scatola",
+  "po.titre.achats": "I tuoi acquisti collegati alle vendite",
   "forfait.gain.gratuit": "Inizia senza pagare",
   "forfait.gain.extension": "Ripubblica e rilancia senza contare",
   "forfait.gain.pro": "Una piattaforma, tutto VRM e l’IA",

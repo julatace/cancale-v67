@@ -141,6 +141,7 @@ export default {
   "po.av.stock.dort": "Ce qui dort, ce qui part",
   "po.av.stock.ou": "Où est chaque article, en un coup d’œil",
   "po.titre.stock": "Ton stock, case par case",
+  "po.titre.achats": "Tes achats reliés à tes ventes",
   "forfait.gain.gratuit": "Commence sans payer",
   "forfait.gain.extension": "Republie et relance sans compter",
   "forfait.gain.pro": "Une plateforme, tout VRM et l’IA",

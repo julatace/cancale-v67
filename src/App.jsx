@@ -2154,7 +2154,8 @@ import { useAucunCompte } from "./aucunCompte.js";   // (12 déc., premier-conta
 import { lireCible, selecteursCible, phraseAbsente, attrCible, DEMANDE_BILAN_MOIS } from "./cibleNotif.js";
 import { fusionnerLigne, fusion3, egal as egalStable, CLE_POOL, CLES_FICHES } from "./fusionNuage.js";
 import { garderLiens, CLES_LIENS_ACHAT } from "./gardeLiens.js";
-import { autresPorteurs } from "./relier/lienFige.js";
+import { autresPorteurs, chaineDe, entreeDe } from "./relier/lienFige.js";
+import { achatsReliesDansOffreApp, OFFRE_CIBLE_ACHATS } from "./abonnement/achatsReliesOffre.js";
 import { brancherLiens, noterEcriture as noterEcritureLiens, synchroniserLiens, liensFiges, resteAEnvoyer as liensAEnvoyer } from "./relier/lienFigeStore.js";   // (26 déc.) un lien relié est figé
 import { NOM_BENEFICE, NOM_BENEFICE_BRUT, NOM_APRES_FRAIS, chiffreBenefice, chiffreBrut, chiffreApresFrais, finDuMois, moisCouvertParPublication } from "./beneficeNoms.js";
 import { achatParIdentite, propositionPrixAchat, propositionsUniques, listeConfirmation, ecritureProposition, texteProposition } from "./prixAchatPropose.js";
@@ -38814,6 +38815,7 @@ function AppCoeur() {
   // l'achat), sur la fiche de l'annonce VENDUE (par identité) sinon sur la vente — un geste annulable 5 s.
   const relierAchatFiche=(st, pr)=>{
     if(!st||!pr||!pr.proposition) return;
+    if(achatsReliesDansOffreApp(abonnementPublie()).etat==='non'){ ouvrirOffres(OFFRE_CIBLE_ACHATS); return; }   // (26 déc.) Pro et Elite ; hors offre, rien n'est écrit
     const nomC=(uid)=>{ const a=(vintedAccounts||[]).find(x=>String(x.vinted_user_id)===String(uid)); if(!a) return ''; const labels=load('vinted_account_labels',{})||{}; return labels[a.vinted_user_id]||a.login||''; };
     const w=ecritureProposition(pr.proposition, { accNom: nomC(pr.brut && pr.brut._uid), photoDe: orderPhoto });
     const fiches=load('vinted_annonce_numeros',{})||{}; const f=st.idf?fiches[st.idf]:null;
