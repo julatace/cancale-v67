@@ -442,6 +442,7 @@ import { venduesParMail, LIENS_VENTE_MAIL } from './venteMailAnnonce.js';   // (
 import { repriseNumerosRecreation, tableRecrees, archivesAEcrire } from "./repriseNumero.js";
 import { etatAnnonceVinted, enVerificationVinted, raisonPasSelectionnable, actionsPossibles, raisonCommune, ACTIONS_TUILES, ETATS_ANNONCE, liensRepubMain, fusionLiensRecrees, lusDuDressing, candidatsNouvelle, etatSuiviMain, minisSelection, ecritureMini } from "./annoncesActions.js";
 // ⟦→ ecrans/Comptabilite.jsx #23⟧
+import { lectureFraiche, FRAIS_SITE_MS } from './robot/parole.js';   // (26 déc.) la porte de la parole du robot
 import { CLE_A_TRANCHER, publierSource as publierSourceTrancher, lirePublications as lirePubsTrancher, lignesATrancher, comptesARelireDe, badgeATrancher, phraseJournee as phraseATrancher, appliquerTranches, photosJournee as photosATrancher, typesJournee as typesATrancher, BINAIRES as BINAIRES_TRANCHER, sansSourcesDites as sansSourcesDitesTrancher, sourcesDitesPar as sourcesDitesParTrancher } from "./aTrancher.js";
 // ⟦→ ecrans/Comptabilite.jsx #24⟧   // (11 nov., lot sante-donnees)
 // (17 déc., demarrage-leger) La question « L'enlever du stock ? » ne vit que dans la fiche : chargée quand la fiche la montre.
@@ -31565,7 +31566,7 @@ async function lbcListingsLire() {
     // (31 oct.) Projetée (§4.4) : les deux champs lus, jamais `select=data`.
     // (19 nov., ext. 5.409) Avec `lbc_publiees` : l'annonce que VRM a CRÉÉE (son identifiant, rendu par Leboncoin au
     // dépôt) et le N° de la paire — une identité (§5), portée par l'annonce (`vrmPubliee`), lue par `numeroLbcIdentite`.
-    const rows = await lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=in.(lbc_listings,lbc_publiees)&select=id,items:data->items,lectures:data->lectures,publiees:data->publiees`);
+    const rows = await lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=in.(lbc_listings,lbc_publiees)&select=id,items:data->items,lectures:data->lectures,publiees:data->publiees,cap:data->>updatedAt`);
     if (!Array.isArray(rows)) return null;
     const d = rows.find((x) => x && x.id === 'lbc_listings') || {};
     const pub = (rows.find((x) => x && x.id === 'lbc_publiees') || {}).publiees;
@@ -31573,7 +31574,7 @@ async function lbcListingsLire() {
     if (pub && typeof pub === 'object') for (const [id, e] of Object.entries(pub)) { const ad = items[id]; const n = e && e.numero != null ? String(e.numero).trim() : ''; if (ad && typeof ad === 'object' && n) items[id] = { ...ad, vrmPubliee: n }; }
     // (21 nov., ext. 5.424) Les annonces créées par VRM (« Publier aussi sur… ») gardées telles quelles : la fiche les montre
     // « publiée par VRM » avant que « Mes annonces » soit relue (`lbcPubliees`).
-    _lbcAnnoncesSession = { t: Date.now(), items, lectures: d.lectures || {}, publiees: pub && typeof pub === 'object' ? pub : {} };
+    _lbcAnnoncesSession = { t: Date.now(), items, updatedAt: d.cap || null, lectures: d.lectures || {}, publiees: pub && typeof pub === 'object' ? pub : {} };
     return _lbcAnnoncesSession;
   } catch (_) { return null; }
 }
@@ -37455,11 +37456,13 @@ function AppCoeur() {
       // le logo VRM sur leboncoin.fr. Preuve illisible ⇒ seules ses marques à la
       // main comptent, et rien n'est publié pour le logo (pas su ≠ rien).
       let lbcARetirer=null;
+      let lbcLuMs=null, vcLuMs=null;   // (26 déc., robot-parle-vrai) quand le site a été lu : « encore en ligne » d'il y a une semaine ne se dit plus
       try{
         const ls=await pAnnoncesLbc;
         const items=ls?ls.items:null;
         if(lbcItemsLu===undefined) lbcItemsLu=items||null;
         lbcLecturesLu=ls?ls.lectures:null;
+        lbcLuMs=ls?(Date.parse(String(ls.updatedAt||''))||null):null;
         const liensR=load('vrm_lbc_liens',{})||{};
         let sortis=null;
         if(items){
@@ -37545,6 +37548,7 @@ function AppCoeur() {
         try{
           const rVc=await lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_listings&select=items:data->items,liens:data->liens,capturedAt:data->>capturedAt`);
           const brutVc=_vcVentesLecture.d||await lireVentesVestiaire();
+          vcLuMs=Array.isArray(rVc)&&rVc[0]?(Date.parse(String(rVc[0].capturedAt||''))||null):null;
           const enLigneVc=Array.isArray(rVc)&&rVc[0]&&brutVc?annoncesVcEnLigne(avecNumerosVc(rVc[0]), brutVc.ventes||{}).parNum:null;
           if(enLigneVc&&enLigneVc.size){
             const pv=await preuvesPasse();
@@ -37660,6 +37664,7 @@ function AppCoeur() {
       }catch(_){ if(!cancelled) setCycleCartes(null); }
       if(cancelled) return;
       // ── Centre de notifications : ce qui demande une action, ici et maintenant.
+      const lectureFraicheRobot=(ms)=>lectureFraiche(ms, FRAIS_SITE_MS, Date.now());
       const items=[];
       // ⚠️ EN TÊTE : un compte que Vinted a bloqué (401/403 détecté à la synchro).
       // On te le dit tout de suite au lieu de te laisser le découvrir en voyant
@@ -37707,12 +37712,12 @@ function AppCoeur() {
       }
       if(toShipCount>0)  items.push({icon:'⏰', ic:'truck', text:`${toShipCount} vente${toShipCount>1?'s':''} à expédier`, n:toShipCount, tab:'cat_bord'});
       if(ebayShipCount>0) items.push({icon:'📮', ic:'truck', text:`${ebayShipCount} vente${ebayShipCount>1?'s':''} eBay à expédier`, n:ebayShipCount, tab:'plat_ebay', jr:true});
-      if(vcARetirer>0) items.push({icon:'🟠', ic:'tag', text:`${motArticle(vcARetirer)} vendu${motsVendeur().e}${vcARetirer>1?'s':''} ${vcARetirerOu}, encore en ligne sur Vestiaire — à retirer de Vestiaire`, retrait:{ plat:'Vestiaire', nums:vcNumsRetirer }, n:vcARetirer, tab:'plat_vestiaire', dv:true});
+      if(vcARetirer>0) items.push({icon:'🟠', ic:'tag', text:`${motArticle(vcARetirer)} vendu${motsVendeur().e}${vcARetirer>1?'s':''} ${vcARetirerOu}, encore en ligne sur Vestiaire — à retirer de Vestiaire`, retrait:{ plat:'Vestiaire', nums:vcNumsRetirer }, n:vcARetirer, tab:'plat_vestiaire', dv:true, vieux:!lectureFraicheRobot(vcLuMs)});
       if(vcDoubles>0) items.push({icon:'🟠', ic:'tag', text:`${vcDoubles} article${vcDoubles>1?'s':''} vendu${vcDoubles>1?'s':''} sur Vestiaire, encore en vente sur Vinted — à retirer de Vinted`, retrait:{ plat:'Vinted', nums:vcNumsDoubles }, n:vcDoubles, tab:'plat_vestiaire', dv:true, annonces:true});
       if(lbcDoubles>0) items.push({icon:'🟠', ic:'tag', text:`${lbcDoubles} article${lbcDoubles>1?'s':''} vendu${lbcDoubles>1?'s':''} sur Leboncoin, encore en vente sur Vinted — à retirer de Vinted`, retrait:{ plat:'Vinted', nums:lbcNumsDoubles }, n:lbcDoubles, tab:'leboncoin', dv:true, annonces:true});
-      if(lbcRemoveCount>0){ const noms=(lbcARetirer||[]).slice(0,3).map(r=>r.numero?`N°${r.numero}`:'').filter(Boolean); const reste=lbcRemoveCount-noms.length; items.push({icon:'🟠', ic:'tag', text: noms.length ? `${lbcRemoveCount} à retirer de Leboncoin — ${noms.join(', ')}${reste>0?` et ${reste} autre${reste>1?'s':''}`:''} vendue${lbcRemoveCount>1?'s':''} sur Vinted` : `${lbcRemoveCount} à retirer de Leboncoin (vendue${lbcRemoveCount>1?'s':''} sur Vinted)`, n:lbcRemoveCount, tab:'leboncoin', dv:true, lbcRetirer:true, retrait:{ plat:'Leboncoin', nums:(lbcARetirer||[]).map(r=>r&&r.numero) }, photos:lbcRemovePhotos, lbcSuppr:(lbcARetirer||[]).filter(r=>r&&r.lbcId).map(r=>({ id:r.lbcId, numero:r.numero, titre:r.titre, ou:'Vinted' })), avant:()=>{ DEMANDE_LBC_CIBLE.sel='[data-lbc-retirer]'; DEMANDE_LBC_CIBLE.at=Date.now(); }}); }
-      if(lbcRemoveVcCount>0) items.push({icon:'🟠', ic:'tag', text:`${lbcRemoveVcCount} à retirer de Leboncoin (vendue${lbcRemoveVcCount>1?'s':''} sur Vestiaire)`, n:lbcRemoveVcCount, tab:'leboncoin', dv:true, lbcRetirer:true, retrait:{ plat:'Leboncoin', nums:lbcSupprVc.map(r=>r&&r.numero) }, lbcSuppr:lbcSupprVc.map(r=>({ id:r.lbcId, numero:r.numero, titre:r.titre, ou:'Vestiaire' })), avant:()=>{ DEMANDE_LBC_CIBLE.sel='[data-lbc-retirer-vestiaire]'; DEMANDE_LBC_CIBLE.at=Date.now(); }});
-      if(lbcRemoveEbayCount>0) items.push({icon:'🟠', ic:'tag', text:`${lbcRemoveEbayCount} à retirer de Leboncoin (vendue${lbcRemoveEbayCount>1?'s':''} sur eBay)`, n:lbcRemoveEbayCount, tab:'leboncoin', dv:true, lbcRetirer:true, retrait:{ plat:'Leboncoin', nums:lbcSupprEbay.map(r=>r&&r.numero) }, lbcSuppr:lbcSupprEbay.map(r=>({ id:r.lbcId, numero:r.numero, titre:r.titre, ou:'eBay' })), avant:()=>{ DEMANDE_LBC_CIBLE.sel='[data-lbc-retirer-ebay]'; DEMANDE_LBC_CIBLE.at=Date.now(); }});
+      if(lbcRemoveCount>0){ const noms=(lbcARetirer||[]).slice(0,3).map(r=>r.numero?`N°${r.numero}`:'').filter(Boolean); const reste=lbcRemoveCount-noms.length; items.push({icon:'🟠', ic:'tag', text: noms.length ? `${lbcRemoveCount} à retirer de Leboncoin — ${noms.join(', ')}${reste>0?` et ${reste} autre${reste>1?'s':''}`:''} vendue${lbcRemoveCount>1?'s':''} sur Vinted` : `${lbcRemoveCount} à retirer de Leboncoin (vendue${lbcRemoveCount>1?'s':''} sur Vinted)`, n:lbcRemoveCount, tab:'leboncoin', dv:true, vieux:!lectureFraicheRobot(lbcLuMs), lbcRetirer:true, retrait:{ plat:'Leboncoin', nums:(lbcARetirer||[]).map(r=>r&&r.numero) }, photos:lbcRemovePhotos, lbcSuppr:(lbcARetirer||[]).filter(r=>r&&r.lbcId).map(r=>({ id:r.lbcId, numero:r.numero, titre:r.titre, ou:'Vinted' })), avant:()=>{ DEMANDE_LBC_CIBLE.sel='[data-lbc-retirer]'; DEMANDE_LBC_CIBLE.at=Date.now(); }}); }
+      if(lbcRemoveVcCount>0) items.push({icon:'🟠', ic:'tag', text:`${lbcRemoveVcCount} à retirer de Leboncoin (vendue${lbcRemoveVcCount>1?'s':''} sur Vestiaire)`, n:lbcRemoveVcCount, tab:'leboncoin', dv:true, vieux:!lectureFraicheRobot(lbcLuMs), lbcRetirer:true, retrait:{ plat:'Leboncoin', nums:lbcSupprVc.map(r=>r&&r.numero) }, lbcSuppr:lbcSupprVc.map(r=>({ id:r.lbcId, numero:r.numero, titre:r.titre, ou:'Vestiaire' })), avant:()=>{ DEMANDE_LBC_CIBLE.sel='[data-lbc-retirer-vestiaire]'; DEMANDE_LBC_CIBLE.at=Date.now(); }});
+      if(lbcRemoveEbayCount>0) items.push({icon:'🟠', ic:'tag', text:`${lbcRemoveEbayCount} à retirer de Leboncoin (vendue${lbcRemoveEbayCount>1?'s':''} sur eBay)`, n:lbcRemoveEbayCount, tab:'leboncoin', dv:true, vieux:!lectureFraicheRobot(lbcLuMs), lbcRetirer:true, retrait:{ plat:'Leboncoin', nums:lbcSupprEbay.map(r=>r&&r.numero) }, lbcSuppr:lbcSupprEbay.map(r=>({ id:r.lbcId, numero:r.numero, titre:r.titre, ou:'eBay' })), avant:()=>{ DEMANDE_LBC_CIBLE.sel='[data-lbc-retirer-ebay]'; DEMANDE_LBC_CIBLE.at=Date.now(); }});
       // Une vente Leboncoin non reliée ne sonne plus (Julien, 16 oct. : « ça sert à
       // rien de relier une paire vendue ») : l'écran Leboncoin ne la demande que si
       // une paire qui y ressemble est encore en vente sur Vinted.

@@ -5,6 +5,11 @@
 // de VRM. » Puis : « Je veux un petit agent, un petit robot qui parle et qui dit “oh voilà, bravo, j'ai capté ça” […] des
 // pop-up classe en noir qui arrivent et qui repartent comme ceux d'iPhone […] pour l'extension, mais pas pour l'application. »
 //
+// LA PORTE DE LA PAROLE <robot-parle-vrai> (26 déc., Julien : « il dit beaucoup de la merde quand même, le petit robot ») — il ne parle
+//   que si : (a) la lecture est complète et fraîche ; (b) le fait est prouvé par identité ; (c) c'est un vrai événement (vente,
+//   offre, bordereau, annulation, colis arrivé) ou UN geste à faire ; (d) ce n'est pas déjà dit ; (e) le chiffre est celui de
+//   l'écran. UN message court, un seul geste. Tout le reste se lit en touchant le robot (« Maintenant », « Pourquoi ? », « Ce qu'il
+//   a fait ») : allumé, dressing lu, pause qui reprend seule, compteurs, numéro relié, totaux Kops / VTools.
 // LA RÈGLE (qui parle, quand) :
 //   · LE ROBOT dit ce que l'extension a VU : bonjour à la première page d'un site (« Je suis allumé sur Vestiaire, compte X »),
 //     ce qu'elle a capté (« Bravo, 1 vente captée ! » + la fiche, qui vole jusqu'à lui ⇒ « C'est dans VRM. »), ce qu'elle
@@ -372,7 +377,7 @@
         if (e.actes) { acts.replaceChildren(...e.actes); acts.hidden = false; } else { acts.hidden = true; acts.replaceChildren(); }
         await taper(e.texte, e.coche);
         if (e.coche) { const s = document.createElement('span'); s.className = 'ok'; s.innerHTML = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'; dit.prepend(s); }
-        if (e.vol) await voler();
+        if (e.vol) { if (e.avantVol) await tenir(e.avantVol, e); await voler(); }
         // 5.656 : une QUESTION reste tant qu'il n'a pas répondu (au plus `ms`) ; sa réponse la ferme aussitôt.
         if (e.attente) await Promise.race([e.attente, tenir(e.ms || 1600, e)]); else await tenir(e.ms || 1600);
       }
@@ -454,6 +459,18 @@
 
   // ── CE QUE DIT LE FOND ─────────────────────────────────────────────────────────────────────────────────────────────────
   let gardeAvant = null, lotDit = '', ici = null;
+  const DIT_NOMBRE = new Set(['ventes', 'bordereaux', 'offres', 'codes']);
+  // Une chose dite UNE fois par `ms` (partagé par tous les onglets) ; stockage muet ⇒ rien n'est dit (jamais deux fois).
+  async function uneFois(cle, ms) {
+    try {
+      const m = Object.assign({}, (await chrome.storage.local.get('vrmRobotUneFois')).vrmRobotUneFois || {}), t = Date.now();
+      if (Number(m[cle]) > 0 && t - Number(m[cle]) < ms) return false;
+      m[cle] = t;
+      const garde = {}; for (const k of Object.keys(m).sort((a, b) => m[b] - m[a]).slice(0, 80)) garde[k] = m[k];
+      await chrome.storage.local.set({ vrmRobotUneFois: garde });
+      return true;
+    } catch (_) { return false; }
+  }
   const phraseLot = (n) => ORDRE.filter((s) => Number(n[s]) > 0).slice(0, 2).map((s) => T(s, { n: Number(n[s]) }));
   async function lireLot() {
     if (document.visibilityState !== 'visible') return;
@@ -461,9 +478,7 @@
     if (!r || r.ok === false) return;
     // Gardé ici (la base n'a pas pris l'écriture) puis reparti : dit une fois chacun.
     if (Number.isFinite(r.garde)) {
-      // 5.619 : un BORDEREAU gardé a sa propre phrase (`vrmRobotDits`, avec son N°) : la phrase générale ne le redit pas.
-      if (r.garde > 0 && !(gardeAvant > 0) && reglage !== 'non') setTimeout(() => { try { chrome.storage.local.get('vrmRobotDits', (g) => { void chrome.runtime.lastError; const l = g && Array.isArray(g.vrmRobotDits) ? g.vrmRobotDits : []; if (!l.some((d) => d && d.issue === 'garde' && ici && d.p === ici.site && Date.now() - Number(d.at || 0) < 120000)) dire([{ texte: T('garde'), ms: 2600 }]); }); } catch (_) { dire([{ texte: T('garde'), ms: 2600 }]); } }, 3000);
-      if (r.garde === 0 && gardeAvant > 0 && reglage !== 'non') dire([{ texte: T('reparti'), coche: true, ms: 1800 }]);
+      // 26 déc. (<robot-parle-vrai>) : gardé puis renvoyé, ça se règle seul — dans la fiche (« Pas envoyé à VRM · … »), plus à voix haute.
       gardeAvant = r.garde;
     }
     const l = r.lot;
@@ -475,6 +490,7 @@
     for (const ph of Array.isArray(l.ph) ? l.ph : []) if (ph && ph.s) delete n[ph.s];
     if (reglage === 'ventes') for (const s of Object.keys(n)) { if (s !== 'ventes' && s !== 'bordereaux') delete n[s]; }
     if (reglage === 'essentiel') for (const s of Object.keys(n)) { if (!ESSENTIEL.has(s)) delete n[s]; }
+    if (l.relie !== true) for (const s of Object.keys(n)) { if (!DIT_NOMBRE.has(s)) delete n[s]; }   // <robot-parle-vrai> : seulement ce qui compte
     const fiches = Array.isArray(l.details) ? l.details : [];
     const total = fiches.length ? Number((l.n || {})[fiches[0].sorte || 'ventes']) || fiches.length : 0;
     // 5.619 (`robotrelie`) : ventes et bordereaux d'abord, en phrases courtes (« Vente lue · N° 234 », « Bordereau envoyé à
@@ -485,11 +501,8 @@
     const morceaux = phraseLot(autres);
     if (!etapes.length && !morceaux.length) return;
     if (morceaux.length) etapes.push(T('bravo', { x: morceaux.join(', ') }));
-    dire([
-      ...etapes.map((texte, i) => (i ? { texte, garderFiches: true, humeur: 'content', ms: 1600 } : { texte, fiches, site: l.p, total, humeur: 'content', ms: fiches.length ? 1800 : 1600 })),
-      { texte: T('envoie'), garderFiches: true, vol: true, humeur: 'regarde', ms: 200 },
-      { texte: T('dans_vrm'), coche: true, humeur: 'content', ms: 1600 },
-    ]);
+    // « C'est dans VRM » est dit par la coche (le lot n'existe qu'après une écriture acceptée) : plus de « Je l'envoie… » après coup.
+    dire(etapes.map((texte, i) => Object.assign({ texte, coche: true, humeur: 'content', ms: i ? 1600 : 1000 }, i ? {} : { fiches, site: l.p, total, vol: true, avantVol: fiches.length ? 1800 : 1200 })));
   }
   // « Vente lue · N° 234 » / « 3 ventes lues » ; « Bordereau envoyé à VRM · N° 234 » / « 2 bordereaux envoyés à VRM ».
   function phrasesVentesBordereaux(n, l) {
@@ -531,32 +544,39 @@
       const r2 = await envoyer('capteLien');
       if (r2 && r2.ok && (r2.relie === true || r2.relie === false)) { ici.relie = r2.relie; ici.lien = r2.lien; } else { lireFavorisRobot(true); return; }
     }
+    // 26 déc. (<robot-parle-vrai>) : UN message au plus à l'arrivée, le plus utile — le lien à refaire ; un geste que VRM attend ; la
+    //   nouvelle version (une fois par version) ; une liste jamais lue (une fois par jour) ; « Allumé sur … » la toute 1re fois du compte.
+    //   Une pause ou une limite reprend seule : elle se lit en touchant le robot, elle ne se dit plus.
     coin.setAttribute('data-reveil', '');
-    const etapes = [etapeLien(ici, 2400)];
-    if (ici.relie === true) {
-      const a = await envoyer('accueilEtat');
-      const m = a && Array.isArray(a.reste) ? a.reste.find((x) => x.site === r.site && (x.etat === 'jamais' || x.etat === 'ancien')) : null;
-      if (m) etapes.push({ texte: T('reste', { f: T('f_' + m.famille) }), actes: [bouton(T('ouvrir'), () => { try { location.href = m.url; } catch (_) {} })], ms: 3800 });
-    }
-    // 5.613 : plus ancienne que la version servie, ou dite trop ancienne par la configuration distante ⇒ il le dit, avec
-    // « Mettre à jour » (le paquet SERVI seulement, jamais une adresse reçue) et 3 lignes. Venue d'une boutique ⇒ rien.
-    const mj = await envoyer('miseAJour');
-    const depassee = !!(mj && Array.isArray(mj.depassees) && mj.depassees.length);
-    if (mj && mj.ok && (mj.nouvelle === true || depassee) && mj.origine !== 'boutique' && LIENS_MAJ.includes(String(mj.lien || ''))) {
-      const o = mj.paquet === 'orion' ? 'o' : 'c';   // 5.691 (`etatunique`) : le PAQUET, jamais « firefox » deviné
-      coin.setAttribute('data-maj', String(mj.servie || ''));
-      etapes.push({ texte: depassee ? T('maj_depassee') : T('maj', { v: String(mj.servie || '') }), actes: [bouton(T('maj_b'), () => { try { window.open(mj.lien, '_blank', 'noopener'); } catch (_) {} })], ms: 4200 });
-      for (const i of [1, 2, 3]) etapes.push({ texte: T('maj_' + o + i), ms: 2600 });
-    }
-    // 5.670 (`robotjournal`) : à la première page, s'il ATTEND (une pause, une limite) ou s'il attend un GESTE de lui, il le dit.
-    if (ici.relie === true && !ici.outil) {
+    let etapes = [];
+    if (ici.relie === false) etapes = [etapeLien(ici, 2400)];
+    if (!etapes.length && !ici.outil) {
       const e = await envoyer('robotEtat', { langue: langue() });
-      if (e && e.ok && e.maintenant && ['geste', 'attente'].includes(e.maintenant.ton) && e.maintenant.cle !== 'm_pas_relie' && e.maintenant.cle !== 'm_depassee' && e.maintenant.texte) {
+      if (e && e.ok && e.maintenant && e.maintenant.ton === 'geste' && e.maintenant.cle !== 'm_pas_relie' && e.maintenant.cle !== 'm_depassee' && e.maintenant.texte) {
         coin.setAttribute('data-rj-bonjour', e.maintenant.cle);
-        etapes.push({ texte: e.maintenant.texte, humeur: humeurRj(e.maintenant.ton), ms: 3600 });
+        etapes = [{ texte: e.maintenant.texte, humeur: humeurRj(e.maintenant.ton), ms: 3600 }];
       }
     }
-    await dire(etapes);
+    if (!etapes.length) {
+      // 5.613 : plus ancienne que la version servie, ou dite trop ancienne par la configuration distante ⇒ « Mettre à jour » (le
+      // paquet SERVI seulement, jamais une adresse reçue). Venue d'une boutique ⇒ rien. Les 3 lignes d'installation suivent.
+      const mj = await envoyer('miseAJour');
+      const depassee = !!(mj && Array.isArray(mj.depassees) && mj.depassees.length);
+      if (mj && mj.ok && (mj.nouvelle === true || depassee) && mj.origine !== 'boutique' && LIENS_MAJ.includes(String(mj.lien || ''))) {
+        const o = mj.paquet === 'orion' ? 'o' : 'c';   // 5.691 (`etatunique`) : le PAQUET, jamais « firefox » deviné
+        coin.setAttribute('data-maj', String(mj.servie || ''));
+        if (await uneFois('maj:' + String(mj.servie || '') + (depassee ? ':d' : ''), 7 * 86400000)) {
+          etapes = [{ texte: depassee ? T('maj_depassee') : T('maj', { v: String(mj.servie || '') }), ms: 4200, actes: [bouton(T('maj_b'), () => { try { window.open(mj.lien, '_blank', 'noopener'); } catch (_) {} dire([1, 2, 3].map((i) => ({ texte: T('maj_' + o + i), ms: 2600 }))); })] }];   // les 3 lignes : après SON toucher
+        }
+      }
+    }
+    if (!etapes.length) {
+      const a = await envoyer('accueilEtat');
+      const m = a && Array.isArray(a.reste) ? a.reste.find((x) => x.site === r.site && x.etat === 'jamais') : null;
+      if (m && await uneFois('reste:' + r.site + ':' + String(r.compte || '') + ':' + m.famille, 86400000)) etapes = [{ texte: T('reste', { f: T('f_' + m.famille) }), actes: [bouton(T('ouvrir'), () => { try { location.href = m.url; } catch (_) {} })], ms: 3800 }];
+    }
+    if (!etapes.length && ici.relie === true && await uneFois('allume:' + r.site + ':' + String(r.compte || ''), 3650 * 86400000)) etapes = [etapeLien(ici, 2400)];
+    if (etapes.length) await dire(etapes);
     coin.removeAttribute('data-reveil');
     lireFavorisRobot(true);
     setTimeout(() => lireJournalRj(null), 400);
@@ -579,8 +599,10 @@
     if (r.t0 !== 'rel.pasRelie' && !num) return;
     coin.setAttribute('data-relie', r.raison == null ? 'aucun' : (r.raison || 'avant'));
     if (r.t1) coin.setAttribute('data-relie-conseil', String(r.conseil || '')); else coin.removeAttribute('data-relie-conseil');
-    const etapes = [{ texte: T(cleMot(r.t0), { num }), coche: !!num, humeur: num ? 'content' : 'doute', ms: 3400 }];
-    if (r.t1 && MOTS[cleMot(r.t1)]) etapes.push({ texte: T(cleMot(r.t1)), humeur: 'doute', ms: 6000, fermable: true,
+    // 26 déc. (<robot-parle-vrai>) : la pastille de l'annonce dit déjà le N° — le robot ne parle que s'il y a un geste à faire.
+    if (!(r.t1 && MOTS[cleMot(r.t1)])) return;
+    const etapes = [];
+    etapes.push({ texte: T(cleMot(r.t1)), humeur: 'doute', ms: 6000, fermable: true,
       ...(r.conseil === 'recharger' ? { actes: [bouton(T('recharger_b'), () => { try { location.reload(); } catch (_) {} })] } : {}) });
     dire(etapes);
   }
@@ -628,11 +650,11 @@
           // Dite ici : retirée de la file, pour qu'aucun autre onglet ne la redise (une fois par annonce).
           try { chrome.storage.local.get('vrmRobotDits', (g) => { void chrome.runtime.lastError; const x = g && Array.isArray(g.vrmRobotDits) ? g.vrmRobotDits : []; chrome.storage.local.set({ vrmRobotDits: x.filter((y) => !(y && y.id === d.id)) }, () => { void chrome.runtime.lastError; }); }); } catch (_) {}
           coin.setAttribute('data-reconnu', num);
-          const etapes = [{ texte: T('reconnu_num', { num }), coche: true, humeur: 'content', ms: 1800 }];
+          const etapes = [];   // « N° 12 reconnu » : la pastille le montre ; seule l'ancienne encore en ligne demande un geste
           const anc = /^\d{4,15}$/.test(String(d.ancien || '')) ? String(d.ancien) : '';
           // L'ancienne PROUVÉE encore en ligne : le bouton OUVRE son annonce (la supprimer reste SON clic, confirmé par Vinted).
           if (d.issue === 'ancienne' && anc) { coin.setAttribute('data-ancienne', anc); etapes.push({ texte: T('ancienne_en_ligne', { num }), humeur: 'souci', ms: 12000, fermable: true, actes: [bouton(T('ancienne_b'), () => { try { location.href = location.origin + '/items/' + anc; } catch (_) {} })] }); }
-          dire(etapes);
+          if (etapes.length) dire(etapes);
           continue;
         }
         // 21 déc. (<robot-bordereau-capte-regle> du fond) : « Bordereau capté · N° 214 · Air Max 90 · compte », ou regroupé
@@ -647,11 +669,11 @@
           const texte = n === 1 ? [T('bord_capte'), num0 ? 'N° ' + num0 : '', String(f0.titre || '').slice(0, 60), nom].filter(Boolean).join(' · ') : [T('bords_captes', { n }), nom].filter(Boolean).join(' · ');
           coin.setAttribute('data-bord-capte', String(n) + ':' + d.fiches.map((f) => f.id).join(','));
           const fichesB = n > 1 ? d.fiches.map((f) => ({ id: f.id, titre: f.titre || '', numero: f.numero || '', sorte: 'bordereaux' })) : null;
-          dire([Object.assign({ texte, humeur: 'content', ms: n > 1 ? 3600 : 2600 }, fichesB ? { fiches: fichesB, site: d.p, total: n } : {}), { texte: T('dans_vrm'), coche: true, humeur: 'content', ms: 1400, garderFiches: !!fichesB }]);
+          dire([Object.assign({ texte, coche: true, humeur: 'content', ms: n > 1 ? 3600 : 2600 }, fichesB ? { fiches: fichesB, site: d.p, total: n } : {})]);
           continue;
         }
-        if (d.issue === 'ok') dire([{ texte: num ? T('bord_num', { num }) : T('bords', { n: 1 }), humeur: 'content', ms: 1600 }, { texte: T('dans_vrm'), coche: true, humeur: 'content', ms: 1600 }]);
-        else if (d.issue === 'garde') dire([{ texte: num ? T('bord_garde_num', { num }) : T('bord_garde'), humeur: 'doute', ms: 3200 }]);
+        if (d.issue === 'ok') dire([{ texte: num ? T('bord_num', { num }) : T('bords', { n: 1 }), coche: true, humeur: 'content', ms: 2200 }]);
+        // (« garde » : renvoyé seul, dans la fiche — <robot-parle-vrai>)
         else if (d.issue === 'ko') dire([{ texte: num ? T('bord_ko_num', { num }) : T('bord_ko'), humeur: 'souci', ms: 3600 }]);
       }
     };
@@ -678,15 +700,12 @@
       direChangements.t = null;
       const a = txAttente; txAttente = null;
       if (!a) return;
-      const textes = a.textes.slice(0, 6);
+      const textes = a.textes.slice(0, 2);   // <robot-parle-vrai> : deux au plus, le reste dans son journal
       if (textes.length) {
         coin.setAttribute('data-lu-change', a.sortes.join(','));
         coin.setAttribute('data-lu-change-n', String(textes.length));
         dire(textes.map((texte, i) => ({ texte, coche: i === 0, humeur: 'content', ms: Math.min(5200, 1800 + texte.length * 35) })));
-      } else if (a.calme) {
-        coin.setAttribute('data-lu-calme', '1');
-        dire([{ texte: T('a_jour'), coche: true, humeur: 'content', ms: 1400 }]);
-      }
+      }   // (« Tout est à jour » : retiré le 26 déc. — une liste d'un compte ne dit rien des autres)
     }, 1200);
   }
   function lireLus(liste) {
@@ -696,7 +715,7 @@
       if (!x || !x.id || LUS_VUS.has(x.id) || x.p !== ici.site || cleCompteLu(x.c) !== cleCompteLu(ici.compte) || !(Date.now() - Number(x.at || 0) < 120000)) continue;
       LUS_VUS.add(x.id);
       // 20 déc. : un AVIS (adresse réapprise / illisible) — une ligne, dite une fois, même site, même compte.
-      if (x.s === 'avis') { if (/^cloche_(reapprise|illisible)$/.test(String(x.a || ''))) { coin.setAttribute('data-avis', String(x.a)); dire([{ texte: T('avis_' + x.a), humeur: x.a === 'cloche_reapprise' ? 'content' : 'souci', ms: 4000 }]); } continue; }
+      if (x.s === 'avis') { if (/^cloche_(reapprise|illisible)$/.test(String(x.a || ''))) { coin.setAttribute('data-avis', String(x.a)); if (x.a === 'cloche_illisible') dire([{ texte: T('avis_' + x.a), humeur: x.a === 'cloche_reapprise' ? 'content' : 'souci', ms: 4000 }]); } continue; }
       if (!(Number.isSafeInteger(x.lus) && x.lus > 0) || !LUS_ORDRE.includes(x.s)) continue;
       if (reglage === 'ventes' && x.s !== 'ventes' && x.s !== 'bordereaux') continue;
       if (reglage === 'essentiel' && !ESSENTIEL.has(x.s)) continue;
@@ -721,11 +740,12 @@
     lireLus.t = setTimeout(() => {
       lireLus.t = null;
       const g = lusAttente; lusAttente = null;
-      const morceaux = LUS_ORDRE.filter((s) => g && g[s]).map((s) => T('lu_' + s, { n: g[s].lus }) + (g[s].nv == null ? ' (+—)' : g[s].nv > 0 ? ` (+${g[s].nv})` : ''));
+      // 26 déc. : ce qui est NEUF seulement (« 2 bordereaux récupérés »), jamais le nombre de lignes relues ni « (+—) ».
+      const morceaux = LUS_ORDRE.filter((s) => g && g[s] && g[s].nv > 0 && DIT_NOMBRE.has(s)).map((s) => T(s, { n: g[s].nv }));
       if (!morceaux.length) return;
       coin.setAttribute('data-lu', LUS_ORDRE.filter((s) => g[s]).map((s) => `${s}:${g[s].lus}:${g[s].nv == null ? '-' : g[s].nv}`).join(','));
       if (g.bordereaux && !g.bordereaux.trace) marquerBordsDits();
-      dire([{ texte: T('lu', { x: morceaux.join(', ') }), coche: true, humeur: 'content', ms: 3000 }]);
+      dire([{ texte: morceaux.slice(0, 2).join(', '), coche: true, humeur: 'content', ms: 3000 }]);
     }, 1200);
   }
   // 5.655 (15 déc., `minitel`, Julien : « et le robot doit aussi dire qu'il capte les bordereaux sur ordi ») — LES BORDEREAUX
@@ -1182,8 +1202,10 @@
         if (!['t1', 't2', 't3', 't4'].includes(b.source) || reglage === 'non' || reglage === 'ventes') return;
         const ratee = Array.isArray(b.anomalies) && b.anomalies.some((a) => a && (a.code === 'ecriture-ratee' || a.code === 'lecture-ratee'));
         if (ratee) { dire([{ texte: T('outil_garde'), ms: 2600 }]); return; }
-        const etapes = phrasesOutil(b);
-        if (etapes.length) dire(etapes.concat([{ texte: T('dans_vrm'), coche: true, humeur: 'content', ms: 1600 }]));
+        // 26 déc. (<robot-parle-vrai>) : UNE phrase, ce qui est NEUF (« 3 achats ajoutés ») ; le détail par compte reste sur la carte et dans VRM.
+        const na = Number(b.nouveaux && b.nouveaux.achats) || 0, px = (Array.isArray(b.anomalies) ? b.anomalies : []).find((x) => x && x.code === 'prix-non-pose' && Number(x.n) > 0);
+        const etapes = na > 0 ? [{ texte: T('k_ajoutes', { n: na }) + (px ? ' · ' + T('k_prix', { n: Number(px.n) }) : ''), coche: true, humeur: 'content', ms: 2600 }] : [];
+        if (etapes.length) dire(etapes);
       } catch (_) {}
     });
   } catch (_) {}
@@ -1206,12 +1228,8 @@
         if (texte === totDit) return;
         totDit = texte; totAt = maintenant;
         coin.setAttribute('data-totaux', [t.comptes, t.conversations, t.achats].map((v) => (Number.isSafeInteger(v) ? v : '-')).join('/'));
-        const etapes = [];
-        const nm = Number.isSafeInteger(t.nouvellesConversations) && t.nouvellesConversations > 0 ? t.nouvellesConversations : 0;
-        if (nm) etapes.push({ texte: T('tot_msgs', { n: nm }), humeur: 'content', ms: 2000 });
-        etapes.push({ texte, humeur: t.pasSu || t.formeInconnue ? 'doute' : 'content', ms: 3200 });
-        etapes.push(t.pasSu || t.formeInconnue ? { texte: T('outil_garde'), ms: 2400 } : { texte: T('dans_vrm'), coche: true, humeur: 'content', ms: 1600 });
-        dire(etapes);
+        // 26 déc. : les totaux restent posés (`data-totaux`, la carte) ; il ne parle que si l'outil n'est plus lisible.
+        if (t.formeInconnue) dire([{ texte, humeur: 'doute', ms: 3200 }]);
       } catch (_) {}
     });
   } catch (_) {}

@@ -55,7 +55,7 @@ export function sourcesNotifs(notifs) {
   const nAil = ail.reduce((t, x) => t + x.n, 0);
   return {
     numerosDouble: { n: nDbl, nums: [] },
-    venduesEnLigne: { n: nAil, tab: ail[0] ? ail[0].tab || null : null, sig: ail.map((x) => `${x.tab}:${x.n}`).join(',') },
+    venduesEnLigne: { n: nAil, vieux: ail.length > 0 && ail.every((x) => x.vieux === true), tab: ail[0] ? ail[0].tab || null : null, sig: ail.map((x) => `${x.tab}:${x.n}`).join(',') },
     urssaf: u ? { aFaire: true, label: u.urssaf.label, dueIso: u.urssaf.dueIso, proche: !!u.urssaf.proche, daysLeft: u.urssaf.daysLeft } : { aFaire: false },
   };
 }
