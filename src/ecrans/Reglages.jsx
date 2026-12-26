@@ -4810,7 +4810,7 @@ function MonAbonnement() {
   // (1er déc., lot formule-annuelle) Mensuel / Annuel avant de payer (l'annuel n'existe que si le serveur l'a ouvert).
   const [formule, setFormule] = React.useState('mensuel');
   // (19 déc., offres 20/25) Avant de payer : l'offre (Solo / Pro) et la plateforme de Solo, choisies par LUI (jamais devinées).
-  const [offreChoisie, setOffreChoisie] = React.useState(() => prendreOffreDemandee() || 'pro');
+  const [offreChoisie, setOffreChoisie] = React.useState(() => prendreOffreDemandee() || '');   // (26 déc.) '' : aucune carte allumée tant qu'il n'a pas choisi
   // (21 déc. nuit) Une proposition de l'app (ProposerOffre) ouvre cet écran sur SON offre, même déjà ouvert.
   React.useEffect(() => { const f = () => { const c = prendreOffreDemandee(); if (c) setOffreChoisie(c); }; window.addEventListener('vrm:offre-demandee', f); return () => window.removeEventListener('vrm:offre-demandee', f); }, []);
   // (24 déc., Julien : « 2 offres à 10 € et 2 offres à 19,99 €, une pour Vinted et une pour eBay ») LE SITE de l'offre payée :
@@ -5275,7 +5275,7 @@ function MonAbonnement() {
   // offre » : trois tuiles, une grande carte par offre (glissées au téléphone, côte à côte à l'ordinateur), le geste EN BAS de
   // la carte. UN bouton plein : celui de l'offre choisie. Paiement pas ouvert : le bouton le dit, une fois. L'essai : Tout VRM
   // seul, sa durée d'UNE source (`joursEssai` : celle du serveur, sinon src/accueil-reglages.js).
-  const vue = ['gratuit', 'extension', 'pro', 'illimite'].includes(offreChoisie) ? offreChoisie : 'pro';
+  const vue = ['extension', 'pro', 'illimite'].includes(offreChoisie) ? offreChoisie : '';
   const phrase = phraseEssai(e, ESSAI_JOURS);
   const jours = joursEssai(e);
   const essaiPossible = !!e.obligatoire && !!e.essaiDispo;
@@ -5291,25 +5291,34 @@ function MonAbonnement() {
     if (m) { setMsg(m); setOccupe(''); }
   };
   const geste = (cle, choisie) => {
-    if (cle === 'gratuit') return <Bouton className="vf-btn" disabled data-forfait-gratuit="">{gratuitActuel ? tr('forfait.actuelle') : tr('offres.nom.gratuit')}</Bouton>;
+    if (cle === 'gratuit') return <Bouton className="co-btn" disabled data-forfait-gratuit="">{gratuitActuel ? tr('forfait.actuelle') : tr('offres.nom.gratuit')}</Bouton>;
     // (23 déc., train 6) 24,99 (Vinted ET eBay) : « Bientôt » tant qu'eBay l'est (la même liste que le serveur), aucun bouton Payer.
-    if (cle === 'illimite' && !e.proprietaire && !illimiteOuvertAuxClients()) return <Bouton className="vf-btn" disabled data-forfait-bientot={cle}>{tr('pf.bientot')}</Bouton>;
-    if (!choisie) return <Bouton className="vf-btn" data-forfait-choisir={cle} onClick={() => setOffreChoisie(cle)}>{tr('plans20.choisirOffre', { nom: tr('offres.nom.' + cle) })}</Bouton>;
-    if (!offreOuverte(cle)) return <Bouton className="vf-btn" disabled data-paiement-ferme="" data-forfait-ferme={cle}>{tr('forfait.ferme')}</Bouton>;
+    if (cle === 'illimite' && !e.proprietaire && !illimiteOuvertAuxClients()) return <Bouton className="co-btn" disabled data-forfait-bientot={cle}>{tr('pf.bientot')}</Bouton>;
+    if (choisie && !offreOuverte(cle)) return <Bouton className="co-btn" disabled data-paiement-ferme="" data-forfait-ferme={cle}>{tr('forfait.ferme')}</Bouton>;
+    // Le bouton d'une carte la CHOISIT et mène au paiement (le panneau juste dessous).
+    return <Bouton className="co-btn" data-forfait-choisir={cle} onClick={() => { setOffreChoisie(cle); allerAuPaiement(); }}>{choisie ? tr('co.continuer', { nom: tr('offres.nom.' + cle) }) : tr('plans20.choisirOffre', { nom: tr('offres.nom.' + cle) })}</Bouton>;
+  };
+  const allerAuPaiement = () => { setTimeout(() => { try { const t = document.querySelector('[data-forfait-payer] .vf-payer-t'); if (!t) return; t.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); t.focus({ preventScroll: true }); } catch (_) {} }, 60); };
+  // (26 déc.) Le paiement de l'offre choisie : UN panneau sous les cartes (elles gardent la même hauteur).
+  const payerIci = (cle) => {
+    if (!offreOuverte(cle) || (cle === 'illimite' && !e.proprietaire && !illimiteOuvertAuxClients())) return null;
     const essai = cle !== 'gratuit' && essaiPossible;   // (22 déc., 17 h 53) l'essai : 10, 20 et 25 €
+    // L'essai d'abord (sans carte, rien à accepter) ; payer tout de suite demande les conditions, cochées juste à côté.
     return (<>
-      {/* (21 déc. nuit) Le bouton PLEIN tout en bas, aligné sur ceux des autres cartes : l'essai (s'il est ouvert), sinon payer. */}
-      <div className="vf-cgv"><CaseCgv cases={cases} onChange={setCases} avecCode/></div>
+      <div className="vf-payer-c"><div className="vf-cgv"><CaseCgv cases={cases} onChange={setCases} avecCode/></div></div>
+      <div className="vf-payer-c">
       <RecapPaiement x={e} offre={cle} annuel={formule === 'annuel' && !!annuelDe(e, cle)}/>
       <Bouton className="vf-btn" data-vf-plein={essai ? undefined : ''} disabled={!!occupe || !cgv} data-sabonner="" onClick={() => payer(cle)} title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe === 'checkout' ? 'Ouverture…' : tr('offres20.sabonner')}</Bouton>
       {essai ? <p className="vf-petit" data-essai-fin="">{tr('offres20.essai.phrase')}</p> : null}
       {essai ? <Bouton className="vf-btn" data-vf-plein="" disabled={!!occupe} data-essai-sans-carte="" onClick={essayer}>{occupe === 'essai' ? tr('plans20.unInstant') : tr('vitrine.essai.bouton', { n: jours })}</Bouton> : null}
+      </div>
     </>);
   };
   return (<>
     <div data-abonnement="sans" data-abonnement-etat="sans" className="vrm-vitrine">
       <ChoixForfait x={e} choix={vue} onChoix={setOffreChoisie} formule={formule} site={plateforme} onSite={setPlateforme}
-        formuleEl={<FormuleEtRemise x={e} plan={vue === 'gratuit' ? 'pro' : vue} valeur={formule} onChange={setFormule} compact/>}
+        actuelle={gratuitActuel && !e.essaiServeur ? 'gratuit' : null} essai={essaiPossible} payer={payerIci}
+        formuleEl={<FormuleEtRemise x={e} plan={vue || 'pro'} valeur={formule} onChange={setFormule} compact/>}
         avant={<>
           {phrase && phrase.cle === 'libre' ? <p className="vf-note" data-essai-phrase="libre">{phrase.texte}</p> : null}
           {/* (22 déc., TVA) Un particulier d'un pays pas encore ouvert (Royaume-Uni) : annulé et remboursé par le serveur, dit ici. */}

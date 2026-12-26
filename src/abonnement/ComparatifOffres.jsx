@@ -7,7 +7,7 @@
 //    · Téléphone : aucune colonne de libellé — le libellé prend toute la largeur, les quatre cases sont DESSOUS, alignées
 //      sous l'en-tête collant (nom court + prix) : les quatre offres restent visibles, aucun défilement de côté.
 //  Une ligne se touche (44 px) : son détail (une phrase) se déplie dessous. Coche = compris ; tiret = pas dans l'offre.
-//  L'offre recommandée (19,99 €) : sa colonne posée sur une carte et « Recommandé » dans l'en-tête — aucune couleur.
+//  Pro (19,99 €) : « Notre choix », ou « Le plus utilisé » quand le serveur le mesure (mentionPro.js). La TVA : une fois, dans le coin.
 //  24,99 € « Bientôt » tant que le serveur n'a pas ouvert eBay aux clients (`illimiteOuvertAuxClients`).
 //  Couleurs (23 déc. soir) : celles de SON app, offresDetail.css (noir profond, cartes anthracite, le blanc pour accent).
 // ════════════════════════════════════════════════════════════════════════════
@@ -21,10 +21,17 @@ import en from '../i18n/langues/en/offresDetail.js';
 import es from '../i18n/langues/es/offresDetail.js';
 import it from '../i18n/langues/it/offresDetail.js';
 import de from '../i18n/langues/de/offresDetail.js';
+import { useMentionPro } from './mentionPro.js';
+import cfr from '../i18n/langues/fr/cartesOffres.js';
+import cen from '../i18n/langues/en/cartesOffres.js';
+import ces from '../i18n/langues/es/cartesOffres.js';
+import cit from '../i18n/langues/it/cartesOffres.js';
+import cde from '../i18n/langues/de/cartesOffres.js';
 import './offresDetail.css';
 
 // /tarifs ne charge pas le dictionnaire de l'app : les textes viennent avec le composant (comme tarifs.js).
 ajouterTextes({ fr, en, es, it, de });
+ajouterTextes({ fr: cfr, en: cen, es: ces, it: cit, de: cde });
 
 export const OFFRE_RECOMMANDEE_CMP = 'pro';
 export const PRIX_OFFRES = { gratuit: 0, extension: PRIX_EXTENSION_CENTIMES, pro: PRIX_PRO_CENTIMES, illimite: PRIX_ILLIMITE_CENTIMES };
@@ -71,13 +78,14 @@ function Ligne({ ligne }) {
 // `bientot(cle)` : l'appelant qui a la réponse du serveur la donne (Paramètres) ; sinon la règle publique.
 // `onChoisir(cle)` : l'en-tête d'une offre devient un bouton (Paramètres : amener sa carte) ; absent ⇒ texte.
 export default function ComparatifOffres({ bientot = null, onChoisir = null, titre = true, attrs = null, theme = null }) {
+  const mention = useMentionPro();
   const estBientot = (c) => (typeof bientot === 'function' ? !!bientot(c) : c === 'illimite' && !illimiteOuvertAuxClients());
   const tete = (c) => {
     const reco = c === OFFRE_RECOMMANDEE_CMP; const bt = estBientot(c);
     const dedans = (<>
-      {reco ? <span className="oc-reco" data-plus-choisi="">{tr('od.recommande')}</span> : bt ? <span className="oc-bientot" data-oc-bientot="">{tr('od.bientot')}</span> : <span className="oc-reco oc-reco-vide" aria-hidden="true"/>}
+      {reco ? <span className="oc-reco" data-plus-choisi="">{tr('co.mention.' + mention)}</span> : bt ? <span className="oc-bientot" data-oc-bientot="">{tr('od.bientot')}</span> : <span className="oc-reco oc-reco-vide" aria-hidden="true"/>}
       <b className="oc-nom">{nomCourt(c)}</b>
-      <span className="oc-prix" data-oc-prix={PRIX_OFFRES[c]}><b>{montant(PRIX_OFFRES[c])}</b>{c === 'gratuit' ? null : <small>{tr('od.parMois')} <MentionTva/></small>}</span>
+      <span className="oc-prix" data-oc-prix={PRIX_OFFRES[c]}><b>{montant(PRIX_OFFRES[c])}</b>{c === 'gratuit' ? null : <small>{tr('od.parMois')}</small>}</span>
     </>);
     return (
       <span key={c} role="columnheader" className="oc-col" data-oc-offre={c} data-reco={reco ? '' : undefined} data-bientot={bt ? '' : undefined}>
@@ -91,7 +99,7 @@ export default function ComparatifOffres({ bientot = null, onChoisir = null, tit
       <div className="oc-table" role="table" aria-label={tr('od.titre')}>
         <div className="oc-entete" role="rowgroup">
           <div role="row" className="oc-entete-r">
-            <span role="columnheader" className="oc-coin"><span className="oc-legende">{tr('od.legende')}</span></span>
+            <span role="columnheader" className="oc-coin"><span className="oc-legende">{tr('od.legende')} <MentionTva/></span></span>
             {OFFRES_VENDUES.map(tete)}
           </div>
         </div>

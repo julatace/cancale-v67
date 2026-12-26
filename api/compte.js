@@ -84,6 +84,7 @@ import { passageCalculsDe, marquerPassageVu } from './_lib/passage-calculs.js'; 
 import { lireMentions, mentionsManquantes } from './_lib/mentions-legales.js';
 import { etatOuverture, lireWebhooksStripe, EVENEMENTS_ANNULATION } from './_lib/ouverture-paiements.js';   // (12 nov.) « Ouvrir les paiements »
 import { sbCle } from './_lib/cle.js';
+import { proLePlusUtilise } from './_lib/plus-utilise.js';   // (26 déc.) « Le plus utilisé » seulement quand c'est vrai
 import { octetsUneFace } from '../src/impression/uneFace.js';   // (22 déc.) le bordereau du lien d'aide : une seule face
 import { concordanceVitrineMemo } from './_lib/vitrine-acces.js';   // (18 déc.) la vitrine (ACCES_OFFERT) = la base (abonnement_obligatoire)
 import { lirePhoto } from './_lib/photos.js';
@@ -1117,10 +1118,11 @@ async function routeLibererPlace(req, res) {
   return repondre(res, r.status, r.corps);
 }
 // (22 déc., 17 h 55) Les places de l'offre de lancement, sans session (page /tarifs) : un nombre, jamais un nom ni un compte.
+// (26 déc.) `proLePlusUtilise` : un oui / non mesuré (api/_lib/plus-utilise.js), jamais un nombre d'abonnés.
 async function routePlacesLancement(req, res) {
   const l = stripePret() ? await placesLancement(stripeApi).catch(() => null) : null;
   try { res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300'); } catch (_) {}
-  return repondre(res, 200, { ok: true, prixGaranti: lancementEnCours(), lancement: l === null ? null : {
+  return repondre(res, 200, { ok: true, prixGaranti: lancementEnCours(), proLePlusUtilise: await proLePlusUtilise({ url: SUPABASE_URL }), lancement: l === null ? null : {
     premiers: { places: PLACES_PREMIERS, restantes: l.restantesPremiers, pourcent: REMISE_PREMIERS_POURCENT },
     suivants: { places: PLACES_LANCEMENT, restantes: l.restantes, pourcent: REMISE_LANCEMENT_POURCENT } } });
 }

@@ -34,13 +34,13 @@ import { tr, listeDansLaLangue, monnaie } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import ChoixLangue from './i18n/ChoixLangue.jsx';
 import { contactEmail, CONTACT_A_VENIR } from './contact.js';
-import { ACCES_OFFERT, SANS_CARTE_BANCAIRE, PRIX_MOIS, PRIX_PRO_MOIS, PRIX_EXTENSION_MOIS, PRIX_PRO_AN, PRIX_EXTENSION_AN, PRIX_PRO_JOUR, MOIS_OFFERTS_AN, ESSAI_JOURS, PARRAINAGE_PUBLIC, VIDEO_ACCUEIL, SIMULATIONS_ACCUEIL, MOUVEMENT_ACCUEIL, FILM_ACCUEIL, ACCUEIL_MIS_A_JOUR, PRIX_ILLIMITE_MOIS } from './accueil-reglages.js';
+import { ACCES_OFFERT, SANS_CARTE_BANCAIRE, PRIX_MOIS, PRIX_PRO_MOIS, PRIX_EXTENSION_MOIS, PRIX_PRO_JOUR, ESSAI_JOURS, PARRAINAGE_PUBLIC, VIDEO_ACCUEIL, SIMULATIONS_ACCUEIL, MOUVEMENT_ACCUEIL, FILM_ACCUEIL, ACCUEIL_MIS_A_JOUR, PRIX_ILLIMITE_MOIS } from './accueil-reglages.js';
 // (21 déc., landing-seo) Les questions : une liste, la même que les données structurées du build (src/seo/pagesPubliques.js).
 import { FAQ_IDS, reponsesFaq } from './accueil/faq.js';
 // (21 déc., landing-seo) La mesure des parcours (Clarity / PostHog) : préparée, ÉTEINTE, jamais sans consentement.
 import { mesureParcoursPrevue, mesureChargee } from './accueil/mesureParcours.js';
 // (9 nov.) Deux offres : Solo (un compte vendeur par plateforme + comptes d'achat) et Pro (les ventes de tous les comptes).
-import { OFFRES_VENDUES, LIMITES_OFFRES, inclusDe, lignesComparaison } from './abonnement/offresInclus.js';   // (21 déc.) les trois offres et ce qu'elles comprennent (api/_lib/plan-offres.js)   // (16 nov.) le petit module des offres (plan-regle.js les ré-exporte)
+import { OFFRES_VENDUES } from './abonnement/offresInclus.js';   // (21 déc.) les trois offres et ce qu'elles comprennent (api/_lib/plan-offres.js)   // (16 nov.) le petit module des offres (plan-regle.js les ré-exporte)
 import { phraseEssaiPrix } from './offrePublique.js';   // (18 déc., B4) l'essai et le prix : UNE phrase pour toutes les pages publiques
 import { useMoinsDeMouvement, useSansSouris } from './accueil-media.js';
 // (15 nov.) Les liens d'entrée portent la suite de l'adresse (code d'un partenaire, utm…) jusqu'au formulaire.
@@ -59,6 +59,9 @@ const AccueilVideo = lazySur(() => import('./accueil/AccueilVideo.jsx'));
 const ConsentementMesure = lazySur(() => import('./accueil/ConsentementMesure.jsx'));
 const Simulations = lazySur(() => import('./accueil/Simulations.jsx'));
 // (23 déc., accueil-parcours) « Regarde VRM travailler » : cinq scènes animées, un morceau à part demandé à l'approche.
+const ComparatifOffres = lazySur(() => import('./abonnement/ComparatifOffres.jsx'));   // (26 déc.) le comparatif commun, demandé à l'ouverture
+import CartesOffres from './abonnement/CartesOffres.jsx';
+import CeQueVrmFait from './abonnement/CeQueVrmFait.jsx';
 const Demonstration = lazySur(() => import('./accueil/Demonstration.jsx'));
 // (23 déc.) « Installer l'extension » : la fiche du Chrome Web Store quand elle est posée (src/extensionLien.js), sinon le zip.
 import { lienAjouterExtension, ajoutParBoutique } from './extensionLien.js';
@@ -74,6 +77,7 @@ const SERVIS = navigateursServis();
 // Taille réelle des fichiers : téléphone 780 × 1688 (390 px affichés, ×2),
 // ordinateur 1600 × 1000 (1440 × 900 réduits).
 const TEL = { w: 780, h: 1688 };
+const BUREAU = { w: 1600, h: 1000 };
 // (7 déc., accueil-design) Un écran n'est JAMAIS un rectangle noir : tant que la capture n'est pas là (pas encore
 // demandée, en route sur un réseau lent), on voit l'esquisse de l'app (barres grises, décor) ; si elle ne se charge
 // pas, on le DIT et on propose l'app en exemple. `data-ecran` = attente · ok · rate (lu par le banc accueil-design).
@@ -112,24 +116,13 @@ function Capture({ nom, alt, taille = TEL, paresseuse = true, prioritaire = fals
 // en grand (le bordereau tamponné de son N°, le N° jamais redonné, la compta datée au versement), puis les plateformes
 // (la capture d'Annonces). Les tuiles « L'app telle qu'elle est » et l'« avant / avec » sont retirées : elles redisaient
 // les bénéfices et allongeaient la page de 2 000 px au téléphone. Simulations rallumées ⇒ elles remplacent les trois idées.
-const MOMENTS = [
-  { id: 'expedier', capture: 'expedier' },
-  { id: 'numeros', capture: 'numeros' },
-  { id: 'compta', capture: 'compta' },
-  { id: 'comptes', capture: 'comptes' },
-];
-const IDEES = SIMULATIONS_ACCUEIL ? [] : MOMENTS.filter((m) => m.id !== 'comptes');
-const texteMoment = (id, champ) => tr(`accueil.moment.${id}.${champ}`);
+// (26 déc.) Un titre en deux temps : ses derniers mots dans la seconde écriture (le texte lu reste la phrase entière).
+function DeuxTemps({ t }) {
+  const m = String(t).split(' '); const n = m.length > 2 ? 2 : 1;
+  return <>{m.slice(0, -n).join(' ')} <em>{m.slice(-n).join(' ')}</em></>;
+}
 // (1er déc.) Une coche fine (décor), et les trois peurs levées sous le héros.
 const Coche = () => <svg className="av-coche" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>;
-// (21 déc., landing-seo) « Paiement sécurisé » : un cadenas au même trait que la coche (décor).
-const Cadenas = () => <svg className="av-coche" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 7.5h7v6h-7zM6 7.5V5.5a2 2 0 0 1 4 0v2" /></svg>;
-// (10 déc., revue du coordinateur) Les trois bénéfices : une icône au trait (décor), un titre, une ligne. Plus de capture d'avant.
-const ICONES_BENEF = {
-  expedier: 'M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z',
-  numeros: 'M4 7h16M4 17h16M9 3L7 21M17 3l-2 18',
-  compta: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
-};
 
 // ── Les questions : une question (h3), sa réponse. Une réponse ne promet que
 //    ce que le code fait ; `si` cache une question quand elle n'a plus lieu d'être.
@@ -248,6 +241,7 @@ export default function Accueil({ onEntrer }) {
   }, []);
 
   // Le calculateur du temps gagné ne se télécharge qu'à l'ouverture de son repli (sous les offres).
+  const [comparer, setComparer] = React.useState(false);
   const [tempsPret, setTempsPret] = React.useState(false);
 
   // (1er déc.) Les avis : demandés à l'approche des offres (jamais au premier affichage) ; vide ou erreur ⇒ rien.
@@ -369,7 +363,7 @@ export default function Accueil({ onEntrer }) {
                     viennent d'api/_lib/plan-offres.js (par src/accueil-reglages.js). */}
                 <p className="av-prix-puis" data-prix-offres="">
                   {OFFRES_VENDUES.map((cle) => (
-                    <span key={cle} data-prix-ligne-offre={cle}><b>{tr('offres.nom.' + cle)} {cle === 'gratuit' ? tr('offres.prixGratuit') : tr('offres.prixMois', { prix: prixTexte(cle === 'pro' ? PRIX_PRO_MOIS : cle === 'illimite' ? PRIX_ILLIMITE_MOIS : PRIX_EXTENSION_MOIS) })}</b>{tr('offres.court.' + cle, { n: LIMITES_OFFRES[cle].comptesVinted })}</span>
+                    <span key={cle} data-prix-ligne-offre={cle}><b>{tr('offres.nom.' + cle)} {cle === 'gratuit' ? tr('offres.prixGratuit') : tr('offres.prixMois', { prix: prixTexte(cle === 'pro' ? PRIX_PRO_MOIS : cle === 'illimite' ? PRIX_ILLIMITE_MOIS : PRIX_EXTENSION_MOIS) })}</b></span>
                   ))}
                   {' '}<MentionTva/>
                 </p>
@@ -395,6 +389,7 @@ export default function Accueil({ onEntrer }) {
               {/* (10 déc., revue du coordinateur) L'aperçu : UN téléphone droit, entier, avec le vrai Aujourd'hui v4 (mode exemple,
                   scripts/accueil-captures.cjs). Ni inclinaison, ni ordinateur derrière, rien de rogné. */}
               <span className="av-scene-plateau">
+                <span className="av-fenetre"><span className="av-fenetre-barre" aria-hidden="true"><i /><i /><i /><b>vrm.center</b></span><Capture nom="bureau" sombre taille={BUREAU} paresseuse={false} alt={tr('accueil.capture.bureau')} /></span>
                 <span className="av-tel av-tel-haut"><Capture nom="journee" sombre paresseuse={false} prioritaire alt={tr('accueil.capture.iphone')} /></span>
               </span>
               <figcaption className="av-legende">{tr('accueil.capture.legende')}</figcaption>
@@ -411,7 +406,7 @@ export default function Accueil({ onEntrer }) {
         <section className="av-demo" id="demo" data-section="demo" ref={zoneDemo}>
           <div className="av-in">
             <div className="av-tete" data-reveil="">
-              <h2 className="av-h2">{tr('accueil.demo.titre')}</h2>
+              <h2 className="av-h2"><DeuxTemps t={tr('accueil.demo.titre')}/></h2>
               <p className="av-chapo">{tr('accueil.demo.chapo')}</p>
             </div>
             {demoPrete
@@ -425,7 +420,7 @@ export default function Accueil({ onEntrer }) {
         <section className="av-fonctions" id="fonctions" data-section="fonctions">
           <div className="av-in">
             <div className="av-tete av-tete-centre" data-reveil="">
-              <h2 className="av-h2">{tr('accueil.benef.titre')}</h2>
+              <h2 className="av-h2"><DeuxTemps t={tr('accueil.benef.titre')}/></h2>
             </div>
             {SIMULATIONS_ACCUEIL ? (
               <div className="av-simulations-zone" ref={zoneSimulations}>
@@ -434,15 +429,7 @@ export default function Accueil({ onEntrer }) {
                   : <div className="av-simulations-attente" />}
               </div>
             ) : (
-              <ul className="av-benefs">
-                {IDEES.map(({ id }) => (
-                  <li key={id} className="av-benef" data-idee={id} data-reveil="">
-                    <svg className="av-ic" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES_BENEF[id]} /></svg>
-                    <h3 className="av-benef-titre">{texteMoment(id, 'titre')}</h3>
-                    <p className="av-benef-ligne">{tr(`accueil.benef.${id}`)}</p>
-                  </li>
-                ))}
-              </ul>
+              <CeQueVrmFait attrs={{ 'data-co-theme': 'sombre', 'data-reveil': '' }}/>
             )}
           </div>
         </section>
@@ -452,7 +439,7 @@ export default function Accueil({ onEntrer }) {
         <section className="av-etapes-section" id="comment" data-section="comment">
           <div className="av-in">
             <div className="av-tete" data-reveil="">
-              <h2 className="av-h2" data-prerequis-ordinateur="">{tr('accueil.comment.titre')}</h2>
+              <h2 className="av-h2" data-prerequis-ordinateur=""><DeuxTemps t={tr('accueil.comment.titre')}/></h2>
             </div>
             <ol className="av-etapes" data-reveil="">
               <li><span className="n">1</span><div><h3>{tr('accueil.etape1.titre')}</h3><p>{tr('accueil.comment.1')}{ACCES_OFFERT && <span data-sans-carte="">{tr('accueil.etape1.sansCarte')}</span>}</p></div></li>
@@ -499,7 +486,7 @@ export default function Accueil({ onEntrer }) {
         <section className="av-confiance" id="confiance" data-section="confiance">
           <div className="av-in">
             <div className="av-tete" data-reveil="">
-              <h2 className="av-h2">{tr('accueil.confiance.titre')}</h2>
+              <h2 className="av-h2"><DeuxTemps t={tr('accueil.confiance.titre')}/></h2>
             </div>
             <ul className="av-confiance-grille" data-reveil="">
               {CONFIANCE.map((c) => (
@@ -519,60 +506,21 @@ export default function Accueil({ onEntrer }) {
 
         <section className="av-prix" id="prix" data-section="prix">
           <div className="av-in">
-            <div className="av-tete" data-reveil="">
-              <h2 className="av-h2">{tr('accueil.offres.titre')}</h2>
+            {/* (26 déc., Julien : « c'est ça que je veux… en noir avec le bleu ») Le composant commun des offres (src/abonnement/CartesOffres.jsx) :
+                le même que /tarifs et Paramètres. Prix, droits et noms : api/_lib/plan-offres.js ; l'année par la bascule ; TVA et réassurances une fois. */}
+            <div className="av-offres" data-reveil="" data-offres-vtools="" data-co-theme="sombre">
+              <CartesOffres lien={(cle) => (cle === 'gratuit' ? hrefInscription : hrefInscription + (hrefInscription.includes('?') ? '&' : '?') + 'offre=' + cle)} parrain={PARRAINAGE_PUBLIC ? hrefInscription : null} bientot={(c) => c === 'illimite' && PLATEFORMES_BIENTOT_PUBLIC.includes('ebay')}/>
             </div>
-            <div className="av-offres" data-reveil="" data-offres-vtools="">
-              {/* (21 déc., décision finale de Julien) LES TROIS OFFRES, aucune autre : Gratuit, Extension, Tout VRM. Les noms et ce
-                  qu'elles comprennent : tr('offres.*') ; les nombres et les montants : api/_lib/plan-offres.js (src/abonnement/offresInclus.js) ;
-                  audit-offres-finales et le banc accueil les comparent aux CGV et au serveur. Rayon 12, aucune pastille. */}
-              {OFFRES_VENDUES.map((cle) => {
-                const prix = cle === 'pro' ? PRIX_PRO_MOIS : cle === 'illimite' ? PRIX_ILLIMITE_MOIS : cle === 'extension' ? PRIX_EXTENSION_MOIS : null;   // (22 déc.) Illimité AU prix de la source (il s'affichait « 0 € »)
-                return (
-                  <article key={cle} className={`av-offre av-offre-${cle}`} data-offre={cle} data-prix-offre={prix || '0'}>
-                    {cle === 'pro' ? <span className="vf-reco" data-plus-choisi="">{tr('offres.recommande')}</span> : null}
-                    <h3>{tr('offres.nom.' + cle)}</h3>
-                    <div className="av-montant"><b>{prix ? prixLu(prix) : prixLu('0')}</b>{prix ? <span>{tr('accueil.prix.parMois')}</span> : null}{prix ? <> <MentionTva/></> : null}</div>
-                    <ul className="av-inclus" data-inclus={cle}>
-                      {inclusDe(cle).map(([k, p]) => <li key={k} data-inclus-ligne={k}><Coche />{tr(k, p)}</li>)}
-                    </ul>
-                  </article>
-                );
-              })}
-            </div>
-            {/* (21 déc., landing-seo — conseils #67, #24, #27, #60) Sous les cartes, sans toucher à leur style (portée VTools) :
-                la réassurance (vraie : Stripe encaisse, le mois est sans engagement, la résiliation se fait dans l'app — aide
-                « Résilier »), l'année (MOIS_PAYES_ANNUEL × le mois, CGV « Formule annuelle ») et le prix ramené au jour (Tout VRM,
-                arrondi au centime SUPÉRIEUR). Puis le tableau « côte à côte », replié, le même que /tarifs (lignesComparaison). */}
-            <ul className="av-rassure" data-rassure="">
-              <li data-rassure-ligne="paiement"><Cadenas />{tr('accueil.rassure.paiement')}</li>
-              <li data-rassure-ligne="engagement"><Coche />{tr('accueil.rassure.engagement')}</li>
-              <li data-rassure-ligne="resilier"><Coche />{tr('accueil.risque.resiliable')}</li>
-            </ul>
-            <p className="av-prix-an" data-prix-an="">
-              {tr('accueil.offres.an', { n: MOIS_OFFERTS_AN, nomExt: tr('offres.nom.extension'), ext: prixTexte(PRIX_EXTENSION_AN), nomPro: tr('offres.nom.pro'), pro: prixTexte(PRIX_PRO_AN) })}
-              {' '}<span data-prix-jour={PRIX_PRO_JOUR}>{tr('accueil.offres.jour', { nom: tr('offres.nom.pro'), prix: prixTexte(PRIX_PRO_JOUR) })}</span>
-              {' '}<MentionTva/>
-            </p>
-            <details className="av-comparer" data-comparer="">
+            <details className="av-comparer" data-comparer="" onToggle={(e) => { if (e.currentTarget.open) setComparer(true); }}>
               <summary><span>{tr('accueil.offres.comparer')}</span><span className="av-temps-plus" aria-hidden="true">+</span></summary>
-              <div className="av-comparer-cadre">
-                <table className="av-tableau" data-comparaison="">
-                  <caption className="av-cache">{tr('accueil.offres.comparer')}</caption>
-                  <thead><tr><td />{OFFRES_VENDUES.map((c) => <th key={c} scope="col" data-cmp-tete={c}>{tr('offres.nom.' + c)}</th>)}</tr></thead>
-                  <tbody>
-                    {(() => { const courtes = lignesComparaison(tr, { court: true }); return lignesComparaison(tr).map(([k, ...v], j) => (
-                      <tr key={k} data-cmp={k}><th scope="row">{tr(`offres.cmp.${k}`)}</th>{v.map((x, i) => <td key={OFFRES_VENDUES[i]} data-cmp-offre={OFFRES_VENDUES[i]}><span className="av-cmp-long">{x}</span><span className="av-cmp-court" aria-hidden="true">{courtes[j][i + 1]}</span></td>)}</tr>
-                    )); })()}
-                  </tbody>
-                </table>
-              </div>
+              <div className="av-comparer-cadre" data-comparaison="">{comparer ? <React.Suspense fallback={null}><ComparatifOffres titre={false} theme="sombre"/></React.Suspense> : null}</div>
             </details>
             <div className="av-prix-pied" data-reveil="">
               <p><span data-essai={ESSAI_JOURS} data-offre-essai="">{phraseEssaiPrix(tr, prixTexte)}</span></p>
               {/* (1er déc.) Le parrainage : la règle d'api/_lib/parrainage-regle.js, seulement tant que le programme est ouvert. */}
               {PARRAINAGE_PUBLIC && <p className="petit" data-parrainage="">{tr('accueil.parrain.ligne')}</p>}
-              <p className="petit"><a href="/tarifs" data-lien-tarifs="" data-lien-comparatif="">{tr('accueil.offres.comparer')}</a> · <a href="/tarifs">{tr('accueil.offres.tarifs')}</a> · <a href="/legal/cgv.html">{tr('legal.cgv')}</a></p>
+              <p className="petit"><span data-prix-jour={PRIX_PRO_JOUR}>{tr('accueil.offres.jour', { nom: tr('offres.nom.pro'), prix: prixTexte(PRIX_PRO_JOUR) })}</span></p>
+              <p className="petit"><a href="/tarifs" data-lien-tarifs="" data-lien-comparatif="">{tr('accueil.offres.tarifs')}</a> · <a href="/legal/cgv.html">{tr('legal.cgv')}</a></p>
             </div>
             {/* (11 nov., lot temps-gagne ; 1er déc. : replié sous les offres) Une ESTIMATION à partir des chiffres du
                 visiteur — jamais un résultat de client. Le calculateur ne se télécharge qu'à l'ouverture (un vrai <details>). */}
@@ -588,7 +536,7 @@ export default function Accueil({ onEntrer }) {
         {/* 7 · TROIS QUESTIONS, repliées : le risque pour son compte (la confiance vit dans la réponse), eBay seul, l'arrêt. */}
         <section className="av-faq" id="faq" data-section="faq" data-faq="">
           <div className="av-in av-faq-grille">
-            <h2 className="av-h2">{tr('accueil.faq.titre')}</h2>
+            <h2 className="av-h2"><DeuxTemps t={tr('accueil.faq.titre')}/></h2>
             <div className="av-faq-texte">
               {FAQ.map((q) => (
                 <details key={q.id} className="av-faq-q" data-question="" {...(q.id === 'blocage' ? { 'data-confiance': '' } : {})}>
@@ -616,7 +564,7 @@ export default function Accueil({ onEntrer }) {
         <section className="av-fin" data-section="fin">
           <div className="av-in" data-reveil="">
             <div className="av-fin-plaque">
-              <h2 className="av-h2">{tr('accueil.fondateur.titre')}</h2>
+              <h2 className="av-h2"><DeuxTemps t={tr('accueil.fondateur.titre')}/></h2>
               <div className="av-actions">
                 {creer({ ref: ctaFin })}
                 {extension({ 'data-cta': 'extension-fin' })}
