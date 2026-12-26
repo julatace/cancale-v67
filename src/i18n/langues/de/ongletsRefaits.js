@@ -22,4 +22,5 @@ export default {
   "ro.mail.codes": "Abholcodes",
   "ro.mail.jusquau": "Bis {d}",
   "ro.mail.ouvrir": "E-Mail öffnen",
+  "ro.mail.autres": "Weitere Abholungen",
 };

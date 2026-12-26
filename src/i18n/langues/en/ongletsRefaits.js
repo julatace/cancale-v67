@@ -22,4 +22,5 @@ export default {
   "ro.mail.codes": "Pickup codes",
   "ro.mail.jusquau": "Until {d}",
   "ro.mail.ouvrir": "Open the email",
+  "ro.mail.autres": "Other pickups",
 };

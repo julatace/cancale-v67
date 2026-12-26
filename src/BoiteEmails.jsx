@@ -814,7 +814,7 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
             <div className="ro-rail">{enTete.map((x) => <CarteCode key={x.code} x={x} photo={photoLigne(x.e)} onOuvrir={ouvrir}/>)}</div>
           </section> : null}
           {groupes.length > 0 ? <div key={segActif || rubrique || (nonLus ? 'nonlus' : 'tout')} className="n-mail-liste" data-boite-liste="" data-n-fondu="">
-            {groupesV.map((g0) => { const items = enTete.length ? g0.items.filter((it) => !dejaEnTete(it)) : g0.items; return items === g0.items ? g0 : { ...g0, items, emails: items.flatMap((it) => (it.k === 'pile' ? it.emails : [it.e])) }; }).map((g) => (g.items.length ? <section key={g.cle} className={'n-mail-jour' + (g.famille ? ' n-mail-famille' : '')} data-boite-jour={g.famille ? undefined : g.mot} data-mail-famille={g.famille || undefined}
+            {groupesV.map((g0) => { const items = enTete.length ? g0.items.filter((it) => !dejaEnTete(it)) : g0.items; return items === g0.items ? g0 : { ...g0, items, ...(g0.famille === 'codes' ? { mot: tr('ro.mail.autres') } : {}), emails: items.flatMap((it) => (it.k === 'pile' ? it.emails : [it.e])) }; }).map((g) => (g.items.length ? <section key={g.cle} className={'n-mail-jour' + (g.famille ? ' n-mail-famille' : '')} data-boite-jour={g.famille ? undefined : g.mot} data-mail-famille={g.famille || undefined}
               data-mail-famille-n={g.famille ? String(g.emails.length) : undefined} aria-label={enClair(g.mot)}>
               {g.famille ? <h2 className="n-mail-jour-titre n-mail-famille-titre" data-ambre={g.famille === 'averifier' ? '1' : undefined}>
                 <span className="n-mail-famille-ic" aria-hidden="true"><Glyphe nom={ICONE_FAMILLE[g.famille] || 'mail'} taille={15}/></span>

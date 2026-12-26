@@ -22,4 +22,5 @@ export default {
   "ro.mail.codes": "Códigos de recogida",
   "ro.mail.jusquau": "Hasta el {d}",
   "ro.mail.ouvrir": "Abrir el correo",
+  "ro.mail.autres": "Otras recogidas",
 };

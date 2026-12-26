@@ -22,4 +22,5 @@ export default {
   "ro.mail.codes": "Codes de retrait",
   "ro.mail.jusquau": "Jusqu’au {d}",
   "ro.mail.ouvrir": "Ouvrir l’e-mail",
+  "ro.mail.autres": "Autres retraits",
 };
