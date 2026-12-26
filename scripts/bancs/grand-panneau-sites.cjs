@@ -182,10 +182,10 @@ const lireS = (pg) => pg.evaluate(() => {
   const r = document.getElementById('vrm-badge').shadowRoot, q = (s) => r.querySelector(s);
   const carte = q('.carte'), b = carte ? carte.getBoundingClientRect() : null;
   return { grand: !!(carte && carte.hasAttribute('data-grand')), on: !!(carte && carte.classList.contains('on')), w: b ? Math.round(b.width) : 0,
-    onglets: Array.from(r.querySelectorAll('.side6 [data-onglet-b]')).map((x) => x.getAttribute('data-onglet-b')),
+    onglets: [...new Set(Array.from(r.querySelectorAll('.side6 [data-onglet-b]')).map((x) => x.getAttribute('data-onglet-b')))],   // au téléphone, « Plus » répète Articles
     vx: q('[data-vx]') ? q('[data-vx]').getAttribute('data-page') : null, grpSite: Array.from(r.querySelectorAll('.side6 .grp6')).map((x) => x.textContent.trim()).join('|'),
     lignes: r.querySelectorAll('.table6 [data-annonce]').length, sansCompte: q('[data-sans-compte]') ? q('[data-sans-compte]').getAttribute('data-sans-compte') : null,
-    options: q('[data-ann-action]') ? Array.from(q('[data-ann-action]').options).map((o) => o.value).filter(Boolean) : [],
+    options: Array.from(r.querySelectorAll('[data-ann-geste]')).map((o) => o.getAttribute('data-ann-geste')),   // 5.805 : la barre de boutons d'une sélection
     ventes: Array.from(r.querySelectorAll('[data-vente]')).map((x) => x.getAttribute('data-vente') + ':' + x.getAttribute('data-vente-etat')),
     favSite: q('[data-favoris-site]') ? q('[data-favoris-site]').innerText : q('[data-vc-aimes-note]') ? q('[data-vc-aimes-note]').innerText : '', autoSite: q('[data-auto-site]') ? q('[data-auto-site]').innerText : '',
     notifs: r.querySelectorAll('[data-notif]').length, msgSite: q('[data-messages-site]') ? q('[data-messages-site]').getAttribute('data-messages-site') : null, msgTexte: q('[data-messages-site]') ? q('[data-messages-site]').innerText : '', convs: r.querySelectorAll('[data-conv-b]').length, transporteur: q('[data-fait="transporteur"] b') ? q('[data-fait="transporteur"] b').innerText : '',
@@ -218,13 +218,17 @@ const lireS = (pg) => pg.evaluate(() => {
         a = await lireS(t.pg);
         await t.pg.screenshot({ path: path.join(SORTIE, `${site}-annonces-${largeur}-${scheme}.png`) });
         dit(a.on && a.grand && (mobile ? a.w >= largeur - 1 : a.w >= largeur * 0.7) && !a.debord, `${T} : le grand panneau s’ouvre aussi ici`, JSON.stringify(a));
-        dit(a.onglets.join(',') === 'accueil,annonces,ventes,messages,favoris,automatisations,file,sante,parametres' && a.vx === 'annonces' && a.grpSite.includes(site === 'leboncoin' ? 'Leboncoin' : 'Vestiaire'), `${T} : la même barre latérale « comme Vintex », le site nommé`, JSON.stringify({ o: a.onglets, g: a.grpSite }));
-        dit(a.lignes === (site === 'leboncoin' ? 2 : 1) && JSON.stringify(a.options) === JSON.stringify(site === 'leboncoin' ? ['baisser', 'supprimer', 'ouvrir'] : ['baisser', 'ouvrir']), `${T} : toutes les annonces du compte de l’onglet (tous statuts, comme Vintex) ; « Choisir une action » sans Republier ni Offre aux favoris`, JSON.stringify(a));
+        dit(a.onglets.join(',') === (site === 'leboncoin' ? 'accueil,annonces,ventes,messages,parametres' : 'accueil,favoris,annonces,ventes,messages,parametres') && a.vx === 'annonces' && a.grpSite.includes(site === 'leboncoin' ? 'Leboncoin' : 'Vestiaire'), `${T} : la barre latérale du site, nommé ; Favoris seulement où le site dit QUI aime (12 déc.)`, JSON.stringify({ o: a.onglets, g: a.grpSite }));
+        await t.pg.evaluate(() => { const c = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ann-sel]'); c.checked = true; c.dispatchEvent(new Event('change')); });
+        await t.pg.waitForTimeout(150);
+        a.options = (await lireS(t.pg)).options; a.sel0 = a.options.length;
+        await t.pg.screenshot({ path: path.join(SORTIE, `${site}-selection-${largeur}-${scheme}.png`) });
+        dit(a.lignes === (site === 'leboncoin' ? 2 : 1) && ['baisser', 'supprimer', 'ouvrir'].every((k) => a.options.includes(k)) && !['republier', 'favoris', 'cloud'].some((k) => a.options.includes(k)), `${T} : toutes les annonces du compte de l’onglet (tous statuts, comme Vintex) ; la barre d’une sélection sans le « Republier » de Vinted ni Offre aux favoris`, JSON.stringify(a));
         if (site === 'leboncoin') {
           // 5.410 : « Supprimer » d'UNE annonce : la confirmation « sans retour » du fond, puis SON « Oui ».
           await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const c = r.querySelector('[data-ann-sel="a1"]'); c.checked = true; c.dispatchEvent(new Event('change')); });
           await t.pg.waitForTimeout(150);
-          await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const s2 = r.querySelector('[data-ann-action]'); s2.value = 'supprimer'; s2.dispatchEvent(new Event('change')); });
+          await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const s2 = r.querySelector('[data-ann-geste="supprimer"]'); if (s2) s2.click(); });
           await t.pg.waitForTimeout(250);
           const c1 = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const b = r.querySelector('[data-ann-confirme="supprimer"]'); return b ? b.innerText : ''; });
           await t.pg.screenshot({ path: path.join(SORTIE, `${site}-supprimer-${largeur}-${scheme}.png`) });
@@ -255,7 +259,8 @@ const lireS = (pg) => pg.evaluate(() => {
           const am = await t.pg.evaluate(() => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-date-au-moins]'); return x ? x.innerText : ''; });
           dit(/au moins depuis/.test(am), `${T} : Vestiaire — date de mise en ligne « au moins » (jamais une date inventée)`, am);
         }
-        await clic(t.pg, '[data-onglet-b="automatisations"]');
+        const nav0 = require('./_panneau-chemin.cjs');
+        await nav0.ouvrirAuto(t.pg, 'baisse');
         await clic(t.pg, '[data-ra-bascule="baisse"]');
         await clic(t.pg, '[data-ra-oui]');
         await t.pg.screenshot({ path: path.join(SORTIE, `${site}-baisse-${largeur}-${scheme}.png`) });
@@ -268,10 +273,10 @@ const lireS = (pg) => pg.evaluate(() => {
         { const sansImp = await t.pg.evaluate(() => !document.getElementById('vrm-badge').shadowRoot.querySelector('[data-imprimer],[data-imprimer-n],[data-bordereau-manque]'));
           dit(sansImp, `${T} : 5.410.2 — pas de bouton d'impression ici (le bordereau ${site === 'leboncoin' ? 'Leboncoin' : 'Vestiaire'} reste sur le site, rien n'est promis)`); }
         dit(a.ventes.length === 1 && /a_expedier/.test(a.ventes[0]) && (site === 'vestiaire' ? a.transporteur === 'Chronopost' : true), `${T} : ventes du compte (à expédier${site === 'vestiaire' ? ', transporteur lu' : ''})`, JSON.stringify(a));
-        await clic(t.pg, '[data-onglet-b="favoris"]');
-        a = await lireS(t.pg);
-        dit(a.favSite.length > 20, `${T} : Favoris : ce que le site ne permet pas, dit une fois`, a.favSite);
-        await clic(t.pg, '[data-onglet-b="automatisations"]');
+        const favOuvert = await nav0.toucher(t.pg, '[data-onglet-b="favoris"]');
+        const favPage = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const x = r.querySelector('[data-vx]'), c = r.querySelector('.corps6'); return { page: x && x.getAttribute('data-page'), t: c ? c.innerText.trim() : '' }; });
+        dit(site === 'leboncoin' ? !favOuvert : favOuvert && favPage.page === 'favoris' && favPage.t.length > 20, `${T} : Favoris : ${site === 'leboncoin' ? 'pas de page (Leboncoin ne dit pas qui aime)' : 'la page des « j’aime »'}`, JSON.stringify([favOuvert, favPage]));
+        await nav0.ouvrirAuto(t.pg, 'baisse');
         a = await lireS(t.pg);
         await t.pg.screenshot({ path: path.join(SORTIE, `${site}-automatisations-${largeur}-${scheme}.png`) });
         dit(a.autoSite.length > 20, `${T} : Automatisations : ce qui existe et ce qui arrive pour ce site, dit`, a.autoSite);

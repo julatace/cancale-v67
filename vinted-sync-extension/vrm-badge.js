@@ -5245,7 +5245,9 @@ function vrmVerifVisible(sel) {
     if (!site || site === 'vinted' || LISTES || !['favoris', 'annonces', 'ventes', 'messages'].includes(k)) return true;
     if (k === 'favoris') return site === 'vestiaire';
     const l = listes && listes.plateforme === site ? listes[k] : null;
-    return !!(l && Array.isArray(l.liste) && l.liste.length);
+    // 26 déc. (banc `grand-panneau-sites`) : `liste` ne porte que les annonces EN VENTE. Toutes en pause ou vendues, ou des non-lus connus
+    //    sans conversation lue ⇒ la page a bien des données : elle disparaissait, et la tuile de l'Accueil ne menait nulle part.
+    return !!(l && ((Array.isArray(l.liste) && l.liste.length) || (Array.isArray(l.toutes) && l.toutes.length) || Number(l.nonlusSite) > 0));
   }
   const ongletMigre6 = (k) => (Object.prototype.hasOwnProperty.call(MIGRE_ONGLET6, k) ? MIGRE_ONGLET6[k] : k);
   try { chrome.storage.local.get(['vrmCarteOnglet', 'vrmCartePortee'], (g) => { try { void chrome.runtime.lastError; } catch (_) {} g = g || {}; const k = ongletMigre6(g.vrmCarteOnglet); if (k !== g.vrmCarteOnglet && ONGLETS5.includes(k)) { try { chrome.storage.local.set({ vrmCarteOnglet: k }); } catch (_) {} } if (ONGLETS5.includes(k) && !hote.hasAttribute('data-lien-panneau')) ongletListe = k; if (g.vrmCartePortee === 'tous') porteeTous = true; }); } catch (_) {}
