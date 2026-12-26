@@ -22,7 +22,7 @@ const MUTATIONS = [
   ['un litige rangé dans « Autres »', 'api/_lib/boite-email.js', "return FAMILLES_LITIGE.includes(r.f) ? 'litiges' : 'autres';", "return 'autres';"], ['le filtre oublie les e-mails sans famille', 'api/_lib/boite-email.js', 'data->resume->>f.is.null,data->resume->>f.not.in', 'data->resume->>f.not.in'],
   ['un colis à retirer par l’acheteur dans « À retirer »', 'api/_lib/boite-email.js', "r.st === 'available' && !r.sens ?", "r.st === 'available' ?"], ['un colis à aller chercher ouvre l’offre Pro', 'src/abonnement/porteApp.js', "return !!ecran && ecranAppOuvert(portee, ecran);", 'return true;'],
   ['La Poste oubliée dans le filtre', 'src/relierBoite.js', "filtre: ['colissimo', 'laposte.fr']", "filtre: ['colissimo']"], ['le filtre prend laposte.net', 'src/relierBoite.js', "'laposte.fr'], domaines", "'laposte'], domaines"],
-  ['toute la boîte par défaut', 'src/relierMaBoite.js', "surligne: 0, sansBouton: true", 'surligne: 1, sansBouton: true'], ['le cadre de l’extension avec une origine', 'vinted-sync-extension/vrm-mails.js', "'allow-popups allow-popups-to-escape-sandbox'", "'allow-same-origin allow-popups'"],
+  ['toute la boîte par défaut', 'src/relierMaBoite.js', "surligne: 0, sansBouton: true", 'surligne: 1, sansBouton: true'], ['l’essai vérifie le filtre', 'src/adresseReception.js', 'd && d.dernier && dansLeFiltre(d.dernier.de) ?', 'd && d.dernier ?'], ['le cadre de l’extension avec une origine', 'vinted-sync-extension/vrm-mails.js', "'allow-popups allow-popups-to-escape-sandbox'", "'allow-same-origin allow-popups'"],
 ];
 if (process.argv.includes('--prouve')) {
   const D = fs.mkdtempSync(path.join(process.env.TMPDIR || require('os').tmpdir(), 'mails-')); let bon = 0;
