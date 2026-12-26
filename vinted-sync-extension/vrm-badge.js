@@ -3225,6 +3225,12 @@ function vrmVerifVisible(sel) {
     .vx6:not([data-tel10]) .fav6-bas:not(.ven6-bas) [data-fav-tout] { order: 3; border-color: transparent !important; }
     .vx6:not([data-tel10]) .fav6-bas .bas-t { display: none !important; } .vx6:not([data-tel10]) .fav6-bas .bas-o { display: inline !important; }
     .vx6[data-page="favoris"]:not([data-tel10]) .fav6-barre > .cherche5 { margin-left: 20px !important; }
+    @media (max-width: 1359px) {
+      .vx6[data-page="favoris"]:not([data-tel10]) .fav6-table :is(.th6r, .rangs > li > .tr6) { --g6: 112px 148px 92px !important; }
+      .vx6[data-page="favoris"]:not([data-tel10]) .fav6-table .cels6 { gap: 0 14px !important; }
+      .vx6[data-page="annonces"]:not([data-tel10]) .ann6-bas { gap: 4px !important; }
+      .vx6[data-page="annonces"]:not([data-tel10]) .ann6-bas .ann6-b { padding-inline: 10px !important; gap: 6px !important; }
+    }
     /* « Continuer avec N ? » : une petite fenêtre au centre. */
     .vx6 .qo6 { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgb(0 0 0 / .6); }
     .vx6 .qo6-c { width: min(420px, calc(100vw - 48px)); box-sizing: border-box; padding: 20px; border: 1px solid var(--ro-f2); border-radius: 14px; background: var(--n-carte); color: var(--ro-t); }
@@ -6029,7 +6035,7 @@ function vrmVerifVisible(sel) {
       const corps = avec.length && PM6 ? PM6.html(avec, g.pmProps === undefined ? undefined : g.pmProps, g.pm || {}) : `<p class="note5" data-mini-rien>${esc(TU('mi_rien'))}</p>`;
       return `<section class="geste6" data-geste="mini" data-mini-n="${avec.length}" data-mini-sans-num="${sansN}"><h3>${esc(TU('oa_mini_titre'))}</h3>${etat}${corps}${sansN ? `<p class="note5" data-mini-sans-num-note>${esc(TU(sansN === 1 ? 'mi_sans_num_1' : 'mi_sans_num', { n: sansN }))}</p>` : ''}<div class="pied6">${fermer}${avec.length ? `<button type="button" class="vu-btn vu-plein" data-mini-poser${geste6EnVol ? ' disabled' : ''}>${esc(TU('mi_enregistrer'))}</button>` : ''}</div></section>`;
     }
-    if (geste6.k === 'modif') return modifHtml6(geste6, de);
+    if (geste6.k === 'modif') return tiroirMo6Html(geste6, de);
     if (geste6.k === 'atelier') return atelierHtml6(geste6, de, etat, fermer);
     if (geste6.k === 'aussi') return aussiHtml6(geste6, de, etat, fermer);
     if (geste6.k === 'publier') {
@@ -6579,7 +6585,7 @@ function vrmVerifVisible(sel) {
   }
   function brancherGestes6(racine) {
     const R = racine;
-    try { brancherModif6(R); } catch (_) {}
+    try { brancherTiroirMo6(R); } catch (_) {}
     try { apercusDessiner6(R); } catch (_) {}   // 5.621
     try { if (geste6 && geste6.k === 'atelier') { clearTimeout(brancherGestes6.apercuT); brancherGestes6.apercuT = setTimeout(apercusDemander6, 200); } } catch (_) {}
     { const rv = R.querySelector('[data-atelier-reverifier]'); if (rv) rv.addEventListener('click', () => { if (geste6 && geste6.k === 'atelier') atelierVerifier6(null, null); }); }
@@ -6824,7 +6830,7 @@ function vrmVerifVisible(sel) {
   //    (`modifierCarte` ⇒ `modifierAnnonceVinted`, toutes ses gardes, « fait » seulement relu). Catégorie, marque et état ne
   //    s'écrivent pas d'ici : du texte. Une photo se retire une à la fois, jamais la première. L'article reste entouré derrière.
   const modifPermis6 = () => { try { return grand6() && !(U.telephone && U.telephone()) && window.innerWidth > 760; } catch (_) { return false; } };
-  function ouvrirModif6(id) {
+  function ouvrirTiroirMo6(id) {
     geste6 = { k: 'modif', id: String(id), lu: undefined, v: null, fini: null }; geste6Etat = null; rendre();
     const g = geste6, fin = (r) => { if (geste6 !== g) return; g.lu = r && r.ok ? r : null; g.raison = r && !r.ok ? r.raison || '' : ''; if (g.lu) g.v = { titre: r.titre, description: r.description, prix: r.prix != null ? String(r.prix).replace('.', ',') : '', taille: r.taille ? String(r.taille) : '', couleurs: (r.couleurs || []).slice(), retirer: '' }; rendre(); };
     try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'modifierLire', id: g.id }, (r) => { void chrome.runtime.lastError; fin(r || null); }); } catch (_) { fin(null); }
@@ -6842,7 +6848,7 @@ function vrmVerifVisible(sel) {
     if (v.retirer) a.retirerPhoto = v.retirer;
     return { a, n: Object.keys(a).length, faute };
   }
-  function modifHtml6(g, de) {
+  function tiroirMo6Html(g, de) {
     const x = de(g.id), l = g.lu, v = g.v, off = geste6EnVol || g.fini ? ' disabled' : '';
     const ligne = (nom, champ, id, compte) => `<div class="mo6-l">${id ? `<label class="mo6-n" for="${id}">${esc(TU(nom))}</label>` : `<span class="mo6-n">${esc(TU(nom))}</span>`}<div class="mo6-c">${champ}${compte ? `<small class="mo6-k" data-mo6-compte="${compte[0]}">${compte[1]}</small>` : ''}</div></div>`;
     const lu = (t) => `<span class="mo6-lu">${t || esc(TU('mo_pas_lu'))}</span>`;
@@ -6869,7 +6875,7 @@ function vrmVerifVisible(sel) {
     const mot = g.fini ? `<span class="mo6-m" role="status" data-mo6-issue="${g.fini.ok ? 'ok' : 'ko'}">${esc(g.fini.texte)}</span>` : `<span class="mo6-m" role="status" data-mo6-mot>${esc(geste6EnVol ? TU('mo_envoi') : g.refus ? g.refus : c.faute ? TU('mo_faute_prix') : '')}</span>`;
     return `<section class="geste6 mo6" data-geste="modif" data-mo6-id="${esc(g.id)}"><div class="mo6-t" role="dialog" aria-modal="true" aria-label="${esc(TU('mo_feuille'))}"><header class="mo6-h"><h3>${esc(TU('mo_feuille'))}</h3>${x.num ? plaque(x.num) : ''}<button type="button" class="mo6-x" data-geste-fermer aria-label="${esc(TU('c_fermer'))}">×</button></header><div class="mo6-b" data-defil="modif6">${corps}</div><footer class="mo6-f">${mot}${g.fini && g.fini.ok ? `<button type="button" class="vu-btn vu-plein" data-geste-fermer>${esc(TU('c_fermer'))}</button>` : `<button type="button" class="vu-btn" data-geste-fermer>${esc(TU('ra_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-mo6-ok${!c.n || c.faute || geste6EnVol || g.fini ? ' disabled' : ''}>${esc(TU('mo_enregistrer'))}</button>`}</footer></div></section>`;
   }
-  function brancherModif6(R) {
+  function brancherTiroirMo6(R) {
     const g = geste6, r = R.querySelector('.mo6'); if (!r || !g || g.k !== 'modif' || r.__lie) return; r.__lie = true;   // branché UNE fois par dessin (la page appelle deux fois `brancherGestes6`)
     r.addEventListener('click', (ev) => { if (ev.target === r && !geste6EnVol && !changesModif6(g).n) { geste6 = null; rendre(); } });   // à côté du tiroir : ferme, sauf si quelque chose est tapé
     r.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !geste6EnVol) { ev.stopPropagation(); geste6 = null; rendre(); } });
@@ -7661,7 +7667,7 @@ function vrmVerifVisible(sel) {
         } catch (_) { annEnVol = false; annResultat = { ok: false, texte: TU('ra_ko') }; rendre(); }
         return;
       }
-      if (k === 'modifier' && ids.length === 1) { ouvrirModif6(ids[0]); return; }
+      if (k === 'modifier' && ids.length === 1) { ouvrirTiroirMo6(ids[0]); return; }
       if (k === 'baisser') { geste6 = { k: 'prix', ids: ids.slice(0, 20), prix: {} }; geste6Etat = null; rendre(); return; }
       if (k === 'aussi' && ids.length <= 10) { ouvrirAussi6(ids); return; }
       if (k === 'publier' && ids.length === 1) { geste6 = { k: 'publier', id: ids[0], site: 'leboncoin', questions: [], problemes: [], reponses: {} }; geste6Etat = null; rendre(); return; }
