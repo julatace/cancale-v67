@@ -14,7 +14,6 @@ import { negoParIa } from './lignesCartes.js';
 import './choixForfait.css';
 import './plans.css';
 import { tr } from '../i18n/index.js';
-import { BoutonBase } from '../composants/Bouton.jsx';
 import { ESSAI_JOURS as ESSAI_JOURS_PUBLIC } from '../accueil-reglages.js';
 
 // Ce qu'on gagne en montant : la ligne IA suit l'état du serveur, comme les cartes (lignesCartes.js).
@@ -41,17 +40,18 @@ export function OffresSoloPro({ x, choix, onChoix, onChanger, occupe, formule = 
   const cibleDe = (v) => (!plan || !v || v === 'gratuit' ? '' : v !== plan && !(plan === 'illimite') && !(plan === 'pro' && v === 'extension') ? v : plan === 'pro' ? 'illimite' : '');
   const [vue, setVue] = React.useState(() => cibleDe(voulue));
   React.useEffect(() => { const c = cibleDe(voulue); if (c) setVue(c); }, [voulue, plan]);
+  // (26 déc.) Des boutons nus : le bouton commun impose sa pilule et son gris (règles en couche), la carte garde SON dessin (cartesOffres.css).
   const geste = (cle) => {
     if (plan) {
-      if (cle === plan) return <BoutonBase className="co-btn" variante="secondaire" disabled>{tr('offres.tonOffre')}</BoutonBase>;
-      if (cle === prevue) return <BoutonBase className="co-btn" variante="secondaire" disabled>{tr('co.prevue')}</BoutonBase>;
+      if (cle === plan) return <button type="button" className="co-btn" disabled>{tr('offres.tonOffre')}</button>;
+      if (cle === prevue) return <button type="button" className="co-btn" disabled>{tr('co.prevue')}</button>;
       return ouverte(cle) && typeof onChanger === 'function'
-        ? <BoutonBase className="co-btn" variante="secondaire" disabled={!!occupe} onClick={() => onChanger(cle)} data-passer-offre={cle}>{occupe === cle ? tr('plans20.unInstant') : tr('offres.passer', { nom: tr(cleNomOffre(cle)) })}</BoutonBase>
-        : <BoutonBase className="co-btn" variante="secondaire" disabled>{tr('plans20.ferme')}</BoutonBase>;
+        ? <button type="button" className="co-btn" disabled={!!occupe} onClick={() => onChanger(cle)} data-passer-offre={cle}>{occupe === cle ? tr('plans20.unInstant') : tr('offres.passer', { nom: tr(cleNomOffre(cle)) })}</button>
+        : <button type="button" className="co-btn" disabled>{tr('plans20.ferme')}</button>;
     }
     if (cle === 'gratuit') return null;
-    return ouverte(cle) ? <BoutonBase className="co-btn" variante="secondaire" aria-pressed={choix === cle} onClick={() => onChoix && onChoix(cle)}>{tr(choix === cle ? 'co.choisie' : 'plans20.choisirOffre', { nom: tr(cleNomOffre(cle)) })}</BoutonBase>
-      : <BoutonBase className="co-btn" variante="secondaire" disabled>{tr('plans20.ferme')}</BoutonBase>;
+    return ouverte(cle) ? <button type="button" className="co-btn" aria-pressed={choix === cle} onClick={() => onChoix && onChoix(cle)}>{tr(choix === cle ? 'co.choisie' : 'plans20.choisirOffre', { nom: tr(cleNomOffre(cle)) })}</button>
+      : <button type="button" className="co-btn" disabled>{tr('plans20.ferme')}</button>;
   };
   // Ce qu'on gagne en montant : trois points, les mêmes que la proposition de l'app (ProposerOffre `AVANTAGES`).
   const etatOffres = useEtatOffres();

@@ -5321,12 +5321,12 @@ function MonAbonnement() {
     if (m) { setMsg(m); setOccupe(''); }
   };
   const geste = (cle, choisie) => {
-    if (cle === 'gratuit') return <Bouton className="co-btn" disabled data-forfait-gratuit="">{gratuitActuel ? tr('forfait.actuelle') : tr('offres.nom.gratuit')}</Bouton>;
+    if (cle === 'gratuit') return <button type="button" className="co-btn" disabled data-forfait-gratuit="">{gratuitActuel ? tr('forfait.actuelle') : tr('offres.nom.gratuit')}</button>;
     // (23 déc., train 6) 24,99 (Vinted ET eBay) : « Bientôt » tant qu'eBay l'est (la même liste que le serveur), aucun bouton Payer.
-    if (cle === 'illimite' && !e.proprietaire && !illimiteOuvertAuxClients()) return <Bouton className="co-btn" disabled data-forfait-bientot={cle}>{tr('pf.bientot')}</Bouton>;
-    if (choisie && !offreOuverte(cle)) return <Bouton className="co-btn" disabled data-paiement-ferme="" data-forfait-ferme={cle}>{tr('forfait.ferme')}</Bouton>;
+    if (cle === 'illimite' && !e.proprietaire && !illimiteOuvertAuxClients()) return <button type="button" className="co-btn" disabled data-forfait-bientot={cle}>{tr('pf.bientot')}</button>;
+    if (choisie && !offreOuverte(cle)) return <button type="button" className="co-btn" disabled data-paiement-ferme="" data-forfait-ferme={cle}>{tr('forfait.ferme')}</button>;
     // Le bouton d'une carte la CHOISIT et mène au paiement (le panneau juste dessous).
-    return <Bouton className="co-btn" data-forfait-choisir={cle} onClick={() => { setOffreChoisie(cle); allerAuPaiement(); }}>{choisie ? tr('co.continuer', { nom: tr('offres.nom.' + cle) }) : tr('plans20.choisirOffre', { nom: tr('offres.nom.' + cle) })}</Bouton>;
+    return <button type="button" className="co-btn" data-forfait-choisir={cle} onClick={() => { setOffreChoisie(cle); allerAuPaiement(); }}>{choisie ? tr('co.continuer', { nom: tr('offres.nom.' + cle) }) : tr('plans20.choisirOffre', { nom: tr('offres.nom.' + cle) })}</button>;
   };
   const allerAuPaiement = () => { setTimeout(() => { try { const t = document.querySelector('[data-forfait-payer] .vf-payer-t'); if (!t) return; t.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); t.focus({ preventScroll: true }); } catch (_) {} }, 60); };
   // (26 déc.) Le paiement de l'offre choisie : UN panneau sous les cartes (elles gardent la même hauteur).

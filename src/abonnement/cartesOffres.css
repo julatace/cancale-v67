@@ -122,12 +122,7 @@
   .co-lignes li:first-child { padding-top: 22px; }
   .co-gratuit { padding-inline: 26px; }
 }
-@container co (min-width: 820px) and (max-width: 1070px) { .co-carte { padding-inline: 20px; } .co-lignes li { font-size: 14px; gap: 9px; } .co-mention { left: 19px; } .co-gratuit { padding-inline: 20px; } }
+@container co (min-width: 820px) and (max-width: 1070px) { .co-carte { padding-inline: 18px; } .co-lignes li { font-size: 13px; letter-spacing: -.01em; gap: 8px; } .co-mention { left: 19px; } .co-gratuit { padding-inline: 20px; } }
+@container co (min-width: 820px) and (max-width: 920px) { .co-carte { padding-inline: 14px; } .co-grille { column-gap: 12px; } .co-mention { left: 13px; } }
 @media (prefers-reduced-motion: reduce) { .co *, .co-carte { transition-property: opacity, background-color, border-color, color !important; } }
 
-/* Le bouton d'une carte garde CE dessin dans l'app aussi (Paramètres le rend avec le bouton commun, qui impose sa pilule et son gris). */
-:root:root:root:root:root body .co .co-pied .co-btn { min-height: 48px !important; height: auto !important; width: 100% !important; border-radius: 8px !important; border: 1px solid var(--co-trait-btn) !important; background: transparent !important; color: var(--co-encre) !important; box-shadow: none !important; font-weight: 600 !important; font-size: 16px !important; }
-:root:root:root:root:root body .co .co-carte[data-allumee] .co-pied .co-btn:not(:disabled) { background: var(--co-vif) !important; border-color: var(--co-vif) !important; color: var(--co-sur-vif) !important; }
-:root:root:root:root:root body .co .co-pied .co-btn:disabled { color: var(--co-gris) !important; opacity: 1 !important; }
-:root:root:root:root:root body .co .co-gratuit .co-pied .co-btn { width: auto !important; min-height: 44px !important; font-size: 15px !important; }
-@container co (max-width: 519px) { :root:root:root:root:root body .co .co-gratuit .co-pied .co-btn { width: 100% !important; } }
