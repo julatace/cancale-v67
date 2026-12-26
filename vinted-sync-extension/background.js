@@ -4510,7 +4510,7 @@ async function poserAnnonceDuFil(uid, p) {
   return p;
 }
 // Ce que la boîte dit de chaque fil (son uuid, sa date, non lu), gardé ICI : ouvrir un fil sait où le lire, et les non lus se lisent seuls.
-const FILS_VINTED = 'vrmFilsVinted', FILS_MAX = 1500, FILS_AUTO_PAR_VISITE = 5;
+const FILS_VINTED = 'vrmFilsVinted', FILS_MAX = 1500, FILS_AUTO_PAR_VISITE = 10;
 let _filsChaine = Promise.resolve();
 function majFils(uid, faire) {
   const run = _filsChaine.then(async () => {
@@ -4555,7 +4555,7 @@ async function lireFilsNonLus(uid) {
     const l = Object.keys(f).filter((k) => f[k].n === 1 && Number(f[k].a) > Date.now() - 30 * 864e5 && !(Number(f[k].l) >= Number(f[k].a))).sort((a, b) => f[b].a - f[a].a).slice(0, FILS_AUTO_PAR_VISITE);
     for (const k of l) {
       if (n) await wait(pauseLecture(1200, 6000));
-      const r = await lireFilVinted(uid, k, 'enligne');
+      const r = await lireFilVinted(uid, k, 'fil');
       if (!r.ok) { if (r.code === 'vinted' && r.status === 404) { await majFils(uid, (x) => { if (x[k]) x[k].l = Date.now(); }); continue; } break; }
       n++;
     }
@@ -6158,7 +6158,7 @@ async function capterLectureFavori(uid,domain,id,payload,url,tabId,owner,method,
 async function lireClocheParPage(uid, opts = {}) {
   const acc = (await getStoredAccounts()).find((a) => String(a.vinted_user_id) === String(uid));
   if (!acc) return { ok: false, code: 'compte', raison: 'Ce compte Vinted n’est pas encore relié à VRM.' };
-  const stop = await gardeLecture(String(uid), acc, 'enligne').catch(() => ({ error: 'La lecture n’a pas pu être autorisée.' }));
+  const stop = await gardeLecture(String(uid), acc, 'fil').catch(() => ({ error: 'La lecture n’a pas pu être autorisée.' }));
   if (stop) return { ok: false, code: 'budget', raison: (stop.error || 'Lecture en pause.') + ' Rien n’est lu pour l’instant.' };
   if (await gardeStricte(String(uid), acc, { lecture: true })) return { ok: false, code: 'compte', raison: 'Le compte Vinted de l’onglet a changé : rien n’est lu.' };
   const borne = !!(opts && opts.borne);
@@ -32573,6 +32573,10 @@ function noterGesteAuto(uid, sorte) {
 // l'empêche d'affamer les actions. Monter ce chiffre = deviner le seuil de
 // Vinted (refusé, §3).
 const LECTURES_MAX_HEURE = 20;
+// 5.806 (26 déc., Julien : « on doit capter comme » l'outil de référence « les messages, les favoris, absolument tout ») : les FILS et la CLOCHE ont
+//  LEUR compte de lectures (classe 'fil'), à part — ils n'attendent plus derrière l'argent et les colis, et ne leur prennent rien. Toutes les
+//  autres gardes de `gardeLecture` (compte de l'onglet, pause, prudence, vérification) sont les mêmes.
+const LECTURES_FILS_MAX_HEURE = 40;
 // `plafond` : la part du budget que CETTE lecture a le droit d'atteindre (les
 // photos s'arrêtent avant la réserve de l'argent et des colis, voir plus bas).
 function compterLecture(uid, plafond = LECTURES_MAX_HEURE) { return unCompteurALaFois(() => compterLectureUn(uid, plafond)); }
@@ -32592,6 +32596,7 @@ async function compterLectureUn(uid, plafond) {
     //    allumé (`srvLecturesHeure`), 20/h partout ailleurs ; autres Chrome illisibles ⇒ la moitié, comme avant.
     let maxCompte = LECTURES_MAX_HEURE;
     try { const rg = (await chrome.storage.local.get([SRV_REGLAGE, SRV_ETAT])); maxCompte = srvLecturesHeure(rg[SRV_REGLAGE], rg[SRV_ETAT] && rg[SRV_ETAT].uid, uid); } catch (_) { maxCompte = LECTURES_MAX_HEURE; }
+    if (/^fil\d+$/.test(String(uid))) maxCompte = LECTURES_FILS_MAX_HEURE;   // 5.806 : le compte à part des fils et de la cloche
     const maxL = Math.min(maxCompte, plafond, autres === null ? Math.floor(maxCompte / 2) : maxCompte);
     const n0 = list.length + ((autres && autres.lectures) || []).length;
     if (n0 >= maxL) return { ok: false, n: n0 };
@@ -32732,6 +32737,11 @@ async function gardeLectureBrute(uid, acc, classe = 'photos', plafondMax = LECTU
   if (classe !== 'colis' && classe !== 'clic') {
     const pr = await prudenceDe(uid);
     if (pr) { noterDiag(`lecture_prudence_${String(classe).replace(/[^a-z]/g, '').slice(0, 12)}`); return { ok: false, code: 'prudence', error: 'Vinted a freiné ce compte : les lectures de fond reprennent dans 24 h (codes de retrait toujours lus).' }; }
+  }
+  if (classe === 'fil') {
+    const cf = await compterLecture('fil' + String(uid), LECTURES_FILS_MAX_HEURE);
+    if (cf.ok) return null;
+    return cf.code === 'stockage' ? { ok: false, code: 'stockage', error: RAISON_STOCKAGE } : { ok: false, code: 'trop-de-lectures', error: `${LECTURES_FILS_MAX_HEURE} conversations lues dans l'heure : la suite au prochain passage.` };
   }
   // 5.409 : 'suivicolis' (le n° de suivi d'un achat EXPÉDIÉ sans n°) a tout le budget, comme les codes ; la
   //    prudence l'arrête comme toute lecture de fond (seuls les codes de retrait passent pendant 24 h).

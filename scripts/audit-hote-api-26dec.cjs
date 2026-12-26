@@ -93,6 +93,9 @@ const PAGE = { accept: '*/*', 'x-csrf-token': 'jeton-banc-jeton-banc', 'x-next-a
     dit(c && c.messages.length === 2 && String(c.transaction.item_id) === String(IT), 'L5. rangé en entier (question ET offre), l’annonce posée parce qu’elle est dans SON dressing', c && c.transaction);
     lectures = []; await f.ctx.lireFilsNonLus(UID);
     dit(!lectures.length, 'L6. rien de neuf : rien n’est redemandé', lectures);
+    const plein = Array.from({ length: 60 }, () => Date.now() - 60000), neuf = async (cle) => { await f.ctx.chrome.storage.local.set({ vrmLectures: { [cle]: plein } }); await f.ctx.noterFilsBoite(UID, { conversations: [{ id: N, uuid: U, unread: true, updated_at: new Date(Date.now() + 5000).toISOString() }] }); await f.ctx.majFils(UID, (x) => { x[N].l = 0; }); lectures = []; return f.ctx.lireFilsNonLus(UID); };
+    dit((await neuf(UID)) === 1, 'L7. quota de l’argent et des colis épuisé : les conversations se lisent quand même (leur quota à elles)');
+    dit((await neuf('fil' + UID)) === 0 && !lectures.length, 'L8. LEUR quota épuisé : rien ne part', lectures);
   });
   console.log('\n── P. Le panneau ouvert suffit ; les anciens refus de la mauvaise adresse tombent une fois');
   await essaie('P', async () => {
