@@ -26,7 +26,7 @@ let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d !== undefined ? '  → ' + String(typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 400) : '')); } };
 const GP = fs.readFileSync(path.join(__dirname, 'grand-panneau.cjs'), 'utf8');
 const i0 = GP.indexOf('const MIN = 60000'), i1 = GP.indexOf('const lire = (pg)');
-const { ouvrir, LISTES } = new Function('BADGE', 'UI', 'LOGO', GP.slice(i0, i1) + '\nreturn { ouvrir, LISTES };')(BADGE, UI, LOGO);
+const { ouvrir, LISTES } = new Function('require', 'BADGE', 'UI', 'LOGO', GP.slice(i0, i1) + '\nreturn { ouvrir, LISTES };')(require, BADGE, UI, LOGO);
 const T0 = Date.now(), MIN = 60000;
 const FIL = [
   { deMoi: false, texte: 'Bonjour ! Elles taillent grand ?', at: T0 - 70 * MIN },

@@ -37,7 +37,7 @@ const RANGEES = ETATS.map((etat, i) => ({ cle: `${30000000 + i}-${66660000 + (i 
   titre: MODELES[i % 6], photo: `https://images.vestiairecollective.com/produit/${66660000 + (i % 6)}-1_2.jpg`, prix: 120 + i * 15, etat, raison: etat === 'exclu' ? '' : '', cochable: etat === 'nouveau', offreCents: null, le: null }));
 const REGLAGES = { versions: ['Bonjour {pseudo}, merci d’avoir aimé {article} ! Il est toujours disponible.', 'Hello {pseudo} ! {article} t’attend, je reste dispo.'], offrePct: 10, rythme: 'normal' };
 const LISTE = { ok: true, compte: '11112222', rangees: RANGEES, total: RANGEES.length, sansArticle: 2, exclusPasSu: false, reglages: REGLAGES, envoi: null, enCours: false };
-const ETAT = { ok: true, plateforme: 'vestiaire', capte: true, version: '5.459.0', code: '5.459.0', vrm: { ok: true, connecte: true, email: 'sophie@exemple.fr', cloisonne: true },
+const ETAT = { ok: true, plateforme: 'vestiaire', capte: true, offre: { etat: 'libre' }, version: '5.459.0', code: '5.459.0', vrm: { ok: true, connecte: true, email: 'sophie@exemple.fr', cloisonne: true },
   site: { id: '11112222', nom: 'boutique_sophie', choix: 'oui', jauge: { h: 3, maxH: 50, j: 9, maxJ: 200, complet: true } }, secu: { niveau: 'ok', texte: 'Tout va bien sur ce compte' }, toutArrete: false, flux: { okAt: T0 - 60000 }, liens: [], capteCoupe: false };
 const LISTES = { ok: true, plateforme: 'vestiaire', compte: { id: '11112222', nom: 'boutique_sophie' }, annonces: { lu: T0 - 600000, aConfirmer: false, total: 0, liste: [], toutes: [], nTous: 0, statuts: {} }, ventes: { lu: null, total: 0, liste: [] }, messages: null, automatisations: null };
 

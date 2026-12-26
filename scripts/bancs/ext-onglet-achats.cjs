@@ -24,7 +24,7 @@ const SORTIE = process.env.BANC_CAPTURES ? path.join(process.env.BANC_CAPTURES, 
 fs.mkdirSync(SORTIE, { recursive: true });
 const GP = fs.readFileSync(path.join(__dirname, 'grand-panneau.cjs'), 'utf8');
 const i0 = GP.indexOf('const MIN = 60000'), i1 = GP.indexOf('const lire = (pg)');
-const { ouvrir, LISTES } = new Function('BADGE', 'UI', 'LOGO', GP.slice(i0, i1) + '\nreturn { ouvrir, LISTES };')(BADGE, UI, LOGO);
+const { ouvrir, LISTES } = new Function('require', 'BADGE', 'UI', 'LOGO', GP.slice(i0, i1) + '\nreturn { ouvrir, LISTES };')(require, BADGE, UI, LOGO);
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d !== undefined ? '  → ' + String(typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 400) : '')); } };
 // Le droit Kops manquant, l'outil déjà ouvert : ce qui posait le bandeau sur CHAQUE page avant la 5.744.

@@ -37,7 +37,7 @@ const iso = (ms) => new Date(T0 - ms).toISOString();
 const A1 = '3200000001', A2 = '3200000002';
 const ANN = [[A1, 'Chaise en rotin', 45], [A2, 'Vélo de ville 28 pouces', 160]]
   .map(([id, titre, prix]) => ({ id, titre, prix, statut: 'en_vente', url: 'https://www.leboncoin.fr/ad/' + id, photos: [], photo: '' }));
-const ETAT = { ok: true, plateforme: 'leboncoin', capte: true, version: '5.711.0', code: '5.711.0', vrm: { ok: true, connecte: true, email: 'sophie@exemple.fr' }, site: { id: 'lbc-account:moi', nom: 'Sophie' },
+const ETAT = { ok: true, plateforme: 'leboncoin', capte: true, offre: { etat: 'libre' }, version: '5.711.0', code: '5.711.0', vrm: { ok: true, connecte: true, email: 'sophie@exemple.fr' }, site: { id: 'lbc-account:moi', nom: 'Sophie' },
   lbc: { compte: { ok: true, texte: 'Sophie' }, annonces: { ok: true, texte: '2 annonces' }, ventes: { ok: true, texte: '0 vente' } }, flux: { okAt: T0 - 3 * MIN }, liens: [], capteCoupe: false };
 const LISTES = { ok: true, plateforme: 'leboncoin', compte: { id: 'moi', nom: 'Sophie' },
   annonces: { lu: T0 - H, aConfirmer: false, total: 2, liste: ANN, toutes: ANN, nTous: 2, statuts: { en_vente: 2, brouillon: 0, masque: 0, reserve: 0, vendu: 0, a_confirmer: 0 }, sansCompte: 0 },
