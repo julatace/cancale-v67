@@ -194,6 +194,8 @@
   .vrm-main[data-ecran="achats"] .vrm-rt-h2 > span { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
   .vrm-main[data-ecran="achats"] .vrm-rt-grille { display: block !important; margin: 0 !important; }
   .vrm-main[data-ecran="achats"] .vrm-rt-carte { display: grid !important; grid-template-columns: minmax(180px, .9fr) minmax(250px, 1.1fr) minmax(300px, 1.2fr) 150px !important; grid-template-areas: "tete etat faits gestes" "tete etat frise gestes" !important; align-items: center !important; gap: 8px 20px !important; width: auto !important; max-width: none !important; margin: 0 !important; padding: 14px 16px !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+  @media (max-width: 1399px) { .vrm-main[data-ecran="achats"] .vrm-rt-carte { grid-template-columns: minmax(250px, 1fr) minmax(330px, 1.4fr) 150px !important; grid-template-areas: "tete faits gestes" "etat frise gestes" !important; } }
+  .vrm-main[data-ecran="achats"] .vrm-rt-et > :is(b, span) { overflow-wrap: normal !important; word-break: normal !important; }
   .vrm-main[data-ecran="achats"] .vrm-rt-carte + .vrm-rt-carte { border-top: 1px solid var(--ro-filet) !important; }
   .vrm-main[data-ecran="achats"] .vrm-rt-carte > .vrm-rt-tete { grid-area: tete !important; margin: 0 !important; }
   .vrm-main[data-ecran="achats"] .vrm-rt-carte > .vrm-rt-bloc-etat { grid-area: etat !important; margin: 0 !important; padding: 0 !important; background: transparent !important; border: 0 !important; }
@@ -355,13 +357,13 @@
   .vrm-main[data-ecran="emails"] .n-mail-item[data-pas-lu] .n-mail-de .n-mail-sujet { font-weight: 600 !important; }
   .vrm-main[data-ecran="emails"] .n-mail-quoi { height: auto !important; padding: 0 !important; background: transparent !important; font: 500 12.5px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
   .vrm-main[data-ecran="emails"] .n-mail-compris { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
-  .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="0"] .n-mail-txt { grid-template-columns: minmax(200px, 32%) minmax(0, 1fr) 56px !important; }
+  .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="0"] .n-mail-txt { grid-template-columns: minmax(180px, 30%) minmax(0, 1fr) 64px !important; }
   .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="0"] .n-mail-milieu { display: grid !important; grid-template-columns: minmax(0, 1fr) 170px !important; align-items: center !important; gap: 0 14px !important; }
   .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="0"] .n-mail-compris { grid-column: 1; display: flex !important; align-items: center !important; gap: 0 12px !important; width: 100% !important; }
   .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="0"] .n-mail-compris > .n-mail-quoi { flex: 0 0 132px !important; overflow: hidden !important; }
   .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="0"] .n-mail-compris > .n-mail-compte { flex: 0 0 84px !important; margin-left: auto !important; }
   .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="0"] .n-mail-ref { grid-column: 2; margin: 0 !important; }
-  @media (max-width: 1399px) {
+  @media (max-width: 1699px) {
     .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="0"] .n-mail-milieu { grid-template-columns: minmax(0, 1fr) !important; }
     .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="0"] .n-mail-ref { grid-column: 1; }
   }
