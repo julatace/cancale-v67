@@ -40,6 +40,7 @@ const feuille = () => { const f = document.querySelector('[data-fr-feuille][data
     const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: true, b, url: '/?tab=ventes', dsf: SHOTS ? 2 : 1 });
     await attendre(pg, () => !!document.querySelector(innerWidth < 600 ? '.vrm-main .n-v3-ligne-corps' : '[data-vt-relier="libre"]'), 120000); await pg.waitForTimeout(2500);
     const shot = async (n) => { if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `${n}-${W}.png`) }); };
+    if (SHOTS && process.env.VOIR) { await shot('0-depart'); console.log(await pg.evaluate(() => document.body.innerText.slice(0, 300).replace(/\n+/g, ' | ')), erreurs.slice(0, 3)); }
     const avant = await liens(pg); let touchers = 0, faits = 0, i = 0; const t0 = Date.now(); const attendus = [];
     const toucher = async (sel, idx = 0) => { const r = await pg.evaluate(([s, i]) => { const e = [...document.querySelectorAll(s)].filter((x) => x.getClientRects().length)[i]; if (!e) return false; e.scrollIntoView({ block: 'center' }); (e.matches('button') ? e : e.querySelector('button') || e).click(); return true; }, [sel, idx]); if (r) touchers++; return r; };
     while (faits < N && i < N * 3) {

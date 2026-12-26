@@ -940,7 +940,7 @@ import { trace as traceRC, publierLues as publierLuesRC } from '../reconnu/pourq
 import { deposerSuppressionDifferee } from '../agir/porte.js';
 import { lirePhotosArticle } from '../republier/photosRepub.js';   // (20 déc., repub-photos) les photos de chaque article à republier
 import { useLiensFiges } from '../relier/useLiensFiges.js';   // (26 déc., lot ro-relier) un lien relié est figé
-import { autresPorteurs, chaineDe, entreeDe } from '../relier/lienFige.js';
+import { autresPorteurs, verrousDouteux } from '../relier/lienFige.js';
 import { liensRepublies } from '../relier/fichesRemplacees.js';
 import { lienVoulu } from '../App.jsx';   // (1er déc., relier-achats-enregistre) un lien changé EXPRÈS (src/gardeLiens.js)
 import { bleamDe as bleamDeAuto } from '../reglagesAutoLigne.js';
@@ -11840,6 +11840,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (o._fromEmail && o.transaction_id != null && venteMailItem.has(String(o.transaction_id))) return venteMailItem.get(String(o.transaction_id));
     return entryKeyByPhoto(o) || null;
   }, () => [txnItem, numerosByPhoto, numerosByPhotoDir, numeros, reglesNumeros(), venteMailItem]);
+  // (26 déc., lot ro-relier) MESURÉ : 22 annonces portent chacune 2 à 21 ventes FINALISÉES par d'anciens verrous (posés par titre en
+  // août) ; une annonce ne se vend qu'une fois. Un verrou partagé et pas confirmé par Vinted ne désigne donc plus rien (un achat relié
+  // à cette annonce aurait compté dans toutes ces ventes) ; il reste en base, seule l'identité (Vinted, la photo exacte) décide.
+  const verrousPartages = useMemo(() => verrousDouteux(txnLink), [txnLink]);
   const resolvedEntry = memoVersion('fiche', (o) => {
     // Une paire ENCORE EN LIGNE n'est pas vendue : on refuse de l'associer.
     const usable = (key) => (key && numeros[key] && !onlineAnnonceIds.has(String(key))) ? numeros[key] : null;
@@ -11851,7 +11855,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // sur ce que dit Vinted : quand les deux se contredisent, **Vinted gagne**.
     const certain = o && o.transaction_id != null ? txnItem[String(o.transaction_id)] : null;
     const linked = o && o.transaction_id != null ? txnLink[String(o.transaction_id)] : null;
-    if (linked && numeros[linked] && !(certain && String(certain) !== String(linked))) {
+    if (linked && numeros[linked] && !(certain && String(certain) !== String(linked)) && !(!certain && verrousPartages.has(String(linked)))) {
       const e = numeros[linked];
       // Garde-fou taille : un ancien verrouillage par titre a pu relier une autre
       // pointure → on l'ignore et on ré-évalue.
@@ -11868,7 +11872,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     //    annonces différentes). Un titre ne caractérise donc pas une annonce :
     //    on préfère ne rien attribuer plutôt que désigner la mauvaise boîte.
     return null;
-  }, () => [numeros, onlineAnnonceIds, txnItem, txnLink, numerosByPhoto, numerosByPhotoDir, reglesNumeros()]);
+  }, () => [numeros, onlineAnnonceIds, txnItem, txnLink, verrousPartages, numerosByPhoto, numerosByPhotoDir, reglesNumeros()]);
   // Corrections MANUELLES par vente (par n° de transaction) : permet d'ajouter un
   // prix d'achat / un N° / un boost DIRECTEMENT sur une vente — même une paire
   // jamais numérotée (orpheline). L'override PRIME sur l'entrée reliée.

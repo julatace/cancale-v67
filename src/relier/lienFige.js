@@ -232,3 +232,10 @@ export function autresPorteurs(reg, { k, id }, { fiches = {}, ventesOv = {} } = 
 const lignee = (fiches, id) => { const out = new Set([String(id)]); let n = 0;
   while (n !== out.size) { n = out.size; for (const [i, f] of Object.entries(fiches)) { if (!obj(f)) continue; for (const c of ['recreeDe', 'repriseDe']) { const s = plein(f[c]) ? String(f[c]) : ''; if (!s) continue; if (out.has(i)) out.add(s); else if (out.has(s)) out.add(i); } } }
   out.delete(String(id)); return out; };
+
+// Les annonces que PLUSIEURS ventes finalisées se partagent par d'anciens verrous (`vinted_txn_link` : vente → annonce, posés par
+// titre en août) : une annonce ne se vend qu'une fois, ces verrous-là ne désignent rien. Rend un Set d'ids d'annonce.
+export function verrousDouteux(verrous) {
+  const n = new Map(); for (const a of Object.values(obj(verrous) ? verrous : {})) { const k = String(a || ''); if (k) n.set(k, (n.get(k) || 0) + 1); }
+  return new Set([...n].filter(([, x]) => x > 1).map(([k]) => k));
+}
