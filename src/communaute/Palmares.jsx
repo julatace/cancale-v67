@@ -40,8 +40,8 @@ export function ChoixCritere({ critere, onChoisir }) {
   </div>;
 }
 // L'en-tête des colonnes du tableau, à l'ordinateur (src/natif/refonte-communaute.css) ; au téléphone la liste se lit sans lui.
-export function Colonnes({ critere }) {
-  return <div className="rc-colonnes" aria-hidden="true"><span>{tr('rc.col.rang')}</span><span>{tr('rc.col.membre')}</span><span>{tr('rc.col.ville')}</span><span>{tr('rc.cr.' + critere)}</span></div>;
+export function Colonnes({ critere, vide = false }) {
+  return <div className="rc-colonnes" data-vide={vide ? '' : undefined} aria-hidden="true"><span>{tr('rc.col.rang')}</span><span>{tr('rc.col.membre')}</span><span>{tr('rc.col.ville')}</span><span>{tr('rc.cr.' + critere)}</span></div>;
 }
 
 function Valeur({ critere, l }) {
@@ -106,8 +106,8 @@ export default function Palmares({ api, periode, critere, groupe, Avatar }) {
         {podium.length > 0 && <div className="vrm-cm-podium vrm-pm-podium" aria-label={tr('td.premieresPlaces')}>{podium.map((l) => <div className={'vrm-cm-laureat place-' + l.rang} key={l.pid} data-pm-podium={l.rang} data-moi={l.moi ? '' : undefined}>
           <span className="vrm-cm-place">{rangCourt(l.rang)}</span>{Avatar && <Avatar profil={l} grand />}<b title={l.pseudo}>{l.pseudo}</b><small>{l.ville}</small>
           <span className="vrm-cm-score">{valeurTexte(cr, l.valeur)}</span></div>)}</div>}
-        <Colonnes critere={cr} />
-        <ol className="vrm-cm-classement vrm-pm-liste">{p.lignes.map((l) => <li key={l.pid} className={l.moi ? 'moi' : ''} data-pm-ligne={l.pid} data-pm-rang={l.rang === null ? 'sans' : l.rang}>
+        <Colonnes critere={cr} vide={podium.length > 0 && podium.length === p.lignes.length} />
+        <ol className="vrm-cm-classement vrm-pm-liste">{p.lignes.map((l) => <li key={l.pid} className={l.moi ? 'moi' : ''} data-au-podium={podium.includes(l) ? '' : undefined} data-pm-ligne={l.pid} data-pm-rang={l.rang === null ? 'sans' : l.rang}>
           <span className="vrm-cm-rang">{rangCourt(l.rang)}</span>
           <span className="vrm-cm-qui">{Avatar && <Avatar profil={l} />}<span><b>{l.pseudo}</b>{l.moi && <span className="vrm-cm-badge"> {tr('l13.cm.toi')}</span>}<small>{l.ville}</small></span></span>
           <Valeur critere={cr} l={l} />

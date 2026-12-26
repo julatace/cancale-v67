@@ -15,7 +15,7 @@ let FIX = null;
 const DIST = path.join(RACINE, 'dist'), CAPTURES = process.env.CAPTURES || '';
 const VITE = Number(process.env.BANC_PORT) || 0;
 const veut = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
-const SCENES = veut('SCENES', 'carte,classement,groupes,etape,lien,reglage,argent'), FORMATS = veut('FORMATS', '1440s,1280s,1440c,390s');
+const SCENES = veut('SCENES', 'carte,classement,groupes,annuaire,etape,lien,reglage,argent'), FORMATS = veut('FORMATS', '1440s,1280s,1440c,390s');
 let PORT = VITE, ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d !== undefined && !c ? ' — ' + String(d).slice(0, 260) : '')); };
 let PAGE = null, ERREURS = [];
@@ -51,12 +51,27 @@ function serveur(o) {
     if (a === 'partage') { etat.partage = c.oui; return { ok: true, partage: c.oui }; }
     if (a === 'classement') { const l = lignes('ventes').map((x) => ({ ...x, ventes: x.valeur })); const m = l.find((x) => x.moi); return { ok: true, classement: { periode: c.periode, n: l.length, inscrit: etat.moi && etat.inscrit, visible: etat.moi, moi: m || null, lignes: l } }; }
     if (a === 'palmares') { const l = lignes(c.critere); const m = l.find((x) => x.moi); return { ok: true, palmares: { periode: c.periode, critere: c.critere, n: l.length, masques: 4, inscrit: etat.moi && etat.inscrit, visible: etat.moi, partage: etat.partage, moi: m || null, lignes: l } }; }
-    if (a === 'pro-lire') return { ok: true, pro: { equipe: o.sansGroupe && !etat.cree ? [] : [G], rejoints: [], niveau: 0, analyses: false, publie: null } };
+    if (a === 'pro-lire') return { ok: true, pro: { equipe: (o.sansGroupe || o.role === 'membre') && !etat.cree ? [] : [G], rejoints: o.role === 'membre' ? [{ id: pid(800), groupe: G1, nom: G.nom, description: G.description, createur: 'Camille', moi: 'Banc', statut: 'accepte', partage: etat.niveau || 'rien', role: 'membre', ferme: false, visibilite: 'invitation', regles: '', classement: false, analyses: false, membres: 12 }] : [], niveau: 0, analyses: false, publie: null } };
     if (a === 'pro-creer') { etat.cree = true; return { ok: true, id: G1, code: CODE_GROUPE, nom: c.nom }; }
     if (a === 'pro-apercu') return { ok: true, nom: G.nom, createur: 'Camille', membres: 24, description: G.description, regles: '', visibilite: 'invitation', statut: null, createur_moi: false };
     if (a === 'pro-demander') return { ok: true, nom: G.nom, statut: 'attente' };
     if (a === 'pro-membres') return { ok: true, total: 6, page: 0, taille: 50, compte: { accepte: 24, attente: 2, coachs: 1, partagent: 17 }, lignes: ['Inès', 'Hugo', 'Maël', 'Zoé', 'Amina', 'Paul'].map((nom, i) => ({ id: pid(700 + i), nom, statut: i < 2 ? 'attente' : 'accepte', role: i === 2 ? 'coach' : 'membre', partage: i === 5 ? 'rien' : 'chiffres', demande_le: '2026-12-20T00:00:00Z', actif_le: i < 2 ? null : '2026-12-25T00:00:00Z' })) };
     if (a === 'pro-classement') return { ok: true, classement: { membres: 24, partagent: 17, lignes: [] } };
+    if (/^ann-/.test(a || '')) {
+      if (o.sans081) return { ok: false, erreur: 'non-installe', message: 'Bientôt.' };
+      const cles = Array.from({ length: 12 }, (_, i) => { const d = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 11 + i, 15)); return d.toISOString().slice(0, 7); });
+      const v = [120, 131, 118, 152, 170, 164, 190, 214, 207, 251, 290, 312];
+      const F = { id: G1, nom: G.nom, description: G.description + '\nUn appel par semaine, un salon privé, des retours sur tes annonces.', createur: 'Camille', sorte: 'formation', annuaire: true, lien: 'https://www.exemple.test/atelier-du-banc?ref=camille', partenaire: true, photo: photo(4), banniere: '/api/compte?mode=banniere-banc', chemins: { photo: '', banniere: '' }, membres: 12,
+        role: o.role === undefined ? 'proprietaire' : o.role, statut: o.role === 'membre' ? 'accepte' : etat.demande ? 'attente' : null, adhesion: pid(800), accord_tous: !!etat.tous,
+        somme: o.peu ? { portee: 'tous', assez: false } : { portee: 'groupe', assez: true, comptes: 7, ventes: 2319, ca: 5120400, caches: 0, mois: cles.map((k, i) => [k, v[i], v[i] * 2200]) } };
+      if (a === 'ann-liste') { const L = [F, { ...F, id: pid(601), nom: 'Vintage pas à pas', sorte: 'accompagnement', photo: '', membres: 41, createur: 'Sam', description: 'Trouver, laver, photographier, vendre : un parcours en six étapes avec un suivi individuel et des lives.' }, { ...F, id: pid(602), nom: 'Rendez-vous des revendeurs de Bretagne et des Pays de la Loire', sorte: 'accompagnement', photo: photo(3), membres: 5, createur: 'Léa', description: '' }].filter((x) => (!c.sorte || x.sorte === c.sorte) && x.nom.toLowerCase().includes(String(c.recherche || '').toLowerCase())).map(({ somme, role, lien, ...x }) => ({ ...x, a_moi: false, statut: null }));
+        return { ok: true, total: L.length, page: 0, taille: 24, lignes: L }; }
+      if (a === 'ann-fiche') return { ok: true, fiche: F };
+      if (a === 'ann-demander') { etat.demande = true; return { ok: true, statut: 'attente', nom: G.nom }; }
+      if (a === 'ann-accord') { etat.tous = c.tous; return { ok: true, tous: c.tous }; }
+      return { ok: true, partenaire: true };
+    }
+    if (a === 'accomp-partage') { etat.niveau = c.partage; return { ok: true, partage: c.partage, niveau: 1 }; }
     if (a === 'accomp-coucou-lire') return { ok: false, erreur: 'non-installe' };
     return { ok: false, erreur: 'non-installe', message: 'Bientôt.' };
   };
@@ -115,6 +130,7 @@ async function ouvrir(nav, f, { url = '/?tab=communaute', serv = {}, parrain = p
     const u = new URL(r.request().url()); if (/_lib/.test(u.pathname)) return r.continue();
     const mode = u.searchParams.get('mode'); let c = null; try { c = r.request().postData() ? JSON.parse(r.request().postData()) : null; } catch (_) {}
     if (mode === 'avatar-public') return r.fulfill({ status: 200, contentType: 'image/svg+xml', body: dessin(Number(u.searchParams.get('pid').slice(-3))) });
+    if (mode === 'banniere-banc') return r.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 400" preserveAspectRatio="xMidYMid slice"><rect width="1600" height="400" fill="#39434a"/><path d="M0 300L400 180 760 280 1120 120 1600 250V400H0z" fill="#52606a"/><path d="M0 360L500 270 900 340 1300 230 1600 310V400H0z" fill="#6f7f89"/></svg>' });
     if (mode === 'confidentialite') return J(r, { ok: true, uid: UID });
     if (mode === 'communaute') return J(r, S.repondre(c));
     if (mode === 'parrainage') { if (c) { S.etat.appels.push({ parrainage: c }); return J(r, { ok: true }); } return u.searchParams.has('code') ? J(r, { ok: true, ouvert: true, connu: true, nom: 'Camille' }) : parrain ? J(r, parrain) : J(r, { ok: false }, 503); }
@@ -194,6 +210,38 @@ const SCENE = {
     await ctx.close();
     const m = await ouvrir(nav, f); await essaie(`${f} groupe plein`, async () => { await attend(m.pg, '[data-cm-portee-choix="groupes"]'); await m.pg.click('[data-cm-portee-choix="groupes"]'); await attend(m.pg, '[data-gp-groupe]'); await vue(m.pg, `groupes-${f}`, { entier: tel }); }); await m.ctx.close();
   },
+  async annuaire(nav, f) {
+    const versGroupes = async (pg) => { await attend(pg, '[data-cm-portee-choix="groupes"]'); await pg.click('[data-cm-portee-choix="groupes"]'); };
+    let o = await ouvrir(nav, f, { serv: { sansGroupe: true, role: null } });
+    await essaie(`${f} annuaire`, async () => { const { pg, S, tel, erreurs } = o;
+      await versGroupes(pg); await attend(pg, '[data-gp-annuaire]'); await pg.click('[data-gp-annuaire]'); await attend(pg, '[data-ann-groupe]'); await vue(pg, `annuaire-${f}`, { entier: tel });
+      dit((await pg.$$('[data-ann-groupe]')).length === 3, `${f} annuaire : les groupes visibles`);
+      await pg.click('[data-ann-sorte="formation"]'); await pg.waitForFunction(() => document.querySelectorAll('[data-ann-groupe]').length === 1, null, { timeout: 6000 }); dit(true, `${f} annuaire : le filtre « formation » trie`);
+      await pg.click('[data-ann-groupe]'); await attend(pg, '[data-ann-fiche]'); await pg.waitForTimeout(500); await vue(pg, `fiche-${f}`, { entier: tel });
+      const e = await lire(pg, () => { const a = document.querySelector('[data-ann-lien] a'), s = document.querySelector('[data-ann-somme]'); return { rel: a.rel, texte: a.textContent, part: !!document.querySelector('[data-ann-partenaire]'), comptes: s.getAttribute('data-ann-comptes'), courbe: !!s.querySelector('[data-ann-courbe] path'), d: document.documentElement.scrollWidth - innerWidth }; });
+      dit(['noopener', 'nofollow', 'sponsored'].every((x) => e.rel.includes(x)) && /exemple\.test/.test(e.texte) && !/ref=/.test(e.texte) && e.part, `${f} fiche : le domaine du lien, « Lien partenaire » à côté`, JSON.stringify(e));
+      dit(e.comptes === '7/12' && e.courbe && e.d <= 1, `${f} fiche : « 7 membres sur 12 » et l'évolution`, JSON.stringify(e));
+      await pg.click('[data-ann-demander]'); await attend(pg, '[data-ann-form]'); await vue(pg, `fiche-demande-${f}`); await pg.click('[data-ann-envoyer]'); await attend(pg, '[data-ann-statut="attente"]', 8000);
+      dit(S.etat.appels.some((a) => a.action === 'ann-demander') && !S.etat.appels.some((a) => a.action === 'pro-demander'), `${f} fiche : demander sans code ⇒ en attente`); dit(!erreurs.length, `${f} annuaire : aucune erreur`, erreurs[0]); });
+    await o.ctx.close();
+    o = await ouvrir(nav, f, { serv: { role: 'membre' } });
+    await essaie(`${f} accords`, async () => { const { pg, S, tel } = o;
+      await versGroupes(pg); await attend(pg, '[data-gp-rejoint-ouvrir]'); await pg.click('[data-gp-rejoint-ouvrir]'); await attend(pg, '[data-gp-onglet="partage"]'); await pg.click('[data-gp-onglet="partage"]'); await attend(pg, '[data-ann-accord]'); await vue(pg, `accords-${f}`, { entier: tel });
+      dit((await pg.getAttribute('[data-ann-accord]', 'data-ann-accord')) === 'non' && (await pg.getAttribute('[data-gp-vitrine-classement]', 'data-gp-vitrine-classement')) === 'non', `${f} accords : deux réponses séparées, éteintes au départ`);
+      await pg.click('[data-ann-accord] input'); await attend(pg, '[data-ann-accord="oui"]', 8000);
+      dit(S.etat.appels.some((a) => a.action === 'ann-accord' && a.tous === true) && !S.etat.appels.some((a) => a.action === 'pro-vitrine'), `${f} accords : « pour tout le monde » n'allume pas « dans mon groupe »`); });
+    await o.ctx.close();
+    o = await ouvrir(nav, f);
+    await essaie(`${f} fiche du propriétaire`, async () => { const { pg, tel } = o;
+      await versGroupes(pg); await attend(pg, '[data-gp-groupe-ouvrir]'); await pg.click('[data-gp-groupe-ouvrir]'); await attend(pg, '[data-gp-fiche-regler]'); await pg.waitForTimeout(500); await vue(pg, `groupe-fiche-${f}`, { entier: tel });
+      await pg.click('[data-gp-fiche-regler]'); await attend(pg, '[data-ann-regler]'); await vue(pg, `fiche-regler-${f}`);
+      await pg.fill('[data-ann-lien-champ]', 'http://exemple.test'); await pg.click('[data-ann-enregistrer]'); dit(!!(await pg.$('[data-ann-regler] [role="alert"]')), `${f} fiche : un lien http est refusé et dit`); });
+    await o.ctx.close();
+    o = await ouvrir(nav, f, { serv: { sans081: true } });
+    await essaie(`${f} sans la 081`, async () => { const { pg } = o; await versGroupes(pg); await attend(pg, '[data-gp-annuaire]'); await pg.click('[data-gp-annuaire]'); await attend(pg, '[data-ann="non-installe"]'); await vue(pg, `annuaire-sans-${f}`);
+      await pg.click('[data-ann-fermer]'); await pg.click('[data-gp-groupe-ouvrir]'); await attend(pg, '[data-gp-page]'); await pg.waitForTimeout(800); dit(!(await pg.$('[data-gp-fiche-regler]')) && !(await pg.$('[data-ann-somme]')), `${f} sans la 081 : « bientôt », la page du groupe reste celle d'avant`); });
+    await o.ctx.close();
+  },
   async etape(nav, f) {
     const cree = '2026-12-28T00:00:00Z';
     const { ctx, pg, S, erreurs, tel } = await ouvrir(nav, f, { url: '/?tab=journee', cree, serv: { moi: false } });
@@ -261,7 +309,7 @@ const SCENE = {
     for (const [nom, p] of cas) {
       const { ctx, pg, erreurs, tel } = await ouvrir(nav, f, { url: '/?tab=parrainage', parrain: parrainage(p) });
       await essaie(`${f} porte-monnaie ${nom}`, async () => {
-        await attend(pg, '[data-parrainage-portemonnaie]'); await vue(pg, `portemonnaie-${nom}-${f}`, { entier: false });
+        await attend(pg, '[data-parrainage-portemonnaie]'); await pg.waitForTimeout(1200); if (process.env.TRACE) console.log(await lire(pg, () => { const o = []; let e = document.querySelector('[data-parrainage-portemonnaie]'); while (e) { const r = e.getBoundingClientRect(); o.push(`${e.tagName}.${String(e.className).slice(0, 60)} haut=${Math.round(r.top)} h=${Math.round(r.height)} defile=${e.scrollTop}`); e = e.parentElement; } return o.join('\n') + '\n' + [...document.querySelectorAll('h1')].map((h) => h.textContent + ' ' + h.getBoundingClientRect().top + ' ' + getComputedStyle(h).display).join('|'); })); await vue(pg, `portemonnaie-${nom}-${f}`, { entier: false });
         const e = await lire(pg, () => { const s = document.querySelector('[data-parrainage-portemonnaie]'); return { etat: s.getAttribute('data-parrainage-portemonnaie'), v: s.querySelector('.vrm-pr-pm-valeur').textContent.replace(/\s/g, ' '), pct: s.getAttribute('data-pct'), retirer: !!s.querySelector('[data-parrainage-retirer]'), n: document.querySelectorAll('[data-parrainage-retirer]').length, d: document.documentElement.scrollWidth - innerWidth }; });
         const att = { 32: ['en-cours', '32,40 €', '64', false], 0: ['en-cours', '0,00 €', '0', false], 4999: ['en-cours', '49,99 €', '99', false], 50: ['atteint', '50,00 €', '100', true], 'pas-su': ['pas-su', '—', '', false] }[nom];
         dit(e.etat === att[0] && e.v === att[1] && e.pct === att[2] && e.retirer === att[3] && e.n <= 1 && e.d <= 1, `${f} porte-monnaie ${nom} : ${att[1]}, ${att[2] || '—'} %`, JSON.stringify(e));

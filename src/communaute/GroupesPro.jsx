@@ -18,6 +18,8 @@ import { EtatPanne } from '../composants/EtatPanne.jsx';
 import Pourquoi from '../composants/PourquoiReplie.jsx';
 import CreerGroupePro, { Logo, Invitation, NoteCommission, useMonParrainage } from './CreerGroupePro.jsx';
 import { lienGroupe } from './lienGroupe.js';
+import Annuaire, { ReglerFiche, SommeGroupe, LienCreateur, Banniere, useFiche } from './Annuaire.jsx';
+import './annuaire.css';
 import { ClassementGroupe, AnalysesGroupe, Courbe, Pastille, formatValeur } from './ClassementPro.jsx';
 import { VueMembre } from './Accompagnement.jsx';
 import { codeTape, CODE_RE, noterNiveau, publierPartage } from './accompagnement.js';
@@ -242,10 +244,12 @@ function PageGroupe({ api, headers, onToast, g, photo, onRetour, onFeuille, vers
   useLangue();
   const [onglet, setOnglet] = useState('membres');
   const proprio = g.role === 'proprietaire';
+  const [f] = useFiche(api, g.id, version);   // (26 déc.) la fiche (081) ; 'non-installe' ⇒ la page d'avant, rien de promis
+  const fiche = f && typeof f === 'object' ? f : null;
   return <article className="gp-page" data-gp-page={g.id} data-gp-role-moi={g.role}>
     <Retour onClick={onRetour} libelle={tr('cs.o.groupes')} />
     <header className="gp-page-tete">
-      <Logo photo={photo} nom={g.nom} taille="l" />
+      <Logo photo={(fiche && fiche.photo) || photo} nom={g.nom} taille="l" />
       <div className="gp-page-titre">
         <p className="gp-surtitre" data-cm-portee-titre="groupe">{tr('cs.ceGroupe')}</p>
         <h2>{g.nom}</h2>
@@ -253,11 +257,14 @@ function PageGroupe({ api, headers, onToast, g, photo, onRetour, onFeuille, vers
       </div>
       <div className="gp-page-actions">
         <button type="button" className="gp-btn gp-btn-2" onClick={() => onFeuille({ type: 'inviter', g })} data-gp-inviter>{tr('gp.inv.bouton')}</button>
+        {proprio && fiche ? <button type="button" className="gp-btn gp-btn-2" onClick={() => onFeuille({ type: 'fiche', g, fiche })} data-gp-fiche-regler>{tr('ra.regler')}</button> : null}
         {proprio && <button type="button" className="gp-rond" onClick={() => onFeuille({ type: 'reglages', g })} aria-label={tr('gp.reg.titre')} data-gp-reglages-ouvrir>
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="5" cy="12" r="1.6" fill="currentColor" /><circle cx="12" cy="12" r="1.6" fill="currentColor" /><circle cx="19" cy="12" r="1.6" fill="currentColor" /></svg></button>}
       </div>
     </header>
+    {fiche && fiche.banniere ? <img className="ra-banniere ra-banniere-seule" src={fiche.banniere} alt="" /> : null}
     {g.description ? <p className="gp-page-description">{g.description}</p> : null}
+    {fiche ? <LienCreateur lien={fiche.lien} partenaire={fiche.partenaire} /> : null}
     <dl className="gp-kpi" data-gp-kpi>
       <div><dt>{tr('gp.kpi.membres')}</dt><dd className="gp-num" data-gp-kpi-membres={g.membres}>{nombre(g.membres)}</dd><small>{tr('gp.kpi.plafond', { n: nombre(g.plafond) })}</small></div>
       <div><dt>{tr('gp.kpi.partagent')}</dt><dd className="gp-num">{nombre(g.partagent)}</dd><small>{g.membres ? tr('gp.kpi.pct', { n: Math.round((g.partagent / g.membres) * 100) }) : '—'}</small></div>
@@ -267,6 +274,7 @@ function PageGroupe({ api, headers, onToast, g, photo, onRetour, onFeuille, vers
       <div><dt>{tr('gp.kpi.coachs')}</dt><dd className="gp-num">{nombre(g.coachs)}</dd><small>{proprio ? tr('gp.kpi.coachsAide') : ' '}</small></div>
     </dl>
     <LienDuGroupe g={g} headers={headers} createur={proprio} onToast={onToast} />
+    {fiche ? <SommeGroupe somme={fiche.somme} membres={fiche.membres} /> : null}
     <div className="gp-onglets" role="tablist" aria-label={g.nom}>
       {ONGLETS_EQUIPE.map((k) => <button key={k} type="button" role="tab" id={'gp-t-' + k} aria-selected={onglet === k} aria-controls={'gp-p-' + k} className={'gp-onglet' + (onglet === k ? ' pris' : '')} onClick={() => setOnglet(k)} data-gp-onglet={k}>{tr('gp.onglet.' + k)}</button>)}
     </div>
@@ -286,8 +294,16 @@ function Regles({ texte, proprio }) {
 }
 
 // ── MON ADHÉSION (côté membre) ───────────────────────────────────────────────
-function PageAdhesion({ api, a, photo, onRetour, onFait }) {
+function PageAdhesion({ api, a, photo, onRetour, onFait, version = 0 }) {
   useLangue();
+  const [f, relireFiche] = useFiche(api, a.groupe, version);
+  const fiche = f && typeof f === 'object' ? f : null;
+  // (26 déc.) « Visible pour tout le monde » : SA réponse, à part de « dans mon groupe ». Elle a besoin de ses chiffres partagés : dit et demandé d'abord.
+  const pourTous = async (oui) => {
+    if (oui && a.partage === 'rien') { if (!window.confirm(tr('ra.acc.partageAussi'))) return; const p = await api({ action: 'accomp-partage', adhesion: a.id, partage: 'chiffres' }); if (!p.ok) { onFait(p.message || pasSu()); return; } onFait('', p.niveau); }
+    setOccupe(true); const r = await api({ action: 'ann-accord', adhesion: a.id, tous: oui }); setOccupe(false);
+    onFait(r.ok ? tr(oui ? 'ra.acc.ouiFait' : 'ra.acc.nonFait') : (r.message || pasSu())); relireFiche();
+  };
   const accepte = a.statut === 'accepte' && !a.ferme;
   const [onglet, setOnglet] = useState(accepte ? 'classement' : 'partage');
   const [occupe, setOccupe] = useState(false);
@@ -300,10 +316,12 @@ function PageAdhesion({ api, a, photo, onRetour, onFait }) {
   return <article className="gp-page" data-gp-adhesion={a.id} data-gp-statut={a.ferme ? 'ferme' : a.statut}>
     <Retour onClick={onRetour} libelle={tr('cs.o.groupes')} />
     <header className="gp-page-tete">
-      <Logo photo={photo} nom={a.nom} taille="l" />
+      <Logo photo={(fiche && fiche.photo) || photo} nom={a.nom} taille="l" />
       <div className="gp-page-titre"><p className="gp-surtitre" data-cm-portee-titre="groupe">{tr('cs.ceGroupe')}</p><h2>{a.nom}</h2>
         <p>{tr('gp.a.par', { nom: a.createur })} · {tr('gp.a.membres', { n: a.membres })} · <PuceRole role={a.ferme ? 'ferme' : a.statut === 'attente' ? 'attente' : a.role} /></p></div>
     </header>
+    {fiche && fiche.banniere ? <img className="ra-banniere ra-banniere-seule" src={fiche.banniere} alt="" /> : null}
+    {fiche && accepte ? <><LienCreateur lien={fiche.lien} partenaire={fiche.partenaire} /><SommeGroupe somme={fiche.somme} membres={fiche.membres} /></> : null}
     {a.statut === 'attente' && <p className="gp-bandeau" role="status" data-gp-attente>{tr('gp.a.attente', { nom: a.createur })}</p>}
     <div className="gp-onglets" role="tablist" aria-label={a.nom}>
       {onglets.map((k) => <button key={k} type="button" role="tab" id={'gp-ta-' + k} aria-selected={onglet === k} aria-controls={'gp-pa-' + k} className={'gp-onglet' + (onglet === k ? ' pris' : '')} onClick={() => setOnglet(k)} data-gp-onglet={k}>{tr('gp.onglet.' + k)}</button>)}
@@ -316,7 +334,8 @@ function PageAdhesion({ api, a, photo, onRetour, onFait }) {
         <ChoixPartagePro valeur={a.partage} onChange={changer} desactive={occupe || a.ferme} />
         {accepte && <div className="gp-carte-bloc">
           <h3 className="gp-champ-libelle">{tr('gp.a.vitrineTitre')}</h3>
-          <Interrupteur coche={a.classement} desactive={occupe} onChange={(x) => vitrine(x, a.analyses)} titre={tr('gp.a.vitrineClassement')} aide={tr('gp.a.vitrineClassementAide')} data={{ 'data-gp-vitrine-classement': a.classement ? 'oui' : 'non' }} />
+          <Interrupteur coche={a.classement} desactive={occupe} onChange={(x) => vitrine(x, a.analyses)} titre={tr(fiche ? 'ra.acc.groupe.t' : 'gp.a.vitrineClassement')} aide={tr(fiche ? 'ra.acc.groupe.d' : 'gp.a.vitrineClassementAide')} data={{ 'data-gp-vitrine-classement': a.classement ? 'oui' : 'non' }} />
+          {fiche ? <Interrupteur coche={fiche.accord_tous} desactive={occupe} onChange={pourTous} titre={tr('ra.acc.tous.t')} aide={tr('ra.acc.tous.d')} data={{ 'data-ann-accord': fiche.accord_tous ? 'oui' : 'non' }} /> : null}
           <Interrupteur coche={a.analyses} desactive={occupe} onChange={(x) => vitrine(a.classement, x)} titre={tr('gp.a.vitrineAnalyses')} aide={tr('gp.a.vitrineAnalysesAide')} data={{ 'data-gp-vitrine-analyses': a.analyses ? 'oui' : 'non' }} />
           {a.classement && a.partage === 'rien' ? <p className="gp-aide" data-gp-vitrine-sans-partage>{tr('gp.a.vitrineSansPartage')}</p> : null}
         </div>}
@@ -429,6 +448,8 @@ export default function GroupesPro({ api, headers, prenom = '', codeLien = '', p
       onFerme={fermer} onCree={() => { lire(true); lireHabillage(); }} onOuvrir={(id) => setVue({ type: 'groupe', id })} />)}
     {feuille && feuille.type === 'inviter' && portail(<Feuille titre={tr('gp.inv.titre')} sous={feuille.g.nom} onFerme={fermer} FermeAuRetour={FermeAuRetour} data={{ 'data-gp-feuille': 'inviter' }}>
       <Invitation g={feuille.g} onToast={onToast} headers={headers} createur={feuille.g.role === 'proprietaire'} /></Feuille>)}
+    {feuille && feuille.type === 'fiche' && portail(<Feuille titre={tr('ra.regler')} sous={feuille.g.nom} onFerme={fermer} FermeAuRetour={FermeAuRetour} large data={{ 'data-gp-feuille': 'fiche' }}>
+      <ReglerFiche api={api} g={feuille.g} fiche={feuille.fiche} onFait={(t) => { fermer(); fait(t); }} /></Feuille>)}
     {feuille && feuille.type === 'reglages' && portail(<Reglages api={api} g={feuille.g} FermeAuRetour={FermeAuRetour} onFerme={fermer} onFait={(t, ok) => { if (ok) fermer(); fait(t); }} />)}
     {feuille && feuille.type === 'membre' && portail(<FicheMembre api={api} g={feuille.g} m={feuille.m} FermeAuRetour={FermeAuRetour} onFerme={fermer} onFait={(t, ferme) => { if (ferme) fermer(); fait(t); }} />)}
     {feuille && feuille.type === 'rejoindre' && portail(<Rejoindre api={api} prenom={prenom} codeInitial={feuille.code} parraine={parraine && feuille.code === codeLien} FermeAuRetour={FermeAuRetour} onFerme={() => { if (feuille.code && onLienTraite) onLienTraite(); fermer(); }}
@@ -437,7 +458,9 @@ export default function GroupesPro({ api, headers, prenom = '', codeLien = '', p
   if (groupe) return <div className="gp" data-gp="lu">
     <PageGroupe api={api} headers={headers} onToast={onToast} g={groupe} photo={photoDe(groupe.id)} version={version} onRetour={() => setVue(null)} onFeuille={surFeuille} />{feuilles}</div>;
   if (adhesion) return <div className="gp" data-gp="lu">
-    <PageAdhesion api={api} a={adhesion} photo={photoDe(adhesion.groupe)} onRetour={() => setVue(null)} onFait={fait} />{feuilles}</div>;
+    <PageAdhesion api={api} version={version} a={adhesion} photo={photoDe(adhesion.groupe)} onRetour={() => setVue(null)} onFait={fait} />{feuilles}</div>;
+
+  if (vue && vue.type === 'annuaire') return <div className="gp" data-gp="annuaire"><Annuaire api={api} prenom={prenom} onRetour={() => setVue(null)} onToast={onToast} onDemande={() => lire(true)} />{feuilles}</div>;
 
   const aucun = d.equipe.length === 0 && d.rejoints.length === 0 && !nAutres;
   const aValider = d.equipe.reduce((s, g) => s + (Number(g.attente) || 0), 0);
@@ -445,6 +468,7 @@ export default function GroupesPro({ api, headers, prenom = '', codeLien = '', p
     <div className="gp-accueil-tete">
       <div><p className="gp-aide gp-sous-ecran">{aucun ? tr('gp.sousVide') : aValider ? tr('gp.sousAValider', { n: aValider }) : tr('gp.sous')}</p></div>
       <div className="gp-rangee-btn">
+        <button type="button" className="gp-btn gp-btn-2" onClick={() => setVue({ type: 'annuaire' })} data-gp-annuaire>{tr('ra.ouvrir')}</button>
         <button type="button" className="gp-btn gp-btn-2" onClick={() => setFeuille({ type: 'rejoindre', code: '' })} data-gp-rejoindre>{tr('gp.rejoindre')}</button>
         <button type="button" className="gp-btn gp-btn-1" onClick={() => setFeuille({ type: 'creer' })} data-gp-creer>{tr('gp.creer')}</button>
       </div>

@@ -25,11 +25,11 @@
   .vrm-main .vrm-communaute .cs-tete { margin: 0 0 16px !important; border-bottom: 1px solid var(--ro-filet) !important; }
   .vrm-main .vrm-communaute .vrm-cm-portees { display: flex !important; flex: 0 0 auto !important; gap: 22px !important; padding: 0 !important; margin: 0 !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; overflow: visible !important; }
   .vrm-main .vrm-communaute .vrm-cm-portees .vrm-cm-onglet { flex: 0 0 auto !important; padding: 0 !important; margin: 0 0 -1px !important; border-radius: 0 !important; background: transparent !important; border-bottom: 2px solid transparent !important; color: var(--ro-t2) !important; font: 500 13.5px/20px var(--n-police) !important; min-height: 44px !important; }
-  .vrm-main .vrm-communaute .vrm-cm-portees .vrm-cm-onglet[aria-pressed="true"] { color: var(--ro-t) !important; border-bottom-color: var(--ro-t) !important; }
+  .vrm-main .vrm-communaute .vrm-cm-portees .vrm-cm-onglet[aria-pressed="true"] { color: var(--ro-t) !important; border-bottom-color: var(--vrm-vif, var(--ro-t)) !important; }
   .vrm-main .vrm-communaute .vrm-cm-onglet::after { display: none !important; }
   .vrm-main .vrm-communaute :is(.vrm-cm-sous-vues, .vrm-cm-periodes) { display: inline-flex !important; width: auto !important; padding: 2px !important; gap: 2px !important; margin: 0 0 16px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; }
   .vrm-main .vrm-communaute :is(.vrm-cm-sous-vues, .vrm-cm-periodes) .vrm-cm-onglet { flex: 0 0 auto !important; border: 0 !important; box-shadow: none !important; padding: 0 14px !important; border-radius: 6px !important; background: transparent !important; color: var(--ro-t2) !important; font: 500 13px/18px var(--n-police) !important; }
-  .vrm-main .vrm-communaute :is(.vrm-cm-sous-vues, .vrm-cm-periodes) .vrm-cm-onglet[aria-pressed="true"] { background: var(--ro-3) !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-communaute :is(.vrm-cm-sous-vues, .vrm-cm-periodes) .vrm-cm-onglet[aria-pressed="true"] { background: var(--vrm-vif-fond, var(--ro-3)) !important; color: var(--ro-t) !important; box-shadow: inset 0 0 0 1px var(--vrm-vif-trait, transparent) !important; }
 
   /* La photo d'un membre : CARRÉE, coins à peine arrondis. */
   .vrm-communaute .vrm-cm-avatar { border-radius: 6px !important; border: 1px solid var(--ro-filet-2) !important; background: var(--ro-2) !important; color: var(--ro-t2) !important; font: 600 12px/1 var(--n-police) !important; }
@@ -55,6 +55,15 @@
   .vrm-main .vrm-communaute .vrm-cm-pin { border-radius: 8px !important; background: #FFFFFF !important; color: #131316 !important; border: 1px solid #131316 !important; box-shadow: 0 2px 6px rgb(0 0 0 / .22) !important; font: 700 12.5px/1 var(--n-police) !important; overflow: hidden !important; }
   .vrm-main .vrm-communaute .vrm-cm-pin.groupe { background: #131316 !important; color: #FFFFFF !important; font-size: 14px !important; }
   .vrm-main .vrm-communaute .vrm-cm-pin.moi { background: #131316 !important; color: #FFFFFF !important; border-color: #131316 !important; animation: none !important; outline: 3px solid rgb(19 19 22 / .28) !important; outline-offset: 0 !important; }
+  .vrm-main .vrm-communaute .vrm-cm-carte[data-cm-carte-theme="sombre"] .vrm-cm-pin { border-color: #F4F4F5 !important; background: #212125 !important; color: #F4F4F5 !important; box-shadow: 0 2px 8px rgb(0 0 0 / .6) !important; }
+  .vrm-main .vrm-communaute .vrm-cm-carte[data-cm-carte-theme="sombre"] .vrm-cm-pin.groupe { background: #F4F4F5 !important; color: #0A0A0B !important; }
+  .vrm-main .vrm-communaute .vrm-cm-carte[data-cm-carte-theme="sombre"] .vrm-cm-pin.moi { border-color: var(--vrm-vif, #F4F4F5) !important; outline-color: var(--vrm-vif-trait, rgb(244 244 245 / .3)) !important; }
+  .vrm-main .vrm-communaute .vrm-cm-carte[data-cm-carte-theme="sombre"] .vrm-cm-ctrl, .vrm-main .vrm-communaute .vrm-cm-carte[data-cm-carte-theme="sombre"] .vrm-cm-ctrl button { background: #131316 !important; color: #F4F4F5 !important; border-color: #2C2C32 !important; }
+  .vrm-main .vrm-communaute .vrm-cm-carte[data-cm-carte-theme="sombre"] button.vrm-cm-recentrer:not(.vrm-cm-primaire):not(.vrm-cm-lien):not(.vrm-cm-onglet):not(.vrm-pm-critere):not(.vrm-cm-pin):not(.vrm-aide-bouton):not([class*="gp-"]):not([data-cm-zoom]) { background: #131316 !important; color: #F4F4F5 !important; border-color: #2C2C32 !important; }
+  .vrm-main .vrm-communaute .vrm-cm-carte[data-cm-carte-theme="sombre"] :is(.maplibregl-canvas-container, .maplibregl-map, .vrm-cm-carte-fond) { background: #0A0A0B !important; }
+  .vrm-main .vrm-communaute .vrm-cm-carte[data-cm-carte-theme="sombre"] .maplibregl-ctrl-attrib { background: rgb(10 10 11 / .82) !important; color: #A6A6AF !important; }
+  .vrm-main .vrm-communaute .vrm-cm-carte[data-cm-carte-theme="sombre"] .maplibregl-ctrl-attrib a { color: #D4D4D9 !important; }
+  .vrm-main .vrm-communaute .vrm-cm-carte[data-cm-carte-theme="sombre"] .maplibregl-ctrl-attrib-button { filter: invert(1) !important; }
   .vrm-main .vrm-communaute .vrm-cm-moi { display: grid !important; gap: 10px !important; }
   .vrm-main .vrm-communaute .vrm-cm-moi b { display: block !important; font: 600 14px/20px var(--n-police) !important; }
   .vrm-main .vrm-communaute .rc-hasard { padding: 10px 12px !important; border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; color: var(--ro-t2) !important; }
@@ -86,7 +95,7 @@
   .vrm-main .vrm-communaute .rc-cat-choix .vrm-pm-critere.vrm-pm-critere { min-height: 44px !important; border-radius: 0 !important; border: 0 !important; background: transparent !important; color: var(--ro-t2) !important; font: 500 13.5px/18px var(--n-police) !important; box-shadow: none !important; }
   .vrm-main .vrm-communaute .rc-cat-choix .vrm-pm-critere.vrm-pm-critere + .vrm-pm-critere { border-left: 1px solid var(--ro-filet) !important; }
   .vrm-main .vrm-communaute .rc-cat-choix .vrm-pm-critere.vrm-pm-critere:hover { background: var(--ro-1) !important; color: var(--ro-t) !important; filter: none !important; }
-  .vrm-main .vrm-communaute .rc-cat-choix .vrm-pm-critere.vrm-pm-critere[aria-pressed="true"] { background: var(--ro-3) !important; color: var(--ro-t) !important; font-weight: 600 !important; }
+  .vrm-main .vrm-communaute .rc-cat-choix .vrm-pm-critere.vrm-pm-critere[aria-pressed="true"] { background: var(--vrm-vif-fond, var(--ro-3)) !important; color: var(--ro-t) !important; font-weight: 600 !important; box-shadow: inset 0 -2px 0 var(--vrm-vif, var(--ro-t)) !important; }
 
   .vrm-main .vrm-communaute .rc-tableau { padding: 0 !important; overflow: clip !important; }
   .vrm-main .vrm-communaute .rc-tableau > :is(.vrm-cm-note, .vrm-pm-vide) { padding: 14px 20px !important; margin: 0 !important; border-top: 1px solid var(--ro-filet) !important; }
@@ -124,6 +133,8 @@
   .vrm-main .vrm-communaute .vrm-cm-laureat:first-child > .vrm-cm-place { left: 16px !important; top: 16px !important; min-width: 30px !important; height: 30px !important; font-size: 15px !important; border-radius: 6px !important; }
   .vrm-main .vrm-communaute .vrm-cm-podium:has(> :nth-child(2):last-child) > :last-child { grid-row: 1 / span 2 !important; }
 
+  /* Le tableau commence au 4e : les trois premiers sont déjà au-dessus. */
+  .vrm-main .vrm-communaute .rc-tableau .vrm-cm-classement > li[data-au-podium], .vrm-main .vrm-communaute .rc-colonnes[data-vide] { display: none !important; }
   /* Le tableau : rang, membre, ville, valeur. */
   .vrm-main .vrm-communaute .rc-colonnes { display: grid !important; grid-template-columns: 56px minmax(0, 1.4fr) minmax(0, 1fr) 160px !important; gap: 0 12px !important; padding: 10px 20px !important; font: 500 12.5px/16px var(--n-police) !important; color: var(--ro-t3) !important; }
   .vrm-main .vrm-communaute .rc-colonnes > :last-child { text-align: right !important; }
@@ -168,11 +179,12 @@
   .vrm-main .vrm-communaute .gp-kpi > div { background: transparent !important; box-shadow: none !important; padding: 12px 16px !important; }
   .vrm-main .vrm-communaute .gp-kpi > div + div { border-left: 1px solid var(--ro-filet) !important; }
   .vrm-main .vrm-communaute .gp-onglet { font: 500 13.5px/20px var(--n-police) !important; padding: 0 !important; margin: 0 22px -1px 0 !important; color: var(--ro-t2) !important; }
-  .vrm-main .vrm-communaute .gp-onglet.pris { color: var(--ro-t) !important; }
+  .vrm-main .vrm-communaute .gp-onglet.pris { color: var(--ro-t) !important; border-bottom-color: var(--vrm-vif, var(--ro-t)) !important; }
+  .vrm-main .vrm-communaute .gp-onglet.pris::after { background: var(--vrm-vif, var(--ro-t)) !important; }
   .vrm-main .vrm-communaute .gp-onglets { gap: 0 !important; margin: 0 0 14px !important; border-bottom: 1px solid var(--ro-filet) !important; }
   .vrm-main .vrm-communaute .gp-puces { gap: 6px !important; margin: 10px 0 12px !important; }
   .vrm-main .vrm-communaute .gp-puce { border-radius: 8px !important; border: 1px solid var(--ro-filet-2) !important; background: transparent !important; color: var(--ro-t2) !important; font: 500 13px/18px var(--n-police) !important; padding: 0 12px !important; }
-  .vrm-main .vrm-communaute .gp-puce.pris { background: var(--ro-3) !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-communaute .gp-puce.pris { background: var(--vrm-vif-fond, var(--ro-3)) !important; border-color: var(--vrm-vif-trait, var(--ro-filet-2)) !important; color: var(--ro-t) !important; }
   .vrm-main .vrm-communaute .gp-puce-n { color: var(--ro-t3) !important; }
   .vrm-main .vrm-communaute .gp-recherche { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; min-height: 38px !important; height: 38px !important; }
   .vrm-main .vrm-communaute .gp-recherche input { background: transparent !important; min-height: 0 !important; height: 36px !important; font: 400 13.5px/20px var(--n-police) !important; border: 0 !important; }
@@ -196,7 +208,7 @@
   .vrm-main .vrm-communaute .cs-code { border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; background: transparent !important; margin: 0 0 16px !important; }
   .vrm-main .vrm-communaute .gp-segments { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; padding: 2px !important; }
   .vrm-main .vrm-communaute .gp-seg { border: 0 !important; border-radius: 6px !important; background: transparent !important; color: var(--ro-t2) !important; font: 500 13px/18px var(--n-police) !important; box-shadow: none !important; }
-  .vrm-main .vrm-communaute .gp-seg.pris { background: var(--ro-3) !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-communaute .gp-seg.pris { background: var(--vrm-vif-fond, var(--ro-3)) !important; color: var(--ro-t) !important; box-shadow: inset 0 0 0 1px var(--vrm-vif-trait, transparent) !important; }
 
   /* ── 4 · LE PARRAINAGE : le porte-monnaie en tête, tout encadré ── */
   .vrm-main .vrm-pr { gap: 16px !important; padding: 0 0 24px !important; }
@@ -223,13 +235,25 @@
   .vrm-main .vrm-pr .vrm-pr-lien { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; min-height: 44px !important; }
   .vrm-main .vrm-pr .vrm-pr-lien-texte { font: 500 14px/20px var(--n-police) !important; }
   .vrm-main .vrm-pr :is(.vrm-pr-etape-ic, .vrm-pr-heros-ic, .vrm-pr-filleul-ic) { border-radius: 8px !important; background: transparent !important; border: 1px solid var(--ro-filet-2) !important; color: var(--ro-t) !important; }
-  .vrm-main .vrm-pr .vrm-pr-carte > .n-actions-rondes { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+  .vrm-main .vrm-pr .vrm-pr-carte > .n-actions-rondes { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 0 !important; padding: 0 !important; background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 8px !important; box-shadow: none !important; overflow: hidden !important; }
+  .vrm-main .vrm-pr .vrm-pr-carte > .n-actions-rondes > * { margin: 0 !important; width: 100% !important; min-width: 0 !important; padding: 10px 4px !important; border-radius: 0 !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 4px !important; background: transparent !important; }
+  .vrm-main .vrm-pr .vrm-pr-carte > .n-actions-rondes > * + * { border-left: 1px solid var(--ro-filet) !important; }
+  .vrm-main .vrm-pr .vrm-pr-carte > .n-actions-rondes > *:hover { background: var(--ro-1) !important; }
   .vrm-main .vrm-pr .n-segmente { display: inline-flex !important; align-self: flex-start !important; width: auto !important; padding: 2px !important; gap: 2px !important; height: auto !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
   .vrm-main .vrm-pr .n-segmente::before, .vrm-main .vrm-pr .n-segmente-choix::before, .vrm-main .vrm-pr .n-segmente-choix::after { display: none !important; }
   .vrm-main .vrm-pr .n-segmente-choix { border: 0 !important; border-radius: 6px !important; padding: 0 14px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t2) !important; font: 500 13px/18px var(--n-police) !important; }
-  .vrm-main .vrm-pr .n-segmente-choix:is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]) { background: var(--ro-3) !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-pr .n-segmente-choix:is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]) { background: var(--vrm-vif-fond, var(--ro-3)) !important; color: var(--ro-t) !important; box-shadow: inset 0 0 0 1px var(--vrm-vif-trait, transparent) !important; }
+  .vrm-main .vrm-pr .n-segmente-libelle { background: transparent !important; border-radius: 6px !important; color: inherit !important; font: inherit !important; box-shadow: none !important; }
   .vrm-main .vrm-pr .vrm-pr-etape-n { border-radius: 4px !important; background: var(--ro-t) !important; color: var(--ro-sur) !important; }
   .vrm-main .vrm-pr .vrm-pr-etape-t { font: 400 13.5px/20px var(--n-police) !important; }
+
+  /* ── 5 · L'ANNUAIRE ET LA FICHE D'UN GROUPE (dessin : src/communaute/annuaire.css) ── */
+  .vrm-main .vrm-communaute .ra { --gp-carte-2: var(--ro-2) !important; --gp-encre: var(--ro-t) !important; --gp-encre-2: var(--ro-t2) !important; --gp-bord-ctl: var(--ro-filet-2) !important; }
+  .vrm-main .vrm-communaute .ra-carte.ra-carte { border-color: var(--ro-filet) !important; background: transparent !important; }
+  .vrm-main .vrm-communaute .ra-carte.ra-carte:hover { background: var(--ro-1) !important; border-color: var(--ro-filet-2) !important; }
+  .vrm-main .vrm-communaute :is(.ra-bloc, .ra-tete) { border-color: var(--ro-filet) !important; background: transparent !important; }
+  .vrm-main .vrm-communaute .ra-lien a { min-height: 36px !important; border-color: var(--ro-filet-2) !important; }
+  .vrm-main .vrm-communaute .ra-tete-image .gp-logo { background: var(--ro-page) !important; }
 
   /* À la souris : les contrôles font 36, comme partout. Au doigt (iPad), 44. */
   @media (hover: hover) and (pointer: fine) {

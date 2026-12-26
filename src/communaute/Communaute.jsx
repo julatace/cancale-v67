@@ -93,7 +93,10 @@ const CENTRE_FRANCE = [2.4, 46.6];
 // le style CLAIR (positron) quel que soit le thème ; le reste de l'écran suit
 // le mode sombre.
 const CARTE_TOUJOURS_CLAIRE = true;
-const FOND_ATTENTE = { clair: '#F2F2F7', sombre: '#000000' }; // le fond des styles : pas d'éclair au chargement
+// (26 déc., refonte de l'ordinateur en noir) À l'ORDINATEUR, la carte suit le mode sombre ; au téléphone, le choix du 29 oct. reste.
+const COQUE_ORDI = '(min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine)';
+const carteSombre = (sombre) => { if (!CARTE_TOUJOURS_CLAIRE) return sombre; try { return !!sombre && window.matchMedia(COQUE_ORDI).matches; } catch (_) { return false; } };
+const FOND_ATTENTE = { clair: '#F2F2F7', sombre: '#0A0A0B' }; // le fond des styles : pas d'éclair au chargement
 function Carte({ cells, moi, sombre, onCellules, onEchec }) {
   const boite = useRef(null), carte = useRef(null), ml = useRef(null), marqueurs = useRef([]), attrib = useRef(null);
   const [pret, setPret] = useState(false), [fond, setFond] = useState('charge');
@@ -181,8 +184,8 @@ function Carte({ cells, moi, sombre, onCellules, onEchec }) {
             m.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 80, maxZoom: 11.5, duration: reduit ? 0 : 700 });
           } else onCellules(g.cells);
         });
-        porteur.append(b);
-        marqueurs.current.push(new lib.Marker({ element: porteur, anchor: 'center', subpixelPositioning: true }).setLngLat([g.lon, g.lat]).addTo(m));
+        porteur.append(b);   // (26 déc.) posée AU-DESSUS de son point : le nom de la ville reste lisible dessous
+        marqueurs.current.push(new lib.Marker({ element: porteur, anchor: 'bottom', offset: [0, -10], subpixelPositioning: true }).setLngLat([g.lon, g.lat]).addTo(m));
       }
     };
     dessiner();
@@ -197,7 +200,7 @@ function Carte({ cells, moi, sombre, onCellules, onEchec }) {
   }, [moi && moi.lat, moi && moi.lon, reduit]);
   useEffect(() => { if (pret && moi) recentrer(); }, [pret, moi && moi.lat, moi && moi.lon]);
   const zoom = (d) => { const m = carte.current; if (m) { if (d > 0) m.zoomIn({ duration: reduit ? 0 : 250 }); else m.zoomOut({ duration: reduit ? 0 : 250 }); } };
-  return <div className="vrm-cm-carte" data-cm-carte={pret ? 'prete' : 'charge'} data-cm-fond={fond} role="region" aria-label={tr('td.carteCommunaute')}>
+  return <div className="vrm-cm-carte" data-cm-carte-theme={sombre ? 'sombre' : 'clair'} data-cm-carte={pret ? 'prete' : 'charge'} data-cm-fond={fond} role="region" aria-label={tr('td.carteCommunaute')}>
     <div className="vrm-cm-carte-fond" ref={boite} />
     {!pret && <p className="vrm-cm-carte-attente">{tr('l13.cm.chargementCarte')}</p>}
     {pret && <div className="vrm-cm-ctrl" role="group" aria-label={tr('td.zoomCarte')}>
@@ -450,7 +453,7 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
       <p className="vrm-cm-note" data-cm-en-liste="">{tr('cm.enListeCourt')}</p><Pourquoi>{tr('cm.enListePourquoi')}</Pourquoi>
       <ul className="vrm-cm-liste">{cells.map((c) => <li key={c.cle}><div><b>{c.villes.join(' · ')}</b><small>{tr('l13.cm.nRevendeurs', { n: c.personnes.length })}</small></div>
         <button type="button" onClick={() => setCellsOuvertes([c])}>{tr('l13.cm.voir')}</button></li>)}</ul>
-    </div> : <Carte cells={points} moi={moi} sombre={CARTE_TOUJOURS_CLAIRE ? false : sombre} onCellules={setCellsOuvertes} onEchec={() => setEnListe(true)} />}
+    </div> : <Carte cells={points} moi={moi} sombre={carteSombre(sombre)} onCellules={setCellsOuvertes} onEchec={() => setEnListe(true)} />}
     {msgEtat && etat === 'lu' && <p className="vrm-cm-note" role="status">{msgEtat}</p>}
 
     {(!moi?discordPret:'discord' in moi)&&<div className="vrm-cm-identite-discord"><AvatarProfil profil={moi||{pseudo:prenom}} grand/><MonDiscord api={api} headers={headers} oauth={discordPret} actuel={moi?.discord||''} compte={discordCompte} onFait={t=>{setToast(t);lire(true);}}/></div>}
@@ -600,6 +603,9 @@ function Classement({ api, moi, groupe }) {
       : <><b>{tr('l13.cm.abo')}</b><p>{tr('l13.cm.classAbo')}</p></>}
   </div>;
 
+  // (26 déc.) À l'ordinateur, le tableau commence après le podium : jamais la même personne écrite deux fois.
+  const surPodium = c && c.n >= 2 ? c.lignes.filter((l) => l.rang <= 3).slice(0, 3) : [];
+  const auPodium = (l) => surPodium.includes(l);
   const inscrit = c && c.inscrit, visible = c ? c.visible : !!moi;
   return <div className="rc-classement" data-cm-classement={etat} data-cm-classement-n={c ? c.n : ''} data-cm-classement-groupe={groupe ? groupe.id : ''}>
     {groupe ? <div className="vrm-cm-carton" data-cm-classement-de-groupe><b>{tr('l13.cm.classementDe', { nom: groupe.nom })}</b><span> {tr('l13.cm.entreEux')}</span></div>
@@ -624,8 +630,8 @@ function Classement({ api, moi, groupe }) {
         {/* (26 nov., capture de Julien : « c'est de la merde ») Le podium seulement à 2 membres ou plus : seul, il répétait « Ta position » et la liste. */}
         {c.n>=2&&c.lignes.some(l=>l.rang<=3)&&<div className="vrm-cm-podium" aria-label={tr('td.premieresPlaces')}>{c.lignes.filter(l=>l.rang<=3).slice(0,3).map(l=><div className={'vrm-cm-laureat place-'+l.rang} key={l.pid} data-cm-podium={l.rang}><span className="vrm-cm-place">{rangTexte(l.rang)}</span><AvatarProfil profil={l} grand/><b title={l.pseudo}>{l.pseudo}{l.moi?' · ' + tr('l13.cm.toi'):''}</b><small>{l.ville}</small><span className="vrm-cm-score">{l.ventes}<small> {tr('l13.cm.ventesMot', { n: l.ventes })}</small></span></div>)}</div>}
         {!(c.n<2&&c.moi)&&<><div className="vrm-cm-entete-liste"><span>{tr('l13.cm.positionMembre')}</span><span>{tr('l13.cm.ventes')}</span></div>
-        <Colonnes critere="ventes" />
-        <ol className="vrm-cm-classement">{c.lignes.map((l) => <li key={l.pid} className={l.moi ? 'moi' : ''} data-cm-ligne={l.pid} data-cm-ligne-ventes={l.ventes} data-cm-ligne-moi={l.moi ? 'oui' : 'non'}>
+        <Colonnes critere="ventes" vide={c.n >= 2 && c.lignes.every(auPodium)} />
+        <ol className="vrm-cm-classement">{c.lignes.map((l) => <li key={l.pid} className={l.moi ? 'moi' : ''} data-au-podium={auPodium(l) ? '' : undefined} data-cm-ligne={l.pid} data-cm-ligne-ventes={l.ventes} data-cm-ligne-moi={l.moi ? 'oui' : 'non'}>
           <span className="vrm-cm-rang">{rangTexte(l.rang)}</span>
           <span className="vrm-cm-qui"><AvatarProfil profil={l}/><span><b>{l.pseudo}</b>{l.moi && <span className="vrm-cm-badge"> {tr('l13.cm.toi')}</span>}<small>{l.ville}</small></span></span>
           <span className="vrm-cm-ventes"><b>{l.ventes}</b><small> {tr('l13.cm.ventesMot', { n: l.ventes })}</small></span>
