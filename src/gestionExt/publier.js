@@ -14,6 +14,7 @@ import { reunirPubTransp } from '../statsTransporteurs.js';
 import { statsTransporteurs, delai } from '../statsTransporteurs.js';
 import { beneficeReleve } from '../vraiBenefice.js';
 
+const CLE_ENVOI = 'vrm_gestion_envoi';
 const PAUSE_MS = 10 * 60000, ATTENTE_MS = 4000;
 let minuteur = null, derniere = 0, empreinte = '', enVol = false;
 const lireLocal = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } };
@@ -51,6 +52,9 @@ async function envoyer({ ctx, lireExtras, ...e }) {
   try {
     const c = ctx(); if (!c.owner) return;
     const rel = lireLocal('vrm_stats_ventes'); if (!rel || !Array.isArray(rel.l)) return;
+    // Rien de neuf depuis le dernier envoi (cet appareil, moins d'un jour) : on ne relit ni les annonces ni les transactions.
+    const vite = hacher(JSON.stringify([publicationMois({ lignes: e.lignes, releve: rel.l, compteDe: e.compteDe, depuis: `${new Date().getFullYear() - 1}-01` }), e.vendus.length, lireLocal('vrm_ebay_frais_hv'), e.pc])), dejaV = lireLocal(CLE_ENVOI);
+    if (dejaV && dejaV.owner === c.owner && dejaV.h === vite && Date.now() - Number(dejaV.at) < 864e5) return;
     const [extras, table] = await Promise.all([lireExtras().catch(() => null), lireTableFamilles().catch(() => null)]);
     const { L: colis } = reunirPubTransp('achats', (k) => { const v = lireLocal(k); return v && v.owner === c.owner && Array.isArray(v.L) ? v.L : null; });
     const PR = colis ? statsPointsRelais({ lignes: colis }) : null;
@@ -66,7 +70,7 @@ async function envoyer({ ctx, lireExtras, ...e }) {
     const h = c.owner + hacher(JSON.stringify(d)); if (h === empreinte) return;
     const c2 = ctx(); if (c2.owner !== c.owner) return;
     const r = await fetch(`${c.url}/rest/v1/app_data?on_conflict=${c.conflit}`, { method: 'POST', headers: c.entetes({ 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }), body: JSON.stringify([c.avecOwner({ id: LIGNE_GESTION, data: { ...d, at: Date.now() } })]) });
-    if (r && r.ok) { empreinte = h; derniere = Date.now(); }
+    if (r && r.ok) { empreinte = h; derniere = Date.now(); try { localStorage.setItem(CLE_ENVOI, JSON.stringify({ owner: c.owner, h: vite, at: derniere })); } catch (_) { /* plein : rien */ } }
   } finally { enVol = false; }
 }
 
