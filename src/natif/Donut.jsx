@@ -13,7 +13,10 @@ import { useOrdinateur } from './Coque.jsx';
 // l'ordinateur la couleur suit la CHOSE, jamais son rang : Adidas (ou la France, ou Vinted) garde la sienne d'une carte à l'autre et
 // quand on change de période. Un registre par page : la première rencontre prend le ton libre suivant ; déjà pris DANS CE camembert,
 // le premier ton libre. Au téléphone, rien ne change (le ton suit le rang, comme avant).
-const SITES = new Map([['vinted', 1], ['ebay', 2], ['leboncoin', 5], ['vestiaire', 4], ['vestiaire collective', 4]]);
+// Les choses courantes ont un ton FIXE (le même après un rechargement et d'un écran à l'autre) : les sites, les marques, les pays.
+const SITES = new Map([['vinted', 1], ['ebay', 2], ['leboncoin', 5], ['vestiaire', 4], ['vestiaire collective', 4],
+  ['nike', 1], ['adidas', 2], ['jordan', 3], ['puma', 3], ['new balance', 5], ['asics', 4], ['vans', 6], ['converse', 3], ['salomon', 6], ['reebok', 4],
+  ['france', 1], ['belgique', 2], ['italie', 3], ['espagne', 4], ['pays-bas', 5], ['allemagne', 6], ['luxembourg', 3], ['portugal', 5]]);
 const TONS = new Map();
 const cleTon = (p) => String(p.nom || p.k || '').trim().toLowerCase();
 export function tonsStables(parts) {

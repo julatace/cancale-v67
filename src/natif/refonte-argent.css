@@ -4,8 +4,8 @@
    seulement. Aucun chiffre ne change, aucune carte ne disparaît : bande de chiffres, cartes à filet fin, trois colonnes.
    ════════════════════════════════════════════════════════════════════════════ */
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
-  html:root:root:root[data-theme="dark"] { --ro-c1: #4BA3CE; --ro-c2: #B8994B; --ro-c3: #009B8E; --ro-c4: #3C639E; --ro-c5: #6EAF78; --ro-c6: #636914; --ro-cn: #5E6066; }
-  html:root:root:root:not([data-theme="dark"]) { --ro-c1: #2A9BCB; --ro-c2: #9A7C2B; --ro-c3: #1CA597; --ro-c4: #2E558E; --ro-c5: #50A460; --ro-c6: #555B00; --ro-cn: #868A90; }
+  html:root:root:root[data-theme="dark"] { --ro-c1: #50A2CB; --ro-c2: #B8994B; --ro-c3: #009B8E; --ro-c4: #3C639E; --ro-c5: #6EAF78; --ro-c6: #636914; --ro-cn: #5E6066; }
+  html:root:root:root:not([data-theme="dark"]) { --ro-c1: #3B98C2; --ro-c2: #997C2E; --ro-c3: #1CA597; --ro-c4: #2E558E; --ro-c5: #50A460; --ro-c6: #555B00; --ro-cn: #868A90; }
 }
 @layer vrm-ordi {
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
@@ -97,7 +97,7 @@
   .vrm-main .n-sa-journee > .n-v4-ind-tout { margin: 0 !important; }
   .vrm-main .n-sa-journee .n-v4-ind-bloc { border: 0 !important; border-radius: 0 !important; }
   .vrm-main .n-sa-journee .n-v4-ind-bloc:has(> .n-aj-marques) { display: grid !important; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) !important; grid-template-rows: auto auto 1fr !important; }
-  .vrm-main .n-sa-journee .n-v4-ind-bloc:has(> .n-aj-marques) > :not(.n-aj-marques) { grid-column: 1 !important; }
+  .vrm-main .n-sa-journee .n-v4-ind-bloc > :not(.n-aj-marques) { grid-column: 1 !important; }
   .vrm-main .n-sa-journee .n-v4-ind-bloc > .n-aj-marques { grid-column: 2 !important; grid-row: 1 / span 3 !important; border: 0 !important; border-left: 1px solid var(--ro-filet) !important; padding: 14px 18px !important; margin: 0 !important; }
   .vrm-main .n-aj-marques-choix { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; margin: 8px 0 0 !important; }
   .vrm-main .n-aj-marques-vue .n-donut { flex-direction: column !important; align-items: center !important; display: flex !important; gap: 14px !important; }
@@ -210,6 +210,47 @@
   .vrm-main .argan-vide > b { font: 500 13.5px/20px var(--n-police) !important; }
   .vrm-main .argan-vide > .argan-geste { margin: 0 !important; }
   .vrm-main .vrm-compta-q[data-compta-q="detail"] { margin-top: 16px !important; }
+  /* Mois et année avec des chiffres : le graphe a sa couleur (ventes = c1, bénéfice = blanc), la hauteur de sa carte, chaque bloc son cadre. */
+  .vrm-main .n-v4a-b-graphe { display: flex !important; flex-direction: column !important; }
+  .vrm-main .n-v4a-b-graphe > .n-v4a-gr { flex: 1 1 auto !important; display: flex !important; flex-direction: column !important; --gr-barre: var(--ro-c1) !important; --gr-pale: var(--ro-filet-2) !important; }
+  .vrm-main .n-v4a-b-graphe > .n-v4a-gr > .n-v4a-gr-zone { flex: 1 1 auto !important; height: auto !important; min-height: 260px !important; display: flex !important; flex-direction: column !important; }
+  .vrm-main .n-v4a-b-graphe .n-v4a-gr-zone > .n-v4a-gr-plot { flex: 1 1 auto !important; height: auto !important; min-height: 200px !important; background: linear-gradient(var(--ro-filet), var(--ro-filet)) 0 0 / 100% 1px no-repeat, linear-gradient(var(--ro-filet), var(--ro-filet)) 0 50% / 100% 1px no-repeat !important; }
+  .vrm-main .n-v4a-b-graphe .n-v4a-gr-plot > .n-v4a-gr-barres > span.is-plein i { background: var(--ro-c1) !important; }
+  .vrm-main .n-v4a-b-graphe .n-v4a-gr-zone.is-touche .n-v4a-gr-plot > .n-v4a-gr-barres > span.is-plein:not(.touche) i { opacity: .45 !important; }
+  .vrm-main .n-v4a-b-graphe .n-v4a-gr-benef-plot .n-v4a-gr-barres > span i { background: var(--ro-t) !important; }
+  .vrm-main .n-v4a-b-graphe .n-v4a-gr-benef { border-top: 1px solid var(--ro-filet) !important; padding-top: 14px !important; }
+  .vrm-main .n-v4a-b-graphe .n-v4a-gr-benef-titre { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; margin-bottom: 18px !important; }
+  .vrm-main .n-v4a-b-graphe .n-v4a-gr-axe > span { font: 400 12px/16px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .n-v4a-b-graphe .n-v4a-gr-axe > span.on { color: var(--ro-t) !important; font-weight: 600 !important; }
+  .vrm-main .n-v4a-heros-manque, .vrm-main [data-arg-heros] .n-rv-roule { display: inline-flex !important; gap: 10px !important; align-items: baseline !important; }
+  .vrm-main [data-arg-heros] .n-v4a-manque-pil, .vrm-main [data-arg-heros] .n-v4a-manque-pil * { font: 500 14px/20px var(--n-police) !important; letter-spacing: 0 !important; color: var(--ro-t) !important; }
+  .vrm-main .n-v4a-ps { overflow: hidden !important; }
+  .vrm-main .n-v4a-ps .n-v4a-ps-parts { margin: 0 16px 6px !important; width: auto !important; gap: 2px !important; }
+  .vrm-main .n-v4a-ps .n-v4a-ps-r { padding: 11px 16px !important; box-sizing: border-box !important; width: 100% !important; }
+  .vrm-main .n-v4a-ps .n-v4a-ps-nom { font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .n-v4a-ps .n-v4a-ps-ca { font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .n-v4a-ps .n-v4a-ps-l3, .vrm-main .n-v4a-ps .n-v4a-ps-l3 *, .vrm-main .n-v4a-ps .n-v4a-ps-part { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .n-v4a-ps .n-v4a-ps-pastille { width: 10px !important; height: 10px !important; border-radius: 3px !important; }
+  .vrm-main .n-v4a-ps [data-ps-rang="1"] { background: var(--ro-c1) !important; }
+  .vrm-main .n-v4a-ps [data-ps-rang="2"] { background: var(--ro-c2) !important; }
+  .vrm-main .n-v4a-ps [data-ps-rang="3"] { background: var(--ro-c3) !important; }
+  .vrm-main .n-v4a-ps [data-ps-rang="4"] { background: var(--ro-c4) !important; }
+  .vrm-main .n-v4a-ps [data-ps-rang="5"] { background: var(--ro-c5) !important; }
+  .vrm-main .n-v4a-ps [data-ps-rang="6"] { background: var(--ro-c6) !important; }
+  .vrm-main .n-v4a-par-site { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; overflow: hidden !important; }
+  .vrm-main .n-v4a-b-site .n-v4a-par-site > .n-v4-lab-section, .vrm-main .n-v4a-b-site .n-v4a-par-site > .n-v4-rep { border: 0 !important; border-radius: 0 !important; }
+  .vrm-main .n-v4a-par-site > details.n-pourquoi { border-top: 1px solid var(--ro-filet) !important; padding: 0 16px !important; margin: 0 !important; }
+  .vrm-main .n-v4a-par-site + .n-v4a-par-site { margin-top: 16px !important; }
+  .vrm-main .n-v4a-b-sorties > .n-v4-lab-section, .vrm-main .vrm-ca-par-annee > .n-v4-lab-section { font: 600 14px/20px var(--n-police) !important; color: var(--ro-t) !important; padding: 14px 16px 10px !important; margin: 0 !important; border: 1px solid var(--ro-filet) !important; border-bottom: 0 !important; border-radius: 12px 12px 0 0 !important; height: auto !important; box-sizing: border-box !important; }
+  .vrm-main .n-v4a-b-sorties > .n-v4-lab-section + .n-v4-rep, .vrm-main .vrm-ca-par-annee > .n-v3-liste { border-radius: 0 0 12px 12px !important; margin: 0 !important; }
+  .vrm-main .n-v4a-b-annulees small { margin: 0 !important; padding: 0 !important; }
+  .vrm-main .n-v4a-lib2 { display: flex !important; flex-direction: column !important; align-items: flex-start !important; }
+  .vrm-main .vrm-ca-par-annee { margin: 16px 0 !important; }
+  .vrm-main .vrm-ca-par-annee .n-v3-ligne-corps { padding: 10px 16px !important; }
+  .vrm-main .vrm-ca-par-annee .n-v3-ligne-textes { margin: 0 !important; padding: 0 !important; }
+  .vrm-main .vrm-ca-par-annee .n-v3-ligne-titre, .vrm-main .vrm-ca-par-annee .vrm-cest-valeur b { font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-main .vrm-ca-par-annee > .vrm-ca-par-annee-pourquoi { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; padding: 0 16px !important; margin: 8px 0 0 !important; }
+  .vrm-main .vrm-ca-par-annee-pourquoi summary { min-height: 40px !important; display: flex !important; align-items: center !important; margin: 0 !important; padding: 0 !important; }
   /* Les volets repliés : des lignes. */
   .vrm-main .vrm-compta-replis { overflow: hidden !important; padding: 0 !important; margin: 0 !important; gap: 0 !important; }
   .vrm-main .vrm-compta-replis > .vrm-compta-repli { border: 0 !important; border-top: 1px solid var(--ro-filet) !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; margin: 0 !important; padding: 0 !important; }
@@ -488,7 +529,8 @@
   .vrm-main .v2-fac > .v2-fac-outils { min-height: 36px !important; margin: 0 0 12px !important; padding: 0 !important; background: transparent !important; box-shadow: none !important; }
   /* Aucune facture : il ne reste que « ⋯ » — dans la ligne des pages. */
   .vrm-main .v2-fac > .v2-fac-outils[data-fac-aucune] { position: absolute !important; top: 65px !important; right: 0 !important; margin: 0 !important; width: auto !important; z-index: 2 !important; }
-  .vrm-main .v2-fac:has(> .v2-fac-outils[data-fac-aucune]) .n-arg-nav { padding-right: 76px !important; }
+  .vrm-main .v2-fac:has(> .v2-fac-outils[data-fac-aucune]) { --ro-nav-d: 76px; }
+  .vrm-main .v2-fac .n-arg-nav { padding-right: var(--ro-nav-d, 24px) !important; }
   .vrm-main .v2-fac .vrm-fp-section { padding: 14px 16px !important; margin: 0 0 16px !important; }
   .vrm-main .v2-fac .n-fd-reglage { padding: 0 !important; margin: 0 !important; }
   .vrm-main .v2-fac .vrm-fp-muet { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
@@ -665,6 +707,14 @@
   .vrm-main .vrm-statistiques-premium .n-arg-sc { padding: 0 !important; margin: 0 !important; }
   .vrm-main .n-dg-ordi { margin-bottom: 0 !important; }
   .vrm-main .n-ps-courbe .n-courbe-plein { background: var(--ro-c1) !important; border-radius: 3px 3px 0 0 !important; }
+  .vrm-main .vrm-finance-result > [data-compta-resultat] { padding: 0 !important; }
+  .vrm-main .vrm-finance-result .vrm-display { letter-spacing: 0 !important; }
+  .vrm-main .vrm-finance-result [data-compta-resultat] > div > div > .vrm-display { font: 600 22px/28px var(--n-police) !important; }
+  .vrm-main [data-profil-fiscal] > div:first-child { padding: 0 0 12px !important; border-bottom: 1px solid var(--ro-filet) !important; }
+  .vrm-main [data-profil-fiscal] > div:first-child > div > div:first-child { font: 600 14px/20px var(--n-police) !important; }
+  .vrm-main [data-profil-fiscal] > div:not(:first-child) { padding-left: 0 !important; padding-right: 0 !important; }
+  .vrm-main [data-export-comptable-sous] { font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-fp-muet > .n-pourquoi > summary { margin: 0 !important; padding-left: 0 !important; }
   /* ── 10 · LES VOLETS OUVERTS (dépenses, porte-monnaie, trésorerie), « PRIX QUI MARCHE » ── */
   .vrm-main .vrm-attente-pret > [data-espace="argent"] { padding: 0 !important; }
   .vrm-main :is(.vrm-compta-repli, [data-espace="argent"]) :is(.vrm-set-groupe, .vrm-set-liste) { background: transparent !important; box-shadow: none !important; border-radius: 12px !important; }
@@ -707,7 +757,7 @@
   /* ── 11 · LES FENÊTRES d'Argent : un cadre, une ligne de titre de 58, le contenu en lignes à filet. ── */
   :is(.n-feuille, .vrm-fs):is([data-feuille-plus="argent"], [data-fac-menu], [data-registres-vue], [data-fe-feuille], [data-arg-v4-feuille], [data-arg-v4-dec-detail], [data-fac-v4-electronique-feuille], [data-fac-v4-recues-feuille], [data-fac-v4-fiche-feuille], [data-feuille-tvb], :has(.n-arg-aide-texte), :has([data-registre-export]), :has(> .vrm-fs-corps > .vrm-fiche-menu)) { background: var(--ro-1) !important; background-image: none !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 14px !important; box-shadow: 0 30px 90px rgb(0 0 0 / .6) !important; outline: 0 !important; overflow: hidden !important; }
   .vrm-fs[data-fac-menu], .vrm-fs[data-registres-vue] { margin-block: auto !important; }
-  .n-feuille[data-arg-v4-feuille] .n-feuille-tete, .n-feuille[data-fe-feuille] .n-feuille-tete, .n-feuille:has(.n-arg-aide-texte) .n-feuille-tete, .vrm-fs:is([data-fac-menu], [data-registres-vue]) .vrm-fs-tete { min-height: 56px !important; height: auto !important; padding: 0 !important; margin: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; background: transparent !important; display: flex !important; align-items: center !important; }
+  .n-feuille[data-arg-v4-feuille] .n-feuille-tete, .n-feuille[data-fe-feuille] .n-feuille-tete, .n-feuille .n-feuille-tete:has(~ * .n-arg-aide-texte), .vrm-fs:is([data-fac-menu], [data-registres-vue]) .vrm-fs-tete { min-height: 56px !important; height: auto !important; padding: 0 !important; margin: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; background: transparent !important; display: flex !important; align-items: center !important; }
   .n-feuille:is([data-arg-v4-feuille], [data-fe-feuille], :has(.n-arg-aide-texte)) .n-feuille-barre { width: 100% !important; padding: 0 12px 0 20px !important; display: flex !important; align-items: center !important; justify-content: space-between !important; min-height: 56px !important; box-sizing: border-box !important; }
   .n-feuille:is([data-arg-v4-feuille], [data-fe-feuille], :has(.n-arg-aide-texte)) .n-feuille-titre, .vrm-fs:is([data-fac-menu], [data-registres-vue]) .vrm-fs-titre { font: 600 15px/20px var(--n-police) !important; letter-spacing: 0 !important; text-align: left !important; margin: 0 !important; position: static !important; transform: none !important; color: var(--ro-t) !important; }
   .n-feuille:is([data-arg-v4-feuille], [data-fe-feuille], :has(.n-arg-aide-texte)) .n-feuille-droite { margin-left: auto !important; width: auto !important; flex: 0 0 auto !important; }
@@ -759,6 +809,18 @@
   .vrm-an-bilan .vrm-an-principal { width: auto !important; min-width: 160px !important; height: 40px !important; min-height: 40px !important; padding: 0 20px !important; border-radius: 8px !important; background: var(--ro-t) !important; color: var(--ro-sur) !important; font: 600 13.5px/20px var(--n-police) !important; box-shadow: none !important; }
   .vrm-an-bilan .vrm-an-passer { font: 500 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
 
+  .vrm-an-bilan .vrm-an-liste { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; width: 100% !important; padding: 0 !important; margin: 12px 0 0 !important; text-align: left !important; }
+  .vrm-an-bilan .vrm-an-liste > * { padding: 12px 18px !important; border: 0 !important; border-top: 1px solid var(--ro-filet) !important; text-align: left !important; }
+  .vrm-an-bilan .vrm-an-liste > *:first-child { border-top: 0 !important; }
+  .vrm-an-bilan .vrm-an-liste > *::before, .vrm-an-bilan .vrm-an-liste > *::after { display: none !important; }
+  .vrm-an-bilan .vrm-an-pastille { background: transparent !important; box-shadow: none !important; color: var(--ro-t2) !important; }
+  .vrm-an-bilan .vrm-an-liste b { font: 500 14px/20px var(--n-police) !important; display: block !important; text-align: left !important; }
+  .vrm-an-bilan .vrm-an-note { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t3) !important; margin: 16px 0 0 !important; }
+  .vrm-main .n-pm-section { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; padding: 13px 16px !important; margin: 16px 0 !important; }
+  .vrm-main[data-ecran] [data-espace="argent"] .vrm-screen-head-titre > h1.vrm-display { display: flex !important; align-items: center !important; height: 60px !important; line-height: 24px !important; padding: 0 !important; margin: 0 !important; width: auto !important; }
+  .vrm-main .vrm-compta-groupe:not(:has(.vrm-compta-groupe)) { padding-bottom: 8px !important; }
+  .vrm-main .vrm-compta-groupe:not(:has(.vrm-compta-groupe)) > :first-child:not(.vrm-set-liste) { min-height: 48px !important; display: flex !important; align-items: center !important; padding: 0 16px !important; margin: 0 !important; box-sizing: border-box !important; }
+  .vrm-main .vrm-compta-groupe .vrm-set-liste > * { font-size: 13.5px !important; }
   /* ── 9 · LES GRAPHIQUES (26 déc., Julien : « garde les camemberts, de vraies couleurs, et un petit carré de couleur avec ce que ça
      veut dire ») — la palette (--ro-c1…6) est validée contre le daltonisme et le contraste, sombre et clair (validateur dataviz) : ni
      violet, ni orange, ni rouge ; « Autres » et « non renseigné » en gris. Ventes = glacier, achats = sable, partout. ── */
@@ -844,6 +906,11 @@
   /* LA SURBRILLANCE « NOUVEAU » (décision de Julien, 24 déc.) passe avant tout habillage de cette feuille. */
   html body [data-vrm-nouveau="1"]:not(tr):not(#ro):not(#ro2), html body [data-vrm-nouveau="fort"]:not(tr):not(#ro):not(#ro2) { background-image: linear-gradient(var(--vrm-nouveau-fond-hote), var(--vrm-nouveau-fond-hote)) !important; box-shadow: var(--vrm-nouveau-ombre-hote) !important; }
 
+  .n-donut-nom { overflow-wrap: normal !important; word-break: normal !important; hyphens: none !important; }
+  @media (max-width: 1360px) { .vrm-main .n-donut-ligne { grid-template-columns: 10px minmax(0, 1fr) auto 38px !important; gap: 7px !important; } }
+  .vrm-main .os-cr-axes { height: auto !important; min-height: 0 !important; overflow: visible !important; }
+  .vrm-main .os-cr-axes .n-segmente { flex-wrap: wrap !important; height: auto !important; max-width: 100% !important; overflow: visible !important; box-sizing: border-box !important; }
+  .vrm-main .n-v4a-b-graphe[data-arg-graphe-rien] .n-v4a-gr-plot { background: transparent !important; }
   @media (hover: hover) and (pointer: fine) {
     .vrm-main :is(.n-v4-ind-seg-c, .n-st2-choix-c, .argan-axe) { height: 30px !important; min-height: 30px !important; }
     .vrm-main:not(#ro) .n-v3-pilules[data-arg-pilules] [data-section] { height: 38px !important; min-height: 38px !important; }
