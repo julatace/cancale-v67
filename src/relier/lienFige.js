@@ -144,7 +144,7 @@ export function completerChaines(reg, { ventes = [], annonces = {}, reprises = {
     if (!estActif(x0) || !obj(x0.p)) continue;
     let x = x0;
     const moment = (porteur, d) => {
-      const copie = { at }; for (const c of ['titre', 'photo', 'prix', 'date', 'compte', 'num']) if (plein(d && d[c])) copie[c] = String(d[c]);
+      const copie = { at }; for (const c of ['titre', 'photo', 'prix', 'date', 'compte', 'num', 'transporteur']) if (plein(d && d[c])) copie[c] = String(d[c]);
       const cur = x.p[porteur];
       if (cur && Object.keys(copie).every((c) => c === 'at' || plein(cur[c]))) return;
       x = { ...x, p: { ...x.p, [porteur]: fige(cur, copie) } };

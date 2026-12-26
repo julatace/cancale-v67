@@ -2155,6 +2155,9 @@ import { lireCible, selecteursCible, phraseAbsente, attrCible, DEMANDE_BILAN_MOI
 import { fusionnerLigne, fusion3, egal as egalStable, CLE_POOL, CLES_FICHES } from "./fusionNuage.js";
 import { garderLiens, CLES_LIENS_ACHAT } from "./gardeLiens.js";
 import { autresPorteurs, chaineDe, entreeDe } from "./relier/lienFige.js";
+import ChaineLien from "./relier/ChaineLien.jsx";
+import { beneficeLigneVente, texteBenefice } from "./beneficeLigne.js";
+import { fusionEntreeVente } from "./fichePaire.js";
 import { achatsReliesDansOffreApp, OFFRE_CIBLE_ACHATS } from "./abonnement/achatsReliesOffre.js";
 import { brancherLiens, noterEcriture as noterEcritureLiens, synchroniserLiens, liensFiges, resteAEnvoyer as liensAEnvoyer } from "./relier/lienFigeStore.js";   // (26 déc.) un lien relié est figé
 import { NOM_BENEFICE, NOM_BENEFICE_BRUT, NOM_APRES_FRAIS, chiffreBenefice, chiffreBrut, chiffreApresFrais, finDuMois, moisCouvertParPublication } from "./beneficeNoms.js";
@@ -38839,6 +38842,15 @@ function AppCoeur() {
     if(v&&relie(ov[String(v._tx)])) return { ou:'vente', id:String(v._tx), e:ov[String(v._tx)], tx:String(ov[String(v._tx)].buyFromId), num:String(p.num||''), keys };
     return null;
   };
+  // (26 déc., lot ro-relier) La chaîne figée de CE lien (src/relier/lienFige.js) : achat, annonce, vente, et le bénéfice par la règle
+  // de la ligne de vente — seulement quand UNE vente est là ; un achat en lot n'a pas de bénéfice par article sans son prix.
+  const chaineDeLien=(l)=>{
+    const x=entreeDe(liensFiges(),(l.ou==='fiche'?'a:':'v:')+l.id,l.tx); if(!x) return null;
+    const c=chaineDe(x.x); let b=null;
+    if(c.vente&&c.vente.prix!=null&&String(l.e.buyPrice==null?'':l.e.buyPrice).trim()){ const ov=(load('vinted_sale_overrides',{})||{})[c.vente.id]; const fi=c.annonce?(load('vinted_annonce_numeros',{})||{})[c.annonce.id]:null;
+      const r=beneficeLigneVente(c.vente.prix,{ ...(fusionEntreeVente(fi||null,ov||null,{})||{}), buyPrice:l.e.buyPrice }); if(r&&r.benefice!=null) b={ texte:texteBenefice(r), ton:r.benefice>0?'plus':r.benefice<0?'moins':'' }; }
+    return <ChaineLien chaine={{ ...c, prix: l.e.buyPrice }} benefice={b} Photo={PhotoVinted}/>;
+  };
   // « Délier » : confirmé en une phrase, annulable (`gesteVrm`) ; le lien part (le prix posé PAR le lien aussi, `patchDelier` —
   // un prix tapé par lui reste), et le couple est rangé dans « Ce n'est pas lui » : la même proposition ne revient pas.
   const delierAchatFiche=async(l)=>{
@@ -39094,7 +39106,7 @@ function AppCoeur() {
             const nomL = [tr('lotsuivi.nom', { n: nC }), extractBrand(ach.title || '') || ''].filter(Boolean).join(' · ');
             return { tx: l.tx, nom: nomL, caseTexte: l.caseK ? tr('lotsuivi.fiche.case', { k: l.caseK }) : '', prixLibelle: tr('lotsuivi.fiche.prixAchat'), prixTexte: tr('lotsuivi.fiche.compte'),
               onVoir: () => { try { window.__vrmLotAOuvrir = l.tx; } catch (_) {} fermer(); setTab('achats'); setTimeout(() => { try { window.dispatchEvent(new CustomEvent('vrm:lot-ouvrir', { detail: l.tx })); } catch (_) {} }, 400); } }; } catch (_) { return null; } })() : null;
-          const achatRelieFiche = lienF ? { tx: lienF.tx, recu: recuFicheDispo && recuFicheDispo.tx === lienF.tx ? !recuFicheDispo.aucun : undefined, onRecu: ouvrirRecuFiche, onDelier: () => delierAchatFiche(lienF), lot: lotF } : null;
+          const achatRelieFiche = lienF ? { tx: lienF.tx, recu: recuFicheDispo && recuFicheDispo.tx === lienF.tx ? !recuFicheDispo.aucun : undefined, onRecu: ouvrirRecuFiche, onDelier: () => delierAchatFiche(lienF), lot: lotF, chaine: chaineDeLien(lienF) } : null;
           // (3 déc., lot gestes-partout) « Partout » : les annonces de CE N° (par identité) ; pas encore lu (`ex`) ⇒ les sites sont « pas lus ».
           // `enCours` : les lectures en plus pas encore arrivées (`ex`) ⇒ rien n'est dit « pas lu » (en cours n'est pas raté).
           const partoutFiche = p && rn && !p.double && !p.ancienNumero ? (() => { try { const r = partoutDe(numF, rn, ex); return { ...r, enCours: !ex }; } catch (_) { return null; } })() : null;

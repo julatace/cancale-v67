@@ -104,9 +104,9 @@ const J = (x) => JSON.parse(JSON.stringify(x));
 
   // ── T2 / T5 / T8. supprimée, lecture partielle, compte retiré ──
   const base = { 1: { ...fiche(12), ...lien(700) } };
-  let r = noter(null, 'vinted_annonce_numeros', {}, base, 100); r = L.completerChaines(r, { ventes: [{ tx: '80', idf: '1', etat: 'ok', titre: 'Nike Dunk 42', prix: '45', date: '2026-11-01T10:00:00Z', compte: '9' }], annonces: { 1: { titre: 'Nike Dunk 42', photo: 'https://exemple.test/f12.jpg', prix: '45', compte: '9' } }, at: 200 });
+  let r = noter(null, 'vinted_annonce_numeros', {}, base, 100); r = L.completerChaines(r, { ventes: [{ tx: '80', idf: '1', etat: 'ok', titre: 'Nike Dunk 42', prix: '45', date: '2026-11-01T10:00:00Z', compte: '9', transporteur: 'Mondial Relay' }], annonces: { 1: { titre: 'Nike Dunk 42', photo: 'https://exemple.test/f12.jpg', prix: '45', compte: '9' } }, at: 200 });
   { const c = L.chaineDe(une(r));
-    dit(c.achat.title && c.achat.photo && c.achat.account && c.annonce.photo && c.annonce.titre && c.annonce.num === '12' && c.vente.prix === '45' && c.vente.date && c.prix === '20', 'T2 la copie figée porte photo, titre, comptes, prix, dates et N°', c);
+    dit(c.achat.title && c.achat.photo && c.achat.account && c.annonce.photo && c.annonce.titre && c.annonce.num === '12' && c.vente.prix === '45' && c.vente.date && c.vente.transporteur === 'Mondial Relay' && c.prix === '20', 'T2 la copie figée porte photo, titre, comptes, prix, dates, N° et transporteur', c);
     const vide = L.completerChaines(r, { ventes: [], annonces: {}, at: 300 });
     dit(vide === r, 'T5a une lecture vide (compte retiré, annonce supprimée, page coupée) ne change rien');
     const relu = L.completerChaines(r, { ventes: [{ tx: '80', idf: '1', etat: 'ok', titre: 'TITRE CHANGÉ', prix: '1' }], annonces: { 1: { titre: 'TITRE CHANGÉ', prix: '1' } }, at: 400 });
