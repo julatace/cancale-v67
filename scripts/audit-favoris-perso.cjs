@@ -135,14 +135,15 @@ async function verifier(SRC, BG) {
     // 5.549 (Julien, 5 déc. : « fais comme Vintex ») : DEUX chemins exclusifs (les requêtes de la page par défaut, la page en
     //    réserve) — le texte choisi une fois CHACUN, comme en 5.455–5.475.
     const kV = ex.indexOf("(await cheminFavoris())==='requetes'"), kC = ex.indexOf("etape('cloche')");
-    const nbV = kV >= 0 && kC > kV ? (ex.slice(kV, kC).match(/choixMessageFavori\(/g) || []).length : -1;
-    const nb = (ex.match(/choixMessageFavori\(/g) || []).length;
+    const nbV = kV >= 0 && kC > kV ? (ex.slice(kV, kC).match(/choixMessage(?:Favori|SansOffre)\(/g) || []).length : -1;
+    const nb = (ex.match(/choixMessage(?:Favori|SansOffre)\(/g) || []).length;
     dit(nbV === 1 && nb === 2, 'P10 executerMessageFavori doit appeler choixMessageFavori une fois par chemin (requêtes : ' + nbV + ', total : ' + nb + ')');
     dit(!/choisirVariante\(envoyables/.test(ex), 'P10 le moteur tire encore le texte par choisirVariante(envoyables, …) (hors de la règle)');
     // 5.476 : une offre demandée part TOUJOURS avant le message (l'ordre de sa décision) — la séquence « message seul » n'a jamais d'offre.
     dit(/if\(versionB&&!offre\)\{/.test(ex), 'P10 une offre demandée doit partir avant le message (la séquence « message seul » sans offre)');
     const ann = vm.runInNewContext(BG.slice(BG.indexOf('const annonceOffreFavori'), BG.indexOf('\n', BG.indexOf('const annonceOffreFavori'))) + ';annonceOffreFavori');
     dit(ann('À {prix_offre} pour toi') && ann('{remise} de moins') && !ann('Elle te plaît {prénom} ?'), 'P10 {prix_offre} / {remise} n’annoncent pas l’offre (elle partirait APRÈS le texte qui la dit)');
+    dit(/choixMessageFavori\(x\)/.test(fonction(BG, 'choixMessageSansOffre')), 'P10 (27 déc.) « sans offre » passe par la même règle, choixMessageFavori');
     const cm = fonction(BG, 'choixMessageFavori');
     dit(/choisirMessageFavori\(/.test(cm) && /derniere/.test(cm) && /refusee/.test(cm) && /sur:/.test(cm), 'P10 choixMessageFavori n’appelle pas la règle avec ses gardes');
   } catch (e) { fautes.push('P8/P10 : ' + e.message); }
