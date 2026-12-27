@@ -41,11 +41,12 @@ function faLigne(v) {
   const src = o.jobs && typeof o.jobs === 'object' && !Array.isArray(o.jobs) ? o.jobs : {};
   const jobs = {};
   // (27 déc., publications) Au-delà de FA_MAX, ce sont les PLUS ANCIENNES tâches finies qui sortent (annulées, arrêtées, puis faites) :
-  // avant, les dernières ajoutées étaient coupées — la file pleine de vieilles publications, une nouvelle n'était jamais vue.
+  // avant, les dernières ajoutées étaient coupées — la file pleine de vieilles publications, une nouvelle n'était jamais vue. Une
+  // tâche qui n'est pas finie ne sort JAMAIS d'ici, quel que soit leur nombre (la place se juge à la demande : `faPlace`).
   let l = Object.entries(src).filter(([, j]) => j && typeof j === 'object' && FA_SITES.includes(j.site) && FA_ETATS.includes(j.etat));
   if (l.length > FA_MAX) {
     const poids = (j) => (j.etat === 'annule' ? 0 : j.etat === 'arrete' ? 1 : j.etat === 'fait' ? 2 : 3);
-    const sortent = new Set(l.slice().sort((a, b) => poids(a[1]) - poids(b[1]) || (Number(a[1].maj || a[1].at) || 0) - (Number(b[1].maj || b[1].at) || 0)).slice(0, l.length - FA_MAX).map(([k]) => k));
+    const sortent = new Set(l.slice().filter(([, j]) => poids(j) < 3).sort((a, b) => poids(a[1]) - poids(b[1]) || (Number(a[1].maj || a[1].at) || 0) - (Number(b[1].maj || b[1].at) || 0)).slice(0, l.length - FA_MAX).map(([k]) => k));
     l = l.filter(([k]) => !sortent.has(k));
   }
   for (const [k, j] of l) jobs[k] = j;
@@ -57,6 +58,8 @@ const faMemeCompte = (a, b) => !!faCompte(a) && faCompte(a) === faCompte(b);
 // Une tâche peut-elle partir au nom de CE compte (celui de l'onglet) ? Vinted : il faut un compte visé, et que ce soit EXACTEMENT
 // celui-là — une tâche Vinted sans compte ne part jamais (il choisit). Leboncoin, Vestiaire : sans compte visé, le compte ouvert.
 const faPourCompte = (job, compte) => (faCompte(job && job.compte) ? faMemeCompte(job.compte, compte) : !!job && job.site !== 'vinted' && !!faCompte(compte));
+// La PLACE : ce qui attend ou part, jamais ce qui est fini (une file d'anciennes publications n'est pas « pleine »).
+const faPlace = (ligne) => Math.max(0, FA_MAX - Object.values(faLigne(ligne).jobs).filter((j) => ['attente', 'a-choisir', 'en-cours'].includes(j.etat)).length);
 // SA demande (l'app) : { site, brouillon, numero, compte?, reponses?, pct? } ⇒ { ok, cle, job } | { ok: false, code }.
 // Une tâche ACTIVE (attente, en cours, faite, pas su) pour ce site et ce N° ⇒ refus (jamais deux) ; « à choisir » (rien n'est
 // parti : un champ manquait) se remplace par SES réponses.
@@ -70,6 +73,7 @@ function faDemande(d, actuelle, maintenant, cleNumF) {
   const cle = faCle(x.site, n, cleNumF);
   const p = L.jobs[cle];
   if (p && !['arrete', 'annule', 'a-choisir'].includes(p.etat)) return { ok: false, code: 'deja', etat: p.etat };
+  if (!(p && p.etat === 'a-choisir') && !(faPlace(L) > 0)) return { ok: false, code: 'file-pleine' };   // refusée et DITE, jamais perdue
   const rep = x.reponses && typeof x.reponses === 'object' && !Array.isArray(x.reponses) ? x.reponses : {};
   const pct = Number(x.pct);
   const job = { site: x.site, brouillon: String(x.brouillon), numero: n, compte: typeof x.compte === 'string' ? x.compte.slice(0, 64) : '', reponses: Object.fromEntries(Object.entries(rep).slice(0, 30).map(([k, v]) => [String(k).slice(0, 60), String(v == null ? '' : v).slice(0, 200)])),
@@ -106,17 +110,19 @@ function faProgDue(job, jobs, maintenant) {
   for (const x of Object.values(jobs || {})) if (x && x.prog && x.site === job.site && ['en-cours', 'fait', 'brouillon', 'pas-su', 'arrete'].includes(x.etat)) dernier = Math.max(dernier, Number(x.maj) || 0);
   return t - dernier >= (Number(p.e) || 0);
 }
-// La prochaine tâche d'un site (la plus ancienne en attente). `null` : rien à faire.
+// Les tâches DUES d'un site, dans l'ordre où elles partent (la première : `faProchaine`, `null` : rien à faire). Le fond prend la
+// première dont le tour est venu : une série en pause n'arrête pas celles d'après.
 // (27 déc., publications) `compte` : celui de l'onglet ⇒ seules SES tâches ; avant, la plus ancienne du site, même pour un autre
 // compte, bloquait toutes celles du compte ouvert. EN PAUSE (`pause`, son toucher) : jamais prise. `rang` : SON ordre.
-function faProchaine(ligne, site, maintenant, compte) {
+function faDues(ligne, site, maintenant, compte) {
   const L = faLigne(ligne);
   // (15 déc.) Une tâche qui attend SON accord au robot (`attendre` sans `confirme`) n'est jamais prise.
   // (22 déc.) Une tâche programmée seulement à SON heure (`faProgDue`), rangée par cette heure.
   const quand = (j) => (j.prog ? Number(j.prog.a) : Number.isFinite(j.rang) ? j.rang : Number(j.at));
   const l = Object.entries(L.jobs).filter(([, j]) => j.site === site && j.etat === 'attente' && j.pause !== true && (compte === undefined || faPourCompte(j, compte)) && (j.prog ? faProgDue(j, L.jobs, maintenant) : !(j.attendre === true && !(Number(j.confirme) > 0)))).sort((a, b) => quand(a[1]) - quand(b[1]));
-  return l.length ? { cle: l[0][0], job: l[0][1] } : null;
+  return l.map(([cle, job]) => ({ cle, job }));
 }
+function faProchaine(ligne, site, maintenant, compte) { return faDues(ligne, site, maintenant, compte)[0] || null; }
 // VENDUE AILLEURS ? (preuves seulement) `vendusVinted` : Set des annonces Vinted vendues (prouvées) ; `fiches` :
 // vinted_annonce_numeros ; `rp` : la liste « à retirer partout » de l'app (vrm_retirer_partout). Rend la raison, ou ''.
 function faVendue(job, { vendusVinted = null, fiches = null, rp = null } = {}, cleNumF) {
@@ -225,4 +231,4 @@ function faAnnuler(ligne, cles, maintenant) {
   }
   return { ok: true, jobs: L.jobs };
 }
-export { faCompte, faMemeCompte, faPourCompte, faAnnuler, faProgDue, FA_ID, FA_MAX, FA_SITES, FA_SITES_AUSSI, faOptions, faDepotIssue, FA_ETATS, FA_PASSAGERS, faCle, faLigne, faDemande, faProchaine, faVendue, faApres, faEntree };
+export { faPlace, faDues, faCompte, faMemeCompte, faPourCompte, faAnnuler, faProgDue, FA_ID, FA_MAX, FA_SITES, FA_SITES_AUSSI, faOptions, faDepotIssue, FA_ETATS, FA_PASSAGERS, faCle, faLigne, faDemande, faProchaine, faVendue, faApres, faEntree };

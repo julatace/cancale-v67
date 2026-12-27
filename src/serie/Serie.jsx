@@ -452,7 +452,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     setEnvoi(true); setDit('');
     try {
       const { lireFileAussi, mettreEnFileAussi } = await import('../enAttente/fileAussiApp.js');
-      const { FA_MAX } = await import('../enAttente/fileAussi.js');
+      const { faPlace } = await import('../enAttente/fileAussi.js');
       const { demandesFile, modeCompte } = await import('../atelier/publier.js');
       const jobs = await lireFileAussi(M);
       // (24 déc., publier-masse) LE JOURNAL décide (src/masse/journal.js `envoyables`) : les prêts au prix ACCORDÉ, jamais un
@@ -462,7 +462,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       const ev = envoyables(arts, jobs, { etatDe: etatSerie, tous, cleNum: cleNum, sitesTous });
       if (ev.raison === 'file-pas-lue') { setDit(tr('se.filePasLue')); return; }
       if (ev.prixAttente.length) { setFeuillePrix({ ids: ev.prixAttente.map((x) => x.id), pl }); return; }   // « Publier à ces prix ? » d'abord
-      const place = Math.max(0, FA_MAX - Object.keys(jobs || {}).length);
+      const place = faPlace({ jobs: jobs || {} });   // (27 déc.) ce qui attend compte, jamais les publications finies
       const remettre = ev.remettre.slice(0, place);
       const creer = ev.creer.slice(0, Math.max(0, place - remettre.length));
       const restent = ev.creer.length - creer.length;
