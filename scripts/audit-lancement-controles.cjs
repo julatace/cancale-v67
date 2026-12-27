@@ -90,6 +90,7 @@ async function sectionA() {
     montant: 1999,                               // centimes
     mois: Date.parse('2026-12-01T10:00:00Z'),
     offre: 'Tout VRM',
+    recap: { nom: 'Camille Exemple', contrat: 'Pro', commande: '20 décembre 2026', recue: '26 décembre 2026 à 11:00', montant: '17,32 €' },   // (27 déc.) l'accusé de rétractation : un accusé vide reste refusé
     ancienne: 'VRM Essentiel',
     ref: 'in_1A2b3C4d5E6f',
     carte: { marque: 'Visa', fin: '4242' },
