@@ -159,6 +159,8 @@ export default {
   "forfait.faq.r3": "Pas encore : bientôt.",
   "vitrine.illimite.ligne": "Vinted et eBay, tout VRM",
   "abo.refusPays": "VRM n’est pas encore disponible pour les particuliers de ton pays. Ton paiement est remboursé.",
+  "abo.retour.merci": "Paiement reçu : ton abonnement arrive ici dans un instant.",
+  "abo.retour.annule": "Paiement non terminé : rien n’a été prélevé.",
   "op.cgv.extension": "le prix Starter ({p} €)",
   "op.cgv.pro": "le prix Pro ({p} €)",
   "op.cgv.illimite": "le prix Vinted et eBay ({p} €)",

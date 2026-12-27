@@ -51,7 +51,7 @@ export function useVoyant({ base, entetes }) {
 const phraseGlobale = (e, maintenant) => {
   if (e.niveau === 'connecte') return tr('voy.etat.connecte');
   if (e.niveau === 'retard') return tr('voy.etat.retard');
-  if (e.niveau === 'eteint') return tr('voy.etat.eteint');
+  if (e.niveau === 'eteint') return tr(e.vuAt ? 'voy.etat.eteint' : 'voy.etat.jamais');   // (27 déc.) jamais vue : elle n'est pas « éteinte », elle reste à relier
   return tr('voy.etat.passu');
 };
 const sousGlobale = (e, maintenant) => {
@@ -80,7 +80,7 @@ export function BoutonVoyant({ base, entetes, Icon = null, onMaj = null, forme =
             (son icône et UNE diode — vert si un compte peut agir), les comptes un par un sont dans sa feuille. */}
         {forme === 'tete' ? <span className="n-bouton-icone n-voyant-rond" aria-hidden="true">{Icon ? <Icon name="ordi" size={18}/> : null}</span> : null}
         {forme === 'tete' ? <span className="n-voyant-point" data-voyant-diode={diodeTete} aria-hidden="true"><span className="n-voyant-diode"/></span> : null}
-        {forme === 'tete' ? null : <span className="n-voyant-pile" aria-hidden="true">
+        {forme === 'tete' ? null : <span className="n-voyant-pile" data-voyant-vide={visibles.length ? undefined : ''} aria-hidden="true">
           {visibles.length ? visibles.map((c) => (
             <span key={c.site + ':' + c.id} className="n-voyant-av" data-voyant-compte={c.site + ':' + c.id} data-voyant-diode={DIODE[c.etat]}>
               <AvatarCompte compte={{ uid: c.id, login: c.nom, site: c.site }} taille={24} site={false}/>

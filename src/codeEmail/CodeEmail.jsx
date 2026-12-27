@@ -28,7 +28,7 @@ const Glyphe = ({ d, taille = 20, trait = 2 }) => (
   <svg width={taille} height={taille} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={trait} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
 );
 
-export default function CodeEmail({ email, resteAttente = 0, onValider, onRenvoyer, onLien, onColler, onRetour, onModifier, antiRobot = null, antiRobotPret = true }) {
+export default function CodeEmail({ email, resteAttente = 0, onValider, onRenvoyer, onLien, onColler, onRetour, onModifier, onDejaCompte = null, antiRobot = null, antiRobotPret = true }) {
   useLangue();
   const [code, setCode] = React.useState('');
   const [etat, setEtat] = React.useState('saisie');   // saisie · envoi · refuse · bon
@@ -138,12 +138,16 @@ export default function CodeEmail({ email, resteAttente = 0, onValider, onRenvoy
                 ? <span className="vrm-code-attente" data-code-attente={resteAttente}>{tr('code.renvoyerDans', { t: minutesSecondes(resteAttente) })}</span>
                 : <button type="button" className="vrm-code-lien" data-code-renvoyer="" data-fort={etat === 'refuse' ? '1' : '0'} disabled={occupe || !antiRobotPret} onClick={renvoyer}>{tr('code.renvoyer')}</button>}
             </p>) : null}
+          {/* (27 déc.) Adresse DÉJÀ inscrite : le service répond comme à une inscription (il ne dit jamais qui a un compte) et n'envoie
+              rien. Sans cette porte, la personne attendait ici un code qui ne viendra pas. Dite à tous : rien n'est révélé. */}
+          {!envoi && onDejaCompte ? <p className="vrm-code-renvoi"><button type="button" className="vrm-code-lien" data-code-deja-compte="" onClick={onDejaCompte}>{tr('auth.dejaCompte')}</button></p> : null}
           {!envoi && antiRobot ? <div className="vrm-code-antirobot" data-code-antirobot="">{antiRobot}</div> : null}
           {!envoi && note ? <p className="vrm-code-note" role="status" data-code-note="">{note}</p> : null}
           {!envoi ? (
             <details className="vrm-code-pourquoi" data-code-pourquoi="">
               <summary>{tr('code.pourquoi')}</summary>
               <p>{tr('code.spams')}</p>
+              {onDejaCompte ? <p data-code-deja-inscrit="">{tr('code.dejaInscrit')}</p> : null}
               <p><button type="button" className="vrm-code-lien" data-code-lien-connexion="" disabled={resteAttente > 0 || occupe || !antiRobotPret} onClick={lienConnexion}>{tr('auth.lienConnexion')}</button></p>
               <p>{tr('auth.lienAide.1')}<i>{tr('auth.lienAide.2')}</i>{tr('auth.lienAide.3')}<b>{tr('auth.lienAide.4')}</b>{tr('auth.lienAide.5')}</p>
               <span className="vrm-code-coller">

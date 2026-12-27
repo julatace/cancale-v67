@@ -4,6 +4,7 @@ export default {
   "voy.etat.connecte": "Estensione connessa",
   "voy.etat.retard": "Estensione da aggiornare",
   "voy.etat.eteint": "Estensione spenta",
+  "voy.etat.jamais": "Estensione non ancora collegata",
   "voy.etat.passu": "Estensione: non si sa",
   "voy.vu": "vista {quand}",
   "voy.jamaisVue": "mai vista qui",

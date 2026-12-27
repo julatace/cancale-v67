@@ -4,6 +4,7 @@ export default {
   "voy.etat.connecte": "Erweiterung verbunden",
   "voy.etat.retard": "Erweiterung aktualisieren",
   "voy.etat.eteint": "Erweiterung aus",
+  "voy.etat.jamais": "Erweiterung noch nicht verbunden",
   "voy.etat.passu": "Erweiterung: unbekannt",
   "voy.vu": "gesehen {quand}",
   "voy.jamaisVue": "hier nie gesehen",
