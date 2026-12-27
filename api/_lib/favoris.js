@@ -245,7 +245,7 @@ export async function tourAuto(req,{owner,uid,cle,maintenant,extension=null,plan
     // 15 déc. : les cibles prouvées (date comprise) pour compter les favoris qui attendent encore (`aVenir`, le robot le dit).
     const datesDe=new Map(lignes.map(l=>[l.id,l.date]));
     const ciblesLues=[...cibles.entries()].map(([id,c])=>({id,date:datesDe.get(id),itemId:c.itemId,recipientId:c.recipientId}));
-    const r=await modifierNeutre(cle,d=>ajouterAuto(d,{owner,maintenant,choisi,sauts,message,variantes:p.variantes||null,offre,prochainFavori:tri.prochainFavori,extension,demande,captureAncienne,cibles:ciblesLues}));
+    const r=await modifierNeutre(cle,d=>ajouterAuto(d,{owner,maintenant,choisi,sauts,message,variantes:p.variantes||null,offre,prochainFavori:tri.prochainFavori,prochaineLigne:tri.prochaineLigne,extension,demande,captureAncienne,cibles:ciblesLues}));
     if(!r)return await stop('lecture');
     return r.valeur;
   }catch(e){if(e?.auto)return await stop(e.auto);if(e instanceof RefusFavoris)throw e;return await stop('lecture');}

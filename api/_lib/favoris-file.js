@@ -3,7 +3,8 @@
 // inside a CAS decision: a retry must never repeat a Vinted request.
 export class RefusFavoris extends Error { constructor(message,status=409){super(message);this.status=status;} }
 import {RAISONS_FAVORIS,bilanFavoris,ETAPE_ACCUSE,CAUSE_ACCUSE,refusLocal,REFUS_LOCAUX_MAX,MOTS_REFUS,phraseRaisonFile,sautSuspect} from '../../src/favorisProgression.js';
-import {AUTO_FREINS,AUTO_PAUSE_MS,AUTO_ESSAIS,AUTO_ATTENTES,AUTO_AVANT_ECRITURE,DEMANDES_AUTO,RAISONS_DEMANDE,dansPlageAuto,ecartAutoMs} from '../../src/favorisAuto.js';
+import {avanceJour} from '../../src/favorisAvance.js';
+import {parHeureAuto,AUTO_FREINS,AUTO_PAUSE_MS,AUTO_ESSAIS,AUTO_ATTENTES,AUTO_AVANT_ECRITURE,DEMANDES_AUTO,RAISONS_DEMANDE,dansPlageAuto,ecartAutoMs} from '../../src/favorisAuto.js';
 const entier=v=>typeof v==='string'&&/^[1-9]\d{0,19}$/.test(v);
 const clone=v=>structuredClone(v);
 // Tirage du temps avant le message suivant, entre le minimum et le maximum
@@ -76,7 +77,8 @@ function vueAuto(d,g){
   const pause=Number(d?.pauseAutoJusqua)||0;
   if(!g?.auto&&!pause)return null;
   const env=Array.isArray(d?.autoEnvois)?d.autoEnvois:[];
-  return {reglages:g?.auto?.reglages||null,demande:g?.auto?.demande||null,pauseAgent:g?.auto?.pauseAgent?Number(g.auto.pauseAgent):null,allumeLe:g?.auto?.allumeLe||null,pauseJusqua:pause||null,pauseRaison:d?.pauseAutoRaison||null,envois:env.slice(-60),journal:(g?.auto?.journal||[]).slice(0,60),etat:g?.auto?.etat||null,prochain:g?.auto?.prochain||null};
+  const rg=g?.auto?.reglages||null;
+  return {reglages:rg?{...rg,parHeure:parHeureAuto(rg)}:null,jour:avanceJour(g?.auto?.journal,Date.now()),suivant:g?.auto?.suivant&&!(g.auto.journal||[]).slice(0,5).some(x=>x.notificationId===g.auto.suivant.n&&x.reprise!==true)?g.auto.suivant:null,aVenir:Number.isInteger(g?.auto?.aVenir)?g.auto.aVenir:null,demande:g?.auto?.demande||null,pauseAgent:g?.auto?.pauseAgent?Number(g.auto.pauseAgent):null,allumeLe:g?.auto?.allumeLe||null,pauseJusqua:pause||null,pauseRaison:d?.pauseAutoRaison||null,envois:env.slice(-60),journal:(g?.auto?.journal||[]).slice(0,60),etat:g?.auto?.etat||null,prochain:g?.auto?.prochain||null};
 }
 // (27 déc., revue) LE REGISTRE DES TRAITÉS : la file gardait tous ses envois et se bloquait pour toujours au 500e (17 jours à 30 par jour).
 // Au-delà de GARDES_FILE, les plus anciens TERMINÉS passent dans `g.traites` = { 'article:personne': [heure, état] } — compact, jamais

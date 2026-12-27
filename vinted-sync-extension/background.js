@@ -40919,10 +40919,25 @@ function planifierPilote(ms) {
 async function plageAutoFavoris(uid) {
   try { const c = await cadenceCompte(uid); return c.pauseAuto === 1 && c.pauseMax > c.pauseMin ? { plageAuto: { min: c.pauseMin * 1000, max: c.pauseMax * 1000 } } : {}; } catch (_) { return {}; }
 }
+// 27 déc. (Julien : « une vraie barre de progression ») : ce que le serveur dit des favoris automatiques à chaque tour (`vue.auto` : le bilan du
+//    jour, qui est le prochain, combien attendent), gardé par compte ; la règle partagée (src/favorisAvance.js) en fait la barre.
+function rangerAutoFav(st, uid, auto, t) {
+  if (!auto || typeof auto !== 'object') return;
+  st.auto = Object.assign({}, st.auto || {}, { [uid]: { at: t, jour: auto.jour || null, suivant: auto.suivant || null, aVenir: Number.isInteger(auto.aVenir) ? auto.aVenir : null, ia: !(auto.reglages && auto.reglages.ia === false), parHeure: Number(auto.reglages && auto.reglages.parHeure) || 0 } });
+}
+async function avanceFavorisPour(uid, st0, avecTitre = true) {
+  const u = String(uid || ''); let st = st0; if (!st) { try { st = (await chrome.storage.local.get(PILOTE_FAV))[PILOTE_FAV] || {}; } catch (_) { return null; } }
+  const r = st.relu && st.relu[u], b = st.bilan && st.bilan[u], a = (st.auto && st.auto[u]) || {}, t = Date.now();
+  const ta = await arretToutPourCarte(u).catch(() => null);
+  let suivant = a.suivant || null; if (avecTitre && suivant && suivant.itemId && !suivant.titre) { const x = await apercuModif(u, suivant.itemId).catch(() => null); if (x && x.titre) suivant = Object.assign({}, suivant, { titre: String(x.titre).slice(0, 120) }); }
+  return GARDES_APP.favorisAvance({ actif: r ? r.actif === true : null, pause: (st.pause && st.pause[u]) || !!(r && r.pause), toutArrete: ta, arretCompte: await lireLocal('vrmCaptcha').then((m) => (m && m[u] && Number(m[u].depuis) > 0 ? String(m[u].quoi || 'captcha') : '')).catch(() => ''), dernier: st.dernier && String(st.dernier.uid || u) === u ? st.dernier : null,
+    jour: a.jour, envoyes: b && b.j === jourParis(t) ? Number(b.envoyes) || 0 : 0, avenir: a.aVenir, suivant, ia: a.ia === true }, t);
+}
 async function agentFavorisPour(uid) {
   let st = {}; try { st = (await chrome.storage.local.get(PILOTE_FAV))[PILOTE_FAV] || {}; } catch (_) { return null; }
   const u = String(uid || ''), r = st.relu && st.relu[u], b = st.bilan && st.bilan[u], j = jourParis(Date.now());
-  return { actif: r ? r.actif === true : null, pause: !!((st.pause && st.pause[u]) || (r && r.pause)), envoyes: b && b.j === j ? Number(b.envoyes) || 0 : 0,
+  return { avance: await avanceFavorisPour(u, st).catch(() => null),
+    actif: r ? r.actif === true : null, pause: !!((st.pause && st.pause[u]) || (r && r.pause)), envoyes: b && b.j === j ? Number(b.envoyes) || 0 : 0,
     prochain: Number(st.prochain) || null, dernier: st.dernier && String(st.dernier.uid || '') === u ? { etat: String(st.dernier.etat || ''), at: Number(st.dernier.at) || 0, ...(st.dernier.jusqua ? { jusqua: Number(st.dernier.jusqua) } : {}) } : null,
     journal: st.journal && Array.isArray(st.journal[u]) ? st.journal[u].slice(0, 20) : [],
     // 15 déc. (`robotfavoris`) : la série que dit le robot, et l'interrupteur « Proposer un lot » (lu chez VRM ; null = pas su).
@@ -41042,7 +41057,11 @@ async function rfSerieDe(uid) {
 // Pour la présence (l'app la lit) : les séries de ce navigateur, 5 comptes au plus.
 async function agentPourPresence() {
   let m = {}; try { m = (await chrome.storage.local.get(ROBOT_FAVORIS))[ROBOT_FAVORIS] || {}; } catch (_) { return []; }
-  return Object.keys(m).filter((u) => /^\d{1,20}$/.test(u)).map((u) => ({ uid: u, serie: GARDES_APP.rfLue(m[u]) })).filter((x) => x.serie).slice(0, 5);
+  // 27 déc. : `avance` — la barre des favoris automatiques, la même que dans le panneau (l'app la montre).
+  let st = {}; try { st = (await chrome.storage.local.get(PILOTE_FAV))[PILOTE_FAV] || {}; } catch (_) { st = {}; }
+  const l = [], us = [...new Set([...Object.keys(m), ...Object.keys(st.relu || {}).filter((u) => st.relu[u] && st.relu[u].actif === true)])].filter((u) => /^\d{1,20}$/.test(u));
+  for (const u of us.slice(-5)) { const serie = GARDES_APP.rfLue(m[u]), a = st.relu && st.relu[u] && st.relu[u].actif === true ? await avanceFavorisPour(u, st).catch(() => null) : null; if (serie || a) l.push(Object.assign({ uid: u }, serie ? { serie } : {}, a ? { avance: a } : {})); }
+  return l;
 }
 async function piloteFavorisTick(maintenant = Date.now()) {
   if (_piloteEnVol) return { etat: 'en-vol' };
@@ -41061,7 +41080,9 @@ async function piloteFavorisTick(maintenant = Date.now()) {
       // 15 déc. (`robotfavoris`) : la raison PRÉCISE, pour la série du compte de l'onglet (pause de Vinted, vérification, onglet).
       const u0 = await compteConnecte('www.vinted.fr').catch(() => null);
       if (u0) { const pv = await pauseVinted().catch(() => null); const ro = pv ? false : await secuRobotDit('vinted', String(u0)).catch(() => false);
-        await rfNoter(u0, { quoi: 'arret', code: pv ? 'vinted' : ro ? 'captcha' : 'onglet', jusqua: pv && Number(pv.jusqua) > maintenant ? Number(pv.jusqua) : 0 }); }
+        await rfNoter(u0, { quoi: 'arret', code: pv ? 'vinted' : ro ? 'captcha' : 'onglet', jusqua: pv && Number(pv.jusqua) > maintenant ? Number(pv.jusqua) : 0 });
+        // 27 déc. : la barre dit la vraie raison (pause de Vinted, session à renouveler, vérification), pas seulement « onglet ».
+        return fin('onglet', { uid: String(u0), raison: pv ? (['deconnecte', 'session', 'session_vinted'].includes(String(pv.raison || pv.code || '')) ? 'session_vinted' : 'pause_vinted') : ro ? 'verification' : 'onglet', ...(pv && Number(pv.jusqua) > maintenant ? { jusqua: Number(pv.jusqua) } : {}) }); }
       return fin('onglet');
     }
     // 5.459.1 (Julien, 28 nov. : « un vrai agent autonome ») : « Pause » sur le panneau, par compte — rien ne part, l'interrupteur
@@ -41071,7 +41092,7 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     let r = st.relu[uid];
     if (!r || !(maintenant - Number(r.at) < PILOTE_RELECTURE_MS)) {
       const g = await apiFavorisCarte(uid, null);
-      if (g.ok && g.json && g.json.vue) { const a = g.json.vue.auto; r = { actif: !!(a && a.reglages && a.reglages.actif === true), pause: !!(a && a.pauseAgent), lot: !(a && a.reglages && a.reglages.lot === false), at: maintenant }; st.relu[uid] = r; await migrerPlageFavoris(uid, a && a.reglages); }
+      if (g.ok && g.json && g.json.vue) { const a = g.json.vue.auto; r = { actif: !!(a && a.reglages && a.reglages.actif === true), pause: !!(a && a.pauseAgent), lot: !(a && a.reglages && a.reglages.lot === false), at: maintenant }; st.relu[uid] = r; rangerAutoFav(st, uid, a, maintenant); await migrerPlageFavoris(uid, a && a.reglages); }
       else if (!r) return fin('vrm', { uid });          // pas su : rien n'est demandé
     }
     if (!r.actif) { await rfNoter(uid, { quoi: 'eteint' }); return fin('eteint', { uid }); }
@@ -41087,6 +41108,8 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     if (av && av.ms > 0) { if (av.quoi === 'jour' || av.quoi === 'heure') await rfNoter(uid, { quoi: 'arret', code: av.quoi === 'jour' ? 'jour' : 'quota', jusqua: maintenant + av.ms }); return fin('garde', { uid, quoi: av.quoi }); }
     const t = await apiFavorisCarte(uid, 'auto', { extension: { disponible: true } });
     if (!t.ok || !t.json) return fin('vrm', { uid });
+    rangerAutoFav(st, uid, t.json.vue && t.json.vue.auto, maintenant);
+    { const va = t.json.vue && t.json.vue.auto; if (va && !va.pauseAgent) { r.pause = false; if (st.pause && st.pause[uid]) { st.pause = Object.assign({}, st.pause); delete st.pause[uid]; } } else if (va) r.pause = true; }   // « Reprendre » touché dans VRM : ce navigateur le voit
     // 15 déc. (`robotfavoris`) : les nouveaux favoris qui attendent (compté par le SERVEUR, ses règles), puis un arrêt qu'il dit.
     if (Number.isSafeInteger(t.json.aVenir) && t.json.aVenir >= 0) await rfNoter(uid, { quoi: 'tour', aVenir: t.json.aVenir, premierA: Number.isSafeInteger(t.json.premierA) ? t.json.premierA : 0 });
     { const c = GARDES_APP.rfCodeArret(t.json.etat); if (c && c !== 'eteint') { const jq0 = Number(t.json.jusqua) - (Number(t.json.serveur) || maintenant) + maintenant; await rfNoter(uid, { quoi: 'arret', code: c, jusqua: Number.isFinite(jq0) && jq0 > maintenant ? jq0 : 0 }); } }
@@ -41117,6 +41140,7 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     //    le remet en file) — ni « sauté » au bilan ni au journal ; le prochain tour demande aux gardes le vrai temps.
     if (!envoye && ['onglet_vinted', 'compte_vinted_absent', 'compte_vinted_different', 'quota_extension', 'extension_indisponible', 'session_extension', 'autorisation_expiree'].includes(raison)) { st.prochain = maintenant + 5000; planifierPilote(5000); return fin('attente_garde', { uid, raison }); }
     st.bilan = bilanPiloteFavoris(st.bilan, uid, envoye ? 'envoye' : 'saute', raison, maintenant);
+    { const a = st.auto && st.auto[uid]; if (a) st.auto = Object.assign({}, st.auto, { [uid]: Object.assign({}, a, { suivant: null, aVenir: a.aVenir > 0 ? a.aVenir - 1 : a.aVenir }) }); }   // celui-ci est traité : le prochain tour (3 s) dit le suivant
     // 15 déc. (`robotfavoris`) : « envoyé » seulement quand l'extension l'a relu (`resultat: 'envoye'`) ; un lot couvre ses articles.
     { const lot = envoye && res.lot && typeof res.lot === 'object' ? res.lot : null;
       await rfNoter(uid, envoye ? { quoi: 'envoye', couverts: lot ? Math.max(1, Number(lot.n) || 1) : 1, lot: lot ? { pseudo: String(lot.pseudo || '') } : null } : { quoi: 'saute' }); }
@@ -50682,7 +50706,7 @@ function adistRelectureLue(r) {
 }
 function adistAgentLu(l) {
   if (!Array.isArray(l)) return [];
-  return l.slice(0, 10).filter((x) => x && /^\d{1,20}$/.test(String(x.uid || '')) && x.serie && typeof x.serie === 'object' && !Array.isArray(x.serie)).map((x) => ({ uid: String(x.uid), serie: x.serie }));
+  return l.slice(0, 10).filter((x) => x && /^\d{1,20}$/.test(String(x.uid || '')) && [x.serie, x.avance].some((y) => y && typeof y === 'object' && !Array.isArray(y))).map((x) => ({ uid: String(x.uid), serie: x.serie || null, ...(x.avance && typeof x.avance === 'object' && !Array.isArray(x.avance) ? { avance: x.avance } : {}) }));   // 27 déc. : `avance`, la barre des favoris automatiques
 }
 // L'envoi aux favoris d'une présence (5.560) : `null` si rien n'est publié (une extension plus ancienne, ou aucun envoi ici).
 //   uid      le compte Vinted de l'envoi · actif · fait / total (envoyés / choisis) · cours (n° de notification en cours)
@@ -63592,6 +63616,7 @@ ${desc}`);
   var stdin_exports = {};
   __export(stdin_exports, {
     ACTIONS_QUOTA: () => ACTIONS_QUOTA,
+    AVANCE_FRAIS_MS: () => AVANCE_FRAIS_MS,
     CHOIX_ETIQUETTE: () => CHOIX_ETIQUETTE,
     COTE_QUALITE: () => COTE_QUALITE,
     COUPABLES: () => COUPABLES,
@@ -63641,6 +63666,7 @@ ${desc}`);
     annoncesStagnantes: () => annoncesStagnantes,
     apercuRepub: () => apercuRepub,
     appliquerPlanPhotos: () => appliquerPlanPhotos,
+    avanceJour: () => avanceJour,
     avecChoixEtiquette: () => avecChoixEtiquette,
     avisAcceptationManuelle: () => avisAcceptationManuelle,
     avisPhotos: () => avisPhotos,
@@ -63667,6 +63693,7 @@ ${desc}`);
     deuxFoisDuCompte: () => deuxFoisDuCompte,
     dossierReconnu: () => dossierReconnu,
     envoiPour: () => envoiPour,
+    favorisAvance: () => favorisAvance,
     feuilleAussi: () => feuilleAussi,
     ficheArticle: () => ficheArticle,
     fonctionDeSorte: () => fonctionDeSorte,
@@ -65148,6 +65175,7 @@ ${lettre[1]}`;
     const o = x && typeof x === "object" && !Array.isArray(x) ? x : {}, s2 = {};
     for (const k of ["adresse", "ton", "longueur"]) if (STYLE_FAVORI[k].includes(o[k])) s2[k] = o[k];
     if (o.emoji === true) s2.emoji = true;
+    if (typeof o.elan === "boolean") s2.elan = o.elan;
     const plus = String(o.plus == null ? "" : o.plus).replace(/[\u0000-\u001f\u007f{}<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, STYLE_FAVORI.plusMax);
     if (plus && !erreurPlusFavori(plus)) s2.plus = plus;
     return Object.keys(s2).length ? s2 : null;
@@ -65206,7 +65234,12 @@ ${lettre[1]}`;
   }
 
   // src/favorisAuto.js
-  var AUTO_DEFAUT = Object.freeze({ actif: false, attenteMin: 10, attenteMax: 60, heureDebut: 0, heureFin: 24, jours: [1, 2, 3, 4, 5, 6, 7], parJour: 30, parHeure: 12, lot: true });
+  var AUTO_DEFAUT = Object.freeze({ actif: false, attenteMin: 10, attenteMax: 60, heureDebut: 0, heureFin: 24, jours: [1, 2, 3, 4, 5, 6, 7], parJour: 30, parHeure: 15, lot: true });
+  var PAR_HEURE_AVANT = 12;
+  function parHeureAuto(r) {
+    const n = Number(r && r.parHeure) || AUTO_DEFAUT.parHeure, j = Number(r && r.parJour) || AUTO_DEFAUT.parJour;
+    return n === PAR_HEURE_AVANT && !(r && r.heureChoisie === true) ? Math.max(1, Math.min(AUTO_DEFAUT.parHeure, j)) : n;
+  }
   var AUTO_JOUR_MS = 24 * 3600 * 1e3;
   var AUTO_HEURE_MS = 3600 * 1e3;
   var AUTO_PAUSE_MS = 24 * 3600 * 1e3;
@@ -65232,9 +65265,10 @@ ${lettre[1]}`;
     if (!Array.isArray(v2.jours) || !v2.jours.length || v2.jours.length > 7) throw Error("Choisis au moins un jour.");
     const jours = [...new Set(v2.jours.map((j) => entier(j, 1, 7, "Jour inconnu.")))].sort((x, y) => x - y);
     const parJour = entier(v2.parJour, 1, 50, "Messages par 24 h : entre 1 et 50.");
-    const parHeure = entier(v2.parHeure, 1, 15, "Messages par heure : entre 1 et 15 (la limite de Vinted).");
+    const lu = entier(v2.parHeure, 1, 15, "Messages par heure : entre 1 et 15 (la limite de Vinted).");
+    const parHeure = a.parHeure == null ? Math.min(lu, parJour) : parHeureAuto({ parHeure: lu, parJour, heureChoisie: v2.heureChoisie });
     if (parHeure > parJour) throw Error("Le nombre par heure ne peut pas dépasser le nombre par 24 h.");
-    return { version: 1, actif: v2.actif === true, attenteMin, attenteMax, heureDebut, heureFin, jours, parJour, parHeure, lot: v2.lot !== false, ...v2.ia === false ? { ia: false } : {} };
+    return { version: 1, actif: v2.actif === true, attenteMin, attenteMax, heureDebut, heureFin, jours, parJour, parHeure, ...v2.heureChoisie === true ? { heureChoisie: true } : {}, lot: v2.lot !== false, ...v2.ia === false ? { ia: false } : {} };
   }
   var FMT_PARIS = (() => {
     try {
@@ -65244,6 +65278,120 @@ ${lettre[1]}`;
     }
   })();
   var AUTO_DRESSING_MAX_MS = 24 * 3600 * 1e3;
+
+  // src/favorisAvance.js
+  var AVANCE_FRAIS_MS = 20 * 6e4;
+  var AV_ARRETS = {
+    "tout-arrete": "tout",
+    tout_arrete: "tout",
+    pause_agent: "pause",
+    session_vinted: "session",
+    session: "session",
+    compte_vinted_absent: "session",
+    compte_vinted_different: "compte",
+    verification: "captcha",
+    vinted_robot: "captcha",
+    pause: "vinted",
+    pause_vinted: "vinted",
+    vinted_frein: "vinted",
+    quota_heure: "heure",
+    quota_extension: "heure",
+    quota_jour: "jour",
+    hors_horaires: "horaires",
+    onglet: "onglet",
+    onglet_vinted: "onglet",
+    extension: "vrm",
+    extension_indisponible: "vrm",
+    session_extension: "vrm",
+    precieux: "precieux",
+    a_verifier: "verifier",
+    reglages: "message",
+    message_risque: "message",
+    destinataire_non_prouve: "cloche",
+    capture: "cloche",
+    capture_ancienne: "cloche",
+    reseau: "reseau",
+    stockage: "reseau",
+    vrm: "serveur",
+    eteint: "eteint"
+  };
+  var AV_GESTES = { pause: "reprendre", tout: "reprendre_tout", session: "vinted", compte: "vinted", captcha: "vinted", onglet: "vinted", cloche: "cloche", message: "message", vrm: "vrm" };
+  var AV_ECARTS = {
+    contacte_30j: "contacte_30j",
+    conversation_existante: "conversation_existante",
+    conversation_deja_contactee: "conversation_existante",
+    historique_non_verifie: "conversation_existante",
+    acheteur_a_repondu: "conversation_existante",
+    vendue: "vendu",
+    vendue_ailleurs: "vendu",
+    vendueailleurs: "vendu",
+    fermee: "vendu",
+    reservee: "vendu",
+    en_pause: "vendu",
+    annonce_absente: "vendu",
+    article_vendu: "vendu",
+    annonce_indisponible: "vendu",
+    expire: "expire",
+    destinataire_non_prouve: "destinataire_non_prouve",
+    identite_non_confirmee: "destinataire_non_prouve",
+    offre_sous_plancher: "mini",
+    conversation_refusee: "refus",
+    offre_refusee: "refus",
+    texte_refuse: "refus"
+  };
+  var avanceRaison = (c) => AV_ECARTS[String(c || "").replace(/-/g, "_")] || "autre";
+  var avEnt = (v2) => {
+    const n = Number(v2);
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  };
+  var avJour = (t) => {
+    try {
+      return new Date(t).toLocaleDateString("en-CA", { timeZone: "Europe/Paris" });
+    } catch (_) {
+      return new Date(t).toISOString().slice(0, 10);
+    }
+  };
+  function avanceJour(journal, maintenant) {
+    const j = avJour(maintenant), vus = /* @__PURE__ */ new Set(), r = { j, envoyes: 0, verifier: 0, sautes: {} };
+    for (const x of [...Array.isArray(journal) ? journal : []].sort((a, b) => avEnt(b && b.at) - avEnt(a && a.at))) {
+      if (!x || !avEnt(x.at) || avJour(x.at) !== j) continue;
+      const k = String(x.notificationId || x.itemId || x.at);
+      if (vus.has(k)) continue;
+      vus.add(k);
+      if (x.etat === "envoye") r.envoyes++;
+      else if (x.etat === "incertain") r.verifier++;
+      else if (x.reprise !== true) {
+        const c = avanceRaison(x.raison);
+        r.sautes[c] = (r.sautes[c] || 0) + 1;
+      }
+    }
+    return r;
+  }
+  function favorisAvance(f, maintenant) {
+    const s2 = f || {}, t = Number(maintenant) || 0, jour = s2.jour && s2.jour.j === avJour(t) ? s2.jour : null, d = s2.dernier && avEnt(s2.dernier.at) ? s2.dernier : null;
+    const sautes = Object.entries(jour && jour.sautes || {}).map(([r2, n]) => ({ r: r2, n: avEnt(n) })).filter((x) => x.n).sort((a, b) => b.n - a.n);
+    const envoyes = Math.max(jour ? avEnt(jour.envoyes) : 0, avEnt(s2.envoyes)), avenir = s2.avenir == null || !Number.isFinite(Number(s2.avenir)) ? null : avEnt(s2.avenir);
+    const ecartes = sautes.reduce((n, x) => n + x.n, 0), total = envoyes + (avenir || 0);
+    const r = { etat: "marche", code: "veille", geste: "", depuis: 0, jusqua: 0, envoyes, verifier: jour ? avEnt(jour.verifier) : 0, avenir, ecartes, sautes, total, pct: total ? Math.round(envoyes / total * 100) : 0, prochain: null, ia: s2.ia === true };
+    const arret = (code2, x) => Object.assign(r, { etat: "arret", code: code2, geste: AV_GESTES[code2] || "" }, x || {});
+    if (s2.actif !== true) return Object.assign(r, { etat: s2.actif === false ? "eteint" : "passu", code: s2.actif === false ? "eteint" : "passu" });
+    if (s2.toutArrete && avEnt(s2.toutArrete.at)) return arret("tout", { depuis: avEnt(s2.toutArrete.at), ou: String(s2.toutArrete.ou || "") });
+    if (s2.arretCompte) return arret(s2.arretCompte === "deconnecte" ? "session" : "captcha");
+    if (s2.pause) return arret("pause", { depuis: typeof s2.pause === "number" ? avEnt(s2.pause) : 0 });
+    if (!d || t - avEnt(d.at) > AVANCE_FRAIS_MS) return Object.assign(r, { etat: "passu", code: "endormi", geste: "vinted", depuis: d ? avEnt(d.at) : 0 });
+    const jusqua = avEnt(d.jusqua) > t ? avEnt(d.jusqua) : 0;
+    let code = d.etat === "onglet" && AV_ARRETS[d.raison] || AV_ARRETS[d.etat] || AV_ARRETS[d.raison] || "";
+    if (d.etat === "garde") code = d.quoi === "jour" ? "jour" : d.quoi === "heure" ? "heure" : "";
+    if (code === "eteint") return Object.assign(r, { etat: "eteint", code });
+    if (code) return arret(code, { jusqua });
+    if (d.etat === "occupe") return Object.assign(r, { code: "occupe" });
+    const p = s2.suivant && (s2.suivant.nom || s2.suivant.titre || s2.suivant.itemId) ? s2.suivant : null, at = Math.max(p ? avEnt(p.at) : 0, jusqua);
+    if (p || avenir && at) {
+      r.code = "prochain";
+      r.prochain = { nom: String(p && p.nom || ""), titre: String(p && p.titre || ""), itemId: String(p && p.itemId || ""), n: String(p && p.n || ""), at: at > t ? at : 0 };
+    }
+    return r;
+  }
 
   // src/publier/agent.js
   init_correspondances();

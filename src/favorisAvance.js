@@ -1,0 +1,63 @@
+// ── src/favorisAvance.js — OÙ EN SONT LES FAVORIS AUTOMATIQUES (27 déc.) ─────────────────────────────────────────────
+// Julien : « je veux une vraie barre de progression […] combien sont partis, le prochain, pourquoi c'est arrêté ».
+// UNE règle, la même pour le panneau de l'extension (`GARDES_APP`, scripts/recopier-gardes-extension.cjs), pour l'app
+// (favorisPilote/AvanceFavoris.jsx) et pour le serveur (api/_lib/favoris-auto.js compte le jour).
+//   · un message ne compte « envoyé » que relu chez Vinted (le journal du serveur : `etat: 'envoye'`) ;
+//   · arrêté ⇒ JAMAIS de « prochain » ni d'heure de départ : la vraie raison, et le geste qui relance ;
+//   · « pas su » (aucun tour récent, compte pas lu) se dit, jamais « tout va bien ».
+
+// <favoris-avance-regle>
+// Au-delà, le dernier tour de l'agent ne dit plus rien de maintenant (il passe toutes les 2 à 5 min).
+export const AVANCE_FRAIS_MS = 20 * 60000;
+// La raison d'un arrêt : l'état du dernier tour, ou le code du dernier refus « rien n'est parti ».
+const AV_ARRETS = { 'tout-arrete': 'tout', tout_arrete: 'tout', pause_agent: 'pause', session_vinted: 'session', session: 'session', compte_vinted_absent: 'session', compte_vinted_different: 'compte',
+  verification: 'captcha', vinted_robot: 'captcha', pause: 'vinted', pause_vinted: 'vinted', vinted_frein: 'vinted', quota_heure: 'heure', quota_extension: 'heure', quota_jour: 'jour', hors_horaires: 'horaires',
+  onglet: 'onglet', onglet_vinted: 'onglet', extension: 'vrm', extension_indisponible: 'vrm', session_extension: 'vrm', precieux: 'precieux', a_verifier: 'verifier', reglages: 'message', message_risque: 'message',
+  destinataire_non_prouve: 'cloche', capture: 'cloche', capture_ancienne: 'cloche', reseau: 'reseau', stockage: 'reseau', vrm: 'serveur', eteint: 'eteint' };
+// Le geste qui relance, quand il y en a un : `reprendre` (SA pause) · `reprendre_tout` (« Tout arrêter ») · `vinted` (ouvrir Vinted)…
+const AV_GESTES = { pause: 'reprendre', tout: 'reprendre_tout', session: 'vinted', compte: 'vinted', captcha: 'vinted', onglet: 'vinted', cloche: 'cloche', message: 'message', vrm: 'vrm' };
+// Les raisons d'un favori écarté, regroupées par ce qu'elles veulent dire (un seul mot par sens).
+const AV_ECARTS = { contacte_30j: 'contacte_30j', conversation_existante: 'conversation_existante', conversation_deja_contactee: 'conversation_existante', historique_non_verifie: 'conversation_existante', acheteur_a_repondu: 'conversation_existante',
+  vendue: 'vendu', vendue_ailleurs: 'vendu', vendueailleurs: 'vendu', fermee: 'vendu', reservee: 'vendu', en_pause: 'vendu', annonce_absente: 'vendu', article_vendu: 'vendu', annonce_indisponible: 'vendu', expire: 'expire',
+  destinataire_non_prouve: 'destinataire_non_prouve', identite_non_confirmee: 'destinataire_non_prouve', offre_sous_plancher: 'mini', conversation_refusee: 'refus', offre_refusee: 'refus', texte_refuse: 'refus' };
+export const avanceRaison = (c) => AV_ECARTS[String(c || '').replace(/-/g, '_')] || 'autre';
+const avEnt = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; };
+const avJour = (t) => { try { return new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' }); } catch (_) { return new Date(t).toISOString().slice(0, 10); } };
+// Le bilan du JOUR (heure de Paris), lu au journal du serveur : une personne compte une fois, son dernier état gagne.
+// `reprise` : rien n'est parti et le favori repassera — ni envoyé ni écarté.
+export function avanceJour(journal, maintenant) {
+  const j = avJour(maintenant), vus = new Set(), r = { j, envoyes: 0, verifier: 0, sautes: {} };
+  for (const x of [...(Array.isArray(journal) ? journal : [])].sort((a, b) => avEnt(b && b.at) - avEnt(a && a.at))) {
+    if (!x || !avEnt(x.at) || avJour(x.at) !== j) continue;
+    const k = String(x.notificationId || x.itemId || x.at); if (vus.has(k)) continue; vus.add(k);
+    if (x.etat === 'envoye') r.envoyes++;
+    else if (x.etat === 'incertain') r.verifier++;
+    else if (x.reprise !== true) { const c = avanceRaison(x.raison); r.sautes[c] = (r.sautes[c] || 0) + 1; }
+  }
+  return r;
+}
+// L'avance. `f` : { actif (null = pas su), pause, toutArrete: { at, ou } | null, dernier: { etat, at, jusqua, raison, quoi } | null, jour (avanceJour),
+//   arretCompte ('deconnecte' | 'captcha' : l'arrêt posé sur ce compte), envoyes (compté ici, en attendant le serveur), avenir (null = pas su), suivant: { nom, titre, itemId, n, at } | null, prochain (ms), ia }.
+export function favorisAvance(f, maintenant) {
+  const s = f || {}, t = Number(maintenant) || 0, jour = s.jour && s.jour.j === avJour(t) ? s.jour : null, d = s.dernier && avEnt(s.dernier.at) ? s.dernier : null;
+  const sautes = Object.entries((jour && jour.sautes) || {}).map(([r, n]) => ({ r, n: avEnt(n) })).filter((x) => x.n).sort((a, b) => b.n - a.n);
+  const envoyes = Math.max(jour ? avEnt(jour.envoyes) : 0, avEnt(s.envoyes)), avenir = s.avenir == null || !Number.isFinite(Number(s.avenir)) ? null : avEnt(s.avenir);
+  const ecartes = sautes.reduce((n, x) => n + x.n, 0), total = envoyes + (avenir || 0);
+  const r = { etat: 'marche', code: 'veille', geste: '', depuis: 0, jusqua: 0, envoyes, verifier: jour ? avEnt(jour.verifier) : 0, avenir, ecartes, sautes, total, pct: total ? Math.round(envoyes / total * 100) : 0, prochain: null, ia: s.ia === true };
+  const arret = (code, x) => Object.assign(r, { etat: 'arret', code, geste: AV_GESTES[code] || '' }, x || {});
+  if (s.actif !== true) return Object.assign(r, { etat: s.actif === false ? 'eteint' : 'passu', code: s.actif === false ? 'eteint' : 'passu' });
+  if (s.toutArrete && avEnt(s.toutArrete.at)) return arret('tout', { depuis: avEnt(s.toutArrete.at), ou: String(s.toutArrete.ou || '') });
+  if (s.arretCompte) return arret(s.arretCompte === 'deconnecte' ? 'session' : 'captcha');
+  if (s.pause) return arret('pause', { depuis: typeof s.pause === 'number' ? avEnt(s.pause) : 0 });
+  if (!d || t - avEnt(d.at) > AVANCE_FRAIS_MS) return Object.assign(r, { etat: 'passu', code: 'endormi', geste: 'vinted', depuis: d ? avEnt(d.at) : 0 });
+  const jusqua = avEnt(d.jusqua) > t ? avEnt(d.jusqua) : 0;
+  let code = (d.etat === 'onglet' && AV_ARRETS[d.raison]) || AV_ARRETS[d.etat] || AV_ARRETS[d.raison] || '';
+  if (d.etat === 'garde') code = d.quoi === 'jour' ? 'jour' : d.quoi === 'heure' ? 'heure' : '';
+  if (code === 'eteint') return Object.assign(r, { etat: 'eteint', code });
+  if (code) return arret(code, { jusqua });
+  if (d.etat === 'occupe') return Object.assign(r, { code: 'occupe' });
+  const p = s.suivant && (s.suivant.nom || s.suivant.titre || s.suivant.itemId) ? s.suivant : null, at = Math.max(p ? avEnt(p.at) : 0, jusqua);
+  if (p || (avenir && at)) { r.code = 'prochain'; r.prochain = { nom: String((p && p.nom) || ''), titre: String((p && p.titre) || ''), itemId: String((p && p.itemId) || ''), n: String((p && p.n) || ''), at: at > t ? at : 0 }; }
+  return r;
+}
+// </favoris-avance-regle>
