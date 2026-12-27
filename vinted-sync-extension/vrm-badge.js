@@ -2536,7 +2536,7 @@ function vrmVerifVisible(sel) {
   .cx .verif .etat { margin-top: 0; }
   .cx .verif .etat[hidden] { display: none; }
   .sq6 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0; } .sq6 > div { display: grid; gap: 12px; padding: 16px; min-height: 108px; border: 1px solid var(--n-trait, rgb(128 128 128 / .25)); border-radius: 10px; } .sq6-l { grid-template-columns: 1fr; gap: 0; } .sq6-l > div { min-height: 56px; grid-template-columns: 1fr auto; align-items: center; border-radius: 0; border-width: 0 0 1px; }
-  .sq-in { padding: 0 8px; } .sq-in > .note5, .sq-in > .ta6 { margin: 0 0 16px !important; } .nav6[data-squelette-nav] { opacity: .55; cursor: default; } @media (max-width: 760px) { .sq6 { grid-template-columns: 1fr; } }
+  .sq-in { padding: 16px 8px; } .sq-in > .note5, .sq-in > .ta6 { margin: 0 0 16px !important; } .nav6[data-squelette-nav] { opacity: .55; cursor: default; } @media (max-width: 760px) { .sq6 { grid-template-columns: 1fr; } }
   .fl6 { display: inline-block; max-width: 100%; height: 14px; border-radius: 7px; background: currentColor; opacity: .22; vertical-align: middle; }
   @media (max-width: 760px) { .carte[data-hors-ligne] > .connexion { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); max-height: calc(100% - 150px); } }
   @media (prefers-reduced-motion: reduce) { .carte[data-hors-ligne] > .connexion { transition: none; } }
@@ -13474,7 +13474,7 @@ function vrmVerifVisible(sel) {
   }
   // ══ 27 déc. — LE PANNEAU S'OUVRE TOUT DE SUITE, avec ce que l'appareil a déjà (fond : `panneauGarde`, vérifié pour CE compte) ══
   const MUET_APRES_MS = 3000;
-  let muet = false, tourEtat = 0, tourVu = 0;
+  let muet = false, tourEtat = 0, tourVu = 0, sansReponse = 0;
   // Une réponse incomplète (l'offre ou le lien « pas su » pendant une panne) n'efface pas la dernière réponse connue du MÊME compte. Un refus
   //    PROUVÉ (déconnecté, offre lue) passe toujours. Affichage seulement : les gestes sont jugés par le fond.
   function garderConnu(r) {
@@ -13508,18 +13508,19 @@ function vrmVerifVisible(sel) {
   }
   // La bande du haut : VRM ne répond pas, et le geste.
   const muetHtml = () => `<div class="ta6" role="status" data-panneau-muet><div class="ta6-t"><b>${esc(TU('pm_titre'))}</b><small>${esc(TU(etat ? 'pm_garde' : 'pm_rien'))}</small></div><button type="button" class="vu-btn" data-panneau-reessayer>${esc(TU('pm_reessayer'))}</button></div>`;
-  carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-panneau-reessayer]') : null; if (!b) return; ev.stopPropagation(); muet = false; listesMuettes = false; listesRateAt = 0; listesEnVol = false; rendre(); rafraichir(); chargerListes(true); }, true);
+  carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-panneau-reessayer]') : null; if (!b) return; ev.stopPropagation(); muet = false; sansReponse = 0; listesMuettes = false; listesRateAt = 0; listesEnVol = false; rendre(); rafraichir(); chargerListes(true); }, true);
   async function rafraichir() {
     if (!vivant()) { hote.remove(); return; }          // extension rechargée : cette carte est orpheline
     if (LISTES) { chargerListes(true); rendreListesSeules(); return; }
     // (27 déc.) 3 s sans réponse ⇒ c'est DIT (« VRM ne répond pas », « Réessayer »), jamais « Vérification… » sans fin ; ce qui est affiché reste.
-    const tour = ++tourEtat, dire = setTimeout(() => { if (tour === tourEtat && !muet) { muet = true; rendre(); } }, MUET_APRES_MS);
+    if (!sansReponse) sansReponse = Date.now();   // depuis la PREMIÈRE demande restée sans réponse : une relecture de plus ne repousse pas la phrase
+    const tour = ++tourEtat, dire = setTimeout(() => { if (sansReponse && Date.now() - sansReponse >= MUET_APRES_MS - 50 && !muet) { muet = true; rendre(); } }, MUET_APRES_MS);
     const r = await demander();
     clearTimeout(dire);
     if (r === undefined) { hote.remove(); return; }
     if (tour < tourVu) return;   // une réponse partie avant une autre déjà affichée
     tourVu = tour;
-    if (r && r.deGarde) muet = true; else if (r || tour === tourEtat) muet = false;
+    if (r && r.deGarde) muet = true; else if (r || tour === tourEtat) { muet = false; sansReponse = 0; }
     pasSu = r === null;
     if (r) garderConnu(r);
     if (r && listes && listes.compte && r.site && r.site.id && String(listes.compte.id) !== String(r.site.id) && listes.plateforme === r.plateforme) { listes = null; listesAt = 0; }   // un autre compte est ouvert : jamais les listes du précédent
