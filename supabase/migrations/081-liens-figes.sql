@@ -1,4 +1,4 @@
--- 081 — UN LIEN RELIÉ NE SORT JAMAIS DE LA BASE (26 déc. 2026, lot ro-relier) — BROUILLON, PAS APPLIQUÉE
+-- 081 — UN LIEN RELIÉ NE SORT JAMAIS DE LA BASE (26 déc. 2026, lot ro-relier) — APPLIQUÉE le 27 déc. 2026E
 -- La ligne `vrm_liens_figes` (une par vendeur, src/relier/lienFige.js) est append-only côté app : délier pose une date, rien n'est
 -- retiré. Ce garde le tient aussi en base : une écriture (ancien onglet, copie partielle, script) qui retirerait une entrée ou un
 -- moment la voit REMISE — jamais un refus, le vendeur ne voit aucune erreur. Un effacement voulu par le vendeur (compte supprimé :
