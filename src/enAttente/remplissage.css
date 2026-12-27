@@ -2,12 +2,14 @@
    seuls ; aucune pilule, ni orange ni rouge ; mouvement réduit : fondus seuls. */
 
 /* ── La galerie : la principale en grand (2 × 2), les autres autour ─────────────────────────── */
-.na-galerie { margin: 0 var(--n-marge); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.na-galerie-p { position: relative; grid-column: span 2; grid-row: span 2; margin: 0; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--n-carte-2); }
-.na-galerie.is-seule .na-galerie-p { grid-column: 1 / -1; aspect-ratio: 4 / 3; }
+.na-galerie { --na-cote: calc((min(100vw, 560px) - 2 * var(--n-marge) - 18px) / 4); margin: 0; padding: 0 var(--n-marge); display: grid; grid-template-rows: repeat(2, var(--na-cote)); grid-auto-columns: var(--na-cote); grid-auto-flow: column; gap: 6px; overflow-x: auto; scrollbar-width: none; scroll-padding: 0 var(--n-marge); }
+.na-galerie::-webkit-scrollbar { display: none; }
+/* (27 déc., Julien : « un grand trou sous la photo ») Une hauteur, deux rangs, le reste glisse : les champs restent à l'écran. */
+.na-galerie-p { position: relative; grid-column: span 2; grid-row: span 2; margin: 0; border-radius: 12px; overflow: hidden; background: var(--n-carte-2); }
+.na-galerie.is-seule { grid-auto-columns: minmax(0, 1fr); } .na-galerie.is-seule .na-galerie-p { grid-column: auto; }
 .na-galerie-p img, .na-galerie-v img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .na-galerie.is-lecture .na-galerie-p img { filter: saturate(.85) brightness(.97); transition: filter 400ms ease-out; }
-.na-galerie-v { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--n-carte-2); cursor: pointer;
+.na-galerie-v { position: relative; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--n-carte-2); cursor: pointer;
   animation: na-v-entre var(--n-anim-entree) var(--n-courbe-entree) both; transition: transform var(--n-duree-appui) ease-out; }
 .na-galerie-v:active { transform: scale(.97); }
 .na-galerie-v:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
@@ -42,16 +44,22 @@
 .na-refaire:focus-visible { outline: 2px solid var(--n-encre); outline-offset: -4px; }
 
 /* ── « Brouillon repris » : une ligne, « Recommencer » ─────────────────────────────────────── */
-.na-reprise { margin: 0 var(--n-marge); display: flex; align-items: center; gap: 8px; min-height: 44px; font: var(--n-t-second); color: var(--n-encre-2); }
+.na-reprise { margin: 0 var(--n-marge); display: flex; align-items: center; gap: 12px; min-height: 44px; font: var(--n-t-second); color: var(--n-encre-2); }
 .na-reprise span { flex: 1; min-width: 0; }
-.na-reprise button { min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--n-encre); font: 600 14px/1 var(--n-police); border-radius: 10px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.na-flux .na-reprise > button.na-refaire-tout { min-height: 44px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--n-bord-controle); border-radius: 10px; background: transparent; box-shadow: none; color: var(--n-encre); font: 600 14px/1 var(--n-police); text-decoration: none; cursor: pointer; }
+.na-reprise > button:focus-visible, .na-perdues :is(button, label):is(:focus-visible, :focus-within) { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+/* ── Les photos que l'appareil n'a plus ─────────────────────────────────────────────────────── */
+.na-perdues { margin: 0 var(--n-marge); display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--n-bord); border-radius: 12px; background: var(--n-carte); }
+.na-perdues-ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: var(--n-carte-2); color: var(--n-encre-2); }
+.na-perdues p { margin: 0; display: grid; gap: 2px; } .na-perdues b { font: 650 15px/1.3 var(--n-police); color: var(--n-encre); } .na-perdues small { font: var(--n-t-legende); color: var(--n-encre-2); }
+.na-perdues-b, .na-flux .na-perdues-s { position: relative; grid-column: 1 / -1; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; border: 1px solid var(--n-bord-controle); border-radius: 10px; background: transparent; color: var(--n-encre); font: 600 15px/1 var(--n-police); cursor: pointer; }
+.na-perdues-b input { position: absolute; width: 1px; height: 1px; opacity: 0; } .na-flux .na-perdues-s { border-color: transparent; color: var(--n-encre-2); font-weight: 500; }
 .na-plusieurs { align-self: flex-start; margin: -4px var(--n-marge) 0; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--n-encre-2); font: 600 14px/1 var(--n-police); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 /* L'ordinateur : la principale sur 3 colonnes sur 5, les autres en deux colonnes à côté (la coque d'ordinateur, MQ_ORDINATEUR de src/coque.js, mot pour mot). */
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
-  .na-galerie { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-  .na-galerie-p { grid-column: span 3; grid-row: span 3; }
-  .na-galerie.is-seule .na-galerie-p { grid-column: span 3; }
+  .na-galerie { --na-cote: 128px; gap: 8px; }
+  .na-galerie.is-seule { grid-auto-columns: 264px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -76,3 +84,20 @@
 .na-deja { display: flex; flex-direction: column; gap: 8px; }
 .na-deja-vide { margin: 0; font: var(--n-t-legende); color: var(--n-encre-2); }
 @media (prefers-reduced-motion: reduce) { .na-source { animation: none !important; } }
+
+@layer vrm-ordi { @media (min-width: 1024px), (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  :root:root:root:root .n-feuille-couche .n-feuille[data-ea-creer]:has(.na-deux.a-apercu) { width: min(1120px, calc(100vw - 64px)) !important; max-width: none !important; }
+} }
+/* ── (27 déc.) L'aperçu vivant, à côté du formulaire : l'ordinateur seul ─────────────────────── */
+.na-cote { display: none; }
+@media (min-width: 1024px), (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .na-deux.a-apercu { display: grid; grid-template-columns: minmax(0, 1fr) 316px; align-items: start; }
+  .na-deux.a-apercu > .na-cote { position: sticky; top: 0; display: grid; gap: 14px; padding: 4px var(--n-marge) 24px 0; animation: na-v-entre var(--n-anim-entree) var(--n-courbe-entree) both; }
+  .na-cote-carte { border: 1px solid var(--n-bord); border-radius: 12px; background: var(--n-carte); overflow: hidden; }
+  .na-cote-tete { margin: 0; min-height: 48px; display: flex; align-items: center; padding: 0 14px; border-bottom: 1px solid var(--n-bord); font: 600 14.5px/20px var(--n-police); color: var(--n-encre); }
+  .na-cote .eapc-apercu { display: block; padding: 0; } .na-cote .eapc-apercu-photo { aspect-ratio: 5 / 4; border-radius: 0; } .na-cote .eapc-apercu-textes { padding: 14px; } .na-cote .eapc-apercu-titre { font: 600 14px/19px var(--n-police); } .na-cote .eapc-apercu-prix { font: 700 20px/26px var(--n-police); }
+  .na-reste { list-style: none; margin: 0; padding: 0; } .na-reste li + li { border-top: 1px solid var(--n-bord); }
+  .na-reste button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0 14px; border: 0; background: none; color: var(--n-encre); font: 500 14px/20px var(--n-police); text-align: left; cursor: pointer; } .na-reste button:hover { background: var(--n-carte-2); } .na-reste button:focus-visible { outline: 2px solid var(--n-encre); outline-offset: -2px; } .na-reste .n-glyphe { color: var(--n-encre-2); }
+  .na-reste-fini { margin: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; font: 500 14px/20px var(--n-police); color: var(--n-teal); }
+}
+@media (prefers-reduced-motion: reduce) { .na-deux.a-apercu > .na-cote { animation: none; } }

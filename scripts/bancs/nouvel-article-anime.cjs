@@ -195,7 +195,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
     await toucher('[data-nv-action="preparer"]'); await page.waitForSelector('[data-ea-creer][data-ea-global="1"]', { timeout: 6000 }).catch(() => {}); await page.waitForTimeout(600);
   };
   const fermer = async () => { await page.click('.n-feuille-croix').catch(() => {}); await page.waitForFunction(() => ![...document.querySelectorAll('[data-ea-creer]')].some((e) => e.getBoundingClientRect().height > 0), null, { timeout: 6000 }).catch(() => {}); await page.waitForTimeout(400); };
-  const photo = async (n) => { if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `${n}-${nom}.png`) }); };
+  const photo = async (n) => { if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `${n}-${nom}.png`), timeout: 90000 }).catch(() => console.log("  ℹ️  capture pas prise : " + n)); };
   await page.goto(`http://127.0.0.1:${PORT}/?theme=${theme}&habitudes=1${ia ? '&ia=1&iams=300&plan=pro&etatia=' + encodeURIComponent('Bon état') : ''}`);
   await page.waitForSelector('nav[data-n-onglets] [data-nav-plus]', { timeout: 15000 });
   await ouvrir();
@@ -253,6 +253,23 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
   dit(e.reprise && e.etape === 'details' && e.galerie === 3 && e.titre === MON_TITRE && e.robot && e.robot.etat === 'pause' && e.robot.total > 3,
     `${nom} B. rouverte : « repris », même étape, ses 3 photos, SON titre, la pause gardée`, { reprise: e.reprise, etape: e.etape, g: e.galerie, titre: e.titre, robot: e.robot });
   await photo('3-repris');
+  // (27 déc., capture de Julien : photo principale grise, 200 px de vide, « champs soulignés » sans champ à l'écran) La mise en page du
+  // brouillon repris : aucun trou de plus de 48 px entre deux blocs, et le premier champ se voit sans défiler.
+  const COMPO = () => { const F = document.querySelector('[data-na-flux]'), c = F.closest('.n-feuille-corps') || F.parentElement; let y = null, trou = 0; for (const el of F.children) { const r = el.getBoundingClientRect(); if (r.height < 1) continue; if (y != null) trou = Math.max(trou, Math.round(r.top - y)); y = r.bottom; }
+    const ch = document.querySelector('[data-na-champ]'), P = document.querySelector('.n-feuille-pied'); const vides = [...document.querySelectorAll('[data-na-galerie] img')].filter((i) => i.complete && !i.naturalWidth).length;
+    const G = document.querySelector('[data-na-galerie]'); const videDansGalerie = G ? Math.round(G.getBoundingClientRect().bottom - Math.max(...[...G.children].map((x) => x.getBoundingClientRect().bottom))) : 0;
+    return { trou, videDansGalerie, vides, champ: ch ? Math.round(ch.getBoundingClientRect().top) : null, bas: P ? Math.round(P.getBoundingClientRect().top) : innerHeight, large: c && c.scrollWidth - c.clientWidth }; };
+  { const c = await page.evaluate(COMPO); dit(c.trou <= 48 && c.videDansGalerie <= 48 && !c.vides && c.champ != null && c.champ < c.bas, `${nom} B. mise en page : aucun trou > 48 px, aucune photo vide, le premier champ à l'écran`, c); }
+  // P. LES PHOTOS PERDUES : l'iPhone a vidé les fichiers (la ligne d'IndexedDB est là, ses octets ne se lisent plus) ⇒ dit, et « Remettre ».
+  await page.waitForTimeout(400); await fermer();
+  const garde = await page.evaluate(() => new Promise((ok) => { const r = indexedDB.open('vrm-na-brouillon', 1); r.onsuccess = () => { const t = r.result.transaction('photos', 'readwrite'), m = t.objectStore('photos'), g = m.get('photos'); g.onsuccess = () => { window.__gardees = g.result; m.put((g.result || []).map((x) => ({ cle: x.cle, blob: new Blob([]) })), 'photos'); }; t.oncomplete = () => { r.result.close(); ok((window.__gardees || []).map((x) => (x.octets && x.octets.byteLength) || 0)); }; }; r.onerror = () => ok([]); }));
+  dit(garde.length === 3 && garde.every((x) => x > 100), `${nom} P. les OCTETS des photos sont rangés, pas un renvoi vers un fichier de l'appareil`, garde);
+  await ouvrir(); await page.waitForSelector('[data-na-perdues]', { timeout: 6000 }).catch(() => {}); await page.waitForTimeout(300);
+  { const p = await page.evaluate(() => { const e = document.querySelector('[data-na-perdues]'), b = e && e.querySelector('[data-na-remettre]'); return { n: e && e.getAttribute('data-na-perdues'), h: b && Math.round(b.getBoundingClientRect().height), galerie: !!document.querySelector('[data-na-galerie]'), titre: (document.querySelector('[data-na-saisie="titre"]') || {}).value }; });
+    dit(p.n === '3' && p.h >= 44 && !p.galerie && p.titre === MON_TITRE, `${nom} P. photos perdues : dit (3), « Remettre les photos » ≥ 44 px, aucun carré vide, SON titre gardé`, p); }
+  await photo('3b-perdues');
+  await page.setInputFiles('[data-na-remettre] input', [fichier(1), fichier(2), fichier(3)]).catch(() => {}); await page.waitForTimeout(900);
+  { const e2 = await etat(); const c = await page.evaluate(COMPO); dit(e2.galerie === 3 && e2.etape === 'details' && !c.vides && !(await page.$('[data-na-perdues]')), `${nom} P. photos remises : la galerie revient, même étape`, { g: e2.galerie, c }); }
 
   // R. REPRENDRE : le robot écrit chaque champ, un par un ; SON titre n'est jamais réécrit.
   await page.evaluate(ESPION);
@@ -275,6 +292,9 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
   dit(!e.clesBrutes.length && e.debord <= 0, `${nom} aucune clé brute, rien ne déborde`, { c: e.clesBrutes, d: e.debord });
   if (tactile) dit(!(await page.evaluate(CIBLES)).length, `${nom} cibles ≥ 44`, await page.evaluate(CIBLES));
   await photo('5-fini');
+  // (27 déc.) L'APERÇU vivant : à côté du formulaire à l'ordinateur (le titre et la photo de la fiche), absent au téléphone.
+  { const a = await page.evaluate(() => { const c = document.querySelector('[data-na-apercu]'), F = document.querySelector('[data-na-flux]'), r = c && c.getBoundingClientRect(), i = c && c.querySelector('img'); return { vu: !!(r && r.width > 2), aCote: !!(r && F && r.left >= F.getBoundingClientRect().right - 1), titre: c && (c.querySelector('.eapc-apercu-titre') || {}).textContent, saisi: (document.querySelector('[data-na-saisie="titre"]') || {}).value, photo: !!(i && i.naturalWidth), reste: c && c.querySelectorAll('[data-na-reste-champ]').length }; });
+    dit(largeur < 700 ? !a.vu : a.vu && a.aCote && a.titre === a.saisi && a.photo && a.reste > 0, `${nom} A. l'aperçu : ${largeur < 700 ? 'pas au téléphone' : 'à côté, le titre et la photo de la fiche, ce qui reste à remplir'}`, a); }
 
   // F. « Refaire ce champ » : le titre seul, réécrit par VRM sur SON toucher.
   dit(e.refaire.includes('titre'), `${nom} F. « Refaire » proposé sur le titre`, e.refaire);

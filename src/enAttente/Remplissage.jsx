@@ -41,6 +41,18 @@ export function Galerie({ photos = [], lecture = false, filigrane = false, nom =
   );
 }
 
+// (27 déc.) LES PHOTOS QUE L'APPAREIL N'A PLUS : dit, et le geste (la photothèque), à la place exacte de la galerie.
+export function PhotosPerdues({ n = 1, onRemettre, onSans }) {
+  return (
+    <div className="na-perdues" role="status" data-na-perdues={String(n)}>
+      <span className="na-perdues-ic" aria-hidden="true"><Glyphe nom="image" taille={22}/></span>
+      <p><b>{tr(n === 1 ? 'na.perdues1' : 'na.perduesN', { n })}</b><small>{tr('na.perduesSous')}</small></p>
+      <label className="na-perdues-b" data-na-remettre=""><input type="file" accept="image/*" multiple onChange={(e) => { const l = [...(e.target.files || [])]; e.target.value = ''; if (l.length) onRemettre(l); }}/><Glyphe nom="plus" taille={16}/><span>{tr(n === 1 ? 'na.remettre1' : 'na.remettreN')}</span></label>
+      <button type="button" className="na-perdues-s" onClick={onSans} data-na-sans-photo="">{tr('na.sansPhoto')}</button>
+    </div>
+  );
+}
+
 // `etat` : 'regarde' · 'ecrit' · 'pause' · 'fini' ; `champ` : la clé du champ (écrit ou en pause) ; `fait`/`total` : la file.
 // `bilan` : { remplis, verifier } à la fin (les champs que VRM a écrits ; ceux qu'il a touchés n'y sont pas).
 export function BarreRobot({ etat, mode = 'regles', champ = '', fait = 0, total = 0, verifier = 0, bilan = null }) {

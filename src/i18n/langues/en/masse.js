@@ -113,6 +113,8 @@ export default {
   "pmasse.ebay.etat.cree": "eBay: to prepare",
   "pmasse.ebay.etat.attente": "eBay: waiting",
   "pmasse.fermer": "Close, it carries on by itself",
+  "pmasse.refaire.un": "Redo item {n}",
+  "pmasse.refaire.rien": "Nothing more certain found. Nothing changed.",
   "pmasse.dest.libelleUn": "What to do with this item",
   "pmasse.bilan.crees": "{n} created, to queue again"
 };

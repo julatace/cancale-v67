@@ -30,7 +30,7 @@ export function EntreeImportVinted({ analyse, onOuvrir, Icon, court = false }) {
   return (
     <button type="button" className={'eimp-entree' + (court ? ' is-court' : '')} data-ebay-import-entree={n} onClick={onOuvrir}
       aria-label={court ? tr('eimp.entree') + ' · ' + detail : undefined}>
-      <span className="eimp-entree-ic" aria-hidden="true">{Icon ? <Icon name="versBrouillon" size={20}/> : null}</span>
+      <span className="eimp-entree-ic" aria-hidden="true">{Icon ? <Icon name="save" size={20}/> : null}</span>
       <span className="eimp-entree-textes">
         <span className="eimp-entree-titre">{court ? <>{tr('etel.importer')} <span className="eimp-entree-court-n">{n}</span></> : tr('eimp.entree')}</span>
         {court ? null : <span className="eimp-entree-detail">{detail}</span>}
@@ -117,7 +117,7 @@ export function FeuilleImportVinted({ analyse, creer, onFermer, onVoirBrouillons
           {fini && bilan.faits.length ? (
             <Bouton variante="plein" icone={Icon ? <Icon name="check" size={18}/> : null} onClick={onVoirBrouillons} attrs={{ 'data-ebay-import-voir': '' }}>{tr('eimp.voir')}</Bouton>
           ) : liste.length ? (
-            <Bouton variante="plein" icone={Icon ? <Icon name="versBrouillon" size={18}/> : null} onClick={lancer} indisponible={!nCoches || enCours}
+            <Bouton variante="plein" icone={Icon ? <Icon name="save" size={18}/> : null} onClick={lancer} indisponible={!nCoches || enCours}
               raison={!nCoches ? tr('eimp.coche') : ''} attrs={{ 'data-ebay-import-creer': Math.min(nCoches, IMPORT_MAX_LOT) }}>
               {nCoches ? tr('eimp.creer', { n: Math.min(nCoches, IMPORT_MAX_LOT) }) : tr('eimp.creer.aucun')}
             </Bouton>

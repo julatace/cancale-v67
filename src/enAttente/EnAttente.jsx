@@ -44,7 +44,7 @@ import { LimiteIa } from '../abonnement/IaHorsOffre.jsx';
 import SourcesPhotos from './SourcesPhotos.jsx';
 import { NePlusDemander, ConfirmerPrix } from './QuestionPrix.jsx';   // (23 déc., article-pilote) ; (24 déc., ia-prix-propose) « Publier à ce prix ? »
 import { validerPrixIA, confirmationPrix, publicationPermise } from '../publier/prixIA.js';   // (24 déc.) le prix choisi par l'IA, confirmé avant de publier
-import { Galerie, BarreRobot } from './Remplissage.jsx';
+import { Galerie, PhotosPerdues, BarreRobot } from './Remplissage.jsx';
 import { FermeAuRetourUi } from '../ui/retour.jsx';
 import { IaClair } from '../ia/IaClair.jsx';   // (27 déc.) ce que l'IA fait, dit partout pareil
 import { fileRobot, prochainChamp, rythme } from './robotRemplit.js';
@@ -595,7 +595,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const arreterRobot = () => { const R = refRb.current; R.id += 1; R.file = []; R.faits = new Set(); R.touches = new Set(); R.refaire = new Set(); R.ecrits = []; R.pause = false; R.pauseSur = '';
     const f = R.fin; R.fin = null; if (f) f('annule'); refProps.current = {}; setRb(RB0); };
   const reinit = () => { refBid.current = ''; refPrixOui.current = null; refPrixIA.current = null; setConfPrix(false); setPrixOuvert(false); refPrixSeul.current = false; setNePlus(false); setDetour({ on: false, encours: false, rates: 0 }); libererApercus(); arreterRobot(); setReprise(false); refExistant.current = null; setExistant(null); refConnues.current = []; refEtiqAttend.current = false; refFile.current = []; setPhotos([]); setV({ titre: '', marque: '', modele: '', categorie: '', catalogId: '', taille: '', etat: '', couleur: '', couleur2: '', matiere: '', description: '', prix: '', colis: '', sites: {} }); setEtape('photos'); setLoin('photos'); setPerdues(0); setMarques({}); refAn.current += 1; setAn(AN0); setRaison(''); setOu({ site: '', compte: '' }); setFait(null); setSortie('');
-    setPhase('photos'); setEtapes(null); setAttendMarque(false); refCree.current = null; const r = refReponse.current; refReponse.current = null; if (r) r('ferme'); };
+    setPerdues(0); setPhase('photos'); setEtapes(null); setAttendMarque(false); refCree.current = null; const r = refReponse.current; refReponse.current = null; if (r) r('ferme'); };
   // `vider` : un NOUVEL article — le brouillon rangé est effacé ; `reinit` (la feuille se ferme) le garde.
   const vider = () => { reinit(); if (global) effacerBrouillon(); };
   React.useEffect(() => { if (!ouverte) { reinit(); setCam(false); } }, [ouverte]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -609,6 +609,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // repris à l'ouverture de « Nouvel article » (sans nouvelles photos) — les photos, les champs, SES saisies, la file du robot.
   const refEtat = React.useRef({}); refEtat.current = { etatArt, etape, loin, marques, an, ou, auto };
   const refPhotosGardees = React.useRef('');
+  // (27 déc.) Les photos du brouillon que l'appareil n'a plus (ou qui ne se lisent pas) : dites, avec « Remettre les photos », jamais un carré muet.
   const restaurer = async () => {
     const b = lireBrouillon(); if (!brouillonUtile(b)) return false;
     refRestaure.current = true;
@@ -1376,8 +1377,11 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // Le mot « IA » seulement à l'ordinateur (jamais sur un téléphone, décision du 21 déc.).
   const motIA = an.mode === 'ia' && !estIOS() && !(typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches) ? 'ia' : 'regles';
   const rbEtat = rb.etat === 'pause' ? 'pause' : an.etat === 'encours' && rb.etat !== 'ecrit' ? 'regarde' : rb.etat === 'ecrit' ? 'ecrit' : an.etat === 'fini' ? 'fini' : 'attente';
+  const illisibles = photos.filter((p) => p.etat === 'erreur' && !p.img);
+  const nPerdues = perdues + illisibles.length;
+  const remettre = (l) => { for (const p of illisibles) retirer(p.cle); setPerdues(0); if (illisibles.length) refPhotos.current = refPhotos.current.filter((p) => !illisibles.some((x) => x.cle === p.cle)); ajouter(l); if (etape === 'details') lancerAnalyse(); };   // les photos revenues sont lues : ce que le robot n'avait pas pu remplir l'est, SA saisie ne bouge pas
   const phrase = etape === 'photos' ? (total ? tr('na.phrase.photosPretes') : tr('na.phrase.photos'))
-    : etape === 'details' ? (rbEtat === 'pause' ? tr('na.phrase.detailsPause') : rbEtat === 'regarde' || rbEtat === 'ecrit' ? tr('na.phrase.detailsLecture') : an.bilan && an.bilan.verifier ? tr('na.phrase.detailsVerifier') : tr('na.phrase.details'))
+    : etape === 'details' ? (rbEtat === 'pause' ? tr('na.phrase.detailsPause') : rbEtat === 'regarde' || rbEtat === 'ecrit' ? tr('na.phrase.detailsLecture') : an.bilan && an.bilan.verifier ? tr(an.bilan.verifier === 1 ? 'na.phrase.verifier1' : 'na.phrase.verifierN', { n: an.bilan.verifier }) : tr('na.phrase.details'))
       : etape === 'prix' ? tr('na.phrase.prix') : tr('na.phrase.ou');
   // (27 déc.) « Recommencer » efface TOUT (photos comprises) : une confirmation, puis l'étape 1 vide.
   const recommencer = async () => {
@@ -1407,11 +1411,12 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     <>
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-global': global ? '1' : undefined, 'data-na-etape-courante': etape }}
       pied={boutonSuite}>
+      <div className={'na-deux' + (total || String(v.titre || '').trim() ? ' a-apercu' : '')}>
       <div ref={refDefile} className="na-flux" data-na-flux="">
       <Etapes etape={etape} phrase={phrase} onRetour={retour} onAller={allerA} loin={loin}/>
       {/* (27 déc., vers-ebay) Le geste « retour » du téléphone recule d'UNE étape (la feuille ne se ferme qu'à l'étape 1). */}
       {ouverte && retour ? <FermeAuRetourUi fermer={retour}/> : null}
-      {reprise ? <p className="na-reprise" data-na-reprise="" data-na-perdues={perdues || undefined}><span>{perdues ? tr('na.rb.perdues', { n: perdues }) : tr('na.rb.repris')}</span><button type="button" onClick={recommencer} data-na-recommencer="">{tr('na.rb.recommencer')}</button></p> : null}
+      {reprise ? <p className="na-reprise" data-na-reprise="" data-na-perdues={perdues || undefined}><span>{perdues ? tr('na.rb.perdues', { n: perdues }) : tr('na.rb.repris')}</span><button type="button" className="na-refaire-tout" onClick={recommencer} data-na-recommencer=""><Glyphe nom="restore" taille={16}/>{tr('na.rb.recommencer')}</button></p> : null}
       {etape === 'photos' ? (<>
         <Groupe titre={tr('ea.photos')} pied={total > 1 ? tr('ea.grille.pied') : ''} attrs={{ 'data-ea-photos': String(nPrets), 'data-ea-photos-total': String(total) }}>
           {total ? <GrillePhotos photos={detour.on ? photos.map((p) => (p.detoure ? { ...p, img: p.detoure, apercu: p.detoure } : p)) : photos} onDeplacer={deplacer} onRetirer={retirer} onCouverture={couverture} onReessayer={reessayer}/> : null}
@@ -1446,10 +1451,10 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         {global ? <button type="button" className="na-plusieurs" onClick={() => versVrac()} data-na-vrac={total > SEUIL_VRAC ? 'propose' : ''}>{total > SEUIL_VRAC ? tr('na.vrac.propose', { n: total }) : tr('na.rb.plusieurs')}</button> : null}
       </>) : null}
       {etape === 'details' ? (<>
-        {total ? <Galerie photos={photos.filter((p) => p.img || p.apercu).map((p) => ({ cle: p.cle, src: srcPhoto(p) }))} lecture={rbEtat === 'regarde'} filigrane={!!marquer && filigraneIci().ok}
+        {nPerdues ? <PhotosPerdues n={nPerdues} onRemettre={remettre} onSans={() => { for (const p of illisibles) retirer(p.cle); setPerdues(0); }}/> : null}
+        {total > illisibles.length ? <Galerie photos={photos.filter((p) => (p.img || p.apercu) && !illisibles.includes(p)).map((p) => ({ cle: p.cle, src: srcPhoto(p) }))} lecture={rbEtat === 'regarde'} filigrane={!!marquer && filigraneIci().ok}
           nom={an.etat === 'encours' ? '' : [v.marque, v.modele].map((x) => String(x || '').trim()).filter(Boolean).join(' ')} mode={motIA} onPrincipale={couverture}/>
-          : <p className="na-annonce" data-na-annonce="sans-photo"><Glyphe nom="info" taille={14}/><span>{tr('na.an.sansPhoto')}</span></p>}
-        {detourRangee}
+          : nPerdues ? null : <p className="na-annonce" data-na-annonce="sans-photo"><Glyphe nom="info" taille={14}/><span>{tr('na.an.sansPhoto')}</span></p>}
         {an.etat !== 'avant' ? <BarreRobot etat={rbEtat} mode={motIA} champ={rb.cle || rb.pauseSur} fait={rb.fait} total={rb.total} verifier={an.bilan ? an.bilan.verifier : 0} bilan={an.bilan}/> : null}
         {an.etat !== 'avant' && motIA === 'ia' ? <IaClair lieu="annonce"/> : null}
         {rbEtat === 'regarde' && an.progres && an.progres.k ? <p className="na-analyse-dit" role="status" data-na-ia-prog={an.progres.k}>{tr('na.ia.prog.' + an.progres.k, { c: an.progres.c || '…' })}</p> : null}
@@ -1459,6 +1464,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         {rbEtat === 'fini' && etatIA.mode !== 'toujours' ? <CarteDefauts defauts={auto.defauts} photos={photos.map((p) => p.apercu || p.img)} onDecider={deciderUnDefaut} incoherence={incoherenceEtat(v.etat, auto.defauts, '')}/> : null}
         {compl ? <CompleterIA etat={compl.etat} manquants={compl.manquants} onCompleter={completerIA}/> : null}
         <ChampsDetails M={M} v={v} poser={poserChamp} poserPlusieurs={poserPlusieurs} marques={marques} vu={vu} actif={ouverte} marqueAConfirmer={marqueAC} rb={an.etat === 'avant' ? null : rbChamps} ordre="robot"/>
+        {detourRangee}
         {an.etat === 'fini' && motIA !== 'ia' ? <Pourquoi attrs={{ 'data-na-pourquoi-ia': motIA }}>{tr(motIA === 'ia' ? 'av.pourquoi' : 'av.pourquoiSans')}</Pourquoi> : null}
       </>) : null}
       {etape === 'prix' ? <>{qPrix ? null : <PrixPropose p={prixProp} tape={!!String(v.prix || '').trim()} onPrendre={(x) => { poserChamp('prix', String(x)); setMarques((o) => ({ ...o, prix: 'sur' })); }}/>}<ChampsPrix sansPrix={qPrix && !prixOuvert} v={v} poser={poserChamp} marques={marques} vu={vu} propose={null}/></> : null}
@@ -1485,6 +1491,16 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         <SuggestionChrome M={M}/>
       </>) : null}
       {raison ? <p className="ea-raison" role="status" data-ton="ambre">{raison}</p> : null}
+      </div>
+      {/* (27 déc., Julien : « ça doit être une dinguerie ») À L'ORDINATEUR, l'annonce telle que l'acheteur la verra, vivante, et ce qui manque
+          (un toucher mène à l'étape). Au téléphone, l'écran garde ses étapes : cette colonne n'y est pas affichée. */}
+      {total || String(v.titre || '').trim() ? <aside className="na-cote" data-na-apercu="" aria-label={tr('na.apercu')}>
+        <div className="na-cote-carte"><p className="na-cote-tete">{tr('na.apercu')}</p>
+          <Apercu photo={(() => { const p = photos.find((x) => !illisibles.includes(x) && (x.img || x.apercu)); return p ? srcPhoto(p) : ''; })()} titre={v.titre || ''} prix={v.prix || null} marque={v.marque || ''} taille={v.taille || ''} description={v.description || ''}/></div>
+        <div className="na-cote-carte"><p className="na-cote-tete">{tr('na.reste')}</p>
+          {manqueOu.length ? <ul className="na-reste" data-na-reste={manqueOu.join(',')}>{manqueOu.map((k) => <li key={k}><button type="button" onClick={() => allerA(etapeDe(k))} data-na-reste-champ={k}><span>{tr('atvp.champ.' + k)}</span><Glyphe nom="chevron" taille={14}/></button></li>)}</ul>
+            : <p className="na-reste-fini"><Glyphe nom="check" taille={16}/><span>{tr('na.resteFini')}</span></p>}</div>
+      </aside> : null}
       </div>
     </Feuille>
     {/* (24 déc., ia-prix-propose) « Prix : 68 € — Publier à ce prix ? » : juste avant de publier, sur SON « Créer ». */}
