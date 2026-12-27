@@ -18,8 +18,8 @@ import { cx, mouvementReduit } from '../outils.js';
 import { departPermis, sensGeste, xVisuel, baseReprise, relache } from '../balayage.js';   // (22 déc., finitions) la même règle que les rangées natives
 import { MarqueNouveau } from '../../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : une annonce lue pas encore vue
 // (20 déc., repub-reconnu-20dec — src/filigraneAttente.js) Ce que la numérotation tient, dit sur la rangée (jamais muette).
-const texteFiligrane = (f) => (!f ? '' : f.etat === 'ancienne' ? tr('egalite.filigraneAncienne', { n: f.numero }) : f.etat === 'reconnu' ? tr('egalite.filigraneReconnu', { n: f.numero }) : tr('egalite.filigranePasLu'));
-const MotFiligrane = ({ f }) => (f ? <span className="n-ar-v4-lieu" data-ar-filigrane={f.etat} data-ar-filigrane-n={f.numero || undefined}>{texteFiligrane(f)}</span> : null);
+const texteFiligrane = (f) => (!f || f.etat === 'lecture' ? '' : f.etat === 'ancienne' ? tr('egalite.filigraneAncienne', { n: f.numero }) : f.etat === 'reconnu' ? tr('egalite.filigraneReconnu', { n: f.numero }) : tr('egalite.filigranePasLu'));
+const MotFiligrane = ({ f }) => (texteFiligrane(f) ? <span className="n-ar-v4-lieu" data-ar-filigrane={f.etat} data-ar-filigrane-n={f.numero || undefined}>{texteFiligrane(f)}</span> : null);
 // (20 déc.) Le N° pas encore posé (`numPasSu`, 20 s au plus) : la ligne d'infos reste invisible en tenant sa place (cases-fixes :
 // une place « 00 » visible à côté du logo poussait le logo et l'âge quand « 127 » arrivait). Une annonce que la numérotation
 // TIENT (filigrane) n'a jamais `numPasSu` : elle dit son état, elle n'est pas muette.
@@ -108,8 +108,10 @@ export const idCarteAnnonce = (a) => { const v = a && Array.isArray(a.annonces) 
 // En sélection (Actions) ou sans action : affiché seulement. Aucune invitation à « écrire » le N° (11 déc.) : un emplacement, pas un rappel.
 export function EmplacementN({ a, selection = null, onNumero = null, enSaisie, onSaisie }) {
   const vide = !a.numero;
+  // (27 déc.) Pas de N° et rien en attente : rien d'écrit (« N° — » n'apprenait rien et serrait le titre). Le poser reste dans la fiche.
+  if (vide && !a.filigrane && !enSaisie) return null;
   const corps = a.numero ? (a.doublon || selection ? <Plaque numero={a.numero} doublon={!!a.doublon}/> : <span className="n-v3-n n-ar-etiq" data-inv-n={a.numero}>{a.numero}</span>)
-    : <span className="n-v3-n n-ar-etiq n-ar-etiq-vide" data-ar-num-vide="" aria-hidden="true">{tr('natif.plaque.prefixe')} —</span>;
+    : <span className="n-v3-n n-ar-etiq n-ar-etiq-vide" data-ar-num-vide="" {...(a.filigrane ? { 'data-ar-num-attend': a.filigrane.etat, title: tr('natif.plaque.compare') } : {})} aria-hidden={a.filigrane ? undefined : 'true'}>{a.filigrane ? tr('natif.plaque.bientot') : <>{tr('natif.plaque.prefixe')} —</>}</span>;
   if (!onNumero || typeof onNumero !== 'object' || selection) return vide && selection ? null : corps;
   return <NumeroEnPlace a={a} action={onNumero} repos={corps} variante="rangee" enSaisie={enSaisie} onSaisie={onSaisie}/>;
 }

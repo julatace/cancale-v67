@@ -135,7 +135,7 @@ async function jugerOffre(fEsp, fOffre) {
 }
 function jugerMenu(app, montee, offres) {
   const r = []; const dit = (c, m, d) => r.push({ c: !!c, m, d });
-  dit(/const sitesN1 = sitesBarreOffre\(\{ prouves: sitesN1Prouves, offre: sitesDeLOffreIci\(aboBarre\), ouverts: plateformesOuvertesIci\(\) \}\);/.test(app), 'R7 la coque : la barre = les sites de SON offre (`sitesBarreOffre`)');
+  dit(/const sitesN1 = sitesBarreOffre\(\{ prouves: sitesN1Prouves, offre: sitesDeLOffreIci\(aboBarre\), ouverts: plateformesOuvertesIci\(\), proprietaire: proprioBarre === true \}\);/.test(app), 'R7 la coque : la barre = les sites de SON offre (`sitesBarreOffre`)');
   dit(/const autresSites = sitesAutres\(\{ offre: sitesDeLOffreIci\(\), ouverts: plateformesOuvertesIci\(\) \}\);/.test(app) && /className="vrm-site-floute"/.test(app), 'R7 le Menu : les autres sites en tuiles au logo flouté');
   dit(/onChoisir: bientot \? \(\) => \{ revenirSurOnglet\(\); setTab\(cible\); \} : \(\) => ouvrirMonteeSite\(id\),/.test(app), 'R7 hors offre ⇒ la feuille de montée ; fermé ⇒ l’écran Bientôt');
   dit(/!horsOffre\.has\(id\)\)\.map\(/.test(app) && /horsBarreNiveau1\(idsN1, contexteOnglets\(\)\.sites\)\.filter\(\(id\) => !horsOffre\.has\(id\)\)/.test(app), 'R7 un site hors offre n’est jamais une tuile normale (groupe « Sites », « Autres écrans »)');

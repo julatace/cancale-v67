@@ -9,8 +9,8 @@
 // Rien ici n'écrit ni n'envoie : l'envoi passe par le chemin existant (porte `peutAgir`, l'extension, ses plafonds).
 import { raDecider, raFaits, raReglage, raPlancher, raConsigne, raPrompt, raTexteIA, raFiltre, raModele, raPromptMontant, raMontantIA,
   RAC_SCHEMA_REPONSE, RAC_SCHEMA_MONTANT, raLireMontant } from './reponseAcheteur.js';
-import { etatModele, ouvrirSession, demanderJSON, fermerSession, choisirMoteur } from './iaNavigateur.js';
-import { apiEnLigne, etatEnLigne, identiteArticle } from './iaEnLigne.js';
+import { etatModele, ouvrirSession, demanderJSON, fermerSession, choisirMoteur, marquerSession } from './iaNavigateur.js';
+import { apiEnLigne, etatEnLigne, identiteArticle, nouvelleGeneration } from './iaEnLigne.js';
 import { etatIaEnLigne } from './iaNavigateur.js';
 import { construireContexte, iacManques } from './iaContexte.js';
 import { iamPrompt, iamReglesConfirmees } from './iaMemoire.js';
@@ -32,18 +32,18 @@ export const objetIA = (r) => (r && typeof r === 'object' && typeof r.ok === 'bo
 // (s'il l'a). Une Chrome « à télécharger » ne compte pas : jamais un téléchargement sans SON toucher. Les deux sorties passent
 // par les MÊMES contrôles (raTexteIA, raFiltre, montant de la règle). `iaEnLigne` : { actif, entetes, fetcher } (bancs : faux).
 const lireJson = (t) => { const x = String(t == null ? '' : t), a = x.indexOf('{'), b = x.lastIndexOf('}'); if (a < 0 || b <= a) return null; try { const o = JSON.parse(x.slice(a, b + 1)); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch (_) { return null; } };
-async function tourEnLigne(iaEnLigne, systeme, texte, schema, article) {
+async function tourEnLigne(iaEnLigne, systeme, texte, schema, article, generation = null) {
   let s = null;
   try {
     // La CONSIGNE est celle du serveur (sorte « reponse ») : la nôtre (profil, ton, langue) part comme MÉMOIRE du vendeur, le
     // texte (faits, fil, action fixée par la règle) comme données ; l'article = la conversation (`conv:<id>`, vérifiée chez lui).
-    const api = apiEnLigne({ sorte: 'reponse', article: identiteArticle({ conversation: article }), memoire: systeme, fetcher: iaEnLigne.fetcher, entetes: iaEnLigne.entetes });
+    const api = apiEnLigne({ sorte: 'reponse', article: identiteArticle({ conversation: article }), memoire: systeme, fetcher: iaEnLigne.fetcher, entetes: iaEnLigne.entetes, generation });
     s = await api.create();
     return lireJson(await s.prompt(texte, { responseConstraint: schema }));
   } catch (_) { return null; }
   finally { try { if (s) s.destroy(); } catch (_) {} }
 }
-async function demanderIA(ia, systeme, texte, schema, langue, iaEnLigne = null, article = '') {
+async function demanderIA(ia, systeme, texte, schema, langue, iaEnLigne = null, article = '', generation = null) {
   const I = ia || { etatModele, ouvrirSession, demanderJSON, fermerSession };
   let etat = 'absente'; try { etat = await I.etatModele({ langue }); } catch (_) {}
   const enLigne = !!(iaEnLigne && iaEnLigne.actif === true);
@@ -51,12 +51,12 @@ async function demanderIA(ia, systeme, texte, schema, langue, iaEnLigne = null, 
   if (moteur === 'chrome') {
     let s = null, objet = null;
     // demanderJSON (src/iaNavigateur.js) rend { ok, objet } : l'objet seul ; un refus (« panne », « forme ») = null, jamais l'enveloppe.
-    try { s = await I.ouvrirSession({ systeme, langue }); if (s) objet = objetIA(await I.demanderJSON(s, texte, schema)); }
+    try { s = marquerSession(await I.ouvrirSession({ systeme, langue }), { sorte: 'reponse', article: identiteArticle({ conversation: article }) }); if (s) objet = objetIA(await I.demanderJSON(s, texte, schema)); }
     catch (_) { objet = null; }
     finally { try { I.fermerSession(s); } catch (_) {} }
     if (objet || !enLigne) return { etat, objet, moteur: objet ? 'chrome' : null };
   }
-  if (enLigne) { const objet = await tourEnLigne(iaEnLigne, systeme, texte, schema, article); return { etat, objet, moteur: objet ? 'en-ligne' : null }; }
+  if (enLigne) { const objet = await tourEnLigne(iaEnLigne, systeme, texte, schema, article, generation); return { etat, objet, moteur: objet ? 'en-ligne' : null }; }
   return { etat, objet: null, moteur: null };
 }
 // L'IA en ligne de CET abonné (lue une fois par écran) : { actif, entetes } ; pas su ⇒ inactive (les règles, jamais un faux « oui »).
@@ -93,9 +93,10 @@ export async function proposerReponse(o) {
   ctx.manques = iacManques(rrQuestionEnAttente(Array.isArray(c.messages) ? c.messages.filter((m) => m && String(m.texte || '').trim()) : []), construireContexte(base));
   let plan = raDecider(ctx);
   let iaEtat = null;
+  const generation = nouvelleGeneration();   // (27 déc.) UNE réponse proposée = UNE génération (un crédit), montant relu compris
   // Un montant écrit par l'acheteur : l'IA le relit ; retenu seulement si elle lit LE MÊME (sinon : aucun montant retenu).
   if (plan.geste === 'negocier' && plan.question && raLireMontant(plan.question).montantC) {
-    const r = await demanderIA(c.ia, 'You read an amount in a message. Answer in JSON.', raPromptMontant(plan.question), RAC_SCHEMA_MONTANT, plan.langue, c.iaEnLigne, c.conv);
+    const r = await demanderIA(c.ia, 'You read an amount in a message. Answer in JSON.', raPromptMontant(plan.question), RAC_SCHEMA_MONTANT, plan.langue, c.iaEnLigne, c.conv, generation);
     iaEtat = r.etat;
     plan = raDecider(Object.assign({}, ctx, { montantIaC: raMontantIA(r.objet) }));
   }
@@ -107,7 +108,7 @@ export async function proposerReponse(o) {
   if (plan.geste !== 'repondre' && plan.geste !== 'negocier') return { plan, texte: null, source: null, raison: plan.raison, iaEtat };
   const mem = c.memoire && c.owner ? iamPrompt(c.memoire, { type: plan.type, langue: plan.langue, question: plan.question }, c.owner, Date.now()) : '';
   const cx = construireContexte(Object.assign({}, base, { memoire: mem }));
-  const r = await demanderIA(c.ia, raConsigne(R.profil, plan.langue), raPrompt({ plan, faits, messages: c.messages, pseudo: c.pseudo, profil: R.profil, deja: c.deja, contexteTexte: cx.texte }), RAC_SCHEMA_REPONSE, plan.langue, c.iaEnLigne, c.conv);
+  const r = await demanderIA(c.ia, raConsigne(R.profil, plan.langue), raPrompt({ plan, faits, messages: c.messages, pseudo: c.pseudo, profil: R.profil, deja: c.deja, contexteTexte: cx.texte }), RAC_SCHEMA_REPONSE, plan.langue, c.iaEnLigne, c.conv, generation);
   iaEtat = r.etat;
   if (r.objet) {
     const t = raTexteIA(r.objet);

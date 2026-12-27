@@ -126,15 +126,16 @@ if (require.main === module) (async () => {
       {
         const { ctx, pg, erreurs } = await monter(nav, W, sombre, '/?tab=achats');
         await attendre(pg, () => !!document.querySelector('[data-av3]'), 60000);
+        // (27 déc., Julien : « un onglet pour les retours ») « À renvoyer » est DANS l'onglet Retours : on l'ouvre d'abord.
+        const vu = await choisirCase(pg, '[data-v3-achats="retours"]');
         await attendre(pg, () => document.querySelectorAll('[data-retour-achat]').length >= 2, 30000);
         await pg.waitForTimeout(1200);
         const ar = await pg.evaluate(() => [...document.querySelectorAll('[data-retour-achat]')].filter((x) => x.getClientRects().length).map((x) => ({ tx: x.getAttribute('data-retour-achat'), pdf: x.getAttribute('data-retour-pdf'), via: x.getAttribute('data-retour-via'),
           imprimer: !!x.querySelector('button') && /imprimer/i.test(x.textContent || ''), outil: /ouvrir dans kops/i.test(x.textContent || '') })));
         const k1 = ar.find((x) => x.tx === R1.tx), k2 = ar.find((x) => x.tx === R2.tx);
-        dit(k1 && k1.imprimer && k2 && k2.outil && !k2.imprimer, `A1 « À renvoyer » (en tête d'Achats) : le retour Kops au PDF rangé ⇒ « Imprimer », sans PDF ⇒ « Ouvrir dans Kops » (${JSON.stringify(ar.map((x) => x.tx))})`, ar);
+        dit(k1 && k1.imprimer && k2 && k2.outil && !k2.imprimer, `A1 « À renvoyer » (dans l'onglet Retours) : le retour Kops au PDF rangé ⇒ « Imprimer », sans PDF ⇒ « Ouvrir dans Kops » (${JSON.stringify(ar.map((x) => x.tx))})`, ar);
         await pg.evaluate(() => window.scrollTo(0, 0));
         await shot(pg, `achats-a-renvoyer-${nom}`);
-        const vu = await choisirCase(pg, '[data-v3-achats="retours"]');
         const g = vu && await attendre(pg, () => !!document.querySelector('[data-lsi="vinted:achat"][data-lsi-etat]'), 40000);
         await pg.waitForTimeout(1200);
         const r = g ? await pg.evaluate(releveLsi, 'vinted:achat') : null;
@@ -142,7 +143,7 @@ if (require.main === module) (async () => {
         dit(r && ids.includes('transaction:' + A3.tx), `A2 Achats · Retours : le côté litiges de Vinted, le litige d'achat (jamais montré avant), par SON n° (${ids.join(', ')})`, { vu, r });
         dit(r && !ids.includes('transaction:' + R1.tx) && !ids.includes('transaction:' + R2.tx), 'A2 les retours déjà « À renvoyer » ne sont pas redits (une place par retour)', ids);
         const nOnglet = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-v3-achats="retours"]')].find((x) => x.getClientRects().length); return e ? e.getAttribute('data-av-n') : null; });
-        const nTuiles = await pg.evaluate(() => [...document.querySelectorAll('[data-av3-liste="renvoyer"],[data-av3-liste="litiges"],[data-av3-liste="retours-autres"]')].filter((x) => x.getClientRects().length).reduce((t, x) => t + (Number(x.getAttribute('data-av-grille')) || 0), 0));
+        const nTuiles = await pg.evaluate(() => [...document.querySelectorAll('[data-av3-liste="renvoyer"],[data-av3-liste="litiges"],[data-av3-liste="retours-autres"]')].filter((x) => x.getClientRects().length).reduce((t, x) => t + (Number(x.getAttribute('data-av-grille')) || 0), 0) + [...document.querySelectorAll('[data-retour-achat]')].filter((x) => x.getClientRects().length).length);
         dit(nOnglet != null && r && Number(nOnglet) === r.lignes.length + nTuiles, `A2 l'onglet Retours dit ce qui est montré : ${nOnglet} = ${r && r.lignes.length} (côté litiges) + ${nTuiles} (rangées)`);
         await pg.evaluate(() => { const e = document.querySelector('[data-lsi="vinted:achat"]'); if (e) e.scrollIntoView({ block: 'start' }); window.scrollBy(0, -90); });
         await shot(pg, `achats-retours-${nom}`);

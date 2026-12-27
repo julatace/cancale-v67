@@ -44,7 +44,7 @@ export default {
   "rac.sujet.taille": "the size",
   "rac.sujet.etat": "the condition",
   "rac.sujet.photos": "photos",
-  "rac.src.ia": "suggested by VRM",
+  "rac.src.ia": "written by AI",
   "rac.src.modele": "template (no AI)",
   "rac.raison.lot": "a bundle, yours",
   "rac.raison.risque": "sensitive message, yours",

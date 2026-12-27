@@ -30,8 +30,9 @@ import { ecritureMini, ficheAvecSaisie } from '../publier/avantPublier.js';
 import PhotosAvantPublier from '../qualite/PhotosAvantPublier.jsx';   // (23 déc., ext-qualite) photos sombres, floues ou petites
 import { patchDelier } from '../relierAutreAchat.js';   // (1er déc.) « Relié » ⇒ délier (confirmé)
 import { useFileAussi } from './fileAussiApp.js';
+import { estPropose, parmiProposes } from '../plateformesOuvertesApp.js';   // (27 déc., Julien) seuls les sites proposés
 import { bleamDe } from '../reglagesAutoLigne.js';
-import { FA_SITES, faCle } from './fileAussi.js';
+import { FA_SITES, FA_SITES_AUSSI, faCle } from './fileAussi.js';
 import { resumePublication } from '../atelier/publier.js';   // (14 déc., publier-article) l'état d'une publication lancée, d'un mot
 import { partir, issueTache, NOM_SITE_VOYAGE } from '../natif/voyage.js';   // (3 déc., animations-voyage) l'article voyage vers le site, PROUVÉ seulement
 import { relierDeux } from '../natif/relier-anim.js';   // (3 déc., animations-voyage) deux articles qui se relient, après l'écriture
@@ -445,7 +446,7 @@ export function ChoixOu({ M, ou, onChange, actif = true, sauf = '', titre = '', 
   const options = [{ cle: '', site: '', compte: '', titre: tr('ea.ou.pasChoisi') },
     ...lesComptes.map((c) => ({ cle: 'v:' + c.uid, site: 'vinted', compte: c.uid, titre: tr('ea.ou.vinted', { nom: c.nom }) })),
     ...(lesComptes.length ? [] : [{ cle: 'vinted', site: 'vinted', compte: '', titre: 'Vinted' }]),
-    { cle: 'leboncoin', site: 'leboncoin', compte: '', titre: 'Leboncoin' }, { cle: 'vestiaire', site: 'vestiaire', compte: '', titre: 'Vestiaire Collective' }, { cle: 'ebay', site: 'ebay', compte: '', titre: 'eBay' }];
+    { cle: 'leboncoin', site: 'leboncoin', compte: '', titre: 'Leboncoin' }, { cle: 'vestiaire', site: 'vestiaire', compte: '', titre: 'Vestiaire Collective' }, { cle: 'ebay', site: 'ebay', compte: '', titre: 'eBay' }].filter((o) => !o.site || estPropose(o.site) || o.site === ou.site);   // un choix déjà fait reste lisible
   const cleOu = ou.compte ? 'v:' + ou.compte : ou.site;
   const lib = (options.find((o) => o.cle === cleOu) || options[0]).titre;
   return (
@@ -1612,7 +1613,7 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
         <Apercu photo={(couv != null ? couv : vignette) || ''} titre={f.titre || ''} prix={f.prix} marque={f.marque || ''} taille={f.taille || ''} description={descriptionAvecReference(String(f.description || ''), f.numero)}/>
       </Groupe>
       <Groupe titre={tr('ea.sites')} attrs={{ 'data-ea-sites': sites === undefined ? 'lecture' : '' }}>
-        {SITES_EA.map((s) => { const j = etats[s] !== 'en-ligne' ? tacheDe(s) : null; const x = j ? { v: tr('fa.c.' + (COURT_FA[j.etat] || 'arrete')), fort: j.etat === 'fait' } : etatSite(s); return <Rangee key={s} titre={NOM_SITE[s]} icone={<LogoSite site={s} taille={22} nom={NOM_SITE[s]}/>}
+        {parmiProposes(SITES_EA, (s) => etats[s] !== 'a-publier' || !!tacheDe(s)).map((s) => { const j = etats[s] !== 'en-ligne' ? tacheDe(s) : null; const x = j ? { v: tr('fa.c.' + (COURT_FA[j.etat] || 'arrete')), fort: j.etat === 'fait' } : etatSite(s); return <Rangee key={s} titre={NOM_SITE[s]} icone={<LogoSite site={s} taille={22} nom={NOM_SITE[s]}/>}
           valeur={x.v || null} valeurForte={!!x.fort} pastille={x.p ? <Pastille ton="ambre">{x.p}</Pastille> : null}
           attrs={{ 'data-ea-site': s, 'data-ea-site-etat': etats[s], 'data-ea-site-file': j ? j.etat : undefined }}/>; })}
       </Groupe>
@@ -1635,8 +1636,8 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
             onClick: async () => { if (!f.prix) return tr('ea.ebay.refus.prix'); setEbayConf(true); return ''; }, attrs: { 'data-ea-ebay': '' } },
           // (19 déc., ext. 5.722.0 `gesteappris`) « Publier sur Leboncoin » d'un toucher : la même feuille, Leboncoin seul choisi ;
           // l'extension publie par la file (gardes inchangées) et la feuille montre la progression pas à pas.
-          { cle: 'lbc', icone: <LogoSite site="leboncoin" taille={18} nom="Leboncoin"/>, libelle: tr('fa.publierSur', { site: 'Leboncoin' }), onClick: async () => { setAussi('leboncoin'); return ''; }, attrs: { 'data-ea-publier-lbc': f.numero } },
-          { cle: 'aussi', icone: <Glyphe nom="send" taille={18}/>, libelle: tr('fa.act'), onClick: async () => { setAussi(true); return ''; }, attrs: { 'data-ea-aussi': f.numero } },
+          !estPropose('leboncoin') ? null : { cle: 'lbc', icone: <LogoSite site="leboncoin" taille={18} nom="Leboncoin"/>, libelle: tr('fa.publierSur', { site: 'Leboncoin' }), onClick: async () => { setAussi('leboncoin'); return ''; }, attrs: { 'data-ea-publier-lbc': f.numero } },
+          !parmiProposes(FA_SITES_AUSSI, (s) => !!tacheDe(s)).length ? null : { cle: 'aussi', icone: <Glyphe nom="send" taille={18}/>, libelle: tr('fa.act'), onClick: async () => { setAussi(true); return ''; }, attrs: { 'data-ea-aussi': f.numero } },
           // (9 déc., atelier-publier) SA publication sur N sites lancée depuis l'atelier : le suivi se reprend ici (l'app fermée entre-temps).
           f.atelierPub && f.atelierPub.lance ? { cle: 'suivi', icone: <Glyphe nom="check" taille={18}/>, libelle: tr('atvp.suivre'),
             onClick: async () => { ouvrirPublier(f, 'publication'); return ''; }, attrs: { 'data-ea-atvp-suivi': f.numero } } : null,

@@ -167,7 +167,7 @@ const mots = (t) => String(t || '').replace(/[✓·:—]/g, ' ').trim().split(/\
   await essaie('A progression', async () => {
     const { ctx, pg } = await ouvrir(nav, ETATS.progres, { scheme: 'light' });
     const l0 = await lire(pg); await survoler(pg, l0.btn); const l = await lire(pg);
-    dit(l.progres && l.detail === 'replie', 'les dates de versement en cours de lecture restent VISIBLES (carte de progression), détail replié');
+    dit(!l.progres && l.detail === 'replie', 'les dates de versement qui restent ne se montrent plus (27 déc., Julien : « tu peux l\'enlever, c\'est pas obligatoire »), détail replié');
     await ctx.close();
   });
   await essaie('A Leboncoin', async () => {

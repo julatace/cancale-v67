@@ -42,9 +42,10 @@ const TIMEOUT_MS = Math.max(10, Number(process.env.AUDITS_TIMEOUT_S) || 900) * 1
 // Les audits les plus longs (mesurés le 6 nov., 4 à la fois : 2 à 4 min, une
 // base Postgres jetable pour plusieurs) : lancés EN PREMIER et répartis entre
 // les parts, pour qu'aucune part ne les porte tous.
-const LOURDS = ['audit-renum-b.cjs', 'audit-agent-sql.cjs', 'audit-rappel-urssaf.cjs', 'audit-vc-publier.cjs',
+// (27 déc.) Remesurés : trois des plus lourds tombaient dans la part 1 (5 700 s de travail contre 1 900 dans la 2) ⇒ 30 min dépassées, part annulée.
+const LOURDS = ['audit-numeros-filigrane.cjs', 'audit-couverture-lectures.cjs', 'audit-marque-cle-lue.cjs', 'audit-tables-typees-sql.cjs', 'audit-ext-contrat-messages.cjs', 'audit-coherence.cjs', 'audit-renum-b.cjs', 'audit-agent-sql.cjs', 'audit-rappel-urssaf.cjs', 'audit-vc-publier.cjs',
   'audit-bilan-semaine.cjs', 'audit-communaute-sql.cjs', 'audit-suivi-colis.cjs', 'audit-tdz.cjs',
-  'audit-accompagnement-sql.cjs', 'audit-equipe-sql.cjs', 'audit-confidentialite-sql.cjs', 'audit-garde-numeros-rapide.cjs', 'audit-filigrane-v3.cjs'];
+  'audit-accompagnement-sql.cjs', 'audit-equipe-sql.cjs', 'audit-confidentialite-sql.cjs', 'audit-garde-numeros-rapide.cjs', 'audit-filigrane-v3.cjs', 'audit-logique-ecrans.cjs', 'audit-charge-rappels.cjs', 'audit-controle-prod-quotidien.cjs'];
 const PART = (() => { const m = /^(\d+)\/(\d+)$/.exec(String(process.env.AUDITS_PART || '')); return m && +m[1] >= 1 && +m[1] <= +m[2] ? { k: +m[1], n: +m[2] } : null; })();
 const FILTRE = process.env.AUDITS_FILTRE ? new RegExp(process.env.AUDITS_FILTRE) : null;
 

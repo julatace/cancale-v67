@@ -13,6 +13,7 @@ import { createPortal } from 'react-dom';
 import { tr } from './i18n/index.js';
 import { AccAvant, AccApres, AccEchec } from './ui/Accompagne.jsx';   // (14 nov.) les quatre moments du geste
 import { useLangue } from './i18n/react.js';
+import { estPropose, parmiProposes } from './plateformesOuvertesApp.js';   // (27 déc., Julien) seuls les sites proposés
 import { LogoSite } from './SelecteurSites.jsx';
 import { SITES_PARTOUT, NOM_PARTOUT, TITRE_MAX_PARTOUT, PRIX_REGLABLE, MODES_PRIX, texteReglage, cleCase, etatAffiche, resumePartout, CHAMPS_PARTOUT, sousCategoriesLbc, AU_DEPOT, PROFIL } from './publierPartout.js';
 import './styles-annonces-outils.css';
@@ -25,14 +26,16 @@ import { Glyphe as GlypheNatif } from './natif/icones.jsx';
 const eur = (n) => (n == null ? '—' : `${(Math.round(n * 100) / 100).toFixed(Number.isInteger(n) ? 0 : 2).replace('.', ',')} €`);
 const ETAT_CLE = { envoi: 'partout.etat.envoi', attente: 'partout.etat.attente', publie: 'partout.etat.publie', 'publie-relu': 'partout.etat.relu', 'a-finir': 'partout.etat.aFinir', refuse: 'partout.etat.refuse', 'pas-envoye': 'partout.etat.pasEnvoye' };
 
-function ReglagePrix({ reglage, onReglage, bloque }) {
+// `presents` : les sites fermés où un de ces articles est DÉJÀ en ligne — leur écart de prix (lu par « Changer le prix ») reste réglable.
+function ReglagePrix({ reglage, onReglage, bloque, presents = [] }) {
+  const sites = parmiProposes(SITES_PARTOUT, (s) => PRIX_REGLABLE[s] && (presents.includes(s) || !!(reglage && reglage[s] && reglage[s].mode !== 'egal')));
   // Le mode CHOISI (« ± euros ») vit ici tant qu'aucun écart n'est tapé : la règle range un
   // écart nul comme « prix Vinted », et le champ disparaissait avant qu'il puisse taper.
   const [modes, setModes] = React.useState({});
   return (
     <section className="vrm-pp-reglage" data-pp-reglage="" aria-label={tr('partout.prix.titre')}>
-      <h3>{tr('partout.prix.titre')}</h3>
-      {SITES_PARTOUT.map((site) => {
+      <h3>{sites.length === 1 ? tr('partout.prix.surSite', { site: NOM_PARTOUT[sites[0]] }) : tr('partout.prix.titre')}</h3>
+      {sites.map((site) => {
         const r0 = (reglage && reglage[site]) || { mode: 'egal', valeur: 0 };
         const r = r0.mode === 'egal' && modes[site] && modes[site] !== 'egal' ? { mode: modes[site], valeur: 0 } : r0;
         if (!PRIX_REGLABLE[site]) {
@@ -101,7 +104,7 @@ function ReglageParams({ params, onParam, etatsLbc, bloque, ebayReglages = [] })
       {ouvert ? (
         <>
           <p className="vrm-pp-aide">{tr('partout.defaut.aide')}</p>
-          {['leboncoin', 'vestiaire'].map((site) => (
+          {parmiProposes(['leboncoin', 'vestiaire']).map((site) => (
             <div key={site} className="vrm-pp-defaut-site" data-pp-defaut-site={site}>
               <span className="vrm-pp-site-nom"><LogoSite site={site}/>{NOM_PARTOUT[site]}</span>
               {CHAMPS_PARTOUT[site].map((d) => (
@@ -240,8 +243,10 @@ function CaseSite({ l, x, coche, onCoche, resultat, vu, enCours, seul, saisie, o
 
 // lignes : sorties `lignePartout` (undefined = en cours de lecture · null = pas su).
 // coches / setCoches : tenus ici. onLancer({ coches, surEtat }) → Promise.
-export default function PublierPartout({ lignes, lecture = false, exclues = 0, reglage, onReglage, params = {}, onParam, onParamAnnonce, ebayReglages = [], saisies = {}, onSaisie, etatsLbc = [], vus = {}, onLancer, onFermer, onRelire, Photo, Retour, onRepondre, onChercherEbay }) {
+export default function PublierPartout({ lignes: toutes, lecture = false, exclues = 0, reglage, onReglage, params = {}, onParam, onParamAnnonce, ebayReglages = [], saisies = {}, onSaisie, etatsLbc = [], vus = {}, onLancer, onFermer, onRelire, Photo, Retour, onRepondre, onChercherEbay }) {
   useLangue();
+  // Une case par site PROPOSÉ ; un site fermé n'a la sienne que si l'article y est déjà (« Déjà en ligne », rien à cocher).
+  const lignes = React.useMemo(() => (Array.isArray(toutes) ? toutes.map((l) => ({ ...l, sites: l.sites.filter((x) => estPropose(x.site) || x.deja === true) })) : toutes), [toutes]);
   const [coches, setCoches] = React.useState(() => new Set());
   const [res, setRes] = React.useState({});
   const [enCours, setEnCours] = React.useState(false);
@@ -306,7 +311,7 @@ export default function PublierPartout({ lignes, lecture = false, exclues = 0, r
           : !liste.length ? <p className="vrm-ao-vide" data-pp-aucune="">{tr('partout.aucune')}</p>
           : (
           <>
-            <ReglagePrix reglage={reglage} onReglage={onReglage} bloque={enCours}/>
+            <ReglagePrix reglage={reglage} onReglage={onReglage} bloque={enCours} presents={[...new Set(liste.flatMap((l) => l.sites.filter((x) => x.deja === true).map((x) => x.site)))]}/>
             {onParam ? <ReglageParams params={params} onParam={onParam} etatsLbc={etatsLbc} bloque={enCours} ebayReglages={ebayReglages}/> : null}
             {lecture ? <p className="vrm-ao-vide" data-pp-lecture="">{tr('partout.lectureSites')}</p> : null}
             {liste.map((l) => (

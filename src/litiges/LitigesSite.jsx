@@ -29,9 +29,9 @@ export const phraseLimiteSite = (f) => (f && f.limite ? tr('lsi.lim.' + (f.limit
 const libCas = (f) => tr(`lsi.cas.${f.sens}.${f.cas}`);
 // Ce que la rangée dit sous le titre : le cas, puis l'étape (achat : « À déposer », vente : l'étape du retour), puis la date.
 function sousTitre(f) {
-  const etape = f.sens === 'achat' && f.cas === 'retour' ? tr('lit2.etape.' + f.etatRetour) : f.sens === 'vente' && f.retourARecevoir && f.retourARecevoir.etape ? f.retourARecevoir.etape : '';
+  const etape = f.sens === 'achat' && f.cas === 'retour' ? (f.etatRetour ? tr('lit2.etape.' + f.etatRetour) : '') : f.sens === 'vente' && f.retourARecevoir && f.retourARecevoir.etape ? f.retourARecevoir.etape : '';
   const conf = f.sens === 'vente' && f.reclamation && f.reclamation.aConfirmer ? tr('lsi.aConfirmer') : '';
-  return [libCas(f), etape, conf, f.cas === 'rembourse' ? '' : phraseLimiteSite(f)].filter(Boolean).join(' · ');
+  return [libCas(f), etape, conf, f.cas === 'rembourse' || !f.limite ? '' : phraseLimiteSite(f)].filter(Boolean).join(' · ');
 }
 
 // Les champs d'une feuille, CEUX DU CAS seulement, dans l'ordre du cas.

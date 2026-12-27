@@ -7,7 +7,7 @@ export default {
   "r22.g.doute": "Check the tracking no.",
   "r22.g.sms": "Link the text",
   "r22.jusquau": "Until {date}",
-  "r22.lieuPasLu": "place not read",
+  "r22.lieuPasLu": "Pickup point not read yet",
   "r22.pq.date": "Neither the e-mail nor the carrier gives a deadline. VRM never guesses it.",
   "r22.pq.commerce": "The address is read, not the shop name (e-mail, carrier, Vinted).",
   "r22.pq.ville": "The town of this point is written nowhere (e-mail, carrier, Vinted).",

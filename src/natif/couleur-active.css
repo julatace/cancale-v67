@@ -18,6 +18,12 @@
   html:root:root:root:root:root:root:root:root:root:root:root body :is(.n-segmente[data-v3-forme="pilules"] > .n-segmente-choix[aria-checked="true"], .stc-b .stc-puce[aria-checked="true"]) {
     background-color: var(--vrm-vif-fond) !important; background-image: radial-gradient(circle at 11px 50%, var(--vrm-vif) 0 3px, transparent 3.6px) !important; background-repeat: no-repeat !important;
     box-shadow: inset 0 0 0 1px var(--vrm-vif-trait) !important; }
+  /* (27 déc., audit) À l'ordinateur, les onglets soulignés de Ventes et les vues de Messages n'ont pas de marge à gauche : le point tombait SUR le mot
+     (« E●cours »). Le trait (ou le fond) dit déjà le choix. */
+  @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
+    html:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main .n-vt-segment .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix[aria-checked="true"] { background-color: transparent !important; background-image: none !important; box-shadow: inset 0 -2px 0 0 var(--vrm-vif) !important; }
+    html:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main .vg-ms-vues .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix[aria-checked="true"] { background-image: none !important; }
+  }
   /* Les cases d'Achats (le nom, puis le nombre dessous) : le point dans le coin, jamais posé sur le mot (capture du 26 déc.). */
   html:root:root:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce[aria-checked="true"] { background-image: none !important; position: relative !important; }
   html:root:root:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce[aria-checked="true"]::before {

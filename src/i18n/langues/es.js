@@ -61,6 +61,7 @@ import ecran_robot_ia from './es/robotIA.js';   // (22 déc., robot-ia) le robot
 import ecran_ext_pratique from './es/extPratique.js';   // (23 déc., ext. 5.775) l’extension pratique
 import reponses_ia from './es/reponsesIA.js';   // (22 déc.) répondre aux acheteurs   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
 import ia_en_ligne from './es/iaEnLigne.js';   // (23 déc.) libellés de l'IA en ligne, hors des textes de résultats
+import ia_journal from './es/iaJournal.js';   // (27 déc.)
 import ebay_publier_ia from './es/ebayPublierIa.js';   // (23 déc., ebay-publier-ia) l'IA aide à publier sur eBay
 import ecran_fete_vente from './es/feteVente.js';   // (21 déc., fête du robot)
 import ecran_sans_bordures from './es/sansBordures.js';   // (17 déc., sans-bordures-feuilles) le bloc des numéros périmés
@@ -227,6 +228,7 @@ import ecran_vcventes from './es/vcventes.js';   // (15 nov.) ventes Vestiaire :
 import ecran_transporteur_connu from './es/transporteurConnu.js';   // (15 nov.) « À expédier » : transporteur connu
 import ecran_vendre from './es/vendre.js';   // (15 nov., vendre plus) baisses conseillées, relance des favoris, loupe
 import ecran_ebayPublication from './es/ebayPublication.js';   // (30 nov.) eBay : publication complète, livraison gérée, retrait serveur
+import ecran_ebayFormulaire from './es/ebayFormulaire.js';   // (27 déc.) le formulaire « Vendre sur eBay »
 import ecran_ebayImport from './es/ebayImport.js';   // (9 déc.) eBay : importer de Vinted, première vente, Ma semaine
 import ecran_ebayTraduction24 from './es/ebayTraduction24.js';   // (24 déc., ebay-traduction) les anciens écrans eBay
 import ecran_ebayServeur from './es/ebayServeur.js';   // (24 déc., ebay-traduction) les échecs de la route eBay
@@ -250,6 +252,7 @@ import ecran_ebayImpayesFrais from './es/ebayImpayesFrais.js';   // (9 déc., eb
 import ecran_ebayPub from './es/ebayPub.js';
 import ecran_ebayComplet from './es/ebayComplet.js';   // (22 déc., lot ebay-complet) eBay → Stock et outils
 import ecran_ebayPublier from './es/ebayPublier.js';   // (11 déc., lot ebay-publier) livraison choisie, récapitulatif, à compléter   // (9 déc., lot ebay-instantane) la pub eBay rapporte-t-elle ?
+import ecran_ebayTelephone from './es/ebayTelephone.js';   // (27 déc.) les onglets eBay au téléphone
 import ecran_ebayToutVrm from './es/ebayToutVrm.js';   // (11 déc., ebay-tout-dans-vrm)   // (9 déc., ebay-impayes-frais)
 import ecran_serie_selection from './es/serieSelection.js';   // (16 nov.) la barre de sélection en série
 import ecran_scan_retrouver from './es/scanRetrouver.js';   // (15 nov.) Scanner pour retrouver un colis
@@ -409,6 +412,7 @@ import ecran_galerie from './es/galerie.js';   // (23 déc.) toutes les photos d
 import ecran_stockV4 from './es/stockV4.js';
 import ecran_ongletsRefaits from './es/ongletsRefaits.js';
 import ecran_stockSansVendus from './es/stockSansVendus.js';
+import ecran_meubleVu from './es/meubleVu.js';
 import ecran_parametresV4 from './es/parametresV4.js';   // (9 déc.) Paramètres et Menu au dessin v4
 import ecran_v4Argent from './es/v4Argent.js';
 import ecran_statsQuestions from './es/statsQuestions.js';
@@ -1279,6 +1283,7 @@ export default {
   "reglages.quoi-de-neuf.desc": "Las novedades de VRM que te afectan.",
   // ── publier partout (11 nov.)
   "partout.titre": "Publicar en todas partes",
+  "partout.titre@unSite": "Publicar en {seul}",
   "partout.fermer": "Cerrar",
   "partout.nAnnonces": {"one": "{n} anuncio", "other": "{n} anuncios"},
   "partout.source": "Todo parte de tu anuncio de Vinted: título, precio, fotos, talla, estado, descripción, N.º",
@@ -1291,6 +1296,7 @@ export default {
   "partout.demande.etat": "Estado para Leboncoin",
   "partout.demande.choisir": "Elegir…",
   "partout.prix.titre": "Precio en cada sitio",
+  "partout.prix.surSite": "Precio en {site}",
   "partout.prix.vestiaire": "El precio de Vinted (Vestiaire parte del anuncio de Vinted; otro precio se cambia en Vestiaire)",
   "partout.prix.mode": "Ajuste del precio en {site}",
   "partout.prix.valeur": "Diferencia de precio en {site}",
@@ -1322,10 +1328,14 @@ export default {
   "partout.etat.pasEnvoye": "No enviado",
   "partout.bilan": "{publies} publicado(s) · {aFinir} para terminar en el sitio · {refuses} rechazado(s)",
   "partout.garde": "Un sitio tras otro, por sus vías habituales: cuenta conectada en la pestaña, 50 acciones por hora, un anuncio a la vez. eBay: un borrador, publicado desde tus borradores; el comprador paga el envío.",
+  "partout.garde@unSite": "Un anuncio a la vez. {seul}: un borrador, publicado desde tus borradores; el comprador paga el envío.",
   "partout.enCours": "Enviando…",
   "partout.lancer": {"one": "Publicar · {n} casilla en {sites} sitio", "other": "Publicar · {n} casillas en {sites} sitio(s)"},
+  "partout.lancer@unSite": {"one": "Publicar {n} artículo en {seul}", "other": "Publicar {n} artículos en {seul}"},
   "partout.rienCoche": "Marca al menos un sitio",
+  "partout.rienCoche@unSite": "Marca al menos una casilla",
   "partout.entree": "Publicar en todas partes",
+  "partout.entree@unSite": "Publicar en {seul}",
   "partout.exclues": {"one": "{n} anuncio elegido no se puede proponer (ya no está en Vinted, o sin N.º).", "other": "{n} anuncios elegidos no se pueden proponer (ya no están en Vinted, o sin N.º)."},
   "partout.aussiSur": "también en {sites}",
   "partout.val.oui": "sí",
@@ -2769,6 +2779,7 @@ export default {
   ...ecran_ebayAnalyse,
   ...ecran_ebaystats,
   ...ecran_ebayPublication,
+  ...ecran_ebayFormulaire,
   ...ecran_ebaylecture,
   ...ecran_ebayauto,
   ...ecran_messageVenteSource,
@@ -2779,6 +2790,7 @@ export default {
   ...ecran_ebayMarketing,
   ...ecran_textes_audit_17dec,
   ...ecran_ebayImpayesFrais,
+  ...ecran_ebayTelephone,
   ...ecran_ebayToutVrm,
   ...ecran_ebayPub,
   ...ecran_ebayComplet,
@@ -2949,6 +2961,7 @@ export default {
   ...ecran_galerie,
   ...ecran_stockV4,
   ...ecran_stockSansVendus,
+  ...ecran_meubleVu,
   ...ecran_ongletsRefaits,
   ...ecran_parametresV4,
   ...ecran_v4Argent,
@@ -2976,7 +2989,7 @@ export default {
   ...ecran_automatismes_clairs,
   ...gardes_automatismes,
   ...reponses_ia,
-  ...ia_en_ligne,
+  ...ia_en_ligne, ...ia_journal,
   ...ebay_publier_ia,
   ...ecran_stats_achats,
   ...ecran_compta_estimation,
@@ -3031,7 +3044,7 @@ export default {
   ...ecran_stats_sites,
   ...gardes_automatismes,
   ...reponses_ia,
-  ...ia_en_ligne,
+  ...ia_en_ligne, ...ia_journal,
   ...ebay_publier_ia,
   ...ecran_vueEnsemble,
   ...ecran_adminStats,

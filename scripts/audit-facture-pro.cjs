@@ -232,7 +232,10 @@ const faireRes = () => { const r = { code: 0, corps: null }; r.status = (c) => {
   raz(); base.set(cle(A, 'vrm_pro_facture'), CFG); base.set(cle(B, 'vrm_pro_facture'), { ...CFG, nom: 'Autre Banc' });
   await appel(A, vente('23000000020')); const rb = await appel(B, venteB('23000000021'));
   dit(rb.corps.facture.numero === `FA-${annee}-0001`, 'N9 chaque vendeur a SA séquence (B commence à 0001)', rb.corps.facture.numero);
-  dit(requetes.every((q) => /owner=eq\./.test(q.url) || q.methode === 'POST'), 'N9 aucune requête sans filtre de vendeur', requetes.filter((q) => !/owner=eq\./.test(q.url)).map((q) => q.methode + q.url).slice(0, 2).join(' | '));
+  // (27 déc.) L'offre du vendeur est lue avant un numéro neuf (`planServeur`) : son accès créateur se filtre par `acces_compte` (LE vendeur aussi),
+  // et l'identité du propriétaire de l'installation est un réglage unique (cette lecture exacte, aucune autre).
+  const filtree = (q) => /owner=eq\./.test(q.url) || /[?&]acces_compte=eq\.[0-9a-f-]{36}(?:&|$)/.test(q.url) || q.url === '?cle=eq.proprietaire&select=valeur&limit=1' || q.methode === 'POST';
+  dit(requetes.every(filtree), 'N9 aucune requête sans filtre de vendeur', requetes.filter((q) => !filtree(q)).map((q) => q.methode + q.url).slice(0, 2).join(' | '));
 
   // ══ M : LES MENTIONS ══════════════════════════════════════════════════════
   raz(); base.set(cle(A, 'vrm_pro_facture'), { ...CFG, siret: '123', tva_regime: undefined, forme: 'SASU' });

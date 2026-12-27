@@ -195,6 +195,26 @@ async function prendreQuota(owner, action, maintenant, cle = null) {
   } catch (_) { return null; }
 }
 
+// (27 déc., audit serveur) RENDRE une place prise pour un geste qui n'a RIEN envoyé (annonce vendue, onglet absent, plafond…) : la place
+// de CETTE clé, une seule fois, jamais sous zéro (`vrm_quota_rendre`, migration 082, clé de service). Rend true (rendue) · false (rien à
+// rendre) · null (pas su, ou 082 pas appliquée ⇒ comme avant). Ne lève jamais ; fonction absente ⇒ plus demandée pendant 10 minutes.
+let _sansRendre = 0;
+export const oublierRendre = () => { _sansRendre = 0; };
+export async function rendreQuota(owners, action, cle) {
+  const S = service();
+  if (!S || !QUOTAS_GRATUIT[action] || !CLE_GESTE.test(String(cle || '')) || Date.now() < _sansRendre) return null;
+  let rendu = false;
+  for (const o of (Array.isArray(owners) ? owners : [owners]).filter((x) => UUID.test(String(x || '')))) {
+    try {
+      const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/rpc/vrm_quota_rendre`, { method: 'POST', headers: { ...sbCle(S), 'Content-Type': 'application/json' }, body: JSON.stringify({ p_owner: o, p_action: action, p_cle: String(cle) }) });
+      if (r.status === 404) { _sansRendre = Date.now() + 10 * 60000; return null; }
+      if (!r.ok) return null;
+      if ((await r.json()) === true) rendu = true;
+    } catch (_) { return null; }
+  }
+  return rendu;
+}
+
 // (21 déc., décision finale) LES COMPTES VINTED D'UNE OFFRE : Gratuit 1, Extension 5, Tout VRM sans limite
 // (`droitsDuPlan(plan).comptesVinted`). Les PREMIERS comptes Vinted que le serveur voit agir (ou capter) pour ce compte
 // VRM prennent les places, une fois pour toutes, dans l'ordre (table `comptes_offre`, migration 064, `vrm_compte_offre_prendre`,

@@ -12,9 +12,11 @@
 //   · rendre la liste ouverte / « Bientôt » à qui l'affiche (Mes sites, les sélecteurs, l'onglet d'un site fermé).
 // « Pas su » n'ouvre JAMAIS une plateforme à un client : sans réponse lue ni mémoire « propriétaire », Vinted seul.
 import React from 'react';
-import { PLATEFORMES_TOUTES_PO, plateformePO, plateformesOuvertes, plateformesBientot } from '../api/_lib/plateformes-ouvertes.js';
+import { PLATEFORMES_TOUTES_PO, plateformePO, plateformesOuvertes, plateformesBientot, sitesProposes, estPropose, parmiProposes, seulAutreSite } from '../api/_lib/plateformes-ouvertes.js';
 
 export { PLATEFORMES_TOUTES_PO, plateformePO };
+// (27 déc.) OUVERTE (il voit et gère) n'est pas PROPOSÉE (VRM offre d'y publier) : la seconde vaut pour tous, propriétaire compris.
+export { sitesProposes, estPropose, parmiProposes, seulAutreSite };
 
 const ETAT = { proprio: undefined, serveur: undefined, cleServeur: '', cleIci: () => '' };
 const ecoutes = new Set();

@@ -199,6 +199,7 @@ const mesurer = (pg, tx) => pg.evaluate(([TX, TXN0]) => {
       const { pg } = P;
       await essaie(nom, async () => {
         await pg.goto(`http://localhost:${PORT}/?tab=achats`, { waitUntil: 'domcontentloaded' });
+        await require('./_onglet-retours.cjs').ouvrirRetours(pg);
         await pg.waitForSelector(`[data-retours-achat] [data-retour-achat="${TXN}"][data-retour-etape="rembourse"]`, { timeout: 45000 }).catch(() => {});
         await pg.waitForSelector('[data-retours-a-verifier]', { timeout: 15000 }).catch(() => {});
         await pg.waitForTimeout(1500);

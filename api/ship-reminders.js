@@ -2666,7 +2666,9 @@ async function passageDuCron(req, res, moment, bailEtat) {
     if (tempsGerer < 5000) gerer = { fait: false, raison: 'temps' };
     else try {
       gerer = await passageGererEbay({ lire: fetchPaginated, lireDonnee: lireDonneeEbay, modifierDonnee: modifierDonneeEbay, accessToken: jetonEbayVendeur,
-        lireComptes: lireComptesEbay, comptesActifs, lireProjection: lireProjectionEbay, acces: accesVendeur, budgetMs: tempsGerer,
+        lireComptes: lireComptesEbay, comptesActifs, lireProjection: lireProjectionEbay, budgetMs: tempsGerer,
+        // (27 déc., audit serveur) l'accès ET l'offre, comme `passageAutomatismesEbay` : ces règles acceptent des retours et des annulations SEULES.
+        acces: async (o) => ((await accesVendeur(o)) === false ? false : moteurEbayOuvert(o, 'autoregler')),
         // (24 déc., ebay-lancement) le plancher des enchères remises à prix fixe, et « fait seul » (registre vrm_auto_dit) pour
         // les retours, annulations et enchères traités par SES règles.
         // (24 déc.) le train ext 18 est fusionné (gestes-auto-notif.js) : la notification « fait seul » est branchée.

@@ -6,6 +6,60 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ext-messages-recents': {
+    en: ['Extension: your latest messages first', 'Pickup codes, purchase receipts and true totals too.'],
+    es: ['Extensión: tus últimos mensajes primero', 'Códigos de recogida, recibos y totales reales también.'],
+    it: ['Estensione: prima i tuoi ultimi messaggi', 'Anche codici di ritiro, ricevute e totali reali.'],
+    de: ['Erweiterung: deine neuesten Nachrichten zuerst', 'Auch Abholcodes, Kaufbelege und echte Summen.'],
+  },
+  'achats-tous-onglets': {
+    en: ['Purchases: all, in delivery, to confirm, cancelled', 'In the app and in the extension.'],
+    es: ['Compras: todas, en camino, por confirmar, canceladas', 'En la aplicación y en la extensión.'],
+    it: ['Acquisti: tutti, in consegna, da confermare, annullati', 'Nell’app e nell’estensione.'],
+    de: ['Käufe: alle, unterwegs, zu bestätigen, storniert', 'In der App und in der Erweiterung.'],
+  },
+  'favoris-automatiques': {
+    en: ['Automatic favourites at the top', 'You see each message sent, and its text.'],
+    es: ['Favoritos automáticos arriba del todo', 'Ves cada mensaje enviado y su texto.'],
+    it: ['Preferiti automatici in cima alla pagina', 'Vedi ogni messaggio inviato e il suo testo.'],
+    de: ['Automatische Favoriten ganz oben', 'Du siehst jede gesendete Nachricht mit Text.'],
+  },
+  'ext-toutes-conversations': {
+    en: ['Extension: all your conversations', '100 at once, then “See more” to the end.'],
+    es: ['Extensión: todas tus conversaciones', '100 de golpe, y «Ver más» hasta el final.'],
+    it: ['Estensione: tutte le tue conversazioni', '100 subito, poi «Vedi altre» fino in fondo.'],
+    de: ['Erweiterung: alle deine Unterhaltungen', '100 auf einmal, dann „Mehr anzeigen“ bis zum Ende.'],
+  },
+  'ia-messages-extension': {
+    en: ['AI replies: turn it on, see it work', 'A switch in Messages, the time of its reply.'],
+    es: ['La IA responde: la enciendes y lo ves', 'Un interruptor en Mensajes, la hora de su respuesta.'],
+    it: ['L’IA risponde: la accendi e lo vedi', 'Un interruttore in Messaggi, l’ora della risposta.'],
+    de: ['Die KI antwortet: einschalten und sehen', 'Ein Schalter in Nachrichten, die Uhrzeit der Antwort.'],
+  },
+  'ia-journal': {
+    en: ['See everything the AI does', 'What it reads, what it writes, what is sent.'],
+    es: ['Ves todo lo que hace la IA', 'Lo que lee, lo que escribe, lo que envía.'],
+    it: ['Vedi tutto quello che fa l’IA', 'Cosa legge, cosa scrive, cosa parte.'],
+    de: ['Du siehst alles, was die KI tut', 'Was sie liest, schreibt und sendet.'],
+  },
+  'favoris-ia-claire': {
+    en: ['Favourites: see what the AI writes', 'An example before sending, nothing to write yourself.'],
+    es: ['Favoritos: ves lo que escribe la IA', 'Un ejemplo antes de enviar, nada que escribir.'],
+    it: ['Preferiti: vedi cosa scrive l’IA', 'Un esempio prima dell’invio, niente da scrivere.'],
+    de: ['Favoriten: du siehst, was die KI schreibt', 'Ein Beispiel vor dem Senden, nichts selbst schreiben.'],
+  },
+  'retours-extension': {
+    en: ['Extension: your return labels', 'Purchases, Returns: deadline and Print the label.'],
+    es: ['Extensión: tus etiquetas de devolución', 'Compras, Devoluciones: fecha límite e imprimir la etiqueta.'],
+    it: ['Estensione: le tue etichette di reso', 'Acquisti, Resi: scadenza e stampa dell’etichetta.'],
+    de: ['Erweiterung: deine Rücksendeetiketten', 'Käufe, Rücksendungen: Frist und Etikett drucken.'],
+  },
+  'retours-onglet': {
+    en: ['Purchases: a tab for returns', 'Labels to print, and a clearer map.'],
+    es: ['Compras: una pestaña para devoluciones', 'Etiquetas para imprimir y un mapa más claro.'],
+    it: ['Acquisti: una scheda per i resi', 'Etichette da stampare e una mappa più chiara.'],
+    de: ['Käufe: ein Tab für Rücksendungen', 'Etiketten zum Drucken und eine klarere Karte.'],
+  },
   'a-distance-999-app': {
     en: ['At €9.99, control from your phone', 'Reply, decide on an offer, repost, pause.'],
     es: ['A 9,99 €, controla desde tu teléfono', 'Responde, decide una oferta, vuelve a publicar, pausa.'],
@@ -347,6 +401,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['¿Precio bajado por error? Restáuralo', 'Bajo tu mínimo, ÷10 o con pérdida: un toque.'],
     it: ['Prezzo abbassato per errore? Ripristinalo', 'Sotto il minimo, ÷10 o in perdita: un tocco.'],
     de: ['Preis versehentlich gesenkt? Zurücksetzen', 'Unter Mindestpreis, ÷10 oder mit Verlust: ein Tipp.'],
+  },
+  'meuble-dessine': {
+    en: ['Stock: your unit is drawn', 'Shelves, empty slots, numbers; its rules right below.'],
+    es: ['Stock: tu mueble, dibujado', 'Baldas, casillas vacías, números; sus reglas debajo.'],
+    it: ['Stock: il tuo mobile è disegnato', 'Ripiani, caselle vuote, numeri; le regole subito sotto.'],
+    de: ['Lager: dein Möbel ist gezeichnet', 'Böden, leere Fächer, Nummern; seine Regeln direkt darunter.'],
   },
   'relier-fige': {
     en: ['Link: one tap, then the next', 'Purchase, listing, sale and profit. Kept forever.'],

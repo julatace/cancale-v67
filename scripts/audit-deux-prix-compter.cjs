@@ -15,7 +15,8 @@
 //  D. Ventes à deux prix ≤ 2 € : comptées au prix de l'ARTICLE (le plus bas), dans le CA déclaré
 //     (daté au versement) ET dans le vendu.
 //  T. Totaux exacts : ni le prix de la liste, ni l'écart ajouté.
-//  A. Écart > 2 €, liste sous l'article, transaction pas lue : toujours à part, NOMMÉES.
+//  A. Écart > 2 €, liste sous l'article : toujours à part, NOMMÉES. Transaction pas lue (27 déc., audit « chiffres ») : comptée au prix de la
+//     liste ET marquée « à vérifier » — l'attente d'avant (« à part ») codait la perte de tout le passé d'un compte devenu Pro.
 //  E. L'écart : par ligne (`ecartC`) et en somme (`ecartNonCompte`) = liste − article.
 //  F. La facture Pro de ces ventes : au prix de l'article (preuve « même montant » avec l'e-mail
 //     de vente, qui porte le prix de l'article — mesuré : 21/21 e-mails Pro = prix de l'article).
@@ -42,14 +43,15 @@ const BASE = [
   ['1009', PRO, '22.00', '20.0'],    // écart 2,00 (la borne : compté)
   ['1005', PRO, '33.00', '30.5'],    // écart 2,50 ⇒ à part
   ['1006', PRO, '25.00', '25.6'],    // liste SOUS l'article ⇒ à part
-  ['1007', PRO, '18.00', null],      // transaction pas lue ⇒ à part
+  ['1007', PRO, '18.00', null],      // transaction pas lue ⇒ comptée, à vérifier
   ['2001', PART, '35.00', null],
   ['2002', PART, '12.90', null],
 ];
 const UN_PRIX = { 1001: 4000, 1008: 6000, 2001: 3500, 2002: 1290 };
 const DEUX_PRIX = { 1002: 5000, 1003: 300, 1004: 2000, 1009: 2000 };
 const ECARTS = { 1002: 48, 1003: 47, 1004: 145, 1009: 200 };
-const A_PART = ['1005', '1006', '1007'];
+const A_PART = ['1005', '1006'];
+const A_VERIFIER = { 1007: 1800 };
 const somme = (o) => Object.values(o).reduce((t, x) => t + x, 0);
 
 async function controler(racine) {
@@ -85,9 +87,10 @@ async function controler(racine) {
   ok('D déclaré : daté au VERSEMENT (le mois du versement, §5)', Object.keys(DEUX_PRIX).every((tx) => lD.get(tx) && lD.get(tx).ym === '2026-10'));
   // T
   const totalD = d.lignes.reduce((t, l) => t + cents(l), 0);
-  const attendu = somme(UN_PRIX) + somme(DEUX_PRIX);
+  const attendu = somme(UN_PRIX) + somme(DEUX_PRIX) + somme(A_VERIFIER);
+  ok('V transaction pas lue : au prix de la liste, au centime, et la SEULE marquée « à vérifier »', lD.get('1007') && cents(lD.get('1007')) === 1800 && d.lignes.filter((l) => l.proAVerif).map((l) => l.id).join() === 'vinted:1007' && f.lignes.filter((l) => l.proAVerif).length === 1 && V.aVerifierPro(d.lignes) === 1);
   ok(`T CA déclaré = ventes à un prix + prix de l'article (${attendu} c), ni liste ni écart`, totalD === attendu, `total ${totalD} (avec l'écart : ${attendu + somme(ECARTS)})`);
-  const venduD = f.lignes.filter((l) => Object.keys(UN_PRIX).includes(l.tx) || Object.keys(DEUX_PRIX).includes(l.tx)).reduce((t, l) => t + cents(l), 0);
+  const venduD = f.lignes.filter((l) => Object.keys(UN_PRIX).includes(l.tx) || Object.keys(DEUX_PRIX).includes(l.tx) || A_VERIFIER[l.tx]).reduce((t, l) => t + cents(l), 0);
   ok('T vendu (mêmes ventes) = le même total', venduD === attendu, `vendu ${venduD}`);
   // A
   const ec = new Map(d.ecartees.map((x) => [String(x.id).replace(/^vinted:/, ''), x]));

@@ -154,6 +154,14 @@ function basePg(racine) {
     async poser(owner, periode, sorte, n) { await q(`insert into public.ia_compteurs (owner, periode, sorte, n) values (${lit(owner)}, ${lit(periode)}, ${lit(sorte)}, ${n}) on conflict (owner, periode, sorte) do update set n = excluded.n;`); },
     async poserGlobal(periode, micro) { await q(`insert into public.ia_global (periode, micro) values (${lit(periode)}, ${micro}) on conflict (periode) do update set micro = excluded.micro;`); },
     async depense(owner, periode) { const o = await q(`select coalesce((select micro from public.ia_depenses where owner = ${lit(owner)} and periode = ${lit(periode)}), 0);`); return Number(o) || 0; },
+    // (27 déc.) Tient le verrou GLOBAL jusqu'à ce que `n` demandes attendent un verrou (10 s au plus) : sans le verrou par
+    // vendeur, toutes ont alors déjà lu le compteur. La course ne dépend plus du hasard.
+    async tenir(n) {
+      const fin = q(`begin; select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('vrm_ia_global'));
+        do $$ declare t timestamptz := clock_timestamp(); begin while (select count(*) from pg_catalog.pg_locks where locktype = 'advisory' and not granted) < ${n} and clock_timestamp() < t + interval '10 seconds' loop perform pg_catalog.pg_sleep(0.02); end loop; end $$; commit;`);
+      for (let i = 0; i < 200; i++) { if (Number(await q(`select count(*) from pg_catalog.pg_locks where locktype = 'advisory' and granted;`)) > 0) break; }
+      return { fin };
+    },
     fermer() { sync(bin + '/pg_ctl', ['-D', dir + '/d', '-m', 'immediate', 'stop']); try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) {} },
   };
 }
@@ -452,7 +460,9 @@ async function juger(racine, bavard = true) {
         const o = uid(100); B2.abos.set(o, { plan: 'pro', statut: 'active', fin_periode: FIN });
         await base.poser(o, B2.periode(), 'annonce', 24);
         const n0 = B2.appels.length;
+        const tenu = base.tenir ? await base.tenir(6) : null;
         const rs = await Promise.all([1, 2, 3, 4, 5, 6].map((i) => B2.annonce(o, 'simul-' + i)));
+        if (tenu) await tenu.fin;
         const passes = rs.filter((r) => r.code === 200).length;
         const c = await base.compteurs(o, B2.periode());
         dit(passes === 1 && B2.appels.length - n0 === 1 && c.annonce === 25, `P ${base.nom === 'copie JS de la migration 067' ? '(copie JS)' : '(Postgres)'} six demandes simultanées au dernier crédit ⇒ UNE seule passe, UN appel, 25/25`, `passes=${passes} appels=${B2.appels.length - n0} ${JSON.stringify(c)} ${rs.map((r) => r.code).join(' ')}`); }
@@ -557,24 +567,24 @@ const MUTATIONS = [
   ['api/_lib/plan-regle.js', "return String(statut || '') === 'active' && Number.isFinite(f) && f > maintenant;", "return String(statut || '') === 'active';", 'un abonnement échu garde l’IA'],
   ['api/_lib/plan-offres.js', 'pro: Object.freeze({ annonces: 25,', 'pro: Object.freeze({ annonces: 26,', 'Tout VRM : 26 annonces'],
   ['api/_lib/plan-offres.js', 'illimite: Object.freeze({ annonces: 300,', 'illimite: Object.freeze({ annonces: 301,', 'Illimité : plafond à 301'],
-  ['api/_lib/plan-offres.js', 'export const IA_EN_LIGNE = Object.freeze({', "export const IA_EN_LIGNE = Object.freeze({\n  extension: Object.freeze({ annonces: 5, reponses: 50, illimiteAffiche: false, budgetCentimes: 50 }),", 'Extension reçoit l’IA en ligne'],
+  ['api/_lib/plan-offres.js', 'extension: Object.freeze({ annonces: 10, reponses: 0,', 'extension: Object.freeze({ annonces: 10, reponses: 50,', 'Extension reçoit des réponses IA'],
   ['api/_lib/ia-en-ligne.js', "  const ab = await deps.lireAbonnement(u.id);\n  if (ab === undefined) return repondre(res, 503, PAS_SU);\n  const droits = droitsIa({ abonnement: ab, maintenant, proprietaire: await proprietaireDe(deps, u.id) });\n  const total", "  const ab = await deps.lireAbonnement(u.id);\n  const droits = droitsIa({ abonnement: ab === undefined ? { plan: 'pro', statut: 'active', fin_periode: '2099-01-01' } : ab, maintenant });\n  const total", 'abonnement illisible = abonné'],
   ['api/_lib/ia-en-ligne.js', "if (!pris || pris.ok !== true || !pris.data || typeof pris.data !== 'object' || typeof pris.data.ok !== 'boolean') return repondre(res, 503, PAS_SU);", "if (!pris || !pris.data) pris = { ok: true, data: { ok: true, credit: true } };", 'réservation illisible = oui'],
   ['api/_lib/plan-offres.js', "annonces: 300, reponses: 5000, illimiteAffiche: false", "annonces: 300, reponses: 5000, illimiteAffiche: true", 'Illimité : le plafond de nouveau caché (« illimité » affiché)'],
-  ['api/_lib/ia-en-ligne.js', "    if (pris.data.credit === true) await Promise.resolve(deps.rpc('vrm_ia_rendre',", "    if (false) await Promise.resolve(deps.rpc('vrm_ia_rendre',", 'le crédit d’une panne n’est pas rendu'],
+  ['api/_lib/ia-en-ligne.js', "      await Promise.resolve(deps.rpc('vrm_ia_rendre',", "      if (false) await Promise.resolve(deps.rpc('vrm_ia_rendre',", 'le crédit d’une panne n’est pas rendu'],
   ['api/_lib/ia-en-ligne.js', "  if (mem.texte) texte += '\\n\\nMémoire du vendeur (ses corrections, ses règles, son ton) :\\n' + mem.texte;", "  if (mem.texte) texte += '\\n\\nMémoire du vendeur (ses corrections, ses règles, son ton) :\\n' + mem.texte + '\\nVendeur : ' + JSON.stringify(c);", 'la route ajoute des données au texte'],
   ['api/_lib/ia-en-ligne.js', "  const ctx = bloc(c.contexte, IA_BORNES.contexte), mem = bloc(c.memoire, IA_BORNES.memoire);", "  const ctx = bloc(c.contexte, 1e9), mem = bloc(c.memoire, 1e9);", 'contexte et mémoire sans borne'],
   ['api/_lib/ia-en-ligne.js', "  const caracteres = systeme.length + texte.length + (schema ? JSON.stringify(schema).length : 0);", "  const caracteres = systeme.length + (schema ? JSON.stringify(schema).length : 0);", 'le texte n’est pas compté dans le coût'],
   ['api/_lib/ia-en-ligne.js', "  if (!branche) return repondre(res, 503,", "  if (false) return repondre(res, 503,", 'sans clé, la route appelle quand même'],
   ['api/_lib/ia-en-ligne.js', "  if (u === undefined) return repondre(res, 503, PAS_SU);\n  if (!u) return repondre(res, 401, { ok: false, raison: 'session' });", "  if (u === undefined) return repondre(res, 503, { ...PAS_SU, cle: deps.cle });\n  if (!u) return repondre(res, 401, { ok: false, raison: 'session' });", 'la clé part dans une réponse'],
   // (revue du 22 déc.) consignes du serveur, identifiant vérifié, demandes par génération, moteur choisi
-  ['api/_lib/ia-en-ligne.js', "  if (c.systeme != null && c.systeme !== '') return { erreur: 'systeme' };\n  const systeme = IA_CONSIGNES[sorte];", "  const systeme = typeof c.systeme === 'string' && c.systeme ? c.systeme : IA_CONSIGNES[sorte];", 'la consigne du navigateur est reprise'],
+  ['api/_lib/ia-en-ligne.js', "  if (c.systeme != null && c.systeme !== '') return { erreur: 'systeme' };\n  const systeme = consigneDe(sorte);", "  const systeme = typeof c.systeme === 'string' && c.systeme ? c.systeme : consigneDe(sorte);", 'la consigne du navigateur est reprise'],
   ['api/_lib/ia-en-ligne.js', "  const article = connu ? `${idt.type}:${idt.valeur}` : 'inconnu:' + hasard();\n  const generation = connu ? d.generation : 'u' + hasard();", "  const article = d.article || 'x';\n  const generation = d.generation;", 'l’identifiant du navigateur regroupe sans vérification'],
-  ['api/_lib/ia-en-ligne.js', "    connu = v === true;", "    connu = v !== false;", 'vérification illisible ou absente = connu'],
-  ['api/_lib/ia-en-ligne.js', "    if (v === undefined) return repondre(res, 503, PAS_SU);\n", "", 'vérification illisible ⇒ on appelle quand même'],
-  ['api/_lib/ia-en-ligne.js', "const TYPES_PERMIS = { annonce: ['num', 'annonce'], categorie: ['num', 'annonce'], reponse: ['conv'] };", "const TYPES_PERMIS = { annonce: ['num', 'annonce', 'conv'], categorie: ['num', 'annonce', 'conv'], reponse: ['conv', 'num'] };", 'une conversation regroupe des annonces'],
+  ['api/_lib/ia-en-ligne.js', "    if (v === undefined) return repondre(res, 503, PAS_SU);\n    connu = v === true;", "    connu = v !== false;", 'vérification illisible ou absente = connu'],
+  ['api/_lib/ia-en-ligne.js', "    if (v === undefined) return repondre(res, 503, PAS_SU);\n    connu = v === true;", "    connu = v === true;", 'vérification illisible ⇒ on appelle quand même'],
+  ['api/_lib/ia-en-ligne.js', "const TYPES_PERMIS = { annonce: ['num', 'annonce', 'brouillon'], categorie: ['num', 'annonce', 'brouillon'], prix: ['num', 'annonce', 'brouillon'], reponse: ['conv'], favori: ['annonce'] };", "const TYPES_PERMIS = { annonce: ['num', 'annonce', 'conv'], categorie: ['num', 'annonce', 'conv'], prix: ['num', 'annonce', 'brouillon'], reponse: ['conv', 'num'], favori: ['annonce'] };", 'une conversation regroupe des annonces'],
   ['api/_lib/ia-en-ligne.js', "    if (!MOTS_SCHEMA.has(k)) return false;", "", 'le schéma peut porter une consigne (`description`)'],
-  ['api/_lib/plan-regle.js', "export const IA_DEMANDES_PAR_GENERATION = Object.freeze({ annonce: 2, categorie: 6, reponse: 4 });", "export const IA_DEMANDES_PAR_GENERATION = Object.freeze({ annonce: 8, categorie: 6, reponse: 4 });", '8 demandes par génération'],
+  ['api/_lib/plan-regle.js', "export const IA_DEMANDES_PAR_GENERATION = Object.freeze({ annonce: 2, categorie: 6, prix: 1, reponse: 4, favori: 1 });", "export const IA_DEMANDES_PAR_GENERATION = Object.freeze({ annonce: 8, categorie: 6, prix: 1, reponse: 4, favori: 1 });", '8 demandes par génération'],
   ['api/_lib/ia-en-ligne.js', "p_demandes_max: IA_DEMANDES_PAR_GENERATION[d.consigne] || IA_DEMANDES_PAR_GENERATION[d.sorte],", "p_demandes_max: IA_DEMANDES_PAR_GENERATION[d.sorte],", 'la catégorie bridée à 2 crans (plafond de l’annonce)'],
   ['api/ai.js', "cleNumIa(x) === idt.valeur);", "String(x).length > 0);", 'n’importe quel N° du pool vaut celui demandé'],
   ['api/ai.js', "      return l === undefined ? undefined : l.length > 0;", "      return l === undefined ? false : l.length > 0;", 'conversation illisible = inconnue (pas « pas su »)'],
@@ -592,15 +602,23 @@ const MUTATIONS = [
   const r = await juger(R);
   if (process.argv.includes('--mutation')) {
     let rouges = 0, sautees = 0;
+    // (27 déc.) La copie SANS mutation doit être aussi verte que l'original : sinon chaque mutation « rougit » pour rien
+    // (une copie incomplète avait 3 rouges à elle seule, et les 28 mutations semblaient vues).
+    const copier = (dir) => { for (const x of ['api', 'supabase/migrations', 'src']) fs.cpSync(path.join(R, x), path.join(dir, x), { recursive: true }); for (const x of ['package.json']) fs.copyFileSync(path.join(R, x), path.join(dir, x)); fs.symlinkSync(NM, path.join(dir, 'node_modules')); };
+    const dirT = fs.mkdtempSync(path.join(os.tmpdir(), 'mut-iael-')); copier(dirT);
+    const temoin = await juger(dirT, !!process.env.VOIR_TEMOIN); fs.rmSync(dirT, { recursive: true, force: true });
+    if (temoin.ko !== 0) { console.log(`  ✗ copie témoin (sans mutation) : ${temoin.ko} rouge(s), les mutations ne prouveraient rien`); r.ko++; }
+    if (process.env.VOIR_TEMOIN) process.exit(temoin.ko ? 1 : 0);
     for (const [f, de, vers, nom, besoin] of MUTATIONS) {
+      if (process.env.MUTATION_SEULE && !nom.includes(process.env.MUTATION_SEULE)) { sautees++; continue; }
       if (besoin === 'pg' && !binPg()) { sautees++; console.log('  · mutation sautée (Postgres absent) : ' + nom); continue; }
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mut-iael-'));
-      for (const x of ['api', 'supabase/migrations', 'src/iaNavigateur.js', 'src/iaEnLigne.js']) fs.cpSync(path.join(R, x), path.join(dir, x), { recursive: true });
+      copier(dir);
       const p = path.join(dir, f); const s = fs.readFileSync(p, 'utf8');
       if (!s.includes(de)) { console.log('  ✗ mutation introuvable : ' + nom); r.ko++; fs.rmSync(dir, { recursive: true, force: true }); continue; }
       fs.writeFileSync(p, s.replace(de, vers));
       let m; try { m = await juger(dir, false); } catch (e) { m = { ko: 1 }; }
-      if (m.ko > 0) { rouges++; console.log(`  ✓ mutation rouge (${m.ko}) : ${nom}`); } else console.log('  ✗ mutation VERTE : ' + nom);
+      if (m.ko > temoin.ko) { rouges++; console.log(`  ✓ mutation rouge (${m.ko}) : ${nom}`); } else console.log('  ✗ mutation VERTE : ' + nom);
       fs.rmSync(dir, { recursive: true, force: true });
     }
     const n = MUTATIONS.length - sautees;

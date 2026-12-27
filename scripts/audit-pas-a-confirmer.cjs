@@ -29,7 +29,10 @@ const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 function juger(src) {
   const res = []; const dit = (bon, quoi, detail) => res.push({ bon: !!bon, quoi, detail });
   for (const f of ['vinted-sync-extension/vrm-badge.js', 'vinted-sync-extension/vrm-ui.js']) {
-    const fautes = chaines(sansCommentaires(src(f))).filter((c) => MOTS.test(c));
+    // (27 déc., Julien : « dans mes achats je veux en livraison, à retirer, tout, annulé, à confirmer ») UN onglet d'ACHATS porte ces mots : celui des colis livrés qu'il
+    //   doit valider (`ac9_o_confirmer`, et l'état de ces colis `ac9_s_livre`, et « Aucun achat à confirmer », écrits exactement ainsi). Aucune autre clé, jamais l'état d'une annonce.
+    const texte = src(f).replace(/^    ac9_s_livre: \{ fr: "Livré, à confirmer", en: "Delivered, to confirm", es: "Entregado, por confirmar", it: "Consegnato, da confermare", de: "Geliefert, zu bestätigen" \},$/m, '').replace(/^    ac11_rien_confirmer: \{ fr: "Aucun achat à confirmer", en: "Nothing to confirm", es: "Nada por confirmar", it: "Niente da confermare", de: "Nichts zu bestätigen" \},$/m, '').replace(/^    ac9_o_confirmer: \{ fr: "À confirmer", en: "To confirm", es: "Por confirmar", it: "Da confermare", de: "Zu bestätigen" \},$/m, '');
+    const fautes = chaines(sansCommentaires(texte)).filter((c) => MOTS.test(c));
     dit(!fautes.length, `1. ${f} : aucun texte « à confirmer » (5 langues)`, fautes.slice(0, 4).join(' | ').slice(0, 300));
   }
   const ui = src('vinted-sync-extension/vrm-ui.js');

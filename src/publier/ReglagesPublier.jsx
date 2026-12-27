@@ -9,6 +9,7 @@ import { tr, langueCourante } from '../i18n/index.js';
 import { Groupe } from '../natif/Groupe.jsx';
 import { Rangee } from '../natif/Rangee.jsx';
 import { Pourquoi } from '../natif/Actions.jsx';
+import { estPropose } from '../plateformesOuvertesApp.js';
 import { lireReglagesPublier, changerReglagePublier } from './reglagesPublier.js';
 import { prDescriptionType } from './pretRobot.js';
 import { publierSeulDansOffre } from './publierSeul.js';
@@ -25,7 +26,8 @@ const EXEMPLES = { fr: '{marque} {modèle}, taille {taille}, {état}.', en: '{br
 const EXEMPLE = { marque: 'Nike', modele: 'Air Max 90', taille: '42', etat: 'Très bon état', numero: '12' };
 
 // `valeur` : la ligne `vrm_publier_reglages` ; `onChange(ligne)` : SON toucher, écrit par l'écran ; `comptes` : [{ site, uid, login }].
-export default function ReglagesPublier({ valeur, onChange, comptes = [], abonnement }) {
+export default function ReglagesPublier({ valeur, onChange, comptes: tousComptes = [], abonnement }) {
+  const comptes = tousComptes.filter((c) => estPropose(c.site));   // (27 déc., Julien) seuls les sites proposés
   const R = lireReglagesPublier(valeur);
   const offreSeul = publierSeulDansOffre(abonnement !== undefined ? abonnement : (() => { try { return abonnementPublie(); } catch (_) { return null; } })());
   const [texte, setTexte] = React.useState(R.description.global);

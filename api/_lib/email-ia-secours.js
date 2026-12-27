@@ -319,6 +319,8 @@ export async function lireParIa({ owner = '', from = '', subject = '', texte = '
     const r = verifierExtraction(sortie.texte, texteVu, { recuLe, seulement: manquants });
     const gv = gabaritDe({ from, subject, texteVu, manquants, valeurs: r.champs });
     if (typeof deps.consigner === 'function') { try { await deps.consigner(gv, r); } catch (_) {} }
+    // (27 déc.) visible dans SON journal de l'IA : l'objet de l'e-mail et ce qu'elle y a lu (les champs GARDÉS seulement).
+    if (typeof deps.noterJournal === 'function') { try { await deps.noterJournal({ sorte: 'email', donnees: normEsp(subject).slice(0, 300), sortie: r.champs, titre: normEsp(subject).slice(0, 120), maintenant }); } catch (_) {} }
     return { appele: true, champs: r.champs, rejetes: r.rejetes, cle: gv.cle };
   } catch (_) { return { appele: false, raison: 'panne' }; }
 }

@@ -60,8 +60,11 @@ export const sitesNiveau1 = (sites) => (Array.isArray(sites) ? SITES_ESPACE.filt
 //   plateformes ouvertes à ce compte (src/plateformesOuvertesApp.js, Leboncoin / Vestiaire / eBay « Bientôt » pour un client).
 //   · offre lue ⇒ la barre = les sites de l'offre qui sont ouverts (même sans compte encore relié : l'offre est SON choix, lu) ;
 //   · offre pas sue / propriétaire ⇒ la règle d'avant (les sites prouvés).
-export function sitesBarreOffre({ prouves = null, offre = null, ouverts = null } = {}) {
-  if (!Array.isArray(offre)) return prouves;
+// (27 déc., Julien : « ne doit pas avoir Leboncoin et Vestiaire Collective ») Le propriétaire n'a pas d'offre lue : SES sites prouvés, plus
+// eBay dès qu'il lui est ouvert — sa place dans la barre ne revient jamais à Leboncoin (`sitesBarre` ci-dessous).
+export function sitesBarreOffre({ prouves = null, offre = null, ouverts = null, proprietaire = false } = {}) {
+  if (!Array.isArray(offre)) return proprietaire === true && Array.isArray(prouves) && Array.isArray(ouverts) && ouverts.includes('ebay') && !prouves.includes('ebay')
+    ? SITES_ESPACE.filter((s) => s === 'ebay' || prouves.includes(s)) : prouves;
   const o = Array.isArray(ouverts) ? ouverts : ['vinted'];
   return SITES_ESPACE.filter((s) => offre.includes(s) && o.includes(s));
 }
@@ -82,8 +85,12 @@ export function sitesAutres({ offre = null, ouverts = null } = {}) {
 // La barre par défaut : Ma journée · sites · Stock · Argent (deux sites : 5 places). Au-delà (trois sites ou plus), les sites en trop
 // restent dans le Menu (groupe « Sites ») — ni Stock ni Argent ne sortent de la barre (24 déc. ; audit de design du 19 déc. §1.4).
 // Un seul site : Ma journée · Vinted · Stock · Argent ; sites pas sus : Ma journée · Stock · Argent (aucun site promis sans preuve).
+// ⚠️ (27 déc., Julien : « ne doit pas avoir Leboncoin et Vestiaire Collective ») Ces deux sites n'ont plus de place dans la barre par défaut :
+// ils restent dans le Menu (`horsBarreNiveau1`), et dans « Modifier la barre » pour qui les veut. Un vendeur qui n'a QUE ces sites les garde.
+const SITES_AU_MENU = Object.freeze(['leboncoin', 'vestiaire']);
 export function barreN1Defaut(sites) {
-  const s = sitesNiveau1(sites).slice(0, PLACES_MAX - 3);
+  const tous = sitesNiveau1(sites), v = tous.filter((x) => !SITES_AU_MENU.includes(x));
+  const s = (v.length ? v : tous).slice(0, PLACES_MAX - 3);
   return ['journee', ...s, 'garage', 'compta'];
 }
 
@@ -314,7 +321,7 @@ export function poserEspacePage(espace, ids, n1) {
 // La barre du niveau 1 en cours (SA barre de cet appareil, propre).
 export const idsNiveau1 = () => page.n1;
 // Le « Plus » du Menu : les écrans du niveau 1 PAR DÉFAUT qu'elle a retirés de SA barre (rien retiré ⇒ rien), dans l'ordre du défaut.
-export const horsBarreNiveau1 = (ids, sites) => barreN1Defaut(sites).filter((id) => !(Array.isArray(ids) ? ids : []).includes(id));
+export const horsBarreNiveau1 = (ids, sites) => { const d = barreN1Defaut(sites); return [...d, ...sitesNiveau1(sites).filter((s) => !d.includes(s))].filter((id) => !(Array.isArray(ids) ? ids : []).includes(id)); };
 export const annoncerEspacePage = () => { try { if (typeof window !== 'undefined') window.dispatchEvent(new Event('vrm:espace')); } catch (_) { /* rien */ } };
 // La page « Plus » d'un espace (Comptes, Réglages de ce site) : elle garde la barre de l'espace tant qu'elle est montrée.
 export function poserCollant(c) { page = Object.freeze({ ...page, collant: c && c.site && c.tab ? Object.freeze({ site: c.site, tab: c.tab, onglet: c.onglet || '' }) : null }); }

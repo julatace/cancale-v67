@@ -13,6 +13,7 @@
 // message dans son propre fil (règles d'envoi de ce site, recettes APPRISES, 50/h).
 // Deux conversations sans identité commune ne sont JAMAIS fusionnées : VRM
 // demande (« Peut-être la même paire ? »), SON clic relie, « Délier » défait.
+import { AttenteSuite } from '../Squelette.jsx';   // (27 déc.) la liste qui se lit garde la forme du démarrage, à sa place
 import React from 'react';
 import { useBaseKO } from '../baseJoignable.js';   // (17 déc., etats-erreur) base injoignable : la coque le dit, une fois
 import { motsVendeur } from '../profilVendeur.js';
@@ -709,7 +710,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
           {chargement && !fils.length ? <><div key="vues" className="vg-ms-vues" data-msg-vues={vue}><Segmente forme="pilules" libelle={tr('verre2.msg.filtre')} valeur={vue} onChange={setVue}
               options={[['toutes', tr('verre2.msg.toutes')], ['arepondre', tr('verre2.msg.aRepondre')], ['offres', tr('verre2.msg.offres')], ['nonlues', tr('verre2.msg.nonLues')]].map(([k, l]) => ({ cle: k, libelle: l, n: chPilules()[k] > 0 ? '\u2007'.repeat(Math.min(5, chPilules()[k])) : null, attrs: { 'data-msg-vue': k, 'aria-pressed': vue === k ? 'true' : 'false' } }))}/></div>
             {/* (25 nov., chargement propre) La liste en cours de lecture : des rangées de squelette à la place du mot « Lecture… ». */}
-            <div key="lecture" data-fils-lecture=""><Attente forme="rangees" n={6} vignette={44}/></div></>
+            <div key="lecture" data-fils-lecture="">{typeof window !== 'undefined' && window.matchMedia('(max-width: 743px)').matches ? <AttenteSuite ecran="messages" secours={<Attente forme="rangees" n={6} vignette={44}/>}/> : <Attente forme="rangees" n={6} vignette={44}/>}</div></>
             : !fils.length ? (lbcNonLusSeuls ? <LbcNonLus n={lbcNonLusSeuls}/> : (aucunSite ? null : <div data-fils-vide={site || 'tous'} className="vrm-ms-rien" style={{ ...muted, padding: '12px 16px' }}>{tr(site === 'ebay' ? 'mclair.videEbay' : site === 'vinted' ? 'mclair.videVinted' : 'messages.aucuneConversationLue')}</div>))
             : motCherche && !filsVus.length ? <div data-fils-rien="" className="vrm-ms-rien">{tr('ms.msg.rien', { x: cherche.trim() })}</div>
             : <><CompteurArnaque key="arnaque" n={fils.filter((f) => { const d = f.dernier || f.convs[f.convs.length - 1]; return d && motifDeLApercu(d.apercu, d.deMoi); }).length}/>
@@ -789,12 +790,13 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                                 : <AvatarPersonne photo={avatar} nom={nomF} taille={telV4 ? 44 : 46} Photo={PhotoVinted} sensible={sensible} deux/>}
                               {/* (23 déc., messages-design) La pastille du site sur le coin de la personne (comme WhatsApp Business / Vinted) :
                                   le site se lit d'un coup d'œil, l'étiquette du compte reste sous l'aperçu. */}
-                              {nommee ? <span className="vrm-kr-site" data-fil-site-pastille={f.plateformes[0]}><LogoSite site={f.plateformes[0]} taille={12}/></span> : null}
+                              {nommee && (!telV4 || f.plateformes.length > 1) ? <span className="vrm-kr-site" data-fil-site-pastille={f.plateformes[0]}><LogoSite site={f.plateformes[0]} taille={12}/></span> : null}
                             </span>
                             <span className="vrm-kr-mid">
                               <span className="vrm-kr-1">
                                 <MarqueNouveau genre="messages" id={f.cle} t={f.at}/><b className={'vrm-kr-nom' + (sensible ? ' vrm-sensible' : '')} data-stream-type={sensible ? 'acheteur' : undefined} data-plein={nomF}>{nomF}</b>
-                                {g.nom || NOM_SITE[g.plateforme] ? <span className="vrm-kr-compte" data-fil-compte={g.compte != null ? String(g.compte).replace(/^lbc-account:/, '') : g.plateforme} data-plein={g.nom || NOM_SITE[g.plateforme]}>
+                                {/* (27 déc.) au téléphone, l'en-tête du groupe dit déjà le compte et le site : la rangée ne les répète que si elle en réunit plusieurs. */}
+                                {(!telV4 || f.plateformes.length > 1) && (g.nom || NOM_SITE[g.plateforme]) ? <span className="vrm-kr-compte" data-fil-compte={g.compte != null ? String(g.compte).replace(/^lbc-account:/, '') : g.plateforme} data-plein={g.nom || NOM_SITE[g.plateforme]}>
                                   {f.plateformes.length > 1 ? <Marques plateformes={f.plateformes}/> : <LogoSite site={g.plateforme || f.plateformes[0]} taille={13}/>}
                                   <span className={g.plateforme === 'vinted' ? 'vrm-sensible' : undefined} data-stream-type={g.plateforme === 'vinted' ? 'compte' : undefined}>{g.nom || NOM_SITE[g.plateforme]}</span>
                                 </span> : null}

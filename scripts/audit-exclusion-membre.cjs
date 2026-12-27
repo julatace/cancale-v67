@@ -138,7 +138,7 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('✅ ' + m); } else { ko++
   // ── E5 — « Relancer seul » (les offres) ──
   {
     const J = 86400000, now = Date.now(), CONV = '87001';
-    const L0 = { main: { vinted_annonce_numeros: { '7001': { min: '50' } }, vrm_securite_comptes: { plateformes: { vinted: { repos: { actif: false } } } } }, vinted_listing_dates: {},
+    const L0 = { main: { vinted_offres_garde: { v: 1, at: Date.now(), complet: true, items: [] }, vinted_annonce_numeros: { '7001': { min: '50' } }, vrm_securite_comptes: { plateformes: { vinted: { repos: { actif: false } } } } }, vinted_listing_dates: {},
       ['harvest_' + UID + '_listings']: { payload: { items: [{ id: 7001, title: 'Nike Dunk', price: { amount: '60.0' } }] } },
       ['harvest_' + UID + '_conv_' + CONV]: { capturedAt: new Date(now).toISOString(), payload: { conversation: { id: Number(CONV), opposite_user: { id: 999, login: 'a9', feedback_reputation: 0.96, review_count: 30 }, transaction: { id: 55, item_id: 7001 },
         messages: [{ entity_type: 'offer_request_message', created_at_ts: Math.floor((now - 5 * J) / 1000), entity: { user_id: 999, status: 30, status_title: 'Refusée', price: { amount: '40.0' }, transaction_id: 55, offer_request_id: 66 } }] } } },

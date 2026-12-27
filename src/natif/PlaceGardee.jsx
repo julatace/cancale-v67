@@ -29,7 +29,10 @@ export function PlaceGardee({ cle, pret = false, children = null, rayon = 16, de
   const present = children != null && children !== false;
   React.useLayoutEffect(() => {
     if (!pret || !cle) return;
-    const h = present && ref.current ? Math.round(ref.current.offsetHeight) : 0;
+    let h = present && ref.current ? ref.current.offsetHeight : 0;
+    // (27 déc.) une marge négative du bloc (« Pourquoi ? » d'Aujourd'hui) traverse ce cadre : la place tenue est celle qu'il prend vraiment.
+    if (h && ref.current.firstElementChild) { const c = getComputedStyle(ref.current.firstElementChild); h += Math.min(0, parseFloat(c.marginTop) || 0) + Math.min(0, parseFloat(c.marginBottom) || 0); }
+    h = Math.max(0, Math.round(h));
     if (ecrit.current === h) return;
     ecrit.current = h;
     try { localStorage.setItem(CLE(cle), String(h)); } catch (_) { /* navigation privée : rien gardé */ }

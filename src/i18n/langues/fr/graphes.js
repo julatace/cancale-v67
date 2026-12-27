@@ -124,7 +124,7 @@ export default {
   "gx.g.articles": "Articles",
   "gx.g.ou": "Répartition",
   "gx.n.comparer": "Comparer",
-  "gx.n.jours": "Par jour",
+  "gx.n.jours": "Meilleur jour",
   "gx.n.annees": "Par année",
   "gx.n.calendrier": "Calendrier",
   "gx.n.cascade": "Bénéfice brut",

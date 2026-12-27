@@ -42,6 +42,16 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (24 déc., semaine-alignee) La courbe sous « Vendu cette semaine » montrait les 7 derniers jours : elle suit la semaine du chiffre.
+  { id: 'achats-tous-onglets', date: '2026-12-27', titre: 'Achats : tout, en livraison, à confirmer, annulés', phrase: 'Dans l’application et dans l’extension.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
+  { id: 'favoris-automatiques', date: '2026-12-27', titre: 'Favoris automatiques en tête de page', phrase: 'Tu vois chaque message parti, et son texte.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
+  { id: 'ext-toutes-conversations', date: '2026-12-27', titre: 'Extension : toutes tes conversations', phrase: '100 d’un coup, puis « Voir plus » jusqu’au bout.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
+  { id: 'ia-messages-extension', date: '2026-12-27', titre: 'L’IA répond : tu l’allumes, tu le vois', phrase: 'Un interrupteur dans Messages, l’heure de sa réponse.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
+  { id: 'ia-journal', date: '2026-12-27', titre: 'Tu vois tout ce que l’IA fait', phrase: 'Ce qu’elle lit, ce qu’elle écrit, ce qui part.', tab: 'ia', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'ext-messages-recents', date: '2026-12-27', titre: 'Extension : tes derniers messages d’abord', phrase: 'Codes de retrait, reçus d’achat et vrais totaux aussi.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'favoris-ia-claire', date: '2026-12-27', titre: 'Favoris : tu vois ce que l’IA écrit', phrase: 'Un exemple avant d’envoyer, rien à écrire toi-même.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'retours-extension', date: '2026-12-27', titre: 'Extension : tes bordereaux de retour', phrase: 'Achats, Retours : date limite, et Imprimer le bordereau.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'retours-onglet', date: '2026-12-27', titre: 'Achats : un onglet pour les retours', phrase: 'Bordereaux à imprimer, et une carte plus claire.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'meuble-dessine', date: '2026-12-27', titre: 'Stock : ton meuble est dessiné', phrase: 'Planches, cases vides, N° ; ses règles juste dessous.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-mv-regles]' },
   { id: 'relier-fige', date: '2026-12-26', titre: 'Relier : un toucher, puis le suivant', phrase: 'Achat, annonce, vente et bénéfice. Figé dans le temps.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'parametres-refaits', date: '2026-12-26', titre: 'Paramètres refaits : l’état d’abord', phrase: 'Vue générale, réglages côte à côte, explications sous « ? ».', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'stock-tableau', date: '2026-12-26', titre: 'Stock : articles, places et tailles en graphiques', phrase: 'Touche un nombre : il filtre.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ro-stock]' },

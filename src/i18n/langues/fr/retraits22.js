@@ -7,7 +7,7 @@ export default {
   "r22.g.doute": "Vérifie le n° de suivi",
   "r22.g.sms": "Relie le SMS",
   "r22.jusquau": "Jusqu’au {date}",
-  "r22.lieuPasLu": "lieu pas lu",
+  "r22.lieuPasLu": "Point pas encore lu",
   "r22.pq.date": "Ni l’e-mail ni le transporteur n’écrivent de date limite. VRM ne la devine pas.",
   "r22.pq.commerce": "L’adresse est lue, pas le nom du commerce (e-mail, transporteur, Vinted).",
   "r22.pq.ville": "La ville de ce point n’est écrite nulle part (e-mail, transporteur, Vinted).",

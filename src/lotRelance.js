@@ -156,7 +156,7 @@ function lrRelances(ratees, ctx) {
   const planchers = typeof x.planchers === 'function' ? x.planchers : () => null;
   const une = new Map();
   for (const r of Array.isArray(ratees) ? ratees : []) {
-    if (!r || !/^\d{1,20}$/.test(String(r.acheteur)) || !/^\d{1,20}$/.test(String(r.item)) || !/^[1-9]\d{0,19}$/.test(String(r.conv))) continue;
+    if (!r || !/^\d{1,20}$/.test(String(r.acheteur)) || !/^\d{1,20}$/.test(String(r.item)) || !/^(?:[1-9]\d{0,19}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test(String(r.conv))) continue;
     const k = r.acheteur + '|' + r.item, av = une.get(k);
     if (!av || (Number(r.at) || 0) > (Number(av.at) || 0)) une.set(k, r);
   }

@@ -39,6 +39,8 @@ async function appeler(corps, { fetcher, entetes }) {
 }
 
 // L'état du mois. Rend { actif, illimite, annonces?, reponses?, branche } ou `null` (pas su).
+// (27 déc.) un dépôt au journal « Ce que l'IA a fait » (action `journal`) : ce que Chrome a écrit, ou `effacer`.
+export const deposerJournalIa = (corps, { fetcher, entetes } = {}) => appeler({ action: 'journal', ...corps }, { fetcher, entetes });
 export async function etatEnLigne({ fetcher, entetes } = {}) {
   const j = await appeler({ action: 'etat' }, { fetcher, entetes });
   return j && j.ok === true ? j : null;
@@ -99,11 +101,12 @@ async function aplatir(entree) {
 // identifiant reste permis mais vaut « inconnu » : 1 crédit par demande, sans regroupement. '' si rien de sûr.
 // (23 déc., essentiel-leger) « brouillon:<id> » : l'article en création (id du brouillon, 8 à 40 lettres ou chiffres) — le
 // serveur regroupe au plus 5 générations par crédit (api/_lib/ia-en-ligne.js `IA_GENERATIONS_BROUILLON`).
+export const RE_CONVERSATION = /^(?:\d{1,15}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i;
 export function identiteArticle({ numero = null, annonce = null, conversation = null, brouillon = null } = {}) {
   const n = court(numero, 20).toUpperCase().replace(/[\s\-_.]/g, '');
   if (n && /^[A-Z]{0,3}\d{1,7}$/.test(n)) return 'num:' + n;
   const a = court(annonce, 20); if (/^\d{1,15}$/.test(a)) return 'annonce:' + a;
-  const c = court(conversation, 20); if (/^\d{1,15}$/.test(c)) return 'conv:' + c;
+  const c = court(conversation, 40).toLowerCase(); if (RE_CONVERSATION.test(c)) return 'conv:' + c;   // (27 déc.) n° OU uuid (nouvelle messagerie)
   const b = court(brouillon, 40); if (/^[a-z0-9_-]{8,40}$/i.test(b)) return 'brouillon:' + b;
   return '';
 }
@@ -113,14 +116,16 @@ export const SORTES_EN_LIGNE = Object.freeze(['annonce', 'categorie', 'prix', 'r
 // du serveur pour cette sorte : les `initialPrompts` système ne partent PAS) ; `article` : `identiteArticle(...)` ;
 // `contexte`, `memoire` : ceux de l'agent des réponses (bornés au serveur).
 // `prompt` rejette sur un refus (quota, panne) comme l'API de Chrome : l'appelant passe alors aux règles.
-export function apiEnLigne({ sorte = 'annonce', article, contexte = null, memoire = null, fetcher, entetes, surRefus = null } = {}) {
+export function apiEnLigne({ sorte = 'annonce', article, contexte = null, memoire = null, fetcher, entetes, surRefus = null, generation: donnee = null } = {}) {
   const id = court(article, 120);
   const s = SORTES_EN_LIGNE.includes(sorte) ? sorte : 'annonce';
   return {
     availability: async () => 'available',
     async create() {
-      const generation = nouvelleGeneration();
+      // (27 déc.) `generation` donnée : plusieurs questions pour UNE réponse (lire le montant, puis écrire) ⇒ UN crédit.
+      const generation = donnee || nouvelleGeneration();
       return {
+        vrmTemoin: true,   // (27 déc.) notée au journal de l'IA par le SERVEUR (ia-journal.js) : le navigateur ne la redit pas
         async prompt(entree, { responseConstraint = null } = {}) {
           const { texte, images } = await aplatir(entree);
           const j = await appeler({ action: 'demande', sorte: s, article: id, generation, texte, images: s !== 'reponse' ? images : [], schema: responseConstraint || null, contexte, memoire }, { fetcher, entetes });

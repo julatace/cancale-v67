@@ -44,7 +44,7 @@ export default {
   "rac.sujet.taille": "la talla",
   "rac.sujet.etat": "el estado",
   "rac.sujet.photos": "fotos",
-  "rac.src.ia": "propuesto por VRM",
+  "rac.src.ia": "escrito por la IA",
   "rac.src.modele": "plantilla (sin IA)",
   "rac.raison.lot": "un lote, para ti",
   "rac.raison.risque": "mensaje delicado, para ti",

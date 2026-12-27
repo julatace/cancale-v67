@@ -100,6 +100,29 @@ export function aplatir(style) {
   return plat;
 }
 
+// (27 déc., Julien : « essayer d'améliorer la carte pour les retraits ») LE FOND SOMBRE, LISIBLE : le style « dark » peint la terre, la mer et les
+// routes à moins de 6 % d'écart et les villes en gris à 10 px — on n'y lisait rien. Mêmes tuiles, mêmes couches : seules les teintes et la
+// taille des noms de lieux changent (terre ardoise, eau bleu nuit, routes par importance, villes claires, sans capitales).
+const PEINTURE_LISIBLE = [
+  [/^background$/, { 'background-color': '#1C1F24' }], [/^(water|landcover_ice_shelf)$/, { 'fill-color': '#0F2B35' }], [/^waterway$/, { 'line-color': '#143642' }],
+  [/^(landcover_wood|landuse_park)$/, { 'fill-color': '#1F2A28' }], [/^landuse_residential$/, { 'fill-color': '#262A30', 'fill-opacity': 0.8 }], [/^building$/, { 'fill-color': '#292D34', 'fill-outline-color': '#343941' }],
+  [/^(road_area_pier)$/, { 'fill-color': '#1C1F24' }], [/^road_pier$/, { 'line-color': '#1C1F24' }], [/^highway_(path|minor)$/, { 'line-color': '#343A43' }],
+  [/^highway_major_(inner|subtle)$/, { 'line-color': '#4B535F' }], [/^highway_(major|motorway)_casing$/, { 'line-color': '#14171B' }], [/^highway_motorway_(inner|subtle)$/, { 'line-color': '#6C7685' }],
+  [/^railway/, { 'line-color': '#343A43' }], [/^boundary/, { 'line-color': '#3D444E' }], [/^highway_name/, { 'text-color': '#9AA2AE', 'text-halo-color': '#1C1F24' }], [/^water_name$/, { 'text-color': '#6FA3B3', 'text-halo-color': '#0F2B35' }],
+  [/^place_/, { 'text-color': '#D9DCE2', 'text-halo-color': '#14171B', 'text-halo-width': 1.4 }],
+];
+const TAILLE_LIEU = { place_city_large: 15, place_city: 14, place_town: 13, place_village: 12 };
+export function rendreLisible(style) {
+  if (!style || !Array.isArray(style.layers)) return style;
+  return { ...style, layers: style.layers.map((l) => {
+    const p = PEINTURE_LISIBLE.find(([re]) => re.test(String(l.id)));
+    if (!p) return l;
+    const o = { ...l, paint: { ...(l.paint || {}), ...p[1] } };
+    if (/^place_/.test(l.id) && l.layout) o.layout = { ...l.layout, 'text-transform': 'none', ...(TAILLE_LIEU[l.id] ? { 'text-size': TAILLE_LIEU[l.id] } : {}) };
+    return o;
+  }) };
+}
+
 // Lit le style (délai borné), refuse une forme qui n'est pas un style.
 export async function lireStyle(url, delaiMs = 8000) {
   const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -133,9 +156,9 @@ function attributionsDesSources(carte, style) {
 // dessiné, aucune ⇒ échec. Rend { id, attribution } (la mention à AJOUTER, ''
 // si la source porte déjà tout) — l'appelant la pose donc dès que la carte
 // dessine. `annule()` vrai ⇒ on s'arrête (écran fermé, thème changé).
-export async function poserFond(carte, { sombre, annule = () => false, delaiMs = 12000, url = styleCarte(sombre) } = {}) {
+export async function poserFond(carte, { sombre, annule = () => false, delaiMs = 12000, url = styleCarte(sombre), lisible = false } = {}) {
   if (annule()) throw new Error('annule');
-  const style = await lireStyle(url);
+  const lu = await lireStyle(url), style = lisible && sombre ? rendreLisible(lu) : lu;
   if (annule()) throw new Error('annule');
   const sources = new Set(Object.keys(style.sources || {}));
   await new Promise((ok, ko) => {

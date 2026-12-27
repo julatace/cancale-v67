@@ -17,6 +17,13 @@ const lisible = (r) => r && Number.isFinite(Number(r.lat)) && Number.isFinite(Nu
 
 // `points` : [{ cle, n, nom, p, sorte: 'aretirer' | 'enroute' }] ; `p.repere` (lu) ou `p.geocode` (adresse complète) sinon pas placé.
 export const pointPlacable = (x) => !!(x && x.p && (x.p.repere || x.p.geocode));
+const LOIN_KM = 45;
+const km = (a, b) => { const r = Math.PI / 180, x = (b.lon - a.lon) * r * Math.cos((a.lat + b.lat) * r / 2), y = (b.lat - a.lat) * r; return 6371 * Math.sqrt(x * x + y * y); };
+// [le groupe où il y a le plus de colis, les autres] ; un seul groupe ⇒ les autres sont vides. À égalité, le premier de la liste (le plus pressé).
+export function partageLoin(reperes) {
+  let m = null; for (const c of reperes) { const l = reperes.filter((x) => km(c, x) <= LOIN_KM), n = l.reduce((t, x) => t + (Number(x.n) || 0), 0); if (!m || n > m.n) m = { n, l }; }
+  return m ? [m.l, reperes.filter((x) => !m.l.includes(x))] : [[], []];
+}
 export default function CarteRetraitsOrdi({ points: tous = [], onPoint = null, actif = '', onReperes = null, trajet = false }) {
   const [grand, setGrand] = React.useState(false);
   const [etat, setEtat] = React.useState('attente');
@@ -28,7 +35,12 @@ export default function CarteRetraitsOrdi({ points: tous = [], onPoint = null, a
   const places = new Set();
   const reperes = points.map((x, i) => { const r = groupes[i] ? repereDe(groupes[i], trouves) : null; if (!lisible(r)) return null;
     const ici = Number(r.lat).toFixed(4) + ',' + Number(r.lon).toFixed(4); if (places.has(ici)) return null; places.add(ici);
-    return { cle: String(x.cle), lat: Number(r.lat), lon: Number(r.lon), n: x.n, nom: x.nom, sorte: x.sorte || 'aretirer' }; }).filter(Boolean);
+    return { cle: String(x.cle), lat: Number(r.lat), lon: Number(r.lon), n: x.n, nom: x.nom, court: String((x.p && x.p.ville) || String(x.nom || '').split(' · ')[0] || '').trim().slice(0, 22), sorte: x.sorte || 'aretirer' }; }).filter(Boolean);
+  // (27 déc.) UN POINT LOIN DES AUTRES dézoomait tout (Vannes et Cancale : un seul repère au milieu de la Bretagne). La carte s'ouvre sur le groupe où il
+  // y a le plus de colis (à moins de 45 km les uns des autres) ; les autres sont dits dans un bouton, qui y mène. Agrandie : tous.
+  const [vise, setVise] = React.useState('');
+  const [proches, loin] = React.useMemo(() => partageLoin(reperes), [reperes.map((r) => `${r.cle}:${r.lat},${r.lon}:${r.n}`).join('|')]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const cible = grand || !loin.length ? reperes : vise === 'loin' ? loin : proches;
   const sigR = reperes.map((r) => `${r.cle}:${r.lat},${r.lon}`).join('|');
   React.useEffect(() => { if (onReperes) onReperes(new Map(reperes.map((r) => [r.cle, { lat: r.lat, lon: r.lon }]))); }, [sigR]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!points.length) return null;
@@ -38,15 +50,18 @@ export default function CarteRetraitsOrdi({ points: tous = [], onPoint = null, a
   const reste = tous.length - points.filter((x, i) => lisible(repereDe(groupes[i] || {}, trouves))).length;
   const aller = (cle, r) => { if (onPoint) onPoint(cle, (r && r.sorte) || (reperes.find((x) => x.cle === cle) || {}).sorte || 'aretirer'); };
   // La place relative de chaque repère (la même projection à plat, le même air autour) tant que le fond n'est pas dessiné.
-  const lats = reperes.map((r) => r.lat), lons = reperes.map((r) => r.lon);
+  const lats = cible.map((r) => r.lat), lons = cible.map((r) => r.lon);
   const part = (v, l) => { const a = Math.min(...l), b = Math.max(...l); return b - a < 1e-6 ? 0.5 : (v - a) / (b - a); };
-  const btn = (x) => <button key={x.cle} type="button" className={'n-cp-repere' + (x.sorte === 'enroute' ? ' is-enroute' : '') + (x.cle === actif ? ' is-actif' : '')} data-cp-repere={x.cle} aria-label={`${x.nom || ''} · ${x.n}`} onClick={() => aller(x.cle, x)}><Picto/>{x.n}</button>;
+  const attente = []; for (const r of cible) { const x = 14 + 62 * part(r.lon, lons), y = (loin.length ? 64 : 56) - (loin.length ? 32 : 36) * part(r.lat, lats), v = attente.find((a) => Math.abs(a.x - x) < 15 && Math.abs(a.y - y) < 16); if (v) v.n += Number(r.n) || 0; else attente.push({ ...r, x, y, n: Number(r.n) || 0 }); }   // jamais deux repères l'un sur l'autre
+  const btn = (x) => <button key={x.cle} type="button" className={'n-cp-repere' + (x.sorte === 'enroute' ? ' is-enroute' : '') + (x.cle === actif ? ' is-actif' : '')} data-cp-repere={x.cle} aria-label={`${x.nom || ''} · ${x.n}`} onClick={() => aller(x.cle, x)}><Picto/><span className="n-cp-n">{x.n}</span><span className="n-cp-nom"/></button>;
   return (
     <div className="apt-geo av3-carte-geo" data-av-carte={String(reperes.length)} data-av-carte-reste={String(reste)} data-av-carte-etat={etat} data-grand={grand ? '1' : '0'} role="region" aria-label={tr('retraits.p.carteAria')} data-noswipe="1">
       {etat !== 'dessine' ? (reperes.length
-        ? <div className="apt-geo-plan">{reperes.map((r) => <span key={r.cle} className="apt-geo-place" style={{ left: `${12 + 66 * part(r.lon, lons)}%`, top: `${62 - 40 * part(r.lat, lats)}%` }}>{btn(r)}</span>)}</div>
+        ? <div className="apt-geo-plan">{attente.map((r) => <span key={r.cle} className="apt-geo-place" style={{ left: `${r.x}%`, top: `${r.y}%` }}>{btn(r)}</span>)}</div>
         : <div className="apt-geo-noms">{points.slice(0, 4).map((x) => <button key={x.cle} type="button" className="apt-geo-nom" onClick={() => aller(String(x.cle), x)}><Picto/><b>{x.n}</b><span>{x.nom}</span></button>)}</div>) : null}
-      <CartePoints reperes={reperes} onPoint={aller} label={tr('retraits.p.carteAria')} fige={!grand} marge={grand ? 70 : { top: 22, bottom: 26, left: 30, right: 58 }} picto noir actif={actif} onEtat={setEtat}/>
+      <CartePoints reperes={reperes} vers={cible} onPoint={aller} label={tr('retraits.p.carteAria')} fige={!grand} marge={grand ? { top: 60, bottom: 84, left: 56, right: 56 } : { top: loin.length ? 62 : 34, bottom: 50, left: 48, right: 60 }} picto noir actif={actif} onEtat={setEtat}/>
+      {loin.length && !grand ? <button type="button" className="apt-geo-loin" data-av-carte-loin={String(loin.length)} aria-pressed={vise === 'loin' ? 'true' : 'false'} onClick={() => setVise((v) => (v === 'loin' ? '' : 'loin'))}>
+        {(() => { const l = vise === 'loin' ? proches : loin, noms = [...new Set(l.map((x) => x.court).filter(Boolean))]; return <><span>{noms.length > 1 ? `${noms[0]} +${noms.length - 1}` : noms[0] || ''}</span><b>{l.reduce((t, x) => t + (Number(x.n) || 0), 0)}</b></>; })()}</button> : null}
       {trajet && etapes.length > 1 ? <button type="button" className="apt-geo-trajet" data-av-trajet={String(etapes.length)} onClick={() => { ouvrirTrajet(etapes); }}><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><circle cx="6" cy="5.5" r="2.2"/><circle cx="18" cy="18.5" r="2.2"/><path d="M8.4 5.5H15a3.2 3.2 0 0 1 0 6.5H9a3.2 3.2 0 0 0 0 6.5h6.4"/></svg>{tr('gt.trajet')}</button> : null}
       <button type="button" className="apt-geo-agrandir" aria-expanded={grand ? 'true' : 'false'} aria-label={tr(grand ? 'atel.carte.reduire' : 'atel.carte.agrandir')} data-av-carte-agrandir="" onClick={() => setGrand((g) => !g)}><IcAgrandir grand={grand}/></button>
     </div>

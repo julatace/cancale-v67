@@ -12,6 +12,7 @@ import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { Feuille, Groupe, Rangee, Bouton, Glyphe } from '../natif/index.js';
 import { fichesPour, emmener, pourVendeur } from '../aideFiches.js';
+import { sitesPasProposes } from '../sitesProposes.js';   // (27 déc., Julien) seuls les sites proposés
 import { AIDE_ECRANS } from '../aideEcrans.js';
 import { phraseVendeur } from '../profilVendeur.js';
 import { reponsesQuestion } from '../uneQuestion.js';
@@ -47,7 +48,7 @@ export function UneQuestion({ ouverte, onFermer, onEcrire, enTete, vend = 'sneak
   const champ = React.useRef(null);
   React.useEffect(() => { if (!ouverte) return; setQ(requete || ''); setChoisie(null); lireConfigAide(enTete).then(setConfig); }, [ouverte]);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { if (ouverte && champ.current && window.matchMedia && window.matchMedia('(pointer: fine)').matches) { try { champ.current.focus({ preventScroll: true }); } catch (_) {} } }, [ouverte]);
-  const fiches = React.useMemo(() => fichesPour({ vend, mode }), [vend, mode]);
+  const fiches = React.useMemo(() => fichesPour({ vend, mode, fermes: sitesPasProposes() }), [vend, mode]);
   const R = React.useMemo(() => reponsesQuestion({ fiches, AIDE_ECRANS, q }), [fiches, q]);
   const mot = (t) => pourVendeur(phraseVendeur(t, vend), vend);
   const meilleure = choisie || R.meilleure;

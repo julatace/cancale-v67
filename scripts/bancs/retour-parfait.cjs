@@ -227,6 +227,7 @@ const dernierPdf = async (pg, viaPartage) => {
       });
       await essaie('Achats', async () => {
         await pg.goto(`http://localhost:${PORT}/?tab=achats`, { waitUntil: 'domcontentloaded' });
+        await require('./_onglet-retours.cjs').ouvrirRetours(pg);
         await pg.waitForSelector(`[data-retours-achat] [data-retour-achat="${TXN}"][data-retour-fait]`, { timeout: 40000 }).catch(() => {});
         await pg.waitForTimeout(1500);
         const n = await carte(pg, '[data-retours-achat]', TXN), a = await carte(pg, '[data-retours-achat]', TXA);
@@ -282,6 +283,7 @@ const dernierPdf = async (pg, viaPartage) => {
         // Le faux e-mail Chronopost « en transit » du n° EXACT du retour (sortant).
         ROWS.push({ id: `email_track_chronopost_${SA}`, data: { type: 'suivi', carrier: 'chronopost', suivi: SA, status: 'transit', statusLabel: 'En cours d’acheminement', sens: 'sortant', subject: 'Votre colis est en cours d’acheminement', emailAt: ilYaH(2), receivedAt: ilYaH(2) } });
         await pg.goto(`http://localhost:${PORT}/?tab=achats`, { waitUntil: 'domcontentloaded' });
+        await require('./_onglet-retours.cjs').ouvrirRetours(pg);
         await pg.waitForSelector(`[data-retours-achat] [data-retour-achat="${TXA}"][data-retour-fait="email"]`, { timeout: 40000 }).catch(() => {});
         await pg.waitForTimeout(1000);
         let a = await carte(pg, '[data-retours-achat]', TXA);
@@ -295,6 +297,7 @@ const dernierPdf = async (pg, viaPartage) => {
         ROWS.push({ id: `depart_chronopost_${SA}`, data: { v: 1, sens: 'sortant', suivi: SA, carrier: 'chronopost', priseAt: ilYaH(2), etat: 'livre', etatAt: ilYaH(1), lu: ilYaH(0.5) } });
         ROWS.push({ id: `email_rembachat_${TXA}`, data: { type: 'remboursement-achat', transaction: TXA, montant: 34.32, article: AUTRY, receivedAt: ilYaH(0.3) } });
         await pg.goto(`http://localhost:${PORT}/?tab=achats`, { waitUntil: 'domcontentloaded' });
+        await require('./_onglet-retours.cjs').ouvrirRetours(pg);
         await pg.waitForSelector(`[data-retours-achat] [data-retour-achat="${TXA}"][data-retour-etape="rembourse"]`, { timeout: 40000 }).catch(() => {});
         await pg.waitForTimeout(1000);
         // (25 nov., achats-retours-design) Un retour remboursé est une rangée REPLIÉE : son toucher la déplie (frise, n°, gestes).

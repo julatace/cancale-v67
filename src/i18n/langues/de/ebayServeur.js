@@ -300,7 +300,7 @@ export default {
   "ebs.nouvelleHeureRefuseeEntre": "Neue Uhrzeit abgelehnt: zwischen 15 Minuten und 3 Wochen im Voraus.",
   "ebs.numerotationIllisibleEnvoye": "Deine Nummerierung ist unlesbar – nichts wurde an eBay gesendet.",
   "ebs.offreChangeMontantsSont": "Der Preisvorschlag hat sich geändert oder seine Beträge sind unlesbar. Aktualisiere ihn.",
-  "ebs.offreChoisisCommePlateforme": "eBay ist nicht in deinem Tarif: Wähle eBay als Plattform oder wechsle zu Vinted und eBay (25 €). Nichts ging raus.",
+  "ebs.offreChoisisCommePlateforme": "eBay ist nicht in deinem Tarif: Wähle eBay als Plattform oder wechsle zu Vinted und eBay (24,99 €). Nichts ging raus.",
   "ebs.offreInvalide": "Ungültiger Preisvorschlag.",
   "ebs.offrePrixInvalide": "Ungültiger Preisvorschlag oder Preis.",
   "ebs.offresSontCoupeesCette": "Preisvorschläge sind für dieses Angebot aus: Schalte sie zuerst ein.",

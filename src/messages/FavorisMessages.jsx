@@ -192,7 +192,7 @@ export default function FavorisMessages({ comptes = [], uid = '', setUid, person
       {S.indispo ? <p className="vmf-note" data-vmf-indispo={S.indispo}>{tr('mf.indispo', { n: S.indispo })}</p> : null}
 
       <div className="vmf-section-tete">
-        <h3 className="vmf-h">{tr('mf.envoyes')}<span className="vmf-h-n vmf-h-roule"><Roule n={nEnvoyes}/></span></h3>
+        <h3 className="vmf-h">{tr('mf.envoyes')}{nEnvoyes ? <span className="vmf-h-n vmf-h-roule"><Roule n={nEnvoyes}/></span> : null}</h3>
       </div>
       <div className="vmf-groupe" data-vmf-section="envoyes">
         {!S.envoyes.length ? <p className="vmf-vide" data-vmf-vide="envoyes">{lecture ? '…' : tr('mf.vide.envoyes')}</p>

@@ -204,7 +204,8 @@ async function controles(SRC, dit) {
     dit(ext === 18 && app === 18, 'E9 le même rythme des deux côtés : 18 par heure (l’argent a tout le budget de lecture, 2 de marge pour les autres)', `extension ${ext}, app ${app}`);
     dit(!!dt && dt.reste === 40 && dt.heures === Math.ceil(40 / 18), 'E9 la carte du logo : « 40 restantes · environ 3 h avec Vinted ouvert »', JSON.stringify(dt));
     const badge = sansCommentaires(fs.readFileSync(path.join(path.dirname(SRC), 'vrm-badge.js'), 'utf8'));
-    dit(!/Porte-monnaie → Historique/.test(badge) && /l'extension les récupère/.test(badge), 'E9 la carte ne demande aucun geste (plus « ouvre Porte-monnaie → Historique »)');
+    // (27 déc., Julien : « tu peux l'enlever, c'est pas obligatoire ») : ni geste, ni compte à rebours ; la lecture, elle, continue (E1 à E8).
+    dit(!/Porte-monnaie → Historique/.test(badge) && !/data-dates-versement|Dates de versement :/.test(badge), 'E9 le panneau ne montre plus les dates de versement qui restent, et ne demande aucun geste');
   });
 
   // ── L'ÉCRAN ────────────────────────────────────────────────────────────────

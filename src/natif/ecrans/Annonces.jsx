@@ -826,7 +826,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
     if (!A) { const nf = (t) => { const k = liste.filter(t).length; return k ? String(nombreI18n(k)).replace(/\D/g, '').length : 0; }; o.af = nf((a) => Number.isFinite(a.favoris) && a.favoris > 0); o.sf = nf((a) => a.favoris === 0); }
     const j = JSON.stringify(o); if (j !== vusTxt) { try { localStorage.setItem('vrm_annonces_pilules_ch', j); } catch (_) {} }
   }
-  const pilV4 = (e, libelle) => { const k = nCompte(e); const ch = Math.max(2, Math.min(5, Number(chiffresVus[e]) || 2));
+  const pilV4 = (e, libelle) => { const k = nCompte(e); const ch = Math.max(2, Math.min(5, Number(chiffresVus[e]) || (e === 'apublier' ? 2 : 3)));   // (27 déc.) jamais vu : trois chiffres, comme la forme d'attente (« En ligne 214 » poussait ses voisines)
     return { cle: e, libelle, n: k != null ? nombreI18n(k) : undefined, place: k == null, attrs: { 'data-eg-segment': e, 'data-eg-segment-n': segN(e), style: { '--n-seg-ch': ch } } }; };
   const optionsV4 = [
     pilV4('enligne', tr('egalite.etat.enligne')),
@@ -853,7 +853,9 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   const compteV4 = sc && Array.isArray(sc.choixComptes) && sc.choixComptes.length === 1 ? sc.choixComptes[0] : '';
   const compteV4Nom = compteV4 && sc ? ((sc.comptes || []).find((c) => c.cle === compteV4) || {}).libelle || '' : '';
   const nRetireesV = comptes && comptes.vinted && comptes.vinted.retirees > 0 ? comptes.vinted.retirees : 0;
-  const ETATS_V4 = ['enligne', 'apublier', 'toutes', ...(nBloque || filtre.etat === 'bloque' ? ['bloque'] : []), ...(nRetireesV || filtre.etat === 'retirees' ? ['retirees'] : [])];
+  // (27 déc.) « En ligne » ne compte plus les masquées (84, comme Aujourd'hui) : elles ont leur choix, avec leur nombre.
+  const nMasqueesV = comptes ? Number((comptes[siteV4] || comptes.tous || {}).masquees) || 0 : 0;
+  const ETATS_V4 = ['enligne', 'apublier', 'toutes', ...(nMasqueesV || filtre.etat === 'masquees' ? ['masquees'] : []), ...(nBloque || filtre.etat === 'bloque' ? ['bloque'] : []), ...(nRetireesV || filtre.etat === 'retirees' ? ['retirees'] : [])];
   const etatsV4 = ETATS_V4.map((e) => ({ cle: e, libelle: e === 'apublier' ? tr('v4a.brouillons') : e === 'toutes' ? tr('v4a.toutes') : tr('egalite.etat.' + e) }));
   const etatV4 = ['dorment', 'arepublier', 'photodouble'].includes(filtre.etat) ? 'enligne' : filtre.etat;
   const ancienneteV4 = filtre.etat === 'dorment' ? 'dorment' : filtre.etat === 'arepublier' ? 'arepublier' : 'toutes';

@@ -114,6 +114,9 @@ dit(tb.jour === 5 && tb.attente === 1 && tb.aToi === 1 && tb.taux === 50 && tb.e
     const c = Fd.ctx;
     c.garde = async () => opts.frein || null; c.lireFreinRepub = async () => null; c.delaiOffreMs = () => 0; c.facteurPrudence = async () => 1;
     c.annonceIndisponibleLue = async () => ''; c.pauseCompteBloqueDit = async () => null; c.offreGardeDit = () => ''; c.relireOffre = async () => ({ etat: 'attend' });
+    // (27 déc.) Avant d'envoyer, l'agent relit le fil CHEZ Vinted (jamais le seul fil rangé) : la page rend le vrai fil (`opts.chezVinted`, sinon le rangé).
+    c.compterLecture = async () => ({ ok: true });
+    c.vintedPage = async (acc, me, url) => { const id = (/\/conversations\/(\d+)/.exec(String(url)) || [])[1], l = id && Fd.lignes['harvest_' + UID + '_conv_' + id]; if (me !== 'GET' || !l || opts.vintedMuet) return { ok: false, status: 503 }; const cv = l.payload.conversation; return { ok: true, status: 200, json: { conversation: Object.assign({}, cv, opts.chezVinted ? { messages: opts.chezVinted(cv.messages) } : {}) } }; };
     c.compterAction = async () => ({ ok: true }); c.secuGeste = async () => opts.secu || null;
     const noter0 = c.agentNoter; c.agentNoter = async (u, e) => { ordre.push('journal:' + (e.etat || '')); return noter0(u, e); };
     c.contreOffreAuto = async (x) => { ordre.push('geste'); gestes.push({ g: 'contre', prix: x.prix, conv: x.o.conv }); return opts.repGeste || { ok: true }; };
@@ -148,6 +151,10 @@ dit(tb.jour === 5 && tb.attente === 1 && tb.aToi === 1 && tb.taux === 50 && tb.e
   const rep = m.gestes.filter((x) => x.g === 'message');
   dit(rep.length === 1 && rep[0].conv === '87002' && /lea_33/.test(rep[0].texte) && /Adidas Samba/.test(rep[0].texte), 'A4 une réponse sûre envoyée, remplie par identité, JAMAIS deux', JSON.stringify(m.gestes));
   dit(J.some((e) => e.conv === '87003' && e.geste === 'a_toi') && !m.gestes.some((x) => x.conv === '87003'), 'A4 la réclamation est « à toi » : rien n’est envoyé');
+  // (27 déc., revue) le fil RANGÉ date d'avant : chez Vinted, le vendeur (ou l'agent, sous l'autre nom de la conversation) a déjà répondu ⇒ rien ne part ; pas relu ⇒ rien non plus.
+  for (const [nom, o] of [['déjà répondu chez Vinted', { chezVinted: (l) => [...l, { entity_type: 'message', entity: { user_id: 111, body: 'Oui, dispo !' } }] }], ['fil pas relu', { vintedMuet: true }]]) {
+    m = monter({ actif: true, allumeAt: 1 }, { 87002: { item: 7002, msgs: [msgA('Bonjour, toujours disponible ?')] } }, o); m.Fd.ctx.heureParisAgent = () => 14; await tick(m, 4);
+    dit(!m.gestes.length, 'A4 ' + nom + ' ⇒ aucun message', JSON.stringify(m.gestes)); }
   // frein ⇒ arrêt
   m = monter({ actif: true, allumeAt: 1 }, { 87001: { item: 7001, msgs: [offreMsg(66, 70)] } }, { frein: { ok: false, code: 'pause', pause: true } });
   await tick(m, 2);

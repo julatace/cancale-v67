@@ -171,8 +171,10 @@ function AnneauCloture({ faites, sur }) {
   );
 }
 
+// Toutes les ventes de l'année sont datées et lues : le seul cas où un mois peut être dit « le meilleur ».
+export const anneeComplete = (e) => !!e && !e.partiel && !(e.aDaterSur && Number(e.aDaterSur.n) > 0);
 // Douze barres, datées au versement. Un mois pas lu : pointillé et « — », jamais 0.
-function GrapheMois({ mois, annee }) {
+function GrapheMois({ mois, annee, complet }) {
   const sus = mois.filter((m) => m.ca != null).map((m) => m.ca);
   const max = sus.length ? Math.max(...sus) : 0;
   const iMax = max > 0 ? mois.findIndex((m) => m.ca === max) : -1;
@@ -194,7 +196,8 @@ function GrapheMois({ mois, annee }) {
           );
         })}
       </div>
-      {iMax >= 0 ? <p className="vrm-cl-meilleur">{tr('clo.caMeilleur', { mois: nomMois(iMax, 'long'), montant: eur(max) })}</p> : null}
+      {/* (27 déc.) Des ventes de l'année pas encore datées : aucun mois ne peut être dit « le meilleur ». */}
+      {iMax >= 0 && complet ? <p className="vrm-cl-meilleur">{tr('clo.caMeilleur', { mois: nomMois(iMax, 'long'), montant: eur(max) })}</p> : null}
       <Pourquoi libelle={tr('clo.caDouzeMois')} attrs={{ 'data-cloture-douze': '' }}>
         <ol className="vrm-cl-douze">
           {mois.map((m, i) => <li key={m.ym}><span>{nomMois(i, 'long')}</span><b>{m.ca == null ? '—' : eur(m.ca)}</b></li>)}
@@ -232,7 +235,7 @@ function Etape({ e, K, portes, Icon, communs = null }) {
         {action ? <button type="button" className="vrm-cl-verbe" data-cloture-porte={e.cle} aria-label={tr('clo.etapeAria', { nom, etat: tr(VERBES[e.cle]) })}
           onClick={() => portes[e.cle](K.annee)}>{tr(VERBES[e.cle])}</button> : null}
       </div>
-      {e.cle === 'ca' && Array.isArray(e.mois) && e.etat !== 'passu' ? <GrapheMois mois={e.mois} annee={String(K.annee)}/> : null}
+      {e.cle === 'ca' && Array.isArray(e.mois) && e.etat !== 'passu' ? <GrapheMois mois={e.mois} annee={String(K.annee)} complet={anneeComplete(e)}/> : null}
       {pq.length || C.source ? (
         <Pourquoi attrs={{ 'data-cloture-pourquoi': e.cle, 'aria-label': etatAria ? tr('clo.etapeAria', { nom, etat: etatAria }) : undefined }}>
           {pq.map((x) => <p key={x}>{x}</p>)}

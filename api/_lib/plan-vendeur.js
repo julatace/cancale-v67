@@ -18,7 +18,7 @@
 // et du mois, rappel des offres au prix mini (api/ship-reminders.js), widget
 // (api/widget.js) — la RÈGLE appliquée est `compteEcarte` (api/_lib/ventes-regle.js,
 // copie refabriquée d'App.jsx) ou `venteHorsPlan` (api/_lib/plan-regle.js).
-import { regleVentes, venteHorsPlan, decisionEbayPlan } from './plan-regle.js';
+import { regleVentes, venteHorsPlan, decisionEbayPlan, droitsDuPlan } from './plan-regle.js';
 import { planServeur } from './offres-serveur.js';
 import { proprietaireInstallation } from './signalement.js';
 
@@ -70,5 +70,15 @@ export async function moteurEbayOuvert(owner, action = 'autoregler') {
   const r = await regleDuVendeur(owner);
   return !r || !r.plan ? true : decisionEbayPlan(r, action).ok;
 }
+
+// (27 déc., audit serveur) LA COMPTA (factures comprises) EST-ELLE FERMÉE PAR SON OFFRE ? Vrai seulement quand c'est SÛR (Starter, Gratuit) :
+// plus aucune facture NEUVE n'est numérotée ; lire, renvoyer, partager et annuler (avoir) celles déjà émises reste permis. « Pas su » ⇒ faux.
+export async function comptaFermee(owner) {
+  const ferme = (r) => !!(r && r.plan && droitsDuPlan(r.plan).compta === false);
+  if (!ferme(await regleDuVendeur(owner).catch(() => null))) return false;
+  memo.delete(owner);   // avant de REFUSER, on relit sans la mémoire de 60 s : il vient peut-être de passer à Pro
+  return ferme(await regleDuVendeur(owner).catch(() => null));
+}
+export const MESSAGE_COMPTA_OFFRE = 'Les factures sont dans les offres Pro (19,99 €) et Elite (24,99 €) : aucune facture neuve. Celles déjà émises restent à toi.';
 
 export const oublierPlans = () => memo.clear();

@@ -38,6 +38,11 @@ async function lireJson(chemin) {
     return Array.isArray(j) ? j : undefined;
   } catch (_) { return undefined; }
 }
+function modifierJournal(id, owner, modifier) {
+  const S = process.env.SUPABASE_SERVICE_KEY || '';
+  if (!S || !UUID.test(String(owner || ''))) return Promise.resolve(null);
+  return modifierLigneCas({ url: SUPABASE_URL, entetes: sbCle(S), owner, id, modifier });
+}
 export const depsIaEnLigne = () => ({
   utilisateurDe,
   cle: cleIaEnLigne(),
@@ -83,6 +88,11 @@ export const depsIaEnLigne = () => ({
       const nums = l[0] && Array.isArray(l[0].nums) ? l[0].nums : [];
       return nums.some((x) => (typeof x === 'string' || typeof x === 'number') && cleNumIa(x) === idt.valeur);
     }
+    if (idt.type === 'conv' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(String(idt.valeur || ''))) {
+      const [l, b] = await Promise.all([lireJson(`app_data?owner=eq.${o}&id=like.harvest_*_conv_${idt.valeur}&select=id&limit=1`), lireJson(`app_data?owner=eq.${o}&id=like.harvest_*_conv_*&data->payload->conversation->>uuid=eq.${idt.valeur}&select=id&limit=1`)]);
+      if ((l && l.length) || (b && b.length)) return true;
+      return l === undefined || b === undefined ? undefined : false;
+    }
     if (!/^\d{1,15}$/.test(String(idt.valeur || ''))) return false;
     if (idt.type === 'conv') {
       const l = await lireJson(`app_data?owner=eq.${o}&id=like.harvest_*_conv_${idt.valeur}&select=id&limit=1`);
@@ -110,6 +120,7 @@ export const depsIaEnLigne = () => ({
   },
   fournisseur: (d) => fournisseurGemini(d),
   proprietaire: () => proprietaireInstallation(),
+  modifierJournal,   // (27 déc.) le journal de l'IA, SA ligne `vrm_ia_journal`
 });
 
 // (22 déc., lot ia-banc-prod) LE BANC QUALITÉ, CÔTÉ SERVEUR (api/_lib/ia-banc.js) : propriétaire seul, budget dur, découpé.

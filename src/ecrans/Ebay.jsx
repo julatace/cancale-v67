@@ -26,7 +26,7 @@ import { friseVenteFusion } from '../design/friseFusion.js';
 import { attrCible } from '../cibleNotif.js';
 import { champsFacultatifs, motsVendeur, motArticle, vendCourant } from '../profilVendeur.js';
 import { observateursAnnonce } from '../ebay/espace.js';   // (9 déc., lot espace-ebay)
-import { achatDuNumeroLu, STUDIO_BASE, chargerPublie, modifierCle, AUTH, Bouton, BoutonBordereau, C, ChipsModeles, CompteVente, CoutAchatVente, DEMANDE_EBAY_PAIRE, EBAY_SKIN, EXT_ATTENDUE, EbayCommande, FiltresVentes, Icon, KpiVentes, LIENS_EBAY, LISTE_VENTES_FRAICHE_MS, LigneVente, MOIS_COURTS, NUM_OK, PhotoVente, PhotoVinted, Pourquoi, SB_CONFLICT, SEL_EBAY_ANNONCES, SEL_EBAY_COMMANDES, SUPABASE_URL, ScreenHead, SheetShell, Skeleton, URL_ITEM_EBAY, _fichesEbayMemo, aExpedier, allerComptesEbay, appelEbay, askConfirm, askChoix, askText, caEbayPayees, centsR, cheminCatalogueVinted, clavierNum, cleNum, compteVenteEbay, compterReglesEbay, comptesBloquesVinted, connexionExtensionVrm, corpsCompteEbay, dansVueEbay, descriptionDeFaits, descriptionEbayPropre, doublesVenteEbay, ebayTitre, enTeteSession, etatEnClair, etatRegleOffre, eurEbay, extSait, extractBrand, extractSize, familleArticle, fichesPourEbay, fmt, isCloudReady, jumellesParPhoto, lbcAnnoncesSession, lienEbay, lienItemEbay, lireEbayParCompte, lireEbayTous, lireFichesPage, lireObjet, lirePreuvesVenteVinted, lireReglesEbay, load, marcheEbayDeRef, marquerEbay, nomCompteEbay, numDeSkuEbay, numEbayLu, numLigneEbay, numerosDejaVendus, onCloudReady, onVmrExt, ouVenduesTexte, prixAchatDe, prixCompatibleRegle, raisonExtGlobale, regleEngage, reglesEngagees, resultatReviseEbay, retraitsEbayAutoPermis, save, sbAuth, seuilTropBas, signalerComptesEbay, siteCompteEbayTexte, skuEbayDe, texteReglesQuiRestent, toast, triNum, typeCompteEbayTexte, useEbayPaires, useEstProprietaire, useSansSouris, useStateCle, useVentesVestiaire, useVueSession, verifierAvantPublication, vmrCmd, vmrExtPresent, withOwner, vendActuel, exemplesActuels, dejaEnLigneEbay, optsNumeroVerif } from '../App.jsx';
+import { lireBaseRelue, achatDuNumeroLu, STUDIO_BASE, chargerPublie, modifierCle, AUTH, Bouton, BoutonBordereau, C, ChipsModeles, CompteVente, CoutAchatVente, DEMANDE_EBAY_PAIRE, EBAY_SKIN, EXT_ATTENDUE, EbayCommande, FiltresVentes, Icon, KpiVentes, LIENS_EBAY, LISTE_VENTES_FRAICHE_MS, LigneVente, MOIS_COURTS, NUM_OK, PhotoVente, PhotoVinted, Pourquoi, SB_CONFLICT, SEL_EBAY_ANNONCES, SEL_EBAY_COMMANDES, SUPABASE_URL, ScreenHead, SheetShell, Skeleton, URL_ITEM_EBAY, _fichesEbayMemo, aExpedier, allerComptesEbay, appelEbay, askConfirm, askChoix, askText, caEbayPayees, centsR, cheminCatalogueVinted, clavierNum, cleNum, compteVenteEbay, compterReglesEbay, comptesBloquesVinted, connexionExtensionVrm, corpsCompteEbay, dansVueEbay, descriptionDeFaits, descriptionEbayPropre, doublesVenteEbay, ebayTitre, enTeteSession, etatEnClair, etatRegleOffre, eurEbay, extSait, extractBrand, extractSize, familleArticle, fichesPourEbay, fmt, isCloudReady, jumellesParPhoto, lbcAnnoncesSession, lienEbay, lienItemEbay, lireEbayParCompte, lireEbayTous, lireFichesPage, lireObjet, lirePreuvesVenteVinted, lireReglesEbay, load, marcheEbayDeRef, marquerEbay, nomCompteEbay, numDeSkuEbay, numEbayLu, numLigneEbay, numerosDejaVendus, onCloudReady, onVmrExt, ouVenduesTexte, prixAchatDe, prixCompatibleRegle, raisonExtGlobale, regleEngage, reglesEngagees, resultatReviseEbay, retraitsEbayAutoPermis, save, sbAuth, seuilTropBas, signalerComptesEbay, siteCompteEbayTexte, skuEbayDe, texteReglesQuiRestent, toast, triNum, typeCompteEbayTexte, useEbayPaires, useEstProprietaire, useSansSouris, useStateCle, useVentesVestiaire, useVueSession, verifierAvantPublication, vmrCmd, vmrExtPresent, withOwner, vendActuel, exemplesActuels, dejaEnLigneEbay, optsNumeroVerif } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
 import { versionNumerotation } from '../App.jsx';   // (23 déc., finitions-ebay) rangée avec une prévue : le serveur refuse un N° d'avant une remise à zéro
@@ -63,6 +63,7 @@ import { tr, date as dateTr, monnaie as monnaieTr, langueCourante, aCle as aCleT
 import { messageServeurEbay } from '../ebay/erreurServeur.js';   // (12 déc., lot ebay)
 import { noterAnnonceEbayRetiree, oublierAnnonceEbayRetiree, estAnnonceEbayRetiree, useAnnoncesEbayRetirees } from '../ebay/annoncesRetirees.js';   // (23 déc., fiche eBay) un seul état « supprimée »
 import { remettreSurEbay } from '../ebayParite.js';   // (23 déc., fiche eBay) « Remettre en vente » d'une annonce supprimée
+import { ChampEbay, MenuEbay, TitreEbay, idChamp } from '../ebay/FormulaireEbay.jsx';   // (27 déc.) les champs du formulaire « Vendre sur eBay »
 import { marqueAffichee } from '../ebay/marqueAffichee.js';   // (23 déc., fiche eBay) « autry » ⇒ « Autry » dans la puce Marque
 import { partir as partirVoyage, issueEbay } from '../natif/voyage.js';   // (3 déc., animations-voyage) l'article vers eBay, ItemID rendu seulement
 import { clesErreur } from '../ebay/parametres.js';   // (24 déc., ebay-p0) une table d'erreurs, un jeu de textes
@@ -140,6 +141,8 @@ import { MarqueNouveau } from '../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau 
 import { aspectsDepuisFiche } from '../ebay/vintedVersEbay.js';   // (23 déc., ebay-innov) remplir depuis la fiche, en un toucher
 import { QualiteFormulaire } from '../ebay/QualiteAnnonce.jsx';   // (23 déc., ebay-innov) la qualité de l'annonce avant de publier
 import { iaHorsOffre } from '../abonnement/IaHorsOffre.jsx';   // (23 déc., ebay-innov) les aides à la publication dès 19,99 €
+import { AttenteLignes } from '../ebay/AttenteEbay.jsx';   // (27 déc.) des rangées à la taille des vraies pendant la lecture
+import { useLiaison, texteLiaison } from '../LiaisonEntree.jsx';
 import { AFaireSite } from '../plateformes/AFaireSite.jsx';   // (14 nov., refonte visible) « À faire · N › »
 import { BarreOutils, Filtres } from '../ui/index.js';
 import { retourModif, DELAI_ANNULER_MS } from '../ebay/annulerModif.js';   // (23 déc., lot ebay-bases) « Annuler » 10 s après un prix / stock changé   // (14 nov., passe 2) « Gel-1130 » ne se coupe pas au trait d'union
@@ -158,17 +161,13 @@ const SanteAnnonceEbay = (props) => <React.Suspense fallback={null}><SanteAnnonc
 // l'aveugle). Un refus eBay s'affiche tel quel ; aucune annonce n'est créée.
 const EBAY_CONDITIONS = [['3000', 'ebm.cond.occasion'], ['1000', 'ebm.cond.neufBoite'], ['1500', 'ebm.cond.neufSansBoite'], ['1750', 'ebm.cond.neufDefauts']];   // (24 déc.) des clés : le texte par tr() à l'affichage
 // ⟦← App.jsx #8⟧
-// eBay ne NUMÉROTE pas ses sections : un GROS titre blanc, une carte grise plate.
+// (27 déc.) UN seul cadre, celui du formulaire : une partie = un titre et un filet, jamais une carte dans une carte (src/ebay/formulaire-ebay.css).
 function BlocEbay({ n, titre: t, right, children, ancre = '' }) {
-  const C = EBAY_SKIN;
   return (
-    <div data-ebay-bloc={ancre || n} style={{ borderRadius: 14, background: C.card, padding: 16, scrollMarginTop: 'calc(env(safe-area-inset-top, 0px) + 76px)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-        <span style={{ flex: 1, fontSize: 17, fontWeight: 700, color: C.text, letterSpacing: -0.2 }}>{t}</span>
-        {right}
-      </div>
+    <section className="ebf-bloc" data-ebay-bloc={ancre || n}>
+      <div className="ebf-bloc-tete"><h3 className="ebf-h">{t}</h3>{right}</div>
       {children}
-    </div>
+    </section>
   );
 }
 // ⟦← App.jsx #9⟧
@@ -205,6 +204,24 @@ async function cheminVintedApp(id) {
   }
   return cheminCatalogueVinted(_catVintedApp, id);
 }
+// (27 déc.) Les noms des couleurs de Vinted, par identifiant (`vinted_listes`, écrite par l'extension) : lus une fois, au besoin.
+let _couleursVinted = null;
+async function couleurVintedApp(p) {
+  if (p && p.couleur) return String(p.couleur);
+  const ids = Array.isArray(p && p.couleurIds) ? p.couleurIds : [];
+  if (ids.length !== 1) return '';                 // deux couleurs : laquelle eBay veut n'est pas su
+  if (!_couleursVinted) { const l = await lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vinted_listes&select=c:data->couleurs`).catch(() => null); if (Array.isArray(l) && l[0] && l[0].c && typeof l[0].c === 'object') _couleursVinted = l[0].c; }
+  const c = _couleursVinted && _couleursVinted[String(ids[0])];
+  return typeof c === 'string' ? c.trim() : '';
+}
+// Les FAITS de Vinted qui demandent une lecture (catégorie ⇒ genre et type, couleur). Illisible ⇒ vide, jamais deviné.
+// `typeSur` : le type vient du chemin de SA catégorie Vinted, pas d'un mot du titre.
+async function faitsVintedApp(p) {
+  const chemin = p && p.catalogId != null && p.catalogId !== '' ? await cheminVintedApp(p.catalogId).catch(() => '') : '';
+  const parChemin = chemin ? familleArticle({ chemin }) : { genre: '', sous: '' };
+  const f = parChemin.sous ? parChemin : familleArticle({ titre: (p && p.title) || '', taille: (p && p.taille) || '', marque: (p && p.marque) || '' });
+  return { genre: parChemin.genre || '', type: f.sous || '', typeSur: !!parChemin.sous, couleur: await couleurVintedApp(p).catch(() => '') };
+}
 // Le TYPE d'article (« Type » eBay) d'après la famille de l'article (§ familleArticle) :
 // seulement une valeur de la liste d'eBay EXACTEMENT égale, et une seule.
 const TYPE_EBAY = { baskets: ['basket', 'baskets', 'sneaker', 'sneakers', 'baskets mode', 'tennis'], bottes: ['botte', 'bottes', 'boots', 'bottine', 'bottines'], sandales: ['sandale', 'sandales'], mocassins: ['mocassin', 'mocassins'], derbies: ['derby', 'derbies', 'richelieu', 'richelieus'], escarpins: ['escarpin', 'escarpins'], ballerines: ['ballerine', 'ballerines'], espadrilles: ['espadrille', 'espadrilles'] };
@@ -212,8 +229,16 @@ const DEPARTEMENT_EBAY = { homme: ['homme', 'hommes', 'men', "men's", 'herren', 
 // (24 déc., ebay-finitions2, point 46) Les mots d'eBay.de, .it et .es aussi (« Herren », « Damen », « Turnschuhe »…) : toujours une
 // valeur de la liste d'eBay EXACTEMENT égale, et une seule — sur eBay.de, le champ ne restait jamais rempli.
 for (const [k, mots] of Object.entries({ baskets: ['turnschuhe', 'sneaker', 'scarpe da ginnastica', 'zapatillas', 'zapatillas deportivas'], bottes: ['stiefel', 'stiefeletten', 'stivali', 'stivaletti', 'botas', 'botines'], sandales: ['sandalen', 'sandali', 'sandalias'], mocassins: ['mokassins', 'mocassini', 'mocasines'], derbies: ['schnürschuhe', 'stringate', 'zapatos de cordones'], escarpins: ['pumps', 'décolleté', 'zapatos de tacón'], ballerines: ['ballerinas', 'ballerine', 'bailarinas'], espadrilles: ['espadrilles', 'espadrillas', 'alpargatas'] })) if (TYPE_EBAY[k]) TYPE_EBAY[k] = [...new Set([...TYPE_EBAY[k], ...mots])];
-function autoRemplirAttributs(attributs, { titre, marque, taille, faits = {} }) {
+// (27 déc., Julien : « Tout est nul sur eBay », la marque Paraboot vide) LA MARQUE VIDE : la route coupe la liste d'eBay à 200
+// valeurs (`complete: false`) et une marque absente de ces 200 était jetée, alors qu'eBay accepte toute marque (`FREE_TEXT`).
+// Un FAIT de Vinted s'écrit tel quel là où eBay prend du texte libre ; une liste FERMÉE sans elle ⇒ rien (§5).
+// `deduits` (facultatif) reçoit ce qui vient du TITRE et non d'un fait : l'écran le dit « à vérifier ».
+function autoRemplirAttributs(attributs, { titre, marque, taille, faits = {}, deduits = null }) {
   const out = {};
+  const plat = (v) => String(v == null ? '' : v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const dit = (nom, v, duTitre) => { out[nom] = v; if (duTitre && deduits) deduits[nom] = v; };
+  // Le fait : la valeur d'eBay (casse et accents près), sinon le texte de Vinted quand eBay accepte le texte libre.
+  const fait = (a, v) => { const t = String(v || '').trim(); if (!t) return ''; const m = a.valeurs.find((x) => plat(x) === plat(t)); return m || (a.mode === 'FREE_TEXT' && t.length <= (Number(a.longueurMax) > 0 ? Number(a.longueurMax) : 65) ? t : ''); };
   const hay = ' ' + String(titre || '').toLowerCase() + ' ';
   const echap = (s) => String(s).toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   // (9 déc., ebay-fiche-texte) « US Shoe Size », « UK Shoe Size », « EU Shoe Size » : la valeur de la table de SA marque et
@@ -227,7 +252,8 @@ function autoRemplirAttributs(attributs, { titre, marque, taille, faits = {} }) 
     if (systemeAspect(a.nom)) { if (pointuresSys[a.nom]) out[a.nom] = pointuresSys[a.nom]; continue; }
     const nl = String(a.nom || '').toLowerCase();
     if (!Array.isArray(a.valeurs) || !a.valeurs.length) {   // texte libre : jamais deviné — seulement un FAIT capté
-      if (/marque|brand/.test(nl) && faits.marque) out[a.nom] = String(faits.marque);
+      if (/marque|brand|marca|marke/.test(nl) && faits.marque) out[a.nom] = String(faits.marque);
+      else if (/couleur|colou?r|farbe|colore/.test(nl) && faits.couleur) out[a.nom] = String(faits.couleur);
       else if (/pointure|taille|size/.test(nl) && faits.taille) out[a.nom] = String(faits.taille).replace('.', ',');
       continue;
     }
@@ -239,26 +265,31 @@ function autoRemplirAttributs(attributs, { titre, marque, taille, faits = {} }) 
     }
     if (/^(type|style|produktart|stil|tipo|stile|estilo)\b/.test(nl) && faits.type) {
       const voulus = TYPE_EBAY[faits.type] || [];
-      const hits = a.valeurs.filter((v) => voulus.includes(String(v).trim().toLowerCase()));
-      if (hits.length === 1) { out[a.nom] = hits[0]; continue; }
+      let hits = a.valeurs.filter((v) => voulus.includes(String(v).trim().toLowerCase()));
+      // « Derby » et « Richelieu » sont la même famille : celui que le titre ÉCRIT (singulier ou pluriel), et lui seul.
+      if (hits.length > 1) { const mots = new Set(plat(titre).split(/[^a-z0-9]+/)); hits = hits.filter((v) => { const x = plat(v); return [x, x + 's', x.replace(/y$/, 'ies'), x.replace(/s$/, '')].some((y) => mots.has(y)); }); }
+      if (hits.length === 1) { dit(a.nom, hits[0], !faits.typeSur); continue; }
     }
-    if (/couleur|colou?r/.test(nl) && faits.couleur) {
-      const m = a.valeurs.find((v) => String(v).trim().toLowerCase() === String(faits.couleur).trim().toLowerCase());
+    if (/couleur|colou?r|farbe|colore/.test(nl) && faits.couleur) {
+      const m = fait(a, faits.couleur);
       if (m) { out[a.nom] = m; continue; }
     }
     if (/pointure|taille|size/.test(nl) && taille) {
       const t = String(taille).replace(',', '.');
-      const m = a.valeurs.find(v => String(v).replace(',', '.') === t);
-      if (m) { out[a.nom] = m; continue; }
+      // Vinted écrit « M / 38 / 10 » : la LETTRE est la même partout, les chiffres non (src/ebay/taillesVetements.js).
+      const lettre = (/^\s*(x{0,4}s|m|x{0,4}l)\s*\//i.exec(t) || [])[1];
+      const m = a.valeurs.find(v => String(v).replace(',', '.') === t) || (lettre ? a.valeurs.find((v) => plat(v) === plat(lettre)) : null);
+      if (m) { dit(a.nom, m, !String(faits.taille || '').trim()); continue; }
     }
-    if (/marque|brand/.test(nl) && marque) {
-      const m = a.valeurs.find(v => String(v).toLowerCase() === String(marque).toLowerCase());
-      if (m) { out[a.nom] = m; continue; }
+    if (/^(marque|brand|marca|marke)\b/.test(nl)) {
+      const m = faits.marque ? fait(a, faits.marque) : (a.valeurs.find((v) => plat(v) === plat(marque)) || '');
+      if (m) { dit(a.nom, m, !faits.marque); continue; }
+      if (faits.marque) continue;                  // la marque de Vinted hors d'une liste fermée : jamais une autre à sa place
     }
     // Générique : une valeur eBay (≥ 3 lettres) présente comme MOT du titre, et
     // une seule — sinon on ne tranche pas.
     const hits = a.valeurs.filter(v => { const w = echap(v); return String(v).length >= 3 && new RegExp('(^|[^a-z0-9])' + w + '([^a-z0-9]|$)').test(hay); });
-    if (hits.length === 1) out[a.nom] = hits[0];
+    if (hits.length === 1) dit(a.nom, hits[0], true);
   }
   return out;
 }
@@ -824,14 +855,14 @@ async function preparerBrouillonPartout(p, { prix, titre, categorie, aspects: as
     if (cat && String(cat.categoryId) !== catChoisie.id) cat = null;          // jamais une autre que la sienne
     if (!cat) cat = { categoryId: catChoisie.id, categoryName: catChoisie.nom || catChoisie.id, required: [], attributs: [], cats: [], conditions: null };
   }
-  let genre = '';
-  try { if (p.catalogId != null && p.catalogId !== '') genre = familleArticle({ chemin: await cheminVintedApp(p.catalogId) }).genre || ''; } catch (_) { genre = ''; }
+  let lus = { genre: '', type: '', typeSur: false, couleur: '' }; try { lus = await faitsVintedApp(p); } catch (_) {}
+  const deduits = {};
   const aspects = cat ? autoRemplirAttributs(cat.attributs, { titre: p.title || '', marque: p.marque || extractBrand(p.title || '') || '', taille: p.taille || extractSize(p.title || '') || '',
-    faits: { marque: p.marque || '', taille: p.tailleVinted || '', genre, couleur: p.couleur || '', type: familleArticle({ titre: p.title || '', taille: p.taille || '', marque: p.marque || '' }).sous } }) : {};
+    faits: { marque: p.marque || '', taille: p.tailleVinted || '', ...lus }, deduits }) : {};
   // (16 déc., fiche-sites) SES caractéristiques choisies dans la fiche (« Sur chaque site » → eBay), pour CETTE catégorie : elles
   // passent devant celles remplies d'après le titre. Seulement avec SA catégorie (jamais reportées sur une autre).
   if (cat && catChoisie && aspectsChoisis && typeof aspectsChoisis === 'object') {
-    for (const [k, v] of Object.entries(aspectsChoisis)) { const n = String(k || '').slice(0, 65), x = String(v == null ? '' : v).trim().slice(0, 65); if (n && x) aspects[n] = x; }
+    for (const [k, v] of Object.entries(aspectsChoisis)) { const n = String(k || '').slice(0, 65), x = String(v == null ? '' : v).trim().slice(0, 65); if (n && x) { aspects[n] = x; delete deduits[n]; } }
   }
   // (23 déc., publier-deux-sites) L'état choisi DANS la colonne eBay (un ConditionID d'eBay) passe devant la traduction de l'état Vinted —
   // seulement s'il est parmi ceux que SA catégorie accepte (liste pas lue ⇒ pris tel quel, eBay le refusera à la vérification).
@@ -841,7 +872,7 @@ async function preparerBrouillonPartout(p, { prix, titre, categorie, aspects: as
   const id = idBrouillonEbay(), at = Date.now();
   const b = { id, pairId, numero, titre: t, prix: String(px).replace('.', ','), quantite: '1', ...(etat ? { etat } : {}),
     description: (p.desc || descriptionDeFaits(p) || ''), photos: (p.photos || []).map((u) => String(u || '').trim()).filter((u) => /^https?:\/\//.test(u)),
-    categorie: cat && cat.categoryId ? { id: cat.categoryId, nom: cat.categoryName, requis: cat.required || [] } : null, aspects, cover: p.cover || null,
+    categorie: cat && cat.categoryId ? { id: cat.categoryId, nom: cat.categoryName, requis: cat.required || [] } : null, aspects, ...(Object.keys(deduits).length ? { aspVerifier: deduits } : {}), cover: p.cover || null,
     creeLe: at, majLe: at, etatBrouillon: 'brouillon', verif: null, envoi: null, origine: 'partout' };
   const manque = [];
   if (!b.categorie) manque.push(tr('ebm.acc.categorie'));
@@ -1132,6 +1163,19 @@ function PhotosEbayEditeur({ urls, envois, places, message, onUrls, onAjouter, o
     </div>
   );
 }
+// L'article en une ligne : sa photo, son N°, son titre en entier, son prix.
+function ApercuArticleEbay({ photo, numero = null, titre, prix, detail }) {
+  return (
+    <div className="ebf-apercu">
+      <span className="ebf-photo">{photo ? <PhotoVinted src={photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <Icon name="tag" size={20} />}</span>
+      <div className="ebf-apercu-textes">
+        {numero != null ? <span className="ebf-num">N°{'\u00a0'}{numero}</span> : null}
+        <p className="ebf-apercu-titre">{titre}</p>
+        <p className="ebf-apercu-prix"><b>{prix}</b> <span className="ebf-note">{detail}</span></p>
+      </div>
+    </div>
+  );
+}
 function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = null, onBrouillon, ventes = null, enLigne, vendusVinted, comptesPub = [], compteDefaut = 'principal', onCompte, commandes, planchers = null }) {
   const C = EBAY_SKIN;   // peau eBay : tout ce formulaire est au look de l'appli eBay (§ ci-dessus)
   const [ouvert, setOuvert] = React.useState(false);
@@ -1231,7 +1275,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   };
   const repondreQuestion = async (q, v) => {
     if (q.type === 'categorie') { aides.toucher('categorie'); await analyser(v.id, v.nom); return; }
-    if (q.type === 'caracteristique') { aides.toucher('asp:' + q.nom); setAsp((x) => ({ ...x, [q.nom]: v })); setCheck(null); return; }
+    if (q.type === 'caracteristique') { poserAsp({ nom: q.nom }, v); return; }
     if (q.type === 'etat') { aides.toucher('etat'); setCond(String(v.id)); setCheck(null); return; }
     if (q.type === 'descripteur') { setReglagesA((r) => ({ ...r, descripteurs: [...(r.descripteurs || []).filter((d) => d.nom !== q.id), { nom: q.id, valeur: v.id }] })); return; }
   };
@@ -1284,22 +1328,18 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     // centaines) → champ avec SUGGESTIONS (datalist) : on tape « aut » et « Autry »
     // apparaît, comme les sites de marques. Les suggestions restent les valeurs
     // d'eBay ; « Vérifier » refuse ce qui n'en est pas.
+    const id = idChamp(a.nom), requis = a.requis === true;
     if (n === 0) return (
-      <input value={asp[a.nom] || ''} onChange={e => { aides.toucher('asp:' + a.nom); setAsp(x => ({ ...x, [a.nom]: e.target.value })); setCheck(null); }} placeholder={/pointure|taille|size/i.test(a.nom) ? tr('ebx.texte3') : /marque|brand/i.test(a.nom) ? tr('ebx.zara') : /couleur|color/i.test(a.nom) ? tr('ebx.bleu') : ''} style={inp} />
+      <input id={id} data-ebf-valeur="" value={asp[a.nom] || ''} aria-required={requis || undefined} onChange={e => poserAsp(a, e.target.value)} placeholder={/pointure|taille|size/i.test(a.nom) ? tr('ebx.texte3') : /marque|brand/i.test(a.nom) ? tr('ebx.zara') : /couleur|color/i.test(a.nom) ? tr('ebx.bleu') : tr('ebf.ecrire')} />
     );
     if (n > 12) {
       const dlId = 'dl-' + a.nom.replace(/[^a-z0-9]/gi, '');
       return (<>
-        <input list={dlId} value={asp[a.nom] || ''} onChange={e => { aides.toucher('asp:' + a.nom); setAsp(x => ({ ...x, [a.nom]: e.target.value })); setCheck(null); }} placeholder={tr('td.tapeChercher')} style={inp} />
+        <input id={id} data-ebf-valeur="" list={dlId} value={asp[a.nom] || ''} aria-required={requis || undefined} onChange={e => poserAsp(a, e.target.value)} placeholder={tr('ebf.chercher')} />
         <datalist id={dlId}>{a.valeurs.map(v => <option key={v} value={v} />)}</datalist>
       </>);
     }
-    return (
-      <select value={asp[a.nom] || ''} onChange={e => { aides.toucher('asp:' + a.nom); setAsp(x => ({ ...x, [a.nom]: e.target.value })); setCheck(null); }} style={inp}>
-        <option value="">{tr('achats.choisir')}</option>
-        {a.valeurs.map(v => <option key={v} value={v}>{v}</option>)}
-      </select>
-    );
+    return <MenuEbay id={id} valeur={asp[a.nom] || ''} requis={requis} vide={tr('ebf.choisir')} options={a.valeurs.map((v) => [v, v])} onChange={(v) => poserAsp(a, v)}/>;
   };
   // (28 nov., lot ia-sans-cle) « Optimiser le titre avec l'IA » (retiré de l'écran le 30 sept.) : son code mort, dernier
   // envoi de `vrm_ai_key` au serveur, est SUPPRIMÉ. Aucune IA ne passe plus par le serveur (api/ai.js).
@@ -1329,7 +1369,11 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   const pairCourante = React.useRef(null);
   // (28 oct.) Le genre de l'article, lu dans la catégorie Vinted (jamais deviné) :
   // l'analyse l'attend avant de remplir « Département ».
-  const genreRef = React.useRef(null);
+  const faitsRef = React.useRef(null);
+  // (27 déc.) SES champs tapés (jamais réécrits par une autre catégorie) et ce qui vient du TITRE (« à vérifier » tant qu'il ne l'a pas changé).
+  const aspTapes = React.useRef(new Set());
+  const [aspVerifier, setAspVerifier] = React.useState({});
+  const poserAsp = (a, v) => { const nom = a.nom; aides.toucher('asp:' + a.nom); aspTapes.current.add(nom); setAsp((x) => ({ ...x, [nom]: v })); setAspVerifier((x) => { if (!(nom in x)) return x; const n = { ...x }; delete n[nom]; return n; }); setCheck(null); };
   const choisirPaire = (p) => {
     // (5 nov., revue) Les photos AJOUTÉES ici (appareil, galerie) ont été prises
     // pour l'article déjà choisi : passer à un AUTRE article les retire, celles
@@ -1345,13 +1389,15 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
       setPhotosMsg(nAjouteesAvant ? tr('ebm.photos.avantRetirees', { n: nAjouteesAvant, num: String(p.num) }) : '');
     }
     pairCourante.current = p.id; setLotChoix(null); setLotPret(false);
-    genreRef.current = p.catalogId != null && p.catalogId !== '' ? cheminVintedApp(p.catalogId).then((ch) => familleArticle({ chemin: ch }).genre).catch(() => '') : Promise.resolve('');
+    faitsRef.current = faitsVintedApp(p).catch(() => ({ genre: '', type: '', typeSur: false, couleur: '' }));
+    // (27 déc.) Un AUTRE article : les caractéristiques de celui d'avant (sa marque, sa pointure) ne le suivent pas.
+    if (autrePaire) { setAsp({}); setAspVerifier({}); aspTapes.current = new Set(); }
     setPairId(p.id); setPickerOpen(false); setPairQ('');
     const titre0 = ebayTitre(p.title || '', p.taille || '');
     setTitre(titre0);   // « taille 36 », pas « T36 »
     // (9 déc., ebay-fiche-texte) Dès que le genre de SA catégorie Vinted est lu : le titre au maximum (marque, modèle, coloris,
     // référence, pointures converties par la table de SA marque, état) — seulement s'il n'a pas déjà retouché le champ.
-    genreRef.current.then((g) => { if (pairCourante.current !== p.id) return; const c = composerTitreEbay(ficheTitre(p, g), { langue: String(marcheEbayDeRef(comptePub).langue || 'fr').slice(0, 2) }).titre; if (c && c.length >= 3) setTitre((t) => (t === titre0 ? c : t)); }).catch(() => {});
+    faitsRef.current.then(({ genre: g }) => { if (pairCourante.current !== p.id) return; const c = composerTitreEbay(ficheTitre(p, g), { langue: String(marcheEbayDeRef(comptePub).langue || 'fr').slice(0, 2) }).titre; if (c && c.length >= 3) setTitre((t) => (t === titre0 ? c : t)); }).catch(() => {});
     setPhotos((old) => avecPhotosAjoutees(p.photos || [], autrePaire ? [] : old.split(/\s+/).filter(Boolean)).join('\n'));   // (5 nov.) ses photos ajoutées restent — pas d'un article à l'autre
     setDesc(p.desc || descriptionDeFaits(p));              // sa description Vinted ; à défaut, ses FAITS captés (jamais inventés)
     // (28 nov., lot ebay-automatismes) Le prix ajusté pour eBay (« +x % », SON réglage par compte, eBay › Automatismes) :
@@ -1392,7 +1438,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   // (eBay renvoie toujours la 1ʳᵉ suggestion en `suggeree`, on garde le nom cliqué).
   // La catégorie telle qu'eBay la décrit (pubinfo), ou null.
   const catDepuisPubinfo = catDepuisPubinfoEbay;
-  const appliquerPubinfo = (j, nomForce, fresh, genre) => {
+  const appliquerPubinfo = (j, nomForce, fresh, lus) => {
     const c = catDepuisPubinfo(j, nomForce);
     // (11 nov.) eBay ne propose aucune catégorie : l'app DEMANDE (fenêtre
     // « Quelle catégorie ? », recherche par mots) — jamais une catégorie devinée.
@@ -1410,10 +1456,15 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     // celle reconnue dans le titre (une liste de marques, jamais inventée).
     const src = pairSel ? pairSel.title : titre;
     const marqueV = (pairSel && pairSel.marque) || '';
-    const auto = autoRemplirAttributs(attributs, { titre: src, marque: marqueV || extractBrand(src) || '', taille: (pairSel && pairSel.taille) || extractSize(src) || '', faits: { marque: marqueV, taille: (pairSel && pairSel.tailleVinted) || '', genre: genre || '', couleur: (pairSel && pairSel.couleur) || '', type: familleArticle({ titre: src, taille: (pairSel && pairSel.taille) || '', marque: marqueV }).sous } });
+    const deduits = {};
+    const auto = autoRemplirAttributs(attributs, { titre: src, marque: marqueV || extractBrand(src) || '', taille: (pairSel && pairSel.taille) || extractSize(src) || '', faits: { marque: marqueV, taille: (pairSel && pairSel.tailleVinted) || '', genre: '', couleur: (pairSel && pairSel.couleur) || '', type: familleArticle({ titre: src, taille: (pairSel && pairSel.taille) || '', marque: marqueV }).sous, ...(lus || {}) }, deduits });
     // Changement de catégorie ⇒ on repart des valeurs prouvées (les anciennes
     // caractéristiques n'ont pas de sens dans la nouvelle catégorie).
-    if (fresh) setAsp(auto); else if (Object.keys(auto).length) setAsp(a => ({ ...auto, ...a }));
+    // (27 déc.) …sauf ce qu'IL a tapé, quand la nouvelle catégorie a le même champ.
+    const noms = new Set(attributs.map((a) => a && a.nom));
+    if (fresh) setAsp((a) => ({ ...auto, ...Object.fromEntries(Object.entries(a).filter(([k]) => aspTapes.current.has(k) && noms.has(k))) }));
+    else if (Object.keys(auto).length) setAsp(a => ({ ...auto, ...a }));
+    setAspVerifier((v) => ({ ...(fresh ? {} : v), ...deduits }));
   };
   const analyser = async (categoryId, nomForce) => {
     if (!titre.trim()) { setRes({ err: tr('ebm.pub.titre') }); return; }
@@ -1422,8 +1473,8 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
       const body = { action: 'pubinfo', title: titre, ...corpsCompteEbay(comptePub) };
       if (categoryId) body.categoryId = categoryId;   // choisir une autre catégorie → ses caractéristiques
       const { j } = await appelEbay(body); if (!j) throw new Error('reseau');   // (24 déc.) le chemin commun : jamais levé, illisible ⇒ « réseau » comme avant
-      let genre = ''; try { genre = await (genreRef.current || Promise.resolve('')); } catch (_) { genre = ''; }
-      appliquerPubinfo(j, nomForce, !!categoryId, genre);
+      let lus = null; try { lus = await (faitsRef.current || Promise.resolve(null)); } catch (_) { lus = null; }
+      appliquerPubinfo(j, nomForce, !!categoryId, lus);
     } catch (_) { setRes({ err: tr('ebm.pub.analyse') }); }
     setAnalyse(false);
   };
@@ -1455,6 +1506,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     photos: photos.split(/\s+/).map(s => s.trim()).filter(s => /^https?:\/\//.test(s)),
     categorie: cat ? { id: cat.categoryId, nom: cat.categoryName, requis: cat.required || [], ...(accAspectsDe(cat) ? { accAspects: accAspectsDe(cat) } : {}) } : null,
     aspects: asp,
+    aspVerifier: (() => { const v = Object.fromEntries(Object.entries(aspVerifier).filter(([k, x]) => asp[k] === x)); return Object.keys(v).length ? v : undefined; })(),
     cover: (pairSel && pairSel.cover) || null,
     // Le compte eBay choisi (seulement s'il y a un choix) : le brouillon rouvert
     // le retrouve, et la vue d'un compte ne montre que les siens.
@@ -1493,7 +1545,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   const poserDepuisBrouillon = (d) => {
     setBrouillonId(null); setNumeroBrouillon(''); pairCourante.current = null; setPairId(null); setLotChoix(null); setLotPret(false);
     setTitre(String(d.titre || '')); setPrix(String(d.prix == null ? '' : d.prix)); setQty(String(d.quantite || '1'));
-    setCond(/^\d{4}$/.test(String(d.etat || '')) ? String(d.etat) : ''); setDesc(String(d.description || '')); setPhotos(''); setAsp(d.aspects || {}); setRes(null); setCheck(null);
+    setCond(/^\d{4}$/.test(String(d.etat || '')) ? String(d.etat) : ''); setDesc(String(d.description || '')); setPhotos(''); setAsp(d.aspects || {}); aspTapes.current = new Set(Object.keys(d.aspects || {})); setAspVerifier(d.aspVerifier && typeof d.aspVerifier === 'object' ? d.aspVerifier : {}); setRes(null); setCheck(null);
     setBrouillonMsg(tr('epia.semblable.fait'));
     aides.restaurer(d.ia);
   };
@@ -1501,7 +1553,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     ouvert, pairSel, paires, cat, titre, desc, cond, asp, prix, urls: photos.split(/\s+/).map((x) => x.trim()).filter((x) => /^https?:\/\//.test(x)),
     modeleFrais, plancherC: (() => { const pl = pairSel ? plancherDuNum(pairSel.num) : null; if (pl) return pl.c; const m = pairSel ? Number(String(pairSel.min == null ? '' : pairSel.min).replace(',', '.')) : NaN; return Number.isFinite(m) && m > 0 ? Math.round(m * 100) : null; })(),
     prixAchat: (() => { try { return pairSel ? prixAchatDe((load('vinted_annonce_numeros', {}) || {})[pairSel.id], load('vinted_buyprice_by_num', {}) || {}) : null; } catch (_) { return null; } })(),
-    load, save, setTitre, setDesc, setCond, setAsp, setPrix, appliquerPubinfo: (j, nom, fresh) => appliquerPubinfo(j, nom, fresh, ''), chercherCategorie, lirePubinfo,
+    load, save, setTitre, setDesc, setCond, setAsp, setPrix, appliquerPubinfo: (j, nom, fresh) => appliquerPubinfo(j, nom, fresh, null), chercherCategorie, lirePubinfo,
     dejaSurEbay: (x) => !!(x && x.num && dejaSurEbay && typeof dejaSurEbay.get === 'function' && dejaSurEbay.get(cleNum(x.num))), choisirPaire,
     enregistrerBrouillonObjet, rouvrirBrouillon: poserDepuisBrouillon, brouillonCourant, preparerLot: (ids) => { setLotChoix(ids); preparerLot(ids); }, entetes: enTeteSession(),
   });
@@ -1558,7 +1610,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     setPairId(d.pairId || null); setPickerOpen(false);
     setTitre(String(d.titre || '')); setPrix(String(d.prix == null ? '' : d.prix)); setQty(String(d.quantite || '1'));
     setCond(/^\d{4}$/.test(String(d.etat || '')) ? String(d.etat) : ''); setDesc(String(d.description || '')); setPhotos((d.photos || []).join('\n'));
-    setAsp(d.aspects || {}); setRes(null); setCheck(null); setBrouillonMsg('');
+    setAsp(d.aspects || {}); aspTapes.current = new Set(Object.keys(d.aspects || {})); setAspVerifier(d.aspVerifier && typeof d.aspVerifier === 'object' ? d.aspVerifier : {}); setRes(null); setCheck(null); setBrouillonMsg('');
     aides.restaurer(d.ia);   // (23 déc., ebay-publier-ia) ce que l'IA avait posé, SES touches, SES mesures
     // (9 déc.) Un brouillon de LOT : ses N° retrouvés par identité parmi les articles en vente ; un seul manque ⇒ dit.
     if (Array.isArray(d.lot) && d.lot.length) {
@@ -1843,12 +1895,6 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     }
     setBusy(false);
   };
-  const lab = { fontSize: 13, color: C.muted, display: 'block', marginBottom: 6, fontWeight: 400 };
-  // ⚠️ fontSize 16 MINIMUM : en dessous, iOS Safari ZOOME automatiquement dès
-  // qu'on touche un champ (plainte de Julien « ça zoome »). 16px = pas de zoom.
-  const inp = { width: '100%', boxSizing: 'border-box', border: '1px solid transparent', background: C.card2, color: C.text, borderRadius: 12, padding: '13px 14px', fontSize: 17, fontFamily: 'inherit', outline: 'none' };
-  // Un « bloc » = une section de l'annonce, comme les étapes du formulaire eBay :
-  // eyebrow numéroté + carte. §7 : une seule teinte d'accent, rayons 10/12.
   const urls = photos.split(/\s+/).map(s => s.trim()).filter(s => /^https?:\/\//.test(s));
   const setUrls = (arr) => { setPhotos(arr.join('\n')); setCheck(null); };
   const nVinted = urls.filter((u) => !estPhotoAjoutee(u)).length;   // celles de l'annonce Vinted (pas celles ajoutées ici)
@@ -1882,7 +1928,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   };
   const reessayerPhoto = (e) => { setEnvois((l) => l.map((x) => (x.id === e.id ? { ...x, etat: 'envoi', raison: '' } : x))); enfilerPhoto(e); };
   const retirerEnvoi = (e) => { setEnvois((l) => l.filter((x) => x.id !== e.id)); try { URL.revokeObjectURL(e.apercu); } catch (_) {} };
-  const reset = () => { genEnvois.current++; pairCourante.current = null; setEnvois((l) => { l.forEach((x) => { try { URL.revokeObjectURL(x.apercu); } catch (_) {} }); return []; }); setPhotosMsg(''); setOuvert(false); setRes(null); setCheck(null); setTitre(''); setPrix(''); setCat(null); setAsp({}); setPhotos(''); setDesc(''); setPairId(null); setBrouillonId(null); setNumeroBrouillon(''); setBrouillonMsg(''); setOffreA(''); setOffreR(''); setOffreBasOk(false); setReglagesA({}); setBaseMajoree(null); setLotChoix(null); setLotPret(false); setLivA(null); setRecapOuvert(false); setVerifRecap({ cle: '', v: undefined }); };
+  const reset = () => { genEnvois.current++; pairCourante.current = null; setEnvois((l) => { l.forEach((x) => { try { URL.revokeObjectURL(x.apercu); } catch (_) {} }); return []; }); setPhotosMsg(''); setOuvert(false); setRes(null); setCheck(null); setTitre(''); setPrix(''); setCat(null); setAsp({}); setAspVerifier({}); aspTapes.current = new Set(); setPhotos(''); setDesc(''); setPairId(null); setBrouillonId(null); setNumeroBrouillon(''); setBrouillonMsg(''); setOffreA(''); setOffreR(''); setOffreBasOk(false); setReglagesA({}); setBaseMajoree(null); setLotChoix(null); setLotPret(false); setLivA(null); setRecapOuvert(false); setVerifRecap({ cle: '', v: undefined }); };
   // (17 oct.) Une paire n'est proposée qu'UNE fois, même sous deux N° (même
   // photo exacte, `jumellesParPhoto`) : on garde celle déjà sur eBay, sinon
   // l'annonce la plus récente ; l'autre numéro est dit sur la ligne.
@@ -1927,7 +1973,8 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     if (!(recap && itemRecap && itemRecap.item)) return [];
     // (comme l'ancienne confirmation) ce qu'eBay signale à la vérification à blanc, puis les remarques de VRM.
     const av = verifRecap.cle === cleRecap && verifRecap.v && Array.isArray(verifRecap.v.avertissements) ? verifRecap.v.avertissements : [];
-    return [...av.slice(0, 3).map((t) => ({ texte: tr('epubl.recap.ebaySignale', { texte: t }), geste: '', code: 'ebay' })), ...verifEbay(itemRecap.item).map((l) => ({ texte: l.texte, geste: l.geste, code: l.code }))];
+    const doute = Object.keys(aspVerifier).filter((k) => asp[k] && asp[k] === aspVerifier[k]);
+    return [...(doute.length ? [{ texte: tr('ebf.recap', { noms: doute.join(', ') }), geste: '', code: 'titre-a-verifier' }] : []), ...av.slice(0, 3).map((t) => ({ texte: tr('epubl.recap.ebaySignale', { texte: t }), geste: '', code: 'ebay' })), ...verifEbay(itemRecap.item).map((l) => ({ texte: l.texte, geste: l.geste, code: l.code }))];
   }, [recap]);   // eslint-disable-line react-hooks/exhaustive-deps
   const allerAuBloc = (bloc) => {
     setRecapOuvert(false);
@@ -1961,22 +2008,20 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     </div>
   );
   return (
-    <div ref={racine} data-publier-brouillon-id={brouillonId || ''} style={{ marginTop: 10, border: `1px solid ${C.border}`, borderRadius: 14, background: C.bg || C.card, overflow: 'hidden', boxShadow: C.shadow, scrollMarginTop: 'calc(env(safe-area-inset-top, 0px) + 76px)' }}>
-      {/* En-tête façon feuille de vente eBay */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px', background: C.card, borderBottom: `1px solid ${C.border}` }}>
-        <span aria-hidden="true" className="vrm-ic-tuile"><Icon name="tag" size={17}/></span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{tr('plateformes.vendreEbay')}</div>
-          <div style={{ fontSize: 12, color: C.muted }}>{brouillonId ? tr('ebx.brouillonEnregistreModifieEnregistre') : tr('ebx.annonceCommeEbayVerifiee')}</div>
+    <div ref={racine} className="ebf" data-publier-brouillon-id={brouillonId || ''}>
+      <div className="ebf-tete">
+        <div className="ebf-tete-textes">
+          <h2 className="ebf-tete-titre">{tr('plateformes.vendreEbay')}</h2>
+          <p className="ebf-note">{brouillonId ? tr('ebx.brouillonEnregistreModifieEnregistre') : tr('ebf.sous')}</p>
         </div>
-        <button type="button" onClick={() => setOuvert(false)} aria-label={tr('fd.fermer')} style={{ flexShrink: 0, border: 'none', background: 'transparent', color: C.muted, fontSize: 20, cursor: 'pointer', lineHeight: 1 }}>×</button>
+        <button type="button" className="ebf-fermer" onClick={() => setOuvert(false)} aria-label={tr('fd.fermer')}><Icon name="close" size={18}/></button>
       </div>
 
       {res && res.ok ? (
-        <div style={{ padding: 20, textAlign: 'center' }}>
-          <div style={{ width: 52, height: 52, margin: '0 auto 12px', borderRadius: 24, background: `${C.accent}15`, color: C.accentTexte, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28 }}>✓</div>
-          <div style={{ fontSize: 17, fontWeight: 700, color: C.text, marginBottom: 4 }}>{tr('ebx.annoncePublieeEbay')}{res.compte ? <span data-publie-compte={res.compte}> · {res.compte}</span> : null}</div>
-          <div style={{ fontSize: 13, color: C.muted, marginBottom: res.sku ? 4 : 14 }}>N° {res.itemId}</div>
+        <div className="ebf-bloc ebf-fait">
+          <span className="ebf-fait-signe" aria-hidden="true"><Icon name="check" size={24}/></span>
+          <h3 className="ebf-h">{tr('ebx.annoncePublieeEbay')}{res.compte ? <span data-publie-compte={res.compte}> · {res.compte}</span> : null}</h3>
+          <p className="ebf-note">N° {res.itemId}</p>
           {/* Le lien à la paire se DIT : c'est lui qui fera apparaître « vendue
               sur Vinted → retire-la d'eBay » le jour où elle part ailleurs. */}
           <div data-publie-sku={res.sku || ''} style={{ fontSize: 12, color: C.muted, marginBottom: 14, lineHeight: 1.5 }}>{res.sku
@@ -1986,43 +2031,33 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
           {res.sponsorMsg && <div data-publie-sponsor="" style={{ fontSize: 13, color: C.text, marginBottom: 10, lineHeight: 1.5 }}>{res.sponsorMsg}</div>}
           {res.offreMsg && <div data-publie-offre={res.offreOk ? 'ok' : 'warn'} data-publie-offre-issue={res.offreIssue || ''} style={{ fontSize: 13, color: res.offreOk ? C.text : C.warn, marginBottom: 10, lineHeight: 1.5 }}>{res.offreMsg}</div>}
           {Array.isArray(res.avertissements) && res.avertissements.length > 0 && <div data-publie-avertissements={res.avertissements.length} style={{ fontSize: 12, color: C.warn, marginBottom: 12, lineHeight: 1.5 }}>{tr('ebx.ebaySignale', { v: res.avertissements.map((a) => `« ${a} »`).join(' · ') })}</div>}
-          <a href={res.url} target="_blank" rel="noreferrer" style={{ display: 'inline-block', border: 'none', background: C.accent, color:C.onAccent, borderRadius: 999, padding: '12px 20px', fontSize: 15, fontWeight: 700, textDecoration: 'none' }}>{tr('ebx.voirAnnonceEbay')}</a>
-          <div style={{ marginTop: 12 }}><button type="button" onClick={reset} style={{ border: `1px solid ${C.border}`, background: 'transparent', color: C.text, borderRadius: 12, padding: '9px 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{tr('grp.creer.termine')}</button></div>
+          <a href={res.url} target="_blank" rel="noreferrer" className="ebf-touche est-plein">{tr('ebx.voirAnnonceEbay')}</a>
+          <button type="button" className="ebf-touche" onClick={reset}>{tr('grp.creer.termine')}</button>
         </div>
       ) : (<>
-        <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div className="ebf-corps">
 
           {/* (9 octobre) SUR QUEL COMPTE eBAY — seulement s'il y en a plusieurs. */}
           {plusieursPub && (
-            <div data-ebay-publier-compte={comptePub} data-ebay-bloc="compte" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', border: `1px solid ${C.border}`, borderRadius: 12, background: C.card, padding: '10px 12px' }}>
-              <label htmlFor="vrm-ebay-compte-pub" style={{ fontSize: 13, color: C.muted, fontWeight: 600 }}>{tr('ebx.publierCompte')}</label>
-              <select id="vrm-ebay-compte-pub" value={comptePub} onChange={(e) => { setCompteChoisi(e.target.value); setCheck(null); }}
-                style={{ flex: '0 1 240px', maxWidth: '100%', padding: '8px 11px', borderRadius: 12, border: `1px solid ${C.border}`, background: C.card2, color: C.text, fontSize: 15, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>
-                {comptesPub.map((c) => <option key={c.ref} value={c.ref}>{nomCompteEbay(c)}</option>)}
-              </select>
+            <div className="ebf-bloc ebf-compte" data-ebay-publier-compte={comptePub} data-ebay-bloc="compte">
+              <ChampEbay nom={tr('ebx.publierCompte')} pour="vrm-ebay-compte-pub">
+                <MenuEbay id="vrm-ebay-compte-pub" valeur={comptePub} sansVide vide="" options={comptesPub.map((c) => [c.ref, nomCompteEbay(c)])} onChange={(v) => { setCompteChoisi(v); setCheck(null); }}/>
+              </ChampEbay>
             </div>
           )}
 
           {/* APERÇU — comme la vignette d'annonce eBay : photo, titre, prix. Ne
               s'affiche que s'il y a de quoi montrer (pas de cadre vide). */}
-          {(urls.length > 0 || titre.trim()) && (
-            <div style={{ display: 'flex', gap: 12, alignItems: 'center', border: `1px solid ${C.border}`, borderRadius: 12, background: C.card, padding: 10, boxShadow: C.shadow }}>
-              <div style={{ flexShrink: 0, width: 66, height: 66, borderRadius: 12, overflow: 'hidden', background: C.bg, border: `1px solid ${C.border}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                {urls[0] ? <PhotoVinted src={urls[0]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <Icon name="tag" size={20} />}
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: titre.trim() ? C.text : C.muted, overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{titre.trim() || tr('ebx.titreAnnonce')}</div>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 3 }}>
-                  <span className="vrm-display" style={{ fontSize: 17, fontWeight: 700, color: C.text }}>{prix.trim() ? eur(Number(String(prix).replace(',', '.')) || 0) : '—'}</span>
-                  <span style={{ fontSize: 11, color: C.muted }}>{condLabel}{urls.length ? ' ' + tr('ebx.photo', { n: urls.length }) : ''}</span>
-                </div>
-              </div>
+          {/* (27 déc.) L'article choisi montre déjà tout cela dans « L'article à vendre » : son titre ne s'écrit plus trois fois. */}
+          {(urls.length > 0 || titre.trim()) && !(pairSel && !lotChoix && !pickerOpen) && (
+            <div className="ebf-bloc">
+              <ApercuArticleEbay photo={urls[0]} titre={titre.trim() || tr('ebx.titreAnnonce')} prix={prix.trim() ? eur(Number(String(prix).replace(',', '.')) || 0) : '—'} detail={condLabel + (urls.length ? ' ' + tr('ebx.photo', { n: urls.length }) : '')}/>
             </div>
           )}
 
           {/* 1 — LA PAIRE : on CHOISIT une paire (comme sur eBay on choisit son
               objet), ses photos partent toutes seules — plus aucun lien à coller. */}
-          <BlocEbay n="1" ancre="article" titre={lotChoix ? tr('ebld.lot.titre') : tr('ebx.articleVendre')} right={pairSel && !lotChoix ? <button type="button" onClick={() => setPickerOpen(true)} style={{ border: 'none', background: 'transparent', color: C.accentTexte, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>{tr('sp.det.changer')}</button> : null}>
+          <BlocEbay n="1" ancre="article" titre={lotChoix ? tr('ebld.lot.titre') : tr('ebx.articleVendre')} right={pairSel && !lotChoix ? <button type="button" className="ebf-touche" onClick={() => setPickerOpen(true)}>{tr('sp.det.changer')}</button> : null}>
             {lotChoix && !enLot ? (
               <ChoixLotEbay C={C} articles={listePaires} choisis={lotChoix} Photo={PhotoVinted} onBasculer={basculerLot} onPreparer={() => preparerLot()} onAnnuler={quitterLot}
                 bloque={(p) => { const k = cleNum(p.num); const ou = ventes && ventes.vendus && typeof ventes.vendus.get === 'function' ? ventes.vendus.get(k) : null; if (ou) return tr('ebld.lot.venduSur', { ou }); const dj = dejaSurEbay && typeof dejaSurEbay.get === 'function' ? dejaSurEbay.get(k) : null; return dj ? tr('ebld.lot.dejaEbay') : null; }} />
@@ -2030,50 +2065,43 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
               <ResumeLotEbay C={C} articles={lotArts} onRetirer={retirerDuLot} onChanger={() => setLotPret(false)} />
             ) : (!pairSel || pickerOpen) ? (
               paires.length === 0 ? (
-                <div style={{ fontSize: 13, color: C.muted, lineHeight: 1.5 }}>{tr('ebx.aucunArticleIciOuvre')} <b>{tr('accueil.demo.dressing.ecran')}</b> {tr('ebx.foisOrdinateur')}</div>
+                <div className="ebf-note">{tr('ebx.aucunArticleIciOuvre')} <b>{tr('accueil.demo.dressing.ecran')}</b> {tr('ebx.foisOrdinateur')}</div>
               ) : (<>
-                {paires.length >= 2 ? <div style={{ marginBottom: 10 }}><button type="button" className="sb-touche" data-ebay-vendre-lot="" onClick={() => { setLotChoix(pairSel ? [String(pairSel.id)] : []); setLotPret(false); }} style={{ minHeight: 44 }}>{tr('ebld.lot.ouvrir')}</button></div> : null}
-                <input value={pairQ} onChange={e => setPairQ(e.target.value)} placeholder={vendActuel() === 'sneakers' ? tr('ebx.chercherMarquePointure') : tr('ebx.chercherTitreMarqueTaille')} style={{ ...inp, marginBottom: 10 }} />
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 7, maxHeight: 260, overflowY: 'auto' }}>
-                  {listePaires.length === 0 && <div style={{ fontSize: 13, color: C.muted, padding: '6px 2px' }}>{tr('deb2.placer.rien')}</div>}
-                  {nJumellesMasquees > 0 && <div data-jumelles-masquees={nJumellesMasquees} style={{ fontSize: 12, color: C.muted, padding: '0 2px', lineHeight: 1.45 }}>{nJumellesMasquees === 1 ? tr('ebx.articleDeuxProposeFois') : tr('ebx.articlesDeuxProposesFois', { nJumellesMasquees })}</div>}
+                {paires.length >= 2 ? <div style={{ marginBottom: 10 }}><button type="button" className="ebf-touche" data-ebay-vendre-lot="" onClick={() => { setLotChoix(pairSel ? [String(pairSel.id)] : []); setLotPret(false); }}>{tr('ebld.lot.ouvrir')}</button></div> : null}
+                <input value={pairQ} onChange={e => setPairQ(e.target.value)} placeholder={vendActuel() === 'sneakers' ? tr('ebx.chercherMarquePointure') : tr('ebx.chercherTitreMarqueTaille')} className="ebf-saisie" style={{ marginBottom: 6 }} />
+                <div className="ebf-liste">
+                  {listePaires.length === 0 && <div className="ebf-note">{tr('deb2.placer.rien')}</div>}
+                  {nJumellesMasquees > 0 && <div data-jumelles-masquees={nJumellesMasquees} className="ebf-note">{nJumellesMasquees === 1 ? tr('ebx.articleDeuxProposeFois') : tr('ebx.articlesDeuxProposesFois', { nJumellesMasquees })}</div>}
                   {listePaires.slice(0, 120).map(p => { const kP = cleNum(p.num); const bloqueP = !!((ventes && ventes.vendus && typeof ventes.vendus.get === 'function' && ventes.vendus.get(kP)) || (dejaSurEbay && typeof dejaSurEbay.get === 'function' && dejaSurEbay.get(kP))); return (
-                    <div key={p.id} style={{ display: 'flex', gap: 6, alignItems: 'stretch', flexShrink: 0 }}>
-                    <button type="button" data-choix-paire={p.num} onClick={() => { choisirPaire(p); allerEnTeteFormulaire(); }} style={{ display: 'flex', flex: 1, minWidth: 0, minHeight: 64, alignItems: 'center', gap: 11, textAlign: 'left', border: `1px solid ${C.border}`, borderRadius: 12, background: C.card, padding: '8px 10px', cursor: 'pointer', fontFamily: 'inherit' }}>
-                      {p.cover ? <PhotoVinted src={p.cover} alt="" loading="lazy" style={{ width: 46, height: 46, borderRadius: 12, objectFit: 'cover', flexShrink: 0, background: C.bg }} /> : <span style={{ width: 46, height: 46, borderRadius: 12, background: C.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}><Icon name="image" size={20} style={{color:C.muted,opacity:.55}}/></span>}
-                      <span style={{ flex: 1, minWidth: 0 }}>
-                        <span className="vrm-display" style={{ display: 'block', fontSize: 15, fontWeight: 700, color: C.accentTexte }}>N°{'\u00a0'}{p.num}</span>
-                        <span style={{ display: 'block', fontSize: 13, color: C.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.title || tr('ebx.titreEncoreCapte')}</span>
-                        <span style={{ fontSize: 11, color: C.muted }}>{p.taille ? tr(vendActuel() === 'sneakers' ? 'ebm.choix.pointure' : 'ebm.choix.taille', { t: p.taille }) + ' · ' : ''}{tr('ebm.choix.photos', { n: p.photos.length })}{(() => { const k = cleNum(p.num); const ou = ventes && ventes.vendus && typeof ventes.vendus.get === 'function' ? ventes.vendus.get(k) : null; const deja = dejaSurEbay && typeof dejaSurEbay.get === 'function' ? dejaSurEbay.get(k) : null;
+                    <div key={p.id} className="ebf-article">
+                    <button type="button" className="ebf-article-choix" data-choix-paire={p.num} onClick={() => { choisirPaire(p); allerEnTeteFormulaire(); }}>
+                      <span className="ebf-photo">{p.cover ? <PhotoVinted src={p.cover} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <Icon name="image" size={20}/>}</span>
+                      <span className="ebf-article-textes">
+                        <span className="ebf-num">N°{'\u00a0'}{p.num}</span>
+                        <span className="ebf-article-titre">{p.title || tr('ebx.titreEncoreCapte')}</span>
+                        <span className="ebf-note">{p.taille ? tr(vendActuel() === 'sneakers' ? 'ebm.choix.pointure' : 'ebm.choix.taille', { t: p.taille }) + ' · ' : ''}{tr('ebm.choix.photos', { n: p.photos.length })}{(() => { const k = cleNum(p.num); const ou = ventes && ventes.vendus && typeof ventes.vendus.get === 'function' ? ventes.vendus.get(k) : null; const deja = dejaSurEbay && typeof dejaSurEbay.get === 'function' ? dejaSurEbay.get(k) : null;
                           const jm = jumelles.get(String(p.id));
                           return <>{ou ? <b data-paire-vendue={k} style={{ color: C.warn }}>{' '}{tr('ebx.dejaVendue', { ou })}</b> : deja ? <b data-paire-deja-ebay={deja.etat} style={{ color: C.warn }}> · {deja.etat === 'programmee' ? tr('ebx.dejaProgrammeeEbay') : tr('ebx.dejaVenteEbay')}{deja.via ? ' ' + tr('ebx.sousMemePhoto', { via: deja.via }) : ''}</b> : null}{jm ? <span data-paire-jumelle={jm.autres.map(cleNum).join(',')}>{' '}{tr('ebx.memeArticleMemePhoto', { v: jm.autres.join(', N°') })}</span> : null}</>; })()}</span>
                       </span>
                     </button>
-                    {!bloqueP && <button type="button" data-publier-un-clic={p.num} onClick={() => publierEnUnClic(p)} disabled={!!autoPub || busy} title={tr('td.categorieCriteresDescriptionVinted')} style={{ flexShrink: 0, minWidth: 88, minHeight: 44, border: 'none', borderRadius: 12, background: C.accent, color:C.onAccent, fontSize: 13, fontWeight: 700, cursor: (autoPub || busy) ? 'default' : 'pointer', fontFamily: 'inherit', opacity: (autoPub || busy) ? 0.55 : 1, padding: '0 12px' }}>{autoPub && autoPub.id === p.id ? (autoPub.etape === 'verif' ? tr('eba.verif') : tr('rg3.prep.bouton')) : tr('crm.avis.confirmer.ok')}</button>}
+                    {!bloqueP && <button type="button" data-publier-un-clic={p.num} onClick={() => publierEnUnClic(p)} disabled={!!autoPub || busy} title={tr('td.categorieCriteresDescriptionVinted')} className="ebf-touche">{autoPub && autoPub.id === p.id ? (autoPub.etape === 'verif' ? tr('eba.verif') : tr('rg3.prep.bouton')) : tr('crm.avis.confirmer.ok')}</button>}
                     </div>
                   ); })}
                 </div>
               </>)
             ) : (<>
-              {/* Paire choisie : son N° et son titre ; ses photos sont dans le bloc « Photos » (5 nov.). */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-                <span className="vrm-display" style={{ fontSize: 13, fontWeight: 700, color: C.accentTexte }}>N°{'\u00a0'}{pairSel.num}</span>
-                <span style={{ fontSize: 13, color: C.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pairSel.title}</span>
-              </div>
-              {nVinted === 0 && (
-                <div style={{ fontSize: 12, color: C.warn, lineHeight: 1.45 }}>{photosEtat === 'cherche' ? tr('lbcPhotos.enCours') : tr('photosFond.aucuneOuAjoute')}</div>
-              )}
-              {/* ⚠️ HONNÊTE sur le nombre : si Vinted a plus de photos que ce
-                  qu'on a capté (carrousel lazy tant que l'extension à jour n'est
-                  pas passée), on le DIT et on envoie rouvrir l'annonce. */}
+              {/* L'article choisi : sa photo, son N°, le titre ENTIER qui partira, son prix. Ses photos sont dans le bloc « Photos ». */}
+              <ApercuArticleEbay photo={urls[0]} numero={pairSel.num} titre={titre.trim() || pairSel.title} prix={prix.trim() ? eur(Number(String(prix).replace(',', '.')) || 0) : '—'} detail={condLabel + (urls.length ? ' ' + tr('ebx.photo', { n: urls.length }) : '')}/>
+              {/* ⚠️ HONNÊTE sur le nombre : si Vinted a plus de photos que ce qu'on a capté, on le DIT. */}
+              {nVinted === 0 && <p className="ebf-note">{photosEtat === 'cherche' ? tr('lbcPhotos.enCours') : tr('photosFond.aucuneOuAjoute')}</p>}
               {photosEtat === 'cherche' && nVinted > 0 ? (
-                <div data-ebay-photos="cherche" style={{ fontSize: 12, color: C.muted, marginTop: 8 }}>{tr('ebx.recupereAutresPhotosVinted')}</div>
+                <p className="ebf-note" data-ebay-photos="cherche">{tr('ebx.recupereAutresPhotosVinted')}</p>
               ) : photosEtat && photosEtat.raison ? (
-                <div data-ebay-photos="echec" style={{ fontSize: 12, color: C.warn, marginTop: 8, lineHeight: 1.45 }}>{tr('ebx.photosRecupereesOuvreAnnonce', { raison: photosEtat.raison })}</div>
+                <p className="ebf-note est-fort" data-ebay-photos="echec">{tr('ebx.photosRecupereesOuvreAnnonce', { raison: photosEtat.raison })}</p>
               ) : pairSel.nPhotos != null && nVinted < pairSel.nPhotos ? (
-                <div style={{ fontSize: 12, color: C.warn, marginTop: 8, lineHeight: 1.45, background: `${C.warn}12`, border: `1px solid ${C.warn}`, borderRadius: 12, padding: '8px 10px' }}>{tr('photosFond.partielles', { n: nVinted, total: pairSel.nPhotos })}</div>
+                <p className="ebf-note est-fort">{tr('photosFond.partielles', { n: nVinted, total: pairSel.nPhotos })}</p>
               ) : (
-                <div className="vrm-aide" style={{ fontSize: 11, color: C.muted, marginTop: 8, lineHeight: 1.45 }}>{tr('ebx.photosVintedSontReprises')}</div>
+                <p className="ebf-note vrm-aide">{tr('ebx.photosVintedSontReprises')}</p>
               )}
             </>)}
           </BlocEbay>
@@ -2081,7 +2109,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
           {/* 1 bis — LES PHOTOS (5 nov.) : celles de l'annonce Vinted et celles
               qu'il prend ou choisit ici ; l'ordre est le sien (la 1ʳᵉ est la
               couverture), chacune se retire. */}
-          <BlocEbay n="1b" ancre="photos" titre={tr('rt.ac.f.photos')} right={<span data-ebay-photos-n={urls.length} style={{ fontSize: 11, color: C.muted }}>{urls.length}/{PHOTOS_EBAY_MAX}</span>}>
+          <BlocEbay n="1b" ancre="photos" titre={tr('rt.ac.f.photos')} right={<span className="ebf-compte-n" data-ebay-photos-n={urls.length}>{urls.length}/{PHOTOS_EBAY_MAX}</span>}>
             <PhotosEbayEditeur urls={urls} envois={envois} places={placesPhotos(urls, envois.length)} message={photosMsg}
               onUrls={setUrls} onAjouter={ajouterPhotos} onReessayer={reessayerPhoto} onRetirerEnvoi={retirerEnvoi} numero={!enLot && pairSel && pairSel.num ? String(pairSel.num) : null} />
           </BlocEbay>
@@ -2102,31 +2130,28 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
           {aides.feuilles}
 
           {/* 2 — TITRE & CATÉGORIE */}
-          <BlocEbay n="2" ancre="titre" titre={tr('td.t.titreCategorie')} right={<span style={{ fontSize: 11, color: titre.length > 75 ? C.warn : C.muted }}>{titre.length}/80</span>}>
-            <input value={titre} maxLength={80} onChange={e => { aides.toucher('titre'); setTitre(e.target.value); setCat(null); setCheck(null); }} placeholder={tr('ebp.exemple', { t: vendActuel() === 'sneakers' ? 'Nike Air Max 1, taille 44' : exemplesActuels().annonce.titre })} style={inp} />
+          <BlocEbay n="2" ancre="titre" titre={tr('td.t.titreCategorie')} right={<span className="ebf-compte-n">{titre.length}/80</span>}>
+            <TitreEbay valeur={titre} libelle={tr('ebx.titreAnnonce')} exemple={tr('ebp.exemple', { t: vendActuel() === 'sneakers' ? 'Nike Air Max 1, taille 44' : exemplesActuels().annonce.titre })} onChange={(v) => { aides.toucher('titre'); setTitre(v); setCat(null); setCheck(null); }}/>
             {/* Bouton IA retiré le 30 septembre (rédaction IA abandonnée) ; son code supprimé le 28 nov. (ia-sans-cle). */}
-            <div style={{ marginTop: 10 }}>
+            <div className="ebf-cat">
               {!cat ? (
-                <button type="button" onClick={() => analyser()} disabled={analyse || !titre.trim()} style={{ width: '100%', border: `1px solid ${C.accent}`, background: `${C.accent}12`, color: C.accentTexte, borderRadius: 12, padding: '11px 14px', fontSize: 13, fontWeight: 700, cursor: (analyse || !titre.trim()) ? 'default' : 'pointer', fontFamily: 'inherit', opacity: (analyse || !titre.trim()) ? 0.5 : 1 }}>{analyse ? tr('eba.cat.lecture') : tr('ebx.trouverCategorieEbay')}</button>
+                <button type="button" className="ebf-touche est-large" onClick={() => analyser()} disabled={analyse || !titre.trim()}>{analyse ? tr('eba.cat.lecture') : tr('ebx.trouverCategorieEbay')}</button>
               ) : (<>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: `${C.accent}0d`, border: `1px solid ${C.border}`, borderRadius: 12, padding: '9px 12px' }}>
-                  <Icon name="check" size={15} />
-                  <span style={{ fontSize: 13, color: C.text }}>{tr('ebx.categorieEbay')} <b>{cat.categoryName}</b> <span style={{ color: C.muted }}>({cat.categoryId})</span></span>
-                </div>
+                <p className="ebf-cat-choisie"><Icon name="check" size={15} /><span>{tr('ebx.categorieEbay')} <b>{cat.categoryName}</b> <span className="ebf-gris">({cat.categoryId})</span></span></p>
                 {/* Les autres catégories proposées par eBay — si la 1ʳᵉ n'est pas
                     la bonne, on en choisit une autre (ses caractéristiques se
                     rechargent). Comme sur eBay ; rien n'est deviné. */}
-                <button type="button" data-ebay-chercher-categorie="" onClick={() => setQuestionsPub([{ type: 'categorie', choix: (cat.cats || []).map((c) => ({ id: c.categoryId, nom: c.categoryName })), pasSu: false }])} style={{ marginTop: 6, minHeight: 44, border: 'none', background: 'transparent', color: C.accentTexte, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}>{tr('ebay.q.categorie.autre')}</button>
                 {Array.isArray(cat.cats) && cat.cats.filter(c => c.categoryId !== cat.categoryId).length > 0 && (
-                  <div style={{ marginTop: 8 }}>
-                    <div className="vrm-aide" style={{ fontSize: 11, color: C.muted, marginBottom: 6 }}>{tr('ebx.bonneAutresCategoriesProposees')}</div>
-                    <div className="vrm-rangee" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  <div>
+                    <p className="ebf-note vrm-aide">{tr('ebx.bonneAutresCategoriesProposees')}</p>
+                    <div className="ebf-puces">
                       {cat.cats.filter(c => c.categoryId !== cat.categoryId).map(c => (
-                        <button key={c.categoryId} type="button" onClick={() => { aides.toucher('categorie'); analyser(c.categoryId, c.categoryName); }} disabled={analyse} style={{ border: `1px solid ${C.border}`, background: C.card, color: C.text, borderRadius: 12, padding: '6px 10px', fontSize: 12, fontWeight: 600, cursor: analyse ? 'default' : 'pointer', fontFamily: 'inherit' }}>{c.categoryName}</button>
+                        <button key={c.categoryId} type="button" className="ebf-puce" onClick={() => { aides.toucher('categorie'); analyser(c.categoryId, c.categoryName); }} disabled={analyse}>{c.categoryName}</button>
                       ))}
                     </div>
                   </div>
                 )}
+                <button type="button" className="ebf-lien" data-ebay-chercher-categorie="" onClick={() => setQuestionsPub([{ type: 'categorie', choix: (cat.cats || []).map((c) => ({ id: c.categoryId, nom: c.categoryName })), pasSu: false }])}>{tr('ebay.q.categorie.autre')}</button>
               </>)}
             </div>
           </BlocEbay>
@@ -2135,27 +2160,34 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
             {/* 3 — CARACTÉRISTIQUES : la MÊME interface qu'eBay. Chaque champ et ses
                 valeurs viennent d'eBay (get_item_aspects_for_category) — listes
                 déroulantes quand eBay en fournit, comme sur son site. Les
-                obligatoires (✳) d'abord ; les facultatives sous un dépliant. */}
-            <BlocEbay n="3" ancre="aspects" titre={tr('eba.ap.caracteristiques')} right={(() => { const reste = (cat.required || []).filter(n => !String(asp[n] || '').trim()).length; return <span style={{ fontSize: 11, fontWeight: 700, color: reste ? C.warn : C.accent }}>{reste ? tr('ebx.requis', { reste }) : tr('ebx.complet')}</span>; })()}>
-              <div style={{ fontSize: 12, color: C.muted, marginBottom: 10, lineHeight: 1.45 }}>{tr('ebx.cesChampsViennentEbay', { categoryName: cat.categoryName })}</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(148px,1fr))', gap: 10 }}>
-                <div><label style={lab}>{tr('rt.ac.f.etat')}</label><select value={cond} data-ebay-etat-choisi={cond || 'vide'} onChange={e => { aides.toucher('etat'); setCond(e.target.value); setCheck(null); }} style={inp}>{!cond ? <option value="">{tr('ebp0.etat.choisir')}</option> : null}{(cat.conditions && cat.conditions.length ? cat.conditions.map(c => [c.id, c.label]) : EBAY_CONDITIONS.map(([v, k]) => [v, tr(k)])).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
-                {(() => { const g = groupesAspects(cat.attributs); const pb = new Map(validerAspects(cat.attributs || [], asp).filter((x) => x.cle !== 'manque').map((x) => [x.nom, x]));
-                  const probleme = (a) => { const x = pb.get(a.nom); if (!x) return null; const f = phraseAspect(x); return <div data-ebay-aspect-probleme={x.cle} style={{ fontSize: 12, color: C.text, fontWeight: 600, marginTop: 4, lineHeight: 1.4 }}>{tr(f.cle, f.vars)}</div>; };
-                  return [...g.requis.map(a => (
-                    <div key={a.nom} data-ebay-aspect="requis"><label style={lab}>{a.nom} <span style={{ color: C.accentTexte }}>✳</span></label>{champAttr(a)}{probleme(a)}</div>
-                  )), ...g.recommandes.map(a => (
-                    <div key={a.nom} data-ebay-aspect="conseille"><label style={lab}>{a.nom} <span style={{ color: C.muted, fontWeight: 500 }}>· {tr('ebpub.asp.conseillee')}</span></label>{champAttr(a)}{probleme(a)}</div>
-                  ))]; })()}
-              </div>
+                obligatoires d'abord ; les facultatives sous un dépliant. */}
+            <BlocEbay n="3" ancre="aspects" titre={tr('eba.ap.caracteristiques')} right={(() => { const reste = (cat.required || []).filter(n => !String(asp[n] || '').trim()).length; return <span className={'ebf-compte-n' + (reste ? ' est-reste' : '')}>{reste ? tr('ebx.requis', { reste }) : tr('ebx.complet')}</span>; })()}>
+              {(() => { const g = groupesAspects(cat.attributs); const pb = new Map(validerAspects(cat.attributs || [], asp).filter((x) => x.cle !== 'manque').map((x) => [x.nom, x]));
+                const probleme = (a) => { const x = pb.get(a.nom); if (!x) return null; const f = phraseAspect(x); return <div className="ebf-probleme" data-ebay-aspect-probleme={x.cle}>{tr(f.cle, f.vars)}</div>; };
+                const verifier = (a) => !!asp[a.nom] && aspVerifier[a.nom] === asp[a.nom];
+                return (<>
+                  <p className="ebf-note">{tr('ebx.cesChampsViennentEbay', { categoryName: cat.categoryName })}</p>
+                  <h4 className="ebf-sh">{tr('ebf.obligatoires')}</h4>
+                  <div className="ebf-champs">
+                    <ChampEbay nom={tr('rt.ac.f.etat')} pour="ebf-etat-ebay">
+                      <MenuEbay id="ebf-etat-ebay" valeur={cond} requis sansVide={!!cond} vide={tr('ebf.choisir')} attrs={{ 'data-ebay-etat-choisi': cond || 'vide' }}
+                        options={cat.conditions && cat.conditions.length ? cat.conditions.map((c) => [c.id, c.label]) : EBAY_CONDITIONS.map(([v, k]) => [v, tr(k)])} onChange={(v) => { aides.toucher('etat'); setCond(v); setCheck(null); }}/>
+                    </ChampEbay>
+                    {g.requis.map((a) => <ChampEbay key={a.nom} nom={a.nom} verifier={verifier(a)} sous={probleme(a)} data-ebay-aspect="requis">{champAttr(a)}</ChampEbay>)}
+                  </div>
+                  {g.recommandes.length ? <h4 className="ebf-sh">{tr('ebf.conseillees')}</h4> : null}
+                  {g.recommandes.length ? <div className="ebf-champs" data-ebay-aspects-conseilles={g.recommandes.length}>
+                    {g.recommandes.map((a) => <ChampEbay key={a.nom} nom={a.nom} conseille verifier={verifier(a)} sous={probleme(a)} data-ebay-aspect="conseille">{champAttr(a)}</ChampEbay>)}
+                  </div> : null}
+                </>); })()}
               {(() => {
                 const opt = groupesAspects(cat.attributs).autres;
                 if (!opt.length) return null;
                 return (<>
-                  <button type="button" onClick={() => setPlusAttr(v => !v)} style={{ marginTop: 12, border: 'none', background: 'transparent', color: C.accentTexte, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}>{plusAttr ? tr('ebx.moinsCaracteristiques') : tr('ebx.plusCaracteristiques', { length: opt.length })}</button>
+                  <button type="button" className="ebf-lien" aria-expanded={plusAttr} onClick={() => setPlusAttr(v => !v)}>{plusAttr ? tr('ebx.moinsCaracteristiques') : tr('ebx.plusCaracteristiques', { length: opt.length })}</button>
                   {plusAttr && (
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(148px,1fr))', gap: 10, marginTop: 10 }}>
-                      {opt.map(a => (<div key={a.nom}><label style={lab}>{a.nom}</label>{champAttr(a)}</div>))}
+                    <div className="ebf-champs">
+                      {opt.map((a) => <ChampEbay key={a.nom} nom={a.nom} verifier={!!asp[a.nom] && aspVerifier[a.nom] === asp[a.nom]}>{champAttr(a)}</ChampEbay>)}
                     </div>
                   )}
                 </>);
@@ -2168,23 +2200,27 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
             <BlocEbay n="4" ancre="prix" titre={tr('epubl.prix.titre')}>
               {/* (22 déc.) La question de la PREMIÈRE publication : SON choix de prix, demandé une fois (réglable ensuite dans eBay › Automatismes). */}
               {pairSel && !enLot && !choixPrix.pose ? <ChoixPrixEbay compte={comptePub} load={load} save={save} premiere onChoisi={appliquerChoix}/> : null}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(148px,1fr))', gap: 10 }}>
-                <div><label style={lab} data-ebay-prix-devise={symboleEbayDeRef(comptePub)}>{tr('ebx.prix', { v: symboleEbayDeRef(comptePub) })}</label><input value={prix} onChange={e => { setPrix(e.target.value); setCheck(null); setOffreBasOk(false); }} inputMode="decimal" placeholder={tr('td.ex74')} style={inp} />
-                  {enLot ? <PlancherLotEbay C={C} articles={lotArts} prixC={(() => { const n = montantSaisi(prix); return n > 0 ? Math.round(n * 100) : null; })()} /> : null}
-                  {!enLot && baseMajoree && baseMajoree.r ? <LignePrixChoix C={C} r={baseMajoree.r} prix={prix} onUtiliser={(c) => { setPrix(String(c / 100).replace('.', ',')); setCheck(null); setOffreBasOk(false); }}/> : null}</div>
-                <div><label style={lab}>{tr('ebx.quantite')}</label><input value={qty} onChange={e => setQty(e.target.value)} inputMode="numeric" style={inp} /></div>
+              <div className="ebf-champs">
+                <ChampEbay nom={tr('ebx.prix', { v: symboleEbayDeRef(comptePub) })} pour="ebf-prix" labelAttrs={{ 'data-ebay-prix-devise': symboleEbayDeRef(comptePub) }} sous={(enLot || (baseMajoree && baseMajoree.r)) ? <>
+                    {enLot ? <PlancherLotEbay C={C} articles={lotArts} prixC={(() => { const n = montantSaisi(prix); return n > 0 ? Math.round(n * 100) : null; })()} /> : null}
+                    {!enLot && baseMajoree && baseMajoree.r ? <LignePrixChoix C={C} r={baseMajoree.r} prix={prix} onUtiliser={(c) => { setPrix(String(c / 100).replace('.', ',')); setCheck(null); setOffreBasOk(false); }}/> : null}
+                  </> : null}>
+                  <input id="ebf-prix" className="est-prix" data-ebf-valeur="" value={prix} onChange={e => { setPrix(e.target.value); setCheck(null); setOffreBasOk(false); }} inputMode="decimal" placeholder={tr('td.ex74')} />
+                </ChampEbay>
+                <ChampEbay nom={tr('ebx.quantite')} pour="ebf-quantite"><input id="ebf-quantite" data-ebf-valeur="" value={qty} onChange={e => setQty(e.target.value)} inputMode="numeric" /></ChampEbay>
               </div>
               {/* (9 octobre) LA RÈGLE D'OFFRE, facultative : c'est eBay qui
                   acceptera, au montant fixé ici. Validée contre le prix tapé. */}
-              <div data-ebay-bloc="offre" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(148px,1fr))', gap: 10, marginTop: 10, scrollMarginTop: 12 }}>
-                <div><label style={lab}>{tr('ebx.accepterOffresFacultatif')}</label><input value={offreA} onChange={e => { setOffreA(e.target.value); setCheck(null); setOffreBasOk(false); }} inputMode="decimal" placeholder={tr('td.montant')} data-publier-offre-accepte="1" style={inp} /></div>
-                <div><label style={lab}>{tr('ebx.refuserOffresSousFacultatif')}</label><input value={offreR} onChange={e => { setOffreR(e.target.value); setCheck(null); }} inputMode="decimal" placeholder={tr('td.montant')} data-publier-offre-refuse="1" style={inp} /></div>
+              <h4 className="ebf-sh">{tr('ebf.offres')}</h4>
+              <div className="ebf-champs" data-ebay-bloc="offre">
+                <ChampEbay nom={tr('ebx.accepterOffresFacultatif')} pour="ebf-offre-oui"><input id="ebf-offre-oui" data-ebf-valeur="" value={offreA} onChange={e => { setOffreA(e.target.value); setCheck(null); setOffreBasOk(false); }} inputMode="decimal" placeholder={tr('td.montant')} data-publier-offre-accepte="1" /></ChampEbay>
+                <ChampEbay nom={tr('ebx.refuserOffresSousFacultatif')} pour="ebf-offre-non"><input id="ebf-offre-non" data-ebf-valeur="" value={offreR} onChange={e => { setOffreR(e.target.value); setCheck(null); }} inputMode="decimal" placeholder={tr('td.montant')} data-publier-offre-refuse="1" /></ChampEbay>
               </div>
-              {offreA.trim() && vOffre && vOffre.ok && <div style={{ fontSize: 12, color: C.muted, marginTop: 6, lineHeight: 1.45 }}>{tr('ebx.ebayAccepteraSeulToute')}</div>}
-              {vOffre && !vOffre.ok && <div data-publier-offre-erreur="1" style={{ fontSize: 12, color: C.warn, marginTop: 6, lineHeight: 1.45 }}>{vOffre.err}</div>}
+              {offreA.trim() && vOffre && vOffre.ok && <p className="ebf-note">{tr('ebx.ebayAccepteraSeulToute')}</p>}
+              {vOffre && !vOffre.ok && <p className="ebf-note est-fort" data-publier-offre-erreur="1">{vOffre.err}</p>}
               {offreTropBas && (
-                <label data-publier-offre-sous-moitie="1" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, color: C.warn, marginTop: 8, lineHeight: 1.4, cursor: 'pointer' }}>
-                  <input type="checkbox" checked={offreBasOk} onChange={(e) => { setOffreBasOk(e.target.checked); setCheck(null); }} style={{ marginTop: 2 }} />
+                <label className="ebf-case" data-publier-offre-sous-moitie="1">
+                  <input type="checkbox" checked={offreBasOk} onChange={(e) => { setOffreBasOk(e.target.checked); setCheck(null); }} />
                   <span>{tr('ebx.fixeVolontairementPrix', { eurEbay: eurEbay(vOffre.accepte), v: Math.round(vOffre.accepte / prixOffre * 100) })}</span>
                 </label>
               )}
@@ -2193,12 +2229,12 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
               {/* (11 nov., ebay-complet) TOUS LES RÉGLAGES qu'eBay propose : format,
                   enchères, offres, délai, lieu, retours, politiques, TVA (pro),
                   programmation, sponsorisée, options payantes, annonce privée. */}
-              <div data-ebay-reglages-ligne="" style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', border: `1px solid ${C.border}`, borderRadius: 12, background: C.card, padding: '10px 12px' }}>
-                <div style={{ flex: '1 1 180px', minWidth: 0 }}>
-                  <div style={{ fontSize: 15, fontWeight: 600, color: C.text }}>{tr('ebay.param.titre')}</div>
-                  <div data-ebay-reglages-resume={resumeReglagesEbay(reglagesPub, { type: typeComptePub }).length} style={{ fontSize: 12, color: C.muted, marginTop: 2, lineHeight: 1.4 }}>{resumeReglagesEbay(reglagesPub, { type: typeComptePub }).map((x) => tr(x.cle, x.vars)).join(' · ') || tr('ebay.param.commeAvant')}</div>
-                </div>
-                <Bouton variante="secondaire" data-ebay-tous-reglages="" onClick={ouvrirReglages}>{tr('ebay.param.regler')}</Bouton>
+              <div data-ebay-reglages-ligne="">
+                <button type="button" className="ebf-ligne" data-ebay-tous-reglages="" aria-haspopup="dialog" onClick={ouvrirReglages}>
+                  <span className="ebf-ligne-textes"><b>{tr('ebay.param.titre')}</b>
+                    <span className="ebf-note" data-ebay-reglages-resume={resumeReglagesEbay(reglagesPub, { type: typeComptePub }).length}>{resumeReglagesEbay(reglagesPub, { type: typeComptePub }).map((x) => tr(x.cle, x.vars)).join(' · ') || tr('ebay.param.commeAvant')}</span></span>
+                  <span className="ebf-ligne-fin">{tr('ebay.param.regler')}<Natif.Glyphe nom="chevron" taille={14}/></span>
+                </button>
               </div>
             </BlocEbay>
 
@@ -2217,7 +2253,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
             {/* 5 — DESCRIPTION */}
             <BlocEbay n="5" titre={tr('rt.ac.f.description')}>
               <ChipsModeles site="ebay" valeur={desc} surChange={setDesc} champ={refDescEb} vars={{ titre, prix: Number(String(prix).replace(',', '.')), numero: (pairSel && pairSel.num) || numeroBrouillon, taille: pairSel && pairSel.tailleVinted, marque: (pairSel && pairSel.marque) || (asp && (asp.Marque || asp.Brand)) }}/>
-              <textarea ref={refDescEb} value={desc} onChange={e => { aides.toucher('description'); setDesc(e.target.value); }} rows={4} placeholder={tr('td.etatParticularitesAuthenticiteTitre')} style={{ ...inp, resize: 'vertical', lineHeight: 1.5 }} />
+              <textarea ref={refDescEb} value={desc} onChange={e => { aides.toucher('description'); setDesc(e.target.value); }} rows={4} placeholder={tr('td.etatParticularitesAuthenticiteTitre')} aria-label={tr('rt.ac.f.description')} className="ebf-saisie" />
             </BlocEbay>
 
             {/* (23 déc., ebay-innov chantiers 9-10) LA QUALITÉ DE L'ANNONCE : note sur 100, ce qui manque nommé, correction en un
@@ -2233,44 +2269,45 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
             {/* Vérif à blanc : eBay contrôle tout et donne les frais, sans rien créer. */}
             {/* Les frais LUS PAR NOM (5 octobre) : le total est `ListingFee`,
                 jamais la somme de tous les frais (elle doublait). Absent ⇒ « — ». */}
-            {check && check.ok && <div data-publier-frais={check.fees == null ? 'pas-su' : String(check.fees)} style={{ fontSize: 13, color: C.text, background: `${C.accent}10`, border: `1px solid ${C.accent}`, borderRadius: 12, padding: '10px 12px', lineHeight: 1.5 }}>✓ <b>{tr('ebx.ebayAccepteraitCetteAnnonce')}</b> {tr('ebx.fraisAnnoncesEbay')} {lignesFraisEbay(check.frais, false).map((l) => `${l.nom} ${l.montant == null ? '—' : eurEbay(l.montant)}`).join(' · ')} · <b>{tr('ebx.total')} {check.fees == null ? tr('ebx.ebayAnnonce') : eurEbay(check.fees)}</b>{tr('ebx.peuxPublier')}</div>}
-            {check && check.ok && Array.isArray(check.avertissements) && check.avertissements.length > 0 && <div data-publier-avertissements={check.avertissements.length} style={{ fontSize: 13, color: C.warn, lineHeight: 1.5 }}>{tr('ebx.ebaySignale', { v: check.avertissements.map((a) => `« ${a} »`).join(' · ') })}</div>}
+            {check && check.ok && <div className="ebf-bloc ebf-dit" data-publier-frais={check.fees == null ? 'pas-su' : String(check.fees)}>✓ <b>{tr('ebx.ebayAccepteraitCetteAnnonce')}</b> {tr('ebx.fraisAnnoncesEbay')} {lignesFraisEbay(check.frais, false).map((l) => `${l.nom} ${l.montant == null ? '—' : eurEbay(l.montant)}`).join(' · ')} · <b>{tr('ebx.total')} {check.fees == null ? tr('ebx.ebayAnnonce') : eurEbay(check.fees)}</b>{tr('ebx.peuxPublier')}</div>}
+            {check && check.ok && Array.isArray(check.avertissements) && check.avertissements.length > 0 && <div className="ebf-bloc ebf-dit" data-publier-avertissements={check.avertissements.length}>{tr('ebx.ebaySignale', { v: check.avertissements.map((a) => `« ${a} »`).join(' · ') })}</div>}
             {check && check.err && (check.ebay
-              ? <div data-ebay-erreur={check.ebay.cle} style={{ fontSize: 13, color: C.text, background: `${C.warn}12`, border: `1px solid ${C.warn}`, borderRadius: 12, padding: '10px 12px', lineHeight: 1.5 }}><b>{check.ebay.phrase}</b><br/>{check.ebay.geste}{check.ebay.brut ? <Pourquoi>{tr('ebay.err.ebayDit', { message: check.ebay.brut })}</Pourquoi> : null}</div>
-              : <div style={{ fontSize: 13, color: C.warn, background: `${C.warn}12`, border: `1px solid ${C.warn}`, borderRadius: 12, padding: '10px 12px', lineHeight: 1.5 }}>{tr('ebx.ebaySignale2')} {check.err}<br /><span style={{ color: C.muted }}>{tr('ebx.etePublieCorrigeReverifie')}</span></div>)}
+              ? <div className="ebf-bloc ebf-dit est-refus" data-ebay-erreur={check.ebay.cle}><b>{check.ebay.phrase}</b><br/>{check.ebay.geste}{check.ebay.brut ? <Pourquoi>{tr('ebay.err.ebayDit', { message: check.ebay.brut })}</Pourquoi> : null}</div>
+              : <div className="ebf-bloc ebf-dit est-refus">{tr('ebx.ebaySignale2')} {check.err}<br /><span className="ebf-gris">{tr('ebx.etePublieCorrigeReverifie')}</span></div>)}
 
             {/* (9 déc., ebay-accompagnement) AVANT de publier ou de modifier un brouillon : l'annonce comme l'acheteur la verra, faite
                 de l'item EXACT que « Publier » enverrait (`buildItem`), jamais du formulaire. Rien ne part d'ici. */}
-            <BoutonNatif variante="texte" onClick={() => { const b = buildItem(); setApercuAch(b.err ? { err: b.err } : { item: b.item }); }} attrs={{ 'data-ebay-apercu-acheteur': '' }}>{tr('ebay.apercu.ouvrir')}</BoutonNatif>
             <Natif.Feuille ouverte={!!apercuAch} onFermer={() => setApercuAch(null)} titre={tr('ebay.apercu.titre')} detente="pleine">
               {apercuAch && apercuAch.err ? <p data-ebay-apercu-err="" style={{ margin: 0, fontSize: 15, lineHeight: 1.45 }}>{apercuAch.err}</p>
                 : apercuAch ? <ApercuAcheteur modele={apercuDe(apercuAch.item, { etats: cat && cat.conditions, categorie: cat && cat.categoryName })}/> : null}
             </Natif.Feuille>
             {/* (11 déc., ebay-publier) UN bouton plein (le jeton d'encre) : « Publier sur eBay », qui ouvre le récapitulatif ;
                 éteint, sa raison dessous. « Vérifier sans publier » : un lien, plus discret. */}
-            <div data-ebay-bloc="verif" style={{ display: 'grid', gap: 4, scrollMarginTop: 12 }}>
+            <div className="ebf-bloc ebf-fin" data-ebay-bloc="verif">
               <BoutonNatif variante="plein" large chargement={busy} indisponible={busy || verif || !!garde}
                 raison={garde ? '' : (verif ? tr('epubl.recap.raisonVerif') : '')}
                 onClick={() => { setRes(null); setRecapOuvert(true); }} attrs={{ 'data-publier-ebay': '1' }}>{busy ? tr('epubl.recap.publication') : tr('epubl.recap.ouvrir')}</BoutonNatif>
-              <BoutonNatif variante="texte" indisponible={verif || busy} onClick={verifier} attrs={{ 'data-ebay-verifier': '' }}>{verif ? tr('ebl.verif.encours') : tr('ebl.verif.sans')}</BoutonNatif>
+              {garde && <p className="ebf-note est-centre" data-publier-garde={garde.k}>{garde.t}</p>}
+              <div className="ebf-fin-deux">
+                <BoutonNatif variante="texte" indisponible={verif || busy} onClick={verifier} attrs={{ 'data-ebay-verifier': '' }}>{verif ? tr('ebl.verif.encours') : tr('ebl.verif.sans')}</BoutonNatif>
+                <BoutonNatif variante="texte" onClick={() => { const b = buildItem(); setApercuAch(b.err ? { err: b.err } : { item: b.item }); }} attrs={{ 'data-ebay-apercu-acheteur': '' }}>{tr('ebay.apercu.ouvrir')}</BoutonNatif>
+              </div>
             </div>
-            {garde && <div data-publier-garde={garde.k} style={{ fontSize: 13, color: (garde.k === 'en-cours' || garde.k === 'photos-envoi') ? C.muted : C.warn, lineHeight: 1.5, textAlign: 'center' }}>{garde.t}</div>}
           </>)}
           {/* ENREGISTRER EN BROUILLON (5 octobre) : rien ne part chez eBay. Il
               le retrouve dans « Brouillons », pour le reprendre ou le
               programmer plus tard. Possible dès qu'il y a un titre. */}
           {titre.trim() && (
-            <button type="button" data-publier-brouillon={brouillonId || 'nouveau'} onClick={enregistrerBrouillon} disabled={enregistre || busy}
-              style={{ width: '100%', border: `1px solid ${C.border}`, background: 'transparent', color: C.text, borderRadius: 999, padding: '12px 16px', fontSize: 15, fontWeight: 700, cursor: (enregistre || busy) ? 'default' : 'pointer', fontFamily: 'inherit', opacity: (enregistre || busy) ? 0.6 : 1 }}>
+            <div className="ebf-brouillon"><button type="button" className="ebf-touche est-large" data-publier-brouillon={brouillonId || 'nouveau'} onClick={enregistrerBrouillon} disabled={enregistre || busy}>
               {enregistre ? tr('ebl.br.encours') : (brouillonId ? tr('ebl.br.maj') : tr('ebl.br.enregistrer'))}
-            </button>
+            </button></div>
           )}
-          {brouillonMsg && <div data-brouillon-msg="1" data-brouillon-raison={brouillonCode || undefined} style={{ fontSize: 13, color: /^✓/.test(brouillonMsg) ? C.text : C.warn, lineHeight: 1.5 }}>{brouillonMsg}</div>}
+          {brouillonMsg && <div data-brouillon-msg="1" data-brouillon-raison={brouillonCode || undefined} className="ebf-note est-fort est-centre ebf-brouillon-dit">{brouillonMsg}</div>}
         </div>
       </>)}
       {res && res.err && (res.ebay
-        ? <div data-ebay-erreur={res.ebay.cle} style={{ fontSize: 13, color: C.text, margin: '0 14px 14px', lineHeight: 1.5 }}><b>{res.ebay.phrase}</b> {res.ebay.geste}{res.ebay.brut ? <Pourquoi>{tr('ebay.err.ebayDit', { message: res.ebay.brut })}</Pourquoi> : null}</div>
-        : <div data-ebay-res-err="" style={{ fontSize: 13, color: C.warn, margin: '0 14px 14px', lineHeight: 1.5 }}>{res.err}</div>)}
+        ? <div className="ebf-dit ebf-res" data-ebay-erreur={res.ebay.cle}><b>{res.ebay.phrase}</b> {res.ebay.geste}{res.ebay.brut ? <Pourquoi>{tr('ebay.err.ebayDit', { message: res.ebay.brut })}</Pourquoi> : null}</div>
+        : <div className="ebf-dit ebf-res" data-ebay-res-err="">{res.err}</div>)}
       {feuilleReglages && <FeuilleParametresEbay Feuille={SheetShell} C={C} mode="annonce" valeurs={reglagesPub} onChange={(v) => { setReglagesA(v); setCheck(null); }} onClose={() => setFeuilleReglages(false)} compte={compteParamsPub} typeCompte={typeComptePub} devise={symboleEbayDeRef(comptePub)}
         onProgrammer={titre.trim() ? async () => { setFeuilleReglages(false); await enregistrerBrouillon(); setBrouillonMsg(tr('ebay.param.programmation.fait')); } : null}/>}
       <RecapPublierEbay ouverte={recapOuvert} onFermer={() => setRecapOuvert(false)} recap={recap} devise={marcheEbayDeRef(comptePub).devise || 'EUR'}
@@ -3285,7 +3322,7 @@ function EbayAnnonceCard({ v4 = false, ordi = false, it, first, onSaved, numero 
             <span className="vrm-eb-titre">{motsInsecables(it.title || tr('ebm.sansTitreParen'))}</span>
             <span className="vrm-eb-meta" data-relie={numero} data-sku-douteux={!numero && skuEbayDouteux(it) ? String(it.sku) : undefined}>
               {numero ? <Numero n={numero} taille="petit" /> : null}
-              <span className="vrm-eb-etat" data-ebay-etat={supprimee ? 'supprimee' : 'enligne'}>{[supprimee ? motSupprimee : (j != null ? tr('ebe.a.jours', { n: j }) : tr('ebx.enligne')), nb ? tr('ebx.photos', { n: nb }) : '', obs ? tr('ebe.a.obs', { n: obs }) : ''].filter(Boolean).join(' · ')}{compteNom ? <span data-ebay-carte-compte="">{` · ${compteNom}`}</span> : null}</span>
+              <span className="vrm-eb-etat" data-ebay-etat={supprimee ? 'supprimee' : 'enligne'}>{[supprimee ? motSupprimee : (j != null ? tr('ebe.a.jours', { n: j }) : tr('ebx.enligne')), nb ? tr('ebx.photos', { n: nb }) : ''].filter(Boolean).join(' · ')}{obs ? <><span className="ebt-obs-mots">{' · ' + tr('ebe.a.obs', { n: obs })}</span><span className="ebt-obs" hidden aria-hidden="true"><Icon name="eye" size={14}/>{obs}</span></> : null}{compteNom ? <span data-ebay-carte-compte="">{` · ${compteNom}`}</span> : null}</span>
             </span>
           </span>
         </button>
@@ -4936,10 +4973,16 @@ const DEMANDE_EBAY_BROUILLON = { id: null, at: 0 };
 
 // (10 déc., onglet eBay) `partie` : '' (tout, comme avant) · 'enligne' (la liste seule) · 'brouillons' (brouillons, planificateur,
 // programmées) · 'terminees' (les annonces terminées sans vente, à recréer). `pilules` : la rangée de l'onglet, posée en tête.
-function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '', pilules = null, tete = null }) {
+function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '', pilules = null, tete = null, relier = null, resume = null }) {
   const E = EBAY_SKIN;
   // (26 déc., refonte de l'ordinateur) La liste en TABLEAU ou en GRILLE, comme Annonces · Vinted (son choix, gardé sur cet appareil).
   const ordiAnn = Natif.useOrdinateur() && !partie;
+  // (27 déc., Julien, son onglet Annonces : « À faire · 1 », « Importer », « 36 ventes pas encore reliées » et quatre boutons AVANT la
+  // première annonce) AU TÉLÉPHONE : la recherche, « Vendre sur eBay » et « Importer », puis UNE rangée de cases dont la première est
+  // « À faire · N » ; sa feuille porte chaque bloc d'avant et son geste, tel quel. Une vente en double (à retirer) reste en haut.
+  const telAnn = !ordiAnn && !partie && !tete;
+  const liaisonAnn = useLiaison(telAnn && !!relier);
+  const tLiaisonAnn = telAnn && relier ? texteLiaison(liaisonAnn, 'eBay') : null;
   const [vueAnn, setVueAnnBrut] = React.useState(() => { try { return localStorage.getItem('vrm_ebay_ann_vue') === 'grille' ? 'grille' : 'liste'; } catch (_) { return 'liste'; } });
   const setVueAnn = (v) => { setVueAnnBrut(v); try { localStorage.setItem('vrm_ebay_ann_vue', v); } catch (_) {} };
   // (23 déc., ebay-complet) Les annonces « Prévues » (Nouvel article → Programmer) : relues à l'ouverture, puis toutes les 5 min.
@@ -5946,12 +5989,35 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
   })();
   // (9 déc.) L'entrée « Importer mes annonces Vinted » (compte eBay relié seulement) et sa feuille.
   const importer = connected === true ? (<>
-    <EntreeImportVinted analyse={analyseImport} onOuvrir={() => setImportOuvert(true)} Icon={Icon} />
+    {telAnn ? null : <EntreeImportVinted analyse={analyseImport} onOuvrir={() => setImportOuvert(true)} Icon={Icon} />}
     {importOuvert && <FeuilleImportVinted analyse={analyseImport} creer={creerBrouillonImport}
       onFermer={() => { setImportOuvert(false); apresImport(); }} onVoirBrouillons={voirBrouillons} SheetShell={SheetShell} Icon={Icon} />}
   </>) : null;
+  // (27 déc.) LA BARRE de l'écran : la même pendant la lecture, sur une liste vide et sur la liste (rien ne bouge quand elle arrive).
+  const barreAnn = (pretes, geste = false) => (
+      <BarreOutils className="vrm-ebay-recherche-ligne vrm-pf-barre-ebay" valeur={q} onChange={setQ} placeholder={tr(telAnn ? 'etel.chercher' : 'plateformes.ebay.chercher')} label={tr('td.chercherAnnonceEbay')} champAttrs={{ 'data-ebay-recherche': '' }}>
+        {partie ? null : <MicDictee titre={tr('achats.chercherVoixNumero')} onDirect={setQ} onText={(t) => setQ(requeteDeLaVoix(t).requete)}/>}
+        {/* (6 nov.) Les réglages de l'écran, en feuille (règle d'offre, retrait automatique). (10 déc.) Dans l'onglet eBay : le « + » de
+            la tête publie, les réglages sont en bas de la liste (« Réglages eBay ») — aucun bouton carré dans la barre. */}
+        {partie ? null : <button type="button" className="vrm-icon-control vrm-ebay-reglages-bouton" aria-label={tr('plateformes.reglagesEbay')} title={tr('plateformes.reglagesEbay')} data-ebay-reglages-ouvrir="" data-geste={geste ? '1' : undefined} disabled={!pretes} onClick={() => setReglagesEbay('liste')}>
+          <Icon name="gear" size={20}/>
+        </button>}
+        {/* (9 déc., ebay-fiche-texte) Les titres composés depuis la fiche, avant/après ; rien ne part sans SON toucher. (11 déc.) Dans
+            l'onglet eBay (v4) aucun bouton carré dans la barre : la porte y est la rangée « Titres eBay » sous la liste. */}
+        {partie ? null : <button type="button" className="vrm-icon-control" aria-label={tr('ebft.ouvrir')} title={tr('ebft.ouvrir')} data-ebft-ouvrir="" disabled={!pretes} onClick={() => setTitresOuvert(true)}>
+          <Icon name="pencil" size={20}/>
+        </button>}
+        {partie ? null : publier}
+        {telAnn && connected === true ? <EntreeImportVinted analyse={analyseImport} onOuvrir={() => setImportOuvert(true)} Icon={Icon} court /> : null}
+        {ordiAnn ? <span className="n-tt-vues" role="group" aria-label={tr('tableau.vue')}>
+          {[['liste', 'menu', 'tableau.vueListe'], ['grille', 'grid', 'tableau.vueGrille']].map(([v, ic, lib]) => <button key={v} type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" aria-pressed={vueAnn === v} aria-label={tr(lib)} title={tr(lib)} data-ebay-ann-vue={v} onClick={() => setVueAnn(v)}><Icon name={ic} size={18}/></button>)}
+        </span> : null}
+      </BarreOutils>
+  );
+  const outilsTel = (dessous) => <div className="vrm-ebay-outils vrm-pf-collant" data-pf-outils="ebay" style={{ display: 'flex', flexDirection: 'column', gap: 2, margin: '0 0 10px' }}>{barreAnn(false)}{dessous}</div>;
   if (!baseKO && (partie === 'brouillons' || partie === 'terminees')) return wrap(<>{pilules}{partie === 'brouillons' ? <>{publier}{importer}</> : null}{outilsSuite(pasSu)}</>);
   if (baseKO) return wrap(<>{head()}<div style={{ color: E.muted, fontSize: 13, marginTop: 10 }}>{tr('ebx.lireDonneesPerduReessaie')}</div></>);
+  if (telAnn && items === undefined) return wrap(<>{head()}{outilsTel(<div className="ebt-vues"><i className="ebt-os ebt-sq-case" aria-hidden="true"/><i className="ebt-os ebt-sq-case" aria-hidden="true"/></div>)}{importer}<AttenteLignes n={7} forme="annonce"/></>);
   if (items === undefined) return wrap(<>{head()}{publier}{alertes}{lignePasSu}{ligneSansPreuve}{outilsSuite(pasSu)}<div style={{ color: E.muted, fontSize: 13, marginTop: 10 }}>{tr('fpx.lectureEnCours')}</div></>);
   if (items === null) return wrap(<>{head()}{publier}{alertes}{lignePasSu}{ligneSansPreuve}{outilsSuite(pasSu)}<div style={{ color: E.muted, fontSize: 13, marginTop: 10 }}>{tr('ebx.lireAnnoncesEbayReessaie')}</div></>);
   // Les annonces du compte affiché (ou de tous) — l'union reste derrière pour
@@ -5960,6 +6026,10 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
   // ⚠️ Une paire VENDUE sur eBay sort de cette liste (l'annonce est terminée) :
   //    c'est justement quand il n'en reste aucune que « retire-la de Vinted »
   //    compte le plus. Les alertes passent donc AVANT ce cas.
+  if (telAnn && !itemsVue.length) return wrap(<>{head(0)}{outilsTel(null)}{alertes}{importer}{ligneComptesIllisibles}
+    <p className="ebt-vide" data-ebay-annonces-vide="">{vueSeule ? tr('ebx.aucuneAnnonceCompte') : tr('ebx.aucuneAnnonceEbay')}</p>
+    {connected === true ? null : <Bouton variante="primaire" data-vers-comptes-ebay="" onClick={allerComptesEbay} style={{ minHeight: 44 }}>{tr('rg.nom.relier-ebay')}</Bouton>}
+    {relier}{lignePasSu}{ligneSansPreuve}{outilsSuite(pasSu)}{resume}</>);
   if (!itemsVue.length) return wrap(<>{head(0)}{publier}{alertes}{importer}{ligneComptesIllisibles}{lignePasSu}{ligneSansPreuve}{outilsSuite(pasSu)}<div style={{ color: E.muted, fontSize: 13, marginTop: 10, lineHeight: 1.5 }}>{vueSeule ? tr('ebx.aucuneAnnonceCompte') : tr('ebx.aucuneAnnonceEbay')}{connected === true ? null : <div style={{ marginTop: 8 }}><Bouton variante="primaire"  data-vers-comptes-ebay="" onClick={allerComptesEbay} style={{ minHeight: 44 }}>{tr('rg.nom.relier-ebay')}</Bouton></div>}</div></>);
   // ── 4. L'OFFRE AUX OBSERVATEURS et les annonces pas reliées : une phrase
   //    chacune, au-dessus de la liste ; sur la carte, seulement le bouton ou la
@@ -6223,8 +6293,9 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
         ce qu'il faut faire, puis pourquoi, en petit. */
   /* (14 nov., refonte visible — AJOUT 3) La carte « À faire sur eBay » (quatre lignes AVANT la liste) devient
         UNE ligne « • À faire · N › » ; sa feuille garde chaque ligne et son geste (filtrer, aller au bloc). */
+  const nAFaireTel = telAnn ? conseils.length + (tLiaisonAnn ? (tLiaisonAnn.n ? 1 : 0) + (tLiaisonAnn.nContra ? 1 : 0) : 0) + (ligneSansPreuve ? 1 : 0) + (lignePasSu ? 1 : 0) : 0;
   const aFaireEbay = (
-    <AFaireSite site="ebay" n={conseils.length}>
+    <AFaireSite site="ebay" n={telAnn ? nAFaireTel : conseils.length}>
     {conseils.length > 0 && (
       <div className="vrm-eb-afaire" data-ebay-conseils={conseils.length}>
         <div className="vrm-eb-afaire-titre">{tr('ebx.faireEbay')}</div>
@@ -6245,36 +6316,21 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
         })}
       </div>
     )}
+    {telAnn ? <>{relier}{ligneSansPreuve}{lignePasSu}</> : null}
     </AFaireSite>
   );
   return wrap(<>
     {head(itemsVue.length, <>{aFaireEbay}{importer}</>)}
-    {tete ? null : aFaireEbay}
+    {tete || telAnn ? null : aFaireEbay}
     {alertes}
     {tete ? null : importer}
     {ligneComptesIllisibles}
-    {lignePasSu}
-    {ligneSansPreuve}
+    {telAnn ? null : lignePasSu}
+    {telAnn ? null : ligneSansPreuve}
     <div className="vrm-ebay-outils vrm-pf-collant" data-pf-outils="ebay" style={{ display: 'flex', flexDirection: 'column', gap: 2, margin: '0 0 10px' }}>
       {/* (14 nov., refonte visible) UNE barre (src/ui/BarreOutils) : le champ, le micro, « Vendre sur eBay » (sa porte
           devenue un « + » ; ouverte, la feuille de vente se déplie sous la barre) et les réglages de l'écran. */}
-      <BarreOutils className="vrm-ebay-recherche-ligne vrm-pf-barre-ebay" valeur={q} onChange={setQ} placeholder={tr('plateformes.ebay.chercher')} label={tr('td.chercherAnnonceEbay')} champAttrs={{ 'data-ebay-recherche': '' }}>
-        {partie ? null : <MicDictee titre={tr('achats.chercherVoixNumero')} onDirect={setQ} onText={(t) => setQ(requeteDeLaVoix(t).requete)}/>}
-        {/* (6 nov.) Les réglages de l'écran, en feuille (règle d'offre, retrait automatique). (10 déc.) Dans l'onglet eBay : le « + » de
-            la tête publie, les réglages sont en bas de la liste (« Réglages eBay ») — aucun bouton carré dans la barre. */}
-        {partie ? null : <button type="button" className="vrm-icon-control vrm-ebay-reglages-bouton" aria-label={tr('plateformes.reglagesEbay')} title={tr('plateformes.reglagesEbay')} data-ebay-reglages-ouvrir="" data-geste={gesteRegle ? '1' : undefined} onClick={() => setReglagesEbay('liste')}>
-          <Icon name="gear" size={20}/>
-        </button>}
-        {/* (9 déc., ebay-fiche-texte) Les titres composés depuis la fiche, avant/après ; rien ne part sans SON toucher. (11 déc.) Dans
-            l'onglet eBay (v4) aucun bouton carré dans la barre : la porte y est la rangée « Titres eBay » sous la liste. */}
-        {partie ? null : <button type="button" className="vrm-icon-control" aria-label={tr('ebft.ouvrir')} title={tr('ebft.ouvrir')} data-ebft-ouvrir="" onClick={() => setTitresOuvert(true)}>
-          <Icon name="pencil" size={20}/>
-        </button>}
-        {partie ? null : publier}
-        {ordiAnn ? <span className="n-tt-vues" role="group" aria-label={tr('tableau.vue')}>
-          {[['liste', 'menu', 'tableau.vueListe'], ['grille', 'grid', 'tableau.vueGrille']].map(([v, ic, lib]) => <button key={v} type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" aria-pressed={vueAnn === v} aria-label={tr(lib)} title={tr(lib)} data-ebay-ann-vue={v} onClick={() => setVueAnn(v)}><Icon name={ic} size={18}/></button>)}
-        </span> : null}
-      </BarreOutils>
+      {barreAnn(true, gesteRegle)}
       {/* (6 nov.) Pour le conseil « Annonces eBay à relier » : le compte du filtre « À relier ». */}
       <ChiffreConseil cle="ebay.aRelier" valeur={setRelierAnn.size}/>
       {chipsAnn.length > 1 && partie ? (
@@ -6282,11 +6338,12 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
         <Natif.RangeePilules defile libelle={tr('ta17.d.filtrerEbay')} attrs={{ 'data-ebe-filtres': filtreAnn }}>
           {chipsAnn.map(([k, label, n]) => <Natif.Pilule key={k} actif={filtreAnn === k} n={n} onClick={() => setFiltreAnn(k)} attrs={{ 'data-ebay-filtre': k }}>{label}</Natif.Pilule>)}
         </Natif.RangeePilules>
-      ) : chipsAnn.length > 1 && (
+      ) : (telAnn || chipsAnn.length > 1) && (() => {
         // (14 nov.) Les petites capsules communes des listes (src/ui/Filtres) ; mêmes `data-ebay-filtre`.
-        <Filtres label={tr('td.filtrerAnnoncesEbay')} valeur={filtreAnn} onChange={setFiltreAnn}
-          options={chipsAnn.map(([k, label, n]) => ({ v: k, l: label, n, attrs: { 'data-ebay-filtre': k } }))}/>
-      )}
+        const cases = <Filtres label={tr('td.filtrerAnnoncesEbay')} valeur={filtreAnn} onChange={setFiltreAnn}
+          options={chipsAnn.map(([k, label, n]) => ({ v: k, l: label, n, attrs: { 'data-ebay-filtre': k } }))}/>;
+        return telAnn ? <div className="ebt-vues" data-ebt-vues={nAFaireTel}>{aFaireEbay}{cases}</div> : cases;
+      })()}
     </div>
     <div className={partie ? 'vrm-ebay-liste ebv-liste ebe-a-liste' : 'vrm-ebay-liste sb-liste'} data-sb-liste="" data-ebay-vue-liste={ordiAnn ? vueAnn : undefined} style={partie ? undefined : { background: E.card, border: `1px solid ${E.border}`, borderRadius: 14, overflow: 'hidden' }}>
       {ordiAnn && annVus.length ? <div className="ro-eba-tete" aria-hidden="true"><span/><span>{tr('ebe.col.article')}</span><span>{tr('ebe.col.etat')}</span><span>{tr('verre2.eb.obs')}</span><span>{tr('verre2.eb.prix')}</span><span/></div> : null}
@@ -6347,6 +6404,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
       </div>
     )}
       {outilsSuite(bloqueCommun === 'pas-su' ? [...pasSu, ...pasSuVentes] : pasSu)}
+      {telAnn ? resume : null}
     </div>
     {/* ── Réglages eBay (6 nov., v36-visuel — Julien : « catastrophique, on dirait du
         travail bâclé ») ── Ce qui était « Réglages & sécurité de cet écran » (une carte

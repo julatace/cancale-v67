@@ -222,7 +222,10 @@ export function construireArticles({ annonces, fiches = null, faits = null, acha
 // (15 déc., annonces-vc-parfait — CLAUDE.md §5 « En ligne » : plus de 24 h ⇒ « à confirmer », HORS des totaux) Une annonce
 // « à confirmer » n'est plus comptée dans « En ligne » (ni la pilule, ni le statut coché par défaut du tableau) : elle reste dans
 // « Toutes » et sous son statut « À confirmer », rien n'est retiré.
-export const ETATS_FILTRE = { enligne: ['enligne', 'verification', 'masquee', 'pause'], apublier: ['brouillon', 'corriger', 'attente', 'refusee'], dorment: ['enligne'], bloque: ['bloque'], vendues: ['vendue'], retirees: ['retiree'],
+// ⚠️ (27 déc., audit « chiffres ») « EN LIGNE » = ce qu'un acheteur peut voir (§5 : une masquée est chez lui, pas en ligne). Annonces disait
+// 94, Aujourd'hui 84 : l'écart était les 10 masquées. Elles ont leur segment (`masquees`), restent dans « Toutes », chacune avec son état.
+const PRESENTES = ['enligne', 'verification', 'masquee', 'pause'];   // chez lui et publiées : jamais « à publier » ni « à confirmer »
+export const ETATS_FILTRE = { enligne: ['enligne', 'verification'], masquees: ['masquee', 'pause'], apublier: ['brouillon', 'corriger', 'attente', 'refusee'], dorment: ['enligne'], bloque: ['bloque'], vendues: ['vendue'], retirees: ['retiree'],
   // (9 déc., maquette v4 « Toutes ») : en ligne OU à publier — jamais vendues, retirées ni bloquées (elles ont leur filtre).
   toutes: ['enligne', 'verification', 'masquee', 'pause', 'aconfirmer', 'brouillon', 'corriger', 'attente', 'refusee'] };
 // Les segments de l'écran (audit d'utilité du 19 nov. : « En ligne · À publier · Dorment ») ; vendues / retirées restent
@@ -230,7 +233,7 @@ export const ETATS_FILTRE = { enligne: ['enligne', 'verification', 'masquee', 'p
 export const SEGMENTS = ['enligne', 'apublier', 'dorment'];
 export const JOUR_MS = 24 * 3600 * 1000;
 // Un article est dans un segment par CE qu'une de ses annonces (du site et du compte choisis) est :
-//   · « En ligne » : une annonce présente À LECTURE FRAÎCHE (en ligne, masquée, en pause) — « à confirmer » n'y est plus (15 déc.) ;
+//   · « En ligne » : une annonce visible À LECTURE FRAÎCHE — masquée ou en pause : `masquees` (27 déc.) ; « à confirmer » n'y est plus (15 déc.) ;
 //   · « À publier » : un brouillon, et aucune annonce présente ;
 //   · « Dorment » : une annonce EN LIGNE (lecture fraîche) dont la date de mise en ligne LUE a au moins `seuil` jours
 //     (la règle de src/quiDorment.js : date inconnue ⇒ dans aucune liste ; « à confirmer » n'y entre jamais).
@@ -241,8 +244,11 @@ export function filtrerArticles(articles, { site = 'tous', etat = 'enligne', rec
   return arr(articles).filter((a) => {
     const ann = a.annonces.filter((x) => (site === 'tous' || x.site === site) && (!compte || str(x.compte) === str(compte)));
     if (!ann.length) return false;
-    const enVente = ann.some((x) => ETATS_FILTRE.enligne.includes(x.etat));
-    if (etat === 'enligne') { if (!enVente) return false; }
+    const enVente = ann.some((x) => PRESENTES.includes(x.etat));
+    const enLigneVrai = ann.some((x) => ETATS_FILTRE.enligne.includes(x.etat));
+    if (etat === 'enligne') { if (!enLigneVrai) return false; }
+    // Masquée ou en pause partout où elle est (une annonce en ligne ailleurs ⇒ l'article est en ligne) : jamais comptée deux fois.
+    else if (etat === 'masquees') { if (enLigneVrai || !ann.some((x) => dans.includes(x.etat))) return false; }
     else if (etat === 'dorment') { if (!ann.some((x) => x.etat === 'enligne' && x.depuis != null && maintenant - x.depuis >= seuil * JOUR_MS)) return false; }
     // (21 nov.) « Comptes bloqués » : la dernière trace connue d'un compte bloqué — à part, jamais dans « En ligne » ni ses totaux.
     else if (etat === 'bloque') { if (!ann.some((x) => x.etat === 'bloque')) return false; }
@@ -256,12 +262,12 @@ export function filtrerArticles(articles, { site = 'tous', etat = 'enligne', rec
 }
 export function compterArticles(articles, opts = {}) {
   const out = {};
-  for (const s of ['tous', ...SITES]) { out[s] = {}; for (const e of ['enligne', 'apublier', 'toutes', 'dorment', 'bloque', 'vendues', 'retirees']) out[s][e] = filtrerArticles(articles, { ...opts, site: s, etat: e, recherche: '' }).length; }
+  for (const s of ['tous', ...SITES]) { out[s] = {}; for (const e of ['enligne', 'masquees', 'apublier', 'toutes', 'dorment', 'bloque', 'vendues', 'retirees']) out[s][e] = filtrerArticles(articles, { ...opts, site: s, etat: e, recherche: '' }).length; }
   return out;
 }
 // (19 nov. soir, le tableau de travail) L'état d'un article pour le site et le compte choisis : le MEILLEUR état de SES annonces
 // de ce site / de ce compte (l'ordre RANG, celui de `construireArticles`) ; aucune annonce ⇒ null (l'article n'y est pas).
-// Cocher En ligne · Masquée · En pause · À confirmer = le segment « En ligne » (`filtrerArticles` etat 'enligne') : même nombre.
+// Cocher En ligne · En vérification = le segment « En ligne » (`filtrerArticles` etat 'enligne') : même nombre.
 export const STATUTS_TABLEAU = ['enligne', 'verification', 'masquee', 'pause', 'aconfirmer', 'bloque', 'corriger', 'attente', 'refusee', 'brouillon', 'vendue', 'retiree'];
 export const STATUTS_EN_LIGNE = ETATS_FILTRE.enligne;
 export function statutTableau(a, { site = 'tous', compte = '' } = {}) {

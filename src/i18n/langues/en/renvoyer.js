@@ -15,7 +15,7 @@ export default {
   "renv.dApresEmail": "name read in the Vinted email",
   "renv.depose": "Dropped off",
   "renv.vinted": "On Vinted ↗",
-  "renv.sansPdf.pasRecu": "The label hasn’t arrived by email yet: on Vinted, open the order and download it.",
+  "renv.sansPdf.pasRecu": "The label hasn’t arrived yet: on Vinted, open the order and choose where to drop it off. Vinted emails it, and VRM lets you print it here.",
   "renv.sansPdf.geste": "Download again on Vinted ↗",
   "renv.sansPdf.pdfAbsent": "The PDF wasn’t stored: open the email from {date} in your inbox, or download it again on Vinted.",
   "renv.sansPdf.contredit": "This number is one of your sales: check on Vinted before printing.",
@@ -103,7 +103,7 @@ export default {
   // (24 déc., litiges-sites) le prochain geste d’un retour d’achat, ses faits, « Retours et litiges ›»
   "rt.p.imprimer": "Print the label, then drop off the parcel",
   "rt.p.outil": "Open the label in {o}",
-  "rt.p.telecharger": "Download the label on Vinted",
+  "rt.p.telecharger": "Choose the drop-off on Vinted",
   "rt.p.contredit": "Nothing to print: check on Vinted",
   "rt.p.depasse": "Deadline passed: check on Vinted",
   "rt.p.depose": "Wait for the carrier’s tracking",
@@ -114,7 +114,7 @@ export default {
   "rt.k.depot": "Where to drop off",
   "rt.k.suivi": "Tracking",
   "rt.a.voirVinted": "View on Vinted",
-  "rt.a.telecharger": "Download on Vinted",
+  "rt.a.telecharger": "Get the label",
   "rt.voirRetours": "Returns and disputes",
   "rt.pq.compteEmail": "The account comes from Vinted’s email: the purchase isn’t linked yet.",
 };

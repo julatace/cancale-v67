@@ -25,11 +25,11 @@
 //     votre colis » (ses propres envois), c'est la RELÈVE par le transporteur.
 //     Il ne vaut jamais « retiré » (api/_lib/etat-colis-email.js).
 // ─────────────────────────────────────────────────────────────────────────────
-import { normaliserSuivi, etatColisDepuisTexte, changementDeRelais, colisPerdu, sujetHorsColis } from './etat-colis-email.js';
+import { normaliserSuivi, etatColisDepuisTexte, changementDeRelais, attendAuNouveauPoint, colisPerdu, sujetHorsColis } from './etat-colis-email.js';
 import { listeDeLigne, listesParAchat, lienContredit } from './suivis-multiples.js';
 import { arriveeColisEmail } from './arrivee-colis.js';
 import { codeDeForme } from './forme-code-retrait.js';
-import { etatRetrait, lieuDepuisExtrait, lieuLisibleDepuisExtrait, limiteRetraitDepuisTexte, LIEU_AU_FUTUR, joursAvantLimite, jourParis } from './retrait-colis.js';
+import { etatRetrait, lieuGenerique, lieuDepuisExtrait, lieuLisibleDepuisExtrait, limiteRetraitDepuisTexte, LIEU_AU_FUTUR, joursAvantLimite, jourParis } from './retrait-colis.js';
 import { codeRetraitTournure, codeImpossible } from './code-retrait-email.js';
 import { preuveDeLigne, preuveDeTransp, contredit, lectureEnRetard, etatProuve } from './etat-colis.js';
 import { statutRetourneExpediteur } from './colis-non-retire.js';
@@ -62,9 +62,14 @@ export { sensDeLigne, SUJET_SORTANT, SUJET_ENTRANT, SELECT_TRANSP_META, ligneTra
 // Pure. Accepte la ligne entière (`data`) ou ses scalaires (`ligneDeMeta`).
 const codeLu = (v) => codeDeForme(v);   // (19 nov.) api/_lib/forme-code-retrait.js
 const aUnQr = (d) => !!(d && (d.qrB64 || d.qrUrl || d.qrType));
+const SUJET_AUTRE_POINT = /^\s*(.{2,160}?)\s+a\s+[ée]t[ée]\s+livr[ée]e?s?\s+dans\s+un\s+autre\s+point/i;
 export function relireLigneSuivi(d) {
   if (!d || typeof d !== 'object') return d;
   if (!codeLu(d.code) && d.extraitCode) { const c = codeRetraitTournure(d.extraitCode); if (c) d = { ...d, code: c }; }
+  // (27 déc.) Le réseau seul (« DPD Pickup ») n'est pas un point : le transporteur, ou l'extrait, le dira.
+  if (d.lieu && lieuGenerique(d.lieu)) d = { ...d, lieu: null };
+  // (27 déc.) « <titre> a été livré dans un autre point relais » : le titre du sujet est le NOM écrit dans l'e-mail de CE colis (son code).
+  if (!d.artTitle) { const m = SUJET_AUTRE_POINT.exec(String(d.subject || d.sujet || '')); if (m) d = { ...d, artTitle: m[1].trim().slice(0, 120) }; }
   if (!d.lieu && d.extraitLieu) { const l = lieuDepuisExtrait(d.extraitLieu); if (l) d = { ...d, lieu: l, lieuLuDansExtrait: true }; }
   // (12 nov.) Repli : l'extrait a un point sans la forme « NOM | rue | CP Ville » ⇒ son texte nettoyé, tel
   // qu'écrit dans l'e-mail (`lieuBrut`), jamais une adresse recomposée ; rien que le siège ⇒ rien (« — »).
@@ -79,6 +84,14 @@ export function relireLigneSuivi(d) {
   // (4 déc.) Une enquête, une réponse au support, un bug signalé : jamais « disponible » ni « livré » (etat-colis-email.js).
   if (d.status !== 'info' && sujetHorsColis(d.subject || d.sujet || '')) return { ...d, status: 'info', statusLabel: 'Pas une étape du colis', horsColis: true, retireLe: null };
   if (d.status === 'available' && d.lieu && LIEU_AU_FUTUR.test(d.lieu) && !preuve) return { ...d, status: 'transit', statusLabel: 'En transit', lieu: null };
+  // (27 déc., audit des colis) « Changement de votre point Pickup » rangé « retiré » ou « en route » alors que l'e-mail porte le code et une date
+  // limite à venir : le colis ATTEND au nouveau point. Guéri à la lecture, sans geste ; un vrai e-mail de retrait garde SON sujet, donc « retiré ».
+  // Un « retiré » daté à plus de 5 min de cet e-mail (deux lectures du même n°) : le transporteur tranche (`aVerifierTransporteur`).
+  if (d.status !== 'available' && d.status !== 'retour' && attendAuNouveauPoint({ sujet: d.subject || d.sujet || '', code: codeLu(d.code), limite: d.limite, le: d.emailAt || d.receivedAt })) {
+    const ecart = d.status === 'delivered' ? Math.abs(Date.parse(d.retireLe || '') - Date.parse(d.receivedAt || '')) : 0;
+    return { ...d, status: 'available', statusLabel: 'Arrivé au nouveau point relais', relaisChange: false, redirige: true, retireLe: null,
+      ...(ecart > 5 * 60000 ? { aVerifierTransporteur: 'Retiré puis « changement de point » : VRM le vérifie chez le transporteur' } : {}) };
+  }
   const etat = etatColisDepuisTexte(d.subject || d.sujet || '', d.statusLabel || '');
   // (10 nov.) « Votre colis a changé de plan » rangé AVANT la règle « arrivé » ou « livré »
   // (le corps parlait du point, « livré dans le Point Relais suivant ») : la ligne garde le

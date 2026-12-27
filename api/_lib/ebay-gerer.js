@@ -79,6 +79,11 @@ export function reglagesPropres(r) {
 // Le passage horaire ne visite QUE les vendeurs dont une règle est allumée (toutes éteintes par défaut).
 export const actifDe = (comptes) => Object.values(comptes || {}).some((c) => c && ((c.retour && c.retour.actif === true) || (c.annulation && c.annulation.actif === true) || (c.enchereFixe && c.enchereFixe.actif === true)));
 
+// (27 déc., audit serveur) Ce que `gererregler` demande : ALLUMER une règle qui agit seule (une automatisation eBay, fermée à 9,99 €) ou
+// tout ÉTEINDRE — éteindre reste permis à toute offre, même quand eBay n'y est plus (sinon la règle ne pourrait plus s'arrêter).
+export const reglesGererAllumees = (reglages) => actifDe({ x: reglagesPropres(reglages) });
+export const eteintGerer = (action, b) => action === 'gererregler' && !reglesGererAllumees(b && b.reglages);
+
 // Les erreurs d'une écriture Trading, en clair (point 45) : le texte d'eBay reste, le geste s'ajoute.
 const refusTrading = (r, defaut) => echec(r.status >= 400 ? r.status : 422, 'refus', r.err || defaut, { erreurs: erreursEbayClaires((r.erreurs || []).map((e) => ({ ErrorCode: e.code, SeverityCode: e.severite }))) });
 

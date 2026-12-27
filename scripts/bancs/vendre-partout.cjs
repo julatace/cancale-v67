@@ -54,9 +54,10 @@ const ASPECTS = [{ nom: 'Marque', requis: true, mode: 'FREE_TEXT', valeurs: ['Ma
 
 const MUTATIONS = {
   'manque-muet': ['src/vendrePartout/regle.js', [["    out[site] = { etat: e.pasSu ? 'pas-su' : manque.length ? 'manque' : 'pret', manque };", "    out[site] = { etat: e.pasSu ? 'pas-su' : 'pret', manque };"]]],
-  'porte-ignoree': ['src/vendrePartout/VendrePartout.jsx', [["  const partants = sitesPartants(etats, coches).filter((s) => mode(s));", "  const partants = SITES_VP.filter((s) => coches.includes(s) && etats[s] && etats[s].etat !== 'deja');"]]],
+  'porte-ignoree': ['src/vendrePartout/VendrePartout.jsx', [["  const partants = sitesPartants(etats, coches).filter((s) => estPropose(s) && mode(s));", "  const partants = SITES_VP.filter((s) => coches.includes(s) && etats[s] && etats[s].etat !== 'deja');"]]],
 };
-async function construire(mutation) {
+// (27 déc., Julien) Les passes V1–V8 jouent les TROIS sites : la réouverture (`rouverts`, _sites-rouverts.cjs). La passe J, la règle du jour.
+async function construire(mutation, rouverts = true) {
   const app = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
   const m = app.match(/const ICON_PATHS = \{[\s\S]*?\n\};/);
   const gen = path.join(DOSSIER, 'icones-app.gen.jsx');
@@ -72,7 +73,7 @@ async function construire(mutation) {
   } };
   await esbuild.build({ entryPoints: [path.join(RACINE, 'outils', 'vendre-partout', 'banc.jsx')], bundle: true, outfile: path.join(DOSSIER, 'banc.js'),
     loader: { '.jsx': 'jsx', '.js': 'jsx', '.woff2': 'file', '.woff': 'file' }, jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' },
-    alias: { 'vrm-icones-app': gen }, nodePaths: [NM], logLevel: 'error', external: ['/brands/*'], plugins: [plug] });
+    alias: { 'vrm-icones-app': gen }, nodePaths: [NM], logLevel: 'error', external: ['/brands/*'], plugins: [...(rouverts ? [require('./_sites-rouverts.cjs').sitesRouverts()] : []), plug] });
   fs.copyFileSync(path.join(RACINE, 'outils', 'vendre-partout', 'index.html'), path.join(DOSSIER, 'index.html'));
 }
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff' };
@@ -301,6 +302,48 @@ async function passe(nav, faitsBase, { largeur, hauteur, tactile, theme }, { cou
   } finally { await ctx.close(); }
 }
 
+// J · LA RÈGLE DU JOUR (27 déc., Julien, deux captures de SON iPhone, compte propriétaire : « Ne doit pas avoir leboncoin et [Vestiaire]
+// collective » proposés) : la feuille dit « Vendre sur eBay » ; une rangée qui s'ouvre, sans interrupteur ; rien d'autre n'est offert ni
+// ne part ; un article DÉJÀ sur Leboncoin garde sa ligne « Déjà en ligne ».
+async function passeJour(nav, faitsBase, { largeur, hauteur, tactile, theme }) {
+  const nom = `${largeur} ${theme} J`;
+  const ctx = await nav.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: tactile, isMobile: tactile, deviceScaleFactor: 2, colorScheme: theme });
+  await ctx.addInitScript(({ aspects, f }) => { window.__faits = { ...f, maintenant: Date.now() };
+    window.__appelEbay = async (b) => (b && b.action === 'parametres' && String(b.categoryId) === '15709' ? { j: { ok: true, aspects }, code: 200 } : { j: { ok: false }, code: 400 }); }, { aspects: ASPECTS, f: faitsBase });
+  const page = await ctx.newPage(); page.setDefaultTimeout(8000);
+  const erreurs = []; page.on('pageerror', (e) => erreurs.push(String(e.message || e)));
+  const dans = (feuille, q) => toucher(page, tactile, `[data-fs-feuille="${feuille}"] ${q}`);
+  const tete = () => page.evaluate(() => { const f = document.querySelector('[data-vp-feuille]'); const d = f && (f.closest('[role="dialog"]') || f); const r = document.querySelector('[data-vp-site="ebay"]');
+    return { titre: d ? (d.getAttribute('aria-label') || '') + ' ' + ([...d.querySelectorAll('h1,h2,h3')].map((x) => x.textContent).join(' | ')) : '', tout: d ? d.textContent : '', chevron: !!(r && r.querySelector('.n-rangee-chevron')), une: (document.querySelector('[data-vp-une]') || {}).textContent || '' }; });
+  try {
+    ebayRange = (() => { const c = global.__compacter(EBAY_BRUT); return { at: AT, racine: c.racine, noeuds: c.noeuds }; })();
+    const aller = async (q = '') => { await page.goto(`http://127.0.0.1:${PORT}/?theme=${theme}${q}`); await page.waitForSelector('[data-vp-feuille]', { timeout: 15000 }); };
+    await aller();
+    let x = await attendre(page, (e) => e.sites.ebay && e.sites.ebay.etat === 'manque'); let t = await tete();
+    dit(Object.keys(x.sites).join() === 'ebay' && !/Leboncoin|Vestiaire/.test(t.tout), `${nom} un seul site offert : eBay`, { s: Object.keys(x.sites), t: t.tout.slice(0, 200) });
+    dit(/Vendre sur eBay/.test(t.titre) && !/partout|chaque site|Site par site/i.test(t.tout), `${nom} la feuille dit « Vendre sur eBay », jamais « partout »`, t.titre);
+    dit(!x.sites.ebay.inter && t.chevron && /Voir ce qui part/.test(t.une), `${nom} une rangée qui s'ouvre (chevron), pas d'interrupteur ; « Voir ce qui part » reste`, { i: x.sites.ebay.inter, t });
+    dit(x.publier.off && /Publier sur eBay/.test(x.publier.texte), `${nom} « Publier sur eBay » éteint tant qu'il manque sa catégorie`, x.publier);
+    if (!PROUVE) { await page.waitForTimeout(450); await page.screenshot({ path: path.join(SHOTS, `vp-J-ouverture-${largeur}-${theme}.png`) }); }
+    const c = await lire(page, CIBLES), d = await lire(page, DEBORD), k = await lire(page, COUPES);
+    dit(!c.length && d <= 1 && !k.length, `${nom} cibles ≥ 44, aucun débordement, rien de coupé`, { c, d, k });
+    await toucher(page, tactile, '[data-vp-site="ebay"]'); await attendre(page, (e) => e.haut === 'site:ebay');
+    await dans('site:ebay', '[data-fs-champ="categorie"]'); await attendre(page, (e) => e.haut === 'arbre:ebay' && e.noeuds.length);
+    for (const [n, fil] of [['11450', '11450'], ['93427', '11450/93427']]) { await dans('arbre:ebay', `[data-fs-noeud="${n}"]`); await attendre(page, (e) => e.fil === fil); }
+    await dans('arbre:ebay', '[data-fs-noeud="15709"]'); await attendre(page, (e) => e.haut === 'site:ebay' && e.champs.length >= 3);
+    for (const [ch, v] of [['Marque', 'Marque A'], ['Pointure EU', '42']]) { await dans('site:ebay', `[data-fs-champ="${ch}"]`); await attendre(page, (e) => e.haut === 'valeurs:ebay:' + ch); await dans('valeurs:ebay:' + ch, `[data-fs-valeur="${v}"]`); await attendre(page, (e) => e.haut === 'site:ebay'); }
+    await attendre(page, (e) => e.etatSite && e.etatSite.pret === '1'); await dans('site:ebay', '[data-fs-fermer]');
+    x = await attendre(page, (e) => !e.haut && e.sites.ebay.etat === 'pret');
+    dit(!x.publier.off && x.publier.sites === 'ebay' && /Publier sur eBay/.test(x.publier.texte), `${nom} eBay prête ⇒ « Publier sur eBay »`, x.publier);
+    await toucher(page, tactile, '[data-vp-publier]'); x = await attendre(page, (e) => e.fini, 8000);
+    dit(x.ebay.length === 1 && x.demandes.length === 0 && x.sites.ebay.issue === 'ok', `${nom} le brouillon eBay part, rien vers Leboncoin ni Vestiaire`, { e: x.ebay.length, d: x.demandes });
+    await aller('&lbcDeja=1'); x = await attendre(page, (e) => e.sites.leboncoin);
+    dit(x.sites.leboncoin && x.sites.leboncoin.etat === 'deja' && !x.sites.leboncoin.inter && /Déjà en ligne/.test(x.sites.leboncoin.texte) && !x.sites.vestiaire, `${nom} déjà sur Leboncoin : sa ligne « Déjà en ligne » reste, sans rien proposer`, x.sites);
+    if (!PROUVE) { await page.waitForTimeout(450); await page.screenshot({ path: path.join(SHOTS, `vp-J-deja-${largeur}-${theme}.png`) }); }
+    dit(!erreurs.length, `${nom} aucune erreur de page`, erreurs);
+  } finally { await ctx.close(); }
+}
+
 (async () => {
   global.__compacter = (await import(pathToFileURL(path.join(RACINE, 'api', '_lib', 'ebay-arbre.js')).href)).compacterArbreEbay;
   const P = await import(pathToFileURL(path.join(RACINE, 'src', 'agir', 'peutAgir.js')).href);
@@ -321,10 +364,15 @@ async function passe(nav, faitsBase, { largeur, hauteur, tactile, theme }, { cou
         console.log(rouges ? `  ✅ mutation « ${mu} » : ${rouges} rouge(s)` : `  ❌ mutation « ${mu} » : rien n’a rougi`);
         if (!rouges) manquees++;
       }
+      // La règle du jour levée (les quatre sites offerts) ⇒ la passe J doit rougir.
+      await construire(null, true); rouges = 0; try { await passeJour(nav, faits, passes[1]); } catch (_) { rouges++; }
+      console.log(rouges ? `  ✅ mutation « sites-reproposes » : ${rouges} rouge(s)` : '  ❌ mutation « sites-reproposes » : rien n’a rougi'); if (!rouges) manquees++;
       rouges = manquees;
     } else {
       await construire(null);
       for (const p of passes) { try { await passe(nav, faits, p); } catch (e) { dit(false, `${p.largeur} ${p.theme} · passe`, String(e && e.stack || e)); } }
+      await construire(null, false);
+      for (const p of [passes[0], passes[3]]) { try { await passeJour(nav, faits, p); } catch (e) { dit(false, `${p.largeur} ${p.theme} · passe du jour`, String(e && e.stack || e)); } }
     }
   } catch (e) { rouges++; console.log('❌ ' + (e && e.stack || e)); }
   await nav.close(); serveur.close();

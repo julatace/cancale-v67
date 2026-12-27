@@ -138,7 +138,6 @@ html body .vrm-set .pr-etapes > li::before { content: counter(pr); color: var(--
 }
 /* téléphone : le retour, le titre et l'état de l'enregistrement sur UNE bande, puis la page */
 @layer vrm-ordi {
-:root:root:root body .n-v3-tete[data-v3-bande]:not([data-v3-titre-dessous]) .n-v3-titre { font: 700 21px/28px var(--n-police) !important; letter-spacing: -.02em !important; }
 :root:root:root body .n-v3-tete[data-v3-bande] .n-barre-droite .vrm-settings-status { display: flex !important; align-items: center !important; gap: 8px !important; margin: 0 4px 0 0 !important; padding: 0 !important; max-width: 176px; font: 400 12px/15px var(--n-police) !important; }
 :root:root:root body .n-v3-tete[data-v3-bande] .n-barre-droite .vrm-settings-status > span:not(.vrm-settings-status-pt) { max-width: 82px; text-align: right; }
 :root:root:root body .n-v3-tete[data-v3-bande] .n-barre-droite .vrm-settings-status[data-statut-reglages="lecture-seule"] { font: 400 11px/14px var(--n-police) !important; }

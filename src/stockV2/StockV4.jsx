@@ -23,10 +23,13 @@ import { LogoSite } from '../natif/LogoSite.jsx';
 import { vendReel } from '../profilVendeur.js';
 import { numeroVoisin, lettresMeubles, libelleCase, dimsMeuble, estPortant, placesLibres, casesLibres, caseLibreSuivante } from './casesV4.js';
 import { caseUtilisable } from '../stockPlaces.js';
+import { placesCase } from '../caseCapacite.js';
 import { lireEspacePage, SITES_ESPACE } from '../navigation/espaces.js';   // (24 déc.) le filtre par site du Stock : les sites de SA barre
 import '../natif/v4-stock.css';
 import { TableauStock } from './TableauStock.jsx';
-import { EtagerePhotos, nomMeuble } from './EtagerePhotos.jsx';   // (26 déc.) l'étagère en photos, 4 par ligne
+import { plancheSous } from './meubleVue.js';
+import { ReglesMeuble } from './ReglesMeuble.jsx';
+import { EtagerePhotos, nomMeuble, CartonMeuble } from './EtagerePhotos.jsx';   // (26 déc.) l'étagère en photos, 4 par ligne
 import { AExpedierStock, AVerifierStock, DepuisVisite, ArriveesStock, CarteRail } from './AExpedier.jsx';   // (19 déc., stock-sans-vendus)
 
 const RES_PAR_PAGE = 30;
@@ -120,11 +123,14 @@ function MeubleFace({ s, m, lettre, taille = 'compact', choisie = null, vise = n
     }
     return (
       <Tag className={cx('v4st-case', 'is-' + etat, dbl && 'is-doublon')} {...attrs}>
-        {etat === 'vise' ? <span className="v4st-vise-txt">{lib}</span> : <span className="v4st-sils" data-n={String(Math.min(3, arts.length))}>{sils}</span>}
+        {etat === 'vise' ? <span className="v4st-vise-txt">{lib}</span>
+          : taille === 'grand' && arts.length ? <span className="v4st-cartons" style={{ '--mf-k': Math.min(3, arts.length) }}>{arts.slice(0, 3).map((a) => <CartonMeuble key={a.cle || a.num} s={s} a={a} pas={54} Forme={Silhouette}/>)}</span>
+            : <span className="v4st-sils" data-n={String(Math.min(3, arts.length))}>{sils}</span>}
       </Tag>
     );
   };
   const style = { '--v4st-n': cols };
+  const sous = plancheSous(m);   // (27 déc.) les planches QU'IL a posées
   // (12 déc., stock-suite) LÉGER : un meuble loin de l'écran est dessiné à SA hauteur exacte (mêmes rangées, mêmes pièces), mais
   // une seule case invisible par rangée — ni N°, ni article, ni `data-v4st-*` de case. Il se dessine en entier en approchant.
   if (leger) {
@@ -169,7 +175,7 @@ function MeubleFace({ s, m, lettre, taille = 'compact', choisie = null, vise = n
         {Array.from({ length: rows }, (_, r) => (
           <React.Fragment key={r}>
             <div className="v4st-cases">{Array.from({ length: cols }, (_, c) => caseEl(r * cols + c))}</div>
-            <div className="v4st-planche" aria-hidden="true">{Array.from({ length: cols }, (_, c) => { const i = r * cols + c; return <b key={i} className={i === choisie || i === vise ? 'on' : undefined}>{libelleCase(lettre, i)}</b>; })}</div>
+            <div className="v4st-planche" aria-hidden="true" data-mf-planches={Array.from({ length: cols }, (_, c) => sous(r + 1, c + 1)).some(Boolean) ? undefined : 'aucune'}>{Array.from({ length: cols }, (_, c) => { const i = r * cols + c; return <b key={i} className={i === choisie || i === vise ? 'on' : undefined}>{libelleCase(lettre, i)}</b>; })}</div>
           </React.Fragment>
         ))}
       </div>
@@ -253,7 +259,7 @@ function Ranger({ s, file, lettres, fermer, publierTitre }) {
   const [choix, setChoix] = React.useState(null);        // { meubleId, i } : la case choisie à la main (« Autre case », un toucher)
   const [derniere, setDerniere] = React.useState(null);  // le meuble de la dernière pose : la case proposée le suit
   const [enCours, setEnCours] = React.useState(false);
-  const cle = file.find((k) => !faits.includes(k)) || null;
+  const cle = file.find((k) => { if (faits.includes(k)) return false; const x = s.ficheDe(k); return !(x && s.estVendu(x)); }) || null;   // (27 déc.) vendu : jamais proposé, même pendant la séance
   const total = file.length;
   const rang = Math.min(total, faits.length + 1);
   React.useEffect(() => { publierTitre(cle ? tr('v4st.surN', { n: rang, t: total }) : '', true); }, [rang, total, cle]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -293,7 +299,7 @@ function Ranger({ s, file, lettres, fermer, publierTitre }) {
 
 // ── L'ÉCRAN ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // `ranger` : les clés « à ranger » (figées à l'ouverture de Ranger) ; `ouvrirFiche(cle)` : LA fiche de la paire.
-export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirPlus, vueDemandee = null, tailles = [], ouvrirTaille = null }) {
+export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirPlus, vueDemandee = null, tailles = [], ouvrirTaille = null, regler = null }) {
   const [vue, setVue] = React.useState(null);            // null = vue d'ensemble · { m: id } = un meuble ouvert · { ranger: [...] }
   const [choisie, setChoisie] = React.useState(null);    // la case touchée du meuble ouvert
   const [siteFiltre, setSiteFiltre] = React.useState('');   // (24 déc.) le filtre par site (« Tous » par défaut)
@@ -356,7 +362,7 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
               // (12 déc., lot stock) Un N° porté par DEUX articles présents (§5) : DIT sur la ligne et la plaque cerclée de rouge — avant,
               // chercher ce N° montrait UN article, comme si de rien n'était.
               const dbl = typeof s.estDouble === 'function' && s.estDouble(k);
-              return <CartePaire key={k} s={s} a={{ cle: k }} sous={tr('v4st.num', { num: String(f.numero) }) + ' · ' + (dbl ? tr('v4st.double') : adr ? tr(estPortant(ou.meuble) ? 'v4st.crochetX' : 'v4st.caseX', { m: String(ou.meuble.name || ''), n: nombre(ou.i + 1) }) : tr('v4st.aRanger'))}
+              return <CartePaire key={k} s={s} a={{ cle: k }} sous={tr('v4st.num', { num: String(f.numero) }) + ' · ' + (dbl ? tr('v4st.double') : adr ? tr(estPortant(ou.meuble) ? 'v4st.crochetX' : 'v4st.caseX', { m: String(ou.meuble.name || ''), n: nombre(ou.i + 1) }) : tr(s.estVendu(f) ? 'et.case.vendue' : 'v4st.aRanger'))}
                 plaque={adr || (dbl ? tr('v4st.num', { num: String(f.numero) }) : '')} doublon={dbl} onClick={() => montrerPaire(f)} attrs={{ 'data-v4st-res-paire': k, 'data-v4st-res-case': adr || 'aranger', 'data-v4st-res-doublon': dbl ? '' : undefined }}/>; })}
           </ListeGroupee>) : null}
         {s.q.trim() && reste > 0 ? <p className="v4st-autre-l"><button type="button" className="v4st-autre" onClick={() => setNRes((n) => n + RES_PAR_PAGE)} data-v4st-res-plus={String(reste)}>{tr('sr.liste.plus', { n: nombre(Math.min(RES_PAR_PAGE, reste)) })}</button></p> : null}
@@ -369,14 +375,14 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
   }
   if (vue && vue.sansCase) {
     const k = vue.sansCase; const f = s.ficheDe(k);
-    const peut = s.peutRanger(k);
+    const vendu = !!(f && s.estVendu(f)), peut = !vendu && s.peutRanger(k);
     return (
       <section className="v4st" data-v4st-vue="sans-case" data-v4st-paire={k}>
         <ListeGroupee attrs={{ 'data-v4st-carte': 'aranger' }}>
-          <CartePaire s={s} a={{ cle: k }} sous={tr('v4st.num', { num: String(f ? f.numero : k) }) + ' · ' + tr('v4st.aRanger')} onClick={() => ouvrirFiche(k)}/>
+          <CartePaire s={s} a={{ cle: k }} sous={tr('v4st.num', { num: String(f ? f.numero : k) }) + ' · ' + tr(vendu ? 'et.case.vendue' : 'v4st.aRanger')} onClick={() => ouvrirFiche(k)}/>
         </ListeGroupee>
         <div className="v4st-sec"/>
-        <BoutonBlanc icone={<IconeV3 nom="colis" taille={19}/>} onClick={peut ? () => setVue({ ranger: [k, ...(aRangerCles || []).filter((x) => x !== k)] }) : null} attrs={{ 'data-v4st-ranger-paire': k }}>{tr('v4st.ranger')}</BoutonBlanc>
+        {vendu ? null : <BoutonBlanc icone={<IconeV3 nom="colis" taille={19}/>} onClick={peut ? () => setVue({ ranger: [k, ...(aRangerCles || []).filter((x) => x !== k)] }) : null} attrs={{ 'data-v4st-ranger-paire': k }}>{tr('v4st.ranger')}</BoutonBlanc>}
       </section>
     );
   }
@@ -406,19 +412,27 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
               sous={tr(portant ? 'v4st.crochetX' : 'v4st.caseX', { m: String(m.name || ''), n: nombre(choisie + 1) })} onClick={() => ouvrirFiche(a.cle, m.id, choisie)}
               attrs={{ 'data-v4st-article': a.cle }}/>)}
           </ListeGroupee>) : null}
+        {/* (27 déc.) Une case qui tient encore un article (« Max par case ») le propose ici : la règle sert à quelque chose. */}
+        {arts.length && placesLibres(m, choisie, arts.length) > 0 ? <p className="v4st-autre-l"><button type="button" className="v4st-autre" onClick={() => s.toucherPlaceLibre(m.id, choisie)} data-mv-ranger-ici={lib}>{tr('mv.rangerIci', { n: nombre(arts.length), t: nombre(placesCase(m, choisie)) })}</button></p> : null}
+        <div className="v4st-sec"/>
+        <ReglesMeuble m={m} regler={regler}/>
       </section>
     );
   }
 
   // 17a — la vue d'ensemble.
+  const litVentes = !!(s.aRangerInfo && s.aRangerInfo.attente);   // (27 déc.) les ventes se lisent : « À ranger » attend (aucun vendu proposé)
   const lit = s.nombres.attente && s.nombres.enLigne == null;
   // (19 déc., stock-a-ranger) LE nombre « À ranger » vient de la règle unique (`s.aRangerInfo`, src/stockARanger.js) : « — » quand les
   // annonces ne sont pas lues (jamais 0), « au moins N » quand une lecture manque.
   const ar = s.aRangerInfo || null;
   const arPasSu = !!(ar && !ar.su && !ar.attente);
-  const arValeur = lit ? undefined : arPasSu ? null : (ar && ar.auMoins ? tr('ar.auMoins', { n: nombre(aRangerCles.length) }) : nombre(aRangerCles.length));
-  const arAttr = arPasSu ? 'passu' : String(aRangerCles.length);
-  const memeNombre = !lit && !arPasSu && !(ar && ar.auMoins) && nAffiche != null && nAffiche > 0 && nAffiche === aRangerCles.length;
+  const arValeur = lit || litVentes ? undefined : arPasSu ? null : (ar && ar.auMoins ? tr('ar.auMoins', { n: nombre(aRangerCles.length) }) : nombre(aRangerCles.length));
+  const arAttr = litVentes ? '' : arPasSu ? 'passu' : String(aRangerCles.length);
+  // (27 déc., audit « chiffres ») « Articles » = LE total de l'étagère, comme à l'ordinateur (en ligne, à poster, vendus à envoyer) : le
+  // téléphone y écrivait les seules annonces en ligne (84 contre 95). Annonces pas lues ⇒ « — », comme avant ; « En ligne » reste nommé dessous.
+  const nTotal = nAffiche == null ? null : Math.max(nAffiche, s.lignes.length);
+  const memeNombre = !lit && !litVentes && !arPasSu && !(ar && ar.auMoins) && nTotal != null && nTotal > 0 && nTotal === aRangerCles.length;
   const rangerDepuis = (k) => setVue({ ranger: [k, ...aRangerCles.filter((x) => x !== k)] });
   const sitesFiltre = sitesFiltreStock();
   return (
@@ -429,11 +443,12 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
       <TableauStock tete={
         <section className="ro-c ro-ts-art" aria-label={s.mots.Noms} data-v4st-duo="" data-v4st-un={memeNombre ? '' : undefined}>
           <h2 className="ro-c-nom">{s.mots.Noms}</h2>
-          <p className="ro-val" data-v4st-paires={memeNombre || nAffiche != null ? String(nAffiche) : ''} data-v4st-a-ranger={memeNombre ? arAttr : undefined}>{lit ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : nAffiche == null ? '—' : nombre(nAffiche)}</p>
-          {!lit && !memeNombre && nAffiche > 0 && !arPasSu ? <span className="ro-pile" aria-hidden="true"><i data-ton="enligne" style={{ width: (Math.max(0, nAffiche - aRangerCles.length) / nAffiche * 100).toFixed(2) + '%' }}/>{aRangerCles.length ? <i style={{ width: (Math.min(nAffiche, aRangerCles.length) / nAffiche * 100).toFixed(2) + '%' }}/> : null}</span> : null}
+          <p className="ro-val" data-v4st-paires={memeNombre || nTotal != null ? String(nTotal) : ''} data-v4st-a-ranger={memeNombre ? arAttr : undefined}>{lit ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : nTotal == null ? '—' : nombre(nTotal)}</p>
+          {!lit && !memeNombre && nTotal > 0 && !arPasSu && !litVentes ? <span className="ro-pile" aria-hidden="true"><i data-ton="enligne" style={{ width: (Math.max(0, nTotal - aRangerCles.length) / nTotal * 100).toFixed(2) + '%' }}/>{aRangerCles.length ? <i style={{ width: (Math.min(nTotal, aRangerCles.length) / nTotal * 100).toFixed(2) + '%' }}/> : null}</span> : null}
           <div className="ro-legende">
+            {!lit && nAffiche != null && nAffiche !== nTotal ? <span className="ro-leg" data-v4st-en-ligne={String(nAffiche)}><i data-ton="enligne" aria-hidden="true"/><span>{tr('et.statut.enligne')}</span><b>{nombre(nAffiche)}</b></span> : null}
             {memeNombre ? <button type="button" className="ro-leg" onClick={lancerRanger} data-v4-case="paires"><i aria-hidden="true"/><span>{tr('v4st.aucunRange')}</span><b aria-hidden="true">›</b></button>
-              : <button type="button" className="ro-leg" onClick={aRangerCles.length ? lancerRanger : undefined} disabled={!aRangerCles.length} data-v4-case="aranger" data-v4st-a-ranger={lit ? '' : arAttr}><i aria-hidden="true"/><span>{tr('v4st.aRanger')}</span><b>{lit ? '' : arValeur == null ? '—' : arValeur}</b></button>}
+              : <button type="button" className="ro-leg" onClick={aRangerCles.length ? lancerRanger : undefined} disabled={!aRangerCles.length} data-v4-case="aranger" data-v4st-a-ranger={lit ? '' : arAttr}><i aria-hidden="true"/><span>{tr('v4st.aRanger')}</span><b>{lit || litVentes ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : arValeur == null ? '—' : arValeur}</b></button>}
           </div>
         </section>}
         meubles={lit ? [] : s.meubles.map((m) => { const { cols, rows } = dimsMeuble(m); const libres = casesLibres(m, nArtDe(m.id)); let t = 0; for (let i = 0; i < cols * rows; i++) if (caseUtilisable(m, i)) t += 1; return { id: String(m.id), nom: nomMeuble(s.meubles, m, lettres), n: Math.max(0, t - libres), t }; })}
@@ -441,16 +456,17 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
       {/* (19 déc., stock-sans-vendus) Depuis la dernière visite : UNE ligne. */}
       <DepuisVisite d={s.depuisVisite} oublier={s.oublierDepuis}/>
       <ArriveesStock cles={s.arrivants}/>
-      {s.meubles.length ? <EtagerePhotos s={s} lettres={lettres} ouvrirMeuble={(m, i) => setVue(i == null ? { m } : { m, choisie: i })} ouvrirFiche={ouvrirFiche} Forme={Silhouette}/> : null}
+      {s.meubles.length ? <EtagerePhotos s={s} lettres={lettres} ouvrirMeuble={(m, i) => setVue(i == null ? { m } : { m, choisie: i })} ouvrirFiche={ouvrirFiche} Forme={Silhouette} regler={regler}/> : null}
       {/* (10 déc., bugs iPhone) Aucun meuble : rien sous les cadres (ni phrase ni geste). L'état vide v4 et SON geste. */}
       {!s.meubles.length && typeof s.creerMeuble === 'function' ? <VideV4 titre={tr('v4st.vide.titre')} ligne={tr('v4st.vide.ligne')} bouton={tr('v4st.vide.creer')}
         icone={<IconeV3 nom="plus" taille={18}/>} onClick={s.creerMeuble} attrs={{ 'data-v4-vide': 'stock', 'data-creer-meuble': '' }}/> : null}
       <AExpedierStock lignes={s.aExpedier} meubles={s.meubles} onVoir={(l) => { const f = { numero: l.numero, title: l.titre }; if (s.ouEst(f)) montrerPaire(f); }}/>
-      <AVerifierStock lignes={s.aVerifier} meubles={s.meubles} onVoir={(l) => { const f = { numero: l.numero, title: l.titre }; if (s.ouEst(f)) montrerPaire(f); }}/>
-      {!lit ? <ARangerGroupes s={s} ar={ar} pasSu={arPasSu} onRanger={rangerDepuis} site={siteFiltre} filtre={sitesFiltre.length ? (
+      {!lit && !litVentes ? <ARangerGroupes s={s} ar={ar} pasSu={arPasSu} onRanger={rangerDepuis} site={siteFiltre} filtre={sitesFiltre.length ? (
         <RangeePilules libelle={tr('v4st.filtreSite')} className="v4st-pilules" attrs={{ 'data-stock-filtre-site': siteFiltre || 'tous' }}>
           {['', ...sitesFiltre].map((x) => <Pilule key={x || 'tous'} actif={siteFiltre === x} onClick={() => setSiteFiltre(x)} attrs={{ 'data-stock-filtre': x || 'tous' }}>{x ? NOM_SITE_AR[x] : tr('v4st.filtreTous')}</Pilule>)}
         </RangeePilules>) : null}/> : null}
+      {/* (27 déc.) Après « À ranger » : une vente pas sûre est à regarder, elle n'est pas proposée. */}
+      <AVerifierStock lignes={s.aVerifier} meubles={s.meubles} onVoir={(l) => { const f = { numero: l.numero, title: l.titre }; if (s.ouEst(f)) montrerPaire(f); }}/>
     </section>
   );
 }

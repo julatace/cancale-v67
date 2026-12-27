@@ -233,7 +233,12 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   // accepte ce site. La carte d'avant compte toujours.
   const entreeSite = (site) => new RegExp(`<EntreePublierAilleurs site="${site}"\\/>`).test(APP)
     || new RegExp(`data-pa-entree="${site}"[^\\n]{0,400}new CustomEvent\\('vrm:publier-ailleurs', \\{ detail: \\{ site: '${site}' \\} \\}\\)`).test(APP);
-  const ecoute = /addEventListener\('vrm:publier-ailleurs',ouvrir\)/.test(APP) && /const st=\['leboncoin','vestiaire','ebay'\]\.includes\(d\.site\)\?d\.site:null; setPubAil\(\{num:n,site:st\}\)/.test(APP);
+  const ecoute = /addEventListener\('vrm:publier-ailleurs',ouvrir\)/.test(APP) && /const st=\['leboncoin','vestiaire','ebay'\]\.includes\(d\.site\)&&estPropose\(d\.site\)\?d\.site:null; setPubAil\(\{num:n,site:st\}\)/.test(APP);
+  // (27 déc., Julien, compte propriétaire : « Ne doit pas avoir leboncoin et [Vestiaire] collective […] proposer ») L'entrée de ces deux
+  // sites reste écrite pour leur réouverture, mais SOUS la règle des sites proposés (`estPropose`), et l'écouteur refuse un site qui ne
+  // l'est pas : en plus de D10, une entrée hors de la règle est rouge.
+  dit(/const offreLbc = estPropose\('leboncoin'\);/.test(APP) && /\{!offreLbc \? null : <span[^>]*data-pa-entree="leboncoin"/.test(APP) && /\{!estPropose\('vestiaire'\) \? null : <span[^>]*data-pa-entree="vestiaire"/.test(APP),
+    'D10 bis (27 déc.) les entrées Leboncoin et Vestiaire n’apparaissent que si le site est PROPOSÉ');
   dit(ecoute && entreeSite('leboncoin') && (entreeSite('ebay') || /data-ebay-vendre=""[\s\S]{0,200}data-poster="ebay"/.test(APP)) && entreeSite('vestiaire'), 'D10 « Publier ailleurs » joignable depuis Annonces · Leboncoin, eBay (« Vendre sur eBay »), Vestiaire — et sur CE site',
     JSON.stringify({ ecoute, leboncoin: entreeSite('leboncoin'), vestiaire: entreeSite('vestiaire') }));
   dit(/receptionDe=\{receptionAchatMs\}/.test(APP) && /const receptionAchatMs = React\.useCallback/.test(APP), 'D11 « Relier un achat » reçoit la date de réception lue (règle `dateReception`)');

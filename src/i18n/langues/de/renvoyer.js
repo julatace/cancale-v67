@@ -15,7 +15,7 @@ export default {
   "renv.dApresEmail": "Name aus der Vinted-E-Mail",
   "renv.depose": "Abgegeben",
   "renv.vinted": "Auf Vinted ↗",
-  "renv.sansPdf.pasRecu": "Das Etikett ist noch nicht per E-Mail gekommen: auf Vinted die Bestellung öffnen und herunterladen.",
+  "renv.sansPdf.pasRecu": "Das Etikett ist noch nicht da: auf Vinted die Bestellung öffnen und den Abgabeort wählen. Vinted schickt es per E-Mail, und du druckst es hier in VRM.",
   "renv.sansPdf.geste": "Auf Vinted neu laden ↗",
   "renv.sansPdf.pdfAbsent": "Das PDF wurde nicht gespeichert: öffne die E-Mail vom {date} in deinem Postfach oder lade es auf Vinted neu.",
   "renv.sansPdf.contredit": "Diese Nummer ist einer deiner Verkäufe: prüfe auf Vinted, bevor du druckst.",
@@ -103,7 +103,7 @@ export default {
   // (24 déc., litiges-sites) le prochain geste d’un retour d’achat, ses faits, « Retours et litiges ›»
   "rt.p.imprimer": "Etikett drucken, dann Paket abgeben",
   "rt.p.outil": "Etikett in {o} öffnen",
-  "rt.p.telecharger": "Etikett auf Vinted herunterladen",
+  "rt.p.telecharger": "Abgabeort auf Vinted wählen",
   "rt.p.contredit": "Nichts zu drucken: auf Vinted prüfen",
   "rt.p.depasse": "Frist abgelaufen: auf Vinted nachsehen",
   "rt.p.depose": "Auf die Sendungsverfolgung warten",
@@ -114,7 +114,7 @@ export default {
   "rt.k.depot": "Wo abgeben",
   "rt.k.suivi": "Sendung",
   "rt.a.voirVinted": "Auf Vinted ansehen",
-  "rt.a.telecharger": "Auf Vinted herunterladen",
+  "rt.a.telecharger": "Etikett holen",
   "rt.voirRetours": "Rücksendungen und Konflikte",
   "rt.pq.compteEmail": "Das Konto stammt aus der E-Mail von Vinted: der Kauf ist noch nicht verknüpft.",
 };

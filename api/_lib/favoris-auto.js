@@ -14,7 +14,7 @@
 // Le serveur ne contacte jamais Vinted : c'est l'extension, depuis l'onglet
 // vinted.fr de CE compte, qui envoie (comme pour un envoi sur son clic).
 // « Pas su » ne vaut pas « oui » : toute lecture ratée ⇒ rien n'est ajouté.
-import {initialiserFile,vueFile,RefusFavoris,abandonRetient} from './favoris-file.js';
+import {initialiserFile,vueFile,RefusFavoris,abandonRetient,archiverTraites,traitesDe,GARDES_FILE} from './favoris-file.js';
 import {AUTO_ATTENTES,AUTO_CAPTURE_MAX_MS,AUTO_ESSAIS,DEMANDES_AUTO,ETATS_DEMANDE,validerAutoFavoris,dansPlageAuto,limiteJourAuto,attenteFavoriMs,AUTO_FAVORI_MAX_MS,AUTO_RECONTACT_MS,AUTO_AVANT_ECRITURE,AUTO_JOUR_MS,AUTO_HEURE_MS,etatDressingAuto,etatAnnonceAuto} from '../../src/favorisAuto.js';
 import {gardeRefuse} from '../../src/offresGarde.js';
 import {favorisDepuisNotifications} from '../../src/favorisVinted.js';
@@ -30,7 +30,7 @@ const ENVOI_FAIT=['envoye','incertain','reserve','verifie','ignore'];
 export const reprenable=j=>j.etat==='annule'||j.etat==='refuse'&&j.ecrits===0&&(AUTO_ATTENTES.includes(j.raison)||AUTO_AVANT_ECRITURE.includes(j.raison)&&(Number(j.essais)||1)<AUTO_ESSAIS);
 export function coupleDejaTraite(d,itemId,recipientId){
   const id=itemId+':'+recipientId;
-  return Object.values(d?.groupes||{}).some(g=>(g.jobs||[]).some(j=>j.id===id&&!reprenable(j)));
+  return Object.values(d?.groupes||{}).some(g=>(g.jobs||[]).some(j=>j.id===id&&!reprenable(j))||Array.isArray(g.traites?.[id]));   // (27 déc., revue) les archivés aussi
 }
 // (14 déc., audit des automatismes — FAMINE) Un favori écarté au tour (paire vendue, plus en ligne, personne déjà en
 // conversation) n'allait qu'au journal : au tour suivant il revenait en tête (tri du plus ancien), et 5 écartés de suite
@@ -74,7 +74,8 @@ export function noterDemande(g,code,maintenant){
 }
 // Cette personne a-t-elle reçu (ou pu recevoir) un message de ce compte Vinted ces 30 jours ?
 export function contacteRecemment(d,recipientId,maintenant){
-  return Object.values(d?.groupes||{}).some(g=>(g.jobs||[]).some(j=>j.recipientId===recipientId&&(ENVOI_FAIT.includes(j.etat)||j.etat==='refuse'&&j.ecrits!==0)&&maintenant-(Number(j.traiteLe||j.envoyeLe)||maintenant)<AUTO_RECONTACT_MS));
+  return Object.values(d?.groupes||{}).some(g=>(g.jobs||[]).some(j=>j.recipientId===recipientId&&(ENVOI_FAIT.includes(j.etat)||j.etat==='refuse'&&j.ecrits!==0)&&maintenant-(Number(j.traiteLe||j.envoyeLe)||maintenant)<AUTO_RECONTACT_MS)
+    ||traitesDe(g).some(([id,v])=>v[1]!=='z'&&id.endsWith(':'+recipientId)&&maintenant-(Number(v[0])||maintenant)<AUTO_RECONTACT_MS));
 }
 // Ce que la file permet maintenant, sans aucune autre lecture.
 export function etatAuto(d,owner,maintenant){
@@ -183,7 +184,8 @@ export function ajouterAuto(d,{owner,maintenant,choisi,sauts=[],message,variante
     // (14 déc.) Un refus passager d'avant (rien d'écrit) n'a pas compté pour un essai.
     const passager=!!ancien&&ancien.etat==='refuse'&&ancien.ecrits===0&&AUTO_ATTENTES.includes(ancien.raison);
     const essais=(ancien&&ancien.etat==='refuse'?Number(ancien.essais)||1:0)+(passager?0:1);
-    g.jobs=[...g.jobs.filter(x=>x.id!==id),{id,notificationId:t.notificationId,itemId:t.itemId,recipientId:t.recipientId,initiator:t.initiator,etat:'attente',auto:true,essais,message,...(g.auto.reglages?.lot!==false?{lotAuto:true}:{}),...(Array.isArray(variantes)&&variantes.length?{variantes:[...variantes]}:{}),intervalleMinutes:0,...(offre?{offre}:{}),lot:'auto',...(choisi.l.nom?{nom:String(choisi.l.nom).slice(0,80)}:{})}];
+    g.jobs=[...g.jobs.filter(x=>x.id!==id),{id,notificationId:t.notificationId,itemId:t.itemId,recipientId:t.recipientId,initiator:t.initiator,etat:'attente',auto:true,essais,message,...(g.auto.reglages?.ia===false?{sansIa:true}:{}),...(g.auto.reglages?.lot!==false?{lotAuto:true}:{}),...(Array.isArray(variantes)&&variantes.length?{variantes:[...variantes]}:{}),intervalleMinutes:0,...(offre?{offre}:{}),lot:'auto',...(choisi.l.nom?{nom:String(choisi.l.nom).slice(0,80)}:{})}];
+    archiverTraites(g,GARDES_FILE,maintenant);
     if(g.jobs.length>500){const sansAuto=g.jobs.filter(x=>!(x.auto&&['annule','refuse'].includes(x.etat)&&x.ecrits===0));if(sansAuto.length>500)throw new RefusFavoris('La file a atteint sa capacité. Aucun historique de dédoublonnage n’a été effacé.');g.jobs=sansAuto;}
     g.active=true;g.raison='';ajoute=true;change=true;etat='pret';
   }else if(e.etat==='libre')etat=prochainFavori?'attente_favori':captureAncienne?'capture_ancienne':'veille';

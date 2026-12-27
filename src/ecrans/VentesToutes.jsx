@@ -54,6 +54,7 @@ import { quatreCases, caseVente } from "../ventes/quatreCases.js";   // (10 déc
 // (21 nov., ventes-lisibles) Terminées au téléphone : la rangée native de Ventes (vignette 64, titre entier, l'achat en un toucher).
 import { ListeGroupee, LigneListe } from '../natif/v3.jsx';   // (10 déc., bugs iPhone) la liste du téléphone en rangées v4
 import { titreTaille } from '../natif/v4.jsx';
+import { AttenteSuite } from '../Squelette.jsx';   // (27 déc.) la liste qui se lit garde la forme du démarrage, à sa place
 const FiltreSeulVentes = aLaDemandeDiscret(() => import('../natif/ecrans/VentesTableau.jsx').then((m) => ({ default: m.FiltreSeul })));
 // ⟦← App.jsx #6⟧
 // (1er déc., « Vestiaire nickel », repris le 5 déc. — #1576) Le tout des ventes Vestiaire (en cours · finalisées · annulées, vendu,
@@ -412,6 +413,9 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   // (25 nov.) Sous un site choisi (filtre par plateforme), seul l'état de lecture de CE site est dit.
   const etatsF = !sitesP.length ? etats : etats.filter((e) => sitesP.includes(e[0]));
   const visibles = etatsF.filter((e) => e[1] === 'lecture' || e[1] === 'pas-su' || e[1] === 'partiel');
+  // (27 déc., Julien : « tu dois être fixe ») Au téléphone, « … : lecture en cours » se dit SOUS la liste : posées au-dessus, ces lignes la
+  // poussaient puis la laissaient remonter quand chaque site avait répondu. Une lecture ratée ou partielle reste en tête.
+  const visiblesHaut = visibles.filter((e) => e[1] !== 'lecture'), visiblesBas = visibles.filter((e) => e[1] === 'lecture');
   const sansCompteVinted = etats.some((e) => e[0] === 'vinted' && e[1] === 'jamais');
   // Aucun compte Vinted et aucune vente : l'état vide dit déjà ce geste — le repli ne le redit pas.
   // (26 déc.) Un site encore fermé (« Arrive bientôt ») et jamais lu n'a pas la tête de l'écran : sa ligne repliée passe SOUS la liste.
@@ -544,13 +548,16 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
       {/* (5 déc.) « Statut » sous la barre Plateformes · Comptes (rien sous « Annulées » : la liste n'a qu'un statut). */}
       {resumeVc}
       {caseL ? null : <div className="n-vt-compte-tel" data-ventes-statut-tel={vFiltre}><FiltreSeulVentes filtre={filtreStatutTel}/></div>}
-      {visibles.length > 0 && (
+      {visiblesHaut.length > 0 && (
         <div className="vrm-toutes-etats" style={{ display: 'flex', flexDirection: 'column', gap: 2, margin: '4px 0 10px', fontSize: 13, color: C.muted, lineHeight: 1.45 }}>
-          {visibles.map(([s, k, txt]) => <div key={s} data-toutes-etat-site={s} data-etat={k} style={{ color: (k === 'pas-su' || k === 'partiel') ? C.warn : C.muted }}>{txt}</div>)}
+          {visiblesHaut.map(([s, k, txt]) => <div key={s} data-toutes-etat-site={s} data-etat={k} style={{ color: C.warn }}>{txt}</div>)}
         </div>
       )}
       {enBas ? null : repliJamais}
-      {lignesTel.length === 0 && lignesAnnul.length > 0 ? null : lignes.length === 0
+      {lignes.length === 0 && enCours ? <div data-toutes-attente="" role="status" aria-busy="true" aria-label={PAS_SU.enCours}>{visiblesHaut.length
+        ? <div aria-hidden="true" style={{ display: 'grid', gap: 8, padding: '0 16px' }}>{[0, 1, 2, 3, 4].map((k) => <span key={k} className="n-os" style={{ height: 84, borderRadius: 10, margin: 0 }}/>)}</div>
+        : <AttenteSuite ecran="ventes"/>}</div>
+        : lignesTel.length === 0 && lignesAnnul.length > 0 ? null : lignes.length === 0
         ? <div data-toutes-vide="" className="vrm-toutes-vide" data-acc-vide="ventes">
             {enCours ? <p>{PAS_SU.enCours}</p>
               : caseL && lignesF.length ? <p className="vrm-toutes-vide-titre" data-toutes-vide-annulees={caseL === 'annulees' ? '' : undefined} data-toutes-vide-case={caseL}>{tr(caseL === 'annulees' ? 'fsc.annulees.vide' : caseL === 'retours' ? 'vq.vide.retours' : 'vq.vide.terminees')}</p>
@@ -597,6 +604,9 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
       )}
       {/* (9 nov., Solo par plateforme) Les ventes Leboncoin / eBay / Vestiaire des comptes d'achat, en aperçu. */}
       <VentesAutresHorsPlan lignes={lignesHorsPlan.map((l) => ({ cle: l.cle, site: l.site, compteId: l.hp, compte: l.compte, titre: l.titre, prix: prix(l), aEnvoyer: geste(l) }))} onPro={onPro}/>
+      {visiblesBas.length > 0 ? <div className="vrm-toutes-etats vrm-toutes-etats-bas" style={{ padding: '10px 16px 0', fontSize: 13, color: C.muted, lineHeight: 1.45 }}>
+        {visiblesBas.map(([s, k, txt]) => <div key={s} data-toutes-etat-site={s} data-etat={k}>{txt}</div>)}
+      </div> : null}
       {enBas ? repliJamais : null}
       {feuilleEbay}
     </div>

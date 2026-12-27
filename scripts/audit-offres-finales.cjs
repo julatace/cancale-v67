@@ -383,7 +383,7 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   }
   const eb2 = sansCommentaires(lire('api/ebay.js'));
   const hors = (/const EBAY_HORS_OFFRE = new Set\(\[([^\]]*)\]\)/.exec(eb2) || [])[1] || '';
-  dit(/if \(!EBAY_HORS_OFFRE\.has\(action\)\)/.test(eb2) && /if \(!plateformeDansOffre\(pPf\.plan == null \? null : pPf\.regle, 'ebay'\)\)/.test(eb2) && /pPf\.pasSu\) \{ res\.status\(503\)/.test(eb2) && hors && !/'(publish|authurl|revise|programmer|apptoken|pubverify)'/.test(hors) && /'expedier'/.test(hors),
+  dit(/if \(!EBAY_HORS_OFFRE\.has\(action\)(?: && !eteintGerer\(action, b\))?\)/.test(eb2) && /if \(!plateformeDansOffre\(pPf\.plan == null \? null : pPf\.regle, 'ebay'\)\)/.test(eb2) && /pPf\.pasSu\) \{ res\.status\(503\)/.test(eb2) && hors && !/'(publish|authurl|revise|programmer|apptoken|pubverify)'/.test(hors) && /'expedier'/.test(hors),
     'PF3 api/ebay.js : hors de SON offre rien de neuf ne part (connexion, publication, prix) ; ses ventes déjà faites et leur envoi restent ; offre pas lue ⇒ 503', hors);
   const bg2 = sansCommentaires(lire('vinted-sync-extension/background.js'));
   const iAR = bg2.indexOf('function avecRetours(ecouteur) {');

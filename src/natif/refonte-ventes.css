@@ -68,7 +68,7 @@
   .vrm-main .n-tt-table .n-vt-limite :is(.n-delai-u, .n-delai-env) { font: 500 8px/12px var(--n-police) !important; }
 
   /* « Coût d'achat · N/N renseignés » : une ligne d'outil, plus une carte. */
-  .vrm-main [data-vn-prix-achat] { margin: 2px 16px 8px !important; }
+  .vrm-main [data-vn-prix-achat].n-groupe.n-groupe { margin: 0 16px 12px !important; }
   .vrm-main [data-vn-prix-achat] :is(.n-groupe-carte, .n-rangee, .n-rangee-corps) { background: transparent !important; box-shadow: none !important; border-radius: 8px !important; min-height: 40px !important; }
   .vrm-main [data-vn-prix-achat] .n-groupe-carte { border: 1px solid var(--ro-filet) !important; }
   .vrm-main [data-vn-prix-achat] .n-rangee-corps { padding-block: 4px !important; }

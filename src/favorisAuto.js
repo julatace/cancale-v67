@@ -87,7 +87,7 @@ export function validerAutoFavoris(a = {}) {
   const parJour = entier(v.parJour, 1, 50, 'Messages par 24 h : entre 1 et 50.');
   const parHeure = entier(v.parHeure, 1, 15, 'Messages par heure : entre 1 et 15 (la limite de Vinted).');   // 22 nov. (Julien) : 15/h au plus
   if (parHeure > parJour) throw Error('Le nombre par heure ne peut pas dépasser le nombre par 24 h.');
-  return { version: 1, actif: v.actif === true, attenteMin, attenteMax, heureDebut, heureFin, jours, parJour, parHeure, lot: v.lot !== false };
+  return { version: 1, actif: v.actif === true, attenteMin, attenteMax, heureDebut, heureFin, jours, parJour, parHeure, lot: v.lot !== false, ...(v.ia === false ? { ia: false } : {}) };   // 27 déc. (Julien : « ça peut être avec ou sans IA ») : `ia: false` ⇒ SON message ; absent ⇒ l'IA écrit (19,99 € et plus)
 }
 
 // L'heure et le jour (1 = lundi … 7 = dimanche) à Paris, été comme hiver.

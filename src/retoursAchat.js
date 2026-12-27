@@ -265,11 +265,17 @@ export function retoursAchat({ bords, demandes = [], achats, remb, transp, track
     if (rivaux.length === 1 && autresBords.length === 1) poserAvis(cands[0], d);
   }
   const cartesAvis = [];
+  // (27 déc., mesuré : l'avis du 24 déc. porte la conversation d'un achat dont la liste, lue la veille, dit encore « expédiée ») La
+  // CONVERSATION est une identité : un seul achat la porte ⇒ c'est lui (photo, montant, n°), quel que soit le statut lu. Deux ⇒ aucun.
+  const parConv = new Map();
+  for (const [tx, o] of A) { const k = str(o.conversation_id).toLowerCase(); if (k) parConv.set(k, parConv.has(k) ? null : { tx, o }); }
   for (const d of D) {
     if (dejaD.has(d)) continue;
-    cartesAvis.push(finir({ cle: 'd:' + str(d.id), source: 'avis', tx: '', achat: null, titre: str(d.article), num: '', conv: str(d.conv || ''),
+    const lie = (d.conv && parConv.get(str(d.conv).toLowerCase())) || null, a = lie && !vus.has(lie.tx) ? lie : null;
+    if (a) vus.add(a.tx);
+    cartesAvis.push(finir({ cle: 'd:' + str(d.id), source: 'avis', tx: a ? a.tx : '', achat: a ? a.o : null, titre: str((a && a.o.title) || d.article), num: a && typeof numeroDe === 'function' ? str(numeroDe(a.tx)).trim() : '', conv: str(d.conv || ''),
       limiteIso: d.limiteIso, limiteJour: d.limiteJour || jourParis(Date.parse(d.limiteIso)), limiteTexte: jourCourt(d.limiteIso), heure: '',
-      suivi: '', statut: { etat: 'aucun' }, rembourse: { etat: 'non' }, uid: str(d.uid || ''), compte: str(d.account || ''), pdf: false, relie: false,
+      suivi: '', statut: { etat: 'aucun' }, rembourse: a ? remboursement(a.tx, a.o) : { etat: 'non' }, uid: str(d.uid || ''), compte: str(d.account || ''), pdf: false, relie: !!a,
       avis: { id: str(d.id), recuLe: str(d.recuLe) } }, d.recuLe));
   }
   for (const c of [...cartesBord, ...cartesAchat, ...cartesAvis]) {

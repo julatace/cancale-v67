@@ -1532,6 +1532,17 @@ export function ListeFacturesPro({ deps }) {
 
 // (9 déc., maquette v4 15) La page Factures du téléphone, avec SES factures émises (chargée à la demande avec ce fichier).
 export function FacturesV4Hote({ deps, F, montant }) {
-  const { lignes, ouvrir } = useFacturesEmisesV4(deps);
+  const { lignes: pro, ouvrir: ouvrirPro } = useFacturesEmisesV4(deps);
+  // (27 déc., audit « chiffres ») + les Factur-X déjà numérotées (`vrm_compta`) : jamais « aucune facture » quand il y en a une. Leur PDF se
+  // refait là où elle a été créée (Facture électronique) : un toucher y mène. Les Pro pas lues ⇒ « pas lues », comme avant.
+  const fx = F && Array.isArray(F.fx) ? F.fx : [];
+  const lignes = React.useMemo(() => {
+    if (!Array.isArray(pro) || !fx.length) return pro;
+    const loc = localeCourante();
+    const L = fx.map((x) => { const d = x.emiseLe ? new Date(x.emiseLe) : null; return { id: x.id, numero: x.numero, acheteur: '', avoir: false, ttc: x.ttc, rang: '', envoyee: '',
+      jour: d ? d.toLocaleDateString(loc, { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }) : '', mois: d ? moisParis(x.emiseLe) : '' }; });
+    return [...pro, ...L].sort((a, b) => (a.mois < b.mois ? 1 : a.mois > b.mois ? -1 : 0));
+  }, [pro, fx]);
+  const ouvrir = (id) => (String(id).startsWith('fx:') ? (F && F.ouvrirFx ? F.ouvrirFx() : null) : ouvrirPro(id));
   return <FacturesV4 F={{ ...F, lignes, ouvrir }} montant={montant}/>;
 }

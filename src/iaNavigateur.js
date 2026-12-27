@@ -24,6 +24,15 @@ let _porteIA = () => false;
 export function poserPorteIA(f) { if (typeof f === 'function') _porteIA = f; }
 export const iaPermiseParOffre = () => { try { return _porteIA() === true; } catch (_) { return false; } };
 import { etatEnLigne } from './iaEnLigne.js';
+// (27 déc., Julien : « On doit voir tout ce que l'IA fait ») LE TÉMOIN : ce que l'IA de CHROME a écrit ici est dit à celui que
+// l'app pose (src/ia/temoin.js ⇒ le journal « Ce que l'IA a fait »). L'IA en ligne, elle, est notée par le serveur. Jamais attendu.
+let _temoin = null;
+export function poserTemoinIA(f) { _temoin = typeof f === 'function' ? f : null; }
+const texteEntree = (e) => (typeof e === 'string' ? e : (Array.isArray(e) ? e : []).flatMap((m) => (m && Array.isArray(m.content) ? m.content.filter((c) => c && c.type === 'text').map((c) => c.value) : [m && m.content])).filter((x) => typeof x === 'string').join('\n'));
+const imagesEntree = (e) => (Array.isArray(e) ? e : []).reduce((n, m) => n + (m && Array.isArray(m.content) ? m.content.filter((c) => c && c.type === 'image').length : 0), 0);
+// Ce que CETTE session de Chrome fait (la sorte, l'article) : dit au journal, jamais deviné.
+export function marquerSession(s, dit) { try { if (s && typeof s === 'object') s.vrmDit = dit; } catch (_) { /* rien */ } return s; }
+export function direTemoin(entree, sortie, plus = null) { try { if (_temoin && typeof sortie === 'string' && sortie) _temoin({ donnees: texteEntree(entree), images: imagesEntree(entree), sortie, ...(plus || {}) }); } catch (_) { /* jamais bloquant */ } }
 
 // L'API du modèle, ou null. `w` remplaçable (audits, bancs).
 // (22 déc.) LA PORTE DU PLAN d'abord : Gratuit et Extension (10 €) n'ont AUCUNE IA (`iaPermise`, plan-regle.js) — null,
@@ -87,6 +96,7 @@ export async function demanderJSON(session, texte, schema, { signal } = {}) {
   let sortie;
   try { sortie = await session.prompt(String(texte || ''), { ...(schema ? { responseConstraint: schema } : {}), ...(signal ? { signal } : {}) }); }
   catch (_) { return { ok: false, raison: 'panne' }; }
+  if (!session.vrmTemoin) direTemoin(texte, sortie, session.vrmDit || null);
   const o = extraireJson(sortie);
   return o ? { ok: true, objet: o } : { ok: false, raison: 'forme' };
 }
@@ -119,6 +129,7 @@ export async function demanderJSONImage(session, texte, images, schema) {
   let sortie;
   try { sortie = await session.prompt([{ role: 'user', content: contenu }], schema ? { responseConstraint: schema } : {}); }
   catch (_) { return { ok: false, raison: 'panne' }; }
+  if (!session.vrmTemoin) direTemoin([{ role: 'user', content: contenu }], sortie, session.vrmDit || null);
   const o = extraireJson(sortie);
   return o ? { ok: true, objet: o } : { ok: false, raison: 'forme' };
 }
@@ -184,7 +195,7 @@ export async function etatMoteurs({ sorte = 'annonce', langue = 'fr', w, n, ente
 // rejette), passe à l'IA en ligne quand elle est PERMISE (`enLignePermise` : l'état 'credit'). La sortie passe toujours
 // par les validations de l'appelant. `apiChrome` : `apiModele(w)` ; `fabriqueEnLigne()` : rend `apiEnLigne({...})`.
 // `surRepli()` : prévenu une fois (l'écran peut dire « IA en ligne »).
-export function apiAvecRepli({ apiChrome = apiModele(), fabriqueEnLigne = null, enLignePermise = false, surRepli = null } = {}) {
+export function apiAvecRepli({ apiChrome = apiModele(), fabriqueEnLigne = null, enLignePermise = false, surRepli = null, temoin = null } = {}) {   // `temoin` : { sorte, article } du journal
   const repliOk = enLignePermise === true && typeof fabriqueEnLigne === 'function';
   return {
     availability: async (o) => { try { if (apiChrome && typeof apiChrome.availability === 'function') { const a = await apiChrome.availability(o); if (a === 'available') return a; } } catch (_) {} return repliOk ? 'available' : 'unavailable'; },
@@ -199,9 +210,10 @@ export function apiAvecRepli({ apiChrome = apiModele(), fabriqueEnLigne = null, 
       };
       if (!sc && !repliOk) throw new Error('aucun-moteur');
       return {
+        vrmTemoin: true,   // cette session dit elle-même ce que Chrome a écrit (demanderJSON ne le redit pas)
         async prompt(entree, o = {}) {
           if (sc && !passe) {
-            try { return await sc.prompt(entree, o); } catch (e) { if (!repliOk) throw e; passe = true; }
+            try { const s1 = await sc.prompt(entree, o); direTemoin(entree, s1, temoin); return s1; } catch (e) { if (!repliOk) throw e; passe = true; }
           }
           const s2 = await enLigne();
           if (!s2) throw new Error('aucun-moteur');

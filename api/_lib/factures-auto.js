@@ -41,6 +41,7 @@ import { creerLien } from './facture-lien.js';
 import { classifyOrderStatus } from './ventes-regle.js';
 // (7 déc., fix-mails-cycle) L'abonnement du vendeur, la même RPC que toutes les routes (`vrm_acces_pour`).
 import { accesVendeur } from './abonnement.js';
+import { comptaFermee } from './plan-vendeur.js';
 import { ordreDuJour, creneauPassage } from './cron-lots.js';
 
 export const MAX_PAR_VENDEUR = 5;
@@ -82,7 +83,7 @@ async function ecrireJournal(owner, lu, maj) {
 // d'arriver : api/email-inbound.js) — les MÊMES gardes, le même journal, aucune autre vente touchée.
 // (18 déc.) Sans `seulement` ⇒ RIEN N'EST ENVOYÉ (la pause seule est notée). `emailAt` : la date d'origine de l'e-mail (sa
 // boîte) — un vieil e-mail renvoyé aujourd'hui (script relancé, fil transféré) n'est pas une vente nouvelle.
-export async function factureAutoVendeur(owner, { maintenant = Date.now(), env = process.env, seulement = null, acces = accesVendeur, emailAt = null } = {}) {
+export async function factureAutoVendeur(owner, { maintenant = Date.now(), env = process.env, seulement = null, acces = accesVendeur, horsOffre = comptaFermee, emailAt = null } = {}) {
   const [cfg, journal] = await Promise.all([lireLigne('vrm_pro_facture', owner), lireLigne(ID_AUTO, owner, 'data')]);
   if (cfg === undefined || journal === undefined) return { fait: false, raison: 'pas-su' };
   if (!cfg || !autoQuelquePart(cfg)) return { fait: true, envoyees: 0, refusees: 0, eteint: true };
@@ -94,6 +95,13 @@ export async function factureAutoVendeur(owner, { maintenant = Date.now(), env =
   if (ouvert !== true && ouvert !== false) return { fait: false, raison: 'pas-su' };
   if (ouvert === false) {
     const pause = { code: 'abonnement', texte: "Ton abonnement VRM est coupé : l'envoi automatique est en pause. Rien n'est parti." };
+    await ecrireJournal(owner, journal, { at, pause, essais: {} });
+    return { fait: true, envoyees: 0, refusees: 0, pause: pause.code };
+  }
+  // (27 déc., audit serveur) L'offre ne comprend plus les factures (descente à 9,99 €, où l'écran Argent est fermé : aucun interrupteur) ⇒
+  // PAUSE dite, rien n'est numéroté ni envoyé seul. Le choix du vendeur reste rangé : il reprend avec Pro ou Elite.
+  if (await horsOffre(owner)) {
+    const pause = { code: 'offre', texte: "L'envoi automatique des factures est dans les offres Pro et Elite : il est en pause. Rien n'est parti." };
     await ecrireJournal(owner, journal, { at, pause, essais: {} });
     return { fait: true, envoyees: 0, refusees: 0, pause: pause.code };
   }

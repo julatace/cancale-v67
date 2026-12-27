@@ -88,10 +88,12 @@ const PAGE = { accept: '*/*', 'x-csrf-token': 'jeton-banc-jeton-banc', 'x-next-a
     f.ctx.__vrai = true;
     const v = f.ctx.filAncienneForme(conv());
     dit(v && v.conversation.id === N && v.conversation.messages.length === 2 && v.conversation.messages[0].entity.body.startsWith('Bonjour') && v.conversation.messages[0].created_at_ts === Date.parse('2026-12-26T10:00:00Z') / 1000 && v.conversation.opposite_user.login === 'acheteur_banc', 'L1. ramenée à la forme de VRM : n°, personne, messages, dates', v);
-    dit(f.ctx.filAncienneForme(conv({ core_id_deprecated: null })) === null, 'L2. sans ancien n° : rien (jamais deviné)');
+    // (27 déc.) Vinted ne donne plus d'ancien n° aux conversations neuves : elles gardent LEUR uuid ; ni n° inventé, ni uuid douteux.
+    { const s = f.ctx.filAncienneForme(conv({ core_id_deprecated: null })); dit(s && s.conversation.id === U && f.ctx.filAncienneForme(conv({ core_id_deprecated: null, id: 'pas-un-uuid' })) === null, 'L2. sans ancien n° : son uuid (jamais un n° deviné) ; sans l’un ni l’autre : rien', s && s.conversation.id); }
     const deux = f.ctx.filAncienneForme(conv({ data: { items: [{ title: 'a', inventory_item_id: '1' }, { title: 'b', inventory_item_id: '2' }] } }));
     dit(deux && !deux.conversation.annonce_candidate && deux.conversation.transaction.is_bundle === true, 'L3. un lot : aucune annonce choisie', deux && deux.conversation.transaction);
     await f.ctx.noterFilsBoite(UID, { conversations: [{ id: N, uuid: U, unread: true, updated_at: new Date().toISOString() }, { id: 9002, uuid: U.replace('aaaa', 'bbbb'), unread: false, updated_at: new Date().toISOString() }] });
+    await f.ctx.majFils(UID, (x) => { x[9002].l = Date.now() + 1000; });   // celui-là a déjà été lu (27 déc. : une conversation récente jamais lue l'est aussi)
     lectures = [];
     const n = await f.ctx.lireFilsNonLus(UID);
     dit(n === 1 && lectures.filter((x) => /conversations/.test(x)).length === 1 && lectures.some((x) => x === `api.vinted.fr/messaging/main/conversations/${U}`), 'L4. le fil NON LU est lu seul, par son uuid ; un fil déjà lu n’est pas demandé', { n, lectures });

@@ -27,7 +27,7 @@
 //      CRÉDIT (décompté AVANT l'appel), budget du compte, plafond GLOBAL du mois ; un refus n'écrit rien ; une réponse
 //      illisible ⇒ AUCUN appel.
 // Après l'appel : la réservation est ramenée au coût réel lu (`usageMetadata`) ; une PREMIÈRE question ratée rend son
-// crédit (la dépense réservée reste comptée : borne haute).
+// crédit ; sa réserve est rendue si Google a REFUSÉ (non facturé), gardée sur un délai ou une panne réseau (borne haute).
 //
 // (22 déc., revue indépendante) CE N'EST PAS UNE PASSERELLE GÉNÉRIQUE VERS LE MODÈLE :
 //   · LES CONSIGNES sont fixées ICI, par la sorte (`IA_CONSIGNES` : annonce, catégorie, réponse à un acheteur). Le
@@ -43,6 +43,7 @@
 //   lireGlobal(periode), lireAlertes(periode), articleConnu(owner, { type, valeur }) ⇒ true | false | undefined,
 //   rpc(nom, params), fournisseur(demande), proprietaire(), cle, modele, maintenant }.
 // ═══════════════════════════════════════════════════════════════════════════
+import { noterIa, entreeIa, depotJournal, ID_JOURNAL_IA } from './ia-journal.js';   // (27 déc.) tout ce que l'IA fait, visible
 import {
   IA_EN_LIGNE, IA_SORTES, IA_GENERATIONS_PAR_CREDIT, IA_DEMANDES_PAR_GENERATION, IA_DEMANDES_PAR_MINUTE,
   IA_PLAFOND_GLOBAL_CENTIMES, IA_BORNES, droitsIa, periodeIa, coutReserveMicro, coutReelMicro,
@@ -164,6 +165,8 @@ export function lireIdentite(article, sorte) {
   if (!m || !(TYPES_PERMIS[sorte] || []).includes(m[1])) return null;
   if (m[1] === 'brouillon') return /^[a-z0-9_-]{8,40}$/i.test(m[2]) ? { type: 'brouillon', valeur: m[2] } : null;
   if (m[1] === 'num') { const v = cleNumIa(m[2]); return /^[A-Z]{0,3}\d{1,7}$/.test(v) ? { type: 'num', valeur: v } : null; }
+  // (27 déc.) une conversation de la nouvelle messagerie est nommée par son uuid (elle n'a plus de n°).
+  if (m[1] === 'conv' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(m[2])) return { type: 'conv', valeur: m[2].toLowerCase() };
   return /^\d{1,15}$/.test(m[2]) ? { type: m[1], valeur: m[2] } : null;
 }
 const hasard = () => randomBytes(12).toString('hex');
@@ -277,7 +280,7 @@ export function lireDemande(corps) {
 //      l'ancien plafond. Un schéma non borné garde l'ancien plafond.
 //   3. LES RÉPONSES IDENTIQUES EN MÉMOIRE : même vendeur (cloisonné : son identifiant est DANS la clé), même article, même
 //      consigne, même modèle, même sortie maximale, mêmes données, mêmes photos ⇒ la réponse déjà rendue, sans rappeler le
-//      fournisseur, pendant 30 min. EN MÉMOIRE de l'instance seulement : rien n'est écrit en base ni dans un journal
+//      fournisseur, pendant 30 min. EN MÉMOIRE de l'instance seulement : la réponse n'est écrite que dans SON journal (ia-journal.js, 27 déc.)
 //      (confidentialité inchangée) ; seulement ce que le fournisseur a rendu OK ; `nouvelle: true` ⇒ jamais lue. Le crédit est
 //      pris comme avant (même règle) ; la dépense réservée est rendue (coût réel 0, `vrm_ia_regler`).
 //   4. LE CACHE DU FOURNISSEUR : Gemini 2.5 met SEUL en cache un début de demande commun (« implicit caching », aucun code, à
@@ -431,6 +434,16 @@ export async function routeIaEnLigne(req, res, corps, deps) {
     }
     return repondre(res, 200, { ok: true, credit: prisC.data.credit === true, compte: true, utilise: prisC.data.utilise ?? null, total: droitsC.annonces });
   }
+  // (27 déc., Julien : « On doit voir tout ce que l'IA fait ») LE JOURNAL (ia-journal.js) : l'appareil dépose ce que l'IA de
+  // Chrome a écrit, la suite d'une action (message parti, fiche écrite), ou efface SON journal. Rien n'est jamais bloqué par lui.
+  if (action === 'journal') {
+    const f = prendreDebit('ia-journal', u.id); if (!f.ok) return repondre(res, 429, { ok: false, raison: 'trop-vite', reessayerS: f.reessayerS });
+    const dj = depotJournal(corps, maintenant);
+    if (!dj || typeof deps.modifierJournal !== 'function') return repondre(res, 400, { ok: false, raison: 'demande' });
+    if (dj.effacer) { const w = await Promise.resolve(deps.modifierJournal(ID_JOURNAL_IA, u.id, () => ({ v: 1, depuis: new Date(maintenant).toISOString(), l: [] }))).catch(() => null); return repondre(res, w === true ? 200 : 503, { ok: w === true }); }
+    const ok = await noterIa({ modifier: deps.modifierJournal, owner: u.id, entree: dj.entree, suite: dj.suite });
+    return repondre(res, ok ? 200 : 503, { ok });
+  }
   if (action !== 'demande') return repondre(res, 400, { ok: false, raison: 'action' });
 
   if (!branche) return repondre(res, 503, { ok: false, raison: 'pas-branche', message: 'L’IA en ligne n’est pas encore branchée.' });
@@ -479,6 +492,8 @@ export async function routeIaEnLigne(req, res, corps, deps) {
   const article = connu ? `${idt.type}:${idt.valeur}` : 'inconnu:' + hasard();
   const generation = connu ? d.generation : 'u' + hasard();
   const reserve = coutReserveMicro({ images: d.images.length, caracteres: d.caracteres, sortieMax: d.sortieMax });
+  // (27 déc.) chaque demande laisse sa trace dans SON journal, réussie ou ratée (attendue 4 s au plus, jamais bloquante).
+  const noter = (sortieIa, rate) => noterIa({ modifier: deps.modifierJournal, owner: u.id, entree: entreeIa({ sorte: d.consigne, article: connu ? `${idt.type}:${idt.valeur}` : '', cle: d.generation, donnees: String((corps && corps.texte) || ''), sortie: sortieIa, rate, maintenant, images: d.images.length }) });
   const pris = await deps.rpc('vrm_ia_prendre', {
     p_owner: u.id, p_sorte: d.sorte, p_periode: periode, p_article: article, p_generation: generation,
     p_total: total, p_budget_micro: droits.budgetCentimes * 10000, p_gen_par_credit: connu && idt.type === 'brouillon' ? Math.min(droits.generationsParCredit || IA_GENERATIONS_PAR_CREDIT, IA_GENERATIONS_BROUILLON) : (droits.generationsParCredit || IA_GENERATIONS_PAR_CREDIT),
@@ -509,13 +524,21 @@ export async function routeIaEnLigne(req, res, corps, deps) {
       sortie = await deps.fournisseur({ cle: deps.cle, modele, systeme: d.systeme, texte: d.texte, images: d.images, schema: d.schema, sortieMax: d.sortieMax, signal: ctl.signal, ...(estProprio ? { secours: true } : {}) });
     } catch (_) { sortie = null; } finally { clearTimeout(minuteur); }
     if (!sortie || sortie.ok !== true || typeof sortie.texte !== 'string') {
-      if (pris.data.credit === true) await Promise.resolve(deps.rpc('vrm_ia_rendre', { p_owner: u.id, p_periode: periode, p_generation: generation })).catch(() => null);
+      // (27 déc., audit serveur) Google ne facture pas une demande refusée (4xx, 5xx) : sa réserve est rendue ; une réponse tronquée est
+      // réglée au coût LU. Délai, réseau, « pas su » : la réserve RESTE (la demande a pu être servie : le plafond reste une borne haute).
+      const coutEchec = sortie && ['http', 'modele-retire'].includes(sortie.raison) ? 0 : (sortie && sortie.usage ? coutReelMicro(sortie.usage) : null);
+      if (coutEchec != null && coutEchec < reserve) await Promise.resolve(deps.rpc('vrm_ia_regler', { p_owner: u.id, p_periode: periode, p_reserve: reserve, p_reel: coutEchec })).catch(() => null);
+      // Toute génération NEUVE ratée est rendue, gratuite ou non (sinon deux relances ratées faisaient payer la suivante) ; la base ne
+      // retire que celle dont c'était la 1re question (`vrm_ia_rendre`, 067).
+      await Promise.resolve(deps.rpc('vrm_ia_rendre', { p_owner: u.id, p_periode: periode, p_generation: generation })).catch(() => null);
+      await noter(null, true);
       return repondre(res, 502, { ok: false, raison: 'fournisseur', message: 'L’IA n’a pas répondu. Ton crédit n’est pas perdu : réessaie.' });
     }
     if (cache) cache.ecrire(cleC, sortie.texte.slice(0, 20000), maintenant);
     reel = coutReelMicro(sortie.usage);
   }
   if (reel != null && reel < reserve) await Promise.resolve(deps.rpc('vrm_ia_regler', { p_owner: u.id, p_periode: periode, p_reserve: reserve, p_reel: reel })).catch(() => null);
+  await noter(sortie.texte, false);
   const r = { ok: true, texte: sortie.texte.slice(0, 20000), credit: pris.data.credit === true };
   if (!droits.illimiteAffiche) { r.utilise = pris.data.utilise ?? null; r.total = total; }
   return repondre(res, 200, r);
@@ -559,9 +582,18 @@ export async function fournisseurGemini({ cle, modele, systeme, texte, images, s
   let j; try { j = await r.json(); } catch (_) { return { ok: false, raison: 'forme' }; }
   const c = j && Array.isArray(j.candidates) ? j.candidates[0] : null;
   const t = c && c.content && Array.isArray(c.content.parts) ? c.content.parts.map((p) => (p && typeof p.text === 'string' ? p.text : '')).join('') : '';
-  if (!t) return { ok: false, raison: 'vide' };
-  return { ok: true, texte: t, usage: j.usageMetadata || null };
+  const usage = (j && j.usageMetadata) || null;
+  // (27 déc., audit serveur) Une réponse COUPÉE (plafond de jetons, filtre) ou un JSON illisible n'est pas une réponse : dite ratée, jamais
+  // comptée ni gardée en mémoire (elle était resservie 30 min).
+  const fin = c && typeof c.finishReason === 'string' ? c.finishReason : '';
+  if (fin && fin !== 'STOP') return { ok: false, raison: 'tronque', usage };
+  if (!t) return { ok: false, raison: 'vide', usage };
+  if (schema && !jsonLisible(t)) return { ok: false, raison: 'forme', usage };
+  return { ok: true, texte: t, usage };
 }
+
+// L'objet JSON d'une réponse se lit-il ? (la même lecture que les clients : du premier « { » au dernier « } »)
+function jsonLisible(t) { const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0 || b <= a) return false; try { const o = JSON.parse(t.slice(a, b + 1)); return !!o && typeof o === 'object'; } catch (_) { return false; } }
 
 // La version d'un nom de modèle Gemini (« gemini-2.5-flash » ⇒ 2.5), 0 si illisible.
 export function versionGemini(nom) { const m = /^(?:models\/)?gemini-(\d+(?:\.\d+)?)-/.exec(String(nom || '')); return m ? Number(m[1]) : 0; }

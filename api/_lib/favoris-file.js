@@ -78,10 +78,42 @@ function vueAuto(d,g){
   const env=Array.isArray(d?.autoEnvois)?d.autoEnvois:[];
   return {reglages:g?.auto?.reglages||null,demande:g?.auto?.demande||null,pauseAgent:g?.auto?.pauseAgent?Number(g.auto.pauseAgent):null,allumeLe:g?.auto?.allumeLe||null,pauseJusqua:pause||null,pauseRaison:d?.pauseAutoRaison||null,envois:env.slice(-60),journal:(g?.auto?.journal||[]).slice(0,60),etat:g?.auto?.etat||null,prochain:g?.auto?.prochain||null};
 }
+// (27 déc., revue) LE REGISTRE DES TRAITÉS : la file gardait tous ses envois et se bloquait pour toujours au 500e (17 jours à 30 par jour).
+// Au-delà de GARDES_FILE, les plus anciens TERMINÉS passent dans `g.traites` = { 'article:personne': [heure, état] } — compact, jamais
+// effacé : `connus`, `coupleDejaTraite` et `contacteRecemment` le lisent comme la file (jamais deux messages pour le même article ; 30 jours
+// par personne). États : e envoyé · i ignoré · v vérifié · q à vérifier (> 30 jours) · r refusé APRÈS une écriture · z laissé de côté, rien
+// d'écrit (SON clic peut le renvoyer, jamais le mode auto). « annulé » (rien n'est parti, reprenable) ne laisse rien. En attente ou réservé :
+// jamais touché. Heure inconnue ⇒ null (lue « maintenant », comme avant).
+export const GARDES_FILE=400,TRAITES_AGE_MS=30*86400000;
+export function etatTraite(j,maintenant){
+  const vieux=maintenant-(Number(j?.traiteLe||j?.envoyeLe)||maintenant)>TRAITES_AGE_MS;
+  switch(j?.etat){
+    case 'annule':return 'x';
+    case 'envoye':return 'e';case 'ignore':return 'i';case 'verifie':return 'v';
+    case 'incertain':return vieux?'q':null;
+    case 'refuse':return j.aucunEnvoi!==true&&Number.isInteger(j.ecrits)&&j.ecrits>0&&j.raison!=='vinted_robot'?'r':vieux?'z':null;
+    default:return null;
+  }
+}
+export function archiverTraites(g,garder,maintenant){
+  if(!g||!Array.isArray(g.jobs)||g.jobs.length<=garder)return false;
+  const age=j=>Number(j.traiteLe||j.envoyeLe)||0;
+  const l=g.jobs.map(j=>({j,e:etatTraite(j,maintenant)})).filter(x=>x.e).sort((a,b)=>(a.e==='x'?0:1)-(b.e==='x'?0:1)||age(a.j)-age(b.j)).slice(0,g.jobs.length-garder);
+  if(!l.length)return false;
+  const t=g.traites&&typeof g.traites==='object'?{...g.traites}:{};
+  for(const {j,e} of l)if(e!=='x')t[j.id]=[Number(j.traiteLe||j.envoyeLe)||null,e];
+  const partis=new Set(l.map(x=>x.j));
+  g.traites=t;g.jobs=g.jobs.filter(j=>!partis.has(j));
+  return true;
+}
+export const traitesDe=g=>Object.entries(g&&g.traites&&typeof g.traites==='object'?g.traites:{}).filter(([,v])=>Array.isArray(v));
+const NOM_TRAITE={e:'envoye',i:'ignore',v:'verifie',q:'incertain',r:'refuse'};
+// Pour la liste : les 500 plus récents archivés restent dits « déjà contacté » (par l'identité article:personne), sans rien d'autre.
+const vueTraites=g=>traitesDe(g).filter(([,v])=>NOM_TRAITE[v[1]]).sort((a,b)=>(Number(b[1][0])||0)-(Number(a[1][0])||0)).slice(0,500).map(([id,v])=>({id,notificationId:null,etat:NOM_TRAITE[v[1]],lot:'archive',...(v[0]?{traiteLe:v[0],...(v[1]==='e'?{envoyeLe:v[0]}:{})}:{}),...(v[1]==='r'?{ecrits:1}:{})}));
 export function vueFile(d,owner){
   const g=d?.groupes?.[owner];
   const auto=vueAuto(d,g);
-  return g?{...(auto?{auto}:{}),active:g.active,raison:g.raison||'',...(g.raisonCode?{raisonCode:g.raisonCode,...(g.raisonRefus?{raisonRefus:g.raisonRefus}:{}),...(g.raisonN?{raisonN:g.raisonN}:{})}:{}),lot:g.lot||null,bilan:bilanFavoris(g.jobs.filter(x=>x.lot===g.lot)),intervalleMinutes:g.intervalleMinutes,intervalleMaxMinutes:g.intervalleMax||null,...(g.rythme?{rythme:g.rythme}:{}),prochain:d.enCours?null:Math.max(g.prochain||0,d.prochainGlobal||0),jobs:g.jobs.map(({id,notificationId,etat,raison,lot,traiteLe,envoyeLe,auto,ecrits,offre,pourcentage,etape,cause,aucunEnvoi})=>({id,notificationId,etat,lot,traiteLe,envoyeLe,...(aucunEnvoi===true&&etat==='refuse'?{aucunEnvoi:true}:{}),...(etape?{etape}:{}),...(cause?{cause}:{}),...(auto?{auto:true}:{}),...(raison?{raison}:{}),...(Number.isInteger(ecrits)?{ecrits}:{}),...(offre&&offre.mode?{offre:{mode:offre.mode,valeur:offre.valeur}}:Number.isInteger(pourcentage)?{offre:{mode:'pct',valeur:pourcentage}}:{})}))}:{...(auto?{auto}:{}),active:false,raison:'',prochain:null,jobs:[]};
+  return g?{...(auto?{auto}:{}),active:g.active,raison:g.raison||'',...(g.raisonCode?{raisonCode:g.raisonCode,...(g.raisonRefus?{raisonRefus:g.raisonRefus}:{}),...(g.raisonN?{raisonN:g.raisonN}:{})}:{}),lot:g.lot||null,bilan:bilanFavoris(g.jobs.filter(x=>x.lot===g.lot)),intervalleMinutes:g.intervalleMinutes,intervalleMaxMinutes:g.intervalleMax||null,...(g.rythme?{rythme:g.rythme}:{}),prochain:d.enCours?null:Math.max(g.prochain||0,d.prochainGlobal||0),jobs:g.jobs.map(({id,notificationId,etat,raison,lot,traiteLe,envoyeLe,auto,ecrits,offre,pourcentage,etape,cause,aucunEnvoi})=>({id,notificationId,etat,lot,traiteLe,envoyeLe,...(aucunEnvoi===true&&etat==='refuse'?{aucunEnvoi:true}:{}),...(etape?{etape}:{}),...(cause?{cause}:{}),...(auto?{auto:true}:{}),...(raison?{raison}:{}),...(Number.isInteger(ecrits)?{ecrits}:{}),...(offre&&offre.mode?{offre:{mode:offre.mode,valeur:offre.valeur}}:Number.isInteger(pourcentage)?{offre:{mode:'pct',valeur:pourcentage}}:{})})).concat(vueTraites(g))}:{...(auto?{auto}:{}),active:false,raison:'',prochain:null,jobs:[]};
 }
 // L'offre jointe (29 oct.) : {mode:'pct'|'euros'|'prix', valeur, arrondi}, ou rien.
 const offreValide=o=>o==null||(o&&typeof o==='object'&&['pct','euros','prix'].includes(o.mode)&&typeof o.valeur==='number'&&o.valeur>0&&o.valeur<=99999&&(o.mode!=='pct'||Number.isInteger(o.valeur)&&o.valeur<=99)&&typeof o.arrondi==='boolean');
@@ -124,11 +156,13 @@ export function lancerFile(d,{owner,targets,message,variantes=null,intervalleMin
   // une nouvelle file ne le recontacte jamais (avant : « refusé » le rendait à nouveau
   // sélectionnable, et seule la relecture du fil chez Vinted le protégeait).
   const connus=new Set(Object.values({...d.groupes,[owner]:g}).flatMap(x=>x.jobs).filter(x=>x.etat!=='annule'&&!(x.etat==='refuse'&&x.aucunEnvoi===true)&&(x.etat!=='refuse'||Number.isInteger(x.ecrits)&&x.ecrits>0&&x.raison!=='vinted_robot')).map(x=>x.itemId+':'+x.recipientId));
+  for(const x of Object.values(d.groupes))for(const [id,v] of traitesDe(x))if(v[1]!=='z')connus.add(id);   // (27 déc., revue) les archivés sont connus comme les autres
   // (21 nov.) Exception : un refus « vinted_robot » (le faux anti-robot corrigé en 5.410.5/5.410.6 : la conversation ouverte,
   // AUCUN message parti) ne bloque plus ce favori pour toujours — sa nouvelle file lui écrit dans la conversation déjà ouverte.
   const nouveaux=[];
   for(const t of targets){const cle=t.itemId+':'+t.recipientId;if(!connus.has(cle)){connus.add(cle);nouveaux.push({...t,id:t.itemId+':'+t.recipientId,etat:'attente',message,...(variantesValides(variantes)?{variantes:[...variantes]}:{}),intervalleMinutes,...(max?{intervalleMax:max}:{}),...(ry?{rythme:ry}:{}),...(pl?{plage:{min:pl[0],max:pl[1]}}:{}),...(Number.isInteger(pourcentage)&&pourcentage>=1&&pourcentage<=99?{pourcentage}:{}),...(offre?{offre:{mode:offre.mode,valeur:offre.valeur,arrondi:offre.arrondi}}:{}),lot});}}
   if(!nouveaux.length)throw new RefusFavoris('Ces destinataires ont déjà été préparés pour ces articles. Aucun nouvel envoi.');
+  archiverTraites(g,Math.max(0,GARDES_FILE-nouveaux.length),maintenant);
   const anciens=g.jobs.filter(x=>!nouveaux.some(n=>n.id===x.id));
   if(anciens.length+nouveaux.length>500)throw new RefusFavoris('La file a atteint sa capacité. Aucun historique de dédoublonnage n’a été effacé.');
   delete g.raisonCode;delete g.raisonRefus;delete g.raisonN;
@@ -337,7 +371,7 @@ export function consommerFile(d,{owner,jeton,maintenant,version5281=true,version
   // (20 nov., ext. 5.410.3 `favorisbleam`) `aimes` : combien d'articles de CE compte la personne a mis en favori dans la file
   // (le message « lot » part à partir de 2, une fois par personne, côté extension).
   e.autorise=true;
-  return {data:d,valeur:{suivi:e.suivi,travail:{...(j.auto?{auto:true}:{}),...(j.auto&&j.lotAuto?{lotAuto:true}:{}),...(j.notificationId?{notificationId:String(j.notificationId)}:{}),itemId:j.itemId,recipientId:j.recipientId,initiator:j.initiator,aimes:new Set(g.jobs.filter(x=>x&&x.recipientId===j.recipientId).map(x=>x.itemId)).size,message:j.message,...(variantesValides(j.variantes)?{variantes:j.variantes}:{}),...(Number.isInteger(j.pourcentage)?{pourcentage:j.pourcentage}:{}),...(j.offre?{offre:j.offre}:{})}}};
+  return {data:d,valeur:{suivi:e.suivi,travail:{...(j.auto?{auto:true}:{}),...(j.auto&&j.lotAuto?{lotAuto:true}:{}),...(j.auto&&j.sansIa?{sansIa:true}:{}),...(j.notificationId?{notificationId:String(j.notificationId)}:{}),itemId:j.itemId,recipientId:j.recipientId,initiator:j.initiator,aimes:new Set(g.jobs.filter(x=>x&&x.recipientId===j.recipientId).map(x=>x.itemId)).size,message:j.message,...(variantesValides(j.variantes)?{variantes:j.variantes}:{}),...(Number.isInteger(j.pourcentage)?{pourcentage:j.pourcentage}:{}),...(j.offre?{offre:j.offre}:{})}}};
 }
 export function verifierReservation(d,{owner,jeton,maintenant}){
   d=initialiserFile(d);const e=d.enCours;

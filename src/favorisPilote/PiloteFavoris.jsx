@@ -125,13 +125,17 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   const liste = (comptes || []).filter((c) => c && /^\d{1,20}$/.test(String(c.uid)));
   const [uidChoisi, setUid] = React.useState('');
   // Le compte : SON choix, sinon celui de l'onglet (Messages), sinon celui que mène un ordinateur allumé, sinon le premier.
+  // (27 déc.) Le compte pris d'office n'a aucun favori lu ⇒ le premier compte qui en a (5 essais au plus) ; SON choix passe toujours avant.
+  const [uidLu, setUidLu] = React.useState('');
+  const essaiLu = React.useRef(false);
   const uid = React.useMemo(() => {
+    if (!uidChoisi && uidLu && liste.some((c) => String(c.uid) === uidLu)) return uidLu;
     if (uidChoisi && liste.some((c) => String(c.uid) === uidChoisi)) return uidChoisi;
     if (uidInitial && liste.some((c) => String(c.uid) === String(uidInitial))) return String(uidInitial);
     const p = Array.isArray(presences) ? presences.find((x) => x && x.allume && x.favoris && liste.some((c) => String(c.uid) === x.favoris.uid)) : null;
     if (p) return p.favoris.uid;
     return liste[0] ? String(liste[0].uid) : '';
-  }, [uidChoisi, uidInitial, liste.map((c) => c.uid).join(','), presences]);
+  }, [uidChoisi, uidLu, uidInitial, liste.map((c) => c.uid).join(','), presences]);
   const porte = usePeutAgir('vinted', uid, 'favorisPilote', 'file');
   const [apercu, setApercu] = React.useState(undefined);
   const [vue, setVue] = React.useState(undefined);
@@ -179,6 +183,18 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [apercu, vue, uid, reponses, p.lignes.map((l) => l.id + l.etat + (l.heure || '')).join('|')]);
   const choisisC = personnesChoisies(personnes, choixC);
+  React.useEffect(() => {
+    if (!vueMessages || uidChoisi || essaiLu.current || p.lecture || personnes.length || liste.length < 2) return;
+    essaiLu.current = true;
+    const refuse = uid;
+    (async () => {
+      for (const c of liste.filter((x) => String(x.uid) !== refuse).slice(0, 5)) {
+        const a = await lireApercu(String(c.uid));
+        if (uidRef.current !== refuse) return;   // il a choisi entre-temps
+        if (a && [a.tous, a.lus].some((l) => Array.isArray(l) && l.length)) { setUidLu(String(c.uid)); return; }
+      }
+    })();
+  }, [vueMessages, uidChoisi, p.lecture, personnes.length, uid, liste.length]);   // eslint-disable-line react-hooks/exhaustive-deps
   // En direct : la file relue toutes les 8 s pendant un envoi (écran visible), 60 s sinon ; tout de suite quand la présence
   // de l'ordinateur change (un favori parti, une pause posée) ; l'aperçu relu à la fin d'un envoi.
   const actif = p.actif;

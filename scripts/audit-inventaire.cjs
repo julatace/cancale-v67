@@ -292,7 +292,8 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
     const iFab = meubles.indexOf('const fabriquerStockInv');
     const el = meubles.slice(iFab >= 0 ? iFab : meubles.indexOf('const elInventaire'), meubles.indexOf('const elInventaire') + 3000);
     dit(/<InventaireStock /.test(el) && /articles: aa\.articles/.test(el) && /jugeable,/.test(el) && /su: aa\.su/.test(el) && /manque: aa\.manque/.test(el), 'I7 l’attendu de l’inventaire est celui du Stock (aa.articles, aa.manque, jugeable) — jamais une copie', el.slice(0, 300));
-    dit(/vendus: venduSig && Array\.isArray\(venduSig\.nums\) \? vendus : null/.test(el), 'I7 ventes jamais publiées (vrm_stock_vendus absent) ⇒ `null`, pas su');
+    // (27 déc.) la preuve lue par le Stock lui-même (`ev.su`) compte autant que la publication ; ni l'une ni l'autre ⇒ `null`.
+    dit(/vendus: vendusSus \? vendus : null/.test(el) && /const vendusSus = ev\.su \|\| !!\(venduSig && Array\.isArray\(venduSig\.nums\)\);/.test(meubles), 'I7 ventes ni lues ni publiées ⇒ `null`, pas su');
     dit(/lire=\{lireLigneInventaire\}/.test(el) && /ecrire=\{ecrireLigneInventaire\}/.test(el), 'I7 l’écran lit et écrit SA ligne par les fonctions de l’app');
     const io = app.slice(app.indexOf('const lireLigneInventaire'), app.indexOf('function useInventaireEnCours('));
     dit(/id=eq\.\$\{LIGNE_INVENTAIRE\}/.test(io) && /data->>rev=eq\.\$\{rev\}/.test(io) && /data->>rev=is\.null/.test(io) && /'conflit'/.test(io), 'I7 `vrm_inventaire` écrite en comparer-et-échanger sur data.rev', io.slice(0, 200));

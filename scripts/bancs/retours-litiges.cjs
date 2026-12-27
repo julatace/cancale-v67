@@ -136,6 +136,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
       const { pg } = P;
       await essaie('Achats → Retours', async () => {
         await pg.goto(`http://localhost:${PORT}/?tab=achats`, { waitUntil: 'domcontentloaded' });
+        await require('./_onglet-retours.cjs').ouvrirRetours(pg);
         await pg.waitForSelector('[data-retour-achat]', { timeout: 25000 }).catch(() => {});
         await pg.waitForTimeout(1500);
         // (25 nov., achats-retours-design) Un retour remboursé est une rangée REPLIÉE : son toucher la déplie (frise, n°, gestes).

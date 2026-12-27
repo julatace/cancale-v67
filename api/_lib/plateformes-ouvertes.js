@@ -53,6 +53,21 @@ export { PLATEFORMES_TOUTES_PO, PLATEFORMES_POUR_TOUS, plateformePO, plateformes
 export const VARIANTE_EBAY_OUVERT = '@ebayOuvert';
 export const ebayOuvertATous = () => PLATEFORMES_POUR_TOUS.includes('ebay');
 
+// ── CE QUI EST PROPOSÉ POUR METTRE EN VENTE (27 déc., Julien, deux captures de SON iPhone, compte propriétaire : « Ne doit pas avoir
+// Leboncoin et Vestiaire Collective de proposé ») ──
+// Partout où VRM PROPOSE de publier un article, seuls les sites de PLATEFORMES_POUR_TOUS sont offerts — au propriétaire AUSSI. Ce qu'il
+// a déjà sur un autre site (annonces, ventes, colis, compta, retrait, une publication lancée) reste visible et utilisable : c'est
+// `plateformesOuvertes`, une autre notion. Rouvrir un site = l'ajouter à PLATEFORMES_POUR_TOUS, rien d'autre.
+export const sitesProposes = () => PLATEFORMES_TOUTES_PO.filter((p) => PLATEFORMES_POUR_TOUS.includes(p));
+export const sitesPasProposes = () => PLATEFORMES_TOUTES_PO.filter((p) => !PLATEFORMES_POUR_TOUS.includes(p));
+export const estPropose = (site) => { const p = plateformePO(site); return !!p && PLATEFORMES_POUR_TOUS.includes(p); };
+// Une liste d'écran réduite aux sites proposés ; `garde(site)` : un site fermé où il y a DÉJÀ quelque chose (dit, jamais offert).
+export const parmiProposes = (sites, garde = () => false) => (sites || []).filter((s) => estPropose(s) || garde(s) === true);
+// Un seul site en plus de Vinted ⇒ son nom (« Vendre sur eBay » au lieu de « partout ») ; aucun ou plusieurs ⇒ ''.
+export const seulAutreSite = () => { const l = sitesProposes().filter((p) => p !== 'vinted'); return l.length === 1 ? NOMS_PO[l[0]] : ''; };
+// Les textes : la forme `<clé>@unSite` (son nom : `{seul}`) quand il n'y en a qu'un (src/i18n/index.js `t`).
+export const VARIANTE_UN_SITE = '@unSite';
+
 // ── SERVEUR SEUL : QUI EST LE PROPRIÉTAIRE DE L'INSTALLATION ? ─────────────────────────────────────────────────────
 // Deux preuves, chacune suffit (aucune ne vient du navigateur) :
 //   1. `vrm_acces` lu AU NOM du vendeur (son jeton) : la base compare `auth.uid()` à `vrm_reglages.proprietaire`

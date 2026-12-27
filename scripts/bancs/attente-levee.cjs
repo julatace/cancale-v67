@@ -57,6 +57,8 @@ async function main() {
       base.rows = base.rows.filter((r) => r.id !== 'vrm_colis_retirer');
       const { ctx, pg, J } = await B.ouvrir(nav, vue, base);
       try {
+        // (27 déc.) La vraie forme de la réponse porte l'offre (`plan`) : sans elle, Argent ne se montait pas et le banc jugeait une page VIDE.
+        if (!process.env.OFFRE_PAS_LUE) await pg.route('**/api/compte?mode=abonnement**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"acces":true,"statut":"active","configure":true,"plan":"illimite","droits":{"calculs":true}}' }));
         const lectures = [];
         pg.on('requestfinished', (q) => { if (/\/rest\/v1\//.test(q.url()) && q.method() === 'GET') lectures.push(Date.now()); });
         await pg.addInitScript(NOTER_LEVEE);

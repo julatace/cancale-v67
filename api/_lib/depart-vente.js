@@ -200,6 +200,11 @@ export function phraseRaison(r) {
   return '';
 }
 
+// (27 déc.) La même preuve, en court, pour une rangée qui montre DÉJÀ le transporteur (son logo et son nom) : « Déposé le 24 déc. ».
+export function phraseCourte(r) {
+  return r && r.type === 'email' && r.depot && r.at != null ? `Déposé le ${jourCourtParis(r.at)}` : ((r && r.phrase) || phraseRaison(r));
+}
+
 // ── LA RAISON D'UNE VENTE ───────────────────────────────────────────────────
 // `tx` : son n° de transaction ; `bord` : SON bordereau (ou null) ; `ctx` :
 //   shipDone {tx → horodatage}, bordsShipped {clé → 1}, panelBordsDone {clé → …},

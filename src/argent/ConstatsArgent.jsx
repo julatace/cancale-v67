@@ -15,7 +15,7 @@ import { etatOffreVinted } from '../offresVinted.js';
 import { articlesVendus } from '../statsVendeur.js';
 import { lirePubStatsAchats, CLE_STATS_ACHATS, EVT_STATS_ACHATS } from '../achats/statsAchats.js';
 import { CLE_PRIX_LUS } from '../historiquePrix.js';
-import { constatsDecisions, fixesDuMois, cleMois, CLE_BUDGET_ACHAT, CLE_STOCK_CONSTATS, CLE_ATTENTE_VENTE, offresRefuseesDe, lireBudget, budgetSaisi, SEUIL_LENT, FENETRE_BAISSE, MIN_CAS } from './constatsDecisions.js';
+import { constatsDecisions, instantsVendus, fixesDuMois, cleMois, CLE_BUDGET_ACHAT, CLE_STOCK_CONSTATS, CLE_ATTENTE_VENTE, offresRefuseesDe, lireBudget, budgetSaisi, SEUIL_LENT, FENETRE_BAISSE, MIN_CAS } from './constatsDecisions.js';
 import { compteDeCle } from './analyses.js';
 import { Carte, Chiffre, Barres, Duo, SousTitre } from './AnalysesArgent.jsx';
 
@@ -115,10 +115,10 @@ function CarteFlux({ C }) {
   return (
     <Carte id="cd-flux" question={tr('argcd.flux.q')}
       chiffre={<Chiffre valeur={cour && cour.solde != null ? signe(cour.solde) : ''} pasSu={!cour || cour.solde == null} attrs={{ 'data-argcd-flux': cour && cour.solde != null ? String(cour.solde) : '' }}/>}
-      ligne={cour && cour.solde != null ? tr('argcd.flux.ligne', { e: cour.entrees, s: cour.sorties }) : tr('argcd.flux.pasSu')}
+      ligne={cour && cour.solde != null ? tr('argcd.flux.ligne', { e: cour.entrees, s: cour.sorties }) : tr(cour && cour.entrees != null ? 'argcd.pasSu' : 'argcd.flux.pasSu')}
       pourquoi={<p>{tr('argcd.flux.pourquoi')}</p>}>
       <Liste id="flux" lignes={F ? F.slice().reverse().map((m) => ({ cle: m.cle, t: nomMois(m.cle),
-        v: tr('argcd.flux.rangee', { e: m.entrees == null ? '—' : nombre(m.entrees), s: nombre(m.sorties), solde: signe(m.solde) })
+        v: tr('argcd.flux.rangee', { e: m.entrees == null ? '—' : nombre(m.entrees), s: m.sorties == null ? '—' : nombre(m.sorties), solde: signe(m.solde) })
           // (24 déc.) un mois sans entrée ni sortie ne redit pas « 0,00 € » (banc compta-claire U) : la rangée du nombre le dit déjà
           + (m.sorties === 0 && (m.entreesEur == null || m.entreesEur === 0) ? '' : ' · ' + tr('argcd.flux.eur', { e: m.entreesEur == null ? '—' : (m.entreesSans ? tr('argcd.auMoins', { v: eur(m.entreesEur) }) : eur(m.entreesEur)), s: m.sortiesEur == null ? '—' : (m.sortiesSans ? tr('argcd.auMoins', { v: eur(m.sortiesEur) }) : eur(m.sortiesEur)) })) })) : []}/>
     </Carte>
@@ -149,7 +149,7 @@ function CartePointMort({ C }) {
   return (
     <Carte id="cd-point-mort" question={tr('argcd.pm.q')}
       chiffre={<Chiffre valeur={P && P.besoin != null ? nombre(P.besoin) : ''} unite={P && P.besoin != null ? tr('argcd.pm.unite') : ''} pasSu={!P || P.besoin == null} attrs={{ 'data-argcd-besoin': P && P.besoin != null ? String(P.besoin) : '' }}/>}
-      ligne={!P ? tr('argcd.pasSu') : P.besoin != null ? tr('argcd.pm.ligne', { n: P.faites, f: eur(P.fixes) }) : tr('argcd.pm.raison.' + P.raison, { min: MIN_CAS })}
+      ligne={!P ? tr('argcd.pasSu') : P.besoin != null ? tr('argcd.pm.ligne', { n: P.faites == null ? '—' : P.faites, f: eur(P.fixes) }) : tr('argcd.pm.raison.' + P.raison, { min: MIN_CAS })}
       pourquoi={<p>{tr('argcd.pm.pourquoi', { k: P ? P.k : 0, b: P && P.parVente != null ? eur(P.parVente) : '—' })}</p>}/>
   );
 }
@@ -295,7 +295,7 @@ function lire(owner) {
   };
 }
 
-export default function ConstatsArgent({ lignes, stockPub }) {
+export default function ConstatsArgent({ lignes, stockPub, vendu, venduNonComptees = null }) {
   const owner = (AUTH.user && AUTH.user.id) || '';
   const [src, setSrc] = React.useState(() => lire(owner));
   React.useEffect(() => {
@@ -309,7 +309,8 @@ export default function ConstatsArgent({ lignes, stockPub }) {
   React.useEffect(() => { let vivant = true; lireOffresRefusees().then((v) => { if (vivant) setRefus(v); }); return () => { vivant = false; }; }, []);
   // Le stock : `vrm_stats_stock` (âge) et `vrm_stock_constats` (modèle, compte, temps mort, mis de côté), deux publications d'Annonces.
   const stock = React.useMemo(() => { const sc = src.stockConstats && typeof src.stockConstats === 'object' ? src.stockConstats : null; return stockPub || sc ? { ...(stockPub || {}), ...(sc || {}) } : null; }, [stockPub, src.stockConstats]);
-  const C = React.useMemo(() => constatsDecisions({ arts, ...src, stockPub: stock, offresRefusees: refus === undefined ? null : refus }), [arts, stock, src, refus]);
+  const vendus = React.useMemo(() => instantsVendus(vendu, venduNonComptees), [vendu, venduNonComptees]);   // (27 déc.) LA règle de « Vendu »
+  const C = React.useMemo(() => constatsDecisions({ arts, vendus, ...src, stockPub: stock, offresRefusees: refus === undefined ? null : refus }), [arts, vendus, stock, src, refus]);
   const poserBudget = (v) => { save(CLE_BUDGET_ACHAT, v == null ? null : { eur: v, at: Date.now() }); setSrc(lire(owner)); };
   if (C.etat !== 'lu') return null;
   return (

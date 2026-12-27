@@ -88,6 +88,7 @@ export default {
   "cj.23": "Réponses rapides : enregistre tes phrases, envoie-les d’un toucher.",
   "cj.24": "En fin d’année, « Clôturer l’année » te guide étape par étape.",
   "cj.25": "Depuis Annonces, publie aussi une annonce sur Leboncoin, Vestiaire ou eBay.",
+  "cj.25@unSite": "Depuis Annonces, publie aussi une annonce sur {seul}.",
   "cj.26": "Active la double vérification : ton compte VRM reste à toi seul.",
   "cj.27": "Le logo du transporteur est sur chaque vente : tu sais où déposer le colis.",
   "cj.28": "« Modifier ma journée » : garde en haut les cartes qui te servent.",

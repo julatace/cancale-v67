@@ -1070,8 +1070,11 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
     // (« Solde lu chez Vinted », ou « lu il y a 3 j » quand la plus vieille lecture date). La case voisine garde sa ligne vide : même
     // hauteur, rien ne bouge. Une couverture partielle (« 1 compte sur 2 ») passe avant.
     const dispoZero = !!pm && pm.dispo != null && Number(pm.dispo) === 0;
-    const sousZero = dispoZero ? (Number.isFinite(pm.jours) && pm.jours >= 1 ? tr('v4.pm.zeroIlYa', { n: pm.jours }) : tr('v4.pm.zeroLu')) : undefined;
-    const sousAttente = sousPm !== undefined ? sousPm : sousZero !== undefined ? '' : undefined;
+    // (27 déc., Julien « tu vois des choses à améliorer ? » « je te laisse tout appliquer ») Un solde lu il y a une semaine ou plus n'est plus
+    // un fait : un « 0 € » vieux de 38 jours s'écrit « — », et l'âge de la lecture se dit sous LES DEUX montants (même mise en page).
+    const pmVieux = !!pm && Number.isFinite(pm.jours) && pm.jours >= 7;
+    const sousZero = pmVieux ? tr('v4.pm.zeroIlYa', { n: pm.jours }) : dispoZero ? (Number.isFinite(pm.jours) && pm.jours >= 1 ? tr('v4.pm.zeroIlYa', { n: pm.jours }) : tr('v4.pm.zeroLu')) : undefined;
+    const sousAttente = sousPm !== undefined ? sousPm : pmVieux ? sousZero : sousZero !== undefined ? '' : undefined;
     const sousDispo = sousPm !== undefined ? sousPm : sousZero;
     // (13 déc., chiffres incohérents n° 15) Ces deux cases sont le PORTE-MONNAIE lu chez Vinted : « En attente » et « Disponible », les
     // noms du porte-monnaie d'Argent (sur Argent, « En attente » nommait AUSSI l'argent à venir des ventes en cours : renommé là-bas
@@ -1117,7 +1120,9 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
             attrs={{ 'data-v2-bloc': 'chiffres', 'data-v2-chiffres': chiffres ? chiffres.etat || 'encours' : 'encours', 'data-v2-periode': 'semaine', 'data-v4-vendu': V ? cents(V.valeur) : '', 'data-v4-ventes': nbV == null ? '' : String(nbV), 'data-v4-ecart': S && S.ecart != null ? String(S.ecart) : '', 'data-v4-manque': manqueV || undefined }}/>
           {/* (17 déc., lot-annule) « Peut-être faux » sous le vendu de la semaine : le chiffre ne change pas, la ligne le dit. */}
           <AvertAnnulation debut={debutSemaineLocale()} lieu="journee"/>
-          {manqueV && nomsManque(V.manque).length ? <Pourquoi attrs={{ 'data-v4-manque-pourquoi': nomsManque(V.manque).length }}><span className="vrm-sensible">{tr('v4.manque.pourquoi', { noms: nomsManque(V.manque).join(', ') })}</span></Pourquoi> : null}
+          {/* (27 déc., « tu dois être fixe ») sa place est tenue pendant la lecture quand elle était là la dernière fois : arrivée après, elle
+              poussait la courbe, le geste et les cases de 42 px. */}
+          <PlaceGardee cle="journee-manque" pret={nbV != null} rayon={8}>{manqueV && nomsManque(V.manque).length ? <Pourquoi attrs={{ 'data-v4-manque-pourquoi': nomsManque(V.manque).length }}><span className="vrm-sensible">{tr('v4.manque.pourquoi', { noms: nomsManque(V.manque).join(', ') })}</span></Pourquoi> : null}</PlaceGardee>
           {/* (17 déc., etats-erreur #2176) Base injoignable et rien de lu : pas de graphique vide (un grand trou noir sous « — »). */}
           {baseKOJ && !lu ? null : <CourbeSept jours={joursC} libelle={tr('v4.courbe.semaine')} valeurDefaut semaine/>}
           <LigneAEnvoyer pub={pubEnvoyer}/>
@@ -1138,9 +1143,9 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
           <Groupe className="n-v4-creer"><Rangee icone={<Icon name="camera" size={22}/>} titre={tr('v2.creerAnnonce')} fin="chevron" onClick={() => ouvrirPreparerPhotos()} attrs={{ 'data-na-creer': 'aujourdhui' }}/></Groupe>
           </div>
           <div className="n-v4-j-droite">
-          {sansPm ? null : <DuoCases attrs={{ 'data-v2-bloc': pm || pret ? 'portemonnaie' : undefined, 'data-v2-bloc-attente': !pm && !pret ? 'portemonnaie' : undefined, 'data-pm-attente': pm && pm.attente != null ? cents(pm.attente) : '', 'data-pm-dispo': pm && pm.dispo != null ? cents(pm.dispo) : '' }} cases={[
+          {sansPm ? null : <DuoCases attrs={{ 'data-v2-bloc': pm || pret ? 'portemonnaie' : undefined, 'data-v2-bloc-attente': !pm && !pret ? 'portemonnaie' : undefined, 'data-pm-attente': pm && pm.attente != null ? cents(pm.attente) : '', 'data-pm-dispo': pm && pm.dispo != null && !(pmVieux && dispoZero) ? cents(pm.dispo) : '' }} cases={[
             { cle: 'attente', valeur: valPm(pm ? pm.attente : null), libelle: libPm('pm.attente'), sous: sousAttente, onClick: versPorteMonnaie || undefined, attrs: { 'data-pm-case': 'attente', 'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': versPorteMonnaie ? 'compta-porte-monnaie' : undefined } },
-            { cle: 'dispo', valeur: valPm(pm ? pm.dispo : null), libelle: libPm('pm.dispo'), sous: sousDispo, onClick: versPorteMonnaie || undefined, attrs: { 'data-pm-case': 'dispo', 'data-pm-zero': dispoZero ? '1' : undefined, 'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': versPorteMonnaie ? 'compta-porte-monnaie' : undefined } },
+            { cle: 'dispo', valeur: valPm(pm && !(pmVieux && dispoZero) ? pm.dispo : null), libelle: libPm('pm.dispo'), sous: sousDispo, onClick: versPorteMonnaie || undefined, attrs: { 'data-pm-case': 'dispo', 'data-pm-zero': dispoZero ? (pmVieux ? 'vieux' : '1') : undefined, 'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': versPorteMonnaie ? 'compta-porte-monnaie' : undefined } },
           ]}/>}
           {baseKOJ && !v4.length ? null : <><Lab>{tr('v2.dv.titre')}</Lab>
           <PhotosQuatre attente={ventesAttente} pied={v4.map((l) => l.prix || '')} attrs={{ 'data-v2-bloc': 'ventes', 'data-v2-dernieres': String(v4.length), 'data-v3-photos': '', 'aria-label': tr('v2.dv.titre') }}>

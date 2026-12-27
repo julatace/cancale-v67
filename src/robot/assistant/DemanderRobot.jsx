@@ -21,6 +21,7 @@ import { montant } from '../../format.js';
 import { LiveStatsCarte, REGLES_CARTE, useSourcesCarte, load } from '../../App.jsx';
 import { valeurChiffre, raisonCourte, sansCompteSur } from '../../design/carteChiffres.js';
 import { fichesPour, emmener } from '../../aideFiches.js';
+import { sitesPasProposes } from '../../sitesProposes.js';   // (27 déc., Julien) seuls les sites proposés
 import { AIDE_ECRANS } from '../../aideEcrans.js';
 import { reponsesQuestion } from '../../uneQuestion.js';
 import { etatModele, ouvrirSession, demanderJSON, fermerSession } from '../../iaNavigateur.js';
@@ -131,7 +132,7 @@ export default function DemanderRobot({ ouverte, onFermer, vend = null }) {
   const [moteur, setMoteur] = React.useState('regles');
   const journal = useJournal();
   const { conseil, memoire } = useConseilJour();
-  const fiches = React.useMemo(() => fichesPour({ vend, mode: 'complet' }), [vend]);
+  const fiches = React.useMemo(() => fichesPour({ vend, mode: 'complet', fermes: sitesPasProposes() }), [vend]);
   React.useEffect(() => {
     if (!ouverte) return undefined;
     let mort = false;

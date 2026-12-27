@@ -9,7 +9,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { lireMeilleures, classer, CLE_MEILLEURES, EVT_MEILLEURES, euros, jours, texteCouvertureSource, texteBenefice,
-  texteInvesti, texteMarge, texteDelai, texteAttente, texteHorsSources } from './meilleuresSources.js';
+  texteInvesti, texteMarge, texteDelai, texteAttente, toutRelieDe, texteHorsSources } from './meilleuresSources.js';
 import './styles-annonces-outils.css';
 import './styles-sources-achats.css';
 import './styles-meilleures-sources.css';
@@ -104,7 +104,7 @@ export default function MeilleuresSources({ owner = '', Retour = null, ici = 'ar
   const r = useMeilleures(owner);
   const [par, setPar] = useState('benefice');
   const [ouverte, setOuverte] = useState('');
-  const maintenant = Date.now();
+  const maintenant = Date.now(), toutRelie = toutRelieDe(r);
   const sources = useMemo(() => (r ? classer(r.sources, par) : []), [r, par]);
   // (20 nov., lot argent-natif) AU STYLE NATIF §2 bis — Julien : « “Tes meilleures sources” énorme ». Une carte à filet
   // (« TES MEILLEURES SOURCES » en petites capitales), « Bénéfice · Vitesse » en segmenté, une RANGÉE par source (le nom,
@@ -130,7 +130,7 @@ export default function MeilleuresSources({ owner = '', Retour = null, ici = 'ar
             options={[{ cle: 'benefice', libelle: tr('achats.ms.benefice'), attrs: { 'data-ms-classer': 'benefice' } }, { cle: 'vitesse', libelle: tr('achats.ms.vitesse'), attrs: { 'data-ms-classer': 'vitesse' } }]}/></div>
         ) : null}
         {sources.map((x, i) => (
-          <Rangee key={x.cle} titre={<>{x.libelle}{x.genre ? <span className="n-arg-gris"> · {x.genre}</span> : null}<span className="vrm-sr-seul"> · {texteAttente(x)} — {tr('dv17.ms.ouvrirAchats')}</span></>}
+          <Rangee key={x.cle} titre={<>{x.libelle}{x.genre ? <span className="n-arg-gris"> · {x.genre}</span> : null}<span className="vrm-sr-seul"> · {texteAttente(x, { toutRelie })} — {tr('dv17.ms.ouvrirAchats')}</span></>}
             sousTitre={sous(x)} sousLignes={2} valeur={<span className="vrm-ms-chiffre">{par === 'vitesse' ? texteDelai(x) : texteBenefice(x)}</span>} valeurForte fin="chevron" onClick={() => setOuverte(x.cle)}
             attrs={{ 'data-ms-source': x.cle, 'data-ms-rang': i + 1, 'data-ms-tete': premier === x ? '1' : undefined, 'data-ms-benefice': x.benefice == null ? '' : String(x.benefice),
               'data-ms-delai': x.delaiMoyen == null ? '' : String(x.delaiMoyen), 'data-ms-articles': x.articles, 'data-ms-revendus': x.revendus, 'data-ms-sans-prix': x.sansPrix, 'data-ms-pas-revendus': x.pasRevendus }}/>
@@ -144,7 +144,7 @@ export default function MeilleuresSources({ owner = '', Retour = null, ici = 'ar
     <Carte titre={titre} className="vrm-ms-carte n-arg-ms"
       action={r && r.sources.length ? <AideArgent titre={tr('compta.commentCalcule')} attrs={{ 'data-ms-calcul': '' }}>
         <ul>
-          {sources.map((x) => <li key={x.cle}><b>{x.libelle}</b> · {texteAttente(x)}</li>)}
+          {sources.map((x) => <li key={x.cle}><b>{x.libelle}</b> · {texteAttente(x, { toutRelie })}</li>)}
           {hors.map((t, i) => <li key={'h' + i}>{t}</li>)}
           <li>{tr('dv17.ms.aide')}</li>
         </ul>

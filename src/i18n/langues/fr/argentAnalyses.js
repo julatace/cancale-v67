@@ -133,7 +133,7 @@ export default {
   "argcd.flux.pasSu": "Achats pas encore lus",
   "argcd.flux.rangee": "+{e} −{s} = {solde}",
   "argcd.flux.eur": "{e} achetés · {s} sortis",
-  "argcd.flux.pourquoi": "Entrées : achats du mois, à leur date d'achat. Sorties : ventes finalisées du mois. Valeurs au prix d'achat connu. Un achat en lot compte pour un.",
+  "argcd.flux.pourquoi": "Entrées : achats du mois, à leur date d'achat. Sorties : ventes du mois, à leur date de vente. Valeurs au prix d'achat connu. Un achat en lot compte pour un.",
   "argcd.budget.q": "Mon budget d'achat du mois ?",
   "argcd.budget.aucun": "Aucun budget posé",
   "argcd.budget.pasSu": "Achats pas encore lus",

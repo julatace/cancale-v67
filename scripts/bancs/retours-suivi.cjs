@@ -188,6 +188,7 @@ const carte = (pg, cle) => pg.evaluate((k) => {
       });
       await essaie('Achats → la carte', async () => {
         await pg.goto(`http://localhost:${PORT}/?tab=achats`, { waitUntil: 'domcontentloaded' });
+        await require('./_onglet-retours.cjs').ouvrirRetours(pg);
         await pg.waitForSelector('[data-retours-achat] [data-retour-cle="r:990009601"][data-retour-fait]', { timeout: 30000 }).catch(() => {});
         await pg.waitForTimeout(1500);
         const a = await carte(pg, 'r:990009601'), z = await carte(pg, 'r:990009602');

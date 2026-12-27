@@ -15,7 +15,7 @@ export default {
   "renv.dApresEmail": "nombre leído en el correo de Vinted",
   "renv.depose": "Entregado",
   "renv.vinted": "En Vinted ↗",
-  "renv.sansPdf.pasRecu": "La etiqueta aún no ha llegado por correo: en Vinted, abre el pedido y descárgala.",
+  "renv.sansPdf.pasRecu": "La etiqueta aún no ha llegado: en Vinted, abre el pedido y elige dónde dejarlo. Vinted la envía por correo y VRM te la da para imprimir aquí.",
   "renv.sansPdf.geste": "Descargar de nuevo en Vinted ↗",
   "renv.sansPdf.pdfAbsent": "El PDF no se guardó: abre el correo del {date} en tu bandeja, o descárgalo de nuevo en Vinted.",
   "renv.sansPdf.contredit": "Este número es una de tus ventas: compruébalo en Vinted antes de imprimir.",
@@ -103,7 +103,7 @@ export default {
   // (24 déc., litiges-sites) le prochain geste d’un retour d’achat, ses faits, « Retours et litiges ›»
   "rt.p.imprimer": "Imprime la etiqueta y deposita el paquete",
   "rt.p.outil": "Abre la etiqueta en {o}",
-  "rt.p.telecharger": "Descarga la etiqueta en Vinted",
+  "rt.p.telecharger": "Elige dónde dejarlo, en Vinted",
   "rt.p.contredit": "Nada que imprimir: revisa en Vinted",
   "rt.p.depasse": "Plazo vencido: mira en Vinted",
   "rt.p.depose": "Espera el seguimiento del transportista",
@@ -114,7 +114,7 @@ export default {
   "rt.k.depot": "Dónde depositar",
   "rt.k.suivi": "Seguimiento",
   "rt.a.voirVinted": "Ver en Vinted",
-  "rt.a.telecharger": "Descargar en Vinted",
+  "rt.a.telecharger": "Obtener la etiqueta",
   "rt.voirRetours": "Devoluciones y disputas",
   "rt.pq.compteEmail": "La cuenta viene del correo de Vinted: la compra aún no está vinculada.",
 };

@@ -21,15 +21,16 @@ const RAISON_CLE = Object.freeze({
 const PAS_SU_CLE = Object.freeze({ annonces: 'eimp.pasSu.annonces', vinted: 'eimp.pasSu.vinted', ventes: 'eimp.pasSu.ventes', ebay: 'eimp.pasSu.ebay', brouillons: 'eimp.pasSu.brouillons' });
 
 // L'entrée, dans eBay → Annonces : une rangée entière qui se touche. Rien à importer ⇒ rien (aucun bouton mort).
-export function EntreeImportVinted({ analyse, onOuvrir, Icon }) {
+export function EntreeImportVinted({ analyse, onOuvrir, Icon, court = false }) {
   if (!analyse || analyse.etat !== 'lu' || !analyse.liste.length) return null;
   const n = analyse.liste.length;
   return (
-    <button type="button" className="eimp-entree" data-ebay-import-entree={n} onClick={onOuvrir}>
+    <button type="button" className={'eimp-entree' + (court ? ' is-court' : '')} data-ebay-import-entree={n} onClick={onOuvrir}
+      aria-label={court ? tr('eimp.entree') + ' · ' + tr('eimp.entree.n', { n }) : undefined}>
       <span className="eimp-entree-ic" aria-hidden="true">{Icon ? <Icon name="versBrouillon" size={20}/> : null}</span>
       <span className="eimp-entree-textes">
-        <span className="eimp-entree-titre">{tr('eimp.entree')}</span>
-        <span className="eimp-entree-detail">{tr('eimp.entree.n', { n: (n) })}</span>
+        <span className="eimp-entree-titre">{court ? <>{tr('etel.importer')} <span className="eimp-entree-court-n">{n}</span></> : tr('eimp.entree')}</span>
+        {court ? null : <span className="eimp-entree-detail">{tr('eimp.entree.n', { n: (n) })}</span>}
       </span>
       {Icon ? <span className="eimp-entree-chevron" aria-hidden="true"><Icon name="chevron" size={16}/></span> : null}
     </button>

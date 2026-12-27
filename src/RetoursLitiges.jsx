@@ -288,11 +288,12 @@ export function CarteRenvoyer({ c, onImprimer, onPreparer = null, onDepose = nul
   const rb = c.rembourse || {};
   const montantTxt = rb.etat === 'oui' ? (rb.montant != null ? monnaie(rb.montant) : tr('rt.f.rembourse')) : (Number.isFinite(Number(c.montantPaye)) && Number(c.montantPaye) > 0 ? monnaie(Number(c.montantPaye)) : '—');
   const depot = [nomTransp(String(c.transporteur || (c.faits && c.faits.carrier) || '').toLowerCase()) || c.transporteur || '', c.point || ''].filter(Boolean).join(' · ');
-  const faits = (
+  // (27 déc., Julien : « c'est pas beau du tout ») Une case sans valeur n'est plus dessinée (jamais trois « — » côte à côte).
+  const faits = montantTxt === '—' && !depot && !c.suivi ? null : (
     <dl className="vrm-rt-faits" data-retour-faits="">
-      <div data-retour-fait-cle="montant"><dt>{tr(rb.etat === 'oui' ? 'rt.k.montantRevenu' : 'rt.k.montant')}</dt><dd data-retour-fait-montant={montantTxt === '—' ? '' : montantTxt}>{montantTxt}</dd></div>
-      <div data-retour-fait-cle="depot"><dt>{tr('rt.k.depot')}</dt><dd>{depot || '—'}</dd></div>
-      <div data-retour-fait-cle="suivi"><dt>{tr('rt.k.suivi')}</dt><dd>{c.suivi ? <LigneSuiviRetour c={c}/> : '—'}</dd></div>
+      {montantTxt === '—' ? null : <div data-retour-fait-cle="montant"><dt>{tr(rb.etat === 'oui' ? 'rt.k.montantRevenu' : 'rt.k.montant')}</dt><dd data-retour-fait-montant={montantTxt === '—' ? '' : montantTxt}>{montantTxt}</dd></div>}
+      {depot ? <div data-retour-fait-cle="depot"><dt>{tr('rt.k.depot')}</dt><dd>{depot}</dd></div> : null}
+      {c.suivi ? <div data-retour-fait-cle="suivi"><dt>{tr('rt.k.suivi')}</dt><dd><LigneSuiviRetour c={c}/></dd></div> : null}
     </dl>);
   const suivre = lienSuiviRetour(c);
   const fini = c.etape === 'rembourse' && !compact;

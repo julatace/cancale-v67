@@ -10,7 +10,7 @@
 // formulation (§6.4) — en clair ET en sombre :
 //
 // B. LA BARRE (390 × 844 tactile, et 375 × 667, un iPhone SE) :
-//   B1. cinq entrées, chacune ≥ 44 px, aucun libellé coupé, le toucher au
+//   B1. Aujourd’hui · ses sites · Stock · Argent, chacune ≥ 44 px, aucun libellé coupé, le toucher au
 //       centre de chaque entrée tombe SUR elle, rien ne déborde de côté, la
 //       barre touche le bas de l'écran et porte la zone sûre (env()) ;
 //   B2. un nombre ne s'écrit qu'une fois dans la barre (§7) ;
@@ -332,7 +332,8 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         let { pg, errs } = await ouvrirPage(ctx, '?tab=journee');
         const m = await mesureBarre(pg);
         await capture(pg, `barre-${mode}-${sombre ? 'sombre' : 'clair'}`);
-        dit(!!m && m.entrees.length === 5, `B1 ${qui} : cinq entrées`, JSON.stringify(m && m.entrees.map((e) => e.id)));
+        // (27 déc., Julien : « Ne doit pas avoir leboncoin ») Leboncoin prouvé reste au Menu : ces entrées-là, dans cet ordre, rien d'autre.
+        dit(!!m && ['journee,vinted,garage,compta', 'journee,vinted,ebay,garage,compta'].includes(m.entrees.map((e) => e.id).join(',')), `B1 ${qui} : Aujourd’hui · ses sites (jamais Leboncoin) · Stock · Argent`, JSON.stringify(m && m.entrees.map((e) => e.id)));
         dit(!!m && m.entrees.every((e) => e.h >= 44 && e.w >= 44), `B1 ${qui} : chaque entrée ≥ 44 px`, JSON.stringify(m && m.entrees.map((e) => [e.w, e.h])));
         dit(!!m && m.entrees.every((e) => !e.coupe), `B1 ${qui} : aucun libellé coupé`, JSON.stringify(m && m.entrees.filter((e) => e.coupe).map((e) => e.id)));
         dit(!!m && m.entrees.every((e) => e.touche), `B1 ${qui} : le toucher au centre tombe sur l'entrée`, JSON.stringify(m && m.entrees.filter((e) => !e.touche).map((e) => e.id)));

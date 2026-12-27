@@ -41,7 +41,7 @@ export function NoteVentesVieilles({ lieu = '' }) {
   const { vieilles } = useAnnulationsPub();
   if (!Array.isArray(vieilles) || !vieilles.length) return null;
   const x = vieilles[0];
-  const ligne = tr('lan.vieilles.ligne', { nom: x.nom || 'Vinted', n: x.jours }) + (vieilles.length > 1 ? ' ' + tr('vpr.autres', { n: vieilles.length - 1 }) : '');
+  const ligne = vieilles.length > 1 ? tr('vpr.lignes', { n: vieilles.length }) : tr('lan.vieilles.ligne', { nom: x.nom || 'Vinted', n: x.jours });
   return <AlerteFeuille texte={ligne} titre={tr('lan.vieilles.titre')}
     attrs={{ 'data-lan-vieilles': String(vieilles.length), 'data-lan-vieilles-lieu': lieu || undefined, 'data-lan-vieilles-jours': String(x.jours) }}>
     {vieilles.map((y) => <p key={y.uid} data-lan-vieilles-compte={y.uid}>{tr('lan.vieilles.texte', { nom: y.nom || 'Vinted', date: jourCourt(y.lu), n: y.jours })}</p>)}

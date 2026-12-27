@@ -249,3 +249,18 @@ export function reunirParIdentite(liste, aVerifier, { codesDe = () => [], suiviD
   }
   return { liste: L.filter((_, i) => !retirerL.has(i)), aVerifier: V.filter((_, i) => !retirerV.has(i)), fusions };
 }
+
+// (27 déc., audit des colis) LE NOM ÉCRIT DANS UN AUTRE E-MAIL DU MÊME CODE. Le rappel Vinted Go (n°, code) ne nomme pas l'article ; l'e-mail
+// « <titre> a été livré dans un autre point relais », au MÊME code de retrait (une identité), le nomme. Un seul nom lu pour ce code, à moins de
+// 21 jours : la ligne le porte (`artTitle`, un libellé). Aucun achat n'est relié ici ; deux noms ⇒ aucun.
+export function nommerParCode(lignes, { codeDe, dateDe = (t) => Date.parse((t && (t.emailAt || t.receivedAt)) || ''), fenetreJ = 21 } = {}) {
+  const noms = new Map();
+  for (const t of lignes || []) { const c = t && t.artTitle ? codeDe(t) : ''; if (!c) continue; if (!noms.has(c)) noms.set(c, []); noms.get(c).push(t); }
+  if (!noms.size) return lignes;
+  return lignes.map((t) => {
+    if (!t || t.artTitle) return t;
+    const c = codeDe(t), d = dateDe(t); if (!c || !noms.has(c) || !Number.isFinite(d)) return t;
+    const l = [...new Set(noms.get(c).filter((x) => Math.abs(dateDe(x) - d) <= fenetreJ * 864e5).map((x) => String(x.artTitle).trim()))];
+    return l.length === 1 ? { ...t, artTitle: l[0] } : t;
+  });
+}

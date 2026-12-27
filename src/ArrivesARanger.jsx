@@ -27,8 +27,9 @@ export function useArrives() {
   return l;
 }
 
-export default function ArrivesARanger({ Icon = null, Photo = null }) {
-  const l = useArrives();
+// `vendus` (27 déc.) : les n° de transaction des achats dont l'article est PROUVÉ vendu (par identité) — jamais proposés à ranger.
+export default function ArrivesARanger({ Icon = null, Photo = null, vendus = null }) {
+  const l = useArrives().filter((p) => !(vendus && vendus.has(String(p.tx))));
   if (!l.length) return null;
   return (
     <Groupe titre={tr('arv.stock.titre', { n: nombre(l.length) })} attrs={{ 'data-arv-arrives': l.length }}>

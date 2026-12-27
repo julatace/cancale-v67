@@ -12,11 +12,11 @@
 //  Chaque achat est dans UN onglet ; la somme des onglets = P.total. Aucune règle d'état ici.
 //  ⚠️ PAS ENCORE BRANCHÉ à l'écran (src/natif/ecrans/AchatsV3.jsx garde ses quatre cases) : docs/passation/2026-12-19-achats-refonte.md.
 // ════════════════════════════════════════════════════════════════════════════
-export const ONGLETS_ACHATS = Object.freeze(['retirer', 'route', 'confirmer', 'termines', 'annules', 'retours']);
+export const ONGLETS_ACHATS = Object.freeze(['retirer', 'route', 'confirmer', 'termines', 'annules', 'retours', 'tous']);   // (27 déc., Julien) « tous » : une VUE de tout, hors du partage
 // (26 déc., Julien : « les achats retirés, je veux bien les voir aussi ») Au téléphone, « Retirés » est montré en plus, entre À confirmer et
 // Terminés. C'est une VUE sur les mêmes achats (preuve de retrait, src/achats/achatsRetires.js) : `n.retires` n'entre pas dans `total`.
-export const ONGLETS_TELEPHONE = Object.freeze(['retirer', 'route', 'retires', 'confirmer', 'termines', 'annules', 'retours']);
-export const CASE_DE_L_ONGLET = Object.freeze({ retirer: 'cours', route: 'cours', confirmer: 'finalises', termines: 'finalises', annules: 'annules', retours: 'retours' });
+export const ONGLETS_TELEPHONE = Object.freeze(['retirer', 'route', 'retires', 'confirmer', 'termines', 'annules', 'retours', 'tous']);
+export const CASE_DE_L_ONGLET = Object.freeze({ retirer: 'cours', route: 'cours', confirmer: 'finalises', termines: 'finalises', annules: 'annules', retours: 'retours', tous: 'cours' });
 
 export const attendValidation = (t) => !!(t && t.ligne && t.ligne.etape && t.ligne.etape.step === 4 && !t.ligne.etape.valide);
 export const auPointSansColis = (t) => !!(t && (t.cat === 'confirmer' || (t.cat === 'relier' && t.ligne && t.ligne.statut === 'retirer')));
@@ -44,13 +44,14 @@ export function partagerOnglets(P, maintenant = Date.now()) {
   const cours = p.cours || [], fin = p.finalises || [];
   // (26 déc.) Un achat que Vinted dit encore « au point » mais dont le retrait est PROUVÉ (SON toucher, le transporteur) n'attend plus au
   // point : il est retiré, pas encore validé — « À confirmer ».
-  const retireAuPoint = cours.filter((t) => auPointSansColis(t) && t.ligne && t.ligne.retrait);
+  // (27 déc.) + « à vérifier » dont le retrait est PROUVÉ : retiré, jamais remis « en route ».
+  const retireAuPoint = cours.filter((t) => t && t.ligne && t.ligne.retrait && (auPointSansColis(t) || !!(t.ligne.etape && t.ligne.etape.aVerifier)));
   // (26 déc., Julien : « on voit jamais les à retirer ») « Prêts, d'après Vinted » (`ligne.pretVinted`, src/colis/pretsVinted.js) : comptés
   // dans « À retirer » (sauf ceux qui sont peut-être déjà une carte au-dessus : `n.doubles`). Le reste (`auPoint`) est à vérifier.
   const attendAuPoint = cours.filter((t) => auPointSansColis(t) && !(t.ligne && t.ligne.retrait));
   const prets = attendAuPoint.filter((t) => t.ligne && t.ligne.pretVinted);
   const auPoint = [...attendAuPoint.filter((t) => !(t.ligne && t.ligne.pretVinted)), ...cours.filter(douteux)];
-  const route = cours.filter((t) => !auPointSansColis(t) && !douteux(t));
+  const route = cours.filter((t) => !auPointSansColis(t) && !douteux(t) && !retireAuPoint.includes(t));
   const probables = fin.filter((t) => finaliseProbable(t, maintenant));
   const confirmer = [...retireAuPoint, ...fin.filter((t) => attendValidation(t) && !finaliseProbable(t, maintenant))];
   const termines = fin.filter((t) => !attendValidation(t));
@@ -64,7 +65,8 @@ export function partagerOnglets(P, maintenant = Date.now()) {
     confirmer: confirmer.length, termines: termines.length, probables: probables.length, annules: (p.annules || []).length, retours: (p.retours || []).length };
   const retires = achatsRetires(p); n.retires = retires.length;   // une vue : hors du total
   return { colis, comptes, verif, prets, auPoint, route, confirmer, termines, probables, retires, annules: p.annules || [], retours: p.retours || [], n,
-    total: n.retirer + n.doubles + n.aVerifier + n.route + n.confirmer + n.termines + n.probables + n.annules + n.retours };
+    // (27 déc., audit : « Tous 2 543 » pour 2 539 achats) un `n.doubles` par carte sans achat relié est déjà là par ELLE : une fois.
+    total: n.retirer + n.doubles - Math.min(n.doubles, comptes.filter((c) => !c.tx).length) + n.aVerifier + n.route + n.confirmer + n.termines + n.probables + n.annules + n.retours };
 }
 // « Retours » seulement s'il en a (ou s'il est choisi : la vue ne se perd jamais).
 export const ongletsMontres = (n, choisi = '', cles = ONGLETS_ACHATS) => cles.filter((k) => k !== 'retours' || (n && n.retours > 0) || choisi === 'retours');

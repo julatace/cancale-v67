@@ -60,6 +60,7 @@ export default {
   "nc.mb.comptes": "Open Vinted logged in on these accounts.",
   "nc.mb.frais": "Open Sales: VRM reads the fees again.",
   "nc.mb.montant": "Open Sales: VRM recalculates.",
+  "nc.verif": { "one": "{n} price to check (Pro account)", "other": "{n} prices to check (Pro account)" },
   "nc.ecart": {
     "one": "of which {x} price gap not counted ({n} Vinted Pro sale counted at the item price)",
     "other": "of which {x} price gap not counted ({n} Vinted Pro sales counted at the item price)"

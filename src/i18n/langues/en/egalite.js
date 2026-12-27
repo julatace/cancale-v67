@@ -33,6 +33,8 @@ export default {
   "egalite.plus": "Show {n} more",
   "egalite.etat.libelle": "Which listings",
   "egalite.etat.enligne": "Live",
+  "egalite.etat.masquees": "Hidden",
+  "egalite.vide.masquees": "No hidden listing.",
   "egalite.etat.apublier": "To list",
   "egalite.etat.dorment": "Sleeping",
   "egalite.etat.vendues": "Sold",

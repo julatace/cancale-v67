@@ -28,7 +28,7 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '
   const { faireFond } = require('./_fond-vm.cjs');
   const UID = '111', T = Date.now(), PARTI = T - 3600000, V = PARTI;
   const TEXTE = 'Je suis absent jusqu’au 5 janvier, je te réponds dès mon retour.';
-  const msgA = (t) => ({ entity_type: 'message', entity: { user_id: 999, body: t } });
+  const msgA = (t, at = T - 60000) => ({ entity_type: 'message', created_at_ts: at == null ? null : Math.floor(at / 1000), entity: { user_id: 999, body: t } });
   const msgMoi = (t) => ({ entity_type: 'message', entity: { user_id: 111, body: t } });
   const sejourDe = (o = {}) => Object.assign({ du: '2026-12-22', au: '2099-01-05', message: TEXTE, texteAbsence: TEXTE, repondre: true, sites: { vinted: [UID], leboncoin: [], ebay: [], vestiaire: [] }, parti: { at: PARTI, avant: { vinted: { [UID]: false } }, lbc: {}, cmd: {} }, rentre: null }, o);
   const lignes = (convs, o = {}) => {
@@ -71,6 +71,14 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '
   m.Fd.lignes['harvest_' + UID + '_conv_83'] = { capturedAt: new Date(T).toISOString(), payload: { conversation: { id: 83, opposite_user: { id: 999, login: 'x' }, transaction: { id: 56, item_id: 7002 }, messages: [msgA('Dispo en 42 ?')] } } };
   await tick(m, 2);
   dit(m.gestes.length === 2 && m.gestes[1].conv === '83', 'B2 une nouvelle conversation pendant l’absence ⇒ une réponse', JSON.stringify(m.gestes));
+  // (27 déc., revue) Un fil lu pour la PREMIÈRE fois après la base, dont le dernier message date d'AVANT le départ : ce n'est pas « pendant l'absence ».
+  for (const [id, quand, nom] of [[86, PARTI - 5 * 864e5, 'écrit avant le départ'], [87, null, 'date pas sue']]) {
+    m.Fd.lignes['harvest_' + UID + '_inbox'].payload.conversations.push({ id });
+    m.Fd.lignes['harvest_' + UID + '_conv_' + id] = { capturedAt: new Date(T).toISOString(), payload: { conversation: { id, opposite_user: { id: 999, login: 'x' }, transaction: { id: 57, item_id: 7003 }, messages: [msgA('Dispo ?', quand)] } } };
+    await tick(m, 2); dit(m.gestes.length === 2, 'B2 fil découvert, ' + nom + ' ⇒ rien', JSON.stringify(m.gestes)); }
+  // La même conversation sous son AUTRE nom (n° ⇄ uuid) : jamais une deuxième réponse.
+  { const uu = '0b2c3d4e-5f60-4a1b-9c2d-3e4f5a6b7c8d'; Object.assign(conv(m, 83), { uuid: uu }); conv(m, 83).messages.push(msgA('Allô ?')); m.Fd.lignes['harvest_' + UID + '_inbox'].payload.conversations = [{ id: uu }];
+    await tick(m, 2); dit(m.gestes.length === 2, 'B2 la boîte la nomme par son uuid ⇒ toujours une seule réponse', JSON.stringify(m.gestes)); }
   // un envoi incertain n'est jamais renvoyé
   m = monter({ 84: { msgs: [msgA('a')] } }, { rep: { ok: false, incertain: true } });
   await tick(m); conv(m, 84).messages.push(msgA('b')); await tick(m, 3);

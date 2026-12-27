@@ -601,11 +601,11 @@ const cliquer = async (pg) => { await pg.mouse.click(1512 - 16 - 22, 900 - 16 - 
       const { ctx, pg } = await rendre(nav, e, { scheme, mobile });
       if (mobile) { await pg.tap('#vrm-badge'); await pg.waitForTimeout(400); } else await survoler(pg);
       const d = await pg.evaluate(() => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-dates-versement]'); return x ? { n: x.getAttribute('data-dates-versement'), t: x.innerText } : null; });
-      dit(!!d && d.n === '1751' && /1\s?751 restantes · environ 146 h avec Vinted ouvert sur ce compte/.test(d.t) && !/jour/.test(d.t), `${scheme} ${mobile ? 390 : 1512} : « 1 751 restantes · environ 146 h avec Vinted ouvert sur ce compte »`, JSON.stringify(d));
+// (27 déc., Julien : « tu peux l'enlever, c'est pas obligatoire »)
+      dit(d === null, `${scheme} ${mobile ? 390 : 1512} : la ligne « Dates de versement : N restantes · environ X h » n’est plus dessinée`, JSON.stringify(d));
       const r = await pg.evaluate(() => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-releve-sans-recette]'); return x ? x.innerText : null; });
       // 5.390 (15 nov.) : plus aucun geste demandé sur la carte (« ouvre Porte-monnaie → Historique » retiré).
       dit(r === null, `${scheme} ${mobile ? 390 : 1512} : aucune ligne « ouvre Porte-monnaie → Historique » (aucun geste demandé)`, String(r));
-      dit(!!d && /l'extension les récupère/.test(d.t), `${scheme} ${mobile ? 390 : 1512} : « Dates de versement : l’extension les récupère »`, JSON.stringify(d));
       await pg.screenshot({ path: path.join(SORTIE, `badge-dates-${mobile ? 390 : 1512}-${scheme}.png`) });
       await ctx.close();
     }

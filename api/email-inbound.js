@@ -1,5 +1,5 @@
 import './_lib/sans-bruit.js';
-import {etatColisDepuisTexte,conserverRetrait,retraitTenu,annonceArriveeFuture,changementDeRelais} from './_lib/etat-colis-email.js';
+import {etatColisDepuisTexte,conserverRetrait,retraitTenu,annonceArriveeFuture,changementDeRelais,attendAuNouveauPoint} from './_lib/etat-colis-email.js';
 import { urlQrPropre } from './_lib/qr-retrait.js';
 import { marqueCompteMail } from './_lib/compte-mail-vu.js';   // (14 déc., lot comptes-par-mails)
 import { accuseEmail, empreinteEmail, idReceptionDeLigne, ID_RECEPTION_RE } from "./_lib/accuse-email.js";
@@ -1081,7 +1081,8 @@ export const depsIaEmail = () => ({
 async function secoursIa(mail, connus = {}, recuLe = null) {
   const owner = proprietaireCourant();
   if (!owner || !mail) return null;
-  const r = await lireParIa({ owner, from: mail.from || '', subject: mail.subject || '', texte: texteUtile(mail), connus, recuLe }, depsIaEmail());
+  const { noterIa, entreeIa } = await import('./_lib/ia-journal.js');
+  const r = await lireParIa({ owner, from: mail.from || '', subject: mail.subject || '', texte: texteUtile(mail), connus, recuLe }, { ...depsIaEmail(), noterJournal: (e) => noterIa({ owner, entree: entreeIa(e), modifier: (id, o, modifier) => modifierLigneCas({ url: SUPABASE_URL, entetes: sbCle(SUPABASE_KEY), owner: o, id, modifier }) }) });
   const st = contexteVendeur.getStore();
   if (st) st.ia = { appele: !!r.appele, raison: r.raison || '' };
   const prop = propositionIa(r);
@@ -1807,6 +1808,8 @@ export function parseCarrierEmail(mail, carrier, recuLe = new Date().toISOString
   // indisponible, le colis part vers un autre) : EN ROUTE vers le NOUVEAU point, jamais
   // arrivé ni livré (api/_lib/etat-colis-email.js, `changementDeRelais`). Le lieu rangé est
   // le nouveau point LU sous « nouveau / suivant » — sinon aucun (jamais l'ancien).
+  // (27 déc., audit) « Changement de votre point Pickup » avec son code et une date limite à venir : le colis ATTEND au nouveau point.
+  if (suivi && status !== 'available' && status !== 'retour' && attendAuNouveauPoint({ sujet: mail.subject, code, limite, le: recuLe })) { status = 'available'; label = 'Arrivé au point de retrait'; }
   const relaisChange = status === 'transit' && changementDeRelais(mail.subject, txt);
   if (relaisChange) { label = 'Point relais changé'; lieu = nouveauPointDansTexte(txt); extraitLieu = null; }
 

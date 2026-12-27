@@ -300,7 +300,7 @@ export default {
   "ebs.nouvelleHeureRefuseeEntre": "Nuovo orario rifiutato: tra 15 minuti e 3 settimane in anticipo.",
   "ebs.numerotationIllisibleEnvoye": "La tua numerazione è illeggibile: nulla è stato inviato a eBay.",
   "ebs.offreChangeMontantsSont": "L’offerta è cambiata o i suoi importi non sono leggibili. Aggiornala.",
-  "ebs.offreChoisisCommePlateforme": "eBay non è nella tua offerta: scegli eBay come piattaforma, o passa a Vinted ed eBay (25 €). Nulla è partito.",
+  "ebs.offreChoisisCommePlateforme": "eBay non è nella tua offerta: scegli eBay come piattaforma, o passa a Vinted ed eBay (24,99 €). Nulla è partito.",
   "ebs.offreInvalide": "Offerta non valida.",
   "ebs.offrePrixInvalide": "Offerta o prezzo non validi.",
   "ebs.offresSontCoupeesCette": "Le offerte sono disattivate su questo annuncio: attivale prima.",

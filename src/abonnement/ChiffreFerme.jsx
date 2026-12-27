@@ -32,6 +32,20 @@ export function useCalculsEtat() {
   return e === 'oui' ? true : e === 'non' ? false : undefined;
 }
 
+// (27 déc.) L'offre PAS LUE (réponse absente ou illisible) : les écrans d'argent ne montrent ni leurs chiffres ni leur porte — la page restait
+// vide sans un mot. Passé 2,5 s, une phrase et « Réessayer » (la porte relit l'abonnement). Base injoignable : la coque le dit déjà, rien ici.
+export function OffrePasLue({ muet = false }) {
+  const [tard, setTard] = React.useState(false), [essai, setEssai] = React.useState(0);
+  React.useEffect(() => { setTard(false); const t = setTimeout(() => setTard(true), 2500); return () => clearTimeout(t); }, [essai]);
+  if (muet || !tard) return null;
+  return (
+    <div data-offre-pas-lue="" role="status" style={{ margin: 16, padding: 16, border: '1px solid var(--n-trait)', borderRadius: 10, background: 'var(--n-carte)', color: 'var(--n-encre)', display: 'grid', gap: 12, justifyItems: 'start', fontSize: 14, lineHeight: 1.45 }}>
+      <span>{tr('pl.offre.passu')}</span>
+      <button type="button" className="sb-touche" style={{ minHeight: 44 }} onClick={() => { setEssai((n) => n + 1); try { window.dispatchEvent(new Event('vrm-abonnement-relire')); } catch (_) {} }}>{tr('commun.reessayer')}</button>
+    </div>
+  );
+}
+
 export function ChiffreFerme({ type = 'eur', cible = OFFRE_CIBLE_CALCULS, etiquette = true, attrs = null, className = '', nomAcces = '', taille = 18, style = null }) {
   const nom = tr(cleNomOffre(cible));
   const dit = nomAcces ? nomAcces + ' · ' + tr('calculs.inclusCourt', { offre: nom }) : tr('calculs.inclus', { offre: nom });

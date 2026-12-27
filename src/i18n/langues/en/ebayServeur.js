@@ -300,7 +300,7 @@ export default {
   "ebs.nouvelleHeureRefuseeEntre": "New time refused: between 15 minutes and 3 weeks ahead.",
   "ebs.numerotationIllisibleEnvoye": "Your numbering is unreadable — nothing was sent to eBay.",
   "ebs.offreChangeMontantsSont": "The offer changed or its amounts aren’t readable. Refresh it.",
-  "ebs.offreChoisisCommePlateforme": "eBay isn’t in your plan: choose eBay as your platform, or switch to Vinted and eBay (€25). Nothing went out.",
+  "ebs.offreChoisisCommePlateforme": "eBay isn’t in your plan: choose eBay as your platform, or switch to Vinted and eBay (€24.99). Nothing went out.",
   "ebs.offreInvalide": "Invalid offer.",
   "ebs.offrePrixInvalide": "Invalid offer or price.",
   "ebs.offresSontCoupeesCette": "Offers are off on this listing: turn them on first.",

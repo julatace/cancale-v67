@@ -19,6 +19,7 @@ export default {
   "rhs.stock.prix": "Prezzo",
   "rhs.stock.modifier": "Modifica",
   "rhs.stock.ailleurs": "Pubblica altrove",
+  "rhs.stock.ailleurs@unSite": "Pubblica su {seul}",
   "rhs.stock.plein.deplacer": "Sposta {n}",
   "rhs.stock.plein.ranger": "Riponi {n}",
   "rhs.stock.plein.etiquettes": "Stampa {n} etichette",

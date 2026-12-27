@@ -21,6 +21,7 @@
 //   · LE PRIX reste le sien : au plus une FOURCHETTE « vu sur VRM » (`fourchetteVue`), tirée de SES articles VENDUS (prouvés
 //     par identité) de la même marque et du même modèle, au moins deux ; jamais posée seule.
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+import { direTemoin } from '../iaNavigateur.js';
 import { etatTolerant } from './etatTolerant.js';
 import { filtrerDefauts } from './defauts.js';
 import { tr } from '../i18n/index.js';
@@ -239,6 +240,7 @@ export async function ecrireDescriptionIA({ api, v, ctx = null, delaiMs = 20000,
     const nEx = ex.length ? await exemplesQuiTiennent(session, demande, ex.length) : 0;
     const schema = { type: 'object', properties: { description: { type: 'string', maxLength: DESCRIPTION_MAX }, motsCles: { type: 'array', items: { type: 'string', maxLength: 40 }, maxItems: MOTS_CLES_MAX } }, required: ['description'] };
     let sortie; try { sortie = await session.prompt(demande(nEx), { responseConstraint: schema, ...(ctl ? { signal: ctl.signal } : {}) }); } catch (_) { return null; }
+    if (!session.vrmTemoin) direTemoin(demande(nEx), sortie, { sorte: 'annonce' });   // (27 déc.) le journal de l'IA
     const t = String(sortie || ''); const a = t.indexOf('{'), b = t.lastIndexOf('}');
     let o = null; if (a >= 0 && b > a) { try { o = JSON.parse(t.slice(a, b + 1)); } catch (_) { o = null; } }
     const brut = o && typeof o.description === 'string' ? o.description.replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim() : '';

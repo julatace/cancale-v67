@@ -452,9 +452,15 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   // « À retirer » s'ouvre d'abord dès que quelque chose attend. Le choix vaut pour la visite (jamais gardé : il rouvrirait un onglet
   // vide pendant qu'un colis attend).
   const O = React.useMemo(() => partagerOnglets(P), [P]);
-  const [choixVisite, setChoixVisite] = React.useState(null);
+  const [choixFait, setChoixVisite] = React.useState(null);
   // Tant que les colis ne sont pas lus (`nCours` null), « À retirer » montre SON attente ; lus, la règle choisit (au plus un passage,
   // jamais un aller-retour : banc achats-trois-etats T2).
+  // (27 déc., « tu dois être fixe ») …celle que la règle a choisie la dernière fois sur cet appareil : un vendeur sans colis au point voyait
+  // « À retirer » s'allumer, puis « En route ». Un souvenir d'affichage : lus, les colis décident toujours.
+  const [ongletVu] = React.useState(() => { try { return localStorage.getItem('vrm_achats_onglet_vu') === 'route' ? 'route' : 'retirer'; } catch (_) { return 'retirer'; } });
+  const ongletRegle = nCours == null ? '' : ongletOuvert(null, O.n);
+  React.useEffect(() => { if (ongletRegle) { try { localStorage.setItem('vrm_achats_onglet_vu', ongletRegle); } catch (_) {} } }, [ongletRegle]);
+  const choixVisite = choixFait || (nCours == null && ongletVu === 'route' ? 'route' : null);
   const vue = choixVisite || (nCours == null ? 'retirer' : ongletOuvert(null, O.n));
   const [voir, setVoir] = React.useState(PAR_PAGE);
   // (17 déc., ci-vrai-design D1) « À vérifier » replié par défaut — sauf quand il n'y a RIEN de compté à retirer : un achat au point
@@ -465,7 +471,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   // ⚠️ (20 déc., Julien : « laisse en liste tout le temps, mais pas de photo ») À l'ordinateur, TOUJOURS le tableau (aucun choix).
   const enTableau = ordi;
   const choisir = (v) => { setChoixVisite(v); setVoir(PAR_PAGE); };
-  // (24 déc., litiges-sites) « Retours et litiges › » du bloc « À renvoyer » (src/RetoursLitiges.jsx) ouvre la case Retours, et la montre.
+  // (24 déc., litiges-sites) Un appel d'ailleurs (`vrm:achats-case`, la carte d'une notification) ouvre l'onglet Retours, et le montre.
   React.useEffect(() => {
     const f = (e) => { if (e && e.detail === 'retours') { choisir('retours'); try { requestAnimationFrame(() => { const el = document.querySelector('[data-av3]'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }); } catch (_) { /* rien */ } } };
     window.addEventListener('vrm:achats-case', f); return () => window.removeEventListener('vrm:achats-case', f);
@@ -566,8 +572,8 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   // Les nombres des onglets : ceux du partage (la somme = le total) ; « À retirer » et « En route » attendent la lecture des colis.
   const nRetoursLitiges = retoursLitiges && Number.isFinite(retoursLitiges.n) ? retoursLitiges.n : 0;
   const nRetoursCase = O.n.retours - (P.retours || []).filter(dejaLitige).length + nRetoursLitiges;
-  const casesN = { retirer: nCours == null ? null : O.n.retirer, route: nCours == null ? null : O.n.route, confirmer: O.n.confirmer, retires: O.n.retires, termines: O.n.termines + (O.n.probables || 0), annules: O.n.annules, retours: nRetoursCase };
-  const LIB = { retirer: tr('a3.o.retirer'), route: tr('a3.o.route'), confirmer: tr('a3.o.confirmer'), retires: tr('atel.o.retires'), termines: tr('a3.o.termines'), annules: tr('a3.annules'), retours: tr('a3.retoursCourt') };
+  const casesN = { retirer: nCours == null ? null : O.n.retirer, route: nCours == null ? null : O.n.route, confirmer: O.n.confirmer, retires: O.n.retires, termines: O.n.termines + (O.n.probables || 0), annules: O.n.annules, retours: nRetoursCase, tous: nCours == null ? null : O.total };
+  const LIB = { retirer: tr('a3.o.retirer'), route: tr('a3.o.route'), confirmer: tr('a3.o.confirmer'), retires: tr('atel.o.retires'), termines: tr('a3.o.termines'), annules: tr('a3.annules'), retours: tr('a3.retoursCourt'), tous: tr('fsc.toutesCourt') };
   const ONGLETS = ongletsMontres({ ...O.n, retours: nRetoursCase }, vue, ordi ? undefined : ONGLETS_TELEPHONE);
   const attrsCase = (cle) => ({ 'data-av-pastille': cle, 'data-v3-achats': cle, 'data-av-n': casesN[cle] == null ? '' : String(casesN[cle]) });
 
@@ -590,30 +596,15 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
       un: retirer ? l.map((c) => ({ cle: c.cle, nom: l.length > 1 ? (ligneDe(c) || {}).titre || codeLisible(c.code) || nomColis(c) : '', faire: () => retirer(c) })) : [],
       relier: l.filter((c) => !c.tx && c.x && c.x.suiviColis).map((c) => ({ cle: c.cle, suivi: String(c.x.suiviColis), candidats: Array.isArray(c.x.relier) && c.x.relier.length > 1 ? c.x.relier.map(String) : c.txLie ? [String(c.txLie)] : candidatsAuPoint(c, O.prets), nom: l.length > 1 ? codeLisible(c.code) || nomColis(c) : '', transporteur: (c.x.transp && c.x.transp.cle) || c.x.transporteur || '' })).filter((x) => x.candidats),
       rappel: suivi ? () => { try { window.dispatchEvent(new CustomEvent('vrm:rappel-feuille', { detail: { mode: 'creer', cible: { sorte: 'colis', suivi }, libelle: texteEntete(gp) } })); } catch (_) {} } : null }; };
+  // (27 déc., audit) UNE carte partout : à l'ordinateur aussi, celle que Julien a validée au téléphone (photo, code et QR à droite, anneau), en colonnes ; à la
+  // souris « Retiré » est un bouton (pas de glissement). « Codes » et l'itinéraire du point sont dans SON en-tête, comme au téléphone.
   const blocPoints = points.map(({ g: gp, l: lc, n, nom }) => { if (!lc.length) return null; const E = enteteGroupe(gp); const attrsEnt = { 'data-av-ent': '', 'data-av-ent-ville': E.e.ville, 'data-av-ent-commerce': E.e.commerce, 'data-av-ent-manque': E.e.manque || undefined }; return (
-    <div key={gp.cle} className={'av3-groupe' + (ordi ? '' : ' apt-point apt-point-retrait') + (gp.memeAdresse ? ' av3-groupe-meme' : '')} data-av-point={gp.cle} data-av-point-nom={nom} data-av-meme-adresse={gp.memeAdresse || undefined} data-av-sans-codes={lc.some((c) => c && c.compte) ? undefined : ''}>
-      {ordi ? <>
-        <div className="av3-point" {...attrsEnt}><span className="av3-point-logo" aria-hidden="true">{(gp.transporteurs || []).length === 1 && gp.transporteurs[0].transp ? <LogoTransporteur cle={gp.transporteurs[0].transp} taille={36}/> : <IconeV3 nom="epingle" taille={18}/>}</span><span className="av3-point-nom">{E.texte}</span>{gp.memeAdresse ? <span className="av3-point-meme">{tr('av3.memeAdresse')}</span> : null}{n ? <span className="av3-point-n" data-av-point-n={n}>{tr('av3.cr.arrives', { n })}</span> : null}
-          {/* (26 déc., refonte de l'ordinateur) les codes de CE point, en grand : le même comptoir que « Codes » et que la rangée. */}
-          {lc.some((c) => c && c.compte) ? <button type="button" className="sb-touche av3-point-codes" data-av-point-codes={gp.cle} aria-label={tr('av3.tete.codes') + ' · ' + nom} onClick={() => ouvrirGuichet(lc.find((c) => c && c.compte))}><IconeV3 nom="scan" taille={15}/><span>{tr('av3.tete.codes')}</span></button> : null}</div>
-        {sousPoint(gp, nomTransp) ? <p className="av3-point-sous" data-av-point-sous="">{sousPoint(gp, nomTransp)}</p> : null}
-      </> : null}
+    <div key={gp.cle} className={'av3-groupe apt-point apt-point-retrait' + (gp.memeAdresse ? ' av3-groupe-meme' : '')} data-av-point={gp.cle} data-av-point-nom={nom} data-av-meme-adresse={gp.memeAdresse || undefined} data-av-sans-codes={lc.some((c) => c && c.compte) ? undefined : ''}>
       {/* (26 déc.) Au téléphone : le point en tête d'un cadre, ses colis dedans — la même forme que les points d'arrivée d'« En route ». */}
-      <LieuDuPoint gp={gp} ordi={ordi} nomTransp={nomTransp} entete={ordi ? null : <b className="av3-ent" {...attrsEnt}>{[E.texte, gp.memeAdresse ? tr('av3.memeAdresse') : ''].filter(Boolean).join(' · ')}</b>} commerce={E.e.commerce} n={n} onCodes={!lc.some((c) => c && c.compte) ? null : () => ouvrirGuichet(lc.find((c) => c && c.compte))} gestes={gestesPoint(gp, lc)}/>
+      <LieuDuPoint gp={gp} nomTransp={nomTransp} entete={<b className="av3-ent" {...attrsEnt}>{[E.texte, gp.memeAdresse ? tr('av3.memeAdresse') : ''].filter(Boolean).join(' · ')}</b>} commerce={E.e.commerce} n={n} onCodes={!lc.some((c) => c && c.compte) ? null : () => ouvrirGuichet(lc.find((c) => c && c.compte))} gestes={gestesPoint(gp, lc)}/>
       {estAgenceChronopost(nom) ? <p className="av3-point-sous av3-point-agence" data-av-point-agence="">{tr('av3.tete.agence')}</p> : null}
-      {ordi ? (() => {
-        // Deux transporteurs dans le même magasin : deux groupes, chacun son logo et son nombre. Aucun colis n'est regroupé autrement.
-        const carte1 = (c) => <RangeeCode key={c.cle} c={c} l={ligneDe(c)} Photo={Photo} nomTransp={nomTransp} onOuvrir={() => ouvrirGuichet(c)} ordi retirer={retirer} prets={O.prets}/>;
-        const parT = (gp.transporteurs || []).map((t) => ({ t: t.transp, l: lc.filter((c) => t.colis.includes(c.x)) })).filter((t) => t.l.length);
-        const seuls = lc.filter((c) => !parT.some((t) => t.l.includes(c)));
-        return <div className="av3-cartes-hote" data-av3-liste="retirer">
-          {parT.map((t) => <React.Fragment key={t.t || '?'}>
-            {parT.length > 1 ? <div className="av3-cr-transp" data-av-sous-groupe={t.t || ''}>{t.t ? <LogoTransporteur cle={t.t} taille={24}/> : null}<b>{t.t ? nomTransp(t.t) || t.t : tr('retraits.p.pointRelais')}</b><span>{tr('av3.cr.arrives', { n: t.l.filter((c) => c.compte).length })}</span></div> : null}
-            <div className="av3-cartes" role="list">{t.l.map(carte1)}</div>
-          </React.Fragment>)}
-          {seuls.length ? <div className="av3-cartes" role="list">{seuls.map(carte1)}</div> : null}
-        </div>; })() : <PilePoint items={lc} attrs={{ 'data-av3-liste': 'retirer' }} limiteDe={(c) => (c.x && c.x.limite && c.x.limite.jour) || c.limite || ''}
-        rendre={(c, mode) => <RangeeCode key={c.cle} mode={mode} c={c} l={ligneDe(c)} Photo={Photo} nomTransp={nomTransp} onOuvrir={(e) => { try { noterDepart(e && e.currentTarget && e.currentTarget.closest('article')); } catch (_) {} ouvrirGuichet(c); }} retirer={retirer} entetes={entetesEmail} prets={O.prets} onFiche={ficheDe(c)}/>}/>}
+      {<PilePoint items={lc} attrs={{ 'data-av3-liste': 'retirer' }} limiteDe={(c) => (c.x && c.x.limite && c.x.limite.jour) || c.limite || ''}
+        rendre={(c, mode) => <RangeeCode key={c.cle} mode={ordi ? { ...mode, bouton: !mode.dessous } : mode} c={c} l={ligneDe(c)} Photo={Photo} nomTransp={nomTransp} onOuvrir={(e) => { try { noterDepart(e && e.currentTarget && e.currentTarget.closest('article')); } catch (_) {} ouvrirGuichet(c); }} retirer={retirer} entetes={entetesEmail} prets={O.prets} onFiche={ficheDe(c)}/>}/>}
     </div>
   ); });
   const ligneVerif = verif.length ? <LigneAlerte icone={<IconeV3 nom="colis"/>} texte={tr('av.aVerifier', { n: verif.length })} lien={verifOuvert ? '' : 'voir'} className="av3-verif"
@@ -638,10 +629,11 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
     setTimeout(() => { if (!arrivee) { versPoint(cle); return; } try { const el = document.querySelector(`[data-av-arrivee="${String(cle).replace(/["\\]/g, '')}"]`); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) { /* rien */ } }, 40); };
   const carteGeo = pointsGeo.some((x) => x.p && (x.p.repere || x.p.geocode)) ? <React.Suspense fallback={<div className="apt-geo-place-gardee" aria-hidden="true"/>}><CarteRetraitsOrdi key={vue} trajet={vue === 'retirer'} actif={actifGeo} onReperes={setPlacesGeo} points={pointsGeo} onPoint={allerPoint}/></React.Suspense>
     : attente && !ordi ? <div className="apt-geo-place-gardee" aria-hidden="true"/> : null;
+  const grillePoints = (x) => (ordi ? <div className="av3-points-grille" data-av3-grille-points="">{x}</div> : x);
   const contenuRetirer = attente ? attenteBloc : (<>
-    {blocPoints}
+    {grillePoints(<>{blocPoints}
     {/* (26 déc., Julien : « dans les achats, on voit jamais les à retirer ») sous les vraies cartes, les achats que Vinted dit prêts. */}
-{prets.length ? <GroupesPrets liste={prets} Photo={Photo} plusieursComptes={plusieursComptes} titreDe={(t) => (t.titre ? titreTailleColle(t.titre, t.taille) : tr('av.sansTitre'))} avatarDe={(t) => <AvatarRangee t={t}/>} arriveDe={(ms) => texteArrive({ source: 'arrivee', ms })} onToucher={toucher} onRetire={g.onRetirePret || null}/> : null}
+{prets.length ? <GroupesPrets liste={prets} Photo={Photo} plusieursComptes={plusieursComptes} titreDe={(t) => (t.titre ? titreTailleColle(t.titre, t.taille) : tr('av.sansTitre'))} avatarDe={(t) => <AvatarRangee t={t}/>} arriveDe={(ms) => texteArrive({ source: 'arrivee', ms })} onToucher={toucher} onRetire={g.onRetirePret || null}/> : null}</>)}
     {/* (19 déc. nuit) les « à vérifier » : LEUR groupe, LEUR nombre (la puce et le héros ne comptent que les vrais colis) */}
     {O.n.aVerifier ? lab(tr('a3.o.aVerifierN', { n: nb(O.n.aVerifier) }), { 'data-av4-groupe': 'a-verifier', 'data-av-a-verifier-n': String(O.n.aVerifier) }) : null}
     {ligneVerif}
@@ -701,6 +693,20 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
     {plus(Math.max(retRenvoyer.length, retLitiges.length, retAutres.length))}
     {!P.n.retours && !nRetoursLitiges ? vide('a3.rienRetour') : null}
   </>);
+  // (27 déc.) « Tous » : chaque groupe avec son nombre, du plus pressé au plus ancien (les colis au point restent dans « À retirer »).
+  // (27 déc., audit) …et les colis au point d'abord : l'onglet les compte, il les montre aussi ; « sûrement finalisés » avec les terminés.
+  const nAuPoint = O.n.retirer + O.n.aVerifier;
+  const contenuTous = attente ? attenteBloc : (<>
+    {O.n.retirer ? lab(tr('a3.o.retirer') + ' · ' + nb(O.n.retirer), { 'data-av4-groupe': 'retirer', 'data-av-groupe-n': String(O.n.retirer) }) : null}{nAuPoint ? contenuRetirer : null}
+    {groupeRet([...enRoute, ...payes], 'route', 'a3.tousRoute')}
+    {groupeRet(aConfirmer, 'confirmer', 'a3.o.confirmerN')}
+    {groupeRet(trier((P.retours || []).filter(trouve)), 'retours', 'a3.retoursN')}
+    {groupeRet(probables, 'probables', 'a3.o.probablesN')}
+    {finalises.length ? <>{lab(tr('a3.o.termines') + ' · ' + nb(finalises.length), { 'data-av4-groupe': 'finalises' })}{liste(finalises, 'finalises')}</> : null}
+    {P.annules && P.annules.length ? <>{lab(tr('a3.annules') + ' · ' + nb(P.annules.length), { 'data-av4-groupe': 'annules' })}{liste(P.annules, 'annules')}</> : null}
+    {plus(Math.max(enRoute.length + payes.length, aConfirmer.length, finalises.length, (P.annules || []).length, probables.length))}
+    {!O.total ? vide('a3.o.rienRoute') : null}
+  </>);
   // (21 déc., Julien : « j'ai vu 5 achats, puis mes 1 800 sont apparus ») UNE LISTE PAS FINIE SE DIT : « en cours » (ou le compte
   // pas encore lu) et ce qui est déjà lu — jamais montrée comme complète (trois états, §5 « Les chiffres »).
   const bandeau = lecture && !lecture.complet ? (
@@ -708,7 +714,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
       <span className="av3-lecture-diode" aria-hidden="true"/>{lecture.enCours ? tr('av3.lecture.enCours', { n: nb(lecture.nLus || 0) }) : tr('av3.lecture.partielle', { n: Number(lecture.comptesKo) || 0, lus: nb(lecture.nLus || 0) })}
     </p>) : null;
   const nouveauxLigne = nNouveaux > 0 ? <p className="av3-nouveaux-n" data-av-nouveaux={String(nNouveaux)}><span className="av3-nouveau-diode" aria-hidden="true"/>{tr('av3.nouveauxN', { n: nNouveaux })}</p> : null;
-  const contenu0 = vue === 'retirer' ? contenuRetirer : vue === 'retires' ? contenuRetires : vue === 'confirmer' ? contenuConfirmer : vue === 'termines' ? contenuFinalises : vue === 'annules' ? contenuAnnules : vue === 'retours' ? contenuRetours : contenuCours;
+  const contenu0 = vue === 'retirer' ? contenuRetirer : vue === 'retires' ? contenuRetires : vue === 'confirmer' ? contenuConfirmer : vue === 'termines' ? contenuFinalises : vue === 'annules' ? contenuAnnules : vue === 'retours' ? contenuRetours : vue === 'tous' ? contenuTous : contenuCours;
   // (22 déc.) Une source choisie sans aucun achat : une ligne le dit, avec le geste à faire (src/natif/ecrans/AchatsVitrine.jsx `sourceVide`).
   const GESTE_SOURCE = { vinted: 'av3.sourceVide.vinted', leboncoin: 'achats.site.gesteLbc', vestiaire: 'achats.site.gesteVc', kops: 'av3.sourceVide.kops', vtools: 'av3.sourceVide.vtools' };
   const ligneSourceVide = sourceVide ? <p className="av3-vide" role="status" data-av-source-vide={sourceVide}>{tr('av3.sourceVide.titre', { site: sourceVide === 'kops' ? 'Kops' : sourceVide === 'vtools' ? 'V-Tools' : nomPlateforme(sourceVide) })} {GESTE_SOURCE[sourceVide] ? tr(GESTE_SOURCE[sourceVide]) : ''}</p> : null;
@@ -730,7 +736,8 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   if (ordi) {
     const enVue = (cle) => { choisir('retirer'); setTimeout(() => { try { const el = document.querySelector(`[data-av-point="${String(cle).replace(/["\\]/g, '')}"]`); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) { /* rien */ } }, 30); };
     const avecColis = points.filter((p) => p.n > 0);
-    const pointsCarte = avecColis.length ? (
+    const pretsPoints = groupesArrivee(prets).filter((x) => x.l.some((t) => t.ligne.pretVinted.compte));   // (27 déc., audit) les points « prêts, d'après Vinted » manquaient : la liste disait 3 colis sur 8
+    const pointsCarte = avecColis.length || pretsPoints.length ? (
       <div className="av3-carte av3-points-carte" data-av3-points="">
         <h3 className="av3-carte-titre">{tr('pr.titre')}</h3>
         {avecColis.map(({ g: gp, n, nom }) => (
@@ -738,6 +745,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
             <span>{texteEntete(gp)}</span><b>{n}</b>
           </button>
         ))}
+        {pretsPoints.map((x) => <button key={x.cle} type="button" className="av3-point-ligne" onClick={() => allerPoint(x.cle, 'aretirer')} data-av3-point-ligne={x.cle}><span>{x.sorte === 'point' ? x.lieu.nom : x.sorte === 'domicile' ? tr('av.dest.domicile') : tr('atel.inconnu')}</span><b>{x.l.filter((t) => t.ligne.pretVinted.compte).length}</b></button>)}
       </div>
     ) : null;
     return (
@@ -852,7 +860,8 @@ function sousPoint(g, nomTransp) {
 // ── LE TÉLÉPHONE (maquette v4 : trois cases qui tiennent dans la largeur, la choisie en blanc ; dessous, la liste de la case) ──
 // Ce qui était posé sur l'écran (Relier, Calculette, Ajouter, Liste ; le tri ; le filtre ; Points relais ; Scanner) est dans le
 // « ⋯ » du haut (la feuille d'Achats).
-const CASES_DEVANT = ['retirer', 'route', 'retires'];
+// (27 déc., Julien : « je veux en livraison, à retirer, tout, annulé, à confirmer ») TOUTES les cases sur UNE ligne qui défile, toujours là même à 0.
+const CASES_DEVANT = ['retirer', 'route', 'confirmer', 'retours', 'annules', 'tous', 'retires', 'termines'];
 function AchatsV3Tel({ carteGeo = null, vue, choisir, casesN, LIB, ONGLETS, attrsCase, attrsSection, contenu, recherche, q, setQ, tri, setTri, optionsTri, rembourses, g, origineTouche = null }) {
   const [filtre, setFiltre] = React.useState(false);
   const [filtresT] = useFiltresAchats();   // (22 déc.) le nombre de filtres en tuiles CHOISIS sur « Filtres » (les défauts ne comptent pas)
@@ -863,7 +872,7 @@ function AchatsV3Tel({ carteGeo = null, vue, choisir, casesN, LIB, ONGLETS, attr
     const plusF = (e) => { if (e && e.detail && e.detail.tab === 'achats') { e.preventDefault(); plusDActions(); } };
     const chercher = () => setFiltre(true);
     const trierF = async (e) => { const v = e && e.detail && e.detail.cle; if (v && optionsTri.some((o) => o.cle === v)) { setTri(v); return; } const i = optionsTri.findIndex((o) => o.cle === tri); const r = await setTri(optionsTri[(i + 1) % optionsTri.length].cle); if (r === false) setTri(optionsTri[(i + 2) % optionsTri.length].cle); };
-    const caseF = (e) => { const c = e && e.detail && e.detail.cle; if (c && ONGLETS.includes(c)) choisir(c); };
+    const caseF = (e) => { const c = e && e.detail && e.detail.cle; if (c && (ONGLETS.includes(c) || CASES_DEVANT.includes(c))) choisir(c); };
     window.addEventListener('vrm:av4-case', caseF);
     window.addEventListener('vrm:v4-plus', plusF); window.addEventListener('vrm:av4-chercher', chercher); window.addEventListener('vrm:av4-trier', trierF);
     return () => { window.removeEventListener('vrm:av4-case', caseF); window.removeEventListener('vrm:v4-plus', plusF); window.removeEventListener('vrm:av4-chercher', chercher); window.removeEventListener('vrm:av4-trier', trierF); };
@@ -877,7 +886,7 @@ function AchatsV3Tel({ carteGeo = null, vue, choisir, casesN, LIB, ONGLETS, attr
           Annulés, Retours, Chercher, Trier, les comptes et les sites). Une case choisie là-bas s'ajoute à la ligne tant qu'elle est ouverte. */}
       <div className="apt-barre" data-achats-tete="" data-achats-tete-n={casesN.retirer == null ? '' : String(casesN.retirer)}>
         <StatutsChoix forme="b" ligneClasse="av3-onglets" attrs={{ 'data-attente-tot': '', 'data-av3-onglets': '' }} libelle={tr('a3.statuts')} valeur={vue} onChange={choisir}
-          options={ONGLETS.map((cle) => (CASES_DEVANT.includes(cle) || cle === vue) && ({ cle, libelle: LIB[cle], n: casesN[cle] == null ? undefined : casesN[cle], attrs: { 'data-av3-tuile': cle, ...attrsCase(cle) } })).filter(Boolean)}/>
+          options={[...CASES_DEVANT, ...ONGLETS.filter((c) => !CASES_DEVANT.includes(c))].map((cle) => (CASES_DEVANT.includes(cle) || cle === vue) && ({ cle, libelle: LIB[cle], n: casesN[cle] == null ? undefined : casesN[cle], attrs: { 'data-av3-tuile': cle, ...attrsCase(cle) } })).filter(Boolean)}/>
         <button type="button" className="sb-touche apt-rond apt-filtres" aria-haspopup="dialog" aria-label={tr('av3.filtres')} title={tr('av3.filtres')} aria-pressed={nAfa ? 'true' : undefined} onClick={plusDActions} data-achats-filtres-ouvrir="">
           <IconeV3 nom="filtre" taille={18}/>{nAfa ? <b className="afa-ouvrir-n" data-afa-n={String(nAfa)} aria-label={tr('afa.n', { n: nAfa })}>{nAfa}</b> : null}</button>
         {origineTouche}
