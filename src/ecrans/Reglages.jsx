@@ -5396,9 +5396,10 @@ function MonAbonnement() {
       <div className="vf-payer-c">
       {erreurPayer}
       <RecapPaiement x={e} offre={cle} annuel={formule === 'annuel' && !!annuelDe(e, cle)}/>
-      <Bouton className="vf-btn" data-vf-plein={essai ? undefined : ''} disabled={!!occupe || !cgv} data-sabonner="" onClick={() => payer(cle)} title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe === 'checkout' ? 'Ouverture…' : tr('offres20.sabonner')}</Bouton>
+      <Bouton className="vf-btn" variante={essai ? undefined : 'primaire'} plein data-vf-plein={essai ? undefined : ''} disabled={!!occupe || !cgv} data-sabonner="" onClick={() => payer(cle)} title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe === 'checkout' ? 'Ouverture…' : tr('offres20.sabonner')}</Bouton>
       {essai ? <p className="vf-petit" data-essai-fin="">{tr('offres20.essai.phrase')}</p> : null}
-      {essai ? <Bouton className="vf-btn" data-vf-plein="" disabled={!!occupe} data-essai-sans-carte="" onClick={essayer}>{occupe === 'essai' ? tr('plans20.unInstant') : tr('vitrine.essai.bouton', { n: jours })}</Bouton> : null}
+      {/* Un bouton nu, comme ceux des cartes : le bouton commun lui imposait son gris, l'essai ne se voyait pas. */}
+      {essai ? <button type="button" className="vf-btn" data-vf-plein="" disabled={!!occupe} data-essai-sans-carte="" onClick={essayer}>{occupe === 'essai' ? tr('plans20.unInstant') : tr('vitrine.essai.bouton', { n: jours })}</button> : null}
       </div>
     </>);
   };

@@ -596,7 +596,7 @@
   .vrm-main .vrm-set .vrm-sec-bouton { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; font: 500 13.5px/20px var(--n-police) !important; }
   .vrm-main .vrm-set .vrm-sec-bouton:hover { background: var(--ro-2) !important; }
   .vrm-main .vrm-set [data-sous-ecran] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]), select, textarea) { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; font-size: 13.5px !important; }
-  .vrm-main .vrm-set [data-sous-ecran] h3 { font: 600 14px/20px var(--n-police) !important; letter-spacing: 0 !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-set [data-sous-ecran] h3:where(:not(.co *, .vf *)) { font: 600 14px/20px var(--n-police) !important; letter-spacing: 0 !important; color: var(--ro-t) !important; }
   .vrm-main .vrm-set .vrm-connexion-source { border-color: var(--ro-filet) !important; }
   .vrm-main .vrm-set .vrm-pt-vide > b { font: 500 13.5px/19px var(--n-police) !important; }
   .vrm-main .vrm-set [data-connexions-panneau] { background: transparent !important; border: 0 !important; box-shadow: none !important; }
