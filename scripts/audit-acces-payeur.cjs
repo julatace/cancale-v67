@@ -89,6 +89,7 @@ const MODES = {
   equipe: ['base', null, 'fonctions SQL 016 : vrm_acces_pour'], communaute: ['base', null, 'fonctions SQL 018-047 : vrm_acces_pour'],
   // libre : permis sans abonnement, chacun sa raison
   retractation: ['libre', null, 'renoncer au contrat (L221-21) ; la liste et le remboursement, propriétaire seulement'],
+  risques: ['libre', null, 'SA preuve d’avoir lu les risques (27 déc.) : sa session, sa ligne seule, avant même de payer'],
   abonnement: ['libre', null, 'lire son abonnement'], checkout: ['libre', null, 'payer'], portail: ['libre', null, 'gérer son paiement'],
   'changer-plan': ['libre', null, 'changer d’offre'], resilier: ['libre', null, 'résilier'], reprendre: ['libre', null, 'reprendre'],
   pause: ['libre', null, 'mettre en pause (23 déc.)'], 'reprendre-pause': ['libre', null, 'reprendre après une pause'],
