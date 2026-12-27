@@ -153,7 +153,7 @@
   html:root:root body .rc-plaque { border-radius: 6px !important; background: var(--db-vif) !important; color: var(--vrm-sur-vif) !important; font-weight: 600 !important; }
   html:root:root body .rc-ex-texte { font: 600 17px/24px var(--n-police) !important; }
   html:root:root body .rc-point { height: 3px !important; width: 12px !important; border-radius: 1px !important; background: var(--db-bord) !important; } html:root:root body .rc-point.is-on { background: var(--db-vif) !important; transform: none !important; }
-  html:root:root body .rc-compris { width: 100% !important; }
+  html:root:root body .rc-compris { width: 100% !important; height: 44px !important; align-self: end !important; }
   html:root:root body .vrm-pc-carte { border: 1px solid var(--db-bord) !important; border-radius: 12px !important; background: var(--db-carte) !important; box-shadow: none !important; animation: db-entre 260ms var(--db-courbe) both !important; }
   html:root:root body .vrm-pc-titre { font: 600 17px/24px var(--n-police) !important; } html:root:root body :is(.vrm-pc-nom, .vrm-pc-val) { font-size: 14px !important; line-height: 20px !important; }
   html:root:root body .vrm-pc-puce { width: 8px !important; height: 8px !important; border-radius: 2px !important; } html:root:root body .vrm-pc-etape:is([data-etape-etat="fait"], [data-etape-etat="encours"]) .vrm-pc-puce { background: var(--db-vif) !important; border-color: var(--db-vif) !important; transform: none !important; }

@@ -18,7 +18,7 @@ const App = lazySur(() => import('../../App.jsx'));
 // Un moment de l'app se joue avec TOUTES ses feuilles de style (App.jsx les pose) : le même dessin que pour l'utilisateur. La page
 // publique, elle, n'a jamais l'app : `vitrine`.
 const paresseux = (f) => lazySur(() => Promise.all([f(), import('../../App.jsx')]).then(([m]) => m));
-const vitrine = (f) => lazySur(f);
+const vitrine = (f) => lazySur(() => Promise.all([f(), import('../../accueil/accueil.css')]).then(([m]) => m));
 const rien = () => {};
 // Les trois titres d'exemple, à tour de rôle.
 const article = (i) => [tr('anim.ex.article1'), tr('anim.ex.article2'), tr('anim.ex.article3')][(i - 1) % 3];
@@ -42,7 +42,7 @@ const FeuilleComptePro = paresseux(() => import('../../CompteProSiret.jsx').then
 const MomentPro = paresseux(() => import('../../vu/MomentPro.jsx'));
 const QuestionNotifs = paresseux(() => import('../../accueilNouveaux/AccueilNouveaux.jsx').then((m) => ({ default: m.QuestionNotifs })));
 const Explication = paresseux(() => import('../../reconnu/Explication.jsx'));
-const TutoBoite = paresseux(() => import('../../TutoBoite.jsx'));
+const TutoBoite = paresseux(() => Promise.all([import('../../TutoBoite.jsx'), import('../../relier-ma-boite.css')]).then(([m]) => m));
 const StudioTuto = paresseux(() => import('../../StudioTuto.jsx'));
 const GuideIphone = paresseux(() => import('../../GuideIphone.jsx'));
 const FeteRobot = paresseux(() => import('../../ecrans/FeteVente.jsx').then((m) => ({ default: m.FeteRobot })));
@@ -158,9 +158,9 @@ function DansExtension({ a, finir }) {
 
 // `finir` : l'animation est finie. Aucune de ces fonctions ne fait autre chose que la dire finie.
 export const SCENES = {
-  'film-accueil': () => <Clic sel="[data-film-geste]"><div className="an-sc-public"><Film/></div></Clic>,
-  demonstration: () => <div className="an-sc-public av-demo"><Demonstration/></div>,
-  simulations: () => <div className="an-sc-public"><Simulations/></div>,
+  'film-accueil': () => <Clic sel="[data-film-geste]"><div className="av an-sc-public"><Film/></div></Clic>,
+  demonstration: () => <div className="av an-sc-public av-demo"><Demonstration/></div>,
+  simulations: () => <div className="av an-sc-public"><Simulations/></div>,
   'code-email': (f) => <div className="an-sc-centre"><CodeEmail email="exemple@exemple.fr" onValider={async () => { f(); return { ok: true }; }} onRenvoyer={async () => ({ ok: true })} onLien={rien} onColler={async () => ''} onRetour={f} onModifier={f}/></div>,
   ouverture: () => null,   // le vrai écran d'ouverture (index.html), laissé à l'écran (src/modeExemple.js le cache pour les autres)
   'robot-bienvenue': (f) => <AccueilSites prenom={tr('anim.ex.prenom')} onChoisir={f} onPasser={f}/>,
