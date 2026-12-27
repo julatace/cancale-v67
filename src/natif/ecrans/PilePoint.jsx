@@ -33,7 +33,8 @@ export function PilePoint({ items, limiteDe, rendre, attrs = {} }) {
     <div className={'apt-empile' + (ouvert ? ' est-ouvert' : '')} data-av-pile={String(n)} data-av-pile-ouverte={ouvert ? '1' : '0'} data-noswipe="1" {...attrs}>
       <div ref={boite} className="apt-empile-boite" style={ouvert && h ? { minHeight: h } : null} onClickCapture={toucher}>
         {ouvert ? <div ref={rail} className="apt-deroule" role="list" onScroll={defile} tabIndex={0} aria-label={tr('atel.pile.n', { n })}>{l.map((x) => rendre(x, { bouton: true }))}</div>
-          : <><div className="apt-pile" role="list">{rendre(l[0], { note: tr('atel.pile.dessus') })}</div>{Array.from({ length: Math.min(2, n - 1) }, (_, k) => <i key={k} className="apt-bord" aria-hidden="true" style={{ '--k': k + 1 }}/>)}</>}
+          : <><div className="apt-pile" role="list">{rendre(l[0], { note: tr('atel.pile.dessus') })}</div>{/* les suivantes sont là, dessous : on n'en voit que le bord, elles ne se touchent ni ne se lisent avant d'être déroulées */}
+            {l.slice(1).map((x, k) => <div key={k} className="apt-bord" inert="" aria-hidden="true" style={{ '--k': Math.min(2, k + 1), zIndex: k < 2 ? 2 - k : 0 }}>{rendre(x, { dessous: true })}</div>)}</>}
       </div>
       <div className="apt-empile-pied">
         {ouvert ? <span className="apt-points" aria-live="polite" data-av-pile-position={`${vu + 1}/${n}`}><span aria-hidden="true">{l.map((_, k) => <i key={k} className={k === vu ? 'est-la' : ''}/>)}</span><b>{vu + 1}/{n}</b></span>

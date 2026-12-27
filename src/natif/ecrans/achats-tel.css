@@ -282,7 +282,8 @@ html:root:root:root body .av3-tel .apt-carte[data-av-nouveau="1"] { box-shadow: 
 .apt-empile:not(.est-ouvert) > .apt-empile-boite { padding-bottom: 16px; cursor: pointer; }
 .apt-empile[data-av-pile="2"]:not(.est-ouvert) > .apt-empile-boite { padding-bottom: 8px; }
 .apt-empile .apt-pile { padding: 0; position: relative; z-index: 3; }
-.apt-bord { position: absolute; z-index: calc(3 - var(--k)); left: calc(var(--k) * 8px); right: calc(var(--k) * 8px); height: 40px; bottom: calc(16px - var(--k) * 8px); box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--apt-encre) 22%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--apt-encre) calc(var(--k) * 5%), var(--apt-carte)); }
+.apt-bord { position: absolute; left: calc(var(--k) * 8px); right: calc(var(--k) * 8px); top: 40px; bottom: calc(16px - var(--k) * 8px); box-sizing: border-box; overflow: hidden; pointer-events: none; border: 1px solid color-mix(in srgb, var(--apt-encre) 22%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--apt-encre) calc(var(--k) * 5%), var(--apt-carte)); }
+.apt-bord > * { visibility: hidden; }
 .apt-empile[data-av-pile="2"] .apt-bord { bottom: 0; }
 .apt-empile:not(.est-ouvert) .apt-pile .apt-glisse { background-color: var(--apt-carte); }
 .apt-empile:not(.est-ouvert) .apt-pile .apt-glisse:is([data-glisse="tire"], [data-glisse="pret"], [data-glisse="parti"]) { background-color: #5EC8CF; }
