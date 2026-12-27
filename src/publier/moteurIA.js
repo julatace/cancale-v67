@@ -30,6 +30,8 @@ async function lireEnLigneMemo({ fetcher } = {}) {
   return e;
 }
 
+export const etatEnLigneMemo = () => lireEnLigneMemo();   // (27 déc.) la même lecture pour la bande « quelle IA » (src/ia/IaClair.jsx)
+
 // LE moteur. `sorte` : 'annonce' | 'categorie' ; `numero`, `annonce` : l'identité de l'article (le serveur la vérifie).
 // Rend { moteur: 'chrome'|'en-ligne'|'telecharger'|'regles', api, image, abonne, chrome, enLigne, telecharger? }.
 // (24 déc., Julien : « l'IA de Chrome, elle peut [l']utiliser pour les 10 annonces gratuites ») `brouillon` : l'identité de

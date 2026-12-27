@@ -32,7 +32,7 @@ async function controles(R) {
     ok('6 · « Ton compte est pro » (→ Factures) : seulement si l’offre ouvre Argent', (app.match(/\{facturesIci && nuagePret/g) || []).length === 2 && /const facturesIci = calculsCoque === true && porteEcranApp\(porteeCoque, 'compta'\) !== 'ferme'/.test(app));
     const rc = /const retourDuCompte = (\(\{ tx = ''[\s\S]*?\n  \});/.exec(cb), fait = (comptes) => rc && new Function('choixAchatsSC', 'achatsParTxR', 'compteAchatVu', 'accounts', 'accNameOf', 'return ' + rc[1])({ comptes }, new Map([['1', { _acc: { vinted_user_id: '7' } }]]), (o) => comptes.includes(String(o._acc.vinted_user_id)), [{ vinted_user_id: '7', login: 'a' }, { vinted_user_id: '8', login: 'b' }], (x) => x.login);
     ok('7 · Retours suit le compte : son achat, son nom ; pas su ⇒ hors d’un compte choisi, là sous « Tous »', !!rc && fait(['7'])({ tx: '1' }) && !fait(['8'])({ tx: '1' }) && fait(['8'])({ nom: 'b' }) && !fait(['8'])({}) && fait([])({}));
-    ok('7 · le nombre de l’onglet et les cartes passent par la même règle', /litigesDuCompte\(lu\)/.test(cb) && /cartesDuCompte\(\[\.\.\.retoursAchatVus/.test(cb) && /<RetoursAchatBloc r=\{retoursAchatVus\} filtrer=\{cartesDuCompte\}/.test(cb));
+    ok('7 · le nombre de l’onglet et les cartes passent par la même règle', /litigesDuCompte\(lu\)/.test(cb) && /cartes: v \? cartesDuCompte\(retoursAchatVus\.cartes\) : \[\], perimes: v \? cartesDuCompte\(/.test(cb) && /retours: retoursTous\.length/.test(fs.readFileSync(path.join(__dirname, '..', 'src/natif/ecrans/AchatsV3.jsx'), 'utf8')) && /<RetoursAchatBloc r=\{retoursAchatVus\} filtrer=\{cartesDuCompte\}/.test(cb));
   } catch (e) { ok('le contrôle s’exécute', false, String(e && e.stack).slice(0, 300)); }
   return res;
 }

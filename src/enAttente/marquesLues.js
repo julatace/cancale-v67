@@ -5,9 +5,9 @@
 //   `lireFiligraneImage` (src/enAttente/filigrane.js, recopié tel quel : petit côté puis grand côté) avec sa somme juste, sur les 1re à 3e photos
 //   (petit côté ramené à 512 : `grisNorme`), jamais deviné ; une annonce sans marque n'y est pas.
 // Rend { [idAnnonce]: code } (peut être vide) ou null (lecture ratée : « pas su », rien n'est relié par marque).
-import { numeroDeMarque } from '../enAttente.js';
+import { codeLu, marquesVintedDe, annoncesSansMarqueDe } from './marquesRegle.js';
+export { marquesVintedDe, annoncesSansMarqueDe };
 // (1er déc., etagere-a-poster) Un code de marque À CLÉ (« k601572 », src/enAttente/filigraneCle.js) passe tel quel ; sinon le N°.
-const codeLu = (c) => { const s = String(c == null ? '' : c).trim(); return /^k\d{1,7}$/.test(s) ? 'k' + Number(s.slice(1)) : numeroDeMarque(s); };
 export async function lireMarquesLues() {
   const { lireTout, AUTH } = await import('../App.jsx');
   const o = AUTH.user && AUTH.user.id ? `&owner=eq.${encodeURIComponent(AUTH.user.id)}` : '';
@@ -15,18 +15,6 @@ export async function lireMarquesLues() {
   return marquesVintedDe(rows);
 }
 // (15 déc., numeros-filigrane) La règle, pure : scripts/audit-numeros-filigrane.cjs l'exécute sur ce que le vrai background.js écrit.
-export function marquesVintedDe(rows) {
-  if (!Array.isArray(rows)) return null;
-  const out = {};
-  for (const r of rows) {
-    // (30 nov., marque-lue) Seulement les lignes VINTED `photo_marque_{uid}` : `photo_marque_lbc` / `photo_marque_vc` portent
-    // des identifiants d'AUTRES sites (numériques eux aussi) — jamais pris pour une annonce Vinted.
-    if (!/^photo_marque_\d+$/.test(String(r && r.id || ''))) continue;
-    const m = r && r.m && typeof r.m === 'object' ? r.m : {};
-    for (const [id, code] of Object.entries(m)) if (/^\d{3,14}$/.test(id) && codeLu(code)) out[id] = codeLu(code);
-  }
-  return out;
-}
 
 // ── LES MARQUES LUES SUR LEBONCOIN ET VESTIAIRE (30 nov., lot marque-lue, extension 5.469.0) ──────────────────────────
 // `photo_marque_lbc` / `photo_marque_vc` · `data.payload.marques = { [idAnnonce]: '217' }` — un N° LU avec sa somme juste.
@@ -54,14 +42,4 @@ export async function lireAnnoncesSansMarque() {
   const o = AUTH.user && AUTH.user.id ? `&owner=eq.${encodeURIComponent(AUTH.user.id)}` : '';
   let rows; try { rows = await lireTout(`id=like.photo_marque_*${o}&select=id,s:data->payload->sans`); } catch (_) { return null; }
   return annoncesSansMarqueDe(rows);
-}
-export function annoncesSansMarqueDe(rows) {
-  if (!Array.isArray(rows)) return null;
-  const out = new Set();
-  for (const r of rows) {
-    if (!/^photo_marque_\d+$/.test(String(r && r.id || ''))) continue;
-    const s = r && r.s && typeof r.s === 'object' ? r.s : {};
-    for (const id of Object.keys(s)) if (/^\d{3,14}$/.test(id)) out.add(id);
-  }
-  return out;
 }

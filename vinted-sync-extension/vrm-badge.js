@@ -3205,6 +3205,19 @@ function vrmVerifVisible(sel) {
   .carte .of8-voile [data-offres-vtools].of8 .of8-o.of8-o { box-shadow: inset 0 0 0 1px var(--vf-filet) !important; } .carte .of8-voile [data-offres-vtools].of8 .of8-o.of8-o.of8-choisie { box-shadow: inset 0 0 0 1px var(--vif, #5EC8CF) !important; } .carte .of8-voile [data-offres-vtools].of8 .of8-b.of8-bp { background: #F4F5F7 !important; color: #0B0D10 !important; }
 </style>
 <style>${(U && U.CSS_ILE) || ''}</style>
+<style>/* 5.818 (iaclair) L'IA : la bande partagée (vrm-ui.js), le coup d'œil, l'aperçu avant d'allumer */${(U && U.iaClair && U.iaClair.CSS) || ''}
+  .ir9 > .iac { padding: 0 14px 4px; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); } .of9-c > .iac { padding: 4px 16px; border-bottom: 1px solid color-mix(in srgb, var(--n-encre) 8%, transparent); }
+  .iav { --iav-f: color-mix(in srgb, var(--n-encre) 12%, transparent); --iav-t: #5BC6CC; display: grid; gap: 14px; margin: 14px 16px 0; font: 400 14px/20px var(--n-police, system-ui); color: var(--n-encre); } :host([data-theme="clair"]) .iav { --iav-t: #0B7A80; } @media (prefers-color-scheme: light) { :host([data-theme="auto"]) .iav { --iav-t: #0B7A80; } }
+  .iav-n { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--iav-f); border-radius: 10px; overflow: hidden; } .iav-n > div { display: grid; gap: 2px; align-content: start; min-height: 86px; box-sizing: border-box; padding: 12px 16px; } .iav-n > div + div { border-left: 1px solid var(--iav-f); } .iav-n small { font-size: 13px; line-height: 18px; color: var(--n-encre-2); } .iav-n b { font-size: 24px; line-height: 30px; font-weight: 700; font-variant-numeric: tabular-nums; } .iav-n b[data-mot] { font-size: 17px; font-weight: 600; } .iav-n b em { font: 400 13px/18px var(--n-police, system-ui); font-style: normal; color: var(--n-encre-2); } .iav-n b + b { font-size: 15px; line-height: 20px; font-weight: 600; }
+  .iav-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; } .iav-c { border: 1px solid var(--iav-f); border-radius: 10px; overflow: hidden; } .iav-c > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 11px 16px; border-bottom: 1px solid var(--iav-f); } .iav-c h3 { margin: 0 !important; padding: 0 !important; font: 600 15px/22px var(--n-police, system-ui) !important; color: var(--n-encre) !important; } .iav-c header small { font-size: 13px; color: var(--n-encre-2); }
+  .iav-c ul { list-style: none; margin: 0; padding: 0; } .iav-c li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 10px 16px; } .iav-c li + li { border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); } .iav-c li > span { display: grid; min-width: 0; } .iav-c li b { font-weight: 600; overflow-wrap: anywhere; } .iav-c li small { font-size: 13px; line-height: 18px; color: var(--n-encre-2); overflow-wrap: anywhere; } .iav-c li time { color: var(--iav-t); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .iav-c q { grid-column: 1 / -1; quotes: none; padding: 8px 12px; border: 1px solid var(--iav-f); border-radius: 8px; overflow-wrap: anywhere; } .iav-g.iav-g.iav-g { display: flex; flex-flow: row wrap; gap: 8px; justify-content: flex-end; align-items: center; } .iav-c li > .iav-g { grid-column: 1 / -1; } .iav-c li > .iav-g[data-seul] { grid-column: 2; } .iav .vu-btn { width: auto; min-height: 44px; margin: 0; } .iav-vide { margin: 0; padding: 14px 16px; color: var(--n-encre-2); }
+  .iav-o.iav-o.iav-o { display: flex; flex-flow: row wrap; gap: 6px 16px; justify-content: flex-end; } .iav-o span { font-size: 13px; color: var(--n-encre-2); } .iav-o span[data-on="true"] { color: var(--iav-t); font-weight: 600; }
+  .iav-a { padding: 14px 16px 16px; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); } .iav-a > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } .iav-a section { min-height: 148px; box-sizing: border-box; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--n-encre) 12%, transparent); border-radius: 8px; } .iav-a h4 { margin: 0 0 8px; font: 600 14px/20px var(--n-police, system-ui); color: var(--n-encre); } .iav-a h4 i { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 8px; border: 1px solid color-mix(in srgb, var(--n-encre) 18%, transparent); border-radius: 6px; font: 600 12.5px/1 var(--n-police, system-ui); font-style: normal; } .iav-a small { display: block; font-size: 13px; line-height: 18px; color: var(--n-encre-2); } .iav-a p { margin: 4px 0; } .iav-a p[data-elle] { padding: 8px 12px; border-radius: 8px; background: color-mix(in srgb, var(--ir-t, #5BC6CC) 14%, transparent); } .iav-a ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .iav-a.iav-a.iav-a li { display: flex; gap: 8px; min-height: 0; padding: 0; border: 0; } .iav-a li svg { flex: none; margin-top: 2px; color: var(--n-encre-2); } .iav-a footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; } .iav-a .vu-btn { width: auto; min-height: 44px; margin: 0; }
+  .ir9-v > .iav-g.iav-g.iav-g { flex: 0 0 auto; } .ir9-v .iac-r { border-color: color-mix(in srgb, var(--n-encre) 16%, transparent); } .ir9-v small + small { margin-top: 2px; }
+  .rt18-g { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 8px; } .rt18-g small { font-size: 13px; color: var(--n-encre-2); } .ij-d .iav-g.iav-g.iav-g { justify-content: flex-start; } .iav-e { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; box-sizing: border-box; margin: 0; padding: 8px 16px; border: 1px solid color-mix(in srgb, var(--n-encre) 12%, transparent); border-radius: 10px; background: transparent; color: var(--n-encre); font: 400 14px/20px var(--n-police, system-ui); text-align: left; cursor: pointer; } .iav-e:hover { background: color-mix(in srgb, var(--n-encre) 5%, transparent); } .iav-e:focus-visible { outline: 2px solid var(--vif, #5BC6CC); outline-offset: 1px; } .iav-e svg { flex: none; } .iav-e b { flex: none; font-weight: 600; } .iav-e > span { flex: 1 1 auto; min-width: 0; color: var(--n-encre-2); } .iav-e em { flex: none; font-style: normal; font-variant-numeric: tabular-nums; } .iav-e em[data-t="vif"] { color: var(--vif, #5BC6CC); font-weight: 600; } .iav-e i { flex: none; font: 400 18px/1 var(--n-police, system-ui); font-style: normal; color: var(--n-encre-2); }
+  @media (max-width: 760px) { .ir9 > .iac { padding-top: 6px; } .iav-n b em { display: block; } .iav-n { grid-template-columns: repeat(2, minmax(0, 1fr)); } .iav-n > div { min-height: 78px; } .iav-n > div:nth-child(3) { border-left: 0; } .iav-n > div:nth-child(n+3) { border-top: 1px solid var(--iav-f); } .iav-2, .iav-a > div { grid-template-columns: minmax(0, 1fr); } .iav-a section { min-height: 0; } .iav-c li { grid-template-columns: minmax(0, 1fr); } .iav-c li > .iav-g[data-seul] { grid-column: 1; } .iav-g.iav-g.iav-g, .iav-o.iav-o.iav-o { justify-content: flex-start; } .ir9-v > .iav-g.iav-g.iav-g { flex: 1 0 100%; } .iav-e { flex-wrap: wrap; gap: 4px 12px; } .iav-e > span { order: 5; flex: 1 0 100%; } .iav-e i { margin-left: auto; } }
+</style>
 <style>/* (26 déc., 5.806 — maquette VALIDÉE par Julien, docs/design/maquette-2026-12-26) LE GRAND PANNEAU À L'ORDINATEUR : filets fins, onglets soulignés,
    tableaux sans cadre, un seul bouton blanc. Une couche : ses « !important » passent avant tout le reste. Le téléphone ne change pas ;
    Annonces et Republication, déjà validées, gardent leur dessin. */
@@ -4908,7 +4921,7 @@ function vrmVerifVisible(sel) {
     const seg = `<div class="vu-seg seg6" role="group" aria-label="${esc(TU('e10_periode'))}">${[7, 30, 90].map((j) => `<button type="button" data-fav-st-jours="${j}" aria-pressed="${favStJours === j}">${esc(TU('e10_jours', { n: j }))}</button>`).join('')}</div>`;
     const tete = `<div class="fl-r-t">${esc(TU('e10_stats_titre'))}</div>${seg}`;
     if (favSt == null) return `<section class="fav st10" data-fav-stats="lecture">${tete}<p class="note5" role="status">${esc(TU('sa_lecture'))}</p></section>`;
-    if (!favSt.ok) return `<section class="fav st10" data-fav-stats="pas-su">${tete}<p class="note5">— ${esc(TU('sa_pas_su'))}</p></section>`;
+    if (!favSt.ok) return `<section class="fav st10" data-fav-stats="pas-su">${tete}<p class="note5">${esc(TU('sa_pas_su'))}</p></section>`;
     const pc = (v) => (v == null ? '—' : v + ' %');
     const ent = (o, k) => `<div class="tr6 st10-l" data-fav-st-ligne="${esc(k)}"><span class="ti">${esc(k)}</span>${['contactes', 'reponses', 'offresAcceptees', 'ventes'].map((c) => `<span data-col="${c}" data-n="${o[c]}"><i class="lc5">${esc(TU('e10_c_' + c))}</i>${nbFr(o[c])}</span>`).join('')}</div>`;
     const T = favSt.total || {};
@@ -6554,8 +6567,13 @@ function vrmVerifVisible(sel) {
     const stop = g.texteStop ? `<p class="rt9-n" role="status" data-rt9-stop="${esc(g.texteStop)}">${esc(TU(g.texteStop === 'epuise' ? 'rt9_epuise' : g.texteStop === 'chrome' ? 'rt9_chrome' : 'vc9_ia_hors'))}</p>${g.texteStop === 'chrome' ? '' : `<button type="button" class="vu-btn" data-offres-ouvrir="">${esc(TU('vc9_offre'))}</button>`}` : '';
     const l = g.ids.filter((id) => T9[id]).map((id) => { const x = T9[id], a = de(id);
       if (x.rate) return `<li data-rt9="${esc(id)}" data-rt9-rate="${esc(x.rate)}"><b>${esc(a.titre || id)}</b><p class="rt9-n">${esc(TU(/^ia/.test(x.rate) ? 'rt9_refusee' : 'rt9_pas_su'))}</p></li>`;
-      return `<li data-rt9="${esc(id)}" data-rt9-garder="${x.garder ? 1 : 0}"><div class="rt9-2"><div><small>${esc(TU('rt9_avant'))}</small><b>${esc(x.avant.titre)}</b><p>${esc(x.avant.description)}</p></div><div>${x.garder ? `<small>${esc(TU('rt9_apres'))}</small><p class="rt9-n">${esc(TU('rt9_ancien_part'))}</p>` : `<small>${esc(TU('rt9_apres'))}</small><input type="text" maxlength="100" data-rt9-titre="${esc(id)}" value="${esc(x.titre)}" aria-label="${esc(TU('fo9_titre'))}"><textarea maxlength="5000" rows="6" data-rt9-desc="${esc(id)}" aria-label="${esc(TU('fo9_description'))}">${esc(x.description)}</textarea>`}</div></div><button type="button" class="rq9-lien" data-rt9-choix="${esc(id)}">${esc(TU(x.garder ? 'rt9_nouveau' : 'rt9_garder'))}</button></li>`; }).join('');
-    return `<div class="rt9" data-rt9-bloc>${g.texteEnVol ? `<p class="rt9-n" role="status" data-rt9-cours>${esc(TU('rt9_cours', { a: (g.texteRang || [1])[0], b: (g.texteRang || [1, g.ids.length])[1] }))}</p>` : ''}${stop}${l ? `<ul>${l}</ul>` : ''}</div>`;
+      return `<li data-rt9="${esc(id)}" data-rt9-garder="${x.garder ? 1 : 0}"><div class="rt9-2"><div><small>${esc(TU('rt9_avant'))}</small><b>${esc(x.avant.titre)}</b><p>${esc(x.avant.description)}</p></div><div>${x.garder ? `<small>${esc(TU('rt9_apres'))}</small><p class="rt9-n">${esc(TU('rt9_ancien_part'))}</p>` : `<small>${esc(TU('rt9_apres'))}</small><input type="text" maxlength="100" data-rt9-titre="${esc(id)}" value="${esc(x.titre)}" aria-label="${esc(TU('fo9_titre'))}"><textarea maxlength="5000" rows="6" data-rt9-desc="${esc(id)}" aria-label="${esc(TU('fo9_description'))}">${esc(x.description)}</textarea>`}</div></div><div class="rt18-g">${IC && !x.garder ? IC.refaire(`data-rt18-refaire="${esc(id)}"`, x.vol) : ''}<button type="button" class="rq9-lien" data-rt9-choix="${esc(id)}">${esc(TU(x.garder ? 'rt9_nouveau' : 'rt9_garder'))}</button>${x.dit ? `<small role="status">${esc(x.dit)}</small>` : ''}</div></li>`; }).join('');
+    return `<div class="rt9" data-rt9-bloc>${bandeIa18('reecriture', 'propose')}${g.texteEnVol ? `<p class="rt9-n" role="status" data-rt9-cours>${esc(TU('rt9_cours', { a: (g.texteRang || [1])[0], b: (g.texteRang || [1, g.ids.length])[1] }))}</p>` : ''}${stop}${l ? `<ul>${l}</ul>` : ''}</div>`;
+  }
+  // 5.818 : la flèche — CE texte seul est réécrit ; refusé ou pas de réponse ⇒ celui d'avant reste, c'est dit.
+  function refaireTexte18(g, id) {
+    const x = g && g.textes && g.textes[id]; if (!x || x.vol || g.texteEnVol) return; x.vol = true; x.dit = ''; rendre();
+    demanderLong({ from: 'vrm-badge', action: 'repubTexteApercu', id, langue: U.langue(), refaire: true }, (r) => { x.vol = false; if (r && r.ok && r.apres) { x.titre = r.apres.titre; x.description = r.apres.description; x.garder = false; x.dit = icT('refaire.fait'); } else x.dit = icT('refaire.ko'); rendre(); });
   }
   const textesEnvoi6 = (g) => { const o = {}; if (g.opt && g.opt.texteOn) for (const id of g.ids) { const x = (g.textes || {})[id]; if (x && !x.rate && !x.garder) o[id] = { titre: x.titre, description: x.description, titreAvant: x.avant.titre, descriptionAvant: x.avant.description }; } return Object.keys(o).length ? { textes: o } : {}; };
   function republierDirect6(ids) {
@@ -7037,6 +7055,9 @@ function vrmVerifVisible(sel) {
   // 5.621 (`repubclair`) : la série de l'atelier avance (paire faite, arrêtée, finie) ⇒ les Annonces se relisent seules : après
   //    « Republier », Julien VOIT la série avancer jusqu'à sa fin, sans toucher « Mis à jour ».
   let atelierRelu6 = null;
+  // 27 déc. (<numero-des-la-capture>) : un N° vient d'être donné par le serveur ⇒ la liste ouverte le montre aussitôt.
+  let numDonnes18 = 0;
+  try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone !== 'local' || !ch.vrmNumDonnes) return; clearTimeout(numDonnes18); numDonnes18 = setTimeout(() => { if (vivant() && carte.classList.contains('on')) chargerListes(true); }, 300); }); } catch (_) {}
   try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone !== 'local' || !ch.vrmAtelierRepub || ongletListe !== 'annonces') return; clearTimeout(atelierRelu6); atelierRelu6 = setTimeout(() => { if (vivant() && carte.classList.contains('on')) chargerListes(true); }, 300); }); } catch (_) {}
   setTimeout(lireModif6, 0);
   const tempsModif6 = (a) => { const m = a.modif, e = Math.max(0, Date.now() - Number(m.debut || Date.now())), est = Number(m.estimeMs) || 0, apres = Math.max(0, (Number(a.total) || 0) - (Number(a.fait) || 0) - 1);
@@ -7388,6 +7409,7 @@ function vrmVerifVisible(sel) {
     // 5.571 (`repubrequetes`) : les options de Vintex.
     R.querySelectorAll('[data-atelier-opt]').forEach((c) => c.addEventListener('change', () => { if (!geste6) return; geste6.opt = Object.assign(optDefaut6(), geste6.opt || {}, { [c.getAttribute('data-atelier-opt')]: c.checked }); if (c.getAttribute('data-atelier-opt') === 'publier') retenirChoix6(geste6.opt); if (c.getAttribute('data-atelier-opt') === 'texteOn' && c.checked) { geste6.opt.titreOn = false; reecrireTout6(geste6); } rendre(); }));
     R.querySelectorAll('[data-rt9-titre], [data-rt9-desc]').forEach((c) => c.addEventListener('input', () => { const t = c.hasAttribute('data-rt9-titre'), x = geste6 && geste6.textes && geste6.textes[c.getAttribute(t ? 'data-rt9-titre' : 'data-rt9-desc')]; if (x) x[t ? 'titre' : 'description'] = c.value; }));
+    R.querySelectorAll('[data-rt18-refaire]').forEach((b) => b.addEventListener('click', () => refaireTexte18(geste6, b.getAttribute('data-rt18-refaire'))));
     R.querySelectorAll('[data-rt9-choix]').forEach((b) => b.addEventListener('click', () => { const x = geste6 && geste6.textes && geste6.textes[b.getAttribute('data-rt9-choix')]; if (x) { x.garder = !x.garder; rendre(); } }));
     R.querySelectorAll('[data-atelier-flip]').forEach((b) => b.addEventListener('click', () => { const k = b.getAttribute('data-atelier-flip'); geste6.photo[k] = geste6.photo[k] !== true; rendre(); }));
     R.querySelectorAll('[data-atelier-crop]').forEach((b) => b.addEventListener('click', () => { geste6.photo.crop = b.getAttribute('data-atelier-crop'); rendre(); }));
@@ -9278,7 +9300,7 @@ function vrmVerifVisible(sel) {
     if (perime9(raData)) raCharger();
     if (!raData || raData.charge) return `<section class="sec6" data-rac="charge"><h3>${esc(TU('rac_titre'))}</h3><p class="note5" role="status">${esc(TU('ag_lecture'))}</p></section>`;
     const ia = (raData.data && raData.data.ia) || raData.ia || 'absente';
-    const tete = `<h3>${esc(TU('rac_titre'))}</h3><p class="note5" data-rac-ia="${esc(ia)}">${esc(TU(RAC_IA[ia] || 'rac_ia_absente'))}</p>`;
+    const Rb = raData.data && raData.data.reglage, tete = `<h3>${esc(TU('rac_titre'))}</h3>${bandeIa18('reponses', IC ? IC.mode('reponses', { actif: !!(Rb && Rb.actif === true), essai: !!(Rb && Rb.actif === true && Rb.essai !== false) }) : '')}<p class="note5" data-rac-ia="${esc(ia)}">${esc(TU(RAC_IA[ia] || 'rac_ia_absente'))}</p>`;
     if (!raData.data) return `<section class="sec6" data-rac="pas-su">${tete}<p class="note5">${esc(raData.raison)}</p></section>`;
     const d = raData.data, R = d.reglage || {};
     const etat = R.actif !== true ? TU('rac_eteint') : R.essai !== false ? TU('rac_essai') : TU('rac_reel');
@@ -9495,7 +9517,7 @@ function vrmVerifVisible(sel) {
     const n = (l) => { const v = l.filter((x) => x.on != null); if (!v.length) return '—'; const k = v.filter((x) => x.on === true).length; return k ? TU(k === 1 ? 'ag6_on_1' : 'ag6_on_n', { n: k }) : TU('ag6_off'); };
     // La confirmation et l'état d'un geste viennent du réglage lui-même (la même fenêtre au centre) : rien n'est réécrit ici.
     let geste = ''; try { const t = document.createElement('template'); t.innerHTML = droite; geste = [...t.content.querySelectorAll('.conf5[data-bm-confirme], .conf5[data-ra-confirme], [data-ra-etat], [data-bm-etat]')].map((x) => x.outerHTML).join(''); } catch (_) { geste = ''; }
-    return `${geste ? `<div class="ar17-g" data-ar17-geste>${geste}</div>` : ''}<div class="ar17" data-automatisations data-auto-tout>${G.map(([g, l]) => `<section data-ar17="${g}"><header><h3>${esc(TU(g === 'messages' ? 'v6_messagerie' : g === 'offres' ? 'm17_g_offres' : 'ag6_' + g))}</h3><small>${esc(n(l))}</small></header>${g === 'messages' && iaR9Conf ? `<div class="ir9">${confIa9('messages', TU('ir9_conf'))}</div>` : ''}<ul>${l.map(rang).join('')}</ul></section>`).join('')}</div>`;
+    return `${geste ? `<div class="ar17-g" data-ar17-geste>${geste}</div>` : ''}<div class="ar17" data-automatisations data-auto-tout>${G.map(([g, l]) => `<section data-ar17="${g}"><header><h3>${esc(TU(g === 'messages' ? 'v6_messagerie' : g === 'offres' ? 'm17_g_offres' : 'ag6_' + g))}</h3><small>${esc(n(l))}</small></header>${g === 'messages' && iaR9Conf ? `<div class="ir9">${avantAllumer18()}</div>` : ''}<ul>${l.map(rang).join('')}</ul></section>`).join('')}</div>`;
   }
   carte.addEventListener('click', (ev) => {
     const b = ev.target && ev.target.closest ? ev.target.closest('[data-ar17-page], [data-retour17], .ar17 [data-ir9]') : null; if (!b) return; ev.stopPropagation(); ev.preventDefault();
@@ -10212,7 +10234,7 @@ function vrmVerifVisible(sel) {
   const PLUS6 = ['achats', 'regleoffres', 'automatisations', 'parrainage', 'parametres', 'activite', 'emails', 'cloud', 'statistiques', 'comptabilite', 'stock', 'moncompte', 'abonnement'];   // 12 déc. : « Automatisations » est une page de Paramètres   // 5.478 : au téléphone, Favoris est dans la barre, Articles dans « Plus »
   try { chrome.storage.local.get(['vrmPanneauReduit'], (g) => { try { void chrome.runtime.lastError; } catch (_) {} vxReduit = !!(g && g.vrmPanneauReduit === true); }); } catch (_) {}
   const ICO6 = {
-    activite: '<path d="M3 12h4l2-5 4 10 2-5h6"/>',
+    activite: '<path d="M12 4l1.900 5.100L19 11l-5.100 1.900L12 18l-1.900-5.100L5 11l5.100-1.900zM18.500 16.500v4M16.500 18.500h4"/>',
     cloud: '<path d="M7 18.500a4 4 0 0 1-.500-7.970A5.500 5.500 0 0 1 17.200 9.600 4.500 4.500 0 0 1 17 18.500z"/>',
     emails: '<rect x="3.5" y="5.500" width="17" height="13" rx="1.500"/><path d="m4 7 8 6 8-6"/>',
     republier: '<path d="M4 12a8 8 0 0 1 13.700-5.600L20 8.700M20 4v4.700h-4.700M20 12a8 8 0 0 1-13.700 5.600L4 15.300M4 20v-4.700h4.700"/>',
@@ -10290,7 +10312,7 @@ function vrmVerifVisible(sel) {
   function santeHtml0() {
     lireSante(false);
     if (santeV == null) return `<div class="sa10" data-sante="lecture"><p class="note5" role="status">${esc(TU('sa_lecture'))}</p></div>`;
-    if (!santeV.ok) return `<div class="sa10" data-sante="pas-su"><p class="note5">— ${esc(TU('sa_pas_su'))}</p></div>`;
+    if (!santeV.ok) return `<div class="sa10" data-sante="pas-su"><p class="note5">${esc(TU('sa_pas_su'))}</p></div>`;
     const cs = Array.isArray(santeV.comptes) ? santeV.comptes : [];
     if (!cs.length) return `<div class="sa10" data-sante="vide"><p class="note5">${esc(TU('sa_aucun'))}</p></div>`;
     const nb = (v) => (v == null ? '—' : nbFr(v));
@@ -10466,7 +10488,7 @@ function vrmVerifVisible(sel) {
   function fileHtml() {
     lireFile6(false);
     if (fileV == null) return `<div class="q7" data-q7-page="lecture"><p class="note5" role="status">${esc(TU('q7_lecture'))}</p></div>`;
-    if (fileV.pasSu) return `<div class="q7" data-q7-page="pas-su"><p class="note5">— ${esc(TU('sa_pas_su'))}</p></div>`;
+    if (fileV.pasSu) return `<div class="q7" data-q7-page="pas-su"><p class="note5" style="padding:0 16px">${esc(TU('sa_pas_su'))}</p></div>`;
     const f = fileV, L = Array.isArray(f.lignes) ? f.lignes : [];
     // Les bornes du déplacement : on ne monte pas au-dessus d'une action en cours, chaque source reste dans sa famille.
     const premier = L.findIndex((l) => l.etat !== 'cours');
@@ -10704,7 +10726,7 @@ function vrmVerifVisible(sel) {
     void nomCompte; void v;
     // 10 déc. soir — L'ACCUEIL DE L'IPHONE : le lien avec VRM, « Ici, je peux », les sites, depuis la dernière visite, ce qui reste
     //    à capter, puis les chiffres du jour et les retraits. Rien qui lance une série (republier, publier ailleurs, la file).
-    if (tel10()) return `<div class="acc6" data-accueil-page data-tel10-accueil>${lundiHtml6(e)}${accueilEtatHtml(e)}${offreAccueilHtml()}
+    if (tel10()) return `<div class="acc6" data-accueil-page data-tel10-accueil>${lundiHtml6(e)}${accueilEtatHtml(e)}${ligneAccueil18()}${offreAccueilHtml()}
       <section class="sec6"><h3>${esc(TU('v6_aujourdhui'))}</h3><div class="tuiles6">
         ${tuile('v6_ventes_jour', ventesJour, 'ventes')}${tuile('v6_a_expedier', aExpedier, 'ventes', aExpedier ? 'ambre' : '')}${tuile('v6_non_lus', nonLus, 'messages')}${tuile('v6_en_vente', enVente, 'annonces')}
       </div></section>
@@ -10740,7 +10762,7 @@ function vrmVerifVisible(sel) {
       chiffres: pro ? { benefice: benef9(), stock: stockCalc9(),
         achats: tousAchats ? { route: tousAchats.filter((a) => AC9_ROUTE.includes(a.etat)).length, paye: tousAchats.filter((a) => a.etat === 'paye').length, expedie: tousAchats.filter((a) => a.etat === 'expedie').length, relais: relais.length, relies: tousAchats.filter((a) => a.kops).length } : null,
         acheteurs: acheteursAccueil9(5) } : null };
-    const H = { avis, suite, enVol: impEnVol, ecrit: etqDit9(), auto: bmLu('bordereau') ? bmLu('bordereau').actif === true : null, pageOffres: pageMontree6('regleoffres', e), publier: pageMontree6('publier', e), parrainage: pageMontree6('parrainage', e) && PAGES6.parrainage ? 'data-onglet-b="parrainage"' : 'data-offres-ouvrir=""', sante: e && e.plateforme === 'vinted' ? noteAccueilHtml() : '',
+    const H = { ia: typeof ligneAccueil18 === 'function' ? ligneAccueil18() : '', avis, suite, enVol: impEnVol, ecrit: etqDit9(), auto: bmLu('bordereau') ? bmLu('bordereau').actif === true : null, pageOffres: pageMontree6('regleoffres', e), publier: pageMontree6('publier', e), parrainage: pageMontree6('parrainage', e) && PAGES6.parrainage ? 'data-onglet-b="parrainage"' : 'data-offres-ouvrir=""', sante: e && e.plateforme === 'vinted' ? noteAccueilHtml() : '',
       etatImpression: impEtat ? `<p class="note5 imp-etat6" role="status" data-imp-etat${impEtat.ton ? ` data-ton="${impEtat.ton}"` : ''}>${esc(impEtat.texte)}</p>` : '',
       vignette, avatar: (x) => vig9({ nom: x.qui, photo: x.photo }), depuis, euros: eurosL, transporteur: (x) => (x.transporteur ? transpHtml6(x, 16) : ''), etat: (x) => esc(x.cmd ? TU('cmd_' + x.cmd) : x.depose ? deposeTxt7(x) : TU((ETAT_V6[x.etat] || ETAT_V6.pas_su)[0])), bouton: (x) => (imprimable(x) ? boutonImp6(x, true) : '') };
     return `<style>${PG.CSS_PAGE}</style><div class="acc6" data-accueil-page>${PG.page({ TU, esc, d, H })}</div>`;
@@ -11115,20 +11137,26 @@ function vrmVerifVisible(sel) {
       + (t.length > retMax11 ? `<div class="ven-plus9"><button type="button" class="vu-btn" data-ret-plus>${esc(TU('ven_plus', { n: t.length - retMax11 }))}</button></div>` : '');
   }
   // La case d'un achat : posée par le fond (`caseDAchat`) ; un fond d'avant ⇒ son état seul.
-  const CASE_ETAT11 = { paye: 'route', expedie: 'route', relais: 'retirer', livre: 'confirmer', recu: 'termines', annule: 'annules', retour: 'retours', litige: 'litiges' };
-  const caseAc11 = (a) => a.case || CASE_ETAT11[a.etat] || 'passu';
+  const CASE_ETAT11 = { paye: 'route', expedie: 'route', relais: 'retirer', livre: 'confirmer', recu: 'termines', annule: 'annules', retour: 'retours', litige: 'retours' };
+  const caseAc11 = (a) => (a.case === 'litiges' ? 'retours' : a.case) || CASE_ETAT11[a.etat] || 'passu';   // 5.818 : UN onglet « Retours et litiges »
   // 5.813 (Julien : « on doit voir les bordereaux de retour, sur les achats à retourner ») Une carte par achat EN RETOUR : sa photo, où il en est, sa date
   //   limite, ce qui lui revient, et SON bordereau. Pas encore créé par Vinted ⇒ le lien vers SA conversation (c'est là qu'il choisit où déposer) ;
   //   pas su ⇒ dit, jamais « pas de bordereau ».
   function cartesRetour11(l) {
     return `<div class="ca11" data-achats-retours="${l.length}">${l.map(({ a, g }) => { const r = a.retour || {}, conv = a.conv || a.tx ? convAc11(a) : '', outil = !r.pdf && r.via && r.lien;
-      const etape = r.pdf ? 'rt11_pret' : r.pasLu ? 'rt11_passu' : 'rt11_choisir', ou = r.pdf || r.pasLu ? '' : outil ? TU('rt11_ou_outil', { via: r.via }) : TU('rt11_ou_vinted');
+      // 5.818 : le chemin d'un retour, dans les mots de Vinted. « Annuler et garder la commande » n'est jamais proposé : c'est SON choix, chez Vinted.
+      const st = String(a.statutVinted || ''), suspendu = !r.pdf && !r.limite && /suspend|on hold/i.test(st), reparti = !r.pdf && /non\s*r[ée]clam|retourn[ée]e?s?\s+[àa]\s+l/i.test(st), litige = !r.pdf && !suspendu && !r.limite && a.etat === 'litige';
+      const avant = r.limite ? jourLong11(Date.parse(r.limite + 'T12:00:00')) : '';
+      const etape = r.depose ? TU('rt11_depose', { d: jourLong11(Date.parse(r.depose)) || '—' }) : r.pdf ? (avant ? TU('rt11_deposer', { d: avant }) : TU('rt11_pret')) : suspendu ? TU(r.vendeur ? 'rt11_vendeur' : 'rt11_suspendue') + ' · ' + TU('rt11_sans_bord') : reparti ? TU('rt11_reparti') : litige ? TU('ac9_s_litige') : r.pasLu ? TU('rt11_passu') : TU('rt11_choisir');
+      const cle = r.depose ? 'depose' : r.pdf ? 'a-deposer' : suspendu ? (r.vendeur ? 'attente-vendeur' : 'suspendue') : reparti ? 'reparti' : litige ? 'litige' : r.pasLu ? 'pas-su' : 'a-demander';
+      const ou = cle !== 'a-demander' ? '' : outil ? TU('rt11_ou_outil', { via: r.via }) : TU('rt11_ou_vinted');
       const geste = r.pdf ? `<button type="button" class="vu-btn${r.depose ? '' : ' vu-plein'}" data-retour-bord="${esc(a.tx)}" data-compte="${esc((g && g.id) || '0')}"${impEnVol ? ' disabled' : ''}>${esc(TU('rt11_imprimer'))}</button>`
+        : suspendu || litige ? versConv11(a, g, TU('rt11_litige'), false, 'data-litige-repondre') : reparti ? versConv11(a, g, TU('ac9_voir'), false, '')
         : outil ? lienCas11(r.lien, TU('rt11_ouvrir_outil', { via: r.via }), true, 'data-retour-outil') : conv ? versConv11(a, g, TU(r.pasLu ? 'ac9_voir' : 'rt11_obtenir'), !r.pasLu, 'data-retour-obtenir') : '';
       const k = cleTr11(r.transporteur), logo = U.logoTransp && k ? U.logoTransp(k, 24) : '';
-      return carteCas11({ attrs: `data-achat-retour="${esc(a.tx || 'c:' + a.conv)}" data-bordereau="${r.pdf ? 'pret' : r.pasLu ? 'pas-su' : 'a-obtenir'}"${r.depose ? ' data-depose' : ''}`, photo: a.photo, titre: a.titre || TU('rt11_article'), sous: [(g && g.nom) || a.compte, a.statutVinted || (r.via ? TU('rt11_lu_sur', { via: r.via }) : '')],
-        faits: [[TU('rt11_t'), TU(etape)], [TU('rt11_prix'), a.prix != null ? eurosL(a.prix) : ''], [TU('rt11_attendu'), ou, '', true], [TU('rt11_depot'), r.point || '', '', true], [TU('rt11_suivi'), '', r.suivi || logo ? `${logo}<span>${esc(r.suivi || r.transporteur)}</span>` : '', true]],
-        pied: r.depose ? `<span class="rt11-l">${esc(TU('rt11_depose', { d: jourLong11(Date.parse(r.depose)) || '—' }))}</span>` : anneau11(r.limite) || `<span class="rt11-l">${esc(TU('rt11_sans_limite'))}</span>`, geste }); }).join('')}</div>`;
+      return carteCas11({ attrs: `data-achat-retour="${esc(a.tx || 'c:' + a.conv)}" data-retour-etape="${cle}" data-bordereau="${r.pdf ? 'pret' : r.pasLu ? 'pas-su' : 'a-obtenir'}"${r.depose ? ' data-depose' : ''}`, photo: a.photo, titre: a.titre || TU('rt11_article'), sous: [(g && g.nom) || a.compte, a.statutVinted || (r.via ? TU('rt11_lu_sur', { via: r.via }) : '')],
+        faits: [[TU('rt11_t'), etape], [TU('rt11_prix'), a.prix != null ? eurosL(a.prix) : ''], [TU('rt11_attendu'), ou, '', true], [TU('rt11_depot'), r.point || '', '', true], [TU('rt11_suivi'), '', r.suivi || logo ? `${logo}<span>${esc(r.suivi || r.transporteur)}</span>` : '', true]],
+        pied: r.depose || suspendu || reparti || litige ? '' : anneau11(r.limite) || `<span class="rt11-l">${esc(TU('rt11_sans_limite'))}</span>`, geste }); }).join('')}</div>`;
   }
   carte.addEventListener('click', (ev) => {
     const b = ev.target && ev.target.closest ? ev.target.closest('[data-retour-bord]') : null; if (!b || impEnVol) return; ev.preventDefault(); ev.stopPropagation();
@@ -11136,7 +11164,7 @@ function vrmVerifVisible(sel) {
   }, true);
   // L'argent de l'onglet, en UNE ligne, seulement quand un prix est connu (jamais « — » dans une case).
   function argentAc11(on, gs, colis) {
-    const l = on === 'retirer' ? colis : ['route', 'confirmer', 'retours', 'litiges'].includes(on) ? gs.flatMap((g) => g.achats || []).filter((a) => caseAc11(a) === on) : [];   // jamais un annulé ni un fini : cet argent n'est plus en jeu
+    const l = on === 'retirer' ? colis : ['route', 'confirmer', 'retours'].includes(on) ? gs.flatMap((g) => g.achats || []).filter((a) => caseAc11(a) === on) : [];   // jamais un annulé ni un fini : cet argent n'est plus en jeu
     const c = l.filter((x) => Number(x.prix) > 0); if (!c.length) return '';
     return `<p class="aa11-e" data-ac11-argent><b>${esc(eur9(c.reduce((s, x) => s + Number(x.prix), 0)))}</b> ${esc(c.length < l.length ? TU('pg9_prix_connus', { n: c.length, m: l.length }) : TU('ac11_paye'))}</p>`;
   }
@@ -11861,11 +11889,11 @@ function vrmVerifVisible(sel) {
     const de = (k) => gs.flatMap((g) => (g.achats || []).filter((a) => caseAc11(a) === k).map((a) => ({ a, g })));
     // Les retours : le plus pressé d'abord (date limite LUE), puis sans date, puis ceux qu'il a déjà déposés.
     const presse = (x) => ((x.a.retour || {}).depose ? '~' : '') + ((x.a.retour || {}).limite || '9'), nomDe = (c) => gs.find((g) => c && String(g.nom || '').toLowerCase() === String(c).toLowerCase()) || null;
-    const L = { route: de('route'), confirmer: de('confirmer'), retires: de('retires'), retours: [...de('retours'), ...(Array.isArray(v.retoursSeuls) ? v.retoursSeuls : []).map((a) => ({ a, g: nomDe(a.compte) }))].sort((x, y) => presse(x).localeCompare(presse(y))), litiges: de('litiges'), annules: de('annules'), termines: de('termines') };
+    const L = { route: de('route'), confirmer: de('confirmer'), retires: de('retires'), retours: [...de('retours'), ...(Array.isArray(v.retoursSeuls) ? v.retoursSeuls : []).map((a) => ({ a, g: nomDe(a.compte) }))].sort((x, y) => presse(x).localeCompare(presse(y))), annules: de('annules'), termines: de('termines') };
     const aRelier = kopsOk && !horsPro9() ? gs.flatMap((g) => g.kopsSeuls || []).filter((k) => k.suggestion || (Array.isArray(k.possibles) && k.possibles.length > 1)) : [];
     // Sans choix de sa part : « À retirer » s'il y a un colis à aller chercher, sinon « Tous ». « Pas su » (aucune lecture) ⇒ « — », jamais 0.
     const su = gs.some(lectureLue9);
-    const on = ac9Onglet && (ac9Onglet !== 'relier' || aRelier.length) ? ac9Onglet : colis.length ? 'retirer' : 'tous';
+    const on = ac9Onglet === 'litiges' ? 'retours' : ac9Onglet && (ac9Onglet !== 'relier' || aRelier.length) ? ac9Onglet : colis.length ? 'retirer' : 'tous';
     const total = gs.reduce((n, g) => n + (Number(g.total) || (g.achats || []).length), 0), sansPlus = (n) => (Number(n) || 0).toLocaleString('fr-FR');
     const enPlus = gs.some((g) => Number(g.total) > (g.achats || []).length) ? '+' : '';   // tous ses achats ne sont pas lus ici : « 12+ », jamais un total qui n'en est pas un
     // UN achat, UNE case (`caseDAchat`) : « Tous » est la seule vue qui les montre tous.
@@ -11882,12 +11910,11 @@ function vrmVerifVisible(sel) {
       : on === 'confirmer' ? (L.confirmer.length ? `<p class="aa11-dit">${esc(TU('ac11_confirmer_t'))}</p>` + cartesCas11(L.confirmer, 'confirmer') : rien('ac11_rien_confirmer'))
       : on === 'retires' ? (L.confirmer.some((x) => x.a.retrait) ? `<button type="button" class="vu-lien rc11-va" data-ac9-onglet="confirmer">${esc(TU('rc11_encore', { n: L.confirmer.filter((x) => x.a.retrait).length }))}</button>` : '') + (L.retires.length ? retires11(L.retires) : rien('rc11_rien_retires'))
       : on === 'retours' ? (L.retours.length ? cartesRetour11(L.retours) : rien('ac11_rien_retours'))
-      : on === 'litiges' ? (L.litiges.length ? cartesCas11(L.litiges, 'litiges') : rien('rc11_rien_litiges'))
       : on === 'annules' ? liste('annules', 'ac11_rien_annules')
       : on === 'termines' ? liste('termines', 'rc11_rien_termines')
       : on === 'relier' ? `<ul class="aa9-t aa9-rel">${aRelier.map(ligneKopsAc9).join('')}</ul>`
       : vide12Achats || gs.map((g) => groupeAc9(g, kopsOk)).join('') + kopsAc9(v.kops);
-    return `<div class="ac9-p" data-achats data-ac9-vue="${on}" data-kops-offre="${esc((v.kops && v.kops.etat) || 'pas-su')}">${horsPro9() ? bandeAchats9(gs, colis) : ''}${vide}<div class="vu-seg seg6 ac9-seg" role="group">${['tous', 'route', 'retirer', 'confirmer', 'retires', 'retours', 'litiges', 'annules', 'termines'].map(tab).join('')}${horsPro9() ? `<button type="button" data-verrou-case="achats" data-offres-ouvrir="pro" data-offres-sujet="achats" title="${esc(TU('pg9_verrou', { nom: TU('ac9_o_relier') }))}"><span>${esc(TU('ac9_o_relier'))}</span> ${CAD9}</button>` : aRelier.length ? tab('relier') : ''}</div>${enPro9() ? argentAc11(on, gs, colis) : ''}${corps}</div>`;
+    return `<div class="ac9-p" data-achats data-ac9-vue="${on}" data-kops-offre="${esc((v.kops && v.kops.etat) || 'pas-su')}">${horsPro9() ? bandeAchats9(gs, colis) : ''}${vide}<div class="vu-seg seg6 ac9-seg" role="group">${['tous', 'route', 'retirer', 'confirmer', 'retires', 'retours', 'annules', 'termines'].map(tab).join('')}${horsPro9() ? `<button type="button" data-verrou-case="achats" data-offres-ouvrir="pro" data-offres-sujet="achats" title="${esc(TU('pg9_verrou', { nom: TU('ac9_o_relier') }))}"><span>${esc(TU('ac9_o_relier'))}</span> ${CAD9}</button>` : aRelier.length ? tab('relier') : ''}</div>${enPro9() ? argentAc11(on, gs, colis) : ''}${corps}</div>`;
   }
   // (27 déc., v18) CE QUI ATTEND, sur l'onglet lui-même : bordereaux prêts, messages non lus, colis à retirer. Pas lu ⇒ rien (jamais « 0 »).
   function attend12(k) {
@@ -11959,12 +11986,85 @@ function vrmVerifVisible(sel) {
   let iaR9, iaR9At = 0, iaR9Conf = false, iaR9Vol = false, iaR9Ko = '', iaO9, iaO9At = 0, iaO9Conf = false, iaO9Vol = false, iaO9Ko = '', iaF9Conf = false, iaF9Vol = false, iaF9Ko = '', iaL9 = 0;
   function lireIaR9(frais) {
     if (iaR9Vol || (!frais && Date.now() - iaR9At < 20000)) return; iaR9At = Date.now();
-    demanderLong({ from: 'vrm-badge', action: 'repondreAcheteurs', quoi: 'lire' }, (r) => { if (iaR9Vol) return; const n = r && r.ok ? r : iaR9 || null; if (JSON.stringify(n) === JSON.stringify(iaR9)) return; iaR9 = n; if (carte.hasAttribute('data-grand') && ['messages', 'activite'].includes(ongletListe)) rendre(); });
+    demanderLong({ from: 'vrm-badge', action: 'repondreAcheteurs', quoi: 'lire' }, (r) => { if (iaR9Vol) return; const n = r && r.ok ? r : iaR9 || null; if (JSON.stringify(n) === JSON.stringify(iaR9)) return; iaR9 = n; if (carte.hasAttribute('data-grand') && ['messages', 'activite', 'accueil', 'automatisations'].includes(ongletListe)) rendre(); });
   }
   function lireIaO9(frais) {
     if (iaO9Vol || (!frais && Date.now() - iaO9At < 60000)) return; iaO9At = Date.now();
     demanderLong({ from: 'vrm-badge', action: 'offresPage', quoi: 'lire' }, (r) => { if (iaO9Vol) return; const n = r && r.ok ? { actif: r.actif || r.paliers, ia: !!(r.ia && r.ia.actif && !r.ia.essai), nego: r.porte && r.porte.nego === 'oui', porteIa: r.porte && r.porte.ia, regle: r.regle && r.regle.pct } : iaO9 || null; if (JSON.stringify(n) === JSON.stringify(iaO9)) return; iaO9 = n; if (ongletListe === 'activite') rendre(); });
   }
+  // 5.818 (`iaclair`) — ce que l'IA fait, dit au même endroit et avec les mêmes mots (VRM_UI.iaClair) : quelle IA, ce qui reste, ce qui va partir, ce qui
+  //    l'attend, et reprendre la main (refaire CE texte, le corriger, l'annuler) avant le départ. Tout est LU ; rien de lu ⇒ « — ».
+  const IC = (U && U.iaClair) || null, icT = (k, v) => (IC ? IC.T(k, v) : ''); let iaV18, iaV18At = 0, iaV18C = false, iaRefait = new Map(), iaAp18 = null, iaDit18 = '';
+  const ecranIa18 = () => ['messages', 'activite', 'regleoffres', 'automatisations', 'publier', 'accueil'].includes(ongletListe);
+  function lireIaV18(comptes, frais) {
+    if (!IC || LISTES || (!frais && Date.now() - iaV18At < 60000 && (!comptes || iaV18C))) return; iaV18At = Date.now(); iaV18C = iaV18C || comptes === true;
+    demanderLong({ from: 'vrm-badge', action: 'iaVue', comptes: iaV18C }, (r) => { const n = r && r.ok ? r : iaV18 || null; if (JSON.stringify(n) === JSON.stringify(iaV18)) return; iaV18 = n; if (carte.hasAttribute('data-grand') && ecranIa18()) rendre(); });
+  }
+  function moteurIci18(lieu) {
+    if (!IC) return null; lireIaV18(false); const v = iaV18, an = IC.LIEUX[lieu] && IC.LIEUX[lieu].compte === 'annonces';
+    return !v ? { k: 'passu', u: null, t: null } : IC.moteur({ lieu, chrome: an && lieu !== 'reecriture' ? v.chromePhotos : v.chrome, etat: v.etat, hors: v.porte === 'non' && !(an && v.etat && v.etat.offertes) });
+  }
+  const bandeIa18 = (lieu, mode, plus = {}) => (IC ? IC.bande(Object.assign({ lieu, mode, moteur: moteurIci18(lieu) }, plus)) : '');
+  const refaisable18 = (d) => d.etat === 'prevu' && !d.offre && ['repondre', 'message'].includes(d.geste) && d.source !== 'note' && !d.essai;
+  // Les gestes d'une réponse PAS ENCORE PARTIE : refaire (la flèche), modifier (le départ est annulé, le texte va dans la case), annuler.
+  const gestesPrevue18 = (d, avecOuvrir) => `<span class="iav-g">${avecOuvrir ? `<button type="button" class="vu-btn vu-sec" data-ia18-ouvrir="${esc(d.conv)}">${esc(icT('ouvrir'))}</button>` : ''}${refaisable18(d) ? IC.refaire(`data-ia18-refaire="${esc(d.id)}"`, iaRefait.has(d.id)) : ''}<button type="button" class="vu-btn vu-sec" data-ia18-modifier="${esc(d.id)}">${esc(icT('modifier'))}</button><button type="button" class="vu-btn" data-ir9-annuler="${esc(d.id)}">${esc(TU('ra_annuler'))}</button></span>`;
+  const quoiFaire18 = (d) => (IC ? `<small data-ia18-faire>${esc(icT('r.' + IC.raison(d) + '.f'))}</small>` : '');
+  const quandPart18 = (d) => { const h = Number(d.du) > Date.now() ? h17(Number(d.du)) : ''; return d.raison === 'refaire' && d.etat === 'attente' ? icT('refaire.vol') : d.etat === 'attente' || d.attend ? (h ? icT('v.reprend', { h }) : TU('ir9_c_attente')) : h ? icT('v.part', { h }) : icT('v.part_vite'); };
+  const quiDe18 = (d) => { const l = (listes && listes.messages && listes.messages.liste) || [], c = String(d.conv || '').toLowerCase(), m = l.find((x) => String(x.conv).toLowerCase() === c || x.uuid === c || (d.alias && String(x.conv).toLowerCase() === d.alias)); return { qui: d.pseudo || (m && m.qui) || '', titre: d.titre || (m && m.article) || '', conv: m ? String(m.conv) : c }; };
+  // EN UN COUP D'ŒIL (la page « L'IA ») : envoyé aujourd'hui, va partir, t'attend, reste ce mois-ci ; puis ce qui va partir et ce qui l'attend, chacun ouvrable.
+  function coupOeil18() {
+    if (!IC) return ''; lireIaV18(true); lireIaJ9(false); const R = iaR9 && iaR9.decisions ? IC.ranger(iaR9.decisions, Date.now()) : null, av = etat && etat.site && etat.site.favoris && etat.site.favoris.agent && etat.site.favoris.agent.avance, sf = av && av.suivant && Number(av.suivant.at) > Date.now() ? av.suivant : null;
+    const d0 = new Date(); d0.setHours(0, 0, 0, 0); const c = iaJ9 ? comptesIa(iaJ9.l, d0.getTime()) : null, hors = horsIa9(), np = R ? R.prevues.length + (sf ? 1 : 0) : hors ? (sf ? 1 : 0) : null, na = R ? R.atoi.length : hors ? 0 : null, re = iaV18 ? IC.reste(iaV18.etat) : null, gratuit = iaV18 && iaV18.chrome === 'disponible' && iaV18.porte === 'oui';
+    const n = (k, v) => `<div><small>${esc(k)}</small>${v}</div>`, b = (v, a) => `<b ${a}>${v == null ? '—' : Number(v).toLocaleString(LOC6())}</b>`;
+    const reste = gratuit ? `<b data-mot data-ia18-reste="gratuite">${esc(icT('v.sanslimite'))}</b>` : re && re.length ? re.map((x) => `<b data-ia18-reste="${x.quoi}">${x.reste.toLocaleString(LOC6())} <em>${esc(icT('v.q.' + x.quoi, { t: x.t.toLocaleString(LOC6()) }))}</em></b>`).join('') : '<b data-ia18-reste="">—</b>';
+    const ligneP = (d) => { const q = quiDe18(d); return `<li data-ia18-prevue="${esc(d.id)}"><span><b>${esc(q.qui || TU('ij_s_reponse'))}</b>${q.titre ? `<small>${esc(q.titre)}</small>` : ''}</span><time>${esc(quandPart18(d))}</time>${d.texte ? `<q>${esc(d.texte)}</q>` : ''}${d.etat === 'prevu' ? gestesPrevue18(d, true) : `<span class="iav-g"><button type="button" class="vu-btn vu-sec" data-ia18-ouvrir="${esc(d.conv)}">${esc(icT('ouvrir'))}</button></span>`}</li>`; };
+    const ligneA = (d) => { const q = quiDe18(d); return `<li data-ia18-atoi="${esc(d.id)}"><span><b>${esc(q.qui || TU('ij_s_reponse'))}</b><small>${esc([q.titre, icT('r.' + IC.raison(d))].filter(Boolean).join(' · '))}</small>${quoiFaire18(d)}</span><span class="iav-g" data-seul><button type="button" class="vu-btn vu-sec" data-ia18-ouvrir="${esc(d.conv)}">${esc(icT('ouvrir'))}</button></span></li>`; };
+    const bloc = (k, t, l, vide) => `<section class="iav-c" data-ia18-bloc="${k}"><header><h3>${esc(t)}</h3></header>${l ? (l.length ? `<ul>${l.join('')}</ul>` : `<p class="iav-vide">${esc(vide)}</p>`) : `<p class="iav-vide" role="status">${esc(TU(iaR9 === undefined ? 'ir9_lecture' : 'ir9_passu'))}</p>`}</section>`;
+    const fav = sf ? `<li data-ia18-prevue="favori"><span><b>${esc(sf.nom || TU('ir9_favoris'))}</b><small>${esc([TU('ij_s_favori'), sf.titre].filter(Boolean).join(' · '))}</small></span><time>${esc(icT('v.part', { h: h17(Number(sf.at)) }))}</time><span class="iav-g"><button type="button" class="vu-btn vu-sec" data-ir9-page="favoris">${esc(icT('ouvrir'))}</button></span></li>` : '';
+    return `<div class="iav" data-ia18="coup-oeil"><div class="iav-n">${n(TU('av17_envoyes'), b(c && c.envoyesJour, 'data-ij-n="envoyes"'))}${n(icT('v.prevus'), b(np, 'data-ia18-n="prevus"'))}${n(icT('v.atoi'), b(na, 'data-ia18-n="atoi"'))}${n(icT('v.reste'), reste)}</div>${iaDit18 ? `<p class="iav-vide" role="status" data-ia18-dit>${esc(iaDit18)}</p>` : ''}
+      ${np === 0 && na === 0 ? '' : `<div class="iav-2">${bloc('atoi', icT('v.atoi'), R ? R.atoi.slice(0, 8).map(ligneA) : hors ? [] : null, icT('v.rienatoi'))}${bloc('prevus', icT('v.prevus'), R ? [...R.prevues.slice(0, 8).map(ligneP), ...(fav ? [fav] : [])] : hors ? (fav ? [fav] : []) : null, icT('v.rienprevu'))}</div>`}</div>`;
+  }
+  // Ses AUTRES comptes : ce qui est allumé, lu dans VRM ; ça se change sur le compte ouvert.
+  function autresComptes18() {
+    const l = iaV18 && iaV18.comptes; if (!IC || !l || !l.length) return '';
+    const o = (k, v) => `<span data-on="${v === true}">${esc(icT('v.q.' + k))} · ${esc(v == null ? '—' : icT(v ? 'v.on' : 'v.off'))}</span>`;
+    return `<div class="iav" data-ia18="comptes"><section class="iav-c"><header><h3>${esc(icT('v.comptes'))}</h3><small>${esc(icT('v.comptes_note'))}</small></header><ul>${l.map((x) => `<li><span><b>${esc(x.nom)}</b></span><span class="iav-o">${o('fav', x.fav)}${o('rep', x.rep)}${o('off', x.off)}</span></li>`).join('')}</ul></section></div>`;
+  }
+  // AVANT D'ALLUMER, en trois points visibles d'un coup : ce qu'elle dirait (un vrai aperçu, rien n'est envoyé), ce qu'elle ne fera jamais, ce qui se passera.
+  function lireApercu18(frais) {
+    if (iaAp18 && !frais) return; iaAp18 = 'lecture';
+    demanderLong({ from: 'vrm-badge', action: 'repondreAcheteurs', quoi: 'apercu', exemple: icT('a.q') }, (r) => { iaAp18 = r && r.ok ? r : { ok: false }; rendre(); });
+  }
+  function avantAllumer18() {
+    if (!IC) return confIa9('messages', TU('ir9_conf')); lireApercu18(); const a = iaAp18, X = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>', V = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>';
+    const un = a === 'lecture' || !a ? `<small role="status">${esc(icT('a.lecture'))}</small>` : !a.ok ? `<small role="status">${esc(icT('a.ko'))}</small><p><button type="button" class="vu-btn vu-sec" data-ia18-reessayer>${esc(TU('vc9_reessayer'))}</button></p>`
+      : `<small>${esc(a.reel ? icT('a.vraie', { q: a.qui || '—' }) : icT('a.exemple'))}</small><p>${esc(a.question)}</p>${a.texte ? `<p data-elle>${esc(a.texte)}</p>` : `<p data-elle>${esc(icT('a.atoi'))}</p>`}<small>${esc(icT('a.rien'))}</small>`;
+    return `<div class="iav-a" role="alertdialog" aria-label="${esc(icT('a.titre'))}" data-ir9-confirme="messages" data-ia18-avant="${a && a !== 'lecture' ? (a.ok ? 'lu' : 'pas-su') : 'lecture'}"><div><section><h4><i>1</i>${esc(icT('a.1'))}</h4>${un}</section><section><h4><i>2</i>${esc(icT('a.2'))}</h4><ul>${['n1', 'n2', 'n3', 'n4'].map((k) => `<li>${X}<span>${esc(icT('a.' + k))}</span></li>`).join('')}</ul></section><section><h4><i>3</i>${esc(icT('a.3'))}</h4><ul>${['s1', 's2', 's3'].map((k) => `<li>${V}<span>${esc(icT('a.' + k))}</span></li>`).join('')}</ul></section></div><footer><button type="button" class="vu-btn" data-ir9-non>${esc(icT('a.plustard'))}</button><button type="button" class="vu-btn vu-plein" data-ir9-oui="messages">${esc(icT('a.allumer'))}</button></footer></div>`;
+  }
+  // Sur l'Accueil : une ligne, un toucher, tout ce que l'IA fait.
+  function ligneAccueil18() {
+    if (!IC || LISTES || !listes || listes.plateforme !== 'vinted') return ''; lireIaR9(false); lireIaJ9(false);
+    const f = autoFavResume(), e = etatIaR9(), au = listes.automatisations, onO = au && au.offres ? au.offres.actif === true || !!(au.paliers && au.paliers.actif === true) : null, on = [[f ? f.on : null, 'fav'], [e.k === 'lecture' || e.k === 'pas-su' ? null : e.on === true, 'rep'], [onO, 'off']], R = iaR9 && iaR9.decisions ? IC.ranger(iaR9.decisions, Date.now()) : null, d0 = new Date(); d0.setHours(0, 0, 0, 0);
+    const l = on.filter((x) => x[0] === true).map((x) => icT('v.q.' + x[1])), su = on.some((x) => x[0] != null), c = iaJ9 ? comptesIa(iaJ9.l, d0.getTime()).envoyesJour : null, n = (v) => (v == null ? '—' : String(v));
+    return `<button type="button" class="iav-e" data-ia18-accueil data-ir9-page="activite">${IC.ETOILE}<b>${esc(icT('nom'))}</b><span>${esc(l.length ? icT('v.on') + ' : ' + l.join(', ') : su ? icT('v.toutoff') : '—')}</span><em>${esc(TU('ir9_faites', { n: n(c) }))}</em><em${R && R.prevues.length ? ' data-t="vif"' : ''}>${esc(TU('ir9_prevues', { n: n(R && R.prevues.length) }))}</em><em${R && R.atoi.length ? ' data-t="vif"' : ''}>${esc(TU('ir9_atoi', { n: n(R && R.atoi.length) }))}</em><i aria-hidden="true">›</i></button>`;
+  }
+  const allerConv18 = (conv) => { convChoisie = quiDe18({ conv }).conv; ongletListe = 'messages'; ranger({ vrmCarteOnglet: ongletListe }); chargerListes(false); rendre(); };
+  const ditIa18 = (t) => { iaDit18 = t; rendre(); setTimeout(() => { if (iaDit18 === t) { iaDit18 = ''; rendre(); } }, 6000); };
+  carte.addEventListener('click', (ev) => {
+    const b = ev.target && ev.target.closest ? ev.target.closest('[data-iac-pq], [data-ia18-ouvrir], [data-ia18-refaire], [data-ia18-modifier], [data-ia18-reessayer], [data-ia18-accueil]') : null; if (!b || !IC) return; ev.stopPropagation(); ev.preventDefault();
+    if (b.hasAttribute('data-iac-pq')) { IC.pq(b.getAttribute('data-iac-pq')); return rendre(); }
+    if (b.hasAttribute('data-ia18-accueil')) return aller9('activite');
+    if (b.hasAttribute('data-ia18-ouvrir')) return allerConv18(b.getAttribute('data-ia18-ouvrir'));
+    if (b.hasAttribute('data-ia18-reessayer')) { lireApercu18(true); return rendre(); }
+    const id = b.getAttribute('data-ia18-refaire') || b.getAttribute('data-ia18-modifier'), d = ((iaR9 && iaR9.decisions) || []).find((x) => x.id === id); if (!d) return;
+    if (b.hasAttribute('data-ia18-refaire')) {
+      if (iaRefait.has(id)) return; iaRefait.set(id, d.texte); rendre();
+      demanderLong({ from: 'vrm-badge', action: 'repondreAcheteurs', quoi: 'refaire', id }, (r) => { if (!(r && r.ok)) { iaRefait.delete(id); ditIa18(icT('refaire.ko')); lireIaR9(true); return; } let n = 0; const suivre = () => { n++; lireIaR9(true); const x = ((iaR9 && iaR9.decisions) || []).find((y) => y.id === id); if (n > 1 && (!x || (x.texte && x.texte !== iaRefait.get(id)))) { iaRefait.delete(id); return rendre(); } if (n < 20) setTimeout(suivre, 3000); else { iaRefait.delete(id); rendre(); } }; suivre(); });
+      return;
+    }
+    b.disabled = true;   // « Modifier » : le départ est annulé D'ABORD ; le texte n'arrive dans la case que si c'est fait (jamais deux envois)
+    demanderLong({ from: 'vrm-badge', action: 'repondreAcheteurs', quoi: 'annuler', id }, (r) => { lireIaR9(true); if (!(r && r.ok)) return ditIa18(raisonIci(r) || TU('ra_ko')); const c = quiDe18(d).conv; brouillons.set(c, d.texte || ''); allerConv18(c); ditIa18(icT('modifier.note')); const t = carte.querySelector(`[data-rep-texte="${CSS.escape(c)}"]`); if (t) t.focus(); });
+  }, true);
   const interIa9 = (quoi, on, lib) => `<button type="button" class="sw7 sw7-b" role="switch" aria-checked="${on}" aria-pressed="${on}" aria-label="${esc(lib)}" data-ir9="${quoi}"></button>`;
   const confIa9 = (quoi, texte) => `<div class="ir9-q" role="alertdialog" data-ir9-confirme="${quoi}"><p>${esc(texte)}</p><div><button type="button" class="vu-btn vu-plein" data-ir9-oui="${quoi}">${esc(TU('ir9_allumer'))}</button><button type="button" class="vu-btn" data-ir9-non>${esc(TU('ra_annuler'))}</button></div></div>`;
   const horsIa9 = () => !enPro9() || (iaR9 && iaR9.porte === 'non');
@@ -11978,7 +12078,7 @@ function vrmVerifVisible(sel) {
     if (LISTES || !carte.hasAttribute('data-grand') || !listes || listes.plateforme !== 'vinted') return '';
     lireIaR9(false); const e = etatIaR9(), l = (iaR9 && iaR9.decisions) || [], d0 = new Date(); d0.setHours(0, 0, 0, 0);
     const n = (f) => l.filter(f).length, c = [['prevues', n((x) => x.etat === 'prevu')], ['faites', n((x) => x.etat === 'fait' && Number(x.finAt || x.at) >= d0.getTime())], ['atoi', n((x) => (x.etat === 'au_vendeur' || x.etat === 'refuse' || x.etat === 'incertain') && Number(x.at) >= d0.getTime())]].filter((x) => x[1] > 0);
-    return `<section class="ir9" data-ir9-etat="${e.k}"><div class="ir9-l"><i class="ir9-p" aria-hidden="true"></i><span><b>${esc(TU('ir9_titre'))}</b><small role="status">${esc(iaR9Ko || e.t)}</small></span>${c.length ? `<span class="ir9-c">${c.map((x) => `<em data-ir9-n="${x[0]}">${esc(TU('ir9_' + x[0], { n: x[1] }))}</em>`).join('')}</span>` : ''}${e.k === 'pro' ? `<button type="button" class="vu-btn" data-ir9-pro>${esc(TU('of9_voir_offre'))}</button>` : `${e.k === 'arret' ? `<button type="button" class="vu-btn" data-ir9-reprendre>${esc(TU('ir9_reprendre'))}</button>` : ''}<button type="button" class="vu-btn vu-sec" data-ir9-voir>${esc(TU('ir9_voir'))}</button>${iaR9 ? interIa9('messages', e.on === true, TU('ir9_titre')) : ''}`}</div>${iaR9Conf ? confIa9('messages', TU('ir9_conf')) : ''}</section>`;
+    return `<section class="ir9" data-ir9-etat="${e.k}"><div class="ir9-l"><i class="ir9-p" aria-hidden="true"></i><span><b>${esc(TU('ir9_titre'))}</b><small role="status">${esc(iaR9Ko || e.t)}</small></span>${c.length ? `<span class="ir9-c">${c.map((x) => `<em data-ir9-n="${x[0]}">${esc(TU('ir9_' + x[0], { n: x[1] }))}</em>`).join('')}</span>` : ''}${e.k === 'pro' ? `<button type="button" class="vu-btn" data-ir9-pro>${esc(TU('of9_voir_offre'))}</button>` : `${e.k === 'arret' ? `<button type="button" class="vu-btn" data-ir9-reprendre>${esc(TU('ir9_reprendre'))}</button>` : ''}<button type="button" class="vu-btn vu-sec" data-ir9-voir>${esc(TU('ir9_voir'))}</button>${iaR9 ? interIa9('messages', e.on === true, TU('ir9_titre')) : ''}`}</div>${iaR9Conf ? avantAllumer18() : bandeIa18('reponses', IC ? IC.mode('reponses', { actif: e.k === 'on' || e.k === 'arret' || e.k === 'absente' }) : '', { sans: 'fera' })}</section>`;
   }
   // La dernière décision de l'IA pour CETTE conversation (par identité : son n° ou son uuid).
   function decisionIa9(conv) { const c = String(conv || '').toLowerCase(); return c && iaR9 && iaR9.decisions ? iaR9.decisions.find((x) => String(x.conv || '').toLowerCase() === c || (x.alias && x.alias === c)) || null : null; }
@@ -11989,7 +12089,7 @@ function vrmVerifVisible(sel) {
     if (x.etat === 'prevu') return { k: 'prevu', t: Number(x.du) > Date.now() ? TU('ir9_c_prevu', { h: h17(Number(x.du)) }) : TU('ir9_c_encours') }; if (x.etat === 'envol') return { k: 'prevu', t: TU('ir9_c_encours') };
     if (x.etat === 'incertain') return { k: 'atoi', t: TU('ir9_c_incertain') }; if (vieux) return null;
     if (x.etat === 'refuse') return { k: 'atoi', t: TU('ir9_c_pasenvoye') };
-    const msg = !x.geste || x.geste === 'message' || x.geste === 'contre';
+    const msg = !x.geste || ['message', 'contre', 'repondre', 'negocier', 'verifier'].includes(x.geste);
     if (x.etat === 'fait') return { k: 'fait', t: msg && Number(x.finAt) > 0 ? TU('ir9_c_envoyee', { h: h17(Number(x.finAt)) }) : TU('ir9_c_fait') }; return x.etat === 'au_vendeur' || x.geste === 'au_vendeur' ? { k: 'atoi', t: TU(x.texte ? 'ir9_c_pasenvoye' : 'ir9_c_atoi') } : null;
   }
   const pucesIa9 = (x) => { const m = motIa9(decisionIa9(x.conv), typeof x.at === 'number' ? x.at : Date.parse(x.at || '')); return m ? `<em class="ir9-t" data-ir9-conv="${m.k}">${esc(m.t)}</em>` : ''; };
@@ -12004,15 +12104,15 @@ function vrmVerifVisible(sel) {
     // 27 déc. (Julien : « envoyée ou pas envoyée, je veux le voir tout de suite ») : un signe, le mot, l'heure ; le texte seulement tant qu'il n'est pas dans la conversation.
     const signe = m.k === 'fait' ? '<path d="M5 12.5l4.5 4.5L19 7.5"/>' : m.k === 'prevu' || m.k === 'attente' ? '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>' : '<circle cx="12" cy="12" r="8.5"/><path d="M12 8v5M12 16h.01"/>', etat = m.k === 'fait' ? 'envoyee' : m.k === 'prevu' ? 'prevue' : m.k === 'attente' ? 'attente' : d.etat === 'incertain' || d.etat === 'envol' ? 'averifier' : pasParti ? 'pas-envoyee' : 'atoi';
     const rendue = d.etat === 'refuse' ? 'refus' : RENDUE_IA9[d.raison];
-    const sous = m.k === 'attente' ? TU('ir9_c_' + (ATTEND_IA9[attendIa9(d)] || 'securite')) : pasParti ? TU('ir9_c_' + (rendue || 'atoi')) : m.k === 'atoi' ? (d.manque ? TU('rac_manque', { s: d.manque }) : d.etat === 'au_vendeur' && rendue ? TU('ir9_c_' + rendue) : '') : TU('ir9_c_ia');
-    return `<div class="ir9-v" data-ir9-dans="${m.k}" data-ir9-etat-envoi="${etat}"${pasParti ? ' data-ir9-pas-parti' : ''} role="status"><i class="ir9-s" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${signe}</svg></i><span><b>${esc(pasParti ? TU('ir9_c_pasenvoye') : m.t)}</b>${sous ? `<small>${esc(sous)}</small>` : ''}${d.texte && m.k !== 'fait' ? `<q>${esc(d.texte)}</q>` : ''}</span>${d.etat === 'prevu' ? `<button type="button" class="vu-btn" data-ir9-annuler="${esc(d.id)}">${esc(TU('ra_annuler'))}</button>` : pasParti ? `<button type="button" class="vu-btn vu-sec" data-ir9-texte="${esc(x.conv)}">${esc(TU('ir9_c_reprendre'))}</button>` : ''}</div>`;
+    const sous = m.k === 'attente' && d.raison === 'refaire' && typeof icT === 'function' ? icT('refaire.prevu') : m.k === 'attente' ? TU('ir9_c_' + (ATTEND_IA9[attendIa9(d)] || 'securite')) : pasParti ? TU('ir9_c_' + (rendue || 'atoi')) : m.k === 'atoi' ? (d.manque ? TU('rac_manque', { s: d.manque }) : d.etat === 'au_vendeur' && rendue ? TU('ir9_c_' + rendue) : '') : TU('ir9_c_ia');
+    return `<div class="ir9-v" data-ir9-dans="${m.k}" data-ir9-etat-envoi="${etat}"${pasParti ? ' data-ir9-pas-parti' : ''} role="status"><i class="ir9-s" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${signe}</svg></i><span><b>${esc(pasParti ? TU('ir9_c_pasenvoye') : m.t)}</b>${sous ? `<small>${esc(sous)}</small>` : ''}${m.k === 'atoi' && typeof quoiFaire18 === 'function' ? quoiFaire18(d) : ''}${d.texte && m.k !== 'fait' ? `<q>${esc(d.texte)}</q>` : ''}</span>${d.etat === 'prevu' ? (typeof gestesPrevue18 === 'function' ? gestesPrevue18(d) : `<button type="button" class="vu-btn" data-ir9-annuler="${esc(d.id)}">${esc(TU('ra_annuler'))}</button>`) : pasParti ? `<button type="button" class="vu-btn vu-sec" data-ir9-texte="${esc(x.conv)}">${esc(TU('ir9_c_reprendre'))}</button>` : ''}</div>`;
   }
   // Les trois, réunis (Activité) : l'état lu de chacun, SON interrupteur, et la page où il se règle.
   function iaTroisHtml9() {
     if (LISTES || !listes || listes.plateforme !== 'vinted') return ''; lireIaR9(false); lireIaO9(false); if (!listes.automatisations && Date.now() - iaL9 > 20000) { iaL9 = Date.now(); chargerListes(true); }
-    const f = autoFavResume(), e = etatIaR9(), o = iaO9, pro = horsIa9(), rang = (k, on, t, sw, page) => `<li data-ir9-quoi="${k}" data-on="${on === true}"><i class="ir9-p" aria-hidden="true"></i><span><b>${esc(TU('ir9_' + k))}</b><small>${esc(t)}</small></span><button type="button" class="vu-btn vu-sec" data-ir9-page="${page}">${esc(TU('ir9_regler'))}</button>${sw}</li>`;
+    const f = autoFavResume(), e = etatIaR9(), o = iaO9, pro = horsIa9(), rang = (k, on, t, sw, page) => `<li data-ir9-quoi="${k}" data-on="${on === true}"><i class="ir9-p" aria-hidden="true"></i><span><b>${esc(TU('ir9_' + k))}</b><small>${esc(t)}</small>${IC ? `<small data-ia18-jamais>${esc(icT('l.' + { favoris: 'favoris', messages: 'reponses', offres: 'offres' }[k] + '.jamais'))}</small>` : ''}</span><button type="button" class="vu-btn vu-sec" data-ir9-page="${page}">${esc(TU('ir9_regler'))}</button>${sw}</li>`;
     const dit = (on, lu) => TU(on === true ? 'ir9_allumee' : on === false ? 'ir9_eteinte' : lu ? 'ir9_passu' : 'ir9_lecture');   // 5.813 : une lecture ratée se dit, jamais « Lecture… » sans fin
-    return `<section class="ir9 ir9-3" data-ir9-trois><h3>${esc(TU('ir9_trois'))}</h3><ul>${rang('favoris', f && f.on != null ? f.on : null, iaF9Ko || dit(f ? f.on : null, !!listes), f && f.on != null ? interIa9('favoris', f.on, TU('ir9_favoris')) : '', 'favoris')}${iaF9Conf ? `<li class="ir9-lq">${confIa9('favoris', TU('afv_conf'))}</li>` : ''}${rang('messages', e.on === true, iaR9Ko || e.t, pro || !iaR9 ? '' : interIa9('messages', e.on === true, TU('ir9_messages')), 'messages')}${iaR9Conf ? `<li class="ir9-lq">${confIa9('messages', TU('ir9_conf'))}</li>` : ''}${rang('offres', o ? o.actif : null, iaO9Ko || dit(o ? !!o.actif : null, iaO9 !== undefined), o ? interIa9('offres', !!o.actif, TU('ir9_offres')) : '', 'regleoffres')}${iaO9Conf ? `<li class="ir9-lq">${confIa9('offres', TU('of9_conf'))}</li>` : ''}</ul></section>`;
+    return `${coupOeil18()}<section class="ir9 ir9-3" data-ir9-trois><h3>${esc(TU('ir9_trois'))}</h3><ul>${rang('favoris', f && f.on != null ? f.on : null, iaF9Ko || dit(f ? f.on : null, !!listes), f && f.on != null ? interIa9('favoris', f.on, TU('ir9_favoris')) : '', 'favoris')}${iaF9Conf ? `<li class="ir9-lq">${confIa9('favoris', TU('afv_conf'))}</li>` : ''}${rang('messages', e.on === true, iaR9Ko || e.t, pro || !iaR9 ? '' : interIa9('messages', e.on === true, TU('ir9_messages')), 'messages')}${iaR9Conf ? `<li class="ir9-lq">${avantAllumer18()}</li>` : ''}${rang('offres', o ? o.actif : null, iaO9Ko || dit(o ? !!o.actif : null, iaO9 !== undefined), o ? interIa9('offres', !!o.actif, TU('ir9_offres')) : '', 'regleoffres')}${iaO9Conf ? `<li class="ir9-lq">${confIa9('offres', TU('of9_conf'))}</li>` : ''}</ul></section>${autresComptes18()}`;
   }
   function reglerIaR9(actif) {
     if (iaR9Vol) return; iaR9Vol = true; iaR9Conf = false; iaR9Ko = ''; const avant = iaR9; iaR9 = Object.assign({}, iaR9 || {}, { reglage: Object.assign({}, (iaR9 || {}).reglage || {}, { actif }), arrete: null }); rendre();
@@ -12075,21 +12175,27 @@ function vrmVerifVisible(sel) {
   let iaJ9Ko = '', iaJ9, iaJ9At = 0, iaJ9F = 'tout', iaJ9O = '', iaJ9N = 20, iaJ9Eff = false;
   function lireIaJ9(frais) {
     if (!frais && Date.now() - iaJ9At < 15000) return; iaJ9At = Date.now();
-    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'iaJournal' }, (r) => { void chrome.runtime.lastError; const n = r && r.ok ? { l: r.l || [], depuis: r.depuis || '' } : iaJ9 || null; if (JSON.stringify(n) === JSON.stringify(iaJ9)) return; iaJ9 = n; if (carte.hasAttribute('data-grand') && ongletListe === 'activite') rendre(); }); } catch (_) {}
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'iaJournal' }, (r) => { void chrome.runtime.lastError; const n = r && r.ok ? { l: r.l || [], depuis: r.depuis || '' } : iaJ9 || null; if (JSON.stringify(n) === JSON.stringify(iaJ9)) return; iaJ9 = n; if (carte.hasAttribute('data-grand') && ['activite', 'accueil'].includes(ongletListe)) rendre(); }); } catch (_) {}
   }
   // 27 déc. (Julien : « je ne comprends pas ce journal ») : UNE ligne = l'heure, QUI, QUOI, le RÉSULTAT ; par jour ; un message envoyé (prouvé)
   //    porte la coche teal, un message préparé reste gris et le dit.
   const jourIaJ9 = (t) => { const d = new Date(t), m = new Date(); m.setHours(0, 0, 0, 0); const n = Math.round((m - d) / 864e5); return n <= 0 ? TU('ij_aujourdhui') : n === 1 ? TU('ij_hier') : d.toLocaleDateString(LOC6(), { weekday: 'long', day: 'numeric', month: 'long' }); };
+  // 5.818 : une action s'ouvre là où elle a eu lieu (la conversation ici, l'annonce sur Vinted) ; rien n'est parti ⇒ pourquoi, et quoi faire.
+  function suiteIaJ18(x, e) {
+    if (!IC) return ''; const a = String(x.a || ''), conv = /^conv:(.+)$/.exec(a), an = /^annonce:(\d+)$/.exec(a), d = conv && e !== 'envoye' ? decisionIa9(conv[1]) : null;
+    const k = e === 'rate' ? 'rate' : d && ['au_vendeur', 'refuse', 'incertain'].includes(d.etat) ? IC.raison(d) : '';
+    return `${k ? `<section data-ia18-pourquoi="${k}"><h4>${esc(icT('r.' + k))}</h4><p>${esc(icT('r.' + k + '.f'))}</p></section>` : ''}${conv || an ? `<span class="iav-g">${conv ? `<button type="button" class="ij-b" data-ia18-ouvrir="${esc(conv[1])}">${esc(icT('v.conv'))}</button>` : `<a class="ij-b" style="display:inline-grid;place-items:center;text-decoration:none" href="${esc(VINTED_ICI + '/items/' + an[1])}" target="_blank" rel="noopener">${esc(icT('v.article'))}</a>`}</span>` : ''}`;
+  }
   function ligneIaJ9(x, k) {
     const e = etatIa(x), t = texteIa(x), ch = champsIa(x), num = /^num:(.+)$/.exec(String(x.a || '')), on = iaJ9O === k, qui = x.q || x.t || (num ? 'N° ' + num[1] : '') || TU('ij_s_' + x.s), quoi = [TU('ij_s_' + x.s) === qui ? '' : TU('ij_s_' + x.s), x.q ? x.t : '', num && qui !== 'N° ' + num[1] ? 'N° ' + num[1] : ''].filter(Boolean).join(' · ');
     return `<li class="ij-a" data-ij="${esc(x.s)}" data-ij-etat="${e}"><button type="button" class="ij-t" aria-expanded="${on}" data-ij-ouvrir="${esc(k)}"><time>${esc(h17(quandIa(x)))}</time><span class="ij-h"><b>${esc(qui)}</b>${quoi ? `<span class="ij-q">${esc(quoi)}</span>` : ''}${t && !on ? `<span class="ij-m">${esc(t)}</span>` : ''}</span><span class="ij-e" data-e="${e}">${esc(TU('ij_i_' + e))}</span></button>`
-      + (on ? `<div class="ij-d">${x.lu || x.ph ? `<section><h4>${esc(TU('ij_lu'))}</h4>${x.ph ? `<p>${esc(TU('ij_photos', { n: x.ph }))}</p>` : ''}${x.lu ? `<p>${esc(x.lu)}</p>` : ''}</section>` : ''}${ch.length ? `<section><h4>${esc(TU('ij_ecrit'))}</h4><dl>${ch.map((c) => `<div><dt>${esc(TU('ij_c_' + c.cle))}</dt><dd>${esc(c.valeur)}</dd></div>`).join('')}</dl></section>` : ''}${x.p && !ch.some((c) => c.valeur === x.p) ? `<section><h4>${esc(TU('ij_parti'))}</h4><p>${esc(x.p)}</p></section>` : ''}<small>${esc(TU(x.m === 'chrome' ? 'ij_chrome' : 'ij_ligne'))}</small></div>` : '') + '</li>';
+      + (on ? `<div class="ij-d">${x.lu || x.ph ? `<section><h4>${esc(TU('ij_lu'))}</h4>${x.ph ? `<p>${esc(TU('ij_photos', { n: x.ph }))}</p>` : ''}${x.lu ? `<p>${esc(x.lu)}</p>` : ''}</section>` : ''}${ch.length ? `<section><h4>${esc(TU('ij_ecrit'))}</h4><dl>${ch.map((c) => `<div><dt>${esc(TU('ij_c_' + c.cle))}</dt><dd>${esc(c.valeur)}</dd></div>`).join('')}</dl></section>` : ''}${x.p && !ch.some((c) => c.valeur === x.p) ? `<section><h4>${esc(TU('ij_parti'))}</h4><p>${esc(x.p)}</p></section>` : ''}${suiteIaJ18(x, e)}<small>${esc(x.m === 'chrome' ? icT('moteur.chrome') || TU('ij_chrome') : icT('moteur.vrm') || TU('ij_ligne'))}</small></div>` : '') + '</li>';
   }
   function iaJournalHtml9() {
     lireIaJ9(false);
-    const j = iaJ9, tous = j ? j.l : [], d0 = new Date(); d0.setHours(0, 0, 0, 0); const c = comptesIa(tous, d0.getTime()), L = actionsIa(tous, iaJ9F), n = (v) => (j ? v : '—');
+    const j = iaJ9, tous = j ? j.l : [], L = actionsIa(tous, iaJ9F);
     const puces = Object.keys(FILTRES_IA).map((k) => [k, j ? actionsIa(tous, k).length : 0]).filter(([k, v]) => k === 'tout' || k === iaJ9F || v > 0);
-    return `<section class="ij" data-ij-page="${j === undefined ? 'lecture' : j ? 'lu' : 'pas-su'}"><h3>${esc(TU('ij_titre'))}</h3><div class="ij-n"><div><small>${esc(TU('av17_envoyes'))}</small><b data-ij-n="envoyes">${n(c.envoyesJour)}</b></div><div><small>${esc(TU('ij_prepares'))}</small><b data-ij-n="prepares">${n(c.preparesJour)}</b></div><div><small>${esc(TU('ij_total'))}</small><b data-ij-n="total">${n(c.total)}</b></div></div>
+    return `<section class="ij" data-ij-page="${j === undefined ? 'lecture' : j ? 'lu' : 'pas-su'}"><h3>${esc(TU('ij_titre'))}</h3>
       <div class="ij-f" role="group" aria-label="${esc(TU('ij_titre'))}">${puces.map(([k, v]) => `<button type="button" aria-pressed="${iaJ9F === k}" data-ij-filtre="${k}">${esc(TU(k === 'tout' ? 'ij_tout' : 'ij_f_' + k))}${j ? `<i>${v}</i>` : ''}</button>`).join('')}</div>
       ${j === null ? `<p class="ij-v" role="status">${esc(TU('ij_passu'))}</p>` : j && !L.length ? `<p class="ij-v" data-ij-vide>${esc(TU('ij_vide'))}</p>` : ''}${L.length ? joursIa(L.slice(0, iaJ9N)).map((d) => `<div class="ij-j" data-ij-jour="${d.jour}"><h4>${esc(jourIaJ9(d.jour))}</h4><ol class="ij-l">${d.l.map((x) => ligneIaJ9(x, x.at + ':' + x.s + ':' + (x.a || ''))).join('')}</ol></div>`).join('') : ''}
       ${L.length > iaJ9N ? `<button type="button" class="ij-b" data-ij-plus>${esc(TU('ij_plus'))}</button>` : ''}${j && j.depuis ? `<footer class="ij-p"><span>${esc(TU('ij_depuis', { d: new Date(j.depuis).toLocaleDateString(LOC6(), { day: '2-digit', month: '2-digit' }) }))}</span>${tous.length ? `<button type="button" class="ij-b" data-ij-effacer>${esc(TU(iaJ9Eff ? 'ij_effacer_t' : 'ij_effacer'))}</button>` : ''}${iaJ9Ko ? `<span role="alert" data-ij-ko>${esc(iaJ9Ko)}</span>` : ''}</footer>` : ''}</section>`;
@@ -12280,7 +12386,7 @@ function vrmVerifVisible(sel) {
     else if (ongletListe === 'publier') panneau = `<div class="par5" style="padding:12px 16px 0"><button type="button" class="vu-lien" data-onglet-b="annonces" data-retour9>‹ ${esc(TU('v6_articles'))}</button></div>` + (vracVue() ? vracVue().html() : '');
     else if (ongletListe === 'activite') panneau = activiteHtml9(e);
     else if (ongletListe === 'cloud') panneau = ongAnnonces9() + (cloudVue9() ? cloudVue9().html() : '');
-    else if (ongletListe === 'emails') panneau = mailsVue() ? mailsVue().html() : `<div class="val gris" role="status" data-emails9="absent">— ${esc(TU('sa_pas_su'))}</div>`;
+    else if (ongletListe === 'emails') panneau = mailsVue() ? mailsVue().html() : `<div class="val gris" role="status" data-emails9="absent">${esc(TU('sa_pas_su'))}</div>`;
     else if (PAGES9.includes(ongletListe)) panneau = page9(ongletListe, e);
     else if (ongletListe === 'regleoffres') panneau = `<div class="par5" style="padding:12px 16px 0"><button type="button" class="vu-lien" data-retour17>‹ ${esc(TU('c_automatisations'))}</button></div>` + (offresVue9() ? offresVue9().html() : '');
     else if (ongletListe === 'parrainage') panneau = parrainageVue() ? parrainageVue().html() : '';

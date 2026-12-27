@@ -8,6 +8,7 @@
 // Le reste sous « Pourquoi ? ». Rien n'est écrit sans SON toucher ; allumer passe le `confirme` que la règle exige.
 import React from 'react';
 import { Feuille, Groupe, Rangee, Segmente, Bouton, Pourquoi } from '../natif/index.js';
+import { IaClair } from '../ia/IaClair.jsx';   // (27 déc.) ce que l'IA fait, dit partout pareil
 import { tr, nombre, localeCourante } from '../i18n/index.js';
 import { BoutonExtension } from '../BoutonExtension.jsx';
 import { regleDuCompte, PALIERS_PCT, PALIERS_JOURS, REGLE_CLE } from '../reglesAuto.js';
@@ -128,6 +129,7 @@ export default function FeuilleGuide({ enVolet = false, parDefaut = false, a, al
       ) : null}
       {/* (21 déc.) SES réglages, ici, compte par compte : délai, messages, conditions, « Ce qui partira ». */}
       {a.cle === 'repondreAcheteurs' && uids.length && typeof save === 'function' ? <ReglagesReponses entetes={entetes} lireAEviter={lireAEviter} lireMesMessages={lireMesMessages} load={load} save={save} uids={uids} nomDe={nomDe} owner={owner}/> : null}
+      {a.cle === 'offreAcceptee' ? <Groupe attrs={{ 'data-ia-clair': '' }}><div style={{ padding: '4px 16px' }}><IaClair lieu="relances" actif={!!on}/></div></Groupe> : null}
       {EDITION[a.cle] && uids.length && typeof save === 'function' ? <ReglagesRegle a={a} load={load} save={save} uids={uids} nomDe={nomDe} lireOffresAcceptees={lireOffresAcceptees}/> : null}
       {serveur && !on ? <p className="n-auto-fait" data-auto-serveur-ext="">{tr('ac.f.serveur.allumer')}</p> : null}
       {(reglable || serveur) && on ? (

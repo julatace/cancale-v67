@@ -1615,3 +1615,30 @@ rouges sur `origin/main`** (git archive) ; **22 mutations sur 22** (dont `lectur
 `origin/main`**, 10/10 mutations ; `audit-parite-sites` remis à la règle « à relier attend » (97 verts ; sa mutation
 `limite` a une ancre périmée déjà sur `main`) ; banc `apercu-bordereaux` (C, D) à 390 px : vignette « N° ? », note et
 tampon IMPRIMÉ « Salomon XT-6 noire gomme… · N° ? », capture regardée.
+
+### 27 déc. (soir) — Le N° est donné DÈS LA CAPTURE, app fermée (v18-numeros)
+Julien : « J'ai encore des annonces captées qui n'ont pas de numéro. C'est pas normal. On avait dit quoi ? »
+
+**La cause, rejouée sur une copie de sa base (26 déc. 19:27, avant ce soir : même situation, 15 annonces en ligne sans N°).**
+Les 15 étaient retenues par la MÊME garde : « filigrane pas encore lu ». Deux articles filigranés « En attente », jamais publiés, font
+attendre CHAQUE nouvelle annonce (24 h au plus) tant que ses photos ne sont pas lues ; le filigrane levé seul, elles étaient toutes
+retenues par la seconde question, « republiée ? », faute d'empreinte. Avec la couverture lue (sans marque, photo différente), 15 sur 15
+reçoivent leur N° (451 à 465, à la suite). Et seule l'APP numérotait, après une dizaine de lectures toutes réussies : app fermée ou base
+lente ⇒ rien. Défaut trouvé en plus : une lecture ratée des N° réservés (`reservesNum === null`) n'était jamais réessayée ⇒ plus aucun N°
+de toute la visite. (Les deux annonces du 27 au soir n'étaient pas dans la copie : leur cas exact n'a pas été rejoué.)
+
+**Ce qui change.**
+- `POST /api/compte?mode=numeroter` (`api/_lib/numeroter-serveur.js`), appelé par l'extension quand un dressing vient d'être RANGÉ.
+  La règle est celle de l'app, texte pour texte : `api/_lib/numerotation-passage.js`, fabriqué par `scripts/recopie-numerotation-serveur.cjs`
+  (⚠️ à relancer après toute modification de `<numerotation-passage>` ou de ses règles ; l'audit I1 rougit sinon). Aucune migration SQL.
+- Jamais deux fois : N° neuf RÉSERVÉ d'abord pour cette annonce (`panel_num_reserves.items`, comparer-et-échanger), puis `main` réécrite
+  seulement si personne ne l'a écrite depuis la lecture (`data.rev`). Une lecture ratée ⇒ 503, rien d'écrit. Doute ⇒ l'app décide.
+- L'extension lit la couverture des nouvelles (< 72 h ; image publique, `gardeImageCdn`, 8 par passage) et la joint : l'attente tombe tout
+  de suite. Elle n'écrit jamais `main`. Une annonce connue numérotée n'est plus demandée ; un échec recule de 5 min à 2 h.
+- L'app : `cederAuServeur` (src/fusionNuage.js) — N° automatique donné au même moment des deux côtés ⇒ celui du serveur gagne, l'autre reste
+  brûlé, jamais « Recharger » ; un N° posé à la main ne cède jamais. Relecture de `main` dès que l'extension dit « numeros ».
+- Offre : Gratuit et 9,99 € n'en reçoivent pas (`attributionPermise`, jugé par le serveur).
+
+**Annonces vendues sans fiche** (même copie, compte principal) : 36, dont 34 ont leur N° sur la VENTE (vérifié par la photo exacte) ; 2 pas
+retrouvées parmi les ventes par la photo. L'historique n'est pas renuméroté.
+**Preuve** : `scripts/audit-v18-numeros.cjs` (`--mutations`).

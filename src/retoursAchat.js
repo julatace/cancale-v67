@@ -1,3 +1,4 @@
+import { retourClos } from '../api/_lib/suivi-colis.js';
 // ════════════════════════════════════════════════════════════════════════════
 //  LES RETOURS D'ACHATS — IL RENVOIE UN ARTICLE (11 nov., lot retours-litiges)
 // ════════════════════════════════════════════════════════════════════════════
@@ -139,7 +140,7 @@ export function bordereauDuGarde(row, lireBordereauRetour) {
 // departs : Map n° → ligne `depart_` (la lecture chez le transporteur d'un colis qu'il poste) — null pas su
 // (15 nov., lot retour-parfait) trackEnCours : les e-mails du transporteur pas ENCORE lus — un retour qui a un n° n'est
 //          alors pas dit « à déposer » en tête de Ma journée (il est peut-être déjà parti : jamais un faux rappel).
-export function retoursAchat({ bords, demandes = [], achats, remb, transp, track = [], trackEnCours = false, departs = null, deposes = null, ventesTx = null, numeroDe = null, montantDe = null, maintenant } = {}) {
+export function retoursAchat({ bords, demandes = [], achats, remb, transp, track = [], trackEnCours = false, departs = null, deposes = null, ventesTx = null, numeroDe = null, montantDe = null, luDe = null, maintenant } = {}) {
   const now = isFinite(maintenant) ? maintenant : Date.now();
   if (bords === undefined) return { etat: 'encours', cartes: [], anciennes: [], aRenvoyer: [], manques: [] };
   if (bords === null && !Array.isArray(achats)) return { etat: 'passu', cartes: [], anciennes: [], aRenvoyer: [], manques: ['tes bordereaux de retour'] };
@@ -205,6 +206,7 @@ export function retoursAchat({ bords, demandes = [], achats, remb, transp, track
       : c.source === 'bordereau' ? { raison: 'pdf-absent', emailLe: str(recuLe) }
       : { raison: 'pas-recu' };
     c.vinted = c.tx ? `https://www.vinted.fr/member/transactions/${encodeURIComponent(c.tx)}` : c.conv ? `https://www.vinted.fr/inbox/${encodeURIComponent(c.conv)}` : 'https://www.vinted.fr/inbox';
+    c.clos = !!(c.achat && typeof luDe === 'function' && retourClos(c.achat, recuLe, luDe(c.achat)));   // finalisée ou annulée depuis
     c._recuLe = str(recuLe);
     return c;
   };
@@ -272,6 +274,9 @@ export function retoursAchat({ bords, demandes = [], achats, remb, transp, track
   for (const d of D) {
     if (dejaD.has(d)) continue;
     const lie = (d.conv && parConv.get(str(d.conv).toLowerCase())) || null, a = lie && !vus.has(lie.tx) ? lie : null;
+    // (27 déc., audit) Un SECOND avis de la même conversation rejoint SA carte, avec la date la plus récente : jamais deux cartes d'un retour.
+    const deja = [...cartesBord, ...cartesAchat, ...cartesAvis].find((c) => (lie && c.tx === lie.tx) || (d.conv && c.conv && c.conv.toLowerCase() === str(d.conv).toLowerCase()));
+    if (deja) { if (deja.source !== 'bordereau' && Date.parse(d.recuLe || '') > (Date.parse((deja.avis && deja.avis.recuLe) || '') || 0)) { deja.limiteIso = null; poserAvis(deja, d); } continue; }
     if (a) vus.add(a.tx);
     cartesAvis.push(finir({ cle: 'd:' + str(d.id), source: 'avis', tx: a ? a.tx : '', achat: a ? a.o : null, titre: str((a && a.o.title) || d.article), num: a && typeof numeroDe === 'function' ? str(numeroDe(a.tx)).trim() : '', conv: str(d.conv || ''),
       limiteIso: d.limiteIso, limiteJour: d.limiteJour || jourParis(Date.parse(d.limiteIso)), limiteTexte: jourCourt(d.limiteIso), heure: '',
@@ -285,7 +290,7 @@ export function retoursAchat({ bords, demandes = [], achats, remb, transp, track
     // remboursement aujourd'hui ») UN RETOUR REMBOURSÉ (prouvé : l'e-mail « … a été remboursée » au même n°, ou le statut lu)
     // n'a plus rien à faire : il quitte « À renvoyer » TOUT DE SUITE et se range, visible, sous « remboursés ou plus anciens »
     // (avant : 30 jours parmi les retours en cours). Un remboursement PARTIEL aussi (il garde l'article, c'est réglé).
-    void age; (c.rembourse.etat === 'oui' ? anciennes : cartes).push(c);
+    void age; (c.rembourse.etat === 'oui' || c.clos ? anciennes : cartes).push(c);
   }
   // À déposer d'abord (date la plus proche), puis en route, puis remboursés.
   const poids = { 'a-deposer': 0, depose: 1, 'en-route': 1, 'recu-vendeur': 2, rembourse: 3 };

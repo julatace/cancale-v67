@@ -13,6 +13,7 @@ import { reglagesPropres, titreApres, texteTitre, changes, DELAIS_MIN, PCTS, MOD
 import './retouche.css';
 import { Bouton } from '../natif/index.js';
 import { proposerTitre, reglageTitre } from './reecritureIA.js';   // (22 déc., concurrents-vinted) réécrire le titre, IA du navigateur
+import { IaClair, RefaireIa } from '../ia/IaClair.jsx';
 import { reecritureIci } from '../abonnement/reecritureOffre.js';
 
 // (22 déc., concurrents-vinted) « Réécrire le titre » : facultatif, offres IA comprise, l'IA du navigateur ; la proposition est « à
@@ -28,10 +29,12 @@ function ReecrireTitre({ titre, onGarder }) {
   };
   return (
     <div className="vrm-rr-ia" data-rr-ia={etat.phase}>
+      <IaClair lieu="reecriture"/>
       {etat.phase === 'propose' ? <>
         <p className="vrm-rr-apercu" data-rr-ia-propose=""><strong>{tr('rria.aVerifier')}</strong> {etat.titre}</p>
         <div className="vrm-rr-ia-gestes">
           <Bouton variante="teinte" onClick={() => { onGarder(reglageTitre(titre, etat.titre)); setEtat({ phase: 'garde' }); }} attrs={{ 'data-rr-ia-garder': '' }}>{tr('rria.garder')}</Bouton>
+          <RefaireIa onRefaire={lancer} attrs={{ 'data-rr-ia-refaire': '' }}/>
           <Bouton variante="texte" onClick={() => setEtat({ phase: 'repos' })} attrs={{ 'data-rr-ia-ignorer': '' }}>{tr('rria.ignorer')}</Bouton>
         </div>
       </> : <>

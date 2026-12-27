@@ -24,6 +24,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['L’estensione, più facile da capire', '«Cerca» trova tutto; «?» spiega la pagina.'],
     de: ['Die Erweiterung, leichter zu verstehen', '„Suchen“ findet alles; „?“ erklärt die Seite.'],
   },
+  'ia-claire': {
+    en: ['The AI: everything it does, at a glance', 'What goes out, what waits for you, what’s left this month.'],
+    es: ['La IA: todo lo que hace, de un vistazo', 'Lo que sale, lo que te espera, lo que queda este mes.'],
+    it: ['L’IA: tutto ciò che fa, a colpo d’occhio', 'Ciò che parte, ciò che ti aspetta, ciò che resta questo mese.'],
+    de: ['Die KI: alles, was sie tut, auf einen Blick', 'Was rausgeht, was auf dich wartet, was diesen Monat übrig ist.'],
+  },
+  'achats-retours-litiges': {
+    en: ['Returns and disputes: one single tab', 'One card per order, its step and deadline.'],
+    es: ['Devoluciones y disputas: una sola pestaña', 'Una tarjeta por pedido, su etapa y su fecha límite.'],
+    it: ['Resi e controversie: una sola scheda', 'Una scheda per ordine, la fase e la scadenza.'],
+    de: ['Rückgaben und Streitfälle: ein einziger Tab', 'Eine Karte pro Bestellung, Schritt und Frist.'],
+  },
   'favoris-barre': {
     en: ['Automatic favourites: where it stands', 'Sent, to come, skipped; or why it stopped.'],
     es: ['Favoritos automáticos: cómo va', 'Enviados, por enviar, descartados; o por qué paró.'],
