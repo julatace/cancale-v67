@@ -96,9 +96,15 @@ const formeSite = (ecran) => {
 export function AttenteSuite({ ecran, secours = null }) {
   const ref = React.useRef(null);
   React.useLayoutEffect(() => {
-    const e = ref.current, main = e && e.closest('.vrm-main'), t = main && main.querySelector('.n-barre-titre.n-v3-tete'); if (!t) return;
-    const y = (t.closest('.n-v3-bloc') || t).getBoundingClientRect().bottom + 4 - main.scrollTop;
-    e.style.marginTop = Math.round(y - e.getBoundingClientRect().top) + 'px';
+    const e = ref.current, main = e && e.closest('.vrm-main'), t = main && main.querySelector('.n-barre-titre.n-v3-tete'); if (!t) return undefined;
+    // (27 déc.) Tenue à sa place tant qu'elle est là : une ligne qui part au-dessus d'elle (l'état d'une lecture) la laissait 100 px trop bas.
+    let marge = 0, image = 0; e.style.overflowAnchor = 'none';   // le navigateur ne « rattrape » pas la marge en faisant défiler la page
+    const caler = () => {
+      const r = e.getBoundingClientRect(); const y = (t.closest('.n-v3-bloc') || t).getBoundingClientRect().bottom + 4 - main.scrollTop, d = Math.round(y - r.top);
+      if (r.width && !main.scrollTop && !window.scrollY && Math.abs(d) >= 1) { marge += d; e.style.marginTop = marge + 'px'; }
+      image = requestAnimationFrame(caler);
+    };
+    caler(); return () => cancelAnimationFrame(image);
   }, []);
   const forme = formeSite(ecran);
   return forme.type === 'div' ? <div ref={ref} className="fe-suite" data-attente-suite={ecran}>{forme}</div> : secours || forme;

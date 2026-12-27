@@ -113,8 +113,8 @@ export function hoteRempli(el) {
 export function hoteMontrable(el) {
   try {
     if (!el || !hoteRempli(el)) return false;
-    const w = document.createTreeWalker(el, 4);   // le premier texte qui n'est pas une feuille de styles
-    for (let t = w.nextNode(); t; t = w.nextNode()) if (t.nodeValue.trim() && !/^(STYLE|SCRIPT|TEMPLATE)$/.test(t.parentElement ? t.parentElement.tagName : '')) return true;
+    const w = document.createTreeWalker(el, 4);   // un texte qui a une boîte (ni feuille de styles, ni mot pour les lecteurs d'écran seuls)
+    for (let t = w.nextNode(); t; t = w.nextNode()) if (t.nodeValue.trim() && t.parentElement && !/^(STYLE|SCRIPT|TEMPLATE)$/.test(t.parentElement.tagName)) { const r = t.parentElement.getBoundingClientRect(); if (r.width > 3 && r.height > 3) return true; }
     // Le repli d'un morceau de code encore en route (src/Chargement.jsx, trois rangées passe-partout) n'est pas l'écran : la forme de l'écran, déjà
     // montrée, est la bonne — elle reste (Argent, Achats, Ma journée : la forme, puis trois rangées d'un autre dessin, puis l'écran).
     for (const d of el.querySelectorAll('img, svg, canvas, video, .n-os, [data-squelette]')) { if (d.closest('.vrm-skeleton')) continue; const r = d.getBoundingClientRect(); if (r.width > 3 && r.height > 3) return true; }

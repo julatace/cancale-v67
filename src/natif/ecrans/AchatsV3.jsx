@@ -452,9 +452,15 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   // « À retirer » s'ouvre d'abord dès que quelque chose attend. Le choix vaut pour la visite (jamais gardé : il rouvrirait un onglet
   // vide pendant qu'un colis attend).
   const O = React.useMemo(() => partagerOnglets(P), [P]);
-  const [choixVisite, setChoixVisite] = React.useState(null);
+  const [choixFait, setChoixVisite] = React.useState(null);
   // Tant que les colis ne sont pas lus (`nCours` null), « À retirer » montre SON attente ; lus, la règle choisit (au plus un passage,
   // jamais un aller-retour : banc achats-trois-etats T2).
+  // (27 déc., « tu dois être fixe ») …celle que la règle a choisie la dernière fois sur cet appareil : un vendeur sans colis au point voyait
+  // « À retirer » s'allumer, puis « En route ». Un souvenir d'affichage : lus, les colis décident toujours.
+  const [ongletVu] = React.useState(() => { try { return localStorage.getItem('vrm_achats_onglet_vu') === 'route' ? 'route' : 'retirer'; } catch (_) { return 'retirer'; } });
+  const ongletRegle = nCours == null ? '' : ongletOuvert(null, O.n);
+  React.useEffect(() => { if (ongletRegle) { try { localStorage.setItem('vrm_achats_onglet_vu', ongletRegle); } catch (_) {} } }, [ongletRegle]);
+  const choixVisite = choixFait || (nCours == null && ongletVu === 'route' ? 'route' : null);
   const vue = choixVisite || (nCours == null ? 'retirer' : ongletOuvert(null, O.n));
   const [voir, setVoir] = React.useState(PAR_PAGE);
   // (17 déc., ci-vrai-design D1) « À vérifier » replié par défaut — sauf quand il n'y a RIEN de compté à retirer : un achat au point

@@ -68,7 +68,8 @@ function sonde() {
       S.gris = os.length; if (os.length) S.attente++;
       // V : la page est là, son contenu non — ni forme grise, ni texte.
       if (!demVu && at && !os.length && (at.innerText || '').trim().length < 4) { S.videDe = S.videDe || performance.now(); S.vide = Math.max(S.vide || 0, Math.round(performance.now() - S.videDe)); } else S.videDe = 0;
-      for (const [f, r] of fixes) {
+      const defile = window.scrollY > 0 || (document.querySelector('.vrm-main') || {}).scrollTop > 0;   // défilé : la tête collante couvre la liste, exprès
+      for (const [f, r] of defile ? [] : fixes) {
         const boite = sq(f);
         for (const [o, q] of os) {
           if (f.contains(o) || o.contains(f) || (boite && boite === sq(o))) continue;
@@ -86,9 +87,9 @@ function sonde() {
       const on = fixes.filter(([f]) => f.matches('.fe-on, [aria-selected="true"], [aria-checked="true"], [aria-pressed="true"]')).map(([f]) => nom(f)).sort().join(' + ');
       if (on) { const ici2 = on.split(' + '); if (S.choisi && !S.choisi.split(' + ').every((x) => ici2.includes(x))) ajoute(S.C, `« ${S.choisi} » → « ${on} » (${et})`); S.choisi = on; }
       const o1 = [...document.querySelectorAll('[data-sq-repere="rangee"],[data-sq-repere="mrangee"],[data-squelette] .n-rangee,.vrm-main [data-n-attente] .n-rangee,.n-ar-os')].filter(dans).map(vu).filter(Boolean)[0];
-      if (o1) S.os = [Math.round(o1.top), Math.round(o1.height)];
+      if (o1 && !defile) S.os = [Math.round(o1.top), Math.round(o1.height)];
       const v1 = [...document.querySelectorAll(RANG)].filter((e) => dans(e) && !sq(e)).map(vu).filter(Boolean)[0];
-      if (v1) S.vrai = [Math.round(v1.top), Math.round(v1.height)];
+      if (v1 && !defile) S.vrai = [Math.round(v1.top), Math.round(v1.height)];
     } catch (e) { S.erreur = String(e); }
     requestAnimationFrame(tour);
   };
@@ -120,7 +121,7 @@ const toucher = (pg, n) => pg.evaluate((n) => {
   const juger = async (W, ecran) => {
     const sorties = [];
     const o = await P.ouvrir(nav, { W, sombre: true, b: fabriquerDemo(), url: '/manifest.webmanifest', api: B.apiVolume, dsf: 1, ls: { vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) } });
-    const pg = o.pg; let tenir = null; const file = [];
+    const pg = o.pg; pg.on('crash', () => console.log(`   ⚠️  ${W} ${ecran} : la page est tombée (mémoire ?)`)); let tenir = null; const file = [];
     const lacher = () => { tenir = null; file.splice(0).forEach((k) => k()); };
     try {
       await pg.route('**/rest/v1/**', async (r) => { if (tenir && tenir(decodeURIComponent(r.request().url()))) await new Promise((k) => file.push(k)); await r.fallback().catch(() => {}); });
@@ -177,7 +178,7 @@ const toucher = (pg, n) => pg.evaluate((n) => {
     } catch (e) { defauts++; sorties.push(`❌ ${W} ${ecran} · le banc n'a pas fini : ${String(e.message || e).slice(0, 200)}`); } finally { lacher(); await o.ctx.close().catch(() => {}); }
     console.log(sorties.join('\n'));
   };
-  await Promise.all(Array.from({ length: PAR }, async () => { while (travail.length) { const [W, e] = travail.shift(); await juger(W, e); } }));
+  await Promise.all(Array.from({ length: PAR }, async () => { while (travail.length) { const [W, e] = travail.shift(); await Promise.race([juger(W, e), new Promise((r) => setTimeout(() => r('trop long'), 420000).unref())]).then((r) => { if (r) { defauts++; console.log(`❌ ${W} ${e} · arrêté après 7 min (navigateur bloqué ?)`); } }); } }));
   await nav.close().catch(() => {}); P.srv.close();
   console.log(`${defauts ? '❌' : '✅'} attente-fixe : ${defauts} cas en défaut sur ${cas} (${Math.round((Date.now() - t0) / 1000)} s)`);
   process.exit(defauts ? 1 : 0);

@@ -169,7 +169,7 @@ function formes() {
   // (27 déc.) L'écran d'Achats du 26 déc. : la carte des relais, UNE ligne de trois cases et le rond des filtres, puis les colis par point — la
   // forme de son attente à lui (src/natif/ecrans/AchatsTel.jsx `AttenteCartes`), à sa place. Avant : cinq cases et deux boutons d'un autre écran.
   F.achats = function () {
-    var V = vue('achats'), s = '', N = [['a3.o.retirer', 1], ['a3.o.route'], ['atel.o.retires']], h0 = Number(V.o); if (!(h0 >= 8 && h0 < 500)) h0 = 168;
+    var V = vue('achats'), s = '', route = lire('vrm_achats_onglet_vu') === 'route', N = [['a3.o.retirer', !route], ['a3.o.route', route], ['atel.o.retires']], h0 = Number(V.o); if (!(h0 >= 8 && h0 < 500)) h0 = 168;
     if (h0 > 60) s += bloc('fe-c', 'acarte', { top: 8, height: h0 - 18 });
     s += '<div class="fe-l fe-ac" data-sq-onglets="" style="top:' + h0 + 'px">'; for (var i = 0; i < N.length; i++) s += '<span class="fe-p' + (N[i][1] ? ' fe-on' : '') + '" data-sq-repere="acase"><em>' + T(N[i][0]) + '</em><b></b></span>'; s += '</div>';
     s += bloc('fe-rd', 'afiltre', { top: h0, right: 16 }, svg('filtre', 18, 1.8));

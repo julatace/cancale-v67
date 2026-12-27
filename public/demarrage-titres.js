@@ -70,7 +70,7 @@
     return s + labs(V, c ? [] : [164, 204]) + liste(V, def, function (y0, h) { return bloc('fe-c', 'rangee', { top: y0, height: h }) + os('vignette', 17, y0 + 1, 84, h - 2, '9px 0 0 9px') + os('rtitre', 113, y0 + 17, 150, 12, 4) + (h > 100 ? os('', 113, y0 + 38, 120, 18, 5) + os('', 113, y0 + h - 34, 100, 14, 4) : os('', 113, y0 + h - 40, 150, 18, 5)); });
   };
   F.achats = function () {
-    var V = vue('achats'), s = '', N = [['a3.o.retirer', 1], ['a3.o.route'], ['atel.o.retires']], h0 = Number(V.o); if (!(h0 >= 8 && h0 < 500)) h0 = 168;
+    var V = vue('achats'), s = '', route = lire('vrm_achats_onglet_vu') === 'route', N = [['a3.o.retirer', !route], ['a3.o.route', route], ['atel.o.retires']], h0 = Number(V.o); if (!(h0 >= 8 && h0 < 500)) h0 = 168;
     if (h0 > 60) s += bloc('fe-c', 'acarte', { top: 8, height: h0 - 18 });
     s += '<div class="fe-l fe-ac" data-sq-onglets="" style="top:' + h0 + 'px">'; for (var i = 0; i < N.length; i++) s += '<span class="fe-p' + (N[i][1] ? ' fe-on' : '') + '" data-sq-repere="acase"><em>' + T(N[i][0]) + '</em><b></b></span>'; s += '</div>';
     s += bloc('fe-rd', 'afiltre', { top: h0, right: 16 }, svg('filtre', 18, 1.8));
