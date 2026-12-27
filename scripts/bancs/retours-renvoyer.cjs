@@ -191,6 +191,7 @@ const cartes = (pg, racine) => pg.evaluate((rac) => [...document.querySelectorAl
       });
       await essaie('Achats → À renvoyer', async () => {
         await pg.goto(`http://localhost:${PORT}/?tab=achats`, { waitUntil: 'domcontentloaded' });
+        await require('./_onglet-retours.cjs').ouvrirRetours(pg);
         await pg.waitForSelector('[data-retours-achat] [data-retour-cle]', { timeout: 30000 }).catch(() => {});
         await pg.waitForTimeout(2000);
         const l = await cartes(pg, '[data-retours-achat]');

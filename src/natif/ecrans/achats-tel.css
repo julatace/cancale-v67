@@ -335,16 +335,19 @@ html:root:root:root body .av3 .apt-delai .n-delai.is-grand .n-delai-reste { stro
 /* ── UN RETOUR, au téléphone : la forme des cartes d'achat (cadre, photo carrée, frise en barres, un geste sur toute la largeur). ── */
 @media (max-width: 767px) { @layer vrm-ordi {
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt { margin: 14px 16px 0 !important; padding: 0 !important; gap: 10px !important; border: 0 !important; background: none !important; overflow: visible !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-carte { display: flex !important; flex-direction: column !important; gap: 12px !important; padding: 12px !important; border: 1px solid var(--apt-filet) !important; border-radius: 10px !important; background: var(--apt-carte) !important; box-shadow: none !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-carte { display: flex !important; flex-direction: column !important; gap: 10px !important; padding: 12px !important; border: 1px solid var(--apt-filet) !important; border-radius: 10px !important; background: var(--apt-carte) !important; box-shadow: none !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-carte.is-fini { padding: 0 !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-carte > * { margin: 0 !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-carte > .vrm-rt-tete > :is(.vrm-rt-photo, .vrm-rt-tuile) { flex: 0 0 72px !important; width: 72px !important; height: 72px !important; border-radius: 8px !important; object-fit: cover !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-carte > .vrm-rt-tete > :is(.vrm-rt-photo, .vrm-rt-tuile) { flex: 0 0 60px !important; width: 60px !important; height: 60px !important; border-radius: 8px !important; object-fit: cover !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-carte .vrm-rt-titre { font: 600 15px/20px var(--n-police) !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-carte > .vrm-rt-bloc-etat { padding: 10px 12px !important; border: 1px solid var(--apt-filet) !important; border-radius: 8px !important; background: none !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-bloc-etat .vrm-rt-etat { margin: 0 !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-bloc-etat .vrm-rt-court { padding: 0 !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-faits { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)) !important; gap: 8px !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-faits > div { padding: 8px 10px !important; border: 1px solid var(--apt-filet) !important; border-radius: 8px !important; background: none !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-faits > div { padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-faits .vrm-rt-suivi { min-height: 18px !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-faits .vrm-rt-copier { position: relative !important; min-height: 18px !important; padding: 0 !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-faits .vrm-rt-copier::after { content: '' !important; position: absolute !important; inset: -13px -6px !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-frise { gap: 5px !important; padding: 0 !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-et { align-items: flex-start !important; text-align: left !important; gap: 0 !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-et::before { content: none !important; }
@@ -354,8 +357,8 @@ html:root:root:root body .av3 .apt-delai .n-delai.is-grand .n-delai-reste { stro
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-et.is-ici > i { background: var(--vrm-vif) !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-et > b { font: 500 11.5px/14px var(--n-police) !important; letter-spacing: -.01em !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-et > span:not(.vrm-sr-seul) { font: 400 11px/14px var(--n-police) !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-actions { display: flex !important; gap: 8px !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-actions > .vrm-rt-geste:is(.is-plein, .is-contour) { flex: 1 1 100% !important; max-width: none !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-actions { display: flex !important; flex-wrap: nowrap !important; align-items: center !important; gap: 14px !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-actions > .vrm-rt-geste:is(.is-plein, .is-contour) { flex: 1 1 auto !important; max-width: none !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-actions > .vrm-rt-geste:is(.is-plein, .is-contour) .n-bouton { height: 48px !important; min-height: 48px !important; border-radius: 8px !important; }
 } }
 
@@ -373,7 +376,13 @@ html:root:root:root body .av3 .apt-delai .n-delai.is-grand .n-delai-reste { stro
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel[data-av3="retours"] :is(.lsi-blocs .n-rangee-titre, .av3-ar .n-v3-ligne-titre) { font: 600 15px/20px var(--n-police) !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel[data-av3="retours"] .av3-ar .n-v3-vignette { border-radius: 8px !important; overflow: hidden !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-et[data-retour-et="bordereau"].is-ici > span { display: none !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-bloc-etat { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 2px !important; }
+  /* Deux lignes : l'état et « dans 4 jours » ; le geste à faire et « Pourquoi ? ». Une carte en cours tient dans un tiers d'écran. */
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-carte > .vrm-rt-bloc-etat { display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; align-items: center !important; gap: 0 10px !important; padding: 8px 12px !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-bloc-etat .vrm-rt-court { display: contents !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-bloc-etat .vrm-rt-court > .vrm-rt-droite { grid-row: 1 !important; grid-column: 2 !important; margin: 0 !important; font: 500 13px/20px var(--n-police) !important; color: var(--apt-gris) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-bloc-etat .vrm-rt-court > :is(.vrm-rt-prochain, span:not(.vrm-rt-droite)) { grid-column: 1 !important; font: 400 13.5px/20px var(--n-police) !important; color: var(--apt-encre) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-bloc-etat .vrm-rt-court > .vrm-rt-pq { grid-column: 2 !important; justify-self: end !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-bloc-etat .vrm-rt-court > .vrm-rt-pq[open] { grid-column: 1 / -1 !important; justify-self: stretch !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-faits > div:only-child { display: flex !important; align-items: center !important; justify-content: space-between !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-faits > div:only-child > :is(dt, dd) { margin: 0 !important; font-size: 14px !important; line-height: 20px !important; }
 } }
