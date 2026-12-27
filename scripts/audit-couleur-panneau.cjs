@@ -136,7 +136,7 @@ const mesurer = (pg) => pg.evaluate(() => {
     const F = charger(EXT);
     const nav = await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
     const PAGES = ['accueil', 'annonces', 'ventes', 'messages', 'favoris', 'notifications', 'automatisations', 'sante', 'parametres'];
-    const PLUS = ['favoris', 'notifications', 'automatisations', 'sante', 'parametres'];
+    const PLUS = ['notifications', 'automatisations', 'sante', 'parametres'];
     try {
       for (const [T, o] of [['390 Orion', { largeur: 390, hauteur: 844, mobile: true, orion: true }], ['390 sombre', { largeur: 390, hauteur: 844, mobile: true, orion: true, scheme: 'dark' }], ['1512', { largeur: 1512, hauteur: 900 }]]) {
         const t = await F.ouvrir(nav, Object.assign({ scheme: 'light' }, o));
@@ -144,7 +144,7 @@ const mesurer = (pg) => pg.evaluate(() => {
         const G = [], TI = [], PL = [];
         for (const p of PAGES) {
           if (o.mobile && PLUS.includes(p)) { await F.toucher(t.pg, '[data-vx-plus]'); await F.toucher(t.pg, `[data-vx-plus-feuille] [data-onglet-b="${p}"]`); }
-          else await F.clic(t.pg, `.side6 [data-onglet-b="${p}"]`);
+          else if (p === 'favoris') { await F.clic(t.pg, '.side6 [data-onglet-b="messages"]'); await F.clic(t.pg, '.om17 [data-onglet-b="favoris"]'); } else await F.clic(t.pg, `.side6 [data-onglet-b="${p}"]`);
           await t.pg.waitForTimeout(250);
           const m = await mesurer(t.pg);
           G.push(...m.gros.map((x) => p + ': ' + x)); TI.push(...m.titres.map((x) => p + ': ' + x)); PL.push(...m.plaques.map((x) => p + ': ' + x));

@@ -79,7 +79,8 @@ function fauxFond(plan) {
       ok(f.haut >= 0 && f.dernier <= f.bas + 1 && f.large <= 391 && f.min >= 44, 'téléphone : la feuille « Plus » tient, défile jusqu’au dernier onglet, 44 px au doigt', f);
     } else {
       const cad = N.filter((x) => x.cadenas).map((x) => x.k).join();
-      ok(N.map((x) => x.k).join() === ORDRE.join(), `la colonne : les ${ORDRE.length} onglets, dans l’ordre`, N.map((x) => x.k));
+      const OR = ORDRE.filter((x) => x !== 'retirer');   // 5.811 : « À retirer » est un onglet d'Achats ; au téléphone il reste dans « Plus »
+      ok(N.map((x) => x.k).join() === OR.join(), `la colonne : les ${OR.length} onglets, dans l’ordre`, N.map((x) => x.k));
       ok(cad === (plan === 'extension' ? GESTION.join() : ''), plan === 'extension' ? 'un cadenas sur les trois onglets de Gestion, et eux seuls' : 'aucun cadenas', cad);
       const g = await R(() => { const s = document.getElementById('vrm-badge').shadowRoot.querySelector('.side6'); s.scrollTop = 9999; const d = [...s.querySelectorAll('.nav6:not(.tel7)')].pop().getBoundingClientRect(), x = s.getBoundingClientRect(); s.scrollTop = 0; return { d: d.bottom, x: x.bottom, larg: s.scrollWidth - s.clientWidth }; });
       ok(g.d <= g.x + 1 && g.larg <= 0, 'la colonne défile jusqu’à « Aide », rien ne déborde', g);
