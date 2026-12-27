@@ -973,3 +973,5 @@
 @layer vrm-ordi {
   html:root:root:root .vrm-argent-partie, html:root:root:root .vrm-statistiques-premium { --ro-c1: var(--vrm-vif) !important; --ro-c2: color-mix(in srgb, var(--vrm-vif) 68%, var(--ro-page)) !important; --ro-c3: color-mix(in srgb, var(--vrm-vif) 50%, var(--ro-page)) !important; --ro-c4: color-mix(in srgb, var(--vrm-vif) 38%, var(--ro-page)) !important; --ro-c5: color-mix(in srgb, var(--vrm-vif) 28%, var(--ro-page)) !important; --ro-c6: var(--ro-cn) !important; }
 }
+/* (27 déc.) Les gestes de l'export URSSAF gardent 44 px à la souris aussi (banc compta-export). */
+@layer vrm-ordi { html:root:root:root:root:root body .vrm-main [data-export-urssaf] :is(button, select) { min-height: 44px !important; height: 44px !important; } }

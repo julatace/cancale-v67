@@ -65,6 +65,7 @@ const lire = (pg) => pg.evaluate(() => {
           const faux = { g1: [], g2: [], g3: [], g4: [], g5: new Set(), g6: [] };
           for (const l of L) {
             await pg.evaluate((id) => document.querySelector(`[data-gx-choix="${id}"]`).click(), l.id); await pg.waitForTimeout(W < 600 ? 650 : 250);
+            l.v = await pg.evaluate((id) => document.querySelector(`[data-gx-choix="${id}"] b`).textContent.trim(), l.id);   // relue : le relevé des articles arrive après la liste
             const r = await lire(pg); if (!r) { faux.g1.push(l.id + ' rien'); continue; }
             if (r.id !== l.id || (r.val !== l.v && r.etat === 'lu')) faux.g1.push([l.id, r.id, l.v, r.val]);
             if (r.courbe != null && Number(r.courbe) !== r.total) faux.g2.push([l.id, r.courbe, r.total]);

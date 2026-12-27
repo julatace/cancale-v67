@@ -128,7 +128,7 @@ export default {
   "clo.exportSous": "periodo {annee}",
   "clo.exportPourquoi": "VRM non sa se l’export è partito: non viene mai spuntato.",
   "clo.rPublication": "in calcolo",
-  "clo.communPublication": "VRM sta calcolando, comparirà qui.",
+  "clo.communPublication": "Apri Vendite una volta per calcolare tutto",
   "clo.communOuvrir": "Apri Vendite",
   "clo.communStatut": "Scegli il tuo stato per calcolare il resto",
   "clo.rAncien": "anno troppo vecchio per VRM",
