@@ -131,7 +131,7 @@
   .vrm-main .vrm-communaute .vrm-cm-laureat:first-child > .vrm-cm-score { grid-column: 2 !important; grid-row: 3 / span 2 !important; align-self: start !important; margin-top: 14px !important; text-align: left !important; font: 700 30px/36px var(--n-police) !important; letter-spacing: -.02em !important; }
   .vrm-main .vrm-communaute .vrm-cm-laureat:first-child > .vrm-cm-score small { font: 400 14px/20px var(--n-police) !important; }
   .vrm-main .vrm-communaute .vrm-cm-laureat:first-child > .vrm-cm-place { left: 16px !important; top: 16px !important; min-width: 30px !important; height: 30px !important; font-size: 15px !important; border-radius: 6px !important; }
-  .vrm-main .vrm-communaute .vrm-cm-podium:has(> :nth-child(2):last-child) > :last-child { grid-row: 1 / span 2 !important; }
+  .vrm-main .vrm-communaute .vrm-cm-podium.vrm-cm-podium > :nth-child(2):last-child { grid-row: 1 / span 2 !important; }
 
   /* Le tableau commence au 4e : les trois premiers sont déjà au-dessus. */
   .vrm-main .vrm-communaute .rc-tableau .vrm-cm-classement > li[data-au-podium], .vrm-main .vrm-communaute .rc-colonnes[data-vide] { display: none !important; }

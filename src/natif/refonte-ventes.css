@@ -33,6 +33,7 @@
   /* ── 3 · LE TABLEAU : N° en filet, statut = un point et un mot, cases nues, vignettes de 44. ── */
   :is(.vrm-main, .n-poussee, .n-feuille, .n-vt-volet) .n-plaque { background: transparent !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 5px !important; box-shadow: none !important; padding: 0 6px !important; color: var(--ro-t) !important; }
   :is(.vrm-main, .n-poussee, .n-feuille) .n-plaque :is(.n-plaque-prefixe, .n-plaque-numero) { color: inherit !important; font: 600 12px/18px var(--n-police) !important; font-variant-numeric: tabular-nums; }
+  .n-tt-td[data-tt-col="numero"] .n-plaque.n-plaque { padding-inline: 4px !important; }   /* « N° B12345 » tient dans la place réservée (80) : la colonne des prix ne bouge pas */
   :is(.vrm-main, .n-poussee, .n-feuille) .n-plaque[data-n-doublon] { border-color: var(--n-doublon) !important; color: var(--n-doublon) !important; }
   .vrm-main .n-tt-etiquette { display: inline-flex !important; align-items: center !important; gap: 7px !important; height: auto !important; padding: 0 !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; font: 500 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; white-space: nowrap; }
   .vrm-main .n-tt-etiquette::before { content: ""; width: 6px; height: 6px; border-radius: 9px; background: var(--ro-t3); flex: none; opacity: .75; }
@@ -313,7 +314,7 @@
   .vrm-fs-cadre:has(> .vrm-fs:not(.vrm-fs-droite, .vrm-qdn-feuille, .vrm-cn-panneau)) { display: flex !important; align-items: center !important; justify-content: center !important; }
   .vrm-fs-cadre > .vrm-fs:not(.vrm-fs-droite, .vrm-qdn-feuille, .vrm-cn-panneau) { max-height: calc(100dvh - 60px) !important; margin: auto !important; width: 560px !important; max-width: calc(100vw - 48px) !important; }
   .vrm-fs-cadre > .vrm-fs:not(.vrm-fs-droite, .vrm-qdn-feuille) > .vrm-fs-poignee-zone { display: none !important; }
-  .vrm-fs-cadre > .vrm-fs:not(.vrm-fs-droite, .vrm-qdn-feuille) > .vrm-fs-tete { margin: 0 0 14px !important; padding: 0 12px 0 20px !important; min-height: 58px !important; align-items: center !important; border-bottom: 1px solid var(--ro-filet) !important; background: transparent !important; }
+  .vrm-fs-cadre > .vrm-fs:not(.vrm-fs-droite, .vrm-qdn-feuille) > .vrm-fs-tete { margin: 0 0 14px !important; padding: 0 20px !important; min-height: 58px !important; align-items: center !important; border-bottom: 1px solid var(--ro-filet) !important; background: transparent !important; }
   .vrm-fs-cadre > .vrm-fs:not(.vrm-fs-droite, .vrm-qdn-feuille) > .vrm-fs-corps { padding-inline: 20px !important; }
   .vrm-fs .vrm-impr-phrase { font: 400 13px/19px var(--n-police) !important; color: var(--ro-t2) !important; }
   .vrm-fs .vrm-impr-papier-nom { font: 500 13.5px/19px var(--n-police) !important; }
@@ -444,7 +445,11 @@
     .n-tt-pop :is(.n-tt-case, .n-tt-choix) { min-height: 34px !important; }
     .n-tt-pop .n-tt-case-boite { width: 16px !important; height: 16px !important; }
     .vrm-main .n-tt-barre-sel :is(.n-bouton, .n-tt-bouton, .n-tt-lien) { height: 34px !important; min-height: 34px !important; }
-    .vrm-main .n-tt-table .n-vn-il-bloc .n-bouton { height: 32px !important; min-height: 32px !important; padding-inline: 10px !important; }
+    /* La touche se vise sur 44 px (bancs/imprimer-ligne O2) ; son dessin reste une case de 32 : le cadre est peint par ::before. */
+    .vrm-main .n-tt-table .n-vn-il-bloc .n-bouton { position: relative !important; height: 44px !important; min-height: 44px !important; margin-block: -6px !important; padding-inline: 10px !important; isolation: isolate; border-color: transparent !important; background: transparent !important; box-shadow: none !important; }
+    .vrm-main .n-tt-table .n-vn-il-bloc .n-bouton::before { content: "" !important; display: block !important; position: absolute !important; inset: 5px -1px !important; z-index: -1; width: auto !important; height: auto !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; }
+    .vrm-main .n-tt-table .n-vn-il-bloc .n-bouton:hover::before { background: var(--ro-2) !important; }
+    .vrm-main .n-tt-table .n-vn-il-bloc .n-bouton:active::before { background: var(--vrm-vif-fond) !important; border-color: var(--vrm-vif-trait) !important; }
     :is(.n-poussee.n-fiche, .n-feuille-couche .n-feuille, .vrm-feuille, .vrm-fs, .n-vt-volet) .n-bouton { height: 36px !important; min-height: 36px !important; }
     .n-poussee.n-fiche .nf-choisir { height: 36px !important; min-height: 36px !important; }
     .n-feuille-couche .n-feuille-croix { width: 36px !important; height: 36px !important; }

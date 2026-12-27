@@ -80,7 +80,7 @@ function monde({ tls, port, dist, comptes, journal, vintedPlus, pagePlus, bearer
     if (res.writableEnded || res.destroyed) return;
     const b = typeof corps === 'string' || Buffer.isBuffer(corps) ? corps : JSON.stringify(corps);
     res.writeHead(code, Object.assign({ 'content-type': typeof corps === 'string' && /^\s*</.test(corps) ? 'text/html; charset=utf-8' : 'application/json',
-      'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS', 'access-control-expose-headers': 'content-range' }, en));
+      'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS', 'access-control-expose-headers': 'content-range' }, en, res.__cors ? { 'access-control-allow-origin': res.__cors, 'access-control-allow-credentials': 'true', 'access-control-allow-headers': 'accept, content-type, x-csrf-token, x-anon-id, x-banc-site' } : {}));
     res.end(b);
   };
   // ── GoTrue ──
@@ -236,9 +236,9 @@ document.querySelector('[data-testid=upload-form-save-button]').addEventListener
     }
     // (19 déc.) `pagePlus(p, req, url)` : une page HTML propre au banc (conversation, annonce…) ; null ⇒ la page générique.
     if (!p.startsWith('/api/') && pagePlus) { const h = pagePlus(p, req, url, cookieUid(req)); if (h != null) return rep(res, 200, PAGE(h.titre || 'Vinted').replace('</main>', (h.corps || '') + '</main>')); }
-    if (!p.startsWith('/api/')) return rep(res, 200, PAGE(p === '/' ? 'Accueil' : p.split('/')[1] || 'Vinted'));
+    if (!p.startsWith('/api/') && !res.__cors) return rep(res, 200, PAGE(p === '/' ? 'Accueil' : p.split('/')[1] || 'Vinted'));
     const uidCookie = cookieUid(req);
-    const e = { m, p, q: url.search, uid: uidCookie, auth: !!req.headers.authorization, origine: String(req.headers.origin || req.headers.referer || ''), mode: String(req.headers['sec-fetch-mode'] || '') + '/' + String(req.headers['sec-fetch-site'] || ''), corps: corps || '', t: Date.now() };
+    const e = { m, p, h: url.hostname, q: url.search, uid: uidCookie, auth: !!req.headers.authorization, origine: String(req.headers.origin || req.headers.referer || ''), mode: String(req.headers['sec-fetch-mode'] || '') + '/' + String(req.headers['sec-fetch-site'] || ''), corps: corps || '', t: Date.now() };
     // `x-banc-site` : une requête du SITE lui-même (sa page, son enregistrement) —
     // hors de la règle « une requête de l'extension à la fois ».
     e.site = !!req.headers['x-banc-site'];
@@ -293,6 +293,8 @@ document.querySelector('[data-testid=upload-form-save-button]').addEventListener
         if (host === SUPA) return supabase(req, res, url, corps);
         if (host === 'vrm.center') return vrm(req, res, url, corps);
         if (host === 'www.vinted.fr') return vinted(req, res, url, corps);
+        // (27 déc.) L'hôte d'API de Vinted, à la demande du banc (`st.api`) : le même serveur, avec le CORS de la page ; sinon injoignable, comme avant.
+        if (/^api(\.www)?\.vinted\.fr$/.test(host)) { if (!st.api) return req.socket.destroy(); res.__cors = String(req.headers.origin || 'https://www.vinted.fr'); if (req.method === 'OPTIONS') return rep(res, 204, ''); return vinted(req, res, url, corps); }
         if (host === 'images1.vinted.net' && st.fichiers && st.fichiers[url.pathname]) { const f = st.fichiers[url.pathname]; res.writeHead(200, { 'content-type': f.type, 'access-control-allow-origin': '*' }); return res.end(f.corps); }   // (19 déc.) un fichier posé par le banc (le PDF d'un bordereau)
         if (host === 'images1.vinted.net' && st.photo) { res.writeHead(200, { 'content-type': 'image/jpeg', 'access-control-allow-origin': '*' }); return res.end(st.photo); }   // (19 déc.) une vraie photo (JPEG) quand le banc en pose une
         if (host === 'images1.vinted.net') { res.writeHead(200, { 'content-type': 'image/svg+xml', 'access-control-allow-origin': '*' }); return res.end('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#ccc"/></svg>'); }

@@ -207,8 +207,9 @@ export function useParcours(outils, P) {
   }, [outils]);
   const comptes = React.useMemo(() => (src === undefined ? undefined : comptesAchat({ pub: P, vinted: src.vinted, tiers: src.tiers })), [src, P]);
   const pret = !!(outils && typeof outils.save === 'function');
-  const repondreGeste = (g) => { const r = repondre(rep, g); setRep(r); if (pret) { try { outils.save(CLE_PARCOURS_COEF, r); } catch (_) { /* l'écran garde le choix ; la synchro le reprend */ } } };
-  return { rep, comptes, pret, repondreGeste };
+  const touche = React.useRef(false);   // l'étape a avancé par SON toucher (jamais par les données qui arrivent)
+  const repondreGeste = (g) => { touche.current = true; const r = repondre(rep, g); setRep(r); if (pret) { try { outils.save(CLE_PARCOURS_COEF, r); } catch (_) { /* l'écran garde le choix ; la synchro le reprend */ } } };
+  return { rep, comptes, pret, repondreGeste, touche };
 }
 function useDelai(owner) {
   const [d, setD] = React.useState(() => delaiAchatVente(lireMeilleures(owner)));
@@ -265,6 +266,9 @@ function VueCoefficient({ C, libPer, owner, outils, onOuvrirAchats, onFermer }) 
   React.useEffect(() => {
     if (etapeAvant.current === etat.etape) return;
     etapeAvant.current = etat.etape;
+    // (27 déc.) Les données lues changent aussi l'étape : Statistiques s'ouvrait alors 5 000 px plus bas, sur le parcours.
+    if (!parcours.touche.current) return;
+    parcours.touche.current = false;
     const e = haut.current; if (!e || typeof e.scrollIntoView !== 'function') return;
     let doux = true; try { doux = !window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { /* rien */ }
     try { e.scrollIntoView({ block: 'start', behavior: doux ? 'smooth' : 'auto' }); } catch (_) { /* rien */ }

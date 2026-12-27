@@ -77,7 +77,7 @@ export default {
   "vitrine.lancement": "−10 % lebenslang · nur noch {n} Plätze",
   "vitrine.formule": "Zahlung",
   "op.cgv.gratuit": "der Gratis-Tarif und seine Kontingente",
-  "op.prix.extension": "Preis Erweiterung {p} € / Monat",
+  "op.prix.extension": "Preis Starter {p} € / Monat",
   "forfait.titre": "Wähle deinen {mot}",
   "forfait.mot": "Tarif",
   "forfait.sousTitre": "Jederzeit ändern oder kündigen, ohne Bindung.",

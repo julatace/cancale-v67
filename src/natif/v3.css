@@ -511,10 +511,10 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
   :root body .vrm-main:not([data-espace="autres"]) .n-rangee-corps { gap: 12px !important; min-height: 50px !important; padding: 11px 14px !important; }
   :root body .vrm-main:not([data-espace="autres"]) .n-rangee[data-n-taille] .n-rangee-corps { min-height: 50px !important; padding-block: 11px !important; }
   :root body .vrm-main:not([data-espace="autres"]) .n-rangee-titre { font: 600 15px/19px var(--n-police) !important; letter-spacing: -.2px !important; color: var(--n-v3-encre) !important; }
-  :root body .vrm-main:not([data-espace="autres"]) .n-rangee:not(:has(.n-vignette)) .n-rangee-titre { font-weight: 400 !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee:not([data-vrm-d126]) .n-rangee-titre { font-weight: 400 !important; }
   :root body .vrm-main:not([data-espace="autres"]) .n-rangee-sous { margin-top: 3px !important; font: 400 12.5px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; }
   :root body .vrm-main:not([data-espace="autres"]) .n-rangee-valeur, :root body .vrm-main:not([data-espace="autres"]) .n-rangee-valeur[data-n-forte] { font: 600 15px/19px var(--n-police) !important; font-variant-numeric: tabular-nums !important; color: var(--n-v3-encre) !important; }
-  :root body .vrm-main:not([data-espace="autres"]) .n-rangee:not(:has(.n-vignette)) .n-rangee-valeur { color: var(--n-v3-gris-2) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee:not([data-vrm-d126]) .n-rangee-valeur { color: var(--n-v3-gris-2) !important; }
   :root body .vrm-main:not([data-espace="autres"]) .n-rangee-icone { flex: 0 0 15px !important; width: 15px !important; height: 15px !important; color: var(--n-v3-gris-2) !important; }
   :root body .vrm-main:not([data-espace="autres"]) .n-rangee-icone svg { width: 15px !important; height: 15px !important; }
   :root body .vrm-main:not([data-espace="autres"]) .n-rangee-chevron { color: var(--n-v3-gt) !important; }

@@ -36,8 +36,8 @@ export default {
   "rc.reglage.desc": "Karte und Rangliste",
   "rc.pm.titre": "Geldbörse",
   "rc.pm.dispo": "verfügbar",
-  "rc.pm.barre": "Fortschritt bis zur Auszahlung",
-  "rc.pm.seuil": "Auszahlung ab {m}",
+  "rc.pm.barre": "Fortschritt bis zur Abhebung",
+  "rc.pm.seuil": "Abheben ab {m}",
   "rc.pm.reste": "noch {m}",
   "rc.pm.atteint": "Schwelle erreicht",
   // L'annuaire des groupes et leur fiche (081).

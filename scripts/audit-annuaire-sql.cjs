@@ -12,7 +12,7 @@
 const fs = require('fs'), path = require('path'), os = require('os');
 const { spawnSync, execFileSync } = require('child_process');
 const R = path.join(__dirname, '..'), M = (f) => path.join(R, 'supabase/migrations', f), lire = (f) => fs.readFileSync(f, 'utf8');
-const MIG = path.join(R, 'supabase/brouillons/081-communaute-annuaire.sql');
+const MIG = path.join(R, 'supabase/migrations/081-communaute-annuaire.sql');
 const args = process.argv.slice(2), MUTATION = (args.find((a) => a.startsWith('--mutation=')) || '').slice(11);
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '✅ ' : '❌ ') + m + (!c && d !== undefined ? ' — ' + String(typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 300) : '')); };

@@ -24,6 +24,8 @@ import { OFFRES_VENDUES, LIMITES_OFFRES, inclusDe } from '../abonnement/offresIn
 import { phraseEssaiPrix } from '../offrePublique.js';
 import ComparatifOffres from '../abonnement/ComparatifOffres.jsx';
 import OffresV3 from '../abonnement/OffresV3.jsx';   // (23 déc., offres-v3) les offres de l'étude, aussi sur la page publique   // (23 déc.) le comparatif détaillé, ligne par ligne
+import { poserIcone, iconePosee } from '../natif/icones.jsx';
+import { IconeOffres } from '../abonnement/iconesOffres.jsx';
 import fr from '../i18n/langues/fr/tarifs.js';
 import en from '../i18n/langues/en/tarifs.js';
 import es from '../i18n/langues/es/tarifs.js';
@@ -35,6 +37,7 @@ export const LIEN_GERER = '/?tab=settings&reglage=abonnement';   // (5 déc.) le
 import './tarifs.css';
 import '../abonnement/choixForfait.css';   // (21 déc. soir) l'exception de palette de l'écran des offres, portée `data-offres-vtools`
 import '../design/studio-reste-public.css';   // (14 nov., Studio bleu clair) le bleu clair, le plein d'encre
+if (!iconePosee()) poserIcone(IconeOffres);   // /tarifs n'a pas l'app : un composant commun qui dessine un glyphe y trouve son tracé, jamais un rond vide
 
 ajouterTextes({ fr, en, es, it, de });
 

@@ -367,7 +367,7 @@
 /* Trois graisses : le 500 des feuilles d'avant (DA 1-4) redescend à 400 pour une note, monte à
    600 pour un libellé ou un titre de rangée. (Les styles EN LIGNE ont été ramenés à la source.) */
 :root:root body :is(.vrm-app-shell, .vrm-fs, .vrm-fp) [style*="font-weight: 500"] { font-weight: 400 !important; }
-:root:root body .vrm-main :is([data-colis-limite-texte]:not([style*="font-weight: 600"]), .vrm-fu-sous-nom, .vrm-argent-w-note, .vrm-ap-ligne-t, [data-fu-gestes], .vrm-phrase-ecran, .vrm-set b, .vrm-ios-rangee b) { font-weight: 400 !important; }
+:root:root body .vrm-main :is([data-colis-limite-texte]:not([style*="font-weight: 600"]), .vrm-fu-sous-nom, .vrm-argent-w-note, .vrm-ap-ligne-t, [data-fu-gestes], .vrm-phrase-ecran, .vrm-set b:where(:not(.co *)), .vrm-ios-rangee b) { font-weight: 400 !important; }
 :root:root body :is(.vrm-app-shell, .vrm-fs) :is(.vrm-set-titre, .vrm-compta-repli-titre, .vrm-rail-section-label, .vrm-nav-label, .vrm-argent-w-l) { font-weight: 600 !important; }
 
 /* Le compte d'un segment ou d'un filtre (« Envoyés · 18 », « À compléter 36 ») : le gris sur la

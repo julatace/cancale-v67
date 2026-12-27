@@ -52,8 +52,9 @@ export async function etatIA({ w, langue = 'fr', fetcher } = {}) {
 }
 
 // L'entrée image existe-t-elle ? true · false (« pas su » = false : jamais promis).
-export async function lectureImage({ w } = {}) {
-  const api = apiModele(w);
+// `api` : celle du moteur déjà choisi (l'extension : le fond a pris la place au SERVEUR avant) ; sans elle, l'IA de Chrome par la porte de l'offre.
+export async function lectureImage({ w, api: apiDonnee = null } = {}) {
+  const api = apiDonnee || apiModele(w);
   if (!api || typeof api.availability !== 'function') return false;
   try {
     const a = await api.availability({ expectedInputs: [{ type: 'text' }, { type: 'image' }] });

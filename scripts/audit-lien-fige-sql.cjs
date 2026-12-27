@@ -10,7 +10,7 @@ let ko = 0; const dit = (c, m, d) => { if (!c) ko++; console.log(`${c ? '✅' : 
   const q = async (s) => pg.Q(s);
   try {
     await q('create table public.app_data (id text, owner text, data jsonb, updated_at timestamptz default now(), primary key (id, owner));');
-    if (!process.argv.includes('--sans')) await q(fs.readFileSync(path.join(RACINE, 'supabase/migrations/081-liens-figes.sql'), 'utf8'));
+    if (!process.argv.includes('--sans')) await q(fs.readFileSync(path.join(RACINE, 'supabase/brouillons/082-liens-figes.sql'), 'utf8'));
     await q(`insert into public.app_data (id, owner, data) values ('vrm_liens_figes','A','{"rev":1,"l":{"1|a:1":{"r":5,"p":{"a:1":{"at":1},"v:2":{"at":2}}}}}'), ('main','A','{"x":1}');`);
     const lire = async (id) => JSON.parse(String(await q(`select data::text from public.app_data where id='${id}';`)).trim());
     await q(`update public.app_data set data='{"rev":2,"l":{}}' where id='vrm_liens_figes';`); let d = await lire('vrm_liens_figes');

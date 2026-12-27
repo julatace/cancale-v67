@@ -9,7 +9,7 @@ export default {
   "egalite.aRelier": "zu verknüpfen",
   "egalite.achatRelie": "Kauf verknüpft",
   "egalite.sansTitre": "Anzeige ohne Titel",
-  "egalite.filigranePasLu": "Wasserzeichen ungelesen",
+  "egalite.filigranePasLu": "Wasserzeichen noch nicht gelesen",
   "egalite.filigraneAncienne": "Nr. {n} · alte noch online",
   "egalite.filigraneReconnu": "Nr. {n} erkannt",
   "egalite.taille": "Gr. {t}",

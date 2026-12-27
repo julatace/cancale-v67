@@ -112,6 +112,8 @@ function trouver(tous, r) {
 const MOIS = [['janvier', 'january', 'enero', 'gennaio', 'januar', 'janv', 'jan'], ['fevrier', 'february', 'febrero', 'febbraio', 'februar', 'fev', 'feb'], ['mars', 'march', 'marzo', 'marz', 'maerz'], ['avril', 'april', 'abril', 'aprile', 'avr'], ['mai', 'may', 'mayo', 'maggio'], ['juin', 'june', 'junio', 'giugno', 'juni'], ['juillet', 'july', 'julio', 'luglio', 'juli', 'juil'], ['aout', 'august', 'agosto', 'aug'], ['septembre', 'september', 'septiembre', 'settembre', 'sept'], ['octobre', 'october', 'octubre', 'ottobre', 'oktober', 'oct', 'okt'], ['novembre', 'november', 'noviembre', 'nov'], ['decembre', 'december', 'diciembre', 'dicembre', 'dezember', 'dec', 'dez']];
 const JOURS = [['dimanche', 'sunday', 'domingo', 'domenica', 'sonntag'], ['lundi', 'monday', 'lunes', 'lunedi', 'montag'], ['mardi', 'tuesday', 'martes', 'martedi', 'dienstag'], ['mercredi', 'wednesday', 'miercoles', 'mercoledi', 'mittwoch'], ['jeudi', 'thursday', 'jueves', 'giovedi', 'donnerstag'], ['vendredi', 'friday', 'viernes', 'venerdi', 'freitag'], ['samedi', 'saturday', 'sabado', 'sabato', 'samstag']];
 const JOUR_MS = 86400000;
+// Un jour de CALENDRIER (déjà celui de Paris), posé à minuit UTC : ses composants, jamais un instant.
+const jourEcrit = (d) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
 // Rend « AAAA-MM-JJ » ou null. Relative au jour du MESSAGE (heure de Paris), jamais à aujourd'hui.
 export function dateDite(texte, at) {
   if (!(Number(at) > 0)) return null;
@@ -121,7 +123,7 @@ export function dateDite(texte, at) {
   const poser = (a, m, j) => {
     const d = new Date(Date.UTC(a, m, j)); if (d.getUTCMonth() !== m || d.getUTCDate() !== j) return;
     const ecart = (d.getTime() - B) / JOUR_MS; if (ecart < 1 || ecart > 120) { douteux = true; return; }
-    vues.add(d.toISOString().slice(0, 10));
+    vues.add(jourEcrit(d));
   };
   const sansAn = (m, j) => poser(Date.UTC(an, m, j) >= B ? an : an + 1, m, j);
   const jour = (x) => { const r = /^(\d{1,2})(?:er|st|nd|rd|th)?$/.exec(String(x || '')), n = r ? Number(r[1]) : 0; return n >= 1 && n <= 31 ? n : 0; };
@@ -141,7 +143,7 @@ export function dateDite(texte, at) {
     const js = [...new Set(mots.map((x) => JOURS.findIndex((l) => l.includes(x))).filter((x) => x >= 0))];
     if (js.length !== 1) return null;
     const n = (js[0] - new Date(B).getUTCDay() + 7) % 7; if (!n) return null;   // écrit ce jour-là : lequel ? on ne sait pas
-    return new Date(B + n * JOUR_MS).toISOString().slice(0, 10);
+    return jourEcrit(new Date(B + n * JOUR_MS));
   }
   return vues.size === 1 && !douteux ? [...vues][0] : null;
 }

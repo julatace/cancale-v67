@@ -806,21 +806,25 @@ var __vrmMailsRegles = (() => {
   }
 
   // src/relierBoite.js
+  var SUIVI = "suivi, colis disponibles";
+  var DISPONIBLE = "Votre colis est disponible";
+  var EN_RELAIS = "Votre colis est en point relais";
+  var ARRIVE = "Votre colis est arrivé";
   var EXPEDITEURS = [
     { id: "vinted", nom: "Vinted", mot: "vinted", domaines: ["vinted.fr", "vinted.com"], sujet: "Ton article a été vendu", quoi: "ventes, bordereaux, reçus d’achat, offres" },
     { id: "vintedgo", nom: "Vinted Go", mot: "vintedgo", domaines: ["vintedgo.com"], sujet: "Ton colis t’attend au casier", quoi: "codes de retrait des casiers" },
-    { id: "mondialrelay", nom: "Mondial Relay", mot: "mondialrelay", domaines: ["mondialrelay.fr", "mondialrelay.com"], sujet: "Votre colis est disponible", quoi: "colis arrivés, codes de retrait" },
-    { id: "chronopost", nom: "Chronopost", mot: "chronopost", domaines: ["chronopost.fr"], sujet: "Votre colis est en point relais", quoi: "suivi, colis disponibles" },
-    { id: "relaiscolis", nom: "Relais Colis", mot: "relaiscolis", domaines: ["relaiscolis.com"], sujet: "Votre colis est arrivé", quoi: "colis disponibles" },
+    { id: "mondialrelay", nom: "Mondial Relay", mot: "mondialrelay", domaines: ["mondialrelay.fr", "mondialrelay.com"], sujet: DISPONIBLE, quoi: "colis arrivés, codes de retrait" },
+    { id: "chronopost", nom: "Chronopost", mot: "chronopost", domaines: ["chronopost.fr"], sujet: EN_RELAIS, quoi: SUIVI },
+    { id: "relaiscolis", nom: "Relais Colis", mot: "relaiscolis", domaines: ["relaiscolis.com"], sujet: ARRIVE, quoi: "colis disponibles" },
     { id: "leboncoin", nom: "Leboncoin", mot: "leboncoin", domaines: ["leboncoin.fr"], sujet: "Votre annonce a trouvé preneur", quoi: "ventes et messages Leboncoin" },
     { id: "ebay", nom: "eBay", mot: "ebay", domaines: ["ebay.fr", "ebay.com"], sujet: "Votre objet est vendu", quoi: "ventes et offres eBay" },
     { id: "vestiaire", nom: "Vestiaire Collective", mot: "vestiairecollective", domaines: ["vestiairecollective.com"], sujet: "Félicitations, votre article est vendu", quoi: "ventes Vestiaire" },
     // (26 déc., filtre Gmail par défaut) Les autres transporteurs que la réception sait classer (api/_lib/expediteur-authentifie.js). `filtre` :
     // ce que Gmail cherche — un DOMAINE quand le mot seul prendrait du courrier personnel (laposte.net est une messagerie grand public).
-    { id: "colissimo", nom: "Colissimo, La Poste", mot: "colissimo", filtre: ["colissimo", "laposte.fr"], domaines: ["colissimo.fr", "laposte.fr"], sujet: "Votre colis est disponible", quoi: "suivi, colis disponibles" },
-    { id: "dpd", nom: "DPD", mot: "dpd", filtre: ["dpd.fr", "dpd.com", "dpdgroup.com"], domaines: ["dpd.fr", "dpd.com", "dpdgroup.com"], sujet: "Votre colis est en point relais", quoi: "suivi, colis disponibles" },
-    { id: "gls", nom: "GLS", mot: "gls", filtre: ["gls-france.com", "gls-group.eu", "gls-group.com"], domaines: ["gls-france.com", "gls-group.eu", "gls-group.com"], sujet: "Votre colis est arrivé", quoi: "suivi, colis disponibles" },
-    { id: "ups", nom: "UPS", mot: "ups", filtre: ["ups.com"], domaines: ["ups.com"], sujet: "Votre colis est disponible", quoi: "suivi, colis disponibles" }
+    { id: "colissimo", nom: "Colissimo, La Poste", mot: "colissimo", filtre: ["colissimo", "laposte.fr"], domaines: ["colissimo.fr", "laposte.fr"], sujet: DISPONIBLE, quoi: SUIVI },
+    { id: "dpd", nom: "DPD", mot: "dpd", filtre: ["dpd.fr", "dpd.com", "dpdgroup.com"], domaines: ["dpd.fr", "dpd.com", "dpdgroup.com"], sujet: EN_RELAIS, quoi: SUIVI },
+    { id: "gls", nom: "GLS", mot: "gls", filtre: ["gls-france.com", "gls-group.eu", "gls-group.com"], domaines: ["gls-france.com", "gls-group.eu", "gls-group.com"], sujet: ARRIVE, quoi: SUIVI },
+    { id: "ups", nom: "UPS", mot: "ups", filtre: ["ups.com"], domaines: ["ups.com"], sujet: DISPONIBLE, quoi: SUIVI }
   ];
   var MESSAGERIES = [
     {
@@ -1184,7 +1188,8 @@ var __vrmMailsRegles = (() => {
   function videoTuto(messagerie, langue = "fr", videos = VIDEOS) {
     const n = videos[messagerie === "gmailtout" ? "gmail" : messagerie];
     if (!n) return null;
-    return { src: `/tuto/${n}.mp4`, affiche: `/tuto/${n}.jpg`, pistes: LANGUES_VIDEO.map(([l, nom]) => ({ langue: l, nom, src: `/tuto/${n}.${l}.vtt`, defaut: l === langue })) };
+    const de = (suite) => `/tuto/${n}.${suite}`;
+    return { src: de("mp4"), affiche: de("jpg"), pistes: LANGUES_VIDEO.map(([l, nom]) => ({ langue: l, nom, src: de(l + ".vtt"), defaut: l === langue })) };
   }
 
   // src/tutoBoite.js

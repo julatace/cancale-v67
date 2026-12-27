@@ -391,7 +391,7 @@ export default {
   "l13.pe.colis": "Imprime etiquetas, deposita paquetes, recoge compras.",
   "l13.pe.messages": "Responde a tus compradores y a sus ofertas.",
   "l13.pe.achats": "Lo que compraste: en camino, recibido, precio pagado.",
-  "l13.pe.emails": "Los correos de tus plataformas, ordenados: códigos, etiquetas, ventas.",
+  "l13.pe.emails": "Códigos, etiquetas y ventas de tus plataformas.",
   "l13.pe.compta": "Lo que vendiste, recibiste, ganaste y debes declarar.",
   "l13.pe.dashboard": "Lo que mejor se vende, y a qué precio.",
   "l13.pe.garage": "Dónde está guardado cada artículo: busca un N.º.",

@@ -2,7 +2,7 @@
    La fiche d'un article (Fiche.jsx), la fiche d'une vente (Ventes.jsx) et les feuilles d'Annonces : la photo carrée d'un bord à l'autre,
    le titre et la case N° sur une ligne, des cadres à filet, l'action au pouce. Mêmes champs, mêmes gestes, mêmes nombres. */
 @layer vrm-ordi {
-@media (max-width: 767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   :is(.n-v4f, .n-vn-v4-poussee) { background: var(--ro-page) !important; }
   .n-v4f > .n-barre-titre { height: calc(env(safe-area-inset-top, 0px) + 60px) !important; padding: calc(env(safe-area-inset-top, 0px) + 8px) 8px 8px !important; box-sizing: border-box !important; background: var(--ro-page) !important; }
   :is(.n-v4f > .n-barre-titre, .n-vn-v4-haut) :is(.n-barre-retour, .n-bouton-icone-seule) { width: 44px !important; height: 44px !important; border: 0 !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; }
@@ -58,7 +58,7 @@
   .n-vn-v4-fiche .n-v4-heros .n-v4-gros > small { font: 600 20px/42px var(--n-police) !important; color: var(--ro-t2) !important; }
   .n-vn-v4-fiche .n-v4-heros .n-v4-sous { min-height: 0 !important; height: auto !important; margin: 0 !important; }
   .n-vn-v4-fiche .n-vn-v4-geste { min-height: 0 !important; height: auto !important; }
-  .n-vn-v4-fiche .n-v4-plein { height: 48px !important; min-height: 48px !important; margin: 0 !important; border-radius: 8px !important; box-shadow: none !important; }
+  .n-vn-v4-fiche .n-v4-plein { height: 48px !important; min-height: 48px !important; margin: 0 !important; border-radius: 12px !important; box-shadow: none !important; }
   .n-vn-v4-fiche .n-v3-liste > .n-v3-ligne { padding: 0 !important; margin: 0 !important; }
   .n-vn-v4-fiche .n-v4a-liste { margin-top: 16px !important; }
   .n-vn-v4-fiche .n-v4a-liste .n-v3-ligne-corps { min-height: 52px !important; height: auto !important; padding: 8px 0 !important; }

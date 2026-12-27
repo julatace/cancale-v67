@@ -266,8 +266,8 @@ html:root:root:root body .av3-tel .apt-carte[data-av-nouveau="1"] { box-shadow: 
 .apt-retrait > .apt-colis-photo { width: auto; height: auto; aspect-ratio: 1; border-radius: 0; }
 .apt-case-logo { width: 100%; height: 100%; display: grid; place-items: center; }
 .apt-cote { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: stretch; min-width: 0; padding: 6px 8px 8px; gap: 4px; container-type: inline-size; }
-.apt-retrait > .apt-colis-textes { grid-column: 1 / -1; padding: 10px 12px; }
-.apt-retrait:has(> .apt-colis-bas) > .apt-colis-textes { grid-column: 1; padding-right: 6px; }
+.apt-retrait:has(> .apt-colis-bas) { --apt-textes: 1; --apt-textes-droite: 6px; }
+.apt-retrait > .apt-colis-textes { grid-column: var(--apt-textes, 1 / -1); padding: 10px var(--apt-textes-droite, 12px) 10px 12px; }
 .apt-retrait > .apt-colis-bas { grid-column: 2; padding: 10px 8px; justify-content: flex-start; }
 .apt-delai { display: flex; align-items: center; gap: 8px; min-width: 0; font: 400 13px/17px var(--n-police); color: var(--apt-gris); }
 .apt-delai.est-dernier { font-weight: 700; color: var(--apt-encre); }
@@ -279,7 +279,7 @@ html:root:root:root body .av3 .apt-delai .n-delai.is-grand .n-delai-reste { stro
 .apt-attente-point { padding-top: 12px; }
 .apt-attente-tete { display: flex; align-items: center; gap: 12px; min-height: 44px; margin-bottom: 30px; }
 .apt-point > .apt-point-tete > .apt-point-gestes { grid-column: 3 / -1; justify-self: end; }
-.apt-point-sous:has(> .av3-lieu-suivi) { flex-wrap: wrap; align-items: center; }
+.apt-point-sous { align-items: center; }
 /* LA PILE (src/natif/ecrans/PilePoint.jsx) : le bord de 2 cartes au plus sous celle du dessus ; déroulée, un défilement qui s'arrête sur chaque carte. */
 .apt-empile { padding-bottom: 12px; min-width: 0; }
 .apt-empile-boite { position: relative; display: grid; min-width: 0; }

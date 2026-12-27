@@ -1082,7 +1082,7 @@ function GroupeComptes({ plateforme, n, enfants, pasSu, onRelire, attrs }) {
   return (
     <section className="vrm-cl-groupe" data-comptes-groupe={plateforme} {...(attrs || {})}>
       <div className="vrm-fu-titre-section"><h2>{p ? p.nom : plateforme}</h2>{n != null && <span>{n}</span>}</div>
-      {pasSu ? <div className="vrm-cl-vide" data-comptes-pas-su={plateforme}>— <button type="button" className="vrm-lien-action" onClick={onRelire}>Réessayer</button></div> : enfants}
+      {pasSu ? <div className="vrm-cl-vide" data-comptes-pas-su={plateforme}>— <BoutonNatif variante="texte" bloc="contenu" className="vrm-lien-action" onClick={onRelire}>Réessayer</BoutonNatif></div> : enfants}
     </section>
   );
 }
@@ -2823,12 +2823,15 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // À l'ordinateur, le sommaire pose `catActive` (la catégorie montrée à droite) : c'est elle qu'on note, et elle revient
   // à sa place (le sommaire la marque, la colonne de droite y défile). Au téléphone, `cat` seule (la page ouverte).
   const catNotee = etroit ? cat : (catActive || cat);
+  // (27 déc.) Le nuage arrive parfois APRÈS son premier toucher : la page d'avant le rechargement ne remplace jamais celle qu'il vient d'ouvrir.
+  const aNavigue = React.useRef(false);
   useFeuilleEtat('reglages', catNotee ? { cat: String(catNotee), sous: sous ? String(sous) : '' } : null, (p) => {
+    if (aNavigue.current) return true;
     setPousse({ cat: false, sous: false }); setCat(p.cat); setSous(p.sous || null);
     if (!etroit) { setCatActive(p.cat); setTimeout(() => { try { const el = document.getElementById(`parametres-${p.cat}`); if (el) el.scrollIntoView({ block: 'start' }); } catch (_) {} }, 200); }
     return true;
   });
-  const ouvrirSous = (id, lien = false) => { setPousse((p) => ({ ...p, sous: !lien })); setSous(id); try { racine.current && racine.current.scrollIntoView({ block: 'start' }); } catch (_) {} };
+  const ouvrirSous = (id, lien = false) => { aNavigue.current = true; setPousse((p) => ({ ...p, sous: !lien })); setSous(id); try { racine.current && racine.current.scrollIntoView({ block: 'start' }); } catch (_) {} };
   // La catégorie qui range une rangée : lue dans le rangement du DERNIER rendu (un réglage ajouté
   // ailleurs, rangé par le filet de son groupe d'avant, se trouve aussi).
   const rangementRef = React.useRef([]);
@@ -2841,7 +2844,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // la catégorie demandée AVANT d'arriver ici (lue au montage), ou dite par un événement si Paramètres est déjà ouvert.
   React.useEffect(() => { const servir = () => { const c = window.__vrmCategorieDemandee; if (!c) return; window.__vrmCategorieDemandee = null; setPousse({ cat: false, sous: false }); setSous(null); setCat(c); setCatActive(c); };
     servir(); window.addEventListener('vrm:parametres-categorie', servir); return () => window.removeEventListener('vrm:parametres-categorie', servir); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
-  const ouvrirCategorie = (c) => { setPousse({ cat: true, sous: false }); setSous(null); setCat(c); try { racine.current && racine.current.scrollIntoView({ block: 'start' }); } catch (_) {} };
+  const ouvrirCategorie = (c) => { aNavigue.current = true; setPousse({ cat: true, sous: false }); setSous(null); setCat(c); try { racine.current && racine.current.scrollIntoView({ block: 'start' }); } catch (_) {} };
   // (23 déc.) Les réglages d'un site : au téléphone, la page de sa catégorie ; à l'ordinateur, sa catégorie dans le volet de droite.
   // Les deux à la fois (comme `vrm:parametres-categorie`) : au premier rendu, la largeur n'est pas encore lue (`etroit` peut changer).
   const ouvrirReglagesSite = (site) => { if (!SITES_REGLAGES.includes(site)) return; setPousse({ cat: true, sous: false }); setSous(null); setCat('site-' + site); setCatActive('site-' + site); };
@@ -3075,7 +3078,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       ...['vinted', 'ebay'].map((site) => { const on = suggestionsAllumees(suggReglage, site); return { id:'suggestions-' + site, type:'switch', ic:'messages', lib:tr('esp.r.sugg.lib'), desc:tr(on ? 'esp.r.sugg.on' : 'esp.r.sugg.off'), on,
         onClick:() => { const r = poserSuggestions(suggReglage, { site, allume: !on }); setSuggReglage(r); save(SUGG_CLE, r); }, data:{ 'data-reglage-suggestions': site, 'data-reglage-on': on ? 'on' : 'off' } }; }),
       // Le lien du général vers les réglages de chaque site PROUVÉ (« Réglages Vinted ›, Réglages eBay › »).
-      ...sitesNiveau1(sitesReglages).map((site) => ({ id:'reglages-' + site, type:'nav', ic:'gear', lib:tr('esp.p.reglages.' + site), desc:tr('esp.r.lien.desc'), onClick:() => ouvrirReglagesSite(site), data:{ 'data-reglages-site-lien': site } })),
+      ...sitesNiveau1(sitesReglages).map((site) => ({ id:'reglages-' + site, type:'nav', ic:'reglagesSite', lib:tr('esp.p.reglages.' + site), desc:tr('esp.r.lien.desc'), onClick:() => ouvrirReglagesSite(site), data:{ 'data-reglages-site-lien': site } })),
       // (20 nov. soir) Les rangées par plateforme ont quitté la barre de gauche : les recherches et alertes eBay s'ouvrent d'ici.
       // (28 nov., lot ebay-automatismes) eBay › Automatismes : chacun éteint par défaut, réglé par compte eBay.
       // (4 déc., A4) Les automatismes de l'extension (Vinted, Leboncoin, Vestiaire) : UNE rangée de la catégorie « Automatismes et
@@ -3381,7 +3384,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     ], pied:tr('reglages.profil.pied') },
     // (26 déc.) « Me montrer » : la carte et le classement de la Communauté, les deux choix de l'inscription (src/communaute/Visibilite.jsx).
     AUTH.user && { id:'communaute-visible', titre:null, items:[
-      { id:'communaute-visible', type:'panneau', nu:true, paresseux:true, ic:'users', lib:tr('rc.reglage.lib'), desc:tr('rc.reglage.desc'), data:{ 'data-reglage-communaute':'' },
+      { id:'communaute-visible', type:'panneau', nu:true, paresseux:true, ic:'communaute', lib:tr('rc.reglage.lib'), desc:tr('rc.reglage.desc'), data:{ 'data-reglage-communaute':'' },
         el:<React.Suspense fallback={null}><ReglagesVisibilite headers={enTeteSession} prenom={String(load('vrm_prenom', '') || '').trim()}/></React.Suspense> },
     ] },
     // Discord relié au COMPTE (20 oct.), sans être sur la carte de la communauté.
@@ -3783,12 +3786,15 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       {(() => {
         const liste = designV2 ? catsV2 : categories;
         const actifId = ouvert && catDuPanneau ? (designV2 ? idV2(catDuPanneau) : catDuPanneau) : null;
-        const opts = (c) => ({ actif: actifId ? actifId === c.id : designV2 ? !!(catActive || cat) && idV2(catActive || cat) === c.id : catActive === c.id, surClic: () => { if (ouvert) setSous(null); setCatActive(c.id); setTimeout(() => { try { const el = document.getElementById(`parametres-${c.id}`); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} }, 0); } });
+        const opts = (c) => ({ actif: actifId ? actifId === c.id : designV2 ? !!(catActive || cat) && idV2(catActive || cat) === c.id : catActive === c.id, surClic: () => { aNavigue.current = true; if (ouvert) setSous(null); setCatActive(c.id);
+          // (27 déc.) Une seule catégorie est à l'écran : on remonte d'un coup, jamais un défilement qui glisse encore sous le toucher suivant.
+          if (designV2) { try { racine.current && racine.current.scrollIntoView({ block: 'start' }); } catch (_) {} return; }
+          setTimeout(() => { try { const el = document.getElementById(`parametres-${c.id}`); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} }, 0); } });
         const auDebut = !ouvert && !catActive && !cat;
         return <div className="vrm-pm-sommaire-groupes" data-categories-reglages="" data-onglets-reglages="">
           {/* (26 déc., refonte) La page d'accueil : l'état de tout, d'un coup d'œil. */}
           {designV2 ? <div className="vrm-set-liste">{ligneSommaire({ cle: 'accueil', attrs: { 'data-pr-accueil-ouvrir': '' }, actif: auDebut, surClic: () => { setSous(null); setCat(null); setCatActive(null); },
-            tuile: <span className="vrm-pm-cat-ic" aria-hidden="true"><Icon name="gear" size={17}/></span>, lib: <span className="vrm-set-lib"><b style={{color:C.text}}>{tr('pr.accueil')}</b></span> })}</div> : null}
+            tuile: <span className="vrm-pm-cat-ic" aria-hidden="true" data-pm-cat="accueil"><Icon name="gear" size={17}/></span>, lib: <span className="vrm-set-lib"><b style={{color:C.text}}>{tr('pr.accueil')}</b></span> })}</div> : null}
           {liste.filter((c) => c.id === 'compte').map((c) => <div key="moi" className="vrm-set-liste" data-pm-moi="">{ligneMoi(c, opts(c))}</div>)}
           <div className="vrm-set-liste" data-pm-liste="v4">{ordreV4(liste).map((c) => ligneCategorie(c, opts(c)))}</div>
         </div>;
@@ -3798,7 +3804,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const bureauPanneau = !!ouvert && !etroit;
   // ── (26 déc., refonte) LA PAGE D'ACCUEIL et le « ? » d'une page : src/parametres/Apercu.jsx ──
   const catsVues = designV2 ? catsV2 : categories;
-  const allerCategorie = (id) => { if (etroit) ouvrirCategorie(id); else { setSous(null); setCatActive(id); try { racine.current && racine.current.scrollIntoView({ block: 'start' }); } catch (_) {} } };
+  const allerCategorie = (id) => { aNavigue.current = true; if (etroit) ouvrirCategorie(id); else { setSous(null); setCatActive(id); try { racine.current && racine.current.scrollIntoView({ block: 'start' }); } catch (_) {} } };
   const existeCat = (id) => catsVues.some((c) => c.id === id);
   const nAuto = automatismesAllumes(load, bleamDeReglages);
   const casesEtat = [
@@ -4404,7 +4410,7 @@ function AppareilsConnectes() {
   return (
     <div data-appareils={etat === undefined ? 'lecture' : etat.erreur ? 'pas-su' : String(etat.appareils.length)}>
       {etat === undefined ? <div className="vrm-sec-liste"><div className="vrm-sec-vide">…</div></div>
-        : etat.erreur ? <div className="vrm-sec-liste"><div className="vrm-sec-ligne" data-appareils-erreur={etat.erreur}><div className="vrm-sec-corps"><span className="vrm-sec-sous" style={{ whiteSpace: 'normal' }}>{etat.message}</span></div><button type="button" className="vrm-sec-bouton" onClick={() => { setEtat(undefined); lire(); }}>{tr('commun.reessayer')}</button></div></div>
+        : etat.erreur ? <div className="vrm-sec-liste"><div className="vrm-sec-ligne" data-appareils-erreur={etat.erreur}><div className="vrm-sec-corps"><span className="vrm-sec-sous" style={{ whiteSpace: 'normal' }}>{etat.message}</span></div><BoutonNatif variante="texte" bloc="contenu" className="vrm-sec-bouton" onClick={() => { setEtat(undefined); lire(); }}>{tr('commun.reessayer')}</BoutonNatif></div></div>
         : (
         <>
           <div className="vrm-sec-liste" data-appareils-ici="">
@@ -4421,7 +4427,7 @@ function AppareilsConnectes() {
                       <span className="vrm-sec-titre">{tr('appareils.anciennes.n', { n: g.anciennes.length })}</span>
                       <span className="vrm-sec-sous">{tr('appareils.anciennes.sous')}</span>
                     </div>
-                    <button type="button" className="vrm-sec-bouton" data-appareils-fermer-anciennes="" disabled={enVol === 'anciennes'} onClick={() => fermerAnciennes(g.anciennes)}>{enVol === 'anciennes' ? '…' : tr('appareils.anciennes.fermer')}</button>
+                    <BoutonNatif variante="texte" bloc="contenu" className="vrm-sec-bouton" chargement={enVol === 'anciennes'} onClick={() => fermerAnciennes(g.anciennes)} attrs={{ 'data-appareils-fermer-anciennes': '' }}>{tr('appareils.anciennes.fermer')}</BoutonNatif>
                   </div>
                 </div>
               )}
@@ -5191,6 +5197,8 @@ function MonAbonnement() {
   }
   // Stripe pas branché (`STRIPE_SECRET_KEY` absente) : dit calmement, aucun bouton.
   if (!e.configure && !et.lectureSeule) return <div data-abonnement="non-branche" data-abonnement-etat="non-branche"><Tete etat={tr('ta17.d.abo.ton')} titre={tr('td.t.paiementPasEncoreOuvert')} phrase={tr('ta17.d.abo.fermeRien')}/>{rappel}</div>;
+  // Un refus se lit juste au-dessus du bouton touché, pas en bas de la page.
+  const erreurPayer = msg ? <p role="alert" className="vf-petit" data-payer-erreur="" style={{ color: 'var(--vf-encre)', fontWeight: 600 }}>{msg}</p> : null;
   const test = e.modeTest ? <div data-mode-test="" className="vrm-ios-groupe-pied" style={{ margin: '8px 16px 0' }}>Paiement en <b style={{ color: C.text }}>mode test</b> : aucune vraie carte n'est débitée. <Pourquoi label={tr('td.carteEssai')}>Carte d'essai 4242 4242 4242 4242.</Pourquoi></div> : null;
   const cb = fx && fx.carte;
   const texteCarte = cb ? `${cb.marque ? cb.marque.charAt(0).toUpperCase() + cb.marque.slice(1) : 'Carte'} •••• ${cb.fin}${cb.mois && cb.annee ? ` · expire ${String(cb.mois).padStart(2, '0')}/${String(cb.annee).slice(-2)}` : ''}` : (fx === undefined && e.peutGerer ? 'Je regarde…' : null);
@@ -5392,10 +5400,12 @@ function MonAbonnement() {
     return (<>
       <div className="vf-payer-c"><div className="vf-cgv"><CaseCgv cases={cases} onChange={setCases} avecCode/></div></div>
       <div className="vf-payer-c">
+      {erreurPayer}
       <RecapPaiement x={e} offre={cle} annuel={formule === 'annuel' && !!annuelDe(e, cle)}/>
-      <Bouton className="vf-btn" data-vf-plein={essai ? undefined : ''} disabled={!!occupe || !cgv} data-sabonner="" onClick={() => payer(cle)} title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe === 'checkout' ? 'Ouverture…' : tr('offres20.sabonner')}</Bouton>
+      <Bouton className="vf-btn" variante={essai ? undefined : 'primaire'} plein data-vf-plein={essai ? undefined : ''} disabled={!!occupe || !cgv} data-sabonner="" onClick={() => payer(cle)} title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe === 'checkout' ? 'Ouverture…' : tr('offres20.sabonner')}</Bouton>
       {essai ? <p className="vf-petit" data-essai-fin="">{tr('offres20.essai.phrase')}</p> : null}
-      {essai ? <Bouton className="vf-btn" data-vf-plein="" disabled={!!occupe} data-essai-sans-carte="" onClick={essayer}>{occupe === 'essai' ? tr('plans20.unInstant') : tr('vitrine.essai.bouton', { n: jours })}</Bouton> : null}
+      {/* Un bouton nu, comme ceux des cartes : le bouton commun lui imposait son gris, l'essai ne se voyait pas. */}
+      {essai ? <button type="button" className="vf-btn" data-vf-plein="" disabled={!!occupe} data-essai-sans-carte="" onClick={essayer}>{occupe === 'essai' ? tr('plans20.unInstant') : tr('vitrine.essai.bouton', { n: jours })}</button> : null}
       </div>
     </>);
   };
@@ -5417,7 +5427,7 @@ function MonAbonnement() {
             : e.lancement && Number.isInteger(e.lancement.restantes) && e.lancement.restantes > 0 ? <p className="vf-note" data-places-lancement={e.lancement.restantes}>{tr('vitrine.lancement', { n: e.lancement.restantes })}</p> : null}
         </>}
         geste={geste}
-        apres={<div className="vf-apres"><QuotasGratuit x={e} contour onPasser={(p) => setOffreChoisie(p)} onRelire={relireAbo}/>{erreur}{test}{pied}</div>}/>
+        apres={<div className="vf-apres"><QuotasGratuit x={e} contour onPasser={(p) => setOffreChoisie(p)} onRelire={relireAbo}/>{payerIci(vue || 'pro') ? null : erreur}{test}{pied}</div>}/>
       </SujetOffre>
     </div>
     {listeFactures}
@@ -5793,7 +5803,7 @@ function VerifCoupeesSetting() {
       {codes.map((c) => (
         <div key={c} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 44 }}>
           <span style={{ fontSize: 13, color: C.muted }}>{NOMS_ALERTES[c]}</span>
-          <button type="button" className="vrm-lien-action" data-verif-rallumer={c} onClick={() => rallumer(c)} style={{ minHeight: 44 }}>{tr('l13.nu.rallumer')}</button>
+          <BoutonNatif variante="texte" bloc="contenu" className="vrm-lien-action" onClick={() => rallumer(c)} attrs={{ 'data-verif-rallumer': c }}>{tr('l13.nu.rallumer')}</BoutonNatif>
         </div>
       ))}
     </div>

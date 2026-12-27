@@ -13,5 +13,6 @@ export const VIDEOS = Object.freeze({
 // { src, affiche, pistes: [{ langue, nom, src, defaut }] }, ou `null` (pas de film : l'animation).
 export function videoTuto(messagerie, langue = 'fr', videos = VIDEOS) {
   const n = videos[messagerie === 'gmailtout' ? 'gmail' : messagerie]; if (!n) return null;
-  return { src: `/tuto/${n}.mp4`, affiche: `/tuto/${n}.jpg`, pistes: LANGUES_VIDEO.map(([l, nom]) => ({ langue: l, nom, src: `/tuto/${n}.${l}.vtt`, defaut: l === langue })) };
+  const de = (suite) => `/tuto/${n}.${suite}`;
+  return { src: de('mp4'), affiche: de('jpg'), pistes: LANGUES_VIDEO.map(([l, nom]) => ({ langue: l, nom, src: de(l + '.vtt'), defaut: l === langue })) };
 }

@@ -19,6 +19,7 @@ import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { C, load, lireFichesPage, reglageTamponsChoisi, ecrireReglageTampons } from '../App.jsx';
 import { REGLES_SKU, MOTS_SKU, MAX_PREFIXE_SKU, lireSku, avecEtiquetage, avecCasesEtiquetage } from '../impression/tampons.js';
+import { Bouton as BoutonNatif } from '../natif/Bouton.jsx';
 import { numeroDuVendeur } from '../etiquetage/numeroVendeur.js';
 import { reglageNumeroVendeurChoisi } from '../etiquetage/numeroVendeurApp.js';
 
@@ -62,6 +63,9 @@ export function ChoixEtiquetage({ tampons, support = 'a4', ecrire }) {
   const [prefixe, setPrefixe] = React.useState(e.prefixe || '');
   React.useEffect(() => { setPrefixe(e.prefixe || ''); }, [e.prefixe]);
   const cocher = (k) => ecrire(avecCasesEtiquetage(tampons, { [k]: !c[k] }));
+  // (27 déc.) Les trois règles de base d'abord ; les autres d'un toucher (« Autres règles »), d'office si c'est la sienne.
+  const BASE = ['titre', 'description', 'prefixe'];
+  const [toutes, setToutes] = React.useState(!BASE.includes(e.regle));
   const aucune = !c.num && !c.sku && !c.titre;
   const lib = { fontSize: 13, fontWeight: 600, color: C.text };
   const aide = { fontSize: 13, color: C.muted, lineHeight: 1.45, marginTop: 6 };
@@ -81,7 +85,7 @@ export function ChoixEtiquetage({ tampons, support = 'a4', ecrire }) {
           <div style={{ ...lib, marginBottom: 6 }}>{tr('etiq.regle')}</div>
           {/* (20 déc.) Une GRILLE, pas une rangée qui défile : les trois règles se voient toutes, à 390 comme dans la feuille de 1512. */}
           <div role="radiogroup" aria-label={tr('etiq.regle')} className="vrm-etiq-regles" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(128px, 1fr))', gap: 8 }}>
-            {REGLES_SKU.map((v) => {
+            {REGLES_SKU.filter((v) => toutes || BASE.includes(v) || v === e.regle).map((v) => {
               const on = e.regle === v;
               return (
                 <button key={v} type="button" role="radio" aria-checked={on ? 'true' : 'false'} className="vrm-etiq-tuile vrm-etiq-regle" data-etiq-regle-choix={v} data-actif={on ? '1' : undefined}
@@ -92,6 +96,7 @@ export function ChoixEtiquetage({ tampons, support = 'a4', ecrire }) {
               );
             })}
           </div>
+          {toutes ? null : <div style={{ marginTop: 8 }}><BoutonNatif variante="texte" taille="compact" onClick={() => setToutes(true)} attrs={{ 'data-etiq-regles-autres': '' }}>{tr('etiq.regle.autres')}</BoutonNatif></div>}
           <div style={aide}>{ditRegle(e.regle)}</div>
           {e.regle === 'mots_titre' || e.regle === 'mots_desc' ? (
             <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10 }}>

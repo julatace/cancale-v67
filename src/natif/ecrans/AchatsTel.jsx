@@ -37,7 +37,7 @@ function Frise({ f }) {
   const nom = (k) => tr('atel.f.' + k);
   return (
     <ol className="apt-frise" data-av-frise={f.courant} data-av-frise-fait={String(f.fait)} aria-label={tr('atel.f.aria', { etape: nom(f.courant) })}>
-      {f.cles.map((k, i) => <li key={k} className={i < f.fait ? (i === f.fait - 1 ? 'est-la' : 'est-fait') : ''} aria-current={i === f.fait - 1 ? 'step' : undefined}><span>{nom(k)}</span></li>)}
+      {f.cles.map((etape, i) => <li key={etape} className={i < f.fait ? (i === f.fait - 1 ? 'est-la' : 'est-fait') : ''} aria-current={i === f.fait - 1 ? 'step' : undefined}><span>{nom(etape)}</span></li>)}
     </ol>
   );
 }
@@ -259,7 +259,7 @@ droite={<div className="apt-cote"><span className="apt-cote-code"><span classNam
 }
 
 // L'attente : la forme des cartes, à leur hauteur (rien ne saute quand la liste arrive).
-export const AttenteCartes = ({ n = 2 }) => <div className="apt-attente" aria-hidden="true">{Array.from({ length: n }, (_, i) => <div key={i} className="apt-attente-point">
+export const AttenteCartes = ({ n = 2 }) => <div className="apt-attente" aria-hidden="true">{Array.from({ length: n }, (_, i) => <div key={'attente-' + i} className="apt-attente-point">
   <div className="apt-attente-tete"><span className="n-os" style={{ width: 36, height: 36 }}/><span className="n-os" style={{ width: '46%', height: 20 }}/></div>
   <div className="apt-pile"><div className="apt-carte apt-colis apt-retrait"><div className="apt-colis-photo n-os"/><div className="apt-cote"><span className="n-os" style={{ height: 34, margin: '5px 14px' }}/><span className="n-os" style={{ flex: '1 1 auto' }}/></div>
     <div className="apt-colis-textes"><span className="n-os" style={{ width: '70%', height: 18 }}/><span className="n-os" style={{ width: '34%', height: 16, marginTop: 6 }}/></div></div></div></div>)}</div>;

@@ -3223,6 +3223,7 @@ function EbayAnnonceCard({ v4 = false, ordi = false, it, first, onSaved, numero 
   };
   const inpE = { width: 92, boxSizing: 'border-box', border: `1px solid ${E.border}`, background: E.bg || E.card, color: E.text, borderRadius: 12, padding: '9px 10px', fontSize: 17, fontFamily: 'inherit' };
   const euro=p=>{if(p==null || String(p).trim()==='')return '—';const n=Number(p),c=it.currency || it.detail?.currency;return Number.isFinite(n)?prixEbayTexte(n,c):'';};
+  const motSupprimee = supprimee ? tr('ebx.supprimee') : '';
   const j = (() => { const t = Date.parse(it.depuis || ''); return isNaN(t) ? null : Math.max(0, Math.round((Date.now() - t) / 86400000)); })();
   const url = it.url || (it.itemId ? lienItemEbay(it.itemId, it._compte) : null);
   const d = it.detail || {};
@@ -3267,7 +3268,7 @@ function EbayAnnonceCard({ v4 = false, ordi = false, it, first, onSaved, numero 
                 <span>{[nb ? tr('ebx.photos', { n: nb }) : '', compteNom].filter(Boolean).join(' · ')}</span>
               </span>
             </span>
-            <span className="ro-eba-etat" data-ebay-etat={supprimee ? 'supprimee' : 'enligne'}><i aria-hidden="true"/>{supprimee ? tr('ebx.supprimee') : tr('ebx.enligne').replace(/^./, (c) => c.toUpperCase())}{!supprimee && j != null ? <small>{tr('ebe.a.jours', { n: j })}</small> : null}</span>
+            <span className="ro-eba-etat" data-ebay-etat={supprimee ? 'supprimee' : 'enligne'}><i aria-hidden="true"/>{supprimee ? motSupprimee : tr('ebx.enligne').replace(/^./, (c) => c.toUpperCase())}{!supprimee && j != null ? <small>{tr('ebe.a.jours', { n: j })}</small> : null}</span>
             <span className="ro-eba-obs">{obs != null ? <><Icon name="eye" size={14}/>{obs}</> : '—'}</span>
             <span className="vrm-eb-prix" data-ebay-prix={prixVuN != null ? prixVuN.toFixed(2) : ''}>{prixVuN != null ? formaterMontantEbay(prixVuN.toFixed(2), it.currency || (it.detail && it.detail.currency) || 'EUR') : euro(prixCarte)}</span>
           </button>
@@ -3284,7 +3285,7 @@ function EbayAnnonceCard({ v4 = false, ordi = false, it, first, onSaved, numero 
             <span className="vrm-eb-titre">{motsInsecables(it.title || tr('ebm.sansTitreParen'))}</span>
             <span className="vrm-eb-meta" data-relie={numero} data-sku-douteux={!numero && skuEbayDouteux(it) ? String(it.sku) : undefined}>
               {numero ? <Numero n={numero} taille="petit" /> : null}
-              <span className="vrm-eb-etat" data-ebay-etat={supprimee ? 'supprimee' : 'enligne'}>{[supprimee ? tr('ebx.supprimee') : (j != null ? tr('ebe.a.jours', { n: j }) : tr('ebx.enligne')), nb ? tr('ebx.photos', { n: nb }) : '', obs ? tr('ebe.a.obs', { n: obs }) : ''].filter(Boolean).join(' · ')}{compteNom ? <span data-ebay-carte-compte="">{` · ${compteNom}`}</span> : null}</span>
+              <span className="vrm-eb-etat" data-ebay-etat={supprimee ? 'supprimee' : 'enligne'}>{[supprimee ? motSupprimee : (j != null ? tr('ebe.a.jours', { n: j }) : tr('ebx.enligne')), nb ? tr('ebx.photos', { n: nb }) : '', obs ? tr('ebe.a.obs', { n: obs }) : ''].filter(Boolean).join(' · ')}{compteNom ? <span data-ebay-carte-compte="">{` · ${compteNom}`}</span> : null}</span>
             </span>
           </span>
         </button>

@@ -108,7 +108,7 @@ function rectsStables() {
 // ── Dans la page : la mesure de l'écran posé ──
 function juger({ W, sombre, onglet }) {
   // (9 déc., maquette v4 validée) la gouttière du téléphone : 22 ; (26 déc., refonte du téléphone) 16 pour les écrans d'un site refaits.
-  const REFAIT = W < 768 && ['annonces', 'ventes', 'messages'].includes(onglet);
+  const REFAIT = W < 768 && ['annonces', 'ventes', 'messages', 'achats', 'retirer', 'argent'].includes(onglet);
   const G4 = REFAIT ? 16 : 22;
   const out = { dessus: [], deborde: [], rogne: [], gouttiere: [], cibles: [], transfo: [], encre: [], geo: [], alerte: [], bord: [], hauteurs: [], vus: { pilules: 0, blocs: 0, v4: !!document.querySelector('[data-v4-journee] .n-v4-heros [data-v4-vendu], [data-v4-journee] [data-v4-vendu]') } };
   const vis = (el) => { if (!el || !el.isConnected) return false; if (el.closest('[hidden],[inert],[data-ecran-cache],.vrm-sr-only,.sr-only,.n-lu-seul,.n-feuille,[role="dialog"]')) return false;

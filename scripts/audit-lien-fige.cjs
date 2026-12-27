@@ -153,6 +153,8 @@ const J = (x) => JSON.parse(JSON.stringify(x));
     dit(L.liensAReposer(r, { fiches: { 1: fiche(12, { buyPrice: '33' }) }, ventesOv: {}, sur: () => true }).length === 0, 'T10c une saisie faite entre-temps n’est jamais écrasée');
     dit(L.liensAReposer(r, { fiches: { 1: fiche(12, { buyFromId: null }) }, ventesOv: {}, sur: () => true }).length === 0, 'T9g un « Délier » encore en route (null) est respecté');
     dit(L.liensAReposer(r, { fiches: {}, ventesOv: {}, sur: () => true }).every((x) => x.k !== 'vinted_annonce_numeros'), 'T9h aucune fiche n’est créée (aucun numéro)');
+    { const lot = { 1: { ...fiche(12), buyFromId: '900', buyPrice: '', buyFrom: { title: 'Lot de 3', price: 90 } } }; const g = noter(null, 'vinted_annonce_numeros', {}, lot, 100); const q = L.liensAReposer(g, { fiches: perdu, ventesOv: {}, sur: () => true });
+      dit(q.length === 1 && q[0].champs.buyPrice === '' && L.chaineDe(une(g)).prix === '', 'T10e un lot sans prix d’article : le total du reçu n’est jamais posé ni montré', q); }
     const corr = noter(r, 'vinted_annonce_numeros', base, { 1: { ...base[1], buyPrice: '33' } }, 1500); dit(L.estActif(une(corr)) && L.chaineDe(une(corr)).prix === '33' && corr.l[Object.keys(corr.l)[0]].r === 100, 'T10d le prix corrigé entre dans la chaîne, le lien ne bouge pas', une(corr));
     const ap = { ...base, 2: { ...fiche(12), ...lien(700), recreeDe: '1' } }; const x = noter(r, 'vinted_annonce_numeros', base, ap, 600);
     dit(L.autresPorteurs(x, { k: 'vinted_annonce_numeros', id: '2' }, { fiches: ap, ventesOv: {} }).map((y) => y.id).join() === '1', 'T12a délier la nouvelle annonce délie aussi l’ancienne'); }

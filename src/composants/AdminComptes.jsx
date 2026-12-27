@@ -87,7 +87,7 @@ function ligneAbo(a) {
   if (a == null) return tr('adm.abo.pasSu');
   if (a === false) return tr('adm.abo.aucun');
   const etat = tr(ETATS_ABO.includes(a.statut) ? 'adm.abo.etat.' + a.statut : 'adm.abo.etat.autre');
-  return [tr('adm.abo.ligne', { plan: a.plan || '—', etat }), a.finProgrammee && a.fin ? tr('adm.abo.fin', { d: date(a.fin) }) : '', a.test ? tr('adm.abo.test') : ''].filter(Boolean).join(' · ');
+  return [tr('adm.abo.ligne', { plan: ['extension', 'pro', 'illimite'].includes(a.plan) ? tr('offres.nomCourt.' + a.plan) : a.plan || '—', etat }), a.finProgrammee && a.fin ? tr('adm.abo.fin', { d: date(a.fin) }) : '', a.test ? tr('adm.abo.test') : ''].filter(Boolean).join(' · ');
 }
 function CarteCompte({ c }) {
   const sites = tr('adm.compte.sites', { v: n(c.vinted), l: n(c.lbc), e: n(c.ebay), c: n(c.vc) });

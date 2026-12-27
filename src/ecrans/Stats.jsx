@@ -4,7 +4,7 @@ import { comptesHorsTotauxLus, CLES_HORS_TOTAUX } from '../rolesComptes.js';   /
 import { useDesignV2 } from '../designV2/reglage.js';   // (17 nov., phase 2)
 import { MQ_TELEPHONE } from '../coque.js';   // (17 déc., tablette) LA règle de coque, src/coque.js
 import '../natif/ecrans/argent-pont.css';   // (20 nov., lot argent-natif) titres des cartes d'avant au style §2 bis
-import { BoutonV2 } from '../designV2/BoutonV2.jsx';
+import { BoutonV2, RangeeTouchable } from '../designV2/BoutonV2.jsx';
 import { motsVendeur } from '../profilVendeur.js';
 import { lienVenteVinted } from '../annulationsCompte.js';
 import { ventesAnnulees, bilanAnnulees } from '../ventesAnnulees.js';   // (22 nov.) les annulées de TOUTES les plateformes
@@ -799,8 +799,8 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
   const murG = pilotage ? <div className="vrm-stats-mur" data-stats-mur="">
     <PorteGraphes place={1200} V={venduG} partiel={!!(liveStats && ((liveStats.venduManque || []).length || liveStats.venduEnAttente))} ecarte={ecarteG} owner={(AUTH.user && AUTH.user.id) || ''} onPrix={versSaisiePrix} onAchats={onGo ? () => onGo('achats') : null}/>
     <div className="vrm-stats-portes">
-      <button type="button" className="vrm-stats-porte" onClick={() => setMcDirect(true)} data-stats-mes-chiffres=""><span>{tr('gx.detail.mesChiffres')}</span><i aria-hidden="true">›</i></button>
-      <button type="button" className="vrm-stats-porte" aria-expanded={detailG ? 'true' : 'false'} onClick={basculerDetail} data-stats-detail={detailG ? '1' : '0'}><span>{tr('gx.detail.titre')}</span><i aria-hidden="true">{detailG ? '−' : '+'}</i></button>
+      <RangeeTouchable className="vrm-stats-porte" onClick={() => setMcDirect(true)} attrs={{ 'data-stats-mes-chiffres': '' }}><span>{tr('gx.detail.mesChiffres')}</span><i aria-hidden="true">›</i></RangeeTouchable>
+      <RangeeTouchable className="vrm-stats-porte" onClick={basculerDetail} attrs={{ 'aria-expanded': detailG ? 'true' : 'false', 'data-stats-detail': detailG ? '1' : '0' }}><span>{tr('gx.detail.titre')}</span><i aria-hidden="true">{detailG ? '−' : '+'}</i></RangeeTouchable>
     </div>
     {mcDirect ? <MesChiffresDirect onFermer={() => setMcDirect(false)} liveStats={liveStats} onGo={onGo} panelOff={panelOff}/> : null}
   </div> : null;

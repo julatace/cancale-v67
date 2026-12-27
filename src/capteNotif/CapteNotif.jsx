@@ -31,7 +31,7 @@ import { lienDe, cleEntree } from './arrivee.js';
 import { detailPropre, detailsDepuis, contenuCarte } from './details.js';
 import { origineDe, ICONE_SORTE } from './CarteCapte.jsx';
 import { montrerIle, dureeIle } from '../natif/ile.js';
-import { rcAVoix } from '../robotChangements.js';
+import { rcAVoix } from '../robotVoix.js';
 import { evenementRecent, venteDejaDite, noterVentesDites } from '../robot/parole.js';   // (26 déc., <robot-parle-vrai>)
 
 // CE QUI MÉRITE UNE ÎLE (26 déc., Julien : « il dit beaucoup de la merde ») : une vente, une offre, un message, un bordereau, un code

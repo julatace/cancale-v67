@@ -208,9 +208,9 @@ html body .gx .gx-ligne-choix:focus-visible { outline: 2px solid var(--vrm-vif);
 /* Statistiques : le mur, puis ses deux portes (Mes chiffres, le détail). */
 .vrm-stats-mur { display: flex; flex-direction: column; gap: 14px; width: 100%; min-width: 0; margin-top: 14px; }
 .vrm-stats-portes { display: grid; gap: 10px; }
-html body .vrm-stats-porte { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0 18px; border: 1px solid var(--gx-bord); border-radius: 10px; color: var(--gx-encre); font: 600 15px/20px var(--n-police); cursor: pointer; }
-html body .vrm-stats-porte:active { border-color: var(--vrm-vif); color: var(--vrm-vif); }
-html body .vrm-stats-porte:focus-visible { outline: 2px solid var(--vrm-vif); outline-offset: 2px; }
+html body button.vrm-stats-porte.vrm-stats-porte { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0 18px; border: 1px solid var(--gx-bord); border-radius: 10px; color: var(--gx-encre); font: 600 15px/20px var(--n-police); cursor: pointer; }
+html body button.vrm-stats-porte.vrm-stats-porte:active { transform: none; border-color: var(--vrm-vif); color: var(--vrm-vif); }
+html body button.vrm-stats-porte.vrm-stats-porte:focus-visible { box-shadow: none; border-radius: 10px; outline: 2px solid var(--vrm-vif); outline-offset: 2px; }
 .vrm-stats-porte i { font: 500 20px/20px var(--n-police); color: var(--gx-second); }
 @media (min-width: 900px) { .vrm-stats-portes { grid-template-columns: 1fr 1fr; } }
 
@@ -220,8 +220,8 @@ html body .vrm-stats-porte:focus-visible { outline: 2px solid var(--vrm-vif); ou
 .n-dg-cadre-tete h3 { margin: 0; font: 600 15px/20px var(--n-police); color: var(--gx-encre); }
 .n-dg-cadre .gx-val b { font-size: 34px; line-height: 40px; } .n-dg-cadre .gx-val { height: 44px; }
 @layer vrm-ordi {
-  html body .n-dg .n-dg-num { display: none !important; }
-  html body .n-dg .n-dg-tete { grid-template-columns: minmax(0, 1fr) !important; }
+  html body .n-dg .n-dg-num { width: 22px !important; height: 22px !important; font: 500 12px/20px var(--n-police) !important; }
+  html body .n-dg .n-dg-tete { grid-template-columns: 22px minmax(0, 1fr) !important; column-gap: 10px !important; align-items: center !important; }
   .n-dg .n-dg-tableau .n-dg-corps, .n-dg .n-dg-tableau .n-dg-etape > .n-pourquoi { margin-left: 0 !important; }
   .n-dg .n-dg-tableau .n-dg-geste button { max-width: none !important; width: auto !important; min-width: 220px !important; } .n-dg .n-dg-tableau .n-dg-geste button * { overflow: visible !important; text-overflow: clip !important; }
   html body .n-dg .n-dg-cadre.is-declarer, html body .n-dg .n-dg-tableau > .n-dg-etape { background: transparent !important; border: 1px solid var(--gx-bord) !important; border-radius: 10px !important; padding: 14px 16px !important; margin: 0 !important; }
@@ -240,4 +240,5 @@ html body .vrm-stats-porte:focus-visible { outline: 2px solid var(--vrm-vif); ou
   .n-dg-tableau > .is-large { grid-column: 1 / -1; }
   html:root .vrm-main .vrm-argent-partie[data-argent-vue="declarer"] > .n-dg-ordi { column-span: all; }
 }
-@layer vrm-ordi { html body .gx .gx-outils { display: flex !important; flex-flow: row nowrap !important; flex: none !important; gap: 0 !important; } }
+@layer vrm-ordi { html body .gx .gx-outils { display: flex !important; flex-flow: row nowrap !important; flex: none !important; gap: 0 !important; width: max-content !important; min-width: max-content !important; max-width: none !important; overflow: visible !important; } }
+@layer vrm-ordi { html body .gx .gx-outils > .gx-outil { width: 36px !important; min-width: 36px !important; flex: none !important; } }

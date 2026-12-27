@@ -391,7 +391,7 @@ export default {
   "l13.pe.colis": "Stampa etichette, consegna pacchi, ritira acquisti.",
   "l13.pe.messages": "Rispondi ai tuoi acquirenti e alle loro offerte.",
   "l13.pe.achats": "Ciò che hai comprato: in arrivo, ricevuto, prezzo pagato.",
-  "l13.pe.emails": "Le e-mail delle tue piattaforme, ordinate: codici, etichette, vendite.",
+  "l13.pe.emails": "Codici, etichette e vendite delle tue piattaforme.",
   "l13.pe.compta": "Ciò che hai venduto, ricevuto, guadagnato e da dichiarare.",
   "l13.pe.dashboard": "Cosa si vende meglio, e a che prezzo.",
   "l13.pe.garage": "Dove è riposto ogni articolo: cerca un N°.",

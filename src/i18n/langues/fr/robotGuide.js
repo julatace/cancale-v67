@@ -62,7 +62,7 @@ export default {
   "rg.colis-garde.p": "Arrivé il y a {j} jours. Aucun point ne garde un colis plus de {max} jours : il est sans doute retiré ou reparti.",
   "rg.colis-garde.g": "Vérifier",
   "rg.lecture-arretee.t0": "À regarder",
-  "rg.lecture-arretee.t1": {"one": "Vinted n’est plus lu depuis {j} jour.", "other": "Vinted n’est plus lu depuis {j} jours."},
+  "rg.lecture-arretee.t1": {"one": "Vinted n’est plus lu depuis {n} jour.", "other": "Vinted n’est plus lu depuis {n} jours."},
   "rg.lecture-arretee.p": "Aucun de tes comptes n’a été relu. Ouvre vinted.fr dans le navigateur où l’extension est installée : elle reprend seule.",
   "rg.lecture-arretee.g": "Mes comptes",
   "rg.achats-vieux.t0": "À regarder",

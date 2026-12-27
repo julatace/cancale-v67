@@ -391,7 +391,7 @@ export default {
   "l13.pe.colis": "Imprime les bordereaux, dépose tes colis, retire tes achats.",
   "l13.pe.messages": "Réponds à tes acheteurs et à leurs offres.",
   "l13.pe.achats": "Ce que tu as acheté : en route, reçu, prix payé.",
-  "l13.pe.emails": "Les e-mails de tes plateformes, rangés : codes, bordereaux, ventes.",
+  "l13.pe.emails": "Codes, bordereaux et ventes de tes plateformes.",
   "l13.pe.compta": "Ce que tu as vendu, reçu, gagné, et à déclarer.",
   "l13.pe.dashboard": "Ce qui se vend le mieux, et à quel prix.",
   "l13.pe.garage": "Où est rangé chaque article : cherche un N°.",

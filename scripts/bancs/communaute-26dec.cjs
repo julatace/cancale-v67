@@ -6,6 +6,7 @@
 //  Serveur INVENTÉ (pseudos, villes, montants, photos dessinées) ; réseau fermé ; rien n'est écrit nulle part.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+require('./_garde-reseau.cjs');   // (27 déc.) la garde réseau posée par le banc LUI-MÊME : rien ne joint la vraie base ni le vrai site
 require('../_horloge-notif.cjs');
 const path = require('path'), http = require('http'), fs = require('fs');
 const RACINE = path.join(__dirname, '..', '..');

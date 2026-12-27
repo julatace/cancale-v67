@@ -1,5 +1,5 @@
 // ── L'ANNUAIRE DES GROUPES, CÔTÉ SERVEUR (26 déc.) — brouillon 081, PAS APPLIQUÉ ────────────────────────────
-// Toutes les règles vivent dans la BASE (supabase/brouillons/081-communaute-annuaire.sql) : qui est dans l'annuaire, qui est
+// Toutes les règles vivent dans la BASE (supabase/migrations/081-communaute-annuaire.sql) : qui est dans l'annuaire, qui est
 // compté dans une somme, jamais un total public sous 3 personnes. Cette route RELAIE avec le JETON DE L'APPELANT (jamais la clé
 // de service), dans `api/compte.js?mode=communaute` (aucune fonction api/ ajoutée) :
 //   ann-liste · ann-fiche · ann-ranger · ann-demander · ann-accord · ann-image (l'image part dans Storage, sous SES droits)

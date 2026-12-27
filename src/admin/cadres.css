@@ -1,7 +1,7 @@
 /* ── src/admin/cadres.css — L'ADMINISTRATION REFAITE (26 déc. 2026) : des cadres, des chiffres, des graphiques. Noir, carré, encadré,
    une seule couleur vive. Jetons `--pr-*` : src/natif/parametres-refaits.css a les mêmes. Couche `vrm-ordi` (la première : index.html). */
 :root { --ad-carte: #FFFFFF; --ad-bord: #DCDCE0; --ad-trait: #E9E9EC; --ad-appui: #F4F4F5; --ad-encre: #111113; --ad-second: #55585E; --ad-doux: #B9D3D6; }
-:root[data-theme="dark"] { --ad-carte: #0E0E10; --ad-bord: #26262A; --ad-trait: #1C1C20; --ad-appui: #161618; --ad-encre: #F4F4F5; --ad-second: #A9ABB1; --ad-doux: #2F5F64; }
+:root[data-theme="dark"] { --ad-carte: #121214; --ad-bord: #26262A; --ad-trait: #1C1C20; --ad-appui: #161618; --ad-encre: #F4F4F5; --ad-second: #A9ABB1; --ad-doux: #2F5F64; }
 @layer vrm-ordi {
 .ad-mur-boite { container-type: inline-size; }
 .ad-mur { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin: 0 0 14px !important; color: var(--ad-encre); font-family: var(--n-police); font-variant-numeric: tabular-nums; }
@@ -84,6 +84,7 @@ html body .ad-table > [role="row"] + [role="row"] { border-top: 1px solid var(--
 .ad-table > [role="row"] > :first-child { text-align: left; }
 .ad-table > :not(.ad-table-tete) > :first-child { font-weight: 500; }
 html body .ad-table > .ad-table-tete { padding-top: 0; color: var(--ad-second); }
+@container (max-width: 420px) { html body .ad-table > [role="row"]:not([hidden]) { grid-template-columns: minmax(50px, 1fr) repeat(var(--ad-col), minmax(0, 1fr)); gap: 6px; font-size: 12px; } }
 @container (min-width: 700px) {
   .ad-mur { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .ad-mur > * { grid-column: span 3; }

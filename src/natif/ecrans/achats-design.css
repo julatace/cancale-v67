@@ -177,5 +177,5 @@
 
 /* (26 déc., relecture des captures iPhone) La carte d'un achat : la photo et la dernière ligne touchaient le bord gauche. 12 px, comme à droite. */
 @layer vrm-ordi {
-  @media (max-width: 767px) { html:root:root:root:root:root:root:root:root body .av3-tel .n-v3-ligne.av3-ligne-transport { padding-inline-start: 12px !important; } }
+  @media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) { html:root:root:root:root:root:root:root:root body .av3-tel .n-v3-ligne.av3-ligne-transport { padding-inline-start: 12px !important; } }
 }

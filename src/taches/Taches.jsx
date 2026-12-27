@@ -40,7 +40,7 @@ function Ligne({ x }) {
   const r = raison(x), dite = r && (x.statut === 'echec' || x.statut === 'annule');
   return (
     <li className="ligne" data-tache={x.id} data-statut={x.statut} data-etape={x.etape && x.etape.c}>
-      <span className="ronds">{x.ronds.map((s, i) => <React.Fragment key={i}>{i ? <i/> : null}<Rond s={s}/></React.Fragment>)}</span>
+      <span className="ronds">{x.ronds.map((s, i) => <React.Fragment key={'rond-' + i}>{i ? <i/> : null}<Rond s={s}/></React.Fragment>)}</span>
       {image(x.photo) && !rate ? <img className="vig" src={x.photo} alt="" referrerPolicy="no-referrer" decoding="async" onError={() => setRate(true)}/> : <span className="vig" aria-hidden="true"/>}
       <span className="txt"><b title={nom(x)}>{nom(x)}</b>
         <small>{[mot('t_' + (TYPES.includes(x.type) ? x.type : 'autre')), x.compte].filter(Boolean).join(' · ')}</small>

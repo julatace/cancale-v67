@@ -25,7 +25,7 @@ const ATTENTE_CONTRE = { leboncoin: 'agir.lbc.offre.suivi.attente', vestiaire: '
 // reçue) — le geste `offrir` de la porte, SON prix SOUS le prix affiché (`prixOffreAcheteur`), et TOUJOURS la feuille avant de
 // partir (l'acheteur peut payer à ce prix : il le confirme, `avis` = l'avertissement sur la note de l'acheteur).
 const CLES_SUIVI_OFFRE = { 'agir.suivi.pris': 'offre.suivi.pris', 'agir.suivi.fait': 'offre.suivi.fait', 'agir.suivi.incertain': 'offre.suivi.incertain' };
-export default function GesteContreOffre({ site, compte, offre, affiche = null, plancher = null, appris = true, suggere = null, envoyer, decrit = '', cles = null, mode = 'contre', avis = null, libelle = '' }) {
+export default function GesteContreOffre({ site, compte, offre, affiche = null, plancher = null, appris = true, suggere = null, envoyer, decrit = '', cles = null, mode = 'contre', avis = null }) {
   const offrir = mode === 'offrir';
   const gst = offrir ? 'offrir' : 'contre';
   const [ouvert, setOuvert] = React.useState(false);
@@ -64,7 +64,7 @@ export default function GesteContreOffre({ site, compte, offre, affiche = null, 
     <div className="vrm-mp-contre-autre" data-contre-site={site} data-contre-appris={appris === true ? 'oui' : 'passu'} data-contre-mode={mode}>
       {/* (1er déc., Julien : « non fais pas de suggestion de prix, juste mets le bouton proposer une offre ») AUCUN prix proposé
           ni pré-rempli : UN bouton, puis un champ VIDE où il tape SON montant (`suggere` n'est plus rendu nulle part). */}
-      {!ouvert ? <BoutonAgir site={site} compte={compte} geste={gst} par="file" decrit={decrit} variante={offrir ? 'teinte' : 'texte'} className="vrm-mp-autre-prix" icone={offrir ? <Glyphe nom="tag" taille={16}/> : null} onClick={enCours ? undefined : () => setOuvert(true)} attrs={{ 'data-contre-ouvrir': '', 'data-agir-autre-prix': '', ...(offrir ? { 'data-agir-faire-offre': '' } : {}) }}>{libelle ? libelle : offrir ? tr('offre.bouton') : tr('contre.bouton')}</BoutonAgir> : null}
+      {!ouvert ? <BoutonAgir site={site} compte={compte} geste={gst} par="file" decrit={decrit} variante={offrir ? 'teinte' : 'texte'} className="vrm-mp-autre-prix" icone={offrir ? <Glyphe nom="tag" taille={16}/> : null} onClick={enCours ? undefined : () => setOuvert(true)} attrs={{ 'data-contre-ouvrir': '', 'data-agir-autre-prix': '', ...(offrir ? { 'data-agir-faire-offre': '' } : {}) }}>{offrir ? tr('offre.bouton') : tr('contre.bouton')}</BoutonAgir> : null}
       {ouvert && v.ok ? (
         <div className="vrm-mp-contre-saisie" data-agir-contre-autre={j.code} data-agir-contre-code={j.code} data-agir-plancher={pl ? String(pl.c) : ''}>
           <label className="vrm-mp-contre-champ">

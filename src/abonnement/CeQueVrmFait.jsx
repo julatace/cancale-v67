@@ -41,7 +41,7 @@ const ECRANS = {
     <div className="cf-bord"><span className="cf-barres"/><span className="cf-lignes"><i/><i/><i/></span><span className="cf-n">N° 124</span></div>
   </>),
   numeros: () => (<>
-    {[[EX[0], 'N° 124'], [EX[1], 'N° 125'], [EX[2], 'N° 126']].map(([a, n], i) => <Rangee key={n} titre={a} meta={['43', 'W32', 'M'][i]} droite={<span className="cf-n">{n}</span>} pale={i === 2}/>)}
+    {[[EX[0], 'N° 124'], [EX[1], 'N° 125'], [EX[2], 'N° 126']].map(([a, num], i) => <Rangee key={num} titre={a} meta={['43', 'W32', 'M'][i]} droite={<span className="cf-n">{num}</span>} pale={i === 2}/>)}
   </>),
   favoris: () => (<>
     <Rangee titre={EX[3]} meta={'42 · 80\u00a0€'} droite={<Pastille d={D.coeur}>{tr('o3.ill.offre')}</Pastille>}/>
@@ -55,11 +55,11 @@ const ECRANS = {
   </>),
   benef: () => (
     <div className="cf-chiffre"><small>{EX[0]} · {tr('o3.ill.benef')}</small><b>{'+23,40\u00a0€'}</b>
-      <div className="cf-calc">{[['vendu', '65,00'], ['achete', '−32,00'], ['frais', '−9,60']].map(([k, v]) => <span key={k}><i>{tr('o3.ill.' + k)}</i>{v}</span>)}</div></div>
+      <div className="cf-calc">{[['vendu', '65,00'], ['achete', '−32,00'], ['frais', '−9,60']].map(([mot, v]) => <span key={mot}><i>{tr('o3.ill.' + mot)}</i>{v}</span>)}</div></div>
   ),
   compta: () => (
     <div className="cf-chiffre"><small>{tr('o3.ill.decembre')} · {tr('o3.ill.aDeclarer')}</small><b>{'2\u202f664\u00a0€'}</b>
-      <div className="cf-hist" aria-hidden="true">{[34, 52, 41, 68, 59, 100].map((h, i) => <i key={i} style={{ height: h + '%' }}/>)}</div></div>
+      <div className="cf-hist" aria-hidden="true">{[34, 52, 41, 68, 59, 100].map((h) => <i key={h} style={{ height: h + '%' }}/>)}</div></div>
   ),
 };
 // [id, icône, droit qui l'ouvre, titre, ligne]

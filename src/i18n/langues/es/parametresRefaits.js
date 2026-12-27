@@ -4,7 +4,7 @@ export default {
   "pr.aide": "Explicar estos ajustes",
   "pr.e.offre": "Plan",
   "pr.e.comptes": "Cuentas",
-  "pr.e.automatismes": "Automatismos",
+  "pr.e.automatismes": "Automatizaciones",
   "pr.e.sauvegarde": "Copia",
   "pr.e.regler": "Por resolver",
   "pr.e.jamais": "Nunca",

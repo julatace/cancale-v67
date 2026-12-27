@@ -14,45 +14,10 @@
 //    attribut dont le code commence par `measurement` les ouvre ; sa forme est relevée à la première lecture (extension,
 //    `formeMesures`). Absent ⇒ aucune mesure montrée.
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-import { CODES_FICHE, normVinted } from './catalogueVinted.js';
+import { normVinted, CHAMPS_BASE, estMesure, mesureLue, formulaireCategorie } from './catalogueVinted.js';
 
-export const CHAMPS_BASE = Object.freeze(['marque', 'etat', 'couleur']);
-const RE_MESURE = /^measurements?(_|$)/;
-export const estMesure = (code) => RE_MESURE.test(String(code || ''));
-const MESURES = Object.freeze({ measurement_length: 'longueur', measurement_width: 'largeur' });
-// Une mesure saisie en centimètres : nombre de 0,1 à 999,9, sinon null.
-export function mesureLue(v) {
-  const t = String(v == null ? '' : v).trim().replace(',', '.').replace(/\s*cm$/i, '');
-  if (!/^\d{1,3}(\.\d)?$/.test(t)) return null;
-  const n = Number(t); return n > 0 ? n : null;
-}
-
-// Les champs à montrer pour CE schéma. Rend { lu, mesures: [clé], champs: [{ cle, code, nom, requis, multi, max, options }] }.
-// `cle` : taille · etat · couleur · marque · matiere · mesures · 'attr:<code>'.
-export function formulaireCategorie(champs) {
-  const vide = (cle) => ({ cle, code: '', nom: '', requis: false, multi: false, max: 1, options: [] });
-  if (!Array.isArray(champs)) return { lu: false, mesures: [], champs: CHAMPS_BASE.map(vide) };
-  const out = []; const mes = [];
-  for (const c of champs) {
-    if (!c || typeof c.code !== 'string' || !c.code) continue;
-    if (estMesure(c.code)) {
-      const k = MESURES[c.code];
-      if (k) { if (!mes.includes(k)) mes.push(k); } else for (const x of ['longueur', 'largeur']) if (!mes.includes(x)) mes.push(x);
-      const deja = out.find((x) => x.cle === 'mesures');
-      if (deja) deja.requis = deja.requis || c.requis === true;
-      else out.push({ ...vide('mesures'), code: 'measurements', nom: MESURES[c.code] ? '' : c.nom || '', requis: c.requis === true });
-      continue;
-    }
-    const cle = CODES_FICHE[c.code] || 'attr:' + c.code;
-    if (out.some((x) => x.cle === cle)) continue;
-    const options = Array.isArray(c.options) ? c.options : [];
-    if (cle.startsWith('attr:') && !options.length && !c.requis) continue;   // rien à choisir, rien d'exigé : rien à montrer
-    out.push({ cle, code: c.code, nom: c.nom || '', requis: c.requis === true, multi: c.multi === true, max: c.multi ? c.max || 10 : 1, options });
-  }
-  if (!out.some((x) => x.cle === 'marque')) out.unshift(vide('marque'));
-  if (!out.some((x) => x.cle === 'couleur')) { const i = out.findIndex((x) => x.cle === 'etat'); out.splice(i < 0 ? out.length : i + 1, 0, vide('couleur')); }
-  return { lu: true, mesures: mes, champs: out };
-}
+// (27 déc.) La lecture d'un schéma (`formulaireCategorie`) et d'une mesure vit à côté du schéma (catalogueVinted.js) : aucun import croisé.
+export { CHAMPS_BASE, estMesure, mesureLue, formulaireCategorie };
 
 const dedans = (options, t) => !options.length || options.some((o) => normVinted(o.t) === normVinted(t));
 const listeTextes = (v) => (Array.isArray(v) ? v : [v]).map((x) => String(x == null ? '' : x).trim()).filter(Boolean);

@@ -47,6 +47,7 @@ function repondre(url, corps) {
   const u = new URL(url), q = Object.fromEntries(u.searchParams.entries()); let c = {}; try { c = JSON.parse(corps || '{}'); } catch (_) {}
   if (u.pathname === '/api/email-rattacher' && q.mode === 'adresse-unique') return { ok: true, pret: true, adresse: 'atelier-k7p2@recu-vrm.exemple', actif: true, dernier: iso(Date.now() - 180000), essai: null, code: null };
   if (u.pathname === '/api/email-rattacher' && q.mode === 'journal') { const M = lireMail();
+    for (const e of M.E) if (e.resume && e.resume.t === 'suivi' && e.resume.code) e.resume.lim = iso(Date.now() + 3 * J).slice(0, 10);   // un délai de retrait à venir
     if (q.lire) { const e = M.E.find((x) => x.id === q.lire); return { ok: true, id: q.lire, email: e ? { ...e, receivedAt: e.at, pieces: [], texte: M.TEXTE[e.id] || 'Bonjour,\n\nTon article est en route.', texteCoupe: false } : null }; }
     let l = M.E.filter((e) => M.dans(e, q.boite || '')); if (q.etat === 'a-verifier') l = l.filter((e) => e.etat === 'a-verifier'); const n = Number(q.parPage || 50), p = Number(q.page || 0);
     return { ok: true, page: p, parPage: n, suite: l.length > (p + 1) * n, emails: l.slice(p * n, p * n + n), compteurs: M.COMPTEURS, adresses: M.ADRESSES, lus: 'lu', dernierAt: M.E[0].at }; }

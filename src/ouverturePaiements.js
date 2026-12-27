@@ -64,11 +64,11 @@ export function etapesPaiement({ serveur, cgv = null, proAccueil = false, propri
         : s && s.prixPro && s.prixPro.raison === 'prix-illisible' ? 'Le price_… posé est introuvable chez Stripe.'
         : 'Crée le prix mensuel, clé de recherche vrm_toutes_mensuel.',
       ou: 'Stripe → Catalogue de produits → VRM Tout VRM, une plateforme → clé « vrm_toutes_mensuel ».' },
-    { cle: 'prixIllimite', titre: `Prix Vinted et eBay ${PRIX_ILLIMITE_MOIS} € / mois`, etat: e('prixIllimite'),
+    { cle: 'prixIllimite', titre: `Prix Elite ${PRIX_ILLIMITE_MOIS} € / mois`, etat: e('prixIllimite'),
       geste: s && s.prixIllimite && s.prixIllimite.raison === 'prix-different' ? `Stripe dit ${s.prixIllimite.texteStripe || 'un autre montant'} : recrée le prix.`
         : 'Crée le prix mensuel, clé de recherche vrm_illimite_mensuel.',
       ou: 'Stripe → Catalogue de produits → VRM Toutes les plateformes → clé « vrm_illimite_mensuel ».' },
-    { cle: 'prixExtension', titre: trOu('op.prix.extension', 'Prix Extension {p} € / mois', { p: PRIX_EXTENSION_MOIS }), etat: e('prixExtension'),
+    { cle: 'prixExtension', titre: trOu('op.prix.extension', 'Prix Starter {p} € / mois', { p: PRIX_EXTENSION_MOIS }), etat: e('prixExtension'),
       geste: s && s.prixExtension && s.prixExtension.raison === 'prix-different' ? `Stripe dit ${s.prixExtension.texteStripe || 'un autre montant'} : recrée le prix.`
         : 'Crée le prix mensuel, clé de recherche vrm_extension_mensuel.',
       ou: 'Stripe → Catalogue de produits → VRM Extension → clé « vrm_extension_mensuel ».' },

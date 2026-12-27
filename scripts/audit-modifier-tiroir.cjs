@@ -69,6 +69,13 @@ const app = async () => { const m = path.join(TMP, 'm.mjs'); fs.writeFileSync(m,
   const u = (n) => `https://images1.vinted.net/${n}.jpg`, a3 = M.photosEtCouleurs([u(1), u(2)], [11, 12], [1]), b3 = M.photosEtCouleurs([u(1), u(2), u(3)], [11, 12], null), c3 = M.photosEtCouleurs([u(1), 'https://ailleurs.test/x.jpg', u(3)], [11, 12, 13], null);
   dit(a3.photos[1].id === '12' && b3.photos.every((p) => p.id === null) && c3.photos.every((p) => p.id === null) && b3.couleurs === null, 'A3 une photo n’a d’identifiant que si la fiche en porte autant que de photos', JSON.stringify({ a3, b3, c3 }));
   const panneau = S.badge.slice(S.badge.indexOf('function tiroirMo6Html('), S.badge.indexOf('function brancherTiroirMo6('));
-  dit(['categorie', 'marque', 'etat'].every((k) => new RegExp(`<Lu quoi="${k}">`).test(S.tiroir) && new RegExp(`ligne\\('mo_${k}', lu\\(`).test(panneau)), 'A4 catégorie, marque, état : du texte, jamais une case', '');
+  dit(['categorie', 'marque', 'etat'].every((k) => new RegExp(`<Lu quoi="${k}">`).test(S.tiroir)), 'A4 dans l’app (elle ne sait pas les écrire) : catégorie, marque, état sont du texte, jamais une case', '');
+  // (26 déc., Julien : « le même rendu, avec les catégories et tout ça, quand on modifie une annonce ») Le panneau les modifie, avec le formulaire
+  // de création. Une case n'y est permise que parce que l'extension sait l'écrire ET refuse ce que la liste de Vinted ne contient pas : on l'EXÉCUTE.
+  { const texte = ['categorie', 'marque', 'etat'].every((k) => new RegExp(`ligne\\('mo_${k}', lu\\(`).test(panneau)); const vus = [];
+    for (const [k, v] of [['marque', { id: 987654321, nom: 'Marque inconnue' }], ['marque', 'Nike'], ['categorie', 987654321], ['categorie', 'Baskets'], ['etat', 987654321], ['etat', 'Neuf']]) {
+      const f = monter(); const r = await f.ctx.modifierCarte({ id: ID, uid: '999', confirme: true, prixAvant: 60, [k]: v }, deOnglet(V)).catch((e) => ({ err: String(e.message || e) }));
+      vus.push({ k, v, code: r && (r.code || r.err), bon: !(r && r.accepte) && !(r && r.err) && !ecr(f).some((x) => x.methode === 'PUT') }); }
+    dit(texte || (/form\.html\(g\.v, formOptsMo6\(g\)\)/.test(panneau) && vus.every((x) => x.bon)), 'A4b dans le panneau : le formulaire de création, et une valeur hors des listes de Vinted est refusée (aucun PUT)', JSON.stringify(vus)); }
   console.log(`\n${ko ? '❌' : '✅'} audit-modifier-tiroir : ${ok} verts, ${ko} rouge(s)`); process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('❌ P0 ' + e.stack); process.exit(1); });

@@ -46,7 +46,7 @@ export default {
   "co.rassure.paiement": "Sichere Zahlung über Stripe",
   "co.detail": "Tarife im Detail vergleichen",
   "co.euros": "Preise in Euro",
-  "co.tout": "Alles ansehen",
+  "co.tout": "Alle ansehen",
   "co.moins": "Weniger",
   "co.choisie": "Gewählt",
   "co.prevue": "Wechsel geplant",

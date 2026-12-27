@@ -206,6 +206,7 @@ const basculer = (liste, cle) => (liste.includes(cle) ? liste.filter((x) => x !=
 // (15 déc., rendu-sites) Les nombres de la rangée s'écrivent comme ceux des segments (« En ligne 1 073 ») : séparateur des
 // milliers français (espace fine insécable). Les `data-*` gardent le nombre brut.
 const nFr = (n) => (Number.isFinite(Number(n)) ? Number(n).toLocaleString(localeCourante()) : String(n));
+const FUSION_POSEE = new Set();   // les écrans dont la puce « Tous » est déjà posée depuis l'ouverture
 export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites, comptes = [], choixComptes = [], onComptes, total = null, className = '', seulSansToutes = false, seulSansNombre = false, seulCache = false, sansComptes = false, plusieursFixe = null, fusion = false }) {
   // (5 déc., Julien : « je veux que ça soit en haut de la page à chaque fois, vu qu'on voit bien le logo de chaque plate-forme »)
   // UNE rangée de puces : « Toutes », puis le LOGO de chaque site (son nombre ; plusieurs se cochent), puis « Comptes » à droite
@@ -335,7 +336,10 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
     const indice = (() => { try { const m = JSON.parse(localStorage.getItem('vrm_comptes_lies') || 'null'); return m && Array.isArray(m.uids) ? m.uids.length : null; } catch (_) { return null; } })();
     const pasLue = nT == null || !sites.length;
     const aComptes = !sansComptes && ((comptes || []).length > 1 || (indice != null && indice > 1) || (indice == null && pasLue));
-    if (!aComptes && (vusSites.length <= 1)) return null;
+    // (27 déc., Julien : « rien ne doit bouger au chargement ») Posée une fois, la puce garde sa place jusqu'à la prochaine ouverture : elle
+    // ne part plus sous les yeux quand la lecture dit « un seul compte » (toute la ligne reculait de 80 px).
+    if (!aComptes && vusSites.length <= 1 && !FUSION_POSEE.has(ecran)) return null;
+    FUSION_POSEE.add(ecran);
     const lib = !choixSites.length ? tr('fsc.toutesCourt') : choixSites.length === 1 ? nomSiteOuOutil(choixSites[0]) : tr('fsc.nSites', { n: choixSites.length });
     const filtre = choixSites.length > 0 || choixComptes.length > 0;
     return (

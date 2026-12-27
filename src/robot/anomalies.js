@@ -51,7 +51,7 @@ export function anomaliesDe(entree = {}, maintenant = Date.now()) {
     const dernier = lus.length ? Math.max(...lus) : null;                 // jamais lu : le parcours et Mes sites le disent
     if (dernier != null && maintenant - dernier > LECTURE_ARRETEE_MS) {
       out.push({ id: 'lecture-arretee', sorte: 'anomalie', utile: 'geste', ecrans: ['journee', 'annonces', 'ventes', 'achats'], grace: GRACE_COMPTE_MS,
-        evenement: String(dernier), vars: { j: Math.floor((maintenant - dernier) / J), lu: dernier }, geste: { tab: 'vintedaccounts' } });
+        evenement: String(dernier), vars: { n: Math.floor((maintenant - dernier) / J), j: Math.floor((maintenant - dernier) / J), lu: dernier }, geste: { tab: 'vintedaccounts' } });
     }
     // A3 · des achats pas relus depuis 4 jours alors que le compte, lui, est lu : l'écran Achats le dit ; ici, à sa demande seulement.
     for (const c of e.comptes) {

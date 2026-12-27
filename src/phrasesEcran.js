@@ -23,7 +23,7 @@ export const PHRASES_ECRAN = {
   colis: 'Imprime les bordereaux, dépose tes colis, retire tes achats.',
   messages: 'Réponds à tes acheteurs et à leurs offres.',
   achats: 'Ce que tu as acheté : en route, reçu, prix payé.',
-  emails: 'Les e-mails de tes plateformes, rangés : codes, bordereaux, ventes.',
+  emails: 'Codes, bordereaux et ventes de tes plateformes.',
   compta: 'Ce que tu as vendu, reçu, gagné, et à déclarer.',
   dashboard: 'Ce qui se vend le mieux, et à quel prix.',
   get garage() { return `Où est rangé${motsVendeur().e} ${motsVendeur().chaque.toLowerCase()} : cherche un N°.`; },

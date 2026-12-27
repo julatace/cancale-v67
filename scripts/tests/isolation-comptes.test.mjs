@@ -1,6 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';
 import {qrMfa} from '../../src/qrMfa.js';
 import {fabriquerModifierCle} from '../../src/modifierCle.js';   // (16 nov., train : compta-donnees) le bloc des sauvegardes fabrique `modifierCle` (comparer-et-échanger) : la vraie fabrique
+import { brancherLiens, noterEcriture as noterEcritureLiens, synchroniserLiens, resteAEnvoyer as liensAEnvoyer } from '../../src/relier/lienFigeStore.js';   // (26 déc.) les liens figés : le vrai branchement
 import { createRequire as creerRequireSourceApp } from 'node:module';
 creerRequireSourceApp(import.meta.url)('../_source-app.cjs').brancher(); // (8 nov.) App.jsx découpé : sa lecture texte rend aussi src/ecrans/*.jsx
 const app=fs.readFileSync('src/App.jsx','utf8'),ext=fs.readFileSync('vinted-sync-extension/background.js','utf8');
@@ -24,7 +25,7 @@ test('les sauvegardes différées du vendeur A ne sont pas écrites après une b
  // (24 déc.) Et le seul mot `export` devant `export const questionPosee` (questions posées une fois) : la déclaration reste exécutée.
  const brut=extraire(app,'let _saveTimers = {}','// ── « ANNULER » PARTOUT'),code=brut.replace(/^export \{[\w\s,]+\};$/gm,'').replace(/^export (const|let|function) /gm,'$1 ');let travail,ecrit=0;
  assert.ok(code.length>brut.length-200&&!/^\s*export\b/m.test(code),'seules les lignes export ont été retirées');
- const c=vm.createContext({AUTH:auth(),readSession:()=>({user:{id:B}}),setTimeout:fn=>(travail=fn,1),clearTimeout(){},localStorage:{setItem(){ecrit++;}},SYNC_KEYS:[],window:{dispatchEvent(){}},CustomEvent:class{},cloudPush(){throw Error('Interdit');},fabriquerModifierCle,chargerPublie:()=>null});
+ const c=vm.createContext({AUTH:auth(),readSession:()=>({user:{id:B}}),setTimeout:fn=>(travail=fn,1),clearTimeout(){},localStorage:{setItem(){ecrit++;}},SYNC_KEYS:[],window:{dispatchEvent(){},addEventListener(){}},document:{addEventListener(){},visibilityState:'visible'},CustomEvent:class{},cloudPush(){throw Error('Interdit');},fabriquerModifierCle,chargerPublie:()=>null,brancherLiens,noterEcritureLiens,synchroniserLiens,liensAEnvoyer,onCloudReady:()=>{},SUPABASE_URL:'https://base.test'});
  vm.runInContext(code+';globalThis.sauver=save;',c);c.sauver('vinted_sales',[{id:'vente-a'}]);travail();assert.equal(ecrit,0);
 });
 test('cloud privé : jamais choisir la première ligne de plusieurs boutiques',async()=>{
