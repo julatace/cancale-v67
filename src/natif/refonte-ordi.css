@@ -188,6 +188,17 @@
   .vrm-main.vrm-main.vrm-main .vrm-ebe-pas-relie > .n-v3-liste { background: transparent !important; background-image: none !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; overflow: hidden !important; }
   .vrm-main.vrm-main.vrm-main .vrm-ebe-pas-relie > .n-v3-liste > .n-v3-ligne { background: transparent !important; background-image: none !important; border-radius: 0 !important; box-shadow: none !important; }
   .vrm-main.vrm-main.vrm-main .vrm-ebe-pas-relie > .n-v3-liste > .n-v3-ligne + .n-v3-ligne { border-top: 1px solid var(--ro-filet) !important; }
+  /* Stock, « Personnaliser » un meuble : le portant dessiné en entier (coupé à droite), les formes sur deux lignes sans se chevaucher, la forme
+     choisie visible, un seul cadre au nom. */
+  .n-feuille.sm-feuille .sm-perso-apercu:has(.sm-barre) { width: 100% !important; max-width: none !important; padding-inline: 0 !important; overflow-x: auto !important; }
+  .n-feuille.sm-feuille .sm-perso-apercu:has(.sm-barre) .sm-meuble { width: max-content !important; max-width: none !important; margin: 0 auto !important; }
+  .n-feuille.sm-feuille .sm-perso-apercu:has(.sm-barre) .sm-bati { zoom: .88; }
+  .n-feuille.sm-feuille .stp-formes { row-gap: 14px !important; padding-block: 16px !important; }
+  .n-feuille.sm-feuille .stp-formes .n-v3-pilule[aria-pressed="true"] { border-color: var(--vrm-vif) !important; background: var(--vrm-vif-fond) !important; color: var(--ro-t) !important; }
+  /* Un champ (Nom, Pièce, Nombre…) dans une fenêtre : UN cadre, celui de sa ligne ; la saisie en dessinait un second à l'intérieur. */
+  html:root:root body :is(.n-feuille, .vrm-main, .n-poussee) .n-champ-ligne { box-shadow: inset 0 0 0 1px var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; }
+  html:root:root body :is(.n-feuille, .vrm-main, .n-poussee) .n-champ-ligne:focus-within { box-shadow: inset 0 0 0 1px var(--ro-t3) !important; }
+  html:root:root body :is(.n-feuille, .vrm-main, .n-poussee) .n-champ-ligne > .n-champ-saisie:not(#_) { border: 0 !important; background: transparent !important; box-shadow: none !important; }
   /* Stock, « À ranger » : la note et « Pourquoi ? » touchaient le bord de la carte. */
   .vrm-main.vrm-main.vrm-main .v4st-ar :is(.v4st-ar-apart, [data-ar-pourquoi]) { padding-inline: 16px !important; }
   /* Ventes, toutes les colonnes affichées (compte Pro : + « Facture ») : la dernière était coupée. « ✓ 14,43 € » suffit, « Relié » reste au survol. */
