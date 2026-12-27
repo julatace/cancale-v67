@@ -4,7 +4,7 @@
    barre (`--vrm-site-vinted`, src/navigation/espaces.css) : l'onglet choisi, le point d'un choix, et tout bouton PENDANT qu'on le touche.
    Au repos rien ne change (un bouton blanc reste blanc). Jamais sur un nombre, un texte ni une carte. Couche `vrm-ordi` : la première
    nommée, donc la plus forte pour un `!important`. */
-:root { --vrm-vif: #0B7A82; --vrm-vif-fond: rgb(14 142 151 / .12); --vrm-vif-trait: rgb(14 142 151 / .45); --vrm-sur-vif: #FFFFFF; }
+:root { --vrm-vif: #0A6A71; --vrm-vif-fond: rgb(14 142 151 / .12); --vrm-vif-trait: rgb(14 142 151 / .45); --vrm-sur-vif: #FFFFFF; }
 :root[data-theme="dark"] { --vrm-vif: #5EC8CF; --vrm-vif-fond: rgb(94 200 207 / .14); --vrm-vif-trait: rgb(94 200 207 / .42); --vrm-sur-vif: #08181A; }
 
 @layer vrm-ordi {
