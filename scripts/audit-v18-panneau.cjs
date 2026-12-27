@@ -27,7 +27,7 @@ const PREPARER = (rep) => {
   const dual = (v, cb) => { if (typeof cb === 'function') { setTimeout(() => cb(v), 0); return undefined; } return Promise.resolve(v); };
   const lire = (k) => { const o = {}; for (const c of (Array.isArray(k) ? k : typeof k === 'string' ? [k] : Object.keys(k || window.__stock))) if (window.__stock[c] !== undefined) o[c] = JSON.parse(JSON.stringify(window.__stock[c])); return o; };
   window.__changer = (o) => { const ch = {}; for (const k in o) { ch[k] = { oldValue: window.__stock[k], newValue: JSON.parse(JSON.stringify(o[k])) }; window.__stock[k] = o[k]; } window.__ec.forEach((f) => f(ch, 'local')); };
-  window.chrome = { runtime: { id: 'x', lastError: null, getURL: (p) => 'about:blank#' + p, getManifest: () => ({ version: '9.9.9' }), onMessage: { addListener() {} }, sendMessage: (m, cb) => { window.__msgs.push(m); const r = REP(m); if (cb) setTimeout(() => cb(r === undefined ? null : r), 0); } },
+  window.chrome = { runtime: { id: 'x', lastError: null, getURL: (p) => 'about:blank#' + p, getManifest: () => ({ version: '9.9.9' }), onMessage: { addListener() {} }, sendMessage: (m, cb) => { window.__msgs.push(m); const r = REP(m); if (cb && !(r && r.__muet)) setTimeout(() => cb(r === undefined ? null : r && r.__v ? r.__v : r), (r && r.__delai) || 0); } },
     storage: { local: { get: (k, cb) => dual(lire(k), cb), set: (o, cb) => { window.__ecrits.push(Object.keys(o)[0]); window.__changer(o); return dual(undefined, cb); }, remove: (k, cb) => dual(undefined, cb) }, onChanged: { addListener: (f) => window.__ec.push(f), removeListener() {} } } };
   const si = window.setInterval; window.setInterval = (f, ms, ...a) => si(f, ms === 60000 ? 400 : ms >= 1000 && ms <= 2000 ? 60 : ms, ...a);
   for (const P of [Document.prototype, Element.prototype]) { const q = P.querySelectorAll; P.querySelectorAll = function (s) { const r = q.call(this, s); if (/\/items\//.test(s)) window.__n.items += r.length; if (/captcha-delivery/.test(s)) window.__n.verif++; return r; }; }
@@ -174,9 +174,35 @@ async function juger(nav, EXT, seules = process.env.SEULES ? process.env.SEULES.
     q = await cas({}); await ouvre(q); await q.clic('[data-vx-maj]'); await att(700); const m = (await q.txt('[data-vx-maj]')) || ''; dit(/\d\d:\d\d/.test(m) && /Messages relus/.test(m), 'I3 « Mis à jour » au plafond : ce qui est lu, et l’heure de la suite', m);
     dit(!q.errs.length, 'I aucune erreur de page', q.errs); await q.close();
   }
+  if (veut('J')) {   // 27 déc. (photo de Julien) : la base saturée ⇒ le panneau s'ouvre quand même, et le dit en 3 s
+    const man = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8')); const js = man.content_scripts.find((c) => (c.js || []).includes('vrm-badge.js') && c.matches.some((m) => /vinted\.fr/.test(m))).js.filter((x) => !/taches|offre-site/.test(x));
+    const rep = (m) => { const T0 = Date.now(), S = window.__cas || {}; const E = { ok: true, plateforme: 'vinted', capte: true, version: '9.9.9', code: '9.9.9', vrm: { ok: true, connecte: true, email: 'banc@exemple.test', cloisonne: true }, offre: { etat: 'lu', plan: 'pro' }, site: { id: '111', nom: 'shop_banc', choix: 'oui' }, flux: { okAt: T0 - 9e5 }, liens: [] };
+      const L = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 'shop_banc' }, annonces: { lu: T0 - 3e6, liste: [], toutes: [] }, ventes: { lu: T0 - 3e6, total: 1, liste: [{ tx: '900', titre: 'Article banc', prix: 10, date: T0, etat: 'a_expedier', vendue: true }] }, messages: { lu: T0 - 3e6, liste: [] }, offres: [], autres: null };
+      if (m.action === 'panneauGarde') return S.garde ? { ok: true, etat: E, etatAt: T0 - 6e4, listes: L, listesAt: T0 - 6e4 } : { ok: false };
+      if (m.from === 'vrm-badge' && (m.action === 'etat' || !m.action)) return S.muet ? { __muet: true } : { __delai: S.delai || 0, __v: Object.assign({}, E, S.sansOffre ? { offre: { etat: 'pas-su', plan: null }, vrm: null } : {}, { site: Object.assign({}, E.site, { nom: 'shop_frais' }) }) };
+      if (m.action === 'carteListes') return S.muet ? { __muet: true } : { __delai: S.delai || 0, __v: Object.assign({}, L, { compte: { id: '111', nom: 'shop_frais' } }) };
+      return S.muet ? { __muet: true } : null; };
+    const lancer = async (cas) => { const q = await ouvrir(nav, EXT, { url: 'https://www.vinted.fr/inbox/1', html: 'x', scripts: [], rep }); await q.evaluate((c) => { window.__cas = c; }, cas); for (const s of js) await q.addScriptTag({ content: fs.readFileSync(path.join(EXT, s), 'utf8') }); await att(300);
+      await q.evaluate(() => { const h = document.getElementById('vrm-badge').getBoundingClientRect(); return [h.right - 20, h.bottom - 20]; }).then(([x, y]) => q.mouse.click(x, y)); await att(500);
+      q.lu = () => q.evaluate(() => { const c = window.__racines['vrm-badge'].querySelector('.carte'); return { ouvert: c.classList.contains('on'), menu: c.querySelectorAll('.side6 button, .side6 a').length, muet: !!c.querySelector('[data-panneau-muet]'), reessayer: !!c.querySelector('[data-panneau-reessayer]'), texte: c.textContent.replace(/\s+/g, ' '), etats: window.__msgs.filter((m) => m.from === 'vrm-badge' && (m.action === 'etat' || !m.action)).length }; }); return q; };
+    let q = await lancer({ garde: true, muet: true }), a = await q.lu();
+    dit(a.ouvert && a.menu >= 6 && /shop_banc/.test(a.texte) && !/Vérification…/.test(a.texte), 'J1 serveur muet : le panneau entier s’ouvre tout de suite, avec ce que l’appareil a gardé', { menu: a.menu, ouvert: a.ouvert });
+    await att(3400); a = await q.lu(); dit(a.muet && a.reessayer && /dernières données/.test(a.texte), 'J2 … 3 s sans réponse : « VRM ne répond pas, tes dernières données sont là », « Réessayer »', a.texte.slice(0, 200));
+    const n0 = a.etats; await q.evaluate(() => { window.__cas.muet = false; window.__racines['vrm-badge'].querySelector('[data-panneau-reessayer]').click(); }); await att(900); a = await q.lu(); dit(a.etats > n0 && !a.muet && /shop_frais/.test(a.texte), 'J3 « Réessayer » : la réponse arrive, la bande s’en va', { muet: a.muet }); await q.close();
+    q = await lancer({ garde: true, delai: 20000 }); await att(3400); a = await q.lu(); dit(a.muet && a.menu >= 6, 'J4 serveur à 20 s : le panneau est là, et c’est dit'); await att(17500); a = await q.lu(); dit(!a.muet && /shop_frais/.test(a.texte), 'J4 … la réponse tardive remplace les données gardées', { muet: a.muet }); await q.close();
+    q = await lancer({ garde: false, muet: true }); a = await q.lu(); dit(a.ouvert && !/Vérification…/.test(a.texte), 'J5 rien de gardé : jamais « Vérification… »', a.texte); await att(3200); a = await q.lu(); dit(a.muet && a.reessayer, 'J5 … puis « VRM ne répond pas » et « Réessayer »', a.texte); await q.close();
+    q = await lancer({ garde: true, sansOffre: true }); await att(600); a = await q.lu(); const plan = await q.evaluate(() => !!window.__racines['vrm-badge'].querySelector('[data-plan9="pro"]')); dit(plan && a.menu >= 6, 'J6 l’offre et le lien pas relus : la dernière réponse connue reste affichée', { plan, menu: a.menu }); dit(!q.errs.length, 'J aucune erreur de page', q.errs); await q.close();
+    const src = path.join(EXT, 'background.js'), g = (uid, owner) => ({ v: 1, owner, c: { ['vinted:' + uid]: { etat: { at: Date.now(), v: { ok: true, site: { id: uid } } } } } }), S = { tab: { id: 7, url: 'https://www.vinted.fr/inbox' }, url: 'https://www.vinted.fr/inbox' };
+    const garde = async (uid, owner) => { const f = faireFond({ src, store: { vrmPanneauGarde: g(uid, owner) }, connecte: '111' }); let n = 0; f.ctx.sbGet = async () => { n++; return null; }; f.ctx.fetch = async () => { n++; throw new Error('réseau'); }; const r = typeof f.ctx.panneauGarde === 'function' ? await f.ctx.panneauGarde(S) : {}; return { ok: r.ok, n }; };
+    const b = await garde('111', 'owner-banc'); dit(b.ok === true && b.n === 0, 'J7 l’état gardé se rend sans aucune requête', b); dit((await garde('222', 'owner-banc')).ok !== true && (await garde('111', 'owner-autre')).ok !== true, 'J7 … jamais celui d’un autre compte Vinted, ni d’un autre compte VRM');
+  }
 }
 
 const MUTATIONS = {
+  'jamais-dit': ['J', 'vrm-badge.js', 'if (tour === tourEtat && !muet) { muet = true; rendre(); }', ''],
+  'attend-le-serveur': ['J', 'vrm-badge.js', '\n  ouvrirGarde();\n  rafraichir();', '\n  rafraichir();'],
+  'offre-perdue': ['J', 'vrm-badge.js', 'r.offre = a.offre;', ''],
+  'garde-autre-compte': ['J', 'background.js', "const x = g.c['vinted:' + uid];", "const x = Object.values(g.c)[0];"],
   'raison-perdue': ['H', 'background.js', "_moissonRefus = { code: 'plafond-heure'", "const rien = { code: 'plafond-heure'"],
   'pilotage-ignore': ['H', 'background.js', '    if (g && g.dep) {', '    if (false) {'],
   'reglages-melanges': ['H', 'background.js', 'if (pris && pris !== String(s.user_id))', 'if (false)'],

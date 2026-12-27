@@ -241,7 +241,7 @@ async function saveSession(sess) {
     //   ils auraient été écrits dans le compte du second. La ligne du second les remet (`synchroReglagesExt`).
     let dernier = ''; try { dernier = String((await chrome.storage.local.get(REGLAGES_EXT_PROPRIO))[REGLAGES_EXT_PROPRIO] || (avant && avant.user_id) || ''); } catch (_) { dernier = String((avant && avant.user_id) || ''); }
     const autre = !!(s && s.user_id && dernier && dernier !== String(s.user_id));
-    try { await chrome.storage.local.remove(['vrmLogins','vrmCompteEcrit','vrmLbcARetirer', ...(autre ? ['vrm_repub_choix','vrmRobot','vrmCartePortee','vrmReglagesExtMeta'] : [])]); } catch (_) {}
+    try { await chrome.storage.local.remove(['vrmLogins','vrmCompteEcrit','vrmLbcARetirer', ...(autre ? ['vrm_repub_choix','vrmRobot','vrmCartePortee','vrmReglagesExtMeta'] : []), 'vrmPanneauGarde']); } catch (_) {}
     if (s && s.user_id) { try { await chrome.storage.local.set({ [REGLAGES_EXT_PROPRIO]: String(s.user_id) }); } catch (_) {} }
   }
   await rangerSession(s);
@@ -7117,17 +7117,20 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     }
     // LA PETITE CARTE (vrm-badge.js) : son état, et « ouvrir VRM ». Le site est
     // celui de l'ONGLET qui demande (sender.tab), jamais ce que dit le message.
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'panneauGarde') { panneauGarde(sender).then(sendResponse, () => sendResponse({ ok: false })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'etat') {
       // 5.746 (`offresplan`) : SON offre et ce qui lui reste, lus du serveur (`offrePanneau`), avec l'état du site.
-      Promise.all([etatSite(sender && sender.tab && sender.tab.url,sender?.tab?.id), offrePanneau().catch(() => ({ etat: 'pas-su', plan: null }))]).then(async ([e, o]) => {
+      Promise.all([etatSite(sender && sender.tab && sender.tab.url,sender?.tab?.id), avecDelai(offrePanneau().catch(() => ({ etat: 'pas-su', plan: null })), 2500, { etat: 'pas-su', raison: 'lent', plan: null })]).then(async ([e, o]) => {
         // 5.791 (`bilanplus`, `bravovente`) : la carte du lundi et la vente à fêter du compte de l'onglet (Vinted, connecté).
         if (e && typeof e === 'object' && e.plateforme === 'vinted' && e.site && e.site.id && e.vrm && e.vrm.connecte === true && sender && sender.frameId === 0) {
-          e.site.lundi = await lundiPourCarte(String(e.site.id)).catch(() => null);
-          e.bravo = await bravoPourCarte(String(e.site.id), o).catch(() => null);
+          e.site.lundi = await avecDelai(lundiPourCarte(String(e.site.id)), 1500, null).catch(() => null);
+          e.bravo = await avecDelai(bravoPourCarte(String(e.site.id), o), 1500, null).catch(() => null);
         }
         // 5.800 (`voircommeext`) : la vue « Voir comme » en cours (le panneau dit la bande et « Revenir à mon compte »).
         const vc = await voirCommeExt().catch(() => null);
-        return e && typeof e === 'object' ? Object.assign({}, e, { offre: o, voirComme: vc ? { vue: vc.vue, jusqua: vc.jusqua, applique: !!(o && o.etat === 'lu' && o.voirComme === vc.vue) } : null }) : e;
+        const rendu = e && typeof e === 'object' ? Object.assign({}, e, { offre: o, voirComme: vc ? { vue: vc.vue, jusqua: vc.jusqua, applique: !!(o && o.etat === 'lu' && o.voirComme === vc.vue) } : null }) : e;
+        if (!vc && rendu && rendu.ok && rendu.plateforme === 'vinted' && rendu.vrm && rendu.vrm.connecte === true && rendu.site && rendu.site.id && o && o.etat === 'lu') garderPanneau('vinted:' + rendu.site.id, 'etat', etatAGarder(rendu));
+        return rendu;
       }).then(sendResponse, () => sendResponse({ ok: false }));
       return true;
     }
@@ -7446,7 +7449,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       return true;
     }
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'carteListes') {
-      carteListes(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
+      carteListes(msg, sender).then((r) => { sendResponse(r); if (r && r.ok && r.plateforme === 'vinted' && r.compte && r.compte.id && (r.annonces || r.ventes) && msg.tous !== true) garderPanneau('vinted:' + r.compte.id, 'listes', r); }, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
     }
     // 5.691 (`etatunique`) : L'ÉTAT UNIQUE (lien avec VRM, appareil) — le panneau, la fenêtre et le robot le lisent.
@@ -43759,6 +43762,38 @@ async function viderFileReseau() {
 }
 try { self.addEventListener('online', () => { sansRejet(viderFilesEnAttente(), 'file_reseau'); }); } catch (_) {}
 
+// ══ 27 déc. (Julien, photo : « VRM · Vérification… » sans fin pendant une panne de la base) — LE PANNEAU S'OUVRE AVEC CE QUI EST DÉJÀ ICI ══
+//  Le dernier état et les dernières listes montrés, par compte VRM et par compte du site, gardés dans l'extension (jamais envoyés).
+//  `panneauGarde` les rend SANS réseau : la session rangée et le cookie de l'onglet disent de qui ils sont — un autre compte ⇒ rien.
+//  C'est un AFFICHAGE : chaque geste repasse par les portes du fond (offre, compte de l'onglet, plafonds), relues à ce moment-là.
+const PANNEAU_GARDE = 'vrmPanneauGarde', PANNEAU_GARDE_MS = 60000, PANNEAU_GARDE_MAX = 4;
+let _panneauGardeEcrit = Promise.resolve();
+function garderPanneau(cle, quoi, valeur) {
+  const suite = _panneauGardeEcrit.then(async () => {
+    const s = await loadSession().catch(() => null), owner = String((s && s.user_id) || ''); if (!owner || s.mort || !cle) return;
+    const g0 = (await chrome.storage.local.get(PANNEAU_GARDE))[PANNEAU_GARDE], g = g0 && g0.v === 1 && g0.owner === owner ? g0 : { v: 1, owner, c: {} };
+    const x = g.c[cle] || {}; if (x[quoi] && Date.now() - Number(x[quoi].at) < PANNEAU_GARDE_MS) return;
+    g.c[cle] = Object.assign({}, x, { [quoi]: { at: Date.now(), v: valeur } });
+    const l = Object.keys(g.c).sort((a, b) => Math.max(...Object.values(g.c[b]).map((y) => y.at)) - Math.max(...Object.values(g.c[a]).map((y) => y.at)));
+    for (const k of l.slice(PANNEAU_GARDE_MAX)) delete g.c[k];
+    await chrome.storage.local.set({ [PANNEAU_GARDE]: g });
+  }).catch(() => {});
+  _panneauGardeEcrit = suite; return suite;
+}
+// Ce qui passe (une bulle, un retour de connexion) ne se garde pas ; une question pas encore répondue ne se repose pas d'elle-même.
+function etatAGarder(e) {
+  const v = JSON.parse(JSON.stringify(e)); for (const k of ['oauthRevenu', 'bascule', 'bravo', 'transport', 'maj', 'aReparer', 'voirComme']) delete v[k];
+  if (v.site) { delete v.site.lundi; if (v.site.jetons == null) delete v.site.jetons; }
+  return v;
+}
+async function panneauGarde(sender) {
+  const o = ongletCarte(sender); if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false };
+  let dom = 'www.vinted.fr'; try { dom = new URL(o.url).hostname || dom; } catch (_) {}
+  const [st, uid] = await Promise.all([chrome.storage.local.get([PANNEAU_GARDE, SESSION_STORE]), avecDelai(compteConnecte(dom), 1200, null).catch(() => null)]);
+  const g = st[PANNEAU_GARDE], s = st[SESSION_STORE]; if (!g || g.v !== 1 || !s || s.mort || String(s.user_id || '') !== g.owner || !uid) return { ok: false };
+  const x = g.c['vinted:' + uid]; if (!x || !x.etat) return { ok: false };
+  return { ok: true, etat: x.etat.v, etatAt: x.etat.at, listes: x.listes ? x.listes.v : null, listesAt: x.listes ? x.listes.at : 0 };
+}
 async function etatSite(url,tabId) {
   const plateforme = plateformeDe(url);
   let version = ''; try { version = chrome.runtime.getManifest().version; } catch (_) {}
