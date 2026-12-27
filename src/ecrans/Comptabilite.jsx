@@ -558,6 +558,7 @@ import { friseVente, phraseVente, eurosRecap, ETATS_HORS_PARCOURS } from "../rec
 import { auCentreDeVerification } from "../verificationArticle.js";
 import { preuvesFriseVinted, bifurcationVente, friseProuvee } from "../friseProuvee.js";
 import { lireRecuesAcheteur, recuesLiees } from '../recuesAcheteur.js';   // (11 déc., colis-deduits) « <acheteur> a reçu sa commande »
+import { auPlusToutesLes, ENVOIS_RELIRE_MS, QUOI_ENVOIS } from '../auPlus.js';
 import { parcoursEnvoi, groupesEnvois } from '../../api/_lib/suivi-envoi.js';   // (24 nov., lot suivi-ventes) le suivi d'un envoi, du dépôt au versement
 import { ParcoursEnvoi, MesEnvois, ListeEnvois } from '../SuiviEnvoi.jsx';   // (10 nov., lot BE) la frise d'une vente, étape par étape
 import FriseVente from "../FriseVente.jsx";
@@ -11042,7 +11043,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   [emailBords, bordsHidden]);
   const [envoisVinted, setEnvoisVinted] = useState(undefined);
   const [envoisTick, setEnvoisTick] = useState(0);
-  useEffect(() => { const f = () => setEnvoisTick((x) => x + 1); window.addEventListener('vrm:ext', f); return () => window.removeEventListener('vrm:ext', f); }, []);
+  // (27 déc., panne de la base) L'extension parle plusieurs fois par minute (jauge, étapes, présence) : chaque mot relisait six familles. Seuls
+  // des VENTES ou un BORDEREAU rangés comptent ici : relu tout de suite, puis au plus une fois par minute (la dernière n'est jamais perdue).
+  useEffect(() => { const r = auPlusToutesLes(ENVOIS_RELIRE_MS, () => setEnvoisTick((x) => x + 1)); const f = (e) => { const d = e && e.detail; if (d && d.type === 'maj' && QUOI_ENVOIS.has(d.quoi)) r(); }; window.addEventListener('vrm:ext', f); return () => { r.fin(); window.removeEventListener('vrm:ext', f); }; }, []);
   useEffect(() => {
     let mort = false;
     lireEnvoisVinted(txsEnvoi ? txsEnvoi.split(',') : [], lireTout).then((r) => { if (!mort && r) setEnvoisVinted(r); });

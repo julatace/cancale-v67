@@ -2254,7 +2254,7 @@ async function supabaseUpsert(table, rows, onConflict, ownerAttendu = null, opts
     let target = onConflict;
     if (table === 'app_data' && onConflict === 'id') target = 'owner,id';
     if (table === 'vinted_accounts' && onConflict === 'vinted_user_id') target = 'owner,vinted_user_id';
-    return fetchBase(`${SUPABASE_URL}/rest/v1/${table}?on_conflict=${target}`, {
+    return (typeof fetchBase === 'function' ? fetchBase : fetch)(`${SUPABASE_URL}/rest/v1/${table}?on_conflict=${target}`, {
       method: 'POST',
       headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${(s && s.access_token) || SUPABASE_KEY}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
       body: corps,
@@ -2572,7 +2572,7 @@ async function captureDomain(domain) {
   const _noirs = await blockedAccounts();
   const _rallumes = await unblockedAccounts();
   if (_noirs && _rallumes && _noirs.has(uid) && !_rallumes.has(uid)) {
-    { const moi = await utilisateurVrm(); if (moi) { try { await fetchBase(`${SUPABASE_URL}/rest/v1/vinted_accounts?vinted_user_id=eq.${encodeURIComponent(uid)}&owner=eq.${encodeURIComponent(moi)}`, { method: 'DELETE', headers: await sbHeaders(), signal: signalDelai(SB_DELAI_ECRITURE_MS) }); } catch (_) {} } }
+    { const moi = await utilisateurVrm(); if (moi) { try { await (typeof fetchBase === 'function' ? fetchBase : fetch)(`${SUPABASE_URL}/rest/v1/vinted_accounts?vinted_user_id=eq.${encodeURIComponent(uid)}&owner=eq.${encodeURIComponent(moi)}`, { method: 'DELETE', headers: await sbHeaders(), signal: signalDelai(SB_DELAI_ECRITURE_MS) }); } catch (_) {} } }
     await noterRefus(uid, domain, 'supprime');
     logActivity(`⛔ Compte ${uid} ignoré (supprimé définitivement) — réautorise-le dans « Mes comptes »`);
     return null;
@@ -6758,7 +6758,7 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
       const moi = await utilisateurVrm();
       if (!moi) noterDiag('login_compte_sans_session');
       else {
-        const r = await fetchBase(`${SUPABASE_URL}/rest/v1/vinted_accounts?vinted_user_id=eq.${encodeURIComponent(uid)}&owner=eq.${encodeURIComponent(moi)}`, {
+        const r = await (typeof fetchBase === 'function' ? fetchBase : fetch)(`${SUPABASE_URL}/rest/v1/vinted_accounts?vinted_user_id=eq.${encodeURIComponent(uid)}&owner=eq.${encodeURIComponent(moi)}`, {
           method: 'PATCH',
           headers: await sbHeaders({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
           body: JSON.stringify({ login: String(parsed.user.login).slice(0, 80) }),
@@ -9122,10 +9122,10 @@ async function modifierLigneCas(id, modifier, essais = 6) {
     try {
       let w;
       if (!present) {
-        w = await fetchBase(`${SUPABASE_URL}/rest/v1/app_data?on_conflict=owner,id`, { method: 'POST', headers: Object.assign({}, h, { Prefer: 'resolution=ignore-duplicates,return=representation' }), body: JSON.stringify([{ owner: s.user_id, id, data }]), signal: signalDelai(15000) });
+        w = await (typeof fetchBase === 'function' ? fetchBase : fetch)(`${SUPABASE_URL}/rest/v1/app_data?on_conflict=owner,id`, { method: 'POST', headers: Object.assign({}, h, { Prefer: 'resolution=ignore-duplicates,return=representation' }), body: JSON.stringify([{ owner: s.user_id, id, data }]), signal: signalDelai(15000) });
       } else {
         const cond = rev0 == null ? 'data->>rev=is.null' : `data->>rev=eq.${rev0}`;
-        w = await fetchBase(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${id}&owner=eq.${encodeURIComponent(s.user_id)}&${cond}&select=id`, { method: 'PATCH', headers: Object.assign({}, h, { Prefer: 'return=representation' }), body: JSON.stringify({ data }), signal: signalDelai(15000) });
+        w = await (typeof fetchBase === 'function' ? fetchBase : fetch)(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${id}&owner=eq.${encodeURIComponent(s.user_id)}&${cond}&select=id`, { method: 'PATCH', headers: Object.assign({}, h, { Prefer: 'return=representation' }), body: JSON.stringify({ data }), signal: signalDelai(15000) });
       }
       // (21 déc.) Gratuit et Extension : SES réglages d'automatismes refusés par la base partent par le serveur.
       if (w && w.status === 403 && id === 'vrm_reglages_auto') return await reglagesAutoParServeur(d, data);
@@ -19105,9 +19105,9 @@ async function getStoredAccounts(opts) {
   try {
     const session = await authToken();
     if (!session?.user_id || !session.access_token) return ko;
-    const res = await fetchBase(`${SUPABASE_URL}/rest/v1/vinted_accounts?select=*&owner=eq.${encodeURIComponent(session.user_id)}`, {
+    const res = await (typeof fetchBase === 'function' ? fetchBase : fetch)(`${SUPABASE_URL}/rest/v1/vinted_accounts?select=*&owner=eq.${encodeURIComponent(session.user_id)}`, {
       headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${session.access_token}` },
-      signal: SB_DELAI_LECTURE_MS,   // 5.361 (revue, 43) : une base muette ⇒ « pas su », jamais un blocage
+      signal: signalDelai(SB_DELAI_LECTURE_MS),   // 5.361 (revue, 43) : une base muette ⇒ « pas su », jamais un blocage
     });
     if (!res.ok) return ko;
     const j = await res.json();
@@ -58163,15 +58163,15 @@ const VRM_APP_API = 'https://vrm.center';
 //   · la base répond mal (5xx, 408, 429, coupée, ou plus de 5 s) `BASE_ECHECS` fois de suite ⇒ les lectures de confort se taisent (« pas
 //     su », jamais « rien ») le temps d'une pause qui double (5 s → 2 min, ± 30 % au hasard), puis UNE lecture d'essai rouvre tout ;
 //   · une lecture ESSENTIELLE (`vrmEssentiel` : avant une écriture, le plafond juste avant un geste) passe toujours, une écriture aussi ;
-//   · `_` dans un motif `id=like.` est un joker : `harvest_35_conv_*` parcourait TOUTES les lignes `harvest…`. Il part échappé, sauf le
-//     motif `harvest_*_txn_*`, que l'index partiel de la 035 reconnaît tel quel.
+//   · `_` dans un motif `id=like.` est un joker : `harvest_35_conv_*` parcourait TOUTES les lignes `harvest…` (et `photo_marque_*` toutes les
+//     empreintes). Ces deux familles partent échappées ; le reste (mesuré : aucun gain) ne change pas.
 // `sbGetGarde(requête, ms)` : la dernière réponse RÉUSSIE sert `ms` au plus ; oubliée à toute écriture d'ici qui la touche ; un échec n'est
 // jamais gardé. Mémoire du service worker seulement (loi §4.9 : perdue avec lui ⇒ une lecture de plus, jamais une réponse fausse).
 const BASE_VOL_MAX = 6, BASE_ATTENTE_MAX = 60, BASE_ECHECS = 3, BASE_LENTE_MS = 5000, BASE_PAUSE_MIN_MS = 5000, BASE_PAUSE_MAX_MS = 120000;
 const BASE_LENTE = 'vrmBaseLente';   // { jusqua, palier } — un worker qui renaît pendant une panne ne repart pas à l'assaut
 const _base = { vol: new Map(), garde: new Map(), actifs: 0, attente: [], echecs: 0, palier: 0, jusqua: 0, essai: 0, lu: false, gen: 0 };
 function motifIdExact(url) {
-  return String(url).replace(/([?&(,]id(?:=|\.)like\.)([^&,)]*)/g, (tout, tete, motif) => (/^harvest_(\*|%25|%)_txn_(\*|%25|%)$/.test(motif) ? tout : tete + motif.replace(/(^|[^\\])_/g, '$1\\_').replace(/(^|[^\\])_/g, '$1\\_')));
+  return String(url).replace(/([?&(,]id(?:=|\.)like\.)([^&,)]*)/g, (tout, tete, motif) => (/^(harvest_\d+_|photo_marque_)/.test(motif) ? tete + motif.replace(/(^|[^\\])_/g, '$1\\_').replace(/(^|[^\\])_/g, '$1\\_') : tout));
 }
 // Une requête de lecture peut-elle porter la ligne `id` ? Dans le doute : oui.
 function basePorte(requete, id) {
@@ -58227,7 +58227,7 @@ async function envoiBase(url, init) {
   } catch (e) { noterSanteBase(false); throw e; } finally { _base.essai = 0; }
 }
 function placeBase() {
-  if (_base.actifs < BASE_VOL_MAX) { _base.actifs++; return Promise.resolve(); }
+  if (_base.actifs < BASE_VOL_MAX) { _base.actifs++; return null; }
   if (_base.attente.length >= BASE_ATTENTE_MAX) return Promise.reject(new Error('vrm_base_occupee'));
   return new Promise((ok) => _base.attente.push(ok));   // la place passe de main en main (`actifs` ne bouge pas)
 }
@@ -58239,18 +58239,20 @@ async function fetchBase(url0, init = {}) {
     try { return await envoiBase(url, init); } finally { oublierBase(e.table, e.ids); }
   }
   const essentiel = init.vrmEssentiel === true, opts = Object.assign({}, init); delete opts.vrmEssentiel;
-  // `signal` : un délai à créer au moment du DÉPART (attendre son tour ne mange pas le délai de la réponse).
-  const partir = () => envoiBase(url, typeof opts.signal === 'number' ? Object.assign({}, opts, { signal: signalDelai(opts.signal) }) : opts);
+  const partir = () => envoiBase(url, opts);
   if (essentiel) return partir();
   await lirePauseBase();
   const h = init.headers || {}, cle = url + '\n' + String(h.Range || '') + '\n' + String(h.Authorization || '');
   const deja = _base.vol.get(cle);
-  if (deja) return deja.then((r) => r.clone());
+  const copie = (r) => (r && typeof r.clone === 'function' ? r.clone() : r);
+  if (deja) return deja.then(copie);
   if (baseFermee()) throw new Error('vrm_base_lente');
-  const p = placeBase().then(async () => { try { return await partir(); } finally { rendreBase(); } });
+  const tour = placeBase();
+  // Coupée pendant qu'elle attendait son tour : elle ne part pas, et ne dit rien de la base.
+  const p = (async () => { if (tour) await tour; try { if (tour && opts.signal && opts.signal.aborted) throw new Error('vrm_base_occupee'); return await partir(); } finally { rendreBase(); } })();
   _base.vol.set(cle, p);
   const fin = () => { if (_base.vol.get(cle) === p) _base.vol.delete(cle); }; p.then(fin, fin);
-  return p.then((r) => r.clone());
+  return p.then(copie);
 }
 // La dernière réponse réussie, `ms` au plus. `frais` : relire (et ranger). Chacun reçoit SA copie. `lire` : une autre lecture que `sbGet`.
 async function sbGetGarde(query, ms, frais = false, lire = null) {
@@ -58329,7 +58331,7 @@ async function sbGetBrut(query, opts) {
     const session=await authToken();
     if(!session?.user_id||!session.access_token)return null;
     const filtre=`${query.includes('?')?'&':'?'}owner=eq.${encodeURIComponent(session.user_id)}`;
-    const res = await fetchBase(`${SUPABASE_URL}/rest/v1/${query}${filtre}`, { headers: {apikey:SUPABASE_KEY,Authorization:`Bearer ${session.access_token}`}, signal: SB_DELAI_LECTURE_MS, vrmEssentiel: !!(opts && opts.essentiel) });
+    const res = await (typeof fetchBase === 'function' ? fetchBase : fetch)(`${SUPABASE_URL}/rest/v1/${query}${filtre}`, { headers: {apikey:SUPABASE_KEY,Authorization:`Bearer ${session.access_token}`}, signal: signalDelai(SB_DELAI_LECTURE_MS), vrmEssentiel: !!(opts && opts.essentiel) });
     if (!res.ok) return null;
     const rows=await res.json();
     // 5.361 (revue, 81) : un objet d'erreur n'est pas une liste ⇒ « pas su ».
@@ -71724,7 +71726,7 @@ async function sbGetLbc(query) {
       const session = await authToken();
       if (!session?.user_id || !session.access_token) return null;
       const filtre = `${query.includes('?') ? '&' : '?'}owner=eq.${encodeURIComponent(session.user_id)}`;
-      const res = await fetchBase(`${SUPABASE_URL}/rest/v1/${query}${filtre}`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${session.access_token}` }, signal: SB_DELAI_LECTURE_MS, vrmEssentiel: true });
+      const res = await (typeof fetchBase === 'function' ? fetchBase : fetch)(`${SUPABASE_URL}/rest/v1/${query}${filtre}`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${session.access_token}` }, signal: signalDelai(SB_DELAI_LECTURE_MS), vrmEssentiel: true });
       if (res.ok) {
         const rows = await res.json();
         if (!Array.isArray(rows)) return null;
@@ -71758,9 +71760,9 @@ async function sbGetTout(query) {
   for (let de = 0; ; de += SB_PAGE) {
     let page = null;
     try {
-      const res = await fetchBase(`${SUPABASE_URL}/rest/v1/${query}${filtre}`, {
+      const res = await (typeof fetchBase === 'function' ? fetchBase : fetch)(`${SUPABASE_URL}/rest/v1/${query}${filtre}`, {
         headers: { apikey:SUPABASE_KEY,Authorization:`Bearer ${session.access_token}`, Range: `${de}-${de + SB_PAGE - 1}`, 'Range-Unit': 'items' },
-        signal: SB_DELAI_LECTURE_MS,
+        signal: signalDelai(SB_DELAI_LECTURE_MS),
       });
       if (res.status === 416 && de > 0) {
         const fin = /^\*\/(\d+)$/.exec(String((res.headers && res.headers.get && res.headers.get('content-range')) || '').trim());

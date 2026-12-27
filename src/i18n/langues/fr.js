@@ -3104,4 +3104,5 @@ export default {
   ...ecran_arret_visible,
   ...ecran_train_app7,
   ...ecran_taches,
+  "base.lente": "VRM a du mal à répondre",
 };

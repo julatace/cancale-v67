@@ -1575,7 +1575,7 @@ import { lireAvecCopie, lireFamilleAvecCopie, SEL_VERSION, stockageApp, effacerC
 import MentionCopie from "./MentionCopie.jsx";
 import { publierNotifsNonLues, suivreNotifsNonLues, notifsNonLues } from "./notifsCompte.js";   // (22 nov. soir) la cloche ronde de l'en-tête d'Aujourd'hui
 import VeilleTempsReel from "./VeilleTempsReel.jsx";   // (11 nov., temps réel) ce que l'extension capte arrive sans recharger
-import { requeteVeille, veilleVivante } from "./tempsReel.js";
+import { requeteVeille, noterMajParLaBase, veilleVivante } from "./tempsReel.js";
 import { lireSuivisSansQr, lireQrDeLigne } from "./suivisSansQr.js";
 import { rythme, relireSiVisible } from "./rythmeLectures.js";
 import { comptesARelire } from "./sondeVentes.js";
@@ -9123,7 +9123,13 @@ const lireFamilleCopiee = async (famille, filtre, select, opts = {}) => {
 const realtimeTempsReelPret = () => fetch(`${SUPABASE_URL}/rest/v1/rpc/vrm_temps_reel`, { headers: sbAuth(), cache: 'no-store' })
   .then((r) => (r.ok ? r.json() : null)).then((v) => v === true).catch(() => false);
 // (3 déc.) La requête vit dans src/tempsReel.js (`requeteVeille`) : elle lit aussi `updatedAt`/`at` (lignes Leboncoin, journal capté…).
-const lireVeilleTempsReel = (uid) => (x) => lireTout(requeteVeille(uid, x)).catch(() => null);
+// (27 déc.) La base date-t-elle elle-même chaque écriture (migration 083) ? Demandé une fois par ouverture ; pas de réponse ⇒ la sonde d'avant.
+let _majParLaBase = null;
+const lireVeilleTempsReel = (uid) => async (x) => {
+  if (!_majParLaBase) _majParLaBase = fetch(`${SUPABASE_URL}/rest/v1/rpc/vrm_maj_par_la_base_prete`, { headers: sbAuth() }).then((r) => (r.ok ? r.json() : null)).then((v) => noterMajParLaBase(v === true)).catch(() => {});
+  await _majParLaBase;
+  return lireTout(requeteVeille(uid, x)).catch(() => null);
+};
 
 // ── UNE LIGNE MOISSONNÉE N'EST TÉLÉCHARGÉE QU'UNE FOIS ────────────────────
 // Mesuré au chronomètre : au démarrage, l'app demandait 24 fois les lignes
@@ -19230,6 +19236,8 @@ function Toaster() {
       if (vv) { vv.removeEventListener('resize', clavier); vv.removeEventListener('scroll', clavier); }
     };
   }, []);
+  // (27 déc., src/baseDouce.js) La base peine : dit UNE fois par ouverture ; ce qui est à l'écran reste, les lectures s'espacent seules.
+  React.useEffect(() => { let dit = false; const f = (e) => { if (dit || !(e && e.detail && e.detail.lente)) return; dit = true; toast(tr('base.lente'), 'info'); }; window.addEventListener('vrm:base-lente', f); try { if (window.__vrmBaseDouce && window.__vrmBaseDouce.etat().lente) f({ detail: { lente: true } }); } catch (_) {} return () => window.removeEventListener('vrm:base-lente', f); }, []);
   // (23 nov.) Un message court demandé par un module sans accès à `toast` (et par les bancs) : `vrm:toast` { texte }.
   React.useEffect(() => { const f = (e) => { const t = e && e.detail && e.detail.texte; const ton = e && e.detail && ['ok','err','info'].includes(e.detail.ton) ? e.detail.ton : undefined; if (typeof t === 'string' && t.trim() && t.length <= 300) toast(t, ton); }; window.addEventListener('vrm:toast', f); return () => window.removeEventListener('vrm:toast', f); }, []);
   // (19 nov., fiche directe) Une fiche ouverte pose sa zone (src/natif/zoneMessages.js) : la pile s'y range DANS le flux, en
