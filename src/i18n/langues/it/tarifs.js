@@ -45,6 +45,7 @@ export default {
   "tarifs.gerer": "Gestisci il mio abbonamento",
   "tarifs.prixGele": "Il tuo prezzo è bloccato finché resti abbonato.",
   "tarifs.prixGaranti": "Prezzo garantito a vita finché resti abbonato.",
+  "vitrine.lancementPremiers": "−30% a vita per i primi 20, ne restano {n}",
   "tarifs.apres.pause.titre": "Una pausa da 1 a 3 mesi",
   "tarifs.apres.pause.texte": "Al momento di disdire: nessun addebito, i tuoi dati restano intatti, riprende da sola allo stesso prezzo.",
 };

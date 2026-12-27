@@ -45,6 +45,7 @@ export default {
   "tarifs.gerer": "Mein Abo verwalten",
   "tarifs.prixGele": "Dein Preis bleibt fest, solange du abonniert bist.",
   "tarifs.prixGaranti": "Preis lebenslang garantiert, solange du abonniert bleibst.",
+  "vitrine.lancementPremiers": "−30 % lebenslang für die ersten 20, noch {n} übrig",
   "tarifs.apres.pause.titre": "1 bis 3 Monate Pause",
   "tarifs.apres.pause.texte": "Beim Kündigen: nichts wird abgebucht, deine Daten bleiben erhalten, es geht automatisch zum gleichen Preis weiter.",
 };

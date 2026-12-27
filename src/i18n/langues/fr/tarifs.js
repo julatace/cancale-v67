@@ -45,6 +45,7 @@ export default {
   "tarifs.gerer": "Gérer mon abonnement",
   "tarifs.prixGele": "Ton prix est gelé tant que tu restes abonné.",
   "tarifs.prixGaranti": "Prix garanti à vie tant que tu restes abonné.",
+  "vitrine.lancementPremiers": "−30 % à vie pour les 20 premiers, il en reste {n}",
   "tarifs.apres.pause.titre": "Une pause de 1 à 3 mois",
   "tarifs.apres.pause.texte": "Au moment de résilier : rien n’est prélevé, tes données restent intactes, reprise automatique au même prix.",
 };

@@ -45,6 +45,7 @@ export default {
   "tarifs.gerer": "Gestionar mi suscripción",
   "tarifs.prixGele": "Tu precio está congelado mientras sigas suscrito.",
   "tarifs.prixGaranti": "Precio garantizado de por vida mientras sigas suscrito.",
+  "vitrine.lancementPremiers": "−30 % de por vida para los 20 primeros, quedan {n}",
   "tarifs.apres.pause.titre": "Una pausa de 1 a 3 meses",
   "tarifs.apres.pause.texte": "Al cancelar: no se cobra nada, tus datos siguen intactos y se reanuda sola al mismo precio.",
 };

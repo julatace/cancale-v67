@@ -45,6 +45,7 @@ export default {
   "tarifs.gerer": "Manage my subscription",
   "tarifs.prixGele": "Your price is locked as long as you stay subscribed.",
   "tarifs.prixGaranti": "Price guaranteed for life as long as you stay subscribed.",
+  "vitrine.lancementPremiers": "−30% for life for the first 20, {n} left",
   "tarifs.apres.pause.titre": "A 1 to 3 month break",
   "tarifs.apres.pause.texte": "When you cancel: nothing is charged, your data stays intact, it resumes automatically at the same price.",
 };
