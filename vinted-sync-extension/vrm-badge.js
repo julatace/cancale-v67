@@ -11993,7 +11993,8 @@ function vrmVerifVisible(sel) {
   function trouver12(e, q) {
     const mots = net12(q).split(' ').filter(Boolean), tous = index12(e);
     if (!mots.length) return tous.filter((x) => x.g === 'pages');
-    return tous.map((x, i) => { let s = 0; const t = ' ' + net12(x.t); for (const m of mots) { if (t.includes(' ' + m)) s += 5; else if ((' ' + x.m).includes(' ' + m)) s += /^\d+$/.test(m) && (' ' + x.m + ' ').includes(' ' + m + ' ') ? 9 : 2; else return null; } return { x, s, i }; }).filter(Boolean).sort((a, b) => b.s - a.s || a.i - b.i).map((r) => r.x);
+    return tous.map((x, i) => { let s = x.g === 'pages' ? 4 : 0; const t = ' ' + net12(x.t);   // à égalité, la page d'abord : c'est elle qu'un nouveau cherche
+      for (const m of mots) { if (t.includes(' ' + m)) s += 5; else if ((' ' + x.m).includes(' ' + m)) s += /^\d+$/.test(m) && (' ' + x.m + ' ').includes(' ' + m + ' ') ? 9 : 2; else return null; } return { x, s, i }; }).filter(Boolean).sort((a, b) => b.s - a.s || a.i - b.i).map((r) => r.x);
   }
   function res12(e) {
     const l = trouver12(e, ch12Q), G = ['pages', 'reglages', 'articles', 'aide'];
@@ -12057,7 +12058,7 @@ function vrmVerifVisible(sel) {
   .ch12-v{position:absolute;inset:0;z-index:70;background:rgb(0 0 0/.55)}
   .ch12{position:absolute;z-index:71;top:56px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;box-sizing:border-box;width:min(600px,calc(100% - 32px));max-height:min(640px,calc(100% - 96px));border:1px solid var(--ro-f2,color-mix(in srgb,var(--n-encre) 17%,transparent));border-radius:12px;background:var(--n-carte,#111113);overflow:hidden}
   .ch12-t{display:flex;align-items:center;gap:4px;padding:8px 8px 8px 12px;border-bottom:1px solid var(--ro-f,color-mix(in srgb,var(--n-encre) 11%,transparent));flex:none}
-  .carte .ch12 .ch12-t input{flex:1;min-width:0;min-height:44px;margin:0;padding:0 8px;border:0!important;outline:0;box-shadow:none!important;background:transparent!important;color:var(--n-encre);font:400 16px/22px var(--n-police,system-ui)}.carte .ch12 .ch12-t input:focus-visible{outline:0!important}.ch12-t:focus-within{box-shadow:inset 0 -2px 0 var(--vif,#5EC8CF)}.ch12-t:has(.rond6:focus-visible){box-shadow:none}.ch12-t input::-webkit-search-cancel-button{display:none}
+  .carte .ch12 .ch12-t input{flex:1;min-width:0;min-height:44px;margin:0;padding:0 8px;border:0!important;outline:0;box-shadow:none!important;background:transparent!important;color:var(--n-encre);font:400 16px/22px var(--n-police,system-ui)}.carte[data-grand].carte .ch12 .ch12-t input:is(:focus,:focus-visible){outline:0!important;border:0!important;box-shadow:none!important}.ch12-t:focus-within{box-shadow:inset 0 -2px 0 var(--vif,#5EC8CF)}.ch12-t:has(.rond6:focus-visible){box-shadow:none}.ch12-t input::-webkit-search-cancel-button{display:none}
   .ch12-t .rond6{width:44px;height:44px;flex:none;font-size:20px}
   .ch12-l{overflow:auto;padding:4px 8px 12px;overscroll-behavior:contain}.ch12-l h3{margin:0;padding:12px 10px 4px;font:500 12.5px/18px var(--n-police,system-ui);color:var(--n-encre-2)}.ch12-l ul{list-style:none;margin:0;padding:0}
   .ch12-l button{display:flex;align-items:center;gap:12px;box-sizing:border-box;width:100%;min-height:52px;padding:6px 10px;border:0;border-radius:8px;background:transparent;color:var(--n-encre);text-align:left;cursor:pointer}.ch12-l button:hover,.ch12-l button:focus-visible{background:color-mix(in srgb,var(--n-encre) 8%,transparent)}

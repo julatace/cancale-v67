@@ -233,10 +233,10 @@ const VC_OFF = { ok: true, compte: '777000111', liste: [{ nego: '170000001', pro
         await t.pg.waitForTimeout(300);
         await voir(t.pg, '[data-premiers-pas]');
         const p = await sr(t.pg, 'const s = r.querySelector("[data-premiers-pas]"); if (!s) return null; return { e: Array.from(s.querySelectorAll("[data-pp-etape]")).map((x) => x.getAttribute("data-pp-etape") + ":" + x.getAttribute("data-pp-fait")), g: !!s.querySelector("[data-pp-garder]"), ia: /\\bIA\\b/.test(s.innerText), h: Array.from(s.querySelectorAll("[data-pp-garder],[data-pp-essayer],[data-pp-passer]")).map((b) => Math.round(b.getBoundingClientRect().height)) };');
-        // (23 déc.) Trois étapes visibles au plus : les deux faites en UNE ligne (« Déjà fait : 2 sur 4 »), puis les deux à faire.
+        // (27 déc., v18) TROIS étapes pour commencer (compte, Vinted, annonces lues) : faites, elles tiennent en UNE ligne ; puis « Ensuite, si tu veux » : les deux autres.
         dit(p && JSON.stringify(p.e) === '["repub:non","rythme:non"]' && !p.ia, `${T} premiers pas : les étapes à faire seules, cochées SEULEMENT par l’état du fond ; aucune étape IA`, JSON.stringify(p));
         const fa = await sr(t.pg, 'const x = r.querySelector("[data-pp-faites]"); return x ? x.getAttribute("data-pp-faites") + "|" + x.innerText.replace(/\\s+/g, " ").trim() + "|" + r.querySelectorAll("[data-premiers-pas] li").length : null;');
-        dit(fa === 'vrm,vinted|✓ Déjà fait : 2 sur 4|3', `${T} premiers pas : les faites en une ligne ; trois rangées au plus`, String(fa));
+        dit(fa === 'vrm,vinted,lu|✓ Déjà fait : 3 sur 3|3', `${T} premiers pas : les faites en une ligne ; trois rangées au plus`, String(fa));
         dit(p && p.h.slice(0, 2).every((h) => h >= 44), `${T} premiers pas : les gestes ≥ 44 px`, JSON.stringify(p && p.h));
         await cap(t.pg, N('premiers-pas'));
         await clic(t.pg, '[data-pp-garder]');
