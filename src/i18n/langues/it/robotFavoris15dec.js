@@ -26,6 +26,7 @@ export default {
   "robotfav.arret_horaires": "Fuori dai tuoi orari. Riprendo da solo alla prossima fascia.",
   "robotfav.arret_precieux": "Fermo: Vinted limita questo account. Non parte nulla nel frattempo.",
   "robotfav.arret_onglet": "In attesa: tieni aperta una scheda vinted.fr su questo account.",
+  "robotfav.arret_session": "In attesa: la tua sessione Vinted è scaduta. Ricarica la pagina Vinted.",
   "robotfav.arret_geste": "Fermo: ti aspetta un’azione nel pannello VRM → Preferiti.",
   "robotfav.arret_eteint": "Fermo: invio automatico spento.",
   "robotfav.titre": "Invio automatico",

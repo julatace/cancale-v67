@@ -26,6 +26,7 @@ export default {
   "robotfav.arret_horaires": "Außerhalb deiner Zeiten. Ich mache im nächsten Zeitfenster selbst weiter.",
   "robotfav.arret_precieux": "Gestoppt: Vinted schränkt dieses Konto ein. Solange geht nichts raus.",
   "robotfav.arret_onglet": "Wartet: Lass einen vinted.fr-Tab mit diesem Konto offen.",
+  "robotfav.arret_session": "Wartet: Deine Vinted-Sitzung ist abgelaufen. Lade deine Vinted-Seite neu.",
   "robotfav.arret_geste": "Gestoppt: Im VRM-Panel → Favoriten wartet ein Schritt auf dich.",
   "robotfav.arret_eteint": "Gestoppt: automatisches Senden ist aus.",
   "robotfav.titre": "Automatisches Senden",

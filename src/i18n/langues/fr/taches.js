@@ -105,7 +105,7 @@ export default {
   "taches.r_destinataire_different": "Autre personne",
   "taches.r_article_different": "Autre article",
   "taches.r_variable_manquante": "Variable inconnue",
-  "taches.r_onglet_vinted": "Onglet Vinted fermé",
+  "taches.r_onglet_vinted": "Onglet Vinted fermé ou en veille",
   "taches.r_compte_vinted_different": "Un autre compte est connecté",
   "taches.r_compte_vinted_absent": "Compte Vinted pas connecté",
   "taches.r_pause_vinted": "Vinted demande une pause",

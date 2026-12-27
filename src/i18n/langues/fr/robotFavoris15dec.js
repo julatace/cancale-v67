@@ -26,6 +26,7 @@ export default {
   "robotfav.arret_horaires": "Hors de tes horaires. Je reprends seul à la prochaine plage.",
   "robotfav.arret_precieux": "Arrêté : Vinted restreint ce compte. Rien ne part tant que ça dure.",
   "robotfav.arret_onglet": "En attente : garde un onglet vinted.fr ouvert sur ce compte.",
+  "robotfav.arret_session": "En attente : ta session Vinted a expiré. Recharge ta page Vinted.",
   "robotfav.arret_geste": "Arrêté : un geste t’attend dans le panneau VRM → Favoris.",
   "robotfav.arret_eteint": "Arrêté : envoi automatique éteint.",
   "robotfav.titre": "Envoi automatique",

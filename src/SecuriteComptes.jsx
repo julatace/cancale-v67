@@ -24,6 +24,8 @@ import {
   comptesSecurite, versHeure, depuisHeure, secuHeure,
 } from './securiteComptes.js';
 import { journeeCalme } from './offresSures.js';
+import { CLE_DISCRETION, avecToutArrete } from './discretion.js';
+import { toutArreteDe } from './jaugeActions.js';
 import { lireTout, load, save, onCloudReady, vmrCmd, vmrExtPresent, Bouton } from './App.jsx';
 import './styles-securite-comptes.css';
 
@@ -118,14 +120,22 @@ export default function SecuriteComptes({ comptes = [] }) {
   const tableau = tableauGestes(rowsJ, jours);
   const noms = load('vinted_account_labels', {}) || {};
   const liste = comptesSecurite({ comptesVinted: comptes, rowsEtat, tableau, reglages: tout, noms });
-  const arret = arretDeTous(tout, rowsEtat);
+  // v18 (27 déc.) — UN SEUL « Tout arrêter » : celui d'Aujourd'hui (`vinted_discretion.tout`) et celui d'un navigateur (`ta`) comptent
+  // ici aussi, le plus récent gagne — la même règle que l'extension.
+  const [rowsTa, relireTa] = useLignes('id=like.actions_compte_*&select=id,ta:data->ta,ap:data->ap,v:data->>v,pub:data->>at');
+  const arret = (() => {
+    const a = arretDeTous(tout, rowsEtat), d = load(CLE_DISCRETION, null), b = toutArreteDe(rowsTa, d && typeof d === 'object' ? d.tout : null);
+    return b && b.at > (Number(a.at) || 0) ? { arrete: b.on, at: b.at } : a;
+  })();
 
   const ecrire = (v) => { setTout(v); save(CLE_SECURITE, v); };
   const poser = (geste) => ecrire(poserReglage(tout, geste));
   const basculerArret = async (a) => {
-    ecrire(poserArret(tout, a));
+    const at = a ? Date.now() : Math.max(Date.now(), (Number(arret.at) || 0) + 1);   // une reprise est datée après l'arrêt vu
+    ecrire(poserArret(tout, a, at));
+    save(CLE_DISCRETION, avecToutArrete(load(CLE_DISCRETION, null), a, at));   // le même arrêt, vu d'Aujourd'hui et du panneau
     if (vmrExtPresent()) { try { await vmrCmd({ cmd: 'secuArret', arret: a }, 8000); } catch (_) {} }
-    relireEtat();
+    relireEtat(); relireTa();
   };
 
   const rangee = (c) => {
