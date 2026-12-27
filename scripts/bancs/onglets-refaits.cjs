@@ -34,6 +34,8 @@ const PHRASES_ADMISES = [
 // Un geste d'avant, remplacé : où il est.
 const REMPLACES = {
   'stock@390': ['voir les autres ›'],   // « À ranger » en cartes : douze montrées au lieu de trois, le bouton ne vient qu'au-delà
+  'favoris@390': ['envoyer le message'],   // la barre dit « Envoyer à 1 personne » dès le premier choix
+  'emails@390': ['non lu mondial relay votre colis est disponible dans votre point relais® colis'],   // cet e-mail est la carte du code, en tête (toucher le bas l'ouvre)
 };
 const norme = (s) => s.replace(/[\d   .,€%:/~+−–—·×…-]+/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
 let ok = 0, ko = 0;
