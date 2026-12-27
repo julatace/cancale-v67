@@ -13022,7 +13022,7 @@ function vrmVerifVisible(sel) {
   // ══ PARTAGER LA SESSION VINTED (18 déc., Chrome Web Store) ═══════════════
   // Une fois, avant qu'aucun jeton ne parte : « Autoriser » ou « Refuser ».
   // Pas répondu ⇒ aucun jeton ne part (le fond le garde, `accordJetons`).
-  let jetonsFermee = false, jetonsErreur = '', jetonsRefus = false;
+  let jetonsFermee = false, jetonsErreur = '', jetonsRefus = false, jetonsEfface = false;
   // 19 déc. (train 2) : seulement sur la réponse du FOND (`null` = pas répondu) ; un état qui ne dit rien de l'accord
   // (`undefined`) ne pose pas la question à sa place. La porte des jetons reste au fond (`accordJetons`), quoi qu'on affiche.
   const aDemanderJetons = (e) => !!(e && e.plateforme === 'vinted' && e.capte && e.site && e.site.id
@@ -13035,7 +13035,7 @@ function vrmVerifVisible(sel) {
     try {
       chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'accordJetons', choix }, (r) => {
         let err = null; try { err = chrome.runtime.lastError; } catch (_) {}
-        if (!err && r && r.ok) { s.jetons = choix; jetonsRefus = choix === 'non'; }
+        if (!err && r && r.ok) { s.jetons = choix; jetonsRefus = choix === 'non'; jetonsEfface = r.efface === true; }
         else jetonsErreur = "Pas noté. Réessaie dans un moment.";
         rendre();
       });
@@ -13058,7 +13058,7 @@ function vrmVerifVisible(sel) {
     poserHtml(question, `<button class="fermer" data-jetons-vu title="Fermer" aria-label="Fermer">×</button>
       <div class="tete"><b>VRM</b></div>
       <div class="q" data-jetons-refus>Refusé : ta session reste ici.</div>
-      <div class="val gris">Fonctions du serveur éteintes. Modifiable dans l'extension.</div>`);
+      <div class="val gris" data-jetons-efface="${jetonsEfface ? 'oui' : 'non'}">${esc(TU(jetonsEfface ? 'jt_efface' : 'jt_pas_efface'))}</div>`);
     question.querySelector('[data-jetons-vu]').addEventListener('click', () => { jetonsRefus = false; rendre(); });
     carte.classList.remove('on');
   }

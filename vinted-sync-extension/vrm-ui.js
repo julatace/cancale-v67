@@ -4738,6 +4738,9 @@
     ri_lire: { fr: "Lire l’article 9 des conditions", en: "Read article 9 of the terms", es: "Leer el artículo 9 de las condiciones", it: "Leggi l’articolo 9 delle condizioni", de: "Artikel 9 der Bedingungen lesen" },
     ri_oui: { fr: "Accepter et allumer", en: "Accept and turn on", es: "Aceptar y activar", it: "Accetta e attiva", de: "Akzeptieren und einschalten" },
     ri_non: { fr: "Annuler", en: "Cancel", es: "Cancelar", it: "Annulla", de: "Abbrechen" },
+    // 27 déc. : l'accord retiré — effacé en base (dit seulement quand la base l'a confirmé), sinon « pas encore ».
+    jt_efface: { fr: "Jetons effacés. Fonctions du serveur éteintes.", en: "Tokens erased. Server features are off.", es: "Tokens borrados. Funciones del servidor apagadas.", it: "Token cancellati. Funzioni del server spente.", de: "Tokens gelöscht. Serverfunktionen sind aus." },
+    jt_pas_efface: { fr: "Pas encore effacé. VRM réessaie seul.", en: "Not erased yet. VRM will retry.", es: "Aún no borrado. VRM lo reintenta.", it: "Non ancora cancellato. VRM riprova.", de: "Noch nicht gelöscht. VRM versucht es erneut." },
     ri_ko: { fr: "Pas enregistré. Réessaie.", en: "Not saved. Try again.", es: "No guardado. Inténtalo de nuevo.", it: "Non salvato. Riprova.", de: "Nicht gespeichert. Versuche es erneut." },
     of8_onglet: { fr: "Le paiement s’ouvre dans un onglet. Reviens ici après.", en: "Payment opens in a tab. Come back here after.", es: "El pago se abre en una pestaña. Vuelve aquí después.", it: "Il pagamento si apre in una scheda. Torna qui dopo.", de: "Die Zahlung öffnet sich in einem Tab. Komm danach zurück." },
     of8_onglet_gerer: { fr: "Ton abonnement s’ouvre dans un onglet.", en: "Your subscription opens in a tab.", es: "Tu suscripción se abre en una pestaña.", it: "Il tuo abbonamento si apre in una scheda.", de: "Dein Abo öffnet sich in einem Tab." },
