@@ -150,7 +150,7 @@ async function verifier(SRC, BG) {
   try {
     const code = [bloc(BG, RDEB, RFIN), bloc(BG, MDEB, MFIN), bloc(BG), fonction(BG, 'prixTexteFavori'), fonction(BG, 'personnaliserMessageFavori'), fonction(BG, 'fpJugerTexte'), fonction(BG, 'fpApercu'), fonction(BG, 'favorisPersoCarte')].join('\n');
     const ecrit = [];
-    const c = { Intl, Date, Math, Number, String, Array, Object, Set, Map, JSON, RegExp, isFinite, ongletCarte: () => ({ url: 'https://www.vinted.fr/' }), compteConnecte: async () => '111',
+    const c = { Intl, Date, Math, Number, String, Array, Object, Set, Map, JSON, RegExp, isFinite, ongletCarte: () => ({ url: 'https://www.vinted.fr/' }), domOnglet: () => 'www.vinted.fr', compteConnecte: async () => '111',
       reglagesFavorisCarte: async (m) => { ecrit.push(['avant', m]); return { ok: true }; }, reglageAutoCarte: async (m) => { ecrit.push(['perso', m]); return { ok: true, relu: true }; } };
     vm.runInNewContext(code + '\n;globalThis.__p = favorisPersoCarte;', c);
     const S = {};

@@ -180,7 +180,7 @@ async function fond() {
   const code = [bloc(BG, '// <reglages-auto-ligne>', '// </reglages-auto-ligne>'), bloc(BG, '// <message-sur-regle>', '// </message-sur-regle>'), bloc(BG, '// <favoris-perso-regle>', '// </favoris-perso-regle>'), B,
     fonctionBG('favPersoCompte'), fonctionBG('classementFavorisCompte'), fonctionBG('favorisPersoCarte')].join('\n');
   const c = { Intl, Date, Math, Number, String, Array, Object, Set, Map, JSON, RegExp, isFinite, Promise, encodeURIComponent, FAVORIS_CARTE_MAX: 15, FAV_ENVOIS: 'vrmFavorisEnvois',
-    noterDiag: () => {}, noterJournal: () => {}, ongletCarte: () => ({ url: 'https://www.vinted.fr/' }), compteConnecte: async () => '111',
+    noterDiag: () => {}, noterJournal: () => {}, ongletCarte: () => ({ url: 'https://www.vinted.fr/' }), domOnglet: () => 'www.vinted.fr', compteConnecte: async () => '111',
     chrome: { storage: { local: { get: async (k) => ({ [k]: JSON.parse(JSON.stringify(k === 'vrmFavorisEnvois' ? envois : {})) }) } } },
     bleamCompte: async () => ({ favMessages: PERSO }),
     fpVentesDatees: async (uid, items) => (ventesLues ? new Map(items.filter((i) => VENDUS.has(String(i))).map((i) => [String(i), VENDUS.get(String(i))])) : null),
