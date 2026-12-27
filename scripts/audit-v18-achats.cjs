@@ -25,6 +25,11 @@ const MUT = {
   'R4 codes pas sus': [BG, 'const codesPasSu = !Array.isArray(retraits);', 'const codesPasSu = false;'],
   'R5 rien à tort': [EXT + 'vrm-badge.js', "const rien = (k) => (su ||", 'const rien = (k) => (true ||'],
   'R6 autre compte': [EXT + 'vrm-badge.js', 'String(achatsV.ici) !== String(g.id)', 'false'],
+  'T1 arrêt sans fin': [EXT + 'tiers-forme.js', "!/^refus-40[13]$/.test(lecture.arret))) lecture.arret = '';", "!/^refus-40[13]$/.test(lecture.arret))) lecture.arret = lecture.arret;"],
+  'T1 trop tôt': [EXT + 'tiers-forme.js', 'Date.now() >= lecture.jusqua && ', ''],
+  'T1 403 sans la page': [EXT + 'tiers-forme.js', '(lecture.pageOk || !/^refus-40[13]$/.test(lecture.arret))', 'true'],
+  'T2 onglet oublié': [EXT + 'tiers-forme.js', "etat: 'en-cours', raison: '', connue: true }; series.set(", "etat: 'en-cours', raison: '', connue: true }; void ("],
+  'K1 relié par l’article': [BG, '...(r.tx ? [] : r.items || [])', '...(r.items || [])'],
 };
 if (process.argv.includes('--prouve')) {
   const filtre = process.argv[process.argv.indexOf('--prouve') + 1] || '', noms = Object.keys(MUT).filter((n) => n.startsWith(filtre)); let rouges = 0;
@@ -101,6 +106,22 @@ const fond = (store = {}) => { const f = faireFond({ src: path.join(R, BG), stor
     dit(/ac9_rien_retirer/.test(f(true, {}, ps)('ac9_rien_retirer')) && /ac9_rien_retirer/.test(f(false, { retraits: { liste: [] } }, ps)('ac9_rien_retirer')) && /raison/.test(f(false, { retraits: { liste: [] } }, ps)('ac9_rien_route')), 'R5 lu, ou la liste de l’app a répondu : « Rien » pour ce qui est su'); });
   await partie('R6', async () => { const f = (ici) => new Function('achatsV', 'esc', 'TU', 'lienCas11', 'convAc11', ligneDe('  const versConv11 =') + '; return versConv11;')({ ici }, String, (k, o) => k + ':' + o.nom, () => 'LIEN', () => '');
     dit(f('1')({}, { id: '2', nom: 'banc_b' }, 'x', true, '').includes('ac9_autre_compte:banc_b') && f('1')({}, { id: '1' }, 'x') === 'LIEN' && f('')({}, { id: '2' }, 'x') === 'LIEN' && f('1')({}, null, 'x') === 'LIEN', 'R6 l’achat d’un autre compte : avec quel compte ouvrir Vinted ; le sien : le lien'); });
+  // ── T : lire l'outil jusqu'au bout ──
+  const pageOutil = () => { const vm = require('vm'), P = { rep: () => 200, demandes: [], minuteurs: [], avance: 0 }, H = 'https://api.kops.gg/api/buying/orders/scroll';
+    const cmd = (n) => ({ transaction_id: String(91000000 + n), item_id: String(77000000 + n), title: 'Veste banc', price: { amount: '10.00', currency_code: 'EUR' }, status: 'En livraison' });
+    const corps = (u) => ({ orders: [cmd(u.searchParams.get('tab') ? 2 : 1)], has_more: false, next_cursor: null, counts: { all: 3, in_delivery: 0, done: 15 } });
+    const fetch = async (a) => { const u = new URL(String((a && a.url) || a)), st = P.rep(u); P.demandes.push(u.href); if (st === 0) throw new TypeError('réseau'); const t = JSON.stringify(corps(u)), o = { ok: st === 200, status: st, url: u.href, headers: { get: (h) => (/content-type/i.test(h) ? 'application/json' : null) }, text: async () => t }; o.clone = () => ({ ...o }); return o; };
+    class D extends Date { static now() { return Date.now() + P.avance; } constructor(...x) { super(...(x.length ? x : [D.now()])); } }
+    const w = { location: new URL('https://kops.gg/purchases'), fetch, postMessage() {}, addEventListener() {}, URL, JSON, Object, Array, Set, Map, Math, Number, String, Promise, RegExp, Date: D, btoa, clearTimeout, console: { log() {} }, setTimeout: (f, ms) => { if (ms >= 60000) { P.minuteurs.push(f); return 1; } return setTimeout(f, ms > 5000 ? 25 : 0); } };
+    w.window = w; w.self = w; const cx = vm.createContext(w); vm.runInContext(fs.readFileSync(path.join(R, EXT + 'tiers-forme.js'), 'utf8'), cx);
+    P.lire = (u = H + '?limit=50') => w.fetch(u, { credentials: 'include' }); P.etat = () => w.__vrmTiersLecture(); P.calme = async () => { for (let i = 0, n = -1, s = 0; i < 300 && s < 12; i++) { await new Promise((f) => setTimeout(f, 5)); if (P.demandes.length === n) s++; else { s = 0; n = P.demandes.length; } } };
+    P.rafraichir = async (min) => { P.avance += min * 60000; const m = P.minuteurs.splice(0); m.forEach((f) => f()); const n = P.demandes.length; await P.calme(); return P.demandes.length - n; }; return P; };
+  await partie('T1', async () => { let P = pageOutil(); P.rep = (u) => (u.searchParams.get('tab') ? 0 : 200); await P.lire(); await P.calme(); dit(P.etat().arret === 'reseau', 'T1 (témoin) coupure réseau : arrêtée', P.etat()); P.rep = () => 200; dit(await P.rafraichir(10) >= 2 && !P.etat().arret, 'T1 réseau revenu : relue au rafraîchissement suivant', P.etat());
+    P = pageOutil(); P.rep = (u) => (u.searchParams.get('tab') ? 429 : 200); await P.lire(); await P.calme(); P.rep = () => 200; dit(P.etat().arret === 'refus-429' && await P.rafraichir(8) === 0, 'T1 un 429 : rien avant 15 min', P.etat()); dit(await P.rafraichir(10) >= 2 && !P.etat().arret, 'T1 …puis elle reprend', P.etat());
+    P = pageOutil(); P.rep = (u) => (u.searchParams.get('tab') ? 403 : 200); await P.lire(); await P.calme(); P.rep = () => 200; dit(await P.rafraichir(20) === 0 && P.etat().arret === 'refus-403', 'T1 un 403 : jamais repris tant que la page elle-même n’a rien obtenu', P.etat()); await P.lire('https://api.kops.gg/api/me'); dit(await P.rafraichir(20) >= 2 && !P.etat().arret, 'T1 la page a de nouveau sa session : elle reprend', P.etat()); });
+  await partie('T2', async () => { for (const st of [429, 404]) { const P = pageOutil(); P.rep = (u) => (u.searchParams.get('tab') ? st : 200); await P.lire(); await P.calme(); const l = P.etat().listes; dit(l.length === 2 && l.some((x) => x.etat === 'partielle' && /done$/.test(x.chemin)), 'T2 l’onglet « terminées » refusé (' + st + ') : dit partiel, jamais « jusqu’à la dernière page »', l); }
+    const P = pageOutil(); await P.lire(); await P.calme(); dit(P.etat().listes.length === 2 && P.etat().listes.every((x) => x.etat === 'complete'), 'T2 (témoin) tout lu : complet', P.etat().listes); });
+  await partie('K1 b', async () => { const c = fond(), l = [{ tx: '11111111', item: '7700000001', _suivis: [] }]; const s = c.relierKopsAchats(l, [{ tx: '22222222', items: ['7700000001'] }]); dit(!l[0].kops && s.length === 1, 'K1 l’onglet Achats : une autre commande du même article n’est pas collée à celle-ci', l); });
   /*SUITE*/
   console.log(ko ? `\n❌ ${ko} rouge(s)` : '\n✅ achats, retraits, outils et bordereaux : les constats du 27 déc. tenus'); process.exit(ko ? 1 : 0);
 })();

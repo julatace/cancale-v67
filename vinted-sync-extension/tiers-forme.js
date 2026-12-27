@@ -1095,7 +1095,9 @@
   //   · toutes les 8 à 14 min, la première page de chaque liste déjà demandée par la page est redemandée (rafraîchir) ;
   //   · GET seulement, au domaine de l'outil seulement, sur une liste blanche de LECTURES (jamais auth, paiement, envoi…) ;
   //     une à la fois, 1,5 à 4 s au hasard entre deux ; budget 60 par page chargée (+20 à chaque rafraîchissement, 60 au plus) ;
-  //     une réponse refusée (401, 403, 429, 5xx) ARRÊTE tout sur cette page — aucun renouvellement de session de notre part.
+  //     une réponse refusée (401, 403, 429, 5xx) ARRÊTE tout sur cette page — aucun renouvellement de session de notre part. 5.818 : l'arrêt a une fin,
+  //     jugée au rafraîchissement : réseau ⇒ le suivant ; 429, 5xx ⇒ 15 min, doublées à chaque fois (4 h au plus), jamais avant le Retry-After ; 401, 403 ⇒
+  //     pareil, ET seulement si la PAGE a elle-même obtenu une réponse depuis (sa session est revenue).
   //   · aucun clic, aucune navigation, aucun onglet, aucun voile : la page de l'outil ne bouge pas.
   // 5.753 (`vtoolssouk`) : + `messaging` (Souk) ; jamais ses tentatives, Autobuy / Autocop ni ses alertes.
   const LECTURE_OK = /(?:^|\/)(?:scroll|list|inbox|orders?|purchases?|accounts?|stats|commandes?|achats?|conversations?|messages?|messaging|comptes?|transactions?)(?:\/|$)/i;
@@ -1123,7 +1125,7 @@
   // `partielle` + sa raison (`nom-inconnu` : il en reste mais la page n'a pas encore montré comment les demander ; `refus-403`,
   // `reseau`, `budget`, `garde`, `boucle`) ou `en-cours`. Une lecture partielle n'est JAMAIS dite complète.
   const GARDE_SERIE = 1000;
-  const lecture = { budget: BUDGET_PAGE, arret: '', rejouees: 0, file: [], enCours: false, enFile: new Set() };
+  const lecture = { budget: BUDGET_PAGE, arret: '', jusqua: 0, palier: 0, pageOk: false, rejouees: 0, file: [], enCours: false, enFile: new Set() };
   const routes = new Map();        // clé de route (hôte + chemin) ⇒ { faire(url) }
   const curseurAppris = new Map(); // clé de route ⇒ nom du paramètre que la PAGE a utilisé pour le curseur
   const curseursVus = new Map();   // valeur de curseur ⇒ clé de route
@@ -1222,11 +1224,17 @@
     const ici = ongletDe(u); if (ici == null) return;
     if (!u.searchParams.has('cursor')) ongletsLus.add(ici);
     if (!objet(d.counts)) return;
+    let dire = false;
     for (const [k, n] of Object.entries(d.counts)) {
       if (k === 'all' || !/^[a-z_]{2,30}$/.test(k) || !Number.isSafeInteger(n) || n <= 0 || ongletsLus.has(k)) continue;
       ongletsLus.add(k);
-      const s = new URL(u.origin + LM.chemin + LM.depart); s.searchParams.set(LM.onglet, k); enfiler(cleRoute(s), s.href, false, true);
+      const s = new URL(u.origin + LM.chemin + LM.depart); s.searchParams.set(LM.onglet, k);
+      // 5.818 : l'onglet annoncé est une liste À LIRE dès maintenant : refusé ou pas encore demandé, rien n'est dit « jusqu'à la dernière page ».
+      const serie = { chemin: cheminCtx(s.href) + '/' + k, pages: 0, etat: 'en-cours', raison: '', connue: true }; series.set(cleSerie(cleRoute(s), s.href), serie);
+      if (!enfiler(cleRoute(s), s.href, false, true)) finir(serie, 'partielle', lecture.arret || 'garde');
+      dire = true;
     }
+    if (dire) direListes();
   }
   // Les champs de PAGINATION, reconnus par leur RÔLE : au premier niveau, ou sous une branche de pagination (`meta`,
   // `pagination`, `page_info`, `links`…, deux niveaux). Rien de lu ⇒ `undefined` (pas su), jamais 0.
@@ -1336,13 +1344,16 @@
     } catch (_) {}
   }
   function enfiler(cle, adr, suite = false, doux = false) {
-    if (lecture.arret || lecture.enFile.has(adr) || lecture.file.length > 200) return;
+    if (lecture.arret || lecture.enFile.has(adr) || lecture.file.length > 200) return false;
     lecture.enFile.add(adr); lecture.file.push({ cle, adr, suite, doux });
-    pomper();
+    pomper(); return true;
   }
   const attendreMs = (ms) => new Promise((r) => setTimeout(r, ms));
-  function arreter(raison) {
-    lecture.arret = raison;
+  function arreter(raison, rep = null) {
+    lecture.arret = raison; lecture.pageOk = false; lecture.jusqua = 0;
+    if (raison !== 'reseau') { let ra = 0; try { ra = Number(rep && rep.headers && rep.headers.get('retry-after')) || 0; } catch (_) { ra = 0; }
+      lecture.jusqua = Date.now() + Math.max(Math.min(240, 15 * 2 ** lecture.palier) * 60000, Math.min(ra, 86400) * 1000); lecture.palier = Math.min(4, lecture.palier + 1); }
+    lecture.file.length = 0;   // le rafraîchissement redemande tout depuis le début
     for (const s of series.values()) if (s.etat === 'en-cours') finir(s, 'partielle', raison);
     direListes();
   }
@@ -1359,9 +1370,10 @@
         lecture.rejouees++;
         let rep = null;
         try { rep = await r.faire(t.adr); } catch (_) { arreter('reseau'); break; }
-        if (t.doux && rep && (rep.status === 400 || rep.status === 404 || rep.status === 422)) continue;   // un onglet que l'outil ne connaît pas : il se tait, le reste continue
+        if (t.doux && rep && (rep.status === 400 || rep.status === 404 || rep.status === 422)) { const s = series.get(cleSerie(t.cle, t.adr)); if (s && s.etat === 'en-cours' && finir(s, 'partielle', 'onglet-inconnu')) direListes(); continue; }   // un onglet que l'outil ne connaît pas : il se tait, le reste continue
         if (r.essai && rep && (rep.status === 401 || rep.status === 403)) { routes.delete(t.cle); window.postMessage({ [ETIQ_A]: 1, adresse: { u: r.essai, s: 'xhr', c: 'same-origin', refus: true } }, location.origin); continue; }   // 5.817 : pas la session du navigateur
-        if (!rep || !rep.ok) { arreter('refus-' + (rep ? rep.status : 0)); break; }
+        if (!rep || !rep.ok) { arreter('refus-' + (rep ? rep.status : 0), rep); break; }
+        lecture.palier = 0;
         let texte = ''; try { texte = await rep.text(); } catch (_) { texte = ''; }
         relever(t.adr, 'GET', rep.status, texte, '', t.suite);
         try { window.postMessage({ [ETIQ_A]: 1, lecture: { rejouees: lecture.rejouees, reste: lecture.file.length, arret: lecture.arret } }, location.origin); } catch (_) {}
@@ -1372,7 +1384,8 @@
   function rafraichir() {
     try {
       lecture.budget = Math.min(BUDGET_PAGE, lecture.budget + 20);
-      if (lecture.arret === 'budget') lecture.arret = '';
+      if (lecture.arret && Date.now() >= lecture.jusqua && (lecture.pageOk || !/^refus-40[13]$/.test(lecture.arret))) lecture.arret = '';
+      if (lecture.arret) { direListes(); armerRafraichir(); return; }   // toujours arrêtée : redit, avec sa raison
       lecture.enFile.clear(); chaines.clear(); ongletsLus.clear();
       for (const [cle, r] of routes) if (!(LM && dernierEspace && cle === cleRoute(new URL(dernierEspace.hote + LM.chemin)))) enfiler(cle, r.base);
       demanderDepart(true);
@@ -1399,6 +1412,7 @@
           p.then((r) => {
             try {
               if (!r || !r.ok) return;
+              if (lecture.arret && memeOutil(new URL(String(r.url || url), location.href).hostname)) lecture.pageOk = true;   // une réponse obtenue par la PAGE
               const ct = String((r.headers && r.headers.get && r.headers.get('content-type')) || '');
               // 21 déc. (`kopsretours`) : le PDF d'un bordereau de retour que la PAGE télécharge elle-même, à l'adresse EXACTE
               // lue dans SA conversation (identité) — jamais une requête de plus.
@@ -1442,6 +1456,7 @@
             this.addEventListener('load', () => {
               try {
                 if (this.status < 200 || this.status >= 300) return;
+                if (lecture.arret && memeOutil(new URL(String(this.responseURL || i.url), location.href).hostname)) lecture.pageOk = true;
                 const rt = this.responseType;
                 if ((rt === 'blob' || rt === 'arraybuffer') && /application\/pdf/i.test(String(this.getResponseHeader('content-type') || ''))) {
                   const rep = this.response; const ab = rt === 'blob' ? () => rep.arrayBuffer() : () => Promise.resolve(rep);

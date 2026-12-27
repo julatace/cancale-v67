@@ -1800,6 +1800,7 @@
     ac9_kops_offre: { fr: "Kops est dans l’offre Pro", en: "Kops is in the Pro plan", es: "Kops está en la Pro", it: "Kops è nel piano Pro", de: "Kops ist im Tarif Pro" },
     ac9_kops_droit: { fr: "Kops : autorise la lecture une fois", en: "Kops: allow reading once", es: "Kops: permite la lectura una vez", it: "Kops: consenti la lettura una volta", de: "Kops: Lesen einmal erlauben" },
     ac9_kops_jamais: { fr: "Kops pas encore lu : ouvre kops.gg une fois", en: "Kops not read yet: open kops.gg once", es: "Kops aún no leído: abre kops.gg una vez", it: "Kops non ancora letto: apri kops.gg una volta", de: "Kops noch nicht gelesen: öffne kops.gg einmal" },
+    ac9_kops_refus: { fr: "Kops ne répond plus : recharge sa page", en: "Kops stopped answering: reload its page", es: "Kops ya no responde: recarga su página", it: "Kops non risponde più: ricarica la pagina", de: "Kops antwortet nicht mehr: Seite neu laden" },
     ac9_kops_lu: { fr: "Kops lu {quand}", en: "Kops read {quand}", es: "Kops leído {quand}", it: "Kops letto {quand}", de: "Kops gelesen {quand}" },
     ac9_kops_lu_sans_heure: { fr: "Kops lu, heure pas sue", en: "Kops read, time unknown", es: "Kops leído, hora desconocida", it: "Kops letto, ora sconosciuta", de: "Kops gelesen, Uhrzeit unbekannt" },
     ac9_kops_sans_compte: { fr: "Compte pas dit", en: "Account not given", es: "Cuenta no indicada", it: "Account non indicato", de: "Konto nicht angegeben" },

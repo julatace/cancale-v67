@@ -46577,7 +46577,7 @@ function relierKopsAchats(lignes, recs) {
   });
   const seuls = [];
   for (const r of recs) {
-    const cles = [r.tx ? 'tx:' + r.tx : '', ...(r.items || []).map((x) => 'item:' + x), r.suivi ? 'suivi:' + r.suivi : '', r.codeRetrait ? 'code:' + String(r.codeRetrait).toUpperCase() : ''].filter(Boolean);
+    const cles = [r.tx ? 'tx:' + r.tx : '', ...(r.tx ? [] : r.items || []).map((x) => 'item:' + x), r.suivi ? 'suivi:' + r.suivi : '', r.codeRetrait ? 'code:' + String(r.codeRetrait).toUpperCase() : ''].filter(Boolean);
     const vises = new Set(); let ambigu = false;
     for (const k of cles) { const s = idx.get(k); if (!s) continue; if (s.size > 1) { ambigu = true; continue; } for (const i of s) vises.add(i); }
     if (vises.size === 1 && !ambigu) { const i = [...vises][0]; if (!lignes[i].kops) { lignes[i].kops = r; lignes[i].kopsPar = cles.find((k) => idx.get(k) && idx.get(k).has(i)).split(':')[0]; continue; } }
@@ -47014,6 +47014,8 @@ async function carteAchats(msg, sender) {
     kops.permis = tiersSait() ? await tiersPermis() : null;
     kops.lu = locaux === undefined ? 'pas-su' : locaux ? 'lu' : 'jamais';
     kops.at = locaux ? locaux.at : null;
+    // 5.818 : Kops a refusé la lecture (session finie) et la page n'a rien obtenu depuis ⇒ le geste, tant que ça dure.
+    if (locaux) { const t = (await chrome.storage.local.get(TIERS_ACHATS).catch(() => ({})))[TIERS_ACHATS], c = t && t.owner === owner ? ['t3', 't1'].map((k) => tiersCouverture(t[k])).find((x) => x.raisons.some((y) => /^refus-40[13]$/.test(y))) : null; if (c) kops.refus = true; }
     if (locaux && locaux.achats.length) {
       const toutes = groupes.flatMap((g) => g.achats.map((a) => Object.assign(a, { _g: g.id })));
       const seulsId = relierKopsAchats(toutes, locaux.achats);
