@@ -43,9 +43,9 @@ export function estEntree(images) {
 
 function reduit() { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } }
 
-function traiter() {
+function traiter(de = null) {
   let liste = [];
-  try { liste = document.getAnimations ? document.getAnimations() : []; } catch (_) { return; }
+  try { liste = de ? (de.getAnimations ? de.getAnimations() : []) : document.getAnimations ? document.getAnimations() : []; } catch (_) { return; }
   const maintenant = Date.now();
   const geste = maintenant - dernierGeste < FENETRE_GESTE_MS;
   for (const a of liste) {
@@ -87,12 +87,12 @@ export function installerEntreesCalmes(doc = typeof document !== 'undefined' ? d
     new MutationObserver((ms) => {
       for (const m of ms) if (m.type === 'attributes' && m.attributeName === 'data-ecran') { lireEcran(); break; }
       // (27 déc., vitesse) `getAnimations` recalcule les styles de toute la page : 1,5 s à l'ouverture, une fois par image. Un ajout la
-      // demande au plus 4 fois par seconde ; une animation qui COMMENCE (`animationstart`, plus bas) reste lue aussitôt.
-      const t = Date.now(); if (t - dernierAjout < 250) return; dernierAjout = t; bientot();
+      // demande au plus toutes les 0,6 s ; une animation qui COMMENCE (`animationstart`, plus bas) reste lue aussitôt.
+      const t = Date.now(); if (t - dernierAjout < 600) return; dernierAjout = t; bientot();
     }).observe(doc.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ecran', 'class'] });
   } catch (_) {}
   // Une animation posée par une classe (sans nœud ajouté) part aussi à `animationstart` (après son délai) : relue là.
-  doc.addEventListener('animationstart', bientot, true);
+  doc.addEventListener('animationstart', (e) => traiter(e.target), true);   // (27 déc., vitesse) SON élément seulement, jamais toute la page
   lireEcran();
   return true;
 }
