@@ -1,0 +1,12 @@
+/* ── src/natif/refonte-large.css — LES FEUILLES DE L'ORDINATEUR EN UN SEUL FICHIER (27 déc., vitesse) ──
+   Demandées l'une APRÈS l'autre au montage de la colonne, ces huit feuilles faisaient huit allers-retours, et chacune repeignait toute la
+   page : l'écran s'ouvrait dans l'ancien dessin puis changeait par étapes. Un seul fichier, dans LE MÊME ordre (il compte : même couche),
+   demandé avec l'app (src/main.jsx) et posé avant sa première image. Le téléphone ne le télécharge pas. Une feuille de plus s'ajoute ICI. */
+@import './refonte-ordi.css';
+@import './refonte-ventes.css';
+@import './refonte-reglages.css';
+@import './refonte-messages.css';
+@import './refonte-achats.css';
+@import './refonte-argent.css';
+@import './refonte-modifier.css';
+@import './refonte-communaute.css';

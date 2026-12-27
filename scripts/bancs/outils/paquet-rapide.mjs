@@ -8,6 +8,9 @@ import path from 'node:path';
 const RACINE = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..');
 const [, , D, PORT] = process.argv; const FINAL = path.resolve(D), DOS = FINAL + '.neuf';   // regroupé à côté, puis échangé : une page ouverte pendant ce temps garde l'ancien
 const polices = { '.woff2': 'file', '.woff': 'file', '.ttf': 'file', '.png': 'file', '.webp': 'file', '.jpg': 'file', '.svg': 'file', '.wasm': 'file', '.mp4': 'file' };
+// Une adresse « /… » dans une feuille est un fichier du site (public/), laissée telle quelle ; un @import relatif est mis dans la feuille, comme Vite
+// (`external: ['/*']` écartait aussi son chemin absolu : la feuille importée manquait, sans erreur).
+const adressesDuSite = { name: 'adresses-du-site', setup(b) { b.onResolve({ filter: /^\// }, (a) => (a.kind === 'url-token' ? { path: a.path, external: true } : undefined)); } };
 const vite = {
   name: 'comme-vite', setup(b) {
     b.onResolve({ filter: /\?(url|copie-page|raw|worker&url)$/ }, async (a) => { const [p, q] = a.path.split('?'); const r = await b.resolve(p, { resolveDir: a.resolveDir, kind: a.kind, importer: a.importer }); return q === 'raw' ? { path: r.path, namespace: 'brut' } : q === 'worker&url' ? { path: r.path, namespace: 'ouvrier' } : q === 'url' ? { path: r.path, namespace: 'adresse' } : r; });
@@ -17,7 +20,7 @@ const vite = {
     b.onLoad({ filter: /.*/, namespace: 'ouvrier' }, async (o) => { const r = await build({ entryPoints: [o.path], bundle: true, write: false, format: 'esm', minify: true, logLevel: 'error' }); return { contents: r.outputFiles[0].contents, loader: 'file' }; });   // l'ouvrier de la carte, avec ses morceaux
     b.onLoad({ filter: /.*/, namespace: 'adresse' }, (a) => ({ contents: readFileSync(a.path), loader: 'file' }));
     // Une feuille se pose quand son module s'évalue, dans l'ordre des imports : comme le serveur de développement.
-    b.onLoad({ filter: /\.css$/ }, async (a) => { const r = await build({ entryPoints: [a.path], bundle: true, write: false, outdir: DOS + '/a', assetNames: '[name]-[hash]', publicPath: '/a', loader: polices, external: ['/*'], logLevel: 'error' });
+    b.onLoad({ filter: /\.css$/ }, async (a) => { const r = await build({ entryPoints: [a.path], bundle: true, write: false, outdir: DOS + '/a', assetNames: '[name]-[hash]', publicPath: '/a', loader: polices, plugins: [adressesDuSite], logLevel: 'error' });
       let css = ''; for (const f of r.outputFiles) { if (f.path.endsWith('.css')) css = f.text; else { mkdirSync(path.dirname(f.path), { recursive: true }); writeFileSync(f.path, f.contents); } }
       return { contents: `const s=document.createElement('style');s.dataset.f=${JSON.stringify(path.relative(RACINE, a.path))};s.textContent=${JSON.stringify(css)};document.head.appendChild(s);export default '';`, loader: 'js' }; });
     b.onLoad({ filter: /[\\/]src[\\/].*\.jsx?$/ }, (a) => { const s = readFileSync(a.path, 'utf8'); if (!s.includes('import.meta.glob')) return null;
