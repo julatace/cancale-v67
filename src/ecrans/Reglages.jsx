@@ -4905,6 +4905,15 @@ function MonAbonnement() {
       }
       if (mort) return;
       setE(x);
+      // (27 déc.) Le webhook tarde encore : l'écran se met à jour seul (toutes les 10 s, 3 min), sans qu'il ait à recharger.
+      if (RETOUR_ABONNEMENT === 'merci' && x && !x.actif && !x.refusPays) (async () => {
+        for (let i = 0; i < 18 && !mort; i++) {
+          await new Promise((r) => setTimeout(r, 10000));
+          if (mort) return;
+          const y = await lireAbonnement({ frais: true }).catch(() => null);
+          if (!mort && y && (y.actif || y.refusPays)) { setE(y); publierAbonnement(y); return; }
+        }
+      })();
       // Les factures n'existent que pour quelqu'un qui a (eu) un client Stripe.
       if (x && x.configure && !x.proprietaire && x.peutGerer) { const f = await lireFactures(); if (!mort) setFx(f); }
     })();
@@ -4931,8 +4940,13 @@ function MonAbonnement() {
     try {
       const r = await fetch('/api/compte?mode=essai-sans-carte', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ plan: offre, ...(siteDe(offre) ? { plateforme: siteDe(offre) } : {}) }) });
       const j = await r.json().catch(() => ({}));
-      if (r.ok && j && j.ok) { const x = await lireAbonnement({ frais: true }); if (x) { setE(x); publierAbonnement(x); } }
-      else setMsg((j && j.message) || tr('offres20.essai.erreur'));
+      if (r.ok && j && j.ok) {
+        // (27 déc.) L'écran se redessine avec la nouvelle offre (à 9,99 € il revient à la liste des Paramètres) : sans ce mot,
+        // rien ne disait que l'essai avait commencé.
+        const fin = j.essaiServeur && j.essaiServeur.fin;
+        if (fin) toast(tr('offres20.essai.enCours', { date: dateLisible(fin) }));
+        const x = await lireAbonnement({ frais: true }); if (x) { setE(x); publierAbonnement(x); }
+      } else setMsg((j && j.message) || tr('offres20.essai.erreur'));
     } catch (_) { setMsg(tr('offres20.essai.erreur')); }
     setOccupe('');
   };
@@ -5130,7 +5144,7 @@ function MonAbonnement() {
   const rappel = rp && typeof rp.actif === 'boolean'
     ? <div className="vrm-ios-groupe-pied" data-rappel-prelevement={rp.actif ? (rp.email ? 'notif-email' : 'notif') : 'eteint'} style={{ margin: '8px 16px 0' }}>{tr(rp.actif ? (rp.email ? 'abonnement.rappel.notifEmail' : 'abonnement.rappel.notif') : 'abonnement.rappel.eteint', { n: rp.joursAvant || 3 })}</div>
     : null;
-  if (e === undefined) return <div data-abonnement="chargement" data-abonnement-etat="chargement"><Tete etat={tr('ta17.d.abo.ton')} phrase="Je regarde…"/></div>;
+  if (e === undefined) return <div data-abonnement="chargement" data-abonnement-etat="chargement"><Tete etat={tr('ta17.d.abo.ton')} phrase={RETOUR_ABONNEMENT === 'merci' ? tr('abo.retour.merci') : 'Je regarde…'}/></div>;
   if (e === null) return <div data-abonnement="pas-su" data-abonnement-etat="pas-su"><Tete etat={tr('ta17.d.abo.ton')} phrase={tr('ta17.d.abo.pasSu')}/></div>;
   // ⚠️ LE PRIX CHEZ STRIPE ≠ CELUI DES CGV (11 octobre) : dit au SEUL
   //    propriétaire, avec le texte du SERVEUR (`prixStripe.texte` : montant,
@@ -5198,6 +5212,9 @@ function MonAbonnement() {
   }
   // Stripe pas branché (`STRIPE_SECRET_KEY` absente) : dit calmement, aucun bouton.
   if (!e.configure && !et.lectureSeule) return <div data-abonnement="non-branche" data-abonnement-etat="non-branche"><Tete etat={tr('ta17.d.abo.ton')} titre={tr('td.t.paiementPasEncoreOuvert')} phrase={tr('ta17.d.abo.fermeRien')}/>{rappel}</div>;
+  // (27 déc.) De retour de Stripe SANS abonnement lu : payé (le webhook arrive) ou abandonné (la flèche « retour » de Stripe).
+  const noteRetour = RETOUR_ABONNEMENT === 'merci' ? <p className="vf-note" role="status" data-retour-paiement="merci">{tr('abo.retour.merci')}</p>
+    : RETOUR_ABONNEMENT === 'annule' ? <p className="vf-note" role="status" data-retour-paiement="annule">{tr('abo.retour.annule')}</p> : null;
   // Un refus se lit juste au-dessus du bouton touché, pas en bas de la page.
   const erreurPayer = msg ? <p role="alert" className="vf-petit" data-payer-erreur="" style={{ color: 'var(--vf-encre)', fontWeight: 600 }}>{msg}</p> : null;
   const test = e.modeTest ? <div data-mode-test="" className="vrm-ios-groupe-pied" style={{ margin: '8px 16px 0' }}>Paiement en <b style={{ color: C.text }}>mode test</b> : aucune vraie carte n'est débitée. <Pourquoi label={tr('td.carteEssai')}>Carte d'essai 4242 4242 4242 4242.</Pourquoi></div> : null;
@@ -5334,6 +5351,7 @@ function MonAbonnement() {
     // flouté ; ici, de quoi reprendre. Paiement fermé ⇒ aucune case ni bouton.
     return (<>
       <div data-abonnement="expire" data-abonnement-etat="expire" data-lecture-seule={et.lectureSeule ? '' : undefined}>
+        {noteRetour}
         <Tete etat="Abonnement terminé" titre={et.impaye ? "Ton prélèvement n'est pas passé" : 'Ton abonnement a pris fin'}
           phrase={`Tes données sont là, rien n’est supprimé : ${e.lecture === true ? 'un aperçu reste visible, le reste est masqué' : 'elles reviennent telles quelles'}. Pour tout retrouver et agir à nouveau, ${et.impaye ? 'mets ta carte à jour' : `reprends l’abonnement${portePaiementFerme ? '' : ', sans engagement'}`}.`}>
           {et.impaye
@@ -5420,7 +5438,7 @@ function MonAbonnement() {
           {phrase && phrase.cle === 'libre' ? <p className="vf-note" data-essai-phrase="libre">{phrase.texte}</p> : null}
           {/* (22 déc., TVA) Un particulier d'un pays pas encore ouvert (Royaume-Uni) : annulé et remboursé par le serveur, dit ici. */}
           {e.refusPays ? <p className="vf-note" role="status" data-refus-pays={e.refusPays}>{tr('abo.refusPays')}</p>
-            : RETOUR_ABONNEMENT === 'merci' ? <p className="vf-note">Paiement reçu : ton abonnement arrive ici dans quelques secondes.</p> : null}
+            : noteRetour}
           {e.essaiServeur && Date.parse(e.essaiServeur.fin) > Date.now() ? <p className="vf-note" data-essai-en-cours={e.essaiServeur.plan}>{tr('offres20.essai.enCours', { date: dateLisible(e.essaiServeur.fin) })} · {tr('offres20.essai.fin')}</p> : null}
           <ProlongerEssai x={e} dire={toast} entetes={enTeteSession} onRelire={relireAbo} occupe={occupe} setOccupe={setOccupe} Bouton={Bouton}/>
           {/* (22 déc., 17 h 55) Les 20 premiers d'abord (−30 % à vie), puis les places à −10 % ; nombres lus par le serveur, pas su ⇒ rien. */}

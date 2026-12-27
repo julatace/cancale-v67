@@ -152,6 +152,7 @@ export default {
   "pc.vide.ventes": "Le tue vendite arriveranno qui.",
   "pc.vide.annonces": "I tuoi annunci arriveranno qui.",
   "pc.vide.messages": "I tuoi messaggi arriveranno qui.",
+  "pc.vide.favoris": "I tuoi preferiti arriveranno qui.",
   "pc.vide.tout": "Tutto arriverà qui, da solo.",
   // (24 déc., accueil-installation) VRM sur l’écran d’accueil — src/parcoursNouveau/ecranAccueil.js
   "dm.court.ecran": "Schermata Home",

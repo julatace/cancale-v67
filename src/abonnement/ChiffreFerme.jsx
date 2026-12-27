@@ -8,7 +8,7 @@
 // ne sont pas montés ; à leur place, des cartes au cadenas et la proposition de l'offre.
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { texteMentionTva } from './MentionTva.jsx';   // (24 déc.) la mention TVA
+import { MentionTva } from './MentionTva.jsx';   // (24 déc.) la mention TVA
 import { OFFRE_CIBLE_CALCULS, calculsDansOffreApp } from './calculsOffre.js';
 import { abonnementPublie, suivreAbonnement } from './etatAbonnement.js';
 import { ouvrirOffres } from './ouvrirOffres.js';
@@ -70,17 +70,24 @@ export function EcranCalculsFerme({ ecran = 'compta', titre = '' }) {
   const prix = Number.isFinite(c) && c > 0 ? monnaie(c / 100) : null;
   return (
     <section className="vrm-calculs-ferme n-page" data-calculs-ferme={ecran} aria-label={titre || undefined} style={{ padding: '20px 16px 28px', maxWidth: 720, margin: '0 auto' }}>
+      {/* (27 déc.) À l'ordinateur, la coque n'écrit pas le titre de cet écran fermé : la page s'ouvrait sur une phrase sans nom. */}
+      {titre ? <h1 className="vrm-calculs-titre" style={{ margin: '0 0 6px', font: '700 22px/28px var(--n-police, inherit)', color: 'var(--n-v3-encre, inherit)' }}>{titre}</h1> : null}
+      <style>{'@media (max-width:1023px){.vrm-calculs-titre{display:none!important}}'}</style>
       <p style={{ margin: '0 0 16px', font: '500 15px/21px var(--n-police, inherit)', color: 'var(--n-v3-gris, inherit)' }}>{tr('calculs.ecran.phrase')}</p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, marginBottom: 20 }}>
-        {['eur-1', 'eur-2', 'n', 'pct'].map((cle) => { const t = cle.split('-')[0]; return (
-          <div key={cle} className="n-groupe" style={{ padding: '14px 16px', borderRadius: 16, background: 'var(--n-v3-surface, var(--n-carte, rgba(127,127,127,.12)))', boxShadow: 'inset 0 0 0 1px var(--n-v3-trait, transparent)' }}>
-            <ChiffreFerme type={t} etiquette={false}/>
+        {/* (27 déc.) Chaque cadenas NOMME ce qu'il cache : quatre cases muettes ne disaient rien à un nouveau. */}
+        {[['eur-1', 'calculs.ca'], ['eur-2', 'calculs.case.benefice'], ['n', 'calculs.case.declarer'], ['pct', 'calculs.case.marge']].map(([cle, mot]) => { const t = cle.split('-')[0]; return (
+          <div key={cle} data-calcul-case="" style={{ minWidth: 0, padding: '14px 16px', borderRadius: 16, background: 'var(--n-v3-surface, var(--n-carte, rgba(127,127,127,.12)))', boxShadow: 'inset 0 0 0 1px var(--n-v3-trait, var(--n-trait, transparent))' }}>
+            <div data-calcul-nom="" style={{ font: '500 13px/18px var(--n-police, inherit)', color: 'var(--n-v3-gris, inherit)' }}>{tr(mot)}</div>
+            <ChiffreFerme type={t} etiquette={false} nomAcces={tr(mot)}/>
           </div>
         ); })}
       </div>
       <Bouton variante="plein" large onClick={() => ouvrirOffres(OFFRE_CIBLE_CALCULS)} attrs={{ 'data-calculs-ferme-offre': OFFRE_CIBLE_CALCULS, 'data-calculs-ferme-prix': c != null ? String(c) : '' }}>
-        {prix ? tr('calculs.ecran.boutonPrix', { offre: nom, prix }) + ' ' + texteMentionTva() : tr('calculs.ecran.bouton', { offre: nom })}
+        {prix ? tr('calculs.ecran.boutonPrix', { offre: nom, prix }) : tr('calculs.ecran.bouton', { offre: nom })}
       </Bouton>
+      {/* (27 déc.) « TTC » dans le bouton, « TVA non applicable » sur l'écran des offres : la même mention, lue du serveur, dessous. */}
+      {prix ? <p style={{ margin: '8px 0 0', textAlign: 'center', fontSize: 12, color: 'var(--n-v3-gris, inherit)' }}><MentionTva x={abonnementPublie()}/></p> : null}
     </section>
   );
 }

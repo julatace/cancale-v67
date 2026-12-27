@@ -6,6 +6,9 @@ import { chiffreBrut } from '../beneficeNoms.js';
 import { AUTH, DEMANDE_SEMAINE, Icon, aLaDemande, beneficeDesJours, bilanLignes, lireBeneficeJours, lireLbcDone, lirePairesDorment, lireShipDone, lireVcDone, load, recuAvecADater, useLigneSynchro, useLigneUrssaf, venduEtat } from '../App.jsx';
 
 import { maSemaine } from "../maSemaine.js";
+import { tr } from '../i18n/index.js';
+import { useAucunCompte } from '../aucunCompte.js';
+import { VideV4 } from '../natif/v4.jsx';
 import { aVenirPour } from '../argentAVenir.js';   // (16 nov., satisfaction-clients) l'argent à venir, la règle de la coque
 // (15 déc., « Bilan du dimanche ») Les colis à expédier : la publication de Colis (`vrm_colis_aposter`), lue par la règle de la carte.
 import { aExpedierPourCarte } from '../resumeCarte.js';
@@ -67,6 +70,10 @@ function EcranMaSemaine({ liveStats, onNav, entete }) {
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', vu); };
   }, []);
   const { M } = useSemaine({ liveStats, lundi, maintenant });
+  // (27 déc.) AUCUN compte relié (prouvé, src/aucunCompte.js) : rien n'a été lu ⇒ « Relie ton premier compte », jamais « Vendu 0 € ».
+  const sansCompte = useAucunCompte() === true;
+  if (sansCompte) return <div data-ms-sans-compte="">{entete}<div style={{ padding: '0 16px' }}><VideV4 titre={tr('v4.vide.compte.titre')} ligne={tr('v4.vide.compte.ligne')} bouton={tr('commun.relierCompte')}
+    icone={<Icon name="link" size={19}/>} onClick={onNav ? () => onNav('messites') : null} attrs={{ 'data-v4-vide': 'sans-compte' }}/></div></div>;
   return <MaSemaine M={M} Icone={Icon} entete={entete} onSemaine={setLundi} onNav={onNav} vitesse={<LigneVitesse owner={(AUTH.user && AUTH.user.id) || ''}/>}/>;
 }
 export { EcranMaSemaine };

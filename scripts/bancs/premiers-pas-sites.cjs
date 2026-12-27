@@ -86,12 +86,16 @@ async function partieA(nav, { W, sombre }) {
     await capture(pg, `a-${vue}-entree-${String(t).padStart(4, '0')}ms`);
   }
   const sites = await pg.$$eval('[data-pps-site]', (l) => l.map((e) => e.getAttribute('data-pps-site')));
-  dit(sites.join() === 'vinted,leboncoin,vestiaire,ebay', `${T} les 4 sites, dans l'ordre`, sites);
-  dit(await pg.locator('[data-pps-site] .vrm-marque-site, [data-pps-site] [data-marque-site]').count() === 4, `${T} chaque site porte SA marque (MarqueSite)`);
+  // (27 déc., ouverture) Les sites OUVERTS aux clients seulement (api/_lib/plateformes-ouvertes.js) : Leboncoin et Vestiaire « arrivent bientôt ».
+  dit(sites.join() === OUVERTS.join(), `${T} les sites ouverts aux clients, dans l'ordre`, sites);
+  dit(!/4 sites|Leboncoin|Vestiaire/i.test(await pg.locator('[data-pps-accueil]').innerText()), `${T} aucun site fermé promis`);
+  dit(await pg.locator('[data-pps-site] .vrm-marque-site, [data-pps-site] [data-marque-site]').count() === OUVERTS.length, `${T} chaque site porte SA marque (MarqueSite)`);
   const debut = poses[0], fin = poses[poses.length - 1];
-  dit(debut.length === 4 && debut.every((p) => p.o < 0.5), `${T} au départ les marques ne sont pas encore là (elles sortent du robot)`, debut);
-  dit(fin.length === 4 && fin.every((p) => p.o > 0.99 && (p.t === 'none' || /matrix\(1, 0, 0, 1, 0, 0\)/.test(p.t))), `${T} à la fin les 4 marques sont posées`, fin);
-  const decale = poses.some((p) => p.length === 4 && p[0].o > p[3].o + 0.2);
+  dit(debut.length === OUVERTS.length && debut.every((p) => p.o < 0.5), `${T} au départ les marques ne sont pas encore là (elles sortent du robot)`, debut);
+  dit(fin.length === OUVERTS.length && fin.every((p) => p.o > 0.99 && (p.t === 'none' || /matrix\(1, 0, 0, 1, 0, 0\)/.test(p.t))), `${T} à la fin les marques sont posées`, fin);
+  // Le décalage est celui du style (90 ms entre deux marques) : deux marques seulement, un instantané peut tomber entre les deux.
+  const retards = await pg.$$eval('[data-pps-site]', (l) => l.map((e) => parseFloat(getComputedStyle(e).animationDelay) || 0));
+  const decale = retards.length === OUVERTS.length && retards.every((d, i) => i === 0 || d > retards[i - 1]);
   dit(decale, `${T} elles arrivent l'une après l'autre (décalage mesuré)`);
   await juger(pg, '[data-pps-accueil]', T, tel);
   // Les deux gestes se touchent vraiment : rien (barre d'onglets, en-tête de l'écran) ne les couvre.
@@ -231,27 +235,28 @@ async function partieC(nav, { W, sombre }) {
   dit(g, `${T} Mes comptes : le groupe « D'autres sites » est là (toutes les sources lues)`);
   if (!g) { await capture(pg, `c-${vue}-RATE`); await o.ctx.close(); return; }
   const sites = await pg.$$eval('[data-pps-ajouter-site]', (l) => l.map((e) => e.getAttribute('data-pps-ajouter-site')));
-  dit(sites[0] === 'leboncoin' && !sites.includes('vinted') && sites.includes('ebay') && sites.includes('vestiaire'), `${T} Leboncoin (choisi) d'abord, Vinted (un compte vu) jamais`, sites);
+  dit(sites.join() === OUVERTS.filter((s) => s !== 'vinted').join(), `${T} seulement les sites ouverts sans compte ; Vinted (un compte vu) et les sites fermés jamais`, sites);
   const carte = await pg.evaluate(() => { const e = document.querySelector('[data-pps-ajouter]'); const r = e.getBoundingClientRect(); return { h: Math.round(r.height), pleins: e.querySelectorAll('[data-n-variante="plein"], .n-v4-plein').length }; });
   dit(carte.pleins === 0, `${T} une rangée calme : aucun bouton plein`, carte);
   await pg.locator('[data-pps-ajouter]').scrollIntoViewIfNeeded();
   await capture(pg, `c-${vue}-groupe`);
-  await pg.click('[data-pps-ajouter-site="leboncoin"]');
+  await pg.click('[data-pps-ajouter-site="ebay"]');
   const f = await pg.waitForSelector('[data-pps-feuille]', { timeout: 6000 }).then(() => true).catch(() => false);
-  dit(f, `${T} « Ajouter Leboncoin » ouvre la feuille « comment le brancher »`);
+  dit(f, `${T} « Ajouter eBay » ouvre la feuille « comment le brancher »`);
   if (f) {
     await pg.waitForTimeout(500);
     const pas = await pg.$$eval('[data-pps-pas-cle]', (l) => l.map((e) => e.getAttribute('data-pps-pas-cle')));
-    dit(pas.join() === 'extension,ouvrir', `${T} les deux gestes : l'extension, puis ouvrir le site`, pas);
-    const lien = await pg.getAttribute('[data-pps-feuille-geste]', 'href').catch(() => null);
-    dit(lien === 'https://www.leboncoin.fr/compte/part/mes-annonces', `${T} le lien mène à « Mes annonces » de Leboncoin`, lien);
+    dit(pas.join() === 'relier', `${T} le geste d'eBay : sa connexion officielle, sans extension`, pas);
+    dit((await pg.getAttribute('[data-pps-feuille-geste]', 'data-pps-feuille-geste').catch(() => null)) === 'relier', `${T} le plein relie eBay`);
     await capture(pg, `c-${vue}-feuille`);
   }
   dit(o.journal.erreurs.length === 0, `${T} aucune erreur dans la page`, o.journal.erreurs);
   await o.ctx.close();
 }
 
+let OUVERTS = [];
 (async () => {
+  OUVERTS = ['vinted', 'leboncoin', 'vestiaire', 'ebay'].filter((await import(require('url').pathToFileURL(path.join(__dirname, '..', '..', 'api', '_lib', 'plateformes-ouvertes.js')).href)).estPropose);
   try { const N = await import(require('url').pathToFileURL(path.join(__dirname, '..', '..', 'src', 'nouveautes.js')).href); DEJA = { ids: N.NOUVEAUTES.map((n) => n.id), at: iso(1) }; } catch (_) {}
   const srv = H.serveur(DIST).listen(PORT);
   const nav = await chromium.launch({ executablePath: process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });

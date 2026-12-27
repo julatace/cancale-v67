@@ -67,7 +67,7 @@ const cle = (src, k) => { const m = new RegExp(`"${k.replace(/\./g, '\\.')}": \\
 const PX = require('./bancs/_prix-offres.cjs');
 const resoudre = (v) => (v === 'PRIX_PRO_MOIS' ? (constante(reg, 'PRIX_PRO_MOIS') === 'enVirgule(PRIX_PRO_CENTIMES)' ? PX.PRO.virgule : null) : v);
 const essai = Number(constante(reg, 'ESSAI_JOURS')), prix = resoudre(constante(reg, 'PRIX_MOIS'));
-const sansCarte = constante(reg, 'SANS_CARTE_BANCAIRE') === 'ACCES_OFFERT' ? constante(reg, 'ACCES_OFFERT') === 'true' : constante(reg, 'SANS_CARTE_BANCAIRE') === 'true';
+const sansCarte = constante(reg, 'SANS_CARTE_BANCAIRE') === 'ACCES_OFFERT || ESSAI_SANS_CARTE' ? constante(reg, 'ACCES_OFFERT') === 'true' || constante(reg, 'ESSAI_SANS_CARTE') === 'true' : constante(reg, 'SANS_CARTE_BANCAIRE') === 'true';
 const k = cle(fr, sansCarte ? 'accueil.offre.essaiPrixSansCarte' : 'accueil.offre.essaiPrix');
 const rendu = k ? (essai > 1 ? k.other : k.one).replace('{n}', essai).replace('{prix}', `${prix} €`) : '';
 // (22 déc., 17 h 53) l'essai couvre TOUTES les offres payantes : la phrase ne nomme plus une offre.

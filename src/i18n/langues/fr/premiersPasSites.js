@@ -2,7 +2,7 @@
 export default {
   "pps.accueil.salut": "Salut ! Je suis le robot de VRM.",
   "pps.accueil.salutPrenom": "Salut {prenom} ! Je suis le robot de VRM.",
-  "pps.accueil.sites": "Je gère tes ventes sur ces 4 sites.",
+  "pps.accueil.sites": "Je gère tes ventes sur {sites}.",
   "pps.accueil.sitesListe": "Les sites que gère VRM",
   "pps.accueil.legende": "Un seul endroit pour tes articles, partout.",
   "pps.accueil.choisir": "Choisir mes sites",

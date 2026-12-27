@@ -34,7 +34,7 @@ export default {
   // ── accueil
   "accueil.capture.bureau": "Aujourd’hui de VRM sur ordinateur : 192 € vendus en 7 jours, colis à envoyer et à retirer. Données d’exemple.",
   "accueil.capture.iphone": "Aujourd’hui de VRM sur iPhone : 192 € vendus en 7 jours, les gestes du jour. Données d’exemple.",
-  "accueil.capture.legende": "L’app VRM telle qu’elle est. Données d’exemple.",
+  "accueil.capture.legende": "VRM sur ordinateur et iPhone. Données d’exemple.",
   "accueil.confiance.1": "VRM agit sur le compte ouvert, 50 actions/heure au plus. Jamais ton mot de passe Vinted.",
   "accueil.confiance.2": "Rien ne part sans toi. Éteints tant que tu ne les allumes pas :",
   "accueil.confiance.3": "Messages aux favoris et republication : seulement si tu les lances.",
@@ -246,7 +246,7 @@ export default {
   "accueil.offre.essaiPrixSansCarte": { one: "{n} jour gratuit, sans carte. Puis Pro à {prix}/mois, si tu veux.", other: "{n} jours gratuits, sans carte. Puis Pro à {prix}/mois, si tu veux." },
   "accueil.offre.achatsIllimites": "Comptes d’achat illimités.",
   "accueil.benef.titre": "Ce que VRM fait pour toi.",
-  "accueil.benef.expedier": "Imprimés d’un coup, chacun avec son numéro.",
+  "accueil.benef.expedier": "Imprimés d’un coup, chacun au nom de son article.",
   "accueil.benef.numeros": "Tu sais où il est. Jamais le mauvais.",
   "accueil.benef.compta": "Daté à l’argent reçu, l’URSSAF calculée.",
   "accueil.comment.titre": "Comment ça marche",

@@ -9,6 +9,8 @@ export default {
   "esx.carte.phraseEbay": "Con 9,99 €, eBay conserva sus pantallas básicas.",
   "esx.carte.bouton": "Pasar a {prix}",
   "esx.carte.lien": "Abrir la extensión",
+  "esx.carte.installer": "Instalar la extensión",
+  "esx.carte.avec": "Con {nom}, además",
   "esx.carte.distance": "Controlar la extensión a distancia",
   "esx.carte.emails": "Ver mis correos ordenados",
   "esx.avantage.stock": "Tu stock y tus números, en un solo lugar",

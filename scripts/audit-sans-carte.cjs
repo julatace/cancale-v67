@@ -8,9 +8,10 @@
 //      exigé (`coalesce(…, '0') = '1'`) — sinon un réglage absent rendrait la phrase fausse ;
 //   C3 l'abonnement, quand il est pris, passe par Stripe Checkout (api/compte.js) : la carte y est demandée
 //      (aucun `payment_method_collection: 'if_required'`) ⇒ « sans carte » ne vaut QUE tant que l'accès est offert ;
+//   C5 (27 déc.) depuis le 20 déc. l'essai lui-même est sans carte (route du serveur) : la phrase le suit, prouvée par la route.
 //   C4 la page n'écrit la phrase que sous la condition (`{SANS_CARTE_BANCAIRE && …}`), et la clé existe en 5 langues.
-//  ⚠️ Le jour où Julien passe `abonnement_obligatoire` à '1' : ACCES_OFFERT = false (src/accueil-reglages.js) — la
-//     phrase disparaît d'elle-même. --mutation : chaque règle rougit sur une copie affaiblie (rien n'est écrit).
+//  ⚠️ Le jour où Julien passe `abonnement_obligatoire` à '1' : ACCES_OFFERT = false (src/accueil-reglages.js) ; la phrase
+//     reste vraie par l'essai sans carte. --mutation : chaque règle rougit sur une copie affaiblie (rien n'est écrit).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -35,12 +36,14 @@ function juger(x, bavard = true) {
   const dit = (bon, quoi, detail) => { if (!bon) ko++; if (bavard) console.log(`  ${bon ? '✅' : '❌'} ${quoi}${!bon && detail ? ' — ' + detail : ''}`); };
   const sc = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
   const reg = sc(x.reglages);
-  dit(/export const SANS_CARTE_BANCAIRE\s*=\s*ACCES_OFFERT\s*;/.test(reg), 'C1 SANS_CARTE_BANCAIRE est dérivée d’ACCES_OFFERT (une seule source)', (/export const SANS_CARTE_BANCAIRE\s*=\s*([^;]+);/.exec(reg) || [])[1]);
+  dit(/export const SANS_CARTE_BANCAIRE\s*=\s*ACCES_OFFERT\s*\|\|\s*ESSAI_SANS_CARTE\s*;/.test(reg), 'C1 SANS_CARTE_BANCAIRE est dérivée d’ACCES_OFFERT ou de l’essai sans carte (aucune valeur posée à part)', (/export const SANS_CARTE_BANCAIRE\s*=\s*([^;]+);/.exec(reg) || [])[1]);
   const m = sc(x.migration.replace(/--.*$/gm, ''));
   const regles = [...m.matchAll(/coalesce\(\(select r\.valeur from public\.vrm_reglages r where r\.cle = 'abonnement_obligatoire'\),\s*'(\d)'\)\s*=\s*'1'/g)].map((y) => y[1]);
   dit(regles.length > 0 && regles.every((v) => v === '0'), `C2 la base (${x.nomMigration}) : sans réglage, l’abonnement n’est pas exigé`, regles.join(',') || 'règle introuvable');
   const c = sc(x.compte);
   dit(/stripeApi\(\s*'POST',\s*'checkout\/sessions'/.test(c) && !/payment_method_collection\s*:\s*'if_required'/.test(c), 'C3 l’abonnement passe par Stripe Checkout, carte demandée : « sans carte » ne vaut que tant que l’accès est offert');
+  // C5 (27 déc.) ESSAI_SANS_CARTE ne vaut que si le SERVEUR donne l'essai sans Stripe : sa route existe, la session de paiement n'en ouvre aucun.
+  if (/export const ESSAI_SANS_CARTE\s*=\s*true\s*;/.test(reg)) dit(/mode === 'essai-sans-carte'\)\s*return[^\n]*routeEssaiSansCarte\(/.test(c) && /const avecEssai = false;/.test(c), 'C5 l’essai est vraiment sans carte : la route du serveur, aucun essai chez Stripe');
   const p = sc(x.page);
   dit(/\{SANS_CARTE_BANCAIRE && <li data-sans-carte-haut=""><Coche \/>\{tr\('accueil\.risque\.carte'\)\}/.test(p), 'C4 la page n’écrit « Sans carte bancaire » que sous SANS_CARTE_BANCAIRE');
   dit(x.dicos.every((d) => /"accueil\.risque\.carte": "[^"]+"/.test(d)), 'C4 la phrase existe dans les cinq langues');
@@ -48,9 +51,10 @@ function juger(x, bavard = true) {
 }
 
 const MUTATIONS = {
-  'valeur posée à part': (x) => { x.reglages = x.reglages.replace(/export const SANS_CARTE_BANCAIRE\s*=\s*ACCES_OFFERT;/, 'export const SANS_CARTE_BANCAIRE = true;'); },
+  'valeur posée à part': (x) => { x.reglages = x.reglages.replace(/export const SANS_CARTE_BANCAIRE\s*=[^;]+;/, 'export const SANS_CARTE_BANCAIRE = true;'); },
   'la base exige par défaut': (x) => { x.migration = x.migration.replaceAll("'abonnement_obligatoire'), '0') = '1'", "'abonnement_obligatoire'), '1') = '1'"); },
   'Stripe sans carte': (x) => { x.compte = x.compte.replace("stripeApi('POST', 'checkout/sessions'", "stripeApi('POST', 'checkout/sessions', { payment_method_collection: 'if_required' }"); },
+  'essai repassé par Stripe': (x) => { x.compte = x.compte.replace('const avecEssai = false;', 'const avecEssai = true;'); },
   'phrase sans condition': (x) => { x.page = x.page.replace('{SANS_CARTE_BANCAIRE && <li data-sans-carte-haut=""', '{true && <li data-sans-carte-haut=""'); },
 };
 

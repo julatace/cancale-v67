@@ -97,14 +97,18 @@ export const MESURE_POSTHOG_CLE = null;     // ex. 'phc_…' (la clé PUBLIQUE d
 // (21 déc., landing-seo — conseil #73 « date de mise à jour visible ») LA DATE DU CONTENU DE CETTE PAGE ET DE /tarifs :
 // à changer QUAND leur texte, leurs offres ou leurs prix changent (pas à chaque mise en ligne). Elle est dite en bas de page,
 // dans les données structurées (`dateModified`) et dans le plan du site (sitemap.xml `lastmod`). AAAA-MM-JJ.
-export const ACCUEIL_MIS_A_JOUR = '2026-12-21';
+export const ACCUEIL_MIS_A_JOUR = '2026-12-27';
 
 // (1er déc., passe conversion) « Sans carte bancaire », sous le bouton du haut. VRAI tant que l'abonnement n'est pas
 // exigé (`vrm_reglages.abonnement_obligatoire` = '0', MESURÉ le 1er déc.) : l'inscription ne passe alors par aucun
 // paiement. Le jour où l'abonnement est exigé, l'essai passe par Stripe, qui demande une carte : la phrase disparaît
 // avec ACCES_OFFERT. Une seule source (dérivée, elle ne peut pas diverger) ; scripts/audit-sans-carte.cjs relie la
 // phrase à la règle de la base (vrm_acces) et au paiement Stripe.
-export const SANS_CARTE_BANCAIRE = ACCES_OFFERT;
+// (27 déc.) L'essai ne passe PLUS par Stripe depuis le 20 déc. (route `essai-sans-carte`, CGV « Essai gratuit de 3 jours, sans carte
+// bancaire ») : la phrase reste vraie le jour où l'abonnement est exigé. Sans ce réglage, ouvrir les paiements aurait fait dire à
+// l'accueil « 3 jours gratuits, puis 19,99 €/mois » (un prélèvement automatique qui n'existe pas) sous des cartes « sans carte ».
+export const ESSAI_SANS_CARTE = true;
+export const SANS_CARTE_BANCAIRE = ACCES_OFFERT || ESSAI_SANS_CARTE;
 
 // ── (1er déc., Julien : « les vidéos, c'est nul, on les fera plus tard » ; « les motion design, c'est nul ») ──────────
 // Trois interrupteurs ÉTEINTS. Le code reste (rien n'est supprimé) ; éteint, rien n'est rendu ni téléchargé.

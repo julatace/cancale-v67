@@ -152,6 +152,7 @@ export default {
   "pc.vide.ventes": "Tes ventes arriveront ici.",
   "pc.vide.annonces": "Tes annonces arriveront ici.",
   "pc.vide.messages": "Tes messages arriveront ici.",
+  "pc.vide.favoris": "Tes favoris arriveront ici.",
   "pc.vide.tout": "Tout arrivera ici, tout seul.",
   // (24 déc., accueil-installation) VRM sur l’écran d’accueil — src/parcoursNouveau/ecranAccueil.js
   "dm.court.ecran": "Écran d’accueil",

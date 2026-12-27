@@ -50,11 +50,11 @@ const RACINE_API = process.env.BANC_API_RACINE || RAC;   // le code serveur jug�
 
 let ko = 0; const defauts = [];
 const dit = (bon, quoi, det) => { if (!bon) { ko++; defauts.push(quoi + (det ? ' — ' + det : '')); } console.log(`${bon ? 'OK  ' : 'KO  '}${quoi}${!bon && det ? ' — ' + String(det).slice(0, 300) : ''}`); };
-// (20 déc., premiers-pas-sites) Un compte NEUF voit d'abord, une fois, la bienvenue du robot (les 4 sites) : elle DOIT
+// (20 déc., premiers-pas-sites) Un compte NEUF voit d'abord, une fois, la bienvenue du robot (les sites ouverts) : elle DOIT
 // être là, puis « Passer » mène au sommaire de « Bien démarrer » (banc premiers-pas-sites pour la bienvenue elle-même).
 const passerBienvenueRobot = async (pg, dit, etq) => {
   const vue = await pg.waitForSelector('[data-pps-accueil]', { timeout: 40000 }).then(() => true).catch(() => false);
-  dit(vue, `${etq} un compte neuf : la bienvenue du robot (les 4 sites) s'ouvre d'abord`);
+  dit(vue, `${etq} un compte neuf : la bienvenue du robot (les sites ouverts) s'ouvre d'abord`);
   if (vue) await pg.click('[data-pps-passer]');
   return vue;
 };
@@ -295,7 +295,7 @@ async function partieParcours(nav, W, theme) {
     const txt = await pg.locator('[data-parcours-nouveau]').innerText();
     dit(!/undefined|NaN|null|\bpn\.[a-z]/.test(txt), `${etq} ${e} : aucun « undefined », aucune clé de traduction`, txt.slice(0, 120));
     await pg.screenshot({ path: path.join(SHOTS, `p-${W}-${theme}-${String(k + 2).padStart(2, '0')}-${e}.png`) });
-    if (e === 'plateformes') { await pg.click('[data-pn-site="leboncoin"]'); }
+    if (e === 'plateformes') { await pg.click('[data-pn-site="ebay"]'); }
     if (e === 'numeros') { await pg.click('[data-pn-numeros="cartons"]'); }
     if (e === 'extension' && k === 2 && W === LARGEURS[0] && theme === THEMES[0]) {
       // Un rechargement reprend à la même étape (la position est rangée dans SA base).
@@ -312,7 +312,7 @@ async function partieParcours(nav, W, theme) {
   await pg.waitForTimeout(700);
   const main = (base.lignes.find((l) => l.id === 'main') || {}).data || {};
   const pf = main.vrm_plateformes_affichees;
-  dit(pf && Array.isArray(pf.sites) && pf.sites.join() === 'vinted,leboncoin', `${etq} « Où vends-tu ? » écrit dans SA base (vinted, leboncoin)`, JSON.stringify(pf));
+  dit(pf && Array.isArray(pf.sites) && pf.sites.join() === 'vinted,ebay', `${etq} « Où vends-tu ? » écrit dans SA base (vinted, ebay)`, JSON.stringify(pf));
   const ne = main.vrm_numero_ecrit;
   dit(ne && ne.actif === true && ne.par === 'cartons' && typeof ne.choisi === 'string', `${etq} « J'ai déjà mes N° sur mes cartons » écrit (la forme de cartonsNumeros)`, JSON.stringify(ne));
   await pg.click('[data-pn-plein]');
