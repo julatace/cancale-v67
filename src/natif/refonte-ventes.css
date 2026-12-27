@@ -313,7 +313,7 @@
   .vrm-fs-cadre:has(> .vrm-fs:not(.vrm-fs-droite, .vrm-qdn-feuille, .vrm-cn-panneau)) { display: flex !important; align-items: center !important; justify-content: center !important; }
   .vrm-fs-cadre > .vrm-fs:not(.vrm-fs-droite, .vrm-qdn-feuille, .vrm-cn-panneau) { max-height: calc(100dvh - 60px) !important; margin: auto !important; width: 560px !important; max-width: calc(100vw - 48px) !important; }
   .vrm-fs-cadre > .vrm-fs:not(.vrm-fs-droite, .vrm-qdn-feuille) > .vrm-fs-poignee-zone { display: none !important; }
-  .vrm-fs-cadre > .vrm-fs:not(.vrm-fs-droite, .vrm-qdn-feuille) > .vrm-fs-tete { margin: 0 0 14px !important; padding: 0 12px 0 20px !important; min-height: 58px !important; align-items: center !important; border-bottom: 1px solid var(--ro-filet) !important; background: transparent !important; }
+  .vrm-fs-cadre > .vrm-fs:not(.vrm-fs-droite, .vrm-qdn-feuille) > .vrm-fs-tete { margin: 0 0 14px !important; padding: 0 20px !important; min-height: 58px !important; align-items: center !important; border-bottom: 1px solid var(--ro-filet) !important; background: transparent !important; }
   .vrm-fs-cadre > .vrm-fs:not(.vrm-fs-droite, .vrm-qdn-feuille) > .vrm-fs-corps { padding-inline: 20px !important; }
   .vrm-fs .vrm-impr-phrase { font: 400 13px/19px var(--n-police) !important; color: var(--ro-t2) !important; }
   .vrm-fs .vrm-impr-papier-nom { font: 500 13.5px/19px var(--n-police) !important; }

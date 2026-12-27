@@ -95,7 +95,7 @@
   .vrm-main .n-vt-segment .n-segmente-choix { background: transparent !important; box-shadow: none !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; padding: 0 !important; margin: 0 0 -1px !important; color: var(--ro-t2) !important; font: 500 13.5px/20px var(--n-police) !important; }
   .vrm-main .n-vt-segment .n-segmente-choix::before, .vrm-main .n-vt-segment .n-segmente-choix::after { display: none !important; }
   .vrm-main .n-vt-segment .n-segmente-choix:is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [data-n-choisi]) { color: var(--ro-t) !important; border-bottom-color: var(--vrm-vif, var(--ro-t)) !important; }
-  .vrm-main .n-ad-puce-n.n-fsc-n-site { color: var(--ro-t) !important; }   /* (27 déc.) 12 px : lisible à 4,5:1 */
+  .vrm-main.vrm-main.vrm-main .n-ad-puce-n.n-fsc-n-site { color: var(--ro-t) !important; }   /* (27 déc.) 12 px : lisible à 4,5:1 */
   .vrm-main .n-vt-segment .n-segmente-n { color: var(--ro-t) !important; background: transparent !important; font: 400 12px/18px var(--n-police) !important; padding: 0 !important; }
   .vrm-main .vrm-argent-nav, .vrm-main .vrm-argent-nav :is(.vrm-seg-cadre, .vrm-seg) { background: transparent !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; }
   .vrm-main .vrm-argent-nav .vrm-seg { display: flex !important; gap: 22px !important; width: 100% !important; }
