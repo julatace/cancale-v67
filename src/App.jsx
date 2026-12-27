@@ -17555,6 +17555,9 @@ const ICON_PATHS = {
   livre: <><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></>,
   entrer: <><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></>,
   users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>,
+  // (27 déc.) une icône par rangée de Paramètres : l'entraide (trois têtes) et « Réglages <site> » (une fenêtre et son curseur).
+  communaute: <><circle cx="12" cy="8" r="3"/><path d="M6.5 19a5.5 5.5 0 0 1 11 0M5.2 11.6a2.2 2.2 0 1 1 1.1-4M18.8 11.6a2.2 2.2 0 1 0-1.1-4M2.5 17.4a4 4 0 0 1 2.2-3.3M21.5 17.4a4 4 0 0 0-2.2-3.3"/></>,
+  reglagesSite: <><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9h17M7 14.5h4.2M15.4 14.5H17"/><circle cx="13.3" cy="14.5" r="2.1"/></>,
   device: <><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></>,
   apercuNotif: <><rect width="14" height="20" x="5" y="2" rx="2"/><rect width="10" height="4" x="7" y="6" rx="1.5"/><path d="M9 13h6"/><path d="M12 18h.01"/></>,   // (21 déc.) Réglages → « Tes notifications » : un écran verrouillé et sa bulle
   telOrdi: <><rect width="10" height="14" x="3" y="8" rx="2"/><path d="M5 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-2.4"/><path d="M8 18h.01"/></>,   // (15 déc.) Aide → « Téléphone ou ordinateur ? »

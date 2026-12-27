@@ -46,7 +46,7 @@ export default {
   "co.rassure.paiement": "Secure payment by Stripe",
   "co.detail": "Compare the plans in detail",
   "co.euros": "Prices in euros",
-  "co.tout": "See everything",
+  "co.tout": "View all",
   "co.moins": "See less",
   "co.choisie": "Selected",
   "co.prevue": "Change planned",
