@@ -258,7 +258,7 @@ export const CHAMPS_ANNONCE = Object.freeze(['titre', 'description', 'categorie'
 // `props` : { champ: { valeur, sur, par } } (ce que l'IA et les règles ont lu) ; `saisi` : SES champs (jamais réécrits) ;
 // `ctx` : le catalogue capté. Rend { champ: { valeur, sur, par } } : seulement des valeurs DU catalogue, seulement des champs
 // qu'il n'a pas tapés, le titre et la description bâtis sur la fiche FINALE (sa saisie d'abord).
-export function proposerAnnonce({ props = {}, saisi = {}, ctx = null, descriptionIA = null, gagnants = [], motsIA = null, defautsVus = null } = {}) {
+export function proposerAnnonce({ props = {}, saisi = {}, ctx = null, descriptionIA = null, gagnants = [], motsIA = null, defautsVus = null, etatIA = null } = {}) {
   const S = saisi || {}; const out = {};
   const tape = (k) => !!s(S[k]);
   for (const [k, p] of Object.entries(props || {})) {
@@ -279,7 +279,7 @@ export function proposerAnnonce({ props = {}, saisi = {}, ctx = null, descriptio
   // « Neuf avec étiquette » proposé ; SON choix jamais réécrit.
   if (!tape('etat')) {
     const vus = Array.isArray(defautsVus) ? defautsVus : props && Array.isArray(props.defautsVus) ? props.defautsVus : [];
-    const e = etatTolerant({ propose: out.etat ? out.etat.valeur : '', defautsVus: vus, defauts: s(S.defauts) || (out.defauts ? out.defauts.valeur : '') });
+    const e = etatTolerant({ propose: out.etat ? out.etat.valeur : '', defautsVus: vus, defauts: s(S.defauts) || (out.defauts ? out.defauts.valeur : ''), etatIA });   // (27 déc.) `etatIA` : SON choix d'avant l'analyse (src/publier/etatChoisi.js)
     const v = dansCatalogue('etat', e.valeur, ctx) || e.valeur;
     out.etat = { valeur: v, sur: e.sur, par: e.par, raison: e.raison };
   }

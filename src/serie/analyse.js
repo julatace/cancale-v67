@@ -23,7 +23,8 @@ async function couleurDe(src) {
 }
 
 // `couverture` : la data URL de la 1re photo (l'ORIGINALE : l'IA lit la vraie photo) ; `fiches` : SES fiches ; `feuilles` : l'arbre lu.
-export async function analyserArticle({ couverture, photos = null, mode, fiches = [], feuilles = null, surChamp = null, surEtape = null, M = null, article = '' }) {
+export async function analyserArticle({ couverture, photos = null, mode, fiches = [], feuilles = null, surChamp = null, surEtape = null, M = null, article = '', etatIA = null }) {
+  const etatMode = (etatIA && etatIA.mode) || 'normal';   // (27 déc.) SON choix sur l'état (src/publier/etatChoisi.js)
   let ia = null, dit = '', tout = null;
   const exemples = fiches.map((f) => f && f.description).filter((x) => typeof x === 'string' && x.trim().length > 20).slice(-3);
   let descEnLigne = null;
@@ -32,25 +33,26 @@ export async function analyserArticle({ couverture, photos = null, mode, fiches 
     // (22 déc., coût) L'IA EN LIGNE : UNE requête par article (src/publier/annonceEnLigne.js) ; les règles vérifient ensuite.
     try { const AE = await import('../publier/annonceEnLigne.js'); const MI = await import('../publier/moteurIA.js');
       const blobs = []; for (const src of (Array.isArray(photos) && photos.length ? photos : [couverture])) { try { blobs.push(await (await fetch(src)).blob()); } catch (_) {} }
-      const r = await AE.annonceEnLigneIci({ images: blobs, numero: article || null, feuilles, marquesSiennes: fiches.map((f) => f && f.marque).filter(Boolean), entetes: MI.entetesSession });
+      const r = await AE.annonceEnLigneIci({ images: blobs, numero: article || null, feuilles, marquesSiennes: fiches.map((f) => f && f.marque).filter(Boolean), entetes: MI.entetesSession, etatMode });
       if (r) { ia = r.ia; descEnLigne = r.descriptionIA; } else dit = 'pas-lu';
     } catch (_) { dit = 'pas-lu'; }
   } else if (mode === 'ia' && couverture) {
     try { const m = await import('../atelier/iaFiche.js'); const blob = await (await fetch(couverture)).blob();
       const mo = mo0 || await moteurAnalyse(article || null);
-      const r = mo.api ? await m.remplirFiche({ images: [blob], exemples, api: mo.api, imageIci: mo.image }) : { ok: false }; if (r && r.ok && r.image) ia = r.fiche; else dit = 'pas-lu';
+      const r = mo.api ? await m.remplirFiche({ images: [blob], exemples, api: mo.api, imageIci: mo.image, etatMode }) : { ok: false }; if (r && r.ok && r.image) ia = r.fiche; else dit = 'pas-lu';
       // (22 déc.) L'IA de Chrome CHOISIT dans les listes de Vinted (catégorie jusqu'à la feuille, marque, attributs) — 30 s au plus
       // par article : la série n'attend jamais un article (src/publier/iaPublier.js).
       if (ia) { try { const L = await import('../publier/iaPublierLecture.js'); tout = await L.iaToutRemplirIci({ images: [blob], image: mo.image, api: mo.api, fiche: ia, delaiMs: 30000, surEtape: surEtape || null }); } catch (_) { tout = null; } }
     } catch (_) { dit = 'pas-lu'; }
   }
   const couleur = couverture ? await couleurDe(couverture) : null;
+  const etatLu = ia && ia.etat ? String(ia.etat.valeur || '') : '';   // ce que l'IA a LU : gardé, pour suivre SON choix s'il change d'avis
   let props = propositions({ ia, couleur, hab: habitudes(fiches), feuilles });
   let choixVinted = null;
   if (tout) { const { fusionnerIA } = await import('../publier/iaPublier.js'); const f = fusionnerIA(props, tout, {}, titreRegle); props = f.props; if (Object.keys(f.choixVinted).length) choixVinted = f.choixVinted; }
   // (22 déc., annonce-complete) L'ANNONCE COMPLÈTE : chaque valeur DANS le catalogue de Vinted (sinon retirée), le titre au format
   // Vinted, la description courte et fidèle (l'IA du navigateur la réécrit seulement si le contrôle n'y trouve rien d'inventé).
-  try { const L = await import('../publier/annonceLecture.js'); const ann = await L.annonceComplete({ M, props, saisi: {}, feuilles, ia: !!ia, article, moteur: mo0, descriptionDonnee: descEnLigne });
+  try { const L = await import('../publier/annonceLecture.js'); const ann = await L.annonceComplete({ M, props, saisi: {}, feuilles, ia: !!ia, article, moteur: mo0, descriptionDonnee: descEnLigne, etatIA, defautsVus: ia && Array.isArray(ia.defautsVus) ? ia.defautsVus : null });
     const garde = {}; for (const k of Object.keys(props)) if (!['marque', 'etat', 'couleur', 'couleur2', 'matiere', 'categorie', 'taille', 'titre', 'description', 'defauts', 'details', 'motsCles', 'marqueAConfirmer'].includes(k)) garde[k] = props[k];
     props = { ...garde, ...ann }; } catch (_) {}
   // (22 déc.) LA DOUBLE LECTURE (src/publier/autonomie.js) : l'IA d'un côté, les règles de l'autre (texte de l'étiquette lu SUR
@@ -64,7 +66,7 @@ export async function analyserArticle({ couverture, photos = null, mode, fiches 
     const val = (x) => (x && typeof x === 'object' ? String(x.valeur || '') : String(x || ''));
     const iaDe = (k) => (k === 'categorie' && tout && tout.categorie && Array.isArray(tout.categorie.noms) ? tout.categorie.noms.join(' > ') : k === 'marque' && tout && tout.marque ? val(tout.marque) : ia ? val(ia[k]) : '');
     defautsVus = ia && Array.isArray(ia.defautsVus) ? ia.defautsVus : [];
-    plan = AU.planAnnonce({ lectures: { categorie: { ia: iaDe('categorie'), regles: [val(pr.categorie), ...rr.categorie].filter(Boolean).slice(0, 1) }, marque: { ia: iaDe('marque'), regles: rr.marque }, taille: { ia: iaDe('taille'), regles: rr.taille } }, defauts: defautsVus });
+    plan = AU.planAnnonce({ lectures: { categorie: { ia: iaDe('categorie'), regles: [val(pr.categorie), ...rr.categorie].filter(Boolean).slice(0, 1) }, marque: { ia: iaDe('marque'), regles: rr.marque }, taille: { ia: iaDe('taille'), regles: rr.taille } }, defauts: etatMode === 'toujours' ? [] : defautsVus });   // « Toujours » : un repère, jamais une question
   } catch (_) { plan = null; }
   const champs = {}, marques = {};
   for (const k of ORDRE_ANALYSE) {
@@ -84,5 +86,5 @@ export async function analyserArticle({ couverture, photos = null, mode, fiches 
   if (props.details) champs.details = props.details.valeur;
   const marqueAConfirmer = props.marqueAConfirmer ? props.marqueAConfirmer.valeur : '';
   if (choixVinted) champs.choixVinted = choixVinted;
-  return { mode: ia ? 'ia' : 'regles', champs, marques, dit, descPar: props.description ? props.description.par : '', marqueAConfirmer, plan, defautsVus, prix };
+  return { mode: ia ? 'ia' : 'regles', champs, marques, dit, descPar: props.description ? props.description.par : '', marqueAConfirmer, plan, defautsVus, etatLu, prix };
 }

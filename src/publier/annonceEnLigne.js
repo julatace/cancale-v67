@@ -24,9 +24,9 @@ export function ficheDeAnnonce(a) {
     matiere: v(a.matiere), modele: { valeur: '', sur: false }, description: v(a.description), defauts: { valeur: '', sur: false }, defautsVus: Array.isArray(a.defautsVus) ? a.defautsVus : [] };
 }
 
-export async function annonceEnLigneIci({ images = [], texte = '', numero = null, brouillon = null, feuilles = null, marquesSiennes = [], fetcher, entetes } = {}) {
+export async function annonceEnLigneIci({ images = [], texte = '', numero = null, brouillon = null, feuilles = null, marquesSiennes = [], fetcher, entetes, etatMode = 'normal' } = {}) {
   const catalogue = catalogueEnLigne({ feuilles, marquesSiennes });
-  const r = await genererAnnonce({ article: identiteArticle({ numero, brouillon }), images, texte, catalogue, fetcher, entetes });
+  const r = await genererAnnonce({ article: identiteArticle({ numero, brouillon }), images, texte, catalogue, fetcher, entetes, etatMode });
   if (!r || !r.ok) return null;
   const a = r.annonce;
   // `manquants` : les champs obligatoires restés vides ; `completer({ dejaLa })` : LA 2e requête, sur SON toucher seulement.

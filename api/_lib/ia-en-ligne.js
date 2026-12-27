@@ -225,6 +225,15 @@ export const SCHEMA_PRIX = Object.freeze({
   },
   required: ['prix', 'min', 'max', 'confiance', 'raison'],
 });
+// (27 déc., Julien : « il veut choisir AVANT si l'IA doit être critique sur l'état ») SON choix, une VALEUR FERMÉE : le navigateur
+// n'envoie qu'un mot de cette liste, la phrase est écrite ICI. Hors d'`IA_CONSIGNES` exprès (comme les favoris) : la consigne
+// d'annonce du banc ne bouge pas, « normal » part à l'octet près comme avant. Posée AVANT la fin commune (les données restent des faits).
+export const CONSIGNES_ETAT = Object.freeze({
+  normal: '',
+  critique: ' Le vendeur veut un avis STRICT sur l’état : ajoute à defautsVus chaque défaut léger VISIBLE (usure, rayure, trace, bouloches), seulement s’il se voit vraiment ; l’état en tient compte.',
+  toujours: ' Le vendeur a déjà choisi l’état : etat = "", et la description n’en parle pas.',
+});
+const avecEtat = (systeme, mode) => (CONSIGNES_ETAT[mode] ? systeme.slice(0, -FIN_CONSIGNE.length) + CONSIGNES_ETAT[mode] + FIN_CONSIGNE : systeme);
 export function lireDemande(corps) {
   const c = corps && typeof corps === 'object' ? corps : {};
   const sorte = String(c.sorte || '');
@@ -235,7 +244,9 @@ export function lireDemande(corps) {
   if (!RE_GEN.test(generation)) return { erreur: 'identite' };
   // La consigne est celle du SERVEUR : une consigne venue du navigateur est refusée, jamais ajoutée.
   if (c.systeme != null && c.systeme !== '') return { erreur: 'systeme' };
-  const systeme = consigneDe(sorte);
+  const etatMode = c.etatMode == null ? 'normal' : c.etatMode;
+  if (typeof etatMode !== 'string' || !Object.prototype.hasOwnProperty.call(CONSIGNES_ETAT, etatMode) || (etatMode !== 'normal' && sorte !== 'annonce')) return { erreur: 'etat' };
+  const systeme = avecEtat(consigneDe(sorte), etatMode);
   const brut = typeof c.texte === 'string' ? c.texte : '';
   if (!brut.trim() || brut.length > IA_BORNES.texte) return { erreur: 'taille' };
   // (24 déc.) Le prix : une demande COMPACTE seulement (peu de jetons) — texte borné, ni contexte, ni mémoire, ni photo.
@@ -264,7 +275,7 @@ export function lireDemande(corps) {
   for (const b of brutes) { const i = imageAcceptee(b); if (!i) return { erreur: 'image' }; images.push(i); }
   if ((sorte === 'favori' || sorte === 'favori_lot') && brutes.length) return { erreur: 'images' };
   const sortieMax = sorte === 'favori' ? IA_BORNES.sortieFavori : sorte === 'favori_lot' ? IA_BORNES.sortieFavoriLot : sorte === 'prix' ? IA_BORNES.sortiePrix : compte === 'annonce' ? IA_BORNES.sortieAnnonce : IA_BORNES.sortieReponse;
-  return { sorte: compte, consigne: sorte, article, generation, systeme, texte, schema, images, caracteres, sortieMax };
+  return { sorte: compte, consigne: sorte, etatMode, article, generation, systeme, texte, schema, images, caracteres, sortieMax };
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -339,7 +350,7 @@ export function creerCacheIa({ max = 300, ttlMs = 30 * 60000 } = {}) {
 export const CACHE_IA = creerCacheIa();
 const empreinte = (x) => createHash('sha256').update(x).digest('hex');
 export function cleCacheIa({ owner, modele, d }) {
-  return empreinte(JSON.stringify([String(owner), d.consigne, d.article, modele, EMPREINTE_CONSIGNES, d.sortieMax, d.texte, d.schema || null,
+  return empreinte(JSON.stringify([String(owner), d.consigne + (d.etatMode && d.etatMode !== 'normal' ? ':' + d.etatMode : ''), d.article, modele, EMPREINTE_CONSIGNES, d.sortieMax, d.texte, d.schema || null,
     d.images.map((i) => i.mime + ':' + empreinte(i.data))]));
 }
 

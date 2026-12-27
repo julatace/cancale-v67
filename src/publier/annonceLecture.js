@@ -50,14 +50,14 @@ export function ventesPourExemples(load, cle = (x) => String(x == null ? '' : x)
 }
 
 // Les propositions champ par champ, IA du navigateur comprise (`ia` : on peut lui demander la description). `saisi` : SES champs.
-export async function annonceComplete({ M = null, props = {}, saisi = {}, feuilles = null, ia = false, images = [], article = '', moteur = null, langue = null, descriptionDonnee = null, defautsVus = null } = {}) {
+export async function annonceComplete({ M = null, props = {}, saisi = {}, feuilles = null, ia = false, images = [], article = '', moteur = null, langue = null, descriptionDonnee = null, defautsVus = null, etatIA = null } = {}) {
   // (22 déc.) La langue de l'annonce : celle du vendeur par défaut, celle du site du compte si SON réglage est allumé.
   let lg = langue; if (!lg) { try { const LA = await import('./langueAnnonce.js'); const I = await import('../i18n/index.js'); lg = LA.langueAnnonce({ vendeur: I.langueCourante(), reglage: !!(M && M.load && M.load(LA.CLE_LANGUE_SITE, false) === true), domaine: (M && M.load && M.load('vrm_vinted_domaine', '')) || '' }); } catch (_) { lg = 'fr'; } }
   const catalogId = (saisi && saisi.catalogId) || (props.categorie && props.categorie.catalogId) || '';
   let ctx = null; try { ctx = await contexteAnnonce(M, { catalogId, feuilles }); } catch (_) { ctx = null; }
   let gagnants = [];
   try { if (M && typeof M.load === 'function') { const cleN = M.cleNum || ((x) => String(x == null ? '' : x).trim().toUpperCase()); const cat = (saisi && saisi.categorie) || (props.categorie && props.categorie.valeur) || ''; gagnants = motsQuiMarchent(ventesPourMots(M.load, cleN), cat); } } catch (_) { gagnants = []; }
-  const premier = proposerAnnonce({ props, saisi, ctx, gagnants, defautsVus });
+  const premier = proposerAnnonce({ props, saisi, ctx, gagnants, defautsVus, etatIA });
   const fiche = () => { const o = {}; for (const k of CHAMPS_ANNONCE) o[k] = String((saisi && saisi[k]) || '').trim() || (premier[k] ? premier[k].valeur : ''); o.details = premier.details ? premier.details.valeur : ''; return o; };
   // (22 déc., coût) L'IA en ligne a déjà rendu la description dans SA requête unique : aucune 2e requête, le même contrôle.
   let descIA = descriptionDonnee && !String((saisi && saisi.description) || '').trim() ? descriptionDonnee : null;
@@ -67,7 +67,7 @@ export async function annonceComplete({ M = null, props = {}, saisi = {}, feuill
     let exemples = []; try { if (M && typeof M.load === 'function') exemples = choisirExemplesVendus(ventesPourExemples(M.load, M.cleNum || undefined), { categorie: fiche().categorie, couleurs: COULEURS_VINTED, matieres: MATIERES_VINTED }); } catch (_) { exemples = []; }
     if (api) { try { descIA = await ecrireDescriptionIA({ api, v: fiche(), ctx, langue: lg, exemples }); } catch (_) { descIA = null; } }
   }
-  return descIA ? proposerAnnonce({ props, saisi, ctx, gagnants, descriptionIA: descIA, motsIA: descIA.motsCles || null, defautsVus }) : premier;
+  return descIA ? proposerAnnonce({ props, saisi, ctx, gagnants, descriptionIA: descIA, motsIA: descIA.motsCles || null, defautsVus, etatIA }) : premier;
 }
 
 // Les N° portés par une VENTE prouvée (identité : la vente qui porte le N°), pour la fourchette « vu sur VRM ».

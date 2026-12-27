@@ -10,6 +10,7 @@ import { Groupe } from '../natif/Groupe.jsx';
 import { Rangee } from '../natif/Rangee.jsx';
 import { Pourquoi } from '../natif/Actions.jsx';
 import { estPropose } from '../plateformesOuvertesApp.js';
+import { ReglageEtatIA } from './ChoixEtatIA.jsx';   // (27 déc.) l'état de l'article : c'est lui qui décide
 import { lireReglagesPublier, changerReglagePublier } from './reglagesPublier.js';
 import { prDescriptionType } from './pretRobot.js';
 import { publierSeulDansOffre } from './publierSeul.js';
@@ -40,6 +41,10 @@ export default function ReglagesPublier({ valeur, onChange, comptes: tousComptes
         <Rangee titre={tr('pubr.brouillon')} sousTitre={tr('pubr.brouillonSous')}
           interrupteur={{ actif: R.brouillon, onChange: (v) => poser('brouillon', !!v), libelle: tr('pubr.brouillon'), attrs: { 'data-pubr-brouillon': R.brouillon ? '1' : '0' } }}/>
         <Pourquoi>{tr('pubr.brouillonPq')}</Pourquoi>
+      </Groupe>
+      <Groupe titre={tr('etatia.titre')} attrs={{ 'data-pubr-etat-groupe': '' }}>
+        <ReglageEtatIA/>
+        <Pourquoi>{tr('etatia.pq')}</Pourquoi>
       </Groupe>
       {/* (22 déc. soir, décision de Julien) « Publier tout seul » PAR COMPTE, éteint par défaut, à partir de 20 € (porte de plan). */}
       <Groupe titre={tr('pubr.g.seul')} attrs={{ 'data-pubr-seul-groupe': '', 'data-pubr-seul-offre': offreSeul.ok ? 'ok' : offreSeul.raison }}>

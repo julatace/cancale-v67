@@ -16,6 +16,11 @@
 
 export const SEUIL_DEFAUT = 0.8;
 export const TYPES_NETS = Object.freeze(['tache', 'trou', 'dechirure', 'semelle-usee', 'decoloration', 'accroc']);
+// (27 déc.) Le mode « Critique », qu'IL choisit (src/publier/etatChoisi.js) : les défauts LÉGERS aussi, dès une vraie visibilité ;
+// toujours PROPOSÉS, jamais écrits sans SON toucher.
+export const SEUIL_CRITIQUE = 0.5;
+export const TYPES_CRITIQUES = Object.freeze([...TYPES_NETS, 'usure', 'rayure', 'trace', 'bouloches']);
+export const typesDefaut = (mode) => (mode === 'critique' ? TYPES_CRITIQUES : TYPES_NETS);
 const norm = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
 const court = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
 
@@ -61,11 +66,12 @@ export function filtrerDefauts(texte, gardes = []) {
 
 // Ce qu'une IA a VU (sortie brute) ⇒ les défauts PROPOSÉS : un type net, une photo précise, une confiance ≥ le seuil.
 // `lus` : [{ type, phrase, confiance, photo, zone? }] ; `nPhotos` : le nombre de photos. Rend [{ id, type, phrase, photo, zone, statut }].
-export function defautsProposes(lus, nPhotos = 0) {
+export function defautsProposes(lus, nPhotos = 0, mode = 'normal') {
+  const types = typesDefaut(mode), seuil = mode === 'critique' ? SEUIL_CRITIQUE : SEUIL_DEFAUT;
   const out = [];
   for (const d of Array.isArray(lus) ? lus : []) {
-    if (!d || !TYPES_NETS.includes(d.type)) continue;
-    const c = Number(d.confiance); if (!Number.isFinite(c) || c < SEUIL_DEFAUT) continue;
+    if (!d || !types.includes(d.type)) continue;
+    const c = Number(d.confiance); if (!Number.isFinite(c) || c < seuil) continue;
     const ph = Number(d.photo); if (!Number.isInteger(ph) || ph < 0 || ph >= nPhotos) continue;   // VU sur une photo précise
     const phrase = court(d.phrase, 90).replace(/[.!?…\s]+$/, ''); if (!phrase || !phraseDeDefaut(phrase)) continue;
     const z = d.zone && typeof d.zone === 'object' ? ['x', 'y', 'w', 'h'].map((k) => Number(d.zone[k])) : null;

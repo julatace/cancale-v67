@@ -54,6 +54,8 @@ import { numerosVendus, ventesPourPrix } from '../publier/annonceLecture.js';
 import SuggestionChrome from '../publier/SuggestionChrome.jsx';
 import { BoutonDictee, CarteDefauts, PrixPropose, PretAPublier, CompleterIA } from '../publier/AnnonceAutonome.jsx';   // (22 déc.) l'annonce autonome
 import { lireDictee, poserDictee } from '../publier/dictee.js';
+import { ChoixEtatIA, RepereDefaut, useEtatIA } from '../publier/ChoixEtatIA.jsx';   // (27 déc.) l'état de l'article : c'est lui qui décide
+import { etatIAPour, etatApresChoix, lireEtatIA } from '../publier/etatChoisi.js';
 import { deciderDefaut, incoherenceEtat, defautsEnAttente, phrasesGardees } from '../publier/defauts.js';
 import { planAnnonce, vueApresAnalyse } from '../publier/autonomie.js';
 import { prixDepart } from '../publier/prixDepart.js';
@@ -538,6 +540,12 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // (22 déc., Julien : « l'IA fait TOUT seule et ne demande que quand elle bute ») L'ANNONCE AUTONOME : le plan (double lecture),
   // les défauts VUS (jamais écrits sans « Garder »), la vue (« Prêt à publier » sauf la 1re fois ou sur demande), le guide photo.
   const [auto, setAuto] = React.useState({ plan: null, defauts: [], vue: 'pas-a-pas', question: null });
+  // (27 déc., Julien : « choisir AVANT si l'IA doit être critique sur l'état ») le choix de CET article, sinon le défaut rangé.
+  const etatDefaut = useEtatIA(M);
+  const [etatArt, setEtatArt] = React.useState(null);
+  const refEtatIA = React.useRef(null); refEtatIA.current = etatIAPour(etatArt, null, etatDefaut.valeur);
+  const refEtatLu = React.useRef('');   // l'état LU par l'IA (sert seulement s'il change d'avis)
+  const etatIA = refEtatIA.current;
   const [guide, setGuide] = React.useState(null);
   const refDit = React.useRef({});            // ce qu'il a DIT (src/publier/dictee.js) : vaut sa saisie
   const refEtiq = React.useRef(null);         // l'étiquette lue sur l'appareil (null = pas su : jamais « il manque »)
@@ -586,7 +594,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   React.useEffect(() => { if (ouverte && Array.isArray(fichiers) && fichiers.length && refFichiersVus.current !== fichiers) { refFichiersVus.current = fichiers; if (global) effacerBrouillon(); ajouter(fichiers); } }, [ouverte, fichiers]); // eslint-disable-line react-hooks/exhaustive-deps
   // ── (23 déc., nouvel-article-anime) LE BROUILLON : rangé sur CET appareil à chaque changement (src/enAttente/brouillonNa.js),
   // repris à l'ouverture de « Nouvel article » (sans nouvelles photos) — les photos, les champs, SES saisies, la file du robot.
-  const refEtat = React.useRef({}); refEtat.current = { etape, marques, an, ou, auto };
+  const refEtat = React.useRef({}); refEtat.current = { etatArt, etape, marques, an, ou, auto };
   const refPhotosGardees = React.useRef('');
   const restaurer = async () => {
     const b = lireBrouillon(); if (!brouillonUtile(b)) return false;
@@ -601,7 +609,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       R.pause = !!b.pause; R.pauseSur = b.pauseSur || ''; R.fin = null;
       refProps.current = b.props || {};
       if (b.existant) { const f = (M.load(CLE_FICHES, {}) || {})[b.existant]; if (f) { refExistant.current = f; setExistant(f); } }
-      if (b.ou) setOu(b.ou); if (b.auto) setAuto((o) => ({ ...o, ...b.auto }));
+      if (b.ou) setOu(b.ou); if (b.auto) setAuto((o) => ({ ...o, ...b.auto })); if (b.etatIA) setEtatArt(lireEtatIA(b.etatIA));
       setEtape(['photos', 'details', 'prix', 'ou'].includes(b.etape) ? b.etape : 'photos');
       setReprise(true); setCam(false);
       const a = b.an || {};
@@ -627,7 +635,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       if (refRestaure.current) return;
       const R = refRb.current; const E = refEtat.current;
       const b = { etape: E.etape, v: refV.current, marques: E.marques, touches: [...R.touches], faits: [...R.faits], file: R.file, ecrits: R.ecrits, pause: R.pause, pauseSur: R.pauseSur, props: refProps.current,
-        an: { etat: E.an.etat, mode: E.an.mode, bilan: E.an.bilan, dit: E.an.dit }, ou: E.ou, auto: { defauts: E.auto.defauts, vue: E.auto.vue, question: E.auto.question }, ordre: refPhotos.current.map((p) => p.cle), existant: refExistant.current ? String(refExistant.current.id) : '', bid: refBid.current };
+        an: { etat: E.an.etat, mode: E.an.mode, bilan: E.an.bilan, dit: E.an.dit }, ou: E.ou, ...(E.etatArt ? { etatIA: E.etatArt } : {}), auto: { defauts: E.auto.defauts, vue: E.auto.vue, question: E.auto.question }, ordre: refPhotos.current.map((p) => p.cle), existant: refExistant.current ? String(refExistant.current.id) : '', bid: refBid.current };
       if (!brouillonUtile(b)) { if (lireBrouillon()) effacerBrouillon(); refPhotosGardees.current = ''; return; }
       ecrireBrouillon(b);
       const cles = b.ordre.join(','); if (cles !== refPhotosGardees.current) { refPhotosGardees.current = cles; garderPhotos(refPhotos.current); }
@@ -829,18 +837,19 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     const exemples = fiches.map((f) => f && f.description).filter((x) => typeof x === 'string' && x.trim().length > 20).slice(-3);
     let feuilles = null; try { const cv = await import('../publier/categoriesVinted.js'); feuilles = await cv.lireFeuillesVinted(); } catch (_) { feuilles = null; }
     if (id !== refAn.current) return;
+    const etatChoix = refEtatIA.current, etatMode = etatChoix.mode;   // SON choix, figé pour CETTE lecture
     let descEnLigne = null;
     if (mode === 'ia' && mo.moteur === 'en-ligne') {
       // (22 déc., coût) L'IA EN LIGNE : UNE requête pour toute l'annonce (src/publier/annonceEnLigne.js) ; les règles vérifient ensuite.
       try { const AE = await import('../publier/annonceEnLigne.js'); const MI = await import('../publier/moteurIA.js');
         const blobs = []; for (const ph of refPhotos.current.filter((p) => p.img)) { try { blobs.push(await (await fetch(ph.img)).blob()); } catch (_) {} }
         const r = await AE.annonceEnLigneIci({ images: blobs, texte: [refV.current.marque, refV.current.taille, refV.current.etat].filter(Boolean).join(', '), numero: refV.current && refV.current.numero, brouillon: bid(), feuilles,
-          marquesSiennes: fiches.map((f) => f && f.marque).filter(Boolean), entetes: MI.entetesSession });
+          marquesSiennes: fiches.map((f) => f && f.marque).filter(Boolean), entetes: MI.entetesSession, etatMode });
         if (r) { ia = r.ia; descEnLigne = r.descriptionIA; refCompleter.current = r.completer; refEstime.current = r.annonce && Number.isInteger(r.annonce.prixEstime) ? r.annonce.prixEstime : null; } else dit = tr('na.ia.pasLu');
       } catch (_) { dit = tr('na.ia.pasLu'); }
     } else if (mode === 'ia') {
       try { const m = await import('../atelier/iaFiche.js'); const blob = couv ? await (await fetch(couv.img)).blob() : null;
-        const r = await m.remplirFiche({ images: blob ? [blob] : [], exemples, api: mo.api, imageIci: mo.telecharger ? null : mo.image }); if (r && r.ok && r.image) ia = r.fiche; else dit = tr('na.ia.pasLu');
+        const r = await m.remplirFiche({ images: blob ? [blob] : [], exemples, api: mo.api, imageIci: mo.telecharger ? null : mo.image, etatMode }); if (r && r.ok && r.image) ia = r.fiche; else dit = tr('na.ia.pasLu');
         // (22 déc., Julien : « c'est elle qui doit aussi faire toutes les catégories ») L'IA de Chrome CHOISIT ensuite dans les listes de
         // Vinted : la catégorie jusqu'à la feuille, la marque, la taille, l'état, la couleur, chaque attribut obligatoire (src/publier/iaPublier.js).
         if (ia && blob && id === refAn.current) { try { const L = await import('../publier/iaPublierLecture.js');
@@ -853,11 +862,12 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     // (22 déc.) L'IA a servi ICI : la suggestion « passe sur Chrome » ne sera jamais montrée sur ses autres appareils.
     if (ia) { try { M.save(CLE_SUGGESTION_CHROME, noterIA(M.load(CLE_SUGGESTION_CHROME, null))); } catch (_) {} }
     let props = propositions({ ia, couleur, hab: habitudes(fiches), feuilles });
+    refEtatLu.current = ia && ia.etat ? String(ia.etat.valeur || '') : '';
     let choixVinted = null;
     if (tout) { const { fusionnerIA } = await import('../publier/iaPublier.js'); const f = fusionnerIA(props, tout, refV.current, titreRegle); props = f.props; choixVinted = Object.keys(f.choixVinted).length ? f.choixVinted : null; }
     // (22 déc., annonce-complete) L'ANNONCE COMPLÈTE : chaque valeur DANS le catalogue de Vinted (sinon retirée), le titre au format
     // Vinted, la description courte et fidèle (l'IA du navigateur la réécrit, gardée seulement si rien n'y est inventé) ; SA saisie d'abord.
-    try { const L = await import('../publier/annonceLecture.js'); const ann = await L.annonceComplete({ M, props, saisi: { ...refV.current }, feuilles, ia: !!ia, moteur: mo, descriptionDonnee: descEnLigne, defautsVus: ia && Array.isArray(ia.defautsVus) ? ia.defautsVus : null });
+    try { const L = await import('../publier/annonceLecture.js'); const ann = await L.annonceComplete({ M, props, saisi: { ...refV.current }, feuilles, ia: !!ia, moteur: mo, descriptionDonnee: descEnLigne, defautsVus: ia && Array.isArray(ia.defautsVus) ? ia.defautsVus : null, etatIA: etatChoix });
       const garde = {}; for (const k of Object.keys(props)) if (!['marque', 'etat', 'couleur', 'couleur2', 'matiere', 'categorie', 'taille', 'titre', 'description', 'defauts', 'details', 'motsCles', 'marqueAConfirmer'].includes(k)) garde[k] = props[k];
       props = { ...garde, ...ann }; setMarqueAC(ann.marqueAConfirmer ? ann.marqueAConfirmer.valeur : ''); } catch (_) {}
     if (id !== refAn.current) return;
@@ -881,7 +891,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         taille: { ia: iaDe('taille'), regles: rr.taille, saisi: saisiDe('taille') },
       };
       defautsVus = ia && Array.isArray(ia.defautsVus) ? ia.defautsVus : [];
-      plan = planAnnonce({ lectures, defauts: defautsVus });
+      plan = planAnnonce({ lectures, defauts: etatMode === 'toujours' ? [] : defautsVus });   // « Toujours » : un repère, jamais une question
     } catch (_) { plan = null; }
     const trouves = ORDRE_ANALYSE.filter((k) => props[k] && !String(refV.current[k] || '').trim() && !refRb.current.touches.has(k)).map((k) => ({ cle: k, valeur: props[k].valeur, sur: props[k].sur }));
     if (id !== refAn.current) return;
@@ -930,6 +940,15 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // autonome : la feuille « Publier à ce prix ? » la confirme toujours) — remontée à SON prix minimum s'il l'a posé depuis.
   const prixPour = (vv) => { const e = refPrixIA.current && refPrixIA.current.estimation; if (e) { const pl = plancherIci(vv); const x = pl != null && e.prix < pl ? validerPrixIA(e, { plancher: pl, nComparables: e.n }) : e; return x ? { ...x, stats: refPrixIA.current.stats } : null; } return prixDepartPour(vv); };
   const prixDepartPour = (vv) => { try { const cleN0 = M.cleNum || ((x) => String(x == null ? '' : x).trim().toUpperCase()); return prixDepart({ marque: vv.marque, categorie: vv.categorie, taille: vv.taille, etat: vv.etat, modele: vv.modele }, ventesPourPrix(M.load, cleN0), { prixAchat: Number(vv.prixAchat) > 0 ? Number(vv.prixAchat) : null, prixMini: Number(vv.prixMini) > 0 ? Number(vv.prixMini) : null, marge: lireReglagesPublier(M.load(CLE_PUBLIER_REGLAGES, null)).marge, estimationIA: refEstime.current }); } catch (_) { return null; } };
+  // (27 déc.) IL CHANGE D'AVIS sur l'état après l'analyse : l'état posé par VRM suit, sans nouvel appel ; SA saisie ne bouge pas.
+  const choisirEtatIA = (x) => {
+    setEtatArt(x); refEtatIA.current = x;
+    if (an.etat !== 'fini') return;
+    const r = etatApresChoix({ etat: refV.current.etat, marque: marques.etat, lu: refEtatLu.current, defautsVus: auto.defauts, defauts: refV.current.defauts, etatIA: x });
+    if (r) { const n = { ...refV.current, etat: r.etat }; const d = marques.description ? String(descriptionRegle(n) || '').trim() : '';
+      if (d) n.description = d; refV.current = n; setV(n); setMarques((o) => ({ ...o, etat: r.marque })); }
+    if (x.mode === 'toujours') setAuto((o) => (o.question && o.question.type === 'defaut' ? { ...o, question: null } : o));
+  };
   // SON toucher sur un défaut : « Garder » l'ajoute aux défauts (la description le dira), « Retirer » l'écarte.
   const deciderUnDefaut = (idD, statut) => {
     setAuto((o) => {
@@ -1362,6 +1381,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
           <input ref={refFichier} type="file" accept="image/*" multiple hidden onChange={choisir} data-ea-fichiers=""/>
         </Groupe>
         {detourRangee}
+        <ChoixEtatIA titre={tr('etatia.article')} valeur={etatIA} onChange={choisirEtatIA} defaut={etatDefaut.valeur} onGarder={etatDefaut.garder} attrs={{ 'data-na-etat-ia': '' }}/>
         {/* (23 déc., ext-qualite, idée 5) Chaque photo mesurée DANS le navigateur, sans IA (sombre, floue, petite) : un conseil nommé par photo,
             jamais bloquant ; le code de mesure arrive à la demande (src/qualite/PhotosAvantPublier.jsx). */}
         {total ? <PhotosAvantPublier photos={photos.map((p) => (p && (p.img || p.apercu)) || '').filter((x) => typeof x === 'string' && x)}/> : null}
@@ -1385,7 +1405,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         {rbEtat === 'regarde' && an.progres && an.progres.k ? <p className="na-analyse-dit" role="status" data-na-ia-prog={an.progres.k}>{tr('na.ia.prog.' + an.progres.k, { c: an.progres.c || '…' })}</p> : null}
         {an.dit ? <p className="na-analyse-dit" data-na-sans-ia="">{an.dit}</p> : null}
         {an.limiteIa ? <LimiteIa/> : null}
-        {rbEtat === 'fini' ? <CarteDefauts defauts={auto.defauts} photos={photos.map((p) => p.apercu || p.img)} onDecider={deciderUnDefaut} incoherence={incoherenceEtat(v.etat, auto.defauts, '')}/> : null}
+        {rbEtat === 'fini' ? <RepereDefaut defautsVus={auto.defauts} etatIA={etatIA}/> : null}
+        {rbEtat === 'fini' && etatIA.mode !== 'toujours' ? <CarteDefauts defauts={auto.defauts} photos={photos.map((p) => p.apercu || p.img)} onDecider={deciderUnDefaut} incoherence={incoherenceEtat(v.etat, auto.defauts, '')}/> : null}
         {compl ? <CompleterIA etat={compl.etat} manquants={compl.manquants} onCompleter={completerIA}/> : null}
         <ChampsDetails M={M} v={v} poser={poserChamp} poserPlusieurs={poserPlusieurs} marques={marques} vu={vu} actif={ouverte} marqueAConfirmer={marqueAC} rb={an.etat === 'avant' ? null : rbChamps} ordre="robot"/>
         {an.etat === 'fini' ? <Pourquoi attrs={{ 'data-na-pourquoi-ia': motIA }}>{tr(motIA === 'ia' ? 'av.pourquoi' : 'av.pourquoiSans')}</Pourquoi> : null}
@@ -1400,7 +1421,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
             resume={[['titre', tr('na.etape.titre')], ['marque', tr('atvp.champ.marque')], ['taille', tr('atvp.champ.taille')], ['etat', tr('atvp.champ.etat')], ['categorie', tr('atvp.champ.categorie')]].map(([k, l]) => ({ cle: k, libelle: l, valeur: v[k] }))
               .concat(String(v.prix || '').trim() ? [{ cle: 'prix', libelle: tr('na.champ.prix'), valeur: v.prix + ' €' + (marques.prix === 'sur' && prixProp && String(prixProp.prix) === String(v.prix) ? ' · ' + tr('na.prix.proposeCourt') : '') }] : [])}/>
           {compl ? <CompleterIA etat={compl.etat} manquants={compl.manquants} onCompleter={completerIA}/> : null}
-          <CarteDefauts defauts={auto.defauts} photos={photos.map((p) => p.apercu || p.img)} onDecider={deciderUnDefaut} incoherence={incoherenceEtat(v.etat, auto.defauts, '')}/>
+          <RepereDefaut defautsVus={auto.defauts} etatIA={etatIA}/>
+          {etatIA.mode === 'toujours' ? null : <CarteDefauts defauts={auto.defauts} photos={photos.map((p) => p.apercu || p.img)} onDecider={deciderUnDefaut} incoherence={incoherenceEtat(v.etat, auto.defauts, '')}/>}
           {prixProp ? <PrixPropose p={prixProp} tape/> : null}
           <BoutonDictee onTexte={dicter}/>
         </>) : null}
