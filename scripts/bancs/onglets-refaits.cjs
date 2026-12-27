@@ -78,7 +78,7 @@ async function gestesStock(pg, ordi, nom) {
 }
 
 (async () => {
-  const fermer = process.env.BANC_PORT ? null : await serveur();
+  const fermer = process.env.BANC_PORT && !process.env.BANC_DIST ? null : await serveur();
   const nav = await chromium.launch({ executablePath: process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
   const avant = fs.existsSync(LISTE) ? JSON.parse(fs.readFileSync(LISTE, 'utf8')) : {};
   for (const W of LARGEURS) for (const theme of RELEVER ? ['sombre'] : THEMES) for (const e of ECRANS) {
