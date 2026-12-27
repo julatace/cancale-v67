@@ -88,6 +88,8 @@ export default function MoisBoucle({ portes = {} }) {
       {(() => { const m = ligneU && Array.isArray(ligneU.mois) ? ligneU.mois.find((x) => x && x.ym === K.ym) : null;
         return m && Number(m.nEcart) > 0 && Number.isSafeInteger(m.ecartC)
           ? <p className="vrm-mb-ecart" data-mb-ecart-pro={m.ecartC} data-mb-ecart-n={m.nEcart}>{tr('nc.ecart', { n: Number(m.nEcart), x: somme(m.ecartC / 100) })}</p> : null; })()}
+      {(() => { const m = ligneU && Array.isArray(ligneU.mois) ? ligneU.mois.find((x) => x && x.ym === K.ym) : null;
+        return m && Number(m.nVerif) > 0 ? <p className="vrm-mb-ecart" data-mb-verif-pro={m.nVerif}>{tr('nc.verif', { n: Number(m.nVerif) })}</p> : null; })()}
       {K.etat === 'declare' ? null : K.lignes.map((l) => {
         const action = l.etat === 'manque' && typeof portes[l.cle] === 'function';
         const sous = l.etat === 'passu' ? (RAISONS[l.raison] || RAISONS.pasSu)

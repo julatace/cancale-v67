@@ -45678,7 +45678,7 @@ async function nonLusSuite(uid, n, cap) {
   if (_nonLusSuite && _nonLusSuite.cle === cle && Date.now() - _nonLusSuite.at < 120000) return _nonLusSuite.v;
   const part = async (d) => {
     const arch = d >= INBOX_MAX, de = arch ? d - INBOX_MAX : d, chemin = arch ? 'data->conversations' : 'data->payload->conversations', k = Array.from({ length: BOITE_PART }, (_, i) => de + i);
-    const x = await sbGet(`app_data?id=eq.harvest_${uid}_inbox${arch ? '_archive' : ''}&select=${k.map((i) => `u${i}:${chemin}->${i}->>unread`).join(',')}`).catch(() => null);
+    const x = await sbGet(`app_data?id=eq.harvest_${uid}_inbox${arch ? '_archive' : ''}&select=${Array.from({ length: de + BOITE_PART }, (_, i) => `u${i}:${chemin}->${i}->>unread`).slice(de).join(',')}`).catch(() => null);
     if (!Array.isArray(x)) return null;
     const l = x[0] ? k.map((i) => x[0]['u' + i]).filter((v) => v != null) : [];
     return { n: l.filter((v) => v === true || v === 'true').length, pleine: l.length > 0 };
@@ -45698,7 +45698,7 @@ async function ventesSuite(uid, cap, n) {
   const fin = Math.min(VENTES_LUES_MAX, Number(n) || 0); if (!(fin > VENTES_PART)) return {};
   const cle = `${uid}:${cap || ''}:${n}`; if (_ventesSuite && _ventesSuite.cle === cle) return _ventesSuite.o;
   const ds = []; for (let d = VENTES_PART; d < fin; d += VENTES_PART) ds.push(d);
-  const rs = await Promise.all(ds.map((d) => sbGet(`app_data?id=eq.harvest_${uid}_orders_sold&select=${Array.from({ length: VENTES_PART }, (_, i) => `o${d + i}:data->payload->my_orders->${d + i}`).join(',')}`).catch(() => null)));
+  const rs = await Promise.all(ds.map((d) => sbGet(`app_data?id=eq.harvest_${uid}_orders_sold&select=${Array.from({ length: d + VENTES_PART }, (_, i) => `o${i}:data->payload->my_orders->${i}`).slice(d).join(',')}`).catch(() => null)));
   const o = {}; let tout = true;
   for (const x of rs) { if (!Array.isArray(x) || !x[0]) { tout = false; break; } Object.assign(o, x[0]); }
   if (tout) _ventesSuite = { cle, o };
