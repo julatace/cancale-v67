@@ -11314,6 +11314,8 @@ function requeteVinted(quoi, fn, qui, req) {
     //    (ni pause, ni prudence, la suivante partait). Désormais l'appelant reçoit toujours « délai » (pas su) au
     //    bout de `maxMs`, mais la FILE attend la fin réelle de la requête (bornée par `maxTardiveMs` : un onglet
     //    gelé ne bloque pas le worker pour toujours), et sa réponse tardive passe par les MÊMES freins.
+    // 5.817 (<session-page-regle>) : la session de la page va expirer ⇒ renouvelée AVANT de partir (jamais un 401 pour rien).
+    try { const domS = (qui && typeof qui === 'object' && qui.domain) || 'www.vinted.fr'; if (await sessionPageExpiree(domS)) await renouvelerSessionPage(qui); } catch (_) {}
     let enVol;
     try { enVol = Promise.resolve(fn()); } catch (e) { enVol = Promise.reject(e); }
     const r = await delaiFile(enVol, quoi === 'page' ? FILE_VINTED.maxMoissonMs : FILE_VINTED.maxMs);
@@ -11333,6 +11335,59 @@ function requeteVinted(quoi, fn, qui, req) {
   _fileRequetes = suite.then(() => tardive, () => tardive).then(() => {}, () => {});
   return suite;
 }
+// <session-page-regle> ══ 5.817 (Julien, 27 déc. : « les messages aux favoris automatiques se sont arrêtés, je sais pas trop pourquoi ») ══
+//  MESURÉ dans sa base : le jeton d'accès de la page dure environ deux heures ; expiré, chaque requête de la page rend 401, VRM posait
+//  l'arrêt « déconnecté » (une heure d'arrêt, deux favoris perdus) alors que la page de Vinted renouvelle SEULE sa session dès
+//  qu'on la charge. VRM fait donc ce qu'il ferait : ouvrir la messagerie dans un onglet à lui, en arrière-plan, attendre que
+//  Vinted ait renouvelé la session (le cookie CHANGÉ, du MÊME compte), refermer CET onglet. Aucune requête fabriquée, aucun
+//  jeton envoyé, jamais SON onglet touché. Rien pendant une pause 429/403, une vérification ou « Tout arrêter ». Un essai
+//  toutes les 10 minutes au plus par compte. Pas renouvelée ⇒ l'arrêt « déconnecté » d'avant, et il est dit.
+const SESSION_RENOUV = 'vrmSessionRenouv', SESSION_RENOUV_OK = 'vrmSessionRenouvOk', SESSION_RENOUV_MS = 10 * 60000, SESSION_ATTENTE_MS = 25000, SESSION_MARGE_MS = 45000;
+let _sessionRenouvP = null;
+function finDeSession(tok) { const p = tok ? jwtPayload(tok) : null, e = p ? Number(p.exp) : 0; return e > 0 ? e * 1000 : 0; }   // 0 = pas su
+function compteDuJeton(tok) { const p = tok ? jwtPayload(tok) : null; return p && p.account_id ? String(p.account_id) : ''; }
+async function sessionPageExpiree(domaine) {
+  const f = finDeSession(await getCookie(domaine, 'access_token_web').catch(() => null));
+  return f > 0 && f - Date.now() < SESSION_MARGE_MS;
+}
+function renouvelerSessionPage(qui) {
+  if (_sessionRenouvP) return _sessionRenouvP;
+  _sessionRenouvP = (async () => {
+    if (!CAP.scripting || !chrome.tabs || typeof chrome.tabs.create !== 'function') return false;
+    const domaine = (qui && typeof qui === 'object' && qui.domain) || 'www.vinted.fr';
+    const uid = await uidDeQui(qui).catch(() => null);
+    if (!uid || !/^\d{1,20}$/.test(String(uid))) return false;
+    const avant = await getCookie(domaine, 'access_token_web').catch(() => null);
+    if (!avant || compteDuJeton(avant) !== String(uid)) return false;   // un autre compte (ou aucun) dans ce Chrome : rien
+    if (await pauseVinted()) return false;
+    if (await robotDeLaRequete(uid)) return false;
+    try { if ((await toutArreteDepuis(null)) > 0) return false; } catch (_) {}
+    let onglets = []; try { onglets = await chrome.tabs.query({ url: ONGLETS_VINTED }); } catch (_) { onglets = []; }
+    const la = (onglets || []).find((t) => ongletDuDomaine(t, domaine));
+    if (!la) return false;   // sans SON onglet Vinted ouvert, VRM n'ouvre rien
+    const m = await lireLocal(SESSION_RENOUV);
+    if (Number(m[uid]) > 0 && Date.now() - Number(m[uid]) < SESSION_RENOUV_MS && Date.now() >= Number(m[uid])) { noterDiag('session_renouv_trop_tot'); return false; }
+    m[uid] = Date.now(); try { await chrome.storage.local.set({ [SESSION_RENOUV]: m }); } catch (_) { return false; }
+    let t = null; try { t = await chrome.tabs.create({ url: `https://${domaine}/inbox`, active: false, ...(la.windowId != null ? { windowId: la.windowId } : {}) }); } catch (_) { t = null; }
+    if (!t || t.id == null) return false;
+    let ok = false;
+    try {
+      const fin = Date.now() + SESSION_ATTENTE_MS;
+      while (Date.now() < fin) {
+        await new Promise((r) => setTimeout(r, 400));
+        const apres = await getCookie(domaine, 'access_token_web').catch(() => null);
+        if (!apres || apres === avant) continue;
+        ok = compteDuJeton(apres) === String(uid) && !(finDeSession(apres) > 0 && finDeSession(apres) - Date.now() < SESSION_MARGE_MS);
+        break;
+      }
+    } finally { try { await chrome.tabs.remove(t.id); } catch (_) {} }
+    noterDiag(ok ? 'session_renouvelee' : 'session_renouv_ratee');
+    if (ok) { const k = await lireLocal(SESSION_RENOUV_OK); k[uid] = Date.now(); try { await chrome.storage.local.set({ [SESSION_RENOUV_OK]: k }); } catch (_) {} await leverDeconnecte(uid); }
+    return ok;
+  })().catch(() => false).finally(() => { _sessionRenouvP = null; });
+  return _sessionRenouvP;
+}
+// </session-page-regle>
 // Les freins d'une réponse de Vinted (pause 429/403, prudence, carnet, captcha, session expirée) — la même règle pour une
 // réponse à l'heure et pour une réponse tardive (17 déc., constat 6).
 async function freinsReponseVinted(r, quoi, qui, req) {
@@ -11352,7 +11407,8 @@ async function freinsReponseVinted(r, quoi, qui, req) {
   // (ajout validé) 6. Une requête de L'ONGLET refusée 401 : la session Vinted du compte a
   //    expiré ⇒ arrêt de ses gestes automatiques (aucune nouvelle tentative en boucle) ;
   //    une réponse réussie de l'onglet sur ce compte le lève.
-  if (r && r.viaPage && Number(r.status) === 401) await poserArret(qui, 'deconnecte', 401);
+  //    5.817 (<session-page-regle>) : la session renouvelée par la page de Vinted d'abord ; l'arrêt seulement si elle ne l'est pas.
+  if (r && r.viaPage && Number(r.status) === 401) { if (await renouvelerSessionPage(qui)) r.sessionRenouvelee = true; else await poserArret(qui, 'deconnecte', 401); }
   else if (r && r.viaPage && r.ok) await leverDeconnecte(qui);
 }
 
@@ -25913,7 +25969,9 @@ async function vintedPage(acc, method, endpoint, body, options = {}) {
       try { sansRejet(tracerRepub(acc, String(method || 'POST').toUpperCase(), endpoint, body, o), 'trace_repub'); } catch (_) {}   // 5.408 : la FORME (jamais les valeurs)
       return { status: o.status, ok: o.ok, json: o.json, viaPage: true, retryAfter: ent['retry-after'] || null };
     } catch (_) { return { status: 0, ok: false, json: null }; }
-  }, acc, Object.assign(formeRequete('GET', /^https:/.test(String(endpoint || '')) ? endpoint : `https://${domain}${endpoint}`) || {}, options.favori === true ? { fav: 1 } : {}));
+  }, acc, Object.assign(formeRequete('GET', /^https:/.test(String(endpoint || '')) ? endpoint : `https://${domain}${endpoint}`) || {}, options.favori === true ? { fav: 1 } : {}))
+    // 5.817 (<session-page-regle>) : 401, session renouvelée depuis ⇒ la MÊME lecture refaite une fois.
+    .then((r1) => (r1 && Number(r1.status) === 401 && r1.sessionRenouvelee && options.rejeu !== true ? vintedPage(acc, 'GET', endpoint, body, { ...options, rejeu: true }) : r1));
 }
 // ══ 5.549 (Julien, 5 déc. : « fais comme Vintex » ; Vintex envoie chez lui, les clics de VRM non) — LES FAVORIS PAR LES
 //    REQUÊTES DE LA PAGE, REMIS ══════════════════════════════════════════════════════════════════════════════════════════
@@ -26115,7 +26173,9 @@ async function vintedPageFavori(acc, adresse, corps, options = {}) {
       const diag = { onglet: pg.travail ? (pg.adopte ? 'adopte' : 'travail') : 'autre', csrf: o.source || 'inconnu', anon: !!o.anon, envoyes: Array.isArray(o.envoyes) ? o.envoyes : [] };
       return { status: o.status, ok: o.ok, json: o.json, viaPage: true, incertain: !!o.reseau, retryAfter: ent['retry-after'] || null, entetes: ent, texte: o.texte || '', diag };
     } catch (_) { return { status: 0, ok: false, json: null, incertain: true }; }
-  }, acc, formeRequete(methodeE, /^https:/.test(String(adresse || '')) ? adresse : `https://${(acc && acc.domain) || 'www.vinted.fr'}${adresse}`)).finally(finObs);
+  }, acc, formeRequete(methodeE, /^https:/.test(String(adresse || '')) ? adresse : `https://${(acc && acc.domain) || 'www.vinted.fr'}${adresse}`)).finally(finObs)
+    // 5.817 (<session-page-regle>) : un 401 ne crée RIEN chez Vinted ; session renouvelée ⇒ la même écriture refaite une fois.
+    .then((r1) => (r1 && Number(r1.status) === 401 && !r1.incertain && r1.sessionRenouvelee && options.rejeu !== true ? vintedPageFavori(acc, adresse, corps, { ...options, rejeu: true }) : r1));
 }
 // ══ 5.476 (`favorispage`, Julien, 1er déc. : « aucune requête directe à Vinted ») — LES FAVORIS PAR LA PAGE, SEULEMENT ══
 //  Le chemin par les requêtes de la page (5.455, `ECRITURES_FAVORI`, `vintedPageFavori` : inquiries, offers, replies, et les
@@ -36617,7 +36677,10 @@ async function repriseVerifSeule(st, autres) {
   const uid = String(st.uid);
   const cap = (await lireLocal('vrmCaptcha'))[uid];
   const depuis = Math.max(Number(st.robot.at) || 0, cap && Number(cap.depuis) > 0 ? Number(cap.depuis) : 0);
+  // 5.817 : arrêté « déconnecté » ⇒ VRM renouvelle la session lui-même (un essai toutes les 10 min) ; réussie = la preuve.
+  if ((st.robot.quoi === 'deconnecte' || (cap && cap.quoi === 'deconnecte')) && !(cap && cap.quoi === 'captcha')) await renouvelerSessionPage({ vinted_user_id: uid, domain: st.dom || 'www.vinted.fr' });
   let prouve = await luNormalDepuis(uid, depuis);
+  if (!prouve && (await lireLocal(SESSION_RENOUV_OK))[uid] > depuis) prouve = true;
   if (!prouve) {
     const flux = (await lireLocal('vrmFlux')).vinted || {};
     if (Number(flux.okAt) > depuis + LU_NORMAL_MARGE_MS) { try { prouve = String(await compteConnecte(st.dom || 'www.vinted.fr')) === uid; } catch (_) { prouve = false; } }
