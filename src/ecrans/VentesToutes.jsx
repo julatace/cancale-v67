@@ -165,7 +165,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
         const tx = String(o.transaction_id != null ? o.transaction_id : o.id);
         out.push({ cle: 'vinted:' + tx, site: 'vinted', id: tx, titre: o.title || '(sans titre)', t: ts(o.date),
           prix: euro(o.price && typeof o.price === 'object' ? o.price.amount : o.price), devise: (o.price && o.price.currency_code) || 'EUR',
-          ...(() => { const e = etapeVente(o, { poste: (x) => !!shipDone[String(x.transaction_id)] }); return { etat: e.label, doute: e.doute || null, litige: statutEnLitige(o.status) }; })(),   // (8 déc.) `doute` : la vente « à vérifier » (`douteEnvoi`)
+          ...(() => { const e = etapeVente(o, { poste: (x) => !!shipDone[String(x.transaction_id)] }); const litige = statutEnLitige(o.status); return { etat: litige ? tr('vq.litige1') : e.label, doute: e.doute || null, litige }; })(),   // (8 déc.) `doute` : la vente « à vérifier » (`douteEnvoi`)
           compte: labels[uid] || (o._acc && o._acc.login) || '', compteCle: uid ? 'vinted:' + uid : '',
           // (15 déc., ventes-iphone — Julien : « numéros partout ») le N° de SA transaction, publié par Ventes (`numeroVente`, identité
           // seulement) ; `numPasSu` : les sources du N° pas encore lues (aucune plaque), jamais « N° ? » avant de savoir.

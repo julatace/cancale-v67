@@ -28,6 +28,7 @@ export default {
   "vq.annulees": "Storniert",
   "vq.retours": "Rücksendungen",
   "vq.expedier": "Zu versenden",
+  "vq.litige1": "Streitfall",
   "vq.litiges": "Streitfälle",
   "vq.vide.litiges": "Kein Streitfall.",
   "vq.enRoute": "Unterwegs · {n}",

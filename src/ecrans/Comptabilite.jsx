@@ -35489,7 +35489,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 sous: [pickerFor.brand || extractBrand(String(pickerFor.title || '')) || '', pickerFor.size ? tr('vv.taille', { t: pickerFor.size }) : ''].filter(Boolean).join(' · '),
                 prix: pickerFor.price != null && Number.isFinite(Number(pickerFor.price)) ? eur(pickerFor.price) : null }}
               elements={relierOuvert ? feuillePicker.elements : []} certains={feuillePicker.certains} propositions={relierOuvert ? feuillePicker.propositions : null}
-              onPrix={pickerFor._dateRef ? null : (p)=>{ if (pickerFor._saleTx) setSaleOverride(pickerFor._saleTx, { buyPrice: p }); else ecrirePrixTape(pickerFor, String(p)); if (pickerFor._serie && serieRel) passerSerie(); else setPickerFor(null); }}
+              onPrix={(p)=>{ if (pickerFor._saleTx) setSaleOverride(pickerFor._saleTx, { buyPrice: p }); else ecrirePrixTape(pickerFor, String(p)); if (pickerFor._serie && serieRel) passerSerie(); else setPickerFor(null); }}
               onRelier={(el)=>relierAchat(el.a)} onDelier={delierPickerGeste} couleurDe={motCouleur} cibleLue={ciblePickerLue} lecture={lectureRelier} departageur={departageurRelier}
               note={achatsPick.caches ? { cle: 'kops-' + achatsPick.raison, texte: tr(achatsPick.raison === 'offre' ? 'vak.cache.offre' : 'vak.cache.pasSu', { n: String(achatsPick.caches) }) } : null}
               onEcarter={cibleRelier && cibleRelier.key && cibleRelier.key !== '_' ? (el)=>refuserLiaison(cibleRelier.key, el.cle) : null}

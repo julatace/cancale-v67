@@ -28,6 +28,7 @@ export default {
   "vq.annulees": "Cancelled",
   "vq.retours": "Returns",
   "vq.expedier": "To ship",
+  "vq.litige1": "Dispute",
   "vq.litiges": "Disputes",
   "vq.vide.litiges": "No dispute.",
   "vq.enRoute": "On the way · {n}",

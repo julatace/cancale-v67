@@ -28,6 +28,7 @@ export default {
   "vq.annulees": "Annullate",
   "vq.retours": "Resi",
   "vq.expedier": "Da spedire",
+  "vq.litige1": "Controversia",
   "vq.litiges": "Controversie",
   "vq.vide.litiges": "Nessuna controversia.",
   "vq.enRoute": "In viaggio · {n}",

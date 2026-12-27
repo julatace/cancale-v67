@@ -172,6 +172,9 @@ const retourListe = async (pg) => { if (await tel(pg)) { await pg.locator('[data
           vuM = true;
           await pg.screenshot({ path: path.join(SHOTS, `feuille-${W}-${th}.png`) });
           dit(m.ouverte && m.sens === 'achat', 'F « Relier » d’une vente ouvre LA feuille unique', m);
+          // (27 déc., Julien : « proposer d'abord de saisir le prix d'achat ») le prix EN TÊTE, un champ que l'iPhone ne zoome pas, et rien n'est écrit sans « Enregistrer ».
+          const px = await pg.evaluate(() => { const b = document.querySelector('[data-fr-prix-main]'), c = document.querySelector('[data-fr-prix-champ]'), s0 = document.querySelector('.n-fr-corps'); if (!b || !c) return null; const r = c.getBoundingClientRect(); return { avant: s0 && b.getBoundingClientRect().bottom <= s0.getBoundingClientRect().top + 1, h: Math.round(r.height), police: parseFloat(getComputedStyle(c).fontSize), eteint: document.querySelector('[data-fr-prix-ok]').disabled }; });
+          dit(px && px.avant && px.h >= 44 && px.police >= 16 && px.eteint, 'P sans achat relié : le prix d’achat d’abord (≥ 44 px, ≥ 16 px), vide ⇒ rien à enregistrer', px);
           dit(m.suggestions >= 1 && m.meilleure && /taille/.test(m.raison), `F « Suggestions » : la meilleure marquée, sa raison (« ${m.raison} »)`);
           dit(m.tous >= 0 && m.recherche, `F « Tous mes achats » + recherche (${m.tous})`);
           dit(m.relierH >= 44 && !m.petits.length, `F « Relier » ≥ 44 px (${m.relierH}), aucune cible < 44`, m.petits);
