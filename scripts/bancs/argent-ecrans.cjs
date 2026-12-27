@@ -75,10 +75,11 @@ async function ouvrirDeclaration(pg, W) {
         const c = await pg.evaluate((sel) => {
           const rac = document.querySelector(sel); const vu = (x) => !!(x && x.getClientRects().length);
           const etapes = [...rac.querySelectorAll('[data-cloture-etape]')].filter(vu);
-          const repetees = etapes.filter((e) => [...e.querySelectorAll('.vrm-cl-sous')].some((x) => /ouvre Ventes une fois|choisis ton statut/i.test(x.textContent))).map((e) => e.getAttribute('data-cloture-etape'));
-          const pasSu = etapes.filter((e) => [...e.querySelectorAll('.vrm-cl-etiquette')].some((x) => vu(x) && /Pas su/.test(x.textContent))).length;
+          // Ce que chaque étape « pas su » dit encore (sa raison à elle), et ce qui est dit en tête (texte et raison).
+          const dites = etapes.filter((e) => e.getAttribute('data-cloture-etape-etat') === 'passu' && !e.hasAttribute('data-cloture-tue')).map((e) => ({ e: e.getAttribute('data-cloture-etape'), s: [...e.querySelectorAll('.vrm-cl-sous')].map((x) => x.textContent.trim()).join(' ') }));
+          const tues = etapes.filter((e) => e.hasAttribute('data-cloture-tue')).map((e) => ({ e: e.getAttribute('data-cloture-etape'), s: [...e.querySelectorAll('.vrm-cl-sous, .vrm-cl-etiquette, [data-cloture-chiffre]')].filter(vu).map((x) => x.textContent.trim()).join(' ') }));
+          const enTete = [...rac.querySelectorAll('[data-cloture-commun]')].filter(vu).map((x) => ({ r: x.getAttribute('data-cloture-commun'), n: Number(x.getAttribute('data-n')), t: (x.querySelector('span') || x).textContent.trim(), porte: !!x.querySelector('[data-cloture-porte="ventes"]') }));
           const communs = rac.querySelector('[data-cloture-communs]');
-          const porte = !!rac.querySelector('[data-cloture-porte="ventes"]');
           const cl = rac.querySelector('#compta-cloture');
           const sonde = document.createElement('div'); sonde.style.background = 'var(--n-v3-surface)'; rac.appendChild(sonde); const surface = getComputedStyle(sonde).backgroundColor; sonde.remove();
           const fond = cl ? getComputedStyle(cl).backgroundColor : '';
@@ -86,18 +87,23 @@ async function ouvrirDeclaration(pg, W) {
           const invDouble = !!(inv && inv.querySelector('[data-cloture-chiffre]') && inv.querySelector('.vrm-cl-etiquette'));
           const effets = [...rac.querySelectorAll('.vrm-statut-e')].filter(vu).length;
           const pqStatut = rac.querySelector('[data-statut-effets] details');
-          return { repetees, pasSu, communs: communs ? communs.innerText : null, porte, fond, surface, invDouble, effets, pqStatutFerme: !!(pqStatut && !pqStatut.open) };
+          return { dites, tues, enTete, communs: communs ? communs.innerText : null, fond, surface, invDouble, effets, pqStatutFerme: !!(pqStatut && !pqStatut.open) };
         }, portee);
-        dit(c.repetees.length === 0 && c.pasSu === 0, 'C1 390 : aucune étape ne répète « Pas su » / « ouvre Ventes une fois »', c);
-        dit(!!c.communs && /Ouvre Ventes une fois/.test(c.communs) && c.porte, 'C1 390 : la raison dite UNE fois en tête, avec « Ouvrir Ventes »', c.communs);
+        // (27 déc.) Le total des ventes est calculé dès l'ouverture : « Ouvre Ventes une fois » n'est plus la raison de cette base (il reste « Choisis ton
+        // statut »). La règle, elle, ne change pas et se juge sur TOUTE raison : partagée par deux étapes ⇒ dite UNE fois, en tête ; jamais redite.
+        const cles = (l) => new Set(l).size === l.length;
+        dit(c.dites.every((x) => x.s) && cles(c.dites.map((x) => x.s)) && c.tues.every((x) => !x.s), 'C1 390 : aucune raison « pas su » dite par deux étapes ; une étape dont la raison est en tête se tait', c);
+        dit(c.enTete.length >= 1 && cles(c.enTete.map((x) => x.t)) && c.enTete.every((x) => x.t && x.n >= 2) && c.tues.length === c.enTete.reduce((n, x) => n + x.n, 0) && !c.enTete.some((x) => c.dites.some((d) => d.s.toLowerCase() === x.t.toLowerCase())), 'C1 390 : chaque raison partagée dite UNE fois en tête', c);
+        dit(c.enTete.filter((x) => x.r === 'publication').every((x) => x.porte && /Ouvre Ventes une fois/.test(x.t)) && !c.dites.some((x) => /ouvre Ventes une fois/i.test(x.s)) , 'C1 390 : « Ouvre Ventes une fois » jamais répétée par une étape, et toujours avec son bouton', c);
         dit(!!c.fond && c.fond === c.surface, 'C2 390 : « Clôturer » a le fond des cartes v4 (une seule surface)', [c.fond, c.surface]);
         dit(!c.invDouble, 'C3 390 : la date du 31 n’est écrite qu’une fois (étiquette, pas de grand chiffre)');
         dit(c.effets === 0 && c.pqStatutFerme, 'C4 390 : une option de statut = nom + une ligne, le reste sous « Pourquoi ? »', c);
       }
+      // (27 déc.) « Récap comptable mensuel » (compta.recapComptableMensuel) est le titre d'UNE AUTRE carte du groupe, pas une redite : seule « Pour mon/ton comptable » se compte.
       // T1 (15 déc., coordinateur) « Pour ton comptable » n'est pas suivi d'une carte « Pour mon comptable » : un titre, une fois ;
       // G1 le chevron d'un repli de la feuille est un vrai chevron (8 px, trait de 2 px), pas un glyphe « ↲ » de 6 px / 1 px.
       const tg = await pg.evaluate((sel) => { const rac = document.querySelector(sel) || document; const g = rac.querySelector('[data-argent-groupe="comptable"]');
-        const titres = g ? [...g.querySelectorAll('h2, [data-titre-section]')].filter((e) => e.getClientRects().length).map((e) => e.textContent.trim()).filter((s) => /comptable/i.test(s)) : null;
+        const titres = g ? [...g.querySelectorAll('h2, [data-titre-section]')].filter((e) => e.getClientRects().length).map((e) => e.textContent.trim()).filter((s) => /pour (mon|ton) comptable/i.test(s)) : null;
         const s = rac.querySelector('.vrm-compta-repli > summary'); const a = s ? getComputedStyle(s, '::after') : null;
         return { titres, chevron: a ? { w: a.width, b: a.borderRightWidth, bb: a.borderBottomWidth, c: a.content } : null }; }, portee);
       if (W < 600) dit(tg.titres && tg.titres.length === 1, `T1 ${W} : « Pour ton comptable » une seule fois (la carte ne redit pas « Pour mon comptable »)`, tg.titres);

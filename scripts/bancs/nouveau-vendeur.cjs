@@ -84,6 +84,9 @@ const JEU_COMPTES = [
 ];
 
 // ── LE SERVEUR (dist/) ──────────────────────────────────────────────────────
+// (27 déc.) L'offre LUE, à la vraie forme : sans elle (« pas su »), l'app ferme les sommes, la compta et « Bravo, compte pro » (Julien, 23 déc. :
+// src/abonnement/calculsOffre.js) — `{}` faisait juger des écrans fermés. Le reste de /api/ comme avant.
+const repondreApi = (r) => r.fulfill({ status: 200, contentType: 'application/json', body: /[?&]mode=abonnement(&|$)/.test(r.request().url()) ? '{"ok":true,"acces":true,"statut":"active","configure":true,"plan":"illimite","droits":{"calculs":true}}' : '{}' });
 const srv = http.createServer((q, r) => {
   let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html';
   const p = path.join(DIST, f); if (!p.startsWith(DIST) || !fs.existsSync(p) || !fs.statSync(p).isFile()) { r.writeHead(404); return r.end(); }
@@ -162,7 +165,7 @@ async function ouvrir(nav, { W, sombre, base, tab = 'journee', bienvenue = true,
     if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return json(base.lignes.filter((r) => re.test(r.id) && garde(r)).map(forme)); }
     return json([]);
   });
-  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await pg.route('**/api/**', repondreApi);
   // (22 déc.) `avant(pg)` : des routes posées APRÈS celles de la base (Playwright prend la dernière d'abord) — une lecture lente, une écriture refusée.
   if (typeof avant === 'function') await avant(pg);
   await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
@@ -349,7 +352,7 @@ if (require.main === module) (async () => {
         await pg.addInitScript((s) => { try { localStorage.setItem('vinted_dark', s ? 'true' : 'false'); } catch (_) {} }, sombre);
         await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
         await pg.route('**/auth/v1/settings**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"external":{},"mailer_autoconfirm":false}' }));
-        await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+        await pg.route('**/api/**', repondreApi);
         await pg.goto(`http://localhost:${PORT}/?inscription`, { waitUntil: 'domcontentloaded' });
         await pg.waitForSelector('#vrm-cx-titre-formulaire', { timeout: 15000 }).catch(() => {});
         await pg.waitForTimeout(800);

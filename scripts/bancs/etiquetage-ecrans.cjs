@@ -248,7 +248,8 @@ async function scenario(b, vue) {
     const vign = await o.pg.evaluate(() => { const its = [...document.querySelectorAll('[data-impr-apercu-item]')]; return its.findIndex((e) => e.getAttribute('data-sku') === 'rien'); });
     if (vign >= 0) {
       await o.pg.evaluate((i) => { const e = document.querySelectorAll('[data-impr-apercu-item]')[i]; e.scrollIntoView({ inline: 'center', block: 'nearest' }); }, vign);
-      await o.pg.waitForTimeout(900);
+      // (27 déc., CI chargée : `null` à 0,9 s) L'état attendu — la note de SA page — 8 s au plus, pas un délai fixe (§6.5) ; jamais là ⇒ rouge.
+      await o.pg.waitForSelector('[data-impr-apercu-sku="pas-trouvee"]', { timeout: 8000 }).catch(() => {});
       const pt = await o.pg.evaluate(() => { const e = document.querySelector('[data-impr-apercu-sku="pas-trouvee"]'); return e ? { r: e.getAttribute('data-raison'), t: e.textContent.trim() } : null; });
       dit(pt && pt.r === 'pasTrouve' && /pas trouvée/i.test(pt.t), `${nom} : G3 sur sa page, « Référence pas trouvée — … » est dit`, JSON.stringify(pt));
       await shot(o.pg, `${vue}-g3-pas-trouvee`);

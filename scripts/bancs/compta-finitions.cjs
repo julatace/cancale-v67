@@ -222,7 +222,7 @@ async function mode(b, vp, sombre) {
     await essaie(`${nom} U Argent → Mois`, async () => {
       // (4 déc., F9 argent-visuel) Un onglet = une question : chaque onglet est jugé (un build d'avant, une fois, tel qu'il était).
       const qs = (await pg.$('[data-v2-argent-mois] [data-arg-q]')) ? ['vendu', 'gagne', 'declare', 'attends'] : [null];
-      let nTot = 0;
+      let nTot = 0, murVu = false;
       for (const q of qs) {
         if (q) await toucherQuestion(pg, q);
         // (25 déc.) La section « Analyses » (`.argan`, src/argent/AnalysesArgent.jsx, lot argent-analyses du 23-24 déc.) a REJOINT le
@@ -231,7 +231,11 @@ async function mode(b, vp, sombre) {
         // octobre, le MÊME chiffre revu par le constat « ce qui est sorti du stock »). U jugeait le RÉSUMÉ DU MOIS (« la barre du mois
         // ne redit pas l'affiche ») : on écarte `.argan` pour garder cette portée — un vrai doublon du résumé reste rouge ; la
         // cohérence interne des Analyses est jugée par compta-claire (toute la page).
-        const t = await texteSegment(pg, 'resume', '.argan, [data-v2-argent-versements] .n-rangee, [data-v2-argent-versements] tr, [data-v2-argent-versements] [role="row"], [data-a-venir-ligne], [data-av-vente], .vg-av-groupe-eur');
+        // (27 déc.) LE MUR DE GRAPHIQUES (src/graphes/Graphes.jsx, `[data-gx-mur]` ; Julien, 26 déc. : « que des statistiques, que des graphiques, que
+        // des données » ; docs/passation/2026-12-27-refonte-5806.md : « un grand graphique et sa liste, puis la grille ») : chaque donnée y est PAR
+        // CONSTRUCTION une ligne de la liste ET un graphique — écarté comme les Analyses ; le résumé, lui, ne redit toujours rien. Le mur doit être là.
+        if (!murVu) { murVu = true; check(await pg.evaluate(() => { const m = document.querySelector('[data-argent-vue="resume"] [data-gx-mur]'); return !!m && m.checkVisibility() && /\d\s?€/.test(m.innerText.replace(/[\u202f\u00a0]/g, ' ')); }), `${nom} — U Argent → Mois : le mur de graphiques est là, avec ses montants`); }
+        const t = await texteSegment(pg, 'resume', '.argan, [data-gx-mur], [data-v2-argent-versements] .n-rangee, [data-v2-argent-versements] tr, [data-v2-argent-versements] [role="row"], [data-a-venir-ligne], [data-av-vente], .vg-av-groupe-eur');
         const { n, redits } = montantsRedits(t); nTot += n;
         check(redits.length === 0, `${nom} — U Argent → Mois${q ? ' · ' + q : ''} : chaque montant visible écrit une fois (${n} montants${redits.length ? ', redits : ' + redits.join(' · ') : ''})`);
       }

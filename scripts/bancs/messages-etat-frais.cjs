@@ -69,6 +69,10 @@ function semer() {
   ], '8800003', 91010003);
   // Un fil Leboncoin (le même que messages-accepter-offre) : la rangée des sites a deux sites.
   app.push({ id: 'lbc_fil_lbc-conv-1', owner: U.id, updated_at: iso(t), data: { n: 2, dernierAt: iso(t - 90 * 60000), apercu: 'Bonjour, encore disponible ?', dernierDeMoi: false, compte: 'lbc-account:7771', messages: [{ t: 'Bonjour, encore disponible ?', at: iso(t - 90 * 60000), deMoi: false }] } });
+  // (27 déc.) Leboncoin PROUVÉ (compte et annonce lus) : depuis la navigation par site (Julien, 23 déc.), un vendeur d'UN seul site prouvé est dans
+  // l'espace de ce site — sa rangée de sites n'a plus lieu d'être (`espaceCourant`) ; la rangée se juge là où elle existe, à deux sites.
+  app.push({ id: 'lbc_accounts', owner: U.id, updated_at: iso(t), data: { accounts: { 'lbc-account:7771': { id: 'lbc-account:7771', name: 'Julie (Leboncoin)', seenAt: iso(t - 60000), sessionAt: iso(t - 60000) } } } });
+  app.push({ id: 'lbc_listings', owner: U.id, updated_at: iso(t), data: { updatedAt: iso(t - 5 * 60000), lectures: { 7771: { at: iso(t - 5 * 60000) } }, items: { '2900000001': { id: '2900000001', ref: '', price: 45, status: 'active', subject: 'Veste en jean', images: [], account: 'lbc-account:7771', seenAt: iso(t - 5 * 60000) } } } });
   app.push({ id: 'lbc_messages', owner: U.id, updated_at: iso(t), data: { comptes: { 7771: { name: 'Julie (Leboncoin)' } } } });
 }
 // La fausse extension : `ping` ⇒ ready, `etat` ⇒ son état (compte de l'onglet), `exec GET` d'une conversation ⇒ la conversation
@@ -235,8 +239,13 @@ const lireEtat = (pg) => pg.evaluate(() => { const e = document.querySelector('.
             const zone = (() => { const m = document.querySelector('.vrm-main'); const b = document.querySelector('.vrm-barre-haut'); const r = m ? m.getBoundingClientRect() : { top: 0, bottom: innerHeight }; return { top: Math.max(r.top, b ? b.getBoundingClientRect().bottom : 0), bottom: Math.min(r.bottom, innerHeight) }; })();
             const dedans = !!document.querySelector('.vrm-inbox-column [data-fp="messages"]');
             const cb = dedans ? vol.getBoundingClientRect() : zone; const defile = col.scrollTop;
-            const puces = [...document.querySelectorAll('[data-fp="messages"] [data-fp-site]')].map((pu) => { const r = pu.getBoundingClientRect(); return { site: pu.getAttribute('data-fp-site'), haut: Math.round(r.top - cb.top), bas: Math.round(cb.bottom - r.bottom) }; });
-            ok({ defile, puces, coupees: puces.filter((x) => x.haut < 0 || x.bas < 0).map((x) => x.site) });
+            // (27 déc., capture regardée) À l'ordinateur, la rangée est maintenant SUR la ligne du titre, dans la barre du haut : elle est « entière »
+            // si elle tient dans la FENÊTRE et si rien ne la recouvre — son centre et ses quatre coins (3 px dedans) la touchent, elle.
+            const puces = [...document.querySelectorAll('[data-fp="messages"] [data-fp-site]')].map((pu) => { const r = pu.getBoundingClientRect(); const barre = document.querySelector('.vrm-barre-haut'); const surBarre = !dedans && !!barre && r.top < barre.getBoundingClientRect().bottom;
+              const haut0 = surBarre ? 0 : cb.top; const touche = (x, y) => { const e = document.elementFromPoint(x, y); return !!e && (pu.contains(e) || e.contains(pu)); };
+              const vue = [[(r.left + r.right) / 2, (r.top + r.bottom) / 2], [r.left + 9, r.top + 3], [r.right - 9, r.top + 3], [r.left + 9, r.bottom - 3], [r.right - 9, r.bottom - 3]].every(([x, y]) => touche(x, y)) && pu.contains(document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2));
+              return { site: pu.getAttribute('data-fp-site'), haut: Math.round(r.top - haut0), bas: Math.round(cb.bottom - r.bottom), vue }; });
+            ok({ defile, puces, coupees: puces.filter((x) => x.haut < 0 || x.bas < 0 || !x.vue).map((x) => x.site) });
           })));
         });
         dit(apres && apres.defile >= 30 && apres.puces.length >= 2 && apres.coupees.length === 0, `${nom} 1440×900 : volet liste défilé (200 px) ⇒ la rangée des sites reste entière en haut (du volet, ou de l'écran au-dessus)`, JSON.stringify(apres));

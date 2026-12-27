@@ -37,8 +37,11 @@ function Apercu() {
   const boite = React.useRef(null);
   const cadre = React.useRef(null);
   const [largeur, setLargeur] = React.useState(360);
+  // (27 déc.) Paramètres garde tous ses panneaux montés, cachés : une DEUXIÈME VRM se chargeait dans ce cadre à chaque ouverture de
+  // Paramètres, et ses entrées d'historique prenaient le « retour » (Safari : la page ouverte ne se refermait plus). Il n'existe que VU.
+  const [vu, setVu] = React.useState(false);
   React.useEffect(() => {
-    const m = () => { try { setLargeur(Math.max(240, boite.current ? boite.current.clientWidth : 360)); } catch (_) {} };
+    const m = () => { try { const l = boite.current ? boite.current.clientWidth : 0; setVu(l > 0); setLargeur(Math.max(240, l || 360)); } catch (_) {} };
     m();
     let ro = null;
     try { ro = new ResizeObserver(m); if (boite.current) ro.observe(boite.current); } catch (_) { window.addEventListener('resize', m); }
@@ -77,10 +80,10 @@ function Apercu() {
       </div>
       <div className="nc-scene" ref={boite}>
         <div className="nc-cadre" data-nc-cadre={format} style={{ width: Math.round(W * echelle), height: Math.round(H * echelle) }}>
-          <iframe key={src} ref={cadre} name={NOM_CADRE_BAC} src={src} title={tr('nc.etape', { n: i + 1, total: ETAPES_APERCU.length, nom: nomEtape(etape) })}
+          {vu ? <iframe key={src} ref={cadre} name={NOM_CADRE_BAC} src={src} title={tr('nc.etape', { n: i + 1, total: ETAPES_APERCU.length, nom: nomEtape(etape) })}
             sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
             referrerPolicy="same-origin" loading="eager"
-            style={{ width: W, height: H, transform: `scale(${echelle})`, transformOrigin: '0 0' }} />
+            style={{ width: W, height: H, transform: `scale(${echelle})`, transformOrigin: '0 0' }} /> : null}
         </div>
       </div>
       <p className="nc-note" data-nc-ecritures={ecritures == null ? '' : String(ecritures)}>{ecritures == null ? '' : tr('nc.ecritures', { n: ecritures })}</p>

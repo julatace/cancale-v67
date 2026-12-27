@@ -5551,6 +5551,14 @@ function sheetTexte(q, defaut) {
 // entrée est retirée (history.back) — ou remplacée par le nouvel écran si la
 // fermeture a changé d'écran (sinon le retour défairait cette navigation).
 // Une feuille qui refuse de se fermer (envoi en cours) retrouve son entrée.
+// (27 déc.) Le SECOURS d'un « ‹ » (le retour du navigateur n'a pas mené où il dit) attend 350 ms. Un toucher posé entre-temps gagne :
+// « ‹ » puis « Vinted » aussitôt ouvrait Vinted… et le secours ramenait à Aujourd'hui (banc barre-depuis-journee, WebKit).
+function secoursDuRetour(secours) {
+  let touche = false;
+  const vu = () => { touche = true; };
+  window.addEventListener('pointerdown', vu, true); window.addEventListener('keydown', vu, true);
+  setTimeout(() => { window.removeEventListener('pointerdown', vu, true); window.removeEventListener('keydown', vu, true); if (!touche) secours(); }, 350);
+}
 const _feuillesOuvertes = [];
 let _idFeuille = 0;
 // Qui veut savoir qu'une feuille est ouverte (23 oct.) : les messages (Toaster)
@@ -20077,7 +20085,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   const allerMenu = () => { revenirSurOnglet(); if (setTab) setTab('menu'); };
   const retourMenu = () => {
     if (precedent.current.avant === 'menu' && window.history.state && window.history.state.vrmTab === tab) {
-      try { window.history.back(); setTimeout(() => { const s = window.history.state || {}; if (s.vrmTab !== 'menu') allerMenu(); }, 350); return; } catch (_) {}
+      try { window.history.back(); secoursDuRetour(() => { const s = window.history.state || {}; if (s.vrmTab !== 'menu') allerMenu(); }); return; } catch (_) {}
     }
     allerMenu();
   };
@@ -20122,7 +20130,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
     // L'écran a été EMPILÉ (hors de la barre : src/navHistorique.js) ⇒ le retour du système ; sinon (remplacé) ⇒ l'écran d'avant.
     const empile = !BARRE_DU_BAS.includes(groupeBarre(tab, BAR_GROUPE)) && !tabsBarreN1().includes(groupeBarre(tab, BAR_GROUPE));
     if (avantV4 && empile && window.history.state && window.history.state.vrmTab === tab) {
-      try { window.history.back(); setTimeout(() => { const st = window.history.state || {}; if (st.vrmTab !== origineV4 && setTab) { revenirSurOnglet(); setTab(origineV4); } }, 350); return; } catch (_) {}
+      try { window.history.back(); secoursDuRetour(() => { const st = window.history.state || {}; if (st.vrmTab !== origineV4 && setTab) { revenirSurOnglet(); setTab(origineV4); } }); return; } catch (_) {}
     }
     revenirSurOnglet(); if (setTab) setTab(origineV4);
   };
@@ -20195,13 +20203,13 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
       // (17 déc., achats-comptes) Achats : sa feuille (et le choix « Comptes » qu'elle porte) est rendue par la coque et existe dès
       // l'ouverture ; touché AVANT que la vitrine du téléphone soit montée (lecture en cours), le « ⋯ » menait au Menu.
       if (!pris && ongletV4 === 'achats') { try { const b = document.querySelector('[data-ach-plus]'); if (b) { b.click(); pris = true; } } catch (_) {} }
-      // (27 déc.) Argent : touché pendant que l'écran se pose (sa copie est là, son écouteur pas encore), le « ⋯ » menait au Menu. On redonne
+      // (27 déc.) Argent (et Ventes) : touché pendant que l'écran se pose (sa copie est là, son écouteur pas encore), le « ⋯ » menait au Menu. On redonne
       // le geste à l'écran jusqu'à ce qu'il le prenne, 3 s au plus ; sinon le Menu, comme avant.
       const menu = () => { revenirSurOnglet(); if (setTab) setTab('menu'); };
-      if (!pris && ongletV4 === 'argent' && document.querySelector('[data-v2-argent-mois], [data-demarrage-attente], .vrm-attente-cache')) {
+      if (!pris && (ongletV4 === 'argent' || ongletV4 === 'ventes') && document.querySelector('[data-v2-argent-mois], [data-demarrage-attente], .vrm-attente-cache')) {
         const fin = Date.now() + 3000, chemin = window.location.href; let n = 0;
         const t = setInterval(() => { n += 1; if (window.location.href !== chemin) { clearInterval(t); return; }
-          let p2 = false; try { const ev = new CustomEvent('vrm:v4-plus', { cancelable: true, detail: { tab: 'argent' } }); window.dispatchEvent(ev); p2 = ev.defaultPrevented; } catch (_) {}
+          let p2 = false; try { const ev = new CustomEvent('vrm:v4-plus', { cancelable: true, detail: { tab: ongletV4 } }); window.dispatchEvent(ev); p2 = ev.defaultPrevented; } catch (_) {}
           if (p2) clearInterval(t); else if (n >= 20 || Date.now() > fin) { clearInterval(t); menu(); } }, 150);
         return;
       }
@@ -20249,7 +20257,9 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
         navigation (Comptes, Réglages, Menu), pas ces gestes : sans ce rond, le prix mini et les actions en lot étaient injoignables au
         téléphone dans l'espace Vinted (banc prix-mini-en-ligne, 12 rouges au 390). Annonces PREND toujours `vrm:v4-plus` (le repli vers le
         Menu ne se déclenche pas). L'espace eBay (ongletV4 'ebay') garde zéro rond (navigation-sites E7). */}
-    {ongletV4 === 'annonces' || (ongletV4 !== 'journee' && !enEspace && !(ongletV4 === 'garage' && titreStock && titreStock.sansPlus)) ? rondMenu : null}
+    {/* ⚠️ (27 déc., banc tout-imprimer) Même exception pour VENTES et ACHATS dans l'espace Vinted : leur feuille (Choisir les bordereaux, Imprimante,
+        Exporter, Carte de remerciement, Relier en série · Comptes, Trier…) n'avait plus AUCUNE porte au téléphone. L'espace eBay reste sans rond (E7). */}
+    {ongletV4 === 'annonces' || ((ongletV4 === 'ventes' || ongletV4 === 'achats') && enEspace && lireEspacePage().espace && lireEspacePage().espace.site !== 'ebay') || (ongletV4 !== 'journee' && !enEspace && !(ongletV4 === 'garage' && titreStock && titreStock.sansPlus)) ? rondMenu : null}
     {/* (10 déc., Julien : « en haut, je n'ai plus l'onglet pour pouvoir voir tous les derniers onglets ») LE MENU, en haut à droite
         de chaque grand titre de la barre du bas : un rond « grille » qui ouvre le Menu (Stock, Messages, E-mails, Paramètres, eBay,
         Leboncoin, Vestiaire…) d'un toucher — le « ⋯ » garde la feuille de l'écran. Les sous-pages (Stock, Messages…) y reviennent
@@ -34855,7 +34865,7 @@ function AppCoeur() {
     setPlusEspOuvert(false);
     const st = (typeof window !== 'undefined' && window.history.state) || {};
     const versN1 = () => { revenirSurOnglet(); setCollantEsp(null); noterNavigationSimple(dernierN1Ref.current || 'journee'); setTab(dernierN1Ref.current || 'journee'); };
-    if (st.vrmEspaceDepuis) { try { window.history.back(); } catch (_) { versN1(); return; } setTimeout(() => { if (espaceRef.current) versN1(); }, 350); return; }
+    if (st.vrmEspaceDepuis) { try { window.history.back(); } catch (_) { versN1(); return; } secoursDuRetour(() => { if (espaceRef.current) versN1(); }); return; }
     versN1();
   };
   NAV_ESPACE.plus = () => setPlusEspOuvert(true);

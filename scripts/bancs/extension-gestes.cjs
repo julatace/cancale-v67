@@ -107,7 +107,7 @@ function vintedPlus({ m, p, corps, uid, c }) {
   }
   if (m === 'GET' && p === `/api/v2/transactions/${VENTE.tx}`) {
     if (uid !== '401') return { status: 404, body: { code: 404 } };
-    return { status: 200, body: { transaction: { id: VENTE.tx, item_id: VENTE.item, status: V.expedie ? 'Bordereau envoyé au vendeur' : 'Paiement validé', status_title: V.expedie ? 'Bordereau envoyé au vendeur' : 'Paiement validé', conversation_id: VENTE.conv, user_side: 'seller', shipment: V.expedie ? { id: VENTE.ship, status: 10 } : null, order: { items: [{ id: VENTE.item }] } } } };
+    return { status: 200, body: { transaction: { id: VENTE.tx, item_id: VENTE.item, /* un NOMBRE, comme Vinted (la vigie de forme, 5.774, met les bordereaux en pause sinon) */ status: 230, status_title: V.expedie ? 'Bordereau envoyé au vendeur' : 'Paiement validé', conversation_id: VENTE.conv, user_side: 'seller', shipment: V.expedie ? { id: VENTE.ship, status: 10 } : null, order: { items: [{ id: VENTE.item }] } } } };
   }
   if (m === 'PUT' && p === `/api/v2/transactions/${VENTE.tx}/shipment/order`) {
     if (uid !== '401') return { status: 403, body: { code: 403 } };
@@ -237,7 +237,9 @@ const lendemain = (ctx) => dansSW(ctx, async () => {
   const s = (await chrome.storage.local.get('vrmSecu')).vrmSecu;
   if (s && s.comptes) { for (const k of Object.keys(s.comptes)) if (s.comptes[k]) { s.comptes[k].robot = null; s.comptes[k].prudence = null; } await chrome.storage.local.set({ vrmSecu: s }); }
   const k = Object.keys(await chrome.storage.local.get(null)).filter((x) => /^vrm(PauseVinted|Captcha|FreinRepub|Actions|Prudence)/i.test(x));
-  await chrome.storage.local.remove(k);
+  // (27 déc.) L'empreinte « déjà écrit à l'identique » (`vrmEcritsEmpreintes`, <ecriture-si-change>) ne vaut qu'UNE heure : le lendemain,
+  //   elle est périmée — un bordereau dont la ligne a disparu de la base (B2) se range de nouveau.
+  await chrome.storage.local.remove([...k, 'vrmEcritsEmpreintes']);
 });
 // Les pauses que l'extension TIRE elle-même avant chaque requête d'une republication (`__vrmPausesVues`, son propre relevé).
 const pausesDebut = (ctx) => dansSW(ctx, () => { self.__vrmPausesVues = []; return true; });
@@ -587,10 +589,27 @@ const publierMaintenant = (ctx) => dansSW(ctx, async () => {
     // ══ M. MASQUER / AFFICHER (geste appris de SA main, par la page de l'annonce) ══════════════════════════════════
     if (veut('M')) await cas('M. masquer puis afficher une annonce', async () => {
       await lendemain(ctx); await tempsPasse(ctx);
-      const id = BASE + 11, t0 = Date.now();
+      const id = BASE + 11;
+      await dansSW(ctx, async () => { await chrome.storage.local.set({ vrmModifChemin: 'interface' }); });
+      const t0c = Date.now();
+      const r0c = await geste(ctx, 'masquer', { id: String(id) });
+      dit(ecritsPage(t0c).length === 0 && /appris|toi-même|une fois/i.test(JSON.stringify(r0c)), 'M : réserve « interface », pas encore appris ⇒ rien ne part, la raison dit de le faire une fois à la main', JSON.stringify(r0c).slice(0, 300));
+      await dansSW(ctx, async () => { await chrome.storage.local.remove('vrmModifChemin'); });
+      await tempsPasse(ctx);
+      // (26 déc., Julien : « corrige tout alors » — docs/passation/2026-12-26-promesses-tenues.md) la requête est PROUVÉE : « Masquer » part SANS
+      //   geste appris, UNE écriture par la page, au bon compte, l'annonce lue AVANT et relue APRÈS. La réserve « interface » attend encore SON geste.
+      const t0 = Date.now();
       const r0 = await geste(ctx, 'masquer', { id: String(id) });
-      dit(ecritsPage(t0).length === 0 && /appris|toi-même|une fois/i.test(JSON.stringify(r0)), 'M : pas encore appris ⇒ rien ne part, la raison dit de le faire une fois à la main', JSON.stringify(r0).slice(0, 300));
-      // Il masque une annonce lui-même une fois (VRM range la forme du geste) :
+      const e0 = ecritsPage(t0), lus0 = M.st.vinted.filter((e) => e.t >= t0 && e.m === 'GET' && e.p === `/api/v2/item_upload/items/${id}`);
+      dit(V.masquees[id] === true && e0.length === 1 && e0[0].m === 'PUT' && e0[0].p === `/api/v2/items/${id}/is_hidden` && e0[0].corps === '{"is_hidden":true}' && e0[0].uid === '401' && !e0[0].auth, 'M : sans geste appris ⇒ masquée par UNE écriture de la page, au bon compte, sans jeton', JSON.stringify({ r0, e0: e0.map((e) => [e.m, e.p, e.corps, e.uid, e.auth]) }).slice(0, 400));
+      dit(e0.length === 1 && lus0.some((e) => e.t <= e0[0].t), 'M : l’annonce est LUE chez Vinted avant d’écrire', JSON.stringify(lus0.map((e) => e.t - t0)));
+      dit(r0 && r0.etat === 'fait' && !r0.code, 'M : « fait »', JSON.stringify(r0).slice(0, 300));
+      await tempsPasse(ctx);
+      const t0b = Date.now();
+      const r0b = await geste(ctx, 'afficher', { id: String(id) });
+      dit(V.masquees[id] === false && ecritsPage(t0b).length === 1, 'M : sans geste appris, ré-affichée (réversible)', JSON.stringify(r0b).slice(0, 300));
+      // La réserve « interface », une fois SON geste appris (la forme rangée) : le bouton de la page de l'annonce.
+      await dansSW(ctx, async () => { await chrome.storage.local.set({ vrmModifChemin: 'interface' }); });
       M.st.tables.app_data.push({ id: 'harvest_401_wreq_api_v2_items_id_is_hidden', owner: U.id, data: { method: 'PUT', path: '/api/v2/items/' + (BASE + 10) + '/is_hidden', body: '{"is_hidden":true}', capturedAt: new Date().toISOString() } });
       await tempsPasse(ctx);
       const t1 = Date.now();
@@ -604,6 +623,11 @@ const publierMaintenant = (ctx) => dansSW(ctx, async () => {
       const t3 = Date.now();
       const r3 = await geste(ctx, 'masquer', { id: String(BASE + 500) });
       dit(ecritsPage(t3).length === 0, 'M : l’annonce d’un AUTRE compte ⇒ rien ne part', JSON.stringify(r3).slice(0, 300));
+      await dansSW(ctx, async () => { await chrome.storage.local.remove('vrmModifChemin'); });
+      await tempsPasse(ctx);
+      const t4 = Date.now();
+      const r4 = await geste(ctx, 'masquer', { id: String(BASE + 500) });
+      dit(ecritsPage(t4).length === 0, 'M : l’annonce d’un AUTRE compte, par la requête ⇒ rien ne part', JSON.stringify(r4).slice(0, 300));
     });
 
     // ══ B. LE BORDEREAU (le bouton de SA vente, puis le PDF rangé dans VRM) ═════════════════════════════════════════
@@ -641,7 +665,7 @@ const publierMaintenant = (ctx) => dansSW(ctx, async () => {
       const tB = Date.now();
       const rB = await dansSW(ctx, async (tx) => executerCommande({ cmd: 'bordereau', uid: '401', tx }), String(VENTE.tx));
       const jB = await attendreQue(async () => { const j = await dansSW(ctx, async (id) => (await lireCmds())[id] || null, rB && rB.jobId); return j && ['fait', 'echec', 'genere_sans_pdf'].includes(j.etape) ? j : null; }, 90000, 1000);
-      if (process.env.BANC_DEBUG) { const l = M.st.vinted.filter((e) => e.t >= tB); const jj = await dansSW(ctx, async (id) => (await lireCmds())[id] || null, rB && rB.jobId); const dg = await dansSW(ctx, async () => (await chrome.storage.local.get('vrmDiagRecents')).vrmDiagRecents || []); console.log('     B2 diag :', JSON.stringify(dg.slice(-20).map((d) => d.k))); console.log('     B2 job :', JSON.stringify(rB), JSON.stringify(jj).slice(0,600)); console.log('     B2 :', l.length, 'requêtes', JSON.stringify(l.slice(0, 30).map((e) => [e.m, e.p, e.uid, e.status]))); }
+      if (process.env.BANC_DEBUG) { const l = M.st.vinted.filter((e) => e.t >= tB); const jj = await dansSW(ctx, async (id) => (await lireCmds())[id] || null, rB && rB.jobId); const dg = await dansSW(ctx, async () => (await chrome.storage.local.get('vrmDiagRecents')).vrmDiagRecents || []); console.log('     B2 diag :', JSON.stringify(dg.slice(-20).map((d) => d.k))); console.log('     B2 lignes :', JSON.stringify(M.st.tables.app_data.filter((x) => /label/.test(x.id)).map((x) => [x.id, x.owner, Object.keys(x.data || {}), String((x.data || {}).pdfB64 || '').length]))); console.log('     B2 job :', JSON.stringify(rB), JSON.stringify(jj).slice(0,600)); console.log('     B2 :', l.length, 'requêtes', JSON.stringify(l.slice(0, 30).map((e) => [e.m, e.p, e.uid, e.status]))); }
       const lB = M.lignes().find((x) => x.id === `harvest_401_label_${VENTE.tx}` && x.owner === U.id);
       const pB = lB && lB.data && lB.data.pdfB64 ? Buffer.from(lB.data.pdfB64, 'base64') : null;
       dit(jB && jB.etape === 'fait' && pB && pB.equals(PDF), `B2 : « Non » aux jetons (aucun jeton en base) ⇒ le bordereau arrive quand même, le PDF exact rangé (${jB && jB.etape})`, JSON.stringify(jB).slice(0, 300));

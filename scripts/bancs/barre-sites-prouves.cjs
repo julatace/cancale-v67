@@ -1,4 +1,5 @@
 require('./_porte-banc.cjs');
+const { jugerColonneOrdi } = require('./_colonne-ordi.cjs');
 // ════════════════════════════════════════════════════════════════════════════
 //  BANC « barre-sites-prouves » (19 déc.) — Julien : « pour les personnes qui ont que Vinted, faire un truc global ; pour les
 //  personnes qui ont plusieurs plateformes, des onglets de plateforme » ; « dans l'onglet Vinted je ne vois que 2 annonces en ligne ».
@@ -70,8 +71,8 @@ const LARGEURS = (process.env.LARGEURS || '390,1512').split(',').map(Number);
 
 const barre = (pg) => pg.evaluate(() => { const bar = document.querySelector('[data-n-onglets]'); if (!bar) return null;
   return [...bar.querySelectorAll('.n-onglet')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-n-onglet')); });
-const colonne = (pg) => pg.evaluate(() => { const g = document.querySelector('[data-rail-natif] .n-laterale-groupe');
-  return g ? [...g.querySelectorAll('[data-nav-entree]')].map((x) => x.getAttribute('data-nav-entree')) : null; });
+const colonne = (pg) => pg.evaluate(() => { const r = document.querySelector('[data-rail-natif]');
+  return r ? [...r.querySelectorAll('.n-laterale-groupe')].map((g) => ({ titre: !!g.querySelector('.n-laterale-titre'), ids: [...g.querySelectorAll('[data-n-entree]')].map((x) => x.getAttribute('data-n-entree')) })) : null; });
 const aller = async (pg, tab) => { await pg.evaluate((t) => { try { history.pushState({ vrmTab: t }, '', '/?tab=' + t); window.dispatchEvent(new PopStateEvent('popstate', { state: { vrmTab: t } })); } catch (_) {} }, tab); await pg.waitForTimeout(2500); };
 
 async function un(nav, b0, p, W, erreursTout) {
@@ -99,10 +100,17 @@ async function un(nav, b0, p, W, erreursTout) {
     const nonProuves = (offre || []).filter((x) => SITES_IDS.includes(x) && x !== 'ebay' && !prouves(p).includes(x));
     dit(offre !== null && offre.length >= 3 && nonProuves.length === 0, `S3 ${t} « Modifier la barre » n’offre aucun site non prouvé`, offre);
   } else {
-    const tete = await colonne(pg);
-    dit(tete && tete.join(',') === n1.join(','), `S2 ${t} tête de la colonne : ${n1.join(' · ')} (Messages, mélangé, dans « Gestion »)`, tete);
-    const grp = await pg.evaluate(() => [...document.querySelectorAll('[data-n-laterale] [data-groupe-sites]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-groupe-sites')));
-    dit(grp.join(',') === horsBarre.join(','), `S2 ${t} la colonne : groupe « Sites » ${horsBarre.length ? horsBarre.join(', ') : 'absent'}`, grp);
+    // (26 déc., maquette VALIDÉE par Julien) À l'ordinateur, la colonne à groupes (_colonne-ordi.cjs) : Général, puis Vinted et eBay chacun
+    // avec ses onglets, jamais Leboncoin ni Vestiaire ; ces sites-là, prouvés, ont leur chemin dans le menu du compte.
+    const sitesCol = n1.filter((x) => SITES_IDS.includes(x));
+    const grp = await colonne(pg), juge = jugerColonneOrdi(grp, sitesCol);
+    dit(juge.ok, `S2 ${t} la colonne : Général · ${sitesCol.join(' · ')} (chacun ses onglets) · Outils, sites prouvés seuls`, juge.pourquoi + ' — ' + JSON.stringify(grp));
+    await pg.click('[data-nav-compte]', { timeout: 10000 }).catch(() => {}); await pg.waitForSelector('[data-n-menu-compte]', { timeout: 5000 }).catch(() => {});
+    const menu = await pg.evaluate(() => { const m = document.querySelector('[data-n-menu-compte]'); return m ? { sites: [...m.querySelectorAll('[data-menu-site]')].map((x) => x.getAttribute('data-menu-site')), mesSites: !!m.querySelector('[data-ms-menu]') } : null; });
+    // Un seul site prouvé : pas de ligne par site (règle « globale », `sitesEspaces`), « Mes sites » le mène.
+    const attendus = prouves(p).length > 1 ? horsBarre : [];
+    dit(menu && menu.mesSites && menu.sites.join(',') === attendus.join(','), `S2 ${t} le menu du compte : « Mes sites »${attendus.length ? ' et ' + attendus.join(', ') : ''}`, menu);
+    await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
     await pg.screenshot({ path: path.join(SHOTS, `${p.id}-${W}-sombre-colonne.png`) });
   }
   if (p.vinted) {
