@@ -742,7 +742,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
     ) : null;
     return (
       <section className="av3 av3-ordi" {...attrsSection} data-av-rangees="liste">
-        <div className="av3-outils av3-outils-ordi" data-av3-outils="">
+        <div className="av3-outils av3-outils-ordi" data-av3-outils="" data-achats-tete="" data-achats-tete-n={casesN.retirer == null ? '' : String(casesN.retirer)}>
           <Compteurs libelle={tr('av3.etapes')} valeur={vue} onChange={choisir} ligne className="av3-compteurs"
             options={ONGLETS.map((cle) => ({ cle, libelle: LIB[cle], n: casesN[cle], attrs: { 'data-av3-tuile': cle, ...attrsCase(cle) } }))}/>
           {recherche}

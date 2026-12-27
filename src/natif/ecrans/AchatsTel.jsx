@@ -259,4 +259,7 @@ droite={<div className="apt-cote"><span className="apt-cote-code"><span classNam
 }
 
 // L'attente : la forme des cartes, à leur hauteur (rien ne saute quand la liste arrive).
-export const AttenteCartes = ({ n = 4 }) => <div className="apt-attente" aria-hidden="true">{Array.from({ length: n }, (_, i) => <div key={i} className="apt-carte"><div className="apt-tete"><span className="apt-photo n-os"/><div className="apt-textes"><span className="n-os" style={{ width: '78%', height: 18 }}/><span className="n-os" style={{ width: '34%', height: 18 }}/><span className="n-os" style={{ width: '58%', height: 14 }}/></div></div><span className="n-os" style={{ height: 34, margin: '0 14px 14px' }}/></div>)}</div>;
+export const AttenteCartes = ({ n = 2 }) => <div className="apt-attente" aria-hidden="true">{Array.from({ length: n }, (_, i) => <div key={i} className="apt-attente-point">
+  <div className="apt-attente-tete"><span className="n-os" style={{ width: 36, height: 36 }}/><span className="n-os" style={{ width: '46%', height: 20 }}/></div>
+  <div className="apt-pile"><div className="apt-carte apt-colis apt-retrait"><div className="apt-colis-photo n-os"/><div className="apt-cote"><span className="n-os" style={{ height: 34, margin: '5px 14px' }}/><span className="n-os" style={{ flex: '1 1 auto' }}/></div>
+    <div className="apt-colis-textes"><span className="n-os" style={{ width: '70%', height: 18 }}/><span className="n-os" style={{ width: '34%', height: 16, marginTop: 6 }}/></div></div></div></div>)}</div>;
