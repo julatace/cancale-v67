@@ -270,6 +270,8 @@ export function lireEmailsLitigesPartage(lire, c, maintenant = Date.now()) {
 const RE_CLOS = /finalis|rembours|annul/i;
 const RE_RETOUR = /retour\s*initi|retour\s*en\s*cours|retour\s*demand/i;
 const RE_SUSPENDUE = /suspendu|litige|r[ée]clamation/i;
+// (27 déc.) L'état écrit par Vinted dit-il un litige ? La même règle que les litiges ci-dessus, pour la case « Litiges » de Ventes.
+export const statutEnLitige = (st) => RE_SUSPENDUE.test(String(st == null ? '' : st));
 const RE_PARTI = /exp[ée]di|achemin|livr|d[ée]pos/i;
 // <litige-clos-regle> (1er déc., fiabilité — Julien : « un litige alors que l'argent a été reçu, inadmissible ») L'ÉTAT
 // PROUVÉ LE PLUS AVANCÉ GAGNE. Mesuré chez lui (lecture seule) : la liste « Mes ventes » lue le 23 nov. disait encore

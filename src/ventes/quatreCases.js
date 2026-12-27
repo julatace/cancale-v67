@@ -32,6 +32,7 @@ export function caseDeVente(l) {
   // la suspend le temps d'un signalement (430 « Transaction suspendue - en attente », src/litiges.js : un litige, « attends sa
   // réponse »). Elle reste hors du Vendu (ventesAnnulees, PAS_UNE_VENTE : inchangé) mais se range dans Litiges — jamais dite « annulée » avant que Vinted tranche.
   if (a) return { c: a.motif === MOTIF_SUSPENDUE || a.motif === 'litige' ? 'litiges' : a.sorte === 'retour' || MOTIFS_RETOUR.includes(a.motif) ? 'retours' : 'annulees', aVerifier: false };
+  if (l.litige === true) return { c: 'litiges', aVerifier: false };   // l'état écrit par le site le dit (src/litiges.js `statutEnLitige`)
   const cat = categorieVente(l.etat ? motEtatVente(l.etat) : '');
   if (cat === 'litige') return { c: /litige|suspend|disput|controvers|streit/i.test(String(l.etat || '')) ? 'litiges' : 'retours', aVerifier: false };
   if (cat === 'terminee') return { c: 'terminees', aVerifier: false };

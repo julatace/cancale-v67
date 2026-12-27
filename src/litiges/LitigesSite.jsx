@@ -125,7 +125,7 @@ function FeuilleLitige({ f, onFermer, Icon, Photo, onBordereau, onDossier }) {
 }
 
 // `r` : `litigesDuSiteSens(...)` ; `site`, `sens` ; `onBordereau(carte)` (achat : 'ok' | 'bouton' | 'passu') ; `onDossier(carte)` (vente).
-export default function LitigesSite({ r, site, sens, Icon = null, Photo = null, onBordereau = null, onDossier = null, ouvertDefaut = true, attrs = null }) {
+export default function LitigesSite({ r, site, sens, Icon = null, Photo = null, onBordereau = null, onDossier = null, ouvertDefaut = true, attrs = null, laCase = '' }) {
   const [choisie, setChoisie] = React.useState(null);
   const [ouvert, setOuvert] = React.useState(!!ouvertDefaut);
   const genre = genreLitige(site, sens) || 'litiges';
@@ -136,7 +136,8 @@ export default function LitigesSite({ r, site, sens, Icon = null, Photo = null, 
   const nom = NOM_SITE[site] || site;
   const L = fiches || [];
   // Côté vente, le groupe des colis retour (« Retours et litiges ») est juste dessous : celui-ci dit ce qu'il porte — les réclamations.
-  const titre = tr(sens === 'vente' ? 'lsi.titreSite.vente' : 'lsi.titreSite', { site: nom });
+  // (27 déc.) Sous l'onglet « Litiges » ou « À retourner », le groupe porte le nom de SON onglet, jamais « Retours et litiges ».
+  const titre = laCase ? [laCase === 'litiges' ? tr('vq.litiges') : tr(sens === 'vente' ? 'vq.retours' : 'a3.retoursCourt'), nom].join(' · ') : tr(sens === 'vente' ? 'lsi.titreSite.vente' : 'lsi.titreSite', { site: nom });
   const base = { 'data-lsi': site + ':' + sens, 'data-lsi-etat': r.etat, 'data-lsi-n': String(L.length), ...(attrs || {}) };
   // Rien lu de CE site (aucune règle ne le lit encore, ou la lecture a raté) : une rangée le dit — jamais « aucun ».
   if (!L.length && (r.etat === 'jamais-vu' || r.etat === 'passu')) {

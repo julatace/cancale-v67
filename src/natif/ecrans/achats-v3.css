@@ -490,3 +490,6 @@ html:root:root:root:root:root:root:root:root:root body .av3-tr-tiret { color: va
 /* (23 déc., capture : le haut d'une carte sous l'en-tête collant) Un point mis en vue (« Points relais », « Codes ») s'arrête SOUS
    l'en-tête opaque du téléphone (55 px + l'encoche), jamais dessous. */
 :root body .av3-tel .av3-groupe, :root body .av3-tel [data-av-rangee] { scroll-margin-top: calc(55px + env(safe-area-inset-top, 0px) + 12px) !important; }
+
+/* (27 déc.) Au doigt (tablette) : 16 px au moins, sinon l'iPad zoome la page au toucher du champ. */
+@media (pointer: coarse) { :root:root body .av3 .av3-cherche input { font-size: 16px !important; } }

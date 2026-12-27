@@ -7,4 +7,10 @@ export default {
   "vak.prix.lot": "Lote: precio a introducir",
   "vak.cache.offre": "Compras Kops ocultas ({n}): plan Pro",
   "vak.cache.pasSu": "Compras Kops ocultas ({n}): plan no leído",
+  "lk.invite": "¿Compras en Kops? VRM puede leer tus compras.",
+  "lk.relie": "Vinculado",
+  "lk.pasRelie": "No vinculado",
+  "lk.prix.titre": "Precio de compra",
+  "lk.prix.ok": "Guardar",
+  "lk.prix.illisible": "Escribe un importe, por ejemplo 25,50.",
 };

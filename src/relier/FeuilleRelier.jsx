@@ -16,6 +16,8 @@ import { tr, localeCourante } from '../i18n/index.js';
 import { sectionsRelier } from './feuilleRelier.js';
 import { phraseRaisons } from '../natif/ecrans/LierAchatGrille.jsx';
 import { DernierLien } from './ChaineLien.jsx';
+import { InviteKops, useKopsRelie } from '../kops/LigneKops.jsx';
+import { prixAchatSaisi } from '../prixAuNumerotage.js';
 import '../natif/relier-facile.css';
 
 const PAS = 40;
@@ -77,12 +79,31 @@ function CarteDuel({ libelle, photo, titre, prix, num, meta, Photo, Plaque, cote
   );
 }
 
+// (27 déc., Julien : « quand aucun achat n'est relié, proposer d'abord de saisir le prix d'achat ») EN TÊTE de la feuille d'une vente ou d'une annonce sans
+// achat relié : SON prix, tapé (jamais deviné, §2.5 : un montant illisible est refusé et dit), puis, discrète, la ligne Kops. Relier reste dessous.
+function PrixDAbord({ onPrix, kops = true }) {
+  const [txt, setTxt] = React.useState(''), [err, setErr] = React.useState('');
+  const relie = useKopsRelie();
+  const poser = (ev) => { ev.preventDefault(); const p = prixAchatSaisi(txt); if (p == null) { setErr(tr('lk.prix.illisible')); return; } setErr(''); onPrix(p); };
+  return (
+    <section className="lk-prix" data-fr-prix-main="">
+      <form onSubmit={poser}>
+        <label htmlFor="lk-prix-champ">{tr('lk.prix.titre')}</label>
+        <span className="lk-prix-champ"><input id="lk-prix-champ" type="text" inputMode="decimal" enterKeyHint="done" autoComplete="off" value={txt} onChange={(e) => { setTxt(e.target.value); setErr(''); }} placeholder="0,00" aria-invalid={err ? 'true' : undefined} data-fr-prix-champ=""/><i aria-hidden="true">€</i></span>
+        <button type="submit" className="n-fr-relier" disabled={!txt.trim()} data-fr-prix-ok="">{tr('lk.prix.ok')}</button>
+      </form>
+      {err ? <p role="alert" className="lk-prix-err">{err}</p> : null}
+      {kops ? <InviteKops relie={relie}/> : null}
+    </section>
+  );
+}
+
 // cible : { titre, photo, sous, prix, num } · elements / certains : voir feuilleRelier.js · propositions : { meilleure, autres, egalite }
 // (entrées { cle, raison }) · onRelier(el) → Promise<bool> · onDelier(el) · onEcarter(el) · serie : { i, n, onPasser } | null.
 // cibleLue : { titre, marque, taille, couleur, photo, avantMs, apresMs } · lecture : { marqueDe, couleursDe, modeleDe } — les articles
 // PROCHES de la cible (src/relier/prochesRelier.js) complètent les suggestions ; « Voir tout » ouvre la liste et sa recherche.
 export default function FeuilleRelier({ titre, cible, elements, certains = [], propositions = null, onRelier, onDelier = null, onEcarter = null,
-  onFermer, dernier = null, beneficeDe = null, Photo = null, Plaque = null, serie = null, serieAuto = false, sens = 'achat', plus = null, couleurDe = (c) => c, cibleLue = null, lecture = null, note = null, departageur = null }) {
+  onFermer, dernier = null, beneficeDe = null, Photo = null, Plaque = null, serie = null, serieAuto = false, sens = 'achat', plus = null, couleurDe = (c) => c, cibleLue = null, lecture = null, note = null, departageur = null, onPrix = null }) {
   const [q, setQ] = React.useState('');
   const [toutVu, setToutVu] = React.useState(false);
   const champ = React.useRef(null);
@@ -165,6 +186,7 @@ export default function FeuilleRelier({ titre, cible, elements, certains = [], p
       {note && note.texte ? (note.cle === 'kops-offre'
         ? <div className="n-fr-note n-fr-note-tete" data-fr-note={note.cle}><button type="button" className="n-fr-lien" data-proposer-cible={OFFRE_CIBLE_BOTS} onClick={() => ouvrirOffres(OFFRE_CIBLE_BOTS)} style={{ minHeight: 44, textAlign: 'left' }}>{note.texte} ›</button></div>
         : <div className="n-fr-note n-fr-note-tete" data-fr-note={note.cle || ''}>{note.texte}</div>) : null}
+      {onPrix && sens === 'achat' && !s.certains.length ? <PrixDAbord onPrix={onPrix} kops={!(note && /^kops/.test(String(note.cle || ''))) && !(charge && elements.some((e) => e && e.kops))}/> : null}
       {serie && !serieAuto ? (
         <div className="n-fr-serie" data-la-serie={`${serie.i + 1}/${serie.n}`}>
           <span>{tr('rsf.serie', { i: String(serie.i + 1), n: String(serie.n) })}</span>

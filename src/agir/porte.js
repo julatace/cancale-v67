@@ -57,6 +57,8 @@ export function usePeutAgir(site, compte, geste, par = '') {
   React.useSyncExternalStore(abonner, lireVersion, lireVersion);
   return agirMaintenant(site, compte, geste, par);
 }
+// (27 déc.) L'extension est-elle connectée à CE compte ? Pas su ⇒ non (hors React ; `useFaitsAgir` pour suivre).
+export const compteConnecteIci = (site, compte) => !!faits && compte != null && String(compte) !== '' && !etatCompteAgir({ ...faits, maintenant: Date.now() }, site, String(compte)).lecture;
 export function useCompteAgir(site, compte) {
   React.useSyncExternalStore(abonner, lireVersion, lireVersion);
   if (!faits) return { lecture: true, raison: { raison: 'lecture', cle: 'agir.raison.lecture', vars: {} } };

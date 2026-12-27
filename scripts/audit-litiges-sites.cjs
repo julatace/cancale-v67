@@ -155,7 +155,7 @@ async function verifier(SRC, NOUV, BR) {
   }
   // B
   const sc = sansCommentaires(BR.compta);
-  dit(/retoursBloc=\{<>\{!baseKO \? blocLitigesSites\('vente', siteDeLEspace\(\) \|\| siteColis, onglet === 'litiges' \? 'litiges' : 'retours'\)/.test(sc), 'B Ventes · Retours et litiges : le côté vente du site montré');
+  dit(/retoursBloc=\{<>\{!baseKO \? blocLitigesSites\('vente', siteDeLEspace\(\) \|\| siteColis, ongletColis === 'litiges' \? 'litiges' : 'retours'\)/.test(sc), 'B Ventes · Retours et litiges : le côté vente du site montré');
   dit(BR.ventes.includes("{retoursBloc}</div> : null}</div><DonneesDu"), 'B le côté litiges (et les colis retour) DANS `vv-tete` : jamais caché par la section des colis sous une case de liste');
   dit(/const site = siteDeLEspace\(\) \|\| 'vinted', lu = litigesSiteSens\(site, 'achat'\)/.test(sc) && !/litigesSiteSens\('(achat|vente)'/.test(sc), 'B litigesSiteSens(site, sens) : jamais le sens à la place du site (le nombre de l’onglet Retours était 0)');
   dit(/\(o\.caseA === 'retours' \|\| o\.caseA === 'litiges'\) && !baseKO && retoursPrets \? blocLitigesSites\('achat', siteDeLEspace\(\) \|\| 'vinted', o\.caseA\)/.test(sc), 'B Achats · Retours : le côté achat (Vinted et Kops)');

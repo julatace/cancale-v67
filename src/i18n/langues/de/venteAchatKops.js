@@ -7,4 +7,10 @@ export default {
   "vak.prix.lot": "Paket: Preis eingeben",
   "vak.cache.offre": "Kops-Käufe ausgeblendet ({n}): Tarif Pro",
   "vak.cache.pasSu": "Kops-Käufe ausgeblendet ({n}): Tarif nicht gelesen",
+  "lk.invite": "Kaufst du auf Kops? VRM kann deine Käufe lesen.",
+  "lk.relie": "Verknüpft",
+  "lk.pasRelie": "Nicht verknüpft",
+  "lk.prix.titre": "Einkaufspreis",
+  "lk.prix.ok": "Speichern",
+  "lk.prix.illisible": "Gib einen Betrag ein, zum Beispiel 25,50.",
 };
