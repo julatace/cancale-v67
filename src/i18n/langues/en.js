@@ -1327,7 +1327,7 @@ export default {
   "partout.garde@unSite": "One listing at a time. {seul}: a draft, put live from your drafts; the buyer pays shipping.",
   "partout.enCours": "Sending…",
   "partout.lancer": {"one": "Publish · {n} box on {sites} site", "other": "Publish · {n} boxes on {sites} site(s)"},
-  "partout.lancer@unSite": {"one": "Publish on {seul}", "other": "Publish {n} items on {seul}"},
+  "partout.lancer@unSite": {"one": "Publish {n} item on {seul}", "other": "Publish {n} items on {seul}"},
   "partout.rienCoche": "Tick at least one site",
   "partout.rienCoche@unSite": "Tick at least one box",
   "partout.entree": "Publish everywhere",

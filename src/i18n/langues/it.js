@@ -1327,7 +1327,7 @@ export default {
   "partout.garde@unSite": "Un annuncio alla volta. {seul}: una bozza, pubblicata dalle tue bozze; l’acquirente paga la spedizione.",
   "partout.enCours": "Invio in corso…",
   "partout.lancer": {"one": "Pubblica · {n} casella su {sites} sito", "other": "Pubblica · {n} caselle su {sites} sito/i"},
-  "partout.lancer@unSite": {"one": "Pubblica su {seul}", "other": "Pubblica {n} articoli su {seul}"},
+  "partout.lancer@unSite": {"one": "Pubblica {n} articolo su {seul}", "other": "Pubblica {n} articoli su {seul}"},
   "partout.rienCoche": "Spunta almeno un sito",
   "partout.rienCoche@unSite": "Spunta almeno una casella",
   "partout.entree": "Pubblica ovunque",

@@ -1327,7 +1327,7 @@ export default {
   "partout.garde@unSite": "Eine Anzeige zur Zeit. {seul}: ein Entwurf, aus deinen Entwürfen online gestellt; der Käufer zahlt den Versand.",
   "partout.enCours": "Wird gesendet…",
   "partout.lancer": {"one": "Veröffentlichen · {n} Feld auf {sites} Seite", "other": "Veröffentlichen · {n} Felder auf {sites} Seite(n)"},
-  "partout.lancer@unSite": {"one": "Auf {seul} veröffentlichen", "other": "{n} Artikel auf {seul} veröffentlichen"},
+  "partout.lancer@unSite": {"one": "{n} Artikel auf {seul} veröffentlichen", "other": "{n} Artikel auf {seul} veröffentlichen"},
   "partout.rienCoche": "Mindestens eine Seite ankreuzen",
   "partout.rienCoche@unSite": "Mindestens ein Feld ankreuzen",
   "partout.entree": "Überall veröffentlichen",

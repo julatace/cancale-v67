@@ -1332,7 +1332,7 @@ export default {
   "partout.garde@unSite": "Une annonce à la fois. {seul} : un brouillon, mis en ligne depuis tes brouillons ; l’acheteur paie le port.",
   "partout.enCours": "Envoi en cours…",
   "partout.lancer": {"one": "Publier · {n} case sur {sites} site", "other": "Publier · {n} cases sur {sites} site(s)"},
-  "partout.lancer@unSite": {"one": "Publier sur {seul}", "other": "Publier {n} articles sur {seul}"},
+  "partout.lancer@unSite": {"one": "Publier {n} article sur {seul}", "other": "Publier {n} articles sur {seul}"},
   "partout.rienCoche": "Coche au moins un site",
   "partout.rienCoche@unSite": "Coche au moins une case",
   "partout.entree": "Publier partout",

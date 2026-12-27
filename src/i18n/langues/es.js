@@ -1327,7 +1327,7 @@ export default {
   "partout.garde@unSite": "Un anuncio a la vez. {seul}: un borrador, publicado desde tus borradores; el comprador paga el envío.",
   "partout.enCours": "Enviando…",
   "partout.lancer": {"one": "Publicar · {n} casilla en {sites} sitio", "other": "Publicar · {n} casillas en {sites} sitio(s)"},
-  "partout.lancer@unSite": {"one": "Publicar en {seul}", "other": "Publicar {n} artículos en {seul}"},
+  "partout.lancer@unSite": {"one": "Publicar {n} artículo en {seul}", "other": "Publicar {n} artículos en {seul}"},
   "partout.rienCoche": "Marca al menos un sitio",
   "partout.rienCoche@unSite": "Marca al menos una casilla",
   "partout.entree": "Publicar en todas partes",
