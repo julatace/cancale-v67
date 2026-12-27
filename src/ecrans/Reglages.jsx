@@ -2823,12 +2823,15 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // À l'ordinateur, le sommaire pose `catActive` (la catégorie montrée à droite) : c'est elle qu'on note, et elle revient
   // à sa place (le sommaire la marque, la colonne de droite y défile). Au téléphone, `cat` seule (la page ouverte).
   const catNotee = etroit ? cat : (catActive || cat);
+  // (27 déc.) Le nuage arrive parfois APRÈS son premier toucher : la page d'avant le rechargement ne remplace jamais celle qu'il vient d'ouvrir.
+  const aNavigue = React.useRef(false);
   useFeuilleEtat('reglages', catNotee ? { cat: String(catNotee), sous: sous ? String(sous) : '' } : null, (p) => {
+    if (aNavigue.current) return true;
     setPousse({ cat: false, sous: false }); setCat(p.cat); setSous(p.sous || null);
     if (!etroit) { setCatActive(p.cat); setTimeout(() => { try { const el = document.getElementById(`parametres-${p.cat}`); if (el) el.scrollIntoView({ block: 'start' }); } catch (_) {} }, 200); }
     return true;
   });
-  const ouvrirSous = (id, lien = false) => { setPousse((p) => ({ ...p, sous: !lien })); setSous(id); try { racine.current && racine.current.scrollIntoView({ block: 'start' }); } catch (_) {} };
+  const ouvrirSous = (id, lien = false) => { aNavigue.current = true; setPousse((p) => ({ ...p, sous: !lien })); setSous(id); try { racine.current && racine.current.scrollIntoView({ block: 'start' }); } catch (_) {} };
   // La catégorie qui range une rangée : lue dans le rangement du DERNIER rendu (un réglage ajouté
   // ailleurs, rangé par le filet de son groupe d'avant, se trouve aussi).
   const rangementRef = React.useRef([]);
@@ -2841,7 +2844,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // la catégorie demandée AVANT d'arriver ici (lue au montage), ou dite par un événement si Paramètres est déjà ouvert.
   React.useEffect(() => { const servir = () => { const c = window.__vrmCategorieDemandee; if (!c) return; window.__vrmCategorieDemandee = null; setPousse({ cat: false, sous: false }); setSous(null); setCat(c); setCatActive(c); };
     servir(); window.addEventListener('vrm:parametres-categorie', servir); return () => window.removeEventListener('vrm:parametres-categorie', servir); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
-  const ouvrirCategorie = (c) => { setPousse({ cat: true, sous: false }); setSous(null); setCat(c); try { racine.current && racine.current.scrollIntoView({ block: 'start' }); } catch (_) {} };
+  const ouvrirCategorie = (c) => { aNavigue.current = true; setPousse({ cat: true, sous: false }); setSous(null); setCat(c); try { racine.current && racine.current.scrollIntoView({ block: 'start' }); } catch (_) {} };
   // (23 déc.) Les réglages d'un site : au téléphone, la page de sa catégorie ; à l'ordinateur, sa catégorie dans le volet de droite.
   // Les deux à la fois (comme `vrm:parametres-categorie`) : au premier rendu, la largeur n'est pas encore lue (`etroit` peut changer).
   const ouvrirReglagesSite = (site) => { if (!SITES_REGLAGES.includes(site)) return; setPousse({ cat: true, sous: false }); setSous(null); setCat('site-' + site); setCatActive('site-' + site); };
@@ -3783,7 +3786,10 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       {(() => {
         const liste = designV2 ? catsV2 : categories;
         const actifId = ouvert && catDuPanneau ? (designV2 ? idV2(catDuPanneau) : catDuPanneau) : null;
-        const opts = (c) => ({ actif: actifId ? actifId === c.id : designV2 ? !!(catActive || cat) && idV2(catActive || cat) === c.id : catActive === c.id, surClic: () => { if (ouvert) setSous(null); setCatActive(c.id); setTimeout(() => { try { const el = document.getElementById(`parametres-${c.id}`); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} }, 0); } });
+        const opts = (c) => ({ actif: actifId ? actifId === c.id : designV2 ? !!(catActive || cat) && idV2(catActive || cat) === c.id : catActive === c.id, surClic: () => { aNavigue.current = true; if (ouvert) setSous(null); setCatActive(c.id);
+          // (27 déc.) Une seule catégorie est à l'écran : on remonte d'un coup, jamais un défilement qui glisse encore sous le toucher suivant.
+          if (designV2) { try { racine.current && racine.current.scrollIntoView({ block: 'start' }); } catch (_) {} return; }
+          setTimeout(() => { try { const el = document.getElementById(`parametres-${c.id}`); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} }, 0); } });
         const auDebut = !ouvert && !catActive && !cat;
         return <div className="vrm-pm-sommaire-groupes" data-categories-reglages="" data-onglets-reglages="">
           {/* (26 déc., refonte) La page d'accueil : l'état de tout, d'un coup d'œil. */}
@@ -3798,7 +3804,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const bureauPanneau = !!ouvert && !etroit;
   // ── (26 déc., refonte) LA PAGE D'ACCUEIL et le « ? » d'une page : src/parametres/Apercu.jsx ──
   const catsVues = designV2 ? catsV2 : categories;
-  const allerCategorie = (id) => { if (etroit) ouvrirCategorie(id); else { setSous(null); setCatActive(id); try { racine.current && racine.current.scrollIntoView({ block: 'start' }); } catch (_) {} } };
+  const allerCategorie = (id) => { aNavigue.current = true; if (etroit) ouvrirCategorie(id); else { setSous(null); setCatActive(id); try { racine.current && racine.current.scrollIntoView({ block: 'start' }); } catch (_) {} } };
   const existeCat = (id) => catsVues.some((c) => c.id === id);
   const nAuto = automatismesAllumes(load, bleamDeReglages);
   const casesEtat = [
