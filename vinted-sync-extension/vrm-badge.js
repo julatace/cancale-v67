@@ -2536,7 +2536,7 @@ function vrmVerifVisible(sel) {
   .cx .verif .etat { margin-top: 0; }
   .cx .verif .etat[hidden] { display: none; }
   .sq6 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0; } .sq6 > div { display: grid; gap: 12px; padding: 16px; min-height: 108px; border: 1px solid var(--n-trait, rgb(128 128 128 / .25)); border-radius: 10px; } .sq6-l { grid-template-columns: 1fr; gap: 0; } .sq6-l > div { min-height: 56px; grid-template-columns: 1fr auto; align-items: center; border-radius: 0; border-width: 0 0 1px; }
-  [data-squelette] .corps6 { padding: 16px !important; } [data-squelette] .corps6 > .note5, [data-squelette] .corps6 > .ta6 { margin: 0 0 16px; padding-left: 0; } [data-squelette] .corps6 > .ta6 { padding-left: 16px; } .nav6[data-squelette-nav] { opacity: .55; cursor: default; } @media (max-width: 760px) { .sq6 { grid-template-columns: 1fr; } }
+  .sq-in { padding: 0 8px; } .sq-in > .note5, .sq-in > .ta6 { margin: 0 0 16px !important; } .nav6[data-squelette-nav] { opacity: .55; cursor: default; } @media (max-width: 760px) { .sq6 { grid-template-columns: 1fr; } }
   .fl6 { display: inline-block; max-width: 100%; height: 14px; border-radius: 7px; background: currentColor; opacity: .22; vertical-align: middle; }
   @media (max-width: 760px) { .carte[data-hors-ligne] > .connexion { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); max-height: calc(100% - 150px); } }
   @media (prefers-reduced-motion: reduce) { .carte[data-hors-ligne] > .connexion { transition: none; } }
@@ -13496,7 +13496,7 @@ function vrmVerifVisible(sel) {
     const g = (w, h) => `<i class="fl6" style="width:${w};height:${h}px" aria-hidden="true"></i>`, n = (k) => `<span class="nav6" data-squelette-nav="${k}" aria-disabled="true">${ico6(k)}<span>${esc(nomPage6(k))}</span></span>`;
     return `<div class="vx6" data-vx data-squelette data-page="accueil"><nav class="side6" aria-label="VRM"><div class="marque6"><img src="${esc(chrome.runtime.getURL('logo-vrm-96.png'))}" alt="" width="24" height="24"><b>VRM</b></div><div class="grp6">${esc(TU('v6_general'))}</div>${n('accueil')}<div class="grp6">Vinted</div>${['annonces', 'ventes', 'achats', 'messages', 'favoris', 'parametres'].map(n).join('')}</nav>
       <div class="main6"><header class="tete6"><h1 data-vx-titre>${esc(nomPage6('accueil'))}</h1><span class="esp6"></span><button class="fermer rond6" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button></header>
-      <div class="corps6">${muet || pasSu ? muetHtml() : `<p class="note5" role="status" data-panneau-ouvre>${esc(TU('pm_ouvre'))}</p>`}<div class="sq6">${[1, 2, 3].map(() => `<div>${g('40%', 12)}${g('62%', 26)}${g('80%', 12)}</div>`).join('')}</div><div class="sq6 sq6-l">${[1, 2, 3, 4].map((i) => `<div>${g(38 + i * 9 + '%', 14)}${g('24%', 12)}</div>`).join('')}</div></div></div></div>`;
+      <div class="corps6"><div class="sq-in">${muet || pasSu ? muetHtml() : `<p class="note5" role="status" data-panneau-ouvre>${esc(TU('pm_ouvre'))}</p>`}<div class="sq6">${[1, 2, 3].map(() => `<div>${g('40%', 12)}${g('62%', 26)}${g('80%', 12)}</div>`).join('')}</div><div class="sq6 sq6-l">${[1, 2, 3, 4].map((i) => `<div>${g(38 + i * 9 + '%', 14)}${g('24%', 12)}</div>`).join('')}</div></div></div></div></div>`;
   }
   async function ouvrirGarde() {
     if (CADRE || LISTES || etat) return;
