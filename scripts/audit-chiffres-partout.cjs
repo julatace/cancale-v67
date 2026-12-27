@@ -4,6 +4,7 @@
 //   2  Achats : la bande de chiffres lit le partage des onglets (« En livraison », « Arrivés »).
 //   3  Aujourd'hui applique `venduesParMail` au nombre « En ligne », comme Annonces et Stock.
 //   4  Argent : une période lue sans vente dit « 0,00 € », pas un grand « — ».
+//   5  Annonces : tout « à confirmer » ⇒ l'écran le dit, jamais « En ligne 0 · Aucune annonce en ligne ».
 //   node scripts/audit-chiffres-partout.cjs [--mutation]
 'use strict';
 process.env.TZ = 'Europe/Paris';
@@ -24,13 +25,17 @@ async function controles(R) {
     ok('3 · Aujourd’hui retire les annonces vendues par e-mail', /for\(const id of venduesParMail\(\{ ventes:mailsEL, annonces:annEL,[^\n]*\)\.keys\(\)\) soldIds\.add\(id\)/.test(app));
     const m = /const aucune = (\(id, x\) => .*);/.exec(g), f = m && new Function('passu', 'mC', 'nV', 'return ' + m[1])(() => ({ etat: 'passu' }), (c) => c + ' c', (n) => n + ' vente');
     ok('4 · lu, sans vente sur la période ⇒ 0 ; partiel ou jamais rien vendu ⇒ « — »', !!f && f('cumul', { V: [1] }).val === '0 c' && f('cumul', { V: [1], partiel: true }).val === undefined && f('cumul', { V: [] }).val === undefined && /if \(!C\.total\.n\) return aucune\('cumul', x\)/.test(g));
+    const an = lire('src/natif/ecrans/Annonces.jsx'), M = await imp('src/articles/modele.js'), mm = /const nARelire = React\.useMemo\((\(\) => \([\s\S]*?\)), \[articles, liste,/.exec(an);
+    const compte = (articles, liste = [], site = 'tous') => mm && new Function('filtre', 'recherche', 'articles', 'liste', 'ETATS_FILTRE', 'return (' + mm[1] + ')()')({ etat: 'enligne', site }, '', articles, liste, M.ETATS_FILTRE), ar = (...L) => ({ annonces: L.map(([site, etat]) => ({ site, etat })) });
+    ok('5 · 2 à confirmer (celle en ligne ailleurs n’y est pas) ; une liste montrée ⇒ 0', compte([ar(['vinted', 'aconfirmer']), ar(['vinted', 'aconfirmer']), ar(['vinted', 'aconfirmer'], ['ebay', 'enligne']), ar(['vinted', 'brouillon'])]) === 2 && compte([ar(['vinted', 'aconfirmer'])], [1]) === 0);
+    ok('5 · le téléphone et l’ordinateur le disent avant « Aucune annonce »', (an.match(/: videARelire && !videAction \? videARelire/g) || []).length === 2 && /k === 0 && nARelire \? '—'/.test(an));
   } catch (e) { ok('le contrôle s’exécute', false, String(e && e.stack).slice(0, 300)); }
   return res;
 }
 (async () => {
   let ko = 0;
   for (const [n, c, v] of await controles(DEPOT)) { if (!c) ko++; console.log(c ? 'OK   ' : 'ROUGE', n, c ? '' : '— ' + v); }
-  if (process.argv.includes('--mutation')) for (const [f, a, b] of [['src/design/carteChiffres.js', "(L.online > 0 || !doute(''))", 'true'], ['src/ecrans/Comptabilite.jsx', "enroute: partage('route', {", 'enroute: (() => ({}))({'], ['src/App.jsx', 'soldIds.add(id); } }catch', 'void id; } }catch'], ['src/graphes/Graphes.jsx', "return aucune('cumul', x)", "return passu('cumul', x)"]]) {
+  if (process.argv.includes('--mutation')) for (const [f, a, b] of [['src/natif/ecrans/Annonces.jsx', "x.etat === 'aconfirmer') && !L.some", "x.etat === 'aconfirmer') && !!L.some"], ['src/design/carteChiffres.js', "(L.online > 0 || !doute(''))", 'true'], ['src/ecrans/Comptabilite.jsx', "enroute: partage('route', {", 'enroute: (() => ({}))({'], ['src/App.jsx', 'soldIds.add(id); } }catch', 'void id; } }catch'], ['src/graphes/Graphes.jsx', "return aucune('cumul', x)", "return passu('cumul', x)"]]) {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'chiffres-')); for (const x of ['src', 'api']) fs.cpSync(path.join(DEPOT, x), path.join(d, x), { recursive: true }); fs.copyFileSync(path.join(DEPOT, 'package.json'), path.join(d, 'package.json')); fs.symlinkSync(path.join(DEPOT, 'node_modules'), path.join(d, 'node_modules'));
     const s = fs.readFileSync(path.join(d, f), 'utf8'), vu = s.includes(a); fs.writeFileSync(path.join(d, f), s.replace(a, b));
     const r = vu && (await controles(d)).some((x) => !x[1]); if (!r) ko++; console.log(r ? 'OK   ' : 'ROUGE', 'mutation', a.slice(0, 50)); fs.rmSync(d, { recursive: true, force: true });
