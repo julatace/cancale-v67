@@ -17,7 +17,7 @@ export function texteEtape(e) {
   const d = e.limiteIso ? jourLong(e.limiteIso) : '';
   // Pas de bordereau ⇒ il reste à le demander à Vinted (il choisit le transporteur, les frais sont déduits du remboursement : c'est SON choix).
   if (e.etape === 'a-deposer' && e.carte && !e.carte.pdf && !e.depassee) return tr('ru.demander') + (d ? ' · ' + tr('ru.avant', { d }) : '');
-  if (e.etape === 'a-deposer') return d ? tr(e.depassee ? 'ru.delaiPasse' : 'ru.deposerAvant', { d }) : tr('lit2.etape.a-deposer');
+  if (e.etape === 'a-deposer') return d ? tr(e.depassee ? 'ru.delaiPasse' : e.carte && e.carte.pdf ? 'ru.imprimerAvant' : 'ru.deposerAvant', { d }) : tr('lit2.etape.a-deposer');
   if (['depose', 'en-route', 'revient', 'relais-vendeur', 'recu-vendeur'].includes(e.etape)) return tr('lit2.etape.' + e.etape);
   if (e.etape === 'suspendue') return tr('ru.suspendue');
   if (['litige', 'annulation', 'rembourse'].includes(e.etape)) return tr('lsi.cas.achat.' + e.etape) + (d && e.etape === 'litige' ? ' · ' + tr('ru.avant', { d }) : '');
@@ -46,7 +46,7 @@ function CarteRetour({ e, Photo, plusieursComptes, avatar, ouvrir, onImprimer, o
     Promise.resolve(lireFil(uid, conv)).then((m) => { if (vivant) setVendeur(attendVendeur(m)); }).catch(() => {}); return () => { vivant = false; }; }, [e.etape, conv, uid]);   // eslint-disable-line react-hooks/exhaustive-deps
   const titre = e.titre || tr('av.sansTitre');
   return (
-    <article className="apt-carte apt-retour" role="listitem" data-ru={e.cle} data-ru-tx={e.tx} data-ru-etape={e.etape} data-ru-limite={e.limiteIso ? e.limiteIso.slice(0, 10) : ''}>
+    <article className="apt-carte apt-retour" role="listitem" data-ru={e.cle} data-ru-tx={e.tx} data-ru-etape={vendeur ? 'attente-vendeur' : e.etape} data-ru-limite={e.limiteIso ? e.limiteIso.slice(0, 10) : ''}>
       <div className="apt-tete">
         <PhotoCarre src={e.photo} Photo={Photo}/>
         <div className="apt-textes">
@@ -55,7 +55,7 @@ function CarteRetour({ e, Photo, plusieursComptes, avatar, ouvrir, onImprimer, o
           <span className="apt-meta">{plusieursComptes && compte ? <span className="n-tt-article-qui">{avatar && t ? avatar(t) : null}<span className="n-tt-article-qui-nom">{compte}</span></span> : null}{quand ? <time className="n-tt-quand">{quand}</time> : null}</span>
         </div>
       </div>
-      <p className={'apt-retour-etape' + (PRESSES.has(e.etape) ? ' est-presse' : '')} data-ru-texte="">{[vendeur ? tr('ru.vendeur') + ' · ' + tr('ru.vendeurQuoi') : texteEtape(e), e.etape === 'rembourse' ? '' : transp].filter(Boolean).join(' · ')}</p>
+      <p className={'apt-retour-etape' + (PRESSES.has(e.etape) ? ' est-presse' : '')} data-ru-texte="">{[vendeur ? tr('ru.vendeur') : texteEtape(e), e.etape === 'suspendue' ? tr('ru.sansBordereau') : '', e.etape === 'rembourse' ? '' : transp].filter(Boolean).join(' · ')}</p>
       {gestes.length ? <div className="apt-retour-gestes">{gestes}</div> : null}
       {etat === 'passu' ? <p className="apt-retour-etape" role="status">{tr('lsi.bord.passu')}</p> : null}
     </article>

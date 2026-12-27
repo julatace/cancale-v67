@@ -10949,9 +10949,9 @@ function vrmVerifVisible(sel) {
   function cartesRetour11(l) {
     return `<div class="ca11" data-achats-retours="${l.length}">${l.map(({ a, g }) => { const r = a.retour || {}, conv = a.conv || a.tx ? convAc11(a) : '', outil = !r.pdf && r.via && r.lien;
       // 5.818 : le chemin d'un retour, dans les mots de Vinted. « Annuler et garder la commande » n'est jamais proposé : c'est SON choix, chez Vinted.
-      const st = String(a.statutVinted || ''), suspendu = !r.pdf && /suspend|on hold/i.test(st), reparti = !r.pdf && /non\s*r[ée]clam|retourn[ée]e?s?\s+[àa]\s+l/i.test(st), litige = !r.pdf && !suspendu && !r.limite && a.etat === 'litige';
+      const st = String(a.statutVinted || ''), suspendu = !r.pdf && !r.limite && /suspend|on hold/i.test(st), reparti = !r.pdf && /non\s*r[ée]clam|retourn[ée]e?s?\s+[àa]\s+l/i.test(st), litige = !r.pdf && !suspendu && !r.limite && a.etat === 'litige';
       const avant = r.limite ? jourLong11(Date.parse(r.limite + 'T12:00:00')) : '';
-      const etape = r.depose ? TU('rt11_depose', { d: jourLong11(Date.parse(r.depose)) || '—' }) : r.pdf ? (avant ? TU('rt11_deposer', { d: avant }) : TU('rt11_pret')) : suspendu ? TU(r.vendeur ? 'rt11_vendeur' : 'rt11_suspendue') : reparti ? TU('rt11_reparti') : litige ? TU('ac9_s_litige') : r.pasLu ? TU('rt11_passu') : TU('rt11_choisir');
+      const etape = r.depose ? TU('rt11_depose', { d: jourLong11(Date.parse(r.depose)) || '—' }) : r.pdf ? (avant ? TU('rt11_deposer', { d: avant }) : TU('rt11_pret')) : suspendu ? TU(r.vendeur ? 'rt11_vendeur' : 'rt11_suspendue') + ' · ' + TU('rt11_sans_bord') : reparti ? TU('rt11_reparti') : litige ? TU('ac9_s_litige') : r.pasLu ? TU('rt11_passu') : TU('rt11_choisir');
       const cle = r.depose ? 'depose' : r.pdf ? 'a-deposer' : suspendu ? (r.vendeur ? 'attente-vendeur' : 'suspendue') : reparti ? 'reparti' : litige ? 'litige' : r.pasLu ? 'pas-su' : 'a-demander';
       const ou = cle !== 'a-demander' ? '' : outil ? TU('rt11_ou_outil', { via: r.via }) : TU('rt11_ou_vinted');
       const geste = r.pdf ? `<button type="button" class="vu-btn${r.depose ? '' : ' vu-plein'}" data-retour-bord="${esc(a.tx)}" data-compte="${esc((g && g.id) || '0')}"${impEnVol ? ' disabled' : ''}>${esc(TU('rt11_imprimer'))}</button>`

@@ -316,8 +316,9 @@ export default {
   "atel.prets.peutEtre": "Quizá ya está arriba",
   // (27 déc.) « Retours et litiges » : une carte par commande ; « Remettre à retirer ».
   "ru.suspendue": "Suspendida",
-  "ru.vendeur": "A la espera del vendedor",
-  "ru.vendeurQuoi": "debe aceptar la devolución",
+  "ru.vendeur": "El vendedor debe responder",
+  "ru.sansBordereau": "aún sin etiqueta",
+  "ru.imprimerAvant": "Etiqueta por imprimir, entregar antes del {d}",
   "ru.demander": "Etiqueta por pedir",
   "ru.deposerAvant": "Entregar antes del {d}",
   "ru.delaiPasse": "Plazo vencido el {d}",

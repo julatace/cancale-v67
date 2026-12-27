@@ -316,8 +316,9 @@ export default {
   "atel.prets.peutEtre": "Peut-être déjà au-dessus",
   // (27 déc.) « Retours et litiges » : une carte par commande ; « Remettre à retirer ».
   "ru.suspendue": "Suspendue",
-  "ru.vendeur": "En attente du vendeur",
-  "ru.vendeurQuoi": "il doit accepter le retour",
+  "ru.vendeur": "Le vendeur doit répondre",
+  "ru.sansBordereau": "pas encore de bordereau",
+  "ru.imprimerAvant": "Bordereau à imprimer, à déposer avant le {d}",
   "ru.demander": "Bordereau à demander",
   "ru.deposerAvant": "À déposer avant le {d}",
   "ru.delaiPasse": "Date limite passée le {d}",

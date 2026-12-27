@@ -316,8 +316,9 @@ export default {
   "atel.prets.peutEtre": "May already be above",
   // (27 déc.) « Retours et litiges » : une carte par commande ; « Remettre à retirer ».
   "ru.suspendue": "On hold",
-  "ru.vendeur": "Waiting for the seller",
-  "ru.vendeurQuoi": "they must accept the return",
+  "ru.vendeur": "The seller must reply",
+  "ru.sansBordereau": "no label yet",
+  "ru.imprimerAvant": "Label to print, drop off before {d}",
   "ru.demander": "Label to request",
   "ru.deposerAvant": "Drop off before {d}",
   "ru.delaiPasse": "Deadline passed on {d}",
