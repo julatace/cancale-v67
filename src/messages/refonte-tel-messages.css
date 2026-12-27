@@ -28,7 +28,7 @@
   .vrm-main:not([data-ecran="journee"]) .vg-ms-liste .vg-fil.vrm-kr + .vg-fil.vrm-kr { border-top: 1px solid var(--ro-filet) !important; }
   .vrm-main:not([data-ecran="journee"]) .vg-ms-liste .vg-fil.vrm-kr:active { background: var(--ro-2) !important; }
   .vrm-main:not([data-ecran="journee"]) .vg-fil.vrm-kr :is(.vrm-av, .vrm-av > img) { border-radius: 8px !important; }
-  .vrm-main:not([data-ecran="journee"]) .vg-fil.vrm-kr .vrm-av { background: var(--ro-2) !important; }
+  .vrm-main:not([data-ecran="journee"]) .vg-fil.vrm-kr .vrm-kr-av > .vrm-av.vrm-av { margin: 0 !important; background: var(--ro-2) !important; }
   .vrm-main:not([data-ecran="journee"]) .vg-fil.vrm-kr .vrm-kr-site { border-radius: 5px !important; background: var(--ro-1) !important; border: 1px solid var(--ro-filet-2) !important; box-shadow: none !important; }
   .vrm-main:not([data-ecran="journee"]) .vg-fil.vrm-kr .vrm-kr-av { align-self: center !important; margin: 0 !important; }
   .vrm-main:not([data-ecran="journee"]) .vg-fil.vrm-kr .vrm-kr-av .vrm-av-ini { transform: none !important; }
