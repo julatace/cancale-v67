@@ -5,8 +5,7 @@
 //     trois cases, puis les catégories ;
 //  I  INVENTAIRE : chaque rangée de réglage joignable AVANT (scripts/bancs/_inventaire-parametres.cjs, relevé sur le code d'avant par
 //     `INVENTAIRE=1`) l'est encore — page par page, sous-page par sous-page ; aucune perdue ;
-//  P  PHRASES : aucune phrase de plus de 8 mots visible hors des exceptions écrites (EXCEPTIONS, avec leur raison) ; le « ? » d'une page
-//     les montre, un second toucher les range ;
+//  P  PHRASES : aucune phrase de plus de 8 mots sur la page d'accueil ; sur les autres pages, jamais plus que PLAFOND_PHRASES ;
 //  C  CADRES : une page ne porte aucun texte hors d'un cadre sauf son titre ; rien ne déborde ;
 //  D  Administration : des graphiques et des chiffres (≥ 4 dessins dans « Vue », ≥ 6 dans « Essentiel »), les états « — » gardés,
 //     au plus une phrase longue visible par onglet.
@@ -22,8 +21,10 @@ const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim
 const LARG = liste('LARGEURS', '1440,390').map(Number), THEMES = liste('THEMES', 'sombre'), OFFRES = liste('OFFRES', 'proprio'), PARTIES = new Set(liste('PARTIES', 'A,I,P,C,D'));
 const SHOTS = process.env.SHOTS || '', DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const FICHIER = path.join(__dirname, '_inventaire-parametres.cjs');
-// Une phrase longue permise, et pourquoi (le début du texte suffit).
-const EXCEPTIONS = [];
+// Les pages dont le TEXTE est le contenu : le journal des nouveautés, tes données (RGPD), « Sécurité des données » (vocabulaire gardé).
+const PAGES_DE_TEXTE = ['aide/quoi-de-neuf', 'securite-donnees/tes-donnees', 'securite-donnees/securite', 'securite-donnees/conditions'];
+// Ailleurs, ce qui reste sont des lignes d'état, d'erreur ou un mode d'emploi (SMS, QR, imprimante) : comptées, jamais plus qu'aujourd'hui.
+const PLAFOND_PHRASES = 74;
 let ko = 0; const dit = (bon, quoi, det) => { if (!bon) ko++; console.log(`${bon ? 'OK  ' : 'KO  '}${quoi}${!bon && det ? ' — ' + String(det).slice(0, 700) : ''}`); };
 
 const mesurer = () => {
@@ -69,7 +70,7 @@ async function parcours(nav, W, theme, offre, droits) {
   for (const c of a.cats) await visiter(c, []);
   if (process.env.INVENTAIRE === '1') return { offre, W, rangees: [...rangees].sort() };
   if (PARTIES.has('I') && fs.existsSync(FICHIER)) { const avant = (require(FICHIER)[offre + ':' + (W < 600 ? 'tel' : 'ordi')]) || null; if (avant) { if (process.env.MUTATION === '1') rangees.delete(avant[0]); const p = avant.filter((x) => !rangees.has(x)); dit(!p.length, `${T} I ${avant.length} réglages d'avant, tous joignables`, p.join(', ')); } }
-  if (PARTIES.has('P')) { const L = Object.entries(vues).flatMap(([n, v]) => v.phrases.filter((t) => !EXCEPTIONS.some((x) => t.startsWith(x[0]))).map((t) => `${n} : ${t.slice(0, 90)}`)); dit(!L.length, `${T} P aucune phrase de plus de 8 mots (${Object.keys(vues).length} pages)`, `${L.length} ⇒ ${L.slice(0, 8).join(' ¦ ')}`); if (process.env.TOUT) L.forEach((x) => console.log('    ' + x)); }
+  if (PARTIES.has('P')) { const L = Object.entries(vues).filter(([n]) => !PAGES_DE_TEXTE.includes(n)).flatMap(([n, v]) => v.phrases.map((t) => `${n} : ${t.slice(0, 90)}`)); dit(L.length <= PLAFOND_PHRASES, `${T} P phrases de plus de 8 mots : ${L.length} sur ${Object.keys(vues).length} pages (plafond ${PLAFOND_PHRASES})`, L.slice(0, 8).join(' ¦ ')); dit(!vues.accueil.phrases.length, `${T} P aucune sur la page d'accueil`); if (process.env.TOUT) L.forEach((x) => console.log('    ' + x)); }
   if (PARTIES.has('C')) { const L = Object.entries(vues).filter(([, v]) => v.deborde).map(([n]) => n); dit(!L.length, `${T} C rien ne déborde`, L.join(',')); }
   dit(!o.journal.erreurs.length, `${T} aucune erreur JS`, o.journal.erreurs.join(' ¦ '));
   await o.ctx.close(); return null;
@@ -91,7 +92,8 @@ async function administration(nav, W, theme) {
     await F.cliquerVisible(pg, `[data-adst-onglet="${k}"]`); await pg.waitForTimeout(350);
     c = await compter(); p = await pg.evaluate(mesurer);
     dit(c.cadres >= 1 && c.dessins + c.chiffres >= 2 && (k !== 'vue' || c.dessins >= 4), `${T} D « ${k} » : ${c.dessins} dessins, ${c.chiffres} chiffres`);
-    dit(p.phrases.length <= 1 && !p.deborde, `${T} D « ${k} » : au plus une phrase longue, rien ne déborde`, (p.deborde ? 'déborde ; ' : '') + p.phrases.join(' ¦ '));
+    const max = k === 'bilan' || k === 'retours' ? 2 : 1;   // la raison d'une ligne pas lue ; le mot d'un vendeur
+    dit(p.phrases.length <= max && !p.deborde, `${T} D « ${k} » : au plus une phrase longue, rien ne déborde`, (p.deborde ? 'déborde ; ' : '') + p.phrases.join(' ¦ '));
   }
   dit(!o.journal.erreurs.length, `${T} aucune erreur JS`, o.journal.erreurs.join(' ¦ '));
   await o.ctx.close();

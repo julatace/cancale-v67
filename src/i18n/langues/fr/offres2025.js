@@ -77,7 +77,7 @@ export default {
   "vitrine.lancement": "−10 % à vie · plus que {n} places",
   "vitrine.formule": "Formule",
   "op.cgv.gratuit": "l’offre Gratuit et ses quotas",
-  "op.prix.extension": "Prix Extension {p} € / mois",
+  "op.prix.extension": "Prix Starter {p} € / mois",
   "forfait.titre": "Choisis ton {mot}",
   "forfait.mot": "offre",
   "forfait.sousTitre": "Change ou annule à tout moment, sans engagement.",

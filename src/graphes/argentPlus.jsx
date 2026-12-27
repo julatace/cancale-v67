@@ -47,7 +47,7 @@ export function sujetsArgent({ lu, passu, lecture, nomDe, mC, court, pc, sur, li
       const P = previsionMois({ vendu: x.V, manque: x.manqueV, nonComptees: x.nonCompteesV, maintenant: x.now });
       if (P.etat !== 'ok') return passu('finMois', x, tr('gx.fin.passu'));
       const C = K.cumul(x.V, { type: 'mois', annee: new Date(x.now).getFullYear(), mois: new Date(x.now).getMonth() }, x.now), o = x.objectif && x.objectif.type === 'ca' ? Math.round(x.objectif.valeur * 100) : null;
-      return lu('finMois', { nom: nomDe('finMois', x), val: `≈ ${mC(P.centre)}`, couv: `${court(P.bas / 100)} – ${court(P.haut / 100)}`, aide: [tr('gx.fin.aide'), P.partiel ? tr('gx.partiel') : ''], mini: { t: 'jauge', v: (C.total.c || 0) / (Math.max(o || 0, P.centre) || 1) },
+      return lu('finMois', { nom: nomDe('finMois', x), val: mC(P.centre), couv: `${court(P.bas / 100)} – ${court(P.haut / 100)}`, aide: [tr('gx.fin.aide'), P.partiel ? tr('gx.partiel') : ''], mini: { t: 'jauge', v: (C.total.c || 0) / (Math.max(o || 0, P.centre) || 1) },
         table: { tetes: [tr('gx.n.finMois'), tr('gx.t.vendu')], lignes: [['deja', C.total.c], ['bas', P.bas], ['centre', P.centre], ['haut', P.haut], ...(o ? [['objectif', o]] : [])].map(([k, c]) => ({ k, c: [tr('gx.fin.' + k), mC(c)] })) },
         corps: (h) => <Projection h={h} pts={C.pts} jours={P.joursMois} bas={P.bas} haut={P.haut} centre={P.centre} objectif={o} court={court} montant={mC} noms={{ deja: tr('gx.fin.deja'), centre: tr('gx.fin.centre'), objectif: tr('gx.fin.objectif'), jour: (j) => dateLoc(new Date(new Date(x.now).getFullYear(), new Date(x.now).getMonth(), j), { day: 'numeric', month: 'short' }) }}/> });
     },
@@ -100,7 +100,7 @@ export function sujetsArgent({ lu, passu, lecture, nomDe, mC, court, pc, sur, li
       const G = gestesVrmEntre(x.journal, x.b.de, x.b.a); if (!G) return passu('vrm', x, tr('gx.vrm.passu')); if (!G.length) return passu('vrm', x, tr('gx.vrm.rien'));
       const L = FAMILLES_VRM.map(([k, T]) => ({ k, n: G.filter((e) => T.includes(e.type)).length })).filter((q) => q.n).sort((p, q) => q.n - p.n), s = G.reduce((t, e) => t + (secondesGeste(e.type) || 0), 0), min = Math.round(s / 60);
       const duree = min >= 60 ? `${nombre(Math.floor(min / 60))} h${min % 60 ? ' ' + String(min % 60).padStart(2, '0') : ''}` : `${nombre(min)} min`;
-      return lu('vrm', { nom: nomDe('vrm', x), val: nombre(G.length), couv: lie(tr('gx.vrm.gestes'), min ? `≈ ${duree}` : '', x.prixAbo || ''), aide: [tr('gx.vrm.aide')], mini: { t: 'barres', v: L.map((q) => q.n), i: 0 },
+      return lu('vrm', { nom: nomDe('vrm', x), val: nombre(G.length), couv: lie(tr('gx.vrm.gestes'), min ? duree : '', x.prixAbo || ''), aide: [tr('gx.vrm.aide')], mini: { t: 'barres', v: L.map((q) => q.n), i: 0 },
         corps: () => <Barres aria={tr('gx.n.vrm')} attrs={{ 'data-gx-vrm': String(G.length) }} L={L.map((q) => ({ k: q.k, nom: tr('gx.v.' + q.k), v: q.n, ecrit: nombre(q.n) }))}/> });
     },
   };

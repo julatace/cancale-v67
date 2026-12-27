@@ -84,6 +84,7 @@ html body .ad-table > [role="row"] + [role="row"] { border-top: 1px solid var(--
 .ad-table > [role="row"] > :first-child { text-align: left; }
 .ad-table > :not(.ad-table-tete) > :first-child { font-weight: 500; }
 html body .ad-table > .ad-table-tete { padding-top: 0; color: var(--ad-second); }
+@container (max-width: 420px) { html body .ad-table > [role="row"]:not([hidden]) { grid-template-columns: minmax(50px, 1fr) repeat(var(--ad-col), minmax(0, 1fr)); gap: 6px; font-size: 12px; } }
 @container (min-width: 700px) {
   .ad-mur { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .ad-mur > * { grid-column: span 3; }

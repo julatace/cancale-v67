@@ -49,7 +49,7 @@
 :root:root:root body .vrm-set[data-reglages-disposition="telephone"] :is(.n-groupe-carte, .vrm-set-carte, .vrm-set-panneau, .vrm-set-profil, .vrm-ios-groupe-carte, .vrm-abo-tete) { border: 1px solid var(--pr-bord) !important; border-radius: 10px !important; background: var(--pr-carte) !important; box-shadow: none !important; }
 :root:root:root body .vrm-set[data-reglages-disposition="telephone"] :is(.vrm-set-carte, .vrm-set-panneau):has(.n-groupe, .vrm-ios-groupe, .vrm-set-liste) { padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; }
 :root:root:root body .vrm-set[data-reglages-disposition="telephone"] :is(.vrm-set-carte, .vrm-set-panneau) :is(.vrm-set-carte, .vrm-set-panneau) { border: 0 !important; padding: 0 !important; }
-@media (max-width: 420px) { .vrm-set .pr-etats > .pr-etat { padding-inline: 12px; min-height: 70px; } }
+@media (max-width: 420px) { .vrm-set .pr-etats > .pr-etat { padding-inline: 10px 6px; min-height: 70px; } :root:root:root body .vrm-set .pr-etat-nom { font: 400 12px/17px var(--n-police) !important; letter-spacing: -.01em; } }
 }
 @layer vrm-ordi {
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
@@ -141,6 +141,10 @@ html body .vrm-set .pr-etapes > li::before { content: counter(pr); color: var(--
 :root:root:root body .n-v3-tete[data-v3-bande]:not([data-v3-titre-dessous]) .n-v3-titre { font: 700 21px/28px var(--n-police) !important; letter-spacing: -.02em !important; }
 :root:root:root body .n-v3-tete[data-v3-bande] .n-barre-droite .vrm-settings-status { display: flex !important; align-items: center !important; gap: 8px !important; margin: 0 4px 0 0 !important; padding: 0 !important; max-width: 176px; font: 400 12px/15px var(--n-police) !important; }
 :root:root:root body .n-v3-tete[data-v3-bande] .n-barre-droite .vrm-settings-status > span:not(.vrm-settings-status-pt) { max-width: 82px; text-align: right; }
+:root:root:root body .n-v3-tete[data-v3-bande] .n-barre-droite .vrm-settings-status[data-statut-reglages="lecture-seule"] { font: 400 11px/14px var(--n-police) !important; }
+:root:root:root body .n-v3-tete[data-v3-bande] .n-barre-droite .vrm-settings-status[data-statut-reglages="lecture-seule"] > span { max-width: 164px; }
+/* « Pourquoi ? » d'une ligne de « Tout va bien ? » : dans la marge de sa ligne, pas collé au cadre. */
+:root:root:root body .vrm-set .vrm-tvb-sonde .n-rangee-pied .n-pourquoi { padding-inline: 14px !important; }
 :root:root:root body .n-v3-tete[data-v3-bande] .n-barre-droite .vrm-settings-status button { min-height: 44px !important; padding: 0 10px !important; font: 600 13px/18px var(--n-police) !important; }
 :root:root:root body .vrm-set[data-reglages-disposition="telephone"] > .vrm-set-tete { min-height: 0 !important; height: auto !important; margin: 0 !important; padding: 0 !important; }
 :root:root:root body .vrm-set[data-reglages-disposition="telephone"] > .vrm-set-tete > .vrm-set-h1 { display: none !important; }
