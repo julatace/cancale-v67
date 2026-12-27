@@ -37,8 +37,8 @@ const GRIS = 'var(--gx-gris)', DOUX = 'var(--gx-doux)', AVANT = 'var(--gx-avant)
 // Une seule teinte, du plus fort au plus faible : marques, comptes, transporteurs (le bleu et l'ocre restent aux sites).
 const teinte = (i) => `var(--gx-t${Math.min(i, 5) + 1})`;
 const nomSite = (s) => (s === 'Ailleurs' ? tr('gx.ailleurs') : s);
-// Les montants : centimes → « 1 234,50 € » ; les gros sans centimes (un axe, un centre d'anneau).
-const mC = (c) => montantE(c / 100, { centimes: Math.abs(c) >= 100000 ? 'jamais' : 'toujours' });
+// Les montants : centimes → « 1 234,50 € », toujours (27 déc. : le même nombre que les carrés d'Argent ; les axes gardent `court`).
+const mC = (c) => montantE(c / 100, { centimes: 'toujours' });
 const court = (v) => (Math.abs(v) >= 10000 ? `${nombre(v / 1000, { maximumFractionDigits: 0 })}\u00a0k€` : Math.abs(v) >= 1000 ? `${nombre(v / 1000, { maximumFractionDigits: 1 })}\u00a0k€` : `${nombre(v, { maximumFractionDigits: v < 10 && v % 1 ? 1 : 0 })}\u00a0€`);
 const maj = (t) => (t ? t.charAt(0).toLocaleUpperCase(localeCourante()) + t.slice(1) : t);
 const nomMois = (t, o = { month: 'long', year: 'numeric' }) => dateLoc(t, o);

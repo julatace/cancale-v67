@@ -54,7 +54,7 @@ import { jourVente } from '../ventesJours.js';
 import { useModaleAccessible } from '../natif/modaleAccessible.js';
 import { cascadeDe } from '../argent/reste.js';
 import { listeVendu, listeRecu, parJour, sommeC } from '../argent/quatre.js';
-import { heureLue } from '../argent/QuatreCarres.jsx';
+import { heureLue, Plus } from '../argent/QuatreCarres.jsx';
 import { moisVente } from '../ventesJours.js';
 import { aVenirPour } from '../argentAVenir.js';   // (15 nov., verre 2) la part « à venir », la règle de la coque
 import { resumeEtapes, ouvrirArgentAVenir, Groupe as GroupeAVenir } from '../ArgentAVenirEcran.jsx';
@@ -5913,11 +5913,14 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
           jamais={nuagePret && comptaVide(data)} onAucune={() => repondreSansDepenses(data, maj)}/>}/> : null}
         {/* (13 déc., lot compta-estimation — décision de Julien) Chaque année : son reçu, la part ESTIMÉE (ventes finalisées pas encore
             datées, placées au mois de leur vente) et où en est la lecture des dates (src/composants/CaParAnnee.jsx). */}
-        {videCompte ? null : <CaParAnnee/>}
+        {/* (27 déc., Julien : « beaucoup plus simple ») Les années et les analyses, derrière « Plus d'analyses ». */}
+        {videCompte ? null : <Plus nom="analyses" ouvrir={tr('q4.plusAnalyses')} fermer={tr('q4.moinsAnalyses')}>
+        <CaParAnnee/>
         {/* (23 déc., lot argent-analyses — Julien : « beaucoup plus d'analyses poussées, bien encadré ») La section « Analyses » :
             une carte par question (panier moyen, bénéfice par article, stock, rotation, offres, jours, sites, pays eBay), sur les
             règles existantes (src/argent/analyses.js). Chargée à part, sous la ligne de flottaison. */}
         {videCompte || videRien ? null : <React.Suspense fallback={null}><AnalysesArgentLazy liveStats={liveStats} ebayCommandes={ebayCommandes} onNav={onNav}/></React.Suspense>}
+        </Plus>}
         {(() => { const anciens = (<>
         {/* Les quatre réponses : vendu, reçu, bénéfice, à déclarer. Toucher = le détail. */}
         <ArgentQuestions liveStats={liveStats} onNav={onNav} allerVue={allerVue} />

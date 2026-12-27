@@ -189,7 +189,8 @@ if (process.argv.includes('--recopie')) {
   const sansC = (x) => x.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
   const fv = sansC((/const fetchVersementsVinted = async \(\) => \{([\s\S]*?)\n\};/.exec(app || '') || [])[1] || '');
   const vl = sansC((/export function versementsDeLignes\([^)]*\) \{([\s\S]*?)\n\}/.exec(bilSrc) || [])[1] || '');
-  dit(/return porterVerifReleve\(datesDeVersement\(rows, releve, convL, emailsL\), releve\)/.test(fv), 'fetchVersementsVinted (app) rend LA règle `datesDeVersement`', fv.slice(0, 80));
+  // (27 déc., v18) la carte rendue porte en plus les « vues » (propriété cachée : l'ANNÉE d'une vente sans date) ; ses dates restent LA règle, jamais réaffectées.
+  dit(/const carteV = porterVerifReleve\(datesDeVersement\(rows, releve, convL, emailsL\), releve\);/.test(fv) && /return carteV;\s*\} catch/.test(fv) && !/carteV\s*(\[[^\]]*\]\s*)?=[^=]/.test(fv.replace(/const carteV =/, '')) && (fv.match(/return /g) || []).length === 3, 'fetchVersementsVinted (app) rend LA règle `datesDeVersement`', fv.slice(0, 80));
   dit(/return porterVerifReleve\(datesDeVersement\(rows, releve, conversations, emails\), releve\)/.test(vl) && /versementsDuReleveVerifies\(releveRows, rows\)/.test(vl), 'versementsDeLignes (serveur) rend la MÊME règle, recopiée, sur les mêmes sources (relevé compris)', vl.slice(0, 80));
   const shipSrc = lire('api/ship-reminders.js') || '';
   const selApp = (n) => ((new RegExp(`const ${n} = '([^']+)'`).exec(app || '') || [])[1] || '');

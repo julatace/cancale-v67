@@ -11,6 +11,15 @@ import '../graphes/graphes.css';
 import { sommeC } from './quatre.js';
 import './quatre.css';
 
+// Ce qui n'est pas l'essentiel : derrière UN bouton, monté seulement quand on le demande.
+export function Plus({ ouvrir, fermer, nom, children }) {
+  const [ouvert, setOuvert] = React.useState(false);
+  return <>
+    <button type="button" className="q4-plus" data-q4-plus={nom} aria-expanded={ouvert ? 'true' : 'false'} onClick={() => setOuvert((v) => !v)}>{ouvert ? fermer : ouvrir}</button>
+    {ouvert ? children : null}
+  </>;
+}
+
 const PAGE = 60;
 const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
 const jourDe = (ts) => { try { return new Date(ts).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
@@ -58,14 +67,14 @@ function ListeCarre({ x, montant, periode, fermer }) {
 }
 
 // VENDU PAR JOUR, REÇU À CÔTÉ : les mêmes lignes que les deux carrés. `J` : [{ jour, v, r, futur }] (centimes) ou des mois.
-export function BarresVenduRecu({ J, montant, court, nomDe, libDe }) {
+export function BarresVenduRecu({ titre, J, montant, court, nomDe, libDe }) {
   const [lu, setLu] = React.useState('');
   if (!Array.isArray(J) || !J.length) return null;
   const recu = J.some((x) => x.r != null);
   return (
     <LectureCtx.Provider value={setLu}><section className="q4-g gx" data-q4-jours={J.map((x) => x.v).join(',')} data-q4-recus={recu ? J.map((x) => x.r || 0).join(',') : ''}>
-      <p className="q4-lu" aria-live="polite">{lu || tr('q4.parJour')}</p>
-      <Colonnes h={220} court={court} aria={tr('q4.parJour')} lire={(g) => `${nomDe(g.x)} · ${tr('q4.vendu')} ${montant(g.x.v / 100)}${g.x.r == null ? '' : ` · ${tr('q4.recu')} ${montant(g.x.r / 100)}`}`}
+      <p className="q4-lu" aria-live="polite">{lu || titre}</p>
+      <Colonnes h={220} court={court} aria={titre} lire={(g) => `${nomDe(g.x)} · ${tr('q4.vendu')} ${montant(g.x.v / 100)}${g.x.r == null ? '' : ` · ${tr('q4.recu')} ${montant(g.x.r / 100)}`}`}
         groupes={J.map((x) => ({ k: x.jour, lib: libDe(x), x, barres: [{ k: 'v', v: x.v / 100, couleur: 'var(--vrm-vif)' }, ...(recu ? [{ k: 'r', v: (x.r || 0) / 100, couleur: 'var(--gx-avant, #6B7280)' }] : [])] }))}
         legende={[{ k: 'v', nom: tr('q4.vendu'), couleur: 'var(--vrm-vif)' }, ...(recu ? [{ k: 'r', nom: tr('q4.recu'), couleur: 'var(--gx-avant, #6B7280)' }] : [])]}/>
     </section></LectureCtx.Provider>

@@ -210,7 +210,7 @@ export function VueArgentV4({ V, montant, avant = null }) {
   const recuVisible = recuLigne.filter((l) => !(Q4 && (l.cle === 'recu' || l.cle === 'vendu')) && !(recuFondu && l.cle === 'recu') && !(venduFondu && l.cle === 'vendu'));
   // (26 déc.) « Vendu depuis le début », en dernière rangée ; le même nombre que « Vendu en … » (un vendeur de l'année) ne s'écrit pas deux fois.
   const TT = V && V.tout ? V.tout : null;
-  if (TT && !(VD && VD.valeur != null && Math.round(VD.valeur * 100) === Math.round(TT.valeur * 100))) {
+  if (!Q4 && TT && !(VD && VD.valeur != null && Math.round(VD.valeur * 100) === Math.round(TT.valeur * 100))) {
     const sousT = [TT.n ? tr('v4g.nVentes', { n: TT.n }) : '', TT.partiel ? tr('v4ns.partiel') : ''].filter(Boolean).join(' · ');
     recuVisible.push({ cle: 'tout', libelle: tr('v4g.venduDebut'), valeur: <span className="n-v4a-benef">{montant(TT.valeur)}{sousT ? <small>{sousT}</small> : null}</span>,
       attrs: { 'data-arg-panneau': 'tout', 'data-arg-vendu-tout': String(Math.round(TT.valeur * 100)), 'data-arg-partiel': TT.partiel ? '1' : undefined, ...lignesBenefice(false, !!sousT), 'aria-label': [tr('v4g.venduDebut'), montant(TT.valeur), sousT].filter(Boolean).join(' · ') } });
@@ -220,14 +220,14 @@ export function VueArgentV4({ V, montant, avant = null }) {
   // (10 déc., revue) À l'ordinateur, « Ce qui sort » et « À venir » vont sous le graphique quand « Par site » occupe la colonne de
   // droite ; un seul site (pas de « Par site ») ⇒ ils passent à droite. Au téléphone l'ordre ne change pas (v4-argent.css).
   const plusieursSites = !!(V && V.R && Array.isArray(V.R.parSite) && V.R.parSite.length >= 2);
-  const blocAVenir = V && V.aVenir && V.aVenir.length ? <div className="n-v4a-b-avenir"><Lab attrs={{ 'data-arg-avenir': '' }}>{tr('v4g.aVenir')}</Lab><ListeChiffres lignes={V.aVenir} attrs={{ 'data-arg-avenir-liste': '' }}/></div> : null;
+  const blocAVenir = !Q4 && V && V.aVenir && V.aVenir.length ? <div className="n-v4a-b-avenir"><Lab attrs={{ 'data-arg-avenir': '' }}>{tr('v4g.aVenir')}</Lab><ListeChiffres lignes={V.aVenir} attrs={{ 'data-arg-avenir-liste': '' }}/></div> : null;
   const blocsBas = <>
     {S && S.lignes.length ? <div className="n-v4a-b-sorties"><Lab attrs={{ 'data-arg-sorties': '' }}>{tr('v4g.sort')}</Lab><ListeChiffres lignes={S.lignes} attrs={{ 'data-arg-repartition': V.mode === 'annee' ? 'annee' : '' }}/></div> : null}
     {plusieursSites ? null : blocAVenir}
   </>;
   return (
     <div className={cx('n-v4-col', 'n-v4a-vue')} data-arg-v4-vue={V ? V.mode : ''} data-arg-v4-periode={V && V.cle ? V.cle : ''}>
-      {V && V.choix ? <div className="n-v4a-choix" data-arg-choix-mois={V.choix.valeur}>
+      {V && V.choix ? <div className={cx('n-v4a-choix', Array.isArray(V.quatre) && 'is-q4')} data-arg-choix-mois={V.choix.valeur}>
         <PiluleMenu libelle={V.choix.libelle} valeur={V.choix.valeur} options={V.choix.options} onChoisir={V.choix.onChoisir} attrs={{ 'data-arg-choix': 'mois', 'aria-label': tr('v4g.choixMois') }}/>
       </div> : null}
       {/* (10 déc., revue du coordinateur) Des BLOCS rangés : au téléphone une colonne (bénéfice, reçu, graphique, par site, ce qui
@@ -237,8 +237,8 @@ export function VueArgentV4({ V, montant, avant = null }) {
           vendu (date de vente, la source de « Vendu en … »), sa courbe contre la période d'avant ; à l'Année, les deux années côte à côte.
           Le bénéfice et sa saisie viennent ensuite ; rien n'est retiré. */}
       {Q4 ? <QuatreCarres montant={montant} periode={V.periode} cases={Q4.map((q) => ({ ...q, attrs: { ...(q.attrs || {}), ...((q.cle === 'vendu' && recuLigneV) || (q.cle === 'recu' && recuLigneR) || { attrs: {} }).attrs, 'data-arg-benef-lignes': undefined } }))}/> : null}
-      {Q4 && V.jours ? <BarresVenduRecu J={V.jours} montant={montant} court={courtEur} libDe={(x) => (V.mode === 'annee' ? moisLettre(x.jour) : String(Number(x.jour.slice(8))))} nomDe={(x) => (V.mode === 'annee' ? moisLettre(x.jour, 'long') : jourLettre(x.jour))}/> : null}
-      <div className="n-v4a-haut" data-arg-un-site={plusieursSites ? undefined : ''}>
+      {Q4 && V.jours ? <BarresVenduRecu titre={tr(V.mode === 'annee' ? 'q4.parMois' : 'q4.parJour')} J={V.jours} montant={montant} court={courtEur} libDe={(x) => (V.mode === 'annee' ? moisLettre(x.jour) : String(Number(x.jour.slice(8))))} nomDe={(x) => (V.mode === 'annee' ? moisLettre(x.jour, 'long') : jourLettre(x.jour))}/> : null}
+      <div className={cx('n-v4a-haut', Q4 && V.jours && 'is-q4')} data-arg-un-site={plusieursSites ? undefined : ''}>
         <div className="n-v4a-haut-g">
           <div className="n-v4a-tete2">
             <GrandChiffre libelle={!V ? '' : tr(H && H.notion === 'brut' ? 'v4g.brutEn' : 'v4g.beneficeEn', { p: V.periode })}
@@ -249,13 +249,14 @@ export function VueArgentV4({ V, montant, avant = null }) {
             {V && V.cle ? <AvertAnnulation mois={String(V.cle)} lieu="argent"/> : null}
             <NoteVentesVieilles lieu="argent"/>
           </div>
-          <div className="n-v4a-b-graphe" data-arg-graphe-rien={G && (G.pasPublie || G.n === 0) ? '' : undefined}
+          {/* (27 déc.) les barres « Vendu et reçu » du haut portent déjà ce graphique : il ne se redessine pas dessous */}
+          {Q4 && V.jours ? null : <div className="n-v4a-b-graphe" data-arg-graphe-rien={G && (G.pasPublie || G.n === 0) ? '' : undefined}
             {...(venduFondu && recuLigneV ? { ...recuLigneV.attrs, 'aria-label': undefined, 'data-arg-panneau': undefined, 'data-arg-vendu-fondu': '' } : {})}>
             {recuFondu && recuLigneR ? <span hidden {...recuLigneR.attrs} aria-label={undefined} data-arg-recu-fondu=""/> : null}
             {baseKO && !(G && G.points) ? <div data-arg-graphe-base=""><p className="n-v4-lab">{V ? tr('v4g.venduEn', { p: V.periode }) : ''}</p><p className="n-v4-lab" style={{ margin: '6px 0 0' }}><b aria-hidden="true">—</b>{' '}{tr('ee.liste.pasLue')}</p></div> :
             <GrapheLazy mode={V ? V.mode : 'mois'} titre={V ? tr('v4g.venduEn', { p: V.periode }) : ''} points={G ? G.points : null} courbe={G ? G.courbe : null}
               suite={vsFondu || (venduFondu && VD.vs && VD.vs.texte ? <span className={cx('n-v4a-vs', 'n-v4a-gr-vs', VD.vs.bon && 'n-v4-bon')} data-signe={VD.vs.bon ? '+' : undefined} data-arg-vendu-vs-fondu={String(VD.vs.pct)}>{VD.vs.texte}{VD.vs.suite ? ' ' + VD.vs.suite : ''}</span> : null)} redit={!!(VD && VD.valeur != null && !VD.couverture && G && G.total != null && Math.round(VD.valeur * 100) === Math.round(G.total * 100))} total={G ? G.total : null} n={G ? G.n : null} montant={montant} vide={G && G.pasPublie ? (G.pasLus > 0 ? (pasLusH && raison ? tr('v4g.pasCalcule') : tr('v4g.pasPublieComptes', { n: G.pasLus })) : tr('v4g.pasPublie')) : G && G.passu ? tr('v4g.passu') : G && G.n === 0 ? tr('v4g.vide', { p: V.periode }) : ''}/>}
-          </div>
+          </div>}
           {plusieursSites ? blocsBas : null}
         </div>
         <div className="n-v4a-haut-d">
