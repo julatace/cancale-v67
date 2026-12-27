@@ -94,7 +94,8 @@ export function BarreLaterale({ tete = null, groupes = [], actif = '', onChoisir
             {g.titre && g.pli ? <div className="n-laterale-pli-rang"><button type="button" className="n-laterale-titre n-laterale-pli" id={`n-lat-g-${i}`} aria-expanded={g.pli.ouvert ? 'true' : 'false'} data-lat-pli={g.site || ''} onClick={g.pli.basculer}><span>{g.titre}</span><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
               {g.fin ? <button type="button" className="n-laterale-fin" aria-label={g.fin.libelle} title={g.fin.libelle} data-lat-reglages={g.site || ''} onClick={g.fin.onChoisir}>{g.fin.icone}</button> : null}</div>
               : g.titre ? <p className="n-laterale-titre" id={`n-lat-g-${i}`}>{g.titre}</p> : null}
-            {g.pli && !g.pli.ouvert ? null : g.entrees.map((o) => (
+            {/* Replié : ses entrées restent dans la page, cachées (un groupe n'est jamais vide). */}
+            {(() => { const lignes = g.entrees.map((o) => (
               <button
                 key={o.cle}
                 type="button"
@@ -110,7 +111,7 @@ export function BarreLaterale({ tete = null, groupes = [], actif = '', onChoisir
                 {o.nouveaux || null}
                 {o.pastille === true ? <span className="n-laterale-point" aria-hidden="true"/> : o.pastille ? <Pastille ton="ambre-plein" libelle={o.libellePastille || ''}>{o.pastille}</Pastille> : null}
               </button>
-            ))}
+            )); return g.pli && !g.pli.ouvert ? <div hidden style={{ display: 'none' }} data-lat-plie={g.site || ''}>{lignes}</div> : lignes; })()}
           </div>
         ))}
       </div>

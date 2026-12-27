@@ -126,7 +126,9 @@
   :is(.n-tt-menu, .n-tt-panneau, .n-lat-menu, .n-menu, .vrm-menu-flottant) { background: var(--ro-menu) !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 10px !important; box-shadow: 0 18px 50px rgb(0 0 0 / .6) !important; padding: 5px !important; }
 
   @media (hover: hover) and (pointer: fine) {
-    .n-laterale .n-laterale-entree { min-height: 31px !important; height: 31px !important; }
+    .n-laterale .n-laterale-entree { min-height: 32px !important; height: 32px !important; }
+    .n-laterale .n-laterale-entree[data-fgs-menu] { min-height: 44px !important; height: 44px !important; }
+    .vrm-main [data-colis-barre-btn="imprimer"][data-imprimer-prets][data-imprimer-prets] { height: 44px !important; min-height: 44px !important; }
     .n-laterale .n-laterale-pli { min-height: 32px !important; }
     .n-laterale .n-laterale-creer { min-height: 36px !important; height: 36px !important; }
     .n-laterale :is(.n-laterale-plus, .n-laterale-reduire) { width: 32px !important; min-width: 32px !important; height: 32px !important; min-height: 32px !important; }
