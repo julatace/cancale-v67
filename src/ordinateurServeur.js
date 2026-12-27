@@ -48,6 +48,8 @@ const SRV_TEXTE_MAX = 140;                    // le texte du message dans la not
 const SRV_EMAIL_FENETRE_MS = 45 * 60000;      // l'e-mail de Vinted arrive ~15 min après : 45 min de fenêtre par conversation
 const SRV_ALLUME_MS = 3 * 60000;              // même seuil que la présence « À distance »
 const SRV_RE_UID = /^\d{1,20}$/;
+// (27 déc., audit) UNE conversation : son n°, ou son uuid (depuis décembre, les neuves n'ont plus que lui). Avant, elles étaient écartées sans trace.
+const SRV_RE_CONV = /^(?:\d{1,20}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i;
 const SRV_RE_APPAREIL = /^[a-f0-9]{16}$/;
 
 // L'intervalle suivant, tiré au hasard dans [4 ; 7] min ([1 min 30 ; 3 min] en veille rapide), jamais à moins de 7 s du
@@ -81,7 +83,7 @@ function srvMs(v) {
 // Une conversation « a bougé » si son `updated_at` a changé ET qu'elle est NON LUE (un message de moi la rend lue).
 function srvChangees(base, conversations, maintenant) {
   const l = (Array.isArray(conversations) ? conversations : []).slice(0, SRV_CONVS_LUES)
-    .filter((c) => c && SRV_RE_UID.test(String(c.id == null ? '' : c.id)));
+    .filter((c) => c && SRV_RE_CONV.test(String(c.id == null ? '' : c.id)));
   const convs = {};
   for (const c of l) convs[String(c.id)] = String(c.updated_at == null ? '' : c.updated_at);
   const b = base && typeof base === 'object' && Number(base.depuis) > 0 && base.convs && typeof base.convs === 'object' ? base : null;
@@ -106,7 +108,7 @@ function srvCle(e) {
 // (le plus récent ; `n` compte les autres), toutes leurs clés sont dans `cles` (à marquer vues ensemble).
 function srvNeufsDuFil(conversation, uid, vus, depuis) {
   const c = conversation && typeof conversation === 'object' ? (conversation.conversation || conversation) : null;
-  if (!c || !SRV_RE_UID.test(String(c.id == null ? '' : c.id)) || !Array.isArray(c.messages) || !SRV_RE_UID.test(String(uid || ''))) return { evs: [], cles: [] };
+  if (!c || !SRV_RE_CONV.test(String(c.id == null ? '' : c.id)) || !Array.isArray(c.messages) || !SRV_RE_UID.test(String(uid || ''))) return { evs: [], cles: [] };
   const conv = String(c.id), moi = String(uid);
   const opp = c.opposite_user && c.opposite_user.id != null ? String(c.opposite_user.id) : '';
   const v = vus && typeof vus === 'object' ? vus : {};
@@ -120,7 +122,7 @@ function srvNeufsDuFil(conversation, uid, vus, depuis) {
     const at = srvMs(m.created_at_ts != null ? m.created_at_ts : en.created_at_ts != null ? en.created_at_ts : m.created_at != null ? m.created_at : en.created_at);
     if (!at || !(at > d0)) continue;                                            // l'historique d'avant la 1re lecture : jamais
     let e = null;
-    if (m.entity_type === 'message' && SRV_RE_UID.test(String(en.id == null ? '' : en.id)) && typeof en.body === 'string' && en.body.trim()) e = { s: 'message', c: moi, conv, mid: String(en.id), at };
+    if (m.entity_type === 'message' && SRV_RE_CONV.test(String(en.id == null ? '' : en.id)) && typeof en.body === 'string' && en.body.trim()) e = { s: 'message', c: moi, conv, mid: String(en.id), at };
     else if (m.entity_type === 'offer_request_message' && SRV_RE_UID.test(String(en.offer_request_id == null ? '' : en.offer_request_id))
       && en.current !== false && Number(en.status) === 10) e = { s: 'offre', c: moi, conv, oid: String(en.offer_request_id), at };
     if (!e || v[srvCle(e)]) continue;

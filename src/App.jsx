@@ -24334,7 +24334,7 @@ poserReverifAgir(async () => { if (Date.now() - __vmrEtatAt < 10000) return; awa
 poserEnvoiAgir({ deposer: async ({ geste, site, compte, args, confirme, num, avant, lot = '' }) => {
   const owner = AUTH.user && AUTH.user.id;
   const c = commandeDistanceAgir({ geste, site, compte, args, owner, confirme, num, avant, lot, alea: aleaAgir() });
-  if (!c) return null;
+  if (!c) return { forme: true };   // (27 déc., audit) refusée par SA FORME : la base n'y est pour rien, réessayer ne changerait rien
   const r = await deposerDistanceAgir(depAgir(), c).catch(() => null);
   if (r && r.deja) return { deja: r.deja };
   if (r && r.refus) return { refus: r.refus };   // (23 déc.) Gratuit : « À distance » est dans l'offre à 9,99 € (dit par le serveur)

@@ -47,6 +47,9 @@
   // Les mêmes arrondis que <regle-offres> (roSeuils), pour l'exemple calculé en direct — l'audit compare les deux.
   const plancherDe = (prix, pct) => (pct ? Math.ceil(Math.round(prix * 100) * pct / 10000) : null), basDe = (prix, bas) => (bas ? Math.floor(Math.round(prix * 100) * bas / 10000) : null);
   const RAISONS = ['hors_plateforme', 'colere', 'litige', 'lot', 'hors_annonce', 'tu_as_ecrit', 'auteur_pas_su', 'deux_refus', 'tours'];
+  // Pourquoi VRM laisse cette offre (background.js `empechementOffre`, `offreAuVendeur`) : une phrase par raison, jamais « Laissée par toi » à sa place.
+  const CAUSES = ['deja', 'garde', 'ailleurs', 'annonce', 'note', 'sans_avis', 'eviter', 'exclu', 'exclu_passu', 'garde_prix', 'deja_plus_bas', 'prix_passu', 'illisible', 'refus', 'incertain', 'main_rendue', 'fil_pas_lu'];
+  const cleRaison = (r) => (RAISONS.includes(r) ? 'of9_m_' + r : CAUSES.includes(r) ? 'of9_c_' + r : '');
   function creer({ demander, rendre, gestes, etat, voirOffre }) {
     let d, at = 0, enVol = false, dit = null, conf = null, choixMode = null, choixIa = null, R = null, tous = false, apercus = {}, plTape = {}, msgTape = {}, minut = 0, combien = 12, etatVu;
     const dem = (m, cb) => demander(Object.assign({ from: 'vrm-badge' }, m), cb);
@@ -112,7 +115,7 @@
       if (o.quoi === 'accept') return ['accept', o.at ? T('of9_f_accepte_a', { h: heure(o.at) }) : T('of9_f_accepte'), plancherDit(o)];
       if (o.quoi === 'contre') return ['contre', o.at ? T('of9_f_contre_a', { p: eur(o.prixC / 100), h: heure(o.at) }) : T('of9_f_contre', { p: eur(o.prixC / 100) }), plancherDit(o)];
       if (o.quoi === 'reject') return ['reject', o.at ? T('of9_f_refuse_a', { h: heure(o.at) }) : T('of9_f_refuse'), plancherDit(o)];
-      return ['', T('of9_f_laisse'), T(o.raison === 'sans_plancher' ? 'of9_r_sans' : o.raison === 'eteint' ? 'of9_r_eteint' : o.raison === 'traitee' ? 'of9_r_traitee' : 'of9_r_sous')];
+      return ['', T('of9_f_laisse'), T(cleRaison(o.raison) ? cleRaison(o.raison) : o.raison === 'sans_plancher' ? 'of9_r_sans' : o.raison === 'eteint' ? 'of9_r_eteint' : o.raison === 'traitee' ? 'of9_r_traitee' : 'of9_r_sous')];
     }
     const plancherDit = (o) => (o.plC ? T(o.plDe === 'mini' ? 'of9_pl_mini' : 'of9_pl_regle', { p: eur(o.plC / 100) }) : '');
     function carteOffres() {
@@ -134,7 +137,7 @@
     function carteJournal() {
       const l = d.journal || [];
       const ph = (e) => { const v = { p: eur(e.prix), v: e.vers ? eur(e.vers) : '—' }; return T(e.quoi === 'main' ? 'of9_j_main' : (e.essai ? 'of9_je_' : 'of9_j_') + (['accept', 'reject', 'contre'].includes(e.quoi) ? e.quoi : 'laisser'), v); };
-      return `<section class="of9-c" data-of9-bloc="journal" data-n="${l.length}"><header><h2>${esc(T('of9_journal'))}</h2></header>${l.length ? `<ul class="of9-t of9-j">${l.map((e) => `<li><time>${esc(quand(e.at))}</time><span><b>${esc(ph(e))}</b><small>${esc([e.titre, RAISONS.includes(e.raison) ? T('of9_m_' + e.raison) : ''].filter(Boolean).join(' · '))}</small>${e.texte ? `<small>« ${esc(e.texte)} »</small>` : ''}</span></li>`).join('')}</ul>` : `<p class="of9-vide">${esc(T('of9_journal_vide'))}</p>`}</section>`;
+      return `<section class="of9-c" data-of9-bloc="journal" data-n="${l.length}"><header><h2>${esc(T('of9_journal'))}</h2></header>${l.length ? `<ul class="of9-t of9-j">${l.map((e) => `<li><time>${esc(quand(e.at))}</time><span><b>${esc(ph(e))}</b><small>${esc([e.titre, cleRaison(e.raison) ? T(cleRaison(e.raison)) : ''].filter(Boolean).join(' · '))}</small>${e.texte ? `<small>« ${esc(e.texte)} »</small>` : ''}</span></li>`).join('')}</ul>` : `<p class="of9-vide">${esc(T('of9_journal_vide'))}</p>`}</section>`;
     }
     function html() {
       { const e = etat ? etat() : null; if (e !== etatVu) { etatVu = e; if (e && e.ok) at = 0; } }   // une offre vient d'être tranchée ici : la page relit

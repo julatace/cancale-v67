@@ -303,7 +303,7 @@ import BilanSynchronisation from '../BilanSynchronisation.jsx';
 import VendusAilleurs, { useVerifVendusAilleurs, VendusAilleursDetail } from '../VendusAilleurs.jsx';
 // ⟦← App.jsx #5⟧
 import { articlesVendusAilleurs } from '../bilanSynchronisation.js';
-import { gardeOffres, avisAcceptationManuelle } from '../offresGarde.js';
+import { gardeOffres, avisAcceptationManuelle, leboncoinUtilise, ebayPasUtilise } from '../offresGarde.js';
 import {comparerComptes,diagnosticConnexion} from '../outilsArticlesVinted.js';
 import { attrsAttente } from '../natif/outils.js';   // (25 nov., chargement propre) un fait EN COURS de lecture se dessine en squelette
 import {correspondRechercheMessage} from '../rechercheMessagesVinted.js';
@@ -2504,6 +2504,8 @@ const posteSansDepart = ({ o, cocheLe, captureAt, joursLimite, vuParTransporteur
 // action_message) qu'on affiche comme evenements. Pour distinguer "moi" de
 // "l'acheteur" on compare entity.user_id a opposite_user.id (fiable meme si
 // l'id vendeur differe du vinted_user_id du compte).
+// (27 déc.) UNE conversation a deux noms chez Vinted, son n° et son uuid : elle se reconnaît sous l'un OU l'autre.
+const nomsDeConv = c => [c?.id, c?.uuid].filter(v => v != null && v !== '').map(v => String(v).toLowerCase());
 const fetchVintedConversationDetail = async (account, conversationId, {force=false}={}) => {
   // Chaque canal peut être indisponible sans condamner les autres.
   const correspond = c => c && Array.isArray(c.messages) && (c.id==null || String(c.id)===String(conversationId) || String(c.uuid||'').toLowerCase()===String(conversationId).toLowerCase());   // (27 déc.) son n° OU son uuid : la même conversation
@@ -17669,7 +17671,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const uid=String(d.uid);
       _rowCache.delete(`h:${uid}:inbox`);
       const precedente=captures.get(uid);
-      captures.set(uid,{uid,conv:!d.conv || precedente?.conv===null?null:new Set([...(precedente?.conv || []),String(d.conv)])});
+      captures.set(uid,{uid,conv:!d.conv || precedente?.conv===null?null:new Set([...(precedente?.conv || []),...nomsDeConv({id:d.conv,uuid:d.uuid})])});
       clearTimeout(timer);
       timer = setTimeout(async () => {
         const batch=[...captures.values()];captures.clear();
@@ -17692,9 +17694,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               setResumesConv(p=>fusion(p,resumes));setOffresConv(p=>fusion(p,offres));
             }
           }
-          if (openConv && String(openConv.acc?.vinted_user_id)===capture.uid && (capture.conv===null || capture.conv.has(String(openConv.convId)))) {
+          if (openConv && String(openConv.acc?.vinted_user_id)===capture.uid && (capture.conv===null || [...nomsDeConv({id:openConv.convId}),...nomsDeConv(openConv.conversation)].some(n=>capture.conv.has(n)))) {
             const h = await fetchHarvestConversation(capture.uid,openConv.convId);
-            if (!arrete && Array.isArray(h?.conversation?.messages) && (h.conversation.id==null || String(h.conversation.id)===String(openConv.convId)) && openConv.owner===(AUTH.user?.id||'') && conversationRequest.current===openConv.request) {
+            if (!arrete && Array.isArray(h?.conversation?.messages) && (h.conversation.id==null || nomsDeConv(h.conversation).includes(String(openConv.convId).toLowerCase())) && openConv.owner===(AUTH.user?.id||'') && conversationRequest.current===openConv.request) {
               lectureConversationRequest.current++;
               setOpenConv(prev=>{
                 if (prev?.request!==openConv.request) return prev;
@@ -25808,9 +25810,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       items = rows.find((r) => r.id === "lbc_listings")?.items || {};
       ventesL = rows.find((r) => r.id === "lbc_ventes")?.ventes || {};
       comptesL = rows.find((r) => r.id === "lbc_accounts")?.accounts || {};
-      if (!rows.some((r) => r.id === "lbc_listings"))
+      const lbcUtilise = leboncoinUtilise(rows, load("vrm_lbc_liens", {}));   // (27 déc.) pas utilisé ⇒ rien ne manque
+      if (lbcUtilise && !rows.some((r) => r.id === "lbc_listings"))
         manques.push("annonces Leboncoin jamais reçues");
-      if (!rows.some((r) => r.id === "lbc_ventes"))
+      if (lbcUtilise && !rows.some((r) => r.id === "lbc_ventes"))
         manques.push("ventes Leboncoin jamais reçues");
     } else manques.push("Leboncoin non relu");
     const liens = load("vrm_lbc_liens", {}) || {},
@@ -25865,16 +25868,19 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         });
     const ea = resultats[1].status === "fulfilled" ? resultats[1].value : null,
       ev = resultats[2].status === "fulfilled" ? resultats[2].value : null;
+    const liensE = load("vrm_ebay_liens", {}), sansEbay = ebayPasUtilise(ea, liensE) && ebayPasUtilise(ev, liensE);
     if (
-      !ea ||
+      !sansEbay &&
+      (!ea ||
       ea.illisibles?.length ||
-      ea.lignes?.some((l) => !l.ligne || l.ligne.complet !== true)
+      ea.lignes?.some((l) => !l.ligne || l.ligne.complet !== true))
     )
       manques.push("annonces eBay non entièrement relues");
     if (
-      !ev ||
+      !sansEbay &&
+      (!ev ||
       ev.illisibles?.length ||
-      ev.lignes?.some((l) => !l.ligne || l.ligne.complet !== true)
+      ev.lignes?.some((l) => !l.ligne || l.ligne.complet !== true))
     )
       manques.push("commandes eBay non entièrement relues");
     for (const a of ea?.items || [])

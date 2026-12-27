@@ -18,6 +18,7 @@ import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { prefsDuVendeur } from './push.js';
 import { capteActif } from './notif-textes.js';
+import { estConv, cleRegistreConv } from './conv-vinted.js';   // (27 déc.) son n° OU son uuid
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const cle = () => process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY || '';
@@ -84,7 +85,7 @@ export async function pushEmailDecide({ sorte, uid, conv, tx, maintenant = Date.
     const c = String(conv || '');
     const [presences, reg, prefs] = await Promise.all([
       lire('app_data?id=like.presence_*&select=atMs:meta->>atMs,comptes:data->comptes&limit=50'),
-      RE_N.test(c) ? lire(`app_data?id=eq.push_serveur_vu&select=v:data->c->k${c}`) : Promise.resolve([]),
+      estConv(c) ? lire(`app_data?id=eq.push_serveur_vu&select=v:data->c->${cleRegistreConv(c)}`) : Promise.resolve([]),
       prefsDuVendeur().catch(() => null),
     ]);
     const registre = reg === null ? null : reg[0] && reg[0].v && typeof reg[0].v === 'object' ? reg[0].v : undefined;

@@ -104,9 +104,9 @@ export const DESTINATIONS = {
 // mène à `vinted.<pays>/inbox/<id>` (parfois encodé dans un lien de suivi).
 // Absent ⇒ '' (la notification ouvre Messages · Vinted, sans cible).
 // Jamais un nombre pris ailleurs dans le texte : seulement après `/inbox/`.
-const INBOX = /vinted\.[a-z.]{2,8}(?:\/|%2F)inbox(?:\/|%2F)(\d{3,20})(?![\d])/i;
+const INBOX = /vinted\.[a-z.]{2,8}(?:\/|%2F)inbox(?:\/|%2F)([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|\d{3,20}(?![\d-]))/i;   // son n°, ou son uuid (la nouvelle messagerie)
 export function conversationDeLEmail(mail) {
   const t = `${(mail && mail.html) || ''}\n${(mail && mail.text) || ''}`;
   const m = INBOX.exec(t);
-  return m ? m[1] : '';
+  return m ? m[1].toLowerCase() : '';
 }

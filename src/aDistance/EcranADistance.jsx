@@ -232,7 +232,7 @@ function useBoite(compte) {
 function useFil(compte, conv) {
   const site = compte ? compte.site : '', id = compte ? compte.id : '';
   return useLecture(compte && conv ? `fil:${site}:${id}:${conv}` : '', async () => {
-    if (site === 'vinted') { const r = await lireLignes(`id=eq.harvest_${encodeURIComponent(id)}_conv_${encodeURIComponent(conv)}&select=${SELECT_FIL}`); return r ? (r[0] ? filDe(r[0], id) : { vide: true, messages: [] }) : null; }
+    if (site === 'vinted') { const r = await lireLignes(`${/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(String(conv)) ? `id=like.harvest_${encodeURIComponent(id)}_conv_*&data->payload->conversation->>uuid=eq.${String(conv).toLowerCase()}` : `id=eq.harvest_${encodeURIComponent(id)}_conv_${encodeURIComponent(conv)}`}&select=${SELECT_FIL}`); return r ? (r[0] ? filDe(r[0], id) : { vide: true, messages: [] }) : null; }
     const r = await lireLignes(`id=eq.${site === 'leboncoin' ? 'lbc_fil_' : 'vc_fil_'}${encodeURIComponent(conv)}&select=messages:data->messages,cap:data->>updatedAt`);
     if (!r) return null;
     const m = r[0] ? filAutreDe(r[0].messages) : null;
