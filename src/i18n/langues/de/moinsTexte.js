@@ -13,6 +13,7 @@ export default {
   "disc.tout.marche": "Ein Tippen stoppt alles, auf allen Konten",
   "disc.tout.arreteLigne": "Angebote, Favoriten, Neuveröffentlichungen, Preissenkungen: nichts geht raus",
   "attente.feuille": "Wird geöffnet…",
+  "attente.lente": "Öffnet nicht. Versuch es erneut.",
   "disc.tout.pourquoi": "Anhalten löscht nichts. Keine automatische Aktion geht raus, auf keinem deiner Konten, bis du den Schalter wieder einschaltest. Deine eigenen Aktionen gehen weiterhin durch.",
   "v2.retirer.code": "Code {code}",
   "jour.t.vendu": "Verkauft",
